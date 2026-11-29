@@ -362,7 +362,7 @@ Kiểm thử: `supabase/tests/database/044_p5a_don_hang_doc.test.sql` (87 bài).
 |---|---|---|
 | `app.get_order(id)` (từ migration 062 trả thêm `gross_total`, `discount_total`; với đơn Nháp trả thêm `expected_route`, `expected_approver_id`, `expected_approver_name`, `expected_approver_can_approve`) | Bản ghi đơn (BH-05): cột đơn, tên trạng thái, mã và tên liên quan (cơ hội, báo giá, phụ huynh, điều khoản), người lập, người trình, người duyệt đã chốt, lý do huỷ, dòng kèm chiết khấu và em, lịch đóng tiền, lịch sử theo thứ tự ghi | Đơn hàng · Xem |
 | `app.list_orders(bộ lọc, sắp xếp, giới hạn, vị trí)` (từ migration 060 mỗi dòng trả thêm `student_names`, mảng tên các em theo thứ tự dòng, chỉ gom cho trang đang hiện) | Danh sách phân trang ở máy chủ (50 mặc định, tối đa 100): lọc q (mã, phụ huynh, SĐT, tên em), trạng thái, cơ sở, cơ hội, báo giá, phụ huynh, của tôi, chờ tôi duyệt, ngày tạo; sắp xếp mới, cũ, tổng tiền | Đơn hàng · Xem |
-| `app.export_orders(bộ lọc)` | Xuất theo cùng bộ lọc, tối đa `export_max_rows`, ghi nhật ký xuất trước khi trả (Đ105: Trưởng cơ sở trong cơ sở, Kế toán, Admin) | Đơn hàng · Xuất |
+| `app.export_orders(bộ lọc)` | Xuất theo cùng bộ lọc (từ migration 717 gồm cả lọc phiếu tái tục `upsale_ticket_id`; `export_quotations` và `quotation_group_counts` cũng vậy), tối đa `export_max_rows`, ghi nhật ký xuất trước khi trả (Đ105: Trưởng cơ sở trong cơ sở, Kế toán, Admin) | Đơn hàng · Xuất |
 
 ### Hiệu năng
 Đo trên `seed-lon` (8.000 đơn), Trưởng cơ sở CS1: `list_orders` một trang 9 ms (lần đầu 32 ms), lọc Đã duyệt 9 ms, tìm theo mã 4 ms, tìm theo chữ 8 ms, theo cơ hội 4 ms, chờ tôi duyệt 12 ms, trang thứ 20 là 19 ms; `get_order` 4 ms (lần đầu 13 ms); `export_orders` 4.000 dòng 608 ms.
