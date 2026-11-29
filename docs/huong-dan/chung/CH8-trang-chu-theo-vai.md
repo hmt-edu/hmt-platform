@@ -12,44 +12,36 @@ screens: [CHUNG-14]
 
 # Trang chủ theo vai
 
-**Làm xong bạn có:** đọc được trang chủ «Việc của tôi hôm nay» và biết bấm vào đâu để xử lý việc đang chờ.
+**Làm xong bạn có:** biết còn bao nhiêu việc, việc nào gấp nhất và bấm vào đâu để làm.
 **Ai làm:** mọi người dùng cổng CRM. Cổng Giáo viên có màn «Hôm nay» và «Cần làm» riêng.
 
 > Video: [VIDEO: ch8]
 > Không xem được video? Làm theo các bước dưới, đủ để làm.
 
 ## Luật cần nhớ
-- Mỗi khối chỉ hiện việc **thuộc quyền của bạn** và thuộc phân hệ đang bật ở cơ sở. Đồng nghiệp khác vai có thể thấy khối khác: không phải lỗi.
-- Khối chưa có dữ liệu thì không hiện thẻ trống hay số giả.
+- Trang chủ chỉ hiện việc **của bạn**, thuộc quyền của bạn và thuộc phân hệ đang bật ở cơ sở.
+- Việc gốc xong thì dòng tự mất, không có nút bấm hoàn thành riêng.
+- Ticket và công nợ chỉ hiện khi đã quá hạn.
 
-## Các khối có thể thấy
-| Khối | Hiện với ai | Cho biết gì |
-|---|---|---|
-| Lịch hẹn | Người xem được lịch hẹn | Số lịch «Hôm nay» và «Quá hạn», danh sách lịch cần làm, nút «Mở danh sách» |
-| Việc chờ tôi duyệt | Người có quyền duyệt | Các việc đến lượt bạn duyệt |
-| Buổi chưa hoàn tất | Người xem buổi học | Buổi đã diễn ra nhưng chưa hoàn tất |
-| Lớp chờ duyệt | Người duyệt lớp | Lớp đã trình, chờ bạn duyệt |
-| Ticket quá hạn | Người xem ticket | Ticket quá hạn xử lý, ai đang giữ |
-| Buổi hôm nay | Người xem buổi, khi phân hệ điểm danh trong ngày bật | Lịch buổi hôm nay, buổi chưa ghi điểm danh tô đỏ |
-| Công nợ quá hạn | Người xem đơn hàng | Các khoản công nợ đã quá hạn |
+## Trên trang chủ có gì
+| Phần | Cho biết gì |
+|---|---|
+| «Làm ngay», «Hôm nay», «Sắp tới» | Số việc ở mỗi nhóm |
+| «Gấp nhất» | Vài việc gấp nhất (máy tính 4, điện thoại 3), mỗi dòng có nút «Mở» |
+| «Xem tất cả» | Mở «Việc của tôi» với danh sách đầy đủ |
 
 ## Các bước
-1. Đăng nhập, hệ thống mở «Trang chủ» với tiêu đề «Việc của tôi hôm nay» và ngày hôm nay.
+1. Đăng nhập, hệ thống mở «Trang chủ» với ngày hôm nay.
    [ẢNH: viec-cua-toi-hom-nay]
-2. Đọc từng khối; mỗi dòng cho biết một việc. Bấm dòng để mở bản ghi liên quan.
-3. Khối nào ghi «Không có … nào …» (ví dụ «Không có việc nào chờ bạn duyệt.») nghĩa là bạn không còn việc loại đó.
-4. Quay lại trang chủ bằng «Trang chủ» ở menu «Tổng quan» để thấy số mới nhất.
-
-## Admin: xem thử vai trò
-Admin có nhóm «Xem thử vai trò» ở đầu trang: «Của tôi» và từng vai. Chọn một vai để xem trang chủ **trông như thế nào** với vai đó (hiện dòng «Đang xem thử bố cục của vai trò …»). Chỉ đổi khối nào hiện; số liệu vẫn theo quyền thật của bạn.
+2. Xem ba ô đếm, rồi đọc «Gấp nhất». Bấm «Mở» để tới đúng màn làm việc đó.
+3. Bấm «Xem tất cả» để xem hết việc trong «Việc của tôi».
 
 ## Lỗi hay gặp
 | Thấy câu gì | Nghĩa là | Làm gì |
 |---|---|---|
-| «Chưa có mục nhắc việc nào cho bạn.» | Vai của bạn chưa có khối nào, hoặc phân hệ tắt | Bình thường với vai chỉ dùng menu; cần thì hỏi quản trị viên |
-| «Không tải được lịch hẹn» | Lỗi mạng | Bấm «Thử lại» |
-| «Không tải được quyền của vai trò này. Thử lại sau.» | Admin đang xem thử vai | Thử lại sau |
+| «Chưa có việc nào cần làm» | Hiện bạn không còn việc nào được gom | Bình thường |
+| «Chưa tải được danh sách việc.» | Lỗi mạng hoặc máy chủ | Bấm «Thử lại» |
 
 ## Hỏi đáp
-- **Tại sao tôi không thấy khối «Công nợ quá hạn»?** Khối chỉ hiện với người xem được đơn hàng ở phân hệ bán hàng đang bật.
+- **Việc chờ tôi duyệt ở đâu?** Việc đến lượt bạn duyệt hiện trong «Gấp nhất» và «Việc của tôi»; menu «Việc chờ tôi duyệt» vẫn còn.
 - **Số trên trang chủ có tự cập nhật không?** Tải lại trang (hoặc về lại «Trang chủ») để lấy số mới.

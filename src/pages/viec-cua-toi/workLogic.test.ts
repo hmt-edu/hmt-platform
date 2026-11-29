@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { cardTag, cardTitle, dueText, isOverdue, itemLink } from './workLogic';
+import { cardTag, cardTitle, dueText, isOverdue, itemLink, urgentItems } from './workLogic';
 import type { WorkCard, WorkItem } from './workTypes';
 
 const now = new Date('2026-11-26T03:00:00Z'); // 10:00 giờ Việt Nam
@@ -78,5 +78,32 @@ describe('ticket và công nợ quá hạn', () => {
     expect(dueText(debt, now)).toBe('Hạn 20/11/2026');
     expect(isOverdue(debt, now)).toBe(true);
     expect(cardTitle(card({ items: [ticket] }))).toBe('Ticket');
+  });
+});
+
+describe('Trang chủ: Gấp nhất', () => {
+  it('xếp việc theo độ gấp rồi hạn gần, việc không hạn đứng sau, chỉ lấy số dòng cần', () => {
+    const cards = [
+      card({
+        group_key: 'a',
+        items: [
+          item({ entity_id: 'now-no-due', urgency: 'NOW', due_at: null }),
+          item({ entity_id: 'soon', urgency: 'SOON', due_at: '2026-11-26T01:00:00Z' }),
+        ],
+      }),
+      card({
+        group_key: 'b',
+        items: [
+          item({ entity_id: 'today', urgency: 'TODAY', due_at: '2026-11-26T02:00:00Z' }),
+          item({ entity_id: 'now-due', urgency: 'NOW', due_at: '2026-11-26T05:00:00Z' }),
+        ],
+      }),
+    ];
+    expect(urgentItems(cards, 3).map((r) => r.item.entity_id)).toEqual([
+      'now-due',
+      'now-no-due',
+      'today',
+    ]);
+    expect(urgentItems([], 3)).toEqual([]);
   });
 });
