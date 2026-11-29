@@ -7,6 +7,8 @@ import { buildSteps, type SessionStep } from './sessionSteps';
 export type ProgressTone = 'success' | 'warning' | 'danger' | 'muted';
 
 export type ProgressCard = {
+  /** Biểu tượng riêng khi tông không có sẵn (đồng hồ của ô hạn chưa tới). */
+  icon?: 'clock';
   key: SessionStep['key'] | 'deadline';
   label: string;
   value: string;
@@ -77,16 +79,71 @@ function deadlineCard(o: SessionOverview, now: Date): ProgressCard {
     };
   }
   const left = new Date(o.deadline_at).getTime() - now.getTime();
+  if (left < 0) {
+    return {
+      ...base,
+      value: 'Quá hạn',
+      note: `Hạn ${value} · trễ ${durationText(left)}`,
+      tone: 'danger',
+    };
+  }
   return {
     ...base,
     value,
-    note: `${formatDate(o.deadline_at)} · ${left >= 0 ? 'còn' : 'quá hạn'} ${durationText(left)}`,
-    tone: left >= 0 ? 'muted' : 'danger',
+    note: `${formatDate(o.deadline_at)} · còn ${durationText(left)}`,
+    tone: 'muted',
+    icon: 'clock',
   };
 }
 
+function isOverdue(o: SessionOverview, now: Date): boolean {
+  return o.status_code === 'DA_CHOT' && now.getTime() > new Date(o.deadline_at).getTime();
+}
+
 export function progressCards(o: SessionOverview, now: Date): ProgressCard[] {
-  return [...buildSteps(o).map((step) => stepCard(o, step)), deadlineCard(o, now)];
+  const overdue = isOverdue(o, now);
+  const steps = buildSteps(o).map((step) => {
+    const card = stepCard(o, step);
+    // Quá hạn (khung GV2-01_qua_han): việc còn thiếu chuyển sang đỏ.
+    return overdue && card.tone === 'warning' ? { ...card, tone: 'danger' as const } : card;
+  });
+  return [...steps, deadlineCard(o, now)];
+}
+
+export type MissingNotice = {
+  tone: 'warning' | 'danger';
+  title: string;
+  text: string;
+  /** Em đầu tiên còn thiếu, để nút «Nhảy tới»; null khi chỉ thiếu việc chung của buổi. */
+  jumpTo: string | null;
+};
+
+/** Giờ kết thúc buổi (ngày học và giờ theo giờ Việt Nam). */
+function endOf(o: SessionOverview): number {
+  return new Date(`${o.session_date}T${o.end_time.slice(0, 5)}:00+07:00`).getTime();
+}
+
+/** Dải «Còn thiếu» (R-GV-15, R-GV-19): chỉ buổi Đã chốt, đã hết giờ, còn thiếu việc. */
+export function missingNotice(o: SessionOverview, now: Date): MissingNotice | null {
+  const missing = missingWork(o);
+  if (o.status_code !== 'DA_CHOT' || now.getTime() < endOf(o) || missing.length === 0) return null;
+  const jumpTo = o.grading_missing[0] ?? o.homework_missing[0] ?? null;
+  const list = `Còn thiếu: ${missing.join(', ')}.`;
+  if (isOverdue(o, now)) {
+    const late = durationText(now.getTime() - new Date(o.deadline_at).getTime());
+    return {
+      tone: 'danger',
+      title: `Quá hạn hoàn tất ${late}.`,
+      text: `${list} Làm đủ thì buổi vẫn tự hoàn tất và ghi Trễ hạn.`,
+      jumpTo,
+    };
+  }
+  return {
+    tone: 'warning',
+    title: list,
+    text: `Buổi tự hoàn tất khi đủ việc, hạn ${formatDateTime(o.deadline_at)}.`,
+    jumpTo,
+  };
 }
 
 /** Việc còn thiếu để nối vào «Còn thiếu: …»; rỗng khi đã đủ hoặc chưa tới lúc làm. */

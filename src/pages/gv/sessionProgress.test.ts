@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { SessionOverview } from './sessionContent';
-import { durationText, missingWork, progressCards } from './sessionProgress';
+import { durationText, missingNotice, missingWork, progressCards } from './sessionProgress';
 
 const base: SessionOverview = {
   session_id: 's1',
@@ -49,9 +49,30 @@ describe('Thẻ tiến độ màn Buổi dạy (GV2-01)', () => {
   });
 
   it('quá hạn thì ô hạn báo đỏ', () => {
-    const card = progressCards(base, new Date('2026-10-24T23:20:00Z')).at(-1);
-    expect(card?.tone).toBe('danger');
-    expect(card?.note).toBe('25/10/2026 · quá hạn 1 giờ 5 phút');
+    const cards = progressCards(base, new Date('2026-10-24T23:20:00Z'));
+    expect(cards.at(-1)).toMatchObject({
+      value: 'Quá hạn',
+      note: 'Hạn 05:15 · trễ 1 giờ 5 phút',
+      tone: 'danger',
+    });
+    expect(cards[2]?.tone).toBe('danger');
+  });
+
+  it('dải Còn thiếu: chỉ hiện sau giờ kết thúc, đổi sang đỏ khi quá hạn', () => {
+    // Buổi 18:00–19:30 giờ Việt Nam ngày 24/10, tức kết thúc lúc 12:30 UTC.
+    expect(missingNotice(base, new Date('2026-10-24T12:29:00Z'))).toBeNull();
+    expect(missingNotice(base, now)).toEqual({
+      tone: 'warning',
+      title: 'Còn thiếu: nhận xét 2 em.',
+      text: 'Buổi tự hoàn tất khi đủ việc, hạn 25/10/2026 05:15.',
+      jumpTo: 'A',
+    });
+    expect(missingNotice(base, new Date('2026-10-24T23:20:00Z'))).toMatchObject({
+      tone: 'danger',
+      title: 'Quá hạn hoàn tất 1 giờ 5 phút.',
+    });
+    expect(missingNotice({ ...base, grading_done: 8, grading_missing: [] }, now)).toBeNull();
+    expect(missingNotice({ ...base, status_code: 'DONE' }, now)).toBeNull();
   });
 
   it('buổi Nháp: việc đếm theo em chưa mở, không báo thiếu', () => {

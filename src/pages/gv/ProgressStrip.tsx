@@ -18,6 +18,7 @@ export function ProgressStrip({ cards }: { cards: ProgressCard[] }) {
     >
       {cards.map((card) => {
         const tone = TONES[card.tone];
+        const icon = card.icon ?? tone.icon;
         return (
           <li
             key={card.key}
@@ -25,7 +26,7 @@ export function ProgressStrip({ cards }: { cards: ProgressCard[] }) {
           >
             <span className="text-caption font-semibold text-fg-muted">{card.label}</span>
             <span className={cn('flex items-center gap-1.5 text-h2 tabular-nums', tone.text)}>
-              {tone.icon && <Icon name={tone.icon} className="shrink-0" />}
+              {icon && <Icon name={icon} className="shrink-0" />}
               {card.value}
             </span>
             <span className="text-caption text-fg-muted">{card.note}</span>
