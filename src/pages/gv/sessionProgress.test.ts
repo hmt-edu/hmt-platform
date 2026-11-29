@@ -1,0 +1,89 @@
+import { describe, expect, it } from 'vitest';
+import type { SessionOverview } from './sessionContent';
+import { durationText, missingWork, progressCards } from './sessionProgress';
+
+const base: SessionOverview = {
+  session_id: 's1',
+  status_code: 'DA_CHOT',
+  type_code: 'CHINH',
+  review_form: 'TIEU_CHI',
+  type_name: 'Buổi học thường',
+  exam: null,
+  class_code: 'L1',
+  subject_name: 'Toán',
+  session_no: 2,
+  session_date: '2026-10-24',
+  start_time: '18:00:00',
+  end_time: '19:30:00',
+  lines: ['a', 'b', 'c'],
+  homework_text: null,
+  content_version: 1,
+  review_scored: 0,
+  has_content: true,
+  content_lines: 3,
+  attendance_total: 8,
+  attendance_marked: 8,
+  grading_present: 8,
+  grading_done: 6,
+  grading_missing: ['A', 'B'],
+  prev_homework_state: 'CAN_CHAM',
+  homework_present: 8,
+  homework_done: 8,
+  homework_missing: [],
+  deadline_at: '2026-10-24T22:15:00Z',
+  pending_reason: null,
+};
+const now = new Date('2026-10-24T14:25:00Z');
+
+describe('Thẻ tiến độ màn Buổi dạy (GV2-01)', () => {
+  it('đang còn thiếu nhận xét: số đếm, màu và hạn theo giờ Việt Nam', () => {
+    const cards = progressCards(base, now);
+    expect(cards.map((c) => [c.label, c.value, c.note, c.tone])).toEqual([
+      ['Điểm danh', '8/8', 'Đã xong', 'success'],
+      ['Nội dung buổi', '3 dòng', 'Đã nhập', 'success'],
+      ['Nhận xét', '6/8', 'Còn 2 em', 'warning'],
+      ['BTVN buổi trước', '8/8', 'Đã xong', 'success'],
+      ['Hạn hoàn tất', '05:15', '25/10/2026 · còn 7 giờ 50 phút', 'muted'],
+    ]);
+    expect(missingWork(base)).toEqual(['nhận xét 2 em']);
+  });
+
+  it('quá hạn thì ô hạn báo đỏ', () => {
+    const card = progressCards(base, new Date('2026-10-24T23:20:00Z')).at(-1);
+    expect(card?.tone).toBe('danger');
+    expect(card?.note).toBe('25/10/2026 · quá hạn 1 giờ 5 phút');
+  });
+
+  it('buổi Nháp: việc đếm theo em chưa mở, không báo thiếu', () => {
+    const draft = {
+      ...base,
+      status_code: 'NHAP',
+      has_content: false,
+      content_lines: 0,
+      attendance_total: 0,
+      attendance_marked: 0,
+    };
+    const cards = progressCards(draft, now);
+    expect(cards[0]).toMatchObject({ value: '—', note: 'Chờ chốt danh sách', tone: 'muted' });
+    expect(cards[1]).toMatchObject({ value: 'Chưa nhập', tone: 'warning' });
+    expect(missingWork(draft)).toEqual(['nội dung buổi']);
+  });
+
+  it('bước bỏ qua và buổi Done theo dấu đúng hạn', () => {
+    const done = {
+      ...base,
+      status_code: 'DONE',
+      grading_done: 8,
+      prev_homework_state: 'DAU_LOP' as const,
+      completion: { late: false, late_hours: 0, stamped_at: '2026-10-24T15:40:00Z' },
+    };
+    const cards = progressCards(done, now);
+    expect(cards[3]).toMatchObject({ value: '—', note: 'Không áp dụng' });
+    expect(cards[4]).toMatchObject({ tone: 'success', note: '25/10/2026 05:15' });
+    expect(missingWork(done)).toEqual([]);
+  });
+
+  it('thời gian dưới một giờ chỉ ghi phút', () => {
+    expect(durationText(45 * 60_000)).toBe('45 phút');
+  });
+});
