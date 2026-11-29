@@ -32,9 +32,11 @@ export function useSaveReview(sessionId: string) {
         p_scores: input.scores,
         p_notes: input.notes,
       }),
+    // Chờ tải lại màn chấm rồi mới coi là lưu xong: bản nháp bị xoá sau đó, nếu dữ liệu còn cũ thì ô vừa lưu hiện lại
+    // «Chưa đánh giá» và «Cả lớp mức N» có thể đè lên điểm vừa chấm tay.
     onSuccess: () => {
-      void client.invalidateQueries({ queryKey: ['gv-review-sheet', sessionId] });
       void client.invalidateQueries({ queryKey: ['gv-session-overview', sessionId] });
+      return client.invalidateQueries({ queryKey: ['gv-review-sheet', sessionId] });
     },
   });
 }
