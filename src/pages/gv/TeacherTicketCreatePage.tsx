@@ -11,6 +11,7 @@ import { TextAreaField, TextField } from '../../ui/Field';
 import { OptionalSelect } from '../../ui/OptionalSelect';
 import { useToast } from '../../ui/toastContext';
 import {
+  creatableCategories,
   groupsOf,
   natureText,
   validateTicket,
@@ -66,7 +67,8 @@ export function TeacherTicketCreatePage() {
         {errorOf(options.error).message}
       </StateView>
     );
-  const { categories, classes } = options.data;
+  const { classes } = options.data;
+  const categories = creatableCategories(options.data.categories);
   const groups = groupsOf(categories);
   const subgroups = categories.filter((c) => c.group_code === groupCode);
   const category = categories.find((c) => c.code === categoryCode);
