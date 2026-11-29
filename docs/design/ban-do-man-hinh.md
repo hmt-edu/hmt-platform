@@ -342,6 +342,18 @@ Menu ba bậc: nhóm (biểu tượng, đậm, mũi tên) → nhóm con đóng/m
 | BC-08 | Giáo viên trễ hạn hằng tháng | Báo cáo · K09 | B | Máy tính | AD, BM | Số buổi trễ, tổng giờ trễ từng GV | Lọc; Xuất | — | R-GV-06, R-BC-01 |
 | BC-09 | Giờ dạy giáo viên (căn cứ tính lương) | Báo cáo · K09 | B | Máy tính | AD, KT, BM | Theo tháng, GV, loại buổi (gồm bổ trợ) | Lọc; Chốt tháng; Xuất | — | R-BUOI-05, R-GV-14, R-BC-01 |
 
+### Cây màn cổng Giáo viên mới (anh chốt 29/11): **chờ Design**
+
+Nguồn: `docs/de-xuat/ba-cong-giao-vien-29-11.md` mục 4; luật R-GV-15 đến R-GV-24. Bảng GV-01..16 ở trên mô tả bản đang chạy, giữ tới khi Design vẽ xong; chưa dựng màn theo cây này. Laptop trước, điện thoại sau. Mục “Cần làm” bỏ khỏi menu; màn Buổi dạy là màn chi tiết, không nằm trên menu; tài khoản nằm ở menu ảnh đại diện.
+
+| Menu | Đường dẫn | Màn con | Tình trạng |
+|---|---|---|---|
+| Trang chủ | `/gv` | — | chờ Design |
+| Lịch dạy | `/gv/lich` | Buổi dạy `/gv/buoi/:id` | chờ Design |
+| Lớp học | `/gv/lop` | Lớp `/gv/lop/:id`; học sinh `/gv/lop/:id/hoc-sinh/:hs` | chờ Design |
+| Hỗ trợ | `/gv/ho-tro` | Ticket `/gv/ho-tro/:id` | chờ Design |
+| Báo cáo | `/gv/bao-cao` | — | chờ Design |
+
 ## Đợt 5.6: Học tập + Phụ huynh (giai đoạn 4)
 
 18 màn: A 2, B 13, C 3.

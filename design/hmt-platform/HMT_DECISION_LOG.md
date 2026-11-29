@@ -333,6 +333,13 @@ Brand Guidelines (P2) viết theo tên token cũ. UI Design System (P3) là chu�
 | P-100 | Vùng bấm ≥ 44px trên điện thoại sửa ở thành phần gốc: Chip, Button `size="sm"`, nút chỉ có biểu tượng, ô nhập/ô chọn (phủ hết chiều cao khung), Tabs, nút đổi kiểu xem, link mã trong danh sách. Áp cho `data-product` teacher/lms, khung `.hmt-phone` và màn hình ≤ 640px; laptop giáo viên (`data-device="desktop"`) giữ 32–36px | Chip, Button, Field, Tabs, FilterBar, RatingScale, PasswordInput, DateInput |
 | P-101 | `KanbanCard` nhận `onOpen`: mã trên thẻ là link mở bản ghi (TT-01 → TT-02); kéo thả không bị ảnh hưởng | Kanban, TT-01 |
 
+### Cổng Giáo viên laptop-first (anh Trường chốt 29/11)
+
+| # | Quyết định | Áp dụng trong DS |
+| --- | --- | --- |
+| GV-29-11-1 | Cổng Giáo viên **laptop-first**, được dùng bảng; laptop làm trước, điện thoại sau. **Thay phần Teacher của D-A12** | `HMT_DESIGN_SYSTEM_SPEC.md` §6.2, §8.2 |
+| GV-29-11-2 | Điểm danh để trống, nút “Cả lớp có mặt” (R-GV-20); đóng O2 của spec | §8.2 |
+
 ## PROPOSED (chưa duyệt riêng)
 
 | # | Đề xuất | Ghi chú |
