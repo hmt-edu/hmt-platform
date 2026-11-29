@@ -5,8 +5,9 @@ import { useQuery } from '@tanstack/react-query';
 import { useState } from 'react';
 import { Link } from 'react-router';
 import { errorOf, rpc, useDb } from '../../lib/db';
+import { DEBT_PATH } from '../../nav/teacherNav';
 import { vnDayBounds } from '../../lib/vnDay';
-import { Button } from '../../ui/Button';
+import { Button, ButtonLink } from '../../ui/Button';
 import { cn } from '../../ui/cn';
 import { Tag } from '../../ui/Data';
 import { Alert, Spinner, StateView } from '../../ui/Feedback';
@@ -77,9 +78,7 @@ export function TeacherSchedulePage() {
     <div className="flex flex-col gap-2">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <h1 className="text-h2">Lịch dạy</h1>
-        <Link className="tap inline-flex items-center text-link underline" to="/gv/gio-day">
-          Giờ dạy của tôi
-        </Link>
+        <ButtonLink to={DEBT_PATH}>Việc còn nợ</ButtonLink>
       </div>
       <div className="flex flex-wrap items-center gap-2">
         <Tag>Chỉ buổi của tôi</Tag>

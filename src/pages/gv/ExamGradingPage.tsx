@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Link, Navigate, useParams } from 'react-router';
+import { Navigate, useParams } from 'react-router';
 import { Button, ButtonLink } from '../../ui/Button';
 import { UnsavedGuard } from '../../ui/Dialogs';
 import { INPUT_CLASS, TextAreaField } from '../../ui/Field';
@@ -126,16 +126,6 @@ function ExamForm({ sheet }: { sheet: ExamSheet }) {
   return (
     <div className="mx-auto flex w-full max-w-3xl flex-col gap-4 p-4">
       <UnsavedGuard when={dirty} />
-      <nav aria-label="Đường dẫn" className="text-caption text-fg-muted">
-        <Link to="/gv" className="inline-flex min-h-11 items-center underline">
-          Hôm nay
-        </Link>
-        {' › '}
-        <Link to={`/gv/buoi/${sessionId}`} className="inline-flex min-h-11 items-center underline">
-          Buổi dạy
-        </Link>
-        {' › Chấm kiểm tra'}
-      </nav>
       <header className="flex flex-wrap items-start justify-between gap-3">
         <div className="min-w-0">
           <p className="text-caption text-fg-muted uppercase">
@@ -187,7 +177,7 @@ function ExamForm({ sheet }: { sheet: ExamSheet }) {
         <Alert tone="info" title="Buổi đã Hoàn thành: giáo viên không sửa được điểm.">
           Cần sửa thì tạo ticket gửi quản lý đào tạo; chỉ quản lý đào tạo sửa điểm và phải ghi lý
           do.{' '}
-          <ButtonLink to="/gv/ticket/tao" size="sm">
+          <ButtonLink to="/gv/ho-tro/tao" size="sm">
             Tạo ticket sửa điểm
           </ButtonLink>
         </Alert>

@@ -1,4 +1,4 @@
-// Số công việc cho chấm đếm ở menu «Cần làm» (R-V2-37): buổi chưa hoàn tất + phiếu test chờ chấm.
+// Số công việc cho chấm đếm «Việc còn nợ» (R-V2-37; nay ở mục «Lịch dạy»): buổi chưa hoàn tất + phiếu test chờ chấm.
 // Dùng chung khoá truy vấn với GV-12 nên không gọi lặp. Lỗi hoặc chưa có quyền thì không hiện số.
 import { useQuery } from '@tanstack/react-query';
 import { rpc, useDb } from '../../lib/db';

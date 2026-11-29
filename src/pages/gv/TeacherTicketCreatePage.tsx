@@ -42,7 +42,7 @@ export function TeacherTicketCreatePage() {
     onSuccess: () => void queryClient.invalidateQueries({ queryKey: ['gv-tickets'] }),
   });
   const back = (
-    <Link className="text-link underline" to="/gv/ticket">
+    <Link className="text-link underline" to="/gv/ho-tro">
       Về ticket
     </Link>
   );
@@ -86,7 +86,7 @@ export function TeacherTicketCreatePage() {
         description: description.trim(),
       });
       toast({ tone: 'success', title: `Đã tạo ticket ${saved.code}` });
-      void navigate('/gv/ticket', { replace: true });
+      void navigate('/gv/ho-tro', { replace: true });
     } catch (e) {
       setError(errorOf(e).message);
     }
@@ -171,7 +171,7 @@ export function TeacherTicketCreatePage() {
         <Button variant="primary" loading={create.isPending} onClick={() => void submit()}>
           Tạo ticket
         </Button>
-        <Button variant="text" onClick={() => void navigate('/gv/ticket')}>
+        <Button variant="text" onClick={() => void navigate('/gv/ho-tro')}>
           Huỷ
         </Button>
       </div>

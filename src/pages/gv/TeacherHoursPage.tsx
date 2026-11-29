@@ -3,7 +3,6 @@
 // (app.teacher_my_hours); trang chỉ đổi tháng và đặt chữ. Chưa có trạng thái "chốt tháng" (Kế toán hoặc Admin chốt, làm cùng BC-09).
 import { useQuery } from '@tanstack/react-query';
 import { useState } from 'react';
-import { Link } from 'react-router';
 import { errorOf, rpc, useDb } from '../../lib/db';
 import { vnDayBounds } from '../../lib/vnDay';
 import { Button } from '../../ui/Button';
@@ -37,12 +36,6 @@ export function TeacherHoursPage() {
   });
   const header = (
     <div className="flex flex-col gap-2">
-      <p className="text-caption text-fg-muted">
-        <Link className="text-link underline" to="/gv/lich-day">
-          Lịch dạy
-        </Link>{' '}
-        › Giờ dạy của tôi
-      </p>
       <h1 className="text-h2">Giờ dạy của tôi</h1>
       <p className="text-caption text-fg-muted">
         Giờ dạy tính cho người dạy thật, buổi đã Hoàn thành, gồm cả học bổ trợ.
@@ -184,7 +177,7 @@ export function TeacherHoursPage() {
       )}
       <p className="text-caption text-fg-muted">
         Tính theo ngày buổi diễn ra. Buổi huỷ không tính. Buổi chưa hoàn tất chưa được tính giờ, xem
-        ở Cần làm.
+        ở Việc còn nợ.
       </p>
     </div>
   );

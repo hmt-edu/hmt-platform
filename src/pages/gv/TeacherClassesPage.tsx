@@ -77,7 +77,7 @@ export function TeacherClassesPage() {
           {rows.length} lớp được phân công. Chỉ thấy lớp của mình.
         </p>
         <p className="text-body">
-          <Link className="text-link underline" to="/gv/ticket">
+          <Link className="text-link underline" to="/gv/ho-tro">
             Ticket của lớp tôi
           </Link>
         </p>

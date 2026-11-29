@@ -5,6 +5,7 @@ import { useQuery } from '@tanstack/react-query';
 import { useState } from 'react';
 import { Link, useParams } from 'react-router';
 import { errorOf, rpc, useDb } from '../../lib/db';
+import { useCrumbTail } from '../../layout/CrumbTail';
 import { Button, ButtonLink } from '../../ui/Button';
 import { Tag } from '../../ui/Data';
 import { Alert, Spinner, StateView } from '../../ui/Feedback';
@@ -71,6 +72,7 @@ export function TeacherClassPage() {
     queryFn: () => rpc<ClassOverview>(supabase, 'teacher_class_overview', { p_class_id: classId }),
     refetchOnWindowFocus: true,
   });
+  useCrumbTail(query.data ? classTitle(query.data.class) || query.data.class.code : null);
   // E69 (canvas GV-11): «Tiến độ khung chương trình». Tạm tính bằng buổi đã chốt ÷ buổi dự kiến, ghi «ước tính» (Chat 22:52); lỗi thì ẩn khối, không chặn trang.
   const progress = useQuery({
     queryKey: ['gv-class-progress', classId],
@@ -120,7 +122,6 @@ export function TeacherClassPage() {
   return (
     <div className="mx-auto flex max-w-xl flex-col gap-5">
       <div>
-        <p className="text-caption">{back}</p>
         <h1 className="text-h2">{classTitle(o.class) || o.class.code}</h1>
         <p className="text-body text-fg-muted">{o.class.code}</p>
       </div>
@@ -288,7 +289,7 @@ export function TeacherClassPage() {
           Cần học bù hoặc buổi bổ trợ cho lớp: gửi ticket để vận hành xử lý.
         </p>
         <div>
-          <ButtonLink to="/gv/ticket/tao">Tạo ticket</ButtonLink>
+          <ButtonLink to="/gv/ho-tro/tao">Tạo ticket</ButtonLink>
         </div>
       </section>
       {hocTapOn && (

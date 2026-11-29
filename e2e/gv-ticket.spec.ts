@@ -123,7 +123,7 @@ test('GV-14: từ Lớp mở Ticket; form trắng báo lỗi; tạo ticket Học
   await page.getByLabel('Tiêu đề').fill(`Nghỉ nhiều ${TAG}`);
   await page.getByLabel('Mô tả').fill('Em nghỉ ba buổi liền không báo trước.');
   await page.getByRole('button', { name: 'Tạo ticket' }).click();
-  await expect(page).toHaveURL(/\/gv\/ticket$/);
+  await expect(page).toHaveURL(/\/gv\/ho-tro$/);
   const item = page.getByRole('listitem').filter({ hasText: `Nghỉ nhiều ${TAG}` });
   await expect(item).toBeVisible();
   await expect(item).toContainText('Ticket giáo viên');
@@ -140,6 +140,6 @@ test('GV-14: cờ tắt thì báo phân hệ chưa bật', async ({ page }) => {
     ),
   );
   await loginStaffUntil(page, 'gv.cs5', /\/gv$/);
-  await page.goto('/gv/ticket');
+  await page.goto('/gv/ho-tro');
   await expect(page.getByText(/chưa bật/i).first()).toBeVisible();
 });

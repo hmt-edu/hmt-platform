@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Link, useParams } from 'react-router';
+import { useParams } from 'react-router';
 import { StickyActionBar } from '../../ui/StickyActionBar';
 import { Button, ButtonLink } from '../../ui/Button';
 import { UnsavedGuard } from '../../ui/Dialogs';
@@ -149,19 +149,6 @@ function ContentForm({ overview, reload }: { overview: SessionOverview; reload: 
   return (
     <div className="mx-auto flex w-full max-w-2xl flex-col gap-4 p-4">
       <UnsavedGuard when={dirty} />
-      <nav aria-label="Đường dẫn" className="text-caption text-fg-muted">
-        <Link to="/gv" className="inline-flex min-h-11 items-center underline">
-          Hôm nay
-        </Link>
-        {' › '}
-        <Link
-          to={`/gv/buoi/${overview.session_id}`}
-          className="inline-flex min-h-11 items-center underline"
-        >
-          Buổi dạy
-        </Link>
-        {' › Nội dung buổi và BTVN'}
-      </nav>
       <SessionStepBar
         current={2}
         done={

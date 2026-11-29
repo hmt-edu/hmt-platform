@@ -92,15 +92,15 @@ try {
 
   if (co('GV2')) {
     await chup(browser, 'GV2', '01', {
-      route: '/gv/lich-day',
+      route: '/gv/lich',
       loc: (p) => p.getByRole('button', { name: 'Tháng', exact: true }),
     });
     await chup(browser, 'GV2', '02', {
-      route: '/gv/lich-day',
+      route: '/gv/lich',
       loc: (p) => p.getByRole('button', { name: /^T5/ }),
     });
     await chup(browser, 'GV2', '03', {
-      route: '/gv/lich-day',
+      route: '/gv/lich',
       truoc: async (p) => {
         await p.getByRole('button', { name: /^T5/ }).click();
         await p.waitForTimeout(1500);
@@ -120,15 +120,15 @@ try {
   }
   if (co('GV10')) {
     await chup(browser, 'GV10', '01', {
-      route: '/gv/lich-day',
-      loc: (p) => p.getByRole('link', { name: 'Giờ dạy của tôi' }),
+      route: '/gv/lich',
+      loc: (p) => p.getByRole('link', { name: 'Báo cáo' }).filter({ visible: true }),
     });
     await chup(browser, 'GV10', '02', {
-      route: '/gv/gio-day',
+      route: '/gv/bao-cao',
       loc: (p) => p.getByText('Căn cứ tính lương'),
     });
     await chup(browser, 'GV10', '03', {
-      route: '/gv/gio-day',
+      route: '/gv/bao-cao',
       truoc: async (p) => {
         await p.getByRole('button', { name: 'Xem chi tiết' }).click();
         await p.waitForTimeout(2000);
@@ -141,11 +141,11 @@ try {
       loc: (p) => p.getByRole('link', { name: 'Tạo ticket' }),
     });
     await chup(browser, 'GV11', '02', {
-      route: '/gv/ticket/tao',
+      route: '/gv/ho-tro/tao',
       loc: (p) => p.getByText('Chọn nhóm').first(),
     });
     await chup(browser, 'GV11', '03', {
-      route: '/gv/ticket',
+      route: '/gv/ho-tro',
       loc: (p) => p.getByText('Ticket của lớp tôi'),
     });
   }
