@@ -13,14 +13,14 @@ Vai: chăm sóc khách hàng (CSKH) và vận hành lớp. Nếu bạn mới, đ
 
 **Vai «Vận hành» (tạm thời):** hệ thống chưa có vai Vận hành riêng. Người làm vận hành lớp dùng **vai CSKH** và có đúng quyền của CSKH; các tài khoản tập «Vận hành 1…3» (vh1, vh2, vh3) cũng được gán vai CSKH. Khi có vai Vận hành riêng, bài này sẽ cập nhật.
 
-Menu của bạn: **Khách hàng** (Phụ huynh, Học sinh), **Đào tạo** (Ghi danh, Lớp, Buổi học, Điểm danh trong ngày), **Chăm sóc KH** (Ticket, Phiếu nghiệp vụ). Chỉ hiện mục bạn có quyền. Phân hệ chưa bật ở cơ sở của bạn sẽ báo «Phân hệ chưa bật».
+Menu của bạn: **Khách hàng** (Phụ huynh, Học sinh), **Đào tạo** (Ghi danh, Lớp, Buổi học, Điểm danh), **Chăm sóc KH** (Ticket, Phiếu nghiệp vụ). Chỉ hiện mục bạn có quyền. Phân hệ chưa bật ở cơ sở của bạn sẽ báo «Phân hệ chưa bật».
 
 
 ## Việc hằng ngày của bạn (gợi ý thứ tự)
 
 1. Mở **Ticket**, bấm lọc «Quá hạn» rồi «Sắp quá hạn»: xử lý việc trễ trước.
 2. Bấm lọc «Của tôi» để xem việc được giao riêng cho bạn.
-3. Mở **Điểm danh trong ngày**: gọi nhắc học sinh chưa tới hoặc vắng.
+3. Mở **Điểm danh**, lọc «Chưa vào lớp»: gọi nhắc học sinh chưa tới hoặc vắng.
 4. Mở **Ghi danh**, hàng chờ «Chờ xếp lớp»: xếp lớp cho học sinh mới.
 5. Cuối ngày mở **Phiếu nghiệp vụ**: phiếu đã duyệt đang chờ bạn bấm «Thực hiện».
 
@@ -67,14 +67,14 @@ Menu của bạn: **Khách hàng** (Phụ huynh, Học sinh), **Đào tạo** (G
 
 **Mục tiêu:** biết hôm nay học sinh nào chưa tới, gọi nhắc và ghi lại đã liên hệ thế nào.
 
-1. Vào **Điểm danh trong ngày**: danh sách buổi hôm nay, học sinh chưa tới hoặc vắng.
-2. Ghi trạng thái phía vận hành và **lý do liên hệ** (ví dụ không nghe máy, đã nhắc). Có thể ghi cho nhiều học sinh một lúc.
+1. Vào **Đào tạo → Điểm danh**: mỗi dòng một học sinh trong một buổi; lọc «Chưa vào lớp» để thấy ai cần gọi.
+2. Ghi cột «Vận hành» (bấm là tự lưu; ghi nhiều em thì tích dòng rồi «Gán cùng lúc:») và cột «Liên hệ phụ huynh» (bấm «Lưu»).
 3. Mở **Buổi học**, vào một buổi: hai cột «Trung tâm điểm danh» và «Điểm danh giáo viên (chính thức)». Dòng «Lệch» đánh dấu hai bên khác nhau.
 4. Cần thêm học sinh học thử vào buổi thì bấm «Thêm học thử». Cần chốt danh sách thì bấm «Chốt danh sách».
 
 - **Kết quả:** điểm danh vận hành lưu riêng. Giáo viên quyết định điểm danh chính thức ở cổng giáo viên.
 - **Lỗi thường gặp:** không sửa được điểm danh chính thức (việc của giáo viên). Sửa sau khi buổi đã hoàn tất do quản lý cơ sở làm bằng «Sửa điểm danh».
-- **Ảnh:** [ẢNH: diem-danh-trong-ngay], [ẢNH: buoi-ban-ghi]
+- **Ảnh:** [CHƯA CHỤP: màn Điểm danh một bảng], [ẢNH: buoi-ban-ghi]
 
 ## 5. Tạo và xử lý ticket
 
