@@ -20,4 +20,10 @@ describe('Đơn hàng: cột Đã thu, Còn phải thu, Thu tiền (BH06)', () =
     expect(orderCollection('DA_DUYET', 1000, 1000)).toEqual({ receivable: 0, label: 'Đã thu đủ' });
     expect(orderCollection('DA_DUYET', 1000, 1200)).toEqual({ receivable: 0, label: 'Đã thu đủ' });
   });
+  it('đơn đã chuyển phí không còn phải thu (R-TIEN-32)', () => {
+    expect(orderCollection('DA_DUYET', 1000, 400, '2026-11-29T01:00:00Z')).toEqual({
+      receivable: null,
+      label: 'Đã chuyển phí',
+    });
+  });
 });

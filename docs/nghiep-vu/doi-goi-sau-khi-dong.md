@@ -32,4 +32,4 @@ Vì vậy trường hợp đã đặt cọc hoặc đã đóng một đợt (phi
 - **Học vượt giờ đã đóng** (học trước, R-GD-12): phiếu Chuyển phí không thực hiện được (`HMT_CHUYEN_PHI_HOC_VUOT_GIO`, báo số giờ vượt). Thu đủ tiền các buổi đã học vào đơn cũ rồi thực hiện lại. Chọn chặn vì đợt thu không tách theo buổi đã học nên không xoá được riêng phần nợ đã chuyển.
 - Đơn có ghi danh khác đã dừng mà còn học vượt giờ đã đóng: không đánh dấu, công nợ giữ nguyên và vẫn thu được.
 - Lần chuyển phí đã làm trước migration 715 không bị đụng.
-- Chưa làm: danh sách Đơn hàng vẫn tính «Còn phải thu» theo tổng tiền cho đơn có dấu.
+- Danh sách Đơn hàng (migration 716): đơn có dấu để trống «Còn phải thu», cột «Thu tiền» ghi «Đã chuyển phí».
