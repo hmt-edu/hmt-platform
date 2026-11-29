@@ -34,7 +34,9 @@ import {
   sessionTitle,
   type MySession,
   type MySessionsResult,
+  sessionState,
 } from './todayLogic';
+import { SessionStateTag } from './SessionStateTag';
 import { GvForbidden } from './GvForbidden';
 import { isForbidden } from './forbidden';
 
@@ -334,8 +336,11 @@ function SessionList({ sessions, emptyText }: { sessions: MySession[]; emptyText
             {s.my_role === 'TRO_GIANG' && (
               <span className="text-caption text-fg-muted">Trợ giảng</span>
             )}
-            <span>
+            <span className="flex flex-wrap gap-1">
               <Tag tone={typeTone(s.type_code)}>{typeLabel(s)}</Tag>
+              {sessionState(s, new Date()) === 'SAP_DIEN_RA' && (
+                <SessionStateTag state="SAP_DIEN_RA" />
+              )}
             </span>
           </Link>
         </li>

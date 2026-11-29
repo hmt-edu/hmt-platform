@@ -1,12 +1,26 @@
 import type { ReactNode } from 'react';
+import { cn } from './cn';
 
 /**
  * Thanh hành động dính đáy màn của cổng giáo viên (điện thoại): nút Lưu nằm trong tầm ngón cái, ngay trên thanh điều hướng dưới.
  * Đặt làm phần tử CUỐI của trang. Trên laptop dính sát đáy cửa sổ.
  */
-export function StickyActionBar({ children }: { children: ReactNode }) {
+export function StickyActionBar({
+  children,
+  stacked = false,
+}: {
+  children: ReactNode;
+  /** Các nút xếp dọc, giãn hết chiều ngang (Điểm danh). */
+  stacked?: boolean;
+}) {
   return (
-    <div className="sticky bottom-16 z-[5] -mx-4 flex flex-wrap items-center justify-end gap-3 border-t border-border bg-surface px-4 py-2 lg:bottom-0">
+    <div
+      data-action-bar
+      className={cn(
+        'sticky bottom-16 z-[5] -mx-4 flex gap-3 border-t border-border bg-surface px-4 py-2 lg:bottom-0',
+        stacked ? 'flex-col gap-1' : 'flex-wrap items-center justify-end',
+      )}
+    >
       {children}
     </div>
   );

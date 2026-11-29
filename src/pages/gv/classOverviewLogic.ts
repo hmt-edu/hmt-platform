@@ -1,6 +1,6 @@
 // GV-11 Chi tiết lớp (giáo viên): kiểu dữ liệu hàm app.teacher_class_overview và hàm hiển thị thuần. Máy chủ tính chuyên cần, điểm trung bình, hạn, nhãn
 // đúng hạn/trễ hạn (R-GV-02, R-GV-03, R-GV-04, R-GV-05); giao diện chỉ đặt chữ. Không có thông tin phụ huynh, học phí (R-GV-13).
-import { hhmm } from './todayLogic';
+import { hhmm, startsAt } from './todayLogic';
 
 export type ClassOverview = {
   class: {
@@ -92,6 +92,24 @@ export function nextSession(sessions: Session[], todayKey: string): Session | un
         (x.status_code === 'NHAP' || x.status_code === 'DA_CHOT') && x.session_date >= todayKey,
     )
     .sort((a, b) => a.session_date.localeCompare(b.session_date))[0];
+}
+
+/**
+ * «Lịch sử buổi» chỉ gồm buổi đã Done hoặc đã qua giờ bắt đầu (giữ thứ tự máy chủ, mới nhất trước); buổi chưa tới giờ
+ * sang mục «Sắp tới», gần nhất trước (C-27-27).
+ */
+export function splitSessions(
+  sessions: Session[],
+  now: Date,
+): { past: Session[]; upcoming: Session[] } {
+  const isUpcoming = (x: Session) =>
+    x.status_code !== 'DONE' && startsAt(x).getTime() > now.getTime();
+  return {
+    past: sessions.filter((x) => !isUpcoming(x)),
+    upcoming: sessions
+      .filter(isUpcoming)
+      .sort((a, b) => startsAt(a).getTime() - startsAt(b).getTime()),
+  };
 }
 
 /** "24/10" từ yyyy-mm-dd */

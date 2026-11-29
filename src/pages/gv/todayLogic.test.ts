@@ -9,6 +9,7 @@ import {
   sessionTitle,
   urgentSessions,
   type MySession,
+  sessionState,
 } from './todayLogic';
 
 const base: MySession = {
@@ -89,5 +90,27 @@ describe('GV-02: nhóm sắp trễ hạn (R-V2-37, R-GV-05)', () => {
     const a = { ...ended, session_id: 'a', deadline_at: '2026-10-24T20:00:00Z' };
     const b = { ...ended, session_id: 'b', deadline_at: '2026-10-24T14:00:00Z' };
     expect(urgentSessions([a, b], now).map((s) => s.session_id)).toEqual(['b', 'a']);
+  });
+});
+
+describe('Nhãn buổi trên cổng giáo viên (C-27-27)', () => {
+  const at = (status_code: string) => ({
+    session_date: '2026-11-29',
+    start_time: '18:00:00',
+    status_code,
+  });
+  const before = new Date('2026-11-29T17:59:00+07:00');
+  const started = new Date('2026-11-29T18:00:00+07:00');
+
+  it('chưa tới giờ bắt đầu là sắp diễn ra, không phải «Cần hoàn tất»', () => {
+    expect(sessionState(at('DA_CHOT'), before)).toBe('SAP_DIEN_RA');
+  });
+  it('đã qua giờ bắt đầu mà chưa Done thì cần hoàn tất', () => {
+    expect(sessionState(at('DA_CHOT'), started)).toBe('CAN_HOAN_TAT');
+  });
+  it('Done và Huỷ không bao giờ cần hoàn tất', () => {
+    expect(sessionState(at('DONE'), before)).toBe('DA_XONG');
+    expect(sessionState(at('HUY_CO_PHI'), started)).toBe('DA_HUY');
+    expect(sessionState(at('HUY_KHONG_PHI'), before)).toBe('DA_HUY');
   });
 });

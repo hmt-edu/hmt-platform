@@ -5,7 +5,6 @@ import { Link } from 'react-router';
 import { errorOf, rpc, useDb } from '../../lib/db';
 import { vnDayBounds } from '../../lib/vnDay';
 import { Button } from '../../ui/Button';
-import { Tag } from '../../ui/Data';
 import { Alert, StateView } from '../../ui/Feedback';
 import {
   NEXT_LOOKAHEAD_DAYS,
@@ -19,7 +18,9 @@ import {
   urgentSessions,
   type MySession,
   type MySessionsResult,
+  sessionState,
 } from './todayLogic';
+import { SessionStateTag } from './SessionStateTag';
 import { GvForbidden } from './GvForbidden';
 import { isForbidden } from './forbidden';
 
@@ -162,11 +163,7 @@ function SessionItem({ session: s }: { session: MySession }) {
           <p className="font-semibold">{sessionTitle(s)}</p>
           {s.my_role === 'TRO_GIANG' && <p className="text-caption text-fg-muted">Trợ giảng</p>}
           <div className="mt-1">
-            {s.status_code === 'DONE' ? (
-              <Tag tone="success">Đã hoàn tất</Tag>
-            ) : (
-              <Tag tone="warning">Cần hoàn tất</Tag>
-            )}
+            <SessionStateTag state={sessionState(s, new Date())} doneText="Đã hoàn tất" />
           </div>
         </div>
       </Link>
