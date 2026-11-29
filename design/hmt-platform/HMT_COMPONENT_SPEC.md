@@ -781,3 +781,4 @@ Nguồn khung: `design/hmt-canvas-gv2/` (`GV2-01_con_thieu`, `GV2-01_qua_han`, `
 - Tông ô: đã xong `success` (biểu tượng dấu tích), còn thiếu `warning` (cảnh báo), quá hạn `danger` (cảnh báo), chưa tới lúc làm hoặc không áp dụng `muted` (không biểu tượng, giá trị «—»). Luôn kèm chữ, không chỉ dùng màu.
 - Laptop các ô nằm một hàng; hẹp hơn thì xếp lưới 2 cột.
 - Dải «Còn thiếu» dùng `Alert` tông cảnh báo, không tạo thành phần mới.
+- **AttendanceSegment:** `radiogroup` bốn nút liền nhau cao 40px (bản điện thoại làm sau); mỗi nút biểu tượng và một từ (Có, Muộn, Phép, Vắng), tooltip và `aria-label` là tên trong danh mục. Đang chọn: Có `success-subtle`, Muộn `warning` đặc, Phép `info-subtle`, Vắng `danger-subtle`. Bấm lại nút đang chọn thì bỏ chọn. Hộp hỏi lại Có mặt → Vắng (R-V2-36) do màn gọi.
