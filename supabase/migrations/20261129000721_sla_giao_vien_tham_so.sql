@@ -3,6 +3,8 @@
 -- sửa qua app.set_setting nên có nhật ký như mọi tham số. Giữ nguyên teacher_session_complete_hours (8 giờ, R-GV-05).
 -- Hai tham số nhắc (teacher_attendance_remind_minutes, teacher_complete_remind_hours) mới khai báo, chưa có nơi đọc: chuông nhắc làm ở PR sau.
 -- teacher_late_homework_due: BA ghi «buổi kế»; lưu dạng SỐ BUỔI (1 = hạn hoàn tất của buổi kế tiếp) để giữ luật «chữ là chữ, số là số».
+-- Khai báo tham số chỉ qua migration (trigger tg_setting_def_rules đòi cờ hmt.migration).
+select set_config('hmt.migration', 'on', false);
 insert into app.setting_def (key, name, value_type, unit, min_value, max_value, value, allow_branch_override, module, legacy_ref, description)
 values
   ('teacher_attendance_due_minutes', 'Hạn giáo viên điểm danh', 'INT', 'phút', 0, 120, '15', true, 'SLA_GIAO_VIEN', null,
@@ -16,3 +18,4 @@ values
   ('teacher_late_homework_due', 'Hạn cập nhật bài Nộp sau', 'INT', 'buổi', 1, 5, '1', true, 'SLA_GIAO_VIEN', null,
    'Bài BTVN Nộp sau phải được cập nhật trước hạn hoàn tất của buổi thứ mấy sau buổi chấm (1 = buổi kế tiếp).')
 on conflict (key) do nothing;
+select set_config('hmt.migration', '', false);
