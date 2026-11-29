@@ -1,7 +1,10 @@
 import { describe, expect, it } from 'vitest';
 import {
+  applyClassLevel,
   buildSave,
   cellOf,
+  columnProgress,
+  unratedForClass,
   classProgress,
   countCellStates,
   EMPTY_DRAFT,
@@ -141,5 +144,50 @@ describe('countCellStates (hộp thống kê 4 ô GV07)', () => {
     expect(counts.DA_DANH_GIA).toBe(1);
     expect(counts.CHUA_DU_CAN_CU).toBe(1);
     expect(counts.CHUA_DANH_GIA + counts.KHONG_AP_DUNG).toBe(2);
+  });
+});
+
+describe('Chấm theo cột, «Cả lớp mức N» (GV-07, canvas GV07_cot)', () => {
+  const rated = { state: 'DA_DANH_GIA' as const, score: 5 };
+  const unsure = { state: 'CHUA_DU_CAN_CU' as const, score: null };
+  const s = sheet(
+    [
+      student('moi'),
+      student('muon', { attendance_code: 'DI_MUON' }),
+      student('daLuu', { scores: { c1: rated } }),
+      student('thieu', { scores: { c1: unsure } }),
+      student('vang', { attendance_code: 'VANG_CO_PHEP' }),
+      student('chuaDiemDanh', { attendance_code: null }),
+      student('chamTay'),
+    ],
+    [crit('c1'), crit('c2')],
+  );
+  const draft = setCell(EMPTY_DRAFT, 'chamTay', 'c1', { state: 'DA_DANH_GIA', score: 1 });
+
+  it('chỉ gán cho em có mặt chưa đánh giá, đúng một tiêu chí', () => {
+    const next = applyClassLevel(draft, s.students, 'c1', 3);
+    expect(buildSave(s, next).scores).toEqual(
+      ['moi', 'muon', 'chamTay'].map((id) => ({
+        student_id: id,
+        criterion_id: 'c1',
+        state: 'DA_DANH_GIA',
+        score: id === 'chamTay' ? 1 : 3,
+      })),
+    );
+  });
+
+  it('không ghi đè điểm đã chấm tay, đã lưu, «Chưa đủ căn cứ»; em vắng không có điểm', () => {
+    const next = applyClassLevel(draft, s.students, 'c1', 3);
+    const of = (i: number) => cellOf(next, s.students[i] as ReviewStudent, 'c1');
+    expect(of(2)).toEqual(rated);
+    expect(of(3)).toEqual(unsure);
+    expect(of(4).state).toBe('CHUA_DANH_GIA');
+    expect(of(5).state).toBe('CHUA_DANH_GIA');
+    expect(of(6).score).toBe(1);
+    expect(unratedForClass(next, s.students, 'c1')).toEqual([]);
+  });
+
+  it('tiến độ cột đếm em có mặt Đã đánh giá', () => {
+    expect(columnProgress(draft, s.students, 'c1')).toEqual({ done: 2, total: 5 });
   });
 });

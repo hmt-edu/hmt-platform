@@ -113,7 +113,7 @@ Thêm **công tắc tính năng theo cơ sở**: mỗi phân hệ bật riêng c
 - Claude Design dựng hệ thống thiết kế HMT: màu thương hiệu cam `#EF6925`, nền tối `#211C16`, chữ, khoảng cách, nút, ô nhập, bảng, thẻ, thanh trạng thái, hộp thoại, thông báo. Không dùng hộp thoại mặc định của trình duyệt.
 - Giữ thói quen cũ: thanh trạng thái trên đầu bản ghi, nút liên kết góc phải, ghi chú và lịch sử cột phải, danh sách có tìm, lọc, nhóm, yêu thích, xem dạng danh sách, kanban, lịch.
 - Mỗi bản ghi có đường link riêng; người không có quyền thì báo rõ.
-- Cổng CRM ưu tiên máy tính; cổng Giáo viên và Học tập ưu tiên điện thoại.
+- Cổng CRM ưu tiên máy tính; cổng Giáo viên ưu tiên laptop (29/11), Học tập ưu tiên điện thoại.
 
 ## Kiểm thử, sao lưu, cảnh báo
 | Việc | Cách làm |

@@ -63,7 +63,7 @@ Design System dùng chung cho **CRM**, **Teacher Portal** và **LMS** của Hòa
 | Gap | 12px | 8px | 16px |
 | Padding thẻ | 16px | 16px | 24px |
 | Bo thẻ | 8px | 12px | 12px |
-| Thiết kế | Desktop-first | Điện thoại trước + bản máy tính | Mobile-first |
+| Thiết kế | Desktop-first | Laptop trước + bản điện thoại (29/11) | Mobile-first |
 
 Teacher Portal trên máy tính: đặt thêm `data-device="desktop"` (≥ 1024px) → nút/ô 40px, hàng 48px, chữ vẫn 16px (đề xuất P-12). AttendanceSheet, TaskStepper, HomeworkStatus tự đổi bố cục theo độ rộng khung.
 

@@ -38,13 +38,14 @@ import {
 } from './review';
 import { buildReviewCard } from './exportCard';
 import { ExportPanel } from './ExportPanel';
+import { ReviewColumn } from './ReviewColumn';
 import { useExportedStudents } from './useExported';
 import { useOpenReview, useParentHint, useReviewSheet, useSaveReview } from './useReview';
 
 /**
- * GV-07 · Chấm nhận xét từng em (bố cục «Theo em»). Mỗi ô có 4 trạng thái: Đã đánh giá (1–5), Không áp dụng (cả buổi, công tắc tiêu chí),
+ * GV-07 · Chấm nhận xét: bố cục «Theo em» và «Theo tiêu chí» (chấm theo cột, ReviewColumn). Mỗi ô có 4 trạng thái: Đã đánh giá (1–5), Không áp dụng (cả buổi, công tắc tiêu chí),
  * Chưa đủ căn cứ (từng em), Chưa đánh giá (mặc định, khác điểm 0). Em vắng không chấm. Không tự lưu: bấm Lưu (R-V2-19, R-GV-02, R-GV-04).
- * Buổi Kiểm tra chấm bằng điểm ở GV-07K. Chưa làm: «Theo tiêu chí» (chấm theo cột), «Cả lớp», xuất nhận xét, chống ghi đè nhận xét (sau 17/11).
+ * Buổi Kiểm tra chấm bằng điểm ở GV-07K. Chưa làm: chống ghi đè nhận xét (sau 17/11).
  */
 export function ReviewGradingPage() {
   const { sessionId } = useParams();
@@ -96,6 +97,15 @@ function ReviewForm({ sheet }: { sheet: ReviewSheet }) {
   const open = useOpenReview(sessionId);
   const [draft, setDraft] = useState<ReviewDraft>(EMPTY_DRAFT);
   const [selected, setSelected] = useState(0);
+  const [mode, setMode] = useState<'student' | 'column'>('student');
+  const [column, setColumn] = useState<string | null>(null);
+  const activeCriteria = sheet.criteria.filter((c) => isEnabled(draft, c));
+  // Tiêu chí đang chọn bị tắt (hoặc chưa chọn) thì về tiêu chí đang áp dụng đầu tiên.
+  const columnIndex = Math.max(
+    0,
+    activeCriteria.findIndex((c) => c.criterion_id === column),
+  );
+  const nextCriterion = activeCriteria[columnIndex + 1];
   const [showHint, setShowHint] = useState(false);
   const [saveError, setSaveError] = useState<string | null>(null);
   const editable = isReviewEditable(sheet.session.status_code, sheet.session.review_form);
@@ -106,13 +116,13 @@ function ReviewForm({ sheet }: { sheet: ReviewSheet }) {
   const exported = useExportedStudents(sessionId);
   const exportedSet = new Set(exported.data ?? []);
 
-  function submit(next?: number) {
+  function submit(then?: () => void) {
     setSaveError(null);
     save.mutate(buildSave(sheet, draft), {
       onSuccess: () => {
         setDraft(EMPTY_DRAFT);
         toast({ tone: 'success', title: 'Đã lưu nhận xét' });
-        if (next !== undefined) setSelected(next);
+        then?.();
       },
       onError: (error) => setSaveError(errorOf(error).message),
     });
@@ -175,47 +185,88 @@ function ReviewForm({ sheet }: { sheet: ReviewSheet }) {
             </p>
           </section>
 
-          <section aria-labelledby="gv07-students" className="flex flex-col gap-2">
-            <h2 id="gv07-students" className="text-h4">
-              Học sinh · {sheet.students.length}
-            </h2>
-            <ul className="flex flex-wrap gap-1.5">
-              {sheet.students.map((s, index) => (
-                <li key={s.student_id}>
-                  <Button
-                    size="sm"
-                    variant={index === selected ? 'primary' : 'secondary'}
-                    aria-pressed={index === selected}
-                    onClick={() => setSelected(index)}
-                  >
-                    {s.full_name} · {studentTag(draft, s, sheet.criteria)}
-                    {exportedSet.has(s.student_id) ? ' · Đã xuất' : ''}
-                  </Button>
-                </li>
-              ))}
-            </ul>
-          </section>
+          <div role="group" aria-label="Cách chấm" className="flex flex-wrap gap-1.5">
+            <Button
+              size="sm"
+              variant={mode === 'student' ? 'primary' : 'secondary'}
+              aria-pressed={mode === 'student'}
+              onClick={() => setMode('student')}
+            >
+              Theo em
+            </Button>
+            <Button
+              size="sm"
+              variant={mode === 'column' ? 'primary' : 'secondary'}
+              aria-pressed={mode === 'column'}
+              onClick={() => setMode('column')}
+            >
+              Theo tiêu chí (chấm theo cột)
+            </Button>
+          </div>
 
-          {student && (
-            <StudentCard
-              key={student.student_id}
-              sheet={sheet}
-              student={student}
-              index={selected}
+          {mode === 'column' && activeCriteria[columnIndex] && (
+            <ReviewColumn
+              students={sheet.students}
+              criteria={activeCriteria}
+              criterion={activeCriteria[columnIndex]}
               draft={draft}
               setDraft={setDraft}
-              editable={editable}
-              onNext={() =>
-                setSelected((current) => Math.min(current + 1, sheet.students.length - 1))
-              }
-              onSaveNext={() => submit(Math.min(selected + 1, sheet.students.length - 1))}
-              saving={save.isPending}
-              onPrev={() => setSelected((current) => Math.max(current - 1, 0))}
-              showHint={showHint}
-              toggleHint={() => setShowHint((v) => !v)}
-              hintQuery={hint}
-              dirty={dirty}
+              editable={editable && !save.isPending}
+              onSelectCriterion={setColumn}
+              onOpenStudent={(index) => {
+                setSelected(index);
+                setMode('student');
+              }}
             />
+          )}
+
+          {mode === 'student' && (
+            <>
+              <section aria-labelledby="gv07-students" className="flex flex-col gap-2">
+                <h2 id="gv07-students" className="text-h4">
+                  Học sinh · {sheet.students.length}
+                </h2>
+                <ul className="flex flex-wrap gap-1.5">
+                  {sheet.students.map((s, index) => (
+                    <li key={s.student_id}>
+                      <Button
+                        size="sm"
+                        variant={index === selected ? 'primary' : 'secondary'}
+                        aria-pressed={index === selected}
+                        onClick={() => setSelected(index)}
+                      >
+                        {s.full_name} · {studentTag(draft, s, sheet.criteria)}
+                        {exportedSet.has(s.student_id) ? ' · Đã xuất' : ''}
+                      </Button>
+                    </li>
+                  ))}
+                </ul>
+              </section>
+
+              {student && (
+                <StudentCard
+                  key={student.student_id}
+                  sheet={sheet}
+                  student={student}
+                  index={selected}
+                  draft={draft}
+                  setDraft={setDraft}
+                  editable={editable}
+                  onNext={() =>
+                    setSelected((current) => Math.min(current + 1, sheet.students.length - 1))
+                  }
+                  onSaveNext={() =>
+                    submit(() => setSelected(Math.min(selected + 1, sheet.students.length - 1)))
+                  }
+                  saving={save.isPending}
+                  onPrev={() => setSelected((current) => Math.max(current - 1, 0))}
+                  showHint={showHint}
+                  toggleHint={() => setShowHint((v) => !v)}
+                  hintQuery={hint}
+                  dirty={dirty}
+                />
+              )}
+            </>
           )}
 
           <CriteriaSwitches
@@ -224,19 +275,21 @@ function ReviewForm({ sheet }: { sheet: ReviewSheet }) {
             setDraft={setDraft}
             editable={editable}
           />
-          <ExportPanel
-            sessionId={sessionId}
-            classCode={sheet.session.class_code}
-            sessionDate={sheet.session.session_date}
-            currentStudentId={student?.student_id ?? null}
-            dirty={dirty}
-            items={sheet.students.map((s) => ({
-              studentId: s.student_id,
-              name: s.full_name,
-              card: buildReviewCard(sheet, s),
-              exported: exportedSet.has(s.student_id),
-            }))}
-          />
+          {mode === 'student' && (
+            <ExportPanel
+              sessionId={sessionId}
+              classCode={sheet.session.class_code}
+              sessionDate={sheet.session.session_date}
+              currentStudentId={student?.student_id ?? null}
+              dirty={dirty}
+              items={sheet.students.map((s) => ({
+                studentId: s.student_id,
+                name: s.full_name,
+                card: buildReviewCard(sheet, s),
+                exported: exportedSet.has(s.student_id),
+              }))}
+            />
+          )}
 
           <StickyActionBar>
             {dirty && <span className="text-caption text-fg-muted">Chưa lưu</span>}
@@ -244,13 +297,26 @@ function ReviewForm({ sheet }: { sheet: ReviewSheet }) {
               <ButtonLink to={`/gv/buoi/${sessionId}`}>Bước tiếp ›</ButtonLink>
             )}
             <Button
-              variant="primary"
+              variant={mode === 'column' && nextCriterion ? 'secondary' : 'primary'}
               loading={save.isPending}
               disabled={!editable || !dirty}
               onClick={() => submit()}
             >
               Lưu
             </Button>
+            {mode === 'column' && editable && nextCriterion && (
+              <Button
+                variant="primary"
+                loading={save.isPending}
+                onClick={() => {
+                  const move = () => setColumn(nextCriterion.criterion_id);
+                  if (dirty) submit(move);
+                  else move();
+                }}
+              >
+                Lưu và tiêu chí kế: {nextCriterion.name}
+              </Button>
+            )}
           </StickyActionBar>
         </>
       )}

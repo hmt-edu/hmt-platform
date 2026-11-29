@@ -158,7 +158,7 @@ Thêm vào các mục trên khi viết migration; chỗ [CHỜ] chưa làm.
 | Danh mục | Vai trò | Thêm MARKETER, MARKETING_MANAGER, MARKETING (quyền như SALES, phạm vi tất cả cơ sở; anh chỉnh sau); không tạo OPERATIONS | [CHỐT]; đã làm ở migration 064 |
 | Danh mục | Loại buổi | Danh mục có sẵn thêm Kiểm tra (trừ quỹ chính); mỗi loại gắn một form nhận xét | [CHỜ] danh sách loại cuối |
 | Danh mục | Tiêu chí nhận xét buổi | 9 tiêu chí, thang 1 đến 5, 3 nhóm; nạp thành dữ liệu | [CHỐT]; [CHỜ] đối chiếu R-GV-01 |
-| Danh mục | Nhóm ticket Aftersale | Đề nghị, Khiếu nại, Ticket giáo viên; hai cấp nhóm, nhóm con; mức độ Khẩn, Cao, Thường, Thấp | [CHỐT] loại; [CHỜ] danh mục ticket giáo viên |
+| Danh mục | Nhóm ticket Aftersale | Đề nghị, Khiếu nại, Ticket giáo viên; hai cấp nhóm, nhóm con; mức độ Khẩn, Cao, Thường, Thấp | [CHỐT] loại; [CHỐT 29/11] danh mục ticket giáo viên (`04` R-GV-24) |
 | Tham số | Điểm tối đa mặc định của buổi kiểm tra | 10 | [CHỐT] (tên tham số đề xuất khi viết migration) |
 | Tham số | Hạn hoàn tất buổi | 8 giờ, `teacher_session_complete_hours` (đã có) | [CHỐT] |
 | Tham số | Done buổi cần nhận xét hoặc điểm | Bật (`session_done_requires_review`, Bật/Tắt) | [CHỐT; anh OK ĐƯA VÀO LUẬT 10/11, Q-198] |

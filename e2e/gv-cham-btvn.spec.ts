@@ -279,6 +279,35 @@ test('GV-07: mở nhận xét, chấm ô 4 trạng thái, tắt tiêu chí, lưu
   await expect(page.getByText('Em vắng có phép: không chấm.')).toBeVisible();
 });
 
+test('GV-07: chấm theo cột, «Cả lớp mức 3» giữ ô đã chấm tay, lưu rồi sang tiêu chí kế', async ({
+  page,
+}) => {
+  await loginStaffUntil(page, 'gv.cs5', /\/gv$/);
+  await page.goto(`/gv/buoi/${gradingSession}/cham-nhan-xet`);
+  await page.getByRole('button', { name: 'Theo tiêu chí (chấm theo cột)' }).click();
+  // «Chủ động» của An đã ghi Chưa đủ căn cứ ở bài trước: chọn tiêu chí chưa ai chấm.
+  await page.getByRole('button', { name: /^Tự giác · / }).click();
+  const an = page.getByRole('group', { name: 'Tự giác của Em giả E2E An' });
+  await an.getByRole('button', { name: 'Mức 5' }).click();
+  await page.getByRole('button', { name: 'Cả lớp mức 3' }).click();
+  await expect(an.getByRole('button', { name: 'Mức 5' })).toHaveAttribute('aria-pressed', 'true');
+  await expect(page.getByText('Đã đánh giá 3/3 em có mặt')).toBeVisible();
+  await expect(page.getByRole('group', { name: 'Tự giác của Em giả E2E Dũng' })).toHaveCount(0);
+  await expectAccessible(page);
+  await page.getByRole('button', { name: /^Lưu và tiêu chí kế: / }).click();
+  await expect(page.getByText('Đã lưu nhận xét').first()).toBeVisible();
+  await expect(page.getByRole('heading', { level: 2, name: 'Tự giác' })).toHaveCount(0);
+
+  await page.reload();
+  await page.getByRole('button', { name: 'Theo tiêu chí (chấm theo cột)' }).click();
+  await page.getByRole('button', { name: /^Tự giác · 3\/3/ }).click();
+  await expect(
+    page
+      .getByRole('group', { name: 'Tự giác của Em giả E2E An' })
+      .getByRole('button', { name: 'Mức 5' }),
+  ).toHaveAttribute('aria-pressed', 'true');
+});
+
 test('GV-07X: xuất nhận xét của một em ra ảnh PNG: tải file, hiện «Đã xuất»; còn thay đổi chưa lưu thì khoá nút', async ({
   page,
 }) => {

@@ -348,12 +348,12 @@ Giữ mặc định Tailwind, thêm `3xl`.
 
 | | CRM | Teacher Portal | LMS |
 | --- | --- | --- | --- |
-| Hướng thiết kế | Desktop-first | **Mobile-first** | Mobile-first, đẹp trên desktop |
-| Kích thước chính | 1280–1920px | 360–430px | 360px → 1280px |
+| Hướng thiết kế | Desktop-first | **Laptop-first** (29/11) | Mobile-first, đẹp trên desktop |
+| Kích thước chính | 1280–1920px | 1280–1470px, nội dung tối đa 1440px; điện thoại 360–430px | 360px → 1280px |
 | Tối thiểu hỗ trợ | 1024px; dưới đó chỉ xem | 320px | 320px |
-| Khung | Sidebar trái thu gọn được + vùng nội dung tràn | Thanh tác vụ dưới (bottom bar), 1 cột | 1 cột trên mobile; 2–3 cột thẻ trên desktop, rộng tối đa ~1200px |
-| Bảng | Bảng đầy đủ, cột cố định, header dính | Không dùng bảng; dùng danh sách thẻ | Hạn chế bảng; bảng điểm cho phụ huynh dạng thẻ trên mobile |
-| Vị trí hành động chính | Góc trên phải vùng nội dung | Nút dính đáy màn, trong tầm ngón cái | Cuối thẻ hoặc dính đáy trên mobile |
+| Khung | Sidebar trái thu gọn được + vùng nội dung tràn | Từ 1024px: sidebar trái thu gọn được, 2 cột khi cần; dưới đó: thanh tác vụ dưới, 1 cột thẻ | 1 cột trên mobile; 2–3 cột thẻ trên desktop, rộng tối đa ~1200px |
+| Bảng | Bảng đầy đủ, cột cố định, header dính | Laptop được dùng bảng (header dính); điện thoại dùng danh sách thẻ | Hạn chế bảng; bảng điểm cho phụ huynh dạng thẻ trên mobile |
+| Vị trí hành động chính | Góc trên phải vùng nội dung | Laptop: góc trên phải; điện thoại: dính đáy trên thanh menu, đệm cuối ≥ 140px | Cuối thẻ hoặc dính đáy trên mobile |
 
 Phóng to chữ 200% không được làm mất nội dung hay chức năng; nội dung phải chảy lại ở chiều rộng 320px (trừ bảng CRM, được cuộn ngang). **(PROPOSED — WCAG 1.4.4, 1.4.10)**
 
@@ -407,16 +407,17 @@ Ba sản phẩm **dùng chung toàn bộ token màu, font, radius, motion**. Kh�
 | Vùng chạm | Control 36px trên desktop là chấp nhận được (WCAG 2.5.8 yêu cầu 24px); trên máy tính bảng dùng `touch-target` |
 | Không dùng | `lms-progress`, `lms-reward`, minh hoạ, `shadow` cho thẻ |
 
-### 8.2 Teacher Portal — mobile-first, nhanh, chống nhầm khi điểm danh
+### 8.2 Teacher Portal — laptop-first (29/11), nhanh, chống nhầm khi điểm danh
 
 | Quy định | Chi tiết |
 | --- | --- |
 | Mật độ | Body 16px, control 48px, hàng 56px |
 | Vùng chạm | Mọi phần tử bấm ≥ 44×44px; khoảng cách ≥ 8px giữa hai vùng chạm kề nhau |
-| Điểm danh | Mỗi học sinh một hàng; 3 lựa chọn **Có mặt / Vắng có phép / Vắng không phép** dạng nút phân đoạn, mỗi nút có **icon + chữ**, không chỉ màu |
+| Điểm danh | Mỗi học sinh một hàng; 4 lựa chọn **Có mặt / Đi muộn / Vắng có phép / Vắng không phép** (R-DD-01) dạng nút phân đoạn, mỗi nút có **icon + chữ**, không chỉ màu |
 | Chống nhầm | Không dùng thao tác vuốt để đổi trạng thái; tên và ảnh học sinh luôn hiển thị cạnh lựa chọn; nút "Lưu điểm danh" dính đáy, hiển thị tóm tắt ("28 có mặt · 2 vắng"); sau khi lưu có **hoàn tác** trong vài giây thay cho hộp xác nhận |
-| Mặc định | **OPEN:** điểm danh mặc định "Có mặt" cho cả lớp hay để trống? (nhanh hơn vs. an toàn hơn) |
-| Không dùng | Bảng nhiều cột, `lms-*` |
+| Mặc định | Để trống, có nút “Cả lớp có mặt” (R-GV-20, chốt 29/11) |
+| Bảng | Laptop được dùng bảng nhiều cột (29/11); điện thoại dùng thẻ |
+| Không dùng | `lms-*` |
 
 ### 8.3 LMS — thân thiện với học sinh và phụ huynh
 
