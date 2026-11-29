@@ -20,6 +20,8 @@ export type OrderRow = {
   total_amount: number;
   /** Tiền đã thu của đơn (khoản tiền vào, kể cả khoản âm hoàn tác); migration 563. */
   paid_amount?: number;
+  /** Có giá trị khi đơn đã chuyển phí hết (migration 715). */
+  fee_transferred_at?: string | null;
   needs_acknowledgement: boolean;
   submitted_at: string | null;
   approved_at: string | null;

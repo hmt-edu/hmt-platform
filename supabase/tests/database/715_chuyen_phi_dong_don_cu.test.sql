@@ -219,6 +219,7 @@ select is(pg_temp.congno('m'), 0, 'Không còn ở Công nợ');
 select is((app.receivable_group_counts(jsonb_build_object('q', (pg_temp.ord('m')).code), array['branch']) ->> 'total')::int, 0, 'Không còn trong số đếm Group By công nợ');
 select is(pg_temp.viec('m'), 0, 'Không còn ở Việc của tôi');
 select is(app.get_order(pg_temp.o('m')) ->> 'fee_transfer_ref', 'TK715', 'Bản ghi đơn trả dấu đã chuyển phí');
+select is(app.list_orders(jsonb_build_object('q', (pg_temp.ord('m')).code)) -> 'rows' -> 0 ->> 'fee_transferred_at' is not null, true, 'Danh sách đơn trả dấu đã chuyển phí (716)');
 
 -- ---- Chặn thu thêm vào đơn cũ ----
 select pg_temp.claims(pg_temp.uid('sales1'), 'aal1');
@@ -243,6 +244,7 @@ select pg_temp.claims(pg_temp.uid('sales1'), 'aal1');
 
 -- ---- Đơn không chuyển phí không bị đụng ----
 select is((pg_temp.ord('n')).fee_transferred_at, null, 'Đơn khác không bị đánh dấu');
+select is(app.list_orders(jsonb_build_object('q', (pg_temp.ord('n')).code)) -> 'rows' -> 0 ->> 'fee_transferred_at', null, 'Danh sách đơn: đơn không chuyển phí không có dấu (716)');
 select ok(pg_temp.err($$select app.create_receipt(pg_temp.o('n'), jsonb_build_object('amount', 100000, 'payment_method_code', 'TIEN_MAT'))$$) is null, 'Đơn khác vẫn lập phiếu thu được');
 select is(has_function_privilege('authenticated', 'app.close_transferred_order(uuid, text)', 'execute'), false, 'Hàm nội bộ không gọi trực tiếp được');
 
