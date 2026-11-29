@@ -67,6 +67,10 @@ const SessionRecordPage = lazyScreen(
   () => import('../pages/buoi/SessionRecordPage'),
   'SessionRecordPage',
 );
+const SessionReviewPage = lazyScreen(
+  () => import('../pages/buoi/SessionReviewPage'),
+  'SessionReviewPage',
+);
 const SessionOpsPage = lazyScreen(() => import('../pages/buoi/SessionOpsPage'), 'SessionOpsPage');
 const AttendancePage = lazyScreen(
   () => import('../pages/diem-danh/AttendancePage'),
@@ -796,6 +800,14 @@ export const routes: RouteObject[] = [
             element: (
               <GatedCrmEntry slug="buoi-hoc">
                 <SessionRecordPage />
+              </GatedCrmEntry>
+            ),
+          },
+          {
+            path: 'buoi-hoc/:id/nhan-xet',
+            element: (
+              <GatedCrmEntry slug="buoi-hoc">
+                <SessionReviewPage />
               </GatedCrmEntry>
             ),
           },

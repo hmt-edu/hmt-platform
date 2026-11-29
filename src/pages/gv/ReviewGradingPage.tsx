@@ -49,6 +49,17 @@ import { useOpenReview, useParentHint, useReviewSheet, useSaveReview } from './u
  */
 export function ReviewGradingPage() {
   const { sessionId } = useParams();
+  return <ReviewScreen sessionId={sessionId} />;
+}
+
+/** `readOnly`: bản xem của cổng CRM (mở từ nút «Nhận xét buổi» ở BUOI-02): không sửa, không nút đi tiếp trong cổng giáo viên; vẫn xuất được phiếu. */
+export function ReviewScreen({
+  sessionId,
+  readOnly = false,
+}: {
+  sessionId: string | undefined;
+  readOnly?: boolean;
+}) {
   const query = useReviewSheet(sessionId);
 
   if (query.isPending) {
@@ -67,8 +78,8 @@ export function ReviewGradingPage() {
         title={forbidden ? 'Bạn không xem được buổi này' : 'Không mở được màn chấm nhận xét'}
         actions={
           forbidden ? (
-            <ButtonLink to="/gv" variant="primary">
-              Về trang Hôm nay
+            <ButtonLink to={readOnly ? '/crm/buoi-hoc' : '/gv'} variant="primary">
+              {readOnly ? 'Về danh sách buổi học' : 'Về trang Hôm nay'}
             </ButtonLink>
           ) : (
             <Button variant="primary" onClick={() => void query.refetch()}>
@@ -77,7 +88,7 @@ export function ReviewGradingPage() {
           )
         }
       >
-        {forbidden
+        {forbidden && !readOnly
           ? 'Giáo viên và trợ giảng chỉ thấy buổi của lớp mình được phân công.'
           : error.message}
       </StateView>
@@ -85,12 +96,19 @@ export function ReviewGradingPage() {
   }
   // Buổi Kiểm tra chấm bằng điểm ở màn GV-07K.
   if (query.data.session.review_form === 'DIEM') {
+    if (readOnly) {
+      return (
+        <StateView kind="empty" title="Buổi kiểm tra chấm bằng điểm">
+          Chưa có màn xem điểm kiểm tra ở cổng CRM.
+        </StateView>
+      );
+    }
     return <Navigate to={`/gv/buoi/${query.data.session.session_id}/cham-kiem-tra`} replace />;
   }
-  return <ReviewForm key={query.data.session.session_id} sheet={query.data} />;
+  return <ReviewForm key={query.data.session.session_id} sheet={query.data} readOnly={readOnly} />;
 }
 
-function ReviewForm({ sheet }: { sheet: ReviewSheet }) {
+function ReviewForm({ sheet, readOnly }: { sheet: ReviewSheet; readOnly: boolean }) {
   const toast = useToast();
   const sessionId = sheet.session.session_id;
   const save = useSaveReview(sessionId);
@@ -108,7 +126,8 @@ function ReviewForm({ sheet }: { sheet: ReviewSheet }) {
   const nextCriterion = activeCriteria[columnIndex + 1];
   const [showHint, setShowHint] = useState(false);
   const [saveError, setSaveError] = useState<string | null>(null);
-  const editable = isReviewEditable(sheet.session.status_code, sheet.session.review_form);
+  const editable =
+    !readOnly && isReviewEditable(sheet.session.status_code, sheet.session.review_form);
   const dirty = isReviewDirty(sheet, draft);
   const progress = classProgress(draft, sheet.students, sheet.criteria);
   const student = sheet.students[Math.min(selected, sheet.students.length - 1)];
@@ -131,16 +150,21 @@ function ReviewForm({ sheet }: { sheet: ReviewSheet }) {
   return (
     <div className="mx-auto flex w-full max-w-3xl flex-col gap-4 p-4">
       <UnsavedGuard when={dirty} />
-      <nav aria-label="Đường dẫn" className="text-caption text-fg-muted">
-        <Link to="/gv" className="inline-flex min-h-11 items-center underline">
-          Hôm nay
-        </Link>
-        {' › '}
-        <Link to={`/gv/buoi/${sessionId}`} className="inline-flex min-h-11 items-center underline">
-          Buổi dạy
-        </Link>
-        {' › Chấm nhận xét'}
-      </nav>
+      {!readOnly && (
+        <nav aria-label="Đường dẫn" className="text-caption text-fg-muted">
+          <Link to="/gv" className="inline-flex min-h-11 items-center underline">
+            Hôm nay
+          </Link>
+          {' › '}
+          <Link
+            to={`/gv/buoi/${sessionId}`}
+            className="inline-flex min-h-11 items-center underline"
+          >
+            Buổi dạy
+          </Link>
+          {' › Chấm nhận xét'}
+        </nav>
+      )}
       <header className="flex flex-wrap items-start justify-between gap-3">
         <div className="min-w-0">
           <p className="text-caption text-fg-muted uppercase">
@@ -148,7 +172,8 @@ function ReviewForm({ sheet }: { sheet: ReviewSheet }) {
             {sheet.session.subject_name ? ` · ${sheet.session.subject_name}` : ''}
           </p>
           <h1 className="text-h3">
-            {sheet.session.session_no ? `Buổi ${sheet.session.session_no} · ` : ''}Chấm nhận xét
+            {sheet.session.session_no ? `Buổi ${sheet.session.session_no} · ` : ''}
+            {readOnly ? 'Nhận xét buổi' : 'Chấm nhận xét'}
           </h1>
           <p className="text-caption text-fg-muted">
             {formatDate(sheet.session.session_date)} · {sheet.session.start_time.slice(0, 5)}–
@@ -159,8 +184,9 @@ function ReviewForm({ sheet }: { sheet: ReviewSheet }) {
 
       {!editable && (
         <Alert tone="info">
-          Buổi này đã Done hoặc chưa chốt danh sách nên chỉ xem. Cần sửa thì tạo ticket cho vận
-          hành.
+          {readOnly
+            ? 'Chỉ xem. Giáo viên là người chấm và sửa nhận xét.'
+            : 'Buổi này đã Done hoặc chưa chốt danh sách nên chỉ xem. Cần sửa thì tạo ticket cho vận hành.'}
         </Alert>
       )}
       {saveError && (
@@ -174,8 +200,9 @@ function ReviewForm({ sheet }: { sheet: ReviewSheet }) {
 
       {sheet.criteria.length === 0 ? (
         <StateView kind="empty" title="Chưa mở nhận xét của buổi">
-          Mở nhận xét để dùng 9 tiêu chí của môn này (3 tiêu chí thái độ chung mọi môn, 3 tiêu chí
-          tiếp thu, 3 tiêu chí vận dụng).
+          {readOnly
+            ? 'Giáo viên chưa mở nhận xét của buổi này.'
+            : 'Mở nhận xét để dùng 9 tiêu chí của môn này (3 tiêu chí thái độ chung mọi môn, 3 tiêu chí tiếp thu, 3 tiêu chí vận dụng).'}
           {editable && (
             <span className="mt-2 block">
               <Button variant="primary" loading={open.isPending} onClick={() => open.mutate()}>
@@ -195,24 +222,26 @@ function ReviewForm({ sheet }: { sheet: ReviewSheet }) {
             </p>
           </section>
 
-          <div role="group" aria-label="Cách chấm" className="flex flex-wrap gap-1.5">
-            <Button
-              size="sm"
-              variant={mode === 'student' ? 'primary' : 'secondary'}
-              aria-pressed={mode === 'student'}
-              onClick={() => setMode('student')}
-            >
-              Theo em
-            </Button>
-            <Button
-              size="sm"
-              variant={mode === 'column' ? 'primary' : 'secondary'}
-              aria-pressed={mode === 'column'}
-              onClick={() => setMode('column')}
-            >
-              Theo tiêu chí (chấm theo cột)
-            </Button>
-          </div>
+          {!readOnly && (
+            <div role="group" aria-label="Cách chấm" className="flex flex-wrap gap-1.5">
+              <Button
+                size="sm"
+                variant={mode === 'student' ? 'primary' : 'secondary'}
+                aria-pressed={mode === 'student'}
+                onClick={() => setMode('student')}
+              >
+                Theo em
+              </Button>
+              <Button
+                size="sm"
+                variant={mode === 'column' ? 'primary' : 'secondary'}
+                aria-pressed={mode === 'column'}
+                onClick={() => setMode('column')}
+              >
+                Theo tiêu chí (chấm theo cột)
+              </Button>
+            </div>
+          )}
 
           {mode === 'column' && activeCriteria[columnIndex] && (
             <ReviewColumn
@@ -272,6 +301,7 @@ function ReviewForm({ sheet }: { sheet: ReviewSheet }) {
                   onPrev={() => setSelected((current) => Math.max(current - 1, 0))}
                   showHint={showHint}
                   toggleHint={() => setShowHint((v) => !v)}
+                  readOnly={readOnly}
                   hintQuery={hint}
                   dirty={dirty}
                 />
@@ -301,33 +331,35 @@ function ReviewForm({ sheet }: { sheet: ReviewSheet }) {
             />
           )}
 
-          <StickyActionBar>
-            {dirty && <span className="text-caption text-fg-muted">Chưa lưu</span>}
-            {!dirty && editable && (
-              <ButtonLink to={`/gv/buoi/${sessionId}`}>Bước tiếp ›</ButtonLink>
-            )}
-            <Button
-              variant={mode === 'column' && nextCriterion ? 'secondary' : 'primary'}
-              loading={save.isPending}
-              disabled={!editable || !dirty}
-              onClick={() => submit()}
-            >
-              Lưu
-            </Button>
-            {mode === 'column' && editable && nextCriterion && (
+          {!readOnly && (
+            <StickyActionBar>
+              {dirty && <span className="text-caption text-fg-muted">Chưa lưu</span>}
+              {!dirty && editable && (
+                <ButtonLink to={`/gv/buoi/${sessionId}`}>Bước tiếp ›</ButtonLink>
+              )}
               <Button
-                variant="primary"
+                variant={mode === 'column' && nextCriterion ? 'secondary' : 'primary'}
                 loading={save.isPending}
-                onClick={() => {
-                  const move = () => setColumn(nextCriterion.criterion_id);
-                  if (dirty) submit(move);
-                  else move();
-                }}
+                disabled={!editable || !dirty}
+                onClick={() => submit()}
               >
-                Lưu và tiêu chí kế: {nextCriterion.name}
+                Lưu
               </Button>
-            )}
-          </StickyActionBar>
+              {mode === 'column' && editable && nextCriterion && (
+                <Button
+                  variant="primary"
+                  loading={save.isPending}
+                  onClick={() => {
+                    const move = () => setColumn(nextCriterion.criterion_id);
+                    if (dirty) submit(move);
+                    else move();
+                  }}
+                >
+                  Lưu và tiêu chí kế: {nextCriterion.name}
+                </Button>
+              )}
+            </StickyActionBar>
+          )}
         </>
       )}
     </div>
@@ -360,6 +392,7 @@ function StudentCard({
   toggleHint,
   hintQuery,
   dirty,
+  readOnly,
 }: {
   sheet: ReviewSheet;
   student: ReviewStudent;
@@ -376,6 +409,7 @@ function StudentCard({
   toggleHint: () => void;
   hintQuery: ReturnType<typeof useParentHint>;
   dirty: boolean;
+  readOnly: boolean;
 }) {
   const present = isPresent(student);
   const avg = previewAverage(draft, student, sheet.criteria);
@@ -420,18 +454,20 @@ function StudentCard({
         <>
           <Alert tone="info">
             {student.attendance_code === null
-              ? 'Em chưa được điểm danh. Điểm danh em này trước khi chấm. Chưa biết em có mặt hay vắng nên chưa chấm được.'
+              ? readOnly
+                ? 'Em chưa được điểm danh.'
+                : 'Em chưa được điểm danh. Điểm danh em này trước khi chấm. Chưa biết em có mặt hay vắng nên chưa chấm được.'
               : student.attendance_code === 'VANG_CO_PHEP'
                 ? 'Em vắng có phép: không chấm. Không nhập điểm, không cần nhận xét.'
                 : 'Em vắng: không chấm nhận xét.'}
           </Alert>
-          {student.attendance_code === null ? (
+          {student.attendance_code === null && !readOnly ? (
             <div>
               <ButtonLink to={`/gv/buoi/${sheet.session.session_id}/diem-danh`} variant="primary">
                 Điểm danh em này
               </ButtonLink>
             </div>
-          ) : (
+          ) : student.attendance_code === null ? null : (
             <ul className="flex flex-col gap-1.5">
               {sheet.criteria.map((criterion) => {
                 const saved = savedCell(student, criterion.criterion_id);
