@@ -108,3 +108,24 @@ export function cardTag(
   const group = URGENCY_GROUPS.find((g) => g.urgency === card.urgency)!;
   return { label: group.label, tone: group.tone };
 }
+
+const URGENCY_RANK: Record<Urgency, number> = { NOW: 0, TODAY: 1, SOON: 2 };
+
+/**
+ * «Gấp nhất» ở Trang chủ: trải các thẻ thành từng việc rồi xếp theo độ gấp, hạn gần trước (việc không hạn đứng sau),
+ * cùng thứ tự với máy chủ. Máy chủ xếp thẻ theo việc gấp nhất của thẻ nên `limit` thẻ đầu luôn chứa `limit` việc gấp nhất.
+ */
+export function urgentItems(
+  cards: WorkCard[],
+  limit: number,
+): { card: WorkCard; item: WorkItem }[] {
+  const due = (i: WorkItem) => (i.due_at === null ? Infinity : new Date(i.due_at).getTime());
+  return cards
+    .flatMap((card) => card.items.map((item) => ({ card, item })))
+    .sort(
+      (a, b) =>
+        URGENCY_RANK[a.item.urgency] - URGENCY_RANK[b.item.urgency] ||
+        (due(a.item) === due(b.item) ? 0 : due(a.item) < due(b.item) ? -1 : 1),
+    )
+    .slice(0, limit);
+}
