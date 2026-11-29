@@ -137,6 +137,8 @@ select app.assign_enrollment_class(pg_temp.e('d'), pg_temp.c('p'), pg_temp.past(
 select app.assign_enrollment_class(pg_temp.e('e'), pg_temp.c('p'), pg_temp.past() + 7);
 select pg_temp.sudo($$update app.enrollment set status_code = 'BAO_LUU' where id = pg_temp.e('c')$$);
 
+-- Hàm bọc security definer phải do postgres làm chủ (tạo dưới vai authenticated thì không gọi được hàm app đã thu quyền).
+reset role;
 -- Mọi em trong danh sách một buổi cùng một trạng thái.
 create function pg_temp.all_entries(p_n integer, p_status text) returns jsonb language sql stable security definer as $$
   select jsonb_agg(jsonb_build_object('student_id', student_id, 'status_code', p_status))
@@ -170,13 +172,22 @@ create function pg_temp.ltext(p_id uuid, p_code text, p_over jsonb default '{}')
 create function pg_temp.vn(p_shift interval) returns jsonb language sql stable as $$
   select jsonb_build_object('session_date', ((now() + p_shift) at time zone 'Asia/Ho_Chi_Minh')::date,
                             'time', to_char((now() + p_shift) at time zone 'Asia/Ho_Chi_Minh', 'HH24:MI:SS')) $$;
+-- Buổi không vắt qua nửa đêm: khung giả lập vắt qua 0 giờ (chạy bài lúc gần nửa đêm giờ Việt Nam) thì cắt về một ngày,
+-- giữ phía có «bây giờ»: bây giờ ở ngày kết thúc thì bắt đầu từ 00:00, ở ngày bắt đầu thì kết thúc 23:59:59.
+-- Còn sót: bài «quá 20 phút chưa điểm danh» không dựng được từ 00:00 đến 00:15 giờ Việt Nam.
 create function pg_temp.at(p_start interval, p_end interval) returns jsonb language sql stable as $$
-  select jsonb_build_object('session_date', pg_temp.vn(p_start) ->> 'session_date', 'start_time', pg_temp.vn(p_start) ->> 'time',
-                            'end_time', pg_temp.vn(p_end) ->> 'time') $$;
+  with w as (select (now() + p_start) at time zone 'Asia/Ho_Chi_Minh' as a, (now() + p_end) at time zone 'Asia/Ho_Chi_Minh' as b,
+                    now() at time zone 'Asia/Ho_Chi_Minh' as n)
+  select case
+    when a::date = b::date then jsonb_build_object('session_date', a::date, 'start_time', to_char(a, 'HH24:MI:SS'), 'end_time', to_char(b, 'HH24:MI:SS'))
+    when n::date = b::date then jsonb_build_object('session_date', b::date, 'start_time', '00:00:00', 'end_time', to_char(b, 'HH24:MI:SS'))
+    else jsonb_build_object('session_date', a::date, 'start_time', to_char(a, 'HH24:MI:SS'), 'end_time', '23:59:59')
+  end from w $$;
 create function pg_temp.col(p_id uuid, p_col text) returns boolean language plpgsql stable security definer as $$
 declare v boolean;
 begin execute format('select %I is not null from app.class_session where id = $1', p_col) into v using p_id; return v; end $$;
 grant execute on all functions in schema pg_temp to public;
+set local role authenticated;
 
 -- ---------- (a) Tham số SLA (mục 3) ----------
 select is((select string_agg(key || '=' || value || '|' || module, ',' order by key) from app.setting_def where key in
