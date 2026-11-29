@@ -1,0 +1,37 @@
+// Thẻ tiến độ của màn Buổi dạy (khung GV2-01, HMT_COMPONENT_SPEC mục 29): mỗi việc một ô.
+import { cn } from '../../ui/cn';
+import { Icon, type IconName } from '../../ui/icons';
+import type { ProgressCard, ProgressTone } from './sessionProgress';
+
+const TONES: Record<ProgressTone, { text: string; icon: IconName | null }> = {
+  success: { text: 'text-on-success-subtle', icon: 'check' },
+  warning: { text: 'text-on-warning-subtle', icon: 'warning' },
+  danger: { text: 'text-danger', icon: 'alert' },
+  muted: { text: 'text-fg', icon: null },
+};
+
+export function ProgressStrip({ cards }: { cards: ProgressCard[] }) {
+  return (
+    <ul
+      aria-label="Tiến độ buổi dạy"
+      className="grid grid-cols-2 gap-px overflow-hidden rounded-lg border border-border bg-border lg:grid-flow-col lg:auto-cols-fr lg:grid-cols-none"
+    >
+      {cards.map((card) => {
+        const tone = TONES[card.tone];
+        return (
+          <li
+            key={card.key}
+            className="flex flex-col gap-1 bg-surface p-4 max-lg:last:odd:col-span-2"
+          >
+            <span className="text-caption font-semibold text-fg-muted">{card.label}</span>
+            <span className={cn('flex items-center gap-1.5 text-h2 tabular-nums', tone.text)}>
+              {tone.icon && <Icon name={tone.icon} className="shrink-0" />}
+              {card.value}
+            </span>
+            <span className="text-caption text-fg-muted">{card.note}</span>
+          </li>
+        );
+      })}
+    </ul>
+  );
+}
