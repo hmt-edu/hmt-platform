@@ -111,6 +111,45 @@ export function pickInsufficient(current: Cell): Cell {
     : { state: 'CHUA_DU_CAN_CU', score: null };
 }
 
+/**
+ * «Cả lớp mức N» ở một tiêu chí (canvas GV07_cot): chỉ gán cho em CÓ MẶT đang Chưa đánh giá. Ô đã chấm tay và «Chưa đủ căn cứ»
+ * giữ nguyên; em vắng, chưa điểm danh không có điểm (R-GV-04). Chỉ đổi bản nháp, không tự lưu.
+ */
+export function unratedForClass(
+  draft: ReviewDraft,
+  students: ReviewStudent[],
+  criterionId: string,
+): ReviewStudent[] {
+  return students.filter(
+    (s) => isPresent(s) && cellOf(draft, s, criterionId).state === 'CHUA_DANH_GIA',
+  );
+}
+
+export function applyClassLevel(
+  draft: ReviewDraft,
+  students: ReviewStudent[],
+  criterionId: string,
+  level: number,
+): ReviewDraft {
+  return unratedForClass(draft, students, criterionId).reduce(
+    (next, s) => setCell(next, s.student_id, criterionId, { state: 'DA_DANH_GIA', score: level }),
+    draft,
+  );
+}
+
+/** Tiến độ một cột: số em có mặt Đã đánh giá / số em có mặt. */
+export function columnProgress(
+  draft: ReviewDraft,
+  students: ReviewStudent[],
+  criterionId: string,
+): { done: number; total: number } {
+  const present = students.filter(isPresent);
+  return {
+    done: present.filter((s) => cellOf(draft, s, criterionId).state === 'DA_DANH_GIA').length,
+    total: present.length,
+  };
+}
+
 /** Số ô đã xử lý (khác Chưa đánh giá) trên các tiêu chí đang bật, và tổng số ô cần xử lý. */
 export function progressOfStudent(
   draft: ReviewDraft,
