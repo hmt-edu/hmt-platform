@@ -1,6 +1,7 @@
 -- R-TIEN-41 (29/11 anh chốt, migration 730): ai được GỬI DUYỆT phiếu thu, cả phiếu theo đơn lẫn phiếu nợ đầu kỳ.
 -- Được: người lập, Trưởng cơ sở và Kế toán của chính cơ sở, Admin. Bị chặn: CSKH, Sale khác, giáo viên, Kế toán/Trưởng cơ sở cơ sở khác.
--- Luật hai người giữ nguyên: người đã gửi (kể cả gửi hộ) không tự duyệt chính phiếu đó, trừ Admin (E-26-05c). Dữ liệu giả.
+-- Duyệt (anh chốt 30/11 01:35): phiếu theo đơn CHỈ chặn người gửi hộ (người gửi khác người lập) duyệt bước nào của phiếu đó, trừ Admin;
+-- người lập tự gửi giữ như cũ. Phiếu nợ đầu kỳ giữ luật hai người cũ (người lập, người gửi không tự duyệt, trừ Admin, E-26-05c). Dữ liệu giả.
 begin;
 create extension if not exists pgtap with schema extensions;
 select no_plan();
@@ -40,15 +41,15 @@ grant execute on all functions in schema pg_temp to public;
 
 -- ---------- Người dùng giả ----------
 create temp table u (key text primary key, id uuid not null default gen_random_uuid());
-insert into u (key) values ('admin'), ('bm1'), ('bm1b'), ('sales1'), ('sales5'), ('ke'), ('sales1b'), ('bm5'), ('gv'), ('ke2'), ('ke5'), ('cskh1'), ('cskh1b');
+insert into u (key) values ('admin'), ('bm1'), ('bm1b'), ('sales1'), ('sales5'), ('ke'), ('sales1b'), ('bm5'), ('gv'), ('ke2'), ('ke5'), ('cskh1'), ('cskh1b'), ('bmk'), ('bms'), ('kea');
 grant select on u to authenticated;
 insert into auth.users (id, aud, role, email) select id, 'authenticated', 'authenticated', key || '@p730.hoamatoan.invalid' from u;
 insert into app.user_account (id, display_name, login_name, branch_id, must_change_password)
 select u.id, 'Giả ' || u.key, u.key || '@p730.hoamatoan.invalid', (select id from app.branch where code = v.cs), false
-  from u join (values ('admin', 'CS1'), ('bm1', 'CS1'), ('bm1b', 'CS1'), ('sales1', 'CS1'), ('sales5', 'CS5'), ('ke', 'CS1'), ('sales1b', 'CS1'), ('bm5', 'CS5'), ('gv', 'CS1'), ('ke2', 'CS1'), ('ke5', 'CS5'), ('cskh1', 'CS1'), ('cskh1b', 'CS1')) as v (key, cs) on v.key = u.key;
+  from u join (values ('admin', 'CS1'), ('bm1', 'CS1'), ('bm1b', 'CS1'), ('sales1', 'CS1'), ('sales5', 'CS5'), ('ke', 'CS1'), ('sales1b', 'CS1'), ('bm5', 'CS5'), ('gv', 'CS1'), ('ke2', 'CS1'), ('ke5', 'CS5'), ('cskh1', 'CS1'), ('cskh1b', 'CS1'), ('bmk', 'CS1'), ('bms', 'CS1'), ('kea', 'CS1')) as v (key, cs) on v.key = u.key;
 insert into app.user_role (user_id, role_code)
 select u.id, v.role from u join (values ('admin', 'ADMIN'), ('bm1', 'BRANCH_MANAGER'), ('bm1b', 'BRANCH_MANAGER'), ('sales1', 'SALES'),
-  ('sales5', 'SALES'), ('ke', 'ACCOUNTANT'), ('sales1b', 'SALES'), ('bm5', 'BRANCH_MANAGER'), ('gv', 'TEACHER'), ('ke2', 'ACCOUNTANT'), ('ke5', 'ACCOUNTANT'), ('cskh1', 'CSKH'), ('cskh1b', 'CSKH')) as v (key, role) on v.key = u.key;
+  ('sales5', 'SALES'), ('ke', 'ACCOUNTANT'), ('sales1b', 'SALES'), ('bm5', 'BRANCH_MANAGER'), ('gv', 'TEACHER'), ('ke2', 'ACCOUNTANT'), ('ke5', 'ACCOUNTANT'), ('cskh1', 'CSKH'), ('cskh1b', 'CSKH'), ('bmk', 'BRANCH_MANAGER'), ('bms', 'BRANCH_MANAGER'), ('kea', 'ACCOUNTANT')) as v (key, role) on v.key = u.key;
 update app.user_role set is_active = false where role_code = 'ADMIN' and is_active and user_id not in (select id from u);
 select pg_temp.sudo($$insert into app.feature_flag (module_code, branch_id, enabled) select 'BAN_HANG', id, true from app.branch where code = 'CS1'
   on conflict (module_code, branch_id) do update set enabled = true$$);
@@ -155,6 +156,25 @@ select is(pg_temp.as_user('cskh1', $$select app.submit_receipt(pg_temp.r('pa'))$
 select is(pg_temp.as_user('gv', $$select app.submit_receipt(pg_temp.r('pa'))$$), 'HMT_KHONG_DUOC_GUI_PHIEU', 'R-TIEN-41: giáo viên không gửi được');
 select is(pg_temp.as_user('bm5', $$select app.submit_receipt(pg_temp.r('pa'))$$), 'HMT_KHONG_DUOC_GUI_PHIEU', 'R-TIEN-41: Trưởng cơ sở cơ sở khác không gửi được');
 select is(pg_temp.as_user('ke5', $$select app.submit_receipt(pg_temp.r('pa'))$$), 'HMT_KHONG_DUOC_GUI_PHIEU', 'R-TIEN-41: Kế toán cơ sở khác không gửi được');
+-- Tài khoản không sẵn sàng (R-HT-01, Ra soát RS-30-02): khoá, phiên đã thu hồi, thiếu hai bước thì vai được gửi cũng bị chặn.
+select pg_temp.claims(pg_temp.uid('bmk'), 'aal1');
+select pg_temp.sudo($$update app.user_account set is_locked = true where id = pg_temp.uid('bmk')$$);
+select is(pg_temp.err($$select app.submit_receipt(pg_temp.r('pa'))$$), 'HMT_KHONG_DUOC_GUI_PHIEU', 'R-HT-01: Trưởng cơ sở bị khoá (token còn hạn) không gửi được');
+select pg_temp.claims(pg_temp.uid('bms'), 'aal1');
+select pg_temp.sudo($$update app.user_account set session_version = session_version + 1 where id = pg_temp.uid('bms')$$);
+select is(pg_temp.err($$select app.submit_receipt(pg_temp.r('pa'))$$), 'HMT_KHONG_DUOC_GUI_PHIEU', 'R-HT-01: Trưởng cơ sở có phiên đã thu hồi không gửi được');
+select pg_temp.sudo($$update app.setting_def set value = 'true' where key = 'mfa_required_enabled'$$);
+select pg_temp.sudo($$select set_config('hmt.migration', 'on', true)$$);
+select pg_temp.sudo($$update app.role set require_mfa = true where code = 'ACCOUNTANT'$$);
+select pg_temp.sudo($$select set_config('hmt.migration', '', true)$$);
+select pg_temp.claims(pg_temp.uid('kea'), 'aal1');
+select is(pg_temp.err($$select app.submit_receipt(pg_temp.r('pa'))$$), 'HMT_KHONG_DUOC_GUI_PHIEU', 'R-HT-01: Kế toán vai bắt hai bước mà mới aal1 không gửi được');
+select pg_temp.claims(pg_temp.uid('kea'), 'aal2');
+select is((app.get_receipt(pg_temp.r('pa')) -> 'actions') ? 'gui', true, 'Đối chứng: cùng Kế toán đó, đủ hai bước thì thấy nút Gửi');
+select pg_temp.sudo($$select set_config('hmt.migration', 'on', true)$$);
+select pg_temp.sudo($$update app.role set require_mfa = false where code = 'ACCOUNTANT'$$);
+select pg_temp.sudo($$select set_config('hmt.migration', '', true)$$);
+select pg_temp.sudo($$update app.setting_def set value = 'false' where key = 'mfa_required_enabled'$$);
 select is(pg_temp.rst('pa'), 'NHAP', 'Bị chặn gửi thì phiếu vẫn Nháp');
 select is(pg_temp.has_action('sales1b', 'pa', 'gui'), false, 'R-TIEN-41: Sale khác không thấy nút Gửi');
 
@@ -163,8 +183,9 @@ select is(pg_temp.has_action('bm1', 'pa', 'gui'), true, 'R-TIEN-41: Trưởng c�
 select is(pg_temp.has_action('bm1', 'pa', 'sua'), false, 'Trưởng cơ sở không có nút Sửa phiếu người khác lập (Sửa vẫn chỉ người lập)');
 select is(pg_temp.as_user('bm1', $$select app.submit_receipt(pg_temp.r('pa'))$$), null, 'R-TIEN-41: Trưởng cơ sở gửi hộ được');
 select is(pg_temp.rst('pa') || '/' || pg_temp.sub('pa'), 'DA_GUI/bm1', 'Gửi hộ: phiếu Đã gửi, ghi người gửi là Trưởng cơ sở');
-select is(pg_temp.has_action('bm1', 'pa', 'duyet_quan_ly'), false, 'Luật hai người: người đã gửi không thấy nút Duyệt');
-select is(pg_temp.as_user('bm1', $$select app.approve_receipt_manager(pg_temp.r('pa'))$$), 'HMT_CUNG_NGUOI_DUYET_HAI_BUOC', 'Luật hai người: Trưởng cơ sở đã gửi hộ không tự duyệt bước quản lý');
+select is(pg_temp.has_action('bm1', 'pa', 'duyet_quan_ly'), false, 'R-TIEN-41: người gửi hộ không thấy nút Duyệt');
+select is(pg_temp.has_action('bm1', 'pa', 'tu_choi'), true, 'Người gửi hộ vẫn thấy nút Từ chối (đưa phiếu về Nháp), RS-30-02');
+select is(pg_temp.as_user('bm1', $$select app.approve_receipt_manager(pg_temp.r('pa'))$$), 'HMT_CUNG_NGUOI_DUYET_HAI_BUOC', 'R-TIEN-41: Trưởng cơ sở đã gửi hộ không tự duyệt bước quản lý');
 select is(pg_temp.rst('pa'), 'DA_GUI', 'Bị chặn tự duyệt thì phiếu vẫn Đã gửi');
 select is(pg_temp.as_user('admin', $$select app.approve_receipt_manager(pg_temp.r('pa'))$$), null, 'Admin duyệt thay bước quản lý được');
 select is(pg_temp.as_user('ke', $$select app.approve_receipt_accounting(pg_temp.r('pa'))$$), null, 'Kế toán (không phải người gửi) duyệt bước kế toán được');
@@ -173,15 +194,27 @@ select is(pg_temp.rst('pa'), 'DA_DUYET', 'Phiếu gửi hộ đi hết hai bư�
 -- Kế toán gửi hộ: được; không tự duyệt bước kế toán.
 select is(pg_temp.as_user('ke', $$select app.submit_receipt(pg_temp.r('pb'))$$), null, 'R-TIEN-41: Kế toán của cơ sở gửi hộ được');
 select is(pg_temp.as_user('bm1', $$select app.approve_receipt_manager(pg_temp.r('pb'))$$), null, 'Trưởng cơ sở (không phải người gửi) duyệt bước quản lý được');
-select is(pg_temp.has_action('ke', 'pb', 'duyet_ke_toan'), false, 'Luật hai người: Kế toán đã gửi không thấy nút Duyệt kế toán');
+select is(pg_temp.has_action('ke', 'pb', 'duyet_ke_toan'), false, 'R-TIEN-41: Kế toán gửi hộ không thấy nút Duyệt kế toán');
+select is(pg_temp.has_action('ke', 'pb', 'tu_choi'), true, 'Kế toán gửi hộ vẫn thấy nút Từ chối');
 select is(pg_temp.has_action('ke2', 'pb', 'duyet_ke_toan'), true, 'Kế toán khác thấy nút Duyệt kế toán');
-select is(pg_temp.as_user('ke', $$select app.approve_receipt_accounting(pg_temp.r('pb'))$$), 'HMT_CUNG_NGUOI_DUYET_HAI_BUOC', 'Luật hai người: Kế toán đã gửi hộ không tự duyệt bước kế toán');
+select is(pg_temp.as_user('ke', $$select app.approve_receipt_accounting(pg_temp.r('pb'))$$), 'HMT_CUNG_NGUOI_DUYET_HAI_BUOC', 'R-TIEN-41: Kế toán đã gửi hộ không tự duyệt bước kế toán');
 select is(pg_temp.as_user('ke2', $$select app.approve_receipt_accounting(pg_temp.r('pb'))$$), null, 'Kế toán khác duyệt được');
 
 -- Admin gửi hộ; người lập gửi (đối chứng).
 select is(pg_temp.as_user('admin', $$select app.submit_receipt(pg_temp.r('pc'))$$), null, 'R-TIEN-41: Admin gửi hộ được');
 select is(pg_temp.as_user('sales1', $$select app.submit_receipt(pg_temp.r('pd'))$$), null, 'R-TIEN-41: người lập gửi được');
 select is(pg_temp.sub('pd'), 'sales1', 'Người lập gửi: ghi người gửi là người lập');
+
+-- Người lập tự gửi: giữ như cũ (30/11 01:35). Kế toán tự lập, tự gửi phiếu theo đơn vẫn tự duyệt được bước kế toán.
+select pg_temp.claims(pg_temp.uid('admin'), 'aal2');
+select app.set_manager(pg_temp.uid('ke'), pg_temp.uid('bm1'));
+select pg_temp.claims(pg_temp.uid('ke'), 'aal2');
+select pg_temp.mkr('pe', 'd1', '{"amount": 300000, "payment_method_code": "TIEN_MAT"}');
+select is(pg_temp.as_user('ke', $$select app.submit_receipt(pg_temp.r('pe'))$$), null, 'Kế toán tự lập, tự gửi phiếu theo đơn');
+select is(pg_temp.as_user('bm1', $$select app.approve_receipt_manager(pg_temp.r('pe'))$$), null, 'Quản lý duyệt bước quản lý phiếu Kế toán tự lập');
+select is(pg_temp.has_action('ke', 'pe', 'duyet_ke_toan'), true, 'Người lập tự gửi (không phải gửi hộ) vẫn thấy nút Duyệt kế toán');
+select is(pg_temp.as_user('ke', $$select app.approve_receipt_accounting(pg_temp.r('pe'))$$), null, 'Như cũ: Kế toán tự lập, tự gửi vẫn tự duyệt bước kế toán');
+select is(pg_temp.rst('pe'), 'DA_DUYET', 'Phiếu Kế toán tự lập đi hết hai bước');
 
 -- ================= Phiếu thu nợ đầu kỳ (R-V2-15: gửi thẳng Kế toán) =================
 select pg_temp.sudo($$update app.setting_def set value = 'true' where key = 'opening_debt_receipt_enabled'$$);

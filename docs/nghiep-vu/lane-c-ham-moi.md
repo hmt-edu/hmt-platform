@@ -36,5 +36,5 @@ Báo giá từ phiếu chưa làm: xem `bao-gia-tu-phieu-tai-tuc-de-xuat.md` (PR
 
 ## Gửi duyệt phiếu thu theo vai (C-29-03, migration 730, R-TIEN-41)
 - `app.can_submit_receipt(phiếu)`, `app.assert_can_submit_receipt(phiếu)`: người lập, Trưởng cơ sở, Kế toán của cơ sở, Admin được gửi; vai khác `HMT_KHONG_DUOC_GUI_PHIEU`. Không cấp cho người dùng.
-- `app.receipt_is_own_submission(phiếu)`, `app.assert_not_own_submission(phiếu)`: người đã gửi (phiếu nợ đầu kỳ: cả người lập) không tự duyệt, trừ Admin; `HMT_CUNG_NGUOI_DUYET_HAI_BUOC`. Không cấp cho người dùng.
-- Sửa: `submit_receipt`, `submit_opening_debt_receipt` (dùng luật gửi mới), `approve_receipt_manager`, `approve_receipt_accounting` (chặn người đã gửi), `get_receipt` (nút `gui` theo luật gửi; nút duyệt ẩn với người đã gửi).
+- `app.receipt_is_own_submission(phiếu)`, `app.assert_not_own_submission(phiếu)`: phiếu theo đơn: người gửi hộ (khác người lập) không tự duyệt; phiếu nợ đầu kỳ: người lập, người gửi không tự duyệt; trừ Admin; `HMT_CUNG_NGUOI_DUYET_HAI_BUOC`. Không cấp cho người dùng.
+- Sửa: `submit_receipt`, `submit_opening_debt_receipt` (dùng luật gửi mới), `approve_receipt_manager`, `approve_receipt_accounting` (chặn người gửi hộ), `get_receipt` (nút `gui` theo luật gửi; nút duyệt ẩn với người bị chặn duyệt).

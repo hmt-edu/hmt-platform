@@ -3,8 +3,9 @@
 -- Áp dụng cả phiếu thu theo đơn (app.submit_receipt) và phiếu thu nợ đầu kỳ (app.submit_opening_debt_receipt, migration 251) cho thống nhất.
 -- GIỮ luật hai người: người đã gửi không tự duyệt chính phiếu đó (trừ Admin, E-26-05c): không đổi, vẫn ở trigger tg_receipt_two_approvers và
 -- app.approve_opening_debt_receipt (migration 683). Gửi hộ phiếu theo đơn vẫn đi tuyến duyệt của NGƯỜI LẬP (approval_route theo người lập).
--- Phiếu theo đơn trước đây chỉ người lập gửi nên không có chặn người gửi tự duyệt; nay có gửi hộ nên thêm chặn ở approve_receipt_manager và
--- approve_receipt_accounting: người đã gửi không duyệt bước quản lý hay bước kế toán của chính phiếu đó, trừ Admin (trigger ghi ngoại lệ).
+-- Phiếu theo đơn (anh chốt 30/11 01:35, C-30-04): CHỈ CHẶN NGƯỜI GỬI HỘ. Người gửi KHÁC người lập thì không duyệt bước quản lý hay bước kế toán
+-- của phiếu đó, trừ Admin (approve_receipt_manager, approve_receipt_accounting). Người lập tự gửi giữ như cũ (Kế toán tự lập, tự gửi vẫn tự duyệt
+-- được bước kế toán). Phiếu nợ đầu kỳ giữ luật hai người cũ: người lập hoặc người gửi không tự duyệt, trừ Admin (N1, E-26-05).
 -- Bước quản lý tự động khi Trưởng cơ sở tự lập, tự gửi (TU_DUYET, trong submit_receipt) không đổi.
 -- Giao diện: nút Gửi lấy từ get_receipt.actions ('gui'), nên chỉ sửa ở đây; ô sửa ('sua') vẫn chỉ người lập.
 select set_config('hmt.migration', 'on', false);
@@ -18,13 +19,19 @@ security definer
 set search_path = ''
 as $$
   select
-    -- Người lập, còn quyền Phiếu thu · Tạo ở cơ sở của phiếu.
-    (p_receipt.created_by is not distinct from (select auth.uid()) and app.can_see_branch_wide('RECEIPT', 'TAO', p_receipt.branch_id))
-    -- Admin hệ thống (đã xác thực hai bước).
-    or app.has_role_or_admin('{}')
-    -- Trưởng cơ sở, Kế toán của CHÍNH cơ sở của phiếu.
-    or (p_receipt.branch_id is not distinct from app.current_branch_id()
-        and app.has_role_or_admin(array['BRANCH_MANAGER', 'ACCOUNTANT']));
+    -- Luật R-HT-01 (Ra soát RS-30-02): MỌI nhánh gửi cần tài khoản sẵn sàng (không khoá, đã đổi mật khẩu lần đầu, phiên chưa thu hồi)
+    -- và đủ hai bước theo vai; như khi gửi qua ma trận quyền (permission_scope).
+    app.current_user_ready() and app.mfa_satisfied()
+    and (
+      -- Người lập, còn quyền Phiếu thu · Tạo ở cơ sở của phiếu.
+      (p_receipt.created_by is not distinct from (select auth.uid()) and app.can_see_branch_wide('RECEIPT', 'TAO', p_receipt.branch_id))
+      -- Admin hệ thống (đã xác thực hai bước).
+      or app.has_role_or_admin('{}')
+      -- Trưởng cơ sở, Kế toán của CHÍNH cơ sở của phiếu, và vai còn quyền Phiếu thu · Xem ở cơ sở đó trong ma trận quyền.
+      or (p_receipt.branch_id is not distinct from app.current_branch_id()
+          and app.has_role_or_admin(array['BRANCH_MANAGER', 'ACCOUNTANT'])
+          and app.can_see_branch_wide('RECEIPT', 'XEM', p_receipt.branch_id))
+    );
 $$;
 revoke execute on function app.can_submit_receipt(app.receipt) from public, anon, authenticated;
 
@@ -139,8 +146,9 @@ begin
 end;
 $$;
 
--- app.receipt_is_own_submission(phiếu) -> người đang gọi đã gửi phiếu này (phiếu nợ đầu kỳ: hoặc đã lập), không phải Admin.
--- Luật hai người (R-TIEN-41 «29/11 anh chốt», R-V2-15 N1, E-26-05c): người đó không duyệt chính phiếu. Không cấp cho người dùng.
+-- app.receipt_is_own_submission(phiếu) -> người đang gọi không được duyệt phiếu này vì chính mình gửi (không phải Admin):
+--   phiếu theo đơn: người đang gọi là người GỬI HỘ (người gửi khác người lập; R-TIEN-41, anh chốt 30/11 01:35);
+--   phiếu nợ đầu kỳ: người đang gọi là người lập hoặc người gửi (R-V2-15 N1, E-26-05c). Không cấp cho người dùng.
 create or replace function app.receipt_is_own_submission(p_receipt app.receipt)
 returns boolean
 language sql
@@ -148,13 +156,17 @@ stable
 security definer
 set search_path = ''
 as $$
-  select (p_receipt.submitted_by is not distinct from (select auth.uid())
-          or (p_receipt.is_opening_debt and p_receipt.created_by is not distinct from (select auth.uid())))
+  select case
+           when p_receipt.is_opening_debt then
+             p_receipt.submitted_by is not distinct from (select auth.uid()) or p_receipt.created_by is not distinct from (select auth.uid())
+           else
+             p_receipt.submitted_by is not distinct from (select auth.uid()) and p_receipt.submitted_by is distinct from p_receipt.created_by
+         end
      and not app.has_role_or_admin('{}');
 $$;
 revoke execute on function app.receipt_is_own_submission(app.receipt) from public, anon, authenticated;
 
--- app.assert_not_own_submission(phiếu): chặn người đã gửi tự duyệt (R-TIEN-41). Không cấp cho người dùng.
+-- app.assert_not_own_submission(phiếu): chặn người gửi hộ (phiếu nợ đầu kỳ: người lập, người gửi) tự duyệt (R-TIEN-41). Không cấp cho người dùng.
 create or replace function app.assert_not_own_submission(p_receipt app.receipt)
 returns void
 language plpgsql
@@ -165,13 +177,13 @@ as $$
 begin
   if app.receipt_is_own_submission(p_receipt) then
     perform app.raise_error('HMT_CUNG_NGUOI_DUYET_HAI_BUOC',
-      'Người đã gửi duyệt phiếu thu không tự duyệt phiếu đó. Nhờ người khác duyệt.');
+      'Người gửi hộ phiếu thu không tự duyệt phiếu đó. Nhờ người khác duyệt.');
   end if;
 end;
 $$;
 revoke execute on function app.assert_not_own_submission(app.receipt) from public, anon, authenticated;
 
--- approve_receipt_manager: chép bản 20261126000683, chỉ thêm chặn người đã gửi tự duyệt (R-TIEN-41).
+-- approve_receipt_manager: chép bản 20261126000683, chỉ thêm chặn người gửi hộ tự duyệt (R-TIEN-41).
 create or replace function app.approve_receipt_manager(p_id uuid)
 returns void
 language plpgsql
@@ -192,13 +204,13 @@ begin
   if not app.can_approve_as_manager(r.created_by, 'PHIEU_THU', r.assigned_approver_id, r.approval_route, r.branch_id) then
     perform app.raise_error('HMT_KHONG_PHAI_NGUOI_DUYET', 'Phiếu thu này do người duyệt đã chốt lúc gửi duyệt (hoặc Admin duyệt thay).');
   end if;
-  -- Luật hai người (R-TIEN-41): người đã gửi (kể cả gửi hộ) không duyệt bước quản lý của chính phiếu đó, trừ Admin.
+  -- Luật R-TIEN-41 (30/11 01:35): người gửi hộ (khác người lập) không duyệt bước quản lý của chính phiếu đó, trừ Admin.
   perform app.assert_not_own_submission(r);
   perform app.receipt_manager_step_done(p_id, 'DUYET_QL');
 end;
 $$;
 
--- approve_receipt_accounting: chép bản 20261116000252, chỉ thêm chặn người đã gửi tự duyệt (R-TIEN-41). Phiếu nợ đầu kỳ vẫn chuyển sang hàm riêng (đã chặn N1).
+-- approve_receipt_accounting: chép bản 20261116000252, chỉ thêm chặn người gửi hộ tự duyệt (R-TIEN-41). Phiếu nợ đầu kỳ vẫn chuyển sang hàm riêng (đã chặn N1).
 create or replace function app.approve_receipt_accounting(p_id uuid)
 returns jsonb
 language plpgsql
@@ -225,7 +237,7 @@ begin
   if r.status_code <> 'CHO_KE_TOAN' then
     perform app.raise_error('HMT_SAI_TRANG_THAI', 'Chỉ duyệt được phiếu thu Chờ kế toán.');
   end if;
-  -- Luật hai người (R-TIEN-41): người đã gửi (kể cả gửi hộ) không duyệt bước kế toán của chính phiếu đó, trừ Admin.
+  -- Luật R-TIEN-41 (30/11 01:35): người gửi hộ (khác người lập) không duyệt bước kế toán của chính phiếu đó, trừ Admin.
   perform app.assert_not_own_submission(r);
   select * into v_o from app.sales_order where id = r.order_id for update;
   if r.amount > v_o.total_amount - app.order_paid_amount(v_o.id) then
@@ -291,14 +303,20 @@ begin
   if r.status_code = 'NHAP' and app.can_submit_receipt(r) then
     v_actions := v_actions || array['gui'];
   end if;
-  -- Luật hai người (R-TIEN-41, R-V2-15 N1): người đã gửi không thấy nút duyệt phiếu mình gửi (trừ Admin); phiếu nợ đầu kỳ thêm người lập.
+  -- Luật R-TIEN-41, R-V2-15 N1: người gửi hộ không thấy nút duyệt phiếu đó (trừ Admin); phiếu nợ đầu kỳ: người lập, người gửi.
   if r.status_code = 'DA_GUI' and app.can_see_branch_wide('RECEIPT', 'DUYET', r.branch_id)
-     and not app.receipt_is_own_submission(r)
      and app.can_approve_as_manager(r.created_by, 'PHIEU_THU', r.assigned_approver_id, r.approval_route, r.branch_id) then
-    v_actions := v_actions || array['duyet_quan_ly', 'tu_choi'];
+    -- Người gửi hộ không duyệt, nhưng vẫn Từ chối được (đưa phiếu về Nháp; reject_receipt cho phép), Ra soát RS-30-02.
+    if not app.receipt_is_own_submission(r) then
+      v_actions := v_actions || array['duyet_quan_ly'];
+    end if;
+    v_actions := v_actions || array['tu_choi'];
   end if;
-  if r.status_code = 'CHO_KE_TOAN' and app.can_see_branch_wide('ACCOUNTING', 'DUYET', r.branch_id) and not app.receipt_is_own_submission(r) then
-    v_actions := v_actions || array['duyet_ke_toan', 'tu_choi'];
+  if r.status_code = 'CHO_KE_TOAN' and app.can_see_branch_wide('ACCOUNTING', 'DUYET', r.branch_id) then
+    if not app.receipt_is_own_submission(r) then
+      v_actions := v_actions || array['duyet_ke_toan'];
+    end if;
+    v_actions := v_actions || array['tu_choi'];
   end if;
   if r.status_code in ('NHAP', 'DA_GUI', 'CHO_KE_TOAN')
      and (r.created_by is not distinct from v_me and app.can_see_branch_wide('RECEIPT', 'TAO', r.branch_id) or app.can_see_branch_wide('RECEIPT', 'HUY', r.branch_id)) then
