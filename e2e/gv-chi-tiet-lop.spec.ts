@@ -62,10 +62,11 @@ test.beforeAll(async ({}, testInfo) => {
           seed.chot,
         ])
       ).rows[0]?.c ?? '';
-    // Hai buổi seed đặt về hôm qua (chắc chắn đã diễn ra, không phụ thuộc giờ chạy); thêm một buổi tuần sau cho mục «Sắp tới».
+    // Ba buổi seed (hôm nay 18:00, gồm cả buổi của giáo viên thứ hai) đặt về hôm qua để chắc chắn đã diễn ra, không phụ thuộc giờ chạy;
+    // thêm đúng một buổi tuần sau cho mục «Sắp tới».
     await db.query(
-      `update app.class_session set session_date = (now() at time zone 'Asia/Ho_Chi_Minh')::date - 1 where id in ($1, $2)`,
-      [seed.chot, seed.nhap],
+      `update app.class_session set session_date = (now() at time zone 'Asia/Ho_Chi_Minh')::date - 1 where id in ($1, $2, $3)`,
+      [seed.chot, seed.nhap, seed.khac],
     );
     await db.query(
       `insert into app.class_session (class_id, branch_id, session_no, session_date, start_time, end_time, teacher_id, status_code, type_code)
