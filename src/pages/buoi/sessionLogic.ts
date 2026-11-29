@@ -72,7 +72,7 @@ export function ymd(d: Date): string {
   return `${d.getFullYear()}-${pad2(d.getMonth() + 1)}-${pad2(d.getDate())}`;
 }
 
-/** Lọc theo nhãn (BA Cổng GV 29/11 mục 2, 11). Mã nhãn cố định của app.session_labels (migration 723). */
+/** Lọc theo nhãn (BA Cổng GV 29/11 mục 2, 11). Mã nhãn cố định của app.session_labels (migration 723, 732). */
 export const SESSION_LABEL_OPTIONS = [
   { value: 'DANG_DIEN_RA', label: 'Đang diễn ra' },
   { value: 'CON_THIEU', label: 'Còn thiếu' },
@@ -81,6 +81,7 @@ export const SESSION_LABEL_OPTIONS = [
   { value: 'TRE_HAN', label: 'Trễ hạn' },
   { value: 'THIEU_NHAN_XET', label: 'Thiếu nhận xét' },
   { value: 'LECH_DIEM_DANH', label: 'Lệch điểm danh' },
+  { value: 'DA_XUAT_BAO_CAO_LOP', label: 'Đã xuất báo cáo lớp' },
   { value: 'CHUA_GUI_PH', label: 'Chưa gửi PH' },
   { value: 'CHUA_CHOT_DS', label: 'Chưa chốt danh sách' },
   { value: 'CHUA_DIEM_DANH', label: 'Chưa điểm danh' },

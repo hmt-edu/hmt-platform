@@ -99,8 +99,8 @@ export function buildSessionConfig(
         key: 'labels',
         label: 'Nhãn',
         render: (r) => {
-          // «Đã gửi PH x/y» có cột riêng.
-          const shown = (r.labels ?? []).filter((l) => l.code !== 'DA_GUI_PH');
+          // Đã xuất báo cáo lớp có cột riêng.
+          const shown = (r.labels ?? []).filter((l) => l.code !== 'DA_XUAT_BAO_CAO_LOP');
           if (shown.length === 0) return MUTED;
           return (
             <span className="flex flex-wrap gap-1">
@@ -114,13 +114,13 @@ export function buildSessionConfig(
         },
       },
       {
-        key: 'parent_sent',
-        label: 'Đã gửi PH',
-        numeric: true,
-        render: (r) =>
-          r.progress && r.progress.exported_total > 0
-            ? `${r.progress.exported_done}/${r.progress.exported_total}`
-            : MUTED,
+        key: 'class_report',
+        label: 'Báo cáo lớp',
+        render: (r) => {
+          const at = r.progress?.class_report_exported_at;
+          if (at === undefined) return MUTED;
+          return at === null ? 'Chưa xuất' : 'Đã xuất';
+        },
       },
       { key: 'note', label: 'Ghi chú', render: (r) => r.note ?? MUTED },
       {

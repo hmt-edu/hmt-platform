@@ -20,7 +20,8 @@ export type SessionRow = {
   /** Nhãn buổi do máy chủ tính (app.session_labels, migration 723), `text` đã là tiếng Việt. */
   labels?: SessionLabel[];
   /** null: buổi Nháp, Huỷ (chưa có học sinh). */
-  progress?: { exported_done: number; exported_total: number } | null;
+  /** `class_report_exported_at`: cờ mức buổi «Đã xuất báo cáo lớp» (migration 731, 732); null = chưa xuất; không có khoá = máy chủ chưa trả cờ. */
+  progress?: { class_report_exported_at?: string | null } | null;
 };
 export type SessionLabel = {
   code: string;
