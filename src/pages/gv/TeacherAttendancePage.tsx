@@ -10,6 +10,7 @@ import { Tag } from '../../ui/Data';
 import { ConfirmDialog, UnsavedGuard } from '../../ui/Dialogs';
 import { Alert, Spinner, StateView } from '../../ui/Feedback';
 import { Dialog } from '../../ui/Overlays';
+import { StickyActionBar } from '../../ui/StickyActionBar';
 import { useToast } from '../../ui/toastContext';
 import { cn } from '../../ui/cn';
 import { SessionStepBar } from './SessionStepBar';
@@ -278,7 +279,7 @@ export function TeacherAttendancePage() {
 
       {saveError && <Alert tone="danger">{saveError}</Alert>}
       {!done && (
-        <div className="sticky bottom-20 flex flex-col gap-1 lg:bottom-4">
+        <StickyActionBar stacked>
           <Button
             variant="primary"
             icon="check"
@@ -307,7 +308,7 @@ export function TeacherAttendancePage() {
             </Button>
           )}
           <p className="text-caption text-fg-muted">Bấm Lưu mới ghi. Không tự lưu.</p>
-        </div>
+        </StickyActionBar>
       )}
       {done && <p className="text-caption text-fg-muted">Không sửa được ở cổng giáo viên.</p>}
 

@@ -62,7 +62,19 @@ test.beforeAll(async ({}, testInfo) => {
           seed.chot,
         ])
       ).rows[0]?.c ?? '';
-    // BTVN giao ở buổi hôm nay (buổi 901) để thử tab BTVN. Dữ liệu giả.
+    // Ba buổi seed (hôm nay 18:00, gồm cả buổi của giáo viên thứ hai) đặt về hôm qua để chắc chắn đã diễn ra, không phụ thuộc giờ chạy;
+    // thêm đúng một buổi tuần sau cho mục «Sắp tới».
+    await db.query(
+      `update app.class_session set session_date = (now() at time zone 'Asia/Ho_Chi_Minh')::date - 1 where id in ($1, $2, $3)`,
+      [seed.chot, seed.nhap, seed.khac],
+    );
+    await db.query(
+      `insert into app.class_session (class_id, branch_id, session_no, session_date, start_time, end_time, teacher_id, status_code, type_code)
+       select class_id, branch_id, 904, (now() at time zone 'Asia/Ho_Chi_Minh')::date + 7, start_time, end_time, teacher_id, 'DA_CHOT', type_code
+         from app.class_session where id = $1`,
+      [seed.chot],
+    );
+    // BTVN giao ở buổi 901 để thử tab BTVN. Dữ liệu giả.
     await db.query(
       `insert into app.session_content (session_id, branch_id, homework_text)
        select id, branch_id, 'Làm bài 1 đến 5 trang 10' from app.class_session where id = $1
@@ -88,6 +100,11 @@ test('GV-11: mở lớp của mình thấy đủ các khối theo canvas với d
   await expect(page.getByText(/Thứ Hai 18:00–19:30/)).toBeVisible();
   await expect(page.getByText(/Buổi 901/).first()).toBeVisible();
   await expect(page.getByText(/Buổi 902/).first()).toBeVisible();
+  // C-27-27: buổi chưa tới giờ nằm trong mục «Sắp tới» thu gọn, nhãn «Sắp diễn ra».
+  await expect(page.getByText(/Buổi 904/)).toBeHidden();
+  await page.getByText('Sắp tới · 1 buổi').click();
+  await expect(page.getByText(/Buổi 904/)).toBeVisible();
+  await expect(page.getByText('Sắp diễn ra')).toBeVisible();
   await expect(page.getByText('Làm bài 1 đến 5 trang 10')).toBeVisible();
   // Yêu cầu bổ trợ: nút Tạo ticket đưa sang biểu mẫu ticket giáo viên (GV-14).
   await expect(page.getByRole('link', { name: 'Tạo ticket' })).toHaveAttribute(

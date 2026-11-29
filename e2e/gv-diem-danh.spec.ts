@@ -22,9 +22,14 @@ async function enterTeacher(page: Page, sessionId: string) {
   await page.goto(open(sessionId));
 }
 
-test('GV-05: Còn lại: Có mặt rồi Lưu; tải lại vẫn còn; không tự lưu', async ({ page }) => {
+test('GV-05: Còn lại: Có mặt rồi Lưu; tải lại vẫn còn; không tự lưu', async ({
+  page,
+}, testInfo) => {
   await enterTeacher(page, seed.chot);
   await expect(page.getByRole('heading', { level: 1, name: 'Điểm danh' })).toBeVisible();
+  // C-27-27: điện thoại, trang có thanh «Lưu» dính đáy thì đệm cuối trang đủ cho thanh và thanh điều hướng.
+  if (testInfo.project.name === 'dien-thoai')
+    await expect(page.getByRole('main')).toHaveCSS('padding-bottom', '144px');
   await expect(page.getByText('Đã điểm danh 0/3')).toBeVisible();
   await expectAccessible(page);
   await page.getByRole('button', { name: /^Còn lại: / }).click();

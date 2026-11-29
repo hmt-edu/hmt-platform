@@ -61,6 +61,26 @@ export function endsAt(s: MySession): Date {
   return new Date(`${s.session_date}T${s.end_time}${VN_OFFSET}`);
 }
 
+/** Thời điểm bắt đầu của buổi (giờ Việt Nam). */
+export function startsAt(s: Pick<MySession, 'session_date' | 'start_time'>): Date {
+  return new Date(`${s.session_date}T${s.start_time}${VN_OFFSET}`);
+}
+
+export type SessionState = 'DA_XONG' | 'DA_HUY' | 'SAP_DIEN_RA' | 'CAN_HOAN_TAT';
+
+/**
+ * Nhãn của buổi trên cổng giáo viên (C-27-27): «Cần hoàn tất» chỉ khi buổi đã qua giờ bắt đầu mà máy chủ chưa chuyển Done;
+ * chưa tới giờ là sắp diễn ra; buổi huỷ không phải việc cần làm. Chỉ để hiển thị, luật Done vẫn ở máy chủ.
+ */
+export function sessionState(
+  s: Pick<MySession, 'session_date' | 'start_time' | 'status_code'>,
+  now: Date,
+): SessionState {
+  if (s.status_code === 'DONE') return 'DA_XONG';
+  if (s.status_code.startsWith('HUY')) return 'DA_HUY';
+  return startsAt(s).getTime() > now.getTime() ? 'SAP_DIEN_RA' : 'CAN_HOAN_TAT';
+}
+
 /**
  * Sắp trễ hạn (R-V2-37, R-GV-05): buổi đã kết thúc, chưa Done, hạn hoàn tất còn phía trước. Quá hạn rồi thì không hiện ở GV-02
  * (nằm ở GV-12). Hạn đúng bằng bây giờ coi là đã quá hạn. Xếp theo hạn gần nhất trước.

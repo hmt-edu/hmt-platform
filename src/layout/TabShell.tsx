@@ -81,7 +81,13 @@ export function TabShell({ portal, product, title, tabs, sidebar, contentClass }
           <p className="min-w-0 flex-1 truncate font-display text-h3">{title}</p>
           <AccountMenu portal={portal} roleLines={claims?.branchCode ? [claims.branchCode] : []} />
         </header>
-        <main className={cn('w-full min-w-0 flex-1 p-4 pb-24 lg:pb-6', contentClass)}>
+        {/* Trang có thanh hành động dính đáy (điện thoại): đệm đủ cho thanh, thanh điều hướng và khoảng thở (C-27-27). */}
+        <main
+          className={cn(
+            'w-full min-w-0 flex-1 p-4 pb-24 max-lg:has-data-action-bar:pb-36 lg:pb-6',
+            contentClass,
+          )}
+        >
           {!online && (
             <Alert tone="warning" title="Mất kết nối mạng" className="mb-4">
               Dữ liệu có thể chưa mới và thao tác lưu chưa gửi được. Kiểm tra mạng rồi thử lại;

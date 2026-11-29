@@ -8,6 +8,7 @@ import {
   slotText,
   timelinessLabel,
   type ClassOverview,
+  splitSessions,
 } from './classOverviewLogic';
 
 const ses = (id: string, homework: string | null) =>
@@ -71,5 +72,35 @@ describe('nextSession (GV-11 Buổi tiếp theo)', () => {
     expect(
       nextSession([mk('2026-11-29', 'NHAP'), mk('2026-12-01', 'HUY_CO_PHI')], '2026-11-30'),
     ).toBeUndefined();
+  });
+});
+
+describe('Lịch sử buổi và «Sắp tới» (C-27-27)', () => {
+  const row = (id: string, session_date: string, status_code = 'DA_CHOT') => ({
+    id,
+    session_no: 1,
+    session_date,
+    start_time: '18:00:00',
+    end_time: '19:30:00',
+    status_code,
+    type_code: 'CHINH',
+    type_name: null,
+    deadline_at: '2026-12-31T00:00:00Z',
+    timeliness: null,
+    homework_text: null,
+  });
+  it('lịch sử chỉ gồm buổi đã qua giờ bắt đầu hoặc Done; buổi sắp tới gần nhất trước', () => {
+    const { past, upcoming } = splitSessions(
+      [
+        row('xa', '2026-12-13'),
+        row('gan', '2026-12-06'),
+        row('homNay', '2026-11-29'),
+        row('done', '2026-11-30', 'DONE'),
+        row('cu', '2026-11-22'),
+      ],
+      new Date('2026-11-29T18:30:00+07:00'),
+    );
+    expect(past.map((s) => s.id)).toEqual(['homNay', 'done', 'cu']);
+    expect(upcoming.map((s) => s.id)).toEqual(['gan', 'xa']);
   });
 });

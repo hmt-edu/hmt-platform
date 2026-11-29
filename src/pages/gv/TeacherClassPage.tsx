@@ -15,11 +15,13 @@ import {
   scoreText,
   shortDate,
   slotText,
+  splitSessions,
   timelinessLabel,
   type ClassOverview,
 } from './classOverviewLogic';
 import { classTitle } from './classesLogic';
-import { hhmm } from './todayLogic';
+import { hhmm, sessionState } from './todayLogic';
+import { SessionStateTag } from './SessionStateTag';
 import { vnDayBounds } from '../../lib/vnDay';
 import { useAccess } from '../../nav/AccessContext';
 import { GvForbidden } from './GvForbidden';
@@ -27,6 +29,37 @@ import { isForbidden } from './forbidden';
 
 /** Số học sinh hiện sẵn trước nút «Xem thêm» (canvas GV-11 hiện 4 em đầu). */
 const PREVIEW_STUDENTS = 4;
+/** Số buổi sắp tới hiện trong mục thu gọn «Sắp tới» (chỉ để hiển thị, C-27-27). */
+const PREVIEW_UPCOMING = 3;
+
+function SessionRows({ sessions, now }: { sessions: ClassOverview['sessions']; now: Date }) {
+  return (
+    <ul className="flex flex-col gap-2">
+      {sessions.map((s) => {
+        const label = timelinessLabel(s.timeliness);
+        return (
+          <li
+            key={s.id}
+            className="flex items-start justify-between gap-2 rounded-control border border-border bg-surface p-3"
+          >
+            <div>
+              <p className="font-semibold">
+                {s.session_no ? `Buổi ${s.session_no}` : 'Buổi'} · {shortDate(s.session_date)}
+              </p>
+              <p className="text-caption text-fg-muted">
+                {hhmm(s.start_time)}–{hhmm(s.end_time)} · {s.type_name ?? s.type_code}
+              </p>
+            </div>
+            <div className="flex flex-col items-end gap-1">
+              <SessionStateTag state={sessionState(s, now)} />
+              {label && <Tag tone={s.timeliness === 'TRE_HAN' ? 'danger' : 'success'}>{label}</Tag>}
+            </div>
+          </li>
+        );
+      })}
+    </ul>
+  );
+}
 
 export function TeacherClassPage() {
   const supabase = useDb();
@@ -78,6 +111,8 @@ export function TeacherClassPage() {
 
   const o = query.data;
   const homework = homeworkSessions(o.sessions);
+  const now = new Date();
+  const { past, upcoming } = splitSessions(o.sessions, now);
   const next = nextSession(o.sessions, vnDayBounds().dateKey);
   const teachers = [...new Set(o.slots.map((x) => x.teacher_name).filter(Boolean))].join(', ');
   const shown = showAll ? o.students : o.students.slice(0, PREVIEW_STUDENTS);
@@ -182,37 +217,24 @@ export function TeacherClassPage() {
           <p className="text-body text-fg-muted">Lớp chưa có buổi nào.</p>
         ) : (
           <>
-            <ul className="flex flex-col gap-2">
-              {o.sessions.map((s) => {
-                const label = timelinessLabel(s.timeliness);
-                return (
-                  <li
-                    key={s.id}
-                    className="flex items-start justify-between gap-2 rounded-control border border-border bg-surface p-3"
-                  >
-                    <div>
-                      <p className="font-semibold">
-                        {s.session_no ? `Buổi ${s.session_no}` : 'Buổi'} ·{' '}
-                        {shortDate(s.session_date)}
-                      </p>
-                      <p className="text-caption text-fg-muted">
-                        {hhmm(s.start_time)}–{hhmm(s.end_time)} · {s.type_name ?? s.type_code}
-                      </p>
-                    </div>
-                    <div className="flex flex-col items-end gap-1">
-                      {s.status_code === 'DONE' ? (
-                        <Tag tone="success">Hoàn thành</Tag>
-                      ) : (
-                        <Tag tone="warning">Cần hoàn tất</Tag>
-                      )}
-                      {label && (
-                        <Tag tone={s.timeliness === 'TRE_HAN' ? 'danger' : 'success'}>{label}</Tag>
-                      )}
-                    </div>
-                  </li>
-                );
-              })}
-            </ul>
+            {past.length === 0 ? (
+              <p className="text-body text-fg-muted">Chưa có buổi nào đã diễn ra.</p>
+            ) : (
+              <SessionRows sessions={past} now={now} />
+            )}
+            {upcoming.length > 0 && (
+              <details className="flex flex-col gap-2">
+                <summary className="focus-ring tap flex min-h-11 cursor-pointer items-center text-body font-medium">
+                  Sắp tới · {upcoming.length} buổi
+                </summary>
+                <SessionRows sessions={upcoming.slice(0, PREVIEW_UPCOMING)} now={now} />
+                {upcoming.length > PREVIEW_UPCOMING && (
+                  <p className="mt-2 text-caption text-fg-muted">
+                    Hiện {PREVIEW_UPCOMING} buổi gần nhất. Xem đủ ở Lịch dạy.
+                  </p>
+                )}
+              </details>
+            )}
             <p className="text-caption text-fg-muted">
               Lịch sử buổi chỉ gồm buổi của giáo viên này.
             </p>

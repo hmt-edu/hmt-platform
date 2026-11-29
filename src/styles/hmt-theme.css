@@ -209,6 +209,12 @@
     font-size: 100%; /* không khoá cỡ chữ gốc: tôn trọng cài đặt người dùng */
     -webkit-text-size-adjust: 100%;
   }
+  /* Điện thoại, trang có thanh hành động dính đáy: cuộn tới ô đang chọn không bị thanh che (C-27-27). */
+  @media (width < 64rem) {
+    html:has([data-action-bar]) {
+      scroll-padding-bottom: calc(var(--spacing) * 36);
+    }
+  }
   body {
     font-size: 13px;
     line-height: 20px;
