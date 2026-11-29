@@ -4,9 +4,13 @@
 -- Luồng:
 --   1. Giáo viên, trợ giảng của buổi tạo ticket nhóm con có edit_target (migration 728) qua app.teacher_create_ticket, gắn buổi + học sinh.
 --      Hàm tạo kèm một yêu cầu sửa (Chờ duyệt). Mỗi em, mỗi buổi, mỗi loại chỉ một yêu cầu đang mở.
---   2. Quản lý đào tạo (Điểm danh · Duyệt ở cơ sở của buổi, cùng quyền với app.correct_exam_score_after_done) duyệt hoặc từ chối: app.decide_session_edit_request.
---   3. Duyệt xong, giáo viên, trợ giảng của buổi sửa ĐÚNG em đó, ĐÚNG loại đó, một lần: app.apply_session_edit. Mỗi ô đổi ghi một dòng nhật ký cũ/mới/lý do.
--- Ticket vẫn đi theo luồng 7 bước chung (AS-02): người phụ trách đóng ticket như thường; hàm ở đây không tự đổi trạng thái ticket.
+--   2. NHẬN XÉT: quản lý đào tạo (Điểm danh · Duyệt ở cơ sở của buổi, cùng quyền với app.correct_exam_score_after_done) duyệt hoặc từ chối
+--      (app.decide_session_edit_request); duyệt xong giáo viên, trợ giảng của buổi sửa ĐÚNG em đó, một lần (app.apply_session_edit).
+--   3. ĐIỂM DANH (R-GIO-07, R-GV-23, anh chốt 30/11, Ra soát RS-30-01): giáo viên KHÔNG tự ghi. Ticket chỉ là yêu cầu; quản lý cơ sở hoặc Admin
+--      sửa bằng app.correct_attendance_after_done (lý do danh mục), hàm này ghi nhật ký và đóng yêu cầu «Đã sửa»; hoặc từ chối kèm lý do.
+--   Mỗi ô đổi ghi một dòng nhật ký cũ/mới/lý do (BA 11).
+-- Ticket vẫn đi theo luồng 7 bước chung (AS-02). Vòng đời: ticket Huỷ hoặc Đóng thì yêu cầu còn mở (Chờ duyệt, Đã duyệt) đóng theo («Đã đóng»,
+-- trigger trên app.ticket); duyệt, sửa đều kiểm ticket còn mở.
 
 -- ---------------------------------------------------------------------------
 -- 1. Bảng yêu cầu sửa sau Done
@@ -19,7 +23,8 @@ create table app.session_edit_request (
   student_id uuid not null references app.student (id),
   branch_id uuid not null references app.branch (id),
   target text not null check (target in ('NHAN_XET', 'DIEM_DANH')),
-  status_code text not null default 'CHO_DUYET' check (status_code in ('CHO_DUYET', 'DA_DUYET', 'TU_CHOI', 'DA_SUA')),
+  -- DA_DONG: ticket đã Huỷ hoặc Đóng khi yêu cầu còn mở (đóng theo ticket).
+  status_code text not null default 'CHO_DUYET' check (status_code in ('CHO_DUYET', 'DA_DUYET', 'TU_CHOI', 'DA_SUA', 'DA_DONG')),
   -- Lý do giáo viên ghi ở ticket (mô tả), chụp lại lúc tạo; dùng làm lý do của nhật ký sửa.
   reason text not null check (btrim(reason) <> ''),
   decided_by uuid references app.user_account (id),
@@ -50,7 +55,8 @@ select app.apply_standard('app.session_edit_request');
 -- Nhật ký sửa sau Done: mỗi ô đổi một dòng (cũ, mới, lý do). Chỉ thêm, không sửa, không xoá.
 create table app.session_edit_log (
   id uuid primary key default gen_random_uuid(),
-  request_id uuid not null references app.session_edit_request (id),
+  -- Rỗng khi quản lý sửa điểm danh sau Done không qua ticket (app.correct_attendance_after_done vẫn ghi nhật ký, BA 11).
+  request_id uuid references app.session_edit_request (id),
   session_id uuid not null references app.class_session (id),
   attendance_id uuid not null references app.session_attendance (id),
   branch_id uuid not null references app.branch (id),
@@ -187,6 +193,22 @@ $$;
 -- ---------------------------------------------------------------------------
 -- 3. Duyệt, từ chối yêu cầu sửa
 -- ---------------------------------------------------------------------------
+-- app.assert_edit_ticket_open(ticket): chặn duyệt, sửa khi ticket đã Huỷ hoặc Đóng (Ra soát RS-30-01). Không cấp cho người dùng.
+create or replace function app.assert_edit_ticket_open(p_ticket_id uuid)
+returns void
+language plpgsql
+stable
+security definer
+set search_path = ''
+as $$
+begin
+  if exists (select from app.ticket t where t.id = p_ticket_id and t.status_code in ('DA_HUY', 'DA_DONG')) then
+    perform app.raise_error('HMT_TICKET_DA_DONG', 'Ticket đã huỷ hoặc đã đóng nên yêu cầu sửa không còn hiệu lực. Gửi ticket mới nếu cần.');
+  end if;
+end;
+$$;
+revoke execute on function app.assert_edit_ticket_open(uuid) from public, anon, authenticated;
+
 -- app.decide_session_edit_request(ticket, duyệt, ghi chú): quản lý đào tạo duyệt hoặc từ chối mở sửa.
 -- Ai gọi: Điểm danh · Duyệt ở cơ sở của buổi (cùng quyền sửa điểm sau Done, R-V2-20 mục 5; R-GIO-07). Từ chối bắt buộc ghi chú.
 create or replace function app.decide_session_edit_request(p_ticket_id uuid, p_approve boolean, p_note text default null)
@@ -205,6 +227,7 @@ begin
     perform app.raise_error('HMT_KHONG_TIM_THAY', 'Ticket này không có yêu cầu sửa sau Done.');
   end if;
   perform app.assert_can('ATTENDANCE', 'DUYET', r.branch_id);
+  perform app.assert_edit_ticket_open(p_ticket_id);
   -- Luật: chỉ duyệt một lần, khi đang chờ duyệt.
   if r.status_code <> 'CHO_DUYET' then
     perform app.raise_error('HMT_YEU_CAU_DA_XU_LY', 'Yêu cầu sửa này đã được xử lý.');
@@ -212,6 +235,11 @@ begin
   -- Luật: từ chối phải ghi lý do để giáo viên biết.
   if not coalesce(p_approve, false) and v_note is null then
     perform app.raise_error('HMT_CAN_GHI_CHU', 'Từ chối cần ghi lý do.');
+  end if;
+  -- Luật R-GIO-07, R-GV-23: điểm danh sau Done không mở cho giáo viên; quản lý sửa thẳng (app.correct_attendance_after_done) hoặc từ chối.
+  if p_approve and r.target = 'DIEM_DANH' then
+    perform app.raise_error('HMT_DIEM_DANH_QUAN_LY_SUA',
+      'Điểm danh sau Done do quản lý cơ sở hoặc Admin sửa: dùng Sửa điểm danh sau Done, yêu cầu sẽ tự đóng.');
   end if;
   v_status := case when p_approve then 'DA_DUYET' else 'TU_CHOI' end;
   update app.session_edit_request set status_code = v_status, decided_by = (select auth.uid()), decided_at = now(), decision_note = v_note
@@ -303,48 +331,8 @@ end;
 $$;
 revoke execute on function app.apply_review_edit(app.session_edit_request, jsonb) from public, anon, authenticated;
 
--- app.apply_attendance_edit(yêu cầu, dữ liệu): hàm con, sửa điểm danh (cột giáo viên) một em. Dữ liệu: {status_code, reason_code, note?}.
--- Như app.correct_attendance_after_done (R-GIO-07): lý do theo danh mục HOURS_ADJUST_REASON, lý do «Khác» cần ghi chú. Không cấp cho người dùng.
-create or replace function app.apply_attendance_edit(p_req app.session_edit_request, p_payload jsonb)
-returns integer
-language plpgsql
-security definer
-set search_path = ''
-as $$
-declare
-  v_status text := nullif(p_payload ->> 'status_code', '');
-  v_reason text := nullif(p_payload ->> 'reason_code', '');
-  v_note text := nullif(btrim(coalesce(p_payload ->> 'note', '')), '');
-  v_old text;
-  v_requires_note boolean;
-begin
-  if v_status is null or v_reason is null then
-    perform app.raise_error('HMT_THIEU_THONG_TIN', 'Cần chọn trạng thái điểm danh mới và lý do sửa.');
-  end if;
-  perform app.assert_catalog_code_active('ATTENDANCE_STATUS', v_status);
-  perform app.assert_catalog_code_active('HOURS_ADJUST_REASON', v_reason);
-  -- Luật R-GIO-07: lý do «Khác» cần ghi chú.
-  select requires_note into v_requires_note from app.catalog_item where catalog_code = 'HOURS_ADJUST_REASON' and code = v_reason;
-  if v_requires_note and v_note is null then
-    perform app.raise_error('HMT_CAN_GHI_CHU', 'Lý do "Khác" cần ghi chú.');
-  end if;
-  select teacher_status_code into v_old from app.session_attendance where id = p_req.attendance_id for update;
-  if v_old is not distinct from v_status then
-    return 0;
-  end if;
-  update app.session_attendance set teacher_status_code = v_status, teacher_marked_by = (select auth.uid()), teacher_marked_at = now(),
-         correction_reason_code = v_reason, correction_note = v_note
-   where id = p_req.attendance_id;
-  insert into app.session_edit_log (request_id, session_id, attendance_id, branch_id, field_code, old_value, new_value, reason)
-  values (p_req.id, p_req.session_id, p_req.attendance_id, p_req.branch_id, 'DIEM_DANH', v_old, v_status,
-          p_req.reason || coalesce(' · ' || v_note, ''));
-  return 1;
-end;
-$$;
-revoke execute on function app.apply_attendance_edit(app.session_edit_request, jsonb) from public, anon, authenticated;
-
 -- app.apply_session_edit(ticket, dữ liệu): giáo viên, trợ giảng của buổi sửa đúng em, đúng loại đã được duyệt; dùng một lần.
--- Dữ liệu: loại NHAN_XET {scores, comment?, improvement?}; loại DIEM_DANH {status_code, reason_code, note?}. Kết quả: số ô đã đổi.
+-- Chỉ loại NHAN_XET. Dữ liệu: {scores, comment?, improvement?}. Kết quả: số ô đã đổi. Loại DIEM_DANH bị chặn (R-GIO-07, R-GV-23).
 -- Sau khi sửa yêu cầu chuyển «Đã sửa»; muốn sửa nữa thì gửi ticket mới.
 create or replace function app.apply_session_edit(p_ticket_id uuid, p_payload jsonb)
 returns integer
@@ -366,6 +354,11 @@ begin
   if (select auth.uid()) is distinct from s.teacher_id and (select auth.uid()) is distinct from s.assistant_id then
     perform app.raise_error('HMT_KHONG_CO_QUYEN', 'Chỉ giáo viên, trợ giảng của buổi sửa được.');
   end if;
+  -- Luật R-GIO-07, R-GV-23 (anh chốt 30/11): giáo viên không tự ghi điểm danh sau Done.
+  if r.target = 'DIEM_DANH' then
+    perform app.raise_error('HMT_DIEM_DANH_QUAN_LY_SUA', 'Điểm danh sau Done do quản lý cơ sở hoặc Admin sửa, giáo viên không tự sửa.');
+  end if;
+  perform app.assert_edit_ticket_open(p_ticket_id);
   -- Luật BA 7.6: chỉ sửa khi quản lý đào tạo đã duyệt, và chỉ một lần.
   if r.status_code = 'CHO_DUYET' then
     perform app.raise_error('HMT_YEU_CAU_CHUA_DUYET', 'Yêu cầu sửa chưa được quản lý đào tạo duyệt.');
@@ -373,11 +366,7 @@ begin
   if r.status_code <> 'DA_DUYET' then
     perform app.raise_error('HMT_YEU_CAU_DA_XU_LY', 'Yêu cầu sửa này đã bị từ chối hoặc đã sửa xong. Gửi ticket mới nếu cần sửa tiếp.');
   end if;
-  if r.target = 'NHAN_XET' then
-    v_n := app.apply_review_edit(r, coalesce(p_payload, '{}'::jsonb));
-  else
-    v_n := app.apply_attendance_edit(r, coalesce(p_payload, '{}'::jsonb));
-  end if;
+  v_n := app.apply_review_edit(r, coalesce(p_payload, '{}'::jsonb));
   -- Luật: không đổi gì thì không đóng yêu cầu (giáo viên sửa lại cho đúng).
   if v_n = 0 then
     perform app.raise_error('HMT_KHONG_CO_THAY_DOI', 'Chưa có ô nào thay đổi so với bản đã Done.');
@@ -413,3 +402,125 @@ end;
 $$;
 revoke execute on function app.session_edit_requests(uuid) from public, anon, authenticated;
 grant execute on function app.session_edit_requests(uuid) to authenticated;
+
+-- ---------------------------------------------------------------------------
+-- 6. Quản lý sửa điểm danh sau Done: ghi nhật ký, đóng yêu cầu của giáo viên
+-- ---------------------------------------------------------------------------
+-- app.correct_attendance_after_done: chép bản 20261110000102, thêm (R-GV-23, BA 11, Ra soát RS-30-01): ghi app.session_edit_log cũ/mới/lý do;
+-- em đang có yêu cầu «Sửa điểm danh» Chờ duyệt thì yêu cầu chuyển «Đã sửa» (người duyệt, người sửa là quản lý). Quyền, luật lý do không đổi.
+create or replace function app.correct_attendance_after_done(p_session_id uuid, p_student_id uuid, p_status_code text, p_reason_code text, p_note text default null)
+returns void
+language plpgsql
+security definer
+set search_path = ''
+as $$
+declare
+  s app.class_session;
+  v_requires_note boolean;
+  v_att uuid;
+  v_old text;
+  v_req app.session_edit_request;
+  v_reason text;
+begin
+  select * into s from app.class_session where id = p_session_id;
+  if s.id is null then
+    perform app.raise_error('HMT_KHONG_TIM_THAY', 'Không tìm thấy buổi học.');
+  end if;
+  perform app.assert_can('ATTENDANCE', 'DUYET', s.branch_id);
+  if s.status_code <> 'DONE' then
+    perform app.raise_error('HMT_BUOI_CHUA_DONE', 'Chỉ sửa điểm danh sau Done bằng chức năng này. Buổi chưa Done thì giáo viên sửa.');
+  end if;
+  perform app.assert_catalog_code_active('ATTENDANCE_STATUS', p_status_code);
+  perform app.assert_catalog_code_active('HOURS_ADJUST_REASON', p_reason_code);
+  select requires_note into v_requires_note from app.catalog_item where catalog_code = 'HOURS_ADJUST_REASON' and code = p_reason_code;
+  if v_requires_note and btrim(coalesce(p_note, '')) = '' then
+    perform app.raise_error('HMT_CAN_GHI_CHU', 'Lý do "Khác" cần ghi chú.');
+  end if;
+  select id, teacher_status_code into v_att, v_old from app.session_attendance
+   where session_id = p_session_id and student_id = p_student_id and is_active for update;
+  if v_att is null then
+    perform app.raise_error('HMT_EM_KHONG_TRONG_DANH_SACH', 'Em không nằm trong danh sách buổi này.');
+  end if;
+  update app.session_attendance set teacher_status_code = p_status_code, teacher_marked_by = auth.uid(), teacher_marked_at = now(),
+         correction_reason_code = p_reason_code, correction_note = nullif(btrim(p_note), '')
+   where id = v_att;
+  -- Luật R-GV-23: yêu cầu «Sửa điểm danh» của giáo viên cho em này (đang chờ) được đóng bằng lần sửa này.
+  select * into v_req from app.session_edit_request
+   where attendance_id = v_att and target = 'DIEM_DANH' and status_code = 'CHO_DUYET' for update;
+  if v_req.id is not null then
+    update app.session_edit_request set status_code = 'DA_SUA', decided_by = auth.uid(), decided_at = now(),
+           applied_by = auth.uid(), applied_at = now() where id = v_req.id;
+  end if;
+  -- Luật BA 11: mọi sửa sau Done ghi nhật ký (ai, lúc nào, cũ, mới, lý do). Lý do: lý do giáo viên (nếu có) · lý do danh mục · ghi chú.
+  if v_old is distinct from p_status_code then
+    v_reason := concat_ws(' · ', v_req.reason,
+                          (select c.name from app.catalog_item c where c.catalog_code = 'HOURS_ADJUST_REASON' and c.code = p_reason_code),
+                          nullif(btrim(coalesce(p_note, '')), ''));
+    insert into app.session_edit_log (request_id, session_id, attendance_id, branch_id, field_code, old_value, new_value, reason)
+    values (v_req.id, s.id, v_att, s.branch_id, 'DIEM_DANH', v_old, p_status_code, v_reason);
+  end if;
+end;
+$$;
+
+-- ---------------------------------------------------------------------------
+-- 7. Vòng đời: ticket Huỷ hoặc Đóng thì yêu cầu còn mở đóng theo
+-- ---------------------------------------------------------------------------
+-- app.tg_ticket_close_edit_request: trigger sau khi ticket đổi sang Đã huỷ / Đã đóng (mọi đường: change_ticket_status, phiếu nghiệp vụ…).
+-- Yêu cầu Chờ duyệt hoặc Đã duyệt chuyển «Đã đóng», nhả chỗ cho yêu cầu mới (mỗi em, mỗi loại một yêu cầu mở). Ra soát RS-30-01.
+create or replace function app.tg_ticket_close_edit_request()
+returns trigger
+language plpgsql
+security definer
+set search_path = ''
+as $$
+begin
+  update app.session_edit_request
+     set status_code = 'DA_DONG', decided_at = coalesce(decided_at, now()),
+         decision_note = coalesce(decision_note, case new.status_code when 'DA_HUY' then 'Ticket đã huỷ' else 'Ticket đã đóng' end)
+   where ticket_id = new.id and status_code in ('CHO_DUYET', 'DA_DUYET');
+  return new;
+end;
+$$;
+revoke execute on function app.tg_ticket_close_edit_request() from public, anon, authenticated;
+create trigger ticket_close_edit_request after update of status_code on app.ticket
+  for each row when (new.status_code in ('DA_HUY', 'DA_DONG') and old.status_code is distinct from new.status_code)
+  execute function app.tg_ticket_close_edit_request();
+
+-- ---------------------------------------------------------------------------
+-- 8. Form tạo ticket của giáo viên: tạm ẩn nhóm con sửa sau Done
+-- ---------------------------------------------------------------------------
+-- app.teacher_ticket_options: chép bản 20261126000678, chỉ thêm lọc «edit_target is null»: form GV-14 chưa có ô Buổi nên chọn nhóm con
+-- «Sửa điểm danh», «Sửa nhận xét» là luôn bị HMT_THIEU_THONG_TIN (Ra soát RS-30-01). PR giao diện (Code E) bỏ lọc khi thêm ô Buổi.
+create or replace function app.teacher_ticket_options()
+returns jsonb
+language plpgsql
+stable
+security definer
+set search_path = ''
+as $$
+declare
+  v_branch uuid := app.current_branch_id();
+begin
+  -- Chỉ giáo viên, trợ giảng (R-CS-10, AS-05).
+  if not app.has_role_or_admin(array['TEACHER', 'TA']) then
+    perform app.raise_error('HMT_KHONG_CO_QUYEN', 'Chỉ giáo viên, trợ giảng dùng được màn này.');
+  end if;
+  perform app.require_feature('AFTERSALE', v_branch);
+  return jsonb_build_object(
+    'categories', coalesce((select jsonb_agg(jsonb_build_object(
+        'code', c.code, 'name', c.name, 'group_code', g.code, 'group_name', g.name, 'nature_code', c.nature_code,
+        'requires_student', c.requires_student, 'requires_class', c.requires_class) order by g.sort_order, c.sort_order)
+      from app.ticket_category c join app.ticket_category g on g.code = c.parent_code
+     where c.kind = 'SUBGROUP' and c.ticket_type = 'GV' and c.is_active and g.is_active
+       -- Tạm ẩn nhóm con sửa sau Done cho tới khi form có ô Buổi.
+       and c.edit_target is null), '[]'::jsonb),
+    'classes', coalesce((select jsonb_agg(jsonb_build_object(
+        'id', k.id, 'code', k.code,
+        'subject_name', (select ci.name from app.catalog_item ci where ci.catalog_code = 'SUBJECT' and ci.code = k.subject_code),
+        'students', coalesce((select jsonb_agg(jsonb_build_object('id', s.id, 'name', s.full_name) order by s.full_name)
+                                from app.student s
+                               where s.id in (select e.student_id from app.enrollment_class ec join app.enrollment e on e.id = ec.enrollment_id
+                                               where ec.class_id = k.id and ec.end_date is null)), '[]'::jsonb)) order by k.code)
+      from app.class k where k.status_code = 'DA_DUYET' and k.branch_id = v_branch and (app.has_role_or_admin('{}') or app.is_assigned_to_class(k.id))), '[]'::jsonb));
+end;
+$$;

@@ -157,11 +157,13 @@ select is((select count(*)::int from app.session_student_review where session_id
 create function pg_temp.opt() returns jsonb language sql as $$ select app.teacher_ticket_options() -> 'categories' $$;
 grant execute on function pg_temp.opt() to public;
 select set_eq($$select distinct c ->> 'group_name' from jsonb_array_elements(pg_temp.opt()) c$$,
-              array['Buổi học', 'Sửa sau Done', 'Học sinh', 'Cơ sở vật chất, học liệu', 'Công việc của tôi'], 'Form tạo ticket: đúng 5 nhóm của mục 9.2');
+              array['Buổi học', 'Học sinh', 'Cơ sở vật chất, học liệu', 'Công việc của tôi'], 'Form tạo ticket: 4 nhóm của mục 9.2 (nhóm Sửa sau Done tạm ẩn, RS-30-01)');
+select is((select count(*)::int from jsonb_array_elements(pg_temp.opt()) c where c ->> 'code' in ('GV_11_01', 'GV_11_02')), 0,
+          'Form tạo ticket chưa có ô Buổi nên tạm ẩn nhóm con Sửa điểm danh, Sửa nhận xét');
 select is((select c ->> 'group_name' from jsonb_array_elements(pg_temp.opt()) with ordinality x (c, o) order by o limit 1), 'Buổi học', 'Nhóm Buổi học đứng đầu form');
-select is((select count(*)::int from jsonb_array_elements(pg_temp.opt())), 18, 'Mục 9.2 có 18 nhóm con đang dùng');
+select is((select count(*)::int from jsonb_array_elements(pg_temp.opt())), 16, 'Form hiện 16 nhóm con (mục 9.2 có 18, ẩn 2 nhóm con sửa sau Done)');
 select is((select c ->> 'nature_code' from jsonb_array_elements(pg_temp.opt()) c where c ->> 'name' = 'Học kém'), 'PHAN_ANH', 'Nhóm Học sinh mang tính chất Phản ánh (AS-05)');
-select is((select c ->> 'nature_code' from jsonb_array_elements(pg_temp.opt()) c where c ->> 'name' = 'Sửa nhận xét'), 'HO_TRO', 'Nhóm Sửa sau Done mang tính chất Cần hỗ trợ (AS-05)');
+select is((select nature_code from app.ticket_category where code = 'GV_11_02'), 'HO_TRO', 'Nhóm Sửa sau Done mang tính chất Cần hỗ trợ (AS-05)');
 select is((select default_priority from app.ticket_category where code = 'GV_01_08'), 'KHAN', 'An toàn, sức khoẻ mặc định Khẩn (AS-08)');
 select is((select (c ->> 'requires_student')::boolean from jsonb_array_elements(pg_temp.opt()) c where c ->> 'name' = 'Nghỉ nhiều'), true, 'Nghỉ nhiều vẫn bắt buộc học sinh');
 select is((select count(*)::int from app.ticket_category where code = 'GV_03_01' and not is_active), 1, 'Nhóm con cũ ngoài mục 9.2 chỉ Ngừng, không xoá (AS-06)');
@@ -219,16 +221,26 @@ select is((select status_code from app.session_edit_request where ticket_id = pg
 select is(pg_temp.err($$select app.apply_session_edit(pg_temp.t('nx1'), jsonb_build_object('comment', 'Lần hai'))$$), 'HMT_YEU_CAU_DA_XU_LY', 'Chặn: mỗi yêu cầu chỉ sửa một lần');
 select is(pg_temp.err($$select app.set_student_review_note(pg_temp.s('p', 1), pg_temp.st(1), 'Sửa thẳng')$$), 'HMT_BUOI_DA_DONE', 'Chặn: ngoài luồng ticket giáo viên vẫn không sửa thẳng sau Done');
 
--- Sửa điểm danh qua ticket.
+-- Sửa điểm danh qua ticket: giáo viên chỉ gửi yêu cầu, quản lý cơ sở sửa (R-GIO-07, R-GV-23, anh chốt 30/11).
 insert into tk select 'dd3', (pg_temp.mk('GV_11_01', pg_temp.s('p', 1), pg_temp.st(3), 'Em có đi học, chấm nhầm vắng') ->> 'id')::uuid;
+select is((select status_code from app.session_edit_request where ticket_id = pg_temp.t('dd3')), 'CHO_DUYET', 'Đúng: giáo viên gửi ticket sửa điểm danh, yêu cầu Chờ duyệt');
+select is(pg_temp.err($$select app.apply_session_edit(pg_temp.t('dd3'), jsonb_build_object('status_code', 'CO_MAT', 'reason_code', 'SUA_SAI_DANH_SACH_DIEM_DANH'))$$),
+          'HMT_DIEM_DANH_QUAN_LY_SUA', 'Chặn R-GV-23: giáo viên không tự ghi điểm danh sau Done');
 select pg_temp.claims(pg_temp.uid('bm1'), 'aal1');
-select app.decide_session_edit_request(pg_temp.t('dd3'), true);
-select pg_temp.claims(pg_temp.uid('gv1'), 'aal1');
-select is(pg_temp.err($$select app.apply_session_edit(pg_temp.t('dd3'), jsonb_build_object('status_code', 'CO_MAT'))$$), 'HMT_THIEU_THONG_TIN', 'Chặn: sửa điểm danh phải chọn lý do (R-GIO-07)');
-select is(app.apply_session_edit(pg_temp.t('dd3'), jsonb_build_object('status_code', 'CO_MAT', 'reason_code', 'SUA_SAI_DANH_SACH_DIEM_DANH')), 1, 'Đúng: giáo viên sửa điểm danh em đã được duyệt');
+select is(pg_temp.err($$select app.decide_session_edit_request(pg_temp.t('dd3'), true)$$), 'HMT_DIEM_DANH_QUAN_LY_SUA',
+          'Chặn R-GV-23: không «duyệt mở sửa» điểm danh cho giáo viên; quản lý sửa thẳng');
+select is(pg_temp.err($$select app.correct_attendance_after_done(pg_temp.s('p', 1), pg_temp.st(3), 'CO_MAT', null)$$) is not null, true,
+          'Chặn R-GIO-07: quản lý sửa điểm danh sau Done phải chọn lý do');
+select lives_ok($$select app.correct_attendance_after_done(pg_temp.s('p', 1), pg_temp.st(3), 'CO_MAT', 'SUA_SAI_DANH_SACH_DIEM_DANH')$$,
+          'Đúng R-GV-23: quản lý cơ sở sửa điểm danh sau Done');
 select is((select teacher_status_code || ' · ' || correction_reason_code from app.session_attendance where session_id = pg_temp.s('p', 1) and student_id = pg_temp.st(3)),
           'CO_MAT · SUA_SAI_DANH_SACH_DIEM_DANH', 'Điểm danh đổi, ghi lý do như sửa sau Done (R-GIO-07)');
-select is((select old_value || '→' || new_value from app.session_edit_log where field_code = 'DIEM_DANH'), 'VANG_CO_PHEP→CO_MAT', 'Nhật ký điểm danh ghi cũ, mới');
+select is((select status_code || ' · ' || (applied_by = pg_temp.uid('bm1'))::text from app.session_edit_request where ticket_id = pg_temp.t('dd3')), 'DA_SUA · true',
+          'Yêu cầu của giáo viên đóng «Đã sửa», người sửa là quản lý');
+select is((select old_value || '→' || new_value from app.session_edit_log where field_code = 'DIEM_DANH'), 'VANG_CO_PHEP→CO_MAT', 'Nhật ký điểm danh ghi cũ, mới (BA 11)');
+select is((select created_by from app.session_edit_log where field_code = 'DIEM_DANH'), pg_temp.uid('bm1'), 'Nhật ký điểm danh ghi người sửa là quản lý');
+select matches((select reason from app.session_edit_log where field_code = 'DIEM_DANH'), '^Em có đi học, chấm nhầm vắng · .+', 'Nhật ký điểm danh ghi lý do giáo viên và lý do danh mục');
+select pg_temp.claims(pg_temp.uid('gv1'), 'aal1');
 
 -- Từ chối.
 insert into tk select 'nx2', (pg_temp.mk('GV_11_02', pg_temp.s('p', 1), pg_temp.st(1), 'Muốn sửa tiếp') ->> 'id')::uuid;
@@ -236,6 +248,23 @@ select pg_temp.claims(pg_temp.uid('bm1'), 'aal1');
 select is(app.decide_session_edit_request(pg_temp.t('nx2'), false, 'Nhận xét đã đúng'), 'TU_CHOI', 'Đúng: quản lý đào tạo từ chối kèm lý do');
 select pg_temp.claims(pg_temp.uid('gv1'), 'aal1');
 select is(pg_temp.err($$select app.apply_session_edit(pg_temp.t('nx2'), jsonb_build_object('comment', 'x'))$$), 'HMT_YEU_CAU_DA_XU_LY', 'Chặn: yêu cầu bị từ chối thì không sửa được');
+-- Vòng đời ticket (Ra soát RS-30-01): ticket huỷ thì yêu cầu đóng theo; duyệt, sửa đều kiểm ticket còn mở.
+insert into tk select 'nx3', (pg_temp.mk('GV_11_02', pg_temp.s('p', 1), pg_temp.st(1), 'Sửa lần ba') ->> 'id')::uuid;
+select pg_temp.claims(pg_temp.uid('admin'), 'aal2');
+select app.change_ticket_status(pg_temp.t('nx3'), 'DA_HUY', 'Gửi nhầm');
+select is((select status_code from app.session_edit_request where ticket_id = pg_temp.t('nx3')), 'DA_DONG', 'Ticket huỷ: yêu cầu Chờ duyệt đóng theo');
+select pg_temp.claims(pg_temp.uid('bm1'), 'aal1');
+select is(pg_temp.err($$select app.decide_session_edit_request(pg_temp.t('nx3'), true)$$), 'HMT_TICKET_DA_DONG', 'Chặn: không duyệt yêu cầu của ticket đã huỷ');
+select pg_temp.claims(pg_temp.uid('gv1'), 'aal1');
+insert into tk select 'nx4', (pg_temp.mk('GV_11_02', pg_temp.s('p', 1), pg_temp.st(1), 'Sửa lần bốn') ->> 'id')::uuid;
+select is((select status_code from app.session_edit_request where ticket_id = pg_temp.t('nx4')), 'CHO_DUYET', 'Ticket huỷ nhả chỗ: gửi được yêu cầu mới cùng em, cùng loại');
+select pg_temp.claims(pg_temp.uid('bm1'), 'aal1');
+select app.decide_session_edit_request(pg_temp.t('nx4'), true);
+select pg_temp.claims(pg_temp.uid('admin'), 'aal2');
+select app.change_ticket_status(pg_temp.t('nx4'), 'DA_HUY', 'Không cần sửa nữa');
+select is((select status_code from app.session_edit_request where ticket_id = pg_temp.t('nx4')), 'DA_DONG', 'Ticket huỷ: yêu cầu Đã duyệt chưa sửa cũng đóng theo');
+select pg_temp.claims(pg_temp.uid('gv1'), 'aal1');
+select is(pg_temp.err($$select app.apply_session_edit(pg_temp.t('nx4'), jsonb_build_object('comment', 'Sửa muộn'))$$), 'HMT_TICKET_DA_DONG', 'Chặn: ticket đã huỷ thì giáo viên không sửa được nữa');
 select is((select count(*)::int from app.session_edit_log), 3, 'Giáo viên của buổi đọc được nhật ký sửa (3 ô)');
 select pg_temp.claims(pg_temp.uid('gv2'), 'aal1');
 select is((select count(*)::int from app.session_edit_log), 0, 'RLS: giáo viên khác không đọc được nhật ký sửa');
