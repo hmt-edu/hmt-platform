@@ -15,7 +15,11 @@ export type StudentStat = {
 
 export type ClassStudentStats = {
   /** Dòng cả lớp máy chủ tính cùng công thức với từng em. */
-  class?: { attendance: StudentStat['attendance']; homework: StudentStat['homework'] };
+  class?: {
+    attendance: StudentStat['attendance'];
+    homework: StudentStat['homework'];
+    review_avg: number | null;
+  };
   rows: StudentStat[];
 };
 
