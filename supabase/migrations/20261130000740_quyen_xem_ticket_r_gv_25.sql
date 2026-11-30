@@ -7,6 +7,8 @@
 --     Hàm invoker đọc nguyên dòng app.ticket chuyển sang app.ticket_rows_redacted() (cùng kiểu dòng, các ô trên để null; RLS ticket_read áp như cũ).
 --     Cột MỚI thêm vào app.ticket sau này phải grant select (cột) cho authenticated và thêm vào app.ticket_rows_redacted.
 -- (4) app.add_ticket_note thêm loại ghi chú; người chỉ là giáo viên ghi được trao đổi (GIAO_VIEN) trên ticket mình xem được, chưa Đóng/Huỷ.
+-- (5) Phiếu xử lý của ticket (ticket_task, lịch sử ticket_task_event: lý do, dữ liệu phiếu, chữ ghi): người chỉ là giáo viên không đọc được,
+--     kể cả đọc thẳng bảng; get_ticket_task, danh sách phiếu trong get_ticket theo RLS nên cũng không thấy; app.preview_stop_task_money chặn riêng.
 -- ---------------------------------------------------------------------------
 
 -- (1) Loại ghi chú. Thêm cột có mặc định không chạy trigger chặn sửa (ticket_event_no_update).
@@ -273,3 +275,88 @@ end;
 $$;
 revoke execute on function app.add_ticket_note(uuid, text, text) from public, anon;
 grant execute on function app.add_ticket_note(uuid, text, text) to authenticated;
+
+-- (5) Phiếu xử lý: người chỉ là giáo viên không đọc (R-GV-25: không thấy chữ trên mọi loại dòng lịch sử khác).
+alter policy ticket_task_read on app.ticket_task using (
+  exists (select from app.ticket t where t.id = ticket_task.ticket_id)
+  and not (select app.ticket_viewer_is_teacher_only()));
+alter policy ticket_task_event_read on app.ticket_task_event using (
+  exists (select from app.ticket_task k where k.id = ticket_task_event.task_id)
+  and not (select app.ticket_viewer_is_teacher_only()));
+
+-- app.preview_stop_task_money: chép nguyên bản 20261124000658, thêm chặn người chỉ là giáo viên.
+create or replace function app.preview_stop_task_money(p_task_id uuid)
+returns jsonb
+language plpgsql
+stable
+security definer
+set search_path = ''
+as $$
+declare
+  k app.ticket_task;
+  v_enr uuid;
+  v_bal jsonb;
+  v_ref jsonb;
+  v_ref_err text;
+  v_kind text;
+  v_hours numeric;
+begin
+  select * into k from app.ticket_task where id = p_task_id;
+  if k.id is null then
+    perform app.raise_error('HMT_KHONG_TIM_THAY', 'Không tìm thấy phiếu.');
+  end if;
+  -- Luật R-GV-25: người chỉ là giáo viên không xem phiếu xử lý của ticket.
+  if app.ticket_viewer_is_teacher_only() then
+    perform app.raise_error('HMT_KHONG_CO_QUYEN', 'Bạn không có quyền xem phiếu xử lý.');
+  end if;
+  -- Luật quyền: xem được phiếu của cơ sở mình (cùng mức với đọc phiếu).
+  perform app.assert_can('TICKET', 'XEM', k.branch_id);
+  if k.task_type not in ('DUNG_HOC', 'HOAN_PHI') then
+    perform app.raise_error('HMT_PHIEU_DU_LIEU_SAI', 'Chỉ phiếu Dừng học hoặc Hoàn học phí có bảng tiền xem trước.');
+  end if;
+  v_enr := nullif(k.payload ->> 'enrollment_id', '')::uuid;
+  if v_enr is null then
+    perform app.raise_error('HMT_PHIEU_DU_LIEU_SAI', 'Phiếu thiếu ghi danh.');
+  end if;
+
+  if k.task_type = 'DUNG_HOC' then
+    -- Luật R-GD-16, R-TIEN-33: số dư giữ = giờ mua còn lại × giá sau chiết khấu; giờ tặng còn lại huỷ.
+    v_bal := app.compute_stop_balance(v_enr);
+    -- Luật R-TIEN-28: hoàn toàn bộ; lỗi nghiệp vụ (không còn tiền hoàn…) trả về dạng mã, không làm hỏng trang phiếu.
+    begin
+      v_ref := app.compute_refund(v_enr, 'TOAN_BO');
+    exception when others then
+      get stacked diagnostics v_ref_err = pg_exception_hint;
+      v_ref := null;
+    end;
+    return jsonb_build_object(
+      'task_type', k.task_type, 'money_mode', coalesce(nullif(k.payload ->> 'money_mode', ''), 'GIU_SO_DU'),
+      'hours_left', v_bal -> 'hours_left', 'hours_cancelled', v_bal -> 'hours_cancelled', 'unit_price_net', v_bal -> 'unit_price_net',
+      'balance_amount', v_bal -> 'balance_amount',
+      'paid_amount', v_ref -> 'paid_amount', 'fee_percent', v_ref -> 'fee_percent', 'fee_amount', v_ref -> 'fee_amount',
+      'refund_amount', v_ref -> 'refund_amount', 'refund_error', case when v_ref is null then coalesce(v_ref_err, 'HMT_HOAN_PHI_KHONG_CON_TIEN') end,
+      'refund_kind', 'TOAN_BO',
+      'used_amount', round((v_ref ->> 'hours_used')::numeric * (v_ref ->> 'unit_price_base')::numeric)::bigint,
+      'prior_refund_amount', greatest((v_ref ->> 'paid_amount')::bigint - round((v_ref ->> 'hours_used')::numeric * (v_ref ->> 'unit_price_base')::numeric)::bigint - (v_ref ->> 'base_amount')::bigint, 0),
+      'base_amount', v_ref -> 'base_amount');
+  end if;
+
+  -- Phiếu Hoàn học phí: loại và giờ hoàn lấy từ payload của phiếu.
+  v_kind := coalesce(nullif(k.payload ->> 'kind', ''), 'TOAN_BO');
+  v_hours := nullif(k.payload ->> 'hours', '')::numeric;
+  begin
+    v_ref := app.compute_refund(v_enr, v_kind, v_hours);
+  exception when others then
+    get stacked diagnostics v_ref_err = pg_exception_hint;
+    v_ref := null;
+  end;
+  return jsonb_build_object(
+    'task_type', k.task_type, 'paid_amount', v_ref -> 'paid_amount', 'fee_percent', v_ref -> 'fee_percent', 'fee_amount', v_ref -> 'fee_amount',
+    'unit_price_net', v_ref -> 'unit_price_net', 'refund_amount', v_ref -> 'refund_amount',
+    'refund_error', case when v_ref is null then coalesce(v_ref_err, 'HMT_HOAN_PHI_KHONG_CON_TIEN') end,
+    -- D-23-45: các dòng để bảng cộng khớp (cùng cách suy với phiếu chi, migration 654): hoàn toàn bộ = đã đóng − giờ đã học − đã hoàn trước = còn lại; hoàn một phần = giờ hoàn × giá sau chiết khấu.
+    'refund_kind', v_kind, 'hours_refund', v_ref -> 'hours_refund', 'base_amount', v_ref -> 'base_amount',
+    'used_amount', case when v_kind = 'TOAN_BO' then round((v_ref ->> 'hours_used')::numeric * (v_ref ->> 'unit_price_base')::numeric)::bigint end,
+    'prior_refund_amount', case when v_kind = 'TOAN_BO' then greatest((v_ref ->> 'paid_amount')::bigint - round((v_ref ->> 'hours_used')::numeric * (v_ref ->> 'unit_price_base')::numeric)::bigint - (v_ref ->> 'base_amount')::bigint, 0) else 0 end);
+end;
+$$;

@@ -65,6 +65,14 @@ select app.update_ticket_complaint((select id from t where k = 'kn'), jsonb_buil
 select app.assign_ticket((select id from t where k = 'kn'), 'CSKH', pg_temp.uid('gv5'));
 select pg_temp.sudo($$update app.ticket set satisfaction = 4 where id = (select id from t where k = 'kn')$$);
 
+-- Phiếu xử lý giả trên ticket gv5 tạo (chèn thẳng, như Tester TS-30-06): lý do, dữ liệu phiếu, dòng lịch sử có chữ.
+select pg_temp.sudo($$insert into app.ticket_task (code, ticket_id, branch_id, task_type, reason, payload, levels)
+  select 'PXGIA740', t.id, (select id from app.branch where code = 'CS5'), (select r.task_type from app.ticket_task_rule r order by r.task_type limit 1),
+         'NOI_BO_GIA lý do phiếu', '{"ghi_chu": "NOI_BO_GIA dữ liệu phiếu"}'::jsonb, array['QUAN_LY_CO_SO'] from t where k = 'gv'$$);
+select pg_temp.sudo($$insert into app.ticket_task_event (task_id, branch_id, event_type, note)
+  select id, branch_id, 'TAO', 'NOI_BO_GIA chữ lịch sử phiếu' from app.ticket_task where code = 'PXGIA740'$$);
+select pg_temp.sudo($$insert into t select 'task', id from app.ticket_task where code = 'PXGIA740'$$);
+create function pg_temp.task_id() returns uuid language sql stable as $$ select id from t where k = 'task' $$;
 create function pg_temp.ev(p_k text) returns jsonb language sql as $$ select app.get_ticket((select id from t where k = p_k)) -> 'events' $$;
 create function pg_temp.tk(p_k text) returns jsonb language sql as $$ select app.get_ticket((select id from t where k = p_k)) -> 'ticket' $$;
 grant execute on all functions in schema pg_temp to public;
@@ -99,6 +107,13 @@ select is(array[pg_temp.tk('kn') ->> 'root_cause', pg_temp.tk('kn') ->> 'custome
 select is(pg_temp.tk('kn') ->> 'code' is not null, true, 'Giáo viên vẫn xem được ticket được giao');
 select is((select count(*)::int from app.ticket_private((select id from t where k = 'kn'))), 0, 'Giáo viên gọi thẳng hàm ô khiếu nại: không có dòng');
 select is((app.list_tickets('{}'::jsonb, null, 0) ->> 'total')::int, 2, 'Giáo viên vẫn liệt kê được ticket mình tạo hoặc được giao');
+select is((select count(*)::int from app.ticket_task where ticket_id = (select id from t where k = 'gv')), 0,
+          'Giáo viên đọc thẳng bảng phiếu xử lý: không thấy phiếu (lý do, dữ liệu phiếu)');
+select is((select count(*)::int from app.ticket_task_event where task_id = pg_temp.task_id()), 0, 'Giáo viên đọc thẳng lịch sử phiếu: không thấy dòng');
+select is(pg_temp.err($$select app.get_ticket_task(pg_temp.task_id())$$), 'HMT_KHONG_TIM_THAY', 'Giáo viên gọi get_ticket_task: không xem được phiếu');
+select is(jsonb_array_length(app.get_ticket((select id from t where k = 'gv')) -> 'tasks'), 0, 'Giáo viên qua get_ticket: không thấy danh sách phiếu xử lý');
+select is(pg_temp.err($$select app.preview_stop_task_money(pg_temp.task_id())$$), 'HMT_KHONG_CO_QUYEN', 'Giáo viên gọi xem trước tiền của phiếu: bị chặn');
+select is((app.list_ticket_tasks('{}'::jsonb, null, 0) ->> 'total')::int, 0, 'Giáo viên liệt kê phiếu xử lý: không có phiếu');
 select lives_ok($$select app.add_ticket_note((select id from t where k = 'gv'), 'Giáo viên trả lời', 'GIAO_VIEN')$$, 'Giáo viên ghi được trao đổi trên ticket của mình');
 select is(pg_temp.err($$select app.add_ticket_note((select id from t where k = 'gv'), 'Giáo viên ghi nội bộ')$$), 'HMT_KHONG_CO_QUYEN',
           'Chặn: giáo viên không ghi được ghi chú nội bộ');
@@ -114,6 +129,10 @@ select is((select count(*)::int from app.ticket_event e where e.ticket_id = (sel
 select is((select count(*)::int from jsonb_array_elements(pg_temp.ev('gv')) x where x ->> 'note' like 'NOI_BO_GIA%'), 2, 'Nhân viên qua get_ticket: thấy ghi chú nội bộ');
 select is(array[pg_temp.tk('kn') ->> 'root_cause', pg_temp.tk('kn') ->> 'compensation_note', pg_temp.tk('kn') ->> 'accused_name', pg_temp.tk('kn') ->> 'satisfaction'],
           array['NOI_BO_GIA nguyên nhân', 'NOI_BO_GIA đền bù', 'Giả gv5', '4'], 'Nhân viên qua get_ticket: thấy đủ ô xử lý khiếu nại');
+select is((select reason from app.ticket_task where id = pg_temp.task_id()), 'NOI_BO_GIA lý do phiếu', 'Nhân viên đọc thẳng phiếu xử lý');
+select is((select note from app.ticket_task_event where task_id = pg_temp.task_id()), 'NOI_BO_GIA chữ lịch sử phiếu', 'Nhân viên đọc lịch sử phiếu');
+select is(app.get_ticket_task(pg_temp.task_id()) -> 'task' ->> 'reason', 'NOI_BO_GIA lý do phiếu', 'Nhân viên qua get_ticket_task: thấy lý do phiếu');
+select is(jsonb_array_length(app.get_ticket((select id from t where k = 'gv')) -> 'tasks'), 1, 'Nhân viên qua get_ticket: thấy danh sách phiếu');
 select is((select satisfaction::int from report.ticket_summary where ticket_id = (select id from t where k = 'kn')), 4, 'Báo cáo ticket: nhân viên vẫn đọc điểm hài lòng');
 select is((select accused_user_id from report.ticket_summary where ticket_id = (select id from t where k = 'kn')), pg_temp.uid('gv5'), 'Báo cáo ticket: người bị khiếu nại');
 select pg_temp.claims(pg_temp.uid('cskh1'), 'aal1');
@@ -122,6 +141,7 @@ select pg_temp.claims(pg_temp.uid('gvcs5'), 'aal1');
 select is(app.ticket_viewer_is_teacher_only(), false, 'Giáo viên kiêm CSKH giữ vai nhân viên: không bị ẩn');
 select is((select count(*)::int from app.ticket_event e where e.ticket_id = (select id from t where k = 'gv') and e.note like 'NOI_BO_GIA%'), 2,
           'Giáo viên kiêm CSKH thấy ghi chú nội bộ');
+select is((select count(*)::int from app.ticket_task where id = pg_temp.task_id()), 1, 'Giáo viên kiêm CSKH thấy phiếu xử lý');
 
 select * from finish();
 rollback;
