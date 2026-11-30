@@ -117,7 +117,7 @@ function ContentForm({ overview, reload }: { overview: SessionOverview; reload: 
               Chọn bản
             </Button>
           ) : (
-            <Button size="sm" onClick={() => content.submit()}>
+            <Button size="sm" onClick={() => void content.submit()}>
               Thử lại
             </Button>
           )}
@@ -218,7 +218,7 @@ function ContentForm({ overview, reload }: { overview: SessionOverview; reload: 
           variant="primary"
           loading={content.saving}
           disabled={!editable || !dirty}
-          onClick={() => content.submit()}
+          onClick={() => void content.submit()}
         >
           Lưu
         </Button>

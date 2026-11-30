@@ -22,6 +22,7 @@ import { hasEnded, missingNotice, progressCards } from './sessionProgress';
 import { SessionSetupSection } from './SessionSetupSection';
 import { buildSteps } from './sessionSteps';
 import { SessionStudentTable } from './SessionStudentTable';
+import { contentGoesFirst, runSaves } from './sessionSave';
 import { useAttendanceDraft } from './useAttendanceDraft';
 import { useContentDraft } from './useContentDraft';
 import { useSessionOverview } from './useSessionContent';
@@ -123,12 +124,20 @@ function SessionView({ overview, reload }: { overview: SessionOverview; reload: 
   const saving = content.saving || attendance.saving;
 
   async function save() {
-    if (attendance.dirty) await attendance.save();
-    if (content.dirty) content.submit();
+    const saveContent = content.dirty ? [() => content.submit()] : [];
+    const saveAttendance = attendance.dirty ? [() => attendance.save()] : [];
+    // Thứ tự quan trọng: xem sessionSave.ts.
+    await runSaves(
+      contentGoesFirst(overview)
+        ? [...saveContent, ...saveAttendance]
+        : [...saveAttendance, ...saveContent],
+    );
   }
 
+  /** Hai em trùng họ tên thì nhảy tới em đứng trước. */
   function jumpTo(name: string) {
-    const row = rows.current[name];
+    const first = sheet.data?.students.find((s) => s.full_name === name);
+    const row = first ? rows.current[first.student_id] : null;
     row?.scrollIntoView({ block: 'center' });
     row?.focus();
   }
@@ -208,8 +217,8 @@ function SessionView({ overview, reload }: { overview: SessionOverview; reload: 
                 draft={attendance.draft}
                 disabled={done}
                 onChoose={(student, code) => attendance.choose(student, code)}
-                rowRef={(name, el) => {
-                  rows.current[name] = el;
+                rowRef={(studentId, el) => {
+                  rows.current[studentId] = el;
                 }}
               />
               <AttendanceDialogs attendance={attendance} statuses={sheet.data.statuses} />

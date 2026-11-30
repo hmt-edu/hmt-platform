@@ -35,7 +35,7 @@ export function SessionSetupSection({
                 Chọn bản
               </Button>
             ) : (
-              <Button size="sm" onClick={() => content.submit()}>
+              <Button size="sm" onClick={() => void content.submit()}>
                 Thử lại
               </Button>
             )}

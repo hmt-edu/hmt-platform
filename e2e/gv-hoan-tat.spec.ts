@@ -28,7 +28,14 @@ async function clear(db: pg.Client, project: string) {
   await db.query('begin');
   await db.query("set local session_replication_role = 'replica'");
   const sessions = `(select id from app.class_session where class_id in (select id from app.class where code = $1))`;
-  await db.query(`delete from app.session_attendance where session_id in ${sessions}`, [code]);
+  for (const table of [
+    'session_review_criterion',
+    'session_content_line',
+    'session_content',
+    'session_attendance',
+  ]) {
+    await db.query(`delete from app.${table} where session_id in ${sessions}`, [code]);
+  }
   await db.query(
     'delete from app.class_session where class_id in (select id from app.class where code = $1)',
     [code],
@@ -200,4 +207,54 @@ test('GV2-01: màn Buổi dạy có thẻ tiến độ, dải Còn thiếu, cộ
   await page.reload();
   await expect(present).toBeChecked();
   await expect(cards.filter({ hasText: 'Điểm danh' })).toContainText('3/3');
+});
+
+test('GV2-01: Lưu một lần khi điểm danh là việc cuối còn thiếu: nội dung vừa sửa không bị mất vì buổi Done', async ({
+  page,
+}) => {
+  // Hai em vắng, em Chi chưa điểm danh, nội dung đã có: ghi Vắng cho Chi là đủ việc, buổi Done ngay.
+  await withDb(async (db) => {
+    await db.query('begin');
+    await db.query("set local session_replication_role = 'replica'");
+    await db.query(
+      `update app.session_attendance a
+          set teacher_status_code = case when s.full_name = 'Em giả E2E Chi' then null else 'VANG_CO_PHEP' end,
+              ops_status_code = case when s.full_name = 'Em giả E2E Chi' then null else 'VANG_CO_PHEP' end,
+              ops_source = case when s.full_name = 'Em giả E2E Chi' then null else 'GIAO_VIEN' end
+         from app.student s where s.id = a.student_id and a.session_id = $1`,
+      [session],
+    );
+    // Đã mở phần nhận xét (điều kiện Done); không em nào có mặt nên không còn ô phải chấm.
+    await db.query(
+      `insert into app.session_review_criterion (session_id, branch_id, criterion_id, group_code, name, sort_order)
+       select s.id, s.branch_id, rc.id, rc.group_code, rc.name, rc.sort_order
+         from app.class_session s join app.class c on c.id = s.class_id
+         join lateral app.review_criteria_for_subject(c.subject_code) rc on true where s.id = $1
+       on conflict do nothing`,
+      [session],
+    );
+    await db.query(
+      'insert into app.session_content (session_id, branch_id) select id, branch_id from app.class_session where id = $1 on conflict (session_id) do nothing',
+      [session],
+    );
+    await db.query(
+      `insert into app.session_content_line (session_id, branch_id, sort_order, line_text)
+       select id, branch_id, 1, 'Nội dung đã lưu trước' from app.class_session where id = $1
+       on conflict (session_id, sort_order) do update set line_text = excluded.line_text, is_active = true`,
+      [session],
+    );
+    await db.query('commit');
+  });
+  await loginStaffUntil(page, 'gv.cs5', /\/gv$/);
+  await page.goto(`/gv/buoi/${session}`);
+  await page.getByLabel('BTVN giao mới').fill('Bài tập viết cùng lúc điểm danh');
+  await page
+    .getByRole('radiogroup', { name: 'Trạng thái của Em giả E2E Chi' })
+    .getByRole('radio', { name: 'Vắng có phép' })
+    .click();
+  await page.getByRole('button', { name: 'Lưu', exact: true }).click();
+  await expect(page.getByText('Đã lưu điểm danh').first()).toBeVisible();
+  await page.reload();
+  await expect(page.getByLabel('BTVN giao mới')).toHaveValue('Bài tập viết cùng lúc điểm danh');
+  await expect(page.getByText('Buổi đã Done: chỉ xem.')).toBeVisible();
 });

@@ -45,11 +45,13 @@ export function useContentDraft(overview: SessionOverview, reload: () => void) {
   if (overview.content_version !== base && !dirty && !conflictOpen) adopt();
 
   const blocker = saveBlocker(lines, overview.review_form);
+  // Không sửa ô nhận xét chung thì không gửi, máy chủ giữ giá trị đang có: đó cũng là giá trị «của bạn».
+  const keptComment = commentDirty ? comment : (overview.class_comment ?? '');
   // Đã lấy được bản của người kia (phiên bản máy chủ khác bản bạn đang sửa trên đó).
   const theirsLoaded = overview.content_version !== base;
   const cells = theirsLoaded
     ? conflictCells(
-        { lines, homework, comment },
+        { lines, homework, comment: keptComment },
         {
           lines: overview.lines,
           homework: overview.homework_text,
@@ -58,36 +60,34 @@ export function useContentDraft(overview: SessionOverview, reload: () => void) {
       )
     : [];
 
-  function submit(version = base) {
+  /** Trả true khi đã ghi xong; false khi bị chặn, hỏng hoặc xung đột. */
+  async function submit(version = base): Promise<boolean> {
     setTried(true);
-    if (blocker) return;
+    if (blocker) return false;
     setSaveError(null);
-    save.mutate(
-      {
+    try {
+      const newVersion = await save.mutateAsync({
         lines: cleanLines(lines),
         homework,
         version,
-        // Không sửa ô nhận xét chung thì không gửi: máy chủ giữ giá trị đang có.
         ...(commentDirty ? { classComment: comment.trim() } : {}),
-      },
-      {
-        onSuccess: (newVersion) => {
-          setTried(false);
-          setConflictOpen(false);
-          setSnap({ lines: cleanLines(lines), homework, comment });
-          setBase(typeof newVersion === 'number' ? newVersion : version);
-          toast({ tone: 'success', title: 'Đã lưu nội dung buổi' });
-        },
-        onError: (error) => {
-          const { code, message } = errorOf(error);
-          setSaveError({ code, message });
-          if (code === CONFLICT_CODE) {
-            setConflictOpen(true);
-            reload(); // lấy bản của người kia để hiện trong hộp; bản nháp của bạn vẫn giữ
-          }
-        },
-      },
-    );
+      });
+      setTried(false);
+      setConflictOpen(false);
+      setComment(keptComment);
+      setSnap({ lines: cleanLines(lines), homework, comment: keptComment });
+      setBase(typeof newVersion === 'number' ? newVersion : version);
+      toast({ tone: 'success', title: 'Đã lưu nội dung buổi' });
+      return true;
+    } catch (error) {
+      const { code, message } = errorOf(error);
+      setSaveError({ code, message });
+      if (code === CONFLICT_CODE) {
+        setConflictOpen(true);
+        reload(); // lấy bản của người kia để hiện trong hộp; bản nháp của bạn vẫn giữ
+      }
+      return false;
+    }
   }
 
   return {
@@ -116,7 +116,7 @@ export function useContentDraft(overview: SessionOverview, reload: () => void) {
     /** «Giữ của tôi»: ghi bản của bạn lên trên bản vừa lấy. */
     keepMine() {
       setConflictOpen(false);
-      submit(overview.content_version);
+      void submit(overview.content_version);
     },
     /** «Lấy của người kia»: bỏ bản nháp, dùng bản máy chủ. */
     takeTheirs() {

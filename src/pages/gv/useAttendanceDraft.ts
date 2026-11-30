@@ -52,20 +52,23 @@ export function useAttendanceDraft(sessionId: string, sheet: AttendanceSheet | u
     ]);
   }
 
-  async function send(entries: ReturnType<typeof buildEntries>) {
+  /** Trả true khi đã ghi xong; false khi hỏng hoặc có ô xung đột. */
+  async function send(entries: ReturnType<typeof buildEntries>): Promise<boolean> {
     setSaveError(null);
     try {
       const result = await mutation.mutateAsync(entries);
       if (result.conflicts.length > 0) {
         setConflicts(result.conflicts);
-        return;
+        return false;
       }
       setConflicts(null);
       setDraftState({});
       await reload();
       toast({ tone: 'success', title: 'Đã lưu điểm danh' });
+      return true;
     } catch (e) {
       setSaveError(errorOf(e).message);
+      return false;
     }
   }
 

@@ -49,7 +49,7 @@ export function SessionStudentTable({
   disabled?: boolean;
   onChoose: (student: AttendanceStudent, code: string | null) => void;
   /** Để nút «Nhảy tới» của dải Còn thiếu đưa tiêu điểm vào dòng của em. */
-  rowRef?: (fullName: string, element: HTMLElement | null) => void;
+  rowRef?: (studentId: string, element: HTMLElement | null) => void;
 }) {
   return (
     <div>
@@ -72,7 +72,7 @@ export function SessionStudentTable({
           return (
             <li
               key={student.student_id}
-              ref={(el) => rowRef?.(student.full_name, el)}
+              ref={(el) => rowRef?.(student.student_id, el)}
               tabIndex={-1}
               className={cn(
                 'focus-ring flex flex-col gap-2 rounded-control border border-border bg-surface p-3',
