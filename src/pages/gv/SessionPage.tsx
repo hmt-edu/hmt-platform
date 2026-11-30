@@ -128,7 +128,7 @@ function SessionView({ overview, reload }: { overview: SessionOverview; reload: 
     const saveAttendance = attendance.dirty ? [() => attendance.save()] : [];
     // Thứ tự quan trọng: xem sessionSave.ts.
     await runSaves(
-      contentGoesFirst(overview)
+      contentGoesFirst(overview, content.blocker !== null)
         ? [...saveContent, ...saveAttendance]
         : [...saveAttendance, ...saveContent],
     );
