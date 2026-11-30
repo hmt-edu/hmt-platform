@@ -30,7 +30,7 @@ export function ticketListConfig(
 ): ListConfig<TicketListRow> {
   const byKey = (c: TicketListRow) => c.group_key ?? '';
   return {
-    screenCode: 'GV2-06',
+    screenCode: 'GV-206', // mã lưu bộ lọc: DB chỉ nhận «CHỮ-SỐ» (khung GV2-06)
     title: 'Hỗ trợ',
     searchPlaceholder: 'Tìm mã, tiêu đề, tên học sinh…',
     columns,

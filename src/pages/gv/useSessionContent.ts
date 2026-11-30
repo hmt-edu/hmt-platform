@@ -1,6 +1,7 @@
 // Gọi dữ liệu màn GV-06: chi tiết buổi (một lần gọi) và lưu nội dung buổi (một lần gọi, cả bộ dòng).
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { rpc, useDb } from '../../lib/db';
+import { refreshSession } from './sessionCache';
 import type { SessionOverview } from './sessionContent';
 
 export function useSessionOverview(sessionId: string | undefined) {
@@ -30,6 +31,6 @@ export function useSaveSessionContent(sessionId: string) {
         p_expected_version: input.version,
         ...(input.classComment === undefined ? {} : { p_class_comment: input.classComment }),
       }),
-    onSuccess: () => client.invalidateQueries({ queryKey: ['gv-session-overview', sessionId] }),
+    onSuccess: () => refreshSession(client, sessionId),
   });
 }

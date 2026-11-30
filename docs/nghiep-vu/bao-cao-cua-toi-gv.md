@@ -58,3 +58,20 @@ Chép thân `teacher_report_summary`, `teacher_report_classes` từ 738, chỉ t
 | `teacher_report_classes.rows[].subject_code`, `substitute` | mã môn (ô lọc Môn), số buổi dạy thay của lớp |
 
 Chưa có (thiếu dữ liệu nguồn): khâu «Nội dung buổi» (không có giờ xong nội dung), trễ TB từng khâu, xu hướng nhận xét lớp, «Tiến bộ nhiều nhất», giờ theo tuần, xuất trễ TB, Xuất Excel/PDF. Kiểm thử: mục «753» trong `738_bao_cao_cua_toi_gv.test.sql`.
+
+## Bổ sung migration 768 (Code B, B-30-33): hàm `app.teacher_report_extras(tháng, lớp, môn)`
+
+Một hàm đọc MỚI cho các ô GV2-07 (canvas GV2 v10) mà 738/739/753 chưa trả; không sửa hàm cũ. Quyền như các hàm báo cáo (Điểm danh · Xem), chỉ buổi người gọi là giáo viên hoặc trợ giảng; R-GV-13: chỉ tên học sinh, mã lớp.
+
+| Khoá | Nghĩa |
+| --- | --- |
+| `data_as_of` | giờ máy chủ lúc đọc («Dữ liệu đến …») |
+| `hours_by_week[{week_start, sessions, hours}]` | «Giờ dạy theo tuần», chỉ buổi Done, tuần bắt đầu Thứ Hai |
+| `cancelled_by_class[{class_id, cancelled}]` | cột «Huỷ» của bảng giờ dạy theo lớp |
+| `stage_late_avg_hours{attendance, review, homework, class_report}` | «Trễ TB (giờ)» từng khâu: TB giờ trễ các buổi khâu đó Trễ hạn; không có thì null. Hạn cùng công thức `teacher_report_rows` |
+| `class_report{send_due_hours, late_avg_hours, unexported[]}` | «Hạn xuất: n giờ sau giờ kết thúc» (tham số theo cơ sở người gọi), «Xuất trễ» TB, buổi Done có em có mặt chưa xuất kèm `send_due` |
+| `classes_overview{classes, attendance_rate, homework_rate, review_avg}` | ba thẻ đầu tab Lớp học và số lớp có dữ liệu |
+| `class_trend[{class_id, trend, diff}]` | «Xu hướng nhận xét» theo lớp: TB N buổi Done gần nhất của tôi ở lớp so với N buổi trước (cùng `app.review_trend_of`, tham số `teacher_trend_review_window`, `teacher_trend_review_delta`) |
+| `top_improvers[{student_id, full_name, class_id, class_code, review_avg, diff}]` | «Tiến bộ nhiều nhất»: tối đa 5 em có mức tăng > 0, cùng phép so; `review_avg` là TB tháng |
+
+Chưa có: khâu «Nội dung buổi» (chưa có giờ xong nội dung), «Lớp cần chú ý» (chưa có luật), Xuất Excel/PDF (giao diện). Kiểm thử: `supabase/tests/database/768_gv_bao_cao_o_bo_sung.test.sql`; R-GV-13 ở bài 763.

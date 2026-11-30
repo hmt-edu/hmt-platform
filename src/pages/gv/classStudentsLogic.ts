@@ -13,7 +13,11 @@ export type StudentStat = {
   attention: { code: string; text: string }[];
 };
 
-export type ClassStudentStats = { rows: StudentStat[] };
+export type ClassStudentStats = {
+  /** Dòng cả lớp máy chủ tính cùng công thức với từng em. */
+  class?: { homework: StudentStat['homework'] };
+  rows: StudentStat[];
+};
 
 export type StudentRow = StudentStat & { full_name: string; no: number };
 
