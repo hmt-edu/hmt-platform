@@ -1,0 +1,203 @@
+// GV2-03 Lịch dạy: thẻ buổi (điện thoại, danh sách theo ngày) và lưới theo giờ (máy tính). Nhãn và màu do máy chủ tính (app.session_labels).
+import { Link } from 'react-router';
+import { cn } from '../../ui/cn';
+import { Tag } from '../../ui/Data';
+import { Icon } from '../../ui/icons';
+import {
+  cardEdge,
+  cardTitle,
+  dayChip,
+  gridHours,
+  labelIcon,
+  minutesOf,
+  placeInLanes,
+  shortLabel,
+  statusTag,
+  timeAndRoom,
+  type CardEdge,
+} from './scheduleLogic';
+import { formatDayHeading, hhmm, type MySession } from './todayLogic';
+
+const EDGE: Record<CardEdge, string> = {
+  danger: 'border-l-danger-solid',
+  info: 'border-l-info-solid',
+  warning: 'border-l-warning-solid',
+  success: 'border-l-success-solid',
+  neutral: 'border-l-border-strong',
+  nhap: 'border-dashed border-l-border-strong bg-canvas',
+};
+
+const HOUR_PX = 44; // allow-number: chiều cao một giờ trên lưới (khung GV2-03_lich_tuan)
+const MIN_EVENT_PX = 64; // allow-number: chiều cao tối thiểu một ô đủ ba dòng chữ (khung GV2-03_lich_tuan)
+const MIN_EVENT_MINUTES = Math.ceil((MIN_EVENT_PX / HOUR_PX) * 60); // allow-number: đổi điểm ảnh sang phút
+const MINUTES_PER_HOUR = 60; // allow-number: đổi đơn vị
+
+const HEAD = 'flex h-9 items-center justify-center border-b border-border';
+
+/** Danh sách thẻ buổi. `withStatus`: kèm nhãn Đã chốt / Done (kiểu xem Ngày); Nháp luôn có nhãn. */
+export function SessionList({
+  sessions,
+  emptyText,
+  withStatus = false,
+}: {
+  sessions: MySession[];
+  emptyText: string;
+  withStatus?: boolean;
+}) {
+  if (sessions.length === 0) return <p className="text-caption text-fg-muted">{emptyText}</p>;
+  return (
+    <ul className="flex flex-col gap-2">
+      {sessions.map((s) => {
+        const status = withStatus || s.status_code === 'NHAP' ? statusTag(s.status_code) : null;
+        const labels = s.labels ?? [];
+        return (
+          <li key={s.session_id}>
+            <Link
+              to={`/gv/buoi/${s.session_id}`}
+              className={cn(
+                'flex min-h-11 items-start gap-2 rounded-control border border-l-4 border-border bg-surface p-3 hover:bg-surface-subtle',
+                EDGE[cardEdge(s)],
+              )}
+            >
+              <span className="flex min-w-0 flex-1 flex-col gap-1">
+                <span className="text-body tabular text-fg-muted">{timeAndRoom(s)}</span>
+                <span className="font-semibold break-words">{cardTitle(s)}</span>
+                {s.my_role === 'TRO_GIANG' && (
+                  <span className="text-body text-fg-muted">Trợ giảng</span>
+                )}
+                {(status || labels.length > 0) && (
+                  <span className="flex flex-wrap gap-1">
+                    {status && (
+                      <Tag tone={status.tone} icon={status.icon}>
+                        {status.text}
+                      </Tag>
+                    )}
+                    {labels.map((l) => (
+                      <Tag key={l.code} tone={l.tone} icon={labelIcon(l)}>
+                        {l.text}
+                      </Tag>
+                    ))}
+                  </span>
+                )}
+              </span>
+              <Icon name="chevronRight" size={16} />
+            </Link>
+          </li>
+        );
+      })}
+    </ul>
+  );
+}
+
+/** Lưới theo giờ của một hoặc bảy ngày (máy tính). */
+export function TimeGrid({
+  days,
+  byDay,
+  todayKey,
+}: {
+  days: string[];
+  byDay: Record<string, MySession[]>;
+  todayKey: string;
+}) {
+  const { first, last } = gridHours(days.flatMap((d) => byDay[d] ?? []));
+  const hours = Array.from({ length: last - first }, (_, i) => first + i);
+  const height = hours.length * HOUR_PX;
+  const top = (time: string) =>
+    ((minutesOf(time) - first * MINUTES_PER_HOUR) / MINUTES_PER_HOUR) * HOUR_PX;
+  const columns = { gridTemplateColumns: `3.5rem repeat(${days.length}, minmax(0, 1fr))` };
+  return (
+    <div className="overflow-hidden rounded-control border border-border bg-surface">
+      <div className="grid" style={columns}>
+        <div aria-hidden="true" className="flex flex-col">
+          <span className={HEAD} />
+          <div className="relative" style={{ height }}>
+            {hours.slice(1).map((h) => (
+              <span
+                key={h}
+                className="absolute right-2 -translate-y-1/2 text-caption tabular text-fg-muted"
+                style={{ top: (h - first) * HOUR_PX }}
+              >
+                {String(h).padStart(2, '0')}:00
+              </span>
+            ))}
+          </div>
+        </div>
+        {days.map((d) => {
+          const chip = dayChip(d);
+          return (
+            <section
+              key={d}
+              aria-label={formatDayHeading(d)}
+              className={cn(
+                'min-w-0 border-l border-border',
+                d === todayKey && 'bg-surface-subtle',
+              )}
+            >
+              <h2
+                className={cn(
+                  HEAD,
+                  'text-center text-caption font-semibold',
+                  d === todayKey ? 'text-brand-800' : 'text-fg-label',
+                )}
+              >
+                <span aria-hidden="true">
+                  {chip.weekday} {chip.day}
+                </span>
+                <span className="sr-only">{formatDayHeading(d)}</span>
+              </h2>
+              <ul className="relative" style={{ height }}>
+                {placeInLanes(byDay[d] ?? [], MIN_EVENT_MINUTES).map(({ session, lane, lanes }) => {
+                  const labels = session.labels ?? [];
+                  const second = [
+                    session.room_name?.trim() || null,
+                    session.status_code === 'NHAP' ? 'Nháp' : null,
+                    ...labels.map((l) => shortLabel(l.text)),
+                  ]
+                    .filter(Boolean)
+                    .join(' · ');
+                  const full = [
+                    timeAndRoom(session),
+                    cardTitle(session),
+                    ...labels.map((l) => l.text),
+                  ]
+                    .filter(Boolean)
+                    .join('\n');
+                  return (
+                    <li
+                      key={session.session_id}
+                      className="absolute px-0.5"
+                      style={{
+                        top: top(session.start_time),
+                        height: Math.max(
+                          top(session.end_time) - top(session.start_time),
+                          MIN_EVENT_PX,
+                        ),
+                        left: `${(lane / lanes) * 100}%`, // allow-number: đổi tỉ lệ sang phần trăm
+                        width: `${100 / lanes}%`, // allow-number: đổi tỉ lệ sang phần trăm
+                      }}
+                    >
+                      <Link
+                        to={`/gv/buoi/${session.session_id}`}
+                        title={full}
+                        className={cn(
+                          'flex h-full flex-col overflow-hidden rounded-control border border-l-4 border-border bg-surface px-1 py-0.5 text-caption hover:bg-surface-subtle',
+                          EDGE[cardEdge(session)],
+                        )}
+                      >
+                        <span className="truncate tabular text-fg-muted">
+                          {hhmm(session.start_time)}–{hhmm(session.end_time)}
+                        </span>
+                        <span className="truncate font-semibold">{cardTitle(session)}</span>
+                        <span className="truncate text-fg-muted">{second}</span>
+                      </Link>
+                    </li>
+                  );
+                })}
+              </ul>
+            </section>
+          );
+        })}
+      </div>
+    </div>
+  );
+}
