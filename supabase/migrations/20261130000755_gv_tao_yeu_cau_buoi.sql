@@ -28,11 +28,13 @@ as $$
 $$;
 
 -- app.ticket_session_json (migration 750): đọc ô Buổi của ticket trước, ticket cũ chưa có thì lấy buổi của yêu cầu Sửa sau Done.
+-- Đổi sang chạy quyền người gọi (RLS ticket, buổi, yêu cầu sửa áp như mọi truy vấn): app.teacher_ticket_detail chạy quyền người gọi
+-- nên phải gọi được hàm này; không thấy ticket hay buổi thì trả null, không lộ buổi của ticket người khác.
 create or replace function app.ticket_session_json(p_ticket_id uuid)
 returns jsonb
 language sql
 stable
-security definer
+security invoker
 set search_path = ''
 as $$
   select jsonb_build_object('session_id', cs.id, 'session_no', cs.session_no, 'session_date', cs.session_date)
@@ -40,6 +42,8 @@ as $$
    where cs.id = coalesce((select t.session_id from app.ticket t where t.id = p_ticket_id),
                           (select r.session_id from app.session_edit_request r where r.ticket_id = p_ticket_id order by r.created_at limit 1));
 $$;
+revoke execute on function app.ticket_session_json(uuid) from public, anon;
+grant execute on function app.ticket_session_json(uuid) to authenticated;
 
 -- app.teacher_ticket_detail (migration 749): chép nguyên bản, thêm 'session' để trang chi tiết hiện ô Buổi (khung GV2-06_chi_tiet_ticket).
 create or replace function app.teacher_ticket_detail(p_id uuid)
