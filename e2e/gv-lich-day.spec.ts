@@ -81,6 +81,7 @@ test('GV2-03: Danh sách: máy tính là bảng, điện thoại là chip trạn
     await sheet.getByRole('button', { name: /^Áp dụng \(\d+ buổi\)$/ }).click();
     await expect(sheet).toHaveCount(0);
     const states = page.getByRole('group', { name: 'Trạng thái buổi' });
+    await expect(states.getByRole('button', { name: /^Huỷ \d+$/ })).toBeVisible();
     await states.getByRole('button', { name: /^Đã chốt \d+$/ }).click();
     await expect(page.locator(link(seed.chot))).toBeVisible();
     await states.getByRole('button', { name: /^Nháp \d+$/ }).click();

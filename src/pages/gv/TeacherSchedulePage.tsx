@@ -328,6 +328,7 @@ export function TeacherSchedulePage() {
         {header}
         <ScheduleList
           week={query.data}
+          weekStart={monday}
           todayKey={todayKey}
           narrow={narrow}
           initialScope={initialScope}
