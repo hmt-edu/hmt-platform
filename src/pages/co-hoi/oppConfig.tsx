@@ -5,7 +5,7 @@ import type { AccessView } from '../../nav/access';
 import { Code, Tag } from '../../ui/Data';
 import type { ListConfig, ListState } from '../../list/types';
 import { appointmentTag, codeAndName, formatPhone } from '../lead/leadFormat';
-import type { LeadCatalogs } from '../lead/useCatalogs';
+import { narrowSourceFilter, type LeadCatalogs } from '../lead/useCatalogs';
 import type { OpportunityRow } from './oppTypes';
 import { FromLink } from '../../layout/FromLink';
 
@@ -86,12 +86,12 @@ export function buildOppConfig(
       },
       {
         key: 'source_type',
-        label: 'Source type',
+        label: 'Source',
         render: (r) => catalogs.name('SOURCE_TYPE', r.source_type_code) ?? r.source_type_code,
       },
       {
         key: 'source',
-        label: 'Source',
+        label: 'Channel',
         render: (r) => catalogs.name('SOURCE', r.source_code) ?? r.source_code,
       },
       {
@@ -169,17 +169,31 @@ export function buildOppConfig(
       { key: 'substage', label: 'Sub-stage', type: 'multi', options: withCode('OPP_SUBSTAGE') },
       {
         key: 'source_type',
-        label: 'Loại nguồn',
+        label: 'Source',
         type: 'multi',
         options: catalogs.options('SOURCE_TYPE'),
       },
-      { key: 'source', label: 'Source', type: 'multi', options: catalogs.options('SOURCE') },
+      {
+        key: 'source',
+        label: 'Channel',
+        type: 'multi',
+        options: catalogs.options('SOURCE'),
+        narrow: (conditions) =>
+          narrowSourceFilter(catalogs, catalogs.options('SOURCE'), conditions, 'source'),
+      },
       {
         key: 'channel',
-        label: 'Sub-source',
+        label: 'Medium',
         type: 'multi',
         // Q-127: bộ lọc liệt kê cả kênh đã Ngừng, kèm nhãn (ngừng), để lọc dữ liệu cũ.
         options: catalogs.filterOptions('SOURCE_CHANNEL'),
+        narrow: (conditions) =>
+          narrowSourceFilter(
+            catalogs,
+            catalogs.filterOptions('SOURCE_CHANNEL'),
+            conditions,
+            'channel',
+          ),
       },
       {
         key: 'campaign',
@@ -206,7 +220,7 @@ export function buildOppConfig(
     ],
     groupFields: [
       { key: 'stage', label: 'Stage', value: (r) => r.stage_code },
-      { key: 'source', label: 'Source', value: (r) => r.source_code },
+      { key: 'source', label: 'Channel', value: (r) => r.source_code },
       { key: 'owner', label: 'Sale phụ trách', value: (r) => r.owner_id },
     ],
     dateFields: [{ key: 'created', label: 'Ngày tạo' }],

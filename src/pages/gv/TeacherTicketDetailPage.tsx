@@ -1,0 +1,284 @@
+// GV2-06 Hỗ trợ · Chi tiết ticket (khung GV2-06_chi_tiet_ticket): thông tin yêu cầu, Trao đổi, «Gửi phản hồi», «Xác nhận đã ổn», «Chưa ổn, mở lại».
+// Dữ liệu: app.teacher_ticket_detail (migration 749, bọc get_ticket): người chỉ là giáo viên không thấy ghi chú nội bộ, chữ trên dòng lịch sử khác,
+// ô xử lý khiếu nại (R-GV-25, chặn ở DB). Ghi: teacher_reply_ticket, teacher_confirm_ticket, teacher_reopen_ticket. Đính kèm ảnh chờ R2 (giai đoạn 4).
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { useState, type ReactNode } from 'react';
+import { useParams } from 'react-router';
+import { errorOf, rpc, useDb } from '../../lib/db';
+import { formatDateTime } from '../../lib/format';
+import { Button, ButtonLink } from '../../ui/Button';
+import { Tag } from '../../ui/Data';
+import { FormDialog } from '../../ui/Dialogs';
+import { Alert, Spinner, StateView } from '../../ui/Feedback';
+import { TextAreaField } from '../../ui/Field';
+import { useToast } from '../../ui/toastContext';
+import { GvForbidden } from './GvForbidden';
+import { isForbidden } from './forbidden';
+import { categoryPath, natureText, statusName, type TicketDetail } from './ticketLogic';
+import { useTicketPriorityNames } from './useTicketPriorities';
+
+const MUTED = <span className="text-fg-muted">—</span>;
+
+export function TeacherTicketDetailPage() {
+  const { ticketId = '' } = useParams();
+  const supabase = useDb();
+  const client = useQueryClient();
+  const toast = useToast();
+  const priorityName = useTicketPriorityNames();
+  const [reply, setReply] = useState('');
+  const [reopening, setReopening] = useState(false);
+  const [reason, setReason] = useState('');
+  const query = useQuery({
+    queryKey: ['gv-ticket', ticketId],
+    retry: false,
+    queryFn: () => rpc<TicketDetail>(supabase, 'teacher_ticket_detail', { p_id: ticketId }),
+  });
+  const done = async () => {
+    await Promise.all([
+      client.invalidateQueries({ queryKey: ['gv-ticket', ticketId] }),
+      client.invalidateQueries({ queryKey: ['gv-tickets'] }),
+    ]);
+  };
+  const send = useMutation({
+    mutationFn: () =>
+      rpc<string>(supabase, 'teacher_reply_ticket', { p_id: ticketId, p_text: reply }),
+    onSuccess: async () => {
+      setReply('');
+      await done();
+      toast({ tone: 'success', title: 'Đã gửi phản hồi' });
+    },
+  });
+  const confirm = useMutation({
+    mutationFn: () => rpc<void>(supabase, 'teacher_confirm_ticket', { p_id: ticketId }),
+    onSuccess: async () => {
+      await done();
+      toast({ tone: 'success', title: 'Đã xác nhận, yêu cầu đã đóng' });
+    },
+  });
+  const reopen = useMutation({
+    mutationFn: () =>
+      rpc<void>(supabase, 'teacher_reopen_ticket', { p_id: ticketId, p_reason: reason }),
+    onSuccess: async () => {
+      setReopening(false);
+      setReason('');
+      await done();
+      toast({ tone: 'success', title: 'Đã mở lại yêu cầu' });
+    },
+  });
+
+  if (query.isPending) return <Spinner />;
+  if (query.isError) {
+    const error = errorOf(query.error);
+    if (isForbidden(query.error)) return <GvForbidden />;
+    return (
+      <StateView
+        kind={error.code === 'HMT_KHONG_TIM_THAY' ? 'empty' : 'error'}
+        title={
+          error.code === 'HMT_KHONG_TIM_THAY'
+            ? 'Không mở được yêu cầu này'
+            : 'Không tải được yêu cầu'
+        }
+        actions={<ButtonLink to="/gv/ho-tro">Về Hỗ trợ</ButtonLink>}
+      >
+        {error.code === 'HMT_KHONG_TIM_THAY'
+          ? 'Thầy cô chỉ mở được yêu cầu mình tạo hoặc được giao. Yêu cầu do người khác tạo trên lớp của thầy cô chỉ xem tóm tắt ở danh sách.'
+          : error.message}
+      </StateView>
+    );
+  }
+  const { ticket: t, events, viewer } = query.data;
+  const path = categoryPath(t);
+  const info: [string, ReactNode][] = [
+    ['Nhóm', path ?? MUTED],
+    ['Lớp', t.class_code ?? MUTED],
+    ['Học sinh', t.student_name ?? MUTED],
+    ['Người tạo', viewer.created_by_name ?? MUTED],
+    ['Người phụ trách', t.assignee_name ?? MUTED],
+    ['Tạo', formatDateTime(t.created_at)],
+    ['Hạn', t.resolve_due_at ? formatDateTime(t.resolve_due_at) : MUTED],
+  ];
+  const busy = send.isPending || confirm.isPending || reopen.isPending;
+
+  return (
+    <div className="mx-auto flex max-w-5xl flex-col gap-4 p-3">
+      <div>
+        <ButtonLink to="/gv/ho-tro" variant="ghost">
+          ‹ Hỗ trợ
+        </ButtonLink>
+      </div>
+      <header className="flex flex-wrap items-start gap-2">
+        <div className="flex grow flex-col gap-1">
+          <p className="text-caption text-fg-muted">{t.code}</p>
+          <h1 className="text-h2">{t.title}</h1>
+          <div className="flex flex-wrap gap-2">
+            <Tag tone="neutral">{statusName(t.status_code)}</Tag>
+            {t.nature_code && <Tag tone="neutral">{natureText(t.nature_code)}</Tag>}
+            <Tag tone={t.priority_code === 'KHAN' ? 'danger' : 'neutral'}>
+              {priorityName(t.priority_code)}
+            </Tag>
+            {t.sla_state === 'QUA_HAN' && <Tag tone="danger">Quá hạn</Tag>}
+            {t.sla_state === 'SAP_QUA_HAN' && <Tag tone="warning">Sắp quá hạn</Tag>}
+          </div>
+        </div>
+      </header>
+
+      <p className="text-caption text-fg-muted">
+        Nhánh phụ: Đang xử lý ⇄ Chờ thông tin, qua lại nhiều lần: người xử lý cần thêm thông tin thì
+        chuyển Chờ thông tin, giáo viên trả lời thì quay về Đang xử lý. Mới, Đã giao hoặc Đang xử lý
+        → Đã huỷ: nhánh riêng, không quay lại.
+      </p>
+      {viewer.can_confirm && (
+        <Alert tone="info" title="Người phụ trách đã xử lý.">
+          Thầy cô bấm «Xác nhận đã ổn» để đóng yêu cầu, hoặc «Chưa ổn, mở lại» kèm lý do.
+        </Alert>
+      )}
+      {viewer.can_confirm && (
+        // Điện thoại (khung GV2-06_dt_chi_tiet): hai nút giãn hết chiều ngang, nút chính ở trên; laptop: cùng hàng, nút chính bên phải.
+        <div className="flex flex-col gap-2 lg:flex-row-reverse lg:justify-start">
+          <Button
+            variant="primary"
+            icon="check"
+            fullWidth
+            className="lg:w-auto"
+            loading={confirm.isPending}
+            disabled={busy}
+            onClick={() => confirm.mutate()}
+          >
+            Xác nhận đã ổn
+          </Button>
+          <Button
+            fullWidth
+            className="lg:w-auto"
+            disabled={busy}
+            onClick={() => setReopening(true)}
+          >
+            Chưa ổn, mở lại
+          </Button>
+        </div>
+      )}
+      {confirm.isError && <Alert tone="danger">{errorOf(confirm.error).message}</Alert>}
+
+      <dl className="grid grid-cols-1 gap-x-6 gap-y-2 rounded-lg border border-border bg-surface p-4 sm:grid-cols-2">
+        {info.map(([label, value]) => (
+          <div key={label} className="flex gap-2">
+            <dt className="w-36 shrink-0 text-fg-muted">{label}</dt>
+            <dd>{value}</dd>
+          </div>
+        ))}
+      </dl>
+
+      <section
+        aria-labelledby="ticket-desc"
+        className="rounded-lg border border-border bg-surface p-4"
+      >
+        <h2 id="ticket-desc" className="text-h4">
+          Mô tả
+        </h2>
+        <p className="whitespace-pre-line">{t.description ?? '—'}</p>
+        {t.resolution && (
+          <>
+            <h3 className="mt-3 text-label text-fg-muted">Kết quả xử lý</h3>
+            <p className="whitespace-pre-line">{t.resolution}</p>
+          </>
+        )}
+        {t.cancel_reason && (
+          <>
+            <h3 className="mt-3 text-label text-fg-muted">Lý do huỷ</h3>
+            <p className="whitespace-pre-line">{t.cancel_reason}</p>
+          </>
+        )}
+      </section>
+
+      <section
+        aria-labelledby="ticket-talk"
+        className="flex flex-col gap-3 rounded-lg border border-border bg-surface p-4"
+      >
+        <h2 id="ticket-talk" className="text-h4">
+          Trao đổi
+        </h2>
+        <ol aria-label="Lịch sử trao đổi" className="flex flex-col gap-3">
+          {events.map((e) =>
+            e.event_type === 'DOI_TRANG_THAI' ? (
+              <li key={e.id} className="text-caption text-fg-muted">
+                {formatDateTime(e.created_at)} · Trạng thái:{' '}
+                {e.from_status ? statusName(e.from_status) : '—'} →{' '}
+                {e.to_status ? statusName(e.to_status) : '—'}
+              </li>
+            ) : e.event_type === 'TAO' ? (
+              <li key={e.id} className="text-caption text-fg-muted">
+                {formatDateTime(e.created_at)} · Tạo yêu cầu
+                {e.created_by_name ? ` · ${e.created_by_name}` : ''}
+              </li>
+            ) : e.note ? (
+              <li key={e.id} className="rounded-control border border-border p-3">
+                <p className="text-caption text-fg-muted">
+                  {e.created_by_name ?? '—'} · {formatDateTime(e.created_at)}
+                </p>
+                <p className="whitespace-pre-line">{e.note}</p>
+              </li>
+            ) : null,
+          )}
+        </ol>
+        <p className="text-caption text-fg-muted">
+          Ghi chú nội bộ của người xử lý không hiển thị cho giáo viên.
+        </p>
+        {viewer.can_reply && (
+          <div className="flex flex-col gap-2">
+            <TextAreaField
+              label="Phản hồi"
+              rows={3}
+              value={reply}
+              onChange={(ev) => setReply(ev.target.value)}
+              error={send.isError ? errorOf(send.error).message : null}
+            />
+            <div>
+              <Button
+                variant={viewer.can_confirm ? 'secondary' : 'primary'}
+                loading={send.isPending}
+                disabled={busy || reply.trim() === ''}
+                onClick={() => send.mutate()}
+              >
+                Gửi phản hồi
+              </Button>
+            </div>
+          </div>
+        )}
+      </section>
+
+      {t.class_code && (
+        <section
+          aria-labelledby="ticket-link"
+          className="rounded-lg border border-border bg-surface p-4"
+        >
+          <h2 id="ticket-link" className="text-h4">
+            Liên kết
+          </h2>
+          <p>Lớp: {t.class_code}</p>
+        </section>
+      )}
+
+      {reopening && (
+        <FormDialog
+          open
+          onOpenChange={(o) => !o && !reopen.isPending && setReopening(false)}
+          title="Chưa ổn, mở lại"
+          subtitle={t.code}
+          confirmLabel="Mở lại"
+          canSubmit={reason.trim() !== '' && !reopen.isPending}
+          busy={reopen.isPending}
+          error={reopen.isError ? errorOf(reopen.error).message : null}
+          onSubmit={() => reopen.mutate()}
+        >
+          <TextAreaField
+            label="Lý do"
+            required
+            rows={3}
+            value={reason}
+            onChange={(ev) => setReason(ev.target.value)}
+            help="Người xử lý và thầy cô cùng thấy lý do này trong Trao đổi."
+          />
+        </FormDialog>
+      )}
+    </div>
+  );
+}

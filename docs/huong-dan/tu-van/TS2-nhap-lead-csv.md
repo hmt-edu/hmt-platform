@@ -42,7 +42,7 @@ checked: 2026-11-24
 3. Sang bước «Ghép cột». Hệ thống tự ghép cột có tên quen (ví dụ «Họ tên phụ huynh», «SĐT»). Kiểm từng dòng ở bảng «Cột trong file» ↔ «Trường trong hệ thống»; sai thì chọn lại.
    *Bạn thấy:* cột chưa ghép có nhãn «Chưa ghép». Thiếu cột bắt buộc: khung đỏ «Chưa ghép cột bắt buộc: Tên phụ huynh, SĐT.» (chỉ hiện trường còn thiếu).
    [ẢNH: ts04-ts2-b3]
-4. Chọn giá trị mặc định cho cả lô nếu file không có cột đó: «Source», «Sub-source», «Chiến dịch», «Cơ sở» (nếu bạn xem nhiều cơ sở), «Người phụ trách».
+4. Chọn giá trị mặc định cho cả lô nếu file không có cột đó: «Source», «Channel», «Medium», «Chiến dịch», «Cơ sở» (nếu bạn xem nhiều cơ sở), «Người phụ trách».
    *Bạn thấy:* các ô mặc định; «Người phụ trách» để trống thì lead giao cho chính bạn.
 5. Bấm tiếp sang «Xem trước».
    *Bạn thấy:* ba ô đếm «dòng hợp lệ», «dòng trùng SĐT», «dòng lỗi» và bảng «Kết quả từng dòng» (nhãn «Hợp lệ», «Trùng SĐT», «Lỗi», kèm lý do). Bấm ô đếm để lọc bảng.

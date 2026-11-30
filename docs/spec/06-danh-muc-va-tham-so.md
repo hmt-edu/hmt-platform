@@ -52,18 +52,23 @@ Không danh mục nào được xoá hay đổi mã.
 | 29 | Tỉnh, phường | 2 | **Chỉ xem** (Q-110, 08/11: nạp từ file chuẩn, màn Danh mục không thêm, đổi tên, ngừng; migration vẫn sửa được) | Nạp từ file seed (126 phường, xã của Hà Nội; **chốt 12/10**: lấy theo số đã nạp trong repo) |
 | 30 | Tên hiển thị các bước trạng thái (lớp, buổi, ghi danh, đơn, phiếu thu, ticket…) | 1 | Khoá | Danh sách tên ở `docs/design/luat-cho-thiet-ke.md`; nạp dần theo từng giai đoạn có trạng thái đó |
 
-### 1.1 Nguồn lead (Source type → Source → Medium)
-| Source type | Source | Medium |
+### 1.1 Nguồn lead (Source → Channel → Medium → Campaign)
+
+**(30/11, anh Trường chốt)** Cấu trúc nguồn là **Source > Channel > Medium > Campaign**. Source chỉ có 3: Marketing, Telemarketing, Event. «Ban Giám Đốc» là một Channel của Marketing, không có Medium (migration 759: chuyển mục, đổi lead và cơ hội cũ sang Source Marketing + Channel Ban Giám Đốc, Ngừng loại cũ, không xoá).
+
+| Source | Channel | Medium |
 |---|---|---|
 | Marketing | Facebook Ads | Chat · Comment · Inbox · Lead Form |
 | Marketing | Google Ads, Website, Hotline, Walk-in, Zalo | (không có Medium) |
 | Marketing | Referral | By Customer · By HMT |
 | Marketing | Upsale | Cross-Sale (bán thêm, không phải tái tục) |
+| Marketing | Ban Giám Đốc | (không có Medium) |
 | Telemarketing | Cold Call | Buy · Crawl · Flyer |
 | Event | Event | Indoor · Outdoor |
-| Ban Giám Đốc | Ban Giám Đốc | (không có Medium) |
 
-Nhãn ba ô là Source type, Source, Medium (Medium là tên mới của Sub-source/kênh). Chọn Source có Medium thì bắt buộc chọn Medium. Bỏ Medium Renew Lost và New Opp. Chỉ còn 4 Source type: Marketing, Telemarketing, Event, Ban Giám Đốc (26/10).
+Ba nhãn trên màn là Source, Channel, Medium (nhãn tiếng Anh giữ nguyên). Ba ô phụ thuộc nhau: chọn Source thì Channel chỉ hiện mục thuộc Source đó; chọn Channel thì Medium chỉ hiện mục của Channel đó; Channel có Medium thì bắt buộc chọn, không có thì ô Medium khoá; đổi ô trên thì xoá ô dưới. Bỏ Medium Renew Lost và New Opp.
+
+Tên trong DB giữ nguyên: Source = danh mục `SOURCE_TYPE` (cột `source_type_code`), Channel = `SOURCE` (`source_code`), Medium = `SOURCE_CHANNEL` (`channel_code`). Các đoạn cũ hơn trong tài liệu này viết «loại nguồn / nguồn / kênh» theo thứ tự đó.
 
 **Ghi chú bảng nhập (08/11, Q-128, Q-137):** theo bảng trên bộ nguồn lead gồm **4 loại · 11 nguồn · 12 kênh** (nguồn: Facebook Ads, Google Ads, Website, Hotline, Walk-in, Zalo, Referral, Upsale dưới Marketing; Cold Call; Event; Ban Giám Đốc; kênh: Facebook Ads 4, Referral 2, Upsale 1, Cold Call 3, Event 2). Dữ liệu đã nạp từ 12/10 còn **6 loại · 11 nguồn · 14 kênh** (Referral, Upsale là loại riêng; còn kênh Renew Lost, New Opp). Anh chốt sửa bằng migration dữ liệu ở PR riêng (Q-137): chuyển Referral và Upsale thành nguồn dưới Marketing, đổi loại của lead và cơ hội cũ sang Marketing theo nguồn (nguồn và kênh giữ nguyên), Ngừng 2 kênh Renew Lost, New Opp và 2 loại cũ (không xoá); giữ nguyên mọi luật (`HMT_NGUON_SAI`).
 

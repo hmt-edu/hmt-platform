@@ -1,25 +1,42 @@
 // Màn Buổi dạy của cổng Giáo viên (khung GV2-01): một trang cho cả buổi. Luật: R-GV-08, R-GV-17, R-GV-19, R-GV-20, R-GV-21, R-V2-35, R-V2-36.
 // Bấm Lưu mới ghi (QĐ-Đ18). Chấm nhận xét và BTVN còn mở màn riêng cho tới khi có ngăn kéo từng em và «Chấm theo cột».
-import { useQuery } from '@tanstack/react-query';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useRef, useState } from 'react';
 import { useParams } from 'react-router';
-import { errorOf, FORBIDDEN_CODE, rpc, useDb } from '../../lib/db';
+import { errorOf, FORBIDDEN_CODE, useDb } from '../../lib/db';
 import { formatDate, formatNumber } from '../../lib/format';
 import { Button, ButtonLink } from '../../ui/Button';
 import { Tag } from '../../ui/Data';
-import { UnsavedGuard } from '../../ui/Dialogs';
+import { ConfirmDialog, UnsavedGuard } from '../../ui/Dialogs';
 import { Alert, Spinner, StateView } from '../../ui/Feedback';
 import { StickyActionBar } from '../../ui/StickyActionBar';
+import { useMedia } from '../../ui/useMedia';
+import { useToast } from '../../ui/toastContext';
 import { AttendanceDialogs } from './AttendanceDialogs';
-import { countMarked, type AttendanceSheet } from './attendanceLogic';
+import { ClassReportExport } from './ClassReportExport';
+import { sessionExportKey } from './classReport';
+import { countMarked } from './attendanceLogic';
 import { CompleteDialog } from './CompleteDialog';
 import { ContentConflictDialog } from './ContentConflictDialog';
 import { MissingAlert } from './MissingAlert';
 import { ProgressStrip } from './ProgressStrip';
 import { stepPathOf } from './sessionCompletion';
-import type { SessionOverview } from './sessionContent';
+import {
+  buildSave,
+  EMPTY_DRAFT,
+  isReviewDirty,
+  isReviewEditable,
+  type ReviewDraft,
+} from './review';
+import { ReviewDrawer } from './ReviewDrawer';
+import { ReviewGrid } from './ReviewGrid';
+import { reviewSummary } from './reviewSummary';
+import { EXAM_FORM, type SessionOverview } from './sessionContent';
+import { useReviewSheet, useSaveReview } from './useReview';
+import { dayChip } from './scheduleLogic';
 import { hasEnded, missingNotice, progressCards } from './sessionProgress';
 import { SessionSetupSection } from './SessionSetupSection';
+import { attendanceSheetQuery, usePrefetchSessionSheets } from './sessionSheets';
 import { buildSteps } from './sessionSteps';
 import { SessionStudentTable } from './SessionStudentTable';
 import { contentGoesFirst, runSaves } from './sessionSave';
@@ -30,6 +47,7 @@ import { useSessionOverview } from './useSessionContent';
 export function SessionPage() {
   const { sessionId } = useParams();
   const query = useSessionOverview(sessionId);
+  usePrefetchSessionSheets(sessionId);
 
   if (query.isPending) {
     return (
@@ -67,6 +85,9 @@ export function SessionPage() {
   );
 }
 
+/** Dưới ngưỡng `lg`: bố cục điện thoại. */
+const BELOW_LAPTOP = '(max-width: 1023px)';
+
 const STATUS_TAG: Record<string, string> = { NHAP: 'Nháp', DA_CHOT: 'Đã chốt', DONE: 'Done' };
 
 function Header({ overview }: { overview: SessionOverview }) {
@@ -75,7 +96,9 @@ function Header({ overview }: { overview: SessionOverview }) {
     <div className="min-w-0">
       <h1 className="text-h2">
         {overview.subject_name ?? overview.class_code}
+        {/* Quy ước canvas v7: tên buổi luôn kèm thứ và ngày, «Buổi 20 · T2 30/11». */}
         {overview.session_no ? ` · Buổi ${overview.session_no}` : ''}
+        {` · ${dayChip(overview.session_date).weekday} ${formatDate(overview.session_date).slice(0, 5)}`}
       </h1>
       <p className="mt-1 flex flex-wrap items-center gap-2">
         <Tag>{STATUS_TAG[overview.status_code] ?? 'Đã huỷ'}</Tag>
@@ -102,18 +125,34 @@ function Header({ overview }: { overview: SessionOverview }) {
 
 function SessionView({ overview, reload }: { overview: SessionOverview; reload: () => void }) {
   const supabase = useDb();
+  const toast = useToast();
+  const client = useQueryClient();
   const id = overview.session_id;
-  const sheet = useQuery({
-    queryKey: ['gv-attendance', id],
-    queryFn: () => rpc<AttendanceSheet>(supabase, 'teacher_attendance_sheet', { p_session_id: id }),
-    retry: false,
-    refetchOnWindowFocus: false,
-  });
+  const saveReview = useSaveReview(id);
+  const sheet = useQuery({ ...attendanceSheetQuery(supabase, id), refetchOnWindowFocus: false });
   const attendance = useAttendanceDraft(id, sheet.data);
   const content = useContentDraft(overview, reload);
   const [completing, setCompleting] = useState(false);
+  const [reviewing, setReviewing] = useState<string | null>(null);
+  const [byColumn, setByColumn] = useState(false);
+  const [gridDraft, setGridDraft] = useState<ReviewDraft>(EMPTY_DRAFT);
+  const [askLeaveGrid, setAskLeaveGrid] = useState(false);
   const rows = useRef<Record<string, HTMLElement | null>>({});
 
+  const phone = useMedia(BELOW_LAPTOP);
+  // Buổi Kiểm tra chấm bằng điểm ở màn riêng, không có ngăn kéo nhận xét.
+  const usesCriteria = overview.review_form !== EXAM_FORM;
+  const reviewable =
+    usesCriteria && (overview.status_code === 'DA_CHOT' || overview.status_code === 'DONE');
+  const reviewSheet = useReviewSheet(reviewable ? id : undefined);
+  // Lượt tải sớm có thể đã lấy màn chấm của buổi không chấm theo tiêu chí: chỉ dùng khi buổi chấm được.
+  const review = reviewable && reviewSheet.data?.criteria.length ? reviewSheet.data : null;
+  const reviewEditable = review
+    ? isReviewEditable(review.session.status_code, review.session.review_form)
+    : false;
+  // «Chấm theo cột» chỉ có trên laptop (khung điện thoại làm sau, BA 7.8).
+  const grid = byColumn && !phone && reviewEditable ? review : null;
+  const gridDirty = review !== null && isReviewDirty(review, gridDraft);
   const now = new Date();
   const listed = overview.status_code === 'DA_CHOT' || overview.status_code === 'DONE';
   const done = overview.status_code === 'DONE';
@@ -123,15 +162,52 @@ function SessionView({ overview, reload }: { overview: SessionOverview; reload: 
   const dirty = content.dirty || attendance.dirty;
   const saving = content.saving || attendance.saving;
 
+  /** Lưu nhận xét có thể làm buổi Done ngay, khi đó phần đang sửa trên trang bị từ chối: phải lưu trang trước. */
+  function openReview(studentId: string) {
+    if (dirty) {
+      toast({ tone: 'warning', title: 'Bấm Lưu trên trang trước khi chấm nhận xét' });
+      return;
+    }
+    setReviewing(studentId);
+  }
+
+  /** Vào «Chấm theo cột»: trang phải lưu xong trước, cùng lý do với ngăn kéo. */
+  function openGrid() {
+    if (dirty) {
+      toast({ tone: 'warning', title: 'Bấm Lưu trên trang trước khi chấm nhận xét' });
+      return;
+    }
+    setByColumn(true);
+  }
+
+  function closeGrid() {
+    setAskLeaveGrid(false);
+    setGridDraft(EMPTY_DRAFT);
+    setByColumn(false);
+  }
+
+  function saveGrid() {
+    if (!grid) return;
+    saveReview.mutate(buildSave(grid, gridDraft), {
+      onSuccess: () => {
+        setGridDraft(EMPTY_DRAFT);
+        toast({ tone: 'success', title: 'Đã lưu nhận xét' });
+      },
+      onError: (error) => toast({ tone: 'danger', title: errorOf(error).message }),
+    });
+  }
+
   async function save() {
     const saveContent = content.dirty ? [() => content.submit()] : [];
     const saveAttendance = attendance.dirty ? [() => attendance.save()] : [];
     // Thứ tự quan trọng: xem sessionSave.ts.
     await runSaves(
-      contentGoesFirst(overview)
+      contentGoesFirst(overview, content.blocker !== null)
         ? [...saveContent, ...saveAttendance]
         : [...saveAttendance, ...saveContent],
     );
+    // Nội dung buổi, BTVN cũng in trong báo cáo lớp: lưu xong thì dữ liệu xuất trong bộ nhớ đệm coi như cũ (RS-30-42 (6)).
+    await client.invalidateQueries({ queryKey: sessionExportKey(id) });
   }
 
   /** Hai em trùng họ tên thì nhảy tới em đứng trước. */
@@ -142,15 +218,113 @@ function SessionView({ overview, reload }: { overview: SessionOverview; reload: 
     row?.focus();
   }
 
+  const students = listed && (
+    <section aria-labelledby="gv2-students" className="rounded-lg border border-border bg-surface">
+      <div className="flex flex-wrap items-center gap-2 border-b border-border px-4 py-3">
+        <h2 id="gv2-students" className="text-h4">
+          Học sinh
+        </h2>
+        {sheet.data && (
+          <span className="text-caption text-fg-muted">
+            {sheet.data.students.length} em · đã điểm danh{' '}
+            {countMarked(sheet.data.students, attendance.draft)}/{sheet.data.students.length}
+          </span>
+        )}
+        <span className="grow" />
+        {!phone && reviewEditable && (
+          <div role="group" aria-label="Cách chấm" className="flex">
+            <Button
+              variant={grid ? 'secondary' : 'primary'}
+              aria-pressed={!grid}
+              onClick={() => (gridDirty ? setAskLeaveGrid(true) : closeGrid())}
+            >
+              Theo từng em
+            </Button>
+            <Button
+              variant={grid ? 'primary' : 'secondary'}
+              aria-pressed={grid !== null}
+              onClick={openGrid}
+            >
+              Chấm theo cột
+            </Button>
+          </div>
+        )}
+        {stateOf('grading') !== 'WAIT' && (
+          <ButtonLink to={stepPathOf(id, 'grading')}>
+            {overview.review_form === EXAM_FORM ? 'Chấm điểm kiểm tra' : 'Chấm nhận xét'}
+          </ButtonLink>
+        )}
+        {overview.prev_homework_state === 'CAN_CHAM' && (
+          <ButtonLink to={stepPathOf(id, 'homework')}>Chấm BTVN buổi trước</ButtonLink>
+        )}
+        {!done && sheet.data?.statuses[0] && (
+          // R-GV-20: điểm danh để trống, nút này chỉ điền các em còn trống.
+          <Button icon="check" onClick={() => attendance.fillEmpty(sheet.data.statuses[0]!.code)}>
+            Cả lớp có mặt
+          </Button>
+        )}
+      </div>
+      {sheet.isPending && (
+        <div className="p-4">
+          <Spinner />
+        </div>
+      )}
+      {sheet.isError && (
+        <div className="flex flex-col items-start gap-2 p-4">
+          <Alert tone="danger">{errorOf(sheet.error).message}</Alert>
+          <Button onClick={() => void sheet.refetch()}>Thử lại</Button>
+        </div>
+      )}
+      {grid && (
+        <ReviewGrid
+          sheet={grid}
+          draft={gridDraft}
+          setDraft={setGridDraft}
+          disabled={saveReview.isPending}
+        />
+      )}
+      {!grid && sheet.data && (
+        <>
+          <SessionStudentTable
+            students={sheet.data.students}
+            statuses={sheet.data.statuses}
+            draft={attendance.draft}
+            disabled={done}
+            onChoose={(student, code) => attendance.choose(student, code)}
+            {...(review
+              ? {
+                  review: {
+                    summaryOf: (studentId: string) => {
+                      const row = review.students.find((s) => s.student_id === studentId);
+                      return row ? reviewSummary(row, review.criteria, reviewEditable) : null;
+                    },
+                    onOpen: openReview,
+                  },
+                }
+              : {})}
+            rowRef={(studentId, el) => {
+              rows.current[studentId] = el;
+            }}
+          />
+          <AttendanceDialogs attendance={attendance} statuses={sheet.data.statuses} />
+        </>
+      )}
+    </section>
+  );
+
   return (
     <div className="flex w-full flex-col gap-4 p-4">
-      <UnsavedGuard when={dirty} />
+      <UnsavedGuard when={dirty || gridDirty} />
       <header className="flex flex-wrap items-start justify-between gap-3">
         <Header overview={overview} />
-        {/* R-GV-19: Done tay là nút phụ, chỉ hiện sau giờ kết thúc. */}
-        {overview.status_code === 'DA_CHOT' && hasEnded(overview, now) && (
-          <Button onClick={() => setCompleting(true)}>Kiểm và hoàn tất</Button>
-        )}
+        <div className="flex flex-wrap items-center gap-2">
+          {/* R-GV-22: báo cáo lớp (ảnh dài, PDF) cho buổi Đã chốt hoặc Done; hàm ghi cờ tự chặn buổi chưa tới giờ. */}
+          {listed && <ClassReportExport sessionId={id} primary={done} disabled={dirty} />}
+          {/* R-GV-19: Done tay là nút phụ, chỉ hiện sau giờ kết thúc. */}
+          {overview.status_code === 'DA_CHOT' && hasEnded(overview, now) && (
+            <Button onClick={() => setCompleting(true)}>Kiểm và hoàn tất</Button>
+          )}
+        </div>
       </header>
 
       {!listed && (
@@ -159,73 +333,15 @@ function SessionView({ overview, reload }: { overview: SessionOverview; reload: 
           danh. Danh sách sẽ được hệ thống chốt trước giờ học. Nội dung và BTVN nhập trước được.
         </Alert>
       )}
+      {/* Điện thoại: điểm danh đứng ngay dưới đầu trang (khung GV2-01_dien_thoai). */}
+      {phone && students}
       {listed && <ProgressStrip cards={progressCards(overview, now)} />}
       {notice && <MissingAlert notice={notice} onJump={jumpTo} />}
 
-      <SessionSetupSection overview={overview} content={content} />
+      {/* Khung «Chấm theo cột» ẩn Thiết lập chung: lưu điểm không đè lên nội dung đang gõ dở. */}
+      {!grid && <SessionSetupSection overview={overview} content={content} />}
 
-      {listed && (
-        <section
-          aria-labelledby="gv2-students"
-          className="rounded-lg border border-border bg-surface"
-        >
-          <div className="flex flex-wrap items-center gap-2 border-b border-border px-4 py-3">
-            <h2 id="gv2-students" className="text-h4">
-              Học sinh
-            </h2>
-            {sheet.data && (
-              <span className="text-caption text-fg-muted">
-                {sheet.data.students.length} em · đã điểm danh{' '}
-                {countMarked(sheet.data.students, attendance.draft)}/{sheet.data.students.length}
-              </span>
-            )}
-            <span className="grow" />
-            {stateOf('grading') !== 'WAIT' && (
-              <ButtonLink to={stepPathOf(id, 'grading')}>
-                {overview.review_form === 'DIEM' ? 'Chấm điểm kiểm tra' : 'Chấm nhận xét'}
-              </ButtonLink>
-            )}
-            {overview.prev_homework_state === 'CAN_CHAM' && (
-              <ButtonLink to={stepPathOf(id, 'homework')}>Chấm BTVN buổi trước</ButtonLink>
-            )}
-            {!done && sheet.data?.statuses[0] && (
-              // R-GV-20: điểm danh để trống, nút này chỉ điền các em còn trống.
-              <Button
-                icon="check"
-                onClick={() => attendance.fillEmpty(sheet.data.statuses[0]!.code)}
-              >
-                Cả lớp có mặt
-              </Button>
-            )}
-          </div>
-          {sheet.isPending && (
-            <div className="p-4">
-              <Spinner />
-            </div>
-          )}
-          {sheet.isError && (
-            <div className="flex flex-col items-start gap-2 p-4">
-              <Alert tone="danger">{errorOf(sheet.error).message}</Alert>
-              <Button onClick={() => void sheet.refetch()}>Thử lại</Button>
-            </div>
-          )}
-          {sheet.data && (
-            <>
-              <SessionStudentTable
-                students={sheet.data.students}
-                statuses={sheet.data.statuses}
-                draft={attendance.draft}
-                disabled={done}
-                onChoose={(student, code) => attendance.choose(student, code)}
-                rowRef={(studentId, el) => {
-                  rows.current[studentId] = el;
-                }}
-              />
-              <AttendanceDialogs attendance={attendance} statuses={sheet.data.statuses} />
-            </>
-          )}
-        </section>
-      )}
+      {!phone && students}
 
       {attendance.saveError && <Alert tone="danger">{attendance.saveError}</Alert>}
       {done && (
@@ -233,7 +349,22 @@ function SessionView({ overview, reload }: { overview: SessionOverview; reload: 
           Buổi đã Done: chỉ xem. Cần sửa thì tạo ticket cho vận hành.
         </p>
       )}
-      {content.editable && (
+      {grid && (
+        <StickyActionBar>
+          <span className="text-caption text-fg-muted">
+            {gridDirty ? 'Chưa lưu' : 'Bấm Lưu mới ghi. Không tự lưu.'}
+          </span>
+          <Button
+            variant="primary"
+            loading={saveReview.isPending}
+            disabled={!gridDirty}
+            onClick={saveGrid}
+          >
+            Lưu nhận xét
+          </Button>
+        </StickyActionBar>
+      )}
+      {!grid && content.editable && (
         <StickyActionBar>
           <span className="text-caption text-fg-muted">
             {dirty ? 'Chưa lưu' : 'Bấm Lưu mới ghi. Không tự lưu.'}
@@ -244,8 +375,30 @@ function SessionView({ overview, reload }: { overview: SessionOverview; reload: 
         </StickyActionBar>
       )}
 
-      <CompleteDialog overview={overview} open={completing} onOpenChange={setCompleting} />
+      <CompleteDialog
+        overview={overview}
+        unsaved={dirty}
+        open={completing}
+        onOpenChange={setCompleting}
+      />
       <ContentConflictDialog content={content} />
+      <ConfirmDialog
+        open={askLeaveGrid}
+        onOpenChange={setAskLeaveGrid}
+        title="Bỏ thay đổi chưa lưu?"
+        description="Điểm bạn vừa gõ ở bảng chưa được lưu."
+        confirmLabel="Bỏ thay đổi"
+        cancelLabel="Ở lại để lưu"
+        onConfirm={closeGrid}
+      />
+      {review && reviewing && (
+        <ReviewDrawer
+          sheet={review}
+          studentId={reviewing}
+          onSelect={setReviewing}
+          onClose={() => setReviewing(null)}
+        />
+      )}
     </div>
   );
 }
