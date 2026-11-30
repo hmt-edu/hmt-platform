@@ -2,7 +2,7 @@
 // Dữ liệu giả dựng bằng gv-diem-danh-seed.ts (lớp CS5, buổi hôm nay do gv.cs5 dạy). Máy tính: cổng CRM ưu tiên máy tính nên chỉ chạy dự án may-tinh.
 import { expect, test } from '@playwright/test';
 import pg from 'pg';
-import { PASSWORD, enterAs, loginStaff, pickOption } from './helpers';
+import { PASSWORD, enterAs, loginStaff, pickOption, showAllColumns } from './helpers';
 import { DB_URL } from './bao-gia-seed';
 import { markAsAssistant, seedAttendance, type AttendanceSeed } from './gv-diem-danh-seed';
 
@@ -39,7 +39,8 @@ test('BUOI-01: danh sách mặc định hôm nay, tìm theo mã lớp thấy bu�
   await page.getByRole('searchbox').fill(classCode);
   const link = page.locator(`a[href="/crm/buoi-hoc/${seed.chot}"]`).first();
   await expect(link).toBeVisible();
-  // B-30-15: cột tiến độ theo canvas GV2-08 (Danh sách buổi).
+  // B-30-15: cột tiến độ theo canvas GV2-08 (Danh sách buổi). K03 mặc định chỉ hiện 8 cột, các cột này bật ở nút «Cột».
+  await showAllColumns(page);
   for (const name of [
     'Có mặt',
     'Nhận xét',
