@@ -2,6 +2,8 @@
 // (R-LOP-08); hai lớp cùng nhóm cùng màu viền (R-LOP-14). Dữ liệu một lần gọi app.week_sessions cho cả tuần.
 import { useMemo, useState } from 'react';
 import { Link } from 'react-router';
+import { ListForbidden } from '../../list/ListForbidden';
+import { listForbiddenOf } from '../../list/forbiddenSpec';
 import { Button } from '../../ui/Button';
 import { Alert, Spinner, StateView } from '../../ui/Feedback';
 import { errorOf } from '../../lib/db';
@@ -38,6 +40,9 @@ export function WeekCalendarPage() {
   const clashes = clashCount(sessions);
 
   if (query.isError) {
+    // Khung LOP08_quyen: thiếu quyền thì nói rõ là không có quyền, không mời «Thử lại».
+    const forbidden = listForbiddenOf(query.error, 'lịch tuần cơ sở', 'Đào tạo');
+    if (forbidden) return <ListForbidden {...forbidden} />;
     return (
       <StateView
         kind="error"

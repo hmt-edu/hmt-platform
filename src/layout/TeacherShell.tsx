@@ -18,6 +18,7 @@ import { BottomBar, TabBadge, type ShellTab } from './TabShell';
 import { useProduct } from './useProduct';
 import { useSidebarCollapsed } from './useSidebarCollapsed';
 import { useTeacherApp } from './teacherApp';
+import { useTeacherPrefetch } from './teacherPrefetch';
 
 const TITLE = 'Cổng Giáo viên';
 
@@ -59,6 +60,7 @@ function SideMenu({ tabs, collapsed }: { tabs: ShellTab[]; collapsed: boolean })
 export function TeacherShell() {
   useProduct('teacher');
   useTeacherApp();
+  useTeacherPrefetch();
   const { claims } = useAuth();
   const online = useOnline();
   const viewOnly = claims ? portalAccess(claims, 'gv') === 'view' : false;

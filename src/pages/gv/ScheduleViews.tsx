@@ -19,16 +19,8 @@ import {
   timeAndRoom,
   type CardEdge,
 } from './scheduleLogic';
+import { EDGE } from './scheduleEdge';
 import { formatDayHeading, hhmm, type MySession } from './todayLogic';
-
-const EDGE: Record<CardEdge, string> = {
-  danger: 'border-l-danger-solid',
-  info: 'border-l-info-solid',
-  warning: 'border-l-warning-solid',
-  success: 'border-l-success-solid',
-  neutral: 'border-l-border-strong',
-  nhap: 'border-dashed border-l-border-strong bg-canvas',
-};
 
 const MAX_LANES_WEEK = 2; // allow-number: bảy cột, chia quá hai làn thì ô không còn đọc được (hiển thị)
 const MAX_LANES_DAY = 4; // allow-number: một cột rộng, chia tối đa bốn làn (hiển thị)

@@ -8,7 +8,13 @@ import { Checkbox, TextField } from '../ui/Field';
 import { Icon } from '../ui/icons';
 import { Combobox, DateInput } from '../ui/Inputs';
 import { Dialog, Drawer, Popover, Select } from '../ui/Overlays';
-import { MAX_GROUP_LEVELS, blankCondition, defaultColumnKeys, visibleColumnKeys } from './state';
+import {
+  MAX_GROUP_LEVELS,
+  blankCondition,
+  pruneDependent,
+  defaultColumnKeys,
+  visibleColumnKeys,
+} from './state';
 import {
   OPERATORS_BY_TYPE,
   type Condition,
@@ -348,7 +354,12 @@ function AdvancedBody<Row>({
   const first = config.filterFields[0];
   const [rows, setRows] = useState<Condition[]>(initial);
   const update = (id: string, patch: Partial<Condition>) =>
-    setRows((current) => current.map((r) => (r.id === id ? { ...r, ...patch } : r)));
+    setRows((current) =>
+      pruneDependent(
+        current.map((r) => (r.id === id ? { ...r, ...patch } : r)),
+        config.filterFields,
+      ),
+    );
 
   return (
     <Dialog
@@ -411,7 +422,7 @@ function AdvancedBody<Row>({
                 <ValueInput
                   index={index}
                   type={type}
-                  options={field?.options}
+                  options={field?.narrow?.(rows) ?? field?.options}
                   value={row.value}
                   onChange={(value) => update(row.id, { value })}
                 />
