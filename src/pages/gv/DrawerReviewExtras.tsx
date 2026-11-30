@@ -171,7 +171,7 @@ export function DrawerReviewExtras({
             )}
           </p>
         ) : (
-          <p className="text-caption text-fg-muted">Buổi trước không giao BTVN.</p>
+          <p className="text-caption text-fg-muted">Chưa có kết quả BTVN buổi trước.</p>
         )}
       </section>
     </>

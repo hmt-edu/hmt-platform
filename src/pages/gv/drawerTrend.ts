@@ -70,7 +70,11 @@ export function previousGroupAverages(
   return { averages, used: scored.length };
 }
 
-/** BTVN giao ở buổi liền trước (R-GV-12: BTVN tính ở buổi giao); null khi không có buổi trước hoặc buổi trước không giao. */
+/**
+ * Kết quả BTVN của em ở buổi liền trước (R-GV-12: BTVN tính ở buổi giao); null khi không có buổi trước.
+ * Trạng thái rỗng KHÔNG có nghĩa là không giao: app.homework_result chỉ có dòng khi đã chấm, nên bài đã giao mà chưa chấm
+ * cũng rỗng (Ra soát 01:06 01/12). Giao diện ghi «Chưa có kết quả BTVN buổi trước.», không khẳng định không giao.
+ */
 export function previousHomework(
   sessions: DashboardSession[],
   sessionId: string,

@@ -84,4 +84,10 @@ describe('ngăn kéo nhận xét: radar và BTVN buổi trước', () => {
     expect(previousHomework(sessions, 'now', '2026-11-30')).toEqual(hw);
     expect(previousHomework(sessions, 's1', '2026-11-16')).toBeNull();
   });
+
+  it('BTVN buổi trước: đã giao mà chưa chấm thì trạng thái rỗng (không phải «không giao»)', () => {
+    const pending = { status_code: null, status_name: null, score: null, class_avg: null };
+    const sessions = [ses('s1', '2026-11-23', {}, pending), ses('now', '2026-11-30', {})];
+    expect(previousHomework(sessions, 'now', '2026-11-30')?.status_code).toBeNull();
+  });
 });
