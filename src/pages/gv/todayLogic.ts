@@ -1,5 +1,5 @@
 // GV-02 Hôm nay: kiểu dữ liệu hàm app.teacher_my_sessions và các hàm hiển thị thuần (giờ Việt Nam). Máy chủ quyết buổi nào thuộc
-// giáo viên và hạn hoàn tất (R-GV-05, R-GV-08); giao diện chỉ gom nhóm "sắp trễ hạn" từ giờ kết thúc, trạng thái và hạn (R-V2-37).
+// giáo viên và hạn hoàn tất (R-GV-05, R-GV-08); «Việc cần làm» ở Trang chủ gom theo nhãn và tiến độ (homeTodoLogic, R-V2-37).
 
 export type MySession = {
   session_id: string;
@@ -51,7 +51,6 @@ export type MySessionLabel = {
 export type MySessionsResult = { total: number; rows: MySession[] };
 
 const WEEKDAYS = ['Chủ Nhật', 'Thứ Hai', 'Thứ Ba', 'Thứ Tư', 'Thứ Năm', 'Thứ Sáu', 'Thứ Bảy'];
-const MS_PER_HOUR = 3_600_000; // allow-number: mili giây trong một giờ (đổi đơn vị, không phải số nghiệp vụ)
 // Việt Nam không dùng giờ mùa hè: múi giờ cố định UTC+7, đủ để ghép ngày và giờ của buổi thành một thời điểm.
 const VN_OFFSET = '+07:00';
 
@@ -107,21 +106,6 @@ export function sessionState(
   return startsAt(s).getTime() > now.getTime() ? 'SAP_DIEN_RA' : 'CAN_HOAN_TAT';
 }
 
-/**
- * Sắp trễ hạn (R-V2-37, R-GV-05): buổi đã kết thúc, chưa Done, hạn hoàn tất còn phía trước. Quá hạn rồi thì không hiện ở GV-02
- * (nằm ở GV-12). Hạn đúng bằng bây giờ coi là đã quá hạn. Xếp theo hạn gần nhất trước.
- */
-export function urgentSessions(rows: MySession[], now: Date): MySession[] {
-  return rows
-    .filter(
-      (s) =>
-        s.status_code !== 'DONE' &&
-        endsAt(s).getTime() <= now.getTime() &&
-        new Date(s.deadline_at).getTime() > now.getTime(),
-    )
-    .sort((a, b) => new Date(a.deadline_at).getTime() - new Date(b.deadline_at).getTime());
-}
-
 const VN_TIME = new Intl.DateTimeFormat('vi-VN', {
   timeZone: 'Asia/Ho_Chi_Minh',
   hour: '2-digit',
@@ -140,13 +124,4 @@ export function formatDeadline(deadlineIso: string, todayKey: string): string {
   const at = new Date(deadlineIso);
   const time = VN_TIME.format(at);
   return VN_KEY.format(at) === todayKey ? `hạn ${time}` : `hạn ${VN_DAY.format(at)} ${time}`;
-}
-
-/** "Còn 5 giờ" (làm tròn lên); dưới một giờ vẫn ghi "Còn 1 giờ". */
-export function hoursLeftText(deadlineIso: string, now: Date): string {
-  const hours = Math.max(
-    1,
-    Math.ceil((new Date(deadlineIso).getTime() - now.getTime()) / MS_PER_HOUR),
-  );
-  return `Còn ${hours} giờ`;
 }
