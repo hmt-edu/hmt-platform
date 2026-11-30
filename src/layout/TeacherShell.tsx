@@ -18,6 +18,7 @@ import { BottomBar, TabBadge, type ShellTab } from './TabShell';
 import { useProduct } from './useProduct';
 import { useSidebarCollapsed } from './useSidebarCollapsed';
 import { useTeacherApp } from './teacherApp';
+import { useTeacherPrefetch } from './teacherPrefetch';
 
 const TITLE = 'Cổng Giáo viên';
 
@@ -59,6 +60,7 @@ function SideMenu({ tabs, collapsed }: { tabs: ShellTab[]; collapsed: boolean })
 export function TeacherShell() {
   useProduct('teacher');
   useTeacherApp();
+  useTeacherPrefetch();
   const { claims } = useAuth();
   const online = useOnline();
   const viewOnly = claims ? portalAccess(claims, 'gv') === 'view' : false;
@@ -78,17 +80,20 @@ export function TeacherShell() {
     <CrumbTailContext.Provider value={setTail}>
       <CrumbsContext.Provider value={crumbsValue}>
         <div className="flex min-h-dvh bg-canvas">
-          <Sidebar
-            title="Giáo viên"
-            menuLabel={`Menu ${TITLE}`}
-            collapsed={collapsed}
-            onToggle={toggleCollapsed}
-          >
-            <SideMenu tabs={tabs} collapsed={collapsed} />
-          </Sidebar>
+          {/* Khi in (Báo cáo «Xuất PDF») chỉ in nội dung, bỏ các thanh điều hướng. */}
+          <div className="contents print:hidden">
+            <Sidebar
+              title="Giáo viên"
+              menuLabel={`Menu ${TITLE}`}
+              collapsed={collapsed}
+              onToggle={toggleCollapsed}
+            >
+              <SideMenu tabs={tabs} collapsed={collapsed} />
+            </Sidebar>
+          </div>
 
           <div className="flex min-w-0 flex-1 flex-col">
-            <header className="sticky top-0 z-10 flex h-topbar shrink-0 items-center gap-3 border-b border-border bg-surface px-3 lg:px-5">
+            <header className="sticky top-0 z-10 flex h-topbar shrink-0 items-center gap-3 border-b border-border bg-surface px-3 lg:px-5 print:hidden">
               <Breadcrumbs crumbs={crumbsValue.crumbs} />
               <AccountMenu portal="gv" roleLines={claims?.branchCode ? [claims.branchCode] : []} />
             </header>
@@ -109,7 +114,9 @@ export function TeacherShell() {
             </main>
           </div>
 
-          <BottomBar title={TITLE} tabs={tabs} />
+          <div className="contents print:hidden">
+            <BottomBar title={TITLE} tabs={tabs} />
+          </div>
         </div>
       </CrumbsContext.Provider>
     </CrumbTailContext.Provider>

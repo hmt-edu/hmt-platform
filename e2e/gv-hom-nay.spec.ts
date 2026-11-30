@@ -164,3 +164,36 @@ test('GV2-04: «Yêu cầu của tôi» chỉ hiện yêu cầu chưa đóng mà
   await expect(block.getByText('Đã xử lý, chờ xác nhận')).toBeVisible();
   await expectAccessible(page);
 });
+
+test('GV2-04: khối «Tuần này» hiện số máy chủ trả và dẫn sang Báo cáo', async ({ page }) => {
+  const none = { done: 0, on_time: 0, late: 0, unstamped: 0, rate: null };
+  await page.route('**/rest/v1/rpc/teacher_week_summary*', (route) =>
+    route.request().method() === 'OPTIONS'
+      ? route.fulfill({ status: 204, headers: cors })
+      : route.fulfill({
+          status: 200,
+          contentType: 'application/json',
+          headers: cors,
+          body: JSON.stringify({
+            week_start: '2026-11-30',
+            week_end: '2026-12-06',
+            sessions: { done: 1, total: 15 },
+            hours: { done: 1.5, total: 22.5 },
+            on_time: {
+              this_week: none,
+              last_week: { ...none, done: 4, on_time: 3, late: 1, rate: 75 },
+            },
+          }),
+        }),
+  );
+  await loginStaff(page, 'gv.cs5');
+  const week = page.getByRole('region', { name: 'Tuần này' });
+  await expect(week).toContainText('1/15');
+  await expect(week).toContainText('1,5/22,5');
+  await expect(week).toContainText('Tuần trước: 3/4 buổi đúng hạn (75%).');
+  await expect(week.getByRole('link', { name: 'Xem báo cáo' })).toHaveAttribute(
+    'href',
+    '/gv/bao-cao',
+  );
+  await expectAccessible(page);
+});

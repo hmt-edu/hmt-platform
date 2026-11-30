@@ -43,9 +43,10 @@ test('GV2-03: điện thoại có Ngày và Tuần, không có Tháng; Tuần li
   await loginStaff(page, 'gv.cs5');
   await expect(page).toHaveURL(/\/gv$/);
   await page.goto('/gv/lich');
-  const modes = page.getByRole('group', { name: 'Kiểu xem' });
-  await expect(modes.getByRole('button', { name: 'Kanban' })).toHaveCount(0);
-  const views = page.getByRole('group', { name: 'Khoảng lịch' });
+  const views = page.getByRole('group', { name: 'Kiểu xem' });
+  await expect(views.getByRole('button', { name: 'Kanban' })).toHaveCount(0);
+  await expect(views.getByRole('button', { name: 'Danh sách' })).toBeVisible();
+  await expect(page.getByRole('group', { name: 'Khoảng lịch' })).toHaveCount(0);
   await expect(views.getByRole('button', { name: 'Ngày' })).toHaveAttribute('aria-pressed', 'true');
   await expect(views.getByRole('button', { name: 'Tháng' })).toHaveCount(0);
   await expect(page.locator(link(seed.chot))).toContainText(/Đã chốt/);
@@ -105,6 +106,7 @@ test('GV2-03: máy tính chuyển Lịch, Danh sách, Kanban; Kanban chia cột 
   ).toBeVisible();
   await expect(page.getByRole('region', { name: 'Nháp' }).locator(link(seed.nhap))).toBeVisible();
   await expect(page.locator(link(seed.khac))).toHaveCount(0);
+  await expect(page.getByRole('region', { name: 'Huỷ' })).toBeVisible();
   // R-GV-18: không kéo thả.
   await expect(page.locator(link(seed.chot))).toHaveAttribute('draggable', 'false');
   await expectAccessible(page);

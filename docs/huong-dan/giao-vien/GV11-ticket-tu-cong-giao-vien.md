@@ -22,6 +22,7 @@ checked: 2026-11-30
 ## Luật cần nhớ (lời thường)
 - Giáo viên chỉ **tạo và theo dõi**; cơ sở xử lý.
 - Không thấy số tiền và ghi chú nội bộ.
+- Màn «Hỗ trợ» có ô tìm (mã, tiêu đề, tên học sinh), «Filters» (trạng thái, loại, mức độ, nhóm, lớp), ô ngày tạo, «Group By», «Favorites» và các nút «Đang mở», «Chờ thông tin», «Đã xử lý, chờ xác nhận». Máy tính chuyển được giữa «Danh sách» và «Kanban» (chỉ xem).
 - «Tính chất» do hệ thống tự gán theo nhóm con, bạn không chọn.
 
 ## Các bước

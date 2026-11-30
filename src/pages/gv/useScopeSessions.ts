@@ -11,32 +11,37 @@ const AHEAD_DAYS = 6; // allow-number: bảy ngày tính cả hôm nay
 
 export type FetchedScope = ListScope | '7_ngay';
 
-/** «Tuần này» trang đã tải sẵn nên không gọi. */
-export function useScopeSessions(scope: FetchedScope, todayKey: string) {
+function paramsOf(scope: FetchedScope, todayKey: string, weekStart: string | undefined) {
+  if (scope === 'no') return { p_mode: 'CAN_LAM', p_limit: ROW_LIMIT };
+  if (scope === 'chua_xuat')
+    return {
+      p_mode: 'NGAY',
+      p_from: addDays(todayKey, -LOOKBACK_DAYS),
+      p_to: todayKey,
+      p_labels: [NOT_EXPORTED_LABEL],
+      p_limit: ROW_LIMIT,
+    };
+  const from = scope === 'tuan' ? (weekStart ?? todayKey) : todayKey;
+  return { p_mode: 'NGAY', p_from: from, p_to: addDays(from, AHEAD_DAYS), p_limit: ROW_LIMIT };
+}
+
+/**
+ * Danh sách: «Tuần này» trang đã tải sẵn nên không gọi. Kanban truyền `kanban`: tự tải cả «Tuần này», kèm buổi Huỷ
+ * cho cột «Huỷ» (migration 760).
+ */
+export function useScopeSessions(
+  scope: FetchedScope,
+  todayKey: string,
+  kanban?: { weekStart: string },
+) {
   const supabase = useDb();
   return useQuery({
-    queryKey: ['gv-schedule-list', scope, todayKey],
-    enabled: scope !== 'tuan',
+    queryKey: ['gv-schedule-list', scope, todayKey, kanban?.weekStart ?? null],
+    enabled: scope !== 'tuan' || kanban !== undefined,
     queryFn: () =>
-      rpc<MySessionsResult>(
-        supabase,
-        'teacher_my_sessions',
-        scope === 'no'
-          ? { p_mode: 'CAN_LAM', p_limit: ROW_LIMIT }
-          : scope === 'chua_xuat'
-            ? {
-                p_mode: 'NGAY',
-                p_from: addDays(todayKey, -LOOKBACK_DAYS),
-                p_to: todayKey,
-                p_labels: [NOT_EXPORTED_LABEL],
-                p_limit: ROW_LIMIT,
-              }
-            : {
-                p_mode: 'NGAY',
-                p_from: todayKey,
-                p_to: addDays(todayKey, AHEAD_DAYS),
-                p_limit: ROW_LIMIT,
-              },
-      ),
+      rpc<MySessionsResult>(supabase, 'teacher_my_sessions', {
+        ...paramsOf(scope, todayKey, kanban?.weekStart),
+        ...(kanban ? { p_include_cancelled: true } : {}),
+      }),
   });
 }

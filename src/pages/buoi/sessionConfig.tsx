@@ -2,6 +2,7 @@
 // Lọc, sắp xếp, phân trang làm ở máy chủ nên cấu hình không có hàm `test` chạy ở trình duyệt.
 
 import { formatDate, formatTime } from '../../lib/format';
+import { shortDateTime } from './classReportSection';
 import type { AccessView } from '../../nav/access';
 import { Tag, type TagTone } from '../../ui/Data';
 import type { IconName } from '../../ui/icons';
@@ -19,7 +20,7 @@ import { FromLink } from '../../layout/FromLink';
 export const SESSION_SCREEN_CODE = 'BUOI-01';
 export const ABSENT_SCREEN_CODE = 'BUOI-11';
 /** Số cột hiện mặc định của BUOI-01 theo canvas GV2-08 (thêm «Hạn hoàn tất» khi #947 gộp). */
-const SESSION_DEFAULT_COLUMNS = 13; // allow-number: số cột canvas GV2-08 vẽ, giới hạn hiển thị, không phải số nghiệp vụ
+const SESSION_DEFAULT_COLUMNS = 14; // allow-number: số cột canvas GV2-08 vẽ, giới hạn hiển thị, không phải số nghiệp vụ
 
 const MUTED = <span className="text-fg-muted">—</span>;
 
@@ -168,6 +169,11 @@ export function buildSessionConfig(
             </span>
           );
         },
+      },
+      {
+        key: 'complete_due',
+        label: 'Hạn hoàn tất',
+        render: (r) => (r.complete_due_at ? shortDateTime(r.complete_due_at) : MUTED),
       },
       { key: 'note', label: 'Ghi chú', defaultVisible: false, render: (r) => r.note ?? MUTED },
       {

@@ -30,6 +30,8 @@ import {
 } from './useTicketData';
 import { useNavigateFrom } from '../../layout/crumbTrail';
 
+const CLOSED_COLUMNS = ['DA_DONG', 'DA_HUY'];
+
 export function TicketListPage() {
   const access = useAccess();
   const toast = useToast();
@@ -103,21 +105,24 @@ export function TicketListPage() {
           <Spinner label="Đang tải Kanban…" />
         ) : (
           <KanbanBoard
-            columns={(board.data ?? []).map((c) => ({
-              code: c.status_code,
-              label: c.name,
-              cards: c.rows,
-              total: c.total,
-            }))}
+            columns={(board.data ?? [])
+              // Canvas CSN-02: 5 cột đang mở; Đã đóng và Huỷ xem ở danh sách.
+              .filter((c) => !CLOSED_COLUMNS.includes(c.status_code))
+              .map((c) => ({
+                code: c.status_code,
+                label: c.name,
+                cards: c.rows,
+                total: c.total,
+              }))}
             cardKey={(c) => c.id}
             cardLabel={(c) => c.code}
-            rule={() => ({
-              ok: false,
-              reason: 'Đổi trạng thái ticket bằng thanh trạng thái trong hồ sơ ticket.',
-            })}
+            readOnly
+            rule={() => ({ ok: false, reason: 'Đổi trạng thái bằng nút trong ticket.' })}
             onMove={() => undefined}
             onBlocked={(reason) => toast({ tone: 'warning', title: reason })}
-            note="Đổi trạng thái ticket bằng thanh trạng thái trong hồ sơ ticket (Đang xử lý, Đã xử lý, Đóng, Huỷ)."
+            note="Đã đóng và Huỷ xem ở danh sách. Chỉ để xem. Đổi trạng thái bằng nút trong ticket."
+            emptyColumnText="Chưa có ticket"
+            notePlacement="top"
             renderCard={(c) => (
               <TicketCard
                 row={c}
@@ -134,7 +139,7 @@ export function TicketListPage() {
         access.can('TICKET', 'TAO')
           ? [
               {
-                label: 'Tạo',
+                label: 'Tạo ticket',
                 icon: 'plus' as const,
                 primary: true,
                 onClick: () => openFrom('/crm/ticket/moi'),
@@ -173,7 +178,10 @@ export function TicketListPage() {
       }
       emptyMessage={{
         title: 'Chưa có ticket nào',
-        hint: 'Ticket đề nghị, khiếu nại của phụ huynh và ticket của giáo viên hiện ở đây. Nếu phân hệ Aftersale chưa bật ở cơ sở của bạn thì danh sách luôn trống.',
+        hint: 'Ticket mới sẽ hiện ở đây. Bấm Tạo ticket để ghi nhận đề nghị hoặc khiếu nại.',
+        action: access.can('TICKET', 'TAO')
+          ? { label: 'Tạo ticket', onClick: () => openFrom('/crm/ticket/moi') }
+          : undefined,
       }}
     />
   );
