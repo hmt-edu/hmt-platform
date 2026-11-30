@@ -77,7 +77,7 @@ export function scheduleListConfig(
     };
   });
   return {
-    screenCode: 'GV2-03',
+    screenCode: 'GV-203', // mã lưu bộ lọc: DB chỉ nhận «CHỮ-SỐ» (khung GV2-03)
     // Màn ẩn tiêu đề của khuôn (đã có «Lịch dạy» phía trên); chữ này là tên của bảng.
     title: 'Danh sách buổi dạy',
     searchPlaceholder: 'Tìm lớp, mã lớp…',
