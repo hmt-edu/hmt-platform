@@ -5,6 +5,7 @@ import { Tag } from '../../ui/Data';
 import { Icon } from '../../ui/icons';
 import {
   cardEdge,
+  blockTitle,
   cardTitle,
   dayChip,
   gridFits,
@@ -30,12 +31,17 @@ const EDGE: Record<CardEdge, string> = {
 
 const MAX_LANES_WEEK = 2; // allow-number: bảy cột, chia quá hai làn thì ô không còn đọc được (hiển thị)
 const MAX_LANES_DAY = 4; // allow-number: một cột rộng, chia tối đa bốn làn (hiển thị)
-const HOUR_PX = 44; // allow-number: chiều cao một giờ trên lưới (khung GV2-03_lich_tuan)
+// Khung GV2-03_lich_tuan vẽ 44px một giờ với tên ngắn; tên ô thật kèm mã lớp nên cao hơn để chữ xuống dòng đủ, không cắt.
+const HOUR_PX = 68; // allow-number: chiều cao một giờ trên lưới (hiển thị)
 const MIN_EVENT_PX = 64; // allow-number: chiều cao tối thiểu một ô đủ ba dòng chữ (khung GV2-03_lich_tuan)
 const MIN_EVENT_MINUTES = Math.ceil((MIN_EVENT_PX / HOUR_PX) * 60); // allow-number: đổi điểm ảnh sang phút
 const MINUTES_PER_HOUR = 60; // allow-number: đổi đơn vị
 
 const HEAD = 'flex h-9 items-center justify-center border-b border-border';
+/** Đường kẻ ngang ở từng giờ, thẳng với nhãn trục giờ (khung GV2-03_lich_tuan). */
+const HOUR_LINES = {
+  backgroundImage: `repeating-linear-gradient(to bottom, var(--divider) 0 1px, transparent 1px ${HOUR_PX}px)`,
+};
 
 /** Danh sách thẻ buổi. `withStatus`: kèm nhãn Nháp / Đã chốt / Done (kiểu xem Ngày). Chỗ khác, buổi Nháp có viền đứt (xem chú giải). */
 export function SessionList({
@@ -226,7 +232,7 @@ function HourGrid({
                 </span>
                 <span className="sr-only">{formatDayHeading(d)}</span>
               </h2>
-              <ul className="relative" style={{ height }}>
+              <ul className="relative" style={{ height, ...HOUR_LINES }}>
                 {placeInLanes(byDay[d] ?? [], MIN_EVENT_MINUTES).map(({ session, lane, lanes }) => {
                   const labels = session.labels ?? [];
                   const second = [
@@ -260,15 +266,19 @@ function HourGrid({
                         to={`/gv/buoi/${session.session_id}`}
                         title={full}
                         className={cn(
-                          'flex h-full flex-col overflow-hidden rounded-control border border-l-4 border-border bg-surface px-1 py-0.5 text-caption hover:bg-surface-subtle',
-                          EDGE[cardEdge(session)],
+                          'flex h-full flex-col overflow-hidden rounded-control border border-l-4 border-border px-1 text-caption break-words hover:bg-surface-subtle',
+                          // Khung: ô Nháp chỉ viền TRÁI đứt trên nền trang.
+                          cardEdge(session) === 'nhap'
+                            ? '[border-left-style:dashed] border-l-border-strong bg-canvas'
+                            : cn('bg-surface', EDGE[cardEdge(session)]),
                         )}
                       >
-                        <span className="truncate tabular text-fg-muted">
+                        <span className="tabular text-fg-muted">
                           {hhmm(session.start_time)}–{hhmm(session.end_time)}
                         </span>
-                        <span className="truncate font-semibold">{cardTitle(session)}</span>
-                        <span className="truncate text-fg-muted">{second}</span>
+                        <span className="font-semibold">{blockTitle(session)}</span>
+                        <span>{session.class_code}</span>
+                        <span className="text-fg-muted">{second}</span>
                         {session.status_code === 'NHAP' && <span className="sr-only">Nháp</span>}
                       </Link>
                     </li>
