@@ -9,6 +9,8 @@ import { vnDayBounds } from '../../lib/vnDay';
 import { Button } from '../../ui/Button';
 import { Alert, Spinner } from '../../ui/Feedback';
 import { Select, Tabs } from '../../ui/Overlays';
+import { downloadText } from '../lead/csv';
+import { dataAsOfText, reportCsv, reportFileName } from './reportExport';
 import { monthTitle, shiftMonth } from './hoursLogic';
 import { GvForbidden } from './GvForbidden';
 import { isForbidden } from './forbidden';
@@ -87,20 +89,72 @@ export function TeacherReportPage() {
     setClassId(ALL);
     setSubject(ALL);
   };
+  // Chỉ xuất khi tab đang xem đã đủ số: tab có danh sách buổi phải tải hết, kẻo tệp thiếu dòng mà không ai biết.
+  const pageList = sessions.data?.pages ?? [];
+  const exportSessions = pageList.flatMap((p) => p.rows);
+  const sessionsReady = !needSessions || (sessions.isSuccess && !sessions.hasNextPage);
+  const studentsReady = tab !== 'hoc-sinh' || students.isSuccess;
+  const stale = [summary, classes, sessions, students].some((q) => q.isError);
+  const ready = Boolean(summary.data && classes.data) && sessionsReady && studentsReady && !stale;
+  const exportExcel = () => {
+    if (!summary.data || !classes.data) return;
+    const classCode = classOptions.data?.rows.find((c) => c.class_id === classId)?.class_code;
+    const subjectName = subjectOptions(classOptions.data?.rows ?? []).find(
+      (o) => o.value === subject,
+    )?.label;
+    downloadText(
+      reportFileName(tab, month),
+      reportCsv(
+        tab,
+        {
+          summary: summary.data,
+          classes: classes.data.rows,
+          sessions: exportSessions,
+          students: students.data?.rows ?? [],
+          studentTotal: students.data?.total ?? 0,
+        },
+        [
+          monthTitle(month),
+          `Lớp: ${classCode ?? 'Tất cả'}`,
+          `Môn: ${subjectName ?? 'Tất cả'}`,
+          `Dữ liệu đến ${dataAsOfText(summary.dataUpdatedAt)}`,
+        ],
+      ),
+    );
+  };
+
   const header = (
     <div className="flex flex-col gap-2">
-      <h1 className="text-h2">Báo cáo</h1>
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <h1 className="text-h2">Báo cáo</h1>
+        <div className="flex flex-wrap gap-2 print:hidden">
+          <Button variant="secondary" disabled={!ready} onClick={exportExcel}>
+            Xuất Excel
+          </Button>
+          <Button variant="secondary" disabled={!ready} onClick={() => window.print()}>
+            Xuất PDF
+          </Button>
+        </div>
+      </div>
       <p className="text-caption text-fg-muted">
         Chỉ gồm dữ liệu giảng dạy của thầy cô. Báo cáo tổng hợp của cơ sở xem ở Looker Studio.
       </p>
       <div className="flex flex-wrap items-center gap-2">
-        <Button variant="secondary" onClick={() => changeMonth(shiftMonth(month, -1))}>
+        <Button
+          variant="secondary"
+          className="print:hidden"
+          onClick={() => changeMonth(shiftMonth(month, -1))}
+        >
           Tháng trước
         </Button>
-        <Button variant="secondary" onClick={() => changeMonth(thisMonth)}>
+        <Button variant="secondary" className="print:hidden" onClick={() => changeMonth(thisMonth)}>
           Tháng này
         </Button>
-        <Button variant="secondary" onClick={() => changeMonth(shiftMonth(month, 1))}>
+        <Button
+          variant="secondary"
+          className="print:hidden"
+          onClick={() => changeMonth(shiftMonth(month, 1))}
+        >
           Tháng sau
         </Button>
         <p className="text-body text-fg-muted" aria-live="polite">
@@ -129,7 +183,17 @@ export function TeacherReportPage() {
             ...subjectOptions(classOptions.data?.rows ?? []),
           ]}
         />
+        {summary.data && (
+          <p className="text-caption text-fg-muted">
+            Dữ liệu đến {dataAsOfText(summary.dataUpdatedAt)}
+          </p>
+        )}
       </div>
+      {needSessions && sessions.hasNextPage && (
+        <p className="text-caption text-fg-muted print:hidden">
+          Muốn xuất tệp đủ dòng: bấm «Xem thêm buổi» tới khi hết danh sách.
+        </p>
+      )}
     </div>
   );
 
