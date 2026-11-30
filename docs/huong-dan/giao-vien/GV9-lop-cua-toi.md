@@ -26,7 +26,7 @@ checked: 2026-11-24
 
 ## Các bước
 1. Bấm «Lớp».
-   *Bạn thấy:* các lớp của bạn, mỗi lớp có tên, mã lớp, sĩ số, lịch học và «Buổi tiếp theo».
+   *Bạn thấy:* màn «Lớp học»: mỗi lớp có tên, mã lớp, môn, khối, cơ sở, lịch cố định, số buổi, sĩ số, chuyên cần của lớp, vai của bạn và trạng thái lớp. Lớp đã kết thúc đang ẩn; chọn «Hiện cả lớp đã kết thúc» để xem.
    [ẢNH: GV9/01]
 2. Bấm một lớp.
    *Bạn thấy:* thông tin lớp, mục «Học sinh» kèm số em (mỗi em có «Có mặt …/… buổi» và điểm trung bình), nếu nhiều em có nút «Xem thêm … em».
