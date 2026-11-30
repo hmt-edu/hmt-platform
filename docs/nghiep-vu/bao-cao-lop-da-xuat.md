@@ -8,7 +8,9 @@ Nguồn: BA Cổng Giáo viên 29/11 mục 7.1, 7.5; anh Trường OK 30/11 01:3
 
 | Hàm | Ai gọi | Làm gì | Lỗi chính |
 | --- | --- | --- | --- |
-| `app.mark_class_report_exported(buổi)` | Giáo viên, trợ giảng của buổi; CSKH, vận hành cùng cơ sở (như `set_review_exported`) | Ghi một dòng nhật ký; ghi đè người, lúc xuất lần cuối, cộng số lần. Trả `{session_id, exported_at, exported_by, exported_by_name, export_count}` | `HMT_KHONG_TIM_THAY`, `HMT_KHONG_CO_QUYEN` |
+| `app.mark_class_report_exported(buổi)` | Giáo viên, trợ giảng của buổi; CSKH, vận hành cùng cơ sở (như `set_review_exported`) | Ghi một dòng nhật ký; ghi đè người, lúc xuất lần cuối, cộng số lần. Trả `{session_id, exported_at, exported_by, exported_by_name, export_count}` | `HMT_KHONG_TIM_THAY`, `HMT_KHONG_CO_QUYEN`, `HMT_BUOI_CHUA_XUAT_DUOC` |
+
+Chỉ nhận buổi Đã chốt hoặc Done và đã tới giờ bắt đầu (giờ Việt Nam); buổi Nháp, Huỷ, chưa diễn ra báo `HMT_BUOI_CHUA_XUAT_DUOC` (Ra soát 02:24, C-30-07). Mốc tính là giờ bắt đầu, chưa chốt: Chat chọn giờ kết thúc thì đổi một dòng trong hàm.
 
 Cờ Đã xuất từng em (`app.set_review_exported`, R-V2-38) giữ làm theo dõi, không dùng tính hạn. Nhãn «Đã xuất báo cáo lớp», «Chưa gửi PH» (quá `teacher_parent_send_due_hours` sau giờ kết thúc mà buổi chưa có dòng trong `app.session_class_report`) do Code B dựng (thẻ B-30-02).
 

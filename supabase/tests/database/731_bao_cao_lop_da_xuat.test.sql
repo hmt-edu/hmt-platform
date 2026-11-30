@@ -100,7 +100,9 @@ select pg_temp.sudo($$insert into app.parent (code, full_name, phone, branch_id)
 select pg_temp.sudo($$insert into app.student (code, parent_id, full_name, birth_year, branch_id)
   select 'HSC3005' || n, (select id from app.parent where code = 'PHC3005'), 'Em giả D2 ' || n, 2012, pg_temp.cs('CS1') from generate_series(1, 6) n$$);
 select pg_temp.claims(pg_temp.uid('bm1'), 'aal1');
-select pg_temp.mkclass('p', 'CB', pg_temp.past(), 3);
+-- Buổi 4 (quá khứ) để Nháp; lớp f một buổi tương lai: dùng cho ca chặn theo trạng thái và giờ buổi.
+select pg_temp.mkclass('p', 'CB', pg_temp.past(), 4);
+select pg_temp.mkclass('f', 'CB', pg_temp.fut(), 1);
 select pg_temp.sudo($$select pg_temp.mke('a', 1, true, 10)$$);
 select pg_temp.sudo($$select pg_temp.mke('b', 2, true, 10)$$);
 select pg_temp.sudo($$select pg_temp.mke('c', 3, true, 10)$$);
@@ -145,6 +147,21 @@ select is((select count(*)::int from app.session_class_report_export), 0, 'RLS: 
 select pg_temp.claims(pg_temp.uid('bm5'), 'aal1');
 select is(pg_temp.err($$select pg_temp.mark(1)$$), 'HMT_KHONG_CO_QUYEN', 'Chặn: quản lý cơ sở khác không xuất được');
 select is(pg_temp.err($$select app.mark_class_report_exported(gen_random_uuid())$$), 'HMT_KHONG_TIM_THAY', 'Chặn: buổi không có');
+
+-- ================= Chặn theo trạng thái và giờ buổi (R-GV-22) =================
+select pg_temp.claims(pg_temp.uid('gv1'), 'aal1');
+select is(pg_temp.err($$select pg_temp.mark(4)$$), 'HMT_BUOI_CHUA_XUAT_DUOC', 'Chặn: buổi Nháp chưa xuất báo cáo lớp');
+select pg_temp.sudo($$update app.class_session set status_code = 'HUY_CO_PHI' where id = pg_temp.s('p', 4)$$);
+select is(pg_temp.err($$select pg_temp.mark(4)$$), 'HMT_BUOI_CHUA_XUAT_DUOC', 'Chặn: buổi Huỷ không xuất báo cáo lớp');
+select pg_temp.sudo($$update app.class_session set status_code = 'DA_CHOT' where id = pg_temp.s('f', 1)$$);
+select is(pg_temp.err($$select app.mark_class_report_exported(pg_temp.s('f', 1))$$), 'HMT_BUOI_CHUA_XUAT_DUOC',
+          'Chặn: buổi Đã chốt nhưng chưa tới giờ học');
+select is((select count(*)::int from app.session_class_report where session_id in (pg_temp.s('p', 4), pg_temp.s('f', 1))), 0,
+          'Buổi bị chặn không có cờ Đã xuất báo cáo lớp');
+select is((select count(*)::int from app.session_class_report_export where session_id in (pg_temp.s('p', 4), pg_temp.s('f', 1))), 0,
+          'Buổi bị chặn không có dòng nhật ký xuất');
+select pg_temp.sudo($$update app.class_session set session_date = current_date - 1 where id = pg_temp.s('f', 1)$$);
+select is((app.mark_class_report_exported(pg_temp.s('f', 1)) ->> 'export_count')::int, 1, 'Đúng: buổi Đã chốt đã tới giờ xuất được');
 select is(pg_temp.err($$insert into app.session_class_report_export (session_id, branch_id, exported_by) values (pg_temp.s('p', 1), pg_temp.cs('CS1'), pg_temp.uid('bm5'))$$),
           '42501', 'Chặn: không ghi thẳng vào nhật ký xuất (chỉ qua hàm)');
 select pg_temp.claims(pg_temp.uid('cskh1'), 'aal1');
