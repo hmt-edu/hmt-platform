@@ -1,6 +1,6 @@
 # Kịch bản demo 01/12 (đọc khoảng 10 phút)
 
-Địa chỉ: `https://hmt-staging.pages.dev`. Bản đối chiếu: main `6a8203b0` (đã triển khai staging chiều 30/11).
+Địa chỉ: `https://hmt-staging.pages.dev`. Bản đối chiếu: main `c167d516` (20:32 ngày 30/11). Người kiểm thử đã mở staging đến bản `93b373e2`; `c167d516` thêm lọc Channel, Medium ở Lead, Cơ hội, **chưa kiểm đã lên staging**.
 
 > **Các bước bấm chưa được thử trên staging.** Kịch bản soạn từ mã và các bài trong `docs/huong-dan/`; đoạn Sale từ bước 4 đã sửa sau góp ý của người kiểm thử, đoạn mới chưa bấm thử. Trưa 30/11 mới mở xem (không ghi dữ liệu) các màn Điểm danh, Buổi học, hồ sơ học sinh, hồ sơ phụ huynh, Ticket: xem mục «Ảnh các màn». Tối 30/11 cần có người đi thử một lượt bằng đúng tài khoản sẽ dùng.
 
@@ -10,7 +10,8 @@
 2. Đăng nhập thử từng tài khoản (có bước chống máy tự động). `bgd.tap` là Admin: phải thiết lập xác thực hai bước **trước** buổi demo.
 3. Mỗi tài khoản: menu ảnh đại diện → «Dữ liệu mẫu của tôi» → «Tạo bộ dữ liệu mẫu». Giáo viên làm bước này để có buổi dạy **hôm nay**, nên tạo trong ngày demo.
 4. Mở sẵn mỗi vai một cửa sổ (hoặc hồ sơ trình duyệt) riêng. Demo trên máy tính.
-5. Mỗi vai đi trên bản ghi của bộ mẫu của mình. Bước ghi «Không hoàn tác» thì tối 30/11 thử trên bản ghi khác.
+5. **Tải lần đầu sau mỗi lần đưa bản mới rất chậm** (người kiểm thử đo tối 30/11: tệp chính mất 11–19 giây, có lượt khoảng 31 giây mới đủ trang). Ngừng gộp sớm trước giờ demo. Sau lần đưa bản cuối, trên đúng máy và đúng mạng sẽ demo, mở và bấm qua hết các màn sẽ trình bày.
+6. Mỗi vai đi trên bản ghi của bộ mẫu của mình. Bước ghi «Không hoàn tác» thì tối 30/11 thử trên bản ghi khác.
 
 | Vai | Tài khoản giả |
 |---|---|
@@ -87,6 +88,7 @@ Chuẩn bị trước một lớp ở trạng thái «Đã trình». «Nhắc GV
 
 | # | Màn | Bấm | Kết quả mong đợi |
 |---|---|---|---|
+| 0 | Trang chủ | Mở sau khi đăng nhập | Buổi tiếp theo, buổi hôm nay, khối «Yêu cầu của tôi» |
 | 1 | Lịch dạy | Mở buổi hôm nay | Màn Buổi dạy một trang: tiến độ, bảng học sinh |
 | 2 | Buổi dạy | «Cả lớp có mặt», đổi một em sang vắng, «Lưu» | Điểm danh được ghi; không tự lưu |
 | 3 | Buổi dạy | Thêm dòng nội dung, «BTVN giao mới», «Lưu» | Tiến độ nội dung đổi |
@@ -94,10 +96,11 @@ Chuẩn bị trước một lớp ở trạng thái «Đã trình». «Nhắc GV
 | 5 | Chấm nhận xét | «Mở nhận xét của buổi» (lần đầu), chọn mức 1–5, «Lưu và em tiếp theo» | Ô trống không tính là 0; có lời nhắn phụ huynh |
 | 6 | Cuối màn chấm nhận xét | «Xuất nhận xét» hoặc «Xuất cả lớp» | Tạo ảnh hoặc PDF trên máy; giáo viên tự gửi |
 | 7 | Buổi dạy | «Kiểm và hoàn tất» | Liệt kê việc thiếu; đủ thì buổi Done, có dấu Đúng hạn hoặc Trễ hạn |
-| 8 | Lớp học, rồi Báo cáo | Mở một lớp; xem giờ dạy trong tháng | Lớp của mình; Báo cáo hiện mới có **giờ dạy** |
+| 8 | Lớp học, rồi Báo cáo | Mở một lớp; ở Báo cáo đi qua năm tab | Lớp của mình; Báo cáo có «Giờ dạy», «Đúng hạn», «Lớp học», «Học sinh», «Xuất báo cáo» |
+| 9 | Một học sinh trong lớp | Bấm «Mở học sinh» | Hồ sơ có ba tab «Tổng quan», «Chuyên cần», «Lời nhắn»; không có học phí, số điện thoại, phụ huynh |
 
 Nhớ bấm «Lưu» trước khi rời màn.
-**Không bấm:** ticket «Sửa sau Done» (form chưa gửi được); không demo trên điện thoại màn Buổi dạy (bản sửa chưa lên).
+**Không bấm:** ticket «Sửa sau Done» (form chưa gửi được). Demo trên máy tính; màn Buổi dạy bản sửa cho điện thoại đã vào main nhưng chưa thử trên điện thoại thật.
 
 ## 6. Vận hành
 
@@ -125,13 +128,11 @@ Nhớ bấm «Lưu» trước khi rời màn.
 
 ## Màn đã lên staging và chưa lên (đối chiếu main chiều 30/11)
 
-**Đã lên:** các màn trong bảng trên (gồm #920, #921, #924, #927, #930, #936, #937, #942 đã gộp và đã triển khai staging). Phía cổng Giáo viên: Lịch dạy, Buổi dạy một trang (đợt 1), Lớp học, Hỗ trợ, Báo cáo giờ dạy.
+**Đã vào main** (staging: xem bản đối chiếu ở đầu bài): các màn trong bảng trên. Phía cổng Giáo viên có thêm so với chiều 30/11: Trang chủ (phần 1 và khối «Yêu cầu của tôi»), Báo cáo năm tab, xuất báo cáo lớp (ảnh dài, PDF), Lịch dạy kiểu Ngày, Tuần, Danh sách, Hỗ trợ có Kanban, chi tiết yêu cầu và form tạo có ô Buổi, Mức độ, hồ sơ học sinh đợt 1, màn Buổi dạy đã sửa (gồm điện thoại).
 
-**Chưa lên, đừng giới thiệu là đã có:**
-- Cổng Giáo viên: Trang chủ; Báo cáo đủ 5 nhóm (mới có hàm đọc cho một phần); Chi tiết lớp kiểu mới (mới có hàm đọc); báo cáo lớp một ảnh dài theo mẫu mới; Sửa sau Done; thứ hạng bài kiểm tra.
-- Đang chờ gộp: #928 (sửa màn Buổi dạy, gồm điện thoại), #929 và #935 (hồ sơ phụ huynh, học sinh). Nếu các PR này gộp trước buổi demo, kiểm lại các bước chạm tới.
-
-Gộp vào main sau khi soạn mục dưới, **chưa kiểm đã lên staging hay chưa**: #922 (ô tìm ở Điểm danh CRM), #933 (dữ liệu giả cho demo).
+**Chưa vào main, đừng giới thiệu là đã có:**
+- Cổng Giáo viên: Chi tiết lớp chia tab (#946); Sửa sau Done và Báo vận hành (#964); hồ sơ học sinh có biểu đồ, tab «Bài kiểm tra», thứ hạng trong lớp (chờ #960).
+- CRM: #929 và #935 (hồ sơ phụ huynh, học sinh). Nếu gộp trước buổi demo, kiểm lại các bước chạm tới.
 
 
 ## Nếu gặp lỗi trong lúc demo
