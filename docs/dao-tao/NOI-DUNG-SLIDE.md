@@ -2,11 +2,11 @@
 
 Soạn 01/12. Đây là **nội dung** để duyệt, chưa phải slide. Nguồn: `docs/spec/01-tong-quan.md`, `docs/spec/04-luat-nghiep-vu.md` (mã luật ghi trong ngoặc để tra, **không đưa mã lên slide**), các bài trong `docs/huong-dan/`. Ví dụ dùng môn Toán và dữ liệu giả. Chưa đối chiếu từng ý trên bản thử nghiệm.
 
-Ký hiệu: **[CHƯA LÀM]** đặc tả đã chốt nhưng đặc tả ghi chưa có trong mã (kiểm lại trước khi nói). **[CẦN CHỐT]** đặc tả và hệ thống đang khác nhau.
+Ký hiệu: **[CHƯA LÀM]** đặc tả đã chốt nhưng đặc tả ghi chưa có trong mã (kiểm lại trước khi nói). **[CẦN CHỐT]** chờ anh quyết.
 
 ## Việc cần anh quyết khi duyệt
 
-1. **Buổi tự Done** [CẦN CHỐT]: đặc tả đòi đủ điểm danh, nhận xét của mọi em có mặt (R-GIO-06, R-V2-35). Trên main, theo tham số đang đặt, buổi đã hết giờ, điểm danh khớp vận hành và có nội dung thì tự Done và khoá nhận xét dù chưa chấm. Tạm thời dạy giáo viên nhập nội dung sau cùng.
+1. **Bao giờ bật bắt buộc nhận xét** [CẦN CHỐT]: hệ thống đang làm đúng luật. Khi tham số tắt (đang tắt trên bản thử nghiệm), buổi đã hết giờ, mọi em có điểm danh của giáo viên khớp vận hành và buổi thường có nội dung thì tự Done, khoá nhận xét dù chưa chấm. Khi bật, còn phải đủ nhận xét (buổi kiểm tra: đủ điểm) và đã chấm bài tập buổi trước nếu có giao (R-GIO-06). Đang tắt thì dạy giáo viên chấm xong rồi mới nhập nội dung.
 2. Có đưa phần **tiền** (giá, chiết khấu, hoàn phí) vào buổi chung không, hay chỉ cho nhóm bán hàng và kế toán. Đề xuất: tách buổi riêng, vì giáo viên không thấy tiền.
 3. Có giới thiệu **cổng Học tập (học sinh, phụ huynh)** không. Đề xuất: chỉ nói một câu «giai đoạn sau».
 
@@ -71,7 +71,7 @@ Ký hiệu: **[CHƯA LÀM]** đặc tả đã chốt nhưng đặc tả ghi chư
 **Đào tạo**
 - **Ghi danh:** quyền học của một em theo một dòng đơn, gắn một **quỹ giờ**.
 - **Sổ giờ:** mọi lần cộng, trừ giờ là một dòng; số dư tính từ sổ.
-- **Loại buổi:** chính, củng cố (trừ giờ); học bù, học bổ trợ (không trừ giờ).
+- **Loại buổi:** chính, củng cố, kiểm tra (trừ giờ; kiểm tra có mẫu chấm riêng); học bù, học bổ trợ (không trừ giờ).
 - **Học thử:** tư cách của một em trong một buổi, miễn phí.
 
 **Cổng Giáo viên**
@@ -119,7 +119,7 @@ Ký hiệu: **[CHƯA LÀM]** đặc tả đã chốt nhưng đặc tả ghi chư
 - Không thấy học phí, công nợ, số điện thoại, thông tin phụ huynh (R-GV-13).
 - Điểm trống khác điểm 0 (R-GV-02).
 - Trễ hạn hiện chỉ ghi nhận và báo cáo, chưa tự tính vi phạm (R-GV-06).
-- Sau Done giáo viên không sửa; cần sửa thì gửi yêu cầu cho vận hành (R-V2-21).
+- Sau Done giáo viên không sửa điểm danh, nhận xét, điểm; cần sửa thì gửi ticket. Điểm danh do quản lý cơ sở hoặc quản trị sửa, có lý do; nhận xét do quản lý đào tạo duyệt; điểm kiểm tra do quản lý đào tạo sửa. Riêng bài tập «Nộp sau» giáo viên cập nhật thẳng được (R-V2-21, R-GV-23, R-GV-11).
 - Chuyên cần = (Có mặt + Đi muộn) chia số buổi đã điểm danh; vắng có phép vẫn tính là vắng (R-GV-26).
 
 ### Chăm sóc khách hàng
