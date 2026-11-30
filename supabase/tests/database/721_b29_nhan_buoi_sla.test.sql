@@ -220,8 +220,8 @@ select is(pg_temp.codes(pg_temp.s('p', 3), pg_temp.at('-20 minutes', '60 minutes
 select is(pg_temp.codes(pg_temp.s('p', 3), pg_temp.at('-3 hours', '-1 hours')), 'CHUA_DIEM_DANH,CON_THIEU', 'Nhãn «Còn thiếu»: hết giờ, chưa quá hạn hoàn tất');
 select ok(pg_temp.ltext(pg_temp.s('p', 3), 'CON_THIEU', pg_temp.at('-3 hours', '-1 hours')) like 'Còn thiếu: Điểm danh 0/%, Nội dung',
   'Nhãn «Còn thiếu»: ghi rõ việc thiếu kèm số đếm');
-select is(pg_temp.codes(pg_temp.s('p', 3)), 'CHUA_DIEM_DANH,QUA_HAN', 'Nhãn «Quá hạn»: quá hạn hoàn tất mà phần giáo viên chưa đủ');
-select is(pg_temp.codes(pg_temp.s('p', 3), '{"completion_stamped_at": "2026-01-01T00:00:00Z"}'), 'CHUA_DIEM_DANH',
+select is(pg_temp.codes(pg_temp.s('p', 3)), 'CHUA_DIEM_DANH,CHUA_GUI_PH,QUA_HAN', 'Nhãn «Quá hạn»: quá hạn hoàn tất mà phần giáo viên chưa đủ; buổi Đã chốt quá hạn gửi cũng «Chưa gửi PH» (B-30-02)');
+select is(pg_temp.codes(pg_temp.s('p', 3), '{"completion_stamped_at": "2026-01-01T00:00:00Z"}'), 'CHUA_DIEM_DANH,CHUA_GUI_PH',
   'Nhãn «Quá hạn» chặn: phần giáo viên đã đóng dấu thì không Quá hạn');
 select is(pg_temp.codes(pg_temp.s('p', 3), jsonb_build_object('session_date', (current_date + 30)::text, 'teacher_id', pg_temp.uid('gv2'))), 'DAY_THAY',
   'Nhãn «Dạy thay»: giáo viên của buổi khác giáo viên của khung giờ');
@@ -238,22 +238,31 @@ select pg_temp.vhall(1, 'VANG_KHONG_PHEP');
 select pg_temp.sudo($$select pg_temp.fillreview(pg_temp.s('p', 1))$$);
 select is(pg_temp.col(pg_temp.s('p', 1), 'review_done_at'), true, 'Giờ xong: nhận xét đủ các em có mặt thì ghi giờ nhận xét');
 select pg_temp.sudo($$select app.complete_session_if_ready(pg_temp.s('p', 1))$$);
-select is(pg_temp.codes(pg_temp.s('p', 1)), 'LECH_DIEM_DANH', 'Nhãn «Lệch điểm danh»: hai cột khác nhau ở buổi chưa Done (R-DD-06)');
+select is(pg_temp.codes(pg_temp.s('p', 1)), 'CHUA_GUI_PH,LECH_DIEM_DANH', 'Nhãn «Lệch điểm danh»: hai cột khác nhau ở buổi chưa Done (R-DD-06)');
 select pg_temp.vhall(1, 'CO_MAT');
 select is((select status_code from app.class_session where id = pg_temp.s('p', 1)), 'DONE', 'Buổi 1 Done sau khi hai cột khớp');
-select is(pg_temp.codes(pg_temp.s('p', 1)), 'CHUA_GUI_PH,DA_GUI_PH,TRE_HAN', 'Nhãn Done: Trễ hạn, Đã gửi PH, Chưa gửi PH quá hạn gửi');
+select is(pg_temp.codes(pg_temp.s('p', 1)), 'CHUA_GUI_PH,TRE_HAN', 'Nhãn Done: Trễ hạn, Chưa gửi PH (quá hạn gửi mà buổi chưa xuất báo cáo lớp)');
 select ok(pg_temp.ltext(pg_temp.s('p', 1), 'TRE_HAN') ~ '^Trễ hạn [0-9.]+h$', 'Nhãn «Trễ hạn Xh»: ghi số giờ trễ');
-select is(pg_temp.codes(pg_temp.s('p', 1), '{"completion_late": false}'), 'CHUA_GUI_PH,DA_GUI_PH,DUNG_HAN', 'Nhãn «Đúng hạn»: dấu đúng hạn');
-select is(pg_temp.codes(pg_temp.s('p', 1), '{"completion_stamped_at": null, "done_missing_review": true}'), 'CHUA_GUI_PH,DA_GUI_PH,THIEU_NHAN_XET',
+select is(pg_temp.codes(pg_temp.s('p', 1), '{"completion_late": false}'), 'CHUA_GUI_PH,DUNG_HAN', 'Nhãn «Đúng hạn»: dấu đúng hạn');
+select is(pg_temp.codes(pg_temp.s('p', 1), '{"completion_stamped_at": null, "done_missing_review": true}'), 'CHUA_GUI_PH,THIEU_NHAN_XET',
   'Nhãn «Thiếu nhận xét»: Done hàng loạt còn thiếu (R-GIO-12); Done chưa có dấu thì không Đúng/Trễ');
 select pg_temp.claims(pg_temp.uid('gv1'), 'aal1');
 select app.set_review_exported(pg_temp.s('p', 1), (select student_id from app.session_attendance where session_id = pg_temp.s('p', 1) and is_active order by student_id limit 1), true);
-select ok(pg_temp.ltext(pg_temp.s('p', 1), 'DA_GUI_PH') ~ '^Đã gửi PH 1/[0-9]+$', 'Nhãn «Đã gửi PH x/y»: đếm em đã xuất phiếu (R-V2-38)');
-select is(pg_temp.col(pg_temp.s('p', 1), 'parent_sent_at'), (select count(*) = 1 from app.session_attendance where session_id = pg_temp.s('p', 1) and is_active),
-  'Giờ xong chặn: chưa xuất đủ các em thì chưa ghi giờ gửi phụ huynh');
+select is((pg_temp.lab(pg_temp.s('p', 1)) -> 'progress' ->> 'exported_done')::integer, 1, 'Tiến độ: cờ Đã xuất từng em vẫn đếm để theo dõi (R-V2-38)');
+select is(pg_temp.codes(pg_temp.s('p', 1)), 'CHUA_GUI_PH,TRE_HAN', 'Nhãn «Chưa gửi PH» không tính cờ từng em: xuất một em vẫn Chưa gửi PH (B-30-02)');
 select app.set_review_exported(pg_temp.s('p', 1), a.student_id, true) from app.session_attendance a where a.session_id = pg_temp.s('p', 1) and a.is_active;
-select is(pg_temp.col(pg_temp.s('p', 1), 'parent_sent_at'), true, 'Giờ xong: xuất đủ các em thì ghi giờ gửi phụ huynh, cả sau Done');
-select is(pg_temp.codes(pg_temp.s('p', 1)), 'DA_GUI_PH,TRE_HAN', 'Nhãn «Chưa gửi PH» chặn: xuất đủ thì hết nhãn');
+select is(pg_temp.col(pg_temp.s('p', 1), 'parent_sent_at'), false, 'Giờ xong chặn: xuất đủ từng em mà chưa xuất báo cáo lớp thì chưa ghi giờ gửi phụ huynh');
+select is(pg_temp.codes(pg_temp.s('p', 1)), 'CHUA_GUI_PH,TRE_HAN', 'Nhãn «Chưa gửi PH»: xuất đủ từng em mà chưa xuất báo cáo lớp vẫn còn nhãn');
+select is(pg_temp.codes(pg_temp.s('p', 1), pg_temp.at('-3 hours', '-1 hours')), 'TRE_HAN', 'Nhãn «Chưa gửi PH» chặn: chưa quá teacher_parent_send_due_hours sau giờ kết thúc');
+select is(pg_temp.lab(pg_temp.s('p', 1)) -> 'progress' -> 'class_report_exported_at', 'null'::jsonb, 'Tiến độ báo cáo lớp: chưa xuất thì lúc xuất null');
+select ok((pg_temp.lab(pg_temp.s('p', 1)) -> 'progress' ->> 'class_report_due_at') is not null, 'Tiến độ báo cáo lớp: có hạn gửi');
+select app.mark_class_report_exported(pg_temp.s('p', 1));
+select is(pg_temp.codes(pg_temp.s('p', 1)), 'DA_XUAT_BAO_CAO_LOP,TRE_HAN', 'Nhãn «Đã xuất báo cáo lớp» theo cờ buổi; hết «Chưa gửi PH» (B-30-02)');
+select is(pg_temp.ltext(pg_temp.s('p', 1), 'DA_XUAT_BAO_CAO_LOP'), 'Đã xuất báo cáo lớp', 'Nhãn «Đã xuất báo cáo lớp»: chữ tiếng Việt dựng sẵn');
+select is(pg_temp.col(pg_temp.s('p', 1), 'parent_sent_at'), true, 'Giờ xong: xuất báo cáo lớp thì ghi giờ gửi phụ huynh, cả sau Done');
+select is(pg_temp.lab(pg_temp.s('p', 1)) -> 'progress' ->> 'class_report_exported_by_name', 'Giả gv1', 'Tiến độ báo cáo lớp: tên người xuất');
+select is((select parent_sent_at from app.class_session where id = pg_temp.s('p', 1)) = (pg_temp.lab(pg_temp.s('p', 1)) -> 'progress' ->> 'class_report_exported_at')::timestamptz,
+  true, 'Giờ gửi phụ huynh = lúc xuất báo cáo lớp');
 select is((pg_temp.lab(pg_temp.s('p', 1)) -> 'progress' ->> 'attendance_done') = (pg_temp.lab(pg_temp.s('p', 1)) -> 'progress' ->> 'attendance_total'), true,
   'Tiến độ: điểm danh x/y');
 
