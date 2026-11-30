@@ -15,6 +15,7 @@ import {
   type StudentExams,
 } from './studentDashboardData';
 import { PHONE_TEXT, StatCard } from './StudentStatCard';
+import { ExamChart } from './StudentDashboardCharts';
 
 const PARTS = [
   { key: 'memory', header: 'Nhận biết' },
@@ -111,6 +112,7 @@ export function ExamTab({ exams }: { exams: StudentExams }) {
           note="Trong các em có điểm của lớp"
         />
       </section>
+      <ExamChart title="Điểm tổng qua các bài" exams={exams} />
       {dist && distRow && (
         <>
           <h2 className="text-h4">Phổ điểm của lớp · bài gần nhất</h2>

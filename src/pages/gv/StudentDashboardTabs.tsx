@@ -6,6 +6,7 @@ import { Alert, StateView } from '../../ui/Feedback';
 import { NARROW_TABLE, useMedia } from '../../ui/useMedia';
 import { percentText, pointText, type StudentStat } from './studentStatText';
 import { CAPTION, PHONE_TEXT, StatCard } from './StudentStatCard';
+import { AttendanceChart, OverviewCharts } from './StudentDashboardCharts';
 import { shortDate } from './classOverviewLogic';
 import { absentOrLate, sessionMap } from './studentDashboardLogic';
 import {
@@ -109,6 +110,7 @@ export function OverviewTab({
         <StatCard label="Điểm kiểm tra TB" {...examSummaryCard(dashboard.exams.summary)} />
         <StreakCard streak={dashboard.absent_streak} flagged={needsAttention(stats)} />
       </section>
+      <OverviewCharts dashboard={dashboard} />
       {/* Giữ bảng theo buổi cho tới khi có tab Nhận xét, BTVN (đợt 2), để giáo viên không mất chỗ xem. */}
       <h2 className="text-h4">Theo buổi</h2>
       {sessions.length === 0 ? (
@@ -211,6 +213,7 @@ export function AttendanceTab({
         })}
         <StreakCard streak={dashboard.absent_streak} flagged={needsAttention(stats)} />
       </section>
+      <AttendanceChart sessions={dashboard.sessions} />
       <div className="flex flex-wrap items-baseline justify-between gap-2">
         <h2 className="text-h4">Bản đồ {cells.length} buổi</h2>
         <p className={CAPTION}>Ô nét đứt: chưa học</p>

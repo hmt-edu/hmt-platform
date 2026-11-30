@@ -54,11 +54,41 @@ export type StudentExams = {
   rows: ExamRow[];
 };
 
+export type GroupCode = 'THAI_DO' | 'TIEP_THU' | 'VAN_DUNG';
+
+export type DashboardSession = {
+  session_id: string;
+  session_no: number | null;
+  session_date: string;
+  attendance_code: string | null;
+  attendance_name: string | null;
+  class_attendance: { present: number; total: number; rate: number | null } | null;
+  groups: {
+    own: Partial<Record<GroupCode, number | null>>;
+    class: Partial<Record<GroupCode, number | null>>;
+  };
+  homework: {
+    status_code: string | null;
+    status_name: string | null;
+    score: number | null;
+    class_avg: number | null;
+  } | null;
+};
+
+export type CriterionAvg = {
+  group_code: string;
+  name: string;
+  sort_order: number;
+  own_avg: number | null;
+  class_avg: number | null;
+};
+
 export type StudentDashboard = {
   attendance_counts: Record<string, { count: number; session_nos: number[] } | undefined>;
   absent_streak: { count: number; session_nos: number[] };
   review_change: { window: number; trend: 'TANG' | 'GIAM' | 'NGANG' | null; diff: number | null };
-  sessions: { session_id: string }[];
+  sessions: DashboardSession[];
+  criteria: CriterionAvg[];
   exams: StudentExams;
   messages: DashboardMessage[];
 };
