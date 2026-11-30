@@ -206,7 +206,9 @@ test('GV2-01: màn Buổi dạy có thẻ tiến độ, dải Còn thiếu, cộ
   await page.getByRole('button', { name: 'Kiểm và hoàn tất' }).click();
   const check = page.getByRole('dialog', { name: 'Hoàn tất buổi' });
   await expect(check).toContainText('Còn thay đổi chưa lưu.');
-  await check.getByRole('button', { name: 'Đóng', exact: true }).click();
+  // Hộp có hai nút «Đóng» (góc trên và chân hộp): bấm nút nào cũng đóng.
+  await check.getByRole('button', { name: 'Đóng', exact: true }).last().click();
+  await expect(check).toBeHidden();
   await page.getByRole('button', { name: 'Lưu', exact: true }).click();
   await expect(page.getByText('Đã lưu điểm danh').first()).toBeVisible();
   await page.reload();
