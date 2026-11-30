@@ -115,13 +115,14 @@ test('Điểm danh: một bảng, lọc Vắng hiện em giáo viên ghi Vắng,
   await expect(row).toContainText('Không nghe máy');
 });
 
-test('GV-05: giáo viên thấy lý do liên hệ do vận hành ghi ở cột Ghi chú vận hành (chỉ xem)', async ({
+test('GV-05: giáo viên không thấy lý do liên hệ phụ huynh do vận hành ghi (R-DD-05)', async ({
   page,
 }) => {
   await loginStaff(page, 'gv.cs5');
   await expect(page).toHaveURL(/\/gv$/);
   await page.goto(`/gv/buoi/${seed.chot}/diem-danh`);
   const li = page.getByRole('listitem').filter({ hasText: seed.names[1] });
-  await expect(li).toContainText('Ghi chú vận hành (chỉ xem)');
-  await expect(li).toContainText('Không nghe máy');
+  await expect(li).toBeVisible();
+  await expect(li).not.toContainText('Không nghe máy');
+  await expect(li).not.toContainText('Ghi chú vận hành');
 });

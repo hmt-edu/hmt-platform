@@ -1,6 +1,6 @@
 // GV-05 Điểm danh (cổng giáo viên, đường dẫn /gv/buoi/:id/diem-danh). Điện thoại: từng em một thẻ; laptop: bảng chấm nhanh (phím 1 đến 4).
 // Không tự lưu: bấm Lưu mới ghi. Ô của giáo viên là trạng thái chính thức (R-DD-02); giáo viên không tạo dòng, không đổi tình trạng buổi (R-GV-08).
-// Lệch khung có chủ đích: không hiện "Vận hành: …" (lý do liên hệ của vận hành), vì luật R-GV-13 không nói giáo viên được thấy.
+// Không hiện lý do liên hệ phụ huynh (R-DD-05, R-GV-13). Cột "Vận hành" (trạng thái, chỉ xem) ở màn Buổi dạy mới.
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useRef, useState, type KeyboardEvent } from 'react';
 import { useParams } from 'react-router';
@@ -261,10 +261,6 @@ export function TeacherAttendancePage() {
                   </p>
                 )}
               </div>
-              <p className="text-caption text-fg-muted lg:w-44 lg:shrink-0">
-                <span className="lg:sr-only">Ghi chú vận hành (chỉ xem): </span>
-                {s.contact_reason_name ?? <span aria-hidden="true">—</span>}
-              </p>
               <StatusButtons
                 name={s.full_name}
                 statuses={data.statuses}
