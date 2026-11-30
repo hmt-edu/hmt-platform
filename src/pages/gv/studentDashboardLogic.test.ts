@@ -1,0 +1,75 @@
+import { describe, expect, it } from 'vitest';
+import {
+  absentOrLate,
+  exportedMessages,
+  inRange,
+  rangeOptions,
+  scopeSessions,
+  sessionNumbers,
+  sessionsWith,
+} from './studentDashboardLogic';
+import type { ProfileSession } from './studentProfileLogic';
+
+// Dữ liệu giả: buổi n học ngày n/11/2026, danh sách mới trước như máy chủ trả.
+function session(n: number, over: Partial<ProfileSession> = {}): ProfileSession {
+  return {
+    session_id: `s${n}`,
+    session_no: n,
+    session_date: `2026-11-${String(n).padStart(2, '0')}`,
+    status_code: 'DONE',
+    attendance_code: 'CO_MAT',
+    attendance_name: 'Có mặt',
+    criteria: [],
+    homework: null,
+    ...over,
+  };
+}
+const twelve = Array.from({ length: 12 }, (_, i) => session(12 - i));
+
+describe('scopeSessions', () => {
+  it('chỉ giữ buổi Đã chốt, Done và không ở tương lai', () => {
+    const list = [
+      session(20),
+      session(3, { status_code: 'DA_CHOT' }),
+      session(2, { status_code: 'NHAP' }),
+      session(1),
+    ];
+    expect(scopeSessions(list, '2026-11-10').map((s) => s.session_no)).toEqual([3, 1]);
+  });
+});
+
+describe('rangeOptions', () => {
+  it('có mốc 10, 5 buổi gần nhất và tháng của buổi gần nhất', () => {
+    const options = rangeOptions(twelve);
+    expect(options.map((o) => o.label)).toEqual([
+      'Toàn khoá (12 buổi)',
+      '10 buổi gần nhất',
+      '5 buổi gần nhất',
+      'Tháng 11',
+    ]);
+    const five = options.find((o) => o.key === 'last-5');
+    expect(five && inRange(twelve, five)).toHaveLength(5);
+    expect(options.at(-1)).toMatchObject({ from: '2026-11-01', to: '2026-11-30' });
+  });
+  it('ít buổi thì không hiện mốc thừa; chưa có buổi chỉ còn Toàn khoá', () => {
+    expect(rangeOptions([session(1)]).map((o) => o.key)).toEqual(['all', 'month']);
+    expect(rangeOptions([]).map((o) => o.label)).toEqual(['Toàn khoá (0 buổi)']);
+  });
+});
+
+describe('điểm danh và lời nhắn', () => {
+  const list = [
+    session(4, { attendance_code: 'VANG_KHONG_PHEP' }),
+    session(3, { attendance_code: 'DI_MUON' }),
+    session(2, { exported_at: '2026-11-02T20:00:00Z', parent_message: 'Lời nhắn giả' }),
+    session(1, { attendance_code: 'DI_MUON', exported_at: null }),
+  ];
+  it('đếm theo trạng thái, số buổi cũ trước', () => {
+    expect(sessionNumbers(sessionsWith(list, 'DI_MUON'))).toBe('Buổi 1, 3');
+    expect(sessionNumbers([])).toBe('—');
+    expect(absentOrLate(list).map((s) => s.session_no)).toEqual([4, 3, 1]);
+  });
+  it('chỉ lấy buổi đã xuất phiếu (R-GV-22)', () => {
+    expect(exportedMessages(list).map((s) => s.session_no)).toEqual([2]);
+  });
+});

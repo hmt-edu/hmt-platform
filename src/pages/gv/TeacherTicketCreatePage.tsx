@@ -3,7 +3,7 @@
 // Chưa làm: hộp «Chưa lưu thay đổi» khi rời màn (canvas GV14); ghi vào PR.
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useState } from 'react';
-import { Link, useNavigate } from 'react-router';
+import { Link, useNavigate, useSearchParams } from 'react-router';
 import { errorOf, rpc, useDb } from '../../lib/db';
 import { Button } from '../../ui/Button';
 import { Alert, Spinner, StateView } from '../../ui/Feedback';
@@ -31,8 +31,10 @@ export function TeacherTicketCreatePage() {
   });
   const [groupCode, setGroupCode] = useState('');
   const [categoryCode, setCategoryCode] = useState('');
-  const [classId, setClassId] = useState('');
-  const [studentId, setStudentId] = useState('');
+  // Mở từ hồ sơ học sinh (GV2-05): điền sẵn lớp và học sinh; máy chủ vẫn kiểm lớp của mình khi tạo (R-CS-10).
+  const [params] = useSearchParams();
+  const [classId, setClassId] = useState(params.get('lop') ?? '');
+  const [studentId, setStudentId] = useState(params.get('hs') ?? '');
   const [title, setTitle] = useState('');
   const [description, setDescription] = useState('');
   const [errors, setErrors] = useState<FormError>({});
