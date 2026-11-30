@@ -158,8 +158,8 @@ begin
   return v || jsonb_build_object('viewer', jsonb_build_object(
     'created_by_name', app.staff_display_name(t.created_by),
     'is_creator', v_me = t.created_by,
-    'can_reply', v_me in (t.created_by, t.assignee_id) and t.status_code not in ('DA_DONG', 'DA_HUY'),
-    'can_confirm', v_me = t.created_by and t.status_code = 'DA_XU_LY' and t.ticket_type <> 'KN'));
+    'can_reply', (v_me = t.created_by or v_me is not distinct from t.assignee_id) and t.status_code not in ('DA_DONG', 'DA_HUY'),
+    'can_confirm', v_me = t.created_by and t.status_code = 'DA_XU_LY' and t.ticket_type = 'GV'));
 end;
 $$;
 revoke execute on function app.teacher_ticket_detail(uuid) from public, anon;
