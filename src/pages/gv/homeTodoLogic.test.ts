@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { todoRows } from './homeTodoLogic';
+import { todoLeftover, todoRows } from './homeTodoLogic';
 import type { MySession } from './todayLogic';
 
 const NOW = new Date('2026-11-30T20:00:00+07:00');
@@ -55,5 +55,46 @@ describe('todoRows (GV2-04 «Việc cần làm»)', () => {
     expect(todoRows([done('a'), done('b')], NOW)).toMatchObject([
       { title: 'Chưa xuất báo cáo lớp', count: 2, to: '/gv/lich?kieu=ds&goc=chua_xuat' },
     ]);
+  });
+});
+
+describe('todoLeftover (chỉ ghi «Đã xong hết việc» khi hết việc thật)', () => {
+  const nothing = { total: 0, rows: [] };
+  const late = session({ deadline_at: '2026-11-30T19:00:00+07:00' });
+
+  it('không còn buổi nợ, không còn việc quá hạn: hết việc thật', () => {
+    const done = session({ status_code: 'DONE', progress: {} });
+    expect(todoLeftover([done], nothing, NOW)).toBeNull();
+  });
+
+  it('chỉ còn buổi quá hạn: không được coi là xong, dẫn sang «Việc còn nợ»', () => {
+    expect(todoRows([late], NOW)).toEqual([]);
+    expect(todoLeftover([late], { total: 1, rows: [late] }, NOW)).toMatchObject({
+      title: 'Còn việc quá hạn',
+      to: '/gv/lich?kieu=ds&goc=no',
+    });
+  });
+
+  it('buổi quá hạn cũ hơn cửa sổ hai tuần vẫn được tính', () => {
+    expect(todoLeftover([], { total: 1, rows: [late] }, NOW)?.title).toBe('Còn việc quá hạn');
+  });
+
+  it('buổi Done quá hạn còn thiếu báo cáo lớp: mở thẳng buổi', () => {
+    const report = session({
+      status_code: 'DONE',
+      progress: {},
+      labels: [label('QUA_HAN'), label('CHUA_GUI_PH')],
+    });
+    expect(todoLeftover([report], nothing, NOW)).toMatchObject({
+      title: 'Còn việc quá hạn',
+      to: '/gv/buoi/a',
+    });
+  });
+
+  it('buổi còn trong hạn nhưng chưa Done: không ghi quá hạn, cũng không ghi xong', () => {
+    const open = session({ progress: {} });
+    expect(todoLeftover([open], { total: 1, rows: [open] }, NOW)?.title).toBe(
+      'Còn buổi chưa hoàn tất',
+    );
   });
 });

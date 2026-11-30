@@ -120,3 +120,30 @@ export function todoRows(sessions: MySession[], now: Date): TodoRow[] {
     ];
   });
 }
+
+export type TodoLeftover = { title: string; text: string; to: string };
+
+/**
+ * «Việc cần làm» không còn dòng nào: null là hết việc thật (khung GV2-04_xong_het_viec). Ngược lại trả câu đúng trạng thái,
+ * vẫn không liệt kê buổi quá hạn (R-V2-37). `owed` là số buổi đã hết giờ chưa Done (chế độ CAN_LAM, không giới hạn số ngày).
+ */
+export function todoLeftover(
+  sessions: MySession[],
+  owed: { total: number; rows: MySession[] },
+  now: Date,
+): TodoLeftover | null {
+  const late = sessions.filter(
+    (s) => isPastDeadline(s, now) && KINDS.some((k) => k.match(s, now) !== null),
+  );
+  if (owed.total === 0 && late.length === 0) return null;
+  const overdue = late.length > 0 || owed.rows.some((s) => isPastDeadline(s, now));
+  const to =
+    owed.total > 0
+      ? '/gv/lich?kieu=ds&goc=no'
+      : late.length === 1
+        ? `/gv/buoi/${late[0]!.session_id}`
+        : '/gv/lich?kieu=ds&goc=chua_xuat';
+  return overdue
+    ? { title: 'Còn việc quá hạn', text: 'Có buổi đã quá hạn mà việc chưa xong.', to }
+    : { title: 'Còn buổi chưa hoàn tất', text: 'Có buổi đã hết giờ mà chưa Done.', to };
+}

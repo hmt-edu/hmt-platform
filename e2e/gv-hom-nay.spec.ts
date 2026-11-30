@@ -132,6 +132,48 @@ test('GV-02: có buổi: «Việc cần làm» và danh sách buổi hôm nay; b
   await expectAccessible(page);
 });
 
+test('GV2-04: chỉ còn buổi quá hạn thì không ghi «Đã xong hết việc»', async ({ page }) => {
+  const late = {
+    session_id: 'q',
+    class_id: 'c',
+    class_code: 'LQUA',
+    subject_name: 'Toán',
+    session_no: 3,
+    session_date: new Date(Date.now() - 86_400_000).toLocaleDateString('en-CA', {
+      timeZone: 'Asia/Ho_Chi_Minh',
+    }),
+    start_time: '18:00:00',
+    end_time: '19:30:00',
+    type_code: 'CHINH',
+    status_code: 'DA_CHOT',
+    my_role: 'GIAO_VIEN',
+    has_content: false,
+    pending_reason: null,
+    deadline_at: new Date(Date.now() - 3_600_000).toISOString(),
+    progress: { attendance_done: 1, attendance_total: 4 },
+  };
+  await page.route('**/rest/v1/rpc/teacher_my_sessions*', (route) =>
+    route.request().method() === 'OPTIONS'
+      ? route.fulfill({ status: 204, headers: cors })
+      : route.fulfill({
+          status: 200,
+          contentType: 'application/json',
+          headers: cors,
+          body: JSON.stringify({ total: 1, rows: [late] }),
+        }),
+  );
+  await loginStaff(page, 'gv.cs5');
+  const todo = page.getByRole('region', { name: 'Việc cần làm' });
+  await expect(todo.getByText('Còn việc quá hạn')).toBeVisible();
+  await expect(todo.getByText('Đã xong hết việc')).toHaveCount(0);
+  await expect(todo).not.toContainText('LQUA');
+  await expect(todo.getByRole('link', { name: 'Xem buổi còn việc' })).toHaveAttribute(
+    'href',
+    '/gv/lich?kieu=ds&goc=no',
+  );
+  await expectAccessible(page);
+});
+
 test('GV2-04: «Yêu cầu của tôi» chỉ hiện yêu cầu chưa đóng mà mình mở được, bấm sang chi tiết', async ({
   page,
 }) => {
