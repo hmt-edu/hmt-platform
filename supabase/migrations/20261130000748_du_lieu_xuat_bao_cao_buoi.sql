@@ -7,6 +7,15 @@
 -- «So với N buổi trước» = trung bình các TB từng buổi, cùng cách mũi tên xu hướng ở migration 745.
 -- Phiếu em KHÔNG in TB nhóm, Điểm TB (R-GV-22 không liệt kê) — hàm vẫn trả số, giao diện quyết định in hay không (cờ ở giao diện, không đổi DB).
 
+-- C-30-22 (Chat 14:30, RS-30-42): «So với N buổi trước» trên phiếu em, radar dùng tham số RIÊNG (mặc định 4 theo khung GV2-02);
+-- teacher_trend_review_window chỉ cho mũi tên xu hướng ở hồ sơ, Chi tiết lớp. QT-09, nhóm «SLA giáo viên», ghi đè theo cơ sở.
+select set_config('hmt.migration', 'on', false);
+insert into app.setting_def (key, name, value_type, unit, min_value, max_value, value, allow_branch_override, module, legacy_ref, description)
+values ('teacher_report_compare_sessions', 'Phiếu nhận xét: số buổi trước để so sánh', 'INT', 'buổi', 1, 12, '4', true, 'SLA_GIAO_VIEN', null,
+        'Phiếu từng em: điểm buổi này so với trung bình của bấy nhiêu buổi có nhận xét ngay trước đó (biểu đồ radar, «So với N buổi trước»).')
+on conflict (key) do nothing;
+select set_config('hmt.migration', '', false);
+
 -- ---------------------------------------------------------------------------
 -- Quyền xuất (anh chốt 30/11 12:46): giáo viên, trợ giảng của buổi; CSKH, Quản lý cơ sở, Admin xuất thay. Vai khác (kể cả vai có
 -- Điểm danh · Xem như Sales) bị chặn. Phạm vi cơ sở vẫn theo Điểm danh · Xem (app.assert_session_access). Admin cần MFA (has_role_or_admin).
@@ -117,7 +126,7 @@ revoke execute on function app.session_export_students(uuid, uuid, integer) from
 --   class_review {groups[{group_code, avg}], avg}: TB 3 nhóm và TB chung của cả lớp ở buổi này.
 --   prev_homework {session_id, session_no, session_date, homework_text}|null: bài giao ở buổi trước (BTVN buổi trước).
 --   report_exported {exported_at, exported_by_name, export_count}|null: cờ buổi «Đã xuất báo cáo lớp» (migration 731).
---   trend_window: số buổi so sánh ở «So với N buổi trước» (tham số teacher_trend_review_window, migration 745).
+--   trend_window: số buổi so sánh ở «So với N buổi trước» (tham số teacher_report_compare_sessions, riêng cho phiếu, C-30-22).
 --   students [{student_id, full_name, is_trial, attendance_code, attendance_name, present, comment, improvement,
 --              scores{criterion_id: mức}, group_avg{nhóm: TB}, review_avg, prev_avg, prev_group_avg{nhóm: TB}, prev_count, prev_homework{status_code, status_name, score}|null}]
 --   Em vắng (present = false): scores, group_avg, review_avg, prev_avg, lời nhắn là null/rỗng (R-GV-04: chỉ ghi trạng thái).
@@ -139,7 +148,7 @@ begin
   s := app.assert_session_export_access(p_session_id);
   select * into c from app.class where id = s.class_id;
   v_prev := app.previous_session(s.id);
-  v_window := app.get_setting_int('teacher_trend_review_window', s.branch_id)::integer;
+  v_window := app.get_setting_int('teacher_report_compare_sessions', s.branch_id)::integer;
 
   return (
     with v as materialized (select * from app.session_review_facts(array[s.id])),
