@@ -4,7 +4,7 @@ import {
   scopeText,
   filterCount,
   groupByStatus,
-  creatableCategories,
+  studentRequiredHint,
   groupsOf,
   natureText,
   statusName,
@@ -25,9 +25,26 @@ const cat = (over: Partial<TicketCategory>): TicketCategory => ({
 });
 
 describe('GV-14 ticketLogic', () => {
-  it('ẩn nhóm con «Sửa sau Done» khi form chưa có ô Buổi (RS-30-01)', () => {
-    const list = ['GV_10_01', 'GV_11_01', 'GV_11_02'].map((code) => cat({ code }));
-    expect(creatableCategories(list).map((c) => c.code)).toEqual(['GV_10_01']);
+  it('Sửa sau Done (C-30-23): bắt buộc lớp, buổi, học sinh', () => {
+    const e = validateTicket({
+      groupCode: 'GV_11',
+      category: cat({ code: 'GV_11_02', edit_target: 'NHAN_XET' }),
+      classId: '',
+      studentId: '',
+      sessionId: '',
+      title: 'x',
+      description: 'x',
+    });
+    expect(Object.keys(e).sort()).toEqual(['class', 'session', 'student']);
+  });
+
+  it('câu bắt buộc học sinh lấy theo danh mục', () => {
+    expect(
+      studentRequiredHint([
+        cat({ code: 'a', name: 'Học kém', requires_student: true }),
+        cat({ code: 'b', name: 'Khác', requires_student: false }),
+      ]),
+    ).toBe('Bắt buộc với nhóm con «Học kém».');
   });
 
   it('tên loại, tình trạng, tính chất', () => {
