@@ -277,6 +277,22 @@ export function newConditionId(): string {
 }
 
 /** Điều kiện trống mới cho một trường: phép so sánh đầu tiên của kiểu trường. */
+/**
+ * Đổi ô cấp trên thì bỏ giá trị cấp dưới không còn hợp lệ (ô lọc có `narrow`). Duyệt theo thứ tự `fields` (cha khai trước con)
+ * để giá trị vừa bỏ ở cấp giữa chi phối luôn cấp dưới.
+ */
+export function pruneDependent<Row>(rows: Condition[], fields: FilterField<Row>[]): Condition[] {
+  return fields.reduce((current, field) => {
+    const allowed = field.narrow?.(current)?.map((o) => o.value);
+    if (!allowed) return current;
+    return current.map((row) =>
+      row.field === field.key && Array.isArray(row.value)
+        ? { ...row, value: row.value.filter((v) => allowed.includes(v)) }
+        : row,
+    );
+  }, rows);
+}
+
 export function blankCondition<Row>(field: FilterField<Row>): Condition {
   const op =
     OPERATORS_BY_TYPE[field.type].find((o) => !field.ops || field.ops.includes(o.op))?.op ?? 'eq';

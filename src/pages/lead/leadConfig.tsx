@@ -6,7 +6,7 @@ import { Code, Tag } from '../../ui/Data';
 import type { ListConfig, ListState } from '../../list/types';
 import { appointmentTag, codeAndName, formatPhone } from './leadFormat';
 import type { LeadRow } from './leadTypes';
-import type { LeadCatalogs } from './useCatalogs';
+import { narrowSourceFilter, type LeadCatalogs } from './useCatalogs';
 import { FromLink } from '../../layout/FromLink';
 
 export const LEAD_SCREEN_CODE = 'TS-01';
@@ -174,13 +174,27 @@ export function buildLeadConfig(
         type: 'multi',
         options: catalogs.options('SOURCE_TYPE'),
       },
-      { key: 'source', label: 'Channel', type: 'multi', options: catalogs.options('SOURCE') },
+      {
+        key: 'source',
+        label: 'Channel',
+        type: 'multi',
+        options: catalogs.options('SOURCE'),
+        narrow: (conditions) =>
+          narrowSourceFilter(catalogs, catalogs.options('SOURCE'), conditions, 'source'),
+      },
       {
         key: 'channel',
         label: 'Medium',
         type: 'multi',
         // Q-127: bộ lọc liệt kê cả kênh đã Ngừng, kèm nhãn (ngừng), để lọc dữ liệu cũ.
         options: catalogs.filterOptions('SOURCE_CHANNEL'),
+        narrow: (conditions) =>
+          narrowSourceFilter(
+            catalogs,
+            catalogs.filterOptions('SOURCE_CHANNEL'),
+            conditions,
+            'channel',
+          ),
       },
       {
         key: 'campaign',
