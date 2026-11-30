@@ -123,10 +123,15 @@ function endOf(o: SessionOverview): number {
   return new Date(`${o.session_date}T${o.end_time.slice(0, 5)}:00+07:00`).getTime();
 }
 
+/** Buổi đã hết giờ học. */
+export function hasEnded(o: SessionOverview, now: Date): boolean {
+  return now.getTime() >= endOf(o);
+}
+
 /** Dải «Còn thiếu» (R-GV-15, R-GV-19): chỉ buổi Đã chốt, đã hết giờ, còn thiếu việc. */
 export function missingNotice(o: SessionOverview, now: Date): MissingNotice | null {
   const missing = missingWork(o);
-  if (o.status_code !== 'DA_CHOT' || now.getTime() < endOf(o) || missing.length === 0) return null;
+  if (o.status_code !== 'DA_CHOT' || !hasEnded(o, now) || missing.length === 0) return null;
   const jumpTo = o.grading_missing[0] ?? o.homework_missing[0] ?? null;
   const list = `Còn thiếu: ${missing.join(', ')}.`;
   if (isOverdue(o, now)) {

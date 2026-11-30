@@ -7,10 +7,7 @@ import { lazyScreen } from './lazyScreen';
 // Tách gói tải theo cổng và theo màn: vào cổng nào chỉ tải khung của cổng đó, mở màn nào chỉ tải màn đó.
 const CrmShell = lazyScreen(() => import('../layout/CrmShell'), 'CrmShell');
 const TeacherShell = lazyScreen(() => import('../layout/TeacherShell'), 'TeacherShell');
-const SessionStepsPage = lazyScreen(
-  () => import('../pages/gv/SessionStepsPage'),
-  'SessionStepsPage',
-);
+const SessionPage = lazyScreen(() => import('../pages/gv/SessionPage'), 'SessionPage');
 const SessionContentPage = lazyScreen(
   () => import('../pages/gv/SessionContentPage'),
   'SessionContentPage',
@@ -1290,7 +1287,7 @@ export const routes: RouteObject[] = [
             element: <LmsGradingPage />,
           },
           { path: 'ho-tro/tao', element: <TeacherTicketCreatePage /> },
-          { path: 'buoi/:sessionId', element: <SessionStepsPage /> },
+          { path: 'buoi/:sessionId', element: <SessionPage /> },
           { path: 'buoi/:sessionId/noi-dung', element: <SessionContentPage /> },
           { path: 'buoi/:sessionId/cham-btvn', element: <HomeworkGradingPage /> },
           { path: 'buoi/:sessionId/cham-nhan-xet', element: <ReviewGradingPage /> },

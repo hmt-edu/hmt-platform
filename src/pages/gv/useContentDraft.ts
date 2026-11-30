@@ -1,0 +1,130 @@
+// Bản nháp nội dung buổi, BTVN giao mới và nhận xét chung cả lớp, dùng chung màn GV-06 và màn Buổi dạy.
+// Bấm Lưu mới ghi (QĐ-Đ18); hai người cùng sửa thì máy chủ từ chối và cho chọn bên được ghi (Q-243). Luật: R-V2-35, R-GV-21.
+import { useState } from 'react';
+import { errorOf } from '../../lib/db';
+import { useToast } from '../../ui/toastContext';
+import {
+  cleanLines,
+  CONFLICT_CODE,
+  conflictCells,
+  initialLines,
+  isContentEditable,
+  isDirty,
+  saveBlocker,
+  type SessionOverview,
+} from './sessionContent';
+import { useSaveSessionContent } from './useSessionContent';
+
+function snapshotOf(o: SessionOverview) {
+  return { lines: o.lines, homework: o.homework_text, comment: o.class_comment ?? '' };
+}
+
+export function useContentDraft(overview: SessionOverview, reload: () => void) {
+  const toast = useToast();
+  const save = useSaveSessionContent(overview.session_id);
+  const [lines, setLines] = useState(() => initialLines(overview.lines));
+  const [homework, setHomework] = useState(overview.homework_text ?? '');
+  const [comment, setComment] = useState(overview.class_comment ?? '');
+  const [saveError, setSaveError] = useState<{ code: string; message: string } | null>(null);
+  const [tried, setTried] = useState(false);
+  // Bản đã lưu mà bạn đang sửa trên đó (snap) và số phiên bản của nó (base). Máy chủ có bản mới hơn (người khác sửa):
+  // chưa sửa gì thì tự lấy bản mới; đã sửa thì giữ bản nháp, chờ bạn chọn ở hộp xung đột (GV06_xung_dot).
+  const [snap, setSnap] = useState(() => snapshotOf(overview));
+  const [base, setBase] = useState(overview.content_version);
+  const [conflictOpen, setConflictOpen] = useState(false);
+  const commentDirty = comment.trim() !== snap.comment.trim();
+  const dirty = isDirty(snap, { lines, homework }) || commentDirty;
+
+  function adopt() {
+    setBase(overview.content_version);
+    setSnap(snapshotOf(overview));
+    setLines(initialLines(overview.lines));
+    setHomework(overview.homework_text ?? '');
+    setComment(overview.class_comment ?? '');
+  }
+  if (overview.content_version !== base && !dirty && !conflictOpen) adopt();
+
+  const blocker = saveBlocker(lines, overview.review_form);
+  // Đã lấy được bản của người kia (phiên bản máy chủ khác bản bạn đang sửa trên đó).
+  const theirsLoaded = overview.content_version !== base;
+  const cells = theirsLoaded
+    ? conflictCells(
+        { lines, homework, comment },
+        {
+          lines: overview.lines,
+          homework: overview.homework_text,
+          comment: overview.class_comment ?? '',
+        },
+      )
+    : [];
+
+  function submit(version = base) {
+    setTried(true);
+    if (blocker) return;
+    setSaveError(null);
+    save.mutate(
+      {
+        lines: cleanLines(lines),
+        homework,
+        version,
+        // Không sửa ô nhận xét chung thì không gửi: máy chủ giữ giá trị đang có.
+        ...(commentDirty ? { classComment: comment.trim() } : {}),
+      },
+      {
+        onSuccess: (newVersion) => {
+          setTried(false);
+          setConflictOpen(false);
+          setSnap({ lines: cleanLines(lines), homework, comment });
+          setBase(typeof newVersion === 'number' ? newVersion : version);
+          toast({ tone: 'success', title: 'Đã lưu nội dung buổi' });
+        },
+        onError: (error) => {
+          const { code, message } = errorOf(error);
+          setSaveError({ code, message });
+          if (code === CONFLICT_CODE) {
+            setConflictOpen(true);
+            reload(); // lấy bản của người kia để hiện trong hộp; bản nháp của bạn vẫn giữ
+          }
+        },
+      },
+    );
+  }
+
+  return {
+    editable: isContentEditable(overview.status_code),
+    lines,
+    homework,
+    comment,
+    dirty,
+    blocker,
+    tried,
+    saving: save.isPending,
+    saveError,
+    conflict: saveError?.code === CONFLICT_CODE,
+    conflictOpen,
+    setConflictOpen,
+    theirsLoaded,
+    cells,
+    setHomework,
+    setComment,
+    setLine(index: number, value: string) {
+      setLines((current) => current.map((line, i) => (i === index ? value : line)));
+    },
+    addLine: () => setLines((current) => [...current, '']),
+    removeLine: (index: number) => setLines((current) => current.filter((_, i) => i !== index)),
+    submit,
+    /** «Giữ của tôi»: ghi bản của bạn lên trên bản vừa lấy. */
+    keepMine() {
+      setConflictOpen(false);
+      submit(overview.content_version);
+    },
+    /** «Lấy của người kia»: bỏ bản nháp, dùng bản máy chủ. */
+    takeTheirs() {
+      adopt();
+      setSaveError(null);
+      setConflictOpen(false);
+    },
+  };
+}
+
+export type ContentDraft = ReturnType<typeof useContentDraft>;
