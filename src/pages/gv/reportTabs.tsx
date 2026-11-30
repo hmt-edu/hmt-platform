@@ -1,0 +1,431 @@
+// GV2-07 Báo cáo của tôi: nội dung năm tab theo khung GV2-07_gio_day, _dung_han, _lop_hoc, _hoc_sinh, _xuat_ph (canvas GV2 v7).
+// Số do máy chủ tính (migration 738, 739); ô nào khung có mà hàm chưa trả thì chưa hiện (ghi trong PR).
+import type { ReactNode } from 'react';
+import { Link } from 'react-router';
+import { Button } from '../../ui/Button';
+import { Tag } from '../../ui/Data';
+import { StateView } from '../../ui/Feedback';
+import {
+  STAGES,
+  dayText,
+  exportStatusText,
+  hoursLabel,
+  lateAmountText,
+  lateSessions,
+  lateStagesText,
+  pctText,
+  scoreText,
+  sessionText,
+  stageRatio,
+  unexportedSessions,
+  type ReportClass,
+  type ReportSession,
+  type ReportStudent,
+  type ReportSummary,
+} from './reportLogic';
+import { hoursText } from './hoursLogic';
+
+const TH = 'px-3 py-2';
+const TD = 'px-3 py-2';
+const NUM = 'tabular px-3 py-2 text-right';
+
+export function Tile({ label, value, note }: { label: string; value: string; note?: string }) {
+  return (
+    <div className="rounded-control border border-border bg-surface p-3">
+      <p className="text-caption text-fg-muted">{label}</p>
+      <p className="text-h3 tabular font-semibold">{value}</p>
+      {note && <p className="text-caption text-fg-muted">{note}</p>}
+    </div>
+  );
+}
+
+function Tiles({ label, children }: { label: string; children: ReactNode }) {
+  return (
+    <section aria-label={label} className="grid grid-cols-2 gap-2 md:grid-cols-4">
+      {children}
+    </section>
+  );
+}
+
+function TableBox({
+  title,
+  note,
+  head,
+  children,
+}: {
+  title: string;
+  note?: string;
+  head: ReactNode;
+  children: ReactNode;
+}) {
+  return (
+    <section aria-label={title} className="flex flex-col gap-1">
+      <h2 className="text-h4">{title}</h2>
+      {note && <p className="text-caption text-fg-muted">{note}</p>}
+      <div className="overflow-x-auto rounded-control border border-border">
+        <table aria-label={title} className="w-full text-body">
+          <thead className="bg-surface-subtle text-left text-caption text-fg-muted">
+            <tr>{head}</tr>
+          </thead>
+          <tbody>{children}</tbody>
+        </table>
+      </div>
+    </section>
+  );
+}
+
+function Empty({ title, children }: { title: string; children?: ReactNode }) {
+  return (
+    <StateView kind="empty" title={title} headingLevel={2}>
+      {children}
+    </StateView>
+  );
+}
+
+/** Nút «Xem thêm buổi» khi danh sách buổi của tháng chưa tải hết (máy chủ phân trang). */
+export type MoreSessions = { left: number; loading: boolean; onMore: () => void };
+function More({ more }: { more: MoreSessions }) {
+  if (more.left <= 0) return null;
+  return (
+    <div>
+      <Button variant="secondary" loading={more.loading} onClick={more.onMore}>
+        Xem thêm buổi ({more.left})
+      </Button>
+    </div>
+  );
+}
+
+const openSession = (id: string) => `/gv/buoi/${id}`;
+
+// ---------------------------------------------------------------------------
+// Tab Giờ dạy (GV2-07_gio_day): giờ tính lương chỉ từ buổi Done, theo lớp.
+export function HoursTab({ summary, classes }: { summary: ReportSummary; classes: ReportClass[] }) {
+  const h = summary.hours;
+  return (
+    <>
+      <Tiles label="Tóm tắt giờ dạy">
+        <Tile
+          label="Giờ dạy tính lương (Done)"
+          value={hoursLabel(h.hours)}
+          note={`${h.sessions} buổi Done`}
+        />
+        {h.by_type.map((t) => (
+          <Tile
+            key={t.type_code}
+            label={t.type_name ?? t.type_code}
+            value={hoursLabel(t.hours)}
+            note={`${t.sessions} buổi`}
+          />
+        ))}
+      </Tiles>
+      {classes.length === 0 ? (
+        <Empty title="Tháng này chưa có buổi Done">
+          Buổi chưa Done chưa được tính giờ dạy. Chọn tháng khác ở ô Tháng.
+        </Empty>
+      ) : (
+        <TableBox
+          title="Giờ dạy theo lớp (buổi Done)"
+          head={
+            <>
+              <th className={TH}>Lớp</th>
+              <th className={`${TH} text-right`}>Buổi Done</th>
+              <th className={`${TH} text-right`}>Giờ dạy</th>
+            </>
+          }
+        >
+          {classes.map((c) => (
+            <tr key={c.class_id} className="border-t border-border">
+              <td className={TD}>{c.class_code}</td>
+              <td className={NUM}>{c.sessions}</td>
+              <td className={NUM}>{hoursText(c.hours)}</td>
+            </tr>
+          ))}
+          <tr className="border-t border-border font-semibold">
+            <td className={TD}>Tổng</td>
+            <td className={NUM}>{h.sessions}</td>
+            <td className={NUM}>{hoursText(h.hours)}</td>
+          </tr>
+        </TableBox>
+      )}
+      <p className="text-caption text-fg-muted">
+        Giờ dạy chỉ tính buổi đã Done, nên khớp với số buổi Done ở tab Đúng hạn. Buổi huỷ không
+        tính. Báo cáo chỉ hiện số buổi và số giờ, thù lao và tiền không hiển thị cho giáo viên. Cần
+        hỏi về thù lao giờ, thầy cô tạo yêu cầu ở mục Hỗ trợ.{' '}
+        <Link to="/gv/ho-tro/tao" className="focus-ring text-link hover:underline">
+          Tạo yêu cầu
+        </Link>
+      </p>
+    </>
+  );
+}
+
+// ---------------------------------------------------------------------------
+// Tab Đúng hạn (GV2-07_dung_han): dấu Đúng/Trễ của buổi theo hạn hoàn tất; bảng tách khâu; buổi trễ trong tháng.
+export function OnTimeTab({
+  summary,
+  sessions,
+  more,
+}: {
+  summary: ReportSummary;
+  sessions: ReportSession[];
+  more: MoreSessions;
+}) {
+  const o = summary.on_time;
+  const stamped = o.sessions - o.unstamped;
+  const late = lateSessions(sessions);
+  return (
+    <>
+      <Tiles label="Tóm tắt đúng hạn">
+        <Tile
+          label="Buổi Done đúng hạn"
+          value={`${o.on_time}/${stamped}`}
+          note={pctText(stamped === 0 ? null : (o.on_time / stamped) * 100)} // allow-number: phần trăm
+        />
+        <Tile
+          label="Buổi trễ hạn"
+          value={String(o.late)}
+          note={`Tổng trễ ${hoursText(o.late_hours)} giờ`}
+        />
+        {o.unstamped > 0 && (
+          <Tile label="Chưa ghi nhận" value={String(o.unstamped)} note="Buổi cũ chưa có dấu hạn" />
+        )}
+      </Tiles>
+      <TableBox
+        title="Đúng hạn theo từng khâu"
+        note="Tách khâu để thấy khâu nào hay trễ. Dấu Đúng hạn hay Trễ hạn của buổi chỉ tính theo hạn hoàn tất. Xuất báo cáo lớp xem ở tab Xuất báo cáo."
+        head={
+          <>
+            <th className={TH}>Khâu</th>
+            <th className={TH}>Hạn</th>
+            <th className={`${TH} text-right`}>Đúng hạn</th>
+            <th className={`${TH} text-right`}>Tỷ lệ</th>
+          </>
+        }
+      >
+        {STAGES.map((st) => {
+          const r = stageRatio(o.stages[st.key]);
+          return (
+            <tr key={st.key} className="border-t border-border">
+              <td className={TD}>{st.label}</td>
+              <td className={TD}>{st.due}</td>
+              <td className={NUM}>{r.total === 0 ? '—' : `${r.done}/${r.total}`}</td>
+              <td className={NUM}>{pctText(r.rate)}</td>
+            </tr>
+          );
+        })}
+      </TableBox>
+      {late.length === 0 && more.left <= 0 ? (
+        <Empty title="Tháng này không có buổi trễ hạn" />
+      ) : (
+        <TableBox
+          title="Buổi trễ hạn trong tháng"
+          head={
+            <>
+              <th className={TH}>Ngày</th>
+              <th className={TH}>Buổi</th>
+              <th className={TH}>Khâu trễ</th>
+              <th className={TH}>Mức trễ</th>
+              <th className={TH}>
+                <span className="sr-only">Mở</span>
+              </th>
+            </>
+          }
+        >
+          {late.map((s) => (
+            <tr key={s.session_id} className="border-t border-border">
+              <td className={TD}>{dayText(s.session_date)}</td>
+              <td className={TD}>{sessionText(s)}</td>
+              <td className={TD}>{lateStagesText(s) || '—'}</td>
+              <td className={TD}>{lateAmountText(s.late_hours)}</td>
+              <td className={TD}>
+                <Link
+                  to={openSession(s.session_id)}
+                  className="focus-ring text-link hover:underline"
+                >
+                  Mở buổi
+                </Link>
+              </td>
+            </tr>
+          ))}
+        </TableBox>
+      )}
+      <More more={more} />
+    </>
+  );
+}
+
+// ---------------------------------------------------------------------------
+// Tab Lớp học (GV2-07_lop_hoc): chuyên cần (R-GV-26), BTVN (R-GV-12), điểm nhận xét TB theo 3 nhóm.
+export function ClassesTab({ classes }: { classes: ReportClass[] }) {
+  if (classes.length === 0) return <Empty title="Tháng này chưa có lớp có buổi Done" />;
+  return (
+    <>
+      <TableBox
+        title="Kết quả theo lớp"
+        note="Điểm nhận xét TB theo 3 nhóm. Điểm BTVN tính riêng, không gộp vào điểm nhận xét."
+        head={
+          <>
+            <th className={TH}>Lớp</th>
+            <th className={`${TH} text-right`}>Chuyên cần</th>
+            <th className={`${TH} text-right`}>Làm BTVN</th>
+            <th className={`${TH} text-right`}>Điểm BTVN TB</th>
+            <th className={`${TH} text-right`}>Thái độ</th>
+            <th className={`${TH} text-right`}>Tiếp thu</th>
+            <th className={`${TH} text-right`}>Vận dụng</th>
+          </>
+        }
+      >
+        {classes.map((c) => (
+          <tr key={c.class_id} className="border-t border-border">
+            <td className={TD}>{c.class_code}</td>
+            <td className={NUM}>{pctText(c.attendance.rate)}</td>
+            <td className={NUM}>{pctText(c.homework.rate)}</td>
+            <td className={NUM}>{scoreText(c.homework.avg_score)}</td>
+            <td className={NUM}>{scoreText(c.review_avg.THAI_DO)}</td>
+            <td className={NUM}>{scoreText(c.review_avg.TIEP_THU)}</td>
+            <td className={NUM}>{scoreText(c.review_avg.VAN_DUNG)}</td>
+          </tr>
+        ))}
+      </TableBox>
+      <p className="text-caption text-fg-muted">
+        Chuyên cần tính cả em đi muộn là có mặt; vắng có phép vẫn tính là vắng.
+      </p>
+    </>
+  );
+}
+
+// ---------------------------------------------------------------------------
+// Tab Học sinh (GV2-07_hoc_sinh): học sinh cần chú ý (migration 739, ngưỡng là tham số Admin đặt).
+export function StudentsTab({ students, total }: { students: ReportStudent[]; total: number }) {
+  return (
+    <>
+      {students.length === 0 ? (
+        <Empty title="Tháng này không có học sinh cần chú ý" />
+      ) : (
+        <TableBox
+          title={`Cần chú ý (${total})`}
+          head={
+            <>
+              <th className={TH}>Học sinh</th>
+              <th className={TH}>Lý do</th>
+            </>
+          }
+        >
+          {students.map((s) => (
+            <tr key={`${s.student_id}-${s.class_id}`} className="border-t border-border">
+              <td className={TD}>
+                <p className="font-medium">{s.full_name}</p>
+                <p className="text-caption text-fg-muted">{s.class_code}</p>
+              </td>
+              <td className={TD}>
+                <span className="flex flex-wrap gap-1">
+                  {s.attention.map((a) => (
+                    <Tag key={a.code} tone="warning" icon="warning">
+                      {a.text}
+                    </Tag>
+                  ))}
+                </span>
+              </td>
+            </tr>
+          ))}
+        </TableBox>
+      )}
+      <p className="text-caption text-fg-muted">
+        Ngưỡng «cần chú ý» (vắng liên tiếp, số lần không làm BTVN, mức điểm giảm) là tham số do
+        Admin đặt. Giáo viên không thấy thông tin liên hệ phụ huynh.
+      </p>
+    </>
+  );
+}
+
+// ---------------------------------------------------------------------------
+// Tab Xuất báo cáo (GV2-07_xuat_ph): báo cáo lớp một bản mỗi buổi; theo lớp; buổi chưa xuất.
+export function ExportTab({
+  summary,
+  classes,
+  sessions,
+  more,
+}: {
+  summary: ReportSummary;
+  classes: ReportClass[];
+  sessions: ReportSession[];
+  more: MoreSessions;
+}) {
+  const r = summary.class_report;
+  const pending = unexportedSessions(sessions);
+  return (
+    <>
+      <Tiles label="Tóm tắt xuất báo cáo">
+        <Tile
+          label="Báo cáo lớp đã xuất"
+          value={`${r.exported}/${r.sessions}`}
+          note={`${pctText(r.rate)} buổi Done`}
+        />
+        <Tile label="Buổi chưa xuất báo cáo lớp" value={String(r.sessions - r.exported)} />
+        <Tile label="Xuất đúng hạn" value={String(r.exported_on_time)} />
+      </Tiles>
+      {classes.length > 0 && (
+        <TableBox
+          title="Xuất báo cáo lớp theo lớp"
+          head={
+            <>
+              <th className={TH}>Lớp</th>
+              <th className={`${TH} text-right`}>Báo cáo lớp đã xuất</th>
+              <th className={TH}>Tình trạng</th>
+            </>
+          }
+        >
+          {classes.map((c) => (
+            <tr key={c.class_id} className="border-t border-border">
+              <td className={TD}>{c.class_code}</td>
+              <td className={NUM}>
+                {c.class_report.exported}/{c.class_report.sessions}
+              </td>
+              <td className={TD}>{exportStatusText(c.class_report)}</td>
+            </tr>
+          ))}
+        </TableBox>
+      )}
+      {pending.length > 0 && (
+        <TableBox
+          title="Buổi chưa xuất báo cáo lớp"
+          head={
+            <>
+              <th className={TH}>Ngày</th>
+              <th className={TH}>Buổi</th>
+              <th className={TH}>Nhãn</th>
+              <th className={TH}>
+                <span className="sr-only">Mở</span>
+              </th>
+            </>
+          }
+        >
+          {pending.map((s) => (
+            <tr key={s.session_id} className="border-t border-border">
+              <td className={TD}>{dayText(s.session_date)}</td>
+              <td className={TD}>{sessionText(s)}</td>
+              <td className={TD}>
+                <Tag tone="warning" icon="warning">
+                  Chưa xuất báo cáo lớp
+                </Tag>
+              </td>
+              <td className={TD}>
+                <Link
+                  to={openSession(s.session_id)}
+                  className="focus-ring text-link hover:underline"
+                >
+                  Mở và xuất
+                </Link>
+              </td>
+            </tr>
+          ))}
+        </TableBox>
+      )}
+      <More more={more} />
+      <p className="text-caption text-fg-muted">
+        Giáo viên là người xuất báo cáo lớp và phiếu từng em. Hệ thống chỉ ghi nhận việc xuất, không
+        theo dõi bước tiếp theo.
+      </p>
+    </>
+  );
+}
