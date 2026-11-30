@@ -782,3 +782,7 @@ Nguồn khung: `design/hmt-canvas-gv2/` (`GV2-01_con_thieu`, `GV2-01_qua_han`, `
 - Laptop các ô nằm một hàng; hẹp hơn thì xếp lưới 2 cột.
 - Dải «Còn thiếu» dùng `Alert` tông cảnh báo, không tạo thành phần mới.
 - **AttendanceSegment:** `radiogroup` bốn nút liền nhau cao 40px (bản điện thoại làm sau); mỗi nút biểu tượng và một từ (Có, Muộn, Phép, Vắng), tooltip và `aria-label` là tên trong danh mục. Đang chọn: Có `success-subtle`, Muộn `warning` đặc, Phép `info-subtle`, Vắng `danger-subtle`. Bấm lại nút đang chọn thì bỏ chọn. Hộp hỏi lại Có mặt → Vắng (R-V2-36) do màn gọi.
+
+- **SessionStudentTable** (`src/pages/gv/SessionStudentTable.tsx`): bảng học sinh của màn Buổi dạy. Một cây DOM: từ `lg` mỗi em một dòng cao 56px (`min-h-14`) có hàng chú giải và tiêu đề cột; dưới `lg` mỗi em một thẻ, `AttendanceSegment` thành lưới bốn nút cao 56px.
+- **OpsStatusChip** (`src/pages/gv/OpsStatusChip.tsx`): chip 28px chỉ xem của cột Vận hành; vàng kèm chữ «Lệch» chỉ khi khác điểm danh giáo viên.
+

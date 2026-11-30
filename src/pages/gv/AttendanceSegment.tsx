@@ -1,17 +1,9 @@
 // Bốn nút điểm danh một dòng trên laptop (khung GV2-01, HMT_COMPONENT_SPEC mục 29): biểu tượng và một từ, tên đầy đủ ở tooltip
 // và aria-label. Chỉ hiển thị và báo lựa chọn; hỏi lại khi đổi sang Vắng là việc của màn gọi (R-V2-36).
 import { cn } from '../../ui/cn';
-import { Icon, type IconName } from '../../ui/icons';
+import { Icon } from '../../ui/icons';
 import type { AttendanceStatus } from './attendanceLogic';
-
-type Look = { word: string; icon: IconName | null; letter?: string; on: string };
-
-const LOOKS: Record<string, Look> = {
-  CO_MAT: { word: 'Có', icon: 'checkMark', on: 'bg-success-subtle text-on-success-subtle' },
-  DI_MUON: { word: 'Muộn', icon: 'clock', on: 'bg-warning-solid text-fg' },
-  VANG_CO_PHEP: { word: 'Phép', icon: null, letter: 'P', on: 'bg-info-subtle text-on-info-subtle' },
-  VANG_KHONG_PHEP: { word: 'Vắng', icon: 'close', on: 'bg-danger-subtle text-on-danger-subtle' },
-};
+import { attendanceLook } from './attendanceLook';
 
 export function AttendanceSegment({
   studentName,
@@ -32,16 +24,12 @@ export function AttendanceSegment({
     <div
       role="radiogroup"
       aria-label={`Trạng thái của ${studentName}`}
-      className="inline-flex divide-x divide-border-strong overflow-hidden rounded-control border border-border-strong"
+      // Điện thoại: lưới bốn nút cao 56px; laptop: một dải liền cao 40px (GHI_CHU_CHO_CODE mục a, d).
+      className="grid w-full grid-cols-4 divide-x divide-border-strong overflow-hidden rounded-control border border-border-strong lg:inline-flex lg:w-auto"
     >
       {statuses.map((status) => {
         const on = value === status.code;
-        // Mã lạ (danh mục thêm sau): hiện tên đầy đủ, không đoán biểu tượng.
-        const look: Look = LOOKS[status.code] ?? {
-          word: status.name,
-          icon: null,
-          on: 'bg-selected text-on-selected',
-        };
+        const look = attendanceLook(status);
         return (
           <button
             key={status.code}
@@ -53,7 +41,7 @@ export function AttendanceSegment({
             disabled={disabled}
             onClick={() => onChange(on ? null : status.code)}
             className={cn(
-              'focus-ring tap flex h-10 items-center gap-1.5 px-3 text-body',
+              'focus-ring tap flex h-14 flex-col items-center justify-center gap-0.5 px-1 text-body lg:h-10 lg:flex-row lg:gap-1.5 lg:px-3',
               on ? cn('font-bold', look.on) : 'bg-surface text-fg-muted hover:bg-hover',
               disabled && 'cursor-not-allowed opacity-60',
             )}
