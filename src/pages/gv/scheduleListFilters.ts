@@ -1,0 +1,96 @@
+// GV2-03_loc_mo_rong: cấu hình khuôn danh sách chung K03 cho Lịch dạy kiểu «Danh sách». Lọc và nhóm trên các buổi đã tải
+// (tối đa một trang của máy chủ; thiếu thì màn đã cảnh báo). Lựa chọn của mỗi bộ lọc lấy từ chính các buổi đó.
+// Khối và Cơ sở của khung chưa có vì máy chủ chưa trả theo buổi.
+import type { ColumnDef, GroupField, ListConfig, ListState, QuickGroup } from '../../list/types';
+import { statusTag, typeLabel } from './scheduleLogic';
+import { formatDayHeading, type MySession } from './todayLogic';
+
+type Value = { value: string; label: string };
+
+const one = (value: string | null | undefined, label?: string): Value[] =>
+  value ? [{ value, label: label ?? value }] : [];
+
+const ROLE_NAMES: Record<MySession['my_role'], string> = {
+  GIAO_VIEN: 'Giáo viên',
+  TRO_GIANG: 'Trợ giảng',
+};
+
+type Dimension = { key: string; label: string; of: (s: MySession) => Value[]; group?: boolean };
+
+const DIMENSIONS: Dimension[] = [
+  {
+    key: 'date',
+    label: 'Ngày',
+    of: (s) => one(s.session_date, formatDayHeading(s.session_date)),
+    group: true,
+  },
+  { key: 'class', label: 'Lớp', of: (s) => one(s.class_code), group: true },
+  { key: 'subject', label: 'Môn', of: (s) => one(s.subject_name) },
+  { key: 'room', label: 'Phòng', of: (s) => one(s.room_name?.trim()) },
+  { key: 'type', label: 'Loại buổi', of: (s) => one(s.type_code, typeLabel(s)), group: true },
+  {
+    key: 'status',
+    label: 'Trạng thái',
+    of: (s) => one(s.status_code, statusTag(s.status_code)?.text ?? s.status_name ?? undefined),
+    group: true,
+  },
+  {
+    key: 'label',
+    label: 'Nhãn',
+    of: (s) => (s.labels ?? []).map((l) => ({ value: l.code, label: l.text })),
+    group: true,
+  },
+  { key: 'role', label: 'Vai của tôi', of: (s) => one(s.my_role, ROLE_NAMES[s.my_role]) },
+];
+
+/** Các giá trị có trong những buổi đang tải, xếp theo mã; giá trị đang chọn mà không còn buổi nào vẫn giữ để bỏ được. */
+function valuesOf(d: Dimension, rows: MySession[], picked: string[]): Value[] {
+  const found = new Map<string, string>();
+  for (const row of rows) for (const v of d.of(row)) found.set(v.value, v.label);
+  for (const value of picked) if (!found.has(value)) found.set(value, value);
+  return [...found]
+    .sort(([a], [b]) => a.localeCompare(b))
+    .map(([value, label]) => ({ value, label }));
+}
+
+export function scheduleListConfig(
+  columns: ColumnDef<MySession>[],
+  rows: MySession[],
+  state: ListState,
+): ListConfig<MySession> {
+  const quickGroups: QuickGroup<MySession>[] = DIMENSIONS.map((d) => ({
+    key: d.key,
+    label: d.label,
+    options: valuesOf(d, rows, state.quick[d.key] ?? []).map((v) => ({
+      ...v,
+      test: (s: MySession) => d.of(s).some((x) => x.value === v.value),
+    })),
+  })).filter((g) => g.options.length > 0);
+  const groupFields: GroupField<MySession>[] = DIMENSIONS.filter((d) => d.group).map((d) => {
+    const names = new Map(valuesOf(d, rows, []).map((v) => [v.value, v.label]));
+    return {
+      key: d.key,
+      label: d.label,
+      // Buổi có nhiều nhãn thì vào nhóm của nhãn đầu (máy chủ xếp nhãn gấp trước).
+      value: (s) => d.of(s)[0]?.value ?? '',
+      valueLabel: (value) => names.get(value) ?? value,
+    };
+  });
+  return {
+    screenCode: 'GV-203', // mã lưu bộ lọc: DB chỉ nhận «CHỮ-SỐ» (khung GV2-03)
+    // Màn ẩn tiêu đề của khuôn (đã có «Lịch dạy» phía trên); chữ này là tên của bảng.
+    title: 'Danh sách buổi dạy',
+    searchPlaceholder: 'Tìm lớp, mã lớp…',
+    columns,
+    defaultMaxColumns: columns.length,
+    quickGroups,
+    filterFields: [],
+    groupFields,
+    dateFields: [],
+    views: ['list'],
+  };
+}
+
+export function scheduleSearchText(s: MySession): string {
+  return `${s.subject_name ?? ''} ${s.class_code}`;
+}
