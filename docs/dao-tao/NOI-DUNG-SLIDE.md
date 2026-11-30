@@ -78,11 +78,15 @@ Ký hiệu: **[CHƯA LÀM]** đặc tả đã chốt nhưng đặc tả ghi chư
 - **Nhận xét 9 tiêu chí:** Thái độ, Tiếp thu kiến thức, Năng lực vận dụng; thang 1 đến 5.
 - **Hạn hoàn tất:** tính từ lúc buổi kết thúc (mặc định 8 giờ).
 - **Hai cột điểm danh:** giáo viên và vận hành ghi riêng.
+- **Trang chủ:** buổi tiếp theo, buổi hôm nay, «Việc cần làm» (không liệt kê buổi quá hạn; xem ở «Lịch dạy» → «Việc còn nợ»), «Tuần này», «Học sinh cần chú ý», «Yêu cầu của tôi».
+- **Báo cáo của tôi:** giờ dạy (có giờ theo tuần), đúng hạn (trễ trung bình từng khâu), lớp học (xu hướng nhận xét), học sinh (tiến bộ nhiều nhất), xuất báo cáo (xuất trễ); xuất được Excel (tệp CSV) và PDF (qua hộp in).
+- **Lớp cần chú ý** (chuyên cần hoặc tỉ lệ làm bài tập thấp hơn ngưỡng, mặc định 70%) **[CHƯA CÓ TRÊN MÀN]**: máy chủ đã tính, giao diện trên main chưa hiện.
 
 **Chăm sóc khách hàng**
 - Ba loại ticket: Đề nghị, Khiếu nại, Ticket giáo viên (Cần hỗ trợ hoặc Phản ánh).
 - **Hạn xử lý** theo loại và mức độ.
 - **Tái tục** là một dạng đề nghị.
+- **Sửa ticket trên CRM:** sửa được khi ticket chưa đóng, chưa huỷ; ô «Phương án» là ghi chú nội bộ, giáo viên và phụ huynh không thấy; đổi loại ticket phải ghi lý do.
 
 ## Phần 5. Luật nghiệp vụ quan trọng
 
