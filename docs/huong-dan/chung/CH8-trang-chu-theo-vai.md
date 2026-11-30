@@ -13,7 +13,7 @@ screens: [CHUNG-14]
 # Trang chủ theo vai
 
 **Làm xong bạn có:** biết còn bao nhiêu việc, việc nào gấp nhất và bấm vào đâu để làm.
-**Ai làm:** mọi người dùng cổng CRM. Cổng Giáo viên có màn «Hôm nay» và «Cần làm» riêng.
+**Ai làm:** mọi người dùng cổng CRM. Cổng Giáo viên có «Trang chủ» và màn «Việc còn nợ» riêng.
 
 > Video: [VIDEO: ch8]
 > Không xem được video? Làm theo các bước dưới, đủ để làm.

@@ -14,10 +14,10 @@ checked: 2026-11-30
 # Lớp của tôi và hồ sơ học sinh
 
 **Làm xong bạn biết:** lớp mình được phân công, danh sách em, lịch sử buổi, và điểm danh, điểm tiêu chí của từng em.
-**Ai làm:** Giáo viên, Trợ giảng. **Màn:** Thanh dưới → «Lớp». **Dùng trên điện thoại.**
+**Ai làm:** Giáo viên, Trợ giảng. **Màn:** Menu «Lớp học». **Dùng trên điện thoại.**
 
 ## Trước khi bắt đầu, kiểm
-- [ ] Thanh dưới có «Lớp».
+- [ ] Menu có mục «Lớp học».
 
 ## Luật cần nhớ (lời thường)
 - Chỉ thấy lớp được phân công cho bạn.
@@ -25,7 +25,7 @@ checked: 2026-11-30
 - Bạn **không thấy** số điện thoại, phụ huynh hay học phí.
 
 ## Các bước
-1. Bấm «Lớp».
+1. Bấm «Lớp học».
    *Bạn thấy:* màn «Lớp học»: mỗi lớp có tên, mã lớp, môn, khối, cơ sở, lịch cố định, số buổi, sĩ số, chuyên cần của lớp, vai của bạn và trạng thái lớp. Lớp đã kết thúc đang ẩn; mở «Filters», chọn «Hiện cả lớp đã kết thúc» để xem. Ô tìm nhận mã lớp hoặc tên lớp; «Filters» lọc theo trạng thái, môn, khối (mỗi loại một giá trị); «Group By» nhóm theo một trường; «Favorites» lưu bộ lọc hay dùng. Trên máy tính chuyển được sang «Kanban» (chỉ xem).
    [ẢNH: GV9/01]
 2. Bấm một lớp.

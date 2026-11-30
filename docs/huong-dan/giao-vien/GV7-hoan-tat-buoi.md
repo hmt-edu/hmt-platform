@@ -46,14 +46,14 @@ checked: 2026-11-24
 
 ## Sau bước này
 - **Ai làm tiếp:** CSKH gửi nhận xét cho phụ huynh; phụ huynh và học sinh thấy nhận xét sau khi đã gửi.
-- **Bạn xem ở đâu:** buổi biến khỏi «Cần làm»; trang buổi hiện «Buổi đã Done».
+- **Bạn xem ở đâu:** buổi biến khỏi «Việc còn nợ»; trang buổi hiện «Buổi đã Done».
 
 ## Làm nhầm thì sao
 | Nhầm gì | Sửa thế nào |
 |---|---|
 | Hoàn tất rồi mới thấy sai điểm danh | Tạo ticket cho vận hành; Trưởng cơ sở sửa kèm lý do |
 | Sai nhận xét, điểm sau Done | Tạo ticket cho vận hành kèm lý do |
-| Bài BTVN «Nộp sau» | Cập nhật ở «Cần làm», không cần mở lại buổi |
+| Bài BTVN «Nộp sau» | Cập nhật ở «Việc còn nợ», không cần mở lại buổi |
 
 ## Lỗi hay gặp
 | Thấy câu gì | Nghĩa là | Làm gì / báo ai |
@@ -65,7 +65,7 @@ checked: 2026-11-24
 ## Hỏi đáp
 - **Hoàn tất trễ thì bị sao?** Buổi được đóng dấu «Trễ hạn» kèm số giờ trễ.
 - **Sửa điểm sau Done có đổi dấu không?** Không.
-- **Buổi quá hạn từ hôm trước làm ở đâu?** «Cần làm» → «Mở».
+- **Buổi quá hạn từ hôm trước làm ở đâu?** «Lịch dạy» → nút «Việc còn nợ» → «Mở».
 
 ## Tập trên dữ liệu mẫu
 - **Cần:** tài khoản `gvtap1–3.cs5` (mỗi người một tài khoản). Bấm ảnh đại diện ở góc trên bên phải, chọn «Dữ liệu mẫu của tôi» trong menu (cổng giáo viên, /gv/du-lieu-mau), rồi tạo bộ mẫu: buổi dạy hôm nay được gán cho chính bạn. Mỗi người MỘT bộ; tập xong bấm «Xoá bộ».

@@ -9,11 +9,11 @@ portals: [crm, gv]
 
 # Vai: Giáo viên và Trợ giảng (cổng Giáo viên, dùng trên điện thoại)
 
-Vai: Giáo viên, Trợ giảng (thấy các buổi mình được phân công). Thanh dưới: «Hôm nay», «Lịch dạy», «Lớp», «Cần làm», «Tài khoản».
+Vai: Giáo viên, Trợ giảng (thấy các buổi mình được phân công). Menu (điện thoại: thanh dưới): «Trang chủ», «Lịch dạy», «Lớp học», «Hỗ trợ», «Báo cáo».
 
 ## 1. Xem buổi hôm nay
 - **Mục đích:** biết hôm nay dạy gì, buổi nào cần hoàn tất.
-- **Các bước:** vào «Hôm nay»: danh sách buổi dạy kèm nhãn «Trợ giảng» (nếu bạn là trợ giảng), «Cần hoàn tất» hoặc «Đã hoàn tất». Bấm một buổi để vào các bước của buổi.
+- **Các bước:** vào «Trang chủ»: danh sách buổi dạy kèm nhãn «Trợ giảng» (nếu bạn là trợ giảng), «Cần hoàn tất» hoặc «Đã hoàn tất». Bấm một buổi để vào các bước của buổi.
 - **Kết quả mong đợi:** chỉ buổi của bạn; hôm nay không dạy thì «Hôm nay bạn không có buổi dạy».
 - **Lỗi thường gặp:** mạng lỗi → «Thử lại». **Ảnh:** [ẢNH: gv-hom-nay]
 
@@ -56,17 +56,17 @@ Vai: Giáo viên, Trợ giảng (thấy các buổi mình được phân công).
 - **Lỗi thường gặp:** còn thiếu việc thì không hoàn tất được, màn nêu rõ việc nào; «Buổi đã Done» nếu hoàn tất rồi. **Ảnh:** [ẢNH: gv-hoan-tat-buoi]
 
 ## 8. Tạo ticket cho lớp mình
-Mục «Lớp» → mở lớp → tạo ticket (ví dụ học sinh nghỉ nhiều, cơ sở vật chất); ticket hiện ở danh sách «Ticket» của lớp. Giáo viên không thấy số tiền và ghi chú nội bộ. **Ảnh:** [ẢNH: gv-ticket-tao]
+Mục «Lớp học» → mở lớp → tạo ticket (ví dụ học sinh nghỉ nhiều, cơ sở vật chất); ticket hiện ở danh sách «Ticket» của lớp. Giáo viên không thấy số tiền và ghi chú nội bộ. **Ảnh:** [ẢNH: gv-ticket-tao]
 
-## 9. Xem việc cần làm
+## 9. Xem việc còn nợ
 - **Mục đích:** biết buổi nào chưa hoàn tất và bài BTVN nào đang chờ bạn cập nhật, để làm trước khi quá hạn.
-- **Các bước:** thanh dưới bấm «Cần làm» (số đỏ là số việc đang chờ). Có hai danh sách: «Buổi chưa hoàn tất» (buổi quá hạn lâu nhất ở trên cùng, kèm «còn bao nhiêu giờ» hoặc «quá hạn bao nhiêu giờ») và «Bài Nộp sau chờ cập nhật». Bấm «Mở» ở dòng nào thì vào đúng buổi đó.
+- **Các bước:** bấm «Lịch dạy» → nút «Việc còn nợ» (số đỏ cạnh «Lịch dạy» là số việc đang chờ). Có hai danh sách: «Buổi chưa hoàn tất» (buổi quá hạn lâu nhất ở trên cùng, kèm «còn bao nhiêu giờ» hoặc «quá hạn bao nhiêu giờ») và «Bài Nộp sau chờ cập nhật». Bấm «Mở» ở dòng nào thì vào đúng buổi đó.
 - **Kết quả mong đợi:** làm xong việc nào thì dòng đó biến mất khỏi danh sách; hết việc thì màn báo «Bạn đã làm hết việc».
 - **Lỗi thường gặp:** mạng lỗi → «Thử lại». **Ảnh:** [ẢNH: gv-viec-can-lam]
 
 ## 10. Xem lớp của tôi và học sinh trong lớp
 - **Mục đích:** xem lớp mình được phân công, danh sách em, lịch sử buổi và điểm danh, điểm của từng em.
-- **Các bước:** 1) Bấm «Lớp»: thấy các lớp được phân công (mã lớp, sĩ số, lịch học, buổi tiếp theo). Chỉ thấy lớp của mình. 2) Bấm một lớp để xem «Học sinh», «Lịch học», «Lịch sử buổi», «Tiến độ khung chương trình», «BTVN gần đây». 3) Bấm tên một em để xem hồ sơ trong lớp: tab «Tổng quan» (chuyên cần, điểm nhận xét, BTVN, từng buổi), «Chuyên cần», «Lời nhắn»; lọc bằng ô «Khoảng thời gian».
+- **Các bước:** 1) Bấm «Lớp học»: thấy các lớp được phân công (mã lớp, sĩ số, lịch học, buổi tiếp theo). Chỉ thấy lớp của mình. 2) Bấm một lớp để xem «Học sinh», «Lịch học», «Lịch sử buổi», «Tiến độ khung chương trình», «BTVN gần đây». 3) Bấm tên một em để xem hồ sơ trong lớp: tab «Tổng quan» (chuyên cần, điểm nhận xét, BTVN, từng buổi), «Chuyên cần», «Lời nhắn»; lọc bằng ô «Khoảng thời gian».
 - **Kết quả mong đợi:** hồ sơ em chỉ có điểm danh, điểm tiêu chí và BTVN trong lớp của bạn. Bạn **không thấy** số điện thoại, phụ huynh hay học phí của em.
 - **Lỗi thường gặp:** chưa được phân công lớp nào → «Bạn chưa được phân công lớp nào»; lớp chưa có em → «Lớp chưa có học sinh». Cần học bù hoặc buổi bổ trợ cho lớp thì dùng nút «Tạo ticket» trong màn lớp (mục 8). **Ảnh:** [ẢNH: gv-lop-cua-toi]
 
@@ -84,7 +84,7 @@ Mục «Lớp» → mở lớp → tạo ticket (ví dụ học sinh nghỉ nhi�
 - **Lỗi thường gặp:** «Buổi kiểm tra chưa đặt điểm tối đa và cách nhập điểm» → nhờ CSKH đặt; «Chưa điểm danh» → điểm danh trước; «Buổi đã Hoàn thành» → giáo viên không sửa được điểm nữa.
 
 ## 14. Bài đã giao của lớp
-«Lớp» → mở lớp → «Bài đã giao»: xem các bài đã giao cho lớp, tạo bài mới và chấm bài từng em. Lớp chưa giao bài nào thì màn báo «Lớp này chưa giao bài nào».
+«Lớp học» → mở lớp → «Bài đã giao»: xem các bài đã giao cho lớp, tạo bài mới và chấm bài từng em. Lớp chưa giao bài nào thì màn báo «Lớp này chưa giao bài nào».
 
 ## 15. Xuất nhận xét
 Ở màn chấm nhận xét có phần «Xuất nhận xét»: chọn «Định dạng» là ảnh (PNG, mỗi em một tệp) hoặc PDF khổ A4 (qua hộp thoại in, chọn Lưu thành PDF) để gửi phụ huynh.
