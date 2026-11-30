@@ -105,6 +105,7 @@ test('GV2-05: tìm ở máy chủ không ra lớp lạ; máy tính có Kanban ch
   const views = page.getByRole('group', { name: 'Kiểu xem' });
   if (isPhone(page)) {
     await expect(views.getByRole('button', { name: 'Kanban' })).toHaveCount(0);
+    await expect(page.getByRole('button', { name: 'Cột', exact: true })).toHaveCount(0);
     return;
   }
   await views.getByRole('button', { name: 'Kanban' }).click();
