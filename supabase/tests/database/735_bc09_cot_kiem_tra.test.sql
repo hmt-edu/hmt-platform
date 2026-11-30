@@ -29,10 +29,10 @@ insert into app.user_role (user_id, role_code) select u.id, case u.key when 'adm
 grant execute on all functions in schema pg_temp to public;
 
 select pg_temp.sudo($$insert into app.class (code, branch_id, year_code, subject_code, grade_code, class_type_code, level_code, start_date, total_sessions)
-  select 'LOP735', b.id, '2627', 'TOAN', 'K09', 'CB', 'A', current_date, 10 from app.branch b where b.code = 'CS1'$$);
+  select 'LOP735', b.id, '2627', 'TOAN', 'K09', 'CB', 'A', (now() at time zone 'Asia/Ho_Chi_Minh')::date, 10 from app.branch b where b.code = 'CS1'$$);
 -- Mỗi buổi 1,5 giờ: một buổi Chính, ba buổi kiểm tra (mỗi mã một buổi), một buổi kiểm tra đã huỷ (không tính).
 select pg_temp.sudo($$insert into app.class_session (class_id, branch_id, session_no, session_date, start_time, end_time, teacher_id, status_code, type_code)
-  select c.id, c.branch_id, v.no, date_trunc('month', current_date)::date, '18:00', '19:30', pg_temp.uid('gv1'), v.st, v.ty
+  select c.id, c.branch_id, v.no, date_trunc('month', (now() at time zone 'Asia/Ho_Chi_Minh')::date)::date, '18:00', '19:30', pg_temp.uid('gv1'), v.st, v.ty
     from (values (1, 'DONE', 'CHINH'), (2, 'DONE', 'KIEM_TRA'), (3, 'DONE', 'KT_GIUA_KY'), (4, 'DONE', 'KT_CUOI_KY'),
                  (5, 'HUY_CO_PHI', 'KIEM_TRA')) v (no, st, ty)
     join app.class c on c.code = 'LOP735'$$);
