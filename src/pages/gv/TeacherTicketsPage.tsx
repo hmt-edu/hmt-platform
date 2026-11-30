@@ -34,7 +34,9 @@ type View = 'BANG' | 'KANBAN';
 
 function TicketCode({ r }: { r: TicketRow }) {
   return r.can_open ? (
-    <TicketCode r={r} />
+    <Link to={`/gv/ho-tro/${r.id}`} className="text-link underline-offset-2 hover:underline">
+      {r.code}
+    </Link>
   ) : (
     <span title="Yêu cầu do người khác tạo: chỉ xem tóm tắt">{r.code}</span>
   );
