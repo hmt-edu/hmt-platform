@@ -27,7 +27,7 @@ function paramsOf(scope: FetchedScope, todayKey: string, weekStart: string | und
 
 /**
  * Danh sách: «Tuần này» trang đã tải sẵn nên không gọi. Kanban truyền `kanban`: tự tải cả «Tuần này», kèm buổi Huỷ
- * cho cột «Huỷ» (migration 760).
+ * cho cột «Huỷ» (migration 760). Danh sách trên điện thoại cũng truyền để có chip «Huỷ».
  */
 export function useScopeSessions(
   scope: FetchedScope,

@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import {
   activeStatus,
+  inStatusChip,
   listOrder,
   progressChips,
   ratioText,
@@ -43,6 +44,13 @@ describe('GV2-03 Danh sách', () => {
     );
     expect(activeStatus([{ status_code: 'DONE' }], null)).toBe('DONE');
     expect(activeStatus([{ status_code: 'DONE' }], 'NHAP')).toBe('NHAP');
+  });
+
+  it('chip «Huỷ» gộp hai trạng thái Huỷ; tuần chỉ còn buổi Huỷ thì chọn chip đó', () => {
+    expect(inStatusChip('HUY_CO_PHI', 'HUY')).toBe(true);
+    expect(inStatusChip('HUY_KHONG_PHI', 'HUY')).toBe(true);
+    expect(inStatusChip('DONE', 'HUY')).toBe(false);
+    expect(activeStatus([{ status_code: 'HUY_KHONG_PHI' }], null)).toBe('HUY');
   });
 
   it('số của dòng: BTVN chỉ khi phải chấm, phiếu chỉ ở buổi Done, thiếu số liệu thì gạch', () => {
