@@ -30,6 +30,12 @@ export type FilterField<Row> = {
   label: string;
   type: FieldType;
   options?: { value: string; label: string }[] | undefined;
+  /**
+   * Ô lọc phụ thuộc: thu hẹp lựa chọn theo các điều kiện khác đang có trong hộp (ví dụ Channel theo Source đã chọn).
+   * Trả `undefined` khi chưa điều kiện nào chi phối: dùng nguyên `options`.
+   */
+  narrow?:
+    ((conditions: Condition[]) => { value: string; label: string }[] | undefined) | undefined;
   /** Chỉ cho các phép so sánh này (mặc định mọi phép của kiểu trường): dùng khi máy chủ không hiểu hết các phép. */
   ops?: Operator[] | undefined;
   /** Lấy giá trị của dòng (chuỗi; trường nhiều giá trị thì chuỗi chuẩn hoá). Chỉ dùng khi lọc trong trình duyệt. */

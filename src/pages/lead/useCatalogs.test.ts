@@ -6,6 +6,7 @@ import {
   filterOptions,
   optionsAppliesTo,
   usableSources,
+  narrowSourceFilter,
   type CatalogItem,
 } from './useCatalogs';
 
@@ -172,5 +173,38 @@ describe('Channel (source_code) chọn được theo Source (A-30-25)', () => {
     };
     expect(values(usableSources(catalogs))).toEqual(['WEB']);
     expect(values(childOptions(tree, 'SOURCE', 'SOURCE_TYPE', 'MK'))).toEqual(['WEB']);
+  });
+});
+
+describe('bộ lọc Source → Channel → Medium (A-30-26)', () => {
+  const parents: Record<string, string> = {
+    WEB: 'MK',
+    FB: 'MK',
+    COLD: 'TELE',
+    INBOX: 'FB',
+    BUY: 'COLD',
+  };
+  const catalogs = {
+    parentCode: (_c: string, code: string | null | undefined) => parents[code ?? ''],
+  };
+  const opts = (...codes: string[]) => codes.map((c) => ({ value: c, label: c }));
+  const cond = (field: string, ...value: string[]) => ({ field, value });
+  const channels = opts('WEB', 'FB', 'COLD');
+  const mediums = opts('INBOX', 'BUY');
+
+  it('chưa chọn cấp trên: không thu hẹp', () => {
+    expect(narrowSourceFilter(catalogs, channels, [], 'source')).toBeUndefined();
+    expect(narrowSourceFilter(catalogs, mediums, [cond('source')], 'channel')).toBeUndefined();
+  });
+  it('chọn Source thì Channel và Medium theo Source đó', () => {
+    const rows = [cond('source_type', 'TELE')];
+    expect(values(narrowSourceFilter(catalogs, channels, rows, 'source') ?? [])).toEqual(['COLD']);
+    expect(values(narrowSourceFilter(catalogs, mediums, rows, 'channel') ?? [])).toEqual(['BUY']);
+  });
+  it('chọn Channel thì Medium theo Channel; Channel không có Medium thì rỗng', () => {
+    const pick = (code: string) =>
+      values(narrowSourceFilter(catalogs, mediums, [cond('source', code)], 'channel') ?? []);
+    expect(pick('FB')).toEqual(['INBOX']);
+    expect(pick('WEB')).toEqual([]);
   });
 });
