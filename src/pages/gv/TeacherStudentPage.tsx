@@ -66,9 +66,6 @@ function useDashboard(
   });
 }
 
-/** Nhóm con ticket giáo viên «Nhờ liên hệ phụ huynh» (danh mục, migration 728). */
-const CONTACT_PARENT = 'GV_01_10';
-
 /** "2026-11-05" → Date 00:00 giờ máy, cho ô ngày. */
 const dayOf = (iso: string | null) => (iso === null ? null : new Date(`${iso}T00:00:00`));
 
@@ -241,21 +238,13 @@ export function TeacherStudentPage() {
             {[p.class.code, p.student.code, p.branch_name].filter(Boolean).join(' · ')}
           </p>
         </div>
-        <div className="flex flex-wrap gap-2 max-md:w-full">
-          <ButtonLink
-            to={`/gv/ho-tro/tao?class_id=${classId}&student_id=${studentId}`}
-            icon="plus"
-            className="max-md:min-h-11 max-md:w-full max-md:text-[14px]"
-          >
-            Tạo yêu cầu về em này
-          </ButtonLink>
-          <ButtonLink
-            to={`/gv/ho-tro/tao?class_id=${classId}&student_id=${studentId}&nhom_con=${CONTACT_PARENT}`}
-            className="max-md:min-h-11 max-md:w-full max-md:text-[14px]"
-          >
-            Nhờ CSKH liên hệ
-          </ButtonLink>
-        </div>
+        <ButtonLink
+          to={`/gv/ho-tro/tao?class_id=${classId}&student_id=${studentId}`}
+          icon="plus"
+          className="max-md:min-h-11 max-md:w-full max-md:text-[14px]"
+        >
+          Tạo yêu cầu về em này
+        </ButtonLink>
       </div>
       <div className="max-md:[&_[role=tab]]:min-h-11 max-md:[&_[role=tab]]:text-[14px] max-md:[&_section_div]:text-[14px]">
         <Tabs

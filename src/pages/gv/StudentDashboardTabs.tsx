@@ -66,8 +66,7 @@ export function OverviewTab({
   return (
     <div className="flex flex-col gap-4">
       <Alert tone="info" className={PHONE_TEXT}>
-        Giáo viên không thấy học phí, công nợ, số điện thoại hay thông tin liên hệ phụ huynh. Muốn
-        liên hệ phụ huynh, thầy cô bấm «Nhờ CSKH liên hệ», CSKH sẽ gọi và phản hồi qua mục Hỗ trợ.
+        Giáo viên không thấy học phí, công nợ, số điện thoại hay thông tin liên hệ phụ huynh.
       </Alert>
       {stats.own === null && (
         <Alert tone="warning" className={PHONE_TEXT}>
