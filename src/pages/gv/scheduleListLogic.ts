@@ -1,0 +1,95 @@
+// GV2-03 Lịch dạy, kiểu «Danh sách»: hàm thuần cho thứ tự dòng, nhóm theo trạng thái và ô tiến độ. Số và nhãn do máy chủ tính.
+import type { MySession } from './todayLogic';
+
+/** Ba góc nhìn có sẵn (khung GV2-03_danh_sach). */
+export type ListScope = 'tuan' | 'no' | 'chua_xuat';
+
+export const LIST_SCOPES: { value: ListScope; label: string }[] = [
+  { value: 'tuan', label: 'Tuần này' },
+  { value: 'no', label: 'Việc còn nợ' },
+  { value: 'chua_xuat', label: 'Chưa xuất báo cáo lớp' },
+];
+
+/** Mã nhãn máy chủ của «Chưa xuất báo cáo lớp» (app.session_labels). */
+export const NOT_EXPORTED_LABEL = 'CHUA_GUI_PH';
+
+const ORDER = ['QUA_HAN', 'CON_THIEU', 'DANG_DIEN_RA'];
+
+/** Thứ bậc gấp: Quá hạn → Còn thiếu → Đang diễn ra → còn lại (ghi chú khung GV2-03_kanban). */
+function urgency(s: Pick<MySession, 'labels'>): number {
+  const found = ORDER.findIndex((code) => s.labels?.some((l) => l.code === code));
+  return found === -1 ? ORDER.length : found;
+}
+
+/** Xếp việc gấp lên đầu, cùng bậc thì theo ngày rồi giờ. */
+export function listOrder(rows: MySession[]): MySession[] {
+  const key = (s: MySession) => `${s.session_date}T${s.start_time}`;
+  return [...rows].sort((a, b) => urgency(a) - urgency(b) || key(a).localeCompare(key(b)));
+}
+
+/** Nhóm trạng thái cho chip trên điện thoại (thay Kanban). Hàm máy chủ không trả buổi Huỷ nên không có chip Huỷ. */
+export const STATUS_GROUPS: { code: string; label: string }[] = [
+  { code: 'NHAP', label: 'Nháp' },
+  { code: 'DA_CHOT', label: 'Đã chốt' },
+  { code: 'DONE', label: 'Done' },
+];
+
+/** Chip đang chọn: giữ lựa chọn của người dùng; chưa chọn thì «Đã chốt», trống thì nhóm đầu tiên có buổi. */
+export function activeStatus(
+  rows: Pick<MySession, 'status_code'>[],
+  chosen: string | null,
+): string {
+  if (chosen) return chosen;
+  const has = (code: string) => rows.some((s) => s.status_code === code);
+  if (has('DA_CHOT')) return 'DA_CHOT';
+  return STATUS_GROUPS.find((g) => has(g.code))?.code ?? 'DA_CHOT';
+}
+
+export type Ratio = { done: number; total: number } | null;
+
+const ratio = (done?: number, total?: number): Ratio =>
+  done === undefined || total === undefined || total === 0 ? null : { done, total };
+
+/** Các số của một dòng; null là không áp dụng hoặc chưa có số liệu. Cùng cách đếm với danh sách buổi bên CRM. */
+export function sessionNumbers(s: Pick<MySession, 'status_code' | 'progress'>) {
+  const p = s.progress;
+  return {
+    // Có mặt: số em Có mặt hoặc Đi muộn trên số em trong buổi.
+    present: ratio(p?.review_total, p?.attendance_total),
+    attendance: ratio(p?.attendance_done, p?.attendance_total),
+    review: ratio(p?.review_done, p?.review_total),
+    homework: p?.homework_state === 'CAN_CHAM' ? ratio(p.homework_done, p.homework_total) : null,
+    // Phiếu từng em chỉ tính ở buổi Done.
+    exported: s.status_code === 'DONE' ? ratio(p?.exported_done, p?.exported_total) : null,
+  };
+}
+
+export function ratioText(r: Ratio): string {
+  return r ? `${r.done}/${r.total}` : '—';
+}
+
+export type ProgressChip = { key: string; text: string; state: 'done' | 'left' | 'none' };
+
+const chip = (key: string, r: Ratio): ProgressChip => {
+  if (!r) return { key, text: `${key} –`, state: 'none' };
+  return r.done >= r.total
+    ? { key, text: key, state: 'done' }
+    : { key, text: `${key} ${r.done}/${r.total}`, state: 'left' };
+};
+
+/** Dãy «ĐD · ND · NX · BTVN · Phiếu» trên thẻ điện thoại (khung GV2-03_dt_danh_sach_trang_thai); Phiếu chỉ ở buổi Done. */
+export function progressChips(s: Pick<MySession, 'status_code' | 'progress'>): ProgressChip[] {
+  const n = sessionNumbers(s);
+  const content = s.progress?.content_done;
+  return [
+    chip('ĐD', n.attendance),
+    content === undefined
+      ? { key: 'ND', text: 'ND –', state: 'none' }
+      : content
+        ? { key: 'ND', text: 'ND', state: 'done' }
+        : { key: 'ND', text: 'ND thiếu', state: 'left' },
+    chip('NX', n.review),
+    chip('BTVN', n.homework),
+    ...(s.status_code === 'DONE' ? [chip('Phiếu', n.exported)] : []),
+  ];
+}

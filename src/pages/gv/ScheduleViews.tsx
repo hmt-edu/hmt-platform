@@ -1,4 +1,5 @@
 // GV2-03 Lịch dạy: thẻ buổi (điện thoại, danh sách theo ngày) và lưới theo giờ (máy tính). Nhãn và màu do máy chủ tính (app.session_labels).
+import type { ReactNode } from 'react';
 import { Link } from 'react-router';
 import { cn } from '../../ui/cn';
 import { Tag } from '../../ui/Data';
@@ -42,10 +43,16 @@ export function SessionList({
   sessions,
   emptyText,
   withStatus = false,
+  metaOf = timeAndRoom,
+  extra,
 }: {
   sessions: MySession[];
   emptyText: string;
   withStatus?: boolean;
+  /** Dòng đầu thẻ; mặc định giờ và phòng. */
+  metaOf?: (s: MySession) => string;
+  /** Phần thêm ở cuối thẻ (kiểu «Danh sách»: dãy tiến độ). */
+  extra?: (s: MySession) => ReactNode;
 }) {
   if (sessions.length === 0) return <p className="text-caption text-fg-muted">{emptyText}</p>;
   return (
@@ -63,7 +70,7 @@ export function SessionList({
               )}
             >
               <span className="flex min-w-0 flex-1 flex-col gap-1">
-                <span className="text-body tabular text-fg-muted">{timeAndRoom(s)}</span>
+                <span className="text-body tabular text-fg-muted">{metaOf(s)}</span>
                 <span className="font-semibold break-words">{cardTitle(s)}</span>
                 {!status && s.status_code === 'NHAP' && <span className="sr-only">Nháp</span>}
                 {s.my_role === 'TRO_GIANG' && (
@@ -83,6 +90,7 @@ export function SessionList({
                     ))}
                   </span>
                 )}
+                {extra?.(s)}
               </span>
               <Icon name="chevronRight" size={16} />
             </Link>
