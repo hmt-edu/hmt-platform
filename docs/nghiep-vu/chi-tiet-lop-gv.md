@@ -9,7 +9,7 @@ Quyền: Lớp · Xem. Hàm của một lớp còn đòi người gọi được
 | Hàm `app.*` | Trả về |
 |---|---|
 | `teacher_my_classes(gồm lớp đã kết thúc, số dòng, bỏ qua)` | danh sách lớp của tôi: môn, khối, cơ sở, lịch, số buổi Done/tổng, sĩ số, chuyên cần, vai, trạng thái |
-| `teacher_class_student_stats(lớp, từ ngày, đến ngày)` | số cả lớp và từng em đang xếp lớp: chuyên cần, BTVN, điểm nhận xét TB, xu hướng, lý do cần chú ý |
+| `teacher_class_student_stats(lớp, từ ngày, đến ngày)` | số cả lớp và từng em đang xếp lớp: chuyên cần, BTVN, Điểm TB nhận xét, xu hướng, lý do cần chú ý |
 | `teacher_class_homework(lớp, số dòng, bỏ qua, từ ngày, đến ngày)` | từng buổi giao bài, mới trước; bài Nộp sau chưa cập nhật đếm riêng |
 | `teacher_class_review_trend(lớp, số buổi, từ ngày, đến ngày)` | đường điểm 3 nhóm của cả lớp, các buổi gần nhất, cũ trước |
 | `teacher_class_overview` | thêm `grade_name`, `branch_name`, `curriculum_ref` vào `class` |
@@ -22,19 +22,19 @@ Quyền: Lớp · Xem. Hàm của một lớp còn đòi người gọi được
 - BTVN (R-GV-12): tính ở buổi giao; Không áp dụng không tính; Nộp sau chưa cập nhật chưa tính; điểm TB không gộp Không làm thành 0.
 - Điểm nhận xét: ô Đã đánh giá, tiêu chí đang bật, em có mặt (R-GV-04); trung bình theo ô.
 - Số cả lớp dùng cùng công thức, gồm cả em đã rời lớp có dòng ở các buổi trong phạm vi.
-- Giống báo cáo «Lớp học», BTVN và điểm nhận xét **đang tính cả học thử** (chờ chốt).
+- Giống báo cáo «Lớp học», BTVN và điểm nhận xét **có tính cả học thử** (chốt 30/11).
 - «Lời nhắn đã gửi» chỉ có khi em đã được xuất phiếu (R-GV-22). Cờ không chụp nội dung: sửa lời nhắn sau khi xuất thì hiện bản mới.
 - Số cũ của `teacher_class_overview` (chuyên cần, điểm TB từng em) giữ nguyên cách tính cũ, có cả học thử. Màn mới dùng `teacher_class_student_stats`.
-- Chưa có thứ hạng bài kiểm tra (R-GV-13): thuộc phần hồ sơ học sinh, còn chờ chốt xếp theo điểm nào.
+- Chưa có hàm thứ hạng bài kiểm tra: thuộc phần hồ sơ học sinh.
 
-## Xu hướng ↑↓→
+## Xu hướng ↑↓→ (migration 752)
 
-So điểm nhận xét TB của buổi gần nhất có nhận xét với trung bình các buổi có nhận xét ngay trước đó, trong khoảng đang lọc. Chênh từ mức tham số trở lên: `TANG` hoặc `GIAM`; nhỏ hơn: `NGANG`; không có buổi trước: để trống.
+So điểm nhận xét trung bình của N buổi gần nhất với N buổi ngay trước đó, trong khoảng đang lọc (chỉ tính buổi em có điểm; điểm một buổi là trung bình các ô được tính). Đợt trước chưa đủ N buổi thì lấy số buổi đang có; không có buổi nào thì để trống. Mức chênh làm tròn một chữ số thập phân; từ mức tham số trở lên: `TANG` hoặc `GIAM`; nhỏ hơn: `NGANG`. `teacher_class_student_stats` trả `trend` và `trend_diff` (có dấu).
 
-| Tham số (QT-09, nhóm SLA giáo viên, ghi đè theo cơ sở) | Mặc định đề xuất |
+| Tham số (QT-09, nhóm SLA giáo viên, ghi đè theo cơ sở) | Mặc định |
 |---|---|
-| `teacher_trend_review_window` (số buổi so sánh) | 4 |
-| `teacher_trend_review_delta` (mức chênh) | 0,5 |
+| `teacher_trend_review_window` (N, số buổi mỗi đợt) | 5 |
+| `teacher_trend_review_delta` (mức chênh) | 0,1 |
 
 ## Trạng thái lớp và vai
 
