@@ -176,7 +176,7 @@ function ImportForm({
       }),
   });
 
-  // File mẫu: giá trị Source, Channel lấy từ danh mục đang dùng tại lúc tải.
+  // File mẫu: giá trị Channel, Medium lấy từ danh mục đang dùng tại lúc tải.
   const sourceOptions = usableSources(catalogs);
   function downloadTemplate() {
     const sources = sourceOptions.map((s) => ({
@@ -383,10 +383,10 @@ function ImportForm({
               Giá trị mặc định (ô nào trong file để trống thì lấy ở đây)
             </legend>
             <div className="grid gap-3 md:grid-cols-2">
-              <Field label="Source type">
+              <Field label="Source">
                 {() => (
                   <OptionalSelect
-                    label="Source type mặc định"
+                    label="Source mặc định"
                     value={defaults.sourceType}
                     onChange={(v) =>
                       setDefaults((d) => ({ ...d, sourceType: v, source: '', channel: '' }))
@@ -396,29 +396,27 @@ function ImportForm({
                   />
                 )}
               </Field>
-              <Field label="Source">
+              <Field label="Channel">
                 {(f) => (
                   <OptionalSelect
-                    label="Source mặc định"
+                    label="Channel mặc định"
                     value={defaults.source}
                     onChange={(v) => setDefaults((d) => ({ ...d, source: v, channel: '' }))}
                     options={catalogs.childrenOf('SOURCE', 'SOURCE_TYPE', defaults.sourceType)}
-                    placeholder={
-                      defaults.sourceType === '' ? 'Chọn Source type trước' : 'Chưa chọn'
-                    }
+                    placeholder={defaults.sourceType === '' ? 'Chọn Source trước' : 'Chưa chọn'}
                     disabled={defaults.sourceType === ''}
                     {...f}
                   />
                 )}
               </Field>
-              <Field label="Channel">
+              <Field label="Medium">
                 {() => (
                   <OptionalSelect
-                    label="Channel mặc định"
+                    label="Medium mặc định"
                     value={defaults.channel}
                     onChange={(v) => setDefaults((d) => ({ ...d, channel: v }))}
                     options={catalogs.childrenOf('SOURCE_CHANNEL', 'SOURCE', defaults.source)}
-                    placeholder={defaults.source === '' ? 'Chọn Source trước' : 'Chưa chọn'}
+                    placeholder={defaults.source === '' ? 'Chọn Channel trước' : 'Chưa chọn'}
                     disabled={
                       catalogs.childrenOf('SOURCE_CHANNEL', 'SOURCE', defaults.source).length === 0
                     }

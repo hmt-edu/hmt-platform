@@ -374,7 +374,7 @@ const COLUMN_MEANING: Record<string, string> = {
   ma_gv: 'Mã giáo viên',
   ma_lop_cu: 'Mã lớp cũ',
   ma_nv: 'Mã nhân sự',
-  medium: 'Channel trong danh mục nguồn',
+  medium: 'Medium trong danh mục nguồn',
   mon: 'Môn học (trống là Toán)',
   nam_hoc: 'Năm học',
   nam_sinh: 'Năm sinh của học sinh',

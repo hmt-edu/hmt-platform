@@ -52,12 +52,18 @@ export const IMPORT_FIELDS: {
     required: false,
     aliases: ['nam sinh', 'nam sinh hoc sinh', 'birth year'],
   },
-  { key: 'source', label: 'Source', required: false, aliases: ['nguon', 'source', 'nguon lead'] },
   {
-    key: 'channel',
+    key: 'source',
     label: 'Channel',
     required: false,
-    aliases: ['channel', 'medium', 'kenh', 'sub source', 'subsource', 'sub-source', 'kenh nguon'],
+    // «source» giữ làm tên cũ để file mẫu đã tải trước 30/11 vẫn ghép được.
+    aliases: ['channel', 'nguon', 'source', 'nguon lead'],
+  },
+  {
+    key: 'channel',
+    label: 'Medium',
+    required: false,
+    aliases: ['medium', 'kenh', 'sub source', 'subsource', 'sub-source', 'kenh nguon'],
   },
   {
     key: 'need',

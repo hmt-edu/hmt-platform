@@ -18,7 +18,7 @@ describe('config/nhan-tieng-anh-giu-nguyen.json', () => {
       'Sub-stage',
       'Source',
       'Channel',
-      'Source type',
+      'Medium',
       'Assign',
       'Campaign',
       'Time Table',

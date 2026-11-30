@@ -1016,14 +1016,14 @@ function LeadRecordView({ record }: { record: LeadRecord | null }) {
                     </dl>
                     <dl className="flex flex-col">
                       <DetailField
-                        label="Source type"
+                        label="Source"
                         required
                         mode={mode}
                         value={catalogs.name('SOURCE_TYPE', view.source_type_code) ?? ''}
                         error={errors.source_type_code ?? null}
                         editor={
                           <OptionalSelect
-                            label="Source type"
+                            label="Source"
                             value={draft.source_type_code}
                             onChange={(v) => {
                               set('source_type_code', v);
@@ -1037,23 +1037,21 @@ function LeadRecordView({ record }: { record: LeadRecord | null }) {
                         }
                       />
                       <DetailField
-                        label="Source"
+                        label="Channel"
                         required
                         mode={mode}
                         value={catalogs.name('SOURCE', view.source_code) ?? ''}
                         error={errors.source_code ?? null}
                         editor={
                           <OptionalSelect
-                            label="Source"
+                            label="Channel"
                             value={draft.source_code}
                             onChange={(v) =>
                               setDraft((d) => ({ ...d, source_code: v, channel_code: '' }))
                             }
                             options={sourceOptions}
                             placeholder={
-                              draft.source_type_code === ''
-                                ? 'Chọn source type trước'
-                                : 'Chọn source'
+                              draft.source_type_code === '' ? 'Chọn source trước' : 'Chọn channel'
                             }
                             disabled={draft.source_type_code === ''}
                             invalid={Boolean(errors.source_code)}
@@ -1062,19 +1060,19 @@ function LeadRecordView({ record }: { record: LeadRecord | null }) {
                         }
                       />
                       <DetailField
-                        label="Channel"
+                        label="Medium"
                         required={channelOptions.length > 0}
                         mode={mode}
                         value={catalogs.name('SOURCE_CHANNEL', view.channel_code) ?? ''}
                         error={errors.channel_code ?? null}
                         editor={
                           <OptionalSelect
-                            label="Channel"
+                            label="Medium"
                             value={draft.channel_code}
                             onChange={(v) => set('channel_code', v)}
                             options={channelOptions}
                             placeholder={
-                              draft.source_code === '' ? 'Chọn source trước' : 'Chọn channel'
+                              draft.source_code === '' ? 'Chọn channel trước' : 'Chọn medium'
                             }
                             disabled={channelOptions.length === 0}
                             invalid={Boolean(errors.channel_code)}

@@ -138,10 +138,10 @@ export function validateDraft(
   if (draft.student_birth_year.trim() !== '' && !YEAR.test(draft.student_birth_year.trim())) {
     errors.student_birth_year = 'Năm sinh gồm 4 chữ số.';
   }
-  if (draft.source_type_code === '') errors.source_type_code = 'Chọn source type.';
-  if (draft.source_code === '') errors.source_code = 'Chọn source.';
+  if (draft.source_type_code === '') errors.source_type_code = 'Chọn source.';
+  if (draft.source_code === '') errors.source_code = 'Chọn channel.';
   else if (options.channelRequired && draft.channel_code === '') {
-    errors.channel_code = 'Chọn channel.';
+    errors.channel_code = 'Chọn medium.';
   }
   if (options.creating) {
     if (draft.owner_id === '') errors.owner_id = 'Chọn nhân sự phụ trách.';
@@ -211,9 +211,9 @@ export const LEAD_FIELD_LABELS: Record<string, string> = {
   goal: 'Mục tiêu',
   owner_id: 'Nhân sự phụ trách',
   supporter_id: 'Nhân sự hỗ trợ',
-  source_type_code: 'Source type',
-  source_code: 'Source',
-  channel_code: 'Channel',
+  source_type_code: 'Source',
+  source_code: 'Channel',
+  channel_code: 'Medium',
   campaign_id: 'Chiến dịch',
   stage_code: 'Giai đoạn',
   substage_code: 'Sub-stage',

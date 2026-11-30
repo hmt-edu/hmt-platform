@@ -10,7 +10,7 @@ portals: [crm]
 
 Dành cho nhân viên, giáo viên mới. Mỗi thuật ngữ có: **tên trên màn**, nghĩa ngắn, ví dụ, **nơi gặp** (nhóm menu trái của cổng CRM, trừ khi ghi khác). Sắp theo ABC. Ví dụ đều là dữ liệu giả.
 
-Các nhãn tiếng Anh **giữ nguyên trên màn**, không dịch: Filters, Group By, Favorites, Save to Favorites, Stage, Sub-stage, Source, Channel, Source type, Assign, Campaign, Time Table, Done.
+Các nhãn tiếng Anh **giữ nguyên trên màn**, không dịch: Filters, Group By, Favorites, Save to Favorites, Stage, Sub-stage, Source, Channel, Medium, Assign, Campaign, Time Table, Done.
 
 ---
 
@@ -189,9 +189,9 @@ Các nhãn tiếng Anh **giữ nguyên trên màn**, không dịch: Filters, Gro
 - **Ví dụ:** dừng học, giữ số dư để đăng ký môn khác.
 - **Nơi gặp:** hồ sơ phụ huynh, «Kế toán».
 
-### Source / Source type / Channel
-- **Nghĩa:** nơi lead đến từ đâu: **Source type** (loại nguồn: Marketing, Telemarketing, Event, Ban Giám Đốc) → **Source** (nguồn) → **Channel** (kênh). Chọn Source type trước, ô Source chỉ hiện nguồn thuộc loại đó; Source có Channel thì bắt buộc chọn; đổi ô trên thì ô dưới bị xoá.
-- **Ví dụ:** Marketing → Facebook Ads → biểu mẫu.
+### Source / Channel / Medium
+- **Nghĩa:** nơi lead đến từ đâu: **Source** (Marketing, Telemarketing, Event) → **Channel** (ví dụ Facebook Ads, Website, Referral, Ban Giám Đốc) → **Medium** (cách cụ thể trong Channel, ví dụ Inbox, Lead Form). Chọn lần lượt từ trên xuống; Channel có Medium thì bắt buộc chọn Medium; đổi ô trên thì ô dưới bị xoá.
+- **Ví dụ:** Marketing → Facebook Ads → Lead Form.
 - **Nơi gặp:** lead, cơ hội, «Cấu hình».
 
 ### Stage / Sub-stage

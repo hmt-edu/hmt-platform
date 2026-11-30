@@ -27,7 +27,7 @@ describe('tạo cơ hội trực tiếp', () => {
   it('chặn thiếu source type và thiếu channel khi source có channel', () => {
     const errors = validateOppDraft({ ...OK, source_type_code: '' }, { channelRequired: true });
     expect(errors.source_type_code).toBeDefined();
-    expect(errors.channel_code).toBe('Chọn channel.');
+    expect(errors.channel_code).toBe('Chọn medium.');
   });
 
   it('đã điền ô của em mà thiếu tên thì chặn', () => {

@@ -22,7 +22,7 @@ checked: 2026-11-24
 ## Trước khi bắt đầu, kiểm
 - [ ] Ô cơ sở ở thanh trên đúng cơ sở của khách.
 - [ ] Bạn có họ tên phụ huynh và số điện thoại (đủ 10 số, bắt đầu bằng 0).
-- [ ] Bạn biết khách biết đến trung tâm qua đâu (để chọn «Source»).
+- [ ] Bạn biết khách biết đến trung tâm qua đâu (để chọn «Source», «Channel»).
 
 ## Luật cần nhớ (lời thường)
 - Lead mới luôn bắt đầu ở «C1 Data mới». Bạn không chọn giai đoạn lúc tạo; ô «Sub-stage» ghi «Chưa có».
@@ -36,7 +36,7 @@ checked: 2026-11-24
    *Bạn thấy:* số mới thì không có gì hiện thêm. Nếu hiện khung vàng «Số điện thoại này đã có trong hệ thống», dừng lại và làm theo bài «Cảnh báo trùng số điện thoại khi tạo lead».
 3. Điền thêm nếu biết: «Tên học sinh», «Năm sinh» (4 chữ số), «Trường học», «Nhu cầu».
    *Bạn thấy:* các ô nhận chữ; «Tên học sinh» và «Năm sinh» ghi «bắt buộc từ L5» (chưa cần ở lead).
-4. Ở khối «Nguồn và phụ trách»: chọn «Cơ sở», «Nhân sự phụ trách» (có thể chọn «Bạn»), «Source type», rồi «Source» (chỉ hiện nguồn thuộc loại đã chọn). Nếu Source có Channel thì chọn thêm «Channel». «Chiến dịch» chọn nếu có.
+4. Ở khối «Nguồn và phụ trách»: chọn «Cơ sở», «Nhân sự phụ trách» (có thể chọn «Bạn»), «Source», rồi «Channel» (chỉ hiện mục thuộc Source đã chọn). Nếu Channel có Medium thì chọn thêm «Medium». «Chiến dịch» chọn nếu có.
    *Bạn thấy:* ô nào còn thiếu thì viền báo đỏ khi lưu.
    [ẢNH: ts03-ts1-b5]
 5. Bấm **«Lưu»**.
@@ -60,7 +60,7 @@ checked: 2026-11-24
 |---|---|---|
 | «Nhập họ tên phụ huynh.» | ô «Họ tên» trống | điền họ tên |
 | «Số điện thoại cần đủ 10 số, bắt đầu bằng 0.» | số sai dạng | nhập lại, bỏ dấu cách thừa |
-| «Chọn source type.» / «Chọn source.» / «Chọn channel.» | thiếu nguồn | chọn ở khối «Nguồn và phụ trách» |
+| «Chọn source.» / «Chọn channel.» / «Chọn medium.» | thiếu nguồn | chọn ở khối «Nguồn và phụ trách» |
 | «Chọn nhân sự phụ trách.» / «Chọn cơ sở.» | thiếu người hoặc cơ sở | chọn đủ hai ô |
 | «Cơ sở văn phòng (Hội sở) không có lead.» (HMT_CO_SO_VAN_PHONG) | đang chọn cơ sở văn phòng | chọn một cơ sở có học sinh |
 

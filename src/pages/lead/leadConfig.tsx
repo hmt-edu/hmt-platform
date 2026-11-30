@@ -58,18 +58,18 @@ export function buildLeadConfig(
       {
         key: 'source_type',
         defaultVisible: false,
-        label: 'Source type',
+        label: 'Source',
         render: (r) => catalogs.name('SOURCE_TYPE', r.source_type_code) ?? r.source_type_code,
       },
       {
         key: 'source',
-        label: 'Source',
+        label: 'Channel',
         render: (r) => catalogs.name('SOURCE', r.source_code) ?? r.source_code,
       },
       {
         key: 'medium',
         defaultVisible: false,
-        label: 'Channel',
+        label: 'Medium',
         render: (r) =>
           r.channel_code ? (
             (catalogs.name('SOURCE_CHANNEL', r.channel_code) ?? r.channel_code)
@@ -170,14 +170,14 @@ export function buildLeadConfig(
       { key: 'substage', label: 'Sub-stage', type: 'multi', options: withCode('LEAD_SUBSTAGE') },
       {
         key: 'source_type',
-        label: 'Loại nguồn',
+        label: 'Source',
         type: 'multi',
         options: catalogs.options('SOURCE_TYPE'),
       },
-      { key: 'source', label: 'Source', type: 'multi', options: catalogs.options('SOURCE') },
+      { key: 'source', label: 'Channel', type: 'multi', options: catalogs.options('SOURCE') },
       {
         key: 'channel',
-        label: 'Channel',
+        label: 'Medium',
         type: 'multi',
         // Q-127: bộ lọc liệt kê cả kênh đã Ngừng, kèm nhãn (ngừng), để lọc dữ liệu cũ.
         options: catalogs.filterOptions('SOURCE_CHANNEL'),
@@ -219,7 +219,7 @@ export function buildLeadConfig(
     ],
     groupFields: [
       { key: 'stage', label: 'Stage', value: (r) => r.stage_code },
-      { key: 'source', label: 'Source', value: (r) => r.source_code },
+      { key: 'source', label: 'Channel', value: (r) => r.source_code },
       { key: 'owner', label: 'Sale phụ trách', value: (r) => r.owner_id },
     ],
     dateFields: [{ key: 'created', label: 'Ngày tạo' }],

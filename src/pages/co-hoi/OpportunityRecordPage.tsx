@@ -694,7 +694,7 @@ function OpportunityView({ record }: { record: OppRecord }) {
                     </dl>
                     <dl className="flex flex-col">
                       <DetailField
-                        label="Source"
+                        label="Channel"
                         mode="view"
                         value={
                           <>
@@ -708,7 +708,7 @@ function OpportunityView({ record }: { record: OppRecord }) {
                         }
                       />
                       <DetailField
-                        label="Channel"
+                        label="Medium"
                         mode="view"
                         value={catalogs.name('SOURCE_CHANNEL', record.channel_code) ?? ''}
                       />
