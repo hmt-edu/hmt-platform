@@ -83,6 +83,7 @@ export function ListScreen<Row>({
   onRowClick,
   cards,
   hideTitle = false,
+  hideColumns = false,
 }: {
   config: ListConfig<Row>;
   state: ListState;
@@ -112,7 +113,9 @@ export function ListScreen<Row>({
   bulk?: ReactNode;
   kanban?: ReactNode;
   calendar?: ReactNode;
-  emptyMessage?: { title: string; hint: string } | undefined;
+  emptyMessage?:
+    | { title: string; hint: string; action?: { label: string; onClick: () => void } | undefined }
+    | undefined;
   /**
    * Group By ở máy chủ: cây nhóm do màn dựng từ số đếm của máy chủ (nhóm lá tải dòng khi mở). Có thì khung không tự nhóm
    * `rows` ở trình duyệt, mọi nhóm đóng tới khi mở; `rows` chỉ là các dòng đã tải (để chọn tất cả).
@@ -127,6 +130,8 @@ export function ListScreen<Row>({
   cards?: ReactNode;
   /** Màn đã có tiêu đề riêng phía trên (ví dụ Lịch dạy với ba kiểu xem) thì khung không vẽ tiêu đề lần hai. */
   hideTitle?: boolean | undefined;
+  /** Ẩn nút «Cột»: màn đang vẽ thẻ riêng nên chọn cột không đổi gì. */
+  hideColumns?: boolean | undefined;
   /** Dòng làm mờ (bản "Đã gộp": chỉ đọc). */
   rowMuted?: ((row: Row) => boolean) | undefined;
   /** Bấm cả dòng để mở bản ghi (giữ liên kết ở cột tên cho bàn phím, trình đọc màn hình). */
@@ -349,7 +354,7 @@ export function ListScreen<Row>({
               </Button>
             </>
           )}
-          {visibleView === 'list' && (
+          {visibleView === 'list' && !hideColumns && (
             <PanelHost
               sheet={sheet}
               open={open === 'cols'}
@@ -575,6 +580,10 @@ export function ListScreen<Row>({
               actions={
                 chips.length > 0 ? (
                   <Button onClick={() => onStateChange(clearFilters(state))}>Xoá bộ lọc</Button>
+                ) : !parent && emptyMessage?.action ? (
+                  <Button variant="primary" onClick={emptyMessage.action.onClick}>
+                    {emptyMessage.action.label}
+                  </Button>
                 ) : undefined
               }
             >

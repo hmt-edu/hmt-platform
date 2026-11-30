@@ -17,10 +17,12 @@ const row = (id: string, code: string, can_open: boolean) => ({
   can_open,
 });
 
+vi.mock('./useCatalogOptions', () => ({ useCatalogOptions: () => [] }));
 vi.mock('./useTicketPriorities', () => ({ useTicketPriorityNames: () => (c: string) => c }));
 vi.mock('../../lib/db', async (original) => ({
   ...(await original<typeof import('../../lib/db')>()),
   useDb: () => ({}),
+  useIntSetting: () => 50,
   rpc: () =>
     Promise.resolve({
       total: 2,

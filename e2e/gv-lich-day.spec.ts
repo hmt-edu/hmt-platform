@@ -43,9 +43,10 @@ test('GV2-03: điện thoại có Ngày và Tuần, không có Tháng; Tuần li
   await loginStaff(page, 'gv.cs5');
   await expect(page).toHaveURL(/\/gv$/);
   await page.goto('/gv/lich');
-  const modes = page.getByRole('group', { name: 'Kiểu xem' });
-  await expect(modes.getByRole('button', { name: 'Kanban' })).toHaveCount(0);
-  const views = page.getByRole('group', { name: 'Khoảng lịch' });
+  const views = page.getByRole('group', { name: 'Kiểu xem' });
+  await expect(views.getByRole('button', { name: 'Kanban' })).toHaveCount(0);
+  await expect(views.getByRole('button', { name: 'Danh sách' })).toBeVisible();
+  await expect(page.getByRole('group', { name: 'Khoảng lịch' })).toHaveCount(0);
   await expect(views.getByRole('button', { name: 'Ngày' })).toHaveAttribute('aria-pressed', 'true');
   await expect(views.getByRole('button', { name: 'Tháng' })).toHaveCount(0);
   await expect(page.locator(link(seed.chot))).toContainText(/Đã chốt/);

@@ -268,7 +268,7 @@ export const CRM_MENU: MenuGroup[] = [
     entries: [
       {
         code: 'CS-01',
-        label: 'Ticket',
+        label: 'Tất cả ticket',
         slug: 'ticket',
         requires: can('TICKET'),
         stage: '',

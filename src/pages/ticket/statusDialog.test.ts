@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { statusDialogSpec } from './statusDialog';
+import { reopenIntro, statusBanner, statusDialogSpec } from './statusDialog';
 
 const base = { from: 'DANG_XU_LY', to: 'DA_XU_LY', ticketType: 'DN' as const, businessType: null };
 
@@ -40,6 +40,53 @@ describe('hộp thoại đổi trạng thái (CSN-04)', () => {
     expect(s.noteRequired).toBe(true);
     expect(s.confirmLabel).toBe('Xác nhận khách huỷ');
     expect(s.hint).toBe('Bắt buộc. Ghi vào nhật ký ticket.');
-    expect(statusDialogSpec({ ...base, to: 'DA_HUY' }).title).toBeNull();
+    expect(statusDialogSpec({ ...base, to: 'DA_HUY' }).title).toBe('Huỷ ticket');
+  });
+  it('huỷ, làm tay: câu đầu theo canvas, gợi ý ô ghi nhật ký', () => {
+    const huy = statusDialogSpec({ ...base, to: 'DA_HUY' });
+    expect(huy.intro).toBe(
+      'Ticket không xoá được, chỉ chuyển sang Huỷ. Không mở lại được sau khi Huỷ.',
+    );
+    expect(huy.hint).toBe('Bắt buộc. Ghi vào nhật ký ticket.');
+    const tay = statusDialogSpec({ ...base, to: 'DA_DONG', businessType: 'BAO_LUU' });
+    expect(tay.intro).toMatch(/^Phiếu nghiệp vụ chưa làm trong hệ thống. Ticket sẽ đóng/);
+    expect(tay.hint).toBe('Bắt buộc. Ghi vào nhật ký ticket.');
+  });
+  it('mở lại: câu có ngày đóng, hạn mở lại và số ngày từ tham số', () => {
+    const s = statusDialogSpec({
+      ...base,
+      from: 'DA_DONG',
+      to: 'DANG_XU_LY',
+      closedAt: '2026-11-02T03:00:00Z',
+      reopenDays: 7,
+    });
+    expect(s.intro).toBe(
+      'Ticket đóng 02/11, còn mở lại được đến hết 09/11 (7 ngày). Ticket quay về Đang xử lý.',
+    );
+    expect(reopenIntro(null, 7)).toBe('Ticket quay về Đang xử lý.');
+  });
+});
+
+describe('dải câu trạng thái hồ sơ ticket (CSN03_cho_dong, CSN03_da_dong)', () => {
+  it('chờ đóng: số ngày từ tham số, nhắc ticket không tự đóng', () => {
+    expect(
+      statusBanner({ status_code: 'DA_XU_LY', sla_state: 'CHO_DONG', closed_at: null }, 3, 7),
+    ).toBe(
+      'Đã xử lý hơn 3 ngày, đang chờ đóng. Ticket không tự đóng, người xử lý kiểm lại rồi bấm Đóng ticket.',
+    );
+  });
+  it('đã đóng: ngày đóng và hạn mở lại', () => {
+    expect(
+      statusBanner(
+        { status_code: 'DA_DONG', sla_state: 'KHONG', closed_at: '2026-11-02T03:00:00Z' },
+        3,
+        7,
+      ),
+    ).toBe('Ticket đã đóng 02/11. Mở lại được trong 7 ngày, đến hết 09/11. Không xoá, chỉ Huỷ.');
+  });
+  it('bước khác: không hiện', () => {
+    expect(
+      statusBanner({ status_code: 'DANG_XU_LY', sla_state: 'KHONG', closed_at: null }, 3, 7),
+    ).toBeNull();
   });
 });

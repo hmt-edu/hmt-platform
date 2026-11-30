@@ -78,7 +78,14 @@ export function TeacherTicketDetailPage() {
             ? 'Không mở được yêu cầu này'
             : 'Không tải được yêu cầu'
         }
-        actions={<ButtonLink to="/gv/ho-tro">Về Hỗ trợ</ButtonLink>}
+        actions={
+          <>
+            {error.code !== 'HMT_KHONG_TIM_THAY' && (
+              <Button onClick={() => void query.refetch()}>Thử lại</Button>
+            )}
+            <ButtonLink to="/gv/ho-tro">Về Hỗ trợ</ButtonLink>
+          </>
+        }
       >
         {error.code === 'HMT_KHONG_TIM_THAY'
           ? 'Thầy cô chỉ mở được yêu cầu mình tạo hoặc được giao. Yêu cầu do người khác tạo trên lớp của thầy cô chỉ xem tóm tắt ở danh sách.'

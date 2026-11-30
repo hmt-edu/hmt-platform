@@ -27,10 +27,10 @@ import {
   classListConfig,
   classListParams,
   groupByOf,
-  singleChoice,
   type ClassListResult,
   type ClassListRow,
 } from './classesList';
+import { singleChoice } from './listChoice';
 import { useCatalogOptions } from './useCatalogOptions';
 import { GvForbidden } from './GvForbidden';
 import { isForbidden } from './forbidden';
@@ -164,6 +164,7 @@ export function TeacherClassesPage() {
       }
       groupsOpenByDefault
       cards={narrow && rows.length > 0 && !loading ? <ClassCards rows={rows} /> : undefined}
+      hideColumns={narrow}
       kanban={
         <KanbanBoard
           readOnly

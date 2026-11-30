@@ -46,6 +46,7 @@ type View = CalendarView | Exclude<Mode, 'lich'>;
 
 const MODE_NAMES: Record<Mode, string> = { lich: 'Lịch', ds: 'Danh sách', kanban: 'Kanban' };
 const CALENDAR_NAMES: Record<CalendarView, string> = { ngay: 'Ngày', tuan: 'Tuần', thang: 'Tháng' };
+const PHONE_VIEWS = ['ngay', 'tuan', 'ds'] as const;
 
 export function TeacherSchedulePage() {
   const supabase = useDb();
@@ -90,32 +91,60 @@ export function TeacherSchedulePage() {
         <ButtonLink to={DEBT_PATH}>Việc còn nợ</ButtonLink>
       </div>
       <div className="flex flex-wrap items-center gap-2">
-        <Tag>Chỉ buổi của tôi</Tag>
-        <div role="group" aria-label="Kiểu xem" className="flex gap-1">
-          {modes.map((m) => (
-            <Button
-              key={m}
-              variant={mode === m ? 'primary' : 'secondary'}
-              aria-pressed={mode === m}
-              onClick={() => setMode(m)}
-            >
-              {MODE_NAMES[m]}
-            </Button>
-          ))}
-        </div>
-        {mode === 'lich' && (
-          <div role="group" aria-label="Khoảng lịch" className="flex gap-1">
-            {calendars.map((v) => (
+        {narrow ? (
+          // Khung điện thoại (GV2-03_dt_lich_ngay): một dải ba nút bằng nhau «Ngày | Tuần | Danh sách».
+          <div
+            role="group"
+            aria-label="Kiểu xem"
+            className="grid w-full grid-cols-3 gap-1 *:min-h-target"
+          >
+            {PHONE_VIEWS.map((v) => (
               <Button
                 key={v}
-                variant={calendar === v ? 'primary' : 'secondary'}
-                aria-pressed={calendar === v}
-                onClick={() => setCalendar(v)}
+                variant={view === v ? 'primary' : 'secondary'}
+                aria-pressed={view === v}
+                onClick={() => {
+                  if (v === 'ds') setMode('ds');
+                  else {
+                    setMode('lich');
+                    setCalendar(v);
+                  }
+                }}
               >
-                {CALENDAR_NAMES[v]}
+                {v === 'ds' ? MODE_NAMES.ds : CALENDAR_NAMES[v]}
               </Button>
             ))}
           </div>
+        ) : (
+          <>
+            <Tag>Chỉ buổi của tôi</Tag>
+            <div role="group" aria-label="Kiểu xem" className="flex gap-1">
+              {modes.map((m) => (
+                <Button
+                  key={m}
+                  variant={mode === m ? 'primary' : 'secondary'}
+                  aria-pressed={mode === m}
+                  onClick={() => setMode(m)}
+                >
+                  {MODE_NAMES[m]}
+                </Button>
+              ))}
+            </div>
+            {mode === 'lich' && (
+              <div role="group" aria-label="Khoảng lịch" className="flex gap-1">
+                {calendars.map((v) => (
+                  <Button
+                    key={v}
+                    variant={calendar === v ? 'primary' : 'secondary'}
+                    aria-pressed={calendar === v}
+                    onClick={() => setCalendar(v)}
+                  >
+                    {CALENDAR_NAMES[v]}
+                  </Button>
+                ))}
+              </div>
+            )}
+          </>
         )}
         {!monthly ? (
           <>
