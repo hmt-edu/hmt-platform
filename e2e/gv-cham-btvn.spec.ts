@@ -352,6 +352,11 @@ test('GV2-01: ngăn kéo từng em: thiếu tiêu chí thì tô lỗi và chưa 
   const drawer = page.getByRole('dialog', { name: /Em giả E2E An/ });
   await expect(drawer).toBeVisible();
   await expectAccessible(page);
+  // Khung GV2-01_ngan_keo: so với trung bình các buổi trước và BTVN buổi trước (mig 767 trả mã lớp cho đầu màn).
+  await expect(
+    drawer.getByRole('heading', { name: /So với trung bình \d+ buổi trước/ }),
+  ).toBeVisible();
+  await expect(drawer.getByRole('heading', { name: 'BTVN buổi trước' })).toBeVisible();
 
   const next = drawer.getByRole('button', { name: 'Lưu & sang em tiếp' });
   await next.click();

@@ -15,7 +15,7 @@ import { useToast } from '../../ui/toastContext';
 import { AttendanceDialogs } from './AttendanceDialogs';
 import { ClassReportExport } from './ClassReportExport';
 import { sessionExportKey } from './classReport';
-import { countMarked } from './attendanceLogic';
+import { countMarked, effectiveStatus } from './attendanceLogic';
 import { CompleteDialog } from './CompleteDialog';
 import { ContentConflictDialog } from './ContentConflictDialog';
 import { MissingAlert } from './MissingAlert';
@@ -165,6 +165,19 @@ function SessionView({ overview, reload }: { overview: SessionOverview; reload: 
   const steps = buildSteps(overview);
   const stateOf = (key: string) => steps.find((s) => s.key === key)?.state;
   const dirty = content.dirty || attendance.dirty;
+  const drawerStudent = sheet.data?.students.find((s) => s.student_id === reviewing);
+  const drawerAttendance =
+    sheet.data && drawerStudent
+      ? {
+          statuses: sheet.data.statuses,
+          value: effectiveStatus(drawerStudent, attendance.draft),
+          changed: attendance.dirty,
+          disabled: done,
+          saving: attendance.saving,
+          onChoose: (code: string | null) => attendance.choose(drawerStudent, code),
+          onSave: () => void attendance.save(),
+        }
+      : null;
   const saving = content.saving || attendance.saving;
 
   /** Lưu nhận xét có thể làm buổi Done ngay, khi đó phần đang sửa trên trang bị từ chối: phải lưu trang trước. */
@@ -427,6 +440,8 @@ function SessionView({ overview, reload }: { overview: SessionOverview; reload: 
           studentId={reviewing}
           onSelect={setReviewing}
           onClose={() => setReviewing(null)}
+          classId={overview.class_id ?? null}
+          attendance={drawerAttendance}
         />
       )}
     </div>
