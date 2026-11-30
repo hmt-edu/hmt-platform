@@ -96,8 +96,8 @@ test('GV-14: từ Lớp mở Ticket; form trắng báo lỗi; tạo ticket Học
   await loginStaffUntil(page, 'gv.cs5', /\/gv$/);
   await page.goto('/gv/lop');
   await page.getByRole('link', { name: 'Ticket của lớp tôi' }).click();
-  await expect(page.getByRole('heading', { level: 1, name: 'Ticket của lớp tôi' })).toBeVisible();
-  await page.getByRole('link', { name: 'Tạo ticket' }).first().click();
+  await expect(page.getByRole('heading', { level: 1, name: 'Hỗ trợ' })).toBeVisible();
+  await page.getByRole('link', { name: 'Tạo yêu cầu' }).first().click();
   await expect(page.getByRole('heading', { level: 1, name: 'Tạo ticket' })).toBeVisible();
   await page.getByRole('button', { name: 'Tạo ticket' }).click();
   await expect(page.getByText('Chọn nhóm.')).toBeVisible();
@@ -124,9 +124,12 @@ test('GV-14: từ Lớp mở Ticket; form trắng báo lỗi; tạo ticket Học
   await page.getByLabel('Mô tả').fill('Em nghỉ ba buổi liền không báo trước.');
   await page.getByRole('button', { name: 'Tạo ticket' }).click();
   await expect(page).toHaveURL(/\/gv\/ho-tro$/);
-  const item = page.getByRole('listitem').filter({ hasText: `Nghỉ nhiều ${TAG}` });
+  const item = page
+    .getByRole('table', { name: 'Yêu cầu hỗ trợ' })
+    .getByRole('row')
+    .filter({ hasText: `Nghỉ nhiều ${TAG}` });
   await expect(item).toBeVisible();
-  await expect(item).toContainText('Ticket giáo viên');
+  await expect(item).toContainText('Học sinh › Nghỉ nhiều');
   await expect(item).toContainText(classCode);
   await expect(item).toContainText(STUDENT);
   await expect(item).toContainText('Mới');
