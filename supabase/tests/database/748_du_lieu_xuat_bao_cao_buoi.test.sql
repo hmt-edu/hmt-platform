@@ -1,5 +1,5 @@
 -- C-30-18 (migration 748): app.session_export_data, dữ liệu xuất báo cáo lớp và phiếu từng em (khung GV2-02). Phần dựng chép từ bài 745. Dữ liệu giả.
--- Luật: R-GV-22 (nội dung xuất), R-GV-21 (nhận xét chung), R-GV-04 (em vắng không tính điểm, chỉ ghi trạng thái), R-GV-12 (BTVN buổi trước).
+-- Luật: quyền xuất (anh chốt 30/11 12:46), R-GV-22 (nội dung xuất), R-GV-21 (nhận xét chung), R-GV-04 (em vắng không tính điểm, chỉ ghi trạng thái), R-GV-12 (BTVN buổi trước).
 -- Buổi 3 của lớp p: em a có mặt (mức 2), em b đi muộn (mức 4), em c đã được chấm mức 5 rồi đổi sang Vắng có phép (không tính).
 begin;
 create extension if not exists pgtap with schema extensions;
@@ -234,14 +234,30 @@ select pg_temp.sudo($$update app.session_attendance set is_active = false where 
 select is(pg_temp.em(pg_temp.s('p', 3), 2), null, 'Em bị loại khỏi danh sách buổi: không có trong báo cáo');
 
 -- ================= Quyền =================
+-- Anh chốt 30/11 12:46: CSKH, Quản lý cơ sở, Admin xuất thay giáo viên; vai khác bị chặn (đọc dữ liệu và cả hai cờ xuất).
 select pg_temp.claims(pg_temp.uid('bm1'), 'aal1');
-select ok(pg_temp.x(pg_temp.s('p', 3)) ? 'students', 'Quản lý cùng cơ sở đọc được (CSKH xuất thay)');
+select ok(pg_temp.x(pg_temp.s('p', 3)) ? 'students', 'Quản lý cơ sở đọc được dữ liệu xuất');
+select is((app.mark_class_report_exported(pg_temp.s('p', 3)) ->> 'export_count')::int, 2, 'Quản lý cơ sở ghi được cờ báo cáo lớp');
+select pg_temp.claims(pg_temp.uid('cskh1'), 'aal1');
+select ok(pg_temp.x(pg_temp.s('p', 3)) ? 'students', 'CSKH đọc được dữ liệu xuất');
+select is((app.mark_class_report_exported(pg_temp.s('p', 3)) ->> 'exported_by')::uuid, pg_temp.uid('cskh1'), 'CSKH xuất thay: cờ ghi tên CSKH');
+select is(pg_temp.err($$select app.set_review_exported(pg_temp.s('p', 3), pg_temp.st(1), true)$$), null, 'CSKH đặt được dấu Đã xuất phiếu em');
+select pg_temp.claims(pg_temp.uid('admin'), 'aal2');
+select ok(pg_temp.x(pg_temp.s('p', 3)) ? 'students', 'Admin đọc được dữ liệu xuất');
+select is(pg_temp.err($$select app.mark_class_report_exported(pg_temp.s('p', 3))$$), null, 'Admin ghi được cờ báo cáo lớp');
+select pg_temp.claims(pg_temp.uid('gv1'), 'aal1');
+select is(pg_temp.err($$select app.set_review_exported(pg_temp.s('p', 3), pg_temp.st(1), true)$$), null, 'Giáo viên của buổi đặt được dấu Đã xuất phiếu em');
+select pg_temp.claims(pg_temp.uid('sales1'), 'aal1');
+select is(pg_temp.err($$select app.session_export_data(pg_temp.s('p', 3))$$), 'HMT_KHONG_CO_QUYEN', 'Chặn: Sales (có Điểm danh · Xem) không đọc dữ liệu xuất');
+select is(pg_temp.err($$select app.mark_class_report_exported(pg_temp.s('p', 3))$$), 'HMT_KHONG_CO_QUYEN', 'Chặn: Sales không ghi cờ báo cáo lớp');
+select is(pg_temp.err($$select app.set_review_exported(pg_temp.s('p', 3), pg_temp.st(1), true)$$), 'HMT_KHONG_CO_QUYEN', 'Chặn: Sales không đặt dấu Đã xuất phiếu em');
 select pg_temp.claims(pg_temp.uid('bm5'), 'aal1');
 select is(pg_temp.err($$select app.session_export_data(pg_temp.s('p', 3))$$), 'HMT_KHONG_CO_QUYEN', 'Chặn: quản lý cơ sở khác');
 select pg_temp.claims(pg_temp.uid('gv2'), 'aal1');
 select is(pg_temp.err($$select app.session_export_data(pg_temp.s('p', 3))$$), 'HMT_KHONG_CO_QUYEN', 'Chặn: giáo viên không dạy buổi');
 select is(pg_temp.err($$select app.session_export_data(gen_random_uuid())$$), 'HMT_KHONG_TIM_THAY', 'Chặn: buổi không tồn tại');
 select is(pg_temp.err($$select app.session_export_students(pg_temp.s('p', 3), null, 4)$$), '42501', 'Chặn: hàm con nội bộ không gọi thẳng được');
+select is(pg_temp.err($$select app.assert_session_export_access(pg_temp.s('p', 3))$$), '42501', 'Chặn: hàm kiểm quyền nội bộ không gọi thẳng được');
 reset role;
 set local role anon;
 select is(pg_temp.err($$select app.session_export_data(gen_random_uuid())$$), '42501', 'Chặn: chưa đăng nhập');

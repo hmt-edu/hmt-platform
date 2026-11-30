@@ -7,6 +7,31 @@
 -- «So với N buổi trước» = trung bình các TB từng buổi, cùng cách mũi tên xu hướng ở migration 745.
 -- Phiếu em KHÔNG in TB nhóm, Điểm TB (R-GV-22 không liệt kê) — hàm vẫn trả số, giao diện quyết định in hay không (cờ ở giao diện, không đổi DB).
 
+-- ---------------------------------------------------------------------------
+-- Quyền xuất (anh chốt 30/11 12:46): giáo viên, trợ giảng của buổi; CSKH, Quản lý cơ sở, Admin xuất thay. Vai khác (kể cả vai có
+-- Điểm danh · Xem như Sales) bị chặn. Phạm vi cơ sở vẫn theo Điểm danh · Xem (app.assert_session_access). Admin cần MFA (has_role_or_admin).
+-- Dùng chung cho đọc dữ liệu xuất và hai hàm ghi cờ xuất (báo cáo lớp, phiếu từng em) để ba chỗ không lệch.
+-- ---------------------------------------------------------------------------
+create or replace function app.assert_session_export_access(p_session_id uuid)
+returns app.class_session
+language plpgsql
+stable
+security definer
+set search_path = ''
+as $$
+declare
+  s app.class_session;
+begin
+  s := app.assert_session_access(p_session_id, 'ATTENDANCE', 'XEM');
+  if (select auth.uid()) is distinct from s.teacher_id and (select auth.uid()) is distinct from s.assistant_id
+     and not app.has_role_or_admin(array['CSKH', 'BRANCH_MANAGER']) then
+    perform app.raise_error('HMT_KHONG_CO_QUYEN', 'Chỉ giáo viên, trợ giảng của buổi, CSKH, Quản lý cơ sở hoặc Admin được xuất báo cáo, phiếu nhận xét.');
+  end if;
+  return s;
+end;
+$$;
+revoke execute on function app.assert_session_export_access(uuid) from public, anon, authenticated;
+
 -- app.session_export_students(buổi, buổi trước, số buổi so sánh): phần «students» của app.session_export_data (nội bộ, nơi gọi đã kiểm quyền).
 -- Luật từng em: R-GV-04 em vắng chỉ ghi trạng thái; số nhận xét qua app.session_review_facts (745); BTVN buổi trước theo homework_result của
 -- bài giao ở buổi trước (R-GV-12), em vắng lúc giao bài thì không có dòng (null).
@@ -87,8 +112,7 @@ revoke execute on function app.session_export_students(uuid, uuid, integer) from
 --              scores{criterion_id: mức}, group_avg{nhóm: TB}, review_avg, prev_avg, prev_count, prev_homework{status_code, status_name, score}|null}]
 --   Em vắng (present = false): scores, group_avg, review_avg, prev_avg, lời nhắn là null/rỗng (R-GV-04: chỉ ghi trạng thái).
 --   prev_avg: TB của TB từng buổi trong tối đa trend_window buổi gần nhất TRƯỚC buổi này mà em có ô được tính (cùng cách mũi tên xu hướng 745).
--- Ai gọi: như xuất phiếu (app.set_review_exported, app.mark_class_report_exported): giáo viên, trợ giảng của buổi; vận hành có Điểm danh · Xem
--- trong phạm vi buổi. Hàm chỉ đọc, không ghi cờ; giao diện xuất xong gọi mark_class_report_exported / set_review_exported.
+-- Ai gọi: app.assert_session_export_access (giáo viên, trợ giảng của buổi; CSKH, Quản lý cơ sở, Admin trong phạm vi buổi). Hàm chỉ đọc, không ghi cờ; giao diện xuất xong gọi mark_class_report_exported / set_review_exported.
 create or replace function app.session_export_data(p_session_id uuid)
 returns jsonb
 language plpgsql
@@ -102,7 +126,7 @@ declare
   v_prev app.class_session;
   v_window integer;
 begin
-  s := app.assert_session_access(p_session_id, 'ATTENDANCE', 'XEM');
+  s := app.assert_session_export_access(p_session_id);
   select * into c from app.class where id = s.class_id;
   v_prev := app.previous_session(s.id);
   v_window := app.get_setting_int('teacher_trend_review_window', s.branch_id)::integer;
@@ -161,3 +185,64 @@ $$;
 comment on function app.session_export_data(uuid) is 'Dữ liệu xuất báo cáo lớp và phiếu từng em của một buổi (khung GV2-02, R-GV-22). Chỉ đọc; số nhận xét qua app.session_review_facts.';
 revoke execute on function app.session_export_data(uuid) from public, anon, authenticated;
 grant execute on function app.session_export_data(uuid) to authenticated;
+
+-- ---------------------------------------------------------------------------
+-- Hai hàm ghi cờ xuất: chép nguyên bản (731, 727), chỉ đổi dòng kiểm quyền sang app.assert_session_export_access.
+-- ---------------------------------------------------------------------------
+-- app.mark_class_report_exported(buổi): xem migration 731.
+create or replace function app.mark_class_report_exported(p_session_id uuid)
+returns jsonb
+language plpgsql
+security definer
+set search_path = ''
+as $$
+declare
+  s app.class_session;
+  v_me uuid := (select auth.uid());
+  v_now timestamptz := now();
+  r app.session_class_report;
+begin
+  s := app.assert_session_export_access(p_session_id);
+  -- Cờ này quyết hạn «Chưa gửi PH» (R-GV-22): chỉ nhận buổi Đã chốt hoặc Done và đã tới giờ bắt đầu (giờ Việt Nam).
+  if s.status_code not in ('DA_CHOT', 'DONE') then
+    perform app.raise_error('HMT_BUOI_CHUA_XUAT_DUOC', 'Chỉ xuất báo cáo lớp cho buổi đã chốt hoặc đã hoàn tất.');
+  end if;
+  if (s.session_date + s.start_time) > (v_now at time zone 'Asia/Ho_Chi_Minh') then
+    perform app.raise_error('HMT_BUOI_CHUA_XUAT_DUOC', 'Buổi chưa tới giờ học nên chưa xuất báo cáo lớp.');
+  end if;
+  insert into app.session_class_report_export (session_id, branch_id, exported_by, exported_at)
+  values (s.id, s.branch_id, v_me, v_now);
+  insert into app.session_class_report (session_id, branch_id, last_exported_by, last_exported_at)
+  values (s.id, s.branch_id, v_me, v_now)
+  on conflict (session_id) do update
+     set last_exported_by = excluded.last_exported_by, last_exported_at = excluded.last_exported_at,
+         export_count = app.session_class_report.export_count + 1
+  returning * into r;
+  return jsonb_build_object('session_id', r.session_id, 'exported_at', r.last_exported_at, 'exported_by', r.last_exported_by,
+                            'exported_by_name', app.staff_display_name(r.last_exported_by), 'export_count', r.export_count);
+end;
+$$;
+
+-- app.set_review_exported(buổi, em, bật/tắt): xem migration 727 (R-V2-38: chỉ giữ lần gần nhất, ghi người xuất).
+create or replace function app.set_review_exported(p_session_id uuid, p_student_id uuid, p_exported boolean)
+returns void
+language plpgsql
+security definer
+set search_path = ''
+as $$
+declare
+  s app.class_session;
+  v_att uuid;
+  v_on boolean := coalesce(p_exported, false);
+begin
+  s := app.assert_session_export_access(p_session_id);
+  select id into v_att from app.session_attendance where session_id = p_session_id and student_id = p_student_id and is_active;
+  if v_att is null then
+    perform app.raise_error('HMT_EM_KHONG_TRONG_DANH_SACH', 'Em không nằm trong danh sách buổi này.');
+  end if;
+  -- Luật BA 11: cờ ghi tên người xuất (CSKH xuất thay được); R-V2-38: chỉ giữ lần gần nhất.
+  insert into app.session_student_review (attendance_id, session_id, branch_id, exported, exported_by, exported_at)
+  values (v_att, p_session_id, s.branch_id, v_on, case when v_on then auth.uid() end, case when v_on then now() end)
+  on conflict (attendance_id) do update set exported = excluded.exported, exported_by = excluded.exported_by, exported_at = excluded.exported_at;
+end;
+$$;
