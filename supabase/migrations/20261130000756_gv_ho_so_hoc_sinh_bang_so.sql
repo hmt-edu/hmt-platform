@@ -165,6 +165,7 @@ as $$
    where es.session_id = p_session_id and es.graded;
 $$;
 
+-- Bài kiểm tra là buổi dùng form điểm (app.session_is_exam, mig 305): gồm kiểm tra thường, giữa kỳ, cuối kỳ.
 -- Danh sách bài kiểm tra của em, cũ trước. TB lớp và thứ hạng không tính học thử. R-GV-13 (30/11): giáo viên thấy thứ hạng trong lớp
 -- mình, KHÔNG thấy tên hay điểm của em khác. Đồng điểm thì đồng hạng.
 create or replace function app.student_exam_rows(p_student_id uuid, p_ids uuid[])
@@ -194,7 +195,7 @@ as $$
     left join lateral (select * from app.session_exam_graded(s.id) g where g.student_id = p_student_id) o on true
     cross join lateral (select avg(g.total_score) as class_avg, count(*) as graded_count
                           from app.session_exam_graded(s.id) g where not g.is_trial) k
-   where s.id = any (p_ids) and s.type_code = 'KIEM_TRA';
+   where s.id = any (p_ids) and app.session_is_exam(s);
 $$;
 
 -- Phổ điểm của một bài theo năm khoảng của khung GV2-05 (thang 10): chỉ đếm số em, không trả tên. Không tính học thử.

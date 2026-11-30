@@ -287,6 +287,13 @@ select pg_temp.sudo($$update app.session_attendance set is_trial = true where se
 select is(pg_temp.ex(1, 2) ->> 'rank', '1', 'Học thử không vào xếp hạng');
 select is(pg_temp.ex(2, 2) ->> 'rank', null, 'Em học thử không có hạng');
 
+-- RS-30-44 (1): bài kiểm tra nhận theo form điểm (app.session_is_exam), nên gồm cả giữa kỳ, cuối kỳ (mig 305).
+select pg_temp.sudo($$update app.class_session set type_code = 'KT_GIUA_KY' where id = pg_temp.s('p', 2)$$);
+select is(pg_temp.ex(1, 2) ->> 'session_id', pg_temp.s('p', 2)::text, 'Bài kiểm tra giữa kỳ có trong danh sách');
+select pg_temp.sudo($$update app.class_session set type_code = 'KT_CUOI_KY' where id = pg_temp.s('p', 3)$$);
+select is(pg_temp.ex(1, 3) ->> 'session_id', pg_temp.s('p', 3)::text, 'Bài kiểm tra cuối kỳ có trong danh sách');
+select is(jsonb_array_length(pg_temp.d(1) -> 'exams' -> 'rows'), 2, 'Buổi thường (form 9 tiêu chí) không tính là bài kiểm tra');
+
 -- ================= Lời nhắn =================
 select is(jsonb_array_length(pg_temp.d(1) -> 'messages'), 2, 'Chỉ buổi đã xuất phiếu (R-GV-22)');
 select is(pg_temp.d(1) -> 'messages' -> 0 ->> 'exported_by_name', 'Giả cskh1', 'Mới trước, có tên người xuất');
