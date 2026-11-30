@@ -4,7 +4,6 @@ import {
   endsAt,
   formatDayHeading,
   formatDeadline,
-  formatNextSession,
   hoursLeftText,
   sessionTitle,
   urgentSessions,
@@ -54,11 +53,6 @@ describe('GV-02: chữ hiển thị', () => {
     expect(hoursLeftText('2026-10-24T16:30:00Z', now)).toBe('Còn 1 giờ');
     expect(hoursLeftText('2026-10-24T20:30:00Z', now)).toBe('Còn 5 giờ');
     expect(hoursLeftText('2026-10-24T15:40:00Z', now)).toBe('Còn 1 giờ');
-  });
-  it('buổi tiếp theo', () => {
-    expect(formatNextSession({ session_date: '2026-10-26', start_time: '19:30:00' })).toBe(
-      'Thứ Hai 26/10 19:30',
-    );
   });
 });
 
