@@ -133,7 +133,8 @@ test('GV2-02: xuất báo cáo lớp dạng ảnh, ghi cờ buổi Đã xuất b
   expect((await download).suggestedFilename()).toMatch(
     /^bao-cao-lop_E2EGV202-(MT|DT)_\d{4}-\d{2}-\d{2}\.png$/,
   );
-  await expect(page.getByText('Đã xuất báo cáo lớp')).toBeVisible();
+  // Thông báo (vùng đọc màn hình ghi «Thông báo …»); trang Buổi có thể có nhãn cùng chữ nên không khớp chữ trần.
+  await expect(page.getByText('Thông báo Đã xuất báo cáo lớp')).toHaveCount(1);
   await expect(dialog).toBeHidden();
   const flag = await withDb(
     async (db) =>
