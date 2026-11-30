@@ -92,7 +92,7 @@ export function OverviewTab({
           note={attendanceNote(stats)}
         />
         <StatCard
-          label="Điểm nhận xét TB"
+          label="Điểm TB nhận xét"
           value={pointText(review)}
           note={
             review === null

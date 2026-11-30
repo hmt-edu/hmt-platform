@@ -176,7 +176,7 @@ test('GV-13: hồ sơ học sinh: ba tab, lọc thời gian, theo buổi; không
   // «Tạo yêu cầu về em này» sang biểu mẫu ticket giáo viên, điền sẵn lớp và em.
   await expect(page.getByRole('link', { name: 'Tạo yêu cầu về em này' })).toHaveAttribute(
     'href',
-    `/gv/ho-tro/tao?lop=${myClass}&hs=${studentId}`,
+    `/gv/ho-tro/tao?class_id=${myClass}&student_id=${studentId}`,
   );
 });
 
