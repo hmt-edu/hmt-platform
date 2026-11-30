@@ -37,7 +37,6 @@ import {
 } from './StudentTabs';
 import { useComplaintCount, useOpenTicketCount } from './useCustTickets';
 import { parentPath, studentPath } from './custConfig';
-import { newTicketForParentPath } from './custFilters';
 import { useStudentAccount } from './StudentAccount';
 import { useRefreshCustomers, useStudentRecord } from './useCustData';
 import { FromLink } from '../../layout/FromLink';
@@ -284,9 +283,6 @@ function StudentView({ record }: { record: StudentRecord }) {
             entityId={record.id}
             label={`${record.code} · ${record.full_name}`}
             readOnly={merged}
-            ticketPath={
-              record.parent ? newTicketForParentPath(record.parent.id, record.parent.code) : null
-            }
             onFlag={openFlag}
             onChatter={openChatter}
           />
