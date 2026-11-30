@@ -390,6 +390,15 @@ export function TicketRecordPage() {
                 </Button>
               )}
               {canEscalate && <Button onClick={openEscalate}>Nâng cấp</Button>}
+              {/* Canvas CSN-03: Huỷ là nhánh khác, mở bằng nút này (không nằm trên thanh trạng thái). */}
+              <Button
+                onClick={() => {
+                  setCustomerCancel(false);
+                  setTarget('DA_HUY');
+                }}
+              >
+                Huỷ ticket
+              </Button>
               {[
                 'CAP_NHAT_HO_SO',
                 'BAO_LUU',
