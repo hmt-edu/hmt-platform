@@ -114,3 +114,13 @@ describe('lịch sử thay đổi tham số (QT09_lich_su)', () => {
     expect(historyActor('Admin B')).toBe('Admin B');
   });
 });
+
+describe('QT-09 nhóm «SLA giáo viên»', () => {
+  it('tham số module SLA_GIAO_VIEN vào nhóm riêng, đứng sau Cổng giáo viên', () => {
+    const defs = [
+      def({ key: 'teacher_attendance_due_minutes', module: 'SLA_GIAO_VIEN' }),
+      def({ key: 'review_all_class_level', module: 'CONG_GIAO_VIEN' }),
+    ];
+    expect(buildGroups(defs, '').map((g) => g.label)).toEqual(['Cổng giáo viên', 'SLA giáo viên']);
+  });
+});

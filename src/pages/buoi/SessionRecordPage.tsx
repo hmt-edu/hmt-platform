@@ -27,6 +27,8 @@ import { CustTabs } from '../khach-hang/CustTabs';
 import type { StageStep } from '../../ui/Stage';
 import { useToast } from '../../ui/toastContext';
 import { sessionTone } from './sessionConfig';
+import { reviewSmartItem } from './reviewSmart';
+import { useReviewSheet } from '../gv/useReview';
 import { EXCLUDED_LABEL, classLabel, doneModeLabel, sessionNoLabel } from './sessionLogic';
 import { useCloseSession, useDoneInfo, useFinishSession, useSessionRecord } from './useSessionData';
 import { FromLink } from '../../layout/FromLink';
@@ -62,6 +64,10 @@ export function SessionRecordPage() {
   const finish = useFinishSession();
   const status = query.data?.session.status_code;
   const doneInfo = useDoneInfo(id ?? '', status === 'DA_CHOT' || status === 'DONE');
+  // Số đếm của nút «Nhận xét buổi»: chỉ gọi khi buổi đã có danh sách và người xem có quyền Điểm danh · Xem.
+  const reviewSheet = useReviewSheet(
+    (status === 'DA_CHOT' || status === 'DONE') && access.can('ATTENDANCE', 'XEM') ? id : undefined,
+  );
   const [proxying, setProxying] = useState(false);
   const [missing, setMissing] = useState<string[]>([]);
   const [confirming, setConfirming] = useState(false);
@@ -218,6 +224,7 @@ export function SessionRecordPage() {
             unavailable: 'Danh sách học sinh xem ngay bên dưới',
             onOpen: () => undefined,
           },
+          ...reviewSmartItem(reviewSheet.data, () => openFrom(`/crm/buoi-hoc/${s.id}/nhan-xet`)),
         ]}
       >
         {actionError && <Alert tone="danger">{actionError}</Alert>}

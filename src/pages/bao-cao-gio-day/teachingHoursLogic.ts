@@ -27,6 +27,17 @@ export const TYPE_COLUMNS: { key: keyof HoursByType; label: string }[] = [
   { key: 'BO_TRO', label: 'Học bổ trợ' },
 ];
 
+/**
+ * Cột «Kiểm tra» (R-GV-14, 30/11): tổng giờ trừ bốn loại có cột, làm tròn 2 số lẻ để bỏ sai số cộng trừ. Máy chủ chỉ tách bốn loại nhưng tổng gồm mọi loại.
+ * Đúng chừng nào ngoài bốn loại đó chỉ có ba loại buổi kiểm tra (bài pgTAP 735 khoá giả định này).
+ */
+export const examHours = (hours: number, byType: HoursByType): number => {
+  const rest = TYPE_COLUMNS.reduce((left, t) => left - byType[t.key], hours);
+  return Math.round(rest * 100) / 100 || 0; // allow-number: làm tròn 2 số lẻ; «|| 0» đổi -0 thành 0
+};
+
+export const EXAM_LABEL = 'Kiểm tra';
+
 const MONTHS_BACK = 12; // allow-number: số tháng gần nhất cho chọn tháng (hiển thị, không phải luật)
 
 /** Danh sách tháng gần nhất (mới trước) theo giờ Việt Nam: giá trị `YYYY-MM-01`, nhãn `Tháng MM/YYYY`. */
