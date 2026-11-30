@@ -113,23 +113,26 @@ export function TeacherStudentPage() {
   return (
     <div className="mx-auto flex max-w-5xl flex-col gap-4">
       <div className="flex flex-wrap items-start justify-between gap-3">
-        <div className="flex flex-col gap-1">
+        {/* D-30-12: điện thoại là thẻ đầu trang như Chi tiết lớp (tên, hàng nhãn, dòng thông tin). */}
+        <div className="flex flex-col gap-1 max-md:w-full max-md:rounded-control max-md:border max-md:border-border max-md:bg-surface max-md:p-3">
           <h1 className="text-h2">{p.student.full_name}</h1>
-          {own && own.attention.length > 0 && (
-            <p className="flex flex-wrap gap-2">
-              {own.attention.map((a) => (
-                <Tag key={a.code} tone="warning" icon="warning">
-                  {a.text}
-                </Tag>
-              ))}
-            </p>
-          )}
-          <p className="text-body text-fg-muted">
+          <p className="flex flex-wrap gap-2 empty:hidden">
+            {lastNo !== null && total !== null && (
+              <Tag>
+                Buổi {lastNo}/{total}
+              </Tag>
+            )}
+            {own?.attention.map((a) => (
+              <Tag key={a.code} tone="warning" icon="warning">
+                {a.text}
+              </Tag>
+            ))}
+          </p>
+          <p className="text-body text-fg-muted max-md:text-[14px] max-md:leading-5">
             {[
               p.class.subject_name,
               p.class.code,
               grade ? `Khối ${grade.replace(/^Khối\s+/i, '')}` : null,
-              lastNo !== null && total !== null ? `Buổi ${lastNo}/${total}` : null,
               p.student.code,
               p.branch_name,
             ]
@@ -137,12 +140,16 @@ export function TeacherStudentPage() {
               .join(' · ')}
           </p>
         </div>
-        <ButtonLink to={`/gv/ho-tro/tao?lop=${classId}&hs=${studentId}`} variant="primary">
+        <ButtonLink
+          to={`/gv/ho-tro/tao?lop=${classId}&hs=${studentId}`}
+          variant="primary"
+          className="max-md:min-h-11 max-md:w-full max-md:text-[14px]"
+        >
           Tạo yêu cầu về em này
         </ButtonLink>
       </div>
-      <div className="max-w-xs">
-        <p className="text-caption text-fg-muted">Khoảng thời gian</p>
+      <div className="max-w-xs max-md:max-w-none max-md:[&_[role=combobox]]:text-[14px]">
+        <p className="text-caption text-fg-muted max-md:text-[14px]">Khoảng thời gian</p>
         <Select
           label="Khoảng thời gian"
           value={range.key}
@@ -151,25 +158,29 @@ export function TeacherStudentPage() {
           className="w-full"
         />
       </div>
-      <Tabs
-        label="Hồ sơ học sinh"
-        value={params.get('tab') ?? 'tong-quan'}
-        onChange={(v) => setParam('tab', v)}
-        items={[
-          {
-            value: 'tong-quan',
-            label: 'Tổng quan',
-            content: withStats((s) => <OverviewTab stats={s} sessions={shown} />),
-          },
-          {
-            value: 'chuyen-can',
-            label: 'Chuyên cần',
-            content: withStats((s) => <AttendanceTab stats={s} sessions={shown} />),
-          },
-          { value: 'loi-nhan', label: 'Lời nhắn', content: <MessagesTab sessions={shown} /> },
-        ]}
-      />
-      <p>{back}</p>
+      <div className="max-md:[&_[role=tab]]:min-h-11 max-md:[&_[role=tab]]:text-[14px] max-md:[&_section_div]:text-[14px]">
+        <Tabs
+          label="Hồ sơ học sinh"
+          value={params.get('tab') ?? 'tong-quan'}
+          onChange={(v) => setParam('tab', v)}
+          items={[
+            {
+              value: 'tong-quan',
+              label: 'Tổng quan',
+              content: withStats((s) => <OverviewTab stats={s} sessions={shown} />),
+            },
+            {
+              value: 'chuyen-can',
+              label: 'Chuyên cần',
+              content: withStats((s) => <AttendanceTab stats={s} sessions={shown} />),
+            },
+            { value: 'loi-nhan', label: 'Lời nhắn', content: <MessagesTab sessions={shown} /> },
+          ]}
+        />
+      </div>
+      <p className="max-md:text-[14px] max-md:[&_a]:inline-flex max-md:[&_a]:min-h-11 max-md:[&_a]:items-center">
+        {back}
+      </p>
     </div>
   );
 }

@@ -2,6 +2,7 @@
 // (app.teacher_student_profile, app.teacher_class_student_stats). Không có học phí, công nợ, liên hệ phụ huynh (R-GV-13).
 import { Link } from 'react-router';
 import { Table, Tag, type Column } from '../../ui/Data';
+import { ButtonLink } from '../../ui/Button';
 import { Alert, StateView } from '../../ui/Feedback';
 import { NARROW_TABLE, useMedia } from '../../ui/useMedia';
 import { percentText, pointText, type StudentStat } from './studentStatText';
@@ -29,16 +30,31 @@ export type RangeStats = {
   };
 };
 
-function StatCard({ label, value, note }: { label: string; value: string; note: string }) {
+// D-30-12: điện thoại theo khuôn thẻ của tab Học sinh (số xếp hai cột, chữ từ 14px, nút cao từ 44px). Máy tính giữ cỡ chữ chung.
+const PHONE_TEXT = 'max-md:text-[14px] max-md:leading-5';
+const CAPTION = `text-caption text-fg-muted ${PHONE_TEXT}`;
+
+function StatCard({
+  label,
+  value,
+  note,
+  wide = false,
+}: {
+  label: string;
+  value: string;
+  note: string;
+  /** Điện thoại: thẻ lẻ cuối lưới hai cột thì chiếm cả hàng. */
+  wide?: boolean;
+}) {
   return (
     <div
       role="group"
       aria-label={label}
-      className="rounded-control border border-border bg-surface p-3"
+      className={`rounded-control border border-border bg-surface p-3 ${wide ? 'max-sm:col-span-2' : ''}`}
     >
-      <p className="text-caption text-fg-muted">{label}</p>
+      <p className={CAPTION}>{label}</p>
       <p className="tabular text-h3 font-semibold">{value}</p>
-      <p className="text-caption text-fg-muted">{note}</p>
+      <p className={CAPTION}>{note}</p>
     </div>
   );
 }
@@ -61,15 +77,15 @@ export function OverviewTab({
   const review = stats.own?.review_avg ?? null;
   return (
     <div className="flex flex-col gap-4">
-      <Alert tone="info">
+      <Alert tone="info" className={PHONE_TEXT}>
         Giáo viên không thấy học phí, công nợ, số điện thoại hay thông tin liên hệ phụ huynh.
       </Alert>
       {stats.own === null && (
-        <Alert tone="warning">
+        <Alert tone="warning" className={PHONE_TEXT}>
           Em không còn xếp lớp này nên không có số tổng hợp. Điểm danh từng buổi vẫn xem được.
         </Alert>
       )}
-      <section aria-label="Tóm tắt" className="grid gap-2 sm:grid-cols-3">
+      <section aria-label="Tóm tắt" className="grid grid-cols-2 gap-2 sm:grid-cols-3">
         <StatCard
           label="Chuyên cần"
           value={percentText(stats.own?.attendance.rate ?? null)}
@@ -85,6 +101,7 @@ export function OverviewTab({
           }
         />
         <StatCard
+          wide
           label="Làm BTVN"
           value={percentText(hw?.rate ?? null)}
           note={
@@ -104,14 +121,14 @@ export function OverviewTab({
         <ul className="flex flex-col gap-2">
           {sessions.map((s) => (
             <li key={s.session_id} className="rounded-control border border-border bg-surface p-3">
-              <p className="font-semibold">{sessionLabel(s)}</p>
+              <p className={`font-semibold ${PHONE_TEXT}`}>{sessionLabel(s)}</p>
               <p className="text-body">
                 <Tag tone={s.attendance_code === null ? 'neutral' : 'info'}>
                   {s.attendance_name ?? 'Chưa điểm danh'}
                 </Tag>
               </p>
-              <p className="text-caption text-fg-muted">{criteriaText(s)}</p>
-              <p className="text-caption text-fg-muted">{homeworkText(s.homework)}</p>
+              <p className={CAPTION}>{criteriaText(s)}</p>
+              <p className={CAPTION}>{homeworkText(s.homework)}</p>
             </li>
           ))}
         </ul>
@@ -174,7 +191,9 @@ export function AttendanceTab({
   stats: RangeStats;
   sessions: ProfileSession[];
 }) {
+  const narrow = useMedia(NARROW_TABLE);
   const oldestFirst = [...sessions].reverse();
+  const absences = absentOrLate(sessions);
   return (
     <div className="flex flex-col gap-4">
       <section aria-label="Số điểm danh" className="grid grid-cols-2 gap-2 sm:grid-cols-4">
@@ -205,27 +224,51 @@ export function AttendanceTab({
               key={s.session_id}
               className="rounded-control border border-border bg-surface px-2 py-1 text-center"
             >
-              <p className="text-caption text-fg-muted">
+              <p className={CAPTION}>
                 {s.session_no === null ? shortDate(s.session_date) : `B${s.session_no}`}
               </p>
-              <p className="text-caption font-medium">{s.attendance_name ?? 'Chưa điểm danh'}</p>
+              <p className={`text-caption font-medium ${PHONE_TEXT}`}>
+                {s.attendance_name ?? 'Chưa điểm danh'}
+              </p>
             </li>
           ))}
         </ol>
       )}
       <h2 className="text-h4">Các buổi vắng và đi muộn</h2>
-      <Table<ProfileSession>
-        caption="Các buổi vắng và đi muộn"
-        columns={ABSENCE_COLUMNS}
-        rows={absentOrLate(sessions)}
-        rowKey={(s) => s.session_id}
-        rowLabel={sessionLabel}
-        empty={
-          <StateView kind="empty" title="Không có buổi vắng hay đi muộn" headingLevel={2}>
-            Trong khoảng đang lọc.
-          </StateView>
-        }
-      />
+      {narrow && absences.length > 0 ? (
+        <ul aria-label="Các buổi vắng và đi muộn" className="flex flex-col gap-2">
+          {absences.map((s) => (
+            <li
+              key={s.session_id}
+              className="flex flex-col gap-2 rounded-control border border-border bg-surface p-3"
+            >
+              <p className={`font-semibold ${PHONE_TEXT}`}>{sessionLabel(s)}</p>
+              <p className={`text-body ${PHONE_TEXT}`}>{s.attendance_name ?? '—'}</p>
+              <ButtonLink
+                to={`/gv/buoi/${s.session_id}`}
+                fullWidth
+                className={`min-h-11 ${PHONE_TEXT}`}
+                aria-label={`Xem ${sessionLabel(s)}`}
+              >
+                Xem buổi
+              </ButtonLink>
+            </li>
+          ))}
+        </ul>
+      ) : (
+        <Table<ProfileSession>
+          caption="Các buổi vắng và đi muộn"
+          columns={ABSENCE_COLUMNS}
+          rows={absences}
+          rowKey={(s) => s.session_id}
+          rowLabel={sessionLabel}
+          empty={
+            <StateView kind="empty" title="Không có buổi vắng hay đi muộn" headingLevel={2}>
+              Trong khoảng đang lọc.
+            </StateView>
+          }
+        />
+      )}
     </div>
   );
 }
@@ -248,7 +291,7 @@ export function MessagesTab({ sessions }: { sessions: ProfileSession[] }) {
         />
       </section>
       <h2 className="text-h4">Lịch sử lời nhắn cho phụ huynh</h2>
-      <p className="text-caption text-fg-muted">
+      <p className={CAPTION}>
         Hệ thống chỉ ghi nhận việc xuất. Sửa lời nhắn sau khi xuất thì ở đây hiện bản mới.
       </p>
       {messages.length === 0 ? (
@@ -260,10 +303,10 @@ export function MessagesTab({ sessions }: { sessions: ProfileSession[] }) {
           {messages.map((s) => (
             <li key={s.session_id} className="rounded-control border border-border bg-surface p-3">
               <p className="flex flex-wrap items-center gap-2">
-                <span className="font-semibold">{sessionLabel(s)}</span>
+                <span className={`font-semibold ${PHONE_TEXT}`}>{sessionLabel(s)}</span>
                 <Tag icon="download">Đã xuất báo cáo lớp</Tag>
               </p>
-              <p className="text-body whitespace-pre-line">
+              <p className={`text-body whitespace-pre-line ${PHONE_TEXT}`}>
                 {s.parent_message?.trim() ? s.parent_message : 'Không có lời nhắn.'}
               </p>
             </li>
