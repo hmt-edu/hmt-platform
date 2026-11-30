@@ -253,5 +253,36 @@ select is(pg_temp.err($$select pg_temp.cls()$$), 'HMT_KHONG_CO_QUYEN', 'Chặn: 
 select pg_temp.claims(pg_temp.uid('gv1'), 'aal1');
 select is(pg_temp.err($$select app.teacher_report_rows(null, null, null)$$), '42501', 'Chặn: hàm nền không cấp cho người dùng');
 
+-- ================= 753: ô GV2-07 còn thiếu =================
+select pg_temp.claims(pg_temp.uid('gv1'), 'aal1');
+select is(pg_temp.sum() -> 'on_time' -> 'max_late' ->> 'session_no', '2', '753 Trễ nhiều nhất: buổi 2 (trễ 3,5 giờ)');
+select is((pg_temp.sum() -> 'on_time' -> 'max_late' ->> 'hours')::numeric, 3.5, '753 Trễ nhiều nhất: số giờ trễ chụp lúc Done');
+select is(array[(pg_temp.sum() -> 'class_report' ->> 'slips_exported')::int, (pg_temp.sum() -> 'class_report' ->> 'slips_total')::int], array[0, 8],
+          '753 Phiếu từng em: 0 đã xuất trên 8 lượt em có mặt (2 + 3 + 3; buổi không em nào không tính)');
+select is((pg_temp.sum() -> 'hours' ->> 'substitute')::int, 0, '753 Dạy thay: giáo viên buổi trùng giáo viên khung giờ thì không phải dạy thay');
+select pg_temp.sudo($$update app.class_slot set teacher_id = pg_temp.uid('gv2') where class_id = pg_temp.c('p')$$);
+select is((pg_temp.sum() -> 'hours' ->> 'substitute')::int, 3, '753 Dạy thay (R-LOP-11): khung giờ của người khác, gv1 dạy chính 3 buổi Done');
+select is((pg_temp.sum() -> 'hours' ->> 'sessions')::int, 4, '753 Dạy thay: vẫn nằm trong số buổi Done, không đếm thêm');
+select is((select (x ->> 'substitute')::int from jsonb_array_elements(pg_temp.cls() -> 'rows') x where (x ->> 'class_id')::uuid = pg_temp.c('p')), 3,
+          '753 Từng lớp: số buổi dạy thay');
+select is((select x ->> 'subject_code' from jsonb_array_elements(pg_temp.cls() -> 'rows') x where (x ->> 'class_id')::uuid = pg_temp.c('p')), 'TOAN',
+          '753 Từng lớp: mã môn cho ô lọc Môn');
+select pg_temp.sudo($$update app.class_slot set teacher_id = pg_temp.uid('gv1') where class_id = pg_temp.c('p')$$);
+-- Buổi 3 tạm về Đã chốt (đã hết giờ, quá hạn hoàn tất 8 giờ), rồi Huỷ, rồi trả Done.
+select pg_temp.sudo($$update app.class_session set status_code = 'DA_CHOT' where id = pg_temp.s('p', 3)$$);
+select is(array[(pg_temp.sum() -> 'hours' -> 'not_done' ->> 'sessions')::int, (pg_temp.sum() -> 'on_time' -> 'overdue_open' ->> 'sessions')::int,
+                (pg_temp.sum() -> 'hours' ->> 'sessions')::int], array[1, 1, 3],
+          '753 Buổi Đã chốt hết giờ chưa Done: chưa tính giờ, còn quá hạn; không vào số buổi Done');
+select is(pg_temp.sum() -> 'on_time' -> 'overdue_open' -> 'first' ->> 'session_no', '3', '753 Còn quá hạn: tên buổi');
+select pg_temp.sudo($$update app.class_session set status_code = 'HUY_KHONG_PHI' where id = (select id from app.class_session
+                       where class_id = pg_temp.c('p') and session_no = 3 and status_code = 'DA_CHOT')$$);
+select is(array[(pg_temp.sum() -> 'hours' ->> 'cancelled')::int, (pg_temp.sum() -> 'hours' -> 'not_done' ->> 'sessions')::int], array[1, 0],
+          '753 Buổi huỷ: đếm riêng, không tính giờ dạy');
+select pg_temp.sudo($$update app.class_session set status_code = 'DONE' where class_id = pg_temp.c('p') and session_no = 3 and status_code = 'HUY_KHONG_PHI'$$);
+select pg_temp.claims(pg_temp.uid('gv2'), 'aal1');
+select is((pg_temp.sum() -> 'hours' ->> 'cancelled')::int, 0, '753 Chỉ của mình: gv2 không thấy buổi huỷ của gv1');
+select pg_temp.claims(pg_temp.uid('noone'), 'aal1');
+select is(pg_temp.err($$select pg_temp.sum()$$), 'HMT_KHONG_CO_QUYEN', '753 Chặn: không có quyền Điểm danh · Xem');
+
 select * from finish();
 rollback;
