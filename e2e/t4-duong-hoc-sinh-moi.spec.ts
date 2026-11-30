@@ -61,7 +61,9 @@ test('1. Sale tạo lead (TS-03) bằng giao diện', async ({ page }) => {
   await expect(page.getByRole('heading', { level: 2, name: 'Lead mới' })).toBeVisible();
   await page.getByLabel('Họ tên', { exact: true }).fill(PARENT);
   await page.getByLabel('Số điện thoại', { exact: true }).fill(PHONE);
-  await pickOption(page, page.getByRole('combobox', { name: 'Source', exact: true }), 'Website');
+  const nguon = (name: string) => page.getByRole('combobox', { name, exact: true });
+  await pickOption(page, nguon('Source'), /^Marketing$/);
+  await pickOption(page, nguon('Channel'), 'Website');
   await page.getByRole('button', { name: 'Lưu', exact: true }).click();
   await expect(page).toHaveURL(/\/crm\/lead\/[0-9a-f-]{36}$/);
   state.leadId = page.url().split('/').pop() ?? '';

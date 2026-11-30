@@ -77,9 +77,9 @@ select is(pg_temp.err($$select app.create_class(pg_temp.data('{"delivery_mode_co
 select app.save_class_info(pg_temp.c('macdinh'), '{"delivery_mode_code": "ONL"}'::jsonb);
 select is((app.get_class_record(pg_temp.c('macdinh')) ->> 'delivery_mode_code'), 'ONL', 'Sửa lớp Nháp: đổi sang Online');
 select is(pg_temp.err($$select app.save_class_info(pg_temp.c('macdinh'), '{"delivery_mode_code": "XYZ"}'::jsonb)$$), 'HMT_DANH_MUC_KHONG_CO', 'Chặn: sửa sang hình thức không có trong danh mục');
--- Lớp Đã duyệt: hình thức bị khoá cùng các trường thông tin khác
+-- Lớp Đã duyệt: từ migration 758 sửa được hình thức học (anh chốt 30/11); giá trị ngoài danh mục vẫn bị chặn
 select pg_temp.sudo($$update app.class set status_code = 'DA_DUYET' where id = pg_temp.c('macdinh')$$);
-select is(pg_temp.err($$select app.save_class_info(pg_temp.c('macdinh'), '{"delivery_mode_code": "OFF"}'::jsonb)$$), 'HMT_LOP_DA_KHOA', 'Chặn: lớp Đã duyệt không đổi hình thức học');
+select lives_ok($$select app.save_class_info(pg_temp.c('macdinh'), '{"delivery_mode_code": "OFF"}'::jsonb)$$, 'Đúng: lớp Đã duyệt đổi được hình thức học (758)');
 -- Quyền: Sale không tạo lớp
 select pg_temp.claims(pg_temp.uid('sales1'), 'aal1');
 select is(pg_temp.err($$select app.create_class(pg_temp.data('{"delivery_mode_code": "ONL", "subject_code": "VAN"}'::jsonb))$$), 'HMT_KHONG_CO_QUYEN', 'Chặn: Sale không có quyền tạo lớp kể cả khi chọn hình thức');

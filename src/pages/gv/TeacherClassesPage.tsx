@@ -1,116 +1,169 @@
-// GV-10 Lớp của tôi (cổng giáo viên, ưu tiên điện thoại): lớp được phân công (giáo viên hoặc trợ giảng), sĩ số, buổi tiếp theo.
-// Máy chủ quyết lớp nào hiện (app.list_classes, phạm vi lớp được phân công, R-GV-08); trang chỉ ghép buổi tiếp theo. Bấm lớp → GV-11.
-import { useQuery } from '@tanstack/react-query';
-import { Link } from 'react-router';
-import { errorOf, rpc, useDb } from '../../lib/db';
-import { vnDayBounds } from '../../lib/vnDay';
+// GV2-05 Lớp học (cổng giáo viên, ưu tiên laptop; dưới 640px bảng tự thành thẻ): lớp của mình với buổi, sĩ số, chuyên cần, vai, trạng thái.
+// Máy chủ quyết lớp nào hiện và tính mọi số (app.teacher_my_classes, R-GV-08, R-GV-26); phân trang ở máy chủ. Mặc định ẩn lớp đã kết thúc. Bấm lớp → Chi tiết lớp.
+import { useState } from 'react';
+import { keepPreviousData, useQuery } from '@tanstack/react-query';
+import { Link, useNavigate } from 'react-router';
+import { errorOf, rpc, useDb, useIntSetting } from '../../lib/db';
 import { Button } from '../../ui/Button';
-import { Alert, Spinner, StateView } from '../../ui/Feedback';
+import { Code, Pagination, Table, Tag, type Column } from '../../ui/Data';
+import { Alert, StateView } from '../../ui/Feedback';
+import { NARROW_TABLE, useMedia } from '../../ui/useMedia';
+import { ClassCards } from './ClassCards';
 import {
-  capacityText,
-  classTitle,
-  isTeaching,
-  nextByClass,
-  nextText,
-  scheduleText,
+  attendanceText,
+  className,
+  progressText,
+  roleText,
+  slotLines,
+  stateTag,
+  type MyClass,
   type MyClassesResult,
 } from './classesLogic';
-import { NEXT_LOOKAHEAD_DAYS, addDays, type MySessionsResult } from './todayLogic';
 import { GvForbidden } from './GvForbidden';
 import { isForbidden } from './forbidden';
 
-const LIST_LIMIT = 100; // allow-number: trần số dòng một lần gọi của máy chủ (tối đa 100)
+const classPath = (c: MyClass) => `/gv/lop/${c.class_id}`;
+
+const COLUMNS: Column<MyClass>[] = [
+  {
+    key: 'class',
+    header: 'Lớp',
+    primary: true,
+    cell: (c) => (
+      <div className="py-1">
+        <Link to={classPath(c)} className="font-semibold text-link underline">
+          {className(c)}
+        </Link>
+        <div>
+          <Code>{c.class_code}</Code>
+        </div>
+      </div>
+    ),
+  },
+  { key: 'subject', header: 'Môn', cell: (c) => c.subject_name ?? '—' },
+  { key: 'grade', header: 'Khối', cell: (c) => c.grade_name ?? '—' },
+  { key: 'branch', header: 'Cơ sở', cell: (c) => c.branch_name ?? '—' },
+  {
+    key: 'slots',
+    header: 'Lịch cố định',
+    cell: (c) =>
+      c.slots.length === 0
+        ? '—'
+        : slotLines(c).map((line) => (
+            <div key={line} className="tabular whitespace-nowrap">
+              {line}
+            </div>
+          )),
+  },
+  { key: 'progress', header: 'Buổi', numeric: true, cell: progressText },
+  { key: 'students', header: 'Sĩ số', numeric: true, cell: (c) => `${c.student_count} em` },
+  { key: 'attendance', header: 'Chuyên cần', numeric: true, cell: attendanceText },
+  { key: 'role', header: 'Vai của tôi', cell: (c) => roleText(c.my_role) },
+  {
+    key: 'state',
+    header: 'Trạng thái lớp',
+    cell: (c) => {
+      const t = stateTag(c.state);
+      return (
+        <Tag tone={t.tone} icon={t.icon}>
+          {t.label}
+        </Tag>
+      );
+    },
+  },
+];
 
 export function TeacherClassesPage() {
   const supabase = useDb();
-  const todayKey = vnDayBounds().dateKey;
+  const navigate = useNavigate();
+  const narrow = useMedia(NARROW_TABLE);
+  const pageSize = useIntSetting('list_page_size_default');
+  const [includeEnded, setIncludeEnded] = useState(false);
+  const [page, setPage] = useState(1);
   const classes = useQuery({
-    queryKey: ['gv-classes'],
+    queryKey: ['gv-classes', includeEnded, page, pageSize],
     queryFn: () =>
-      rpc<MyClassesResult>(supabase, 'list_classes', {
-        p_filters: {},
-        p_limit: LIST_LIMIT,
+      rpc<MyClassesResult>(supabase, 'teacher_my_classes', {
+        p_include_ended: includeEnded,
+        p_limit: pageSize,
+        p_offset: (page - 1) * (pageSize ?? 0),
       }),
+    enabled: Boolean(pageSize),
+    placeholderData: keepPreviousData,
     refetchOnWindowFocus: true,
   });
-  // Buổi sắp tới của mình (một lần gọi cho mọi lớp, không gọi theo từng lớp).
-  const upcoming = useQuery({
-    queryKey: ['gv-classes-next', todayKey],
-    queryFn: () =>
-      rpc<MySessionsResult>(supabase, 'teacher_my_sessions', {
-        p_mode: 'NGAY',
-        p_from: todayKey,
-        p_to: addDays(todayKey, NEXT_LOOKAHEAD_DAYS),
-        p_limit: LIST_LIMIT,
-      }),
-  });
 
-  if (classes.isPending)
-    return (
-      <div className="mx-auto flex max-w-xl flex-col gap-3">
-        <h1 className="text-h2">Lớp của tôi</h1>
-        <Spinner />
-      </div>
-    );
-  if (classes.isError)
-    return (
-      <div className="mx-auto flex max-w-xl flex-col gap-3">
-        <h1 className="text-h2">Lớp của tôi</h1>
-        {isForbidden(classes.error) ? (
-          <GvForbidden kind="generic" />
-        ) : (
-          <Alert tone="danger">{errorOf(classes.error).message}</Alert>
-        )}
-        <div>
-          <Button onClick={() => void classes.refetch()}>Thử lại</Button>
-        </div>
-      </div>
-    );
-
-  const rows = classes.data.rows.filter(isTeaching);
-  const next = nextByClass(upcoming.data?.rows ?? []);
+  const rows = classes.data?.rows ?? [];
+  const total = classes.data?.total ?? 0;
   return (
-    <div className="mx-auto flex max-w-xl flex-col gap-4">
-      <div>
-        <h1 className="text-h2">Lớp của tôi</h1>
-        <p className="text-body text-fg-muted">
-          {rows.length} lớp được phân công. Chỉ thấy lớp của mình.
-        </p>
-        <p className="text-body">
-          <Link className="text-link underline" to="/gv/ho-tro">
-            Ticket của lớp tôi
-          </Link>
-        </p>
+    <div className="flex flex-col gap-4">
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <h1 className="text-h2">Lớp học</h1>
+        <Link className="text-body text-link underline" to="/gv/ho-tro">
+          Ticket của lớp tôi
+        </Link>
       </div>
-      {rows.length === 0 ? (
-        <StateView kind="empty" title="Bạn chưa được phân công lớp nào" headingLevel={2}>
-          Khi có lớp được phân công, lớp sẽ hiện ở đây.
-        </StateView>
+      {classes.isError ? (
+        <>
+          {isForbidden(classes.error) ? (
+            <GvForbidden kind="generic" />
+          ) : (
+            <Alert tone="danger">{errorOf(classes.error).message}</Alert>
+          )}
+          <div>
+            <Button onClick={() => void classes.refetch()}>Thử lại</Button>
+          </div>
+        </>
       ) : (
-        <ul className="flex flex-col gap-2">
-          {rows.map((c) => (
-            <li key={c.id}>
-              <Link
-                to={`/gv/lop/${c.id}`}
-                className="flex min-h-11 flex-col gap-1 rounded-control border border-border bg-surface p-3 hover:bg-surface-subtle"
-              >
-                <span className="font-semibold">{classTitle(c) || c.code}</span>
-                <span className="text-caption text-fg-muted">{c.code}</span>
-                <span className="text-body">{capacityText(c)}</span>
-                {c.schedule.length > 0 && (
-                  <span className="text-caption text-fg-muted">{scheduleText(c)}</span>
-                )}
-                <span className="text-caption font-medium">
-                  {upcoming.isPending
-                    ? 'Đang tìm buổi tiếp theo…'
-                    : upcoming.isError
-                      ? 'Chưa tải được buổi tiếp theo'
-                      : nextText(next.get(c.id))}
-                </span>
-              </Link>
-            </li>
-          ))}
-        </ul>
+        <>
+          <label className="flex min-h-11 items-center gap-2 text-body">
+            <input
+              type="checkbox"
+              className="size-4 accent-[var(--action-primary-bg)]"
+              checked={includeEnded}
+              onChange={(e) => {
+                setIncludeEnded(e.target.checked);
+                setPage(1);
+              }}
+            />
+            Hiện cả lớp đã kết thúc
+          </label>
+          {classes.data && (
+            <p className="text-body">
+              <span className="font-semibold">{total} lớp</span>
+              <span className="ml-3 text-caption text-fg-muted">
+                Chuyên cần là tỷ lệ có mặt (kể cả đi muộn) của cả lớp. Bấm tên lớp để mở chi tiết.
+              </span>
+            </p>
+          )}
+          {narrow && rows.length > 0 && !classes.isPlaceholderData ? (
+            <ClassCards rows={rows} />
+          ) : (
+            <Table<MyClass>
+              caption="Lớp học của tôi"
+              columns={COLUMNS}
+              rows={rows}
+              rowKey={(c) => c.class_id}
+              rowLabel={(c) => c.class_code}
+              loading={classes.isPending || classes.isPlaceholderData}
+              onRowClick={(c) => void navigate(classPath(c))}
+              empty={
+                <StateView
+                  kind="empty"
+                  title={includeEnded ? 'Bạn chưa được phân công lớp nào' : 'Không có lớp đang dạy'}
+                  headingLevel={2}
+                >
+                  {includeEnded
+                    ? 'Khi có lớp được phân công, lớp sẽ hiện ở đây.'
+                    : 'Lớp đã kết thúc đang được ẩn. Chọn «Hiện cả lớp đã kết thúc» để xem.'}
+                </StateView>
+              }
+            />
+          )}
+          {pageSize && total > pageSize ? (
+            <Pagination page={page} pageSize={pageSize} total={total} onPageChange={setPage} />
+          ) : null}
+        </>
       )}
     </div>
   );

@@ -1,6 +1,10 @@
 import { describe, expect, it } from 'vitest';
 import {
-  creatableCategories,
+  categoryPath,
+  scopeText,
+  filterCount,
+  groupByStatus,
+  studentRequiredHint,
   groupsOf,
   natureText,
   statusName,
@@ -21,9 +25,26 @@ const cat = (over: Partial<TicketCategory>): TicketCategory => ({
 });
 
 describe('GV-14 ticketLogic', () => {
-  it('ẩn nhóm con «Sửa sau Done» khi form chưa có ô Buổi (RS-30-01)', () => {
-    const list = ['GV_10_01', 'GV_11_01', 'GV_11_02'].map((code) => cat({ code }));
-    expect(creatableCategories(list).map((c) => c.code)).toEqual(['GV_10_01']);
+  it('Sửa sau Done (C-30-23): bắt buộc lớp, buổi, học sinh', () => {
+    const e = validateTicket({
+      groupCode: 'GV_11',
+      category: cat({ code: 'GV_11_02', edit_target: 'NHAN_XET' }),
+      classId: '',
+      studentId: '',
+      sessionId: '',
+      title: 'x',
+      description: 'x',
+    });
+    expect(Object.keys(e).sort()).toEqual(['class', 'session', 'student']);
+  });
+
+  it('câu bắt buộc học sinh lấy theo danh mục', () => {
+    expect(
+      studentRequiredHint([
+        cat({ code: 'a', name: 'Học kém', requires_student: true }),
+        cat({ code: 'b', name: 'Khác', requires_student: false }),
+      ]),
+    ).toBe('Bắt buộc với nhóm con «Học kém».');
   });
 
   it('tên loại, tình trạng, tính chất', () => {
@@ -81,5 +102,48 @@ describe('GV-14 ticketLogic', () => {
       { code: 'GV_01', name: 'Học sinh' },
       { code: 'GV_02', name: 'Phụ huynh' },
     ]);
+  });
+});
+
+describe('bảng Hỗ trợ GV2-06', () => {
+  it('dòng Nhóm › Nhóm con, bỏ phần trống', () => {
+    expect(categoryPath({ group_name: 'Học sinh', category_name: 'Nghỉ nhiều' })).toBe(
+      'Học sinh › Nghỉ nhiều',
+    );
+    expect(categoryPath({ group_name: null, category_name: 'Khác' })).toBe('Khác');
+    expect(categoryPath({ group_name: null, category_name: null })).toBeNull();
+  });
+  it('Lớp · Học sinh', () => {
+    expect(scopeText({ class_code: 'K09', student_name: 'An' })).toBe('K09 · An');
+    expect(scopeText({ class_code: null, student_name: null })).toBeNull();
+  });
+});
+
+describe('Chip lọc, Kanban (GV2-06, migration 750)', () => {
+  const counts = { MOI: 1, DA_GIAO: 2, DANG_XU_LY: 3, CHO_THONG_TIN: 4, DA_XU_LY: 5, DA_DONG: 6 };
+  it('số trên chip = tổng các trạng thái của chip', () => {
+    expect(filterCount('DANG_MO', counts)).toBe(10);
+    expect(filterCount('CHO_THONG_TIN', counts)).toBe(4);
+    expect(filterCount('CHO_XAC_NHAN', counts)).toBe(5);
+    expect(filterCount('DANG_MO', undefined)).toBe(0);
+  });
+  it('gom dòng theo trạng thái, giữ thứ tự', () => {
+    const rows = [
+      { id: 'a', status_code: 'MOI' },
+      { id: 'b', status_code: 'DA_XU_LY' },
+      { id: 'c', status_code: 'MOI' },
+    ] as Parameters<typeof groupByStatus>[0];
+    const g = groupByStatus(rows);
+    expect(g.MOI!.map((r) => r.id)).toEqual(['a', 'c']);
+    expect(g.DA_XU_LY!.map((r) => r.id)).toEqual(['b']);
+  });
+  it('cột «Lớp, buổi, học sinh» có buổi khi yêu cầu gắn buổi', () => {
+    expect(
+      scopeText({
+        class_code: 'K08',
+        student_name: 'An',
+        session: { session_id: 's', session_no: 1, session_date: '2026-11-30' },
+      }),
+    ).toBe('K08 · Buổi 1 · 30/11 · An');
   });
 });

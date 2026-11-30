@@ -1,0 +1,81 @@
+// RS-30-42 (6): hộp «Xuất báo cáo lớp» không cho xuất khi dữ liệu trong bộ nhớ đệm còn cũ
+// (mở lại hộp khi đang tải lại, hoặc tải lại lỗi). Dữ liệu giả, không phải dữ liệu thật.
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { fireEvent, render, screen, waitFor } from '@testing-library/react';
+import type { ReactNode } from 'react';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { ToastContext } from '../../ui/toastContext';
+import { canSubmitExport, type SessionExportData } from './classReport';
+import { ClassReportExport } from './ClassReportExport';
+
+const rpc = vi.fn();
+vi.mock('../../lib/db', () => ({
+  rpc: (...args: unknown[]) => rpc(...args) as unknown,
+  useDb: () => ({}),
+  errorOf: (e: unknown) => ({ message: e instanceof Error ? e.message : 'Lỗi' }),
+}));
+
+const exportData = {
+  session: {
+    session_id: 's1',
+    status_code: 'DONE',
+    session_date: '2026-11-02',
+    start_time: '19:45:00',
+    class_code: 'LOP-GIA-01',
+  },
+  attendance: { present: 2, total: 3 },
+  report_exported: null,
+} as unknown as SessionExportData;
+
+function setup() {
+  const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+  const wrap = ({ children }: { children: ReactNode }) => (
+    <QueryClientProvider client={client}>
+      <ToastContext.Provider value={() => undefined}>{children}</ToastContext.Provider>
+    </QueryClientProvider>
+  );
+  render(<ClassReportExport sessionId="s1" />, { wrapper: wrap });
+}
+
+const exportButton = () => screen.getByRole('button', { name: 'Xuất' });
+
+async function openFirstTimeThenClose() {
+  rpc.mockResolvedValueOnce(exportData);
+  fireEvent.click(screen.getByRole('button', { name: 'Xuất báo cáo lớp' }));
+  await waitFor(() => expect(exportButton().hasAttribute('disabled')).toBe(false));
+  fireEvent.click(screen.getByRole('button', { name: 'Huỷ' }));
+}
+
+describe('Xuất báo cáo lớp: không xuất dữ liệu cũ (RS-30-42 (6))', () => {
+  beforeEach(() => rpc.mockReset());
+
+  it('mở lại hộp khi đang tải lại: dữ liệu cũ vẫn hiện nhưng nút Xuất khoá tới khi tải xong', async () => {
+    setup();
+    await openFirstTimeThenClose();
+    let finish: (v: SessionExportData) => void = () => undefined;
+    rpc.mockReturnValueOnce(new Promise<SessionExportData>((r) => (finish = r)));
+    fireEvent.click(screen.getByRole('button', { name: 'Xuất báo cáo lớp' }));
+    expect(screen.getByText(/LOP-GIA-01/)).toBeTruthy();
+    expect(exportButton().hasAttribute('disabled')).toBe(true);
+    finish(exportData);
+    await waitFor(() => expect(exportButton().hasAttribute('disabled')).toBe(false));
+  });
+
+  it('tải lại lỗi (mất mạng): nút Xuất khoá, hiện lỗi', async () => {
+    setup();
+    await openFirstTimeThenClose();
+    rpc.mockRejectedValueOnce(new Error('Mất mạng giả'));
+    fireEvent.click(screen.getByRole('button', { name: 'Xuất báo cáo lớp' }));
+    await waitFor(() => expect(screen.getByText('Mất mạng giả')).toBeTruthy());
+    expect(exportButton().hasAttribute('disabled')).toBe(true);
+  });
+
+  it('canSubmitExport: chỉ bật khi đủ điều kiện, không đang tải, không lỗi', () => {
+    const ok = { ready: true, busy: false, isFetching: false, isError: false };
+    expect(canSubmitExport(ok)).toBe(true);
+    expect(canSubmitExport({ ...ok, isFetching: true })).toBe(false);
+    expect(canSubmitExport({ ...ok, isError: true })).toBe(false);
+    expect(canSubmitExport({ ...ok, busy: true })).toBe(false);
+    expect(canSubmitExport({ ...ok, ready: false })).toBe(false);
+  });
+});

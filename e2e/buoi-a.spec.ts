@@ -2,7 +2,7 @@
 // Dữ liệu giả dựng bằng gv-diem-danh-seed.ts (lớp CS5, buổi hôm nay do gv.cs5 dạy). Máy tính: cổng CRM ưu tiên máy tính nên chỉ chạy dự án may-tinh.
 import { expect, test } from '@playwright/test';
 import pg from 'pg';
-import { PASSWORD, enterAs, loginStaff, pickOption, showAllColumns } from './helpers';
+import { PASSWORD, enterAs, loginStaff, pickOption } from './helpers';
 import { DB_URL } from './bao-gia-seed';
 import { markAsAssistant, seedAttendance, type AttendanceSeed } from './gv-diem-danh-seed';
 
@@ -39,19 +39,13 @@ test('BUOI-01: danh sách mặc định hôm nay, tìm theo mã lớp thấy bu�
   await page.getByRole('searchbox').fill(classCode);
   const link = page.locator(`a[href="/crm/buoi-hoc/${seed.chot}"]`).first();
   await expect(link).toBeVisible();
-  // B-30-15: cột tiến độ theo canvas GV2-08 (Danh sách buổi). K03 mặc định chỉ hiện 8 cột, các cột này bật ở nút «Cột».
-  await showAllColumns(page);
-  for (const name of [
-    'Có mặt',
-    'Nhận xét',
-    'BTVN',
-    'Đã xuất phiếu',
-    'Báo cáo lớp',
-    'Hạn hoàn tất',
-  ]) {
+  // B-30-15, B-30-19: cột tiến độ theo canvas GV2-08 hiện MẶC ĐỊNH (không cần bật ở nút «Cột»); Môn, Cơ sở không hiện mặc định.
+  for (const name of ['Có mặt', 'Nhận xét', 'BTVN', 'Đã xuất phiếu', 'Báo cáo lớp', 'Hạn hoàn tất']) {
     await expect(page.getByRole('columnheader', { name, exact: true })).toBeVisible();
   }
   await expect(page.getByText('Chưa xuất', { exact: true })).toHaveCount(0);
+  await expect(page.getByRole('columnheader', { name: 'Môn', exact: true })).toHaveCount(0);
+  await expect(page.getByRole('columnheader', { name: 'Cơ sở', exact: true })).toHaveCount(0);
   await link.click();
   await expect(page).toHaveURL(new RegExp(`/crm/buoi-hoc/${seed.chot}$`));
 });

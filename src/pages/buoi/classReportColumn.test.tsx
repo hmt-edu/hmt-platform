@@ -2,6 +2,7 @@ import type { ReactElement } from 'react';
 import { describe, expect, it } from 'vitest';
 import type { LeadCatalogs } from '../lead/useCatalogs';
 import type { AccessView } from '../../nav/access';
+import { defaultColumnKeys } from '../../list/state';
 import { buildSessionConfig, sessionLabelIcon } from './sessionConfig';
 import type { SessionLabel, SessionRow } from './sessionTypes';
 
@@ -85,5 +86,27 @@ describe('BUOI-01 theo canvas GV2-08 (Danh sách buổi)', () => {
     ];
     const v = cell('labels', { labels }) as ReactElement<{ children: ReactElement[] }>;
     expect(v.props.children).toHaveLength(2);
+  });
+
+  it('B-30-19: hiện mặc định đúng 14 cột canvas GV2-08 (thêm «Hạn hoàn tất», B-30-15); Môn, Cơ sở, Loại, Ghi chú, Xử lý nằm trong «Cột hiển thị»', () => {
+    const keys = defaultColumnKeys(buildSessionConfig(catalogs, access));
+    expect(keys).toEqual([
+      'time',
+      'date',
+      'class',
+      'no',
+      'teacher',
+      'room',
+      'present',
+      'review',
+      'homework',
+      'exported',
+      'class_report',
+      'status',
+      'labels',
+      'complete_due',
+    ]);
+    for (const hidden of ['subject', 'branch', 'type', 'note', 'open'])
+      expect(keys).not.toContain(hidden);
   });
 });

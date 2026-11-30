@@ -19,6 +19,8 @@ import { FromLink } from '../../layout/FromLink';
 
 export const SESSION_SCREEN_CODE = 'BUOI-01';
 export const ABSENT_SCREEN_CODE = 'BUOI-11';
+/** Số cột hiện mặc định của BUOI-01 theo canvas GV2-08 (thêm «Hạn hoàn tất» khi #947 gộp). */
+const SESSION_DEFAULT_COLUMNS = 14; // allow-number: số cột canvas GV2-08 vẽ, giới hạn hiển thị, không phải số nghiệp vụ
 
 const MUTED = <span className="text-fg-muted">—</span>;
 
@@ -124,11 +126,16 @@ export function buildSessionConfig(
         ),
       },
       { key: 'date', label: 'Ngày', render: (r) => formatDate(r.session_date) },
-      { key: 'subject', label: 'Môn', render: (r) => r.subject_name ?? MUTED },
+      {
+        key: 'subject',
+        label: 'Môn',
+        defaultVisible: false,
+        render: (r) => r.subject_name ?? MUTED,
+      },
       { key: 'class', label: 'Lớp', render: (r) => r.class_code },
-      { key: 'branch', label: 'Cơ sở', render: (r) => r.branch_code },
+      { key: 'branch', label: 'Cơ sở', defaultVisible: false, render: (r) => r.branch_code },
       { key: 'no', label: 'Buổi', render: (r) => sessionNoLabel(r.session_no, r.type_name) },
-      { key: 'type', label: 'Loại', render: (r) => r.type_name },
+      { key: 'type', label: 'Loại', defaultVisible: false, render: (r) => r.type_name },
       { key: 'teacher', label: 'Giáo viên', render: (r) => r.teacher_name ?? MUTED },
       { key: 'room', label: 'Phòng', render: (r) => r.room_name ?? MUTED },
       { key: 'present', label: 'Có mặt', numeric: true, render: (r) => presentCell(r) },
@@ -168,10 +175,11 @@ export function buildSessionConfig(
         label: 'Hạn hoàn tất',
         render: (r) => (r.complete_due_at ? shortDateTime(r.complete_due_at) : MUTED),
       },
-      { key: 'note', label: 'Ghi chú', render: (r) => r.note ?? MUTED },
+      { key: 'note', label: 'Ghi chú', defaultVisible: false, render: (r) => r.note ?? MUTED },
       {
         key: 'open',
         label: 'Xử lý',
+        defaultVisible: false,
         render: (r) => (
           <FromLink to={`/crm/buoi-hoc/${r.id}`} className="focus-ring text-link hover:underline">
             Mở
@@ -201,6 +209,9 @@ export function buildSessionConfig(
     ],
     dateFields: [{ key: 'session_date', label: 'Ngày học' }],
     views: ['list'],
+    // Canvas GV2-08 vẽ 13 cột mặc định (Giờ, Ngày, Lớp, Buổi, Giáo viên, Phòng, Có mặt, Nhận xét, BTVN, Đã xuất phiếu, Báo cáo lớp,
+    // Tình trạng, Nhãn), vượt mức chung 8 cột của K03 (Chat chốt 14:30); Môn, Cơ sở, Loại, Ghi chú, Xử lý nằm trong «Cột hiển thị».
+    defaultMaxColumns: SESSION_DEFAULT_COLUMNS,
   };
 }
 

@@ -66,7 +66,7 @@ Mục «Lớp» → mở lớp → tạo ticket (ví dụ học sinh nghỉ nhi�
 
 ## 10. Xem lớp của tôi và học sinh trong lớp
 - **Mục đích:** xem lớp mình được phân công, danh sách em, lịch sử buổi và điểm danh, điểm của từng em.
-- **Các bước:** 1) Bấm «Lớp»: thấy các lớp được phân công (mã lớp, sĩ số, lịch học, buổi tiếp theo). Chỉ thấy lớp của mình. 2) Bấm một lớp để xem «Học sinh», «Lịch học», «Lịch sử buổi», «Tiến độ khung chương trình», «BTVN gần đây». 3) Bấm tên một em để xem hồ sơ rút gọn: chuyên cần, điểm tiêu chí trung bình và từng buổi.
+- **Các bước:** 1) Bấm «Lớp»: thấy các lớp được phân công (mã lớp, sĩ số, lịch học, buổi tiếp theo). Chỉ thấy lớp của mình. 2) Bấm một lớp để xem «Học sinh», «Lịch học», «Lịch sử buổi», «Tiến độ khung chương trình», «BTVN gần đây». 3) Bấm tên một em để xem hồ sơ trong lớp: tab «Tổng quan» (chuyên cần, điểm nhận xét, BTVN, từng buổi), «Chuyên cần», «Lời nhắn»; lọc bằng ô «Khoảng thời gian».
 - **Kết quả mong đợi:** hồ sơ em chỉ có điểm danh, điểm tiêu chí và BTVN trong lớp của bạn. Bạn **không thấy** số điện thoại, phụ huynh hay học phí của em.
 - **Lỗi thường gặp:** chưa được phân công lớp nào → «Bạn chưa được phân công lớp nào»; lớp chưa có em → «Lớp chưa có học sinh». Cần học bù hoặc buổi bổ trợ cho lớp thì dùng nút «Tạo ticket» trong màn lớp (mục 8). **Ảnh:** [ẢNH: gv-lop-cua-toi]
 
@@ -77,7 +77,7 @@ Mục «Lớp» → mở lớp → tạo ticket (ví dụ học sinh nghỉ nhi�
 - **Lỗi thường gặp:** giờ khác với bạn nhớ → kiểm lại buổi đó đã hoàn tất chưa (mục 7) rồi báo CSKH nếu vẫn lệch. **Ảnh:** [ẢNH: gv-gio-day]
 
 ## 12. Xem ticket của lớp mình
-«Lớp của tôi» → liên kết «Ticket của lớp tôi»: danh sách ticket bạn tạo hoặc của lớp bạn được phân công, kèm trạng thái. Chỉ xem trạng thái và nội dung bạn được phép thấy; không có số tiền và ghi chú nội bộ. **Ảnh:** [ẢNH: gv-ticket-ds]
+«Lớp học» → liên kết «Ticket của lớp tôi»: danh sách ticket bạn tạo hoặc của lớp bạn được phân công, kèm trạng thái. Chỉ xem trạng thái và nội dung bạn được phép thấy; không có số tiền và ghi chú nội bộ. **Ảnh:** [ẢNH: gv-ticket-ds]
 
 ## 13. Chấm điểm bài kiểm tra
 - **Các bước:** mở buổi kiểm tra → «Chấm kiểm tra». Chấm **từng em**, nhập điểm, «Nhận xét chung» và «Định hướng cải thiện» nếu cần, rồi lưu: «Đã lưu điểm kiểm tra».

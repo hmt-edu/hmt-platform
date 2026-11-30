@@ -49,11 +49,11 @@ export const DEFAULT_MAX_COLUMNS = 8; // allow-number: giới hạn hiển thị
 
 /**
  * Cột hiện mặc định theo cấu hình, giữ đúng thứ tự khai báo: cột khoá luôn có; các cột còn lại lấy theo thứ tự cho tới khi đủ
- * DEFAULT_MAX_COLUMNS (cột khoá tính vào số này). Cột nào cấu hình đặt `defaultVisible: false` thì không vào mặc định.
+ * DEFAULT_MAX_COLUMNS, hoặc `defaultMaxColumns` của màn (cột khoá tính vào số này). Cột nào cấu hình đặt `defaultVisible: false` thì không vào mặc định.
  */
 export function defaultColumnKeys<Row>(config: ListConfig<Row>): string[] {
   const locked = config.columns.filter((c) => c.locked).length;
-  let room = Math.max(DEFAULT_MAX_COLUMNS - locked, 0);
+  let room = Math.max((config.defaultMaxColumns ?? DEFAULT_MAX_COLUMNS) - locked, 0);
   return config.columns
     .filter((c) => {
       if (c.locked) return true;
