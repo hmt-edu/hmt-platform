@@ -27,6 +27,8 @@ checked: 2026-11-30
 - **BTVN tuỳ giáo viên.** Không giao thì **để trống**; không có ô «không giao BTVN» và việc để trống không ảnh hưởng việc hoàn thành bước này. Dòng tóm tắt ở trang buổi tự ghi «BTVN đã nhập» hoặc «Không giao BTVN».
 - Màn **không tự lưu**: phải bấm «Lưu».
 
+⚠ Buổi đã hết giờ mà đã điểm danh đủ (khớp cột vận hành) và có nội dung buổi thì **tự chuyển Done và khoá nhận xét**, dù chưa chấm. Chấm BTVN và nhận xét trước, nhập nội dung buổi **sau cùng**.
+
 ## Các bước
 Trên máy tính, trang «Buổi dạy» có sẵn khối «Thiết lập chung» gồm «Nội dung buổi», «BTVN giao mới» và «Nhận xét chung cả lớp»:
    [ẢNH: GV4/buoi-day]
