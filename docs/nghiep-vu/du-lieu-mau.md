@@ -70,3 +70,11 @@ Không phải migration, không phải «bộ dữ liệu mẫu»: chỉ `deploy
 - Mỗi lần deploy: còn buổi từ ngày mai trở đi thì bỏ qua; hết thì tạo bộ mới. «Hôm qua đã Done» chỉ đúng ngày tạo; các ngày sau, buổi chưa dạy nằm ở «Cần làm».
 - Không xoá được bằng màn «Dữ liệu mẫu của tôi». Cần `SEED_PRACTICE_PASSWORD` (có tài khoản tập); thiếu thì bỏ qua.
 - Chạy local: `npm run db:seed-staging-gv` (sau `db:seed-users` có `SEED_PRACTICE=1` và dòng `STAGING`).
+
+## Dữ liệu demo các màn mới trên staging (B-30-09, `supabase/seed-staging-demo-gv.sql`)
+Như mục trên: không phải migration, chỉ `deploy-staging.yml` chạy (bước sau `seed-staging-gv.sql`, lỗi chỉ cảnh báo), file tự kiểm dòng `STAGING`; bản chạy thật không có. Tài khoản demo: giáo viên `gvtap2.cs5`, dạy thay `gvtap3.cs5`, trợ giảng `tg.cs5`; CRM xem bằng `truongcs.cs5`, `cskh.cs5`.
+- Lớp A (Toán K08, 16:00–17:30 hằng ngày, 6 em giả): 22 buổi đã qua; 20 buổi Done đủ bước bằng hàm nghiệp vụ (điểm danh có vắng, đi muộn; 9 tiêu chí; nội dung, BTVN; chấm BTVN buổi trước có Không làm, Làm chưa xong, một bài Nộp sau để nhãn «BTVN treo»); buổi thứ 10 là buổi Kiểm tra có điểm; 18 buổi đầu đã xuất báo cáo lớp; buổi 7, 15 Trễ hạn, còn lại Đúng hạn. Hai buổi gần nhất để dở: «Quá hạn», «Lệch điểm danh», «Chưa điểm danh». Một em vắng hai buổi liên tiếp, một em điểm nhận xét giảm.
+- Lớp B (Tiếng Anh K07, 6 khung mỗi ngày 08:00–20:50, 7 ngày từ ngày tạo, 3 em): lúc demo thường có buổi «Đang diễn ra» (trừ 12:50–13:30, 15:00–16:00 là giờ lớp A, 20:50 trở đi); khung 13:30 hôm nay và 08:00 ngày mai do `gvtap3.cs5` dạy thay.
+- 7 ticket giáo viên (lớp A) đủ 7 trạng thái; ticket «An toàn, sức khoẻ» mức Khẩn ở Đang xử lý.
+- Ngoại lệ không đi bằng hàm (chú thích trong file): đặt buổi thứ 10 là Kiểm tra (buổi quá khứ không có hàm), và dời các mốc giờ (dấu Đúng/Trễ hạn, giờ xong từng việc, lúc xuất báo cáo lớp) về quanh buổi vì hàm thật ghi giờ lúc nạp.
+- Mỗi ngày một bộ (`legacy_ref` `SEED-DEMO-yyMMdd-A/B`); đã có bộ hôm nay thì bỏ qua. Bộ cũ giữ nguyên (không xoá cứng).
