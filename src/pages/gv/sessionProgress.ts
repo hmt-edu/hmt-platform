@@ -129,25 +129,56 @@ export function hasEnded(o: SessionOverview, now: Date): boolean {
 }
 
 /** Dải «Còn thiếu» (R-GV-15, R-GV-19): chỉ buổi Đã chốt, đã hết giờ, còn thiếu việc. */
-export function missingNotice(o: SessionOverview, now: Date): MissingNotice | null {
+export function missingNotice(
+  o: SessionOverview,
+  now: Date,
+  /** Tham số session_done_requires_review; chưa đọc được thì null (giữ câu chung). */
+  requiresReview: boolean | null = null,
+): MissingNotice | null {
   const missing = missingWork(o);
   if (o.status_code !== 'DA_CHOT' || !hasEnded(o, now) || missing.length === 0) return null;
   const jumpTo = o.grading_missing[0] ?? o.homework_missing[0] ?? null;
   const list = `Còn thiếu: ${missing.join(', ')}.`;
+  const rule = requiresReview === false ? doneWithoutReview(o) : null;
   if (isOverdue(o, now)) {
     const late = durationText(now.getTime() - new Date(o.deadline_at).getTime());
+    const then = rule
+      ? rule.text('Buổi vẫn tự hoàn tất và ghi Trễ hạn')
+      : 'Làm đủ thì buổi vẫn tự hoàn tất và ghi Trễ hạn.';
     return {
       tone: 'danger',
       title: `Quá hạn hoàn tất ${late}.`,
-      text: `${list} Làm đủ thì buổi vẫn tự hoàn tất và ghi Trễ hạn.`,
+      text: `${list} ${then}`,
       jumpTo,
     };
   }
   return {
     tone: 'warning',
     title: list,
-    text: `Buổi tự hoàn tất khi đủ việc, hạn ${formatDateTime(o.deadline_at)}.`,
+    text: rule
+      ? `${rule.text('Buổi tự hoàn tất')} Hạn ${formatDateTime(o.deadline_at)}.`
+      : `Buổi tự hoàn tất khi đủ việc, hạn ${formatDateTime(o.deadline_at)}.`,
     jumpTo,
+  };
+}
+
+/**
+ * Tham số tắt (E-30-30): chỉ điểm danh và nội dung buổi chặn việc hoàn tất, nhận xét và BTVN không chặn; buổi Done thì
+ * giáo viên không chấm thêm được. Câu phải nói đúng như vậy để không ai nhập nội dung trước khi chấm xong.
+ */
+function doneWithoutReview(o: SessionOverview) {
+  const open = buildSteps(o).filter((step) => step.state === 'TODO' || step.state === 'DOING');
+  const blocking = open.some((step) => step.key === 'attendance' || step.key === 'content');
+  const optional = open.some((step) => step.key === 'grading' || step.key === 'homework');
+  return {
+    text(lead: string): string {
+      // Đủ hai việc bắt buộc mà vẫn chưa Done: máy chủ biết lý do (ví dụ điểm danh chưa khớp vận hành).
+      if (!blocking) return o.pending_reason ?? 'Nhận xét, BTVN không chặn việc hoàn tất buổi.';
+      const first = `${lead} ngay khi đủ điểm danh (khớp vận hành) và nội dung buổi.`;
+      return optional
+        ? `${first} Chấm xong nhận xét, BTVN trước đó: buổi Done rồi thì không chấm được nữa.`
+        : first;
+    },
   };
 }
 
