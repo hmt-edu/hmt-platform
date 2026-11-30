@@ -45,6 +45,15 @@ export function activeStatus(
   return STATUS_GROUPS.find((g) => has(g.code))?.code ?? 'DA_CHOT';
 }
 
+/** Cột Kanban theo trạng thái buổi, trong cột xếp việc gấp lên đầu (khung GV2-03_kanban). */
+export function kanbanColumns(rows: MySession[]) {
+  const ordered = listOrder(rows);
+  return STATUS_GROUPS.map((g) => ({
+    ...g,
+    rows: ordered.filter((s) => s.status_code === g.code),
+  }));
+}
+
 export type Ratio = { done: number; total: number } | null;
 
 const ratio = (done?: number, total?: number): Ratio =>
