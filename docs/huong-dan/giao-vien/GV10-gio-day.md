@@ -17,7 +17,7 @@ checked: 2026-11-30
 **Ai làm:** Giáo viên, Trợ giảng. **Màn:** Thanh dưới → «Báo cáo».
 
 ## Trước khi bắt đầu, kiểm
-- [ ] Các buổi đã dạy đã bấm «Hoàn tất» (buổi chưa hoàn tất không được tính giờ).
+- [ ] Các buổi đã dạy đã ở trạng thái «Done» (buổi chưa Done không được tính giờ).
 
 ## Luật cần nhớ (lời thường)
 - Chỉ tính buổi **đã hoàn tất** của bạn, theo **ngày buổi diễn ra**; buổi huỷ không tính.

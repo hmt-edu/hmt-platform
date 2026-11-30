@@ -33,7 +33,7 @@ checked: 2026-11-30
 ## Các bước
 1. Mở Cổng Giáo viên. Màn «Trang chủ» hiện ngay, có lời chào và ngày hôm nay.
    *Bạn thấy:* khung «Buổi tiếp theo» (giờ, phòng, còn bao lâu, tiến độ) có nút «Vào buổi»; dưới là danh sách «Hôm nay», mỗi buổi có nhãn «Đã chốt», «Nháp» hoặc «Done» và nhãn việc còn thiếu. Hôm nay không dạy thì màn ghi «Hôm nay không có buổi dạy.» và khung phía trên hiện buổi gần nhất trong 7 ngày tới.
-   [ẢNH: GV1/01]
+   [CHƯA CHỤP: Trang chủ, chờ tài khoản mẫu chỉ còn buổi môn Toán]
 2. Dùng menu (điện thoại: thanh dưới) để chuyển sang «Lịch dạy», «Lớp học», «Hỗ trợ», «Báo cáo».
    *Bạn thấy:* mục đang mở được tô màu; số cạnh «Lịch dạy» là số việc còn nợ.
    [ẢNH: GV1/02]
