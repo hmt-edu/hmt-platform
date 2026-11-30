@@ -34,7 +34,7 @@ Soạn từ mã, mô tả bộ dữ liệu mẫu (`docs/nghiep-vu/du-lieu-mau.md
 
 **Tránh**
 - Các buổi lớp Tiếng Anh của tài khoản này: demo chỉ dùng lớp Toán.
-- «Báo cáo» → tab «Lớp học»: thẻ «Lớp cần chú ý» có thể đang nêu lớp **Tiếng Anh** (đội làm mã báo lúc 06:22 ngày 01/12; tháng 12 thẻ trống). Mở xem trước 13:30; nếu còn vậy thì đừng dừng ở thẻ này.
+- Thẻ «Lớp cần chú ý» ở «Báo cáo» → tab «Lớp học»: **không** đưa vào các bước bấm, chỉ nói miệng: «Lớp có chuyên cần hoặc tỉ lệ làm bài tập thấp hơn ngưỡng sẽ được nêu ở đây.» (Lúc 06:22 ngày 01/12: lớp được nêu là lớp Tiếng Anh, tháng 12 thẻ trống.) Không đổi tham số hay dữ liệu để sửa.
 - Lưu nội dung buổi trước khi chấm nhận xét ở buổi **đã hết giờ**: buổi tự Done và khoá nhận xét.
 - Danh sách «Lớp học» của giáo viên: gõ «Toán» ở ô tìm để chỉ còn lớp Toán (lớp còn lại có rất nhiều khung giờ nên dòng rất cao).
 - «Trang chủ» có thể đang chỉ buổi tiếp theo của lớp Tiếng Anh: lướt nhanh, đừng mở buổi từ đó.
