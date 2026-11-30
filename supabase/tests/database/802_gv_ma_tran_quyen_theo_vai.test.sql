@@ -276,7 +276,7 @@ grant execute on all functions in schema pg_temp to public;
 select diag('Ticket lớp p: người được giao = ' || coalesce((select key from u where id = (pg_temp.tk_party())[2]), 'chưa giao'));
 select pg_temp.claims(pg_temp.uid('gv2'), 'aal1');
 select is(pg_temp.writes_bad(), '', 'Chặn R-GV-25: giáo viên lớp khác không gửi, trả lời, xác nhận, mở lại, xem chi tiết ticket lớp p: ' || pg_temp.writes());
-select ok(pg_temp.writes() ~ 'detail=HMT_KHONG_CO_QUYEN', 'R-GV-25: giáo viên lớp khác không xem chi tiết ticket lớp p');
+select ok(pg_temp.writes() !~ 'detail=ok', 'R-GV-25: giáo viên lớp khác không xem chi tiết ticket lớp p (get_ticket báo không tìm thấy, không lộ ticket có hay không): ' || pg_temp.writes());
 select pg_temp.claims(pg_temp.uid('kt1'), 'aal1');
 select is(pg_temp.writes_bad(), '', 'Chặn: Kế toán không ghi ticket qua cổng Giáo viên: ' || pg_temp.writes());
 select pg_temp.claims(pg_temp.uid('sales1'), 'aal1');
