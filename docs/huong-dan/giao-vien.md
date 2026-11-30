@@ -13,8 +13,8 @@ Vai: Giáo viên, Trợ giảng (thấy các buổi mình được phân công).
 
 ## 1. Xem buổi hôm nay
 - **Mục đích:** biết hôm nay dạy gì, buổi nào cần hoàn tất.
-- **Các bước:** vào «Trang chủ»: danh sách buổi dạy kèm nhãn «Trợ giảng» (nếu bạn là trợ giảng), «Cần hoàn tất» hoặc «Đã hoàn tất». Bấm một buổi để vào các bước của buổi.
-- **Kết quả mong đợi:** chỉ buổi của bạn; hôm nay không dạy thì «Hôm nay bạn không có buổi dạy».
+- **Các bước:** vào «Trang chủ»: danh sách buổi dạy kèm nhãn «Trợ giảng» (nếu bạn là trợ giảng), nhãn tình trạng «Nháp», «Đã chốt» hoặc «Done». Bấm một buổi để vào các bước của buổi.
+- **Kết quả mong đợi:** chỉ buổi của bạn; hôm nay không dạy thì «Hôm nay không có buổi dạy.».
 - **Lỗi thường gặp:** mạng lỗi → «Thử lại». **Ảnh:** [ẢNH: gv-hom-nay]
 
 ## 2. Xem lịch dạy
@@ -68,11 +68,11 @@ Mục «Lớp học» → mở lớp → tạo ticket (ví dụ học sinh ngh�
 - **Mục đích:** xem lớp mình được phân công, danh sách em, lịch sử buổi và điểm danh, điểm của từng em.
 - **Các bước:** 1) Bấm «Lớp học»: thấy các lớp được phân công (mã lớp, sĩ số, lịch học, buổi tiếp theo). Chỉ thấy lớp của mình. 2) Bấm một lớp để xem «Học sinh», «Lịch học», «Lịch sử buổi», «Tiến độ khung chương trình», «BTVN gần đây». 3) Bấm tên một em để xem hồ sơ trong lớp: tab «Tổng quan» (chuyên cần, điểm nhận xét, BTVN, biểu đồ), «Chuyên cần», «Nhận xét» (điểm từng tiêu chí, nhận xét theo buổi), «BTVN», «Bài kiểm tra», «Lời nhắn»; lọc bằng «Khoảng thời gian».
 - **Kết quả mong đợi:** hồ sơ em chỉ có điểm danh, điểm tiêu chí và BTVN trong lớp của bạn. Bạn **không thấy** số điện thoại, phụ huynh hay học phí của em.
-- **Lỗi thường gặp:** chưa được phân công lớp nào → «Bạn chưa được phân công lớp nào»; lớp chưa có em → «Lớp chưa có học sinh». Cần học bù hoặc buổi bổ trợ cho lớp thì dùng nút «Tạo ticket» trong màn lớp (mục 8). **Ảnh:** [ẢNH: gv-lop-cua-toi]
+- **Lỗi thường gặp:** chưa được phân công lớp nào → «Không có lớp đang dạy» (lớp đã kết thúc đang ẩn: mở «Filters», chọn «Hiện cả lớp đã kết thúc»); lớp chưa có em → «Lớp chưa có học sinh». Cần học bù hoặc buổi bổ trợ cho lớp thì dùng nút «Tạo ticket» trong màn lớp (mục 8). **Ảnh:** [ẢNH: gv-lop-cua-toi]
 
 ## 11. Xem giờ dạy của tôi
 - **Mục đích:** biết tháng này bạn đã dạy bao nhiêu buổi, bao nhiêu giờ.
-- **Các bước:** «Lịch dạy» → «Giờ dạy của tôi». Dùng «Tháng trước», «Tháng này» để đổi tháng. Phần «Tóm tắt» cho «Số buổi», «Tổng giờ», «Buổi trễ hạn» và «Giờ trễ»; bấm «Xem chi tiết» để xem từng buổi.
+- **Các bước:** menu «Báo cáo», tab «Giờ dạy». Dùng «Tháng trước», «Tháng này», «Tháng sau» để đổi tháng. Tab có «Giờ dạy tính lương (Done)», «Buổi dạy thay», «Buổi huỷ», «Buổi chưa Done» và bảng giờ dạy theo lớp. Buổi trễ hạn xem ở tab «Đúng hạn».
 - **Kết quả mong đợi:** chỉ tính buổi đã hoàn tất (Done) của bạn, tính theo ngày buổi diễn ra; buổi huỷ không tính. Buổi hoàn tất trễ có nhãn «Trễ hạn» kèm số giờ.
 - **Lỗi thường gặp:** giờ khác với bạn nhớ → kiểm lại buổi đó đã hoàn tất chưa (mục 7) rồi báo CSKH nếu vẫn lệch. **Ảnh:** [ẢNH: gv-gio-day]
 

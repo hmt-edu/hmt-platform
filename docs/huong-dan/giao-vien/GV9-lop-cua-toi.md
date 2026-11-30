@@ -49,7 +49,7 @@ checked: 2026-11-30
 ## Lỗi hay gặp
 | Thấy câu gì | Nghĩa là | Làm gì / báo ai |
 |---|---|---|
-| «Bạn chưa được phân công lớp nào» | Chưa có lớp gán cho bạn | Báo CSKH |
+| «Không có lớp đang dạy» | Không có lớp đang dạy gán cho bạn (lớp đã kết thúc đang ẩn) | Mở «Filters», chọn «Hiện cả lớp đã kết thúc»; vẫn không thấy thì báo CSKH |
 | «Lớp chưa có học sinh» | Lớp chưa có em | Chờ CSKH xếp lớp |
 
 ## Hỏi đáp
