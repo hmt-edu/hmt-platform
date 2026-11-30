@@ -6,7 +6,9 @@
 -- b) app.update_ticket(mã ticket, dữ liệu): sửa chung ticket ở CRM (form CSN03, nút Lưu): tiêu đề, mô tả, kênh, học sinh, lớp, ghi danh, phương án.
 --    Chỉ sửa khoá có trong dữ liệu. Ai gọi: Ticket · Sửa ở cơ sở của ticket, cờ AFTERSALE bật. Luật AS-02: ticket Đã đóng, Đã huỷ chỉ xem;
 --    mọi lần sửa ghi nhật ký SUA_TICKET (nội bộ) kèm tên các ô đã đổi (không chép giá trị). Luật AS-10: nhóm con bắt buộc học sinh, lớp thì không bỏ trống được.
---    Học sinh, lớp, ghi danh phải cùng cơ sở với ticket; ghi danh phải của học sinh đã chọn.
+--    Học sinh, lớp, ghi danh phải cùng cơ sở với ticket; ghi danh phải của học sinh đã chọn. Ticket có phụ huynh (người gửi) thì học sinh mới
+--    phải là con của phụ huynh đó (cùng hồ sơ, hoặc hồ sơ phụ huynh cùng số điện thoại như app.portal_parent_ids): cổng Phụ huynh lọc ticket
+--    theo parent_id và hiện tên học sinh, chọn nhầm em nhà khác là lộ tên (Ra soát #1006). Đổi lớp mà ticket đã gắn buổi thì buổi phải thuộc lớp mới.
 --    Loại, nhóm con, mức độ, đội, người phụ trách đổi bằng hàm riêng (change_ticket_type, change_ticket_category, change_ticket_priority, assign_ticket).
 -- c) app.change_ticket_type nhận thêm lý do (CSN04_doi_loai, «Lý do *»): ghi vào dòng nhật ký đổi loại. app.reclassify_ticket thêm tham số lý do
 --    (mặc định null, các hàm đổi nhóm con, mức độ gọi như cũ). Giao diện bắt buộc lý do; hàm giữ không bắt buộc để lời gọi cũ vẫn chạy.
@@ -14,6 +16,7 @@
 --    điền sẵn người gửi; null với người chỉ là giáo viên vì cổng Giáo viên đọc lại get_ticket qua teacher_ticket_detail, R-GV-13) và «related_ticket» (ticket liên kết:
 --    với đề nghị sinh từ khiếu nại là khiếu nại gốc, CSN03_de_nghi_con: mã, loại, nhóm con, trạng thái). Đọc ticket liên kết qua
 --    app.ticket_rows_redacted nên RLS ticket_read áp như mọi truy vấn: không thấy thì null.
+-- e) app.create_ticket: thêm cùng luật học sinh là con của phụ huynh người gửi (Ra soát #1006).
 -- Không thêm bảng, không thêm chỉ mục (không cần EXPLAIN).
 -- ---------------------------------------------------------------------------
 
@@ -111,6 +114,19 @@ begin
   if v_class is distinct from t.class_id and v_class is not null
      and not exists (select from app.class c where c.id = v_class and c.branch_id = t.branch_id) then
     perform app.raise_error('HMT_TICKET_LIEN_KET_SAI', 'Lớp không thuộc cơ sở của ticket.');
+  end if;
+  -- Học sinh mới phải là con của phụ huynh người gửi (ticket có phụ huynh).
+  if v_student is distinct from t.student_id and v_student is not null and t.parent_id is not null
+     and not exists (select from app.student s
+                       join app.parent sp on sp.id = s.parent_id
+                       join app.parent tp on tp.id = t.parent_id
+                      where s.id = v_student and (sp.id = tp.id or sp.phone = tp.phone)) then
+    perform app.raise_error('HMT_TICKET_LIEN_KET_SAI', 'Học sinh không phải con của phụ huynh gửi ticket.');
+  end if;
+  -- Ticket đã gắn buổi: đổi lớp thì buổi phải thuộc lớp mới (không để buổi lớp cũ treo trên ticket).
+  if v_class is distinct from t.class_id and t.session_id is not null
+     and not exists (select from app.class_session cs where cs.id = t.session_id and cs.class_id = v_class) then
+    perform app.raise_error('HMT_TICKET_LIEN_KET_SAI', 'Buổi gắn với ticket không thuộc lớp mới.');
   end if;
   if v_enrollment is not null and (v_enrollment is distinct from t.enrollment_id or v_student is distinct from t.student_id)
      and not exists (select from app.enrollment e where e.id = v_enrollment and e.branch_id = t.branch_id
@@ -279,5 +295,97 @@ begin
     'tasks', coalesce((select jsonb_agg(jsonb_build_object('id', k.id, 'code', k.code, 'task_type', k.task_type, 'status_code', k.status_code, 'created_at', k.created_at) order by k.created_at desc, k.id) from app.ticket_task k where k.ticket_id = t.id), '[]'::jsonb),
     'children', coalesce((select jsonb_agg(app.ticket_row(c) order by c.created_at, c.id) from app.ticket_rows_redacted() c where c.related_ticket_id = t.id), '[]'::jsonb),
     'events', app.ticket_events_for_viewer(t.id));
+end;
+$$;
+
+-- e) app.create_ticket: chép nguyên bản migration 678, thêm luật học sinh phải là con của phụ huynh người gửi (Ra soát #1006, Chat 23:40).
+create or replace function app.create_ticket(p_data jsonb)
+returns jsonb
+language plpgsql
+security definer
+set search_path = ''
+as $$
+declare
+  v_type text := nullif(p_data ->> 'ticket_type', '');
+  v_branch uuid := coalesce(nullif(p_data ->> 'branch_id', '')::uuid, app.current_branch_id());
+  v_cat app.ticket_category;
+  v_priority text;
+  v_channel text := nullif(p_data ->> 'channel_code', '');
+  v_title text := nullif(btrim(coalesce(p_data ->> 'title', '')), '');
+  v_desc text := nullif(btrim(coalesce(p_data ->> 'description', '')), '');
+  v_parent uuid := nullif(p_data ->> 'parent_id', '')::uuid;
+  v_student uuid := nullif(p_data ->> 'student_id', '')::uuid;
+  v_class uuid := nullif(p_data ->> 'class_id', '')::uuid;
+  v_branch_code text;
+  v_resp_hours integer;
+  v_res_hours integer;
+  v_code text;
+  v_id uuid;
+  v_now timestamptz := now();
+begin
+  if v_branch is null then
+    perform app.raise_error('HMT_THIEU_THONG_TIN', 'Chưa xác định cơ sở của ticket.');
+  end if;
+  -- Luật AS-13: công tắc phân hệ Aftersale theo cơ sở (kiểm cả ở giao diện và trong hàm).
+  perform app.require_feature('AFTERSALE', v_branch);
+  -- Luật AS-09: quyền tạo theo ma trận (giáo viên chỉ tạo).
+  perform app.assert_can('TICKET', 'TAO', v_branch);
+  if v_type is null or v_type not in ('DN', 'KN', 'GV') then
+    perform app.raise_error('HMT_TICKET_LOAI_SAI', 'Loại ticket phải là Đề nghị, Khiếu nại hoặc Ticket giáo viên.');
+  end if;
+  -- Luật AS-05: chỉ giáo viên có quyền chỉ tạo mới tạo ticket giáo viên; người khác tạo đề nghị, khiếu nại.
+  if v_type = 'GV' and not app.has_role_or_admin(array['TEACHER', 'TA']) then
+    perform app.raise_error('HMT_TICKET_LOAI_SAI', 'Chỉ giáo viên, trợ giảng tạo được ticket giáo viên.');
+  end if;
+  if v_type <> 'GV' and exists (select from app.user_role ur where ur.user_id = auth.uid() and ur.is_active and ur.role_code in ('TEACHER', 'TA'))
+     and not app.has_permission('TICKET', 'SUA') then
+    -- Giáo viên theo R-CS-10 tạo ticket cho lớp mình; luật AS-05 gom về Ticket giáo viên.
+    perform app.raise_error('HMT_TICKET_LOAI_SAI', 'Giáo viên tạo ticket loại Ticket giáo viên.');
+  end if;
+  -- Luật AS-02: các ô tiếp nhận bắt buộc (trừ đính kèm).
+  if v_title is null or v_desc is null or v_channel is null then
+    perform app.raise_error('HMT_THIEU_THONG_TIN', 'Cần có tiêu đề, mô tả và kênh tiếp nhận.');
+  end if;
+  perform app.assert_catalog_code_active('TICKET_CHANNEL', v_channel);
+  select * into v_cat from app.ticket_category where code = nullif(p_data ->> 'category_code', '') and kind = 'SUBGROUP' and is_active;
+  if v_cat.id is null or v_cat.ticket_type <> v_type then
+    perform app.raise_error('HMT_TICKET_NHOM_SAI', 'Nhóm con không có, đã Ngừng hoặc không thuộc loại ticket này.');
+  end if;
+  v_priority := coalesce(nullif(p_data ->> 'priority_code', ''), v_cat.default_priority);
+  perform app.assert_catalog_code_active('TICKET_PRIORITY', v_priority);
+  -- Luật AS-09/AS-05: người gửi theo loại.
+  if v_type <> 'GV' and v_parent is null then
+    perform app.raise_error('HMT_THIEU_THONG_TIN', 'Đề nghị, khiếu nại cần chọn phụ huynh (người gửi).');
+  end if;
+  -- Ra soát #1006 (migration 765): học sinh phải là con của phụ huynh người gửi (cùng hồ sơ hoặc hồ sơ cùng số điện thoại);
+  -- cổng Phụ huynh lọc ticket theo parent_id và hiện tên học sinh.
+  if v_student is not null and v_parent is not null
+     and not exists (select from app.student s
+                       join app.parent sp on sp.id = s.parent_id
+                       join app.parent tp on tp.id = v_parent
+                      where s.id = v_student and (sp.id = tp.id or sp.phone = tp.phone)) then
+    perform app.raise_error('HMT_TICKET_LIEN_KET_SAI', 'Học sinh không phải con của phụ huynh gửi ticket.');
+  end if;
+  -- Luật AS-10, AS-05: nhóm con bắt buộc học sinh (đề nghị có nghiệp vụ; học kém, nghỉ nhiều) và lớp (học kém, nghỉ nhiều).
+  if v_cat.requires_student and v_student is null then
+    perform app.raise_error('HMT_TICKET_THIEU_HOC_SINH', 'Nhóm con này bắt buộc chọn học sinh.');
+  end if;
+  if v_cat.requires_class and v_class is null then
+    perform app.raise_error('HMT_TICKET_THIEU_LOP', 'Nhóm con này bắt buộc chọn lớp.');
+  end if;
+  select code into v_branch_code from app.branch where id = v_branch;
+  -- Luật AS-07: hạn phản hồi đầu và hạn xử lý chụp lúc tạo (giờ lịch).
+  select r.response_hours into v_resp_hours from app.ticket_sla_rule r where r.ticket_type = v_type and r.priority_code = v_priority;
+  v_res_hours := app.ticket_resolve_hours(v_type, v_priority, v_cat.code);
+  -- Luật AS-01: mã DN, KN, GV-<CS>-<YYMM>-<STT>.
+  v_code := app.issue_document_number(v_type, v_branch_code);
+  insert into app.ticket (code, ticket_type, branch_id, title, description, channel_code, category_code, priority_code, parent_id, sender_user_id,
+                          student_id, class_id, enrollment_id, accused_user_id, related_ticket_id, response_due_at, resolve_due_at)
+  values (v_code, v_type, v_branch, v_title, v_desc, v_channel, v_cat.code, v_priority, v_parent, case when v_type = 'GV' then auth.uid() end,
+          v_student, v_class, nullif(p_data ->> 'enrollment_id', '')::uuid, nullif(p_data ->> 'accused_user_id', '')::uuid,
+          nullif(p_data ->> 'related_ticket_id', '')::uuid, v_now + make_interval(hours => v_resp_hours), v_now + make_interval(hours => v_res_hours))
+  returning id into v_id;
+  insert into app.ticket_event (ticket_id, branch_id, event_type, to_status) values (v_id, v_branch, 'TAO', 'MOI');
+  return jsonb_build_object('id', v_id, 'code', v_code);
 end;
 $$;

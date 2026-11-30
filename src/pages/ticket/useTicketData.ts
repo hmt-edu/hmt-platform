@@ -184,6 +184,7 @@ export function updateTicket(
     description: string;
     channel_code: string;
     student_id: string;
+    enrollment_id: string;
     solution_plan: string;
   }>,
 ) {

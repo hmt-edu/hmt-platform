@@ -276,7 +276,11 @@ export function TicketRecordPage() {
     ...(ticket.student_id && ticket.student_name
       ? [{ value: ticket.student_id, label: ticket.student_name }]
       : []),
-    ...(students.data?.rows ?? []).map(toPersonOption).filter((o) => o.value !== ticket.student_id),
+    // Ticket có phụ huynh: chỉ gợi ý con của phụ huynh đó (máy chủ kiểm lại, kể cả hồ sơ phụ huynh cùng số điện thoại).
+    ...(students.data?.rows ?? [])
+      .filter((r) => !ticket.parent_id || r.parent_id === ticket.parent_id)
+      .map(toPersonOption)
+      .filter((o) => o.value !== ticket.student_id),
   ];
   const editError =
     draft.title.trim() === ''
@@ -1302,7 +1306,8 @@ function editPayload(before: EditDraft, after: EditDraft) {
       description: after.description.trim(),
     }),
     ...(after.channel !== before.channel && { channel_code: after.channel }),
-    ...(after.studentId !== before.studentId && { student_id: after.studentId }),
+    // Đổi học sinh thì bỏ ghi danh cũ (ghi danh phải của học sinh đã chọn; form chưa có ô ghi danh).
+    ...(after.studentId !== before.studentId && { student_id: after.studentId, enrollment_id: '' }),
     ...(after.plan.trim() !== before.plan && { solution_plan: after.plan.trim() }),
   };
 }

@@ -105,8 +105,36 @@ select is(pg_temp.err($$select app.update_ticket((select id from t where k = 'kn
   true, 'Sửa ticket bị chặn: kênh không có trong danh mục');
 select is(pg_temp.err($$select app.update_ticket((select id from t where k = 'kn'), jsonb_build_object('student_id', (select id from app.student where code = 'HS765B')))$$),
   'HMT_TICKET_LIEN_KET_SAI', 'Sửa ticket bị chặn: học sinh thuộc cơ sở khác');
+-- Ra soát #1006: học sinh mới phải là con của phụ huynh người gửi (cùng cơ sở nhưng nhà khác thì chặn; hồ sơ phụ huynh cùng số điện thoại thì được).
+select pg_temp.sudo($$insert into app.parent (code, full_name, phone, branch_id) values ('PH765C', 'Phụ huynh giả nhà khác', '0900007653', (select id from app.branch where code = 'CS5'))$$);
+select pg_temp.sudo($$insert into app.student (code, parent_id, full_name, birth_year, branch_id)
+  values ('HS765C', (select id from app.parent where code = 'PH765C'), 'Học sinh giả 765', 2013, (select id from app.branch where code = 'CS5'))$$);
+select pg_temp.sudo($$insert into app.parent (code, full_name, phone, branch_id) values ('PH765D', 'Phụ huynh giả cùng số', '0900007651', (select id from app.branch where code = 'CS5'))$$);
+select pg_temp.sudo($$insert into app.student (code, parent_id, full_name, birth_year, branch_id)
+  values ('HS765D', (select id from app.parent where code = 'PH765D'), 'Học sinh giả 765 anh chị em', 2015, (select id from app.branch where code = 'CS5'))$$);
+select is(pg_temp.err($$select app.update_ticket((select id from t where k = 'kn'), jsonb_build_object('student_id', (select id from app.student where code = 'HS765C')))$$),
+  'HMT_TICKET_LIEN_KET_SAI', 'Sửa ticket bị chặn: học sinh cùng cơ sở nhưng không phải con của phụ huynh gửi ticket');
+select is(pg_temp.err($$select app.create_ticket(pg_temp.mk('DN', pg_temp.cat_student(), jsonb_build_object('student_id', (select id from app.student where code = 'HS765C'))))$$),
+  'HMT_TICKET_LIEN_KET_SAI', 'Tạo ticket bị chặn: học sinh không phải con của phụ huynh người gửi');
+select is(pg_temp.err($$select app.update_ticket((select id from t where k = 'kn'), jsonb_build_object('student_id', (select id from app.student where code = 'HS765D')))$$),
+  null, 'Sửa ticket: học sinh của hồ sơ phụ huynh cùng số điện thoại được chọn');
+select is(pg_temp.err($$select app.update_ticket((select id from t where k = 'kn'), jsonb_build_object('student_id', (select id from app.student where code = 'HS765A')))$$),
+  null, 'Sửa ticket: học sinh là con của phụ huynh gửi ticket được chọn');
 select is(pg_temp.err($$select app.update_ticket((select id from t where k = 'dn'), jsonb_build_object('student_id', ''))$$),
   'HMT_TICKET_THIEU_HOC_SINH', 'Luật AS-10: nhóm con bắt buộc học sinh thì không bỏ trống học sinh được');
+
+-- Ra soát #1006 (THẤP b): ticket đã gắn buổi thì đổi sang lớp khác bị chặn; giữ đúng lớp của buổi thì được. Lớp, buổi giả ở CS5.
+select pg_temp.sudo($$insert into app.class (code, branch_id, year_code, subject_code, grade_code, class_type_code, level_code, start_date, total_sessions)
+  select v.code, (select id from app.branch where code = 'CS5'), '2627', 'TOAN', 'K08', 'CB', 'A', current_date, 5
+    from (values ('LOP765A'), ('LOP765B')) v(code)$$);
+select pg_temp.sudo($$insert into app.class_session (class_id, branch_id, session_no, session_date, start_time, end_time)
+  values ((select id from app.class where code = 'LOP765A'), (select id from app.branch where code = 'CS5'), 1, current_date, '18:00', '19:30')$$);
+select pg_temp.sudo($$update app.ticket set session_id = (select cs.id from app.class_session cs where cs.class_id = (select id from app.class where code = 'LOP765A'))
+  where id = (select id from t where k = 'kn')$$);
+select is(pg_temp.err($$select app.update_ticket((select id from t where k = 'kn'), jsonb_build_object('class_id', (select id from app.class where code = 'LOP765B')))$$),
+  'HMT_TICKET_LIEN_KET_SAI', 'Sửa ticket bị chặn: ticket đã gắn buổi, đổi sang lớp không chứa buổi đó');
+select is(pg_temp.err($$select app.update_ticket((select id from t where k = 'kn'), jsonb_build_object('class_id', (select id from app.class where code = 'LOP765A')))$$),
+  null, 'Sửa ticket: đặt lớp đúng lớp của buổi đã gắn thì được');
 
 -- Bị chặn theo quyền: CSKH cơ sở khác, giáo viên (không có Ticket · Sửa).
 select pg_temp.claims(pg_temp.uid('cskh1'), 'aal1');

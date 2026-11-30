@@ -9,6 +9,7 @@ type Person = {
   full_name: string;
   phone?: string | null;
   parent_name?: string;
+  parent_id?: string | null;
 };
 
 /** Tìm phụ huynh hoặc học sinh ở máy chủ (list_parents, list_students); chỉ lấy trang đầu theo cỡ trang mặc định. */
