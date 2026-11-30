@@ -1,6 +1,7 @@
 // Từ điển biểu tượng chung (Lucide, nét 1,5px, cỡ 16/20/24: quyết định O-12 của thiết kế).
 // Mọi màn lấy biểu tượng qua tên ở đây, không import thẳng lucide-react.
 import {
+  Headset,
   ArrowDown,
   ArrowLeft,
   ArrowRight,
@@ -115,6 +116,7 @@ export const ICONS = {
   filter: Funnel,
   history: History,
   inbox: Inbox,
+  headset: Headset,
   more: Ellipsis,
   plus: Plus,
   send: Send,

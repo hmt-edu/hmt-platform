@@ -2,6 +2,7 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { rpc, useDb } from '../../lib/db';
 import type { ExamSave, ExamSheet } from './exam';
+import { refreshSession } from './sessionCache';
 
 export function useExamSheet(sessionId: string | undefined) {
   const supabase = useDb();
@@ -22,9 +23,6 @@ export function useSaveExam(sessionId: string) {
         p_scores: input.scores,
         p_notes: input.notes,
       }),
-    onSuccess: () => {
-      void client.invalidateQueries({ queryKey: ['gv-exam-sheet', sessionId] });
-      void client.invalidateQueries({ queryKey: ['gv-session-overview', sessionId] });
-    },
+    onSuccess: () => void refreshSession(client, sessionId),
   });
 }

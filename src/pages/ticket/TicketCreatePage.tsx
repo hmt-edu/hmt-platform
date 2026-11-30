@@ -1,15 +1,15 @@
 // CSN-03 Tạo mới ticket (đề nghị, khiếu nại): biểu mẫu tiếp nhận. Ticket giáo viên do giáo viên tạo từ cổng Giáo viên, không ở đây.
 // Mã cấp tự động khi lưu (AS-01); hạn phản hồi, hạn xử lý tính ở máy chủ lúc tạo (AS-07).
-import { useQuery } from '@tanstack/react-query';
+
 import { useEffect, useMemo, useState } from 'react';
 import { useLocation, useNavigate, useSearchParams } from 'react-router';
 import { useCrumbTail } from '../../layout/CrumbTail';
-import { errorOf, rpc, useDb, useIntSetting } from '../../lib/db';
+import { errorOf, useDb } from '../../lib/db';
 import { useDebounced } from '../../lib/useDebounced';
 import { DetailField, DetailSection, RecordDetail } from '../../record/Detail';
 import { Alert, Spinner } from '../../ui/Feedback';
 import { INPUT_CLASS, TEXTAREA_CLASS } from '../../ui/Field';
-import { Combobox, type ComboOption } from '../../ui/Inputs';
+import { Combobox } from '../../ui/Inputs';
 import { OptionalSelect } from '../../ui/OptionalSelect';
 import { useLeadCatalogs } from '../lead/useCatalogs';
 import {
@@ -22,37 +22,7 @@ import {
 } from './ticketCreate';
 import { createTicket, useTicketCategories } from './useTicketData';
 import { useNavigateFrom } from '../../layout/crumbTrail';
-
-type Person = {
-  id: string;
-  code: string;
-  full_name: string;
-  phone?: string | null;
-  parent_name?: string;
-};
-
-/** Tìm phụ huynh hoặc học sinh ở máy chủ (list_parents, list_students); chỉ lấy trang đầu theo cỡ trang mặc định. */
-function usePeople(fn: 'list_parents' | 'list_students', query: string, enabled: boolean) {
-  const supabase = useDb();
-  const limit = useIntSetting('list_page_size_default');
-  return useQuery({
-    queryKey: ['ticket-people', fn, query, limit],
-    enabled: enabled && limit !== null,
-    queryFn: () =>
-      rpc<{ rows: Person[] }>(supabase, fn, {
-        p_filters: query === '' ? {} : { search: query },
-        p_limit: limit,
-        p_offset: 0,
-      }),
-  });
-}
-
-const toOption = (p: Person): ComboOption => ({
-  value: p.id,
-  label: p.full_name,
-  hint: [p.code, p.parent_name ? `PH ${p.parent_name}` : p.phone].filter(Boolean).join(' · '),
-  keywords: p.code,
-});
+import { toPersonOption as toOption, usePeople } from './ticketPeople';
 
 export function TicketCreatePage() {
   const supabase = useDb();
@@ -67,6 +37,10 @@ export function TicketCreatePage() {
     ...EMPTY_TICKET_DRAFT,
     parentId: query.get('phu-huynh') ?? '',
     groupCode: query.get('nhom') ?? '',
+    // Mở từ nút «Tạo ticket đề nghị» của khiếu nại (CSN03_khieu_nai_co_con): đề nghị con gắn khiếu nại gốc.
+    ...(query.get('lien-quan')
+      ? { type: 'DN' as const, relatedTicketId: query.get('lien-quan') ?? '' }
+      : {}),
   }));
   const [errors, setErrors] = useState<ReturnType<typeof validateTicketDraft>>({});
   const [saving, setSaving] = useState(false);

@@ -82,6 +82,7 @@ export function ListScreen<Row>({
   rowMuted,
   onRowClick,
   cards,
+  hideTitle = false,
   hideColumns = false,
 }: {
   config: ListConfig<Row>;
@@ -127,6 +128,8 @@ export function ListScreen<Row>({
   onGroupToggle?: ((key: string, open: boolean) => void) | undefined;
   /** Thẻ riêng của màn thay cho bảng ở kiểu Danh sách (khung điện thoại vẽ khác bảng); truyền khi màn muốn dùng. */
   cards?: ReactNode;
+  /** Màn đã có tiêu đề riêng phía trên (ví dụ Lịch dạy với ba kiểu xem) thì khung không vẽ tiêu đề lần hai. */
+  hideTitle?: boolean | undefined;
   /** Ẩn nút «Cột»: màn đang vẽ thẻ riêng nên chọn cột không đổi gì. */
   hideColumns?: boolean | undefined;
   /** Dòng làm mờ (bản "Đã gộp": chỉ đọc). */
@@ -312,7 +315,7 @@ export function ListScreen<Row>({
         </nav>
       )}
       <div className="flex flex-wrap items-center gap-2">
-        <h1 className="mr-1 font-display text-h2">{config.title}</h1>
+        {!hideTitle && <h1 className="mr-1 font-display text-h2">{config.title}</h1>}
         {actions.map((a) => (
           <Button
             key={a.label}

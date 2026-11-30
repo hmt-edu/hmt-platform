@@ -116,6 +116,13 @@ test('Chi tiết: thêm ghi chú; Đã xử lý cần kết quả; huỷ cần l
   await showAllTimeline(page);
   await expect(page.getByText('Đổi giáo viên giảng lại.')).toBeVisible();
   await expect(page.getByText('Cập nhật phần riêng của khiếu nại.')).toBeVisible();
+  // C-30-31 (CSN03): form sửa: nút Sửa → nhập Phương án → Lưu; dòng thời gian ghi tên ô đã sửa.
+  await page.getByRole('button', { name: 'Sửa', exact: true }).click();
+  await page.getByLabel('Phương án').fill('Đổi lớp cùng môn, giáo viên khác.');
+  await page.getByRole('button', { name: 'Lưu', exact: true }).click();
+  await expect(page.getByText('Đổi lớp cùng môn, giáo viên khác.')).toBeVisible();
+  await showAllTimeline(page);
+  await expect(page.getByText('Sửa phương án.')).toBeVisible();
   // Phân loại lại: đổi mức độ thì hạn tính lại và dòng thời gian ghi «Đổi mức độ».
   await page.getByRole('button', { name: 'Phân loại lại' }).click();
   const dialog = page.getByRole('dialog', { name: 'Phân loại lại ticket' });
