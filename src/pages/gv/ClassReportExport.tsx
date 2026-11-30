@@ -16,7 +16,9 @@ import { useToast } from '../../ui/toastContext';
 import {
   buildClassReport,
   canExportReport,
+  canSubmitExport,
   reportFileName,
+  sessionExportKey,
   type SessionExportData,
 } from './classReport';
 import { classReportToPrintHtml, drawClassReport } from './classReportRender';
@@ -27,7 +29,7 @@ type Format = 'PNG' | 'PDF';
 function useSessionExportData(sessionId: string, enabled: boolean) {
   const supabase = useDb();
   return useQuery({
-    queryKey: ['gv-session-export', sessionId],
+    queryKey: sessionExportKey(sessionId),
     enabled,
     retry: false,
     queryFn: () =>
@@ -64,7 +66,11 @@ export function ClassReportExport({
   }
 
   async function run() {
-    if (!loaded) return;
+    if (
+      !loaded ||
+      !canSubmitExport({ ready, busy, isFetching: data.isFetching, isError: data.isError })
+    )
+      return;
     setBusy(true);
     setError(null);
     try {
@@ -79,7 +85,7 @@ export function ClassReportExport({
       await rpc(supabase, 'mark_class_report_exported', { p_session_id: sessionId });
       await Promise.all([
         client.invalidateQueries({ queryKey: ['gv-session-overview', sessionId] }),
-        client.invalidateQueries({ queryKey: ['gv-session-export', sessionId] }),
+        client.invalidateQueries({ queryKey: sessionExportKey(sessionId) }),
       ]);
       toast({ tone: 'success', title: 'Đã xuất báo cáo lớp' });
       setOpen(false);
@@ -114,12 +120,17 @@ export function ClassReportExport({
               : undefined
           }
           confirmLabel={busy ? 'Đang tạo…' : 'Xuất'}
-          canSubmit={ready && !busy}
+          canSubmit={canSubmitExport({
+            ready,
+            busy,
+            isFetching: data.isFetching,
+            isError: data.isError,
+          })}
           busy={busy}
           error={error ?? (data.isError ? errorOf(data.error).message : null)}
           onSubmit={() => void run()}
         >
-          {data.isPending && <Spinner />}
+          {data.isFetching && <Spinner />}
           {loaded && !ready && (
             <p className="text-body text-fg-muted">
               Buổi chưa tới giờ học hoặc chưa chốt nên chưa xuất báo cáo lớp.

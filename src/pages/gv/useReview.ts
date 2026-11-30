@@ -1,6 +1,7 @@
 // Gọi dữ liệu màn GV-07: màn chấm (một lần gọi), mở nhận xét của buổi, lưu cả màn (một lần gọi, một giao dịch), xem trước lời nhắn phụ huynh.
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { rpc, useDb } from '../../lib/db';
+import { sessionExportKey } from './classReport';
 import type { ReviewSheet, SaveReview } from './review';
 
 export function useReviewSheet(sessionId: string | undefined) {
@@ -36,6 +37,7 @@ export function useSaveReview(sessionId: string) {
     // «Chưa đánh giá» và «Cả lớp mức N» có thể đè lên điểm vừa chấm tay.
     onSuccess: () => {
       void client.invalidateQueries({ queryKey: ['gv-session-overview', sessionId] });
+      void client.invalidateQueries({ queryKey: sessionExportKey(sessionId) });
       return client.invalidateQueries({ queryKey: ['gv-review-sheet', sessionId] });
     },
   });
