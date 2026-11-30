@@ -19,6 +19,14 @@ export type MySession = {
   /** Hàm máy chủ (migration 109) trả thêm; có thể vắng ở bản cũ. */
   room_name?: string | null;
   session_type_name?: string | null;
+  /** Nhãn buổi do máy chủ tính (app.session_labels, cùng hàm với CRM); `text` đã là tiếng Việt. */
+  labels?: MySessionLabel[];
+};
+
+export type MySessionLabel = {
+  code: string;
+  text: string;
+  tone: 'info' | 'warning' | 'danger' | 'success' | 'neutral';
 };
 
 export type MySessionsResult = { total: number; rows: MySession[] };

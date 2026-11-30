@@ -124,10 +124,13 @@ test('GV-14: từ Lớp mở Ticket; form trắng báo lỗi; tạo ticket Học
   await page.getByLabel('Mô tả').fill('Em nghỉ ba buổi liền không báo trước.');
   await page.getByRole('button', { name: 'Tạo ticket' }).click();
   await expect(page).toHaveURL(/\/gv\/ho-tro$/);
+  // Laptop là bảng, điện thoại là thẻ (khung GV2-06_dt_danh_sach): lấy dòng hoặc thẻ đang hiện.
   const item = page
-    .getByRole('table', { name: 'Yêu cầu hỗ trợ' })
-    .getByRole('row')
-    .filter({ hasText: `Nghỉ nhiều ${TAG}` });
+    .getByRole('list', { name: 'Yêu cầu hỗ trợ' })
+    .getByRole('listitem')
+    .or(page.getByRole('table', { name: 'Yêu cầu hỗ trợ' }).getByRole('row'))
+    .filter({ hasText: `Nghỉ nhiều ${TAG}` })
+    .filter({ visible: true });
   await expect(item).toBeVisible();
   await expect(item).toContainText('Học sinh › Nghỉ nhiều');
   await expect(item).toContainText(classCode);
