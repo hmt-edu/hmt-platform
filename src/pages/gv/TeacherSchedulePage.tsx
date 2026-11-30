@@ -4,7 +4,7 @@
 // Lịch tháng giữ khuôn K5 Calendar: lưới tháng, bấm số ngày sang tuần của ngày đó.
 import { useQuery } from '@tanstack/react-query';
 import { useState } from 'react';
-import { Link } from 'react-router';
+import { Link, useSearchParams } from 'react-router';
 import { errorOf, rpc, useDb } from '../../lib/db';
 import { DEBT_PATH } from '../../nav/teacherNav';
 import { vnDayBounds } from '../../lib/vnDay';
@@ -32,6 +32,7 @@ import {
 import { addDays, formatDayHeading, sessionTitle, type MySessionsResult } from './todayLogic';
 import { ScheduleKanban } from './ScheduleKanban';
 import { ScheduleList } from './ScheduleList';
+import { listScopeOf } from './scheduleListLogic';
 import { ScheduleLegend, SessionList, TimeGrid } from './ScheduleViews';
 import { GvForbidden } from './GvForbidden';
 import { isForbidden } from './forbidden';
@@ -53,7 +54,10 @@ export function TeacherSchedulePage() {
   const todayKey = vnDayBounds().dateKey;
   const [monday, setMonday] = useState(() => mondayOf(todayKey));
   const [picked, setPicked] = useState<string | null>(null);
-  const [chosenMode, setMode] = useState<Mode>('lich');
+  // Trang chủ «Việc cần làm» mở thẳng kiểu Danh sách đã lọc: ?kieu=ds&goc=… (chỉ đọc lúc mở màn).
+  const [params] = useSearchParams();
+  const [chosenMode, setMode] = useState<Mode>(() => (params.get('kieu') === 'ds' ? 'ds' : 'lich'));
+  const [initialScope] = useState(() => listScopeOf(params.get('goc')));
   const [chosen, setCalendar] = useState<CalendarView | null>(null);
   const [month, setMonth] = useState(() => monthStartOf(todayKey));
   const narrow = useMedia(NARROW_TABLE);
@@ -84,6 +88,29 @@ export function TeacherSchedulePage() {
     setMonday(key);
     setPicked(null);
   };
+  const previousWeek = (
+    <Button
+      variant="secondary"
+      aria-label="Tuần trước"
+      onClick={() => go(addDays(monday, -DAYS_IN_WEEK))}
+    >
+      <Icon name="chevronLeft" size={16} />
+    </Button>
+  );
+  const nextWeek = (
+    <Button
+      variant="secondary"
+      aria-label="Tuần sau"
+      onClick={() => go(addDays(monday, DAYS_IN_WEEK))}
+    >
+      <Icon name="chevronRight" size={16} />
+    </Button>
+  );
+  const todayButton = (
+    <Button variant="secondary" onClick={() => go(mondayOf(todayKey))}>
+      Hôm nay
+    </Button>
+  );
   const header = (
     <div className="flex flex-col gap-2">
       <div className="flex flex-wrap items-center justify-between gap-2">
@@ -146,25 +173,24 @@ export function TeacherSchedulePage() {
             )}
           </>
         )}
-        {!monthly ? (
+        {!monthly && narrow ? (
+          // Khung GV2-03_dt_lich_tuan: một hàng «Hôm nay», khoảng ngày ở giữa, hai mũi tên.
+          <div className="flex w-full items-center gap-2 *:min-h-target">
+            {todayButton}
+            <p
+              className="flex flex-1 items-center justify-center text-center font-semibold tabular"
+              aria-live="polite"
+            >
+              {weekLabel(monday)}/{addDays(monday, DAYS_IN_WEEK - 1).slice(0, 4)}
+            </p>
+            {previousWeek}
+            {nextWeek}
+          </div>
+        ) : !monthly ? (
           <>
-            <Button
-              variant="secondary"
-              aria-label="Tuần trước"
-              onClick={() => go(addDays(monday, -DAYS_IN_WEEK))}
-            >
-              <Icon name="chevronLeft" size={16} />
-            </Button>
-            <Button
-              variant="secondary"
-              aria-label="Tuần sau"
-              onClick={() => go(addDays(monday, DAYS_IN_WEEK))}
-            >
-              <Icon name="chevronRight" size={16} />
-            </Button>
-            <Button variant="secondary" onClick={() => go(mondayOf(todayKey))}>
-              Hôm nay
-            </Button>
+            {previousWeek}
+            {nextWeek}
+            {todayButton}
             <p className="text-body text-fg-muted" aria-live="polite">
               Tuần {weekLabel(monday)}
             </p>
@@ -235,6 +261,11 @@ export function TeacherSchedulePage() {
               {week.map((d) => {
                 const list = byMonthDay[d] ?? [];
                 const dim = !inMonth(d, month);
+                const openWeek = () => {
+                  setMonday(mondayOf(d));
+                  setPicked(d);
+                  setCalendar('tuan');
+                };
                 return (
                   <div
                     role="gridcell"
@@ -250,11 +281,7 @@ export function TeacherSchedulePage() {
                       type="button"
                       className="self-start font-semibold text-link hover:underline"
                       aria-label={`Xem tuần của ngày ${d.slice(8, 10)}`}
-                      onClick={() => {
-                        setMonday(mondayOf(d));
-                        setPicked(d);
-                        setCalendar('tuan');
-                      }}
+                      onClick={openWeek}
                     >
                       {d.slice(8, 10)}
                     </button>
@@ -268,7 +295,13 @@ export function TeacherSchedulePage() {
                       </Link>
                     ))}
                     {list.length > MONTH_CELL_MAX && (
-                      <span className="text-fg-muted">+{list.length - MONTH_CELL_MAX} buổi</span>
+                      <button
+                        type="button"
+                        className="tap self-start text-link hover:underline"
+                        onClick={openWeek}
+                      >
+                        +{list.length - MONTH_CELL_MAX} buổi
+                      </button>
                     )}
                   </div>
                 );
@@ -293,7 +326,12 @@ export function TeacherSchedulePage() {
     return (
       <div className="mx-auto flex max-w-6xl flex-col gap-4">
         {header}
-        <ScheduleList week={query.data} todayKey={todayKey} narrow={narrow} />
+        <ScheduleList
+          week={query.data}
+          todayKey={todayKey}
+          narrow={narrow}
+          initialScope={initialScope}
+        />
       </div>
     );
   }

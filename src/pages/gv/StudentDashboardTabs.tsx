@@ -3,7 +3,6 @@
 import { Tag, type TagTone } from '../../ui/Data';
 import { ButtonLink } from '../../ui/Button';
 import { Alert, StateView } from '../../ui/Feedback';
-import { NARROW_TABLE, useMedia } from '../../ui/useMedia';
 import { percentText, pointText, type StudentStat } from './studentStatText';
 import { CAPTION, PHONE_TEXT, StatCard } from './StudentStatCard';
 import { AttendanceChart, OverviewCharts } from './StudentDashboardCharts';
@@ -16,12 +15,7 @@ import {
   reviewChangeTag,
   type StudentDashboard,
 } from './studentDashboardData';
-import {
-  criteriaText,
-  homeworkText,
-  sessionLabel,
-  type ProfileSession,
-} from './studentProfileLogic';
+import { sessionLabel, type ProfileSession } from './studentProfileLogic';
 
 /** Số của em và của cả lớp trong khoảng đang lọc. `own` là null khi em không còn xếp lớp. */
 export type RangeStats = {
@@ -63,13 +57,10 @@ function attendanceNote(s: RangeStats): string {
 export function OverviewTab({
   stats,
   dashboard,
-  sessions,
 }: {
   stats: RangeStats;
   dashboard: StudentDashboard;
-  sessions: ProfileSession[];
 }) {
-  const narrow = useMedia(NARROW_TABLE);
   const hw = stats.own?.homework;
   const review = stats.own?.review_avg ?? null;
   return (
@@ -111,51 +102,6 @@ export function OverviewTab({
         <StreakCard streak={dashboard.absent_streak} flagged={needsAttention(stats)} />
       </section>
       <OverviewCharts dashboard={dashboard} />
-      {/* Giữ bảng theo buổi cho tới khi có tab Nhận xét, BTVN (đợt 2), để giáo viên không mất chỗ xem. */}
-      <h2 className="text-h4">Theo buổi</h2>
-      {sessions.length === 0 ? (
-        <StateView kind="empty" title="Chưa có buổi nào trong khoảng này" headingLevel={2}>
-          Điểm danh và điểm sẽ hiện sau buổi đầu tiên.
-        </StateView>
-      ) : narrow ? (
-        <ul className="flex flex-col gap-2">
-          {sessions.map((s) => (
-            <li key={s.session_id} className="rounded-control border border-border bg-surface p-3">
-              <p className={`font-semibold ${PHONE_TEXT}`}>{sessionLabel(s)}</p>
-              <p className="text-body">
-                <Tag tone={s.attendance_code === null ? 'neutral' : 'info'}>
-                  {s.attendance_name ?? 'Chưa điểm danh'}
-                </Tag>
-              </p>
-              <p className={CAPTION}>{criteriaText(s)}</p>
-              <p className={CAPTION}>{homeworkText(s.homework)}</p>
-            </li>
-          ))}
-        </ul>
-      ) : (
-        <div className="overflow-x-auto rounded-control border border-border">
-          <table aria-label="Theo buổi" className="w-full text-body">
-            <thead className="bg-surface-subtle text-left text-caption text-fg-muted">
-              <tr>
-                <th className="px-3 py-2">Buổi</th>
-                <th className="px-3 py-2">Điểm danh</th>
-                <th className="px-3 py-2">Điểm tiêu chí</th>
-                <th className="px-3 py-2">BTVN</th>
-              </tr>
-            </thead>
-            <tbody>
-              {sessions.map((s) => (
-                <tr key={s.session_id} className="border-t border-border">
-                  <td className="px-3 py-2">{sessionLabel(s)}</td>
-                  <td className="px-3 py-2">{s.attendance_name ?? 'Chưa điểm danh'}</td>
-                  <td className="px-3 py-2">{criteriaText(s)}</td>
-                  <td className="px-3 py-2">{homeworkText(s.homework)}</td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
-      )}
     </div>
   );
 }

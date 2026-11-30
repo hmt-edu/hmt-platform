@@ -19,6 +19,7 @@ import {
   monthLabel,
   monthStartOf,
   monthWeeks,
+  nowMark,
   timeAndRoom,
   typeLabel,
   typeTone,
@@ -233,5 +234,18 @@ describe('thẻ lịch GV2-03', () => {
     const day = '2026-11-30';
     const placed = placeInLanes([s('a', day, '08:00', '08:30'), s('b', day, '08:45', '09:30')], 88);
     expect(placed.map((p) => p.lane)).toEqual([0, 1]);
+  });
+});
+
+describe('vạch «Bây giờ» (GV2-03_lich_tuan)', () => {
+  it('đổi sang giờ Việt Nam và tính phút từ đầu lưới', () => {
+    expect(nowMark(new Date('2026-11-30T12:55:00Z'), 9, 22)).toEqual({
+      label: '19:55',
+      offset: 655,
+    });
+  });
+  it('ngoài khoảng giờ của lưới thì không vẽ, kể cả ngay sau nửa đêm', () => {
+    expect(nowMark(new Date('2026-11-30T17:00:00Z'), 9, 22)).toBeNull();
+    expect(nowMark(new Date('2026-11-30T16:00:00Z'), 9, 22)).toBeNull();
   });
 });

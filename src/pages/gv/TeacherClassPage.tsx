@@ -1,4 +1,4 @@
-// GV-11 Chi tiết lớp (cổng giáo viên, chỉ đọc): thông tin lớp và hai tab (đang chuyển dần sang khung GV2-05). «Tổng quan»: Lịch học, Lịch sử buổi (nhãn Trễ hạn), BTVN gần đây, Yêu cầu bổ trợ; «Học sinh»: ClassStudentsTab.
+// GV-11 Chi tiết lớp (cổng giáo viên, chỉ đọc): thông tin lớp và các tab (đang chuyển dần sang khung GV2-05). «BTVN»: ClassHomeworkTab. «Tổng quan»: Lịch học, Lịch sử buổi (nhãn Trễ hạn), BTVN gần đây, Yêu cầu bổ trợ; «Học sinh»: ClassStudentsTab.
 // Khối «Tiến độ khung chương trình»: tạm = buổi đã chốt ÷ buổi dự kiến, nhãn «ước tính» (app.teacher_class_progress, E69).
 // Máy chủ quyết lớp nào xem được (app.teacher_class_overview, R-GV-08) và tính mọi con số; trang chỉ đặt chữ. Nút «Yêu cầu bổ trợ», «Tạo ticket» CHƯA làm (sau 17/11): ẩn.
 import { useQuery } from '@tanstack/react-query';
@@ -9,6 +9,7 @@ import { Button, ButtonLink } from '../../ui/Button';
 import { Tag } from '../../ui/Data';
 import { Alert, Spinner } from '../../ui/Feedback';
 import { Tabs } from '../../ui/Overlays';
+import { ClassHomeworkTab } from './ClassHomeworkTab';
 import { ClassStudentsTab } from './ClassStudentsTab';
 import {
   homeworkSessions,
@@ -65,7 +66,8 @@ export function TeacherClassPage() {
   const { classId = '' } = useParams();
   // Tab nằm trên địa chỉ để quay lại từ hồ sơ học sinh vẫn đúng tab.
   const [params, setParams] = useSearchParams();
-  const tab = params.get('tab') === 'hoc-sinh' ? 'hoc-sinh' : 'tong-quan';
+  const asked = params.get('tab');
+  const tab = asked === 'hoc-sinh' || asked === 'btvn' ? asked : 'tong-quan';
   const query = useQuery({
     queryKey: ['gv-class', classId],
     queryFn: () => rpc<ClassOverview>(supabase, 'teacher_class_overview', { p_class_id: classId }),
@@ -287,6 +289,11 @@ export function TeacherClassPage() {
             label: 'Học sinh',
             count: o.students.length,
             content: <ClassStudentsTab classId={classId} students={o.students} />,
+          },
+          {
+            value: 'btvn',
+            label: 'BTVN',
+            content: <ClassHomeworkTab classId={classId} students={o.students} />,
           },
         ]}
       />

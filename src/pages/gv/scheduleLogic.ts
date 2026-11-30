@@ -204,6 +204,20 @@ export function gridHours(rows: Pick<MySession, 'start_time' | 'end_time'>[]): {
   return { first, last };
 }
 
+const VN_CLOCK = new Intl.DateTimeFormat('en-GB', {
+  timeZone: 'Asia/Ho_Chi_Minh',
+  hour: '2-digit',
+  minute: '2-digit',
+  hourCycle: 'h23',
+});
+
+/** Vạch «Bây giờ» của lưới (khung GV2-03_lich_tuan): giờ Việt Nam và số phút tính từ đầu lưới; ngoài khoảng giờ thì null. */
+export function nowMark(now: Date, first: number, last: number) {
+  const label = VN_CLOCK.format(now);
+  const offset = minutesOf(label) - first * MINUTES_PER_HOUR;
+  return offset < 0 || offset > (last - first) * MINUTES_PER_HOUR ? null : { label, offset };
+}
+
 export type Placed = { session: MySession; lane: number; lanes: number };
 
 /**

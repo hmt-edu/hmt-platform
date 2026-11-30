@@ -1,5 +1,5 @@
-// GV2-04 Trang chủ (cổng giáo viên), phần 1: đầu trang, khung «Buổi tiếp theo», danh sách «Hôm nay».
-// Khối «Việc sắp trễ hạn» (R-V2-37) giữ tới khi dựng «Việc cần làm» ở phần sau. Máy chủ quyết buổi nào hiện, nhãn và số tiến độ.
+// GV2-04 Trang chủ (cổng giáo viên): đầu trang, «Buổi tiếp theo», «Hôm nay», «Việc cần làm» (R-V2-37: không có quá hạn),
+// «Tuần này», «Học sinh cần chú ý», «Yêu cầu của tôi». «Thông báo cơ sở» chưa dựng. Máy chủ quyết buổi nào hiện, nhãn và số tiến độ.
 import { useQuery } from '@tanstack/react-query';
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router';
@@ -14,9 +14,6 @@ import {
   formatDayHeading,
   formatDeadline,
   hhmm,
-  hoursLeftText,
-  sessionTitle,
-  urgentSessions,
   type MySession,
   type MySessionsResult,
 } from './todayLogic';
@@ -31,6 +28,8 @@ import {
 import { cardTitle, labelIcon, statusTag } from './scheduleLogic';
 import { GvForbidden } from './GvForbidden';
 import { HomeMyTickets } from './HomeMyTickets';
+import { HomeAttention } from './HomeAttention';
+import { HomeTodo } from './HomeTodo';
 import { HomeWeek } from './HomeWeek';
 import { isForbidden } from './forbidden';
 
@@ -111,36 +110,11 @@ export function TeacherTodayPage() {
 
   const rows = query.data.rows.filter((s) => s.session_date === todayKey);
   const next = nextSessionOf(query.data.rows, now);
-  const urgent = urgentSessions(rows, now);
   return (
     <div className="mx-auto flex max-w-3xl flex-col gap-4">
       {header}
 
       {next && <NextSession session={next} now={now} todayKey={todayKey} />}
-
-      {urgent.length > 0 && (
-        <section aria-labelledby="gv-urgent" className="flex flex-col gap-2">
-          <h2 id="gv-urgent" className="text-h3">
-            Việc sắp trễ hạn
-          </h2>
-          <ul className="flex flex-col gap-2">
-            {urgent.map((s) => (
-              <li key={s.session_id}>
-                <Link
-                  to={`/gv/buoi/${s.session_id}`}
-                  className="tap block rounded-control border border-border bg-warning-subtle p-3 text-on-warning-subtle hover:underline"
-                >
-                  <p className="font-semibold">{sessionTitle(s)}</p>
-                  <p className="text-caption">
-                    Kết thúc {hhmm(s.end_time)} · {formatDeadline(s.deadline_at, todayKey)}
-                  </p>
-                  <p className="text-caption font-medium">{hoursLeftText(s.deadline_at, now)}</p>
-                </Link>
-              </li>
-            ))}
-          </ul>
-        </section>
-      )}
 
       <section aria-labelledby="gv-sessions" className="flex flex-col gap-2">
         <h2 id="gv-sessions" className="text-h3">
@@ -166,7 +140,11 @@ export function TeacherTodayPage() {
         )}
       </section>
 
+      <HomeTodo todayKey={todayKey} now={now} />
+
       <HomeWeek todayKey={todayKey} />
+
+      <HomeAttention todayKey={todayKey} />
 
       <HomeMyTickets />
     </div>
