@@ -1,9 +1,8 @@
 // GV2-03 Lịch dạy, kiểu «Danh sách»: máy tính là bảng, điện thoại là chip trạng thái + thẻ (thay Kanban, khung GV2-03_dt_danh_sach_trang_thai).
 // Ba góc nhìn có sẵn: Tuần này (tuần đang chọn), Việc còn nợ, Chưa xuất báo cáo lớp. Chỉ buổi của mình (R-GV-08).
-import { useQuery } from '@tanstack/react-query';
 import { useState } from 'react';
 import { Link, useNavigate } from 'react-router';
-import { errorOf, rpc, useDb } from '../../lib/db';
+import { errorOf } from '../../lib/db';
 import { Button } from '../../ui/Button';
 import { cn } from '../../ui/cn';
 import { Table, Tag, type Column } from '../../ui/Data';
@@ -12,7 +11,6 @@ import { Icon } from '../../ui/icons';
 import { SessionList } from './ScheduleViews';
 import {
   LIST_SCOPES,
-  NOT_EXPORTED_LABEL,
   STATUS_GROUPS,
   activeStatus,
   listOrder,
@@ -23,10 +21,8 @@ import {
   type ProgressChip,
 } from './scheduleListLogic';
 import { labelIcon, statusTag, timeAndRoom, typeLabel } from './scheduleLogic';
-import { addDays, formatDeadline, type MySession, type MySessionsResult } from './todayLogic';
-import { LOOKBACK_DAYS } from './todoLogic';
-
-const ROW_LIMIT = 100; // allow-number: trần số dòng một lần gọi của máy chủ
+import { formatDeadline, type MySession, type MySessionsResult } from './todayLogic';
+import { useScopeSessions } from './useScopeSessions';
 
 const dayMonth = (key: string) => `${key.slice(8, 10)}/${key.slice(5, 7)}`; // allow-number: cắt chuỗi yyyy-mm-dd
 
@@ -124,7 +120,7 @@ const CHIP_TONE: Record<ProgressChip['state'], string> = {
   none: 'text-fg-muted',
 };
 
-function ProgressChips({ session }: { session: MySession }) {
+export function ProgressChips({ session }: { session: MySession }) {
   return (
     <span className="flex flex-wrap gap-x-3 text-body tabular">
       {progressChips(session).map((c) => (
@@ -148,28 +144,10 @@ export function ScheduleList({
   todayKey: string;
   narrow: boolean;
 }) {
-  const supabase = useDb();
   const navigate = useNavigate();
   const [scope, setScope] = useState<ListScope>('tuan');
   const [status, setStatus] = useState<string | null>(null);
-  const other = useQuery({
-    queryKey: ['gv-schedule-list', scope, todayKey],
-    enabled: scope !== 'tuan',
-    queryFn: () =>
-      rpc<MySessionsResult>(
-        supabase,
-        'teacher_my_sessions',
-        scope === 'no'
-          ? { p_mode: 'CAN_LAM', p_limit: ROW_LIMIT }
-          : {
-              p_mode: 'NGAY',
-              p_from: addDays(todayKey, -LOOKBACK_DAYS),
-              p_to: todayKey,
-              p_labels: [NOT_EXPORTED_LABEL],
-              p_limit: ROW_LIMIT,
-            },
-      ),
-  });
+  const other = useScopeSessions(scope, todayKey);
   const data = scope === 'tuan' ? week : other.data;
   const rows = listOrder(data?.rows ?? []);
   const current = activeStatus(rows, status);
