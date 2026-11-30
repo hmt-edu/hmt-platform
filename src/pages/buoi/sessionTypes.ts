@@ -24,6 +24,8 @@ export type SessionRow = {
    *  Số đếm theo app.session_progress (migration 732): review_total = số em có mặt; exported_* = phiếu từng em đã xuất (R-V2-38);
    *  homework_* chỉ khác 0 khi homework_state = CAN_CHAM. */
   progress?: SessionProgress | null;
+  /** Hạn hoàn tất (migration 751): buổi Đã chốt, Done; khác thì null. */
+  complete_due_at?: string | null;
 };
 export type SessionLabel = {
   code: string;
@@ -42,6 +44,10 @@ export type SessionProgress = {
   homework_total?: number;
   exported_done?: number;
   exported_total?: number;
+  /** Người xuất báo cáo lớp gần nhất (migration 732). */
+  class_report_exported_by_name?: string | null;
+  /** Hạn xuất báo cáo lớp: giờ kết thúc + teacher_parent_send_due_hours (app.session_labels). */
+  class_report_due_at?: string | null;
 };
 export type SessionPage = { total: number; rows: SessionRow[] };
 
@@ -89,6 +95,10 @@ export type SessionRecord = {
   };
   pending_reason: string | null;
   complete_deadline: string | null;
+  /** Migration 751: hạn hoàn tất cho cả Đã chốt và Done, nhãn và tiến độ (cùng hàm với danh sách). Không có khoá = máy chủ cũ. */
+  complete_due_at?: string | null;
+  labels?: SessionLabel[];
+  progress?: SessionProgress | null;
   listed: boolean;
   students: RecordStudent[];
   excluded: { student_id: string; student_code: string; full_name: string; reason_code: string }[];

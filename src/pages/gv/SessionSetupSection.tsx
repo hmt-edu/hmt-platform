@@ -44,7 +44,7 @@ export function SessionSetupSection({
         <div className="grid gap-4 lg:grid-cols-3">
           <fieldset className="flex min-w-0 flex-col gap-2">
             <legend className="mb-1 text-caption font-semibold">
-              Nội dung buổi{isExam ? '' : ' *'}
+              Nội dung buổi{isExam ? ' (Tuỳ chọn)' : ' *'}
             </legend>
             <ul className="flex flex-col gap-2">
               {lines.map((line, index) => (
@@ -87,7 +87,7 @@ export function SessionSetupSection({
             )}
             <p className="text-caption text-fg-muted">
               {isExam
-                ? 'Buổi kiểm tra: dòng nội dung tuỳ giáo viên.'
+                ? 'Buổi Kiểm tra không bắt buộc nội dung buổi, nhập hay không đều được.'
                 : 'Mỗi dòng một nội dung đã dạy. Cần ít nhất 1 dòng.'}
             </p>
           </fieldset>

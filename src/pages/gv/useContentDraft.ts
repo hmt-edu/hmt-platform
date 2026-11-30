@@ -74,7 +74,8 @@ export function useContentDraft(overview: SessionOverview, reload: () => void) {
       });
       setTried(false);
       setConflictOpen(false);
-      setComment(keptComment);
+      // Chữ gõ thêm trong lúc đang lưu thì giữ nguyên.
+      setComment((current) => (current === comment ? keptComment : current));
       setSnap({ lines: cleanLines(lines), homework, comment: keptComment });
       setBase(typeof newVersion === 'number' ? newVersion : version);
       toast({ tone: 'success', title: 'Đã lưu nội dung buổi' });

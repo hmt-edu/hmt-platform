@@ -1,18 +1,23 @@
-// GV-14 Tạo ticket (cổng giáo viên, biểu mẫu K07, ưu tiên điện thoại): Nhóm, Nhóm con, Tính chất (chỉ đọc, tự gắn theo nhóm con), Lớp, Học sinh (bắt buộc theo nhóm con),
-// Tiêu đề, Mô tả. Chưa có ô tải ảnh (chờ kho tệp, anh Trường hoãn R2): ẩn hẳn, không hiện nút chưa chạy được (E-23-06). Không tự lưu: bấm Tạo mới gửi (app.teacher_create_ticket); chỉ tạo cho lớp mình (R-CS-10).
-// Chưa làm: hộp «Chưa lưu thay đổi» khi rời màn (canvas GV14); ghi vào PR.
+// GV2-06 Tạo yêu cầu (cổng giáo viên, khung GV2-06_tao_yeu_cau; thay GV-14): Thông tin yêu cầu: Nhóm, Nhóm con, Tính chất và Mức độ (chỉ đọc,
+// gắn sẵn theo nhóm con), Tiêu đề, Mô tả, Lớp, Buổi, Học sinh (bắt buộc theo nhóm con); khối «Sau khi gửi» xem trước người nhận và hạn
+// (app.teacher_ticket_preview, migration 755). Điền sẵn lớp, buổi, học sinh từ tham số đường dẫn (?class_id=&session_id=&student_id=).
+// Ô ảnh đính kèm chờ R2 (giai đoạn 4): không hiện. Không tự lưu: bấm «Gửi yêu cầu» (app.teacher_create_ticket); chỉ lớp mình (R-CS-10).
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useState } from 'react';
-import { Link, useNavigate } from 'react-router';
+import { Link, useNavigate, useSearchParams } from 'react-router';
 import { errorOf, rpc, useDb } from '../../lib/db';
 import { Button } from '../../ui/Button';
 import { Alert, Spinner, StateView } from '../../ui/Feedback';
 import { TextAreaField, TextField } from '../../ui/Field';
 import { OptionalSelect } from '../../ui/OptionalSelect';
 import { useToast } from '../../ui/toastContext';
+import { StickyActionBar } from '../../ui/StickyActionBar';
+import { formatDateTime } from '../../lib/format';
+import { useTicketPriorityNames } from './useTicketPriorities';
+import type { MySessionsResult } from './todayLogic';
 import {
-  creatableCategories,
   groupsOf,
+  studentRequiredHint,
   natureText,
   validateTicket,
   type FormError,
@@ -31,8 +36,12 @@ export function TeacherTicketCreatePage() {
   });
   const [groupCode, setGroupCode] = useState('');
   const [categoryCode, setCategoryCode] = useState('');
-  const [classId, setClassId] = useState('');
-  const [studentId, setStudentId] = useState('');
+  const [params] = useSearchParams();
+  const [classId, setClassId] = useState(params.get('class_id') ?? '');
+  const [sessionId, setSessionId] = useState(params.get('session_id') ?? '');
+  const [studentId, setStudentId] = useState(params.get('student_id') ?? '');
+  const prefilled = params.has('class_id');
+  const priorityName = useTicketPriorityNames();
   const [title, setTitle] = useState('');
   const [description, setDescription] = useState('');
   const [errors, setErrors] = useState<FormError>({});
@@ -42,9 +51,29 @@ export function TeacherTicketCreatePage() {
       rpc<{ id: string; code: string }>(supabase, 'teacher_create_ticket', { p_data: data }),
     onSuccess: () => void queryClient.invalidateQueries({ queryKey: ['gv-tickets'] }),
   });
+  const preview = useQuery({
+    queryKey: ['gv-ticket-preview', categoryCode],
+    enabled: categoryCode !== '',
+    retry: false,
+    queryFn: () =>
+      rpc<TicketPreview>(supabase, 'teacher_ticket_preview', { p_category_code: categoryCode }),
+  });
+  // Ô Buổi: buổi của tôi ở lớp đã chọn, trong khoảng gần đây (máy chủ lọc theo phân công, R-GV-08).
+  const sessions = useQuery({
+    queryKey: ['gv-ticket-sessions', classId],
+    enabled: classId !== '',
+    queryFn: () =>
+      rpc<MySessionsResult>(supabase, 'teacher_my_sessions', {
+        p_mode: 'NGAY',
+        p_from: shiftDays(-SESSION_PAST_DAYS),
+        p_to: shiftDays(SESSION_NEXT_DAYS),
+        p_limit: SESSION_LIMIT,
+        p_class_id: classId,
+      }),
+  });
   const back = (
     <Link className="text-link underline" to="/gv/ho-tro">
-      Về ticket
+      Hỗ trợ
     </Link>
   );
   if (options.isPending) return <Spinner />;
@@ -68,14 +97,22 @@ export function TeacherTicketCreatePage() {
       </StateView>
     );
   const { classes } = options.data;
-  const categories = creatableCategories(options.data.categories);
+  const categories = options.data.categories;
   const groups = groupsOf(categories);
   const subgroups = categories.filter((c) => c.group_code === groupCode);
   const category = categories.find((c) => c.code === categoryCode);
   const students = classes.find((k) => k.id === classId)?.students ?? [];
 
   async function submit() {
-    const found = validateTicket({ groupCode, category, classId, studentId, title, description });
+    const found = validateTicket({
+      groupCode,
+      category,
+      classId,
+      studentId,
+      sessionId,
+      title,
+      description,
+    });
     setErrors(found);
     setError(null);
     if (Object.keys(found).length > 0 || category === undefined) return;
@@ -83,12 +120,13 @@ export function TeacherTicketCreatePage() {
       const saved = await create.mutateAsync({
         category_code: category.code,
         class_id: classId,
+        session_id: sessionId,
         student_id: studentId,
         title: title.trim(),
         description: description.trim(),
       });
-      toast({ tone: 'success', title: `Đã tạo ticket ${saved.code}` });
-      void navigate('/gv/ho-tro', { replace: true });
+      toast({ tone: 'success', title: `Đã gửi yêu cầu ${saved.code}` });
+      void navigate(`/gv/ho-tro/${saved.id}`, { replace: true });
     } catch (e) {
       setError(errorOf(e).message);
     }
@@ -96,8 +134,14 @@ export function TeacherTicketCreatePage() {
 
   return (
     <div className="mx-auto flex max-w-2xl flex-col gap-4 p-3">
-      <p className="text-caption text-fg-muted">{back} › Tạo ticket</p>
-      <h1 className="text-h2">Tạo ticket</h1>
+      <p className="text-caption text-fg-muted">{back} › Tạo yêu cầu</p>
+      <h1 className="text-h2">Tạo yêu cầu</h1>
+      <h2 className="text-h4">Thông tin yêu cầu</h2>
+      {prefilled && (
+        <Alert tone="info" title="Điền sẵn từ màn thầy cô vừa mở.">
+          Lớp, buổi và học sinh lấy từ màn thầy cô vừa mở, vẫn đổi được.
+        </Alert>
+      )}
       {error !== null && (
         <Alert tone="danger" title="Chưa tạo được.">
           {error}
@@ -131,11 +175,21 @@ export function TeacherTicketCreatePage() {
         </p>
         <p className="text-caption text-fg-muted">Tự gắn theo nhóm con, giáo viên không chọn.</p>
       </div>
+      <div>
+        <p className="text-body font-semibold">Mức độ</p>
+        <p className="text-body" data-testid="muc-do">
+          {category?.default_priority ? priorityName(category.default_priority) : '—'}
+        </p>
+        <p className="text-caption text-fg-muted">
+          Gắn sẵn theo nhóm con, người xử lý có thể nâng mức.
+        </p>
+      </div>
       <OptionalSelect
         label="Lớp"
         value={classId}
         onChange={(v) => {
           setClassId(v);
+          setSessionId('');
           setStudentId('');
         }}
         options={classes.map((k) => ({
@@ -147,6 +201,26 @@ export function TeacherTicketCreatePage() {
       />
       {errors.class && <p className="text-caption text-danger-text">{errors.class}</p>}
       <OptionalSelect
+        label="Buổi"
+        value={sessionId}
+        onChange={setSessionId}
+        options={(sessions.data?.rows ?? []).map((s) => ({
+          value: s.session_id,
+          label: `${s.session_no ? `Buổi ${s.session_no} · ` : ''}${s.session_date.slice(8, 10)}/${s.session_date.slice(5, 7)}/${s.session_date.slice(0, 4)}`, // allow-number: cắt chuỗi yyyy-mm-dd
+        }))}
+        placeholder={classId === '' ? 'Chọn lớp trước' : 'Chọn buổi (không bắt buộc)'}
+        invalid={errors.session !== undefined}
+      />
+      {errors.session && <p className="text-caption text-danger-text">{errors.session}</p>}
+      {sessions.isError && (
+        <div className="flex flex-col items-start gap-2">
+          <Alert tone="danger">
+            Chưa tải được danh sách buổi: {errorOf(sessions.error).message}
+          </Alert>
+          <Button onClick={() => void sessions.refetch()}>Thử lại</Button>
+        </div>
+      )}
+      <OptionalSelect
         label="Học sinh"
         value={studentId}
         onChange={setStudentId}
@@ -155,6 +229,9 @@ export function TeacherTicketCreatePage() {
         invalid={errors.student !== undefined}
       />
       {errors.student && <p className="text-caption text-danger-text">{errors.student}</p>}
+      {studentRequiredHint(categories) && (
+        <p className="text-caption text-fg-muted">{studentRequiredHint(categories)}</p>
+      )}
       <TextField
         label="Tiêu đề"
         required
@@ -167,16 +244,64 @@ export function TeacherTicketCreatePage() {
         required
         value={description}
         error={errors.description}
+        help="Mô tả đủ để người xử lý không phải hỏi lại. Không ghi số điện thoại phụ huynh."
         onChange={(e) => setDescription(e.target.value)}
       />
-      <div className="flex flex-wrap gap-2">
-        <Button variant="primary" loading={create.isPending} onClick={() => void submit()}>
-          Tạo ticket
-        </Button>
+      <section
+        aria-labelledby="after-send"
+        className="flex flex-col gap-2 rounded-lg border border-border bg-surface p-4"
+      >
+        <h2 id="after-send" className="text-h4">
+          Sau khi gửi
+        </h2>
+        <dl className="grid grid-cols-[8rem_1fr] gap-x-3 gap-y-1">
+          <dt className="text-fg-muted">Người nhận</dt>
+          <dd>
+            {preview.data?.team_name
+              ? `${preview.data.team_name}${preview.data.branch_name ? ` ${preview.data.branch_name}` : ''}`
+              : '—'}
+          </dd>
+          <dt className="text-fg-muted">Hạn xử lý</dt>
+          <dd>
+            {preview.data?.resolve_due_at
+              ? `${formatDateTime(preview.data.resolve_due_at)} (ví dụ)`
+              : '—'}
+          </dd>
+          <dt className="text-fg-muted">Thông báo</dt>
+          <dd>Chuông khi có trả lời</dd>
+        </dl>
+        <p className="text-caption text-fg-muted">
+          Thầy cô theo dõi ở mục Hỗ trợ. Khi được đánh dấu «Đã xử lý», thầy cô bấm «Xác nhận đã ổn»
+          để người phụ trách đóng yêu cầu.
+        </p>
+      </section>
+      <StickyActionBar>
         <Button variant="text" onClick={() => void navigate('/gv/ho-tro')}>
           Huỷ
         </Button>
-      </div>
+        <Button variant="primary" loading={create.isPending} onClick={() => void submit()}>
+          Gửi yêu cầu
+        </Button>
+      </StickyActionBar>
     </div>
   );
+}
+
+type TicketPreview = {
+  team_code: string | null;
+  team_name: string | null;
+  branch_name: string | null;
+  priority_code: string | null;
+  resolve_hours: number | null;
+  resolve_due_at: string | null;
+};
+
+const SESSION_PAST_DAYS = 60; // allow-number: ô Buổi liệt kê buổi trong khoảng gần đây (ngày trước hôm nay)
+const SESSION_NEXT_DAYS = 14; // allow-number: và buổi sắp tới (ngày sau hôm nay)
+const SESSION_LIMIT = 100; // allow-number: trần phân trang của máy chủ (app.teacher_my_sessions)
+
+/** Ngày yyyy-mm-dd theo giờ Việt Nam, lệch n ngày so với hôm nay. */
+function shiftDays(n: number): string {
+  const d = new Date(Date.now() + n * 86_400_000); // allow-number: mili giây một ngày
+  return new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Ho_Chi_Minh' }).format(d);
 }

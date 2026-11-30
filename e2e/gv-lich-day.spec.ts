@@ -1,5 +1,5 @@
 // GV-03 Lịch dạy (cổng giáo viên). Dữ liệu giả dựng bằng gv-diem-danh-seed.ts (hai buổi hôm nay của gv.cs5, một buổi hôm nay của người khác).
-// Máy tính: lịch cả tuần; điện thoại: dải 7 ngày + danh sách của ngày chọn (mặc định hôm nay). Chỉ buổi của mình (R-GV-08).
+// Máy tính: lưới tuần theo giờ; điện thoại: Ngày (mặc định) hoặc Tuần, không có Tháng (GV2-03). Chỉ buổi của mình (R-GV-08).
 import { expect, test } from '@playwright/test';
 import { PASSWORD, expectAccessible, isPhone, loginStaff } from './helpers';
 import { seedAttendance, type AttendanceSeed } from './gv-diem-danh-seed';
@@ -23,7 +23,8 @@ test('GV-03: thấy buổi của mình, không thấy buổi của giáo viên k
   await expect(page.locator(link(seed.chot))).toBeVisible();
   await expect(page.locator(link(seed.nhap))).toBeVisible();
   await expect(page.locator(link(seed.khac))).toHaveCount(0);
-  await expect(page.locator(link(seed.chot))).toContainText('Buổi chính');
+  // GV2-03: buổi chính không ghi tên loại; tên buổi gồm số buổi.
+  await expect(page.locator(link(seed.chot))).toContainText(/Buổi \d+/);
   await expectAccessible(page);
 });
 
@@ -35,22 +36,99 @@ test('GV-03: bấm buổi dẫn tới các bước của buổi (GV-04)', async 
   await expect(page).toHaveURL(new RegExp(`/gv/buoi/${seed.chot}$`));
 });
 
-test('GV-03: đổi tuần: tuần sau không có buổi hôm nay, quay lại Tuần này thấy lại', async ({
+test('GV2-03: điện thoại có Ngày và Tuần, không có Tháng; Tuần liệt kê đủ bảy ngày', async ({
   page,
 }) => {
+  test.skip(!isPhone(page), 'Chỉ điện thoại.');
+  await loginStaff(page, 'gv.cs5');
+  await expect(page).toHaveURL(/\/gv$/);
+  await page.goto('/gv/lich');
+  const views = page.getByRole('group', { name: 'Kiểu xem' });
+  await expect(views.getByRole('button', { name: 'Kanban' })).toHaveCount(0);
+  await expect(views.getByRole('button', { name: 'Danh sách' })).toBeVisible();
+  await expect(page.getByRole('group', { name: 'Khoảng lịch' })).toHaveCount(0);
+  await expect(views.getByRole('button', { name: 'Ngày' })).toHaveAttribute('aria-pressed', 'true');
+  await expect(views.getByRole('button', { name: 'Tháng' })).toHaveCount(0);
+  await expect(page.locator(link(seed.chot))).toContainText(/Đã chốt/);
+  await views.getByRole('button', { name: 'Tuần' }).click();
+  await expect(page.getByRole('heading', { level: 2 })).toHaveCount(7);
+  await expect(page.getByRole('heading', { level: 2, name: /· Hôm nay$/ })).toBeVisible();
+  await expect(page.locator(link(seed.chot))).toBeVisible();
+  await expect(page.locator(link(seed.khac))).toHaveCount(0);
+  await expectAccessible(page);
+});
+
+test('GV2-03: Danh sách: máy tính là bảng, điện thoại là chip trạng thái; đổi góc nhìn', async ({
+  page,
+}) => {
+  await loginStaff(page, 'gv.cs5');
+  await expect(page).toHaveURL(/\/gv$/);
+  await page.goto('/gv/lich');
+  await page.getByRole('button', { name: 'Danh sách', exact: true }).click();
+  const scopes = page.getByRole('group', { name: 'Góc nhìn' });
+  await expect(scopes.getByRole('button', { name: 'Tuần này' })).toHaveAttribute(
+    'aria-pressed',
+    'true',
+  );
+  if (isPhone(page)) {
+    const states = page.getByRole('group', { name: 'Trạng thái buổi' });
+    await states.getByRole('button', { name: /^Đã chốt \d+$/ }).click();
+    await expect(page.locator(link(seed.chot))).toBeVisible();
+    await states.getByRole('button', { name: /^Nháp \d+$/ }).click();
+    await expect(page.locator(link(seed.nhap))).toBeVisible();
+    await expect(page.locator(link(seed.chot))).toHaveCount(0);
+  } else {
+    const table = page.getByRole('table', { name: 'Danh sách buổi dạy' });
+    await expect(table.getByRole('columnheader', { name: 'Đã xuất phiếu' })).toBeVisible();
+    await expect(table.locator(link(seed.chot))).toBeVisible();
+    await expect(table.locator(link(seed.khac))).toHaveCount(0);
+  }
+  await expectAccessible(page);
+  await scopes.getByRole('button', { name: 'Việc còn nợ' }).click();
+  await expect(page.getByRole('heading', { name: /^\d+ buổi còn nợ việc$/ })).toBeVisible();
+});
+
+test('GV2-03: máy tính chuyển Lịch, Danh sách, Kanban; Kanban chia cột theo trạng thái, chỉ xem', async ({
+  page,
+}) => {
+  test.skip(isPhone(page), 'Điện thoại không có Kanban (GV2-03).');
+  await loginStaff(page, 'gv.cs5');
+  await expect(page).toHaveURL(/\/gv$/);
+  await page.goto('/gv/lich');
+  const modes = page.getByRole('group', { name: 'Kiểu xem' });
+  await modes.getByRole('button', { name: 'Kanban' }).click();
+  await expect(page.getByRole('button', { name: '7 ngày tới' })).toHaveAttribute(
+    'aria-pressed',
+    'true',
+  );
+  await expect(
+    page.getByRole('region', { name: 'Đã chốt' }).locator(link(seed.chot)),
+  ).toBeVisible();
+  await expect(page.getByRole('region', { name: 'Nháp' }).locator(link(seed.nhap))).toBeVisible();
+  await expect(page.locator(link(seed.khac))).toHaveCount(0);
+  await expect(page.getByRole('region', { name: 'Huỷ' })).toBeVisible();
+  // R-GV-18: không kéo thả.
+  await expect(page.locator(link(seed.chot))).toHaveAttribute('draggable', 'false');
+  await expectAccessible(page);
+  await page.locator(link(seed.chot)).click();
+  await expect(page).toHaveURL(new RegExp(`/gv/buoi/${seed.chot}$`));
+});
+
+test('GV-03: đổi tuần: tuần sau không có buổi hôm nay, bấm Hôm nay thấy lại', async ({ page }) => {
   await loginStaff(page, 'gv.cs5');
   await expect(page).toHaveURL(/\/gv$/);
   await page.goto('/gv/lich');
   await expect(page.locator(link(seed.chot))).toBeVisible();
   await page.getByRole('button', { name: 'Tuần sau' }).click();
   await expect(page.locator(link(seed.chot))).toHaveCount(0);
-  await page.getByRole('button', { name: 'Tuần này', exact: true }).click();
+  await page.getByRole('button', { name: 'Hôm nay', exact: true }).click();
   await expect(page.locator(link(seed.chot))).toBeVisible();
 });
 
 test('GV-03: lịch tháng: bấm Tháng thấy ô hôm nay có buổi; đổi tháng; bấm số ngày sang tuần của ngày đó', async ({
   page,
 }) => {
+  test.skip(isPhone(page), 'Điện thoại không có Lịch tháng (GV2-03).');
   await loginStaff(page, 'gv.cs5');
   await expect(page).toHaveURL(/\/gv$/);
   await page.goto('/gv/lich');
@@ -70,10 +148,7 @@ test('GV-03: lịch tháng: bấm Tháng thấy ô hôm nay có buổi; đổi t
     .getByRole('gridcell', { name: new RegExp(` ${todayDay}/${todayMonth}, `) })
     .getByRole('button', { name: `Xem tuần của ngày ${todayDay}` });
   // Ô hôm nay có ít nhất một buổi (mỗi ô chỉ hiện vài buổi đầu, phần còn lại ghi "+n buổi").
-  const isNarrow = (page.viewportSize()?.width ?? 1280) < 640;
-  if (!isNarrow) {
-    await expect(page.getByRole('gridcell', { name: /, [1-9]\d* buổi$/ }).first()).toBeVisible();
-  }
+  await expect(page.getByRole('gridcell', { name: /, [1-9]\d* buổi$/ }).first()).toBeVisible();
   // Đổi tháng: nhãn tháng đổi, Tháng này quay lại đúng tháng cũ (lớp dựng sẵn còn sinh buổi các tuần sau nên tháng sau không nhất thiết trống).
   const label = page.getByText(/^Tháng \d{2}\/\d{4}$/);
   const before = await label.textContent();
@@ -84,7 +159,6 @@ test('GV-03: lịch tháng: bấm Tháng thấy ô hôm nay có buổi; đổi t
   await page.getByRole('button', { name: 'Tháng sau' }).click();
   await page.getByRole('button', { name: 'Tháng này' }).click();
   await expect(label).toHaveText(before ?? '');
-  if (isNarrow) return;
   // Bấm số ngày hôm nay sang tuần của ngày đó: thấy buổi của mình, không thấy buổi của người khác (R-GV-08).
   await dayButton.click();
   await expect(page.getByRole('button', { name: 'Tuần', exact: true })).toHaveAttribute(

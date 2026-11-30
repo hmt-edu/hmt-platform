@@ -475,10 +475,12 @@ const BAI = {
           },
         },
         {
-          chu: 'Khối «Nguồn và phụ trách»: chọn «Cơ sở», «Nhân sự phụ trách», «Source»',
+          chu: 'Khối «Nguồn và phụ trách»: chọn «Cơ sở», «Nhân sự phụ trách», «Source», «Channel»',
           loc: (p) => p.getByLabel('Source', { exact: true }),
           lam: async (p) => {
             await p.getByLabel('Source', { exact: true }).click();
+            await p.getByRole('option', { name: 'Marketing', exact: true }).click();
+            await p.getByLabel('Channel', { exact: true }).click();
             await p.getByRole('option', { name: 'Walk-in', exact: true }).click();
             await p.waitForTimeout(800);
             await p.evaluate(() => {
@@ -527,10 +529,12 @@ const BAI = {
           loc: (p) => p.getByText('Mở bản ghi trùng').first(),
         },
         {
-          chu: 'Khách khác: điền các ô còn lại, chọn «Source» rồi bấm «Lưu»',
+          chu: 'Khách khác: điền các ô còn lại, chọn «Source», «Channel» rồi bấm «Lưu»',
           loc: (p) => p.getByLabel('Source', { exact: true }),
           lam: async (p) => {
             await p.getByLabel('Source', { exact: true }).click();
+            await p.getByRole('option', { name: 'Marketing', exact: true }).click();
+            await p.getByLabel('Channel', { exact: true }).click();
             await p.getByRole('option', { name: 'Walk-in', exact: true }).click();
             await p.waitForTimeout(800);
             await p.evaluate(() => {
@@ -697,7 +701,7 @@ const BAI = {
           lam: tiep,
         },
         {
-          chu: 'Chọn giá trị mặc định cho cả lô nếu file không có cột đó: «Source», «Chiến dịch», «Người phụ trách»',
+          chu: 'Chọn giá trị mặc định cho cả lô nếu file không có cột đó: «Source», «Channel», «Chiến dịch», «Người phụ trách»',
           loc: (p) => p.getByText('Giá trị mặc định').first(),
           lam: async (p) => {
             await p.getByRole('dialog').getByText('Chưa chọn').first().click();
@@ -1505,6 +1509,8 @@ const BAI = {
               .getByLabel('Số điện thoại', { exact: true })
               .fill(`0998${Math.floor(100000 + Math.random() * 900000)}`);
             await p.getByLabel('Source', { exact: true }).click();
+            await p.getByRole('option', { name: 'Marketing', exact: true }).click();
+            await p.getByLabel('Channel', { exact: true }).click();
             await p.getByRole('option', { name: 'Walk-in', exact: true }).click();
             await p.waitForTimeout(800);
             await p.evaluate(() =>

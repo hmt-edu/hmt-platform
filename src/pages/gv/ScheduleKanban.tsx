@@ -1,0 +1,140 @@
+// GV2-03 Lịch dạy, kiểu «Kanban» (chỉ máy tính): cột theo trạng thái buổi, CHỈ XEM. Khung GV2-03_kanban và R-GV-18: không kéo thả
+// (giáo viên không đổi được trạng thái buổi), mặc định 7 ngày tới. Cột «Huỷ» thu gọn, bấm để mở.
+import { useState } from 'react';
+import { Link } from 'react-router';
+import { errorOf } from '../../lib/db';
+import { Button } from '../../ui/Button';
+import { cn } from '../../ui/cn';
+import { Tag } from '../../ui/Data';
+import { Alert, Spinner } from '../../ui/Feedback';
+import { ProgressChips } from './ScheduleList';
+import { EDGE } from './scheduleEdge';
+import { CANCELLED_COLUMN, LIST_SCOPES, isCancelled, kanbanColumns } from './scheduleListLogic';
+import { cardEdge, cardTitle, dayChip, labelIcon, timeAndRoom } from './scheduleLogic';
+import type { MySession } from './todayLogic';
+import { useScopeSessions, type FetchedScope } from './useScopeSessions';
+
+const SCOPES: { value: FetchedScope; label: string }[] = [
+  { value: '7_ngay', label: '7 ngày tới' },
+  ...LIST_SCOPES,
+];
+
+export function ScheduleKanban({
+  weekStart,
+  todayKey,
+}: {
+  /** Thứ Hai của tuần đang chọn trên trang. */
+  weekStart: string;
+  todayKey: string;
+}) {
+  const [scope, setScope] = useState<FetchedScope>('7_ngay');
+  const [showCancelled, setShowCancelled] = useState(false);
+  const other = useScopeSessions(scope, todayKey, { weekStart });
+  const data = other.data;
+  return (
+    <div className="flex flex-col gap-3">
+      <div role="group" aria-label="Góc nhìn" className="flex flex-wrap gap-1">
+        {SCOPES.map((item) => (
+          <Button
+            key={item.value}
+            variant={scope === item.value ? 'primary' : 'secondary'}
+            aria-pressed={scope === item.value}
+            onClick={() => setScope(item.value)}
+          >
+            {item.label}
+          </Button>
+        ))}
+      </div>
+      <p className="text-caption text-fg-muted">
+        ĐD Điểm danh · ND Nội dung buổi · NX Nhận xét · BTVN buổi trước · Phiếu: đã xuất phiếu. Dấu
+        tích: đã xong; x/y: còn thiếu; –: không áp dụng.
+      </p>
+      {other.isPending && <Spinner />}
+      {other.isError && (
+        <>
+          <Alert tone="danger">{errorOf(other.error).message}</Alert>
+          <div>
+            <Button onClick={() => void other.refetch()}>Thử lại</Button>
+          </div>
+        </>
+      )}
+      {data && (
+        <>
+          {data.total > data.rows.length && (
+            <Alert tone="warning">
+              Chỉ hiện {data.rows.length}/{data.total} buổi.
+            </Alert>
+          )}
+          <div className="grid grid-cols-4 items-start gap-3">
+            {kanbanColumns(data.rows).map((column) => (
+              <section
+                key={column.code}
+                aria-label={column.label}
+                className="flex min-w-0 flex-col gap-2 rounded-control bg-surface-subtle p-2"
+              >
+                <h2 className="flex items-center justify-between px-1 text-body font-semibold">
+                  {column.label}
+                  <span className="tabular text-fg-muted">{column.rows.length}</span>
+                </h2>
+                {column.code === CANCELLED_COLUMN && column.rows.length > 0 && (
+                  <Button
+                    variant="text"
+                    aria-expanded={showCancelled}
+                    onClick={() => setShowCancelled((open) => !open)}
+                  >
+                    {showCancelled ? 'Thu gọn' : 'Mở cột Huỷ'}
+                  </Button>
+                )}
+                {column.rows.length === 0 ? (
+                  <p className="px-1 text-caption text-fg-muted">Không có buổi.</p>
+                ) : column.code === CANCELLED_COLUMN && !showCancelled ? null : (
+                  <ul className="flex flex-col gap-2">
+                    {column.rows.map((s) => (
+                      <li key={s.session_id}>
+                        <Card session={s} />
+                      </li>
+                    ))}
+                  </ul>
+                )}
+              </section>
+            ))}
+          </div>
+          <p className="text-caption text-fg-muted">
+            Cột theo trạng thái buổi, chỉ xem: thẻ không kéo thả. Trong mỗi cột, quá hạn xếp đầu,
+            rồi còn thiếu, đang diễn ra. Bấm thẻ để mở màn Buổi dạy.
+          </p>
+        </>
+      )}
+    </div>
+  );
+}
+
+function Card({ session: s }: { session: MySession }) {
+  const day = dayChip(s.session_date);
+  return (
+    <Link
+      to={`/gv/buoi/${s.session_id}`}
+      draggable={false}
+      className={cn(
+        'flex flex-col gap-1 rounded-control border border-l-4 border-border bg-surface p-3 hover:bg-surface-subtle',
+        EDGE[cardEdge(s)],
+      )}
+    >
+      <span className="text-caption tabular text-fg-muted">
+        {day.weekday} {day.day}/{s.session_date.slice(5, 7)} · {timeAndRoom(s)}
+      </span>
+      <span className="font-semibold break-words">{cardTitle(s)}</span>
+      {isCancelled(s.status_code) && <Tag>{s.status_name ?? 'Huỷ'}</Tag>}
+      {(s.labels?.length ?? 0) > 0 && (
+        <span className="flex flex-wrap gap-1">
+          {s.labels?.map((l) => (
+            <Tag key={l.code} tone={l.tone} icon={labelIcon(l)}>
+              {l.text}
+            </Tag>
+          ))}
+        </span>
+      )}
+      {!isCancelled(s.status_code) && <ProgressChips session={s} />}
+    </Link>
+  );
+}

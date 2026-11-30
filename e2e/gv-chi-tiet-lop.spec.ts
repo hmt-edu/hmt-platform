@@ -157,7 +157,7 @@ async function studentIdByName(name: string): Promise<string> {
   }
 }
 
-test('GV-13: hồ sơ rút gọn của em trong lớp mình: tên, tóm tắt, theo buổi; không lộ phụ huynh', async ({
+test('GV-13: hồ sơ học sinh: bốn tab, lọc thời gian, theo buổi; không lộ phụ huynh', async ({
   page,
 }) => {
   const studentId = await studentIdByName(seed.names[0]);
@@ -166,13 +166,36 @@ test('GV-13: hồ sơ rút gọn của em trong lớp mình: tên, tóm tắt, t
   await expect(page).toHaveURL(/\/gv$/);
   await page.goto(`/gv/lop/${myClass}/hoc-sinh/${studentId}`);
   await expect(page.getByRole('heading', { level: 1, name: seed.names[0] })).toBeVisible();
-  await expect(page.getByText(/Hồ sơ rút gọn: chỉ điểm danh, điểm tiêu chí, BTVN/)).toBeVisible();
-  await expect(page.getByRole('heading', { level: 2, name: 'Theo buổi' })).toBeVisible();
-  await expect(page.getByText('Chuyên cần')).toBeVisible();
+  await expect(
+    page
+      .getByRole('group', { name: 'Khoảng thời gian' })
+      .getByRole('button', { name: /Toàn khoá/ }),
+  ).toHaveAttribute('aria-pressed', 'true');
+  await expect(page.getByRole('group', { name: 'Chuyên cần' })).toBeVisible();
+  await expect(
+    page.getByRole('heading', { level: 2, name: 'Theo buổi', exact: true }),
+  ).toBeVisible();
   // Buổi của lớp hiện trong bảng (máy tính) hoặc thẻ (điện thoại); không có tên phụ huynh, số điện thoại (R-GV-13).
   await expect(page.getByText(/Buổi 901/).first()).toBeVisible();
   await expect(page.getByText(/Phụ huynh E2E GV/)).toHaveCount(0);
   await expectAccessible(page);
+  await page.getByRole('tab', { name: 'Chuyên cần' }).click();
+  await expect(page.getByRole('heading', { level: 2, name: /^Bản đồ \d+ buổi$/ })).toBeVisible();
+  await expectAccessible(page);
+  await page.getByRole('tab', { name: 'Bài kiểm tra' }).click();
+  // Dữ liệu giả của bài này không có buổi kiểm tra.
+  await expect(page.getByRole('heading', { level: 2, name: 'Chưa có bài kiểm tra' })).toBeVisible();
+  await expectAccessible(page);
+  await page.getByRole('tab', { name: 'Lời nhắn' }).click();
+  await expect(
+    page.getByRole('heading', { level: 2, name: 'Lịch sử lời nhắn cho phụ huynh' }),
+  ).toBeVisible();
+  await expectAccessible(page);
+  // «Tạo yêu cầu về em này» sang biểu mẫu ticket giáo viên, điền sẵn lớp và em.
+  await expect(page.getByRole('link', { name: 'Tạo yêu cầu về em này' })).toHaveAttribute(
+    'href',
+    `/gv/ho-tro/tao?class_id=${myClass}&student_id=${studentId}`,
+  );
 });
 
 test('GV-13: em không thuộc lớp này: báo không có quyền, không lộ dữ liệu', async ({ page }) => {

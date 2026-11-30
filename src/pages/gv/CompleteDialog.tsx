@@ -13,10 +13,13 @@ import { buildMissing, stampOf, unmarkedNames } from './sessionCompletion';
  */
 export function CompleteDialog({
   overview,
+  unsaved = false,
   open,
   onOpenChange,
 }: {
   overview: SessionOverview;
+  /** Màn đang có thay đổi chưa bấm Lưu: danh sách việc thiếu tính theo bản đã lưu. */
+  unsaved?: boolean;
   open: boolean;
   onOpenChange: (open: boolean) => void;
 }) {
@@ -63,6 +66,11 @@ export function CompleteDialog({
         </>
       }
     >
+      {unsaved && (
+        <Alert tone="warning" title="Còn thay đổi chưa lưu.">
+          Việc còn thiếu tính theo bản đã lưu. Đóng hộp này và bấm Lưu để cập nhật.
+        </Alert>
+      )}
       {complete ? (
         <div className="flex flex-col gap-2" data-testid="gv09-complete">
           {stamp ? (
