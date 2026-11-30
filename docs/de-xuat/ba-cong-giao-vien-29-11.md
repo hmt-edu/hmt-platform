@@ -15,7 +15,7 @@
 10. Sửa nhận xét sau Done: giáo viên gửi ticket, quản lý đào tạo duyệt.
 11. Danh mục nhóm ticket giáo viên theo mục 9.2 (duyệt R-V2-28).
 12. Hạn hoàn tất: tạm giữ 8 giờ (`teacher_session_complete_hours`); anh có thể đổi kiểu "trước 12:00 trưa hôm sau" (chờ anh).
-Thứ tự: (1) PR tài liệu đưa luật vào spec → (2) Design vẽ laptop: Buổi dạy, Lịch dạy, Trang chủ, Lớp học, Hỗ trợ, Báo cáo, mẫu phiếu → (3) Code theo thứ tự đó, hàm tính nhãn dùng chung CRM + GV → (4) CRM: smart button Nhận xét buổi, cột Nhãn, Đã xuất báo cáo lớp → (5) điện thoại.
+Thứ tự: (1) PR tài liệu đưa luật vào spec → (2) Design vẽ laptop: Buổi dạy, Lịch dạy, Trang chủ, Lớp học, Hỗ trợ, Báo cáo, mẫu phiếu → (3) Code theo thứ tự đó, hàm tính nhãn dùng chung CRM + GV → (4) CRM: smart button Nhận xét buổi, cột Nhãn, cột Báo cáo lớp → (5) điện thoại.
 
 ## 1. Mục tiêu
 - Người dùng: 50–60 giáo viên + trợ giảng, 4 cơ sở, 3–6 lớp/người; chấm trên laptop sau giờ dạy, điểm danh trên điện thoại trong lớp.
@@ -38,7 +38,8 @@ Nhãn (MỘT hàm tính dùng chung CRM và cổng GV):
 | Đã xuất báo cáo lớp | buổi đã có cờ buổi: ai xuất, lúc nào (30/11 anh chốt) | trung tính |
 | Chưa chốt danh sách | tới giờ học mà buổi vẫn Nháp | danger |
 | Chưa điểm danh | quá hạn điểm danh (mục 3) | danger |
-| Dạy thay | buổi có giáo viên khác giáo viên của lớp | trung tính |
+| Dạy thay | giáo viên của buổi khác giáo viên của khung giờ lớp (30/11 Chat chốt) | trung tính |
+| BTVN treo | bài Nộp sau chưa cập nhật khi quá hạn (mục 3), không chặn Done; nhãn chưa chạy, làm ở PR sau (30/11 Chat chốt) | chưa định |
 Buổi Đã chốt chưa tới giờ: KHÔNG có nhãn (bỏ lỗi hiện tại gắn vàng "Cần hoàn tất" cho buổi tương lai).
 
 Hoàn tất: bỏ nút cam "Hoàn tất" khi chưa bấm được; thay bằng thẻ tiến độ ("Còn thiếu: nhận xét 2 em. Tự hoàn tất sau 19:30 khi đủ"). Tự Done giữ như mã hiện có (migration 624 + lịch). Done tay R-GIO-09 là nút phụ "Kiểm và hoàn tất", chỉ hiện sau giờ kết thúc; chưa đủ thì liệt kê việc thiếu, bấm nhảy tới. Done hàng loạt, nhập thay vẫn ở CRM.
@@ -113,7 +114,7 @@ Chi tiết lớp cùng khung với Chi tiết lớp CRM.
 Giờ dạy (R-GV-14) · Đúng hạn (số buổi đúng/trễ, giờ trễ, tách khâu) · Lớp học (chuyên cần; tỷ lệ làm BTVN + điểm BTVN TB riêng, R-GV-12; điểm NX TB 3 nhóm) · Học sinh (tiến bộ, cần chú ý) · Xuất báo cáo lớp (tỷ lệ buổi đã xuất; 30/11 anh chốt). Lọc tháng, lớp, môn; xuất Excel/PDF.
 
 ## 11. Đồng bộ CRM
-Cùng bản ghi, không có bước đồng bộ. Thêm phía CRM: Chi tiết buổi học → smart button "Nhận xét buổi (6/8)" mở màn Buổi dạy chỉ đọc, xuất được phiếu · Danh sách buổi học → cột Nhãn (cùng hàm), cột Đã xuất báo cáo lớp (30/11 anh chốt), lọc theo nhãn · Hồ sơ 360° → tab Học tập (đường điểm, BTVN, lời nhắn) · Ticket GV vào hàng đợi Aftersale · Việc của tôi → quá hạn (R-GIO-10), lệch điểm danh (R-DD-06), "Chưa gửi PH" (buổi chưa xuất báo cáo lớp quá 12 giờ sau giờ kết thúc).
+Cùng bản ghi, không có bước đồng bộ. Thêm phía CRM: Chi tiết buổi học → smart button "Nhận xét buổi (6/8)" mở màn Buổi dạy chỉ đọc, xuất được phiếu · Danh sách buổi học → cột Nhãn (cùng hàm), cột «Báo cáo lớp», giá trị Đã xuất / Chưa xuất (30/11), lọc theo nhãn · Hồ sơ 360° → tab Học tập (đường điểm, BTVN, lời nhắn) · Ticket GV vào hàng đợi Aftersale · Việc của tôi → quá hạn (R-GIO-10), lệch điểm danh (R-DD-06), "Chưa gửi PH" (buổi chưa xuất báo cáo lớp quá 12 giờ sau giờ kết thúc).
 Luật ghi: CSKH không sửa nhận xét (gửi ticket cho GV); CSKH xuất thay được, cờ (buổi và từng em) ghi tên người xuất; điểm danh hai cột (R-DD-02..06); nhập thay R-GIO-11 hiện "Nhập thay bởi [tên]"; mọi sửa sau Done ghi nhật ký (ai, lúc nào, cũ/mới, lý do).
 
 ## 12. Quyền
