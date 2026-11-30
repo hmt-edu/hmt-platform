@@ -160,6 +160,10 @@ insert into t select 'dn', (app.create_ticket(pg_temp.mk('DN', 'DN_01_01', jsonb
 select pg_temp.sudo($$update app.ticket set status_code = 'DA_XU_LY' where id = pg_temp.id('dn')$$);
 select is(pg_temp.err($$select app.teacher_confirm_ticket(pg_temp.id('dn'))$$), 'HMT_KHONG_CO_QUYEN', 'Chặn: ticket đề nghị do nhân viên tạo không đóng bằng nút của giáo viên');
 select is(pg_temp.st('dn'), 'DA_XU_LY', 'Ticket đề nghị giữ nguyên trạng thái');
+-- Ticket chưa giao người (đề nghị trên): cờ của người không tạo là false, không phải null.
+select pg_temp.claims(pg_temp.uid('admin'), 'aal2');
+select is(app.teacher_ticket_detail(pg_temp.id('dn')) -> 'viewer' -> 'can_reply', 'false'::jsonb, 'Ticket chưa giao người: cờ trả lời false, không null');
+select is(app.teacher_ticket_detail(pg_temp.id('dn')) -> 'viewer' -> 'can_confirm', 'false'::jsonb, 'Ticket không phải GV: không có nút xác nhận');
 select is(pg_temp.err($$select app.ticket_move_status(pg_temp.id('kn'), 'DA_DONG')$$), '42501', 'Chặn: hàm đổi trạng thái nội bộ không gọi thẳng được');
 select is(pg_temp.err($$select app.teacher_ticket_for_action(pg_temp.id('kn'), true)$$), '42501', 'Chặn: hàm kiểm nội bộ không gọi thẳng được');
 reset role;
