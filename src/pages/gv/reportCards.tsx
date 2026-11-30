@@ -77,6 +77,8 @@ export function HoursCards({
         <span>Tổng</span>
         <span className="tabular">
           {total.sessions} buổi · {hoursText(total.hours)} giờ
+          {total.substitute ? ` · Dạy thay ${total.substitute}` : ''}
+          {total.cancelled ? ` · Huỷ ${total.cancelled}` : ''}
         </span>
       </li>
     </CardList>
@@ -115,17 +117,22 @@ export function LateCards({ rows }: { rows: ReportSession[] }) {
   return (
     <CardList title="Buổi trễ hạn trong tháng">
       {rows.map((s) => (
-        <li key={s.session_id} className="p-3">
-          <Link to={openSession(s.session_id)} className="focus-ring flex flex-col gap-1">
-            <span className="font-semibold text-link">{sessionText(s)}</span>
-            <span className="text-caption text-fg-muted">
-              {dayText(s.session_date)} · {lateStagesText(s) || '—'}
-            </span>
-            <span>
-              <Tag tone="danger" icon="warning">
-                {lateAmountText(s.late_hours)}
-              </Tag>
-            </span>
+        <li key={s.session_id} className="flex flex-col gap-1 p-3">
+          <p className="font-semibold">{sessionText(s)}</p>
+          <p className="text-caption text-fg-muted">
+            {dayText(s.session_date)} · {lateStagesText(s) || '—'}
+          </p>
+          <span>
+            <Tag tone="danger" icon="warning">
+              {lateAmountText(s.late_hours)}
+            </Tag>
+          </span>
+          {/* Bảng khác biệt 30/11: chữ theo laptop, nút «Mở buổi». */}
+          <Link
+            to={openSession(s.session_id)}
+            className="focus-ring inline-flex min-h-11 items-center text-link underline"
+          >
+            Mở buổi
           </Link>
         </li>
       ))}
@@ -198,9 +205,12 @@ export function ExportClassCards({ classes }: { classes: ReportClass[] }) {
               Báo cáo lớp {c.class_report.exported}/{c.class_report.sessions}
             </span>
           </span>
-          <Tag tone={c.class_report.exported >= c.class_report.sessions ? 'neutral' : 'warning'}>
-            {exportStatusText(c.class_report)}
-          </Tag>
+          <span className="flex flex-col items-end">
+            <span className="text-caption text-fg-muted">Tình trạng</span>
+            <Tag tone={c.class_report.exported >= c.class_report.sessions ? 'neutral' : 'warning'}>
+              {exportStatusText(c.class_report)}
+            </Tag>
+          </span>
         </li>
       ))}
     </CardList>
