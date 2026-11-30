@@ -138,14 +138,16 @@ export function ScheduleList({
   week,
   todayKey,
   narrow,
+  initialScope = 'tuan',
 }: {
   /** Buổi của tuần đang chọn (trang đã tải). */
   week: MySessionsResult;
   todayKey: string;
   narrow: boolean;
+  initialScope?: ListScope;
 }) {
   const navigate = useNavigate();
-  const [scope, setScope] = useState<ListScope>('tuan');
+  const [scope, setScope] = useState<ListScope>(initialScope);
   const [status, setStatus] = useState<string | null>(null);
   const other = useScopeSessions(scope, todayKey);
   const data = scope === 'tuan' ? week : other.data;

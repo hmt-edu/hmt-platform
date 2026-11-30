@@ -53,12 +53,11 @@ test('GV2-04: hôm nay không có buổi thì khung trên hiện buổi gần nh
   await expect(card).toContainText('Bắt đầu sau');
   await expect(card.getByRole('link', { name: 'Mở buổi' })).toHaveAttribute('href', '/gv/buoi/n');
   await expect(page.getByText('Hôm nay không có buổi dạy.')).toBeVisible();
-  await expect(page.getByRole('heading', { name: 'Việc sắp trễ hạn' })).toHaveCount(0);
   await expect(page.getByRole('link', { name: 'Mở Lịch dạy' })).toBeVisible();
   await expectAccessible(page);
 });
 
-test('GV-02: có buổi: nhóm việc sắp trễ hạn và danh sách buổi hôm nay; buổi quá hạn không vào nhóm (R-V2-37)', async ({
+test('GV-02: có buổi: «Việc cần làm» và danh sách buổi hôm nay; buổi quá hạn không vào «Việc cần làm» (R-V2-37)', async ({
   page,
 }) => {
   // Buổi phải mang ngày hôm nay để vào danh sách «Hôm nay»; giờ 00:00–00:01 để "đã kết thúc" đúng gần như mọi giờ chạy.
@@ -92,6 +91,7 @@ test('GV-02: có buổi: nhóm việc sắp trễ hạn và danh sách buổi h�
       end_time: '00:01:00',
       status_code: 'DA_CHOT',
       deadline_at: inHours(1),
+      progress: { attendance_done: 4, attendance_total: 4, review_done: 1, review_total: 4 },
     },
     {
       ...base,
@@ -102,6 +102,7 @@ test('GV-02: có buổi: nhóm việc sắp trễ hạn và danh sách buổi h�
       end_time: '00:01:00',
       status_code: 'DA_CHOT',
       deadline_at: inHours(-1),
+      progress: { attendance_done: 4, attendance_total: 4, review_done: 1, review_total: 4 },
     },
   ];
   await page.route('**/rest/v1/rpc/teacher_my_sessions*', (route) =>
@@ -116,12 +117,12 @@ test('GV-02: có buổi: nhóm việc sắp trễ hạn và danh sách buổi h�
   );
   await loginStaff(page, 'gv.cs5');
   await expect(page.getByText(/^Chào .* · (Thứ|Chủ Nhật) .*\d{2}\/\d{2}$/)).toBeVisible();
-  const urgent = page.getByRole('region', { name: 'Việc sắp trễ hạn' });
-  await expect(urgent.getByRole('listitem')).toHaveCount(1);
-  await expect(urgent.getByText('Toán · LSAP · Buổi 6')).toBeVisible();
-  await expect(urgent.getByText('Còn 1 giờ')).toBeVisible();
-  // Thẻ việc sắp trễ hạn cũng bấm được, mở màn Buổi dạy (T2-23).
-  await expect(urgent.getByRole('link', { name: /LSAP/ })).toHaveAttribute('href', '/gv/buoi/b');
+  const todo = page.getByRole('region', { name: 'Việc cần làm' });
+  await expect(todo.getByRole('listitem')).toHaveCount(1);
+  await expect(todo).toContainText('Còn thiếu nhận xét');
+  await expect(todo).toContainText('Toán · LSAP · Buổi 6');
+  await expect(todo).not.toContainText('LQUA');
+  await expect(todo.getByRole('link', { name: /LSAP/ })).toHaveAttribute('href', '/gv/buoi/b');
   const today = page.getByRole('region', { name: 'Hôm nay' });
   await expect(today.getByRole('listitem')).toHaveCount(3);
   await expect(today.getByText('Done', { exact: true })).toBeVisible();
@@ -194,6 +195,49 @@ test('GV2-04: khối «Tuần này» hiện số máy chủ trả và dẫn sang
   await expect(week.getByRole('link', { name: 'Xem báo cáo' })).toHaveAttribute(
     'href',
     '/gv/bao-cao',
+  );
+  await expectAccessible(page);
+});
+
+test('GV2-04: «Học sinh cần chú ý» hiện lý do máy chủ trả, bấm sang hồ sơ học sinh', async ({
+  page,
+}) => {
+  const month = new Date()
+    .toLocaleDateString('en-CA', { timeZone: 'Asia/Ho_Chi_Minh' })
+    .slice(0, 8);
+  await page.route('**/rest/v1/rpc/teacher_report_students*', (route) =>
+    route.request().method() === 'OPTIONS'
+      ? route.fulfill({ status: 204, headers: cors })
+      : route.fulfill({
+          status: 200,
+          contentType: 'application/json',
+          headers: cors,
+          body: JSON.stringify({
+            month: `${month}01`,
+            total: 5,
+            rows: [
+              {
+                student_id: 's1',
+                student_code: 'HS-GIA-1',
+                full_name: 'Học sinh Giả Một',
+                class_id: 'c1',
+                class_code: 'LTOAN',
+                attention: [{ code: 'VANG_LIEN_TIEP', text: 'Vắng 2 buổi liên tiếp' }],
+              },
+            ],
+          }),
+        }),
+  );
+  await loginStaff(page, 'gv.cs5');
+  const block = page.getByRole('region', { name: 'Học sinh cần chú ý' });
+  await expect(block).toContainText('Vắng 2 buổi liên tiếp');
+  await expect(block.getByRole('link', { name: /Học sinh Giả Một/ })).toHaveAttribute(
+    'href',
+    '/gv/lop/c1/hoc-sinh/s1',
+  );
+  await expect(block.getByRole('link', { name: 'Xem tất cả (5)' })).toHaveAttribute(
+    'href',
+    '/gv/bao-cao?tab=hoc-sinh',
   );
   await expectAccessible(page);
 });
