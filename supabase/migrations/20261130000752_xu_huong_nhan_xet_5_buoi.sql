@@ -10,7 +10,7 @@ select set_config('hmt.migration', 'on', false);
 update app.setting_def set value = '5' where key = 'teacher_trend_review_window' and value = '4';
 update app.setting_def set value = '0.1' where key = 'teacher_trend_review_delta' and value = '0.5';
 update app.setting_def set name = 'Xu hướng nhận xét: số buổi mỗi đợt so sánh',
-  description = 'Điểm nhận xét trung bình của bấy nhiêu buổi gần nhất được so với bấy nhiêu buổi ngay trước đó (chỉ tính buổi em có điểm).'
+  description = 'Điểm TB nhận xét của bấy nhiêu buổi gần nhất được so với bấy nhiêu buổi ngay trước đó (chỉ tính buổi em có điểm).'
  where key = 'teacher_trend_review_window';
 update app.setting_def set description = 'Mức chênh (làm tròn một chữ số thập phân) từ mức này trở lên thì hiện tăng hoặc giảm, nhỏ hơn thì giữ nguyên.'
  where key = 'teacher_trend_review_delta';

@@ -9,7 +9,7 @@ Quyền: Lớp · Xem. Hàm của một lớp còn đòi người gọi được
 | Hàm `app.*` | Trả về |
 |---|---|
 | `teacher_my_classes(gồm lớp đã kết thúc, số dòng, bỏ qua)` | danh sách lớp của tôi: môn, khối, cơ sở, lịch, số buổi Done/tổng, sĩ số, chuyên cần, vai, trạng thái |
-| `teacher_class_student_stats(lớp, từ ngày, đến ngày)` | số cả lớp và từng em đang xếp lớp: chuyên cần, BTVN, điểm nhận xét TB, xu hướng, lý do cần chú ý |
+| `teacher_class_student_stats(lớp, từ ngày, đến ngày)` | số cả lớp và từng em đang xếp lớp: chuyên cần, BTVN, Điểm TB nhận xét, xu hướng, lý do cần chú ý |
 | `teacher_class_homework(lớp, số dòng, bỏ qua, từ ngày, đến ngày)` | từng buổi giao bài, mới trước; bài Nộp sau chưa cập nhật đếm riêng |
 | `teacher_class_review_trend(lớp, số buổi, từ ngày, đến ngày)` | đường điểm 3 nhóm của cả lớp, các buổi gần nhất, cũ trước |
 | `teacher_class_overview` | thêm `grade_name`, `branch_name`, `curriculum_ref` vào `class` |
