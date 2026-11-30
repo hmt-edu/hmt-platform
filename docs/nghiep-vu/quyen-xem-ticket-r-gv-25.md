@@ -16,3 +16,19 @@ Luật: R-GV-25 trong `docs/spec/04-luat-nghiep-vu.md` (Chat duyệt 30/11). Tà
 Lưu ý khi sửa sau: thêm cột mới vào `app.ticket` thì cấp quyền đọc cột đó cho `authenticated` và thêm vào `app.ticket_rows_redacted`. Hàm `app.ticket_visible` chép đúng điều kiện policy `ticket_read`; sửa một chỗ thì sửa cả hai.
 
 Kiểm thử: `supabase/tests/database/740_quyen_xem_ticket_r_gv_25.test.sql` (bài 156 đọc điểm hài lòng qua `get_ticket`), `744_ticket_gv_an_phu_huynh.test.sql` (kèm ca giữ quyền cột: mọi cột trừ 5 ô đều được cấp).
+
+## Chi tiết ticket ở cổng Giáo viên (C-30-18 GV2-06 c, migration 749)
+
+Khung `GV2-06_chi_tiet_ticket`. Trang `/gv/ho-tro/:ticketId` đọc `app.teacher_ticket_detail` (không security definer, bọc `app.get_ticket` nên mọi lớp che ở trên áp theo người gọi).
+
+| Hàm | Ai gọi | Làm gì | Lỗi chính |
+| --- | --- | --- | --- |
+| `app.teacher_ticket_detail(ticket)` | Người thấy ticket (RLS `ticket_read`) | `get_ticket` + `viewer{created_by_name, is_creator, can_reply, can_confirm}` để hiện nút | `HMT_KHONG_TIM_THAY` |
+| `app.teacher_reply_ticket(ticket, chữ)` | Người tạo hoặc người được giao | «Gửi phản hồi»: một dòng Trao đổi (`GIAO_VIEN`); đang Chờ thông tin thì về Đang xử lý, hạn dời bằng thời gian đã chờ (AS-07). Trả trạng thái sau khi gửi | `HMT_KHONG_CO_QUYEN`, `HMT_THIEU_THONG_TIN`, `HMT_TICKET_TRANG_THAI_SAI` |
+| `app.teacher_confirm_ticket(ticket)` | Người tạo | «Xác nhận đã ổn»: Đã xử lý → Đã đóng. Không áp cho khiếu nại (đóng KN cần điểm hài lòng, AS-04) | `HMT_KHONG_CO_QUYEN`, `HMT_TICKET_TRANG_THAI_SAI` |
+| `app.teacher_reopen_ticket(ticket, lý do)` | Người tạo | «Chưa ổn, mở lại»: Đã xử lý → Đang xử lý; lý do bắt buộc, ghi thành dòng Trao đổi «Chưa ổn, mở lại: …» (dòng đổi trạng thái không kèm chữ) | `HMT_KHONG_CO_QUYEN`, `HMT_TICKET_TRANG_THAI_SAI`, `HMT_TICKET_THIEU_LY_DO` |
+| `app.ticket_move_status`, `app.teacher_ticket_for_action` | Nội bộ | Đổi trạng thái cùng công thức cột với `change_ticket_status`; khoá dòng và kiểm người tạo/được giao | |
+
+Ticket gắn lớp mình do người khác tạo: danh sách vẫn hiện tóm tắt (`teacher_class_tickets`), trang chi tiết báo không mở được (R-GV-25: không xem trao đổi). Đính kèm ảnh chờ R2 (giai đoạn 4).
+
+Kiểm thử: `supabase/tests/database/749_gv_xac_nhan_mo_lai_ticket.test.sql`, e2e `e2e/gv-chi-tiet-ticket.spec.ts`.

@@ -1,0 +1,205 @@
+// GV2-07 Báo cáo của tôi (cổng giáo viên, chỉ đọc; thay GV-16 Giờ dạy của tôi): năm tab Giờ dạy, Đúng hạn, Lớp học, Học sinh, Xuất báo cáo
+// theo canvas GV2 v7. Lọc tháng và lớp; dữ liệu từ app.teacher_report_summary, _classes, _sessions (migration 738) và _students (739).
+// Chỉ buổi của chính mình (giáo viên hoặc trợ giảng), máy chủ kiểm quyền và tính mọi số.
+import { useInfiniteQuery, useQuery } from '@tanstack/react-query';
+import { useState } from 'react';
+import { useSearchParams } from 'react-router';
+import { errorOf, rpc, useDb } from '../../lib/db';
+import { vnDayBounds } from '../../lib/vnDay';
+import { Button } from '../../ui/Button';
+import { Alert, Spinner } from '../../ui/Feedback';
+import { Select, Tabs } from '../../ui/Overlays';
+import { monthTitle, shiftMonth } from './hoursLogic';
+import { GvForbidden } from './GvForbidden';
+import { isForbidden } from './forbidden';
+import {
+  REPORT_TABS,
+  reportTab,
+  type Page,
+  type ReportClass,
+  type ReportSession,
+  type ReportStudent,
+  type ReportSummary,
+} from './reportLogic';
+import { ClassesTab, ExportTab, HoursTab, OnTimeTab, StudentsTab } from './reportTabs';
+
+const ALL = 'ALL';
+
+export function TeacherReportPage() {
+  const supabase = useDb();
+  const [search, setSearch] = useSearchParams();
+  const tab = reportTab(search.get('tab'));
+  const todayKey = vnDayBounds().dateKey;
+  const thisMonth = `${todayKey.slice(0, 8)}01`; // allow-number: cắt chuỗi yyyy-mm-dd
+  const [month, setMonth] = useState(thisMonth);
+  const [classId, setClassId] = useState(ALL);
+  const filters = { p_month: month, p_class_id: classId === ALL ? null : classId };
+
+  const summary = useQuery({
+    queryKey: ['gv-report-summary', filters],
+    queryFn: () => rpc<ReportSummary>(supabase, 'teacher_report_summary', filters),
+    refetchOnWindowFocus: true,
+  });
+  const classes = useQuery({
+    queryKey: ['gv-report-classes', filters],
+    queryFn: () => rpc<Page<ReportClass>>(supabase, 'teacher_report_classes', filters),
+  });
+  // Ô Lớp: các lớp có buổi của tôi trong tháng (không theo ô Lớp đang chọn).
+  const classOptions = useQuery({
+    queryKey: ['gv-report-classes', { p_month: month, p_class_id: null }],
+    queryFn: () =>
+      rpc<Page<ReportClass>>(supabase, 'teacher_report_classes', {
+        p_month: month,
+        p_class_id: null,
+      }),
+  });
+  const needSessions = tab === 'dung-han' || tab === 'xuat-bao-cao';
+  const sessions = useInfiniteQuery({
+    queryKey: ['gv-report-sessions', filters],
+    initialPageParam: 0,
+    queryFn: ({ pageParam }) =>
+      rpc<Page<ReportSession>>(supabase, 'teacher_report_sessions', {
+        ...filters,
+        p_offset: pageParam,
+      }),
+    getNextPageParam: (last, pages) => {
+      const loaded = pages.reduce((n, p) => n + p.rows.length, 0);
+      return loaded < last.total && last.rows.length > 0 ? loaded : undefined;
+    },
+    enabled: needSessions,
+  });
+  const students = useQuery({
+    queryKey: ['gv-report-students', filters],
+    queryFn: () =>
+      rpc<Page<ReportStudent>>(supabase, 'teacher_report_students', {
+        ...filters,
+        p_attention_only: true,
+      }),
+    enabled: tab === 'hoc-sinh',
+  });
+
+  const changeMonth = (m: string) => {
+    setMonth(m);
+    setClassId(ALL);
+  };
+  const header = (
+    <div className="flex flex-col gap-2">
+      <h1 className="text-h2">Báo cáo</h1>
+      <p className="text-caption text-fg-muted">
+        Chỉ gồm dữ liệu giảng dạy của thầy cô. Báo cáo tổng hợp của cơ sở xem ở Looker Studio.
+      </p>
+      <div className="flex flex-wrap items-center gap-2">
+        <Button variant="secondary" onClick={() => changeMonth(shiftMonth(month, -1))}>
+          Tháng trước
+        </Button>
+        <Button variant="secondary" onClick={() => changeMonth(thisMonth)}>
+          Tháng này
+        </Button>
+        <Button variant="secondary" onClick={() => changeMonth(shiftMonth(month, 1))}>
+          Tháng sau
+        </Button>
+        <p className="text-body text-fg-muted" aria-live="polite">
+          {monthTitle(month)}
+        </p>
+        <Select
+          label="Lớp"
+          value={classId}
+          onChange={setClassId}
+          className="min-w-48"
+          options={[
+            { value: ALL, label: 'Lớp: Tất cả' },
+            ...(classOptions.data?.rows ?? []).map((c) => ({
+              value: c.class_id,
+              label: c.class_code,
+            })),
+          ]}
+        />
+      </div>
+    </div>
+  );
+
+  const failed = [summary, classes, sessions, students].find((q) => q.isError);
+  const body = (() => {
+    if (failed?.error)
+      return (
+        <>
+          {isForbidden(failed.error) ? (
+            <GvForbidden kind="generic" />
+          ) : (
+            <Alert tone="danger">{errorOf(failed.error).message}</Alert>
+          )}
+          <div>
+            <Button
+              onClick={() => {
+                void summary.refetch();
+                void classes.refetch();
+                if (needSessions) void sessions.refetch();
+                if (tab === 'hoc-sinh') void students.refetch();
+              }}
+            >
+              Thử lại
+            </Button>
+          </div>
+        </>
+      );
+    const s = summary.data;
+    const c = classes.data?.rows;
+    if (!s || !c) return <Spinner />;
+    const pages = sessions.data?.pages ?? [];
+    const sessionRows = pages.flatMap((p) => p.rows);
+    const more = {
+      left: (pages[0]?.total ?? 0) - sessionRows.length,
+      loading: sessions.isFetchingNextPage,
+      onMore: () => void sessions.fetchNextPage(),
+    };
+    switch (tab) {
+      case 'gio-day':
+        return <HoursTab summary={s} classes={c} />;
+      case 'dung-han':
+        return sessions.isPending ? (
+          <Spinner />
+        ) : (
+          <OnTimeTab summary={s} sessions={sessionRows} more={more} />
+        );
+      case 'lop-hoc':
+        return <ClassesTab classes={c} />;
+      case 'hoc-sinh':
+        return students.data ? (
+          <StudentsTab students={students.data.rows} total={students.data.total} />
+        ) : (
+          <Spinner />
+        );
+      case 'xuat-bao-cao':
+        return sessions.isPending ? (
+          <Spinner />
+        ) : (
+          <ExportTab summary={s} classes={c} sessions={sessionRows} more={more} />
+        );
+    }
+  })();
+
+  return (
+    <div className="mx-auto flex max-w-5xl flex-col gap-4">
+      {header}
+      <Tabs
+        label="Báo cáo"
+        value={tab}
+        onChange={(v) =>
+          setSearch(
+            (prev) => {
+              const next = new URLSearchParams(prev);
+              next.set('tab', v);
+              return next;
+            },
+            { replace: true },
+          )
+        }
+        items={REPORT_TABS.map((t) => ({
+          value: t.value,
+          label: t.label,
+          content: t.value === tab ? <div className="flex flex-col gap-4">{body}</div> : null,
+        }))}
+      />
+    </div>
+  );
+}
