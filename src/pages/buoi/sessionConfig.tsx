@@ -2,6 +2,7 @@
 // Lọc, sắp xếp, phân trang làm ở máy chủ nên cấu hình không có hàm `test` chạy ở trình duyệt.
 
 import { formatDate, formatTime } from '../../lib/format';
+import { shortDateTime } from './classReportSection';
 import type { AccessView } from '../../nav/access';
 import { Tag, type TagTone } from '../../ui/Data';
 import type { IconName } from '../../ui/icons';
@@ -161,6 +162,11 @@ export function buildSessionConfig(
             </span>
           );
         },
+      },
+      {
+        key: 'complete_due',
+        label: 'Hạn hoàn tất',
+        render: (r) => (r.complete_due_at ? shortDateTime(r.complete_due_at) : MUTED),
       },
       { key: 'note', label: 'Ghi chú', render: (r) => r.note ?? MUTED },
       {

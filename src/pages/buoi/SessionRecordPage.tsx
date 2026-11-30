@@ -30,6 +30,7 @@ import type { StageStep } from '../../ui/Stage';
 import { useToast } from '../../ui/toastContext';
 import { sessionTone } from './sessionConfig';
 import { reviewSmartItem } from './reviewSmart';
+import { classReportText, studentSlipsLabel, studentSlipsText } from './classReportSection';
 import { useReviewSheet } from '../gv/useReview';
 import { EXCLUDED_LABEL, classLabel, doneModeLabel, sessionNoLabel } from './sessionLogic';
 import {
@@ -119,7 +120,11 @@ export function SessionRecordPage() {
     listed,
     pending_reason,
     complete_deadline,
+    complete_due_at,
+    progress,
   } = query.data;
+  const reportText = classReportText(progress);
+  const slipsLabel = studentSlipsLabel(progress);
   const view = 'view' as const;
   const inStages = STEPS.some((st) => st.code === s.status_code);
   const canClose = s.status_code === 'NHAP' && access.can('SESSION', 'SUA');
@@ -241,6 +246,18 @@ export function SessionRecordPage() {
             onOpen: () => undefined,
           },
           ...reviewSmartItem(reviewSheet.data, () => openFrom(`/crm/buoi-hoc/${s.id}/nhan-xet`)),
+          // GV2-08: «Phiếu từng em x/y» (trung tính); mở tab Nhận xét, nơi xem phiếu từng em.
+          ...(slipsLabel && s.status_code === 'DONE'
+            ? [
+                {
+                  key: 'phieu',
+                  label: slipsLabel,
+                  icon: 'download' as const,
+                  count: progress?.exported_done ?? 0,
+                  onOpen: () => setTab('review'),
+                },
+              ]
+            : []),
         ]}
       >
         {actionError && <Alert tone="danger">{actionError}</Alert>}
@@ -289,7 +306,40 @@ export function SessionRecordPage() {
             <DetailField label="Trợ giảng" mode={view} value={s.assistant_name ?? 'không có'} />
             <DetailField label="Loại buổi" mode={view} value={s.type_name} />
             <DetailField label="Bài bắt đầu của lớp" mode={view} value={s.start_lesson ?? ''} />
+            {complete_due_at && (
+              <DetailField
+                label="Hạn hoàn tất"
+                mode={view}
+                value={formatDateTime(complete_due_at)}
+              />
+            )}
+            {progress?.class_report_due_at && (
+              <DetailField
+                label="Hạn xuất báo cáo lớp"
+                mode={view}
+                value={formatDateTime(progress.class_report_due_at)}
+              />
+            )}
           </DetailSection>
+          {reportText && (
+            <DetailSection title="Báo cáo lớp và phiếu từng em">
+              <DetailField label="Báo cáo lớp" mode={view} value={reportText} />
+              <DetailField
+                label="Phiếu từng em"
+                mode={view}
+                value={studentSlipsText(progress) ?? ''}
+              />
+              <DetailField
+                label="Người xuất gần nhất"
+                mode={view}
+                value={progress?.class_report_exported_by_name ?? '—'}
+              />
+              <p className="text-caption text-fg-muted">
+                Hệ thống ghi tên người xuất. CSKH không sửa nhận xét: cần sửa thì gửi ticket cho
+                giáo viên.
+              </p>
+            </DetailSection>
+          )}
         </div>
 
         {cancelled && (
