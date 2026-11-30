@@ -42,22 +42,12 @@ export type ClassOverview = {
   }[];
 };
 
-type Student = ClassOverview['students'][number];
 type Session = ClassOverview['sessions'][number];
 
 const WEEKDAYS = ['Chủ Nhật', 'Thứ Hai', 'Thứ Ba', 'Thứ Tư', 'Thứ Năm', 'Thứ Sáu', 'Thứ Bảy'];
 const ONE_DECIMAL = 1; // allow-number: số chữ số thập phân khi hiển thị điểm (máy chủ không làm tròn, R-GV-03)
 
-/** "Có mặt 3/4 buổi"; chưa điểm danh buổi nào thì "Chưa điểm danh". */
-export function attendanceText(
-  s: Pick<Student, 'attendance_marked' | 'attendance_present'>,
-): string {
-  return s.attendance_marked === 0
-    ? 'Chưa điểm danh'
-    : `Có mặt ${s.attendance_present}/${s.attendance_marked} buổi`;
-}
-
-/** "4,0" (một chữ số thập phân, dấu phẩy); chưa có điểm thì "Chưa có điểm" (ô trống không phải 0, R-GV-02). */
+/** "TB 4,0" (một chữ số thập phân, dấu phẩy); chưa có điểm thì "Chưa có điểm" (ô trống không phải 0, R-GV-02). Dùng ở hồ sơ học sinh. */
 export function scoreText(avg: number | null): string {
   return avg === null
     ? 'Chưa có điểm'
