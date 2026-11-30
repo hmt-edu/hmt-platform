@@ -1,5 +1,6 @@
--- Việc đêm 30/11 mục (3), Code B: EXPLAIN (ANALYZE) các câu chính của app.teacher_class_tickets và app.teacher_report_* trên dữ liệu giả lớn
--- (không bật DB trên Mac, kế hoạch in bằng diag vào log CI job «DB (pgTAP)»). Chỉ đọc, không đổi hàm. Dữ liệu giả.
+-- B-30-25 (migration 764): phạm vi ticket của giáo viên tính tập lớp của tôi MỘT lần (app.teacher_class_tickets, app.teacher_ticket_list).
+-- Kết quả phải GIỐNG HỆT điều kiện cũ (is_assigned_to_class từng ticket), có ca bị chặn; EXPLAIN và thời gian trước/sau trên dữ liệu giả lớn
+-- (kèm việc đêm 30/11 mục 3: EXPLAIN app.teacher_report_*). Không bật DB trên Mac: kế hoạch in bằng diag vào log CI. Luật R-CS-10, R-GV-13, R-GV-25.
 begin;
 create extension if not exists pgtap with schema extensions;
 select no_plan();
@@ -90,6 +91,26 @@ begin
     insert into plan values (p_q, r."QUERY PLAN");
   end loop;
 end $$;
+-- Thời gian một câu với quyền chủ bài kiểm (đo điều kiện cũ).
+create function pg_temp.sms(p_sql text) returns numeric language plpgsql security definer as $$
+declare t0 timestamptz := clock_timestamp();
+begin
+  execute p_sql;
+  return round(extract(epoch from clock_timestamp() - t0)::numeric * 1000, 1);
+end $$;
+-- Ticket người gọi thấy theo điều kiện CŨ (trước 764), sắp theo id để so với hàm mới.
+create function pg_temp.old_ids() returns uuid[] language sql stable security definer as $$
+  select coalesce(array_agg(t.id order by t.id), '{}') from app.ticket t
+   where t.branch_id = app.current_branch_id()
+     and (t.created_by = (select auth.uid()) or (t.class_id is not null and app.is_assigned_to_class(t.class_id))) $$;
+create function pg_temp.ids(p jsonb) returns uuid[] language sql immutable as $$
+  select coalesce(array_agg((r ->> 'id')::uuid order by (r ->> 'id')::uuid), '{}') from jsonb_array_elements(p -> 'rows') r $$;
+create function pg_temp.tk(p_code text) returns uuid language sql stable security definer as $$ select id from app.ticket where code = p_code $$;
+-- Tập lớp của tôi như 764 tính (để in EXPLAIN «sau»).
+create function pg_temp.my_classes() returns uuid[] language sql stable security definer as $$
+  select array(select sl.class_id from app.class_slot sl where sl.is_active and (sl.teacher_id = (select auth.uid()) or sl.assistant_id = (select auth.uid()))
+               union
+               select s.class_id from app.class_session s where s.teacher_id = (select auth.uid()) or s.assistant_id = (select auth.uid())) $$;
 grant execute on all functions in schema pg_temp to public;
 
 select pg_temp.sudo($$insert into app.feature_flag (module_code, branch_id, enabled) select 'AFTERSALE', id, true from app.branch where code in ('CS1', 'CS5')
@@ -100,10 +121,37 @@ select pg_temp.sudo($$insert into app.parent (code, full_name, phone, branch_id)
 set local role authenticated;
 
 select pg_temp.claims(pg_temp.uid('bm1'), 'aal1');
--- Lớp p: gv1 dạy thứ Hai tuần trước và tuần này (cả hai Done).
+-- Lớp p: gv1 dạy thứ Hai tuần trước và tuần này (cả hai Done). Lớp q: gv2 dạy, gv1 trợ giảng buổi. Lớp x: chỉ gv2.
 select pg_temp.mkclass('p', 'CB', pg_temp.wk() - 7, 2);
+select pg_temp.mkclass('q', 'CB', pg_temp.wk(), 1, 'gv2');
+select pg_temp.mkclass('x', 'CB', pg_temp.wk(), 1, 'gv2');
+select pg_temp.sudo($$update app.class_session set assistant_id = pg_temp.uid('gv1') where class_id = pg_temp.c('q')$$);
 select pg_temp.sudo($$insert into hs values ('p1', pg_temp.s('p', 1)), ('p2', pg_temp.s('p', 2))$$);
 select pg_temp.sudo($$update app.class_session set status_code = 'DONE', completion_late = false where id in (pg_temp.h('p1'), pg_temp.h('p2'))$$);
+
+-- ================= (0) 764 giữ NGUYÊN phạm vi: so với điều kiện cũ trên bộ ca nhỏ =================
+-- S1 lớp p (CSKH tạo), S2 lớp q (gv1 trợ giảng), S3 lớp x (gv1 không dạy), S4 không lớp do gv1 tạo, S5 lớp x do gv1 tạo, S6 lớp p ở cơ sở CS5.
+select pg_temp.sudo($$set local session_replication_role = 'replica';
+  insert into app.ticket (code, ticket_type, branch_id, title, description, channel_code, category_code, priority_code, parent_id,
+                          response_due_at, resolve_due_at, class_id, created_by)
+  select 'EXP-' || v.k, 'DN', pg_temp.cs(v.cs), 'Ca ' || v.k, 'x', 'GOI_DIEN', 'DN_01_01', 'THUONG', (select id from app.parent where code = 'PHD1C08'),
+         now() + interval '1 day', now() + interval '2 days', case when v.cl is not null then pg_temp.c(v.cl) end, pg_temp.uid(v.cb)
+    from (values ('S1', 'CS1', 'p', 'cskh1'), ('S2', 'CS1', 'q', 'cskh1'), ('S3', 'CS1', 'x', 'cskh1'), ('S4', 'CS1', null, 'gv1'),
+                 ('S5', 'CS1', 'x', 'gv1'), ('S6', 'CS5', 'p', 'cskh1')) as v (k, cs, cl, cb);
+  set local session_replication_role = 'origin'$$);
+select pg_temp.claims(pg_temp.uid('gv1'), 'aal1');
+select is(pg_temp.ids(app.teacher_class_tickets(100)), pg_temp.old_ids(), '764 teacher_class_tickets (gv1): giống hệt điều kiện cũ');
+select is(pg_temp.ids(app.teacher_ticket_list(100)), pg_temp.old_ids(), '764 teacher_ticket_list (gv1): giống hệt điều kiện cũ');
+select is(cardinality(pg_temp.ids(app.teacher_class_tickets(100))), 4, 'gv1 thấy S1 (lớp mình), S2 (trợ giảng buổi), S4, S5 (mình tạo)');
+select ok(not pg_temp.tk('EXP-S3') = any (pg_temp.ids(app.teacher_ticket_list(100))), 'Chặn R-CS-10: gv1 không thấy ticket lớp x mình không dạy');
+select ok(not pg_temp.tk('EXP-S6') = any (pg_temp.ids(app.teacher_class_tickets(100))), 'Chặn: ticket lớp mình nhưng ở cơ sở khác không hiện (như cũ)');
+select pg_temp.claims(pg_temp.uid('gv2'), 'aal1');
+select is(pg_temp.ids(app.teacher_class_tickets(100)), pg_temp.old_ids(), '764 teacher_class_tickets (gv2): giống hệt điều kiện cũ');
+select is(pg_temp.ids(app.teacher_ticket_list(100)), pg_temp.old_ids(), '764 teacher_ticket_list (gv2): giống hệt điều kiện cũ');
+select ok(not pg_temp.tk('EXP-S1') = any (pg_temp.ids(app.teacher_class_tickets(100))), 'Chặn R-CS-10: gv2 không thấy ticket lớp p');
+select pg_temp.claims(pg_temp.uid('noone'), 'aal1');
+select is(pg_temp.err($$select app.teacher_ticket_list()$$), 'HMT_KHONG_CO_QUYEN', 'Chặn: tài khoản không vai trò');
+select pg_temp.claims(pg_temp.uid('bm1'), 'aal1');
 
 -- ================= Dữ liệu giả lớn (vừa đủ, CI không chậm; Chat 21:10) =================
 -- 20.000 buổi Done của gv2 cùng cơ sở CS1, rải 200 lớp giả × 100 buổi. Dữ liệu thật có nhiều lớp; dồn hết buổi vào 1–2 lớp
@@ -141,30 +189,40 @@ select diag(string_agg(line, E'\n')) from plan where q = 'report';
 select ok((select bool_or(line ~ 'class_session_(teacher|assistant)_idx') from plan where q = 'report'),
   'EXPLAIN báo cáo: buổi của tôi trong tháng đi chỉ mục người dạy + ngày, không quét 20.000 buổi');
 
--- ================= (2) teacher_class_tickets, CTE «scope» (nhánh giáo viên, v_admin = false như hàm truyền vào) =================
+-- ================= (2) Phạm vi ticket giáo viên: TRƯỚC 764 (is_assigned_to_class từng ticket) và SAU 764 (tập lớp tính một lần) =================
 select pg_temp.explain('ticket', $q$
   select t.id from app.ticket t
    where case when false then t.class_id is not null or t.ticket_type = 'GV'
               else t.branch_id = pg_temp.cs('CS1')
                    and (t.created_by = pg_temp.uid('gv1') or (t.class_id is not null and app.is_assigned_to_class(t.class_id))) end $q$);
-select diag(string_agg(line, E'\n')) from plan where q = 'ticket';
-select ok((select bool_or(line ~ 'ticket_(branch_status_due|class|created_by)_idx') from plan where q = 'ticket'),
-  'EXPLAIN ticket: phạm vi giáo viên đi chỉ mục, không quét 7.003 ticket');
+select diag('TRƯỚC 764:' || E'\n' || string_agg(line, E'\n')) from plan where q = 'ticket';
+select pg_temp.explain('ticket_sau', format($q$
+  select t.id from app.ticket t
+   where case when false then t.class_id is not null or t.ticket_type = 'GV'
+              else t.branch_id = pg_temp.cs('CS1') and (t.created_by = pg_temp.uid('gv1') or t.class_id = any (%L::uuid[])) end $q$, pg_temp.my_classes()));
+select diag('SAU 764:' || E'\n' || string_agg(line, E'\n')) from plan where q = 'ticket_sau';
+select ok((select bool_or(line ~ 'ticket_(branch_status_due|class|created_by)_idx') from plan where q = 'ticket_sau'),
+  'EXPLAIN sau 764: phạm vi giáo viên đi chỉ mục, không quét 7.000 ticket');
+select ok(not (select bool_or(line ~ 'is_assigned_to_class') from plan where q = 'ticket_sau'), 'Sau 764: không gọi is_assigned_to_class từng ticket');
 
 -- ================= (3) Gọi hàm thật với vai giáo viên: kết quả đúng, thời gian in ra log =================
-select is((app.teacher_class_tickets() ->> 'total')::int, 3, 'teacher_class_tickets: chỉ 3 ticket của tôi, 7.000 ticket giả không lẫn vào');
+select is(pg_temp.ids(app.teacher_class_tickets(100)), pg_temp.old_ids(), 'Dữ liệu lớn: teacher_class_tickets giống hệt điều kiện cũ');
+select is(cardinality(pg_temp.ids(app.teacher_ticket_list(100))), 7, 'teacher_ticket_list: 4 ca nhỏ + 3 ticket lớp p, 7.000 ticket giả không lẫn vào');
 select is((app.teacher_report_sessions(pg_temp.wk()) ->> 'total')::int,
           case when date_trunc('month', pg_temp.wk() - 7) = date_trunc('month', pg_temp.wk()) then 2 else 1 end,
           'teacher_report_sessions: chỉ buổi Done của tôi trong tháng');
 insert into tm values
+  ('trước 764: điều kiện cũ (chỉ phạm vi)', pg_temp.sms($$select pg_temp.old_ids()$$)),
   ('teacher_class_tickets', pg_temp.ms($$select app.teacher_class_tickets()$$)),
+  ('teacher_ticket_list(nhóm CLASS, tìm)', pg_temp.ms($$select app.teacher_ticket_list(50, 0, null, null, 'gia', null, null, null, null, null, null, 'CLASS')$$)),
   ('teacher_class_tickets(DANG_MO)', pg_temp.ms($$select app.teacher_class_tickets(50, 0, null, 'DANG_MO')$$)),
   ('teacher_report_summary', pg_temp.ms(format('select app.teacher_report_summary(%L)', pg_temp.wk()))),
   ('teacher_report_sessions', pg_temp.ms(format('select app.teacher_report_sessions(%L)', pg_temp.wk()))),
   ('teacher_report_classes', pg_temp.ms(format('select app.teacher_report_classes(%L)', pg_temp.wk())));
 select diag('Thời gian gọi (ms, gv1, 20.000 buổi / 200 lớp + 7.003 ticket giả, 2.000 cùng cơ sở): ' || string_agg(fn || ' ' || ms, ' · ')) from tm;
 -- Ngưỡng rộng (máy CI chậm hơn máy thật); vượt là dấu hiệu quét cả bảng hoặc gọi hàm từng dòng quá đắt.
-select ok((select max(ms) from tm where fn like 'teacher_class_tickets%') < 3000, 'Ngưỡng: teacher_class_tickets dưới 3 giây khi cơ sở có 2.000 ticket gắn lớp');
+select ok((select max(ms) from tm where fn like 'teacher_class_tickets%' or fn like 'teacher_ticket_list%') < 2000,
+  'Ngưỡng: teacher_class_tickets, teacher_ticket_list dưới 2 giây khi cơ sở có 2.000 ticket gắn lớp');
 select ok((select max(ms) from tm where fn like 'teacher_report%') < 1000, 'Ngưỡng: teacher_report_* dưới 1 giây');
 
 select * from finish();
