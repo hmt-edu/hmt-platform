@@ -282,8 +282,19 @@ export function TeacherTicketDetailPage() {
             <h2 id="ticket-link" className="text-h4">
               Liên kết
             </h2>
-            <p>Lớp: {t.class_code}</p>
-            {session && <p>Buổi: {sessionLabel(session)}</p>}
+            {/* Khung 390 GV2-06_dt_chi_tiet: nhãn trên, giá trị dưới. */}
+            <dl className="flex flex-col gap-2">
+              <div>
+                <dt className="text-caption text-fg-muted">Lớp</dt>
+                <dd className="font-semibold">{t.class_code}</dd>
+              </div>
+              {session && (
+                <div>
+                  <dt className="text-caption text-fg-muted">Buổi</dt>
+                  <dd className="font-semibold">{sessionLabel(session)}</dd>
+                </div>
+              )}
+            </dl>
           </section>
         )}
       </div>

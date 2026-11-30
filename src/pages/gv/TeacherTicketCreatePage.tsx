@@ -12,6 +12,7 @@ import { Field, TextAreaField, TextField } from '../../ui/Field';
 import { OptionalSelect } from '../../ui/OptionalSelect';
 import { useToast } from '../../ui/toastContext';
 import { StickyActionBar } from '../../ui/StickyActionBar';
+import { Tag } from '../../ui/Data';
 import { formatDateTime } from '../../lib/format';
 import { useTicketPriorityNames } from './useTicketPriorities';
 import type { MySessionsResult } from './todayLogic';
@@ -197,8 +198,13 @@ export function TeacherTicketCreatePage() {
           <div className="grid gap-4 sm:grid-cols-2">
             <div>
               <p className="text-body font-semibold">Tính chất</p>
+              {/* Khung GV2-06_tao_yeu_cau (laptop và 390): Tính chất, Mức độ là nhãn như thẻ ở danh sách Hỗ trợ. */}
               <p className="text-body" data-testid="tinh-chat">
-                {natureText(category?.nature_code)}
+                {category?.nature_code ? (
+                  <Tag tone="neutral">{natureText(category.nature_code)}</Tag>
+                ) : (
+                  natureText(category?.nature_code)
+                )}
               </p>
               <p className="text-caption text-fg-muted">
                 Tự gắn theo nhóm con, giáo viên không chọn.
@@ -207,7 +213,13 @@ export function TeacherTicketCreatePage() {
             <div>
               <p className="text-body font-semibold">Mức độ</p>
               <p className="text-body" data-testid="muc-do">
-                {category?.default_priority ? priorityName(category.default_priority) : '—'}
+                {category?.default_priority ? (
+                  <Tag tone={category.default_priority === 'KHAN' ? 'danger' : 'neutral'}>
+                    {priorityName(category.default_priority)}
+                  </Tag>
+                ) : (
+                  '—'
+                )}
               </p>
               <p className="text-caption text-fg-muted">
                 Gắn sẵn theo nhóm con, người xử lý có thể nâng mức.
@@ -305,7 +317,7 @@ export function TeacherTicketCreatePage() {
           <h2 id="after-send" className="text-h4">
             Sau khi gửi
           </h2>
-          <dl className="grid grid-cols-[8rem_1fr] gap-x-3 gap-y-1">
+          <dl className="grid grid-cols-1 gap-x-3 gap-y-1 sm:grid-cols-[8rem_1fr]">
             <dt className="text-fg-muted">Người nhận</dt>
             <dd>
               {preview.data?.team_name
@@ -328,10 +340,17 @@ export function TeacherTicketCreatePage() {
         </section>
       </div>
       <StickyActionBar>
-        <Button variant="text" onClick={() => void navigate('/gv/ho-tro')}>
+        {/* Khung 390: «Huỷ» nút viền, «Gửi yêu cầu» có biểu tượng gửi; hai nút chia đều chiều ngang trên điện thoại. */}
+        <Button className="max-sm:flex-1" onClick={() => void navigate('/gv/ho-tro')}>
           Huỷ
         </Button>
-        <Button variant="primary" loading={create.isPending} onClick={() => void submit()}>
+        <Button
+          variant="primary"
+          icon="send"
+          className="max-sm:flex-1"
+          loading={create.isPending}
+          onClick={() => void submit()}
+        >
           Gửi yêu cầu
         </Button>
       </StickyActionBar>
