@@ -378,3 +378,28 @@ test('GV2-01: ngăn kéo từng em: thiếu tiêu chí thì tô lỗi và chưa 
   await expect(row).toContainText(/Đủ \d+\/\d+/);
   await expect(page.getByRole('button', { name: 'Sửa: Em giả E2E An' })).toBeVisible();
 });
+
+test('GV2-01: Chấm theo cột (laptop): gõ điểm, điền ô trống không đè, em vắng không chấm, lưu một lần', async ({
+  page,
+}, testInfo) => {
+  test.skip(testInfo.project.name === 'dien-thoai', 'Khung chỉ vẽ cho laptop.');
+  await loginStaffUntil(page, 'gv.cs5', /\/gv$/);
+  await page.goto(`/gv/buoi/${gradingSession}`);
+  const toColumns = page.getByRole('button', { name: 'Chấm theo cột', exact: true });
+  await toColumns.click();
+  await expect(page.getByRole('heading', { name: 'Thiết lập chung' })).toHaveCount(0);
+  await expect(page.getByRole('row').filter({ hasText: 'Em giả E2E Dũng' })).toContainText(
+    'Không cần nhận xét',
+  );
+  const cell = page.getByLabel('Chủ động của Em giả E2E Bình', { exact: true });
+  await cell.fill('4');
+  await page.getByRole('button', { name: 'Điền ô trống', exact: true }).click();
+  // Ô vừa gõ không bị đè bằng mức điền.
+  await expect(cell).toHaveValue('4');
+  await expectAccessible(page);
+  await page.getByRole('button', { name: 'Lưu nhận xét' }).click();
+  await expect(page.getByText('Đã lưu nhận xét').first()).toBeVisible();
+  await page.reload();
+  await toColumns.click();
+  await expect(cell).toHaveValue('4');
+});
