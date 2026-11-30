@@ -24,6 +24,7 @@ checked: 2026-11-30
 - Không thấy số tiền và ghi chú nội bộ.
 - Màn «Hỗ trợ» có ô tìm (mã, tiêu đề, tên học sinh), «Filters» (trạng thái, loại, mức độ, nhóm, lớp), ô ngày tạo, «Group By», «Favorites» và các nút «Đang mở», «Chờ thông tin», «Đã xử lý, chờ xác nhận». Máy tính chuyển được giữa «Danh sách» và «Kanban» (chỉ xem).
 - «Tính chất» do hệ thống tự gán theo nhóm con, bạn không chọn.
+- Từ hồ sơ một em, bấm «Nhờ CSKH liên hệ» để mở form tạo yêu cầu đã điền sẵn nhóm con «Nhờ liên hệ phụ huynh», lớp và học sinh.
 
 ## Các bước
 1. Bấm «Hỗ trợ».

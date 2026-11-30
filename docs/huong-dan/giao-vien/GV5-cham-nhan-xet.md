@@ -28,6 +28,7 @@ checked: 2026-11-24
 - Mỗi tiêu chí có các lựa chọn: mức **1 đến 5** (có mô tả mức) hoặc **«Chưa đủ căn cứ»** (buổi này chưa đủ để chấm tiêu chí đó). Ô chưa chọn gì thì tính là **«Chưa đánh giá»**, không phải 0 điểm. Muốn sửa một ô đã chấm, bấm «Chấm lại ô này».
 - Điện thoại chấm **từng em một**: bấm tên em ở danh sách «Học sinh» hoặc «‹ Em trước» / «Em kế ›». Đầu trang có «Tiến độ nhận xét» (ví dụ «Đủ 8/8 em có mặt»), mỗi em có nhãn «Đủ» khi chấm xong.
 - «Nhận xét chung» và «Định hướng cải thiện» **không bắt buộc**; có «Xem trước lời nhắn phụ huynh».
+- Trong ngăn kéo nhận xét của một em, dưới các tiêu chí có «So với trung bình … buổi trước» và «BTVN buổi trước» để tham khảo khi chấm.
 - «Tiêu chí của buổi»: tắt một tiêu chí thì cả lớp ghi «Không áp dụng» cho tiêu chí đó. Chỉ tắt khi buổi không có hoạt động cho tiêu chí; em làm không được thì chấm điểm thấp, không tắt. Phải còn ít nhất một tiêu chí.
 - Không tự lưu: bấm «Lưu» để ghi.
 
