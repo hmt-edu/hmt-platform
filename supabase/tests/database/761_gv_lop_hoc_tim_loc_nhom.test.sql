@@ -137,12 +137,12 @@ select pg_temp.sudo($$analyze app.class_session$$);
 select pg_temp.sudo($$analyze app.class_slot$$);
 create temp table plan (line text);
 grant all on plan to public;
-select pg_temp.sudo($$do $d$ declare r record; begin
+select pg_temp.sudo($x$do $d$ declare r record; begin
   for r in explain (analyze, costs off, timing off, summary on)
     select sl.class_id from app.class_slot sl where sl.is_active and (sl.teacher_id = pg_temp.uid('gv1') or sl.assistant_id = pg_temp.uid('gv1'))
     union
     select s.class_id from app.class_session s where s.teacher_id = pg_temp.uid('gv1') or s.assistant_id = pg_temp.uid('gv1')
-  loop insert into plan values (r."QUERY PLAN"); end loop; end $d$$$);
+  loop insert into plan values (r."QUERY PLAN"); end loop; end $d$$x$);
 select diag(string_agg(line, E'\n')) from plan;
 select ok((select bool_or(line ~ 'class_session_(teacher|assistant)_idx') from plan), 'EXPLAIN: tập lớp của tôi lấy theo chỉ mục người dạy, không quét bảng buổi');
 select pg_temp.claims(pg_temp.uid('gv1'), 'aal1');
