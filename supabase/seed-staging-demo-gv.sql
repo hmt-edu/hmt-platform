@@ -16,7 +16,9 @@
 --   buổi Kiểm tra (không có hàm cho buổi quá khứ: duyệt yêu cầu buổi chặn ngày đã qua); (2) dời các mốc giờ (lúc chốt, đóng dấu
 --   Đúng/Trễ hạn, giờ xong từng việc, lúc xuất báo cáo lớp) về giờ hợp lý quanh buổi, vì hàm thật ghi now() lúc nạp. Chỉ sửa dòng của bộ.
 -- Tên và SĐT giả hoàn toàn (dải 0995 4xxxxx, đuôi «(giả)»). KHÔNG DỮ LIỆU THẬT.
--- Chạy lại được: cơ sở nào hôm nay đã có bộ (legacy_ref SEED-DEMO-yyMMdd-CS-…) hoặc thiếu tài khoản thì bỏ qua cơ sở đó.
+-- Chạy lại được: cơ sở nào ĐÃ CÓ bộ (legacy_ref SEED-DEMO-yyMMdd-CS-…, bất kỳ ngày nào) hoặc thiếu tài khoản thì bỏ qua cơ sở đó,
+--   nên mỗi cơ sở chỉ có MỘT bộ: lượt deploy đầu tạo bộ, các lượt sau không chồng thêm lớp cùng giáo viên, cùng khung giờ (RS-30-40 (3)).
+--   Bộ không đổi ngày theo lượt deploy: «Buổi 20» là buổi của ngày tạo bộ. Muốn làm mới bộ thì cần việc riêng (Chat giao), file này không xoá dữ liệu.
 -- Một cơ sở lỗi không kéo cơ sở khác; mục Lớp B và Ticket lỗi thì chỉ bỏ mục đó. Có lỗi thì cuối file thoát mã lỗi (bước deploy cảnh báo).
 -- Chỉ deploy-staging.yml chạy (sau seed-staging-gv.sql). KHÔNG phải migration nên bản chạy thật không bao giờ có; thêm khoá: DB phải có dòng STAGING.
 \set ON_ERROR_STOP on
@@ -98,7 +100,7 @@ begin
 end $$;
 grant execute on all functions in schema pg_temp to public;
 
--- Bỏ cơ sở thiếu tài khoản tập hoặc hôm nay đã có bộ.
+-- Bỏ cơ sở thiếu tài khoản tập hoặc đã có bộ (bất kỳ ngày nào: không tạo bộ thứ hai chồng giờ giáo viên).
 do $$
 declare c record; v_missing text;
 begin
@@ -109,8 +111,10 @@ begin
     if v_missing is not null then
       raise notice 'seed-staging-demo-gv: % thiếu tài khoản (%), bỏ qua cơ sở này.', c.branch, v_missing;
       delete from cfg where branch = c.branch;
-    elsif exists (select from app.class where legacy_ref like 'SEED-DEMO-' || pg_temp.tag() || '-' || c.branch || '-%') then
-      raise notice 'seed-staging-demo-gv: % hôm nay đã có bộ demo, bỏ qua.', c.branch;
+    -- «______» = 6 ký tự yyMMdd của ngày tạo bộ.
+    elsif exists (select from app.class where legacy_ref like 'SEED-DEMO-______-' || c.branch || '-%') then
+      raise notice 'seed-staging-demo-gv: % đã có bộ demo (%), bỏ qua.', c.branch,
+        (select string_agg(distinct substr(legacy_ref, 11, 6), ', ') from app.class where legacy_ref like 'SEED-DEMO-______-' || c.branch || '-%'); -- allow-number: cắt yyMMdd sau «SEED-DEMO-»
       delete from cfg where branch = c.branch;
     end if;
   end loop;
