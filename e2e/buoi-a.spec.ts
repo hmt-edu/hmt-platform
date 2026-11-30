@@ -39,6 +39,11 @@ test('BUOI-01: danh sách mặc định hôm nay, tìm theo mã lớp thấy bu�
   await page.getByRole('searchbox').fill(classCode);
   const link = page.locator(`a[href="/crm/buoi-hoc/${seed.chot}"]`).first();
   await expect(link).toBeVisible();
+  // B-30-15: cột tiến độ theo canvas GV2-08 (Danh sách buổi).
+  for (const name of ['Có mặt', 'Nhận xét', 'BTVN', 'Đã xuất phiếu', 'Báo cáo lớp']) {
+    await expect(page.getByRole('columnheader', { name, exact: true })).toBeVisible();
+  }
+  await expect(page.getByText('Chưa xuất', { exact: true })).toHaveCount(0);
   await link.click();
   await expect(page).toHaveURL(new RegExp(`/crm/buoi-hoc/${seed.chot}$`));
 });
