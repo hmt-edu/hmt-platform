@@ -194,7 +194,8 @@ select is((select string_agg(key || '=' || value || '|' || module, ',' order by 
   ('teacher_attendance_due_minutes', 'teacher_attendance_remind_minutes', 'teacher_complete_remind_hours', 'teacher_parent_send_due_hours', 'teacher_late_homework_due')),
   'teacher_attendance_due_minutes=15|SLA_GIAO_VIEN,teacher_attendance_remind_minutes=10|SLA_GIAO_VIEN,teacher_complete_remind_hours=2|SLA_GIAO_VIEN,teacher_late_homework_due=1|SLA_GIAO_VIEN,teacher_parent_send_due_hours=12|SLA_GIAO_VIEN',
   'SLA: năm tham số mới có giá trị mặc định theo BA, nhóm SLA giáo viên');
-select is((select count(*)::integer from app.setting_def where module = 'SLA_GIAO_VIEN' and min_value is not null and max_value is not null and allow_branch_override), 5,
+-- Đếm tham số THIẾU min, max hoặc ghi đè (không đếm tổng: nhóm SLA giáo viên còn thêm tham số ở migration sau, vd 739).
+select is((select count(*)::integer from app.setting_def where module = 'SLA_GIAO_VIEN' and (min_value is null or max_value is null or not allow_branch_override)), 0,
   'SLA: tham số có min, max và cho ghi đè theo cơ sở');
 select pg_temp.claims(pg_temp.uid('admin'), 'aal2');
 select is(pg_temp.err($$select app.set_setting('teacher_attendance_due_minutes', '999', null)$$) is not null, true, 'SLA chặn: giá trị ngoài khoảng min/max');
