@@ -10,11 +10,12 @@ Luật: R-GV-25 trong `docs/spec/04-luat-nghiep-vu.md` (Chat duyệt 30/11). Tà
 - `app.ticket_events_for_viewer(ticket)`: lịch sử cho `app.get_ticket`. Nhân viên thấy mọi dòng; người chỉ là giáo viên thấy mốc tạo, đổi trạng thái (không kèm chữ) và dòng trao đổi. Mỗi dòng có thêm khoá `visibility`.
 - `report.ticket_summary`: hai cột người bị khiếu nại, điểm hài lòng đọc qua `app.ticket_private`.
 - Phiếu xử lý của ticket (`app.ticket_task`, `app.ticket_task_event`): RLS không cho người chỉ là giáo viên đọc; vì vậy `app.get_ticket_task`, `app.list_ticket_tasks` và danh sách phiếu trong `app.get_ticket` cũng không có phiếu với họ. `app.preview_stop_task_money` chặn riêng.
+- `app.ticket_row` (migration 744): người chỉ là giáo viên không thấy họ tên phụ huynh (`sender_name` khi ticket gắn phụ huynh, R-GV-13), mức nâng cấp và lúc nâng cấp khiếu nại.
 - `app.add_ticket_note(ticket, nội dung, loại = 'NOI_BO')`: nhân viên theo Ticket · Sửa; người chỉ là giáo viên chỉ ghi được `GIAO_VIEN` trên ticket mình xem được (mình tạo hoặc được giao), khi chưa Đã đóng hoặc Đã huỷ.
 
 Lưu ý khi sửa sau: thêm cột mới vào `app.ticket` thì cấp quyền đọc cột đó cho `authenticated` và thêm vào `app.ticket_rows_redacted`. Hàm `app.ticket_visible` chép đúng điều kiện policy `ticket_read`; sửa một chỗ thì sửa cả hai.
 
-Kiểm thử: `supabase/tests/database/740_quyen_xem_ticket_r_gv_25.test.sql` (bài 156 đọc điểm hài lòng qua `get_ticket`).
+Kiểm thử: `supabase/tests/database/740_quyen_xem_ticket_r_gv_25.test.sql` (bài 156 đọc điểm hài lòng qua `get_ticket`), `744_ticket_gv_an_phu_huynh.test.sql` (kèm ca giữ quyền cột: mọi cột trừ 5 ô đều được cấp).
 
 ## Chi tiết ticket ở cổng Giáo viên (C-30-18 GV2-06 c, migration 749)
 
