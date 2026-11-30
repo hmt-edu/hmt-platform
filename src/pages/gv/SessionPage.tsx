@@ -10,6 +10,7 @@ import { Tag } from '../../ui/Data';
 import { UnsavedGuard } from '../../ui/Dialogs';
 import { Alert, Spinner, StateView } from '../../ui/Feedback';
 import { StickyActionBar } from '../../ui/StickyActionBar';
+import { useMedia } from '../../ui/useMedia';
 import { AttendanceDialogs } from './AttendanceDialogs';
 import { countMarked, type AttendanceSheet } from './attendanceLogic';
 import { CompleteDialog } from './CompleteDialog';
@@ -67,6 +68,9 @@ export function SessionPage() {
   );
 }
 
+/** Dưới ngưỡng `lg`: bố cục điện thoại. */
+const BELOW_LAPTOP = '(max-width: 1023px)';
+
 const STATUS_TAG: Record<string, string> = { NHAP: 'Nháp', DA_CHOT: 'Đã chốt', DONE: 'Done' };
 
 function Header({ overview }: { overview: SessionOverview }) {
@@ -114,6 +118,7 @@ function SessionView({ overview, reload }: { overview: SessionOverview; reload: 
   const [completing, setCompleting] = useState(false);
   const rows = useRef<Record<string, HTMLElement | null>>({});
 
+  const phone = useMedia(BELOW_LAPTOP);
   const now = new Date();
   const listed = overview.status_code === 'DA_CHOT' || overview.status_code === 'DONE';
   const done = overview.status_code === 'DONE';
@@ -142,6 +147,63 @@ function SessionView({ overview, reload }: { overview: SessionOverview; reload: 
     row?.focus();
   }
 
+  const students = listed && (
+    <section aria-labelledby="gv2-students" className="rounded-lg border border-border bg-surface">
+      <div className="flex flex-wrap items-center gap-2 border-b border-border px-4 py-3">
+        <h2 id="gv2-students" className="text-h4">
+          Học sinh
+        </h2>
+        {sheet.data && (
+          <span className="text-caption text-fg-muted">
+            {sheet.data.students.length} em · đã điểm danh{' '}
+            {countMarked(sheet.data.students, attendance.draft)}/{sheet.data.students.length}
+          </span>
+        )}
+        <span className="grow" />
+        {stateOf('grading') !== 'WAIT' && (
+          <ButtonLink to={stepPathOf(id, 'grading')}>
+            {overview.review_form === 'DIEM' ? 'Chấm điểm kiểm tra' : 'Chấm nhận xét'}
+          </ButtonLink>
+        )}
+        {overview.prev_homework_state === 'CAN_CHAM' && (
+          <ButtonLink to={stepPathOf(id, 'homework')}>Chấm BTVN buổi trước</ButtonLink>
+        )}
+        {!done && sheet.data?.statuses[0] && (
+          // R-GV-20: điểm danh để trống, nút này chỉ điền các em còn trống.
+          <Button icon="check" onClick={() => attendance.fillEmpty(sheet.data.statuses[0]!.code)}>
+            Cả lớp có mặt
+          </Button>
+        )}
+      </div>
+      {sheet.isPending && (
+        <div className="p-4">
+          <Spinner />
+        </div>
+      )}
+      {sheet.isError && (
+        <div className="flex flex-col items-start gap-2 p-4">
+          <Alert tone="danger">{errorOf(sheet.error).message}</Alert>
+          <Button onClick={() => void sheet.refetch()}>Thử lại</Button>
+        </div>
+      )}
+      {sheet.data && (
+        <>
+          <SessionStudentTable
+            students={sheet.data.students}
+            statuses={sheet.data.statuses}
+            draft={attendance.draft}
+            disabled={done}
+            onChoose={(student, code) => attendance.choose(student, code)}
+            rowRef={(studentId, el) => {
+              rows.current[studentId] = el;
+            }}
+          />
+          <AttendanceDialogs attendance={attendance} statuses={sheet.data.statuses} />
+        </>
+      )}
+    </section>
+  );
+
   return (
     <div className="flex w-full flex-col gap-4 p-4">
       <UnsavedGuard when={dirty} />
@@ -159,73 +221,14 @@ function SessionView({ overview, reload }: { overview: SessionOverview; reload: 
           danh. Danh sách sẽ được hệ thống chốt trước giờ học. Nội dung và BTVN nhập trước được.
         </Alert>
       )}
+      {/* Điện thoại: điểm danh đứng ngay dưới đầu trang (khung GV2-01_dien_thoai). */}
+      {phone && students}
       {listed && <ProgressStrip cards={progressCards(overview, now)} />}
       {notice && <MissingAlert notice={notice} onJump={jumpTo} />}
 
       <SessionSetupSection overview={overview} content={content} />
 
-      {listed && (
-        <section
-          aria-labelledby="gv2-students"
-          className="rounded-lg border border-border bg-surface"
-        >
-          <div className="flex flex-wrap items-center gap-2 border-b border-border px-4 py-3">
-            <h2 id="gv2-students" className="text-h4">
-              Học sinh
-            </h2>
-            {sheet.data && (
-              <span className="text-caption text-fg-muted">
-                {sheet.data.students.length} em · đã điểm danh{' '}
-                {countMarked(sheet.data.students, attendance.draft)}/{sheet.data.students.length}
-              </span>
-            )}
-            <span className="grow" />
-            {stateOf('grading') !== 'WAIT' && (
-              <ButtonLink to={stepPathOf(id, 'grading')}>
-                {overview.review_form === 'DIEM' ? 'Chấm điểm kiểm tra' : 'Chấm nhận xét'}
-              </ButtonLink>
-            )}
-            {overview.prev_homework_state === 'CAN_CHAM' && (
-              <ButtonLink to={stepPathOf(id, 'homework')}>Chấm BTVN buổi trước</ButtonLink>
-            )}
-            {!done && sheet.data?.statuses[0] && (
-              // R-GV-20: điểm danh để trống, nút này chỉ điền các em còn trống.
-              <Button
-                icon="check"
-                onClick={() => attendance.fillEmpty(sheet.data.statuses[0]!.code)}
-              >
-                Cả lớp có mặt
-              </Button>
-            )}
-          </div>
-          {sheet.isPending && (
-            <div className="p-4">
-              <Spinner />
-            </div>
-          )}
-          {sheet.isError && (
-            <div className="flex flex-col items-start gap-2 p-4">
-              <Alert tone="danger">{errorOf(sheet.error).message}</Alert>
-              <Button onClick={() => void sheet.refetch()}>Thử lại</Button>
-            </div>
-          )}
-          {sheet.data && (
-            <>
-              <SessionStudentTable
-                students={sheet.data.students}
-                statuses={sheet.data.statuses}
-                draft={attendance.draft}
-                disabled={done}
-                onChoose={(student, code) => attendance.choose(student, code)}
-                rowRef={(studentId, el) => {
-                  rows.current[studentId] = el;
-                }}
-              />
-              <AttendanceDialogs attendance={attendance} statuses={sheet.data.statuses} />
-            </>
-          )}
-        </section>
-      )}
+      {!phone && students}
 
       {attendance.saveError && <Alert tone="danger">{attendance.saveError}</Alert>}
       {done && (
@@ -244,7 +247,12 @@ function SessionView({ overview, reload }: { overview: SessionOverview; reload: 
         </StickyActionBar>
       )}
 
-      <CompleteDialog overview={overview} open={completing} onOpenChange={setCompleting} />
+      <CompleteDialog
+        overview={overview}
+        unsaved={dirty}
+        open={completing}
+        onOpenChange={setCompleting}
+      />
       <ContentConflictDialog content={content} />
     </div>
   );
