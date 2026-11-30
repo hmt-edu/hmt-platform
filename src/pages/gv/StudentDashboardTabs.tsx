@@ -5,9 +5,11 @@ import { ButtonLink } from '../../ui/Button';
 import { Alert, StateView } from '../../ui/Feedback';
 import { NARROW_TABLE, useMedia } from '../../ui/useMedia';
 import { percentText, pointText, type StudentStat } from './studentStatText';
+import { CAPTION, PHONE_TEXT, StatCard } from './StudentStatCard';
 import { shortDate } from './classOverviewLogic';
 import { absentOrLate, sessionMap } from './studentDashboardLogic';
 import {
+  examSummaryCard,
   exporterText,
   numbersText,
   reviewChangeTag,
@@ -29,38 +31,6 @@ export type RangeStats = {
     review_avg: number | null;
   };
 };
-
-// D-30-12: điện thoại theo khuôn thẻ của tab Học sinh (số xếp hai cột, chữ từ 14px, nút cao từ 44px). Máy tính giữ cỡ chữ chung.
-const PHONE_TEXT = 'max-md:text-[14px] max-md:leading-5';
-const CAPTION = `text-caption text-fg-muted ${PHONE_TEXT}`;
-
-function StatCard({
-  label,
-  value,
-  note,
-  tag,
-  wide = false,
-}: {
-  label: string;
-  value: string;
-  note: string;
-  tag?: { text: string; tone: TagTone } | null;
-  /** Điện thoại: thẻ lẻ cuối lưới hai cột thì chiếm cả hàng. */
-  wide?: boolean;
-}) {
-  return (
-    <div
-      role="group"
-      aria-label={label}
-      className={`rounded-control border border-border bg-surface p-3 ${wide ? 'max-sm:col-span-2' : ''}`}
-    >
-      <p className={CAPTION}>{label}</p>
-      <p className="tabular text-h3 font-semibold">{value}</p>
-      {tag && <Tag tone={tag.tone}>{tag.text}</Tag>}
-      <p className={CAPTION}>{note}</p>
-    </div>
-  );
-}
 
 /** Thẻ «Vắng liên tiếp»: chuỗi máy chủ tính trên toàn khoá; nhãn «Cần chú ý» theo cờ máy chủ (ngưỡng là tham số cấu hình). */
 function StreakCard({
@@ -111,7 +81,7 @@ export function OverviewTab({
           Em không còn xếp lớp này nên không có số tổng hợp. Điểm danh từng buổi vẫn xem được.
         </Alert>
       )}
-      <section aria-label="Tóm tắt" className="grid grid-cols-2 gap-2 sm:grid-cols-4">
+      <section aria-label="Tóm tắt" className="grid grid-cols-2 gap-2 sm:grid-cols-5">
         <StatCard
           label="Chuyên cần"
           value={percentText(stats.own?.attendance.rate ?? null)}
@@ -136,6 +106,7 @@ export function OverviewTab({
               : `${hw.done}/${hw.required} bài đến hạn (không tính Nộp sau) · điểm TB ${pointText(hw.avg_score)}`
           }
         />
+        <StatCard label="Điểm kiểm tra TB" {...examSummaryCard(dashboard.exams.summary)} />
         <StreakCard streak={dashboard.absent_streak} flagged={needsAttention(stats)} />
       </section>
       {/* Giữ bảng theo buổi cho tới khi có tab Nhận xét, BTVN (đợt 2), để giáo viên không mất chỗ xem. */}

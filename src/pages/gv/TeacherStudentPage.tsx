@@ -15,6 +15,7 @@ import { AttendanceTab, MessagesTab, OverviewTab, type RangeStats } from './Stud
 import { inRange, rangeOptions, scopeSessions } from './studentDashboardLogic';
 import type { StudentProfile } from './studentProfileLogic';
 import type { StudentDashboard } from './studentDashboardData';
+import { ExamTab } from './StudentExamTab';
 import type { StudentStat } from './studentStatText';
 import type { ClassOverview } from './classOverviewLogic';
 import { GvForbidden } from './GvForbidden';
@@ -247,6 +248,11 @@ export function TeacherStudentPage() {
               content: withData(courseStats, courseBoard, (s, d) => (
                 <AttendanceTab stats={s} dashboard={d} sessions={scope} total={total} />
               )),
+            },
+            {
+              value: 'kiem-tra',
+              label: 'Bài kiểm tra',
+              content: withBoard(courseBoard, (d) => <ExamTab exams={d.exams} />),
             },
             {
               value: 'loi-nhan',
