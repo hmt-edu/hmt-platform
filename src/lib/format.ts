@@ -13,6 +13,11 @@ const TIME = new Intl.DateTimeFormat('vi-VN', {
   minute: '2-digit',
   hourCycle: 'h23',
 });
+const DAY_MONTH = new Intl.DateTimeFormat('vi-VN', {
+  timeZone: TIME_ZONE,
+  day: '2-digit',
+  month: '2-digit',
+});
 const NUMBER = new Intl.NumberFormat('vi-VN');
 
 function toDate(value: string | Date): Date | null {
@@ -24,6 +29,16 @@ function toDate(value: string | Date): Date | null {
 export function formatDate(value: string | Date | null | undefined): string {
   const date = value ? toDate(value) : null;
   return date ? DATE.format(date) : '';
+}
+
+/** 02/11 (ngày/tháng, không năm). */
+export function formatDayMonth(value: string | Date | null | undefined): string {
+  const date = value ? toDate(value) : null;
+  if (!date) return '';
+  // vi-VN ghi ngày-tháng bằng «-» khi bỏ năm; ghép lại bằng «/» cho khớp dd/mm/yyyy.
+  const parts = DAY_MONTH.formatToParts(date);
+  const pick = (t: string) => parts.find((x) => x.type === t)?.value ?? '';
+  return `${pick('day')}/${pick('month')}`;
 }
 
 /** 05/2026 */

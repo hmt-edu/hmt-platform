@@ -41,7 +41,7 @@ async function openTicket(page: Page, title: string) {
   await (
     isPhone(page)
       ? page
-          .getByRole('list', { name: 'Ticket' })
+          .getByRole('list', { name: 'Tất cả ticket' })
           .getByRole('listitem')
           .filter({ hasText: title })
           .first()
