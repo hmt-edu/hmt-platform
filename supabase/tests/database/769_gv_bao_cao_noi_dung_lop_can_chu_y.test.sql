@@ -1,5 +1,5 @@
 -- B-30-35 (migration 769): app.teacher_report_content_attention, GV2-07 «Báo cáo của tôi»: khâu «Nội dung buổi» (đúng hạn, trễ, chưa xong, trễ TB)
--- và thẻ «Lớp cần chú ý» (ngưỡng QT-09 mặc định 85% chuyên cần, 70% làm BTVN, chưa chốt). Dựng dữ liệu như bài 768. Dữ liệu giả.
+-- và thẻ «Lớp cần chú ý» (ngưỡng tham số QT-09, mặc định 70% chuyên cần, 70% làm BTVN). Dựng dữ liệu như bài 768. Dữ liệu giả.
 begin;
 create extension if not exists pgtap with schema extensions;
 select no_plan();
@@ -204,7 +204,7 @@ select pg_temp.sudo($$update app.class_session set attendance_done_at = pg_temp.
 
 -- ================= Thẻ «Lớp cần chú ý» =================
 -- Lớp p: chuyên cần 8/9 = 88,9%; BTVN 1/2 = 50,0% (em c Không áp dụng không tính). Lớp q: chưa có số liệu.
-select is((pg_temp.x() -> 'attention' ->> 'attendance_rate_min')::numeric, 85::numeric, 'Lớp cần chú ý: ngưỡng chuyên cần mặc định 85%');
+select is((pg_temp.x() -> 'attention' ->> 'attendance_rate_min')::numeric, 70::numeric, 'Lớp cần chú ý: ngưỡng chuyên cần mặc định 70%');
 select is((pg_temp.x() -> 'attention' ->> 'homework_rate_min')::numeric, 70::numeric, 'Lớp cần chú ý: ngưỡng làm BTVN mặc định 70%');
 select is(pg_temp.x() -> 'attention' -> 'classes',
           jsonb_build_array(jsonb_build_object('class_id', pg_temp.c('p'), 'class_code', (select code from app.class where id = pg_temp.c('p')),
@@ -213,11 +213,26 @@ select is(pg_temp.x() -> 'attention' -> 'classes',
 select pg_temp.sudo($$select pg_temp.set_num('teacher_class_attention_attendance_min', '90')$$);
 select is(pg_temp.x() -> 'attention' -> 'classes' -> 0 -> 'reasons', '["CHUYEN_CAN_THAP", "BTVN_THAP"]'::jsonb,
           'Lớp cần chú ý: Admin nâng ngưỡng chuyên cần lên 90% thì thêm lý do chuyên cần thấp');
-select pg_temp.sudo($$select pg_temp.set_num('teacher_class_attention_attendance_min', '85')$$);
+select pg_temp.sudo($$select pg_temp.set_num('teacher_class_attention_attendance_min', '70')$$);
 select pg_temp.sudo($$select pg_temp.set_num('teacher_class_attention_homework_min', '40')$$);
 select is(pg_temp.x() -> 'attention' -> 'classes', '[]'::jsonb, 'Lớp cần chú ý: hạ ngưỡng BTVN xuống 40% thì không còn lớp nào');
 select pg_temp.sudo($$select pg_temp.set_num('teacher_class_attention_homework_min', '70')$$);
 select is(pg_temp.x(pg_temp.c('q')) -> 'attention' -> 'classes', '[]'::jsonb, 'Lớp cần chú ý: lọc lớp q thì không có lớp p');
+
+-- ================= Admin sửa ngưỡng trên màn Tham số (QT-09, app.set_setting) =================
+select pg_temp.claims(pg_temp.uid('gv1'), 'aal1');
+select is(pg_temp.err($$select app.set_setting('teacher_class_attention_homework_min', '40')$$), 'HMT_KHONG_CO_QUYEN',
+          'Chặn: giáo viên không sửa được ngưỡng Lớp cần chú ý');
+select pg_temp.claims(pg_temp.uid('admin'), 'aal2');
+select is(pg_temp.err($$select app.set_setting('teacher_class_attention_homework_min', '101')$$), 'HMT_CAI_DAT_NGOAI_KHOANG',
+          'Chặn: ngưỡng làm BTVN ngoài 0–100');
+select is(pg_temp.err($$select app.set_setting('teacher_class_attention_attendance_min', '-1')$$), 'HMT_CAI_DAT_NGOAI_KHOANG',
+          'Chặn: ngưỡng chuyên cần ngoài 0–100');
+select is(pg_temp.err($$select app.set_setting('teacher_class_attention_homework_min', '40')$$), null, 'Admin sửa ngưỡng làm BTVN thành 40%');
+select pg_temp.claims(pg_temp.uid('gv1'), 'aal1');
+select is(pg_temp.x() -> 'attention' -> 'classes', '[]'::jsonb, 'Hàm báo cáo đọc ngưỡng Admin vừa sửa: không còn lớp nào dưới 40%');
+select is((pg_temp.x() -> 'attention' ->> 'homework_rate_min')::numeric, 40::numeric, 'Hàm báo cáo trả ngưỡng đang dùng 40%');
+select pg_temp.sudo($$select pg_temp.set_num('teacher_class_attention_homework_min', '70')$$);
 
 -- ================= R-GV-13 =================
 select is(pg_temp.x()::text ~ '0900769001|Phụ huynh giả', false, 'R-GV-13: không trả SĐT, tên phụ huynh');

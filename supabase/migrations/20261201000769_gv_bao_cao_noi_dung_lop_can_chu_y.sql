@@ -13,10 +13,10 @@
 --   (app.session_is_exam, nội dung Tuỳ chọn theo GHI_CHU_CHO_CODE mục 7) chỉ tính khi đã có nội dung.
 --   Kết quả theo app.teacher_report_stage; late_avg_hours = trung bình số giờ trễ của buổi Trễ hạn, 1 chữ số thập phân.
 -- Thẻ «Lớp cần chú ý»:
---   Lớp (trong phạm vi lọc, chỉ buổi Done của tôi) có Chuyên cần TB dưới teacher_class_attention_attendance_min (mặc định 85%)
+--   Lớp (trong phạm vi lọc, chỉ buổi Done của tôi) có Chuyên cần TB dưới teacher_class_attention_attendance_min (mặc định 70%)
 --   HOẶC Làm BTVN TB dưới teacher_class_attention_homework_min (mặc định 70%). Cách tính tỉ lệ giống hệt app.teacher_report_classes
 --   (mig 738) để số trên thẻ khớp bảng Kết quả theo lớp. reasons: CHUYEN_CAN_THAP, BTVN_THAP. Lớp chưa có số liệu (tỉ lệ null) không bị gắn.
---   HAI NGƯỠNG LÀ SỐ MẶC ĐỊNH DO CHAT ĐẶT 00:06 01/12, CHƯA CHỐT VỚI ANH TRƯỜNG; Admin đổi ở QT-09 (Tham số, nhóm SLA giáo viên).
+--   Anh Trường chốt 00:34 01/12: cả hai ngưỡng 70%. Vẫn là tham số: Admin sửa trên giao diện QT-09 (Tham số, nhóm SLA giáo viên), kiểm 0–100.
 -- Quyền như các hàm báo cáo mig 738 (app.assert_teacher_report_access); chỉ dữ liệu của mình qua app.teacher_report_rows (R-GV-14).
 -- R-GV-13: không trả tiền, SĐT, phụ huynh.
 -- ---------------------------------------------------------------------------
@@ -24,10 +24,10 @@
 select set_config('hmt.migration', 'on', false);
 insert into app.setting_def (key, name, value_type, unit, min_value, max_value, value, allow_branch_override, module, legacy_ref, description)
 values
-  ('teacher_class_attention_attendance_min', 'Lớp cần chú ý: Chuyên cần TB dưới', 'NUMERIC', '%', 0, 100, '85', true, 'SLA_GIAO_VIEN', null,
-   'Ở Báo cáo của tôi (giáo viên): lớp có Chuyên cần TB trong kỳ lọc dưới mức này thì vào thẻ «Lớp cần chú ý». Số mặc định, chờ chốt.'),
+  ('teacher_class_attention_attendance_min', 'Lớp cần chú ý: Chuyên cần TB dưới', 'NUMERIC', '%', 0, 100, '70', true, 'SLA_GIAO_VIEN', null,
+   'Ở Báo cáo của tôi (giáo viên): lớp có Chuyên cần TB trong kỳ lọc dưới mức này thì vào thẻ «Lớp cần chú ý». Admin sửa được.'),
   ('teacher_class_attention_homework_min', 'Lớp cần chú ý: Làm BTVN TB dưới', 'NUMERIC', '%', 0, 100, '70', true, 'SLA_GIAO_VIEN', null,
-   'Ở Báo cáo của tôi (giáo viên): lớp có tỉ lệ Làm BTVN trong kỳ lọc dưới mức này thì vào thẻ «Lớp cần chú ý». Số mặc định, chờ chốt.')
+   'Ở Báo cáo của tôi (giáo viên): lớp có tỉ lệ Làm BTVN trong kỳ lọc dưới mức này thì vào thẻ «Lớp cần chú ý». Admin sửa được.')
 on conflict (key) do nothing;
 select set_config('hmt.migration', '', false);
 
@@ -111,4 +111,4 @@ $$;
 revoke execute on function app.teacher_report_content_attention(date, uuid, text) from public, anon, authenticated;
 grant execute on function app.teacher_report_content_attention(date, uuid, text) to authenticated;
 comment on function app.teacher_report_content_attention(date, uuid, text) is
-  'GV2-07: khâu «Nội dung buổi» (đúng hạn, trễ, chưa xong, chưa tới hạn, trễ TB) và thẻ «Lớp cần chú ý» (ngưỡng QT-09, số mặc định chưa chốt). Chỉ buổi Done của tôi.';
+  'GV2-07: khâu «Nội dung buổi» (đúng hạn, trễ, chưa xong, chưa tới hạn, trễ TB) và thẻ «Lớp cần chú ý» (ngưỡng tham số QT-09). Chỉ buổi Done của tôi.';
