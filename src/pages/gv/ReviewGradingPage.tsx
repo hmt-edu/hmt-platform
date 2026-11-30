@@ -302,6 +302,7 @@ function ReviewForm({ sheet, readOnly }: { sheet: ReviewSheet; readOnly: boolean
           />
           {mode === 'student' && (
             <ExportPanel
+              sheetCards
               sessionId={sessionId}
               classCode={sheet.session.class_code}
               sessionDate={sheet.session.session_date}
