@@ -5,6 +5,7 @@ import {
   progressChips,
   ratioText,
   sessionNumbers,
+  kanbanColumns,
 } from './scheduleListLogic';
 import type { MySession } from './todayLogic';
 
@@ -73,6 +74,35 @@ describe('GV2-03 Danh sách', () => {
       'none',
       'none',
       'none',
+    ]);
+  });
+});
+
+describe('cột Kanban', () => {
+  const card = (session_id: string, status_code: string, labels: string[] = []) =>
+    ({
+      session_id,
+      status_code,
+      session_date: '2026-11-30',
+      start_time: session_id === 'a' ? '08:00:00' : '18:00:00',
+      labels: labels.map((code) => ({ code, text: code, tone: 'info' })),
+    }) as unknown as Parameters<typeof kanbanColumns>[0][number];
+
+  it('bốn cột theo trạng thái (hai kiểu Huỷ chung cột), trong cột Quá hạn → Còn thiếu → Đang diễn ra → còn lại', () => {
+    const columns = kanbanColumns([
+      card('a', 'DA_CHOT'),
+      card('b', 'DA_CHOT', ['DANG_DIEN_RA']),
+      card('c', 'DA_CHOT', ['CON_THIEU']),
+      card('d', 'DA_CHOT', ['QUA_HAN']),
+      card('e', 'NHAP'),
+      card('f', 'HUY_CO_PHI'),
+      card('g', 'HUY_KHONG_PHI'),
+    ]);
+    expect(columns.map((c) => [c.code, c.rows.map((r) => r.session_id)])).toEqual([
+      ['NHAP', ['e']],
+      ['DA_CHOT', ['d', 'c', 'b', 'a']],
+      ['DONE', []],
+      ['HUY', ['f', 'g']],
     ]);
   });
 });

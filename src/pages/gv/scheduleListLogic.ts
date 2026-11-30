@@ -45,6 +45,29 @@ export function activeStatus(
   return STATUS_GROUPS.find((g) => has(g.code))?.code ?? 'DA_CHOT';
 }
 
+/** Cột Kanban theo trạng thái buổi, trong cột xếp việc gấp lên đầu (khung GV2-03_kanban). */
+export function kanbanColumns(rows: MySession[]) {
+  const ordered = listOrder(rows);
+  return [
+    ...STATUS_GROUPS.map((g) => ({
+      ...g,
+      rows: ordered.filter((s) => s.status_code === g.code),
+    })),
+    {
+      code: CANCELLED_COLUMN,
+      label: 'Huỷ',
+      rows: ordered.filter((s) => isCancelled(s.status_code)),
+    },
+  ];
+}
+
+export const CANCELLED_COLUMN = 'HUY';
+
+/** Hai trạng thái Huỷ của buổi (có tính phí, không tính phí) cùng vào một cột. */
+export function isCancelled(statusCode: string): boolean {
+  return statusCode.startsWith('HUY');
+}
+
 export type Ratio = { done: number; total: number } | null;
 
 const ratio = (done?: number, total?: number): Ratio =>

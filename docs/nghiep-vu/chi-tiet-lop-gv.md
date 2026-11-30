@@ -25,7 +25,7 @@ Quyền: Lớp · Xem. Hàm của một lớp còn đòi người gọi được
 - Giống báo cáo «Lớp học», BTVN và điểm nhận xét **có tính cả học thử** (chốt 30/11).
 - «Lời nhắn đã gửi» chỉ có khi em đã được xuất phiếu (R-GV-22). Cờ không chụp nội dung: sửa lời nhắn sau khi xuất thì hiện bản mới.
 - Số cũ của `teacher_class_overview` (chuyên cần, điểm TB từng em) giữ nguyên cách tính cũ, có cả học thử. Màn mới dùng `teacher_class_student_stats`.
-- Chưa có hàm thứ hạng bài kiểm tra: thuộc phần hồ sơ học sinh.
+- Thứ hạng bài kiểm tra (R-GV-13, anh chốt 30/11) trả ở hàm Hồ sơ học sinh bên dưới.
 
 ## Xu hướng ↑↓→ (migration 752)
 
@@ -44,3 +44,26 @@ So điểm nhận xét trung bình của N buổi gần nhất với N buổi ng
 ## Dùng chung
 
 `app.session_student_facts(buổi[])` và `app.session_review_facts(buổi[])` là nơi định nghĩa số liệu, không cấp cho người dùng. Báo cáo của tôi (migration 738) chưa gọi hai hàm này; chuyển ở PR sau.
+
+## Hồ sơ học sinh: `app.teacher_student_dashboard(lớp, học sinh, từ ngày, đến ngày)` (D-30-14, migration 756)
+
+Quyền như các hàm của một lớp, và em phải từng thuộc lớp đó (cùng điều kiện `teacher_student_profile`). Chỉ đọc. Phạm vi buổi như mục «Cách tính». Ba số tổng (chuyên cần, BTVN, điểm nhận xét TB của em và cả lớp) vẫn lấy ở `teacher_class_student_stats`. Giao diện chưa gọi hàm này; nối ở PR sau.
+
+| Khoá | Nội dung | Cách tính |
+|---|---|---|
+| `attendance_counts` | số buổi theo từng trạng thái, kèm số buổi | dòng đã điểm danh, không tính học thử (R-GV-26) |
+| `absent_streak` | chuỗi vắng liền nhau tới buổi đã điểm danh gần nhất | cả hai loại vắng; luôn tính trên toàn khoá |
+| `review_change` | xu hướng và mức chênh điểm nhận xét của em | cùng hàm `session_review_trend` với tab Học sinh (mục «Xu hướng», migration 752), trong khoảng lọc |
+| `sessions` | theo buổi, cũ trước: điểm danh, tỷ lệ đi học của lớp, điểm 3 nhóm của em và lớp, BTVN và điểm TB lớp | R-GV-04, R-GV-12 |
+| `criteria` | từng tiêu chí, TB em và lớp | cùng điều kiện lọc ô điểm như điểm nhận xét; tên theo bản chụp ở buổi gần nhất |
+| `exams` | tổng hợp, phổ điểm bài gần nhất, từng bài kèm TB lớp, chênh, thứ hạng, nhận xét | chỉ em có mặt và đã chấm; TB lớp, thứ hạng, phổ điểm không tính học thử; đồng điểm đồng hạng |
+| `messages` | lời nhắn đã gửi, tên người xuất, cờ xuất thay | R-GV-22; xuất thay = người xuất không phải giáo viên, trợ giảng của buổi hay của khung giờ lớp |
+
+Không trả: ghi chú và lý do liên hệ của Vận hành (R-DD-05, R-GV-13), số điện thoại, phụ huynh, tiền, tên hay điểm của em khác.
+
+Hai điểm **chờ chốt**:
+
+- Các bài khác điểm tối đa thì không tính điểm kiểm tra trung bình (không tự quy đổi). Phổ điểm chỉ có khi bài gần nhất thang 10.
+- Học thử không vào TB lớp và thứ hạng bài kiểm tra; còn điểm nhận xét và BTVN có tính học thử (R-GV-26, chốt 30/11). Luật chưa nói về bài kiểm tra.
+
+Hàm nội bộ (không cấp cho người dùng): `student_attendance_counts`, `student_absent_streak`, `student_session_series`, `student_review_change`, `student_criteria_averages`, `session_exam_graded`, `student_exam_rows`, `exam_score_distribution`, `student_exams`, `student_exported_messages`.

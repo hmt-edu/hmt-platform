@@ -30,6 +30,7 @@ import {
   weekLabel,
 } from './scheduleLogic';
 import { addDays, formatDayHeading, sessionTitle, type MySessionsResult } from './todayLogic';
+import { ScheduleKanban } from './ScheduleKanban';
 import { ScheduleList } from './ScheduleList';
 import { ScheduleLegend, SessionList, TimeGrid } from './ScheduleViews';
 import { GvForbidden } from './GvForbidden';
@@ -38,25 +39,28 @@ import { isForbidden } from './forbidden';
 const WEEK_LIMIT = 100; // allow-number: trần số dòng một lần gọi của máy chủ (tối đa 100); một tuần dạy không tới mức này
 const MONTH_CELL_MAX = 3; // allow-number: số buổi hiện tối đa trong một ô ngày của lịch tháng (hiển thị), còn lại ghi "+n buổi"
 
-type View = 'ngay' | 'tuan' | 'thang' | 'ds';
+/** Ba kiểu xem của khung GV2-03; trong «Lịch» chọn khoảng Ngày, Tuần, Tháng. Kanban chỉ có trên máy tính. */
+type Mode = 'lich' | 'ds' | 'kanban';
+type CalendarView = 'ngay' | 'tuan' | 'thang';
+type View = CalendarView | Exclude<Mode, 'lich'>;
 
-const VIEW_NAMES: Record<View, string> = {
-  ngay: 'Ngày',
-  tuan: 'Tuần',
-  thang: 'Tháng',
-  ds: 'Danh sách',
-};
+const MODE_NAMES: Record<Mode, string> = { lich: 'Lịch', ds: 'Danh sách', kanban: 'Kanban' };
+const CALENDAR_NAMES: Record<CalendarView, string> = { ngay: 'Ngày', tuan: 'Tuần', thang: 'Tháng' };
 
 export function TeacherSchedulePage() {
   const supabase = useDb();
   const todayKey = vnDayBounds().dateKey;
   const [monday, setMonday] = useState(() => mondayOf(todayKey));
   const [picked, setPicked] = useState<string | null>(null);
-  const [chosen, setView] = useState<View | null>(null);
+  const [chosenMode, setMode] = useState<Mode>('lich');
+  const [chosen, setCalendar] = useState<CalendarView | null>(null);
   const [month, setMonth] = useState(() => monthStartOf(todayKey));
   const narrow = useMedia(NARROW_TABLE);
-  const views: View[] = narrow ? ['ngay', 'tuan', 'ds'] : ['ngay', 'tuan', 'thang', 'ds'];
-  const view: View = chosen && views.includes(chosen) ? chosen : narrow ? 'ngay' : 'tuan';
+  const modes: Mode[] = narrow ? ['lich', 'ds'] : ['lich', 'ds', 'kanban'];
+  const mode: Mode = modes.includes(chosenMode) ? chosenMode : 'ds'; // Kanban thu hẹp còn Danh sách
+  const calendars: CalendarView[] = narrow ? ['ngay', 'tuan'] : ['ngay', 'tuan', 'thang'];
+  const calendar = chosen && calendars.includes(chosen) ? chosen : narrow ? 'ngay' : 'tuan';
+  const view: View = mode === 'lich' ? calendar : mode;
   const days = weekDays(monday);
   const weeks = monthWeeks(month);
   // Khoảng ngày cần tải: một tuần, hoặc cả lưới tháng (từ Thứ Hai đầu tới Chủ Nhật cuối).
@@ -88,17 +92,31 @@ export function TeacherSchedulePage() {
       <div className="flex flex-wrap items-center gap-2">
         <Tag>Chỉ buổi của tôi</Tag>
         <div role="group" aria-label="Kiểu xem" className="flex gap-1">
-          {views.map((v) => (
+          {modes.map((m) => (
             <Button
-              key={v}
-              variant={view === v ? 'primary' : 'secondary'}
-              aria-pressed={view === v}
-              onClick={() => setView(v)}
+              key={m}
+              variant={mode === m ? 'primary' : 'secondary'}
+              aria-pressed={mode === m}
+              onClick={() => setMode(m)}
             >
-              {VIEW_NAMES[v]}
+              {MODE_NAMES[m]}
             </Button>
           ))}
         </div>
+        {mode === 'lich' && (
+          <div role="group" aria-label="Khoảng lịch" className="flex gap-1">
+            {calendars.map((v) => (
+              <Button
+                key={v}
+                variant={calendar === v ? 'primary' : 'secondary'}
+                aria-pressed={calendar === v}
+                onClick={() => setCalendar(v)}
+              >
+                {CALENDAR_NAMES[v]}
+              </Button>
+            ))}
+          </div>
+        )}
         {!monthly ? (
           <>
             <Button
@@ -206,7 +224,7 @@ export function TeacherSchedulePage() {
                       onClick={() => {
                         setMonday(mondayOf(d));
                         setPicked(d);
-                        setView('tuan');
+                        setCalendar('tuan');
                       }}
                     >
                       {d.slice(8, 10)}
@@ -229,6 +247,15 @@ export function TeacherSchedulePage() {
             </div>
           ))}
         </div>
+      </div>
+    );
+  }
+
+  if (view === 'kanban') {
+    return (
+      <div className="mx-auto flex max-w-6xl flex-col gap-4">
+        {header}
+        <ScheduleKanban weekStart={monday} todayKey={todayKey} />
       </div>
     );
   }
