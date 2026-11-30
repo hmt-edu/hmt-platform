@@ -73,13 +73,19 @@ export function buildTaskConfig(access: AccessView): ListConfig<TaskRow> {
         render: (r) =>
           r.next_approver ?? (r.next_role ? (LEVEL_ROLE_LABEL[r.next_role] ?? r.next_role) : MUTED),
       },
-      { key: 'branch', label: 'Cơ sở', render: (r) => r.branch_code },
+      // Canvas CSN-05: Cơ sở, Ngày tạo ẩn mặc định (bật lại ở nút Cột).
+      { key: 'branch', label: 'Cơ sở', defaultVisible: false, render: (r) => r.branch_code },
       {
         key: 'due',
         label: 'Hạn',
         render: (r) => (r.due_at ? formatDateTime(r.due_at) : MUTED),
       },
-      { key: 'created', label: 'Ngày tạo', render: (r) => formatDateTime(r.created_at) },
+      {
+        key: 'created',
+        label: 'Ngày tạo',
+        defaultVisible: false,
+        render: (r) => formatDateTime(r.created_at),
+      },
     ],
     quickGroups: [
       {

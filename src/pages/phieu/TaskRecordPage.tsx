@@ -25,7 +25,7 @@ import { TextAreaField } from '../../ui/Field';
 import type { StageStep } from '../../ui/Stage';
 import { useToast } from '../../ui/toastContext';
 import { taskStatusTone } from './phieuConfig';
-import { approvalRows } from './approvalRows';
+import { approvalRows, taskStageNote } from './approvalRows';
 import { taskTimeline } from './phieuTimeline';
 import { classLine, classTeachers } from './transferSummary';
 import { taskFeatureOffMessage } from './taskFeature';
@@ -86,7 +86,11 @@ export function TaskRecordPage() {
   if (record.isPending) return <Spinner label="Đang tải phiếu…" />;
   if (record.isError || !task || !record.data)
     return (
-      <QueryErrorView error={record.error} subject="phiếu" onRetry={() => void record.refetch()} />
+      <QueryErrorView
+        error={record.error}
+        subject="phiếu này"
+        onRetry={() => void record.refetch()}
+      />
     );
   const ticket = record.data.ticket;
   const canEdit = access.can('TICKET', 'SUA');
@@ -123,8 +127,8 @@ export function TaskRecordPage() {
   return (
     <>
       <RecordDetail
-        kind="Phiếu"
-        title={`${TASK_TYPE_LABEL[task.task_type] ?? task.task_type} · ${ticket.code}`}
+        kind="Phiếu nghiệp vụ"
+        title={task.code}
         mode="view"
         readOnly
         showEdit={false}
@@ -176,7 +180,7 @@ export function TaskRecordPage() {
               }
         }
         stageShowCode={false}
-        stageNote="Đổi trạng thái bằng các nút ở trên."
+        stageNote={taskStageNote(task.levels, (l) => LEVEL_ROLE_LABEL[l] ?? l)}
         aside={
           <Chatter
             entries={entries}
@@ -198,7 +202,7 @@ export function TaskRecordPage() {
             <Alert tone="danger">
               <span className="flex flex-wrap items-center gap-3">
                 <span>
-                  <b>Chưa lưu được phiếu.</b> {error} Nội dung vẫn còn trên màn hình.
+                  <b>Chưa lưu được phiếu.</b> {error} Nội dung vừa nhập vẫn còn trên màn hình.
                 </span>
                 <Button loading={busy} onClick={() => void run('submit')}>
                   Thử lại
@@ -209,6 +213,16 @@ export function TaskRecordPage() {
         )}
         <div className="grid grid-cols-1 gap-x-10 gap-y-6 lg:grid-cols-2">
           <DetailSection title="Thông tin phiếu">
+            <DetailField
+              label="Ticket gốc"
+              hint="Phiếu tạo từ ticket. Hạn xử lý theo ticket."
+              mode="view"
+              value={
+                <FromLink className="text-link underline" to={`/crm/ticket/${ticket.id}`}>
+                  {ticket.code} · {ticket.title}
+                </FromLink>
+              }
+            />
             <DetailField label="Mã phiếu" mode="view" value={task.code} />
             <DetailField
               label="Loại phiếu"
@@ -222,15 +236,6 @@ export function TaskRecordPage() {
                 <Tag tone={taskStatusTone(task.status_code)} dot>
                   {TASK_STATUS_LABEL[task.status_code] ?? task.status_code}
                 </Tag>
-              }
-            />
-            <DetailField
-              label="Ticket gốc"
-              mode="view"
-              value={
-                <FromLink className="text-link underline" to={`/crm/ticket/${ticket.id}`}>
-                  {ticket.code} · {ticket.title}
-                </FromLink>
               }
             />
             <DetailField label="Học sinh" mode="view" value={ticket.student_name ?? ''} />
@@ -256,8 +261,8 @@ export function TaskRecordPage() {
               <thead>
                 <tr className="text-left text-caption text-fg-muted">
                   <th className="py-1 pr-3 font-medium">Cấp</th>
-                  <th className="py-1 pr-3 font-medium">Vai trò</th>
                   <th className="py-1 pr-3 font-medium">Người duyệt</th>
+                  <th className="py-1 pr-3 font-medium">Tên</th>
                   <th className="py-1 pr-3 font-medium">Kết quả</th>
                   <th className="py-1 font-medium">Lúc</th>
                 </tr>
@@ -431,6 +436,7 @@ export function TaskRecordPage() {
               : 'Huỷ phiếu'
         }
         subtitle={task.code}
+        cancelLabel="Quay lại"
         confirmLabel={
           asking?.action === 'approve'
             ? 'Duyệt'
@@ -444,7 +450,13 @@ export function TaskRecordPage() {
         onSubmit={() => asking && asking.action !== 'execute' && void run(asking.action, note)}
       >
         <TextAreaField
-          label={needsNote ? 'Lý do' : 'Ghi chú duyệt'}
+          label={
+            asking?.action === 'reject'
+              ? 'Lý do từ chối'
+              : asking?.action === 'cancel'
+                ? 'Lý do huỷ'
+                : 'Ghi chú duyệt'
+          }
           required={needsNote}
           value={note}
           onChange={(e) => setNote(e.target.value)}

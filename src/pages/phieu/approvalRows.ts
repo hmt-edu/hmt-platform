@@ -5,7 +5,7 @@ export type ApprovalRow = {
   level: number;
   role: string;
   approver: string | null;
-  /** «Đã duyệt», «Đang chờ», «Chưa tới», «Từ chối» hoặc «Không áp dụng» (phiếu đã huỷ). */
+  /** «Đã duyệt», «Đang chờ», «Chưa tới», «Từ chối», «Chưa gửi» (phiếu Nháp) hoặc «—» (phiếu đã huỷ), theo canvas CSN-06. */
   result: string;
   at: string | null;
 };
@@ -27,7 +27,9 @@ export function approvalRows(
     const base = { level: i + 1, role: roleLabel(level) };
     if (done)
       return { ...base, approver: done.created_by_name, result: 'Đã duyệt', at: done.created_at };
-    if (status === 'HUY') return { ...base, approver: null, result: 'Không áp dụng', at: null };
+    // Mã trạng thái phiếu huỷ là DA_HUY (trước đây so nhầm 'HUY' nên phiếu huỷ hiện «Chưa tới»).
+    if (status === 'DA_HUY') return { ...base, approver: null, result: '—', at: null };
+    if (status === 'NHAP') return { ...base, approver: null, result: 'Chưa gửi', at: null };
     if (i === approved.length && rejected && status === 'TU_CHOI')
       return {
         ...base,
@@ -39,4 +41,18 @@ export function approvalRows(
       return { ...base, approver: nextApprover, result: 'Đang chờ', at: null };
     return { ...base, approver: null, result: 'Chưa tới', at: null };
   });
+}
+
+const COUNT_WORD = ['', 'Một', 'Hai', 'Ba', 'Bốn'];
+
+/**
+ * Dòng chú dưới thanh trạng thái phiếu (canvas CSN-06): nhánh khác và các cấp duyệt của loại phiếu, ví dụ
+ * «… Hai cấp duyệt: quản lý cơ sở, rồi kế toán.»; tên cấp lấy từ cấu hình người duyệt, không viết cứng.
+ */
+export function taskStageNote(levels: string[], roleLabel: (level: string) => string): string {
+  const head = 'Nhánh khác: Từ chối (bắt buộc lý do), Huỷ.';
+  if (levels.length === 0) return `${head} Loại phiếu này không cần duyệt.`;
+  const names = levels.map((l) => roleLabel(l).toLocaleLowerCase('vi'));
+  const count = COUNT_WORD[levels.length] ?? String(levels.length);
+  return `${head} ${count} cấp duyệt: ${names.join(', rồi ')}.`;
 }
