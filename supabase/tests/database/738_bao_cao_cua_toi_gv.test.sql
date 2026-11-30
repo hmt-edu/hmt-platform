@@ -269,6 +269,9 @@ select is((select (x ->> 'substitute')::int from jsonb_array_elements(pg_temp.cl
 select is((select x ->> 'subject_code' from jsonb_array_elements(pg_temp.cls() -> 'rows') x where (x ->> 'class_id')::uuid = pg_temp.c('p')), 'TOAN',
           '753 Từng lớp: mã môn cho ô lọc Môn');
 select pg_temp.sudo($$update app.class_slot set teacher_id = pg_temp.uid('gv1') where class_id = pg_temp.c('p')$$);
+select is((select x -> 'class_report' ->> 'slips_total' from jsonb_array_elements(pg_temp.cls() -> 'rows') x where (x ->> 'class_id')::uuid = pg_temp.c('p'))
+          || '/' || (select x -> 'class_report' ->> 'slips_exported' from jsonb_array_elements(pg_temp.cls() -> 'rows') x where (x ->> 'class_id')::uuid = pg_temp.c('p')),
+          '8/0', '753 Từng lớp: phiếu từng em tổng 8 lượt có mặt, 0 đã xuất');
 -- Buổi 3 tạm về Đã chốt (đã hết giờ, quá hạn hoàn tất 8 giờ), rồi Huỷ, rồi trả Done.
 select pg_temp.sudo($$update app.class_session set status_code = 'DA_CHOT' where id = pg_temp.s('p', 3)$$);
 select is(array[(pg_temp.sum() -> 'hours' -> 'not_done' ->> 'sessions')::int, (pg_temp.sum() -> 'on_time' -> 'overdue_open' ->> 'sessions')::int,

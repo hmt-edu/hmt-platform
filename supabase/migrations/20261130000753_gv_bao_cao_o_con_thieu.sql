@@ -2,7 +2,7 @@
 -- (canvas GV2 v7; danh sách thiếu ghi ở PR #944). Thân hàm chép từ migration 738 (Code C), chỉ thêm các đoạn ghi «753». Chữ ký, quyền giữ nguyên.
 --   app.teacher_report_summary: hours.substitute (Dạy thay, R-LOP-11), hours.cancelled, hours.not_done{sessions, first};
 --     on_time.max_late{hours, session_id, class_code, session_no}, on_time.overdue_open{sessions, first}; class_report.slips_exported, slips_total.
---   app.teacher_report_classes: mỗi lớp thêm subject_code (ô lọc Môn), substitute.
+--   app.teacher_report_classes: mỗi lớp thêm subject_code (ô lọc Môn), substitute, class_report.slips_exported/slips_total (phiếu từng em theo lớp).
 -- Chưa làm (cần dữ liệu chưa có): khâu «Nội dung buổi» (không có giờ xong nội dung), trễ TB từng khâu, xu hướng nhận xét, tiến bộ nhiều nhất,
 --   giờ theo tuần, xuất trễ TB, Xuất Excel/PDF.
 -- Chỉ mục: không thêm. Buổi chưa Done lọc theo người dạy + ngày như teacher_my_sessions (chỉ mục class_session theo giáo viên, trợ giảng đã có).
@@ -107,7 +107,9 @@ begin
                select from app.class_session s join app.class_slot sl on sl.id = s.slot_id
                 where s.id = r.session_id and sl.teacher_id is not null and s.teacher_id <> sl.teacher_id)) as substitute,
              count(*) filter (where r.class_report_state is not null) as report_sessions,
-             count(*) filter (where r.class_report_state is not null and r.class_report_exported_at is not null) as report_exported
+             count(*) filter (where r.class_report_state is not null and r.class_report_exported_at is not null) as report_exported,
+             -- 753: lượt em có mặt ở buổi có em có mặt (mẫu số phiếu từng em).
+             coalesce(sum(r.present) filter (where r.present > 0), 0) as slips_total
         from r join app.class c on c.id = r.class_id
        group by r.class_id, c.code, c.subject_code
     ), page as (
@@ -129,6 +131,14 @@ begin
         -- Bỏ bài của em đã bị loại khỏi danh sách buổi giao.
         join app.session_attendance sa on sa.session_id = h.session_id and sa.student_id = h.student_id and sa.is_active
        where r.class_id in (select page.class_id from page)
+       group by r.class_id
+    ), sl as (
+      -- 753: phiếu từng em đã xuất (cờ R-V2-38) theo lớp, chỉ em có mặt, chỉ lớp trên trang.
+      select r.class_id, count(*) as slips_exported
+        from r
+        join app.session_attendance sa on sa.session_id = r.session_id and sa.is_active and sa.teacher_status_code in ('CO_MAT', 'DI_MUON')
+        join app.session_student_review sr on sr.attendance_id = sa.id and sr.exported
+       where r.class_id in (select page.class_id from page) and r.present > 0
        group by r.class_id
     ), rv as (
       select r.class_id, rc.group_code, avg(sc.score) as avg_score
@@ -157,6 +167,8 @@ begin
                      'TIEP_THU', (select round(v.avg_score, 2) from rv v where v.class_id = p.class_id and v.group_code = 'TIEP_THU'), -- allow-number: làm tròn điểm
                      'VAN_DUNG', (select round(v.avg_score, 2) from rv v where v.class_id = p.class_id and v.group_code = 'VAN_DUNG')), -- allow-number: làm tròn điểm
                   'class_report', jsonb_build_object('sessions', p.report_sessions, 'exported', p.report_exported,
+                                                     'slips_exported', coalesce((select x.slips_exported from sl x where x.class_id = p.class_id), 0),
+                                                     'slips_total', p.slips_total,
                                                      'rate', round(100.0 * p.report_exported / nullif(p.report_sessions, 0), 1))) -- allow-number: phần trăm
                   order by p.class_code, p.class_id)
                 from page p left join att a on a.class_id = p.class_id left join hw h on h.class_id = p.class_id), '[]'::jsonb)));

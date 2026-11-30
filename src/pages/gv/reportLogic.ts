@@ -78,7 +78,12 @@ export type ReportClass = {
   attendance: Rate & { present: number; total: number };
   homework: Rate & { required: number; done: number; avg_score: number | null };
   review_avg: { THAI_DO: number | null; TIEP_THU: number | null; VAN_DUNG: number | null };
-  class_report: Rate & { sessions: number; exported: number };
+  class_report: Rate & {
+    sessions: number;
+    exported: number;
+    slips_exported?: number;
+    slips_total?: number;
+  };
 };
 
 export type ReportStudent = {
@@ -190,6 +195,13 @@ export function subjectOptions(classes: ReportClass[]): { value: string; label: 
     if (c.subject_code && !seen.has(c.subject_code))
       seen.set(c.subject_code, c.subject_name ?? c.subject_code);
   return [...seen].map(([value, label]) => ({ value, label }));
+}
+
+/** «64/64»; máy chủ cũ chưa trả số phiếu thì «—». */
+export function slipsText(r: ReportClass['class_report']): string {
+  return r.slips_total === undefined || r.slips_exported === undefined
+    ? '—'
+    : `${r.slips_exported}/${r.slips_total}`;
 }
 
 export function exportStatusText(c: ReportClass['class_report']): string {

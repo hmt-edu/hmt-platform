@@ -9,6 +9,7 @@ import { NARROW_TABLE, useMedia } from '../../ui/useMedia';
 import {
   ClassCards,
   ExportClassCards,
+  ExportStatus,
   HoursCards,
   LateCards,
   PendingExportCards,
@@ -18,7 +19,6 @@ import {
 import {
   STAGES,
   dayText,
-  exportStatusText,
   hoursLabel,
   lateAmountText,
   lateSessions,
@@ -26,6 +26,7 @@ import {
   pctText,
   scoreText,
   sessionText,
+  slipsText,
   stageRatio,
   unexportedSessions,
   type ReportClass,
@@ -117,7 +118,7 @@ const openSession = (id: string) => `/gv/buoi/${id}`;
 const STAGE_NOTE =
   'Tách khâu để thấy khâu nào hay trễ. Dấu Đúng hạn hay Trễ hạn của buổi chỉ tính theo hạn hoàn tất. Xuất báo cáo lớp xem ở tab Xuất báo cáo.';
 const CLASS_NOTE =
-  'Điểm nhận xét TB theo 3 nhóm. Điểm BTVN tính riêng, không gộp vào điểm nhận xét.';
+  'Điểm TB nhận xét theo 3 nhóm. Điểm BTVN tính riêng, không gộp vào điểm nhận xét.';
 
 // ---------------------------------------------------------------------------
 // Tab Giờ dạy (GV2-07_gio_day): giờ tính lương chỉ từ buổi Done, theo lớp.
@@ -315,7 +316,7 @@ export function OnTimeTab({
 }
 
 // ---------------------------------------------------------------------------
-// Tab Lớp học (GV2-07_lop_hoc): chuyên cần (R-GV-26), BTVN (R-GV-12), điểm nhận xét TB theo 3 nhóm.
+// Tab Lớp học (GV2-07_lop_hoc): chuyên cần (R-GV-26), BTVN (R-GV-12), Điểm TB nhận xét theo 3 nhóm (chữ canvas v9).
 export function ClassesTab({ classes }: { classes: ReportClass[] }) {
   const narrow = useMedia(NARROW_TABLE);
   if (classes.length === 0) return <Empty title="Tháng này chưa có lớp có buổi Done" />;
@@ -445,11 +446,12 @@ export function ExportTab({
           <ExportClassCards classes={classes} />
         ) : (
           <TableBox
-            title="Xuất báo cáo lớp theo lớp"
+            title="Xuất báo cáo lớp và phiếu theo lớp"
             head={
               <>
                 <th className={TH}>Lớp</th>
                 <th className={`${TH} text-right`}>Báo cáo lớp đã xuất</th>
+                <th className={`${TH} text-right`}>Phiếu từng em đã xuất</th>
                 <th className={TH}>Tình trạng</th>
               </>
             }
@@ -460,7 +462,10 @@ export function ExportTab({
                 <td className={NUM}>
                   {c.class_report.exported}/{c.class_report.sessions}
                 </td>
-                <td className={TD}>{exportStatusText(c.class_report)}</td>
+                <td className={NUM}>{slipsText(c.class_report)}</td>
+                <td className={TD}>
+                  <ExportStatus report={c.class_report} />
+                </td>
               </tr>
             ))}
           </TableBox>
