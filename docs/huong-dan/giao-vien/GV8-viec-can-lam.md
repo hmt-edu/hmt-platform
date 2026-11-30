@@ -24,7 +24,7 @@ checked: 2026-11-24
 
 ## Luật cần nhớ (lời thường)
 - Việc sắp theo **hạn gần nhất**; buổi quá hạn lâu nhất nằm trên cùng.
-- Buổi đã **quá hạn** chỉ hiện ở đây (không hiện ở khối «Việc sắp trễ hạn» của «Trang chủ»).
+- Buổi đã **quá hạn** chỉ hiện ở đây (không thành dòng trong khối «Việc cần làm» ở «Trang chủ»).
 - Việc làm xong thì dòng đó biến mất.
 
 ## Các bước
@@ -63,6 +63,6 @@ checked: 2026-11-24
 
 ## Tự kiểm: bạn làm được khi
 - [ ] Bạn mở được buổi quá hạn từ «Việc còn nợ».
-- [ ] Bạn nói được vì sao buổi quá hạn không nằm ở khối «Việc sắp trễ hạn».
+- [ ] Bạn nói được vì sao buổi quá hạn không thành dòng trong khối «Việc cần làm» ở «Trang chủ».
 
 **Bước trước:** Xem buổi hôm nay

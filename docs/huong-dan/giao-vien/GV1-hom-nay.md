@@ -24,10 +24,13 @@ checked: 2026-11-30
 - [ ] Menu có 5 mục: «Trang chủ», «Lịch dạy», «Lớp học», «Hỗ trợ», «Báo cáo» (điện thoại: ở thanh dưới màn hình).
 
 ## Luật cần nhớ (lời thường)
-- «Trang chủ» có khung **Buổi tiếp theo** (hoặc buổi gần nhất trong 7 ngày tới), danh sách buổi **hôm nay** và khối **Việc sắp trễ hạn** của các buổi hôm nay.
-- Buổi đã **quá hạn** không nằm ở khối «Việc sắp trễ hạn»: xem ở «Lịch dạy», bộ lọc «Việc còn nợ».
+- «Trang chủ» có khung **Buổi tiếp theo** (hoặc buổi gần nhất trong 7 ngày tới), danh sách buổi **hôm nay** và khối **Việc cần làm**.
+- Khối **Việc cần làm** gom theo loại việc (còn thiếu nhận xét, điểm danh chưa xong, BTVN buổi trước chưa chấm, BTVN «Nộp sau», chưa xuất báo cáo lớp, lệch điểm danh), xét 14 ngày gần nhất. Bấm một dòng: có một buổi thì mở thẳng buổi, nhiều buổi thì mở «Lịch dạy» dạng danh sách.
+- Khối đó ghi «Đã xong hết việc» khi không còn việc. Nếu ghi «Còn việc quá hạn» hoặc «Còn buổi chưa hoàn tất», bấm «Xem buổi còn việc».
+- Buổi đã **quá hạn** không thành dòng trong khối «Việc cần làm»: xem ở «Lịch dạy», bộ lọc «Việc còn nợ».
 - Trợ giảng chỉ thấy buổi mình được phân công.
 - Khối **Tuần này** (thứ Hai đến Chủ nhật): số buổi đã dạy, giờ dạy, số buổi đúng hạn; «Xem báo cáo» mở mục Báo cáo.
+- Khối **Học sinh cần chú ý** nêu tối đa ba em kèm lý do; không có em nào thì khối ẩn. Tháng này chưa có thì khối lấy tháng trước và ghi rõ tháng.
 - Khối **Yêu cầu của tôi** liệt kê tối đa ba yêu cầu chưa đóng mà bạn mở được; không có yêu cầu nào thì khối ẩn. Bấm một dòng để xem trao đổi.
 
 ## Các bước
