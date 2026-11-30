@@ -56,6 +56,7 @@ export function ReviewDrawer({
   const [leaving, setLeaving] = useState<(() => void) | null>(null);
   const dirty = isReviewDirty(sheet, draft);
   const hint = useParentHint(sessionId, studentId, showHint && !dirty);
+  const hintPhrases = hint.data?.phrases ?? [];
 
   const index = sheet.students.findIndex((s) => s.student_id === studentId);
   const student = sheet.students[index];
@@ -216,7 +217,7 @@ export function ReviewDrawer({
               )}
               <TextAreaField
                 label="Lời nhắn cho phụ huynh"
-                help="Không bắt buộc. Có trên phiếu xuất."
+                help="Không bắt buộc. Có trên phiếu xuất. Tự soạn từ điểm, thầy cô sửa được."
                 value={note.comment}
                 disabled={!editable}
                 onChange={(event) => setNote({ comment: event.target.value })}
@@ -241,6 +242,15 @@ export function ReviewDrawer({
                   ) : (
                     <p className="text-caption text-fg-muted">Chưa có điểm để gợi ý lời nhắn.</p>
                   ))}
+                {showHint && !dirty && editable && hintPhrases.length > 0 && (
+                  <Button
+                    size="sm"
+                    variant="secondary"
+                    onClick={() => setNote({ comment: hintPhrases.join(' ') })}
+                  >
+                    Điền gợi ý vào lời nhắn
+                  </Button>
+                )}
               </div>
               <TextAreaField
                 label="Định hướng cải thiện"
