@@ -3,7 +3,7 @@
 // Máy chủ quyết quyền, cờ AFTERSALE, phạm vi, chip lọc trạng thái và số đếm theo trạng thái (app.teacher_class_tickets, migration 750), phân trang ở máy chủ.
 // Ghi chú nội bộ (R-GV-25) không có trong dữ liệu danh sách. Bấm mã mở trang chi tiết (TeacherTicketDetailPage) khi mở được.
 import { useQuery } from '@tanstack/react-query';
-import { useState } from 'react';
+import { useState, type ReactNode } from 'react';
 import { errorOf, rpc, useDb } from '../../lib/db';
 import { Button, ButtonLink } from '../../ui/Button';
 import { Tag } from '../../ui/Data';
@@ -14,7 +14,6 @@ import {
   KANBAN_STATUSES,
   TICKET_FILTERS,
   categoryPath,
-  filterCount,
   groupByStatus,
   natureText,
   scopeText,
@@ -95,11 +94,6 @@ export function TeacherTicketsPage() {
               onClick={() => pickFilter(f.code)}
             >
               {f.label}
-              {counts && (
-                <span className="tabular text-caption text-fg-muted">
-                  {filterCount(f.code, counts)}
-                </span>
-              )}
             </Button>
           ))}
         </div>
@@ -323,7 +317,8 @@ function Kanban({
   );
 }
 
-/** Thẻ một yêu cầu trên điện thoại (khung GV2-06_dt_danh_sach). Viền trái đỏ: quá hạn hoặc khẩn; vàng: sắp quá hạn. */
+/** Thẻ một yêu cầu trên điện thoại (ảnh GV2-06_dt_danh_sach đã đối chiếu laptop 30/11): nhãn như cột bảng laptop.
+ * Viền trái đỏ: quá hạn hoặc khẩn; vàng: sắp quá hạn. */
 function TicketCard({ r, priorityName }: { r: TicketRow; priorityName: (code: string) => string }) {
   const edge =
     r.sla_state === 'QUA_HAN' || r.priority_code === 'KHAN'
@@ -331,22 +326,50 @@ function TicketCard({ r, priorityName }: { r: TicketRow; priorityName: (code: st
       : r.sla_state === 'SAP_QUA_HAN'
         ? 'border-l-warning-solid'
         : 'border-l-border';
-  const sub = [r.category_name, scopeText(r)].filter((x): x is string => !!x).join(' · ');
+  const path = categoryPath(r);
+  const fields: [string, ReactNode][] = [
+    ['Tính chất', r.nature_code ? <Tag tone="neutral">{natureText(r.nature_code)}</Tag> : MUTED],
+    [
+      'Mức độ',
+      <Tag key="p" tone={r.priority_code === 'KHAN' ? 'danger' : 'neutral'}>
+        {priorityName(r.priority_code)}
+      </Tag>,
+    ],
+    ['Lớp, buổi, học sinh', scopeText(r) ?? MUTED],
+    [
+      'Trạng thái',
+      <Tag key="s" tone="neutral">
+        {statusName(r.status_code)}
+      </Tag>,
+    ],
+    [
+      'Hạn xử lý',
+      <span key="d" className="flex flex-wrap items-center gap-1">
+        {r.resolve_due_at ? formatDateTime(r.resolve_due_at) : MUTED}
+        {r.sla_state === 'QUA_HAN' && <Tag tone="danger">Quá hạn</Tag>}
+        {r.sla_state === 'SAP_QUA_HAN' && <Tag tone="warning">Sắp quá hạn</Tag>}
+      </span>,
+    ],
+    ['Người phụ trách', r.assignee_name ?? MUTED],
+  ];
   const body = (
     <>
       <p className="text-caption text-fg-muted">{r.code}</p>
       <p className="text-body font-semibold">{r.title}</p>
-      {sub && <p className="text-body text-fg-muted">{sub}</p>}
-      <div className="flex flex-wrap gap-1">
-        {r.nature_code && <Tag tone="neutral">{natureText(r.nature_code)}</Tag>}
-        {r.priority_code === 'KHAN' && <Tag tone="danger">{priorityName(r.priority_code)}</Tag>}
-        <Tag tone="neutral">{statusName(r.status_code)}</Tag>
-      </div>
-      <p className="flex flex-wrap items-center gap-2 text-body">
-        {r.resolve_due_at ? `Hạn ${formatDateTime(r.resolve_due_at)}` : 'Chưa có hạn'}
-        {r.sla_state === 'QUA_HAN' && <Tag tone="danger">Quá hạn</Tag>}
-        {r.sla_state === 'SAP_QUA_HAN' && <Tag tone="warning">Sắp quá hạn</Tag>}
-      </p>
+      {path && <p className="text-body text-fg-muted">{path}</p>}
+      <dl className="grid grid-cols-2 gap-x-3 gap-y-2">
+        {fields.map(([label, value]) => (
+          <div
+            key={label}
+            className={
+              label === 'Hạn xử lý' || label === 'Người phụ trách' ? 'col-span-2' : undefined
+            }
+          >
+            <dt className="text-caption text-fg-muted">{label}</dt>
+            <dd className="text-body">{value}</dd>
+          </div>
+        ))}
+      </dl>
     </>
   );
   const cls = `flex flex-col gap-1 rounded-lg border border-l-4 border-border bg-surface p-3 ${edge}`;

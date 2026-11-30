@@ -122,6 +122,11 @@ export function TeacherTicketDetailPage() {
         </div>
       </header>
 
+      <p className="text-caption text-fg-muted">
+        Nhánh phụ: Đang xử lý ⇄ Chờ thông tin, qua lại nhiều lần: người xử lý cần thêm thông tin thì
+        chuyển Chờ thông tin, giáo viên trả lời thì quay về Đang xử lý. Mới, Đã giao hoặc Đang xử lý
+        → Đã huỷ: nhánh riêng, không quay lại.
+      </p>
       {viewer.can_confirm && (
         <Alert tone="info" title="Người phụ trách đã xử lý.">
           Thầy cô bấm «Xác nhận đã ổn» để đóng yêu cầu, hoặc «Chưa ổn, mở lại» kèm lý do.
@@ -183,6 +188,18 @@ export function TeacherTicketDetailPage() {
           </>
         )}
       </section>
+
+      {t.class_code && (
+        <section
+          aria-labelledby="ticket-link"
+          className="rounded-lg border border-border bg-surface p-4"
+        >
+          <h2 id="ticket-link" className="text-h4">
+            Liên kết
+          </h2>
+          <p>Lớp: {t.class_code}</p>
+        </section>
+      )}
 
       <section
         aria-labelledby="ticket-talk"
