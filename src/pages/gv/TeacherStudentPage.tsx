@@ -217,7 +217,7 @@ export function TeacherStudentPage() {
           </p>
         </div>
         <ButtonLink
-          to={`/gv/ho-tro/tao?class_id=${classId}&student_id=${studentId}`}
+          to={`/gv/ho-tro/tao?class_id=${classId}&student_id=${studentId}&tu=ho-so`}
           icon="plus"
           className="max-md:min-h-11 max-md:w-full max-md:text-[14px]"
         >

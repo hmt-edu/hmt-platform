@@ -106,10 +106,10 @@ test('GV-11: mở lớp của mình thấy đủ các khối theo canvas với d
   await expect(page.getByText(/Buổi 904/)).toBeVisible();
   await expect(page.getByText('Sắp diễn ra')).toBeVisible();
   await expect(page.getByText('Làm bài 1 đến 5 trang 10')).toBeVisible();
-  // Yêu cầu bổ trợ: nút Tạo ticket đưa sang biểu mẫu ticket giáo viên (GV-14).
+  // Yêu cầu bổ trợ: nút Tạo ticket đưa sang biểu mẫu ticket giáo viên (GV-14), điền sẵn lớp (GV2-06_tao_yeu_cau).
   await expect(page.getByRole('link', { name: 'Tạo ticket' })).toHaveAttribute(
     'href',
-    '/gv/ho-tro/tao',
+    /^\/gv\/ho-tro\/tao\?class_id=[0-9a-f-]{36}&tu=lop$/,
   );
   await expectAccessible(page);
 });

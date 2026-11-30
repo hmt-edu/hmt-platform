@@ -18,6 +18,7 @@ import type { MySessionsResult } from './todayLogic';
 import {
   groupsOf,
   studentRequiredHint,
+  prefillTitle,
   natureText,
   validateTicket,
   type FormError,
@@ -149,8 +150,9 @@ export function TeacherTicketCreatePage() {
       <h1 className="text-h2">Tạo yêu cầu</h1>
       <h2 className="text-h4">Thông tin yêu cầu</h2>
       {prefilled && (
-        <Alert tone="info" title="Điền sẵn từ màn thầy cô vừa mở.">
-          Lớp, buổi và học sinh lấy từ màn thầy cô vừa mở, vẫn đổi được.
+        <Alert tone="info" title={prefillTitle(params.get('tu'))}>
+          Lớp và học sinh lấy từ màn thầy cô vừa mở, vẫn đổi được. Tạo từ Lớp, Buổi dạy hoặc Trang
+          chủ cũng điền sẵn theo chỗ đó.
         </Alert>
       )}
       {error !== null && (

@@ -181,7 +181,7 @@ test('Hồ sơ học sinh: «Tạo yêu cầu về em này» mở biểu mẫu c
   await page.goto(`/gv/lop/${ids.cls}/hoc-sinh/${ids.stu}`);
   await page.getByRole('link', { name: 'Tạo yêu cầu về em này' }).click();
   await expect(page).toHaveURL(
-    new RegExp(`/gv/ho-tro/tao\\?class_id=${ids.cls}&student_id=${ids.stu}$`),
+    new RegExp(`/gv/ho-tro/tao\\?class_id=${ids.cls}&student_id=${ids.stu}&tu=ho-so$`),
   );
   await expect(page.getByRole('combobox', { name: 'Lớp', exact: true })).toContainText(classCode);
   await expect(page.getByRole('combobox', { name: 'Học sinh', exact: true })).toContainText(

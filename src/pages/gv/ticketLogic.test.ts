@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import {
   askCskhUrl,
+  prefillTitle,
   sessionLabel,
   ticketStageCurrent,
   categoryPath,
@@ -162,7 +163,12 @@ describe('GV2-06 chi tiết và Tạo yêu cầu (C-30-33)', () => {
   });
   it('Nhờ CSKH liên hệ: đường dẫn điền sẵn lớp, học sinh, nhóm con', () => {
     expect(askCskhUrl('c1', 's1')).toBe(
-      '/gv/ho-tro/tao?class_id=c1&student_id=s1&nhom_con=GV_01_10',
+      '/gv/ho-tro/tao?class_id=c1&student_id=s1&nhom_con=GV_01_10&tu=ho-so',
     );
+  });
+  it('câu điền sẵn theo màn đã mở; không rõ màn thì câu chung', () => {
+    expect(prefillTitle('ho-so')).toBe('Điền sẵn từ Hồ sơ học sinh.');
+    expect(prefillTitle('lop')).toBe('Điền sẵn từ Lớp học.');
+    expect(prefillTitle(null)).toBe('Điền sẵn từ màn thầy cô vừa mở.');
   });
 });
