@@ -1,6 +1,5 @@
 // GV-13 Học sinh (hồ sơ rút gọn cho giáo viên): kiểu dữ liệu và hàm thuần. Máy chủ (app.teacher_student_profile) quyết quyền và tính mọi số (R-GV-13);
 // trang chỉ đặt chữ. Không có số điện thoại, học phí, thông tin phụ huynh.
-import { scoreText } from './classOverviewLogic';
 
 export type ProfileCriterion = { name: string; state: string | null; score: number | null };
 export type ProfileSession = {
@@ -11,6 +10,9 @@ export type ProfileSession = {
   attendance_code: string | null;
   attendance_name: string | null;
   criteria: ProfileCriterion[];
+  /** Chỉ có khi em đã được xuất phiếu (R-GV-22). */
+  exported_at?: string | null;
+  parent_message?: string | null;
   homework: { status_code: string; status_name: string | null; score: number | null } | null;
 };
 export type StudentProfile = {
@@ -20,18 +22,6 @@ export type StudentProfile = {
   summary: { marked: number; present: number; avg_score: number | null };
   sessions: ProfileSession[];
 };
-
-/** "Có mặt 3/4 buổi gần đây" hoặc "Chưa điểm danh". */
-export function summaryAttendance(
-  s: Pick<StudentProfile['summary'], 'marked' | 'present'>,
-): string {
-  return s.marked === 0 ? 'Chưa điểm danh' : `Có mặt ${s.present}/${s.marked} buổi`;
-}
-
-/** Điểm tiêu chí trung bình: "TB 4,1" hoặc "Chưa có điểm" (ô trống không phải 0, R-GV-02). */
-export function summaryScore(avg: number | null): string {
-  return scoreText(avg);
-}
 
 /** Điểm một tiêu chí trong buổi: số có dấu phẩy, hoặc nhãn trạng thái khi chưa có điểm (Chưa đánh giá). */
 export function criterionText(c: ProfileCriterion): string {
