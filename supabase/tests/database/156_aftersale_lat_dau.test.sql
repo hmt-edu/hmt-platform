@@ -45,7 +45,7 @@ grant execute on function pg_temp.mk(text, text, jsonb) to public;
 
 -- ================= Cấu hình (migration 156) =================
 select is((select count(*)::int from app.ticket_category where kind = 'SUBGROUP' and ticket_type = 'DN'), 21, 'Đề nghị có 21 nhóm con nạp sẵn');
-select is((select count(*)::int from app.ticket_category where kind = 'SUBGROUP' and ticket_type = 'GV' and nature_code = 'HO_TRO' and is_active), 11, 'Ticket giáo viên: 11 nhóm con đang dùng mang tính chất Cần hỗ trợ (mục 9.2 BA Cổng GV, migration 728; gắn sẵn, giáo viên không chọn)');
+select is((select count(*)::int from app.ticket_category where kind = 'SUBGROUP' and ticket_type = 'GV' and nature_code = 'HO_TRO' and is_active), 12, 'Ticket giáo viên: 12 nhóm con đang dùng mang tính chất Cần hỗ trợ (mục 9.2 BA Cổng GV, migration 728; thêm «Báo vận hành» migration 757; gắn sẵn, giáo viên không chọn)');
 select is((select count(*)::int from app.ticket_category where kind = 'SUBGROUP' and ticket_type = 'GV' and nature_code is null), 0, 'Mọi nhóm con của ticket giáo viên đều có tính chất');
 select is((select count(*)::int from app.ticket_sla_rule), 12, 'Bảng hạn xử lý có 12 dòng (3 loại × 4 mức độ)');
 select is((select resolve_hours from app.ticket_sla_rule where ticket_type = 'KN' and priority_code = 'KHAN'), 24, 'Khiếu nại Khẩn: xử lý xong 1 ngày (R-CS-08)');

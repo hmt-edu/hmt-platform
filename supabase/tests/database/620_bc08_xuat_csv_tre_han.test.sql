@@ -35,16 +35,16 @@ select u.id, case u.key when 'admin' then 'ADMIN' when 'bm1' then 'BRANCH_MANAGE
 grant execute on all functions in schema pg_temp to public;
 
 select pg_temp.sudo($$insert into app.class (code, branch_id, year_code, subject_code, grade_code, class_type_code, level_code, start_date, total_sessions)
-  select c.code, b.id, '2627', 'TOAN', 'K09', 'CB', 'A', current_date, 10 from app.branch b join (values ('LOP620', 'CS1'), ('LOP620B', 'CS2')) c (code, br) on c.br = b.code$$);
+  select c.code, b.id, '2627', 'TOAN', 'K09', 'CB', 'A', (now() at time zone 'Asia/Ho_Chi_Minh')::date, 10 from app.branch b join (values ('LOP620', 'CS1'), ('LOP620B', 'CS2')) c (code, br) on c.br = b.code$$);
 -- Buổi: s1 (gv1 + ta1, trễ 2,5 giờ), s2 (gv1, trễ 1 giờ), s3 (gv2, đúng hạn), s4 (gv1, tháng trước, trễ 5 giờ: không tính), s5 (CS2, gv3, trễ 3 giờ), s6 (gv2, NHÁP: không tính).
 select pg_temp.sudo($$insert into app.class_session (class_id, branch_id, session_no, session_date, start_time, end_time, teacher_id, assistant_id, status_code, type_code, completion_stamped_at, completion_late, completion_late_hours)
   select c.id, c.branch_id, v.no, v.d, '18:00', '19:30', pg_temp.uid(v.t), case when v.a then pg_temp.uid('ta1') end, v.st, 'CHINH', now(), v.late, v.h
-    from (values ('LOP620', 1, date_trunc('month', current_date)::date, 'gv1', true, 'DONE', true, 2.5),
-                 ('LOP620', 2, date_trunc('month', current_date)::date, 'gv1', false, 'DONE', true, 1.0),
-                 ('LOP620', 3, date_trunc('month', current_date)::date, 'gv2', false, 'DONE', false, 0),
-                 ('LOP620', 4, (date_trunc('month', current_date) - interval '1 day')::date, 'gv1', false, 'DONE', true, 5),
-                 ('LOP620B', 5, date_trunc('month', current_date)::date, 'gv3', false, 'DONE', true, 3.0),
-                 ('LOP620', 6, date_trunc('month', current_date)::date, 'gv2', false, 'NHAP', true, 9)) v (cc, no, d, t, a, st, late, h)
+    from (values ('LOP620', 1, date_trunc('month', (now() at time zone 'Asia/Ho_Chi_Minh')::date)::date, 'gv1', true, 'DONE', true, 2.5),
+                 ('LOP620', 2, date_trunc('month', (now() at time zone 'Asia/Ho_Chi_Minh')::date)::date, 'gv1', false, 'DONE', true, 1.0),
+                 ('LOP620', 3, date_trunc('month', (now() at time zone 'Asia/Ho_Chi_Minh')::date)::date, 'gv2', false, 'DONE', false, 0),
+                 ('LOP620', 4, (date_trunc('month', (now() at time zone 'Asia/Ho_Chi_Minh')::date) - interval '1 day')::date, 'gv1', false, 'DONE', true, 5),
+                 ('LOP620B', 5, date_trunc('month', (now() at time zone 'Asia/Ho_Chi_Minh')::date)::date, 'gv3', false, 'DONE', true, 3.0),
+                 ('LOP620', 6, date_trunc('month', (now() at time zone 'Asia/Ho_Chi_Minh')::date)::date, 'gv2', false, 'NHAP', true, 9)) v (cc, no, d, t, a, st, late, h)
     join app.class c on c.code = v.cc$$);
 
 -- ---- Admin xuất toàn hệ thống ----

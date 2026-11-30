@@ -1,4 +1,4 @@
--- C-29-02 (migration 726–729): nhận xét chung cả lớp, cờ Đã xuất ghi người xuất, danh mục ticket giáo viên mục 9.2, ticket sửa sau Done.
+-- C-29-02 (migration 726–729; mục (e): migration 757 của Code B): nhận xét chung cả lớp, cờ Đã xuất ghi người xuất, danh mục ticket giáo viên mục 9.2, ticket sửa sau Done.
 -- Luật: BA Cổng GV 29/11 mục 7.2, 7.5, 7.6, 9, 11; R-V2-21, R-V2-38, R-GV-08, R-GIO-07, AS-05, AS-06. Dữ liệu giả.
 begin;
 create extension if not exists pgtap with schema extensions;
@@ -93,6 +93,13 @@ end $$;
 grant execute on all functions in schema pg_temp to public;
 
 -- Từ đây chạy với vai trò đăng nhập thật (RLS và quyền gọi hàm có hiệu lực).
+-- Mục (f) migration 757: hàm đọc bằng quyền chủ phải tạo trước khi đổi vai (sau đó hàm thuộc vai authenticated).
+create function pg_temp.tkt(p uuid) returns app.ticket language sql stable security definer as $$ select * from app.ticket where id = p $$;
+grant execute on function pg_temp.tkt(uuid) to public;
+create function pg_temp.ops_count(p uuid) returns integer language sql stable security definer as $$ select count(*)::int from app.ticket where session_id = p $$;
+grant execute on function pg_temp.ops_count(uuid) to public;
+create function pg_temp.sst(p uuid) returns text language sql stable security definer as $$ select status_code from app.class_session where id = p $$;
+grant execute on function pg_temp.sst(uuid) to public;
 set local role authenticated;
 
 -- ---------- Hồ sơ giả ----------
@@ -172,7 +179,7 @@ select is(pg_temp.err($$select app.teacher_create_ticket(jsonb_build_object('cat
 -- ================= (d) Ticket sửa sau Done (R-V2-21, BA 7.6, 11) =================
 create function pg_temp.mk(p_cat text, p_session uuid, p_student uuid, p_desc text default 'Chấm nhầm em') returns jsonb language sql as $$
   select app.teacher_create_ticket(jsonb_build_object('category_code', p_cat, 'class_id', pg_temp.c('p'), 'session_id', p_session,
-    'student_id', p_student, 'title', 'Xin sửa', 'description', p_desc)) $$;
+    'student_id', p_student, 'title', 'Xin sửa', 'description', p_desc, 'reason_code', 'KHAC')) $$;
 grant execute on function pg_temp.mk(text, uuid, uuid, text) to public;
 create temp table tk (key text primary key, id uuid);
 grant all on tk to public;
@@ -268,6 +275,96 @@ select is(pg_temp.err($$select app.apply_session_edit(pg_temp.t('nx4'), jsonb_bu
 select is((select count(*)::int from app.session_edit_log), 3, 'Giáo viên của buổi đọc được nhật ký sửa (3 ô)');
 select pg_temp.claims(pg_temp.uid('gv2'), 'aal1');
 select is((select count(*)::int from app.session_edit_log), 0, 'RLS: giáo viên khác không đọc được nhật ký sửa');
+
+-- ================= (e) Migration 757: hộp thoại «Gửi ticket sửa nhận xét hoặc điểm danh» (GV2-01 v10) =================
+-- Từ 757 ticket sửa sau Done nhận lý do danh mục SESSION_EDIT_REASON (pg_temp.mk gửi «Khác»); hộp thoại GV2-01 bắt buộc, form GV-14 (755) không có ô.
+create function pg_temp.eo(p uuid) returns jsonb language sql as $$ select app.teacher_session_edit_options(p) $$;
+grant execute on function pg_temp.eo(uuid) to public;
+create function pg_temp.mk2(p_student uuid, p_reason text) returns jsonb language sql as $$
+  select app.teacher_create_ticket(jsonb_build_object('category_code', 'GV_11_02', 'class_id', pg_temp.c('p'), 'session_id', pg_temp.s('p', 1),
+    'student_id', p_student, 'title', 'Xin sửa', 'description', 'Tiêu chí Tập trung chấm mức 4, xin sửa thành mức 3', 'reason_code', p_reason)) $$;
+grant execute on function pg_temp.mk2(uuid, text) to public;
+select is(pg_temp.err($$select pg_temp.eo(pg_temp.s('p', 1))$$), 'HMT_KHONG_CO_QUYEN', '757 Chặn R-GV-08: giáo viên không dạy buổi không mở được hộp thoại ticket sửa');
+select pg_temp.claims(pg_temp.uid('cskh1'), 'aal1');
+select is(pg_temp.err($$select pg_temp.eo(pg_temp.s('p', 1))$$), 'HMT_KHONG_CO_QUYEN', '757 Chặn: CSKH không dùng hộp thoại ticket sửa của giáo viên');
+select pg_temp.claims(pg_temp.uid('gv1'), 'aal1');
+select is(pg_temp.err($$select pg_temp.eo(gen_random_uuid())$$), 'HMT_KHONG_TIM_THAY', '757 Chặn: buổi không có');
+select is(pg_temp.err($$select pg_temp.eo(pg_temp.s('p', 2))$$), 'HMT_BUOI_CHUA_DONE', '757 Chặn R-V2-21: buổi chưa Done thì sửa thẳng, không mở hộp thoại ticket sửa');
+select is((select string_agg((c ->> 'code') || ':' || (c ->> 'edit_target'), ',' order by c ->> 'code') from jsonb_array_elements(pg_temp.eo(pg_temp.s('p', 1)) -> 'categories') c),
+          'GV_11_01:DIEM_DANH,GV_11_02:NHAN_XET', '757 Đúng: hộp thoại nhận hai nhóm con sửa sau Done kèm loại sửa từ máy chủ (giao diện không viết cứng mã)');
+select is((select string_agg(r ->> 'name', ' | ' order by o) from jsonb_array_elements(pg_temp.eo(pg_temp.s('p', 1)) -> 'reasons') with ordinality x (r, o)),
+          'Chấm nhầm mức tiêu chí | Nhận xét có lỗi chữ hoặc sai tên | Nhập nhầm em | Khác', '757 Ô «Lý do»: 4 lựa chọn đúng khung laptop, theo thứ tự danh mục');
+select is((select s ->> 'status_code' from jsonb_array_elements(pg_temp.eo(pg_temp.s('p', 1)) -> 'students') s where (s ->> 'id')::uuid = pg_temp.st(3)),
+          'CO_MAT', '757 Ô «Chọn em»: danh sách em của buổi kèm điểm danh hiện tại');
+select is(pg_temp.err($$select pg_temp.mk2(pg_temp.st(2), 'KHONG_CO_MA_NAY')$$), 'HMT_DANH_MUC_KHONG_CO', '757 Chặn: lý do ngoài danh mục');
+select pg_temp.sudo($$update app.catalog_item set is_active = false where catalog_code = 'SESSION_EDIT_REASON' and code = 'KHAC'$$);
+select is(pg_temp.err($$select pg_temp.mk2(pg_temp.st(2), 'KHAC')$$), 'HMT_DANH_MUC_KHONG_CO', '757 Chặn AS-06: lý do đã Ngừng không chọn được');
+select is(jsonb_array_length(pg_temp.eo(pg_temp.s('p', 1)) -> 'reasons'), 3, '757 Admin Ngừng lý do thì hộp thoại không còn lựa chọn đó');
+select pg_temp.sudo($$update app.catalog_item set is_active = true where catalog_code = 'SESSION_EDIT_REASON' and code = 'KHAC'$$);
+select is((select count(*)::int from app.session_edit_request where student_id = pg_temp.st(2)), 0, '757 Gửi bị chặn thì không tạo yêu cầu sửa');
+insert into tk select 'nx5', (pg_temp.mk2(pg_temp.st(2), 'NHAP_NHAM_EM') ->> 'id')::uuid;
+select is((select reason_code || ' · ' || reason || ' · ' || status_code from app.session_edit_request where ticket_id = pg_temp.t('nx5')),
+          'NHAP_NHAM_EM · Tiêu chí Tập trung chấm mức 4, xin sửa thành mức 3 · CHO_DUYET', '757 Đúng: giáo viên của buổi gửi ticket kèm lý do danh mục và nội dung cần sửa');
+select is((select s -> 'open_targets' from jsonb_array_elements(pg_temp.eo(pg_temp.s('p', 1)) -> 'students') s where (s ->> 'id')::uuid = pg_temp.st(2)),
+          '["NHAN_XET"]'::jsonb, '757 Em đang có yêu cầu mở thì hộp thoại biết loại sửa đó (mỗi em mỗi loại một yêu cầu mở)');
+select is((select r ->> 'reason_name' from jsonb_array_elements(app.session_edit_requests(pg_temp.s('p', 1))) r where (r ->> 'ticket_id')::uuid = pg_temp.t('nx5')),
+          'Nhập nhầm em', '757 Danh sách yêu cầu sửa của buổi trả tên lý do');
+insert into tk select 'dd6', (app.teacher_create_ticket(jsonb_build_object('category_code', 'GV_11_01', 'class_id', pg_temp.c('p'), 'session_id', pg_temp.s('p', 1),
+  'student_id', pg_temp.st(2), 'title', 'Xin sửa', 'description', 'Em có mặt, chấm nhầm')) ->> 'id')::uuid;
+select is((select coalesce(reason_code, 'trống') || ' · ' || status_code from app.session_edit_request where ticket_id = pg_temp.t('dd6')), 'trống · CHO_DUYET',
+          '757 Form GV-14 (755) chưa có ô Lý do: vẫn gửi được, lý do danh mục để trống');
+
+-- ================= (f) Migration 757: «Báo vận hành» khi tới giờ học mà danh sách chưa chốt (GV2-01 v10, Chat chốt 30/11 16:00) =================
+-- Buổi 3 của lớp p: Nháp (chưa chốt danh sách), ngày đã qua. Buổi 2 Đã chốt, buổi 1 Done.
+create function pg_temp.ops(p uuid, p_note text default null) returns jsonb language sql as $$ select app.teacher_report_session_ops(p, p_note) $$;
+grant execute on function pg_temp.ops(uuid, text) to public;
+select is(pg_temp.sst(pg_temp.s('p', 3)), 'NHAP', '757 Dữ liệu giả: buổi 3 còn Nháp');
+select pg_temp.claims(pg_temp.uid('gv2'), 'aal1');
+select is(pg_temp.err($$select pg_temp.ops(pg_temp.s('p', 3))$$), 'HMT_KHONG_CO_QUYEN', '757 Chặn R-GV-08: giáo viên không dạy buổi không báo vận hành được');
+select pg_temp.claims(pg_temp.uid('cskh1'), 'aal1');
+select is(pg_temp.err($$select pg_temp.ops(pg_temp.s('p', 3))$$), 'HMT_KHONG_CO_QUYEN', '757 Chặn: CSKH không báo vận hành thay giáo viên');
+select pg_temp.claims(pg_temp.uid('gv1'), 'aal1');
+select is(pg_temp.err($$select pg_temp.ops(pg_temp.s('p', 2))$$), 'HMT_BUOI_DA_CHOT', '757 Chặn: buổi đã chốt danh sách thì không cần báo vận hành');
+select is(pg_temp.err($$select pg_temp.ops(pg_temp.s('p', 1))$$), 'HMT_BUOI_DA_CHOT', '757 Chặn: buổi Done không báo vận hành');
+select pg_temp.sudo($$update app.class_session set session_date = current_date + 14 where id = pg_temp.s('p', 3)$$);
+select is(pg_temp.err($$select pg_temp.ops(pg_temp.s('p', 3))$$), 'HMT_CHUA_TOI_GIO_HOC', '757 Chặn: chưa tới giờ học thì chưa báo vận hành');
+select pg_temp.sudo($$update app.class_session set session_date = pg_temp.past() + 14 where id = pg_temp.s('p', 3)$$);
+insert into tk select 'op1', (pg_temp.ops(pg_temp.s('p', 3), '  Lớp đã vào phòng, có 8 em  ') ->> 'id')::uuid;
+select is((select concat_ws(' · ', t.ticket_type, t.category_code, t.priority_code, coalesce(t.team_code, 'chưa gán đội'), t.status_code, (t.session_id = pg_temp.s('p', 3))::text,
+                  (t.class_id = pg_temp.c('p'))::text, (t.sender_user_id = pg_temp.uid('gv1'))::text) from pg_temp.tkt(pg_temp.t('op1')) t),
+          'GV · GV_10_07 · CAO · chưa gán đội · MOI · true · true · true', '757 Đúng: giáo viên của buổi báo vận hành thành ticket giáo viên, mức Cao, Mới, chưa gán đội (anh chốt 16:05), gắn buổi');
+-- Anh chốt 16:05: CSKH, Quản lý cơ sở, Admin đều thấy trong phạm vi cơ sở; ai nhận thì giao cho mình.
+select pg_temp.claims(pg_temp.uid('cskh1'), 'aal1');
+select is((select count(*)::int from app.ticket where id = pg_temp.t('op1')), 1, '757 CSKH cơ sở của buổi thấy báo vận hành');
+select pg_temp.claims(pg_temp.uid('bm5'), 'aal1');
+select is((select count(*)::int from app.ticket where id = pg_temp.t('op1')), 0, '757 Quản lý cơ sở khác không thấy báo vận hành');
+select pg_temp.claims(pg_temp.uid('bm1'), 'aal1');
+select is((select count(*)::int from app.ticket where id = pg_temp.t('op1')), 1, '757 Quản lý cơ sở của buổi thấy báo vận hành');
+select pg_temp.claims(pg_temp.uid('cskh1'), 'aal1');
+select lives_ok($$select app.assign_ticket(pg_temp.t('op1'), 'CSKH', pg_temp.uid('cskh1'))$$, '757 CSKH nhận báo vận hành, giao cho mình');
+select is((select status_code || ' · ' || team_code from pg_temp.tkt(pg_temp.t('op1'))), 'DA_GIAO · CSKH', '757 Nhận xong: Đã giao, đội của người nhận');
+select pg_temp.claims(pg_temp.uid('gv1'), 'aal1');
+select is((select description from pg_temp.tkt(pg_temp.t('op1'))), E'Đã tới giờ học, danh sách học sinh chưa chốt\nGhi chú thêm: Lớp đã vào phòng, có 8 em',
+          '757 Nội dung điền sẵn theo khung, thêm ghi chú (cắt khoảng trắng)');
+select is((select resolve_due_at - created_at from pg_temp.tkt(pg_temp.t('op1'))), interval '1 hour', '757 Hạn xử lý theo tham số ops_report_resolve_hours (mặc định 1 giờ)');
+select ok((select response_due_at <= resolve_due_at from pg_temp.tkt(pg_temp.t('op1'))), '757 Hạn phản hồi không muộn hơn hạn xử lý');
+select is((select (pg_temp.ops(pg_temp.s('p', 3)) ->> 'id')::uuid), pg_temp.t('op1'), '757 Chống trùng: gửi lần hai trả báo đang mở');
+select is((pg_temp.ops(pg_temp.s('p', 3)) ->> 'existing')::boolean, true, '757 Chống trùng: kết quả báo là báo đã có');
+select is(pg_temp.ops_count(pg_temp.s('p', 3)), 1, '757 Chống trùng: buổi chỉ có một báo vận hành');
+select is((select count(*)::int from jsonb_array_elements(pg_temp.opt()) c where c ->> 'code' = 'GV_10_07'), 0, '757 Form tạo ticket GV-14 không hiện nhóm con Báo vận hành (cần buổi)');
+select is(pg_temp.err(format($q$select app.teacher_create_ticket(jsonb_build_object('category_code', 'GV_10_07', 'class_id', %L, 'session_id', %L,
+  'title', 'Báo vận hành gửi thẳng', 'description', 'x'))$q$, pg_temp.c('p'), pg_temp.s('p', 3))), 'HMT_TICKET_NHOM_SAI',
+  '757 Chặn: gọi thẳng teacher_create_ticket với nhóm con Báo vận hành bị từ chối (chỉ gửi qua teacher_report_session_ops)');
+select is(pg_temp.ops_count(pg_temp.s('p', 3)), 1, '757 Chặn: gọi thẳng không tạo thêm báo vận hành');
+-- Báo đã huỷ thì gửi được báo mới; hạn đọc lại tham số (không viết số trong code).
+select pg_temp.claims(pg_temp.uid('admin'), 'aal2');
+select app.change_ticket_status(pg_temp.t('op1'), 'DA_HUY', 'Đã chốt tay');
+select pg_temp.sudo($$update app.setting_def set value = '3' where key = 'ops_report_resolve_hours'$$);
+select pg_temp.claims(pg_temp.uid('gv1'), 'aal1');
+insert into tk select 'op2', (pg_temp.ops(pg_temp.s('p', 3)) ->> 'id')::uuid;
+select isnt(pg_temp.t('op2'), pg_temp.t('op1'), '757 Báo cũ đã huỷ thì gửi được báo mới');
+select is((select resolve_due_at - created_at from pg_temp.tkt(pg_temp.t('op2'))), interval '3 hours', '757 Admin đổi tham số thì báo mới theo hạn mới');
+select is((select description from pg_temp.tkt(pg_temp.t('op2'))), 'Đã tới giờ học, danh sách học sinh chưa chốt', '757 Không có ghi chú thì chỉ nội dung điền sẵn');
 
 select * from finish();
 rollback;

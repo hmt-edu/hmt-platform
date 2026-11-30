@@ -35,16 +35,16 @@ update app.user_role set is_active = false where role_code = 'ADMIN' and is_acti
 grant execute on all functions in schema pg_temp to public;
 
 select pg_temp.sudo($$insert into app.class (code, branch_id, year_code, subject_code, grade_code, class_type_code, level_code, start_date, total_sessions)
-  select c.code, b.id, '2627', 'TOAN', 'K09', 'CB', 'A', current_date, 10 from app.branch b join (values ('LOP619', 'CS1'), ('LOP619B', 'CS2')) c (code, br) on c.br = b.code$$);
+  select c.code, b.id, '2627', 'TOAN', 'K09', 'CB', 'A', (now() at time zone 'Asia/Ho_Chi_Minh')::date, 10 from app.branch b join (values ('LOP619', 'CS1'), ('LOP619B', 'CS2')) c (code, br) on c.br = b.code$$);
 -- Tháng TRƯỚC (đã kết thúc): s1 CHINH (gv1 + ta1), s2 CUNG_CO (gv1), s3 CHINH CS2 (gv3), mỗi buổi 1,5 giờ. Tháng này: s4 (gv1) để thử tháng chưa kết thúc.
 select pg_temp.sudo($$insert into app.class_session (class_id, branch_id, session_no, session_date, start_time, end_time, teacher_id, assistant_id, status_code, type_code)
   select c.id, c.branch_id, v.no, v.d, '18:00', '19:30', pg_temp.uid(v.t), case when v.a then pg_temp.uid('ta1') end, 'DONE', v.ty
-    from (values ('LOP619', 1, (date_trunc('month', current_date) - interval '1 month')::date, 'gv1', true, 'CHINH'),
-                 ('LOP619', 2, (date_trunc('month', current_date) - interval '1 month')::date, 'gv1', false, 'CUNG_CO'),
-                 ('LOP619B', 3, (date_trunc('month', current_date) - interval '1 month')::date, 'gv3', false, 'CHINH'),
-                 ('LOP619', 4, date_trunc('month', current_date)::date, 'gv1', false, 'CHINH')) v (cc, no, d, t, a, ty)
+    from (values ('LOP619', 1, (date_trunc('month', (now() at time zone 'Asia/Ho_Chi_Minh')::date) - interval '1 month')::date, 'gv1', true, 'CHINH'),
+                 ('LOP619', 2, (date_trunc('month', (now() at time zone 'Asia/Ho_Chi_Minh')::date) - interval '1 month')::date, 'gv1', false, 'CUNG_CO'),
+                 ('LOP619B', 3, (date_trunc('month', (now() at time zone 'Asia/Ho_Chi_Minh')::date) - interval '1 month')::date, 'gv3', false, 'CHINH'),
+                 ('LOP619', 4, date_trunc('month', (now() at time zone 'Asia/Ho_Chi_Minh')::date)::date, 'gv1', false, 'CHINH')) v (cc, no, d, t, a, ty)
     join app.class c on c.code = v.cc$$);
-create temp table m as select (date_trunc('month', current_date) - interval '1 month')::date as prev, date_trunc('month', current_date)::date as cur;
+create temp table m as select (date_trunc('month', (now() at time zone 'Asia/Ho_Chi_Minh')::date) - interval '1 month')::date as prev, date_trunc('month', (now() at time zone 'Asia/Ho_Chi_Minh')::date)::date as cur;
 grant select on m to public;
 
 -- ===== Luật quyền chốt: Trưởng cơ sở, giáo viên bị chặn; chỉ Kế toán, Admin =====
