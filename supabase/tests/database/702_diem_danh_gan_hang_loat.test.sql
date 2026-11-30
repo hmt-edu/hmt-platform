@@ -107,6 +107,9 @@ begin
   select s.id, s.branch_id, 1, 'Nội dung buổi giả' from app.class_session s where s.id = p_session
   on conflict do nothing;
 end $$;
+-- Cột phía vận hành (lý do liên hệ, ghi chú) đọc bằng quyền chủ: migration 763 thu quyền đọc các cột này của authenticated (R-DD-05).
+create function pg_temp.ops_of(p_session uuid, p_student uuid) returns text language sql stable security definer as $$
+  select concat_ws('|', ops_status_code, contact_reason_code, ops_note) from app.session_attendance where session_id = p_session and student_id = p_student $$;
 grant execute on all functions in schema pg_temp to public;
 
 -- Từ đây chạy với vai trò đăng nhập thật (RLS và quyền gọi hàm có hiệu lực).
@@ -202,8 +205,7 @@ select is(pg_temp.err($$select app.set_attendance_ops_bulk(pg_temp.hai_buoi('CO_
 select app.set_attendance_ops(pg_temp.s('p', 1), jsonb_build_array(jsonb_build_object('student_id', (select student_id from ds where session_id = pg_temp.s('p', 1) order by student_id limit 1),
   'contact_reason_code', 'KHAC', 'note', 'Ghi chú giả')));
 select is(app.set_attendance_ops_bulk(pg_temp.hai_buoi('CO_MAT')), (select total from n)::int, 'R-DD-02: gán cùng lúc hai buổi');
-select is((select concat_ws('|', ops_status_code, contact_reason_code, ops_note) from app.session_attendance
-            where session_id = pg_temp.s('p', 1) and student_id = (select student_id from ds where session_id = pg_temp.s('p', 1) order by student_id limit 1)),
+select is(pg_temp.ops_of(pg_temp.s('p', 1), (select student_id from ds where session_id = pg_temp.s('p', 1) order by student_id limit 1)),
           'CO_MAT|KHAC|Ghi chú giả', 'R-DD-03: gán cùng lúc giữ lý do liên hệ và ghi chú đã có');
 select ok(split_part(pg_temp.vh(1), '/', 1) = split_part(pg_temp.vh(1), '/', 2) and split_part(pg_temp.vh(2), '/', 1) = split_part(pg_temp.vh(2), '/', 2),
   'Cột Vận hành của cả hai buổi đã ghi');

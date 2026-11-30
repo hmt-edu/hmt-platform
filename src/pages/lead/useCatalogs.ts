@@ -135,6 +135,31 @@ export function usableSources(catalogs: Pick<LeadCatalogs, 'options' | 'children
     .flatMap((type) => catalogs.childrenOf('SOURCE', 'SOURCE_TYPE', type.value));
 }
 
+/**
+ * Bộ lọc nâng cao Source → Channel → Medium: lựa chọn của ô `level` theo giá trị đang chọn ở cấp trên (khoá điều kiện
+ * `source_type` = Source, `source` = Channel). `undefined` khi cấp trên chưa chọn gì.
+ */
+export function narrowSourceFilter(
+  catalogs: Pick<LeadCatalogs, 'parentCode'>,
+  base: { value: string; label: string }[],
+  conditions: { field: string; value: string | string[] }[],
+  level: 'source' | 'channel',
+) {
+  const picked = (key: string) => conditions.filter((c) => c.field === key).flatMap((c) => c.value);
+  const sources = picked('source_type');
+  const channels = picked('source');
+  const sourceOf = (channel: string | undefined) =>
+    catalogs.parentCode('SOURCE', channel, 'SOURCE_TYPE') ?? '';
+  if (level === 'source') {
+    if (sources.length === 0) return undefined;
+    return base.filter((o) => sources.includes(sourceOf(o.value)));
+  }
+  const channelOf = (medium: string) => catalogs.parentCode('SOURCE_CHANNEL', medium, 'SOURCE');
+  if (channels.length > 0) return base.filter((o) => channels.includes(channelOf(o.value) ?? ''));
+  if (sources.length === 0) return undefined;
+  return base.filter((o) => sources.includes(sourceOf(channelOf(o.value))));
+}
+
 export type LeadCatalogs = {
   /** Tên theo mã, kể cả mục đã Ngừng (dòng cũ vẫn hiện tên). */
   name: (catalog: string, code: string | null | undefined) => string | undefined;

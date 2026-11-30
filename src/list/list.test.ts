@@ -16,11 +16,12 @@ import {
   datePresetRange,
   defaultColumnKeys,
   emptyState,
+  pruneDependent,
   removeChip,
   summarize,
   visibleColumnKeys,
 } from './state';
-import type { ListConfig } from './types';
+import type { Condition, FilterField, ListConfig } from './types';
 
 type Row = {
   id: string;
@@ -288,5 +289,39 @@ describe('Ngày hôm nay theo giờ Việt Nam, không theo múi giờ máy (R-H
   it('lúc 23:30 giờ Việt Nam (16:30 UTC) vẫn là ngày đó, chưa sang ngày sau', () => {
     const t = vnToday(new Date('2026-11-10T16:30:00Z'));
     expect([t.getFullYear(), t.getMonth(), t.getDate()]).toEqual([2026, 10, 10]);
+  });
+});
+
+describe('ô lọc phụ thuộc: đổi cấp trên thì bỏ giá trị cấp dưới không còn hợp lệ', () => {
+  const pick = (rows: Condition[], key: string) =>
+    rows.find((r) => r.field === key)?.value as string[] | undefined;
+  const fields: FilterField<unknown>[] = [
+    { key: 'a', label: 'A', type: 'multi' },
+    {
+      key: 'b',
+      label: 'B',
+      type: 'multi',
+      narrow: (rows) =>
+        pick(rows, 'a')?.includes('2') ? [{ value: 'b2', label: 'b2' }] : undefined,
+    },
+    {
+      key: 'c',
+      label: 'C',
+      type: 'multi',
+      narrow: (rows) => (pick(rows, 'b')?.length === 0 ? [] : undefined),
+    },
+  ];
+  const row = (field: string, value: string[]): Condition => ({
+    id: field,
+    field,
+    op: 'in',
+    value,
+  });
+
+  it('bỏ dây chuyền xuống cấp dưới; không có điều kiện chi phối thì giữ nguyên', () => {
+    const rows = [row('a', ['2']), row('b', ['b1']), row('c', ['c1'])];
+    expect(pruneDependent(rows, fields).map((r) => r.value)).toEqual([['2'], [], []]);
+    const free = [row('a', ['1']), row('b', ['b1']), row('c', ['c1'])];
+    expect(pruneDependent(free, fields)).toEqual(free);
   });
 });
