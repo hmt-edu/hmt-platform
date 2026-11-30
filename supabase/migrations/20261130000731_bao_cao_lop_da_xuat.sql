@@ -70,6 +70,14 @@ declare
 begin
   -- Quyền: như dấu Đã xuất từng em (set_review_exported, R-V2-38).
   s := app.assert_session_access(p_session_id, 'ATTENDANCE', 'XEM');
+  -- Cờ này quyết hạn «Chưa gửi PH» (R-GV-22): chỉ nhận buổi Đã chốt hoặc Done và đã tới giờ bắt đầu (giờ Việt Nam).
+  -- Buổi Nháp, Huỷ, chưa diễn ra thì chưa có gì để gửi phụ huynh.
+  if s.status_code not in ('DA_CHOT', 'DONE') then
+    perform app.raise_error('HMT_BUOI_CHUA_XUAT_DUOC', 'Chỉ xuất báo cáo lớp cho buổi đã chốt hoặc đã hoàn tất.');
+  end if;
+  if (s.session_date + s.start_time) > (v_now at time zone 'Asia/Ho_Chi_Minh') then
+    perform app.raise_error('HMT_BUOI_CHUA_XUAT_DUOC', 'Buổi chưa tới giờ học nên chưa xuất báo cáo lớp.');
+  end if;
   insert into app.session_class_report_export (session_id, branch_id, exported_by, exported_at)
   values (s.id, s.branch_id, v_me, v_now);
   insert into app.session_class_report (session_id, branch_id, last_exported_by, last_exported_at)
