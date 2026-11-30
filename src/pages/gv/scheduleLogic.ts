@@ -1,6 +1,7 @@
 // GV-03 Lịch dạy: hàm thuần cho khung tuần (giờ Việt Nam). Máy chủ quyết buổi nào thuộc giáo viên (R-GV-08, hàm app.teacher_my_sessions);
 // trang chỉ chia buổi theo ngày trong tuần và đặt chữ, màu theo loại buổi.
-import { addDays, formatDayHeading, hhmm, type MySession } from './todayLogic';
+import { addDays, formatDayHeading, hhmm, sessionTitle, type MySession } from './todayLogic';
+import type { IconName } from '../../ui/icons';
 import type { TagTone } from '../../ui/Data';
 
 export const DAYS_IN_WEEK = 7; // allow-number: một tuần có bảy ngày (hiển thị lịch tuần, không phải số nghiệp vụ)
@@ -107,4 +108,138 @@ export function monthWeeks(monthKey: string): string[][] {
 /** Ngày có thuộc tháng đang xem không (để làm mờ ngày thừa của tuần đầu, cuối). */
 export function inMonth(dateKey: string, monthKey: string): boolean {
   return dateKey.slice(0, 7) === monthKey.slice(0, 7); // allow-number: so yyyy-mm
+}
+
+/** Loại buổi thường (khung GV2-03 không ghi chữ cho loại này; loại khác ghi sau tên buổi). */
+const MAIN_TYPE = 'CHINH';
+
+/** Tên buổi trên thẻ lịch: môn, mã lớp, số buổi; buổi không đánh số mà khác buổi chính thì ghi tên loại thay vào. */
+export function cardTitle(s: MySession): string {
+  return s.session_no || s.type_code === MAIN_TYPE
+    ? sessionTitle(s)
+    : `${sessionTitle(s)} · ${typeLabel(s)}`;
+}
+
+export type CardEdge = 'danger' | 'info' | 'warning' | 'success' | 'neutral' | 'nhap';
+
+/**
+ * Màu viền trái của thẻ theo nhãn (chú giải khung GV2-03_lich_tuan): đỏ thắng, rồi «Đang diễn ra», rồi vàng, rồi «Đúng hạn».
+ * Màu lấy từ `tone` máy chủ trả; buổi Nháp chưa có cảnh báo đỏ thì viền đứt.
+ */
+export function cardEdge(s: Pick<MySession, 'status_code' | 'labels'>): CardEdge {
+  const labels = s.labels ?? [];
+  if (labels.some((l) => l.tone === 'danger')) return 'danger';
+  if (s.status_code === 'NHAP') return 'nhap';
+  for (const tone of ['info', 'warning', 'success'] as const)
+    if (labels.some((l) => l.tone === tone)) return tone;
+  return 'neutral';
+}
+
+const STATUS_TAGS: Record<string, { text: string; tone: 'info' | 'neutral'; icon: IconName }> = {
+  NHAP: { text: 'Nháp', tone: 'neutral', icon: 'edit' },
+  DA_CHOT: { text: 'Đã chốt', tone: 'info', icon: 'lock' },
+  DONE: { text: 'Done', tone: 'neutral', icon: 'done' },
+};
+
+/** Nhãn trạng thái buổi (GHI_CHU GV2, bảng nhãn): Nháp, Đã chốt, Done. Trạng thái khác thì không có. */
+export function statusTag(statusCode: string) {
+  return STATUS_TAGS[statusCode] ?? null;
+}
+
+const TONE_ICONS: Record<string, IconName> = {
+  danger: 'alert',
+  warning: 'warning',
+  info: 'info',
+  success: 'check',
+  neutral: 'info',
+};
+
+/** Biểu tượng của nhãn máy chủ (nhãn luôn kèm biểu tượng và chữ). */
+export function labelIcon(label: { code: string; tone: string }): IconName {
+  if (label.code === 'DA_XUAT_BAO_CAO_LOP') return 'download';
+  return TONE_ICONS[label.tone] ?? 'info';
+}
+
+/** Chữ ngắn cho ô hẹp của lưới tuần: phần trước dấu hai chấm ("Còn thiếu: Nhận xét 7/10" → "Còn thiếu"). */
+export function shortLabel(text: string): string {
+  return text.split(':')[0]?.trim() ?? text;
+}
+
+/**
+ * Chữ dải «còn nợ việc». Số quá hạn đếm theo nhãn máy chủ «QUA_HAN»; chỉ ghi khi đã tải đủ mọi dòng (đếm thiếu thì không ghi).
+ */
+export function debtText(result: { total: number; rows: Pick<MySession, 'labels'>[] }) {
+  if (result.total <= 0) return null;
+  const base = `${result.total} buổi còn nợ việc`;
+  if (result.rows.length < result.total) return base;
+  const overdue = result.rows.filter((r) => r.labels?.some((l) => l.code === 'QUA_HAN')).length;
+  return overdue > 0 ? `${base} · ${overdue} quá hạn` : base;
+}
+
+const MINUTES_PER_HOUR = 60; // allow-number: đổi đơn vị giờ sang phút
+export const GRID_FIRST_HOUR = 9; // allow-number: lưới tuần mặc định từ 09:00 (khung GV2-03_lich_tuan), tự nới khi có buổi sớm hơn
+export const GRID_LAST_HOUR = 22; // allow-number: lưới tuần mặc định tới 22:00, tự nới khi có buổi muộn hơn
+
+export function minutesOf(time: string): number {
+  const [h, m] = time.split(':').map(Number);
+  return (h ?? 0) * MINUTES_PER_HOUR + (m ?? 0);
+}
+
+/** Khoảng giờ của lưới: mặc định theo khung, nới ra cho đủ mọi buổi (không buổi nào bị cắt). */
+export function gridHours(rows: Pick<MySession, 'start_time' | 'end_time'>[]): {
+  first: number;
+  last: number;
+} {
+  let first = GRID_FIRST_HOUR;
+  let last = GRID_LAST_HOUR;
+  for (const s of rows) {
+    first = Math.min(first, Math.floor(minutesOf(s.start_time) / MINUTES_PER_HOUR));
+    last = Math.max(last, Math.ceil(minutesOf(s.end_time) / MINUTES_PER_HOUR));
+  }
+  return { first, last };
+}
+
+export type Placed = { session: MySession; lane: number; lanes: number };
+
+/**
+ * Xếp làn cho các buổi trùng giờ trong một ngày (`list` đã xếp theo giờ bắt đầu): mỗi cụm chồng nhau chia đều bề rộng cột.
+ * `minMinutes` là chiều cao tối thiểu của một ô quy ra phút, để ô của buổi rất ngắn không đè lên ô sau.
+ */
+export function placeInLanes(list: MySession[], minMinutes = 0): Placed[] {
+  const out: Placed[] = [];
+  let cluster: { session: MySession; lane: number }[] = [];
+  let laneEnds: number[] = [];
+  let clusterEnd = 0;
+  const flush = () => {
+    for (const c of cluster) out.push({ ...c, lanes: laneEnds.length });
+    cluster = [];
+    laneEnds = [];
+  };
+  for (const session of list) {
+    const start = minutesOf(session.start_time);
+    const end = Math.max(minutesOf(session.end_time), start + minMinutes);
+    if (cluster.length > 0 && start >= clusterEnd) flush();
+    const free = laneEnds.findIndex((e) => e <= start);
+    const lane = free === -1 ? laneEnds.length : free;
+    laneEnds[lane] = end;
+    cluster.push({ session, lane });
+    clusterEnd = cluster.length === 1 ? end : Math.max(clusterEnd, end);
+  }
+  flush();
+  return out;
+}
+
+/**
+ * Lưới giờ chỉ dùng được khi mỗi cột còn đủ rộng để đọc và bấm: không ngày nào phải chia quá `maxLanes` làn.
+ * Quá số đó thì màn hiện cột thẻ theo ngày.
+ */
+export function gridFits(
+  days: string[],
+  byDay: Record<string, MySession[]>,
+  maxLanes: number,
+  minMinutes = 0,
+): boolean {
+  return days.every((d) =>
+    placeInLanes(byDay[d] ?? [], minMinutes).every((p) => p.lanes <= maxLanes),
+  );
 }
