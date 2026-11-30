@@ -265,7 +265,7 @@ export function ReviewDrawer({
               )}
               <TextAreaField
                 label="Lời nhắn cho phụ huynh"
-                help="Không bắt buộc. Có trên phiếu xuất. Tự soạn từ điểm, thầy cô sửa được."
+                help="Không bắt buộc. Có trên phiếu xuất. Có thể điền gợi ý theo điểm đã lưu, thầy cô sửa trước khi lưu."
                 value={note.comment}
                 disabled={!editable}
                 onChange={(event) => setNote({ comment: event.target.value })}
