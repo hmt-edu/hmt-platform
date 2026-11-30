@@ -29,11 +29,11 @@ checked: 2026-11-24
    *Bạn thấy:* các lớp của bạn, mỗi lớp có tên, mã lớp, sĩ số, lịch học và «Buổi tiếp theo».
    [ẢNH: GV9/01]
 2. Bấm một lớp.
-   *Bạn thấy:* thông tin lớp, mục «Học sinh» kèm số em (mỗi em có «Có mặt …/… buổi» và điểm trung bình), nếu nhiều em có nút «Xem thêm … em».
+   *Bạn thấy:* thông tin lớp và hai thẻ «Tổng quan», «Học sinh» (kèm số em). Bấm «Học sinh» để xem mỗi em: chuyên cần, tỷ lệ làm BTVN, điểm BTVN, điểm nhận xét, xu hướng, lý do cần chú ý.
    [ẢNH: GV9/02]
-3. Kéo xuống để xem «Lịch học», «Lịch sử buổi» (mỗi buổi có nhãn «Cần hoàn tất» hoặc «Hoàn thành»), «Tiến độ khung chương trình» và «BTVN gần đây».
+3. Ở thẻ «Tổng quan», kéo xuống để xem «Lịch học», «Lịch sử buổi» (mỗi buổi có nhãn «Cần hoàn tất» hoặc «Hoàn thành»), «Tiến độ khung chương trình» và «BTVN gần đây».
    [ẢNH: GV9/03]
-4. Bấm «Mở học sinh» ở một em.
+4. Ở thẻ «Học sinh», bấm «Hồ sơ» ở một em.
    *Bạn thấy:* tên em, «Chuyên cần», «Điểm tiêu chí trung bình» và từng buổi với điểm tiêu chí.
    [ẢNH: GV9/04]
 

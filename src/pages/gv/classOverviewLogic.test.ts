@@ -1,6 +1,5 @@
 import { describe, expect, it } from 'vitest';
 import {
-  attendanceText,
   homeworkSessions,
   nextSession,
   scoreText,
@@ -27,10 +26,6 @@ const ses = (id: string, homework: string | null) =>
   }) as ClassOverview['sessions'][number];
 
 describe('GV-11: chữ hiển thị', () => {
-  it('chuyên cần: có mặt/đã điểm danh; chưa điểm danh buổi nào thì báo rõ', () => {
-    expect(attendanceText({ attendance_present: 3, attendance_marked: 4 })).toBe('Có mặt 3/4 buổi');
-    expect(attendanceText({ attendance_present: 0, attendance_marked: 0 })).toBe('Chưa điểm danh');
-  });
   it('điểm TB: một chữ số thập phân, dấu phẩy; null không phải 0 (R-GV-02)', () => {
     expect(scoreText(4)).toBe('TB 4,0');
     expect(scoreText(3.75)).toBe('TB 3,8');
