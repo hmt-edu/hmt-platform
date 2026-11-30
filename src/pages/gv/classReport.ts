@@ -197,6 +197,24 @@ export function reportFileName(classCode: string, sessionDate: string, ext: 'png
 }
 
 /** Xuất được khi buổi Đã chốt hoặc Done và đã tới giờ bắt đầu (cùng điều kiện mark_class_report_exported, migration 731). */
+/** Khoá react-query của app.session_export_data: lưu điểm danh, nhận xét, nội dung buổi thì làm mới khoá này. */
+export function sessionExportKey(sessionId: string) {
+  return ['gv-session-export', sessionId] as const;
+}
+
+/**
+ * Nút «Xuất» chỉ bật khi dữ liệu xuất là bản mới nhất (RS-30-42 (6)): đang tải lại hoặc tải lại lỗi thì bộ nhớ đệm
+ * còn số cũ, xuất lúc đó sẽ gửi phụ huynh dữ liệu cũ mà cờ «Đã xuất» vẫn ghi.
+ */
+export function canSubmitExport(state: {
+  ready: boolean;
+  busy: boolean;
+  isFetching: boolean;
+  isError: boolean;
+}): boolean {
+  return state.ready && !state.busy && !state.isFetching && !state.isError;
+}
+
 export function canExportReport(
   session: Pick<SessionExportData['session'], 'status_code' | 'session_date' | 'start_time'>,
   now: Date = new Date(),

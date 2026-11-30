@@ -1,6 +1,6 @@
 // Màn Buổi dạy của cổng Giáo viên (khung GV2-01): một trang cho cả buổi. Luật: R-GV-08, R-GV-17, R-GV-19, R-GV-20, R-GV-21, R-V2-35, R-V2-36.
 // Bấm Lưu mới ghi (QĐ-Đ18). Chấm nhận xét và BTVN còn mở màn riêng cho tới khi có ngăn kéo từng em và «Chấm theo cột».
-import { useQuery } from '@tanstack/react-query';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useRef, useState } from 'react';
 import { useParams } from 'react-router';
 import { errorOf, FORBIDDEN_CODE, rpc, useDb } from '../../lib/db';
@@ -12,6 +12,7 @@ import { Alert, Spinner, StateView } from '../../ui/Feedback';
 import { StickyActionBar } from '../../ui/StickyActionBar';
 import { AttendanceDialogs } from './AttendanceDialogs';
 import { ClassReportExport } from './ClassReportExport';
+import { sessionExportKey } from './classReport';
 import { countMarked, type AttendanceSheet } from './attendanceLogic';
 import { CompleteDialog } from './CompleteDialog';
 import { ContentConflictDialog } from './ContentConflictDialog';
@@ -103,6 +104,7 @@ function Header({ overview }: { overview: SessionOverview }) {
 
 function SessionView({ overview, reload }: { overview: SessionOverview; reload: () => void }) {
   const supabase = useDb();
+  const client = useQueryClient();
   const id = overview.session_id;
   const sheet = useQuery({
     queryKey: ['gv-attendance', id],
@@ -133,6 +135,8 @@ function SessionView({ overview, reload }: { overview: SessionOverview; reload: 
         ? [...saveContent, ...saveAttendance]
         : [...saveAttendance, ...saveContent],
     );
+    // Nội dung buổi, BTVN cũng in trong báo cáo lớp: lưu xong thì dữ liệu xuất trong bộ nhớ đệm coi như cũ (RS-30-42 (6)).
+    await client.invalidateQueries({ queryKey: sessionExportKey(id) });
   }
 
   /** Hai em trùng họ tên thì nhảy tới em đứng trước. */
