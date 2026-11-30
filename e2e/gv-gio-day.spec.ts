@@ -1,5 +1,5 @@
-// GV-16 Giờ dạy của tôi (cổng giáo viên). Dữ liệu giả dựng bằng gv-diem-danh-seed.ts: buổi Đã chốt hôm nay của gv.cs5 được đặt Done kèm dấu Trễ hạn 2,5 giờ
-// (sửa thẳng cột, chỉ để dựng dữ liệu). Máy tính: bảng theo buổi; điện thoại: thẻ từng buổi. Chỉ buổi của chính mình (R-GV-08).
+// GV2-07 Báo cáo của tôi (cổng giáo viên, thay GV-16 Giờ dạy của tôi). Dữ liệu giả dựng bằng gv-diem-danh-seed.ts: buổi Đã chốt hôm nay của gv.cs5 được đặt Done kèm dấu Trễ hạn 2,5 giờ
+// (sửa thẳng cột, chỉ để dựng dữ liệu). Chạy cả máy tính và iPhone. Chỉ buổi của chính mình (R-GV-08).
 import { expect, test } from '@playwright/test';
 import pg from 'pg';
 import { DB_URL } from './bao-gia-seed';
@@ -26,7 +26,7 @@ test.beforeAll(async ({}, testInfo) => {
   }
 });
 
-test('GV-16: giờ dạy tháng này có buổi Done (1,5 giờ) kèm Trễ hạn 2,5 giờ; đổi tháng; mở từ menu «Báo cáo»', async ({
+test('GV2-07: Báo cáo năm tab; buổi Done trễ 2,5 giờ hiện ở Đúng hạn; đổi tháng; mở từ menu «Báo cáo»', async ({
   page,
 }) => {
   await loginStaff(page, 'gv.cs5');
@@ -34,18 +34,34 @@ test('GV-16: giờ dạy tháng này có buổi Done (1,5 giờ) kèm Trễ hạ
   const menu = isPhone(page) ? 'Thanh điều hướng Cổng Giáo viên' : 'Menu Cổng Giáo viên';
   await page.getByRole('navigation', { name: menu }).getByRole('link', { name: 'Báo cáo' }).click();
   await expect(page).toHaveURL(/\/gv\/bao-cao$/);
-  await expect(page.getByRole('heading', { level: 1, name: 'Giờ dạy của tôi' })).toBeVisible();
-  const summary = page.getByRole('region', { name: 'Tóm tắt' });
-  for (const label of ['Số buổi', 'Tổng giờ', 'Buổi trễ hạn', 'Giờ trễ'])
-    await expect(summary.getByText(label, { exact: true })).toBeVisible();
-  // Điện thoại (canvas GV16_dt): danh sách «Buổi trong tháng» nằm sau nút «Xem chi tiết», mở thành tấm trượt có nút Đóng.
-  const phone = isPhone(page);
-  if (phone) await page.getByRole('button', { name: 'Xem chi tiết' }).click();
-  await expect(page.getByText('Trễ hạn 2,5 giờ').first()).toBeVisible();
-  await expect(page.getByText('Buổi chính').first()).toBeVisible();
-  await expect(page.getByText(/Buổi huỷ không tính/)).toBeVisible();
-  // Hộp có nút «Đóng» ở chân và nút đóng góc (cùng tên): bấm nút chân hộp (cuối cùng).
-  if (phone) await page.getByRole('dialog').getByRole('button', { name: 'Đóng' }).last().click();
+  await expect(page.getByRole('heading', { level: 1, name: 'Báo cáo' })).toBeVisible();
+  const tabs = page.getByRole('tablist', { name: 'Báo cáo' });
+  for (const name of ['Giờ dạy', 'Đúng hạn', 'Lớp học', 'Học sinh', 'Xuất báo cáo'])
+    await expect(tabs.getByRole('tab', { name, exact: true })).toBeVisible();
+  // Giờ dạy: giờ tính lương chỉ từ buổi Done, bảng theo lớp.
+  const hours = page.getByRole('region', { name: 'Tóm tắt giờ dạy' });
+  await expect(hours.getByText('Giờ dạy tính lương (Done)', { exact: true })).toBeVisible();
+  await expect(page.getByRole('region', { name: 'Giờ dạy theo lớp (buổi Done)' })).toBeVisible();
+  await expect(page.getByText(/thù lao và tiền không hiển thị cho giáo viên/)).toBeVisible();
+  await expectAccessible(page);
+  // Đúng hạn: buổi trễ 2,5 giờ nằm ở bảng buổi trễ, có link mở buổi.
+  await tabs.getByRole('tab', { name: 'Đúng hạn', exact: true }).click();
+  await expect(page).toHaveURL(/tab=dung-han/);
+  await expect(page.getByRole('region', { name: 'Đúng hạn theo từng khâu' })).toBeVisible();
+  const late = page.getByRole('region', { name: 'Buổi trễ hạn trong tháng' });
+  await expect(late.getByText('Trễ 2 giờ 30').first()).toBeVisible();
+  await expect(late.locator(`a[href="/gv/buoi/${seed.chot}"]`)).toBeVisible();
+  await expectAccessible(page);
+  // Lớp học, Học sinh, Xuất báo cáo mở được, không lỗi.
+  await tabs.getByRole('tab', { name: 'Lớp học', exact: true }).click();
+  await expect(page.getByRole('region', { name: 'Kết quả theo lớp' })).toBeVisible();
+  await tabs.getByRole('tab', { name: 'Học sinh', exact: true }).click();
+  await expect(page.getByText(/Ngưỡng «cần chú ý»/)).toBeVisible();
+  await tabs.getByRole('tab', { name: 'Xuất báo cáo', exact: true }).click();
+  await expect(
+    page.getByRole('region', { name: 'Tóm tắt xuất báo cáo' }).getByText('Báo cáo lớp đã xuất'),
+  ).toBeVisible();
+  await expect(page.getByText(/gửi PH|Xuất PH/)).toHaveCount(0);
   await expectAccessible(page);
   // Đổi tháng: nhãn tháng đổi, Tháng này quay lại đúng tháng cũ.
   const label = page.getByText(/^Tháng \d{2}\/\d{4}$/);
