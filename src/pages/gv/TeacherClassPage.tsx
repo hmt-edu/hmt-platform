@@ -11,6 +11,7 @@ import { Alert, Spinner } from '../../ui/Feedback';
 import { Tabs } from '../../ui/Overlays';
 import { ClassHomeworkTab } from './ClassHomeworkTab';
 import { ClassStudentsTab } from './ClassStudentsTab';
+import { ClassTicketsTab } from './ClassTicketsTab';
 import {
   homeworkSessions,
   nextSession,
@@ -294,6 +295,12 @@ export function TeacherClassPage() {
             value: 'btvn',
             label: 'BTVN',
             content: <ClassHomeworkTab classId={classId} students={o.students} />,
+          },
+          // GV2-05_dt_tab_yeu_cau: tab «Yêu cầu» (tab «Nhận xét» chưa làm).
+          {
+            value: 'yeu-cau',
+            label: 'Yêu cầu',
+            content: <ClassTicketsTab classId={classId} />,
           },
         ]}
       />

@@ -124,6 +124,15 @@ test('GV-11: mở lớp của mình thấy đủ các khối theo canvas với d
   ).toBeVisible();
   await expect(page.getByText('Lớp chưa có học sinh')).toBeVisible();
   await expectAccessible(page);
+  // Tab Yêu cầu (GV2-05_dt_tab_yeu_cau): «Yêu cầu của lớp» và nút «Tạo yêu cầu» điền sẵn lớp.
+  await page.getByRole('tab', { name: 'Yêu cầu', exact: true }).click();
+  await expect(page).toHaveURL(/\?tab=yeu-cau$/);
+  await expect(page.getByRole('heading', { level: 2, name: 'Yêu cầu của lớp' })).toBeVisible();
+  await expect(page.getByRole('link', { name: 'Tạo yêu cầu' })).toHaveAttribute(
+    'href',
+    /^\/gv\/ho-tro\/tao\?class_id=[0-9a-f-]{36}&tu=lop$/,
+  );
+  await expectAccessible(page);
 });
 
 test('GV-11: lớp của người khác: báo không có quyền, không lộ dữ liệu', async ({ page }) => {
