@@ -2,7 +2,7 @@
 import { expect, test } from '@playwright/test';
 import pg from 'pg';
 import { DB_URL } from './bao-gia-seed';
-import { DOMAIN, PASSWORD, expectAccessible, loginStaff } from './helpers';
+import { DOMAIN, PASSWORD, expectAccessible, isPhone, loginStaff } from './helpers';
 import { seedAttendance, type AttendanceSeed } from './gv-diem-danh-seed';
 
 test.skip(!PASSWORD, 'Cần SEED_PASSWORD.');
@@ -87,6 +87,32 @@ test('GV-10: giáo viên thấy lớp của mình (sĩ số, buổi tiếp theo)
   await expect(card).toContainText('Giáo viên');
   await expect(card).toContainText(/Đang học|Chưa khai giảng/);
   await expect(page.locator(link(otherClass))).toHaveCount(0);
+  await expectAccessible(page);
+});
+
+test('GV2-05: tìm ở máy chủ không ra lớp lạ; máy tính có Kanban chỉ xem theo trạng thái lớp', async ({
+  page,
+}) => {
+  await loginStaff(page, 'gv.cs5');
+  await expect(page).toHaveURL(/\/gv$/);
+  await page.goto('/gv/lop');
+  await expect(page.locator(link(myClass))).toBeVisible();
+  await page.getByPlaceholder('Tìm mã lớp, tên lớp…').fill('khong-co-lop-nay');
+  await expect(page.locator(link(myClass))).toHaveCount(0);
+  await expect(page.getByText('Không có kết quả khớp bộ lọc')).toBeVisible();
+  await page.getByRole('button', { name: 'Xoá bộ lọc' }).click();
+  await expect(page.locator(link(myClass))).toBeVisible();
+  const views = page.getByRole('group', { name: 'Kiểu xem' });
+  if (isPhone(page)) {
+    await expect(views.getByRole('button', { name: 'Kanban' })).toHaveCount(0);
+    return;
+  }
+  await views.getByRole('button', { name: 'Kanban' }).click();
+  const column = page
+    .getByRole('region', { name: /^(Đang học|Chưa khai giảng): \d+ thẻ$/ })
+    .filter({ has: page.locator(link(myClass)) });
+  await expect(column).toBeVisible();
+  await expect(page.getByRole('button', { name: /^Chuyển giai đoạn/ })).toHaveCount(0);
   await expectAccessible(page);
 });
 
