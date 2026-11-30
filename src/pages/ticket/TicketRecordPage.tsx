@@ -31,7 +31,7 @@ import { ScheduleTaskDialog } from '../phieu/ScheduleTaskDialog';
 import { createTicketTask, useTaskFields } from '../phieu/useTaskCreate';
 import { TASK_STATUS_LABEL, TASK_TYPE_LABEL } from '../phieu/taskLabels';
 import { groupsOf, subgroupsOf } from './ticketCreate';
-import { statusDialogSpec } from './statusDialog';
+import { statusBanner, statusDialogSpec } from './statusDialog';
 import { taskFeatureOffMessage } from '../phieu/taskFeature';
 import { ticketTimeline } from './ticketTimeline';
 import {
@@ -55,6 +55,8 @@ export function TicketRecordPage() {
   const supabase = useDb();
   const access = useAccess();
   const warnPercent = useIntSetting('as_sla_warn_percent');
+  const reopenDays = useIntSetting('complaint_reopen_max_days');
+  const closeWaitDays = useIntSetting('as_close_wait_days');
   const toast = useToast();
   const queryClient = useQueryClient();
   const catalogs = useLeadCatalogs();
@@ -93,8 +95,13 @@ export function TicketRecordPage() {
   useCrumbTail(ticket?.code ?? '');
   const statusName = (code: string | null) => catalogs.name('TICKET_STATUS', code) ?? code ?? '';
   const steps: StageStep[] = useMemo(
-    () => catalogs.options('TICKET_STATUS').map((o) => ({ code: o.value, label: o.label })),
-    [catalogs],
+    () =>
+      catalogs
+        .options('TICKET_STATUS')
+        // Canvas CSN-03: Huỷ là nhánh khác (ghi ở dòng chú), không nằm trên thanh; ticket đã huỷ vẫn hiện bước của nó.
+        .filter((o) => o.value !== 'DA_HUY' || record.data?.ticket.status_code === 'DA_HUY')
+        .map((o) => ({ code: o.value, label: o.label })),
+    [catalogs, record.data],
   );
   const entries = useMemo(
     () => ticketTimeline(record.data?.events ?? [], statusName),
@@ -105,7 +112,11 @@ export function TicketRecordPage() {
   if (record.isPending) return <Spinner label="Đang tải ticket…" />;
   if (record.isError || !ticket)
     return (
-      <QueryErrorView error={record.error} subject="ticket" onRetry={() => void record.refetch()} />
+      <QueryErrorView
+        error={record.error}
+        subject="ticket này"
+        onRetry={() => void record.refetch()}
+      />
     );
 
   const canEdit = access.can('TICKET', 'SUA');
@@ -119,6 +130,8 @@ export function TicketRecordPage() {
     ticketType: ticket.ticket_type,
     businessType: ticket.business_type,
     customerCancel,
+    closedAt: ticket.closed_at,
+    reopenDays: reopenDays ?? null,
   });
   const needNote = dialogSpec.noteRequired;
   const satisfactionValue = Number(satisfaction);
@@ -406,6 +419,7 @@ export function TicketRecordPage() {
           onSelect: onStage,
         }}
         stageShowCode={false}
+        stageNote="Nhánh khác: Huỷ (kèm lý do). Ticket không tự đóng."
         aside={
           <Chatter
             entries={entries}
@@ -421,6 +435,11 @@ export function TicketRecordPage() {
           />
         }
       >
+        {statusBanner(ticket, closeWaitDays, reopenDays) && (
+          <div className="mb-4">
+            <Alert tone="info">{statusBanner(ticket, closeWaitDays, reopenDays)}</Alert>
+          </div>
+        )}
         {taskFeatureOff && ticket.business_type && !closed && (
           <div className="mb-4">
             <Alert tone="warning">{taskFeatureOff}</Alert>
@@ -428,14 +447,29 @@ export function TicketRecordPage() {
         )}
         <div className="grid grid-cols-1 gap-x-10 gap-y-6 lg:grid-cols-2">
           <DetailSection title="Tiếp nhận">
-            <DetailField label="Mã" mode="view" value={ticket.code} />
-            <DetailField label="Loại" mode="view" value={TYPE_NAME[ticket.ticket_type]} />
+            <DetailField
+              label="Mã"
+              hint="Cấp tự động, không sửa được."
+              mode="view"
+              value={ticket.code}
+            />
+            <DetailField
+              label="Loại"
+              hint="Đổi loại khi tiếp nhận được, có ghi nhật ký."
+              mode="view"
+              value={TYPE_NAME[ticket.ticket_type]}
+            />
             <DetailField label="Tiêu đề" mode="view" value={ticket.title} />
-            <DetailField label="Người gửi" mode="view" value={ticket.sender_name ?? ''} />
             <DetailField
               label="Kênh"
               mode="view"
               value={catalogs.name('TICKET_CHANNEL', ticket.channel_code) ?? ticket.channel_code}
+            />
+            <DetailField
+              label="Người gửi"
+              hint="Nhân viên tạo hộ vẫn ghi người gửi thật."
+              mode="view"
+              value={ticket.sender_name ?? ''}
             />
             <DetailField
               label="Cơ sở"
@@ -448,6 +482,7 @@ export function TicketRecordPage() {
               <DetailField
                 label="Tính chất"
                 mode="view"
+                hint="Tự theo nhóm con. Đổi nhóm con khi tiếp nhận thì tính chất đổi theo, có ghi nhật ký."
                 value={ticket.nature_code === 'HO_TRO' ? 'Cần hỗ trợ' : 'Phản ánh'}
               />
             )}
@@ -462,10 +497,16 @@ export function TicketRecordPage() {
           <DetailSection title="Xử lý">
             <DetailField
               label="Đội"
+              hint="Bắt buộc từ bước Đã giao."
               mode="view"
-              value={catalogs.name('TICKET_TEAM', ticket.team_code) ?? ''}
+              value={catalogs.name('TICKET_TEAM', ticket.team_code) ?? 'Chưa chọn'}
             />
-            <DetailField label="Người phụ trách" mode="view" value={ticket.assignee_name ?? ''} />
+            <DetailField
+              label="Người phụ trách"
+              hint="Bắt buộc từ bước Đã giao."
+              mode="view"
+              value={ticket.assignee_name ?? 'Chưa giao'}
+            />
             <DetailField
               label="Mức độ"
               hint="Đổi mức độ thì hạn tính lại từ lúc tạo."
@@ -478,7 +519,9 @@ export function TicketRecordPage() {
               value={
                 ticket.first_response_at
                   ? `Đã phản hồi ${formatDateTime(ticket.first_response_at)}`
-                  : formatDateTime(ticket.response_due_at)
+                  : ticket.response_due_at
+                    ? `Hạn phản hồi ${formatDateTime(ticket.response_due_at)}`
+                    : ''
               }
             />
             <DetailField
@@ -490,11 +533,20 @@ export function TicketRecordPage() {
               }
               mode="view"
               value={
-                <>
-                  {formatDateTime(ticket.resolve_due_at)}{' '}
-                  {ticket.sla_state === 'QUA_HAN' && <Tag>Quá hạn</Tag>}
-                  {ticket.sla_state === 'SAP_QUA_HAN' && <Tag>Sắp quá hạn</Tag>}
-                </>
+                ticket.resolved_at ? (
+                  `Xử lý xong ${formatDateTime(ticket.resolved_at)}`
+                ) : ticket.resolve_due_at ? (
+                  // Canvas CSN-03: «Hạn …», «Sắp quá hạn · …», «Quá hạn …».
+                  ticket.sla_state === 'QUA_HAN' ? (
+                    <Tag tone="danger">Quá hạn {formatDateTime(ticket.resolve_due_at)}</Tag>
+                  ) : ticket.sla_state === 'SAP_QUA_HAN' ? (
+                    <Tag tone="warning">Sắp quá hạn · {formatDateTime(ticket.resolve_due_at)}</Tag>
+                  ) : (
+                    `Hạn ${formatDateTime(ticket.resolve_due_at)}`
+                  )
+                ) : (
+                  ''
+                )
               }
             />
             <DetailField label="Kết quả" mode="view" value={ticket.resolution ?? ''} />
@@ -505,7 +557,7 @@ export function TicketRecordPage() {
         </div>
         {ticket.ticket_type === 'KN' && (
           <div className="mt-6">
-            <DetailSection title="Riêng khiếu nại">
+            <DetailSection title="Riêng Khiếu nại">
               <DetailField
                 label="Mức nâng cấp"
                 mode="view"
@@ -536,7 +588,7 @@ export function TicketRecordPage() {
               <DetailField label="Bồi hoàn" mode="view" value={ticket.compensation_note ?? ''} />
               <DetailField
                 label="Mức hài lòng 1–5"
-                hint="bắt buộc khi đóng"
+                hint="Bắt buộc khi đóng khiếu nại."
                 mode="view"
                 value={ticket.satisfaction ?? ''}
               />
@@ -567,7 +619,9 @@ export function TicketRecordPage() {
         )}
         {(record.data?.children.length ?? 0) > 0 && (
           <div className="mt-6">
-            <DetailSection title={`Ticket liên quan (${record.data?.children.length ?? 0})`}>
+            <DetailSection
+              title={`Ticket đề nghị liên quan (${record.data?.children.length ?? 0})`}
+            >
               <ul className="flex flex-col gap-1">
                 {record.data?.children.map((c) => (
                   <li key={c.id}>
@@ -848,6 +902,7 @@ export function TicketRecordPage() {
         title={dialogSpec.title ?? `Chuyển sang «${statusName(target)}»`}
         subtitle={ticket.code}
         confirmLabel={dialogSpec.confirmLabel}
+        cancelLabel="Quay lại"
         canSubmit={canSubmit}
         busy={busy}
         error={error}
@@ -863,19 +918,27 @@ export function TicketRecordPage() {
           />
         )}
         {needSatisfaction && (
-          <label className="flex flex-col gap-1">
-            <span className="text-caption font-semibold text-fg-label">
-              Mức hài lòng của phụ huynh (1 đến 5) *
+          // CSN04_dong_khieu_nai: 5 nút 1–5 thay ô nhập số.
+          <fieldset className="flex flex-col gap-1">
+            <legend className="text-caption font-semibold text-fg-label">
+              Mức độ hài lòng của phụ huynh *
+            </legend>
+            <div className="flex gap-2">
+              {['1', '2', '3', '4', '5'].map((v) => (
+                <Button
+                  key={v}
+                  variant={satisfaction === v ? 'primary' : 'secondary'}
+                  aria-pressed={satisfaction === v}
+                  onClick={() => setSatisfaction(v)}
+                >
+                  {v}
+                </Button>
+              ))}
+            </div>
+            <span className="text-caption text-fg-muted">
+              1 là rất không hài lòng, 5 là rất hài lòng. Bắt buộc khi đóng khiếu nại.
             </span>
-            <input
-              type="number"
-              min={1}
-              max={5}
-              value={satisfaction}
-              onChange={(e) => setSatisfaction(e.target.value)}
-              className={INPUT_CLASS}
-            />
-          </label>
+          </fieldset>
         )}
         <TextAreaField
           label={dialogSpec.noteLabel}

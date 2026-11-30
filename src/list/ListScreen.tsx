@@ -110,7 +110,9 @@ export function ListScreen<Row>({
   bulk?: ReactNode;
   kanban?: ReactNode;
   calendar?: ReactNode;
-  emptyMessage?: { title: string; hint: string } | undefined;
+  emptyMessage?:
+    | { title: string; hint: string; action?: { label: string; onClick: () => void } | undefined }
+    | undefined;
   /**
    * Group By ở máy chủ: cây nhóm do màn dựng từ số đếm của máy chủ (nhóm lá tải dòng khi mở). Có thì khung không tự nhóm
    * `rows` ở trình duyệt, mọi nhóm đóng tới khi mở; `rows` chỉ là các dòng đã tải (để chọn tất cả).
@@ -567,6 +569,10 @@ export function ListScreen<Row>({
               actions={
                 chips.length > 0 ? (
                   <Button onClick={() => onStateChange(clearFilters(state))}>Xoá bộ lọc</Button>
+                ) : !parent && emptyMessage?.action ? (
+                  <Button variant="primary" onClick={emptyMessage.action.onClick}>
+                    {emptyMessage.action.label}
+                  </Button>
                 ) : undefined
               }
             >

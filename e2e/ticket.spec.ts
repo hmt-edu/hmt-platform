@@ -54,8 +54,8 @@ test.beforeAll(async ({}, testInfo) => {
 async function openCreate(page: Page, account: string) {
   await enterAs(page, account);
   await page.goto('/crm/ticket');
-  await expect(page.getByRole('heading', { level: 1, name: 'Ticket' })).toBeVisible();
-  await page.getByRole('button', { name: 'Tạo', exact: true }).click();
+  await expect(page.getByRole('heading', { level: 1, name: 'Tất cả ticket' })).toBeVisible();
+  await page.getByRole('button', { name: 'Tạo ticket', exact: true }).click();
   await expect(page).toHaveURL(/\/crm\/ticket\/moi$/);
 }
 
@@ -98,7 +98,7 @@ test('Chi tiết: thêm ghi chú; Đã xử lý cần kết quả; huỷ cần l
   await (
     isPhone(page)
       ? page
-          .getByRole('list', { name: 'Ticket' })
+          .getByRole('list', { name: 'Tất cả ticket' })
           .getByRole('listitem')
           .filter({ hasText: title })
           .first()
