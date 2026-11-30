@@ -1,5 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import {
+  categoryPath,
+  scopeText,
   creatableCategories,
   groupsOf,
   natureText,
@@ -81,5 +83,19 @@ describe('GV-14 ticketLogic', () => {
       { code: 'GV_01', name: 'Học sinh' },
       { code: 'GV_02', name: 'Phụ huynh' },
     ]);
+  });
+});
+
+describe('bảng Hỗ trợ GV2-06', () => {
+  it('dòng Nhóm › Nhóm con, bỏ phần trống', () => {
+    expect(categoryPath({ group_name: 'Học sinh', category_name: 'Nghỉ nhiều' })).toBe(
+      'Học sinh › Nghỉ nhiều',
+    );
+    expect(categoryPath({ group_name: null, category_name: 'Khác' })).toBe('Khác');
+    expect(categoryPath({ group_name: null, category_name: null })).toBeNull();
+  });
+  it('Lớp · Học sinh', () => {
+    expect(scopeText({ class_code: 'K09', student_name: 'An' })).toBe('K09 · An');
+    expect(scopeText({ class_code: null, student_name: null })).toBeNull();
   });
 });
