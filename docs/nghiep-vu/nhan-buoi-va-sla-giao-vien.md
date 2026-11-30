@@ -1,4 +1,4 @@
-# Nhãn buổi và SLA giáo viên (B-29-01, migration 721–724; B-30-02, migration 732–733; B-30-05, migration 736–737)
+# Nhãn buổi và SLA giáo viên (B-29-01, migration 721–724; B-30-02, migration 732–733; B-30-05, migration 736–737; B-30-07, migration 743)
 
 Nguồn: BA Cổng Giáo viên bản 1 (anh Trường OK 29/11/2026), mục 2 (trạng thái và nhãn), mục 3 (SLA), mục 11 (đồng bộ CRM).
 Nhãn không phải trạng thái: 5 trạng thái buổi giữ nguyên.
@@ -10,7 +10,7 @@ Nhãn không phải trạng thái: 5 trạng thái buổi giữ nguyên.
 | `teacher_attendance_due_minutes` | 15 | phút | nhãn «Chưa điểm danh» |
 | `teacher_attendance_remind_minutes` | 10 | phút | `app.teacher_reminders` (nhắc điểm danh) |
 | `teacher_complete_remind_hours` | 2 | giờ | `app.teacher_reminders` (nhắc hoàn tất) |
-| `teacher_parent_send_due_hours` | 12 | giờ | nhãn «Chưa gửi PH» |
+| `teacher_parent_send_due_hours` | 12 | giờ | nhãn «Chưa xuất báo cáo lớp» |
 | `teacher_late_homework_due` | 1 | buổi | nhãn «BTVN treo» |
 
 `teacher_session_complete_hours` (8 giờ) giữ nguyên.
@@ -41,7 +41,7 @@ Nhãn không phải trạng thái: 5 trạng thái buổi giữ nguyên.
 | `THIEU_NHAN_XET` | Thiếu nhận xét | warning | Done hàng loạt còn thiếu (R-GIO-12) |
 | `LECH_DIEM_DANH` | Lệch điểm danh | warning | chưa Done, hai cột đều có mà khác (R-DD-06) |
 | `DA_XUAT_BAO_CAO_LOP` | Đã xuất báo cáo lớp | neutral | buổi đã xuất báo cáo lớp (cờ mức buổi `app.session_class_report`, mig 731) |
-| `CHUA_GUI_PH` | Chưa gửi PH | danger | Đã chốt hoặc Done, quá `teacher_parent_send_due_hours` sau giờ kết thúc mà buổi chưa xuất báo cáo lớp |
+| `CHUA_GUI_PH` | Chưa xuất báo cáo lớp (mig 743; mã giữ nguyên) | danger | Đã chốt hoặc Done, quá `teacher_parent_send_due_hours` sau giờ kết thúc mà buổi chưa xuất báo cáo lớp |
 | `BTVN_TREO` | BTVN treo n bài | warning | Đã chốt hoặc Done, có bài Nộp sau chấm ở buổi này quá hạn cập nhật (R-GV-16), chỉ tính em còn trong lớp ở buổi sau; không chặn Done |
 | `CHUA_CHOT_DS` | Chưa chốt danh sách | danger | tới giờ học mà vẫn Nháp |
 | `CHUA_DIEM_DANH` | Chưa điểm danh | danger | quá hạn điểm danh (từ giờ bắt đầu, hoặc từ lúc chốt nếu chốt muộn) |

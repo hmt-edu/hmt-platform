@@ -243,6 +243,7 @@ select pg_temp.vhall(1, 'CO_MAT');
 select is((select status_code from app.class_session where id = pg_temp.s('p', 1)), 'DONE', 'Buổi 1 Done sau khi hai cột khớp');
 select is(pg_temp.codes(pg_temp.s('p', 1)), 'CHUA_GUI_PH,TRE_HAN', 'Nhãn Done: Trễ hạn, Chưa gửi PH (quá hạn gửi mà buổi chưa xuất báo cáo lớp)');
 select ok(pg_temp.ltext(pg_temp.s('p', 1), 'TRE_HAN') ~ '^Trễ hạn [0-9.]+h$', 'Nhãn «Trễ hạn Xh»: ghi số giờ trễ');
+select is(pg_temp.ltext(pg_temp.s('p', 1), 'CHUA_GUI_PH'), 'Chưa xuất báo cáo lớp', 'Nhãn hạn báo cáo lớp ghi «Chưa xuất báo cáo lớp» (B-30-07, R-GV-16)');
 select is(pg_temp.codes(pg_temp.s('p', 1), '{"completion_late": false}'), 'CHUA_GUI_PH,DUNG_HAN', 'Nhãn «Đúng hạn»: dấu đúng hạn');
 select is(pg_temp.codes(pg_temp.s('p', 1), '{"completion_stamped_at": null, "done_missing_review": true}'), 'CHUA_GUI_PH,THIEU_NHAN_XET',
   'Nhãn «Thiếu nhận xét»: Done hàng loạt còn thiếu (R-GIO-12); Done chưa có dấu thì không Đúng/Trễ');
