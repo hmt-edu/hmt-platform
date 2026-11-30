@@ -64,6 +64,10 @@ test('GV2-03: Danh sách: máy tính là bảng, điện thoại là chip trạn
   await expect(page).toHaveURL(/\/gv$/);
   await page.goto('/gv/lich');
   await page.getByRole('button', { name: 'Danh sách', exact: true }).click();
+  // Khuôn danh sách chung K03 (GV2-03_loc_mo_rong).
+  for (const name of ['Filters', 'Group By', 'Favorites'])
+    await expect(page.getByRole('button', { name, exact: true })).toBeVisible();
+  await expect(page.getByRole('heading', { level: 1, name: 'Lịch dạy' })).toHaveCount(1);
   const scopes = page.getByRole('group', { name: 'Góc nhìn' });
   await expect(scopes.getByRole('button', { name: 'Tuần này' })).toHaveAttribute(
     'aria-pressed',
