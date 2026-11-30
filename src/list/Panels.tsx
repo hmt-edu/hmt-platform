@@ -119,15 +119,17 @@ export function QuickFilterPanel<Row>({
       <p className="px-4 pt-1 pb-2 text-caption text-fg-muted">
         Cùng nhóm là HOẶC, khác nhóm là VÀ.
       </p>
-      <button
-        type="button"
-        onClick={onAdvanced}
-        className="focus-ring tap flex min-h-11 items-center gap-2 border-t border-border px-4 text-left text-body hover:bg-hover"
-      >
-        <Icon name="config" size={16} />
-        <span className="flex-1">Lọc nâng cao…</span>
-        <Icon name="chevronRight" size={16} className="text-fg-muted" />
-      </button>
+      {config.filterFields.length > 0 && (
+        <button
+          type="button"
+          onClick={onAdvanced}
+          className="focus-ring tap flex min-h-11 items-center gap-2 border-t border-border px-4 text-left text-body hover:bg-hover"
+        >
+          <Icon name="config" size={16} />
+          <span className="flex-1">Lọc nâng cao…</span>
+          <Icon name="chevronRight" size={16} className="text-fg-muted" />
+        </button>
+      )}
     </div>
   );
 }
