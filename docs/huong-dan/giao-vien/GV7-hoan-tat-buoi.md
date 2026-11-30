@@ -37,7 +37,7 @@ checked: 2026-12-01
    [ẢNH: GV7/01]
 2. Làm các việc còn thiếu rồi bấm «Lưu». Phải lưu trang trước khi mở chấm nhận xét.
 3. Muốn xem danh sách việc còn thiếu: bấm «Kiểm và hoàn tất» (chỉ hiện sau giờ kết thúc, khi buổi chưa Done).
-   *Bạn thấy:* hộp «Hoàn tất buổi». Còn thiếu thì mỗi việc có nút «Đi tới», nút «Hoàn tất» mờ. Đủ hết thì nút «Hoàn tất» chỉ đưa bạn về Trang chủ, không đổi trạng thái buổi.
+   *Bạn thấy:* hộp «Hoàn tất buổi». Còn thiếu thì mỗi việc có nút «Đi tới», nút «Hoàn tất» mờ. Đủ hết thì nút «Hoàn tất» chỉ đưa bạn về Trang chủ, không đổi trạng thái buổi. Theo cài đặt hiện tại, nhận xét và BTVN còn dở nằm riêng ở mục «Không chặn hoàn tất», vẫn có nút «Đi tới».
    [ẢNH: GV7/02]
 4. Khi đủ điều kiện, buổi tự Done.
    *Bạn thấy:* dải «Buổi đã Done.»
