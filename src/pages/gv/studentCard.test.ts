@@ -104,8 +104,11 @@ describe('Phiếu từng em (GV2-02, R-GV-22)', () => {
     expect(g[2]!.criteria[0]!.level).toBe('Mức 5: Làm được bài khó');
   });
 
-  it('mặc định KHÔNG in TB nhóm, Điểm TB (R-GV-22); bật cờ thì in', () => {
-    const off = buildStudentCard(data(), 'a')!;
+  it('in TB nhóm, Điểm TB theo khung (anh chốt 30/11 13:47, R-GV-22); tắt cờ thì không in', () => {
+    const def = buildStudentCard(data(), 'a')!;
+    expect(def.groups[0]!.average).toBe('4,0');
+    expect(def.average).toBe('4,5');
+    const off = buildStudentCard(data(), 'a', new Date(), false)!;
     expect(off.groups.every((g) => g.average === null)).toBe(true);
     expect(off.average).toBeNull();
     expect(off.previousAverage).toBeNull();

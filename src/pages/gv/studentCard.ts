@@ -1,12 +1,12 @@
 // GV2-02 Phiếu từng em (khung GV2-02_phieu_em ảnh 1080px, GV2-02_phieu_a4_t1 A4 một trang): LÕI dựng nội dung phiếu cho phụ huynh một em, hàm thuần.
 // Luật R-GV-22: logo HMT, tên, lớp, buổi, ngày, giáo viên, điểm danh, biểu đồ radar, các tiêu chí kèm mô tả mức, BTVN buổi trước, lời nhắn, BTVN mới.
-// R-GV-22 KHÔNG liệt kê «TB nhóm», «Điểm TB» (khung có): mặc định không in (SHOW_AVERAGES), chờ anh chốt; bật thì chỉ đổi cờ này, không đổi DB.
+// (30/11 13:47 anh chốt, sửa R-GV-22) phiếu em CÓ in TB từng nhóm, Điểm TB nhận xét và radar theo khung Design (cờ SHOW_AVERAGES).
 // Dữ liệu từ app.session_export_data (migration 748). Em vắng không có phiếu (R-GV-04). Không in mã nội bộ ngoài mã lớp.
 import { GROUP_LABEL } from './review';
 import { formatScore, vnDayDate, type ExportStudent, type SessionExportData } from './classReport';
 
-/** Cờ giao diện: in TB nhóm, Điểm TB trên phiếu em (R-GV-22 chưa có; Chat hỏi anh 30/11). */
-export const SHOW_AVERAGES = false;
+/** In TB nhóm, Điểm TB trên phiếu em (anh chốt 30/11 13:47, R-GV-22). */
+export const SHOW_AVERAGES = true;
 /** Thang điểm BTVN 1 đến 5 (ràng buộc cột homework_result.score, migration 121). */
 const HOMEWORK_MAX = 5; // allow-number: thang điểm BTVN cố định 1–5 trong DB
 const GROUP_SHORT: Record<string, string> = {
