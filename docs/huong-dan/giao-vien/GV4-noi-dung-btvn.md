@@ -8,7 +8,7 @@ portals: [crm, gv]
 priority: P1
 flow: GV4
 screens: [GV-06]
-checked: 2026-11-24
+checked: 2026-11-30
 ---
 
 # Ghi nội dung buổi và giao BTVN
@@ -28,6 +28,10 @@ checked: 2026-11-24
 - Màn **không tự lưu**: phải bấm «Lưu».
 
 ## Các bước
+Trên máy tính, trang «Buổi dạy» có sẵn khối «Thiết lập chung» gồm «Nội dung buổi», «BTVN giao mới» và «Nhận xét chung cả lớp»:
+   [ẢNH: GV4/buoi-day]
+(Ảnh là buổi đã Done nên các ô chỉ xem.) Các bước dưới đây là trang riêng «Nội dung buổi và BTVN».
+
 1. Ở trang «Buổi dạy», bấm «Mở» ở bước 2.
    *Bạn thấy:* trang «Nội dung buổi và BTVN». Chưa có dòng thì có nhắc «Cần ít nhất một dòng nội dung.»
    [ẢNH: GV4/01]

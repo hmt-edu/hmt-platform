@@ -8,7 +8,7 @@ portals: [crm, gv]
 priority: P1
 flow: GV6
 screens: [GV-08]
-checked: 2026-11-24
+checked: 2026-11-30
 ---
 
 # Chấm BTVN của buổi trước
@@ -34,7 +34,7 @@ checked: 2026-11-24
    [ẢNH: GV6/01]
 2. Bấm «Mở», chọn trạng thái cho từng em.
    [ẢNH: GV6/02]
-   (Ảnh là buổi đầu của lớp: «Lớp chưa có buổi trước nên không có BTVN để chấm. Bước này tự bỏ qua, không chặn Hoàn thành…». Buổi có BTVN trước thì màn hiện danh sách em để chọn trạng thái; ảnh bước chọn chưa chụp được vì lớp mẫu chưa có buổi như vậy [CHƯA CHỤP: cần buổi 2 có BTVN buổi 1].)
+   (Ảnh là buổi đã Done của lớp mẫu nên chỉ xem: mỗi em có năm trạng thái; em vắng buổi giao bài được đặt sẵn «Không áp dụng».)
 3. Với em «Đã chấm», chọn điểm 1–5; thêm ghi chú nếu cần.
 4. Bấm lưu.
    *Bạn thấy:* «Đã lưu chấm BTVN».
