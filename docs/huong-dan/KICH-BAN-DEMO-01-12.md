@@ -1,8 +1,8 @@
 # Kịch bản demo 01/12 (đọc khoảng 10 phút)
 
-Địa chỉ: `https://hmt-staging.pages.dev`. Bản đối chiếu: main `efe10560` (đã triển khai staging trưa 30/11).
+Địa chỉ: `https://hmt-staging.pages.dev`. Bản đối chiếu: main `ea989e09` (đã triển khai staging trưa 30/11).
 
-> **Chưa bấm thử trên staging.** Kịch bản soạn từ mã và các bài trong `docs/huong-dan/`. Tối 30/11 cần có người đi thử một lượt bằng đúng tài khoản sẽ dùng.
+> **Các bước bấm chưa được thử trên staging.** Kịch bản soạn từ mã và các bài trong `docs/huong-dan/`. Trưa 30/11 mới mở xem (không ghi dữ liệu) các màn Điểm danh, Buổi học, hồ sơ học sinh, hồ sơ phụ huynh, Ticket: xem mục «Ảnh các màn». Tối 30/11 cần có người đi thử một lượt bằng đúng tài khoản sẽ dùng.
 
 ## Trước buổi demo
 
@@ -100,20 +100,29 @@ Nhớ bấm «Lưu» trước khi rời màn.
 | 1 | Đào tạo → Buổi học | Lọc hôm nay, mở một buổi | Hai cột điểm danh: trung tâm và giáo viên (chính thức) |
 | 2 | Bản ghi buổi Nháp | «Chốt danh sách», xác nhận | Buổi «Đã chốt», có danh sách em |
 | 3 | Đào tạo → Điểm danh | «Hôm nay», lọc nhanh «Chưa vào lớp» | Em cần gọi ngay |
-| 4 | Cùng màn | «Liên hệ phụ huynh»: chọn lý do, ghi chú, «Lưu» | Ghi nhận liên hệ |
-| 5 | Cùng màn | Bấm trạng thái ở cột «Vận hành»; xem cột «Lệch» | Lệch được đánh dấu; cột giáo viên quyết định |
+| 4 | Cùng màn, cuộn bảng sang phải | Cột «Lý do liên hệ»: chọn lý do; cột «Ghi chú»: gõ; «Lưu cả ghi chú» (hoặc «Lưu cả lý do») | Báo «Đã ghi liên hệ phụ huynh» |
+| 5 | Cùng màn | Bấm «Có», «Muộn», «Phép» hoặc «Vắng» ở cột «Vận hành» (bấm là lưu); xem cột «Lệch» | Lệch được đánh dấu; cột giáo viên quyết định |
 | 6 | Đào tạo → Lịch tuần cơ sở | Đổi xem theo phòng, giáo viên | Thấy lịch; trùng chỉ cảnh báo |
 
 **Không bấm:** huỷ buổi, dời buổi (đổi lịch của cả lớp).
 
+## Ảnh các màn và điều cần biết trước khi demo (D-30-08, trưa 30/11)
+
+Ảnh nằm ngoài repo, trong `ANH-HUONG-DAN/d-30-08/` (tên `<vai>-<màn>.png`). Chụp lại: `scripts/huong-dan/demo-01-12.mjs`. Ảnh chụp bằng tài khoản thử cùng vai (`cskh.cs5` cho CSKH và Vận hành, `truongcs.cs5` cho Quản lý đào tạo), **không phải** tài khoản tập của buổi demo, nên dữ liệu «của tôi» và bộ dữ liệu mẫu có thể khác.
+
+- **Buổi học:** cột «Nhãn» và «Báo cáo lớp» không nằm trong các cột hiện mặc định. Trước khi demo, mỗi trình duyệt dùng để demo bấm «Cột», tích hai cột này (máy nhớ cho lần sau). Lúc chụp, trong 4 buổi hôm nay của CS5 chỉ buổi 08:00 có nhãn («Chưa điểm danh», «Còn thiếu…»); ba buổi còn lại trống.
+- **Điểm danh:** màn rộng 1440 chỉ thấy tới cột «Vận hành»; các cột «Lệch», «Lý do liên hệ», «Ghi chú», «Phụ trách» phải cuộn ngang. Lúc chụp chưa em nào được điểm danh nên chưa có dòng «Lệch».
+- **Hồ sơ:** dùng em `HS000009` (CS5, có lớp, buổi kế tiếp, cảnh báo sắp hết giờ) và phụ huynh số `0996000101` (`PH000021`). Có bản trùng tên ở CS1 (`HS000001`, `PH000001`) gần như trống: tìm theo mã hoặc số điện thoại, đừng tìm theo tên.
+- **Ticket:** danh sách còn nhiều ticket thử cũ (tiêu đề bắt đầu «HD-», «RS kiểm», «Thử HD»). Lọc hoặc tìm theo «[MẪU]» khi trình bày. Mới xem phía CRM; trang Hỗ trợ của cổng Giáo viên chưa chụp.
+
 ## Màn đã lên staging và chưa lên (đối chiếu main trưa 30/11)
 
-**Đã lên:** các màn trong bảng trên. Phía cổng Giáo viên: Lịch dạy, Buổi dạy một trang (đợt 1), Lớp học, Hỗ trợ, Báo cáo giờ dạy.
+**Đã lên:** các màn trong bảng trên; màn Điểm danh CRM kiểu mới (#921); thẻ «Yêu cầu sửa sau Done» ở trang Buổi học CRM (#934, chưa mở xem); hồ sơ phụ huynh, học sinh chia khối hai cột (#927) và hồ sơ học sinh không còn hàng «Làm nhanh» (#920); nhãn «Chưa xuất báo cáo lớp» (#924). Phía cổng Giáo viên: Lịch dạy, Buổi dạy một trang (đợt 1), Lớp học, Hỗ trợ, Báo cáo giờ dạy.
 
 **Chưa lên, đừng giới thiệu là đã có:**
-- Cổng Giáo viên: Trang chủ; Báo cáo đủ 5 nhóm (mới có hàm đọc cho một phần); Chi tiết lớp kiểu mới (hàm đọc đang chờ gộp, #930); báo cáo lớp một ảnh dài theo mẫu mới; Sửa sau Done; thứ hạng bài kiểm tra.
-- Đang chờ gộp lúc soạn: #928 (sửa màn Buổi dạy, gồm điện thoại), #924 (đổi chữ nhãn «Chưa gửi PH»), #921 và #922 (màn Điểm danh CRM), #927 và #929 (hồ sơ phụ huynh, học sinh), #920 (bỏ hàng «Làm nhanh»). Nếu các PR này gộp trước buổi demo, kiểm lại các bước chạm tới.
-- Nhãn «Chưa gửi PH» còn hiện trên staging cho tới khi #924 lên: nghĩa là chưa xuất báo cáo lớp.
+
+- Cổng Giáo viên: Trang chủ; Báo cáo đủ 5 nhóm (mới có hàm đọc cho một phần); Chi tiết lớp kiểu mới (mới có hàm đọc, #930); báo cáo lớp một ảnh dài theo mẫu mới; thứ hạng bài kiểm tra.
+- Đang chờ gộp lúc soạn: #928 (sửa màn Buổi dạy, gồm điện thoại), #922 (ô tìm ở Điểm danh CRM), #936 (Hỗ trợ cổng Giáo viên dạng bảng), #929, #935, #939, #941 (hồ sơ phụ huynh, học sinh: khung mới, nút «Tạo ticket», «Nhu cầu», nguồn tạo), #933 (dữ liệu giả cho demo). Nếu các PR này gộp trước buổi demo, kiểm lại các bước chạm tới và chụp lại ảnh.
 
 ## Nếu gặp lỗi trong lúc demo
 
