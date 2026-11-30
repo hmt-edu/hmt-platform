@@ -67,7 +67,7 @@ const EXPORT_COLUMNS = [
   { key: 'need', label: 'Nhu cầu' },
   { key: 'source_type', label: 'Loại nguồn' },
   { key: 'source', label: 'Source' },
-  { key: 'channel', label: 'Sub-source' },
+  { key: 'channel', label: 'Channel' },
   { key: 'campaign', label: 'Chiến dịch' },
   { key: 'stage', label: 'Stage' },
   { key: 'substage', label: 'Sub-stage' },

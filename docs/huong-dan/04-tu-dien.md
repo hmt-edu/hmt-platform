@@ -10,7 +10,7 @@ portals: [crm]
 
 Dành cho nhân viên, giáo viên mới. Mỗi thuật ngữ có: **tên trên màn**, nghĩa ngắn, ví dụ, **nơi gặp** (nhóm menu trái của cổng CRM, trừ khi ghi khác). Sắp theo ABC. Ví dụ đều là dữ liệu giả.
 
-Các nhãn tiếng Anh **giữ nguyên trên màn**, không dịch: Filters, Group By, Favorites, Save to Favorites, Stage, Sub-stage, Source, Sub-source, Source type, Medium, Assign, Campaign, Time Table, Done.
+Các nhãn tiếng Anh **giữ nguyên trên màn**, không dịch: Filters, Group By, Favorites, Save to Favorites, Stage, Sub-stage, Source, Channel, Source type, Assign, Campaign, Time Table, Done.
 
 ---
 
@@ -159,11 +159,6 @@ Các nhãn tiếng Anh **giữ nguyên trên màn**, không dịch: Filters, Gro
 - **Ví dụ:** «Phụ huynh đổi ý».
 - **Nơi gặp:** khi huỷ lịch test ở cơ hội.
 
-### Medium
-- **Nghĩa:** kênh cụ thể mang lead về, nằm dưới **Source** (nguồn).
-- **Ví dụ:** nguồn Facebook Ads, kênh biểu mẫu trang đích.
-- **Nơi gặp:** lead, cơ hội, báo cáo nguồn.
-
 ### Nháp
 - **Nghĩa:** trạng thái bản ghi **đã lưu nhưng chưa trình**; còn sửa được. Huỷ bằng cách đổi trạng thái, không xoá.
 - **Ví dụ:** đơn mới lưu chưa gửi duyệt.
@@ -194,8 +189,8 @@ Các nhãn tiếng Anh **giữ nguyên trên màn**, không dịch: Filters, Gro
 - **Ví dụ:** dừng học, giữ số dư để đăng ký môn khác.
 - **Nơi gặp:** hồ sơ phụ huynh, «Kế toán».
 
-### Source / Source type / Sub-source
-- **Nghĩa:** nơi lead đến từ đâu: **Source type** (loại nguồn: Marketing, Telemarketing, Event, Ban Giám Đốc) → **Source** (nguồn) → **Medium** (kênh). Chọn nguồn có kênh thì bắt buộc chọn kênh.
+### Source / Source type / Channel
+- **Nghĩa:** nơi lead đến từ đâu: **Source type** (loại nguồn: Marketing, Telemarketing, Event, Ban Giám Đốc) → **Source** (nguồn) → **Channel** (kênh). Chọn Source type trước, ô Source chỉ hiện nguồn thuộc loại đó; Source có Channel thì bắt buộc chọn; đổi ô trên thì ô dưới bị xoá.
 - **Ví dụ:** Marketing → Facebook Ads → biểu mẫu.
 - **Nơi gặp:** lead, cơ hội, «Cấu hình».
 

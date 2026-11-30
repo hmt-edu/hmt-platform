@@ -316,10 +316,12 @@ test('Tạo lead: ô bắt buộc báo tại ô; tạo xong về trang Lead; SĐ
     'data-required-empty',
     'true',
   );
-  await expect(page.getByRole('combobox', { name: 'Source', exact: true })).toHaveAttribute(
+  await expect(page.getByRole('combobox', { name: 'Source type', exact: true })).toHaveAttribute(
     'data-required-empty',
     'true',
   );
+  // Chưa chọn Source type thì ô Source khoá (Source type → Source → Channel phụ thuộc nhau).
+  await expect(page.getByRole('combobox', { name: 'Source', exact: true })).toBeDisabled();
   await page.getByRole('button', { name: 'Lưu', exact: true }).click();
   await expect(page.getByText('Nhập họ tên phụ huynh.')).toBeVisible();
   await expect(page.getByText('Chọn source.')).toBeVisible();
@@ -335,6 +337,11 @@ test('Tạo lead: ô bắt buộc báo tại ô; tạo xong về trang Lead; SĐ
   const fill = async (name: string) => {
     await page.getByLabel('Họ tên', { exact: true }).fill(name);
     await page.getByLabel('Số điện thoại', { exact: true }).fill(phone);
+    await pickOption(
+      page,
+      page.getByRole('combobox', { name: 'Source type', exact: true }),
+      'Marketing',
+    );
     await pickOption(page, page.getByRole('combobox', { name: 'Source', exact: true }), 'Website');
   };
   const first = `Chị ${setup.mark} tạo ${Date.now().toString(36).slice(-4).toUpperCase()}`;

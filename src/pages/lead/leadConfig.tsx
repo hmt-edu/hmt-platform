@@ -69,7 +69,7 @@ export function buildLeadConfig(
       {
         key: 'medium',
         defaultVisible: false,
-        label: 'Medium',
+        label: 'Channel',
         render: (r) =>
           r.channel_code ? (
             (catalogs.name('SOURCE_CHANNEL', r.channel_code) ?? r.channel_code)
@@ -177,7 +177,7 @@ export function buildLeadConfig(
       { key: 'source', label: 'Source', type: 'multi', options: catalogs.options('SOURCE') },
       {
         key: 'channel',
-        label: 'Sub-source',
+        label: 'Channel',
         type: 'multi',
         // Q-127: bộ lọc liệt kê cả kênh đã Ngừng, kèm nhãn (ngừng), để lọc dữ liệu cũ.
         options: catalogs.filterOptions('SOURCE_CHANNEL'),

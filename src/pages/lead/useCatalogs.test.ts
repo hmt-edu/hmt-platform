@@ -5,6 +5,7 @@ import {
   childOptions,
   filterOptions,
   optionsAppliesTo,
+  usableSources,
   type CatalogItem,
 } from './useCatalogs';
 
@@ -153,5 +154,23 @@ describe('mọi mã danh mục viết trong màn dùng useLeadCatalogs đều đ
   });
   it('không mã nào thiếu trong CATALOGS (thiếu thì ô chọn rỗng, không chuyển được L5)', () => {
     expect([...used].filter((code) => !CATALOGS.includes(code))).toEqual([]);
+  });
+});
+
+describe('Source chọn được theo Source type (A-30-25)', () => {
+  const tree = [
+    item('t1', 'SOURCE_TYPE', 'MK', null),
+    item('t2', 'SOURCE_TYPE', 'CU', null, false),
+    item('n1', 'SOURCE', 'WEB', 't1'),
+    item('n2', 'SOURCE', 'NGUON_CU', 't2'),
+  ];
+  it('Source của loại đã Ngừng không chọn được; mỗi loại chỉ ra Source của mình', () => {
+    const catalogs = {
+      options: (catalog: string) => activeOptions(tree, catalog),
+      childrenOf: (catalog: string, parent: string, code: string | null | undefined) =>
+        childOptions(tree, catalog, parent, code),
+    };
+    expect(values(usableSources(catalogs))).toEqual(['WEB']);
+    expect(values(childOptions(tree, 'SOURCE', 'SOURCE_TYPE', 'MK'))).toEqual(['WEB']);
   });
 });

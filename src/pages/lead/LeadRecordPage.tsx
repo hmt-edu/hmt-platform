@@ -220,7 +220,13 @@ function LeadRecordView({ record }: { record: LeadRecord | null }) {
     draft.source_code,
     record?.channel_code,
   );
-  const sourceOptions = catalogs.options('SOURCE', record?.source_code);
+  const sourceTypeOptions = catalogs.options('SOURCE_TYPE', record?.source_type_code);
+  const sourceOptions = catalogs.childrenOf(
+    'SOURCE',
+    'SOURCE_TYPE',
+    draft.source_type_code,
+    record?.source_code,
+  );
   const wardOptions = catalogs.childrenOf('WARD', 'PROVINCE', draft.province_code);
 
   // ---- Lưu ----
@@ -491,11 +497,6 @@ function LeadRecordView({ record }: { record: LeadRecord | null }) {
       }
     />
   );
-
-  const sourceView = [
-    catalogs.name('SOURCE', view.source_code),
-    catalogs.name('SOURCE_TYPE', catalogs.parentCode('SOURCE', view.source_code, 'SOURCE_TYPE')),
-  ];
 
   return (
     <>
@@ -1015,19 +1016,31 @@ function LeadRecordView({ record }: { record: LeadRecord | null }) {
                     </dl>
                     <dl className="flex flex-col">
                       <DetailField
+                        label="Source type"
+                        required
+                        mode={mode}
+                        value={catalogs.name('SOURCE_TYPE', view.source_type_code) ?? ''}
+                        error={errors.source_type_code ?? null}
+                        editor={
+                          <OptionalSelect
+                            label="Source type"
+                            value={draft.source_type_code}
+                            onChange={(v) => {
+                              set('source_type_code', v);
+                              setDraft((d) => ({ ...d, source_code: '', channel_code: '' }));
+                            }}
+                            options={sourceTypeOptions}
+                            placeholder="Chọn source type"
+                            invalid={Boolean(errors.source_type_code)}
+                            requiredEmpty={emptyRequired('source_type_code')}
+                          />
+                        }
+                      />
+                      <DetailField
                         label="Source"
                         required
                         mode={mode}
-                        value={
-                          <>
-                            {sourceView[0]}
-                            {sourceView[1] && (
-                              <span className="ml-1.5 text-caption text-fg-muted">
-                                ({sourceView[1]})
-                              </span>
-                            )}
-                          </>
-                        }
+                        value={catalogs.name('SOURCE', view.source_code) ?? ''}
                         error={errors.source_code ?? null}
                         editor={
                           <OptionalSelect
@@ -1037,26 +1050,31 @@ function LeadRecordView({ record }: { record: LeadRecord | null }) {
                               setDraft((d) => ({ ...d, source_code: v, channel_code: '' }))
                             }
                             options={sourceOptions}
-                            placeholder="Chọn source"
+                            placeholder={
+                              draft.source_type_code === ''
+                                ? 'Chọn source type trước'
+                                : 'Chọn source'
+                            }
+                            disabled={draft.source_type_code === ''}
                             invalid={Boolean(errors.source_code)}
                             requiredEmpty={emptyRequired('source_code')}
                           />
                         }
                       />
                       <DetailField
-                        label="Sub-source"
+                        label="Channel"
                         required={channelOptions.length > 0}
                         mode={mode}
                         value={catalogs.name('SOURCE_CHANNEL', view.channel_code) ?? ''}
                         error={errors.channel_code ?? null}
                         editor={
                           <OptionalSelect
-                            label="Sub-source"
+                            label="Channel"
                             value={draft.channel_code}
                             onChange={(v) => set('channel_code', v)}
                             options={channelOptions}
                             placeholder={
-                              draft.source_code === '' ? 'Chọn source trước' : 'Chọn sub-source'
+                              draft.source_code === '' ? 'Chọn source trước' : 'Chọn channel'
                             }
                             disabled={channelOptions.length === 0}
                             invalid={Boolean(errors.channel_code)}

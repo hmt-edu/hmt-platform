@@ -424,8 +424,8 @@ export function OpportunityCreatePage() {
               disabled: draft.source_type_code === '',
               clear: { channel_code: '' },
             })}
-            {select('channel_code', 'Medium', channelOptions, {
-              placeholder: draft.source_code === '' ? 'Chọn source trước' : 'Chọn medium',
+            {select('channel_code', 'Channel', channelOptions, {
+              placeholder: draft.source_code === '' ? 'Chọn source trước' : 'Chọn channel',
               required: channelOptions.length > 0,
               disabled: channelOptions.length === 0,
             })}

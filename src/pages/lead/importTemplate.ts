@@ -1,5 +1,5 @@
 // D1 · File mẫu nhập lead (TS-04 bước 1): dòng đầu là tên cột đúng như bước ghép cột nhận (cột bắt buộc có dấu *), một dòng ví dụ
-// và các dòng liệt kê Source, Sub-source đang dùng (lấy từ danh mục lúc tải). Mọi dòng bắt đầu bằng [MẪU] bị bỏ qua khi nhập.
+// và các dòng liệt kê Source, Channel đang dùng (lấy từ danh mục lúc tải). Mọi dòng bắt đầu bằng [MẪU] bị bỏ qua khi nhập.
 import { toCsv } from './csv';
 import type { CsvTable } from './importCsv';
 import { IMPORT_FIELDS, type ImportField } from './importMapping';

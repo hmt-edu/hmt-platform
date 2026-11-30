@@ -3,6 +3,9 @@
 Đặc tả: `docs/design/dac-ta/P3-tuyen-sinh.md`. Luật: `docs/spec/04` mục 1 (R-CRM-01…23). Gói thiết kế: `design/hmt-p3/`.
 Kiểm thử: `supabase/tests/database/017_ts_lead_lich_hen.test.sql` (P3b1). File này cập nhật theo từng PR của P3.
 
+## Ba ô nguồn trên màn (30/11, A-30-25)
+Nhãn: Source type, Source, **Channel** (cột `channel_code`). Form tạo, sửa Lead, tạo Cơ hội và giá trị mặc định khi nhập Lead: Source type lọc Source, Source lọc Channel; đổi ô trên thì xoá ô dưới; Source có Channel thì bắt buộc chọn. Mục cha đã Ngừng thì mục con không chọn được (kể cả khi ghép nguồn từ file ở hộp nhập Lead); bản ghi cũ vẫn hiện giá trị đã lưu. Loại nguồn gửi lên hàm lấy theo Source.
+
 ## P3b1: nền, lead, lịch hẹn (migration `20261017000023` … `025`)
 
 ### Bảng

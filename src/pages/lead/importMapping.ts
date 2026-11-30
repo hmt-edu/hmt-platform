@@ -55,9 +55,9 @@ export const IMPORT_FIELDS: {
   { key: 'source', label: 'Source', required: false, aliases: ['nguon', 'source', 'nguon lead'] },
   {
     key: 'channel',
-    label: 'Sub-source',
+    label: 'Channel',
     required: false,
-    aliases: ['kenh', 'sub source', 'subsource', 'sub-source', 'kenh nguon'],
+    aliases: ['channel', 'medium', 'kenh', 'sub source', 'subsource', 'sub-source', 'kenh nguon'],
   },
   {
     key: 'need',

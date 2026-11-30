@@ -68,6 +68,7 @@ export type LeadDraft = {
   branch_id: string;
   owner_id: string;
   supporter_id: string;
+  source_type_code: string;
   source_code: string;
   channel_code: string;
   campaign_id: string;
@@ -91,6 +92,7 @@ export const BLANK_DRAFT: LeadDraft = {
   branch_id: '',
   owner_id: '',
   supporter_id: '',
+  source_type_code: '',
   source_code: '',
   channel_code: '',
   campaign_id: '',
@@ -113,6 +115,7 @@ export function toDraft(record: LeadRecord): LeadDraft {
     branch_id: record.branch_id,
     owner_id: record.owner_id,
     supporter_id: record.supporter_id ?? '',
+    source_type_code: record.source_type_code,
     source_code: record.source_code,
     channel_code: record.channel_code ?? '',
     campaign_id: record.campaign_id ?? '',
@@ -135,9 +138,10 @@ export function validateDraft(
   if (draft.student_birth_year.trim() !== '' && !YEAR.test(draft.student_birth_year.trim())) {
     errors.student_birth_year = 'Năm sinh gồm 4 chữ số.';
   }
+  if (draft.source_type_code === '') errors.source_type_code = 'Chọn source type.';
   if (draft.source_code === '') errors.source_code = 'Chọn source.';
   else if (options.channelRequired && draft.channel_code === '') {
-    errors.channel_code = 'Chọn sub-source.';
+    errors.channel_code = 'Chọn channel.';
   }
   if (options.creating) {
     if (draft.owner_id === '') errors.owner_id = 'Chọn nhân sự phụ trách.';
@@ -150,7 +154,7 @@ const blank = (value: string) => (value.trim() === '' ? null : value.trim());
 
 /**
  * Dữ liệu gửi create_lead (có cơ sở, người phụ trách) hoặc update_lead (không có hai ô này: đổi người phụ trách có hàm riêng).
- * Loại nguồn lấy từ nguồn (nguồn thuộc một loại nguồn), người dùng không chọn riêng.
+ * Loại nguồn gửi đi lấy theo nguồn (nguồn thuộc một loại nguồn); ô Source type trên màn dùng để lọc danh sách Source.
  */
 export function draftPayload(
   draft: LeadDraft,
@@ -207,9 +211,9 @@ export const LEAD_FIELD_LABELS: Record<string, string> = {
   goal: 'Mục tiêu',
   owner_id: 'Nhân sự phụ trách',
   supporter_id: 'Nhân sự hỗ trợ',
-  source_type_code: 'Loại nguồn',
+  source_type_code: 'Source type',
   source_code: 'Source',
-  channel_code: 'Sub-source',
+  channel_code: 'Channel',
   campaign_id: 'Chiến dịch',
   stage_code: 'Giai đoạn',
   substage_code: 'Sub-stage',

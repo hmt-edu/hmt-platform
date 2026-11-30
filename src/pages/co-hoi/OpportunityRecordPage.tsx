@@ -708,7 +708,7 @@ function OpportunityView({ record }: { record: OppRecord }) {
                         }
                       />
                       <DetailField
-                        label="Sub-source"
+                        label="Channel"
                         mode="view"
                         value={catalogs.name('SOURCE_CHANNEL', record.channel_code) ?? ''}
                       />
