@@ -88,3 +88,10 @@ Mục «Lớp» → mở lớp → tạo ticket (ví dụ học sinh nghỉ nhi�
 
 ## 15. Xuất nhận xét
 Ở màn chấm nhận xét có phần «Xuất nhận xét»: chọn «Định dạng» là ảnh (PNG, mỗi em một tệp) hoặc PDF khổ A4 (qua hộp thoại in, chọn Lưu thành PDF) để gửi phụ huynh.
+
+## 16. Ghim cổng giáo viên ra màn hình điện thoại
+- **Mục đích:** mở cổng giáo viên bằng một biểu tượng «HMT Giáo viên» trên màn hình điện thoại. Vẫn cần có mạng; không có thông báo đẩy.
+- **Trước khi ghim:** đăng nhập và đứng ở cổng giáo viên (ví dụ màn «Hôm nay»). Ghim lúc còn ở trang đăng nhập thì không ra «HMT Giáo viên».
+- **Android (Chrome):** bấm menu ⋮ → «Thêm vào màn hình chính» → làm theo hộp xác nhận.
+- **iPhone (Safari):** bấm nút «Chia sẻ» → «Thêm vào MH chính» → «Thêm».
+- **Kết quả mong đợi:** màn hình điện thoại có biểu tượng «HMT Giáo viên»; bấm vào thì mở cổng giáo viên. **Ảnh:** [ẢNH: gv-ghim-android], [ẢNH: gv-ghim-iphone]
