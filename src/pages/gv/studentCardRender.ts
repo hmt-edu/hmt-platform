@@ -223,7 +223,7 @@ function radarSvg(radar: CardRadar): string {
   return `<svg viewBox="0 0 200 200" width="200" height="200" role="img" aria-label="Biểu đồ ba nhóm tiêu chí">${grid}${prev}<polygon points="${pts(radar.current)}" fill="rgba(47,111,179,.25)" stroke="${INFO}" stroke-width="2"/>${labels}</svg>`;
 }
 
-/** Trang in A4 một trang mỗi em (Lưu thành PDF ở hộp thoại in). */
+/** Trang in A4, mỗi em bắt đầu trang mới (Lưu thành PDF ở hộp thoại in). Phiếu dài thì sang trang 2, không cắt chữ (RS-30-42 (6)). */
 export function studentCardsToPrintHtml(cards: StudentCard[], logoUrl: string): string {
   const e = escapeHtml;
   const page = (card: StudentCard) => {
@@ -254,7 +254,8 @@ ${card.homework ? `<h3>Bài tập về nhà mới</h3><p>${e(card.homework).repl
   };
   return `<!doctype html><html lang="vi"><head><meta charset="utf-8"><title>Phiếu nhận xét</title><style>
 @page{size:A4;margin:12mm}body{font-family:${FONT};color:${INK};margin:0;font-size:12px}
-.p{page-break-after:always;max-height:273mm;overflow:hidden}.p:last-child{page-break-after:auto}
+.p{page-break-after:always}.p:last-child{page-break-after:auto}
+h3,h4{break-after:avoid}li,.c,.row,footer{break-inside:avoid}
 header img{height:32px}h1{font-size:20px;margin:2px 0 4px}h3{font-size:13px;margin:10px 0 4px}h4{font-size:12px;color:${BRAND};margin:6px 0 2px}
 p{margin:2px 0;line-height:1.45}.m{color:${MUTED}}.a{color:${BRAND};font-weight:700}.a span{color:${INK};font-weight:600}
 ul{margin:0;padding-left:16px}.row{display:flex;gap:16px;align-items:flex-start}.crit{flex:1}.r{width:210px;text-align:center}

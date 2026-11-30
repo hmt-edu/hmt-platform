@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import type { SessionExportData } from './classReport';
 import { buildStudentCard, radarPoint } from './studentCard';
+import { studentCardsToPrintHtml } from './studentCardRender';
 
 // Dữ liệu giả (không phải dữ liệu thật).
 function data(): SessionExportData {
@@ -148,5 +149,21 @@ describe('Phiếu từng em (GV2-02, R-GV-22)', () => {
     expect(Math.round(x)).toBe(0);
     expect(Math.round(y)).toBe(-100);
     expect(radarPoint(1, 3, 9, 100, 5)).toEqual(radarPoint(1, 3, 5, 100, 5));
+  });
+});
+
+describe('PDF phiếu em không cắt chữ (RS-30-42 (6))', () => {
+  it('lời nhắn và BTVN dài vẫn in đủ: phiếu không bị ép chiều cao, phần dài sang trang 2', () => {
+    const d = data();
+    const longMessage = 'Lời nhắn giả rất dài. '.repeat(120) + 'CUỐI LỜI NHẮN';
+    d.students = d.students.map((st) =>
+      st.student_id === 'a' ? { ...st, comment: longMessage } : st,
+    );
+    d.session = { ...d.session, homework_text: 'Bài giả. '.repeat(80) + 'CUỐI BTVN' };
+    const html = studentCardsToPrintHtml([buildStudentCard(d, 'a')!], 'logo.svg');
+    const rule = /\.p\{[^}]*\}/.exec(html)?.[0] ?? '';
+    expect(rule).not.toMatch(/max-height|overflow/);
+    expect(html).toContain('CUỐI LỜI NHẮN');
+    expect(html).toContain('CUỐI BTVN');
   });
 });
