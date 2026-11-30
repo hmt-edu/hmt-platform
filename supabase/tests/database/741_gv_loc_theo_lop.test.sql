@@ -113,9 +113,9 @@ select pg_temp.sudo($$insert into app.feature_flag (module_code, branch_id, enab
 select is(to_regprocedure('app.teacher_my_sessions(text,date,date,integer,integer,text[])'), null, 'Hàm buổi bản cũ đã bỏ, không còn hai bản trùng tên');
 select is(to_regprocedure('app.teacher_class_tickets(integer,integer)'), null, 'Hàm ticket bản cũ đã bỏ, không còn hai bản trùng tên');
 select is(has_function_privilege('anon', 'app.teacher_my_sessions(text,date,date,integer,integer,text[],uuid)', 'execute'), false, 'Chặn: người chưa đăng nhập không gọi được hàm buổi');
-select is(has_function_privilege('anon', 'app.teacher_class_tickets(integer,integer,uuid)', 'execute'), false, 'Chặn: người chưa đăng nhập không gọi được hàm ticket');
+select is(has_function_privilege('anon', 'app.teacher_class_tickets(integer,integer,uuid,text)', 'execute'), false, 'Chặn: người chưa đăng nhập không gọi được hàm ticket');
 select is(has_function_privilege('authenticated', 'app.teacher_my_sessions(text,date,date,integer,integer,text[],uuid)', 'execute'), true, 'Người đăng nhập được cấp lại quyền hàm buổi');
-select is(has_function_privilege('authenticated', 'app.teacher_class_tickets(integer,integer,uuid)', 'execute'), true, 'Người đăng nhập được cấp lại quyền hàm ticket');
+select is(has_function_privilege('authenticated', 'app.teacher_class_tickets(integer,integer,uuid,text)', 'execute'), true, 'Người đăng nhập được cấp lại quyền hàm ticket');
 
 -- ================= Buổi của tôi theo lớp (R-GV-08) =================
 select pg_temp.claims(pg_temp.uid('gv1'), 'aal1');
