@@ -36,6 +36,8 @@ export type SessionProgressData = {
   homework_done?: number;
   homework_total?: number;
   class_report_exported_at?: string | null;
+  exported_done?: number;
+  exported_total?: number;
 };
 
 export type MySessionLabel = {
