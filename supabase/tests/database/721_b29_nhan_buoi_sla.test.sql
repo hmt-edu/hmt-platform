@@ -46,8 +46,8 @@ select pg_temp.sudo($$update app.setting_def set value = 'true' where key = 'ses
 create function pg_temp.uid(p_key text) returns uuid language sql stable as $$ select id from u where key = p_key $$;
 create function pg_temp.cs(p_code text) returns uuid language sql stable security definer as $$ select id from app.branch where code = p_code $$;
 -- Thứ Hai 4 tuần trước (buổi quá khứ để Done được) và thứ Hai 2 tuần sau (buổi tương lai).
-create function pg_temp.past() returns date language sql stable as $$ select (date_trunc('week', current_date) - interval '28 days')::date $$;
-create function pg_temp.fut() returns date language sql stable as $$ select (date_trunc('week', current_date) + interval '14 days')::date $$;
+create function pg_temp.past() returns date language sql stable as $$ select (date_trunc('week', (now() at time zone 'Asia/Ho_Chi_Minh')::date) - interval '28 days')::date $$;
+create function pg_temp.fut() returns date language sql stable as $$ select (date_trunc('week', (now() at time zone 'Asia/Ho_Chi_Minh')::date) + interval '14 days')::date $$;
 create temp table cl (key text primary key, id uuid);
 grant all on cl to public;
 create function pg_temp.c(p_key text) returns uuid language sql stable as $$ select id from cl where key = p_key $$;
@@ -211,7 +211,7 @@ select app.close_session(pg_temp.s('p', 3));
 select is(pg_temp.col(pg_temp.s('p', 3), 'closed_at'), true, 'Giờ xong: chốt danh sách thì ghi lúc chốt');
 -- Lúc chốt ghi bằng now() của giao dịch thử (bằng «bây giờ»); xoá để giả lập buổi chốt đúng giờ trước khi có cột.
 select pg_temp.sudo($$update app.class_session set closed_at = null where id = pg_temp.s('p', 3)$$);
-select is(pg_temp.codes(pg_temp.s('p', 3), jsonb_build_object('session_date', (current_date + 30)::text)), '',
+select is(pg_temp.codes(pg_temp.s('p', 3), jsonb_build_object('session_date', ((now() at time zone 'Asia/Ho_Chi_Minh')::date + 30)::text)), '',
   'Nhãn: buổi Đã chốt chưa tới giờ KHÔNG có nhãn (bỏ «Cần hoàn tất» cho buổi tương lai)');
 select is(pg_temp.codes(pg_temp.s('p', 3), pg_temp.at('-5 minutes', '60 minutes')), 'DANG_DIEN_RA', 'Nhãn «Đang diễn ra»: trong giờ, chưa quá hạn điểm danh');
 select is(pg_temp.codes(pg_temp.s('p', 3), pg_temp.at('-20 minutes', '60 minutes')), 'CHUA_DIEM_DANH,DANG_DIEN_RA',
@@ -224,7 +224,7 @@ select ok(pg_temp.ltext(pg_temp.s('p', 3), 'CON_THIEU', pg_temp.at('-3 hours', '
 select is(pg_temp.codes(pg_temp.s('p', 3)), 'CHUA_DIEM_DANH,CHUA_GUI_PH,QUA_HAN', 'Nhãn «Quá hạn»: quá hạn hoàn tất mà phần giáo viên chưa đủ; buổi Đã chốt quá hạn gửi cũng «Chưa gửi PH» (B-30-02)');
 select is(pg_temp.codes(pg_temp.s('p', 3), '{"completion_stamped_at": "2026-01-01T00:00:00Z"}'), 'CHUA_DIEM_DANH,CHUA_GUI_PH',
   'Nhãn «Quá hạn» chặn: phần giáo viên đã đóng dấu thì không Quá hạn');
-select is(pg_temp.codes(pg_temp.s('p', 3), jsonb_build_object('session_date', (current_date + 30)::text, 'teacher_id', pg_temp.uid('gv2'))), 'DAY_THAY',
+select is(pg_temp.codes(pg_temp.s('p', 3), jsonb_build_object('session_date', ((now() at time zone 'Asia/Ho_Chi_Minh')::date + 30)::text, 'teacher_id', pg_temp.uid('gv2'))), 'DAY_THAY',
   'Nhãn «Dạy thay»: giáo viên của buổi khác giáo viên của khung giờ');
 
 -- ---------- (c) Buổi 1: giờ xong từng việc, Lệch điểm danh, Trễ hạn, Đã gửi PH ----------
