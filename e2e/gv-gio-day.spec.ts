@@ -79,6 +79,8 @@ test('B-30-36: tab Lớp học có thẻ «Lớp cần chú ý» với câu ngư
   page,
 }) => {
   await loginStaff(page, 'gv.cs5');
+  // loginStaff chỉ gửi form: chờ vào cổng rồi mới mở trang, kẻo goto cắt ngang lúc đang đăng nhập.
+  await expect(page).toHaveURL(/\/gv$/);
   await page.goto('/gv/bao-cao?tab=lop-hoc');
   await expect(page.getByRole('region', { name: 'Kết quả theo lớp' })).toBeVisible();
   const tile = page.getByRole('region', { name: 'Lớp cần chú ý' });
