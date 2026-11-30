@@ -8,14 +8,23 @@ import { listForbiddenOf } from '../../list/forbiddenSpec';
 import { ListScreen } from '../../list/ListScreen';
 import type { ListState } from '../../list/types';
 import { useAccess } from '../../nav/AccessContext';
+import { AttendanceLegend } from '../../ui/AttendanceStatus';
 import { Button } from '../../ui/Button';
 import { BulkActionBar } from '../../ui/Data';
-import { TextField } from '../../ui/Field';
-import { OptionalSelect } from '../../ui/OptionalSelect';
+import { cn } from '../../ui/cn';
 import { useToast } from '../../ui/toastContext';
 import { useLeadCatalogs } from '../lead/useCatalogs';
 import { buildAttendanceConfig, COLUMN_KEYS } from './attendanceConfig';
-import { boardGroups, PRESETS, presetRange, rowKey } from './attendanceLogic';
+import {
+  activePreset,
+  attendanceFilters,
+  boardGroups,
+  classGroupLabel,
+  PRESETS,
+  presetDateKey,
+  rowKey,
+  toggleQuick,
+} from './attendanceLogic';
 import { useBoard, useBulkOps } from './useAttendanceData';
 
 const INITIAL: ListState = {
@@ -24,9 +33,19 @@ const INITIAL: ListState = {
   conditions: [],
   group: ['date', 'class'],
   columns: COLUMN_KEYS,
-  dateField: '',
-  datePreset: '',
+  dateField: 'session_date',
+  datePreset: 'today',
 };
+
+/** Số đếm dưới thanh công cụ; số có mã lọc nhanh thì bấm được để lọc. */
+const COUNTS = [
+  ['Có mặt', 'present', null],
+  ['Đi muộn', 'late', 'DI_MUON'],
+  ['Vắng', 'absent', 'VANG'],
+  ['Chưa điểm danh', 'unmarked', 'CHUA_DIEM_DANH'],
+  ['Lệch', 'mismatch', 'LECH'],
+  ['Chưa vào lớp', 'not_in_class', 'CHUA_VAO_LOP'],
+] as const;
 
 export function AttendancePage() {
   const access = useAccess();
@@ -35,27 +54,20 @@ export function AttendancePage() {
   const pageSize = useIntSetting('list_page_size_default');
   const canEdit = access.can('ATTENDANCE', 'SUA');
   const today = vnDayBounds().dateKey;
-  const [range, setRange] = useState(() => presetRange('today', today));
-  const [branch, setBranch] = useState(
-    access.selectedBranch !== 'all' ? access.selectedBranch : '',
+  // Mặc định lọc theo cơ sở đang chọn ở thanh trên (như trước).
+  const [state, setState] = useState<ListState>(() =>
+    access.selectedBranch !== 'all'
+      ? {
+          ...INITIAL,
+          conditions: [{ id: 'branch', field: 'branch', op: 'eq', value: access.selectedBranch }],
+        }
+      : INITIAL,
   );
-  const [classId, setClassId] = useState('');
-  const [teacher, setTeacher] = useState('');
-  const [owner, setOwner] = useState('');
-  const [state, setState] = useState<ListState>(INITIAL);
   const [paging, setPaging] = useState({ key: '', page: 0 });
   const [selected, setSelected] = useState<Set<string>>(new Set());
   const bulk = useBulkOps();
 
-  const filters = {
-    ...range,
-    ...(branch ? { branch_id: branch } : {}),
-    ...(classId ? { class_id: classId } : {}),
-    ...(teacher ? { teacher_id: teacher } : {}),
-    ...(owner ? { cskh_id: owner } : {}),
-    quick: state.quick.quick ?? [],
-    group: state.group,
-  };
+  const filters = attendanceFilters(state, today);
   // Đổi bộ lọc thì về trang đầu.
   const pagingKey = JSON.stringify(filters);
   const page = paging.key === pagingKey ? paging.page : 0;
@@ -63,24 +75,43 @@ export function AttendancePage() {
   const board = useBoard(filters, offset, pageSize);
   const statuses = catalogs.options('ATTENDANCE_STATUS');
   const reasons = catalogs.options('ATTENDANCE_CONTACT_REASON');
-  const config = useMemo(
-    () => buildAttendanceConfig({ statuses, reasons, canEdit }),
-    [statuses, reasons, canEdit],
-  );
   const data = board.data;
   const rows = data?.rows ?? [];
   const total = data?.total ?? 0;
+  const branchOptions = access.viewableBranches.map((b) => ({
+    value: b.id,
+    label: `${b.code} ${b.name}`,
+  }));
+  // Lựa chọn Lớp, Giáo viên, Phụ trách do máy chủ trả theo khoảng ngày và cơ sở đang xem.
+  const classOptions = (data?.classes ?? []).map((c) => ({ value: c.id, label: c.code }));
+  const teacherOptions = (data?.teachers ?? []).map((t) => ({ value: t.id, label: t.name }));
+  const ownerOptions = (data?.owners ?? []).map((o) => ({ value: o.id, label: o.name }));
+  const optionsKey = JSON.stringify([classOptions, teacherOptions, ownerOptions, branchOptions]);
+  const config = useMemo(
+    () =>
+      buildAttendanceConfig({
+        statuses,
+        reasons,
+        canEdit,
+        filters: {
+          branches: branchOptions,
+          classes: classOptions,
+          teachers: teacherOptions,
+          owners: ownerOptions,
+        },
+      }),
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- danh sách lựa chọn so theo nội dung (optionsKey)
+    [statuses, reasons, canEdit, optionsKey],
+  );
   // Chỉ gán cho dòng còn trên trang và buổi chưa khoá.
   const chosen = rows.filter((r) => !r.locked && selected.has(rowKey(r)));
   const groupLabel = (field: string, key: string) => {
     if (field === 'date') return formatDate(key);
+    if (field === 'class' && key !== '') return classGroupLabel(rows, key);
     return key === '' ? 'Chưa có' : key;
   };
-  const branches = access.viewableBranches;
-  const preset = PRESETS.find((p) => {
-    const r = presetRange(p.key, today);
-    return r.from === range.from && r.to === range.to;
-  })?.key;
+  const preset = activePreset(state.datePreset, today);
+  const quickOn = state.quick.quick ?? [];
 
   async function assign(status: string) {
     try {
@@ -99,100 +130,52 @@ export function AttendancePage() {
 
   const toolbar = (
     <div className="flex flex-col gap-2">
-      <div className="flex flex-wrap items-end gap-2">
-        <div role="group" aria-label="Chọn nhanh ngày" className="flex flex-wrap gap-1">
-          {PRESETS.map((p) => (
-            <Button
-              key={p.key}
-              variant={preset === p.key ? 'primary' : 'secondary'}
-              aria-pressed={preset === p.key}
-              onClick={() => setRange(presetRange(p.key, today))}
-            >
-              {p.label}
-            </Button>
-          ))}
-        </div>
-        <TextField
-          label="Từ ngày"
-          type="date"
-          value={range.from}
-          onChange={(e) => {
-            const from = e.target.value;
-            if (from) setRange({ from, to: from > range.to ? from : range.to });
-          }}
-        />
-        <TextField
-          label="Đến ngày"
-          type="date"
-          value={range.to}
-          onChange={(e) => {
-            const to = e.target.value;
-            if (to) setRange({ from: to < range.from ? to : range.from, to });
-          }}
-        />
-        {branches.length > 1 && (
-          <div className="w-full sm:w-52">
-            <OptionalSelect
-              label="Cơ sở"
-              value={branch}
-              onChange={(v) => {
-                setBranch(v);
-                setClassId('');
-                setTeacher('');
-                setOwner('');
-              }}
-              options={branches.map((b) => ({ value: b.id, label: `${b.code} ${b.name}` }))}
-              placeholder="Mọi cơ sở"
-            />
-          </div>
-        )}
-        <div className="w-full sm:w-44">
-          <OptionalSelect
-            label="Lớp"
-            value={classId}
-            onChange={setClassId}
-            options={(data?.classes ?? []).map((c) => ({ value: c.id, label: c.code }))}
-            placeholder="Tất cả lớp"
-          />
-        </div>
-        <div className="w-full sm:w-44">
-          <OptionalSelect
-            label="Giáo viên"
-            value={teacher}
-            onChange={setTeacher}
-            options={(data?.teachers ?? []).map((t) => ({ value: t.id, label: t.name }))}
-            placeholder="Tất cả giáo viên"
-          />
-        </div>
-        <div className="w-full sm:w-44">
-          <OptionalSelect
-            label="Phụ trách"
-            value={owner}
-            onChange={setOwner}
-            options={(data?.owners ?? []).map((o) => ({ value: o.id, label: o.name }))}
-            placeholder="Tất cả phụ trách"
-          />
-        </div>
+      <div role="group" aria-label="Chọn nhanh ngày" className="flex flex-wrap gap-1">
+        {PRESETS.map((p) => (
+          <Button
+            key={p.key}
+            variant="secondary"
+            aria-pressed={preset === p.key}
+            className={cn(preset === p.key && 'bg-selected font-semibold text-on-selected')}
+            onClick={() => setState({ ...state, datePreset: presetDateKey(p.key, today) })}
+          >
+            {p.label}
+          </Button>
+        ))}
       </div>
       {data && (
-        <dl aria-label="Số đếm" className="flex flex-wrap gap-x-6 gap-y-1 text-body">
-          {(
-            [
-              ['Có mặt', data.summary.present],
-              ['Đi muộn', data.summary.late],
-              ['Vắng', data.summary.absent],
-              ['Chưa điểm danh', data.summary.unmarked],
-              ['Lệch', data.summary.mismatch],
-              ['Chưa vào lớp', data.summary.not_in_class],
-            ] as const
-          ).map(([label, value]) => (
-            <div key={label} className="flex items-baseline gap-1">
-              <dt className="text-caption text-fg-muted">{label}</dt>
-              <dd className="tabular font-semibold">{value}</dd>
-            </div>
-          ))}
-        </dl>
+        <div role="group" aria-label="Số đếm" className="flex flex-wrap gap-x-2 gap-y-1 text-body">
+          {COUNTS.map(([label, field, code]) => {
+            const value = data.summary[field];
+            const body = (
+              <>
+                <span className="text-caption text-fg-muted">{label}</span>
+                <span className="tabular font-semibold">{value}</span>
+              </>
+            );
+            return code ? (
+              <button
+                key={label}
+                type="button"
+                aria-pressed={quickOn.includes(code)}
+                title={`Lọc: ${label}`}
+                onClick={() => setState(toggleQuick(state, code))}
+                className={cn(
+                  'focus-ring flex items-baseline gap-1 rounded-control px-2 py-1 hover:bg-hover',
+                  quickOn.includes(code) && 'bg-selected text-on-selected',
+                )}
+              >
+                {body}
+              </button>
+            ) : (
+              <div key={label} className="flex items-baseline gap-1 px-2 py-1">
+                {body}
+              </div>
+            );
+          })}
+        </div>
       )}
+      <AttendanceLegend statuses={statuses} />
     </div>
   );
 

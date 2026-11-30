@@ -1,5 +1,15 @@
 import { describe, expect, it } from 'vitest';
-import { boardGroups, isMismatch, presetRange } from './attendanceLogic';
+import type { ListState } from '../../list/types';
+import {
+  activePreset,
+  attendanceFilters,
+  boardGroups,
+  classGroupLabel,
+  isMismatch,
+  presetDateKey,
+  presetRange,
+  toggleQuick,
+} from './attendanceLogic';
 import type { BoardRow } from './attendanceTypes';
 
 const row = (student_id: string, k1: string, k2: string | null = null): BoardRow => ({
@@ -76,5 +86,83 @@ describe('màn Điểm danh', () => {
     expect(isMismatch({ ...base, ops_status_code: 'CO_MAT', teacher_status_code: 'DI_MUON' })).toBe(
       true,
     );
+  });
+});
+
+const base: ListState = {
+  search: '',
+  quick: {},
+  conditions: [],
+  group: ['date', 'class'],
+  columns: [],
+  dateField: 'session_date',
+  datePreset: 'today',
+};
+
+describe('thanh công cụ K03 → bộ lọc máy chủ', () => {
+  const today = '2026-11-30';
+  it('chip ngày: Hôm nay là mốc sẵn có, Hôm qua và 7 ngày qua là khoảng tự chọn', () => {
+    expect(presetDateKey('today', today)).toBe('today');
+    expect(presetDateKey('yesterday', today)).toBe('range:2026-11-29:2026-11-29');
+    expect(presetDateKey('week', today)).toBe('range:2026-11-24:2026-11-30');
+    expect(activePreset(presetDateKey('week', today), today)).toBe('week');
+    expect(activePreset('range:2026-11-01:2026-11-02', today)).toBeUndefined();
+  });
+  it('mốc ngày và điều kiện Filters thành tham số app.attendance_board', () => {
+    const f = attendanceFilters(
+      {
+        ...base,
+        datePreset: 'range:2026-11-24:2026-11-30',
+        quick: { quick: ['LECH'] },
+        conditions: [
+          { id: '1', field: 'class', op: 'eq', value: 'lop-1' },
+          { id: '2', field: 'teacher', op: 'eq', value: ['gv-1'] },
+          { id: '3', field: 'cskh', op: 'ne', value: 'bo-qua' },
+        ],
+      },
+      today,
+    );
+    expect(f).toEqual({
+      from: '2026-11-24',
+      to: '2026-11-30',
+      class_id: 'lop-1',
+      teacher_id: 'gv-1',
+      quick: ['LECH'],
+      group: ['date', 'class'],
+    });
+  });
+  it('«Tất cả thời gian» coi là hôm nay (máy chủ giới hạn số ngày)', () => {
+    expect(attendanceFilters({ ...base, datePreset: '' }, today)).toMatchObject({
+      from: today,
+      to: today,
+    });
+  });
+  it('bấm số đếm bật/tắt lọc nhanh', () => {
+    const on = toggleQuick(base, 'VANG');
+    expect(on.quick.quick).toEqual(['VANG']);
+    expect(toggleQuick(on, 'VANG').quick.quick).toEqual([]);
+  });
+  it('nhãn nhóm Lớp «Toán K09 · mã lớp»', () => {
+    const r = { ...row('a', 'LOP'), grade_code: 'K09' };
+    expect(classGroupLabel([r], 'LOP')).toBe('Toán K09 · LOP');
+    expect(classGroupLabel([], 'KHAC')).toBe('KHAC');
+  });
+});
+
+describe('Lệch (R-DD-06), cùng định nghĩa với nhãn buổi ở máy chủ (session_progress, attendance_board)', () => {
+  it('giáo viên Có mặt, vận hành Vắng có phép: Lệch', () => {
+    expect(
+      isMismatch({
+        ...row('a', 'x'),
+        teacher_status_code: 'CO_MAT',
+        ops_status_code: 'VANG_CO_PHEP',
+      }),
+    ).toBe(true);
+  });
+  it('một bên chưa tích: không Lệch; hai bên giống nhau: không Lệch', () => {
+    expect(isMismatch({ ...row('a', 'x'), teacher_status_code: 'CO_MAT' })).toBe(false);
+    expect(
+      isMismatch({ ...row('a', 'x'), teacher_status_code: 'CO_MAT', ops_status_code: 'CO_MAT' }),
+    ).toBe(false);
   });
 });
