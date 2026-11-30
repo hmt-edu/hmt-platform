@@ -380,6 +380,10 @@ const LmsAssignmentFormPage = lazyScreen(
   () => import('../pages/gv/LmsAssignmentFormPage'),
   'LmsAssignmentFormPage',
 );
+const TeacherTicketDetailPage = lazyScreen(
+  () => import('../pages/gv/TeacherTicketDetailPage'),
+  'TeacherTicketDetailPage',
+);
 const TeacherTicketCreatePage = lazyScreen(
   () => import('../pages/gv/TeacherTicketCreatePage'),
   'TeacherTicketCreatePage',
@@ -1299,6 +1303,7 @@ export const routes: RouteObject[] = [
             element: <LmsGradingPage />,
           },
           { path: 'ho-tro/tao', element: <TeacherTicketCreatePage /> },
+          { path: 'ho-tro/:ticketId', element: <TeacherTicketDetailPage /> },
           { path: 'buoi/:sessionId', element: <SessionPage /> },
           { path: 'buoi/:sessionId/noi-dung', element: <SessionContentPage /> },
           { path: 'buoi/:sessionId/cham-btvn', element: <HomeworkGradingPage /> },
