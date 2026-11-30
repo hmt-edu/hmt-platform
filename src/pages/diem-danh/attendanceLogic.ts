@@ -104,6 +104,7 @@ export function dateRangeOf(datePreset: string, today: string): { from: string; 
 export type BoardFilters = {
   from: string;
   to: string;
+  q?: string;
   branch_id?: string;
   class_id?: string;
   teacher_id?: string;
@@ -126,6 +127,9 @@ export function attendanceFilters(state: ListState, today: string): BoardFilters
     quick: state.quick.quick ?? [],
     group: state.group,
   };
+  // Ô tìm: máy chủ tìm không dấu (app.attendance_board, khoá q).
+  const q = state.search.trim();
+  if (q !== '') filters.q = q;
   for (const cond of state.conditions) {
     const key = FILTER_KEYS[cond.field];
     const value = Array.isArray(cond.value) ? cond.value[0] : cond.value;
