@@ -15,6 +15,7 @@ import { isForbidden } from './forbidden';
 import {
   REPORT_TABS,
   reportTab,
+  subjectOptions,
   type Page,
   type ReportClass,
   type ReportSession,
@@ -33,7 +34,12 @@ export function TeacherReportPage() {
   const thisMonth = `${todayKey.slice(0, 8)}01`; // allow-number: cắt chuỗi yyyy-mm-dd
   const [month, setMonth] = useState(thisMonth);
   const [classId, setClassId] = useState(ALL);
-  const filters = { p_month: month, p_class_id: classId === ALL ? null : classId };
+  const [subject, setSubject] = useState(ALL);
+  const filters = {
+    p_month: month,
+    p_class_id: classId === ALL ? null : classId,
+    p_subject_code: subject === ALL ? null : subject,
+  };
 
   const summary = useQuery({
     queryKey: ['gv-report-summary', filters],
@@ -81,6 +87,7 @@ export function TeacherReportPage() {
   const changeMonth = (m: string) => {
     setMonth(m);
     setClassId(ALL);
+    setSubject(ALL);
   };
   const header = (
     <div className="flex flex-col gap-2">
@@ -112,6 +119,16 @@ export function TeacherReportPage() {
               value: c.class_id,
               label: c.class_code,
             })),
+          ]}
+        />
+        <Select
+          label="Môn"
+          value={subject}
+          onChange={setSubject}
+          className="min-w-40"
+          options={[
+            { value: ALL, label: 'Môn: Tất cả' },
+            ...subjectOptions(classOptions.data?.rows ?? []),
           ]}
         />
       </div>
