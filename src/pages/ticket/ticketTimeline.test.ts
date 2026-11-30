@@ -44,4 +44,11 @@ describe('ticketTimeline (dòng thời gian CSN-03)', () => {
       text: 'Nâng cấp khiếu nại. Nâng cấp lên Quản lý cơ sở: quá hạn',
     });
   });
+  it('sửa ticket (SUA_TICKET): hiện đúng câu ghi chú, không thêm tiền tố', () => {
+    const [entry] = ticketTimeline(
+      [ev({ event_type: 'SUA_TICKET', note: 'Sửa tiêu đề, phương án.' })],
+      (c) => c ?? '',
+    );
+    expect(entry).toMatchObject({ kind: 'system', text: 'Sửa tiêu đề, phương án.' });
+  });
 });

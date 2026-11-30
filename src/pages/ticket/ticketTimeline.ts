@@ -38,7 +38,13 @@ export function ticketTimeline(
       id: e.id,
       at: e.created_at,
       author,
-      text: e.note ? `${text} ${e.note}` : text,
+      // SUA_TICKET (migration 765): ghi chú đã là câu đủ («Sửa tiêu đề, phương án.»), không thêm tiền tố.
+      text:
+        e.event_type === 'SUA_TICKET'
+          ? (e.note ?? 'Sửa ticket.')
+          : e.note
+            ? `${text} ${e.note}`
+            : text,
     };
   });
 }
