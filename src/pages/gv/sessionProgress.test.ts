@@ -73,6 +73,15 @@ describe('Thẻ tiến độ màn Buổi dạy (GV2-01)', () => {
     });
     expect(missingNotice({ ...base, grading_done: 8, grading_missing: [] }, now)).toBeNull();
     expect(missingNotice({ ...base, status_code: 'DONE' }, now)).toBeNull();
+    // Tham số tắt: nói rõ chỉ cần điểm danh và nội dung, và buổi Done thì không chấm thêm được (E-30-30).
+    const noContent = { ...base, has_content: false, content_lines: 0 };
+    expect(missingNotice(noContent, now, false)?.text).toMatch(
+      /^Buổi tự hoàn tất ngay khi đủ điểm danh \(khớp vận hành\) và nội dung buổi\. Chấm xong nhận xét, BTVN trước đó: buổi Done rồi thì không chấm được nữa\. Hạn /,
+    );
+    // Chỉ còn thiếu nhận xét mà chưa Done: lấy lý do máy chủ.
+    expect(
+      missingNotice({ ...base, pending_reason: 'Lý do giả của máy chủ.' }, now, false)?.text,
+    ).toMatch(/^Lý do giả của máy chủ\. Hạn /);
   });
 
   it('buổi Nháp: việc đếm theo em chưa mở, không báo thiếu', () => {

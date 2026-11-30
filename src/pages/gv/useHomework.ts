@@ -2,6 +2,7 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { rpc, useDb } from '../../lib/db';
 import type { GradingSheet, HomeworkStatus, SaveItem } from './homework';
+import { refreshSession } from './sessionCache';
 
 export function useGradingSheet(sessionId: string | undefined) {
   const supabase = useDb();
@@ -19,10 +20,7 @@ export function useSaveGrading(sessionId: string) {
   return useMutation({
     mutationFn: (items: SaveItem[]) =>
       rpc<number>(supabase, 'save_homework_grading', { p_session_id: sessionId, p_items: items }),
-    onSuccess: () => {
-      void client.invalidateQueries({ queryKey: ['gv-homework-sheet', sessionId] });
-      void client.invalidateQueries({ queryKey: ['gv-session-overview', sessionId] });
-    },
+    onSuccess: () => void refreshSession(client, sessionId),
   });
 }
 

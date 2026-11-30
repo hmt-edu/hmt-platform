@@ -3,7 +3,7 @@
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useRef, useState } from 'react';
 import { useParams } from 'react-router';
-import { errorOf, FORBIDDEN_CODE, useDb } from '../../lib/db';
+import { useBoolSetting, errorOf, FORBIDDEN_CODE, useDb } from '../../lib/db';
 import { formatDate, formatNumber } from '../../lib/format';
 import { Button, ButtonLink } from '../../ui/Button';
 import { Tag } from '../../ui/Data';
@@ -129,6 +129,7 @@ function SessionView({ overview, reload }: { overview: SessionOverview; reload: 
   const supabase = useDb();
   const toast = useToast();
   const client = useQueryClient();
+  const requiresReview = useBoolSetting('session_done_requires_review');
   const id = overview.session_id;
   const saveReview = useSaveReview(id);
   const sheet = useQuery({ ...attendanceSheetQuery(supabase, id), refetchOnWindowFocus: false });
@@ -160,7 +161,7 @@ function SessionView({ overview, reload }: { overview: SessionOverview; reload: 
   const now = new Date();
   const listed = overview.status_code === 'DA_CHOT' || overview.status_code === 'DONE';
   const done = overview.status_code === 'DONE';
-  const notice = missingNotice(overview, now);
+  const notice = missingNotice(overview, now, requiresReview);
   const steps = buildSteps(overview);
   const stateOf = (key: string) => steps.find((s) => s.key === key)?.state;
   const dirty = content.dirty || attendance.dirty;
