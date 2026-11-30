@@ -35,7 +35,7 @@ export function TeacherTicketsPage() {
       </p>
       <div className="flex flex-wrap items-center justify-between gap-2">
         <h1 className="text-h2">Ticket của lớp tôi</h1>
-        <ButtonLink to="/gv/ticket/tao" variant="primary">
+        <ButtonLink to="/gv/ho-tro/tao" variant="primary">
           Tạo ticket
         </ButtonLink>
       </div>

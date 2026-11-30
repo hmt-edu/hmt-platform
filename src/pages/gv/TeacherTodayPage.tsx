@@ -97,7 +97,7 @@ export function TeacherTodayPage() {
           {nextSession && ` Buổi tiếp theo: ${formatNextSession(nextSession)}.`}
           {
             <span className="mt-2 block">
-              <Link className="text-link underline" to="/gv/lich-day">
+              <Link className="text-link underline" to="/gv/lich">
                 Xem lịch dạy
               </Link>
             </span>

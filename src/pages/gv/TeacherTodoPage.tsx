@@ -79,7 +79,10 @@ export function TeacherTodoPage() {
   if (allEmpty) {
     return (
       <div className="mx-auto flex w-full max-w-xl flex-col gap-4">
-        <h1 className="text-h2">Cần làm</h1>
+        <h1 className="text-h2">Việc còn nợ</h1>
+        <div>
+          <ButtonLink to="/gv/lich">Xem lịch dạy</ButtonLink>
+        </div>
         <StateView
           kind="empty"
           title="Bạn đã làm hết việc"
@@ -94,7 +97,10 @@ export function TeacherTodoPage() {
   return (
     <div className="mx-auto flex w-full max-w-xl flex-col gap-4">
       <div>
-        <h1 className="text-h2">Cần làm</h1>
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <h1 className="text-h2">Việc còn nợ</h1>
+          <ButtonLink to="/gv/lich">Xem lịch dạy</ButtonLink>
+        </div>
         <p className="text-body text-fg-muted">{formatDayHeading(todayKey)}</p>
         <p className="text-caption text-fg-muted">Sắp theo hạn gần nhất. Chỉ hiện việc của bạn.</p>
       </div>

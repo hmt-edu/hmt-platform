@@ -109,7 +109,7 @@ test('GV-11: mở lớp của mình thấy đủ các khối theo canvas với d
   // Yêu cầu bổ trợ: nút Tạo ticket đưa sang biểu mẫu ticket giáo viên (GV-14).
   await expect(page.getByRole('link', { name: 'Tạo ticket' })).toHaveAttribute(
     'href',
-    '/gv/ticket/tao',
+    '/gv/ho-tro/tao',
   );
   await expectAccessible(page);
 });

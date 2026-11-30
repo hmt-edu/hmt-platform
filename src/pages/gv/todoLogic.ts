@@ -78,7 +78,7 @@ export function groupLate(session: MySession, late: LateItem[]): LateGroup | nul
   };
 }
 
-/** Số đếm nhỏ trên menu «Cần làm» (R-V2-37): ẩn khi 0 hoặc chưa biết; trên 99 thì ghi «99+». */
+/** Số đếm nhỏ «Việc còn nợ» trên mục «Lịch dạy» (R-V2-37): ẩn khi 0 hoặc chưa biết; trên 99 thì ghi «99+». */
 export function todoBadgeText(count: number | null | undefined): string | null {
   if (!count || count <= 0) return null;
   return count > BADGE_MAX ? `${BADGE_MAX}+` : String(count);

@@ -1,4 +1,4 @@
-// GV-12: màn Cần làm của giáo viên. Dữ liệu giả dựng bằng SQL rồi dọn sau bài: lớp có hai buổi đã qua, đều Đã chốt (chưa Done).
+// GV-12: «Việc còn nợ» (bộ lọc của Lịch dạy) của giáo viên. Dữ liệu giả dựng bằng SQL rồi dọn sau bài: lớp có hai buổi đã qua, đều Đã chốt (chưa Done).
 // Buổi 1 có giao BTVN, ba em có mặt; buổi 2 em Bình vắng → bài BTVN của Bình là Nộp sau (suy từ điểm danh). Kiểm: buổi chưa hoàn tất hiện kèm hạn,
 // bài Nộp sau hiện đúng em, bấm Mở tới GV-04 (buổi) và GV-08 (chấm BTVN). Chỉ đọc: màn không đổi dữ liệu.
 import { expect, test } from '@playwright/test';
@@ -121,8 +121,10 @@ test('GV-12: buổi chưa hoàn tất kèm hạn và bài Nộp sau chờ cập 
 }, testInfo) => {
   const code = classCode(testInfo.project.name);
   await loginStaffUntil(page, 'gv.cs5', /\/gv$/);
+  // Đường dẫn cũ «Cần làm» chuyển sang Lịch dạy lọc «Việc còn nợ».
   await page.goto('/gv/viec-can-lam');
-  await expect(page.getByRole('heading', { level: 1, name: 'Cần làm' })).toBeVisible();
+  await expect(page).toHaveURL(/\/gv\/lich\?loc=viec-con-no$/);
+  await expect(page.getByRole('heading', { level: 1, name: 'Việc còn nợ' })).toBeVisible();
 
   const open = page.getByRole('list', { name: 'Buổi chưa hoàn tất' });
   const sessionRow = open.getByRole('listitem').filter({ hasText: `${code} · Buổi 2` });
@@ -130,7 +132,7 @@ test('GV-12: buổi chưa hoàn tất kèm hạn và bài Nộp sau chờ cập 
   await expect(sessionRow.getByTestId('gv12-deadline')).toHaveText(/^(Quá hạn|Còn) \d+ giờ$/);
   await expect(open.getByRole('listitem').filter({ hasText: `${code} · Buổi 1` })).toBeVisible();
 
-  // R-V2-37: menu «Cần làm» có số đếm công việc (ít nhất hai buổi chưa hoàn tất của lớp giả).
+  // R-V2-37: mục «Lịch dạy» có số đếm công việc (ít nhất hai buổi chưa hoàn tất của lớp giả).
   const badge = page.getByTestId('tab-badge').filter({ visible: true });
   await expect(badge.first()).toHaveText(/^\d+\+?$/);
   expect(Number((await badge.first().textContent())?.replace('+', ''))).toBeGreaterThanOrEqual(2);
@@ -145,7 +147,7 @@ test('GV-12: buổi chưa hoàn tất kèm hạn và bài Nộp sau chờ cập 
 
   await sessionRow.getByRole('link', { name: 'Mở' }).click();
   await expect(page).toHaveURL(new RegExp(`/gv/buoi/${lastSession}$`));
-  await page.goto('/gv/viec-can-lam');
+  await page.goto('/gv/lich?loc=viec-con-no');
   await late
     .getByRole('listitem')
     .filter({ hasText: code })

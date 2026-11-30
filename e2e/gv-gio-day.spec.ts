@@ -26,14 +26,14 @@ test.beforeAll(async ({}, testInfo) => {
   }
 });
 
-test('GV-16: giờ dạy tháng này có buổi Done (1,5 giờ) kèm Trễ hạn 2,5 giờ; đổi tháng; link từ Lịch dạy', async ({
+test('GV-16: giờ dạy tháng này có buổi Done (1,5 giờ) kèm Trễ hạn 2,5 giờ; đổi tháng; mở từ menu «Báo cáo»', async ({
   page,
 }) => {
   await loginStaff(page, 'gv.cs5');
   await expect(page).toHaveURL(/\/gv$/);
-  await page.goto('/gv/lich-day');
-  await page.getByRole('link', { name: 'Giờ dạy của tôi' }).click();
-  await expect(page).toHaveURL(/\/gv\/gio-day$/);
+  const menu = isPhone(page) ? 'Thanh điều hướng Cổng Giáo viên' : 'Menu Cổng Giáo viên';
+  await page.getByRole('navigation', { name: menu }).getByRole('link', { name: 'Báo cáo' }).click();
+  await expect(page).toHaveURL(/\/gv\/bao-cao$/);
   await expect(page.getByRole('heading', { level: 1, name: 'Giờ dạy của tôi' })).toBeVisible();
   const summary = page.getByRole('region', { name: 'Tóm tắt' });
   for (const label of ['Số buổi', 'Tổng giờ', 'Buổi trễ hạn', 'Giờ trễ'])
