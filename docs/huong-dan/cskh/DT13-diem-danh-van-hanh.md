@@ -26,7 +26,7 @@ di_thu: chưa
 
 ## Luật cần nhớ (lời thường)
 - Có **hai cột điểm danh** cho mỗi học sinh: «Vận hành» (bạn ghi) và «GV điểm danh» (giáo viên ghi). **Ô của giáo viên quyết định**; số đếm và bộ lọc lấy ô giáo viên, ô giáo viên trống thì lấy ô «Vận hành».
-- Bốn nút ở cột «Vận hành»: «Có» (Có mặt), «Muộn» (Đi muộn), «VP» (Vắng có phép), «KP» (Vắng không phép).
+- Bốn nút ở cột «Vận hành»: «Có» (Có mặt), «Muộn» (Đi muộn), «Phép» (Vắng có phép), «Vắng» (Vắng không phép).
 - Cột «Vận hành» **bấm là tự lưu**, không xoá về trống được (bấm nhầm thì bấm nút đúng).
 - Cột «Liên hệ phụ huynh» (lý do và «Ghi chú») phải bấm «Lưu».
 - Buổi đã Done hiện «Đã Done · khoá», chỉ xem.
@@ -36,7 +36,7 @@ di_thu: chưa
 1. Vào **Đào tạo → Điểm danh**.
    *Bạn thấy:* một bảng, mỗi dòng một học sinh trong một buổi của hôm nay, nhóm theo «Ngày» rồi «Lớp», và hàng số đếm «Có mặt», «Đi muộn», «Vắng», «Chưa điểm danh», «Lệch», «Chưa vào lớp».
    [CHƯA CHỤP: màn Điểm danh một bảng]
-2. Chọn phạm vi: nút «Hôm nay», «Hôm qua», «7 ngày qua», hoặc «Từ ngày», «Đến ngày»; lọc thêm «Cơ sở», «Lớp», «Giáo viên», «Phụ trách».
+2. Chọn phạm vi: nút «Hôm nay», «Hôm qua», «7 ngày qua»; muốn khoảng khác thì mở ô «Khoảng thời gian», chọn «Tuỳ chọn khoảng ngày…»; lọc thêm «Cơ sở», «Lớp», «Giáo viên», «Phụ trách».
 3. Cần gọi ngay: ở lọc nhanh chọn «Chưa vào lớp» (buổi đã bắt đầu, học sinh còn vắng, đi muộn hoặc chưa ai điểm danh). Có thêm «Vắng», «Đi muộn», «Chưa điểm danh», «Lệch».
 4. Gọi phụ huynh (số ở cột «Phụ huynh · SĐT»; số chỉ hiện nếu bạn có quyền xem phụ huynh). Ở cột «Liên hệ phụ huynh» chọn lý do, ghi «Ghi chú» nếu cần, bấm **«Lưu»**.
    *Bạn thấy:* thông báo «Đã ghi liên hệ phụ huynh».

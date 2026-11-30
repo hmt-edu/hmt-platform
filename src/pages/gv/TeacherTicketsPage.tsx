@@ -230,7 +230,17 @@ export function TeacherTicketsPage() {
         }
         belowToolbar={
           <div className="flex flex-col gap-2">
+            {/* GV2-06_dt_danh_sach: điện thoại có nút «Tài liệu hướng dẫn» rộng hết hàng. */}
+            {phone && (
+              <ButtonLink to="/gv/huong-dan" fullWidth>
+                Tài liệu hướng dẫn
+              </ButtonLink>
+            )}
             <div className="flex flex-wrap items-center gap-2">
+              {/* GV2-06_bang_ticket: phạm vi xem cố định (máy chủ lọc theo R-GV-25), chỉ để đọc. */}
+              <Tag tone="neutral">
+                <span className="text-fg-muted">Người tạo:</span> Tôi và lớp của tôi
+              </Tag>
               <div role="group" aria-label="Lọc theo trạng thái" className="flex flex-wrap gap-1">
                 {TICKET_FILTERS.map((f) => (
                   <Button
@@ -244,6 +254,7 @@ export function TeacherTicketsPage() {
                 ))}
               </div>
               <span className="grow" />
+              {!phone && <ButtonLink to="/gv/huong-dan">Tài liệu hướng dẫn</ButtonLink>}
               {!phone && (
                 <ButtonLink to="/gv/ho-tro/tao" variant="primary">
                   Tạo yêu cầu
@@ -280,7 +291,7 @@ export function TeacherTicketsPage() {
       />
       {phone && (
         <StickyActionBar stacked>
-          <ButtonLink to="/gv/ho-tro/tao" variant="primary" fullWidth>
+          <ButtonLink to="/gv/ho-tro/tao" variant="primary" icon="plus" fullWidth>
             Tạo yêu cầu
           </ButtonLink>
         </StickyActionBar>

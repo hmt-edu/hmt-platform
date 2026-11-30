@@ -14,10 +14,10 @@ checked: 2026-11-30
 # Lớp của tôi và hồ sơ học sinh
 
 **Làm xong bạn biết:** lớp mình được phân công, danh sách em, lịch sử buổi, và điểm danh, điểm tiêu chí của từng em.
-**Ai làm:** Giáo viên, Trợ giảng. **Màn:** Thanh dưới → «Lớp». **Dùng trên điện thoại.**
+**Ai làm:** Giáo viên, Trợ giảng. **Màn:** Menu «Lớp học». **Dùng trên điện thoại.**
 
 ## Trước khi bắt đầu, kiểm
-- [ ] Thanh dưới có «Lớp».
+- [ ] Menu có mục «Lớp học».
 
 ## Luật cần nhớ (lời thường)
 - Chỉ thấy lớp được phân công cho bạn.
@@ -25,7 +25,7 @@ checked: 2026-11-30
 - Bạn **không thấy** số điện thoại, phụ huynh hay học phí.
 
 ## Các bước
-1. Bấm «Lớp».
+1. Bấm «Lớp học».
    *Bạn thấy:* màn «Lớp học»: mỗi lớp có tên, mã lớp, môn, khối, cơ sở, lịch cố định, số buổi, sĩ số, chuyên cần của lớp, vai của bạn và trạng thái lớp. Lớp đã kết thúc đang ẩn; mở «Filters», chọn «Hiện cả lớp đã kết thúc» để xem. Ô tìm nhận mã lớp hoặc tên lớp; «Filters» lọc theo trạng thái, môn, khối (mỗi loại một giá trị); «Group By» nhóm theo một trường; «Favorites» lưu bộ lọc hay dùng. Trên máy tính chuyển được sang «Kanban» (chỉ xem).
    [ẢNH: GV9/01]
 2. Bấm một lớp.
@@ -34,8 +34,8 @@ checked: 2026-11-30
 3. Ở thẻ «Tổng quan», kéo xuống để xem «Thông tin lớp», «Buổi học» (mục «Sắp tới» và «Đã qua», bấm một buổi để mở), «Điểm TB nhận xét cả lớp» và «Yêu cầu của lớp».
    [ẢNH: GV9/03]
 4. Ở thẻ «Học sinh», bấm «Hồ sơ» ở một em.
-   *Bạn thấy:* tên em, nút «Tạo yêu cầu về em này» và tab «Tổng quan»: các thẻ «Chuyên cần», «Điểm TB nhận xét», «Làm BTVN», «Điểm kiểm tra TB», «Vắng liên tiếp»; các biểu đồ theo buổi và so tiêu chí với lớp (nét liền là em, nét đứt là trung bình lớp; bấm «Xem số liệu» để đọc bằng bảng); cuối cùng là bảng «Theo buổi».
-   Tab «Chuyên cần» có số buổi đi muộn, vắng và bản đồ buổi học. Tab «Bài kiểm tra» có điểm từng bài, so với lớp. Tab «Lời nhắn» có các lời nhắn đã xuất cho phụ huynh và người xuất.
+   *Bạn thấy:* tên em, nút «Tạo yêu cầu về em này» và tab «Tổng quan»: các thẻ «Chuyên cần», «Điểm TB nhận xét», «Làm BTVN», «Điểm kiểm tra TB», «Vắng liên tiếp»; các biểu đồ theo buổi và so tiêu chí với lớp (nét liền là em, nét đứt là trung bình lớp; bấm «Xem số liệu» để đọc bằng bảng).
+   Tab «Chuyên cần» có số buổi đi muộn, vắng và bản đồ buổi học. Tab «Nhận xét» có điểm từng tiêu chí và nhận xét theo buổi. Tab «BTVN» có điểm BTVN so với lớp và từng buổi. Tab «Bài kiểm tra» có điểm từng bài, so với lớp. Tab «Lời nhắn» có các lời nhắn đã xuất cho phụ huynh và người xuất.
    [ẢNH: GV9/04]
 
 ## Sau bước này
@@ -49,7 +49,7 @@ checked: 2026-11-30
 ## Lỗi hay gặp
 | Thấy câu gì | Nghĩa là | Làm gì / báo ai |
 |---|---|---|
-| «Bạn chưa được phân công lớp nào» | Chưa có lớp gán cho bạn | Báo CSKH |
+| «Không có lớp đang dạy» | Không có lớp đang dạy gán cho bạn (lớp đã kết thúc đang ẩn) | Mở «Filters», chọn «Hiện cả lớp đã kết thúc»; vẫn không thấy thì báo CSKH |
 | «Lớp chưa có học sinh» | Lớp chưa có em | Chờ CSKH xếp lớp |
 
 ## Hỏi đáp

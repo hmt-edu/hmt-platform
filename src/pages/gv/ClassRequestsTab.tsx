@@ -12,7 +12,9 @@ import { useClassTickets } from './useClassTickets';
 
 export function ClassRequestsTab({ classId }: { classId: string }) {
   const query = useClassTickets(classId);
-  const create = <ButtonLink to={`/gv/ho-tro/tao?class_id=${classId}`}>Tạo yêu cầu</ButtonLink>;
+  const create = (
+    <ButtonLink to={`/gv/ho-tro/tao?class_id=${classId}&tu=lop`}>Tạo yêu cầu</ButtonLink>
+  );
   return (
     <section aria-labelledby="gv11-yc" className="flex max-w-xl flex-col gap-2">
       <h2 id="gv11-yc" className="text-h4">

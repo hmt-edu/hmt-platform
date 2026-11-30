@@ -23,6 +23,7 @@ export function StageBar({
   label = 'Giai đoạn',
   disabled = false,
   showCode = true,
+  readOnly = false,
 }: {
   steps: StageStep[];
   /** Mã bước hiện tại. */
@@ -37,6 +38,8 @@ export function StageBar({
   disabled?: boolean | undefined;
   /** Hiện mã bước (L1, L2…) trước nhãn; tắt khi mã chỉ là tên kỹ thuật (trạng thái phiếu). */
   showCode?: boolean | undefined;
+  /** Chỉ để xem (ví dụ cổng Giáo viên): không bước nào bấm được, không vẽ ổ khoá, không làm mờ cả thanh. */
+  readOnly?: boolean | undefined;
 }) {
   const index = steps.findIndex((s) => s.code === current);
   // Thanh dài (L1–L8) cuộn ngang: đưa bước hiện tại vào tầm nhìn khi mở và khi đổi giai đoạn.
@@ -67,10 +70,10 @@ export function StageBar({
               <button
                 type="button"
                 aria-current={isCurrent ? 'step' : undefined}
-                aria-disabled={blocked || isCurrent || locked || disabled || undefined}
+                aria-disabled={blocked || isCurrent || locked || disabled || readOnly || undefined}
                 title={step.lockedReason}
                 onClick={() => {
-                  if (disabled || isCurrent) return;
+                  if (disabled || isCurrent || readOnly) return;
                   if (locked) onLockedClick?.(step, step.lockedReason ?? '');
                   else if (!blocked) onSelect?.(step);
                 }}
@@ -79,9 +82,11 @@ export function StageBar({
                   shape,
                   isCurrent
                     ? 'cursor-default bg-stage-current font-bold text-fg'
-                    : blocked || locked
-                      ? 'cursor-not-allowed bg-surface-subtle font-medium text-fg-muted'
-                      : 'cursor-pointer bg-surface-subtle font-medium text-fg hover:bg-selected',
+                    : readOnly
+                      ? 'cursor-default bg-surface-subtle font-medium text-fg'
+                      : blocked || locked
+                        ? 'cursor-not-allowed bg-surface-subtle font-medium text-fg-muted'
+                        : 'cursor-pointer bg-surface-subtle font-medium text-fg hover:bg-selected',
                 )}
               >
                 {locked && <Icon name="forbidden" size={16} />}

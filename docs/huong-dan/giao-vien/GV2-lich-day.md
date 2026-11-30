@@ -33,6 +33,8 @@ checked: 2026-11-30
 3. Bấm một ngày có chấm đen (ví dụ T5 26).
    *Bạn thấy:* các buổi của ngày đó theo giờ, mỗi buổi có giờ, lớp, «Buổi 2», nhãn «Nháp», «Đã chốt» hoặc «Done» và các nhãn việc còn thiếu. Buổi không đánh số (ví dụ củng cố, học bù) ghi tên loại buổi.
    [ẢNH: GV2/02]
+   [ẢNH: GV2/tuan]
+   [ẢNH: GV2/danh-sach]
 4. Bấm vào một buổi để mở trang «Buổi dạy» và làm tiếp (điểm danh, nội dung…).
    [ẢNH: GV2/03]
 5. Ngày không có buổi: màn ghi «Ngày này không có buổi dạy»; tuần trống ghi «Tuần này bạn chưa có buổi dạy». Còn buổi nợ việc thì cuối kiểu xem «Ngày» có dải «… buổi còn nợ việc»; bấm vào để xem danh sách.

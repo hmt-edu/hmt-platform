@@ -214,10 +214,10 @@ test('GV-13: hồ sơ học sinh: sáu tab, lọc thời gian; không lộ phụ
     page.getByRole('heading', { level: 2, name: 'Lịch sử lời nhắn cho phụ huynh' }),
   ).toBeVisible();
   await expectAccessible(page);
-  // «Tạo yêu cầu về em này» sang biểu mẫu ticket giáo viên, điền sẵn lớp và em.
+  // «Tạo yêu cầu về em này» sang biểu mẫu ticket giáo viên, điền sẵn lớp và em; tu=ho-so để form ghi «Điền sẵn từ Hồ sơ học sinh.» (GV2-06_tao_yeu_cau).
   await expect(page.getByRole('link', { name: 'Tạo yêu cầu về em này' })).toHaveAttribute(
     'href',
-    `/gv/ho-tro/tao?class_id=${myClass}&student_id=${studentId}`,
+    `/gv/ho-tro/tao?class_id=${myClass}&student_id=${studentId}&tu=ho-so`,
   );
 });
 

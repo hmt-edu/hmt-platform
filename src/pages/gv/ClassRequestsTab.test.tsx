@@ -30,7 +30,7 @@ describe('GV2-05 tab Yêu cầu', () => {
     expect(screen.getByRole('link', { name: 'Mở được' }).getAttribute('href')).toBe('/gv/ho-tro/1');
     expect(screen.queryByRole('link', { name: 'Của người khác' })).toBeNull();
     expect(screen.getByRole('link', { name: 'Tạo yêu cầu' }).getAttribute('href')).toBe(
-      '/gv/ho-tro/tao?class_id=lop-1',
+      '/gv/ho-tro/tao?class_id=lop-1&tu=lop',
     );
   });
 });

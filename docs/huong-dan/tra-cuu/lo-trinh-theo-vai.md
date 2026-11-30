@@ -194,7 +194,7 @@ Dùng cổng Giáo viên trên điện thoại: «Tài khoản» ở thanh dư�
 
 **3. Việc khác**
 
-- [Việc cần làm và việc quá hạn](/crm/huong-dan/giao-vien-gv8-viec-can-lam).
+- [Việc còn nợ và việc quá hạn](/crm/huong-dan/giao-vien-gv8-viec-can-lam).
 - [Giờ dạy của tôi (căn cứ lương)](/crm/huong-dan/giao-vien-gv10-gio-day).
 - [Tạo ticket và xem ticket của lớp mình](/crm/huong-dan/giao-vien-gv11-ticket-tu-cong-giao-vien).
 - [Bài đã giao trên LMS: xem, giao bài mới](/crm/huong-dan/giao-vien-gv12-bai-giao-lms).
