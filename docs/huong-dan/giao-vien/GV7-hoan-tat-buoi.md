@@ -19,6 +19,8 @@ checked: 2026-12-01
 > Video: [VIDEO: gv7]
 > Không xem được video? Làm theo các bước dưới, đủ để làm.
 
+Ảnh trong bài chụp trên máy tính; điện thoại hiện cùng nội dung, bố cục khác.
+
 ## Trước khi bắt đầu, kiểm
 - [ ] Bạn đã **chấm nhận xét và BTVN buổi trước** xong. Nên làm hai việc này trước khi hoàn tất, xem luật ở dưới.
 
