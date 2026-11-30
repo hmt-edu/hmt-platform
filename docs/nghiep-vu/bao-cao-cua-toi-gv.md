@@ -42,3 +42,19 @@ Không làm ở đây: tách «Kiểm tra» trong BC-09 (Chat giao Code D, chỉ
 Hiệu năng: 150.000 buổi Done (3.000 lớp), giáo viên 8 buổi trong tháng: mỗi hàm khoảng 10 ms; dùng `class_session_teacher_idx`, `class_session_assistant_idx` (BitmapOr).
 
 Kiểm thử: `supabase/tests/database/738_bao_cao_cua_toi_gv.test.sql`, `739_hoc_sinh_can_chu_y.test.sql`.
+
+## Bổ sung migration 753 (Code B, B-30-15/B-30-17): ô GV2-07 còn thiếu
+
+Chép thân `teacher_report_summary`, `teacher_report_classes` từ 738, chỉ thêm khoá; chữ ký và quyền giữ nguyên.
+
+| Khoá | Nghĩa |
+| --- | --- |
+| `hours.substitute` | buổi Done tôi dạy chính mà giáo viên khung giờ lớp là người khác (Dạy thay, R-LOP-11, cùng luật với nhãn); đã nằm trong `hours.sessions` |
+| `hours.cancelled` | buổi của tôi trong tháng đã Huỷ (có phí hoặc không); không tính giờ |
+| `hours.not_done{sessions, first}` | buổi Đã chốt đã hết giờ mà chưa Done; `first` = buổi cũ nhất `{class_code, session_no}` |
+| `on_time.max_late` | buổi Done trễ nhiều nhất `{hours, session_id, class_code, session_no}` theo dấu Trễ hạn chụp lúc Done; không có buổi trễ thì null |
+| `on_time.overdue_open{sessions, first}` | buổi Đã chốt quá hạn hoàn tất (`teacher_session_complete_hours` theo cơ sở) mà chưa Done |
+| `class_report.slips_exported`, `slips_total` | phiếu từng em đã xuất (cờ R-V2-38) trên tổng lượt em có mặt ở các buổi Done |
+| `teacher_report_classes.rows[].subject_code`, `substitute` | mã môn (ô lọc Môn), số buổi dạy thay của lớp |
+
+Chưa có (thiếu dữ liệu nguồn): khâu «Nội dung buổi» (không có giờ xong nội dung), trễ TB từng khâu, xu hướng nhận xét lớp, «Tiến bộ nhiều nhất», giờ theo tuần, xuất trễ TB, Xuất Excel/PDF. Kiểm thử: mục «753» trong `738_bao_cao_cua_toi_gv.test.sql`.
