@@ -23,7 +23,7 @@ Vai: Giáo viên, Trợ giảng (thấy các buổi mình được phân công).
 
 ## 3. Điểm danh
 - **Mục đích:** ghi trạng thái từng em (đây là điểm danh **chính thức**).
-- **Các bước:** 1) Mở buổi → bước «Điểm danh». 2) Xem «Danh sách em» (em học thử có nhãn «Học thử»; thấy «Ghi chú vận hành (chỉ xem)» do CSKH ghi). 3) Chọn một trong bốn trạng thái cho từng em: **Có mặt, Đi muộn, Vắng có phép, Vắng không phép**; để trống là chưa điểm danh; có nút đặt nhanh «Còn lại: Có mặt» cho các em chưa chọn. 4) Bấm **Lưu**. Màn báo «Chưa lưu thay đổi» khi chưa lưu; «Đã lưu điểm danh» khi xong. Đổi một em đã có điểm sang Vắng thì hỏi xác nhận «Đổi sang Vắng?».
+- **Các bước:** 1) Mở buổi → bước «Điểm danh». 2) Xem «Danh sách em» (em học thử có nhãn «Học thử»; thấy «Ghi chú vận hành (chỉ xem)» do CSKH ghi). 3) Chọn một trong bốn trạng thái cho từng em: **Có mặt, Đi muộn, Vắng có phép, Vắng không phép**; để trống là chưa điểm danh; có nút đặt nhanh «Còn lại: Có mặt» cho các em chưa chọn. 4) Bấm **Lưu**. Màn báo «Chưa lưu thay đổi» khi chưa lưu; «Đã lưu điểm danh» khi xong. Đổi một em đã có điểm sang Vắng thì hỏi xác nhận «Đổi (tên em) sang Vắng …?».
 - **Kết quả mong đợi:** điểm danh được lưu; **không tự lưu**, bắt buộc bấm Lưu.
 - **Lỗi thường gặp:**
 

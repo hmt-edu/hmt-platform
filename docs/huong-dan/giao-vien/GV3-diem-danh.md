@@ -27,7 +27,7 @@ checked: 2026-11-24
 - Có bốn trạng thái: **Có mặt, Đi muộn, Vắng có phép, Vắng không phép**. Ô để trống nghĩa là **chưa** điểm danh.
 - Màn **không tự lưu**: phải bấm «Lưu điểm danh».
 - Em học thử có nhãn «Học thử». Có thể thấy «Ghi chú vận hành (chỉ xem)» do CSKH ghi; giáo viên không sửa được.
-- Đổi một em đã có điểm nhận xét từ có mặt sang vắng thì màn hỏi lại «Đổi sang Vắng?» trước khi đổi.
+- Đổi một em đã có điểm nhận xét từ có mặt sang vắng thì màn hỏi lại «Đổi (tên em) sang Vắng …?» trước khi đổi.
 
 ## Các bước
 1. Ở trang «Buổi dạy», bấm «Mở» ở bước 1 «Điểm danh».
