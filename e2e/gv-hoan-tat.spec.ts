@@ -148,8 +148,11 @@ test('GV-09: thiếu điểm danh 1 em: hộp liệt kê em đó, Hoàn tất kh
   const attendance = missing.getByRole('listitem').filter({ hasText: '1 em chưa điểm danh' });
   await expect(attendance).toContainText('Em giả E2E Chi');
   await expect(attendance).not.toContainText('Em giả E2E An');
-  // Hai em có mặt chưa chấm nhận xét: mục chấm liệt kê họ, không liệt kê em chưa điểm danh.
-  const grading = missing.getByRole('listitem').filter({ hasText: '2 em có mặt chưa chấm đủ' });
+  // Hai em có mặt chưa chấm nhận xét: mục chấm liệt kê họ, không liệt kê em chưa điểm danh. Tham số
+  // session_done_requires_review đang tắt (migration 110) nên mục này nằm ở «Không chặn hoàn tất», không ở việc còn thiếu.
+  await expect(missing.getByText('2 em có mặt chưa chấm đủ')).toHaveCount(0);
+  const optional = dialog.getByRole('list', { name: 'Không chặn hoàn tất' });
+  const grading = optional.getByRole('listitem').filter({ hasText: '2 em có mặt chưa chấm đủ' });
   await expect(grading).toContainText('Em giả E2E An');
   await expect(grading).toContainText('Em giả E2E Bình');
   await expect(dialog.getByRole('button', { name: 'Hoàn tất', exact: true })).toBeDisabled();

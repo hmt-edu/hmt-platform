@@ -66,7 +66,7 @@ Mục «Lớp học» → mở lớp → tạo ticket (ví dụ học sinh ngh�
 
 ## 10. Xem lớp của tôi và học sinh trong lớp
 - **Mục đích:** xem lớp mình được phân công, danh sách em, lịch sử buổi và điểm danh, điểm của từng em.
-- **Các bước:** 1) Bấm «Lớp học»: thấy các lớp được phân công (mã lớp, sĩ số, lịch học, buổi tiếp theo). Chỉ thấy lớp của mình. 2) Bấm một lớp để xem «Học sinh», «Lịch học», «Lịch sử buổi», «Tiến độ khung chương trình», «BTVN gần đây». 3) Bấm tên một em để xem hồ sơ trong lớp: tab «Tổng quan» (chuyên cần, điểm nhận xét, BTVN, biểu đồ), «Chuyên cần», «Nhận xét» (điểm từng tiêu chí, nhận xét theo buổi), «BTVN», «Bài kiểm tra», «Lời nhắn»; lọc bằng «Khoảng thời gian».
+- **Các bước:** 1) Bấm «Lớp học»: thấy các lớp được phân công (mã lớp, sĩ số, lịch học, buổi tiếp theo). Chỉ thấy lớp của mình. 2) Bấm một lớp để xem các thẻ «Tổng quan» (Thông tin lớp, Buổi học, điểm nhận xét, Yêu cầu của lớp), «Học sinh», «BTVN», «Nhận xét», «Yêu cầu». 3) Bấm tên một em để xem hồ sơ trong lớp: tab «Tổng quan» (chuyên cần, điểm nhận xét, BTVN, biểu đồ), «Chuyên cần», «Nhận xét» (điểm từng tiêu chí, nhận xét theo buổi), «BTVN», «Bài kiểm tra», «Lời nhắn»; lọc bằng «Khoảng thời gian».
 - **Kết quả mong đợi:** hồ sơ em chỉ có điểm danh, điểm tiêu chí và BTVN trong lớp của bạn. Bạn **không thấy** số điện thoại, phụ huynh hay học phí của em.
 - **Lỗi thường gặp:** chưa được phân công lớp nào → «Không có lớp đang dạy» (lớp đã kết thúc đang ẩn: mở «Filters», chọn «Hiện cả lớp đã kết thúc»); lớp chưa có em → «Lớp chưa có học sinh». Cần học bù hoặc buổi bổ trợ cho lớp thì dùng nút «Tạo ticket» trong màn lớp (mục 8). **Ảnh:** [ẢNH: gv-lop-cua-toi]
 

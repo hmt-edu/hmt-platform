@@ -74,3 +74,28 @@ test('GV2-07: Báo cáo năm tab; buổi Done trễ 2,5 giờ hiện ở Đúng 
   await page.getByRole('button', { name: 'Tháng này' }).click();
   await expect(label).toHaveText(before ?? '');
 });
+
+test('B-30-36: tab Lớp học có thẻ «Lớp cần chú ý» với câu ngưỡng từ tham số; máy tính và điện thoại cùng chữ', async ({
+  page,
+}) => {
+  await loginStaff(page, 'gv.cs5');
+  // loginStaff chỉ gửi form: chờ vào cổng rồi mới mở trang, kẻo goto cắt ngang lúc đang đăng nhập.
+  await expect(page).toHaveURL(/\/gv$/);
+  await page.goto('/gv/bao-cao?tab=lop-hoc');
+  await expect(page.getByRole('region', { name: 'Kết quả theo lớp' })).toBeVisible();
+  const tile = page.getByRole('region', { name: 'Lớp cần chú ý' });
+  await expect(tile).toBeVisible();
+  // Ngưỡng do máy chủ trả (QT-09), không kiểm số cụ thể để Admin đổi tham số không làm hỏng bài.
+  await expect(
+    tile.getByText(
+      /^Lớp có chuyên cần dưới [\d,]+% hoặc làm BTVN dưới [\d,]+% trong tháng\. Ngưỡng do Admin đặt\.$/,
+    ),
+  ).toBeVisible();
+  // Có lớp thì liệt kê lớp kèm lý do; không có thì câu rỗng rõ ràng.
+  const count = Number(await tile.locator('p.text-h3').textContent());
+  if (count === 0) await expect(tile.getByText('Không có lớp nào dưới ngưỡng.')).toBeVisible();
+  else await expect(tile.getByRole('listitem')).toHaveCount(count);
+  // R-GV-13: không có SĐT, phụ huynh, tiền.
+  await expect(tile.getByText(/phụ huynh|SĐT|₫/i)).toHaveCount(0);
+  await expectAccessible(page);
+});

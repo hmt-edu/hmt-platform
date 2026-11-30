@@ -6,6 +6,9 @@ export type ClassOverview = {
   class: {
     id: string;
     code: string;
+    /** Migration 766: ngày khai giảng và trạng thái lớp (cùng mã với danh sách lớp); vắng ở bản máy chủ cũ. */
+    start_date?: string | null;
+    state?: string | null;
     total_sessions: number | null;
     curriculum_ref: string | null;
     grade_name: string | null;
@@ -56,16 +59,6 @@ export function scoreText(avg: number | null): string {
     : `TB ${new Intl.NumberFormat('vi-VN', { minimumFractionDigits: ONE_DECIMAL, maximumFractionDigits: ONE_DECIMAL }).format(avg)}`;
 }
 
-/** Nhãn hạn của buổi: chỉ «Trễ hạn» (buổi chưa Done mà quá hạn); buổi Done không nhãn vì hệ thống chưa lưu thời điểm Done (quyết định Chat 13/11). Luôn kèm chữ. */
-export function timelinessLabel(t: Session['timeliness']): string | null {
-  return t === 'TRE_HAN' ? 'Trễ hạn' : null;
-}
-
-/** Buổi có giao BTVN (chữ không trống), mới nhất trước như máy chủ trả. */
-export function homeworkSessions(sessions: Session[]): Session[] {
-  return sessions.filter((x) => (x.homework_text ?? '').trim() !== '');
-}
-
 /** Phòng, giáo viên, trợ giảng của lớp: gom từ các khung giờ cố định, mỗi tên một lần. */
 export function classFacts(o: Pick<ClassOverview, 'slots'>) {
   const names = (pick: (s: ClassOverview['slots'][number]) => string | null) =>
@@ -81,12 +74,10 @@ export function classFacts(o: Pick<ClassOverview, 'slots'>) {
  * «Lịch sử buổi» chỉ gồm buổi đã Done hoặc đã qua giờ bắt đầu (giữ thứ tự máy chủ, mới nhất trước); buổi chưa tới giờ
  * sang mục «Sắp tới», gần nhất trước (C-27-27).
  */
-export function splitSessions(
-  sessions: Session[],
-  now: Date,
-): { past: Session[]; upcoming: Session[] } {
-  const isUpcoming = (x: Session) =>
-    x.status_code !== 'DONE' && startsAt(x).getTime() > now.getTime();
+export function splitSessions<
+  T extends Pick<Session, 'status_code' | 'session_date' | 'start_time'>,
+>(sessions: T[], now: Date): { past: T[]; upcoming: T[] } {
+  const isUpcoming = (x: T) => x.status_code !== 'DONE' && startsAt(x).getTime() > now.getTime();
   return {
     past: sessions.filter((x) => !isUpcoming(x)),
     upcoming: sessions
