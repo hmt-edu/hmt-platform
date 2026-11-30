@@ -255,7 +255,7 @@ export function TeacherSchedulePage() {
     return (
       <div className="mx-auto flex max-w-6xl flex-col gap-4">
         {header}
-        <ScheduleKanban week={query.data} todayKey={todayKey} />
+        <ScheduleKanban weekStart={monday} todayKey={todayKey} />
       </div>
     );
   }

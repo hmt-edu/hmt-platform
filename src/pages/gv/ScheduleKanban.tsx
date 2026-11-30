@@ -1,5 +1,5 @@
 // GV2-03 Lịch dạy, kiểu «Kanban» (chỉ máy tính): cột theo trạng thái buổi, CHỈ XEM. Khung GV2-03_kanban và R-GV-18: không kéo thả
-// (giáo viên không đổi được trạng thái buổi), mặc định 7 ngày tới. Hàm máy chủ chưa trả buổi Huỷ nên chưa có cột Huỷ.
+// (giáo viên không đổi được trạng thái buổi), mặc định 7 ngày tới. Cột «Huỷ» thu gọn, bấm để mở.
 import { useState } from 'react';
 import { Link } from 'react-router';
 import { errorOf } from '../../lib/db';
@@ -9,9 +9,9 @@ import { Tag } from '../../ui/Data';
 import { Alert, Spinner } from '../../ui/Feedback';
 import { ProgressChips } from './ScheduleList';
 import { EDGE } from './scheduleEdge';
-import { LIST_SCOPES, STATUS_GROUPS, kanbanColumns } from './scheduleListLogic';
+import { CANCELLED_COLUMN, LIST_SCOPES, isCancelled, kanbanColumns } from './scheduleListLogic';
 import { cardEdge, cardTitle, dayChip, labelIcon, timeAndRoom } from './scheduleLogic';
-import type { MySession, MySessionsResult } from './todayLogic';
+import type { MySession } from './todayLogic';
 import { useScopeSessions, type FetchedScope } from './useScopeSessions';
 
 const SCOPES: { value: FetchedScope; label: string }[] = [
@@ -20,16 +20,17 @@ const SCOPES: { value: FetchedScope; label: string }[] = [
 ];
 
 export function ScheduleKanban({
-  week,
+  weekStart,
   todayKey,
 }: {
-  /** Buổi của tuần đang chọn (trang đã tải). */
-  week: MySessionsResult;
+  /** Thứ Hai của tuần đang chọn trên trang. */
+  weekStart: string;
   todayKey: string;
 }) {
   const [scope, setScope] = useState<FetchedScope>('7_ngay');
-  const other = useScopeSessions(scope, todayKey);
-  const data = scope === 'tuan' ? week : other.data;
+  const [showCancelled, setShowCancelled] = useState(false);
+  const other = useScopeSessions(scope, todayKey, { weekStart });
+  const data = other.data;
   return (
     <div className="flex flex-col gap-3">
       <div role="group" aria-label="Góc nhìn" className="flex flex-wrap gap-1">
@@ -48,8 +49,8 @@ export function ScheduleKanban({
         ĐD Điểm danh · ND Nội dung buổi · NX Nhận xét · BTVN buổi trước · Phiếu: đã xuất phiếu. Dấu
         tích: đã xong; x/y: còn thiếu; –: không áp dụng.
       </p>
-      {scope !== 'tuan' && other.isPending && <Spinner />}
-      {scope !== 'tuan' && other.isError && (
+      {other.isPending && <Spinner />}
+      {other.isError && (
         <>
           <Alert tone="danger">{errorOf(other.error).message}</Alert>
           <div>
@@ -64,20 +65,29 @@ export function ScheduleKanban({
               Chỉ hiện {data.rows.length}/{data.total} buổi.
             </Alert>
           )}
-          <div className="grid grid-cols-3 items-start gap-3">
+          <div className="grid grid-cols-4 items-start gap-3">
             {kanbanColumns(data.rows).map((column) => (
               <section
                 key={column.code}
-                aria-label={STATUS_GROUPS.find((g) => g.code === column.code)?.label}
+                aria-label={column.label}
                 className="flex min-w-0 flex-col gap-2 rounded-control bg-surface-subtle p-2"
               >
                 <h2 className="flex items-center justify-between px-1 text-body font-semibold">
                   {column.label}
                   <span className="tabular text-fg-muted">{column.rows.length}</span>
                 </h2>
+                {column.code === CANCELLED_COLUMN && column.rows.length > 0 && (
+                  <Button
+                    variant="text"
+                    aria-expanded={showCancelled}
+                    onClick={() => setShowCancelled((open) => !open)}
+                  >
+                    {showCancelled ? 'Thu gọn' : 'Mở cột Huỷ'}
+                  </Button>
+                )}
                 {column.rows.length === 0 ? (
                   <p className="px-1 text-caption text-fg-muted">Không có buổi.</p>
-                ) : (
+                ) : column.code === CANCELLED_COLUMN && !showCancelled ? null : (
                   <ul className="flex flex-col gap-2">
                     {column.rows.map((s) => (
                       <li key={s.session_id}>
@@ -114,6 +124,7 @@ function Card({ session: s }: { session: MySession }) {
         {day.weekday} {day.day}/{s.session_date.slice(5, 7)} · {timeAndRoom(s)}
       </span>
       <span className="font-semibold break-words">{cardTitle(s)}</span>
+      {isCancelled(s.status_code) && <Tag>{s.status_name ?? 'Huỷ'}</Tag>}
       {(s.labels?.length ?? 0) > 0 && (
         <span className="flex flex-wrap gap-1">
           {s.labels?.map((l) => (
@@ -123,7 +134,7 @@ function Card({ session: s }: { session: MySession }) {
           ))}
         </span>
       )}
-      <ProgressChips session={s} />
+      {!isCancelled(s.status_code) && <ProgressChips session={s} />}
     </Link>
   );
 }

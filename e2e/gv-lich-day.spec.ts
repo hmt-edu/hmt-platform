@@ -105,6 +105,7 @@ test('GV2-03: máy tính chuyển Lịch, Danh sách, Kanban; Kanban chia cột 
   ).toBeVisible();
   await expect(page.getByRole('region', { name: 'Nháp' }).locator(link(seed.nhap))).toBeVisible();
   await expect(page.locator(link(seed.khac))).toHaveCount(0);
+  await expect(page.getByRole('region', { name: 'Huỷ' })).toBeVisible();
   // R-GV-18: không kéo thả.
   await expect(page.locator(link(seed.chot))).toHaveAttribute('draggable', 'false');
   await expectAccessible(page);
