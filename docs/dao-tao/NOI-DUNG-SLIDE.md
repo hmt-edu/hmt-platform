@@ -110,7 +110,9 @@ Ký hiệu: **[CHƯA LÀM]** đặc tả đã chốt nhưng đặc tả ghi chư
 - Bốn trạng thái điểm danh: Có mặt, Đi muộn, Vắng có phép, Vắng không phép; trống là chưa điểm danh (R-DD-01).
 - Ô của giáo viên quyết định trạng thái chính thức (R-DD-02).
 - Sửa điểm danh sau Done: chỉ quản lý cơ sở hoặc quản trị, bắt buộc lý do (R-GIO-07).
-- Done tay, nhập thay giáo viên, Done hàng loạt (R-GIO-09 đến 12) **[CHƯA LÀM]**.
+- CRM, buổi chưa Done: «Done tay» (quyền Điểm danh · Sửa; chưa đủ điều kiện thì không Done) (R-GIO-09); «Nhập thay» điểm danh giáo viên, bắt buộc lý do (quyền Điểm danh · Duyệt; nhập thay nhận xét, điểm, BTVN chưa có màn) (R-GIO-11).
+- «Done hàng loạt» (quyền Điểm danh · Duyệt), bắt buộc lý do; buổi không đủ điều kiện bị bỏ qua (R-GIO-12).
+- Đưa buổi quá hạn vào «Việc của tôi» của quản lý cơ sở (R-GIO-10) **[CHƯA LÀM]** (không thấy trong mã).
 
 ### Giáo viên
 - Chỉ thấy buổi và lớp được phân công; trợ giảng có quyền như giáo viên ở lớp được phân (R-GV-08, 09).
