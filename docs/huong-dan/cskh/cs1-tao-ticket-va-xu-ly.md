@@ -58,6 +58,10 @@ cap_nhat: 2026-11-24
 
 ⚠ **Đóng ticket có nghiệp vụ đi kèm** (bảo lưu, chuyển lớp, dừng học, hoàn học phí, chuyển phí, đổi lịch, cập nhật hồ sơ) hiện hộp «Đóng ticket làm tay» và **bắt buộc** ghi «Ghi chú làm tay». Với loại này nên làm phiếu nghiệp vụ trước (bài «Phiếu nghiệp vụ: cách làm chung và duyệt từng cấp»).
 
+**Ghi «Phương án» khi đang xử lý:** bấm «Sửa», gõ ô «Phương án» ở mục «Xử lý» (định làm gì), bấm «Lưu». «Phương án» là ghi chú xử lý nội bộ, giáo viên không thấy. Khác «Kết quả»: «Kết quả» là điều đã làm, phụ huynh xem để xác nhận.
+
+**Ticket của giáo viên** không có «Phân loại lại». Chọn sai nhóm con thì bấm «Đổi nhóm con», chọn «Nhóm con mới», xem dòng «Tính chất: … → …», bấm «Đổi nhóm con».
+
 ## Sau bước này
 - **Ai làm tiếp:** người phụ trách xử lý; nếu nhóm con có nghiệp vụ thì bạn tạo phiếu và quản lý duyệt.
 - **Bạn xem ở đâu:** «Ticket». Bấm chip «Của tôi» để chỉ thấy việc của mình; chip «Hạn xử lý» gồm «Quá hạn», «Sắp quá hạn», «Chờ đóng» (đã xử lý nhưng quá số ngày chưa đóng). Có thể đổi sang xem «Kanban» (theo cột trạng thái), nhưng kéo thả không đổi được trạng thái: đổi bằng thanh trạng thái trong ticket.
@@ -82,6 +86,7 @@ cap_nhat: 2026-11-24
 | «Không chuyển được ticket từ trạng thái này sang trạng thái đã chọn.» (HMT_TICKET_TRANG_THAI_SAI) | Nhảy cóc bước | Đi lần lượt: Mới → Đã giao → Đang xử lý → Đã xử lý → Đã đóng |
 | «Ticket có nghiệp vụ đi kèm: đóng bằng tay cần ghi chú (làm tay).» (HMT_TICKET_THIEU_GHI_CHU) | Đóng ticket có nghiệp vụ mà chưa ghi chú | Gõ «Ghi chú làm tay» |
 | «Đã quá số ngày cho phép mở lại ticket.» (HMT_TICKET_QUA_HAN_MO_LAI) | Ticket đóng đã lâu | Tạo ticket mới |
+| «Học sinh không phải con của phụ huynh gửi ticket.» hoặc «Học sinh không thuộc cơ sở của ticket.» (HMT_TICKET_LIEN_KET_SAI) | Chọn nhầm học sinh | Chọn đúng con của phụ huynh gửi, cùng cơ sở |
 | «Tính năng Chăm sóc khách hàng chưa bật ở cơ sở này.» | Cơ sở chưa bật tính năng | Báo Trưởng cơ sở hoặc quản trị |
 
 ## Tập trên dữ liệu mẫu

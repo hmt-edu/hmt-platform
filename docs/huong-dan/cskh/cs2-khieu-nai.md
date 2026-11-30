@@ -56,6 +56,15 @@ cap_nhat: 2026-11-24
    [ẢNH: cskh-cs2-b7]
    [ẢNH: cskh-cs2-b7b]
 
+## Khiếu nại cần đổi giáo viên hoặc đổi lớp
+Việc phải làm thêm thì tạo một ticket Đề nghị con từ chính khiếu nại.
+1. Mở khiếu nại, kéo tới mục «Ticket đề nghị liên quan», bấm «Tạo ticket đề nghị» (đã có ticket con thì nút ghi «Tạo thêm ticket đề nghị»).
+   *Bạn thấy:* form tạo ticket mở sẵn loại «Đề nghị», điền sẵn người gửi (nếu khiếu nại có phụ huynh) và liên kết về khiếu nại này.
+2. Điền các ô còn lại, bấm «Lưu».
+   *Bạn thấy:* ở khiếu nại, bảng «Ticket đề nghị liên quan» có «Ticket con», «Nhóm con», «Trạng thái», «Người phụ trách». Ở ticket con có dòng «Sinh từ khiếu nại …» và nút «Mở khiếu nại».
+
+Đóng khiếu nại không tự đóng ticket con, và ngược lại: nhớ đóng từng cái. Cách xử lý đang định làm thì ghi ở ô «Phương án» (bấm «Sửa»).
+
 ## Sau bước này
 - **Ai làm tiếp:** nâng cấp thì Quản lý cơ sở hoặc Ban giám đốc nhận việc xử lý khiếu nại đó.
 - **Bạn xem ở đâu:** «Ticket», chip «Loại» → «Khiếu nại». Khiếu nại đã xử lý mà chưa đóng quá vài ngày hiện chip «Chờ đóng» ở «Hạn xử lý»: nhớ gọi phụ huynh xác nhận rồi đóng.
@@ -100,3 +109,4 @@ cap_nhat: 2026-11-24
 - R-V2-23 nói khiếu nại có thể sinh ticket Đề nghị con (khối «Ticket đề nghị liên quan» hiện khi khiếu nại đã có ticket con). Chưa thấy nút tạo ticket con trong `TicketRecordPage`; bài không dạy. Cần xác nhận cách tạo.
 - Không xác định được: số ngày được mở lại (mặc định 7 ngày ở `complaint_reopen_max_days`; có thể đã chỉnh).
 - Màn đổi trạng thái từ «Đã xử lý» về «Đang xử lý» (khi phụ huynh chưa đồng ý) vẫn dùng được qua thanh trạng thái; bài chưa dạy riêng.
+- Từ #1006 (30/11) màn khiếu nại đã có nút «Tạo ticket đề nghị» và mục «Phương án»; ý «chưa thấy nút tạo ticket con» ở gạch đầu dòng R-V2-23 là cũ. Phần thêm 01/12 viết theo mã, CHƯA đi thử trên staging, chưa có ảnh.
