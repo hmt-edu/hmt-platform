@@ -111,7 +111,7 @@ Chi tiết lớp cùng khung với Chi tiết lớp CRM.
 - Tài liệu: Hướng dẫn nhận xét, Bộ tiêu chí (mô tả 5 mức theo môn), Nội quy SLA, FAQ.
 
 ## 10. Báo cáo (chỉ của mình; tổng hợp vẫn Looker Studio, R-BC-01)
-Giờ dạy (R-GV-14) · Đúng hạn (số buổi đúng/trễ, giờ trễ, tách khâu) · Lớp học (chuyên cần; tỷ lệ làm BTVN + điểm BTVN TB riêng, R-GV-12; điểm NX TB 3 nhóm) · Học sinh (tiến bộ, cần chú ý) · Xuất báo cáo lớp (tỷ lệ buổi đã xuất; 30/11 anh chốt). Lọc tháng, lớp, môn; xuất Excel/PDF.
+Giờ dạy (R-GV-14; gồm cả buổi Kiểm tra, tính như buổi thường, 30/11 anh chốt) · Đúng hạn (số buổi đúng/trễ, giờ trễ, tách khâu) · Lớp học (chuyên cần; tỷ lệ làm BTVN + điểm BTVN TB riêng, R-GV-12; điểm NX TB 3 nhóm) · Học sinh (tiến bộ, cần chú ý) · Xuất báo cáo lớp (tỷ lệ buổi đã xuất; 30/11 anh chốt). Lọc tháng, lớp, môn; xuất Excel/PDF.
 
 ## 11. Đồng bộ CRM
 Cùng bản ghi, không có bước đồng bộ. Thêm phía CRM: Chi tiết buổi học → smart button "Nhận xét buổi (6/8)" mở màn Buổi dạy chỉ đọc, xuất được phiếu · Danh sách buổi học → cột Nhãn (cùng hàm), cột «Báo cáo lớp», giá trị Đã xuất / Chưa xuất (30/11), lọc theo nhãn · Hồ sơ 360° → tab Học tập (đường điểm, BTVN, lời nhắn) · Ticket GV vào hàng đợi Aftersale · Việc của tôi → quá hạn (R-GIO-10), lệch điểm danh (R-DD-06), "Chưa gửi PH" (buổi chưa xuất báo cáo lớp quá 12 giờ sau giờ kết thúc).
