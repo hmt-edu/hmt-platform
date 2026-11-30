@@ -2,6 +2,9 @@
 import { dayChip } from './scheduleLogic';
 import { hoursText } from './hoursLogic';
 
+/** Buổi gọi tên trong ô số: «Lý K08 · Buổi 3». */
+export type SessionRef = { class_code: string; session_no: number | null };
+
 /** Kết quả một khâu (migration 738): null = khâu không áp dụng cho buổi. */
 export type StageState = 'DUNG_HAN' | 'TRE_HAN' | 'CHUA_XONG' | 'CHUA_TOI_HAN' | null;
 export type StageCounts = { on_time: number; late: number; missing: number; pending: number };
@@ -13,6 +16,10 @@ export type ReportSummary = {
     sessions: number;
     hours: number;
     by_type: { type_code: string; type_name: string | null; sessions: number; hours: number }[];
+    /** Migration 753 (không có khoá = máy chủ cũ). */
+    substitute?: number;
+    cancelled?: number;
+    not_done?: { sessions: number; first: SessionRef | null };
   };
   on_time: {
     sessions: number;
@@ -20,12 +27,18 @@ export type ReportSummary = {
     late: number;
     late_hours: number;
     unstamped: number;
+    /** Migration 753. */
+    max_late?: (SessionRef & { hours: number; session_id: string }) | null;
+    overdue_open?: { sessions: number; first: SessionRef | null };
     stages: Record<StageKey | 'class_report', StageCounts>;
   };
   class_report: {
     sessions: number;
     exported: number;
     exported_on_time: number;
+    /** Migration 753: phiếu từng em đã xuất trên số lượt em có mặt. */
+    slips_exported?: number;
+    slips_total?: number;
     rate: number | null;
   };
 };
@@ -57,12 +70,20 @@ export type ReportClass = {
   class_id: string;
   class_code: string;
   subject_name: string | null;
+  /** Migration 753. */
+  subject_code?: string;
+  substitute?: number;
   sessions: number;
   hours: number;
   attendance: Rate & { present: number; total: number };
   homework: Rate & { required: number; done: number; avg_score: number | null };
   review_avg: { THAI_DO: number | null; TIEP_THU: number | null; VAN_DUNG: number | null };
-  class_report: Rate & { sessions: number; exported: number };
+  class_report: Rate & {
+    sessions: number;
+    exported: number;
+    slips_exported?: number;
+    slips_total?: number;
+  };
 };
 
 export type ReportStudent = {
@@ -167,6 +188,22 @@ export function unexportedSessions(rows: ReportSession[]): ReportSession[] {
 }
 
 /** Cột «Tình trạng» bảng xuất theo lớp: «Đủ» hoặc «n buổi chưa xuất». */
+/** Môn có trong các lớp của tháng (ô lọc Môn), theo thứ tự lớp; trùng môn chỉ lấy một. */
+export function subjectOptions(classes: ReportClass[]): { value: string; label: string }[] {
+  const seen = new Map<string, string>();
+  for (const c of classes)
+    if (c.subject_code && !seen.has(c.subject_code))
+      seen.set(c.subject_code, c.subject_name ?? c.subject_code);
+  return [...seen].map(([value, label]) => ({ value, label }));
+}
+
+/** «64/64»; máy chủ cũ chưa trả số phiếu thì «—». */
+export function slipsText(r: ReportClass['class_report']): string {
+  return r.slips_total === undefined || r.slips_exported === undefined
+    ? '—'
+    : `${r.slips_exported}/${r.slips_total}`;
+}
+
 export function exportStatusText(c: ReportClass['class_report']): string {
   const left = c.sessions - c.exported;
   return left <= 0 ? 'Đủ' : `${left} buổi chưa xuất`;

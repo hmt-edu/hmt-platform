@@ -785,4 +785,5 @@ Nguồn khung: `design/hmt-canvas-gv2/` (`GV2-01_con_thieu`, `GV2-01_qua_han`, `
 
 - **SessionStudentTable** (`src/pages/gv/SessionStudentTable.tsx`): bảng học sinh của màn Buổi dạy. Một cây DOM: từ `lg` mỗi em một dòng cao 56px (`min-h-14`) có hàng chú giải và tiêu đề cột; dưới `lg` mỗi em một thẻ, `AttendanceSegment` thành lưới bốn nút cao 56px.
 - **OpsStatusChip** (`src/pages/gv/OpsStatusChip.tsx`): chip 28px chỉ xem của cột Vận hành; vàng kèm chữ «Lệch» chỉ khi khác điểm danh giáo viên.
-
+- **ReviewDrawer** (`src/pages/gv/ReviewDrawer.tsx`): ngăn kéo phải rộng 820px (`Drawer side="right" wide`) chấm một em: `[i/n] Tên`, Em trước/sau, ba nhóm tiêu chí (`CriterionRow`), lời nhắn; chân Đóng · Lưu · Lưu & sang em tiếp. Thiếu tiêu chí thì viền `danger`, cuộn tới ô đầu, chưa ghi. Rời khi chưa lưu thì `ConfirmDialog`.
+- **ReviewGrid** (`src/pages/gv/ReviewGrid.tsx`): lưới tiêu chí × học sinh của «Chấm theo cột» (chỉ laptop): ô gõ 1–5, ô trống nét đứt, điểm 1–2 nền `danger-subtle`, cột tên và điểm TB dính hai bên, thanh điền ô trống, thanh mô tả 5 mức theo ô đang chọn.

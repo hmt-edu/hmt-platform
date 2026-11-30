@@ -7,6 +7,9 @@ export type TicketCategory = {
   nature_code: 'HO_TRO' | 'PHAN_ANH' | null;
   requires_student: boolean;
   requires_class: boolean;
+  /** Migration 755: mức độ gắn sẵn theo nhóm con; nhóm con Sửa sau Done (bắt buộc buổi và học sinh). */
+  default_priority?: string | null;
+  edit_target?: 'NHAN_XET' | 'DIEM_DANH' | null;
 };
 
 export type TicketClass = {
@@ -142,7 +145,7 @@ export function natureText(code: TicketCategory['nature_code'] | undefined): str
 }
 
 export type FormError = Partial<
-  Record<'group' | 'category' | 'class' | 'student' | 'description' | 'title', string>
+  Record<'group' | 'category' | 'class' | 'session' | 'student' | 'description' | 'title', string>
 >;
 
 /** Kiểm nhập cơ bản (máy chủ kiểm lại): nhóm, nhóm con, tiêu đề, mô tả; lớp và học sinh theo nhóm con. */
@@ -153,6 +156,7 @@ export function validateTicket(d: {
   studentId: string;
   title: string;
   description: string;
+  sessionId?: string;
 }): FormError {
   const e: FormError = {};
   if (d.groupCode === '') e.group = 'Chọn nhóm.';
@@ -163,16 +167,13 @@ export function validateTicket(d: {
     e.class = 'Nhóm con này bắt buộc chọn lớp.';
   if (d.category?.requires_student === true && d.studentId === '')
     e.student = 'Nhóm con này bắt buộc chọn học sinh.';
+  // Sửa sau Done (C-30-03): cần lớp, buổi và học sinh; máy chủ kiểm lại.
+  if (d.category?.edit_target) {
+    if (d.classId === '') e.class = 'Nhóm con này bắt buộc chọn lớp.';
+    if ((d.sessionId ?? '') === '') e.session = 'Nhóm con này bắt buộc chọn buổi.';
+    if (d.studentId === '') e.student = 'Nhóm con này bắt buộc chọn học sinh.';
+  }
   return e;
-}
-
-// Nhóm con «Sửa sau Done» (cột edit_target, migration 728): cần ô Buổi mà form GV-14 chưa có, gửi sẽ luôn bị máy chủ từ chối
-// (RS-30-01). Ẩn tới khi có giao diện; teacher_ticket_options không trả edit_target nên lọc theo mã.
-const NEEDS_SESSION_FIELD = new Set(['GV_11_01', 'GV_11_02']);
-
-/** Nhóm con mà form tạo ticket hiện tại gửi được. */
-export function creatableCategories(categories: TicketCategory[]): TicketCategory[] {
-  return categories.filter((c) => !NEEDS_SESSION_FIELD.has(c.code));
 }
 
 /** Danh sách nhóm (không trùng) theo thứ tự xuất hiện của nhóm con. */
@@ -203,4 +204,12 @@ export function scopeText(
     : null;
   const parts = [r.class_code, lesson, r.student_name].filter((x): x is string => !!x);
   return parts.length > 0 ? parts.join(' · ') : null;
+}
+
+/** Câu trợ giúp dưới ô Học sinh: liệt kê nhóm con bắt buộc chọn học sinh (lấy từ danh mục, không viết cứng). */
+export function studentRequiredHint(categories: TicketCategory[]): string | null {
+  const names = categories
+    .filter((c) => c.requires_student || c.edit_target)
+    .map((c) => `«${c.name}»`);
+  return names.length > 0 ? `Bắt buộc với nhóm con ${names.join(', ')}.` : null;
 }

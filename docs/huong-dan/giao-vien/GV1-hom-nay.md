@@ -1,5 +1,5 @@
 ---
-title: Xem buổi hôm nay và việc sắp trễ hạn
+title: Trang chủ (buổi tiếp theo, buổi hôm nay)
 slug: giao-vien-gv1-hom-nay
 group: vai
 order: 101
@@ -8,46 +8,46 @@ portals: [crm, gv]
 priority: P1
 flow: GV1
 screens: [GV-01, GV-02]
-checked: 2026-11-24
+checked: 2026-11-30
 ---
 
-# Xem buổi hôm nay và việc sắp trễ hạn
+# Trang chủ (buổi tiếp theo, buổi hôm nay)
 
 **Làm xong bạn biết:** hôm nay bạn dạy buổi nào và buổi nào sắp hết hạn hoàn tất.
-**Ai làm:** Giáo viên, Trợ giảng. **Màn:** Cổng Giáo viên → «Hôm nay». **Dùng trên điện thoại.**
+**Ai làm:** Giáo viên, Trợ giảng. **Màn:** Cổng Giáo viên → «Trang chủ». **Dùng trên điện thoại.**
 
 > Video: [VIDEO: gv1]
 > Không xem được video? Làm theo các bước dưới, đủ để làm.
 
 ## Trước khi bắt đầu, kiểm
 - [ ] Bạn đã đăng nhập và đang ở **Cổng Giáo viên** (nếu bạn vừa là nhân viên vừa là giáo viên: bấm tên bạn ở góc trên, chọn «Sang cổng Giáo viên»).
-- [ ] Thanh dưới màn hình có 5 mục: «Hôm nay», «Lịch dạy», «Lớp», «Cần làm», «Tài khoản».
+- [ ] Menu có 5 mục: «Trang chủ», «Lịch dạy», «Lớp học», «Hỗ trợ», «Báo cáo» (điện thoại: ở thanh dưới màn hình).
 
 ## Luật cần nhớ (lời thường)
-- Màn «Hôm nay» chỉ cho bạn thấy buổi của **hôm nay** và việc **sắp** trễ hạn của các buổi đó.
-- Buổi đã **quá hạn** không nằm ở đây: xem ở «Cần làm» (bài «Xem việc cần làm và việc quá hạn»).
+- «Trang chủ» có khung **Buổi tiếp theo** (hoặc buổi gần nhất trong 7 ngày tới), danh sách buổi **hôm nay** và khối **Việc sắp trễ hạn** của các buổi hôm nay.
+- Buổi đã **quá hạn** không nằm ở khối «Việc sắp trễ hạn»: xem ở «Lịch dạy», bộ lọc «Việc còn nợ».
 - Trợ giảng chỉ thấy buổi mình được phân công.
 
 ## Các bước
-1. Mở Cổng Giáo viên. Màn «Hôm nay» hiện ngay, kèm ngày hôm nay ở đầu danh sách.
-   *Bạn thấy:* các buổi dạy hôm nay theo giờ; mỗi buổi có nhãn «Cần hoàn tất» hoặc «Đã hoàn tất» (nhãn «Trợ giảng» nếu bạn là trợ giảng). Hôm nay không dạy thì màn ghi «Hôm nay bạn không có buổi dạy» và cho biết buổi tiếp theo.
+1. Mở Cổng Giáo viên. Màn «Trang chủ» hiện ngay, có lời chào và ngày hôm nay.
+   *Bạn thấy:* khung «Buổi tiếp theo» (giờ, phòng, còn bao lâu, tiến độ) có nút «Vào buổi»; dưới là danh sách «Hôm nay», mỗi buổi có nhãn «Đã chốt», «Nháp» hoặc «Done» và nhãn việc còn thiếu. Hôm nay không dạy thì màn ghi «Hôm nay không có buổi dạy.» và khung phía trên hiện buổi gần nhất trong 7 ngày tới.
    [ẢNH: GV1/01]
-2. Nhìn thanh dưới để chuyển nhanh sang «Lịch dạy», «Lớp», «Cần làm».
-   *Bạn thấy:* mục đang mở được tô màu; số đỏ cạnh «Cần làm» là số việc đang chờ bạn.
+2. Dùng menu (điện thoại: thanh dưới) để chuyển sang «Lịch dạy», «Lớp học», «Hỗ trợ», «Báo cáo».
+   *Bạn thấy:* mục đang mở được tô màu; số cạnh «Lịch dạy» là số việc còn nợ.
    [ẢNH: GV1/02]
-3. Bấm một buổi trong danh sách để vào các bước của buổi đó (bài «Điểm danh» là bước đầu).
-   *Bạn thấy:* trang «Buổi dạy» có các bước điểm danh, nội dung, chấm nhận xét, chấm BTVN.
+3. Bấm một buổi trong danh sách, hoặc nút «Vào buổi», để mở màn «Buổi dạy» (bài «Điểm danh» là bước đầu).
+   *Bạn thấy:* màn «Buổi dạy» của buổi đó.
    [CHƯA CHỤP: ngày làm bài, tài khoản mẫu chưa có buổi nào vào đúng hôm nay, nên chưa chụp danh sách có buổi]
 
 ## Sau bước này
 - **Ai làm tiếp:** không ai; đây là màn để bạn xem và vào việc.
-- **Bạn xem ở đâu tiếp:** «Lịch dạy» để xem cả tuần; «Cần làm» để xem việc đã quá hạn.
+- **Bạn xem ở đâu tiếp:** «Lịch dạy» để xem cả tuần và việc còn nợ.
 
 ## Làm nhầm thì sao
 | Nhầm gì | Sửa thế nào |
 |---|---|
 | Không thấy buổi mình dạy | Kiểm ô cơ sở và «Lịch dạy» tuần này; vẫn không thấy thì báo CSKH để kiểm phân công |
-| Bấm nhầm buổi | Bấm «Hôm nay» ở đầu trang (đường dẫn «Hôm nay › Buổi dạy») để quay lại |
+| Bấm nhầm buổi | Bấm «Trang chủ» ở menu để quay lại |
 
 ## Lỗi hay gặp
 | Thấy câu gì | Nghĩa là | Làm gì / báo ai |
@@ -56,7 +56,7 @@ checked: 2026-11-24
 | «Bạn không xem được buổi này» | Buổi không phân công cho bạn | Kiểm «Lịch dạy», báo CSKH |
 
 ## Hỏi đáp
-- **Sao hôm qua tôi chưa xong mà không thấy ở «Hôm nay»?** Buổi quá hạn nằm ở «Cần làm».
+- **Sao buổi hôm qua tôi chưa xong mà không thấy ở «Trang chủ»?** Xem ở «Lịch dạy», bộ lọc «Việc còn nợ».
 - **Tôi là trợ giảng, có thấy buổi không?** Có, các buổi bạn được phân công, kèm nhãn «Trợ giảng».
 
 ## Tập trên dữ liệu mẫu
