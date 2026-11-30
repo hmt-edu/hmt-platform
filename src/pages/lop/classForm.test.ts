@@ -4,7 +4,10 @@ import {
   EMPTY_FORM,
   createPayload,
   firstDateOnOrAfter,
+  editSavePlan,
+  groupChanged,
   infoPayload,
+  slotsChanged,
   isoWeekday,
   newSlot,
   organizationText,
@@ -109,12 +112,60 @@ describe('Biểu mẫu tạo / sửa lớp (LOP-03)', () => {
     expect(p.slots).toEqual(slotsPayload(valid.slots));
   });
 
-  it('lớp Đã duyệt chỉ gửi CSKH và sĩ số tối đa (R-LOP-02)', () => {
+  it('lớp Đã duyệt gửi đúng các trường được mở, không gửi ngày khai giảng, tổng số buổi và trường tạo mã (R-LOP-02)', () => {
     expect(Object.keys(infoPayload({ ...valid, maxStudents: '12' }, 'DA_DUYET')).sort()).toEqual([
       'cskh_id',
+      'curriculum_ref',
+      'delivery_mode_code',
+      'legacy_ref',
       'max_students',
+      'start_lesson',
     ]);
     expect(Object.keys(infoPayload(valid, 'NHAP'))).toContain('start_date');
+  });
+
+  it('chỉ gửi group_id khi đổi nhóm; bỏ khỏi nhóm gửi null', () => {
+    expect(infoPayload(valid, 'DA_DUYET')).not.toHaveProperty('group_id');
+    expect(infoPayload(valid, 'DA_DUYET', null)).toHaveProperty('group_id', null);
+    expect(infoPayload(valid, 'NHAP', 'g1')).toHaveProperty('group_id', 'g1');
+    const inGroup = { ...valid, groupMode: 'EXISTING' as const, groupId: 'g1' };
+    expect(groupChanged(inGroup, inGroup)).toBe(false);
+    expect(groupChanged(inGroup, { ...inGroup, groupId: 'g2' })).toBe(true);
+    expect(groupChanged(inGroup, { ...inGroup, groupMode: 'NONE' })).toBe(true);
+    expect(groupChanged(valid, { ...valid, groupName: 'gõ dở' })).toBe(false);
+  });
+
+  it('sửa lớp gọi đúng hàm theo trạng thái: Đã trình, Đã xác nhận không gọi lưu thông tin (R-LOP-02)', () => {
+    for (const status of ['DA_TRINH', 'DA_XAC_NHAN'])
+      expect(editSavePlan(status, true)).toEqual({ info: false, timetable: 'NOW' });
+    for (const status of ['NHAP', 'TU_CHOI'])
+      expect(editSavePlan(status, false)).toEqual({ info: true, timetable: 'NOW' });
+  });
+
+  it('lớp Đã duyệt chỉ sửa thông tin thì không đòi ngày áp dụng và không lưu Time Table; đổi khung giờ thì có', () => {
+    const slot = valid.slots[0]!;
+    const initial = { ...valid, applyFrom: '', slots: [slot] };
+    const infoOnly = { ...initial, legacyRef: 'MA-CU-GIA' };
+    const moved = { ...initial, slots: [{ ...slot, end: '20:00' }] };
+    expect(slotsChanged(initial, infoOnly)).toBe(false);
+    expect(slotsChanged(initial, moved)).toBe(true);
+    expect(slotsChanged(initial, { ...initial, slots: [] })).toBe(true);
+    expect(editSavePlan('DA_DUYET', false)).toEqual({ info: true, timetable: 'NONE' });
+    expect(editSavePlan('DA_DUYET', true)).toEqual({ info: true, timetable: 'FROM' });
+    expect(validateForm(infoOnly, false, true, false, false).applyFrom).toBeUndefined();
+    expect(validateForm(moved, false, true, false, true).applyFrom).toBeTruthy();
+  });
+
+  it('lớp Đã duyệt: lớp chung đã có khung thì không được để trống; nhóm kiểm như lúc tạo', () => {
+    const cleared = { ...valid, typeCode: 'CB', curriculumRef: '' };
+    expect(validateForm(cleared, false, true, true).curriculumRef).toBeTruthy();
+    expect(validateForm(cleared, false, true, false).curriculumRef).toBeUndefined();
+    expect(
+      validateForm({ ...cleared, typeCode: 'LR' }, false, true, true).curriculumRef,
+    ).toBeUndefined();
+    expect(
+      validateForm({ ...valid, groupMode: 'EXISTING', groupId: '' }, false, true).groupId,
+    ).toBeTruthy();
   });
 
   it('dựng biểu mẫu từ hồ sơ lớp', () => {
@@ -288,7 +339,7 @@ describe('teacherOptionLabel (gợi ý từ hồ sơ dạy)', () => {
 });
 
 describe('Hình thức học, Tổ chức lớp, Tạo lớp còn lại (LOP-02/03, anh Trường chốt 20/11)', () => {
-  it('mặc định Offline và gửi delivery_mode_code khi tạo, khi sửa Nháp; lớp Đã duyệt không gửi', () => {
+  it('mặc định Offline và gửi delivery_mode_code khi tạo, khi sửa Nháp và lớp Đã duyệt', () => {
     expect(EMPTY_FORM.deliveryModeCode).toBe('OFF');
     expect(createPayload({ ...valid, deliveryModeCode: 'OMO' }, null).delivery_mode_code).toBe(
       'OMO',
@@ -296,7 +347,7 @@ describe('Hình thức học, Tổ chức lớp, Tạo lớp còn lại (LOP-02/
     expect(infoPayload({ ...valid, deliveryModeCode: 'ONL' }, 'NHAP')).toMatchObject({
       delivery_mode_code: 'ONL',
     });
-    expect(infoPayload(valid, 'DA_DUYET')).not.toHaveProperty('delivery_mode_code');
+    expect(infoPayload(valid, 'DA_DUYET')).toHaveProperty('delivery_mode_code', 'OFF');
   });
   it('bắt buộc chọn hình thức học khi tạo lớp', () => {
     expect(validateForm({ ...valid, deliveryModeCode: '' }, true, false).deliveryModeCode).toBe(

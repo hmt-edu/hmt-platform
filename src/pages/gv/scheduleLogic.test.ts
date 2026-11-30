@@ -1,6 +1,16 @@
 import { describe, expect, it } from 'vitest';
 import {
   addMonths,
+  blockTitle,
+  cardEdge,
+  cardTitle,
+  debtText,
+  gridFits,
+  gridHours,
+  labelIcon,
+  placeInLanes,
+  shortLabel,
+  statusTag,
   dayChip,
   defaultDay,
   groupByDay,
@@ -9,6 +19,7 @@ import {
   monthLabel,
   monthStartOf,
   monthWeeks,
+  nowMark,
   timeAndRoom,
   typeLabel,
   typeTone,
@@ -130,5 +141,111 @@ describe('lịch tháng (GV-03)', () => {
   it('inMonth: ngày thừa của tuần đầu thuộc tháng khác', () => {
     expect(inMonth('2026-10-26', '2026-11-01')).toBe(false);
     expect(inMonth('2026-11-15', '2026-11-01')).toBe(true);
+  });
+});
+
+describe('thẻ lịch GV2-03', () => {
+  const label = (code: string, tone: 'danger' | 'warning' | 'info' | 'success' | 'neutral') => ({
+    code,
+    text: code,
+    tone,
+  });
+
+  it('viền trái: đỏ thắng, rồi đang diễn ra, rồi vàng, rồi đúng hạn; nháp viền đứt', () => {
+    const edge = (status_code: string, ...labels: ReturnType<typeof label>[]) =>
+      cardEdge({ status_code, labels });
+    expect(edge('DA_CHOT', label('DANG_DIEN_RA', 'info'), label('QUA_HAN', 'danger'))).toBe(
+      'danger',
+    );
+    expect(edge('DA_CHOT', label('LECH_DIEM_DANH', 'warning'), label('DANG_DIEN_RA', 'info'))).toBe(
+      'info',
+    );
+    expect(edge('DONE', label('DUNG_HAN', 'success'), label('CHUA_GUI_PH', 'warning'))).toBe(
+      'warning',
+    );
+    expect(edge('DONE', label('DUNG_HAN', 'success'))).toBe('success');
+    expect(edge('DA_CHOT', label('DAY_THAY', 'neutral'))).toBe('neutral');
+    expect(edge('NHAP')).toBe('nhap');
+    expect(edge('NHAP', label('CHUA_CHOT_DS', 'danger'))).toBe('danger');
+  });
+
+  it('quá nhiều buổi trùng giờ thì không dùng lưới (cột sẽ hẹp tới mức không bấm được)', () => {
+    const day = '2026-11-30';
+    const same = ['a', 'b', 'c'].map((id) => s(id, day, '18:00', '19:30'));
+    expect(gridFits([day], { [day]: same.slice(0, 2) }, 2)).toBe(true);
+    expect(gridFits([day], { [day]: same }, 2)).toBe(false);
+    expect(gridFits([day], { [day]: same }, 4)).toBe(true);
+  });
+
+  it('tên buổi chỉ ghi loại khi buổi không đánh số và không phải buổi chính', () => {
+    const day = '2026-11-30';
+    expect(cardTitle(s('a', day, '18:00', '19:30'))).toBe('Toán · L1 · Buổi 1');
+    // Ô lưới tuần: mã lớp nằm ở dòng riêng.
+    expect(blockTitle(s('a', day, '18:00', '19:30'))).toBe('Toán · Buổi 1');
+    const extra = { type_code: 'CUNG_CO', session_type_name: 'Củng cố' };
+    expect(cardTitle(s('b', day, '18:00', '19:30', extra))).toBe('Toán · L1 · Buổi 1');
+    expect(cardTitle(s('c', day, '18:00', '19:30', { ...extra, session_no: null }))).toBe(
+      'Toán · L1 · Củng cố',
+    );
+  });
+
+  it('nhãn trạng thái, biểu tượng nhãn và chữ ngắn', () => {
+    expect(statusTag('DA_CHOT')?.text).toBe('Đã chốt');
+    expect(statusTag('HUY_CO_PHI')).toBeNull();
+    expect(labelIcon(label('DA_XUAT_BAO_CAO_LOP', 'neutral'))).toBe('download');
+    expect(labelIcon(label('CON_THIEU', 'warning'))).toBe('warning');
+    expect(shortLabel('Còn thiếu: Nhận xét 7/10')).toBe('Còn thiếu');
+    expect(shortLabel('Đúng hạn')).toBe('Đúng hạn');
+  });
+
+  it('dải còn nợ việc: chỉ ghi số quá hạn khi đã tải đủ dòng', () => {
+    const late = { labels: [label('QUA_HAN', 'danger')] };
+    expect(debtText({ total: 0, rows: [] })).toBeNull();
+    expect(debtText({ total: 2, rows: [late, {}] })).toBe('2 buổi còn nợ việc · 1 quá hạn');
+    expect(debtText({ total: 1, rows: [{}] })).toBe('1 buổi còn nợ việc');
+    expect(debtText({ total: 5, rows: [late] })).toBe('5 buổi còn nợ việc');
+  });
+
+  it('lưới giờ nới ra cho đủ buổi sớm và muộn', () => {
+    expect(gridHours([])).toEqual({ first: 9, last: 22 });
+    expect(gridHours([{ start_time: '07:30:00', end_time: '22:15:00' }])).toEqual({
+      first: 7,
+      last: 23,
+    });
+  });
+
+  it('buổi trùng giờ chia làn, cụm sau không bị chia theo cụm trước', () => {
+    const day = '2026-11-30';
+    const placed = placeInLanes([
+      s('a', day, '08:00', '09:30'),
+      s('b', day, '09:00', '10:30'),
+      s('c', day, '09:45', '11:00'),
+      s('d', day, '13:00', '14:30'),
+    ]);
+    expect(placed.map((p) => [p.session.session_id, p.lane, p.lanes])).toEqual([
+      ['a', 0, 2],
+      ['b', 1, 2],
+      ['c', 0, 2],
+      ['d', 0, 1],
+    ]);
+  });
+
+  it('ô ngắn vẫn giữ chiều cao tối thiểu nên buổi nối ngay sau sang làn khác', () => {
+    const day = '2026-11-30';
+    const placed = placeInLanes([s('a', day, '08:00', '08:30'), s('b', day, '08:45', '09:30')], 88);
+    expect(placed.map((p) => p.lane)).toEqual([0, 1]);
+  });
+});
+
+describe('vạch «Bây giờ» (GV2-03_lich_tuan)', () => {
+  it('đổi sang giờ Việt Nam và tính phút từ đầu lưới', () => {
+    expect(nowMark(new Date('2026-11-30T12:55:00Z'), 9, 22)).toEqual({
+      label: '19:55',
+      offset: 655,
+    });
+  });
+  it('ngoài khoảng giờ của lưới thì không vẽ, kể cả ngay sau nửa đêm', () => {
+    expect(nowMark(new Date('2026-11-30T17:00:00Z'), 9, 22)).toBeNull();
+    expect(nowMark(new Date('2026-11-30T16:00:00Z'), 9, 22)).toBeNull();
   });
 });

@@ -78,7 +78,14 @@ export function TeacherTicketDetailPage() {
             ? 'Không mở được yêu cầu này'
             : 'Không tải được yêu cầu'
         }
-        actions={<ButtonLink to="/gv/ho-tro">Về Hỗ trợ</ButtonLink>}
+        actions={
+          <>
+            {error.code !== 'HMT_KHONG_TIM_THAY' && (
+              <Button onClick={() => void query.refetch()}>Thử lại</Button>
+            )}
+            <ButtonLink to="/gv/ho-tro">Về Hỗ trợ</ButtonLink>
+          </>
+        }
       >
         {error.code === 'HMT_KHONG_TIM_THAY'
           ? 'Thầy cô chỉ mở được yêu cầu mình tạo hoặc được giao. Yêu cầu do người khác tạo trên lớp của thầy cô chỉ xem tóm tắt ở danh sách.'
@@ -120,27 +127,41 @@ export function TeacherTicketDetailPage() {
             {t.sla_state === 'SAP_QUA_HAN' && <Tag tone="warning">Sắp quá hạn</Tag>}
           </div>
         </div>
-        {viewer.can_confirm && (
-          <div className="flex flex-wrap gap-2">
-            <Button disabled={busy} onClick={() => setReopening(true)}>
-              Chưa ổn, mở lại
-            </Button>
-            <Button
-              variant="primary"
-              loading={confirm.isPending}
-              disabled={busy}
-              onClick={() => confirm.mutate()}
-            >
-              Xác nhận đã ổn
-            </Button>
-          </div>
-        )}
       </header>
 
+      <p className="text-caption text-fg-muted">
+        Nhánh phụ: Đang xử lý ⇄ Chờ thông tin, qua lại nhiều lần: người xử lý cần thêm thông tin thì
+        chuyển Chờ thông tin, giáo viên trả lời thì quay về Đang xử lý. Mới, Đã giao hoặc Đang xử lý
+        → Đã huỷ: nhánh riêng, không quay lại.
+      </p>
       {viewer.can_confirm && (
         <Alert tone="info" title="Người phụ trách đã xử lý.">
           Thầy cô bấm «Xác nhận đã ổn» để đóng yêu cầu, hoặc «Chưa ổn, mở lại» kèm lý do.
         </Alert>
+      )}
+      {viewer.can_confirm && (
+        // Điện thoại (khung GV2-06_dt_chi_tiet): hai nút giãn hết chiều ngang, nút chính ở trên; laptop: cùng hàng, nút chính bên phải.
+        <div className="flex flex-col gap-2 lg:flex-row-reverse lg:justify-start">
+          <Button
+            variant="primary"
+            icon="check"
+            fullWidth
+            className="lg:w-auto"
+            loading={confirm.isPending}
+            disabled={busy}
+            onClick={() => confirm.mutate()}
+          >
+            Xác nhận đã ổn
+          </Button>
+          <Button
+            fullWidth
+            className="lg:w-auto"
+            disabled={busy}
+            onClick={() => setReopening(true)}
+          >
+            Chưa ổn, mở lại
+          </Button>
+        </div>
       )}
       {confirm.isError && <Alert tone="danger">{errorOf(confirm.error).message}</Alert>}
 
@@ -230,6 +251,18 @@ export function TeacherTicketDetailPage() {
           </div>
         )}
       </section>
+
+      {t.class_code && (
+        <section
+          aria-labelledby="ticket-link"
+          className="rounded-lg border border-border bg-surface p-4"
+        >
+          <h2 id="ticket-link" className="text-h4">
+            Liên kết
+          </h2>
+          <p>Lớp: {t.class_code}</p>
+        </section>
+      )}
 
       {reopening && (
         <FormDialog

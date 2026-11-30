@@ -46,8 +46,8 @@ select pg_temp.sudo($$update app.setting_def set value = 'true' where key = 'ses
 create function pg_temp.uid(p_key text) returns uuid language sql stable as $$ select id from u where key = p_key $$;
 create function pg_temp.cs(p_code text) returns uuid language sql stable security definer as $$ select id from app.branch where code = p_code $$;
 -- Thứ Hai 4 tuần trước (buổi quá khứ để Done được) và thứ Hai 2 tuần sau (buổi tương lai).
-create function pg_temp.past() returns date language sql stable as $$ select (date_trunc('week', current_date) - interval '28 days')::date $$;
-create function pg_temp.fut() returns date language sql stable as $$ select (date_trunc('week', current_date) + interval '14 days')::date $$;
+create function pg_temp.past() returns date language sql stable as $$ select (date_trunc('week', (now() at time zone 'Asia/Ho_Chi_Minh')::date) - interval '28 days')::date $$;
+create function pg_temp.fut() returns date language sql stable as $$ select (date_trunc('week', (now() at time zone 'Asia/Ho_Chi_Minh')::date) + interval '14 days')::date $$;
 create temp table cl (key text primary key, id uuid);
 grant all on cl to public;
 create function pg_temp.c(p_key text) returns uuid language sql stable as $$ select id from cl where key = p_key $$;
@@ -172,16 +172,17 @@ create function pg_temp.ltext(p_id uuid, p_code text, p_over jsonb default '{}')
 create function pg_temp.vn(p_shift interval) returns jsonb language sql stable as $$
   select jsonb_build_object('session_date', ((now() + p_shift) at time zone 'Asia/Ho_Chi_Minh')::date,
                             'time', to_char((now() + p_shift) at time zone 'Asia/Ho_Chi_Minh', 'HH24:MI:SS')) $$;
--- Buổi không vắt qua nửa đêm: khung giả lập vắt qua 0 giờ (chạy bài lúc gần nửa đêm giờ Việt Nam) thì cắt về một ngày,
--- giữ phía có «bây giờ»: bây giờ ở ngày kết thúc thì bắt đầu từ 00:00, ở ngày bắt đầu thì kết thúc 23:59:59.
+-- Buổi không vắt qua nửa đêm: khung giả lập vắt qua 0 giờ (chạy bài lúc gần nửa đêm giờ Việt Nam) thì cắt về một ngày:
+-- bây giờ ở ngày bắt đầu (khung đang hoặc sắp diễn ra) thì kết thúc 23:59:59; còn lại (bây giờ ở ngày kết thúc, hoặc khung đã qua
+-- như «73 đến 71 giờ trước») thì bắt đầu từ 00:00 và GIỮ giờ kết thúc, để bài hạn hoàn tất tính từ giờ kết thúc vẫn đúng.
 -- Còn sót: bài «quá 20 phút chưa điểm danh» không dựng được từ 00:00 đến 00:15 giờ Việt Nam.
 create function pg_temp.at(p_start interval, p_end interval) returns jsonb language sql stable as $$
   with w as (select (now() + p_start) at time zone 'Asia/Ho_Chi_Minh' as a, (now() + p_end) at time zone 'Asia/Ho_Chi_Minh' as b,
                     now() at time zone 'Asia/Ho_Chi_Minh' as n)
   select case
     when a::date = b::date then jsonb_build_object('session_date', a::date, 'start_time', to_char(a, 'HH24:MI:SS'), 'end_time', to_char(b, 'HH24:MI:SS'))
-    when n::date = b::date then jsonb_build_object('session_date', b::date, 'start_time', '00:00:00', 'end_time', to_char(b, 'HH24:MI:SS'))
-    else jsonb_build_object('session_date', a::date, 'start_time', to_char(a, 'HH24:MI:SS'), 'end_time', '23:59:59')
+    when n::date = a::date then jsonb_build_object('session_date', a::date, 'start_time', to_char(a, 'HH24:MI:SS'), 'end_time', '23:59:59')
+    else jsonb_build_object('session_date', b::date, 'start_time', '00:00:00', 'end_time', to_char(b, 'HH24:MI:SS'))
   end from w $$;
 create function pg_temp.col(p_id uuid, p_col text) returns boolean language plpgsql stable security definer as $$
 declare v boolean;
@@ -211,7 +212,7 @@ select app.close_session(pg_temp.s('p', 3));
 select is(pg_temp.col(pg_temp.s('p', 3), 'closed_at'), true, 'Giờ xong: chốt danh sách thì ghi lúc chốt');
 -- Lúc chốt ghi bằng now() của giao dịch thử (bằng «bây giờ»); xoá để giả lập buổi chốt đúng giờ trước khi có cột.
 select pg_temp.sudo($$update app.class_session set closed_at = null where id = pg_temp.s('p', 3)$$);
-select is(pg_temp.codes(pg_temp.s('p', 3), jsonb_build_object('session_date', (current_date + 30)::text)), '',
+select is(pg_temp.codes(pg_temp.s('p', 3), jsonb_build_object('session_date', ((now() at time zone 'Asia/Ho_Chi_Minh')::date + 30)::text)), '',
   'Nhãn: buổi Đã chốt chưa tới giờ KHÔNG có nhãn (bỏ «Cần hoàn tất» cho buổi tương lai)');
 select is(pg_temp.codes(pg_temp.s('p', 3), pg_temp.at('-5 minutes', '60 minutes')), 'DANG_DIEN_RA', 'Nhãn «Đang diễn ra»: trong giờ, chưa quá hạn điểm danh');
 select is(pg_temp.codes(pg_temp.s('p', 3), pg_temp.at('-20 minutes', '60 minutes')), 'CHUA_DIEM_DANH,DANG_DIEN_RA',
@@ -224,7 +225,7 @@ select ok(pg_temp.ltext(pg_temp.s('p', 3), 'CON_THIEU', pg_temp.at('-3 hours', '
 select is(pg_temp.codes(pg_temp.s('p', 3)), 'CHUA_DIEM_DANH,CHUA_GUI_PH,QUA_HAN', 'Nhãn «Quá hạn»: quá hạn hoàn tất mà phần giáo viên chưa đủ; buổi Đã chốt quá hạn gửi cũng «Chưa gửi PH» (B-30-02)');
 select is(pg_temp.codes(pg_temp.s('p', 3), '{"completion_stamped_at": "2026-01-01T00:00:00Z"}'), 'CHUA_DIEM_DANH,CHUA_GUI_PH',
   'Nhãn «Quá hạn» chặn: phần giáo viên đã đóng dấu thì không Quá hạn');
-select is(pg_temp.codes(pg_temp.s('p', 3), jsonb_build_object('session_date', (current_date + 30)::text, 'teacher_id', pg_temp.uid('gv2'))), 'DAY_THAY',
+select is(pg_temp.codes(pg_temp.s('p', 3), jsonb_build_object('session_date', ((now() at time zone 'Asia/Ho_Chi_Minh')::date + 30)::text, 'teacher_id', pg_temp.uid('gv2'))), 'DAY_THAY',
   'Nhãn «Dạy thay»: giáo viên của buổi khác giáo viên của khung giờ');
 
 -- ---------- (c) Buổi 1: giờ xong từng việc, Lệch điểm danh, Trễ hạn, Đã gửi PH ----------
@@ -290,9 +291,25 @@ select is(app.session_list(jsonb_build_object('class_id', pg_temp.c('p'), 'label
 select ok(app.session_list(jsonb_build_object('class_id', pg_temp.c('p'))) -> 'rows' -> 0 ? 'progress', 'session_list: dòng trả tiến độ');
 select is((app.session_group_counts(jsonb_build_object('class_id', pg_temp.c('p'), 'labels', jsonb_build_array('TRE_HAN', 'QUA_HAN')), array['status']) ->> 'total')::integer, 2,
   'session_group_counts: cùng bộ lọc nhãn với danh sách');
+-- B-30-15 (migration 751): GV2-08 cột «Hạn hoàn tất» và khối «Báo cáo lớp và phiếu từng em» ở chi tiết buổi.
+create temp table r751 as
+  select app.session_list(jsonb_build_object('class_id', pg_temp.c('p'), 'labels', jsonb_build_array('TRE_HAN'))) -> 'rows' -> 0 as row;
+select ok((select row ->> 'complete_due_at' from r751) is not null, 'session_list (751): buổi Đã chốt/Done có hạn hoàn tất');
+select is((select (row ->> 'complete_due_at')::timestamptz - ((row ->> 'session_date')::date + (row ->> 'end_time')::time)::timestamp at time zone 'Asia/Ho_Chi_Minh' from r751),
+          make_interval(hours => app.get_setting_int('teacher_session_complete_hours', pg_temp.cs('CS1'))::integer),
+  'session_list (751): hạn hoàn tất = giờ kết thúc + teacher_session_complete_hours');
+select is((app.session_record((select (row ->> 'id')::uuid from r751)) ->> 'complete_due_at')::timestamptz, (select (row ->> 'complete_due_at')::timestamptz from r751),
+  'session_record (751): hạn hoàn tất khớp danh sách');
+select is(app.session_record((select (row ->> 'id')::uuid from r751)) -> 'labels', (select row -> 'labels' from r751),
+  'session_record (751): nhãn cùng hàm với danh sách');
+select ok(app.session_record((select (row ->> 'id')::uuid from r751)) -> 'progress' ?& array['exported_done', 'exported_total', 'class_report_exported_at', 'class_report_due_at'],
+  'session_record (751): tiến độ có phiếu từng em, báo cáo lớp và hạn xuất');
+select is(app.session_record(pg_temp.s('p', 1)) -> 'session' ->> 'id', pg_temp.s('p', 1)::text, 'session_record (751): khoá cũ giữ nguyên');
 select pg_temp.claims(pg_temp.uid('bm5'), 'aal1');
 select is((app.session_list(jsonb_build_object('class_id', pg_temp.c('p'), 'labels', jsonb_build_array('TRE_HAN'))) ->> 'total')::integer, 0,
   'session_list chặn: quản lý cơ sở khác không thấy (phạm vi cơ sở)');
+select is(pg_temp.err(format('select app.session_record(%L)', (select (row ->> 'id') from r751))), 'HMT_KHONG_CO_QUYEN',
+  'session_record (751) chặn: quản lý cơ sở khác không mở được buổi');
 select is(pg_temp.err($$select app.session_labels(null::app.class_session)$$), '42501', 'session_labels chặn: không gọi thẳng từ trình duyệt');
 
 -- ========== B-30-05 (migration 736–737): «BTVN treo» và «ai cần nhắc» (R-GV-16, R-GV-11) ==========

@@ -1,6 +1,7 @@
 // GV-03 Lịch dạy (cổng giáo viên). Chỉ buổi của mình (giáo viên hoặc trợ giảng được phân công): máy chủ quyết qua app.teacher_my_sessions (R-GV-08).
-// Điện thoại: dải 7 ngày + danh sách theo giờ của ngày chọn. Máy tính: lịch cả tuần. Bấm buổi → GV-04 (các bước của buổi).
-// Nút Tuần | Tháng: lịch tháng (khuôn K5 Calendar; canvas GV-03 chỉ vẽ tuần nên ghi "chưa có khung"): máy tính là lưới tháng, bấm số ngày sang tuần của ngày đó; điện thoại là danh sách các ngày có buổi.
+// Khung GV2-03 + bản điện thoại: kiểu xem Ngày | Tuần (máy tính thêm Tháng; điện thoại KHÔNG có Tháng). Điện thoại mặc định Ngày
+// (dải 7 ngày + thẻ của ngày chọn), Tuần là danh sách bảy ngày. Máy tính mặc định Tuần: lưới theo giờ. Bấm buổi → màn Buổi dạy.
+// Lịch tháng giữ khuôn K5 Calendar: lưới tháng, bấm số ngày sang tuần của ngày đó.
 import { useQuery } from '@tanstack/react-query';
 import { useState } from 'react';
 import { Link } from 'react-router';
@@ -10,11 +11,13 @@ import { vnDayBounds } from '../../lib/vnDay';
 import { Button, ButtonLink } from '../../ui/Button';
 import { cn } from '../../ui/cn';
 import { Tag } from '../../ui/Data';
+import { Icon } from '../../ui/icons';
 import { Alert, Spinner, StateView } from '../../ui/Feedback';
 import { NARROW_TABLE, useMedia } from '../../ui/useMedia';
 import {
   DAYS_IN_WEEK,
   addMonths,
+  debtText,
   dayChip,
   defaultDay,
   groupByDay,
@@ -23,42 +26,49 @@ import {
   monthLabel,
   monthStartOf,
   monthWeeks,
-  timeAndRoom,
-  typeLabel,
-  typeTone,
   weekDays,
   weekLabel,
 } from './scheduleLogic';
-import {
-  addDays,
-  formatDayHeading,
-  sessionTitle,
-  type MySession,
-  type MySessionsResult,
-  sessionState,
-} from './todayLogic';
-import { SessionStateTag } from './SessionStateTag';
+import { addDays, formatDayHeading, sessionTitle, type MySessionsResult } from './todayLogic';
+import { ScheduleKanban } from './ScheduleKanban';
+import { ScheduleList } from './ScheduleList';
+import { ScheduleLegend, SessionList, TimeGrid } from './ScheduleViews';
 import { GvForbidden } from './GvForbidden';
 import { isForbidden } from './forbidden';
 
 const WEEK_LIMIT = 100; // allow-number: trần số dòng một lần gọi của máy chủ (tối đa 100); một tuần dạy không tới mức này
 const MONTH_CELL_MAX = 3; // allow-number: số buổi hiện tối đa trong một ô ngày của lịch tháng (hiển thị), còn lại ghi "+n buổi"
 
-type View = 'tuan' | 'thang';
+/** Ba kiểu xem của khung GV2-03; trong «Lịch» chọn khoảng Ngày, Tuần, Tháng. Kanban chỉ có trên máy tính. */
+type Mode = 'lich' | 'ds' | 'kanban';
+type CalendarView = 'ngay' | 'tuan' | 'thang';
+type View = CalendarView | Exclude<Mode, 'lich'>;
+
+const MODE_NAMES: Record<Mode, string> = { lich: 'Lịch', ds: 'Danh sách', kanban: 'Kanban' };
+const CALENDAR_NAMES: Record<CalendarView, string> = { ngay: 'Ngày', tuan: 'Tuần', thang: 'Tháng' };
+const PHONE_VIEWS = ['ngay', 'tuan', 'ds'] as const;
 
 export function TeacherSchedulePage() {
   const supabase = useDb();
   const todayKey = vnDayBounds().dateKey;
   const [monday, setMonday] = useState(() => mondayOf(todayKey));
   const [picked, setPicked] = useState<string | null>(null);
-  const [view, setView] = useState<View>('tuan');
+  const [chosenMode, setMode] = useState<Mode>('lich');
+  const [chosen, setCalendar] = useState<CalendarView | null>(null);
   const [month, setMonth] = useState(() => monthStartOf(todayKey));
   const narrow = useMedia(NARROW_TABLE);
+  const modes: Mode[] = narrow ? ['lich', 'ds'] : ['lich', 'ds', 'kanban'];
+  const mode: Mode = modes.includes(chosenMode) ? chosenMode : 'ds'; // Kanban thu hẹp còn Danh sách
+  const calendars: CalendarView[] = narrow ? ['ngay', 'tuan'] : ['ngay', 'tuan', 'thang'];
+  const calendar = chosen && calendars.includes(chosen) ? chosen : narrow ? 'ngay' : 'tuan';
+  const view: View = mode === 'lich' ? calendar : mode;
   const days = weekDays(monday);
   const weeks = monthWeeks(month);
   // Khoảng ngày cần tải: một tuần, hoặc cả lưới tháng (từ Thứ Hai đầu tới Chủ Nhật cuối).
-  const from = view === 'tuan' ? monday : (weeks[0]?.[0] ?? monday);
-  const to = view === 'tuan' ? addDays(monday, DAYS_IN_WEEK - 1) : (weeks.at(-1)?.at(-1) ?? monday);
+  // Kiểu xem Ngày cũng tải cả tuần: dải ngày cần biết ngày nào có buổi.
+  const monthly = view === 'thang';
+  const from = monthly ? (weeks[0]?.[0] ?? monday) : monday;
+  const to = monthly ? (weeks.at(-1)?.at(-1) ?? monday) : addDays(monday, DAYS_IN_WEEK - 1);
   const query = useQuery({
     queryKey: ['gv-schedule', from, to],
     queryFn: () =>
@@ -74,6 +84,29 @@ export function TeacherSchedulePage() {
     setMonday(key);
     setPicked(null);
   };
+  const previousWeek = (
+    <Button
+      variant="secondary"
+      aria-label="Tuần trước"
+      onClick={() => go(addDays(monday, -DAYS_IN_WEEK))}
+    >
+      <Icon name="chevronLeft" size={16} />
+    </Button>
+  );
+  const nextWeek = (
+    <Button
+      variant="secondary"
+      aria-label="Tuần sau"
+      onClick={() => go(addDays(monday, DAYS_IN_WEEK))}
+    >
+      <Icon name="chevronRight" size={16} />
+    </Button>
+  );
+  const todayButton = (
+    <Button variant="secondary" onClick={() => go(mondayOf(todayKey))}>
+      Hôm nay
+    </Button>
+  );
   const header = (
     <div className="flex flex-col gap-2">
       <div className="flex flex-wrap items-center justify-between gap-2">
@@ -81,34 +114,79 @@ export function TeacherSchedulePage() {
         <ButtonLink to={DEBT_PATH}>Việc còn nợ</ButtonLink>
       </div>
       <div className="flex flex-wrap items-center gap-2">
-        <Tag>Chỉ buổi của tôi</Tag>
-        <div role="group" aria-label="Kiểu xem" className="flex gap-1">
-          <Button
-            variant={view === 'tuan' ? 'primary' : 'secondary'}
-            aria-pressed={view === 'tuan'}
-            onClick={() => setView('tuan')}
+        {narrow ? (
+          // Khung điện thoại (GV2-03_dt_lich_ngay): một dải ba nút bằng nhau «Ngày | Tuần | Danh sách».
+          <div
+            role="group"
+            aria-label="Kiểu xem"
+            className="grid w-full grid-cols-3 gap-1 *:min-h-target"
           >
-            Tuần
-          </Button>
-          <Button
-            variant={view === 'thang' ? 'primary' : 'secondary'}
-            aria-pressed={view === 'thang'}
-            onClick={() => setView('thang')}
-          >
-            Tháng
-          </Button>
-        </div>
-        {view === 'tuan' ? (
+            {PHONE_VIEWS.map((v) => (
+              <Button
+                key={v}
+                variant={view === v ? 'primary' : 'secondary'}
+                aria-pressed={view === v}
+                onClick={() => {
+                  if (v === 'ds') setMode('ds');
+                  else {
+                    setMode('lich');
+                    setCalendar(v);
+                  }
+                }}
+              >
+                {v === 'ds' ? MODE_NAMES.ds : CALENDAR_NAMES[v]}
+              </Button>
+            ))}
+          </div>
+        ) : (
           <>
-            <Button variant="secondary" onClick={() => go(addDays(monday, -DAYS_IN_WEEK))}>
-              Tuần trước
-            </Button>
-            <Button variant="secondary" onClick={() => go(mondayOf(todayKey))}>
-              Tuần này
-            </Button>
-            <Button variant="secondary" onClick={() => go(addDays(monday, DAYS_IN_WEEK))}>
-              Tuần sau
-            </Button>
+            <Tag>Chỉ buổi của tôi</Tag>
+            <div role="group" aria-label="Kiểu xem" className="flex gap-1">
+              {modes.map((m) => (
+                <Button
+                  key={m}
+                  variant={mode === m ? 'primary' : 'secondary'}
+                  aria-pressed={mode === m}
+                  onClick={() => setMode(m)}
+                >
+                  {MODE_NAMES[m]}
+                </Button>
+              ))}
+            </div>
+            {mode === 'lich' && (
+              <div role="group" aria-label="Khoảng lịch" className="flex gap-1">
+                {calendars.map((v) => (
+                  <Button
+                    key={v}
+                    variant={calendar === v ? 'primary' : 'secondary'}
+                    aria-pressed={calendar === v}
+                    onClick={() => setCalendar(v)}
+                  >
+                    {CALENDAR_NAMES[v]}
+                  </Button>
+                ))}
+              </div>
+            )}
+          </>
+        )}
+        {!monthly && narrow ? (
+          // Khung GV2-03_dt_lich_tuan: một hàng «Hôm nay», khoảng ngày ở giữa, hai mũi tên.
+          <div className="flex w-full items-center gap-2 *:min-h-target">
+            {todayButton}
+            <p
+              className="flex flex-1 items-center justify-center text-center font-semibold tabular"
+              aria-live="polite"
+            >
+              {weekLabel(monday)}/{addDays(monday, DAYS_IN_WEEK - 1).slice(0, 4)}
+            </p>
+            {previousWeek}
+            {nextWeek}
+          </div>
+        ) : !monthly ? (
+          <>
+            {previousWeek}
+            {nextWeek}
+            {todayButton}
             <p className="text-body text-fg-muted" aria-live="polite">
               Tuần {weekLabel(monday)}
             </p>
@@ -173,68 +251,78 @@ export function TeacherSchedulePage() {
             Chọn tháng khác để xem lịch.
           </StateView>
         )}
-        {narrow ? (
-          <div className="flex flex-col gap-3">
-            {allDays
-              .filter((d) => inMonth(d, month) && (byMonthDay[d]?.length ?? 0) > 0)
-              .map((d) => (
-                <section key={d} aria-label={formatDayHeading(d)} className="flex flex-col gap-2">
-                  <h2 className="text-caption font-semibold text-fg-label">
-                    {formatDayHeading(d).toUpperCase()}
-                  </h2>
-                  <SessionList sessions={byMonthDay[d] ?? []} emptyText="" />
-                </section>
-              ))}
-          </div>
-        ) : (
-          <div role="grid" aria-label={monthLabel(month)} className="flex flex-col gap-1">
-            {weeks.map((week) => (
-              <div role="row" key={week[0]} className="grid grid-cols-7 gap-1">
-                {week.map((d) => {
-                  const list = byMonthDay[d] ?? [];
-                  const dim = !inMonth(d, month);
-                  return (
-                    <div
-                      role="gridcell"
-                      key={d}
-                      aria-label={`${formatDayHeading(d)}, ${list.length} buổi`}
-                      className={cn(
-                        'flex min-h-24 min-w-0 flex-col gap-1 rounded-control border p-1 text-caption',
-                        d === todayKey ? 'border-brand-600' : 'border-border',
-                        dim && 'bg-surface-subtle text-fg-muted',
-                      )}
+        <div role="grid" aria-label={monthLabel(month)} className="flex flex-col gap-1">
+          {weeks.map((week) => (
+            <div role="row" key={week[0]} className="grid grid-cols-7 gap-1">
+              {week.map((d) => {
+                const list = byMonthDay[d] ?? [];
+                const dim = !inMonth(d, month);
+                const openWeek = () => {
+                  setMonday(mondayOf(d));
+                  setPicked(d);
+                  setCalendar('tuan');
+                };
+                return (
+                  <div
+                    role="gridcell"
+                    key={d}
+                    aria-label={`${formatDayHeading(d)}, ${list.length} buổi`}
+                    className={cn(
+                      'flex min-h-24 min-w-0 flex-col gap-1 rounded-control border p-1 text-caption',
+                      d === todayKey ? 'border-brand-600' : 'border-border',
+                      dim && 'bg-surface-subtle text-fg-muted',
+                    )}
+                  >
+                    <button
+                      type="button"
+                      className="self-start font-semibold text-link hover:underline"
+                      aria-label={`Xem tuần của ngày ${d.slice(8, 10)}`}
+                      onClick={openWeek}
                     >
+                      {d.slice(8, 10)}
+                    </button>
+                    {list.slice(0, MONTH_CELL_MAX).map((s) => (
+                      <Link
+                        key={s.session_id}
+                        to={`/gv/buoi/${s.session_id}`}
+                        className="truncate rounded-control bg-brand-100 px-1 text-brand-800 hover:underline"
+                      >
+                        {`${s.start_time.slice(0, 5)} ${sessionTitle(s)}`}
+                      </Link>
+                    ))}
+                    {list.length > MONTH_CELL_MAX && (
                       <button
                         type="button"
-                        className="self-start font-semibold text-link hover:underline"
-                        aria-label={`Xem tuần của ngày ${d.slice(8, 10)}`}
-                        onClick={() => {
-                          setMonday(mondayOf(d));
-                          setPicked(d);
-                          setView('tuan');
-                        }}
+                        className="tap self-start text-link hover:underline"
+                        onClick={openWeek}
                       >
-                        {d.slice(8, 10)}
+                        +{list.length - MONTH_CELL_MAX} buổi
                       </button>
-                      {list.slice(0, MONTH_CELL_MAX).map((s) => (
-                        <Link
-                          key={s.session_id}
-                          to={`/gv/buoi/${s.session_id}`}
-                          className="truncate rounded-control bg-brand-100 px-1 text-brand-800 hover:underline"
-                        >
-                          {`${s.start_time.slice(0, 5)} ${sessionTitle(s)}`}
-                        </Link>
-                      ))}
-                      {list.length > MONTH_CELL_MAX && (
-                        <span className="text-fg-muted">+{list.length - MONTH_CELL_MAX} buổi</span>
-                      )}
-                    </div>
-                  );
-                })}
-              </div>
-            ))}
-          </div>
-        )}
+                    )}
+                  </div>
+                );
+              })}
+            </div>
+          ))}
+        </div>
+      </div>
+    );
+  }
+
+  if (view === 'kanban') {
+    return (
+      <div className="mx-auto flex max-w-6xl flex-col gap-4">
+        {header}
+        <ScheduleKanban weekStart={monday} todayKey={todayKey} />
+      </div>
+    );
+  }
+
+  if (view === 'ds') {
+    return (
+      <div className="mx-auto flex max-w-6xl flex-col gap-4">
+        {header}
+        <ScheduleList week={query.data} todayKey={todayKey} narrow={narrow} />
       </div>
     );
   }
@@ -243,7 +331,13 @@ export function TeacherSchedulePage() {
   const selected = picked && days.includes(picked) ? picked : defaultDay(days, todayKey);
   const empty = query.data.rows.length === 0;
   return (
-    <div className="mx-auto flex max-w-5xl flex-col gap-4">
+    <div
+      className={cn(
+        'flex flex-col gap-4',
+        // Khung GV2-03_lich_tuan: lưới tuần trải hết bề ngang, bảy cột mới đủ chỗ cho chữ.
+        view === 'tuan' && !narrow ? 'w-full' : 'mx-auto max-w-5xl',
+      )}
+    >
       {header}
       {empty && (
         <StateView
@@ -261,7 +355,7 @@ export function TeacherSchedulePage() {
           Chỉ hiện buổi của lớp bạn được phân công.
         </StateView>
       )}
-      {narrow ? (
+      {view === 'ngay' && (
         <>
           <div role="group" aria-label="Chọn ngày" className="grid grid-cols-7 gap-1">
             {days.map((d) => {
@@ -292,58 +386,76 @@ export function TeacherSchedulePage() {
               );
             })}
           </div>
-          <section aria-label={formatDayHeading(selected)} className="flex flex-col gap-2">
-            <h2 className="text-caption font-semibold text-fg-label">
-              {formatDayHeading(selected).toUpperCase()}
-            </h2>
-            <SessionList sessions={byDay[selected] ?? []} emptyText="Ngày này không có buổi dạy." />
-          </section>
-        </>
-      ) : (
-        <div className="grid grid-cols-7 gap-2">
-          {days.map((d) => (
-            <section
-              key={d}
-              aria-label={formatDayHeading(d)}
-              className={cn(
-                'flex min-w-0 flex-col gap-2 rounded-control border p-2',
-                d === todayKey ? 'border-brand-600' : 'border-border',
-              )}
-            >
-              <h2 className="text-caption font-semibold text-fg-label">{formatDayHeading(d)}</h2>
-              <SessionList sessions={byDay[d] ?? []} emptyText="Không có buổi." />
+          {narrow ? (
+            <section aria-label={formatDayHeading(selected)} className="flex flex-col gap-2">
+              <h2 className="text-body font-semibold text-fg-label">{dayHeading(selected)}</h2>
+              <SessionList
+                sessions={byDay[selected] ?? []}
+                emptyText="Ngày này không có buổi dạy."
+                withStatus
+              />
             </section>
-          ))}
-        </div>
+          ) : (
+            <TimeGrid days={[selected]} byDay={byDay} todayKey={todayKey} />
+          )}
+          <DebtBanner />
+        </>
       )}
+      {view === 'tuan' && <ScheduleLegend />}
+      {view === 'tuan' &&
+        (narrow ? (
+          <div className="flex flex-col gap-3">
+            {days.map((d) => (
+              <section key={d} aria-label={formatDayHeading(d)} className="flex flex-col gap-2">
+                <div className="flex items-baseline justify-between gap-2">
+                  <h2
+                    className={cn(
+                      'text-body font-semibold',
+                      d === todayKey ? 'text-brand-800' : 'text-fg-label',
+                    )}
+                  >
+                    {dayHeading(d)}
+                  </h2>
+                  <span className="text-body text-fg-muted">{byDay[d]?.length ?? 0} buổi</span>
+                </div>
+                <SessionList sessions={byDay[d] ?? []} emptyText="Không có buổi dạy." />
+              </section>
+            ))}
+          </div>
+        ) : (
+          <TimeGrid days={days} byDay={byDay} todayKey={todayKey} />
+        ))}
     </div>
   );
+
+  function dayHeading(d: string): string {
+    return d === todayKey ? `${formatDayHeading(d)} · Hôm nay` : formatDayHeading(d);
+  }
 }
 
-function SessionList({ sessions, emptyText }: { sessions: MySession[]; emptyText: string }) {
-  if (sessions.length === 0) return <p className="text-caption text-fg-muted">{emptyText}</p>;
+/** «5 buổi còn nợ việc · 1 quá hạn» (khung GV2-03_dt_lich_ngay): dẫn sang bộ lọc «Việc còn nợ». Lỗi hoặc không còn nợ thì ẩn. */
+function DebtBanner() {
+  const supabase = useDb();
+  const debt = useQuery({
+    queryKey: ['gv-schedule-debt'],
+    queryFn: () =>
+      rpc<MySessionsResult>(supabase, 'teacher_my_sessions', {
+        p_mode: 'CAN_LAM',
+        p_limit: WEEK_LIMIT,
+      }),
+    retry: false,
+    refetchOnWindowFocus: true,
+  });
+  const text = debt.data ? debtText(debt.data) : null;
+  if (!text) return null;
   return (
-    <ul className="flex flex-col gap-2">
-      {sessions.map((s) => (
-        <li key={s.session_id}>
-          <Link
-            to={`/gv/buoi/${s.session_id}`}
-            className="flex min-h-11 flex-col gap-1 rounded-control border border-border bg-surface p-2 hover:bg-surface-subtle"
-          >
-            <span className="text-caption tabular text-fg-muted">{timeAndRoom(s)}</span>
-            <span className="font-semibold">{sessionTitle(s)}</span>
-            {s.my_role === 'TRO_GIANG' && (
-              <span className="text-caption text-fg-muted">Trợ giảng</span>
-            )}
-            <span className="flex flex-wrap gap-1">
-              <Tag tone={typeTone(s.type_code)}>{typeLabel(s)}</Tag>
-              {sessionState(s, new Date()) === 'SAP_DIEN_RA' && (
-                <SessionStateTag state="SAP_DIEN_RA" />
-              )}
-            </span>
-          </Link>
-        </li>
-      ))}
-    </ul>
+    <Link
+      to={DEBT_PATH}
+      className="flex min-h-11 items-center gap-2 rounded-control bg-warning-subtle px-3 py-2 font-semibold text-on-warning-subtle"
+    >
+      <Icon name="warning" size={16} />
+      <span className="flex-1">{text}</span>
+      <Icon name="chevronRight" size={16} />
+    </Link>
   );
 }
