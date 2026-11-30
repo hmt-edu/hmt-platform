@@ -1,74 +1,42 @@
 // GV-05 Điểm danh (cổng giáo viên, đường dẫn /gv/buoi/:id/diem-danh). Điện thoại: từng em một thẻ; laptop: bảng chấm nhanh (phím 1 đến 4).
 // Không tự lưu: bấm Lưu mới ghi. Ô của giáo viên là trạng thái chính thức (R-DD-02); giáo viên không tạo dòng, không đổi tình trạng buổi (R-GV-08).
-// Không hiện lý do liên hệ phụ huynh (R-DD-05, R-GV-13). Cột "Vận hành" (trạng thái, chỉ xem) ở màn Buổi dạy mới.
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { useRef, useState, type KeyboardEvent } from 'react';
+// Không hiện lý do liên hệ phụ huynh (R-DD-05, R-GV-13). Cột "Vận hành" (trạng thái, chỉ xem) ở màn Buổi dạy.
+import { useQuery } from '@tanstack/react-query';
+import { useRef, type KeyboardEvent } from 'react';
 import { useParams } from 'react-router';
 import { errorOf, rpc, useDb } from '../../lib/db';
+import { AttendanceDialogs } from './AttendanceDialogs';
+import { useAttendanceDraft } from './useAttendanceDraft';
 import { Button, ButtonLink } from '../../ui/Button';
 import { Tag } from '../../ui/Data';
-import { ConfirmDialog, UnsavedGuard } from '../../ui/Dialogs';
+import { UnsavedGuard } from '../../ui/Dialogs';
 import { Alert, Spinner, StateView } from '../../ui/Feedback';
-import { Dialog } from '../../ui/Overlays';
 import { StickyActionBar } from '../../ui/StickyActionBar';
-import { useToast } from '../../ui/toastContext';
 import { cn } from '../../ui/cn';
 import { SessionStepBar } from './SessionStepBar';
 import {
-  buildEntries,
   countMarked,
   effectiveStatus,
-  fillRemaining,
-  needsAbsenceConfirm,
-  otherEditorLabel,
-  setDraft,
   sheetTitle,
   sheetWhen,
   summarizeStatuses,
-  type AttendanceConflict,
   type AttendanceSheet,
   type AttendanceStatus,
   type AttendanceStudent,
-  type Draft,
-  type SaveResult,
 } from './attendanceLogic';
 
 export function TeacherAttendancePage() {
   const { id = '' } = useParams();
   const supabase = useDb();
-  const client = useQueryClient();
-  const toast = useToast();
   const query = useQuery({
     queryKey: ['gv-attendance', id],
     queryFn: () => rpc<AttendanceSheet>(supabase, 'teacher_attendance_sheet', { p_session_id: id }),
     retry: false,
     refetchOnWindowFocus: false,
   });
-  const [draft, setDraftState] = useState<Draft>({});
-  // Giờ ghi của từng ô lúc mở màn (hoặc sau lần lưu gần nhất): máy chủ so với giờ ghi hiện tại để phát hiện người khác vừa sửa.
-  const [baseMarked, setBaseMarked] = useState<Record<string, string | null>>({});
-  const [loadedFor, setLoadedFor] = useState<unknown>(null);
-  const [absence, setAbsence] = useState<{ student: AttendanceStudent; code: string } | null>(null);
-  const [conflicts, setConflicts] = useState<AttendanceConflict[] | null>(null);
-  const [saveError, setSaveError] = useState<string | null>(null);
+  const attendance = useAttendanceDraft(id, query.data);
+  const { draft, dirty, saveError } = attendance;
   const rows = useRef<Record<string, HTMLElement | null>>({});
-
-  // Nạp lại bảng (mở màn, sau khi lưu): lấy giờ ghi làm gốc so xung đột.
-  const sheet = query.data;
-  if (sheet && loadedFor !== sheet) {
-    setLoadedFor(sheet);
-    setBaseMarked(
-      Object.fromEntries(sheet.students.map((s) => [s.student_id, s.teacher_marked_at])),
-    );
-  }
-
-  const save = useMutation({
-    mutationFn: (args: { entries: ReturnType<typeof buildEntries> }) =>
-      rpc<SaveResult>(supabase, 'save_attendance_teacher', {
-        p_session_id: id,
-        p_entries: args.entries,
-      }),
-  });
 
   if (query.isPending) {
     return (
@@ -127,7 +95,6 @@ export function TeacherAttendancePage() {
   }
 
   const done = data.session.status_code === 'DONE';
-  const dirty = Object.keys(draft).length > 0;
   const total = data.students.length;
   const marked = countMarked(data.students, draft);
   const firstStatus = data.statuses[0];
@@ -135,50 +102,7 @@ export function TeacherAttendancePage() {
   const allMarked = total > 0 && marked === total;
 
   function choose(student: AttendanceStudent, code: string | null) {
-    if (done) return;
-    if (needsAbsenceConfirm(student, draft, code)) {
-      setAbsence({ student, code: code ?? '' });
-      return;
-    }
-    setDraftState((d) => setDraft(d, student, code));
-  }
-
-  async function doSave(entries: ReturnType<typeof buildEntries>) {
-    setSaveError(null);
-    try {
-      const result = await save.mutateAsync({ entries });
-      if (result.conflicts.length > 0) {
-        setConflicts(result.conflicts);
-        return;
-      }
-      setConflicts(null);
-      setDraftState({});
-      await client.invalidateQueries({ queryKey: ['gv-attendance', id] });
-      toast({ tone: 'success', title: 'Đã lưu điểm danh' });
-    } catch (e) {
-      setSaveError(errorOf(e).message);
-    }
-  }
-
-  // "Giữ của tôi": ghi đè, lấy giờ ghi hiện tại của ô vênh làm gốc. "Lấy của …": bỏ ô vênh khỏi bản nháp, ghi các ô còn lại.
-  async function keepMine(list: AttendanceConflict[]) {
-    const bases = {
-      ...baseMarked,
-      ...Object.fromEntries(list.map((c) => [c.student_id, c.marked_at])),
-    };
-    setBaseMarked(bases);
-    await doSave(buildEntries(data.students, draft, bases));
-  }
-  async function takeTheirs(list: AttendanceConflict[]) {
-    const ids = new Set(list.map((c) => c.student_id));
-    const rest: Draft = Object.fromEntries(Object.entries(draft).filter(([k]) => !ids.has(k)));
-    setDraftState(rest);
-    setConflicts(null);
-    if (Object.keys(rest).length === 0) {
-      await client.invalidateQueries({ queryKey: ['gv-attendance', id] });
-      return;
-    }
-    await doSave(buildEntries(data.students, rest, baseMarked));
+    if (!done) attendance.choose(student, code);
   }
 
   function onRowKey(event: KeyboardEvent, index: number) {
@@ -219,10 +143,7 @@ export function TeacherAttendancePage() {
           Đã điểm danh {marked}/{total}
         </p>
         {!done && firstStatus && marked < total && (
-          <Button
-            variant="secondary"
-            onClick={() => setDraftState((d) => fillRemaining(data.students, d, firstStatus.code))}
-          >
+          <Button variant="secondary" onClick={() => attendance.fillEmpty(firstStatus.code)}>
             Còn lại: {firstStatus.name}
           </Button>
         )}
@@ -279,9 +200,9 @@ export function TeacherAttendancePage() {
           <Button
             variant="primary"
             icon="check"
-            loading={save.isPending}
-            disabled={!dirty || save.isPending}
-            onClick={() => void doSave(buildEntries(data.students, draft, baseMarked))}
+            loading={attendance.saving}
+            disabled={!dirty || attendance.saving}
+            onClick={() => void attendance.save()}
           >
             Lưu điểm danh
           </Button>
@@ -308,58 +229,9 @@ export function TeacherAttendancePage() {
       )}
       {done && <p className="text-caption text-fg-muted">Không sửa được ở cổng giáo viên.</p>}
 
-      <ConfirmDialog
-        open={absence !== null}
-        onOpenChange={(open) => !open && setAbsence(null)}
-        title="Đổi sang Vắng?"
-        description={
-          <>
-            <b>{absence?.student.full_name}</b>
-            <br />
-            Điểm đã nhập của em này sẽ không được tính. Đổi lại Có mặt thì hiện lại.
-          </>
-        }
-        confirmLabel="Đổi sang Vắng"
-        cancelLabel="Giữ nguyên"
-        onConfirm={() => {
-          if (absence) setDraftState((d) => setDraft(d, absence.student, absence.code));
-          setAbsence(null);
-        }}
-      />
-
-      <Dialog
-        open={conflicts !== null}
-        onOpenChange={(open) => !open && setConflicts(null)}
-        title={`Có ô vừa được ${conflicts?.[0]?.marked_by_name ?? 'người khác'} sửa`}
-        description={`Từ lúc bạn mở màn, ${conflicts?.[0]?.marked_by_name ?? 'người khác'} đã sửa các ô dưới đây. Chọn bên nào sẽ được ghi.`}
-        dismissible
-        footer={
-          <>
-            <Button onClick={() => conflicts && void takeTheirs(conflicts)}>
-              {conflicts ? otherEditorLabel(conflicts) : ''}
-            </Button>
-            <Button variant="primary" onClick={() => conflicts && void keepMine(conflicts)}>
-              Giữ của tôi
-            </Button>
-          </>
-        }
-      >
-        <ul className="flex flex-col gap-1 text-body">
-          {(conflicts ?? []).map((c) => (
-            <li key={c.student_id}>
-              <b>{c.full_name}</b>: của bạn {statusName(data.statuses, draft[c.student_id] ?? null)}
-              , của {c.marked_by_name ?? 'người kia'}{' '}
-              {statusName(data.statuses, c.current_status_code)}
-            </li>
-          ))}
-        </ul>
-      </Dialog>
+      <AttendanceDialogs attendance={attendance} statuses={data.statuses} />
     </Shell>
   );
-}
-
-function statusName(statuses: AttendanceStatus[], code: string | null): string {
-  return statuses.find((s) => s.code === code)?.name ?? 'chưa điểm danh';
 }
 
 function Shell({
