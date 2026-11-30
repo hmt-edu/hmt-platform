@@ -351,9 +351,9 @@ const TeacherClassPage = lazyScreen(
   () => import('../pages/gv/TeacherClassPage'),
   'TeacherClassPage',
 );
-const TeacherHoursPage = lazyScreen(
-  () => import('../pages/gv/TeacherHoursPage'),
-  'TeacherHoursPage',
+const TeacherReportPage = lazyScreen(
+  () => import('../pages/gv/TeacherReportPage'),
+  'TeacherReportPage',
 );
 const TeacherStudentPage = lazyScreen(
   () => import('../pages/gv/TeacherStudentPage'),
@@ -379,6 +379,10 @@ const LmsAssignmentsPage = lazyScreen(
 const LmsAssignmentFormPage = lazyScreen(
   () => import('../pages/gv/LmsAssignmentFormPage'),
   'LmsAssignmentFormPage',
+);
+const TeacherTicketDetailPage = lazyScreen(
+  () => import('../pages/gv/TeacherTicketDetailPage'),
+  'TeacherTicketDetailPage',
 );
 const TeacherTicketCreatePage = lazyScreen(
   () => import('../pages/gv/TeacherTicketCreatePage'),
@@ -1278,7 +1282,7 @@ export const routes: RouteObject[] = [
           { index: true, element: <TeacherTodayPage /> },
           { path: 'huong-dan/:slug?', element: <GuidePage /> },
           { path: 'lich', element: <TeacherLichPage /> },
-          { path: 'bao-cao', element: <TeacherHoursPage /> },
+          { path: 'bao-cao', element: <TeacherReportPage /> },
           // Đường dẫn cũ (dấu trang, tài liệu đã gửi) chuyển sang đường dẫn mới của BA Cổng Giáo viên mục 4.
           { path: 'lich-day', element: <Navigate to="/gv/lich" replace /> },
           { path: 'gio-day', element: <Navigate to="/gv/bao-cao" replace /> },
@@ -1299,6 +1303,7 @@ export const routes: RouteObject[] = [
             element: <LmsGradingPage />,
           },
           { path: 'ho-tro/tao', element: <TeacherTicketCreatePage /> },
+          { path: 'ho-tro/:ticketId', element: <TeacherTicketDetailPage /> },
           { path: 'buoi/:sessionId', element: <SessionPage /> },
           { path: 'buoi/:sessionId/noi-dung', element: <SessionContentPage /> },
           { path: 'buoi/:sessionId/cham-btvn', element: <HomeworkGradingPage /> },
