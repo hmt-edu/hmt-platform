@@ -1,4 +1,6 @@
-// Hàm thuần của màn «Điểm danh»: khoảng ngày chọn nhanh, dựng cây nhóm từ số đếm của máy chủ, khoá chọn một dòng.
+// Hàm thuần của màn «Điểm danh»: khoảng ngày chọn nhanh, đổi trạng thái khuôn K03 sang bộ lọc máy chủ, dựng cây nhóm, khoá chọn một dòng.
+import { customRangeDays, customRangePreset, datePresetDateKeys } from '../../lib/dateRange';
+import type { ListState } from '../../list/types';
 import { addDays } from '../lop/weekLogic';
 import type { TableGroup } from '../../ui/Data';
 import type { BoardRow, GroupCount } from './attendanceTypes';
@@ -69,13 +71,83 @@ export const isMismatch = (r: BoardRow) =>
   r.teacher_status_code !== null &&
   r.ops_status_code !== r.teacher_status_code;
 
-/** Chữ trên bốn nút «Vận hành» (canvas): tên đầy đủ vẫn là nhãn đọc và chú giải của nút. */
-export function shortStatus(code: string, name: string): string {
-  const short: Record<string, string> = {
-    CO_MAT: 'Có',
-    DI_MUON: 'Muộn',
-    VANG_CO_PHEP: 'VP',
-    VANG_KHONG_PHEP: 'KP',
+const keyDate = (key: string) => {
+  const [y = 0, m = 1, d = 1] = key.split('-').map(Number);
+  return new Date(y, m - 1, d);
+};
+const dayKey = (d: Date) =>
+  [d.getFullYear(), d.getMonth() + 1, d.getDate()].map((n) => String(n).padStart(2, '0')).join('-'); // allow-number: hai chữ số ngày, tháng
+
+/** Chip ngày nhanh → mốc ngày của khuôn K03 (state.datePreset): «Hôm nay» là mốc sẵn có, hai chip còn lại là khoảng tự chọn. */
+export function presetDateKey(preset: RangePreset, today: string): string {
+  if (preset === 'today') return 'today';
+  const r = presetRange(preset, today);
+  return customRangePreset(keyDate(r.from), keyDate(r.to));
+}
+
+/** Chip đang bật (nếu mốc ngày đúng bằng một chip). */
+export function activePreset(datePreset: string, today: string): RangePreset | undefined {
+  return PRESETS.find((p) => {
+    const r = presetRange(p.key, today);
+    const cur = dateRangeOf(datePreset, today);
+    return r.from === cur.from && r.to === cur.to;
+  })?.key;
+}
+
+/** Khoảng ngày (yyyy-mm-dd) của mốc ngày đang chọn. «Tất cả thời gian» không dùng được ở màn này (máy chủ giới hạn số ngày): coi là hôm nay. */
+export function dateRangeOf(datePreset: string, today: string): { from: string; to: string } {
+  const custom = customRangeDays(datePreset);
+  if (custom) return { from: dayKey(custom.from), to: dayKey(custom.to) };
+  return datePresetDateKeys(datePreset, keyDate(today)) ?? { from: today, to: today };
+}
+
+export type BoardFilters = {
+  from: string;
+  to: string;
+  q?: string;
+  branch_id?: string;
+  class_id?: string;
+  teacher_id?: string;
+  cskh_id?: string;
+  quick: string[];
+  group: string[];
+};
+
+const FILTER_KEYS: Record<string, 'branch_id' | 'class_id' | 'teacher_id' | 'cskh_id'> = {
+  branch: 'branch_id',
+  class: 'class_id',
+  teacher: 'teacher_id',
+  cskh: 'cskh_id',
+};
+
+/** Trạng thái khuôn K03 → bộ lọc của app.attendance_board. Điều kiện Filters chỉ nhận phép «là». */
+export function attendanceFilters(state: ListState, today: string): BoardFilters {
+  const filters: BoardFilters = {
+    ...dateRangeOf(state.datePreset, today),
+    quick: state.quick.quick ?? [],
+    group: state.group,
   };
-  return short[code] ?? name;
+  // Ô tìm: máy chủ tìm không dấu (app.attendance_board, khoá q).
+  const q = state.search.trim();
+  if (q !== '') filters.q = q;
+  for (const cond of state.conditions) {
+    const key = FILTER_KEYS[cond.field];
+    const value = Array.isArray(cond.value) ? cond.value[0] : cond.value;
+    if (key && cond.op === 'eq' && value) filters[key] = value;
+  }
+  return filters;
+}
+
+/** Bấm số đếm dưới thanh công cụ: bật/tắt lọc nhanh tương ứng (cùng nhóm là HOẶC). */
+export function toggleQuick(state: ListState, code: string): ListState {
+  const cur = state.quick.quick ?? [];
+  const next = cur.includes(code) ? cur.filter((c) => c !== code) : [...cur, code];
+  return { ...state, quick: { ...state.quick, quick: next } };
+}
+
+/** Nhãn nhóm Lớp: «Toán K09 · mã lớp» lấy từ dòng của nhóm; không có dòng thì mã lớp. */
+export function classGroupLabel(rows: BoardRow[], classCode: string): string {
+  const r = rows.find((x) => x.class_code === classCode);
+  const name = r ? [r.subject_name, r.grade_code].filter(Boolean).join(' ') : '';
+  return name ? `${name} · ${classCode}` : classCode;
 }

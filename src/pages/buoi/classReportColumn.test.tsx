@@ -3,35 +3,87 @@ import { describe, expect, it } from 'vitest';
 import type { LeadCatalogs } from '../lead/useCatalogs';
 import type { AccessView } from '../../nav/access';
 import { buildSessionConfig, sessionLabelIcon } from './sessionConfig';
-import type { SessionRow } from './sessionTypes';
+import type { SessionLabel, SessionRow } from './sessionTypes';
 
 const catalogs = { filterOptions: () => [] } as unknown as LeadCatalogs;
 const access = { seesAllBranches: false, teachingBranches: [] } as unknown as AccessView;
-const column = buildSessionConfig(catalogs, access).columns.find((c) => c.key === 'class_report');
-const cell = (progress: SessionRow['progress']) => column?.render({ progress } as SessionRow);
+const columns = buildSessionConfig(catalogs, access).columns;
+const col = (key: string) => columns.find((c) => c.key === key);
+const cell = (key: string, row: Partial<SessionRow>) => col(key)?.render(row as SessionRow);
+const isMuted = (v: unknown) =>
+  (v as ReactElement<{ children: string }> | undefined)?.props?.children === '—';
 
-describe('BUOI-01 cột «Báo cáo lớp»', () => {
-  it('theo cờ buổi: có giờ xuất là thẻ Đã xuất, null là Chưa xuất', () => {
-    const done = cell({ class_report_exported_at: '2026-11-30T01:00:00Z' }) as ReactElement<{
-      tone: string;
-      icon: string;
-      children: string;
-    }>;
-    expect(done.props.children).toBe('Đã xuất');
-    expect(cell({ class_report_exported_at: null })).toBe('Chưa xuất');
+const done = {
+  status_code: 'DONE',
+  progress: {
+    attendance_done: 12,
+    attendance_total: 12,
+    review_done: 12,
+    review_total: 12,
+    homework_state: 'CAN_CHAM',
+    homework_done: 11,
+    homework_total: 12,
+    exported_done: 0,
+    exported_total: 12,
+    class_report_exported_at: '2026-11-26T15:10:00Z',
+  },
+} satisfies Partial<SessionRow>;
+
+describe('BUOI-01 theo canvas GV2-08 (Danh sách buổi)', () => {
+  it('thứ tự cột: Phòng, Có mặt, Nhận xét, BTVN, Đã xuất phiếu, Báo cáo lớp, Tình trạng, Nhãn', () => {
+    const keys = columns.map((c) => c.key);
+    const from = keys.indexOf('room');
+    expect(keys.slice(from, from + 8)).toEqual([
+      'room',
+      'present',
+      'review',
+      'homework',
+      'exported',
+      'class_report',
+      'status',
+      'labels',
+    ]);
+    expect(col('exported')?.label).toBe('Đã xuất phiếu');
   });
-  it('B-30-07: Đã xuất là thẻ trung tính (xám), biểu tượng tải xuống, không xanh', () => {
-    const done = cell({ class_report_exported_at: '2026-11-30T01:00:00Z' }) as ReactElement<{
+
+  it('Báo cáo lớp: «Đã xuất hh:mm» thẻ trung tính, biểu tượng tải xuống; chưa xuất là «—», không còn «Chưa xuất»', () => {
+    const v = cell('class_report', done) as ReactElement<{
       tone: string;
       icon: string;
+      children: string[];
     }>;
-    expect(done.props.tone).toBe('neutral');
-    expect(done.props.icon).toBe('download');
-    expect(sessionLabelIcon('DA_XUAT_BAO_CAO_LOP', 'neutral')).toBe('download');
+    expect(v.props.tone).toBe('neutral');
+    expect(v.props.icon).toBe('download');
+    expect(v.props.children.join('')).toBe('Đã xuất 22:10');
+    expect(isMuted(cell('class_report', { progress: { class_report_exported_at: null } }))).toBe(
+      true,
+    );
+    expect(isMuted(cell('class_report', { progress: {} }))).toBe(true);
+    expect(isMuted(cell('class_report', { progress: null }))).toBe(true);
     expect(sessionLabelIcon('DAY_THAY', 'neutral')).toBe('info');
   });
-  it('máy chủ chưa trả cờ, hoặc buổi chưa có tiến độ, thì không báo Chưa xuất', () => {
-    expect(cell({})).not.toBe('Chưa xuất');
-    expect(cell(null)).not.toBe('Chưa xuất');
+
+  it('Có mặt, Nhận xét, BTVN, Đã xuất phiếu là «x/y»', () => {
+    expect(cell('present', done)).toBe('12/12');
+    expect(cell('review', done)).toBe('12/12');
+    expect(cell('homework', done)).toBe('11/12');
+    expect(cell('exported', done)).toBe('0/12');
+  });
+
+  it('BTVN không áp dụng, buổi chưa Done, buổi chưa có học sinh thì «—»', () => {
+    const p = { ...done.progress, homework_state: 'KHONG_AP_DUNG' };
+    expect(isMuted(cell('homework', { ...done, progress: p }))).toBe(true);
+    expect(isMuted(cell('exported', { ...done, status_code: 'DA_CHOT' }))).toBe(true);
+    expect(isMuted(cell('present', { progress: null }))).toBe(true);
+    expect(isMuted(cell('review', { progress: { review_done: 0, review_total: 0 } }))).toBe(true);
+  });
+
+  it('cột Nhãn hiện cả «Đã xuất báo cáo lớp»', () => {
+    const labels: SessionLabel[] = [
+      { code: 'DUNG_HAN', text: 'Đúng hạn', tone: 'success' },
+      { code: 'DA_XUAT_BAO_CAO_LOP', text: 'Đã xuất báo cáo lớp', tone: 'neutral' },
+    ];
+    const v = cell('labels', { labels }) as ReactElement<{ children: ReactElement[] }>;
+    expect(v.props.children).toHaveLength(2);
   });
 });
