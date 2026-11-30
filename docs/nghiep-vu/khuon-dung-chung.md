@@ -41,6 +41,7 @@ không vượt tham số `note_mention_max` (`HMT_NHAC_TEN_QUA_NHIEU`); bỏ tr�
 ## Bộ lọc yêu thích (CHUNG-19)
 
 Bảng `app.saved_filter`: của từng người, theo mã màn (`QT-01`…), có thể đặt mặc định và dùng chung. Huỷ, không xoá.
+Mã màn phải theo mẫu `^[A-Z]+[0-9]*-[0-9]+(-[A-Z]+)?$` (mig 770): `QT-01`, `CHUNG-15`, `GV2-05` (Lớp học /gv/lop), `GV2-06` (Hỗ trợ /gv/ho-tro), `QT-12-XUAT`. Mã sai dạng bị chặn (check_violation).
 
 | Hàm | Làm gì | Ai gọi |
 |---|---|---|
