@@ -71,3 +71,20 @@ export function absentOrLate(sessions: ProfileSession[]): ProfileSession[] {
 export function exportedMessages(sessions: ProfileSession[]): ProfileSession[] {
   return sessions.filter((s) => Boolean(s.exported_at));
 }
+
+export type MapCell = { no: number; code: string | null; studied: boolean };
+
+/**
+ * Bản đồ N buổi (khung GV2-05): mỗi ô một số buổi. Ô sau buổi gần nhất của em là «chưa học».
+ * Số buổi không có dòng của em ở trước đó (vào lớp sau, buổi huỷ) thì bỏ, không đoán là chưa học.
+ */
+export function sessionMap(scope: ProfileSession[], total: number | null): MapCell[] {
+  const byNo = new Map(scope.flatMap((s) => (s.session_no === null ? [] : [[s.session_no, s]])));
+  const last = Math.max(0, ...byNo.keys());
+  const cells: MapCell[] = [...byNo.entries()]
+    .sort(([a], [b]) => a - b)
+    .map(([no, s]) => ({ no, code: s.attendance_code, studied: true }));
+  for (let no = last + 1; no <= (total ?? 0); no += 1)
+    cells.push({ no, code: null, studied: false });
+  return cells;
+}

@@ -154,7 +154,11 @@ test('GV-13: hồ sơ học sinh: ba tab, lọc thời gian, theo buổi; không
   await expect(page).toHaveURL(/\/gv$/);
   await page.goto(`/gv/lop/${myClass}/hoc-sinh/${studentId}`);
   await expect(page.getByRole('heading', { level: 1, name: seed.names[0] })).toBeVisible();
-  await expect(page.getByRole('combobox', { name: 'Khoảng thời gian' })).toContainText(/Toàn khoá/);
+  await expect(
+    page
+      .getByRole('group', { name: 'Khoảng thời gian' })
+      .getByRole('button', { name: /Toàn khoá/ }),
+  ).toHaveAttribute('aria-pressed', 'true');
   await expect(page.getByRole('group', { name: 'Chuyên cần' })).toBeVisible();
   await expect(page.getByRole('heading', { level: 2, name: 'Theo buổi' })).toBeVisible();
   // Buổi của lớp hiện trong bảng (máy tính) hoặc thẻ (điện thoại); không có tên phụ huynh, số điện thoại (R-GV-13).
@@ -162,7 +166,7 @@ test('GV-13: hồ sơ học sinh: ba tab, lọc thời gian, theo buổi; không
   await expect(page.getByText(/Phụ huynh E2E GV/)).toHaveCount(0);
   await expectAccessible(page);
   await page.getByRole('tab', { name: 'Chuyên cần' }).click();
-  await expect(page.getByRole('heading', { level: 2, name: 'Đi học từng buổi' })).toBeVisible();
+  await expect(page.getByRole('heading', { level: 2, name: /^Bản đồ \d+ buổi$/ })).toBeVisible();
   await expectAccessible(page);
   await page.getByRole('tab', { name: 'Lời nhắn' }).click();
   await expect(

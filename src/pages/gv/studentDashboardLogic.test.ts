@@ -5,6 +5,7 @@ import {
   inRange,
   rangeOptions,
   scopeSessions,
+  sessionMap,
   sessionNumbers,
   sessionsWith,
 } from './studentDashboardLogic';
@@ -71,5 +72,19 @@ describe('điểm danh và lời nhắn', () => {
   });
   it('chỉ lấy buổi đã xuất phiếu (R-GV-22)', () => {
     expect(exportedMessages(list).map((s) => s.session_no)).toEqual([2]);
+  });
+});
+
+describe('sessionMap', () => {
+  it('ô sau buổi gần nhất là chưa học; số buổi em không có dòng ở trước thì bỏ', () => {
+    const map = sessionMap([session(4, { attendance_code: 'DI_MUON' }), session(2)], 6);
+    expect(map.map((c) => [c.no, c.studied])).toEqual([
+      [2, true],
+      [4, true],
+      [5, false],
+      [6, false],
+    ]);
+    expect(map[1]?.code).toBe('DI_MUON');
+    expect(sessionMap([], null)).toEqual([]);
   });
 });

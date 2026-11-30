@@ -10,7 +10,7 @@ import { useCrumbTail } from '../../layout/CrumbTail';
 import { Button, ButtonLink } from '../../ui/Button';
 import { Tag } from '../../ui/Data';
 import { Alert, Spinner } from '../../ui/Feedback';
-import { Select, Tabs } from '../../ui/Overlays';
+import { Tabs } from '../../ui/Overlays';
 import { AttendanceTab, MessagesTab, OverviewTab, type RangeStats } from './StudentDashboardTabs';
 import { inRange, rangeOptions, scopeSessions } from './studentDashboardLogic';
 import type { StudentProfile } from './studentProfileLogic';
@@ -20,6 +20,22 @@ import { GvForbidden } from './GvForbidden';
 import { isForbidden } from './forbidden';
 
 type ClassStats = { class: RangeStats['class']; rows: StudentStat[] };
+
+/** Số của cả lớp và từng em trong một khoảng ngày (null là không chặn). */
+function useRangeStats(classId: string, from: string | null, to: string | null, enabled: boolean) {
+  const supabase = useDb();
+  return useQuery({
+    queryKey: ['gv-student-stats', classId, from, to],
+    enabled,
+    queryFn: () =>
+      rpc<ClassStats>(supabase, 'teacher_class_student_stats', {
+        p_class_id: classId,
+        ...(from === null ? {} : { p_from: from }),
+        ...(to === null ? {} : { p_to: to }),
+      }),
+    refetchOnWindowFocus: true,
+  });
+}
 
 export function TeacherStudentPage() {
   const supabase = useDb();
@@ -41,17 +57,8 @@ export function TeacherStudentPage() {
   const scope = scopeSessions(query.data?.sessions ?? [], vnDayBounds().dateKey);
   const ranges = rangeOptions(scope);
   const range = ranges.find((r) => r.key === params.get('khoang')) ?? ranges[0]!;
-  const stats = useQuery({
-    queryKey: ['gv-student-stats', classId, range.from, range.to],
-    enabled: query.isSuccess,
-    queryFn: () =>
-      rpc<ClassStats>(supabase, 'teacher_class_student_stats', {
-        p_class_id: classId,
-        ...(range.from === null ? {} : { p_from: range.from }),
-        ...(range.to === null ? {} : { p_to: range.to }),
-      }),
-    refetchOnWindowFocus: true,
-  });
+  const stats = useRangeStats(classId, range.from, range.to, query.isSuccess);
+  const courseStats = useRangeStats(classId, null, null, query.isSuccess);
   useCrumbTail(query.data?.student.full_name ?? null);
   const back = (
     <Link className="text-link underline" to={`/gv/lop/${classId}`}>
@@ -81,7 +88,8 @@ export function TeacherStudentPage() {
       </div>
     );
   const p = query.data;
-  const own = stats.data?.rows.find((r) => r.student_id === studentId) ?? null;
+  const ownRow = (data: ClassStats) => data.rows.find((r) => r.student_id === studentId) ?? null;
+  const own = courseStats.data ? ownRow(courseStats.data) : null;
   const grade = (overview.data?.class as { grade_name?: string | null } | undefined)?.grade_name;
   const total = overview.data?.class.total_sessions ?? null;
   const lastNo = scope[0]?.session_no ?? null;
@@ -95,68 +103,86 @@ export function TeacherStudentPage() {
       },
       { replace: true },
     );
-  // Ba tab đọc cùng một lần gọi số liệu; đang tải hoặc lỗi thì báo ngay trong tab.
-  const withStats = (render: (s: RangeStats) => ReactNode) =>
-    stats.isPending ? (
+  const withStats = (q: typeof stats, render: (s: RangeStats) => ReactNode) =>
+    q.isPending ? (
       <Spinner />
-    ) : stats.isError ? (
+    ) : q.isError ? (
       <div className="flex flex-col gap-3">
-        <Alert tone="danger">{errorOf(stats.error).message}</Alert>
+        <Alert tone="danger">{errorOf(q.error).message}</Alert>
         <div>
-          <Button onClick={() => void stats.refetch()}>Thử lại</Button>
+          <Button onClick={() => void q.refetch()}>Thử lại</Button>
         </div>
       </div>
     ) : (
-      render({ own, class: stats.data.class })
+      render({ own: ownRow(q.data), class: q.data.class })
     );
+  const filter = (
+    <div className="flex flex-col gap-1">
+      <p className="text-caption text-fg-muted max-md:text-[14px]">Khoảng thời gian</p>
+      <div
+        role="group"
+        aria-label="Khoảng thời gian"
+        className="flex gap-2 overflow-x-auto py-0.5 md:flex-wrap"
+      >
+        {ranges.map((r) => (
+          <button
+            key={r.key}
+            type="button"
+            aria-pressed={r.key === range.key}
+            onClick={() => setParam('khoang', r.key)}
+            className="focus-ring tap h-control shrink-0 rounded-full border border-border-strong bg-surface px-3 text-body whitespace-nowrap aria-pressed:border-brand-600 aria-pressed:bg-brand-100 aria-pressed:font-semibold aria-pressed:text-brand-800 max-md:h-11 max-md:text-[14px]"
+          >
+            {r.label}
+          </button>
+        ))}
+      </div>
+    </div>
+  );
 
   return (
     <div className="mx-auto flex max-w-5xl flex-col gap-4">
-      <div className="flex flex-wrap items-start justify-between gap-3">
-        {/* D-30-12: điện thoại là thẻ đầu trang như Chi tiết lớp (tên, hàng nhãn, dòng thông tin). */}
-        <div className="flex flex-col gap-1 max-md:w-full max-md:rounded-control max-md:border max-md:border-border max-md:bg-surface max-md:p-3">
+      {/* Điện thoại (ảnh GV2-05_dt_ho_so): một thẻ đầu trang, nút rộng hết thẻ nằm trong thẻ. */}
+      <div className="flex flex-wrap items-start justify-between gap-3 max-md:rounded-control max-md:border max-md:border-border max-md:bg-surface max-md:p-3">
+        <div className="flex flex-col gap-1">
           <h1 className="text-h2">{p.student.full_name}</h1>
           <p className="flex flex-wrap gap-2 empty:hidden">
-            {lastNo !== null && total !== null && (
-              <Tag>
-                Buổi {lastNo}/{total}
-              </Tag>
-            )}
             {own?.attention.map((a) => (
               <Tag key={a.code} tone="warning" icon="warning">
                 {a.text}
               </Tag>
             ))}
           </p>
-          <p className="text-body text-fg-muted max-md:text-[14px] max-md:leading-5">
-            {[
-              p.class.subject_name,
-              p.class.code,
-              grade ? `Khối ${grade.replace(/^Khối\s+/i, '')}` : null,
-              p.student.code,
-              p.branch_name,
-            ]
-              .filter(Boolean)
-              .join(' · ')}
+          <p className="flex flex-wrap gap-x-3 text-body text-fg-muted max-md:text-[14px] max-md:leading-5">
+            {p.class.subject_name && (
+              <span>
+                Môn <b className="text-fg">{p.class.subject_name}</b>
+              </span>
+            )}
+            {lastNo !== null && total !== null && (
+              <span>
+                Buổi{' '}
+                <b className="text-fg">
+                  {lastNo}/{total}
+                </b>
+              </span>
+            )}
+            {grade && (
+              <span>
+                Khối <b className="text-fg">{grade.replace(/^Khối\s+/i, '')}</b>
+              </span>
+            )}
+          </p>
+          <p className="text-caption text-fg-muted max-md:text-[14px] max-md:leading-5">
+            {[p.class.code, p.student.code, p.branch_name].filter(Boolean).join(' · ')}
           </p>
         </div>
         <ButtonLink
           to={`/gv/ho-tro/tao?lop=${classId}&hs=${studentId}`}
-          variant="primary"
+          icon="plus"
           className="max-md:min-h-11 max-md:w-full max-md:text-[14px]"
         >
           Tạo yêu cầu về em này
         </ButtonLink>
-      </div>
-      <div className="max-w-xs max-md:max-w-none max-md:[&_[role=combobox]]:text-[14px]">
-        <p className="text-caption text-fg-muted max-md:text-[14px]">Khoảng thời gian</p>
-        <Select
-          label="Khoảng thời gian"
-          value={range.key}
-          onChange={(v) => setParam('khoang', v)}
-          options={ranges.map((r) => ({ value: r.key, label: r.label }))}
-          className="w-full"
-        />
       </div>
       <div className="max-md:[&_[role=tab]]:min-h-11 max-md:[&_[role=tab]]:text-[14px] max-md:[&_section_div]:text-[14px]">
         <Tabs
@@ -167,14 +193,24 @@ export function TeacherStudentPage() {
             {
               value: 'tong-quan',
               label: 'Tổng quan',
-              content: withStats((s) => <OverviewTab stats={s} sessions={shown} />),
+              // Hàng nút lọc đứng ngoài phần chờ số, để không biến mất mỗi lần đổi khoảng.
+              content: (
+                <div className="flex flex-col gap-4">
+                  {filter}
+                  {withStats(stats, (s) => (
+                    <OverviewTab stats={s} sessions={shown} />
+                  ))}
+                </div>
+              ),
             },
             {
               value: 'chuyen-can',
               label: 'Chuyên cần',
-              content: withStats((s) => <AttendanceTab stats={s} sessions={shown} />),
+              content: withStats(courseStats, (s) => (
+                <AttendanceTab stats={s} sessions={scope} total={total} />
+              )),
             },
-            { value: 'loi-nhan', label: 'Lời nhắn', content: <MessagesTab sessions={shown} /> },
+            { value: 'loi-nhan', label: 'Lời nhắn', content: <MessagesTab sessions={scope} /> },
           ]}
         />
       </div>

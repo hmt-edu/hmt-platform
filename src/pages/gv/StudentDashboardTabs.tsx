@@ -1,7 +1,6 @@
 // GV2-05 Hồ sơ học sinh, đợt 1: nội dung tab Tổng quan, Chuyên cần, Lời nhắn. Chỉ đặt chữ từ dữ liệu máy chủ
 // (app.teacher_student_profile, app.teacher_class_student_stats). Không có học phí, công nợ, liên hệ phụ huynh (R-GV-13).
-import { Link } from 'react-router';
-import { Table, Tag, type Column } from '../../ui/Data';
+import { Tag, type TagTone } from '../../ui/Data';
 import { ButtonLink } from '../../ui/Button';
 import { Alert, StateView } from '../../ui/Feedback';
 import { NARROW_TABLE, useMedia } from '../../ui/useMedia';
@@ -10,6 +9,7 @@ import { shortDate } from './classOverviewLogic';
 import {
   absentOrLate,
   exportedMessages,
+  sessionMap,
   sessionNumbers,
   sessionsWith,
 } from './studentDashboardLogic';
@@ -166,33 +166,29 @@ const COUNTED = [
   { code: 'VANG_KHONG_PHEP', label: 'Vắng không phép' },
 ];
 
-const ABSENCE_COLUMNS: Column<ProfileSession>[] = [
-  { key: 'session', header: 'Buổi', primary: true, cell: (s) => sessionLabel(s) },
-  { key: 'status', header: 'Trạng thái', cell: (s) => s.attendance_name ?? '—' },
-  {
-    key: 'open',
-    header: 'Xem buổi',
-    cell: (s) => (
-      <Link
-        to={`/gv/buoi/${s.session_id}`}
-        className="text-link underline"
-        aria-label={`Xem ${sessionLabel(s)}`}
-      >
-        Xem buổi
-      </Link>
-    ),
+// Màu và chữ ngắn theo trạng thái điểm danh; luôn kèm chữ, không chỉ dùng màu.
+const LOOKS: Record<string, { short: string; tone: TagTone; cell: string }> = {
+  CO_MAT: { short: 'Có mặt', tone: 'success', cell: 'bg-success-subtle text-on-success-subtle' },
+  DI_MUON: { short: 'Muộn', tone: 'warning', cell: 'bg-warning-subtle text-on-warning-subtle' },
+  VANG_CO_PHEP: { short: 'Phép', tone: 'info', cell: 'bg-info-subtle text-on-info-subtle' },
+  VANG_KHONG_PHEP: {
+    short: 'K.phép',
+    tone: 'danger',
+    cell: 'bg-danger-subtle text-on-danger-subtle',
   },
-];
+};
 
 export function AttendanceTab({
   stats,
   sessions,
+  total,
 }: {
   stats: RangeStats;
   sessions: ProfileSession[];
+  /** Tổng số buổi của lớp, để vẽ các ô chưa học. */
+  total: number | null;
 }) {
-  const narrow = useMedia(NARROW_TABLE);
-  const oldestFirst = [...sessions].reverse();
+  const cells = sessionMap(sessions, total);
   const absences = absentOrLate(sessions);
   return (
     <div className="flex flex-col gap-4">
@@ -214,40 +210,55 @@ export function AttendanceTab({
           );
         })}
       </section>
-      <h2 className="text-h4">Đi học từng buổi</h2>
-      {oldestFirst.length === 0 ? (
-        <p className="text-body text-fg-muted">Chưa có buổi nào trong khoảng này.</p>
+      <div className="flex flex-wrap items-baseline justify-between gap-2">
+        <h2 className="text-h4">Bản đồ {cells.length} buổi</h2>
+        <p className={CAPTION}>Ô nét đứt: chưa học</p>
+      </div>
+      {cells.length === 0 ? (
+        <p className={`text-body text-fg-muted ${PHONE_TEXT}`}>Chưa có buổi nào.</p>
       ) : (
-        <ol aria-label="Đi học từng buổi" className="flex flex-wrap gap-2">
-          {oldestFirst.map((s) => (
-            <li
-              key={s.session_id}
-              className="rounded-control border border-border bg-surface px-2 py-1 text-center"
-            >
-              <p className={CAPTION}>
-                {s.session_no === null ? shortDate(s.session_date) : `B${s.session_no}`}
-              </p>
-              <p className={`text-caption font-medium ${PHONE_TEXT}`}>
-                {s.attendance_name ?? 'Chưa điểm danh'}
-              </p>
-            </li>
-          ))}
+        <ol aria-label="Bản đồ buổi học" className="grid grid-cols-5 gap-1.5 sm:grid-cols-10">
+          {cells.map((c) => {
+            const look = c.code === null ? undefined : LOOKS[c.code];
+            return (
+              <li
+                key={c.no}
+                className={`flex min-h-11 flex-col items-center justify-center rounded-control px-1 py-1 text-center ${
+                  c.studied
+                    ? (look?.cell ?? 'bg-surface-subtle text-fg-label')
+                    : 'border border-dashed border-border-strong text-fg-muted'
+                }`}
+              >
+                <span className={`text-caption ${PHONE_TEXT}`}>B{c.no}</span>
+                {c.studied && (
+                  <span className={`text-caption font-semibold ${PHONE_TEXT}`}>
+                    {look?.short ?? 'Chưa ĐD'}
+                  </span>
+                )}
+              </li>
+            );
+          })}
         </ol>
       )}
       <h2 className="text-h4">Các buổi vắng và đi muộn</h2>
-      {narrow && absences.length > 0 ? (
-        <ul aria-label="Các buổi vắng và đi muộn" className="flex flex-col gap-2">
+      {absences.length === 0 ? (
+        <StateView kind="empty" title="Không có buổi vắng hay đi muộn" headingLevel={2}>
+          Em đi học đúng giờ các buổi đã điểm danh.
+        </StateView>
+      ) : (
+        <ul
+          aria-label="Các buổi vắng và đi muộn"
+          className="divide-y divide-border rounded-control border border-border bg-surface"
+        >
           {absences.map((s) => (
-            <li
-              key={s.session_id}
-              className="flex flex-col gap-2 rounded-control border border-border bg-surface p-3"
-            >
-              <p className={`font-semibold ${PHONE_TEXT}`}>{sessionLabel(s)}</p>
-              <p className={`text-body ${PHONE_TEXT}`}>{s.attendance_name ?? '—'}</p>
+            <li key={s.session_id} className="flex items-center justify-between gap-3 p-3">
+              <div className="flex min-w-0 flex-col items-start gap-1">
+                <p className={`font-semibold ${PHONE_TEXT}`}>{sessionLabel(s)}</p>
+                <Tag tone={LOOKS[s.attendance_code ?? '']?.tone}>{s.attendance_name ?? '—'}</Tag>
+              </div>
               <ButtonLink
                 to={`/gv/buoi/${s.session_id}`}
-                fullWidth
-                className={`min-h-11 ${PHONE_TEXT}`}
+                className={`shrink-0 max-md:min-h-11 ${PHONE_TEXT}`}
                 aria-label={`Xem ${sessionLabel(s)}`}
               >
                 Xem buổi
@@ -255,19 +266,6 @@ export function AttendanceTab({
             </li>
           ))}
         </ul>
-      ) : (
-        <Table<ProfileSession>
-          caption="Các buổi vắng và đi muộn"
-          columns={ABSENCE_COLUMNS}
-          rows={absences}
-          rowKey={(s) => s.session_id}
-          rowLabel={sessionLabel}
-          empty={
-            <StateView kind="empty" title="Không có buổi vắng hay đi muộn" headingLevel={2}>
-              Trong khoảng đang lọc.
-            </StateView>
-          }
-        />
       )}
     </div>
   );
