@@ -1,27 +1,33 @@
 // GV2-05 Biểu đồ đường «Điểm TB nhận xét cả lớp» (3 nhóm, theo buổi): nhãn ở cuối đường, rê vào điểm xem số, kèm bảng số cho trình đọc màn hình và người cần số.
 import { REVIEW_GROUPS, scoreTicks, spreadLabels, type ReviewTrendRow } from './reviewChartLogic';
 import { pointText } from './classStudentsLogic';
+import { NARROW_TABLE, useMedia } from '../../ui/useMedia';
 
-// Kích thước khung vẽ theo khung 390px; SVG co giãn theo chiều rộng khối chứa.
-const WIDTH = 360; // allow-number: toạ độ khung vẽ SVG
-const HEIGHT = 220; // allow-number: toạ độ khung vẽ SVG
+// Vẽ đúng tỉ lệ 1:1 (một đơn vị là một pixel): máy tính theo khung laptop 440×230, màn hẹp 340×220.
+// SVG chỉ được co lại cho vừa khối chứa, không phóng to, nên chữ và chấm giữ nguyên cỡ trên màn rộng.
+const WIDE = { width: 440, height: 230 }; // allow-number: kích thước khung vẽ SVG (px)
+const NARROW = { width: 340, height: 220 }; // allow-number: kích thước khung vẽ SVG (px)
 const LEFT = 30;
-const PLOT_RIGHT = 250; // allow-number: toạ độ khung vẽ SVG
+const LABEL_SPACE = 100; // allow-number: chỗ cho nhãn cuối đường (px)
 const TOP = 12;
-const BOTTOM = 190; // allow-number: toạ độ khung vẽ SVG
-const LABEL_GAP = 14;
+const X_AXIS_SPACE = 30; // allow-number: chỗ cho nhãn trục ngang (px)
+const LABEL_GAP = 15;
+const FONT = 12;
 
 const sessionName = (r: ReviewTrendRow) => (r.session_no ? `B${r.session_no}` : 'Buổi');
 
 export function ReviewTrendChart({ rows }: { rows: ReviewTrendRow[] }) {
+  const size = useMedia(NARROW_TABLE) ? NARROW : WIDE;
+  const plotRight = size.width - LABEL_SPACE;
+  const bottom = size.height - X_AXIS_SPACE;
   const ticks = scoreTicks(rows);
   const low = ticks[0] ?? 0;
   const high = ticks[ticks.length - 1] ?? 1;
   const x = (i: number) =>
     rows.length === 1
-      ? (LEFT + PLOT_RIGHT) / 2
-      : LEFT + 8 + (i * (PLOT_RIGHT - LEFT - 16)) / (rows.length - 1);
-  const y = (v: number) => BOTTOM - ((v - low) / (high - low)) * (BOTTOM - TOP);
+      ? (LEFT + plotRight) / 2
+      : LEFT + 8 + (i * (plotRight - LEFT - 16)) / (rows.length - 1);
+  const y = (v: number) => bottom - ((v - low) / (high - low)) * (bottom - TOP);
   const series = REVIEW_GROUPS.map((g) => ({
     ...g,
     points: rows.flatMap((r, i) => {
@@ -59,17 +65,18 @@ export function ReviewTrendChart({ rows }: { rows: ReviewTrendRow[] }) {
       <svg
         role="img"
         aria-label="Biểu đồ điểm trung bình nhận xét cả lớp theo buổi. Số cụ thể ở bảng bên dưới."
-        viewBox={`0 0 ${WIDTH} ${HEIGHT}`}
-        className="tabular w-full max-w-xl"
+        viewBox={`0 0 ${size.width} ${size.height}`}
+        style={{ maxWidth: size.width }}
+        className="tabular h-auto w-full"
       >
         {ticks.map((t) => (
           <g key={t}>
-            <line x1={LEFT} x2={PLOT_RIGHT} y1={y(t)} y2={y(t)} stroke="var(--border-default)" />
+            <line x1={LEFT} x2={plotRight} y1={y(t)} y2={y(t)} stroke="var(--border-default)" />
             <text
               x={LEFT - 6}
               y={y(t) + 4}
               textAnchor="end"
-              fontSize="11"
+              fontSize={FONT}
               className="fill-fg-muted"
             >
               {pointText(t)}
@@ -80,9 +87,9 @@ export function ReviewTrendChart({ rows }: { rows: ReviewTrendRow[] }) {
           <text
             key={r.session_id}
             x={x(i)}
-            y={HEIGHT - 8}
+            y={size.height - 8}
             textAnchor="middle"
-            fontSize="11"
+            fontSize={FONT}
             className="fill-fg-muted"
           >
             {sessionName(r)}
@@ -117,9 +124,9 @@ export function ReviewTrendChart({ rows }: { rows: ReviewTrendRow[] }) {
         {endLabels.map((l) => (
           <text
             key={l.key}
-            x={PLOT_RIGHT + 8}
+            x={plotRight + 8}
             y={l.y + 4}
-            fontSize="11"
+            fontSize={FONT}
             fontWeight="600"
             className="fill-fg"
           >
