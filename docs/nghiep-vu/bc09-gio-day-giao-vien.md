@@ -11,9 +11,9 @@ Gồm ba mã loại buổi `KIEM_TRA`, `KT_GIUA_KY`, `KT_CUOI_KY` (migration 103
 | Chỗ | Tổng giờ | Tách theo loại |
 | --- | --- | --- |
 | `app.teacher_my_hours` (migration 138), màn Giờ dạy của giáo viên | có tính | có: liệt kê mọi loại buổi có trong tháng |
-| `app.report_teaching_hours` (555), màn BC-09 | có tính | **thiếu**: `by_type` chỉ có `CHINH`, `CUNG_CO`, `HOC_BU`, `BO_TRO` |
-| `app.close_teaching_hours_month`, `app.teaching_hours_view` (619) | tháng đã chốt giữ tổng chụp lúc chốt, có tính | **thiếu** như trên, cả trong ảnh chụp |
+| `app.report_teaching_hours` (555), màn BC-09 | có tính | `by_type` chỉ có `CHINH`, `CUNG_CO`, `HOC_BU`, `BO_TRO`; màn tự tính cột «Kiểm tra» |
+| `app.close_teaching_hours_month`, `app.teaching_hours_view` (619) | tháng đã chốt giữ tổng chụp lúc chốt, có tính | `by_type` như trên, cả trong ảnh chụp; màn tự tính như trên |
 
-Hệ quả: tháng có buổi Kiểm tra thì cột tổng của BC-09 lớn hơn tổng bốn cột loại buổi. Việc còn lại (chưa làm): thêm phần tách «Kiểm tra» vào hai hàm báo cáo và màn BC-09, thêm bài pgTAP có buổi Kiểm tra (bài 555, 619 chưa có).
+Máy chủ chỉ tách bốn loại, nên màn BC-09 tính cột «Kiểm tra» = tổng giờ trừ bốn cột đó (làm tròn 2 số lẻ), cả ở từng dòng lẫn dòng «Tổng theo loại buổi». Không đổi hàm tính giờ và ảnh chụp, nên tháng đã chốt cũng hiện đúng. `by_type` từ hàm và trong ảnh chụp vẫn không có phần Kiểm tra: nơi khác đọc thẳng `by_type` sẽ thiếu. Bài pgTAP 735 khoá giả định: danh mục `SESSION_TYPE` đúng bảy mã (bốn mã có cột, ba mã kiểm tra); thêm mã mới thì bài đỏ, phải xem lại cột này. Màn hiện một số lẻ nên cộng các cột đã làm tròn có thể lệch tổng 0,1.
 **Chưa làm: «Chốt tháng»** (chốt cả hệ thống một lần, khoá, không mở lại, không chốt tháng chưa kết thúc; anh Trường chốt 18/11). Cần bảng chốt và hàm riêng; làm ở PR sau khi Chat giao thẻ.
 Hiệu năng: dùng `class_session_date_idx`; 150.000 buổi, 15.000 buổi trong tháng: 100 ms.
