@@ -193,95 +193,100 @@ export function TeacherTicketDetailPage() {
         ))}
       </dl>
 
-      <section
-        aria-labelledby="ticket-desc"
-        className="rounded-lg border border-border bg-surface p-4"
-      >
-        <h2 id="ticket-desc" className="text-h4">
-          Mô tả
-        </h2>
-        <p className="whitespace-pre-line">{t.description ?? '—'}</p>
-        {t.resolution && (
-          <>
-            <h3 className="mt-3 text-label text-fg-muted">Kết quả xử lý</h3>
-            <p className="whitespace-pre-line">{t.resolution}</p>
-          </>
-        )}
-        {t.cancel_reason && (
-          <>
-            <h3 className="mt-3 text-label text-fg-muted">Lý do huỷ</h3>
-            <p className="whitespace-pre-line">{t.cancel_reason}</p>
-          </>
-        )}
-      </section>
-
-      <section
-        aria-labelledby="ticket-talk"
-        className="flex flex-col gap-3 rounded-lg border border-border bg-surface p-4"
-      >
-        <h2 id="ticket-talk" className="text-h4">
-          Trao đổi
-        </h2>
-        <ol aria-label="Lịch sử trao đổi" className="flex flex-col gap-3">
-          {events.map((e) =>
-            e.event_type === 'DOI_TRANG_THAI' ? (
-              <li key={e.id} className="text-caption text-fg-muted">
-                {formatDateTime(e.created_at)} · Trạng thái:{' '}
-                {e.from_status ? statusName(e.from_status) : '—'} →{' '}
-                {e.to_status ? statusName(e.to_status) : '—'}
-              </li>
-            ) : e.event_type === 'TAO' ? (
-              <li key={e.id} className="text-caption text-fg-muted">
-                {formatDateTime(e.created_at)} · Tạo yêu cầu
-                {e.created_by_name ? ` · ${e.created_by_name}` : ''}
-              </li>
-            ) : e.note ? (
-              <li key={e.id} className="rounded-control border border-border p-3">
-                <p className="text-caption text-fg-muted">
-                  {e.created_by_name ?? '—'} · {formatDateTime(e.created_at)}
-                </p>
-                <p className="whitespace-pre-line">{e.note}</p>
-              </li>
-            ) : null,
-          )}
-        </ol>
-        <p className="text-caption text-fg-muted">
-          Ghi chú nội bộ của người xử lý không hiển thị cho giáo viên.
-        </p>
-        {viewer.can_reply && (
-          <div className="flex flex-col gap-2">
-            <TextAreaField
-              label="Phản hồi"
-              rows={3}
-              value={reply}
-              onChange={(ev) => setReply(ev.target.value)}
-              error={send.isError ? errorOf(send.error).message : null}
-            />
-            <div>
-              <Button
-                variant={viewer.can_confirm ? 'secondary' : 'primary'}
-                loading={send.isPending}
-                disabled={busy || reply.trim() === ''}
-                onClick={() => send.mutate()}
-              >
-                Gửi phản hồi
-              </Button>
-            </div>
-          </div>
-        )}
-      </section>
-
-      {t.class_code && (
+      {/* GV2-06_chi_tiet_ticket: laptop hai cột (Trao đổi 2/3 bên trái; Mô tả, Liên kết 1/3 bên phải).
+          Thứ tự trong trang giữ Mô tả → Trao đổi → Liên kết cho điện thoại (ảnh v8: Liên kết sau Trao đổi). */}
+      <div className="grid gap-4 lg:grid-cols-[minmax(0,2fr)_minmax(0,1fr)] lg:grid-rows-[auto_1fr]">
         <section
-          aria-labelledby="ticket-link"
-          className="rounded-lg border border-border bg-surface p-4"
+          aria-labelledby="ticket-desc"
+          className="rounded-lg border border-border bg-surface p-4 lg:col-start-2 lg:row-start-1"
         >
-          <h2 id="ticket-link" className="text-h4">
-            Liên kết
+          <h2 id="ticket-desc" className="text-h4">
+            Mô tả
           </h2>
-          <p>Lớp: {t.class_code}</p>
+          <p className="whitespace-pre-line">{t.description ?? '—'}</p>
+          {t.resolution && (
+            <>
+              <h3 className="mt-3 text-label text-fg-muted">Kết quả xử lý</h3>
+              <p className="whitespace-pre-line">{t.resolution}</p>
+            </>
+          )}
+          {t.cancel_reason && (
+            <>
+              <h3 className="mt-3 text-label text-fg-muted">Lý do huỷ</h3>
+              <p className="whitespace-pre-line">{t.cancel_reason}</p>
+            </>
+          )}
         </section>
-      )}
+
+        <section
+          aria-labelledby="ticket-talk"
+          className="flex flex-col gap-3 rounded-lg border border-border bg-surface p-4 lg:col-start-1 lg:row-span-2 lg:row-start-1"
+        >
+          <h2 id="ticket-talk" className="text-h4">
+            Trao đổi
+          </h2>
+          <ol aria-label="Lịch sử trao đổi" className="flex flex-col gap-3">
+            {events.map((e) =>
+              e.event_type === 'DOI_TRANG_THAI' ? (
+                <li key={e.id} className="text-caption text-fg-muted">
+                  {formatDateTime(e.created_at)} · Trạng thái:{' '}
+                  {e.from_status ? statusName(e.from_status) : '—'} →{' '}
+                  {e.to_status ? statusName(e.to_status) : '—'}
+                </li>
+              ) : e.event_type === 'TAO' ? (
+                <li key={e.id} className="text-caption text-fg-muted">
+                  {formatDateTime(e.created_at)} · Tạo yêu cầu
+                  {e.created_by_name ? ` · ${e.created_by_name}` : ''}
+                </li>
+              ) : e.note ? (
+                <li key={e.id} className="rounded-control border border-border p-3">
+                  <p className="text-caption text-fg-muted">
+                    {e.created_by_name ?? '—'} · {formatDateTime(e.created_at)}
+                  </p>
+                  <p className="whitespace-pre-line">{e.note}</p>
+                </li>
+              ) : null,
+            )}
+          </ol>
+          <p className="text-caption text-fg-muted">
+            Ghi chú nội bộ của người xử lý không hiển thị cho giáo viên.
+          </p>
+          {viewer.can_reply && (
+            <div className="flex flex-col gap-2">
+              <TextAreaField
+                label="Phản hồi"
+                rows={3}
+                value={reply}
+                onChange={(ev) => setReply(ev.target.value)}
+                error={send.isError ? errorOf(send.error).message : null}
+              />
+              <div>
+                <Button
+                  variant={viewer.can_confirm ? 'secondary' : 'primary'}
+                  loading={send.isPending}
+                  disabled={busy || reply.trim() === ''}
+                  onClick={() => send.mutate()}
+                >
+                  Gửi phản hồi
+                </Button>
+              </div>
+            </div>
+          )}
+        </section>
+
+        {t.class_code && (
+          <section
+            aria-labelledby="ticket-link"
+            className="rounded-lg border border-border bg-surface p-4 lg:col-start-2 lg:row-start-2 lg:self-start"
+          >
+            <h2 id="ticket-link" className="text-h4">
+              Liên kết
+            </h2>
+            <p>Lớp: {t.class_code}</p>
+            {session && <p>Buổi: {sessionLabel(session)}</p>}
+          </section>
+        )}
+      </div>
 
       {reopening && (
         <FormDialog
