@@ -7,19 +7,6 @@
 -- Dùng chung app.session_student_facts, app.session_review_facts, app.teacher_class_scope_sessions (migration 745): buổi Đã chốt hoặc Done, ngày ≤ hôm nay.
 -- Ba số tổng (chuyên cần, BTVN, điểm nhận xét TB của em và cả lớp) vẫn lấy ở app.teacher_class_student_stats, không định nghĩa lại ở đây.
 
--- app.teacher_student_dashboard(lớp, học sinh, từ ngày, đến ngày) → {
---   attendance_counts {<mã trạng thái>: {count, session_nos[]}}  (dòng đã điểm danh, không tính học thử; trong khoảng lọc)
---   absent_streak {count, session_nos[]}   chuỗi buổi vắng liền nhau tính đến buổi đã điểm danh gần nhất, KHÔNG theo khoảng lọc
---   review_change {diff, window}           buổi có nhận xét gần nhất trừ TB các buổi có nhận xét ngay trước đó; diff null nếu chưa đủ
---   sessions[]  cũ trước: {session_id, session_no, session_date, attendance_code, attendance_name,
---                          class_attendance{present,total,rate}, groups{own{THAI_DO,TIEP_THU,VAN_DUNG}, class{...}},
---                          homework{status_code,status_name,score,class_avg}}
---   criteria[]  {group_code, name, sort_order, own_avg, class_avg}
---   exams {summary{count, avg, class_avg, max_score}, distribution{session_id, graded_count, own_bin, bins[]}|null,
---          rows[] cũ trước {session_id, session_no, session_date, scope_text, max_score, entry_mode, max_memory, max_understand, max_apply,
---                           score{total,memory,understand,apply}|null, class_avg, diff, rank, graded_count, comment, attendance_code}}
---   messages[]  mới trước: {session_id, session_no, session_date, exported_at, exported_by_name, is_substitute, parent_message}
--- }
 -- Cấu trúc: hàm gọi được là app.teacher_student_dashboard (kiểm quyền); mỗi nhóm số liệu một hàm nội bộ, KHÔNG cấp cho người dùng
 -- (không tự kiểm quyền). Tham số p_ids là danh sách buổi đã lọc phạm vi.
 
@@ -116,26 +103,18 @@ as $$
    where s.id = any (p_ids);
 $$;
 
--- Mức đổi điểm nhận xét: buổi có nhận xét gần nhất trừ TB các buổi có nhận xét ngay trước đó (cùng cách so với xu hướng ở
--- app.teacher_class_student_stats). → {diff, window}; diff null nếu chưa đủ hai buổi.
-create or replace function app.student_review_change(p_student_id uuid, p_ids uuid[], p_window integer)
+-- Xu hướng điểm nhận xét của em: MỘT định nghĩa chung với tab Học sinh (app.session_review_trend, migration 752: TB N buổi gần
+-- nhất so với TB N buổi trước đó, R-GV-26). → {window, trend ('TANG'|'GIAM'|'NGANG'|null), diff (số có dấu|null)}.
+create or replace function app.student_review_change(p_student_id uuid, p_ids uuid[], p_window integer, p_delta numeric)
 returns jsonb
 language sql
 stable
 security definer
 set search_path = ''
 as $$
-  with per as (
-    select v.session_id, avg(v.score) as avg_score from app.session_review_facts(p_ids) v
-     where v.student_id = p_student_id group by v.session_id
-  ),
-  ranked as (
-    select per.avg_score, row_number() over (order by s.session_date desc, s.start_time desc, s.id) as rn
-      from per join app.class_session s on s.id = per.session_id
-  )
-  select jsonb_build_object('window', p_window,
-           'diff', round(max(r.avg_score) filter (where r.rn = 1) - avg(r.avg_score) filter (where r.rn > 1), 2)) -- allow-number: làm tròn điểm
-    from ranked r where r.rn <= p_window + 1;
+  select jsonb_build_object('window', p_window, 'trend', t.trend, 'diff', t.diff)
+    from (select p_student_id as student_id) me
+    left join app.session_review_trend(p_ids, p_window, p_delta) t on t.student_id = me.student_id;
 $$;
 
 -- Từng tiêu chí, TB của em và của lớp. Cùng điều kiện lọc ô điểm với app.session_review_facts (ô Đã đánh giá, tiêu chí đang bật,
@@ -294,7 +273,7 @@ $$;
 -- app.teacher_student_dashboard(lớp, học sinh, từ ngày, đến ngày) → {
 --   attendance_counts {<mã trạng thái>: {count, session_nos[]}}  (dòng đã điểm danh, không tính học thử; trong khoảng lọc)
 --   absent_streak {count, session_nos[]}   chuỗi buổi vắng liền nhau tính đến buổi đã điểm danh gần nhất, KHÔNG theo khoảng lọc
---   review_change {diff, window}           buổi có nhận xét gần nhất trừ TB các buổi có nhận xét ngay trước đó; diff null nếu chưa đủ
+--   review_change {window, trend, diff}    xu hướng điểm nhận xét, cùng định nghĩa với tab Học sinh (migration 752)
 --   sessions[]  cũ trước: {session_id, session_no, session_date, attendance_code, attendance_name,
 --                          class_attendance{present,total,rate}, groups{own{THAI_DO,TIEP_THU,VAN_DUNG}, class{...}},
 --                          homework{status_code,status_name,score,class_avg}}
@@ -313,7 +292,9 @@ set search_path = ''
 as $$
 declare
   v_ids uuid[];
+  v_branch uuid;
   v_window integer;
+  v_delta numeric;
 begin
   -- Luật R-GV-08, R-GV-09: chỉ lớp được phân công cho người gọi.
   perform app.assert_teacher_class_access(p_class_id);
@@ -324,12 +305,14 @@ begin
     perform app.raise_error('HMT_KHONG_CO_QUYEN', 'Bạn không có quyền xem học sinh này hoặc học sinh không thuộc lớp của bạn.');
   end if;
   v_ids := app.teacher_class_scope_sessions(p_class_id, p_from, p_to);
-  v_window := app.get_setting_int('teacher_trend_review_window', (select c.branch_id from app.class c where c.id = p_class_id))::integer;
+  v_branch := (select c.branch_id from app.class c where c.id = p_class_id);
+  v_window := app.get_setting_int('teacher_trend_review_window', v_branch)::integer;
+  v_delta := app.get_setting_numeric('teacher_trend_review_delta', v_branch);
   return jsonb_build_object(
     'attendance_counts', app.student_attendance_counts(p_student_id, v_ids),
     -- Chuỗi vắng tính trên toàn khoá, không theo khoảng lọc.
     'absent_streak', app.student_absent_streak(p_student_id, app.teacher_class_scope_sessions(p_class_id)),
-    'review_change', app.student_review_change(p_student_id, v_ids, v_window),
+    'review_change', app.student_review_change(p_student_id, v_ids, v_window, v_delta),
     'sessions', app.student_session_series(p_student_id, v_ids),
     'criteria', app.student_criteria_averages(p_student_id, v_ids),
     'exams', app.student_exams(p_student_id, v_ids),
@@ -341,7 +324,7 @@ $$;
 revoke execute on function app.student_attendance_counts(uuid, uuid[]) from public, anon, authenticated;
 revoke execute on function app.student_absent_streak(uuid, uuid[]) from public, anon, authenticated;
 revoke execute on function app.student_session_series(uuid, uuid[]) from public, anon, authenticated;
-revoke execute on function app.student_review_change(uuid, uuid[], integer) from public, anon, authenticated;
+revoke execute on function app.student_review_change(uuid, uuid[], integer, numeric) from public, anon, authenticated;
 revoke execute on function app.student_criteria_averages(uuid, uuid[]) from public, anon, authenticated;
 revoke execute on function app.session_exam_graded(uuid) from public, anon, authenticated;
 revoke execute on function app.student_exam_rows(uuid, uuid[]) from public, anon, authenticated;

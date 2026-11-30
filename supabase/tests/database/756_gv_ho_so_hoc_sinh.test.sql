@@ -231,8 +231,28 @@ select is(pg_temp.ds(1, 1) -> 'class_attendance', '{"present": 2, "total": 3, "r
 select is((pg_temp.ds(1, 1) -> 'groups' -> 'own' ->> 'THAI_DO')::numeric, 4.00, 'Điểm nhóm của em');
 select is((pg_temp.ds(1, 1) -> 'groups' -> 'class' ->> 'THAI_DO')::numeric, 3.50, 'Điểm nhóm của lớp');
 select is(pg_temp.ds(3, 1) -> 'groups' -> 'own' ->> 'THAI_DO', null, 'Em vắng không có điểm nhóm (R-GV-04)');
-select is((pg_temp.d(1) -> 'review_change' ->> 'diff')::numeric, -2.00, 'Mức đổi: buổi gần nhất trừ TB các buổi trước');
-select is(pg_temp.d(2) -> 'review_change' ->> 'diff', null, 'Chỉ một buổi có nhận xét: chưa có mức đổi');
+-- Xu hướng (migration 752): N đặt rõ trong bài, không dựa vào mặc định. Em a: 4, 4, 2 (cũ trước).
+create function pg_temp.trend_set(p_window text) returns void language plpgsql as $$
+begin
+  perform pg_temp.sudo(format($q$select set_config('hmt.migration', 'on', true);
+    update app.setting_def set value = case key when 'teacher_trend_review_window' then %L else '0.1' end
+     where key in ('teacher_trend_review_window', 'teacher_trend_review_delta');
+    select set_config('hmt.migration', '', true)$q$, p_window));
+end $$;
+grant execute on function pg_temp.trend_set(text) to public;
+select pg_temp.trend_set('1');
+select is((pg_temp.d(1) -> 'review_change' ->> 'diff')::numeric, -2.0, 'Xu hướng N=1: buổi gần nhất so với buổi trước');
+select is(pg_temp.d(1) -> 'review_change' ->> 'trend', 'GIAM', 'Xu hướng: giảm');
+select pg_temp.trend_set('2');
+select is((pg_temp.d(1) -> 'review_change' ->> 'diff')::numeric, -1.0, 'Xu hướng N=2: đợt trước chỉ có một buổi thì lấy số đang có');
+select is(
+  pg_temp.d(1) -> 'review_change' ->> 'diff',
+  (select r ->> 'trend_diff' from jsonb_array_elements(app.teacher_class_student_stats(pg_temp.c('p')) -> 'rows') r
+    where (r ->> 'student_id')::uuid = pg_temp.st(1)),
+  'Mức chênh khớp tab Học sinh');
+select pg_temp.trend_set('5');
+select is(pg_temp.d(1) -> 'review_change' ->> 'diff', null, 'Chưa có đợt trước: không có mức chênh');
+select is(pg_temp.d(3) -> 'review_change', '{"diff": null, "trend": null, "window": 5}'::jsonb, 'Em không có điểm nhận xét: để trống');
 select ok(jsonb_array_length(pg_temp.d(1) -> 'criteria') > 0, 'Có từng tiêu chí');
 select is((select (x ->> 'own_avg')::numeric from jsonb_array_elements(pg_temp.d(1) -> 'criteria') x limit 1), 3.33, 'Tiêu chí: TB của em (4, 4, 2)');
 select is((select (x ->> 'class_avg')::numeric from jsonb_array_elements(pg_temp.d(1) -> 'criteria') x limit 1), 3.25, 'Tiêu chí: TB lớp (4, 4, 2, 3)');

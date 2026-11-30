@@ -37,6 +37,32 @@ export type TicketRow = {
 
 export type TicketPage = { total: number; rows: TicketRow[] };
 
+/** app.teacher_ticket_detail (migration 749): get_ticket đã che theo R-GV-25 và cờ nút của người xem. */
+export type TicketDetail = {
+  ticket: TicketRow & {
+    description: string | null;
+    resolution: string | null;
+    cancel_reason: string | null;
+    nature_code: 'HO_TRO' | 'PHAN_ANH' | null;
+  };
+  events: {
+    id: string;
+    event_type: string;
+    from_status: string | null;
+    to_status: string | null;
+    note: string | null;
+    visibility: string;
+    created_at: string;
+    created_by_name: string | null;
+  }[];
+  viewer: {
+    created_by_name: string | null;
+    is_creator: boolean;
+    can_reply: boolean;
+    can_confirm: boolean;
+  };
+};
+
 const TYPE_NAMES = { DN: 'Đề nghị', KN: 'Khiếu nại', GV: 'Ticket giáo viên' } as const;
 const STATUS_NAMES: Record<string, string> = {
   MOI: 'Mới',
