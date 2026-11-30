@@ -25,6 +25,10 @@ export type SmartItem = {
   hidden?: boolean | undefined;
   /** Nút chưa dùng được (chưa có màn đích): mờ, kèm chú thích. */
   unavailable?: string | undefined;
+  /** Dòng phụ dưới nhãn (khung GV2-08: «Báo cáo lớp: chưa xuất · hạn 01/12 09:15»). */
+  note?: string | undefined;
+  /** Đổi màu khi quá hạn (GV2-08: nút trung tính, chỉ đổi màu khi quá hạn). Không đặt = trung tính. */
+  tone?: 'danger' | undefined;
   /** Gọi khi bấm: `target` cho biết mở danh sách (nhiều), mở thẳng bản ghi (một) hay danh sách rỗng (không có). */
   onOpen: (target: Exclude<SmartTarget, 'none'>) => void;
 };
@@ -61,13 +65,31 @@ export function SmartButtons({
               disabled={disabled || target === 'none' || item.unavailable !== undefined}
               title={item.unavailable}
               onClick={() => target !== 'none' && item.onOpen(target)}
-              className="focus-ring flex min-h-14 w-full items-center gap-2.5 px-3 py-2 text-left hover:bg-hover disabled:cursor-not-allowed disabled:hover:bg-transparent"
+              className={cn(
+                'focus-ring flex min-h-14 w-full items-center gap-2.5 px-3 py-2 text-left hover:bg-hover disabled:cursor-not-allowed disabled:hover:bg-transparent',
+                item.tone === 'danger' && 'bg-danger-subtle',
+              )}
             >
-              <Icon name={item.icon} className="shrink-0 text-fg-label" />
+              <Icon
+                name={item.icon}
+                className={cn('shrink-0', item.tone === 'danger' ? 'text-danger' : 'text-fg-label')}
+              />
               {/* Tên đọc lấy từ chính chữ trong nút («Nhãn số», luật axe label-content-name-mismatch); chữ trong DOM là nhãn rồi số, hiển thị số trên nhãn dưới nhờ flex-col-reverse. */}
-              <span className="flex min-w-0 flex-col-reverse">
-                <span className="block truncate text-caption text-fg-muted">{item.label}</span>
-                <b className="tabular block text-h3 font-semibold">{item.count}</b>
+              <span className="flex min-w-0 flex-col">
+                <span className="flex min-w-0 flex-col-reverse">
+                  <span className="block truncate text-caption text-fg-muted">{item.label}</span>
+                  <b className="tabular block text-h3 font-semibold">{item.count}</b>
+                </span>
+                {item.note && (
+                  <span
+                    className={cn(
+                      'block truncate text-caption',
+                      item.tone === 'danger' ? 'text-danger' : 'text-fg-muted',
+                    )}
+                  >
+                    {item.note}
+                  </span>
+                )}
               </span>
             </button>
           </li>

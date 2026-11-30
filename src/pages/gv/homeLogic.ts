@@ -1,5 +1,6 @@
 // GV2-04 Trang chủ cổng Giáo viên: hàm thuần cho khung «Buổi tiếp theo» và danh sách «Hôm nay». Máy chủ quyết buổi nào của giáo viên,
 // nhãn và số tiến độ (app.teacher_my_sessions, app.session_labels); ở đây chỉ chọn buổi và đổi ra chữ.
+import type { TicketRow } from './ticketLogic';
 import { endsAt, hhmm, startsAt, type MySession, type SessionProgressData } from './todayLogic';
 
 export const HOME_WINDOW_DAYS = 7; // allow-number: khung GV2-04 tìm «buổi gần nhất trong 7 ngày tới» (hiển thị)
@@ -91,4 +92,15 @@ export function progressLine(s: MySession, now: Date): string {
 
 export function timeRange(s: Pick<MySession, 'start_time' | 'end_time'>): string {
   return `${hhmm(s.start_time)}–${hhmm(s.end_time)}`;
+}
+
+const MY_TICKETS_SHOWN = 3; // allow-number: khung GV2-04 liệt kê ba yêu cầu gần nhất (hiển thị)
+const UNFINISHED = new Set(['MOI', 'DA_GIAO', 'DANG_XU_LY', 'CHO_THONG_TIN', 'DA_XU_LY']);
+
+/**
+ * «Yêu cầu của tôi»: yêu cầu chưa đóng mà người xem mở được chi tiết (R-GV-25: mình tạo hoặc được giao; máy chủ trả `can_open`).
+ * `rows` máy chủ đã xếp mới nhất trước.
+ */
+export function myOpenTickets(rows: TicketRow[]): TicketRow[] {
+  return rows.filter((r) => r.can_open && UNFINISHED.has(r.status_code)).slice(0, MY_TICKETS_SHOWN);
 }

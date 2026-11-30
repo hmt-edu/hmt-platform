@@ -1,5 +1,13 @@
 import { describe, expect, it } from 'vitest';
-import { countdown, durationText, nextSessionOf, progressLine, progressTiles } from './homeLogic';
+import {
+  countdown,
+  durationText,
+  nextSessionOf,
+  progressLine,
+  progressTiles,
+  myOpenTickets,
+} from './homeLogic';
+import type { TicketRow } from './ticketLogic';
 import type { MySession } from './todayLogic';
 
 const s = (id: string, extra: Partial<MySession> = {}): MySession => ({
@@ -62,5 +70,22 @@ describe('GV2-04 Trang chủ', () => {
     expect(progressTiles(s('a', { progress: null }), at('19:55'))).toEqual([]);
     expect(progressLine(s('a', { progress }), at('19:55'))).toBe('ĐD 5/8');
     expect(progressLine(s('a', { progress }), at('21:30'))).toBe('ĐD 5/8 · NX 0/8');
+  });
+});
+
+describe('yêu cầu của tôi', () => {
+  const ticket = (id: string, status_code: string, can_open: boolean) =>
+    ({ id, status_code, can_open }) as TicketRow;
+
+  it('chỉ lấy ba yêu cầu chưa đóng mà mình mở được, giữ thứ tự máy chủ', () => {
+    const rows = [
+      ticket('a', 'DANG_XU_LY', true),
+      ticket('b', 'DA_GIAO', false),
+      ticket('c', 'DA_DONG', true),
+      ticket('d', 'DA_XU_LY', true),
+      ticket('e', 'MOI', true),
+      ticket('f', 'CHO_THONG_TIN', true),
+    ];
+    expect(myOpenTickets(rows).map((r) => r.id)).toEqual(['a', 'd', 'e']);
   });
 });

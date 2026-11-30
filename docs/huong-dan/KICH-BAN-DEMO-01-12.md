@@ -27,7 +27,7 @@ Thứ tự gợi ý theo đường đi của một học sinh: Sale → Kế to�
 
 | # | Màn | Bấm | Kết quả mong đợi |
 |---|---|---|---|
-| 1 | Tuyển sinh → Lead | «Tạo»; điền «Họ tên», «Số điện thoại» (số giả), cơ sở, người phụ trách, Source; «Lưu» | Lead mới; nhập số đã có thì có cảnh báo trùng |
+| 1 | Tuyển sinh → Lead | «Tạo»; điền «Họ tên», «Số điện thoại» (số giả), cơ sở, người phụ trách, Source, Channel; «Lưu» | Lead mới; nhập số đã có thì có cảnh báo trùng |
 | 2 | Bản ghi lead | «Lên lịch hẹn»; chọn loại, ngày giờ, người phụ trách; lưu | Lịch hiện ở lead và màn Lịch hẹn |
 | 3 | Lịch hẹn | «Hoàn thành» trên lịch vừa tạo | Lịch sang Hoàn thành; thẻ Quá hạn, Hôm nay, Sắp tới đổi số |
 | 4 | Bản ghi lead, thanh giai đoạn | Bấm «C4», chọn nhóm con «C4C Đủ điều kiện tạo cơ hội», xác nhận | Nút «Tạo cơ hội» hết mờ. Hoàn thành lịch hẹn **không** tự đưa lead lên C4 |

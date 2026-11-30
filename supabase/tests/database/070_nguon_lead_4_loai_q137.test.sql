@@ -61,14 +61,14 @@ update app.user_role set is_active = false where role_code = 'ADMIN' and is_acti
 
 -- ================= (1) Danh mục sau migration =================
 select is((select array_agg(code order by code) from app.catalog_item where catalog_code = 'SOURCE_TYPE' and is_active),
-          array['BAN_GIAM_DOC', 'EVENT', 'MARKETING', 'TELEMARKETING'], 'Q-137: chỉ còn 4 loại nguồn đang dùng');
+          array['EVENT', 'MARKETING', 'TELEMARKETING'], '30/11: chỉ còn 3 loại nguồn đang dùng');
 select is((select array_agg(code order by code) from app.catalog_item where catalog_code = 'SOURCE_TYPE' and not is_active),
-          array['REFERRAL', 'UPSALE'], 'Q-137: 2 loại cũ Referral, Upsale đã Ngừng (không xoá)');
+          array['BAN_GIAM_DOC', 'REFERRAL', 'UPSALE'], 'Loại cũ Referral, Upsale, Ban Giám Đốc đã Ngừng (không xoá)');
 select is((select count(*)::int from app.catalog_item where catalog_code = 'SOURCE' and is_active), 11, 'Q-137: 11 nguồn đang dùng');
 select is((select count(*)::int from app.catalog_item s join app.catalog_item t on t.id = s.parent_id
             where s.catalog_code = 'SOURCE' and s.code in ('REFERRAL', 'UPSALE') and t.code = 'MARKETING'), 2, 'Q-137: Referral và Upsale là nguồn dưới Marketing');
 select is((select count(*)::int from app.catalog_item s join app.catalog_item t on t.id = s.parent_id
-            where s.catalog_code = 'SOURCE' and t.code = 'MARKETING'), 8, 'Q-137: Marketing có 8 nguồn (FB, Google, Website, Hotline, Walk-in, Zalo, Referral, Upsale)');
+            where s.catalog_code = 'SOURCE' and t.code = 'MARKETING'), 9, 'Marketing có 9 nguồn (FB, Google, Website, Hotline, Walk-in, Zalo, Referral, Upsale, Ban Giám Đốc)');
 select is((select count(*)::int from app.catalog_item where catalog_code = 'SOURCE_CHANNEL' and is_active), 12, 'Q-137: 12 kênh đang dùng');
 select is((select array_agg(code order by code) from app.catalog_item where catalog_code = 'SOURCE_CHANNEL' and not is_active),
           array['UPSALE_NEW_OPP', 'UPSALE_RENEW_LOST'], 'Q-137: Ngừng đúng 2 kênh Renew Lost, New Opp (không xoá)');

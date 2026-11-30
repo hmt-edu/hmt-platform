@@ -413,19 +413,19 @@ export function OpportunityCreatePage() {
             })}
           </dl>
           <dl className="flex flex-col">
-            {select('source_type_code', 'Source type', catalogs.options('SOURCE_TYPE'), {
-              placeholder: 'Chọn source type',
+            {select('source_type_code', 'Source', catalogs.options('SOURCE_TYPE'), {
+              placeholder: 'Chọn source',
               required: true,
               clear: { source_code: '', channel_code: '' },
             })}
-            {select('source_code', 'Source', sourceOptions, {
-              placeholder: draft.source_type_code === '' ? 'Chọn source type trước' : 'Chọn source',
+            {select('source_code', 'Channel', sourceOptions, {
+              placeholder: draft.source_type_code === '' ? 'Chọn source trước' : 'Chọn channel',
               required: true,
               disabled: draft.source_type_code === '',
               clear: { channel_code: '' },
             })}
             {select('channel_code', 'Medium', channelOptions, {
-              placeholder: draft.source_code === '' ? 'Chọn source trước' : 'Chọn medium',
+              placeholder: draft.source_code === '' ? 'Chọn channel trước' : 'Chọn medium',
               required: channelOptions.length > 0,
               disabled: channelOptions.length === 0,
             })}

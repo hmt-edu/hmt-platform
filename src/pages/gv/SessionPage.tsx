@@ -3,7 +3,7 @@
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useRef, useState } from 'react';
 import { useParams } from 'react-router';
-import { errorOf, FORBIDDEN_CODE, rpc, useDb } from '../../lib/db';
+import { errorOf, FORBIDDEN_CODE, useDb } from '../../lib/db';
 import { formatDate, formatNumber } from '../../lib/format';
 import { Button, ButtonLink } from '../../ui/Button';
 import { Tag } from '../../ui/Data';
@@ -15,7 +15,7 @@ import { useToast } from '../../ui/toastContext';
 import { AttendanceDialogs } from './AttendanceDialogs';
 import { ClassReportExport } from './ClassReportExport';
 import { sessionExportKey } from './classReport';
-import { countMarked, type AttendanceSheet } from './attendanceLogic';
+import { countMarked } from './attendanceLogic';
 import { CompleteDialog } from './CompleteDialog';
 import { ContentConflictDialog } from './ContentConflictDialog';
 import { MissingAlert } from './MissingAlert';
@@ -36,6 +36,7 @@ import { useReviewSheet, useSaveReview } from './useReview';
 import { dayChip } from './scheduleLogic';
 import { hasEnded, missingNotice, progressCards } from './sessionProgress';
 import { SessionSetupSection } from './SessionSetupSection';
+import { attendanceSheetQuery, usePrefetchSessionSheets } from './sessionSheets';
 import { buildSteps } from './sessionSteps';
 import { SessionStudentTable } from './SessionStudentTable';
 import { contentGoesFirst, runSaves } from './sessionSave';
@@ -46,6 +47,7 @@ import { useSessionOverview } from './useSessionContent';
 export function SessionPage() {
   const { sessionId } = useParams();
   const query = useSessionOverview(sessionId);
+  usePrefetchSessionSheets(sessionId);
 
   if (query.isPending) {
     return (
@@ -127,12 +129,7 @@ function SessionView({ overview, reload }: { overview: SessionOverview; reload: 
   const client = useQueryClient();
   const id = overview.session_id;
   const saveReview = useSaveReview(id);
-  const sheet = useQuery({
-    queryKey: ['gv-attendance', id],
-    queryFn: () => rpc<AttendanceSheet>(supabase, 'teacher_attendance_sheet', { p_session_id: id }),
-    retry: false,
-    refetchOnWindowFocus: false,
-  });
+  const sheet = useQuery({ ...attendanceSheetQuery(supabase, id), refetchOnWindowFocus: false });
   const attendance = useAttendanceDraft(id, sheet.data);
   const content = useContentDraft(overview, reload);
   const [completing, setCompleting] = useState(false);
@@ -145,12 +142,11 @@ function SessionView({ overview, reload }: { overview: SessionOverview; reload: 
   const phone = useMedia(BELOW_LAPTOP);
   // Buổi Kiểm tra chấm bằng điểm ở màn riêng, không có ngăn kéo nhận xét.
   const usesCriteria = overview.review_form !== EXAM_FORM;
-  const reviewSheet = useReviewSheet(
-    usesCriteria && (overview.status_code === 'DA_CHOT' || overview.status_code === 'DONE')
-      ? id
-      : undefined,
-  );
-  const review = reviewSheet.data?.criteria.length ? reviewSheet.data : null;
+  const reviewable =
+    usesCriteria && (overview.status_code === 'DA_CHOT' || overview.status_code === 'DONE');
+  const reviewSheet = useReviewSheet(reviewable ? id : undefined);
+  // Lượt tải sớm có thể đã lấy màn chấm của buổi không chấm theo tiêu chí: chỉ dùng khi buổi chấm được.
+  const review = reviewable && reviewSheet.data?.criteria.length ? reviewSheet.data : null;
   const reviewEditable = review
     ? isReviewEditable(review.session.status_code, review.session.review_form)
     : false;

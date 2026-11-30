@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import {
   addMonths,
+  blockTitle,
   cardEdge,
   cardTitle,
   debtText,
@@ -178,6 +179,8 @@ describe('thẻ lịch GV2-03', () => {
   it('tên buổi chỉ ghi loại khi buổi không đánh số và không phải buổi chính', () => {
     const day = '2026-11-30';
     expect(cardTitle(s('a', day, '18:00', '19:30'))).toBe('Toán · L1 · Buổi 1');
+    // Ô lưới tuần: mã lớp nằm ở dòng riêng.
+    expect(blockTitle(s('a', day, '18:00', '19:30'))).toBe('Toán · Buổi 1');
     const extra = { type_code: 'CUNG_CO', session_type_name: 'Củng cố' };
     expect(cardTitle(s('b', day, '18:00', '19:30', extra))).toBe('Toán · L1 · Buổi 1');
     expect(cardTitle(s('c', day, '18:00', '19:30', { ...extra, session_no: null }))).toBe(

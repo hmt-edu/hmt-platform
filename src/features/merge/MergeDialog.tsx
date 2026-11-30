@@ -375,7 +375,7 @@ function sideRows(
     ['SĐT', formatPhone(side.phone)],
     ['Học sinh', side.student_name ?? '—'],
     entity === 'LEAD'
-      ? ['Source', side.source ?? '—']
+      ? ['Channel', side.source ?? '—']
       : [
           'Giai đoạn',
           side.stage_code

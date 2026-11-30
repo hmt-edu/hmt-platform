@@ -50,14 +50,12 @@ export function TeacherReportPage() {
     queryKey: ['gv-report-classes', filters],
     queryFn: () => rpc<Page<ReportClass>>(supabase, 'teacher_report_classes', filters),
   });
-  // Ô Lớp: các lớp có buổi của tôi trong tháng (không theo ô Lớp đang chọn).
+  // Ô Lớp: các lớp có buổi của tôi trong tháng (không theo ô Lớp, ô Môn đang chọn). Khi chưa lọc, bộ tham số trùng với
+  // danh sách ở trên nên hai ô dùng chung một lần gọi (D-30-16).
+  const optionFilters = { p_month: month, p_class_id: null, p_subject_code: null };
   const classOptions = useQuery({
-    queryKey: ['gv-report-classes', { p_month: month, p_class_id: null }],
-    queryFn: () =>
-      rpc<Page<ReportClass>>(supabase, 'teacher_report_classes', {
-        p_month: month,
-        p_class_id: null,
-      }),
+    queryKey: ['gv-report-classes', optionFilters],
+    queryFn: () => rpc<Page<ReportClass>>(supabase, 'teacher_report_classes', optionFilters),
   });
   const needSessions = tab === 'dung-han' || tab === 'xuat-bao-cao';
   const sessions = useInfiniteQuery({

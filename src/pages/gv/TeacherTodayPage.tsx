@@ -30,6 +30,8 @@ import {
 } from './homeLogic';
 import { cardTitle, labelIcon, statusTag } from './scheduleLogic';
 import { GvForbidden } from './GvForbidden';
+import { HomeMyTickets } from './HomeMyTickets';
+import { HomeWeek } from './HomeWeek';
 import { isForbidden } from './forbidden';
 
 const ROW_LIMIT = 100; // allow-number: trần số dòng một lần gọi của máy chủ; một tuần dạy không tới mức này
@@ -163,6 +165,10 @@ export function TeacherTodayPage() {
           </ul>
         )}
       </section>
+
+      <HomeWeek todayKey={todayKey} />
+
+      <HomeMyTickets />
     </div>
   );
 }

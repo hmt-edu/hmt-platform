@@ -138,11 +138,17 @@ select app.assign_enrollment_class(pg_temp.e('e'), pg_temp.c('p'), pg_temp.past(
 select pg_temp.sudo($$update app.enrollment set status_code = 'BAO_LUU' where id = pg_temp.e('c')$$);
 
 -- Dòng điểm danh của em 1 ở buổi n: «ô giáo viên|ô vận hành|nguồn|lý do».
+-- Tạo bằng chủ DB (security definer có hiệu lực): migration 763 thu quyền đọc cột vận hành của authenticated (R-DD-05).
+reset role;
 create function pg_temp.row(p_n integer) returns text language sql stable security definer as $$
   select concat_ws('|', coalesce(teacher_status_code, '-'), coalesce(ops_status_code, '-'), coalesce(ops_source, '-'), coalesce(contact_reason_code, '-'))
     from app.session_attendance where session_id = pg_temp.s('p', p_n) and student_id = pg_temp.st(1) $$;
 create function pg_temp.opsby(p_n integer) returns uuid language sql stable security definer as $$
   select ops_marked_by from app.session_attendance where session_id = pg_temp.s('p', p_n) and student_id = pg_temp.st(1) $$;
+create function pg_temp.note(p_n integer) returns text language sql stable security definer as $$
+  select ops_note from app.session_attendance where session_id = pg_temp.s('p', p_n) and student_id = pg_temp.st(1) $$;
+grant execute on function pg_temp.row(integer), pg_temp.opsby(integer), pg_temp.note(integer) to public;
+set local role authenticated;
 create function pg_temp.gv(p_status text, p_n integer default 1) returns integer language sql as $$
   select app.set_attendance_teacher(pg_temp.s('p', p_n), jsonb_build_array(jsonb_build_object('student_id', pg_temp.st(1), 'status_code', p_status))) $$;
 create function pg_temp.vh(p_entry jsonb, p_n integer default 1) returns integer language sql as $$
@@ -175,7 +181,7 @@ select is(pg_temp.row(1), 'CO_MAT|CO_MAT|GIAO_VIEN|DA_NHAC_VAO_LOP', 'Gửi lạ
 select pg_temp.vh('{"status_code": "VANG_KHONG_PHEP"}');
 select is(pg_temp.row(1), 'CO_MAT|VANG_KHONG_PHEP|VAN_HANH|DA_NHAC_VAO_LOP', 'Vận hành tự tích, gửi riêng trạng thái không xoá lý do');
 select is(pg_temp.opsby(1), pg_temp.uid('cskh1'), 'Ghi người vận hành tự tích');
-select is((select ops_note from app.session_attendance where session_id = pg_temp.s('p', 1) and student_id = pg_temp.st(1)), 'Ghi chú giả', 'Ghi chú không bị xoá khi không gửi');
+select is(pg_temp.note(1), 'Ghi chú giả', 'Ghi chú không bị xoá khi không gửi');
 select pg_temp.claims(pg_temp.uid('gv1'), 'aal1');
 select pg_temp.gv('DI_MUON');
 select is(pg_temp.row(1), 'DI_MUON|VANG_KHONG_PHEP|VAN_HANH|DA_NHAC_VAO_LOP', 'DD-04 chặn: ô vận hành đã tự tích không bị đè');

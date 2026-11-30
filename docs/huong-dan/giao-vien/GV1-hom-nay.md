@@ -27,6 +27,8 @@ checked: 2026-11-30
 - «Trang chủ» có khung **Buổi tiếp theo** (hoặc buổi gần nhất trong 7 ngày tới), danh sách buổi **hôm nay** và khối **Việc sắp trễ hạn** của các buổi hôm nay.
 - Buổi đã **quá hạn** không nằm ở khối «Việc sắp trễ hạn»: xem ở «Lịch dạy», bộ lọc «Việc còn nợ».
 - Trợ giảng chỉ thấy buổi mình được phân công.
+- Khối **Tuần này** (thứ Hai đến Chủ nhật): số buổi đã dạy, giờ dạy, số buổi đúng hạn; «Xem báo cáo» mở mục Báo cáo.
+- Khối **Yêu cầu của tôi** liệt kê tối đa ba yêu cầu chưa đóng mà bạn mở được; không có yêu cầu nào thì khối ẩn. Bấm một dòng để xem trao đổi.
 
 ## Các bước
 1. Mở Cổng Giáo viên. Màn «Trang chủ» hiện ngay, có lời chào và ngày hôm nay.

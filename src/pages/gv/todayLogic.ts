@@ -12,6 +12,8 @@ export type MySession = {
   end_time: string;
   type_code: string;
   status_code: string;
+  /** Tên trạng thái máy chủ trả (migration 760), ví dụ «Huỷ không tính phí». */
+  status_name?: string | null;
   my_role: 'GIAO_VIEN' | 'TRO_GIANG';
   has_content: boolean;
   deadline_at: string;
@@ -36,6 +38,8 @@ export type SessionProgressData = {
   homework_done?: number;
   homework_total?: number;
   class_report_exported_at?: string | null;
+  exported_done?: number;
+  exported_total?: number;
 };
 
 export type MySessionLabel = {

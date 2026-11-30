@@ -107,6 +107,9 @@ export function KanbanBoard<Card>({
   barActive,
   onBarSelect,
   note,
+  readOnly = false,
+  emptyColumnText,
+  notePlacement = 'bottom',
 }: {
   columns: KanbanColumn<Card>[];
   cardKey: (card: Card) => string;
@@ -118,9 +121,11 @@ export function KanbanBoard<Card>({
   /** Thanh tỷ lệ đầu cột (tuỳ chọn): trạng thái của từng thẻ do màn tính. */
   bar?: KanbanBar<Card> | undefined;
   /** Gọi khi luật cho phép; hàm cơ sở dữ liệu vẫn kiểm lại và có thể từ chối. */
-  onMove: (card: Card, from: string, to: string) => void;
+  onMove?: ((card: Card, from: string, to: string) => void) | undefined;
   /** Gọi khi giao diện chặn sớm (hiện hộp thoại chặn có lý do). */
-  onBlocked: (reason: string, card: Card) => void;
+  onBlocked?: ((reason: string, card: Card) => void) | undefined;
+  /** Kanban chỉ xem: không kéo thả, không có nút chuyển cột. */
+  readOnly?: boolean | undefined;
   onAdd?: ((columnCode: string) => void) | undefined;
   /** Cột nào có nút "+" (mặc định mọi cột khi có `onAdd`). */
   showAdd?: ((columnCode: string) => boolean) | undefined;
@@ -131,6 +136,10 @@ export function KanbanBoard<Card>({
   onBarSelect?: ((segmentKey: string) => void) | undefined;
   /** Dòng chú thích dưới bảng ("Kéo thẻ chỉ thả được vào giai đoạn phía trước…"). */
   note?: string | undefined;
+  /** Chữ hiện trong cột chưa có thẻ (ví dụ «Chưa có ticket»). */
+  emptyColumnText?: string | undefined;
+  /** Chỗ đặt dòng chú thích: dưới bảng (mặc định) hoặc đầu bảng (canvas CSN-02). */
+  notePlacement?: 'top' | 'bottom' | undefined;
 }) {
   const [dragging, setDragging] = useState<{ key: string; from: string; card: Card } | null>(null);
   const [over, setOver] = useState<string | null>(null);
@@ -139,12 +148,13 @@ export function KanbanBoard<Card>({
 
   const attempt = (card: Card, from: string, to: string) => {
     const check = rule(from, to);
-    if (check.ok) onMove(card, from, to);
-    else onBlocked(check.reason, card);
+    if (check.ok) onMove?.(card, from, to);
+    else onBlocked?.(check.reason, card);
   };
 
   return (
     <div className="flex flex-col gap-3">
+      {notePlacement === 'top' && note && <p className="text-caption text-fg-muted">{note}</p>}
       <div className="flex gap-3 overflow-x-auto pb-2">
         {columns.map((column) => {
           const verdict = dragging ? rule(dragging.from, column.code) : null;
@@ -218,39 +228,45 @@ export function KanbanBoard<Card>({
                   return (
                     <li
                       key={key}
-                      draggable
+                      draggable={!readOnly}
                       onDragStart={() => setDragging({ key, from: column.code, card })}
                       onDragEnd={() => {
                         setDragging(null);
                         setOver(null);
                       }}
                       className={cn(
-                        'relative cursor-grab rounded-box border border-border bg-surface px-3 py-2.5 shadow-1 hover:border-border-strong',
+                        'relative rounded-box border border-border bg-surface px-3 py-2.5 shadow-1 hover:border-border-strong',
+                        !readOnly && 'cursor-grab',
                         dragging?.key === key && 'opacity-60',
                       )}
                     >
                       {renderCard(card)}
-                      <div className="absolute top-1 right-1">
-                        <DropdownMenu
-                          trigger={
-                            <IconButton
-                              icon="more"
-                              label={`Chuyển giai đoạn: ${cardLabel(card)}`}
-                            />
-                          }
-                          items={columns
-                            .filter((c) => c.code !== column.code)
-                            .map((target) => ({
-                              kind: 'action' as const,
-                              label: `Chuyển sang ${target.label}`,
-                              onSelect: () => attempt(card, column.code, target.code),
-                            }))}
-                        />
-                      </div>
+                      {!readOnly && (
+                        <div className="absolute top-1 right-1">
+                          <DropdownMenu
+                            trigger={
+                              <IconButton
+                                icon="more"
+                                label={`Chuyển giai đoạn: ${cardLabel(card)}`}
+                              />
+                            }
+                            items={columns
+                              .filter((c) => c.code !== column.code)
+                              .map((target) => ({
+                                kind: 'action' as const,
+                                label: `Chuyển sang ${target.label}`,
+                                onSelect: () => attempt(card, column.code, target.code),
+                              }))}
+                          />
+                        </div>
+                      )}
                     </li>
                   );
                 })}
               </ul>
+              {emptyColumnText && shownCards.length === 0 && (
+                <p className="px-1.5 py-2 text-caption text-fg-muted">{emptyColumnText}</p>
+              )}
               {onLoadMore && total > column.cards.length && (
                 <Button variant="text" onClick={() => onLoadMore(column.code)}>
                   Xem thêm (còn {total - column.cards.length})
@@ -260,7 +276,7 @@ export function KanbanBoard<Card>({
           );
         })}
       </div>
-      {note && <p className="text-caption text-fg-muted">{note}</p>}
+      {notePlacement === 'bottom' && note && <p className="text-caption text-fg-muted">{note}</p>}
     </div>
   );
 }
