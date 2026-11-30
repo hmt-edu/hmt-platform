@@ -57,7 +57,7 @@ export type StudentExams = {
 export type StudentDashboard = {
   attendance_counts: Record<string, { count: number; session_nos: number[] } | undefined>;
   absent_streak: { count: number; session_nos: number[] };
-  review_change: { diff: number | null; window: number };
+  review_change: { window: number; trend: 'TANG' | 'GIAM' | 'NGANG' | null; diff: number | null };
   sessions: { session_id: string }[];
   exams: StudentExams;
   messages: DashboardMessage[];
@@ -68,16 +68,16 @@ export function numbersText(nos: number[]): string {
   return nos.length === 0 ? '—' : `Buổi ${nos.join(', ')}`;
 }
 
-/** Nhãn mức đổi điểm nhận xét so với các buổi trước; chưa đủ buổi (diff null) thì không có nhãn. */
+/** Nhãn xu hướng điểm nhận xét: hướng do máy chủ quyết (ngưỡng là tham số cấu hình); chưa có đợt trước thì không có nhãn. */
 export function reviewChangeTag(
   change: StudentDashboard['review_change'],
 ): { text: string; tone: TagTone } | null {
-  const { diff } = change;
-  if (diff === null) return null;
-  if (diff === 0) return { text: 'Giữ nguyên', tone: 'neutral' };
-  return diff > 0
-    ? { text: `Tăng ${pointText(diff)}`, tone: 'success' }
-    : { text: `Giảm ${pointText(-diff)}`, tone: 'warning' };
+  const { trend, diff } = change;
+  if (trend === null || diff === null) return null;
+  if (trend === 'NGANG') return { text: 'Giữ nguyên', tone: 'neutral' };
+  return trend === 'TANG'
+    ? { text: `Tăng ${pointText(Math.abs(diff))}`, tone: 'success' }
+    : { text: `Giảm ${pointText(Math.abs(diff))}`, tone: 'warning' };
 }
 
 /** "Xuất bởi Tên" hoặc "Xuất bởi Tên (xuất thay)"; dòng cũ không lưu người xuất thì không ghi. */

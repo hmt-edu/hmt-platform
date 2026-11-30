@@ -94,7 +94,7 @@ export function OverviewTab({
           note={
             review === null
               ? 'Chưa có nhận xét'
-              : `thang 5 mức · ${dashboard.review_change.diff === null ? '' : `so ${dashboard.review_change.window} buổi trước · `}lớp ${pointText(stats.class.review_avg)}`
+              : `thang 5 mức · ${dashboard.review_change.diff === null ? '' : `${dashboard.review_change.window} buổi gần nhất so với đợt trước · `}lớp ${pointText(stats.class.review_avg)}`
           }
         />
         <StatCard

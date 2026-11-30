@@ -17,14 +17,15 @@ describe('chữ của bảng số hồ sơ học sinh', () => {
     expect(numbersText([3, 11])).toBe('Buổi 3, 11');
     expect(numbersText([])).toBe('—');
   });
-  it('reviewChangeTag: tăng, giảm, giữ nguyên; chưa đủ buổi thì không có nhãn', () => {
-    expect(reviewChangeTag({ diff: 0.2, window: 4 })).toEqual({
+  it('reviewChangeTag: hướng theo máy chủ; chưa có đợt trước thì không có nhãn', () => {
+    expect(reviewChangeTag({ window: 5, trend: 'TANG', diff: 0.2 })).toEqual({
       text: 'Tăng 0,2',
       tone: 'success',
     });
-    expect(reviewChangeTag({ diff: -1, window: 4 })).toEqual({ text: 'Giảm 1,0', tone: 'warning' });
-    expect(reviewChangeTag({ diff: 0, window: 4 })?.text).toBe('Giữ nguyên');
-    expect(reviewChangeTag({ diff: null, window: 4 })).toBeNull();
+    expect(reviewChangeTag({ window: 5, trend: 'GIAM', diff: -1 })?.text).toBe('Giảm 1,0');
+    // Chênh nhỏ hơn ngưỡng: máy chủ trả NGANG dù số khác 0.
+    expect(reviewChangeTag({ window: 5, trend: 'NGANG', diff: 0.1 })?.text).toBe('Giữ nguyên');
+    expect(reviewChangeTag({ window: 5, trend: null, diff: null })).toBeNull();
   });
   it('exporterText: ghi rõ xuất thay; không có người xuất thì để trống', () => {
     expect(exporterText({ exported_by_name: 'Người giả', is_substitute: false })).toBe(
