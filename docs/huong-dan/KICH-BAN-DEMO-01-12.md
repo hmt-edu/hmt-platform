@@ -28,7 +28,9 @@ Soạn từ mã, mô tả bộ dữ liệu mẫu (`docs/nghiep-vu/du-lieu-mau.md
 | 7 | Giáo viên · Báo cáo | Dùng tháng 11/2026 (nút «Tháng trước»), đi qua năm tab | «Giờ dạy, đúng hạn, kết quả lớp; không hiện tiền.» |
 | 8 | Giáo viên · Hỗ trợ | Xem «Bảng», «Kanban»; «Tạo yêu cầu», điền rồi «Gửi yêu cầu» | «Gửi việc cho cơ sở và theo dõi được tới khi xong.» |
 | 9 | CSKH `cskh1.cs4` · Ticket | Mở đúng yêu cầu vừa gửi, giao người xử lý | «Yêu cầu của giáo viên sang thẳng người xử lý.» |
-| 10 | Quản lý `ql.cs4` · Đào tạo → Buổi học | Lọc hôm nay, mở buổi vừa dạy | «Quản lý thấy buổi nào xong, buổi nào còn thiếu.» |
+| 10 | Quản lý `ql.cs4` · Đào tạo → Buổi học | Lọc ngày **30/11**, mở **Buổi 20** (đừng lọc «Hôm nay»: không thấy buổi vừa nhập) | «Quản lý thấy buổi nào xong, buổi nào còn thiếu.» |
+
+**Chuẩn bị cho bước 4 và 5:** theo cài đặt đang tắt bắt buộc nhận xét, nếu chỉ chấm một em rồi lưu nội dung (khi điểm danh đã đủ và khớp vận hành) thì buổi tự Done và **các em còn lại chưa có nhận xét, không chấm được nữa**. Chọn trước một trong hai: chấm đủ các em có mặt rồi mới làm bước 5; hoặc chỉ chấm một em và chuẩn bị câu trả lời: «Trung tâm đang để nhận xét không bắt buộc; giáo viên cần chấm xong trước khi nhập nội dung buổi; sau Done muốn sửa thì gửi ticket.»
 
 **Tránh**
 - Các buổi lớp Tiếng Anh của tài khoản này: demo chỉ dùng lớp Toán.
