@@ -4,7 +4,7 @@
 // Lịch tháng giữ khuôn K5 Calendar: lưới tháng, bấm số ngày sang tuần của ngày đó.
 import { useQuery } from '@tanstack/react-query';
 import { useState } from 'react';
-import { Link } from 'react-router';
+import { Link, useSearchParams } from 'react-router';
 import { errorOf, rpc, useDb } from '../../lib/db';
 import { DEBT_PATH } from '../../nav/teacherNav';
 import { vnDayBounds } from '../../lib/vnDay';
@@ -32,6 +32,7 @@ import {
 import { addDays, formatDayHeading, sessionTitle, type MySessionsResult } from './todayLogic';
 import { ScheduleKanban } from './ScheduleKanban';
 import { ScheduleList } from './ScheduleList';
+import { listScopeOf } from './scheduleListLogic';
 import { ScheduleLegend, SessionList, TimeGrid } from './ScheduleViews';
 import { GvForbidden } from './GvForbidden';
 import { isForbidden } from './forbidden';
@@ -53,7 +54,10 @@ export function TeacherSchedulePage() {
   const todayKey = vnDayBounds().dateKey;
   const [monday, setMonday] = useState(() => mondayOf(todayKey));
   const [picked, setPicked] = useState<string | null>(null);
-  const [chosenMode, setMode] = useState<Mode>('lich');
+  // Trang chủ «Việc cần làm» mở thẳng kiểu Danh sách đã lọc: ?kieu=ds&goc=… (chỉ đọc lúc mở màn).
+  const [params] = useSearchParams();
+  const [chosenMode, setMode] = useState<Mode>(() => (params.get('kieu') === 'ds' ? 'ds' : 'lich'));
+  const [initialScope] = useState(() => listScopeOf(params.get('goc')));
   const [chosen, setCalendar] = useState<CalendarView | null>(null);
   const [month, setMonth] = useState(() => monthStartOf(todayKey));
   const narrow = useMedia(NARROW_TABLE);
@@ -322,7 +326,12 @@ export function TeacherSchedulePage() {
     return (
       <div className="mx-auto flex max-w-6xl flex-col gap-4">
         {header}
-        <ScheduleList week={query.data} todayKey={todayKey} narrow={narrow} />
+        <ScheduleList
+          week={query.data}
+          todayKey={todayKey}
+          narrow={narrow}
+          initialScope={initialScope}
+        />
       </div>
     );
   }
