@@ -42,20 +42,22 @@ test('GV-05: Còn lại: Có mặt rồi Lưu; tải lại vẫn còn; không t�
   await expect(page.getByText('Chưa lưu', { exact: true })).toHaveCount(0);
 });
 
-test('GV-05: đổi em đã chấm nhận xét sang Vắng thì hỏi trước; Giữ nguyên thì không đổi', async ({
+test('GV-05: đổi em đã chấm nhận xét sang Vắng thì hỏi trước; chọn giữ thì không đổi', async ({
   page,
 }) => {
   await enterTeacher(page, seed.chot);
   const group = page.getByRole('radiogroup', { name: `Trạng thái của ${seed.names[0]}` });
   await group.getByRole('radio', { name: 'Vắng có phép' }).click();
-  const dialog = page.getByRole('alertdialog', { name: 'Đổi sang Vắng?' });
-  await expect(dialog).toContainText('Điểm đã nhập của em này sẽ không được tính');
-  await dialog.getByRole('button', { name: 'Giữ nguyên' }).click();
+  const title = `Đổi ${seed.names[0]} sang Vắng có phép?`;
+  const dialog = page.getByRole('alertdialog', { name: title });
+  await expect(dialog).toContainText('Điểm danh hiện tại');
+  await expect(dialog).toContainText('không tính vào báo cáo và điểm trung bình');
+  await dialog.getByRole('button', { name: /^Giữ (Có mặt|Đi muộn)$/ }).click();
   await expect(group.getByRole('radio', { name: 'Vắng có phép' })).not.toBeChecked();
   await group.getByRole('radio', { name: 'Vắng có phép' }).click();
   await page
-    .getByRole('alertdialog', { name: 'Đổi sang Vắng?' })
-    .getByRole('button', { name: 'Đổi sang Vắng' })
+    .getByRole('alertdialog', { name: title })
+    .getByRole('button', { name: 'Đổi sang Vắng có phép' })
     .click();
   await expect(group.getByRole('radio', { name: 'Vắng có phép' })).toBeChecked();
   // Em chưa có điểm đổi sang Vắng thì không hỏi.
