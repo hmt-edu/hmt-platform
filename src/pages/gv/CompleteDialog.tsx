@@ -1,11 +1,18 @@
 import { useQuery } from '@tanstack/react-query';
+import type { ReactNode } from 'react';
 import { errorOf, rpc, useDb } from '../../lib/db';
 import { Button, ButtonLink } from '../../ui/Button';
 import { Alert, Spinner } from '../../ui/Feedback';
 import { Dialog } from '../../ui/Overlays';
 import type { AttendanceSheet } from './attendanceLogic';
 import type { SessionOverview } from './sessionContent';
-import { buildMissing, stampOf, unmarkedNames } from './sessionCompletion';
+import {
+  buildMissing,
+  buildOptional,
+  stampOf,
+  unmarkedNames,
+  type MissingItem,
+} from './sessionCompletion';
 
 /**
  * GV-09 · Hoàn tất buổi: hộp thoại (máy tính) / tấm trượt dưới (điện thoại, do Dialog tự đổi). Liệt kê em còn thiếu theo từng việc,
@@ -14,12 +21,15 @@ import { buildMissing, stampOf, unmarkedNames } from './sessionCompletion';
 export function CompleteDialog({
   overview,
   unsaved = false,
+  requiresReview = null,
   open,
   onOpenChange,
 }: {
   overview: SessionOverview;
   /** Màn đang có thay đổi chưa bấm Lưu: danh sách việc thiếu tính theo bản đã lưu. */
   unsaved?: boolean;
+  /** Tham số session_done_requires_review (cùng giá trị với dải «Còn thiếu» của trang); chưa đọc được thì null. */
+  requiresReview?: boolean | null;
   open: boolean;
   onOpenChange: (open: boolean) => void;
 }) {
@@ -35,7 +45,8 @@ export function CompleteDialog({
     retry: false,
   });
   const names = sheet.data ? unmarkedNames(sheet.data.students) : null;
-  const missing = buildMissing(overview, names);
+  const missing = buildMissing(overview, names, requiresReview);
+  const optional = buildOptional(overview, requiresReview);
   const complete = missing.length === 0;
   const stamp = complete ? stampOf(overview, new Date()) : null;
 
@@ -46,7 +57,9 @@ export function CompleteDialog({
       title="Hoàn tất buổi"
       description={
         complete
-          ? 'Thầy cô đã làm đủ các việc của buổi.'
+          ? optional.length > 0
+            ? 'Thầy cô đã làm đủ các việc bắt buộc của buổi.'
+            : 'Thầy cô đã làm đủ các việc của buổi.'
           : 'Còn việc chưa xong. Làm xong từng mục rồi quay lại đây.'
       }
       footer={
@@ -89,38 +102,70 @@ export function CompleteDialog({
           </p>
         </div>
       ) : (
-        <ul className="flex flex-col gap-3" aria-label="Việc còn thiếu" data-testid="gv09-missing">
-          {missing.map((item) => (
-            <li key={item.key} className="flex flex-col gap-1 rounded-lg border border-border p-3">
-              <div className="flex items-center gap-2">
-                <div className="min-w-0 flex-1">
-                  <p className="text-body font-medium">{item.title}</p>
-                  <p className="text-caption text-fg-muted">{item.summary}</p>
-                </div>
-                {item.path && (
-                  <ButtonLink to={item.path} size="sm">
-                    Đi tới
-                  </ButtonLink>
-                )}
-              </div>
+        <ItemList label="Việc còn thiếu" testId="gv09-missing" items={missing}>
+          {(item) => (
+            <>
               {item.key === 'attendance' && needSheet && sheet.isPending && <Spinner />}
               {item.key === 'attendance' && sheet.isError && (
                 <Alert tone="warning" title="Chưa tải được tên em">
                   {errorOf(sheet.error).message}
                 </Alert>
               )}
-              {item.names.length > 0 && (
-                <ul className="list-disc pl-5 text-body">
-                  {item.names.map((name) => (
-                    <li key={name}>{name}</li>
-                  ))}
-                  {item.more > 0 && <li>và {item.more} em nữa</li>}
-                </ul>
-              )}
-            </li>
-          ))}
-        </ul>
+            </>
+          )}
+        </ItemList>
+      )}
+      {optional.length > 0 && (
+        <div className="flex flex-col gap-2">
+          <p className="text-body font-semibold">Không chặn hoàn tất</p>
+          <p className="text-caption text-fg-muted">
+            Chấm xong trước khi buổi Done: buổi Done rồi thì không chấm được nữa.
+          </p>
+          <ItemList label="Không chặn hoàn tất" testId="gv09-optional" items={optional} />
+        </div>
       )}
     </Dialog>
+  );
+}
+
+function ItemList({
+  label,
+  testId,
+  items,
+  children,
+}: {
+  label: string;
+  testId: string;
+  items: MissingItem[];
+  /** Phần thêm trong từng mục (trạng thái tải tên em điểm danh). */
+  children?: (item: MissingItem) => ReactNode;
+}) {
+  return (
+    <ul className="flex flex-col gap-3" aria-label={label} data-testid={testId}>
+      {items.map((item) => (
+        <li key={item.key} className="flex flex-col gap-1 rounded-lg border border-border p-3">
+          <div className="flex items-center gap-2">
+            <div className="min-w-0 flex-1">
+              <p className="text-body font-medium">{item.title}</p>
+              <p className="text-caption text-fg-muted">{item.summary}</p>
+            </div>
+            {item.path && (
+              <ButtonLink to={item.path} size="sm">
+                Đi tới
+              </ButtonLink>
+            )}
+          </div>
+          {children?.(item)}
+          {item.names.length > 0 && (
+            <ul className="list-disc pl-5 text-body">
+              {item.names.map((name) => (
+                <li key={name}>{name}</li>
+              ))}
+              {item.more > 0 && <li>và {item.more} em nữa</li>}
+            </ul>
+          )}
+        </li>
+      ))}
+    </ul>
   );
 }

@@ -32,11 +32,12 @@ function rest(total: number, names: string[]): number {
   return Math.max(0, total - names.length);
 }
 
-/**
- * Các mục còn thiếu của buổi. `attendanceNames`: tên em chưa điểm danh (null = chưa tải, chỉ hiện số).
- * Chỉ liệt kê bước đang cần làm (Chưa làm / Đang làm); bước Chờ hoặc Bỏ qua không tính.
- */
-export function buildMissing(o: SessionOverview, attendanceNames: string[] | null): MissingItem[] {
+/** Bước không chặn việc hoàn tất khi tham số session_done_requires_review tắt (Q-198, như máy chủ app.session_missing). */
+const isOptional = (key: SessionStep['key'], requiresReview: boolean | null) =>
+  requiresReview === false && (key === 'grading' || key === 'homework');
+
+/** Bước đang cần làm (Chưa làm / Đang làm); bước Chờ hoặc Bỏ qua không tính. */
+function stepItems(o: SessionOverview, attendanceNames: string[] | null): MissingItem[] {
   const items: MissingItem[] = [];
   for (const step of buildSteps(o)) {
     if (step.state !== 'TODO' && step.state !== 'DOING') continue;
@@ -81,6 +82,21 @@ export function buildMissing(o: SessionOverview, attendanceNames: string[] | nul
       });
     }
   }
+  return items;
+}
+
+/**
+ * Các mục còn thiếu CHẶN việc hoàn tất. `attendanceNames`: tên em chưa điểm danh (null = chưa tải, chỉ hiện số).
+ * `requiresReview`: tham số session_done_requires_review; chưa đọc được thì null và coi mọi việc là bắt buộc.
+ */
+export function buildMissing(
+  o: SessionOverview,
+  attendanceNames: string[] | null,
+  requiresReview: boolean | null = null,
+): MissingItem[] {
+  const items = stepItems(o, attendanceNames).filter(
+    (item) => item.key === 'other' || !isOptional(item.key, requiresReview),
+  );
   // Máy chủ còn lý do khác mà các bước đều đủ: vẫn báo, không có nút Đi tới.
   if (items.length === 0 && o.pending_reason) {
     items.push({
@@ -93,6 +109,14 @@ export function buildMissing(o: SessionOverview, attendanceNames: string[] | nul
     });
   }
   return items;
+}
+
+/** Việc còn làm dở nhưng không chặn hoàn tất. Buổi đã Done thì không chấm thêm được nên không liệt kê. */
+export function buildOptional(o: SessionOverview, requiresReview: boolean | null): MissingItem[] {
+  if (o.status_code === 'DONE') return [];
+  return stepItems(o, null).filter(
+    (item) => item.key !== 'other' && isOptional(item.key, requiresReview),
+  );
 }
 
 /** Tên các em chưa điểm danh từ bảng điểm danh (chỉ em chưa có trạng thái). */

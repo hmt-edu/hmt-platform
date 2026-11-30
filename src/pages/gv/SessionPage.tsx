@@ -410,6 +410,7 @@ function SessionView({ overview, reload }: { overview: SessionOverview; reload: 
       <CompleteDialog
         overview={overview}
         unsaved={dirty}
+        requiresReview={requiresReview}
         open={completing}
         onOpenChange={setCompleting}
       />

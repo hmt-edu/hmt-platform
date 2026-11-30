@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { SessionOverview } from './sessionContent';
-import { buildMissing, stampOf, unmarkedNames } from './sessionCompletion';
+import { buildMissing, buildOptional, stampOf, unmarkedNames } from './sessionCompletion';
 import type { AttendanceStudent } from './attendanceLogic';
 
 const full: SessionOverview = {
@@ -133,5 +133,39 @@ describe('Hoàn tất buổi (GV-09): dấu hạn', () => {
   });
   it('buổi đã Done: không đóng dấu (DB chưa có dấu lúc Done)', () => {
     expect(stampOf({ ...full, status_code: 'DONE' }, new Date('2026-11-10T19:00:00Z'))).toBeNull();
+  });
+});
+
+describe('Hoàn tất buổi theo tham số session_done_requires_review (E-30-40)', () => {
+  const unGraded = { ...full, grading_done: 1, homework_done: 0 };
+
+  it('tắt: chỉ thiếu nhận xét, BTVN thì không có việc chặn, hai việc đó nằm ở «Không chặn hoàn tất»', () => {
+    expect(buildMissing(unGraded, null, false)).toEqual([]);
+    expect(buildOptional(unGraded, false).map((i) => i.key)).toEqual(['grading', 'homework']);
+  });
+
+  it('tắt: điểm danh, nội dung vẫn chặn', () => {
+    const o = { ...unGraded, attendance_marked: 3, has_content: false, content_lines: 0 };
+    expect(buildMissing(o, null, false).map((i) => i.key)).toEqual(['attendance', 'content']);
+  });
+
+  it('tắt: máy chủ còn lý do (hai cột điểm danh lệch) thì vẫn chặn bằng câu của máy chủ', () => {
+    const reason = 'Điểm danh giáo viên và vận hành chưa khớp ở 1 em.';
+    const o = { ...unGraded, pending_reason: reason };
+    expect(buildMissing(o, null, false)).toMatchObject([{ key: 'other', summary: reason }]);
+  });
+
+  it('bật hoặc chưa đọc được tham số: nhận xét, BTVN vẫn chặn, không có phần không chặn', () => {
+    for (const requires of [true, null]) {
+      expect(buildMissing(unGraded, null, requires).map((i) => i.key)).toEqual([
+        'grading',
+        'homework',
+      ]);
+      expect(buildOptional(unGraded, requires)).toEqual([]);
+    }
+  });
+
+  it('buổi đã Done: không mời chấm thêm', () => {
+    expect(buildOptional({ ...unGraded, status_code: 'DONE' }, false)).toEqual([]);
   });
 });
