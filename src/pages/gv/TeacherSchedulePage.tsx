@@ -30,6 +30,7 @@ import {
   weekLabel,
 } from './scheduleLogic';
 import { addDays, formatDayHeading, sessionTitle, type MySessionsResult } from './todayLogic';
+import { ScheduleList } from './ScheduleList';
 import { ScheduleLegend, SessionList, TimeGrid } from './ScheduleViews';
 import { GvForbidden } from './GvForbidden';
 import { isForbidden } from './forbidden';
@@ -37,9 +38,14 @@ import { isForbidden } from './forbidden';
 const WEEK_LIMIT = 100; // allow-number: trần số dòng một lần gọi của máy chủ (tối đa 100); một tuần dạy không tới mức này
 const MONTH_CELL_MAX = 3; // allow-number: số buổi hiện tối đa trong một ô ngày của lịch tháng (hiển thị), còn lại ghi "+n buổi"
 
-type View = 'ngay' | 'tuan' | 'thang';
+type View = 'ngay' | 'tuan' | 'thang' | 'ds';
 
-const VIEW_NAMES: Record<View, string> = { ngay: 'Ngày', tuan: 'Tuần', thang: 'Tháng' };
+const VIEW_NAMES: Record<View, string> = {
+  ngay: 'Ngày',
+  tuan: 'Tuần',
+  thang: 'Tháng',
+  ds: 'Danh sách',
+};
 
 export function TeacherSchedulePage() {
   const supabase = useDb();
@@ -49,7 +55,7 @@ export function TeacherSchedulePage() {
   const [chosen, setView] = useState<View | null>(null);
   const [month, setMonth] = useState(() => monthStartOf(todayKey));
   const narrow = useMedia(NARROW_TABLE);
-  const views: View[] = narrow ? ['ngay', 'tuan'] : ['ngay', 'tuan', 'thang'];
+  const views: View[] = narrow ? ['ngay', 'tuan', 'ds'] : ['ngay', 'tuan', 'thang', 'ds'];
   const view: View = chosen && views.includes(chosen) ? chosen : narrow ? 'ngay' : 'tuan';
   const days = weekDays(monday);
   const weeks = monthWeeks(month);
@@ -227,11 +233,26 @@ export function TeacherSchedulePage() {
     );
   }
 
+  if (view === 'ds') {
+    return (
+      <div className="mx-auto flex max-w-6xl flex-col gap-4">
+        {header}
+        <ScheduleList week={query.data} todayKey={todayKey} narrow={narrow} />
+      </div>
+    );
+  }
+
   const byDay = groupByDay(query.data.rows, days);
   const selected = picked && days.includes(picked) ? picked : defaultDay(days, todayKey);
   const empty = query.data.rows.length === 0;
   return (
-    <div className="mx-auto flex max-w-5xl flex-col gap-4">
+    <div
+      className={cn(
+        'flex flex-col gap-4',
+        // Khung GV2-03_lich_tuan: lưới tuần trải hết bề ngang, bảy cột mới đủ chỗ cho chữ.
+        view === 'tuan' && !narrow ? 'w-full' : 'mx-auto max-w-5xl',
+      )}
+    >
       {header}
       {empty && (
         <StateView

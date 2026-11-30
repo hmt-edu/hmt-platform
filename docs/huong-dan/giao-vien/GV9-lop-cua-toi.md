@@ -1,5 +1,5 @@
 ---
-title: Lớp của tôi và hồ sơ rút gọn học sinh
+title: Lớp của tôi và hồ sơ học sinh
 slug: giao-vien-gv9-lop-cua-toi
 group: vai
 order: 109
@@ -11,7 +11,7 @@ screens: [GV-10, GV-11, GV-13]
 checked: 2026-11-24
 ---
 
-# Lớp của tôi và hồ sơ rút gọn học sinh
+# Lớp của tôi và hồ sơ học sinh
 
 **Làm xong bạn biết:** lớp mình được phân công, danh sách em, lịch sử buổi, và điểm danh, điểm tiêu chí của từng em.
 **Ai làm:** Giáo viên, Trợ giảng. **Màn:** Thanh dưới → «Lớp». **Dùng trên điện thoại.**
@@ -21,7 +21,7 @@ checked: 2026-11-24
 
 ## Luật cần nhớ (lời thường)
 - Chỉ thấy lớp được phân công cho bạn.
-- Hồ sơ em là **hồ sơ rút gọn**: chỉ điểm danh, điểm tiêu chí và BTVN trong lớp của bạn.
+- Hồ sơ em chỉ gồm điểm danh, điểm nhận xét, BTVN và lời nhắn đã xuất **trong lớp của bạn**. Màn có ba tab «Tổng quan», «Chuyên cần», «Lời nhắn» và ô «Khoảng thời gian».
 - Bạn **không thấy** số điện thoại, phụ huynh hay học phí.
 
 ## Các bước
@@ -59,7 +59,7 @@ checked: 2026-11-24
 - **Dùng:** các lớp mẫu trong bộ vừa tạo.
 
 ## Tự kiểm: bạn làm được khi
-- [ ] Bạn mở được hồ sơ rút gọn của một em.
+- [ ] Bạn mở được hồ sơ của một em.
 - [ ] Bạn nói được bạn không thấy những gì.
 
 **Bước trước:** Xem buổi hôm nay

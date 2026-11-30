@@ -120,6 +120,11 @@ export function cardTitle(s: MySession): string {
     : `${sessionTitle(s)} · ${typeLabel(s)}`;
 }
 
+/** Tên trên ô lưới tuần (khung GV2-03_lich_tuan: «Toán K09 NC · Buổi 20»): mã lớp xuống dòng riêng nên không nằm trong tên. */
+export function blockTitle(s: MySession): string {
+  return cardTitle({ ...s, class_code: '' });
+}
+
 export type CardEdge = 'danger' | 'info' | 'warning' | 'success' | 'neutral' | 'nhap';
 
 /**

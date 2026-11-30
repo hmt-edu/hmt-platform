@@ -55,6 +55,36 @@ test('GV2-03: điện thoại có Ngày và Tuần, không có Tháng; Tuần li
   await expectAccessible(page);
 });
 
+test('GV2-03: Danh sách: máy tính là bảng, điện thoại là chip trạng thái; đổi góc nhìn', async ({
+  page,
+}) => {
+  await loginStaff(page, 'gv.cs5');
+  await expect(page).toHaveURL(/\/gv$/);
+  await page.goto('/gv/lich');
+  await page.getByRole('button', { name: 'Danh sách', exact: true }).click();
+  const scopes = page.getByRole('group', { name: 'Góc nhìn' });
+  await expect(scopes.getByRole('button', { name: 'Tuần này' })).toHaveAttribute(
+    'aria-pressed',
+    'true',
+  );
+  if (isPhone(page)) {
+    const states = page.getByRole('group', { name: 'Trạng thái buổi' });
+    await states.getByRole('button', { name: /^Đã chốt \d+$/ }).click();
+    await expect(page.locator(link(seed.chot))).toBeVisible();
+    await states.getByRole('button', { name: /^Nháp \d+$/ }).click();
+    await expect(page.locator(link(seed.nhap))).toBeVisible();
+    await expect(page.locator(link(seed.chot))).toHaveCount(0);
+  } else {
+    const table = page.getByRole('table', { name: 'Danh sách buổi dạy' });
+    await expect(table.getByRole('columnheader', { name: 'Đã xuất phiếu' })).toBeVisible();
+    await expect(table.locator(link(seed.chot))).toBeVisible();
+    await expect(table.locator(link(seed.khac))).toHaveCount(0);
+  }
+  await expectAccessible(page);
+  await scopes.getByRole('button', { name: 'Việc còn nợ' }).click();
+  await expect(page.getByRole('heading', { name: /^\d+ buổi còn nợ việc$/ })).toBeVisible();
+});
+
 test('GV-03: đổi tuần: tuần sau không có buổi hôm nay, bấm Hôm nay thấy lại', async ({ page }) => {
   await loginStaff(page, 'gv.cs5');
   await expect(page).toHaveURL(/\/gv$/);

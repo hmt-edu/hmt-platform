@@ -137,6 +137,29 @@ test('GV-14: từ Lớp mở Ticket; form trắng báo lỗi; tạo ticket Học
   await expect(page.getByText('Mới', { exact: true }).first()).toBeVisible();
 });
 
+// D-30-15 (RS-30-44), đặt TRƯỚC bài tắt cờ bên dưới: nút «Tạo yêu cầu về em này» ở Hồ sơ học sinh mở biểu mẫu đã chọn sẵn lớp và em.
+test('Hồ sơ học sinh: «Tạo yêu cầu về em này» mở biểu mẫu có sẵn lớp và học sinh', async ({
+  page,
+}) => {
+  const ids = await withDb(async (db) => {
+    const r = await db.query<{ cls: string; stu: string }>(
+      `select (select id from app.class where code = $1) as cls, (select id from app.student where full_name = $2) as stu`,
+      [classCode, STUDENT],
+    );
+    return r.rows[0] ?? { cls: '', stu: '' };
+  });
+  await loginStaffUntil(page, 'gv.cs5', /\/gv$/);
+  await page.goto(`/gv/lop/${ids.cls}/hoc-sinh/${ids.stu}`);
+  await page.getByRole('link', { name: 'Tạo yêu cầu về em này' }).click();
+  await expect(page).toHaveURL(
+    new RegExp(`/gv/ho-tro/tao\\?class_id=${ids.cls}&student_id=${ids.stu}$`),
+  );
+  await expect(page.getByRole('combobox', { name: 'Lớp', exact: true })).toContainText(classCode);
+  await expect(page.getByRole('combobox', { name: 'Học sinh', exact: true })).toContainText(
+    STUDENT,
+  );
+});
+
 test('GV-14: cờ tắt thì báo phân hệ chưa bật', async ({ page }) => {
   await withDb((db) =>
     db.query(
