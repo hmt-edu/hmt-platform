@@ -1,5 +1,6 @@
 // Bảng học sinh của màn Buổi dạy (khung GV2-01), phần điểm danh. Một cây DOM cho cả hai cỡ: laptop mỗi em một dòng cao 56px,
 // điện thoại mỗi em một thẻ với lưới bốn nút (khung GV2-01_dien_thoai).
+import { Button } from '../../ui/Button';
 import { Tag } from '../../ui/Data';
 import { Icon } from '../../ui/icons';
 import { cn } from '../../ui/cn';
@@ -12,9 +13,11 @@ import {
 } from './attendanceLogic';
 import { attendanceLook } from './attendanceLook';
 import { OpsStatusChip } from './OpsStatusChip';
+import type { ReviewSummary } from './reviewSummary';
 
 const ROW = 'lg:grid lg:min-h-14 lg:items-center lg:gap-3';
 const COLUMNS = 'lg:grid-cols-[minmax(12rem,1fr)_auto_5rem]';
+const COLUMNS_REVIEW = 'lg:grid-cols-[minmax(10rem,1fr)_auto_5rem_minmax(13rem,auto)]';
 
 /** Chú giải bốn nút; điện thoại ẩn vì mỗi nút đã có chữ. */
 function Legend({ statuses }: { statuses: AttendanceStatus[] }) {
@@ -35,6 +38,40 @@ function Legend({ statuses }: { statuses: AttendanceStatus[] }) {
   );
 }
 
+function ReviewCellView({
+  summary,
+  studentName,
+  onOpen,
+}: {
+  summary: ReviewSummary | null;
+  studentName: string;
+  onOpen: () => void;
+}) {
+  if (!summary) return <p />;
+  return (
+    <div className="flex items-center justify-between gap-2">
+      <p className="min-w-0">
+        <span
+          className={cn(
+            'block text-body',
+            summary.tone === 'done' && 'font-semibold',
+            summary.tone === 'partial' && 'font-semibold text-on-warning-subtle',
+            summary.tone === 'none' && 'text-fg-muted',
+          )}
+        >
+          {summary.text}
+        </span>
+        {summary.note && <span className="block text-caption text-fg-muted">{summary.note}</span>}
+      </p>
+      {summary.action && (
+        <Button size="sm" aria-label={`${summary.action}: ${studentName}`} onClick={onOpen}>
+          {summary.action}
+        </Button>
+      )}
+    </div>
+  );
+}
+
 export function SessionStudentTable({
   students,
   statuses,
@@ -42,6 +79,7 @@ export function SessionStudentTable({
   disabled = false,
   onChoose,
   rowRef,
+  review,
 }: {
   students: AttendanceStudent[];
   statuses: AttendanceStatus[];
@@ -50,7 +88,13 @@ export function SessionStudentTable({
   onChoose: (student: AttendanceStudent, code: string | null) => void;
   /** Để nút «Nhảy tới» của dải Còn thiếu đưa tiêu điểm vào dòng của em. */
   rowRef?: (studentId: string, element: HTMLElement | null) => void;
+  /** Cột «Nhận xét» và nút mở ngăn kéo; buổi chưa có phiếu nhận xét thì không truyền. */
+  review?: {
+    summaryOf: (studentId: string) => ReviewSummary | null;
+    onOpen: (studentId: string) => void;
+  };
 }) {
+  const columns = review ? COLUMNS_REVIEW : COLUMNS;
   return (
     <div>
       <Legend statuses={statuses} />
@@ -59,12 +103,13 @@ export function SessionStudentTable({
         className={cn(
           'hidden border-b border-border bg-surface-subtle px-4 py-2 text-caption font-semibold text-fg-muted',
           ROW,
-          COLUMNS,
+          columns,
         )}
       >
         <span>Học sinh</span>
         <span>Điểm danh</span>
         <span>Vận hành</span>
+        {review && <span>Nhận xét</span>}
       </div>
       <ul aria-label="Danh sách em" className="flex flex-col gap-2 p-2 lg:gap-0 lg:p-0">
         {students.map((student, index) => {
@@ -78,7 +123,7 @@ export function SessionStudentTable({
                 'focus-ring flex flex-col gap-2 rounded-control border border-border bg-surface p-3',
                 'lg:rounded-none lg:border-0 lg:border-b lg:px-4 lg:py-1',
                 ROW,
-                COLUMNS,
+                columns,
               )}
             >
               <p className="flex min-w-0 items-center gap-2">
@@ -103,6 +148,13 @@ export function SessionStudentTable({
                   teacherCode={current}
                 />
               </p>
+              {review && (
+                <ReviewCellView
+                  summary={review.summaryOf(student.student_id)}
+                  studentName={student.full_name}
+                  onOpen={() => review.onOpen(student.student_id)}
+                />
+              )}
             </li>
           );
         })}

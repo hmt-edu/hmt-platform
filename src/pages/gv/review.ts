@@ -182,6 +182,17 @@ export function countCellStates(
   return counts;
 }
 
+/** Tiêu chí đang bật mà em còn «Chưa đánh giá», theo đúng thứ tự hiện trên màn (khung GV2-01_ngan_keo_thieu_o). */
+export function missingCriteria(
+  draft: ReviewDraft,
+  student: ReviewStudent,
+  criteria: ReviewCriterion[],
+): ReviewCriterion[] {
+  return GROUP_ORDER.flatMap((group) => criteria.filter((c) => c.group_code === group)).filter(
+    (c) => isEnabled(draft, c) && cellOf(draft, student, c.criterion_id).state === 'CHUA_DANH_GIA',
+  );
+}
+
 /** Em có mặt chấm đủ mọi tiêu chí đang bật. */
 export function isStudentComplete(
   draft: ReviewDraft,

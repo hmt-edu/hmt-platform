@@ -52,7 +52,6 @@ const WEEKDAYS = ['Chủ Nhật', 'Thứ Hai', 'Thứ Ba', 'Thứ Tư', 'Thứ N
 const MS_PER_HOUR = 3_600_000; // allow-number: mili giây trong một giờ (đổi đơn vị, không phải số nghiệp vụ)
 // Việt Nam không dùng giờ mùa hè: múi giờ cố định UTC+7, đủ để ghép ngày và giờ của buổi thành một thời điểm.
 const VN_OFFSET = '+07:00';
-export const NEXT_LOOKAHEAD_DAYS = 60; // allow-number: số ngày tìm buổi tiếp theo khi hôm nay trống (chỉ để hiển thị gợi ý)
 
 /** "2026-10-24" → "Thứ Bảy 24/10". */
 export function formatDayHeading(dateKey: string): string {
@@ -148,9 +147,4 @@ export function hoursLeftText(deadlineIso: string, now: Date): string {
     Math.ceil((new Date(deadlineIso).getTime() - now.getTime()) / MS_PER_HOUR),
   );
   return `Còn ${hours} giờ`;
-}
-
-/** "Thứ Hai 26/10 19:30" cho dòng báo buổi tiếp theo khi hôm nay trống. */
-export function formatNextSession(s: Pick<MySession, 'session_date' | 'start_time'>): string {
-  return `${formatDayHeading(s.session_date)} ${hhmm(s.start_time)}`;
 }
