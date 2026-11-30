@@ -151,7 +151,7 @@ export function HoursTab({ summary, classes }: { summary: ReportSummary; classes
         Giờ dạy chỉ tính buổi đã Done, nên khớp với số buổi Done ở tab Đúng hạn. Buổi huỷ không
         tính. Báo cáo chỉ hiện số buổi và số giờ, thù lao và tiền không hiển thị cho giáo viên. Cần
         hỏi về thù lao giờ, thầy cô tạo yêu cầu ở mục Hỗ trợ.{' '}
-        <Link to="/gv/ho-tro/tao" className="focus-ring text-link hover:underline">
+        <Link to="/gv/ho-tro/tao" className="focus-ring text-link underline">
           Tạo yêu cầu
         </Link>
       </p>
