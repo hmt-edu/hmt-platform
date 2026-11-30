@@ -14,6 +14,8 @@ import { Tabs } from '../../ui/Overlays';
 import { AttendanceTab, MessagesTab, OverviewTab, type RangeStats } from './StudentDashboardTabs';
 import { inRange, rangeOptions, scopeSessions } from './studentDashboardLogic';
 import type { StudentProfile } from './studentProfileLogic';
+import type { StudentDashboard } from './studentDashboardData';
+import { ExamTab } from './StudentExamTab';
 import type { StudentStat } from './studentStatText';
 import type { ClassOverview } from './classOverviewLogic';
 import { GvForbidden } from './GvForbidden';
@@ -30,6 +32,29 @@ function useRangeStats(classId: string, from: string | null, to: string | null, 
     queryFn: () =>
       rpc<ClassStats>(supabase, 'teacher_class_student_stats', {
         p_class_id: classId,
+        ...(from === null ? {} : { p_from: from }),
+        ...(to === null ? {} : { p_to: to }),
+      }),
+    refetchOnWindowFocus: true,
+  });
+}
+
+/** Số liệu hồ sơ trong một khoảng ngày (app.teacher_student_dashboard, mig 756). */
+function useDashboard(
+  classId: string,
+  studentId: string,
+  from: string | null,
+  to: string | null,
+  enabled: boolean,
+) {
+  const supabase = useDb();
+  return useQuery({
+    queryKey: ['gv-student-dashboard', classId, studentId, from, to],
+    enabled,
+    queryFn: () =>
+      rpc<StudentDashboard>(supabase, 'teacher_student_dashboard', {
+        p_class_id: classId,
+        p_student_id: studentId,
         ...(from === null ? {} : { p_from: from }),
         ...(to === null ? {} : { p_to: to }),
       }),
@@ -59,6 +84,8 @@ export function TeacherStudentPage() {
   const range = ranges.find((r) => r.key === params.get('khoang')) ?? ranges[0]!;
   const stats = useRangeStats(classId, range.from, range.to, query.isSuccess);
   const courseStats = useRangeStats(classId, null, null, query.isSuccess);
+  const board = useDashboard(classId, studentId, range.from, range.to, query.isSuccess);
+  const courseBoard = useDashboard(classId, studentId, null, null, query.isSuccess);
   useCrumbTail(query.data?.student.full_name ?? null);
   const back = (
     <Link className="text-link underline" to={`/gv/lop/${classId}`}>
@@ -103,18 +130,34 @@ export function TeacherStudentPage() {
       },
       { replace: true },
     );
-  const withStats = (q: typeof stats, render: (s: RangeStats) => ReactNode) =>
+  const failed = (error: unknown, retry: () => void) => (
+    <div className="flex flex-col gap-3">
+      <Alert tone="danger">{errorOf(error).message}</Alert>
+      <div>
+        <Button onClick={retry}>Thử lại</Button>
+      </div>
+    </div>
+  );
+  // Mỗi tab cần bảng số (dashboard) và, ở hai tab đầu, số của cả lớp trong cùng khoảng.
+  const withBoard = (b: typeof board, render: (d: StudentDashboard) => ReactNode) =>
+    b.isPending ? (
+      <Spinner />
+    ) : b.isError ? (
+      failed(b.error, () => void b.refetch())
+    ) : (
+      render(b.data)
+    );
+  const withData = (
+    q: typeof stats,
+    b: typeof board,
+    render: (s: RangeStats, d: StudentDashboard) => ReactNode,
+  ) =>
     q.isPending ? (
       <Spinner />
     ) : q.isError ? (
-      <div className="flex flex-col gap-3">
-        <Alert tone="danger">{errorOf(q.error).message}</Alert>
-        <div>
-          <Button onClick={() => void q.refetch()}>Thử lại</Button>
-        </div>
-      </div>
+      failed(q.error, () => void q.refetch())
     ) : (
-      render({ own: ownRow(q.data), class: q.data.class })
+      withBoard(b, (d) => render({ own: ownRow(q.data), class: q.data.class }, d))
     );
   const filter = (
     <div className="flex flex-col gap-1">
@@ -193,8 +236,8 @@ export function TeacherStudentPage() {
               content: (
                 <div className="flex flex-col gap-4">
                   {filter}
-                  {withStats(stats, (s) => (
-                    <OverviewTab stats={s} sessions={shown} />
+                  {withData(stats, board, (s, d) => (
+                    <OverviewTab stats={s} dashboard={d} sessions={shown} />
                   ))}
                 </div>
               ),
@@ -202,11 +245,22 @@ export function TeacherStudentPage() {
             {
               value: 'chuyen-can',
               label: 'Chuyên cần',
-              content: withStats(courseStats, (s) => (
-                <AttendanceTab stats={s} sessions={scope} total={total} />
+              content: withData(courseStats, courseBoard, (s, d) => (
+                <AttendanceTab stats={s} dashboard={d} sessions={scope} total={total} />
               )),
             },
-            { value: 'loi-nhan', label: 'Lời nhắn', content: <MessagesTab sessions={scope} /> },
+            {
+              value: 'kiem-tra',
+              label: 'Bài kiểm tra',
+              content: withBoard(courseBoard, (d) => <ExamTab exams={d.exams} />),
+            },
+            {
+              value: 'loi-nhan',
+              label: 'Lời nhắn',
+              content: withBoard(courseBoard, (d) => (
+                <MessagesTab dashboard={d} sessionCount={scope.length} />
+              )),
+            },
           ]}
         />
       </div>

@@ -189,3 +189,11 @@ Thêm vào các mục trên khi viết migration; chỗ [CHỜ] chưa làm.
 | Tham số | Mức gắn bó: tính hay không từng cờ (`engagement_count_*`, 6 công tắc) | Tính cả sáu | [CHỐT] |
 | Tham số | Mức gắn bó: ngưỡng «Cần chú ý», «Nguy cơ» (`engagement_warn_score`, `engagement_risk_score`) | 1 và 3 điểm | [CHỐT] |
 | Tham số | Huỷ lead hàng loạt: tối đa mỗi lần của người có phạm vi cơ sở (`lead_cancel_bulk_max`) | 100 lead; 1–500, ghi đè theo cơ sở (R-CRM-45) | [CHỐT] |
+
+## Hộp thoại Cổng Giáo viên GV2-01 (canvas v10; Chat chốt 30/11/2026 16:00; migration 757)
+
+| Loại | Tên | Giá trị mặc định | Trạng thái |
+|---|---|---|---|
+| Danh mục mở | Lý do sửa sau Done (`SESSION_EDIT_REASON`), dùng chung Sửa nhận xét và Sửa điểm danh | Chấm nhầm mức tiêu chí; Nhận xét có lỗi chữ hoặc sai tên; Nhập nhầm em; Khác | [CHỐT] |
+| Nhóm con ticket giáo viên | Báo vận hành (`GV_10_07`, nhóm Buổi học): mức Cao, chưa gán đội (CSKH, Quản lý cơ sở, Admin cùng thấy; ai nhận thì giao cho mình) | Ẩn ở form tạo ticket GV-14, chỉ gửi từ màn Buổi dạy | [CHỐT] |
+| Tham số | Hạn xử lý báo vận hành (`ops_report_resolve_hours`, QT-09, ghi đè theo cơ sở) | 1 giờ | [CHỐT] |

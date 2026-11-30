@@ -93,10 +93,8 @@ test('GV-11: mở lớp của mình thấy đủ các khối theo canvas với d
   await loginStaff(page, 'gv.cs5');
   await expect(page).toHaveURL(/\/gv$/);
   await page.goto(`/gv/lop/${myClass}`);
-  for (const name of [/^Học sinh · /, 'Lịch học', 'Lịch sử buổi', 'BTVN gần đây', 'Yêu cầu bổ trợ'])
+  for (const name of ['Lịch học', 'Lịch sử buổi', 'BTVN gần đây', 'Yêu cầu bổ trợ'])
     await expect(page.getByRole('heading', { level: 2, name })).toBeVisible();
-  // Khối Học sinh: dữ liệu giả không xếp học sinh vào lớp (chỉ có dòng điểm danh), nên trống và báo rõ.
-  await expect(page.getByText('Lớp chưa có học sinh')).toBeVisible();
   await expect(page.getByText(/Thứ Hai 18:00–19:30/)).toBeVisible();
   await expect(page.getByText(/Buổi 901/).first()).toBeVisible();
   await expect(page.getByText(/Buổi 902/).first()).toBeVisible();
@@ -112,6 +110,12 @@ test('GV-11: mở lớp của mình thấy đủ các khối theo canvas với d
     '/gv/ho-tro/tao',
   );
   await expectAccessible(page);
+  // Tab Học sinh: dữ liệu giả không xếp học sinh vào lớp (chỉ có dòng điểm danh), nên trống và báo rõ; tab nằm trên địa chỉ.
+  await page.getByRole('tab', { name: /^Học sinh/ }).click();
+  await expect(page).toHaveURL(/\?tab=hoc-sinh$/);
+  await expect(page.getByRole('heading', { level: 2, name: /^Học sinh · / })).toBeVisible();
+  await expect(page.getByText('Lớp chưa có học sinh')).toBeVisible();
+  await expectAccessible(page);
 });
 
 test('GV-11: lớp của người khác: báo không có quyền, không lộ dữ liệu', async ({ page }) => {
@@ -120,7 +124,7 @@ test('GV-11: lớp của người khác: báo không có quyền, không lộ d�
   await page.goto(`/gv/lop/${otherClass}`);
   // Khung 9189 GV11_quyen: trạng thái không có quyền riêng (GvForbidden), không còn dòng lỗi đỏ chung.
   await expect(page.getByText('Bạn không xem được mục này')).toBeVisible();
-  await expect(page.getByRole('heading', { level: 2, name: /^Học sinh · / })).toHaveCount(0);
+  await expect(page.getByRole('tab', { name: /^Học sinh/ })).toHaveCount(0);
 });
 
 test('GV-11: từ danh sách GV-10 bấm lớp tới chi tiết', async ({ page }) => {
@@ -128,7 +132,7 @@ test('GV-11: từ danh sách GV-10 bấm lớp tới chi tiết', async ({ page 
   await expect(page).toHaveURL(/\/gv$/);
   await page.goto('/gv/lop');
   await page.locator(`a[href="/gv/lop/${myClass}"]`).click();
-  await expect(page.getByRole('heading', { level: 2, name: /^Học sinh · / })).toBeVisible();
+  await expect(page.getByRole('tab', { name: /^Học sinh/ })).toBeVisible();
 });
 
 // GV-13 Học sinh (hồ sơ rút gọn): mở từ địa chỉ, vì dữ liệu giả của bài này chỉ có dòng điểm danh (chưa xếp lớp) nên khối Học sinh của GV-11 trống.
@@ -145,7 +149,7 @@ async function studentIdByName(name: string): Promise<string> {
   }
 }
 
-test('GV-13: hồ sơ học sinh: ba tab, lọc thời gian, theo buổi; không lộ phụ huynh', async ({
+test('GV-13: hồ sơ học sinh: bốn tab, lọc thời gian, theo buổi; không lộ phụ huynh', async ({
   page,
 }) => {
   const studentId = await studentIdByName(seed.names[0]);
@@ -160,13 +164,19 @@ test('GV-13: hồ sơ học sinh: ba tab, lọc thời gian, theo buổi; không
       .getByRole('button', { name: /Toàn khoá/ }),
   ).toHaveAttribute('aria-pressed', 'true');
   await expect(page.getByRole('group', { name: 'Chuyên cần' })).toBeVisible();
-  await expect(page.getByRole('heading', { level: 2, name: 'Theo buổi' })).toBeVisible();
+  await expect(
+    page.getByRole('heading', { level: 2, name: 'Theo buổi', exact: true }),
+  ).toBeVisible();
   // Buổi của lớp hiện trong bảng (máy tính) hoặc thẻ (điện thoại); không có tên phụ huynh, số điện thoại (R-GV-13).
   await expect(page.getByText(/Buổi 901/).first()).toBeVisible();
   await expect(page.getByText(/Phụ huynh E2E GV/)).toHaveCount(0);
   await expectAccessible(page);
   await page.getByRole('tab', { name: 'Chuyên cần' }).click();
   await expect(page.getByRole('heading', { level: 2, name: /^Bản đồ \d+ buổi$/ })).toBeVisible();
+  await expectAccessible(page);
+  await page.getByRole('tab', { name: 'Bài kiểm tra' }).click();
+  // Dữ liệu giả của bài này không có buổi kiểm tra.
+  await expect(page.getByRole('heading', { level: 2, name: 'Chưa có bài kiểm tra' })).toBeVisible();
   await expectAccessible(page);
   await page.getByRole('tab', { name: 'Lời nhắn' }).click();
   await expect(
