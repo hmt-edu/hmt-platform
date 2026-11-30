@@ -157,7 +157,7 @@ describe('mọi mã danh mục viết trong màn dùng useLeadCatalogs đều đ
   });
 });
 
-describe('Source chọn được theo Source type (A-30-25)', () => {
+describe('Channel (source_code) chọn được theo Source (A-30-25)', () => {
   const tree = [
     item('t1', 'SOURCE_TYPE', 'MK', null),
     item('t2', 'SOURCE_TYPE', 'CU', null, false),

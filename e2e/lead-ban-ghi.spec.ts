@@ -320,7 +320,7 @@ test('Tạo lead: ô bắt buộc báo tại ô; tạo xong về trang Lead; SĐ
     'data-required-empty',
     'true',
   );
-  // Chưa chọn Source type thì ô Source khoá (Source type → Source → Channel phụ thuộc nhau).
+  // Chưa chọn Source thì ô Channel khoá (Source → Channel → Medium phụ thuộc nhau).
   await expect(page.getByRole('combobox', { name: 'Channel', exact: true })).toBeDisabled();
   await page.getByRole('button', { name: 'Lưu', exact: true }).click();
   await expect(page.getByText('Nhập họ tên phụ huynh.')).toBeVisible();

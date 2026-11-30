@@ -154,7 +154,7 @@ const blank = (value: string) => (value.trim() === '' ? null : value.trim());
 
 /**
  * Dữ liệu gửi create_lead (có cơ sở, người phụ trách) hoặc update_lead (không có hai ô này: đổi người phụ trách có hàm riêng).
- * Loại nguồn gửi đi lấy theo nguồn (nguồn thuộc một loại nguồn); ô Source type trên màn dùng để lọc danh sách Source.
+ * Loại nguồn gửi đi lấy theo nguồn (nguồn thuộc một loại nguồn); ô «Source» trên màn (source_type_code) dùng để lọc ô «Channel» (source_code).
  */
 export function draftPayload(
   draft: LeadDraft,

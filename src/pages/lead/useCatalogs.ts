@@ -128,7 +128,7 @@ export function childOptions(
     .map(toOption);
 }
 
-/** Mọi Source chọn được: Source đang dùng thuộc Source type đang dùng (loại đã Ngừng thì Source của nó không chọn được). */
+/** Mọi Channel (source_code) chọn được: đang dùng và thuộc Source (source_type_code) đang dùng. */
 export function usableSources(catalogs: Pick<LeadCatalogs, 'options' | 'childrenOf'>) {
   return catalogs
     .options('SOURCE_TYPE')

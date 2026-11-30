@@ -74,7 +74,7 @@ test('Tạo cơ hội trực tiếp: chặn ô trống; lưu xong mở cơ hội
   await page.getByLabel('Số điện thoại', { exact: true }).fill(phone);
   const combo = (label: string) => page.getByRole('combobox', { name: label, exact: true });
   // Khớp cả chữ: «Marketing» còn nằm trong «Telemarketing».
-  // Source type → Source → Channel: chưa chọn ô trên thì ô dưới khoá; đổi Source type thì Source đã chọn bị xoá.
+  // Source → Channel → Medium: chưa chọn ô trên thì ô dưới khoá; đổi Source thì Channel đã chọn bị xoá.
   await expect(combo('Channel')).toBeDisabled();
   await pickOption(page, combo('Source'), /^Marketing$/);
   await pickOption(page, combo('Channel'), 'Facebook Ads');

@@ -55,14 +55,14 @@ describe('kiểm tra ô bắt buộc của biểu mẫu Lead (chặn sớm, lu�
       validateDraft({ ...filled, parent_phone: '091200012' }, opts).parent_phone,
     ).toBeDefined();
   });
-  it('nguồn có kênh con thì bắt chọn channel; nguồn không có kênh thì không bắt', () => {
+  it('nguồn có kênh con thì bắt chọn medium; nguồn không có kênh thì không bắt', () => {
     expect(validateDraft({ ...filled, channel_code: '' }, opts).channel_code).toBe('Chọn medium.');
     expect(
       validateDraft({ ...filled, channel_code: '' }, { ...opts, channelRequired: false })
         .channel_code,
     ).toBeUndefined();
   });
-  it('chưa chọn source type thì chặn tại ô Source type', () => {
+  it('chưa chọn Source (source_type_code) thì chặn tại ô đó', () => {
     expect(validateDraft({ ...filled, source_type_code: '' }, opts).source_type_code).toBe(
       'Chọn source.',
     );
