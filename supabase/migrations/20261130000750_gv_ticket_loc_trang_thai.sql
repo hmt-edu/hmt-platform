@@ -23,6 +23,23 @@ as $$
 $$;
 revoke execute on function app.teacher_ticket_filter_statuses(text) from public, anon, authenticated;
 
+-- Buổi của ticket để hiện ở danh sách, chi tiết: {session_id, session_no, session_date} hoặc null. Nội bộ. Hiện lấy buổi của yêu cầu
+-- Sửa sau Done (session_edit_request); migration sau thêm ô Buổi cho mọi ticket thì chỉ định nghĩa lại hàm này.
+create or replace function app.ticket_session_json(p_ticket_id uuid)
+returns jsonb
+language sql
+stable
+security definer
+set search_path = ''
+as $$
+  select jsonb_build_object('session_id', cs.id, 'session_no', cs.session_no, 'session_date', cs.session_date)
+    from app.session_edit_request r join app.class_session cs on cs.id = r.session_id
+   where r.ticket_id = p_ticket_id
+   order by r.created_at
+   limit 1;
+$$;
+revoke execute on function app.ticket_session_json(uuid) from public, anon, authenticated;
+
 -- app.teacher_class_tickets(giới hạn, vị trí, lớp, chip) -> {total, rows, status_counts{trạng thái: số}}
 -- Ai được gọi: giáo viên, trợ giảng, Admin (đủ hai bước), như migration 741.
 -- Đầu vào: p_filter null = mọi trạng thái; 'DANG_MO' | 'CHO_THONG_TIN' | 'CHO_XAC_NHAN'; mã khác báo lỗi.
@@ -72,9 +89,7 @@ begin
                 'class_code', (select k.code from app.class k where k.id = (p.t).class_id),
                 'student_name', (select s.full_name from app.student s where s.id = (p.t).student_id),
                 'nature_code', (select c.nature_code from app.ticket_category c where c.code = (p.t).category_code),
-                'session', (select jsonb_build_object('session_id', cs.id, 'session_no', cs.session_no, 'session_date', cs.session_date)
-                              from app.session_edit_request r join app.class_session cs on cs.id = r.session_id
-                             where r.ticket_id = (p.t).id order by r.created_at limit 1),
+                'session', app.ticket_session_json((p.t).id),
                 -- R-GV-25: chỉ người tạo, người được giao (và Admin) mở được chi tiết có trao đổi.
                 'can_open', v_admin or v_me = (p.t).created_by or v_me is not distinct from (p.t).assignee_id)
            order by (p.t).created_at desc, (p.t).id), '[]'::jsonb),
