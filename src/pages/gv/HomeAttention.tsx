@@ -28,16 +28,23 @@ export function HomeAttention({ todayKey }: { todayKey: string }) {
   });
   const data = query.data;
   if (!data?.rows?.length) return null;
+  // Báo cáo mở ở tháng này nên số trong ngoặc chỉ ghi khi danh sách cũng là tháng này.
+  const moreLabel = data.month === thisMonth ? `Xem tất cả (${data.total})` : 'Xem báo cáo';
+  const more = (className: string) => (
+    <Link
+      to="/gv/bao-cao?tab=hoc-sinh"
+      className={`tap text-body text-link hover:underline ${className}`}
+    >
+      {moreLabel}
+    </Link>
+  );
   return (
     <section aria-labelledby="gv-attention" className="flex flex-col gap-2">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <h2 id="gv-attention" className="text-h3">
           Học sinh cần chú ý
         </h2>
-        {/* Báo cáo mở ở tháng này nên số trong ngoặc chỉ ghi khi danh sách cũng là tháng này. */}
-        <Link to="/gv/bao-cao?tab=hoc-sinh" className="tap text-body text-link hover:underline">
-          {data.month === thisMonth ? `Xem tất cả (${data.total})` : 'Xem báo cáo'}
-        </Link>
+        {more('max-sm:hidden')}
       </div>
       {data.month !== thisMonth && (
         <p className="text-caption text-fg-muted">{monthTitle(data.month)}</p>
@@ -56,6 +63,8 @@ export function HomeAttention({ todayKey }: { todayKey: string }) {
           </li>
         ))}
       </ul>
+      {/* Khung điện thoại GV2-04: liên kết nằm cuối khối. */}
+      {more('self-center sm:hidden')}
     </section>
   );
 }
