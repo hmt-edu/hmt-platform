@@ -65,7 +65,8 @@ cap_nhat: 2026-11-24
 ## Làm nhầm thì sao
 | Nhầm gì | Sửa thế nào |
 |---|---|
-| Chọn sai loại, nhóm, nhóm con, mức độ | Mở ticket, bấm «Phân loại lại», chọn lại, bấm «Lưu». Đổi «Loại» (Đề nghị, Khiếu nại) chỉ làm được khi ticket còn «Mới» hoặc «Đã giao». Đổi nhóm con hoặc mức độ thì hạn tính lại từ lúc tạo |
+| Gõ sai tiêu đề, mô tả, kênh, chọn nhầm học sinh | Mở ticket, bấm «Sửa», đổi, bấm «Lưu». Ticket «Đã đóng» hoặc «Đã huỷ» thì không sửa được. Nếu ticket có người gửi là phụ huynh, chỉ chọn được con của phụ huynh đó |
+| Chọn sai loại, nhóm, nhóm con, mức độ | Mở ticket, bấm «Phân loại lại», chọn lại, bấm «Lưu». Đổi «Loại» (Đề nghị, Khiếu nại) chỉ làm được khi ticket còn «Mới» hoặc «Đã giao». Đổi «Loại» thì bắt buộc ghi «Lý do». Đổi nhóm con hoặc mức độ thì hạn tính lại từ lúc tạo |
 | Giao nhầm người | Bấm lại «Giao ticket», chọn người khác |
 | Tạo ticket thừa hoặc khách rút đề nghị | Đề nghị: bấm «Khách huỷ», ghi «Lý do khách huỷ», «Xác nhận khách huỷ». Còn lại: bấm bước «Đã huỷ», ghi «Lý do huỷ», «Huỷ ticket». Ticket đã huỷ không mở lại được |
 | Đóng nhầm | Trong số ngày cho phép, mở ticket đã đóng, bấm «Mở lại», ghi «Lý do mở lại», «Mở lại»: ticket về «Đang xử lý». Quá số ngày thì tạo ticket mới |
