@@ -3,6 +3,7 @@
 import { useMemo, useState } from 'react';
 import { errorOf, useIntSetting } from '../../lib/db';
 import { formatDate } from '../../lib/format';
+import { useDebounced } from '../../lib/useDebounced';
 import { vnDayBounds } from '../../lib/vnDay';
 import { listForbiddenOf } from '../../list/forbiddenSpec';
 import { ListScreen } from '../../list/ListScreen';
@@ -67,7 +68,9 @@ export function AttendancePage() {
   const [selected, setSelected] = useState<Set<string>>(new Set());
   const bulk = useBulkOps();
 
-  const filters = attendanceFilters(state, today);
+  // Ô tìm chờ người dùng gõ xong mới gửi máy chủ.
+  const search = useDebounced(state.search);
+  const filters = attendanceFilters({ ...state, search }, today);
   // Đổi bộ lọc thì về trang đầu.
   const pagingKey = JSON.stringify(filters);
   const page = paging.key === pagingKey ? paging.page : 0;
