@@ -1,0 +1,120 @@
+# Kịch bản demo 01/12 (đọc khoảng 10 phút)
+
+Địa chỉ: `https://hmt-staging.pages.dev`. Bản đối chiếu: main `efe10560` (đã triển khai staging trưa 30/11).
+
+> **Chưa bấm thử trên staging.** Kịch bản soạn từ mã và các bài trong `docs/huong-dan/`. Tối 30/11 cần có người đi thử một lượt bằng đúng tài khoản sẽ dùng.
+
+## Trước buổi demo
+
+1. Chỉ dùng tài khoản giả và dữ liệu giả. Không gõ tên, số điện thoại thật. Mật khẩu không ghi trong tài liệu.
+2. Đăng nhập thử từng tài khoản (có bước chống máy tự động). `bgd.tap` là Admin: phải thiết lập xác thực hai bước **trước** buổi demo.
+3. Mỗi tài khoản: menu ảnh đại diện → «Dữ liệu mẫu của tôi» → «Tạo bộ dữ liệu mẫu». Giáo viên làm bước này để có buổi dạy **hôm nay**, nên tạo trong ngày demo.
+4. Mở sẵn mỗi vai một cửa sổ (hoặc hồ sơ trình duyệt) riêng. Demo trên máy tính.
+5. Mỗi vai đi trên bản ghi của bộ mẫu của mình. Bước ghi «Không hoàn tác» thì tối 30/11 thử trên bản ghi khác.
+
+| Vai | Tài khoản giả |
+|---|---|
+| Sale (Tư vấn tuyển sinh) | `tvts1.cs5` |
+| CSKH | `cskh1.cs5` |
+| Vận hành | `vh1.cs5` (đang dùng tạm quyền CSKH) |
+| Quản lý đào tạo | Chưa có vai riêng: dùng Trưởng cơ sở `ql.cs5`; phần cấu hình dùng `bgd.tap` |
+| Giáo viên | `gvtap1.cs5` |
+| Kế toán | `ketoan.tap` |
+
+Thứ tự gợi ý theo đường đi của một học sinh: Sale → Kế toán → CSKH → Quản lý đào tạo → Giáo viên → Vận hành.
+
+## 1. Sale
+
+| # | Màn | Bấm | Kết quả mong đợi |
+|---|---|---|---|
+| 1 | Tuyển sinh → Lead | «Tạo»; điền «Họ tên», «Số điện thoại» (số giả), cơ sở, người phụ trách, Source; «Lưu» | Lead mới; nhập số đã có thì có cảnh báo trùng |
+| 2 | Bản ghi lead | «Lên lịch hẹn»; chọn loại, ngày giờ, người phụ trách; lưu | Lịch hiện ở lead và màn Lịch hẹn |
+| 3 | Lịch hẹn | «Hoàn thành» trên lịch vừa tạo | Lịch sang Hoàn thành; thẻ Quá hạn, Hôm nay, Sắp tới đổi số |
+| 4 | Bản ghi lead | «Tạo cơ hội», tích học sinh, «Tạo cơ hội» | Có cơ hội; lead sang C4D |
+| 5 | Bản ghi cơ hội | «Tạo báo giá» → «Tìm sản phẩm», chọn học sinh, số giờ → «Lưu» | Báo giá tính tiền theo bảng giá |
+| 6 | Bản ghi báo giá | «Gửi»; menu «Hành động» → «In» | Có bản in cho phụ huynh |
+
+**Không bấm:** khung vàng «Lead này đã có … cơ hội đang dùng» thì đóng lại, đừng tạo thêm.
+
+## 2. Kế toán
+
+| # | Màn | Bấm | Kết quả mong đợi |
+|---|---|---|---|
+| 1 | Kế toán → Phiếu thu, tab «Chờ kế toán duyệt» | Mở một phiếu | Thấy số tiền, hình thức, ngày nhận, tab «Chia về các dòng đơn» |
+| 2 | Bản ghi phiếu thu | «Duyệt phiếu thu», tích ô đã kiểm tra, xác nhận. **Không hoàn tác** | Tiền được ghi nhận, sinh khoản tiền vào |
+| 3 | Kế toán → Khoản tiền vào | Mở khoản vừa sinh | Khoản trỏ về phiếu thu; chỉ đọc |
+| 4 | Kế toán → Công nợ | Lọc sắp đến hạn, quá hạn; bấm một dòng | Thấy đợt, hạn, đã đóng, còn nợ; mở được đơn |
+| 5 | Kế toán → Đối soát thu tiền | Tích vài phiếu, «Đánh dấu đã khớp» | Phiếu sang Đã khớp |
+
+Bộ mẫu có thể không có phiếu chờ kế toán hoặc công nợ: chuẩn bị trước một đơn đã trình phiếu thu, quản lý duyệt bước đầu.
+**Không bấm:** nút đảo khoản tiền, Phiếu chi, «Thu nợ đầu kỳ» (cần dữ liệu dựng riêng).
+
+## 3. CSKH
+
+| # | Màn | Bấm | Kết quả mong đợi |
+|---|---|---|---|
+| 1 | Khách hàng → Học sinh | Tìm em giả, mở hồ sơ | Hồ sơ 360°: ghi danh, giờ còn, lớp, điểm danh, ticket |
+| 2 | Đào tạo → Ghi danh, tab «Chờ xếp lớp» | «Xếp lớp», chọn nhóm lớp hoặc lớp lẻ, «Ngày vào lớp», «Xếp lớp» | Ghi danh sang «Đã xếp lớp»; lớp không xếp được hiện mờ kèm lý do |
+| 3 | Chăm sóc khách hàng → Ticket | «Tạo»: Loại, Tiêu đề, Kênh, Người gửi, Nhóm, Mô tả; «Lưu» | Ticket mới, mức độ lấy mặc định nếu để trống |
+| 4 | Bản ghi ticket | «Giao ticket», chọn đội và người, «Giao» | Có người phụ trách |
+| 5 | Bản ghi ticket | Bước «Đang xử lý», ghi chú, bước «Đã xử lý» (gõ «Kết quả») | Trạng thái đi theo thanh bước, có nhật ký |
+| 6 | Đào tạo → Lớp học → một lớp | «Hành động» → học bù hoặc bổ trợ; điền; «Gửi duyệt» | Yêu cầu buổi ở trạng thái chờ duyệt |
+
+Bộ mẫu có thể không có ghi danh chờ xếp lớp: kiểm trước bước 2.
+**Không bấm:** gộp phụ huynh hoặc học sinh, đóng hoặc huỷ lớp.
+
+## 4. Quản lý đào tạo
+
+| # | Tài khoản, màn | Bấm | Kết quả mong đợi |
+|---|---|---|---|
+| 1 | `ql.cs5`: Việc chờ tôi duyệt, loại «Lớp» | Mở lớp, đọc thời khoá biểu và cảnh báo trùng | Thấy giáo viên, phòng, buổi đầu tiên |
+| 2 | Bản ghi lớp | «Hành động» → «Xác nhận», rồi «Duyệt» | Lớp «Đã duyệt», tự sinh buổi |
+| 3 | Bản ghi lớp | Nút «Buổi học» | Danh sách buổi vừa sinh |
+| 4 | Đào tạo → Buổi chưa hoàn tất | «Mở buổi» ở một dòng | Mỗi dòng có lý do còn thiếu |
+| 5 | Báo cáo → Giáo viên trễ hạn, Giờ dạy giáo viên | Mở, đổi bộ lọc | Số theo giáo viên |
+| 6 | `bgd.tap`: Cấu hình → Khung chương trình, Rubric nhận xét | Chỉ **xem** bài và mô tả mức | Thấy 9 tiêu chí và mô tả từng mức |
+
+Chuẩn bị trước một lớp ở trạng thái «Đã trình». «Nhắc GV» đang mờ: không giới thiệu.
+**Không bấm:** «Tạo phiên bản» rubric, «Tạo bản mới» khung, Tham số nghiệp vụ, Công tắc tính năng, Ma trận quyền.
+
+## 5. Giáo viên (cổng `/gv`)
+
+| # | Màn | Bấm | Kết quả mong đợi |
+|---|---|---|---|
+| 1 | Lịch dạy | Mở buổi hôm nay | Màn Buổi dạy một trang: tiến độ, bảng học sinh |
+| 2 | Buổi dạy | «Cả lớp có mặt», đổi một em sang vắng, «Lưu» | Điểm danh được ghi; không tự lưu |
+| 3 | Buổi dạy | Thêm dòng nội dung, «BTVN giao mới», «Lưu» | Tiến độ nội dung đổi |
+| 4 | «Chấm BTVN buổi trước» | Chọn trạng thái, điểm từng em, «Lưu» | Có 5 trạng thái; buổi đầu của lớp thì không có gì để chấm |
+| 5 | Chấm nhận xét | «Mở nhận xét của buổi» (lần đầu), chọn mức 1–5, «Lưu và em tiếp theo» | Ô trống không tính là 0; có lời nhắn phụ huynh |
+| 6 | Cuối màn chấm nhận xét | «Xuất nhận xét» hoặc «Xuất cả lớp» | Tạo ảnh hoặc PDF trên máy; giáo viên tự gửi |
+| 7 | Buổi dạy | «Kiểm và hoàn tất» | Liệt kê việc thiếu; đủ thì buổi Done, có dấu Đúng hạn hoặc Trễ hạn |
+| 8 | Lớp học, rồi Báo cáo | Mở một lớp; xem giờ dạy trong tháng | Lớp của mình; Báo cáo hiện mới có **giờ dạy** |
+
+Nhớ bấm «Lưu» trước khi rời màn.
+**Không bấm:** ticket «Sửa sau Done» (form chưa gửi được); không demo trên điện thoại màn Buổi dạy (bản sửa chưa lên).
+
+## 6. Vận hành
+
+| # | Màn | Bấm | Kết quả mong đợi |
+|---|---|---|---|
+| 1 | Đào tạo → Buổi học | Lọc hôm nay, mở một buổi | Hai cột điểm danh: trung tâm và giáo viên (chính thức) |
+| 2 | Bản ghi buổi Nháp | «Chốt danh sách», xác nhận | Buổi «Đã chốt», có danh sách em |
+| 3 | Đào tạo → Điểm danh | «Hôm nay», lọc nhanh «Chưa vào lớp» | Em cần gọi ngay |
+| 4 | Cùng màn | «Liên hệ phụ huynh»: chọn lý do, ghi chú, «Lưu» | Ghi nhận liên hệ |
+| 5 | Cùng màn | Bấm trạng thái ở cột «Vận hành»; xem cột «Lệch» | Lệch được đánh dấu; cột giáo viên quyết định |
+| 6 | Đào tạo → Lịch tuần cơ sở | Đổi xem theo phòng, giáo viên | Thấy lịch; trùng chỉ cảnh báo |
+
+**Không bấm:** huỷ buổi, dời buổi (đổi lịch của cả lớp).
+
+## Màn đã lên staging và chưa lên (đối chiếu main trưa 30/11)
+
+**Đã lên:** các màn trong bảng trên. Phía cổng Giáo viên: Lịch dạy, Buổi dạy một trang (đợt 1), Lớp học, Hỗ trợ, Báo cáo giờ dạy.
+
+**Chưa lên, đừng giới thiệu là đã có:**
+- Cổng Giáo viên: Trang chủ; Báo cáo đủ 5 nhóm (mới có hàm đọc cho một phần); Chi tiết lớp kiểu mới (hàm đọc đang chờ gộp, #930); báo cáo lớp một ảnh dài theo mẫu mới; Sửa sau Done; thứ hạng bài kiểm tra.
+- Đang chờ gộp lúc soạn: #928 (sửa màn Buổi dạy, gồm điện thoại), #924 (đổi chữ nhãn «Chưa gửi PH»), #921 và #922 (màn Điểm danh CRM), #927 và #929 (hồ sơ phụ huynh, học sinh), #920 (bỏ hàng «Làm nhanh»). Nếu các PR này gộp trước buổi demo, kiểm lại các bước chạm tới.
+- Nhãn «Chưa gửi PH» còn hiện trên staging cho tới khi #924 lên: nghĩa là chưa xuất báo cáo lớp.
+
+## Nếu gặp lỗi trong lúc demo
+
+Đọc câu báo trên màn (tiếng Việt), chuyển sang vai kế tiếp, ghi lại màn và bước để sửa sau. Không sửa dữ liệu bằng SQL.
