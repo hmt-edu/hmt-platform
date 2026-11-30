@@ -239,6 +239,14 @@ export function TeacherTicketCreatePage() {
           />
         )}
       </Field>
+      {sessions.isError && (
+        <div className="flex flex-col items-start gap-2">
+          <Alert tone="danger">
+            Chưa tải được danh sách buổi: {errorOf(sessions.error).message}
+          </Alert>
+          <Button onClick={() => void sessions.refetch()}>Thử lại</Button>
+        </div>
+      )}
       <Field label="Học sinh" required={category?.requires_student === true} error={errors.student}>
         {(field) => (
           <OptionalSelect

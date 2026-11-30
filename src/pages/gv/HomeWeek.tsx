@@ -1,7 +1,8 @@
-// GV2-04 Trang chủ, khối «Tuần này». Khối phụ: tải lỗi hoặc không có quyền thì ẩn, không chắn phần buổi dạy.
+// GV2-04 Trang chủ, khối «Tuần này». Khối phụ: không chắn phần buổi dạy khi tải lỗi (xem HomeBlockError).
 import { useQuery } from '@tanstack/react-query';
 import { Link } from 'react-router';
 import { rpc, useDb } from '../../lib/db';
+import { HomeBlockError } from './HomeBlockError';
 import { weekNote, weekTiles, type WeekSummary } from './weekSummary';
 
 export function HomeWeek({ todayKey }: { todayKey: string }) {
@@ -11,6 +12,10 @@ export function HomeWeek({ todayKey }: { todayKey: string }) {
     retry: false,
     queryFn: () => rpc<WeekSummary>(supabase, 'teacher_week_summary', { p_date: todayKey }),
   });
+  if (query.isError)
+    return (
+      <HomeBlockError title="Tuần này" error={query.error} onRetry={() => void query.refetch()} />
+    );
   // Dữ liệu không đúng dạng (hàm chưa có trên máy chủ cũ) cũng ẩn.
   if (!query.data?.on_time) return null;
   const note = weekNote(query.data);
