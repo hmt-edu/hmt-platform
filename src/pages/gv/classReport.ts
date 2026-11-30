@@ -22,6 +22,7 @@ export type ExportStudent = {
   group_avg: Record<string, number> | null;
   review_avg: number | null;
   prev_avg: number | null;
+  prev_group_avg: Record<string, number> | null;
   prev_count: number | null;
   prev_homework: { status_code: string; status_name: string | null; score: number | null } | null;
 };
