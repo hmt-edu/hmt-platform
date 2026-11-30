@@ -17,7 +17,7 @@ import { formatDate } from '../../lib/format';
 import { RecordChatter } from '../../features/chatter/RecordChatter';
 import { RecordSummary } from '../../features/record360/RecordSummary';
 import type { ChatterFocus } from '../../ui/Chatter';
-import { DetailField, DetailSection, RecordDetail, type DetailMode } from '../../record/Detail';
+import { DetailField, RecordDetail, type DetailMode } from '../../record/Detail';
 import { newTicketForParentPath } from './custFilters';
 import { Tag } from '../../ui/Data';
 import { Spinner, StateView } from '../../ui/Feedback';
@@ -30,6 +30,7 @@ import { ParentFinanceTab, ParentOrdersTab, ParentReceiptsTab } from './ParentTa
 import { useOpenTicketCount } from './useCustTickets';
 import { parentPath, studentPath } from './custConfig';
 import { STUDENT_STATUS_LABEL, type ParentRecord } from './custTypes';
+import { OverviewBlock, OverviewGrid } from './OverviewBlocks';
 import { useParentRecord, useRefreshCustomers } from './useCustData';
 import { FromLink } from '../../layout/FromLink';
 
@@ -405,61 +406,79 @@ function ParentView({ record }: { record: ParentRecord }) {
           ]}
         />
         {tab === 'overview' && (
-          <DetailSection title="Thông tin phụ huynh">
-            {text('full_name', 'Họ tên', true)}
-            {text('phone', 'Số điện thoại', true)}
-            {text('phone_2', 'Số điện thoại 2')}
-            {text('relative_name', 'Người thân')}
-            {text('email', 'Email')}
-            <DetailField
-              mode={mode}
-              label="Tỉnh/Thành phố"
-              value={record.province_name ?? ''}
-              editor={
-                <OptionalSelect
-                  label="Tỉnh/Thành phố"
-                  value={draft.province_code}
-                  onChange={(v) => setDraft((d) => ({ ...d, province_code: v, ward_code: '' }))}
-                  options={catalogs.options('PROVINCE', draft.province_code || undefined)}
-                  placeholder="Chọn tỉnh/thành phố"
-                />
-              }
-            />
-            <DetailField
-              mode={mode}
-              label="Phường/Xã"
-              value={record.ward_name ?? ''}
-              editor={
-                <OptionalSelect
-                  label="Phường/Xã"
-                  value={draft.ward_code}
-                  onChange={(v) => set('ward_code', v)}
-                  options={catalogs.childrenOf(
-                    'WARD',
-                    'PROVINCE',
-                    draft.province_code,
-                    draft.ward_code || undefined,
-                  )}
-                  placeholder="Chọn phường/xã"
-                  disabled={draft.province_code === ''}
-                />
-              }
-            />
-            {text('address', 'Địa chỉ')}
-            <DetailField
-              mode="view"
-              label="Cơ sở tiếp nhận"
-              hint="cố định, chỉ Admin sửa"
-              value={record.branch_code}
-            />
-            <DetailField
-              mode="view"
-              label="Đang học tại"
-              hint="tự tính từ ghi danh của các con"
-              value={record.studying_at.join(', ')}
-            />
-            <DetailField mode="view" label="Ngày tạo" value={formatDate(record.created_at)} />
-          </DetailSection>
+          <OverviewGrid
+            left={
+              <>
+                <OverviewBlock title="Liên hệ" mode={mode} order="order-1">
+                  {text('full_name', 'Họ tên', true)}
+                  {text('phone', 'Số điện thoại', true)}
+                  {text('phone_2', 'Số điện thoại 2')}
+                  {text('relative_name', 'Người thân')}
+                  {text('email', 'Email')}
+                </OverviewBlock>
+                <OverviewBlock title="Địa chỉ" mode={mode} order="order-3">
+                  <DetailField
+                    mode={mode}
+                    label="Tỉnh/Thành phố"
+                    value={record.province_name ?? ''}
+                    editor={
+                      <OptionalSelect
+                        label="Tỉnh/Thành phố"
+                        value={draft.province_code}
+                        onChange={(v) =>
+                          setDraft((d) => ({ ...d, province_code: v, ward_code: '' }))
+                        }
+                        options={catalogs.options('PROVINCE', draft.province_code || undefined)}
+                        placeholder="Chọn tỉnh/thành phố"
+                      />
+                    }
+                  />
+                  <DetailField
+                    mode={mode}
+                    label="Phường/Xã"
+                    value={record.ward_name ?? ''}
+                    editor={
+                      <OptionalSelect
+                        label="Phường/Xã"
+                        value={draft.ward_code}
+                        onChange={(v) => set('ward_code', v)}
+                        options={catalogs.childrenOf(
+                          'WARD',
+                          'PROVINCE',
+                          draft.province_code,
+                          draft.ward_code || undefined,
+                        )}
+                        placeholder="Chọn phường/xã"
+                        disabled={draft.province_code === ''}
+                      />
+                    }
+                  />
+                  {text('address', 'Địa chỉ')}
+                </OverviewBlock>
+              </>
+            }
+            right={
+              <>
+                <OverviewBlock title="Tại HMT" mode={mode} order="order-2">
+                  <DetailField
+                    mode="view"
+                    label="Cơ sở tiếp nhận"
+                    hint="cố định, chỉ Admin sửa"
+                    value={record.branch_code}
+                  />
+                  <DetailField
+                    mode="view"
+                    label="Đang học tại"
+                    hint="tự tính từ ghi danh của các con"
+                    value={record.studying_at.join(', ')}
+                  />
+                </OverviewBlock>
+                <OverviewBlock title="Hệ thống" mode={mode} order="order-4">
+                  <DetailField mode="view" label="Ngày tạo" value={formatDate(record.created_at)} />
+                </OverviewBlock>
+              </>
+            }
+          />
         )}
         {tab === 'children' &&
           (record.children.length === 0 ? (

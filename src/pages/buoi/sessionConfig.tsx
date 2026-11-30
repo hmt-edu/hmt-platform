@@ -4,6 +4,7 @@
 import { formatDate } from '../../lib/format';
 import type { AccessView } from '../../nav/access';
 import { Tag, type TagTone } from '../../ui/Data';
+import type { IconName } from '../../ui/icons';
 import type { ListConfig } from '../../list/types';
 import type { LeadCatalogs } from '../lead/useCatalogs';
 import {
@@ -35,6 +36,10 @@ const LABEL_ICON = {
   success: 'check',
   neutral: 'info',
 } as const;
+/** Nhãn có biểu tượng riêng theo mã (B-30-07): «Đã xuất báo cáo lớp» trung tính, biểu tượng tải xuống. */
+const LABEL_CODE_ICON: Partial<Record<string, IconName>> = { DA_XUAT_BAO_CAO_LOP: 'download' };
+export const sessionLabelIcon = (code: string, tone: keyof typeof LABEL_ICON): IconName =>
+  LABEL_CODE_ICON[code] ?? LABEL_ICON[tone];
 export const sessionTone = (code: string): TagTone => STATUS_TONE[code] ?? 'neutral';
 
 const branchField = (access: AccessView) =>
@@ -105,7 +110,7 @@ export function buildSessionConfig(
           return (
             <span className="flex flex-wrap gap-1">
               {shown.map((l) => (
-                <Tag key={l.code} tone={l.tone} icon={LABEL_ICON[l.tone]}>
+                <Tag key={l.code} tone={l.tone} icon={sessionLabelIcon(l.code, l.tone)}>
                   {l.text}
                 </Tag>
               ))}
@@ -119,7 +124,12 @@ export function buildSessionConfig(
         render: (r) => {
           const at = r.progress?.class_report_exported_at;
           if (at === undefined) return MUTED;
-          return at === null ? 'Chưa xuất' : 'Đã xuất';
+          if (at === null) return 'Chưa xuất';
+          return (
+            <Tag tone="neutral" icon={sessionLabelIcon('DA_XUAT_BAO_CAO_LOP', 'neutral')}>
+              Đã xuất
+            </Tag>
+          );
         },
       },
       { key: 'note', label: 'Ghi chú', render: (r) => r.note ?? MUTED },

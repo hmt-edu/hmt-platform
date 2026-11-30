@@ -2,6 +2,8 @@
 
 Chỉ đọc, một lần gọi cho mỗi hồ sơ.
 
+Hàng nút «Làm nhanh» (Gọi, Hẹn, Ghi chú, Tạo ticket, Báo giá tái tục) chỉ có ở hồ sơ **phụ huynh**. **anh Trường 30/11: bỏ Làm nhanh ở hồ sơ học sinh**; quyết định này thắng khung `KH05_360` của canvas a8d7. Hồ sơ học sinh vẫn có thẻ tóm tắt, cờ cảnh báo, hàng số đếm và khối «Ghi chú & hoạt động» (ghi chú, Ghi nhận liên hệ).
+
 | Hàm | Ai gọi | Trả |
 |---|---|---|
 | `app.get_parent_summary(phụ huynh)` | Phụ huynh · Xem, phạm vi Toàn hệ thống hoặc Cơ sở (R-CRM-26) | Con đang học, ô tiền, ticket mở và quá hạn, lần liên hệ cuối (tính cả các con), dữ liệu cờ, phiếu tái tục đang mở |
@@ -42,3 +44,14 @@ Tab «Tài khoản» của phụ huynh dùng lại hàm của QT-17, chỉ quả
 
 - Chỉ học sinh Đang học; người chỉ có phạm vi «được phân công» không nhận.
 - Đơn có nhiều con thì nợ quá hạn của đơn tính cho từng em có dòng trong đơn.
+
+## Tab Tổng quan (D-30-07, anh Trường 30/11, Chat chọn cách B)
+
+Hai cột, mỗi khối có tiêu đề; vùng nội dung hẹp thì một cột. Khung `a8d7` chỉ có một tiêu đề cho mỗi hồ sơ: chia khối là chỗ lệch khung có chủ ý. Không thêm trường.
+
+| Hồ sơ | Cột trái | Cột phải |
+|---|---|---|
+| Học sinh | Thông tin cá nhân; Phụ huynh và liên hệ; Hệ thống | Học tập tại HMT; Tài khoản app học sinh |
+| Phụ huynh | Liên hệ; Địa chỉ | Tại HMT; Hệ thống |
+
+Chế độ xem ẩn dòng trống, cuối khối ghi «Chưa có: …» kèm nút «Hiện dòng trống». Chế độ Sửa hiện đủ. Riêng hai tab này thay quy ước 26/11 «trường trống vẫn hiện nhãn»; các màn bản ghi khác giữ quy ước đó.
