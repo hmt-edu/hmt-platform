@@ -116,6 +116,14 @@ test('GV-11: mở lớp của mình thấy đủ các khối theo canvas với d
   await expect(page.getByRole('heading', { level: 2, name: /^Học sinh · / })).toBeVisible();
   await expect(page.getByText('Lớp chưa có học sinh')).toBeVisible();
   await expectAccessible(page);
+  // Tab BTVN: cùng dữ liệu máy chủ, tab nằm trên địa chỉ; lớp giả chưa xếp học sinh nên danh sách trống.
+  await page.getByRole('tab', { name: 'BTVN', exact: true }).click();
+  await expect(page).toHaveURL(/\?tab=btvn$/);
+  await expect(
+    page.getByRole('heading', { level: 2, name: 'Học sinh', exact: true }),
+  ).toBeVisible();
+  await expect(page.getByText('Lớp chưa có học sinh')).toBeVisible();
+  await expectAccessible(page);
 });
 
 test('GV-11: lớp của người khác: báo không có quyền, không lộ dữ liệu', async ({ page }) => {

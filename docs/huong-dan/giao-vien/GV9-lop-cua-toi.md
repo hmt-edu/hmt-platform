@@ -29,7 +29,7 @@ checked: 2026-11-30
    *Bạn thấy:* màn «Lớp học»: mỗi lớp có tên, mã lớp, môn, khối, cơ sở, lịch cố định, số buổi, sĩ số, chuyên cần của lớp, vai của bạn và trạng thái lớp. Lớp đã kết thúc đang ẩn; mở «Filters», chọn «Hiện cả lớp đã kết thúc» để xem. Ô tìm nhận mã lớp hoặc tên lớp; «Filters» lọc theo trạng thái, môn, khối (mỗi loại một giá trị); «Group By» nhóm theo một trường; «Favorites» lưu bộ lọc hay dùng. Trên máy tính chuyển được sang «Kanban» (chỉ xem).
    [ẢNH: GV9/01]
 2. Bấm một lớp.
-   *Bạn thấy:* thông tin lớp và hai thẻ «Tổng quan», «Học sinh» (kèm số em). Bấm «Học sinh» để xem mỗi em: chuyên cần, tỷ lệ làm BTVN, điểm BTVN, Điểm TB nhận xét, xu hướng, lý do cần chú ý.
+   *Bạn thấy:* thông tin lớp và các thẻ «Tổng quan», «Học sinh» (kèm số em), «BTVN». Bấm «Học sinh» để xem mỗi em: chuyên cần, tỷ lệ làm BTVN, điểm BTVN, Điểm TB nhận xét, xu hướng, lý do cần chú ý. Bấm «BTVN» để xem tỷ lệ làm BTVN của cả lớp và của từng em, điểm BTVN, cảnh báo bỏ bài.
    [ẢNH: GV9/02]
 3. Ở thẻ «Tổng quan», kéo xuống để xem «Lịch học», «Lịch sử buổi» (mỗi buổi có nhãn «Cần hoàn tất» hoặc «Hoàn thành»), «Tiến độ khung chương trình» và «BTVN gần đây».
    [ẢNH: GV9/03]
