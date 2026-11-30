@@ -277,7 +277,7 @@ select pg_temp.claims(pg_temp.uid('gv2'), 'aal1');
 select is((select count(*)::int from app.session_edit_log), 0, 'RLS: giáo viên khác không đọc được nhật ký sửa');
 
 -- ================= (e) Migration 757: hộp thoại «Gửi ticket sửa nhận xét hoặc điểm danh» (GV2-01 v10) =================
--- Từ 757 ticket sửa sau Done bắt buộc lý do danh mục SESSION_EDIT_REASON (pg_temp.mk gửi «Khác»).
+-- Từ 757 ticket sửa sau Done nhận lý do danh mục SESSION_EDIT_REASON (pg_temp.mk gửi «Khác»); hộp thoại GV2-01 bắt buộc, form GV-14 (755) không có ô.
 create function pg_temp.eo(p uuid) returns jsonb language sql as $$ select app.teacher_session_edit_options(p) $$;
 grant execute on function pg_temp.eo(uuid) to public;
 create function pg_temp.mk2(p_student uuid, p_reason text) returns jsonb language sql as $$
@@ -296,8 +296,6 @@ select is((select string_agg(r ->> 'name', ' | ' order by o) from jsonb_array_el
           'Chấm nhầm mức tiêu chí | Nhận xét có lỗi chữ hoặc sai tên | Nhập nhầm em | Khác', '757 Ô «Lý do»: 4 lựa chọn đúng khung laptop, theo thứ tự danh mục');
 select is((select s ->> 'status_code' from jsonb_array_elements(pg_temp.eo(pg_temp.s('p', 1)) -> 'students') s where (s ->> 'id')::uuid = pg_temp.st(3)),
           'CO_MAT', '757 Ô «Chọn em»: danh sách em của buổi kèm điểm danh hiện tại');
-select is(pg_temp.err($$select app.teacher_create_ticket(jsonb_build_object('category_code', 'GV_11_02', 'class_id', pg_temp.c('p'), 'session_id', pg_temp.s('p', 1),
-            'student_id', pg_temp.st(2), 'title', 'Xin sửa', 'description', 'x'))$$), 'HMT_THIEU_THONG_TIN', '757 Chặn: ticket sửa sau Done phải chọn lý do');
 select is(pg_temp.err($$select pg_temp.mk2(pg_temp.st(2), 'KHONG_CO_MA_NAY')$$), 'HMT_DANH_MUC_KHONG_CO', '757 Chặn: lý do ngoài danh mục');
 select pg_temp.sudo($$update app.catalog_item set is_active = false where catalog_code = 'SESSION_EDIT_REASON' and code = 'KHAC'$$);
 select is(pg_temp.err($$select pg_temp.mk2(pg_temp.st(2), 'KHAC')$$), 'HMT_DANH_MUC_KHONG_CO', '757 Chặn AS-06: lý do đã Ngừng không chọn được');
@@ -311,6 +309,10 @@ select is((select s -> 'open_targets' from jsonb_array_elements(pg_temp.eo(pg_te
           '["NHAN_XET"]'::jsonb, '757 Em đang có yêu cầu mở thì hộp thoại biết loại sửa đó (mỗi em mỗi loại một yêu cầu mở)');
 select is((select r ->> 'reason_name' from jsonb_array_elements(app.session_edit_requests(pg_temp.s('p', 1))) r where (r ->> 'ticket_id')::uuid = pg_temp.t('nx5')),
           'Nhập nhầm em', '757 Danh sách yêu cầu sửa của buổi trả tên lý do');
+insert into tk select 'dd6', (app.teacher_create_ticket(jsonb_build_object('category_code', 'GV_11_01', 'class_id', pg_temp.c('p'), 'session_id', pg_temp.s('p', 1),
+  'student_id', pg_temp.st(2), 'title', 'Xin sửa', 'description', 'Em có mặt, chấm nhầm')) ->> 'id')::uuid;
+select is((select coalesce(reason_code, 'trống') || ' · ' || status_code from app.session_edit_request where ticket_id = pg_temp.t('dd6')), 'trống · CHO_DUYET',
+          '757 Form GV-14 (755) chưa có ô Lý do: vẫn gửi được, lý do danh mục để trống');
 
 -- ================= (f) Migration 757: «Báo vận hành» khi tới giờ học mà danh sách chưa chốt (GV2-01 v10, Chat chốt 30/11 16:00) =================
 -- Buổi 3 của lớp p: Nháp (chưa chốt danh sách), ngày đã qua. Buổi 2 Đã chốt, buổi 1 Done.

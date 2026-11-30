@@ -2,19 +2,20 @@
 -- «Gửi ticket sửa nhận xét hoặc điểm danh» (GV2-01_hop_thoai_ticket) và «Báo vận hành» (GV2-01_hop_thoai_bao_van_hanh). Code E dựng giao diện sau.
 -- Anh Trường chốt 30/11 16:05 (thư Chat): báo vận hành KHÔNG giao riêng một đội; CSKH, Quản lý cơ sở, Admin đều thấy trong phạm vi cơ sở, ai nhận thì giao cho mình.
 -- Luật: R-V2-21 (sau Done giáo viên không tự sửa, gửi ticket), BA Cổng GV 7.6, 11; R-GV-08 (chỉ giáo viên, trợ giảng của buổi); AS-06 (danh mục không xoá).
+-- Phụ thuộc: migration 755 (Code C, #969) phải vào trước (cột app.ticket.session_id, bản teacher_create_ticket, teacher_ticket_options).
 -- Làm gì:
 --   1. Danh mục mở SESSION_EDIT_REASON (ô «Lý do» của hộp thoại): 4 mục đúng khung laptop; Admin thêm, đổi tên, thứ tự, Ngừng ở màn Danh mục.
 --   2. app.session_edit_request thêm reason_code (mã lý do danh mục); yêu cầu cũ để trống. Cột reason (mô tả giáo viên ghi) giữ nguyên nghĩa.
 --   3. app.teacher_session_edit_options(buổi): hai nhóm con có edit_target (Sửa nhận xét, Sửa điểm danh), danh sách lý do, danh sách em của buổi
---      kèm loại sửa đang mở; giao diện không viết cứng mã nhóm con. Form tạo ticket GV-14 (app.teacher_ticket_options) vẫn ẩn hai nhóm con này.
---   4. app.teacher_create_ticket: nhóm con có edit_target bắt buộc reason_code (đang dùng trong danh mục).
+--      kèm loại sửa đang mở; giao diện không viết cứng mã nhóm con.
+--   4. app.teacher_create_ticket (chép bản 755): nhóm con có edit_target nhận reason_code (đang dùng trong danh mục); không bắt buộc ở DB.
 --   5. app.session_edit_requests: trả thêm mã, tên lý do, mô tả.
 --   6. «Báo vận hành» (buổi Nháp, tới giờ học, danh sách chưa chốt): TÁI DÙNG ticket giáo viên, nhóm con mới GV_10_07 «Báo vận hành» (nhóm Buổi học),
 --      mức Cao, KHÔNG gán đội (CSKH, Quản lý cơ sở, Admin thấy theo phạm vi Ticket · Xem; ai nhận thì app.assign_ticket cho mình với đội của mình;
 --      không thêm đội mới), hạn xử lý đọc tham số ops_report_resolve_hours (mặc định 1 giờ, ghi đè theo cơ sở, QT-09).
---      Ticket gắn buổi (cột mới app.ticket.session_id); mỗi buổi một báo vận hành đang mở, gửi lần hai trả báo đã có. Hiện ở Hỗ trợ/Ticket;
+--      Ticket gắn buổi (cột app.ticket.session_id của migration 755); mỗi buổi một báo vận hành đang mở, gửi lần hai trả báo đã có. Hiện ở Hỗ trợ/Ticket;
 --      «Việc của tôi» làm sau (Chat giao thẻ). Form tạo ticket GV-14 ẩn nhóm con này (cần buổi).
--- Chỉ mục: ticket_session_idx (khoá ngoại session_id), ticket_ops_report_open_uidx (chống trùng báo vận hành đang mở). Phần (a) không thêm
+-- Chỉ mục: ticket_ops_report_open_uidx (chống trùng báo vận hành đang mở; khoá ngoại session_id đã có ticket_session_idx của 755). Phần (a) không thêm
 --   (đọc theo session_attendance (session_id), session_edit_request_session_idx; danh mục theo unique (catalog_code, code)).
 select set_config('hmt.migration', 'on', false);
 
@@ -93,10 +94,10 @@ revoke execute on function app.teacher_session_edit_options(uuid) from public, a
 grant execute on function app.teacher_session_edit_options(uuid) to authenticated;
 
 -- ---------------------------------------------------------------------------
--- 4. Tạo ticket: nhóm con sửa sau Done bắt buộc lý do danh mục
+-- 4. Tạo ticket: nhóm con sửa sau Done nhận lý do danh mục
 -- ---------------------------------------------------------------------------
--- app.teacher_create_ticket: chép bản 20261129000729, thêm (757): nhóm con có edit_target bắt buộc reason_code đang dùng
--- trong danh mục SESSION_EDIT_REASON; lưu vào yêu cầu sửa. Quyền, các luật khác giữ nguyên.
+-- app.teacher_create_ticket: chép bản 20261130000755 (Code C, ô Buổi), thêm (757): nhóm con có edit_target nhận reason_code (danh mục
+-- SESSION_EDIT_REASON, đang dùng), lưu vào yêu cầu sửa. Không bắt buộc ở DB vì form GV-14 (755) chưa có ô Lý do; hộp thoại GV2-01 bắt buộc.
 create or replace function app.teacher_create_ticket(p_data jsonb)
 returns jsonb
 language plpgsql
@@ -127,8 +128,13 @@ begin
                                               where ec.class_id = k.id and ec.end_date is null and e.student_id = v_student) then
       perform app.raise_error('HMT_EM_KHONG_TRONG_LOP', 'Học sinh này không đang học trong lớp đã chọn.');
     end if;
-  elsif v_student is not null then
-    perform app.raise_error('HMT_THIEU_THONG_TIN', 'Chọn lớp trước khi chọn học sinh.');
+  elsif v_student is not null or v_session is not null then
+    perform app.raise_error('HMT_THIEU_THONG_TIN', 'Chọn lớp trước khi chọn buổi hoặc học sinh.');
+  end if;
+  -- Luật C-30-23 (ô Buổi): buổi phải thuộc lớp đã chọn; buổi Huỷ không gắn được.
+  if v_session is not null and not exists (select from app.class_session s where s.id = v_session and s.class_id = k.id
+                                                                            and s.status_code in ('NHAP', 'DA_CHOT', 'DONE')) then
+    perform app.raise_error('HMT_THIEU_THONG_TIN', 'Buổi đã chọn không thuộc lớp này hoặc đã huỷ.');
   end if;
   -- Luật BA 7.6: nhóm con «Sửa điểm danh», «Sửa nhận xét» gắn buổi + học sinh; kiểm trước khi tạo ticket.
   select c.edit_target into v_target from app.ticket_category c
@@ -138,15 +144,17 @@ begin
       perform app.raise_error('HMT_THIEU_THONG_TIN', 'Ticket sửa sau Done cần chọn lớp, buổi và học sinh.');
     end if;
     v_att := app.check_session_edit_target(v_session, v_student, v_class, v_target);
-    -- 757: ô «Lý do» bắt buộc, chọn từ danh mục (khung GV2-01_hop_thoai_ticket).
-    if v_reason_code is null then
-      perform app.raise_error('HMT_THIEU_THONG_TIN', 'Chọn lý do sửa.');
+    -- 757: lý do chọn từ danh mục SESSION_EDIT_REASON (hộp thoại GV2-01 bắt buộc ở giao diện; form GV-14 của 755 chưa có ô này nên không bắt buộc ở DB).
+    if v_reason_code is not null then
+      perform app.assert_catalog_code_active('SESSION_EDIT_REASON', v_reason_code);
     end if;
-    perform app.assert_catalog_code_active('SESSION_EDIT_REASON', v_reason_code);
   end if;
   -- Ticket thuộc cơ sở của lớp (Admin tạo cho lớp cơ sở khác); giáo viên vốn cùng cơ sở nên không đổi.
   v_result := app.create_ticket(p_data || jsonb_build_object('ticket_type', 'GV', 'channel_code', 'GIAO_VIEN_BAO')
     || case when k.id is not null then jsonb_build_object('branch_id', k.branch_id) else '{}'::jsonb end);
+  if v_session is not null then
+    update app.ticket set session_id = v_session where id = (v_result ->> 'id')::uuid;
+  end if;
   if v_target is not null then
     insert into app.session_edit_request (ticket_id, session_id, attendance_id, student_id, branch_id, target, reason, reason_code)
     values ((v_result ->> 'id')::uuid, v_session, v_att, v_student, k.branch_id, v_target, btrim(p_data ->> 'description'), v_reason_code);
@@ -195,21 +203,7 @@ values
    'Giáo viên bấm «Báo vận hành» khi đã tới giờ học mà danh sách học sinh chưa chốt: ticket phải xử lý xong trong bấy nhiêu giờ kể từ lúc gửi.')
 on conflict (key) do nothing;
 
--- Ticket gắn buổi (hiện chỉ báo vận hành dùng). Cột không nhạy cảm: cấp đọc như các cột ticket khác (migration 740 cấp theo cột).
-alter table app.ticket add column session_id uuid references app.class_session (id);
-comment on column app.ticket.session_id is 'Buổi học của ticket «Báo vận hành» (migration 757). Ticket khác để trống.';
-grant select (session_id) on app.ticket to authenticated;
--- app.ticket_rows_redacted: chép bản 20261130000740, chỉ thêm t.session_id ở cuối (dòng dựng lại phải đủ cột của app.ticket theo thứ tự).
-create or replace function app.ticket_rows_redacted()
-returns setof app.ticket
-language sql
-stable
-set search_path = ''
-as $$
-  select (t.id, t.code, t.ticket_type, t.branch_id, t.title, t.description, t.channel_code, t.category_code, t.priority_code, t.status_code, t.team_code, t.assignee_id, t.parent_id, t.sender_user_id, t.student_id, t.class_id, t.enrollment_id, null::uuid, t.related_ticket_id, null::smallint, t.resolution, t.cancel_reason, t.response_due_at, t.resolve_due_at, t.first_response_at, t.resolved_at, t.closed_at, t.paused_at, t.created_at, t.created_by, t.updated_at, t.updated_by, t.complaint_date, null::text, null::text, null::text, t.escalation_level, t.escalated_at, t.escalated_by, t.is_demo, t.session_id)::app.ticket from app.ticket t;
-$$;
--- Chỉ mục (lý do): khoá ngoại session_id.
-create index ticket_session_idx on app.ticket (session_id) where session_id is not null;
+-- Ticket gắn buổi bằng cột app.ticket.session_id của migration 755 (Code C; đã có chỉ mục khoá ngoại, quyền đọc cột, ticket_rows_redacted).
 -- Luật chống trùng (Chat chốt 30/11): mỗi buổi chỉ một báo vận hành đang mở.
 create unique index ticket_ops_report_open_uidx on app.ticket (session_id)
   where category_code = 'GV_10_07' and status_code in ('MOI', 'DA_GIAO', 'DANG_XU_LY', 'CHO_THONG_TIN');
@@ -277,7 +271,7 @@ $$;
 revoke execute on function app.teacher_report_session_ops(uuid, text) from public, anon, authenticated;
 grant execute on function app.teacher_report_session_ops(uuid, text) to authenticated;
 
--- app.teacher_ticket_options: chép bản 20261129000729, thêm (757): ẩn nhóm con GV_10_07 «Báo vận hành» (gửi từ màn Buổi dạy).
+-- app.teacher_ticket_options: chép bản 20261130000755 (Code C), thêm (757): ẩn nhóm con GV_10_07 «Báo vận hành» (gửi từ màn Buổi dạy).
 create or replace function app.teacher_ticket_options()
 returns jsonb
 language plpgsql
@@ -296,12 +290,11 @@ begin
   return jsonb_build_object(
     'categories', coalesce((select jsonb_agg(jsonb_build_object(
         'code', c.code, 'name', c.name, 'group_code', g.code, 'group_name', g.name, 'nature_code', c.nature_code,
-        'requires_student', c.requires_student, 'requires_class', c.requires_class) order by g.sort_order, c.sort_order)
+        'requires_student', c.requires_student, 'requires_class', c.requires_class,
+        'default_priority', c.default_priority, 'edit_target', c.edit_target) order by g.sort_order, c.sort_order)
       from app.ticket_category c join app.ticket_category g on g.code = c.parent_code
      where c.kind = 'SUBGROUP' and c.ticket_type = 'GV' and c.is_active and g.is_active
-       -- Tạm ẩn nhóm con sửa sau Done cho tới khi form có ô Buổi.
-       and c.edit_target is null
-       -- 757: «Báo vận hành» chỉ gửi từ màn Buổi dạy (cần buổi), không hiện ở form GV-14.
+       -- 757: «Báo vận hành» chỉ gửi từ màn Buổi dạy (buổi Nháp, tới giờ), không hiện ở form GV-14.
        and c.code <> 'GV_10_07'), '[]'::jsonb),
     'classes', coalesce((select jsonb_agg(jsonb_build_object(
         'id', k.id, 'code', k.code,

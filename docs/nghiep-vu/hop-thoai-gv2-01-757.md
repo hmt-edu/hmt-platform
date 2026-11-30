@@ -4,14 +4,14 @@ Nguồn: canvas GV2 v10 (khung `GV2-01_hop_thoai_ticket`, `GV2-01_hop_thoai_bao_
 
 ## 1. «Gửi ticket sửa nhận xét hoặc điểm danh» (buổi đã Done)
 
-- Ô «Loại sửa»: hai nhóm con có `edit_target` (Sửa nhận xét `GV_11_02`, Sửa điểm danh `GV_11_01`) lấy từ máy chủ, giao diện không viết cứng mã. Form tạo ticket GV-14 vẫn ẩn hai nhóm con này (cần buổi).
-- Ô «Lý do»: danh mục mở `SESSION_EDIT_REASON` (Admin thêm, đổi tên, thứ tự, Ngừng ở màn Danh mục), dùng chung cho hai loại sửa. Bắt buộc.
+- Ô «Loại sửa»: hai nhóm con có `edit_target` (Sửa nhận xét `GV_11_02`, Sửa điểm danh `GV_11_01`) lấy từ máy chủ, giao diện không viết cứng mã.
+- Ô «Lý do»: danh mục mở `SESSION_EDIT_REASON` (Admin thêm, đổi tên, thứ tự, Ngừng ở màn Danh mục), dùng chung cho hai loại sửa. Hộp thoại bắt buộc ở giao diện; DB không bắt buộc vì form tạo ticket GV-14 (migration 755, Code C) cũng gửi được nhóm con sửa sau Done mà chưa có ô này.
 - Ô «Nội dung cần sửa»: mô tả ticket; vẫn chụp vào `session_edit_request.reason` và nhật ký sửa như migration 729.
 
 | Hàm | Ai gọi | Làm gì | Lỗi |
 |---|---|---|---|
 | `app.teacher_session_edit_options(buổi)` | Giáo viên, trợ giảng của buổi (R-GV-08) | Trả `{categories: [{code, name, edit_target}], reasons: [{code, name}], students: [{id, name, status_code, open_targets}]}`. `open_targets`: loại sửa em đang có yêu cầu mở (mỗi em mỗi loại chỉ một). Buổi phải Done (R-V2-21). | `HMT_KHONG_TIM_THAY`, `HMT_KHONG_CO_QUYEN`, `HMT_BUOI_CHUA_DONE`, phân hệ Aftersale chưa bật |
-| `app.teacher_create_ticket(dữ liệu)` (thêm) | Như cũ | Nhóm con có `edit_target` bắt buộc `reason_code` đang dùng trong `SESSION_EDIT_REASON`; lưu vào `session_edit_request.reason_code`. Các luật khác giữ nguyên. | thêm `HMT_THIEU_THONG_TIN` (chưa chọn lý do), `HMT_DANH_MUC_KHONG_CO` (lý do không có hoặc đã Ngừng) |
+| `app.teacher_create_ticket(dữ liệu)` (chép bản 755, thêm) | Như cũ | Nhóm con có `edit_target` nhận `reason_code` (có gửi thì phải đang dùng trong `SESSION_EDIT_REASON`); lưu vào `session_edit_request.reason_code`. Các luật khác giữ nguyên. | thêm `HMT_DANH_MUC_KHONG_CO` (lý do không có hoặc đã Ngừng) |
 | `app.session_edit_requests(buổi)` (thêm) | Như cũ | Trả thêm `reason_code`, `reason_name`, `reason` (mô tả). Yêu cầu tạo trước 757 có `reason_code` trống. | Như cũ |
 
 ## 2. «Báo vận hành» (buổi Nháp, tới giờ học, danh sách chưa chốt)
@@ -23,7 +23,7 @@ Tái dùng ticket giáo viên, không thêm bảng. Luật Chat chốt 30/11 16:
 3. Hạn xử lý = lúc gửi + tham số `ops_report_resolve_hours` (mặc định 1 giờ, QT-09, ghi đè theo cơ sở của buổi). Hạn phản hồi không muộn hơn hạn xử lý.
 4. Chống trùng: mỗi buổi một báo vận hành đang mở (Mới, Đã giao, Đang xử lý, Chờ thông tin); gửi lần hai trả báo đã có (`existing = true`). Báo đã xử lý, đóng hoặc huỷ thì gửi được báo mới. Chỉ mục duy nhất `ticket_ops_report_open_uidx` giữ luật khi hai lần bấm cùng lúc.
 
-Ticket gắn buổi bằng cột mới `app.ticket.session_id` (ticket khác để trống). Nội dung điền sẵn «Đã tới giờ học, danh sách học sinh chưa chốt», thêm dòng «Ghi chú thêm: …» nếu giáo viên ghi. Tiêu đề «Báo vận hành · <mã lớp> · Buổi <số>».
+Ticket gắn buổi bằng cột `app.ticket.session_id` (migration 755 của Code C thêm cho ô «Buổi»; 757 chỉ thêm chỉ mục duy nhất chống trùng). Nội dung điền sẵn «Đã tới giờ học, danh sách học sinh chưa chốt», thêm dòng «Ghi chú thêm: …» nếu giáo viên ghi. Tiêu đề «Báo vận hành · <mã lớp> · Buổi <số>».
 
 | Hàm | Ai gọi | Làm gì | Lỗi |
 |---|---|---|---|
