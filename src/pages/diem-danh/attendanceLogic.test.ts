@@ -131,6 +131,10 @@ describe('thanh công cụ K03 → bộ lọc máy chủ', () => {
       group: ['date', 'class'],
     });
   });
+  it('ô tìm gửi khoá q (bỏ khoảng trắng hai đầu), trống thì không gửi', () => {
+    expect(attendanceFilters({ ...base, search: '  em a ' }, today).q).toBe('em a');
+    expect(attendanceFilters({ ...base, search: '   ' }, today).q).toBeUndefined();
+  });
   it('«Tất cả thời gian» coi là hôm nay (máy chủ giới hạn số ngày)', () => {
     expect(attendanceFilters({ ...base, datePreset: '' }, today)).toMatchObject({
       from: today,
