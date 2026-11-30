@@ -10,11 +10,22 @@ import { Button, ButtonLink } from '../../ui/Button';
 import { Tag } from '../../ui/Data';
 import { FormDialog } from '../../ui/Dialogs';
 import { Alert, Spinner, StateView } from '../../ui/Feedback';
-import { TextAreaField } from '../../ui/Field';
+import { INPUT_CLASS, TextAreaField } from '../../ui/Field';
+import { StickyActionBar } from '../../ui/StickyActionBar';
+import { useMedia } from '../../ui/useMedia';
 import { useToast } from '../../ui/toastContext';
 import { GvForbidden } from './GvForbidden';
 import { isForbidden } from './forbidden';
-import { categoryPath, natureText, statusName, type TicketDetail } from './ticketLogic';
+import { StageBar } from '../../ui/Stage';
+import {
+  TICKET_STAGE_CODES,
+  categoryPath,
+  natureText,
+  sessionLabel,
+  statusName,
+  ticketStageCurrent,
+  type TicketDetail,
+} from './ticketLogic';
 import { useTicketPriorityNames } from './useTicketPriorities';
 
 const MUTED = <span className="text-fg-muted">—</span>;
@@ -28,6 +39,8 @@ export function TeacherTicketDetailPage() {
   const [reply, setReply] = useState('');
   const [reopening, setReopening] = useState(false);
   const [reason, setReason] = useState('');
+  // Dưới ngưỡng laptop: ô phản hồi dính đáy (khung GV2-06_dt_chi_tiet).
+  const phone = useMedia('(max-width: 1023px)');
   const query = useQuery({
     queryKey: ['gv-ticket', ticketId],
     retry: false,
@@ -78,7 +91,14 @@ export function TeacherTicketDetailPage() {
             ? 'Không mở được yêu cầu này'
             : 'Không tải được yêu cầu'
         }
-        actions={<ButtonLink to="/gv/ho-tro">Về Hỗ trợ</ButtonLink>}
+        actions={
+          <>
+            {error.code !== 'HMT_KHONG_TIM_THAY' && (
+              <Button onClick={() => void query.refetch()}>Thử lại</Button>
+            )}
+            <ButtonLink to="/gv/ho-tro">Về Hỗ trợ</ButtonLink>
+          </>
+        }
       >
         {error.code === 'HMT_KHONG_TIM_THAY'
           ? 'Thầy cô chỉ mở được yêu cầu mình tạo hoặc được giao. Yêu cầu do người khác tạo trên lớp của thầy cô chỉ xem tóm tắt ở danh sách.'
@@ -86,11 +106,13 @@ export function TeacherTicketDetailPage() {
       </StateView>
     );
   }
-  const { ticket: t, events, viewer } = query.data;
+  const { ticket: t, events, viewer, session } = query.data;
   const path = categoryPath(t);
   const info: [string, ReactNode][] = [
     ['Nhóm', path ?? MUTED],
     ['Lớp', t.class_code ?? MUTED],
+    // Khung GV2-06_chi_tiet_ticket: dòng «Buổi» khi yêu cầu gắn buổi.
+    ...(session ? ([['Buổi', sessionLabel(session)]] as [string, ReactNode][]) : []),
     ['Học sinh', t.student_name ?? MUTED],
     ['Người tạo', viewer.created_by_name ?? MUTED],
     ['Người phụ trách', t.assignee_name ?? MUTED],
@@ -122,6 +144,14 @@ export function TeacherTicketDetailPage() {
         </div>
       </header>
 
+      {/* Thanh 5 bước chỉ để xem (đổi trạng thái do người xử lý ở CRM), dưới là chú thích nhánh phụ. */}
+      <StageBar
+        label="Trạng thái yêu cầu"
+        steps={TICKET_STAGE_CODES.map((code) => ({ code, label: statusName(code) }))}
+        current={ticketStageCurrent(t.status_code)}
+        showCode={false}
+        readOnly
+      />
       <p className="text-caption text-fg-muted">
         Nhánh phụ: Đang xử lý ⇄ Chờ thông tin, qua lại nhiều lần: người xử lý cần thêm thông tin thì
         chuyển Chờ thông tin, giáo viên trả lời thì quay về Đang xử lý. Mới, Đã giao hoặc Đang xử lý
@@ -167,96 +197,138 @@ export function TeacherTicketDetailPage() {
         ))}
       </dl>
 
-      <section
-        aria-labelledby="ticket-desc"
-        className="rounded-lg border border-border bg-surface p-4"
-      >
-        <h2 id="ticket-desc" className="text-h4">
-          Mô tả
-        </h2>
-        <p className="whitespace-pre-line">{t.description ?? '—'}</p>
-        {t.resolution && (
-          <>
-            <h3 className="mt-3 text-label text-fg-muted">Kết quả xử lý</h3>
-            <p className="whitespace-pre-line">{t.resolution}</p>
-          </>
-        )}
-        {t.cancel_reason && (
-          <>
-            <h3 className="mt-3 text-label text-fg-muted">Lý do huỷ</h3>
-            <p className="whitespace-pre-line">{t.cancel_reason}</p>
-          </>
-        )}
-      </section>
-
-      <section
-        aria-labelledby="ticket-talk"
-        className="flex flex-col gap-3 rounded-lg border border-border bg-surface p-4"
-      >
-        <h2 id="ticket-talk" className="text-h4">
-          Trao đổi
-        </h2>
-        <ol aria-label="Lịch sử trao đổi" className="flex flex-col gap-3">
-          {events.map((e) =>
-            e.event_type === 'DOI_TRANG_THAI' ? (
-              <li key={e.id} className="text-caption text-fg-muted">
-                {formatDateTime(e.created_at)} · Trạng thái:{' '}
-                {e.from_status ? statusName(e.from_status) : '—'} →{' '}
-                {e.to_status ? statusName(e.to_status) : '—'}
-              </li>
-            ) : e.event_type === 'TAO' ? (
-              <li key={e.id} className="text-caption text-fg-muted">
-                {formatDateTime(e.created_at)} · Tạo yêu cầu
-                {e.created_by_name ? ` · ${e.created_by_name}` : ''}
-              </li>
-            ) : e.note ? (
-              <li key={e.id} className="rounded-control border border-border p-3">
-                <p className="text-caption text-fg-muted">
-                  {e.created_by_name ?? '—'} · {formatDateTime(e.created_at)}
-                </p>
-                <p className="whitespace-pre-line">{e.note}</p>
-              </li>
-            ) : null,
+      {/* GV2-06_chi_tiet_ticket: laptop hai cột (Trao đổi 2/3 bên trái; Mô tả, Liên kết 1/3 bên phải).
+          Thứ tự trong trang giữ Mô tả → Trao đổi → Liên kết cho điện thoại (ảnh v8: Liên kết sau Trao đổi). */}
+      <div className="grid gap-4 lg:grid-cols-[minmax(0,2fr)_minmax(0,1fr)] lg:grid-rows-[auto_1fr]">
+        <section
+          aria-labelledby="ticket-desc"
+          className="rounded-lg border border-border bg-surface p-4 lg:col-start-2 lg:row-start-1"
+        >
+          <h2 id="ticket-desc" className="text-h4">
+            Mô tả
+          </h2>
+          <p className="whitespace-pre-line">{t.description ?? '—'}</p>
+          {t.resolution && (
+            <>
+              <h3 className="mt-3 text-label text-fg-muted">Kết quả xử lý</h3>
+              <p className="whitespace-pre-line">{t.resolution}</p>
+            </>
           )}
-        </ol>
-        <p className="text-caption text-fg-muted">
-          Ghi chú nội bộ của người xử lý không hiển thị cho giáo viên.
-        </p>
-        {viewer.can_reply && (
-          <div className="flex flex-col gap-2">
-            <TextAreaField
-              label="Phản hồi"
-              rows={3}
-              value={reply}
-              onChange={(ev) => setReply(ev.target.value)}
-              error={send.isError ? errorOf(send.error).message : null}
-            />
-            <div>
+          {t.cancel_reason && (
+            <>
+              <h3 className="mt-3 text-label text-fg-muted">Lý do huỷ</h3>
+              <p className="whitespace-pre-line">{t.cancel_reason}</p>
+            </>
+          )}
+        </section>
+
+        <section
+          aria-labelledby="ticket-talk"
+          className="flex flex-col gap-3 rounded-lg border border-border bg-surface p-4 lg:col-start-1 lg:row-span-2 lg:row-start-1"
+        >
+          <h2 id="ticket-talk" className="text-h4">
+            Trao đổi
+          </h2>
+          <ol aria-label="Lịch sử trao đổi" className="flex flex-col gap-3">
+            {events.map((e) =>
+              e.event_type === 'DOI_TRANG_THAI' ? (
+                <li key={e.id} className="text-caption text-fg-muted">
+                  {formatDateTime(e.created_at)} · Trạng thái:{' '}
+                  {e.from_status ? statusName(e.from_status) : '—'} →{' '}
+                  {e.to_status ? statusName(e.to_status) : '—'}
+                </li>
+              ) : e.event_type === 'TAO' ? (
+                <li key={e.id} className="text-caption text-fg-muted">
+                  {formatDateTime(e.created_at)} · Tạo yêu cầu
+                  {e.created_by_name ? ` · ${e.created_by_name}` : ''}
+                </li>
+              ) : e.note ? (
+                <li key={e.id} className="rounded-control border border-border p-3">
+                  <p className="text-caption text-fg-muted">
+                    {e.created_by_name ?? '—'} · {formatDateTime(e.created_at)}
+                  </p>
+                  <p className="whitespace-pre-line">{e.note}</p>
+                </li>
+              ) : null,
+            )}
+          </ol>
+          <p className="text-caption text-fg-muted">
+            Ghi chú nội bộ của người xử lý không hiển thị cho giáo viên.
+          </p>
+          {viewer.can_reply && !phone && (
+            <div className="flex flex-col gap-2">
+              <TextAreaField
+                label="Phản hồi"
+                rows={3}
+                value={reply}
+                onChange={(ev) => setReply(ev.target.value)}
+                error={send.isError ? errorOf(send.error).message : null}
+              />
+              <div>
+                <Button
+                  variant={viewer.can_confirm ? 'secondary' : 'primary'}
+                  loading={send.isPending}
+                  disabled={busy || reply.trim() === ''}
+                  onClick={() => send.mutate()}
+                >
+                  Gửi phản hồi
+                </Button>
+              </div>
+            </div>
+          )}
+        </section>
+
+        {t.class_code && (
+          <section
+            aria-labelledby="ticket-link"
+            className="rounded-lg border border-border bg-surface p-4 lg:col-start-2 lg:row-start-2 lg:self-start"
+          >
+            <h2 id="ticket-link" className="text-h4">
+              Liên kết
+            </h2>
+            {/* Khung 390 GV2-06_dt_chi_tiet: nhãn trên, giá trị dưới. */}
+            <dl className="flex flex-col gap-2">
+              <div>
+                <dt className="text-caption text-fg-muted">Lớp</dt>
+                <dd className="font-semibold">{t.class_code}</dd>
+              </div>
+              {session && (
+                <div>
+                  <dt className="text-caption text-fg-muted">Buổi</dt>
+                  <dd className="font-semibold">{sessionLabel(session)}</dd>
+                </div>
+              )}
+            </dl>
+          </section>
+        )}
+      </div>
+
+      {/* GV2-06_dt_chi_tiet: điện thoại có ô phản hồi một dòng dính đáy, nút gửi là biểu tượng (nút ảnh chờ R2, chưa hiện). */}
+      {viewer.can_reply && phone && (
+        <StickyActionBar>
+          <div className="flex w-full flex-col gap-1">
+            {send.isError && <Alert tone="danger">{errorOf(send.error).message}</Alert>}
+            <div className="flex w-full items-center gap-2">
+              <input
+                aria-label="Phản hồi"
+                placeholder="Viết phản hồi…"
+                className={INPUT_CLASS}
+                value={reply}
+                onChange={(ev) => setReply(ev.target.value)}
+              />
               <Button
-                variant={viewer.can_confirm ? 'secondary' : 'primary'}
+                variant="primary"
+                icon="send"
                 loading={send.isPending}
                 disabled={busy || reply.trim() === ''}
                 onClick={() => send.mutate()}
               >
-                Gửi phản hồi
+                <span className="sr-only">Gửi phản hồi</span>
               </Button>
             </div>
           </div>
-        )}
-      </section>
-
-      {t.class_code && (
-        <section
-          aria-labelledby="ticket-link"
-          className="rounded-lg border border-border bg-surface p-4"
-        >
-          <h2 id="ticket-link" className="text-h4">
-            Liên kết
-          </h2>
-          <p>Lớp: {t.class_code}</p>
-        </section>
+        </StickyActionBar>
       )}
-
       {reopening && (
         <FormDialog
           open

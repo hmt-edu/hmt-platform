@@ -1,4 +1,4 @@
-// GV2-05 Hồ sơ học sinh (đợt 1: Tổng quan, Chuyên cần, Lời nhắn): hàm thuần cho bộ lọc thời gian, đếm trạng thái điểm danh và lọc lời nhắn đã xuất.
+// GV2-05 Hồ sơ học sinh (Tổng quan, Chuyên cần, Lời nhắn): hàm thuần cho bộ lọc thời gian, danh sách vắng, đi muộn và bản đồ buổi.
 // Tỷ lệ chuyên cần (R-GV-26), BTVN (R-GV-12) và điểm nhận xét do máy chủ tính (app.teacher_class_student_stats); không tính lại ở đây.
 import type { ProfileSession } from './studentProfileLogic';
 
@@ -41,6 +41,12 @@ export function rangeOptions(scope: ProfileSession[]): Range[] {
   return out;
 }
 
+/** Khoảng «Chọn ngày»: ngày yyyy-mm-dd trên đường dẫn; ô để trống là không chặn đầu đó. */
+export function customRange(from: string | null, to: string | null): Range {
+  const day = (v: string | null) => (v && /^\d{4}-\d{2}-\d{2}$/.test(v) ? v : null);
+  return { key: 'custom', label: 'Chọn ngày', from: day(from), to: day(to) };
+}
+
 export function inRange(sessions: ProfileSession[], range: Pick<Range, 'from' | 'to'>) {
   return sessions.filter(
     (s) =>
@@ -49,27 +55,11 @@ export function inRange(sessions: ProfileSession[], range: Pick<Range, 'from' | 
   );
 }
 
-/** Các buổi có một trạng thái điểm danh, cũ trước. */
-export function sessionsWith(sessions: ProfileSession[], code: string): ProfileSession[] {
-  return sessions.filter((s) => s.attendance_code === code).reverse();
-}
-
-/** "Buổi 3, 11"; không có buổi nào thì «—». */
-export function sessionNumbers(sessions: ProfileSession[]): string {
-  const nos = sessions.flatMap((s) => (s.session_no === null ? [] : [s.session_no]));
-  return nos.length === 0 ? '—' : `Buổi ${nos.join(', ')}`;
-}
-
 /** Buổi vắng và đi muộn, mới trước. */
 export function absentOrLate(sessions: ProfileSession[]): ProfileSession[] {
   return sessions.filter((s) =>
     ['VANG_CO_PHEP', 'VANG_KHONG_PHEP', 'DI_MUON'].includes(s.attendance_code ?? ''),
   );
-}
-
-/** Lời nhắn đã xuất (R-GV-22: máy chủ chỉ trả exported_at khi em đã được xuất phiếu), mới trước. */
-export function exportedMessages(sessions: ProfileSession[]): ProfileSession[] {
-  return sessions.filter((s) => Boolean(s.exported_at));
 }
 
 export type MapCell = { no: number; code: string | null; studied: boolean };

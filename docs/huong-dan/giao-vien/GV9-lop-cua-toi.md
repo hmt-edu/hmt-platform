@@ -8,33 +8,34 @@ portals: [crm, gv]
 priority: P2
 flow: GV9
 screens: [GV-10, GV-11, GV-13]
-checked: 2026-11-24
+checked: 2026-11-30
 ---
 
 # Lớp của tôi và hồ sơ học sinh
 
 **Làm xong bạn biết:** lớp mình được phân công, danh sách em, lịch sử buổi, và điểm danh, điểm tiêu chí của từng em.
-**Ai làm:** Giáo viên, Trợ giảng. **Màn:** Thanh dưới → «Lớp». **Dùng trên điện thoại.**
+**Ai làm:** Giáo viên, Trợ giảng. **Màn:** Menu «Lớp học». **Dùng trên điện thoại.**
 
 ## Trước khi bắt đầu, kiểm
-- [ ] Thanh dưới có «Lớp».
+- [ ] Menu có mục «Lớp học».
 
 ## Luật cần nhớ (lời thường)
 - Chỉ thấy lớp được phân công cho bạn.
-- Hồ sơ em chỉ gồm điểm danh, điểm nhận xét, BTVN và lời nhắn đã xuất **trong lớp của bạn**. Màn có ba tab «Tổng quan», «Chuyên cần», «Lời nhắn» và ô «Khoảng thời gian».
+- Hồ sơ em chỉ gồm điểm danh, điểm nhận xét, BTVN và lời nhắn đã xuất **trong lớp của bạn**. Màn có sáu tab «Tổng quan», «Chuyên cần», «Nhận xét», «BTVN», «Bài kiểm tra», «Lời nhắn»; tab «Tổng quan» và «Nhận xét» có hàng nút «Khoảng thời gian» (có «Chọn ngày»). Lời nhận xét từng buổi chỉ hiện sau khi xuất phiếu của em.
 - Bạn **không thấy** số điện thoại, phụ huynh hay học phí.
 
 ## Các bước
-1. Bấm «Lớp».
+1. Bấm «Lớp học».
    *Bạn thấy:* màn «Lớp học»: mỗi lớp có tên, mã lớp, môn, khối, cơ sở, lịch cố định, số buổi, sĩ số, chuyên cần của lớp, vai của bạn và trạng thái lớp. Lớp đã kết thúc đang ẩn; mở «Filters», chọn «Hiện cả lớp đã kết thúc» để xem. Ô tìm nhận mã lớp hoặc tên lớp; «Filters» lọc theo trạng thái, môn, khối (mỗi loại một giá trị); «Group By» nhóm theo một trường; «Favorites» lưu bộ lọc hay dùng. Trên máy tính chuyển được sang «Kanban» (chỉ xem).
    [ẢNH: GV9/01]
 2. Bấm một lớp.
-   *Bạn thấy:* thông tin lớp, mục «Học sinh» kèm số em (mỗi em có «Có mặt …/… buổi» và điểm trung bình), nếu nhiều em có nút «Xem thêm … em».
+   *Bạn thấy:* thẻ tên lớp, các ô số bấm được (buổi học, học sinh, BTVN) và các thẻ «Tổng quan», «Học sinh» (kèm số em), «BTVN». Bấm «Học sinh» để xem mỗi em: chuyên cần, tỷ lệ làm BTVN, điểm BTVN, Điểm TB nhận xét, xu hướng, lý do cần chú ý. Bấm «BTVN» để xem tỷ lệ làm BTVN của cả lớp và của từng em, điểm BTVN, cảnh báo bỏ bài.
    [ẢNH: GV9/02]
-3. Kéo xuống để xem «Lịch học», «Lịch sử buổi» (mỗi buổi có nhãn «Cần hoàn tất» hoặc «Hoàn thành»), «Tiến độ khung chương trình» và «BTVN gần đây».
+3. Ở thẻ «Tổng quan», kéo xuống để xem «Thông tin lớp», «Lịch sử buổi» (mỗi buổi có nhãn «Cần hoàn tất» hoặc «Hoàn thành»), «Tiến độ khung chương trình» và «BTVN gần đây».
    [ẢNH: GV9/03]
-4. Bấm «Mở học sinh» ở một em.
-   *Bạn thấy:* tên em, «Chuyên cần», «Điểm tiêu chí trung bình» và từng buổi với điểm tiêu chí.
+4. Ở thẻ «Học sinh», bấm «Hồ sơ» ở một em.
+   *Bạn thấy:* tên em, nút «Tạo yêu cầu về em này» và tab «Tổng quan»: các thẻ «Chuyên cần», «Điểm TB nhận xét», «Làm BTVN», «Điểm kiểm tra TB», «Vắng liên tiếp»; các biểu đồ theo buổi và so tiêu chí với lớp (nét liền là em, nét đứt là trung bình lớp; bấm «Xem số liệu» để đọc bằng bảng); cuối cùng là bảng «Theo buổi».
+   Tab «Chuyên cần» có số buổi đi muộn, vắng và bản đồ buổi học. Tab «Bài kiểm tra» có điểm từng bài, so với lớp. Tab «Lời nhắn» có các lời nhắn đã xuất cho phụ huynh và người xuất.
    [ẢNH: GV9/04]
 
 ## Sau bước này
@@ -48,7 +49,7 @@ checked: 2026-11-24
 ## Lỗi hay gặp
 | Thấy câu gì | Nghĩa là | Làm gì / báo ai |
 |---|---|---|
-| «Bạn chưa được phân công lớp nào» | Chưa có lớp gán cho bạn | Báo CSKH |
+| «Không có lớp đang dạy» | Không có lớp đang dạy gán cho bạn (lớp đã kết thúc đang ẩn) | Mở «Filters», chọn «Hiện cả lớp đã kết thúc»; vẫn không thấy thì báo CSKH |
 | «Lớp chưa có học sinh» | Lớp chưa có em | Chờ CSKH xếp lớp |
 
 ## Hỏi đáp

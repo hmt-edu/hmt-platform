@@ -2,7 +2,7 @@
 import { Button } from '../../ui/Button';
 import { ConfirmDialog } from '../../ui/Dialogs';
 import { Dialog } from '../../ui/Overlays';
-import { otherEditorLabel, type AttendanceStatus } from './attendanceLogic';
+import { effectiveStatus, otherEditorLabel, type AttendanceStatus } from './attendanceLogic';
 import type { AttendanceDraft } from './useAttendanceDraft';
 
 function statusName(statuses: AttendanceStatus[], code: string | null): string {
@@ -18,21 +18,21 @@ export function AttendanceDialogs({
 }) {
   const { absence, conflicts, draft } = attendance;
   const editor = conflicts?.[0]?.marked_by_name ?? 'người khác';
+  const current = statusName(statuses, absence ? effectiveStatus(absence.student, draft) : null);
+  const next = statusName(statuses, absence?.code ?? null);
   return (
     <>
       <ConfirmDialog
         open={absence !== null}
         onOpenChange={(open) => !open && attendance.cancelAbsence()}
-        title="Đổi sang Vắng?"
-        description={
-          <>
-            <b>{absence?.student.full_name}</b>
-            <br />
-            Điểm đã nhập của em này sẽ không được tính. Đổi lại Có mặt thì hiện lại.
-          </>
-        }
-        confirmLabel="Đổi sang Vắng"
-        cancelLabel="Giữ nguyên"
+        title={`Đổi ${absence?.student.full_name ?? ''} sang ${next}?`}
+        summary={[
+          { label: 'Điểm danh hiện tại', value: current },
+          { label: 'Sau khi đổi', value: next },
+        ]}
+        description="Em vắng thì buổi này không cần nhận xét. Điểm đã chấm vẫn được giữ nhưng không tính vào báo cáo và điểm trung bình; đổi lại Có mặt thì hiện lại."
+        confirmLabel={`Đổi sang ${next}`}
+        cancelLabel={`Giữ ${current}`}
         onConfirm={() => attendance.confirmAbsence()}
       />
 

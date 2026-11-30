@@ -1,4 +1,4 @@
-// Thẻ ticket của Kanban CSN-02 (khuôn K04), theo canvas 9189: dòng mã + người xử lý (chữ cái đầu, «?» khi chưa giao), «Loại · Nhóm con», «Học sinh · Mức: …», nhãn hạn.
+// Thẻ ticket của Kanban CSN-02 (khuôn K04), theo canvas 9189: dòng mã + người xử lý (chữ cái đầu, «?» khi chưa giao), «Loại · Nhóm con», «Học sinh · Mức: …», nhãn hạn (không có dòng tiêu đề).
 import { Tag } from '../../ui/Data';
 import { TYPE_LABEL } from './ticketConfig';
 import { assigneeInitials } from './ticketInitials';
@@ -22,7 +22,6 @@ export function TicketCard({
           {assigneeInitials(row.assignee_name)}
         </span>
       </span>
-      <span>{row.title}</span>
       <span className="text-caption text-fg-muted">
         {[TYPE_LABEL[row.ticket_type], row.category_name].filter(Boolean).join(' · ')}
       </span>

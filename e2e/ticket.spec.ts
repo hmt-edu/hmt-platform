@@ -54,8 +54,8 @@ test.beforeAll(async ({}, testInfo) => {
 async function openCreate(page: Page, account: string) {
   await enterAs(page, account);
   await page.goto('/crm/ticket');
-  await expect(page.getByRole('heading', { level: 1, name: 'Ticket' })).toBeVisible();
-  await page.getByRole('button', { name: 'Tạo', exact: true }).click();
+  await expect(page.getByRole('heading', { level: 1, name: 'Tất cả ticket' })).toBeVisible();
+  await page.getByRole('button', { name: 'Tạo ticket', exact: true }).click();
   await expect(page).toHaveURL(/\/crm\/ticket\/moi$/);
 }
 
@@ -98,7 +98,7 @@ test('Chi tiết: thêm ghi chú; Đã xử lý cần kết quả; huỷ cần l
   await (
     isPhone(page)
       ? page
-          .getByRole('list', { name: 'Ticket' })
+          .getByRole('list', { name: 'Tất cả ticket' })
           .getByRole('listitem')
           .filter({ hasText: title })
           .first()
@@ -116,6 +116,13 @@ test('Chi tiết: thêm ghi chú; Đã xử lý cần kết quả; huỷ cần l
   await showAllTimeline(page);
   await expect(page.getByText('Đổi giáo viên giảng lại.')).toBeVisible();
   await expect(page.getByText('Cập nhật phần riêng của khiếu nại.')).toBeVisible();
+  // C-30-31 (CSN03): form sửa: nút Sửa → nhập Phương án → Lưu; dòng thời gian ghi tên ô đã sửa.
+  await page.getByRole('button', { name: 'Sửa', exact: true }).click();
+  await page.getByLabel('Phương án').fill('Đổi lớp cùng môn, giáo viên khác.');
+  await page.getByRole('button', { name: 'Lưu', exact: true }).click();
+  await expect(page.getByText('Đổi lớp cùng môn, giáo viên khác.')).toBeVisible();
+  await showAllTimeline(page);
+  await expect(page.getByText('Sửa phương án.')).toBeVisible();
   // Phân loại lại: đổi mức độ thì hạn tính lại và dòng thời gian ghi «Đổi mức độ».
   await page.getByRole('button', { name: 'Phân loại lại' }).click();
   const dialog = page.getByRole('dialog', { name: 'Phân loại lại ticket' });
@@ -125,10 +132,13 @@ test('Chi tiết: thêm ghi chú; Đã xử lý cần kết quả; huỷ cần l
   await showAllTimeline(page);
   await expect(page.getByText('Đổi mức độ.')).toBeVisible();
   // Huỷ không ghi lý do: nút Huỷ ticket mờ cho tới khi có lý do (canvas CSN-04).
-  await page.getByRole('button', { name: /Đã huỷ/ }).click();
-  await expect(page.getByRole('button', { name: 'Huỷ ticket', exact: true })).toBeDisabled();
-  await page.getByLabel('Lý do huỷ').fill('Phụ huynh rút khiếu nại.');
+  // Huỷ là nhánh khác (không nằm trên thanh trạng thái): mở bằng nút «Huỷ ticket» ở đầu hồ sơ.
+  await expect(page.getByRole('button', { name: /Đã huỷ/ })).toHaveCount(0);
   await page.getByRole('button', { name: 'Huỷ ticket', exact: true }).click();
+  const cancel = page.getByRole('dialog', { name: /Huỷ ticket/ });
+  await expect(cancel.getByRole('button', { name: 'Huỷ ticket', exact: true })).toBeDisabled();
+  await cancel.getByLabel('Lý do huỷ').fill('Phụ huynh rút khiếu nại.');
+  await cancel.getByRole('button', { name: 'Huỷ ticket', exact: true }).click();
   await showAllTimeline(page);
   await expect(page.getByText('Đổi trạng thái: Mới → Đã huỷ.')).toBeVisible();
 });

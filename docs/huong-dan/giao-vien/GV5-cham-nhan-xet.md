@@ -31,6 +31,8 @@ checked: 2026-11-24
 - «Tiêu chí của buổi»: tắt một tiêu chí thì cả lớp ghi «Không áp dụng» cho tiêu chí đó. Chỉ tắt khi buổi không có hoạt động cho tiêu chí; em làm không được thì chấm điểm thấp, không tắt. Phải còn ít nhất một tiêu chí.
 - Không tự lưu: bấm «Lưu» để ghi.
 
+⚠ Buổi đã hết giờ mà đã điểm danh đủ (khớp cột vận hành) và có nội dung buổi thì **tự chuyển Done và khoá nhận xét**, dù chưa chấm. Chấm BTVN và nhận xét trước, nhập nội dung buổi **sau cùng**.
+
 ## Các bước
 1. Ở trang «Buổi dạy», bấm «Mở» ở bước 3. **Lần đầu vào buổi này**, màn ghi «Chưa mở nhận xét của buổi»: bấm nút «Mở nhận xét của buổi» (hệ thống tạo 9 tiêu chí của môn).
    *Bạn thấy:* «Tiến độ nhận xét» và danh sách học sinh có mặt.

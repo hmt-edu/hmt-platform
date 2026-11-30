@@ -11,6 +11,8 @@ export type TicketDraft = {
   description: string;
   studentId: string;
   priority: string;
+  /** Ticket liên kết: đề nghị con tạo từ khiếu nại (CSN03_khieu_nai_co_con, migration 221). */
+  relatedTicketId?: string;
 };
 
 export const EMPTY_TICKET_DRAFT: TicketDraft = {
@@ -58,5 +60,6 @@ export function buildCreatePayload(draft: TicketDraft) {
     parent_id: draft.parentId,
     ...(draft.studentId !== '' && { student_id: draft.studentId }),
     ...(draft.priority !== '' && { priority_code: draft.priority }),
+    ...(draft.relatedTicketId && { related_ticket_id: draft.relatedTicketId }),
   };
 }

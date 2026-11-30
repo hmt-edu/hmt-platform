@@ -8,16 +8,18 @@ import { Link, useNavigate, useSearchParams } from 'react-router';
 import { errorOf, rpc, useDb } from '../../lib/db';
 import { Button } from '../../ui/Button';
 import { Alert, Spinner, StateView } from '../../ui/Feedback';
-import { TextAreaField, TextField } from '../../ui/Field';
+import { Field, TextAreaField, TextField } from '../../ui/Field';
 import { OptionalSelect } from '../../ui/OptionalSelect';
 import { useToast } from '../../ui/toastContext';
 import { StickyActionBar } from '../../ui/StickyActionBar';
+import { Tag } from '../../ui/Data';
 import { formatDateTime } from '../../lib/format';
 import { useTicketPriorityNames } from './useTicketPriorities';
 import type { MySessionsResult } from './todayLogic';
 import {
   groupsOf,
   studentRequiredHint,
+  prefillTitle,
   natureText,
   validateTicket,
   type FormError,
@@ -41,6 +43,8 @@ export function TeacherTicketCreatePage() {
   const [sessionId, setSessionId] = useState(params.get('session_id') ?? '');
   const [studentId, setStudentId] = useState(params.get('student_id') ?? '');
   const prefilled = params.has('class_id');
+  // «Nhờ CSKH liên hệ» (GV2-06_tao_yeu_cau): điền sẵn nhóm con khi danh mục tải xong; không có trong danh mục của giáo viên thì để trống.
+  const [prefillApplied, setPrefillApplied] = useState(false);
   const priorityName = useTicketPriorityNames();
   const [title, setTitle] = useState('');
   const [description, setDescription] = useState('');
@@ -99,6 +103,15 @@ export function TeacherTicketCreatePage() {
   const { classes } = options.data;
   const categories = options.data.categories;
   const groups = groupsOf(categories);
+  const prefillCategory = params.get('nhom_con');
+  if (prefillCategory && !prefillApplied) {
+    setPrefillApplied(true);
+    const found = categories.find((c) => c.code === prefillCategory);
+    if (found) {
+      setGroupCode(found.group_code);
+      setCategoryCode(found.code);
+    }
+  }
   const subgroups = categories.filter((c) => c.group_code === groupCode);
   const category = categories.find((c) => c.code === categoryCode);
   const students = classes.find((k) => k.id === classId)?.students ?? [];
@@ -133,145 +146,211 @@ export function TeacherTicketCreatePage() {
   }
 
   return (
-    <div className="mx-auto flex max-w-2xl flex-col gap-4 p-3">
+    <div className="mx-auto flex max-w-6xl flex-col gap-4 p-3">
       <p className="text-caption text-fg-muted">{back} › Tạo yêu cầu</p>
       <h1 className="text-h2">Tạo yêu cầu</h1>
-      <h2 className="text-h4">Thông tin yêu cầu</h2>
-      {prefilled && (
-        <Alert tone="info" title="Điền sẵn từ màn thầy cô vừa mở.">
-          Lớp, buổi và học sinh lấy từ màn thầy cô vừa mở, vẫn đổi được.
-        </Alert>
-      )}
-      {error !== null && (
-        <Alert tone="danger" title="Chưa tạo được.">
-          {error}
-        </Alert>
-      )}
-      <OptionalSelect
-        label="Nhóm"
-        value={groupCode}
-        onChange={(v) => {
-          setGroupCode(v);
-          setCategoryCode('');
-        }}
-        options={groups.map((g) => ({ value: g.code, label: g.name }))}
-        placeholder="Chọn nhóm"
-        invalid={errors.group !== undefined}
-      />
-      {errors.group && <p className="text-caption text-danger-text">{errors.group}</p>}
-      <OptionalSelect
-        label="Nhóm con"
-        value={categoryCode}
-        onChange={setCategoryCode}
-        options={subgroups.map((c) => ({ value: c.code, label: c.name }))}
-        placeholder="Chọn nhóm con"
-        invalid={errors.category !== undefined}
-      />
-      {errors.category && <p className="text-caption text-danger-text">{errors.category}</p>}
-      <div>
-        <p className="text-body font-semibold">Tính chất</p>
-        <p className="text-body" data-testid="tinh-chat">
-          {natureText(category?.nature_code)}
-        </p>
-        <p className="text-caption text-fg-muted">Tự gắn theo nhóm con, giáo viên không chọn.</p>
+      {/* GV2-06_tao_yeu_cau: laptop hai cột (biểu mẫu 2/3, «Sau khi gửi» 1/3); điện thoại xếp một cột cùng nội dung. */}
+      <div className="grid gap-4 lg:grid-cols-[minmax(0,2fr)_minmax(0,1fr)] lg:items-start">
+        <div className="flex flex-col gap-4">
+          <h2 className="text-h4">Thông tin yêu cầu</h2>
+          {prefilled && (
+            <Alert tone="info" title={prefillTitle(params.get('tu'))}>
+              Lớp và học sinh lấy từ màn thầy cô vừa mở, vẫn đổi được. Tạo từ Lớp, Buổi dạy hoặc
+              Trang chủ cũng điền sẵn theo chỗ đó.
+            </Alert>
+          )}
+          {error !== null && (
+            <Alert tone="danger" title="Chưa tạo được.">
+              {error}
+            </Alert>
+          )}
+          <div className="grid gap-4 sm:grid-cols-2">
+            <Field label="Nhóm" required error={errors.group}>
+              {(field) => (
+                <OptionalSelect
+                  id={field.id}
+                  label="Nhóm"
+                  value={groupCode}
+                  onChange={(v) => {
+                    setGroupCode(v);
+                    setCategoryCode('');
+                  }}
+                  options={groups.map((g) => ({ value: g.code, label: g.name }))}
+                  placeholder="Chọn nhóm"
+                  invalid={errors.group !== undefined}
+                />
+              )}
+            </Field>
+            <Field label="Nhóm con" required error={errors.category}>
+              {(field) => (
+                <OptionalSelect
+                  id={field.id}
+                  label="Nhóm con"
+                  value={categoryCode}
+                  onChange={setCategoryCode}
+                  options={subgroups.map((c) => ({ value: c.code, label: c.name }))}
+                  placeholder={groupCode === '' ? 'Chọn nhóm trước' : 'Chọn nhóm con'}
+                  invalid={errors.category !== undefined}
+                />
+              )}
+            </Field>
+          </div>
+          <div className="grid gap-4 sm:grid-cols-2">
+            <div>
+              <p className="text-body font-semibold">Tính chất</p>
+              {/* Khung GV2-06_tao_yeu_cau (laptop và 390): Tính chất, Mức độ là nhãn như thẻ ở danh sách Hỗ trợ. */}
+              <p className="text-body" data-testid="tinh-chat">
+                {category?.nature_code ? (
+                  <Tag tone="neutral">{natureText(category.nature_code)}</Tag>
+                ) : (
+                  natureText(category?.nature_code)
+                )}
+              </p>
+              <p className="text-caption text-fg-muted">
+                Tự gắn theo nhóm con, giáo viên không chọn.
+              </p>
+            </div>
+            <div>
+              <p className="text-body font-semibold">Mức độ</p>
+              <p className="text-body" data-testid="muc-do">
+                {category?.default_priority ? (
+                  <Tag tone={category.default_priority === 'KHAN' ? 'danger' : 'neutral'}>
+                    {priorityName(category.default_priority)}
+                  </Tag>
+                ) : (
+                  '—'
+                )}
+              </p>
+              <p className="text-caption text-fg-muted">
+                Gắn sẵn theo nhóm con, người xử lý có thể nâng mức.
+              </p>
+            </div>
+          </div>
+          <TextField
+            label="Tiêu đề"
+            required
+            value={title}
+            error={errors.title}
+            onChange={(e) => setTitle(e.target.value)}
+          />
+          <TextAreaField
+            label="Mô tả"
+            required
+            value={description}
+            error={errors.description}
+            help="Mô tả đủ để người xử lý không phải hỏi lại. Không ghi số điện thoại phụ huynh."
+            onChange={(e) => setDescription(e.target.value)}
+          />
+          <div className="grid gap-4 sm:grid-cols-3">
+            <Field label="Lớp" required error={errors.class}>
+              {(field) => (
+                <OptionalSelect
+                  id={field.id}
+                  label="Lớp"
+                  value={classId}
+                  onChange={(v) => {
+                    setClassId(v);
+                    setSessionId('');
+                    setStudentId('');
+                  }}
+                  options={classes.map((k) => ({
+                    value: k.id,
+                    label: k.subject_name ? `${k.subject_name} · ${k.code}` : k.code,
+                  }))}
+                  placeholder="Chọn lớp"
+                  invalid={errors.class !== undefined}
+                />
+              )}
+            </Field>
+            <Field label="Buổi" error={errors.session}>
+              {(field) => (
+                <OptionalSelect
+                  id={field.id}
+                  label="Buổi"
+                  value={sessionId}
+                  onChange={setSessionId}
+                  options={(sessions.data?.rows ?? []).map((s) => ({
+                    value: s.session_id,
+                    label: `${s.session_no ? `Buổi ${s.session_no} · ` : ''}${s.session_date.slice(8, 10)}/${s.session_date.slice(5, 7)}/${s.session_date.slice(0, 4)}`, // allow-number: cắt chuỗi yyyy-mm-dd
+                  }))}
+                  placeholder={classId === '' ? 'Chọn lớp trước' : 'Chọn buổi (không bắt buộc)'}
+                  invalid={errors.session !== undefined}
+                />
+              )}
+            </Field>
+            <div className="flex flex-col gap-1">
+              <Field
+                label="Học sinh"
+                required={category?.requires_student === true}
+                error={errors.student}
+              >
+                {(field) => (
+                  <OptionalSelect
+                    id={field.id}
+                    label="Học sinh"
+                    value={studentId}
+                    onChange={setStudentId}
+                    options={students.map((s) => ({ value: s.id, label: s.name }))}
+                    placeholder={classId === '' ? 'Chọn lớp trước' : 'Chọn học sinh'}
+                    invalid={errors.student !== undefined}
+                  />
+                )}
+              </Field>
+              {studentRequiredHint(categories) && (
+                <p className="text-caption text-fg-muted">{studentRequiredHint(categories)}</p>
+              )}
+            </div>
+          </div>
+          {sessions.isError && (
+            <div className="flex flex-col items-start gap-2">
+              <Alert tone="danger">
+                Chưa tải được danh sách buổi: {errorOf(sessions.error).message}
+              </Alert>
+              <Button onClick={() => void sessions.refetch()}>Thử lại</Button>
+            </div>
+          )}
+        </div>
+        <section
+          aria-labelledby="after-send"
+          className="flex flex-col gap-2 rounded-lg border border-border bg-surface p-4"
+        >
+          <h2 id="after-send" className="text-h4">
+            Sau khi gửi
+          </h2>
+          <dl className="grid grid-cols-1 gap-x-3 gap-y-1 sm:grid-cols-[8rem_1fr]">
+            <dt className="text-fg-muted">Người nhận</dt>
+            <dd>
+              {preview.data?.team_name
+                ? `${preview.data.team_name}${preview.data.branch_name ? ` ${preview.data.branch_name}` : ''}`
+                : '—'}
+            </dd>
+            <dt className="text-fg-muted">Hạn xử lý</dt>
+            <dd>
+              {preview.data?.resolve_due_at
+                ? `${formatDateTime(preview.data.resolve_due_at)} (ví dụ)`
+                : '—'}
+            </dd>
+            <dt className="text-fg-muted">Thông báo</dt>
+            <dd>Chuông khi có trả lời</dd>
+          </dl>
+          <p className="text-caption text-fg-muted">
+            Thầy cô theo dõi ở mục Hỗ trợ. Khi được đánh dấu «Đã xử lý», thầy cô bấm «Xác nhận đã
+            ổn» để người phụ trách đóng yêu cầu.
+          </p>
+        </section>
       </div>
-      <div>
-        <p className="text-body font-semibold">Mức độ</p>
-        <p className="text-body" data-testid="muc-do">
-          {category?.default_priority ? priorityName(category.default_priority) : '—'}
-        </p>
-        <p className="text-caption text-fg-muted">
-          Gắn sẵn theo nhóm con, người xử lý có thể nâng mức.
-        </p>
-      </div>
-      <OptionalSelect
-        label="Lớp"
-        value={classId}
-        onChange={(v) => {
-          setClassId(v);
-          setSessionId('');
-          setStudentId('');
-        }}
-        options={classes.map((k) => ({
-          value: k.id,
-          label: k.subject_name ? `${k.subject_name} · ${k.code}` : k.code,
-        }))}
-        placeholder="Chọn lớp"
-        invalid={errors.class !== undefined}
-      />
-      {errors.class && <p className="text-caption text-danger-text">{errors.class}</p>}
-      <OptionalSelect
-        label="Buổi"
-        value={sessionId}
-        onChange={setSessionId}
-        options={(sessions.data?.rows ?? []).map((s) => ({
-          value: s.session_id,
-          label: `${s.session_no ? `Buổi ${s.session_no} · ` : ''}${s.session_date.slice(8, 10)}/${s.session_date.slice(5, 7)}/${s.session_date.slice(0, 4)}`, // allow-number: cắt chuỗi yyyy-mm-dd
-        }))}
-        placeholder={classId === '' ? 'Chọn lớp trước' : 'Chọn buổi (không bắt buộc)'}
-        invalid={errors.session !== undefined}
-      />
-      {errors.session && <p className="text-caption text-danger-text">{errors.session}</p>}
-      <OptionalSelect
-        label="Học sinh"
-        value={studentId}
-        onChange={setStudentId}
-        options={students.map((s) => ({ value: s.id, label: s.name }))}
-        placeholder={classId === '' ? 'Chọn lớp trước' : 'Chọn học sinh'}
-        invalid={errors.student !== undefined}
-      />
-      {errors.student && <p className="text-caption text-danger-text">{errors.student}</p>}
-      {studentRequiredHint(categories) && (
-        <p className="text-caption text-fg-muted">{studentRequiredHint(categories)}</p>
-      )}
-      <TextField
-        label="Tiêu đề"
-        required
-        value={title}
-        error={errors.title}
-        onChange={(e) => setTitle(e.target.value)}
-      />
-      <TextAreaField
-        label="Mô tả"
-        required
-        value={description}
-        error={errors.description}
-        help="Mô tả đủ để người xử lý không phải hỏi lại. Không ghi số điện thoại phụ huynh."
-        onChange={(e) => setDescription(e.target.value)}
-      />
-      <section
-        aria-labelledby="after-send"
-        className="flex flex-col gap-2 rounded-lg border border-border bg-surface p-4"
-      >
-        <h2 id="after-send" className="text-h4">
-          Sau khi gửi
-        </h2>
-        <dl className="grid grid-cols-[8rem_1fr] gap-x-3 gap-y-1">
-          <dt className="text-fg-muted">Người nhận</dt>
-          <dd>
-            {preview.data?.team_name
-              ? `${preview.data.team_name}${preview.data.branch_name ? ` ${preview.data.branch_name}` : ''}`
-              : '—'}
-          </dd>
-          <dt className="text-fg-muted">Hạn xử lý</dt>
-          <dd>
-            {preview.data?.resolve_due_at
-              ? `${formatDateTime(preview.data.resolve_due_at)} (ví dụ)`
-              : '—'}
-          </dd>
-          <dt className="text-fg-muted">Thông báo</dt>
-          <dd>Chuông khi có trả lời</dd>
-        </dl>
-        <p className="text-caption text-fg-muted">
-          Thầy cô theo dõi ở mục Hỗ trợ. Khi được đánh dấu «Đã xử lý», thầy cô bấm «Xác nhận đã ổn»
-          để người phụ trách đóng yêu cầu.
-        </p>
-      </section>
       <StickyActionBar>
-        <Button variant="text" onClick={() => void navigate('/gv/ho-tro')}>
+        {/* Khung 390: «Huỷ» nút viền, «Gửi yêu cầu» có biểu tượng gửi; hai nút chia đều chiều ngang trên điện thoại. */}
+        <Button className="max-sm:flex-1" onClick={() => void navigate('/gv/ho-tro')}>
           Huỷ
         </Button>
-        <Button variant="primary" loading={create.isPending} onClick={() => void submit()}>
+        <Button
+          variant="primary"
+          icon="send"
+          className="max-sm:flex-1"
+          loading={create.isPending}
+          onClick={() => void submit()}
+        >
           Gửi yêu cầu
         </Button>
       </StickyActionBar>

@@ -2,13 +2,17 @@
 // Ba góc nhìn có sẵn: Tuần này (tuần đang chọn), Việc còn nợ, Chưa xuất báo cáo lớp. Chỉ buổi của mình (R-GV-08).
 import { useState } from 'react';
 import { Link, useNavigate } from 'react-router';
+import { ListScreen } from '../../list/ListScreen';
+import { applyFilters, buildGroupTree } from '../../list/state';
+import type { ColumnDef, ListState } from '../../list/types';
 import { errorOf } from '../../lib/db';
 import { Button } from '../../ui/Button';
 import { cn } from '../../ui/cn';
-import { Table, Tag, type Column } from '../../ui/Data';
-import { Alert, Spinner, StateView } from '../../ui/Feedback';
+import { Tag } from '../../ui/Data';
+import { Alert } from '../../ui/Feedback';
 import { Icon } from '../../ui/icons';
 import { SessionList } from './ScheduleViews';
+import { scheduleListConfig, scheduleSearchText } from './scheduleListFilters';
 import {
   LIST_SCOPES,
   STATUS_GROUPS,
@@ -26,12 +30,13 @@ import { useScopeSessions } from './useScopeSessions';
 
 const dayMonth = (key: string) => `${key.slice(8, 10)}/${key.slice(5, 7)}`; // allow-number: cắt chuỗi yyyy-mm-dd
 
-const COLUMNS: Column<MySession>[] = [
+const COLUMNS: ColumnDef<MySession>[] = [
   {
     key: 'date',
-    header: 'Ngày',
+    label: 'Ngày',
     primary: true,
-    cell: (s) => (
+    locked: true,
+    render: (s) => (
       <Link to={`/gv/buoi/${s.session_id}`} className="font-semibold text-link hover:underline">
         {dayMonth(s.session_date)}
       </Link>
@@ -39,53 +44,67 @@ const COLUMNS: Column<MySession>[] = [
   },
   {
     key: 'time',
-    header: 'Giờ',
-    cell: (s) => `${s.start_time.slice(0, 5)}–${s.end_time.slice(0, 5)}`,
+    label: 'Giờ',
+    render: (s) => `${s.start_time.slice(0, 5)}–${s.end_time.slice(0, 5)}`,
   },
   {
     key: 'class',
-    header: 'Lớp',
-    cell: (s) => (
+    label: 'Lớp',
+    render: (s) => (
       <>
         <span className="block">{s.subject_name ?? s.class_code}</span>
         <span className="block text-caption text-fg-muted">{s.class_code}</span>
       </>
     ),
   },
-  { key: 'no', header: 'Buổi', cell: (s) => s.session_no ?? typeLabel(s) },
+  { key: 'no', label: 'Buổi', render: (s) => s.session_no ?? typeLabel(s) },
+  { key: 'type', label: 'Loại', defaultVisible: false, render: typeLabel },
+  {
+    key: 'room',
+    label: 'Phòng',
+    defaultVisible: false,
+    render: (s) => s.room_name?.trim() || '—',
+  },
+  {
+    key: 'size',
+    label: 'Sĩ số',
+    numeric: true,
+    defaultVisible: false,
+    render: (s) => s.progress?.attendance_total ?? '—',
+  },
   {
     key: 'present',
-    header: 'Có mặt',
+    label: 'Có mặt',
     numeric: true,
-    cell: (s) => ratioText(sessionNumbers(s).present),
+    render: (s) => ratioText(sessionNumbers(s).present),
   },
   {
     key: 'review',
-    header: 'Nhận xét',
+    label: 'Nhận xét',
     numeric: true,
-    cell: (s) => ratioText(sessionNumbers(s).review),
+    render: (s) => ratioText(sessionNumbers(s).review),
   },
   {
     key: 'homework',
-    header: 'BTVN đã chấm',
+    label: 'BTVN đã chấm',
     numeric: true,
-    cell: (s) => ratioText(sessionNumbers(s).homework),
+    render: (s) => ratioText(sessionNumbers(s).homework),
   },
   {
     key: 'exported',
-    header: 'Đã xuất phiếu',
+    label: 'Đã xuất phiếu',
     numeric: true,
-    cell: (s) => ratioText(sessionNumbers(s).exported),
+    render: (s) => ratioText(sessionNumbers(s).exported),
   },
   {
     key: 'deadline',
-    header: 'Hạn hoàn tất',
-    cell: (s) => formatDeadline(s.deadline_at, s.session_date).replace(/^hạn /, ''),
+    label: 'Hạn hoàn tất',
+    render: (s) => formatDeadline(s.deadline_at, s.session_date).replace(/^hạn /, ''),
   },
   {
     key: 'status',
-    header: 'Trạng thái',
-    cell: (s) => {
+    label: 'Trạng thái',
+    render: (s) => {
       const t = statusTag(s.status_code);
       return t ? (
         <Tag tone={t.tone} icon={t.icon}>
@@ -98,8 +117,8 @@ const COLUMNS: Column<MySession>[] = [
   },
   {
     key: 'labels',
-    header: 'Nhãn',
-    cell: (s) =>
+    label: 'Nhãn',
+    render: (s) =>
       s.labels?.length ? (
         <span className="flex flex-wrap gap-1">
           {s.labels.map((l) => (
@@ -113,6 +132,16 @@ const COLUMNS: Column<MySession>[] = [
       ),
   },
 ];
+
+const EMPTY_STATE: ListState = {
+  search: '',
+  quick: {},
+  conditions: [],
+  group: [],
+  columns: [],
+  dateField: '',
+  datePreset: '',
+};
 
 const CHIP_TONE: Record<ProgressChip['state'], string> = {
   done: 'text-on-success-subtle',
@@ -138,108 +167,147 @@ export function ScheduleList({
   week,
   todayKey,
   narrow,
+  initialScope = 'tuan',
 }: {
   /** Buổi của tuần đang chọn (trang đã tải). */
   week: MySessionsResult;
   todayKey: string;
   narrow: boolean;
+  initialScope?: ListScope;
 }) {
   const navigate = useNavigate();
-  const [scope, setScope] = useState<ListScope>('tuan');
+  const [scope, setScope] = useState<ListScope>(initialScope);
   const [status, setStatus] = useState<string | null>(null);
+  const [state, setState] = useState<ListState>(EMPTY_STATE);
   const other = useScopeSessions(scope, todayKey);
   const data = scope === 'tuan' ? week : other.data;
-  const rows = listOrder(data?.rows ?? []);
+  const loaded = listOrder(data?.rows ?? []);
+  const config = scheduleListConfig(COLUMNS, loaded, state);
+  const rows = applyFilters(loaded, state, config, scheduleSearchText);
+  const filtered = rows.length !== loaded.length;
   const current = activeStatus(rows, status);
   const shown = narrow ? rows.filter((s) => s.status_code === current) : rows;
+  const groups =
+    state.group.length > 0 ? buildGroupTree(shown, state.group, config.groupFields) : null;
 
   return (
     <div className="flex flex-col gap-3">
-      <div role="group" aria-label="Góc nhìn" className="flex flex-wrap gap-1">
-        {LIST_SCOPES.map((item) => (
-          <Button
-            key={item.value}
-            variant={scope === item.value ? 'primary' : 'secondary'}
-            aria-pressed={scope === item.value}
-            onClick={() => {
-              setScope(item.value);
-              setStatus(null);
-            }}
-          >
-            {item.label}
-          </Button>
-        ))}
-      </div>
-      {scope !== 'tuan' && other.isPending && <Spinner />}
-      {scope !== 'tuan' && other.isError && (
-        <>
-          <Alert tone="danger">{errorOf(other.error).message}</Alert>
-          <div>
-            <Button onClick={() => void other.refetch()}>Thử lại</Button>
-          </div>
-        </>
-      )}
-      {data && (
-        <>
-          {data.total > data.rows.length && (
-            <Alert tone="warning">
-              Chỉ hiện {data.rows.length}/{data.total} buổi.
-            </Alert>
-          )}
-          <h2 className="text-body font-semibold">
-            {scope === 'no' ? `${data.total} buổi còn nợ việc` : `${data.total} buổi`}
-          </h2>
-          {narrow && (
-            <div role="group" aria-label="Trạng thái buổi" className="flex flex-wrap gap-2">
-              {STATUS_GROUPS.map((g) => (
+      <ListScreen<MySession>
+        hideTitle
+        applyLabel={(draft) => {
+          // Khung GV2-03_dt_loc: «Áp dụng (n buổi)», đếm trên các buổi đã tải theo bản lọc đang chọn.
+          const matched = applyFilters(
+            loaded,
+            draft,
+            scheduleListConfig(COLUMNS, loaded, draft),
+            scheduleSearchText,
+          );
+          return `Áp dụng (${matched.length} buổi)`;
+        }}
+        config={config}
+        state={state}
+        onStateChange={setState}
+        view="list"
+        onViewChange={() => undefined}
+        rows={rows}
+        rowKey={(s) => s.session_id}
+        rowLabel={(s) => `${dayMonth(s.session_date)} ${s.class_code}`}
+        onRowClick={(s) => void navigate(`/gv/buoi/${s.session_id}`)}
+        loading={scope !== 'tuan' && other.isPending}
+        error={scope !== 'tuan' && other.isError ? errorOf(other.error).message : null}
+        onRetry={() => void other.refetch()}
+        groupsOpenByDefault
+        emptyMessage={
+          filtered
+            ? { title: 'Không có buổi nào khớp bộ lọc', hint: 'Bỏ bớt điều kiện để xem thêm.' }
+            : { title: 'Không có buổi nào trong góc nhìn này', hint: 'Chọn góc nhìn khác để xem.' }
+        }
+        belowToolbar={
+          <div className="flex flex-col gap-2">
+            <div role="group" aria-label="Góc nhìn" className="flex flex-wrap gap-1">
+              {LIST_SCOPES.map((item) => (
                 <Button
-                  key={g.code}
-                  variant={current === g.code ? 'primary' : 'secondary'}
-                  aria-pressed={current === g.code}
-                  onClick={() => setStatus(g.code)}
+                  key={item.value}
+                  variant={scope === item.value ? 'primary' : 'secondary'}
+                  aria-pressed={scope === item.value}
+                  onClick={() => {
+                    setScope(item.value);
+                    setStatus(null);
+                  }}
                 >
-                  {g.label} {rows.filter((s) => s.status_code === g.code).length}
+                  {item.label}
                 </Button>
               ))}
             </div>
-          )}
-          {rows.length === 0 ? (
-            <StateView kind="empty" title="Không có buổi nào trong góc nhìn này" headingLevel={2}>
-              Chọn góc nhìn khác để xem.
-            </StateView>
-          ) : narrow ? (
-            <>
+            {data && data.total > data.rows.length && (
+              <Alert tone="warning">
+                Chỉ hiện {data.rows.length}/{data.total} buổi.
+              </Alert>
+            )}
+            {data && (
+              <h2 className="text-body font-semibold">
+                {filtered
+                  ? `${rows.length} buổi khớp bộ lọc`
+                  : scope === 'no'
+                    ? `${data.total} buổi còn nợ việc`
+                    : `${data.total} buổi`}
+              </h2>
+            )}
+          </div>
+        }
+        cards={
+          narrow && rows.length > 0 ? (
+            <div className="flex flex-col gap-3">
+              <div role="group" aria-label="Trạng thái buổi" className="flex flex-wrap gap-2">
+                {STATUS_GROUPS.map((g) => (
+                  <Button
+                    key={g.code}
+                    variant={current === g.code ? 'primary' : 'secondary'}
+                    aria-pressed={current === g.code}
+                    onClick={() => setStatus(g.code)}
+                  >
+                    {g.label} {rows.filter((s) => s.status_code === g.code).length}
+                  </Button>
+                ))}
+              </div>
               <p className="text-caption text-fg-muted">
                 ĐD Điểm danh · ND Nội dung buổi · NX Nhận xét · BTVN buổi trước · Phiếu: đã xuất
                 phiếu. Dấu tích: đã xong; x/y: còn thiếu; –: không áp dụng.
               </p>
-              <SessionList
-                sessions={shown}
-                emptyText="Không có buổi ở trạng thái này."
-                metaOf={(s) => `${dayMonth(s.session_date)} · ${timeAndRoom(s)}`}
-                extra={(s) => <ProgressChips session={s} />}
-              />
-            </>
-          ) : (
-            <>
-              <Table<MySession>
-                caption="Danh sách buổi dạy"
-                scrollFocusable
-                columns={COLUMNS}
-                rows={shown}
-                rowKey={(s) => s.session_id}
-                rowLabel={(s) => `${dayMonth(s.session_date)} ${s.class_code}`}
-                onRowClick={(s) => void navigate(`/gv/buoi/${s.session_id}`)}
-                empty={null}
-              />
-              <p className="text-caption text-fg-muted">
-                Bấm một dòng để mở màn Buổi dạy. Quá hạn xếp đầu. Số trước dấu / là số em đã xong,
-                số sau là số em cần làm.
-              </p>
-            </>
-          )}
-        </>
+              {groups && groups.length > 0 ? (
+                groups.map((g) => (
+                  <section key={g.key} aria-label={g.label} className="flex flex-col gap-2">
+                    <h3 className="text-body font-semibold text-fg-label">
+                      {g.label} · {g.count} buổi
+                    </h3>
+                    {/* Điện thoại nhóm một cấp: cấp hai gộp lại trong thẻ của cấp một. */}
+                    <PhoneCards sessions={g.children.flatMap((c) => c.rows).concat(g.rows)} />
+                  </section>
+                ))
+              ) : (
+                <PhoneCards sessions={shown} />
+              )}
+            </div>
+          ) : undefined
+        }
+      />
+      {!narrow && rows.length > 0 && (
+        <p className="text-caption text-fg-muted">
+          Bấm một dòng để mở màn Buổi dạy. Quá hạn xếp đầu. Số trước dấu / là số em đã xong, số sau
+          là số em cần làm.
+        </p>
       )}
     </div>
+  );
+}
+
+function PhoneCards({ sessions }: { sessions: MySession[] }) {
+  return (
+    <SessionList
+      sessions={sessions}
+      emptyText="Không có buổi ở trạng thái này."
+      metaOf={(s) => `${dayMonth(s.session_date)} · ${timeAndRoom(s)}`}
+      extra={(s) => <ProgressChips session={s} />}
+    />
   );
 }

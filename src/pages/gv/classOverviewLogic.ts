@@ -1,12 +1,15 @@
 // GV-11 Chi tiết lớp (giáo viên): kiểu dữ liệu hàm app.teacher_class_overview và hàm hiển thị thuần. Máy chủ tính chuyên cần, điểm trung bình, hạn, nhãn
 // đúng hạn/trễ hạn (R-GV-02, R-GV-03, R-GV-04, R-GV-05); giao diện chỉ đặt chữ. Không có thông tin phụ huynh, học phí (R-GV-13).
-import { hhmm, startsAt } from './todayLogic';
+import { startsAt } from './todayLogic';
 
 export type ClassOverview = {
   class: {
     id: string;
     code: string;
     total_sessions: number | null;
+    curriculum_ref: string | null;
+    grade_name: string | null;
+    branch_name: string | null;
     subject_name: string | null;
     class_type_name: string | null;
     level_name: string | null;
@@ -42,22 +45,11 @@ export type ClassOverview = {
   }[];
 };
 
-type Student = ClassOverview['students'][number];
 type Session = ClassOverview['sessions'][number];
 
-const WEEKDAYS = ['Chủ Nhật', 'Thứ Hai', 'Thứ Ba', 'Thứ Tư', 'Thứ Năm', 'Thứ Sáu', 'Thứ Bảy'];
 const ONE_DECIMAL = 1; // allow-number: số chữ số thập phân khi hiển thị điểm (máy chủ không làm tròn, R-GV-03)
 
-/** "Có mặt 3/4 buổi"; chưa điểm danh buổi nào thì "Chưa điểm danh". */
-export function attendanceText(
-  s: Pick<Student, 'attendance_marked' | 'attendance_present'>,
-): string {
-  return s.attendance_marked === 0
-    ? 'Chưa điểm danh'
-    : `Có mặt ${s.attendance_present}/${s.attendance_marked} buổi`;
-}
-
-/** "4,0" (một chữ số thập phân, dấu phẩy); chưa có điểm thì "Chưa có điểm" (ô trống không phải 0, R-GV-02). */
+/** "TB 4,0" (một chữ số thập phân, dấu phẩy); chưa có điểm thì "Chưa có điểm" (ô trống không phải 0, R-GV-02). Dùng ở hồ sơ học sinh. */
 export function scoreText(avg: number | null): string {
   return avg === null
     ? 'Chưa có điểm'
@@ -69,29 +61,20 @@ export function timelinessLabel(t: Session['timeliness']): string | null {
   return t === 'TRE_HAN' ? 'Trễ hạn' : null;
 }
 
-/** "Thứ Hai 18:00–19:30" */
-export function slotText(
-  s: Pick<ClassOverview['slots'][number], 'weekday' | 'start_time' | 'end_time'>,
-): string {
-  return `${WEEKDAYS[s.weekday % WEEKDAYS.length] ?? ''} ${hhmm(s.start_time)}–${hhmm(s.end_time)}`;
-}
-
 /** Buổi có giao BTVN (chữ không trống), mới nhất trước như máy chủ trả. */
 export function homeworkSessions(sessions: Session[]): Session[] {
   return sessions.filter((x) => (x.homework_text ?? '').trim() !== '');
 }
 
-/**
- * Buổi tiếp theo của lớp (GV-11): buổi còn dạy (Nháp hoặc Đã chốt, không Huỷ, không Hoàn thành) từ hôm nay trở đi, sớm nhất.
- * `todayKey` là ngày theo giờ Việt Nam (yyyy-mm-dd), không phải ngày UTC.
- */
-export function nextSession(sessions: Session[], todayKey: string): Session | undefined {
-  return sessions
-    .filter(
-      (x) =>
-        (x.status_code === 'NHAP' || x.status_code === 'DA_CHOT') && x.session_date >= todayKey,
-    )
-    .sort((a, b) => a.session_date.localeCompare(b.session_date))[0];
+/** Phòng, giáo viên, trợ giảng của lớp: gom từ các khung giờ cố định, mỗi tên một lần. */
+export function classFacts(o: Pick<ClassOverview, 'slots'>) {
+  const names = (pick: (s: ClassOverview['slots'][number]) => string | null) =>
+    [...new Set(o.slots.map(pick).filter(Boolean))].join(', ');
+  return {
+    rooms: names((s) => s.room_name),
+    teachers: names((s) => s.teacher_name),
+    assistants: names((s) => s.assistant_name),
+  };
 }
 
 /**

@@ -14,7 +14,7 @@ const MUTED = <span className="text-fg-muted">—</span>;
 export const TYPE_LABEL: Record<string, string> = {
   DN: 'Đề nghị',
   KN: 'Khiếu nại',
-  GV: 'Giáo viên',
+  GV: 'Ticket giáo viên',
 };
 
 const STATUS_TONE: Record<string, TagTone> = {
@@ -44,6 +44,12 @@ function slaCell(status: string, sla: string) {
   return <Tag tone="success">Trong hạn</Tag>;
 }
 
+export function groupCell(group: string | null | undefined, category: string | null | undefined) {
+  const parts = [group, category].filter((x): x is string => Boolean(x));
+  if (parts.length === 0) return MUTED;
+  return parts[0] === parts[1] ? parts[0] : parts.join(' · ');
+}
+
 export function buildTicketConfig(
   catalogs: LeadCatalogs,
   access: AccessView,
@@ -54,7 +60,7 @@ export function buildTicketConfig(
     catalogs.filterOptions(catalog).find((o) => o.value === code)?.label ?? code;
   return {
     screenCode: TICKET_SCREEN_CODE,
-    title: 'Ticket',
+    title: 'Tất cả ticket',
     searchPlaceholder: 'Tìm mã hoặc tiêu đề ticket…',
     columns: [
       {
@@ -66,8 +72,12 @@ export function buildTicketConfig(
       },
       { key: 'title', label: 'Tiêu đề', render: (r) => r.title },
       { key: 'type', label: 'Loại', render: (r) => TYPE_LABEL[r.ticket_type] ?? r.ticket_type },
-      { key: 'group', label: 'Nhóm', render: (r) => r.group_name ?? MUTED },
-      { key: 'category', label: 'Nhóm con', render: (r) => r.category_name ?? MUTED },
+      // Canvas CSN-01: một cột «Nhóm · Nhóm con»; nhóm con trùng tên nhóm (hoặc thiếu một vế) thì chỉ hiện một vế.
+      {
+        key: 'group',
+        label: 'Nhóm · Nhóm con',
+        render: (r) => groupCell(r.group_name, r.category_name),
+      },
       { key: 'student', label: 'Học sinh', render: (r) => r.student_name ?? MUTED },
       {
         key: 'priority',

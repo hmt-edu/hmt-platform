@@ -3,7 +3,14 @@
 import { expect, test } from '@playwright/test';
 import pg from 'pg';
 import { DB_URL } from './bao-gia-seed';
-import { DOMAIN, PASSWORD, expectAccessible, loginStaffUntil, pickOption } from './helpers';
+import {
+  DOMAIN,
+  PASSWORD,
+  expectAccessible,
+  isPhone,
+  loginStaffUntil,
+  pickOption,
+} from './helpers';
 
 test.skip(!PASSWORD || !DB_URL, 'Cần SEED_PASSWORD và DB_URL (dựng lớp giả).');
 test.describe.configure({ mode: 'serial' });
@@ -137,6 +144,29 @@ test('GV-14: từ Lớp mở Ticket; form trắng báo lỗi; tạo ticket Học
   await expect(page.getByText('Mới', { exact: true }).first()).toBeVisible();
 });
 
+test('GV2-06: tìm ở máy chủ theo tiêu đề; máy tính chuyển được sang Kanban chỉ xem', async ({
+  page,
+}) => {
+  await loginStaffUntil(page, 'gv.cs5', /\/gv$/);
+  await page.goto('/gv/ho-tro');
+  const title = `Nghỉ nhiều ${TAG}`;
+  await expect(page.getByText(title).filter({ visible: true })).toBeVisible();
+  const search = page.getByPlaceholder('Tìm mã, tiêu đề, tên học sinh…');
+  await search.fill('khong-co-yeu-cau-nay');
+  await expect(page.getByText('Không có kết quả khớp bộ lọc')).toBeVisible();
+  await search.fill(TAG);
+  await expect(page.getByText(title).filter({ visible: true })).toBeVisible();
+  const views = page.getByRole('group', { name: 'Kiểu xem' });
+  if (isPhone(page)) {
+    await expect(views.getByRole('button', { name: 'Kanban' })).toHaveCount(0);
+    await expect(page.getByRole('button', { name: 'Cột', exact: true })).toHaveCount(0);
+  } else {
+    await views.getByRole('button', { name: 'Kanban' }).click();
+    await expect(page.getByRole('region', { name: 'Kanban yêu cầu' })).toContainText(title);
+  }
+  await expectAccessible(page);
+});
+
 // D-30-15 (RS-30-44), đặt TRƯỚC bài tắt cờ bên dưới: nút «Tạo yêu cầu về em này» ở Hồ sơ học sinh mở biểu mẫu đã chọn sẵn lớp và em.
 test('Hồ sơ học sinh: «Tạo yêu cầu về em này» mở biểu mẫu có sẵn lớp và học sinh', async ({
   page,
@@ -152,9 +182,21 @@ test('Hồ sơ học sinh: «Tạo yêu cầu về em này» mở biểu mẫu c
   await page.goto(`/gv/lop/${ids.cls}/hoc-sinh/${ids.stu}`);
   await page.getByRole('link', { name: 'Tạo yêu cầu về em này' }).click();
   await expect(page).toHaveURL(
-    new RegExp(`/gv/ho-tro/tao\\?class_id=${ids.cls}&student_id=${ids.stu}$`),
+    new RegExp(`/gv/ho-tro/tao\\?class_id=${ids.cls}&student_id=${ids.stu}&tu=ho-so$`),
   );
   await expect(page.getByRole('combobox', { name: 'Lớp', exact: true })).toContainText(classCode);
+  await expect(page.getByRole('combobox', { name: 'Học sinh', exact: true })).toContainText(
+    STUDENT,
+  );
+  // C-30-33 (GV2-06_tao_yeu_cau): ô chọn có nhãn nhìn thấy; «Nhờ CSKH liên hệ» điền sẵn nhóm Học sinh, nhóm con Nhờ liên hệ phụ huynh.
+  await expect(page.locator('label', { hasText: /^Nhóm con$/ })).toBeVisible();
+  await expect(page.locator('label', { hasText: /^Buổi$/ })).toBeVisible();
+  await page.goto(`/gv/lop/${ids.cls}/hoc-sinh/${ids.stu}`);
+  await page.getByRole('link', { name: 'Nhờ CSKH liên hệ' }).click();
+  await expect(page.getByRole('combobox', { name: 'Nhóm', exact: true })).toContainText('Học sinh');
+  await expect(page.getByRole('combobox', { name: 'Nhóm con', exact: true })).toContainText(
+    'Nhờ liên hệ phụ huynh',
+  );
   await expect(page.getByRole('combobox', { name: 'Học sinh', exact: true })).toContainText(
     STUDENT,
   );

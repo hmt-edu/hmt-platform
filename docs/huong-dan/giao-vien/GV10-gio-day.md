@@ -1,5 +1,5 @@
 ---
-title: Giờ dạy của tôi (căn cứ lương)
+title: Báo cáo của tôi (giờ dạy, đúng hạn, lớp, học sinh)
 slug: giao-vien-gv10-gio-day
 group: vai
 order: 110
@@ -8,31 +8,37 @@ portals: [crm, gv]
 priority: P2
 flow: GV10
 screens: [GV-16]
-checked: 2026-11-24
+checked: 2026-11-30
 ---
 
-# Giờ dạy của tôi (căn cứ lương)
+# Báo cáo của tôi (giờ dạy, đúng hạn, lớp, học sinh)
 
-**Làm xong bạn biết:** tháng này bạn đã dạy bao nhiêu buổi, bao nhiêu giờ, có buổi nào hoàn tất trễ.
-**Ai làm:** Giáo viên, Trợ giảng. **Màn:** Thanh dưới → «Lịch dạy» → «Giờ dạy của tôi». **Dùng trên điện thoại.**
+**Làm xong bạn biết:** tháng này bạn đã dạy bao nhiêu giờ, buổi nào trễ hạn, kết quả của lớp, buổi nào chưa xuất báo cáo lớp.
+**Ai làm:** Giáo viên, Trợ giảng. **Màn:** Thanh dưới → «Báo cáo».
 
 ## Trước khi bắt đầu, kiểm
-- [ ] Các buổi đã dạy đã bấm «Hoàn tất» (buổi chưa hoàn tất không được tính giờ).
+- [ ] Các buổi đã dạy đã ở trạng thái «Done» (buổi chưa Done không được tính giờ).
 
 ## Luật cần nhớ (lời thường)
 - Chỉ tính buổi **đã hoàn tất** của bạn, theo **ngày buổi diễn ra**; buổi huỷ không tính.
 - Buổi hoàn tất trễ có nhãn «Trễ hạn» kèm số giờ trễ.
 
 ## Các bước
-1. Bấm «Lịch dạy», rồi «Giờ dạy của tôi» ở góc phải.
-   [ẢNH: GV10/01]
-2. Chọn «Tháng trước», «Tháng này» hoặc «Tháng sau».
-   *Bạn thấy:* mục «Căn cứ tính lương» với «Số buổi», «Tổng giờ», «Buổi trễ hạn», «Giờ trễ», và «Giờ theo loại buổi».
-   [ẢNH: GV10/02]
-3. Bấm «Xem chi tiết».
-   *Bạn thấy:* khung «Buổi trong tháng»: từng buổi có ngày, lớp, số giờ, và «Đúng hạn» hoặc «Trễ hạn … giờ».
-   [ẢNH: GV10/03]
-4. Bấm «Đóng» để quay lại.
+1. Bấm «Báo cáo» ở menu (điện thoại: thanh dưới). Chọn tháng bằng «Tháng trước», «Tháng này», «Tháng sau»; lọc thêm bằng ô «Lớp», «Môn».
+   *Bạn thấy:* tab «Giờ dạy»: «Giờ dạy tính lương (Done)», «Buổi dạy thay», «Buổi huỷ», «Buổi chưa Done», và bảng giờ dạy theo lớp. Không có tiền hay thù lao.
+   [ẢNH: GV10/gio-day]
+2. Bấm tab «Đúng hạn».
+   *Bạn thấy:* số buổi Done đúng hạn, buổi trễ hạn, tỷ lệ đúng hạn từng khâu và danh sách buổi trễ có «Mở buổi».
+   [ẢNH: GV10/dung-han]
+3. Bấm tab «Lớp học».
+   *Bạn thấy:* mỗi lớp có chuyên cần, tỷ lệ làm BTVN, điểm BTVN trung bình và điểm ba nhóm «Thái độ», «Tiếp thu», «Vận dụng».
+   [ẢNH: GV10/lop-hoc]
+4. Bấm tab «Học sinh».
+   *Bạn thấy:* các em cần chú ý trong tháng; không có em nào thì ghi «Tháng này không có học sinh cần chú ý».
+   [ẢNH: GV10/hoc-sinh]
+5. Bấm tab «Xuất báo cáo».
+   *Bạn thấy:* số báo cáo lớp và phiếu đã xuất, và các buổi chưa xuất báo cáo lớp kèm «Mở và xuất».
+   [ẢNH: GV10/xuat]
 
 ## Sau bước này
 - **Ai làm tiếp:** Kế toán và Trưởng cơ sở dùng số này làm căn cứ lương.
@@ -45,7 +51,7 @@ checked: 2026-11-24
 ## Lỗi hay gặp
 | Thấy câu gì | Nghĩa là | Làm gì / báo ai |
 |---|---|---|
-| Số giờ ít hơn bạn nhớ | Có buổi chưa hoàn tất | Vào «Cần làm», hoàn tất buổi; nếu vẫn lệch, báo CSKH |
+| Số giờ ít hơn bạn nhớ | Có buổi chưa hoàn tất | Vào «Lịch dạy», bấm «Việc còn nợ», hoàn tất buổi; nếu vẫn lệch, báo CSKH |
 | Màn báo lỗi mạng | Mạng yếu | Bấm «Thử lại» |
 
 ## Hỏi đáp
@@ -57,6 +63,6 @@ checked: 2026-11-24
 
 ## Tự kiểm: bạn làm được khi
 - [ ] Bạn đổi được sang tháng trước.
-- [ ] Bạn tìm được buổi trễ hạn trong «Xem chi tiết».
+- [ ] Bạn tìm được buổi trễ hạn ở tab «Đúng hạn».
 
 **Bước trước:** Lịch dạy

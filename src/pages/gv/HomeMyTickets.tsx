@@ -1,10 +1,11 @@
-// GV2-04 Trang chủ, khối «Yêu cầu của tôi». Dùng lại app.teacher_class_tickets (migration 750); khối phụ: phân hệ Hỗ trợ tắt
-// hoặc tải lỗi thì ẩn, không chắn phần buổi dạy.
+// GV2-04 Trang chủ, khối «Yêu cầu của tôi». Dùng lại app.teacher_class_tickets (migration 750); khối phụ: không chắn phần buổi dạy
+// khi tải lỗi (xem HomeBlockError); phân hệ Hỗ trợ tắt thì ẩn.
 import { useQuery } from '@tanstack/react-query';
 import { Link } from 'react-router';
 import { rpc, useDb } from '../../lib/db';
 import { ButtonLink } from '../../ui/Button';
 import { Tag } from '../../ui/Data';
+import { HomeBlockError } from './HomeBlockError';
 import { myOpenTickets } from './homeLogic';
 import { statusName, type TicketPage } from './ticketLogic';
 
@@ -22,6 +23,14 @@ export function HomeMyTickets() {
         p_filter: null,
       }),
   });
+  if (query.isError)
+    return (
+      <HomeBlockError
+        title="Yêu cầu của tôi"
+        error={query.error}
+        onRetry={() => void query.refetch()}
+      />
+    );
   if (!query.data) return null;
   const rows = myOpenTickets(query.data.rows);
   if (rows.length === 0) return null;

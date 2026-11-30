@@ -43,9 +43,10 @@ test('GV2-03: điện thoại có Ngày và Tuần, không có Tháng; Tuần li
   await loginStaff(page, 'gv.cs5');
   await expect(page).toHaveURL(/\/gv$/);
   await page.goto('/gv/lich');
-  const modes = page.getByRole('group', { name: 'Kiểu xem' });
-  await expect(modes.getByRole('button', { name: 'Kanban' })).toHaveCount(0);
-  const views = page.getByRole('group', { name: 'Khoảng lịch' });
+  const views = page.getByRole('group', { name: 'Kiểu xem' });
+  await expect(views.getByRole('button', { name: 'Kanban' })).toHaveCount(0);
+  await expect(views.getByRole('button', { name: 'Danh sách' })).toBeVisible();
+  await expect(page.getByRole('group', { name: 'Khoảng lịch' })).toHaveCount(0);
   await expect(views.getByRole('button', { name: 'Ngày' })).toHaveAttribute('aria-pressed', 'true');
   await expect(views.getByRole('button', { name: 'Tháng' })).toHaveCount(0);
   await expect(page.locator(link(seed.chot))).toContainText(/Đã chốt/);
@@ -64,12 +65,21 @@ test('GV2-03: Danh sách: máy tính là bảng, điện thoại là chip trạn
   await expect(page).toHaveURL(/\/gv$/);
   await page.goto('/gv/lich');
   await page.getByRole('button', { name: 'Danh sách', exact: true }).click();
+  // Khuôn danh sách chung K03 (GV2-03_loc_mo_rong).
+  for (const name of ['Filters', 'Group By', 'Favorites'])
+    await expect(page.getByRole('button', { name, exact: true })).toBeVisible();
+  await expect(page.getByRole('heading', { level: 1, name: 'Lịch dạy' })).toHaveCount(1);
   const scopes = page.getByRole('group', { name: 'Góc nhìn' });
   await expect(scopes.getByRole('button', { name: 'Tuần này' })).toHaveAttribute(
     'aria-pressed',
     'true',
   );
   if (isPhone(page)) {
+    // GV2-03_dt_loc: nút áp dụng của tấm trượt ghi số buổi sẽ khớp.
+    await page.getByRole('button', { name: 'Filters', exact: true }).click();
+    const sheet = page.getByRole('dialog', { name: 'Filters' });
+    await sheet.getByRole('button', { name: /^Áp dụng \(\d+ buổi\)$/ }).click();
+    await expect(sheet).toHaveCount(0);
     const states = page.getByRole('group', { name: 'Trạng thái buổi' });
     await states.getByRole('button', { name: /^Đã chốt \d+$/ }).click();
     await expect(page.locator(link(seed.chot))).toBeVisible();

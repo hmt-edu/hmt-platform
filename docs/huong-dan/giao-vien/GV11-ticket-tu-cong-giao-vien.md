@@ -8,13 +8,13 @@ portals: [crm, gv]
 priority: P2
 flow: GV11
 screens: [GV-14]
-checked: 2026-11-24
+checked: 2026-11-30
 ---
 
 # Tạo ticket và xem ticket của lớp mình
 
 **Làm xong bạn biết:** báo được việc cần cơ sở xử lý (học bù, cơ sở vật chất, học sinh nghỉ nhiều) và theo dõi trạng thái.
-**Ai làm:** Giáo viên, Trợ giảng. **Màn:** Thanh dưới → «Lớp» → «Ticket của lớp tôi» hoặc nút «Tạo ticket» trong màn lớp. **Dùng trên điện thoại.**
+**Ai làm:** Giáo viên, Trợ giảng. **Màn:** Thanh dưới → «Hỗ trợ».
 
 ## Trước khi bắt đầu, kiểm
 - [ ] Bạn đã chọn đúng lớp cần báo.
@@ -22,18 +22,19 @@ checked: 2026-11-24
 ## Luật cần nhớ (lời thường)
 - Giáo viên chỉ **tạo và theo dõi**; cơ sở xử lý.
 - Không thấy số tiền và ghi chú nội bộ.
+- Màn «Hỗ trợ» có ô tìm (mã, tiêu đề, tên học sinh), «Filters» (trạng thái, loại, mức độ, nhóm, lớp), ô ngày tạo, «Group By», «Favorites» và các nút «Đang mở», «Chờ thông tin», «Đã xử lý, chờ xác nhận». Máy tính chuyển được giữa «Danh sách» và «Kanban» (chỉ xem).
 - «Tính chất» do hệ thống tự gán theo nhóm con, bạn không chọn.
 
 ## Các bước
-1. Mở «Lớp», chọn lớp, kéo xuống mục «Yêu cầu bổ trợ» rồi bấm «Tạo ticket».
-   [ẢNH: GV11/01]
-2. Chọn «Nhóm», «Nhóm con», «Lớp» (và «Lớp trước» nếu có), nhập «Tiêu đề» và «Mô tả» (hai ô có dấu sao là bắt buộc).
-   [ẢNH: GV11/02]
-3. Bấm «Tạo ticket».
-   *Bạn thấy:* quay lại danh sách, ticket mới ở đầu với trạng thái «Mới».
-4. Muốn xem lại: «Lớp» → «Ticket của lớp tôi».
-   *Bạn thấy:* mỗi ticket có mã, tiêu đề, nhóm và trạng thái.
-   [ẢNH: GV11/03]
+1. Bấm «Hỗ trợ».
+   *Bạn thấy:* các yêu cầu bạn tạo và yêu cầu gắn với lớp của bạn. Kiểu «Bảng» có mã, yêu cầu, tính chất, mức độ, lớp, trạng thái, hạn xử lý, người phụ trách.
+   [ẢNH: GV11/bang]
+2. Muốn xem theo trạng thái, bấm «Kanban». Không kéo thả được: người phụ trách đổi trạng thái.
+   [ẢNH: GV11/kanban]
+3. Bấm «Tạo yêu cầu». Chọn nhóm, nhóm con (hệ thống tự gắn «Tính chất» và «Mức độ»), chọn lớp; chọn thêm buổi, học sinh nếu cần; nhập «Tiêu đề» và «Mô tả» (bắt buộc). Với «Sửa điểm danh», «Sửa nhận xét», «Học kém», «Nghỉ nhiều» phải chọn học sinh.
+   [ẢNH: GV11/tao]
+4. Bấm «Gửi yêu cầu».
+   *Bạn thấy:* thông báo «Đã gửi yêu cầu» kèm mã, rồi trang chi tiết của yêu cầu đó.
 
 ## Sau bước này
 - **Ai làm tiếp:** CSKH cơ sở nhận và xử lý ticket.

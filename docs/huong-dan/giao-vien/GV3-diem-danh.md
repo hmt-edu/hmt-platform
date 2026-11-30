@@ -8,7 +8,7 @@ portals: [crm, gv]
 priority: P1
 flow: GV3
 screens: [GV-04, GV-05]
-checked: 2026-11-24
+checked: 2026-11-30
 ---
 
 # Điểm danh buổi học
@@ -27,21 +27,19 @@ checked: 2026-11-24
 - Có bốn trạng thái: **Có mặt, Đi muộn, Vắng có phép, Vắng không phép**. Ô để trống nghĩa là **chưa** điểm danh.
 - Màn **không tự lưu**: phải bấm «Lưu điểm danh».
 - Em học thử có nhãn «Học thử». Có thể thấy «Ghi chú vận hành (chỉ xem)» do CSKH ghi; giáo viên không sửa được.
-- Đổi một em đã có điểm nhận xét từ có mặt sang vắng thì màn hỏi lại «Đổi sang Vắng?» trước khi đổi.
+- Đổi một em đã có điểm nhận xét từ có mặt sang vắng thì màn hỏi lại «Đổi (tên em) sang Vắng …?» trước khi đổi.
 
 ## Các bước
-1. Ở trang «Buổi dạy», bấm «Mở» ở bước 1 «Điểm danh».
-   *Bạn thấy:* màn «Điểm danh» với dòng «Đã điểm danh x/y» và danh sách em.
+1. Mở buổi. Trên trang «Buổi dạy», kéo xuống mục «Học sinh».
+   *Bạn thấy:* số em đã điểm danh, chú giải, và mỗi em có bốn nút «Có», «Muộn», «Phép», «Vắng»; cột «Vận hành» chỉ xem.
    [ẢNH: GV3/01]
-2. Chọn trạng thái cho từng em. Muốn nhanh: chọn các em vắng trước rồi bấm «Còn lại: Có mặt» để đặt các em chưa chọn.
-   *Bạn thấy:* mỗi em hiện đúng trạng thái đã chọn; dòng «Chưa lưu thay đổi» xuất hiện.
-   [ẢNH: GV3/03]
-   (Ảnh là buổi đã hoàn tất của lớp mẫu «CS5-2627-ANH-K07-CB-A-001», chỉ để xem: mỗi em có bốn nút trạng thái. Buổi chưa hoàn tất thì bạn bấm được.)
-3. Bấm «Lưu điểm danh».
-   *Bạn thấy:* thông báo «Đã lưu điểm danh», dòng tóm tắt dạng «Có mặt 3 · Vắng có phép 1», và gợi ý «Bước tiếp: Nội dung buổi ›».
-   [ẢNH: GV3/02]
+   (Ảnh là buổi đã Done nên các nút mờ; buổi chưa hoàn tất thì bạn bấm được.)
+2. Chọn trạng thái cho từng em. Muốn nhanh: chọn các em vắng, đi muộn trước rồi bấm «Cả lớp có mặt» để đặt các em còn trống.
+   *Bạn thấy:* cuối trang ghi «Chưa lưu».
+3. Bấm «Lưu» ở cuối trang.
+   *Bạn thấy:* thông báo «Đã lưu điểm danh».
 
-⚠ Thoát màn khi chưa bấm Lưu thì thay đổi **mất**.
+⚠ Hệ thống không tự lưu: bấm «Lưu» rồi mới rời trang.
 
 ## Sau bước này
 - **Ai làm tiếp:** chính bạn: bước «Nội dung buổi và BTVN» (bài kế).

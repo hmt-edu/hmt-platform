@@ -66,7 +66,7 @@ test('CSKH mở hộp thoại tạo phiếu Bảo lưu và thấy lỗi từng �
   await (
     isPhone(page)
       ? page
-          .getByRole('list', { name: 'Ticket' })
+          .getByRole('list', { name: 'Tất cả ticket' })
           .getByRole('listitem')
           .filter({ hasText: ticketTitle })
           .first()

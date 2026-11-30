@@ -14,7 +14,7 @@ checked: 2026-11-24
 # Bài đã giao trên LMS: xem, giao bài mới
 
 **Làm xong bạn biết:** xem các bài đã giao cho lớp, giao bài mới, sửa bài, và biết bài nào em đã nộp.
-**Ai làm:** Giáo viên, Trợ giảng. **Màn:** Thanh dưới → «Lớp» → mở lớp → «Bài đã giao». **Dùng trên điện thoại.**
+**Ai làm:** Giáo viên, Trợ giảng. **Màn:** Menu «Lớp học» → mở lớp → «Bài đã giao». **Dùng trên điện thoại.**
 
 ## Trước khi bắt đầu, kiểm
 - [ ] Cơ sở đã bật tính năng Học tập (nếu chưa, màn báo «chưa bật»; báo CSKH).
