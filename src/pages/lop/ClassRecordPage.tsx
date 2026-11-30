@@ -237,7 +237,11 @@ function ClassView({ record }: { record: ClassRecord }) {
             <DetailField
               mode="view"
               label="Nhóm lớp"
-              value={record.group_id === null ? NO_GROUP_TEXT : (record.group_name ?? '')}
+              value={
+                record.group_id === null
+                  ? NO_GROUP_TEXT
+                  : (record.group_name ?? 'Nhóm chưa đặt tên chung')
+              }
             />
           </DetailSection>
           <DetailSection title="Thời gian và địa điểm">

@@ -164,11 +164,11 @@ select is((select count(*)::int from app.session_student_review where session_id
 create function pg_temp.opt() returns jsonb language sql as $$ select app.teacher_ticket_options() -> 'categories' $$;
 grant execute on function pg_temp.opt() to public;
 select set_eq($$select distinct c ->> 'group_name' from jsonb_array_elements(pg_temp.opt()) c$$,
-              array['Buổi học', 'Học sinh', 'Cơ sở vật chất, học liệu', 'Công việc của tôi'], 'Form tạo ticket: 4 nhóm của mục 9.2 (nhóm Sửa sau Done tạm ẩn, RS-30-01)');
-select is((select count(*)::int from jsonb_array_elements(pg_temp.opt()) c where c ->> 'code' in ('GV_11_01', 'GV_11_02')), 0,
-          'Form tạo ticket chưa có ô Buổi nên tạm ẩn nhóm con Sửa điểm danh, Sửa nhận xét');
+              array['Buổi học', 'Học sinh', 'Cơ sở vật chất, học liệu', 'Công việc của tôi', 'Sửa sau Done'], 'Form tạo ticket: 5 nhóm của mục 9.2 (mig 755 có ô Buổi nên hiện lại nhóm Sửa sau Done)');
+select is((select count(*)::int from jsonb_array_elements(pg_temp.opt()) c where c ->> 'code' in ('GV_11_01', 'GV_11_02')), 2,
+          'Form tạo ticket có ô Buổi (mig 755) nên hiện nhóm con Sửa điểm danh, Sửa nhận xét');
 select is((select c ->> 'group_name' from jsonb_array_elements(pg_temp.opt()) with ordinality x (c, o) order by o limit 1), 'Buổi học', 'Nhóm Buổi học đứng đầu form');
-select is((select count(*)::int from jsonb_array_elements(pg_temp.opt())), 16, 'Form hiện 16 nhóm con (mục 9.2 có 18, ẩn 2 nhóm con sửa sau Done)');
+select is((select count(*)::int from jsonb_array_elements(pg_temp.opt())), 18, 'Form hiện đủ 18 nhóm con của mục 9.2');
 select is((select c ->> 'nature_code' from jsonb_array_elements(pg_temp.opt()) c where c ->> 'name' = 'Học kém'), 'PHAN_ANH', 'Nhóm Học sinh mang tính chất Phản ánh (AS-05)');
 select is((select nature_code from app.ticket_category where code = 'GV_11_02'), 'HO_TRO', 'Nhóm Sửa sau Done mang tính chất Cần hỗ trợ (AS-05)');
 select is((select default_priority from app.ticket_category where code = 'GV_01_08'), 'KHAN', 'An toàn, sức khoẻ mặc định Khẩn (AS-08)');

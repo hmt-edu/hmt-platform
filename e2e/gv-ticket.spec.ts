@@ -98,8 +98,8 @@ test('GV-14: từ Lớp mở Ticket; form trắng báo lỗi; tạo ticket Học
   await page.getByRole('link', { name: 'Ticket của lớp tôi' }).click();
   await expect(page.getByRole('heading', { level: 1, name: 'Hỗ trợ' })).toBeVisible();
   await page.getByRole('link', { name: 'Tạo yêu cầu' }).first().click();
-  await expect(page.getByRole('heading', { level: 1, name: 'Tạo ticket' })).toBeVisible();
-  await page.getByRole('button', { name: 'Tạo ticket' }).click();
+  await expect(page.getByRole('heading', { level: 1, name: 'Tạo yêu cầu' })).toBeVisible();
+  await page.getByRole('button', { name: 'Gửi yêu cầu' }).click();
   await expect(page.getByText('Chọn nhóm.')).toBeVisible();
   await expect(page.getByText('Chọn nhóm con.')).toBeVisible();
   await expect(page.getByText('Mô tả là bắt buộc.')).toBeVisible();
@@ -107,7 +107,11 @@ test('GV-14: từ Lớp mở Ticket; form trắng báo lỗi; tạo ticket Học
   await pickOption(page, page.getByRole('combobox', { name: 'Nhóm', exact: true }), /^Học sinh$/);
   await pickOption(page, page.getByRole('combobox', { name: 'Nhóm con' }), /^Nghỉ nhiều$/);
   await expect(page.getByTestId('tinh-chat')).toHaveText('Phản ánh');
-  await page.getByRole('button', { name: 'Tạo ticket' }).click();
+  // GV2-06 d (mig 755): mức độ gắn sẵn theo nhóm con; khối «Sau khi gửi» xem trước hạn xử lý.
+  await expect(page.getByTestId('muc-do')).not.toHaveText('—');
+  await expect(page.getByRole('heading', { name: 'Sau khi gửi' })).toBeVisible();
+  await expect(page.getByText(/\(ví dụ\)$/)).toBeVisible();
+  await page.getByRole('button', { name: 'Gửi yêu cầu' }).click();
   await expect(page.getByText('Nhóm con này bắt buộc chọn lớp.')).toBeVisible();
   await expect(page.getByText('Nhóm con này bắt buộc chọn học sinh.')).toBeVisible();
   await pickOption(
@@ -122,17 +126,15 @@ test('GV-14: từ Lớp mở Ticket; form trắng báo lỗi; tạo ticket Học
   );
   await page.getByLabel('Tiêu đề').fill(`Nghỉ nhiều ${TAG}`);
   await page.getByLabel('Mô tả').fill('Em nghỉ ba buổi liền không báo trước.');
-  await page.getByRole('button', { name: 'Tạo ticket' }).click();
-  await expect(page).toHaveURL(/\/gv\/ho-tro$/);
-  const item = page
-    .getByRole('table', { name: 'Yêu cầu hỗ trợ' })
-    .getByRole('row')
-    .filter({ hasText: `Nghỉ nhiều ${TAG}` });
-  await expect(item).toBeVisible();
-  await expect(item).toContainText('Học sinh › Nghỉ nhiều');
-  await expect(item).toContainText(classCode);
-  await expect(item).toContainText(STUDENT);
-  await expect(item).toContainText('Mới');
+  await page.getByRole('button', { name: 'Gửi yêu cầu' }).click();
+  // Gửi xong mở trang chi tiết yêu cầu vừa tạo (máy tính và điện thoại cùng một trang).
+  await expect(page).toHaveURL(/\/gv\/ho-tro\/[0-9a-f-]{36}$/);
+  await expect(page.getByRole('heading', { level: 1, name: `Nghỉ nhiều ${TAG}` })).toBeVisible();
+  const info = page.locator('dl').first();
+  await expect(info).toContainText('Học sinh › Nghỉ nhiều');
+  await expect(info).toContainText(classCode);
+  await expect(info).toContainText(STUDENT);
+  await expect(page.getByText('Mới', { exact: true }).first()).toBeVisible();
 });
 
 test('GV-14: cờ tắt thì báo phân hệ chưa bật', async ({ page }) => {

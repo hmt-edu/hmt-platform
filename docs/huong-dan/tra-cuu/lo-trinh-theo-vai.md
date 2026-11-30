@@ -179,8 +179,8 @@ Dùng cổng Giáo viên trên điện thoại: «Tài khoản» ở thanh dư�
 
 **1. Trước và trong buổi**
 
-- [Xem buổi hôm nay và việc sắp trễ hạn](/crm/huong-dan/giao-vien-gv1-hom-nay).
-- [Xem lịch dạy (tuần, tháng)](/crm/huong-dan/giao-vien-gv2-lich-day).
+- [Trang chủ (buổi tiếp theo, buổi hôm nay)](/crm/huong-dan/giao-vien-gv1-hom-nay).
+- [Xem lịch dạy (ngày, tuần)](/crm/huong-dan/giao-vien-gv2-lich-day).
 - [Lớp của tôi và hồ sơ rút gọn học sinh](/crm/huong-dan/giao-vien-gv9-lop-cua-toi).
 - [Điểm danh buổi học](/crm/huong-dan/giao-vien-gv3-diem-danh).
 

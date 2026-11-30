@@ -132,6 +132,7 @@ export function Drawer({
   children,
   footer,
   side = 'left',
+  wide = false,
 }: {
   open: boolean;
   onOpenChange: (open: boolean) => void;
@@ -139,6 +140,8 @@ export function Drawer({
   children: ReactNode;
   footer?: ReactNode | undefined;
   side?: 'left' | 'right' | 'bottom' | undefined;
+  /** Ngăn kéo phải rộng 820px cho phiếu chấm nhiều tiêu chí. */
+  wide?: boolean | undefined;
 }) {
   const focus = useReturnFocus();
   return (
@@ -150,7 +153,8 @@ export function Drawer({
           className={cn(
             'fixed z-50 flex flex-col bg-surface shadow-3 focus:outline-none',
             side === 'left' && 'inset-y-0 left-0 w-72 max-w-[85vw]',
-            side === 'right' && 'inset-y-0 right-0 w-[480px] max-w-[100vw]',
+            side === 'right' &&
+              cn('inset-y-0 right-0 max-w-[100vw]', wide ? 'w-[820px]' : 'w-[480px]'),
             // Tấm trượt từ dưới lên (điện thoại): bộ lọc, nhóm, cột, yêu thích.
             side === 'bottom' && 'inset-x-0 bottom-0 max-h-[85dvh] w-full rounded-t-box',
           )}

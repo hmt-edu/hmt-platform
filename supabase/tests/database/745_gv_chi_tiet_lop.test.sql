@@ -218,7 +218,7 @@ create function pg_temp.tr_of(p uuid) returns jsonb language sql as $$
   select x from jsonb_array_elements(app.teacher_class_review_trend(pg_temp.c('p'), 50) -> 'rows') x where (x ->> 'session_id')::uuid = p $$;
 grant execute on all functions in schema pg_temp to public;
 select pg_temp.sudo($$select set_config('hmt.migration', 'on', true);
-  update app.setting_def set value = case key when 'teacher_trend_review_window' then '4' else '0.5' end
+  update app.setting_def set value = case key when 'teacher_trend_review_window' then '1' else '0.5' end
    where key in ('teacher_trend_review_window', 'teacher_trend_review_delta');
   select set_config('hmt.migration', '', true)$$);
 select pg_temp.claims(pg_temp.uid('gv1'), 'aal1');
@@ -230,8 +230,10 @@ select is(pg_temp.kst(1) -> 'homework', '{"required": 2, "done": 2, "rate": 100.
 select is(pg_temp.kst(2) -> 'homework', '{"required": 2, "done": 0, "rate": 0.0, "avg_score": null}'::jsonb, 'Không làm không tính điểm 0 (R-GV-12)');
 select is(pg_temp.kst(3) -> 'homework' ->> 'required', '0', 'Không áp dụng không tính vào bài phải làm (R-GV-12)');
 select is((pg_temp.kst(1) ->> 'review_avg')::numeric, 3.33, 'Điểm nhận xét TB em a (4, 4, 2)');
-select is(pg_temp.kst(1) ->> 'trend', 'GIAM', 'Xu hướng: buổi gần nhất 2 so TB hai buổi trước 4');
+select is(pg_temp.kst(1) ->> 'trend', 'GIAM', 'Xu hướng (N = 1): buổi gần nhất 2 so buổi trước 4');
+select is((pg_temp.kst(1) ->> 'trend_diff')::numeric, -2.0, 'Xu hướng: trả mức chênh có dấu (752)');
 select is(pg_temp.kst(2) ->> 'trend', null, 'Chưa có nhận xét thì không có xu hướng');
+select is(pg_temp.kst(2) ->> 'trend_diff', null, 'Không có xu hướng thì không có mức chênh (752)');
 
 -- ================= BTVN theo buổi =================
 select is((app.teacher_class_homework(pg_temp.c('p'), 50, 0) ->> 'total')::int, 2, 'Hai buổi có bài');

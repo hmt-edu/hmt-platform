@@ -4,6 +4,7 @@ import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { useState } from 'react';
 import { errorOf, rpc, useDb } from '../../lib/db';
 import { useToast } from '../../ui/toastContext';
+import { sessionExportKey } from './classReport';
 import {
   buildEntries,
   fillRemaining,
@@ -49,6 +50,8 @@ export function useAttendanceDraft(sessionId: string, sheet: AttendanceSheet | u
     return Promise.all([
       client.invalidateQueries({ queryKey: ['gv-attendance', sessionId] }),
       client.invalidateQueries({ queryKey: ['gv-session-overview', sessionId] }),
+      client.invalidateQueries({ queryKey: ['gv-review-sheet', sessionId] }),
+      client.invalidateQueries({ queryKey: sessionExportKey(sessionId) }),
     ]);
   }
 

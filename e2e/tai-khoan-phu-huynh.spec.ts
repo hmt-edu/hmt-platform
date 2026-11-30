@@ -126,7 +126,8 @@ test('Khoá không cần lý do: hộp không có ô lý do, lời gọi vẫn k
   await expect(dialog.getByRole('combobox')).toHaveCount(0);
   await expect(dialog.getByRole('textbox')).toHaveCount(0);
   await dialog.getByRole('button', { name: 'Khoá', exact: true }).click();
-  await expect(page.getByText(/Đã khoá tài khoản của/)).toBeVisible();
+  // Khớp đầu chữ: dòng cho trình đọc màn hình bắt đầu bằng «Thông báo …» (tránh trúng 2 phần tử, RS-30-42).
+  await expect(page.getByText(/^Đã khoá tài khoản của/)).toBeVisible();
   const body = sent as Record<string, unknown> | null;
   expect(body?.action).toBe('lock');
   expect(typeof body?.reason === 'string' ? body.reason.trim() : '').not.toBe('');
