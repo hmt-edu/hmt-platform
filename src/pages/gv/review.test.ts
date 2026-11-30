@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
+  missingCriteria,
   applyClassLevel,
   buildSave,
   cellOf,
@@ -189,5 +190,52 @@ describe('Chấm theo cột, «Cả lớp mức N» (GV-07, canvas GV07_cot)', (
 
   it('tiến độ cột đếm em có mặt Đã đánh giá', () => {
     expect(columnProgress(draft, s.students, 'c1')).toEqual({ done: 2, total: 5 });
+  });
+});
+
+describe('missingCriteria', () => {
+  const criterion = (id: string, group: string, enabled = true) => ({
+    criterion_id: id,
+    name: id,
+    group_code: group,
+    enabled,
+    hint: null,
+    levels: null,
+  });
+  const criteria = [
+    criterion('vd', 'VAN_DUNG'),
+    criterion('td', 'THAI_DO'),
+    criterion('tat', 'TIEP_THU', false),
+    criterion('tt', 'TIEP_THU'),
+  ];
+  const student = {
+    student_id: 's1',
+    full_name: 'Em giả',
+    attendance_code: 'CO_MAT',
+    attendance_name: 'Có mặt',
+    scores: { td: { state: 'CHUA_DU_CAN_CU' as const, score: null } },
+    comment: null,
+    improvement: null,
+    average: null,
+  };
+
+  it('theo thứ tự nhóm trên màn, bỏ tiêu chí tắt; «Chưa đủ căn cứ» là đã xử lý', () => {
+    expect(missingCriteria(EMPTY_DRAFT, student, criteria).map((c) => c.criterion_id)).toEqual([
+      'tt',
+      'vd',
+    ]);
+  });
+
+  it('chấm trong bản nháp thì hết thiếu', () => {
+    const draft = setCell(
+      setCell(EMPTY_DRAFT, 's1', 'tt', { state: 'DA_DANH_GIA', score: 4 }),
+      's1',
+      'vd',
+      {
+        state: 'DA_DANH_GIA',
+        score: 3,
+      },
+    );
+    expect(missingCriteria(draft, student, criteria)).toEqual([]);
   });
 });
