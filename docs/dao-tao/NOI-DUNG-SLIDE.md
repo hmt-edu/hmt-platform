@@ -80,7 +80,7 @@ Ký hiệu: **[CHƯA LÀM]** đặc tả đã chốt nhưng đặc tả ghi chư
 - **Hai cột điểm danh:** giáo viên và vận hành ghi riêng.
 - **Trang chủ:** buổi tiếp theo, buổi hôm nay, «Việc cần làm» (không liệt kê buổi quá hạn; xem ở «Lịch dạy» → «Việc còn nợ»), «Tuần này», «Học sinh cần chú ý», «Yêu cầu của tôi».
 - **Báo cáo của tôi:** giờ dạy (có giờ theo tuần), đúng hạn (trễ trung bình từng khâu), lớp học (xu hướng nhận xét), học sinh (tiến bộ nhiều nhất), xuất báo cáo (xuất trễ); xuất được Excel (tệp CSV) và PDF (qua hộp in).
-- **Lớp cần chú ý** (chuyên cần hoặc tỉ lệ làm bài tập thấp hơn ngưỡng, mặc định 70%) **[CHƯA CÓ TRÊN MÀN]**: máy chủ đã tính, giao diện trên main chưa hiện.
+- **Lớp cần chú ý:** thẻ ở tab «Lớp học» của «Báo cáo»: lớp có chuyên cần hoặc tỉ lệ làm bài tập thấp hơn ngưỡng (mặc định 70%, quản trị chỉnh được).
 
 **Chăm sóc khách hàng**
 - Ba loại ticket: Đề nghị, Khiếu nại, Ticket giáo viên (Cần hỗ trợ hoặc Phản ánh).
