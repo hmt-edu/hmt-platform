@@ -1,6 +1,6 @@
 # Kịch bản demo 01/12 (đọc khoảng 10 phút)
 
-Địa chỉ: `https://hmt-staging.pages.dev`. Bản đối chiếu: main `8d7a2cfe`, lượt «Deploy staging» lúc 05:19 ngày 01/12 thành công. Nếu có bản mới lên sau giờ đó thì đối chiếu lại.
+Địa chỉ: `https://hmt-staging.pages.dev`. Bản đối chiếu: main `2999d26c`, lượt «Deploy staging» lúc 06:12 ngày 01/12 thành công. Nếu có bản mới lên sau giờ đó thì đối chiếu lại.
 
 > **Các bước bấm chưa được thử trên staging.** Kịch bản soạn từ mã và các bài trong `docs/huong-dan/`; đoạn Sale từ bước 4 đã sửa sau góp ý của người kiểm thử, đoạn mới chưa bấm thử. Trưa 30/11 mới mở xem (không ghi dữ liệu) các màn Điểm danh, Buổi học, hồ sơ học sinh, hồ sơ phụ huynh, Ticket: xem mục «Ảnh các màn». Tối 30/11 cần có người đi thử một lượt bằng đúng tài khoản sẽ dùng.
 
@@ -39,7 +39,7 @@ Soạn từ mã, mô tả bộ dữ liệu mẫu (`docs/nghiep-vu/du-lieu-mau.md
 - «Trang chủ» có thể đang chỉ buổi tiếp theo của lớp Tiếng Anh: lướt nhanh, đừng mở buổi từ đó.
 - Gửi thật ticket sửa sau Done (nếu người kiểm thử chưa đi thử), gộp phụ huynh hoặc học sinh, huỷ hoặc dời buổi, đảo khoản tiền, đổi tham số.
 
-**Chưa có trên staging (lúc 05:36 ngày 01/12), đừng giới thiệu:** thẻ «Lớp cần chú ý» ở Báo cáo (#1039); hồ sơ phụ huynh, học sinh CRM bản mới (#929, #935); mẫu phiếu từng em mới (#994).
+**Chưa có trên staging (lúc 06:15 ngày 01/12), đừng giới thiệu:** hồ sơ phụ huynh, học sinh CRM bản mới (#929, #935); mẫu phiếu từng em mới (#994).
 
 ## Trước buổi demo
 
@@ -165,11 +165,11 @@ Nhớ bấm «Lưu» trước khi rời màn.
 - **Hồ sơ:** dùng em `HS000009` (CS5, có lớp, buổi kế tiếp, cảnh báo sắp hết giờ) và phụ huynh số `0996000101` (`PH000021`). Có bản trùng tên ở CS1 (`HS000001`, `PH000001`) gần như trống: tìm theo mã hoặc số điện thoại, đừng tìm theo tên.
 - **Ticket:** danh sách còn nhiều ticket thử cũ (tiêu đề bắt đầu «HD-», «RS kiểm», «Thử HD»). Lọc hoặc tìm theo «[MẪU]» khi trình bày. Mới xem phía CRM; trang Hỗ trợ của cổng Giáo viên chưa chụp.
 
-## Màn đã lên staging và chưa lên (đối chiếu main `8d7a2cfe`, 05:36 ngày 01/12)
+## Màn đã lên staging và chưa lên (đối chiếu main `2999d26c`, 06:15 ngày 01/12)
 
-**Đã vào main và đã deploy:** các màn trong bảng trên. Thêm trong đêm 30/11: Chi tiết lớp chia tab, hộp thoại «Gửi ticket sửa» và «Báo vận hành», Trang chủ có «Việc cần làm» và «Học sinh cần chú ý», Lịch dạy lọc mở rộng, Báo cáo thêm ô và «Xuất Excel», «Xuất PDF», form sửa ticket CRM. Các màn thêm trong đêm **chưa được thử trong kịch bản này**.
+**Đã vào main và đã deploy:** các màn trong bảng trên. Thêm trong đêm 30/11: Chi tiết lớp chia tab, hộp thoại «Gửi ticket sửa» và «Báo vận hành», Trang chủ có «Việc cần làm» và «Học sinh cần chú ý», Lịch dạy lọc mở rộng, Báo cáo thêm ô (có thẻ «Lớp cần chú ý» ở tab «Lớp học») và «Xuất Excel», «Xuất PDF», Chi tiết lớp có thêm tab «Nhận xét» và «Yêu cầu», hộp «Hoàn tất buổi» có nhóm «Không chặn hoàn tất», form sửa ticket CRM. Các màn thêm trong đêm **chưa được thử trong kịch bản này**.
 
-**Chưa vào main, đừng giới thiệu là đã có:** thẻ «Lớp cần chú ý» (#1039); hồ sơ phụ huynh, học sinh CRM bản mới (#929, #935); mẫu phiếu từng em mới (#994). Nếu gộp trước buổi demo, kiểm lại các bước chạm tới.
+**Chưa vào main, đừng giới thiệu là đã có:** hồ sơ phụ huynh, học sinh CRM bản mới (#929, #935); mẫu phiếu từng em mới (#994). Nếu gộp trước buổi demo, kiểm lại các bước chạm tới.
 
 
 ## Nếu gặp lỗi trong lúc demo
