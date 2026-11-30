@@ -35,6 +35,9 @@ test('GV2-07: Báo cáo năm tab; buổi Done trễ 2,5 giờ hiện ở Đúng 
   await page.getByRole('navigation', { name: menu }).getByRole('link', { name: 'Báo cáo' }).click();
   await expect(page).toHaveURL(/\/gv\/bao-cao$/);
   await expect(page.getByRole('heading', { level: 1, name: 'Báo cáo' })).toBeVisible();
+  for (const name of ['Xuất Excel', 'Xuất PDF'])
+    await expect(page.getByRole('button', { name, exact: true })).toBeVisible();
+  await expect(page.getByText(/^Dữ liệu đến /)).toBeVisible();
   const tabs = page.getByRole('tablist', { name: 'Báo cáo' });
   for (const name of ['Giờ dạy', 'Đúng hạn', 'Lớp học', 'Học sinh', 'Xuất báo cáo'])
     await expect(tabs.getByRole('tab', { name, exact: true })).toBeVisible();

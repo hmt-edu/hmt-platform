@@ -164,6 +164,7 @@ export function TeacherClassesPage() {
       }
       groupsOpenByDefault
       cards={narrow && rows.length > 0 && !loading ? <ClassCards rows={rows} /> : undefined}
+      hideColumns={narrow}
       kanban={
         <KanbanBoard
           readOnly

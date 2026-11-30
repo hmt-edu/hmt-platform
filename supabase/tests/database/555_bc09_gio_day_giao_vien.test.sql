@@ -34,19 +34,19 @@ select u.id, case u.key when 'admin' then 'ADMIN' when 'bm1' then 'BRANCH_MANAGE
 grant execute on all functions in schema pg_temp to public;
 
 select pg_temp.sudo($$insert into app.class (code, branch_id, year_code, subject_code, grade_code, class_type_code, level_code, start_date, total_sessions)
-  select c.code, b.id, '2627', 'TOAN', 'K09', 'CB', 'A', current_date, 10 from app.branch b join (values ('LOP555', 'CS1'), ('LOP555B', 'CS2')) c (code, br) on c.br = b.code$$);
+  select c.code, b.id, '2627', 'TOAN', 'K09', 'CB', 'A', (now() at time zone 'Asia/Ho_Chi_Minh')::date, 10 from app.branch b join (values ('LOP555', 'CS1'), ('LOP555B', 'CS2')) c (code, br) on c.br = b.code$$);
 -- Buổi 1,5 giờ (18:00 đến 19:30): s1 CHINH (gv1 + ta1), s2 CUNG_CO (gv1), s3 HOC_BU (gv2), s4 BO_TRO (gv1), s5 CHINH huỷ (gv1: không tính), s6 CHINH NHAP (gv2: không tính),
 -- s7 CHINH tháng trước (gv1: không tính), s8 CHINH CS2 (gv3).
 select pg_temp.sudo($$insert into app.class_session (class_id, branch_id, session_no, session_date, start_time, end_time, teacher_id, assistant_id, status_code, type_code)
   select c.id, c.branch_id, v.no, v.d, '18:00', '19:30', pg_temp.uid(v.t), case when v.a then pg_temp.uid('ta1') end, v.st, v.ty
-    from (values ('LOP555', 1, date_trunc('month', current_date)::date, 'gv1', true, 'DONE', 'CHINH'),
-                 ('LOP555', 2, date_trunc('month', current_date)::date, 'gv1', false, 'DONE', 'CUNG_CO'),
-                 ('LOP555', 3, date_trunc('month', current_date)::date, 'gv2', false, 'DONE', 'HOC_BU'),
-                 ('LOP555', 4, date_trunc('month', current_date)::date, 'gv1', false, 'DONE', 'BO_TRO'),
-                 ('LOP555', 5, date_trunc('month', current_date)::date, 'gv1', false, 'HUY_CO_PHI', 'CHINH'),
-                 ('LOP555', 6, date_trunc('month', current_date)::date, 'gv2', false, 'NHAP', 'CHINH'),
-                 ('LOP555', 7, (date_trunc('month', current_date) - interval '1 day')::date, 'gv1', false, 'DONE', 'CHINH'),
-                 ('LOP555B', 8, date_trunc('month', current_date)::date, 'gv3', false, 'DONE', 'CHINH')) v (cc, no, d, t, a, st, ty)
+    from (values ('LOP555', 1, date_trunc('month', (now() at time zone 'Asia/Ho_Chi_Minh')::date)::date, 'gv1', true, 'DONE', 'CHINH'),
+                 ('LOP555', 2, date_trunc('month', (now() at time zone 'Asia/Ho_Chi_Minh')::date)::date, 'gv1', false, 'DONE', 'CUNG_CO'),
+                 ('LOP555', 3, date_trunc('month', (now() at time zone 'Asia/Ho_Chi_Minh')::date)::date, 'gv2', false, 'DONE', 'HOC_BU'),
+                 ('LOP555', 4, date_trunc('month', (now() at time zone 'Asia/Ho_Chi_Minh')::date)::date, 'gv1', false, 'DONE', 'BO_TRO'),
+                 ('LOP555', 5, date_trunc('month', (now() at time zone 'Asia/Ho_Chi_Minh')::date)::date, 'gv1', false, 'HUY_CO_PHI', 'CHINH'),
+                 ('LOP555', 6, date_trunc('month', (now() at time zone 'Asia/Ho_Chi_Minh')::date)::date, 'gv2', false, 'NHAP', 'CHINH'),
+                 ('LOP555', 7, (date_trunc('month', (now() at time zone 'Asia/Ho_Chi_Minh')::date) - interval '1 day')::date, 'gv1', false, 'DONE', 'CHINH'),
+                 ('LOP555B', 8, date_trunc('month', (now() at time zone 'Asia/Ho_Chi_Minh')::date)::date, 'gv3', false, 'DONE', 'CHINH')) v (cc, no, d, t, a, st, ty)
     join app.class c on c.code = v.cc$$);
 
 select pg_temp.claims(pg_temp.uid('admin'), 'aal2');
@@ -70,7 +70,7 @@ select is((select (j -> 'totals' ->> 'assistants')::int from r), 1, 'BC-09: mộ
 select is((select (j -> 'totals' ->> 'teachers')::int from r), 3, 'BC-09: ba giáo viên có giờ dạy');
 select is((app.report_teaching_hours(null, (select id from app.branch where code = 'CS2')) ->> 'total')::int, 1, 'BC-09: lọc cơ sở CS2 chỉ còn gv3');
 select is(jsonb_array_length(app.report_teaching_hours(null, null, 2, 0) -> 'rows'), 2, 'BC-09: phân trang theo số dòng');
-select is((app.report_teaching_hours((date_trunc('month', current_date) - interval '1 day')::date) ->> 'total')::int, 1, 'BC-09: tháng trước chỉ gv1 (theo ngày buổi diễn ra)');
+select is((app.report_teaching_hours((date_trunc('month', (now() at time zone 'Asia/Ho_Chi_Minh')::date) - interval '1 day')::date) ->> 'total')::int, 1, 'BC-09: tháng trước chỉ gv1 (theo ngày buổi diễn ra)');
 reset role;
 
 select pg_temp.claims(pg_temp.uid('bm1'), 'aal1');

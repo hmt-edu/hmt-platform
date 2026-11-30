@@ -82,6 +82,7 @@ export function ListScreen<Row>({
   rowMuted,
   onRowClick,
   cards,
+  hideColumns = false,
 }: {
   config: ListConfig<Row>;
   state: ListState;
@@ -126,6 +127,8 @@ export function ListScreen<Row>({
   onGroupToggle?: ((key: string, open: boolean) => void) | undefined;
   /** Thẻ riêng của màn thay cho bảng ở kiểu Danh sách (khung điện thoại vẽ khác bảng); truyền khi màn muốn dùng. */
   cards?: ReactNode;
+  /** Ẩn nút «Cột»: màn đang vẽ thẻ riêng nên chọn cột không đổi gì. */
+  hideColumns?: boolean | undefined;
   /** Dòng làm mờ (bản "Đã gộp": chỉ đọc). */
   rowMuted?: ((row: Row) => boolean) | undefined;
   /** Bấm cả dòng để mở bản ghi (giữ liên kết ở cột tên cho bàn phím, trình đọc màn hình). */
@@ -348,7 +351,7 @@ export function ListScreen<Row>({
               </Button>
             </>
           )}
-          {visibleView === 'list' && (
+          {visibleView === 'list' && !hideColumns && (
             <PanelHost
               sheet={sheet}
               open={open === 'cols'}

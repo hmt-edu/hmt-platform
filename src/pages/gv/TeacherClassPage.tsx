@@ -1,19 +1,18 @@
-// GV-11 Chi tiết lớp (cổng giáo viên, chỉ đọc), theo canvas 9189: một trang gồm thông tin lớp, Học sinh (chuyên cần, TB tiêu chí), Lịch học, Lịch sử buổi (nhãn Trễ hạn), BTVN gần đây, Yêu cầu bổ trợ.
+// GV-11 Chi tiết lớp (cổng giáo viên, chỉ đọc): thông tin lớp và hai tab (đang chuyển dần sang khung GV2-05). «Tổng quan»: Lịch học, Lịch sử buổi (nhãn Trễ hạn), BTVN gần đây, Yêu cầu bổ trợ; «Học sinh»: ClassStudentsTab.
 // Khối «Tiến độ khung chương trình»: tạm = buổi đã chốt ÷ buổi dự kiến, nhãn «ước tính» (app.teacher_class_progress, E69).
 // Máy chủ quyết lớp nào xem được (app.teacher_class_overview, R-GV-08) và tính mọi con số; trang chỉ đặt chữ. Nút «Yêu cầu bổ trợ», «Tạo ticket» CHƯA làm (sau 17/11): ẩn.
 import { useQuery } from '@tanstack/react-query';
-import { useState } from 'react';
-import { Link, useParams } from 'react-router';
+import { Link, useParams, useSearchParams } from 'react-router';
 import { errorOf, rpc, useDb } from '../../lib/db';
 import { useCrumbTail } from '../../layout/CrumbTail';
 import { Button, ButtonLink } from '../../ui/Button';
 import { Tag } from '../../ui/Data';
-import { Alert, Spinner, StateView } from '../../ui/Feedback';
+import { Alert, Spinner } from '../../ui/Feedback';
+import { Tabs } from '../../ui/Overlays';
+import { ClassStudentsTab } from './ClassStudentsTab';
 import {
-  attendanceText,
   homeworkSessions,
   nextSession,
-  scoreText,
   shortDate,
   slotText,
   splitSessions,
@@ -28,8 +27,6 @@ import { useAccess } from '../../nav/AccessContext';
 import { GvForbidden } from './GvForbidden';
 import { isForbidden } from './forbidden';
 
-/** Số học sinh hiện sẵn trước nút «Xem thêm» (canvas GV-11 hiện 4 em đầu). */
-const PREVIEW_STUDENTS = 4;
 /** Số buổi sắp tới hiện trong mục thu gọn «Sắp tới» (chỉ để hiển thị, C-27-27). */
 const PREVIEW_UPCOMING = 3;
 
@@ -66,7 +63,9 @@ export function TeacherClassPage() {
   const supabase = useDb();
   const hocTapOn = useAccess().featureOn('HOC_TAP'); // công tắc Học tập: kiểm ở giao diện (hàm DB đã kiểm)
   const { classId = '' } = useParams();
-  const [showAll, setShowAll] = useState(false);
+  // Tab nằm trên địa chỉ để quay lại từ hồ sơ học sinh vẫn đúng tab.
+  const [params, setParams] = useSearchParams();
+  const tab = params.get('tab') === 'hoc-sinh' ? 'hoc-sinh' : 'tong-quan';
   const query = useQuery({
     queryKey: ['gv-class', classId],
     queryFn: () => rpc<ClassOverview>(supabase, 'teacher_class_overview', { p_class_id: classId }),
@@ -117,10 +116,8 @@ export function TeacherClassPage() {
   const { past, upcoming } = splitSessions(o.sessions, now);
   const next = nextSession(o.sessions, vnDayBounds().dateKey);
   const teachers = [...new Set(o.slots.map((x) => x.teacher_name).filter(Boolean))].join(', ');
-  const shown = showAll ? o.students : o.students.slice(0, PREVIEW_STUDENTS);
-  const hidden = o.students.length - shown.length;
   return (
-    <div className="mx-auto flex max-w-xl flex-col gap-5">
+    <div className="mx-auto flex w-full max-w-6xl flex-col gap-5">
       <div>
         <h1 className="text-h2">{classTitle(o.class) || o.class.code}</h1>
         <p className="text-body text-fg-muted">{o.class.code}</p>
@@ -147,160 +144,152 @@ export function TeacherClassPage() {
         )}
       </dl>
 
-      <section aria-labelledby="gv11-hs" className="flex flex-col gap-2">
-        <h2 id="gv11-hs" className="text-h4">
-          Học sinh · {o.students.length}
-        </h2>
-        {o.students.length === 0 ? (
-          <StateView kind="empty" title="Lớp chưa có học sinh" headingLevel={2}>
-            Khi có học sinh xếp lớp, danh sách sẽ hiện ở đây.
-          </StateView>
-        ) : (
-          <>
-            <ul className="flex flex-col gap-2">
-              {shown.map((s) => (
-                <li
-                  key={s.student_id}
-                  className="rounded-control border border-border bg-surface p-3"
-                >
-                  <p className="font-semibold">{s.full_name}</p>
-                  <p className="text-caption text-fg-muted">
-                    {attendanceText(s)} · {scoreText(s.avg_score)}
-                  </p>
-                  <Link
-                    to={`/gv/lop/${o.class.id}/hoc-sinh/${s.student_id}`}
-                    className="text-caption text-link hover:underline"
-                  >
-                    Mở học sinh
-                  </Link>
-                </li>
-              ))}
-            </ul>
-            {hidden > 0 && <Button onClick={() => setShowAll(true)}>Xem thêm {hidden} em</Button>}
-          </>
-        )}
-      </section>
+      <Tabs
+        label="Nội dung lớp"
+        value={tab}
+        onChange={(v) => setParams(v === 'tong-quan' ? {} : { tab: v }, { replace: true })}
+        items={[
+          {
+            value: 'tong-quan',
+            label: 'Tổng quan',
+            content: (
+              <div className="flex max-w-xl flex-col gap-5">
+                <section aria-labelledby="gv11-lich" className="flex flex-col gap-2">
+                  <h2 id="gv11-lich" className="text-h4">
+                    Lịch học
+                  </h2>
+                  {o.slots.length === 0 ? (
+                    <p className="text-body text-fg-muted">Lớp chưa có lịch học cố định.</p>
+                  ) : (
+                    <ul className="flex flex-col gap-2">
+                      {o.slots.map((s, i) => (
+                        <li
+                          key={`${s.weekday}-${s.start_time}-${i}`}
+                          className="rounded-control border border-border bg-surface p-3"
+                        >
+                          <p className="font-semibold">{slotText(s)}</p>
+                          <p className="text-caption text-fg-muted">
+                            {[
+                              s.room_name,
+                              s.teacher_name && `GV ${s.teacher_name}`,
+                              s.assistant_name && `TG ${s.assistant_name}`,
+                            ]
+                              .filter(Boolean)
+                              .join(' · ')}
+                          </p>
+                        </li>
+                      ))}
+                    </ul>
+                  )}
+                </section>
 
-      <section aria-labelledby="gv11-lich" className="flex flex-col gap-2">
-        <h2 id="gv11-lich" className="text-h4">
-          Lịch học
-        </h2>
-        {o.slots.length === 0 ? (
-          <p className="text-body text-fg-muted">Lớp chưa có lịch học cố định.</p>
-        ) : (
-          <ul className="flex flex-col gap-2">
-            {o.slots.map((s, i) => (
-              <li
-                key={`${s.weekday}-${s.start_time}-${i}`}
-                className="rounded-control border border-border bg-surface p-3"
-              >
-                <p className="font-semibold">{slotText(s)}</p>
-                <p className="text-caption text-fg-muted">
-                  {[
-                    s.room_name,
-                    s.teacher_name && `GV ${s.teacher_name}`,
-                    s.assistant_name && `TG ${s.assistant_name}`,
-                  ]
-                    .filter(Boolean)
-                    .join(' · ')}
-                </p>
-              </li>
-            ))}
-          </ul>
-        )}
-      </section>
+                <section aria-labelledby="gv11-buoi" className="flex flex-col gap-2">
+                  <h2 id="gv11-buoi" className="text-h4">
+                    Lịch sử buổi
+                  </h2>
+                  {o.sessions.length === 0 ? (
+                    <p className="text-body text-fg-muted">Lớp chưa có buổi nào.</p>
+                  ) : (
+                    <>
+                      {past.length === 0 ? (
+                        <p className="text-body text-fg-muted">Chưa có buổi nào đã diễn ra.</p>
+                      ) : (
+                        <SessionRows sessions={past} now={now} />
+                      )}
+                      {upcoming.length > 0 && (
+                        <details className="flex flex-col gap-2">
+                          <summary className="focus-ring tap flex min-h-11 cursor-pointer items-center text-body font-medium">
+                            Sắp tới · {upcoming.length} buổi
+                          </summary>
+                          <SessionRows sessions={upcoming.slice(0, PREVIEW_UPCOMING)} now={now} />
+                          {upcoming.length > PREVIEW_UPCOMING && (
+                            <p className="mt-2 text-caption text-fg-muted">
+                              Hiện {PREVIEW_UPCOMING} buổi gần nhất. Xem đủ ở Lịch dạy.
+                            </p>
+                          )}
+                        </details>
+                      )}
+                      <p className="text-caption text-fg-muted">
+                        Lịch sử buổi chỉ gồm buổi của giáo viên này.
+                      </p>
+                    </>
+                  )}
+                </section>
 
-      <section aria-labelledby="gv11-buoi" className="flex flex-col gap-2">
-        <h2 id="gv11-buoi" className="text-h4">
-          Lịch sử buổi
-        </h2>
-        {o.sessions.length === 0 ? (
-          <p className="text-body text-fg-muted">Lớp chưa có buổi nào.</p>
-        ) : (
-          <>
-            {past.length === 0 ? (
-              <p className="text-body text-fg-muted">Chưa có buổi nào đã diễn ra.</p>
-            ) : (
-              <SessionRows sessions={past} now={now} />
-            )}
-            {upcoming.length > 0 && (
-              <details className="flex flex-col gap-2">
-                <summary className="focus-ring tap flex min-h-11 cursor-pointer items-center text-body font-medium">
-                  Sắp tới · {upcoming.length} buổi
-                </summary>
-                <SessionRows sessions={upcoming.slice(0, PREVIEW_UPCOMING)} now={now} />
-                {upcoming.length > PREVIEW_UPCOMING && (
-                  <p className="mt-2 text-caption text-fg-muted">
-                    Hiện {PREVIEW_UPCOMING} buổi gần nhất. Xem đủ ở Lịch dạy.
-                  </p>
+                {progress.data && (
+                  <section aria-labelledby="gv11-tien-do" className="flex flex-col gap-2">
+                    <h2 id="gv11-tien-do" className="text-h4">
+                      Tiến độ khung chương trình
+                    </h2>
+                    <p className="text-body">
+                      {progress.data.planned_sessions
+                        ? `${progress.data.done_sessions}/${progress.data.planned_sessions} buổi`
+                        : `${progress.data.done_sessions} buổi đã chốt`}{' '}
+                      <Tag>ước tính</Tag>
+                    </p>
+                    <p className="text-caption text-fg-muted">
+                      Ước tính theo số buổi đã chốt trên số buổi dự kiến; lớp chưa có khung chương
+                      trình theo bài.
+                    </p>
+                  </section>
                 )}
-              </details>
-            )}
-            <p className="text-caption text-fg-muted">
-              Lịch sử buổi chỉ gồm buổi của giáo viên này.
-            </p>
-          </>
-        )}
-      </section>
+                <section aria-labelledby="gv11-btvn" className="flex flex-col gap-2">
+                  <h2 id="gv11-btvn" className="text-h4">
+                    BTVN gần đây
+                  </h2>
+                  {homework.length === 0 ? (
+                    <p className="text-body text-fg-muted">Chưa có buổi nào giao BTVN.</p>
+                  ) : (
+                    <ul className="flex flex-col gap-2">
+                      {homework.map((s) => (
+                        <li
+                          key={s.id}
+                          className="rounded-control border border-border bg-surface p-3"
+                        >
+                          <p className="text-caption font-semibold text-fg-label">
+                            {s.session_no ? `Buổi ${s.session_no}` : 'Buổi'} giao ·{' '}
+                            {shortDate(s.session_date)}
+                          </p>
+                          <p className="whitespace-pre-line">{s.homework_text}</p>
+                        </li>
+                      ))}
+                    </ul>
+                  )}
+                </section>
 
-      {progress.data && (
-        <section aria-labelledby="gv11-tien-do" className="flex flex-col gap-2">
-          <h2 id="gv11-tien-do" className="text-h4">
-            Tiến độ khung chương trình
-          </h2>
-          <p className="text-body">
-            {progress.data.planned_sessions
-              ? `${progress.data.done_sessions}/${progress.data.planned_sessions} buổi`
-              : `${progress.data.done_sessions} buổi đã chốt`}{' '}
-            <Tag>ước tính</Tag>
-          </p>
-          <p className="text-caption text-fg-muted">
-            Ước tính theo số buổi đã chốt trên số buổi dự kiến; lớp chưa có khung chương trình theo
-            bài.
-          </p>
-        </section>
-      )}
-      <section aria-labelledby="gv11-btvn" className="flex flex-col gap-2">
-        <h2 id="gv11-btvn" className="text-h4">
-          BTVN gần đây
-        </h2>
-        {homework.length === 0 ? (
-          <p className="text-body text-fg-muted">Chưa có buổi nào giao BTVN.</p>
-        ) : (
-          <ul className="flex flex-col gap-2">
-            {homework.map((s) => (
-              <li key={s.id} className="rounded-control border border-border bg-surface p-3">
-                <p className="text-caption font-semibold text-fg-label">
-                  {s.session_no ? `Buổi ${s.session_no}` : 'Buổi'} giao ·{' '}
-                  {shortDate(s.session_date)}
-                </p>
-                <p className="whitespace-pre-line">{s.homework_text}</p>
-              </li>
-            ))}
-          </ul>
-        )}
-      </section>
-
-      <section aria-labelledby="gv11-bo-tro" className="flex flex-col gap-2">
-        <h2 id="gv11-bo-tro" className="text-h4">
-          Yêu cầu bổ trợ
-        </h2>
-        <p className="text-body text-fg-muted">
-          Cần học bù hoặc buổi bổ trợ cho lớp: gửi ticket để vận hành xử lý.
-        </p>
-        <div>
-          <ButtonLink to="/gv/ho-tro/tao">Tạo ticket</ButtonLink>
-        </div>
-      </section>
-      {hocTapOn && (
-        <section className="flex flex-col gap-2">
-          <h2 className="text-h3">Bài đã giao trên LMS</h2>
-          <p className="text-fg-muted">Giao bài cho cả lớp hoặc từng em, xem em nào đã nộp.</p>
-          <div>
-            <ButtonLink to={`/gv/lop/${classId}/bai-giao`}>Bài đã giao</ButtonLink>
-          </div>
-        </section>
-      )}
+                <section aria-labelledby="gv11-bo-tro" className="flex flex-col gap-2">
+                  <h2 id="gv11-bo-tro" className="text-h4">
+                    Yêu cầu bổ trợ
+                  </h2>
+                  <p className="text-body text-fg-muted">
+                    Cần học bù hoặc buổi bổ trợ cho lớp: gửi ticket để vận hành xử lý.
+                  </p>
+                  <div>
+                    <ButtonLink to="/gv/ho-tro/tao">Tạo ticket</ButtonLink>
+                  </div>
+                </section>
+                {hocTapOn && (
+                  <section className="flex flex-col gap-2">
+                    <h2 className="text-h3">Bài đã giao trên LMS</h2>
+                    <p className="text-fg-muted">
+                      Giao bài cho cả lớp hoặc từng em, xem em nào đã nộp.
+                    </p>
+                    <div>
+                      <ButtonLink to={`/gv/lop/${classId}/bai-giao`}>Bài đã giao</ButtonLink>
+                    </div>
+                  </section>
+                )}
+              </div>
+            ),
+          },
+          {
+            value: 'hoc-sinh',
+            label: 'Học sinh',
+            count: o.students.length,
+            content: <ClassStudentsTab classId={classId} students={o.students} />,
+          },
+        ]}
+      />
     </div>
   );
 }
