@@ -47,7 +47,7 @@ function columns(classId: string): Column<StudentRow>[] {
     },
     {
       key: 'review',
-      header: 'Điểm nhận xét TB',
+      header: 'Điểm TB nhận xét',
       numeric: true,
       cell: (s) => pointText(s.review_avg),
     },

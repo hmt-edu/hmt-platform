@@ -29,7 +29,7 @@ checked: 2026-11-24
    *Bạn thấy:* màn «Lớp học»: mỗi lớp có tên, mã lớp, môn, khối, cơ sở, lịch cố định, số buổi, sĩ số, chuyên cần của lớp, vai của bạn và trạng thái lớp. Lớp đã kết thúc đang ẩn; chọn «Hiện cả lớp đã kết thúc» để xem.
    [ẢNH: GV9/01]
 2. Bấm một lớp.
-   *Bạn thấy:* thông tin lớp và hai thẻ «Tổng quan», «Học sinh» (kèm số em). Bấm «Học sinh» để xem mỗi em: chuyên cần, tỷ lệ làm BTVN, điểm BTVN, điểm nhận xét, xu hướng, lý do cần chú ý.
+   *Bạn thấy:* thông tin lớp và hai thẻ «Tổng quan», «Học sinh» (kèm số em). Bấm «Học sinh» để xem mỗi em: chuyên cần, tỷ lệ làm BTVN, điểm BTVN, Điểm TB nhận xét, xu hướng, lý do cần chú ý.
    [ẢNH: GV9/02]
 3. Ở thẻ «Tổng quan», kéo xuống để xem «Lịch học», «Lịch sử buổi» (mỗi buổi có nhãn «Cần hoàn tất» hoặc «Hoàn thành»), «Tiến độ khung chương trình» và «BTVN gần đây».
    [ẢNH: GV9/03]
