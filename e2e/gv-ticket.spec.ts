@@ -159,6 +159,7 @@ test('GV2-06: tìm ở máy chủ theo tiêu đề; máy tính chuyển được
   const views = page.getByRole('group', { name: 'Kiểu xem' });
   if (isPhone(page)) {
     await expect(views.getByRole('button', { name: 'Kanban' })).toHaveCount(0);
+    await expect(page.getByRole('button', { name: 'Cột', exact: true })).toHaveCount(0);
   } else {
     await views.getByRole('button', { name: 'Kanban' }).click();
     await expect(page.getByRole('region', { name: 'Kanban yêu cầu' })).toContainText(title);

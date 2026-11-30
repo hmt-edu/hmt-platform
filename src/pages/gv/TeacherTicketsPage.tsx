@@ -194,6 +194,8 @@ export function TeacherTicketsPage() {
         onStateChange={(next) => setState(singleChoice(state, next, MULTI_FILTERS))}
         view={kanban ? 'kanban' : 'list'}
         onViewChange={setView}
+        // Điện thoại vẽ thẻ riêng nên chọn cột không đổi gì.
+        hideColumns={phone}
         rows={rows}
         rowKey={(r) => r.id}
         rowLabel={(r) => r.code}
