@@ -126,7 +126,7 @@ select lives_ok($$select app.change_ticket_status((select id from kn), 'DA_XU_LY
 select is(pg_temp.err($$select app.change_ticket_status((select id from kn), 'DA_DONG')$$), 'HMT_TICKET_THIEU_HAI_LONG', 'Chặn: đóng khiếu nại cần mức hài lòng 1 đến 5 (AS-04)');
 select is(pg_temp.err($$select app.change_ticket_status((select id from kn), 'DA_DONG', null, 6)$$), 'HMT_TICKET_THIEU_HAI_LONG', 'Chặn: mức hài lòng 6 ngoài thang');
 select lives_ok($$select app.change_ticket_status((select id from kn), 'DA_DONG', null, 4)$$, 'Đóng khiếu nại với mức hài lòng 4');
-select is((select satisfaction::int from app.ticket where id = (select id from kn)), 4, 'Mức hài lòng được ghi');
+select is((app.get_ticket((select id from kn)) -> 'ticket' ->> 'satisfaction')::int, 4, 'Mức hài lòng được ghi (đọc qua get_ticket, R-GV-25)');
 select pg_temp.sudo($$update app.ticket set closed_at = now() - interval '8 days' where id = (select id from kn)$$);
 select is(pg_temp.err($$select app.change_ticket_status((select id from kn), 'DANG_XU_LY')$$), 'HMT_TICKET_QUA_HAN_MO_LAI', 'Chặn: mở lại sau quá 7 ngày kể từ lúc đóng (AS-03)');
 select pg_temp.sudo($$update app.ticket set closed_at = now() - interval '2 days' where id = (select id from kn)$$);
