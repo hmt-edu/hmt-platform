@@ -319,11 +319,12 @@ export function TeacherTicketDetailPage() {
               <Button
                 variant="primary"
                 icon="send"
-                aria-label="Gửi phản hồi"
                 loading={send.isPending}
                 disabled={busy || reply.trim() === ''}
                 onClick={() => send.mutate()}
-              />
+              >
+                <span className="sr-only">Gửi phản hồi</span>
+              </Button>
             </div>
           </div>
         </StickyActionBar>
