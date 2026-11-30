@@ -1,5 +1,5 @@
 // BC-09 Giờ dạy giáo viên (khuôn báo cáo, canvas 1aab BC09_pc, BC09_trong_pc, BC09_tai_pc, BC09_quyen_pc, BC09_bm_pc): chọn tháng và cơ sở, thẻ tổng,
-// bảng mỗi giáo viên hoặc trợ giảng một dòng, tách Học chính, Củng cố, Học bù, Học bổ trợ. Số liệu một lần gọi app.report_teaching_hours (R-GV-14).
+// bảng mỗi giáo viên hoặc trợ giảng một dòng, tách Học chính, Củng cố, Học bù, Học bổ trợ, Kiểm tra (cột Kiểm tra tính ở giao diện). Số liệu một lần gọi app.report_teaching_hours (R-GV-14).
 // «Chốt tháng» (migration 619): cả hệ thống một lần, khoá, không Mở lại; tháng đã chốt đọc số từ ảnh chụp lúc chốt (app.teaching_hours_view). Trưởng cơ sở
 // (một cơ sở) không có nút Chốt. CHƯA CÓ «Xuất CSV» (khung có; thẻ riêng).
 import { keepPreviousData, useQuery, useQueryClient } from '@tanstack/react-query';
@@ -14,7 +14,9 @@ import { useToast } from '../../ui/toastContext';
 import { Spinner, StateView } from '../../ui/Feedback';
 import { Select } from '../../ui/Overlays';
 import {
+  EXAM_LABEL,
   TYPE_COLUMNS,
+  examHours,
   formatHours,
   mergePerPerson,
   monthOptions,
@@ -109,6 +111,12 @@ export function TeachingHoursPage() {
       numeric: true,
       cell: (r: HoursRow) => formatHours(r.by_type[t.key]),
     })),
+    {
+      key: 'exam',
+      header: EXAM_LABEL,
+      numeric: true,
+      cell: (r) => formatHours(examHours(r.hours, r.by_type)),
+    },
     {
       key: 'hours',
       header: 'Tổng giờ',
@@ -206,12 +214,13 @@ export function TeachingHoursPage() {
           )}
           <p className="text-body text-fg-muted">
             Tổng theo loại buổi:{' '}
-            {TYPE_COLUMNS.map((t) => `${t.label} ${formatHours(d.totals.by_type[t.key])}`).join(
-              ' · ',
-            )}
+            {[
+              ...TYPE_COLUMNS.map((t) => `${t.label} ${formatHours(d.totals.by_type[t.key])}`),
+              `${EXAM_LABEL} ${formatHours(examHours(d.totals.hours, d.totals.by_type))}`,
+            ].join(' · ')}
             . Giờ dạy tính cho người dạy thật, chỉ buổi đã Hoàn thành, mọi loại buổi thực dạy (gồm
-            học bổ trợ), theo thời lượng buổi. Buổi huỷ, kể cả huỷ có tính phí, không tính. Tháng
-            tính theo ngày buổi diễn ra.{' '}
+            học bổ trợ và kiểm tra), theo thời lượng buổi. Buổi huỷ, kể cả huỷ có tính phí, không
+            tính. Tháng tính theo ngày buổi diễn ra.{' '}
             {d.closed
               ? 'Tháng đã chốt: số liệu giữ nguyên như lúc chốt.'
               : 'Tháng chưa chốt: số liệu còn đổi nếu buổi được sửa.'}
