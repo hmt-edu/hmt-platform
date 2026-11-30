@@ -8,6 +8,8 @@ import { Alert, Spinner } from '../../ui/Feedback';
 import { TextAreaField } from '../../ui/Field';
 import { Drawer } from '../../ui/Overlays';
 import { useToast } from '../../ui/toastContext';
+import { AttendanceSegment } from './AttendanceSegment';
+import type { AttendanceStatus } from './attendanceLogic';
 import { CriterionRow } from './CriterionRow';
 import { DrawerReviewExtras } from './DrawerReviewExtras';
 import {
@@ -31,12 +33,27 @@ import {
 } from './review';
 import { useParentHint, useSaveReview } from './useReview';
 
+/** Điểm danh sửa được ngay trong ngăn kéo (khung GV2-01_ngan_keo): dùng CHUNG bản nháp điểm danh của màn buổi. */
+export type DrawerAttendance = {
+  statuses: AttendanceStatus[];
+  /** Trạng thái đang hiện của em: bản nháp nếu có, không thì bản đã lưu. */
+  value: string | null;
+  /** Màn buổi còn điểm danh chưa lưu (em này hoặc em khác): phải lưu trước khi lưu nhận xét, vì lưu nhận xét có thể làm buổi Done. */
+  changed: boolean;
+  disabled: boolean;
+  saving: boolean;
+  onChoose: (code: string | null) => void;
+  /** Lưu điểm danh (cùng nút «Lưu điểm danh» của màn buổi: ghi mọi ô điểm danh chưa lưu). */
+  onSave: () => void;
+};
+
 export function ReviewDrawer({
   sheet,
   studentId,
   onSelect,
   onClose,
   classId = null,
+  attendance = null,
 }: {
   sheet: ReviewSheet;
   studentId: string;
@@ -44,6 +61,8 @@ export function ReviewDrawer({
   onClose: () => void;
   /** Mã lớp của buổi: có thì hiện radar «So với trung bình n buổi trước» và «BTVN buổi trước» (khung GV2-01_ngan_keo). */
   classId?: string | null;
+  /** Có thì hiện dải điểm danh sửa được; không có thì chỉ hiện chữ trạng thái đã lưu. */
+  attendance?: DrawerAttendance | null;
 }) {
   const toast = useToast();
   const sessionId = sheet.session.session_id;
@@ -86,6 +105,10 @@ export function ReviewDrawer({
   }
 
   function submit(then?: () => void) {
+    if (attendance?.changed) {
+      setSaveError('Bấm Lưu điểm danh trước khi lưu nhận xét.');
+      return;
+    }
     setSaveError(null);
     const first = missing[0];
     if (first) {
@@ -158,6 +181,29 @@ export function ReviewDrawer({
             </Button>
           </div>
 
+          {attendance && (
+            <div className="flex flex-wrap items-center gap-3">
+              <span className="text-body font-semibold">Điểm danh</span>
+              <AttendanceSegment
+                studentName={student.full_name}
+                statuses={attendance.statuses}
+                value={attendance.value}
+                disabled={attendance.disabled}
+                onChange={attendance.onChoose}
+              />
+              {attendance.changed && (
+                <Button
+                  size="sm"
+                  variant="primary"
+                  disabled={attendance.saving}
+                  onClick={attendance.onSave}
+                >
+                  Lưu điểm danh
+                </Button>
+              )}
+            </div>
+          )}
+
           {saveError && <Alert tone="danger">{saveError}</Alert>}
           {checked && missing.length > 0 && (
             <Alert tone="danger">
@@ -167,7 +213,9 @@ export function ReviewDrawer({
           {!present ? (
             <Alert tone="info">
               {student.attendance_code === null
-                ? 'Em chưa được điểm danh nên chưa chấm được. Lưu điểm danh ở bảng trước.'
+                ? attendance
+                  ? 'Em chưa được điểm danh nên chưa chấm được. Chọn điểm danh ở trên rồi bấm Lưu điểm danh.'
+                  : 'Em chưa được điểm danh nên chưa chấm được. Lưu điểm danh ở bảng trước.'
                 : 'Em vắng: không chấm nhận xét.'}
             </Alert>
           ) : (
