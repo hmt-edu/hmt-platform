@@ -35,8 +35,9 @@ export function TeacherTicketCreatePage() {
     queryFn: () => rpc<TicketOptions>(supabase, 'teacher_ticket_options'),
   });
   const [groupCode, setGroupCode] = useState('');
-  const [categoryCode, setCategoryCode] = useState('');
   const [params] = useSearchParams();
+  // ?nhom_con= chọn sẵn nhóm con (nút «Nhờ CSKH liên hệ»); mã không còn trong danh mục thì ô để trống.
+  const [categoryCode, setCategoryCode] = useState(params.get('nhom_con') ?? '');
   const [classId, setClassId] = useState(params.get('class_id') ?? '');
   const [sessionId, setSessionId] = useState(params.get('session_id') ?? '');
   const [studentId, setStudentId] = useState(params.get('student_id') ?? '');
@@ -99,13 +100,14 @@ export function TeacherTicketCreatePage() {
   const { classes } = options.data;
   const categories = options.data.categories;
   const groups = groupsOf(categories);
-  const subgroups = categories.filter((c) => c.group_code === groupCode);
   const category = categories.find((c) => c.code === categoryCode);
+  const shownGroup = groupCode || (category?.group_code ?? '');
+  const subgroups = categories.filter((c) => c.group_code === shownGroup);
   const students = classes.find((k) => k.id === classId)?.students ?? [];
 
   async function submit() {
     const found = validateTicket({
-      groupCode,
+      groupCode: shownGroup,
       category,
       classId,
       studentId,
@@ -149,7 +151,7 @@ export function TeacherTicketCreatePage() {
       )}
       <OptionalSelect
         label="Nhóm"
-        value={groupCode}
+        value={shownGroup}
         onChange={(v) => {
           setGroupCode(v);
           setCategoryCode('');

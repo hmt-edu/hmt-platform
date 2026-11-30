@@ -21,7 +21,7 @@ checked: 2026-11-30
 
 ## Luật cần nhớ (lời thường)
 - Chỉ thấy lớp được phân công cho bạn.
-- Hồ sơ em chỉ gồm điểm danh, điểm nhận xét, BTVN và lời nhắn đã xuất **trong lớp của bạn**. Màn có bốn tab «Tổng quan», «Chuyên cần», «Bài kiểm tra», «Lời nhắn»; tab «Tổng quan» có hàng nút «Khoảng thời gian».
+- Hồ sơ em chỉ gồm điểm danh, điểm nhận xét, BTVN và lời nhắn đã xuất **trong lớp của bạn**. Màn có sáu tab «Tổng quan», «Chuyên cần», «Nhận xét», «BTVN», «Bài kiểm tra», «Lời nhắn»; tab «Tổng quan» và «Nhận xét» có hàng nút «Khoảng thời gian» (có «Chọn ngày»). Cần liên hệ phụ huynh thì bấm «Nhờ CSKH liên hệ». Lời nhận xét từng buổi chỉ hiện sau khi xuất phiếu của em.
 - Bạn **không thấy** số điện thoại, phụ huynh hay học phí.
 
 ## Các bước

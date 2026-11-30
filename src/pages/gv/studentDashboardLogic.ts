@@ -41,6 +41,12 @@ export function rangeOptions(scope: ProfileSession[]): Range[] {
   return out;
 }
 
+/** Khoảng «Chọn ngày»: ngày yyyy-mm-dd trên đường dẫn; ô để trống là không chặn đầu đó. */
+export function customRange(from: string | null, to: string | null): Range {
+  const day = (v: string | null) => (v && /^\d{4}-\d{2}-\d{2}$/.test(v) ? v : null);
+  return { key: 'custom', label: 'Chọn ngày', from: day(from), to: day(to) };
+}
+
 export function inRange(sessions: ProfileSession[], range: Pick<Range, 'from' | 'to'>) {
   return sessions.filter(
     (s) =>

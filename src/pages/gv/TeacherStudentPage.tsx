@@ -8,11 +8,15 @@ import { errorOf, rpc, useDb } from '../../lib/db';
 import { vnDayBounds } from '../../lib/vnDay';
 import { useCrumbTail } from '../../layout/CrumbTail';
 import { Button, ButtonLink } from '../../ui/Button';
+import { DateInput } from '../../ui/Inputs';
+import { toIsoDate } from '../../lib/dateText';
 import { Tag } from '../../ui/Data';
 import { Alert, Spinner } from '../../ui/Feedback';
 import { Tabs } from '../../ui/Overlays';
 import { AttendanceTab, MessagesTab, OverviewTab, type RangeStats } from './StudentDashboardTabs';
-import { inRange, rangeOptions, scopeSessions } from './studentDashboardLogic';
+import { customRange, inRange, rangeOptions, scopeSessions } from './studentDashboardLogic';
+import { ReviewTab } from './StudentReviewTab';
+import { HomeworkTab } from './StudentHomeworkTab';
 import type { StudentProfile } from './studentProfileLogic';
 import type { StudentDashboard } from './studentDashboardData';
 import { ExamTab } from './StudentExamTab';
@@ -62,6 +66,12 @@ function useDashboard(
   });
 }
 
+/** Nhóm con ticket giáo viên «Nhờ liên hệ phụ huynh» (danh mục, migration 728). */
+const CONTACT_PARENT = 'GV_01_10';
+
+/** "2026-11-05" → Date 00:00 giờ máy, cho ô ngày. */
+const dayOf = (iso: string | null) => (iso === null ? null : new Date(`${iso}T00:00:00`));
+
 export function TeacherStudentPage() {
   const supabase = useDb();
   const { classId = '', studentId = '' } = useParams();
@@ -80,7 +90,7 @@ export function TeacherStudentPage() {
     queryFn: () => rpc<ClassOverview>(supabase, 'teacher_class_overview', { p_class_id: classId }),
   });
   const scope = scopeSessions(query.data?.sessions ?? [], vnDayBounds().dateKey);
-  const ranges = rangeOptions(scope);
+  const ranges = [...rangeOptions(scope), customRange(params.get('tu'), params.get('den'))];
   const range = ranges.find((r) => r.key === params.get('khoang')) ?? ranges[0]!;
   const stats = useRangeStats(classId, range.from, range.to, query.isSuccess);
   const courseStats = useRangeStats(classId, null, null, query.isSuccess);
@@ -175,6 +185,22 @@ export function TeacherStudentPage() {
           </button>
         ))}
       </div>
+      {range.key === 'custom' && (
+        <div className="flex flex-wrap gap-3">
+          <DateInput
+            label="Từ ngày"
+            value={dayOf(range.from)}
+            max={dayOf(range.to) ?? undefined}
+            onChange={(d) => setParam('tu', d ? toIsoDate(d) : '')}
+          />
+          <DateInput
+            label="Đến ngày"
+            value={dayOf(range.to)}
+            min={dayOf(range.from) ?? undefined}
+            onChange={(d) => setParam('den', d ? toIsoDate(d) : '')}
+          />
+        </div>
+      )}
     </div>
   );
 
@@ -215,13 +241,21 @@ export function TeacherStudentPage() {
             {[p.class.code, p.student.code, p.branch_name].filter(Boolean).join(' · ')}
           </p>
         </div>
-        <ButtonLink
-          to={`/gv/ho-tro/tao?class_id=${classId}&student_id=${studentId}`}
-          icon="plus"
-          className="max-md:min-h-11 max-md:w-full max-md:text-[14px]"
-        >
-          Tạo yêu cầu về em này
-        </ButtonLink>
+        <div className="flex flex-wrap gap-2 max-md:w-full">
+          <ButtonLink
+            to={`/gv/ho-tro/tao?class_id=${classId}&student_id=${studentId}`}
+            icon="plus"
+            className="max-md:min-h-11 max-md:w-full max-md:text-[14px]"
+          >
+            Tạo yêu cầu về em này
+          </ButtonLink>
+          <ButtonLink
+            to={`/gv/ho-tro/tao?class_id=${classId}&student_id=${studentId}&nhom_con=${CONTACT_PARENT}`}
+            className="max-md:min-h-11 max-md:w-full max-md:text-[14px]"
+          >
+            Nhờ CSKH liên hệ
+          </ButtonLink>
+        </div>
       </div>
       <div className="max-md:[&_[role=tab]]:min-h-11 max-md:[&_[role=tab]]:text-[14px] max-md:[&_section_div]:text-[14px]">
         <Tabs
@@ -237,7 +271,7 @@ export function TeacherStudentPage() {
                 <div className="flex flex-col gap-4">
                   {filter}
                   {withData(stats, board, (s, d) => (
-                    <OverviewTab stats={s} dashboard={d} sessions={shown} />
+                    <OverviewTab stats={s} dashboard={d} />
                   ))}
                 </div>
               ),
@@ -247,6 +281,30 @@ export function TeacherStudentPage() {
               label: 'Chuyên cần',
               content: withData(courseStats, courseBoard, (s, d) => (
                 <AttendanceTab stats={s} dashboard={d} sessions={scope} total={total} />
+              )),
+            },
+            {
+              value: 'nhan-xet',
+              label: 'Nhận xét',
+              content: (
+                <div className="flex flex-col gap-4">
+                  {filter}
+                  {withData(stats, board, (s, d) => (
+                    <ReviewTab
+                      sessions={shown}
+                      criteria={d.criteria}
+                      series={d.sessions}
+                      average={s.own?.review_avg ?? null}
+                    />
+                  ))}
+                </div>
+              ),
+            },
+            {
+              value: 'btvn',
+              label: 'BTVN',
+              content: withData(courseStats, courseBoard, (s, d) => (
+                <HomeworkTab stats={s} sessions={d.sessions} />
               )),
             },
             {
