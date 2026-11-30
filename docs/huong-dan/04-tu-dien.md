@@ -193,6 +193,7 @@ Các nhãn tiếng Anh **giữ nguyên trên màn**, không dịch: Filters, Gro
 - **Nghĩa:** nơi lead đến từ đâu: **Source** (Marketing, Telemarketing, Event) → **Channel** (ví dụ Facebook Ads, Website, Referral, Ban Giám Đốc) → **Medium** (cách cụ thể trong Channel, ví dụ Inbox, Lead Form). Chọn lần lượt từ trên xuống; Channel có Medium thì bắt buộc chọn Medium; đổi ô trên thì ô dưới bị xoá.
 - **Ví dụ:** Marketing → Facebook Ads → Lead Form.
 - **Nơi gặp:** lead, cơ hội, «Cấu hình».
+- **Khi lọc:** ở bộ lọc nâng cao của Lead và Cơ hội, danh sách «Channel» và «Medium» chỉ gồm mục thuộc cấp đã chọn phía trên.
 
 ### Stage / Sub-stage
 - **Nghĩa:** **giai đoạn** của lead hoặc cơ hội và **giai đoạn con** (nhóm con) chi tiết hơn. Tên giai đoạn cha cố định; nhóm con chỉ đổi qua cấu hình của hệ thống.
