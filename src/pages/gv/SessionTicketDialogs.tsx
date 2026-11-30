@@ -19,7 +19,9 @@ import {
   type EditOptions,
   type EditTarget,
 } from './sessionTicket';
-import type { TicketOptions } from './ticketLogic';
+import type { MySessionsResult } from './todayLogic';
+
+const DAY_LIMIT = 100; // allow-number: trần số dòng một lần gọi của máy chủ; một ngày dạy không tới mức này
 
 /** Chữ điền sẵn của khung; máy chủ tự ghi đúng câu này vào nội dung ticket. */
 const OPS_REPORT_TEXT = 'Đã tới giờ học, danh sách học sinh chưa chốt';
@@ -60,10 +62,16 @@ export function EditTicketDialog({
     // Mở lại hộp phải thấy yêu cầu vừa gửi.
     gcTime: 0,
   });
-  // Màn Buổi dạy chỉ có mã lớp; mã định danh lấy từ danh sách lớp được tạo ticket (R-CS-10).
-  const classes = useQuery({
-    queryKey: ['gv-ticket-options'],
-    queryFn: () => rpc<TicketOptions>(supabase, 'teacher_ticket_options'),
+  // Màn Buổi dạy chỉ có mã lớp; mã định danh lấy từ buổi của tôi trong ngày đó (lớp ở trạng thái nào cũng có).
+  const mine = useQuery({
+    queryKey: ['gv-session-class', overview.session_date],
+    queryFn: () =>
+      rpc<MySessionsResult>(supabase, 'teacher_my_sessions', {
+        p_mode: 'NGAY',
+        p_from: overview.session_date,
+        p_to: overview.session_date,
+        p_limit: DAY_LIMIT,
+      }),
     retry: false,
   });
   const [draft, setDraft] = useState<EditDraft>({
@@ -88,14 +96,14 @@ export function EditTicketDialog({
     data?.categories.find((c) => c.edit_target === preferred) ??
     data?.categories[0];
   const current: EditDraft = { ...draft, categoryCode: category?.code ?? '' };
-  const classId = classes.data?.classes.find((c) => c.code === overview.class_code)?.id;
+  const classId = mine.data?.rows.find((r) => r.session_id === overview.session_id)?.class_id;
   const pending =
     category &&
     data?.students
       .find((s) => s.id === draft.studentId)
       ?.open_targets.includes(category.edit_target);
   const ready = isEditDraftComplete(current) && classId !== undefined && !pending;
-  const loadError = options.error ?? classes.error;
+  const loadError = options.error ?? mine.error;
 
   return (
     <Dialog
@@ -125,7 +133,7 @@ export function EditTicketDialog({
       <SessionLine overview={overview} />
       {loadError ? (
         <Alert tone="danger">{errorOf(loadError).message}</Alert>
-      ) : !data || !classes.data ? (
+      ) : !data || !mine.data ? (
         <Spinner />
       ) : (
         <>

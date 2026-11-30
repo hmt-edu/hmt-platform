@@ -33,6 +33,19 @@ test.beforeAll(async ({}, testInfo) => {
       [seed.chot],
     );
     await db.query(`update app.class_session set status_code = 'DONE' where id = $1`, [seed.chot]);
+    // Máy chủ chỉ nhận ticket cho em đang ghi danh ở lớp: ghi danh em thứ hai (dữ liệu giả).
+    const code = `GDE2EHT${Date.now()}${testInfo.project.name === 'dien-thoai' ? 'D' : 'M'}`;
+    await db.query(
+      `insert into app.enrollment (code, student_id, parent_id, branch_id, subject_code)
+       select $1, id, parent_id, branch_id, 'TOAN' from app.student where full_name = $2`,
+      [code, seed.names[1]],
+    );
+    await db.query(
+      `insert into app.enrollment_class (enrollment_id, class_id, branch_id, start_date)
+       select e.id, s.class_id, s.branch_id, s.session_date
+         from app.enrollment e, app.class_session s where e.code = $1 and s.id = $2`,
+      [code, seed.chot],
+    );
     await db.query('commit');
   } finally {
     await db.end();
