@@ -352,6 +352,10 @@ select is((select (pg_temp.ops(pg_temp.s('p', 3)) ->> 'id')::uuid), pg_temp.t('o
 select is((pg_temp.ops(pg_temp.s('p', 3)) ->> 'existing')::boolean, true, '757 Chống trùng: kết quả báo là báo đã có');
 select is(pg_temp.ops_count(pg_temp.s('p', 3)), 1, '757 Chống trùng: buổi chỉ có một báo vận hành');
 select is((select count(*)::int from jsonb_array_elements(pg_temp.opt()) c where c ->> 'code' = 'GV_10_07'), 0, '757 Form tạo ticket GV-14 không hiện nhóm con Báo vận hành (cần buổi)');
+select is(pg_temp.err(format($q$select app.teacher_create_ticket(jsonb_build_object('category_code', 'GV_10_07', 'class_id', %L, 'session_id', %L,
+  'title', 'Báo vận hành gửi thẳng', 'description', 'x'))$q$, pg_temp.c('p'), pg_temp.s('p', 3))), 'HMT_TICKET_NHOM_SAI',
+  '757 Chặn: gọi thẳng teacher_create_ticket với nhóm con Báo vận hành bị từ chối (chỉ gửi qua teacher_report_session_ops)');
+select is(pg_temp.ops_count(pg_temp.s('p', 3)), 1, '757 Chặn: gọi thẳng không tạo thêm báo vận hành');
 -- Báo đã huỷ thì gửi được báo mới; hạn đọc lại tham số (không viết số trong code).
 select pg_temp.claims(pg_temp.uid('admin'), 'aal2');
 select app.change_ticket_status(pg_temp.t('op1'), 'DA_HUY', 'Đã chốt tay');

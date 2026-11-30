@@ -117,6 +117,11 @@ begin
   if not app.has_role_or_admin(array['TEACHER', 'TA']) then
     perform app.raise_error('HMT_KHONG_CO_QUYEN', 'Chỉ giáo viên, trợ giảng tạo được ticket giáo viên.');
   end if;
+  -- 757 (Ra soát, Tester 22:55): «Báo vận hành» (GV_10_07) chỉ gửi qua app.teacher_report_session_ops, nơi kiểm giáo viên của buổi,
+  -- buổi Nháp, tới giờ học, hạn theo tham số và chống trùng; gửi thẳng ở đây sẽ bỏ qua các luật đó và chiếm chỗ ticket_ops_report_open_uidx.
+  if p_data ->> 'category_code' = 'GV_10_07' then
+    perform app.raise_error('HMT_TICKET_NHOM_SAI', 'Báo vận hành gửi từ màn Buổi dạy (nút «Báo vận hành»), không tạo ở form ticket.');
+  end if;
   if v_class is not null then
     select * into k from app.class where id = v_class;
     -- Luật R-CS-10: lớp phải thuộc cơ sở của người tạo và người tạo được phân công ở lớp đó.

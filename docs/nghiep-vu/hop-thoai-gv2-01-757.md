@@ -33,3 +33,5 @@ Ticket gắn buổi bằng cột `app.ticket.session_id` (migration 755 của Co
 Giới hạn đã biết: đổi loại, mức độ hoặc nhóm con của ticket báo vận hành ở màn Ticket thì hạn tính lại theo bảng loại × mức độ (`app.ticket_resolve_hours` không đọc tham số theo cơ sở).
 
 Kiểm thử: `supabase/tests/database/726_cong_gv_nhan_xet_lop_xuat_ticket_sua.test.sql` mục (e), (f); `156_aftersale_lat_dau.test.sql` (12 nhóm con Cần hỗ trợ).
+
+`app.teacher_create_ticket` từ chối nhóm con `GV_10_07` (`HMT_TICKET_NHOM_SAI`): «Báo vận hành» chỉ gửi qua `app.teacher_report_session_ops` để giữ luật giáo viên của buổi, buổi Nháp, tới giờ học, hạn theo tham số và chống trùng (Ra soát, Tester 30/11 22:55).
