@@ -26,7 +26,7 @@ checked: 2026-11-24
 
 ## Các bước
 1. Bấm «Lớp».
-   *Bạn thấy:* màn «Lớp học»: mỗi lớp có tên, mã lớp, môn, khối, cơ sở, lịch cố định, số buổi, sĩ số, chuyên cần của lớp, vai của bạn và trạng thái lớp. Lớp đã kết thúc đang ẩn; chọn «Hiện cả lớp đã kết thúc» để xem.
+   *Bạn thấy:* màn «Lớp học»: mỗi lớp có tên, mã lớp, môn, khối, cơ sở, lịch cố định, số buổi, sĩ số, chuyên cần của lớp, vai của bạn và trạng thái lớp. Lớp đã kết thúc đang ẩn; mở «Filters», chọn «Hiện cả lớp đã kết thúc» để xem. Ô tìm nhận mã lớp hoặc tên lớp; «Filters» lọc theo trạng thái, môn, khối (mỗi loại một giá trị); «Group By» nhóm theo một trường; «Favorites» lưu bộ lọc hay dùng. Trên máy tính chuyển được sang «Kanban» (chỉ xem).
    [ẢNH: GV9/01]
 2. Bấm một lớp.
    *Bạn thấy:* thông tin lớp, mục «Học sinh» kèm số em (mỗi em có «Có mặt …/… buổi» và điểm trung bình), nếu nhiều em có nút «Xem thêm … em».

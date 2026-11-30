@@ -5,7 +5,7 @@ import type { AccessView } from '../../nav/access';
 import { Code, Tag } from '../../ui/Data';
 import type { ListConfig, ListState } from '../../list/types';
 import { appointmentTag, codeAndName, formatPhone } from '../lead/leadFormat';
-import type { LeadCatalogs } from '../lead/useCatalogs';
+import { narrowSourceFilter, type LeadCatalogs } from '../lead/useCatalogs';
 import type { OpportunityRow } from './oppTypes';
 import { FromLink } from '../../layout/FromLink';
 
@@ -173,13 +173,27 @@ export function buildOppConfig(
         type: 'multi',
         options: catalogs.options('SOURCE_TYPE'),
       },
-      { key: 'source', label: 'Channel', type: 'multi', options: catalogs.options('SOURCE') },
+      {
+        key: 'source',
+        label: 'Channel',
+        type: 'multi',
+        options: catalogs.options('SOURCE'),
+        narrow: (conditions) =>
+          narrowSourceFilter(catalogs, catalogs.options('SOURCE'), conditions, 'source'),
+      },
       {
         key: 'channel',
         label: 'Medium',
         type: 'multi',
         // Q-127: bộ lọc liệt kê cả kênh đã Ngừng, kèm nhãn (ngừng), để lọc dữ liệu cũ.
         options: catalogs.filterOptions('SOURCE_CHANNEL'),
+        narrow: (conditions) =>
+          narrowSourceFilter(
+            catalogs,
+            catalogs.filterOptions('SOURCE_CHANNEL'),
+            conditions,
+            'channel',
+          ),
       },
       {
         key: 'campaign',

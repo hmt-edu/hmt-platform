@@ -122,6 +122,7 @@ export function TicketListPage() {
             onBlocked={(reason) => toast({ tone: 'warning', title: reason })}
             note="Đã đóng và Huỷ xem ở danh sách. Chỉ để xem. Đổi trạng thái bằng nút trong ticket."
             emptyColumnText="Chưa có ticket"
+            notePlacement="top"
             renderCard={(c) => (
               <TicketCard
                 row={c}
