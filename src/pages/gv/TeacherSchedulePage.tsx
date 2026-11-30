@@ -84,6 +84,29 @@ export function TeacherSchedulePage() {
     setMonday(key);
     setPicked(null);
   };
+  const previousWeek = (
+    <Button
+      variant="secondary"
+      aria-label="Tuần trước"
+      onClick={() => go(addDays(monday, -DAYS_IN_WEEK))}
+    >
+      <Icon name="chevronLeft" size={16} />
+    </Button>
+  );
+  const nextWeek = (
+    <Button
+      variant="secondary"
+      aria-label="Tuần sau"
+      onClick={() => go(addDays(monday, DAYS_IN_WEEK))}
+    >
+      <Icon name="chevronRight" size={16} />
+    </Button>
+  );
+  const todayButton = (
+    <Button variant="secondary" onClick={() => go(mondayOf(todayKey))}>
+      Hôm nay
+    </Button>
+  );
   const header = (
     <div className="flex flex-col gap-2">
       <div className="flex flex-wrap items-center justify-between gap-2">
@@ -146,25 +169,24 @@ export function TeacherSchedulePage() {
             )}
           </>
         )}
-        {!monthly ? (
+        {!monthly && narrow ? (
+          // Khung GV2-03_dt_lich_tuan: một hàng «Hôm nay», khoảng ngày ở giữa, hai mũi tên.
+          <div className="flex w-full items-center gap-2 *:min-h-target">
+            {todayButton}
+            <p
+              className="flex flex-1 items-center justify-center text-center font-semibold tabular"
+              aria-live="polite"
+            >
+              {weekLabel(monday)}/{addDays(monday, DAYS_IN_WEEK - 1).slice(0, 4)}
+            </p>
+            {previousWeek}
+            {nextWeek}
+          </div>
+        ) : !monthly ? (
           <>
-            <Button
-              variant="secondary"
-              aria-label="Tuần trước"
-              onClick={() => go(addDays(monday, -DAYS_IN_WEEK))}
-            >
-              <Icon name="chevronLeft" size={16} />
-            </Button>
-            <Button
-              variant="secondary"
-              aria-label="Tuần sau"
-              onClick={() => go(addDays(monday, DAYS_IN_WEEK))}
-            >
-              <Icon name="chevronRight" size={16} />
-            </Button>
-            <Button variant="secondary" onClick={() => go(mondayOf(todayKey))}>
-              Hôm nay
-            </Button>
+            {previousWeek}
+            {nextWeek}
+            {todayButton}
             <p className="text-body text-fg-muted" aria-live="polite">
               Tuần {weekLabel(monday)}
             </p>
