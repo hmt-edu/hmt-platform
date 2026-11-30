@@ -39,7 +39,15 @@ const TH = 'px-3 py-2';
 const TD = 'px-3 py-2';
 const NUM = 'tabular px-3 py-2 text-right';
 
-export function Tile({ label, value, note }: { label: string; value: string; note?: string }) {
+export function Tile({
+  label,
+  value,
+  note,
+}: {
+  label: string;
+  value: string;
+  note?: string | undefined;
+}) {
   return (
     <div className="rounded-control border border-border bg-surface p-3">
       <p className="text-caption text-fg-muted">{label}</p>
@@ -124,14 +132,25 @@ export function HoursTab({ summary, classes }: { summary: ReportSummary; classes
           value={hoursLabel(h.hours)}
           note={`${h.sessions} buổi Done`}
         />
-        {h.by_type.map((t) => (
+        {h.substitute !== undefined && (
           <Tile
-            key={t.type_code}
-            label={t.type_name ?? t.type_code}
-            value={hoursLabel(t.hours)}
-            note={`${t.sessions} buổi`}
+            label="Buổi dạy thay"
+            value={String(h.substitute)}
+            note={`Đã nằm trong ${h.sessions} buổi Done`}
           />
-        ))}
+        )}
+        {h.cancelled !== undefined && (
+          <Tile label="Buổi huỷ" value={String(h.cancelled)} note="Không tính vào giờ dạy" />
+        )}
+        {h.not_done && (
+          <Tile
+            label="Buổi chưa Done"
+            value={String(h.not_done.sessions)}
+            note={
+              h.not_done.first ? `${sessionText(h.not_done.first)} · chưa tính giờ dạy` : undefined
+            }
+          />
+        )}
       </Tiles>
       {classes.length === 0 ? (
         <Empty title="Tháng này chưa có buổi Done">
@@ -147,6 +166,7 @@ export function HoursTab({ summary, classes }: { summary: ReportSummary; classes
               <th className={TH}>Lớp</th>
               <th className={`${TH} text-right`}>Buổi Done</th>
               <th className={`${TH} text-right`}>Giờ dạy</th>
+              <th className={`${TH} text-right`}>Dạy thay</th>
             </>
           }
         >
@@ -155,12 +175,14 @@ export function HoursTab({ summary, classes }: { summary: ReportSummary; classes
               <td className={TD}>{c.class_code}</td>
               <td className={NUM}>{c.sessions}</td>
               <td className={NUM}>{hoursText(c.hours)}</td>
+              <td className={NUM}>{c.substitute ? c.substitute : '—'}</td>
             </tr>
           ))}
           <tr className="border-t border-border font-semibold">
             <td className={TD}>Tổng</td>
             <td className={NUM}>{h.sessions}</td>
             <td className={NUM}>{hoursText(h.hours)}</td>
+            <td className={NUM}>{h.substitute ? h.substitute : '—'}</td>
           </tr>
         </TableBox>
       )}
@@ -204,6 +226,20 @@ export function OnTimeTab({
           value={String(o.late)}
           note={`Tổng trễ ${hoursText(o.late_hours)} giờ`}
         />
+        {o.max_late && (
+          <Tile
+            label="Trễ nhiều nhất"
+            value={hoursLabel(o.max_late.hours)}
+            note={sessionText(o.max_late)}
+          />
+        )}
+        {o.overdue_open && (
+          <Tile
+            label="Còn quá hạn chưa Done"
+            value={String(o.overdue_open.sessions)}
+            note={o.overdue_open.first ? sessionText(o.overdue_open.first) : undefined}
+          />
+        )}
         {o.unstamped > 0 && (
           <Tile label="Chưa ghi nhận" value={String(o.unstamped)} note="Buổi cũ chưa có dấu hạn" />
         )}
@@ -394,6 +430,13 @@ export function ExportTab({
           value={`${r.exported}/${r.sessions}`}
           note={`${pctText(r.rate)} buổi Done`}
         />
+        {r.slips_total !== undefined && r.slips_exported !== undefined && (
+          <Tile
+            label="Phiếu từng em đã xuất"
+            value={`${r.slips_exported}/${r.slips_total}`}
+            note={`${pctText(r.slips_total === 0 ? null : (r.slips_exported / r.slips_total) * 100)} số em có mặt`} // allow-number: phần trăm
+          />
+        )}
         <Tile label="Buổi chưa xuất báo cáo lớp" value={String(r.sessions - r.exported)} />
         <Tile label="Xuất đúng hạn" value={String(r.exported_on_time)} />
       </Tiles>

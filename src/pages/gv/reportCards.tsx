@@ -69,6 +69,7 @@ export function HoursCards({
           <span className="font-semibold">{c.class_code}</span>
           <span className="tabular text-body">
             {c.sessions} buổi · {hoursText(c.hours)} giờ
+            {c.substitute ? ` · ${c.substitute} dạy thay` : ''}
           </span>
         </li>
       ))}

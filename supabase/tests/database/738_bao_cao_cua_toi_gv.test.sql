@@ -196,7 +196,8 @@ select is(pg_temp.sum() -> 'on_time' -> 'stages' -> 'class_report', '{"on_time":
           'Khâu xuất báo cáo lớp: hạn 12 giờ sau kết thúc');
 
 -- ================= Xuất báo cáo lớp =================
-select is(pg_temp.sum() -> 'class_report', '{"sessions": 3, "exported": 2, "exported_on_time": 1, "rate": 66.7}'::jsonb,
+-- 753 thêm slips_total, slips_exported (có bài riêng ở mục 753): bỏ ra khi so nguyên khối.
+select is((pg_temp.sum() -> 'class_report') - 'slips_total' - 'slips_exported', '{"sessions": 3, "exported": 2, "exported_on_time": 1, "rate": 66.7}'::jsonb,
           'Xuất báo cáo lớp: 2/3 buổi có em có mặt đã xuất');
 
 -- ================= Từng buổi =================
