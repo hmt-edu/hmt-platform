@@ -304,7 +304,7 @@ test('E-30-30: lưu nội dung làm buổi Done thì phần chấm khoá ngay, k
   await page.getByLabel('Dòng nội dung 1').fill('Dữ liệu giả: ôn phân số');
   await page.getByRole('button', { name: 'Lưu', exact: true }).click();
   // KHÔNG tải lại trang: máy chủ chuyển Done ngay trong lần lưu, màn phải khoá liền.
-  await expect(page.getByText('Buổi đã Done: chỉ xem.')).toBeVisible();
+  await expect(page.getByText('Buổi đã Done.', { exact: true })).toBeVisible();
   await expect(grade).toHaveCount(0);
   await expect(page.getByRole('button', { name: 'Chấm theo cột' })).toHaveCount(0);
 });
