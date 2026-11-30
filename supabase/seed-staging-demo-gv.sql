@@ -1,9 +1,9 @@
 -- Dữ liệu GIẢ để DEMO các màn mới (B-30-09, demo 01/12/2026) CHỈ trên hmt-staging: cổng Giáo viên (Buổi dạy, Báo cáo, Lớp học,
 -- hồ sơ học sinh, Hỗ trợ) và CRM Buổi học có nhãn. Tài khoản demo: gvtap2.cs5 (giáo viên), gvtap3.cs5 (dạy thay), tg.cs5 (trợ giảng).
 -- Tạo (cơ sở CS5):
---   Lớp A «lịch sử» Toán K08, 16:00–17:30 hằng ngày từ 22 ngày trước, 6 em: 20 buổi đã Done đủ (điểm danh có vắng, đi muộn; 9 tiêu chí;
+--   Lớp A «lịch sử» Toán K08, 16:00–17:30 hằng ngày từ 23 ngày trước (ngày nghỉ lễ không có buổi), 6 em: mọi buổi trừ 2 buổi gần nhất Done đủ (điểm danh có vắng, đi muộn; 9 tiêu chí;
 --     nội dung, BTVN; chấm BTVN buổi trước có Không làm, Làm chưa xong, một bài Nộp sau để treo → nhãn «BTVN treo»), buổi thứ 10 là buổi
---     KIỂM TRA có điểm; 18 buổi đầu đã xuất báo cáo lớp; 2 buổi Trễ hạn, còn lại Đúng hạn. Hai buổi gần nhất để dở: «Quá hạn»,
+--     KIỂM TRA có điểm; trừ 2 buổi Done sau cùng, các buổi Done đã xuất báo cáo lớp; 2 buổi Trễ hạn, còn lại Đúng hạn. Hai buổi gần nhất để dở: «Quá hạn»,
 --     «Lệch điểm danh», «Chưa điểm danh». Một em vắng hai buổi liên tiếp, một em điểm nhận xét giảm (Học sinh cần chú ý).
 --   Lớp B «trong ngày» Tiếng Anh K07, 6 khung mỗi ngày (08:00–20:50) trong 7 ngày từ hôm nay, 3 em: lúc demo hầu như luôn có buổi
 --     «Đang diễn ra» (tự chốt chạy theo lịch); buổi đã qua trong ngày hiện «Chưa điểm danh», «Còn thiếu». Một buổi hôm nay và một buổi
@@ -99,7 +99,7 @@ on conflict (module_code, branch_id) do update set enabled = true;
 do $$
 declare
   v_today date := (now() at time zone 'Asia/Ho_Chi_Minh')::date;
-  v_first date := (now() at time zone 'Asia/Ho_Chi_Minh')::date - 22;
+  v_first date := (now() at time zone 'Asia/Ho_Chi_Minh')::date - 23; -- ngày nghỉ lễ không có buổi: lùi 23 ngày để chắc ≥ 20 buổi Done
   v_tag text := to_char(now() at time zone 'Asia/Ho_Chi_Minh', 'YYMMDD');
   v_hours integer := app.get_setting_int('teacher_session_complete_hours', (select id from app.branch where code = 'CS5'))::integer;
   v_names text[] := array['Nguyễn Demo An', 'Trần Demo Bình', 'Lê Demo Chi', 'Phạm Demo Dũng', 'Hoàng Demo Giang', 'Vũ Demo Hà'];
@@ -128,6 +128,8 @@ begin
     perform app.close_session(v_ids[v_i]);
   end loop;
   reset role;
+  -- Lúc chốt dời về 90 phút trước giờ học (như tự chốt); để nguyên now() thì hạn điểm danh tính từ lúc chốt muộn (R-GV-16).
+  update app.class_session set closed_at = pg_temp.starts(id) - interval '90 minutes' where id = any (v_ids);
   if v_n >= 12 then
     perform pg_temp.claims('truongcs.cs5');
     set local role authenticated;
@@ -143,12 +145,15 @@ begin
                   when k = 4 and v_i in (v_n - 3, v_n - 2) then 'VANG_KHONG_PHEP'
                   when k = 5 and v_i % 6 = 0 then 'DI_MUON' else 'CO_MAT' end)) into v_att
       from generate_series(1, 6) k
-     where not (v_i = v_n and k in (5, 6)); -- buổi gần nhất: còn hai em chưa điểm danh («Chưa điểm danh»)
+     where not (v_i = v_n and k in (5, 6)) -- buổi gần nhất: còn hai em chưa điểm danh («Chưa điểm danh»)
+       -- Buổi kiểm tra không đòi nội dung nên đủ điểm danh là có thể tự Done: chừa em 1 tới sau khi chấm xong.
+       and not (v_i = 10 and v_n >= 12 and k = 1);
     perform pg_temp.claims('gvtap2.cs5');
     set local role authenticated;
     perform app.save_attendance_teacher(v_id, v_att);
     reset role;
     continue when v_i > v_n - 2;
+    continue when (select status_code from app.class_session where id = v_id) = 'DONE';
 
     -- Chấm BTVN buổi trước (buổi trước có giao): em có mặt; em 3 Không làm mỗi 5 buổi; em 5 Làm chưa xong mỗi 4 buổi;
     -- em 2 Nộp sau ở buổi 19 và không cập nhật → «BTVN treo».
@@ -178,6 +183,8 @@ begin
         from app.session_attendance a join generate_series(1, 6) k on v_st[k] = a.student_id
        where a.session_id = v_id and a.is_active and a.teacher_status_code in ('CO_MAT', 'DI_MUON');
       perform app.save_exam_grading(v_id, v_scores, v_notes);
+      -- Em 1 vắng có phép buổi kiểm tra (không cần điểm): điểm danh sau cùng → đủ điều kiện thì tự Done.
+      perform app.save_attendance_teacher(v_id, jsonb_build_array(jsonb_build_object('student_id', v_st[1], 'status_code', 'VANG_CO_PHEP')));
     else
       -- 9 tiêu chí: điểm 2–5 xoay vòng; em 3 điểm thấp dần ở 4 buổi cuối (điểm trung bình giảm).
       perform app.open_session_review(v_id);
@@ -200,7 +207,7 @@ begin
                                        'Làm bài ' || v_i || '.1 đến ' || v_i || '.5 trong phiếu.', null,
                                        case when v_i % 3 = 0 then 'Lớp học sôi nổi, đa số làm bài tốt.' end);
     end if;
-    -- Xuất báo cáo lớp cho 18 buổi đầu (cờ buổi); 2 buổi Done sau cùng chưa xuất → «Chưa xuất báo cáo lớp».
+    -- Xuất báo cáo lớp (cờ buổi) trừ 2 buổi Done sau cùng → hai buổi đó «Chưa xuất báo cáo lớp».
     if v_i <= v_n - 4 then
       perform app.mark_class_report_exported(v_id);
     end if;
@@ -271,6 +278,8 @@ begin
     perform app.close_session(v_sub);
   end loop;
   reset role;
+  update app.class_session set closed_at = pg_temp.starts(id) - interval '90 minutes'
+   where class_id = v_class and status_code = 'DA_CHOT' and closed_at is not null;
 exception when others then
   raise notice 'seed-staging-demo-gv: bỏ qua Lớp B: %', sqlerrm;
 end $$;
