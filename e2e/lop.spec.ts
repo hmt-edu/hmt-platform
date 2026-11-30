@@ -206,7 +206,8 @@ test('LOP-03 sửa lớp đã duyệt: Time Table mở đúng thứ có khung, k
   const mark = `E2ESUA-${Date.now().toString(36).toUpperCase()}`;
   await page.getByLabel('Mã lớp cũ (Sheet)').fill(mark);
   await page.getByLabel('Hình thức học').selectOption({ label: 'OMO' });
-  await page.getByLabel('Áp dụng thay đổi Time Table từ ngày').fill('2027-01-13');
+  // Chỉ sửa thông tin, không đổi khung giờ: lưu được mà không cần chọn ngày áp dụng Time Table.
+  await expect(page.getByLabel('Áp dụng thay đổi Time Table từ ngày')).toHaveValue('');
   await page.getByRole('button', { name: 'Lưu thay đổi', exact: true }).first().click();
   await expect(page.getByText('Đã lưu lớp.').first()).toBeVisible();
   await page.goto(`/crm/lop/${classId}`);

@@ -22,14 +22,14 @@ nguoi_viet: Code D
 - [ ] Chỉ đổi **một buổi** (dạy thay, dời một buổi)? Đừng dùng bài này: xem bài «Huỷ buổi và dời một buổi» hoặc đổi giáo viên ngay trên buổi đó.
 
 ## Luật cần nhớ (lời thường)
-- Lớp đã duyệt chỉ sửa được **Time Table** (giáo viên, trợ giảng, phòng, giờ, thứ, cách lặp), **CSKH phụ trách** và **Sĩ số tối đa**. Thông tin khác đã khoá.
-- Phải chọn **«Áp dụng thay đổi Time Table từ ngày»**. Buổi trước ngày đó, buổi đã diễn ra và buổi đã chỉnh tay giữ nguyên; các buổi chưa diễn ra từ ngày đó được sinh lại.
+- Lớp đã duyệt sửa được **Time Table** (giáo viên, trợ giảng, phòng, giờ, thứ, cách lặp), **CSKH phụ trách**, **Sĩ số tối đa**, mã lớp cũ, khung chương trình, bài bắt đầu, hình thức học và nhóm lớp. Cơ sở, năm học, môn, khối, phân loại, trình độ, tổng số buổi và ngày khai giảng vẫn khoá.
+- **Đổi lịch** thì phải chọn **«Áp dụng thay đổi Time Table từ ngày»**. Buổi trước ngày đó, buổi đã diễn ra và buổi đã chỉnh tay giữ nguyên; các buổi chưa diễn ra từ ngày đó được sinh lại. Chỉ sửa thông tin (không đổi lịch) thì không cần chọn ngày.
 - Bạn nên bấm **«Xem trước số buổi đổi»** trước khi lưu để biết bao nhiêu buổi sẽ đổi.
 - Trùng phòng hoặc trùng giáo viên chỉ **cảnh báo**, không chặn.
 
 ## Các bước
 1. Mở **Đào tạo → Lớp học**, bấm vào lớp cần đổi, rồi bấm **«Sửa»**.
-   *Bạn thấy:* màn «Sửa lớp» với dòng «Đã duyệt» và lời nhắc «Lớp đã duyệt: sửa được Time Table (chọn ngày áp dụng…)», kèm danh sách ô sửa được và lý do các ô còn lại bị khoá.
+   *Bạn thấy:* màn «Sửa lớp» với dòng «Đã duyệt» và lời nhắc «Lớp đã duyệt: sửa được Time Table (đổi lịch thì chọn ngày áp dụng…)», kèm danh sách ô sửa được và lý do các ô còn lại bị khoá.
    [ẢNH: dt10-b1]
 2. Kéo xuống mục **«Time Table»**.
    *Bạn thấy:* ô **«Áp dụng thay đổi Time Table từ ngày»** và các tab thứ trong tuần.
@@ -74,6 +74,6 @@ nguoi_viet: Code D
 ## Hỏi đáp
 - **Muốn đổi giáo viên cả lớp thì làm ở đâu?** Ở «Sửa» lớp, mục Time Table, cột «Giáo viên» của từng khung, kèm ngày áp dụng.
 - **Đổi giáo viên chỉ một buổi?** Mở buổi đó và dùng «Đổi giáo viên» (bài «Đổi giáo viên hoặc trợ giảng một buổi»).
-- **Vì sao nút «Lưu thay đổi» báo thiếu ngày?** Lớp đã duyệt bắt buộc chọn «Áp dụng thay đổi Time Table từ ngày».
+- **Vì sao nút «Lưu thay đổi» báo thiếu ngày?** Bạn đã đổi khung giờ, giáo viên, trợ giảng, phòng hoặc cách lặp của lớp đã duyệt: chọn «Áp dụng thay đổi Time Table từ ngày».
 
 **Bước trước:** Duyệt hoặc từ chối lớp · **Bước sau:** Lịch tuần cơ sở

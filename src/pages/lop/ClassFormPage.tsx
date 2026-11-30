@@ -27,6 +27,7 @@ import {
   errorSummary,
   firstDateOnOrAfter,
   formFromRecord,
+  editSavePlan,
   groupChanged,
   infoPayload,
   newSlot,
@@ -34,6 +35,7 @@ import {
   prefillFromParams,
   longSlotWarning,
   slotSummary,
+  slotsChanged,
   teacherOptionLabel,
   slotsPayload,
   validateForm,
@@ -125,7 +127,14 @@ function FormView({ record }: { record: ClassRecord | null }) {
   const [preview, setPreview] = useState<string | null>(null);
   const options = useClassFormOptions(form.branchId);
   const opt = options.data;
-  const errors = validateForm(form, full, approvedEdit, initial.curriculumRef !== '');
+  const timetableChanged = slotsChanged(initial, form);
+  const errors = validateForm(
+    form,
+    full,
+    approvedEdit,
+    initial.curriculumRef !== '',
+    timetableChanged,
+  );
   const dirty = JSON.stringify(form) !== JSON.stringify(initial);
   const set = <K extends keyof ClassFormState>(key: K, value: ClassFormState[K]) =>
     setForm((f) => ({ ...f, [key]: value }));
@@ -170,7 +179,8 @@ function FormView({ record }: { record: ClassRecord | null }) {
         classId = created.id;
         warn = created.warnings ?? [];
       } else {
-        if (infoOpen) {
+        const plan = editSavePlan(record.status_code, timetableChanged);
+        if (plan.info) {
           let groupId: string | null | undefined;
           if (groupChanged(initial, form)) {
             if (form.groupMode === 'NEW')
@@ -186,19 +196,11 @@ function FormView({ record }: { record: ClassRecord | null }) {
             p_data: infoPayload(form, record.status_code, groupId),
           });
         }
-        if (kind !== null && !approvedEdit) {
+        if (plan.timetable !== 'NONE') {
           const result = await rpc<{ warnings?: Warnings }>(supabase, 'save_class_timetable', {
             p_id: record.id,
             p_slots: slotsPayload(form.slots),
-            p_apply_from: null,
-            p_preview: false,
-          });
-          warn = result.warnings ?? [];
-        } else if (approvedEdit) {
-          const result = await rpc<{ warnings?: Warnings }>(supabase, 'save_class_timetable', {
-            p_id: record.id,
-            p_slots: slotsPayload(form.slots),
-            p_apply_from: form.applyFrom,
+            p_apply_from: plan.timetable === 'FROM' ? form.applyFrom : null,
             p_preview: false,
           });
           warn = result.warnings ?? [];
@@ -714,7 +716,8 @@ function FormView({ record }: { record: ClassRecord | null }) {
               <dl className="w-full max-w-2xl">
                 {input({
                   label: 'Áp dụng thay đổi Time Table từ ngày',
-                  required: true,
+                  required: timetableChanged,
+                  hint: 'Chỉ cần chọn khi đổi khung giờ, giáo viên, trợ giảng, phòng hoặc cách lặp.',
                   errorKey: 'applyFrom',
                   type: 'date',
                   value: form.applyFrom,

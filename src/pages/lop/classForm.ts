@@ -128,6 +128,8 @@ export function validateForm(
   approvedEdit: boolean,
   /** Lớp đang sửa đã có khung chương trình: lớp chung không được xoá trống (R-LOP-07). */
   hadCurriculum = false,
+  /** Lớp Đã duyệt: khung giờ có đổi không; chỉ khi đổi mới đòi ngày áp dụng. */
+  timetableChanged = true,
 ): FormErrors {
   const e: FormErrors = {};
   if (full) {
@@ -159,7 +161,7 @@ export function validateForm(
     Object.assign(e, groupErrors(f));
     if (hadCurriculum && f.typeCode !== PRIVATE_TYPE && !f.curriculumRef.trim())
       e.curriculumRef = 'Lớp chung bắt buộc có khung chương trình.';
-    if (!f.applyFrom) e.applyFrom = 'Chọn ngày áp dụng Time Table.';
+    if (timetableChanged && !f.applyFrom) e.applyFrom = 'Chọn ngày áp dụng Time Table.';
   }
   return e;
 }
@@ -205,6 +207,25 @@ export function groupChanged(initial: ClassFormState, f: ClassFormState): boolea
     f.groupMode !== initial.groupMode ||
     (f.groupMode === 'EXISTING' && f.groupId !== initial.groupId)
   );
+}
+
+/** Khung giờ có khác lúc mở biểu mẫu không (so đúng dữ liệu sẽ gửi máy chủ). */
+export function slotsChanged(initial: ClassFormState, f: ClassFormState): boolean {
+  return JSON.stringify(slotsPayload(initial.slots)) !== JSON.stringify(slotsPayload(f.slots));
+}
+
+/**
+ * Sửa lớp thì gọi những hàm nào (R-LOP-02). `info`: app.save_class_info (chỉ Nháp, Từ chối, Đã duyệt; hàm từ chối trạng thái khác).
+ * `timetable`: 'NOW' lưu Time Table ngay; 'FROM' lưu từ ngày áp dụng (lớp Đã duyệt, chỉ khi khung giờ đổi); 'NONE' không gọi.
+ */
+export function editSavePlan(
+  status: string,
+  timetableChanged: boolean,
+): { info: boolean; timetable: 'NOW' | 'FROM' | 'NONE' } {
+  if (status === 'DA_DUYET') return { info: true, timetable: timetableChanged ? 'FROM' : 'NONE' };
+  if (status === 'NHAP' || status === 'TU_CHOI') return { info: true, timetable: 'NOW' };
+  if (status === 'DA_TRINH' || status === 'DA_XAC_NHAN') return { info: false, timetable: 'NOW' };
+  return { info: false, timetable: 'NONE' };
 }
 
 /**

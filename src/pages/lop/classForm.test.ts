@@ -4,8 +4,10 @@ import {
   EMPTY_FORM,
   createPayload,
   firstDateOnOrAfter,
+  editSavePlan,
   groupChanged,
   infoPayload,
+  slotsChanged,
   isoWeekday,
   newSlot,
   organizationText,
@@ -131,6 +133,27 @@ describe('Biểu mẫu tạo / sửa lớp (LOP-03)', () => {
     expect(groupChanged(inGroup, { ...inGroup, groupId: 'g2' })).toBe(true);
     expect(groupChanged(inGroup, { ...inGroup, groupMode: 'NONE' })).toBe(true);
     expect(groupChanged(valid, { ...valid, groupName: 'gõ dở' })).toBe(false);
+  });
+
+  it('sửa lớp gọi đúng hàm theo trạng thái: Đã trình, Đã xác nhận không gọi lưu thông tin (R-LOP-02)', () => {
+    for (const status of ['DA_TRINH', 'DA_XAC_NHAN'])
+      expect(editSavePlan(status, true)).toEqual({ info: false, timetable: 'NOW' });
+    for (const status of ['NHAP', 'TU_CHOI'])
+      expect(editSavePlan(status, false)).toEqual({ info: true, timetable: 'NOW' });
+  });
+
+  it('lớp Đã duyệt chỉ sửa thông tin thì không đòi ngày áp dụng và không lưu Time Table; đổi khung giờ thì có', () => {
+    const slot = valid.slots[0]!;
+    const initial = { ...valid, applyFrom: '', slots: [slot] };
+    const infoOnly = { ...initial, legacyRef: 'MA-CU-GIA' };
+    const moved = { ...initial, slots: [{ ...slot, end: '20:00' }] };
+    expect(slotsChanged(initial, infoOnly)).toBe(false);
+    expect(slotsChanged(initial, moved)).toBe(true);
+    expect(slotsChanged(initial, { ...initial, slots: [] })).toBe(true);
+    expect(editSavePlan('DA_DUYET', false)).toEqual({ info: true, timetable: 'NONE' });
+    expect(editSavePlan('DA_DUYET', true)).toEqual({ info: true, timetable: 'FROM' });
+    expect(validateForm(infoOnly, false, true, false, false).applyFrom).toBeUndefined();
+    expect(validateForm(moved, false, true, false, true).applyFrom).toBeTruthy();
   });
 
   it('lớp Đã duyệt: lớp chung đã có khung thì không được để trống; nhóm kiểm như lúc tạo', () => {

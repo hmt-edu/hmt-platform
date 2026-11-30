@@ -93,7 +93,7 @@ export const NO_GROUP_TEXT = 'Chưa thuộc nhóm nào';
 
 /** Dòng báo đầu màn sửa lớp Đã duyệt: trường mở và lý do các trường còn lại khoá (R-LOP-02). */
 export const APPROVED_EDIT_TEXT =
-  'Lớp đã duyệt: sửa được Time Table (chọn ngày áp dụng; buổi đã diễn ra và buổi chỉnh lẻ tay giữ nguyên), CSKH phụ trách, sĩ số tối đa, mã lớp cũ, khung chương trình, bài bắt đầu, hình thức học và nhóm lớp. Vẫn khoá: cơ sở, năm học, môn, khối, phân loại, trình độ vì tạo nên mã lớp (nhầm thì huỷ lớp và tạo lớp mới); tổng số buổi và ngày khai giảng vì lịch buổi đã sinh theo hai giá trị này.';
+  'Lớp đã duyệt: sửa được Time Table (đổi lịch thì chọn ngày áp dụng; buổi đã diễn ra và buổi chỉnh lẻ tay giữ nguyên), CSKH phụ trách, sĩ số tối đa, mã lớp cũ, khung chương trình, bài bắt đầu, hình thức học và nhóm lớp. Vẫn khoá: cơ sở, năm học, môn, khối, phân loại, trình độ vì tạo nên mã lớp (nhầm thì huỷ lớp và tạo lớp mới); tổng số buổi và ngày khai giảng vì lịch buổi đã sinh theo hai giá trị này.';
 
 /**
  * Bốn ô tự sinh từ Time Table ở bản ghi lớp (canvas LOP05_venhap: Lịch học, Phòng học, Giáo viên, Trợ giảng). Chỉ gom chữ từ khung giờ máy chủ đã trả.
