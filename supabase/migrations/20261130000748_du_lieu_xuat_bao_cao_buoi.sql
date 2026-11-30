@@ -59,15 +59,22 @@ begin
              coalesce(sa.teacher_status_code in ('CO_MAT', 'DI_MUON'), false) as present
         from app.session_attendance sa join app.student st on st.id = sa.student_id
        where sa.session_id = s.id and sa.is_active
+    ), fe as materialized (
+      select f.* from app.session_review_facts(v_earlier) f where f.student_id in (select r.student_id from roster r)
     ), earlier as (
       -- TB từng buổi trước của từng em, rồi đánh số mới nhất trước.
-      select e.student_id, e.avg_score,
+      select e.student_id, e.session_id, e.avg_score,
              row_number() over (partition by e.student_id order by ps.session_date desc, ps.start_time desc, ps.id desc) as rn
-        from (select f.student_id, f.session_id, avg(f.score) as avg_score from app.session_review_facts(v_earlier) f
-               where f.student_id in (select r.student_id from roster r) group by f.student_id, f.session_id) e
+        from (select fe.student_id, fe.session_id, avg(fe.score) as avg_score from fe group by fe.student_id, fe.session_id) e
         join app.class_session ps on ps.id = e.session_id
     ), prev_avg as (
       select ea.student_id, avg(ea.avg_score) as avg_score, count(*) as n from earlier ea where ea.rn <= p_window group by ea.student_id
+    ), prev_group as (
+      -- Biểu đồ radar «so với N buổi trước»: cùng N buổi như prev_avg, TB nhóm từng buổi rồi lấy trung bình theo nhóm.
+      select g.student_id, g.group_code, avg(g.avg_score) as avg_score
+        from (select fe.student_id, fe.session_id, fe.group_code, avg(fe.score) as avg_score from fe group by fe.student_id, fe.session_id, fe.group_code) g
+        join earlier ea on ea.student_id = g.student_id and ea.session_id = g.session_id and ea.rn <= p_window
+       group by g.student_id, g.group_code
     )
     select coalesce((
         select jsonb_agg(jsonb_build_object(
@@ -87,6 +94,9 @@ begin
                      '{}'::jsonb) end,
                  'review_avg', case when r.present then (select round(avg(v.score), 2) from v where v.student_id = r.student_id) end, -- allow-number: làm tròn 2 chữ số thập phân của điểm
                  'prev_avg', case when r.present then (select round(pa.avg_score, 2) from prev_avg pa where pa.student_id = r.student_id) end, -- allow-number: làm tròn 2 chữ số thập phân của điểm
+                 'prev_group_avg', case when r.present then coalesce((
+                     select jsonb_object_agg(pg.group_code, round(pg.avg_score, 2)) from prev_group pg where pg.student_id = r.student_id), -- allow-number: làm tròn 2 chữ số thập phân của điểm
+                     '{}'::jsonb) end,
                  'prev_count', case when r.present then coalesce((select pa.n from prev_avg pa where pa.student_id = r.student_id), 0) end,
                  'prev_homework', case when p_prev_id is null then null else (
                      select jsonb_build_object('status_code', hr.status_code, 'score', hr.score,
@@ -109,7 +119,7 @@ revoke execute on function app.session_export_students(uuid, uuid, integer) from
 --   report_exported {exported_at, exported_by_name, export_count}|null: cờ buổi «Đã xuất báo cáo lớp» (migration 731).
 --   trend_window: số buổi so sánh ở «So với N buổi trước» (tham số teacher_trend_review_window, migration 745).
 --   students [{student_id, full_name, is_trial, attendance_code, attendance_name, present, comment, improvement,
---              scores{criterion_id: mức}, group_avg{nhóm: TB}, review_avg, prev_avg, prev_count, prev_homework{status_code, status_name, score}|null}]
+--              scores{criterion_id: mức}, group_avg{nhóm: TB}, review_avg, prev_avg, prev_group_avg{nhóm: TB}, prev_count, prev_homework{status_code, status_name, score}|null}]
 --   Em vắng (present = false): scores, group_avg, review_avg, prev_avg, lời nhắn là null/rỗng (R-GV-04: chỉ ghi trạng thái).
 --   prev_avg: TB của TB từng buổi trong tối đa trend_window buổi gần nhất TRƯỚC buổi này mà em có ô được tính (cùng cách mũi tên xu hướng 745).
 -- Ai gọi: app.assert_session_export_access (giáo viên, trợ giảng của buổi; CSKH, Quản lý cơ sở, Admin trong phạm vi buổi). Hàm chỉ đọc, không ghi cờ; giao diện xuất xong gọi mark_class_report_exported / set_review_exported.

@@ -209,11 +209,14 @@ select is(pg_temp.em(pg_temp.s('p', 3), 1) ->> 'comment', 'Lời nhắn em HSC30
 -- ================= So với N buổi trước =================
 select is(pg_temp.em(pg_temp.s('p', 3), 1) ->> 'prev_avg', '3.50', 'So với buổi trước: TB của buổi 1 (3) và buổi 2 (4)');
 select is(pg_temp.em(pg_temp.s('p', 3), 1) ->> 'prev_count', '2', 'So với buổi trước: số buổi có nhận xét');
+select is(pg_temp.em(pg_temp.s('p', 3), 1) -> 'prev_group_avg' ->> 'THAI_DO', '3.50', 'Radar: TB nhóm của các buổi trước');
+select is(pg_temp.em(pg_temp.s('p', 3), 2) -> 'prev_group_avg', '{}'::jsonb, 'Radar: em chưa có nhận xét trước thì trống');
 select is(pg_temp.em(pg_temp.s('p', 3), 2) ->> 'prev_count', '0', 'Em chưa có nhận xét trước: 0 buổi');
 select pg_temp.sudo($$select set_config('hmt.migration', 'on', true);
   update app.setting_def set value = '1' where key = 'teacher_trend_review_window';
   select set_config('hmt.migration', '', true)$$);
 select is(pg_temp.em(pg_temp.s('p', 3), 1) ->> 'prev_avg', '4.00', 'Tham số số buổi so sánh = 1: chỉ buổi 2');
+select is(pg_temp.em(pg_temp.s('p', 3), 1) -> 'prev_group_avg' ->> 'VAN_DUNG', '4.00', 'Radar: cùng số buổi so sánh');
 select is(pg_temp.x(pg_temp.s('p', 3)) ->> 'trend_window', '1', 'Trả số buổi so sánh theo tham số');
 
 -- ================= BTVN buổi trước của từng em (R-GV-12) =================
