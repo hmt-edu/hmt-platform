@@ -341,6 +341,13 @@ test('GV2-01: ngăn kéo từng em: thiếu tiêu chí thì tô lỗi và chưa 
 }) => {
   await loginStaffUntil(page, 'gv.cs5', /\/gv$/);
   await page.goto(`/gv/buoi/${gradingSession}`);
+  // Trang còn thay đổi chưa lưu thì chưa mở ngăn kéo (lưu nhận xét có thể làm buổi Done và mất phần đang sửa).
+  const comment = page.getByLabel('Nhận xét chung cả lớp');
+  await comment.fill('Đang gõ dở');
+  await page.getByRole('button', { name: 'Nhận xét: Em giả E2E An' }).click();
+  await expect(page.getByText('Bấm Lưu trên trang trước khi chấm nhận xét').first()).toBeVisible();
+  await expect(page.getByRole('dialog')).toHaveCount(0);
+  await comment.fill('');
   await page.getByRole('button', { name: 'Nhận xét: Em giả E2E An' }).click();
   const drawer = page.getByRole('dialog', { name: /Em giả E2E An/ });
   await expect(drawer).toBeVisible();

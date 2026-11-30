@@ -11,6 +11,7 @@ import { UnsavedGuard } from '../../ui/Dialogs';
 import { Alert, Spinner, StateView } from '../../ui/Feedback';
 import { StickyActionBar } from '../../ui/StickyActionBar';
 import { useMedia } from '../../ui/useMedia';
+import { useToast } from '../../ui/toastContext';
 import { AttendanceDialogs } from './AttendanceDialogs';
 import { countMarked, type AttendanceSheet } from './attendanceLogic';
 import { CompleteDialog } from './CompleteDialog';
@@ -110,6 +111,7 @@ function Header({ overview }: { overview: SessionOverview }) {
 
 function SessionView({ overview, reload }: { overview: SessionOverview; reload: () => void }) {
   const supabase = useDb();
+  const toast = useToast();
   const id = overview.session_id;
   const sheet = useQuery({
     queryKey: ['gv-attendance', id],
@@ -143,6 +145,15 @@ function SessionView({ overview, reload }: { overview: SessionOverview; reload: 
   const stateOf = (key: string) => steps.find((s) => s.key === key)?.state;
   const dirty = content.dirty || attendance.dirty;
   const saving = content.saving || attendance.saving;
+
+  /** Lưu nhận xét có thể làm buổi Done ngay, khi đó phần đang sửa trên trang bị từ chối: phải lưu trang trước. */
+  function openReview(studentId: string) {
+    if (dirty) {
+      toast({ tone: 'warning', title: 'Bấm Lưu trên trang trước khi chấm nhận xét' });
+      return;
+    }
+    setReviewing(studentId);
+  }
 
   async function save() {
     const saveContent = content.dirty ? [() => content.submit()] : [];
@@ -217,7 +228,7 @@ function SessionView({ overview, reload }: { overview: SessionOverview; reload: 
                       const row = review.students.find((s) => s.student_id === studentId);
                       return row ? reviewSummary(row, review.criteria, reviewEditable) : null;
                     },
-                    onOpen: setReviewing,
+                    onOpen: openReview,
                   },
                 }
               : {})}
