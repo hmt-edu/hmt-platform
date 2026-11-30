@@ -62,7 +62,7 @@ export function buildAttendanceConfig(options: {
   return {
     screenCode: 'BUOI-11',
     title: 'Điểm danh',
-    searchPlaceholder: '',
+    searchPlaceholder: 'Tìm học sinh, mã, lớp, phụ huynh, SĐT…',
     views: ['list'],
     // Khoảng ngày theo ngày học (máy chủ giới hạn số ngày một lần xem, tham số attendance_range_max_days).
     dateFields: [{ key: 'session_date', label: 'Ngày học' }],
