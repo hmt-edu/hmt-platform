@@ -213,11 +213,11 @@ select pg_temp.claims(pg_temp.uid('gv2'), 'aal1');
 select ok(pg_temp.sess_detail() !~ '=ok', 'Chặn: giáo viên lớp khác không đọc buổi lớp p: ' || pg_temp.sess_detail());
 select pg_temp.claims(pg_temp.uid('kt1'), 'aal1');
 select ok(pg_temp.sess_detail() !~ '=ok', 'Chặn: Kế toán không đọc buổi qua cổng Giáo viên: ' || pg_temp.sess_detail());
-select pg_temp.claims(pg_temp.uid('sales1'), 'aal1');
-select ok(pg_temp.sess_detail() !~ '=ok', 'Chặn: Sale: ' || pg_temp.sess_detail());
 select pg_temp.claims(pg_temp.uid('noone'), 'aal1');
 select ok(pg_temp.sess_detail() !~ '=ok', 'Chặn: tài khoản không vai trò: ' || pg_temp.sess_detail());
--- Vai quản lý, vận hành, Admin: in ra để đối chiếu luật nhập thay (migration 688), không chấm.
+-- Vai quản lý, vận hành, Admin, Sale: hàm buổi kiểm quyền Điểm danh · Xem theo ma trận (app.assert_session_access), in ra để đối chiếu, không chấm.
+select pg_temp.claims(pg_temp.uid('sales1'), 'aal1');
+select diag('Buổi lớp p, Sale: ' || pg_temp.sess_detail() || ' (Điểm danh · Xem: ' || coalesce(app.permission_scope('ATTENDANCE', 'XEM'), 'không') || ')');
 select pg_temp.claims(pg_temp.uid('bm1'), 'aal1');
 select diag('Buổi lớp p, quản lý cơ sở: ' || pg_temp.sess_detail());
 select pg_temp.claims(pg_temp.uid('cskh1'), 'aal1');
@@ -261,20 +261,33 @@ create function pg_temp.writes() returns text language sql as $$
       || ', confirm=' || coalesce(pg_temp.err(format('select app.teacher_confirm_ticket(%L)', pg_temp.tk())), 'ok')
       || ', reopen=' || coalesce(pg_temp.err(format('select app.teacher_reopen_ticket(%L, %L)', pg_temp.tk(), 'x')), 'ok')
       || ', detail=' || coalesce(pg_temp.err(format('select app.teacher_ticket_detail(%L)', pg_temp.tk())), 'ok') $$;
+-- Vi phạm: gửi, xác nhận, mở lại được; trả lời được mà không phải người tạo hay người được giao (R-GV-25);
+-- xem chi tiết được mà không có quyền Ticket · Xem (teacher_ticket_detail đọc qua app.get_ticket, theo quyền ticket của CRM).
+create function pg_temp.tk_party() returns uuid[] language sql stable security definer as $$
+  select array[created_by, assignee_id] from app.ticket where id = pg_temp.tk() $$;
+create function pg_temp.writes_bad() returns text language sql as $$
+  select coalesce(string_agg(v, ', '), '') from (
+    select unnest(array[
+      case when w ~ 'create=ok' then 'create' end, case when w ~ 'confirm=ok' then 'confirm' end, case when w ~ 'reopen=ok' then 'reopen' end,
+      case when w ~ 'reply=ok' and not (select auth.uid()) = any (pg_temp.tk_party()) then 'reply' end,
+      case when w ~ 'detail=ok' and app.permission_scope('TICKET', 'XEM') is null then 'detail' end]) v
+      from (select pg_temp.writes() w) x) y where v is not null $$;
 grant execute on all functions in schema pg_temp to public;
+select diag('Ticket lớp p: người được giao = ' || coalesce((select key from u where id = (pg_temp.tk_party())[2]), 'chưa giao'));
 select pg_temp.claims(pg_temp.uid('gv2'), 'aal1');
-select ok(pg_temp.writes() !~ '=ok', 'Chặn R-GV-25: giáo viên lớp khác không gửi, trả lời, xác nhận, mở lại, xem chi tiết ticket lớp p: ' || pg_temp.writes());
+select is(pg_temp.writes_bad(), '', 'Chặn R-GV-25: giáo viên lớp khác không gửi, trả lời, xác nhận, mở lại, xem chi tiết ticket lớp p: ' || pg_temp.writes());
+select ok(pg_temp.writes() ~ 'detail=HMT_KHONG_CO_QUYEN', 'R-GV-25: giáo viên lớp khác không xem chi tiết ticket lớp p');
 select pg_temp.claims(pg_temp.uid('kt1'), 'aal1');
-select ok(pg_temp.writes() !~ '=ok', 'Chặn: Kế toán không ghi ticket qua cổng Giáo viên: ' || pg_temp.writes());
+select is(pg_temp.writes_bad(), '', 'Chặn: Kế toán không ghi ticket qua cổng Giáo viên: ' || pg_temp.writes());
 select pg_temp.claims(pg_temp.uid('sales1'), 'aal1');
-select ok(pg_temp.writes() !~ '=ok', 'Chặn: Sale: ' || pg_temp.writes());
+select is(pg_temp.writes_bad(), '', 'Chặn: Sale (trả lời được chỉ khi là người được giao): ' || pg_temp.writes());
 select pg_temp.claims(pg_temp.uid('noone'), 'aal1');
-select ok(pg_temp.writes() !~ '=ok', 'Chặn: tài khoản không vai trò: ' || pg_temp.writes());
+select is(pg_temp.writes_bad(), '', 'Chặn: tài khoản không vai trò: ' || pg_temp.writes());
 select pg_temp.claims(pg_temp.uid('cskh1'), 'aal1');
 select ok(pg_temp.writes() !~ 'create=ok', 'Chặn: Vận hành (CSKH) không gửi ticket giáo viên: ' || pg_temp.writes());
 select pg_temp.claims(pg_temp.uid('ta1'), 'aal1');
-select ok(pg_temp.writes() !~ '(reply|confirm|reopen|detail)=ok',
-  'Chặn R-GV-25: trợ giảng cùng lớp không trả lời, xác nhận, mở lại, xem trao đổi ticket người khác tạo: ' || pg_temp.writes());
+select is(regexp_replace(pg_temp.writes_bad(), '(^|, )create', ''), '',
+  'Chặn R-GV-25: trợ giảng cùng lớp không trả lời, xác nhận, mở lại ticket người khác tạo: ' || pg_temp.writes());
 select is((select count(*)::int from leak), 13, 'Đủ 13 hàm «của tôi», báo cáo, ticket được thử');
 
 select * from finish();
