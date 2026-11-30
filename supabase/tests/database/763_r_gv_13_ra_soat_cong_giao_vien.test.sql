@@ -241,6 +241,7 @@ create function pg_temp.calls() returns table (fn text, q text) language sql as 
   ('teacher_report_classes', $q$app.teacher_report_classes(pg_temp.pm(), null, null, 50, 0)$q$),
   ('teacher_report_sessions', $q$app.teacher_report_sessions(pg_temp.pm(), null, null, 50, 0)$q$),
   ('teacher_report_students', $q$app.teacher_report_students(pg_temp.pm(), null, null, false, 50, 0)$q$),
+  ('teacher_report_extras', $q$app.teacher_report_extras(pg_temp.pm(), null, null)$q$),
   ('lms_giveable_sessions', $q$app.lms_giveable_sessions(pg_temp.c('p'))$q$),
   ('lms_list_assignments', $q$app.lms_list_assignments(pg_temp.c('p'), 50, 0)$q$)
 $$;
