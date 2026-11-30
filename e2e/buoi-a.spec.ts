@@ -40,7 +40,14 @@ test('BUOI-01: danh sách mặc định hôm nay, tìm theo mã lớp thấy bu�
   const link = page.locator(`a[href="/crm/buoi-hoc/${seed.chot}"]`).first();
   await expect(link).toBeVisible();
   // B-30-15, B-30-19: cột tiến độ theo canvas GV2-08 hiện MẶC ĐỊNH (không cần bật ở nút «Cột»); Môn, Cơ sở không hiện mặc định.
-  for (const name of ['Có mặt', 'Nhận xét', 'BTVN', 'Đã xuất phiếu', 'Báo cáo lớp', 'Hạn hoàn tất']) {
+  for (const name of [
+    'Có mặt',
+    'Nhận xét',
+    'BTVN',
+    'Đã xuất phiếu',
+    'Báo cáo lớp',
+    'Hạn hoàn tất',
+  ]) {
     await expect(page.getByRole('columnheader', { name, exact: true })).toBeVisible();
   }
   await expect(page.getByText('Chưa xuất', { exact: true })).toHaveCount(0);
