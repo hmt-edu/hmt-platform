@@ -100,11 +100,15 @@ test('GV2-06: chi tiết ticket: không thấy ghi chú nội bộ; mở lại c
 }) => {
   await loginStaffUntil(page, 'gv.cs5', /\/gv$/);
   await page.goto('/gv/ho-tro');
-  await page
-    .getByRole('row')
-    .filter({ hasText: `Máy chiếu giả ${TAG}` })
-    .getByRole('link')
-    .click();
+  // Chip lọc ở máy chủ (migration 750): ticket Đã xử lý có ở «Đã xử lý, chờ xác nhận», không có ở «Đang mở».
+  // Laptop là bảng, điện thoại là thẻ (khung GV2-06_dt_danh_sach): chọn liên kết đang hiện.
+  const open = page.locator(`a[href="/gv/ho-tro/${ticketId}"]:visible`);
+  await page.getByRole('button', { name: /^Đang mở/ }).click();
+  await expect(open).toHaveCount(0);
+  await page.getByRole('button', { name: /^Đã xử lý, chờ xác nhận/ }).click();
+  await expect(open).toHaveCount(1);
+  await expectAccessible(page);
+  await open.click();
   await expect(page).toHaveURL(new RegExp(`/gv/ho-tro/${ticketId}$`));
   await expect(page.getByRole('heading', { name: `Máy chiếu giả ${TAG}` })).toBeVisible();
   const talk = page.getByRole('list', { name: 'Lịch sử trao đổi' });

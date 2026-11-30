@@ -120,27 +120,36 @@ export function TeacherTicketDetailPage() {
             {t.sla_state === 'SAP_QUA_HAN' && <Tag tone="warning">Sắp quá hạn</Tag>}
           </div>
         </div>
-        {viewer.can_confirm && (
-          <div className="flex flex-wrap gap-2">
-            <Button disabled={busy} onClick={() => setReopening(true)}>
-              Chưa ổn, mở lại
-            </Button>
-            <Button
-              variant="primary"
-              loading={confirm.isPending}
-              disabled={busy}
-              onClick={() => confirm.mutate()}
-            >
-              Xác nhận đã ổn
-            </Button>
-          </div>
-        )}
       </header>
 
       {viewer.can_confirm && (
         <Alert tone="info" title="Người phụ trách đã xử lý.">
           Thầy cô bấm «Xác nhận đã ổn» để đóng yêu cầu, hoặc «Chưa ổn, mở lại» kèm lý do.
         </Alert>
+      )}
+      {viewer.can_confirm && (
+        // Điện thoại (khung GV2-06_dt_chi_tiet): hai nút giãn hết chiều ngang, nút chính ở trên; laptop: cùng hàng, nút chính bên phải.
+        <div className="flex flex-col gap-2 lg:flex-row-reverse lg:justify-start">
+          <Button
+            variant="primary"
+            icon="check"
+            fullWidth
+            className="lg:w-auto"
+            loading={confirm.isPending}
+            disabled={busy}
+            onClick={() => confirm.mutate()}
+          >
+            Xác nhận đã ổn
+          </Button>
+          <Button
+            fullWidth
+            className="lg:w-auto"
+            disabled={busy}
+            onClick={() => setReopening(true)}
+          >
+            Chưa ổn, mở lại
+          </Button>
+        </div>
       )}
       {confirm.isError && <Alert tone="danger">{errorOf(confirm.error).message}</Alert>}
 

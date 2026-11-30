@@ -31,3 +31,9 @@ Khung `GV2-06_chi_tiet_ticket`. Trang `/gv/ho-tro/:ticketId` đọc `app.teacher
 Ticket gắn lớp mình do người khác tạo: danh sách vẫn hiện tóm tắt (`teacher_class_tickets`), trang chi tiết báo không mở được (R-GV-25: không xem trao đổi). Đính kèm ảnh chờ R2 (giai đoạn 4).
 
 Kiểm thử: `supabase/tests/database/749_gv_xac_nhan_mo_lai_ticket.test.sql`, e2e `e2e/gv-chi-tiet-ticket.spec.ts`.
+
+## Bảng, Kanban, chip lọc ở cổng Giáo viên (C-30-18 GV2-06 b + a, migration 750)
+
+`app.teacher_class_tickets(giới hạn, vị trí, lớp, chip)` thêm tham số `p_filter`: `DANG_MO` (Mới, Đã giao, Đang xử lý, Chờ thông tin), `CHO_THONG_TIN`, `CHO_XAC_NHAN` (Đã xử lý); null = mọi trạng thái; mã khác `HMT_THIEU_THONG_TIN`. Trả thêm `status_counts` (đếm 7 trạng thái trên cả phạm vi, không theo chip) cho Kanban và số trên chip. Mỗi dòng thêm `nature_code`, `session` (buổi của yêu cầu Sửa sau Done) và `can_open` (người tạo, người được giao, Admin mở được chi tiết). Phạm vi dòng giữ như migration 741. Bản ba tham số bỏ (không để hai bản trùng tên). Điện thoại (ảnh Design 30/11 `GV2-06_dt_*`): danh sách thẻ, chip thay Kanban, nút «Tạo yêu cầu» dính đáy.
+
+Kiểm thử: `supabase/tests/database/750_gv_ticket_loc_trang_thai.test.sql`.
