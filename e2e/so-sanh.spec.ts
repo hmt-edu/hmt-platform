@@ -318,6 +318,8 @@ test('Lead: bản ghi, tạo, lịch hẹn, trùng SĐT (TS-02, TS-03, TS-13, TS
   await page.getByLabel('Số điện thoại', { exact: true }).fill(phone);
   await save(browser, page, 'TS03');
   await page.getByRole('combobox', { name: 'Source', exact: true }).click();
+  await page.getByRole('option', { name: 'Marketing', exact: true }).click();
+  await page.getByRole('combobox', { name: 'Channel', exact: true }).click();
   await page.getByRole('option', { name: 'Website', exact: true }).click();
   await page.getByRole('button', { name: 'Lưu', exact: true }).click();
   await expect(

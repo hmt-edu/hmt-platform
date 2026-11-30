@@ -19,6 +19,7 @@ const filled = {
   ...BLANK_DRAFT,
   parent_name: 'Chị Lê Thu Hằng',
   parent_phone: '0912 000 121',
+  source_type_code: 'MARKETING',
   source_code: 'FACEBOOK_ADS',
   channel_code: 'FACEBOOK_ADS_LEAD_FORM',
   branch_id: 'b1',
@@ -37,7 +38,7 @@ describe('kiểm tra ô bắt buộc của biểu mẫu Lead (chặn sớm, lu�
     );
     expect(errors.parent_name).toBe('Nhập họ tên phụ huynh.');
     expect(errors.parent_phone).toBe('Số điện thoại cần đủ 10 số, bắt đầu bằng 0.');
-    expect(errors.source_code).toBe('Chọn source.');
+    expect(errors.source_code).toBe('Chọn channel.');
     expect(errors.channel_code).toBeUndefined();
   });
   it('SĐT nhận cách viết có dấu cách, chấm, gạch và đầu số +84', () => {
@@ -54,14 +55,17 @@ describe('kiểm tra ô bắt buộc của biểu mẫu Lead (chặn sớm, lu�
       validateDraft({ ...filled, parent_phone: '091200012' }, opts).parent_phone,
     ).toBeDefined();
   });
-  it('nguồn có kênh con thì bắt chọn sub-source; nguồn không có kênh thì không bắt', () => {
-    expect(validateDraft({ ...filled, channel_code: '' }, opts).channel_code).toBe(
-      'Chọn sub-source.',
-    );
+  it('nguồn có kênh con thì bắt chọn medium; nguồn không có kênh thì không bắt', () => {
+    expect(validateDraft({ ...filled, channel_code: '' }, opts).channel_code).toBe('Chọn medium.');
     expect(
       validateDraft({ ...filled, channel_code: '' }, { ...opts, channelRequired: false })
         .channel_code,
     ).toBeUndefined();
+  });
+  it('chưa chọn Source (source_type_code) thì chặn tại ô đó', () => {
+    expect(validateDraft({ ...filled, source_type_code: '' }, opts).source_type_code).toBe(
+      'Chọn source.',
+    );
   });
   it('năm sinh nếu có phải đủ bốn chữ số', () => {
     expect(validateDraft({ ...filled, student_birth_year: '12' }, opts).student_birth_year).toBe(

@@ -331,7 +331,7 @@ Menu ba bậc: nhóm (biểu tượng, đậm, mũi tên) → nhóm con đóng/m
 | GV-10 | Lớp của tôi (danh sách) | Danh sách · K03 | B | Cả hai | GV, TG | Lớp được phân công: lịch cố định, buổi, sĩ số, chuyên cần, vai, trạng thái lớp (GV2-05); mặc định ẩn lớp đã kết thúc | Mở lớp | GV-11 | R-GV-08, R-GV-09 |
 | GV-11 | Lớp (chi tiết cho giáo viên) | Bản ghi · K06 | B | Cả hai | GV, TG | Học sinh, lịch, lịch sử buổi, tiến độ khung, BTVN | Mở học sinh; Yêu cầu bổ trợ; Tạo ticket | GV-13, BUOI-09, GV-14 | R-GV-08 |
 | GV-12 | Việc cần làm / quá hạn | Danh sách · K03 | B | Cả hai | GV, TG | Buổi chưa hoàn tất, bài Nộp sau chờ cập nhật, phiếu test chờ chấm | Mở | GV-04, GV-08, GV-15 | R-GV-05, R-GV-11 |
-| GV-13 | Học sinh (hồ sơ rút gọn cho giáo viên) | Bản ghi · K06 | C | Cả hai | GV, TG | Điểm danh, điểm tiêu chí, BTVN theo thời gian trong lớp của mình | Xem | — | R-GV-08 |
+| GV-13 | Hồ sơ học sinh cho giáo viên (GV2-05, đợt 1: Tổng quan, Chuyên cần, Lời nhắn) | Bản ghi · K06 | C | Cả hai | GV, TG | Điểm danh, điểm tiêu chí, BTVN theo thời gian trong lớp của mình | Xem | — | R-GV-08 |
 | GV-14 | Tạo ticket từ cổng giáo viên + ticket lớp tôi | Biểu mẫu · K07 | B | Cả hai | GV, TG | Chỉ tạo, không duyệt; chỉ thấy ticket trong lớp mình | Tạo; Xem | — | R-CS-10 |
 | GV-16 | Giờ dạy của tôi (căn cứ lương) | Báo cáo · K09 | B | Cả hai | GV, TG | Theo tháng: số buổi, giờ theo loại buổi (gồm bổ trợ), số buổi trễ hạn, tổng giờ trễ. Điện thoại: khuôn mới "báo cáo tháng" do Design vẽ (QĐ-Đ24) | Xem chi tiết | — | R-BUOI-05, R-GV-06 |
 

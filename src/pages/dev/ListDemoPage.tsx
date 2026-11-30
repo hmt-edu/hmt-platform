@@ -185,7 +185,7 @@ const CONFIG: ListConfig<Opp> = {
       label: 'Stage · Sub-stage',
       render: (r) => <Tag>{STAGES.find((s) => s.code === r.stage)?.label ?? r.stage}</Tag>,
     },
-    { key: 'source', label: 'Source · Sub-source', render: (r) => r.source },
+    { key: 'source', label: 'Source · Channel', render: (r) => r.source },
     { key: 'owner', label: 'Sale phụ trách', render: (r) => r.owner },
     { key: 'branch', label: 'Cơ sở', render: (r) => r.branch },
     {

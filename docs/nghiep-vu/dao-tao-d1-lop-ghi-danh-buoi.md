@@ -41,6 +41,8 @@ Luật: `docs/spec/04` mục 3 (R-GD), 4 (R-LOP), 5 (R-BUOI, R-GIO), 6 (R-DD), 7
 | `session_pending_reason(buổi)`                                        | Đọc                               | R-GIO-06                                      |
 | `check_order_line_class(...)`                                         | Dòng đơn (đơn hàng gọi)           | R-GD-08 (thay thân hàm giữ chỗ ở migration 051) |
 
+`save_class_info` (sửa 30/11, migration 758): Nháp, Từ chối sửa được sĩ số tối đa, ngày khai giảng, tổng số buổi, khung chương trình, bài bắt đầu, CSKH phụ trách, mã lớp cũ, hình thức học, nhóm lớp (`group_id`; null là bỏ khỏi nhóm). Đã duyệt: như trên trừ ngày khai giảng và tổng số buổi. Đã trình, Đã xác nhận: khoá. Lớp chung không được xoá trống khung đã có (R-LOP-07). Đổi nhóm: cùng cơ sở, cùng khối, môn Đại hoặc Hình, mỗi môn một lớp (R-LOP-14). Không đổi trạng thái lớp; thay đổi được ghi vào nhật ký. Màn sửa: lớp Đã duyệt chỉ sửa thông tin thì không cần ngày áp dụng và không lưu Time Table; Đã trình, Đã xác nhận chỉ lưu Time Table.
+
 ## Hàm nội bộ (không cấp cho giao diện)
 
 | Hàm                                              | Gọi từ đâu                                                           | Luật                  |

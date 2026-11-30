@@ -12,6 +12,7 @@ import {
   scoreText,
   sessionText,
   stageRatio,
+  subjectOptions,
   unexportedSessions,
   type ReportSession,
 } from './reportLogic';
@@ -108,5 +109,17 @@ describe('GV2-07 Báo cáo của tôi', () => {
     expect(unexportedSessions([row({}), pending, noReport])).toEqual([pending]);
     expect(exportStatusText({ sessions: 8, exported: 8, rate: 100 })).toBe('Đủ');
     expect(exportStatusText({ sessions: 8, exported: 7, rate: 87.5 })).toBe('1 buổi chưa xuất');
+  });
+
+  it('ô lọc Môn (753): môn của các lớp trong tháng, trùng môn chỉ một; máy chủ cũ không có mã môn thì rỗng', () => {
+    const c = (id: string, code?: string, name: string | null = null) =>
+      ({ class_id: id, class_code: id, subject_name: name, subject_code: code }) as never;
+    expect(
+      subjectOptions([c('a', 'TOAN', 'Toán'), c('b', 'LY', 'Vật lý'), c('c', 'TOAN', 'Toán')]),
+    ).toEqual([
+      { value: 'TOAN', label: 'Toán' },
+      { value: 'LY', label: 'Vật lý' },
+    ]);
+    expect(subjectOptions([c('a')])).toEqual([]);
   });
 });
