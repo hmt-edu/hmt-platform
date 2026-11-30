@@ -33,3 +33,8 @@ Báo giá từ phiếu chưa làm: xem `bao-gia-tu-phieu-tai-tuc-de-xuat.md` (PR
 | #100, #102, #104 | tự sinh và đối soát (415), bản ghi TT-02 (416), đơn từ phiếu (417, 418), Kanban một lượt (419) |
 | #155 | `receipt_expected_approver(phiếu)` (migration 420): người duyệt dự kiến và lý do chặn trình của phiếu thu Nháp (cùng cách `get_order.expected_*`); giao diện dòng chặn trình phiếu thu |
 | #103 | giao diện Thu nợ đầu kỳ (không có hàm DB mới) |
+
+## Gửi duyệt phiếu thu theo vai (C-29-03, migration 730, R-TIEN-41)
+- `app.can_submit_receipt(phiếu)`, `app.assert_can_submit_receipt(phiếu)`: người lập, Trưởng cơ sở, Kế toán của cơ sở, Admin được gửi; vai khác `HMT_KHONG_DUOC_GUI_PHIEU`. Không cấp cho người dùng.
+- `app.receipt_is_own_submission(phiếu)`, `app.assert_not_own_submission(phiếu)`: phiếu theo đơn: người gửi hộ (khác người lập) không tự duyệt; phiếu nợ đầu kỳ: người lập, người gửi không tự duyệt; trừ Admin; `HMT_CUNG_NGUOI_DUYET_HAI_BUOC`. Không cấp cho người dùng.
+- Sửa: `submit_receipt`, `submit_opening_debt_receipt` (dùng luật gửi mới), `approve_receipt_manager`, `approve_receipt_accounting` (chặn người gửi hộ), `get_receipt` (nút `gui` theo luật gửi; nút duyệt ẩn với người bị chặn duyệt).
