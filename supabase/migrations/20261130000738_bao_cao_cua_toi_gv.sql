@@ -61,14 +61,17 @@ as $$
            (select count(*)::integer from app.session_attendance sa
              where sa.session_id = m.id and sa.is_active and sa.teacher_status_code in ('CO_MAT', 'DI_MUON')) as present,
            (app.homework_progress(m.id) ->> 'state') = 'CAN_CHAM' as hw_applies,
-           (select min(e.exported_at) from app.session_class_report_export e where e.session_id = m.id) as first_export
+           (select min(e.exported_at) from app.session_class_report_export e where e.session_id = m.id) as first_export,
+           -- Buổi có giờ xong từng việc: điểm danh đã ghi giờ và không muộn hơn lúc Done. Buổi Done trước khi hệ thống ghi giờ (migration 722)
+           -- hoặc chỉ được ghi giờ khi chạm lại sau Done: ba khâu điểm danh, nhận xét, BTVN là «không áp dụng» (Ra soát RS-30-05).
+           (m.attendance_done_at is not null and (m.completion_stamped_at is null or m.attendance_done_at <= m.completion_stamped_at)) as has_stamps
       from mine m
   )
   select d.id, d.class_id, d.branch_id, d.session_no, d.session_date, d.start_time, d.end_time, d.type_code,
          d.my_role, app.session_hours(d.id), d.completion_late, d.completion_late_hours, d.present,
-         d.attendance_done_at, app.teacher_report_stage(true, d.attendance_done_at, d.att_due),
-         d.review_done_at, app.teacher_report_stage(d.present > 0, d.review_done_at, d.complete_due),
-         d.homework_done_at, app.teacher_report_stage(d.hw_applies, d.homework_done_at, d.complete_due),
+         d.attendance_done_at, app.teacher_report_stage(d.has_stamps, d.attendance_done_at, d.att_due),
+         d.review_done_at, app.teacher_report_stage(d.has_stamps and d.present > 0, d.review_done_at, d.complete_due),
+         d.homework_done_at, app.teacher_report_stage(d.has_stamps and d.hw_applies, d.homework_done_at, d.complete_due),
          d.first_export, app.teacher_report_stage(d.present > 0, d.first_export, d.send_due)
     from due d;
 $$;
@@ -110,7 +113,7 @@ revoke execute on function app.assert_teacher_report_access() from public, anon,
 -- ---------------------------------------------------------------------------
 -- app.teacher_report_summary: ô đầu màn.
 -- → {month, hours{sessions, hours, by_type[{type_code, type_name, sessions, hours}]},
---    on_time{sessions, on_time, late, late_hours, stages{attendance, review, homework, class_report: {on_time, late, missing, pending}}},
+--    on_time{sessions, on_time, late, late_hours, unstamped, stages{attendance, review, homework, class_report: {on_time, late, missing, pending}}},
 --    class_report{sessions, exported, exported_on_time, rate}}. rate là phần trăm, null khi không có buổi cần xuất.
 -- ---------------------------------------------------------------------------
 create or replace function app.teacher_report_summary(p_month date default null, p_class_id uuid default null, p_subject_code text default null)
@@ -135,9 +138,11 @@ begin
                       from (select r.type_code, count(*) as n, sum(r.hours) as h from r group by r.type_code) t), '[]'::jsonb)),
       'on_time', jsonb_build_object(
         'sessions', (select count(*) from r),
-        'on_time', (select count(*) from r where not coalesce(r.late, false)),
+        'on_time', (select count(*) from r where r.late is false),
         'late', (select count(*) from r where r.late),
         'late_hours', coalesce((select sum(r.late_hours) from r where r.late), 0),
+        -- Buổi rất cũ không có dấu Đúng/Trễ: đếm riêng, không coi là đúng hạn.
+        'unstamped', (select count(*) from r where r.late is null),
         'stages', jsonb_build_object(
           'attendance', (select app.teacher_report_stage_counts(array_agg(r.attendance_state)) from r),
           'review', (select app.teacher_report_stage_counts(array_agg(r.review_state)) from r),
@@ -169,7 +174,7 @@ security definer
 set search_path = ''
 as $$
 declare
-  v_limit integer := least(coalesce(p_limit, app.get_setting_int('list_page_size_default')), app.get_setting_int('list_page_size_max'));
+  v_limit integer := least(greatest(coalesce(p_limit, app.get_setting_int('list_page_size_default')), 1), app.get_setting_int('list_page_size_max'));
 begin
   perform app.assert_teacher_report_access();
   return (
@@ -213,7 +218,7 @@ security definer
 set search_path = ''
 as $$
 declare
-  v_limit integer := least(coalesce(p_limit, app.get_setting_int('list_page_size_default')), app.get_setting_int('list_page_size_max'));
+  v_limit integer := least(greatest(coalesce(p_limit, app.get_setting_int('list_page_size_default')), 1), app.get_setting_int('list_page_size_max'));
 begin
   perform app.assert_teacher_report_access();
   return (
@@ -240,6 +245,8 @@ begin
              count(*) filter (where h.status_code in ('DA_CHAM', 'LAM_CHUA_XONG')) as done,
              avg(h.score) filter (where h.status_code in ('DA_CHAM', 'LAM_CHUA_XONG')) as avg_score
         from r join app.homework_result h on h.session_id = r.session_id
+        -- Bỏ bài của em đã bị loại khỏi danh sách buổi giao.
+        join app.session_attendance sa on sa.session_id = h.session_id and sa.student_id = h.student_id and sa.is_active
        where r.class_id in (select page.class_id from page)
        group by r.class_id
     ), rv as (

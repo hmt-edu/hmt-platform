@@ -222,6 +222,23 @@ select is(pg_temp.cls() -> 'rows' -> 0 -> 'class_report', '{"sessions": 3, "expo
 select is(pg_temp.cls() -> 'rows' -> 1 -> 'attendance' ->> 'rate', null, 'Từng lớp: lớp không em nào thì tỉ lệ trống (không bịa 0)');
 select is(jsonb_array_length(app.teacher_report_classes(pg_temp.pm(), null, null, 1, 1) -> 'rows'), 1, 'Từng lớp: phân trang');
 
+-- ================= Buổi cũ chưa có giờ xong từng việc (Ra soát RS-30-05) =================
+select pg_temp.sudo($$update app.class_session set attendance_done_at = null where id = pg_temp.s('p', 3)$$);
+select is(array[pg_temp.row_of(pg_temp.s('p', 3)) ->> 'attendance_state', pg_temp.row_of(pg_temp.s('p', 3)) ->> 'review_state',
+                pg_temp.row_of(pg_temp.s('p', 3)) ->> 'homework_state'], array[null, null, null]::text[],
+          'Buổi Done chưa có giờ xong từng việc: ba khâu không áp dụng');
+select is(pg_temp.sum() -> 'on_time' -> 'stages' -> 'attendance', '{"on_time": 2, "late": 1, "missing": 0, "pending": 0}'::jsonb,
+          'Buổi chưa có giờ xong không đếm vào khâu điểm danh');
+select is(pg_temp.sum() -> 'on_time' -> 'stages' -> 'review', '{"on_time": 1, "late": 0, "missing": 1, "pending": 0}'::jsonb,
+          'Buổi chưa có giờ xong không đếm vào khâu nhận xét');
+select pg_temp.sudo($$update app.class_session set attendance_done_at = now() + interval '1 hour' where id = pg_temp.s('p', 3)$$);
+select is(pg_temp.row_of(pg_temp.s('p', 3)) ->> 'attendance_state', null, 'Giờ xong ghi sau lúc Done (chạm lại buổi cũ): không tính Trễ, không áp dụng');
+select pg_temp.sudo($$update app.class_session set attendance_done_at = pg_temp.st0(id) + interval '5 minutes', completion_late = null where id = pg_temp.s('p', 3)$$);
+select is(array[(pg_temp.sum() -> 'on_time' ->> 'on_time')::int, (pg_temp.sum() -> 'on_time' ->> 'unstamped')::int], array[2, 1],
+          'Buổi không có dấu Đúng/Trễ: đếm riêng, không coi là đúng hạn');
+select pg_temp.sudo($$update app.class_session set completion_late = false where id = pg_temp.s('p', 3)$$);
+select is(jsonb_array_length(app.teacher_report_sessions(pg_temp.pm(), null, null, -5, 0) -> 'rows'), 1, 'Số dòng âm: lấy ít nhất 1 dòng, không lỗi');
+
 -- ================= Chỉ của mình, quyền =================
 select pg_temp.claims(pg_temp.uid('gv2'), 'aal1');
 select is((pg_temp.sum() -> 'hours' ->> 'sessions')::int, 1, 'Chỉ của mình: gv2 chỉ thấy buổi mình dạy');

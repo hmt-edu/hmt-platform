@@ -121,7 +121,7 @@ security definer
 set search_path = ''
 as $$
 declare
-  v_limit integer := least(coalesce(p_limit, app.get_setting_int('list_page_size_default')), app.get_setting_int('list_page_size_max'));
+  v_limit integer := least(greatest(coalesce(p_limit, app.get_setting_int('list_page_size_default')), 1), app.get_setting_int('list_page_size_max'));
   v_first date := date_trunc('month', coalesce(p_month, (now() at time zone 'Asia/Ho_Chi_Minh')::date))::date;
   v_until date := least((v_first + interval '1 month')::date - 1, (now() at time zone 'Asia/Ho_Chi_Minh')::date);
 begin
@@ -135,7 +135,7 @@ begin
              count(*) filter (where sa.teacher_status_code is not null) as marked
         from r join app.session_attendance sa on sa.session_id = r.session_id and sa.is_active and not sa.is_trial
        group by sa.student_id, r.class_id
-    ), base as (
+    ), base as materialized (
       select a.*, app.student_attention(a.student_id, a.class_id, v_until) as attention from att a
     ), f as materialized (
       select * from base where not coalesce(p_attention_only, false) or jsonb_array_length(base.attention) > 0
@@ -150,6 +150,7 @@ begin
              count(*) filter (where h.status_code in ('DA_CHAM', 'LAM_CHUA_XONG')) as done,
              avg(h.score) filter (where h.status_code in ('DA_CHAM', 'LAM_CHUA_XONG')) as avg_score
         from r join app.homework_result h on h.session_id = r.session_id
+        join app.session_attendance sa on sa.session_id = h.session_id and sa.student_id = h.student_id and sa.is_active
        where (h.student_id, r.class_id) in (select page.student_id, page.class_id from page)
        group by h.student_id, r.class_id
     ), rv as (

@@ -19,6 +19,8 @@ Hạn từng khâu (R-GV-06, BA mục 3). Tham số đọc theo cơ sở của b
 
 Kết quả khâu: `DUNG_HAN`, `TRE_HAN` (xong sau hạn), `CHUA_XONG` (chưa xong, quá hạn), `CHUA_TOI_HAN`, null (không áp dụng).
 
+Buổi Done trước khi hệ thống ghi giờ xong từng việc (migration 722), hoặc chỉ được ghi giờ khi chạm lại sau Done (giờ điểm danh trống hoặc muộn hơn lúc Done): ba khâu điểm danh, nhận xét, BTVN là null, không đếm. Buổi không có dấu Đúng/Trễ chung đếm riêng ở `unstamped`, không coi là đúng hạn.
+
 Từng lớp: chuyên cần = (Có mặt + Đi muộn) ÷ dòng đã điểm danh còn hiệu lực, không tính học thử. BTVN theo R-GV-12 (tính ở buổi giao bài; Không áp dụng không tính; Nộp sau chưa cập nhật chưa tính; điểm TB chỉ từ Đã chấm, Làm chưa xong). Nhận xét TB theo nhóm Thái độ, Tiếp thu, Vận dụng (ô Đã đánh giá, tiêu chí đang bật). Tỉ lệ trống khi không có mẫu.
 
 ## Học sinh và «cần chú ý» (C-30-09, migration 739)
