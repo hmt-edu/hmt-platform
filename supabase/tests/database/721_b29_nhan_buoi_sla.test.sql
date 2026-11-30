@@ -310,6 +310,9 @@ grant execute on all functions in schema pg_temp to public;
 set local role authenticated;
 
 -- (a) BTVN treo: bài Nộp sau chấm ở buổi 3 (Đã chốt), giao ở buổi 2; buổi kế (buổi 4) đã qua hạn hoàn tất.
+-- Buổi 4 đã qua giờ: chốt (như tự chốt) để có danh sách học sinh.
+select pg_temp.claims(pg_temp.uid('cskh1'), 'aal1');
+select app.close_session(pg_temp.s('p', 4));
 select pg_temp.sudo($$insert into app.homework_result (session_id, branch_id, student_id, status_code, graded_session_id)
   select pg_temp.s('p', 2), pg_temp.cs('CS1'), a.student_id, 'NOP_SAU', pg_temp.s('p', 3)
     from app.session_attendance a where a.session_id = pg_temp.s('p', 3) and a.is_active order by a.student_id limit 1
@@ -321,7 +324,21 @@ select is((select l ->> 'text' from jsonb_array_elements(app.session_list(jsonb_
 select is(pg_temp.late(pg_temp.s('p', 4)), 0, 'BTVN treo chặn: buổi không có bài Nộp sau chấm ở buổi đó');
 select pg_temp.sudo($$update app.setting_def set value = '5' where key = 'teacher_late_homework_due'$$);
 select is(pg_temp.late(pg_temp.s('p', 3)), 0, 'BTVN treo chặn: lớp chưa có buổi thứ teacher_late_homework_due sau buổi chấm thì chưa treo');
+select pg_temp.sudo($$update app.setting_def set value = '2' where key = 'teacher_late_homework_due'$$);
+select pg_temp.sudo($$insert into app.homework_result (session_id, branch_id, student_id, status_code, graded_session_id)
+  select pg_temp.s('p', 1), pg_temp.cs('CS1'), hr.student_id, 'NOP_SAU', pg_temp.s('p', 2)
+    from app.homework_result hr where hr.graded_session_id = pg_temp.s('p', 3) and hr.status_code = 'NOP_SAU'
+  on conflict (session_id, student_id) do update set status_code = 'NOP_SAU', score = null, graded_session_id = excluded.graded_session_id$$);
+select is(pg_temp.late(pg_temp.s('p', 2)), 1, 'BTVN treo: teacher_late_homework_due = 2 và lớp đủ buổi thì tính hạn ở buổi thứ hai sau buổi chấm');
+select is(pg_temp.late(pg_temp.s('p', 3)), 0, 'BTVN treo chặn: teacher_late_homework_due = 2 mà lớp chưa có buổi thứ hai sau buổi chấm');
+select pg_temp.sudo($$update app.homework_result set status_code = 'DA_CHAM', score = 4 where graded_session_id = pg_temp.s('p', 2) and status_code = 'NOP_SAU'$$);
 select pg_temp.sudo($$update app.setting_def set value = '1' where key = 'teacher_late_homework_due'$$);
+select pg_temp.sudo($$update app.session_attendance set is_active = false
+  where session_id in (pg_temp.s('p', 4)) and student_id in (select student_id from app.homework_result where graded_session_id = pg_temp.s('p', 3) and status_code = 'NOP_SAU')$$);
+select is(pg_temp.late(pg_temp.s('p', 3)), 0, 'BTVN treo chặn: em không còn trong lớp ở buổi sau (nghỉ, chuyển lớp) thì không treo');
+select pg_temp.sudo($$update app.session_attendance set is_active = true
+  where session_id in (pg_temp.s('p', 4)) and student_id in (select student_id from app.homework_result where graded_session_id = pg_temp.s('p', 3) and status_code = 'NOP_SAU')$$);
+select is(pg_temp.late(pg_temp.s('p', 3)), 1, 'BTVN treo: em còn trong lớp thì vẫn treo');
 select pg_temp.sudo($$update app.homework_result set status_code = 'DA_CHAM', score = 4 where graded_session_id = pg_temp.s('p', 3) and status_code = 'NOP_SAU'$$);
 select is(pg_temp.late(pg_temp.s('p', 3)), 0, 'BTVN treo chặn: bài đã cập nhật (không còn Nộp sau) thì hết treo');
 
@@ -344,6 +361,23 @@ select pg_temp.claims(pg_temp.uid('gv1'), 'aal1');
 select is(pg_temp.mine(pg_temp.uid('gv1'), pg_temp.s('p', 3)), 'DIEM_DANH:true', 'teacher_reminders: giáo viên thấy việc nhắc buổi của mình');
 select pg_temp.claims(pg_temp.uid('gv2'), 'aal1');
 select is(jsonb_array_length(app.teacher_reminders()), 0, 'teacher_reminders chặn: giáo viên khác không thấy việc của người khác');
+select pg_temp.sudo($$update app.class_session set assistant_id = pg_temp.uid('gv2') where id = pg_temp.s('p', 3)$$);
+select is(pg_temp.mine(pg_temp.uid('gv2'), pg_temp.s('p', 3)), 'DIEM_DANH:true', 'teacher_reminders: trợ giảng của buổi cũng được nhắc');
+select is(pg_temp.mine(pg_temp.uid('gv1'), pg_temp.s('p', 3)), '', 'teacher_reminders chặn: trợ giảng không thấy việc của giáo viên chính');
+select pg_temp.sudo($$update app.class_session set assistant_id = null where id = pg_temp.s('p', 3)$$);
+-- Cửa sổ quét theo hạn hoàn tất lớn nhất (RS-30-04): hạn 72 giờ, buổi kết thúc 71 giờ trước còn 1 giờ tới hạn.
+select pg_temp.claims(pg_temp.uid('gv1'), 'aal1');
+select pg_temp.sudo($$update app.setting_def set value = '72' where key = 'teacher_session_complete_hours'$$);
+select pg_temp.sudo($$update app.class_session s set session_date = (w ->> 'session_date')::date, start_time = (w ->> 'start_time')::time, end_time = (w ->> 'end_time')::time
+  from (select pg_temp.at('-73 hours', '-71 hours') as w) x where s.id = pg_temp.s('p', 3)$$);
+select is(pg_temp.mine(pg_temp.uid('gv1'), pg_temp.s('p', 3)), 'DIEM_DANH:true,HOAN_TAT:false', 'teacher_reminders: hạn hoàn tất 72 giờ vẫn nhắc hoàn tất buổi ba ngày trước');
+select pg_temp.sudo($$update app.setting_def set value = '48' where key = 'teacher_session_complete_hours'$$);
+select pg_temp.sudo($$update app.class_session s set session_date = (w ->> 'session_date')::date, start_time = (w ->> 'start_time')::time, end_time = (w ->> 'end_time')::time
+  from (select pg_temp.at('-49 hours', '-47 hours') as w) x where s.id = pg_temp.s('p', 3)$$);
+select is(pg_temp.mine(pg_temp.uid('gv1'), pg_temp.s('p', 3)), 'DIEM_DANH:true,HOAN_TAT:false', 'teacher_reminders: hạn hoàn tất 48 giờ vẫn nhắc hoàn tất buổi hai ngày trước');
+select pg_temp.sudo($$update app.setting_def set value = '8' where key = 'teacher_session_complete_hours'$$);
+select pg_temp.sudo($$update app.class_session s set session_date = (w ->> 'session_date')::date, start_time = (w ->> 'start_time')::time, end_time = (w ->> 'end_time')::time
+  from (select pg_temp.at('-20 minutes', '60 minutes') as w) x where s.id = pg_temp.s('p', 3)$$);
 select pg_temp.claims(pg_temp.uid('cskh1'), 'aal1');
 select is(pg_temp.mine(pg_temp.uid('gv1'), pg_temp.s('p', 3)), 'DIEM_DANH:true', 'teacher_reminders: vận hành cùng cơ sở thấy để nhắc giáo viên');
 select pg_temp.claims(pg_temp.uid('bm5'), 'aal1');

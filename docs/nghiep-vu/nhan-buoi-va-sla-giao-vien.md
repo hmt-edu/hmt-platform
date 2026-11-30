@@ -24,7 +24,7 @@ Nhãn không phải trạng thái: 5 trạng thái buổi giữ nguyên.
 | `app.stamp_session_tasks(buổi)` | ghi lần đầu giờ xong: `attendance_done_at`, `review_done_at`, `homework_done_at`, `parent_sent_at` (= lần đầu xuất báo cáo lớp, mig 733) | trigger trên điểm danh, nhận xét, điểm kiểm tra, cờ đã xuất, kết quả BTVN, `app.session_class_report` |
 | `app.late_homework_overdue(buổi)` | số bài Nộp sau chấm ở buổi này đã qua hạn hoàn tất của buổi thứ `teacher_late_homework_due` sau buổi này (cùng lớp); lớp chưa có buổi đó thì 0 | nội bộ (`session_labels`) |
 | `app.session_reminders(buổi)` | việc cần nhắc của một buổi Đã chốt: `DIEM_DANH` (từ mốc nhắc, quá hạn điểm danh thì `overdue`), `HOAN_TAT` (từ hạn hoàn tất − `teacher_complete_remind_hours`, còn thiếu nội dung, nhận xét, BTVN) | nội bộ |
-| `app.teacher_reminders()` | «ai cần nhắc» gom theo người (giáo viên, trợ giảng): `[{teacher_id, teacher_name, items}]`, buổi Đã chốt 2 ngày gần nhất; chỉ đọc, chưa gửi thông báo | giáo viên (việc của mình), vận hành, quản lý (theo cơ sở); không quyền: `HMT_KHONG_CO_QUYEN` |
+| `app.teacher_reminders()` | «ai cần nhắc» gom theo người (giáo viên, trợ giảng): `[{teacher_id, teacher_name, items}]`, buổi Đã chốt trong cửa sổ hôm nay − (ceil(H/24) + 1) ngày, H = `teacher_session_complete_hours` lớn nhất giữa giá trị chung và ghi đè theo cơ sở; chỉ đọc, chưa gửi thông báo | giáo viên (việc của mình), vận hành, quản lý (theo cơ sở); không quyền: `HMT_KHONG_CO_QUYEN` |
 | trigger `class_session_closed_at` | ghi `closed_at` khi buổi Nháp sang Đã chốt | hệ thống |
 | `app.teacher_my_sessions(..., p_labels)` | thêm lọc nhãn, mỗi dòng có `labels`, `progress` | giáo viên, trợ giảng |
 | `app.session_list(p_filters.labels)` | thêm lọc nhãn, mỗi dòng có `labels`, `progress` | CRM Buổi học |
@@ -42,7 +42,7 @@ Nhãn không phải trạng thái: 5 trạng thái buổi giữ nguyên.
 | `LECH_DIEM_DANH` | Lệch điểm danh | warning | chưa Done, hai cột đều có mà khác (R-DD-06) |
 | `DA_XUAT_BAO_CAO_LOP` | Đã xuất báo cáo lớp | neutral | buổi đã xuất báo cáo lớp (cờ mức buổi `app.session_class_report`, mig 731) |
 | `CHUA_GUI_PH` | Chưa gửi PH | danger | Đã chốt hoặc Done, quá `teacher_parent_send_due_hours` sau giờ kết thúc mà buổi chưa xuất báo cáo lớp |
-| `BTVN_TREO` | BTVN treo n bài | warning | Đã chốt hoặc Done, có bài Nộp sau chấm ở buổi này quá hạn cập nhật (R-GV-16); không chặn Done |
+| `BTVN_TREO` | BTVN treo n bài | warning | Đã chốt hoặc Done, có bài Nộp sau chấm ở buổi này quá hạn cập nhật (R-GV-16), chỉ tính em còn trong lớp ở buổi sau; không chặn Done |
 | `CHUA_CHOT_DS` | Chưa chốt danh sách | danger | tới giờ học mà vẫn Nháp |
 | `CHUA_DIEM_DANH` | Chưa điểm danh | danger | quá hạn điểm danh (từ giờ bắt đầu, hoặc từ lúc chốt nếu chốt muộn) |
 | `DAY_THAY` | Dạy thay | neutral | giáo viên của buổi khác giáo viên của khung giờ |

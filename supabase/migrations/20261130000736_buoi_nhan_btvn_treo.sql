@@ -3,6 +3,7 @@
 --     Hạn = hạn hoàn tất (giờ kết thúc + teacher_session_complete_hours) của buổi thứ teacher_late_homework_due SAU buổi này, cùng lớp,
 --     bỏ buổi Huỷ và Đã thay (như app.previous_session). Lớp chưa có buổi đó thì chưa treo.
 --     Chưa tính: em vắng buổi chấm mà có mặt buổi giao (R-GV-11, không có dòng kết quả); chỉ tính dòng Nộp sau thật.
+--     Chỉ tính em còn trong lớp (có tên ở một buổi sau buổi chấm); em đã nghỉ hoặc chuyển lớp không giữ nhãn.
 -- (2) app.session_labels: thêm mã BTVN_TREO «BTVN treo n bài» (warning, count_total) ở buổi Đã chốt và Done; progress thêm late_homework_overdue.
 --     Thân hàm chép từ migration 732; chỉ thêm đoạn «BTVN treo». Chữ ký và quyền giữ nguyên.
 
@@ -32,7 +33,12 @@ begin
   if v_due is null or now() <= v_due then
     return 0;
   end if;
-  return (select count(*)::integer from app.homework_result hr where hr.graded_session_id = p_session.id and hr.status_code = 'NOP_SAU');
+  -- Luật (RS-30-04): chỉ tính em còn trong lớp, tức có dòng đang hiệu lực ở một buổi sau buổi chấm; em đã nghỉ, chuyển lớp thì không treo mãi.
+  return (select count(*)::integer from app.homework_result hr
+           where hr.graded_session_id = p_session.id and hr.status_code = 'NOP_SAU'
+             and exists (select from app.session_attendance sa join app.class_session x on x.id = sa.session_id
+                          where sa.student_id = hr.student_id and sa.is_active and x.class_id = p_session.class_id
+                            and (x.session_date, x.start_time, x.id) > (p_session.session_date, p_session.start_time, p_session.id)));
 end;
 $$;
 revoke execute on function app.late_homework_overdue(app.class_session) from public, anon, authenticated;

@@ -2,7 +2,7 @@
 -- Chỉ ĐỌC: chưa có giao diện, chưa gửi thông báo. Đọc hai tham số khai báo ở migration 721 mà chưa có nơi dùng:
 -- teacher_attendance_remind_minutes, teacher_complete_remind_hours.
 -- (1) app.session_reminders(buổi): các việc cần nhắc của một buổi Đã chốt (nội bộ).
--- (2) app.teacher_reminders(): danh sách gọn theo người (giáo viên, trợ giảng của buổi) cho buổi Đã chốt 2 ngày gần nhất.
+-- (2) app.teacher_reminders(): danh sách gọn theo người (giáo viên, trợ giảng của buổi) cho buổi Đã chốt còn trong cửa sổ nhắc.
 
 -- app.session_reminders(buổi) -> mảng [{kind, remind_at, due_at, overdue, text, ...số đếm}]; rỗng khi chưa tới mốc nhắc hoặc đã đủ.
 -- Luật nhắc điểm danh (R-GV-16): từ (giờ bắt đầu, hoặc lúc chốt nếu chốt muộn) + teacher_attendance_remind_minutes mà còn dòng
@@ -71,7 +71,9 @@ revoke execute on function app.session_reminders(app.class_session) from public,
 -- app.teacher_reminders() -> [{teacher_id, teacher_name, items: [{session_id, class_code, session_date, start_time, kind, remind_at, due_at, overdue, text, ...}]}].
 -- Ai gọi: mọi vai có ATTENDANCE·XEM. Giáo viên, trợ giảng (phạm vi Được phân công) chỉ thấy việc của chính mình; vận hành, quản lý cơ sở
 -- thấy theo cơ sở; Toàn hệ thống thấy hết. Không có quyền: HMT_KHONG_CO_QUYEN. Người xếp theo tên, việc quá hạn trước rồi theo hạn.
--- Chỉ quét buổi Đã chốt có ngày trong 2 ngày gần nhất (hạn hoàn tất không quá một ngày sau giờ kết thúc), chỉ mục class_session_open_idx.
+-- Cửa sổ quét (RS-30-04): buổi Đã chốt có ngày từ hôm nay − (ceil(H / 24) + 1) tới hôm nay, H = teacher_session_complete_hours LỚN NHẤT
+-- giữa giá trị chung và mọi ghi đè đang bật theo cơ sở (tham số cho 1–72 giờ). Buổi kết thúc muộn nhất 23:59 ngày D có hạn ≤ D + 1 + H giờ,
+-- nên mọi buổi còn trong hạn hoàn tất đều được quét; việc quá hạn còn hiện thêm tới hết cửa sổ (sau đó buổi vẫn có nhãn «Quá hạn»).
 create or replace function app.teacher_reminders()
 returns jsonb
 language plpgsql
@@ -82,15 +84,23 @@ as $$
 declare
   v_scope text := app.permission_scope('ATTENDANCE', 'XEM');
   v_today date := (now() at time zone 'Asia/Ho_Chi_Minh')::date;
+  v_max_hours integer;
+  v_days integer;
 begin
   if v_scope is null or v_scope not in ('TOAN_HE_THONG', 'CO_SO', 'DUOC_PHAN_CONG') then
     perform app.raise_error('HMT_KHONG_CO_QUYEN', 'Bạn không có quyền xem việc cần nhắc của giáo viên.');
   end if;
+  -- Luật cửa sổ quét: theo hạn hoàn tất lớn nhất, không viết cứng số ngày.
+  select max(x.v::integer) into v_max_hours
+    from (select d.value as v from app.setting_def d where d.key = 'teacher_session_complete_hours'
+          union all
+          select b.value from app.setting_branch b where b.setting_key = 'teacher_session_complete_hours' and b.is_active) x;
+  v_days := ceil(coalesce(v_max_hours, 0) / 24.0)::integer + 1; -- allow-number: 24 giờ một ngày; +1 ngày cho buổi kết thúc cuối ngày
   return (
     with ses as (
       select s.*, app.session_reminders(s) as r
         from app.class_session s
-       where s.status_code = 'DA_CHOT' and s.session_date between v_today - 2 and v_today -- allow-number: cửa sổ quét 2 ngày (hạn hoàn tất ≤ 1 ngày sau giờ kết thúc)
+       where s.status_code = 'DA_CHOT' and s.session_date between v_today - v_days and v_today
          and case v_scope
                when 'TOAN_HE_THONG' then true
                when 'CO_SO' then s.branch_id = app.current_branch_id()
