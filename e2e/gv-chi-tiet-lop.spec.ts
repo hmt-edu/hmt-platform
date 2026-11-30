@@ -105,10 +105,10 @@ test('GV-11: mở lớp của mình thấy đủ các khối theo canvas với d
   await expect(page.getByText(/Buổi 904/)).toBeVisible();
   await expect(page.getByText('Sắp diễn ra')).toBeVisible();
   await expect(page.getByText('Làm bài 1 đến 5 trang 10')).toBeVisible();
-  // Yêu cầu bổ trợ: nút Tạo ticket đưa sang biểu mẫu ticket giáo viên (GV-14).
+  // Yêu cầu bổ trợ: nút Tạo ticket đưa sang biểu mẫu ticket giáo viên (GV-14), điền sẵn lớp (GV2-06_tao_yeu_cau).
   await expect(page.getByRole('link', { name: 'Tạo ticket' })).toHaveAttribute(
     'href',
-    '/gv/ho-tro/tao',
+    /^\/gv\/ho-tro\/tao\?class_id=[0-9a-f-]{36}&tu=lop$/,
   );
   await expectAccessible(page);
   // Tab Học sinh: dữ liệu giả không xếp học sinh vào lớp (chỉ có dòng điểm danh), nên trống và báo rõ; tab nằm trên địa chỉ.
@@ -199,10 +199,10 @@ test('GV-13: hồ sơ học sinh: sáu tab, lọc thời gian; không lộ phụ
     page.getByRole('heading', { level: 2, name: 'Lịch sử lời nhắn cho phụ huynh' }),
   ).toBeVisible();
   await expectAccessible(page);
-  // «Tạo yêu cầu về em này» sang biểu mẫu ticket giáo viên, điền sẵn lớp và em.
+  // «Tạo yêu cầu về em này» sang biểu mẫu ticket giáo viên, điền sẵn lớp và em; tu=ho-so để form ghi «Điền sẵn từ Hồ sơ học sinh.» (GV2-06_tao_yeu_cau).
   await expect(page.getByRole('link', { name: 'Tạo yêu cầu về em này' })).toHaveAttribute(
     'href',
-    `/gv/ho-tro/tao?class_id=${myClass}&student_id=${studentId}`,
+    `/gv/ho-tro/tao?class_id=${myClass}&student_id=${studentId}&tu=ho-so`,
   );
 });
 

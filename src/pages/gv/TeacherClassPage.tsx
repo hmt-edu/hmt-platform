@@ -212,7 +212,10 @@ export function TeacherClassPage() {
                     Cần học bù hoặc buổi bổ trợ cho lớp: gửi ticket để vận hành xử lý.
                   </p>
                   <div>
-                    <ButtonLink to="/gv/ho-tro/tao">Tạo ticket</ButtonLink>
+                    {/* GV2-06_tao_yeu_cau: mở từ Lớp thì điền sẵn lớp. */}
+                    <ButtonLink to={`/gv/ho-tro/tao?class_id=${classId}&tu=lop`}>
+                      Tạo ticket
+                    </ButtonLink>
                   </div>
                 </section>
                 {hocTapOn && (
