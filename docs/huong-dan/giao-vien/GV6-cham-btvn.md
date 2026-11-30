@@ -26,7 +26,7 @@ checked: 2026-11-30
 - Mỗi em có **năm** trạng thái: **Đã chấm, Làm chưa xong, Không làm, Nộp sau, Không áp dụng**.
 - «Đã chấm» thì cho điểm **1 đến 5**; ghi chú không bắt buộc.
 - Em vắng buổi trước: dòng đó đặt sẵn «Không áp dụng».
-- Bài «Nộp sau» của buổi cũ cập nhật ngay ở đây hoặc ở «Cần làm», **không phải mở lại buổi cũ**.
+- Bài «Nộp sau» của buổi cũ cập nhật ngay ở đây hoặc ở «Việc còn nợ», **không phải mở lại buổi cũ**.
 
 ## Các bước
 1. Ở trang «Buổi dạy», nhìn bước 4. Nếu có BTVN cần chấm bước hiện nút «Mở».
@@ -41,7 +41,7 @@ checked: 2026-11-30
 
 ## Sau bước này
 - **Ai làm tiếp:** chính bạn: kiểm còn thiếu và Hoàn tất buổi (bài kế).
-- **Bạn xem ở đâu:** bước 4 ở trang «Buổi dạy»; bài «Nộp sau» chờ cập nhật nằm ở «Cần làm».
+- **Bạn xem ở đâu:** bước 4 ở trang «Buổi dạy»; bài «Nộp sau» chờ cập nhật nằm ở «Việc còn nợ».
 
 ## Làm nhầm thì sao
 | Nhầm gì | Sửa thế nào |
@@ -58,7 +58,7 @@ checked: 2026-11-30
 | «Chỉ cập nhật được bài đang ở trạng thái Nộp sau.» | Bài đã chốt kết quả | Không cập nhật thêm |
 
 ## Hỏi đáp
-- **Em nộp muộn thì sao?** Chọn «Nộp sau»; khi em nộp, cập nhật bài đó ở «Cần làm».
+- **Em nộp muộn thì sao?** Chọn «Nộp sau»; khi em nộp, cập nhật bài đó ở «Việc còn nợ».
 - **Không giao BTVN buổi trước có làm sai gì không?** Không, bước này tự bỏ qua.
 
 ## Tập trên dữ liệu mẫu
