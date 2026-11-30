@@ -134,12 +134,12 @@ select pg_temp.sudo($$analyze app.class_session$$);
 select pg_temp.claims(pg_temp.uid('gv1'), 'aal1');
 create temp table plan (line text);
 grant all on plan to public;
-select pg_temp.sudo($$do $d$ declare r record; begin
+select pg_temp.sudo($x$do $d$ declare r record; begin
   for r in explain (analyze, costs off, timing off, summary on)
     select s.id from app.class_session s
      where (s.teacher_id = pg_temp.uid('gv1') or s.assistant_id = pg_temp.uid('gv1'))
        and s.session_date between pg_temp.wk() - 7 and pg_temp.wk() + 6 and s.status_code in ('NHAP', 'DA_CHOT', 'DONE')
-  loop insert into plan values (r."QUERY PLAN"); end loop; end $d$$$);
+  loop insert into plan values (r."QUERY PLAN"); end loop; end $d$$x$);
 select diag(string_agg(line, E'\n')) from plan;
 select ok((select bool_or(line ~ 'class_session_(teacher|assistant)_idx') from plan), 'EXPLAIN: tìm buổi tuần này theo chỉ mục người dạy, không quét cả bảng');
 select ok((pg_temp.week() -> 'sessions' ->> 'total')::int = 2, '50.000 buổi của người khác không lẫn vào tuần của tôi');
