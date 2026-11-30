@@ -30,7 +30,7 @@ import {
   weekLabel,
 } from './scheduleLogic';
 import { addDays, formatDayHeading, sessionTitle, type MySessionsResult } from './todayLogic';
-import { SessionList, TimeGrid } from './ScheduleViews';
+import { ScheduleLegend, SessionList, TimeGrid } from './ScheduleViews';
 import { GvForbidden } from './GvForbidden';
 import { isForbidden } from './forbidden';
 
@@ -95,14 +95,22 @@ export function TeacherSchedulePage() {
         </div>
         {!monthly ? (
           <>
-            <Button variant="secondary" onClick={() => go(addDays(monday, -DAYS_IN_WEEK))}>
-              Tuần trước
+            <Button
+              variant="secondary"
+              aria-label="Tuần trước"
+              onClick={() => go(addDays(monday, -DAYS_IN_WEEK))}
+            >
+              <Icon name="chevronLeft" size={16} />
+            </Button>
+            <Button
+              variant="secondary"
+              aria-label="Tuần sau"
+              onClick={() => go(addDays(monday, DAYS_IN_WEEK))}
+            >
+              <Icon name="chevronRight" size={16} />
             </Button>
             <Button variant="secondary" onClick={() => go(mondayOf(todayKey))}>
-              Tuần này
-            </Button>
-            <Button variant="secondary" onClick={() => go(addDays(monday, DAYS_IN_WEEK))}>
-              Tuần sau
+              Hôm nay
             </Button>
             <p className="text-body text-fg-muted" aria-live="polite">
               Tuần {weekLabel(monday)}
@@ -287,6 +295,7 @@ export function TeacherSchedulePage() {
           <DebtBanner />
         </>
       )}
+      {view === 'tuan' && <ScheduleLegend />}
       {view === 'tuan' &&
         (narrow ? (
           <div className="flex flex-col gap-3">

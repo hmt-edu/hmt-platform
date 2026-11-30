@@ -113,9 +113,11 @@ export function inMonth(dateKey: string, monthKey: string): boolean {
 /** Loại buổi thường (khung GV2-03 không ghi chữ cho loại này; loại khác ghi sau tên buổi). */
 const MAIN_TYPE = 'CHINH';
 
-/** Tên buổi trên thẻ lịch: môn, mã lớp, số buổi, thêm tên loại khi không phải buổi chính. */
+/** Tên buổi trên thẻ lịch: môn, mã lớp, số buổi; buổi không đánh số mà khác buổi chính thì ghi tên loại thay vào. */
 export function cardTitle(s: MySession): string {
-  return s.type_code === MAIN_TYPE ? sessionTitle(s) : `${sessionTitle(s)} · ${typeLabel(s)}`;
+  return s.session_no || s.type_code === MAIN_TYPE
+    ? sessionTitle(s)
+    : `${sessionTitle(s)} · ${typeLabel(s)}`;
 }
 
 export type CardEdge = 'danger' | 'info' | 'warning' | 'success' | 'neutral' | 'nhap';
@@ -225,4 +227,19 @@ export function placeInLanes(list: MySession[], minMinutes = 0): Placed[] {
   }
   flush();
   return out;
+}
+
+/**
+ * Lưới giờ chỉ dùng được khi mỗi cột còn đủ rộng để đọc và bấm: không ngày nào phải chia quá `maxLanes` làn.
+ * Quá số đó thì màn hiện cột thẻ theo ngày.
+ */
+export function gridFits(
+  days: string[],
+  byDay: Record<string, MySession[]>,
+  maxLanes: number,
+  minMinutes = 0,
+): boolean {
+  return days.every((d) =>
+    placeInLanes(byDay[d] ?? [], minMinutes).every((p) => p.lanes <= maxLanes),
+  );
 }

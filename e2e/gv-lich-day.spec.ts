@@ -55,16 +55,14 @@ test('GV2-03: điện thoại có Ngày và Tuần, không có Tháng; Tuần li
   await expectAccessible(page);
 });
 
-test('GV-03: đổi tuần: tuần sau không có buổi hôm nay, quay lại Tuần này thấy lại', async ({
-  page,
-}) => {
+test('GV-03: đổi tuần: tuần sau không có buổi hôm nay, bấm Hôm nay thấy lại', async ({ page }) => {
   await loginStaff(page, 'gv.cs5');
   await expect(page).toHaveURL(/\/gv$/);
   await page.goto('/gv/lich');
   await expect(page.locator(link(seed.chot))).toBeVisible();
   await page.getByRole('button', { name: 'Tuần sau' }).click();
   await expect(page.locator(link(seed.chot))).toHaveCount(0);
-  await page.getByRole('button', { name: 'Tuần này', exact: true }).click();
+  await page.getByRole('button', { name: 'Hôm nay', exact: true }).click();
   await expect(page.locator(link(seed.chot))).toBeVisible();
 });
 

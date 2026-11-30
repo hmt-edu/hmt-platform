@@ -4,6 +4,7 @@ import {
   cardEdge,
   cardTitle,
   debtText,
+  gridFits,
   gridHours,
   labelIcon,
   placeInLanes,
@@ -166,14 +167,22 @@ describe('thẻ lịch GV2-03', () => {
     expect(edge('NHAP', label('CHUA_CHOT_DS', 'danger'))).toBe('danger');
   });
 
-  it('tên buổi chỉ ghi loại khi không phải buổi chính', () => {
+  it('quá nhiều buổi trùng giờ thì không dùng lưới (cột sẽ hẹp tới mức không bấm được)', () => {
+    const day = '2026-11-30';
+    const same = ['a', 'b', 'c'].map((id) => s(id, day, '18:00', '19:30'));
+    expect(gridFits([day], { [day]: same.slice(0, 2) }, 2)).toBe(true);
+    expect(gridFits([day], { [day]: same }, 2)).toBe(false);
+    expect(gridFits([day], { [day]: same }, 4)).toBe(true);
+  });
+
+  it('tên buổi chỉ ghi loại khi buổi không đánh số và không phải buổi chính', () => {
     const day = '2026-11-30';
     expect(cardTitle(s('a', day, '18:00', '19:30'))).toBe('Toán · L1 · Buổi 1');
-    expect(
-      cardTitle(
-        s('b', day, '18:00', '19:30', { type_code: 'CUNG_CO', session_type_name: 'Củng cố' }),
-      ),
-    ).toBe('Toán · L1 · Buổi 1 · Củng cố');
+    const extra = { type_code: 'CUNG_CO', session_type_name: 'Củng cố' };
+    expect(cardTitle(s('b', day, '18:00', '19:30', extra))).toBe('Toán · L1 · Buổi 1');
+    expect(cardTitle(s('c', day, '18:00', '19:30', { ...extra, session_no: null }))).toBe(
+      'Toán · L1 · Củng cố',
+    );
   });
 
   it('nhãn trạng thái, biểu tượng nhãn và chữ ngắn', () => {

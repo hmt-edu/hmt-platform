@@ -7,6 +7,7 @@ import {
   cardEdge,
   cardTitle,
   dayChip,
+  gridFits,
   gridHours,
   labelIcon,
   minutesOf,
@@ -27,6 +28,8 @@ const EDGE: Record<CardEdge, string> = {
   nhap: 'border-dashed border-l-border-strong bg-canvas',
 };
 
+const MAX_LANES_WEEK = 2; // allow-number: bảy cột, chia quá hai làn thì ô không còn đọc được (hiển thị)
+const MAX_LANES_DAY = 4; // allow-number: một cột rộng, chia tối đa bốn làn (hiển thị)
 const HOUR_PX = 44; // allow-number: chiều cao một giờ trên lưới (khung GV2-03_lich_tuan)
 const MIN_EVENT_PX = 64; // allow-number: chiều cao tối thiểu một ô đủ ba dòng chữ (khung GV2-03_lich_tuan)
 const MIN_EVENT_MINUTES = Math.ceil((MIN_EVENT_PX / HOUR_PX) * 60); // allow-number: đổi điểm ảnh sang phút
@@ -34,7 +37,7 @@ const MINUTES_PER_HOUR = 60; // allow-number: đổi đơn vị
 
 const HEAD = 'flex h-9 items-center justify-center border-b border-border';
 
-/** Danh sách thẻ buổi. `withStatus`: kèm nhãn Đã chốt / Done (kiểu xem Ngày); Nháp luôn có nhãn. */
+/** Danh sách thẻ buổi. `withStatus`: kèm nhãn Nháp / Đã chốt / Done (kiểu xem Ngày). Chỗ khác, buổi Nháp có viền đứt (xem chú giải). */
 export function SessionList({
   sessions,
   emptyText,
@@ -48,7 +51,7 @@ export function SessionList({
   return (
     <ul className="flex flex-col gap-2">
       {sessions.map((s) => {
-        const status = withStatus || s.status_code === 'NHAP' ? statusTag(s.status_code) : null;
+        const status = withStatus ? statusTag(s.status_code) : null;
         const labels = s.labels ?? [];
         return (
           <li key={s.session_id}>
@@ -62,6 +65,7 @@ export function SessionList({
               <span className="flex min-w-0 flex-1 flex-col gap-1">
                 <span className="text-body tabular text-fg-muted">{timeAndRoom(s)}</span>
                 <span className="font-semibold break-words">{cardTitle(s)}</span>
+                {!status && s.status_code === 'NHAP' && <span className="sr-only">Nháp</span>}
                 {s.my_role === 'TRO_GIANG' && (
                   <span className="text-body text-fg-muted">Trợ giảng</span>
                 )}
@@ -90,7 +94,84 @@ export function SessionList({
 }
 
 /** Lưới theo giờ của một hoặc bảy ngày (máy tính). */
-export function TimeGrid({
+export function TimeGrid(props: {
+  days: string[];
+  byDay: Record<string, MySession[]>;
+  todayKey: string;
+}) {
+  const maxLanes = props.days.length === 1 ? MAX_LANES_DAY : MAX_LANES_WEEK;
+  return gridFits(props.days, props.byDay, maxLanes, MIN_EVENT_MINUTES) ? (
+    <HourGrid {...props} />
+  ) : (
+    <DayColumns {...props} />
+  );
+}
+
+/** Khi quá nhiều buổi trùng giờ: mỗi ngày một cột thẻ, thẻ nào cũng đủ rộng để đọc và bấm. */
+function DayColumns({
+  days,
+  byDay,
+  todayKey,
+}: {
+  days: string[];
+  byDay: Record<string, MySession[]>;
+  todayKey: string;
+}) {
+  return (
+    <div
+      className="grid items-start gap-2"
+      style={{ gridTemplateColumns: `repeat(${days.length}, minmax(0, 1fr))` }}
+    >
+      {days.map((d) => (
+        <section
+          key={d}
+          aria-label={formatDayHeading(d)}
+          className={cn(
+            'flex min-w-0 flex-col gap-2 rounded-control border p-2',
+            d === todayKey ? 'border-brand-600' : 'border-border',
+          )}
+        >
+          <h2 className="text-caption font-semibold text-fg-label">{formatDayHeading(d)}</h2>
+          <SessionList sessions={byDay[d] ?? []} emptyText="Không có buổi." />
+        </section>
+      ))}
+    </div>
+  );
+}
+
+const LEGEND: { edge: CardEdge; text: string }[] = [
+  { edge: 'warning', text: 'Còn thiếu, Lệch điểm danh, Chưa xuất báo cáo lớp' },
+  { edge: 'danger', text: 'Quá hạn' },
+  { edge: 'info', text: 'Đang diễn ra' },
+  { edge: 'success', text: 'Đúng hạn' },
+  { edge: 'neutral', text: 'Không nhãn, Dạy thay' },
+  { edge: 'nhap', text: 'Nháp' },
+];
+
+/** Chú giải màu viền trái (khung GV2-03_lich_tuan). */
+export function ScheduleLegend() {
+  return (
+    <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-caption text-fg-muted">
+      <p className="font-semibold text-fg">Viền trái theo nhãn</p>
+      <ul aria-label="Viền trái theo nhãn" className="contents">
+        {LEGEND.map((item) => (
+          <li key={item.edge} className="flex items-center gap-1">
+            <span
+              aria-hidden="true"
+              className={cn(
+                'size-3.5 rounded-tag border border-l-4 border-border-strong bg-surface',
+                EDGE[item.edge],
+              )}
+            />
+            {item.text}
+          </li>
+        ))}
+      </ul>
+    </div>
+  );
+}
+
+function HourGrid({
   days,
   byDay,
   todayKey,
@@ -150,7 +231,6 @@ export function TimeGrid({
                   const labels = session.labels ?? [];
                   const second = [
                     session.room_name?.trim() || null,
-                    session.status_code === 'NHAP' ? 'Nháp' : null,
                     ...labels.map((l) => shortLabel(l.text)),
                   ]
                     .filter(Boolean)
@@ -189,6 +269,7 @@ export function TimeGrid({
                         </span>
                         <span className="truncate font-semibold">{cardTitle(session)}</span>
                         <span className="truncate text-fg-muted">{second}</span>
+                        {session.status_code === 'NHAP' && <span className="sr-only">Nháp</span>}
                       </Link>
                     </li>
                   );

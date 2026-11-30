@@ -23,15 +23,15 @@ checked: 2026-11-30
 - Chỉ thấy buổi của **bạn** (nhãn «Chỉ buổi của tôi» ở đầu màn).
 - Ngày có chấm đen dưới số là ngày có buổi dạy.
 - Buổi trợ giảng cũng hiện, kèm chữ «Trợ giảng».
-- Nhãn trên thẻ buổi (ví dụ «Còn thiếu», «Lệch điểm danh») cho biết buổi còn việc gì; vạch màu bên trái thẻ cùng màu với nhãn.
+- Nhãn trên thẻ buổi (ví dụ «Còn thiếu», «Lệch điểm danh») cho biết buổi còn việc gì; vạch màu bên trái thẻ theo nhãn, xem chú giải «Viền trái theo nhãn» ở kiểu xem «Tuần». Thẻ viền đứt là buổi Nháp.
 
 ## Các bước
 1. Bấm «Lịch dạy» ở thanh dưới.
    *Bạn thấy:* kiểu xem «Ngày»: dải bảy ngày của tuần này và các buổi hôm nay.
    [ẢNH: GV2/01]
-2. Muốn đổi tuần, bấm «Tuần trước», «Tuần này» hoặc «Tuần sau». Muốn xem cả tuần trong một danh sách, bấm «Tuần». Trên máy tính còn có «Tháng».
+2. Muốn đổi tuần, bấm mũi tên ‹ (tuần trước) hoặc › (tuần sau); bấm «Hôm nay» để về tuần hiện tại. Muốn xem cả tuần trong một danh sách, bấm «Tuần». Trên máy tính còn có «Tháng».
 3. Bấm một ngày có chấm đen (ví dụ T5 26).
-   *Bạn thấy:* các buổi của ngày đó theo giờ, mỗi buổi có giờ, lớp, «Buổi 2», nhãn «Nháp», «Đã chốt» hoặc «Done» và các nhãn việc còn thiếu. Buổi không phải buổi chính có ghi thêm loại buổi.
+   *Bạn thấy:* các buổi của ngày đó theo giờ, mỗi buổi có giờ, lớp, «Buổi 2», nhãn «Nháp», «Đã chốt» hoặc «Done» và các nhãn việc còn thiếu. Buổi không đánh số (ví dụ củng cố, học bù) ghi tên loại buổi.
    [ẢNH: GV2/02]
 4. Bấm vào một buổi để mở trang «Buổi dạy» và làm tiếp (điểm danh, nội dung…).
    [ẢNH: GV2/03]
@@ -44,7 +44,7 @@ checked: 2026-11-30
 ## Làm nhầm thì sao
 | Nhầm gì | Sửa thế nào |
 |---|---|
-| Xem nhầm tuần | Bấm «Tuần này» để về tuần hiện tại |
+| Xem nhầm tuần | Bấm «Hôm nay» để về tuần hiện tại |
 
 ## Lỗi hay gặp
 | Thấy câu gì | Nghĩa là | Làm gì / báo ai |
