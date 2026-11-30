@@ -377,7 +377,7 @@ function TicketCard({ r, priorityName }: { r: TicketRow; priorityName: (code: st
     <Link
       to={`/gv/ho-tro/${r.id}`}
       className={`${cls} focus-ring`}
-      aria-label={`${r.code} ${r.title}`}
+      // Không đặt aria-label: tên đọc màn hình lấy từ chữ đang hiện (mã, tiêu đề, …), khớp nhãn nhìn thấy (axe label-content-name-mismatch).
     >
       {body}
     </Link>
