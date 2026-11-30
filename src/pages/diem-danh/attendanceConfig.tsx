@@ -2,9 +2,10 @@
 import { FromLink } from '../../layout/FromLink';
 import { formatDate, formatDateTime } from '../../lib/format';
 import type { ListConfig } from '../../list/types';
+import { AttendanceStatusMark } from '../../ui/AttendanceStatus';
 import { Tag } from '../../ui/Data';
 import { isMismatch } from './attendanceLogic';
-import { ContactCell, OpsCell, type Option } from './AttendanceCells';
+import { NoteCell, OpsCell, ReasonCell, type Option } from './AttendanceCells';
 import type { BoardRow } from './attendanceTypes';
 
 /** Đủ cột theo canvas: khung K03 mặc định chỉ hiện 8 cột nên màn đặt sẵn cả danh sách. */
@@ -17,7 +18,8 @@ export const COLUMN_KEYS = [
   'teacher_status',
   'ops',
   'mismatch',
-  'contact',
+  'reason',
+  'note',
   'cskh',
 ];
 
@@ -28,26 +30,48 @@ export const GROUP_LABELS: Record<string, string> = {
   cskh: 'Phụ trách',
 };
 
+/** Trường lọc (Filters) của màn: lọc ở máy chủ, xem attendanceFilters. */
+export type AttendanceFilterOptions = {
+  branches: Option[];
+  classes: Option[];
+  teachers: Option[];
+  owners: Option[];
+};
+
 export function buildAttendanceConfig(options: {
   statuses: Option[];
   reasons: Option[];
   canEdit: boolean;
+  filters: AttendanceFilterOptions;
 }): ListConfig<BoardRow> {
-  const { statuses, reasons, canEdit } = options;
+  const { statuses, reasons, canEdit, filters } = options;
   const statusName = (code: string) => statuses.find((s) => s.value === code)?.label ?? code;
   const two = (main: React.ReactNode, sub: React.ReactNode) => (
-    <span className="flex flex-col">
+    <span className="flex flex-col whitespace-nowrap">
       <span>{main}</span>
       <span className="text-caption text-fg-muted">{sub}</span>
     </span>
   );
+  const select = (key: string, label: string, opts: Option[]) => ({
+    key,
+    label,
+    type: 'select' as const,
+    ops: ['eq' as const],
+    options: opts,
+  });
   return {
     screenCode: 'BUOI-11',
     title: 'Điểm danh',
     searchPlaceholder: '',
     views: ['list'],
-    dateFields: [],
-    filterFields: [],
+    // Khoảng ngày theo ngày học (máy chủ giới hạn số ngày một lần xem, tham số attendance_range_max_days).
+    dateFields: [{ key: 'session_date', label: 'Ngày học' }],
+    filterFields: [
+      ...(filters.branches.length > 1 ? [select('branch', 'Cơ sở', filters.branches)] : []),
+      select('class', 'Lớp', filters.classes),
+      select('teacher', 'Giáo viên', filters.teachers),
+      select('cskh', 'Phụ trách', filters.owners),
+    ],
     quickGroups: [
       {
         key: 'quick',
@@ -112,17 +136,26 @@ export function buildAttendanceConfig(options: {
             ),
           ),
       },
-      { key: 'teacher', label: 'Giáo viên', render: (r) => r.teacher_name ?? '—' },
+      {
+        key: 'teacher',
+        label: 'Giáo viên',
+        render: (r) => <span className="whitespace-nowrap">{r.teacher_name ?? '—'}</span>,
+      },
       {
         key: 'teacher_status',
         label: 'GV điểm danh',
         render: (r) =>
           r.teacher_status_code
             ? two(
-                statusName(r.teacher_status_code),
+                <span title={statusName(r.teacher_status_code)}>
+                  <AttendanceStatusMark
+                    code={r.teacher_status_code}
+                    name={statusName(r.teacher_status_code)}
+                  />
+                </span>,
                 r.teacher_marked_at ? `tích lúc ${formatDateTime(r.teacher_marked_at)}` : '',
               )
-            : 'Chưa tích',
+            : 'Chưa điểm danh',
       },
       {
         key: 'ops',
@@ -135,11 +168,20 @@ export function buildAttendanceConfig(options: {
         render: (r) => (isMismatch(r) ? <Tag tone="warning">Lệch</Tag> : '—'),
       },
       {
-        key: 'contact',
-        label: 'Liên hệ phụ huynh',
-        render: (r) => <ContactCell row={r} reasons={reasons} canEdit={canEdit} />,
+        key: 'reason',
+        label: 'Lý do liên hệ',
+        render: (r) => <ReasonCell row={r} reasons={reasons} canEdit={canEdit} />,
       },
-      { key: 'cskh', label: 'Phụ trách', render: (r) => r.cskh_name ?? 'Chưa giao' },
+      {
+        key: 'note',
+        label: 'Ghi chú',
+        render: (r) => <NoteCell row={r} canEdit={canEdit} />,
+      },
+      {
+        key: 'cskh',
+        label: 'Phụ trách',
+        render: (r) => <span className="whitespace-nowrap">{r.cskh_name ?? 'Chưa giao'}</span>,
+      },
     ],
   };
 }

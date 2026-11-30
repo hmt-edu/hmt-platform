@@ -1,6 +1,6 @@
 // Màn «Điểm danh», một bảng: bấm trạng thái là tự lưu, chọn nhiều gán cùng lúc, đường cũ chuyển hướng. Máy tính (cổng CRM).
 import { expect, test } from '@playwright/test';
-import { PASSWORD, enterAs } from './helpers';
+import { PASSWORD, enterAs, pickOption } from './helpers';
 import { seedAttendance, type AttendanceSeed } from './gv-diem-danh-seed';
 
 test.skip(!PASSWORD, 'Cần SEED_PASSWORD.');
@@ -50,4 +50,31 @@ test('Điểm danh: bấm một nút là lưu; chọn hai em gán cùng lúc', a
         .getByRole('button', { name: 'Vắng có phép', exact: true }),
     ).toHaveAttribute('aria-pressed', 'true');
   }
+});
+
+test('Điểm danh: lý do «Khác» lưu cùng ghi chú vừa gõ ở ô bên cạnh (Ra soát RS-30-06)', async ({
+  page,
+}) => {
+  await enterAs(page, 'cskh.cs5');
+  await page.goto('/crm/diem-danh');
+  const table = page.getByRole('table', { name: 'Điểm danh' });
+  const rows = table
+    .getByRole('row')
+    .filter({ has: page.locator(`a[href="/crm/buoi-hoc/${seed.chot}"]`) });
+  const next = page.getByRole('button', { name: 'Trang sau' });
+  await expect(table).toBeVisible();
+  while ((await rows.count()) === 0 && (await next.isEnabled())) await next.click();
+  const name = seed.names[1];
+  const row = rows.filter({ hasText: name });
+
+  // Gõ ghi chú trước (chưa lưu), rồi chọn «Khác» ở ô Lý do: một lần Lưu gửi cả hai.
+  await row.getByLabel(`Ghi chú ${name}`).fill('Gọi lại sau 17 giờ');
+  await pickOption(page, row.getByRole('combobox', { name: `Lý do liên hệ ${name}` }), 'Khác');
+  await row.getByRole('button', { name: 'Lưu cả ghi chú' }).click();
+  await expect(page.getByText('Đã ghi liên hệ phụ huynh').first()).toBeVisible();
+  await expect(row.getByRole('button', { name: /^Lưu/ })).toHaveCount(0);
+  await page.reload();
+  while ((await rows.count()) === 0 && (await next.isEnabled())) await next.click();
+  await expect(row.getByLabel(`Ghi chú ${name}`)).toHaveValue('Gọi lại sau 17 giờ');
+  await expect(row.getByRole('combobox', { name: `Lý do liên hệ ${name}` })).toContainText('Khác');
 });
