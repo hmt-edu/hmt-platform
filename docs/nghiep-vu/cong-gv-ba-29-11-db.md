@@ -42,3 +42,7 @@ Màn CRM (C-30-15, không migration): trang Buổi học (BUOI-02) có thẻ «Y
 Việc tiếp, chưa làm (Ra soát RS-30-01): sửa sau Done chưa đặt lại cờ Đã xuất, Đã gửi PH (cần chốt); quản lý đồng thời là giáo viên của buổi vẫn tự duyệt nhận xét được; `create_ticket`, `change_ticket_category` gọi thẳng chưa kiểm `edit_target`.
 
 Kiểm thử: `supabase/tests/database/726_cong_gv_nhan_xet_lop_xuat_ticket_sua.test.sql`.
+
+## Migration 767 (B-30-30, 30/11): `app.session_overview` trả thêm `class_id`
+
+Hàm bọc của 734 thêm mã lớp của buổi để ngăn kéo nhận xét một em (khung GV2-01_ngan_keo) đọc `app.teacher_student_dashboard` (radar «So với trung bình n buổi trước», số buổi là tham số `teacher_trend_review_window`; «BTVN buổi trước»). Không đổi quyền xem: kiểm quyền vẫn ở `app.session_overview_base`. Phần tiến độ không đổi.
