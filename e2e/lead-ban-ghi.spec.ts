@@ -340,7 +340,7 @@ test('Tạo lead: ô bắt buộc báo tại ô; tạo xong về trang Lead; SĐ
     await pickOption(
       page,
       page.getByRole('combobox', { name: 'Source', exact: true }),
-      'Marketing',
+      /^Marketing$/, // khớp cả chữ: «Marketing» còn nằm trong «Telemarketing»
     );
     await pickOption(page, page.getByRole('combobox', { name: 'Channel', exact: true }), 'Website');
   };
