@@ -195,9 +195,19 @@ values
    'Giáo viên bấm «Báo vận hành» khi đã tới giờ học mà danh sách học sinh chưa chốt: ticket phải xử lý xong trong bấy nhiêu giờ kể từ lúc gửi.')
 on conflict (key) do nothing;
 
--- Ticket gắn buổi (hiện chỉ báo vận hành dùng). Cột mới không cấp đọc trực tiếp; đọc qua hàm.
+-- Ticket gắn buổi (hiện chỉ báo vận hành dùng). Cột không nhạy cảm: cấp đọc như các cột ticket khác (migration 740 cấp theo cột).
 alter table app.ticket add column session_id uuid references app.class_session (id);
 comment on column app.ticket.session_id is 'Buổi học của ticket «Báo vận hành» (migration 757). Ticket khác để trống.';
+grant select (session_id) on app.ticket to authenticated;
+-- app.ticket_rows_redacted: chép bản 20261130000740, chỉ thêm t.session_id ở cuối (dòng dựng lại phải đủ cột của app.ticket theo thứ tự).
+create or replace function app.ticket_rows_redacted()
+returns setof app.ticket
+language sql
+stable
+set search_path = ''
+as $$
+  select (t.id, t.code, t.ticket_type, t.branch_id, t.title, t.description, t.channel_code, t.category_code, t.priority_code, t.status_code, t.team_code, t.assignee_id, t.parent_id, t.sender_user_id, t.student_id, t.class_id, t.enrollment_id, null::uuid, t.related_ticket_id, null::smallint, t.resolution, t.cancel_reason, t.response_due_at, t.resolve_due_at, t.first_response_at, t.resolved_at, t.closed_at, t.paused_at, t.created_at, t.created_by, t.updated_at, t.updated_by, t.complaint_date, null::text, null::text, null::text, t.escalation_level, t.escalated_at, t.escalated_by, t.is_demo, t.session_id)::app.ticket from app.ticket t;
+$$;
 -- Chỉ mục (lý do): khoá ngoại session_id.
 create index ticket_session_idx on app.ticket (session_id) where session_id is not null;
 -- Luật chống trùng (Chat chốt 30/11): mỗi buổi chỉ một báo vận hành đang mở.

@@ -93,6 +93,13 @@ end $$;
 grant execute on all functions in schema pg_temp to public;
 
 -- Từ đây chạy với vai trò đăng nhập thật (RLS và quyền gọi hàm có hiệu lực).
+-- Mục (f) migration 757: hàm đọc bằng quyền chủ phải tạo trước khi đổi vai (sau đó hàm thuộc vai authenticated).
+create function pg_temp.tkt(p uuid) returns app.ticket language sql stable security definer as $$ select * from app.ticket where id = p $$;
+grant execute on function pg_temp.tkt(uuid) to public;
+create function pg_temp.ops_count(p uuid) returns integer language sql stable security definer as $$ select count(*)::int from app.ticket where session_id = p $$;
+grant execute on function pg_temp.ops_count(uuid) to public;
+create function pg_temp.sst(p uuid) returns text language sql stable security definer as $$ select status_code from app.class_session where id = p $$;
+grant execute on function pg_temp.sst(uuid) to public;
 set local role authenticated;
 
 -- ---------- Hồ sơ giả ----------
@@ -309,12 +316,6 @@ select is((select r ->> 'reason_name' from jsonb_array_elements(app.session_edit
 -- Buổi 3 của lớp p: Nháp (chưa chốt danh sách), ngày đã qua. Buổi 2 Đã chốt, buổi 1 Done.
 create function pg_temp.ops(p uuid, p_note text default null) returns jsonb language sql as $$ select app.teacher_report_session_ops(p, p_note) $$;
 grant execute on function pg_temp.ops(uuid, text) to public;
-create function pg_temp.tkt(p uuid) returns app.ticket language sql stable security definer as $$ select * from app.ticket where id = p $$;
-grant execute on function pg_temp.tkt(uuid) to public;
-create function pg_temp.ops_count(p uuid) returns integer language sql stable security definer as $$ select count(*)::int from app.ticket where session_id = p $$;
-grant execute on function pg_temp.ops_count(uuid) to public;
-create function pg_temp.sst(p uuid) returns text language sql stable security definer as $$ select status_code from app.class_session where id = p $$;
-grant execute on function pg_temp.sst(uuid) to public;
 select is(pg_temp.sst(pg_temp.s('p', 3)), 'NHAP', '757 Dữ liệu giả: buổi 3 còn Nháp');
 select pg_temp.claims(pg_temp.uid('gv2'), 'aal1');
 select is(pg_temp.err($$select pg_temp.ops(pg_temp.s('p', 3))$$), 'HMT_KHONG_CO_QUYEN', '757 Chặn R-GV-08: giáo viên không dạy buổi không báo vận hành được');
