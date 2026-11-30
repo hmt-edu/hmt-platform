@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
+  examHours,
   formatHours,
   mergePerPerson,
   monthEnded,
@@ -40,6 +41,20 @@ describe('giờ dạy giáo viên (BC-09)', () => {
     const src = [row('a', 'CS1', 3, 0), row('a', 'CS2', 1, 0)];
     mergePerPerson(src);
     expect(src[0]?.hours).toBe(3);
+  });
+  it('cột Kiểm tra = tổng trừ bốn loại', () => {
+    const byType = { CHINH: 1.5, CUNG_CO: 1.5, HOC_BU: 0, BO_TRO: 1.5 };
+    expect(examHours(9, byType)).toBe(4.5);
+  });
+  it('tháng không có buổi kiểm tra ra 0, không ra -0 hay số lẻ do cộng trừ', () => {
+    const byType = { CHINH: 0.1, CUNG_CO: 0.2, HOC_BU: 0, BO_TRO: 0 };
+    expect(Object.is(examHours(0.3, byType), 0)).toBe(true);
+    expect(formatHours(examHours(0.3, byType))).toBe('0,0');
+  });
+  it('gộp nhiều cơ sở rồi mới tính giờ kiểm tra', () => {
+    const exam = { ...row('a', 'CS1', 3, 0), hours: 4.5 };
+    const merged = mergePerPerson([exam, { ...row('a', 'CS2', 1, 0), hours: 2.5 }]);
+    expect(merged.map((r) => examHours(r.hours, r.by_type))).toEqual([3]);
   });
   it('định dạng giờ dấu phẩy', () => {
     expect(formatHours(13.5)).toBe('13,5');

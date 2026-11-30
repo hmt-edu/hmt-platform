@@ -6,7 +6,12 @@ import type { AccessView } from '../../nav/access';
 import { Tag, type TagTone } from '../../ui/Data';
 import type { ListConfig } from '../../list/types';
 import type { LeadCatalogs } from '../lead/useCatalogs';
-import { PENDING_QUICK_GROUP, deadlineLabel, sessionNoLabel } from './sessionLogic';
+import {
+  PENDING_QUICK_GROUP,
+  SESSION_LABEL_OPTIONS,
+  deadlineLabel,
+  sessionNoLabel,
+} from './sessionLogic';
 import type { AbsentRow, PendingRow, SessionRow } from './sessionTypes';
 import { FromLink } from '../../layout/FromLink';
 
@@ -22,6 +27,14 @@ const STATUS_TONE: Record<string, TagTone> = {
   HUY_CO_PHI: 'warning',
   HUY_KHONG_PHI: 'neutral',
 };
+/** Nhãn buổi = biểu tượng + chữ + màu (BA Cổng GV mục 13). */
+const LABEL_ICON = {
+  info: 'info',
+  warning: 'clock',
+  danger: 'alert',
+  success: 'check',
+  neutral: 'info',
+} as const;
 export const sessionTone = (code: string): TagTone => STATUS_TONE[code] ?? 'neutral';
 
 const branchField = (access: AccessView) =>
@@ -82,6 +95,33 @@ export function buildSessionConfig(
           </Tag>
         ),
       },
+      {
+        key: 'labels',
+        label: 'Nhãn',
+        render: (r) => {
+          // Đã xuất báo cáo lớp có cột riêng.
+          const shown = (r.labels ?? []).filter((l) => l.code !== 'DA_XUAT_BAO_CAO_LOP');
+          if (shown.length === 0) return MUTED;
+          return (
+            <span className="flex flex-wrap gap-1">
+              {shown.map((l) => (
+                <Tag key={l.code} tone={l.tone} icon={LABEL_ICON[l.tone]}>
+                  {l.text}
+                </Tag>
+              ))}
+            </span>
+          );
+        },
+      },
+      {
+        key: 'class_report',
+        label: 'Báo cáo lớp',
+        render: (r) => {
+          const at = r.progress?.class_report_exported_at;
+          if (at === undefined) return MUTED;
+          return at === null ? 'Chưa xuất' : 'Đã xuất';
+        },
+      },
       { key: 'note', label: 'Ghi chú', render: (r) => r.note ?? MUTED },
       {
         key: 'open',
@@ -96,9 +136,11 @@ export function buildSessionConfig(
     quickGroups: [
       ...(withPending ? [PENDING_QUICK_GROUP] : []),
       { key: 'status', label: 'Tình trạng', options: statusOptions },
+      { key: 'labels', label: 'Nhãn', options: SESSION_LABEL_OPTIONS },
     ],
     filterFields: [
       { key: 'status', label: 'Tình trạng', type: 'multi', options: statusOptions },
+      { key: 'labels', label: 'Nhãn', type: 'multi', options: SESSION_LABEL_OPTIONS },
       { key: 'session_date', label: 'Ngày học', type: 'date', ops: ['from', 'to'] },
       ...branchField(access),
     ],

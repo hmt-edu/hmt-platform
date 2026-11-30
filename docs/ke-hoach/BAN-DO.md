@@ -55,6 +55,7 @@ Cỡ: S = vài giờ, một PR nhỏ; M = nửa ngày đến một ngày; L = nh
 
 ## C. Việc khác còn mở
 
+- Cổng Giáo viên, Hồ sơ học sinh (30/11 anh chốt): giao hai đợt. Đợt 1: Tổng quan, Chuyên cần, Lời nhắn. Đợt 2: Nhận xét, BTVN, Bài kiểm tra.
 (GV-17, GV-18 giao diện đã gộp 23/11: #472, #474; bảng sinh tự động sẽ cập nhật sau.)
 
 - Group By cho KH-01, CS-01, TT-01, TT-04 (kho #19) · S · không.

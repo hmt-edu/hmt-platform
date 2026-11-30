@@ -46,6 +46,10 @@ test('truongcs.cs5: mở Giờ dạy giáo viên thấy tiêu đề và thẻ t�
   await page.goto('/crm/bao-cao/gio-day');
   await expect(page.getByRole('heading', { level: 1, name: 'Giờ dạy giáo viên' })).toBeVisible();
   await expect(page.getByText('Tổng giờ dạy')).toBeVisible();
+  await expect(
+    page.getByText(/Tổng theo loại buổi: .*Học bổ trợ \d+,\d · Kiểm tra \d+,\d/),
+  ).toBeVisible();
+  await expect(page.getByText(/gồm học bổ trợ và kiểm tra/)).toBeVisible();
 });
 
 test('sale.cs5: không có quyền Báo cáo nên báo không có quyền', async ({ page }) => {

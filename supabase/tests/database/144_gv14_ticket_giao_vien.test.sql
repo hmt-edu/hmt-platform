@@ -136,7 +136,7 @@ select is(pg_temp.err($$select app.teacher_create_ticket(jsonb_build_object('cat
 select is((app.teacher_class_tickets() ->> 'total')::int, 0, 'Giáo viên khác không thấy ticket của lớp không phải của mình');
 select pg_temp.claims(pg_temp.uid('cskh1'), 'aal1');
 select is(pg_temp.err($$select app.teacher_class_tickets()$$), 'HMT_KHONG_CO_QUYEN', 'Chặn: vai CSKH không dùng hàm của cổng giáo viên');
-select is(has_function_privilege('anon', 'app.teacher_class_tickets(integer, integer)', 'execute'), false, 'Người chưa đăng nhập không gọi được');
+select is(has_function_privilege('anon', 'app.teacher_class_tickets(integer, integer, uuid)', 'execute'), false, 'Người chưa đăng nhập không gọi được');
 
 select * from finish();
 rollback;

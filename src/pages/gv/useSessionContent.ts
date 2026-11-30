@@ -16,12 +16,19 @@ export function useSaveSessionContent(sessionId: string) {
   const supabase = useDb();
   const client = useQueryClient();
   return useMutation({
-    mutationFn: (input: { lines: string[]; homework: string; version: number }) =>
+    mutationFn: (input: {
+      lines: string[];
+      homework: string;
+      version: number;
+      /** Bỏ trống = giữ nguyên; chuỗi rỗng = xoá. */
+      classComment?: string;
+    }) =>
       rpc<number>(supabase, 'save_session_content', {
         p_session_id: sessionId,
         p_lines: input.lines,
         p_homework: input.homework.trim() === '' ? null : input.homework,
         p_expected_version: input.version,
+        ...(input.classComment === undefined ? {} : { p_class_comment: input.classComment }),
       }),
     onSuccess: () => client.invalidateQueries({ queryKey: ['gv-session-overview', sessionId] }),
   });

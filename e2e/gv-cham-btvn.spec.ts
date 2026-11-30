@@ -174,15 +174,16 @@ test('GV-08: chấm BTVN buổi trước; em vắng buổi giao bài đặt sẵ
   await expect(row(page, 'Em giả E2E Chi').getByRole('group', { name: /Điểm 1–5/ })).toHaveCount(0);
 });
 
-test('GV-04: bước Chấm BTVN buổi trước hiện tiến độ thật và mở được màn GV-08', async ({
-  page,
-}) => {
+test('GV2-01: thẻ BTVN buổi trước hiện tiến độ thật, nút mở được màn GV-08', async ({ page }) => {
   await loginStaffUntil(page, 'gv.cs5', /\/gv$/);
   await page.goto(`/gv/buoi/${gradingSession}`);
-  const step = page.getByRole('list', { name: 'Các bước của buổi' }).getByRole('listitem').nth(3);
-  await expect(step).toContainText('3/3 em có mặt đã có trạng thái');
-  await expect(step).toContainText('Xong');
-  await step.getByRole('link', { name: 'Mở' }).click();
+  const card = page
+    .getByRole('list', { name: 'Tiến độ buổi dạy' })
+    .getByRole('listitem')
+    .filter({ hasText: 'BTVN buổi trước' });
+  await expect(card).toContainText('3/3');
+  await expect(card).toContainText('Đã xong');
+  await page.getByRole('link', { name: 'Chấm BTVN buổi trước' }).click();
   await expect(page).toHaveURL(new RegExp(`/gv/buoi/${gradingSession}/cham-btvn$`));
 });
 

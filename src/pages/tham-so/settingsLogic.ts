@@ -50,11 +50,20 @@ export const GROUP_LABEL: Record<string, string> = {
   BAN_HANG: 'Bán hàng',
   VAN_HANH_LOP: 'Vận hành lớp',
   CONG_GIAO_VIEN: 'Cổng giáo viên',
+  SLA_GIAO_VIEN: 'SLA giáo viên',
   CSKH: 'CSKH',
   ADMIN: 'Đăng nhập, bảo mật',
   CHUNG: 'Chung',
 };
-const GROUP_ORDER = ['BAN_HANG', 'VAN_HANH_LOP', 'CONG_GIAO_VIEN', 'CSKH', 'ADMIN', 'CHUNG'];
+const GROUP_ORDER = [
+  'BAN_HANG',
+  'VAN_HANH_LOP',
+  'CONG_GIAO_VIEN',
+  'SLA_GIAO_VIEN',
+  'CSKH',
+  'ADMIN',
+  'CHUNG',
+];
 
 export const groupOf = (def: SettingDef): string => def.module ?? 'CHUNG';
 
