@@ -145,169 +145,188 @@ export function TeacherTicketCreatePage() {
   }
 
   return (
-    <div className="mx-auto flex max-w-2xl flex-col gap-4 p-3">
+    <div className="mx-auto flex max-w-6xl flex-col gap-4 p-3">
       <p className="text-caption text-fg-muted">{back} › Tạo yêu cầu</p>
       <h1 className="text-h2">Tạo yêu cầu</h1>
-      <h2 className="text-h4">Thông tin yêu cầu</h2>
-      {prefilled && (
-        <Alert tone="info" title={prefillTitle(params.get('tu'))}>
-          Lớp và học sinh lấy từ màn thầy cô vừa mở, vẫn đổi được. Tạo từ Lớp, Buổi dạy hoặc Trang
-          chủ cũng điền sẵn theo chỗ đó.
-        </Alert>
-      )}
-      {error !== null && (
-        <Alert tone="danger" title="Chưa tạo được.">
-          {error}
-        </Alert>
-      )}
-      <Field label="Nhóm" required error={errors.group}>
-        {(field) => (
-          <OptionalSelect
-            id={field.id}
-            label="Nhóm"
-            value={groupCode}
-            onChange={(v) => {
-              setGroupCode(v);
-              setCategoryCode('');
-            }}
-            options={groups.map((g) => ({ value: g.code, label: g.name }))}
-            placeholder="Chọn nhóm"
-            invalid={errors.group !== undefined}
+      {/* GV2-06_tao_yeu_cau: laptop hai cột (biểu mẫu 2/3, «Sau khi gửi» 1/3); điện thoại xếp một cột cùng nội dung. */}
+      <div className="grid gap-4 lg:grid-cols-[minmax(0,2fr)_minmax(0,1fr)] lg:items-start">
+        <div className="flex flex-col gap-4">
+          <h2 className="text-h4">Thông tin yêu cầu</h2>
+          {prefilled && (
+            <Alert tone="info" title={prefillTitle(params.get('tu'))}>
+              Lớp và học sinh lấy từ màn thầy cô vừa mở, vẫn đổi được. Tạo từ Lớp, Buổi dạy hoặc
+              Trang chủ cũng điền sẵn theo chỗ đó.
+            </Alert>
+          )}
+          {error !== null && (
+            <Alert tone="danger" title="Chưa tạo được.">
+              {error}
+            </Alert>
+          )}
+          <div className="grid gap-4 sm:grid-cols-2">
+            <Field label="Nhóm" required error={errors.group}>
+              {(field) => (
+                <OptionalSelect
+                  id={field.id}
+                  label="Nhóm"
+                  value={groupCode}
+                  onChange={(v) => {
+                    setGroupCode(v);
+                    setCategoryCode('');
+                  }}
+                  options={groups.map((g) => ({ value: g.code, label: g.name }))}
+                  placeholder="Chọn nhóm"
+                  invalid={errors.group !== undefined}
+                />
+              )}
+            </Field>
+            <Field label="Nhóm con" required error={errors.category}>
+              {(field) => (
+                <OptionalSelect
+                  id={field.id}
+                  label="Nhóm con"
+                  value={categoryCode}
+                  onChange={setCategoryCode}
+                  options={subgroups.map((c) => ({ value: c.code, label: c.name }))}
+                  placeholder={groupCode === '' ? 'Chọn nhóm trước' : 'Chọn nhóm con'}
+                  invalid={errors.category !== undefined}
+                />
+              )}
+            </Field>
+          </div>
+          <div className="grid gap-4 sm:grid-cols-2">
+            <div>
+              <p className="text-body font-semibold">Tính chất</p>
+              <p className="text-body" data-testid="tinh-chat">
+                {natureText(category?.nature_code)}
+              </p>
+              <p className="text-caption text-fg-muted">
+                Tự gắn theo nhóm con, giáo viên không chọn.
+              </p>
+            </div>
+            <div>
+              <p className="text-body font-semibold">Mức độ</p>
+              <p className="text-body" data-testid="muc-do">
+                {category?.default_priority ? priorityName(category.default_priority) : '—'}
+              </p>
+              <p className="text-caption text-fg-muted">
+                Gắn sẵn theo nhóm con, người xử lý có thể nâng mức.
+              </p>
+            </div>
+          </div>
+          <TextField
+            label="Tiêu đề"
+            required
+            value={title}
+            error={errors.title}
+            onChange={(e) => setTitle(e.target.value)}
           />
-        )}
-      </Field>
-      <Field label="Nhóm con" required error={errors.category}>
-        {(field) => (
-          <OptionalSelect
-            id={field.id}
-            label="Nhóm con"
-            value={categoryCode}
-            onChange={setCategoryCode}
-            options={subgroups.map((c) => ({ value: c.code, label: c.name }))}
-            placeholder={groupCode === '' ? 'Chọn nhóm trước' : 'Chọn nhóm con'}
-            invalid={errors.category !== undefined}
+          <TextAreaField
+            label="Mô tả"
+            required
+            value={description}
+            error={errors.description}
+            help="Mô tả đủ để người xử lý không phải hỏi lại. Không ghi số điện thoại phụ huynh."
+            onChange={(e) => setDescription(e.target.value)}
           />
-        )}
-      </Field>
-      <div>
-        <p className="text-body font-semibold">Tính chất</p>
-        <p className="text-body" data-testid="tinh-chat">
-          {natureText(category?.nature_code)}
-        </p>
-        <p className="text-caption text-fg-muted">Tự gắn theo nhóm con, giáo viên không chọn.</p>
-      </div>
-      <div>
-        <p className="text-body font-semibold">Mức độ</p>
-        <p className="text-body" data-testid="muc-do">
-          {category?.default_priority ? priorityName(category.default_priority) : '—'}
-        </p>
-        <p className="text-caption text-fg-muted">
-          Gắn sẵn theo nhóm con, người xử lý có thể nâng mức.
-        </p>
-      </div>
-      <Field label="Lớp" required error={errors.class}>
-        {(field) => (
-          <OptionalSelect
-            id={field.id}
-            label="Lớp"
-            value={classId}
-            onChange={(v) => {
-              setClassId(v);
-              setSessionId('');
-              setStudentId('');
-            }}
-            options={classes.map((k) => ({
-              value: k.id,
-              label: k.subject_name ? `${k.subject_name} · ${k.code}` : k.code,
-            }))}
-            placeholder="Chọn lớp"
-            invalid={errors.class !== undefined}
-          />
-        )}
-      </Field>
-      <Field label="Buổi" error={errors.session}>
-        {(field) => (
-          <OptionalSelect
-            id={field.id}
-            label="Buổi"
-            value={sessionId}
-            onChange={setSessionId}
-            options={(sessions.data?.rows ?? []).map((s) => ({
-              value: s.session_id,
-              label: `${s.session_no ? `Buổi ${s.session_no} · ` : ''}${s.session_date.slice(8, 10)}/${s.session_date.slice(5, 7)}/${s.session_date.slice(0, 4)}`, // allow-number: cắt chuỗi yyyy-mm-dd
-            }))}
-            placeholder={classId === '' ? 'Chọn lớp trước' : 'Chọn buổi (không bắt buộc)'}
-            invalid={errors.session !== undefined}
-          />
-        )}
-      </Field>
-      {sessions.isError && (
-        <div className="flex flex-col items-start gap-2">
-          <Alert tone="danger">
-            Chưa tải được danh sách buổi: {errorOf(sessions.error).message}
-          </Alert>
-          <Button onClick={() => void sessions.refetch()}>Thử lại</Button>
+          <div className="grid gap-4 sm:grid-cols-3">
+            <Field label="Lớp" required error={errors.class}>
+              {(field) => (
+                <OptionalSelect
+                  id={field.id}
+                  label="Lớp"
+                  value={classId}
+                  onChange={(v) => {
+                    setClassId(v);
+                    setSessionId('');
+                    setStudentId('');
+                  }}
+                  options={classes.map((k) => ({
+                    value: k.id,
+                    label: k.subject_name ? `${k.subject_name} · ${k.code}` : k.code,
+                  }))}
+                  placeholder="Chọn lớp"
+                  invalid={errors.class !== undefined}
+                />
+              )}
+            </Field>
+            <Field label="Buổi" error={errors.session}>
+              {(field) => (
+                <OptionalSelect
+                  id={field.id}
+                  label="Buổi"
+                  value={sessionId}
+                  onChange={setSessionId}
+                  options={(sessions.data?.rows ?? []).map((s) => ({
+                    value: s.session_id,
+                    label: `${s.session_no ? `Buổi ${s.session_no} · ` : ''}${s.session_date.slice(8, 10)}/${s.session_date.slice(5, 7)}/${s.session_date.slice(0, 4)}`, // allow-number: cắt chuỗi yyyy-mm-dd
+                  }))}
+                  placeholder={classId === '' ? 'Chọn lớp trước' : 'Chọn buổi (không bắt buộc)'}
+                  invalid={errors.session !== undefined}
+                />
+              )}
+            </Field>
+            <div className="flex flex-col gap-1">
+              <Field
+                label="Học sinh"
+                required={category?.requires_student === true}
+                error={errors.student}
+              >
+                {(field) => (
+                  <OptionalSelect
+                    id={field.id}
+                    label="Học sinh"
+                    value={studentId}
+                    onChange={setStudentId}
+                    options={students.map((s) => ({ value: s.id, label: s.name }))}
+                    placeholder={classId === '' ? 'Chọn lớp trước' : 'Chọn học sinh'}
+                    invalid={errors.student !== undefined}
+                  />
+                )}
+              </Field>
+              {studentRequiredHint(categories) && (
+                <p className="text-caption text-fg-muted">{studentRequiredHint(categories)}</p>
+              )}
+            </div>
+          </div>
+          {sessions.isError && (
+            <div className="flex flex-col items-start gap-2">
+              <Alert tone="danger">
+                Chưa tải được danh sách buổi: {errorOf(sessions.error).message}
+              </Alert>
+              <Button onClick={() => void sessions.refetch()}>Thử lại</Button>
+            </div>
+          )}
         </div>
-      )}
-      <Field label="Học sinh" required={category?.requires_student === true} error={errors.student}>
-        {(field) => (
-          <OptionalSelect
-            id={field.id}
-            label="Học sinh"
-            value={studentId}
-            onChange={setStudentId}
-            options={students.map((s) => ({ value: s.id, label: s.name }))}
-            placeholder={classId === '' ? 'Chọn lớp trước' : 'Chọn học sinh'}
-            invalid={errors.student !== undefined}
-          />
-        )}
-      </Field>
-      {studentRequiredHint(categories) && (
-        <p className="text-caption text-fg-muted">{studentRequiredHint(categories)}</p>
-      )}
-      <TextField
-        label="Tiêu đề"
-        required
-        value={title}
-        error={errors.title}
-        onChange={(e) => setTitle(e.target.value)}
-      />
-      <TextAreaField
-        label="Mô tả"
-        required
-        value={description}
-        error={errors.description}
-        help="Mô tả đủ để người xử lý không phải hỏi lại. Không ghi số điện thoại phụ huynh."
-        onChange={(e) => setDescription(e.target.value)}
-      />
-      <section
-        aria-labelledby="after-send"
-        className="flex flex-col gap-2 rounded-lg border border-border bg-surface p-4"
-      >
-        <h2 id="after-send" className="text-h4">
-          Sau khi gửi
-        </h2>
-        <dl className="grid grid-cols-[8rem_1fr] gap-x-3 gap-y-1">
-          <dt className="text-fg-muted">Người nhận</dt>
-          <dd>
-            {preview.data?.team_name
-              ? `${preview.data.team_name}${preview.data.branch_name ? ` ${preview.data.branch_name}` : ''}`
-              : '—'}
-          </dd>
-          <dt className="text-fg-muted">Hạn xử lý</dt>
-          <dd>
-            {preview.data?.resolve_due_at
-              ? `${formatDateTime(preview.data.resolve_due_at)} (ví dụ)`
-              : '—'}
-          </dd>
-          <dt className="text-fg-muted">Thông báo</dt>
-          <dd>Chuông khi có trả lời</dd>
-        </dl>
-        <p className="text-caption text-fg-muted">
-          Thầy cô theo dõi ở mục Hỗ trợ. Khi được đánh dấu «Đã xử lý», thầy cô bấm «Xác nhận đã ổn»
-          để người phụ trách đóng yêu cầu.
-        </p>
-      </section>
+        <section
+          aria-labelledby="after-send"
+          className="flex flex-col gap-2 rounded-lg border border-border bg-surface p-4"
+        >
+          <h2 id="after-send" className="text-h4">
+            Sau khi gửi
+          </h2>
+          <dl className="grid grid-cols-[8rem_1fr] gap-x-3 gap-y-1">
+            <dt className="text-fg-muted">Người nhận</dt>
+            <dd>
+              {preview.data?.team_name
+                ? `${preview.data.team_name}${preview.data.branch_name ? ` ${preview.data.branch_name}` : ''}`
+                : '—'}
+            </dd>
+            <dt className="text-fg-muted">Hạn xử lý</dt>
+            <dd>
+              {preview.data?.resolve_due_at
+                ? `${formatDateTime(preview.data.resolve_due_at)} (ví dụ)`
+                : '—'}
+            </dd>
+            <dt className="text-fg-muted">Thông báo</dt>
+            <dd>Chuông khi có trả lời</dd>
+          </dl>
+          <p className="text-caption text-fg-muted">
+            Thầy cô theo dõi ở mục Hỗ trợ. Khi được đánh dấu «Đã xử lý», thầy cô bấm «Xác nhận đã
+            ổn» để người phụ trách đóng yêu cầu.
+          </p>
+        </section>
+      </div>
       <StickyActionBar>
         <Button variant="text" onClick={() => void navigate('/gv/ho-tro')}>
           Huỷ
