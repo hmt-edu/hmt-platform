@@ -313,7 +313,7 @@ Menu ba bậc: nhóm (biểu tượng, đậm, mũi tên) → nhóm con đóng/m
 
 | Mã | Tên màn | Loại · khuôn | Mức | Thiết bị | Vai trò | Nội dung | Hành động | Dẫn tới | Luật |
 |---|---|---|---|---|---|---|---|---|---|
-| CS-16 | ~~Nhận xét chờ gửi phụ huynh~~ (28/11 anh bỏ mục menu CS-16; GV tự xuất ảnh gửi Zalo, R-V2-40) | Danh sách · K03 · CSN10_ds, _xem, _tai, _trong, _loi, _quyen | B | Máy tính | CS, AD | Lời nhắn phụ huynh sau mỗi buổi đã chấm xong: xem, sao chép nhanh hoặc xuất ảnh để gửi Zalo tay, đánh dấu đã gửi | Sao chép; Xuất ảnh; Đánh dấu đã gửi | KH-05 | R-GV-04, R-CS-13 |
+| CS-16 | ~~Nhận xét chờ gửi phụ huynh~~ **(Bỏ 30/11)** (28/11 anh bỏ mục menu; 30/11 anh chốt bỏ màn: GV tự xuất và gửi Zalo, CSKH không có danh sách này, R-V2-40) | Danh sách · K03 · CSN10_ds, _xem, _tai, _trong, _loi, _quyen | B | Máy tính | CS, AD | Lời nhắn phụ huynh sau mỗi buổi đã chấm xong: xem, sao chép nhanh hoặc xuất ảnh để gửi Zalo tay, đánh dấu đã gửi | Sao chép; Xuất ảnh; Đánh dấu đã gửi | KH-05 | R-GV-04, R-CS-13 |
 
 ### Cổng giáo viên
 
@@ -433,7 +433,7 @@ Nguồn: `docs/de-xuat/ba-cong-giao-vien-29-11.md` mục 4; luật R-GV-15 đế
 - **L8 Bảo lưu và quay lại:** Tạo ticket bảo lưu (CS-04) → Duyệt (CS-08) → Thực hiện bảo lưu (CS-09) → Quay lại sớm / gia hạn (CS-09)
 - **L9 Hoàn tiền:** Tạo ticket hoàn tiền (CS-04) → BM duyệt, KT duyệt (CS-08) → Bảng tính hoàn (CS-05) → Phiếu chi (TC-11) → In phiếu chi (TC-12)
 - **L10 Chuyển phí:** Tạo ticket (CS-04) → Duyệt (CS-08) → Thực hiện, sinh đơn mới (CS-10/BH-05) → Số dư giữ lại (TC-14)
-- **L16 Nhận xét tới phụ huynh (28/11 anh bỏ mục menu CS-16: giáo viên tự xuất ảnh ở cổng giáo viên và gửi vào group Zalo lớp, R-V2-40; luồng CSKH dưới đây không còn):** GV chấm, viết lời nhắn (GV-07) → CSKH lấy nhận xét chờ gửi (CS-16) → Gửi tay qua Zalo, đánh dấu đã gửi (CS-16)
+- **L16 Nhận xét tới phụ huynh (28/11 anh bỏ mục menu CS-16: giáo viên tự xuất ảnh ở cổng giáo viên và gửi vào group Zalo lớp, R-V2-40; luồng CSKH dưới đây không còn; **30/11 anh chốt bỏ màn CS-16**):** GV chấm, viết lời nhắn (GV-07) → CSKH lấy nhận xét chờ gửi (CS-16) → Gửi tay qua Zalo, đánh dấu đã gửi (CS-16)
 - **L11 Khiếu nại:** Tiếp nhận (CS-04) → Xác minh, phương án (CS-03) → Phụ huynh xác nhận (CS-03/PH-04) → Đóng / mở lại / nâng cấp (CS-13) → Báo cáo (BC-10)
 - **L12 Bài tập LMS:** GV giao bài (GV-17) → HS xem bài (HT-02/HT-03) → HS nộp (HT-04) → GV chấm (GV-18) → HS xem kết quả (HT-05) → PH xem (PH-02)
 - **L13 Quản trị nền:** Tạo người dùng (QT-03) → Phân vai trò, cơ sở (QT-02) → Sửa quyền (QT-05) → Sửa danh mục (QT-07) → Sửa tham số (QT-09) → Bật tính năng cho cơ sở (QT-10) → Xem nhật ký (QT-11)

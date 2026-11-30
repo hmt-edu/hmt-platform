@@ -13,7 +13,7 @@ Cỡ: S = vài giờ, một PR nhỏ; M = nửa ngày đến một ngày; L = nh
 | CS-10 | Thực hiện chuyển phí (sang môn khác, anh chị em, gói kh | Chỉ có DB* | M | không khung CS-07/10/12/14/16; chờ Design hoặc luật R-GD-09/16 |
 | CS-12 | Từ chối / khách huỷ ticket (lý do) | Chưa có | M | không khung CS-07/10/12/14/16; chờ Design hoặc luật R-GD-09/16 |
 | CS-14 | Thực hiện dừng học (ticket nhóm Dừng học) | Chỉ có DB* | M | không khung CS-07/10/12/14/16; chờ Design hoặc luật R-GD-09/16 |
-| CS-16 | Nhận xét chờ gửi phụ huynh | Chưa có | M | có 6 khung CSN10_* (canvas 9189 v52, 23/11); chưa làm |
+| CS-16 | Nhận xét chờ gửi phụ huynh | Bỏ 30/11 | — | anh chốt 30/11: GV tự xuất và gửi; không dựng, không vẽ thêm |
 | CHUNG-23 | Đăng nhập phụ huynh | Chưa có | L | có 3 khung CHUNG23_dt_* (canvas dc47 v11); làm sau go-live (cổng HS/PH) |
 | QT-17 | Tài khoản phụ huynh (cấp, khoá, đặt lại) | Chưa có | L | có 8 khung QT17_* (canvas dc47 v11; không có nút Mở khoá); làm sau go-live (cổng HS/PH) |
 | HT-01 | Trang chủ học sinh | Chưa có | L | giai đoạn sau go-live; cần Design vẽ khung cổng HS/PH |
