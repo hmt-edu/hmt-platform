@@ -81,6 +81,7 @@ export function ListScreen<Row>({
   onGroupToggle,
   rowMuted,
   onRowClick,
+  cards,
 }: {
   config: ListConfig<Row>;
   state: ListState;
@@ -121,6 +122,8 @@ export function ListScreen<Row>({
   /** Dải thông báo của màn dưới thanh lọc (ví dụ "Còn N lịch quá hạn đang bị ẩn bởi bộ lọc thời gian"). */
   belowToolbar?: ReactNode;
   onGroupToggle?: ((key: string, open: boolean) => void) | undefined;
+  /** Thẻ riêng của màn thay cho bảng ở kiểu Danh sách (khung điện thoại vẽ khác bảng); truyền khi màn muốn dùng. */
+  cards?: ReactNode;
   /** Dòng làm mờ (bản "Đã gộp": chỉ đọc). */
   rowMuted?: ((row: Row) => boolean) | undefined;
   /** Bấm cả dòng để mở bản ghi (giữ liên kết ở cột tên cho bàn phím, trình đọc màn hình). */
@@ -536,6 +539,8 @@ export function ListScreen<Row>({
         kanban
       ) : visibleView === 'calendar' && calendar ? (
         calendar
+      ) : cards ? (
+        cards
       ) : (
         <Table
           caption={config.title}
