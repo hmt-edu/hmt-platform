@@ -11,6 +11,7 @@ import { UnsavedGuard } from '../../ui/Dialogs';
 import { Alert, Spinner, StateView } from '../../ui/Feedback';
 import { StickyActionBar } from '../../ui/StickyActionBar';
 import { AttendanceDialogs } from './AttendanceDialogs';
+import { ClassReportExport } from './ClassReportExport';
 import { countMarked, type AttendanceSheet } from './attendanceLogic';
 import { CompleteDialog } from './CompleteDialog';
 import { ContentConflictDialog } from './ContentConflictDialog';
@@ -147,10 +148,14 @@ function SessionView({ overview, reload }: { overview: SessionOverview; reload: 
       <UnsavedGuard when={dirty} />
       <header className="flex flex-wrap items-start justify-between gap-3">
         <Header overview={overview} />
-        {/* R-GV-19: Done tay là nút phụ, chỉ hiện sau giờ kết thúc. */}
-        {overview.status_code === 'DA_CHOT' && hasEnded(overview, now) && (
-          <Button onClick={() => setCompleting(true)}>Kiểm và hoàn tất</Button>
-        )}
+        <div className="flex flex-wrap items-center gap-2">
+          {/* R-GV-22: báo cáo lớp (ảnh dài, PDF) cho buổi Đã chốt hoặc Done; hàm ghi cờ tự chặn buổi chưa tới giờ. */}
+          {listed && <ClassReportExport sessionId={id} primary={done} disabled={dirty} />}
+          {/* R-GV-19: Done tay là nút phụ, chỉ hiện sau giờ kết thúc. */}
+          {overview.status_code === 'DA_CHOT' && hasEnded(overview, now) && (
+            <Button onClick={() => setCompleting(true)}>Kiểm và hoàn tất</Button>
+          )}
+        </div>
       </header>
 
       {!listed && (
