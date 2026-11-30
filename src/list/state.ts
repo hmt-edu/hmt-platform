@@ -49,11 +49,11 @@ export const DEFAULT_MAX_COLUMNS = 8; // allow-number: giới hạn hiển thị
 
 /**
  * Cột hiện mặc định theo cấu hình, giữ đúng thứ tự khai báo: cột khoá luôn có; các cột còn lại lấy theo thứ tự cho tới khi đủ
- * DEFAULT_MAX_COLUMNS (cột khoá tính vào số này). Cột nào cấu hình đặt `defaultVisible: false` thì không vào mặc định.
+ * DEFAULT_MAX_COLUMNS, hoặc `defaultMaxColumns` của màn (cột khoá tính vào số này). Cột nào cấu hình đặt `defaultVisible: false` thì không vào mặc định.
  */
 export function defaultColumnKeys<Row>(config: ListConfig<Row>): string[] {
   const locked = config.columns.filter((c) => c.locked).length;
-  let room = Math.max(DEFAULT_MAX_COLUMNS - locked, 0);
+  let room = Math.max((config.defaultMaxColumns ?? DEFAULT_MAX_COLUMNS) - locked, 0);
   return config.columns
     .filter((c) => {
       if (c.locked) return true;
@@ -277,6 +277,22 @@ export function newConditionId(): string {
 }
 
 /** Điều kiện trống mới cho một trường: phép so sánh đầu tiên của kiểu trường. */
+/**
+ * Đổi ô cấp trên thì bỏ giá trị cấp dưới không còn hợp lệ (ô lọc có `narrow`). Duyệt theo thứ tự `fields` (cha khai trước con)
+ * để giá trị vừa bỏ ở cấp giữa chi phối luôn cấp dưới.
+ */
+export function pruneDependent<Row>(rows: Condition[], fields: FilterField<Row>[]): Condition[] {
+  return fields.reduce((current, field) => {
+    const allowed = field.narrow?.(current)?.map((o) => o.value);
+    if (!allowed) return current;
+    return current.map((row) =>
+      row.field === field.key && Array.isArray(row.value)
+        ? { ...row, value: row.value.filter((v) => allowed.includes(v)) }
+        : row,
+    );
+  }, rows);
+}
+
 export function blankCondition<Row>(field: FilterField<Row>): Condition {
   const op =
     OPERATORS_BY_TYPE[field.type].find((o) => !field.ops || field.ops.includes(o.op))?.op ?? 'eq';

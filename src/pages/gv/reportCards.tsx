@@ -2,6 +2,7 @@
 // tỉ lệ và điểm vẽ thành thanh ngang (ProgressBar dùng chung). Số giữ nguyên như bảng máy tính.
 import type { ReactNode } from 'react';
 import { Link } from 'react-router';
+import { ButtonLink } from '../../ui/Button';
 import { Tag } from '../../ui/Data';
 import { ProgressBar } from '../../ui/Lms';
 import { hoursText } from './hoursLogic';
@@ -14,6 +15,7 @@ import {
   pctText,
   scoreText,
   sessionText,
+  slipsText,
   stageRatio,
   type ReportClass,
   type ReportSession,
@@ -69,6 +71,7 @@ export function HoursCards({
           <span className="font-semibold">{c.class_code}</span>
           <span className="tabular text-body">
             {c.sessions} buổi · {hoursText(c.hours)} giờ
+            {c.substitute ? ` · ${c.substitute} dạy thay` : ''}
           </span>
         </li>
       ))}
@@ -76,6 +79,8 @@ export function HoursCards({
         <span>Tổng</span>
         <span className="tabular">
           {total.sessions} buổi · {hoursText(total.hours)} giờ
+          {total.substitute ? ` · Dạy thay ${total.substitute}` : ''}
+          {total.cancelled ? ` · Huỷ ${total.cancelled}` : ''}
         </span>
       </li>
     </CardList>
@@ -114,17 +119,22 @@ export function LateCards({ rows }: { rows: ReportSession[] }) {
   return (
     <CardList title="Buổi trễ hạn trong tháng">
       {rows.map((s) => (
-        <li key={s.session_id} className="p-3">
-          <Link to={openSession(s.session_id)} className="focus-ring flex flex-col gap-1">
-            <span className="font-semibold text-link">{sessionText(s)}</span>
-            <span className="text-caption text-fg-muted">
-              {dayText(s.session_date)} · {lateStagesText(s) || '—'}
-            </span>
-            <span>
-              <Tag tone="danger" icon="warning">
-                {lateAmountText(s.late_hours)}
-              </Tag>
-            </span>
+        <li key={s.session_id} className="flex flex-col gap-1 p-3">
+          <p className="font-semibold">{sessionText(s)}</p>
+          <p className="text-caption text-fg-muted">
+            {dayText(s.session_date)} · {lateStagesText(s) || '—'}
+          </p>
+          <span>
+            <Tag tone="danger" icon="warning">
+              {lateAmountText(s.late_hours)}
+            </Tag>
+          </span>
+          {/* Bảng khác biệt 30/11: chữ theo laptop, nút «Mở buổi». */}
+          <Link
+            to={openSession(s.session_id)}
+            className="focus-ring inline-flex min-h-11 items-center text-link underline"
+          >
+            Mở buổi
           </Link>
         </li>
       ))}
@@ -188,21 +198,34 @@ export function StudentCards({ students, total }: { students: ReportStudent[]; t
 
 export function ExportClassCards({ classes }: { classes: ReportClass[] }) {
   return (
-    <CardList title="Xuất báo cáo lớp theo lớp">
+    <CardList title="Xuất báo cáo lớp và phiếu theo lớp">
       {classes.map((c) => (
-        <li key={c.class_id} className="flex items-center justify-between gap-2 p-3">
-          <span className="flex flex-col">
-            <span className="font-semibold">{c.class_code}</span>
-            <span className="tabular text-caption text-fg-muted">
-              Báo cáo lớp {c.class_report.exported}/{c.class_report.sessions}
-            </span>
-          </span>
-          <Tag tone={c.class_report.exported >= c.class_report.sessions ? 'neutral' : 'warning'}>
-            {exportStatusText(c.class_report)}
-          </Tag>
+        <li key={c.class_id} className="flex flex-col gap-2 p-3">
+          <p className="font-semibold">{c.class_code}</p>
+          <div className="grid grid-cols-2 gap-2">
+            <Field
+              label="Báo cáo lớp đã xuất"
+              value={`${c.class_report.exported}/${c.class_report.sessions}`}
+            />
+            <Field label="Phiếu từng em đã xuất" value={slipsText(c.class_report)} />
+          </div>
+          <p className="flex items-center gap-2">
+            <span className="text-caption text-fg-muted">Tình trạng</span>
+            <ExportStatus report={c.class_report} />
+          </p>
         </li>
       ))}
     </CardList>
+  );
+}
+
+/** «Đủ» (xanh, dấu tích) hoặc «n buổi chưa xuất» (vàng), như khung GV2-07 Xuất báo cáo. */
+export function ExportStatus({ report }: { report: ReportClass['class_report'] }) {
+  const full = report.exported >= report.sessions;
+  return (
+    <Tag tone={full ? 'success' : 'warning'} icon={full ? 'checkMark' : 'warning'}>
+      {exportStatusText(report)}
+    </Tag>
   );
 }
 
@@ -218,12 +241,9 @@ export function PendingExportCards({ rows }: { rows: ReportSession[] }) {
               Chưa xuất báo cáo lớp
             </Tag>
           </span>
-          <Link
-            to={openSession(s.session_id)}
-            className="focus-ring inline-flex min-h-11 items-center text-link underline"
-          >
+          <ButtonLink to={openSession(s.session_id)} icon="download" fullWidth>
             Mở và xuất
-          </Link>
+          </ButtonLink>
         </li>
       ))}
     </CardList>

@@ -15,6 +15,7 @@ import { isForbidden } from './forbidden';
 import {
   REPORT_TABS,
   reportTab,
+  subjectOptions,
   type Page,
   type ReportClass,
   type ReportSession,
@@ -33,7 +34,12 @@ export function TeacherReportPage() {
   const thisMonth = `${todayKey.slice(0, 8)}01`; // allow-number: cắt chuỗi yyyy-mm-dd
   const [month, setMonth] = useState(thisMonth);
   const [classId, setClassId] = useState(ALL);
-  const filters = { p_month: month, p_class_id: classId === ALL ? null : classId };
+  const [subject, setSubject] = useState(ALL);
+  const filters = {
+    p_month: month,
+    p_class_id: classId === ALL ? null : classId,
+    p_subject_code: subject === ALL ? null : subject,
+  };
 
   const summary = useQuery({
     queryKey: ['gv-report-summary', filters],
@@ -44,14 +50,12 @@ export function TeacherReportPage() {
     queryKey: ['gv-report-classes', filters],
     queryFn: () => rpc<Page<ReportClass>>(supabase, 'teacher_report_classes', filters),
   });
-  // Ô Lớp: các lớp có buổi của tôi trong tháng (không theo ô Lớp đang chọn).
+  // Ô Lớp: các lớp có buổi của tôi trong tháng (không theo ô Lớp, ô Môn đang chọn). Khi chưa lọc, bộ tham số trùng với
+  // danh sách ở trên nên hai ô dùng chung một lần gọi (D-30-16).
+  const optionFilters = { p_month: month, p_class_id: null, p_subject_code: null };
   const classOptions = useQuery({
-    queryKey: ['gv-report-classes', { p_month: month, p_class_id: null }],
-    queryFn: () =>
-      rpc<Page<ReportClass>>(supabase, 'teacher_report_classes', {
-        p_month: month,
-        p_class_id: null,
-      }),
+    queryKey: ['gv-report-classes', optionFilters],
+    queryFn: () => rpc<Page<ReportClass>>(supabase, 'teacher_report_classes', optionFilters),
   });
   const needSessions = tab === 'dung-han' || tab === 'xuat-bao-cao';
   const sessions = useInfiniteQuery({
@@ -81,6 +85,7 @@ export function TeacherReportPage() {
   const changeMonth = (m: string) => {
     setMonth(m);
     setClassId(ALL);
+    setSubject(ALL);
   };
   const header = (
     <div className="flex flex-col gap-2">
@@ -112,6 +117,16 @@ export function TeacherReportPage() {
               value: c.class_id,
               label: c.class_code,
             })),
+          ]}
+        />
+        <Select
+          label="Môn"
+          value={subject}
+          onChange={setSubject}
+          className="min-w-40"
+          options={[
+            { value: ALL, label: 'Môn: Tất cả' },
+            ...subjectOptions(classOptions.data?.rows ?? []),
           ]}
         />
       </div>

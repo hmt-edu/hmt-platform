@@ -22,8 +22,8 @@ for (const [account, portal, heading] of [
   ['sale.cs5', '/crm', 'Trang chủ'],
   ['truongcs.cs5', '/crm', 'Trang chủ'],
   ['cskh.cs1', '/crm', 'Trang chủ'],
-  ['gv.cs5', '/gv', 'Hôm nay'],
-  ['tg.cs5', '/gv', 'Hôm nay'],
+  ['gv.cs5', '/gv', 'Trang chủ'],
+  ['tg.cs5', '/gv', 'Trang chủ'],
 ] as const) {
   test(`${account} đăng nhập vào đúng cổng ${portal}`, async ({ page }) => {
     await loginStaff(page, account);

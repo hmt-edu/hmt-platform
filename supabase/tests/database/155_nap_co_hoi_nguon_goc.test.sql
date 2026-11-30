@@ -48,7 +48,7 @@ select is((select (j ->> 'imported') || '/' || (j ->> 'errors') from r1), '4/1',
 select is(pg_temp.warns((select j from r1), 2), '[]', 'nguon_goc khớp tên loại nguồn: không cảnh báo');
 select is(pg_temp.warns((select j from r1), 3), '["Loại nguồn suy mặc định."]', 'nguon_goc chữ tự do: cảnh báo "Loại nguồn suy mặc định", không phải lỗi');
 select is(pg_temp.st((select j from r1), 3), 'HOP_LE', 'nguon_goc chữ tự do vẫn là dòng hợp lệ');
-select is(pg_temp.warns((select j from r1), 4), '["Loại nguồn suy mặc định."]', 'BGĐ được suy ra loại Ban Giám Đốc, vẫn có cảnh báo suy mặc định');
+select is(pg_temp.warns((select j from r1), 4), '["Loại nguồn suy mặc định."]', 'BGĐ thành loại Marketing, vẫn có cảnh báo suy mặc định');
 select is(pg_temp.warns((select j from r1), 5), '["Loại nguồn suy mặc định."]', 'nguon_goc trống: suy Marketing kèm cảnh báo');
 select is(pg_temp.st((select j from r1), 6), 'LOI', 'Chặn: nguồn (cột nguon) không có trong danh mục vẫn là lỗi (HMT_NGUON_SAI giữ nguyên)');
 select is((select (j -> 'summary' ->> 'source_type_defaulted') from r1), '3', 'Báo cáo: 3 dòng suy loại nguồn');
@@ -58,7 +58,8 @@ select is((select app.import_records('CO_HOI', jsonb_build_array(
   pg_temp.row(5, '{"nguon_goc":""}')), true, 'ch.csv') ->> 'imported'), '4', 'Nạp thật: 4 cơ hội');
 select is((select source_type_code from app.opportunity where legacy_ref = '0900000002'), 'MARKETING', 'Khớp tên loại: Marketing');
 select is((select source_type_code from app.opportunity where legacy_ref = '0900000003'), 'MARKETING', 'Chữ tự do: loại Marketing');
-select is((select source_type_code from app.opportunity where legacy_ref = '0900000004'), 'BAN_GIAM_DOC', 'BGĐ: loại Ban Giám Đốc');
+select is((select source_type_code from app.opportunity where legacy_ref = '0900000004'), 'MARKETING', 'BGĐ: loại Marketing (30/11 không còn loại Ban Giám Đốc)');
+select is((select source_code from app.opportunity where legacy_ref = '0900000004'), 'BAN_GIAM_DOC', 'BGĐ: nguồn (Channel) Ban Giám Đốc giữ nguyên');
 select is((select count(*)::int from app.note n join app.opportunity o on o.id = n.entity_id where n.entity_type = 'OPPORTUNITY' and o.legacy_ref = '0900000003' and n.body like '%Nguồn gốc (chữ gốc): Page T9%'), 1, 'Chữ gốc "Page T9" nằm trong ghi chú cơ hội');
 select is((select count(*)::int from app.note n join app.opportunity o on o.id = n.entity_id where n.entity_type = 'OPPORTUNITY' and o.legacy_ref = '0900000002' and n.body like '%Nguồn gốc%'), 0, 'Loại nguồn khớp: không ghi chú nguồn gốc');
 select is((select app.import_records('CO_HOI', jsonb_build_array(pg_temp.row(3, '{"nguon_goc":"Page T9"}')), true, 'ch.csv') ->> 'duplicates'), '1', 'Nạp lại: trùng mã cũ bị bỏ qua (R-V2-30)');

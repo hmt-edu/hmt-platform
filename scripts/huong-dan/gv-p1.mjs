@@ -116,7 +116,7 @@ try {
   if (co('GV1')) {
     await chup(browser, 'GV1', '01', {
       route: '/gv',
-      loc: (p) => p.getByText('Hôm nay bạn không có buổi dạy'),
+      loc: (p) => p.getByRole('heading', { level: 1, name: 'Trang chủ' }),
     });
     await chup(browser, 'GV1', '02', { route: '/gv', loc: THANH_DUOI });
   }

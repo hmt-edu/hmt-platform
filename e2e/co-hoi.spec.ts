@@ -66,7 +66,7 @@ test('Tạo cơ hội trực tiếp: chặn ô trống; lưu xong mở cơ hội
   await expect(page).toHaveURL(/\/crm\/co-hoi\/moi$/);
   await page.getByRole('button', { name: 'Lưu', exact: true }).click();
   await expect(page.getByText('Nhập họ tên phụ huynh.')).toBeVisible();
-  await expect(page.getByText('Chọn source type.')).toBeVisible();
+  await expect(page.getByText('Chọn source.')).toBeVisible();
 
   const name = `Chị ${setup.mark} tructiep`;
   const phone = `09${String(Date.now()).slice(-7)}${isPhone(page) ? '1' : '0'}`;
@@ -74,8 +74,16 @@ test('Tạo cơ hội trực tiếp: chặn ô trống; lưu xong mở cơ hội
   await page.getByLabel('Số điện thoại', { exact: true }).fill(phone);
   const combo = (label: string) => page.getByRole('combobox', { name: label, exact: true });
   // Khớp cả chữ: «Marketing» còn nằm trong «Telemarketing».
-  await pickOption(page, combo('Source type'), /^Marketing$/);
-  await pickOption(page, combo('Source'), 'Website');
+  // Source → Channel → Medium: chưa chọn ô trên thì ô dưới khoá; đổi Source thì Channel đã chọn bị xoá.
+  await expect(combo('Channel')).toBeDisabled();
+  await pickOption(page, combo('Source'), /^Marketing$/);
+  await pickOption(page, combo('Channel'), 'Facebook Ads');
+  await expect(combo('Medium')).toBeEnabled();
+  await pickOption(page, combo('Source'), /^Event$/);
+  await expect(combo('Channel')).not.toContainText('Facebook Ads');
+  await expect(combo('Medium')).toBeDisabled();
+  await pickOption(page, combo('Source'), /^Marketing$/);
+  await pickOption(page, combo('Channel'), 'Website');
   await expectAccessible(page);
   await page.getByRole('button', { name: 'Lưu', exact: true }).click();
   await expect(page).toHaveURL(/\/crm\/co-hoi\/[0-9a-f-]{36}$/);
