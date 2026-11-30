@@ -2,7 +2,8 @@
 // khoá khi còn thay đổi chưa lưu. File tạo trên trình duyệt, không lưu lên máy chủ; xuất xong đặt dấu «Đã xuất» (R-V2-38). Giáo viên tự gửi file vào group Zalo.
 import { useState } from 'react';
 import logoUrl from '../../../design/hmt-p0-p2/assets/Logo-HMT-cropped.svg';
-import { errorOf } from '../../lib/db';
+import hmtLogoUrl from '../../../design/hmt-platform/assets/hmt-logo-cropped.svg';
+import { errorOf, rpc, useDb } from '../../lib/db';
 import { Button } from '../../ui/Button';
 import { FormDialog } from '../../ui/Dialogs';
 import { Field } from '../../ui/Field';
@@ -12,6 +13,9 @@ import { cardFileName, type ExportCard } from './exportCard';
 import { canShareImages, downloadCanvas, shareOrDownloadCanvases } from '../../print/canvasFile';
 import { cardsToPrintHtml, drawCard, loadImage, printHtml } from './exportRender';
 import { useMarkExported } from './useExported';
+import type { SessionExportData } from './classReport';
+import { buildStudentCard, type StudentCard } from './studentCard';
+import { drawStudentCard, studentCardsToPrintHtml } from './studentCardRender';
 
 export type ExportItem = {
   studentId: string;
@@ -20,6 +24,7 @@ export type ExportItem = {
   exported: boolean;
 };
 type Scope = 'ONE' | 'ALL';
+class CancelledShare extends Error {}
 type Format = 'PNG' | 'PDF';
 
 export function ExportPanel({
@@ -30,6 +35,7 @@ export function ExportPanel({
   currentStudentId,
   dirty,
   showOne = true,
+  sheetCards = false,
 }: {
   sessionId: string;
   classCode: string;
@@ -39,7 +45,10 @@ export function ExportPanel({
   dirty: boolean;
   /** Màn không có «em đang chọn» (chấm kiểm tra: danh sách phẳng) thì ẩn nút xuất một em. */
   showOne?: boolean;
+  /** Buổi thường: phiếu em mới theo khung GV2-02 (dữ liệu app.session_export_data, R-GV-22). Buổi kiểm tra giữ phiếu GV-07X. */
+  sheetCards?: boolean;
 }) {
+  const supabase = useDb();
   const toast = useToast();
   const mark = useMarkExported(sessionId);
   const [scope, setScope] = useState<Scope | null>(null);
@@ -52,6 +61,35 @@ export function ExportPanel({
 
   const shareable = format === 'PNG' && canShareImages();
 
+  /** Phiếu GV2-02: đọc dữ liệu đã lưu một lần cho cả lớp, dựng phiếu từng em (em vắng không có phiếu). */
+  async function exportSheetCards(chosenItems: ExportItem[], share: boolean) {
+    const data = await rpc<SessionExportData>(supabase, 'session_export_data', {
+      p_session_id: sessionId,
+    });
+    const cards = chosenItems
+      .map((i) => ({ item: i, card: buildStudentCard(data, i.studentId) }))
+      .filter((x): x is { item: ExportItem; card: StudentCard } => x.card !== null);
+    if (format === 'PNG') {
+      const logo = await loadImage(hmtLogoUrl);
+      const images = cards.map(({ item, card }) => ({
+        canvas: drawStudentCard(card, logo),
+        fileName: cardFileName(classCode, sessionDate, item.name, 'png'),
+      }));
+      if (share) {
+        if ((await shareOrDownloadCanvases(images)) === 'cancelled') throw new CancelledShare();
+      } else {
+        for (const image of images) await downloadCanvas(image.canvas, image.fileName);
+      }
+    } else {
+      await printHtml(
+        studentCardsToPrintHtml(
+          cards.map((x) => x.card),
+          hmtLogoUrl,
+        ),
+      );
+    }
+  }
+
   async function run(share = false) {
     setBusy(true);
     setError(null);
@@ -59,7 +97,9 @@ export function ExportPanel({
       const withCard = chosen.filter(
         (i): i is ExportItem & { card: ExportCard } => i.card !== null,
       );
-      if (format === 'PNG') {
+      if (sheetCards) {
+        await exportSheetCards(withCard, share);
+      } else if (format === 'PNG') {
         const logo = await loadImage(logoUrl);
         const images = withCard.map((item) => ({
           canvas: drawCard(item.card, logo),
@@ -86,6 +126,8 @@ export function ExportPanel({
       });
       setScope(null);
     } catch (e) {
+      // Đóng bảng chia sẻ thì chưa gửi gì: giữ hộp thoại, không đặt dấu «Đã xuất».
+      if (e instanceof CancelledShare) return;
       setError(errorOf(e).message);
     } finally {
       setBusy(false);
