@@ -1,13 +1,18 @@
 // GV2-06 Hỗ trợ · Bảng và Kanban ticket (cổng giáo viên, thay GV-14; R-CS-10; khung GV2-06_bang_ticket, GV2-06_kanban_ticket): ticket trong các lớp
 // mình được phân công và ticket mình tạo, mọi loại. Giáo viên không duyệt, không đổi trạng thái (Kanban không kéo thả); cơ sở xử lý.
-// Máy chủ quyết quyền, cờ AFTERSALE, phạm vi, chip lọc trạng thái và số đếm theo trạng thái (app.teacher_class_tickets, migration 750), phân trang ở máy chủ.
+// Máy chủ quyết quyền, cờ AFTERSALE, phạm vi; tìm, lọc, nhóm, chip trạng thái, số đếm, phân trang ở máy chủ (app.teacher_ticket_list,
+// migration 762). Khuôn danh sách chung K03.
 // Ghi chú nội bộ (R-GV-25) không có trong dữ liệu danh sách. Bấm mã mở trang chi tiết (TeacherTicketDetailPage) khi mở được.
-import { useQuery } from '@tanstack/react-query';
-import { useState, type ReactNode } from 'react';
-import { errorOf, rpc, useDb } from '../../lib/db';
+import { keepPreviousData, useQuery } from '@tanstack/react-query';
+import { useMemo, useState, type ReactNode } from 'react';
+import { ListScreen } from '../../list/ListScreen';
+import type { ColumnDef, ListState, ViewMode } from '../../list/types';
+import { errorOf, rpc, useDb, useIntSetting } from '../../lib/db';
+import { useDebounced } from '../../lib/useDebounced';
+import { useMedia } from '../../ui/useMedia';
 import { Button, ButtonLink } from '../../ui/Button';
 import { Tag } from '../../ui/Data';
-import { Alert, Spinner, StateView } from '../../ui/Feedback';
+import { StateView } from '../../ui/Feedback';
 import { StickyActionBar } from '../../ui/StickyActionBar';
 import { formatDateTime } from '../../lib/format';
 import {
@@ -15,22 +20,33 @@ import {
   TICKET_FILTERS,
   categoryPath,
   groupByStatus,
+  groupsOf,
   natureText,
   scopeText,
   statusName,
   type TicketFilter,
-  type TicketPage,
+  type TicketOptions,
   type TicketRow,
 } from './ticketLogic';
+import { serverGroupTree, singleChoice } from './listChoice';
+import {
+  MULTI_FILTERS,
+  ticketGroupLabel,
+  ticketListConfig,
+  ticketListParams,
+  type TicketListResult,
+  type TicketListRow,
+} from './ticketList';
+import { useCatalogOptions } from './useCatalogOptions';
 import { GvForbidden } from './GvForbidden';
 import { isForbidden } from './forbidden';
 import { useTicketPriorityNames } from './useTicketPriorities';
 import { Link } from 'react-router';
 
 const MUTED = <span className="text-fg-muted">—</span>;
-const PAGE_SIZE = 20; // allow-number: số dòng một trang trên điện thoại (máy chủ giới hạn tối đa theo cài đặt)
+/** Dưới ngưỡng `lg`: bố cục điện thoại. */
+const BELOW_LAPTOP = '(max-width: 1023px)';
 const KANBAN_SIZE = 100; // allow-number: Kanban tải một trang lớn (máy chủ giới hạn tối đa theo cài đặt list_page_size_max)
-type View = 'BANG' | 'KANBAN';
 
 function TicketCode({ r }: { r: TicketRow }) {
   return r.can_open ? (
@@ -42,204 +58,232 @@ function TicketCode({ r }: { r: TicketRow }) {
   );
 }
 
+const COLUMN_DEFS = (priorityName: (code: string) => string): ColumnDef<TicketListRow>[] => [
+  { key: 'code', label: 'Mã', primary: true, locked: true, render: (r) => <TicketCode r={r} /> },
+  {
+    key: 'title',
+    label: 'Yêu cầu',
+    render: (r) => (
+      <>
+        <p>{r.title}</p>
+        {categoryPath(r) && <p className="text-caption text-fg-muted">{categoryPath(r)}</p>}
+      </>
+    ),
+  },
+  {
+    key: 'nature',
+    label: 'Tính chất',
+    render: (r) => (r.nature_code ? natureText(r.nature_code) : MUTED),
+  },
+  {
+    key: 'priority',
+    label: 'Mức độ',
+    render: (r) =>
+      r.priority_code === 'KHAN' ? (
+        <Tag tone="danger">{priorityName(r.priority_code)}</Tag>
+      ) : (
+        priorityName(r.priority_code)
+      ),
+  },
+  { key: 'scope', label: 'Lớp, buổi, học sinh', render: (r) => scopeText(r) ?? MUTED },
+  {
+    key: 'status',
+    label: 'Trạng thái',
+    render: (r) => <Tag tone="neutral">{statusName(r.status_code)}</Tag>,
+  },
+  {
+    key: 'due',
+    label: 'Hạn xử lý',
+    render: (r) => (
+      <div className="whitespace-nowrap">
+        <p>{r.resolve_due_at ? formatDateTime(r.resolve_due_at) : MUTED}</p>
+        {r.sla_state === 'QUA_HAN' && <Tag tone="danger">Quá hạn</Tag>}
+        {r.sla_state === 'SAP_QUA_HAN' && <Tag tone="warning">Sắp quá hạn</Tag>}
+      </div>
+    ),
+  },
+  { key: 'assignee', label: 'Người phụ trách', render: (r) => r.assignee_name ?? MUTED },
+];
+
+const EMPTY_STATE: ListState = {
+  search: '',
+  quick: {},
+  conditions: [],
+  group: [],
+  columns: [],
+  dateField: 'created_at',
+  datePreset: '',
+};
+
 export function TeacherTicketsPage() {
   const supabase = useDb();
-  const [page, setPage] = useState(0);
-  const [view, setView] = useState<View>('BANG');
-  const [filter, setFilter] = useState<TicketFilter | null>(null);
-  const size = view === 'KANBAN' ? KANBAN_SIZE : PAGE_SIZE;
-  const offset = view === 'KANBAN' ? 0 : page * PAGE_SIZE;
-  const query = useQuery({
-    queryKey: ['gv-tickets', view, filter, offset],
+  const phone = useMedia(BELOW_LAPTOP);
+  const pageSize = useIntSetting('list_page_size_default');
+  const priorityName = useTicketPriorityNames();
+  const priorities = useCatalogOptions('TICKET_PRIORITY');
+  // Lựa chọn Nhóm, Lớp lấy từ danh sách được tạo yêu cầu; lỗi thì chỉ thiếu hai ô lọc đó.
+  const options = useQuery({
+    queryKey: ['gv-ticket-options'],
     retry: false,
+    queryFn: () => rpc<TicketOptions>(supabase, 'teacher_ticket_options'),
+  });
+  const [state, setState] = useState<ListState>(EMPTY_STATE);
+  const [chosen, setView] = useState<ViewMode>('list');
+  const [chip, setChip] = useState<TicketFilter | null>(null);
+  const [paging, setPaging] = useState({ key: '', page: 0 });
+  // Điện thoại: chip trạng thái thay Kanban (khung GV2-06).
+  const kanban = chosen === 'kanban' && !phone;
+  const search = useDebounced(state.search);
+  const params = ticketListParams(state, search, chip, kanban, new Date());
+  const pagingKey = JSON.stringify(params);
+  const page = paging.key === pagingKey && !kanban ? paging.page : 0;
+  const size = kanban ? KANBAN_SIZE : pageSize;
+  const offset = page * (size ?? 0);
+  const query = useQuery({
+    queryKey: ['gv-tickets', params, offset, size],
+    retry: false,
+    enabled: Boolean(size),
+    placeholderData: keepPreviousData,
     queryFn: () =>
-      rpc<TicketPage>(supabase, 'teacher_class_tickets', {
+      rpc<TicketListResult>(supabase, 'teacher_ticket_list', {
+        ...params,
         p_limit: size,
         p_offset: offset,
-        p_filter: filter,
       }),
   });
-  const counts = query.data?.status_counts;
-  const pickFilter = (code: TicketFilter) => {
-    setFilter(filter === code ? null : code);
-    setPage(0);
-  };
-  const priorityName = useTicketPriorityNames();
+  const config = useMemo(() => {
+    const categories = options.data?.categories ?? [];
+    const base = ticketListConfig(COLUMN_DEFS(priorityName), {
+      priorities,
+      categoryGroups: groupsOf(categories).map((g) => ({ value: g.code, label: g.name })),
+      classes: (options.data?.classes ?? []).map((c) => ({ value: c.id, label: c.code })),
+    });
+    return phone ? { ...base, views: ['list' as const] } : base;
+  }, [options.data, priorities, priorityName, phone]);
+
+  if (query.isError) {
+    const featureOff = errorOf(query.error).code === 'HMT_TINH_NANG_TAT';
+    if (featureOff || isForbidden(query.error))
+      return (
+        <div className="flex flex-col gap-4">
+          <h1 className="text-h2">Hỗ trợ</h1>
+          {featureOff ? (
+            <StateView kind="forbidden" title="Phân hệ chưa bật" headingLevel={2}>
+              {errorOf(query.error).message}
+            </StateView>
+          ) : (
+            <GvForbidden />
+          )}
+        </div>
+      );
+  }
+
+  const rows = query.data?.rows ?? [];
+  const total = query.data?.total ?? 0;
+  const loading = query.isPending || query.isPlaceholderData;
+  const picked = state.quick.status ?? [];
+  const chipStatuses: readonly string[] =
+    TICKET_FILTERS.find((f) => f.code === chip)?.statuses ?? KANBAN_STATUSES;
+  const columnsShown = chipStatuses.filter((x) => picked.length === 0 || picked.includes(x));
+  const groupBy = kanban ? null : (state.group[0] ?? null);
   return (
-    <div className="mx-auto flex max-w-6xl flex-col gap-4 p-3">
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        <h1 className="text-h2">Hỗ trợ</h1>
-        <ButtonLink to="/gv/ho-tro/tao" variant="primary" className="hidden lg:inline-flex">
-          Tạo yêu cầu
-        </ButtonLink>
-      </div>
-      <div className="flex flex-wrap items-center gap-2">
-        <div role="group" aria-label="Kiểu xem" className="hidden gap-1 lg:flex">
-          {(['BANG', 'KANBAN'] as const).map((v) => (
-            <Button
-              key={v}
-              variant={view === v ? 'secondary' : 'ghost'}
-              aria-pressed={view === v}
-              onClick={() => setView(v)}
-            >
-              {v === 'BANG' ? 'Bảng' : 'Kanban'}
-            </Button>
-          ))}
-        </div>
-        <span className="grow" />
-        <div role="group" aria-label="Lọc theo trạng thái" className="flex flex-wrap gap-1">
-          {TICKET_FILTERS.map((f) => (
-            <Button
-              key={f.code}
-              variant={filter === f.code ? 'secondary' : 'ghost'}
-              aria-pressed={filter === f.code}
-              onClick={() => pickFilter(f.code)}
-            >
-              {f.label}
-            </Button>
-          ))}
-        </div>
-      </div>
-      <p className="text-body text-fg-muted">
-        Thầy cô thấy yêu cầu mình tạo và yêu cầu gắn với lớp của mình. Ghi chú nội bộ của người xử
-        lý không hiển thị.
-      </p>
-      {query.isPending ? (
-        <Spinner />
-      ) : query.isError ? (
-        errorOf(query.error).code === 'HMT_TINH_NANG_TAT' ? (
-          <StateView kind="forbidden" title="Phân hệ chưa bật" headingLevel={2}>
-            {errorOf(query.error).message}
-          </StateView>
-        ) : isForbidden(query.error) ? (
-          <GvForbidden />
-        ) : (
+    <>
+      <ListScreen<TicketListRow>
+        config={config}
+        state={state}
+        onStateChange={(next) => setState(singleChoice(state, next, MULTI_FILTERS))}
+        view={kanban ? 'kanban' : 'list'}
+        onViewChange={setView}
+        rows={rows}
+        rowKey={(r) => r.id}
+        rowLabel={(r) => r.code}
+        loading={loading}
+        error={query.isError ? errorOf(query.error).message : null}
+        onRetry={() => void query.refetch()}
+        onRefresh={() => query.refetch()}
+        groupTree={
+          groupBy && query.data
+            ? serverGroupTree(rows, query.data.groups ?? [], (g) => ticketGroupLabel(groupBy, g))
+            : undefined
+        }
+        groupsOpenByDefault
+        cards={
+          phone && rows.length > 0 && !loading ? (
+            <ul aria-label="Yêu cầu hỗ trợ" className="flex flex-col gap-2">
+              {rows.map((r) => (
+                <li key={r.id}>
+                  <TicketCard r={r} priorityName={priorityName} />
+                </li>
+              ))}
+            </ul>
+          ) : undefined
+        }
+        kanban={
+          <Kanban
+            rows={rows}
+            counts={query.data?.status_counts}
+            statuses={columnsShown}
+            priorityName={priorityName}
+          />
+        }
+        belowToolbar={
           <div className="flex flex-col gap-2">
-            <Alert tone="danger">{errorOf(query.error).message}</Alert>
-            <div>
-              <Button onClick={() => void query.refetch()}>Thử lại</Button>
-            </div>
-          </div>
-        )
-      ) : query.data.rows.length === 0 ? (
-        <StateView kind="empty" title="Chưa có yêu cầu nào" headingLevel={2}>
-          Yêu cầu thầy cô tạo và yêu cầu gắn với lớp thầy cô dạy sẽ hiện ở đây.
-        </StateView>
-      ) : (
-        <>
-          <p className="text-caption text-fg-muted">{query.data.total} yêu cầu</p>
-          {/* Điện thoại (khung GV2-06_dt_danh_sach): danh sách thẻ, chip trạng thái thay Kanban. */}
-          <ul aria-label="Yêu cầu hỗ trợ" className="flex flex-col gap-2 lg:hidden">
-            {query.data.rows.map((r) => (
-              <li key={r.id}>
-                <TicketCard r={r} priorityName={priorityName} />
-              </li>
-            ))}
-          </ul>
-          <div className="hidden lg:block">
-            {view === 'KANBAN' ? (
-              <Kanban
-                rows={query.data.rows}
-                counts={counts}
-                statuses={
-                  filter
-                    ? (TICKET_FILTERS.find((f) => f.code === filter)?.statuses ?? KANBAN_STATUSES)
-                    : KANBAN_STATUSES
-                }
-                priorityName={priorityName}
-              />
-            ) : (
-              <div className="overflow-x-auto rounded-control border border-border">
-                <table aria-label="Yêu cầu hỗ trợ" className="w-full text-body">
-                  <thead className="bg-surface-subtle text-left text-caption text-fg-muted">
-                    <tr>
-                      <th className="px-3 py-2">Mã</th>
-                      <th className="px-3 py-2">Yêu cầu</th>
-                      <th className="px-3 py-2">Tính chất</th>
-                      <th className="px-3 py-2">Mức độ</th>
-                      <th className="px-3 py-2">Lớp, buổi, học sinh</th>
-                      <th className="px-3 py-2">Trạng thái</th>
-                      <th className="px-3 py-2">Hạn xử lý</th>
-                      <th className="px-3 py-2">Người phụ trách</th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {query.data.rows.map((r) => (
-                      <tr key={r.id} className="border-t border-border align-top">
-                        <td className="px-3 py-2 font-semibold whitespace-nowrap">
-                          <Link
-                            to={`/gv/ho-tro/${r.id}`}
-                            className="text-link underline-offset-2 hover:underline"
-                          >
-                            {r.code}
-                          </Link>
-                        </td>
-                        <td className="px-3 py-2">
-                          <p>{r.title}</p>
-                          {categoryPath(r) && (
-                            <p className="text-caption text-fg-muted">{categoryPath(r)}</p>
-                          )}
-                        </td>
-                        <td className="px-3 py-2">
-                          {r.nature_code ? natureText(r.nature_code) : MUTED}
-                        </td>
-                        <td className="px-3 py-2">
-                          {r.priority_code === 'KHAN' ? (
-                            <Tag tone="danger">{priorityName(r.priority_code)}</Tag>
-                          ) : (
-                            priorityName(r.priority_code)
-                          )}
-                        </td>
-                        <td className="px-3 py-2">{scopeText(r) ?? MUTED}</td>
-                        <td className="px-3 py-2">
-                          <Tag tone="neutral">{statusName(r.status_code)}</Tag>
-                        </td>
-                        <td className="px-3 py-2 whitespace-nowrap">
-                          <p>{r.resolve_due_at ? formatDateTime(r.resolve_due_at) : MUTED}</p>
-                          {r.sla_state === 'QUA_HAN' && <Tag tone="danger">Quá hạn</Tag>}
-                          {r.sla_state === 'SAP_QUA_HAN' && <Tag tone="warning">Sắp quá hạn</Tag>}
-                        </td>
-                        <td className="px-3 py-2">{r.assignee_name ?? MUTED}</td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
+            <div className="flex flex-wrap items-center gap-2">
+              <div role="group" aria-label="Lọc theo trạng thái" className="flex flex-wrap gap-1">
+                {TICKET_FILTERS.map((f) => (
+                  <Button
+                    key={f.code}
+                    variant={chip === f.code ? 'secondary' : 'ghost'}
+                    aria-pressed={chip === f.code}
+                    onClick={() => setChip(chip === f.code ? null : f.code)}
+                  >
+                    {f.label}
+                  </Button>
+                ))}
               </div>
-            )}
+              <span className="grow" />
+              {!phone && (
+                <ButtonLink to="/gv/ho-tro/tao" variant="primary">
+                  Tạo yêu cầu
+                </ButtonLink>
+              )}
+            </div>
+            <p className="text-caption text-fg-muted">
+              Thầy cô thấy yêu cầu mình tạo và yêu cầu gắn với lớp của mình. Ghi chú nội bộ của
+              người xử lý không hiển thị.{' '}
+              {kanban && 'Kanban không kéo thả: trạng thái do người phụ trách đổi. '}
+              Gần hết hạn thì hiện «Sắp quá hạn», quá hạn thì hiện «Quá hạn».
+            </p>
           </div>
-          <p className="text-caption text-fg-muted">
-            {view === 'KANBAN' &&
-              'Không kéo thả: trạng thái do người phụ trách đổi, thầy cô chỉ phản hồi và xác nhận «Đã ổn». '}
-            Hạn xử lý theo nhóm con. Gần hết hạn thì hiện «Sắp quá hạn», quá hạn thì hiện «Quá hạn».
-            Bảy trạng thái: Mới, Đã giao, Đang xử lý, Chờ thông tin, Đã xử lý, Đã đóng, Đã huỷ.
-          </p>
-        </>
-      )}
-      {view === 'BANG' && query.data && query.data.total > PAGE_SIZE && (
-        <div className="flex items-center gap-2">
-          <Button disabled={page === 0} onClick={() => setPage(page - 1)}>
-            Trang trước
-          </Button>
-          <span className="text-caption text-fg-muted">
-            {page * PAGE_SIZE + 1}–{Math.min((page + 1) * PAGE_SIZE, query.data.total)} /{' '}
-            {query.data.total}
-          </span>
-          <Button
-            disabled={(page + 1) * PAGE_SIZE >= query.data.total}
-            onClick={() => setPage(page + 1)}
-          >
-            Trang sau
-          </Button>
-        </div>
-      )}
-      <div className="lg:hidden">
+        }
+        pager={
+          kanban
+            ? undefined
+            : {
+                from: total === 0 ? 0 : offset + 1,
+                to: offset + rows.length,
+                total,
+                ...(page > 0
+                  ? { onPrev: () => setPaging({ key: pagingKey, page: page - 1 }) }
+                  : {}),
+                ...(offset + rows.length < total
+                  ? { onNext: () => setPaging({ key: pagingKey, page: page + 1 }) }
+                  : {}),
+              }
+        }
+        emptyMessage={{
+          title: 'Chưa có yêu cầu nào',
+          hint: 'Yêu cầu thầy cô tạo và yêu cầu gắn với lớp thầy cô dạy sẽ hiện ở đây.',
+        }}
+      />
+      {phone && (
         <StickyActionBar stacked>
           <ButtonLink to="/gv/ho-tro/tao" variant="primary" fullWidth>
             Tạo yêu cầu
           </ButtonLink>
         </StickyActionBar>
-      </div>
-    </div>
+      )}
+    </>
   );
 }
 
@@ -309,7 +353,7 @@ function Kanban({
             })}
             {total > items.length && (
               <p className="px-1 text-caption text-fg-muted">
-                Còn {total - items.length} yêu cầu, xem ở dạng Bảng.
+                Còn {total - items.length} yêu cầu, xem ở dạng Danh sách.
               </p>
             )}
           </section>

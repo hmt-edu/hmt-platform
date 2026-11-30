@@ -4,10 +4,10 @@ import {
   classGroupTree,
   classKanbanColumns,
   classListParams,
-  singleChoice,
   type ClassListResult,
   type ClassListRow,
 } from './classesList';
+import { singleChoice } from './listChoice';
 
 const state = (quick: ListState['quick'] = {}, group: string[] = []): ListState => ({
   search: '',
@@ -29,6 +29,11 @@ describe('Lớp học theo khuôn chung', () => {
     );
     expect(next.quick.state).toEqual(['DA_KET_THUC']);
     expect(next.group).toEqual(['GRADE']);
+    const many = state({ status: ['MOI', 'DA_GIAO'] });
+    expect(singleChoice(state({ status: ['MOI'] }), many, ['status']).quick.status).toEqual([
+      'MOI',
+      'DA_GIAO',
+    ]);
   });
 
   it('đổi trạng thái khuôn thành tham số máy chủ; Kanban mặc định chia theo trạng thái', () => {

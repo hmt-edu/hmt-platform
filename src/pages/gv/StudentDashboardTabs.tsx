@@ -1,18 +1,21 @@
 // GV2-05 Hồ sơ học sinh, đợt 1: nội dung tab Tổng quan, Chuyên cần, Lời nhắn. Chỉ đặt chữ từ dữ liệu máy chủ
-// (app.teacher_student_profile, app.teacher_class_student_stats). Không có học phí, công nợ, liên hệ phụ huynh (R-GV-13).
+// (app.teacher_student_profile, app.teacher_class_student_stats, app.teacher_student_dashboard). Không có học phí, công nợ, liên hệ phụ huynh (R-GV-13).
 import { Tag, type TagTone } from '../../ui/Data';
 import { ButtonLink } from '../../ui/Button';
 import { Alert, StateView } from '../../ui/Feedback';
 import { NARROW_TABLE, useMedia } from '../../ui/useMedia';
 import { percentText, pointText, type StudentStat } from './studentStatText';
+import { CAPTION, PHONE_TEXT, StatCard } from './StudentStatCard';
+import { AttendanceChart, OverviewCharts } from './StudentDashboardCharts';
 import { shortDate } from './classOverviewLogic';
+import { absentOrLate, sessionMap } from './studentDashboardLogic';
 import {
-  absentOrLate,
-  exportedMessages,
-  sessionMap,
-  sessionNumbers,
-  sessionsWith,
-} from './studentDashboardLogic';
+  examSummaryCard,
+  exporterText,
+  numbersText,
+  reviewChangeTag,
+  type StudentDashboard,
+} from './studentDashboardData';
 import {
   criteriaText,
   homeworkText,
@@ -30,34 +33,26 @@ export type RangeStats = {
   };
 };
 
-// D-30-12: điện thoại theo khuôn thẻ của tab Học sinh (số xếp hai cột, chữ từ 14px, nút cao từ 44px). Máy tính giữ cỡ chữ chung.
-const PHONE_TEXT = 'max-md:text-[14px] max-md:leading-5';
-const CAPTION = `text-caption text-fg-muted ${PHONE_TEXT}`;
-
-function StatCard({
-  label,
-  value,
-  note,
-  wide = false,
+/** Thẻ «Vắng liên tiếp»: chuỗi máy chủ tính trên toàn khoá; nhãn «Cần chú ý» theo cờ máy chủ (ngưỡng là tham số cấu hình). */
+function StreakCard({
+  streak,
+  flagged,
 }: {
-  label: string;
-  value: string;
-  note: string;
-  /** Điện thoại: thẻ lẻ cuối lưới hai cột thì chiếm cả hàng. */
-  wide?: boolean;
+  streak: StudentDashboard['absent_streak'];
+  flagged: boolean;
 }) {
   return (
-    <div
-      role="group"
-      aria-label={label}
-      className={`rounded-control border border-border bg-surface p-3 ${wide ? 'max-sm:col-span-2' : ''}`}
-    >
-      <p className={CAPTION}>{label}</p>
-      <p className="tabular text-h3 font-semibold">{value}</p>
-      <p className={CAPTION}>{note}</p>
-    </div>
+    <StatCard
+      label="Vắng liên tiếp"
+      value={`${streak.count} buổi`}
+      tag={flagged ? { text: 'Cần chú ý', tone: 'warning' } : null}
+      note={numbersText(streak.session_nos)}
+    />
   );
 }
+
+const needsAttention = (s: RangeStats) =>
+  s.own?.attention.some((a) => a.code === 'VANG_LIEN_TIEP') ?? false;
 
 function attendanceNote(s: RangeStats): string {
   const a = s.own?.attendance;
@@ -67,9 +62,11 @@ function attendanceNote(s: RangeStats): string {
 
 export function OverviewTab({
   stats,
+  dashboard,
   sessions,
 }: {
   stats: RangeStats;
+  dashboard: StudentDashboard;
   sessions: ProfileSession[];
 }) {
   const narrow = useMedia(NARROW_TABLE);
@@ -85,7 +82,7 @@ export function OverviewTab({
           Em không còn xếp lớp này nên không có số tổng hợp. Điểm danh từng buổi vẫn xem được.
         </Alert>
       )}
-      <section aria-label="Tóm tắt" className="grid grid-cols-2 gap-2 sm:grid-cols-3">
+      <section aria-label="Tóm tắt" className="grid grid-cols-2 gap-2 sm:grid-cols-5">
         <StatCard
           label="Chuyên cần"
           value={percentText(stats.own?.attendance.rate ?? null)}
@@ -94,14 +91,14 @@ export function OverviewTab({
         <StatCard
           label="Điểm TB nhận xét"
           value={pointText(review)}
+          tag={reviewChangeTag(dashboard.review_change)}
           note={
             review === null
               ? 'Chưa có nhận xét'
-              : `thang 5 mức · lớp ${pointText(stats.class.review_avg)}`
+              : `thang 5 mức · ${dashboard.review_change.diff === null ? '' : `${dashboard.review_change.window} buổi gần nhất so với đợt trước · `}lớp ${pointText(stats.class.review_avg)}`
           }
         />
         <StatCard
-          wide
           label="Làm BTVN"
           value={percentText(hw?.rate ?? null)}
           note={
@@ -110,7 +107,10 @@ export function OverviewTab({
               : `${hw.done}/${hw.required} bài đến hạn (không tính Nộp sau) · điểm TB ${pointText(hw.avg_score)}`
           }
         />
+        <StatCard label="Điểm kiểm tra TB" {...examSummaryCard(dashboard.exams.summary)} />
+        <StreakCard streak={dashboard.absent_streak} flagged={needsAttention(stats)} />
       </section>
+      <OverviewCharts dashboard={dashboard} />
       {/* Giữ bảng theo buổi cho tới khi có tab Nhận xét, BTVN (đợt 2), để giáo viên không mất chỗ xem. */}
       <h2 className="text-h4">Theo buổi</h2>
       {sessions.length === 0 ? (
@@ -180,10 +180,12 @@ const LOOKS: Record<string, { short: string; tone: TagTone; cell: string }> = {
 
 export function AttendanceTab({
   stats,
+  dashboard,
   sessions,
   total,
 }: {
   stats: RangeStats;
+  dashboard: StudentDashboard;
   sessions: ProfileSession[];
   /** Tổng số buổi của lớp, để vẽ các ô chưa học. */
   total: number | null;
@@ -192,24 +194,26 @@ export function AttendanceTab({
   const absences = absentOrLate(sessions);
   return (
     <div className="flex flex-col gap-4">
-      <section aria-label="Số điểm danh" className="grid grid-cols-2 gap-2 sm:grid-cols-4">
+      <section aria-label="Số điểm danh" className="grid grid-cols-2 gap-2 sm:grid-cols-5">
         <StatCard
           label="Chuyên cần"
           value={percentText(stats.own?.attendance.rate ?? null)}
           note={attendanceNote(stats)}
         />
         {COUNTED.map((c) => {
-          const list = sessionsWith(sessions, c.code);
+          const found = dashboard.attendance_counts[c.code];
           return (
             <StatCard
               key={c.code}
               label={c.label}
-              value={`${list.length} buổi`}
-              note={sessionNumbers(list)}
+              value={`${found?.count ?? 0} buổi`}
+              note={numbersText(found?.session_nos ?? [])}
             />
           );
         })}
+        <StreakCard streak={dashboard.absent_streak} flagged={needsAttention(stats)} />
       </section>
+      <AttendanceChart sessions={dashboard.sessions} />
       <div className="flex flex-wrap items-baseline justify-between gap-2">
         <h2 className="text-h4">Bản đồ {cells.length} buổi</h2>
         <p className={CAPTION}>Ô nét đứt: chưa học</p>
@@ -271,21 +275,35 @@ export function AttendanceTab({
   );
 }
 
-export function MessagesTab({ sessions }: { sessions: ProfileSession[] }) {
-  const messages = exportedMessages(sessions);
+export function MessagesTab({
+  dashboard,
+  sessionCount,
+}: {
+  dashboard: StudentDashboard;
+  sessionCount: number;
+}) {
+  const messages = dashboard.messages;
   const latest = messages[0];
+  const substitutes = messages.filter((m) => m.is_substitute);
   return (
     <div className="flex flex-col gap-4">
-      <section aria-label="Số lời nhắn" className="grid grid-cols-2 gap-2">
+      <section aria-label="Số lời nhắn" className="grid grid-cols-2 gap-2 sm:grid-cols-3">
         <StatCard
           label="Lời nhắn đã xuất"
           value={`${messages.length} lần`}
-          note={`trong ${sessions.length} buổi`}
+          note={`trong ${sessionCount} buổi`}
         />
         <StatCard
           label="Lần gần nhất"
           value={latest ? shortDate(latest.session_date) : '—'}
           note={latest ? sessionLabel(latest) : 'Chưa xuất lần nào'}
+        />
+        <StatCard
+          label="Xuất thay"
+          value={`${substitutes.length} lần`}
+          note={numbersText(
+            substitutes.flatMap((m) => (m.session_no === null ? [] : [m.session_no])).reverse(),
+          )}
         />
       </section>
       <h2 className="text-h4">Lịch sử lời nhắn cho phụ huynh</h2>
@@ -298,14 +316,15 @@ export function MessagesTab({ sessions }: { sessions: ProfileSession[] }) {
         </StateView>
       ) : (
         <ul className="flex flex-col gap-2">
-          {messages.map((s) => (
-            <li key={s.session_id} className="rounded-control border border-border bg-surface p-3">
+          {messages.map((m) => (
+            <li key={m.session_id} className="rounded-control border border-border bg-surface p-3">
               <p className="flex flex-wrap items-center gap-2">
-                <span className={`font-semibold ${PHONE_TEXT}`}>{sessionLabel(s)}</span>
+                <span className={`font-semibold ${PHONE_TEXT}`}>{sessionLabel(m)}</span>
                 <Tag icon="download">Đã xuất báo cáo lớp</Tag>
               </p>
+              {exporterText(m) && <p className={CAPTION}>{exporterText(m)}</p>}
               <p className={`text-body whitespace-pre-line ${PHONE_TEXT}`}>
-                {s.parent_message?.trim() ? s.parent_message : 'Không có lời nhắn.'}
+                {m.parent_message?.trim() ? m.parent_message : 'Không có lời nhắn.'}
               </p>
             </li>
           ))}
