@@ -82,15 +82,18 @@ export function classNotes(status: string, slotCount: number): ClassNotes {
   if (status === 'DA_DUYET') {
     return {
       bottom:
-        'Lớp đã duyệt: bấm Sửa để đổi Time Table (giáo viên, lịch học), CSKH phụ trách, Sĩ số tối đa; các thông tin khác bị khoá. Thay đổi Time Table áp dụng từ ngày chọn, buổi đã diễn ra giữ nguyên.',
+        'Lớp đã duyệt: bấm Sửa để đổi Time Table (giáo viên, lịch học), CSKH phụ trách, sĩ số tối đa, mã lớp cũ, khung chương trình, bài bắt đầu, hình thức học, nhóm lớp. Thay đổi Time Table áp dụng từ ngày chọn, buổi đã diễn ra giữ nguyên.',
     };
   }
   return {};
 }
 
-/** Chữ ở ô Nhóm lớp khi lớp không thuộc nhóm nào (canvas LOP05_thieu_tkb). */
-export const NO_GROUP_TEXT =
-  'Lớp không thuộc nhóm nào. Lớp Đại số, Hình học cùng khối, cùng cơ sở có thể gắn vào một nhóm khi tạo hoặc sửa lớp.';
+/** Ô Nhóm lớp ở màn xem: chỉ tên nhóm hoặc câu này; hướng dẫn gắn nhóm chỉ ở màn tạo, sửa (A-30-24). */
+export const NO_GROUP_TEXT = 'Chưa thuộc nhóm nào';
+
+/** Dòng báo đầu màn sửa lớp Đã duyệt: trường mở và lý do các trường còn lại khoá (R-LOP-02). */
+export const APPROVED_EDIT_TEXT =
+  'Lớp đã duyệt: sửa được Time Table (chọn ngày áp dụng; buổi đã diễn ra và buổi chỉnh lẻ tay giữ nguyên), CSKH phụ trách, sĩ số tối đa, mã lớp cũ, khung chương trình, bài bắt đầu, hình thức học và nhóm lớp. Vẫn khoá: cơ sở, năm học, môn, khối, phân loại, trình độ vì tạo nên mã lớp (nhầm thì huỷ lớp và tạo lớp mới); tổng số buổi và ngày khai giảng vì lịch buổi đã sinh theo hai giá trị này.';
 
 /**
  * Bốn ô tự sinh từ Time Table ở bản ghi lớp (canvas LOP05_venhap: Lịch học, Phòng học, Giáo viên, Trợ giảng). Chỉ gom chữ từ khung giờ máy chủ đã trả.

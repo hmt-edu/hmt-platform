@@ -29,7 +29,7 @@ nguoi_viet: Code D
 
 ## Các bước
 1. Mở **Đào tạo → Lớp học**, bấm vào lớp cần đổi, rồi bấm **«Sửa»**.
-   *Bạn thấy:* màn «Sửa lớp» với dòng «Đã duyệt» và lời nhắc «Lớp đã duyệt: sửa được Time Table (chọn ngày áp dụng), CSKH phụ trách và sĩ số tối đa».
+   *Bạn thấy:* màn «Sửa lớp» với dòng «Đã duyệt» và lời nhắc «Lớp đã duyệt: sửa được Time Table (chọn ngày áp dụng…)», kèm danh sách ô sửa được và lý do các ô còn lại bị khoá.
    [ẢNH: dt10-b1]
 2. Kéo xuống mục **«Time Table»**.
    *Bạn thấy:* ô **«Áp dụng thay đổi Time Table từ ngày»** và các tab thứ trong tuần.
@@ -59,7 +59,7 @@ nguoi_viet: Code D
 | Thấy câu gì | Nghĩa là | Làm gì / báo ai |
 |---|---|---|
 | «Ngày áp dụng không được sớm hơn hôm nay.» (mã HMT_LOP_NGAY_AP_DUNG_SAI) | chọn ngày quá khứ | chọn từ hôm nay trở đi |
-| «Lớp đã duyệt chỉ sửa được CSKH phụ trách và sĩ số tối đa.» (mã HMT_LOP_DA_KHOA) | đã sửa ô khác Time Table | chỉ sửa Time Table, CSKH phụ trách, sĩ số tối đa |
+| «Lớp đã duyệt không sửa được ngày khai giảng, tổng số buổi và các trường tạo mã lớp.» (mã HMT_LOP_DA_KHOA) | gửi thay đổi vào ô đang khoá | sai trường tạo mã thì huỷ lớp và tạo lớp mới |
 | «Lớp đã đóng hoặc đã huỷ không sửa được thời khoá biểu.» (mã HMT_LOP_DA_KHOA) | lớp không còn hoạt động | không sửa; tạo lớp mới nếu cần |
 | «Giờ kết thúc phải sau giờ bắt đầu.» (mã HMT_BUOI_GIO_SAI) | nhập ngược giờ | sửa lại khung giờ |
 

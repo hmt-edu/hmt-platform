@@ -107,8 +107,28 @@ export function defaultDayTab(slots: { weekday: number }[]): string {
 
 export type FormErrors = Partial<Record<string, string>>;
 
-/** Kiểm hợp lệ phía giao diện (máy chủ kiểm lại). `full` = Nháp, Từ chối hoặc Tạo; `false` = chỉ Time Table (Đã trình, Đã xác nhận, Đã duyệt). */
-export function validateForm(f: ClassFormState, full: boolean, approvedEdit: boolean): FormErrors {
+/** R-LOP-14: nhóm lớp (khi tạo và khi sửa). Máy chủ kiểm lại cùng cơ sở, cùng khối, mỗi môn một lớp. */
+function groupErrors(f: ClassFormState): FormErrors {
+  const e: FormErrors = {};
+  if (f.groupMode === 'EXISTING' && !f.groupId) e.groupId = 'Chọn nhóm có sẵn.';
+  if (
+    (f.groupMode === 'EXISTING' || f.groupMode === 'NEW') &&
+    f.subjectCode &&
+    !GROUP_SUBJECTS.includes(f.subjectCode)
+  ) {
+    e.groupMode = 'Nhóm lớp chỉ gồm lớp Đại số và Hình học.';
+  }
+  return e;
+}
+
+/** Kiểm hợp lệ phía giao diện (máy chủ kiểm lại). `full` = Nháp, Từ chối hoặc Tạo; `approvedEdit` = Đã duyệt (một số trường thông tin và Time Table). */
+export function validateForm(
+  f: ClassFormState,
+  full: boolean,
+  approvedEdit: boolean,
+  /** Lớp đang sửa đã có khung chương trình: lớp chung không được xoá trống (R-LOP-07). */
+  hadCurriculum = false,
+): FormErrors {
   const e: FormErrors = {};
   if (full) {
     if (!f.branchId) e.branchId = 'Chọn cơ sở.';
@@ -125,14 +145,7 @@ export function validateForm(f: ClassFormState, full: boolean, approvedEdit: boo
     if (!f.startDate) e.startDate = 'Chọn ngày bắt đầu.';
     if (f.maxStudents !== '' && !(Number(f.maxStudents) >= 0))
       e.maxStudents = 'Sĩ số tối đa từ 0 trở lên (0 là không giới hạn).';
-    if (f.groupMode === 'EXISTING' && !f.groupId) e.groupId = 'Chọn nhóm có sẵn.';
-    if (
-      (f.groupMode === 'EXISTING' || f.groupMode === 'NEW') &&
-      f.subjectCode &&
-      !GROUP_SUBJECTS.includes(f.subjectCode)
-    ) {
-      e.groupMode = 'Nhóm lớp chỉ gồm lớp Đại số và Hình học.';
-    }
+    Object.assign(e, groupErrors(f));
   }
   f.slots.forEach((s) => {
     if (!s.start || !s.end || s.end <= s.start)
@@ -142,7 +155,12 @@ export function validateForm(f: ClassFormState, full: boolean, approvedEdit: boo
       e[`slot-${s.key}`] = 'Buổi đầu tiên phải đúng thứ của khung giờ.';
     else if (!(Number(s.repeatWeeks) >= 1)) e[`slot-${s.key}`] = 'Cách lặp từ mỗi 1 tuần trở lên.';
   });
-  if (approvedEdit && !f.applyFrom) e.applyFrom = 'Chọn ngày áp dụng Time Table.';
+  if (approvedEdit) {
+    Object.assign(e, groupErrors(f));
+    if (hadCurriculum && f.typeCode !== PRIVATE_TYPE && !f.curriculumRef.trim())
+      e.curriculumRef = 'Lớp chung bắt buộc có khung chương trình.';
+    if (!f.applyFrom) e.applyFrom = 'Chọn ngày áp dụng Time Table.';
+  }
   return e;
 }
 
@@ -181,22 +199,30 @@ export function createPayload(f: ClassFormState, groupId: string | null) {
   };
 }
 
-/** Dữ liệu cho app.save_class_info theo tình trạng: Nháp, Từ chối sửa mọi trường được phép; Đã duyệt chỉ CSKH và sĩ số tối đa (R-LOP-02). */
-export function infoPayload(f: ClassFormState, status: string) {
-  const common = {
+/** Người dùng có đổi nhóm so với lúc mở biểu mẫu không (chỉ khi đổi mới gửi group_id). */
+export function groupChanged(initial: ClassFormState, f: ClassFormState): boolean {
+  return (
+    f.groupMode !== initial.groupMode ||
+    (f.groupMode === 'EXISTING' && f.groupId !== initial.groupId)
+  );
+}
+
+/**
+ * Dữ liệu gửi app.save_class_info. Lớp Đã duyệt không gửi ngày khai giảng, tổng số buổi (vẫn khoá, R-LOP-02).
+ * `groupId`: bỏ trống (undefined) là giữ nhóm; null là bỏ khỏi nhóm.
+ */
+export function infoPayload(f: ClassFormState, status: string, groupId?: string | null) {
+  const open = {
     max_students: f.maxStudents === '' ? 0 : Number(f.maxStudents),
     cskh_id: f.cskhId || null,
-  };
-  if (status === 'DA_DUYET') return common;
-  return {
-    ...common,
-    start_date: f.startDate,
-    total_sessions: Number(f.totalSessions),
     curriculum_ref: f.curriculumRef.trim() || null,
     start_lesson: f.startLesson.trim() || null,
     legacy_ref: f.legacyRef.trim() || null,
     delivery_mode_code: f.deliveryModeCode,
+    ...(groupId === undefined ? {} : { group_id: groupId }),
   };
+  if (status === 'DA_DUYET') return open;
+  return { ...open, start_date: f.startDate, total_sessions: Number(f.totalSessions) };
 }
 
 /** Trạng thái biểu mẫu từ hồ sơ lớp (màn Sửa). */

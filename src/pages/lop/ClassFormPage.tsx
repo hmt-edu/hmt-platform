@@ -27,6 +27,7 @@ import {
   errorSummary,
   firstDateOnOrAfter,
   formFromRecord,
+  groupChanged,
   infoPayload,
   newSlot,
   organizationText,
@@ -39,7 +40,7 @@ import {
   type ClassFormState,
   type SlotDraft,
 } from './classForm';
-import { WEEKDAY_LABEL } from './classLabels';
+import { APPROVED_EDIT_TEXT, WEEKDAY_LABEL } from './classLabels';
 import { editKind } from './classTransitions';
 import type { ClassRecord } from './classTypes';
 import {
@@ -102,7 +103,8 @@ function FormView({ record }: { record: ClassRecord | null }) {
   const kind = record ? editKind(record.status_code) : 'FULL';
   const full = kind === 'FULL';
   const approvedEdit = record?.status_code === 'DA_DUYET';
-  const infoOnlyCskh = approvedEdit; // Đã duyệt: thông tin khoá, chỉ CSKH và sĩ số tối đa (R-LOP-02)
+  // R-LOP-02: các trường thông tin mở ở Nháp, Từ chối và Đã duyệt; Đã trình, Đã xác nhận khoá. Ngày khai giảng, tổng số buổi chỉ mở khi `full`.
+  const infoOpen = full || approvedEdit;
   const initial = useMemo<ClassFormState>(() => {
     if (record) return formFromRecord(record);
     // Cơ sở mặc định: cơ sở đang chọn; chưa chọn thì cơ sở của người dùng (R-LOP-06: nhân sự chỉ mở lớp cơ sở mình).
@@ -123,7 +125,7 @@ function FormView({ record }: { record: ClassRecord | null }) {
   const [preview, setPreview] = useState<string | null>(null);
   const options = useClassFormOptions(form.branchId);
   const opt = options.data;
-  const errors = validateForm(form, full, approvedEdit);
+  const errors = validateForm(form, full, approvedEdit, initial.curriculumRef !== '');
   const dirty = JSON.stringify(form) !== JSON.stringify(initial);
   const set = <K extends keyof ClassFormState>(key: K, value: ClassFormState[K]) =>
     setForm((f) => ({ ...f, [key]: value }));
@@ -168,11 +170,23 @@ function FormView({ record }: { record: ClassRecord | null }) {
         classId = created.id;
         warn = created.warnings ?? [];
       } else {
-        await rpc<null>(supabase, 'save_class_info', {
-          p_id: record.id,
-          p_data: infoPayload(form, record.status_code),
-        });
-        if (kind !== null && !infoOnlyCskh) {
+        if (infoOpen) {
+          let groupId: string | null | undefined;
+          if (groupChanged(initial, form)) {
+            if (form.groupMode === 'NEW')
+              groupId = await rpc<string>(supabase, 'create_class_group', {
+                p_branch_id: form.branchId,
+                p_grade_code: form.gradeCode,
+                p_display_name: form.groupName.trim() || null,
+              });
+            else groupId = form.groupMode === 'EXISTING' ? form.groupId : null;
+          }
+          await rpc<null>(supabase, 'save_class_info', {
+            p_id: record.id,
+            p_data: infoPayload(form, record.status_code, groupId),
+          });
+        }
+        if (kind !== null && !approvedEdit) {
           const result = await rpc<{ warnings?: Warnings }>(supabase, 'save_class_timetable', {
             p_id: record.id,
             p_slots: slotsPayload(form.slots),
@@ -343,7 +357,7 @@ function FormView({ record }: { record: ClassRecord | null }) {
   );
   // Lớp chung mà môn, khối, phân loại, năm học đã chọn chưa có khung nào: nói rõ và chỉ nơi tạo, không để biểu mẫu kẹt im lặng.
   const missingFrame =
-    full &&
+    infoOpen &&
     form.typeCode !== PRIVATE_TYPE &&
     frames.data !== undefined &&
     frameList.length === 0 &&
@@ -434,9 +448,7 @@ function FormView({ record }: { record: ClassRecord | null }) {
         )}
         {!full && kind !== null && (
           <Alert tone="info">
-            {approvedEdit
-              ? 'Lớp đã duyệt: sửa được Time Table (chọn ngày áp dụng), CSKH phụ trách và sĩ số tối đa. Buổi đã diễn ra và buổi chỉnh lẻ tay giữ nguyên.'
-              : 'Lớp đang chờ duyệt: chỉ sửa được Time Table.'}
+            {approvedEdit ? APPROVED_EDIT_TEXT : 'Lớp đang chờ duyệt: chỉ sửa được Time Table.'}
           </Alert>
         )}
 
@@ -459,7 +471,7 @@ function FormView({ record }: { record: ClassRecord | null }) {
             {input({
               label: 'Mã lớp cũ (Sheet)',
               value: form.legacyRef,
-              locked: !full,
+              locked: !infoOpen,
               onChange: (v) => set('legacyRef', v),
             })}
             {select({
@@ -538,7 +550,7 @@ function FormView({ record }: { record: ClassRecord | null }) {
               label: 'Hình thức học',
               required: true,
               errorKey: 'deliveryModeCode',
-              locked: !full,
+              locked: !infoOpen,
               value: form.deliveryModeCode,
               options: opts('CLASS_DELIVERY'),
               onChange: (v) => set('deliveryModeCode', v),
@@ -553,7 +565,7 @@ function FormView({ record }: { record: ClassRecord | null }) {
                 label: 'Khung chương trình',
                 required: form.typeCode !== '' && form.typeCode !== PRIVATE_TYPE,
                 errorKey: 'curriculumRef',
-                locked: !full,
+                locked: !infoOpen,
                 value: form.curriculumRef,
                 options: frameOptions,
                 hint: 'Chọn môn, khối, phân loại, năm học trước; khung lấy ở Cấu hình, Khung chương trình.',
@@ -561,7 +573,7 @@ function FormView({ record }: { record: ClassRecord | null }) {
               })}
               {select({
                 label: 'Bài bắt đầu',
-                locked: !full,
+                locked: !infoOpen,
                 disabled: frameId === '',
                 value: form.startLesson,
                 options: lessonOptions,
@@ -605,6 +617,7 @@ function FormView({ record }: { record: ClassRecord | null }) {
             <DetailSection title="Vận hành và chăm sóc khách hàng">
               {select({
                 label: 'CSKH phụ trách',
+                locked: !infoOpen,
                 value: form.cskhId,
                 options: (opt?.cskh ?? []).map((u) => ({ value: u.id, label: u.name })),
                 placeholder: '— Chọn CSKH —',
@@ -612,6 +625,7 @@ function FormView({ record }: { record: ClassRecord | null }) {
               })}
               {input({
                 label: 'Sĩ số tối đa',
+                locked: !infoOpen,
                 type: 'number',
                 min: 0,
                 errorKey: 'maxStudents',
@@ -624,7 +638,8 @@ function FormView({ record }: { record: ClassRecord | null }) {
           </div>
         </div>
 
-        {!editing && (
+        {(!editing ||
+          (infoOpen && (GROUP_SUBJECTS.includes(form.subjectCode) || initial.groupId !== ''))) && (
           <section aria-labelledby="lop3-group" className="flex flex-col gap-2">
             <h3
               id="lop3-group"
@@ -639,17 +654,20 @@ function FormView({ record }: { record: ClassRecord | null }) {
                   ['EXISTING', 'Gắn vào nhóm có sẵn'],
                   ['NEW', 'Tạo nhóm mới'],
                 ] as const
-              ).map(([value, label]) => (
-                <label key={value} className="flex items-center gap-1.5">
-                  <input
-                    type="radio"
-                    name="group-mode"
-                    checked={form.groupMode === value}
-                    onChange={() => set('groupMode', value)}
-                  />
-                  {label}
-                </label>
-              ))}
+              )
+                // Tạo nhóm mới cần quyền Lớp · Tạo (app.create_class_group).
+                .filter(([value]) => value !== 'NEW' || access.can('CLASS', 'TAO'))
+                .map(([value, label]) => (
+                  <label key={value} className="flex items-center gap-1.5">
+                    <input
+                      type="radio"
+                      name="group-mode"
+                      checked={form.groupMode === value}
+                      onChange={() => set('groupMode', value)}
+                    />
+                    {label}
+                  </label>
+                ))}
             </div>
             {err('groupMode') && (
               <p role="alert" className="text-caption text-on-danger-subtle">

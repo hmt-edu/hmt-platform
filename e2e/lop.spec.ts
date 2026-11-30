@@ -96,7 +96,8 @@ test('LOP-03 tạo lớp, LOP-01 tìm, LOP-02 hồ sơ, LOP-05 Trình, LOP-06 Hu
   await expect(page.getByText('OMO').first()).toBeVisible();
   // Canvas LOP05: câu theo tình trạng; Nháp có khung giờ thì «sửa được thông tin», lớp không thuộc nhóm có câu giải thích.
   await expect(page.getByText('Lớp ở Nháp: sửa được thông tin.')).toBeVisible();
-  await expect(page.getByText('Lớp không thuộc nhóm nào.', { exact: false })).toBeVisible();
+  await expect(page.getByText('Chưa thuộc nhóm nào', { exact: true })).toBeVisible();
+  await expect(page.getByText('có thể gắn vào một nhóm', { exact: false })).toHaveCount(0);
   await expect(page.getByText('Học chung').first()).toBeVisible();
   // Chi tiết lớp theo khuôn chung: Time Table 7 tab theo thứ; Học sinh và Buổi học là smart button (không còn bảng tab lặp bên dưới).
   await expect(page.getByRole('tab', { name: /^Thứ 3/ })).toBeVisible();
@@ -187,6 +188,31 @@ test('LOP-03 sửa lớp đã duyệt: Time Table mở đúng thứ có khung, k
   );
   expect(overflow).toBeLessThanOrEqual(0);
   await expectAccessible(page);
+
+  // A-30-24: trường mở thêm ở lớp Đã duyệt sửa được; trường tạo mã, tổng số buổi, ngày khai giảng không có ô nhập và có câu giải thích.
+  await expect(page.getByText('nhầm thì huỷ lớp và tạo lớp mới', { exact: false })).toBeVisible();
+  for (const label of ['Mã lớp cũ (Sheet)', 'Hình thức học', 'Khung chương trình', 'Bài bắt đầu'])
+    await expect(page.getByLabel(label, { exact: true })).toBeVisible();
+  for (const label of [
+    'Năm học',
+    'Môn học',
+    'Khối',
+    'Phân loại',
+    'Trình độ',
+    'Tổng số buổi',
+    'Ngày bắt đầu',
+  ])
+    await expect(page.getByLabel(label, { exact: true })).toHaveCount(0);
+  const mark = `E2ESUA-${Date.now().toString(36).toUpperCase()}`;
+  await page.getByLabel('Mã lớp cũ (Sheet)').fill(mark);
+  await page.getByLabel('Hình thức học').selectOption({ label: 'OMO' });
+  await page.getByLabel('Áp dụng thay đổi Time Table từ ngày').fill('2027-01-13');
+  await page.getByRole('button', { name: 'Lưu thay đổi', exact: true }).first().click();
+  await expect(page.getByText('Đã lưu lớp.').first()).toBeVisible();
+  await page.goto(`/crm/lop/${classId}`);
+  await expect(page.getByText(mark).first()).toBeVisible();
+  await expect(page.getByText('OMO').first()).toBeVisible();
+  await expect(page.getByText('Đã duyệt').first()).toBeVisible();
 });
 
 test('LOP-08: lịch tuần cơ sở mở được, đổi tuần', async ({ page }) => {
