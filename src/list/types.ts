@@ -94,6 +94,11 @@ export type ListConfig<Row> = {
   dateFields: { key: string; label: string; get?: ((row: Row) => Date | null) | undefined }[];
   /** Kiểu xem màn này hỗ trợ (danh sách luôn có). */
   views: ViewMode[];
+  /**
+   * Số cột hiện mặc định tối đa của riêng màn này, khi canvas của màn vẽ nhiều hơn DEFAULT_MAX_COLUMNS (ví dụ BUOI-01 theo GV2-08).
+   * Không đặt thì dùng DEFAULT_MAX_COLUMNS. Cột canvas không vẽ thì đặt `defaultVisible: false` ở cột.
+   */
+  defaultMaxColumns?: number | undefined;
 };
 
 export const OPERATORS_BY_TYPE: Record<FieldType, { op: Operator; label: string }[]> = {
