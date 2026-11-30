@@ -127,8 +127,8 @@ select pg_temp.claims(pg_temp.uid('gv1'), 'aal1');
 select is(pg_temp.row3() ->> 'ops_status_code', 'VANG_CO_PHEP', 'R-DD-05: giáo viên thấy trạng thái phía vận hành');
 select ok(not (pg_temp.row3() ?| array['contact_reason_name', 'contact_reason_code', 'ops_note', 'phone', 'parent_id']),
   'R-DD-05, R-GV-13: giáo viên không thấy lý do liên hệ, ghi chú vận hành, thông tin phụ huynh');
-select is((select x ->> 'ops_status_code' from jsonb_array_elements(app.teacher_attendance_sheet(pg_temp.s('p', 1)) -> 'students') x where x ->> 'student_code' = 'HSD1C01'), null,
-  'R-DD-05: vận hành chưa ghi thì ô để trống');
+select is((select x ->> 'ops_status_code' from jsonb_array_elements(app.teacher_attendance_sheet(pg_temp.s('p', 1)) -> 'students') x where x ->> 'student_code' = 'HSD1C01'), 'CO_MAT',
+  'R-DD-05: vận hành chưa tự ghi thì cột Vận hành là ô chép theo giáo viên (migration 685)');
 
 -- ================= Đầu màn Buổi dạy: phòng, giáo viên, trợ giảng =================
 select is(app.session_overview(pg_temp.s('p', 1)) ->> 'room_name', 'Phòng giả 734', 'Đầu màn có tên phòng của buổi');
