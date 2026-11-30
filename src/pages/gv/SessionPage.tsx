@@ -18,7 +18,11 @@ import { ContentConflictDialog } from './ContentConflictDialog';
 import { MissingAlert } from './MissingAlert';
 import { ProgressStrip } from './ProgressStrip';
 import { stepPathOf } from './sessionCompletion';
-import type { SessionOverview } from './sessionContent';
+import { isReviewEditable } from './review';
+import { ReviewDrawer } from './ReviewDrawer';
+import { reviewSummary } from './reviewSummary';
+import { EXAM_FORM, type SessionOverview } from './sessionContent';
+import { useReviewSheet } from './useReview';
 import { hasEnded, missingNotice, progressCards } from './sessionProgress';
 import { SessionSetupSection } from './SessionSetupSection';
 import { buildSteps } from './sessionSteps';
@@ -116,9 +120,21 @@ function SessionView({ overview, reload }: { overview: SessionOverview; reload: 
   const attendance = useAttendanceDraft(id, sheet.data);
   const content = useContentDraft(overview, reload);
   const [completing, setCompleting] = useState(false);
+  const [reviewing, setReviewing] = useState<string | null>(null);
   const rows = useRef<Record<string, HTMLElement | null>>({});
 
   const phone = useMedia(BELOW_LAPTOP);
+  // Buổi Kiểm tra chấm bằng điểm ở màn riêng, không có ngăn kéo nhận xét.
+  const usesCriteria = overview.review_form !== EXAM_FORM;
+  const reviewSheet = useReviewSheet(
+    usesCriteria && (overview.status_code === 'DA_CHOT' || overview.status_code === 'DONE')
+      ? id
+      : undefined,
+  );
+  const review = reviewSheet.data?.criteria.length ? reviewSheet.data : null;
+  const reviewEditable = review
+    ? isReviewEditable(review.session.status_code, review.session.review_form)
+    : false;
   const now = new Date();
   const listed = overview.status_code === 'DA_CHOT' || overview.status_code === 'DONE';
   const done = overview.status_code === 'DONE';
@@ -162,7 +178,7 @@ function SessionView({ overview, reload }: { overview: SessionOverview; reload: 
         <span className="grow" />
         {stateOf('grading') !== 'WAIT' && (
           <ButtonLink to={stepPathOf(id, 'grading')}>
-            {overview.review_form === 'DIEM' ? 'Chấm điểm kiểm tra' : 'Chấm nhận xét'}
+            {overview.review_form === EXAM_FORM ? 'Chấm điểm kiểm tra' : 'Chấm nhận xét'}
           </ButtonLink>
         )}
         {overview.prev_homework_state === 'CAN_CHAM' && (
@@ -194,6 +210,17 @@ function SessionView({ overview, reload }: { overview: SessionOverview; reload: 
             draft={attendance.draft}
             disabled={done}
             onChoose={(student, code) => attendance.choose(student, code)}
+            {...(review
+              ? {
+                  review: {
+                    summaryOf: (studentId: string) => {
+                      const row = review.students.find((s) => s.student_id === studentId);
+                      return row ? reviewSummary(row, review.criteria, reviewEditable) : null;
+                    },
+                    onOpen: setReviewing,
+                  },
+                }
+              : {})}
             rowRef={(studentId, el) => {
               rows.current[studentId] = el;
             }}
@@ -254,6 +281,14 @@ function SessionView({ overview, reload }: { overview: SessionOverview; reload: 
         onOpenChange={setCompleting}
       />
       <ContentConflictDialog content={content} />
+      {review && reviewing && (
+        <ReviewDrawer
+          sheet={review}
+          studentId={reviewing}
+          onSelect={setReviewing}
+          onClose={() => setReviewing(null)}
+        />
+      )}
     </div>
   );
 }

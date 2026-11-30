@@ -49,6 +49,7 @@ export function useAttendanceDraft(sessionId: string, sheet: AttendanceSheet | u
     return Promise.all([
       client.invalidateQueries({ queryKey: ['gv-attendance', sessionId] }),
       client.invalidateQueries({ queryKey: ['gv-session-overview', sessionId] }),
+      client.invalidateQueries({ queryKey: ['gv-review-sheet', sessionId] }),
     ]);
   }
 
