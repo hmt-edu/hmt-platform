@@ -189,18 +189,6 @@ export function TeacherTicketDetailPage() {
         )}
       </section>
 
-      {t.class_code && (
-        <section
-          aria-labelledby="ticket-link"
-          className="rounded-lg border border-border bg-surface p-4"
-        >
-          <h2 id="ticket-link" className="text-h4">
-            Liên kết
-          </h2>
-          <p>Lớp: {t.class_code}</p>
-        </section>
-      )}
-
       <section
         aria-labelledby="ticket-talk"
         className="flex flex-col gap-3 rounded-lg border border-border bg-surface p-4"
@@ -256,6 +244,18 @@ export function TeacherTicketDetailPage() {
           </div>
         )}
       </section>
+
+      {t.class_code && (
+        <section
+          aria-labelledby="ticket-link"
+          className="rounded-lg border border-border bg-surface p-4"
+        >
+          <h2 id="ticket-link" className="text-h4">
+            Liên kết
+          </h2>
+          <p>Lớp: {t.class_code}</p>
+        </section>
+      )}
 
       {reopening && (
         <FormDialog
