@@ -2,6 +2,8 @@
 
 Chỉ đọc, một lần gọi cho mỗi hồ sơ.
 
+Hàng nút «Làm nhanh» (Gọi, Hẹn, Ghi chú, Tạo ticket, Báo giá tái tục) chỉ có ở hồ sơ **phụ huynh**. **anh Trường 30/11: bỏ Làm nhanh ở hồ sơ học sinh**; quyết định này thắng khung `KH05_360` của canvas a8d7. Hồ sơ học sinh vẫn có thẻ tóm tắt, cờ cảnh báo, hàng số đếm và khối «Ghi chú & hoạt động» (ghi chú, Ghi nhận liên hệ).
+
 | Hàm | Ai gọi | Trả |
 |---|---|---|
 | `app.get_parent_summary(phụ huynh)` | Phụ huynh · Xem, phạm vi Toàn hệ thống hoặc Cơ sở (R-CRM-26) | Con đang học, ô tiền, ticket mở và quá hạn, lần liên hệ cuối (tính cả các con), dữ liệu cờ, phiếu tái tục đang mở |
