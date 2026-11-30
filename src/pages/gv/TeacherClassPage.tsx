@@ -85,7 +85,7 @@ export function TeacherClassPage() {
   });
   const back = (
     <Link className="text-link underline" to="/gv/lop">
-      Lớp của tôi
+      Lớp học
     </Link>
   );
   if (query.isPending)

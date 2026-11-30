@@ -1,8 +1,8 @@
 # Kịch bản demo 01/12 (đọc khoảng 10 phút)
 
-Địa chỉ: `https://hmt-staging.pages.dev`. Bản đối chiếu: main `efe10560` (đã triển khai staging trưa 30/11).
+Địa chỉ: `https://hmt-staging.pages.dev`. Bản đối chiếu: main `02583ca7` (đã triển khai staging trưa 30/11).
 
-> **Chưa bấm thử trên staging.** Kịch bản soạn từ mã và các bài trong `docs/huong-dan/`. Tối 30/11 cần có người đi thử một lượt bằng đúng tài khoản sẽ dùng.
+> **Chưa đi thử hết trên staging.** Kịch bản soạn từ mã và các bài trong `docs/huong-dan/`; đoạn Sale từ bước 4 đã sửa sau góp ý của người kiểm thử, đoạn mới chưa bấm thử. Tối 30/11 cần có người đi thử một lượt bằng đúng tài khoản sẽ dùng.
 
 ## Trước buổi demo
 
@@ -30,11 +30,17 @@ Thứ tự gợi ý theo đường đi của một học sinh: Sale → Kế to�
 | 1 | Tuyển sinh → Lead | «Tạo»; điền «Họ tên», «Số điện thoại» (số giả), cơ sở, người phụ trách, Source; «Lưu» | Lead mới; nhập số đã có thì có cảnh báo trùng |
 | 2 | Bản ghi lead | «Lên lịch hẹn»; chọn loại, ngày giờ, người phụ trách; lưu | Lịch hiện ở lead và màn Lịch hẹn |
 | 3 | Lịch hẹn | «Hoàn thành» trên lịch vừa tạo | Lịch sang Hoàn thành; thẻ Quá hạn, Hôm nay, Sắp tới đổi số |
-| 4 | Bản ghi lead | «Tạo cơ hội», tích học sinh, «Tạo cơ hội» | Có cơ hội; lead sang C4D |
-| 5 | Bản ghi cơ hội | «Tạo báo giá» → «Tìm sản phẩm», chọn học sinh, số giờ → «Lưu» | Báo giá tính tiền theo bảng giá |
-| 6 | Bản ghi báo giá | «Gửi»; menu «Hành động» → «In» | Có bản in cho phụ huynh |
+| 4 | Bản ghi lead, thanh giai đoạn | Bấm «C4», chọn nhóm con «C4C Đủ điều kiện tạo cơ hội», xác nhận. Lead mới còn ở C1 thì đi C1 → C2 → C4 | Nút «Tạo cơ hội» hết mờ. Hoàn thành lịch hẹn **không** tự đưa lead lên C4 |
+| 5 | Bản ghi lead | «Tạo cơ hội», tích học sinh (lead phải có ít nhất một em), «Tạo cơ hội» | Cơ hội mới ở L1; lead sang C4D |
+| 6 | Bản ghi cơ hội | «Tạo báo giá» → «Tìm sản phẩm», chọn học sinh, số giờ → «Lưu» | Báo giá tính tiền theo bảng giá |
+| 7 | Bản ghi báo giá | «Gửi»; menu «Hành động» → «In» | Có bản in cho phụ huynh |
+| 8 | Bản ghi cơ hội, thanh giai đoạn | Nói rõ «phụ huynh đã đóng tiền», bấm «L8», chọn nhóm con (L8A, L8B hoặc L8C), tích «Tôi xác nhận: Chuyển L8 không hoàn tác được», «Chuyển L8». Chưa có phiếu kiểm tra hoàn thành thì chọn thêm «Lý do bỏ qua test». **Không hoàn tác** | Cơ hội ở L8; tạo được đơn hàng (chỉ L8 mới tạo được) |
+| 9 | Báo giá «Đã gửi» | «Chuyển thành đơn»; chọn «Điều khoản thanh toán», «Lưu»; để chưa chọn lớp (cho bước xếp lớp của CSKH); «Trình duyệt» | Đơn «Đã trình»; cạnh nút có dòng «Người duyệt: …» |
+| 10 | Người duyệt ghi ở bước 9: Việc chờ tôi duyệt | Mở đơn, «Duyệt», xác nhận | Đơn «Đã duyệt · khoá», có nút «Tạo phiếu thu» |
+| 11 | Sale, đơn đã duyệt | «Tạo phiếu thu»; số tiền (đủ mức cọc tối thiểu), hình thức, «Tạo phiếu nháp»; điền «Ngày nhận», «Người nhận tiền»; «Trình quản lý» | Phiếu «Đã gửi», chờ quản lý duyệt |
+| 12 | Người duyệt ghi cạnh nút «Trình quản lý»: Việc chờ tôi duyệt | Mở phiếu, «Duyệt (chuyển Kế toán)», tích ô đã kiểm tra, «Xác nhận duyệt» | Phiếu «Chờ kế toán»; phần Kế toán dùng được phiếu này |
 
-**Không bấm:** khung vàng «Lead này đã có … cơ hội đang dùng» thì đóng lại, đừng tạo thêm.
+**Không bấm:** khung vàng «Lead này đã có … cơ hội đang dùng» thì đóng lại, đừng tạo thêm. Không bấm «Cho học trước» ở đơn (cơ sở chưa bật thì nút vẫn bấm được, bấm «Bật» mới báo lỗi).
 
 ## 2. Kế toán
 
@@ -46,7 +52,7 @@ Thứ tự gợi ý theo đường đi của một học sinh: Sale → Kế to�
 | 4 | Kế toán → Công nợ | Lọc sắp đến hạn, quá hạn; bấm một dòng | Thấy đợt, hạn, đã đóng, còn nợ; mở được đơn |
 | 5 | Kế toán → Đối soát thu tiền | Tích vài phiếu, «Đánh dấu đã khớp» | Phiếu sang Đã khớp |
 
-Bộ mẫu có thể không có phiếu chờ kế toán hoặc công nợ: chuẩn bị trước một đơn đã trình phiếu thu, quản lý duyệt bước đầu.
+Dùng phiếu của bước Sale 12, hoặc chuẩn bị trước một phiếu đã qua bước quản lý. Sau khi Kế toán duyệt, ghi danh chỉ sinh khi tổng tiền vào đạt mức cọc tối thiểu. Bộ mẫu có thể không có công nợ để lọc.
 **Không bấm:** nút đảo khoản tiền, Phiếu chi, «Thu nợ đầu kỳ» (cần dữ liệu dựng riêng).
 
 ## 3. CSKH
@@ -60,7 +66,7 @@ Bộ mẫu có thể không có phiếu chờ kế toán hoặc công nợ: chu�
 | 5 | Bản ghi ticket | Bước «Đang xử lý», ghi chú, bước «Đã xử lý» (gõ «Kết quả») | Trạng thái đi theo thanh bước, có nhật ký |
 | 6 | Đào tạo → Lớp học → một lớp | «Hành động» → học bù hoặc bổ trợ; điền; «Gửi duyệt» | Yêu cầu buổi ở trạng thái chờ duyệt |
 
-Bộ mẫu có thể không có ghi danh chờ xếp lớp: kiểm trước bước 2.
+Ghi danh chờ xếp lớp có được khi đi hết phần Sale và Kế toán duyệt phiếu thu. Demo riêng phần CSKH thì kiểm trước bước 2 là đã có sẵn.
 **Không bấm:** gộp phụ huynh hoặc học sinh, đóng hoặc huỷ lớp.
 
 ## 4. Quản lý đào tạo
@@ -108,12 +114,11 @@ Nhớ bấm «Lưu» trước khi rời màn.
 
 ## Màn đã lên staging và chưa lên (đối chiếu main trưa 30/11)
 
-**Đã lên:** các màn trong bảng trên. Phía cổng Giáo viên: Lịch dạy, Buổi dạy một trang (đợt 1), Lớp học, Hỗ trợ, Báo cáo giờ dạy.
+**Đã lên:** các màn trong bảng trên (gồm #920, #924, #927, #930 đã gộp và đã triển khai staging). Phía cổng Giáo viên: Lịch dạy, Buổi dạy một trang (đợt 1), Lớp học, Hỗ trợ, Báo cáo giờ dạy.
 
 **Chưa lên, đừng giới thiệu là đã có:**
-- Cổng Giáo viên: Trang chủ; Báo cáo đủ 5 nhóm (mới có hàm đọc cho một phần); Chi tiết lớp kiểu mới (hàm đọc đang chờ gộp, #930); báo cáo lớp một ảnh dài theo mẫu mới; Sửa sau Done; thứ hạng bài kiểm tra.
-- Đang chờ gộp lúc soạn: #928 (sửa màn Buổi dạy, gồm điện thoại), #924 (đổi chữ nhãn «Chưa gửi PH»), #921 và #922 (màn Điểm danh CRM), #927 và #929 (hồ sơ phụ huynh, học sinh), #920 (bỏ hàng «Làm nhanh»). Nếu các PR này gộp trước buổi demo, kiểm lại các bước chạm tới.
-- Nhãn «Chưa gửi PH» còn hiện trên staging cho tới khi #924 lên: nghĩa là chưa xuất báo cáo lớp.
+- Cổng Giáo viên: Trang chủ; Báo cáo đủ 5 nhóm (mới có hàm đọc cho một phần); Chi tiết lớp kiểu mới (mới có hàm đọc); báo cáo lớp một ảnh dài theo mẫu mới; Sửa sau Done; thứ hạng bài kiểm tra.
+- Đang chờ gộp: #928 (sửa màn Buổi dạy, gồm điện thoại), #921 và #922 (màn Điểm danh CRM), #929 (hồ sơ phụ huynh, học sinh). Nếu các PR này gộp trước buổi demo, kiểm lại các bước chạm tới.
 
 ## Nếu gặp lỗi trong lúc demo
 
