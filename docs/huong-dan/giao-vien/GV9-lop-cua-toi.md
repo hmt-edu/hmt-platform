@@ -34,7 +34,7 @@ checked: 2026-11-24
 3. Kéo xuống để xem «Lịch học», «Lịch sử buổi» (mỗi buổi có nhãn «Cần hoàn tất» hoặc «Hoàn thành»), «Tiến độ khung chương trình» và «BTVN gần đây».
    [ẢNH: GV9/03]
 4. Bấm «Mở học sinh» ở một em.
-   *Bạn thấy:* tên em, «Chuyên cần», «Điểm tiêu chí trung bình» và từng buổi với điểm tiêu chí.
+   *Bạn thấy:* tên em, các thẻ số như «Chuyên cần», «Điểm TB nhận xét», «Làm BTVN», biểu đồ theo buổi và từng buổi với điểm tiêu chí.
    [ẢNH: GV9/04]
 
 ## Sau bước này
