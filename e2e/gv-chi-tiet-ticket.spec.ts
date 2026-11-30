@@ -130,7 +130,7 @@ test('GV2-06: chi tiết ticket: không thấy ghi chú nội bộ; mở lại c
   await withDb((db) => markResolved(db, 'Đã thay quạt giả'));
   await page.reload();
   await page.getByRole('button', { name: 'Xác nhận đã ổn' }).click();
-  await expect(page.getByText('Đã xác nhận, yêu cầu đã đóng')).toBeVisible();
+  await expect(page.getByText('Đã xác nhận, yêu cầu đã đóng', { exact: true })).toBeVisible();
   await expect(page.getByRole('button', { name: 'Gửi phản hồi' })).toHaveCount(0);
   const status = await withDb(
     async (db) =>
