@@ -91,7 +91,7 @@ test('GV-02: có buổi: «Việc cần làm» và danh sách buổi hôm nay; b
       end_time: '00:01:00',
       status_code: 'DA_CHOT',
       deadline_at: inHours(1),
-      progress: { attendance_done: 4, attendance_total: 4, review_done: 1, review_total: 4 },
+      progress: { attendance_done: 1, attendance_total: 4 },
     },
     {
       ...base,
@@ -102,7 +102,7 @@ test('GV-02: có buổi: «Việc cần làm» và danh sách buổi hôm nay; b
       end_time: '00:01:00',
       status_code: 'DA_CHOT',
       deadline_at: inHours(-1),
-      progress: { attendance_done: 4, attendance_total: 4, review_done: 1, review_total: 4 },
+      progress: { attendance_done: 1, attendance_total: 4 },
     },
   ];
   await page.route('**/rest/v1/rpc/teacher_my_sessions*', (route) =>
@@ -119,7 +119,8 @@ test('GV-02: có buổi: «Việc cần làm» và danh sách buổi hôm nay; b
   await expect(page.getByText(/^Chào .* · (Thứ|Chủ Nhật) .*\d{2}\/\d{2}$/)).toBeVisible();
   const todo = page.getByRole('region', { name: 'Việc cần làm' });
   await expect(todo.getByRole('listitem')).toHaveCount(1);
-  await expect(todo).toContainText('Còn thiếu nhận xét');
+  // Dòng điểm danh chỉ cần buổi đã bắt đầu (00:00) nên đúng cả khi bài chạy ngay sau nửa đêm, lúc buổi chưa tới 00:01.
+  await expect(todo).toContainText('Điểm danh chưa xong');
   await expect(todo).toContainText('Toán · LSAP · Buổi 6');
   await expect(todo).not.toContainText('LQUA');
   await expect(todo.getByRole('link', { name: /LSAP/ })).toHaveAttribute('href', '/gv/buoi/b');
