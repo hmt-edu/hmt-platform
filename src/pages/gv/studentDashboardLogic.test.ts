@@ -1,13 +1,10 @@
 import { describe, expect, it } from 'vitest';
 import {
   absentOrLate,
-  exportedMessages,
   inRange,
   rangeOptions,
   scopeSessions,
   sessionMap,
-  sessionNumbers,
-  sessionsWith,
 } from './studentDashboardLogic';
 import type { ProfileSession } from './studentProfileLogic';
 
@@ -58,20 +55,15 @@ describe('rangeOptions', () => {
   });
 });
 
-describe('điểm danh và lời nhắn', () => {
-  const list = [
-    session(4, { attendance_code: 'VANG_KHONG_PHEP' }),
-    session(3, { attendance_code: 'DI_MUON' }),
-    session(2, { exported_at: '2026-11-02T20:00:00Z', parent_message: 'Lời nhắn giả' }),
-    session(1, { attendance_code: 'DI_MUON', exported_at: null }),
-  ];
-  it('đếm theo trạng thái, số buổi cũ trước', () => {
-    expect(sessionNumbers(sessionsWith(list, 'DI_MUON'))).toBe('Buổi 1, 3');
-    expect(sessionNumbers([])).toBe('—');
+describe('absentOrLate', () => {
+  it('chỉ giữ buổi vắng và đi muộn, giữ thứ tự', () => {
+    const list = [
+      session(4, { attendance_code: 'VANG_KHONG_PHEP' }),
+      session(3, { attendance_code: 'DI_MUON' }),
+      session(2),
+      session(1, { attendance_code: 'DI_MUON' }),
+    ];
     expect(absentOrLate(list).map((s) => s.session_no)).toEqual([4, 3, 1]);
-  });
-  it('chỉ lấy buổi đã xuất phiếu (R-GV-22)', () => {
-    expect(exportedMessages(list).map((s) => s.session_no)).toEqual([2]);
   });
 });
 

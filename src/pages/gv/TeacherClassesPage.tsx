@@ -27,10 +27,10 @@ import {
   classListConfig,
   classListParams,
   groupByOf,
-  singleChoice,
   type ClassListResult,
   type ClassListRow,
 } from './classesList';
+import { singleChoice } from './listChoice';
 import { useCatalogOptions } from './useCatalogOptions';
 import { GvForbidden } from './GvForbidden';
 import { isForbidden } from './forbidden';

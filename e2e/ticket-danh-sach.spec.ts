@@ -59,21 +59,20 @@ test.beforeAll(async ({}, testInfo) => {
   }
 });
 
-test('Danh sách ticket có cột Nhóm, Nhóm con, Học sinh; Kanban hiện thẻ', async ({ page }) => {
+test('Danh sách ticket có cột Nhóm · Nhóm con, Học sinh; Kanban chỉ để xem', async ({ page }) => {
   await enterAs(page, 'cskh.cs5');
   await page.goto('/crm/ticket');
   await page.getByRole('main').getByPlaceholder(/Tìm/).fill(ticketTitle);
   if (isPhone(page)) {
     const card = page
-      .getByRole('list', { name: 'Ticket' })
+      .getByRole('list', { name: 'Tất cả ticket' })
       .getByRole('listitem')
       .filter({ hasText: ticketTitle })
       .first();
     await expect(card).toBeVisible();
   } else {
     await showAllColumns(page);
-    await expect(page.getByRole('columnheader', { name: 'Nhóm', exact: true })).toBeVisible();
-    await expect(page.getByRole('columnheader', { name: 'Nhóm con' })).toBeVisible();
+    await expect(page.getByRole('columnheader', { name: 'Nhóm · Nhóm con' })).toBeVisible();
     await expect(page.getByRole('columnheader', { name: 'Học sinh' })).toBeVisible();
     await expect(page.getByRole('columnheader', { name: 'Tạo lúc' })).toBeVisible();
     const row = page.getByRole('row').filter({ hasText: ticketTitle });
@@ -81,5 +80,12 @@ test('Danh sách ticket có cột Nhóm, Nhóm con, Học sinh; Kanban hiện th
     await expect(row).toContainText('Cập nhật');
   }
   await page.getByRole('button', { name: 'Kanban' }).click();
-  await expect(page.getByText(ticketTitle).first()).toBeVisible();
+  // Thẻ Kanban (CSN-02) không có dòng tiêu đề: nhận ra thẻ qua tên học sinh; bảng chỉ để xem.
+  await expect(
+    page.getByText(new RegExp(`${ticketTitle.replace('Ticket', 'Học sinh')} · Mức:`)).first(),
+  ).toBeVisible();
+  await expect(
+    page.getByText('Đã đóng và Huỷ xem ở danh sách. Chỉ để xem.', { exact: false }),
+  ).toBeVisible();
+  await expect(page.getByRole('button', { name: /^Chuyển giai đoạn:/ })).toHaveCount(0);
 });
