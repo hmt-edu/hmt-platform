@@ -2,15 +2,12 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { rpc, useDb } from '../../lib/db';
 import { sessionExportKey } from './classReport';
-import type { ReviewSheet, SaveReview } from './review';
+import type { SaveReview } from './review';
+import { reviewSheetQuery } from './sessionSheets';
 
 export function useReviewSheet(sessionId: string | undefined) {
   const supabase = useDb();
-  return useQuery({
-    queryKey: ['gv-review-sheet', sessionId],
-    enabled: Boolean(sessionId),
-    queryFn: () => rpc<ReviewSheet>(supabase, 'review_grading_sheet', { p_session_id: sessionId }),
-  });
+  return useQuery({ ...reviewSheetQuery(supabase, sessionId), enabled: Boolean(sessionId) });
 }
 
 export function useOpenReview(sessionId: string) {
