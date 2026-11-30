@@ -31,7 +31,7 @@ import {
   type Mapping,
 } from './importMapping';
 import { formatPhone } from './leadFormat';
-import { useLeadCatalogs } from './useCatalogs';
+import { usableSources, useLeadCatalogs } from './useCatalogs';
 
 type ImportLine = {
   row: number;
@@ -48,6 +48,7 @@ type ImportResult = {
   rows: ImportLine[];
 };
 type Defaults = {
+  sourceType: string;
   source: string;
   channel: string;
   campaign: string;
@@ -58,7 +59,14 @@ type Shown = 'ALL' | ImportLine['status'];
 
 const STEPS = ['Tải file', 'Ghép cột', 'Xem trước'];
 const NO_FIELD = '__none';
-const EMPTY_DEFAULTS: Defaults = { source: '', channel: '', campaign: '', branch: '', owner: '' };
+const EMPTY_DEFAULTS: Defaults = {
+  sourceType: '',
+  source: '',
+  channel: '',
+  campaign: '',
+  branch: '',
+  owner: '',
+};
 
 export function ImportLeadsDialog(props: {
   open: boolean;
@@ -114,9 +122,9 @@ function ImportForm({
     return {
       findSource: (text) => {
         const key = fold(text);
-        const hit = catalogs
-          .options('SOURCE')
-          .find((o) => fold(o.label) === key || fold(o.value) === key);
+        const hit = usableSources(catalogs).find(
+          (o) => fold(o.label) === key || fold(o.value) === key,
+        );
         return hit
           ? { code: hit.value, typeCode: catalogs.parentCode('SOURCE', hit.value, 'SOURCE_TYPE') }
           : undefined;
@@ -168,8 +176,8 @@ function ImportForm({
       }),
   });
 
-  // File mẫu: giá trị Source, Sub-source lấy từ danh mục đang dùng tại lúc tải.
-  const sourceOptions = catalogs.options('SOURCE');
+  // File mẫu: giá trị Channel, Medium lấy từ danh mục đang dùng tại lúc tải.
+  const sourceOptions = usableSources(catalogs);
   function downloadTemplate() {
     const sources = sourceOptions.map((s) => ({
       name: s.label,
@@ -376,26 +384,42 @@ function ImportForm({
             </legend>
             <div className="grid gap-3 md:grid-cols-2">
               <Field label="Source">
-                {(f) => (
+                {() => (
                   <OptionalSelect
                     label="Source mặc định"
+                    value={defaults.sourceType}
+                    onChange={(v) =>
+                      setDefaults((d) => ({ ...d, sourceType: v, source: '', channel: '' }))
+                    }
+                    options={catalogs.options('SOURCE_TYPE')}
+                    placeholder="Chưa chọn"
+                  />
+                )}
+              </Field>
+              <Field label="Channel">
+                {(f) => (
+                  <OptionalSelect
+                    label="Channel mặc định"
                     value={defaults.source}
                     onChange={(v) => setDefaults((d) => ({ ...d, source: v, channel: '' }))}
-                    options={catalogs.options('SOURCE')}
-                    placeholder="Chưa chọn"
+                    options={catalogs.childrenOf('SOURCE', 'SOURCE_TYPE', defaults.sourceType)}
+                    placeholder={defaults.sourceType === '' ? 'Chọn Source trước' : 'Chưa chọn'}
+                    disabled={defaults.sourceType === ''}
                     {...f}
                   />
                 )}
               </Field>
-              <Field label="Sub-source">
+              <Field label="Medium">
                 {() => (
                   <OptionalSelect
-                    label="Sub-source mặc định"
+                    label="Medium mặc định"
                     value={defaults.channel}
                     onChange={(v) => setDefaults((d) => ({ ...d, channel: v }))}
                     options={catalogs.childrenOf('SOURCE_CHANNEL', 'SOURCE', defaults.source)}
-                    placeholder={defaults.source === '' ? 'Chọn Source trước' : 'Chưa chọn'}
-                    disabled={defaults.source === ''}
+                    placeholder={defaults.source === '' ? 'Chọn Channel trước' : 'Chưa chọn'}
+                    disabled={
+                      catalogs.childrenOf('SOURCE_CHANNEL', 'SOURCE', defaults.source).length === 0
+                    }
                   />
                 )}
               </Field>

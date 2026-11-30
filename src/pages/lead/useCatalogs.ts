@@ -128,6 +128,13 @@ export function childOptions(
     .map(toOption);
 }
 
+/** Mọi Channel (source_code) chọn được: đang dùng và thuộc Source (source_type_code) đang dùng. */
+export function usableSources(catalogs: Pick<LeadCatalogs, 'options' | 'childrenOf'>) {
+  return catalogs
+    .options('SOURCE_TYPE')
+    .flatMap((type) => catalogs.childrenOf('SOURCE', 'SOURCE_TYPE', type.value));
+}
+
 export type LeadCatalogs = {
   /** Tên theo mã, kể cả mục đã Ngừng (dòng cũ vẫn hiện tên). */
   name: (catalog: string, code: string | null | undefined) => string | undefined;

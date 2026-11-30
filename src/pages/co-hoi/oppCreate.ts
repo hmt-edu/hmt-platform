@@ -2,10 +2,10 @@
 // create_opportunity_direct. Hàm thuần, có kiểm thử. Luật thật ở hàm trong DB; chỗ này chỉ chặn sớm ô trống, sai dạng.
 import { BLANK_DRAFT, validateDraft, type DraftErrors, type LeadDraft } from '../lead/leadRecord';
 
-export type OppDraft = LeadDraft & { source_type_code: string };
-export type OppDraftErrors = DraftErrors & { source_type_code?: string };
+export type OppDraft = LeadDraft;
+export type OppDraftErrors = DraftErrors;
 
-export const BLANK_OPP_DRAFT: OppDraft = { ...BLANK_DRAFT, source_type_code: '' };
+export const BLANK_OPP_DRAFT: OppDraft = BLANK_DRAFT;
 
 const blank = (value: string) => (value.trim() === '' ? null : value.trim());
 const digits = (phone: string) => phone.replace(/[\s.-]/g, '');
@@ -27,8 +27,6 @@ export function validateOppDraft(
     creating: true,
     channelRequired: options.channelRequired,
   });
-  if (draft.source_type_code === '') errors.source_type_code = 'Chọn source type.';
-  if (options.channelRequired && draft.channel_code === '') errors.channel_code = 'Chọn medium.';
   // Em mới bắt buộc có họ tên (R-CRM-23): đã điền ô khác của em thì phải có tên.
   if (draft.student_name.trim() === '' && STUDENT_FIELDS.some((f) => draft[f].trim() !== '')) {
     errors.student_name = 'Nhập tên học sinh.';

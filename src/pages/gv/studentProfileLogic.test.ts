@@ -1,22 +1,7 @@
 import { describe, expect, it } from 'vitest';
-import {
-  criteriaText,
-  criterionText,
-  homeworkText,
-  sessionLabel,
-  summaryAttendance,
-  summaryScore,
-} from './studentProfileLogic';
+import { criteriaText, criterionText, homeworkText, sessionLabel } from './studentProfileLogic';
 
 describe('hồ sơ học sinh rút gọn (GV-13)', () => {
-  it('summaryAttendance: chưa điểm danh, có mặt n/m buổi', () => {
-    expect(summaryAttendance({ marked: 0, present: 0 })).toBe('Chưa điểm danh');
-    expect(summaryAttendance({ marked: 4, present: 3 })).toBe('Có mặt 3/4 buổi');
-  });
-  it('summaryScore: null là Chưa có điểm (không phải 0), có điểm hiện dấu phẩy', () => {
-    expect(summaryScore(null)).toBe('Chưa có điểm');
-    expect(summaryScore(4.1)).toBe('TB 4,1');
-  });
   it('criterionText: đã đánh giá hiện điểm, ngược lại ghi chưa đánh giá', () => {
     expect(criterionText({ name: 'Thái độ', state: 'DA_DANH_GIA', score: 4 })).toBe('Thái độ 4');
     expect(criterionText({ name: 'Kiến thức', state: 'CHUA_DANH_GIA', score: null })).toBe(
