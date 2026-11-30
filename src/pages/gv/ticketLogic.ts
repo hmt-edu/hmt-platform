@@ -33,9 +33,61 @@ export type TicketRow = {
   resolve_due_at: string | null;
   sla_state: 'QUA_HAN' | 'SAP_QUA_HAN' | 'CHO_DONG' | 'KHONG';
   assignee_name: string | null;
+  /** Migration 750: tính chất theo nhóm con; buổi của yêu cầu Sửa sau Done; người gọi mở được chi tiết (R-GV-25). */
+  nature_code?: 'HO_TRO' | 'PHAN_ANH' | null;
+  session?: { session_id: string; session_no: number | null; session_date: string } | null;
+  can_open?: boolean;
 };
 
-export type TicketPage = { total: number; rows: TicketRow[] };
+export type TicketPage = {
+  total: number;
+  rows: TicketRow[];
+  status_counts?: Record<string, number>;
+};
+
+/** Chip lọc của khung GV2-06 (máy chủ lọc theo nhóm trạng thái, migration 750). */
+export const TICKET_FILTERS = [
+  {
+    code: 'DANG_MO',
+    label: 'Đang mở',
+    statuses: ['MOI', 'DA_GIAO', 'DANG_XU_LY', 'CHO_THONG_TIN'],
+  },
+  { code: 'CHO_THONG_TIN', label: 'Chờ thông tin', statuses: ['CHO_THONG_TIN'] },
+  { code: 'CHO_XAC_NHAN', label: 'Đã xử lý, chờ xác nhận', statuses: ['DA_XU_LY'] },
+] as const;
+export type TicketFilter = (typeof TICKET_FILTERS)[number]['code'];
+
+/** Bảy cột Kanban theo thứ tự luồng (khung GV2-06_kanban_ticket). */
+export const KANBAN_STATUSES = [
+  'MOI',
+  'DA_GIAO',
+  'DANG_XU_LY',
+  'CHO_THONG_TIN',
+  'DA_XU_LY',
+  'DA_DONG',
+  'DA_HUY',
+] as const;
+
+/** Số trên chip = tổng số đếm của các trạng thái thuộc chip. */
+export function filterCount(
+  code: TicketFilter,
+  counts: Record<string, number> | undefined,
+): number {
+  const f = TICKET_FILTERS.find((x) => x.code === code);
+  return (
+    (f?.statuses as readonly string[] | undefined)?.reduce(
+      (sum, s) => sum + (counts?.[s] ?? 0),
+      0,
+    ) ?? 0
+  );
+}
+
+/** Gom dòng theo trạng thái cho Kanban (giữ thứ tự máy chủ trả). */
+export function groupByStatus(rows: TicketRow[]): Record<string, TicketRow[]> {
+  const out: Record<string, TicketRow[]> = {};
+  for (const r of rows) (out[r.status_code] ??= []).push(r);
+  return out;
+}
 
 /** app.teacher_ticket_detail (migration 749): get_ticket đã che theo R-GV-25 và cờ nút của người xem. */
 export type TicketDetail = {
@@ -136,8 +188,19 @@ export function categoryPath(r: Pick<TicketRow, 'group_name' | 'category_name'>)
   return parts.length > 0 ? parts.join(' › ') : null;
 }
 
-/** «Lớp · Học sinh» (khung GV2-06 cột «Lớp, buổi, học sinh»; buổi chưa có trong dữ liệu danh sách). */
-export function scopeText(r: Pick<TicketRow, 'class_code' | 'student_name'>): string | null {
-  const parts = [r.class_code, r.student_name].filter((x): x is string => !!x);
+/** «Lớp · Buổi n · dd/mm · Học sinh» (khung GV2-06 cột «Lớp, buổi, học sinh»). Buổi có khi yêu cầu gắn buổi (migration 750). */
+export function scopeText(
+  r: Pick<TicketRow, 'class_code' | 'student_name' | 'session'>,
+): string | null {
+  const s = r.session;
+  const lesson = s
+    ? [
+        s.session_no ? `Buổi ${s.session_no}` : null,
+        `${s.session_date.slice(8, 10)}/${s.session_date.slice(5, 7)}`,
+      ] // allow-number: cắt chuỗi yyyy-mm-dd
+        .filter((x): x is string => !!x)
+        .join(' · ')
+    : null;
+  const parts = [r.class_code, lesson, r.student_name].filter((x): x is string => !!x);
   return parts.length > 0 ? parts.join(' · ') : null;
 }

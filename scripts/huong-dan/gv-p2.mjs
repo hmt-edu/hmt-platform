@@ -93,7 +93,7 @@ try {
   if (co('GV2')) {
     await chup(browser, 'GV2', '01', {
       route: '/gv/lich',
-      loc: (p) => p.getByRole('button', { name: 'Tháng', exact: true }),
+      loc: (p) => p.getByRole('button', { name: 'Tuần', exact: true }),
     });
     await chup(browser, 'GV2', '02', {
       route: '/gv/lich',
