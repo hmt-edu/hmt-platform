@@ -290,9 +290,25 @@ select is(app.session_list(jsonb_build_object('class_id', pg_temp.c('p'), 'label
 select ok(app.session_list(jsonb_build_object('class_id', pg_temp.c('p'))) -> 'rows' -> 0 ? 'progress', 'session_list: dòng trả tiến độ');
 select is((app.session_group_counts(jsonb_build_object('class_id', pg_temp.c('p'), 'labels', jsonb_build_array('TRE_HAN', 'QUA_HAN')), array['status']) ->> 'total')::integer, 2,
   'session_group_counts: cùng bộ lọc nhãn với danh sách');
+-- B-30-15 (migration 751): GV2-08 cột «Hạn hoàn tất» và khối «Báo cáo lớp và phiếu từng em» ở chi tiết buổi.
+create temp table r751 as
+  select app.session_list(jsonb_build_object('class_id', pg_temp.c('p'), 'labels', jsonb_build_array('TRE_HAN'))) -> 'rows' -> 0 as row;
+select ok((select row ->> 'complete_due_at' from r751) is not null, 'session_list (751): buổi Đã chốt/Done có hạn hoàn tất');
+select is((select (row ->> 'complete_due_at')::timestamptz - ((row ->> 'session_date')::date + (row ->> 'end_time')::time)::timestamp at time zone 'Asia/Ho_Chi_Minh' from r751),
+          make_interval(hours => app.get_setting_int('teacher_session_complete_hours', pg_temp.cs('CS1'))::integer),
+  'session_list (751): hạn hoàn tất = giờ kết thúc + teacher_session_complete_hours');
+select is((app.session_record((select (row ->> 'id')::uuid from r751)) ->> 'complete_due_at')::timestamptz, (select (row ->> 'complete_due_at')::timestamptz from r751),
+  'session_record (751): hạn hoàn tất khớp danh sách');
+select is(app.session_record((select (row ->> 'id')::uuid from r751)) -> 'labels', (select row -> 'labels' from r751),
+  'session_record (751): nhãn cùng hàm với danh sách');
+select ok(app.session_record((select (row ->> 'id')::uuid from r751)) -> 'progress' ?& array['exported_done', 'exported_total', 'class_report_exported_at', 'class_report_due_at'],
+  'session_record (751): tiến độ có phiếu từng em, báo cáo lớp và hạn xuất');
+select is(app.session_record(pg_temp.s('p', 1)) -> 'session' ->> 'id', pg_temp.s('p', 1)::text, 'session_record (751): khoá cũ giữ nguyên');
 select pg_temp.claims(pg_temp.uid('bm5'), 'aal1');
 select is((app.session_list(jsonb_build_object('class_id', pg_temp.c('p'), 'labels', jsonb_build_array('TRE_HAN'))) ->> 'total')::integer, 0,
   'session_list chặn: quản lý cơ sở khác không thấy (phạm vi cơ sở)');
+select is(pg_temp.err(format('select app.session_record(%L)', (select (row ->> 'id') from r751))), 'HMT_KHONG_CO_QUYEN',
+  'session_record (751) chặn: quản lý cơ sở khác không mở được buổi');
 select is(pg_temp.err($$select app.session_labels(null::app.class_session)$$), '42501', 'session_labels chặn: không gọi thẳng từ trình duyệt');
 
 -- ========== B-30-05 (migration 736–737): «BTVN treo» và «ai cần nhắc» (R-GV-16, R-GV-11) ==========

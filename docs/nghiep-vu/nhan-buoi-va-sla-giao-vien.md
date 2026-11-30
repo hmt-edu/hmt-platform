@@ -29,6 +29,8 @@ Nhãn không phải trạng thái: 5 trạng thái buổi giữ nguyên.
 | `app.teacher_my_sessions(..., p_labels)` | thêm lọc nhãn, mỗi dòng có `labels`, `progress` | giáo viên, trợ giảng |
 | `app.session_list(p_filters.labels)` | thêm lọc nhãn, mỗi dòng có `labels`, `progress` | CRM Buổi học |
 | `app.session_group_counts(p_filters.labels)` | cùng bộ lọc nhãn | CRM Buổi học |
+| `app.session_list` (mig 751) | mỗi dòng thêm `complete_due_at` = giờ kết thúc + `teacher_session_complete_hours` (cơ sở của buổi), chỉ buổi Đã chốt, Done; cột «Hạn hoàn tất» GV2-08 | CRM Buổi học |
+| `app.session_record` (mig 751) | thêm `complete_due_at` (Đã chốt và Done; `complete_deadline` cũ chỉ Đã chốt, giữ nguyên), `labels`, `progress` (cùng `app.session_labels`): khối «Báo cáo lớp và phiếu từng em», nút «Phiếu từng em x/y». Quyền như cũ | CRM chi tiết buổi |
 
 ## Mã nhãn
 

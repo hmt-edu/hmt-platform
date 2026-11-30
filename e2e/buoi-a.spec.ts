@@ -40,7 +40,14 @@ test('BUOI-01: danh sách mặc định hôm nay, tìm theo mã lớp thấy bu�
   const link = page.locator(`a[href="/crm/buoi-hoc/${seed.chot}"]`).first();
   await expect(link).toBeVisible();
   // B-30-15, B-30-19: cột tiến độ theo canvas GV2-08 hiện MẶC ĐỊNH (không cần bật ở nút «Cột»); Môn, Cơ sở không hiện mặc định.
-  for (const name of ['Có mặt', 'Nhận xét', 'BTVN', 'Đã xuất phiếu', 'Báo cáo lớp']) {
+  for (const name of [
+    'Có mặt',
+    'Nhận xét',
+    'BTVN',
+    'Đã xuất phiếu',
+    'Báo cáo lớp',
+    'Hạn hoàn tất',
+  ]) {
     await expect(page.getByRole('columnheader', { name, exact: true })).toBeVisible();
   }
   await expect(page.getByText('Chưa xuất', { exact: true })).toHaveCount(0);
@@ -62,6 +69,12 @@ test('BUOI-02: bản ghi buổi Đã chốt có danh sách, hai cột điểm da
   ).toBeVisible();
   await expect(page.getByRole('button', { name: 'Điểm danh vận hành' })).toBeVisible();
   await expect(page.getByRole('button', { name: 'Chốt danh sách' })).toHaveCount(0);
+  // B-30-15 (GV2-08, migration 751): hạn hoàn tất, hạn xuất và khối Báo cáo lớp và phiếu từng em (chỉ đọc).
+  await expect(page.getByText('Hạn hoàn tất', { exact: true })).toBeVisible();
+  await expect(page.getByText('Hạn xuất báo cáo lớp', { exact: true })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Báo cáo lớp và phiếu từng em' })).toBeVisible();
+  await expect(page.getByText('Chưa xuất', { exact: true })).toBeVisible();
+  await expect(page.getByText('Người xuất gần nhất', { exact: true })).toBeVisible();
 });
 
 test('BUOI-02: buổi Nháp có nút Chốt danh sách; chốt xong thì thành Đã chốt', async ({ page }) => {
