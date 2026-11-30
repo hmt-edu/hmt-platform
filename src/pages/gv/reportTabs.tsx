@@ -35,7 +35,13 @@ import {
   type ReportSummary,
 } from './reportLogic';
 import { hoursText } from './hoursLogic';
-import { ClassesOverview, TopImprovers, WeeklyHours } from './reportExtras';
+import {
+  AttentionClassesTile,
+  ClassesOverview,
+  TopImprovers,
+  WeeklyHours,
+  type AttentionState,
+} from './reportExtras';
 import {
   cancelledOf,
   classTrendText,
@@ -346,15 +352,24 @@ export function OnTimeTab({
 export function ClassesTab({
   classes,
   extras,
+  attention,
 }: {
   classes: ReportClass[];
   extras?: ReportExtras | undefined;
+  attention?: AttentionState | undefined;
 }) {
   const narrow = useMedia(NARROW_TABLE);
   if (classes.length === 0) return <Empty title="Tháng này chưa có lớp có buổi Done" />;
+  const attentionTile = attention && <AttentionClassesTile state={attention} />;
   return (
     <>
-      {extras && <ClassesOverview overview={extras.classes_overview} />}
+      {extras ? (
+        <ClassesOverview overview={extras.classes_overview}>{attentionTile}</ClassesOverview>
+      ) : (
+        attentionTile && (
+          <div className="grid grid-cols-2 gap-2 md:grid-cols-3">{attentionTile}</div>
+        )
+      )}
       {narrow ? (
         <ClassCards classes={classes} note={CLASS_NOTE} extras={extras} />
       ) : (
