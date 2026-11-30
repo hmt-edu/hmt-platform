@@ -162,7 +162,7 @@ select pg_temp.sudo($$insert into app.session_student_review (attendance_id, ses
 select pg_temp.sudo($$insert into app.session_class_report (session_id, branch_id, last_exported_by, last_exported_at)
   values (pg_temp.s('p', 3), pg_temp.cs('CS1'), pg_temp.uid('gv1'), now())$$);
 select pg_temp.sudo($$select set_config('hmt.migration', 'on', true);
-  update app.setting_def set value = '4' where key = 'teacher_trend_review_window';
+  update app.setting_def set value = '4' where key = 'teacher_report_compare_sessions';
   select set_config('hmt.migration', '', true)$$);
 
 create function pg_temp.x(p uuid) returns jsonb language sql as $$ select app.session_export_data(p) $$;
@@ -213,11 +213,16 @@ select is(pg_temp.em(pg_temp.s('p', 3), 1) -> 'prev_group_avg' ->> 'THAI_DO', '3
 select is(pg_temp.em(pg_temp.s('p', 3), 2) -> 'prev_group_avg', '{}'::jsonb, 'Radar: em chưa có nhận xét trước thì trống');
 select is(pg_temp.em(pg_temp.s('p', 3), 2) ->> 'prev_count', '0', 'Em chưa có nhận xét trước: 0 buổi');
 select pg_temp.sudo($$select set_config('hmt.migration', 'on', true);
-  update app.setting_def set value = '1' where key = 'teacher_trend_review_window';
+  update app.setting_def set value = '1' where key = 'teacher_report_compare_sessions';
   select set_config('hmt.migration', '', true)$$);
 select is(pg_temp.em(pg_temp.s('p', 3), 1) ->> 'prev_avg', '4.00', 'Tham số số buổi so sánh = 1: chỉ buổi 2');
 select is(pg_temp.em(pg_temp.s('p', 3), 1) -> 'prev_group_avg' ->> 'VAN_DUNG', '4.00', 'Radar: cùng số buổi so sánh');
-select is(pg_temp.x(pg_temp.s('p', 3)) ->> 'trend_window', '1', 'Trả số buổi so sánh theo tham số');
+select is(pg_temp.x(pg_temp.s('p', 3)) ->> 'trend_window', '1', 'Trả số buổi so sánh theo tham số riêng của phiếu (C-30-22)');
+select pg_temp.sudo($$select set_config('hmt.migration', 'on', true);
+  update app.setting_def set value = '1' where key = 'teacher_trend_review_window';
+  update app.setting_def set value = '4' where key = 'teacher_report_compare_sessions';
+  select set_config('hmt.migration', '', true)$$);
+select is(pg_temp.em(pg_temp.s('p', 3), 1) ->> 'prev_avg', '3.50', 'Phiếu không đọc tham số xu hướng của Chi tiết lớp');
 
 -- ================= BTVN buổi trước của từng em (R-GV-12) =================
 select is((pg_temp.em(pg_temp.s('p', 3), 1) -> 'prev_homework') - 'status_name', '{"status_code": "DA_CHAM", "score": 5}'::jsonb, 'BTVN buổi trước em a: Đã chấm 5');

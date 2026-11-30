@@ -26,7 +26,7 @@ Khung GV2-02 (`GV2-02_bao_cao_lop`, `GV2-02_phieu_em`, `GV2-02_phieu_a4_t1`), lu
 | `app.session_export_students(buổi, buổi trước, N)` | Nội bộ (không cấp cho người dùng) | Phần `students` của hàm trên | |
 | `app.assert_session_export_access(buổi)` | Nội bộ | Kiểm quyền xuất chung cho hàm đọc trên và hai hàm ghi cờ `mark_class_report_exported`, `set_review_exported` (định nghĩa lại ở 748, chỉ đổi dòng kiểm quyền): vai khác như Sales bị chặn dù có Điểm danh · Xem | `HMT_KHONG_CO_QUYEN` |
 
-- Số nhận xét lấy từ `app.session_review_facts` (migration 745): ô Đã đánh giá, tiêu chí đang bật, em còn trong danh sách và Có mặt/Đi muộn. TB trong một buổi cộng mọi ô rồi chia; «So với N buổi trước» là trung bình các TB từng buổi (N = `teacher_trend_review_window`), cùng cách mũi tên xu hướng ở Chi tiết lớp.
+- Số nhận xét lấy từ `app.session_review_facts` (migration 745): ô Đã đánh giá, tiêu chí đang bật, em còn trong danh sách và Có mặt/Đi muộn. TB trong một buổi cộng mọi ô rồi chia; «So với N buổi trước» là trung bình các TB từng buổi, N = tham số riêng `teacher_report_compare_sessions` (mặc định 4 theo khung GV2-02; C-30-22, Chat 14:30), tách khỏi `teacher_trend_review_window` của mũi tên xu hướng ở Chi tiết lớp.
 - Em vắng: chỉ trạng thái; điểm, TB, lời nhắn trả null dù đã chấm trước khi đổi (R-GV-04). Em học thử có trong danh sách (`is_trial`), sĩ số gồm em học thử.
 - Hạn nộp BTVN mới: chưa có cột hạn riêng; dùng buổi kế tiếp của lớp (không tính buổi Huỷ), vì BTVN chấm ở buổi kế (R-GV-12).
 - Phiếu em: R-GV-22 không liệt kê TB nhóm, Điểm TB; hàm vẫn trả số, giao diện mặc định không in (chờ anh chốt, đổi ở giao diện).
