@@ -111,45 +111,65 @@ export function TeacherTodayPage() {
   const rows = query.data.rows.filter((s) => s.session_date === todayKey);
   const next = nextSessionOf(query.data.rows, now);
   return (
-    <div className="mx-auto flex max-w-3xl flex-col gap-4">
+    <div className="mx-auto flex max-w-3xl flex-col gap-4 xl:max-w-7xl">
       {header}
 
-      {next && <NextSession session={next} now={now} todayKey={todayKey} />}
+      {/* Khung laptop GV2-04: hai cột 2:1 từ màn rộng; hẹp hơn thì một cột, thứ tự giữ nguyên như khung điện thoại. */}
+      <div className="grid grid-cols-1 items-start gap-4 xl:grid-cols-3">
+        <div className="flex min-w-0 flex-col gap-4 xl:col-span-2">
+          {next && <NextSession session={next} now={now} todayKey={todayKey} />}
 
-      <section aria-labelledby="gv-sessions" className="flex flex-col gap-2">
-        <h2 id="gv-sessions" className="text-h3">
-          Hôm nay
-        </h2>
-        {rows.length === 0 ? (
-          <StateView
-            kind="empty"
-            title="Hôm nay không có buổi dạy."
-            headingLevel={2}
-            actions={<ButtonLink to="/gv/lich">Xem lịch dạy</ButtonLink>}
-          >
-            {next
-              ? 'Buổi gần nhất trong 7 ngày tới hiện ở khung phía trên.'
-              : 'Trong 7 ngày tới chưa có buổi dạy nào.'}
-          </StateView>
-        ) : (
-          <ul className="flex flex-col gap-2">
-            {rows.map((s) => (
-              <SessionItem key={s.session_id} session={s} now={now} />
-            ))}
-          </ul>
-        )}
-      </section>
+          <section aria-labelledby="gv-sessions" className="flex flex-col gap-2">
+            <h2 id="gv-sessions" className="text-h3">
+              Hôm nay
+            </h2>
+            {rows.length === 0 ? (
+              <StateView
+                kind="empty"
+                title="Hôm nay không có buổi dạy."
+                headingLevel={2}
+                actions={<ButtonLink to="/gv/lich">Xem lịch dạy</ButtonLink>}
+              >
+                {next
+                  ? 'Buổi gần nhất trong 7 ngày tới hiện ở khung phía trên.'
+                  : 'Trong 7 ngày tới chưa có buổi dạy nào.'}
+              </StateView>
+            ) : (
+              <ul className="flex flex-col gap-2">
+                <li
+                  aria-hidden="true"
+                  className={`hidden px-3 text-caption font-semibold text-fg-label ${ROW_COLUMNS}`}
+                >
+                  <span>Giờ</span>
+                  <span>Lớp</span>
+                  <span>Trạng thái và nhãn</span>
+                  <span>Tiến độ</span>
+                </li>
+                {rows.map((s) => (
+                  <SessionItem key={s.session_id} session={s} now={now} />
+                ))}
+              </ul>
+            )}
+          </section>
 
-      <HomeTodo todayKey={todayKey} now={now} />
+          <HomeTodo todayKey={todayKey} now={now} />
+        </div>
 
-      <HomeWeek todayKey={todayKey} />
+        <div className="flex min-w-0 flex-col gap-4">
+          <HomeWeek todayKey={todayKey} />
 
-      <HomeAttention todayKey={todayKey} />
+          <HomeAttention todayKey={todayKey} />
 
-      <HomeMyTickets />
+          <HomeMyTickets />
+        </div>
+      </div>
     </div>
   );
 }
+
+/** Cột của bảng «Hôm nay» trên màn rộng (Giờ, Lớp, Trạng thái và nhãn, Tiến độ); dùng chung cho dòng tiêu đề. */
+const ROW_COLUMNS =
+  'xl:grid xl:grid-cols-[5rem_minmax(0,1.4fr)_minmax(0,1.2fr)_minmax(0,1fr)] xl:items-start xl:gap-3';
 
 function SessionTags({ session: s }: { session: MySession }) {
   const status = statusTag(s.status_code);
@@ -235,21 +255,24 @@ function SessionItem({ session: s, now }: { session: MySession; now: Date }) {
     <li>
       <Link
         to={`/gv/buoi/${s.session_id}`}
-        className="tap flex gap-3 rounded-control border border-border bg-surface p-3 hover:bg-surface-subtle"
+        className={`tap flex gap-3 rounded-control border border-border bg-surface p-3 hover:bg-surface-subtle ${ROW_COLUMNS}`}
       >
         <span className="w-12 shrink-0 text-body tabular">
           <span className="block font-semibold">{hhmm(s.start_time)}</span>
           <span className="block text-fg-muted">{hhmm(s.end_time)}</span>
         </span>
-        <span className="flex min-w-0 flex-1 flex-col gap-1">
-          <span className="font-semibold">{cardTitle(s)}</span>
-          <span className="text-caption text-fg-muted">
-            {[
-              s.room_name ? `Phòng ${s.room_name}` : null,
-              s.my_role === 'TRO_GIANG' ? 'Trợ giảng' : null,
-            ]
-              .filter(Boolean)
-              .join(' · ')}
+        {/* Màn rộng: ba phần dưới thành ba cột của bảng; hẹp thì xếp dọc. */}
+        <span className="flex min-w-0 flex-1 flex-col gap-1 xl:contents">
+          <span className="flex min-w-0 flex-col gap-1">
+            <span className="font-semibold">{cardTitle(s)}</span>
+            <span className="text-caption text-fg-muted">
+              {[
+                s.room_name ? `Phòng ${s.room_name}` : null,
+                s.my_role === 'TRO_GIANG' ? 'Trợ giảng' : null,
+              ]
+                .filter(Boolean)
+                .join(' · ')}
+            </span>
           </span>
           <SessionTags session={s} />
           {progress && <span className="text-caption tabular">{progress}</span>}
