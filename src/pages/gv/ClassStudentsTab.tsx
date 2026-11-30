@@ -55,7 +55,7 @@ function columns(classId: string): Column<StudentRow>[] {
       key: 'trend',
       header: 'Xu hướng',
       cell: (s) => {
-        const t = trendTag(s.trend);
+        const t = trendTag(s.trend, s.trend_diff);
         return t ? <Tag tone={t.tone}>{t.label}</Tag> : '—';
       },
     },
@@ -131,8 +131,8 @@ export function ClassStudentsTab({
         }
       />
       <p className="text-caption text-fg-muted">
-        Số tính trên toàn khoá. Vắng có phép vẫn tính là vắng. Xu hướng so điểm nhận xét của buổi
-        gần nhất với trung bình vài buổi trước đó.
+        Số tính trên toàn khoá. Vắng có phép vẫn tính là vắng. Xu hướng so Điểm TB nhận xét của các
+        buổi gần nhất với cùng số buổi ngay trước đó.
       </p>
     </section>
   );

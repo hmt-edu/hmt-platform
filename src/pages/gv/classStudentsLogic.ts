@@ -8,6 +8,8 @@ export type StudentStat = {
   homework: { required: number; done: number; rate: number | null; avg_score: number | null };
   review_avg: number | null;
   trend: 'TANG' | 'GIAM' | 'NGANG' | null;
+  /** Mức chênh có dấu, máy chủ làm tròn một chữ số (migration 752). */
+  trend_diff: number | null;
   attention: { code: string; text: string }[];
 };
 
@@ -47,7 +49,13 @@ const TRENDS: Record<string, { label: string; tone: TagTone }> = {
   NGANG: { label: 'Giữ nguyên', tone: 'neutral' },
 };
 
-/** Máy chủ chỉ trả hướng (không trả mức chênh); chưa đủ buổi có điểm thì không có xu hướng. */
-export function trendTag(trend: StudentStat['trend']): { label: string; tone: TagTone } | null {
-  return trend ? (TRENDS[trend] ?? null) : null;
+/** «Tăng 0,2», «Giảm 1,0», «Giữ nguyên». Chưa đủ buổi có điểm thì không có xu hướng. Hướng và mức chênh do máy chủ tính. */
+export function trendTag(
+  trend: StudentStat['trend'],
+  diff: number | null = null,
+): { label: string; tone: TagTone } | null {
+  const t = trend ? TRENDS[trend] : undefined;
+  if (!t) return null;
+  if (trend === 'NGANG' || diff === null) return t;
+  return { ...t, label: `${t.label} ${pointText(Math.abs(diff))}` };
 }

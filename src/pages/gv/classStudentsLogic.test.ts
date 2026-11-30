@@ -13,6 +13,7 @@ const stat = (id: string): StudentStat => ({
   homework: { required: 4, done: 3, rate: 75, avg_score: 3.5 },
   review_avg: 3.3,
   trend: 'TANG',
+  trend_diff: 0.2,
   attention: [],
 });
 
@@ -42,6 +43,9 @@ describe('GV2-05: tab Học sinh', () => {
 
   it('xu hướng hiện chữ; chưa đủ buổi thì không có', () => {
     expect(trendTag('GIAM')).toEqual({ label: 'Giảm', tone: 'danger' });
+    expect(trendTag('TANG', 0.2)?.label).toBe('Tăng 0,2');
+    expect(trendTag('GIAM', -1)?.label).toBe('Giảm 1,0');
+    expect(trendTag('NGANG', 0)?.label).toBe('Giữ nguyên');
     expect(trendTag('NGANG')?.label).toBe('Giữ nguyên');
     expect(trendTag(null)).toBeNull();
   });
