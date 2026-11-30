@@ -85,6 +85,7 @@ select is(pg_temp.err($$select app.update_ticket((select id from t where k = 'kn
   null, 'Sửa ticket: CSKH đúng cơ sở sửa được tiêu đề và phương án');
 select is((app.get_ticket((select id from t where k = 'kn')) -> 'ticket' ->> 'title'), 'Tiêu đề mới giả', 'Sửa ticket: tiêu đề lưu đúng');
 select is((app.get_ticket((select id from t where k = 'kn')) -> 'ticket' ->> 'solution_plan'), 'PA_NOI_BO_GIA đổi giáo viên', 'Phương án: nhân viên đọc được qua get_ticket');
+select is((app.get_ticket((select id from t where k = 'kn')) -> 'ticket' ->> 'parent_code'), 'PH765A', 'get_ticket trả mã phụ huynh cho nhân viên (điền sẵn ticket đề nghị con)');
 select is((select e.event_type from pg_temp.last_event((select id from t where k = 'kn')) as e(event_type text, note text, visibility text)), 'SUA_TICKET',
   'Luật AS-02: sửa ticket ghi nhật ký SUA_TICKET');
 select is((select e.note from pg_temp.last_event((select id from t where k = 'kn')) as e(event_type text, note text, visibility text)), 'Sửa tiêu đề, phương án.',
@@ -128,6 +129,8 @@ select ok(position('PA_NOI_BO_GIA' in app.teacher_ticket_detail((select id from 
 select is(pg_temp.err($$select solution_plan from app.ticket where id = (select id from t where k = 'gv')$$), '42501',
   'R-GV-25: giáo viên đọc thẳng cột phương án bị từ chối');
 select is(app.ticket_solution_plan((select id from t where k = 'gv')), null, 'R-GV-25: hàm phương án trả null cho người chỉ là giáo viên');
+select is((app.teacher_ticket_detail((select id from t where k = 'gv')) -> 'ticket' ->> 'parent_id'), null,
+  'R-GV-13: chi tiết ticket cổng Giáo viên không trả id phụ huynh');
 select pg_temp.claims(pg_temp.uid('cskh1'), 'aal1');
 select is(app.ticket_solution_plan((select id from t where k = 'kn')), null, 'Phương án: nhân viên không thấy ticket (cơ sở khác) nhận null');
 select pg_temp.claims(pg_temp.uid('gvcs5'), 'aal1');

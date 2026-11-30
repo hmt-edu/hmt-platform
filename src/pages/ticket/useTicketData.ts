@@ -135,6 +135,8 @@ export type TicketCategory = {
   ticket_type: 'DN' | 'KN' | 'GV';
   default_priority: string | null;
   requires_student: boolean;
+  /** Tính chất (chỉ nhóm con ticket giáo viên): Cần hỗ trợ hoặc Phản ánh. */
+  nature_code?: 'HO_TRO' | 'PHAN_ANH' | null;
 };
 
 /** Nhóm và nhóm con ticket cho ô chọn hai cấp khi tạo (khoảng trăm dòng, đổi hiếm nên giữ suốt phiên). */
@@ -147,7 +149,9 @@ export function useTicketCategories() {
       const { data, error } = await supabase
         .schema('app')
         .from('ticket_category')
-        .select('code, name, kind, parent_code, ticket_type, default_priority, requires_student')
+        .select(
+          'code, name, kind, parent_code, ticket_type, default_priority, requires_student, nature_code',
+        )
         .eq('is_active', true)
         .order('sort_order')
         .returns<TicketCategory[]>();
@@ -171,7 +175,22 @@ export function updateTicketComplaint(
   return rpc<null>(supabase, 'update_ticket_complaint', { p_id: id, p_data: data });
 }
 
-/** Phân loại lại ticket: đổi loại (kèm nhóm con), đổi nhóm con, đổi mức độ (migration 222). Hạn tính lại ở máy chủ. */
+/** Sửa chung ticket (CSN03, migration 765): chỉ gửi khoá cần đổi; máy chủ kiểm quyền, khoá khi đóng/huỷ, ghi nhật ký. */
+export function updateTicket(
+  supabase: SupabaseClient,
+  id: string,
+  data: Partial<{
+    title: string;
+    description: string;
+    channel_code: string;
+    student_id: string;
+    solution_plan: string;
+  }>,
+) {
+  return rpc<null>(supabase, 'update_ticket', { p_id: id, p_data: data });
+}
+
+/** Phân loại lại ticket: đổi loại (kèm nhóm con, lý do: migration 765), đổi nhóm con, đổi mức độ (migration 222). Hạn tính lại ở máy chủ. */
 export async function reclassifyTicket(
   supabase: SupabaseClient,
   args: {
@@ -179,6 +198,7 @@ export async function reclassifyTicket(
     type?: string;
     category?: string;
     priority?: string;
+    reason?: string;
   },
 ) {
   if (args.type !== undefined && args.category !== undefined) {
@@ -186,6 +206,7 @@ export async function reclassifyTicket(
       p_id: args.id,
       p_type: args.type,
       p_category: args.category,
+      ...(args.reason !== undefined && { p_reason: args.reason }),
     });
   } else if (args.category !== undefined) {
     await rpc<null>(supabase, 'change_ticket_category', {

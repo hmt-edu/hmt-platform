@@ -15,7 +15,11 @@ import { FormDialog } from '../../ui/Dialogs';
 import { Alert, Spinner } from '../../ui/Feedback';
 import { QueryErrorView } from '../../ui/QueryErrorView';
 import { Button } from '../../ui/Button';
-import { INPUT_CLASS, TextAreaField } from '../../ui/Field';
+import { INPUT_CLASS, TEXTAREA_CLASS, TextAreaField } from '../../ui/Field';
+import { Combobox } from '../../ui/Inputs';
+import type { DetailMode } from '../../record/Detail';
+import { useDebounced } from '../../lib/useDebounced';
+import { toPersonOption, usePeople } from './ticketPeople';
 import { OptionalSelect } from '../../ui/OptionalSelect';
 import type { StageStep } from '../../ui/Stage';
 import { useToast } from '../../ui/toastContext';
@@ -40,6 +44,7 @@ import {
   changeTicketStatus,
   escalateTicket,
   reclassifyTicket,
+  updateTicket,
   useTicketCategories,
   useTicketAssignees,
   updateTicketComplaint,
@@ -88,6 +93,17 @@ export function TicketRecordPage() {
   const [assignOpen, setAssignOpen] = useState(false);
   const [team, setTeam] = useState('');
   const [assignee, setAssignee] = useState('');
+  // CSN03: form sửa ticket (nút Sửa → Lưu), migration 765.
+  const [mode, setMode] = useState<DetailMode>('view');
+  const [draft, setDraft] = useState<EditDraft>(EMPTY_EDIT);
+  const [saving, setSaving] = useState(false);
+  const [saveError, setSaveError] = useState<string | null>(null);
+  const [studentQuery, setStudentQuery] = useState('');
+  const studentQ = useDebounced(studentQuery).trim();
+  const students = usePeople('list_students', studentQ, mode === 'edit');
+  const [reclassReason, setReclassReason] = useState('');
+  const [subgroupOpen, setSubgroupOpen] = useState(false);
+  const [subgroup, setSubgroup] = useState('');
 
   const ticket = record.data?.ticket;
   const taskFields = useTaskFields(taskOpen && ticket?.business_type === 'CAP_NHAT_HO_SO');
@@ -120,6 +136,7 @@ export function TicketRecordPage() {
     );
 
   const canEdit = access.can('TICKET', 'SUA');
+  const canCreate = access.can('TICKET', 'TAO');
   const closed = ticket.status_code === 'DA_DONG' || ticket.status_code === 'DA_HUY';
   const refresh = () => queryClient.invalidateQueries({ queryKey: ['ticket-record', id] });
   const needResolution = target === 'DA_XU_LY' && !ticket.resolution;
@@ -220,6 +237,7 @@ export function TicketRecordPage() {
       priority: ticket.priority_code,
     });
     setError(null);
+    setReclassReason('');
     setReclassOpen(true);
   };
 
@@ -230,7 +248,7 @@ export function TicketRecordPage() {
       const typeChanged = reclass.type !== ticket.ticket_type;
       await reclassifyTicket(supabase, {
         id: ticket.id,
-        ...(typeChanged && { type: reclass.type }),
+        ...(typeChanged && { type: reclass.type, reason: reclassReason.trim() }),
         ...((typeChanged || reclass.category !== ticket.category_code) && {
           category: reclass.category,
         }),
@@ -239,6 +257,7 @@ export function TicketRecordPage() {
           reclass.priority !== ticket.priority_code && { priority: reclass.priority }),
       });
       setReclassOpen(false);
+      setReclassReason('');
       toast({ tone: 'success', title: 'Đã cập nhật phân loại ticket.' });
       await refresh();
     } catch (cause) {
@@ -247,6 +266,74 @@ export function TicketRecordPage() {
       setBusy(false);
     }
   };
+
+  const initialDraft = toEditDraft(ticket);
+  const editing = mode === 'edit';
+  const dirty = editing && JSON.stringify(draft) !== JSON.stringify(initialDraft);
+  const setField = <K extends keyof EditDraft>(key: K, value: EditDraft[K]) =>
+    setDraft((d) => ({ ...d, [key]: value }));
+  const studentOptions = [
+    ...(ticket.student_id && ticket.student_name
+      ? [{ value: ticket.student_id, label: ticket.student_name }]
+      : []),
+    ...(students.data?.rows ?? []).map(toPersonOption).filter((o) => o.value !== ticket.student_id),
+  ];
+  const editError =
+    draft.title.trim() === ''
+      ? 'Nhập tiêu đề.'
+      : draft.description.trim() === ''
+        ? 'Nhập mô tả.'
+        : draft.channel === ''
+          ? 'Chọn kênh tiếp nhận.'
+          : null;
+
+  const save = async () => {
+    if (editError) {
+      setSaveError(editError);
+      return;
+    }
+    setSaving(true);
+    setSaveError(null);
+    try {
+      await updateTicket(supabase, ticket.id, editPayload(initialDraft, draft));
+      await refresh();
+      setMode('view');
+      toast({ tone: 'success', title: 'Đã lưu ticket.' });
+    } catch (cause) {
+      // CSN03_loi_luu: giữ nguyên nội dung vừa nhập, báo lỗi trên trang.
+      setSaveError(errorOf(cause).message);
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  const gvSubgroups = (categories.data ?? []).filter(
+    (c) => c.kind === 'SUBGROUP' && c.ticket_type === 'GV',
+  );
+  const groupName = (code: string | null) =>
+    (categories.data ?? []).find((c) => c.code === code)?.name ?? '';
+  const natureName = (code: string | null | undefined) =>
+    code === 'HO_TRO' ? 'Cần hỗ trợ' : code === 'PHAN_ANH' ? 'Phản ánh' : '—';
+  const submitSubgroup = async () => {
+    setBusy(true);
+    setError(null);
+    try {
+      await reclassifyTicket(supabase, { id: ticket.id, category: subgroup });
+      setSubgroupOpen(false);
+      toast({ tone: 'success', title: 'Đã đổi nhóm con.' });
+      await refresh();
+    } catch (cause) {
+      setError(errorOf(cause).message);
+    } finally {
+      setBusy(false);
+    }
+  };
+  const related = ticket.related_ticket ?? null;
+  const createChildUrl = `/crm/ticket/moi?lien-quan=${ticket.id}${
+    ticket.parent_id
+      ? `&phu-huynh=${ticket.parent_id}&ma=${encodeURIComponent(ticket.parent_code ?? '')}`
+      : ''
+  }`;
 
   const nextEscalation =
     ticket.escalation_level === 'QUAN_LY_CO_SO' ? 'Ban giám đốc' : 'Quản lý cơ sở';
@@ -365,12 +452,22 @@ export function TicketRecordPage() {
       <RecordDetail
         kind="Ticket"
         title={ticket.title}
-        mode="view"
+        mode={mode}
+        dirty={dirty}
+        saving={saving}
         readOnly={!canEdit || closed}
-        showEdit={false}
-        onEdit={() => undefined}
-        onSave={() => undefined}
-        onCancel={() => undefined}
+        showEdit={canEdit && !closed}
+        onEdit={() => {
+          setDraft(initialDraft);
+          setSaveError(null);
+          setMode('edit');
+        }}
+        onSave={() => void save()}
+        onCancel={() => {
+          setDraft(initialDraft);
+          setSaveError(null);
+          setMode('view');
+        }}
         onRefresh={() => refresh()}
         headerActions={
           canEdit && !closed ? (
@@ -379,6 +476,17 @@ export function TicketRecordPage() {
                 Giao ticket
               </Button>
               {ticket.ticket_type !== 'GV' && <Button onClick={openReclass}>Phân loại lại</Button>}
+              {ticket.ticket_type === 'GV' && (
+                <Button
+                  onClick={() => {
+                    setSubgroup('');
+                    setError(null);
+                    setSubgroupOpen(true);
+                  }}
+                >
+                  Đổi nhóm con
+                </Button>
+              )}
               {ticket.ticket_type === 'DN' && (
                 <Button
                   onClick={() => {
@@ -444,6 +552,13 @@ export function TicketRecordPage() {
           />
         }
       >
+        {saveError && editing && (
+          <div className="mb-4">
+            <Alert tone="danger">
+              <b>Chưa lưu được ticket.</b> {saveError} Nội dung vừa nhập vẫn còn trên màn hình.
+            </Alert>
+          </div>
+        )}
         {statusBanner(ticket, closeWaitDays, reopenDays) && (
           <div className="mb-4">
             <Alert tone="info">{statusBanner(ticket, closeWaitDays, reopenDays)}</Alert>
@@ -468,11 +583,49 @@ export function TicketRecordPage() {
               mode="view"
               value={TYPE_NAME[ticket.ticket_type]}
             />
-            <DetailField label="Tiêu đề" mode="view" value={ticket.title} />
+            <DetailField
+              label="Tiêu đề"
+              required
+              mode={mode}
+              value={ticket.title}
+              editor={
+                <input
+                  aria-label="Tiêu đề"
+                  value={draft.title}
+                  onChange={(e) => setField('title', e.target.value)}
+                  className={INPUT_CLASS}
+                />
+              }
+            />
             <DetailField
               label="Kênh"
-              mode="view"
+              required
+              mode={mode}
               value={catalogs.name('TICKET_CHANNEL', ticket.channel_code) ?? ticket.channel_code}
+              editor={
+                <OptionalSelect
+                  label="Kênh"
+                  value={draft.channel}
+                  onChange={(v) => setField('channel', v)}
+                  // Kênh hệ thống chỉ do hệ thống ghi (như form tạo): không cho chọn tay, giữ kênh đang có.
+                  options={[
+                    ...catalogs.optionsFor('TICKET_CHANNEL', 'TICKET_TAY'),
+                    ...(catalogs
+                      .optionsFor('TICKET_CHANNEL', 'TICKET_TAY')
+                      .some((o) => o.value === ticket.channel_code)
+                      ? []
+                      : [
+                          {
+                            value: ticket.channel_code,
+                            label:
+                              catalogs.name('TICKET_CHANNEL', ticket.channel_code) ??
+                              ticket.channel_code,
+                          },
+                        ]),
+                  ]}
+                  placeholder="Chọn kênh"
+                />
+              }
             />
             <DetailField
               label="Người gửi"
@@ -495,13 +648,55 @@ export function TicketRecordPage() {
                 value={ticket.nature_code === 'HO_TRO' ? 'Cần hỗ trợ' : 'Phản ánh'}
               />
             )}
-            <DetailField label="Mô tả" mode="view" value={ticket.description} />
+            <DetailField
+              label="Mô tả"
+              required
+              mode={mode}
+              value={ticket.description}
+              editor={
+                <textarea
+                  aria-label="Mô tả"
+                  value={draft.description}
+                  onChange={(e) => setField('description', e.target.value)}
+                  className={TEXTAREA_CLASS}
+                />
+              }
+            />
           </DetailSection>
           <DetailSection title="Liên kết">
-            <DetailField label="Học sinh" mode="view" value={ticket.student_name ?? ''} />
+            <DetailField
+              label="Học sinh"
+              mode={mode}
+              value={ticket.student_name ?? ''}
+              editor={
+                <Combobox
+                  label="Học sinh"
+                  options={studentOptions}
+                  value={draft.studentId ? [draft.studentId] : []}
+                  onChange={(v) => setField('studentId', v[0] ?? '')}
+                  onSearch={setStudentQuery}
+                  loading={students.isFetching}
+                  placeholder="Tìm học sinh theo tên, mã"
+                />
+              }
+            />
             <DetailField label="Lớp" mode="view" value={ticket.class_code ?? ''} />
             <DetailField label="Ghi danh" mode="view" value={ticket.enrollment_code ?? ''} />
-            <DetailField label="Ticket khác" mode="view" value={ticket.related_ticket_code ?? ''} />
+            {!(related && related.ticket_type === 'KN' && ticket.ticket_type === 'DN') && (
+              <DetailField
+                label="Ticket khác"
+                mode="view"
+                value={
+                  related ? (
+                    <FromLink className="text-link underline" to={`/crm/ticket/${related.id}`}>
+                      {related.code}
+                    </FromLink>
+                  ) : (
+                    (ticket.related_ticket_code ?? '')
+                  )
+                }
+              />
+            )}
           </DetailSection>
           <DetailSection title="Xử lý">
             <DetailField
@@ -558,7 +753,39 @@ export function TicketRecordPage() {
                 )
               }
             />
+            <DetailField
+              label="Phương án"
+              mode={mode}
+              value={ticket.solution_plan ?? ''}
+              editor={
+                <textarea
+                  aria-label="Phương án"
+                  value={draft.plan}
+                  onChange={(e) => setField('plan', e.target.value)}
+                  className={TEXTAREA_CLASS}
+                />
+              }
+            />
             <DetailField label="Kết quả" mode="view" value={ticket.resolution ?? ''} />
+            {/* CSN03_de_nghi_con: đề nghị sinh từ khiếu nại hiện khiếu nại gốc và nút mở. */}
+            {related && related.ticket_type === 'KN' && ticket.ticket_type === 'DN' && (
+              <DetailField
+                label="Ticket liên kết"
+                mode="view"
+                value={
+                  <span className="flex flex-wrap items-center gap-2">
+                    <span>
+                      Sinh từ khiếu nại {related.code}
+                      {related.category_name ? ` · ${related.category_name}` : ''} ·{' '}
+                      {statusName(related.status_code)}
+                    </span>
+                    <Button onClick={() => openFrom(`/crm/ticket/${related.id}`)}>
+                      Mở khiếu nại
+                    </Button>
+                  </span>
+                }
+              />
+            )}
             {ticket.cancel_reason && (
               <DetailField label="Lý do huỷ" mode="view" value={ticket.cancel_reason} />
             )}
@@ -626,25 +853,54 @@ export function TicketRecordPage() {
             </DetailSection>
           </div>
         )}
-        {(record.data?.children.length ?? 0) > 0 && (
+        {/* CSN03_khieu_nai_co_con: khiếu nại luôn có mục ticket đề nghị liên quan (bảng 4 cột) và nút tạo đề nghị con. */}
+        {(ticket.ticket_type === 'KN' || (record.data?.children.length ?? 0) > 0) && (
           <div className="mt-6">
             <DetailSection
               title={`Ticket đề nghị liên quan (${record.data?.children.length ?? 0})`}
             >
-              <ul className="flex flex-col gap-1">
-                {record.data?.children.map((c) => (
-                  <li key={c.id}>
-                    <FromLink className="text-link underline" to={`/crm/ticket/${c.id}`}>
-                      {c.code}
-                    </FromLink>{' '}
-                    {c.category_name} · {statusName(c.status_code)} ·{' '}
-                    {c.assignee_name ?? 'Chưa giao'}
-                  </li>
-                ))}
-              </ul>
-              <p className="text-caption text-fg-muted">
-                Đóng khiếu nại không tự đóng ticket con, và ngược lại.
-              </p>
+              {(record.data?.children.length ?? 0) > 0 ? (
+                <>
+                  <table aria-label="Ticket đề nghị liên quan" className="mb-2 w-full text-body">
+                    <thead>
+                      <tr className="text-left text-caption text-fg-muted">
+                        <th className="py-1 pr-3 font-medium">Ticket con</th>
+                        <th className="py-1 pr-3 font-medium">Nhóm con</th>
+                        <th className="py-1 pr-3 font-medium">Trạng thái</th>
+                        <th className="py-1 font-medium">Người phụ trách</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {record.data?.children.map((c) => (
+                        <tr key={c.id} className="border-t border-border">
+                          <td className="py-1 pr-3">
+                            <FromLink className="text-link underline" to={`/crm/ticket/${c.id}`}>
+                              {c.code}
+                            </FromLink>
+                          </td>
+                          <td className="py-1 pr-3">{c.category_name}</td>
+                          <td className="py-1 pr-3">{statusName(c.status_code)}</td>
+                          <td className="py-1">{c.assignee_name ?? 'Chưa giao'}</td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                  <p className="text-caption text-fg-muted">
+                    Đóng khiếu nại không tự đóng ticket con, và ngược lại.
+                  </p>
+                </>
+              ) : (
+                <p className="text-body text-fg-muted">
+                  Chưa có. Cần đổi giáo viên hoặc đổi lớp thì tạo ticket Đề nghị con.
+                </p>
+              )}
+              {ticket.ticket_type === 'KN' && canCreate && !closed && (
+                <Button className="mt-2" onClick={() => openFrom(createChildUrl)}>
+                  {(record.data?.children.length ?? 0) > 0
+                    ? 'Tạo thêm ticket đề nghị'
+                    : 'Tạo ticket đề nghị'}
+                </Button>
+              )}
             </DetailSection>
           </div>
         )}
@@ -782,7 +1038,10 @@ export function TicketRecordPage() {
         title="Phân loại lại ticket"
         subtitle={ticket.code}
         confirmLabel="Lưu"
-        canSubmit={reclass.category !== ''}
+        canSubmit={
+          reclass.category !== '' &&
+          (reclass.type === ticket.ticket_type || reclassReason.trim() !== '')
+        }
         busy={busy}
         error={error}
         onSubmit={() => void submitReclass()}
@@ -830,9 +1089,58 @@ export function TicketRecordPage() {
           options={catalogs.options('TICKET_PRIORITY', ticket.priority_code)}
           placeholder="Chọn mức độ"
         />
+        {reclass.type !== ticket.ticket_type && (
+          <TextAreaField
+            label="Lý do"
+            required
+            help="Bắt buộc khi đổi loại. Ghi vào nhật ký ticket."
+            value={reclassReason}
+            onChange={(e) => setReclassReason(e.target.value)}
+          />
+        )}
         <p className="text-caption text-fg-muted">
           Đổi mức độ hoặc nhóm con thì hạn tính lại từ lúc tạo. Đổi loại đặt lại mức độ theo nhóm
           con mới.
+        </p>
+        {reclass.type !== ticket.ticket_type && (
+          <p className="text-caption text-fg-muted">
+            Mã ticket giữ nguyên (không đổi tiền tố). Báo cáo lọc theo trường Loại, không theo mã.
+            Việc đổi loại và nhóm được ghi vào nhật ký. SLA tính lại theo loại mới.
+          </p>
+        )}
+      </FormDialog>
+      {/* CSN04_doi_nhom_con: ticket giáo viên đổi nhóm con; tính chất đi theo nhóm con. */}
+      <FormDialog
+        open={subgroupOpen}
+        onOpenChange={setSubgroupOpen}
+        title="Đổi nhóm con (Ticket giáo viên)"
+        subtitle={ticket.code}
+        confirmLabel="Đổi nhóm con"
+        cancelLabel="Quay lại"
+        canSubmit={subgroup !== '' && subgroup !== ticket.category_code}
+        busy={busy}
+        error={error}
+        onSubmit={() => void submitSubgroup()}
+      >
+        <OptionalSelect
+          label="Nhóm con mới"
+          value={subgroup}
+          onChange={setSubgroup}
+          options={gvSubgroups.map((c) => ({
+            value: c.code,
+            label: `${groupName(c.parent_code)} · ${c.name}`,
+          }))}
+          placeholder="Chọn nhóm con"
+        />
+        {subgroup !== '' && (
+          <p className="text-body">
+            Tính chất: {natureName(ticket.nature_code)} →{' '}
+            {natureName(gvSubgroups.find((c) => c.code === subgroup)?.nature_code)}
+          </p>
+        )}
+        <p className="text-caption text-fg-muted">
+          Tính chất đổi theo nhóm con, người dùng không chọn tay. Thay đổi ghi vào nhật ký (ai đổi,
+          lúc nào, từ gì sang gì).
         </p>
       </FormDialog>
       <FormDialog
@@ -959,4 +1267,42 @@ export function TicketRecordPage() {
       </FormDialog>
     </>
   );
+}
+
+type EditDraft = {
+  title: string;
+  description: string;
+  channel: string;
+  studentId: string;
+  plan: string;
+};
+const EMPTY_EDIT: EditDraft = { title: '', description: '', channel: '', studentId: '', plan: '' };
+
+function toEditDraft(t: {
+  title: string;
+  description: string;
+  channel_code: string;
+  student_id?: string | null;
+  solution_plan?: string | null;
+}): EditDraft {
+  return {
+    title: t.title,
+    description: t.description,
+    channel: t.channel_code,
+    studentId: t.student_id ?? '',
+    plan: t.solution_plan ?? '',
+  };
+}
+
+/** Chỉ gửi ô đã đổi (app.update_ticket chỉ sửa khoá có trong dữ liệu). */
+function editPayload(before: EditDraft, after: EditDraft) {
+  return {
+    ...(after.title.trim() !== before.title && { title: after.title.trim() }),
+    ...(after.description.trim() !== before.description && {
+      description: after.description.trim(),
+    }),
+    ...(after.channel !== before.channel && { channel_code: after.channel }),
+    ...(after.studentId !== before.studentId && { student_id: after.studentId }),
+    ...(after.plan.trim() !== before.plan && { solution_plan: after.plan.trim() }),
+  };
 }

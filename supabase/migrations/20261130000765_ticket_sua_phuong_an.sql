@@ -10,8 +10,8 @@
 --    Loại, nhóm con, mức độ, đội, người phụ trách đổi bằng hàm riêng (change_ticket_type, change_ticket_category, change_ticket_priority, assign_ticket).
 -- c) app.change_ticket_type nhận thêm lý do (CSN04_doi_loai, «Lý do *»): ghi vào dòng nhật ký đổi loại. app.reclassify_ticket thêm tham số lý do
 --    (mặc định null, các hàm đổi nhóm con, mức độ gọi như cũ). Giao diện bắt buộc lý do; hàm giữ không bắt buộc để lời gọi cũ vẫn chạy.
--- d) app.get_ticket trả thêm: solution_plan, id học sinh, ghi danh (để form sửa điền sẵn; không thêm id phụ huynh vì cổng Giáo viên đọc lại
---    get_ticket qua teacher_ticket_detail, R-GV-13) và «related_ticket» (ticket liên kết:
+-- d) app.get_ticket trả thêm: solution_plan, id học sinh, ghi danh (để form sửa điền sẵn), id và mã phụ huynh (nút «Tạo ticket đề nghị» con
+--    điền sẵn người gửi; null với người chỉ là giáo viên vì cổng Giáo viên đọc lại get_ticket qua teacher_ticket_detail, R-GV-13) và «related_ticket» (ticket liên kết:
 --    với đề nghị sinh từ khiếu nại là khiếu nại gốc, CSN03_de_nghi_con: mã, loại, nhóm con, trạng thái). Đọc ticket liên kết qua
 --    app.ticket_rows_redacted nên RLS ticket_read áp như mọi truy vấn: không thấy thì null.
 -- Không thêm bảng, không thêm chỉ mục (không cần EXPLAIN).
@@ -236,7 +236,7 @@ $$;
 revoke execute on function app.change_ticket_type(uuid, text, text, text) from public, anon;
 grant execute on function app.change_ticket_type(uuid, text, text, text) to authenticated;
 
--- d) get_ticket: chép nguyên bản migration 740, thêm solution_plan, student_id, enrollment_id, related_ticket.
+-- d) get_ticket: chép nguyên bản migration 740, thêm solution_plan, student_id, enrollment_id, parent_id, parent_code (chỉ nhân viên), related_ticket.
 create or replace function app.get_ticket(p_id uuid)
 returns jsonb
 language plpgsql
@@ -270,6 +270,8 @@ begin
       'complaint_date', t.complaint_date, 'customer_wish', pv.customer_wish, 'root_cause', pv.root_cause, 'compensation_note', pv.compensation_note,
       -- Migration 765: form sửa (CSN03) điền sẵn liên kết; phương án chỉ nhân viên (null với người chỉ là giáo viên).
       'student_id', t.student_id, 'enrollment_id', t.enrollment_id,
+      'parent_id', case when not app.ticket_viewer_is_teacher_only() then t.parent_id end,
+      'parent_code', case when not app.ticket_viewer_is_teacher_only() then (select p.code from app.parent p where p.id = t.parent_id) end,
       'solution_plan', app.ticket_solution_plan(t.id),
       'related_ticket', (select jsonb_build_object('id', r.id, 'code', r.code, 'ticket_type', r.ticket_type, 'status_code', r.status_code,
                                                    'category_name', (select c.name from app.ticket_category c where c.code = r.category_code))
