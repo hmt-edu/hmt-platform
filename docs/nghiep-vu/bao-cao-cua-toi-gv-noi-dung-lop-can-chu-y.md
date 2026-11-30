@@ -20,14 +20,14 @@ Bổ sung cho [bao-cao-cua-toi-gv.md](bao-cao-cua-toi-gv.md) (mig 738, 753) và 
 - **Giờ xong nội dung** = lần lưu nội dung đầu tiên (`app.session_content.created_at`; `app.save_session_content` tạo dòng ở lần lưu đầu, lần sau chỉ tăng `version`). Không thêm cột.
 - **Hạn** = giờ kết thúc buổi + `teacher_session_complete_hours` (canvas: «Trong hạn hoàn tất», như khâu nhận xét, R-GV-06).
 - **Áp dụng** như ba khâu của giáo viên ở mig 738: buổi có giờ xong từng việc (Done sau mig 722). Buổi Kiểm tra (`app.session_is_exam`, nội dung Tuỳ chọn) chỉ tính khi đã có nội dung.
-- **Lớp cần chú ý**: Chuyên cần TB dưới `teacher_attention_class_attendance_min` HOẶC Làm BTVN TB dưới `teacher_attention_class_homework_min`. Tỉ lệ tính y như `app.teacher_report_classes` (mig 738) nên khớp bảng Kết quả theo lớp. Lớp chưa có số liệu (tỉ lệ null) không bị gắn. Ngưỡng đọc theo cơ sở của lớp.
+- **Lớp cần chú ý**: Chuyên cần TB dưới `teacher_class_attention_attendance_min` HOẶC Làm BTVN TB dưới `teacher_class_attention_homework_min`. Tỉ lệ tính y như `app.teacher_report_classes` (mig 738) nên khớp bảng Kết quả theo lớp. Lớp chưa có số liệu (tỉ lệ null) không bị gắn. Ngưỡng đọc theo cơ sở của lớp.
 
 ## Tham số (QT-09, nhóm SLA giáo viên)
 
 | Khoá | Mặc định | Ghi chú |
 | --- | --- | --- |
-| `teacher_attention_class_attendance_min` | 85 (%) | **số mặc định Chat đặt 01/12, chưa chốt với anh Trường** |
-| `teacher_attention_class_homework_min` | 70 (%) | **số mặc định Chat đặt 01/12, chưa chốt với anh Trường** |
+| `teacher_class_attention_attendance_min` | 85 (%) | **số mặc định Chat đặt 01/12, chưa chốt với anh Trường** |
+| `teacher_class_attention_homework_min` | 70 (%) | **số mặc định Chat đặt 01/12, chưa chốt với anh Trường** |
 
 Chưa làm: lý do «điểm giảm» trên thẻ lớp (canvas GV2-07_lop_hoc «làm BTVN 78%, điểm giảm») vì luật chưa chốt; Xuất Excel/PDF.
 

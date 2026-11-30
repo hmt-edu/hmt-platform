@@ -210,13 +210,13 @@ select is(pg_temp.x() -> 'attention' -> 'classes',
           jsonb_build_array(jsonb_build_object('class_id', pg_temp.c('p'), 'class_code', (select code from app.class where id = pg_temp.c('p')),
                                                'attendance_rate', 88.9, 'homework_rate', 50.0, 'reasons', jsonb_build_array('BTVN_THAP'))),
           'Lớp cần chú ý: lớp p vì làm BTVN 50% dưới 70%; lớp q chưa có số liệu thì không gắn');
-select pg_temp.sudo($$select pg_temp.set_num('teacher_attention_class_attendance_min', '90')$$);
+select pg_temp.sudo($$select pg_temp.set_num('teacher_class_attention_attendance_min', '90')$$);
 select is(pg_temp.x() -> 'attention' -> 'classes' -> 0 -> 'reasons', '["CHUYEN_CAN_THAP", "BTVN_THAP"]'::jsonb,
           'Lớp cần chú ý: Admin nâng ngưỡng chuyên cần lên 90% thì thêm lý do chuyên cần thấp');
-select pg_temp.sudo($$select pg_temp.set_num('teacher_attention_class_attendance_min', '85')$$);
-select pg_temp.sudo($$select pg_temp.set_num('teacher_attention_class_homework_min', '40')$$);
+select pg_temp.sudo($$select pg_temp.set_num('teacher_class_attention_attendance_min', '85')$$);
+select pg_temp.sudo($$select pg_temp.set_num('teacher_class_attention_homework_min', '40')$$);
 select is(pg_temp.x() -> 'attention' -> 'classes', '[]'::jsonb, 'Lớp cần chú ý: hạ ngưỡng BTVN xuống 40% thì không còn lớp nào');
-select pg_temp.sudo($$select pg_temp.set_num('teacher_attention_class_homework_min', '70')$$);
+select pg_temp.sudo($$select pg_temp.set_num('teacher_class_attention_homework_min', '70')$$);
 select is(pg_temp.x(pg_temp.c('q')) -> 'attention' -> 'classes', '[]'::jsonb, 'Lớp cần chú ý: lọc lớp q thì không có lớp p');
 
 -- ================= R-GV-13 =================
