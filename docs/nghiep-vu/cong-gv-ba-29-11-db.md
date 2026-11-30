@@ -37,6 +37,8 @@ Bảng `app.session_edit_request` (một yêu cầu cho mỗi ticket; mỗi em, 
 
 Ticket vẫn đi luồng 7 bước chung (AS-02): các hàm trên không tự đổi trạng thái ticket; người phụ trách đóng như thường. Ngược lại, ticket chuyển Đã huỷ hoặc Đã đóng thì trigger `ticket_close_edit_request` đóng yêu cầu còn mở (Đã đóng), nhả chỗ cho yêu cầu mới. Mở lại ticket không mở lại yêu cầu: gửi ticket mới.
 
+Màn CRM (C-30-15, không migration): trang Buổi học (BUOI-02) có thẻ «Yêu cầu sửa» khi buổi Done, đọc `app.session_edit_requests`. Điểm danh: người có Điểm danh · Duyệt (Quản lý cơ sở, Admin) bấm «Sửa điểm danh» (hộp BUOI-14 chọn sẵn em, yêu cầu tự chuyển Đã sửa) hoặc «Từ chối» (bắt buộc lý do). Nhận xét: «Duyệt» hoặc «Từ chối» TẠM chỉ hiện cho Admin vì chưa có vai quản lý đào tạo; hàm DB vẫn cho mọi người có Điểm danh · Duyệt (cả Quản lý cơ sở) gọi. Chưa có danh sách yêu cầu toàn cơ sở; giáo viên chưa có đường tạo yêu cầu (form ticket giáo viên đang ẩn hai nhóm con).
+
 Việc tiếp, chưa làm (Ra soát RS-30-01): sửa sau Done chưa đặt lại cờ Đã xuất, Đã gửi PH (cần chốt); quản lý đồng thời là giáo viên của buổi vẫn tự duyệt nhận xét được; `create_ticket`, `change_ticket_category` gọi thẳng chưa kiểm `edit_target`.
 
 Kiểm thử: `supabase/tests/database/726_cong_gv_nhan_xet_lop_xuat_ticket_sua.test.sql`.
