@@ -5,6 +5,16 @@ import { Link } from 'react-router';
 import { Button } from '../../ui/Button';
 import { Tag } from '../../ui/Data';
 import { StateView } from '../../ui/Feedback';
+import { NARROW_TABLE, useMedia } from '../../ui/useMedia';
+import {
+  ClassCards,
+  ExportClassCards,
+  HoursCards,
+  LateCards,
+  PendingExportCards,
+  StageCards,
+  StudentCards,
+} from './reportCards';
 import {
   STAGES,
   dayText,
@@ -96,10 +106,15 @@ function More({ more }: { more: MoreSessions }) {
 }
 
 const openSession = (id: string) => `/gv/buoi/${id}`;
+const STAGE_NOTE =
+  'Tách khâu để thấy khâu nào hay trễ. Dấu Đúng hạn hay Trễ hạn của buổi chỉ tính theo hạn hoàn tất. Xuất báo cáo lớp xem ở tab Xuất báo cáo.';
+const CLASS_NOTE =
+  'Điểm nhận xét TB theo 3 nhóm. Điểm BTVN tính riêng, không gộp vào điểm nhận xét.';
 
 // ---------------------------------------------------------------------------
 // Tab Giờ dạy (GV2-07_gio_day): giờ tính lương chỉ từ buổi Done, theo lớp.
 export function HoursTab({ summary, classes }: { summary: ReportSummary; classes: ReportClass[] }) {
+  const narrow = useMedia(NARROW_TABLE);
   const h = summary.hours;
   return (
     <>
@@ -122,6 +137,8 @@ export function HoursTab({ summary, classes }: { summary: ReportSummary; classes
         <Empty title="Tháng này chưa có buổi Done">
           Buổi chưa Done chưa được tính giờ dạy. Chọn tháng khác ở ô Tháng.
         </Empty>
+      ) : narrow ? (
+        <HoursCards classes={classes} total={h} />
       ) : (
         <TableBox
           title="Giờ dạy theo lớp (buổi Done)"
@@ -170,6 +187,7 @@ export function OnTimeTab({
   sessions: ReportSession[];
   more: MoreSessions;
 }) {
+  const narrow = useMedia(NARROW_TABLE);
   const o = summary.on_time;
   const stamped = o.sessions - o.unstamped;
   const late = lateSessions(sessions);
@@ -190,32 +208,38 @@ export function OnTimeTab({
           <Tile label="Chưa ghi nhận" value={String(o.unstamped)} note="Buổi cũ chưa có dấu hạn" />
         )}
       </Tiles>
-      <TableBox
-        title="Đúng hạn theo từng khâu"
-        note="Tách khâu để thấy khâu nào hay trễ. Dấu Đúng hạn hay Trễ hạn của buổi chỉ tính theo hạn hoàn tất. Xuất báo cáo lớp xem ở tab Xuất báo cáo."
-        head={
-          <>
-            <th className={TH}>Khâu</th>
-            <th className={TH}>Hạn</th>
-            <th className={`${TH} text-right`}>Đúng hạn</th>
-            <th className={`${TH} text-right`}>Tỷ lệ</th>
-          </>
-        }
-      >
-        {STAGES.map((st) => {
-          const r = stageRatio(o.stages[st.key]);
-          return (
-            <tr key={st.key} className="border-t border-border">
-              <td className={TD}>{st.label}</td>
-              <td className={TD}>{st.due}</td>
-              <td className={NUM}>{r.total === 0 ? '—' : `${r.done}/${r.total}`}</td>
-              <td className={NUM}>{pctText(r.rate)}</td>
-            </tr>
-          );
-        })}
-      </TableBox>
+      {narrow ? (
+        <StageCards stages={o.stages} note={STAGE_NOTE} />
+      ) : (
+        <TableBox
+          title="Đúng hạn theo từng khâu"
+          note={STAGE_NOTE}
+          head={
+            <>
+              <th className={TH}>Khâu</th>
+              <th className={TH}>Hạn</th>
+              <th className={`${TH} text-right`}>Đúng hạn</th>
+              <th className={`${TH} text-right`}>Tỷ lệ</th>
+            </>
+          }
+        >
+          {STAGES.map((st) => {
+            const r = stageRatio(o.stages[st.key]);
+            return (
+              <tr key={st.key} className="border-t border-border">
+                <td className={TD}>{st.label}</td>
+                <td className={TD}>{st.due}</td>
+                <td className={NUM}>{r.total === 0 ? '—' : `${r.done}/${r.total}`}</td>
+                <td className={NUM}>{pctText(r.rate)}</td>
+              </tr>
+            );
+          })}
+        </TableBox>
+      )}
       {late.length === 0 && more.left <= 0 ? (
         <Empty title="Tháng này không có buổi trễ hạn" />
+      ) : narrow ? (
+        <LateCards rows={late} />
       ) : (
         <TableBox
           title="Buổi trễ hạn trong tháng"
@@ -257,36 +281,41 @@ export function OnTimeTab({
 // ---------------------------------------------------------------------------
 // Tab Lớp học (GV2-07_lop_hoc): chuyên cần (R-GV-26), BTVN (R-GV-12), điểm nhận xét TB theo 3 nhóm.
 export function ClassesTab({ classes }: { classes: ReportClass[] }) {
+  const narrow = useMedia(NARROW_TABLE);
   if (classes.length === 0) return <Empty title="Tháng này chưa có lớp có buổi Done" />;
   return (
     <>
-      <TableBox
-        title="Kết quả theo lớp"
-        note="Điểm nhận xét TB theo 3 nhóm. Điểm BTVN tính riêng, không gộp vào điểm nhận xét."
-        head={
-          <>
-            <th className={TH}>Lớp</th>
-            <th className={`${TH} text-right`}>Chuyên cần</th>
-            <th className={`${TH} text-right`}>Làm BTVN</th>
-            <th className={`${TH} text-right`}>Điểm BTVN TB</th>
-            <th className={`${TH} text-right`}>Thái độ</th>
-            <th className={`${TH} text-right`}>Tiếp thu</th>
-            <th className={`${TH} text-right`}>Vận dụng</th>
-          </>
-        }
-      >
-        {classes.map((c) => (
-          <tr key={c.class_id} className="border-t border-border">
-            <td className={TD}>{c.class_code}</td>
-            <td className={NUM}>{pctText(c.attendance.rate)}</td>
-            <td className={NUM}>{pctText(c.homework.rate)}</td>
-            <td className={NUM}>{scoreText(c.homework.avg_score)}</td>
-            <td className={NUM}>{scoreText(c.review_avg.THAI_DO)}</td>
-            <td className={NUM}>{scoreText(c.review_avg.TIEP_THU)}</td>
-            <td className={NUM}>{scoreText(c.review_avg.VAN_DUNG)}</td>
-          </tr>
-        ))}
-      </TableBox>
+      {narrow ? (
+        <ClassCards classes={classes} note={CLASS_NOTE} />
+      ) : (
+        <TableBox
+          title="Kết quả theo lớp"
+          note={CLASS_NOTE}
+          head={
+            <>
+              <th className={TH}>Lớp</th>
+              <th className={`${TH} text-right`}>Chuyên cần</th>
+              <th className={`${TH} text-right`}>Làm BTVN</th>
+              <th className={`${TH} text-right`}>Điểm BTVN TB</th>
+              <th className={`${TH} text-right`}>Thái độ</th>
+              <th className={`${TH} text-right`}>Tiếp thu</th>
+              <th className={`${TH} text-right`}>Vận dụng</th>
+            </>
+          }
+        >
+          {classes.map((c) => (
+            <tr key={c.class_id} className="border-t border-border">
+              <td className={TD}>{c.class_code}</td>
+              <td className={NUM}>{pctText(c.attendance.rate)}</td>
+              <td className={NUM}>{pctText(c.homework.rate)}</td>
+              <td className={NUM}>{scoreText(c.homework.avg_score)}</td>
+              <td className={NUM}>{scoreText(c.review_avg.THAI_DO)}</td>
+              <td className={NUM}>{scoreText(c.review_avg.TIEP_THU)}</td>
+              <td className={NUM}>{scoreText(c.review_avg.VAN_DUNG)}</td>
+            </tr>
+          ))}
+        </TableBox>
+      )}
       <p className="text-caption text-fg-muted">
         Chuyên cần tính cả em đi muộn là có mặt; vắng có phép vẫn tính là vắng.
       </p>
@@ -297,10 +326,13 @@ export function ClassesTab({ classes }: { classes: ReportClass[] }) {
 // ---------------------------------------------------------------------------
 // Tab Học sinh (GV2-07_hoc_sinh): học sinh cần chú ý (migration 739, ngưỡng là tham số Admin đặt).
 export function StudentsTab({ students, total }: { students: ReportStudent[]; total: number }) {
+  const narrow = useMedia(NARROW_TABLE);
   return (
     <>
       {students.length === 0 ? (
         <Empty title="Tháng này không có học sinh cần chú ý" />
+      ) : narrow ? (
+        <StudentCards students={students} total={total} />
       ) : (
         <TableBox
           title={`Cần chú ý (${total})`}
@@ -351,6 +383,7 @@ export function ExportTab({
   sessions: ReportSession[];
   more: MoreSessions;
 }) {
+  const narrow = useMedia(NARROW_TABLE);
   const r = summary.class_report;
   const pending = unexportedSessions(sessions);
   return (
@@ -364,63 +397,69 @@ export function ExportTab({
         <Tile label="Buổi chưa xuất báo cáo lớp" value={String(r.sessions - r.exported)} />
         <Tile label="Xuất đúng hạn" value={String(r.exported_on_time)} />
       </Tiles>
-      {classes.length > 0 && (
-        <TableBox
-          title="Xuất báo cáo lớp theo lớp"
-          head={
-            <>
-              <th className={TH}>Lớp</th>
-              <th className={`${TH} text-right`}>Báo cáo lớp đã xuất</th>
-              <th className={TH}>Tình trạng</th>
-            </>
-          }
-        >
-          {classes.map((c) => (
-            <tr key={c.class_id} className="border-t border-border">
-              <td className={TD}>{c.class_code}</td>
-              <td className={NUM}>
-                {c.class_report.exported}/{c.class_report.sessions}
-              </td>
-              <td className={TD}>{exportStatusText(c.class_report)}</td>
-            </tr>
-          ))}
-        </TableBox>
-      )}
-      {pending.length > 0 && (
-        <TableBox
-          title="Buổi chưa xuất báo cáo lớp"
-          head={
-            <>
-              <th className={TH}>Ngày</th>
-              <th className={TH}>Buổi</th>
-              <th className={TH}>Nhãn</th>
-              <th className={TH}>
-                <span className="sr-only">Mở</span>
-              </th>
-            </>
-          }
-        >
-          {pending.map((s) => (
-            <tr key={s.session_id} className="border-t border-border">
-              <td className={TD}>{dayText(s.session_date)}</td>
-              <td className={TD}>{sessionText(s)}</td>
-              <td className={TD}>
-                <Tag tone="warning" icon="warning">
-                  Chưa xuất báo cáo lớp
-                </Tag>
-              </td>
-              <td className={TD}>
-                <Link
-                  to={openSession(s.session_id)}
-                  className="focus-ring text-link hover:underline"
-                >
-                  Mở và xuất
-                </Link>
-              </td>
-            </tr>
-          ))}
-        </TableBox>
-      )}
+      {classes.length > 0 &&
+        (narrow ? (
+          <ExportClassCards classes={classes} />
+        ) : (
+          <TableBox
+            title="Xuất báo cáo lớp theo lớp"
+            head={
+              <>
+                <th className={TH}>Lớp</th>
+                <th className={`${TH} text-right`}>Báo cáo lớp đã xuất</th>
+                <th className={TH}>Tình trạng</th>
+              </>
+            }
+          >
+            {classes.map((c) => (
+              <tr key={c.class_id} className="border-t border-border">
+                <td className={TD}>{c.class_code}</td>
+                <td className={NUM}>
+                  {c.class_report.exported}/{c.class_report.sessions}
+                </td>
+                <td className={TD}>{exportStatusText(c.class_report)}</td>
+              </tr>
+            ))}
+          </TableBox>
+        ))}
+      {pending.length > 0 &&
+        (narrow ? (
+          <PendingExportCards rows={pending} />
+        ) : (
+          <TableBox
+            title="Buổi chưa xuất báo cáo lớp"
+            head={
+              <>
+                <th className={TH}>Ngày</th>
+                <th className={TH}>Buổi</th>
+                <th className={TH}>Nhãn</th>
+                <th className={TH}>
+                  <span className="sr-only">Mở</span>
+                </th>
+              </>
+            }
+          >
+            {pending.map((s) => (
+              <tr key={s.session_id} className="border-t border-border">
+                <td className={TD}>{dayText(s.session_date)}</td>
+                <td className={TD}>{sessionText(s)}</td>
+                <td className={TD}>
+                  <Tag tone="warning" icon="warning">
+                    Chưa xuất báo cáo lớp
+                  </Tag>
+                </td>
+                <td className={TD}>
+                  <Link
+                    to={openSession(s.session_id)}
+                    className="focus-ring text-link hover:underline"
+                  >
+                    Mở và xuất
+                  </Link>
+                </td>
+              </tr>
+            ))}
+          </TableBox>
+        ))}
       <More more={more} />
       <p className="text-caption text-fg-muted">
         Giáo viên là người xuất báo cáo lớp và phiếu từng em. Hệ thống chỉ ghi nhận việc xuất, không

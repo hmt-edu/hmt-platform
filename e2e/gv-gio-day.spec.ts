@@ -41,20 +41,20 @@ test('GV2-07: Báo cáo năm tab; buổi Done trễ 2,5 giờ hiện ở Đúng 
   // Giờ dạy: giờ tính lương chỉ từ buổi Done, bảng theo lớp.
   const hours = page.getByRole('region', { name: 'Tóm tắt giờ dạy' });
   await expect(hours.getByText('Giờ dạy tính lương (Done)', { exact: true })).toBeVisible();
-  await expect(page.getByRole('table', { name: 'Giờ dạy theo lớp (buổi Done)' })).toBeVisible();
+  await expect(page.getByRole('region', { name: 'Giờ dạy theo lớp (buổi Done)' })).toBeVisible();
   await expect(page.getByText(/thù lao và tiền không hiển thị cho giáo viên/)).toBeVisible();
   await expectAccessible(page);
   // Đúng hạn: buổi trễ 2,5 giờ nằm ở bảng buổi trễ, có link mở buổi.
   await tabs.getByRole('tab', { name: 'Đúng hạn', exact: true }).click();
   await expect(page).toHaveURL(/tab=dung-han/);
-  await expect(page.getByRole('table', { name: 'Đúng hạn theo từng khâu' })).toBeVisible();
-  const late = page.getByRole('table', { name: 'Buổi trễ hạn trong tháng' });
+  await expect(page.getByRole('region', { name: 'Đúng hạn theo từng khâu' })).toBeVisible();
+  const late = page.getByRole('region', { name: 'Buổi trễ hạn trong tháng' });
   await expect(late.getByText('Trễ 2 giờ 30').first()).toBeVisible();
   await expect(late.locator(`a[href="/gv/buoi/${seed.chot}"]`)).toBeVisible();
   await expectAccessible(page);
   // Lớp học, Học sinh, Xuất báo cáo mở được, không lỗi.
   await tabs.getByRole('tab', { name: 'Lớp học', exact: true }).click();
-  await expect(page.getByRole('table', { name: 'Kết quả theo lớp' })).toBeVisible();
+  await expect(page.getByRole('region', { name: 'Kết quả theo lớp' })).toBeVisible();
   await tabs.getByRole('tab', { name: 'Học sinh', exact: true }).click();
   await expect(page.getByText(/Ngưỡng «cần chú ý»/)).toBeVisible();
   await tabs.getByRole('tab', { name: 'Xuất báo cáo', exact: true }).click();
