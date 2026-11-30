@@ -18,7 +18,7 @@ function student(name: string, extra: Partial<AttendanceStudent> = {}): Attendan
     is_trial: false,
     teacher_status_code: null,
     teacher_marked_at: null,
-    contact_reason_name: null,
+    ops_status_code: null,
     has_review: false,
     ...extra,
   };
@@ -28,18 +28,6 @@ const row = (name: string) =>
   screen.getByRole('radiogroup', { name: `Trạng thái của ${name}` }).closest('li') as HTMLElement;
 
 describe('SessionStudentTable', () => {
-  it('máy chủ chưa trả ô vận hành thì không có cột Vận hành', () => {
-    render(
-      <SessionStudentTable
-        students={[student('Em A')]}
-        statuses={statuses}
-        draft={{}}
-        onChoose={vi.fn()}
-      />,
-    );
-    expect(screen.queryByText(/Vận hành/)).toBeNull();
-  });
-
   it('chỉ ghi «Lệch» ở dòng vận hành khác giáo viên, tính cả ô đang nháp (R-DD-05)', () => {
     render(
       <SessionStudentTable

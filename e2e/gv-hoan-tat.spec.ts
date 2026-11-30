@@ -1,4 +1,4 @@
-// GV-09: hộp «Hoàn tất buổi» ở GV-04. Dữ liệu giả dựng bằng SQL rồi dọn sau bài: một lớp, một buổi hôm nay Đã chốt, ba em, một em chưa điểm danh.
+// GV-09: hộp «Hoàn tất buổi» ở GV-04. Dữ liệu giả dựng bằng SQL rồi dọn sau bài: một lớp, một buổi hôm qua Đã chốt, ba em, một em chưa điểm danh.
 // Thiếu điểm danh 1 em → hộp liệt kê em đó, nút Hoàn tất khoá. Đủ việc → hiện dấu Đúng hạn / Trễ hạn (hai ca dùng phản hồi session_overview đã sửa,
 // vì «đủ hết» cần cả chấm nhận xét; hạn là hạn thật của máy chủ). Màn không đổi tình trạng buổi (R-GV-08).
 import { expect, test, type Page } from '@playwright/test';
@@ -64,7 +64,7 @@ test.beforeAll(async ({}, testInfo) => {
     session = (
       await db.query<{ id: string }>(
         `insert into app.class_session (class_id, branch_id, session_no, session_date, start_time, end_time, teacher_id, status_code)
-         values ($1, $2, 1, (now() at time zone 'Asia/Ho_Chi_Minh')::date, '18:00', '19:30', $3, 'DA_CHOT') returning id`,
+         values ($1, $2, 1, (now() at time zone 'Asia/Ho_Chi_Minh')::date - 1, '18:00', '19:30', $3, 'DA_CHOT') returning id`,
         [cls, branch, teacher],
       )
     ).rows[0]!.id;
@@ -133,7 +133,7 @@ test('GV-09: thiếu điểm danh 1 em: hộp liệt kê em đó, Hoàn tất kh
 }) => {
   await loginStaffUntil(page, 'gv.cs5', /\/gv$/);
   await page.goto(`/gv/buoi/${session}`);
-  await page.getByRole('button', { name: 'Hoàn tất', exact: true }).click();
+  await page.getByRole('button', { name: 'Kiểm và hoàn tất' }).click();
   const dialog = page.getByRole('dialog', { name: 'Hoàn tất buổi' });
   await expect(dialog).toBeVisible();
   await expectAccessible(page);
@@ -165,7 +165,7 @@ test('GV-09: đủ việc trước hạn: hiện Đúng hạn', async ({ page })
   await overviewComplete(page, new Date(Date.now() + 5 * 3_600_000).toISOString());
   await loginStaffUntil(page, 'gv.cs5', /\/gv$/);
   await page.goto(`/gv/buoi/${session}`);
-  await page.getByRole('button', { name: 'Hoàn tất', exact: true }).click();
+  await page.getByRole('button', { name: 'Kiểm và hoàn tất' }).click();
   const stamp = page.getByTestId('gv09-stamp');
   await expect(stamp).toHaveText('Đúng hạn');
   await expect(page.getByRole('link', { name: 'Hoàn tất', exact: true })).toBeVisible();
@@ -177,6 +177,27 @@ test('GV-09: đủ việc sau hạn: hiện Trễ hạn (3 giờ 1 phút làm tr
   await overviewComplete(page, new Date(Date.now() - (3 * 3_600_000 + 60_000)).toISOString());
   await loginStaffUntil(page, 'gv.cs5', /\/gv$/);
   await page.goto(`/gv/buoi/${session}`);
-  await page.getByRole('button', { name: 'Hoàn tất', exact: true }).click();
+  await page.getByRole('button', { name: 'Kiểm và hoàn tất' }).click();
   await expect(page.getByTestId('gv09-stamp')).toHaveText('Trễ hạn 4 giờ');
+});
+
+test('GV2-01: màn Buổi dạy có thẻ tiến độ, dải Còn thiếu, cột Vận hành; điểm danh bấm Lưu mới ghi', async ({
+  page,
+}) => {
+  await loginStaffUntil(page, 'gv.cs5', /\/gv$/);
+  await page.goto(`/gv/buoi/${session}`);
+  const cards = page.getByRole('list', { name: 'Tiến độ buổi dạy' }).getByRole('listitem');
+  await expect(cards.filter({ hasText: 'Điểm danh' })).toContainText('2/3');
+  await expect(page.getByText(/Còn thiếu: điểm danh 1 em/)).toBeVisible();
+  const chi = page.getByRole('radiogroup', { name: 'Trạng thái của Em giả E2E Chi' });
+  const present = chi.getByRole('radio', { name: 'Có mặt' });
+  await expect(present).not.toBeChecked();
+  await expectAccessible(page);
+  await page.getByRole('button', { name: 'Cả lớp có mặt' }).click();
+  await expect(present).toBeChecked();
+  await page.getByRole('button', { name: 'Lưu', exact: true }).click();
+  await expect(page.getByText('Đã lưu điểm danh').first()).toBeVisible();
+  await page.reload();
+  await expect(present).toBeChecked();
+  await expect(cards.filter({ hasText: 'Điểm danh' })).toContainText('3/3');
 });
