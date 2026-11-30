@@ -75,6 +75,7 @@ export function useRefreshSessions() {
         'session-pending',
         'session-pending-groups',
         'session-absent-groups',
+        'session-edit-requests',
       ].map((key) => client.invalidateQueries({ queryKey: [key] })),
     );
   }, [client]);
@@ -346,6 +347,45 @@ export function useProxyAttendance(sessionId: string) {
         p_kind: 'DIEM_DANH',
         p_payload: { entries: a.entries },
         p_reason: a.reason,
+      }),
+    onSuccess: () => refresh(),
+  });
+}
+
+/** Một yêu cầu sửa sau Done của buổi (app.session_edit_requests, mig 729). */
+export type SessionEditRequest = {
+  ticket_id: string;
+  ticket_code: string;
+  student_id: string;
+  target: 'NHAN_XET' | 'DIEM_DANH';
+  status_code: 'CHO_DUYET' | 'DA_DUYET' | 'TU_CHOI' | 'DA_SUA' | 'DA_DONG';
+  decision_note: string | null;
+  created_at: string;
+};
+
+/** Yêu cầu sửa sau Done của MỘT buổi (R-GV-23, X1): ai xem được buổi thì đọc được. Chỉ gọi khi buổi Done. */
+export function useSessionEditRequests(sessionId: string, enabled: boolean) {
+  const supabase = useDb();
+  return useQuery({
+    queryKey: ['session-edit-requests', sessionId],
+    enabled,
+    retry: false,
+    queryFn: () =>
+      rpc<SessionEditRequest[]>(supabase, 'session_edit_requests', { p_session_id: sessionId }),
+  });
+}
+
+export type DecideArgs = { ticketId: string; approve: boolean; note: string | null };
+/** Duyệt hoặc từ chối yêu cầu sửa (app.decide_session_edit_request): Điểm danh · Duyệt ở cơ sở của buổi; từ chối bắt buộc lý do; điểm danh chỉ từ chối. */
+export function useDecideEditRequest() {
+  const supabase = useDb();
+  const refresh = useRefreshSessions();
+  return useMutation({
+    mutationFn: (a: DecideArgs) =>
+      rpc<string>(supabase, 'decide_session_edit_request', {
+        p_ticket_id: a.ticketId,
+        p_approve: a.approve,
+        p_note: a.note,
       }),
     onSuccess: () => refresh(),
   });

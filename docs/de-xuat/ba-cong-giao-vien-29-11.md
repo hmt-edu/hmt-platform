@@ -56,7 +56,7 @@ Luật đang có: R-GV-05 (hạn = kết thúc + 8 giờ, đóng dấu Đúng/Tr
 | Nhận xét 9 tiêu chí | trong hạn hoàn tất | 2 giờ trước hạn | Trễ hạn + báo quản lý cơ sở | hạn có sẵn, nhắc mới |
 | Chấm BTVN buổi trước | trong hạn hoàn tất của buổi kế (R-GV-10) | 2 giờ trước hạn | Trễ hạn | Có sẵn |
 | Cập nhật bài Nộp sau | trước hạn hoàn tất của buổi kế tiếp | trên Trang chủ | nhãn "BTVN treo", không chặn Done | Mới |
-| Xuất báo cáo lớp | 12 giờ sau giờ kết thúc, tính theo cờ buổi (30/11 anh chốt) | khi buổi vừa Done | chưa xuất thì nhãn "Chưa gửi PH"; CSKH thấy | Mới |
+| Xuất báo cáo lớp | 12 giờ sau giờ kết thúc, tính theo cờ buổi (30/11 anh chốt) | khi buổi vừa Done | chưa xuất thì nhãn "Chưa xuất báo cáo lớp"; CSKH thấy | Mới |
 Đo: vẫn MỘT dấu Đúng/Trễ hạn mỗi buổi; thêm ghi giờ xong từng việc (điểm danh, nhận xét, BTVN, xuất báo cáo lớp) để báo cáo tháng tách khâu.
 Tham số mới (QT-09): `teacher_attendance_due_minutes` 15, `teacher_attendance_remind_minutes` 10, `teacher_complete_remind_hours` 2, `teacher_parent_send_due_hours` 12, `teacher_late_homework_due` (buổi kế). Giữ `teacher_session_complete_hours` 8. Buổi Done giữ hạn đã chụp; đổi tham số không tính lại buổi cũ.
 
@@ -70,7 +70,7 @@ Thanh trên: tìm nhanh (lớp, học sinh, buổi), chuông, ảnh đại diệ
 Laptop: cột trái 2/3 (buổi hôm nay, việc cần làm), cột phải 1/3 (tuần này, học sinh cần chú ý, yêu cầu, thông báo).
 - Buổi tiếp theo: "Toán K08 · Buổi 2" + mã lớp nhỏ; giờ, phòng, sĩ số, đếm ngược, tiến độ, nút chính "Vào buổi".
 - Hôm nay: các buổi trong ngày kèm trạng thái + nhãn.
-- Việc cần làm: số đếm theo loại (chưa điểm danh, còn thiếu nhận xét, BTVN chưa chấm, BTVN treo, "Chưa gửi PH" theo cờ buổi (30/11 anh chốt), lệch điểm danh, quá hạn; quá hạn xếp đầu) → Lịch dạy danh sách lọc sẵn.
+- Việc cần làm: số đếm theo loại (chưa điểm danh, còn thiếu nhận xét, BTVN chưa chấm, BTVN treo, "Chưa xuất báo cáo lớp" theo cờ buổi (30/11 anh chốt), lệch điểm danh, quá hạn; quá hạn xếp đầu) → Lịch dạy danh sách lọc sẵn.
 - Tuần này: buổi đã dạy/tổng, giờ dạy, tỷ lệ đúng hạn → Báo cáo.
 - Học sinh cần chú ý: vắng 2 buổi liên tiếp; Không làm BTVN 2 lần; điểm nhận xét TB giảm ≥ 1 mức so 4 buổi trước; tối đa 5 em + "Xem tất cả"; nút "Nhờ CSKH liên hệ". Ngưỡng là tham số.
 - Yêu cầu của tôi; Thông báo cơ sở (vận hành đăng từ CRM).
@@ -81,7 +81,7 @@ Ba kiểu, chung thanh lọc với CRM (khuôn K03); mặc định kiểu Lịch
 - Lịch: ngày/tuần/tháng; ô ghi giờ, tên lớp dễ đọc, phòng; viền trái theo màu nhãn; tháng quá 3 buổi hiện "+2 buổi".
 - Danh sách: bảng, cột tuỳ chọn.
 - Kanban: cột theo TRẠNG THÁI: Nháp · Đã chốt · Done · Huỷ (thu gọn). Không kéo thả (R-GV-08). Trong Đã chốt xếp Quá hạn → Còn thiếu → Đang diễn ra → Sắp tới. Thẻ có dòng "ĐD ✓ · ND ✓ · NX 6/8 · BTVN –".
-- Tìm: tên/mã lớp, tên học sinh. Lọc: ngày, lớp, môn, khối, cơ sở, phòng, loại buổi (Chính, Củng cố, Bổ trợ, Học bù, Kiểm tra), trạng thái, nhãn, vai của tôi. Nhóm: ngày, lớp, trạng thái, nhãn, loại buổi. Cột: Ngày, Giờ, Lớp, Buổi số, Loại, Phòng, Sĩ số, Có mặt, Nhận xét x/y, BTVN đã chấm x/y, Báo cáo lớp (Đã xuất lúc … / Chưa xuất · hạn …; 30/11 anh chốt), Hạn hoàn tất, Trạng thái, Nhãn. Góc nhìn lưu sẵn: "Tuần này", "Việc còn nợ", "Chưa gửi PH"; GV tự lưu thêm. Lọc nâng cao gập mặc định; quay lại từ Buổi dạy giữ kiểu xem, bộ lọc, vị trí cuộn.
+- Tìm: tên/mã lớp, tên học sinh. Lọc: ngày, lớp, môn, khối, cơ sở, phòng, loại buổi (Chính, Củng cố, Bổ trợ, Học bù, Kiểm tra), trạng thái, nhãn, vai của tôi. Nhóm: ngày, lớp, trạng thái, nhãn, loại buổi. Cột: Ngày, Giờ, Lớp, Buổi số, Loại, Phòng, Sĩ số, Có mặt, Nhận xét x/y, BTVN đã chấm x/y, Báo cáo lớp (Đã xuất lúc … / Chưa xuất · hạn …; 30/11 anh chốt), Hạn hoàn tất, Trạng thái, Nhãn. Góc nhìn lưu sẵn: "Tuần này", "Việc còn nợ", "Chưa xuất báo cáo lớp"; GV tự lưu thêm. Lọc nâng cao gập mặc định; quay lại từ Buổi dạy giữ kiểu xem, bộ lọc, vị trí cuộn.
 - Bấm buổi → Buổi dạy cùng tab; laptop có xem nhanh khi rê chuột.
 
 ## 7. Màn Buổi dạy
@@ -101,6 +101,7 @@ Chi tiết lớp cùng khung với Chi tiết lớp CRM.
 - Danh sách: bảng/thẻ; cột Tên, Mã, Môn, Khối, Cơ sở, Lịch cố định (tách dòng "T2 19:45–21:15"), Buổi x/y, Sĩ số, Chuyên cần, Vai của tôi, Trạng thái lớp; mặc định ẩn lớp đã kết thúc.
 - Chi tiết: đầu trang (tên, mã, môn, khối, cơ sở, phòng, lịch, giáo trình, "Buổi 8/30", GV, trợ giảng, nút "Tạo yêu cầu"); smart button Buổi học (→ Lịch dạy danh sách lọc lớp, tương lai/đã qua tách nhóm, tương lai không nhãn) · Học sinh (tên, chuyên cần, tỷ lệ làm BTVN, điểm BTVN TB, điểm NX TB, xu hướng ↑↓→) · BTVN (theo buổi, tỷ lệ, TB, số Nộp sau treo; R-GV-12) · Nhận xét (đường điểm 3 nhóm cả lớp) · Yêu cầu (ticket gắn lớp, AS-09).
 - Hồ sơ học sinh rút gọn: chuyên cần, radar + đường điểm 9 tiêu chí, BTVN, lời nhắn đã gửi; nút "Nhờ CSKH liên hệ", "Tạo yêu cầu về em này".
+  - 30/11 anh chốt: có thứ hạng bài kiểm tra trong lớp (cột Xếp hạng, thẻ Xếp hạng bài gần nhất), không thấy tên em khác (R-GV-13); chuyên cần theo R-GV-26. Giao Code **hai đợt**: đợt 1 Tổng quan, Chuyên cần, Lời nhắn; đợt 2 Nhận xét, BTVN, Bài kiểm tra.
 - GV KHÔNG thấy: học phí, công nợ, giờ còn, SĐT/thông tin PH, lịch sử bán hàng, ghi chú nội bộ CSKH.
 
 ## 9. Hỗ trợ = Ticket giáo viên (lõi Aftersale, R-V2-23, AS-05)
@@ -111,10 +112,10 @@ Chi tiết lớp cùng khung với Chi tiết lớp CRM.
 - Tài liệu: Hướng dẫn nhận xét, Bộ tiêu chí (mô tả 5 mức theo môn), Nội quy SLA, FAQ.
 
 ## 10. Báo cáo (chỉ của mình; tổng hợp vẫn Looker Studio, R-BC-01)
-Giờ dạy (R-GV-14; gồm cả buổi Kiểm tra, tính như buổi thường, 30/11 anh chốt) · Đúng hạn (số buổi đúng/trễ, giờ trễ, tách khâu) · Lớp học (chuyên cần; tỷ lệ làm BTVN + điểm BTVN TB riêng, R-GV-12; điểm NX TB 3 nhóm) · Học sinh (tiến bộ, cần chú ý) · Xuất báo cáo lớp (tỷ lệ buổi đã xuất; 30/11 anh chốt). Lọc tháng, lớp, môn; xuất Excel/PDF.
+Giờ dạy (R-GV-14; gồm cả buổi Kiểm tra, tính như buổi thường, 30/11 anh chốt) · Đúng hạn (số buổi đúng/trễ, giờ trễ, tách khâu) · Lớp học (chuyên cần; tỷ lệ làm BTVN + điểm BTVN TB riêng, R-GV-12; điểm NX TB 3 nhóm) · Học sinh (tiến bộ, cần chú ý) · Xuất báo cáo lớp (tỷ lệ buổi đã xuất; tên tab là «Xuất báo cáo», không dùng «Xuất PH»; 30/11 anh chốt). Lọc tháng, lớp, môn; xuất Excel/PDF.
 
 ## 11. Đồng bộ CRM
-Cùng bản ghi, không có bước đồng bộ. Thêm phía CRM: Chi tiết buổi học → smart button "Nhận xét buổi (6/8)" mở màn Buổi dạy chỉ đọc, xuất được phiếu · Danh sách buổi học → cột Nhãn (cùng hàm), cột «Báo cáo lớp», giá trị Đã xuất / Chưa xuất (30/11), lọc theo nhãn · Hồ sơ 360° → tab Học tập (đường điểm, BTVN, lời nhắn) · Ticket GV vào hàng đợi Aftersale · Việc của tôi → quá hạn (R-GIO-10), lệch điểm danh (R-DD-06), "Chưa gửi PH" (buổi chưa xuất báo cáo lớp quá 12 giờ sau giờ kết thúc).
+Cùng bản ghi, không có bước đồng bộ. Thêm phía CRM: Chi tiết buổi học → smart button "Nhận xét buổi (6/8)" mở màn Buổi dạy chỉ đọc, xuất được phiếu · Danh sách buổi học → cột Nhãn (cùng hàm), cột «Báo cáo lớp», giá trị Đã xuất / Chưa xuất (30/11), lọc theo nhãn · Hồ sơ 360° → tab Học tập (đường điểm, BTVN, lời nhắn) · Ticket GV vào hàng đợi Aftersale · Việc của tôi → quá hạn (R-GIO-10), lệch điểm danh (R-DD-06), "Chưa xuất báo cáo lớp" (buổi chưa xuất báo cáo lớp quá 12 giờ sau giờ kết thúc).
 Luật ghi: CSKH không sửa nhận xét (gửi ticket cho GV); CSKH xuất thay được, cờ (buổi và từng em) ghi tên người xuất; điểm danh hai cột (R-DD-02..06); nhập thay R-GIO-11 hiện "Nhập thay bởi [tên]"; mọi sửa sau Done ghi nhật ký (ai, lúc nào, cũ/mới, lý do).
 
 ## 12. Quyền

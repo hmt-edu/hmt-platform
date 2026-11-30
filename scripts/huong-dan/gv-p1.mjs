@@ -166,12 +166,15 @@ try {
         loc: (p) => p.getByText('Chấm BTVN buổi trước'),
       });
     if (co('GV7')) {
-      await chup(browser, 'GV7', '01', { route: buoi, loc: (p) => p.getByText('Kiểm còn thiếu') });
+      await chup(browser, 'GV7', '01', {
+        route: buoi,
+        loc: (p) => p.getByText(/Còn thiếu:/).first(),
+      });
       await chup(browser, 'GV7', '02', {
         route: buoi,
         truoc: async (p) => {
           await p
-            .getByRole('button', { name: 'Hoàn tất', exact: true })
+            .getByRole('button', { name: 'Kiểm và hoàn tất' })
             .first()
             .click()
             .catch(() => {});

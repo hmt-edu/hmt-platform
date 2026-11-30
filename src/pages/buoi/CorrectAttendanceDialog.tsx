@@ -18,29 +18,41 @@ export function CorrectAttendanceDialog({
   students,
   open,
   onClose,
+  initialStudentId = '',
 }: {
   sessionId: string;
   students: Student[];
   open: boolean;
   onClose: () => void;
+  /** Em chọn sẵn khi mở từ một yêu cầu sửa của giáo viên (C-30-15). */
+  initialStudentId?: string | undefined;
 }) {
   // Khoá theo lần mở để dựng lại trạng thái nhập, không dùng effect.
-  return open ? <Body sessionId={sessionId} students={students} onClose={onClose} /> : null;
+  return open ? (
+    <Body
+      sessionId={sessionId}
+      students={students}
+      onClose={onClose}
+      initialStudentId={initialStudentId}
+    />
+  ) : null;
 }
 
 function Body({
   sessionId,
   students,
   onClose,
+  initialStudentId,
 }: {
   sessionId: string;
   students: Student[];
   onClose: () => void;
+  initialStudentId: string;
 }) {
   const toast = useToast();
   const catalogs = useLeadCatalogs();
   const correct = useCorrectAttendance(sessionId);
-  const [studentId, setStudentId] = useState('');
+  const [studentId, setStudentId] = useState(initialStudentId);
   const [status, setStatus] = useState('');
   const [reason, setReason] = useState('');
   const [note, setNote] = useState('');

@@ -194,7 +194,8 @@ select is((select string_agg(key || '=' || value || '|' || module, ',' order by 
   ('teacher_attendance_due_minutes', 'teacher_attendance_remind_minutes', 'teacher_complete_remind_hours', 'teacher_parent_send_due_hours', 'teacher_late_homework_due')),
   'teacher_attendance_due_minutes=15|SLA_GIAO_VIEN,teacher_attendance_remind_minutes=10|SLA_GIAO_VIEN,teacher_complete_remind_hours=2|SLA_GIAO_VIEN,teacher_late_homework_due=1|SLA_GIAO_VIEN,teacher_parent_send_due_hours=12|SLA_GIAO_VIEN',
   'SLA: năm tham số mới có giá trị mặc định theo BA, nhóm SLA giáo viên');
-select is((select count(*)::integer from app.setting_def where module = 'SLA_GIAO_VIEN' and min_value is not null and max_value is not null and allow_branch_override), 5,
+-- Đếm tham số THIẾU min, max hoặc ghi đè (không đếm tổng: nhóm SLA giáo viên còn thêm tham số ở migration sau, vd 739).
+select is((select count(*)::integer from app.setting_def where module = 'SLA_GIAO_VIEN' and (min_value is null or max_value is null or not allow_branch_override)), 0,
   'SLA: tham số có min, max và cho ghi đè theo cơ sở');
 select pg_temp.claims(pg_temp.uid('admin'), 'aal2');
 select is(pg_temp.err($$select app.set_setting('teacher_attendance_due_minutes', '999', null)$$) is not null, true, 'SLA chặn: giá trị ngoài khoảng min/max');
@@ -243,6 +244,7 @@ select pg_temp.vhall(1, 'CO_MAT');
 select is((select status_code from app.class_session where id = pg_temp.s('p', 1)), 'DONE', 'Buổi 1 Done sau khi hai cột khớp');
 select is(pg_temp.codes(pg_temp.s('p', 1)), 'CHUA_GUI_PH,TRE_HAN', 'Nhãn Done: Trễ hạn, Chưa gửi PH (quá hạn gửi mà buổi chưa xuất báo cáo lớp)');
 select ok(pg_temp.ltext(pg_temp.s('p', 1), 'TRE_HAN') ~ '^Trễ hạn [0-9.]+h$', 'Nhãn «Trễ hạn Xh»: ghi số giờ trễ');
+select is(pg_temp.ltext(pg_temp.s('p', 1), 'CHUA_GUI_PH'), 'Chưa xuất báo cáo lớp', 'Nhãn hạn báo cáo lớp ghi «Chưa xuất báo cáo lớp» (B-30-07, R-GV-16)');
 select is(pg_temp.codes(pg_temp.s('p', 1), '{"completion_late": false}'), 'CHUA_GUI_PH,DUNG_HAN', 'Nhãn «Đúng hạn»: dấu đúng hạn');
 select is(pg_temp.codes(pg_temp.s('p', 1), '{"completion_stamped_at": null, "done_missing_review": true}'), 'CHUA_GUI_PH,THIEU_NHAN_XET',
   'Nhãn «Thiếu nhận xét»: Done hàng loạt còn thiếu (R-GIO-12); Done chưa có dấu thì không Đúng/Trễ');
@@ -288,6 +290,104 @@ select pg_temp.claims(pg_temp.uid('bm5'), 'aal1');
 select is((app.session_list(jsonb_build_object('class_id', pg_temp.c('p'), 'labels', jsonb_build_array('TRE_HAN'))) ->> 'total')::integer, 0,
   'session_list chặn: quản lý cơ sở khác không thấy (phạm vi cơ sở)');
 select is(pg_temp.err($$select app.session_labels(null::app.class_session)$$), '42501', 'session_labels chặn: không gọi thẳng từ trình duyệt');
+
+-- ========== B-30-05 (migration 736–737): «BTVN treo» và «ai cần nhắc» (R-GV-16, R-GV-11) ==========
+reset role;
+-- Hàm bọc quyền chủ: gọi hàm nội bộ với buổi thật (có thể giả lập vài trường).
+create function pg_temp.late(p_id uuid) returns integer language sql stable security definer as $$
+  select app.late_homework_overdue(s) from app.class_session s where s.id = p_id $$;
+create function pg_temp.rem(p_id uuid, p_over jsonb default '{}') returns jsonb language sql stable security definer as $$
+  select app.session_reminders(jsonb_populate_record(s, p_over)) from app.class_session s where s.id = p_id $$;
+create function pg_temp.remkinds(p_id uuid, p_over jsonb default '{}') returns text language sql stable as $$
+  select coalesce(string_agg((x ->> 'kind') || ':' || (x ->> 'overdue'), ',' order by x ->> 'kind'), '') from jsonb_array_elements(pg_temp.rem(p_id, p_over)) x $$;
+-- Người đăng nhập không có vai trò nào (không có quyền ATTENDANCE·XEM).
+create function pg_temp.nobody() returns void language sql as $$
+  select set_config('request.jwt.claims', jsonb_build_object('sub', gen_random_uuid(), 'role', 'authenticated', 'aal', 'aal1')::text, true) $$;
+-- Việc nhắc của một người trong danh sách teacher_reminders: «mã việc:quá hạn» của buổi.
+create function pg_temp.mine(p_teacher uuid, p_session uuid) returns text language sql as $$
+  select coalesce(string_agg((i ->> 'kind') || ':' || (i ->> 'overdue'), ',' order by i ->> 'kind'), '')
+    from jsonb_array_elements(app.teacher_reminders()) g, jsonb_array_elements(g -> 'items') i
+   where (g ->> 'teacher_id')::uuid = p_teacher and (i ->> 'session_id')::uuid = p_session $$;
+grant execute on all functions in schema pg_temp to public;
+set local role authenticated;
+
+-- (a) BTVN treo: bài Nộp sau chấm ở buổi 3 (Đã chốt), giao ở buổi 2; buổi kế (buổi 4) đã qua hạn hoàn tất.
+-- Buổi 4 đã qua giờ: chốt (như tự chốt) để có danh sách học sinh.
+select pg_temp.claims(pg_temp.uid('cskh1'), 'aal1');
+select app.close_session(pg_temp.s('p', 4));
+select pg_temp.sudo($$insert into app.homework_result (session_id, branch_id, student_id, status_code, graded_session_id)
+  select pg_temp.s('p', 2), pg_temp.cs('CS1'), a.student_id, 'NOP_SAU', pg_temp.s('p', 3)
+    from app.session_attendance a where a.session_id = pg_temp.s('p', 3) and a.is_active order by a.student_id limit 1
+  on conflict (session_id, student_id) do update set status_code = 'NOP_SAU', score = null, graded_session_id = excluded.graded_session_id$$);
+select is(pg_temp.late(pg_temp.s('p', 3)), 1, 'BTVN treo: bài Nộp sau quá hạn hoàn tất của buổi kế tiếp (teacher_late_homework_due = 1)');
+select pg_temp.claims(pg_temp.uid('bm1'), 'aal1');
+select is((select l ->> 'text' from jsonb_array_elements(app.session_list(jsonb_build_object('class_id', pg_temp.c('p'), 'labels', jsonb_build_array('BTVN_TREO'))) -> 'rows' -> 0 -> 'labels') l
+            where l ->> 'code' = 'BTVN_TREO'), 'BTVN treo 1 bài', 'Nhãn «BTVN treo n bài» ở danh sách buổi, lọc được theo nhãn');
+select is(pg_temp.late(pg_temp.s('p', 4)), 0, 'BTVN treo chặn: buổi không có bài Nộp sau chấm ở buổi đó');
+select pg_temp.sudo($$update app.setting_def set value = '5' where key = 'teacher_late_homework_due'$$);
+select is(pg_temp.late(pg_temp.s('p', 3)), 0, 'BTVN treo chặn: lớp chưa có buổi thứ teacher_late_homework_due sau buổi chấm thì chưa treo');
+select pg_temp.sudo($$update app.setting_def set value = '2' where key = 'teacher_late_homework_due'$$);
+select pg_temp.sudo($$insert into app.homework_result (session_id, branch_id, student_id, status_code, graded_session_id)
+  select pg_temp.s('p', 1), pg_temp.cs('CS1'), hr.student_id, 'NOP_SAU', pg_temp.s('p', 2)
+    from app.homework_result hr where hr.graded_session_id = pg_temp.s('p', 3) and hr.status_code = 'NOP_SAU'
+  on conflict (session_id, student_id) do update set status_code = 'NOP_SAU', score = null, graded_session_id = excluded.graded_session_id$$);
+select is(pg_temp.late(pg_temp.s('p', 2)), 1, 'BTVN treo: teacher_late_homework_due = 2 và lớp đủ buổi thì tính hạn ở buổi thứ hai sau buổi chấm');
+select is(pg_temp.late(pg_temp.s('p', 3)), 0, 'BTVN treo chặn: teacher_late_homework_due = 2 mà lớp chưa có buổi thứ hai sau buổi chấm');
+select pg_temp.sudo($$update app.homework_result set status_code = 'DA_CHAM', score = 4 where graded_session_id = pg_temp.s('p', 2) and status_code = 'NOP_SAU'$$);
+select pg_temp.sudo($$update app.setting_def set value = '1' where key = 'teacher_late_homework_due'$$);
+select pg_temp.sudo($$update app.session_attendance set is_active = false
+  where session_id in (pg_temp.s('p', 4)) and student_id in (select student_id from app.homework_result where graded_session_id = pg_temp.s('p', 3) and status_code = 'NOP_SAU')$$);
+select is(pg_temp.late(pg_temp.s('p', 3)), 0, 'BTVN treo chặn: em không còn trong lớp ở buổi sau (nghỉ, chuyển lớp) thì không treo');
+select pg_temp.sudo($$update app.session_attendance set is_active = true
+  where session_id in (pg_temp.s('p', 4)) and student_id in (select student_id from app.homework_result where graded_session_id = pg_temp.s('p', 3) and status_code = 'NOP_SAU')$$);
+select is(pg_temp.late(pg_temp.s('p', 3)), 1, 'BTVN treo: em còn trong lớp thì vẫn treo');
+select pg_temp.sudo($$update app.homework_result set status_code = 'DA_CHAM', score = 4 where graded_session_id = pg_temp.s('p', 3) and status_code = 'NOP_SAU'$$);
+select is(pg_temp.late(pg_temp.s('p', 3)), 0, 'BTVN treo chặn: bài đã cập nhật (không còn Nộp sau) thì hết treo');
+
+-- (b) Nhắc một buổi (buổi 3 Đã chốt, chưa điểm danh, chưa có nội dung).
+select is(pg_temp.remkinds(pg_temp.s('p', 3), pg_temp.at('-5 minutes', '60 minutes')), '', 'Nhắc chặn: chưa tới phút teacher_attendance_remind_minutes');
+select is(pg_temp.remkinds(pg_temp.s('p', 3), pg_temp.at('-12 minutes', '60 minutes')), 'DIEM_DANH:false', 'Nhắc điểm danh: từ phút nhắc, chưa quá hạn');
+select is(pg_temp.remkinds(pg_temp.s('p', 3), pg_temp.at('-20 minutes', '60 minutes')), 'DIEM_DANH:true', 'Nhắc điểm danh: quá teacher_attendance_due_minutes thì quá hạn');
+select is(pg_temp.remkinds(pg_temp.s('p', 3), pg_temp.at('-20 minutes', '60 minutes') || jsonb_build_object('closed_at', now() - interval '5 minutes')), '',
+  'Nhắc điểm danh chặn: chốt muộn thì mốc nhắc tính từ lúc chốt');
+select is(pg_temp.remkinds(pg_temp.s('p', 3), pg_temp.at('-6 hours', '-4 hours')), 'DIEM_DANH:true', 'Nhắc hoàn tất chặn: chưa tới hạn hoàn tất − teacher_complete_remind_hours');
+select is(pg_temp.remkinds(pg_temp.s('p', 3), pg_temp.at('-9 hours', '-7 hours')), 'DIEM_DANH:true,HOAN_TAT:false', 'Nhắc hoàn tất: trong teacher_complete_remind_hours trước hạn');
+select ok((select x ->> 'text' from jsonb_array_elements(pg_temp.rem(pg_temp.s('p', 3), pg_temp.at('-9 hours', '-7 hours'))) x where x ->> 'kind' = 'HOAN_TAT') like 'Còn thiếu: %Nội dung%',
+  'Nhắc hoàn tất: ghi rõ việc còn thiếu');
+select is(pg_temp.remkinds(pg_temp.s('p', 3), '{"status_code": "DONE"}'), '', 'Nhắc chặn: buổi không ở Đã chốt thì không nhắc');
+
+-- (c) Danh sách «ai cần nhắc»: buổi 3 dời về hôm nay, vừa bắt đầu 20 phút.
+select pg_temp.sudo($$update app.class_session s set session_date = (w ->> 'session_date')::date, start_time = (w ->> 'start_time')::time, end_time = (w ->> 'end_time')::time
+  from (select pg_temp.at('-20 minutes', '60 minutes') as w) x where s.id = pg_temp.s('p', 3)$$);
+select pg_temp.claims(pg_temp.uid('gv1'), 'aal1');
+select is(pg_temp.mine(pg_temp.uid('gv1'), pg_temp.s('p', 3)), 'DIEM_DANH:true', 'teacher_reminders: giáo viên thấy việc nhắc buổi của mình');
+select pg_temp.claims(pg_temp.uid('gv2'), 'aal1');
+select is(jsonb_array_length(app.teacher_reminders()), 0, 'teacher_reminders chặn: giáo viên khác không thấy việc của người khác');
+select pg_temp.sudo($$update app.class_session set assistant_id = pg_temp.uid('gv2') where id = pg_temp.s('p', 3)$$);
+select is(pg_temp.mine(pg_temp.uid('gv2'), pg_temp.s('p', 3)), 'DIEM_DANH:true', 'teacher_reminders: trợ giảng của buổi cũng được nhắc');
+select is(pg_temp.mine(pg_temp.uid('gv1'), pg_temp.s('p', 3)), '', 'teacher_reminders chặn: trợ giảng không thấy việc của giáo viên chính');
+select pg_temp.sudo($$update app.class_session set assistant_id = null where id = pg_temp.s('p', 3)$$);
+-- Cửa sổ quét theo hạn hoàn tất lớn nhất (RS-30-04): hạn 72 giờ, buổi kết thúc 71 giờ trước còn 1 giờ tới hạn.
+select pg_temp.claims(pg_temp.uid('gv1'), 'aal1');
+select pg_temp.sudo($$update app.setting_def set value = '72' where key = 'teacher_session_complete_hours'$$);
+select pg_temp.sudo($$update app.class_session s set session_date = (w ->> 'session_date')::date, start_time = (w ->> 'start_time')::time, end_time = (w ->> 'end_time')::time
+  from (select pg_temp.at('-73 hours', '-71 hours') as w) x where s.id = pg_temp.s('p', 3)$$);
+select is(pg_temp.mine(pg_temp.uid('gv1'), pg_temp.s('p', 3)), 'DIEM_DANH:true,HOAN_TAT:false', 'teacher_reminders: hạn hoàn tất 72 giờ vẫn nhắc hoàn tất buổi ba ngày trước');
+select pg_temp.sudo($$update app.setting_def set value = '48' where key = 'teacher_session_complete_hours'$$);
+select pg_temp.sudo($$update app.class_session s set session_date = (w ->> 'session_date')::date, start_time = (w ->> 'start_time')::time, end_time = (w ->> 'end_time')::time
+  from (select pg_temp.at('-49 hours', '-47 hours') as w) x where s.id = pg_temp.s('p', 3)$$);
+select is(pg_temp.mine(pg_temp.uid('gv1'), pg_temp.s('p', 3)), 'DIEM_DANH:true,HOAN_TAT:false', 'teacher_reminders: hạn hoàn tất 48 giờ vẫn nhắc hoàn tất buổi hai ngày trước');
+select pg_temp.sudo($$update app.setting_def set value = '8' where key = 'teacher_session_complete_hours'$$);
+select pg_temp.sudo($$update app.class_session s set session_date = (w ->> 'session_date')::date, start_time = (w ->> 'start_time')::time, end_time = (w ->> 'end_time')::time
+  from (select pg_temp.at('-20 minutes', '60 minutes') as w) x where s.id = pg_temp.s('p', 3)$$);
+select pg_temp.claims(pg_temp.uid('cskh1'), 'aal1');
+select is(pg_temp.mine(pg_temp.uid('gv1'), pg_temp.s('p', 3)), 'DIEM_DANH:true', 'teacher_reminders: vận hành cùng cơ sở thấy để nhắc giáo viên');
+select pg_temp.claims(pg_temp.uid('bm5'), 'aal1');
+select is(pg_temp.mine(pg_temp.uid('gv1'), pg_temp.s('p', 3)), '', 'teacher_reminders chặn: quản lý cơ sở khác không thấy (phạm vi cơ sở)');
+select pg_temp.nobody();
+select is(pg_temp.err($$select app.teacher_reminders()$$), 'HMT_KHONG_CO_QUYEN', 'teacher_reminders chặn: người không có quyền xem điểm danh');
+select is(pg_temp.err($$select app.session_reminders(null::app.class_session)$$), '42501', 'session_reminders chặn: không gọi thẳng từ trình duyệt');
+select is(pg_temp.err($$select app.late_homework_overdue(null::app.class_session)$$), '42501', 'late_homework_overdue chặn: không gọi thẳng từ trình duyệt');
 
 select * from finish();
 rollback;

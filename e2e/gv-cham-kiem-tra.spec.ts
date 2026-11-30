@@ -160,12 +160,16 @@ test('GV-07K: nhập điểm 3 nhóm, tổng tự cộng, chặn vượt tối �
   await expect(page.getByLabel('Ghi nhớ của Em giả E2E Chi')).toHaveCount(0);
 });
 
-test('GV-04: bước Chấm điểm kiểm tra hiện tiến độ thật và mở màn GV-07K', async ({ page }) => {
+test('GV2-01: thẻ Điểm kiểm tra hiện tiến độ thật, nút Chấm điểm kiểm tra mở màn chấm', async ({
+  page,
+}) => {
   await loginStaffUntil(page, 'gv.cs5', /\/gv$/);
   await page.goto(`/gv/buoi/${sessionId}`);
-  const step = page.getByRole('list', { name: 'Các bước của buổi' }).getByRole('listitem').nth(2);
-  await expect(step).toContainText('Chấm điểm kiểm tra');
-  await expect(step).toContainText('2/2 em có mặt đã chấm đủ');
-  await step.getByRole('link', { name: 'Mở' }).click();
+  const card = page
+    .getByRole('list', { name: 'Tiến độ buổi dạy' })
+    .getByRole('listitem')
+    .filter({ hasText: 'Điểm kiểm tra' });
+  await expect(card).toContainText('2/2');
+  await page.getByRole('link', { name: 'Chấm điểm kiểm tra' }).click();
   await expect(page).toHaveURL(new RegExp(`/gv/buoi/${sessionId}/cham-nhan-xet$|cham-kiem-tra$`));
 });
