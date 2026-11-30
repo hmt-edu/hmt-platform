@@ -179,8 +179,8 @@ reset role;
 -- ================= GV-05: lý do liên hệ chỉ xem =================
 select pg_temp.claims(pg_temp.uid('gv1'), 'aal1');
 set local role authenticated;
-select is((select x ->> 'contact_reason_name' from jsonb_array_elements(app.teacher_attendance_sheet(pg_temp.sid('chot')) -> 'students') x where x ->> 'student_code' = 'HSBA2'), 'Không nghe máy',
-  'GV-05: giáo viên thấy tên lý do liên hệ (chỉ xem)');
+select is((select count(*) from jsonb_array_elements(app.teacher_attendance_sheet(pg_temp.sid('chot')) -> 'students') x where x ? 'contact_reason_name' or x ? 'contact_reason_code'), 0::bigint,
+  'R-DD-05, R-GV-13: giáo viên không thấy lý do liên hệ phụ huynh');
 select is((select count(*) from jsonb_array_elements(app.teacher_attendance_sheet(pg_temp.sid('chot')) -> 'students') x where x ? 'ops_note' or x ? 'phone' or x ? 'parent_id'), 0::bigint,
   'R-GV-13: vẫn không có ghi chú vận hành tự do, số điện thoại, phụ huynh');
 reset role;
