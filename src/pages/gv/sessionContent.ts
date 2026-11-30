@@ -18,6 +18,8 @@ export type SessionOverview = {
     max_apply: number;
   } | null;
   class_code: string;
+  /** Mã lớp của buổi (mig 767): ngăn kéo nhận xét dùng để đọc số liệu các buổi trước. */
+  class_id?: string | null;
   subject_name: string | null;
   session_no: number | null;
   session_date: string;

@@ -9,6 +9,7 @@ import { TextAreaField } from '../../ui/Field';
 import { Drawer } from '../../ui/Overlays';
 import { useToast } from '../../ui/toastContext';
 import { CriterionRow } from './CriterionRow';
+import { DrawerReviewExtras } from './DrawerReviewExtras';
 import {
   buildSave,
   cellOf,
@@ -35,11 +36,14 @@ export function ReviewDrawer({
   studentId,
   onSelect,
   onClose,
+  classId = null,
 }: {
   sheet: ReviewSheet;
   studentId: string;
   onSelect: (studentId: string) => void;
   onClose: () => void;
+  /** Mã lớp của buổi: có thì hiện radar «So với trung bình n buổi trước» và «BTVN buổi trước» (khung GV2-01_ngan_keo). */
+  classId?: string | null;
 }) {
   const toast = useToast();
   const sessionId = sheet.session.session_id;
@@ -200,6 +204,16 @@ export function ReviewDrawer({
                   </fieldset>
                 );
               })}
+              {classId && (
+                <DrawerReviewExtras
+                  classId={classId}
+                  sessionId={sessionId}
+                  sessionDate={sheet.session.session_date}
+                  draft={draft}
+                  student={student}
+                  criteria={sheet.criteria}
+                />
+              )}
               <TextAreaField
                 label="Lời nhắn cho phụ huynh"
                 help="Không bắt buộc. Có trên phiếu xuất."

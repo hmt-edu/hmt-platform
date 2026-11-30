@@ -397,6 +397,7 @@ function SessionView({ overview, reload }: { overview: SessionOverview; reload: 
           studentId={reviewing}
           onSelect={setReviewing}
           onClose={() => setReviewing(null)}
+          classId={overview.class_id ?? null}
         />
       )}
     </div>
