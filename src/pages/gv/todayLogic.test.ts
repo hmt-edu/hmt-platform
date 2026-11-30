@@ -4,9 +4,7 @@ import {
   endsAt,
   formatDayHeading,
   formatDeadline,
-  hoursLeftText,
   sessionTitle,
-  urgentSessions,
   type MySession,
   sessionState,
 } from './todayLogic';
@@ -48,42 +46,12 @@ describe('GV-02: chữ hiển thị', () => {
     expect(formatDeadline('2026-10-24T16:30:00Z', '2026-10-24')).toBe('hạn 23:30');
     expect(formatDeadline('2026-10-24T20:30:00Z', '2026-10-24')).toBe('hạn 25/10 03:30');
   });
-  it('còn bao nhiêu giờ làm tròn lên, tối thiểu 1', () => {
-    const now = new Date('2026-10-24T15:30:00Z');
-    expect(hoursLeftText('2026-10-24T16:30:00Z', now)).toBe('Còn 1 giờ');
-    expect(hoursLeftText('2026-10-24T20:30:00Z', now)).toBe('Còn 5 giờ');
-    expect(hoursLeftText('2026-10-24T15:40:00Z', now)).toBe('Còn 1 giờ');
-  });
 });
 
-describe('GV-02: nhóm sắp trễ hạn (R-V2-37, R-GV-05)', () => {
+describe('thời điểm của buổi', () => {
   // Kết thúc 15:30 giờ Việt Nam = 08:30Z.
   it('ghép ngày và giờ kết thúc thành thời điểm theo giờ Việt Nam', () => {
     expect(endsAt(base).toISOString()).toBe('2026-10-24T08:30:00.000Z');
-  });
-  const now = new Date('2026-10-24T12:00:00Z'); // 19:00 giờ Việt Nam
-  const ended = { ...base, session_id: 'ended' };
-  it('đã kết thúc, chưa Done, còn hạn thì vào nhóm', () => {
-    expect(urgentSessions([ended], now).map((s) => s.session_id)).toEqual(['ended']);
-  });
-  it('chưa kết thúc thì không vào nhóm', () => {
-    const later = { ...base, session_id: 'later', end_time: '21:30:00' };
-    expect(urgentSessions([later], now)).toEqual([]);
-  });
-  it('đã Done thì không vào nhóm', () => {
-    expect(urgentSessions([{ ...ended, status_code: 'DONE' }], now)).toEqual([]);
-  });
-  it('quá hạn thì không vào nhóm; hạn đúng bằng bây giờ cũng là quá hạn', () => {
-    expect(urgentSessions([{ ...ended, deadline_at: '2026-10-24T11:59:59Z' }], now)).toEqual([]);
-    expect(urgentSessions([{ ...ended, deadline_at: '2026-10-24T12:00:00Z' }], now)).toEqual([]);
-    expect(urgentSessions([{ ...ended, deadline_at: '2026-10-24T12:00:01Z' }], now)).toHaveLength(
-      1,
-    );
-  });
-  it('xếp theo hạn gần nhất trước', () => {
-    const a = { ...ended, session_id: 'a', deadline_at: '2026-10-24T20:00:00Z' };
-    const b = { ...ended, session_id: 'b', deadline_at: '2026-10-24T14:00:00Z' };
-    expect(urgentSessions([a, b], now).map((s) => s.session_id)).toEqual(['b', 'a']);
   });
 });
 

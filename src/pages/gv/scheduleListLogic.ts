@@ -10,6 +10,11 @@ export const LIST_SCOPES: { value: ListScope; label: string }[] = [
   { value: 'chua_xuat', label: 'Chưa xuất báo cáo lớp' },
 ];
 
+/** Góc nhìn ghi trên địa chỉ; giá trị lạ thì «Tuần này». */
+export function listScopeOf(value: string | null): ListScope {
+  return LIST_SCOPES.find((s) => s.value === value)?.value ?? 'tuan';
+}
+
 /** Mã nhãn máy chủ của «Chưa xuất báo cáo lớp» (app.session_labels). */
 export const NOT_EXPORTED_LABEL = 'CHUA_GUI_PH';
 
