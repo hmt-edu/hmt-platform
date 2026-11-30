@@ -119,11 +119,7 @@ export function TeacherStudentPage() {
   const filter = (
     <div className="flex flex-col gap-1">
       <p className="text-caption text-fg-muted max-md:text-[14px]">Khoảng thời gian</p>
-      <div
-        role="group"
-        aria-label="Khoảng thời gian"
-        className="flex gap-2 overflow-x-auto py-0.5 md:flex-wrap"
-      >
+      <div role="group" aria-label="Khoảng thời gian" className="flex flex-wrap gap-2">
         {ranges.map((r) => (
           <button
             key={r.key}

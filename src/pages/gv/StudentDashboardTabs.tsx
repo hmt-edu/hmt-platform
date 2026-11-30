@@ -217,13 +217,13 @@ export function AttendanceTab({
       {cells.length === 0 ? (
         <p className={`text-body text-fg-muted ${PHONE_TEXT}`}>Chưa có buổi nào.</p>
       ) : (
-        <ol aria-label="Bản đồ buổi học" className="grid grid-cols-5 gap-1.5 sm:grid-cols-10">
+        <ol aria-label="Bản đồ buổi học" className="grid grid-cols-6 gap-1 sm:grid-cols-10">
           {cells.map((c) => {
             const look = c.code === null ? undefined : LOOKS[c.code];
             return (
               <li
                 key={c.no}
-                className={`flex min-h-11 flex-col items-center justify-center rounded-control px-1 py-1 text-center ${
+                className={`flex min-h-11 flex-col items-center justify-center rounded-control py-1 text-center whitespace-nowrap ${
                   c.studied
                     ? (look?.cell ?? 'bg-surface-subtle text-fg-label')
                     : 'border border-dashed border-border-strong text-fg-muted'
