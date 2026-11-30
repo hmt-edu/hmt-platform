@@ -201,7 +201,7 @@ $$;
 --    attendance{present, total, rate}  (Có mặt + Đi muộn ÷ dòng đã điểm danh còn hiệu lực, không tính học thử),
 --    homework{required, done, rate, avg_score}  (R-GV-12: tính ở buổi giao; Không áp dụng không tính; Nộp sau chưa cập nhật chưa tính;
 --                                                 điểm TB chỉ từ Đã chấm và Làm chưa xong, không gộp Không làm thành 0),
---    review_avg{THAI_DO, TIEP_THU, VAN_DUNG}  (điểm 1–5 các ô Đã đánh giá, tiêu chí đang bật; buổi kiểm tra không có nhận xét tiêu chí),
+--    review_avg{THAI_DO, TIEP_THU, VAN_DUNG}  (điểm 1–5 các ô Đã đánh giá, tiêu chí đang bật, em có mặt; buổi kiểm tra không có nhận xét tiêu chí),
 --    class_report{sessions, exported, rate}}]}.
 -- ---------------------------------------------------------------------------
 create or replace function app.teacher_report_classes(p_month date default null, p_class_id uuid default null, p_subject_code text default null,
@@ -247,6 +247,8 @@ begin
         from r
         join app.session_review_criterion rc on rc.session_id = r.session_id and rc.enabled
         join app.session_review_score sc on sc.session_criterion_id = rc.id and sc.state = 'DA_DANH_GIA'
+        -- Chỉ em đang có mặt: điểm cũ của em sau đó đổi sang Vắng hoặc bị loại khỏi danh sách không tính.
+        join app.session_attendance sa on sa.id = sc.attendance_id and sa.is_active and sa.teacher_status_code in ('CO_MAT', 'DI_MUON')
        where r.class_id in (select page.class_id from page)
        group by r.class_id, rc.group_code
     )

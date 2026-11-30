@@ -27,7 +27,7 @@ select set_config('hmt.migration', '', false);
 -- Chỉ đọc, nội bộ (không cấp cho người dùng): hàm gọi phải tự kiểm quyền xem em và lớp.
 --   VANG_LIEN_TIEP: teacher_attention_absent_streak buổi đã điểm danh gần nhất đều vắng.
 --   BO_BTVN: trong teacher_attention_review_window bài BTVN gần nhất (bỏ Không áp dụng, Nộp sau chưa cập nhật) có ≥ teacher_attention_homework_missed bài Không làm.
---   NHAN_XET_GIAM: TB điểm nhận xét (ô Đã đánh giá) buổi gần nhất có nhận xét thấp hơn TB của teacher_attention_review_window buổi có nhận xét
+--   NHAN_XET_GIAM: TB điểm nhận xét (ô Đã đánh giá, buổi em có mặt) buổi gần nhất có nhận xét thấp hơn TB của teacher_attention_review_window buổi có nhận xét
 --                  trước đó ≥ teacher_attention_review_drop mức. Cần ít nhất một buổi trước để so.
 -- ---------------------------------------------------------------------------
 create or replace function app.student_attention(p_student_id uuid, p_class_id uuid, p_until date default null)
@@ -84,6 +84,7 @@ begin
     select s.session_date, s.start_time, avg(sc.score) as avg_score
       from app.class_session s
       join app.session_attendance sa on sa.session_id = s.id and sa.student_id = p_student_id and sa.is_active
+                                    and sa.teacher_status_code in ('CO_MAT', 'DI_MUON')
       join app.session_review_score sc on sc.attendance_id = sa.id and sc.state = 'DA_DANH_GIA'
       join app.session_review_criterion rc on rc.id = sc.session_criterion_id and rc.enabled
      where s.class_id = p_class_id and s.status_code in ('DA_CHOT', 'DONE') and s.session_date <= v_until
@@ -154,7 +155,7 @@ begin
     ), rv as (
       select sa.student_id, x.class_id, x.prev, avg(sc.score) as avg_score
         from (select r.session_id, r.class_id, false as prev from r union all select rp.session_id, rp.class_id, true from rp) x
-        join app.session_attendance sa on sa.session_id = x.session_id and sa.is_active
+        join app.session_attendance sa on sa.session_id = x.session_id and sa.is_active and sa.teacher_status_code in ('CO_MAT', 'DI_MUON')
         join app.session_review_score sc on sc.attendance_id = sa.id and sc.state = 'DA_DANH_GIA'
         join app.session_review_criterion rc on rc.id = sc.session_criterion_id and rc.enabled
        where (sa.student_id, x.class_id) in (select page.student_id, page.class_id from page)

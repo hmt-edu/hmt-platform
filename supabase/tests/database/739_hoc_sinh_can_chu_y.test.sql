@@ -254,6 +254,13 @@ select is((pg_temp.stu_of(1) ->> 'sessions')::int, 3, 'Từng em: số buổi');
 select is(jsonb_array_length(pg_temp.stu(false, 2, 0) -> 'rows'), 2, 'Từng em: phân trang');
 select is((pg_temp.stu(false, 2, 2) -> 'rows' -> 0 ->> 'full_name'), 'Em giả GV207 3', 'Từng em: trang sau, xếp theo tên');
 select is((app.teacher_report_students(pg_temp.pm(), pg_temp.c('q'), null, false, null, 0) ->> 'total')::int, 0, 'Lọc lớp: lớp q không em nào');
+-- Điểm nhận xét của buổi em đổi sang Vắng (điểm cũ còn trong DB) không tính (Code A tái hiện 09:54).
+select pg_temp.sudo($$update app.session_attendance set teacher_status_code = 'VANG_CO_PHEP' where session_id = pg_temp.s('p', 3) and student_id = pg_temp.st(1)$$);
+select is((pg_temp.stu_of(1) ->> 'review_avg')::numeric, 4.00, 'Em vắng buổi 3: điểm nhận xét cũ của buổi đó không tính vào TB của em');
+select is(pg_temp.codes(1), null, 'Em vắng buổi 3: không còn «điểm nhận xét giảm» từ điểm cũ');
+select is((app.teacher_report_classes(pg_temp.pm(), pg_temp.c('p'), null, null, 0) -> 'rows' -> 0 -> 'review_avg' ->> 'THAI_DO')::numeric, 4.00,
+          'Từng lớp: điểm nhận xét TB không tính điểm của em vắng');
+select pg_temp.sudo($$update app.session_attendance set teacher_status_code = 'CO_MAT' where session_id = pg_temp.s('p', 3) and student_id = pg_temp.st(1)$$);
 select pg_temp.sudo($$update app.session_review_score set score = 4 where session_id = pg_temp.s('p', 3)$$);
 select is((pg_temp.stu(true) ->> 'total')::int, 2, 'Chỉ em cần chú ý: em a hết giảm điểm thì còn 2 em');
 select is((pg_temp.stu(false) -> 'rows' -> 2 ->> 'full_name'), 'Em giả GV207 1', 'Xếp: em cần chú ý trước');
