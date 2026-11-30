@@ -1,5 +1,6 @@
 import { useState } from 'react';
-import { Link, useParams } from 'react-router';
+import { useParams } from 'react-router';
+import { useCrumbTail } from '../../layout/CrumbTail';
 import { Button, ButtonLink } from '../../ui/Button';
 import { Alert, Spinner, StateView } from '../../ui/Feedback';
 import { errorOf, FORBIDDEN_CODE } from '../../lib/db';
@@ -44,6 +45,8 @@ const TONE: Record<StepState, string> = {
 export function SessionStepsPage() {
   const { sessionId } = useParams();
   const query = useSessionOverview(sessionId);
+  const no = query.data?.session_no;
+  useCrumbTail(no ? `Buổi ${no}` : null);
 
   if (query.isPending) {
     return (
@@ -86,12 +89,6 @@ function Steps({ overview }: { overview: SessionOverview }) {
 
   return (
     <div className="mx-auto flex w-full max-w-2xl flex-col gap-4 p-4">
-      <nav aria-label="Đường dẫn" className="text-caption text-fg-muted">
-        <Link to="/gv" className="inline-flex min-h-11 items-center underline">
-          Hôm nay
-        </Link>
-        {' › Buổi dạy'}
-      </nav>
       <header className="flex flex-col gap-1">
         <p className="text-caption text-fg-muted uppercase">
           {overview.class_code}

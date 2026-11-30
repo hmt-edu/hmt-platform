@@ -45,7 +45,7 @@ grant execute on function pg_temp.mk(text, text, jsonb) to public;
 
 -- ================= Cấu hình (migration 156) =================
 select is((select count(*)::int from app.ticket_category where kind = 'SUBGROUP' and ticket_type = 'DN'), 21, 'Đề nghị có 21 nhóm con nạp sẵn');
-select is((select count(*)::int from app.ticket_category where kind = 'SUBGROUP' and ticket_type = 'GV' and nature_code = 'HO_TRO'), 15, 'Ticket giáo viên: 15 nhóm con mang tính chất Cần hỗ trợ (gắn sẵn, giáo viên không chọn)');
+select is((select count(*)::int from app.ticket_category where kind = 'SUBGROUP' and ticket_type = 'GV' and nature_code = 'HO_TRO' and is_active), 11, 'Ticket giáo viên: 11 nhóm con đang dùng mang tính chất Cần hỗ trợ (mục 9.2 BA Cổng GV, migration 728; gắn sẵn, giáo viên không chọn)');
 select is((select count(*)::int from app.ticket_category where kind = 'SUBGROUP' and ticket_type = 'GV' and nature_code is null), 0, 'Mọi nhóm con của ticket giáo viên đều có tính chất');
 select is((select count(*)::int from app.ticket_sla_rule), 12, 'Bảng hạn xử lý có 12 dòng (3 loại × 4 mức độ)');
 select is((select resolve_hours from app.ticket_sla_rule where ticket_type = 'KN' and priority_code = 'KHAN'), 24, 'Khiếu nại Khẩn: xử lý xong 1 ngày (R-CS-08)');
@@ -91,7 +91,7 @@ select is(pg_temp.err($$select app.create_ticket(jsonb_build_object('ticket_type
 select is(pg_temp.err($$select app.create_ticket(jsonb_build_object('ticket_type', 'GV', 'title', 'Giả', 'description', 'Giả', 'channel_code', 'GIAO_VIEN_BAO', 'category_code', 'GV_01_01', 'student_id', pg_temp.hs_id()))$$), 'HMT_TICKET_THIEU_LOP', 'Chặn: ticket giáo viên "học kém" bắt buộc cả lớp (AS-05)');
 create temp table t2 (j jsonb);
 grant all on t2 to public;
-insert into t2 select app.create_ticket(jsonb_build_object('ticket_type', 'GV', 'title', 'Giả', 'description', 'Giả', 'channel_code', 'GIAO_VIEN_BAO', 'category_code', 'GV_02_01'));
+insert into t2 select app.create_ticket(jsonb_build_object('ticket_type', 'GV', 'title', 'Giả', 'description', 'Giả', 'channel_code', 'GIAO_VIEN_BAO', 'category_code', 'GV_01_10'));
 select alike((select j ->> 'code' from t2), 'GV-CS5-____-0001', 'Giáo viên tạo ticket giáo viên: mã GV-CS5-YYMM-0001');
 select is(pg_temp.err($$select app.create_ticket(pg_temp.mk('KN', 'KN_02_02'))$$), 'HMT_TICKET_LOAI_SAI', 'Chặn: giáo viên không tạo khiếu nại (chỉ ticket giáo viên)');
 select is((select (app.list_tickets('{}'::jsonb) ->> 'total')::int), 1, 'Giáo viên chỉ thấy ticket mình tạo (RLS Được phân công)');

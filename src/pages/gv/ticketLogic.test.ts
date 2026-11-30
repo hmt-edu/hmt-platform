@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
+  creatableCategories,
   groupsOf,
   natureText,
   statusName,
@@ -20,6 +21,11 @@ const cat = (over: Partial<TicketCategory>): TicketCategory => ({
 });
 
 describe('GV-14 ticketLogic', () => {
+  it('ẩn nhóm con «Sửa sau Done» khi form chưa có ô Buổi (RS-30-01)', () => {
+    const list = ['GV_10_01', 'GV_11_01', 'GV_11_02'].map((code) => cat({ code }));
+    expect(creatableCategories(list).map((c) => c.code)).toEqual(['GV_10_01']);
+  });
+
   it('tên loại, tình trạng, tính chất', () => {
     expect(typeName('GV')).toBe('Ticket giáo viên');
     expect(typeName('KN')).toBe('Khiếu nại');

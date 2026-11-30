@@ -95,7 +95,7 @@ describe('Cần làm (GV-12): bài Nộp sau', () => {
   });
 });
 
-describe('GV-12: số đếm trên menu «Cần làm» (R-V2-37)', () => {
+describe('GV-12: số đếm «Việc còn nợ» (R-V2-37)', () => {
   it('0, chưa biết, âm thì không hiện số', () => {
     expect(todoBadgeText(0)).toBeNull();
     expect(todoBadgeText(null)).toBeNull();

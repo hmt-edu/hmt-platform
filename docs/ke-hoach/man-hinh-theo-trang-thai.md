@@ -2,6 +2,8 @@
 
 Sinh bằng `node scripts/man-hinh-theo-trang-thai.ts` từ `docs/design/ban-do-man-hinh.md`, `src/nav/crmMenu.ts`, `src/app/routes.tsx`, đầu file màn trong `src/`, `supabase/migrations/`, `e2e/`, `design/` và các bảng rà tay. **197 mã màn: 163 có màn, 15 chỉ có DB (chưa thấy màn), 19 chưa có.**
 
+> **30/11:** CS-16 anh chốt bỏ; dòng CS-16 sửa tay. Số đếm trên và bảng dưới đây do script sinh, vẫn tính CS-16 vào «Chưa có» của CRM; script chưa có trạng thái «Bỏ», chạy lại sẽ ghi đè dòng này.
+
 ## Số theo cổng
 
 | Cổng | Tổng | Có màn | Chỉ có DB | Chưa có |
@@ -168,7 +170,7 @@ Cách đọc: **Có màn** = mục menu có tuyến thật, hoặc mã màn nằ
 | CS-13 | Nâng cấp / mở lại khiếu nại | C | **Có màn** `src/pages/ticket/TicketRecordPage.tsx` | không có khung | chưa kiểm | cskh-khieu-nai-bao-luu.spec.ts | Code B |
 | CS-14 | Thực hiện dừng học (ticket nhóm Dừng học) | C | **Chỉ có DB** `20261119000427_c60_dung_hoc_qua_phieu.sql` | không có khung | chưa kiểm | — | Code B |
 | CH-07 | Rubric nhận xét (tiêu chí, mô tả mức 1–5, theo môn) | B | **Có màn** `/crm/cau-hinh/rubric` | có (14 khung) | đã so 23/11 (7 khung): khớp; lệch luật: tab Câu mẫu theo R-V2-39 (24 câu), canvas vẽ tiêu chí × mức 1–5; chưa có Ngừng/Dùng lại tiêu chí (khung không có nút); mô tả mức là chữ mẫu | — | Code F |
-| CS-16 | Nhận xét chờ gửi phụ huynh | B | **Chưa có** | không có khung | chưa kiểm | — | Code B |
+| CS-16 | Nhận xét chờ gửi phụ huynh | B | **Bỏ 30/11** (anh chốt) | không có khung | chưa kiểm | — | Code B |
 | GV-01 | Khung cổng giáo viên (điện thoại: thanh dưới · laptop: menu trái thu gọn) | B | **Có màn** `src/layout/TabShell.tsx` | có (8 khung) | Đúng | auth.spec.ts, so-sanh.spec.ts | Code E |
 | GV-02 | Hôm nay (buổi dạy, việc sắp trễ hạn) | A | **Có màn** `src/pages/gv/TeacherTodayPage.tsx` | có (16 khung) | Lệch → đã sửa | gv-hom-nay.spec.ts | Code E |
 | GV-03 | Lịch dạy (tuần, tháng) | B | **Có màn** `src/pages/gv/TeacherSchedulePage.tsx` | có (16 khung) | Đúng | gv-lich-day.spec.ts | Code E |

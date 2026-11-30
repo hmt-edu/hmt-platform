@@ -1,5 +1,5 @@
 import { useState, type KeyboardEvent } from 'react';
-import { Link, useParams } from 'react-router';
+import { useParams } from 'react-router';
 import { Button, ButtonLink } from '../../ui/Button';
 import { UnsavedGuard } from '../../ui/Dialogs';
 import { INPUT_CLASS } from '../../ui/Field';
@@ -150,16 +150,6 @@ function GradingForm({
   return (
     <div className="mx-auto flex w-full max-w-3xl flex-col gap-4 p-4">
       <UnsavedGuard when={dirty} />
-      <nav aria-label="Đường dẫn" className="text-caption text-fg-muted">
-        <Link to="/gv" className="inline-flex min-h-11 items-center underline">
-          Hôm nay
-        </Link>
-        {' › '}
-        <Link to={`/gv/buoi/${sessionId}`} className="inline-flex min-h-11 items-center underline">
-          Buổi dạy
-        </Link>
-        {' › Chấm BTVN buổi trước'}
-      </nav>
       <header className="flex flex-wrap items-start justify-between gap-3">
         <div className="min-w-0">
           <p className="text-caption text-fg-muted uppercase">

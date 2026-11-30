@@ -1,5 +1,5 @@
 // GV-14 Tạo ticket từ cổng giáo viên + ticket lớp tôi (R-CS-10, AS-05; sau cờ AFTERSALE tắt mặc định). Máy tính và iPhone. Dữ liệu giả: bật cờ ở CS5, dựng một lớp
-// Đại số 9 CS5 đã duyệt (giáo viên gv.cs5) có hai học sinh giả đang học. Giáo viên tạo ticket nhóm «Học sinh nghỉ nhiều» (bắt buộc lớp, học sinh), rồi thấy ở danh sách lớp.
+// Đại số 9 CS5 đã duyệt (giáo viên gv.cs5) có hai học sinh giả đang học. Giáo viên tạo ticket nhóm Học sinh, nhóm con «Nghỉ nhiều» (tên theo BA Cổng GV mục 9.2, mig 728) (bắt buộc lớp, học sinh), rồi thấy ở danh sách lớp.
 import { expect, test } from '@playwright/test';
 import pg from 'pg';
 import { DB_URL } from './bao-gia-seed';
@@ -90,7 +90,7 @@ test.afterAll(async () => {
   );
 });
 
-test('GV-14: từ Lớp mở Ticket; form trắng báo lỗi; tạo ticket Học sinh nghỉ nhiều thì hiện ở danh sách lớp tôi', async ({
+test('GV-14: từ Lớp mở Ticket; form trắng báo lỗi; tạo ticket Học sinh · Nghỉ nhiều thì hiện ở danh sách lớp tôi', async ({
   page,
 }) => {
   await loginStaffUntil(page, 'gv.cs5', /\/gv$/);
@@ -105,8 +105,8 @@ test('GV-14: từ Lớp mở Ticket; form trắng báo lỗi; tạo ticket Học
   await expect(page.getByText('Mô tả là bắt buộc.')).toBeVisible();
   await expectAccessible(page);
   await pickOption(page, page.getByRole('combobox', { name: 'Nhóm', exact: true }), /^Học sinh$/);
-  await pickOption(page, page.getByRole('combobox', { name: 'Nhóm con' }), /Học sinh nghỉ nhiều/);
-  await expect(page.getByTestId('tinh-chat')).toHaveText('Cần hỗ trợ');
+  await pickOption(page, page.getByRole('combobox', { name: 'Nhóm con' }), /^Nghỉ nhiều$/);
+  await expect(page.getByTestId('tinh-chat')).toHaveText('Phản ánh');
   await page.getByRole('button', { name: 'Tạo ticket' }).click();
   await expect(page.getByText('Nhóm con này bắt buộc chọn lớp.')).toBeVisible();
   await expect(page.getByText('Nhóm con này bắt buộc chọn học sinh.')).toBeVisible();
@@ -123,7 +123,7 @@ test('GV-14: từ Lớp mở Ticket; form trắng báo lỗi; tạo ticket Học
   await page.getByLabel('Tiêu đề').fill(`Nghỉ nhiều ${TAG}`);
   await page.getByLabel('Mô tả').fill('Em nghỉ ba buổi liền không báo trước.');
   await page.getByRole('button', { name: 'Tạo ticket' }).click();
-  await expect(page).toHaveURL(/\/gv\/ticket$/);
+  await expect(page).toHaveURL(/\/gv\/ho-tro$/);
   const item = page.getByRole('listitem').filter({ hasText: `Nghỉ nhiều ${TAG}` });
   await expect(item).toBeVisible();
   await expect(item).toContainText('Ticket giáo viên');
@@ -140,6 +140,6 @@ test('GV-14: cờ tắt thì báo phân hệ chưa bật', async ({ page }) => {
     ),
   );
   await loginStaffUntil(page, 'gv.cs5', /\/gv$/);
-  await page.goto('/gv/ticket');
+  await page.goto('/gv/ho-tro');
   await expect(page.getByText(/chưa bật/i).first()).toBeVisible();
 });

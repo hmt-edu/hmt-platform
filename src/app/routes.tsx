@@ -6,7 +6,7 @@ import { lazyScreen } from './lazyScreen';
 
 // Tách gói tải theo cổng và theo màn: vào cổng nào chỉ tải khung của cổng đó, mở màn nào chỉ tải màn đó.
 const CrmShell = lazyScreen(() => import('../layout/CrmShell'), 'CrmShell');
-const TeacherShell = lazyScreen(() => import('../layout/TabShell'), 'TeacherShell');
+const TeacherShell = lazyScreen(() => import('../layout/TeacherShell'), 'TeacherShell');
 const SessionStepsPage = lazyScreen(
   () => import('../pages/gv/SessionStepsPage'),
   'SessionStepsPage',
@@ -346,7 +346,6 @@ const AppointmentListPage = lazyScreen(
 );
 const LeadRecordPage = lazyScreen(() => import('../pages/lead/LeadRecordPage'), 'LeadRecordPage');
 const TestGradingPage = lazyScreen(() => import('../pages/gv/TestGradingPage'), 'TestGradingPage');
-const TeacherTodoPage = lazyScreen(() => import('../pages/gv/TeacherTodoPage'), 'TeacherTodoPage');
 const TeacherClassesPage = lazyScreen(
   () => import('../pages/gv/TeacherClassesPage'),
   'TeacherClassesPage',
@@ -388,10 +387,7 @@ const TeacherTicketCreatePage = lazyScreen(
   () => import('../pages/gv/TeacherTicketCreatePage'),
   'TeacherTicketCreatePage',
 );
-const TeacherSchedulePage = lazyScreen(
-  () => import('../pages/gv/TeacherSchedulePage'),
-  'TeacherSchedulePage',
-);
+const TeacherLichPage = lazyScreen(() => import('../pages/gv/TeacherLichPage'), 'TeacherLichPage');
 const ParentHomePage = lazyScreen(() => import('../pages/ph/ParentHomePage'), 'ParentHomePage');
 const StudentSchedulePage = lazyScreen(
   () => import('../pages/hoc/StudentSchedulePage'),
@@ -1284,23 +1280,28 @@ export const routes: RouteObject[] = [
         children: [
           { index: true, element: <TeacherTodayPage /> },
           { path: 'huong-dan/:slug?', element: <GuidePage /> },
-          { path: 'lich-day', element: <TeacherSchedulePage /> },
-          { path: 'gio-day', element: <TeacherHoursPage /> },
+          { path: 'lich', element: <TeacherLichPage /> },
+          { path: 'bao-cao', element: <TeacherHoursPage /> },
+          // Đường dẫn cũ (dấu trang, tài liệu đã gửi) chuyển sang đường dẫn mới của BA Cổng Giáo viên mục 4.
+          { path: 'lich-day', element: <Navigate to="/gv/lich" replace /> },
+          { path: 'gio-day', element: <Navigate to="/gv/bao-cao" replace /> },
+          { path: 'viec-can-lam', element: <Navigate to="/gv/lich?loc=viec-con-no" replace /> },
+          { path: 'ticket', element: <Navigate to="/gv/ho-tro" replace /> },
+          { path: 'ticket/tao', element: <Navigate to="/gv/ho-tro/tao" replace /> },
           { path: 'lop', element: <TeacherClassesPage /> },
           { path: 'lop/:classId', element: <TeacherClassPage /> },
           { path: 'lop/:classId/bai-giao', element: <LmsAssignmentsPage /> },
           { path: 'lop/:classId/bai-giao/moi', element: <LmsAssignmentFormPage /> },
           { path: 'lop/:classId/bai-giao/:assignmentId', element: <LmsAssignmentFormPage /> },
           { path: 'lop/:classId/hoc-sinh/:studentId', element: <TeacherStudentPage /> },
-          { path: 'viec-can-lam', element: <TeacherTodoPage /> },
           { path: 'phieu-test/:testId', element: <TestGradingPage /> },
-          { path: 'ticket', element: <TeacherTicketsPage /> },
+          { path: 'ho-tro', element: <TeacherTicketsPage /> },
           { path: 'lop/:classId/bai-giao/:assignmentId/cham', element: <LmsGradingListPage /> },
           {
             path: 'lop/:classId/bai-giao/:assignmentId/cham/:studentId',
             element: <LmsGradingPage />,
           },
-          { path: 'ticket/tao', element: <TeacherTicketCreatePage /> },
+          { path: 'ho-tro/tao', element: <TeacherTicketCreatePage /> },
           { path: 'buoi/:sessionId', element: <SessionStepsPage /> },
           { path: 'buoi/:sessionId/noi-dung', element: <SessionContentPage /> },
           { path: 'buoi/:sessionId/cham-btvn', element: <HomeworkGradingPage /> },

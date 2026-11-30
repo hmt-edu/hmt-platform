@@ -72,7 +72,7 @@ select is(pg_temp.err($$select app.change_ticket_category((select (j ->> 'id')::
 select app.change_ticket_type((select (j ->> 'id')::uuid from t1), 'DN', 'DN_06_01');
 select is((select ticket_type from app.ticket where id = (select (j ->> 'id')::uuid from t1)), 'DN', 'Đổi loại: Khiếu nại thành Đề nghị');
 select is((select code from app.ticket where id = (select (j ->> 'id')::uuid from t1)), (select j ->> 'code' from t1), 'Đổi loại: mã ticket không đổi (AS-01)');
-select is(pg_temp.err($$select app.change_ticket_type((select (j ->> 'id')::uuid from t1), 'GV', 'GV_02_01')$$), 'HMT_TICKET_LOAI_SAI', 'Chặn: không đổi sang Ticket giáo viên');
+select is(pg_temp.err($$select app.change_ticket_type((select (j ->> 'id')::uuid from t1), 'GV', 'GV_01_10')$$), 'HMT_TICKET_LOAI_SAI', 'Chặn: không đổi sang Ticket giáo viên');
 select is(pg_temp.err($$select app.change_ticket_type((select (j ->> 'id')::uuid from t1), 'KN', 'DN_06_01')$$), 'HMT_TICKET_NHOM_SAI', 'Chặn: đổi loại phải chọn nhóm con của loại mới');
 
 -- Ghi nhật ký giữ độ lệch Chờ thông tin: giao, đang xử lý, chờ thông tin, rồi đổi mức độ

@@ -11,7 +11,7 @@ Cho `receipt.order_id` và `money_in.order_id` **rỗng**, kèm cột `is_openin
 | --- | --- | --- |
 | `opening_debt_remaining(phụ huynh, trừ phiếu)` | nội bộ | Nợ còn lại của phụ huynh = nợ trong sổ số dư trừ các phiếu đang chờ (Nháp, Đã gửi, Chờ kế toán). |
 | `create_opening_debt_receipt(phụ huynh, dữ liệu)` | Phiếu thu · Tạo (CSKH, Sale, Kế toán, Trưởng cơ sở) | Phiếu Nháp không đơn; `student_id` tuỳ chọn (phải là con của phụ huynh, `HMT_HOC_SINH_SAI`); chặn vượt nợ (`HMT_SO_TIEN_VUOT`), số tiền sai, thiếu hình thức. |
-| `submit_opening_debt_receipt(phiếu)` | Phiếu thu · Tạo | Nháp → Chờ kế toán thẳng, không bước quản lý; kiểm lại nợ. |
+| `submit_opening_debt_receipt(phiếu)` | Người lập, Trưởng cơ sở, Kế toán của cơ sở, Admin (R-TIEN-41, mig 730) | Nháp → Chờ kế toán thẳng, không bước quản lý; kiểm lại nợ. |
 | `approve_opening_debt_receipt(phiếu)` | Kế toán · Duyệt (Admin không) | Một giao dịch: khoản KTV không đơn, dòng `THU_NO_DAU_KY` (dương) vào sổ số dư, phiếu Đã duyệt. |
 | `reverse_money_in` (sửa) | Kế toán | Khoản không đơn: cộng lại nợ (`DAO_THU_NO_DAU_KY`, âm), không tính giờ. |
 | `list_money_in` (sửa) | như cũ | Nối trái đơn; khoản nợ đầu kỳ có `order_code` rỗng. |

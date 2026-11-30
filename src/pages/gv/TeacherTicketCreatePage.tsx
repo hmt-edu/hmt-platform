@@ -11,6 +11,7 @@ import { TextAreaField, TextField } from '../../ui/Field';
 import { OptionalSelect } from '../../ui/OptionalSelect';
 import { useToast } from '../../ui/toastContext';
 import {
+  creatableCategories,
   groupsOf,
   natureText,
   validateTicket,
@@ -42,7 +43,7 @@ export function TeacherTicketCreatePage() {
     onSuccess: () => void queryClient.invalidateQueries({ queryKey: ['gv-tickets'] }),
   });
   const back = (
-    <Link className="text-link underline" to="/gv/ticket">
+    <Link className="text-link underline" to="/gv/ho-tro">
       Về ticket
     </Link>
   );
@@ -66,7 +67,8 @@ export function TeacherTicketCreatePage() {
         {errorOf(options.error).message}
       </StateView>
     );
-  const { categories, classes } = options.data;
+  const { classes } = options.data;
+  const categories = creatableCategories(options.data.categories);
   const groups = groupsOf(categories);
   const subgroups = categories.filter((c) => c.group_code === groupCode);
   const category = categories.find((c) => c.code === categoryCode);
@@ -86,7 +88,7 @@ export function TeacherTicketCreatePage() {
         description: description.trim(),
       });
       toast({ tone: 'success', title: `Đã tạo ticket ${saved.code}` });
-      void navigate('/gv/ticket', { replace: true });
+      void navigate('/gv/ho-tro', { replace: true });
     } catch (e) {
       setError(errorOf(e).message);
     }
@@ -171,7 +173,7 @@ export function TeacherTicketCreatePage() {
         <Button variant="primary" loading={create.isPending} onClick={() => void submit()}>
           Tạo ticket
         </Button>
-        <Button variant="text" onClick={() => void navigate('/gv/ticket')}>
+        <Button variant="text" onClick={() => void navigate('/gv/ho-tro')}>
           Huỷ
         </Button>
       </div>

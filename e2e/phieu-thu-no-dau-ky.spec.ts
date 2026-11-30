@@ -149,7 +149,7 @@ test('Phiếu nợ đầu kỳ: Kế toán khác người lập duyệt được
   await expect(page.getByRole('button', { name: 'Duyệt phiếu thu' })).toHaveCount(0);
 });
 
-// N1 (Soát S14, migration 421), R-V2-15: Kế toán tự lập rồi tự gửi phiếu nợ đầu kỳ thì KHÔNG tự duyệt được (cần Kế toán khác). Bài chạy sau bài duyệt ở trên (nợ còn 2.000.000).
+// N1 (Soát S14, migration 421), R-V2-15, R-TIEN-41: Kế toán tự lập rồi tự gửi phiếu nợ đầu kỳ thì KHÔNG tự duyệt được, không thấy nút Duyệt (cần Kế toán khác). Bài chạy sau bài duyệt ở trên (nợ còn 2.000.000).
 test('Phiếu nợ đầu kỳ: Kế toán tự lập, tự gửi không tự duyệt được', async ({ page }) => {
   await enterAsAdmin(page, 'ketoan.cs5');
   await page.goto('/crm/phieu-thu');
@@ -167,10 +167,7 @@ test('Phiếu nợ đầu kỳ: Kế toán tự lập, tự gửi không tự du
   await expect(page).toHaveURL(/\/crm\/phieu-thu\/[0-9a-f-]{36}$/);
   await page.getByRole('button', { name: 'Gửi kế toán duyệt' }).click();
   await expect(page.getByText(/chờ Kế toán duyệt/)).toBeVisible();
-  await page.getByRole('button', { name: 'Duyệt phiếu thu' }).click();
-  await page.getByRole('dialog').getByRole('checkbox').check();
-  await page.getByRole('dialog').getByRole('button', { name: 'Xác nhận duyệt' }).click();
-  await expect(page.getByText(/không tự duyệt phiếu của mình/)).toBeVisible();
-  // Phiếu vẫn chờ Kế toán khác duyệt.
+  // R-TIEN-41 (mig 730): người đã gửi phiếu nợ đầu kỳ không thấy nút Duyệt (máy chủ vẫn chặn, pgTAP 730), phiếu chờ Kế toán khác.
+  await expect(page.getByRole('button', { name: 'Duyệt phiếu thu' })).toHaveCount(0);
   await expect(page.getByText(/chờ Kế toán duyệt/)).toBeVisible();
 });

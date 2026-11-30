@@ -81,7 +81,7 @@ select is(pg_temp.err($$select app.update_ticket_complaint((select (j ->> 'id'):
 select pg_temp.claims(pg_temp.uid('gv5'), 'aal1');
 create temp table t3 (j jsonb);
 grant all on t3 to public;
-insert into t3 select app.create_ticket(jsonb_build_object('ticket_type', 'GV', 'title', 'Giả', 'description', 'Giả', 'channel_code', 'GIAO_VIEN_BAO', 'category_code', 'GV_02_01'));
+insert into t3 select app.create_ticket(jsonb_build_object('ticket_type', 'GV', 'title', 'Giả', 'description', 'Giả', 'channel_code', 'GIAO_VIEN_BAO', 'category_code', 'GV_01_10'));
 select is((select app.get_ticket((select (j ->> 'id')::uuid from t3)) -> 'ticket' ->> 'nature_code') in ('HO_TRO', 'PHAN_ANH'), true, 'Ticket giáo viên: trả tính chất theo nhóm con (AS-05)');
 
 select * from finish();
