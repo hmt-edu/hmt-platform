@@ -1,10 +1,10 @@
 // GV2-06 Hỗ trợ · Bảng ticket (cổng giáo viên, thay GV-14; R-CS-10): ticket trong các lớp mình được phân công và ticket mình tạo, mọi loại. Giáo viên không
 // duyệt, không đổi trạng thái; cơ sở xử lý. Máy chủ quyết quyền, cờ AFTERSALE và phạm vi (app.teacher_class_tickets), phân trang ở máy chủ.
 // Ghi chú nội bộ (R-GV-25) không có trong dữ liệu danh sách. Chưa làm theo khung (cần hàm DB, PR sau): Kanban, chip lọc trạng thái, cột Tính chất,
-// Buổi trong cột «Lớp, buổi, học sinh», trang chi tiết với Trao đổi và «Xác nhận đã ổn».
+// Buổi trong cột «Lớp, buổi, học sinh». Bấm mã mở trang chi tiết (TeacherTicketDetailPage, migration 749).
 import { useQuery } from '@tanstack/react-query';
 import { useState } from 'react';
-import { errorOf, rpc, toHmtError, useDb } from '../../lib/db';
+import { errorOf, rpc, useDb } from '../../lib/db';
 import { Button, ButtonLink } from '../../ui/Button';
 import { Tag } from '../../ui/Data';
 import { Alert, Spinner, StateView } from '../../ui/Feedback';
@@ -12,6 +12,8 @@ import { formatDateTime } from '../../lib/format';
 import { categoryPath, scopeText, statusName, type TicketPage } from './ticketLogic';
 import { GvForbidden } from './GvForbidden';
 import { isForbidden } from './forbidden';
+import { useTicketPriorityNames } from './useTicketPriorities';
+import { Link } from 'react-router';
 
 const MUTED = <span className="text-fg-muted">—</span>;
 const PAGE_SIZE = 20; // allow-number: số dòng một trang trên điện thoại (máy chủ giới hạn tối đa theo cài đặt)
@@ -28,22 +30,7 @@ export function TeacherTicketsPage() {
         p_offset: page * PAGE_SIZE,
       }),
   });
-  // Tên mức độ lấy từ danh mục Mức độ ticket (Khẩn, Cao, Thường, Thấp; R-V2-26), không viết cứng.
-  const priorities = useQuery({
-    queryKey: ['gv-ticket-priorities'],
-    staleTime: Infinity,
-    queryFn: async (): Promise<Map<string, string>> => {
-      const { data, error } = await supabase
-        .schema('app')
-        .from('catalog_item')
-        .select('code, name')
-        .eq('catalog_code', 'TICKET_PRIORITY');
-      if (error) throw toHmtError(error);
-      const rows = (data ?? []) as { code: string; name: string }[];
-      return new Map(rows.map((c) => [c.code, c.name]));
-    },
-  });
-  const priorityName = (code: string) => priorities.data?.get(code) ?? code;
+  const priorityName = useTicketPriorityNames();
   return (
     <div className="mx-auto flex max-w-6xl flex-col gap-4 p-3">
       <div className="flex flex-wrap items-center justify-between gap-2">
@@ -96,7 +83,14 @@ export function TeacherTicketsPage() {
               <tbody>
                 {query.data.rows.map((r) => (
                   <tr key={r.id} className="border-t border-border align-top">
-                    <td className="px-3 py-2 font-semibold whitespace-nowrap">{r.code}</td>
+                    <td className="px-3 py-2 font-semibold whitespace-nowrap">
+                      <Link
+                        to={`/gv/ho-tro/${r.id}`}
+                        className="text-link underline-offset-2 hover:underline"
+                      >
+                        {r.code}
+                      </Link>
+                    </td>
                     <td className="px-3 py-2">
                       <p>{r.title}</p>
                       {categoryPath(r) && (
