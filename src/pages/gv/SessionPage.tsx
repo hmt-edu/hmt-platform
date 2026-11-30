@@ -39,6 +39,8 @@ import { SessionSetupSection } from './SessionSetupSection';
 import { attendanceSheetQuery, usePrefetchSessionSheets } from './sessionSheets';
 import { buildSteps } from './sessionSteps';
 import { SessionStudentTable } from './SessionStudentTable';
+import { EditTicketDialog, OpsReportDialog } from './SessionTicketDialogs';
+import { needsOpsReport, type EditTarget } from './sessionTicket';
 import { contentGoesFirst, runSaves } from './sessionSave';
 import { useAttendanceDraft } from './useAttendanceDraft';
 import { useContentDraft } from './useContentDraft';
@@ -134,6 +136,8 @@ function SessionView({ overview, reload }: { overview: SessionOverview; reload: 
   const attendance = useAttendanceDraft(id, sheet.data);
   const content = useContentDraft(overview, reload);
   const [completing, setCompleting] = useState(false);
+  const [editTicket, setEditTicket] = useState<EditTarget | null>(null);
+  const [reportingOps, setReportingOps] = useState(false);
   const [reviewing, setReviewing] = useState<string | null>(null);
   const [byColumn, setByColumn] = useState(false);
   const [gridDraft, setGridDraft] = useState<ReviewDraft>(EMPTY_DRAFT);
@@ -338,6 +342,11 @@ function SessionView({ overview, reload }: { overview: SessionOverview; reload: 
           {overview.status_code === 'DA_CHOT' && hasEnded(overview, now) && (
             <Button onClick={() => setCompleting(true)}>Kiểm và hoàn tất</Button>
           )}
+          {needsOpsReport(overview, now) && (
+            <Button variant="primary" icon="headset" onClick={() => setReportingOps(true)}>
+              Báo vận hành
+            </Button>
+          )}
         </div>
       </header>
 
@@ -351,6 +360,20 @@ function SessionView({ overview, reload }: { overview: SessionOverview; reload: 
       {phone && students}
       {listed && <ProgressStrip cards={progressCards(overview, now)} />}
       {notice && <MissingAlert notice={notice} onJump={jumpTo} />}
+      {done && (
+        <Alert tone="info">
+          <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
+            <p className="min-w-0 flex-1">
+              <b>Buổi đã Done.</b> Muốn sửa điểm danh hoặc nhận xét, thầy cô gửi ticket để quản lý
+              duyệt. BTVN «Nộp sau» thầy cô sửa thẳng được.
+            </p>
+            {/* Điện thoại đứng ở màn điểm danh nên chọn sẵn loại sửa điểm danh. */}
+            <Button icon="headset" onClick={() => setEditTicket(phone ? 'DIEM_DANH' : 'NHAN_XET')}>
+              {phone ? 'Gửi ticket sửa điểm danh' : 'Gửi ticket sửa nhận xét'}
+            </Button>
+          </div>
+        </Alert>
+      )}
 
       {/* Khung «Chấm theo cột» ẩn Thiết lập chung: lưu điểm không đè lên nội dung đang gõ dở. */}
       {!grid && <SessionSetupSection overview={overview} content={content} />}
@@ -358,11 +381,6 @@ function SessionView({ overview, reload }: { overview: SessionOverview; reload: 
       {!phone && students}
 
       {attendance.saveError && <Alert tone="danger">{attendance.saveError}</Alert>}
-      {done && (
-        <p className="text-caption text-fg-muted">
-          Buổi đã Done: chỉ xem. Cần sửa thì tạo ticket cho vận hành.
-        </p>
-      )}
       {grid && (
         <StickyActionBar>
           <span className="text-caption text-fg-muted">
@@ -396,6 +414,17 @@ function SessionView({ overview, reload }: { overview: SessionOverview; reload: 
         onOpenChange={setCompleting}
       />
       <ContentConflictDialog content={content} />
+      {/* Chỉ gắn khi mở: đóng hộp là bỏ chữ đang gõ và lỗi cũ. */}
+      {editTicket && (
+        <EditTicketDialog
+          overview={overview}
+          preferred={editTicket}
+          onClose={() => setEditTicket(null)}
+        />
+      )}
+      {reportingOps && (
+        <OpsReportDialog overview={overview} onClose={() => setReportingOps(false)} />
+      )}
       <ConfirmDialog
         open={askLeaveGrid}
         onOpenChange={setAskLeaveGrid}

@@ -20,7 +20,7 @@ export function classListConfig(
   grades: Option[],
 ): ListConfig<ClassListRow> {
   return {
-    screenCode: 'GV2-05',
+    screenCode: 'GV-205', // mã lưu bộ lọc: DB chỉ nhận «CHỮ-SỐ» (khung GV2-05)
     title: 'Lớp học',
     searchPlaceholder: 'Tìm mã lớp, tên lớp…',
     columns,

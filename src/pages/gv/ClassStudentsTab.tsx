@@ -1,8 +1,7 @@
 // GV2-05 Chi tiết lớp, tab Học sinh: mỗi em một dòng (chuyên cần, làm BTVN, điểm BTVN, điểm nhận xét, xu hướng, cần chú ý) và liên kết «Hồ sơ».
 // Máy chủ quyết quyền xem và tính mọi số (app.teacher_class_student_stats, R-GV-08, R-GV-12, R-GV-26). Không có học phí, công nợ, liên hệ phụ huynh (R-GV-13).
-import { useQuery } from '@tanstack/react-query';
 import { Link } from 'react-router';
-import { errorOf, rpc, useDb } from '../../lib/db';
+import { errorOf } from '../../lib/db';
 import { Button } from '../../ui/Button';
 import { Table, Tag, type Column } from '../../ui/Data';
 import { Alert, StateView } from '../../ui/Feedback';
@@ -11,9 +10,9 @@ import {
   pointText,
   studentRows,
   trendTag,
-  type ClassStudentStats,
   type StudentRow,
 } from './classStudentsLogic';
+import { useClassStudentStats } from './useClassStudentStats';
 
 function columns(classId: string): Column<StudentRow>[] {
   return [
@@ -96,13 +95,7 @@ export function ClassStudentsTab({
   classId: string;
   students: { student_id: string; full_name: string }[];
 }) {
-  const supabase = useDb();
-  const query = useQuery({
-    queryKey: ['gv-class-students', classId],
-    queryFn: () =>
-      rpc<ClassStudentStats>(supabase, 'teacher_class_student_stats', { p_class_id: classId }),
-    refetchOnWindowFocus: true,
-  });
+  const query = useClassStudentStats(classId);
   if (query.isError)
     return (
       <div className="flex flex-col gap-3">

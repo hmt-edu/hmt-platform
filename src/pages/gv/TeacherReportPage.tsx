@@ -11,6 +11,7 @@ import { Alert, Spinner } from '../../ui/Feedback';
 import { Select, Tabs } from '../../ui/Overlays';
 import { downloadText } from '../lead/csv';
 import { dataAsOfText, reportCsv, reportFileName } from './reportExport';
+import { asExtras } from './reportExtrasLogic';
 import { monthTitle, shiftMonth } from './hoursLogic';
 import { GvForbidden } from './GvForbidden';
 import { isForbidden } from './forbidden';
@@ -59,6 +60,13 @@ export function TeacherReportPage() {
     queryKey: ['gv-report-classes', optionFilters],
     queryFn: () => rpc<Page<ReportClass>>(supabase, 'teacher_report_classes', optionFilters),
   });
+  // Ô bổ sung của khung (migration 768): gọi riêng, không vào danh sách lỗi của màn; chưa có hàm thì các ô đó ẩn.
+  const extrasQuery = useQuery({
+    queryKey: ['gv-report-extras', filters],
+    queryFn: () => rpc<unknown>(supabase, 'teacher_report_extras', filters),
+    retry: false,
+  });
+  const extras = extrasQuery.isSuccess ? asExtras(extrasQuery.data) : undefined;
   const needSessions = tab === 'dung-han' || tab === 'xuat-bao-cao';
   const sessions = useInfiniteQuery({
     queryKey: ['gv-report-sessions', filters],
@@ -233,18 +241,18 @@ export function TeacherReportPage() {
     };
     switch (tab) {
       case 'gio-day':
-        return <HoursTab summary={s} classes={c} />;
+        return <HoursTab summary={s} classes={c} extras={extras} />;
       case 'dung-han':
         return sessions.isPending ? (
           <Spinner />
         ) : (
-          <OnTimeTab summary={s} sessions={sessionRows} more={more} />
+          <OnTimeTab summary={s} sessions={sessionRows} more={more} extras={extras} />
         );
       case 'lop-hoc':
-        return <ClassesTab classes={c} />;
+        return <ClassesTab classes={c} extras={extras} />;
       case 'hoc-sinh':
         return students.data ? (
-          <StudentsTab students={students.data.rows} total={students.data.total} />
+          <StudentsTab students={students.data.rows} total={students.data.total} extras={extras} />
         ) : (
           <Spinner />
         );
@@ -252,7 +260,7 @@ export function TeacherReportPage() {
         return sessions.isPending ? (
           <Spinner />
         ) : (
-          <ExportTab summary={s} classes={c} sessions={sessionRows} more={more} />
+          <ExportTab summary={s} classes={c} sessions={sessionRows} more={more} extras={extras} />
         );
     }
   })();
