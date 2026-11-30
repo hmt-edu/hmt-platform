@@ -88,18 +88,21 @@ describe('cột Kanban', () => {
       labels: labels.map((code) => ({ code, text: code, tone: 'info' })),
     }) as unknown as Parameters<typeof kanbanColumns>[0][number];
 
-  it('ba cột theo trạng thái, trong cột Quá hạn → Còn thiếu → Đang diễn ra → còn lại', () => {
+  it('bốn cột theo trạng thái (hai kiểu Huỷ chung cột), trong cột Quá hạn → Còn thiếu → Đang diễn ra → còn lại', () => {
     const columns = kanbanColumns([
       card('a', 'DA_CHOT'),
       card('b', 'DA_CHOT', ['DANG_DIEN_RA']),
       card('c', 'DA_CHOT', ['CON_THIEU']),
       card('d', 'DA_CHOT', ['QUA_HAN']),
       card('e', 'NHAP'),
+      card('f', 'HUY_CO_PHI'),
+      card('g', 'HUY_KHONG_PHI'),
     ]);
     expect(columns.map((c) => [c.code, c.rows.map((r) => r.session_id)])).toEqual([
       ['NHAP', ['e']],
       ['DA_CHOT', ['d', 'c', 'b', 'a']],
       ['DONE', []],
+      ['HUY', ['f', 'g']],
     ]);
   });
 });

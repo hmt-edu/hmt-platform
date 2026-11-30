@@ -29,7 +29,7 @@ checked: 2026-11-30
 1. Bấm «Lịch dạy» ở thanh dưới.
    *Bạn thấy:* kiểu xem «Ngày»: dải bảy ngày của tuần này và các buổi hôm nay.
    [ẢNH: GV2/01]
-2. Muốn đổi tuần, bấm mũi tên ‹ (tuần trước) hoặc › (tuần sau); bấm «Hôm nay» để về tuần hiện tại. Lịch dạy có kiểu xem «Lịch», «Danh sách» và (chỉ máy tính) «Kanban». Trong «Lịch», bấm «Tuần» để xem cả tuần; trên máy tính còn có «Tháng». «Kanban» chia cột «Nháp», «Đã chốt», «Done», mặc định 7 ngày tới, chỉ xem (không kéo thả). «Danh sách» có ba góc nhìn «Tuần này», «Việc còn nợ», «Chưa xuất báo cáo lớp»; buổi quá hạn xếp đầu; trên điện thoại chọn thêm trạng thái «Nháp», «Đã chốt», «Done».
+2. Muốn đổi tuần, bấm mũi tên ‹ (tuần trước) hoặc › (tuần sau); bấm «Hôm nay» để về tuần hiện tại. Lịch dạy có kiểu xem «Lịch», «Danh sách» và (chỉ máy tính) «Kanban». Trong «Lịch», bấm «Tuần» để xem cả tuần; trên máy tính còn có «Tháng». «Kanban» chia cột «Nháp», «Đã chốt», «Done», «Huỷ» (thu gọn, bấm «Mở cột Huỷ»), mặc định 7 ngày tới, chỉ xem (không kéo thả). «Danh sách» có ba góc nhìn «Tuần này», «Việc còn nợ», «Chưa xuất báo cáo lớp»; buổi quá hạn xếp đầu; trên điện thoại chọn thêm trạng thái «Nháp», «Đã chốt», «Done».
 3. Bấm một ngày có chấm đen (ví dụ T5 26).
    *Bạn thấy:* các buổi của ngày đó theo giờ, mỗi buổi có giờ, lớp, «Buổi 2», nhãn «Nháp», «Đã chốt» hoặc «Done» và các nhãn việc còn thiếu. Buổi không đánh số (ví dụ củng cố, học bù) ghi tên loại buổi.
    [ẢNH: GV2/02]
