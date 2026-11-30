@@ -52,7 +52,13 @@ export function SessionList({
   /** Phần thêm ở cuối thẻ (kiểu «Danh sách»: dãy tiến độ). */
   extra?: (s: MySession) => ReactNode;
 }) {
-  if (sessions.length === 0) return <p className="text-caption text-fg-muted">{emptyText}</p>;
+  // Khung điện thoại GV2-03: ngày trống vẫn là một ô có viền.
+  if (sessions.length === 0)
+    return (
+      <p className="rounded-control border border-border bg-surface p-3 text-body text-fg-muted">
+        {emptyText}
+      </p>
+    );
   return (
     <ul className="flex flex-col gap-2">
       {sessions.map((s) => {
