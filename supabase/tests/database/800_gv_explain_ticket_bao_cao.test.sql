@@ -94,9 +94,10 @@ select pg_temp.sudo($$insert into app.parent (code, full_name, phone, branch_id)
 set local role authenticated;
 
 select pg_temp.claims(pg_temp.uid('bm1'), 'aal1');
--- Lớp p: gv1 dạy thứ Hai tuần trước và tuần này (cả hai Done). Lớp x: chỉ gv2.
+-- Lớp p: gv1 dạy thứ Hai tuần trước và tuần này (cả hai Done). Lớp x, y: chỉ gv2.
 select pg_temp.mkclass('p', 'CB', pg_temp.wk() - 7, 2);
 select pg_temp.mkclass('x', 'CB', pg_temp.wk(), 1, 'gv2');
+select pg_temp.mkclass('y', 'CB', pg_temp.wk(), 1, 'gv2');
 select pg_temp.sudo($$insert into hs values ('p1', pg_temp.s('p', 1)), ('p2', pg_temp.s('p', 2))$$);
 select pg_temp.sudo($$update app.class_session set status_code = 'DONE', completion_late = false where id in (pg_temp.h('p1'), pg_temp.h('p2'))$$);
 
@@ -105,13 +106,18 @@ select pg_temp.sudo($$update app.class_session set status_code = 'DONE', complet
 select pg_temp.sudo($$insert into app.class_session (class_id, branch_id, session_no, session_date, start_time, end_time, teacher_id, status_code)
   select pg_temp.c('x'), pg_temp.cs('CS1'), 100 + n, pg_temp.wk() - (n % 1500), '18:00', '19:30', pg_temp.uid('gv2'), 'DONE'
     from generate_series(1, 50000) n$$);
--- Ticket: 3 của gv1 (lớp p); 20.000 của lớp x cùng cơ sở CS1 (gv2 tạo); 50.000 ở cơ sở CS5.
+-- Lớp y: 100 buổi (cỡ một lớp thật cả năm). Không gắn ticket vào lớp x: is_assigned_to_class duyệt mọi buổi của lớp,
+-- lớp 50.000 buổi × 20.000 ticket đo được 68 giây (CI bdd862b2), không giống dữ liệu thật và làm CI chậm.
+select pg_temp.sudo($$insert into app.class_session (class_id, branch_id, session_no, session_date, start_time, end_time, teacher_id, status_code)
+  select pg_temp.c('y'), pg_temp.cs('CS1'), 100 + n, pg_temp.wk() - 7 * n, '18:00', '19:30', pg_temp.uid('gv2'), 'DONE'
+    from generate_series(1, 100) n$$);
+-- Ticket: 3 của gv1 (lớp p); 20.000 của lớp y cùng cơ sở CS1 (gv2 tạo); 50.000 ở cơ sở CS5.
 select pg_temp.sudo($$set local session_replication_role = 'replica';
   insert into app.ticket (code, ticket_type, branch_id, title, description, channel_code, category_code, priority_code, parent_id,
                           response_due_at, resolve_due_at, class_id, created_by)
   select 'DN-EXP-' || n, 'DN', case when n <= 70003 - 50000 then pg_temp.cs('CS1') else pg_temp.cs('CS5') end, 'Đề nghị giả ' || n, 'x',
          'GOI_DIEN', 'DN_01_01', 'THUONG', (select id from app.parent where code = 'PHD1C08'), now() + interval '1 day', now() + interval '2 days',
-         case when n <= 3 then pg_temp.c('p') when n <= 20003 then pg_temp.c('x') end,
+         case when n <= 3 then pg_temp.c('p') when n <= 20003 then pg_temp.c('y') end,
          case when n <= 3 then pg_temp.uid('gv1') else pg_temp.uid('gv2') end
     from generate_series(1, 70003) n;
   set local session_replication_role = 'origin'$$);
@@ -145,7 +151,7 @@ select is((app.teacher_class_tickets() ->> 'total')::int, 3, 'teacher_class_tick
 select is((app.teacher_report_sessions(pg_temp.wk()) ->> 'total')::int,
           case when date_trunc('month', pg_temp.wk() - 7) = date_trunc('month', pg_temp.wk()) then 2 else 1 end,
           'teacher_report_sessions: chỉ buổi Done của tôi trong tháng');
-select diag('Thời gian gọi (ms, gv1, 50.000 buổi + 70.000 ticket giả): '
+select diag('Thời gian gọi (ms, gv1, 50.000 buổi + 70.000 ticket giả, 20.000 cùng cơ sở ở lớp 100 buổi): '
   || 'teacher_class_tickets ' || pg_temp.ms($$select app.teacher_class_tickets()$$)
   || ' · teacher_class_tickets(lọc DANG_MO) ' || pg_temp.ms($$select app.teacher_class_tickets(50, 0, null, 'DANG_MO')$$)
   || ' · teacher_report_summary ' || pg_temp.ms(format('select app.teacher_report_summary(%L)', pg_temp.wk()))
