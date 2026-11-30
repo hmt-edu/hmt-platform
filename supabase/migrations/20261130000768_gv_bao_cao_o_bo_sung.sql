@@ -140,7 +140,7 @@ begin
       'top_improvers', coalesce((select jsonb_agg(jsonb_build_object('student_id', i.student_id, 'full_name', st.full_name,
                                     'class_id', i.class_id, 'class_code', c.code, 'review_avg', round(i.month_avg, 1), 'diff', i.diff) -- allow-number: một chữ số như canvas
                                     order by i.diff desc, i.month_avg desc, i.student_id)
-                                   from imp i join app.student st on st.id = i.student_id join app.class c on c.id = i.class_id), '[]'::jsonb));
+                                   from imp i join app.student st on st.id = i.student_id join app.class c on c.id = i.class_id), '[]'::jsonb)));
 end;
 $$;
 
