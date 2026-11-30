@@ -84,6 +84,7 @@ export function ListScreen<Row>({
   cards,
   hideTitle = false,
   hideColumns = false,
+  applyLabel,
 }: {
   config: ListConfig<Row>;
   state: ListState;
@@ -132,6 +133,8 @@ export function ListScreen<Row>({
   hideTitle?: boolean | undefined;
   /** Ẩn nút «Cột»: màn đang vẽ thẻ riêng nên chọn cột không đổi gì. */
   hideColumns?: boolean | undefined;
+  /** Điện thoại: chữ nút áp dụng ở tấm trượt Filters, Group By theo bản đang chọn dở (ví dụ kèm số dòng sẽ khớp). */
+  applyLabel?: ((draft: ListState) => string) | undefined;
   /** Dòng làm mờ (bản "Đã gộp": chỉ đọc). */
   rowMuted?: ((row: Row) => boolean) | undefined;
   /** Bấm cả dòng để mở bản ghi (giữ liên kết ở cột tên cho bàn phím, trình đọc màn hình). */
@@ -204,7 +207,7 @@ export function ListScreen<Row>({
         Xoá lọc
       </Button>
       <Button variant="primary" onClick={apply}>
-        Áp dụng
+        {applyLabel?.(draft) ?? 'Áp dụng'}
       </Button>
     </>
   );

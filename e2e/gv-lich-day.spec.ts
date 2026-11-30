@@ -75,6 +75,11 @@ test('GV2-03: Danh sách: máy tính là bảng, điện thoại là chip trạn
     'true',
   );
   if (isPhone(page)) {
+    // GV2-03_dt_loc: nút áp dụng của tấm trượt ghi số buổi sẽ khớp.
+    await page.getByRole('button', { name: 'Filters', exact: true }).click();
+    const sheet = page.getByRole('dialog', { name: 'Filters' });
+    await sheet.getByRole('button', { name: /^Áp dụng \(\d+ buổi\)$/ }).click();
+    await expect(sheet).toHaveCount(0);
     const states = page.getByRole('group', { name: 'Trạng thái buổi' });
     await states.getByRole('button', { name: /^Đã chốt \d+$/ }).click();
     await expect(page.locator(link(seed.chot))).toBeVisible();
