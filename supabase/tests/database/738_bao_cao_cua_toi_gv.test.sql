@@ -219,7 +219,8 @@ select is(pg_temp.cls() -> 'rows' -> 0 -> 'attendance', '{"present": 8, "total":
 select is(pg_temp.cls() -> 'rows' -> 0 -> 'homework', '{"required": 2, "done": 1, "rate": 50.0, "avg_score": 4.00}'::jsonb,
           'Từng lớp: BTVN tách tỉ lệ làm và điểm TB, Không áp dụng không tính, Không làm không thành 0 (R-GV-12)');
 select is((pg_temp.cls() -> 'rows' -> 0 -> 'review_avg' ->> 'THAI_DO')::numeric, 4.00, 'Từng lớp: điểm nhận xét TB nhóm Thái độ');
-select is(pg_temp.cls() -> 'rows' -> 0 -> 'class_report', '{"sessions": 3, "exported": 2, "rate": 66.7}'::jsonb, 'Từng lớp: tỉ lệ xuất báo cáo lớp');
+-- 753 thêm slips_total, slips_exported theo lớp (bài riêng ở mục 753): bỏ ra khi so nguyên khối.
+select is((pg_temp.cls() -> 'rows' -> 0 -> 'class_report') - 'slips_total' - 'slips_exported', '{"sessions": 3, "exported": 2, "rate": 66.7}'::jsonb, 'Từng lớp: tỉ lệ xuất báo cáo lớp');
 select is(pg_temp.cls() -> 'rows' -> 1 -> 'attendance' ->> 'rate', null, 'Từng lớp: lớp không em nào thì tỉ lệ trống (không bịa 0)');
 select is(jsonb_array_length(app.teacher_report_classes(pg_temp.pm(), null, null, 1, 1) -> 'rows'), 1, 'Từng lớp: phân trang');
 
