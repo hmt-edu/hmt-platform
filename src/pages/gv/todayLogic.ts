@@ -21,6 +21,23 @@ export type MySession = {
   session_type_name?: string | null;
   /** Nhãn buổi do máy chủ tính (app.session_labels, cùng hàm với CRM); `text` đã là tiếng Việt. */
   labels?: MySessionLabel[];
+  /** Số tiến độ (app.session_progress); null ở buổi Nháp, Huỷ. */
+  progress?: SessionProgressData | null;
+};
+
+export type SessionProgressData = {
+  attendance_done?: number;
+  attendance_total?: number;
+  content_done?: boolean;
+  review_done?: number;
+  review_total?: number;
+  is_exam?: boolean;
+  homework_state?: string | null;
+  homework_done?: number;
+  homework_total?: number;
+  class_report_exported_at?: string | null;
+  exported_done?: number;
+  exported_total?: number;
 };
 
 export type MySessionLabel = {
