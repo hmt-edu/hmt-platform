@@ -1,6 +1,6 @@
 // Màn Buổi dạy của cổng Giáo viên (khung GV2-01): một trang cho cả buổi. Luật: R-GV-08, R-GV-17, R-GV-19, R-GV-20, R-GV-21, R-V2-35, R-V2-36.
 // Bấm Lưu mới ghi (QĐ-Đ18). Chấm nhận xét và BTVN còn mở màn riêng cho tới khi có ngăn kéo từng em và «Chấm theo cột».
-import { useQuery } from '@tanstack/react-query';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useRef, useState } from 'react';
 import { useParams } from 'react-router';
 import { errorOf, FORBIDDEN_CODE, rpc, useDb } from '../../lib/db';
@@ -13,6 +13,8 @@ import { StickyActionBar } from '../../ui/StickyActionBar';
 import { useMedia } from '../../ui/useMedia';
 import { useToast } from '../../ui/toastContext';
 import { AttendanceDialogs } from './AttendanceDialogs';
+import { ClassReportExport } from './ClassReportExport';
+import { sessionExportKey } from './classReport';
 import { countMarked, type AttendanceSheet } from './attendanceLogic';
 import { CompleteDialog } from './CompleteDialog';
 import { ContentConflictDialog } from './ContentConflictDialog';
@@ -122,6 +124,7 @@ function Header({ overview }: { overview: SessionOverview }) {
 function SessionView({ overview, reload }: { overview: SessionOverview; reload: () => void }) {
   const supabase = useDb();
   const toast = useToast();
+  const client = useQueryClient();
   const id = overview.session_id;
   const saveReview = useSaveReview(id);
   const sheet = useQuery({
@@ -207,6 +210,8 @@ function SessionView({ overview, reload }: { overview: SessionOverview; reload: 
         ? [...saveContent, ...saveAttendance]
         : [...saveAttendance, ...saveContent],
     );
+    // Nội dung buổi, BTVN cũng in trong báo cáo lớp: lưu xong thì dữ liệu xuất trong bộ nhớ đệm coi như cũ (RS-30-42 (6)).
+    await client.invalidateQueries({ queryKey: sessionExportKey(id) });
   }
 
   /** Hai em trùng họ tên thì nhảy tới em đứng trước. */
@@ -316,10 +321,14 @@ function SessionView({ overview, reload }: { overview: SessionOverview; reload: 
       <UnsavedGuard when={dirty || gridDirty} />
       <header className="flex flex-wrap items-start justify-between gap-3">
         <Header overview={overview} />
-        {/* R-GV-19: Done tay là nút phụ, chỉ hiện sau giờ kết thúc. */}
-        {overview.status_code === 'DA_CHOT' && hasEnded(overview, now) && (
-          <Button onClick={() => setCompleting(true)}>Kiểm và hoàn tất</Button>
-        )}
+        <div className="flex flex-wrap items-center gap-2">
+          {/* R-GV-22: báo cáo lớp (ảnh dài, PDF) cho buổi Đã chốt hoặc Done; hàm ghi cờ tự chặn buổi chưa tới giờ. */}
+          {listed && <ClassReportExport sessionId={id} primary={done} disabled={dirty} />}
+          {/* R-GV-19: Done tay là nút phụ, chỉ hiện sau giờ kết thúc. */}
+          {overview.status_code === 'DA_CHOT' && hasEnded(overview, now) && (
+            <Button onClick={() => setCompleting(true)}>Kiểm và hoàn tất</Button>
+          )}
+        </div>
       </header>
 
       {!listed && (

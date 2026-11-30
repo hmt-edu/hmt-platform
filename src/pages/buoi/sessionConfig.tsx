@@ -1,9 +1,10 @@
 // Cấu hình hai màn danh sách cụm Buổi A cho khuôn K03: BUOI-01 Buổi học và BUOI-11 Học sinh vắng / chưa đến. Cột và chữ theo canvas BUOI01, BUOI11.
 // Lọc, sắp xếp, phân trang làm ở máy chủ nên cấu hình không có hàm `test` chạy ở trình duyệt.
 
-import { formatDate } from '../../lib/format';
+import { formatDate, formatTime } from '../../lib/format';
 import type { AccessView } from '../../nav/access';
 import { Tag, type TagTone } from '../../ui/Data';
+import type { IconName } from '../../ui/icons';
 import type { ListConfig } from '../../list/types';
 import type { LeadCatalogs } from '../lead/useCatalogs';
 import {
@@ -35,6 +36,10 @@ const LABEL_ICON = {
   success: 'check',
   neutral: 'info',
 } as const;
+/** Nhãn có biểu tượng riêng theo mã (B-30-07): «Đã xuất báo cáo lớp» trung tính, biểu tượng tải xuống. */
+const LABEL_CODE_ICON: Partial<Record<string, IconName>> = { DA_XUAT_BAO_CAO_LOP: 'download' };
+export const sessionLabelIcon = (code: string, tone: keyof typeof LABEL_ICON): IconName =>
+  LABEL_CODE_ICON[code] ?? LABEL_ICON[tone];
 export const sessionTone = (code: string): TagTone => STATUS_TONE[code] ?? 'neutral';
 
 const branchField = (access: AccessView) =>
@@ -52,6 +57,45 @@ const branchField = (access: AccessView) =>
         },
       ]
     : [];
+
+// Cột tiến độ theo canvas GV2-08 (Danh sách buổi): «x/y» hoặc «—» khi chưa có dữ liệu. Số lấy từ app.session_progress.
+function ratio(done: number | undefined, total: number | undefined) {
+  if (done === undefined || total === undefined || total === 0) return MUTED;
+  return `${done}/${total}`;
+}
+
+/** Có mặt: số em Có mặt hoặc Đi muộn trên số em trong buổi. */
+export function presentCell(r: SessionRow) {
+  return ratio(r.progress?.review_total, r.progress?.attendance_total);
+}
+
+/** Nhận xét: số em có mặt đã nhận xét đủ (buổi kiểm tra: đã chấm điểm) trên số em có mặt. */
+export function reviewCell(r: SessionRow) {
+  return ratio(r.progress?.review_done, r.progress?.review_total);
+}
+
+/** BTVN buổi trước: chỉ khi buổi trước có giao (R-GV-10); không áp dụng thì «—». */
+export function homeworkCell(r: SessionRow) {
+  if (r.progress?.homework_state !== 'CAN_CHAM') return MUTED;
+  return ratio(r.progress.homework_done, r.progress.homework_total);
+}
+
+/** Đã xuất phiếu: phiếu từng em đã xuất trên số em có mặt; chỉ buổi Done (chưa Done thì «—»). */
+export function exportedCell(r: SessionRow) {
+  if (r.status_code !== 'DONE') return MUTED;
+  return ratio(r.progress?.exported_done, r.progress?.exported_total);
+}
+
+/** Báo cáo lớp: một bản cho cả lớp, «Đã xuất hh:mm» hoặc «—» (GHI_CHU GV2 mục 5). */
+export function classReportCell(r: SessionRow) {
+  const at = r.progress?.class_report_exported_at;
+  if (!at) return MUTED;
+  return (
+    <Tag tone="neutral" icon={sessionLabelIcon('DA_XUAT_BAO_CAO_LOP', 'neutral')}>
+      Đã xuất {formatTime(at)}
+    </Tag>
+  );
+}
 
 export function buildSessionConfig(
   catalogs: LeadCatalogs,
@@ -86,6 +130,11 @@ export function buildSessionConfig(
       { key: 'type', label: 'Loại', render: (r) => r.type_name },
       { key: 'teacher', label: 'Giáo viên', render: (r) => r.teacher_name ?? MUTED },
       { key: 'room', label: 'Phòng', render: (r) => r.room_name ?? MUTED },
+      { key: 'present', label: 'Có mặt', numeric: true, render: (r) => presentCell(r) },
+      { key: 'review', label: 'Nhận xét', numeric: true, render: (r) => reviewCell(r) },
+      { key: 'homework', label: 'BTVN', numeric: true, render: (r) => homeworkCell(r) },
+      { key: 'exported', label: 'Đã xuất phiếu', numeric: true, render: (r) => exportedCell(r) },
+      { key: 'class_report', label: 'Báo cáo lớp', render: (r) => classReportCell(r) },
       {
         key: 'status',
         label: 'Tình trạng',
@@ -99,27 +148,18 @@ export function buildSessionConfig(
         key: 'labels',
         label: 'Nhãn',
         render: (r) => {
-          // Đã xuất báo cáo lớp có cột riêng.
-          const shown = (r.labels ?? []).filter((l) => l.code !== 'DA_XUAT_BAO_CAO_LOP');
+          // Canvas GV2-08: cột Nhãn hiện đủ nhãn, kể cả «Đã xuất báo cáo lớp» (trung tính).
+          const shown = r.labels ?? [];
           if (shown.length === 0) return MUTED;
           return (
             <span className="flex flex-wrap gap-1">
               {shown.map((l) => (
-                <Tag key={l.code} tone={l.tone} icon={LABEL_ICON[l.tone]}>
+                <Tag key={l.code} tone={l.tone} icon={sessionLabelIcon(l.code, l.tone)}>
                   {l.text}
                 </Tag>
               ))}
             </span>
           );
-        },
-      },
-      {
-        key: 'class_report',
-        label: 'Báo cáo lớp',
-        render: (r) => {
-          const at = r.progress?.class_report_exported_at;
-          if (at === undefined) return MUTED;
-          return at === null ? 'Chưa xuất' : 'Đã xuất';
         },
       },
       { key: 'note', label: 'Ghi chú', render: (r) => r.note ?? MUTED },

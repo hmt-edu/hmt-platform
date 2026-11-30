@@ -28,9 +28,40 @@ export type TicketRow = {
   class_code: string | null;
   student_name: string | null;
   created_at: string;
+  group_name: string | null;
+  priority_code: string;
+  resolve_due_at: string | null;
+  sla_state: 'QUA_HAN' | 'SAP_QUA_HAN' | 'CHO_DONG' | 'KHONG';
+  assignee_name: string | null;
 };
 
 export type TicketPage = { total: number; rows: TicketRow[] };
+
+/** app.teacher_ticket_detail (migration 749): get_ticket đã che theo R-GV-25 và cờ nút của người xem. */
+export type TicketDetail = {
+  ticket: TicketRow & {
+    description: string | null;
+    resolution: string | null;
+    cancel_reason: string | null;
+    nature_code: 'HO_TRO' | 'PHAN_ANH' | null;
+  };
+  events: {
+    id: string;
+    event_type: string;
+    from_status: string | null;
+    to_status: string | null;
+    note: string | null;
+    visibility: string;
+    created_at: string;
+    created_by_name: string | null;
+  }[];
+  viewer: {
+    created_by_name: string | null;
+    is_creator: boolean;
+    can_reply: boolean;
+    can_confirm: boolean;
+  };
+};
 
 const TYPE_NAMES = { DN: 'Đề nghị', KN: 'Khiếu nại', GV: 'Ticket giáo viên' } as const;
 const STATUS_NAMES: Record<string, string> = {
@@ -97,4 +128,16 @@ export function groupsOf(categories: TicketCategory[]): { code: string; name: st
   const seen = new Map<string, string>();
   for (const c of categories) if (!seen.has(c.group_code)) seen.set(c.group_code, c.group_name);
   return [...seen].map(([code, name]) => ({ code, name }));
+}
+
+/** Dòng «Nhóm › Nhóm con» dưới tiêu đề (khung GV2-06). */
+export function categoryPath(r: Pick<TicketRow, 'group_name' | 'category_name'>): string | null {
+  const parts = [r.group_name, r.category_name].filter((x): x is string => !!x);
+  return parts.length > 0 ? parts.join(' › ') : null;
+}
+
+/** «Lớp · Học sinh» (khung GV2-06 cột «Lớp, buổi, học sinh»; buổi chưa có trong dữ liệu danh sách). */
+export function scopeText(r: Pick<TicketRow, 'class_code' | 'student_name'>): string | null {
+  const parts = [r.class_code, r.student_name].filter((x): x is string => !!x);
+  return parts.length > 0 ? parts.join(' · ') : null;
 }

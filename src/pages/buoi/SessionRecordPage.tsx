@@ -20,6 +20,8 @@ import { AddTrialDialog } from './AddTrialDialog';
 import { ChangeStaffDialog } from './ChangeStaffDialog';
 import { CorrectAttendanceDialog } from './CorrectAttendanceDialog';
 import { MoveSessionDialog } from './MoveSessionDialog';
+import { SessionEditRequests } from './SessionEditRequests';
+import { pendingCount } from './editRequestLogic';
 import { ProxyAttendanceDialog } from './ProxyAttendanceDialog';
 import { Alert, Spinner, StateView } from '../../ui/Feedback';
 import { RecordChatter } from '../../features/chatter/RecordChatter';
@@ -30,7 +32,13 @@ import { sessionTone } from './sessionConfig';
 import { reviewSmartItem } from './reviewSmart';
 import { useReviewSheet } from '../gv/useReview';
 import { EXCLUDED_LABEL, classLabel, doneModeLabel, sessionNoLabel } from './sessionLogic';
-import { useCloseSession, useDoneInfo, useFinishSession, useSessionRecord } from './useSessionData';
+import {
+  useCloseSession,
+  useDoneInfo,
+  useFinishSession,
+  useSessionEditRequests,
+  useSessionRecord,
+} from './useSessionData';
 import { FromLink } from '../../layout/FromLink';
 
 const STEPS: StageStep[] = [
@@ -76,6 +84,12 @@ export function SessionRecordPage() {
   const [changingStaff, setChangingStaff] = useState(false);
   const [addingTrial, setAddingTrial] = useState(false);
   const [correcting, setCorrecting] = useState(false);
+  const [correctFor, setCorrectFor] = useState('');
+  // Yêu cầu sửa sau Done (C-30-15, R-GV-23): chỉ buổi Done có; ai xem được điểm danh buổi thì đọc được.
+  const editRequests = useSessionEditRequests(
+    id ?? '',
+    status === 'DONE' && access.can('ATTENDANCE', 'XEM'),
+  );
   const [tab, setTab] = useState('list');
   const [actionError, setActionError] = useState<string | null>(null);
   useCrumbTail(
@@ -124,6 +138,8 @@ export function SessionRecordPage() {
   // Sửa điểm danh sau Done: chỉ Điểm danh · Duyệt (Trưởng cơ sở, Admin), bắt buộc lý do (BUOI-14, R-GIO-07).
   const canCorrect =
     s.status_code === 'DONE' && access.can('ATTENDANCE', 'DUYET') && students.length > 0;
+  const pendingEdits = pendingCount(editRequests.data ?? []);
+  const editTabLabel = pendingEdits > 0 ? `Yêu cầu sửa (${pendingEdits})` : 'Yêu cầu sửa';
   const cancelled = s.status_code === 'HUY_CO_PHI' || s.status_code === 'HUY_KHONG_PHI';
   const title = `${classLabel(s.subject_name, s.class_code)} · ${sessionNoLabel(s.session_no, s.type_name)} · ${formatDate(s.session_date)}`;
 
@@ -310,6 +326,9 @@ export function SessionRecordPage() {
             tabs={[
               { key: 'list', label: 'Danh sách và điểm danh' },
               { key: 'review', label: 'Nhận xét' },
+              ...(s.status_code === 'DONE' && access.can('ATTENDANCE', 'XEM')
+                ? [{ key: 'edits', label: editTabLabel }]
+                : []),
             ]}
           />
         </div>
@@ -412,6 +431,23 @@ export function SessionRecordPage() {
             )}
           </section>
         )}
+        {tab === 'edits' && s.status_code === 'DONE' && (
+          <SessionEditRequests
+            rows={editRequests.data ?? []}
+            loading={editRequests.isPending}
+            error={editRequests.isError ? errorOf(editRequests.error).message : null}
+            students={students}
+            perms={{
+              canApprove: access.can('ATTENDANCE', 'DUYET'),
+              // Tạm (C-30-15): chưa có vai quản lý đào tạo, duyệt nhận xét chỉ hiện cho Admin (quyền phân hệ Quản trị).
+              isAdmin: access.can('ADMIN', 'XEM'),
+            }}
+            onCorrect={(studentId) => {
+              setCorrectFor(studentId);
+              setCorrecting(true);
+            }}
+          />
+        )}
       </RecordDetail>
       <CancelSessionDialog
         sessionId={s.id}
@@ -439,7 +475,11 @@ export function SessionRecordPage() {
         sessionId={s.id}
         students={students}
         open={correcting}
-        onClose={() => setCorrecting(false)}
+        initialStudentId={correctFor}
+        onClose={() => {
+          setCorrecting(false);
+          setCorrectFor('');
+        }}
       />
       <ConfirmDialog
         open={confirming}

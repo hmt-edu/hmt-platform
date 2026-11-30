@@ -17,7 +17,13 @@ import {
 import { stripFrontmatter } from './frontmatter';
 
 // Tệp trong docs/huong-dan KHÔNG có phần đầu (frontmatter) thì không phải bài người dùng: chỉ các tệp này được phép.
-const NOT_GUIDE = new Set(['README.md', 'CHUP-ANH.md', 'KE-NGHIEP-VU.md', 'video-huong-dan.md']);
+const NOT_GUIDE = new Set([
+  'README.md',
+  'CHUP-ANH.md',
+  'KE-NGHIEP-VU.md',
+  'video-huong-dan.md',
+  'KICH-BAN-DEMO-01-12.md',
+]);
 
 // Liệt kê tệp thật bằng chính cơ chế guideIndex dùng (Vite glob), gồm cả thư mục con.
 const raw = import.meta.glob<string>('../../../docs/huong-dan/**/*.md', {

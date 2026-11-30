@@ -70,6 +70,7 @@ test('KH-01 → KH-02: tìm phụ huynh theo SĐT, mở bản ghi, thấy hai co
     .first()
     .click();
   await expect(page.getByText('Chưa có con đang học').first()).toBeVisible();
+  await expect(page.getByRole('group', { name: 'Làm nhanh' })).toBeVisible();
   await expectAccessible(page);
   await page.getByRole('tab', { name: 'Các con' }).click();
   await expect(page.getByText(`Em E2EKH ${suffix(testInfo.project.name)} 1`)).toBeVisible();
@@ -98,6 +99,9 @@ test('KH-04 → KH-05: tìm học sinh, hồ sơ 360° là Tiềm năng, chưa c
     .first()
     .click();
   await expect(page.getByText('Tiềm năng').first()).toBeVisible();
+  // Anh Trường 30/11: hồ sơ học sinh không có hàng «Làm nhanh» (chờ thẻ tóm tắt tải xong rồi mới kiểm).
+  await expect(page.getByLabel('Tóm tắt', { exact: true })).toBeVisible();
+  await expect(page.getByRole('group', { name: 'Làm nhanh' })).toHaveCount(0);
   await page.getByRole('tab', { name: 'Học tập' }).click();
   await expect(page.getByText('Chưa có ghi danh.')).toBeVisible();
   await expect(page.getByRole('columnheader', { name: 'Ngày hết phí' })).toBeVisible();

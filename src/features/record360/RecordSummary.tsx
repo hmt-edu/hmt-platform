@@ -1,4 +1,4 @@
-// Đầu hồ sơ 360° (canvas a8d7): hàng «Làm nhanh», thẻ tóm tắt, cờ cảnh báo. Một lần gọi cho mỗi hồ sơ (app.get_*_summary).
+// Đầu hồ sơ 360° (canvas a8d7): hàng «Làm nhanh» (chỉ hồ sơ phụ huynh; anh Trường 30/11 bỏ ở hồ sơ học sinh), thẻ tóm tắt, cờ cảnh báo. Một lần gọi cho mỗi hồ sơ (app.get_*_summary).
 import { useQueryClient } from '@tanstack/react-query';
 import { useState } from 'react';
 import { useNavigate } from 'react-router';
@@ -32,8 +32,8 @@ type Props = {
   label: string;
   /** Hồ sơ đã gộp chỉ xem: tắt các nút làm nhanh. */
   readOnly: boolean;
-  /** Đường dẫn tạo ticket; không có thì nút mờ. */
-  ticketPath: string | null;
+  /** Đường dẫn tạo ticket của nút ở hàng «Làm nhanh» (hồ sơ phụ huynh); không có thì nút mờ. */
+  ticketPath?: string | null;
   onFlag: (target: Exclude<FlagTarget, 'contacts'>) => void;
   onChatter: (target: 'note' | 'contacts') => void;
 };
@@ -73,7 +73,7 @@ export function RecordSummary(props: Props) {
   const writable = !readOnly && data?.contact_visible === true;
   return (
     <div className="flex flex-col gap-3">
-      {!readOnly && (
+      {entityType === 'PARENT' && !readOnly && (
         <div role="group" aria-label="Làm nhanh" className="flex flex-wrap items-center gap-2">
           <span className="text-caption font-semibold text-fg-muted">Làm nhanh</span>
           <Button size="sm" disabled={!writable} onClick={() => setCalling(true)}>

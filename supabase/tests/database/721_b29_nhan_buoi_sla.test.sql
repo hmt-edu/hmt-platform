@@ -194,7 +194,8 @@ select is((select string_agg(key || '=' || value || '|' || module, ',' order by 
   ('teacher_attendance_due_minutes', 'teacher_attendance_remind_minutes', 'teacher_complete_remind_hours', 'teacher_parent_send_due_hours', 'teacher_late_homework_due')),
   'teacher_attendance_due_minutes=15|SLA_GIAO_VIEN,teacher_attendance_remind_minutes=10|SLA_GIAO_VIEN,teacher_complete_remind_hours=2|SLA_GIAO_VIEN,teacher_late_homework_due=1|SLA_GIAO_VIEN,teacher_parent_send_due_hours=12|SLA_GIAO_VIEN',
   'SLA: năm tham số mới có giá trị mặc định theo BA, nhóm SLA giáo viên');
-select is((select count(*)::integer from app.setting_def where module = 'SLA_GIAO_VIEN' and min_value is not null and max_value is not null and allow_branch_override), 5,
+-- Đếm tham số THIẾU min, max hoặc ghi đè (không đếm tổng: nhóm SLA giáo viên còn thêm tham số ở migration sau, vd 739).
+select is((select count(*)::integer from app.setting_def where module = 'SLA_GIAO_VIEN' and (min_value is null or max_value is null or not allow_branch_override)), 0,
   'SLA: tham số có min, max và cho ghi đè theo cơ sở');
 select pg_temp.claims(pg_temp.uid('admin'), 'aal2');
 select is(pg_temp.err($$select app.set_setting('teacher_attendance_due_minutes', '999', null)$$) is not null, true, 'SLA chặn: giá trị ngoài khoảng min/max');
@@ -243,6 +244,9 @@ select pg_temp.vhall(1, 'CO_MAT');
 select is((select status_code from app.class_session where id = pg_temp.s('p', 1)), 'DONE', 'Buổi 1 Done sau khi hai cột khớp');
 select is(pg_temp.codes(pg_temp.s('p', 1)), 'CHUA_GUI_PH,TRE_HAN', 'Nhãn Done: Trễ hạn, Chưa gửi PH (quá hạn gửi mà buổi chưa xuất báo cáo lớp)');
 select ok(pg_temp.ltext(pg_temp.s('p', 1), 'TRE_HAN') ~ '^Trễ hạn [0-9.]+h$', 'Nhãn «Trễ hạn Xh»: ghi số giờ trễ');
+select is(pg_temp.ltext(pg_temp.s('p', 1), 'CHUA_GUI_PH'), 'Chưa xuất báo cáo lớp', 'Nhãn hạn báo cáo lớp ghi «Chưa xuất báo cáo lớp» (B-30-07, R-GV-16)');
+select is((select l ->> 'tone' from jsonb_array_elements(pg_temp.lab(pg_temp.s('p', 1)) -> 'labels') l where l ->> 'code' = 'CHUA_GUI_PH'), 'warning',
+  'Nhãn «Chưa xuất báo cáo lớp» màu warning theo canvas GV2 v7 (B-30-11)');
 select is(pg_temp.codes(pg_temp.s('p', 1), '{"completion_late": false}'), 'CHUA_GUI_PH,DUNG_HAN', 'Nhãn «Đúng hạn»: dấu đúng hạn');
 select is(pg_temp.codes(pg_temp.s('p', 1), '{"completion_stamped_at": null, "done_missing_review": true}'), 'CHUA_GUI_PH,THIEU_NHAN_XET',
   'Nhãn «Thiếu nhận xét»: Done hàng loạt còn thiếu (R-GIO-12); Done chưa có dấu thì không Đúng/Trễ');
@@ -259,6 +263,8 @@ select ok((pg_temp.lab(pg_temp.s('p', 1)) -> 'progress' ->> 'class_report_due_at
 select app.mark_class_report_exported(pg_temp.s('p', 1));
 select is(pg_temp.codes(pg_temp.s('p', 1)), 'DA_XUAT_BAO_CAO_LOP,TRE_HAN', 'Nhãn «Đã xuất báo cáo lớp» theo cờ buổi; hết «Chưa gửi PH» (B-30-02)');
 select is(pg_temp.ltext(pg_temp.s('p', 1), 'DA_XUAT_BAO_CAO_LOP'), 'Đã xuất báo cáo lớp', 'Nhãn «Đã xuất báo cáo lớp»: chữ tiếng Việt dựng sẵn');
+select is((select l ->> 'tone' from jsonb_array_elements(pg_temp.lab(pg_temp.s('p', 1)) -> 'labels') l where l ->> 'code' = 'DA_XUAT_BAO_CAO_LOP'), 'neutral',
+  'Nhãn «Đã xuất báo cáo lớp» trung tính, không success (canvas GV2 v7)');
 select is(pg_temp.col(pg_temp.s('p', 1), 'parent_sent_at'), true, 'Giờ xong: xuất báo cáo lớp thì ghi giờ gửi phụ huynh, cả sau Done');
 select is(pg_temp.lab(pg_temp.s('p', 1)) -> 'progress' ->> 'class_report_exported_by_name', 'Giả gv1', 'Tiến độ báo cáo lớp: tên người xuất');
 select is((select parent_sent_at from app.class_session where id = pg_temp.s('p', 1)) = (pg_temp.lab(pg_temp.s('p', 1)) -> 'progress' ->> 'class_report_exported_at')::timestamptz,

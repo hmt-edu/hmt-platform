@@ -1,0 +1,231 @@
+// GV2-07 Báo cáo của tôi, bố cục ĐIỆN THOẠI 390px (ảnh Design GV2-07_dt_*, bản duyệt 30/11): mỗi bảng thành danh sách thẻ,
+// tỉ lệ và điểm vẽ thành thanh ngang (ProgressBar dùng chung). Số giữ nguyên như bảng máy tính.
+import type { ReactNode } from 'react';
+import { Link } from 'react-router';
+import { Tag } from '../../ui/Data';
+import { ProgressBar } from '../../ui/Lms';
+import { hoursText } from './hoursLogic';
+import {
+  STAGES,
+  dayText,
+  exportStatusText,
+  lateAmountText,
+  lateStagesText,
+  pctText,
+  scoreText,
+  sessionText,
+  stageRatio,
+  type ReportClass,
+  type ReportSession,
+  type ReportStudent,
+  type ReportSummary,
+} from './reportLogic';
+
+/** Điểm nhận xét 1–5 đổi ra phần trăm độ dài thanh. */
+const SCORE_MAX = 5; // allow-number: thang điểm nhận xét 1–5 (R-V2-19), chỉ để vẽ độ dài thanh
+
+function CardList({
+  title,
+  note,
+  children,
+}: {
+  title: string;
+  note?: string;
+  children: ReactNode;
+}) {
+  return (
+    <section aria-label={title} className="flex flex-col gap-1">
+      <h2 className="text-h4">{title}</h2>
+      {note && <p className="text-caption text-fg-muted">{note}</p>}
+      <ul className="flex flex-col divide-y divide-border rounded-control border border-border bg-surface">
+        {children}
+      </ul>
+    </section>
+  );
+}
+
+function Field({ label, value }: { label: string; value: string }) {
+  return (
+    <div>
+      <p className="text-caption text-fg-muted">{label}</p>
+      <p className="tabular font-semibold">{value}</p>
+    </div>
+  );
+}
+
+const openSession = (id: string) => `/gv/buoi/${id}`;
+
+export function HoursCards({
+  classes,
+  total,
+}: {
+  classes: ReportClass[];
+  total: ReportSummary['hours'];
+}) {
+  return (
+    <CardList title="Giờ dạy theo lớp (buổi Done)">
+      {classes.map((c) => (
+        <li key={c.class_id} className="flex items-center justify-between gap-2 p-3">
+          <span className="font-semibold">{c.class_code}</span>
+          <span className="tabular text-body">
+            {c.sessions} buổi · {hoursText(c.hours)} giờ
+          </span>
+        </li>
+      ))}
+      <li className="flex items-center justify-between gap-2 p-3 font-semibold">
+        <span>Tổng</span>
+        <span className="tabular">
+          {total.sessions} buổi · {hoursText(total.hours)} giờ
+        </span>
+      </li>
+    </CardList>
+  );
+}
+
+export function StageCards({
+  stages,
+  note,
+}: {
+  stages: ReportSummary['on_time']['stages'];
+  note: string;
+}) {
+  return (
+    <CardList title="Đúng hạn theo từng khâu" note={note}>
+      {STAGES.map((st) => {
+        const r = stageRatio(stages[st.key]);
+        return (
+          <li key={st.key} className="flex flex-col gap-1 p-3">
+            <p className="flex justify-between gap-2">
+              <span className="font-semibold">{st.label}</span>
+              <span className="tabular font-semibold">
+                {r.total === 0 ? '—' : `${r.done}/${r.total} · ${pctText(r.rate)}`}
+              </span>
+            </p>
+            <ProgressBar value={r.rate ?? 0} label={`${st.label} đúng hạn`} className="h-2" />
+            <p className="text-caption text-fg-muted">{st.due}</p>
+          </li>
+        );
+      })}
+    </CardList>
+  );
+}
+
+export function LateCards({ rows }: { rows: ReportSession[] }) {
+  return (
+    <CardList title="Buổi trễ hạn trong tháng">
+      {rows.map((s) => (
+        <li key={s.session_id} className="p-3">
+          <Link to={openSession(s.session_id)} className="focus-ring flex flex-col gap-1">
+            <span className="font-semibold text-link">{sessionText(s)}</span>
+            <span className="text-caption text-fg-muted">
+              {dayText(s.session_date)} · {lateStagesText(s) || '—'}
+            </span>
+            <span>
+              <Tag tone="danger" icon="warning">
+                {lateAmountText(s.late_hours)}
+              </Tag>
+            </span>
+          </Link>
+        </li>
+      ))}
+    </CardList>
+  );
+}
+
+export function ClassCards({ classes, note }: { classes: ReportClass[]; note: string }) {
+  return (
+    <CardList title="Kết quả theo lớp" note={note}>
+      {classes.map((c) => (
+        <li key={c.class_id} className="flex flex-col gap-2 p-3">
+          <p className="font-semibold">{c.class_code}</p>
+          <div className="grid grid-cols-2 gap-2">
+            <Field label="Chuyên cần" value={pctText(c.attendance.rate)} />
+            <Field label="Làm BTVN" value={pctText(c.homework.rate)} />
+            <Field label="Điểm BTVN TB" value={scoreText(c.homework.avg_score)} />
+          </div>
+          {(
+            [
+              ['Thái độ', c.review_avg.THAI_DO],
+              ['Tiếp thu', c.review_avg.TIEP_THU],
+              ['Vận dụng', c.review_avg.VAN_DUNG],
+            ] as const
+          ).map(([label, v]) => (
+            <div key={label} className="grid grid-cols-[5rem_1fr_2.5rem] items-center gap-2">
+              <span className="text-body">{label}</span>
+              <ProgressBar
+                value={v === null ? 0 : (v / SCORE_MAX) * 100} // allow-number: phần trăm độ dài thanh
+                label={`${c.class_code} ${label}`}
+                className="h-2"
+              />
+              <span className="tabular text-right font-semibold">{scoreText(v)}</span>
+            </div>
+          ))}
+        </li>
+      ))}
+    </CardList>
+  );
+}
+
+export function StudentCards({ students, total }: { students: ReportStudent[]; total: number }) {
+  return (
+    <CardList title={`Cần chú ý (${total})`}>
+      {students.map((s) => (
+        <li key={`${s.student_id}-${s.class_id}`} className="flex flex-col gap-1 p-3">
+          <p className="font-semibold">{s.full_name}</p>
+          <p className="text-caption text-fg-muted">{s.class_code}</p>
+          <span className="flex flex-wrap gap-1">
+            {s.attention.map((a) => (
+              <Tag key={a.code} tone="warning" icon="warning">
+                {a.text}
+              </Tag>
+            ))}
+          </span>
+        </li>
+      ))}
+    </CardList>
+  );
+}
+
+export function ExportClassCards({ classes }: { classes: ReportClass[] }) {
+  return (
+    <CardList title="Xuất báo cáo lớp theo lớp">
+      {classes.map((c) => (
+        <li key={c.class_id} className="flex items-center justify-between gap-2 p-3">
+          <span className="flex flex-col">
+            <span className="font-semibold">{c.class_code}</span>
+            <span className="tabular text-caption text-fg-muted">
+              Báo cáo lớp {c.class_report.exported}/{c.class_report.sessions}
+            </span>
+          </span>
+          <Tag tone={c.class_report.exported >= c.class_report.sessions ? 'neutral' : 'warning'}>
+            {exportStatusText(c.class_report)}
+          </Tag>
+        </li>
+      ))}
+    </CardList>
+  );
+}
+
+export function PendingExportCards({ rows }: { rows: ReportSession[] }) {
+  return (
+    <CardList title="Buổi chưa xuất báo cáo lớp">
+      {rows.map((s) => (
+        <li key={s.session_id} className="flex flex-col gap-1 p-3">
+          <p className="font-semibold">{sessionText(s)}</p>
+          <p className="text-caption text-fg-muted">{dayText(s.session_date)}</p>
+          <span>
+            <Tag tone="warning" icon="warning">
+              Chưa xuất báo cáo lớp
+            </Tag>
+          </span>
+          <Link
+            to={openSession(s.session_id)}
+            className="focus-ring inline-flex min-h-11 items-center text-link underline"
+          >
+            Mở và xuất
+          </Link>
+        </li>
+      ))}
+    </CardList>
+  );
+}

@@ -324,6 +324,18 @@ jobs:
             exit 1
           fi
 
+      # Dữ liệu giả DEMO các màn mới (B-30-09): lớp có 20 buổi lịch sử, buổi «Đang diễn ra», nhãn buổi, 7 ticket giáo viên, CHỈ hmt-staging
+      # (hmt-deploy không có bước này; file tự kiểm khoá STAGING). Mỗi ngày một bộ (đã có bộ hôm nay thì bỏ qua). Lỗi chỉ cảnh báo.
+      - name: Nạp dữ liệu giả demo cổng Giáo viên vào hmt-staging
+        continue-on-error: true
+        env:
+          STAGING_DB_URL: ${{ secrets.STAGING_DB_URL }}
+        run: |
+          if ! psql "$STAGING_DB_URL" -X -v ON_ERROR_STOP=1 -q -f supabase/seed-staging-demo-gv.sql; then
+            echo "::warning::seed-staging-demo-gv.sql lỗi: bộ demo hôm nay chưa vào."
+            exit 1
+          fi
+
       - name: Build bản thử nghiệm
         env:
           VITE_SUPABASE_URL: ${{ vars.VITE_SUPABASE_URL }}
