@@ -1,8 +1,41 @@
 # Kịch bản demo 01/12 (đọc khoảng 10 phút)
 
-Địa chỉ: `https://hmt-staging.pages.dev`. Bản đối chiếu: main `c167d516` (20:32 ngày 30/11). Người kiểm thử đã mở staging đến bản `93b373e2`; `c167d516` thêm lọc Channel, Medium ở Lead, Cơ hội, **chưa kiểm đã lên staging**.
+Địa chỉ: `https://hmt-staging.pages.dev`. Bản đối chiếu: main `cc1aeb9e`, đã đưa lên staging lúc 22:01 ngày 30/11 (lượt «Deploy staging» thành công). Nếu có bản mới lên sau giờ đó thì đối chiếu lại.
 
 > **Các bước bấm chưa được thử trên staging.** Kịch bản soạn từ mã và các bài trong `docs/huong-dan/`; đoạn Sale từ bước 4 đã sửa sau góp ý của người kiểm thử, đoạn mới chưa bấm thử. Trưa 30/11 mới mở xem (không ghi dữ liệu) các màn Điểm danh, Buổi học, hồ sơ học sinh, hồ sơ phụ huynh, Ticket: xem mục «Ảnh các màn». Tối 30/11 cần có người đi thử một lượt bằng đúng tài khoản sẽ dùng.
+
+## Bản chạy 14:00 ngày 01/12 (CS4)
+
+Soạn từ mã, mô tả bộ dữ liệu mẫu (`docs/nghiep-vu/du-lieu-mau.md`) và ảnh người kiểm thử chụp tối 30/11. **Chưa chạy thử trọn một lượt.** Chi tiết từng nút xem các mục theo vai bên dưới. «Câu nói gợi ý» chỉ để người dẫn tham khảo.
+
+**Tài khoản CS4:** giáo viên `gvtap1.cs4`, CSKH `cskh1.cs4`, quản lý `ql.cs4`. Bộ dữ liệu CS4 **không có** tài khoản Sale và Kế toán: nếu trình bày hai vai đó thì dùng tài khoản ở bảng dưới (không thuộc CS4), hoặc bỏ phần đó.
+
+**Chuẩn bị trước 13:30**
+1. Đã ngừng gộp và đưa bản mới từ trước; trên đúng máy, đúng mạng demo mở và bấm qua mọi màn sẽ trình bày (lần tải đầu sau khi đưa bản mới đo được tới 38 giây).
+2. Mở sẵn ba cửa sổ riêng, đăng nhập sẵn ba tài khoản CS4.
+3. `gvtap1.cs4` → «Lịch dạy», ngày 01/12: tìm buổi Tiếng Anh 13:30–15:00. Tối 30/11 các buổi ngày 01/12 còn «Nháp»: nếu vẫn Nháp thì `cskh1.cs4` mở buổi đó trong CRM, «Chốt danh sách», rồi giáo viên tải lại. Không thấy buổi này thì chọn một buổi hôm nay chưa kết thúc và chốt nó.
+4. Kiểm buổi đã chọn chưa có nội dung và chưa Done. Đừng bấm lưu gì trước buổi demo.
+
+| # | Vai, màn | Làm | Câu nói gợi ý |
+|---|---|---|---|
+| 1 | Giáo viên · Trang chủ | Mở, chỉ buổi tiếp theo và khối «Yêu cầu của tôi» | «Mở lên là biết buổi sắp dạy và việc còn nợ.» |
+| 2 | Giáo viên · Lịch dạy | Xem tuần, rồi «Danh sách»; mở buổi đã chọn | «Mỗi buổi có nhãn cho biết còn thiếu gì.» |
+| 3 | Giáo viên · Buổi dạy | «Cả lớp có mặt», đổi một em sang «Vắng» hoặc «Muộn», «Lưu» | «Điểm danh ngay trên trang buổi, bấm Lưu mới ghi.» |
+| 4 | Giáo viên · Chấm nhận xét | «Mở nhận xét của buổi», chấm một em, «Lưu và em tiếp theo» | «Chín tiêu chí, ô trống không tính là 0.» |
+| 5 | Giáo viên · Buổi dạy | **Sau cùng** mới nhập nội dung buổi, «Lưu» | «Ghi lại đã dạy gì và bài tập giao.» |
+| 6 | Giáo viên · Lớp học → một học sinh | Mở hồ sơ, đi qua các tab | «Giáo viên thấy việc học của em, không thấy học phí hay liên hệ phụ huynh.» |
+| 7 | Giáo viên · Báo cáo | Dùng tháng 11/2026 (nút «Tháng trước»), đi qua năm tab | «Giờ dạy, đúng hạn, kết quả lớp; không hiện tiền.» |
+| 8 | Giáo viên · Hỗ trợ | Xem «Bảng», «Kanban»; «Tạo yêu cầu», điền rồi «Gửi yêu cầu» | «Gửi việc cho cơ sở và theo dõi được tới khi xong.» |
+| 9 | CSKH `cskh1.cs4` · Ticket | Mở đúng yêu cầu vừa gửi, giao người xử lý | «Yêu cầu của giáo viên sang thẳng người xử lý.» |
+| 10 | Quản lý `ql.cs4` · Đào tạo → Buổi học | Lọc hôm nay, mở buổi vừa dạy | «Quản lý thấy buổi nào xong, buổi nào còn thiếu.» |
+
+**Tránh**
+- Buổi Tiếng Anh buổi 1 ngày 30/11: «Done, Đúng hạn» nhưng nhận xét 0/2 (người kiểm thử tạo ra khi thử).
+- Lưu nội dung buổi trước khi chấm nhận xét ở buổi **đã hết giờ**: buổi tự Done và khoá nhận xét.
+- Danh sách «Lớp học» của giáo viên: lớp Tiếng Anh mẫu có rất nhiều khung giờ nên dòng rất cao; mở lớp Toán nếu chỉ cần vào chi tiết lớp.
+- Ticket «Sửa sau Done», gộp phụ huynh hoặc học sinh, huỷ hoặc dời buổi, đảo khoản tiền, đổi tham số.
+
+**Chưa có trên staging, đừng giới thiệu:** Chi tiết lớp chia tab (#946); hộp thoại sửa sau Done và Báo vận hành (#964); biểu đồ và tab «Bài kiểm tra» trong hồ sơ học sinh (#992); Hỗ trợ theo khuôn danh sách mới (#991); hồ sơ phụ huynh, học sinh CRM bản mới (#929, #935).
 
 ## Trước buổi demo
 
