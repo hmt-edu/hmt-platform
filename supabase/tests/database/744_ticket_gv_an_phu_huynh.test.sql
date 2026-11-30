@@ -106,8 +106,9 @@ select is(pg_temp.kn_row() ->> 'sender_name', 'Phụ huynh giả ticket', 'Giáo
 select is((select array_agg(a.attname::text order by a.attname) from pg_attribute a
             where a.attrelid = 'app.ticket'::regclass and a.attnum > 0 and not a.attisdropped
               and not has_column_privilege('authenticated', 'app.ticket', a.attname, 'select')),
-          array['accused_user_id', 'compensation_note', 'customer_wish', 'root_cause', 'satisfaction'],
-          'Mọi cột app.ticket trừ 5 ô xử lý khiếu nại đều cấp quyền đọc (thêm cột mới phải cấp quyền và thêm vào ticket_rows_redacted)');
+          -- Migration 765: thêm solution_plan (phương án nội bộ, đọc qua app.ticket_solution_plan) vào danh sách cố ý không cấp quyền.
+          array['accused_user_id', 'compensation_note', 'customer_wish', 'root_cause', 'satisfaction', 'solution_plan'],
+          'Mọi cột app.ticket trừ 5 ô xử lý khiếu nại và phương án nội bộ đều cấp quyền đọc (thêm cột mới phải cấp quyền và thêm vào ticket_rows_redacted)');
 select is((select count(*)::int from pg_attribute a where a.attrelid = 'app.ticket'::regclass and a.attnum > 0 and not a.attisdropped),
           (select count(*)::int from jsonb_object_keys(to_jsonb((select r from app.ticket_rows_redacted() r limit 1)))),
           'ticket_rows_redacted trả đủ mọi cột app.ticket');
