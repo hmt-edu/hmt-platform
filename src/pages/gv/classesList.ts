@@ -1,10 +1,10 @@
 // GV2-05 Lớp học theo khuôn danh sách chung K03: cấu hình, đổi trạng thái khuôn thành tham số của app.teacher_my_classes
 // (migration 761; tìm, lọc, nhóm, phân trang đều ở máy chủ), và dựng nhóm, cột Kanban từ số đếm của máy chủ.
 import type { ListConfig, ListState } from '../../list/types';
-import type { TableGroup } from '../../ui/Data';
 import { stateTag, type MyClass } from './classesLogic';
+import { serverGroupTree, type ServerGroup } from './listChoice';
 
-export type ClassGroup = { key: string | null; name?: string | null; count: number };
+export type ClassGroup = ServerGroup;
 export type ClassListRow = MyClass & { group_key?: string | null };
 export type ClassListResult = { total: number; rows: ClassListRow[]; groups?: ClassGroup[] };
 
@@ -51,25 +51,6 @@ export function classListConfig(
   };
 }
 
-/**
- * Máy chủ nhận mỗi bộ lọc một giá trị và một trường nhóm: lựa chọn mới thay lựa chọn cũ cùng loại, để chip trên màn
- * luôn đúng với dữ liệu đang xem.
- */
-export function singleChoice(previous: ListState, next: ListState): ListState {
-  const quick = Object.fromEntries(
-    Object.entries(next.quick).map(([key, values]) => {
-      if (values.length <= 1) return [key, values];
-      const added = values.filter((v) => !(previous.quick[key] ?? []).includes(v));
-      return [key, [added.at(-1) ?? values.at(-1)!]];
-    }),
-  );
-  const group =
-    next.group.length > 1
-      ? [next.group.find((g) => !previous.group.includes(g)) ?? next.group.at(-1)!]
-      : next.group;
-  return { ...next, quick, group };
-}
-
 /** Trường nhóm gửi máy chủ: Kanban không chọn nhóm thì chia cột theo trạng thái lớp. */
 export function groupByOf(state: ListState, kanban: boolean): string | null {
   return state.group[0] ?? (kanban ? 'STATE' : null);
@@ -93,22 +74,8 @@ export function groupLabel(by: string, group: ClassGroup): string {
   return group.name || group.key || 'Chưa có';
 }
 
-/** Nhóm của trang đang xem; số lớp mỗi nhóm là số máy chủ đếm trên toàn tập đã lọc. */
-export function classGroupTree(by: string, result: ClassListResult): TableGroup<ClassListRow>[] {
-  return (result.groups ?? []).flatMap((g) => {
-    const rows = result.rows.filter((r) => (r.group_key ?? null) === g.key);
-    return rows.length === 0
-      ? []
-      : [
-          {
-            key: g.key ?? '',
-            label: groupLabel(by, g),
-            count: g.count,
-            children: [],
-            rows,
-          },
-        ];
-  });
+export function classGroupTree(by: string, result: ClassListResult) {
+  return serverGroupTree(result.rows, result.groups ?? [], (g) => groupLabel(by, g));
 }
 
 export function classKanbanColumns(by: string, result: ClassListResult) {
