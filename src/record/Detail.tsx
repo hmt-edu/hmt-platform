@@ -175,6 +175,18 @@ export function DetailSection({ title, children }: { title: string; children: Re
   );
 }
 
+/** Như DetailSection nhưng nội dung tự do (bảng, danh sách, đoạn chữ, nút), không bọc <dl>: <dl> chỉ được chứa cặp <dt>/<dd>. */
+export function DetailBlock({ title, children }: { title: string; children: ReactNode }) {
+  return (
+    <section className="flex min-w-0 flex-col">
+      <h3 className="mb-1 text-caption font-semibold tracking-wide text-fg-muted uppercase">
+        {title}
+      </h3>
+      <div className="flex flex-col">{children}</div>
+    </section>
+  );
+}
+
 export type DetailPager = {
   index: number;
   total: number;

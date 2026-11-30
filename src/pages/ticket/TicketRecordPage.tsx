@@ -8,7 +8,7 @@ import { useCrumbTail } from '../../layout/CrumbTail';
 import { errorOf, useDb, useIntSetting } from '../../lib/db';
 import { formatDate, formatDateTime } from '../../lib/format';
 import { useAccess } from '../../nav/AccessContext';
-import { DetailField, DetailSection, RecordDetail } from '../../record/Detail';
+import { DetailBlock, DetailField, DetailSection, RecordDetail } from '../../record/Detail';
 import { Chatter } from '../../ui/Chatter';
 import { Tag } from '../../ui/Data';
 import { FormDialog } from '../../ui/Dialogs';
@@ -842,7 +842,7 @@ export function TicketRecordPage() {
         )}
         {(record.data?.tasks.length ?? 0) > 0 && (
           <div className="mt-6">
-            <DetailSection title={`Phiếu nghiệp vụ (${record.data?.tasks.length ?? 0})`}>
+            <DetailBlock title={`Phiếu nghiệp vụ (${record.data?.tasks.length ?? 0})`}>
               <ul className="flex flex-col gap-1">
                 {record.data?.tasks.map((k) => (
                   <li key={k.id}>
@@ -854,15 +854,13 @@ export function TicketRecordPage() {
                   </li>
                 ))}
               </ul>
-            </DetailSection>
+            </DetailBlock>
           </div>
         )}
         {/* CSN03_khieu_nai_co_con: khiếu nại luôn có mục ticket đề nghị liên quan (bảng 4 cột) và nút tạo đề nghị con. */}
         {(ticket.ticket_type === 'KN' || (record.data?.children.length ?? 0) > 0) && (
           <div className="mt-6">
-            <DetailSection
-              title={`Ticket đề nghị liên quan (${record.data?.children.length ?? 0})`}
-            >
+            <DetailBlock title={`Ticket đề nghị liên quan (${record.data?.children.length ?? 0})`}>
               {(record.data?.children.length ?? 0) > 0 ? (
                 <>
                   <table aria-label="Ticket đề nghị liên quan" className="mb-2 w-full text-body">
@@ -905,7 +903,7 @@ export function TicketRecordPage() {
                     : 'Tạo ticket đề nghị'}
                 </Button>
               )}
-            </DetailSection>
+            </DetailBlock>
           </div>
         )}
       </RecordDetail>
