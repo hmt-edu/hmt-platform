@@ -14,7 +14,16 @@ import { TextAreaField } from '../../ui/Field';
 import { useToast } from '../../ui/toastContext';
 import { GvForbidden } from './GvForbidden';
 import { isForbidden } from './forbidden';
-import { categoryPath, natureText, statusName, type TicketDetail } from './ticketLogic';
+import { StageBar } from '../../ui/Stage';
+import {
+  TICKET_STAGE_CODES,
+  categoryPath,
+  natureText,
+  sessionLabel,
+  statusName,
+  ticketStageCurrent,
+  type TicketDetail,
+} from './ticketLogic';
 import { useTicketPriorityNames } from './useTicketPriorities';
 
 const MUTED = <span className="text-fg-muted">—</span>;
@@ -86,11 +95,13 @@ export function TeacherTicketDetailPage() {
       </StateView>
     );
   }
-  const { ticket: t, events, viewer } = query.data;
+  const { ticket: t, events, viewer, session } = query.data;
   const path = categoryPath(t);
   const info: [string, ReactNode][] = [
     ['Nhóm', path ?? MUTED],
     ['Lớp', t.class_code ?? MUTED],
+    // Khung GV2-06_chi_tiet_ticket: dòng «Buổi» khi yêu cầu gắn buổi.
+    ...(session ? ([['Buổi', sessionLabel(session)]] as [string, ReactNode][]) : []),
     ['Học sinh', t.student_name ?? MUTED],
     ['Người tạo', viewer.created_by_name ?? MUTED],
     ['Người phụ trách', t.assignee_name ?? MUTED],
@@ -122,6 +133,14 @@ export function TeacherTicketDetailPage() {
         </div>
       </header>
 
+      {/* Thanh 5 bước chỉ để xem (đổi trạng thái do người xử lý ở CRM), dưới là chú thích nhánh phụ. */}
+      <StageBar
+        label="Trạng thái yêu cầu"
+        steps={TICKET_STAGE_CODES.map((code) => ({ code, label: statusName(code) }))}
+        current={ticketStageCurrent(t.status_code)}
+        showCode={false}
+        readOnly
+      />
       <p className="text-caption text-fg-muted">
         Nhánh phụ: Đang xử lý ⇄ Chờ thông tin, qua lại nhiều lần: người xử lý cần thêm thông tin thì
         chuyển Chờ thông tin, giáo viên trả lời thì quay về Đang xử lý. Mới, Đã giao hoặc Đang xử lý

@@ -110,6 +110,8 @@ export type TicketDetail = {
     created_at: string;
     created_by_name: string | null;
   }[];
+  /** Buổi gắn với yêu cầu (migration 750, 755): null nếu không gắn buổi. */
+  session?: { session_id: string; session_no: number | null; session_date: string } | null;
   viewer: {
     created_by_name: string | null;
     is_creator: boolean;
@@ -117,6 +119,24 @@ export type TicketDetail = {
     can_confirm: boolean;
   };
 };
+
+/** Nhóm con «Nhờ liên hệ phụ huynh» (nhóm Học sinh, migration 728): nút «Nhờ CSKH liên hệ» mở form Tạo yêu cầu điền sẵn nhóm con này. */
+export const ASK_CSKH_CATEGORY = 'GV_01_10';
+export function askCskhUrl(classId: string, studentId: string): string {
+  return `/gv/ho-tro/tao?class_id=${classId}&student_id=${studentId}&nhom_con=${ASK_CSKH_CATEGORY}`;
+}
+
+/** Thanh 5 bước của chi tiết yêu cầu (GV2-06_chi_tiet_ticket). Chờ thông tin là nhánh phụ của Đang xử lý; Đã huỷ là nhánh riêng (không tô bước nào). */
+export const TICKET_STAGE_CODES = ['MOI', 'DA_GIAO', 'DANG_XU_LY', 'DA_XU_LY', 'DA_DONG'] as const;
+export function ticketStageCurrent(status: string): string {
+  return status === 'CHO_THONG_TIN' ? 'DANG_XU_LY' : status;
+}
+
+/** «Buổi 3 · 28/11/2026» (ngày yyyy-mm-dd từ máy chủ). */
+export function sessionLabel(s: { session_no: number | null; session_date: string }): string {
+  const [y, m, d] = s.session_date.split('-');
+  return `${s.session_no ? `Buổi ${s.session_no} · ` : ''}${d}/${m}/${y}`;
+}
 
 const TYPE_NAMES = { DN: 'Đề nghị', KN: 'Khiếu nại', GV: 'Ticket giáo viên' } as const;
 const STATUS_NAMES: Record<string, string> = {

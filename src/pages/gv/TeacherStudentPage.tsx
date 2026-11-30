@@ -20,6 +20,7 @@ import type { StudentStat } from './studentStatText';
 import type { ClassOverview } from './classOverviewLogic';
 import { GvForbidden } from './GvForbidden';
 import { isForbidden } from './forbidden';
+import { askCskhUrl } from './ticketLogic';
 
 type ClassStats = { class: RangeStats['class']; rows: StudentStat[] };
 
@@ -221,6 +222,13 @@ export function TeacherStudentPage() {
           className="max-md:min-h-11 max-md:w-full max-md:text-[14px]"
         >
           Tạo yêu cầu về em này
+        </ButtonLink>
+        {/* GV2-05: «Nhờ CSKH liên hệ» mở form Tạo yêu cầu điền sẵn nhóm con Nhờ liên hệ phụ huynh, lớp, học sinh. */}
+        <ButtonLink
+          to={askCskhUrl(classId, studentId)}
+          className="max-md:min-h-11 max-md:w-full max-md:text-[14px]"
+        >
+          Nhờ CSKH liên hệ
         </ButtonLink>
       </div>
       <div className="max-md:[&_[role=tab]]:min-h-11 max-md:[&_[role=tab]]:text-[14px] max-md:[&_section_div]:text-[14px]">

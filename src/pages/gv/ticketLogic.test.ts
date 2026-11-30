@@ -1,5 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import {
+  askCskhUrl,
+  sessionLabel,
+  ticketStageCurrent,
   categoryPath,
   scopeText,
   filterCount,
@@ -145,5 +148,21 @@ describe('Chip lọc, Kanban (GV2-06, migration 750)', () => {
         session: { session_id: 's', session_no: 1, session_date: '2026-11-30' },
       }),
     ).toBe('K08 · Buổi 1 · 30/11 · An');
+  });
+});
+
+describe('GV2-06 chi tiết và Tạo yêu cầu (C-30-33)', () => {
+  it('thanh 5 bước: Chờ thông tin tô ở Đang xử lý (nhánh phụ), trạng thái khác giữ nguyên', () => {
+    expect(ticketStageCurrent('CHO_THONG_TIN')).toBe('DANG_XU_LY');
+    expect(ticketStageCurrent('DA_XU_LY')).toBe('DA_XU_LY');
+  });
+  it('dòng Buổi: «Buổi 3 · 28/11/2026»; không có số buổi thì chỉ ngày', () => {
+    expect(sessionLabel({ session_no: 3, session_date: '2026-11-28' })).toBe('Buổi 3 · 28/11/2026');
+    expect(sessionLabel({ session_no: null, session_date: '2026-11-28' })).toBe('28/11/2026');
+  });
+  it('Nhờ CSKH liên hệ: đường dẫn điền sẵn lớp, học sinh, nhóm con', () => {
+    expect(askCskhUrl('c1', 's1')).toBe(
+      '/gv/ho-tro/tao?class_id=c1&student_id=s1&nhom_con=GV_01_10',
+    );
   });
 });
