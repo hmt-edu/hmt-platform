@@ -15,3 +15,20 @@ Chỉ nhận buổi Đã chốt hoặc Done và đã tới giờ bắt đầu (g
 Cờ Đã xuất từng em (`app.set_review_exported`, R-V2-38) giữ làm theo dõi, không dùng tính hạn. Nhãn «Đã xuất báo cáo lớp», «Chưa xuất báo cáo lớp» (mã `CHUA_GUI_PH`, chữ đổi ở migration 743) (quá `teacher_parent_send_due_hours` sau giờ kết thúc mà buổi chưa có dòng trong `app.session_class_report`) do Code B dựng (thẻ B-30-02).
 
 Kiểm thử: `supabase/tests/database/731_bao_cao_lop_da_xuat.test.sql`.
+
+## Dữ liệu xuất báo cáo lớp và phiếu từng em (C-30-18, migration 748)
+
+Khung GV2-02 (`GV2-02_bao_cao_lop`, `GV2-02_phieu_em`, `GV2-02_phieu_a4_t1`), luật R-GV-22, R-GV-21, R-GV-04, R-GV-12. Giao diện chỉ gọi một hàm đọc; ảnh, PDF tạo trên trình duyệt (R-V2-40), xuất xong gọi `mark_class_report_exported` (báo cáo lớp) hoặc `set_review_exported` (phiếu em).
+
+| Hàm | Ai gọi | Làm gì | Lỗi chính |
+| --- | --- | --- | --- |
+| `app.session_export_data(buổi)` | Như `mark_class_report_exported` (Điểm danh · Xem trong phạm vi buổi) | Chỉ đọc. Trả `session` (lớp, môn, buổi, ngày giờ, giáo viên, trợ giảng, nội dung, nhận xét chung, BTVN mới, `next_session` làm hạn nộp), `attendance` (Có mặt x/y), `criteria` (tiêu chí đang bật kèm mô tả 5 mức), `class_review` (TB 3 nhóm, TB chung cả lớp), `prev_homework` (bài giao buổi trước), `report_exported`, `trend_window`, `students[]` (điểm danh, lời nhắn, mức từng tiêu chí, TB nhóm, Điểm TB, `prev_avg` so với N buổi trước, BTVN buổi trước) | `HMT_KHONG_TIM_THAY`, `HMT_KHONG_CO_QUYEN` |
+| `app.session_export_students(buổi, buổi trước, N)` | Nội bộ (không cấp cho người dùng) | Phần `students` của hàm trên | |
+
+- Số nhận xét lấy từ `app.session_review_facts` (migration 745): ô Đã đánh giá, tiêu chí đang bật, em còn trong danh sách và Có mặt/Đi muộn. TB trong một buổi cộng mọi ô rồi chia; «So với N buổi trước» là trung bình các TB từng buổi (N = `teacher_trend_review_window`), cùng cách mũi tên xu hướng ở Chi tiết lớp.
+- Em vắng: chỉ trạng thái; điểm, TB, lời nhắn trả null dù đã chấm trước khi đổi (R-GV-04). Em học thử có trong danh sách (`is_trial`), sĩ số gồm em học thử.
+- Hạn nộp BTVN mới: chưa có cột hạn riêng; dùng buổi kế tiếp của lớp (không tính buổi Huỷ), vì BTVN chấm ở buổi kế (R-GV-12).
+- Phiếu em: R-GV-22 không liệt kê TB nhóm, Điểm TB; hàm vẫn trả số, giao diện mặc định không in (chờ anh chốt, đổi ở giao diện).
+- Buổi kiểm tra: hàm trả `type_code`; phần điểm bài kiểm tra chưa có trong hàm này (khung GV2-02 chỉ vẽ buổi thường).
+
+Kiểm thử: `supabase/tests/database/748_du_lieu_xuat_bao_cao_buoi.test.sql`.
