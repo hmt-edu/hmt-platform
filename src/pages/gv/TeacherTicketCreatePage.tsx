@@ -33,8 +33,8 @@ export function TeacherTicketCreatePage() {
   const [categoryCode, setCategoryCode] = useState('');
   // Mở từ hồ sơ học sinh (GV2-05): điền sẵn lớp và học sinh; máy chủ vẫn kiểm lớp của mình khi tạo (R-CS-10).
   const [params] = useSearchParams();
-  const [classId, setClassId] = useState(params.get('lop') ?? '');
-  const [studentId, setStudentId] = useState(params.get('hs') ?? '');
+  const [classId, setClassId] = useState(params.get('class_id') ?? '');
+  const [studentId, setStudentId] = useState(params.get('student_id') ?? '');
   const [title, setTitle] = useState('');
   const [description, setDescription] = useState('');
   const [errors, setErrors] = useState<FormError>({});
