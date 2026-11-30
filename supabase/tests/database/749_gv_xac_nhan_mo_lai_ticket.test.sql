@@ -152,7 +152,14 @@ select is(pg_temp.err($$select app.teacher_confirm_ticket(pg_temp.id('gv'))$$), 
 select pg_temp.sudo($$set local session_replication_role = 'replica';
   update app.ticket set status_code = 'DA_XU_LY', created_by = pg_temp.uid('gv5') where id = pg_temp.id('kn');
   set local session_replication_role = 'origin'$$);
-select is(pg_temp.err($$select app.teacher_confirm_ticket(pg_temp.id('kn'))$$), 'HMT_TICKET_TRANG_THAI_SAI', 'Chặn: khiếu nại không xác nhận ở cổng Giáo viên (AS-04)');
+select is(pg_temp.err($$select app.teacher_confirm_ticket(pg_temp.id('kn'))$$), 'HMT_KHONG_CO_QUYEN', 'Chặn: khiếu nại không xác nhận ở cổng Giáo viên (AS-04, chỉ ticket GV)');
+select is(pg_temp.err($$select app.teacher_reopen_ticket(pg_temp.id('kn'), 'x')$$), 'HMT_KHONG_CO_QUYEN', 'Chặn: khiếu nại không mở lại ở cổng Giáo viên');
+-- RS-30-42 (5): nhân viên tự tạo ticket đề nghị không dùng nút của giáo viên để đóng (bỏ qua ghi chú làm tay AS-03, R-V2-24).
+select pg_temp.claims(pg_temp.uid('cskh5'), 'aal1');
+insert into t select 'dn', (app.create_ticket(pg_temp.mk('DN', 'DN_01_01', jsonb_build_object('student_id', (select id from app.student where code = 'HSAS501')))) ->> 'id')::uuid;
+select pg_temp.sudo($$update app.ticket set status_code = 'DA_XU_LY' where id = pg_temp.id('dn')$$);
+select is(pg_temp.err($$select app.teacher_confirm_ticket(pg_temp.id('dn'))$$), 'HMT_KHONG_CO_QUYEN', 'Chặn: ticket đề nghị do nhân viên tạo không đóng bằng nút của giáo viên');
+select is(pg_temp.st('dn'), 'DA_XU_LY', 'Ticket đề nghị giữ nguyên trạng thái');
 select is(pg_temp.err($$select app.ticket_move_status(pg_temp.id('kn'), 'DA_DONG')$$), '42501', 'Chặn: hàm đổi trạng thái nội bộ không gọi thẳng được');
 select is(pg_temp.err($$select app.teacher_ticket_for_action(pg_temp.id('kn'), true)$$), '42501', 'Chặn: hàm kiểm nội bộ không gọi thẳng được');
 reset role;

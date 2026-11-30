@@ -43,6 +43,7 @@ revoke execute on function app.ticket_move_status(uuid, text) from public, anon,
 
 -- Ticket của người tạo ở cổng Giáo viên: khoá dòng, kiểm thấy được (cùng điều kiện ticket_read) và người gọi là người tạo
 -- (hoặc người được giao nếu p_allow_assignee). Lỗi trả cùng một mã cho «không có» và «không phải của mình».
+-- Thao tác của người tạo (p_allow_assignee = false: xác nhận, mở lại) chỉ cho ticket loại GV.
 create or replace function app.teacher_ticket_for_action(p_id uuid, p_allow_assignee boolean)
 returns app.ticket
 language plpgsql
@@ -57,6 +58,11 @@ begin
   if t.id is null or not app.ticket_visible(t.branch_id, t.created_by, t.assignee_id)
      or not (v_me = t.created_by or (p_allow_assignee and v_me = t.assignee_id)) then
     perform app.raise_error('HMT_KHONG_CO_QUYEN', 'Chỉ người tạo yêu cầu mới thao tác được trên yêu cầu này.');
+  end if;
+  -- RS-30-42 (5): xác nhận, mở lại chỉ cho ticket giáo viên (GV). Ticket đề nghị, khiếu nại do nhân viên tạo đóng qua change_ticket_status
+  -- để giữ các luật đóng của AS-03, AS-04, R-V2-24 (ghi chú làm tay khi nhóm con có nghiệp vụ, điểm hài lòng).
+  if not p_allow_assignee and t.ticket_type <> 'GV' then
+    perform app.raise_error('HMT_KHONG_CO_QUYEN', 'Chỉ yêu cầu giáo viên tạo ở cổng Giáo viên mới xác nhận hoặc mở lại ở đây.');
   end if;
   perform app.require_feature('AFTERSALE', t.branch_id);
   return t;
