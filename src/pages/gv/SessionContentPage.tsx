@@ -1,26 +1,15 @@
-import { useState } from 'react';
 import { useParams } from 'react-router';
 import { StickyActionBar } from '../../ui/StickyActionBar';
 import { Button, ButtonLink } from '../../ui/Button';
 import { UnsavedGuard } from '../../ui/Dialogs';
-import { Dialog } from '../../ui/Overlays';
 import { INPUT_CLASS, TextAreaField } from '../../ui/Field';
 import { Alert, Spinner, StateView } from '../../ui/Feedback';
-import { useToast } from '../../ui/toastContext';
 import { errorOf, FORBIDDEN_CODE } from '../../lib/db';
 import { formatDate } from '../../lib/format';
-import {
-  cleanLines,
-  CONFLICT_CODE,
-  conflictCells,
-  EXAM_FORM,
-  initialLines,
-  isContentEditable,
-  isDirty,
-  saveBlocker,
-  type SessionOverview,
-} from './sessionContent';
-import { useSaveSessionContent, useSessionOverview } from './useSessionContent';
+import { EXAM_FORM, type SessionOverview } from './sessionContent';
+import { useSessionOverview } from './useSessionContent';
+import { useContentDraft } from './useContentDraft';
+import { ContentConflictDialog } from './ContentConflictDialog';
 import { SessionStepBar } from './SessionStepBar';
 
 /**
@@ -69,82 +58,9 @@ export function SessionContentPage() {
 }
 
 function ContentForm({ overview, reload }: { overview: SessionOverview; reload: () => void }) {
-  const toast = useToast();
-  const save = useSaveSessionContent(overview.session_id);
-  const [lines, setLines] = useState(() => initialLines(overview.lines));
-  const [homework, setHomework] = useState(overview.homework_text ?? '');
-  const [saveError, setSaveError] = useState<{ code: string; message: string } | null>(null);
-  const [tried, setTried] = useState(false);
-  const editable = isContentEditable(overview.status_code);
-  // Bản đã lưu mà bạn đang sửa trên đó (snap) và số phiên bản của nó (base). Máy chủ có bản mới hơn (người khác sửa):
-  // chưa sửa gì thì tự lấy bản mới; đã sửa thì giữ bản nháp, chờ bạn chọn ở hộp xung đột (GV06_xung_dot).
-  const [snap, setSnap] = useState({ lines: overview.lines, homework: overview.homework_text });
-  const [base, setBase] = useState(overview.content_version);
-  const [conflictOpen, setConflictOpen] = useState(false);
-  const dirty = isDirty(snap, { lines, homework });
-  if (overview.content_version !== base && !dirty && !conflictOpen) {
-    setBase(overview.content_version);
-    setSnap({ lines: overview.lines, homework: overview.homework_text });
-    setLines(initialLines(overview.lines));
-    setHomework(overview.homework_text ?? '');
-  }
+  const content = useContentDraft(overview, reload);
+  const { editable, lines, homework, dirty, blocker, tried, saveError, conflict } = content;
   const isExam = overview.review_form === EXAM_FORM;
-  const blocker = saveBlocker(lines, overview.review_form);
-  const conflict = saveError?.code === CONFLICT_CODE;
-  // Đã lấy được bản của người kia (phiên bản máy chủ khác bản bạn đang sửa trên đó).
-  const theirsLoaded = overview.content_version !== base;
-  const cells = theirsLoaded
-    ? conflictCells(
-        { lines, homework },
-        { lines: overview.lines, homework: overview.homework_text },
-      )
-    : [];
-
-  function setLine(index: number, value: string) {
-    setLines((current) => current.map((line, i) => (i === index ? value : line)));
-  }
-
-  function submit(version = base) {
-    setTried(true);
-    if (blocker) return;
-    setSaveError(null);
-    save.mutate(
-      { lines: cleanLines(lines), homework, version },
-      {
-        onSuccess: (newVersion) => {
-          setTried(false);
-          setConflictOpen(false);
-          setSnap({ lines: cleanLines(lines), homework });
-          setBase(typeof newVersion === 'number' ? newVersion : version);
-          toast({ tone: 'success', title: 'Đã lưu nội dung buổi' });
-        },
-        onError: (error) => {
-          const { code, message } = errorOf(error);
-          setSaveError({ code, message });
-          if (code === CONFLICT_CODE) {
-            setConflictOpen(true);
-            reload(); // lấy bản của người kia để hiện trong hộp; bản nháp của bạn vẫn giữ
-          }
-        },
-      },
-    );
-  }
-
-  /** «Giữ của tôi»: ghi bản của bạn lên trên bản vừa lấy. */
-  function keepMine() {
-    setConflictOpen(false);
-    submit(overview.content_version);
-  }
-
-  /** «Lấy của người kia»: bỏ bản nháp, dùng bản máy chủ. */
-  function takeTheirs() {
-    setLines(initialLines(overview.lines));
-    setHomework(overview.homework_text ?? '');
-    setSnap({ lines: overview.lines, homework: overview.homework_text });
-    setBase(overview.content_version);
-    setSaveError(null);
-    setConflictOpen(false);
-  }
 
   return (
     <div className="mx-auto flex w-full max-w-2xl flex-col gap-4 p-4">
@@ -197,11 +113,11 @@ function ContentForm({ overview, reload }: { overview: SessionOverview; reload: 
         <Alert tone={conflict ? 'warning' : 'danger'}>
           {saveError.message}{' '}
           {conflict ? (
-            <Button size="sm" variant="primary" onClick={() => setConflictOpen(true)}>
+            <Button size="sm" variant="primary" onClick={() => content.setConflictOpen(true)}>
               Chọn bản
             </Button>
           ) : (
-            <Button size="sm" onClick={() => submit()}>
+            <Button size="sm" onClick={() => void content.submit()}>
               Thử lại
             </Button>
           )}
@@ -242,13 +158,13 @@ function ContentForm({ overview, reload }: { overview: SessionOverview; reload: 
                 className={INPUT_CLASS}
                 value={line}
                 disabled={!editable}
-                onChange={(event) => setLine(index, event.target.value)}
+                onChange={(event) => content.setLine(index, event.target.value)}
               />
               {editable && lines.length > 1 && (
                 <Button
                   size="sm"
                   aria-label={`Xoá dòng ${index + 1}`}
-                  onClick={() => setLines((current) => current.filter((_, i) => i !== index))}
+                  onClick={() => content.removeLine(index)}
                 >
                   Xoá
                 </Button>
@@ -263,7 +179,7 @@ function ContentForm({ overview, reload }: { overview: SessionOverview; reload: 
         )}
         {editable && (
           <div>
-            <Button icon="plus" onClick={() => setLines((current) => [...current, ''])}>
+            <Button icon="plus" onClick={() => content.addLine()}>
               Thêm dòng
             </Button>
           </div>
@@ -284,7 +200,7 @@ function ContentForm({ overview, reload }: { overview: SessionOverview; reload: 
           help="Giao bài về nhà là tuỳ giáo viên. Để trống nếu buổi này không giao; không ảnh hưởng việc hoàn thành bước 2."
           value={homework}
           disabled={!editable}
-          onChange={(event) => setHomework(event.target.value)}
+          onChange={(event) => content.setHomework(event.target.value)}
         />
       </section>
 
@@ -300,48 +216,15 @@ function ContentForm({ overview, reload }: { overview: SessionOverview; reload: 
         )}
         <Button
           variant="primary"
-          loading={save.isPending}
+          loading={content.saving}
           disabled={!editable || !dirty}
-          onClick={() => submit()}
+          onClick={() => void content.submit()}
         >
           Lưu
         </Button>
       </StickyActionBar>
 
-      {/* GV06_xung_dot: có người lưu trước bạn. Chọn bên nào thì bên đó được ghi. */}
-      <Dialog
-        open={conflictOpen}
-        onOpenChange={setConflictOpen}
-        title="Có ô vừa được người khác sửa"
-        description="Từ lúc bạn mở màn, có người đã sửa các ô dưới đây. Chọn bên nào sẽ được ghi."
-        dismissible
-        footer={
-          <>
-            <Button onClick={takeTheirs} disabled={!theirsLoaded}>
-              Lấy của người kia
-            </Button>
-            <Button variant="primary" onClick={keepMine} disabled={!theirsLoaded}>
-              Giữ của tôi
-            </Button>
-          </>
-        }
-      >
-        {theirsLoaded ? (
-          <ul className="flex flex-col gap-2 text-body">
-            {cells.map((c) => (
-              <li key={c.key}>
-                <b>{c.label}</b>
-                <br />
-                Của bạn: {c.mine || 'trống'}
-                <br />
-                Của người kia: {c.theirs || 'trống'}
-              </li>
-            ))}
-          </ul>
-        ) : (
-          <Spinner label="Đang lấy bản mới" />
-        )}
-      </Dialog>
+      <ContentConflictDialog content={content} />
     </div>
   );
 }

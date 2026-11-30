@@ -1,0 +1,251 @@
+// Màn Buổi dạy của cổng Giáo viên (khung GV2-01): một trang cho cả buổi. Luật: R-GV-08, R-GV-17, R-GV-19, R-GV-20, R-GV-21, R-V2-35, R-V2-36.
+// Bấm Lưu mới ghi (QĐ-Đ18). Chấm nhận xét và BTVN còn mở màn riêng cho tới khi có ngăn kéo từng em và «Chấm theo cột».
+import { useQuery } from '@tanstack/react-query';
+import { useRef, useState } from 'react';
+import { useParams } from 'react-router';
+import { errorOf, FORBIDDEN_CODE, rpc, useDb } from '../../lib/db';
+import { formatDate, formatNumber } from '../../lib/format';
+import { Button, ButtonLink } from '../../ui/Button';
+import { Tag } from '../../ui/Data';
+import { UnsavedGuard } from '../../ui/Dialogs';
+import { Alert, Spinner, StateView } from '../../ui/Feedback';
+import { StickyActionBar } from '../../ui/StickyActionBar';
+import { AttendanceDialogs } from './AttendanceDialogs';
+import { countMarked, type AttendanceSheet } from './attendanceLogic';
+import { CompleteDialog } from './CompleteDialog';
+import { ContentConflictDialog } from './ContentConflictDialog';
+import { MissingAlert } from './MissingAlert';
+import { ProgressStrip } from './ProgressStrip';
+import { stepPathOf } from './sessionCompletion';
+import type { SessionOverview } from './sessionContent';
+import { hasEnded, missingNotice, progressCards } from './sessionProgress';
+import { SessionSetupSection } from './SessionSetupSection';
+import { buildSteps } from './sessionSteps';
+import { SessionStudentTable } from './SessionStudentTable';
+import { contentGoesFirst, runSaves } from './sessionSave';
+import { useAttendanceDraft } from './useAttendanceDraft';
+import { useContentDraft } from './useContentDraft';
+import { useSessionOverview } from './useSessionContent';
+
+export function SessionPage() {
+  const { sessionId } = useParams();
+  const query = useSessionOverview(sessionId);
+
+  if (query.isPending) {
+    return (
+      <div className="flex min-h-40 items-center justify-center p-4">
+        <Spinner />
+      </div>
+    );
+  }
+  if (query.isError) {
+    const error = errorOf(query.error);
+    const forbidden = error.code === FORBIDDEN_CODE;
+    return (
+      <StateView
+        kind={forbidden ? 'forbidden' : 'error'}
+        title={forbidden ? 'Bạn không có quyền xem buổi này' : 'Không mở được buổi'}
+        actions={
+          forbidden ? undefined : (
+            <Button variant="primary" onClick={() => void query.refetch()}>
+              Thử lại
+            </Button>
+          )
+        }
+      >
+        {error.message}
+      </StateView>
+    );
+  }
+  // key theo buổi: đổi buổi thì bỏ bản nháp của buổi trước.
+  return (
+    <SessionView
+      key={query.data.session_id}
+      overview={query.data}
+      reload={() => void query.refetch()}
+    />
+  );
+}
+
+const STATUS_TAG: Record<string, string> = { NHAP: 'Nháp', DA_CHOT: 'Đã chốt', DONE: 'Done' };
+
+function Header({ overview }: { overview: SessionOverview }) {
+  const { completion } = overview;
+  return (
+    <div className="min-w-0">
+      <h1 className="text-h2">
+        {overview.subject_name ?? overview.class_code}
+        {overview.session_no ? ` · Buổi ${overview.session_no}` : ''}
+      </h1>
+      <p className="mt-1 flex flex-wrap items-center gap-2">
+        <Tag>{STATUS_TAG[overview.status_code] ?? 'Đã huỷ'}</Tag>
+        {completion && (
+          <Tag tone={completion.late ? 'danger' : 'success'}>
+            {completion.late ? `Trễ hạn ${formatNumber(completion.late_hours)} giờ` : 'Đúng hạn'}
+          </Tag>
+        )}
+      </p>
+      <p className="mt-1 flex flex-wrap gap-x-4 text-body text-fg-muted">
+        <span>
+          {formatDate(overview.session_date)} · {overview.start_time.slice(0, 5)}–
+          {overview.end_time.slice(0, 5)}
+        </span>
+        {overview.type_name && <span>{overview.type_name}</span>}
+        {overview.room_name && <span>Phòng {overview.room_name}</span>}
+        {overview.teacher_name && <span>Giáo viên {overview.teacher_name}</span>}
+        {overview.assistant_name && <span>Trợ giảng {overview.assistant_name}</span>}
+        <span className="text-caption">{overview.class_code}</span>
+      </p>
+    </div>
+  );
+}
+
+function SessionView({ overview, reload }: { overview: SessionOverview; reload: () => void }) {
+  const supabase = useDb();
+  const id = overview.session_id;
+  const sheet = useQuery({
+    queryKey: ['gv-attendance', id],
+    queryFn: () => rpc<AttendanceSheet>(supabase, 'teacher_attendance_sheet', { p_session_id: id }),
+    retry: false,
+    refetchOnWindowFocus: false,
+  });
+  const attendance = useAttendanceDraft(id, sheet.data);
+  const content = useContentDraft(overview, reload);
+  const [completing, setCompleting] = useState(false);
+  const rows = useRef<Record<string, HTMLElement | null>>({});
+
+  const now = new Date();
+  const listed = overview.status_code === 'DA_CHOT' || overview.status_code === 'DONE';
+  const done = overview.status_code === 'DONE';
+  const notice = missingNotice(overview, now);
+  const steps = buildSteps(overview);
+  const stateOf = (key: string) => steps.find((s) => s.key === key)?.state;
+  const dirty = content.dirty || attendance.dirty;
+  const saving = content.saving || attendance.saving;
+
+  async function save() {
+    const saveContent = content.dirty ? [() => content.submit()] : [];
+    const saveAttendance = attendance.dirty ? [() => attendance.save()] : [];
+    // Thứ tự quan trọng: xem sessionSave.ts.
+    await runSaves(
+      contentGoesFirst(overview)
+        ? [...saveContent, ...saveAttendance]
+        : [...saveAttendance, ...saveContent],
+    );
+  }
+
+  /** Hai em trùng họ tên thì nhảy tới em đứng trước. */
+  function jumpTo(name: string) {
+    const first = sheet.data?.students.find((s) => s.full_name === name);
+    const row = first ? rows.current[first.student_id] : null;
+    row?.scrollIntoView({ block: 'center' });
+    row?.focus();
+  }
+
+  return (
+    <div className="flex w-full flex-col gap-4 p-4">
+      <UnsavedGuard when={dirty} />
+      <header className="flex flex-wrap items-start justify-between gap-3">
+        <Header overview={overview} />
+        {/* R-GV-19: Done tay là nút phụ, chỉ hiện sau giờ kết thúc. */}
+        {overview.status_code === 'DA_CHOT' && hasEnded(overview, now) && (
+          <Button onClick={() => setCompleting(true)}>Kiểm và hoàn tất</Button>
+        )}
+      </header>
+
+      {!listed && (
+        <Alert tone="info" title="Buổi chưa chốt danh sách.">
+          Chưa có dòng điểm danh nên chưa điểm danh, chưa chấm được. Giáo viên không tạo dòng điểm
+          danh. Danh sách sẽ được hệ thống chốt trước giờ học. Nội dung và BTVN nhập trước được.
+        </Alert>
+      )}
+      {listed && <ProgressStrip cards={progressCards(overview, now)} />}
+      {notice && <MissingAlert notice={notice} onJump={jumpTo} />}
+
+      <SessionSetupSection overview={overview} content={content} />
+
+      {listed && (
+        <section
+          aria-labelledby="gv2-students"
+          className="rounded-lg border border-border bg-surface"
+        >
+          <div className="flex flex-wrap items-center gap-2 border-b border-border px-4 py-3">
+            <h2 id="gv2-students" className="text-h4">
+              Học sinh
+            </h2>
+            {sheet.data && (
+              <span className="text-caption text-fg-muted">
+                {sheet.data.students.length} em · đã điểm danh{' '}
+                {countMarked(sheet.data.students, attendance.draft)}/{sheet.data.students.length}
+              </span>
+            )}
+            <span className="grow" />
+            {stateOf('grading') !== 'WAIT' && (
+              <ButtonLink to={stepPathOf(id, 'grading')}>
+                {overview.review_form === 'DIEM' ? 'Chấm điểm kiểm tra' : 'Chấm nhận xét'}
+              </ButtonLink>
+            )}
+            {overview.prev_homework_state === 'CAN_CHAM' && (
+              <ButtonLink to={stepPathOf(id, 'homework')}>Chấm BTVN buổi trước</ButtonLink>
+            )}
+            {!done && sheet.data?.statuses[0] && (
+              // R-GV-20: điểm danh để trống, nút này chỉ điền các em còn trống.
+              <Button
+                icon="check"
+                onClick={() => attendance.fillEmpty(sheet.data.statuses[0]!.code)}
+              >
+                Cả lớp có mặt
+              </Button>
+            )}
+          </div>
+          {sheet.isPending && (
+            <div className="p-4">
+              <Spinner />
+            </div>
+          )}
+          {sheet.isError && (
+            <div className="flex flex-col items-start gap-2 p-4">
+              <Alert tone="danger">{errorOf(sheet.error).message}</Alert>
+              <Button onClick={() => void sheet.refetch()}>Thử lại</Button>
+            </div>
+          )}
+          {sheet.data && (
+            <>
+              <SessionStudentTable
+                students={sheet.data.students}
+                statuses={sheet.data.statuses}
+                draft={attendance.draft}
+                disabled={done}
+                onChoose={(student, code) => attendance.choose(student, code)}
+                rowRef={(studentId, el) => {
+                  rows.current[studentId] = el;
+                }}
+              />
+              <AttendanceDialogs attendance={attendance} statuses={sheet.data.statuses} />
+            </>
+          )}
+        </section>
+      )}
+
+      {attendance.saveError && <Alert tone="danger">{attendance.saveError}</Alert>}
+      {done && (
+        <p className="text-caption text-fg-muted">
+          Buổi đã Done: chỉ xem. Cần sửa thì tạo ticket cho vận hành.
+        </p>
+      )}
+      {content.editable && (
+        <StickyActionBar>
+          <span className="text-caption text-fg-muted">
+            {dirty ? 'Chưa lưu' : 'Bấm Lưu mới ghi. Không tự lưu.'}
+          </span>
+          <Button variant="primary" loading={saving} disabled={!dirty} onClick={() => void save()}>
+            Lưu
+          </Button>
+        </StickyActionBar>
+      )}
+
+      <CompleteDialog overview={overview} open={completing} onOpenChange={setCompleting} />
+      <ContentConflictDialog content={content} />
+    </div>
+  );
+}

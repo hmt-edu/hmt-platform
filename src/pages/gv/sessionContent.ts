@@ -25,6 +25,12 @@ export type SessionOverview = {
   end_time: string;
   lines: string[];
   homework_text: string | null;
+  /** Nhận xét chung cả lớp (R-GV-21), không bắt buộc; null = chưa viết. */
+  class_comment?: string | null;
+  /** Đầu màn Buổi dạy; máy chủ chưa trả hoặc buổi chưa gán thì ẩn. */
+  room_name?: string | null;
+  teacher_name?: string | null;
+  assistant_name?: string | null;
   /** Số phiên bản nội dung (Q-243): gửi lại khi lưu để máy chủ từ chối nếu đã có người khác sửa; 0 = chưa có nội dung. */
   content_version: number;
   /** Số ô nhận xét đã chấm; lớn hơn 0 thì màn báo "sửa nội dung sau khi đã chấm" (điểm không đổi). */
@@ -87,6 +93,13 @@ export function isContentEditable(statusCode: string): boolean {
   return statusCode === 'NHAP' || statusCode === 'DA_CHOT';
 }
 
+export type ConflictCell = {
+  key: 'lines' | 'homework' | 'comment';
+  label: string;
+  mine: string;
+  theirs: string;
+};
+
 export const CONFLICT_CODE = 'HMT_XUNG_DOT';
 
 /**
@@ -94,10 +107,10 @@ export const CONFLICT_CODE = 'HMT_XUNG_DOT';
  * Chỉ so sau khi làm sạch dòng trống. Rỗng nghĩa là hai bên giống nhau (không còn gì để chọn).
  */
 export function conflictCells(
-  mine: { lines: string[]; homework: string },
-  theirs: { lines: string[]; homework: string | null },
-): { key: 'lines' | 'homework'; label: string; mine: string; theirs: string }[] {
-  const out: { key: 'lines' | 'homework'; label: string; mine: string; theirs: string }[] = [];
+  mine: { lines: string[]; homework: string; comment?: string },
+  theirs: { lines: string[]; homework: string | null; comment?: string },
+): ConflictCell[] {
+  const out: ConflictCell[] = [];
   const myLines = cleanLines(mine.lines);
   const theirLines = cleanLines(theirs.lines);
   if (myLines.length !== theirLines.length || myLines.some((l, i) => l !== theirLines[i])) {
@@ -116,6 +129,16 @@ export function conflictCells(
       label: 'Bài tập về nhà',
       mine: myHomework,
       theirs: theirHomework,
+    });
+  }
+  const myComment = (mine.comment ?? '').trim();
+  const theirComment = (theirs.comment ?? '').trim();
+  if (myComment !== theirComment) {
+    out.push({
+      key: 'comment',
+      label: 'Nhận xét chung cả lớp',
+      mine: myComment,
+      theirs: theirComment,
     });
   }
   return out;
