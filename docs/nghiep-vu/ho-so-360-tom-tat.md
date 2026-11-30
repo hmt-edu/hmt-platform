@@ -42,3 +42,14 @@ Tab «Tài khoản» của phụ huynh dùng lại hàm của QT-17, chỉ quả
 
 - Chỉ học sinh Đang học; người chỉ có phạm vi «được phân công» không nhận.
 - Đơn có nhiều con thì nợ quá hạn của đơn tính cho từng em có dòng trong đơn.
+
+## Tab Tổng quan (D-30-07, anh Trường 30/11, Chat chọn cách B)
+
+Hai cột, mỗi khối có tiêu đề; vùng nội dung hẹp thì một cột. Khung `a8d7` chỉ có một tiêu đề cho mỗi hồ sơ: chia khối là chỗ lệch khung có chủ ý. Không thêm trường.
+
+| Hồ sơ | Cột trái | Cột phải |
+|---|---|---|
+| Học sinh | Thông tin cá nhân; Phụ huynh và liên hệ; Hệ thống | Học tập tại HMT; Tài khoản app học sinh |
+| Phụ huynh | Liên hệ; Địa chỉ | Tại HMT; Hệ thống |
+
+Chế độ xem ẩn dòng trống, cuối khối ghi «Chưa có: …» kèm nút «Hiện dòng trống». Chế độ Sửa hiện đủ. Riêng hai tab này thay quy ước 26/11 «trường trống vẫn hiện nhãn»; các màn bản ghi khác giữ quy ước đó.
