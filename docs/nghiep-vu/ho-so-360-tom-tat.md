@@ -54,4 +54,6 @@ Hai cột, mỗi khối có tiêu đề; vùng nội dung hẹp thì một cột
 | Học sinh | Thông tin cá nhân; Phụ huynh và liên hệ; Hệ thống | Học tập tại HMT; Tài khoản app học sinh |
 | Phụ huynh | Liên hệ; Địa chỉ | Tại HMT; Hệ thống |
 
+**Nguồn tạo và người sửa cuối** (khối «Hệ thống» của cả hai hồ sơ, D-30-10, migration 746): hàm `app.get_record_origin`, quyền đúng bằng quyền xem hồ sơ đó; về nhân sự chỉ trả tên hiển thị. Không bảng nào lưu nguồn tạo, nên suy ra theo thứ tự: có mã cũ (hoặc phụ huynh do nạp Cơ hội tạo) → «Nhập từ dữ liệu cũ»; phụ huynh có giờ tạo trùng khít cơ hội → cơ hội; học sinh trùng giờ tạo với phiếu kiểm tra → phiếu test, rồi buổi học thử, rồi giờ duyệt đơn hàng. Trùng khít vì hai bản ghi sinh trong cùng một giao dịch. Không khớp thì «—», không đoán. Hồ sơ gộp lấy theo bản giữ lại.
+
 Chế độ xem ẩn dòng trống, cuối khối ghi «Chưa có: …» kèm nút «Hiện dòng trống». Chế độ Sửa hiện đủ. Riêng hai tab này thay quy ước 26/11 «trường trống vẫn hiện nhãn»; các màn bản ghi khác giữ quy ước đó.
