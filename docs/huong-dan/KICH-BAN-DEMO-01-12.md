@@ -1,6 +1,6 @@
 # Kịch bản demo 01/12 (đọc khoảng 10 phút)
 
-Địa chỉ: `https://hmt-staging.pages.dev`. Bản đối chiếu: main `ea989e09` (đã triển khai staging trưa 30/11).
+Địa chỉ: `https://hmt-staging.pages.dev`. Bản đối chiếu: main `6a8203b0` (đã triển khai staging chiều 30/11).
 
 > **Các bước bấm chưa được thử trên staging.** Kịch bản soạn từ mã và các bài trong `docs/huong-dan/`; đoạn Sale từ bước 4 đã sửa sau góp ý của người kiểm thử, đoạn mới chưa bấm thử. Trưa 30/11 mới mở xem (không ghi dữ liệu) các màn Điểm danh, Buổi học, hồ sơ học sinh, hồ sơ phụ huynh, Ticket: xem mục «Ảnh các màn». Tối 30/11 cần có người đi thử một lượt bằng đúng tài khoản sẽ dùng.
 
@@ -30,7 +30,7 @@ Thứ tự gợi ý theo đường đi của một học sinh: Sale → Kế to�
 | 1 | Tuyển sinh → Lead | «Tạo»; điền «Họ tên», «Số điện thoại» (số giả), cơ sở, người phụ trách, Source; «Lưu» | Lead mới; nhập số đã có thì có cảnh báo trùng |
 | 2 | Bản ghi lead | «Lên lịch hẹn»; chọn loại, ngày giờ, người phụ trách; lưu | Lịch hiện ở lead và màn Lịch hẹn |
 | 3 | Lịch hẹn | «Hoàn thành» trên lịch vừa tạo | Lịch sang Hoàn thành; thẻ Quá hạn, Hôm nay, Sắp tới đổi số |
-| 4 | Bản ghi lead, thanh giai đoạn | Bấm «C4», chọn nhóm con «C4C Đủ điều kiện tạo cơ hội», xác nhận. Lead mới còn ở C1 thì đi C1 → C2 → C4 | Nút «Tạo cơ hội» hết mờ. Hoàn thành lịch hẹn **không** tự đưa lead lên C4 |
+| 4 | Bản ghi lead, thanh giai đoạn | Bấm «C4», chọn nhóm con «C4C Đủ điều kiện tạo cơ hội», xác nhận | Nút «Tạo cơ hội» hết mờ. Hoàn thành lịch hẹn **không** tự đưa lead lên C4 |
 | 5 | Bản ghi lead | «Tạo cơ hội», tích học sinh (lead phải có ít nhất một em), «Tạo cơ hội» | Cơ hội mới ở L1; lead sang C4D |
 | 6 | Bản ghi cơ hội | «Tạo báo giá» → «Tìm sản phẩm», chọn học sinh, số giờ → «Lưu» | Báo giá tính tiền theo bảng giá |
 | 7 | Bản ghi báo giá | «Gửi»; menu «Hành động» → «In» | Có bản in cho phụ huynh |
@@ -106,13 +106,15 @@ Nhớ bấm «Lưu» trước khi rời màn.
 | 1 | Đào tạo → Buổi học | Lọc hôm nay, mở một buổi | Hai cột điểm danh: trung tâm và giáo viên (chính thức) |
 | 2 | Bản ghi buổi Nháp | «Chốt danh sách», xác nhận | Buổi «Đã chốt», có danh sách em |
 | 3 | Đào tạo → Điểm danh | «Hôm nay», lọc nhanh «Chưa vào lớp» | Em cần gọi ngay |
-| 4 | Cùng màn, cuộn bảng sang phải | Cột «Lý do liên hệ»: chọn lý do; cột «Ghi chú»: gõ; «Lưu cả ghi chú» (hoặc «Lưu cả lý do») | Báo «Đã ghi liên hệ phụ huynh» |
-| 5 | Cùng màn | Bấm «Có», «Muộn», «Phép» hoặc «Vắng» ở cột «Vận hành» (bấm là lưu); xem cột «Lệch» | Lệch được đánh dấu; cột giáo viên quyết định |
+| 4 | Cùng màn, cột «Lý do liên hệ» và «Ghi chú» | Chọn lý do, gõ ghi chú, «Lưu» trên dòng (lý do «Khác» phải có ghi chú) | Báo «Đã ghi liên hệ phụ huynh» |
+| 5 | Cùng màn | Bấm nút trạng thái ở cột «Vận hành» (bấm là lưu ngay); xem cột «Lệch» | Lệch được đánh dấu; cột giáo viên quyết định |
 | 6 | Đào tạo → Lịch tuần cơ sở | Đổi xem theo phòng, giáo viên | Thấy lịch; trùng chỉ cảnh báo |
 
 **Không bấm:** huỷ buổi, dời buổi (đổi lịch của cả lớp).
 
 ## Ảnh các màn và điều cần biết trước khi demo (D-30-08, trưa 30/11)
+
+Ảnh chụp ở bản main `ea989e09`, cũ hơn bản đối chiếu ở đầu bài: màn nào đã đổi từ đó thì nhìn màn thật.
 
 Ảnh nằm ngoài repo, trong `ANH-HUONG-DAN/d-30-08/` (tên `<vai>-<màn>.png`). Chụp lại: `scripts/huong-dan/demo-01-12.mjs`. Ảnh chụp bằng tài khoản thử cùng vai (`cskh.cs5` cho CSKH và Vận hành, `truongcs.cs5` cho Quản lý đào tạo), **không phải** tài khoản tập của buổi demo, nên dữ liệu «của tôi» và bộ dữ liệu mẫu có thể khác.
 
@@ -121,16 +123,15 @@ Nhớ bấm «Lưu» trước khi rời màn.
 - **Hồ sơ:** dùng em `HS000009` (CS5, có lớp, buổi kế tiếp, cảnh báo sắp hết giờ) và phụ huynh số `0996000101` (`PH000021`). Có bản trùng tên ở CS1 (`HS000001`, `PH000001`) gần như trống: tìm theo mã hoặc số điện thoại, đừng tìm theo tên.
 - **Ticket:** danh sách còn nhiều ticket thử cũ (tiêu đề bắt đầu «HD-», «RS kiểm», «Thử HD»). Lọc hoặc tìm theo «[MẪU]» khi trình bày. Mới xem phía CRM; trang Hỗ trợ của cổng Giáo viên chưa chụp.
 
-## Màn đã lên staging và chưa lên (đối chiếu main trưa 30/11)
+## Màn đã lên staging và chưa lên (đối chiếu main chiều 30/11)
 
-**Đã lên:** các màn trong bảng trên; màn Điểm danh CRM kiểu mới (#921); thẻ «Yêu cầu sửa sau Done» ở trang Buổi học CRM (#934, chưa mở xem); hồ sơ phụ huynh, học sinh chia khối hai cột (#927) và hồ sơ học sinh không còn hàng «Làm nhanh» (#920); nhãn «Chưa xuất báo cáo lớp» (#924). Phía cổng Giáo viên: Lịch dạy, Buổi dạy một trang (đợt 1), Lớp học, Hỗ trợ, Báo cáo giờ dạy.
+**Đã lên:** các màn trong bảng trên (gồm #920, #921, #924, #927, #930, #936, #937, #942 đã gộp và đã triển khai staging). Phía cổng Giáo viên: Lịch dạy, Buổi dạy một trang (đợt 1), Lớp học, Hỗ trợ, Báo cáo giờ dạy.
 
 **Chưa lên, đừng giới thiệu là đã có:**
+- Cổng Giáo viên: Trang chủ; Báo cáo đủ 5 nhóm (mới có hàm đọc cho một phần); Chi tiết lớp kiểu mới (mới có hàm đọc); báo cáo lớp một ảnh dài theo mẫu mới; Sửa sau Done; thứ hạng bài kiểm tra.
+- Đang chờ gộp: #928 (sửa màn Buổi dạy, gồm điện thoại), #929 và #935 (hồ sơ phụ huynh, học sinh). Nếu các PR này gộp trước buổi demo, kiểm lại các bước chạm tới.
 
-- Cổng Giáo viên: Trang chủ; Báo cáo đủ 5 nhóm (mới có hàm đọc cho một phần); Chi tiết lớp kiểu mới (mới có hàm đọc, #930); báo cáo lớp một ảnh dài theo mẫu mới; thứ hạng bài kiểm tra.
-- Đang chờ gộp lúc soạn: #928 (sửa màn Buổi dạy, gồm điện thoại), #922 (ô tìm ở Điểm danh CRM), #929, #935, #939, #941 (hồ sơ phụ huynh, học sinh: khung mới, nút «Tạo ticket», «Nhu cầu», nguồn tạo), #933 (dữ liệu giả cho demo). Nếu các PR này gộp trước buổi demo, kiểm lại các bước chạm tới và chụp lại ảnh.
-
-Gộp vào main sau lúc chụp ảnh, **chưa kiểm đã lên staging hay chưa**: #936 (Hỗ trợ cổng Giáo viên dạng bảng), #937 (màn «Lớp học» kiểu mới), #942 (cột tiến độ ở Buổi học CRM). Kiểm trên staging trước khi giới thiệu.
+Gộp vào main sau khi soạn mục dưới, **chưa kiểm đã lên staging hay chưa**: #922 (ô tìm ở Điểm danh CRM), #933 (dữ liệu giả cho demo).
 
 
 ## Nếu gặp lỗi trong lúc demo

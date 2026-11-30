@@ -7,6 +7,8 @@ import { errorOf, rpc, useDb, useIntSetting } from '../../lib/db';
 import { Button } from '../../ui/Button';
 import { Code, Pagination, Table, Tag, type Column } from '../../ui/Data';
 import { Alert, StateView } from '../../ui/Feedback';
+import { NARROW_TABLE, useMedia } from '../../ui/useMedia';
+import { ClassCards } from './ClassCards';
 import {
   attendanceText,
   className,
@@ -74,6 +76,7 @@ const COLUMNS: Column<MyClass>[] = [
 export function TeacherClassesPage() {
   const supabase = useDb();
   const navigate = useNavigate();
+  const narrow = useMedia(NARROW_TABLE);
   const pageSize = useIntSetting('list_page_size_default');
   const [includeEnded, setIncludeEnded] = useState(false);
   const [page, setPage] = useState(1);
@@ -133,26 +136,30 @@ export function TeacherClassesPage() {
               </span>
             </p>
           )}
-          <Table<MyClass>
-            caption="Lớp học của tôi"
-            columns={COLUMNS}
-            rows={rows}
-            rowKey={(c) => c.class_id}
-            rowLabel={(c) => c.class_code}
-            loading={classes.isPending || classes.isPlaceholderData}
-            onRowClick={(c) => void navigate(classPath(c))}
-            empty={
-              <StateView
-                kind="empty"
-                title={includeEnded ? 'Bạn chưa được phân công lớp nào' : 'Không có lớp đang dạy'}
-                headingLevel={2}
-              >
-                {includeEnded
-                  ? 'Khi có lớp được phân công, lớp sẽ hiện ở đây.'
-                  : 'Lớp đã kết thúc đang được ẩn. Chọn «Hiện cả lớp đã kết thúc» để xem.'}
-              </StateView>
-            }
-          />
+          {narrow && rows.length > 0 && !classes.isPlaceholderData ? (
+            <ClassCards rows={rows} />
+          ) : (
+            <Table<MyClass>
+              caption="Lớp học của tôi"
+              columns={COLUMNS}
+              rows={rows}
+              rowKey={(c) => c.class_id}
+              rowLabel={(c) => c.class_code}
+              loading={classes.isPending || classes.isPlaceholderData}
+              onRowClick={(c) => void navigate(classPath(c))}
+              empty={
+                <StateView
+                  kind="empty"
+                  title={includeEnded ? 'Bạn chưa được phân công lớp nào' : 'Không có lớp đang dạy'}
+                  headingLevel={2}
+                >
+                  {includeEnded
+                    ? 'Khi có lớp được phân công, lớp sẽ hiện ở đây.'
+                    : 'Lớp đã kết thúc đang được ẩn. Chọn «Hiện cả lớp đã kết thúc» để xem.'}
+                </StateView>
+              }
+            />
+          )}
           {pageSize && total > pageSize ? (
             <Pagination page={page} pageSize={pageSize} total={total} onPageChange={setPage} />
           ) : null}
