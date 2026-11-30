@@ -93,9 +93,10 @@ test('GV-11: mở lớp của mình thấy đủ các khối theo canvas với d
   await loginStaff(page, 'gv.cs5');
   await expect(page).toHaveURL(/\/gv$/);
   await page.goto(`/gv/lop/${myClass}`);
-  for (const name of ['Lịch học', 'Lịch sử buổi', 'BTVN gần đây', 'Yêu cầu bổ trợ'])
+  for (const name of ['Thông tin lớp', 'Lịch sử buổi', 'BTVN gần đây', 'Yêu cầu bổ trợ'])
     await expect(page.getByRole('heading', { level: 2, name })).toBeVisible();
-  await expect(page.getByText(/Thứ Hai 18:00–19:30/)).toBeVisible();
+  await expect(page.getByText(/T2 18:00–19:30/).first()).toBeVisible();
+  await expect(page.getByRole('list', { name: 'Số liệu lớp' }).getByRole('button')).toHaveCount(2);
   await expect(page.getByText(/Buổi 901/).first()).toBeVisible();
   await expect(page.getByText(/Buổi 902/).first()).toBeVisible();
   // C-27-27: buổi chưa tới giờ nằm trong mục «Sắp tới» thu gọn, nhãn «Sắp diễn ra».

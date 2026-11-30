@@ -1,4 +1,4 @@
-// GV-11 Chi tiết lớp (cổng giáo viên, chỉ đọc): thông tin lớp và các tab (đang chuyển dần sang khung GV2-05). «BTVN»: ClassHomeworkTab. «Tổng quan»: Lịch học, Lịch sử buổi (nhãn Trễ hạn), BTVN gần đây, Yêu cầu bổ trợ; «Học sinh»: ClassStudentsTab.
+// GV-11 Chi tiết lớp (cổng giáo viên, chỉ đọc): thông tin lớp và các tab (đang chuyển dần sang khung GV2-05). «BTVN»: ClassHomeworkTab. Đầu trang và thẻ số: ClassHeader. «Tổng quan»: Thông tin lớp, Lịch sử buổi (nhãn Trễ hạn), BTVN gần đây, Yêu cầu bổ trợ; «Học sinh»: ClassStudentsTab.
 // Khối «Tiến độ khung chương trình»: tạm = buổi đã chốt ÷ buổi dự kiến, nhãn «ước tính» (app.teacher_class_progress, E69).
 // Máy chủ quyết lớp nào xem được (app.teacher_class_overview, R-GV-08) và tính mọi con số; trang chỉ đặt chữ. Nút «Yêu cầu bổ trợ», «Tạo ticket» CHƯA làm (sau 17/11): ẩn.
 import { useQuery } from '@tanstack/react-query';
@@ -9,13 +9,12 @@ import { Button, ButtonLink } from '../../ui/Button';
 import { Tag } from '../../ui/Data';
 import { Alert, Spinner } from '../../ui/Feedback';
 import { Tabs } from '../../ui/Overlays';
+import { ClassHeader, ClassInfo } from './ClassHeader';
 import { ClassHomeworkTab } from './ClassHomeworkTab';
 import { ClassStudentsTab } from './ClassStudentsTab';
 import {
   homeworkSessions,
-  nextSession,
   shortDate,
-  slotText,
   splitSessions,
   timelinessLabel,
   type ClassOverview,
@@ -23,7 +22,6 @@ import {
 import { classTitle } from './classesLogic';
 import { hhmm, sessionState } from './todayLogic';
 import { SessionStateTag } from './SessionStateTag';
-import { vnDayBounds } from '../../lib/vnDay';
 import { useAccess } from '../../nav/AccessContext';
 import { GvForbidden } from './GvForbidden';
 import { isForbidden } from './forbidden';
@@ -116,35 +114,9 @@ export function TeacherClassPage() {
   const homework = homeworkSessions(o.sessions);
   const now = new Date();
   const { past, upcoming } = splitSessions(o.sessions, now);
-  const next = nextSession(o.sessions, vnDayBounds().dateKey);
-  const teachers = [...new Set(o.slots.map((x) => x.teacher_name).filter(Boolean))].join(', ');
   return (
     <div className="mx-auto flex w-full max-w-6xl flex-col gap-5">
-      <div>
-        <h1 className="text-h2">{classTitle(o.class) || o.class.code}</h1>
-        <p className="text-body text-fg-muted">{o.class.code}</p>
-      </div>
-
-      <dl className="grid grid-cols-[max-content_1fr] gap-x-4 gap-y-1 text-body">
-        <dt className="text-fg-muted">Lớp</dt>
-        <dd>{classTitle(o.class) || o.class.code}</dd>
-        {teachers && (
-          <>
-            <dt className="text-fg-muted">Giáo viên</dt>
-            <dd>{teachers}</dd>
-          </>
-        )}
-        <dt className="text-fg-muted">Sĩ số</dt>
-        <dd>{o.students.length} học sinh</dd>
-        {next && (
-          <>
-            <dt className="text-fg-muted">Buổi tiếp theo</dt>
-            <dd>
-              {shortDate(next.session_date)} · {hhmm(next.start_time)}
-            </dd>
-          </>
-        )}
-      </dl>
+      <ClassHeader overview={o} onOpenTab={(v) => setParams({ tab: v }, { replace: true })} />
 
       <Tabs
         label="Nội dung lớp"
@@ -156,34 +128,7 @@ export function TeacherClassPage() {
             label: 'Tổng quan',
             content: (
               <div className="flex max-w-xl flex-col gap-5">
-                <section aria-labelledby="gv11-lich" className="flex flex-col gap-2">
-                  <h2 id="gv11-lich" className="text-h4">
-                    Lịch học
-                  </h2>
-                  {o.slots.length === 0 ? (
-                    <p className="text-body text-fg-muted">Lớp chưa có lịch học cố định.</p>
-                  ) : (
-                    <ul className="flex flex-col gap-2">
-                      {o.slots.map((s, i) => (
-                        <li
-                          key={`${s.weekday}-${s.start_time}-${i}`}
-                          className="rounded-control border border-border bg-surface p-3"
-                        >
-                          <p className="font-semibold">{slotText(s)}</p>
-                          <p className="text-caption text-fg-muted">
-                            {[
-                              s.room_name,
-                              s.teacher_name && `GV ${s.teacher_name}`,
-                              s.assistant_name && `TG ${s.assistant_name}`,
-                            ]
-                              .filter(Boolean)
-                              .join(' · ')}
-                          </p>
-                        </li>
-                      ))}
-                    </ul>
-                  )}
-                </section>
+                <ClassInfo overview={o} />
 
                 <section aria-labelledby="gv11-buoi" className="flex flex-col gap-2">
                   <h2 id="gv11-buoi" className="text-h4">

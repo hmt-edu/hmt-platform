@@ -1,0 +1,112 @@
+// GV2-05 Chi tiết lớp, đầu trang (ảnh điện thoại GV2-05_dt_chi_tiet_lop): thẻ tên lớp, các thẻ số bấm được, khối «Thông tin lớp».
+// Số do máy chủ tính (app.teacher_class_overview, app.teacher_class_student_stats). Số buổi đếm buổi Done, cùng cách với Danh sách lớp.
+// Chưa có nhãn trạng thái lớp và ngày khai giảng của khung: hàm tổng quan lớp chưa trả hai trường này.
+import { Link } from 'react-router';
+import { Tag } from '../../ui/Data';
+import { classFacts, type ClassOverview } from './classOverviewLogic';
+import { classTitle, progressText, slotLines } from './classesLogic';
+import { percentText } from './classStudentsLogic';
+import { useClassStudentStats } from './useClassStudentStats';
+
+const TILE =
+  'focus-ring tap flex min-h-11 w-40 shrink-0 flex-col items-start gap-1 rounded-control border border-border bg-surface p-3 text-left sm:w-44';
+
+function TileText({ value, label }: { value: string; label: string }) {
+  return (
+    <>
+      <span className="tabular text-h2">{value}</span>
+      <span className="text-caption text-fg-muted">{label}</span>
+    </>
+  );
+}
+
+export function ClassHeader({
+  overview: o,
+  onOpenTab,
+}: {
+  overview: ClassOverview;
+  onOpenTab: (tab: 'hoc-sinh' | 'btvn') => void;
+}) {
+  const stats = useClassStudentStats(o.class.id);
+  const whole = stats.data?.class;
+  const facts = classFacts(o);
+  const sessions = progressText({
+    done_sessions: o.sessions.filter((s) => s.status_code === 'DONE').length,
+    total_sessions: o.class.total_sessions,
+  });
+  const schedule = slotLines(o).join(' · ');
+  return (
+    <div className="flex flex-col gap-3">
+      <div className="flex flex-col gap-2 rounded-control border border-border bg-surface p-4">
+        <h1 className="text-h2">{classTitle(o.class) || o.class.code}</h1>
+        <div>
+          <Tag>Buổi {sessions}</Tag>
+        </div>
+        <p className="text-body text-fg-muted">
+          {[o.class.subject_name, o.class.grade_name, o.class.branch_name]
+            .filter(Boolean)
+            .join(' · ')}
+        </p>
+        {(facts.rooms || schedule) && (
+          <p className="text-body">
+            {[facts.rooms && `Phòng ${facts.rooms}`, schedule && `Lịch ${schedule}`]
+              .filter(Boolean)
+              .join(' · ')}
+          </p>
+        )}
+        <p className="text-caption text-fg-muted">{o.class.code}</p>
+      </div>
+      <ul aria-label="Số liệu lớp" className="flex gap-2 overflow-x-auto p-1">
+        <li className="flex">
+          <Link to="/gv/lich" className={TILE}>
+            <TileText value={sessions} label="Buổi học · Mở trong Lịch dạy" />
+          </Link>
+        </li>
+        <li className="flex">
+          <button type="button" className={TILE} onClick={() => onOpenTab('hoc-sinh')}>
+            <TileText
+              value={`${o.students.length} em`}
+              label={`Học sinh · Chuyên cần ${percentText(whole?.attendance.rate ?? null)}`}
+            />
+          </button>
+        </li>
+        <li className="flex">
+          <button type="button" className={TILE} onClick={() => onOpenTab('btvn')}>
+            <TileText
+              value={percentText(whole?.homework.rate ?? null)}
+              label="BTVN · Làm BTVN cả lớp"
+            />
+          </button>
+        </li>
+      </ul>
+    </div>
+  );
+}
+
+export function ClassInfo({ overview: o }: { overview: ClassOverview }) {
+  const facts = classFacts(o);
+  const rows: [string, string | null][] = [
+    ['Giáo trình', o.class.curriculum_ref],
+    ['Lịch cố định', slotLines(o).join(' · ') || 'Lớp chưa có lịch học cố định.'],
+    ['Phòng', [facts.rooms, o.class.branch_name].filter(Boolean).join(' · ')],
+    ['Giáo viên', facts.teachers],
+    ['Trợ giảng', facts.assistants],
+  ];
+  return (
+    <section aria-labelledby="gv11-thong-tin" className="flex flex-col gap-2">
+      <h2 id="gv11-thong-tin" className="text-h4">
+        Thông tin lớp
+      </h2>
+      <dl className="grid grid-cols-[max-content_1fr] gap-x-4 gap-y-2 rounded-control border border-border bg-surface p-3 text-body">
+        {rows
+          .filter(([, value]) => value)
+          .map(([label, value]) => (
+            <div key={label} className="contents">
+              <dt className="text-fg-muted">{label}</dt>
+              <dd>{value}</dd>
+            </div>
+          ))}
+      </dl>
+    </section>
+  );
+}
