@@ -4,6 +4,7 @@
 import { useQuery } from '@tanstack/react-query';
 import { Link, useParams } from 'react-router';
 import { errorOf, rpc, useDb } from '../../lib/db';
+import { useCrumbTail } from '../../layout/CrumbTail';
 import { Button } from '../../ui/Button';
 import { Tag } from '../../ui/Data';
 import { Alert, Spinner, StateView } from '../../ui/Feedback';
@@ -32,6 +33,7 @@ export function TeacherStudentPage() {
       }),
     refetchOnWindowFocus: true,
   });
+  useCrumbTail(query.data?.student.full_name ?? null);
   const back = (
     <Link className="text-link underline" to={`/gv/lop/${classId}`}>
       Về lớp
@@ -62,7 +64,6 @@ export function TeacherStudentPage() {
   const p = query.data;
   return (
     <div className="mx-auto flex max-w-3xl flex-col gap-4">
-      <p className="text-caption text-fg-muted">{back} › Học sinh</p>
       <div className="flex flex-col gap-1">
         <h1 className="text-h2">{p.student.full_name}</h1>
         <p className="text-body text-fg-muted">

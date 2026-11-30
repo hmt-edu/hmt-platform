@@ -2,10 +2,11 @@
 // không có điện thoại, phụ huynh). Lưu = lưu nháp (phiếu vẫn Chờ giáo viên chấm); Trả về sale = nộp kết quả, phiếu Hoàn thành (QĐ-Đ25).
 // Phiếu Hoàn thành chỉ xem; sửa sau đó do người phụ trách làm bên CRM (R-CRM-21). Ô «Lớp đề xuất» của canvas chưa làm: bảng phiếu chưa có cột (CauHoiMo).
 import { useState } from 'react';
-import { Link, useParams } from 'react-router';
+import { useParams } from 'react-router';
 import { errorOf, FORBIDDEN_CODE } from '../../lib/db';
 import { formatDateTime } from '../../lib/format';
 import { StickyActionBar } from '../../ui/StickyActionBar';
+import { useCrumbTail } from '../../layout/CrumbTail';
 import { Button, ButtonLink } from '../../ui/Button';
 import { UnsavedGuard } from '../../ui/Dialogs';
 import { Alert, Spinner, StateView } from '../../ui/Feedback';
@@ -29,6 +30,7 @@ import { useSaveTest, useTestSheet } from './useTestGrading';
 export function TestGradingPage() {
   const { testId } = useParams();
   const query = useTestSheet(testId);
+  useCrumbTail(query.data?.test.student_name ?? null);
   if (query.isPending) {
     return (
       <div className="flex min-h-40 items-center justify-center p-4">
@@ -100,12 +102,6 @@ function TestForm({ sheet }: { sheet: TestSheet }) {
   return (
     <div className="mx-auto flex w-full max-w-xl flex-col gap-4 p-4">
       <UnsavedGuard when={dirty} />
-      <nav aria-label="Đường dẫn" className="text-caption text-fg-muted">
-        <Link to="/gv/viec-can-lam" className="inline-flex min-h-11 items-center underline">
-          Cần làm
-        </Link>
-        {' › Chấm phiếu Test'}
-      </nav>
       <header className="flex flex-wrap items-start justify-between gap-2">
         <div className="min-w-0">
           <p className="text-caption text-fg-muted">{t.code}</p>

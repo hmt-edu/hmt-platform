@@ -1,6 +1,6 @@
 // GV-05 Điểm danh (cổng giáo viên). Dữ liệu giả dựng bằng gv-diem-danh-seed.ts. Điện thoại và máy tính cùng một luồng.
 import { expect, test } from '@playwright/test';
-import { PASSWORD, expectAccessible, loginStaff } from './helpers';
+import { PASSWORD, expectAccessible, isPhone, loginStaff } from './helpers';
 import type { Page } from '@playwright/test';
 import { markAsAssistant, seedAttendance, type AttendanceSeed } from './gv-diem-danh-seed';
 
@@ -71,7 +71,11 @@ test('GV-05: rời màn khi chưa lưu thì hỏi', async ({ page }) => {
     .getByRole('radiogroup', { name: `Trạng thái của ${seed.names[2]}` })
     .getByRole('radio', { name: 'Đi muộn' })
     .click();
-  await page.getByRole('link', { name: 'Lịch dạy' }).click();
+  const menu = isPhone(page) ? 'Thanh điều hướng Cổng Giáo viên' : 'Menu Cổng Giáo viên';
+  await page
+    .getByRole('navigation', { name: menu })
+    .getByRole('link', { name: /^Lịch dạy/ })
+    .click();
   const dialog = page.getByRole('alertdialog', { name: 'Chưa lưu thay đổi' });
   await expect(dialog).toBeVisible();
   await dialog.getByRole('button', { name: 'Ở lại để lưu' }).click();

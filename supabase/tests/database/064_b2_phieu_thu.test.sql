@@ -302,7 +302,7 @@ select is((select sum((x ->> 'amount')::bigint)::int from jsonb_array_elements(a
 select is(jsonb_array_length(app.get_receipt(pg_temp.r('p1')) -> 'events'), 7, 'Bản ghi: lịch sử đủ (tạo, sửa, gửi, quản lý duyệt, từ chối, gửi, quản lý duyệt, kế toán duyệt)') where false;
 select is(app.get_receipt(pg_temp.r('p1')) -> 'payment' ->> 'paid', '1000000', 'Bản ghi: tóm tắt thanh toán của đơn');
 select pg_temp.claims(pg_temp.uid('bm1'), 'aal1');
-select is(app.get_receipt(pg_temp.r('p6')) -> 'actions', '["huy"]'::jsonb, 'Bản ghi: quản lý (có quyền Huỷ) chỉ thấy Huỷ ở phiếu Nháp của người khác, không Sửa, Gửi');
+select is(app.get_receipt(pg_temp.r('p6')) -> 'actions', '["gui", "huy"]'::jsonb, 'Bản ghi: Trưởng cơ sở thấy Gửi (R-TIEN-41, 29/11) và Huỷ ở phiếu Nháp của người khác, không Sửa');
 select is(app.get_receipt(pg_temp.r('p4')) -> 'actions', '["huy"]'::jsonb, 'Bản ghi: phiếu Chờ kế toán của chính mình lập, quản lý chỉ còn Huỷ');
 select is(jsonb_array_length(app.list_receipts('{"waiting_manager": true}') -> 'rows'), 0, 'Hàng chờ quản lý duyệt trống khi không có phiếu Đã gửi chờ mình');
 select pg_temp.claims(pg_temp.uid('ke'), 'aal2');

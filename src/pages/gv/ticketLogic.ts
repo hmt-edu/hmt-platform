@@ -83,6 +83,15 @@ export function validateTicket(d: {
   return e;
 }
 
+// Nhóm con «Sửa sau Done» (cột edit_target, migration 728): cần ô Buổi mà form GV-14 chưa có, gửi sẽ luôn bị máy chủ từ chối
+// (RS-30-01). Ẩn tới khi có giao diện; teacher_ticket_options không trả edit_target nên lọc theo mã.
+const NEEDS_SESSION_FIELD = new Set(['GV_11_01', 'GV_11_02']);
+
+/** Nhóm con mà form tạo ticket hiện tại gửi được. */
+export function creatableCategories(categories: TicketCategory[]): TicketCategory[] {
+  return categories.filter((c) => !NEEDS_SESSION_FIELD.has(c.code));
+}
+
 /** Danh sách nhóm (không trùng) theo thứ tự xuất hiện của nhóm con. */
 export function groupsOf(categories: TicketCategory[]): { code: string; name: string }[] {
   const seen = new Map<string, string>();

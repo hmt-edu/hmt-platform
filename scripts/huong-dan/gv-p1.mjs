@@ -71,7 +71,7 @@ async function layBuoi(browser) {
   const [k, v] = await phien(TK);
   await ctx.addInitScript(([k, v]) => localStorage.setItem(k, v), [k, v]);
   const page = await ctx.newPage();
-  await page.goto(`${APP}/gv/viec-can-lam`);
+  await page.goto(`${APP}/gv/lich?loc=viec-con-no`);
   await page.waitForTimeout(3000);
   const href = await page
     .locator('a[href*="/gv/buoi/"]')
@@ -88,7 +88,7 @@ async function layBuoiDone(browser) {
   const [k, v] = await phien(TK);
   await ctx.addInitScript(([k, v]) => localStorage.setItem(k, v), [k, v]);
   const page = await ctx.newPage();
-  await page.goto(`${APP}/gv/lich-day`);
+  await page.goto(`${APP}/gv/lich`);
   await page.waitForTimeout(3000);
   await page.getByRole('button', { name: 'Tuần trước' }).click();
   await page.waitForTimeout(2000);
@@ -122,11 +122,11 @@ try {
   }
   if (co('GV8')) {
     await chup(browser, 'GV8', '01', {
-      route: '/gv/viec-can-lam',
+      route: '/gv/lich?loc=viec-con-no',
       loc: (p) => p.getByText('BUỔI CHƯA HOÀN TẤT'),
     });
     await chup(browser, 'GV8', '02', {
-      route: '/gv/viec-can-lam',
+      route: '/gv/lich?loc=viec-con-no',
       loc: (p) => p.getByRole('link', { name: 'Mở' }).first(),
     });
   }

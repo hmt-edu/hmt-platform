@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react';
-import { Link, Outlet, useLocation } from 'react-router';
+import { Outlet, useLocation } from 'react-router';
 import { useAuth } from '../lib/auth/authContext';
 import { ALL_BRANCHES } from '../nav/access';
 import { useAccess } from '../nav/AccessContext';
@@ -12,29 +12,21 @@ import {
   type MenuGroup,
 } from '../nav/crmMenu';
 import { IconButton } from '../ui/Button';
-import { cn } from '../ui/cn';
 import { Icon } from '../ui/icons';
 import { Drawer, Select } from '../ui/Overlays';
 import { ButtonLink } from '../ui/Button';
 import { RouteTabs } from '../ui/RouteTabs';
 import { activeSlug, shownSub } from '../nav/menuTree';
 import { AccountMenu } from './AccountMenu';
+import { Breadcrumbs } from './Breadcrumbs';
 import { CrmMenuGroup } from './CrmMenuGroup';
 import { CrumbTailContext, FilteredListContext } from './CrumbTail';
 import { GlobalSearch } from './GlobalSearch';
 import { NotificationBell } from './NotificationBell';
+import { Sidebar } from './Sidebar';
 import { CrumbsContext, fromOf, mergeTrail, type Crumb } from './crumbTrail';
 import { useProduct } from './useProduct';
-
-const COLLAPSE_KEY = 'hmt:menu-thu-gon';
-
-function readCollapsed(): boolean {
-  try {
-    return localStorage.getItem(COLLAPSE_KEY) === '1';
-  } catch {
-    return false;
-  }
-}
+import { useSidebarCollapsed } from './useSidebarCollapsed';
 
 const crmPath = (slug: string) => (slug ? `/crm/${slug}` : '/crm');
 
@@ -116,7 +108,7 @@ export function CrmShell() {
   useProduct('crm');
   const { claims } = useAuth();
   const access = useAccess();
-  const [collapsed, setCollapsed] = useState(readCollapsed);
+  const [collapsed, toggleCollapsed] = useSidebarCollapsed();
   const [drawerOpen, setDrawerOpen] = useState(false);
   const menu = useMemo(() => visibleMenu(CRM_MENU, access), [access]);
   const [tail, setTail] = useState<string | null>(null);
@@ -138,16 +130,6 @@ export function CrmShell() {
     Boolean(line),
   );
 
-  const toggleCollapsed = () => {
-    const next = !collapsed;
-    setCollapsed(next);
-    try {
-      localStorage.setItem(COLLAPSE_KEY, next ? '1' : '0');
-    } catch {
-      // Không lưu được thì chỉ nhớ trong trang đang mở.
-    }
-  };
-
   const menuList = (onNavigate?: () => void) => (
     <ul className="flex flex-col gap-0.5">
       {menu.map((group) => (
@@ -161,56 +143,33 @@ export function CrmShell() {
       <FilteredListContext.Provider value={setFilteredList}>
         <CrumbsContext.Provider value={crumbsValue}>
           <div className="flex min-h-dvh bg-canvas">
-            <aside
-              className={cn(
-                'sticky top-0 hidden h-dvh shrink-0 flex-col bg-sidebar text-sidebar-fg lg:flex',
-                collapsed ? 'w-sidebar-narrow' : 'w-sidebar',
-              )}
+            <Sidebar
+              title="CRM"
+              menuLabel="Menu CRM"
+              collapsed={collapsed}
+              onToggle={toggleCollapsed}
             >
-              {/* Đầu thanh bên trắng, cao bằng thanh trên (.hmt-sb-head). */}
-              <div
-                className={cn(
-                  'flex h-topbar shrink-0 items-center border-b border-border bg-surface',
-                  collapsed ? 'justify-center' : 'gap-2 pr-2 pl-3.5',
-                )}
-              >
-                {!collapsed && (
-                  <p className="min-w-0 flex-1 truncate font-display text-h3 font-bold text-fg">
-                    CRM
-                  </p>
-                )}
-                <IconButton
-                  icon="collapse"
-                  label={collapsed ? 'Mở rộng menu' : 'Thu gọn menu'}
-                  onClick={toggleCollapsed}
-                />
-              </div>
-              <nav
-                aria-label="Menu CRM"
-                className="min-h-0 flex-1 overflow-y-auto px-2.5 pt-2.5 pb-3.5"
-              >
-                {collapsed ? (
-                  <ul className="flex flex-col items-center gap-0.5">
-                    {menu.map((group) => (
-                      <li key={group.id}>
-                        <button
-                          type="button"
-                          aria-label={`${group.label} (mở rộng menu)`}
-                          title={group.label}
-                          aria-current={activeSlug(group, pathname) !== null ? 'true' : undefined}
-                          onClick={toggleCollapsed}
-                          className="focus-ring flex size-10 items-center justify-center rounded-control text-sidebar-fg hover:bg-sidebar-hover hover:text-neutral-0 aria-[current=true]:border-l-[3px] aria-[current=true]:border-sidebar-marker aria-[current=true]:text-neutral-0"
-                        >
-                          <Icon name={group.icon} />
-                        </button>
-                      </li>
-                    ))}
-                  </ul>
-                ) : (
-                  menuList()
-                )}
-              </nav>
-            </aside>
+              {collapsed ? (
+                <ul className="flex flex-col items-center gap-0.5">
+                  {menu.map((group) => (
+                    <li key={group.id}>
+                      <button
+                        type="button"
+                        aria-label={`${group.label} (mở rộng menu)`}
+                        title={group.label}
+                        aria-current={activeSlug(group, pathname) !== null ? 'true' : undefined}
+                        onClick={toggleCollapsed}
+                        className="focus-ring flex size-10 items-center justify-center rounded-control text-sidebar-fg hover:bg-sidebar-hover hover:text-neutral-0 aria-[current=true]:border-l-[3px] aria-[current=true]:border-sidebar-marker aria-[current=true]:text-neutral-0"
+                      >
+                        <Icon name={group.icon} />
+                      </button>
+                    </li>
+                  ))}
+                </ul>
+              ) : (
+                menuList()
+              )}
+            </Sidebar>
 
             <div className="flex min-w-0 flex-1 flex-col">
               <header className="sticky top-0 z-10 flex h-topbar shrink-0 items-center gap-3 border-b border-border bg-surface px-3 lg:gap-4 lg:px-5">
@@ -220,41 +179,7 @@ export function CrmShell() {
                   className="lg:hidden"
                   onClick={() => setDrawerOpen(true)}
                 />
-                <nav aria-label="Đường dẫn" className="min-w-0 flex-1">
-                  <ol className="flex min-w-0 items-center gap-1.5 text-body text-fg-muted">
-                    {crumbs.map((crumb, index) => {
-                      const last = index === crumbs.length - 1;
-                      return (
-                        <li
-                          key={`${index}-${crumb.label}`}
-                          className={cn(
-                            'flex items-center gap-1.5',
-                            last ? 'min-w-0' : 'shrink-0',
-                            // Điện thoại hẹp: chỉ hiện hai mục cuối (mục cha và trang hiện tại), đủ để quay lại.
-                            index < crumbs.length - 2 && 'hidden md:flex',
-                          )}
-                        >
-                          {index > 0 && <Icon name="chevronRight" size={16} className="shrink-0" />}
-                          {crumb.to && !last ? (
-                            <Link
-                              to={crumb.to}
-                              className="focus-ring truncate text-link hover:underline"
-                            >
-                              {crumb.label}
-                            </Link>
-                          ) : (
-                            <span
-                              aria-current={last ? 'page' : undefined}
-                              className={cn('truncate', last && 'font-semibold text-fg')}
-                            >
-                              {crumb.label}
-                            </span>
-                          )}
-                        </li>
-                      );
-                    })}
-                  </ol>
-                </nav>
+                <Breadcrumbs crumbs={crumbs} />
                 <GlobalSearch />
                 <div className="ml-auto hidden shrink-0 lg:block">
                   <BranchPicker className="w-56" />

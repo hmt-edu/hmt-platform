@@ -181,7 +181,7 @@ export const ROLES: Role[] = [
     kind: 'gv',
     shots: [
       { name: 'gv-hom-nay', route: '/gv' },
-      { name: 'gv-lich-day', route: '/gv/lich-day' },
+      { name: 'gv-lich-day', route: '/gv/lich' },
       { name: 'gv-diem-danh', route: '', gvSession: '/diem-danh' },
       {
         name: 'gv-diem-danh-luu',
@@ -199,11 +199,11 @@ export const ROLES: Role[] = [
       },
       { name: 'gv-cham-btvn', route: '', gvSession: '/cham-btvn' },
       { name: 'gv-hoan-tat-buoi', route: '', gvSession: '' },
-      { name: 'gv-ticket-tao', route: '/gv/ticket/tao' },
-      { name: 'gv-viec-can-lam', route: '/gv/viec-can-lam' },
+      { name: 'gv-ticket-tao', route: '/gv/ho-tro/tao' },
+      { name: 'gv-viec-can-lam', route: '/gv/lich?loc=viec-con-no' },
       { name: 'gv-lop-cua-toi', route: '/gv/lop' },
-      { name: 'gv-gio-day', route: '/gv/gio-day' },
-      { name: 'gv-ticket-ds', route: '/gv/ticket' },
+      { name: 'gv-gio-day', route: '/gv/bao-cao' },
+      { name: 'gv-ticket-ds', route: '/gv/ho-tro' },
     ],
   },
   {

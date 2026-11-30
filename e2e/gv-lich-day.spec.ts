@@ -1,7 +1,7 @@
 // GV-03 Lịch dạy (cổng giáo viên). Dữ liệu giả dựng bằng gv-diem-danh-seed.ts (hai buổi hôm nay của gv.cs5, một buổi hôm nay của người khác).
 // Máy tính: lịch cả tuần; điện thoại: dải 7 ngày + danh sách của ngày chọn (mặc định hôm nay). Chỉ buổi của mình (R-GV-08).
 import { expect, test } from '@playwright/test';
-import { PASSWORD, expectAccessible, loginStaff } from './helpers';
+import { PASSWORD, expectAccessible, isPhone, loginStaff } from './helpers';
 import { seedAttendance, type AttendanceSeed } from './gv-diem-danh-seed';
 
 test.skip(!PASSWORD, 'Cần SEED_PASSWORD.');
@@ -18,7 +18,7 @@ const link = (id: string) => `a[href="/gv/buoi/${id}"]`;
 test('GV-03: thấy buổi của mình, không thấy buổi của giáo viên khác', async ({ page }) => {
   await loginStaff(page, 'gv.cs5');
   await expect(page).toHaveURL(/\/gv$/);
-  await page.goto('/gv/lich-day');
+  await page.goto('/gv/lich');
   await expect(page.getByRole('heading', { level: 1, name: 'Lịch dạy' })).toBeVisible();
   await expect(page.locator(link(seed.chot))).toBeVisible();
   await expect(page.locator(link(seed.nhap))).toBeVisible();
@@ -30,7 +30,7 @@ test('GV-03: thấy buổi của mình, không thấy buổi của giáo viên k
 test('GV-03: bấm buổi dẫn tới các bước của buổi (GV-04)', async ({ page }) => {
   await loginStaff(page, 'gv.cs5');
   await expect(page).toHaveURL(/\/gv$/);
-  await page.goto('/gv/lich-day');
+  await page.goto('/gv/lich');
   await page.locator(link(seed.chot)).click();
   await expect(page).toHaveURL(new RegExp(`/gv/buoi/${seed.chot}$`));
 });
@@ -40,7 +40,7 @@ test('GV-03: đổi tuần: tuần sau không có buổi hôm nay, quay lại Tu
 }) => {
   await loginStaff(page, 'gv.cs5');
   await expect(page).toHaveURL(/\/gv$/);
-  await page.goto('/gv/lich-day');
+  await page.goto('/gv/lich');
   await expect(page.locator(link(seed.chot))).toBeVisible();
   await page.getByRole('button', { name: 'Tuần sau' }).click();
   await expect(page.locator(link(seed.chot))).toHaveCount(0);
@@ -53,7 +53,7 @@ test('GV-03: lịch tháng: bấm Tháng thấy ô hôm nay có buổi; đổi t
 }) => {
   await loginStaff(page, 'gv.cs5');
   await expect(page).toHaveURL(/\/gv$/);
-  await page.goto('/gv/lich-day');
+  await page.goto('/gv/lich');
   await page.getByRole('button', { name: 'Tháng', exact: true }).click();
   await expect(page.getByRole('button', { name: 'Tháng', exact: true })).toHaveAttribute(
     'aria-pressed',
@@ -93,5 +93,34 @@ test('GV-03: lịch tháng: bấm Tháng thấy ô hôm nay có buổi; đổi t
   );
   await expect(page.locator(link(seed.chot))).toBeVisible();
   await expect(page.locator(link(seed.khac))).toHaveCount(0);
+  await expectAccessible(page);
+});
+
+test('GV-01: khung mới: đường dẫn bấm được, đường dẫn cũ chuyển sang đường dẫn mới, laptop thu gọn được menu', async ({
+  page,
+}) => {
+  await loginStaff(page, 'gv.cs5');
+  await expect(page).toHaveURL(/\/gv$/);
+  for (const [old, next] of [
+    ['/gv/lich-day', /\/gv\/lich$/],
+    ['/gv/gio-day', /\/gv\/bao-cao$/],
+    ['/gv/ticket', /\/gv\/ho-tro$/],
+  ] as const) {
+    await page.goto(old);
+    await expect(page).toHaveURL(next);
+  }
+  await page.goto(`/gv/buoi/${seed.chot}/diem-danh`);
+  const crumbs = page.getByRole('navigation', { name: 'Đường dẫn' });
+  await crumbs.getByRole('link', { name: 'Buổi dạy' }).click();
+  await expect(page).toHaveURL(new RegExp(`/gv/buoi/${seed.chot}$`));
+  if (!isPhone(page)) {
+    await page.getByRole('button', { name: 'Thu gọn menu' }).click();
+    await page
+      .getByRole('navigation', { name: 'Menu Cổng Giáo viên' })
+      .getByRole('link', { name: 'Lớp học' })
+      .click();
+    await expect(page).toHaveURL(/\/gv\/lop$/);
+    await page.getByRole('button', { name: 'Mở rộng menu' }).click();
+  }
   await expectAccessible(page);
 });

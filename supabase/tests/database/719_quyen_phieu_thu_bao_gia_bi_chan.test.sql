@@ -130,11 +130,11 @@ end $$;
 grant execute on function pg_temp.as_user(text, text) to public;
 select pg_temp.mkr('p1', 'd1', '{"amount": 1000000, "payment_method_code": "TIEN_MAT"}');
 
--- ================= Gửi phiếu thu: chỉ người lập có quyền tạo ở cơ sở =================
-select is(pg_temp.as_user('sales5', $$select app.submit_receipt(pg_temp.r('p1'))$$), 'HMT_KHONG_CO_QUYEN', 'Gửi phiếu thu: Sale cơ sở khác bị chặn');
-select is(pg_temp.as_user('gv', $$select app.submit_receipt(pg_temp.r('p1'))$$), 'HMT_KHONG_CO_QUYEN', 'Gửi phiếu thu: giáo viên bị chặn');
-select is(pg_temp.as_user('sales1b', $$select app.submit_receipt(pg_temp.r('p1'))$$), 'HMT_KHONG_PHAI_NGUOI_LAP', 'Gửi phiếu thu: Sale khác cùng cơ sở không gửi hộ');
-select is(pg_temp.as_user('bm1', $$select app.submit_receipt(pg_temp.r('p1'))$$), 'HMT_KHONG_PHAI_NGUOI_LAP', 'Gửi phiếu thu: quản lý không gửi hộ người lập');
+-- ================= Gửi phiếu thu (R-TIEN-41, 29/11 anh chốt): người lập, Trưởng cơ sở, Kế toán của cơ sở, Admin; vai khác bị chặn =================
+select is(pg_temp.as_user('sales5', $$select app.submit_receipt(pg_temp.r('p1'))$$), 'HMT_KHONG_DUOC_GUI_PHIEU', 'R-TIEN-41: Sale cơ sở khác không gửi được');
+select is(pg_temp.as_user('gv', $$select app.submit_receipt(pg_temp.r('p1'))$$), 'HMT_KHONG_DUOC_GUI_PHIEU', 'R-TIEN-41: giáo viên không gửi được');
+select is(pg_temp.as_user('sales1b', $$select app.submit_receipt(pg_temp.r('p1'))$$), 'HMT_KHONG_DUOC_GUI_PHIEU', 'R-TIEN-41: Sale khác cùng cơ sở không gửi hộ');
+-- Trưởng cơ sở gửi hộ được từ 29/11 (R-TIEN-41): ca được gửi nằm ở bài 730.
 select is(pg_temp.rst('p1'), 'NHAP', 'Bị chặn gửi thì phiếu vẫn Nháp');
 
 -- ================= Huỷ phiếu của người khác: cần quyền Huỷ =================

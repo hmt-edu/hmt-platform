@@ -121,7 +121,7 @@ Luật: R-GV-08, R-GV-13, R-GIO-06, R-GIO-08, R-V2-35, R-V2-37, Q-208. Điều k
 | `teacher_my_sessions(chế độ, từ, đến, limit, offset)` | Người là giáo viên hoặc trợ giảng | `NGAY`: buổi trong khoảng ngày (GV-02, GV-03, không buổi huỷ). `CAN_LAM`: buổi đã kết thúc chưa Done, kể cả quá hạn (GV-12). Tối đa 100 dòng |
 | `teacher_class_overview(lớp)` | Giáo viên hoặc trợ giảng được phân công lớp (R-GV-08) | GV-11: lớp, lịch học, học sinh (chuyên cần = số buổi có mặt/đi muộn ÷ số buổi đã điểm danh; điểm TB tiêu chí chưa làm tròn, chỉ điểm Đã đánh giá của em có mặt), tối đa 100 buổi mới nhất kèm hạn hoàn tất, nhãn Trễ hạn (chỉ buổi chưa Done mà quá hạn; buổi Done không nhãn, quyết định Chat 13/11) và BTVN. Không có thông tin phụ huynh (R-GV-13) |
 | `teacher_session_students(buổi)`                  | Điểm danh · Xem, buổi của mình     | Danh sách em chỉ khi buổi Đã chốt hoặc Done (R-GIO-08); chỉ tên, mã, trạng thái điểm danh (R-GV-13)                                |
-| `session_overview(buổi)`                          | như trên                           | Tiến độ cho GV-04: điểm danh, nội dung, BTVN, hạn hoàn tất, lý do chưa Done                                                        |
+| `session_overview(buổi)`                          | như trên                           | Tiến độ cho GV-04: điểm danh, nội dung, BTVN, hạn hoàn tất, lý do chưa Done; từ 734 thêm `room_name`, `teacher_name`, `assistant_name` (bọc `session_overview_base`) |
 | `save_session_content(buổi, các dòng, BTVN)`      | Điểm danh · Sửa, buổi của mình     | Lưu cả bộ nội dung một lần; cần ít nhất một dòng; BTVN trống = không giao (R-V2-35); buổi Done thì chặn                            |
 
 Bảng: `session_content` (BTVN giao mới, một dòng mỗi buổi) và `session_content_line` (các dòng nội dung; dòng bị bỏ đặt `is_active = false`).
@@ -152,7 +152,7 @@ Không đổi luật ghi; chỉ thêm hàm đọc (security definer, kiểm quy�
 | `session_record(buổi)` | như trên (không phải giáo viên "được phân công") | BUOI-02: thông tin buổi, danh sách hai cột điểm danh (thẻ Lệch), em không vào danh sách kèm lý do, nhận xét, hạn giáo viên hoàn tất (R-GV-05) |
 | `session_ops_sheet(buổi)` | Điểm danh · Sửa (vận hành) | BUOI-03: bảng điểm danh vận hành, danh mục trạng thái và lý do liên hệ |
 | `absent_today_list(bộ lọc, số dòng, bỏ qua)` | Điểm danh · Sửa (vận hành) | BUOI-11: em vắng hoặc chưa đến của buổi Đã chốt hôm nay. Quy tắc hiển thị TẠM (Chat 10/11, chưa vào luật): ô giáo viên quyết định; giáo viên đã chọn Có mặt thì không hiện dù vận hành ghi gì; ô vận hành chỉ dùng khi ô giáo viên trống; Chưa đến = buổi đã bắt đầu mà cả hai ô trống |
-| `teacher_attendance_sheet(buổi)` (thay bản 111) | giáo viên, trợ giảng được phân công | thêm `contact_reason_name` (lý do liên hệ của vận hành, chỉ xem; không ghi chú tự do, không số điện thoại, phụ huynh) |
+| `teacher_attendance_sheet(buổi)` (bản 734) | giáo viên, trợ giảng được phân công | trả `ops_status_code` (trạng thái phía vận hành, chỉ xem, R-DD-05); migration 734 bỏ `contact_reason_name` (giáo viên không thấy liên hệ phụ huynh) |
 
 Chưa có: lý do huỷ buổi (cụm Buổi B, BUOI-04), "Báo nghỉ trước", dòng thời gian của buổi, ghi lý do hàng loạt, lọc theo giáo viên ở BUOI-01.
 

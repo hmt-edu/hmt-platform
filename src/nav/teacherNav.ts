@@ -1,0 +1,78 @@
+// Menu và đường dẫn của cổng Giáo viên (BA Cổng Giáo viên mục 4): 5 mục dùng cho cả thanh bên laptop và thanh dưới
+// điện thoại. Màn Buổi dạy và phiếu Test là màn chi tiết, nằm dưới «Lịch dạy», không có mục riêng.
+import type { Crumb } from '../layout/crumbTrail';
+import type { IconName } from '../ui/icons';
+
+export const TEACHER_MENU: { to: string; label: string; icon: IconName; end?: boolean }[] = [
+  { to: '/gv', label: 'Trang chủ', icon: 'home', end: true },
+  { to: '/gv/lich', label: 'Lịch dạy', icon: 'calendar' },
+  { to: '/gv/lop', label: 'Lớp học', icon: 'classes' },
+  { to: '/gv/ho-tro', label: 'Hỗ trợ', icon: 'inbox' },
+  { to: '/gv/bao-cao', label: 'Báo cáo', icon: 'results' },
+];
+
+export const DEBT_FILTER = 'viec-con-no';
+export const DEBT_PATH = `/gv/lich?loc=${DEBT_FILTER}`;
+
+const HOME: Crumb = { label: 'Trang chủ', to: '/gv' };
+const SCHEDULE: Crumb = { label: 'Lịch dạy', to: '/gv/lich' };
+const CLASSES: Crumb = { label: 'Lớp học', to: '/gv/lop' };
+const SUPPORT: Crumb = { label: 'Hỗ trợ', to: '/gv/ho-tro' };
+
+const SESSION_STEPS: Record<string, string> = {
+  'diem-danh': 'Điểm danh',
+  'noi-dung': 'Nội dung buổi',
+  'cham-btvn': 'Chấm BTVN buổi trước',
+  'cham-nhan-xet': 'Chấm nhận xét',
+  'cham-kiem-tra': 'Chấm kiểm tra',
+};
+
+function classCrumbs(rest: string[], tail: string | null): Crumb[] {
+  const [classId, section, id, action] = rest;
+  if (!classId) return [{ label: CLASSES.label }];
+  if (!section) return [CLASSES, { label: tail ?? 'Chi tiết lớp' }];
+  const detail = { label: 'Chi tiết lớp', to: `/gv/lop/${classId}` };
+  if (section === 'hoc-sinh') return [CLASSES, detail, { label: tail ?? 'Học sinh' }];
+  const list = { label: 'Bài đã giao', to: `/gv/lop/${classId}/bai-giao` };
+  if (!id) return [CLASSES, detail, { label: list.label }];
+  if (id === 'moi') return [CLASSES, detail, list, { label: 'Giao bài' }];
+  const assignment = { label: 'Bài giao', to: `${list.to}/${id}` };
+  if (!action) return [CLASSES, detail, list, { label: assignment.label }];
+  return [CLASSES, detail, list, assignment, { label: 'Chấm bài nộp' }];
+}
+
+/** Đường dẫn trên thanh trên của cổng Giáo viên; `tail` là tên bản ghi do trang đang mở đặt (lớp, học sinh, buổi). */
+export function teacherCrumbs(pathname: string, search: string, tail: string | null): Crumb[] {
+  const [section = '', ...rest] = pathname.replace(/^\/gv\/?/, '').split('/');
+  const [id, step] = rest;
+  switch (section) {
+    case '':
+      return [{ label: HOME.label }];
+    case 'lich':
+      return new URLSearchParams(search).get('loc') === DEBT_FILTER
+        ? [SCHEDULE, { label: 'Việc còn nợ' }]
+        : [{ label: SCHEDULE.label }];
+    case 'buoi': {
+      const name = step ? SESSION_STEPS[step] : undefined;
+      return name
+        ? [SCHEDULE, { label: 'Buổi dạy', to: `/gv/buoi/${id}` }, { label: name }]
+        : [SCHEDULE, { label: tail ?? 'Buổi dạy' }];
+    }
+    case 'phieu-test':
+      return [SCHEDULE, { label: 'Việc còn nợ', to: DEBT_PATH }, { label: tail ?? 'Phiếu Test' }];
+    case 'lop':
+      return classCrumbs(rest, tail);
+    case 'ho-tro':
+      return id === 'tao' ? [SUPPORT, { label: 'Tạo yêu cầu' }] : [{ label: SUPPORT.label }];
+    case 'bao-cao':
+      return [{ label: 'Báo cáo' }];
+    case 'tai-khoan':
+      return [HOME, { label: 'Hồ sơ cá nhân' }];
+    case 'huong-dan':
+      return [HOME, { label: 'Hướng dẫn sử dụng' }];
+    case 'du-lieu-mau':
+      return [HOME, { label: 'Dữ liệu mẫu của tôi' }];
+    default:
+      return [HOME];
+  }
+}
