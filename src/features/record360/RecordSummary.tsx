@@ -7,11 +7,13 @@ import { useAccess } from '../../nav/AccessContext';
 import { useLeadCatalogs } from '../../pages/lead/useCatalogs';
 import { Button } from '../../ui/Button';
 import { cn } from '../../ui/cn';
+import { Icon } from '../../ui/icons';
 import { useToast } from '../../ui/toastContext';
 import { AppointmentDialog } from '../appointments/AppointmentDialog';
 import { useRefreshAppointmentData } from '../appointments/appointmentApi';
 import { LogContactDialog } from '../contacts/LogContactDialog';
 import {
+  flagView,
   hasHiddenMoney,
   parentCards,
   parentFlags,
@@ -116,13 +118,13 @@ export function RecordSummary(props: Props) {
       )}
       {view && (
         <>
-          <Cards cards={view.cards} />
+          <Cards cards={view.cards} entityType={entityType} />
           {view.hidden && (
             <p className="text-caption text-fg-muted">
               Bạn không có quyền xem tiền nên các ô tiền được ẩn.
             </p>
           )}
-          <Flags flags={view.flags} onOpen={flag} />
+          <Flags flags={view.flags} entityType={entityType} onOpen={flag} />
         </>
       )}
       {calling && (
@@ -169,35 +171,77 @@ function toView(data: ParentSummary | StudentSummary) {
     : { cards: studentCards(data), flags: studentFlags(data), hidden: false };
 }
 
-function Cards({ cards }: { cards: SummaryCard[] }) {
+function Cards({ cards, entityType }: { cards: SummaryCard[]; entityType: Props['entityType'] }) {
+  // Một khung chung (khung a8d7). Số cột đo theo bề rộng vùng nội dung: phụ huynh tối đa 6 ô một hàng, học sinh 4.
   return (
-    <dl aria-label="Tóm tắt" className="grid grid-cols-2 gap-2 md:grid-cols-3">
-      {cards.map((c) => (
-        <div key={c.key} className="rounded-box border border-border bg-surface px-3 py-2">
-          <dt className="text-caption text-fg-muted">{c.label}</dt>
-          <dd className="tabular font-semibold">{c.value}</dd>
-          {c.note && (
-            <dd className={cn('text-caption', c.danger ? 'text-danger' : 'text-fg-muted')}>
-              {c.note}
+    <div className="@container">
+      <dl
+        aria-label="Tóm tắt"
+        className={cn(
+          'grid grid-cols-2 gap-x-4 gap-y-3 rounded-box border border-border bg-surface px-3 py-3 @[30rem]:grid-cols-3',
+          entityType === 'PARENT' ? '@[48rem]:grid-cols-6' : '@[40rem]:grid-cols-4',
+        )}
+      >
+        {cards.map((c) => (
+          <div key={c.key} className="min-w-0">
+            <dt className="text-caption text-fg-muted">{c.label}</dt>
+            <dd
+              className={cn(
+                'tabular text-h4 break-words',
+                c.key === 'debt' && c.danger && 'text-danger',
+              )}
+            >
+              {c.value}
             </dd>
-          )}
-        </div>
-      ))}
-    </dl>
+            {c.note && (
+              <dd className={cn('text-caption', c.danger ? 'text-danger' : 'text-fg-muted')}>
+                {c.note}
+              </dd>
+            )}
+          </div>
+        ))}
+      </dl>
+    </div>
   );
 }
 
-function Flags({ flags, onOpen }: { flags: SummaryFlag[]; onOpen: (t: FlagTarget) => void }) {
+const FLAG_TONES = {
+  danger: 'bg-danger-subtle text-on-danger-subtle',
+  warning: 'bg-warning-subtle text-on-warning-subtle',
+};
+
+function Flags({
+  flags,
+  entityType,
+  onOpen,
+}: {
+  flags: SummaryFlag[];
+  entityType: Props['entityType'];
+  onOpen: (t: FlagTarget) => void;
+}) {
   if (flags.length === 0)
     return <p className="text-fg-muted">Không có cảnh báo nào. Hồ sơ đang ổn.</p>;
   return (
     <div role="group" aria-label="Cần chú ý" className="flex flex-wrap items-center gap-2">
       <span className="text-caption font-semibold text-fg-muted">Cần chú ý</span>
-      {flags.map((f) => (
-        <Button key={f.target} size="sm" onClick={() => onOpen(f.target)}>
-          {f.label} ›
-        </Button>
-      ))}
+      {flags.map((f) => {
+        const view = flagView(entityType, f.target);
+        return (
+          <button
+            key={f.target}
+            type="button"
+            className={cn(
+              'focus-ring inline-flex min-h-11 items-center gap-1.5 rounded-tag px-2.5 text-caption font-medium hover:underline md:min-h-8',
+              FLAG_TONES[view.tone],
+            )}
+            onClick={() => onOpen(f.target)}
+          >
+            <Icon name="alert" size={16} />
+            {f.label}
+            <span className="font-normal">› {view.place}</span>
+          </button>
+        );
+      })}
     </div>
   );
 }

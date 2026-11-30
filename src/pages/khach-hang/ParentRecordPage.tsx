@@ -293,6 +293,13 @@ function ParentView({ record }: { record: ParentRecord }) {
             },
           ],
         }}
+        titleTags={
+          <div className="flex flex-wrap items-center gap-2">
+            <Tag tone={record.is_studying ? 'success' : 'neutral'}>
+              {record.is_studying ? 'Có con đang học' : 'Chưa có con đang học'}
+            </Tag>
+          </div>
+        }
         summary={
           <RecordSummary
             entityType="PARENT"
@@ -384,12 +391,8 @@ function ParentView({ record }: { record: ParentRecord }) {
             )}
           </p>
         )}
-        <div className="flex flex-wrap items-center gap-2">
-          <Tag tone={record.is_studying ? 'success' : 'neutral'}>
-            {record.is_studying ? 'Có con đang học' : 'Chưa có con đang học'}
-          </Tag>
-        </div>
         <CustTabs
+          singleRow
           active={tab}
           onChange={setTab}
           tabs={[

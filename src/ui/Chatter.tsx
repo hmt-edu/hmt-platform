@@ -389,7 +389,8 @@ export function Chatter({
   /** Nút ngoài khung (Làm nhanh, cờ cảnh báo) đưa người dùng tới ô ghi chú hoặc dòng «Liên hệ»; mỗi lần bấm tăng `seq`. */
   focus?: ChatterFocus | undefined;
 }) {
-  const [filter, setFilter] = useState<ChatterFilter>('notes');
+  // Hồ sơ phụ huynh, học sinh (có ghi nhận liên hệ) mở ở «Tất cả» theo khung a8d7; bản ghi khác mở ở «Ghi chú».
+  const [filter, setFilter] = useState<ChatterFilter>(contacts ? 'all' : 'notes');
   const sectionRef = useRef<HTMLElement>(null);
   const [seen, setSeen] = useState(0);
   if (focus && focus.seq !== seen) {
