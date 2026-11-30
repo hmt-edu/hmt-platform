@@ -95,6 +95,33 @@ test.afterAll(async () => {
   });
 });
 
+test('GV2-06 Kanban (máy tính): ra đủ 7 cột, thẻ ticket mở được chi tiết (C-30-29)', async ({
+  page,
+}, testInfo) => {
+  test.skip(
+    testInfo.project.name === 'dien-thoai',
+    'Điện thoại không có Kanban (chip trạng thái thay).',
+  );
+  await loginStaffUntil(page, 'gv.cs5', /\/gv$/);
+  await page.goto('/gv/ho-tro');
+  await page.getByRole('button', { name: 'Kanban', exact: true }).click();
+  const board = page.getByRole('region', { name: 'Kanban yêu cầu' });
+  await expect(board.getByRole('heading', { level: 2 })).toHaveText([
+    /^Mới/,
+    /^Đã giao/,
+    /^Đang xử lý/,
+    /^Chờ thông tin/,
+    /^Đã xử lý/,
+    /^Đã đóng/,
+    /^Đã huỷ/,
+  ]);
+  const card = board.locator(`a[href="/gv/ho-tro/${ticketId}"]`);
+  await expect(card).toBeVisible();
+  await expectAccessible(page);
+  await card.click();
+  await expect(page.getByRole('heading', { name: `Máy chiếu giả ${TAG}` })).toBeVisible();
+});
+
 test('GV2-06: chi tiết ticket: không thấy ghi chú nội bộ; mở lại cần lý do; phản hồi; xác nhận đã ổn', async ({
   page,
 }) => {

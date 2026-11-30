@@ -32,9 +32,12 @@ const PAGE_SIZE = 20; // allow-number: số dòng một trang trên điện tho�
 const KANBAN_SIZE = 100; // allow-number: Kanban tải một trang lớn (máy chủ giới hạn tối đa theo cài đặt list_page_size_max)
 type View = 'BANG' | 'KANBAN';
 
+/** Mã ticket trên thẻ Kanban: mở được chi tiết thì là liên kết, không thì chữ thường (R-GV-25). */
 function TicketCode({ r }: { r: TicketRow }) {
   return r.can_open ? (
-    <TicketCode r={r} />
+    <Link to={`/gv/ho-tro/${r.id}`} className="text-link underline-offset-2 hover:underline">
+      {r.code}
+    </Link>
   ) : (
     <span title="Yêu cầu do người khác tạo: chỉ xem tóm tắt">{r.code}</span>
   );
@@ -71,7 +74,7 @@ export function TeacherTicketsPage() {
           Tạo yêu cầu
         </ButtonLink>
       </div>
-      <div className="flex flex-wrap items-center gap-2">
+      <div className="flex flex-col gap-2">
         <div role="group" aria-label="Kiểu xem" className="hidden gap-1 lg:flex">
           {(['BANG', 'KANBAN'] as const).map((v) => (
             <Button
@@ -84,7 +87,7 @@ export function TeacherTicketsPage() {
             </Button>
           ))}
         </div>
-        <span className="grow" />
+        {/* Khung GV2-06: chip lọc nằm ở hàng lọc riêng dưới nút Bảng/Kanban, canh trái (không phải tên cột Kanban). */}
         <div role="group" aria-label="Lọc theo trạng thái" className="flex flex-wrap gap-1">
           {TICKET_FILTERS.map((f) => (
             <Button
@@ -165,12 +168,7 @@ export function TeacherTicketsPage() {
                     {query.data.rows.map((r) => (
                       <tr key={r.id} className="border-t border-border align-top">
                         <td className="px-3 py-2 font-semibold whitespace-nowrap">
-                          <Link
-                            to={`/gv/ho-tro/${r.id}`}
-                            className="text-link underline-offset-2 hover:underline"
-                          >
-                            {r.code}
-                          </Link>
+                          <TicketCode r={r} />
                         </td>
                         <td className="px-3 py-2">
                           <p>{r.title}</p>
