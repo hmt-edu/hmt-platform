@@ -772,3 +772,17 @@ Xưng hô: học sinh "em", HMT xưng "HMT"; phụ huynh "Anh/Chị", gọi họ
 - **KanbanCard** nhận `onOpen`, `openLabel`: mã trên thẻ là link mở bản ghi.
 - **Màn sửa:** TC-05, TC-13, BH-08, GD-03, TC-09, TC-03, TS-11, BH-07, BH-03, BH-09, LOP-03, LOP-04, LOP-05, CS-08, TC-11, TT-01, QT-02, TS-17, HT-01 (đổi tên học sinh lớp 11), CHUNG-06, GV-17, BC-01 (đợt 5.7).
 - **Ngoại lệ đã chốt:** mã QR mẫu (CHUNG-03) giữ đen trên nền trắng; tên thẻ màn giữ dạng rút gọn.
+
+## 29. Cổng Giáo viên v2 — Thẻ tiến độ buổi (GV2-01, E-30-03)
+
+Nguồn khung: `design/hmt-canvas-gv2/` (`GV2-01_con_thieu`, `GV2-01_qua_han`, `GV2-01_nhap`, `GV2-01_done_dung_han`). Luật: R-GV-19.
+
+- **ProgressStrip:** một thẻ viền, chia ô bằng đường kẻ; mỗi ô gồm nhãn việc, giá trị (cỡ H2, số `tabular`), dòng phụ. Thứ tự: Điểm danh, Nội dung buổi, Nhận xét (buổi Kiểm tra: Điểm kiểm tra), BTVN buổi trước, Báo cáo lớp, Hạn hoàn tất. Ô «Báo cáo lớp» chỉ có khi máy chủ trả cờ buổi (R-GV-22).
+- Tông ô: đã xong `success` (biểu tượng dấu tích), còn thiếu `warning` (cảnh báo), quá hạn `danger` (cảnh báo), chưa tới lúc làm hoặc không áp dụng `muted` (không biểu tượng, giá trị «—»). Luôn kèm chữ, không chỉ dùng màu.
+- Laptop các ô nằm một hàng; hẹp hơn thì xếp lưới 2 cột.
+- Dải «Còn thiếu» dùng `Alert` tông cảnh báo, không tạo thành phần mới.
+- **AttendanceSegment:** `radiogroup` bốn nút liền nhau cao 40px (bản điện thoại làm sau); mỗi nút biểu tượng và một từ (Có, Muộn, Phép, Vắng), tooltip và `aria-label` là tên trong danh mục. Đang chọn: Có `success-subtle`, Muộn `warning` đặc, Phép `info-subtle`, Vắng `danger-subtle`. Bấm lại nút đang chọn thì bỏ chọn. Hộp hỏi lại Có mặt → Vắng (R-V2-36) do màn gọi.
+
+- **SessionStudentTable** (`src/pages/gv/SessionStudentTable.tsx`): bảng học sinh của màn Buổi dạy. Một cây DOM: từ `lg` mỗi em một dòng cao 56px (`min-h-14`) có hàng chú giải và tiêu đề cột; dưới `lg` mỗi em một thẻ, `AttendanceSegment` thành lưới bốn nút cao 56px.
+- **OpsStatusChip** (`src/pages/gv/OpsStatusChip.tsx`): chip 28px chỉ xem của cột Vận hành; vàng kèm chữ «Lệch» chỉ khi khác điểm danh giáo viên.
+

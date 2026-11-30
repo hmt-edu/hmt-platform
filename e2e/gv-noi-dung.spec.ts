@@ -103,20 +103,21 @@ test('GV-06: nhập nội dung, BTVN để trống vẫn lưu được; mở l�
   await expect(page.getByLabel('Bài tập về nhà giao mới')).toHaveValue('');
 });
 
-test('GV-04: màn Buổi dạy hiện các bước và tiến độ; mở bước Nội dung', async ({ page }) => {
+test('GV2-01: màn Buổi dạy hiện nội dung đã lưu; nhận xét chung cả lớp lưu được (R-GV-21)', async ({
+  page,
+}) => {
   await loginStaffUntil(page, 'gv.cs5', /\/gv$/);
   await page.goto(`/gv/buoi/${sessionId}`);
-  await expect(page.getByRole('heading', { level: 1, name: /Buổi dạy/ })).toBeVisible();
-  const steps = page.getByRole('list', { name: 'Các bước của buổi' }).getByRole('listitem');
-  await expect(steps).toHaveCount(4);
-  // Bước 2 đã xong ở bài trước (đã lưu hai dòng nội dung).
-  await expect(steps.nth(1)).toContainText('Xong');
-  await expect(steps.nth(1)).toContainText('2 dòng nội dung');
-  // Buổi đầu của lớp: bước 4 bỏ qua.
-  await expect(steps.nth(3)).toContainText('Bỏ qua');
+  await expect(page.getByRole('heading', { level: 1, name: /Buổi 1/ })).toBeVisible();
+  // Hai dòng nội dung đã lưu ở bài trước.
+  await expect(page.getByLabel('Dòng nội dung 1')).toHaveValue('Phương trình bậc nhất');
+  await expect(page.getByLabel('Dòng nội dung 2')).toHaveValue('Bài tập 1 đến 5');
   await expectAccessible(page);
-  await steps.nth(1).getByRole('link', { name: 'Mở' }).click();
-  await expect(page).toHaveURL(new RegExp(`/gv/buoi/${sessionId}/noi-dung$`));
+  await page.getByLabel('Nhận xét chung cả lớp').fill('Cả lớp làm bài tốt');
+  await page.getByRole('button', { name: 'Lưu', exact: true }).click();
+  await expect(page.getByText('Đã lưu nội dung buổi').first()).toBeVisible();
+  await page.reload();
+  await expect(page.getByLabel('Nhận xét chung cả lớp')).toHaveValue('Cả lớp làm bài tốt');
 });
 
 test('GV-06: người khác vừa sửa thì từ chối lưu, hộp chọn Giữ của tôi / Lấy của người kia, không ghi đè (Q-243, GV06_xung_dot)', async ({
