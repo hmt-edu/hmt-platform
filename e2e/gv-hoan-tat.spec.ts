@@ -263,5 +263,5 @@ test('GV2-01: Lưu một lần khi điểm danh là việc cuối còn thiếu: 
   await expect(page.getByText('Đã lưu điểm danh').first()).toBeVisible();
   await page.reload();
   await expect(page.getByLabel('BTVN giao mới')).toHaveValue('Bài tập viết cùng lúc điểm danh');
-  await expect(page.getByText('Buổi đã Done: chỉ xem.')).toBeVisible();
+  await expect(page.getByText('Buổi đã Done.', { exact: true })).toBeVisible();
 });
