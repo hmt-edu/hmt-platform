@@ -10,7 +10,9 @@ import { Button, ButtonLink } from '../../ui/Button';
 import { Tag } from '../../ui/Data';
 import { FormDialog } from '../../ui/Dialogs';
 import { Alert, Spinner, StateView } from '../../ui/Feedback';
-import { TextAreaField } from '../../ui/Field';
+import { INPUT_CLASS, TextAreaField } from '../../ui/Field';
+import { StickyActionBar } from '../../ui/StickyActionBar';
+import { useMedia } from '../../ui/useMedia';
 import { useToast } from '../../ui/toastContext';
 import { GvForbidden } from './GvForbidden';
 import { isForbidden } from './forbidden';
@@ -37,6 +39,8 @@ export function TeacherTicketDetailPage() {
   const [reply, setReply] = useState('');
   const [reopening, setReopening] = useState(false);
   const [reason, setReason] = useState('');
+  // Dưới ngưỡng laptop: ô phản hồi dính đáy (khung GV2-06_dt_chi_tiet).
+  const phone = useMedia('(max-width: 1023px)');
   const query = useQuery({
     queryKey: ['gv-ticket', ticketId],
     retry: false,
@@ -251,7 +255,7 @@ export function TeacherTicketDetailPage() {
           <p className="text-caption text-fg-muted">
             Ghi chú nội bộ của người xử lý không hiển thị cho giáo viên.
           </p>
-          {viewer.can_reply && (
+          {viewer.can_reply && !phone && (
             <div className="flex flex-col gap-2">
               <TextAreaField
                 label="Phản hồi"
@@ -299,6 +303,31 @@ export function TeacherTicketDetailPage() {
         )}
       </div>
 
+      {/* GV2-06_dt_chi_tiet: điện thoại có ô phản hồi một dòng dính đáy, nút gửi là biểu tượng (nút ảnh chờ R2, chưa hiện). */}
+      {viewer.can_reply && phone && (
+        <StickyActionBar>
+          <div className="flex w-full flex-col gap-1">
+            {send.isError && <Alert tone="danger">{errorOf(send.error).message}</Alert>}
+            <div className="flex w-full items-center gap-2">
+              <input
+                aria-label="Phản hồi"
+                placeholder="Viết phản hồi…"
+                className={INPUT_CLASS}
+                value={reply}
+                onChange={(ev) => setReply(ev.target.value)}
+              />
+              <Button
+                variant="primary"
+                icon="send"
+                aria-label="Gửi phản hồi"
+                loading={send.isPending}
+                disabled={busy || reply.trim() === ''}
+                onClick={() => send.mutate()}
+              />
+            </div>
+          </div>
+        </StickyActionBar>
+      )}
       {reopening && (
         <FormDialog
           open
