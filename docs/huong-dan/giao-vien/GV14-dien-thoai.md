@@ -16,15 +16,13 @@ checked: 2026-11-30
 
 > Ảnh chụp ngày 30/11 trên bản thử (staging) với dữ liệu giả, bằng trình duyệt máy tính thu hẹp và phóng to cho giống khung điện thoại 390px. Đây KHÔNG phải ảnh từ iPhone thật. Chữ và nút giống bản máy tính, chỉ khác bố cục. Một số màn sẽ đổi khi có bản cập nhật.
 
-## Trang chủ và Lịch dạy
-
-[ẢNH: dien-thoai/01-trang-chu]
+## Lịch dạy
 
 Lịch kiểu «Ngày»:
 
 [ẢNH: dien-thoai/02-lich-ngay]
 
-Kiểu «Danh sách»: các chip trạng thái có số đếm thay cho bảng Kanban.
+Kiểu «Danh sách» (ảnh đã cuộn xuống các thẻ buổi; phía trên có chip trạng thái kèm số đếm, thay cho bảng Kanban).
 
 [ẢNH: dien-thoai/03-lich-danh-sach]
 
@@ -48,6 +46,8 @@ Kiểu «Danh sách»: các chip trạng thái có số đếm thay cho bảng K
 
 ## Lớp học và học sinh
 
+«Lớp học» (đang tìm chữ «Toán»):
+
 [ẢNH: dien-thoai/13-lop-hoc]
 
 [ẢNH: dien-thoai/14-chi-tiet-lop]
@@ -58,7 +58,7 @@ Hồ sơ học sinh:
 
 ## Hỗ trợ
 
-Danh sách yêu cầu (trên điện thoại hiện dạng thẻ, không có Kanban):
+Danh sách yêu cầu: ô tìm, Filters, Group By, Favorites; kéo xuống là các thẻ yêu cầu (điện thoại không có Kanban).
 
 [ẢNH: dien-thoai/16-ho-tro]
 
@@ -67,6 +67,8 @@ Danh sách yêu cầu (trên điện thoại hiện dạng thẻ, không có Kan
 [ẢNH: dien-thoai/17-tao-yeu-cau]
 
 ## Báo cáo
+
+Ảnh báo cáo đang chọn môn Toán.
 
 «Giờ dạy»:
 
