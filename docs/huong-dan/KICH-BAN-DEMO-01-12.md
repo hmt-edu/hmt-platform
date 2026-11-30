@@ -86,16 +86,18 @@ Chuẩn bị trước một lớp ở trạng thái «Đã trình». «Nhắc GV
 
 ## 5. Giáo viên (cổng `/gv`)
 
+⚠ **Nhập nội dung buổi SAU CÙNG.** Với buổi đã hết giờ, khi đã điểm danh đủ (khớp cột vận hành) và có nội dung thì buổi tự Done và khoá nhận xét, dù chưa chấm. Chọn buổi chưa Done để demo; ở bộ dữ liệu CS4, tránh buổi Tiếng Anh buổi 1 ngày 30/11 (người kiểm thử đã làm nó Done khi thử, nhận xét còn 0/2).
+
 | # | Màn | Bấm | Kết quả mong đợi |
 |---|---|---|---|
 | 0 | Trang chủ | Mở sau khi đăng nhập | Buổi tiếp theo, buổi hôm nay, khối «Yêu cầu của tôi» |
 | 1 | Lịch dạy | Mở buổi hôm nay | Màn Buổi dạy một trang: tiến độ, bảng học sinh |
 | 2 | Buổi dạy | «Cả lớp có mặt», đổi một em sang vắng, «Lưu» | Điểm danh được ghi; không tự lưu |
-| 3 | Buổi dạy | Thêm dòng nội dung, «BTVN giao mới», «Lưu» | Tiến độ nội dung đổi |
-| 4 | «Chấm BTVN buổi trước» | Chọn trạng thái, điểm từng em, «Lưu» | Có 5 trạng thái; buổi đầu của lớp thì không có gì để chấm |
-| 5 | Chấm nhận xét | «Mở nhận xét của buổi» (lần đầu), chọn mức 1–5, «Lưu và em tiếp theo» | Ô trống không tính là 0; có lời nhắn phụ huynh |
-| 6 | Cuối màn chấm nhận xét | «Xuất nhận xét» hoặc «Xuất cả lớp» | Tạo ảnh hoặc PDF trên máy; giáo viên tự gửi |
-| 7 | Buổi dạy | «Kiểm và hoàn tất» | Liệt kê việc thiếu; đủ thì buổi Done, có dấu Đúng hạn hoặc Trễ hạn |
+| 3 | «Chấm BTVN buổi trước» | Chọn trạng thái, điểm từng em, «Lưu» | Có 5 trạng thái; buổi đầu của lớp thì không có gì để chấm |
+| 4 | Chấm nhận xét | «Mở nhận xét của buổi» (lần đầu), chọn mức 1–5, «Lưu và em tiếp theo» | Ô trống không tính là 0; có lời nhắn phụ huynh |
+| 5 | Cuối màn chấm nhận xét | «Xuất nhận xét» hoặc «Xuất cả lớp» | Tạo ảnh hoặc PDF trên máy; giáo viên tự gửi |
+| 6 | Buổi dạy | Làm **sau cùng**: thêm dòng nội dung, «BTVN giao mới», «Lưu» | Tiến độ nội dung đổi. Buổi đã hết giờ và đủ điều kiện thì **tự chuyển Done**, nhận xét bị khoá |
+| 7 | Buổi dạy | «Kiểm và hoàn tất» (buổi đã tự Done thì bỏ bước này) | Liệt kê việc thiếu; đủ thì buổi Done, có dấu Đúng hạn hoặc Trễ hạn |
 | 8 | Lớp học, rồi Báo cáo | Mở một lớp; ở Báo cáo đi qua năm tab | Lớp của mình; Báo cáo có «Giờ dạy», «Đúng hạn», «Lớp học», «Học sinh», «Xuất báo cáo» |
 | 9 | Một học sinh trong lớp | Bấm «Mở học sinh» | Hồ sơ có ba tab «Tổng quan», «Chuyên cần», «Lời nhắn»; không có học phí, số điện thoại, phụ huynh |
 
@@ -131,7 +133,7 @@ Nhớ bấm «Lưu» trước khi rời màn.
 **Đã vào main** (staging: xem bản đối chiếu ở đầu bài): các màn trong bảng trên. Phía cổng Giáo viên có thêm so với chiều 30/11: Trang chủ (phần 1 và khối «Yêu cầu của tôi»), Báo cáo năm tab, xuất báo cáo lớp (ảnh dài, PDF), Lịch dạy kiểu Ngày, Tuần, Danh sách, Hỗ trợ có Kanban, chi tiết yêu cầu và form tạo có ô Buổi, Mức độ, hồ sơ học sinh đợt 1, màn Buổi dạy đã sửa (gồm điện thoại).
 
 **Chưa vào main, đừng giới thiệu là đã có:**
-- Cổng Giáo viên: Chi tiết lớp chia tab (#946); Sửa sau Done và Báo vận hành (#964); hồ sơ học sinh có biểu đồ, tab «Bài kiểm tra», thứ hạng trong lớp (chờ #960).
+- Cổng Giáo viên: Chi tiết lớp chia tab (#946); Sửa sau Done và Báo vận hành (#964); hồ sơ học sinh có biểu đồ, tab «Bài kiểm tra», thứ hạng trong lớp (hàm đọc đã vào main, giao diện chờ #992).
 - CRM: #929 và #935 (hồ sơ phụ huynh, học sinh). Nếu gộp trước buổi demo, kiểm lại các bước chạm tới.
 
 
