@@ -20,7 +20,7 @@ import { RecordSummary } from '../../features/record360/RecordSummary';
 import { engagementTag, type FlagTarget } from '../../features/record360/summaryLogic';
 import { useRecordSummary } from '../../features/record360/useRecordSummary';
 import type { ChatterFocus } from '../../ui/Chatter';
-import { DetailField, DetailSection, RecordDetail, type DetailMode } from '../../record/Detail';
+import { DetailField, RecordDetail, type DetailMode } from '../../record/Detail';
 import { Tag } from '../../ui/Data';
 import { Spinner, StateView } from '../../ui/Feedback';
 import { CustTabs } from './CustTabs';
@@ -29,6 +29,7 @@ import { AppointmentTab, UpsaleTab } from './FollowUpTabs';
 import { useOpportunityAppointments } from '../../features/appointments/useRecordAppointments';
 import { useLeadCatalogs } from '../lead/useCatalogs';
 import { STUDENT_STATUS_LABEL, type StudentRecord } from './custTypes';
+import { OverviewBlock, OverviewGrid } from './OverviewBlocks';
 import {
   StudentAttendanceTab,
   StudentCareTab,
@@ -411,146 +412,166 @@ function StudentView({ record }: { record: StudentRecord }) {
           ]}
         />
         {tab === 'overview' && (
-          <DetailSection title="Thông tin học sinh">
-            <DetailField
-              mode="view"
-              label="Mã cũ (Sheet)"
-              hint="chỉ xem, Admin sửa được"
-              value={record.legacy_ref ?? ''}
-            />
-            <DetailField
-              mode={mode}
-              label="Họ tên"
-              required
-              value={record.full_name}
-              error={errors.full_name ?? null}
-              editor={
-                <input
-                  aria-label="Họ tên"
-                  value={draft.full_name}
-                  onChange={(e) => set('full_name', e.target.value)}
-                  aria-invalid={errors.full_name ? true : undefined}
-                  className={INPUT_CLASS}
-                />
-              }
-            />
-            <DetailField
-              mode={mode}
-              label="Ngày sinh"
-              value={record.birth_date ? formatDate(record.birth_date) : ''}
-              editor={
-                <DateInput
-                  label="Ngày sinh"
-                  value={isoToDate(draft.birth_date)}
-                  onChange={(d) =>
-                    setDraft((x) => ({
-                      ...x,
-                      birth_date: dateToIso(d),
-                      birth_year: d ? String(d.getFullYear()) : x.birth_year,
-                    }))
-                  }
-                />
-              }
-            />
-            <DetailField
-              mode={mode}
-              label="Năm sinh"
-              required
-              value={record.birth_year ?? ''}
-              error={errors.birth_year ?? null}
-              editor={
-                <input
-                  aria-label="Năm sinh"
-                  inputMode="numeric"
-                  value={draft.birth_year}
-                  onChange={(e) => set('birth_year', e.target.value.replace(/\D/g, ''))}
-                  aria-invalid={errors.birth_year ? true : undefined}
-                  className={INPUT_CLASS}
-                />
-              }
-            />
-            <DetailField
-              mode={mode}
-              label="Khối"
-              value={record.grade ? `Lớp ${record.grade}` : ''}
-              editor={
-                <OptionalSelect
-                  label="Khối"
-                  value={draft.grade}
-                  onChange={(v) => set('grade', v)}
-                  options={GRADE_OPTIONS}
-                  placeholder="Chọn khối"
-                />
-              }
-            />
-            <DetailField
-              mode={mode}
-              label="Trường học"
-              value={record.school ?? ''}
-              editor={
-                <input
-                  aria-label="Trường học"
-                  value={draft.school}
-                  onChange={(e) => set('school', e.target.value)}
-                  className={INPUT_CLASS}
-                />
-              }
-            />
-            <DetailField
-              mode={mode}
-              label="Mục tiêu"
-              value={record.goal ?? ''}
-              editor={
-                <TextAreaField
-                  label="Mục tiêu"
-                  value={draft.goal}
-                  onChange={(e) => set('goal', e.target.value)}
-                />
-              }
-            />
-            <DetailField
-              mode="view"
-              label="Phụ huynh"
-              value={
-                record.parent ? (
-                  <FromLink
-                    className="font-medium text-link hover:underline"
-                    to={`/crm/phu-huynh/${record.parent.id}`}
-                  >
-                    {record.parent.full_name}
-                  </FromLink>
-                ) : (
-                  ''
-                )
-              }
-            />
-            <DetailField mode="view" label="SĐT phụ huynh" value={record.parent?.phone ?? ''} />
-            <DetailField
-              mode="view"
-              label="Tình trạng"
-              hint="hệ thống tự đổi theo ghi danh"
-              value={STUDENT_STATUS_LABEL[record.status]}
-            />
-            <DetailField
-              mode="view"
-              label="Cơ sở tiếp nhận"
-              hint="chỉ Admin sửa"
-              value={record.branch_code}
-            />
-            <DetailField
-              mode="view"
-              label="Đang học tại"
-              hint="tự tính từ các lớp"
-              value={record.studying_at.join(', ')}
-            />
-            <DetailField
-              mode="view"
-              label="Cập nhật lần cuối"
-              value={formatDateTime(record.updated_at)}
-            />
-          </DetailSection>
+          <OverviewGrid
+            left={
+              <>
+                <OverviewBlock title="Thông tin cá nhân" mode={mode} order="order-1">
+                  <DetailField
+                    mode={mode}
+                    label="Họ tên"
+                    required
+                    value={record.full_name}
+                    error={errors.full_name ?? null}
+                    editor={
+                      <input
+                        aria-label="Họ tên"
+                        value={draft.full_name}
+                        onChange={(e) => set('full_name', e.target.value)}
+                        aria-invalid={errors.full_name ? true : undefined}
+                        className={INPUT_CLASS}
+                      />
+                    }
+                  />
+                  <DetailField
+                    mode={mode}
+                    label="Ngày sinh"
+                    value={record.birth_date ? formatDate(record.birth_date) : ''}
+                    editor={
+                      <DateInput
+                        label="Ngày sinh"
+                        value={isoToDate(draft.birth_date)}
+                        onChange={(d) =>
+                          setDraft((x) => ({
+                            ...x,
+                            birth_date: dateToIso(d),
+                            birth_year: d ? String(d.getFullYear()) : x.birth_year,
+                          }))
+                        }
+                      />
+                    }
+                  />
+                  <DetailField
+                    mode={mode}
+                    label="Năm sinh"
+                    required
+                    value={record.birth_year ?? ''}
+                    error={errors.birth_year ?? null}
+                    editor={
+                      <input
+                        aria-label="Năm sinh"
+                        inputMode="numeric"
+                        value={draft.birth_year}
+                        onChange={(e) => set('birth_year', e.target.value.replace(/\D/g, ''))}
+                        aria-invalid={errors.birth_year ? true : undefined}
+                        className={INPUT_CLASS}
+                      />
+                    }
+                  />
+                </OverviewBlock>
+                <OverviewBlock title="Phụ huynh và liên hệ" mode={mode} order="order-3">
+                  <DetailField
+                    mode="view"
+                    label="Phụ huynh"
+                    value={
+                      record.parent ? (
+                        <FromLink
+                          className="font-medium text-link hover:underline"
+                          to={`/crm/phu-huynh/${record.parent.id}`}
+                        >
+                          {record.parent.full_name}
+                        </FromLink>
+                      ) : (
+                        ''
+                      )
+                    }
+                  />
+                  <DetailField
+                    mode="view"
+                    label="SĐT phụ huynh"
+                    value={record.parent?.phone ?? ''}
+                  />
+                </OverviewBlock>
+                <OverviewBlock title="Hệ thống" mode={mode} order="order-5">
+                  <DetailField
+                    mode="view"
+                    label="Mã cũ (Sheet)"
+                    hint="chỉ xem, Admin sửa được"
+                    value={record.legacy_ref ?? ''}
+                  />
+                  <DetailField
+                    mode="view"
+                    label="Cập nhật lần cuối"
+                    value={formatDateTime(record.updated_at)}
+                  />
+                </OverviewBlock>
+              </>
+            }
+            right={
+              <>
+                <OverviewBlock title="Học tập tại HMT" mode={mode} order="order-2">
+                  <DetailField
+                    mode="view"
+                    label="Tình trạng"
+                    hint="hệ thống tự đổi theo ghi danh"
+                    value={STUDENT_STATUS_LABEL[record.status]}
+                  />
+                  <DetailField
+                    mode="view"
+                    label="Cơ sở tiếp nhận"
+                    hint="chỉ Admin sửa"
+                    value={record.branch_code}
+                  />
+                  <DetailField
+                    mode="view"
+                    label="Đang học tại"
+                    hint="tự tính từ các lớp"
+                    value={record.studying_at.join(', ')}
+                  />
+                  <DetailField
+                    mode={mode}
+                    label="Khối"
+                    value={record.grade ? `Lớp ${record.grade}` : ''}
+                    editor={
+                      <OptionalSelect
+                        label="Khối"
+                        value={draft.grade}
+                        onChange={(v) => set('grade', v)}
+                        options={GRADE_OPTIONS}
+                        placeholder="Chọn khối"
+                      />
+                    }
+                  />
+                  <DetailField
+                    mode={mode}
+                    label="Trường học"
+                    value={record.school ?? ''}
+                    editor={
+                      <input
+                        aria-label="Trường học"
+                        value={draft.school}
+                        onChange={(e) => set('school', e.target.value)}
+                        className={INPUT_CLASS}
+                      />
+                    }
+                  />
+                  <DetailField
+                    mode={mode}
+                    label="Mục tiêu"
+                    value={record.goal ?? ''}
+                    editor={
+                      <TextAreaField
+                        label="Mục tiêu"
+                        value={draft.goal}
+                        onChange={(e) => set('goal', e.target.value)}
+                      />
+                    }
+                  />
+                </OverviewBlock>
+                <div className="order-4 min-w-0">{account.section}</div>
+              </>
+            }
+          />
         )}
-        {tab === 'overview' && account.section}
         {tab === 'study' && <StudentStudyTab record={record} />}
         {tab === 'attendance' && <StudentAttendanceTab record={record} />}
         {tab === 'exam' && <StudentExamTab record={record} />}
