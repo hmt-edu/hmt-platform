@@ -1,6 +1,6 @@
 // Biểu đồ của Hồ sơ học sinh (GV2-05): đường theo buổi (em và trung bình lớp) và radar tiêu chí. SVG tự vẽ bằng màu của hệ thiết kế.
 // Không chỉ dùng màu: lớp là nét đứt, trạng thái có chữ trên chấm, mỗi biểu đồ có chú giải và bảng số «Xem số liệu».
-import type { ReactNode } from 'react';
+import { useCallback, type ReactNode } from 'react';
 import { segments, type ChartPoint, type ChartTone } from './studentChartData';
 import type { CriterionAvg } from './studentDashboardData';
 import { PHONE_TEXT } from './StudentStatCard';
@@ -71,104 +71,118 @@ export function SessionChart({
   longLabels?: boolean;
 }) {
   const step = longLabels ? STEP * 2 : STEP;
-  const width = LEFT + points.length * step;
-  const x = (i: number) => LEFT + i * step + step / 2;
+  const width = points.length * step;
+  const x = (i: number) => i * step + step / 2;
+  // Mở ra thấy buổi mới nhất: cuộn sẵn về cuối. Chỉ cuộn lại khi bề rộng đổi, không giật khi giáo viên đang kéo xem buổi cũ.
+  const showLatest = useCallback(
+    (el: HTMLDivElement | null) => {
+      if (el) el.scrollLeft = width;
+    },
+    [width],
+  );
   const y = (v: number) => TOP + PLOT - ((v - min) / (max - min)) * PLOT;
   const line = (values: (number | null)[]) =>
     segments(values).map((run) => run.map((i) => `${x(i)},${y(values[i] ?? min)}`).join(' '));
   return (
     <div className="flex min-w-0 flex-col gap-1">
-      {/* Nhiều buổi thì kéo ngang trong khung, trang không tràn. */}
-      <div
-        className="focus-ring overflow-x-auto"
-        tabIndex={0}
-        role="group"
-        aria-label={`Biểu đồ ${name}`}
-      >
-        <svg width={width} height={TOP + PLOT + BOTTOM} role="img" aria-label={name}>
+      {/* Trục dọc đứng yên; nhiều buổi thì kéo ngang phần vẽ trong khung, trang không tràn. */}
+      <div className="flex min-w-0">
+        <svg width={LEFT} height={TOP + PLOT + BOTTOM} className="shrink-0" aria-hidden="true">
           {ticks.map((t) => (
-            <g key={t.value}>
+            <text
+              key={t.value}
+              x={LEFT - 6}
+              y={y(t.value) + 4}
+              textAnchor="end"
+              className="fill-fg-muted text-[11px]"
+            >
+              {t.label}
+            </text>
+          ))}
+        </svg>
+        <div
+          ref={showLatest}
+          className="focus-ring min-w-0 overflow-x-auto"
+          tabIndex={0}
+          role="group"
+          aria-label={`Biểu đồ ${name}`}
+        >
+          <svg width={width} height={TOP + PLOT + BOTTOM} role="img" aria-label={name}>
+            {ticks.map((t) => (
               <line
-                x1={LEFT}
+                key={t.value}
+                x1={0}
                 x2={width}
                 y1={y(t.value)}
                 y2={y(t.value)}
                 className="stroke-border"
               />
-              <text
-                x={LEFT - 6}
-                y={y(t.value) + 4}
-                textAnchor="end"
-                className="fill-fg-muted text-[11px]"
-              >
-                {t.label}
-              </text>
-            </g>
-          ))}
-          {line(points.map((p) => p.ref)).map((d) => (
-            <polyline
-              key={d}
-              points={d}
-              fill="none"
-              strokeWidth={2}
-              strokeDasharray="5 4"
-              className="stroke-fg-muted"
-            />
-          ))}
-          {line(points.map((p) => p.own)).map((d) => (
-            <polyline key={d} points={d} fill="none" strokeWidth={2} className={STROKE[tone]} />
-          ))}
-          {points.map((p, i) => (
-            <g key={p.key}>
-              <title>{`${p.label}: em ${p.ownText} · lớp ${p.refText}`}</title>
-              {/* Vùng rê chuột rộng bằng cả cột. */}
-              <rect
-                x={x(i) - step / 2}
-                y={0}
-                width={step}
-                height={TOP + PLOT + BOTTOM}
-                fill="transparent"
+            ))}
+            {line(points.map((p) => p.ref)).map((d) => (
+              <polyline
+                key={d}
+                points={d}
+                fill="none"
+                strokeWidth={2}
+                strokeDasharray="5 4"
+                className="stroke-fg-muted"
               />
-              {p.own !== null && (
-                <circle
-                  cx={x(i)}
-                  cy={y(p.own)}
-                  r={5}
-                  strokeWidth={2}
-                  className={`${FILL[p.tone ?? tone]} stroke-surface`}
+            ))}
+            {line(points.map((p) => p.own)).map((d) => (
+              <polyline key={d} points={d} fill="none" strokeWidth={2} className={STROKE[tone]} />
+            ))}
+            {points.map((p, i) => (
+              <g key={p.key}>
+                <title>{`${p.label}: em ${p.ownText} · lớp ${p.refText}`}</title>
+                {/* Vùng rê chuột rộng bằng cả cột. */}
+                <rect
+                  x={x(i) - step / 2}
+                  y={0}
+                  width={step}
+                  height={TOP + PLOT + BOTTOM}
+                  fill="transparent"
                 />
-              )}
-              {p.own !== null && p.mark && (
+                {p.own !== null && (
+                  <circle
+                    cx={x(i)}
+                    cy={y(p.own)}
+                    r={5}
+                    strokeWidth={2}
+                    className={`${FILL[p.tone ?? tone]} stroke-surface`}
+                  />
+                )}
+                {p.own !== null && p.mark && (
+                  <text
+                    x={x(i)}
+                    y={y(p.own) - 9}
+                    textAnchor="middle"
+                    className="fill-fg text-[11px] font-semibold"
+                  >
+                    {p.mark}
+                  </text>
+                )}
+                {p.foot && (
+                  <text
+                    x={x(i)}
+                    y={TOP + PLOT + 13}
+                    textAnchor="middle"
+                    className="fill-fg-label text-[12px]"
+                  >
+                    {p.foot}
+                  </text>
+                )}
                 <text
                   x={x(i)}
-                  y={y(p.own) - 9}
+                  y={TOP + PLOT + BOTTOM - 6}
                   textAnchor="middle"
-                  className="fill-fg text-[11px] font-semibold"
+                  className="fill-fg-muted text-[11px]"
                 >
-                  {p.mark}
+                  {p.label}
                 </text>
-              )}
-              {p.foot && (
-                <text
-                  x={x(i)}
-                  y={TOP + PLOT + 13}
-                  textAnchor="middle"
-                  className="fill-fg-label text-[12px]"
-                >
-                  {p.foot}
-                </text>
-              )}
-              <text
-                x={x(i)}
-                y={TOP + PLOT + BOTTOM - 6}
-                textAnchor="middle"
-                className="fill-fg-muted text-[11px]"
-              >
-                {p.label}
-              </text>
-            </g>
-          ))}
-        </svg>
+              </g>
+            ))}
+          </svg>
+        </div>
       </div>
       <details className={`text-caption ${PHONE_TEXT}`}>
         <summary className="focus-ring tap cursor-pointer text-link max-md:min-h-11 max-md:content-center">

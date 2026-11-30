@@ -68,7 +68,13 @@ function columns(rows: ExamRow[]): Column<ExamRow>[] {
       numeric: true,
       cell: (r) => (r.rank === null ? '—' : `${r.rank}/${r.graded_count}`),
     },
-    { key: 'comment', header: 'Nhận xét', cell: (r) => r.comment?.trim() || '—' },
+    {
+      key: 'comment',
+      header: 'Nhận xét',
+      // Bảng cuộn ngang theo khung («Kéo ngang»); giữ cột nhận xét đủ rộng, không gãy từng chữ.
+      className: 'sm:min-w-56',
+      cell: (r) => r.comment?.trim() || '—',
+    },
     {
       key: 'open',
       header: 'Xem buổi',
@@ -136,7 +142,11 @@ export function ExamTab({ exams }: { exams: StudentExams }) {
           </ul>
         </>
       )}
-      <h2 className="text-h4">Danh sách bài kiểm tra</h2>
+      <div className="flex flex-wrap items-baseline justify-between gap-2">
+        <h2 className="text-h4">Danh sách bài kiểm tra</h2>
+        {/* Điện thoại hiện thẻ nên không cần gợi ý này. */}
+        <p className="text-caption text-fg-muted max-sm:hidden">Kéo ngang</p>
+      </div>
       <Table<ExamRow>
         caption="Danh sách bài kiểm tra"
         columns={columns(exams.rows)}

@@ -8,7 +8,7 @@ portals: [crm, gv]
 priority: P2
 flow: GV9
 screens: [GV-10, GV-11, GV-13]
-checked: 2026-11-24
+checked: 2026-11-30
 ---
 
 # Lớp của tôi và hồ sơ học sinh
@@ -21,7 +21,7 @@ checked: 2026-11-24
 
 ## Luật cần nhớ (lời thường)
 - Chỉ thấy lớp được phân công cho bạn.
-- Hồ sơ em chỉ gồm điểm danh, điểm nhận xét, BTVN và lời nhắn đã xuất **trong lớp của bạn**. Màn có ba tab «Tổng quan», «Chuyên cần», «Lời nhắn» và ô «Khoảng thời gian».
+- Hồ sơ em chỉ gồm điểm danh, điểm nhận xét, BTVN và lời nhắn đã xuất **trong lớp của bạn**. Màn có bốn tab «Tổng quan», «Chuyên cần», «Bài kiểm tra», «Lời nhắn»; tab «Tổng quan» có hàng nút «Khoảng thời gian».
 - Bạn **không thấy** số điện thoại, phụ huynh hay học phí.
 
 ## Các bước
@@ -34,7 +34,8 @@ checked: 2026-11-24
 3. Kéo xuống để xem «Lịch học», «Lịch sử buổi» (mỗi buổi có nhãn «Cần hoàn tất» hoặc «Hoàn thành»), «Tiến độ khung chương trình» và «BTVN gần đây».
    [ẢNH: GV9/03]
 4. Bấm «Mở học sinh» ở một em.
-   *Bạn thấy:* tên em, «Chuyên cần», «Điểm tiêu chí trung bình» và từng buổi với điểm tiêu chí.
+   *Bạn thấy:* tên em, nút «Tạo yêu cầu về em này» và tab «Tổng quan»: các thẻ «Chuyên cần», «Điểm TB nhận xét», «Làm BTVN», «Điểm kiểm tra TB», «Vắng liên tiếp»; các biểu đồ theo buổi và so tiêu chí với lớp (nét liền là em, nét đứt là trung bình lớp; bấm «Xem số liệu» để đọc bằng bảng); cuối cùng là bảng «Theo buổi».
+   Tab «Chuyên cần» có số buổi đi muộn, vắng và bản đồ buổi học. Tab «Bài kiểm tra» có điểm từng bài, so với lớp. Tab «Lời nhắn» có các lời nhắn đã xuất cho phụ huynh và người xuất.
    [ẢNH: GV9/04]
 
 ## Sau bước này
