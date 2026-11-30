@@ -15,8 +15,9 @@ import { SessionList } from './ScheduleViews';
 import { scheduleListConfig, scheduleSearchText } from './scheduleListFilters';
 import {
   LIST_SCOPES,
-  STATUS_GROUPS,
+  STATUS_CHIPS,
   activeStatus,
+  inStatusChip,
   listOrder,
   progressChips,
   ratioText,
@@ -166,11 +167,13 @@ export function ProgressChips({ session }: { session: MySession }) {
 export function ScheduleList({
   week,
   todayKey,
+  weekStart,
   narrow,
   initialScope = 'tuan',
 }: {
   /** Buổi của tuần đang chọn (trang đã tải). */
   week: MySessionsResult;
+  weekStart: string;
   todayKey: string;
   narrow: boolean;
   initialScope?: ListScope;
@@ -179,14 +182,17 @@ export function ScheduleList({
   const [scope, setScope] = useState<ListScope>(initialScope);
   const [status, setStatus] = useState<string | null>(null);
   const [state, setState] = useState<ListState>(EMPTY_STATE);
-  const other = useScopeSessions(scope, todayKey);
-  const data = scope === 'tuan' ? week : other.data;
+  // Chip «Huỷ» trên điện thoại cần cả buổi Huỷ, mà tuần trang đã tải (dùng chung với Lịch) không có: tự tải lại tuần.
+  const withCancelled = narrow && scope === 'tuan';
+  const own = scope !== 'tuan' || withCancelled;
+  const other = useScopeSessions(scope, todayKey, withCancelled ? { weekStart } : undefined);
+  const data = own ? other.data : week;
   const loaded = listOrder(data?.rows ?? []);
   const config = scheduleListConfig(COLUMNS, loaded, state);
   const rows = applyFilters(loaded, state, config, scheduleSearchText);
   const filtered = rows.length !== loaded.length;
   const current = activeStatus(rows, status);
-  const shown = narrow ? rows.filter((s) => s.status_code === current) : rows;
+  const shown = narrow ? rows.filter((s) => inStatusChip(s.status_code, current)) : rows;
   const groups =
     state.group.length > 0 ? buildGroupTree(shown, state.group, config.groupFields) : null;
 
@@ -213,8 +219,8 @@ export function ScheduleList({
         rowKey={(s) => s.session_id}
         rowLabel={(s) => `${dayMonth(s.session_date)} ${s.class_code}`}
         onRowClick={(s) => void navigate(`/gv/buoi/${s.session_id}`)}
-        loading={scope !== 'tuan' && other.isPending}
-        error={scope !== 'tuan' && other.isError ? errorOf(other.error).message : null}
+        loading={own && other.isPending}
+        error={own && other.isError ? errorOf(other.error).message : null}
         onRetry={() => void other.refetch()}
         groupsOpenByDefault
         emptyMessage={
@@ -259,14 +265,14 @@ export function ScheduleList({
           narrow && rows.length > 0 ? (
             <div className="flex flex-col gap-3">
               <div role="group" aria-label="Trạng thái buổi" className="flex flex-wrap gap-2">
-                {STATUS_GROUPS.map((g) => (
+                {STATUS_CHIPS.map((g) => (
                   <Button
                     key={g.code}
                     variant={current === g.code ? 'primary' : 'secondary'}
                     aria-pressed={current === g.code}
                     onClick={() => setStatus(g.code)}
                   >
-                    {g.label} {rows.filter((s) => s.status_code === g.code).length}
+                    {g.label} {rows.filter((s) => inStatusChip(s.status_code, g.code)).length}
                   </Button>
                 ))}
               </div>

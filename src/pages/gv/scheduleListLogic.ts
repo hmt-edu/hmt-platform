@@ -39,15 +39,25 @@ export const STATUS_GROUPS: { code: string; label: string }[] = [
   { code: 'DONE', label: 'Done' },
 ];
 
+/** Chip trên điện thoại: ba trạng thái và «Huỷ» (gộp hai trạng thái Huỷ), khung GV2-03_dt_danh_sach_trang_thai. */
+export const STATUS_CHIPS: { code: string; label: string }[] = [
+  ...STATUS_GROUPS,
+  { code: 'HUY', label: 'Huỷ' },
+];
+
+export function inStatusChip(statusCode: string, chip: string): boolean {
+  return chip === 'HUY' ? isCancelled(statusCode) : statusCode === chip;
+}
+
 /** Chip đang chọn: giữ lựa chọn của người dùng; chưa chọn thì «Đã chốt», trống thì nhóm đầu tiên có buổi. */
 export function activeStatus(
   rows: Pick<MySession, 'status_code'>[],
   chosen: string | null,
 ): string {
   if (chosen) return chosen;
-  const has = (code: string) => rows.some((s) => s.status_code === code);
+  const has = (code: string) => rows.some((s) => inStatusChip(s.status_code, code));
   if (has('DA_CHOT')) return 'DA_CHOT';
-  return STATUS_GROUPS.find((g) => has(g.code))?.code ?? 'DA_CHOT';
+  return STATUS_CHIPS.find((g) => has(g.code))?.code ?? 'DA_CHOT';
 }
 
 /** Cột Kanban theo trạng thái buổi, trong cột xếp việc gấp lên đầu (khung GV2-03_kanban). */
