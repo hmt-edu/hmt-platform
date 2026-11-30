@@ -35,6 +35,14 @@ import {
   type ReportSummary,
 } from './reportLogic';
 import { hoursText } from './hoursLogic';
+import { ClassesOverview, TopImprovers, WeeklyHours } from './reportExtras';
+import {
+  cancelledOf,
+  classTrendText,
+  lateAvgText,
+  sendDueText,
+  type ReportExtras,
+} from './reportExtrasLogic';
 
 const TH = 'px-3 py-2';
 const TD = 'px-3 py-2';
@@ -122,7 +130,15 @@ const CLASS_NOTE =
 
 // ---------------------------------------------------------------------------
 // Tab Giờ dạy (GV2-07_gio_day): giờ tính lương chỉ từ buổi Done, theo lớp.
-export function HoursTab({ summary, classes }: { summary: ReportSummary; classes: ReportClass[] }) {
+export function HoursTab({
+  summary,
+  classes,
+  extras,
+}: {
+  summary: ReportSummary;
+  classes: ReportClass[];
+  extras?: ReportExtras | undefined;
+}) {
   const narrow = useMedia(NARROW_TABLE);
   const h = summary.hours;
   return (
@@ -153,12 +169,13 @@ export function HoursTab({ summary, classes }: { summary: ReportSummary; classes
           />
         )}
       </Tiles>
+      {extras && <WeeklyHours weeks={extras.hours_by_week} />}
       {classes.length === 0 ? (
         <Empty title="Tháng này chưa có buổi Done">
           Buổi chưa Done chưa được tính giờ dạy. Chọn tháng khác ở ô Tháng.
         </Empty>
       ) : narrow ? (
-        <HoursCards classes={classes} total={h} />
+        <HoursCards classes={classes} total={h} extras={extras} />
       ) : (
         <TableBox
           title="Giờ dạy theo lớp (buổi Done)"
@@ -168,6 +185,7 @@ export function HoursTab({ summary, classes }: { summary: ReportSummary; classes
               <th className={`${TH} text-right`}>Buổi Done</th>
               <th className={`${TH} text-right`}>Giờ dạy</th>
               <th className={`${TH} text-right`}>Dạy thay</th>
+              {extras && <th className={`${TH} text-right`}>Huỷ</th>}
             </>
           }
         >
@@ -177,6 +195,7 @@ export function HoursTab({ summary, classes }: { summary: ReportSummary; classes
               <td className={NUM}>{c.sessions}</td>
               <td className={NUM}>{hoursText(c.hours)}</td>
               <td className={NUM}>{c.substitute ? c.substitute : '—'}</td>
+              {extras && <td className={NUM}>{cancelledOf(extras, c.class_id)}</td>}
             </tr>
           ))}
           <tr className="border-t border-border font-semibold">
@@ -184,6 +203,7 @@ export function HoursTab({ summary, classes }: { summary: ReportSummary; classes
             <td className={NUM}>{h.sessions}</td>
             <td className={NUM}>{hoursText(h.hours)}</td>
             <td className={NUM}>{h.substitute ? h.substitute : '—'}</td>
+            {extras && <td className={NUM}>{h.cancelled ? h.cancelled : '—'}</td>}
           </tr>
         </TableBox>
       )}
@@ -205,10 +225,12 @@ export function OnTimeTab({
   summary,
   sessions,
   more,
+  extras,
 }: {
   summary: ReportSummary;
   sessions: ReportSession[];
   more: MoreSessions;
+  extras?: ReportExtras | undefined;
 }) {
   const narrow = useMedia(NARROW_TABLE);
   const o = summary.on_time;
@@ -246,7 +268,7 @@ export function OnTimeTab({
         )}
       </Tiles>
       {narrow ? (
-        <StageCards stages={o.stages} note={STAGE_NOTE} />
+        <StageCards stages={o.stages} note={STAGE_NOTE} extras={extras} />
       ) : (
         <TableBox
           title="Đúng hạn theo từng khâu"
@@ -257,6 +279,7 @@ export function OnTimeTab({
               <th className={TH}>Hạn</th>
               <th className={`${TH} text-right`}>Đúng hạn</th>
               <th className={`${TH} text-right`}>Tỷ lệ</th>
+              {extras && <th className={`${TH} text-right`}>Trễ TB (giờ)</th>}
             </>
           }
         >
@@ -268,6 +291,9 @@ export function OnTimeTab({
                 <td className={TD}>{st.due}</td>
                 <td className={NUM}>{r.total === 0 ? '—' : `${r.done}/${r.total}`}</td>
                 <td className={NUM}>{pctText(r.rate)}</td>
+                {extras && (
+                  <td className={NUM}>{lateAvgText(extras.stage_late_avg_hours[st.key])}</td>
+                )}
               </tr>
             );
           })}
@@ -317,13 +343,20 @@ export function OnTimeTab({
 
 // ---------------------------------------------------------------------------
 // Tab Lớp học (GV2-07_lop_hoc): chuyên cần (R-GV-26), BTVN (R-GV-12), Điểm TB nhận xét theo 3 nhóm (chữ canvas v9).
-export function ClassesTab({ classes }: { classes: ReportClass[] }) {
+export function ClassesTab({
+  classes,
+  extras,
+}: {
+  classes: ReportClass[];
+  extras?: ReportExtras | undefined;
+}) {
   const narrow = useMedia(NARROW_TABLE);
   if (classes.length === 0) return <Empty title="Tháng này chưa có lớp có buổi Done" />;
   return (
     <>
+      {extras && <ClassesOverview overview={extras.classes_overview} />}
       {narrow ? (
-        <ClassCards classes={classes} note={CLASS_NOTE} />
+        <ClassCards classes={classes} note={CLASS_NOTE} extras={extras} />
       ) : (
         <TableBox
           title="Kết quả theo lớp"
@@ -337,6 +370,7 @@ export function ClassesTab({ classes }: { classes: ReportClass[] }) {
               <th className={`${TH} text-right`}>Thái độ</th>
               <th className={`${TH} text-right`}>Tiếp thu</th>
               <th className={`${TH} text-right`}>Vận dụng</th>
+              {extras && <th className={TH}>Xu hướng nhận xét</th>}
             </>
           }
         >
@@ -349,6 +383,7 @@ export function ClassesTab({ classes }: { classes: ReportClass[] }) {
               <td className={NUM}>{scoreText(c.review_avg.THAI_DO)}</td>
               <td className={NUM}>{scoreText(c.review_avg.TIEP_THU)}</td>
               <td className={NUM}>{scoreText(c.review_avg.VAN_DUNG)}</td>
+              {extras && <td className={TD}>{classTrendText(extras, c.class_id)}</td>}
             </tr>
           ))}
         </TableBox>
@@ -362,10 +397,19 @@ export function ClassesTab({ classes }: { classes: ReportClass[] }) {
 
 // ---------------------------------------------------------------------------
 // Tab Học sinh (GV2-07_hoc_sinh): học sinh cần chú ý (migration 739, ngưỡng là tham số Admin đặt).
-export function StudentsTab({ students, total }: { students: ReportStudent[]; total: number }) {
+export function StudentsTab({
+  students,
+  total,
+  extras,
+}: {
+  students: ReportStudent[];
+  total: number;
+  extras?: ReportExtras | undefined;
+}) {
   const narrow = useMedia(NARROW_TABLE);
   return (
     <>
+      {extras && <TopImprovers rows={extras.top_improvers} />}
       {students.length === 0 ? (
         <Empty title="Tháng này không có học sinh cần chú ý" />
       ) : narrow ? (
@@ -414,11 +458,13 @@ export function ExportTab({
   classes,
   sessions,
   more,
+  extras,
 }: {
   summary: ReportSummary;
   classes: ReportClass[];
   sessions: ReportSession[];
   more: MoreSessions;
+  extras?: ReportExtras | undefined;
 }) {
   const narrow = useMedia(NARROW_TABLE);
   const r = summary.class_report;
@@ -438,8 +484,28 @@ export function ExportTab({
             note={`${pctText(r.slips_total === 0 ? null : (r.slips_exported / r.slips_total) * 100)} số em có mặt`} // allow-number: phần trăm
           />
         )}
-        <Tile label="Buổi chưa xuất báo cáo lớp" value={String(r.sessions - r.exported)} />
-        <Tile label="Xuất đúng hạn" value={String(r.exported_on_time)} />
+        <Tile
+          label="Buổi chưa xuất báo cáo lớp"
+          value={String(r.sessions - r.exported)}
+          note={
+            extras
+              ? `Hạn xuất: ${extras.class_report.send_due_hours} giờ sau giờ kết thúc`
+              : undefined
+          }
+        />
+        {extras ? (
+          <Tile
+            label="Xuất trễ"
+            value={
+              extras.class_report.late_avg_hours === null
+                ? '—'
+                : `${lateAvgText(extras.class_report.late_avg_hours)} giờ`
+            }
+            note="Trung bình các buổi xuất trễ"
+          />
+        ) : (
+          <Tile label="Xuất đúng hạn" value={String(r.exported_on_time)} />
+        )}
       </Tiles>
       {classes.length > 0 &&
         (narrow ? (
@@ -472,7 +538,7 @@ export function ExportTab({
         ))}
       {pending.length > 0 &&
         (narrow ? (
-          <PendingExportCards rows={pending} />
+          <PendingExportCards rows={pending} extras={extras} />
         ) : (
           <TableBox
             title="Buổi chưa xuất báo cáo lớp"
@@ -481,6 +547,7 @@ export function ExportTab({
                 <th className={TH}>Ngày</th>
                 <th className={TH}>Buổi</th>
                 <th className={TH}>Nhãn</th>
+                {extras && <th className={TH}>Hạn xuất</th>}
                 <th className={TH}>
                   <span className="sr-only">Mở</span>
                 </th>
@@ -496,6 +563,7 @@ export function ExportTab({
                     Chưa xuất báo cáo lớp
                   </Tag>
                 </td>
+                {extras && <td className={TD}>{sendDueText(extras, s.session_id)}</td>}
                 <td className={TD}>
                   <Link
                     to={openSession(s.session_id)}
