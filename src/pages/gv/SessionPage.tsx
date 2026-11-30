@@ -31,6 +31,7 @@ import { ReviewGrid } from './ReviewGrid';
 import { reviewSummary } from './reviewSummary';
 import { EXAM_FORM, type SessionOverview } from './sessionContent';
 import { useReviewSheet, useSaveReview } from './useReview';
+import { dayChip } from './scheduleLogic';
 import { hasEnded, missingNotice, progressCards } from './sessionProgress';
 import { SessionSetupSection } from './SessionSetupSection';
 import { buildSteps } from './sessionSteps';
@@ -91,7 +92,9 @@ function Header({ overview }: { overview: SessionOverview }) {
     <div className="min-w-0">
       <h1 className="text-h2">
         {overview.subject_name ?? overview.class_code}
+        {/* Quy ước canvas v7: tên buổi luôn kèm thứ và ngày, «Buổi 20 · T2 30/11». */}
         {overview.session_no ? ` · Buổi ${overview.session_no}` : ''}
+        {` · ${dayChip(overview.session_date).weekday} ${formatDate(overview.session_date).slice(0, 5)}`}
       </h1>
       <p className="mt-1 flex flex-wrap items-center gap-2">
         <Tag>{STATUS_TAG[overview.status_code] ?? 'Đã huỷ'}</Tag>
