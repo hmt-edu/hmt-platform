@@ -1,6 +1,6 @@
 # Kịch bản demo 01/12 (đọc khoảng 10 phút)
 
-Địa chỉ: `https://hmt-staging.pages.dev`. Bản đối chiếu: main `6e9d96f9`, lượt «Deploy staging» lúc 23:23 ngày 30/11 thành công. Nếu có bản mới lên sau giờ đó thì đối chiếu lại.
+Địa chỉ: `https://hmt-staging.pages.dev`. Bản đối chiếu: main `8d7a2cfe`, lượt «Deploy staging» lúc 05:19 ngày 01/12 thành công. Nếu có bản mới lên sau giờ đó thì đối chiếu lại.
 
 > **Các bước bấm chưa được thử trên staging.** Kịch bản soạn từ mã và các bài trong `docs/huong-dan/`; đoạn Sale từ bước 4 đã sửa sau góp ý của người kiểm thử, đoạn mới chưa bấm thử. Trưa 30/11 mới mở xem (không ghi dữ liệu) các màn Điểm danh, Buổi học, hồ sơ học sinh, hồ sơ phụ huynh, Ticket: xem mục «Ảnh các màn». Tối 30/11 cần có người đi thử một lượt bằng đúng tài khoản sẽ dùng.
 
@@ -13,12 +13,13 @@ Soạn từ mã, mô tả bộ dữ liệu mẫu (`docs/nghiep-vu/du-lieu-mau.md
 **Chuẩn bị trước 13:30**
 1. Đã ngừng gộp và đưa bản mới từ trước; trên đúng máy, đúng mạng demo mở và bấm qua mọi màn sẽ trình bày (lần tải đầu sau khi đưa bản mới đo được tới 38 giây).
 2. Mở sẵn ba cửa sổ riêng, đăng nhập sẵn ba tài khoản CS4.
-3. Dùng lớp **Toán** «Toán · Khối 9» (`CS4-2627-TOAN-K09-NC-A-001`, 7 em). Buổi để demo: **Buổi 20, thứ Hai 30/11, 16:00–17:30** (`gvtap1.cs4` → «Lịch dạy» → chọn ngày 30/11; sang ngày 01/12 thì bấm «Tuần trước»). Tối 30/11 buổi này «Đã chốt», chưa điểm danh. Buổi đã qua giờ nên đến trưa 01/12 sẽ mang nhãn quá hạn: nói rõ khi trình bày. Ngày 01/12 lớp Toán chỉ có Buổi 21 lúc 16:00 (còn «Nháp», sau giờ demo).
+3. Dùng lớp **Toán** «Toán · Khối 9» (`CS4-2627-TOAN-K09-NC-A-001`, 7 em). Buổi để demo: **Buổi 20, thứ Hai 30/11, 16:00–17:30** (`gvtap1.cs4` → «Lịch dạy» → chọn ngày 30/11; sang ngày 01/12 thì bấm «Tuần trước»). Tối 30/11 buổi này «Đã chốt», chưa điểm danh. Buổi đã qua giờ nên đến trưa 01/12 sẽ mang nhãn quá hạn: nói rõ khi trình bày. Rạng sáng 01/12 xem lại: Buổi 20 đã mang nhãn quá hạn; Buổi 21 lúc 16:00 ngày 01/12 «Đã chốt», sau giờ demo.
+   - ⚠ Lúc 03:2x ngày 01/12, `gvtap1.cs4` còn năm buổi **Tiếng Anh** «Nháp» trong ngày (có buổi 13:30–15:00) và «Trang chủ» lấy một buổi Tiếng Anh làm buổi tiếp theo. Trước 13:30 mở lại «Trang chủ»; nếu vẫn vậy thì vào thẳng «Lịch dạy».
 4. Kiểm Buổi 20 chưa có nội dung và chưa Done. Đừng bấm lưu gì trước buổi demo. Vì buổi đã hết giờ, giữ đúng thứ tự: điểm danh, nhận xét, **nội dung sau cùng**.
 
 | # | Vai, màn | Làm | Câu nói gợi ý |
 |---|---|---|---|
-| 1 | Giáo viên · Trang chủ | Mở, chỉ buổi tiếp theo và khối «Yêu cầu của tôi» | «Mở lên là biết buổi sắp dạy và việc còn nợ.» |
+| 1 | Giáo viên · Trang chủ | Mở, chỉ buổi tiếp theo, «Việc cần làm», «Học sinh cần chú ý» (có em thì mới hiện), «Yêu cầu của tôi» | «Mở lên là biết buổi sắp dạy và việc cần làm.» |
 | 2 | Giáo viên · Lịch dạy | Xem tuần, rồi «Danh sách»; mở buổi đã chọn | «Mỗi buổi có nhãn cho biết còn thiếu gì.» |
 | 3 | Giáo viên · Buổi dạy | «Cả lớp có mặt», đổi một em sang «Vắng» hoặc «Muộn», «Lưu» | «Điểm danh ngay trên trang buổi, bấm Lưu mới ghi.» |
 | 4 | Giáo viên · Chấm nhận xét | Từ trang buổi bấm «Chấm nhận xét»; buổi chưa mở nhận xét thì bấm «Mở nhận xét của buổi»; chấm một em. «Lưu và em tiếp theo» chỉ hiện sau khi đã đổi điểm và chưa phải em cuối | «Chín tiêu chí, ô trống không tính là 0.» |
@@ -34,9 +35,9 @@ Soạn từ mã, mô tả bộ dữ liệu mẫu (`docs/nghiep-vu/du-lieu-mau.md
 - Lưu nội dung buổi trước khi chấm nhận xét ở buổi **đã hết giờ**: buổi tự Done và khoá nhận xét.
 - Danh sách «Lớp học» của giáo viên: gõ «Toán» ở ô tìm để chỉ còn lớp Toán (lớp còn lại có rất nhiều khung giờ nên dòng rất cao).
 - «Trang chủ» có thể đang chỉ buổi tiếp theo của lớp Tiếng Anh: lướt nhanh, đừng mở buổi từ đó.
-- Ticket «Sửa sau Done», gộp phụ huynh hoặc học sinh, huỷ hoặc dời buổi, đảo khoản tiền, đổi tham số.
+- Gửi thật ticket sửa sau Done (nếu người kiểm thử chưa đi thử), gộp phụ huynh hoặc học sinh, huỷ hoặc dời buổi, đảo khoản tiền, đổi tham số.
 
-**Chưa có trên staging, đừng giới thiệu:** Chi tiết lớp chia tab (#946); hộp thoại sửa sau Done và Báo vận hành (#964); hồ sơ phụ huynh, học sinh CRM bản mới (#929, #935); mẫu phiếu từng em mới (#949, đưa lại bằng #994).
+**Chưa có trên staging (lúc 05:36 ngày 01/12), đừng giới thiệu:** thẻ «Lớp cần chú ý» ở Báo cáo (#1039); hồ sơ phụ huynh, học sinh CRM bản mới (#929, #935); mẫu phiếu từng em mới (#994).
 
 ## Trước buổi demo
 
@@ -131,12 +132,12 @@ Chuẩn bị trước một lớp ở trạng thái «Đã trình». «Nhắc GV
 | 4 | Chấm nhận xét | Từ trang buổi bấm «Chấm nhận xét»; «Mở nhận xét của buổi» (chỉ hiện khi buổi chưa mở); chọn mức 1–5; «Lưu và em tiếp theo» (hiện sau khi đổi điểm, chưa phải em cuối) | Ô trống không tính là 0; có lời nhắn phụ huynh |
 | 5 | Cuối màn chấm nhận xét | «Xuất nhận xét» hoặc «Xuất cả lớp» | Tạo ảnh hoặc PDF trên máy; giáo viên tự gửi |
 | 6 | Buổi dạy | Làm **sau cùng**: thêm dòng nội dung, «BTVN giao mới», «Lưu» | Tiến độ nội dung đổi. Buổi đã hết giờ và đủ điều kiện thì **tự chuyển Done**, nhận xét bị khoá |
-| 7 | Buổi dạy | «Kiểm và hoàn tất» (buổi đã tự Done thì bỏ bước này) | Liệt kê việc thiếu; đủ thì buổi Done, có dấu Đúng hạn hoặc Trễ hạn |
+| 7 | Buổi dạy | «Kiểm và hoàn tất» (chỉ hiện sau giờ kết thúc, khi buổi chưa Done) | Liệt kê việc còn thiếu. Nút này **không** đổi trạng thái buổi: buổi tự Done khi đủ điều kiện |
 | 8 | Lớp học, rồi Báo cáo | Mở một lớp; ở Báo cáo đi qua năm tab | Lớp của mình; Báo cáo có «Giờ dạy», «Đúng hạn», «Lớp học», «Học sinh», «Xuất báo cáo» |
-| 9 | Một học sinh trong lớp | Bấm «Mở học sinh» | Hồ sơ có các tab «Tổng quan», «Chuyên cần», «Bài kiểm tra», «Lời nhắn»; không có học phí, số điện thoại, phụ huynh |
+| 9 | Một học sinh trong lớp | Bấm «Hồ sơ» ở thẻ «Học sinh» của lớp | Hồ sơ có sáu tab «Tổng quan», «Chuyên cần», «Nhận xét», «BTVN», «Bài kiểm tra», «Lời nhắn»; không có học phí, số điện thoại, phụ huynh |
 
 Nhớ bấm «Lưu» trước khi rời màn.
-**Không bấm:** ticket «Sửa sau Done» (form chưa gửi được). Demo trên máy tính; màn Buổi dạy bản sửa cho điện thoại đã vào main nhưng chưa thử trên điện thoại thật.
+**Cẩn thận:** buổi đã Done có nút «Gửi ticket sửa nhận xét»: chỉ gửi thật nếu người kiểm thử đã đi thử. Demo trên máy tính; màn Buổi dạy bản sửa cho điện thoại đã vào main nhưng chưa thử trên điện thoại thật.
 
 ## 6. Vận hành
 
@@ -162,13 +163,11 @@ Nhớ bấm «Lưu» trước khi rời màn.
 - **Hồ sơ:** dùng em `HS000009` (CS5, có lớp, buổi kế tiếp, cảnh báo sắp hết giờ) và phụ huynh số `0996000101` (`PH000021`). Có bản trùng tên ở CS1 (`HS000001`, `PH000001`) gần như trống: tìm theo mã hoặc số điện thoại, đừng tìm theo tên.
 - **Ticket:** danh sách còn nhiều ticket thử cũ (tiêu đề bắt đầu «HD-», «RS kiểm», «Thử HD»). Lọc hoặc tìm theo «[MẪU]» khi trình bày. Mới xem phía CRM; trang Hỗ trợ của cổng Giáo viên chưa chụp.
 
-## Màn đã lên staging và chưa lên (đối chiếu main chiều 30/11)
+## Màn đã lên staging và chưa lên (đối chiếu main `8d7a2cfe`, 05:36 ngày 01/12)
 
-**Đã vào main** (staging: xem bản đối chiếu ở đầu bài): các màn trong bảng trên. Phía cổng Giáo viên có thêm so với chiều 30/11: Trang chủ (phần 1 và khối «Yêu cầu của tôi»), Báo cáo năm tab, xuất báo cáo lớp (ảnh dài, PDF), Lịch dạy kiểu Ngày, Tuần, Danh sách, Hỗ trợ có Kanban, chi tiết yêu cầu và form tạo có ô Buổi, Mức độ, hồ sơ học sinh đợt 1, màn Buổi dạy đã sửa (gồm điện thoại).
+**Đã vào main và đã deploy:** các màn trong bảng trên. Thêm trong đêm 30/11: Chi tiết lớp chia tab, hộp thoại «Gửi ticket sửa» và «Báo vận hành», Trang chủ có «Việc cần làm» và «Học sinh cần chú ý», Lịch dạy lọc mở rộng, Báo cáo thêm ô và «Xuất Excel», «Xuất PDF», form sửa ticket CRM. Các màn thêm trong đêm **chưa được thử trong kịch bản này**.
 
-**Chưa vào main, đừng giới thiệu là đã có:**
-- Cổng Giáo viên: Chi tiết lớp chia tab (#946); Sửa sau Done và Báo vận hành (#964).
-- CRM: #929 và #935 (hồ sơ phụ huynh, học sinh). Nếu gộp trước buổi demo, kiểm lại các bước chạm tới.
+**Chưa vào main, đừng giới thiệu là đã có:** thẻ «Lớp cần chú ý» (#1039); hồ sơ phụ huynh, học sinh CRM bản mới (#929, #935); mẫu phiếu từng em mới (#994). Nếu gộp trước buổi demo, kiểm lại các bước chạm tới.
 
 
 ## Nếu gặp lỗi trong lúc demo
