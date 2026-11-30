@@ -114,8 +114,14 @@ jobs:
 
   # Playwright riêng (D13). Cùng điều kiện với DB (pgTAP), thêm: chỉ khi PR có migration, đụng tiền hoặc lõi (bộ lọc e2e, scripts/ci-filter.ts), có nhãn `full-ci`
   # hoặc bộ lọc hỏng. Tự dựng Supabase local và DB riêng (không dùng chung DB với job pgTAP).
-  e2e:
-    name: Playwright (máy tính + iPhone)
+  # B-30-32 (30/11): chia 3 phần chạy song song (--shard), mỗi phần một runner với Supabase và DB riêng; không bớt bài. Job gom «e2e» bên dưới
+  # giữ đúng tên cũ để Tester, cổng gộp và các job phụ thuộc đọc như trước.
+  e2e-shard:
+    name: Playwright phần ${{ matrix.shard }}/3
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [1, 2, 3]
     needs: [checks, changes]
     if: >-
       always() && needs.checks.result == 'success' &&
@@ -219,16 +225,33 @@ jobs:
             -v "$PWD:/work" -w /work \
             -e CI=true -e E2E_REUSE_SERVER=1 -e DB_URL -e SEED_PASSWORD -e API_URL -e SECRET_KEY \
             "$img" \
-            npx playwright test $args
+            npx playwright test $args --shard=${{ matrix.shard }}/3
 
       - name: Lưu báo cáo Playwright khi trượt
         if: failure()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          name: playwright-report
+          name: playwright-report-${{ matrix.shard }}
           path: playwright-report/
           retention-days: 7
           if-no-files-found: ignore
+
+  # Gom kết quả 3 phần, giữ tên job cũ. Ba phần bị bỏ qua (PR không cần e2e) thì job này cũng bỏ qua, như trước.
+  e2e:
+    name: Playwright (máy tính + iPhone)
+    needs: [e2e-shard]
+    if: ${{ !cancelled() && needs.e2e-shard.result != 'skipped' }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 2
+    steps:
+      - name: Gom kết quả ba phần Playwright
+        env:
+          SHARDS: ${{ needs.e2e-shard.result }}
+        run: |
+          if [ "$SHARDS" != "success" ]; then
+            echo "::error::Có phần Playwright không xanh ($SHARDS). Xem job «Playwright phần i/3»."
+            exit 1
+          fi
 
   # S5 (RS-23-12): tách dựng và triển khai. Job dựng chạy mã của PR (npm ci, build) nhưng KHÔNG có secret, KHÔNG có environment, chỉ quyền đọc;
   # job triển khai bên dưới mới có token Cloudflare và không chạy bất kỳ mã nào của PR (không checkout, không npm ci).
