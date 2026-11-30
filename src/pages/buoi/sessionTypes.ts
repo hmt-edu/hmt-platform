@@ -17,6 +17,16 @@ export type SessionRow = {
   status_code: string;
   status_name: string;
   note: string | null;
+  /** Nhãn buổi do máy chủ tính (app.session_labels, migration 723), `text` đã là tiếng Việt. */
+  labels?: SessionLabel[];
+  /** null: buổi Nháp, Huỷ (chưa có học sinh). */
+  /** `class_report_exported_at`: cờ mức buổi «Đã xuất báo cáo lớp» (migration 731, 732); null = chưa xuất; không có khoá = máy chủ chưa trả cờ. */
+  progress?: { class_report_exported_at?: string | null } | null;
+};
+export type SessionLabel = {
+  code: string;
+  text: string;
+  tone: 'info' | 'warning' | 'danger' | 'success' | 'neutral';
 };
 export type SessionPage = { total: number; rows: SessionRow[] };
 

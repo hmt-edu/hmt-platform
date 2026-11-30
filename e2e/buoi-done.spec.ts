@@ -56,3 +56,14 @@ test('BUOI-01: CSKH không có ô chọn dòng', async ({ page }) => {
   await expect(page.getByRole('row').nth(1)).toBeVisible();
   await expect(page.getByRole('row').nth(1).getByRole('checkbox')).toHaveCount(0);
 });
+
+test('BUOI-02: nút «Nhận xét buổi» mở màn nhận xét chỉ đọc', async ({ page }) => {
+  await enterAs(page, 'cskh.cs5');
+  await page.goto(`/crm/buoi-hoc/${seed.chot}`);
+  await page.getByRole('button', { name: /Nhận xét buổi \(\d+\/\d+\)/ }).click();
+  await expect(page).toHaveURL(new RegExp(`/crm/buoi-hoc/${seed.chot}/nhan-xet`));
+  await expect(page.getByRole('heading', { name: /Nhận xét buổi/ })).toBeVisible();
+  await expect(page.getByText(/Chỉ xem/)).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Lưu', exact: true })).toHaveCount(0);
+  await expect(page.getByRole('button', { name: 'Mở nhận xét của buổi' })).toHaveCount(0);
+});

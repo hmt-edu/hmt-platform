@@ -33,7 +33,8 @@ export const isPendingMode = (state: ListState) =>
 export function withPendingFilter(state: ListState): ListState {
   return {
     ...state,
-    quick: { ...state.quick, [PENDING_QUICK_KEY]: [PENDING_QUICK_VALUE] },
+    // Danh sách chưa hoàn tất không lọc theo nhãn nên bỏ tick nhãn.
+    quick: { ...state.quick, labels: [], [PENDING_QUICK_KEY]: [PENDING_QUICK_VALUE] },
     conditions: state.conditions.filter((c) => c.field === 'branch' || c.field === 'kind'),
     group: state.group.filter((g) => g === 'teacher'),
     columns: [],
@@ -71,6 +72,23 @@ export function ymd(d: Date): string {
   return `${d.getFullYear()}-${pad2(d.getMonth() + 1)}-${pad2(d.getDate())}`;
 }
 
+/** Lọc theo nhãn (BA Cổng GV 29/11 mục 2, 11). Mã nhãn cố định của app.session_labels (migration 723, 732). */
+export const SESSION_LABEL_OPTIONS = [
+  { value: 'DANG_DIEN_RA', label: 'Đang diễn ra' },
+  { value: 'CON_THIEU', label: 'Còn thiếu' },
+  { value: 'QUA_HAN', label: 'Quá hạn' },
+  { value: 'DUNG_HAN', label: 'Đúng hạn' },
+  { value: 'TRE_HAN', label: 'Trễ hạn' },
+  { value: 'THIEU_NHAN_XET', label: 'Thiếu nhận xét' },
+  { value: 'LECH_DIEM_DANH', label: 'Lệch điểm danh' },
+  { value: 'DA_XUAT_BAO_CAO_LOP', label: 'Đã xuất báo cáo lớp' },
+  { value: 'CHUA_GUI_PH', label: 'Chưa gửi PH' },
+  { value: 'CHUA_CHOT_DS', label: 'Chưa chốt danh sách' },
+  { value: 'CHUA_DIEM_DANH', label: 'Chưa điểm danh' },
+  { value: 'DAY_THAY', label: 'Dạy thay' },
+];
+const LABEL_CODES = new Set(SESSION_LABEL_OPTIONS.map((o) => o.value));
+
 /** `statusCodes`: mã tình trạng hợp lệ (từ danh mục); mã lạ bị bỏ để không gửi lên máy chủ. */
 export function buildSessionFilters(
   state: ListState,
@@ -81,6 +99,7 @@ export function buildSessionFilters(
   const q = state.search.trim();
   if (q !== '') filters.q = q;
   const status = new Set<string>((state.quick.status ?? []).filter((v) => statusCodes.includes(v)));
+  const labels = new Set<string>((state.quick.labels ?? []).filter((v) => LABEL_CODES.has(v)));
   const range = datePresetRange(state.datePreset, now);
   if (range) {
     filters.date_from = ymd(range.from);
@@ -91,6 +110,8 @@ export function buildSessionFilters(
     if (values.length === 0) continue;
     if (cond.field === 'status') {
       for (const v of values) if (statusCodes.includes(v)) status.add(v);
+    } else if (cond.field === 'labels') {
+      for (const v of values) if (LABEL_CODES.has(v)) labels.add(v);
     } else if (cond.field === 'branch' && cond.op === 'eq') {
       filters.branch_id = values[0];
     } else if (cond.field === 'session_date' && cond.op === 'from') {
@@ -100,6 +121,7 @@ export function buildSessionFilters(
     }
   }
   if (status.size > 0) filters.status = [...status];
+  if (labels.size > 0) filters.labels = [...labels];
   return filters;
 }
 
