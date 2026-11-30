@@ -93,22 +93,24 @@ test('GV-11: mở lớp của mình thấy đủ các khối theo canvas với d
   await loginStaff(page, 'gv.cs5');
   await expect(page).toHaveURL(/\/gv$/);
   await page.goto(`/gv/lop/${myClass}`);
-  for (const name of ['Thông tin lớp', 'Lịch sử buổi', 'BTVN gần đây', 'Yêu cầu bổ trợ'])
+  for (const name of ['Thông tin lớp', 'Buổi học', 'Điểm TB nhận xét cả lớp', 'Yêu cầu của lớp'])
     await expect(page.getByRole('heading', { level: 2, name })).toBeVisible();
   await expect(page.getByText(/T2 18:00–19:30/).first()).toBeVisible();
-  await expect(page.getByRole('list', { name: 'Số liệu lớp' }).getByRole('button')).toHaveCount(2);
-  await expect(page.getByText(/Buổi 901/).first()).toBeVisible();
-  await expect(page.getByText(/Buổi 902/).first()).toBeVisible();
-  // C-27-27: buổi chưa tới giờ nằm trong mục «Sắp tới» thu gọn, nhãn «Sắp diễn ra».
-  await expect(page.getByText(/Buổi 904/)).toBeHidden();
-  await page.getByText('Sắp tới · 1 buổi').click();
-  await expect(page.getByText(/Buổi 904/)).toBeVisible();
-  await expect(page.getByText('Sắp diễn ra')).toBeVisible();
-  await expect(page.getByText('Làm bài 1 đến 5 trang 10')).toBeVisible();
-  // Yêu cầu bổ trợ: nút Tạo ticket đưa sang biểu mẫu ticket giáo viên (GV-14).
-  await expect(page.getByRole('link', { name: 'Tạo ticket' })).toHaveAttribute(
+  // Thẻ «Yêu cầu» chỉ có khi phân hệ Chăm sóc bật, nên kiểm từng thẻ theo tên thay vì đếm.
+  for (const name of [/Học sinh ·/, /BTVN ·/, /Nhận xét ·/])
+    await expect(
+      page.getByRole('list', { name: 'Số liệu lớp' }).getByRole('button', { name }),
+    ).toBeVisible();
+  // Buổi học: buổi hôm qua nằm ở «Đã qua», buổi tuần sau ở «Sắp tới»; mỗi dòng mở màn buổi.
+  await expect(page.getByRole('link', { name: /Buổi 901 ·/ })).toHaveAttribute(
     'href',
-    '/gv/ho-tro/tao',
+    `/gv/buoi/${seed.chot}`,
+  );
+  await expect(page.getByRole('link', { name: /Buổi 902 ·/ })).toBeVisible();
+  await expect(page.getByRole('link', { name: /Buổi 904 ·/ })).toBeVisible();
+  await expect(page.getByRole('link', { name: 'Xem tất cả trong Lịch dạy' })).toHaveAttribute(
+    'href',
+    '/gv/lich',
   );
   await expectAccessible(page);
   // Tab Học sinh: dữ liệu giả không xếp học sinh vào lớp (chỉ có dòng điểm danh), nên trống và báo rõ; tab nằm trên địa chỉ.
@@ -124,6 +126,19 @@ test('GV-11: mở lớp của mình thấy đủ các khối theo canvas với d
     page.getByRole('heading', { level: 2, name: 'Học sinh', exact: true }),
   ).toBeVisible();
   await expect(page.getByText('Lớp chưa có học sinh')).toBeVisible();
+  await expectAccessible(page);
+  // Tab Nhận xét: tab nằm trên địa chỉ; dữ liệu giả không xếp học sinh vào lớp nên danh sách trống.
+  await page.getByRole('tab', { name: 'Nhận xét', exact: true }).click();
+  await expect(page).toHaveURL(/\?tab=nhan-xet$/);
+  await expect(
+    page.getByRole('heading', { level: 2, name: 'Điểm TB nhận xét cả lớp' }),
+  ).toBeVisible();
+  await expect(page.getByText('Lớp chưa có học sinh')).toBeVisible();
+  await expectAccessible(page);
+  // Tab Yêu cầu: tab nằm trên địa chỉ; nút tạo điền sẵn lớp hoặc báo phân hệ chưa bật.
+  await page.getByRole('tab', { name: 'Yêu cầu', exact: true }).click();
+  await expect(page).toHaveURL(/\?tab=yeu-cau$/);
+  await expect(page.getByRole('heading', { level: 2, name: 'Yêu cầu của lớp' })).toBeVisible();
   await expectAccessible(page);
 });
 

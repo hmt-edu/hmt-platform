@@ -1,0 +1,79 @@
+// GV2-05 Chi tiết lớp, tab «Yêu cầu» (ảnh điện thoại GV2-05_dt_tab_yeu_cau): yêu cầu gắn với lớp này và nút Tạo yêu cầu điền sẵn lớp.
+// Máy chủ quyết quyền, cờ phân hệ và phạm vi (app.teacher_class_tickets, R-CS-10); chỉ người tạo, người được giao mở được chi tiết (R-GV-25).
+// Danh sách chưa có ngày cập nhật nên hiện ngày tạo.
+import { Link } from 'react-router';
+import { errorOf } from '../../lib/db';
+import { formatDate } from '../../lib/format';
+import { Button, ButtonLink } from '../../ui/Button';
+import { Tag } from '../../ui/Data';
+import { Alert, Spinner, StateView } from '../../ui/Feedback';
+import { statusName } from './ticketLogic';
+import { useClassTickets } from './useClassTickets';
+
+export function ClassRequestsTab({ classId }: { classId: string }) {
+  const query = useClassTickets(classId);
+  const create = <ButtonLink to={`/gv/ho-tro/tao?class_id=${classId}`}>Tạo yêu cầu</ButtonLink>;
+  return (
+    <section aria-labelledby="gv11-yc" className="flex max-w-xl flex-col gap-2">
+      <h2 id="gv11-yc" className="text-h4">
+        Yêu cầu của lớp
+      </h2>
+      {query.isPending ? (
+        <Spinner />
+      ) : query.isError ? (
+        errorOf(query.error).code === 'HMT_TINH_NANG_TAT' ? (
+          <StateView kind="forbidden" title="Phân hệ chưa bật" headingLevel={2}>
+            {errorOf(query.error).message}
+          </StateView>
+        ) : (
+          <div className="flex flex-col gap-2">
+            <Alert tone="danger">{errorOf(query.error).message}</Alert>
+            <div>
+              <Button onClick={() => void query.refetch()}>Thử lại</Button>
+            </div>
+          </div>
+        )
+      ) : (
+        <>
+          {query.data.rows.length === 0 ? (
+            <p className="text-body text-fg-muted">Lớp chưa có yêu cầu nào.</p>
+          ) : (
+            <ul className="flex flex-col gap-2">
+              {query.data.rows.map((r) => (
+                <li
+                  key={r.id}
+                  className="flex flex-col gap-1 rounded-control border border-border bg-surface p-3"
+                >
+                  {r.can_open ? (
+                    <Link
+                      to={`/gv/ho-tro/${r.id}`}
+                      className="focus-ring tap font-semibold text-link underline-offset-2 hover:underline"
+                    >
+                      {r.title}
+                    </Link>
+                  ) : (
+                    <p className="font-semibold">{r.title}</p>
+                  )}
+                  <p className="flex flex-wrap items-center gap-2 text-caption text-fg-muted">
+                    <Tag tone="neutral">{statusName(r.status_code)}</Tag>
+                    {r.code} · Tạo {formatDate(r.created_at)}
+                  </p>
+                </li>
+              ))}
+            </ul>
+          )}
+          {query.data.total > query.data.rows.length && (
+            <p className="text-caption text-fg-muted">
+              Hiện {query.data.rows.length} trên {query.data.total} yêu cầu. Xem đủ ở{' '}
+              <Link to="/gv/ho-tro" className="text-link underline">
+                Hỗ trợ
+              </Link>
+              .
+            </p>
+          )}
+          <div>{create}</div>
+        </>
+      )}
+    </section>
+  );
+}

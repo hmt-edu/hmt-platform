@@ -1,12 +1,15 @@
 // GV2-05 Chi tiết lớp, đầu trang (ảnh điện thoại GV2-05_dt_chi_tiet_lop): thẻ tên lớp, các thẻ số bấm được, khối «Thông tin lớp».
 // Số do máy chủ tính (app.teacher_class_overview, app.teacher_class_student_stats). Số buổi đếm buổi Done, cùng cách với Danh sách lớp.
-// Chưa có nhãn trạng thái lớp và ngày khai giảng của khung: hàm tổng quan lớp chưa trả hai trường này.
+// Nhãn trạng thái lớp và ngày khai giảng đến từ migration 766.
 import { Link } from 'react-router';
+import { formatDate } from '../../lib/format';
 import { Tag } from '../../ui/Data';
 import { classFacts, type ClassOverview } from './classOverviewLogic';
-import { classTitle, progressText, slotLines } from './classesLogic';
-import { percentText } from './classStudentsLogic';
+import { classTitle, progressText, slotLines, stateTag } from './classesLogic';
+import { percentText, pointText } from './classStudentsLogic';
+import { filterCount } from './ticketLogic';
 import { useClassStudentStats } from './useClassStudentStats';
+import { useClassTickets } from './useClassTickets';
 
 const TILE =
   'focus-ring tap flex min-h-11 w-40 shrink-0 flex-col items-start gap-1 rounded-control border border-border bg-surface p-3 text-left sm:w-44';
@@ -25,11 +28,14 @@ export function ClassHeader({
   onOpenTab,
 }: {
   overview: ClassOverview;
-  onOpenTab: (tab: 'hoc-sinh' | 'btvn') => void;
+  onOpenTab: (tab: 'hoc-sinh' | 'btvn' | 'nhan-xet' | 'yeu-cau') => void;
 }) {
   const stats = useClassStudentStats(o.class.id);
   const whole = stats.data?.class;
+  // Phân hệ chưa bật hoặc lỗi thì không hiện thẻ số Yêu cầu; tab «Yêu cầu» báo rõ lý do.
+  const tickets = useClassTickets(o.class.id).data;
   const facts = classFacts(o);
+  const state = o.class.state ? stateTag(o.class.state) : null;
   const sessions = progressText({
     done_sessions: o.sessions.filter((s) => s.status_code === 'DONE').length,
     total_sessions: o.class.total_sessions,
@@ -39,7 +45,12 @@ export function ClassHeader({
     <div className="flex flex-col gap-3">
       <div className="flex flex-col gap-2 rounded-control border border-border bg-surface p-4">
         <h1 className="text-h2">{classTitle(o.class) || o.class.code}</h1>
-        <div>
+        <div className="flex flex-wrap gap-2">
+          {state && (
+            <Tag tone={state.tone} {...(state.icon ? { icon: state.icon } : {})}>
+              {state.label}
+            </Tag>
+          )}
           <Tag>Buổi {sessions}</Tag>
         </div>
         <p className="text-body text-fg-muted">
@@ -78,6 +89,24 @@ export function ClassHeader({
             />
           </button>
         </li>
+        <li className="flex">
+          <button type="button" className={TILE} onClick={() => onOpenTab('nhan-xet')}>
+            <TileText
+              value={pointText(whole?.review_avg ?? null)}
+              label="Nhận xét · Điểm nhận xét TB"
+            />
+          </button>
+        </li>
+        {tickets && (
+          <li className="flex">
+            <button type="button" className={TILE} onClick={() => onOpenTab('yeu-cau')}>
+              <TileText
+                value={String(filterCount('DANG_MO', tickets.status_counts))}
+                label="Yêu cầu · Đang mở"
+              />
+            </button>
+          </li>
+        )}
       </ul>
     </div>
   );
@@ -89,6 +118,7 @@ export function ClassInfo({ overview: o }: { overview: ClassOverview }) {
     ['Giáo trình', o.class.curriculum_ref],
     ['Lịch cố định', slotLines(o).join(' · ') || 'Lớp chưa có lịch học cố định.'],
     ['Phòng', [facts.rooms, o.class.branch_name].filter(Boolean).join(' · ')],
+    ['Khai giảng', o.class.start_date ? formatDate(o.class.start_date) : null],
     ['Giáo viên', facts.teachers],
     ['Trợ giảng', facts.assistants],
   ];

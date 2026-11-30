@@ -26,7 +26,7 @@ checked: 2026-11-24
 - «Tính chất» do hệ thống tự gán theo nhóm con, bạn không chọn.
 
 ## Các bước
-1. Mở «Lớp», chọn lớp, kéo xuống mục «Yêu cầu bổ trợ» rồi bấm «Tạo ticket».
+1. Mở «Lớp», chọn lớp, bấm thẻ «Yêu cầu» rồi bấm «Tạo yêu cầu».
    [ẢNH: GV11/01]
 2. Chọn «Nhóm», «Nhóm con», «Lớp» (và «Lớp trước» nếu có), nhập «Tiêu đề» và «Mô tả» (hai ô có dấu sao là bắt buộc).
    [ẢNH: GV11/02]
