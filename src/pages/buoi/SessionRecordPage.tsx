@@ -30,7 +30,13 @@ import type { StageStep } from '../../ui/Stage';
 import { useToast } from '../../ui/toastContext';
 import { sessionTone } from './sessionConfig';
 import { reviewSmartItem } from './reviewSmart';
-import { classReportText, studentSlipsLabel, studentSlipsText } from './classReportSection';
+import {
+  classReportNote,
+  classReportText,
+  slipsOverdue,
+  studentSlipsLabel,
+  studentSlipsText,
+} from './classReportSection';
 import { useReviewSheet } from '../gv/useReview';
 import { EXCLUDED_LABEL, classLabel, doneModeLabel, sessionNoLabel } from './sessionLogic';
 import {
@@ -246,14 +252,17 @@ export function SessionRecordPage() {
             onOpen: () => undefined,
           },
           ...reviewSmartItem(reviewSheet.data, () => openFrom(`/crm/buoi-hoc/${s.id}/nhan-xet`)),
-          // GV2-08: «Phiếu từng em x/y» (trung tính); mở tab Nhận xét, nơi xem phiếu từng em.
-          ...(slipsLabel && s.status_code === 'DONE'
+          // GV2-08: «Phiếu từng em x/y» ở Đã chốt và Done, dòng phụ «Báo cáo lớp: …»; trung tính, chỉ đổi màu khi quá hạn.
+          // Mở tab Nhận xét, nơi xem phiếu từng em.
+          ...(slipsLabel && (s.status_code === 'DA_CHOT' || s.status_code === 'DONE')
             ? [
                 {
                   key: 'phieu',
                   label: slipsLabel,
                   icon: 'download' as const,
                   count: progress?.exported_done ?? 0,
+                  note: classReportNote(progress) ?? undefined,
+                  tone: slipsOverdue(progress, new Date()) ? ('danger' as const) : undefined,
                   onOpen: () => setTab('review'),
                 },
               ]
@@ -335,8 +344,8 @@ export function SessionRecordPage() {
                 value={progress?.class_report_exported_by_name ?? '—'}
               />
               <p className="text-caption text-fg-muted">
-                Hệ thống ghi tên người xuất. CSKH không sửa nhận xét: cần sửa thì gửi ticket cho
-                giáo viên.
+                CSKH xuất thay được, hệ thống ghi tên người xuất. CSKH không sửa nhận xét: cần sửa
+                thì gửi ticket cho giáo viên.
               </p>
             </DetailSection>
           )}

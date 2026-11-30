@@ -22,6 +22,23 @@ export function studentSlipsText(p: SessionProgress | null | undefined): string 
   return `${p.exported_done}/${p.exported_total} đã xuất`;
 }
 
+/** Dòng phụ của nút «Phiếu từng em» (khung GV2-08): «Báo cáo lớp: chưa xuất · hạn 01/12 09:15» hoặc «Báo cáo lớp: đã xuất 30/11 22:10». */
+export function classReportNote(p: SessionProgress | null | undefined): string | null {
+  if (!p || !('class_report_exported_at' in p)) return null;
+  if (p.class_report_exported_at)
+    return `Báo cáo lớp: đã xuất ${shortDateTime(p.class_report_exported_at)}`;
+  return p.class_report_due_at
+    ? `Báo cáo lớp: chưa xuất · hạn ${shortDateTime(p.class_report_due_at)}`
+    : 'Báo cáo lớp: chưa xuất';
+}
+
+/** Quá hạn (GHI_CHU v9 mục 5: nút trung tính, chỉ đổi màu khi quá hạn): đã qua hạn xuất mà báo cáo lớp chưa xuất hoặc còn phiếu chưa xuất. */
+export function slipsOverdue(p: SessionProgress | null | undefined, now: Date): boolean {
+  if (!p?.class_report_due_at || new Date(p.class_report_due_at) >= now) return false;
+  const slipsLeft = (p.exported_done ?? 0) < (p.exported_total ?? 0);
+  return !p.class_report_exported_at || slipsLeft;
+}
+
 /** Nhãn nút liên kết: «Phiếu từng em 0/8». */
 export function studentSlipsLabel(p: SessionProgress | null | undefined): string | null {
   if (!p || p.exported_done === undefined || p.exported_total === undefined) return null;
