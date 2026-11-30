@@ -235,6 +235,11 @@ export function TeacherSchedulePage() {
               {week.map((d) => {
                 const list = byMonthDay[d] ?? [];
                 const dim = !inMonth(d, month);
+                const openWeek = () => {
+                  setMonday(mondayOf(d));
+                  setPicked(d);
+                  setCalendar('tuan');
+                };
                 return (
                   <div
                     role="gridcell"
@@ -250,11 +255,7 @@ export function TeacherSchedulePage() {
                       type="button"
                       className="self-start font-semibold text-link hover:underline"
                       aria-label={`Xem tuần của ngày ${d.slice(8, 10)}`}
-                      onClick={() => {
-                        setMonday(mondayOf(d));
-                        setPicked(d);
-                        setCalendar('tuan');
-                      }}
+                      onClick={openWeek}
                     >
                       {d.slice(8, 10)}
                     </button>
@@ -268,7 +269,13 @@ export function TeacherSchedulePage() {
                       </Link>
                     ))}
                     {list.length > MONTH_CELL_MAX && (
-                      <span className="text-fg-muted">+{list.length - MONTH_CELL_MAX} buổi</span>
+                      <button
+                        type="button"
+                        className="tap self-start text-link hover:underline"
+                        onClick={openWeek}
+                      >
+                        +{list.length - MONTH_CELL_MAX} buổi
+                      </button>
                     )}
                   </div>
                 );
