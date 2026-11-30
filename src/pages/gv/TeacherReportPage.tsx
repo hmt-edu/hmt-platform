@@ -1,5 +1,6 @@
 // GV2-07 Báo cáo của tôi (cổng giáo viên, chỉ đọc; thay GV-16 Giờ dạy của tôi): năm tab Giờ dạy, Đúng hạn, Lớp học, Học sinh, Xuất báo cáo
-// theo canvas GV2 v7. Lọc tháng và lớp; dữ liệu từ app.teacher_report_summary, _classes, _sessions (migration 738) và _students (739).
+// theo canvas GV2 v7. Lọc tháng và lớp; dữ liệu từ app.teacher_report_summary, _classes, _sessions (migration 738) và _students (739);
+// thẻ «Lớp cần chú ý» ở tab Lớp học từ app.teacher_report_content_attention (769).
 // Chỉ buổi của chính mình (giáo viên hoặc trợ giảng), máy chủ kiểm quyền và tính mọi số.
 import { useInfiniteQuery, useQuery } from '@tanstack/react-query';
 import { useState } from 'react';
@@ -12,6 +13,8 @@ import { Select, Tabs } from '../../ui/Overlays';
 import { downloadText } from '../lead/csv';
 import { dataAsOfText, reportCsv, reportFileName } from './reportExport';
 import { asExtras } from './reportExtrasLogic';
+import { asClassAttention } from './reportAttentionLogic';
+import type { AttentionState } from './reportExtras';
 import { monthTitle, shiftMonth } from './hoursLogic';
 import { GvForbidden } from './GvForbidden';
 import { isForbidden } from './forbidden';
@@ -67,6 +70,21 @@ export function TeacherReportPage() {
     retry: false,
   });
   const extras = extrasQuery.isSuccess ? asExtras(extrasQuery.data) : undefined;
+  // Thẻ «Lớp cần chú ý» (migration 769, B-30-36): chỉ tải ở tab Lớp học; lỗi thì báo ngay trong ô kèm «Thử lại», phần còn lại giữ nguyên.
+  const attentionQuery = useQuery({
+    queryKey: ['gv-report-attention', filters],
+    queryFn: () => rpc<unknown>(supabase, 'teacher_report_content_attention', filters),
+    enabled: tab === 'lop-hoc',
+    retry: false,
+  });
+  const attentionData = attentionQuery.isSuccess
+    ? asClassAttention(attentionQuery.data)
+    : undefined;
+  const attention: AttentionState = attentionData
+    ? { status: 'ok', data: attentionData }
+    : attentionQuery.isFetching || attentionQuery.isPending
+      ? { status: 'loading' }
+      : { status: 'error', onRetry: () => void attentionQuery.refetch() };
   const needSessions = tab === 'dung-han' || tab === 'xuat-bao-cao';
   const sessions = useInfiniteQuery({
     queryKey: ['gv-report-sessions', filters],
@@ -249,7 +267,7 @@ export function TeacherReportPage() {
           <OnTimeTab summary={s} sessions={sessionRows} more={more} extras={extras} />
         );
       case 'lop-hoc':
-        return <ClassesTab classes={c} extras={extras} />;
+        return <ClassesTab classes={c} extras={extras} attention={attention} />;
       case 'hoc-sinh':
         return students.data ? (
           <StudentsTab students={students.data.rows} total={students.data.total} extras={extras} />

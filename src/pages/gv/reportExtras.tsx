@@ -1,11 +1,17 @@
 // GV2-07 Báo cáo: các ô bổ sung của khung. Gọi riêng: máy chủ chưa có hàm hoặc hàm lỗi thì các ô này ẩn,
 // phần còn lại của Báo cáo giữ nguyên.
 import type { ReactNode } from 'react';
+import { Button } from '../../ui/Button';
 import { Tag } from '../../ui/Data';
 import { trendTag } from './classStudentsLogic';
 import { hoursText } from './hoursLogic';
 import { pctText, scoreText } from './reportLogic';
 import type { ReportExtras } from './reportExtrasLogic';
+import {
+  attentionReasonText,
+  attentionRuleText,
+  type ClassAttention,
+} from './reportAttentionLogic';
 
 const weekText = (key: string) => `Tuần ${key.slice(8, 10)}/${key.slice(5, 7)}`; // allow-number: cắt chuỗi yyyy-mm-dd
 
@@ -45,7 +51,13 @@ function OverviewTile({ label, value, note }: { label: string; value: string; no
   );
 }
 
-export function ClassesOverview({ overview }: { overview: ReportExtras['classes_overview'] }) {
+export function ClassesOverview({
+  overview,
+  children,
+}: {
+  overview: ReportExtras['classes_overview'];
+  children?: ReactNode;
+}) {
   return (
     <section aria-label="Tóm tắt lớp học" className="grid grid-cols-2 gap-2 md:grid-cols-3">
       <OverviewTile
@@ -59,6 +71,60 @@ export function ClassesOverview({ overview }: { overview: ReportExtras['classes_
         value={scoreText(overview.review_avg)}
         note="Mức 1 đến 5"
       />
+      {children}
+    </section>
+  );
+}
+
+export type AttentionState =
+  | { status: 'loading' }
+  | { status: 'error'; onRetry: () => void }
+  | { status: 'ok'; data: ClassAttention };
+
+/**
+ * Ô «Lớp cần chú ý» (canvas GV2-07_lop_hoc): số lớp, từng lớp kèm lý do, câu ngưỡng. Máy chủ chọn lớp theo tham số QT-09.
+ * Chỉ mã lớp và tỉ lệ của lớp, không có học sinh, tiền, SĐT, phụ huynh (R-GV-13). Laptop và điện thoại cùng chữ.
+ */
+export function AttentionClassesTile({ state }: { state: AttentionState }) {
+  return (
+    <section
+      aria-label="Lớp cần chú ý"
+      className="col-span-2 flex flex-col gap-1 rounded-control border border-border bg-surface p-3 md:col-span-1"
+    >
+      <p className="text-caption text-fg-muted">Lớp cần chú ý</p>
+      {state.status === 'loading' && (
+        <p role="status" className="text-body text-fg-muted">
+          Đang tải…
+        </p>
+      )}
+      {state.status === 'error' && (
+        <>
+          <p className="text-body">Chưa tải được lớp cần chú ý.</p>
+          <div>
+            <Button size="sm" variant="secondary" onClick={state.onRetry}>
+              Thử lại
+            </Button>
+          </div>
+        </>
+      )}
+      {state.status === 'ok' && (
+        <>
+          <p className="text-h3 tabular font-semibold">{state.data.classes.length}</p>
+          {state.data.classes.length === 0 ? (
+            <p className="text-body">Không có lớp nào dưới ngưỡng.</p>
+          ) : (
+            <ul className="flex flex-col gap-1">
+              {state.data.classes.map((c) => (
+                <li key={c.class_id} className="text-body">
+                  <span className="font-medium">{c.class_code}</span>
+                  <span className="text-fg-muted"> · {attentionReasonText(c)}</span>
+                </li>
+              ))}
+            </ul>
+          )}
+          <p className="text-caption text-fg-muted">{attentionRuleText(state.data)}</p>
+        </>
+      )}
     </section>
   );
 }
