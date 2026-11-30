@@ -61,6 +61,19 @@ export type TicketDetail = TicketRow & {
   class_code?: string | null;
   enrollment_code?: string | null;
   related_ticket_code?: string | null;
+  /** Migration 765: phương án nội bộ (null với người chỉ là giáo viên), liên kết cho form sửa, phụ huynh (chỉ nhân viên), ticket liên kết. */
+  solution_plan?: string | null;
+  student_id?: string | null;
+  enrollment_id?: string | null;
+  parent_id?: string | null;
+  parent_code?: string | null;
+  related_ticket?: {
+    id: string;
+    code: string;
+    ticket_type: 'DN' | 'KN' | 'GV';
+    status_code: string;
+    category_name: string | null;
+  } | null;
 };
 
 export type TicketEvent = {
@@ -73,7 +86,8 @@ export type TicketEvent = {
     | 'DOI_MUC_DO'
     | 'GHI_CHU'
     | 'SUA_KHIEU_NAI'
-    | 'NANG_CAP';
+    | 'NANG_CAP'
+    | 'SUA_TICKET';
   from_status: string | null;
   to_status: string | null;
   note: string | null;
