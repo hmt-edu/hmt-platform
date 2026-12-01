@@ -140,6 +140,20 @@ export type OrderLineEdit =
  * Sửa đơn Nháp tại chỗ (anh chốt 06/11, B1): số giờ, hình thức, chính sách chiết khấu, bỏ dòng, điều khoản; kể cả đơn chuyển từ báo giá (nhật ký ghi
  * "Đơn đã sửa so với báo giá", Q-31). Máy chủ tính lại thành tiền, kiểm quyền, công tắc Bán hàng, trạng thái Nháp.
  */
+/** Đặt hoặc bỏ (null) tiền cọc, hạn phần còn lại riêng của đơn Nháp (migration 780). */
+export function setOrderDeposit(
+  supabase: SupabaseClient,
+  id: string,
+  amount: number | null,
+  days: number | null,
+): Promise<void> {
+  return rpc<void>(supabase, 'set_order_deposit', {
+    p_id: id,
+    p_deposit: amount,
+    p_balance_days: days,
+  });
+}
+
 export function editOrder(
   supabase: SupabaseClient,
   id: string,
