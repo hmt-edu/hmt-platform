@@ -46,7 +46,10 @@ const COLUMNS: ColumnDef<ClassListRow>[] = [
     locked: true,
     render: (c) => (
       <div className="py-1">
-        <Link to={classPath(c)} className="font-semibold text-link underline">
+        <Link
+          to={classPath(c)}
+          className="font-semibold text-fg underline-offset-2 hover:underline"
+        >
           {className(c)}
         </Link>
         <div>
@@ -222,7 +225,11 @@ export function TeacherClassesPage() {
 function KanbanClassCard({ row: c }: { row: ClassListRow }) {
   return (
     <div className="flex flex-col gap-1">
-      <Link to={classPath(c)} draggable={false} className="font-semibold text-link underline">
+      <Link
+        to={classPath(c)}
+        draggable={false}
+        className="font-semibold text-fg underline-offset-2 hover:underline"
+      >
         {className(c)}
       </Link>
       <Code>{c.class_code}</Code>

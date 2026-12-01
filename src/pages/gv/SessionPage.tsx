@@ -39,6 +39,7 @@ import { SessionSetupSection } from './SessionSetupSection';
 import { attendanceSheetQuery, usePrefetchSessionSheets } from './sessionSheets';
 import { buildSteps } from './sessionSteps';
 import { gradingNextStep } from './sessionNextStep';
+import { sessionMainAction } from './sessionMainAction';
 import { CHON_NHOM } from './chonNhom';
 import { SessionStudentTable } from './SessionStudentTable';
 import { EditTicketDialog, OpsReportDialog } from './SessionTicketDialogs';
@@ -263,6 +264,13 @@ function SessionView({ overview, reload }: { overview: SessionOverview; reload: 
     link?.focus();
   }
 
+  // B4: mỗi lúc chỉ một nút cam chính trên màn (nút Lưu ở thanh dưới chỉ bấm được khi có thay đổi).
+  const mainAction = sessionMainAction({
+    unsaved: dirty || gridDirty,
+    opsReport: needsOpsReport(overview, now),
+    nextIsPrimary: Boolean(next.button?.primary),
+    canExport: Boolean(listed) && done,
+  });
   const students = listed && (
     <section aria-labelledby="gv2-students" className="rounded-lg border border-border bg-surface">
       <div className="flex flex-wrap items-center gap-2 border-b border-border px-4 py-3">
@@ -365,7 +373,7 @@ function SessionView({ overview, reload }: { overview: SessionOverview; reload: 
         {next.button && (
           <ButtonLink
             to={stepPathOf(id, 'grading')}
-            variant={next.button.primary ? 'primary' : 'secondary'}
+            variant={mainAction === 'next' ? 'primary' : 'secondary'}
             className="max-lg:min-h-11 max-lg:grow"
           >
             {next.button.label}
@@ -382,13 +390,19 @@ function SessionView({ overview, reload }: { overview: SessionOverview; reload: 
         <Header overview={overview} />
         <div className="flex flex-wrap items-center gap-2">
           {/* R-GV-22: báo cáo lớp (ảnh dài, PDF) cho buổi Đã chốt hoặc Done; hàm ghi cờ tự chặn buổi chưa tới giờ. */}
-          {listed && <ClassReportExport sessionId={id} primary={done} disabled={dirty} />}
+          {listed && (
+            <ClassReportExport sessionId={id} primary={mainAction === 'export'} disabled={dirty} />
+          )}
           {/* R-GV-19: Done tay là nút phụ, chỉ hiện sau giờ kết thúc. */}
           {overview.status_code === 'DA_CHOT' && hasEnded(overview, now) && (
             <Button onClick={() => setCompleting(true)}>Kiểm và hoàn tất</Button>
           )}
           {needsOpsReport(overview, now) && (
-            <Button variant="primary" icon="headset" onClick={() => setReportingOps(true)}>
+            <Button
+              variant={mainAction === 'ops' ? 'primary' : 'secondary'}
+              icon="headset"
+              onClick={() => setReportingOps(true)}
+            >
               Báo vận hành
             </Button>
           )}
@@ -441,7 +455,7 @@ function SessionView({ overview, reload }: { overview: SessionOverview; reload: 
             {gridDirty ? 'Chưa lưu' : 'Bấm Lưu mới ghi. Không tự lưu.'}
           </span>
           <Button
-            variant="primary"
+            variant={gridDirty ? 'primary' : 'secondary'}
             loading={saveReview.isPending}
             disabled={!gridDirty}
             onClick={saveGrid}
@@ -455,7 +469,12 @@ function SessionView({ overview, reload }: { overview: SessionOverview; reload: 
           <span className="text-caption text-fg-muted">
             {dirty ? 'Chưa lưu' : 'Bấm Lưu mới ghi. Không tự lưu.'}
           </span>
-          <Button variant="primary" loading={saving} disabled={!dirty} onClick={() => void save()}>
+          <Button
+            variant={dirty ? 'primary' : 'secondary'}
+            loading={saving}
+            disabled={!dirty}
+            onClick={() => void save()}
+          >
             Lưu
           </Button>
         </StickyActionBar>
