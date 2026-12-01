@@ -118,6 +118,8 @@ Luật: R-GD-05 (hàng chờ CHỈ ghi danh Chờ xếp lớp), R-GD-04 (sổ gi
 
 Migration 778 (R-GD-06): `create_order_from_opportunity` và `edit_order` (phần tử `add`) kiểm ngày vào lớp như `set_order_line_class` (`assert_enrol_start_date`). `enrollment_matching_classes` trả trong `upcoming` ít nhất 8 buổi sắp tới và đủ mọi buổi trong một tháng.
 
+Migration 781 (R-GD-06): cờ «Lệch lịch» lưu sẵn ở `enrollment_class` (`schedule_off_at`, `schedule_off_reason`, `schedule_off_resolved_at`, `schedule_off_resolve_kind`). Đặt khi lớp có buổi hiệu lực nhưng ngày vào lớp không còn buổi nào và em chưa vào buổi nào; tính bằng constraint trigger hoãn trên `class_session` (một lớp mỗi lần). Gỡ: ngày vào lớp lại có buổi (`TU_HET`), vận hành `reselect_enrollment_start` (`DOI_NGAY`), em đã vào buổi (`DA_HOC`), vận hành `confirm_schedule_off` kèm ghi chú (`VAN_HANH_XAC_NHAN`). Không tự đổi ngày vào lớp, không đụng tiền, buổi, giờ.
+
 Chưa làm ở cụm này: Điều chỉnh giờ (GD-05), Tạo ticket (CS-04), ghi chú và hoạt động của ghi danh, hồ sơ học sinh; cột Phiếu thu, Khoản tiền của sổ giờ (sổ giờ chưa lưu liên kết tới phiếu thu).
 
 ## GV: dữ liệu đọc cho cổng Giáo viên, nội dung buổi (migration 107)
