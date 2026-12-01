@@ -226,8 +226,7 @@ function TestView({ record }: { record: TestRecord }) {
     !!record.result_note ||
     !!record.suggested_level ||
     !!record.suggested_framework;
-  const readyToComplete =
-    record.grader_id !== null && record.score !== null && !!record.result_note;
+  const readyToComplete = record.score !== null;
 
   const roomText = record.room_name
     ? [
@@ -302,11 +301,7 @@ function TestView({ record }: { record: TestRecord }) {
                 variant="primary"
                 loading={busy}
                 disabled={!readyToComplete}
-                title={
-                  readyToComplete
-                    ? undefined
-                    : 'Cần giáo viên chấm, điểm và nhận xét trước khi Hoàn thành'
-                }
+                title={readyToComplete ? undefined : 'Cần có điểm trước khi Hoàn thành'}
                 onClick={() =>
                   void run(() => completeTest(supabase, record.id), 'Đã hoàn thành phiếu.')
                 }
