@@ -82,6 +82,9 @@ begin
   perform app.transition_class((v ->> 'id')::uuid, 'DA_XAC_NHAN');
   perform app.transition_class((v ->> 'id')::uuid, 'DA_DUYET');
 end $$;
+-- Cấp quyền SAU khi tạo c, mon, mkclass: các ca dưới chạy bằng vai authenticated.
+grant execute on function pg_temp.c(text), pg_temp.mon(), pg_temp.mkclass(text, integer) to public;
+
 -- ---------- Dựng đơn ----------
 set local role authenticated;
 select pg_temp.claims(pg_temp.uid('bm1'), 'aal1');
@@ -121,12 +124,13 @@ create temp table up as
          jsonb_array_elements(c.value -> 'upcoming') u
    where (c.value ->> 'id')::uuid = pg_temp.c('n');
 grant select on up to authenticated;
-create function pg_temp.expected() returns bigint language sql stable security definer as $$
+-- Tạo bằng quyền chủ (như pg_temp.pkg) để đếm đủ buổi, không phụ thuộc quyền đọc của người đang giả.
+select pg_temp.sudo($sql$create function pg_temp.expected() returns bigint language sql stable security definer as $f$
   select count(*) from (select s.session_date, row_number() over (order by s.session_date, s.start_time) as rn
       from app.class_session s where s.class_id = pg_temp.c('n') and s.status_code in ('NHAP', 'DA_CHOT')
        and s.session_date >= (now() at time zone 'Asia/Ho_Chi_Minh')::date) x
-   where x.rn <= 8 or x.session_date <= ((now() at time zone 'Asia/Ho_Chi_Minh')::date + interval '1 month')::date $$;
-grant execute on function pg_temp.expected() to public;
+   where x.rn <= 8 or x.session_date <= ((now() at time zone 'Asia/Ho_Chi_Minh')::date + interval '1 month')::date $f$$sql$);
+select pg_temp.sudo($$grant execute on function pg_temp.expected() to public$$);
 select is((select count(*) from up), pg_temp.expected(), 'Lịch buổi sắp tới: ít nhất 8 buổi và đủ mọi buổi trong một tháng');
 select cmp_ok((select count(*) from up), '>', 8::bigint, 'Lớp học dày: trả nhiều hơn 8 buổi');
 select cmp_ok((select count(*) from up), '<', 40::bigint, 'Không trả cả khoá');
