@@ -47,6 +47,7 @@ import type { OrderInstallment, OrderLine, OrderRecord } from './orderTypes';
 import {
   cancelOrder,
   editOrder,
+  setOrderDeposit,
   submitOrder,
   useOrder,
   useOrderEditOptions,
@@ -72,6 +73,18 @@ import {
   lineError,
 } from './orderEdit';
 import { ApproveOrderDialog, RejectOrderDialog } from './OrderApproveDialogs';
+import { DepositFields } from './DepositFields';
+import {
+  NO_PICK,
+  currentDeposit,
+  depositAmountError,
+  depositDaysError,
+  depositTermOf,
+  isEmptyPick,
+  pickOf,
+  samePick,
+  type DepositPick,
+} from './orderDeposit';
 import { giftValueText } from '../bao-gia/quoteRecord';
 import {
   capPercentText,
@@ -182,7 +195,8 @@ function OrderView({ record }: { record: OrderRecord }) {
   const [classSaveError, setClassSaveError] = useState<string | null>(null);
   const [draft, setDraft] = useState<OrderDraft | null>(null);
   const [confirmUnedited, setConfirmUnedited] = useState(false);
-  const editOptions = useOrderEditOptions(editing);
+  // Đọc cả khi xem: cần biết điều khoản của đơn có phải loại cọc để hiện tiền cọc, hạn phần còn lại.
+  const editOptions = useOrderEditOptions(true);
   const cap = useIntSetting('discount_total_cap_percent');
   const depositMin = useIntSetting('deposit_min_amount'); // tiền cọc tối thiểu để sinh ghi danh (R-GD-01)
   const paymentQuery = useOrderPayment(record.status_code === 'DA_DUYET' ? record.id : undefined);
@@ -306,6 +320,22 @@ function OrderView({ record }: { record: OrderRecord }) {
   );
   const initialTermId =
     (editOptions.data?.terms ?? []).find((t) => t.name === record.payment_term_name)?.id ?? '';
+  // Tiền cọc, hạn phần còn lại riêng (migration 780). pickDraft null = chưa đụng tới ô nào.
+  const terms = editOptions.data?.terms ?? [];
+  const shownTermId = editing && draft ? draft.termId : initialTermId;
+  const depositTerm = depositTermOf(terms, shownTermId);
+  const initialPick = pickOf(record.installments, depositTermOf(terms, initialTermId));
+  const [pickDraft, setPickDraft] = useState<DepositPick | null>(null);
+  const basePick = shownTermId === initialTermId ? initialPick : NO_PICK;
+  const pick = depositTerm ? (pickDraft ?? basePick) : NO_PICK;
+  const depositInvalid =
+    depositTerm !== null &&
+    (depositAmountError(pick.amount, depositMin) !== null ||
+      depositDaysError(pick.days, depositTerm) !== null);
+  const depositChanged = editing && !samePick(pick, basePick);
+  const shownDeposit = depositTermOf(terms, initialTermId)
+    ? currentDeposit(record.installments)
+    : null;
   const todayKey = vnDayBounds().dateKey; // Ngày hôm nay theo giờ Việt Nam (R-HT-07), không theo UTC hay múi giờ máy
   const edited = editedSinceRejection(record);
 
@@ -315,6 +345,7 @@ function OrderView({ record }: { record: OrderRecord }) {
     // Dải đỏ «Chưa trình được» là lỗi của lần trình trước; sửa đơn là để khắc phục nó nên bỏ dải khi bắt đầu sửa (T2-04).
     setSubmitError(null);
     setDraft(draftOf(record, initialTermId, fixedPolicyIds));
+    setPickDraft(null);
     setEditing(true);
     setTab('lines');
   }
@@ -379,11 +410,14 @@ function OrderView({ record }: { record: OrderRecord }) {
     (Object.values(draft.lines).some((l) => lineError(l) !== null) ||
       draft.added.some((a) => addedError(a) !== null) ||
       limitBlocked ||
+      depositInvalid ||
       allRemoved(draft));
   const classesChanged = Object.keys(pendingClasses).length > 0;
   const dirty =
     draft !== null &&
-    (hasChanges(record.lines, draft, initialTermId, fixedPolicyIds) || classesChanged);
+    (hasChanges(record.lines, draft, initialTermId, fixedPolicyIds) ||
+      classesChanged ||
+      depositChanged);
 
   async function saveEdit() {
     if (!draft || saving || draftInvalid) return;
@@ -393,12 +427,32 @@ function OrderView({ record }: { record: OrderRecord }) {
     try {
       const edits = buildEdits(record.lines, draft, fixedPolicyIds);
       const termChanged = draft.termId !== initialTermId && draft.termId !== '';
-      if (edits.length === 0 && !termChanged && !classesChanged) {
+      // Đổi điều khoản thì máy chủ tự bỏ số riêng cũ.
+      const beforePick = termChanged ? NO_PICK : initialPick;
+      const pickChanged = !samePick(pick, beforePick);
+      if (edits.length === 0 && !termChanged && !classesChanged && !pickChanged) {
         setEditing(false);
         return;
       }
+      // Bỏ số riêng cũ TRƯỚC khi lưu dòng: nếu không, tổng mới thấp hơn cọc cũ sẽ bị máy chủ chặn.
+      const cleared = pickChanged && !isEmptyPick(beforePick);
+      if (cleared) await setOrderDeposit(supabase, record.id, null, null);
       if (edits.length > 0 || termChanged) {
-        await editOrder(supabase, record.id, edits, termChanged ? draft.termId : null);
+        try {
+          await editOrder(supabase, record.id, edits, termChanged ? draft.termId : null);
+        } catch (e) {
+          // Dòng không lưu được thì trả lại số riêng vừa bỏ.
+          if (cleared)
+            await setOrderDeposit(supabase, record.id, beforePick.amount, beforePick.days).catch(
+              () => undefined,
+            );
+          throw e;
+        }
+        linesSaved = true;
+      }
+      if (cleared) linesSaved = true;
+      if (pickChanged && !isEmptyPick(pick)) {
+        await setOrderDeposit(supabase, record.id, pick.amount, pick.days);
         linesSaved = true;
       }
       // Lớp, ngày vào lớp của từng dòng (BH-08) lưu cùng lúc bấm Lưu đơn, sau khi dòng đơn đã lưu.
@@ -967,8 +1021,8 @@ function OrderView({ record }: { record: OrderRecord }) {
             </Notice>
           )}
           {classSaveError && (
-            <Notice tone="danger" title="Đã lưu dòng đơn, chưa lưu được lớp">
-              {classSaveError} Xem lại cột Mã lớp, bấm Sửa đơn để chọn lại.
+            <Notice tone="danger" title="Chưa lưu được hết thay đổi">
+              {classSaveError} Xem lại đơn (lớp, tiền cọc), bấm Sửa đơn để nhập lại phần chưa lưu.
             </Notice>
           )}
           {submitError && (
@@ -1106,7 +1160,10 @@ function OrderView({ record }: { record: OrderRecord }) {
                       label="Kiểu thanh toán"
                       value={draft?.termId ?? ''}
                       placeholder="Chọn điều khoản"
-                      onChange={(v) => setDraft((prev) => (prev ? { ...prev, termId: v } : prev))}
+                      onChange={(v) => {
+                        setPickDraft(null);
+                        setDraft((prev) => (prev ? { ...prev, termId: v } : prev));
+                      }}
                       options={(editOptions.data?.terms ?? []).map((t) => ({
                         value: t.id,
                         label: termLabel(t),
@@ -1115,6 +1172,28 @@ function OrderView({ record }: { record: OrderRecord }) {
                     />
                   }
                 />
+                {editing && depositTerm && (
+                  <DepositFields
+                    term={depositTerm}
+                    value={pick}
+                    min={depositMin}
+                    onChange={setPickDraft}
+                  />
+                )}
+                {!editing && shownDeposit && (
+                  <>
+                    <DetailField
+                      label="Tiền cọc"
+                      mode="view"
+                      value={formatMoney(shownDeposit.amount)}
+                    />
+                    <DetailField
+                      label="Hạn phần còn lại"
+                      mode="view"
+                      value={`${shownDeposit.days} ngày sau khi duyệt`}
+                    />
+                  </>
+                )}
               </dl>
             </div>
           </section>
@@ -1190,6 +1269,7 @@ function OrderView({ record }: { record: OrderRecord }) {
         }}
       />
       <ApproveOrderDialog
+        deposit={shownDeposit}
         record={record}
         open={approveOpen}
         onOpenChange={setApproveOpen}

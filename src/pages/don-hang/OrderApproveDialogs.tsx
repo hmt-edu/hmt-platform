@@ -26,7 +26,17 @@ type Props = {
   onReject?: () => void;
 };
 
-export function ApproveOrderDialog({ record, open, onOpenChange, onDone, onReject }: Props) {
+export function ApproveOrderDialog({
+  record,
+  open,
+  onOpenChange,
+  onDone,
+  onReject,
+  deposit = null,
+}: Props & {
+  /** Đơn điều khoản cọc: người duyệt thấy tiền cọc và hạn phần còn lại (R-TIEN-07). */
+  deposit?: { amount: number; days: number } | null;
+}) {
   const supabase = useDb();
   const catalogs = useLeadCatalogs();
   const cap = useIntSetting('discount_total_cap_percent');
@@ -88,6 +98,14 @@ export function ApproveOrderDialog({ record, open, onOpenChange, onDone, onRejec
           <dd>{`${record.parent_name} (${record.parent_code})`}</dd>
           <dt className="text-fg-muted">Tổng thành tiền</dt>
           <dd className="tabular font-semibold">{formatMoney(record.total_amount)}</dd>
+          {deposit && (
+            <>
+              <dt className="text-fg-muted">Tiền cọc</dt>
+              <dd className="tabular">{formatMoney(deposit.amount)}</dd>
+              <dt className="text-fg-muted">Hạn phần còn lại</dt>
+              <dd>{`${deposit.days} ngày sau khi duyệt`}</dd>
+            </>
+          )}
         </dl>
         {editedNote && (
           <Alert tone="warning" title="Đơn đã sửa so với báo giá.">
