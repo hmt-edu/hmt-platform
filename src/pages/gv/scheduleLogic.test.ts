@@ -209,12 +209,21 @@ describe('thẻ lịch GV2-03', () => {
     expect(debtText({ total: 5, rows: [late] })).toBe('5 buổi còn nợ việc');
   });
 
-  it('lưới giờ nới ra cho đủ buổi sớm và muộn', () => {
-    expect(gridHours([])).toEqual({ first: 9, last: 22 });
+  it('lưới giờ chỉ trải từ buổi sớm nhất tới buổi muộn nhất', () => {
     expect(gridHours([{ start_time: '07:30:00', end_time: '22:15:00' }])).toEqual({
       first: 7,
       last: 23,
     });
+    expect(
+      gridHours([
+        { start_time: '19:45:00', end_time: '21:15:00' },
+        { start_time: '18:00:00', end_time: '19:30:00' },
+      ]),
+    ).toEqual({ first: 18, last: 22 });
+  });
+
+  it('không có buổi nào thì lưới theo khung', () => {
+    expect(gridHours([])).toEqual({ first: 9, last: 22 });
   });
 
   it('buổi trùng giờ chia làn, cụm sau không bị chia theo cụm trước', () => {
