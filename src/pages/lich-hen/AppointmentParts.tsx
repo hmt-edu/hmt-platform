@@ -29,15 +29,22 @@ export function AppointmentButtons({
   row,
   actions,
   size = 'sm',
+  oneLine = false,
 }: {
   row: AppointmentRow;
   actions: RowActions;
   size?: 'sm' | 'md';
+  /** Cột «Thao tác» của bảng (hộp Lịch hẹn của bản ghi): ba nút luôn cùng một hàng, không xuống dòng (anh 22:42, B3). */
+  oneLine?: boolean | undefined;
 }) {
   const busy = actions.busyId === row.id;
   if (row.status === 'CHUA_LAM') {
     return (
-      <div className="flex flex-wrap gap-1.5">
+      <div
+        className={
+          oneLine ? 'flex flex-nowrap gap-1.5 whitespace-nowrap' : 'flex flex-wrap gap-1.5'
+        }
+      >
         {actions.canEdit && (
           <>
             <Button

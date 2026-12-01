@@ -366,12 +366,8 @@ function OpportunityForm({
               Chưa thấy học sinh? Thêm học sinh ở cơ hội. Lớp và ngày vào lớp chọn sau khi tạo đơn.
             </p>
           </section>
+          {/* Bỏ nút «Về cơ hội» cuối form (anh 22:42, B5): quay lại bằng Huỷ trên thanh trên hoặc đường dẫn. */}
           <TermSection termId={termId} onChange={setTermId} />
-          <p>
-            <Button variant="text" onClick={() => openFrom(`/crm/co-hoi/${opportunityId}`)}>
-              Về cơ hội
-            </Button>
-          </p>
         </div>
       </Shell>
       <ConfirmDialog
