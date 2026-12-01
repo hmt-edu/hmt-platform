@@ -119,6 +119,8 @@ export type MissingNotice = {
   text: string;
   /** Em đầu tiên còn thiếu, để nút «Nhảy tới»; null khi chỉ thiếu việc chung của buổi. */
   jumpTo: string | null;
+  /** Còn thiếu nội dung buổi (R-GIO-06), để nút «Nhập nội dung buổi». */
+  needsContent: boolean;
 };
 
 /** Giờ kết thúc buổi (ngày học và giờ theo giờ Việt Nam). */
@@ -141,6 +143,9 @@ export function missingNotice(
   const missing = missingWork(o);
   if (o.status_code !== 'DA_CHOT' || !hasEnded(o, now) || missing.length === 0) return null;
   const jumpTo = o.grading_missing[0] ?? o.homework_missing[0] ?? null;
+  const needsContent = buildSteps(o).some(
+    (step) => step.key === 'content' && (step.state === 'TODO' || step.state === 'DOING'),
+  );
   const list = `Còn thiếu: ${missing.join(', ')}.`;
   const rule = requiresReview === false ? doneWithoutReview(o) : null;
   if (isOverdue(o, now)) {
@@ -153,6 +158,7 @@ export function missingNotice(
       title: `Quá hạn hoàn tất ${late}.`,
       text: `${list} ${then}`,
       jumpTo,
+      needsContent,
     };
   }
   return {
@@ -162,6 +168,7 @@ export function missingNotice(
       ? `${rule.text('Buổi tự hoàn tất')} Hạn ${formatDateTime(o.deadline_at)}.`
       : `Buổi tự hoàn tất khi đủ việc, hạn ${formatDateTime(o.deadline_at)}.`,
     jumpTo,
+    needsContent,
   };
 }
 

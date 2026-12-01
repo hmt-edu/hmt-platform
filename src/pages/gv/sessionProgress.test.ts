@@ -66,6 +66,7 @@ describe('Thẻ tiến độ màn Buổi dạy (GV2-01)', () => {
       title: 'Còn thiếu: nhận xét 2 em.',
       text: 'Buổi tự hoàn tất khi đủ việc, hạn 25/10/2026 05:15.',
       jumpTo: 'A',
+      needsContent: false,
     });
     expect(missingNotice(base, new Date('2026-10-24T23:20:00Z'))).toMatchObject({
       tone: 'danger',
@@ -82,6 +83,13 @@ describe('Thẻ tiến độ màn Buổi dạy (GV2-01)', () => {
     expect(
       missingNotice({ ...base, pending_reason: 'Lý do giả của máy chủ.' }, now, false)?.text,
     ).toMatch(/^Lý do giả của máy chủ\. Hạn /);
+  });
+
+  it('thiếu nội dung buổi thì dải Còn thiếu có nút «Nhập nội dung buổi», cả khi quá hạn', () => {
+    const noContent = { ...base, has_content: false, content_lines: 0, lines: [] };
+    expect(missingNotice(noContent, now)?.needsContent).toBe(true);
+    expect(missingNotice(noContent, new Date('2026-10-24T23:20:00Z'))?.needsContent).toBe(true);
+    expect(missingNotice(base, now)?.needsContent).toBe(false);
   });
 
   it('buổi Nháp: việc đếm theo em chưa mở, không báo thiếu', () => {

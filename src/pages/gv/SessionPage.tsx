@@ -2,7 +2,7 @@
 // Bấm Lưu mới ghi (QĐ-Đ18). Chấm nhận xét và BTVN còn mở màn riêng cho tới khi có ngăn kéo từng em và «Chấm theo cột».
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useRef, useState } from 'react';
-import { useParams } from 'react-router';
+import { useNavigate, useParams } from 'react-router';
 import { useBoolSetting, errorOf, FORBIDDEN_CODE, useDb } from '../../lib/db';
 import { formatDate, formatNumber } from '../../lib/format';
 import { Button, ButtonLink } from '../../ui/Button';
@@ -133,6 +133,7 @@ function SessionView({ overview, reload }: { overview: SessionOverview; reload: 
   const client = useQueryClient();
   const requiresReview = useBoolSetting('session_done_requires_review');
   const id = overview.session_id;
+  const navigate = useNavigate();
   const saveReview = useSaveReview(id);
   const sheet = useQuery({ ...attendanceSheetQuery(supabase, id), refetchOnWindowFocus: false });
   const attendance = useAttendanceDraft(id, sheet.data);
@@ -242,6 +243,17 @@ function SessionView({ overview, reload }: { overview: SessionOverview; reload: 
     const row = first ? rows.current[first.student_id] : null;
     row?.scrollIntoView({ block: 'center' });
     row?.focus();
+  }
+
+  /** Nút «Nhập nội dung buổi» của dải Còn thiếu: đưa tới dòng nội dung đầu; khi chấm theo cột (ẩn Thiết lập chung) thì mở màn nội dung. */
+  function goToContent() {
+    const line = document.querySelector<HTMLInputElement>('#thiet-lap-chung input');
+    if (!line) {
+      void navigate(`/gv/buoi/${id}/noi-dung`);
+      return;
+    }
+    line.scrollIntoView({ block: 'center' });
+    line.focus();
   }
 
   /** Ô «BTVN buổi trước» đưa tới nút chấm ở chân khối Học sinh. */
@@ -401,7 +413,7 @@ function SessionView({ overview, reload }: { overview: SessionOverview; reload: 
           }
         />
       )}
-      {notice && <MissingAlert notice={notice} onJump={jumpTo} />}
+      {notice && <MissingAlert notice={notice} onJump={jumpTo} onContent={goToContent} />}
       {done && (
         <Alert tone="info">
           <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
