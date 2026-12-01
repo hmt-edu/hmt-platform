@@ -189,26 +189,27 @@ export function debtText(result: { total: number; rows: Pick<MySession, 'labels'
 }
 
 const MINUTES_PER_HOUR = 60; // allow-number: đổi đơn vị giờ sang phút
-export const GRID_FIRST_HOUR = 9; // allow-number: lưới tuần mặc định từ 09:00 (khung GV2-03_lich_tuan), tự nới khi có buổi sớm hơn
-export const GRID_LAST_HOUR = 22; // allow-number: lưới tuần mặc định tới 22:00, tự nới khi có buổi muộn hơn
+export const GRID_FIRST_HOUR = 9; // allow-number: khoảng không có buổi nào thì lưới theo khung GV2-03_lich_tuan, từ 09:00
+export const GRID_LAST_HOUR = 22; // allow-number: khoảng không có buổi nào thì lưới tới 22:00
 
 export function minutesOf(time: string): number {
   const [h, m] = time.split(':').map(Number);
   return (h ?? 0) * MINUTES_PER_HOUR + (m ?? 0);
 }
 
-/** Khoảng giờ của lưới: mặc định theo khung, nới ra cho đủ mọi buổi (không buổi nào bị cắt). */
+/**
+ * Khoảng giờ của lưới (B7): chỉ từ giờ buổi sớm nhất tới giờ buổi muộn nhất đang xem, làm tròn ra giờ chẵn, để không còn mảng lưới trống dài.
+ * Không có buổi nào thì giữ khoảng mặc định của khung.
+ */
 export function gridHours(rows: Pick<MySession, 'start_time' | 'end_time'>[]): {
   first: number;
   last: number;
 } {
-  let first = GRID_FIRST_HOUR;
-  let last = GRID_LAST_HOUR;
-  for (const s of rows) {
-    first = Math.min(first, Math.floor(minutesOf(s.start_time) / MINUTES_PER_HOUR));
-    last = Math.max(last, Math.ceil(minutesOf(s.end_time) / MINUTES_PER_HOUR));
-  }
-  return { first, last };
+  if (rows.length === 0) return { first: GRID_FIRST_HOUR, last: GRID_LAST_HOUR };
+  return {
+    first: Math.floor(Math.min(...rows.map((s) => minutesOf(s.start_time))) / MINUTES_PER_HOUR),
+    last: Math.ceil(Math.max(...rows.map((s) => minutesOf(s.end_time))) / MINUTES_PER_HOUR),
+  };
 }
 
 const VN_CLOCK = new Intl.DateTimeFormat('en-GB', {

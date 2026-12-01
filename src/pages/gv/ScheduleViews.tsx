@@ -1,5 +1,5 @@
 // GV2-03 Lịch dạy: thẻ buổi (điện thoại, danh sách theo ngày) và lưới theo giờ (máy tính). Nhãn và màu do máy chủ tính (app.session_labels).
-import { useEffect, useState, type ReactNode } from 'react';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { Link } from 'react-router';
 import { cn } from '../../ui/cn';
 import { Tag } from '../../ui/Data';
@@ -213,6 +213,16 @@ function HourGrid({
   const clock = useMinuteClock();
   const mark = days.includes(todayKey) ? nowMark(clock, first, last) : null;
   const markTop = mark ? (mark.offset / MINUTES_PER_HOUR) * HOUR_PX : 0;
+  // B7: mở lịch có hôm nay thì cuộn tới giờ hiện tại, chỉ khi vạch đang ở ngoài màn; mỗi khoảng ngày một lần, không kéo màn theo từng phút.
+  const markRef = useRef<HTMLSpanElement>(null);
+  const hasMark = mark !== null;
+  const rangeKey = `${days[0] ?? ''}:${days.length}`;
+  useEffect(() => {
+    const el = markRef.current;
+    if (!el) return;
+    const { top: y } = el.getBoundingClientRect();
+    if (y < 0 || y > window.innerHeight) el.scrollIntoView?.({ block: 'center' });
+  }, [hasMark, rangeKey]);
   const columns = { gridTemplateColumns: `3.5rem repeat(${days.length}, minmax(0, 1fr))` };
   return (
     <div className="overflow-hidden rounded-control border border-border bg-surface">
@@ -265,6 +275,7 @@ function HourGrid({
               <div className="relative">
                 {mark && d === todayKey && (
                   <span
+                    ref={markRef}
                     data-testid="vach-bay-gio"
                     aria-hidden="true"
                     className="pointer-events-none absolute inset-x-0 z-10 h-0.5 bg-focus before:absolute before:-top-1 before:-left-1 before:size-2.5 before:rounded-full before:bg-focus"
