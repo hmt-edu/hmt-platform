@@ -3,6 +3,10 @@ import type { Condition, ListState } from '../../list/types';
 
 export type ClassFilters = Record<string, unknown>;
 
+const PRIVATE_TYPE_CODE = 'LR';
+/** Khoá nhóm lớp riêng chưa chọn Cơ bản/Nâng cao (app.class_group_counts, mig 775). */
+export const PRIVATE_NO_LEVEL_KEY = 'LR_CHUA_CAP';
+
 function valuesOf(cond: Condition): string[] {
   return (Array.isArray(cond.value) ? cond.value : [cond.value])
     .map((v) => v.trim())
@@ -11,7 +15,7 @@ function valuesOf(cond: Condition): string[] {
 
 /**
  * Tìm theo mã lớp hoặc mã cũ (R-LOP-15). Nhóm lọc nhanh "Tình trạng duyệt" và "Tình trạng vận hành" (cùng nhóm là HOẶC).
- * Điều kiện nâng cao: cơ sở, môn, khối, phân loại (là). Điều kiện "khác" máy chủ chưa hiểu nên bỏ qua.
+ * Điều kiện nâng cao: cơ sở, môn, khối, phân loại, hình thức tổ chức (là). Phân loại Cơ bản/Nâng cao khớp cả lớp riêng cùng cấp (mig 775). Điều kiện "khác" máy chủ chưa hiểu nên bỏ qua.
  */
 export function buildClassFilters(state: ListState): ClassFilters {
   const filters: ClassFilters = {};
@@ -28,8 +32,24 @@ export function buildClassFilters(state: ListState): ClassFilters {
     else if (cond.field === 'subject') filters.subject_code = values[0];
     else if (cond.field === 'grade') filters.grade_code = values[0];
     else if (cond.field === 'type') filters.class_type_code = values[0];
+    else if (cond.field === 'org') filters.org_code = values[0];
+  }
+  // Giá trị cũ «Phân loại = Lớp riêng» (Favorites đã lưu) nghĩa là Hình thức tổ chức Lớp riêng. Gửi bằng org_code để mở nhóm
+  // «Phân loại» (thêm class_type_code của nhóm) không ghi đè mất điều kiện này (Ra soát 01/12 20:16).
+  if (filters.class_type_code === PRIVATE_TYPE_CODE && filters.org_code !== 'CHUNG') {
+    delete filters.class_type_code;
+    filters.org_code = 'RIENG';
   }
   return filters;
+}
+
+/** Khoá nhóm «Phân loại» của một dòng, khớp khoá máy chủ: cấp thật; lớp riêng chưa có cấp ở nhóm riêng. */
+export function classTypeGroupKey(r: {
+  class_type_code: string;
+  private_type_code?: string | null | undefined;
+}): string {
+  if (r.class_type_code === PRIVATE_TYPE_CODE && !r.private_type_code) return PRIVATE_NO_LEVEL_KEY;
+  return r.private_type_code ?? r.class_type_code;
 }
 
 export function classSortParam(key: string | null, direction: 'asc' | 'desc' | null): string {

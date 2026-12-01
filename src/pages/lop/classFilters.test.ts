@@ -1,6 +1,11 @@
 import { describe, expect, it } from 'vitest';
 import type { ListState } from '../../list/types';
-import { buildClassFilters, classGroupFilter, classSortParam } from './classFilters';
+import {
+  buildClassFilters,
+  classGroupFilter,
+  classSortParam,
+  classTypeGroupKey,
+} from './classFilters';
 import { scheduleSlots } from './classConfig';
 const empty: ListState = {
   search: '',
@@ -40,6 +45,43 @@ describe('Bộ lọc danh sách lớp (LOP-01)', () => {
       ],
     });
     expect(f).toEqual({ branch_id: 'b1', subject_code: 'TOAN', class_type_code: 'CB' });
+  });
+
+  it('mig 775: điều kiện Hình thức tổ chức gửi org_code', () => {
+    const f = buildClassFilters({
+      ...empty,
+      conditions: [
+        { id: '1', field: 'org', op: 'eq', value: 'RIENG' },
+        { id: '2', field: 'type', op: 'eq', value: 'NC' },
+      ],
+    });
+    expect(f).toEqual({ org_code: 'RIENG', class_type_code: 'NC' });
+  });
+
+  it('mig 775: Favorites cũ «Phân loại = Lớp riêng» gửi bằng org_code, mở nhóm Phân loại không ghi đè', () => {
+    const lr = (extra: { id: string; field: string; op: 'eq'; value: string }[] = []) =>
+      buildClassFilters({
+        ...empty,
+        conditions: [{ id: '1', field: 'type', op: 'eq', value: 'LR' }, ...extra],
+      });
+    expect(lr()).toEqual({ org_code: 'RIENG' });
+    expect({ ...lr(), ...classGroupFilter('type', 'CB') }).toEqual({
+      org_code: 'RIENG',
+      class_type_code: 'CB',
+    });
+    // Lọc Lớp chung cùng Lớp riêng: giữ nguyên để máy chủ trả rỗng đúng nghĩa.
+    expect(lr([{ id: '2', field: 'org', op: 'eq', value: 'CHUNG' }])).toEqual({
+      org_code: 'CHUNG',
+      class_type_code: 'LR',
+    });
+  });
+
+  it('mig 775: khoá nhóm Phân loại theo cấp thật, lớp riêng chưa có cấp ở nhóm riêng', () => {
+    expect(classTypeGroupKey({ class_type_code: 'NC' })).toBe('NC');
+    expect(classTypeGroupKey({ class_type_code: 'LR', private_type_code: 'CB' })).toBe('CB');
+    expect(classTypeGroupKey({ class_type_code: 'LR', private_type_code: null })).toBe(
+      'LR_CHUA_CAP',
+    );
   });
 
   it('sắp xếp: mặc định theo mã tăng dần', () => {

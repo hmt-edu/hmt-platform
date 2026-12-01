@@ -99,14 +99,16 @@ export function stateTag(state: string): { label: string; tone: TagTone; icon?: 
 }
 
 /** Tên lớp ở trang Chi tiết lớp (app.teacher_class_overview): môn, khối, phân loại, trình độ (bỏ phần trống).
- * Có khối để cùng tên với danh sách «Toán · Khối 9» (UX LH-3, khung GV2-05 «Toán K09 Nâng cao»). */
+ * Có khối để cùng tên với danh sách «Toán · Khối 9» (UX LH-3, khung GV2-05 «Toán K09 Nâng cao»).
+ * Lớp riêng không có trình độ mà có Cơ bản/Nâng cao (mig 771, 775): «Toán · Khối 3 · Lớp riêng · Nâng cao». */
 export function classTitle(c: {
   subject_name: string | null;
   grade_name?: string | null;
   class_type_name: string | null;
   level_name: string | null;
+  private_type_name?: string | null;
 }): string {
-  return [c.subject_name, c.grade_name, c.class_type_name, c.level_name]
+  return [c.subject_name, c.grade_name, c.class_type_name, c.level_name ?? c.private_type_name]
     .filter(Boolean)
     .join(' · ');
 }

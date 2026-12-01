@@ -3,6 +3,8 @@ import { Link } from 'react-router';
 import { formatDate } from '../../lib/format';
 import type { ListConfig, ListState } from '../../list/types';
 import { Tag } from '../../ui/Data';
+import { ORG_OPTIONS, organizationText } from './classForm';
+import { classTypeGroupKey } from './classFilters';
 import { WEEKDAY_LABEL, timeText } from './classLabels';
 import { OPERATING_LABEL, type ClassRow } from './classTypes';
 
@@ -109,7 +111,14 @@ export function buildClassConfig(opts: {
         key: 'type',
         defaultVisible: false,
         label: 'Phân loại',
-        render: (r) => r.class_type_name ?? r.class_type_code,
+        // Lớp riêng cũng chia Cơ bản/Nâng cao (mig 771, 775); lớp riêng chưa có cấp thì ghi Lớp riêng.
+        render: (r) => r.private_type_name ?? r.class_type_name ?? r.class_type_code,
+      },
+      {
+        key: 'org',
+        defaultVisible: false,
+        label: 'Hình thức tổ chức',
+        render: (r) => organizationText(r.class_type_code),
       },
       { key: 'level', defaultVisible: false, label: 'Trình độ', render: (r) => r.level_name ?? '' },
       { key: 'branch', label: 'Cơ sở', render: (r) => r.branch_code },
@@ -171,11 +180,12 @@ export function buildClassConfig(opts: {
       { key: 'subject', label: 'Môn', type: 'select', ops: ['eq'], options: opts.subjects },
       { key: 'grade', label: 'Khối', type: 'select', ops: ['eq'], options: opts.grades },
       { key: 'type', label: 'Phân loại', type: 'select', ops: ['eq'], options: opts.types },
+      { key: 'org', label: 'Hình thức tổ chức', type: 'select', ops: ['eq'], options: ORG_OPTIONS },
     ],
     groupFields: [
       { key: 'subject', label: 'Môn', value: (r) => r.subject_code },
       { key: 'grade', label: 'Khối', value: (r) => r.grade_code },
-      { key: 'type', label: 'Phân loại', value: (r) => r.class_type_code },
+      { key: 'type', label: 'Phân loại', value: classTypeGroupKey },
       { key: 'branch', label: 'Cơ sở', value: (r) => r.branch_id },
       { key: 'status', label: 'Tình trạng duyệt', value: (r) => r.status_code },
       { key: 'operating', label: 'Vận hành', value: (r) => r.operating_status ?? '' },

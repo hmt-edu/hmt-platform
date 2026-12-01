@@ -10,6 +10,9 @@ export type ClassRow = {
   grade_code: string;
   class_type_code: string;
   class_type_name: string | null;
+  /** Mig 775: Cơ bản/Nâng cao của lớp riêng (class_type_code = LR); lớp chung để trống. */
+  private_type_code?: string | null;
+  private_type_name?: string | null;
   level_code: string | null;
   level_name: string | null;
   status_code: string;

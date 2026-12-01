@@ -22,6 +22,7 @@ import {
 } from './classFilters';
 import { buildClassConfig, classPath, EMPTY_CLASS_STATE, NEW_CLASS_PATH } from './classConfig';
 import { ClassCard } from './ClassCard';
+import { classTypeOptions } from './classForm';
 import type { ClassRow } from './classTypes';
 import {
   KANBAN_STATUSES,
@@ -105,7 +106,8 @@ export function ClassListPage() {
         branches: access.allBranches.map((b) => ({ value: b.id, label: `${b.code} ${b.name}` })),
         subjects: catalogs.options('SUBJECT'),
         grades: catalogs.options('GRADE'),
-        types: catalogs.options('CLASS_TYPE'),
+        // «Lớp riêng» là Hình thức tổ chức (bộ lọc riêng), Phân loại chỉ Cơ bản/Nâng cao; giá trị cũ đã lưu vẫn lọc được (mig 775).
+        types: classTypeOptions(catalogs.options('CLASS_TYPE')),
         statuses: catalogs.options('CLASS_STATUS'),
       }),
     [access, catalogs],
