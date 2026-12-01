@@ -160,23 +160,23 @@ select pg_temp.mkorder('d3', '0900007003', jsonb_build_array(pg_temp.line(pg_tem
    || jsonb_build_object('class_id', pg_temp.c('q'), 'enrol_start_date', pg_temp.mon())));
 
 
-select pg_temp.sudo($sql$create function pg_temp.enr(p_key text) returns uuid language sql stable security definer as $f$
+select pg_temp.sudo($sql$create function pg_temp.enr_id(p_key text) returns uuid language sql stable security definer as $f$
   select id from app.enrollment where order_id = pg_temp.o(p_key) $f$$sql$);
 select pg_temp.sudo($sql$create function pg_temp.sf(p_key text) returns text language sql stable security definer as $f$
   select coalesce(schedule_off_reason, '-') || '/' || coalesce(schedule_off_resolve_kind, '-')
-    from app.enrollment_class where enrollment_id = pg_temp.enr(p_key) and end_date is null $f$$sql$);
+    from app.enrollment_class where enrollment_id = pg_temp.enr_id(p_key) and end_date is null $f$$sql$);
 select pg_temp.sudo($sql$create function pg_temp.sess(p_class text, p_date date) returns uuid language sql stable security definer as $f$
   select id from app.class_session where class_id = pg_temp.c(p_class) and session_date = p_date and status_code not in ('DA_THAY') order by created_at limit 1 $f$$sql$);
 select pg_temp.sudo($sql$create function pg_temp.start_of(p_key text) returns date language sql stable security definer as $f$
-  select start_date from app.enrollment_class where enrollment_id = pg_temp.enr(p_key) and end_date is null $f$$sql$);
-select pg_temp.sudo($$grant execute on function pg_temp.enr(text), pg_temp.sf(text), pg_temp.sess(text, date), pg_temp.start_of(text) to public$$);
+  select start_date from app.enrollment_class where enrollment_id = pg_temp.enr_id(p_key) and end_date is null $f$$sql$);
+select pg_temp.sudo($$grant execute on function pg_temp.enr_id(text), pg_temp.sf(text), pg_temp.sess(text, date), pg_temp.start_of(text) to public$$);
 create function pg_temp.dosql(p_sql text) returns void language sql as $$ select pg_temp.sudo(p_sql) $$;
 grant execute on function pg_temp.dosql(text) to public;
 
 select pg_temp.pay('d1', 1000000);
 select pg_temp.pay('d3', 1000000);
 select is(pg_temp.nenr('d1'), 1, 'Đơn d1 có một ghi danh');
-select is((select status_code from app.enrollment where id = pg_temp.enr('d1')), 'DA_XEP_LOP', 'Đã xếp lớp a, ngày vào lớp là buổi đầu');
+select is((select status_code from app.enrollment where id = pg_temp.enr_id('d1')), 'DA_XEP_LOP', 'Đã xếp lớp a, ngày vào lớp là buổi đầu');
 select is(pg_temp.sf('d1'), '-/-', 'Mới xếp lớp: chưa lệch');
 set constraints all immediate;
 
@@ -193,21 +193,21 @@ select is(pg_temp.start_of('d1'), pg_temp.mon(), 'Cờ không tự đổi ngày 
 
 -- Vận hành chọn lại buổi.
 select pg_temp.claims(pg_temp.uid('bm1'), 'aal1');
-select is(pg_temp.err(format($q$select app.reselect_enrollment_start(%L, %L)$q$, pg_temp.enr('d1'), pg_temp.mon() - 7)),
+select is(pg_temp.err(format($q$select app.reselect_enrollment_start(%L, %L)$q$, pg_temp.enr_id('d1'), pg_temp.mon() - 7)),
   'HMT_NGAY_VAO_LOP_SOM', 'Ngày sớm hơn ngày vào lớp cũ bị chặn (tránh bị loại khỏi buổi đã chốt)');
-select is(pg_temp.err(format($q$select app.reselect_enrollment_start(%L, %L)$q$, pg_temp.enr('d1'), pg_temp.mon() + 9)),
+select is(pg_temp.err(format($q$select app.reselect_enrollment_start(%L, %L)$q$, pg_temp.enr_id('d1'), pg_temp.mon() + 9)),
   'HMT_NGAY_VAO_LOP_SAI', 'Ngày không phải buổi của lớp bị chặn');
-select is(pg_temp.err(format($q$select app.confirm_schedule_off(%L, '   ')$q$, pg_temp.enr('d1'))), 'HMT_CAN_GHI_CHU', 'Giữ ngày cần ghi chú');
-select lives_ok(format($q$select app.reselect_enrollment_start(%L, %L)$q$, pg_temp.enr('d1'), pg_temp.mon() + 7), 'Chọn lại buổi vào lớp hợp lệ');
+select is(pg_temp.err(format($q$select app.confirm_schedule_off(%L, '   ')$q$, pg_temp.enr_id('d1'))), 'HMT_CAN_GHI_CHU', 'Giữ ngày cần ghi chú');
+select lives_ok(format($q$select app.reselect_enrollment_start(%L, %L)$q$, pg_temp.enr_id('d1'), pg_temp.mon() + 7), 'Chọn lại buổi vào lớp hợp lệ');
 select is(pg_temp.sf('d1'), 'DOI_BUOI/DOI_NGAY', 'Gỡ cờ bằng chọn lại buổi (DOI_NGAY)');
 select is(pg_temp.start_of('d1'), pg_temp.mon() + 7, 'Ngày vào lớp đổi đúng ngày vận hành chọn');
-select is(pg_temp.err(format($q$select app.reselect_enrollment_start(%L, %L)$q$, pg_temp.enr('d1'), pg_temp.mon() + 14)), 'HMT_KHONG_LECH_LICH', 'Không lệch thì không chọn lại được');
+select is(pg_temp.err(format($q$select app.reselect_enrollment_start(%L, %L)$q$, pg_temp.enr_id('d1'), pg_temp.mon() + 14)), 'HMT_KHONG_LECH_LICH', 'Không lệch thì không chọn lại được');
 select pg_temp.claims(pg_temp.uid('sales1'), 'aal1');
 select pg_temp.dosql(format($$update app.class_session set session_date = session_date + 1 where id = %L$$, pg_temp.sess('a', pg_temp.mon() + 7)));
 select is(pg_temp.sf('d1'), 'DOI_BUOI/-', 'Sau khi vận hành đã chọn lại, lịch đổi nữa thì cờ đặt lại (DOI_NGAY)');
-select ok(pg_temp.err(format($q$select app.confirm_schedule_off(%L, 'Đã báo phụ huynh')$q$, pg_temp.enr('d1'))) is not null, 'Sale không có quyền Ghi danh · Sửa nên không xử lý được');
+select ok(pg_temp.err(format($q$select app.confirm_schedule_off(%L, 'Đã báo phụ huynh')$q$, pg_temp.enr_id('d1'))) is not null, 'Sale không có quyền Ghi danh · Sửa nên không xử lý được');
 select pg_temp.claims(pg_temp.uid('bm1'), 'aal1');
-select lives_ok(format($q$select app.confirm_schedule_off(%L, 'Đã báo phụ huynh, giữ ngày')$q$, pg_temp.enr('d1')), 'Vận hành giữ ngày kèm ghi chú');
+select lives_ok(format($q$select app.confirm_schedule_off(%L, 'Đã báo phụ huynh, giữ ngày')$q$, pg_temp.enr_id('d1')), 'Vận hành giữ ngày kèm ghi chú');
 select is(pg_temp.sf('d1'), 'DOI_BUOI/VAN_HANH_XAC_NHAN', 'Gỡ cờ bằng xác nhận giữ ngày');
 select pg_temp.dosql(format($$update app.class_session set session_date = session_date + 1 where id = %L$$, pg_temp.sess('a', pg_temp.mon() + 14)));
 select is(pg_temp.sf('d1'), 'DOI_BUOI/VAN_HANH_XAC_NHAN', 'Đã xác nhận giữ ngày thì đổi lịch tiếp không đặt lại cờ');
@@ -215,20 +215,20 @@ select is(pg_temp.sf('d1'), 'DOI_BUOI/VAN_HANH_XAC_NHAN', 'Đã xác nhận gi�
 -- Em đã có điểm danh ở lớp: không lệch dù buổi ngày vào lớp bị huỷ.
 select pg_temp.dosql(format($$insert into app.session_attendance (session_id, class_id, branch_id, student_id, enrollment_id)
   select s.id, s.class_id, s.branch_id, e.student_id, e.id from app.class_session s, app.enrollment e
-   where s.id = %L and e.id = %L$$, pg_temp.sess('q', pg_temp.mon()), pg_temp.enr('d3')));
+   where s.id = %L and e.id = %L$$, pg_temp.sess('q', pg_temp.mon()), pg_temp.enr_id('d3')));
 select pg_temp.dosql(format($$update app.class_session set status_code = 'HUY_KHONG_PHI' where id = %L$$, pg_temp.sess('q', pg_temp.mon())));
 select is(pg_temp.sf('d3'), '-/-', 'Em đã có điểm danh ở lớp thì không đặt cờ');
 -- Lớp không còn buổi nào: không đặt cờ.
-select pg_temp.dosql(format($$delete from app.session_attendance where enrollment_id = %L$$, pg_temp.enr('d3')));
+select pg_temp.dosql(format($$delete from app.session_attendance where enrollment_id = %L$$, pg_temp.enr_id('d3')));
 select pg_temp.dosql(format($$update app.class_session set status_code = 'HUY_KHONG_PHI' where class_id = %L$$, pg_temp.c('q')));
 select is(pg_temp.sf('d3'), '-/-', 'Lớp chưa có buổi hiệu lực nào thì không đặt cờ');
 select pg_temp.dosql(format($$update app.class_session set status_code = 'NHAP' where class_id = %L and session_date <> %L$$, pg_temp.c('q'), pg_temp.mon()));
 select is(pg_temp.sf('d3'), 'HUY_BUOI/-', 'Lớp có buổi trở lại mà buổi ngày vào lớp còn bị huỷ: đặt cờ HUY_BUOI');
 -- Chuyển lớp: dòng xếp lớp cũ đã đóng không bị đụng.
-select pg_temp.dosql(format($$update app.enrollment_class set end_date = start_date, end_reason = 'CHUYEN_LOP' where enrollment_id = %L and end_date is null$$, pg_temp.enr('d1')));
+select pg_temp.dosql(format($$update app.enrollment_class set end_date = start_date, end_reason = 'CHUYEN_LOP' where enrollment_id = %L and end_date is null$$, pg_temp.enr_id('d1')));
 select pg_temp.dosql(format($$update app.class_session set status_code = 'HUY_KHONG_PHI' where id = %L$$, pg_temp.sess('a', pg_temp.mon() + 21)));
 select is((select schedule_off_reason || '/' || schedule_off_resolve_kind from app.enrollment_class
-            where enrollment_id = pg_temp.enr('d1') and end_date is not null), 'DOI_BUOI/VAN_HANH_XAC_NHAN', 'Dòng xếp lớp đã đóng (chuyển lớp) giữ nguyên cờ');
+            where enrollment_id = pg_temp.enr_id('d1') and end_date is not null), 'DOI_BUOI/VAN_HANH_XAC_NHAN', 'Dòng xếp lớp đã đóng (chuyển lớp) giữ nguyên cờ');
 
 -- Quét lại hai lần: không đổi gì.
 select pg_temp.sudo($sql$create function pg_temp.scan() returns text language plpgsql security definer as $f$
