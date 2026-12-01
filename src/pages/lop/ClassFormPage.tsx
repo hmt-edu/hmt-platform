@@ -143,6 +143,7 @@ function FormView({ record }: { record: ClassRecord | null }) {
     approvedEdit,
     initial.curriculumRef !== '',
     timetableChanged,
+    !editing,
   );
   const dirty = JSON.stringify(form) !== JSON.stringify(initial);
   const set = <K extends keyof ClassFormState>(key: K, value: ClassFormState[K]) =>

@@ -133,6 +133,8 @@ export function validateForm(
   hadCurriculum = false,
   /** Lớp Đã duyệt: khung giờ có đổi không; chỉ khi đổi mới đòi ngày áp dụng. */
   timetableChanged = true,
+  /** Đang tạo lớp mới: chỉ khi tạo mới mới đòi Cơ bản/Nâng cao của lớp riêng (lớp riêng cũ để trống vẫn sửa được). */
+  creating = true,
 ): FormErrors {
   const e: FormErrors = {};
   if (full) {
@@ -140,7 +142,7 @@ export function validateForm(
     if (!f.yearCode) e.yearCode = 'Chọn năm học.';
     if (!f.subjectCode) e.subjectCode = 'Chọn môn học.';
     if (!f.gradeCode) e.gradeCode = 'Chọn khối.';
-    if (!f.typeCode || (f.typeCode === PRIVATE_TYPE && !f.privateTypeCode))
+    if (!f.typeCode || (creating && f.typeCode === PRIVATE_TYPE && !f.privateTypeCode))
       e.typeCode = 'Chọn phân loại.';
     if (!f.deliveryModeCode) e.deliveryModeCode = 'Chọn hình thức học.';
     if (f.typeCode && f.typeCode !== PRIVATE_TYPE && !f.levelCode) e.levelCode = 'Chọn trình độ.';

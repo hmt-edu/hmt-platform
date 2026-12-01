@@ -124,6 +124,11 @@ describe('Biểu mẫu tạo / sửa lớp (LOP-03)', () => {
       validateForm({ ...valid, typeCode: 'LR', privateTypeCode: 'CB', levelCode: '' }, true, false)
         .typeCode,
     ).toBeUndefined();
+    // Sửa lớp riêng cũ chưa có Cơ bản/Nâng cao (ô khoá khi sửa): không chặn lưu.
+    expect(
+      validateForm({ ...valid, typeCode: 'LR', levelCode: '' }, true, false, true, true, false)
+        .typeCode,
+    ).toBeUndefined();
     expect(p.max_students).toBe(0);
     expect(p.cskh_id).toBeNull();
     expect(p.slots).toEqual(slotsPayload(valid.slots));

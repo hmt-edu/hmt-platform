@@ -72,7 +72,8 @@ test('LOP-03 tạo lớp, LOP-01 tìm, LOP-02 hồ sơ, LOP-05 Trình, LOP-06 Hu
   await page
     .getByRole('combobox', { name: 'Hình thức tổ chức' })
     .selectOption({ label: 'Lớp riêng' });
-  await expect(page.getByText('Lớp riêng không có trình độ.')).toBeVisible();
+  // Chú thích theo mẫu B3: biểu tượng (i) cạnh nhãn Phân loại, đọc qua aria-label.
+  await expect(page.getByRole('button', { name: 'Lớp riêng không có trình độ.' })).toBeVisible();
   await expect(page.getByLabel('Phân loại', { exact: true })).toHaveValue('CB');
   await page.getByLabel('Phân loại', { exact: true }).selectOption({ label: 'Nâng cao' });
   await expect(page.getByLabel('Trình độ', { exact: true })).toHaveCount(0);
