@@ -52,7 +52,7 @@ export function useRecordAppointmentList(
     {
       key: 'actions',
       header: 'Thao tác',
-      cell: (r) => <AppointmentButtons row={r} actions={rowActions} />,
+      cell: (r) => <AppointmentButtons row={r} actions={rowActions} oneLine />,
     },
   ];
   return {
