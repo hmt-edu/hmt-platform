@@ -147,7 +147,7 @@ test('GV-08: chấm BTVN buổi trước; em vắng buổi giao bài đặt sẵ
   ).toHaveAttribute('aria-pressed', 'true');
   await expect(page.getByText('Em vắng buổi này · 1')).toBeVisible();
 
-  const save = page.getByRole('button', { name: 'Lưu', exact: true });
+  const save = page.getByRole('button', { name: 'Lưu chấm BTVN' });
   await expect(save).toBeDisabled();
   // Đã chấm mà chưa chọn điểm: chặn, nêu lý do.
   await row(page, 'Em giả E2E An')
@@ -216,7 +216,7 @@ test('GV-08: người khác vừa sửa thì từ chối lưu, «Giữ của tô
       [assignedSession, `${MARK}-${tag(testInfo.project.name)}-A`],
     ),
   );
-  await page.getByRole('button', { name: 'Lưu', exact: true }).click();
+  await page.getByRole('button', { name: 'Lưu chấm BTVN' }).click();
   await expect(page.getByText('Ô này vừa được người khác sửa, tải lại để xem.')).toBeVisible();
   await page.getByRole('button', { name: 'Giữ của tôi' }).click();
   await expect(
@@ -226,7 +226,7 @@ test('GV-08: người khác vừa sửa thì từ chối lưu, «Giữ của tô
   // thì thông báo thành công không hiện (bài từng nháy).
   await page.waitForLoadState('networkidle');
   await expect(page.getByText('Ô này vừa được người khác sửa, tải lại để xem.')).toHaveCount(0);
-  await page.getByRole('button', { name: 'Lưu', exact: true }).click();
+  await page.getByRole('button', { name: 'Lưu chấm BTVN' }).click();
   await expect(page.getByText('Đã lưu chấm BTVN').first()).toBeVisible();
   await page.reload();
   await expect(
@@ -255,11 +255,12 @@ test('GV-07: mở nhận xét, chấm ô 4 trạng thái, tắt tiêu chí, lưu
     .getByRole('group', { name: 'Chủ động của Em giả E2E An' })
     .getByRole('button', { name: 'Chưa đủ căn cứ' })
     .click();
-  await expect(card.getByText('Đã đánh giá · Mức 4')).toBeVisible();
+  await expect(card.getByText(/^Mức 4(:|$)/)).toBeVisible();
   await expect(card.getByText('Chưa đủ căn cứ (không tính điểm)')).toBeVisible();
   await expect(card.getByText(/Đã chấm 2\/9/)).toBeVisible();
-  await card.getByLabel('Nhận xét chung').fill('Tập trung tốt');
-  // Tắt một tiêu chí: cả buổi Không áp dụng.
+  await card.getByLabel('Lời nhắn cho phụ huynh').fill('Tập trung tốt');
+  // Tắt một tiêu chí: cả buổi Không áp dụng. «Tiêu chí của buổi» thu gọn ở đầu trang (B-30-70).
+  await page.getByRole('button', { name: /^Tiêu chí của buổi · Đang áp dụng 9\/9/ }).click();
   await page.getByRole('button', { name: 'Tắt tiêu chí Ghi nhớ' }).click();
   await expect(page.getByText('Đang áp dụng 8/9')).toBeVisible();
   await page.getByRole('button', { name: 'Lưu', exact: true }).click();
@@ -272,7 +273,7 @@ test('GV-07: mở nhận xét, chấm ô 4 trạng thái, tắt tiêu chí, lưu
       .getByRole('group', { name: 'Tập trung của Em giả E2E An' })
       .getByRole('button', { name: 'Mức 4' }),
   ).toHaveAttribute('aria-pressed', 'true');
-  await expect(again.getByLabel('Nhận xét chung')).toHaveValue('Tập trung tốt');
+  await expect(again.getByLabel('Lời nhắn cho phụ huynh')).toHaveValue('Tập trung tốt');
   await expect(again.getByText('Không áp dụng cả buổi (tắt ở Tiêu chí của buổi)')).toBeVisible();
 
   // Em vắng có phép (Dũng ở buổi chấm): không chấm, câu báo riêng cho vắng có phép (E-23-21 mục 6, #629).
@@ -285,7 +286,7 @@ test('GV-07: chấm theo cột, «Cả lớp mức 3» giữ ô đã chấm tay,
 }) => {
   await loginStaffUntil(page, 'gv.cs5', /\/gv$/);
   await page.goto(`/gv/buoi/${gradingSession}/cham-nhan-xet`);
-  await page.getByRole('button', { name: 'Theo tiêu chí (chấm theo cột)' }).click();
+  await page.getByRole('button', { name: 'Chấm theo cột', exact: true }).click();
   // «Chủ động» của An đã ghi Chưa đủ căn cứ ở bài trước: chọn tiêu chí chưa ai chấm.
   await page.getByRole('button', { name: /^Tự giác · / }).click();
   const an = page.getByRole('group', { name: 'Tự giác của Em giả E2E An' });
@@ -300,7 +301,7 @@ test('GV-07: chấm theo cột, «Cả lớp mức 3» giữ ô đã chấm tay,
   await expect(page.getByRole('heading', { level: 2, name: 'Tự giác' })).toHaveCount(0);
 
   await page.reload();
-  await page.getByRole('button', { name: 'Theo tiêu chí (chấm theo cột)' }).click();
+  await page.getByRole('button', { name: 'Chấm theo cột', exact: true }).click();
   await page.getByRole('button', { name: /^Tự giác · 3\/3/ }).click();
   await expect(
     page
@@ -319,10 +320,10 @@ test('GV-07X: xuất nhận xét của một em ra ảnh PNG: tải file, hiện
   const exportBtn = page.getByRole('button', { name: 'Xuất nhận xét', exact: true });
   await expect(exportBtn).toBeEnabled();
   // Sửa mà chưa lưu: khoá nút xuất (khung «Chưa lưu thay đổi»).
-  await page.getByLabel('Nhận xét chung').fill('Tập trung tốt, sửa chưa lưu');
+  await page.getByLabel('Lời nhắn cho phụ huynh').fill('Tập trung tốt, sửa chưa lưu');
   await expect(exportBtn).toBeDisabled();
   await expect(page.getByText(/chưa bấm Lưu\. Lưu xong mới xuất được/)).toBeVisible();
-  await page.getByLabel('Nhận xét chung').fill('Tập trung tốt');
+  await page.getByLabel('Lời nhắn cho phụ huynh').fill('Tập trung tốt');
   await expect(exportBtn).toBeEnabled();
   await exportBtn.click();
   const dialog = page.getByRole('dialog', { name: 'Xuất nhận xét' });

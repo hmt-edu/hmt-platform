@@ -4,7 +4,7 @@ import { Button, ButtonLink } from '../../ui/Button';
 import { UnsavedGuard } from '../../ui/Dialogs';
 import { INPUT_CLASS } from '../../ui/Field';
 import { Alert, Spinner, StateView } from '../../ui/Feedback';
-import { cn } from '../../ui/cn';
+import { StickyActionBar } from '../../ui/StickyActionBar';
 import { useToast } from '../../ui/toastContext';
 import { errorOf, FORBIDDEN_CODE } from '../../lib/db';
 import { formatDate } from '../../lib/format';
@@ -28,6 +28,8 @@ import {
   type LateItem,
 } from './homework';
 import { useGradingSheet, useSaveGrading, useUpdateLate } from './useHomework';
+import { ChoiceButton } from './ChoiceButton';
+import { saveHint } from './reviewLayout';
 
 /**
  * GV-08 · Chấm BTVN buổi trước. Mỗi em có mặt một trong 5 trạng thái; điểm 1–5 chỉ cho Đã chấm và Làm chưa xong. Không tự lưu: bấm Lưu.
@@ -165,19 +167,6 @@ function GradingForm({
             {sheet.session.end_time.slice(0, 5)}
           </p>
         </div>
-        {canGrade && (
-          <div className="flex items-center gap-3">
-            {dirty && <span className="text-caption text-fg-muted">Chưa lưu</span>}
-            <Button
-              variant="primary"
-              loading={save.isPending}
-              disabled={!editable || !dirty}
-              onClick={() => void submit()}
-            >
-              Lưu
-            </Button>
-          </div>
-        )}
       </header>
 
       {sheet.state === 'DAU_LOP' && (
@@ -185,7 +174,7 @@ function GradingForm({
           Lớp chưa có buổi trước nên không có BTVN để chấm. Bước này tự bỏ qua, không chặn Hoàn
           thành và không chặn dấu thời hạn.
           <span className="mt-2 block">
-            <ButtonLink to={`/gv/buoi/${sessionId}`}>Về các bước của buổi</ButtonLink>
+            <ButtonLink to={`/gv/buoi/${sessionId}`}>‹ Về buổi dạy</ButtonLink>
           </span>
         </StateView>
       )}
@@ -193,7 +182,7 @@ function GradingForm({
         <StateView kind="empty" title="Buổi trước không giao BTVN">
           Không có bài để chấm. Bước này tự bỏ qua, không chặn Hoàn thành.
           <span className="mt-2 block">
-            <ButtonLink to={`/gv/buoi/${sessionId}`}>Về các bước của buổi</ButtonLink>
+            <ButtonLink to={`/gv/buoi/${sessionId}`}>‹ Về buổi dạy</ButtonLink>
           </span>
         </StateView>
       )}
@@ -357,6 +346,26 @@ function GradingForm({
           </ul>
         </section>
       )}
+
+      {/* BT-1: nút lưu luôn thấy ở thanh đáy (canvas GV2-01_dt_btvn_cham «Lưu chấm BTVN»); khoá thì nói lý do. */}
+      {canGrade && (
+        <StickyActionBar>
+          <span className="text-caption text-fg-muted">{saveHint({ editable, dirty })}</span>
+          {!dirty && (
+            <ButtonLink to={`/gv/buoi/${sessionId}`} variant="text">
+              ‹ Về buổi dạy
+            </ButtonLink>
+          )}
+          <Button
+            variant="primary"
+            loading={save.isPending}
+            disabled={!editable || !dirty}
+            onClick={() => void submit()}
+          >
+            Lưu chấm BTVN
+          </Button>
+        </StickyActionBar>
+      )}
     </div>
   );
 }
@@ -375,19 +384,22 @@ function StatusButtons({
   onPick: (code: HomeworkStatus) => void;
 }) {
   return (
-    <div role="group" aria-label={`Trạng thái BTVN của ${name}`} className="flex flex-wrap gap-1.5">
+    <div
+      role="group"
+      aria-label={`Trạng thái BTVN của ${name}`}
+      className="grid grid-cols-2 gap-1.5 sm:flex sm:flex-wrap"
+    >
       {options.map((option, index) => (
-        <Button
+        <ChoiceButton
           key={option.code}
-          size="sm"
-          variant={value === option.code ? 'primary' : 'secondary'}
-          aria-pressed={value === option.code}
+          className="h-11 sm:h-control-sm"
+          selected={value === option.code}
           disabled={disabled}
           onClick={() => onPick(option.code)}
         >
           {options.length === HOMEWORK_STATUSES.length ? `${index + 1} ` : ''}
           {option.label}
-        </Button>
+        </ChoiceButton>
       ))}
     </div>
   );
@@ -412,17 +424,15 @@ function ScoreButtons({
     >
       <span className="text-caption text-fg-muted">Điểm 1–5</span>
       {SCORES.map((score) => (
-        <Button
+        <ChoiceButton
           key={score}
-          size="sm"
-          variant={value === score ? 'primary' : 'secondary'}
-          className={cn('min-w-9 justify-center')}
-          aria-pressed={value === score}
+          size="touch"
+          selected={value === score}
           disabled={disabled}
           onClick={() => onPick(score)}
         >
           {score}
-        </Button>
+        </ChoiceButton>
       ))}
     </div>
   );
