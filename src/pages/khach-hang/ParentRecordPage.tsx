@@ -14,6 +14,7 @@ import { OptionalSelect } from '../../ui/OptionalSelect';
 import { useToast } from '../../ui/toastContext';
 import { useLeadCatalogs } from '../lead/useCatalogs';
 import { formatDate } from '../../lib/format';
+import { PHONE_ERROR, isVnPhone, phoneBlurError } from '../../lib/phone';
 import { RecordChatter } from '../../features/chatter/RecordChatter';
 import { RecordSummary } from '../../features/record360/RecordSummary';
 import type { ChatterFocus } from '../../ui/Chatter';
@@ -179,12 +180,16 @@ function ParentView({ record }: { record: ParentRecord }) {
   }
   function set<K extends keyof ParentDraft>(key: K, value: ParentDraft[K]) {
     setDraft((d) => ({ ...d, [key]: value }));
+    setErrors((e) => ({ ...e, [key]: undefined }));
   }
   async function save() {
-    // Luật: họ tên, số điện thoại bắt buộc; số còn lại để hàm DB kiểm.
+    // Luật: họ tên, số điện thoại bắt buộc; dạng số kiểm sớm tại ô, phần còn lại để hàm DB kiểm.
     const found: Partial<Record<keyof ParentDraft, string>> = {};
     if (draft.full_name.trim() === '') found.full_name = 'Bắt buộc nhập họ tên';
     if (draft.phone.trim() === '') found.phone = 'Bắt buộc nhập số điện thoại';
+    else if (!isVnPhone(draft.phone)) found.phone = PHONE_ERROR;
+    const secondError = phoneBlurError(draft.phone_2);
+    if (secondError) found.phone_2 = secondError;
     setErrors(found);
     if (Object.keys(found).length > 0) return;
     setSaving(true);
@@ -233,6 +238,14 @@ function ParentView({ record }: { record: ParentRecord }) {
           aria-label={label}
           value={draft[key]}
           onChange={(e) => set(key, e.target.value)}
+          onBlur={
+            key === 'phone' || key === 'phone_2'
+              ? () => {
+                  const invalid = phoneBlurError(draft[key]);
+                  if (invalid) setErrors((x) => ({ ...x, [key]: invalid }));
+                }
+              : undefined
+          }
           aria-invalid={errors[key] ? true : undefined}
           className={INPUT_CLASS}
         />

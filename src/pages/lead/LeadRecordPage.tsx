@@ -31,6 +31,7 @@ import { HmtError, rpc, errorOf, useDb } from '../../lib/db';
 import { CreateOpportunityDialog } from '../co-hoi/CreateOpportunityDialog';
 import type { OpportunityPage } from '../co-hoi/oppTypes';
 import { formatDate, formatDateTime } from '../../lib/format';
+import { phoneBlurError } from '../../lib/phone';
 import { useAccess } from '../../nav/AccessContext';
 import { ProspectStudents } from '../../features/prospect/ProspectStudents';
 import { emSaveFailedText, unsavedEmText } from '../../features/prospect/prospectLogic';
@@ -764,7 +765,11 @@ function LeadRecordView({ record }: { record: LeadRecord | null }) {
               required: true,
               show: formatPhone,
               placeholder: 'Nhập số điện thoại',
-              onBlur: () => void checkPhoneDuplicate(),
+              onBlur: () => {
+                const invalid = phoneBlurError(draft.parent_phone);
+                if (invalid) setErrors((e) => ({ ...e, parent_phone: invalid }));
+                void checkPhoneDuplicate();
+              },
             })}
             {creating &&
               inlineDup !== null &&
