@@ -2,8 +2,6 @@ import { describe, expect, it } from 'vitest';
 
 // app.saved_filter.screen_code có ràng buộc '^[A-Z]+-[0-9]+$' (migration 016): mã màn sai dạng thì «Lưu bộ lọc» luôn bị từ chối.
 const ALLOWED = /^[A-Z]+-[0-9]+$/;
-// CRM, nhật ký đăng nhập (xuất): sai dạng từ trước, chờ chủ màn sửa. Không thêm mã mới vào đây.
-const KNOWN_BAD = new Set(['QT-12-XUAT']);
 
 const sources = import.meta.glob<string>(['../**/*.{ts,tsx}', '!../**/*.test.{ts,tsx}'], {
   query: '?raw',
@@ -17,6 +15,13 @@ describe('Mã màn của khuôn danh sách', () => {
       [...text.matchAll(/screenCode: '([^']+)'/g)].map((m) => ({ file, code: m[1]! })),
     );
     expect(found.length).toBeGreaterThan(10); // allow-number: chắc chắn đã quét được mã nguồn
-    expect(found.filter((f) => !ALLOWED.test(f.code) && !KNOWN_BAD.has(f.code))).toEqual([]);
+    // Không còn ngoại lệ: QT-12-XUAT đã đổi thành QTX-12 (B-30-92).
+    expect(found.filter((f) => !ALLOWED.test(f.code))).toEqual([]);
+  });
+  it('mã màn không trùng nhau (Favorites lưu theo mã màn)', () => {
+    const codes = Object.values(sources).flatMap((text) =>
+      [...text.matchAll(/screenCode: '([^']+)'/g)].map((m) => m[1]!),
+    );
+    expect(codes.filter((c, i) => codes.indexOf(c) !== i)).toEqual([]);
   });
 });
