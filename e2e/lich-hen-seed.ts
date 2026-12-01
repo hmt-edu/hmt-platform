@@ -1,4 +1,4 @@
-// Dựng và dọn lịch hẹn giả cho bài Playwright màn Lịch hẹn (dùng chung bài chức năng và bài so sánh bản vẽ).
+// Dựng và dọn lịch hẹn giả cho bài Playwright lịch hẹn (nhiều bài khác cũng dùng DB_URL ở đây).
 import pg from 'pg';
 import { DOMAIN } from './helpers';
 
@@ -12,7 +12,7 @@ export type Setup = { mark: string; account: string; phone: number };
 export const setupOf = (project: string): Setup =>
   SETUPS[project === 'dien-thoai' ? 'dien-thoai' : 'may-tinh'];
 
-export type Seeded = { parent: string; run: string };
+export type Seeded = { parent: string; run: string; leadId: string };
 
 export async function clear(db: pg.Client, mark: string): Promise<void> {
   await db.query('begin');
@@ -70,7 +70,7 @@ export async function seed(setup: Setup): Promise<Seeded> {
     await db.query('select app.complete_appointment($1::uuid)', [done]);
     await db.query('reset role');
     await db.query('commit');
-    return { parent, run };
+    return { parent, run, leadId: id };
   } catch (error) {
     await db.query('rollback');
     throw error;

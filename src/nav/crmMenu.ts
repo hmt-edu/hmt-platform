@@ -92,13 +92,6 @@ export const CRM_MENU: MenuGroup[] = [
       { code: 'TS-01', label: 'Lead', slug: 'lead', requires: can('LEAD'), stage: GD1 },
       { code: 'TS-07', label: 'Cơ hội', slug: 'co-hoi', requires: can('OPPORTUNITY'), stage: GD1 },
       {
-        code: 'TS-11',
-        label: 'Lịch hẹn',
-        slug: 'lich-hen',
-        requires: can('APPOINTMENT'),
-        stage: GD1,
-      },
-      {
         code: 'TS-16',
         label: 'Phiếu Test',
         slug: 'phieu-kiem-tra',

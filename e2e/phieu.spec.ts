@@ -249,19 +249,17 @@ test('Phiếu Nháp: Đổi lịch, Sửa phòng và tên đề, Huỷ chọn l�
   );
 });
 
-test('Từ trang phiếu: nút "Lịch hẹn" mở danh sách lịch của phiếu (chip Phiếu), mã phiếu là liên kết', async ({
+test('Từ trang phiếu: nút "Lịch hẹn" mở hộp lịch của phiếu ngay trên trang', async ({
   page,
 }, testInfo) => {
   const setup = setupOf(testInfo.project.name);
   await openTest(page, setup.account, seeded.test.edit.id);
   await page.getByRole('button', { name: /^Lịch hẹn \d+$/ }).click();
-  await expect(page).toHaveURL(/\/crm\/lich-hen\?phieu=/);
-  await expect(
-    page.getByText(new RegExp(`^Phiếu: ${seeded.test.edit.code}`)).first(),
-  ).toBeVisible();
-  await expect(page.getByRole('link', { name: seeded.test.edit.code }).first()).toBeVisible();
-  await page.getByRole('button', { name: /^Bỏ điều kiện: Phiếu: PKT/ }).click();
-  await expect(page).toHaveURL(/\/crm\/lich-hen$/);
+  const dialog = page.getByRole('dialog', { name: `Lịch hẹn của ${seeded.test.edit.code}` });
+  await expect(dialog).toBeVisible();
+  await expect(page).toHaveURL(new RegExp(`/crm/phieu-kiem-tra/${seeded.test.edit.id}$`));
+  await dialog.getByRole('button', { name: 'Đóng' }).last().click();
+  await expect(dialog).toHaveCount(0);
 });
 
 test('Trang Cơ hội: mã phiếu bấm được, nút "Kiểm tra" mở thẳng phiếu, hộp chặn L7 có nút Mở phiếu', async ({

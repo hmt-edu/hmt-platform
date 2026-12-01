@@ -265,7 +265,7 @@ test('Sửa thông tin học sinh rồi Lưu; Huỷ không lưu', async ({ page 
   await expect(page.getByText('THCS Thử nghiệm').first()).toBeVisible();
 });
 
-test('Lịch hẹn của cơ hội: tạo từ trang Cơ hội, nút "Lịch hẹn" mở danh sách đã lọc; Lịch hẹn tạo được gắn cơ hội', async ({
+test('Lịch hẹn của cơ hội: tạo từ trang Cơ hội, nút "Lịch hẹn" mở hộp lịch của cơ hội; Lịch hẹn tạo được gắn cơ hội', async ({
   page,
 }, testInfo) => {
   const setup = setupOf(testInfo.project.name);
@@ -280,16 +280,13 @@ test('Lịch hẹn của cơ hội: tạo từ trang Cơ hội, nút "Lịch h�
   await expect(toastText(page, 'Đã tạo lịch hẹn.')).toBeVisible();
   await expect(page.getByText(`Hẹn cơ hội ${setup.mark}`).first()).toBeVisible();
   await page.getByRole('button', { name: 'Lịch hẹn 1' }).click();
-  await expect(page).toHaveURL(/\/crm\/lich-hen\?co-hoi=/);
-  await expect(
-    page.getByText(new RegExp(`^Cơ hội: ${seeded.opportunity.fresh.code}`)).first(),
-  ).toBeVisible();
-  await expect(page.getByText(`Hẹn cơ hội ${setup.mark}`).first()).toBeVisible();
-  // Bỏ chip: về danh sách chung.
-  await page.getByRole('button', { name: /^Bỏ điều kiện: Cơ hội: CO/ }).click();
-  await expect(page).toHaveURL(/\/crm\/lich-hen$/);
-  // Tạo ở màn Lịch hẹn: ô "Gắn với" chọn được cơ hội.
-  await page.getByRole('button', { name: 'Tạo', exact: true }).click();
+  const list = dialogOf(page, `Lịch hẹn của ${seeded.opportunity.fresh.code}`);
+  await expect(list.getByText(`Hẹn cơ hội ${setup.mark}`).first()).toBeVisible();
+  await list.getByRole('button', { name: 'Đóng' }).last().click();
+  await expect(list).toHaveCount(0);
+  // Tạo ở «Việc của tôi»: ô "Gắn với" chọn được cơ hội.
+  await page.goto('/crm/viec-cua-toi');
+  await page.getByRole('button', { name: 'Tạo lịch hẹn', exact: true }).click();
   const create = dialogOf(page, 'Tạo lịch hẹn');
   await create.getByRole('combobox', { name: /Gắn với/ }).click();
   await page.getByPlaceholder('Gõ để tìm (không cần dấu)').fill(seeded.opportunity.skip.code);

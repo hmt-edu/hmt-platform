@@ -5,6 +5,7 @@ import { useMemo, useState } from 'react';
 import { Link, useParams } from 'react-router';
 import { useAssignableStaff } from '../../features/assign/useAssignableStaff';
 import { useFromState, useNavigateFrom } from '../../layout/crumbTrail';
+import { useRecordAppointmentList } from '../../features/appointments/RecordAppointmentsDialog';
 import { useOpportunityAppointments } from '../../features/appointments/useRecordAppointments';
 import { RecordChatter } from '../../features/chatter/RecordChatter';
 import { useCrumbTail } from '../../layout/CrumbTail';
@@ -157,6 +158,7 @@ function TestView({ record }: { record: TestRecord }) {
     refresh: refreshRecord,
     upcomingOfTest: record.id,
   });
+  const appointmentList = useRecordAppointmentList({ student_test_id: record.id }, record.code);
 
   /** Một thao tác: gọi hàm DB, tải lại, báo kết quả; lỗi nghiệp vụ hiện nguyên câu của hàm. */
   async function run(action: () => Promise<unknown>, success: string) {
@@ -343,8 +345,7 @@ function TestView({ record }: { record: TestRecord }) {
             label: 'Lịch hẹn',
             icon: 'calendar',
             count: record.appointments_total,
-            onOpen: () =>
-              openFrom(`/crm/lich-hen?phieu=${record.id}&ma=${encodeURIComponent(record.code)}`),
+            onOpen: appointmentList.openList,
           },
           {
             key: 'bao-gia',
@@ -632,6 +633,7 @@ function TestView({ record }: { record: TestRecord }) {
       </RecordDetail>
 
       {appointments.dialogs}
+      {appointmentList.dialogs}
       <ResultDialog
         open={resultOpen}
         onOpenChange={setResultOpen}

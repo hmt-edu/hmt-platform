@@ -19,6 +19,7 @@ export function PagedTable<Row>({
   empty,
   denied,
   total: allTotal,
+  queryRoot = 'parent-record',
 }: {
   caption: string;
   /** Hàm danh sách ở cơ sở dữ liệu, trả { total, rows }. */
@@ -27,6 +28,7 @@ export function PagedTable<Row>({
     | 'list_receipts'
     | 'enrollment_list'
     | 'list_student_tests'
+    | 'list_appointments'
     | 'list_record_appointments'
     | 'list_record_upsale';
   filters: Record<string, unknown>;
@@ -38,6 +40,8 @@ export function PagedTable<Row>({
   denied: string;
   /** Số đếm trên nút số của hồ sơ (mọi cơ sở): danh sách ít hơn thì nói rõ là theo quyền xem. */
   total?: number | undefined;
+  /** Gốc khoá truy vấn, để thao tác ghi ở nơi dùng làm mới đúng bảng. */
+  queryRoot?: string | undefined;
 }) {
   const supabase = useDb();
   const pageSize = useIntSetting('list_page_size_default');
@@ -45,8 +49,8 @@ export function PagedTable<Row>({
   const [paging, setPaging] = useState({ key, page: 1 });
   const page = paging.key === key ? paging.page : 1;
   const query = useQuery({
-    // Khoá bắt đầu bằng 'parent-record' để nút Làm mới của hồ sơ tải lại cả bảng.
-    queryKey: ['parent-record', 'tab', fn, key, sort, page, pageSize],
+    // Mặc định khoá bắt đầu bằng 'parent-record' để nút Làm mới của hồ sơ tải lại cả bảng.
+    queryKey: [queryRoot, 'tab', fn, key, sort, page, pageSize],
     enabled: allowed && pageSize !== null,
     placeholderData: keepPreviousData,
     queryFn: () =>
