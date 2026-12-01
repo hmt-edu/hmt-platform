@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useState, type ReactNode } from 'react';
 import { Navigate, useParams } from 'react-router';
 import { Button, ButtonLink } from '../../ui/Button';
 import { StickyActionBar } from '../../ui/StickyActionBar';
@@ -11,7 +11,6 @@ import { formatDate } from '../../lib/format';
 import {
   buildSave,
   cellOf,
-  countCellStates,
   classProgress,
   EMPTY_DRAFT,
   GROUP_LABEL,
@@ -34,12 +33,16 @@ import { buildReviewCard } from './exportCard';
 import { ExportPanel } from './ExportPanel';
 import { ReviewColumn } from './ReviewColumn';
 import { CriterionRow } from './CriterionRow';
+import { ChoiceButton } from './ChoiceButton';
+import { saveHint } from './reviewLayout';
 import { useExportedStudents } from './useExported';
 import { useOpenReview, useParentHint, useReviewSheet, useSaveReview } from './useReview';
 
 /**
- * GV-07 · Chấm nhận xét: bố cục «Theo em» và «Theo tiêu chí» (chấm theo cột, ReviewColumn). Mỗi ô có 4 trạng thái: Đã đánh giá (1–5), Không áp dụng (cả buổi, công tắc tiêu chí),
+ * GV-07 · Chấm nhận xét: bố cục «Theo từng em» và «Chấm theo cột» (ReviewColumn). Mỗi ô có 4 trạng thái: Đã đánh giá (1–5), Không áp dụng (cả buổi, công tắc tiêu chí),
  * Chưa đủ căn cứ (từng em), Chưa đánh giá (mặc định, khác điểm 0). Em vắng không chấm. Không tự lưu: bấm Lưu (R-V2-19, R-GV-02, R-GV-04).
+ * Bố cục B-30-70 (anh Cao 01/12 chê dài, khó thao tác): mỗi tiêu chí một dòng, thanh em dính đầu, thanh Lưu dính đáy nói lý do khi khoá,
+ * «Tiêu chí của buổi» thu gọn ở đầu trang, ghi chú và xuất phiếu cột phải trên laptop. Chỉ đổi bố cục và nhãn, không đổi luật.
  * Buổi Kiểm tra chấm bằng điểm ở GV-07K. Chưa làm: chống ghi đè nhận xét (sau 17/11).
  */
 export function ReviewGradingPage() {
@@ -112,6 +115,7 @@ function ReviewForm({ sheet, readOnly }: { sheet: ReviewSheet; readOnly: boolean
   const [selected, setSelected] = useState(0);
   const [mode, setMode] = useState<'student' | 'column'>('student');
   const [column, setColumn] = useState<string | null>(null);
+  const [showCriteria, setShowCriteria] = useState(false);
   const activeCriteria = sheet.criteria.filter((c) => isEnabled(draft, c));
   // Tiêu chí đang chọn bị tắt (hoặc chưa chọn) thì về tiêu chí đang áp dụng đầu tiên.
   const columnIndex = Math.max(
@@ -125,10 +129,14 @@ function ReviewForm({ sheet, readOnly }: { sheet: ReviewSheet; readOnly: boolean
     !readOnly && isReviewEditable(sheet.session.status_code, sheet.session.review_form);
   const dirty = isReviewDirty(sheet, draft);
   const progress = classProgress(draft, sheet.students, sheet.criteria);
-  const student = sheet.students[Math.min(selected, sheet.students.length - 1)];
+  const index = Math.min(selected, sheet.students.length - 1);
+  const student = sheet.students[index];
+  const isLast = index >= sheet.students.length - 1;
   const hint = useParentHint(sessionId, student?.student_id ?? null, showHint && !dirty);
   const exported = useExportedStudents(sessionId);
   const exportedSet = new Set(exported.data ?? []);
+  const goPrev = () => setSelected((current) => Math.max(current - 1, 0));
+  const goNext = () => setSelected((current) => Math.min(current + 1, sheet.students.length - 1));
 
   function submit(then?: () => void) {
     setSaveError(null);
@@ -142,10 +150,14 @@ function ReviewForm({ sheet, readOnly }: { sheet: ReviewSheet; readOnly: boolean
     });
   }
 
+  const activeCount = activeCriteria.length;
+  // Lưu & sang em tiếp là nút chính khi còn em sau; em cuối chỉ Lưu (D-30-70 mục 1.3).
+  const saveNextShown = mode === 'student' && editable && dirty && !isLast;
+
   return (
-    <div className="mx-auto flex w-full max-w-3xl flex-col gap-4 p-4">
+    <div className="mx-auto flex w-full max-w-6xl flex-col gap-3 p-4">
       <UnsavedGuard when={dirty} />
-      <header className="flex flex-wrap items-start justify-between gap-3">
+      <header className="flex flex-wrap items-end justify-between gap-x-4 gap-y-2">
         <div className="min-w-0">
           <p className="text-caption text-fg-muted uppercase">
             {sheet.session.class_code}
@@ -160,6 +172,16 @@ function ReviewForm({ sheet, readOnly }: { sheet: ReviewSheet; readOnly: boolean
             {sheet.session.end_time.slice(0, 5)}
           </p>
         </div>
+        {sheet.criteria.length > 0 && (
+          <section aria-labelledby="gv07-progress" className="text-right">
+            <h2 id="gv07-progress" className="sr-only">
+              Tiến độ nhận xét
+            </h2>
+            <p className="text-body font-medium">
+              Đủ {progress.done}/{progress.total} em có mặt
+            </p>
+          </section>
+        )}
       </header>
 
       {!editable && (
@@ -193,34 +215,41 @@ function ReviewForm({ sheet, readOnly }: { sheet: ReviewSheet; readOnly: boolean
         </StateView>
       ) : (
         <>
-          <section aria-labelledby="gv07-progress" className="rounded-lg border border-border p-3">
-            <h2 id="gv07-progress" className="text-h4">
-              Tiến độ nhận xét
-            </h2>
-            <p className="text-caption text-fg-muted">
-              Đủ {progress.done}/{progress.total} em có mặt
-            </p>
-          </section>
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            {!readOnly ? (
+              <div
+                role="group"
+                aria-label="Cách chấm"
+                className="inline-flex rounded-control border border-border-strong p-0.5"
+              >
+                <ChoiceButton selected={mode === 'student'} onClick={() => setMode('student')}>
+                  Theo từng em
+                </ChoiceButton>
+                <ChoiceButton selected={mode === 'column'} onClick={() => setMode('column')}>
+                  Chấm theo cột
+                </ChoiceButton>
+              </div>
+            ) : (
+              <span />
+            )}
+            <Button
+              size="sm"
+              aria-expanded={showCriteria}
+              aria-controls="gv07-criteria-panel"
+              onClick={() => setShowCriteria((v) => !v)}
+            >
+              Tiêu chí của buổi · Đang áp dụng {activeCount}/{sheet.criteria.length}{' '}
+              {showCriteria ? '▴' : '▾'}
+            </Button>
+          </div>
 
-          {!readOnly && (
-            <div role="group" aria-label="Cách chấm" className="flex flex-wrap gap-1.5">
-              <Button
-                size="sm"
-                variant={mode === 'student' ? 'primary' : 'secondary'}
-                aria-pressed={mode === 'student'}
-                onClick={() => setMode('student')}
-              >
-                Theo em
-              </Button>
-              <Button
-                size="sm"
-                variant={mode === 'column' ? 'primary' : 'secondary'}
-                aria-pressed={mode === 'column'}
-                onClick={() => setMode('column')}
-              >
-                Theo tiêu chí (chấm theo cột)
-              </Button>
-            </div>
+          {showCriteria && (
+            <CriteriaSwitches
+              criteria={sheet.criteria}
+              draft={draft}
+              setDraft={setDraft}
+              editable={editable}
+            />
           )}
 
           {mode === 'column' && activeCriteria[columnIndex] && (
@@ -232,8 +261,8 @@ function ReviewForm({ sheet, readOnly }: { sheet: ReviewSheet; readOnly: boolean
               setDraft={setDraft}
               editable={editable && !save.isPending}
               onSelectCriterion={setColumn}
-              onOpenStudent={(index) => {
-                setSelected(index);
+              onOpenStudent={(i) => {
+                setSelected(i);
                 setMode('student');
               }}
             />
@@ -241,22 +270,23 @@ function ReviewForm({ sheet, readOnly }: { sheet: ReviewSheet; readOnly: boolean
 
           {mode === 'student' && (
             <>
-              <section aria-labelledby="gv07-students" className="flex flex-col gap-2">
-                <h2 id="gv07-students" className="text-h4">
+              <section
+                aria-labelledby="gv07-students"
+                className="sticky top-topbar z-[4] -mx-4 flex items-center gap-2 border-b border-border bg-canvas px-4 py-2"
+              >
+                <h2
+                  id="gv07-students"
+                  className="shrink-0 text-caption font-semibold text-fg-muted"
+                >
                   Học sinh · {sheet.students.length}
                 </h2>
-                <ul className="flex flex-wrap gap-1.5">
-                  {sheet.students.map((s, index) => (
-                    <li key={s.student_id}>
-                      <Button
-                        size="sm"
-                        variant={index === selected ? 'primary' : 'secondary'}
-                        aria-pressed={index === selected}
-                        onClick={() => setSelected(index)}
-                      >
+                <ul className="flex min-w-0 gap-1.5 overflow-x-auto lg:flex-wrap">
+                  {sheet.students.map((s, i) => (
+                    <li key={s.student_id} className="shrink-0">
+                      <ChoiceButton selected={i === index} onClick={() => setSelected(i)}>
                         {s.full_name} · {studentTag(draft, s, sheet.criteria)}
                         {exportedSet.has(s.student_id) ? ' · Đã xuất' : ''}
-                      </Button>
+                      </ChoiceButton>
                     </li>
                   ))}
                 </ul>
@@ -267,64 +297,70 @@ function ReviewForm({ sheet, readOnly }: { sheet: ReviewSheet; readOnly: boolean
                   key={student.student_id}
                   sheet={sheet}
                   student={student}
-                  index={selected}
+                  index={index}
                   draft={draft}
                   setDraft={setDraft}
                   editable={editable}
-                  onNext={() =>
-                    setSelected((current) => Math.min(current + 1, sheet.students.length - 1))
-                  }
-                  onSaveNext={() =>
-                    submit(() => setSelected(Math.min(selected + 1, sheet.students.length - 1)))
-                  }
-                  saving={save.isPending}
-                  onPrev={() => setSelected((current) => Math.max(current - 1, 0))}
+                  onNext={goNext}
+                  onPrev={goPrev}
                   showHint={showHint}
                   toggleHint={() => setShowHint((v) => !v)}
                   readOnly={readOnly}
                   hintQuery={hint}
                   dirty={dirty}
+                  exportPanel={
+                    <ExportPanel
+                      sessionId={sessionId}
+                      classCode={sheet.session.class_code}
+                      sessionDate={sheet.session.session_date}
+                      currentStudentId={student.student_id}
+                      dirty={dirty}
+                      items={sheet.students.map((s) => ({
+                        studentId: s.student_id,
+                        name: s.full_name,
+                        card: buildReviewCard(sheet, s),
+                        exported: exportedSet.has(s.student_id),
+                      }))}
+                    />
+                  }
                 />
               )}
             </>
           )}
 
-          <CriteriaSwitches
-            criteria={sheet.criteria}
-            draft={draft}
-            setDraft={setDraft}
-            editable={editable}
-          />
-          {mode === 'student' && (
-            <ExportPanel
-              sessionId={sessionId}
-              classCode={sheet.session.class_code}
-              sessionDate={sheet.session.session_date}
-              currentStudentId={student?.student_id ?? null}
-              dirty={dirty}
-              items={sheet.students.map((s) => ({
-                studentId: s.student_id,
-                name: s.full_name,
-                card: buildReviewCard(sheet, s),
-                exported: exportedSet.has(s.student_id),
-              }))}
-            />
-          )}
-
           {!readOnly && (
             <StickyActionBar>
-              {dirty && <span className="text-caption text-fg-muted">Chưa lưu</span>}
-              {!dirty && editable && (
-                <ButtonLink to={`/gv/buoi/${sessionId}`}>Bước tiếp ›</ButtonLink>
+              {mode === 'student' && (
+                <div className="mr-auto flex gap-1.5">
+                  <Button size="sm" onClick={goPrev} disabled={index === 0}>
+                    ‹ Em trước
+                  </Button>
+                  <Button size="sm" onClick={goNext} disabled={isLast}>
+                    Em sau ›
+                  </Button>
+                </div>
+              )}
+              <span className="text-caption text-fg-muted">{saveHint({ editable, dirty })}</span>
+              {!dirty && (
+                <ButtonLink to={`/gv/buoi/${sessionId}`} variant="text">
+                  ‹ Về buổi dạy
+                </ButtonLink>
               )}
               <Button
-                variant={mode === 'column' && nextCriterion ? 'secondary' : 'primary'}
+                variant={
+                  saveNextShown || (mode === 'column' && nextCriterion) ? 'secondary' : 'primary'
+                }
                 loading={save.isPending}
                 disabled={!editable || !dirty}
                 onClick={() => submit()}
               >
                 Lưu
               </Button>
+              {saveNextShown && (
+                <Button variant="primary" loading={save.isPending} onClick={() => submit(goNext)}>
+                  Lưu & sang em tiếp
+                </Button>
+              )}
               {mode === 'column' && editable && nextCriterion && (
                 <Button
                   variant="primary"
@@ -354,7 +390,7 @@ function studentTag(
   if (student.attendance_code === null) return 'Chưa điểm danh';
   if (!isPresent(student)) return 'Vắng: không có điểm';
   const p = progressOfStudent(draft, student, criteria);
-  return p.total > 0 && p.done === p.total ? 'Đủ' : `${p.done}/${p.total}`;
+  return p.total > 0 && p.done === p.total ? '✓ Đủ' : `${p.done}/${p.total}`;
 }
 
 function StudentCard({
@@ -365,14 +401,13 @@ function StudentCard({
   setDraft,
   editable,
   onNext,
-  onSaveNext,
-  saving,
   onPrev,
   showHint,
   toggleHint,
   hintQuery,
   dirty,
   readOnly,
+  exportPanel,
 }: {
   sheet: ReviewSheet;
   student: ReviewStudent;
@@ -381,26 +416,24 @@ function StudentCard({
   setDraft: (next: ReviewDraft) => void;
   editable: boolean;
   onNext: () => void;
-  /** Lưu cả phiếu rồi sang em kế (canvas GV-07 điện thoại: «Lưu và em tiếp theo»). */
-  onSaveNext: () => void;
-  saving: boolean;
   onPrev: () => void;
   showHint: boolean;
   toggleHint: () => void;
   hintQuery: ReturnType<typeof useParentHint>;
   dirty: boolean;
   readOnly: boolean;
+  /** Xuất nhận xét em này / cả lớp: cột phải trên laptop, dưới ghi chú trên điện thoại. */
+  exportPanel: ReactNode;
 }) {
   const present = isPresent(student);
   const avg = previewAverage(draft, student, sheet.criteria);
   const note = noteOf(draft, student);
   const progress = progressOfStudent(draft, student, sheet.criteria);
-  const counts = countCellStates(draft, student, sheet.criteria);
 
   return (
     <section
       aria-label={`Thẻ chấm ${student.full_name}`}
-      className="flex flex-col gap-3 rounded-lg border border-border p-3"
+      className="flex flex-col gap-3 rounded-lg border border-border bg-surface p-3"
     >
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div>
@@ -415,19 +448,17 @@ function StudentCard({
               ` · Điểm trung bình ${avg.toLocaleString('vi-VN', { maximumFractionDigits: 1 })}`}
           </p>
         </div>
-        <div className="flex gap-1.5">
-          <Button size="sm" onClick={onPrev} disabled={index === 0}>
-            ‹ Em trước
-          </Button>
-          <Button size="sm" onClick={onNext} disabled={index >= sheet.students.length - 1}>
-            Em kế ›
-          </Button>
-          {editable && dirty && index < sheet.students.length - 1 && (
-            <Button size="sm" variant="primary" loading={saving} onClick={onSaveNext}>
-              Lưu và em tiếp theo
+        {/* Bản xem CRM không có thanh dưới: chuyển em ngay trên thẻ. */}
+        {readOnly && (
+          <div className="flex gap-1.5">
+            <Button size="sm" onClick={onPrev} disabled={index === 0}>
+              ‹ Em trước
             </Button>
-          )}
-        </div>
+            <Button size="sm" onClick={onNext} disabled={index >= sheet.students.length - 1}>
+              Em sau ›
+            </Button>
+          </div>
+        )}
       </div>
 
       {!present ? (
@@ -468,96 +499,93 @@ function StudentCard({
           )}
         </>
       ) : (
-        <>
-          <div
-            role="group"
-            aria-label="Thống kê ô của em này"
-            className="grid grid-cols-2 gap-2 rounded-lg border border-border p-2 text-caption sm:grid-cols-4"
-          >
-            <span>{counts.DA_DANH_GIA} Đã đánh giá</span>
-            <span>{counts.CHUA_DANH_GIA} Chưa đánh giá</span>
-            <span>{counts.CHUA_DU_CAN_CU} Chưa đủ căn cứ</span>
-            <span>{counts.KHONG_AP_DUNG} Không áp dụng</span>
-          </div>
-          {GROUP_ORDER.map((group) => {
-            const items = sheet.criteria.filter((c) => c.group_code === group);
-            if (items.length === 0) return null;
-            return (
-              <fieldset key={group} className="flex flex-col gap-2">
-                <legend className="text-caption font-semibold text-fg-muted uppercase">
-                  {GROUP_LABEL[group] ?? group}
-                </legend>
-                {items.map((criterion) => (
-                  <CriterionRow
-                    key={criterion.criterion_id}
-                    criterion={criterion}
-                    enabled={isEnabled(draft, criterion)}
-                    cell={cellOf(draft, student, criterion.criterion_id)}
-                    editable={editable}
-                    onChange={(cell) =>
-                      setDraft(setCell(draft, student.student_id, criterion.criterion_id, cell))
-                    }
-                    studentName={student.full_name}
-                  />
-                ))}
-              </fieldset>
-            );
-          })}
-          <TextAreaField
-            label="Nhận xét chung"
-            help="Không bắt buộc"
-            value={note.comment}
-            disabled={!editable}
-            onChange={(event) =>
-              setDraft({
-                ...draft,
-                notes: {
-                  ...draft.notes,
-                  [student.student_id]: { ...note, comment: event.target.value },
-                },
-              })
-            }
-          />
-          <TextAreaField
-            label="Định hướng cải thiện"
-            help="Không bắt buộc"
-            value={note.improvement}
-            disabled={!editable}
-            onChange={(event) =>
-              setDraft({
-                ...draft,
-                notes: {
-                  ...draft.notes,
-                  [student.student_id]: { ...note, improvement: event.target.value },
-                },
-              })
-            }
-          />
-          <div className="flex flex-col gap-2">
-            <div>
-              <Button size="sm" onClick={toggleHint}>
-                {showHint ? 'Ẩn lời nhắn phụ huynh' : 'Xem trước lời nhắn phụ huynh'}
-              </Button>
-            </div>
-            {showHint &&
-              (dirty ? (
-                <p className="text-caption text-fg-muted">
-                  Lưu trước để xem gợi ý theo điểm đã lưu.
-                </p>
-              ) : hintQuery.isPending ? (
-                <Spinner />
-              ) : hintQuery.data && hintQuery.data.phrases.length > 0 ? (
-                <ul className="list-disc pl-5 text-body">
-                  {hintQuery.data.phrases.map((phrase) => (
-                    <li key={phrase}>{phrase}</li>
+        <div className="grid gap-4 lg:grid-cols-[minmax(0,7fr)_minmax(0,4fr)]">
+          <div className="flex min-w-0 flex-col gap-2">
+            <p className="text-caption text-fg-muted">Ô chưa chọn = Chưa đánh giá (khác điểm 0)</p>
+            {GROUP_ORDER.map((group) => {
+              const items = sheet.criteria.filter((c) => c.group_code === group);
+              if (items.length === 0) return null;
+              return (
+                <fieldset key={group} className="flex flex-col divide-y divide-border">
+                  <legend className="pb-1 text-caption font-semibold text-fg-muted uppercase">
+                    {GROUP_LABEL[group] ?? group}
+                  </legend>
+                  {items.map((criterion) => (
+                    <CriterionRow
+                      key={criterion.criterion_id}
+                      criterion={criterion}
+                      enabled={isEnabled(draft, criterion)}
+                      cell={cellOf(draft, student, criterion.criterion_id)}
+                      editable={editable}
+                      onChange={(cell) =>
+                        setDraft(setCell(draft, student.student_id, criterion.criterion_id, cell))
+                      }
+                      studentName={student.full_name}
+                    />
                   ))}
-                </ul>
-              ) : (
-                <p className="text-caption text-fg-muted">Chưa có điểm để gợi ý lời nhắn.</p>
-              ))}
+                </fieldset>
+              );
+            })}
           </div>
-        </>
+          <div className="flex min-w-0 flex-col gap-3">
+            <TextAreaField
+              label="Lời nhắn cho phụ huynh"
+              help="Không bắt buộc. Có trên phiếu xuất."
+              value={note.comment}
+              disabled={!editable}
+              onChange={(event) =>
+                setDraft({
+                  ...draft,
+                  notes: {
+                    ...draft.notes,
+                    [student.student_id]: { ...note, comment: event.target.value },
+                  },
+                })
+              }
+            />
+            <TextAreaField
+              label="Định hướng cải thiện"
+              help="Không bắt buộc. Có trên phiếu xuất."
+              value={note.improvement}
+              disabled={!editable}
+              onChange={(event) =>
+                setDraft({
+                  ...draft,
+                  notes: {
+                    ...draft.notes,
+                    [student.student_id]: { ...note, improvement: event.target.value },
+                  },
+                })
+              }
+            />
+            <div className="flex flex-col gap-2">
+              <div>
+                <Button size="sm" onClick={toggleHint}>
+                  {showHint ? 'Ẩn lời nhắn phụ huynh' : 'Xem trước lời nhắn phụ huynh'}
+                </Button>
+              </div>
+              {showHint &&
+                (dirty ? (
+                  <p className="text-caption text-fg-muted">
+                    Lưu trước để xem gợi ý theo điểm đã lưu.
+                  </p>
+                ) : hintQuery.isPending ? (
+                  <Spinner />
+                ) : hintQuery.data && hintQuery.data.phrases.length > 0 ? (
+                  <ul className="list-disc pl-5 text-body">
+                    {hintQuery.data.phrases.map((phrase) => (
+                      <li key={phrase}>{phrase}</li>
+                    ))}
+                  </ul>
+                ) : (
+                  <p className="text-caption text-fg-muted">Chưa có điểm để gợi ý lời nhắn.</p>
+                ))}
+            </div>
+            {exportPanel}
+          </div>
+        </div>
       )}
+      {!present && exportPanel}
     </section>
   );
 }
@@ -576,17 +604,13 @@ function CriteriaSwitches({
   const active = criteria.filter((c) => isEnabled(draft, c)).length;
   return (
     <section
+      id="gv07-criteria-panel"
       aria-labelledby="gv07-criteria"
-      className="flex flex-col gap-2 rounded-lg border border-border p-3"
+      className="flex flex-col gap-2 rounded-lg border border-border bg-surface p-3"
     >
-      <div className="flex items-center justify-between gap-2">
-        <h2 id="gv07-criteria" className="text-h4">
-          Tiêu chí của buổi
-        </h2>
-        <span className="text-caption text-fg-muted">
-          Đang áp dụng {active}/{criteria.length}
-        </span>
-      </div>
+      <h2 id="gv07-criteria" className="text-h4">
+        Tiêu chí của buổi
+      </h2>
       <p className="text-caption text-fg-muted">
         Tắt tiêu chí nào thì cả lớp ghi Không áp dụng cho tiêu chí đó. Chỉ tắt khi buổi không có
         hoạt động cho tiêu chí; em làm không được thì chấm điểm thấp, không tắt. Phải còn ít nhất

@@ -220,11 +220,14 @@ export function ReviewDrawer({
             </Alert>
           ) : (
             <>
+              <p className="text-caption text-fg-muted">
+                Ô chưa chọn = Chưa đánh giá (khác điểm 0)
+              </p>
               {GROUP_ORDER.map((group) => {
                 const items = sheet.criteria.filter((c) => c.group_code === group);
                 if (items.length === 0) return null;
                 return (
-                  <fieldset key={group} className="flex flex-col gap-2">
+                  <fieldset key={group} className="flex flex-col divide-y divide-border">
                     <legend className="mb-1 text-body font-semibold">
                       {GROUP_LABEL[group] ?? group}
                     </legend>
