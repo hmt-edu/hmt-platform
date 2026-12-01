@@ -36,14 +36,14 @@ function Legend({ statuses }: { statuses: AttendanceStatus[] }) {
       >
         <b>Chú giải</b>
         {statuses.map((status) => {
-        const look = attendanceLook(status);
-        return (
-          <span key={status.code} className="inline-flex items-center gap-1">
-            {look.icon && <Icon name={look.icon} />}
-            {look.word} = {status.name}
-          </span>
-        );
-      })}
+          const look = attendanceLook(status);
+          return (
+            <span key={status.code} className="inline-flex items-center gap-1">
+              {look.icon && <Icon name={look.icon} />}
+              {look.word} = {status.name}
+            </span>
+          );
+        })}
         <span>Cột Vận hành chỉ hiện khi Vận hành ghi khác giáo viên (chỉ xem)</span>
       </p>
       <Button
