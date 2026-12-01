@@ -178,6 +178,7 @@ export function OrderListPage() {
       onViewChange={setView}
       rows={rows}
       rowKey={(r) => r.id}
+      onRowClick={(r) => openFrom(`/crm/don-hang/${r.id}`)}
       rowLabel={(r) => `${r.code} ${r.parent_name}`}
       loading={activeQuery.isPending || activeQuery.isPlaceholderData}
       error={errorText}

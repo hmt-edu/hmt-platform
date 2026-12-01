@@ -428,7 +428,10 @@ export function Chatter({
       aria-disabled={disabled || undefined}
       inert={disabled}
       className={cn(
-        'flex flex-col rounded-box border border-border bg-surface',
+        // Trong cột phải của khuôn Chi tiết (đã có chiều cao): khung kéo hết cột, dòng thời gian cuộn bên trong. Không ép khung
+        // nhỏ hơn nội dung tối thiểu (min-h tự động): nếu «sắp tới» dài, cả cột cuộn thay vì bóp dòng thời gian (Ra soát 22:54).
+        // Nơi khác: cao theo nội dung.
+        'flex flex-1 flex-col rounded-box border border-border bg-surface',
         disabled && 'opacity-50',
       )}
     >
@@ -462,42 +465,53 @@ export function Chatter({
           ))}
         </div>
       </div>
-      <div className="border-t border-border pb-2">
-        {status === 'loading' && <Spinner label="Đang tải trao đổi…" />}
-        {status === 'error' && (
-          <StateView
-            kind="error"
-            title="Không tải được trao đổi"
-            headingLevel={2}
-            actions={onRetry && <Button onClick={onRetry}>Thử lại</Button>}
-          >
-            Kiểm tra mạng rồi bấm Thử lại.
-          </StateView>
-        )}
-        {status === 'ready' && shown.length === 0 && (
-          <StateView
-            kind="empty"
-            title={filter === 'contacts' ? 'Chưa có lần liên hệ' : 'Chưa có ghi chú'}
-            headingLevel={2}
-          >
-            {filter === 'contacts'
-              ? 'Các lần ghi nhận liên hệ sẽ hiện ở đây.'
-              : 'Ghi chú của bản ghi này sẽ hiện ở đây. Gõ @ để nhắc đồng nghiệp.'}
-          </StateView>
-        )}
-        {status === 'ready' &&
-          days.map((day) => (
-            <div key={day.label}>
-              <p className="flex items-center gap-2 px-4 pt-2.5 pb-1 text-caption font-semibold text-fg-muted before:h-px before:flex-1 before:bg-border after:h-px after:flex-1 after:bg-border">
-                {day.label}
-              </p>
-              <ul>
-                {day.items.map((entry) => (
-                  <Entry key={`${entry.kind}-${entry.id}`} entry={entry} />
-                ))}
-              </ul>
-            </div>
-          ))}
+      {/* Máy tính: khung ngoài chiếm phần còn lại của khung (tối thiểu 12rem), lớp trong đặt tuyệt đối nên nội dung dòng thời gian
+          KHÔNG kéo khung dài ra mà cuộn bên trong; tiêu đề, ô ghi chú, bộ lọc đứng yên (Ra soát 23:14). Điện thoại: cao theo nội dung.
+          Vùng cuộn có tabIndex để cuộn được bằng bàn phím (axe scrollable-region-focusable). */}
+      <div className="relative flex-1 border-t border-border xl:min-h-48">
+        <div
+          role="region"
+          aria-label="Các mục dòng thời gian"
+          tabIndex={0}
+          data-chatter-timeline
+          className="focus-ring overflow-y-auto pb-2 xl:absolute xl:inset-0"
+        >
+          {status === 'loading' && <Spinner label="Đang tải trao đổi…" />}
+          {status === 'error' && (
+            <StateView
+              kind="error"
+              title="Không tải được trao đổi"
+              headingLevel={2}
+              actions={onRetry && <Button onClick={onRetry}>Thử lại</Button>}
+            >
+              Kiểm tra mạng rồi bấm Thử lại.
+            </StateView>
+          )}
+          {status === 'ready' && shown.length === 0 && (
+            <StateView
+              kind="empty"
+              title={filter === 'contacts' ? 'Chưa có lần liên hệ' : 'Chưa có ghi chú'}
+              headingLevel={2}
+            >
+              {filter === 'contacts'
+                ? 'Các lần ghi nhận liên hệ sẽ hiện ở đây.'
+                : 'Ghi chú của bản ghi này sẽ hiện ở đây. Gõ @ để nhắc đồng nghiệp.'}
+            </StateView>
+          )}
+          {status === 'ready' &&
+            days.map((day) => (
+              <div key={day.label}>
+                <p className="flex items-center gap-2 px-4 pt-2.5 pb-1 text-caption font-semibold text-fg-muted before:h-px before:flex-1 before:bg-border after:h-px after:flex-1 after:bg-border">
+                  {day.label}
+                </p>
+                <ul>
+                  {day.items.map((entry) => (
+                    <Entry key={`${entry.kind}-${entry.id}`} entry={entry} />
+                  ))}
+                </ul>
+              </div>
+            ))}
+        </div>
       </div>
     </section>
   );

@@ -75,6 +75,16 @@ test('Sale CS5: danh sách đủ cột (Đã thu, Còn phải thu, Thu tiền th
   await expect(page.getByRole('button', { name: 'Thu tiền' })).toHaveCount(0);
   await expect(page.getByRole('button', { name: 'Xuất', exact: true })).toHaveCount(0);
   await expectAccessible(page);
+  // Anh 22:42 (B1): bấm chỗ bất kỳ trên dòng (không chỉ mã) cũng mở đơn.
+  if (!isPhone(page)) {
+    await rows
+      .getByRole('row')
+      .filter({ hasText: seeded.orders.nhap })
+      .getByRole('cell')
+      .filter({ hasText: 'Nháp' })
+      .click();
+    await expect(page).toHaveURL(/\/crm\/don-hang\/[0-9a-f-]{36}/);
+  }
 });
 
 test('Lọc nhanh Tình trạng; không có bộ lọc đã thu đủ, chưa thu (Đ262)', async ({

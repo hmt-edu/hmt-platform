@@ -1,5 +1,6 @@
 // TC-10 Phiếu chi (danh sách): khuôn K03 nối list_payment_vouchers. Lọc, phân trang làm ở máy chủ. Không có nút Tạo (R-TIEN-34).
 import { useMemo, useState } from 'react';
+import { useNavigateFrom } from '../../layout/crumbTrail';
 import { listForbiddenOf } from '../../list/forbiddenSpec';
 import { ListScreen } from '../../list/ListScreen';
 import type { ListState, ViewMode } from '../../list/types';
@@ -16,6 +17,7 @@ import { useRefreshVouchers, useVoucherGroupCounts, useVoucherPage } from './use
 
 export function VoucherListPage() {
   const access = useAccess();
+  const openFrom = useNavigateFrom();
   const refreshData = useRefreshVouchers();
   const config = useMemo(() => buildVoucherConfig(access), [access]);
   const pageSize = useIntSetting('list_page_size_default');
@@ -85,6 +87,7 @@ export function VoucherListPage() {
       onViewChange={setView}
       rows={rows}
       rowKey={(r) => r.id}
+      onRowClick={(r) => openFrom(`/crm/phieu-chi/${r.id}`)}
       rowLabel={(r) => `${r.code} ${r.parent_name}`}
       loading={activeQuery.isPending || activeQuery.isPlaceholderData}
       error={errorText}

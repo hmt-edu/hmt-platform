@@ -478,3 +478,33 @@ test('Lead đã gộp chỉ đọc; không có lead thì báo không tìm thấy
   await page.goto('/crm/lead/00000000-0000-0000-0000-000000000000');
   await expect(page.getByRole('heading', { name: 'Không tìm thấy lead' })).toBeVisible();
 });
+
+test('Máy tính: nhiều ghi chú thì dòng thời gian cuộn bên trong khung, ô ghi chú đứng yên (B4)', async ({
+  page,
+}, testInfo) => {
+  const setup = setupOf(testInfo.project.name);
+  test.skip(testInfo.project.name === 'dien-thoai', 'Điện thoại: khung cao theo nội dung.');
+  const db = new pg.Client({ connectionString: DB_URL });
+  await db.connect();
+  try {
+    await db.query(
+      `insert into app.note (entity_type, entity_id, body)
+       select 'LEAD', $1::uuid, 'Gọi tư vấn Toán 7 lần ' || g || ' ${setup.mark}' from generate_series(1, 30) g`,
+      [seeded.mainId],
+    );
+  } finally {
+    await db.end();
+  }
+  await openRecord(page, setup.low, seeded.mainId);
+  const chatter = page.getByRole('region', { name: 'Ghi chú & hoạt động' });
+  const timeline = chatter.locator('[data-chatter-timeline]');
+  await expect(timeline.getByText(`Gọi tư vấn Toán 7 lần 30 ${setup.mark}`)).toBeVisible();
+  const box: { scroll: number; client: number } = await page.evaluate(
+    "(() => { const el = document.querySelector('[data-chatter-timeline]'); return { scroll: el.scrollHeight, client: el.clientHeight }; })()",
+  );
+  // Cuộn bên trong: nội dung dài hơn vùng nhìn thấy, vùng nhìn thấy vẫn ≥ 12rem.
+  expect(box.scroll).toBeGreaterThan(box.client);
+  expect(box.client).toBeGreaterThanOrEqual(190);
+  // Ô ghi chú vẫn trong màn hình khi trang chưa cuộn (khung không nở theo dòng thời gian).
+  await expect(chatter.getByPlaceholder(/Viết ghi chú/)).toBeInViewport();
+});
