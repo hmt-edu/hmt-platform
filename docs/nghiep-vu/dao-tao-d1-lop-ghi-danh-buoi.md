@@ -116,6 +116,8 @@ Luật: R-GD-05 (hàng chờ CHỈ ghi danh Chờ xếp lớp), R-GD-04 (sổ gi
 | `set_order_line_class(đơn, số dòng, lớp, ngày)` | Đơn hàng · Sửa | BH-08. Gắn lớp, ngày vào lớp cho dòng đơn Nháp; lớp null = chưa chọn lớp. Ghi nhật ký đơn. |
 | `order_line_classes(đơn)` | Đơn hàng · Xem | Mã lớp, ngày vào lớp của từng dòng đơn. |
 
+Migration 778 (R-GD-06): `create_order_from_opportunity` và `edit_order` (phần tử `add`) kiểm ngày vào lớp như `set_order_line_class` (`assert_enrol_start_date`). `enrollment_matching_classes` trả trong `upcoming` ít nhất 8 buổi sắp tới và đủ mọi buổi trong một tháng.
+
 Chưa làm ở cụm này: Điều chỉnh giờ (GD-05), Tạo ticket (CS-04), ghi chú và hoạt động của ghi danh, hồ sơ học sinh; cột Phiếu thu, Khoản tiền của sổ giờ (sổ giờ chưa lưu liên kết tới phiếu thu).
 
 ## GV: dữ liệu đọc cho cổng Giáo viên, nội dung buổi (migration 107)
