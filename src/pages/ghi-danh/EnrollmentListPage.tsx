@@ -50,7 +50,9 @@ export function EnrollmentListPage() {
     [catalogs],
   );
   const pageSize = useIntSetting('list_page_size_default');
-  const [searchParams] = useSearchParams();
+  const [searchParams, setSearchParams] = useSearchParams();
+  const parentOrder = searchParams.get('don');
+  const parentCode = searchParams.get('ma') ?? '';
   const [state, setState] = useState<ListState>(() => initialEnrollState(searchParams.get('loc')));
   const [view, setView] = useState<ViewMode>('list');
   const [sort, setSort] = useState<SortState>(null);
@@ -58,8 +60,12 @@ export function EnrollmentListPage() {
 
   const debouncedSearch = useDebounced(state.search);
   const filters = useMemo(
-    () => buildEnrollFilters({ ...state, search: debouncedSearch }, statusCodes),
-    [state, debouncedSearch, statusCodes],
+    () => ({
+      ...buildEnrollFilters({ ...state, search: debouncedSearch }, statusCodes),
+      // Mở từ nút số đếm «Ghi danh» của đơn hoặc phiếu thu: chỉ ghi danh của đơn đó; bỏ chip thì về danh sách chung.
+      ...(parentOrder ? { order_id: parentOrder } : {}),
+    }),
+    [state, debouncedSearch, statusCodes, parentOrder],
   );
   const sortValue = enrollSortParam(sort);
   const pagingKey = `${JSON.stringify(filters)}|${sortValue}`;
@@ -112,6 +118,17 @@ export function EnrollmentListPage() {
   return (
     <>
       <ListScreen
+        parent={
+          parentOrder
+            ? {
+                entityLabel: 'Đơn hàng',
+                code: parentCode,
+                childLabel: 'Ghi danh',
+                onOpenParent: () => openFrom(`/crm/don-hang/${parentOrder}`),
+                onClear: () => setSearchParams({}),
+              }
+            : undefined
+        }
         config={config}
         state={state}
         onStateChange={setState}

@@ -21,6 +21,8 @@ export type SmartItem = {
   label: string;
   icon: IconName;
   count: number;
+  /** Chữ thay cho số khi không đếm được (ví dụ «—»: bản ghi không có nguồn sinh ra bản ghi liên quan). */
+  countText?: string | undefined;
   /** Ẩn hẳn nút (người xem không có quyền với bản ghi liên quan, ví dụ Kế toán không có Ghi danh): không hiện «0» gây hiểu nhầm. */
   hidden?: boolean | undefined;
   /** Nút chưa dùng được (chưa có màn đích): mờ, kèm chú thích. */
@@ -78,7 +80,9 @@ export function SmartButtons({
               <span className="flex min-w-0 flex-col">
                 <span className="flex min-w-0 flex-col-reverse">
                   <span className="block truncate text-caption text-fg-muted">{item.label}</span>
-                  <b className="tabular block text-h3 font-semibold">{item.count}</b>
+                  <b className="tabular block text-h3 font-semibold">
+                    {item.countText ?? item.count}
+                  </b>
                 </span>
                 {item.note && (
                   <span

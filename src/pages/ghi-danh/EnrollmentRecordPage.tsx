@@ -82,6 +82,8 @@ export function EnrollmentRecordPage() {
   );
   const inStages = STEPS.some((s) => s.code === e.status_code);
   const canAssign = e.status_code === 'CHO_XEP_LOP' && access.can('ENROLLMENT', 'SUA');
+  // Người chỉ xem (vd. Kế toán) không xếp lớp (R-GD-06): nói rõ đang chờ ai thay vì để trống.
+  const waitingAssign = e.status_code === 'CHO_XEP_LOP' && !access.can('ENROLLMENT', 'SUA');
   // Điều chỉnh giờ (GD-05, R-GD-04): Ghi danh · Duyệt (Trưởng cơ sở, Admin) hoặc Kế toán · Duyệt (Kế toán).
   const canAdjust = access.can('ENROLLMENT', 'DUYET') || access.can('ACCOUNTING', 'DUYET');
   const notice = enrollmentNotice(e.status_code, hours, {
@@ -119,6 +121,9 @@ export function EnrollmentRecordPage() {
         }
         businessActions={
           <span className="flex flex-wrap items-center gap-2">
+            {waitingAssign && (
+              <span className="text-caption text-fg-label">Chờ vận hành/CSKH xếp lớp</span>
+            )}
             {canAssign && (
               <Button variant="primary" onClick={() => setAssigning(true)}>
                 Xếp lớp
