@@ -77,13 +77,18 @@ export function TeacherClassPage() {
             value: 'tong-quan',
             label: 'Tổng quan',
             content: (
-              // UX LH-2 (khung GV2-05_chi_tiet_lop): laptop lưới hai cột 1,5fr | 1fr theo thứ tự khung
-              // (Thông tin lớp | Buổi học, rồi Điểm nhận xét | Yêu cầu); điện thoại một cột.
+              // UX LH-2 (khung GV2-05_chi_tiet_lop): laptop hai cột 1,5fr | 1fr; cột trái Thông tin lớp + Buổi học,
+              // cột phải Điểm nhận xét + Yêu cầu (Tester 11:35: bản trước xếp theo hàng, trống dưới Thông tin lớp).
+              // Điện thoại một cột, thứ tự Thông tin lớp → Buổi học → Điểm nhận xét → Yêu cầu như cũ.
               <div className="grid items-start gap-5 lg:grid-cols-[minmax(0,1.5fr)_minmax(0,1fr)]">
-                <ClassInfo overview={o} />
-                <ClassSessions classId={classId} />
-                <ClassReviewTrend classId={classId} />
-                <ClassRequestsTab classId={classId} />
+                <div className="flex min-w-0 flex-col gap-5">
+                  <ClassInfo overview={o} />
+                  <ClassSessions classId={classId} />
+                </div>
+                <div className="flex min-w-0 flex-col gap-5">
+                  <ClassReviewTrend classId={classId} />
+                  <ClassRequestsTab classId={classId} />
+                </div>
                 {hocTapOn && (
                   <section className="flex flex-col gap-2 lg:col-span-2">
                     <h2 className="text-h3">Bài đã giao trên LMS</h2>
