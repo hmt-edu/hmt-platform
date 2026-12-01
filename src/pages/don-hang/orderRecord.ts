@@ -1,6 +1,7 @@
 // Hàm thuần của bản ghi Đơn hàng (BH-05): các bước trên thanh tình trạng, đơn bị từ chối (lấy từ lịch sử), chữ người duyệt dự kiến. Có kiểm thử.
 // Không tính tiền (R-TIEN-13).
 import type { OrderEvent, OrderRecord } from './orderTypes';
+import type { Crumb } from '../../layout/crumbTrail';
 
 /** Các bước hiện trên thanh tình trạng: Nháp, Đã trình, Đã duyệt; đơn Huỷ thay bước cuối bằng Huỷ (nhánh khác). */
 export function orderSteps(record: Pick<OrderRecord, 'status_code'>): string[] {
@@ -152,4 +153,16 @@ export function canCancelOrder(
 export function errorLineNumbers(message: string): number[] {
   const found = [...message.matchAll(/Dòng (\d+)/g)].map((m) => Number(m[1]));
   return [...new Set(found)];
+}
+
+/**
+ * Đường dẫn gốc khi mở bản ghi liên quan (Cơ hội, Phụ huynh) từ một đơn: luôn bắt đầu ở Bán hàng / Đơn hàng / mã đơn, kể cả khi đơn được mở từ
+ * cơ hội. Nếu nối đường dẫn đang hiện thì quy tắc «quay lại trang đã đi qua» cắt mất đơn, người xem tưởng bị nhảy sang Tuyển sinh.
+ */
+export function orderTrail(order: { id: string; code: string }): Crumb[] {
+  return [
+    { label: 'Bán hàng' },
+    { label: 'Đơn hàng', to: '/crm/don-hang' },
+    { label: order.code, to: `/crm/don-hang/${order.id}` },
+  ];
 }

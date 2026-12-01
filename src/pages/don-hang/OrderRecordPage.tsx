@@ -4,7 +4,7 @@
 // các PR sau. Giao diện KHÔNG tính tiền (R-TIEN-13): mọi con số do get_order trả. Đọc không bị chặn khi tắt Bán hàng (Đ181); Trình, Huỷ cần
 // Bán hàng đang bật (Đ173), máy chủ kiểm lại. Điện thoại: sửa và trình Nháp được (B-27-09), ẩn Huỷ (Đ248).
 import { useState } from 'react';
-import { Link, useParams } from 'react-router';
+import { Link, useNavigate, useParams } from 'react-router';
 import type { FieldFormat } from '../../features/chatter/entries';
 import { RecordChatter } from '../../features/chatter/RecordChatter';
 import { useNavigateFrom } from '../../layout/crumbTrail';
@@ -41,6 +41,7 @@ import {
   errorLineNumbers,
   lastRejection,
   orderSteps,
+  orderTrail,
 } from './orderRecord';
 import type { OrderInstallment, OrderLine, OrderRecord } from './orderTypes';
 import {
@@ -138,6 +139,10 @@ export function OrderRecordPage() {
 
 function OrderView({ record }: { record: OrderRecord }) {
   const openFrom = useNavigateFrom();
+  const navigate = useNavigate();
+  // Cơ hội, Phụ huynh mở từ đơn: đường dẫn luôn giữ Bán hàng / Đơn hàng / mã đơn.
+  const relatedState = { from: orderTrail(record) };
+  const openRelated = (to: string) => void navigate(to, { state: relatedState });
   const [tab, setTab] = useState('lines');
   const access = useAccess();
   const enrollments = useOrderEnrollments(record.id, access.can('ENROLLMENT', 'XEM'));
@@ -820,7 +825,7 @@ function OrderView({ record }: { record: OrderRecord }) {
             icon: 'recruit',
             count: record.opportunity_id ? 1 : 0,
             ...(record.opportunity_id
-              ? { onOpen: () => openFrom(`/crm/co-hoi/${record.opportunity_id ?? ''}`) }
+              ? { onOpen: () => openRelated(`/crm/co-hoi/${record.opportunity_id ?? ''}`) }
               : { unavailable: 'Đơn này không sinh từ cơ hội', onOpen: () => undefined }),
           },
           {
@@ -828,8 +833,8 @@ function OrderView({ record }: { record: OrderRecord }) {
             label: 'Phụ huynh',
             icon: 'user',
             count: 1,
-            unavailable: 'Có khi làm màn Khách hàng',
-            onOpen: () => undefined,
+            hidden: !access.can('PARENT', 'XEM'),
+            onOpen: () => openRelated(`/crm/phu-huynh/${record.parent_id}`),
           },
           {
             key: 'bao-gia',
@@ -963,12 +968,13 @@ function OrderView({ record }: { record: OrderRecord }) {
                     label="Cơ hội"
                     mode="view"
                     value={
-                      <FromLink
+                      <Link
                         to={`/crm/co-hoi/${record.opportunity_id}`}
+                        state={relatedState}
                         className="font-medium text-link hover:underline"
                       >
                         {record.opportunity_code}
-                      </FromLink>
+                      </Link>
                     }
                   />
                 )}
