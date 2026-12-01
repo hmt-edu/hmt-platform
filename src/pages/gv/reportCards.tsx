@@ -6,15 +6,17 @@ import { ButtonLink } from '../../ui/Button';
 import { Tag } from '../../ui/Data';
 import { ProgressBar } from '../../ui/Lms';
 import { hoursText } from './hoursLogic';
+import { askCskhUrl } from './ticketLogic';
 import {
   STAGES,
   dayText,
   exportStatusText,
   lateAmountText,
-  lateStagesText,
+  lateStageCell,
   pctText,
   scoreText,
   sessionText,
+  studentProfilePath,
   slipsText,
   stageRatio,
   type ReportClass,
@@ -139,7 +141,7 @@ export function LateCards({ rows }: { rows: ReportSession[] }) {
         <li key={s.session_id} className="flex flex-col gap-1 p-3">
           <p className="font-semibold">{sessionText(s)}</p>
           <p className="text-caption text-fg-muted">
-            {dayText(s.session_date)} · {lateStagesText(s) || '—'}
+            {dayText(s.session_date)} · {lateStageCell(s)}
           </p>
           <span>
             <Tag tone="danger" icon="warning">
@@ -209,7 +211,13 @@ export function StudentCards({ students, total }: { students: ReportStudent[]; t
     <CardList title={`Cần chú ý (${total})`}>
       {students.map((s) => (
         <li key={`${s.student_id}-${s.class_id}`} className="flex flex-col gap-1 p-3">
-          <p className="font-semibold">{s.full_name}</p>
+          {/* UX BC-2 (ảnh GV2-07_dt_hoc_sinh): tên mở Hồ sơ học sinh; nút «Nhờ CSKH liên hệ» rộng hết thẻ. */}
+          <Link
+            to={studentProfilePath(s)}
+            className="font-semibold text-link underline-offset-2 hover:underline"
+          >
+            {s.full_name}
+          </Link>
           <p className="text-caption text-fg-muted">{s.class_code}</p>
           <span className="flex flex-wrap gap-1">
             {s.attention.map((a) => (
@@ -218,6 +226,14 @@ export function StudentCards({ students, total }: { students: ReportStudent[]; t
               </Tag>
             ))}
           </span>
+          <ButtonLink
+            to={askCskhUrl(s.class_id, s.student_id, 'bao-cao')}
+            icon="headset"
+            fullWidth
+            className="mt-1 min-h-11"
+          >
+            Nhờ CSKH liên hệ
+          </ButtonLink>
         </li>
       ))}
     </CardList>

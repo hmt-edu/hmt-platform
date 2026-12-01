@@ -5,7 +5,7 @@ import { Link } from 'react-router';
 import { formatDate } from '../../lib/format';
 import { Tag } from '../../ui/Data';
 import { classFacts, type ClassOverview } from './classOverviewLogic';
-import { classTitle, progressText, slotLines, stateTag } from './classesLogic';
+import { classTitle, progressText, slotPreview, slotSummary, stateTag } from './classesLogic';
 import { percentText, pointText } from './classStudentsLogic';
 import { filterCount } from './ticketLogic';
 import { useClassStudentStats } from './useClassStudentStats';
@@ -40,7 +40,7 @@ export function ClassHeader({
     done_sessions: o.sessions.filter((s) => s.status_code === 'DONE').length,
     total_sessions: o.class.total_sessions,
   });
-  const schedule = slotLines(o).join(' · ');
+  const schedule = slotPreview(o).join(' · '); // UX LH-1: gom thứ cùng giờ, tối đa 2 dòng
   return (
     <div className="flex flex-col gap-3">
       <div className="flex flex-col gap-2 rounded-control border border-border bg-surface p-4">
@@ -53,11 +53,8 @@ export function ClassHeader({
           )}
           <Tag>Buổi {sessions}</Tag>
         </div>
-        <p className="text-body text-fg-muted">
-          {[o.class.subject_name, o.class.grade_name, o.class.branch_name]
-            .filter(Boolean)
-            .join(' · ')}
-        </p>
+        {/* Môn, khối đã nằm trong tên lớp (UX LH-3): dòng phụ chỉ còn cơ sở. */}
+        {o.class.branch_name && <p className="text-body text-fg-muted">{o.class.branch_name}</p>}
         {(facts.rooms || schedule) && (
           <p className="text-body">
             {[facts.rooms && `Phòng ${facts.rooms}`, schedule && `Lịch ${schedule}`]
@@ -116,7 +113,7 @@ export function ClassInfo({ overview: o }: { overview: ClassOverview }) {
   const facts = classFacts(o);
   const rows: [string, string | null][] = [
     ['Giáo trình', o.class.curriculum_ref],
-    ['Lịch cố định', slotLines(o).join(' · ') || 'Lớp chưa có lịch học cố định.'],
+    ['Lịch cố định', slotSummary(o).join(' · ') || 'Lớp chưa có lịch học cố định.'],
     ['Phòng', [facts.rooms, o.class.branch_name].filter(Boolean).join(' · ')],
     ['Khai giảng', o.class.start_date ? formatDate(o.class.start_date) : null],
     ['Giáo viên', facts.teachers],

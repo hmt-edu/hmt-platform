@@ -7,7 +7,7 @@ import {
   className,
   progressText,
   roleText,
-  slotLines,
+  slotPreview,
   stateTag,
   type MyClass,
 } from './classesLogic';
@@ -44,7 +44,7 @@ export function ClassCards({ rows }: { rows: MyClass[] }) {
                 <Fact label="Sĩ số" value={`${c.student_count} em`} />
                 <Fact label="Chuyên cần" value={attendanceText(c)} />
               </span>
-              {slotLines(c).map((line) => (
+              {slotPreview(c).map((line) => (
                 <span key={line} className="tabular text-body text-fg-muted">
                   {line}
                 </span>

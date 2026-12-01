@@ -137,9 +137,10 @@ export function diffTag(diff: number | null): { text: string; tone: TagTone } | 
     : { text: `Thấp hơn ${examNumber(-diff)}`, tone: 'warning' };
 }
 
-/** Điểm của một phần khi chấm theo 3 nhóm: "2,5/3"; bài nhập điểm tổng thì không có phần. */
+/** Điểm của một phần khi chấm theo 3 nhóm: "2,5/3"; bài nhập điểm tổng thì không có phần:
+ * chỉ cột đầu (Nhận biết) ghi «Nhập điểm tổng», hai cột kia «—» (UX HS-3, khung GV2-05_ho_so_tab_kiem_tra). */
 export function partText(row: ExamRow, part: 'memory' | 'understand' | 'apply'): string {
-  if (row.entry_mode !== 'NHOM') return 'Nhập điểm tổng';
+  if (row.entry_mode !== 'NHOM') return part === 'memory' ? 'Nhập điểm tổng' : '—';
   const value = row.score?.[part] ?? null;
   return value === null ? '—' : `${examNumber(value)}/${row[`max_${part}`]}`;
 }

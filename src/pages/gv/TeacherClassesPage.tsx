@@ -17,7 +17,7 @@ import {
   className,
   progressText,
   roleText,
-  slotLines,
+  slotPreview,
   stateTag,
   type MyClass,
 } from './classesLogic';
@@ -63,7 +63,7 @@ const COLUMNS: ColumnDef<ClassListRow>[] = [
     render: (c) =>
       c.slots.length === 0
         ? '—'
-        : slotLines(c).map((line) => (
+        : slotPreview(c).map((line) => (
             <div key={line} className="tabular whitespace-nowrap">
               {line}
             </div>
@@ -176,14 +176,10 @@ export function TeacherClassesPage() {
         />
       }
       belowToolbar={
-        <div className="flex flex-wrap items-center justify-between gap-2">
-          <p className="text-caption text-fg-muted">
-            Chuyên cần là tỷ lệ có mặt (kể cả đi muộn) của cả lớp. Bấm tên lớp để mở chi tiết.
-          </p>
-          <Link className="text-body text-link underline" to="/gv/ho-tro">
-            Ticket của lớp tôi
-          </Link>
-        </div>
+        // UX LH-5: bỏ link «Ticket của lớp tôi» (khung GV2-05_danh_sach_lop không có); cùng trang ở mục «Hỗ trợ» trên menu.
+        <p className="text-caption text-fg-muted">
+          Chuyên cần là tỷ lệ có mặt (kể cả đi muộn) của cả lớp. Bấm tên lớp để mở chi tiết.
+        </p>
       }
       pager={{
         from: total === 0 ? 0 : offset + 1,

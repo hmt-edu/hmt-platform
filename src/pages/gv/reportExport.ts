@@ -9,7 +9,7 @@ import {
   exportStatusText,
   lateAmountText,
   lateSessions,
-  lateStagesText,
+  lateStageCell,
   pctText,
   scoreText,
   sessionText,
@@ -56,7 +56,7 @@ function onTimeLines({ summary, sessions }: ExportData): Line[] {
     ...lateSessions(sessions).map((s) => [
       dayText(s.session_date),
       sessionText(s),
-      lateStagesText(s) || '—',
+      lateStageCell(s),
       lateAmountText(s.late_hours),
     ]),
   ];
