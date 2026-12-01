@@ -419,11 +419,12 @@ test('BH-02 sửa Nháp: ô tìm sản phẩm, thêm dòng mới (chọn em, gó
   await page.getByRole('combobox', { name: 'Học sinh dòng 3' }).click();
   await page.getByRole('option', { name: /Em Nháp Một/ }).click();
   await page.getByRole('button', { name: 'Gói dòng 3' }).click();
-  const dialog = page.getByRole('dialog', { name: 'Tìm sản phẩm' });
+  const dialog = page.getByRole('dialog', { name: 'Chọn sản phẩm' });
   await expect(dialog.getByText(/gõ không dấu vẫn tìm được/)).toBeVisible();
   await pickProduct(page, 'LC-TOAN-K09');
   await expect(dialog).toHaveCount(0);
-  await expect(page.getByRole('button', { name: 'Gói dòng 3' })).toContainText('LC-TOAN-K09');
+  // Ô Gói chỉ hiện TÊN sản phẩm, không hiện mã (anh 22:42 01/12).
+  await expect(page.getByRole('button', { name: 'Gói dòng 3' })).toHaveText('Lớp chung Toán 9');
   await page.getByLabel('Số lượng dòng 3').fill('3');
   // Bỏ thay đổi: về bản đã lưu (hai dòng).
   await page.getByRole('button', { name: 'Huỷ', exact: true }).click();

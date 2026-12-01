@@ -128,11 +128,11 @@ export function QuoteLineGrid({
     const c = calcs[row.key];
     return c?.status === 'ok' && c.totalPercent > 0 ? `${percentText(c.totalPercent)}%` : null;
   };
-  /** Chip chính sách chiết khấu (hoặc chính sách quà) của dòng và nút "Chính sách"; một hàng, không xuống dòng. */
+  /** Chip chính sách chiết khấu (hoặc chính sách quà) của dòng và nút "Chính sách"; nhiều chip thì tự xuống dòng trong ô (anh 22:42 01/12). */
   const discountChips = (row: EditRow, index: number) => (
     <>
       {row.kind === 'GIFT' && (
-        <span className="rounded-tag bg-surface-subtle px-2 py-0.5 text-caption">
+        <span className="rounded-tag bg-surface-subtle px-2 py-0.5 text-caption whitespace-nowrap">
           {row.giftPolicyName}
           {giftById.get(row.giftPolicyId) &&
             ` · tối đa ${percentText(giftById.get(row.giftPolicyId)?.max_quantity ?? 0)} ${row.unitCode === '' ? '' : UNIT_LABEL[row.unitCode]}`}
@@ -144,7 +144,7 @@ export function QuoteLineGrid({
         return (
           <span
             key={d.policyId}
-            className="flex items-center gap-1.5 rounded-tag bg-surface-subtle px-2 py-0.5 text-caption"
+            className="flex items-center gap-1.5 rounded-tag bg-surface-subtle px-2 py-0.5 text-caption whitespace-nowrap"
           >
             {d.name}
             {policy?.kind === 'PERCENT' && !policy.fixed_value && (
@@ -213,14 +213,17 @@ export function QuoteLineGrid({
       )}
     </>
   );
-  /** Ô Chiết khấu: chip một hàng; vượt hạn mức Ưu đãi linh hoạt thì câu đỏ ngay dưới chip (khung BH02_chip_vuot_han_muc). */
+  /**
+   * Ô Ưu đãi: ô rộng cố định, chip tự xuống dòng trong ô, không kéo dài bảng sang ngang, không thêm dòng đơn (anh 22:42 01/12).
+   * Vượt hạn mức Ưu đãi linh hoạt thì câu đỏ ngay dưới chip (khung BH02_chip_vuot_han_muc).
+   */
   const discountCell = (row: EditRow, index: number) => {
     const limit = limitIssues.find((i) => i.rowKey === row.key);
     return (
-      <span className="flex flex-col gap-1">
-        <span className="flex items-center gap-1.5">{discountChips(row, index)}</span>
+      <span className="flex w-[280px] flex-col gap-1 whitespace-normal">
+        <span className="flex flex-wrap items-center gap-1.5">{discountChips(row, index)}</span>
         {limit && (
-          <span role="alert" className="text-caption whitespace-nowrap text-on-danger-subtle">
+          <span role="alert" className="text-caption text-on-danger-subtle">
             {limit.message}
           </span>
         )}
@@ -261,10 +264,10 @@ export function QuoteLineGrid({
       width: 'w-[190px]',
       cell: (row, index) =>
         row.kind === 'GIFT' ? (
-          <span className="flex w-full items-baseline gap-2">
+          // Dòng đơn chỉ hiện TÊN (anh 22:42 01/12); mã ở chú thích khi rê chuột.
+          <span className="flex w-full items-baseline gap-2" title={row.packageCode}>
             <span className="text-caption text-fg-muted">Quà tặng</span>
-            <span className="font-medium">{row.packageCode}</span>
-            <span className="min-w-0 truncate">{row.packageName}</span>
+            <span className="min-w-0 truncate font-medium">{row.packageName}</span>
           </span>
         ) : (
           <ProductSearch
@@ -274,18 +277,15 @@ export function QuoteLineGrid({
               <button
                 type="button"
                 disabled={disabled}
-                aria-label={`${row.packageId === '' ? 'Tìm sản phẩm' : `${row.packageCode} · ${row.packageName}`} (Gói dòng ${String(index + 1)})`}
-                title={row.packageId === '' ? undefined : `${row.packageCode} · ${row.packageName}`}
+                aria-label={`${row.packageId === '' ? 'Chọn sản phẩm' : row.packageName} (Gói dòng ${String(index + 1)})`}
+                title={row.packageId === '' ? undefined : `${row.packageName} (${row.packageCode})`}
                 className="focus-ring flex h-control w-full items-center rounded-control border border-border-strong bg-surface px-2.5 text-left hover:bg-hover disabled:opacity-60"
               >
-                {/* Một dòng như các ô bên cạnh, tên gói dài thì cắt bớt; đầy đủ ở chú thích khi rê chuột. */}
+                {/* Chỉ hiện TÊN sản phẩm (anh 22:42 01/12); tên dài thì cắt bớt, đủ tên và mã ở chú thích khi rê chuột. */}
                 {row.packageId === '' ? (
-                  <span className="text-fg-muted">Tìm sản phẩm</span>
+                  <span className="text-fg-muted">Chọn sản phẩm</span>
                 ) : (
-                  <span className="min-w-0 truncate">
-                    <span className="font-medium">{row.packageCode}</span>
-                    <span className="text-caption text-fg-muted">{` · ${row.packageName}`}</span>
-                  </span>
+                  <span className="min-w-0 truncate font-medium">{row.packageName}</span>
                 )}
               </button>
             }
@@ -593,20 +593,23 @@ export function QuoteLineGrid({
         open={policyFor !== null}
         onOpenChange={(open) => !open && setPolicyFor(null)}
         policies={policyFor === null ? [] : policiesFor(rows.find((r) => r.key === policyFor))}
-        selected={rows.find((r) => r.key === policyFor)?.discounts.map((d) => d.policyId) ?? []}
+        selected={
+          rows
+            .find((r) => r.key === policyFor)
+            ?.discounts.map((d) => ({ policyId: d.policyId, value: d.value })) ?? []
+        }
         totalText={totalTextOf(rows.find((r) => r.key === policyFor))}
-        onApply={(ids) => {
+        onApply={(choices) => {
           const row = rows.find((r) => r.key === policyFor);
           if (!row) return;
+          // Giữ chính sách đã có (kèm mọi trường khác), lấy mức mới điền trong hộp.
           update(row.key, {
-            discounts: ids.map(
-              (id) =>
-                row.discounts.find((d) => d.policyId === id) ?? {
-                  policyId: id,
-                  name: policyById.get(id)?.name ?? '',
-                  value: '',
-                },
-            ),
+            discounts: choices.map(({ policyId, value }) => {
+              const had = row.discounts.find((d) => d.policyId === policyId);
+              return had
+                ? { ...had, value }
+                : { policyId, name: policyById.get(policyId)?.name ?? '', value };
+            }),
           });
         }}
       />
