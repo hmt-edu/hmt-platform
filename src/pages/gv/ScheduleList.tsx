@@ -15,7 +15,6 @@ import { SessionList } from './ScheduleViews';
 import { CHON_NHOM } from './chonNhom';
 import { scheduleListConfig, scheduleSearchText } from './scheduleListFilters';
 import {
-  LIST_SCOPES,
   STATUS_CHIPS,
   activeStatus,
   inStatusChip,
@@ -170,7 +169,7 @@ export function ScheduleList({
   todayKey,
   weekStart,
   narrow,
-  initialScope = 'tuan',
+  scope,
   classId = null,
 }: {
   /** Buổi của tuần đang chọn (trang đã tải). */
@@ -178,12 +177,12 @@ export function ScheduleList({
   weekStart: string;
   todayKey: string;
   narrow: boolean;
-  initialScope?: ListScope;
+  /** Góc nhìn đang chọn (đặt ở thanh công cụ của trang). */
+  scope: ListScope;
   /** Lọc theo một lớp (?lop=); `week` trang đã tải cũng đã lọc. */
   classId?: string | null;
 }) {
   const navigate = useNavigate();
-  const [scope, setScope] = useState<ListScope>(initialScope);
   const [status, setStatus] = useState<string | null>(null);
   const [state, setState] = useState<ListState>(EMPTY_STATE);
   // Chip «Huỷ» trên điện thoại cần cả buổi Huỷ, mà tuần trang đã tải (dùng chung với Lịch) không có: tự tải lại tuần.
@@ -239,21 +238,6 @@ export function ScheduleList({
         }
         belowToolbar={
           <div className="flex flex-col gap-2">
-            <div role="group" aria-label="Góc nhìn" className="flex flex-wrap gap-1">
-              {LIST_SCOPES.map((item) => (
-                <Button
-                  key={item.value}
-                  className={CHON_NHOM}
-                  aria-pressed={scope === item.value}
-                  onClick={() => {
-                    setScope(item.value);
-                    setStatus(null);
-                  }}
-                >
-                  {item.label}
-                </Button>
-              ))}
-            </div>
             {data && data.total > data.rows.length && (
               <Alert tone="warning">
                 Chỉ hiện {data.rows.length}/{data.total} buổi.

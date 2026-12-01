@@ -1,6 +1,7 @@
 // GV2-03 Lịch dạy: thẻ buổi (điện thoại, danh sách theo ngày) và lưới theo giờ (máy tính). Nhãn và màu do máy chủ tính (app.session_labels).
-import { useEffect, useRef, useState, type ReactNode } from 'react';
+import { useEffect, useId, useRef, useState, type ReactNode } from 'react';
 import { Link } from 'react-router';
+import { Button } from '../../ui/Button';
 import { cn } from '../../ui/cn';
 import { Tag } from '../../ui/Data';
 import { Icon } from '../../ui/icons';
@@ -173,25 +174,42 @@ const LEGEND: { edge: CardEdge; text: string }[] = [
   { edge: 'nhap', text: 'Nháp' },
 ];
 
-/** Chú giải màu viền trái (khung GV2-03_lich_tuan). */
+/** Chú giải màu viền trái (khung GV2-03_lich_tuan), gập sau nút «?» (A3). */
 export function ScheduleLegend() {
+  const [open, setOpen] = useState(false);
+  const id = useId();
   return (
-    <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-caption text-fg-muted">
-      <p className="font-semibold text-fg">Viền trái theo nhãn</p>
-      <ul aria-label="Viền trái theo nhãn" className="contents">
-        {LEGEND.map((item) => (
-          <li key={item.edge} className="flex items-center gap-1">
-            <span
-              aria-hidden="true"
-              className={cn(
-                'size-3.5 rounded-tag border border-l-4 border-border-strong bg-surface',
-                EDGE[item.edge],
-              )}
-            />
-            {item.text}
-          </li>
-        ))}
-      </ul>
+    <div className="flex flex-wrap items-center justify-end gap-x-4 gap-y-1 text-caption text-fg-muted">
+      <div
+        id={id}
+        hidden={!open}
+        className="mr-auto flex flex-wrap items-center gap-x-4 gap-y-1 [&[hidden]]:hidden"
+      >
+        <p className="font-semibold text-fg">Viền trái theo nhãn</p>
+        <ul aria-label="Viền trái theo nhãn" className="contents">
+          {LEGEND.map((item) => (
+            <li key={item.edge} className="flex items-center gap-1">
+              <span
+                aria-hidden="true"
+                className={cn(
+                  'size-3.5 rounded-tag border border-l-4 border-border-strong bg-surface',
+                  EDGE[item.edge],
+                )}
+              />
+              {item.text}
+            </li>
+          ))}
+        </ul>
+      </div>
+      <Button
+        size="sm"
+        aria-label="Chú giải viền trái"
+        aria-expanded={open}
+        aria-controls={id}
+        onClick={() => setOpen(!open)}
+      >
+        ?
+      </Button>
     </div>
   );
 }
