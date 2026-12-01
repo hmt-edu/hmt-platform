@@ -594,7 +594,7 @@ test('BH-02 sửa Nháp: thêm quà tặng qua chính sách quà tặng; vượt
   // Thêm dòng gói mới sau khi đã có quà: dòng gói đứng trước dòng quà.
   await page.getByRole('button', { name: 'Thêm dòng' }).click();
   await expect(
-    page.getByRole('rowgroup', { name: 'Dòng 3' }).getByText('Tìm sản phẩm'),
+    page.getByRole('rowgroup', { name: 'Dòng 3' }).getByText('Chọn sản phẩm'),
   ).toBeVisible();
   await expect(
     page.getByRole('rowgroup', { name: 'Dòng 4' }).getByText('Quà tặng', { exact: true }),

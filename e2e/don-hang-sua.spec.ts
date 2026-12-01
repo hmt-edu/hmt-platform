@@ -38,7 +38,7 @@ async function openOrder(page: Page, account: string, code: string) {
   await expect(page.getByRole('heading', { level: 2, name: code })).toBeVisible();
 }
 
-test('Điện thoại: đơn Nháp có nút Sửa đơn, mở được ô tìm sản phẩm dạng tấm kéo (B-27-09)', async ({
+test('Điện thoại: đơn Nháp có nút Sửa đơn, mở được hộp chọn sản phẩm dạng tấm kéo (B-27-09)', async ({
   page,
 }, testInfo) => {
   test.skip(!isPhone(page), 'Chỉ kiểm bản điện thoại.');
@@ -46,7 +46,7 @@ test('Điện thoại: đơn Nháp có nút Sửa đơn, mở được ô tìm s
   await openOrder(page, setup.sale, seeded.records.rejected);
   await page.getByRole('button', { name: 'Sửa đơn' }).first().click();
   await page.getByRole('button', { name: 'Thêm dòng' }).click();
-  await expect(page.getByRole('dialog', { name: 'Tìm sản phẩm' })).toBeVisible();
+  await expect(page.getByRole('dialog', { name: 'Chọn sản phẩm' })).toBeVisible();
   await expectAccessible(page);
 });
 
@@ -165,7 +165,7 @@ test('Thêm dòng khi sửa (Q-67): chọn gói, em, số lượng; Lưu thì m�
   await openOrder(page, setup.sale, seeded.records.rejected);
   await page.getByRole('button', { name: 'Sửa đơn' }).first().click();
   await page.getByRole('button', { name: 'Thêm dòng' }).click();
-  const dialog = page.getByRole('dialog', { name: 'Tìm sản phẩm' });
+  const dialog = page.getByRole('dialog', { name: 'Chọn sản phẩm' });
   await pickProduct(page, 'LC-TOAN-K09');
   await expect(dialog).toHaveCount(0);
   // Dòng mới chưa có giá: chọn em và số lượng, Lưu bị khoá tới khi hợp lệ (lỗi tại chỗ).
