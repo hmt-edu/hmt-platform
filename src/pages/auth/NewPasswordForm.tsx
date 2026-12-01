@@ -1,4 +1,4 @@
-import { useState, type FormEvent } from 'react';
+import { useCallback, useState, type FormEvent } from 'react';
 import {
   checkPassword,
   type PasswordPolicy,
@@ -11,6 +11,7 @@ import { Icon } from '../../ui/icons';
 import { cn } from '../../ui/cn';
 import { AuthAlert, AuthNote } from './authParts';
 import { PasswordInput } from '../../ui/Field';
+import { TurnstileSlot } from '../../ui/TurnstileSlot';
 
 /** Tên đăng nhập để trình quản lý mật khẩu lưu đúng tài khoản: học sinh là mã HS, còn lại là email. */
 function loginNameOf(email: string | undefined): string {
@@ -62,6 +63,10 @@ export function NewPasswordForm({
     retry: retryPolicy,
   } = usePasswordPolicyState();
   const [current, setCurrent] = useState('');
+  // Chỉ dùng khi hỏi mật khẩu hiện tại: lời kiểm đăng nhập thử cần mã chống máy.
+  const [captcha, setCaptcha] = useState<string | null>(null);
+  const [attempt, setAttempt] = useState(0);
+  const onToken = useCallback((token: string | null) => setCaptcha(token), []);
   const [password, setPassword] = useState('');
   const [confirm, setConfirm] = useState('');
   const [fieldError, setFieldError] = useState<{
@@ -94,12 +99,17 @@ export function NewPasswordForm({
     };
     setFieldError(problems);
     if (problems.current || problems.password || problems.confirm) return;
+    if (askCurrent && !captcha)
+      return setError('Chờ bước xác minh chống máy tự động hoàn tất rồi bấm lại.');
     setBusy(true);
     setError(null);
     // S8: kiểm mật khẩu hiện tại trước khi đổi; không kiểm được thì không đổi.
-    if (askCurrent) {
+    if (askCurrent && captcha) {
       const email = session?.user.email ?? '';
-      const verdict = await verifyCurrentPassword(email, current);
+      const verdict = await verifyCurrentPassword(email, current, captcha);
+      // Mã chống máy chỉ dùng được một lần: lấy mã mới cho lần bấm sau, dù kết quả thế nào.
+      setCaptcha(null);
+      setAttempt((n) => n + 1);
       if (verdict !== 'ok') {
         setBusy(false);
         if (verdict === 'wrong') {
@@ -210,6 +220,7 @@ export function NewPasswordForm({
           Đang tải luật mật khẩu…
         </p>
       )}
+      {askCurrent && <TurnstileSlot onToken={onToken} attempt={attempt} />}
       {error && <AuthAlert tone="danger">{error}</AuthAlert>}
       <Button
         type="submit"
