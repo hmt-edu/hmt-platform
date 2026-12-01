@@ -11,6 +11,7 @@ import { useCrumbTail } from '../../layout/CrumbTail';
 import { FromLink } from '../../layout/FromLink';
 import { useAuth } from '../../lib/auth/authContext';
 import { errorOf, rpc, useDb } from '../../lib/db';
+import { phoneBlurError } from '../../lib/phone';
 import { useAccess } from '../../nav/AccessContext';
 import { DetailField, DetailSection, RecordDetail } from '../../record/Detail';
 import { Chatter } from '../../ui/Chatter';
@@ -264,7 +265,11 @@ export function OpportunityCreatePage() {
             {text('parent_phone', 'Số điện thoại', {
               required: true,
               placeholder: 'Nhập số điện thoại',
-              onBlur: () => void checkPhoneDuplicate(),
+              onBlur: () => {
+                const invalid = phoneBlurError(draft.parent_phone);
+                if (invalid) setErrors((e) => ({ ...e, parent_phone: invalid }));
+                void checkPhoneDuplicate();
+              },
             })}
             {sameDup && (
               <Alert tone="warning" title="Số điện thoại này đã có trong hệ thống">

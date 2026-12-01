@@ -1,5 +1,6 @@
 // Trang Lead (TS-02, TS-03): kiểu bản ghi, bản nháp của biểu mẫu, kiểm tra ô bắt buộc, đổi nháp thành dữ liệu gửi hàm.
 // Hàm thuần, có kiểm thử. Luật thật ở create_lead, update_lead; chỗ này chỉ chặn sớm các ô trống, sai dạng.
+import { PHONE_ERROR, isVnPhone } from '../../lib/phone';
 import type { ProspectStudent } from '../../features/prospect/prospectLogic';
 import { toIsoDate } from '../../lib/dateText';
 import type { LeadCatalogs } from './useCatalogs';
@@ -122,7 +123,6 @@ export function toDraft(record: LeadRecord): LeadDraft {
   };
 }
 
-const PHONE = /^(0|\+?84)\d{9}$/; // allow-number: SĐT Việt Nam 9 số sau đầu số (cấu trúc số điện thoại)
 const YEAR = /^\d{4}$/; // allow-number: năm sinh bốn chữ số
 
 /** Chặn sớm ô trống, sai dạng; thông điệp tiếng Việt hiện tại ô. `channelRequired`: nguồn đã chọn có kênh con. */
@@ -132,9 +132,7 @@ export function validateDraft(
 ): DraftErrors {
   const errors: DraftErrors = {};
   if (draft.parent_name.trim() === '') errors.parent_name = 'Nhập họ tên phụ huynh.';
-  if (!PHONE.test(draft.parent_phone.replace(/[\s.-]/g, ''))) {
-    errors.parent_phone = 'Số điện thoại cần đủ 10 số, bắt đầu bằng 0.';
-  }
+  if (!isVnPhone(draft.parent_phone)) errors.parent_phone = PHONE_ERROR;
   if (draft.student_birth_year.trim() !== '' && !YEAR.test(draft.student_birth_year.trim())) {
     errors.student_birth_year = 'Năm sinh gồm 4 chữ số.';
   }
