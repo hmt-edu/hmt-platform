@@ -65,6 +65,8 @@ create function pg_temp.line(p_ps uuid, p_pkg text, p_mode text, p_qty numeric) 
 grant execute on function pg_temp.line(uuid, text, text, numeric) to public;
 create temp table os (key text primary key, id uuid);
 grant all on os to public;
+create function pg_temp.o(p_key text) returns uuid language sql stable as $$ select id from os where key = p_key $$;
+grant execute on function pg_temp.o(text) to public;
 -- ---------- Lớp, hàm hỗ trợ ----------
 create temp table cl (key text primary key, id uuid);
 grant all on cl to public;
