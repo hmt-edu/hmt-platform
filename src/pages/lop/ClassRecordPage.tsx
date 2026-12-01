@@ -19,7 +19,7 @@ import { useToast } from '../../ui/toastContext';
 import { editKind, transitionsFrom, type Transition } from './classTransitions';
 import { NO_GROUP_TEXT, classNotes, recordSlotSummary, timeText } from './classLabels';
 import { editClassPath } from './classConfig';
-import { organizationText, remainingClassPath } from './classForm';
+import { PRIVATE_TYPE, PRIVATE_TYPE_NOTE, organizationText, remainingClassPath } from './classForm';
 import { OPERATING_LABEL, type ClassRecord } from './classTypes';
 import { ClassTimeTable } from './ClassTimeTable';
 import { defaultDayTab } from './classForm';
@@ -222,7 +222,16 @@ function ClassView({ record }: { record: ClassRecord }) {
               value={record.subject_name ?? record.subject_code}
             />
             <DetailField mode="view" label="Khối" value={record.grade_code.replace(/^K0?/, '')} />
-            <DetailField mode="view" label="Phân loại" value={record.class_type_name ?? ''} />
+            {/* Anh Trường 01/12: Phân loại chỉ Cơ bản / Nâng cao; lớp riêng ghi ở «Hình thức tổ chức». */}
+            <DetailField
+              mode="view"
+              label="Phân loại"
+              value={
+                record.class_type_code === PRIVATE_TYPE
+                  ? PRIVATE_TYPE_NOTE
+                  : (record.class_type_name ?? '')
+              }
+            />
             <DetailField mode="view" label="Trình độ" value={record.level_name ?? ''} />
             <DetailField
               mode="view"
@@ -231,7 +240,7 @@ function ClassView({ record }: { record: ClassRecord }) {
             />
             <DetailField
               mode="view"
-              label="Tổ chức lớp"
+              label="Hình thức tổ chức"
               value={organizationText(record.class_type_code)}
             />
             <DetailField

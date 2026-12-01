@@ -10,7 +10,10 @@ import {
   slotsChanged,
   isoWeekday,
   newSlot,
+  applyOrg,
+  classTypeOptions,
   organizationText,
+  orgOf,
   prefillFromParams,
   remainingClassPath,
   longSlotWarning,
@@ -354,10 +357,34 @@ describe('Hình thức học, Tổ chức lớp, Tạo lớp còn lại (LOP-02/
       'Chọn hình thức học.',
     );
   });
-  it('Tổ chức lớp tự suy từ Phân loại: Lớp riêng là Học riêng, còn lại Học chung, chưa chọn thì trống', () => {
-    expect(organizationText('LR')).toBe('Học riêng');
-    expect(organizationText('CB')).toBe('Học chung');
+  it('Hình thức tổ chức (anh Trường 01/12): Lớp riêng / Lớp chung theo phân loại đã lưu, chưa chọn thì trống', () => {
+    expect(organizationText('LR')).toBe('Lớp riêng');
+    expect(organizationText('CB')).toBe('Lớp chung');
     expect(organizationText('')).toBe('');
+  });
+  it('Phân loại chỉ Cơ bản, Nâng cao; chọn Lớp riêng thì LR và bỏ trình độ, quay về Lớp chung thì chờ chọn lại', () => {
+    const all = [
+      { value: 'CB', label: 'Cơ bản' },
+      { value: 'NC', label: 'Nâng cao' },
+      { value: 'LR', label: 'Lớp riêng' },
+    ];
+    expect(classTypeOptions(all).map((o) => o.value)).toEqual(['CB', 'NC']);
+    expect(applyOrg({ typeCode: 'NC', levelCode: 'A' }, 'RIENG')).toEqual({
+      typeCode: 'LR',
+      levelCode: '',
+    });
+    expect(applyOrg({ typeCode: 'LR', levelCode: '' }, 'CHUNG')).toEqual({
+      typeCode: '',
+      levelCode: '',
+    });
+    expect(applyOrg({ typeCode: 'CB', levelCode: 'A' }, 'CHUNG')).toEqual({
+      typeCode: 'CB',
+      levelCode: 'A',
+    });
+    expect(orgOf('LR', '')).toBe('RIENG');
+    expect(orgOf('NC', '')).toBe('CHUNG');
+    expect(orgOf('', 'CHUNG')).toBe('CHUNG');
+    expect(orgOf('', '')).toBe('');
   });
   it('Tạo lớp còn lại: chỉ điền nhóm, cơ sở, năm, khối, phân loại; để trống môn, trình độ, lịch', () => {
     const path = remainingClassPath({

@@ -369,10 +369,43 @@ export function teacherOptionLabel(p: {
   return hint === '' ? p.name : `${p.name} · ${hint}`;
 }
 
-/** «Tổ chức lớp» tự suy từ Phân loại, không phải ô nhập (anh Trường chốt 20/11): Lớp riêng là Học riêng, còn lại là Học chung. Chưa chọn phân loại thì trống. */
+/**
+ * «Hình thức tổ chức» (anh Trường 01/12 10:45): ô chọn Lớp chung / Lớp riêng, tách khỏi «Phân loại» (chỉ Cơ bản / Nâng cao).
+ * Chỉ giao diện: dữ liệu vẫn một cột class_type_code (CB, NC, LR; danh mục CLASS_TYPE). Lớp riêng lưu LR như cũ,
+ * không chia Cơ bản/Nâng cao và không có trình độ (cách sinh mã lớp, R-LOP). Lớp chung lưu CB hoặc NC.
+ */
+export type OrgMode = 'CHUNG' | 'RIENG';
+export const ORG_OPTIONS: { value: OrgMode; label: string }[] = [
+  { value: 'CHUNG', label: 'Lớp chung' },
+  { value: 'RIENG', label: 'Lớp riêng' },
+];
+export const PRIVATE_TYPE_NOTE = 'Lớp riêng không chia Cơ bản/Nâng cao và không có trình độ.';
+
+/** Hình thức tổ chức đang chọn: suy từ phân loại đã lưu; chưa có phân loại thì lấy lựa chọn tạm trên màn. */
+export function orgOf(typeCode: string, picked: OrgMode | ''): OrgMode | '' {
+  if (typeCode === PRIVATE_TYPE) return 'RIENG';
+  if (typeCode !== '') return 'CHUNG';
+  return picked;
+}
+
+/** Đổi hình thức tổ chức: Lớp riêng thì phân loại là LR, bỏ trình độ; Lớp chung thì bỏ LR, chờ chọn Cơ bản/Nâng cao. */
+export function applyOrg(
+  f: Pick<ClassFormState, 'typeCode' | 'levelCode'>,
+  org: OrgMode | '',
+): Pick<ClassFormState, 'typeCode' | 'levelCode'> {
+  if (org === 'RIENG') return { typeCode: PRIVATE_TYPE, levelCode: '' };
+  return { typeCode: f.typeCode === PRIVATE_TYPE ? '' : f.typeCode, levelCode: f.levelCode };
+}
+
+/** Ô «Phân loại» chỉ còn Cơ bản, Nâng cao (bỏ Lớp riêng khỏi danh sách). */
+export function classTypeOptions<T extends { value: string }>(options: T[]): T[] {
+  return options.filter((o) => o.value !== PRIVATE_TYPE);
+}
+
+/** Chữ «Hình thức tổ chức» ở màn xem lớp: Lớp riêng / Lớp chung; chưa chọn phân loại thì trống. */
 export function organizationText(typeCode: string): string {
   if (typeCode === '') return '';
-  return typeCode === PRIVATE_TYPE ? 'Học riêng' : 'Học chung';
+  return typeCode === PRIVATE_TYPE ? 'Lớp riêng' : 'Lớp chung';
 }
 
 export type ClassPrefill = Partial<

@@ -31,7 +31,12 @@ import {
   groupChanged,
   infoPayload,
   newSlot,
-  organizationText,
+  ORG_OPTIONS,
+  PRIVATE_TYPE_NOTE,
+  applyOrg,
+  classTypeOptions,
+  orgOf,
+  type OrgMode,
   prefillFromParams,
   longSlotWarning,
   slotSummary,
@@ -119,6 +124,9 @@ function FormView({ record }: { record: ClassRecord | null }) {
     return { ...EMPTY_FORM, branchId: branch, ...prefillFromParams(searchParams) };
   }, [record, access, claims?.branchCode, searchParams]);
   const [form, setForm] = useState<ClassFormState>(initial);
+  // Hình thức tổ chức chọn trước khi có phân loại (Lớp chung chưa chọn Cơ bản/Nâng cao); có phân loại thì suy từ đó.
+  const [orgPick, setOrgPick] = useState<OrgMode | ''>('');
+  const org = orgOf(form.typeCode, orgPick);
   const [dayTab, setDayTab] = useState(() => defaultDayTab(initial.slots));
   const [tried, setTried] = useState(false);
   const [busy, setBusy] = useState(false);
@@ -524,20 +532,18 @@ function FormView({ record }: { record: ClassRecord | null }) {
               options: opts('GRADE'),
               onChange: (v) => setForm({ ...form, gradeCode: v, groupId: '' }),
             })}
-            {select({
-              label: 'Phân loại',
-              required: true,
-              errorKey: 'typeCode',
-              locked: editing,
-              value: form.typeCode,
-              options: opts('CLASS_TYPE'),
-              onChange: (v) =>
-                setForm({
-                  ...form,
-                  typeCode: v,
-                  levelCode: v === PRIVATE_TYPE ? '' : form.levelCode,
-                }),
-            })}
+            {/* Anh Trường 01/12: «Phân loại» chỉ Cơ bản / Nâng cao; Lớp riêng chọn ở «Hình thức tổ chức». */}
+            {org === 'RIENG'
+              ? readOnly('Phân loại', PRIVATE_TYPE_NOTE)
+              : select({
+                  label: 'Phân loại',
+                  required: true,
+                  errorKey: 'typeCode',
+                  locked: editing,
+                  value: form.typeCode,
+                  options: classTypeOptions(opts('CLASS_TYPE')),
+                  onChange: (v) => setForm({ ...form, typeCode: v }),
+                })}
             {form.typeCode !== PRIVATE_TYPE &&
               select({
                 label: 'Trình độ',
@@ -557,8 +563,19 @@ function FormView({ record }: { record: ClassRecord | null }) {
               options: opts('CLASS_DELIVERY'),
               onChange: (v) => set('deliveryModeCode', v),
             })}
-            {/* Tổ chức lớp tự suy từ Phân loại, không phải ô nhập (anh Trường chốt 20/11). */}
-            {readOnly('Tổ chức lớp', organizationText(form.typeCode))}
+            {/* Anh Trường 01/12 (thay «Tổ chức lớp» tự suy của 20/11): ô chọn Lớp chung / Lớp riêng. */}
+            {select({
+              label: 'Hình thức tổ chức',
+              required: true,
+              locked: editing,
+              value: org,
+              options: ORG_OPTIONS,
+              onChange: (v) => {
+                const next = v === 'RIENG' || v === 'CHUNG' ? v : '';
+                setOrgPick(next);
+                setForm({ ...form, ...applyOrg(form, next) });
+              },
+            })}
           </DetailSection>
 
           <div className="flex min-w-0 flex-col gap-6">
