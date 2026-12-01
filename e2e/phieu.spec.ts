@@ -35,10 +35,6 @@ const completeButton = (page: Page) =>
   page.getByRole('button', { name: 'Hoàn thành', exact: true }).last();
 const toastText = (page: Page, text: string | RegExp) => page.getByText(text).first();
 const dialogOf = (page: Page, name: string | RegExp) => page.getByRole('dialog', { name });
-const actionMenu = async (page: Page, item: string | RegExp) => {
-  await page.getByRole('button', { name: 'Hành động', exact: true }).click();
-  await page.getByRole('menuitem', { name: item }).click();
-};
 /** Mở ô chọn rồi chọn mục đầu tiên (danh mục thật, tên có thể đổi). */
 async function pickFirst(page: Page, combobox: Locator) {
   await expect(async () => {
@@ -195,7 +191,7 @@ test('Nhập kết quả thay giáo viên rồi Hoàn thành; sau đó lùi về
   );
   await expect(page.getByRole('button', { name: 'Gợi ý lớp' })).toBeDisabled();
   // Lùi từ Hoàn thành về Nháp: bắt lý do.
-  await actionMenu(page, /Lùi về Nháp/);
+  await page.getByRole('button', { name: 'Lùi về Nháp', exact: true }).click();
   const back = dialogOf(page, 'Đưa về Nháp');
   await expect(back.getByRole('button', { name: 'Đưa về Nháp' })).toBeDisabled();
   await back.getByLabel(/^Lý do/).fill('Nhập nhầm điểm');
@@ -226,7 +222,8 @@ test('Phiếu Nháp: Đổi lịch, Sửa phòng và tên đề, Huỷ chọn l�
   await expect(toastText(page, 'Đã lưu.')).toBeVisible();
   await expect(page.getByText('Toán 9 cơ bản – đề 2').first()).toBeVisible();
   // Huỷ bắt chọn lý do.
-  await actionMenu(page, 'Huỷ phiếu');
+  await expect(page.getByRole('button', { name: 'Hành động', exact: true })).toHaveCount(0);
+  await page.getByRole('button', { name: 'Huỷ phiếu', exact: true }).click();
   const cancel = page.getByRole('alertdialog', { name: 'Huỷ phiếu Test' });
   await expect(cancel.getByRole('button', { name: 'Huỷ phiếu' })).toBeDisabled();
   await pickFirst(page, cancel.getByRole('combobox', { name: 'Lý do' }));

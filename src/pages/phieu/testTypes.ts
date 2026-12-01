@@ -138,5 +138,5 @@ export const STATUS_LABEL: Record<TestStatus, string> = {
   CANCELLED: 'Huỷ',
 };
 
-/** Bốn trạng thái của thanh trạng thái trên trang phiếu (Huỷ nằm ngoài thanh, ở menu Hành động). */
+/** Bốn trạng thái của thanh trạng thái trên trang phiếu (Huỷ nằm ngoài thanh, ở nút «Huỷ phiếu»). */
 export const STATUS_FLOW: TestStatus[] = ['DRAFT', 'TESTING', 'TEACHER_REVIEW', 'COMPLETED'];
