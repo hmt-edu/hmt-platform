@@ -43,6 +43,8 @@ type Props = {
   lineClasses: Record<number, OrderLineClass>;
   /** Mở hộp Chọn lớp và ngày vào lớp (BH-08) cho một dòng. */
   onPickClass: (line: OrderLine) => void;
+  /** Chọn lớp cho dòng mới thêm (chưa lưu). */
+  onPickAddedClass: (line: AddedLine) => void;
 };
 
 /** Chính sách áp được cho loại gói, cơ sở ở thời điểm hiện tại (máy chủ kiểm lại khi lưu). */
@@ -158,6 +160,39 @@ function DiscountEditor({
   );
 }
 
+/** Một ô gộp: mã lớp, ngày vào lớp và nút chọn ngay trên dòng. */
+function ClassCell({
+  code,
+  date,
+  onPick,
+}: {
+  code: string | undefined;
+  date: string | undefined;
+  onPick: (() => void) | undefined;
+}) {
+  return (
+    <span className="flex flex-col items-start">
+      {code ? (
+        <>
+          <span>{code}</span>
+          <span className="text-caption text-fg-muted">{formatDate(date)}</span>
+        </>
+      ) : (
+        <span className="text-fg-muted">—</span>
+      )}
+      {onPick && (
+        <button
+          type="button"
+          className="focus-ring text-caption text-link hover:underline"
+          onClick={onPick}
+        >
+          {code ? 'Đổi lớp' : 'Chọn lớp'}
+        </button>
+      )}
+    </span>
+  );
+}
+
 export function OrderEditLines({
   lines,
   draft,
@@ -173,6 +208,7 @@ export function OrderEditLines({
   onRemoveAdded,
   lineClasses,
   onPickClass,
+  onPickAddedClass,
 }: Props) {
   const live = lines.filter((l) => !draft.lines[l.line_no]?.removed);
   const dim = stale ? 'opacity-50' : '';
@@ -188,15 +224,14 @@ export function OrderEditLines({
       <div className="relative overflow-x-auto rounded-control border border-border">
         <table
           aria-label="Dòng đơn đang sửa"
-          className="w-full min-w-[1180px] text-body whitespace-nowrap"
+          className="w-full min-w-[1080px] text-body whitespace-nowrap"
         >
           <thead className="bg-surface-subtle text-left text-caption text-fg-muted">
             <tr>
               <th className="px-3 py-2">Học sinh</th>
               <th className="px-2 py-2">Sản phẩm</th>
               <th className="px-2 py-2">Hình thức</th>
-              <th className="px-2 py-2">Mã lớp</th>
-              <th className="px-2 py-2">Ngày vào lớp</th>
+              <th className="px-2 py-2">Lớp · ngày vào</th>
               <th className="px-2 py-2 text-right">Số lượng</th>
               <th className="px-2 py-2 text-right">Đơn giá</th>
               <th className="px-2 py-2">Ưu đãi</th>
@@ -260,23 +295,11 @@ export function OrderEditLines({
                     )}
                   </td>
                   <td className="px-2 py-2">
-                    {lineClasses[l.line_no]?.class_code ?? <span className="text-fg-muted">—</span>}
-                    {!gift && !d.removed && (
-                      <button
-                        type="button"
-                        className="focus-ring block text-caption text-link hover:underline"
-                        onClick={() => onPickClass(l)}
-                      >
-                        {lineClasses[l.line_no] ? 'Đổi lớp' : 'Chọn lớp'}
-                      </button>
-                    )}
-                  </td>
-                  <td className="px-2 py-2">
-                    {lineClasses[l.line_no] ? (
-                      formatDate(lineClasses[l.line_no]?.enrol_start_date)
-                    ) : (
-                      <span className="text-fg-muted">—</span>
-                    )}
+                    <ClassCell
+                      code={lineClasses[l.line_no]?.class_code}
+                      date={lineClasses[l.line_no]?.enrol_start_date}
+                      onPick={!gift && !d.removed ? () => onPickClass(l) : undefined}
+                    />
                   </td>
                   <td className="px-2 py-2">
                     {gift || d.removed ? (
@@ -374,8 +397,13 @@ export function OrderEditLines({
                       options={modes.filter((m) => a.modes.includes(m.value))}
                     />
                   </td>
-                  <td className="px-2 py-2 text-fg-muted">—</td>
-                  <td className="px-2 py-2 text-fg-muted">—</td>
+                  <td className="px-2 py-2">
+                    <ClassCell
+                      code={a.lineClass?.classCode}
+                      date={a.lineClass?.date}
+                      onPick={() => onPickAddedClass(a)}
+                    />
+                  </td>
                   <td className="px-2 py-2">
                     <span className="flex flex-col gap-1">
                       <input
