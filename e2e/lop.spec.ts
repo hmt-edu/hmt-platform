@@ -147,6 +147,23 @@ test('LOP-03 tạo lớp, LOP-01 tìm, LOP-02 hồ sơ, LOP-05 Trình, LOP-06 Hu
   await page.getByPlaceholder('Tìm mã lớp hoặc mã cũ…').fill(mark);
   await expect(page.getByRole('link', { name: /^CS5-/ }).first()).toBeVisible();
   await expect(page.getByText(`mã cũ ${mark}`).first()).toBeVisible();
+  // Mig 775: lọc «Hình thức tổ chức» ở máy chủ. Lớp vừa tạo là Lớp chung: lọc Lớp riêng thì không còn, bỏ lọc thì hiện lại.
+  await page.getByRole('button', { name: 'Filters', exact: true }).click();
+  await page.getByRole('button', { name: /Lọc nâng cao/ }).click();
+  const dialog = page.getByRole('dialog', { name: 'Lọc nâng cao' });
+  await dialog.getByRole('button', { name: 'Thêm điều kiện' }).click();
+  await dialog.getByRole('combobox', { name: 'Trường, điều kiện 1' }).click();
+  await page.getByRole('option', { name: 'Hình thức tổ chức' }).click();
+  await dialog.getByRole('combobox', { name: 'Giá trị, điều kiện 1' }).click();
+  await page.getByRole('option', { name: 'Lớp riêng' }).click();
+  await dialog.getByRole('button', { name: 'Áp dụng' }).click();
+  const orgChip = page.getByRole('button', {
+    name: /Bỏ điều kiện: Hình thức tổ chức là Lớp riêng/,
+  });
+  await expect(orgChip).toBeVisible();
+  await expect(page.getByText(`mã cũ ${mark}`)).toHaveCount(0);
+  await orgChip.click();
+  await expect(page.getByText(`mã cũ ${mark}`).first()).toBeVisible();
 
   // LOP-05 Trình, LOP-06 Huỷ ngay trên lớp vừa tạo.
   await page.goto(recordUrl);

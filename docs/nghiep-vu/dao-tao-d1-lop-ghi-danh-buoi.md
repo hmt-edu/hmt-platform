@@ -43,6 +43,8 @@ Luật: `docs/spec/04` mục 3 (R-GD), 4 (R-LOP), 5 (R-BUOI, R-GIO), 6 (R-DD), 7
 
 Mig 771 (anh Trường 01/12): lớp riêng cũng chia Cơ bản/Nâng cao. `create_class` nhận thêm `private_type_code` (CB/NC, chỉ khi `class_type_code` = LR, lưu ở cột `class.private_type_code`; lớp chung bỏ qua); `get_class_record` trả `private_type_code`, `private_type_name`. «Hình thức tổ chức» Lớp riêng vẫn là LR (mã lớp, luật trình độ không đổi). Lớp riêng có trước 771 đặt mặc định Cơ bản.
 
+Mig 775 (Gói 2, 01/12): các màn ĐỌC lớp theo cấp thật. `list_classes` trả `private_type_code`, `private_type_name`; bộ lọc `class_type_code` CB/NC khớp cả lớp riêng cùng cấp (giá trị cũ LR vẫn lọc mọi lớp riêng để Favorites đã lưu không gãy); thêm bộ lọc `org_code` (CHUNG/RIENG, giá trị lạ báo HMT_THAM_SO_SAI). `class_group_counts` cùng bộ lọc, nhóm «Phân loại» theo `coalesce(private_type_code, class_type_code)`. `teacher_class_overview` trả `private_type_name` để tên lớp cổng GV ghi «Lớp riêng · Nâng cao».
+
 `save_class_info` (sửa 30/11, migration 758): Nháp, Từ chối sửa được sĩ số tối đa, ngày khai giảng, tổng số buổi, khung chương trình, bài bắt đầu, CSKH phụ trách, mã lớp cũ, hình thức học, nhóm lớp (`group_id`; null là bỏ khỏi nhóm). Đã duyệt: như trên trừ ngày khai giảng và tổng số buổi. Đã trình, Đã xác nhận: khoá. Lớp chung không được xoá trống khung đã có (R-LOP-07). Đổi nhóm: cùng cơ sở, cùng khối, môn Đại hoặc Hình, mỗi môn một lớp (R-LOP-14). Không đổi trạng thái lớp; thay đổi được ghi vào nhật ký. Màn sửa: lớp Đã duyệt chỉ sửa thông tin thì không cần ngày áp dụng và không lưu Time Table; Đã trình, Đã xác nhận chỉ lưu Time Table.
 
 ## Hàm nội bộ (không cấp cho giao diện)

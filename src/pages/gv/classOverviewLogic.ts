@@ -16,6 +16,8 @@ export type ClassOverview = {
     subject_name: string | null;
     class_type_name: string | null;
     level_name: string | null;
+    /** Mig 775: Cơ bản/Nâng cao của lớp riêng; lớp chung là null. */
+    private_type_name?: string | null;
   };
   slots: {
     weekday: number;

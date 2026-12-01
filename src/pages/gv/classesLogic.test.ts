@@ -61,6 +61,18 @@ describe('UX LH-3: một tên lớp ở danh sách và chi tiết', () => {
     expect(classTitle(c)).toBe('Toán · Khối 9 · Nâng cao · A');
     expect(classTitle({ ...c, grade_name: null, level_name: null })).toBe('Toán · Nâng cao');
   });
+
+  it('mig 775: lớp riêng ghi thêm Cơ bản/Nâng cao thay cho trình độ', () => {
+    const c = {
+      subject_name: 'Toán',
+      grade_name: 'Khối 3',
+      class_type_name: 'Lớp riêng',
+      level_name: null,
+      private_type_name: 'Nâng cao',
+    };
+    expect(classTitle(c)).toBe('Toán · Khối 3 · Lớp riêng · Nâng cao');
+    expect(classTitle({ ...c, private_type_name: null })).toBe('Toán · Khối 3 · Lớp riêng');
+  });
 });
 
 describe('UX LH-1: lịch cố định gom thứ cùng giờ', () => {

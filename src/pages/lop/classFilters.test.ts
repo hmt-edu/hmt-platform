@@ -42,6 +42,17 @@ describe('Bộ lọc danh sách lớp (LOP-01)', () => {
     expect(f).toEqual({ branch_id: 'b1', subject_code: 'TOAN', class_type_code: 'CB' });
   });
 
+  it('mig 775: điều kiện Hình thức tổ chức gửi org_code', () => {
+    const f = buildClassFilters({
+      ...empty,
+      conditions: [
+        { id: '1', field: 'org', op: 'eq', value: 'RIENG' },
+        { id: '2', field: 'type', op: 'eq', value: 'NC' },
+      ],
+    });
+    expect(f).toEqual({ org_code: 'RIENG', class_type_code: 'NC' });
+  });
+
   it('sắp xếp: mặc định theo mã tăng dần', () => {
     expect(classSortParam(null, null)).toBe('code_asc');
     expect(classSortParam('code', 'desc')).toBe('code_desc');

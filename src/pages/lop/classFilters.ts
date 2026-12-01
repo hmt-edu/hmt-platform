@@ -11,7 +11,7 @@ function valuesOf(cond: Condition): string[] {
 
 /**
  * Tìm theo mã lớp hoặc mã cũ (R-LOP-15). Nhóm lọc nhanh "Tình trạng duyệt" và "Tình trạng vận hành" (cùng nhóm là HOẶC).
- * Điều kiện nâng cao: cơ sở, môn, khối, phân loại (là). Điều kiện "khác" máy chủ chưa hiểu nên bỏ qua.
+ * Điều kiện nâng cao: cơ sở, môn, khối, phân loại, hình thức tổ chức (là). Phân loại Cơ bản/Nâng cao khớp cả lớp riêng cùng cấp (mig 775). Điều kiện "khác" máy chủ chưa hiểu nên bỏ qua.
  */
 export function buildClassFilters(state: ListState): ClassFilters {
   const filters: ClassFilters = {};
@@ -28,6 +28,7 @@ export function buildClassFilters(state: ListState): ClassFilters {
     else if (cond.field === 'subject') filters.subject_code = values[0];
     else if (cond.field === 'grade') filters.grade_code = values[0];
     else if (cond.field === 'type') filters.class_type_code = values[0];
+    else if (cond.field === 'org') filters.org_code = values[0];
   }
   return filters;
 }
