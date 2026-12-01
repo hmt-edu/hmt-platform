@@ -10,13 +10,27 @@ import { Alert, Spinner, StateView } from '../../ui/Feedback';
 import { statusName } from './ticketLogic';
 import { useClassTickets } from './useClassTickets';
 
-export function ClassRequestsTab({ classId }: { classId: string }) {
-  const query = useClassTickets(classId);
+export function ClassRequestsTab({
+  classId,
+  onShowAll,
+}: {
+  classId: string;
+  /** Ở Tổng quan: chỉ yêu cầu ĐANG MỞ (máy chủ lọc), có nút «Xem tất cả» sang tab «Yêu cầu» (A4). */
+  onShowAll?: () => void;
+}) {
+  const query = useClassTickets(classId, onShowAll ? 'DANG_MO' : undefined);
   const create = (
     <ButtonLink to={`/gv/ho-tro/tao?class_id=${classId}&tu=lop`}>Tạo yêu cầu</ButtonLink>
   );
   return (
-    <section aria-labelledby="gv11-yc" className="flex max-w-xl flex-col gap-2">
+    <section
+      aria-labelledby="gv11-yc"
+      className={
+        onShowAll
+          ? 'flex flex-1 flex-col gap-2 rounded-control border border-border bg-surface p-3'
+          : 'flex max-w-xl flex-col gap-2'
+      }
+    >
       <h2 id="gv11-yc" className="text-h4">
         Yêu cầu của lớp
       </h2>
@@ -38,7 +52,9 @@ export function ClassRequestsTab({ classId }: { classId: string }) {
       ) : (
         <>
           {query.data.rows.length === 0 ? (
-            <p className="text-body text-fg-muted">Lớp chưa có yêu cầu nào.</p>
+            <p className="text-body text-fg-muted">
+              {onShowAll ? 'Lớp không có yêu cầu đang mở.' : 'Lớp chưa có yêu cầu nào.'}
+            </p>
           ) : (
             <ul className="flex flex-col gap-2">
               {query.data.rows.map((r) => (
@@ -73,7 +89,10 @@ export function ClassRequestsTab({ classId }: { classId: string }) {
               .
             </p>
           )}
-          <div>{create}</div>
+          <div className="flex flex-wrap gap-2">
+            {create}
+            {onShowAll && <Button onClick={onShowAll}>Xem tất cả yêu cầu</Button>}
+          </div>
         </>
       )}
     </section>

@@ -1,4 +1,4 @@
-// GV-11, GV2-05 Chi tiết lớp (cổng giáo viên, chỉ đọc). Đầu trang và thẻ số: ClassHeader. «Tổng quan»: Thông tin lớp, Buổi học, biểu đồ nhận xét, Yêu cầu của lớp, Bài đã giao (khi bật Học tập). Tab «Học sinh», «BTVN», «Nhận xét», «Yêu cầu».
+// GV-11, GV2-05 Chi tiết lớp (cổng giáo viên, chỉ đọc). Đầu trang và thẻ số: ClassHeader. «Tổng quan»: Thông tin lớp, Buổi học, biểu đồ nhận xét, Yêu cầu của lớp, Bài đã giao (khi bật Học tập). Tab «Buổi học», «Học sinh», «BTVN», «Nhận xét», «Yêu cầu».
 // Máy chủ quyết lớp nào xem được (app.teacher_class_overview, R-GV-08) và tính mọi con số; trang chỉ đặt chữ.
 import { useQuery } from '@tanstack/react-query';
 import { Link, useParams, useSearchParams } from 'react-router';
@@ -12,6 +12,7 @@ import { ClassHomeworkTab } from './ClassHomeworkTab';
 import { ClassRequestsTab } from './ClassRequestsTab';
 import { ClassReviewTab, ClassReviewTrend } from './ClassReviewTab';
 import { ClassSessions } from './ClassSessions';
+import { ClassSessionsTab } from './ClassSessionsTab';
 import { ClassStudentsTab } from './ClassStudentsTab';
 import type { ClassOverview } from './classOverviewLogic';
 import { classTitle } from './classesLogic';
@@ -26,7 +27,7 @@ export function TeacherClassPage() {
   // Tab nằm trên địa chỉ để quay lại từ hồ sơ học sinh vẫn đúng tab.
   const [params, setParams] = useSearchParams();
   const asked = params.get('tab');
-  const tab = ['hoc-sinh', 'btvn', 'nhan-xet', 'yeu-cau'].includes(asked ?? '')
+  const tab = ['buoi-hoc', 'hoc-sinh', 'btvn', 'nhan-xet', 'yeu-cau'].includes(asked ?? '')
     ? (asked as string)
     : 'tong-quan';
   const query = useQuery({
@@ -80,14 +81,18 @@ export function TeacherClassPage() {
               // UX LH-2 (khung GV2-05_chi_tiet_lop): laptop hai cột 1,5fr | 1fr; cột trái Thông tin lớp + Buổi học,
               // cột phải Điểm nhận xét + Yêu cầu (Tester 11:35: bản trước xếp theo hàng, trống dưới Thông tin lớp).
               // Điện thoại một cột, thứ tự Thông tin lớp → Buổi học → Điểm nhận xét → Yêu cầu như cũ.
-              <div className="grid items-start gap-5 lg:grid-cols-[minmax(0,1.5fr)_minmax(0,1fr)]">
+              // Hai cột cao bằng nhau: khối cuối mỗi cột kéo hết chiều cao (B1).
+              <div className="grid items-stretch gap-5 lg:grid-cols-[minmax(0,1.5fr)_minmax(0,1fr)]">
                 <div className="flex min-w-0 flex-col gap-5">
                   <ClassInfo overview={o} />
                   <ClassSessions classId={classId} />
                 </div>
                 <div className="flex min-w-0 flex-col gap-5">
                   <ClassReviewTrend classId={classId} />
-                  <ClassRequestsTab classId={classId} />
+                  <ClassRequestsTab
+                    classId={classId}
+                    onShowAll={() => setParams({ tab: 'yeu-cau' }, { replace: true })}
+                  />
                 </div>
                 {hocTapOn && (
                   <section className="flex flex-col gap-2 lg:col-span-2">
@@ -102,6 +107,11 @@ export function TeacherClassPage() {
                 )}
               </div>
             ),
+          },
+          {
+            value: 'buoi-hoc',
+            label: 'Buổi học',
+            content: <ClassSessionsTab sessions={o.sessions} />,
           },
           {
             value: 'hoc-sinh',

@@ -31,10 +31,15 @@ export function dayChip(dateKey: string): { weekday: string; day: string } {
   return { weekday: SHORT_WEEKDAYS[dow] ?? '', day: dateKey.slice(8, 10) }; // allow-number: cắt chuỗi yyyy-mm-dd
 }
 
+/** «T3 01/12». */
+export function sessionCrumbDay(dateKey: string): string {
+  const { weekday, day } = dayChip(dateKey);
+  return `${weekday} ${day}/${dateKey.slice(5, 7)}`; // allow-number: cắt chuỗi yyyy-mm-dd
+}
+
 /** «Buổi 21 · T3 01/12» cho đường dẫn trên thanh trên (Chat 00:02 02/12, G3); buổi không số chỉ còn thứ và ngày. */
 export function sessionCrumb(s: { session_no: number | null; session_date: string }): string {
-  const { weekday, day } = dayChip(s.session_date);
-  const date = `${weekday} ${day}/${s.session_date.slice(5, 7)}`; // allow-number: cắt chuỗi yyyy-mm-dd
+  const date = sessionCrumbDay(s.session_date);
   return s.session_no ? `Buổi ${s.session_no} · ${date}` : date;
 }
 

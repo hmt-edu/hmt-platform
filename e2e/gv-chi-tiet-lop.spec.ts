@@ -108,6 +108,27 @@ test('GV-11: mở lớp của mình thấy đủ các khối theo canvas với d
   );
   await expect(page.getByRole('link', { name: /Buổi 902 ·/ })).toBeVisible();
   await expect(page.getByRole('link', { name: /Buổi 904 ·/ })).toBeVisible();
+  // A4, C1: tab «Buổi học» có mọi buổi của lớp; bấm một buổi mở ngăn bên phải xem nhận xét từng em.
+  await page.getByRole('tab', { name: 'Buổi học', exact: true }).click();
+  await expect(page).toHaveURL(/\?tab=buoi-hoc$/);
+  await page.getByRole('button', { name: /^Xem nhận xét Buổi 901 ·/ }).click();
+  const drawer = page.getByRole('dialog', { name: /^Nhận xét · Buổi 901 ·/ });
+  await expect(drawer.getByRole('link', { name: 'Mở buổi' })).toHaveAttribute(
+    'href',
+    `/gv/buoi/${seed.chot}`,
+  );
+  await expect(drawer.getByRole('list', { name: 'Nhận xét từng em' })).toBeVisible();
+  await expectAccessible(page);
+  await page.keyboard.press('Escape');
+  await expect(drawer).toBeHidden();
+  // G3: mở buổi từ lớp thì đường dẫn vẫn giữ tên lớp.
+  await page.getByRole('tab', { name: 'Tổng quan', exact: true }).click();
+  await page.getByRole('link', { name: /Buổi 901 ·/ }).click();
+  await expect(page).toHaveURL(new RegExp(`/gv/buoi/${seed.chot}$`));
+  await expect(
+    page.getByRole('navigation', { name: 'Đường dẫn' }).locator(`a[href="/gv/lop/${myClass}"]`),
+  ).toHaveCount(1);
+  await page.goto(`/gv/lop/${myClass}`);
   await expect(page.getByRole('link', { name: 'Xem tất cả trong Lịch dạy' })).toHaveAttribute(
     'href',
     `/gv/lich?lop=${myClass}`,

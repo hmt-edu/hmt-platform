@@ -2,14 +2,15 @@
 // Nhãn do máy chủ tính (app.session_labels qua app.teacher_my_sessions, R-GV-08); buổi chưa tới giờ không có nhãn.
 import { useQuery } from '@tanstack/react-query';
 import { Link } from 'react-router';
+import { useFromState } from '../../layout/crumbTrail';
 import { errorOf, rpc, useDb } from '../../lib/db';
 import { vnDayBounds } from '../../lib/vnDay';
 import { scheduleOfClass } from '../../nav/teacherNav';
 import { Button, ButtonLink } from '../../ui/Button';
-import { Tag } from '../../ui/Data';
+import { Table, Tag, type Column } from '../../ui/Data';
 import { Alert, Spinner } from '../../ui/Feedback';
-import { Icon } from '../../ui/icons';
 import { splitSessions } from './classOverviewLogic';
+import { sessionCrumbDay as dayText } from './scheduleLogic';
 import { classSessionRange, sessionTitle } from './classSessionsLogic';
 import { labelIcon } from './scheduleLogic';
 import { hhmm, type MySession, type MySessionsResult } from './todayLogic';
@@ -18,38 +19,62 @@ import { hhmm, type MySession, type MySessionsResult } from './todayLogic';
 const SHOWN = 3;
 const PAGE_SIZE = 100; // allow-number: trần phân trang của app.teacher_my_sessions
 
-function Rows({ sessions, labelled }: { sessions: MySession[]; labelled: boolean }) {
+/** Bảng «Ngày | Giờ | Buổi | Nhãn» (khung GV2-05_chi_tiet_lop, A4); điện thoại tự thành thẻ. */
+function Rows({
+  name,
+  sessions,
+  labelled,
+}: {
+  name: string;
+  sessions: MySession[];
+  labelled: boolean;
+}) {
+  // Mở buổi từ lớp: đường dẫn nối tiếp «Lớp học › <tên lớp> › …» (G3).
+  const from = useFromState();
+  const columns: Column<MySession>[] = [
+    { key: 'date', header: 'Ngày', cell: (s) => dayText(s.session_date) },
+    { key: 'time', header: 'Giờ', cell: (s) => `${hhmm(s.start_time)}–${hhmm(s.end_time)}` },
+    {
+      key: 'session',
+      header: 'Buổi',
+      primary: true,
+      cell: (s) => (
+        <Link
+          to={`/gv/buoi/${s.session_id}`}
+          state={from}
+          aria-label={sessionTitle(s)}
+          className="focus-ring tap inline-flex min-h-11 items-center font-semibold text-link hover:underline sm:min-h-0"
+        >
+          {s.session_no ? `Buổi ${s.session_no}` : 'Buổi'}
+        </Link>
+      ),
+    },
+    {
+      key: 'labels',
+      header: 'Nhãn',
+      cell: (s) =>
+        labelled && s.labels?.length ? (
+          <span className="flex flex-wrap gap-1">
+            {s.labels.map((l) => (
+              <Tag key={l.code} tone={l.tone} icon={labelIcon(l)}>
+                {l.text}
+              </Tag>
+            ))}
+          </span>
+        ) : (
+          '—'
+        ),
+    },
+  ];
   return (
-    <ul className="divide-y divide-border rounded-control border border-border bg-surface">
-      {sessions.map((s) => (
-        <li key={s.session_id}>
-          <Link
-            to={`/gv/buoi/${s.session_id}`}
-            className="focus-ring tap flex min-h-11 items-center justify-between gap-2 p-3"
-          >
-            <span className="flex flex-col gap-1">
-              <span className="font-semibold">{sessionTitle(s)}</span>
-              <span className="text-caption text-fg-muted">
-                {hhmm(s.start_time)}–{hhmm(s.end_time)}
-              </span>
-              {labelled && (s.labels?.length ?? 0) > 0 && (
-                <span className="flex flex-wrap gap-1">
-                  {s.labels?.map((l) => (
-                    <Tag key={l.code} tone={l.tone} icon={labelIcon(l)}>
-                      {l.text}
-                    </Tag>
-                  ))}
-                </span>
-              )}
-            </span>
-            <span className="inline-flex items-center gap-1 text-caption text-link">
-              Mở
-              <Icon name="chevronRight" size={16} />
-            </span>
-          </Link>
-        </li>
-      ))}
-    </ul>
+    <Table
+      caption={`Buổi ${name.toLowerCase()}`}
+      columns={columns}
+      rows={sessions}
+      rowKey={(s) => s.session_id}
+      rowLabel={sessionTitle}
+      empty={null}
+    />
   );
 }
 
@@ -84,7 +109,10 @@ export function ClassSessions({ classId }: { classId: string }) {
     },
   ];
   return (
-    <section aria-labelledby="gv11-buoi" className="flex flex-col gap-2">
+    <section
+      aria-labelledby="gv11-buoi"
+      className="flex flex-1 flex-col gap-2 rounded-control border border-border bg-surface p-3"
+    >
       <h2 id="gv11-buoi" className="text-h4">
         Buổi học
       </h2>
@@ -104,7 +132,7 @@ export function ClassSessions({ classId }: { classId: string }) {
             {g.rows.length === 0 ? (
               <p className="text-body text-fg-muted">{g.none}</p>
             ) : (
-              <Rows sessions={g.rows} labelled={g.labelled} />
+              <Rows name={g.name} sessions={g.rows} labelled={g.labelled} />
             )}
           </div>
         ))

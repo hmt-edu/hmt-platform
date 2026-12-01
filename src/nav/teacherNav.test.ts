@@ -1,5 +1,11 @@
 import { describe, expect, it } from 'vitest';
-import { DEBT_PATH, TEACHER_MENU, scheduleOfClass, teacherCrumbs } from './teacherNav';
+import {
+  DEBT_PATH,
+  TEACHER_MENU,
+  scheduleOfClass,
+  teacherCrumbs,
+  teacherTrail,
+} from './teacherNav';
 
 const labels = (path: string, search = '', tail: string | null = null) =>
   teacherCrumbs(path, search, tail).map((c) => c.label);
@@ -28,6 +34,21 @@ describe('Menu cổng Giáo viên (BA mục 4)', () => {
       { label: 'Buổi 21 · T3 01/12', to: '/gv/buoi/b1' },
       { label: 'Chấm nhận xét' },
     ]);
+  });
+
+  it('mở buổi từ lớp: đường dẫn giữ «Lớp học › <tên lớp>»; vào từ nơi khác giữ «Lịch dạy» (G3)', () => {
+    const from = [
+      { label: 'Lớp học', to: '/gv/lop' },
+      { label: 'Toán 8', to: '/gv/lop/c1' },
+    ];
+    const own = teacherCrumbs('/gv/buoi/b1', '', 'Buổi 3');
+    expect(teacherTrail(from, own, '/gv/buoi/b1').map((c) => c.label)).toEqual([
+      'Lớp học',
+      'Toán 8',
+      'Buổi 3',
+    ]);
+    expect(teacherTrail(null, own, '/gv/buoi/b1')).toEqual(own);
+    expect(teacherTrail(from, own, '/gv/buoi/b1/diem-danh')).toEqual(own);
   });
 
   it('Lịch dạy lọc theo lớp: «Lớp học › <tên lớp> › Lịch dạy», bấm tên lớp về đúng lớp (G2, G3)', () => {

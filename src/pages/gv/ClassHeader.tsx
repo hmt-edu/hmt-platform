@@ -13,7 +13,7 @@ import { useClassStudentStats } from './useClassStudentStats';
 import { useClassTickets } from './useClassTickets';
 
 const TILE =
-  'focus-ring tap flex min-h-11 w-40 shrink-0 flex-col items-start gap-1 rounded-control border border-border bg-surface p-3 text-left sm:w-44';
+  'focus-ring tap flex min-h-11 w-40 shrink-0 flex-col items-start gap-1 rounded-control border border-border bg-surface p-3 text-left sm:w-44 lg:w-full';
 
 function TileText({ value, label }: { value: string; label: string }) {
   return (
@@ -54,18 +54,31 @@ export function ClassHeader({
           )}
           <Tag>Buổi {sessions}</Tag>
         </div>
-        {/* Môn, khối đã nằm trong tên lớp (UX LH-3): dòng phụ chỉ còn cơ sở. */}
-        {o.class.branch_name && <p className="text-body text-fg-muted">{o.class.branch_name}</p>}
-        {(facts.rooms || schedule) && (
-          <p className="text-body">
-            {[facts.rooms && `Phòng ${facts.rooms}`, schedule && `Lịch ${schedule}`]
-              .filter(Boolean)
-              .join(' · ')}
-          </p>
-        )}
-        <p className="text-caption text-fg-muted">{o.class.code}</p>
+        {/* Hai dòng meta ngang (khung GV2-05, B2). Môn, khối đã nằm trong tên lớp (UX LH-3). */}
+        <p className="text-body">
+          {[
+            o.class.branch_name,
+            facts.rooms && `Phòng ${facts.rooms}`,
+            schedule && `Lịch ${schedule}`,
+          ]
+            .filter(Boolean)
+            .join(' · ')}
+        </p>
+        <p className="text-caption text-fg-muted">
+          {[
+            facts.teachers && `Giáo viên ${facts.teachers}`,
+            facts.assistants && `Trợ giảng ${facts.assistants}`,
+            o.class.code,
+          ]
+            .filter(Boolean)
+            .join(' · ')}
+        </p>
       </div>
-      <ul aria-label="Số liệu lớp" className="flex gap-2 overflow-x-auto p-1">
+      {/* Máy tính: các thẻ số chia đều hết bề ngang (B1); điện thoại cuộn ngang. */}
+      <ul
+        aria-label="Số liệu lớp"
+        className="flex gap-2 overflow-x-auto p-1 lg:grid lg:auto-cols-fr lg:grid-flow-col"
+      >
         <li className="flex">
           <Link to={scheduleOfClass(o.class.id)} className={TILE}>
             <TileText value={sessions} label="Buổi học · Mở trong Lịch dạy" />
