@@ -26,7 +26,12 @@ import { buildLeadGroupTree } from '../lead/leadGroups';
 import { useLeafRows } from '../lead/useLeadData';
 import { useLeadCatalogs } from '../lead/useCatalogs';
 import { EMPTY_TEST_STATE, TEST_TONE, buildTestConfig } from './testConfig';
-import { TEST_GROUP_FIELD_OF, buildTestFilters, testGroupFilter } from './testFilters';
+import {
+  TEST_GROUP_FIELD_OF,
+  buildTestFilters,
+  mergeTestFilters,
+  testGroupFilter,
+} from './testFilters';
 import { formatScore } from './testLogic';
 import { STATUS_LABEL, type TestBoardCard, type TestRow } from './testTypes';
 import {
@@ -66,7 +71,8 @@ const EXPORT_COLUMNS = [
   { key: 'exam_name', label: 'Đề test' },
   { key: 'scheduled_at', label: 'Ngày giờ test' },
   { key: 'status', label: 'Trạng thái' },
-  { key: 'branch', label: 'Cơ sở' },
+  { key: 'branch', label: 'Cơ sở cơ hội' },
+  { key: 'created_branch', label: 'Cơ sở tạo phiếu' },
   { key: 'test_branch', label: 'Cơ sở test' },
   { key: 'room', label: 'Phòng' },
   { key: 'grader', label: 'GV chấm' },
@@ -213,6 +219,9 @@ export function TestListPage() {
     `${filtersKey}|${sortValue}|${tick}`,
     (message) => toast({ tone: 'danger', title: message }),
     'list_student_tests',
+    undefined,
+    // Khoảng ngày của nhóm ngày/tuần lấy phần giao với bộ lọc đang chọn LÚC GỌI (cả khi đổi bộ lọc sau khi mở nhóm).
+    mergeTestFilters,
   );
   const grouping = useMemo(
     () =>
@@ -222,7 +231,7 @@ export function TestListPage() {
             groupFields,
             leaves.leaves,
             (key, spec) => leaves.more(key, spec.filters),
-            testGroupFilter,
+            (field, key) => testGroupFilter(field, key, groupFields),
           )
         : null,
     // groupFields suy ra từ state.group; leaves.more đổi theo bộ lọc.

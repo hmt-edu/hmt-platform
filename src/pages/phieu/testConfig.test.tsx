@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import type { AccessView } from '../../nav/access';
 import type { LeadCatalogs } from '../lead/useCatalogs';
 import { buildTestConfig } from './testConfig';
+import { TEST_GROUP_FIELD_OF } from './testFilters';
 
 const catalogs = {
   name: (_catalog: string, code: string) => code,
@@ -32,5 +33,55 @@ describe('buildTestConfig', () => {
     expect(keys(true, [{ value: 'r1', label: 'CS1 · P1' }])).toEqual(
       expect.arrayContaining(['status', 'branch', 'test_branch', 'room']),
     );
+  });
+  it('mig 773: cột, lọc nâng cao, nhóm, trường ngày mới', () => {
+    const config = buildTestConfig(catalogs, access(true), [], []);
+    const has = (list: { key: string }[], keys: string[]) =>
+      expect(list.map((x) => x.key)).toEqual(expect.arrayContaining(keys));
+    has(config.columns, [
+      'created_branch',
+      'exam',
+      'suggested_level',
+      'suggested_framework',
+      'opp_stage',
+      'opp_substage',
+    ]);
+    has(config.filterFields, [
+      'grade',
+      'created_branch',
+      'creator',
+      'exam',
+      'suggested_level',
+      'suggested_framework',
+      'cancel_reason',
+      'opp_stage',
+      'opp_substage',
+      'created',
+    ]);
+    has(config.groupFields, [
+      'grade',
+      'branch',
+      'created_branch',
+      'room',
+      'creator',
+      'exam',
+      'suggested_level',
+      'suggested_framework',
+      'cancel_reason',
+      'opp_stage',
+      'opp_substage',
+      'test_day',
+      'test_week',
+      'created_day',
+    ]);
+    has(config.dateFields, ['time', 'created']);
+    expect(
+      buildTestConfig(catalogs, access(false), []).filterFields.map((f) => f.key),
+    ).not.toContain('created_branch');
+  });
+  it('mỗi trường nhóm của giao diện có trường nhóm máy chủ tương ứng', () => {
+    for (const g of buildTestConfig(catalogs, access(true), []).groupFields) {
+      expect(TEST_GROUP_FIELD_OF[g.key]).toBe(g.key);
+    }
   });
 });
