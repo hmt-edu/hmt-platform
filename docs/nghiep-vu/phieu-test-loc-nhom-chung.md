@@ -25,6 +25,17 @@ Thẻ B-30-90, Chat duyệt 16:57 01/12. Bổ sung cho các hàm phiếu ở mig
 
 Không có lọc khoảng Điểm và Năm sinh: Chat 16:57 bỏ, vì khuôn danh sách chung chưa có kiểu lọc số.
 
+## Khoá «để trống» (migration 774)
+
+Mở nhóm «Chưa có» phải ra đúng các phiếu để trống trường đó (Chat 19:00). Mỗi trường một khoá riêng, giá trị `true`:
+`grader_empty`, `room_empty`, `creator_empty`, `exam_empty` (null hoặc chuỗi rỗng), `suggested_level_empty`,
+`suggested_framework_empty`, `cancel_reason_empty`, `opp_substage_empty` (Sub-stage của cơ hội gốc trống).
+
+Dùng khoá riêng vì nhóm hai cấp ghép bộ lọc kiểu `{...cấp 1, ...cấp 2}`, nên một khoá mảng chung sẽ bị cấp sau ghi đè.
+
+Nhóm «Đề test» gộp tên đề rỗng và null vào một nhóm «Chưa có». Bài pgTAP 774 kiểm số đếm của mọi nhóm, ở một cấp và hai cấp,
+bằng đúng số dòng mở ra.
+
 ## Trường nhóm mới
 
 Gồm `grade`, `branch` (cơ sở cơ hội), `created_branch`, `room`, `creator`, `exam`, `suggested_level`, `suggested_framework`, `cancel_reason`, `opp_stage`, `opp_substage`, `test_day`, `test_week`, `created_day`.
