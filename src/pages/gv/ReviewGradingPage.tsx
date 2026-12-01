@@ -307,7 +307,7 @@ function ReviewForm({ sheet, readOnly }: { sheet: ReviewSheet; readOnly: boolean
                         onClick={() => setSelected(i)}
                       >
                         <span className="min-w-0 truncate">{s.full_name}</span>
-                        <span className="shrink-0 opacity-80">
+                        <span className="shrink-0">
                           · {studentTag(draft, s, sheet.criteria)}
                           {exportedSet.has(s.student_id) ? ' · Đã xuất' : ''}
                         </span>
