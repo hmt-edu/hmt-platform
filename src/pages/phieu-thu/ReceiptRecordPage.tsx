@@ -56,6 +56,7 @@ import {
   useReceiverOptions,
   useRefreshReceipt,
 } from './useReceiptData';
+import { orderEnrollmentSmartItem, useOrderEnrollments } from '../ghi-danh/orderEnrollments';
 import { FromLink } from '../../layout/FromLink';
 
 const toDate = (key: string): Date | null => {
@@ -112,6 +113,7 @@ function ReceiptView({ record }: { record: ReceiptRecord }) {
   const supabase = useDb();
   const toast = useToast();
   const access = useAccess();
+  const enrollments = useOrderEnrollments(record.order?.id, access.can('ENROLLMENT', 'XEM'));
   const { claims } = useAuth();
   const catalogs = useLeadCatalogs();
   const phone = useMedia(NARROW_TABLE);
@@ -649,14 +651,13 @@ function ReceiptView({ record }: { record: ReceiptRecord }) {
             unavailable: 'Có khi làm màn Khoản tiền vào',
             onOpen: () => undefined,
           },
-          {
-            key: 'ghi-danh',
-            label: 'Ghi danh',
-            icon: 'classes',
-            count: 0,
-            unavailable: 'Làm ở phân hệ sau',
-            onOpen: () => undefined,
-          },
+          orderEnrollmentSmartItem({
+            orderId: record.order?.id,
+            orderCode: record.order?.code,
+            canView: access.can('ENROLLMENT', 'XEM'),
+            data: enrollments.data,
+            open: openFrom,
+          }),
         ]}
         aside={
           <RecordChatter

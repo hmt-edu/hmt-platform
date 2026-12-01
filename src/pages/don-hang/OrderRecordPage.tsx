@@ -82,6 +82,7 @@ import {
 import { CreateReceiptDialog } from '../phieu-thu/CreateReceiptDialog';
 import { suggestedReceiptAmount } from '../phieu-thu/suggestedAmount';
 import { ChooseClassDialog, type ChooseClassTarget } from '../ghi-danh/ChooseClassDialog';
+import { orderEnrollmentSmartItem, useOrderEnrollments } from '../ghi-danh/orderEnrollments';
 import { setOrderLineClass, useOrderLineClasses } from '../ghi-danh/useEnrollmentData';
 import { mergeLineClasses, type PendingClass } from './pendingClasses';
 import { useOrderPayment, useReceiptPage } from '../phieu-thu/useReceiptData';
@@ -139,6 +140,7 @@ function OrderView({ record }: { record: OrderRecord }) {
   const openFrom = useNavigateFrom();
   const [tab, setTab] = useState('lines');
   const access = useAccess();
+  const enrollments = useOrderEnrollments(record.id, access.can('ENROLLMENT', 'XEM'));
   const catalogs = useLeadCatalogs();
   const supabase = useDb();
   const { claims } = useAuth();
@@ -852,16 +854,13 @@ function OrderView({ record }: { record: OrderRecord }) {
                   : `/crm/phieu-thu?don=${record.id}&ma=${encodeURIComponent(record.code)}`,
               ),
           },
-          {
-            key: 'ghi-danh',
-            label: 'Ghi danh',
-            icon: 'classes',
-            count: 0,
-            // Kế toán không có quyền xem Ghi danh thì ẩn nút, không hiện «0» sai.
-            hidden: !access.can('ENROLLMENT', 'XEM'),
-            unavailable: 'Làm ở phân hệ sau',
-            onOpen: () => undefined,
-          },
+          orderEnrollmentSmartItem({
+            orderId: record.id,
+            orderCode: record.code,
+            canView: access.can('ENROLLMENT', 'XEM'),
+            data: enrollments.data,
+            open: openFrom,
+          }),
         ]}
         aside={
           <RecordChatter
