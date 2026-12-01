@@ -182,6 +182,7 @@ describe('testGroupFilter', () => {
     expect(testGroupFilter('status', 'DRAFT')).toEqual({ status: ['DRAFT'] });
     expect(testGroupFilter('grader', 'u1')).toEqual({ grader_id: 'u1' });
     expect(testGroupFilter('subject', '')).toEqual({});
+    expect(testGroupFilter('grader', '')).toEqual({ grader_empty: true });
   });
   it('bộ lọc của nhóm mig 773', () => {
     expect(testGroupFilter('grade', 'K06')).toEqual({ grade: ['K06'] });
@@ -264,6 +265,34 @@ describe('testGroupFilter', () => {
       created_from: '2026-12-01T05:00:00.000Z',
       created_to: '2026-12-01T17:00:00.000Z',
     });
+  });
+  it('nhóm «Chưa có» gửi khoá «để trống» của đúng trường (mig 774), hai cấp ghép được', () => {
+    for (const [field, empty] of [
+      ['grader', 'grader_empty'],
+      ['room', 'room_empty'],
+      ['creator', 'creator_empty'],
+      ['exam', 'exam_empty'],
+      ['suggested_level', 'suggested_level_empty'],
+      ['suggested_framework', 'suggested_framework_empty'],
+      ['cancel_reason', 'cancel_reason_empty'],
+      ['opp_substage', 'opp_substage_empty'],
+    ] as const) {
+      expect(testGroupFilter(field, '')).toEqual({ [empty]: true });
+    }
+    // Trường luôn có giá trị: không có nhóm «Chưa có», trả rỗng như cũ.
+    expect(testGroupFilter('status', '')).toEqual({});
+    expect(
+      opened({ status: ['DRAFT'] }, [
+        ['room', ''],
+        ['cancel_reason', ''],
+      ]),
+    ).toEqual({ status: ['DRAFT'], room_empty: true, cancel_reason_empty: true });
+    expect(
+      opened({}, [
+        ['room', ''],
+        ['grader', 'u1'],
+      ]),
+    ).toEqual({ room_empty: true, grader_id: 'u1' });
   });
   it('mở nhóm rồi đổi bộ lọc: tính lại phần giao với bộ lọc MỚI (Tester 19:00)', () => {
     // Mở tuần 30/11–06/12 khi đang lọc tháng 12; bộ lọc nhóm lưu lúc mở là khoảng tuần nguyên vẹn.

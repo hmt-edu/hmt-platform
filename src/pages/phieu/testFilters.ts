@@ -167,6 +167,18 @@ export const TEST_GROUP_FIELD_OF: Record<string, string> = {
   created_day: 'created_day',
 };
 
+/** Trường nhóm có thể để trống → khoá «để trống» của máy chủ (mig 774): mỗi trường một khoá để nhóm hai cấp ghép được. */
+const EMPTY_KEY: Record<string, string> = {
+  grader: 'grader_empty',
+  room: 'room_empty',
+  creator: 'creator_empty',
+  exam: 'exam_empty',
+  suggested_level: 'suggested_level_empty',
+  suggested_framework: 'suggested_framework_empty',
+  cancel_reason: 'cancel_reason_empty',
+  opp_substage: 'opp_substage_empty',
+};
+
 /** Khoảng một ngày hoặc một tuần (giờ Việt Nam) bắt đầu từ ngày `key` (YYYY-MM-DD); `to` là mốc loại trừ. */
 function daySpan(key: string, days: number): { from: string; to: string } | null {
   const start = vnDayStartOf(key);
@@ -216,7 +228,8 @@ export function testGroupFilter(
   key: string,
   groupFields: string[] = [],
 ): TestFilters {
-  if (key === '') return {};
+  // Nhóm «Chưa có»: gửi khoá «để trống» của trường (mig 774) để dòng mở ra khớp số đếm; trường luôn có giá trị thì không có nhóm này.
+  if (key === '') return EMPTY_KEY[field] ? { [EMPTY_KEY[field]]: true } : {};
   if (field === 'status') return { status: [key] };
   if (field === 'subject') return { subject: [key] };
   if (field === 'mode') return { mode: [key] };
