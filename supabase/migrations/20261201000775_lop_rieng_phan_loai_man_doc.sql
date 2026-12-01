@@ -4,7 +4,8 @@
 --     lớp riêng); thêm lọc «Hình thức tổ chức» org_code = CHUNG | RIENG.
 --   app.class_group_counts (bản 309): cùng bộ lọc với list_classes (mở nhóm lá ra đúng số lớp); nhóm «Phân loại» theo cấp thật,
 --     lớp riêng chưa có cấp ở nhóm LR_CHUA_CAP (list_classes lọc được đúng khoá này).
---   app.teacher_class_overview (bản 745): trả private_type_name cho tên lớp cổng GV (R-GV-13: không thêm SĐT, phụ huynh, tiền).
+--   app.teacher_class_overview (bản 766, giữ 'start_date', 'state'): trả private_type_name cho tên lớp cổng GV (R-GV-13: không thêm
+--     SĐT, phụ huynh, tiền).
 -- Lỗi mới: HMT_THAM_SO_SAI khi org_code lạ.
 -- Chỉ mục: không thêm. Điều kiện mới là phép so trên cùng hàng app.class mà hai hàm đã quét (bộ lọc «Phân loại» cũ cũng không dùng chỉ mục).
 
@@ -173,13 +174,12 @@ begin
 end;
 $$;
 
-create or replace function app.teacher_class_overview(p_class_id uuid)
-returns jsonb
-language plpgsql
-stable
-security definer
-set search_path = ''
-as $$
+CREATE OR REPLACE FUNCTION app.teacher_class_overview(p_class_id uuid)
+ RETURNS jsonb
+ LANGUAGE plpgsql
+ STABLE SECURITY DEFINER
+ SET search_path TO ''
+AS $function$
 declare
   c app.class;
   v_hours integer;
@@ -194,6 +194,10 @@ begin
   select jsonb_build_object(
     'class', jsonb_build_object(
       'id', c.id, 'code', c.code, 'total_sessions', c.total_sessions, 'curriculum_ref', c.curriculum_ref,
+      -- 766: ngày khai giảng và trạng thái lớp, cùng công thức với danh sách lớp (app.teacher_my_classes).
+      'start_date', c.start_date,
+      'state', case when c.status_code = 'DA_DONG' then 'DA_KET_THUC'
+                    when c.start_date > (now() at time zone 'Asia/Ho_Chi_Minh')::date then 'CHUA_KHAI_GIANG' else 'DANG_HOC' end,
       'grade_name', (select ci.name from app.catalog_item ci where ci.catalog_code = 'GRADE' and ci.code = c.grade_code),
       'branch_name', (select b.name from app.branch b where b.id = c.branch_id),
       'subject_name', (select ci.name from app.catalog_item ci where ci.catalog_code = 'SUBJECT' and ci.code = c.subject_code),
@@ -241,4 +245,4 @@ begin
     into v_result;
   return v_result;
 end;
-$$;
+$function$;

@@ -118,6 +118,8 @@ select pg_temp.claims(pg_temp.uid('gv1'), 'aal1');
 select is(app.teacher_class_overview(pg_temp.c('rnc')) #>> '{class,private_type_name}', 'Nâng cao', 'GV: lớp riêng Nâng cao trả tên cấp');
 select is(app.teacher_class_overview(pg_temp.c('rnc')) #>> '{class,class_type_name}', 'Lớp riêng', 'GV: vẫn trả Lớp riêng như cũ');
 select is(app.teacher_class_overview(pg_temp.c('cb')) #>> '{class,private_type_name}', null, 'GV: lớp chung không có tên cấp lớp riêng');
+select ok((app.teacher_class_overview(pg_temp.c('rnc')) -> 'class') ?& array['start_date', 'state'],
+          'GV: vẫn giữ ngày khai giảng và trạng thái lớp (bản 766, Tester 20:17)');
 select ok(regexp_replace(app.teacher_class_overview(pg_temp.c('rnc'))::text, '[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}', '', 'gi')
           !~* 'phone|parent|phu_huynh|tuition|hoc_phi|price', 'R-GV-13: hồ sơ lớp của GV không có SĐT, phụ huynh, học phí');
 
