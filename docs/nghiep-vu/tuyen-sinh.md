@@ -114,6 +114,8 @@ RLS đọc theo phạm vi của ô Xem: toàn hệ thống, đúng cơ sở củ
 | `app.step_back_student_test` | Lùi một bước; Hoàn thành về Nháp bắt lý do; cơ hội không lùi | Sửa | R-CRM-21, 02 |
 | `app.cancel_student_test` | Bắt lý do danh mục 13; Hoàn thành phải về Nháp trước; huỷ lịch nhắc tự sinh | Huỷ | R-CRM-06 |
 | `app.reopen_student_test` | Phiếu huỷ về Nháp, bắt lý do; bật lại lịch nhắc | Sửa | R-CRM-10 |
+| `app.file_authorize_upload('BAI_TEST', p_test_id => …)` | Ảnh bài làm của phiếu (mig 782): xin tải lên khi có quyền Sửa phiếu và phiếu chưa Huỷ; ảnh thang xám; hạn xoá theo `file_retention_days` | Sửa | R-CRM-10 |
+| `app.file_authorize_view`, `app.list_test_files` | Xem và liệt kê ảnh đang dùng của phiếu khi có quyền Xem phiếu; học sinh, phụ huynh không xem | Xem | R-CRM-10 |
 | `app.list_student_tests`, `app.student_test_board` | Danh sách phân trang; Kanban 4 cột + Đã huỷ một lần gọi | Xem | CLAUDE.md Hiệu năng |
 | `app.opportunity_test_state`, `app.opportunity_l5_substage`, `app.refresh_opportunity_l5_substage` | Nội bộ: trạng thái phiếu của cơ hội, nhóm con L5 theo thứ tự ưu tiên R-CRM-15, tính lại sau mỗi lần phiếu đổi | | R-CRM-12, 14, 15 |
 | `app.test_reminder_time`, `app.ensure_test_reminder`, `app.cancel_test_reminder`, `app.test_scope_ok` | Nội bộ: giờ nhắc theo ba tham số `test_reminder_*`, sinh, huỷ lịch nhắc; quyền theo phạm vi phiếu | | R-CRM-05 |
