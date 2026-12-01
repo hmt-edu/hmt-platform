@@ -65,7 +65,7 @@ export function ClassRequestsTab({
                   {r.can_open ? (
                     <Link
                       to={`/gv/ho-tro/${r.id}`}
-                      className="focus-ring tap font-semibold text-link underline-offset-2 hover:underline"
+                      className="focus-ring tap font-semibold text-fg underline-offset-2 hover:underline"
                     >
                       {r.title}
                     </Link>

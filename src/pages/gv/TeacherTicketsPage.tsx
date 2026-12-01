@@ -50,7 +50,7 @@ const KANBAN_SIZE = 100; // allow-number: Kanban tải một trang lớn (máy c
 
 function TicketCode({ r }: { r: TicketRow }) {
   return r.can_open ? (
-    <Link to={`/gv/ho-tro/${r.id}`} className="text-link underline-offset-2 hover:underline">
+    <Link to={`/gv/ho-tro/${r.id}`} className="text-fg underline-offset-2 hover:underline">
       {r.code}
     </Link>
   ) : (
