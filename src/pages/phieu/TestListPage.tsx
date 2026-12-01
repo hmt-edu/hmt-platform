@@ -38,6 +38,7 @@ import {
   useTestCalendar,
   useTestGroupCounts,
   useTestPage,
+  useTestRooms,
 } from './useTestData';
 import { FromLink } from '../../layout/FromLink';
 
@@ -143,9 +144,22 @@ export function TestListPage() {
     () => (staff.data ?? []).map((s) => ({ value: s.id, label: s.display_name })),
     [staff.data],
   );
+  // Ô lọc «Phòng»: phòng của cơ sở test đang lọc, chưa lọc thì cơ sở mặc định. list_test_rooms cần quyền Tạo hoặc Sửa phiếu.
+  const roomBranch =
+    state.conditions.find((c) => c.field === 'test_branch' && c.op === 'eq')?.value ?? null;
+  const rooms = useTestRooms(
+    (typeof roomBranch === 'string' && roomBranch !== '' ? roomBranch : null) ??
+      access.defaultBranchId ??
+      null,
+    canEdit || access.can('STUDENT_TEST', 'TAO'),
+  );
+  const roomOptions = useMemo(
+    () => (rooms.data ?? []).map((r) => ({ value: r.id, label: `${r.branch_code} · ${r.name}` })),
+    [rooms.data],
+  );
   const config = useMemo(
-    () => buildTestConfig(catalogs, access, people),
-    [catalogs, access, people],
+    () => buildTestConfig(catalogs, access, people, roomOptions),
+    [catalogs, access, people, roomOptions],
   );
 
   const debounced = useDebounced(state.search);
