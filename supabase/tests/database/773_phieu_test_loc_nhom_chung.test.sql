@@ -82,7 +82,7 @@ update app.user_role set is_active = false where role_code = 'ADMIN' and is_acti
 
 -- ================= Dựng dữ liệu =================
 -- A (CS1): Nháp, có phòng TK773. B (CS1): Đang test, khối thứ hai, cơ sở tạo CS5, đề «Đề nâng cao Hè», có trình độ và phân loại
--- đề xuất, tạo 10 ngày trước. C (CS1): Huỷ. D (CS5): Nháp, của sales5.
+-- đề xuất. C (CS1): Huỷ. D (CS5): Nháp, của sales5.
 insert into app.room (branch_id, code, name, capacity) select id, 'TK773', 'Phòng 773', 10 from app.branch where code = 'CS1';
 set local role authenticated;
 select pg_temp.claims(pg_temp.uid('sales1'), 'aal1');
@@ -118,7 +118,7 @@ select pg_temp.claims(pg_temp.uid('sales5'), 'aal1');
 select app.create_student_test(pg_temp.oid('0907730004'), pg_temp.test_data());
 select pg_temp.sudo(format($$update app.student_test
    set grade_code = %L, created_branch_id = %L, exam_name = 'Đề nâng cao Hè', suggested_level_code = %L,
-       suggested_framework_code = %L, created_at = now() - interval '10 days'
+       suggested_framework_code = %L
  where id = %L$$, pg_temp.cat('GRADE', 2), pg_temp.bid('CS5'), pg_temp.cat('LEVEL', 1), pg_temp.cat('FRAMEWORK_LEVEL', 1),
   pg_temp.tid('0907730002')));
 
@@ -143,8 +143,11 @@ select is(pg_temp.n('{"cancel_reason": ["KHONG_CO"]}'), 0, 'Lọc lý do huỷ k
 select is(pg_temp.n('{"opp_stage": ["L5"]}'), 3, 'Lọc Stage cơ hội L5');
 select is(pg_temp.n('{"opp_stage": ["L1"]}'), 0, 'Lọc Stage cơ hội khác: rỗng');
 select is(pg_temp.n('{"opp_substage": ["KHONG_CO"]}'), 0, 'Lọc Sub-stage cơ hội không khớp: rỗng');
-select is(pg_temp.n(jsonb_build_object('created_from', now() - interval '5 days')), 2, 'Ngày tạo từ: bỏ B tạo 10 ngày trước');
-select is(pg_temp.n(jsonb_build_object('created_to', now() - interval '5 days')), 1, 'Ngày tạo đến (mốc loại trừ): chỉ B');
+-- Ngày tạo do hệ thống giữ (không sửa được bằng UPDATE), nên thử mốc quanh lúc tạo trong giao dịch này.
+select is(pg_temp.n(jsonb_build_object('created_from', now() - interval '1 day')), 3, 'Ngày tạo từ hôm qua: đủ 3');
+select is(pg_temp.n(jsonb_build_object('created_from', now() + interval '1 day')), 0, 'Ngày tạo từ ngày mai: rỗng');
+select is(pg_temp.n(jsonb_build_object('created_to', now() + interval '1 day')), 3, 'Ngày tạo đến ngày mai: đủ 3');
+select is(pg_temp.n(jsonb_build_object('created_to', now() - interval '1 day')), 0, 'Ngày tạo đến hôm qua (mốc loại trừ): rỗng');
 select is(pg_temp.n(jsonb_build_object('status', array['CANCELLED'], 'grade', array[pg_temp.cat('GRADE', 1)])), 1, 'Khoá cũ và khoá mới khác nhóm: VÀ');
 select is(pg_temp.n(jsonb_build_object('status', array['CANCELLED'], 'grade', array[pg_temp.cat('GRADE', 2)])), 0, 'Khoá cũ và khoá mới không giao nhau: rỗng');
 select is(pg_temp.n('{"subject": ["TOAN"], "mine_roles": ["OWNER"]}'), 3, 'Khoá cũ vẫn chạy qua hàm dùng chung');
@@ -186,7 +189,7 @@ select is(pg_temp.gl('test_day', to_char(((now() + interval '3 days') at time zo
           to_char(((now() + interval '3 days') at time zone 'Asia/Ho_Chi_Minh')::date, 'DD/MM/YYYY'), 'Nhãn nhóm ngày test dạng ngày/tháng/năm');
 select is(pg_temp.g('test_week', to_char(date_trunc('week', (now() + interval '3 days') at time zone 'Asia/Ho_Chi_Minh')::date, 'YYYY-MM-DD')), 3, 'Nhóm tuần test (khoá là thứ Hai)');
 select ok(pg_temp.gl('test_week', to_char(date_trunc('week', (now() + interval '3 days') at time zone 'Asia/Ho_Chi_Minh')::date, 'YYYY-MM-DD')) like 'Tuần %', 'Nhãn nhóm tuần');
-select is(pg_temp.g('created_day', to_char(((now() - interval '10 days') at time zone 'Asia/Ho_Chi_Minh')::date, 'YYYY-MM-DD')), 1, 'Nhóm ngày tạo');
+select is(pg_temp.g('created_day', to_char((now() at time zone 'Asia/Ho_Chi_Minh')::date, 'YYYY-MM-DD')), 3, 'Nhóm ngày tạo (giờ Việt Nam)');
 select is((select (g ->> 'count')::int from jsonb_array_elements(app.student_test_group_counts('{}', array['grade', 'status']) -> 'groups') g
             where g ->> 'k1' = pg_temp.cat('GRADE', 2) and g ->> 'k2' = 'TESTING'), 1, 'Nhóm hai cấp với trường mới');
 select is(pg_temp.g('grade', pg_temp.cat('GRADE', 1), '{"status": ["CANCELLED"]}'), 1, 'Nhóm theo bộ lọc của danh sách');
@@ -196,7 +199,7 @@ select is(pg_temp.err($$select app.student_test_group_counts('{}', array['grade'
 -- ================= Phạm vi quyền không đổi =================
 select pg_temp.claims(pg_temp.uid('sales5'), 'aal1');
 select is(pg_temp.n(jsonb_build_object('grade', array[pg_temp.cat('GRADE', 1), pg_temp.cat('GRADE', 2)])), 1, 'Sales CS5 lọc khối: chỉ phiếu CS5');
-select is(pg_temp.n(jsonb_build_object('created_branch_id', pg_temp.bid('CS5'))), 0, 'Sales CS5 không thấy phiếu CS1 dù phiếu tạo ở CS5');
+select is(pg_temp.n(jsonb_build_object('created_branch_id', pg_temp.bid('CS5'))), 1, 'Sales CS5 lọc cơ sở tạo CS5: chỉ phiếu D của CS5, không thấy B của CS1');
 select is(pg_temp.gt('creator'), 1, 'Nhóm trong phạm vi cơ sở');
 select pg_temp.claims(pg_temp.uid('hs'), 'aal1');
 select is(pg_temp.err($$select app.list_student_tests('{"grade": ["X"]}')$$), 'HMT_KHONG_CO_QUYEN', 'Học sinh không xem được danh sách');
