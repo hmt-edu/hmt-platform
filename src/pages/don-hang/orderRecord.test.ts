@@ -11,8 +11,10 @@ import {
   expectedApproverText,
   lastRejection,
   orderSteps,
+  orderTrail,
   waitingApproverName,
 } from './orderRecord';
+import { mergeTrail } from '../../layout/crumbTrail';
 import type { OrderEvent } from './orderTypes';
 
 const ev = (seq: number, code: OrderEvent['event_code']): OrderEvent => ({
@@ -265,5 +267,25 @@ describe('Dòng chặn trình dùng chung cho phiếu thu (C16 cụm 1)', () => 
   });
   it('dòng cạnh nút Trình của phiếu thu nêu phiếu thu', () => {
     expect(approverLine(base, true, 'phiếu thu')).toContain('phiếu thu');
+  });
+});
+
+describe('đường dẫn khi mở bản ghi liên quan từ đơn', () => {
+  const from = orderTrail({ id: 'o1', code: 'DH-CS4-2612-0001' });
+  const labels = (own: { label: string; to?: string }[], dest: string) =>
+    mergeTrail(from, own, dest).map((c) => c.label);
+
+  it('mở Cơ hội giữ Bán hàng, Đơn hàng, mã đơn', () => {
+    const own = [{ label: 'Tuyển sinh' }, { label: 'Cơ hội', to: '/crm/co-hoi' }, { label: 'CO1' }];
+    expect(labels(own, '/crm/co-hoi/c1')).toEqual([
+      'Bán hàng',
+      'Đơn hàng',
+      'DH-CS4-2612-0001',
+      'CO1',
+    ]);
+  });
+
+  it('mã đơn là liên kết quay về đơn', () => {
+    expect(from.at(-1)?.to).toBe('/crm/don-hang/o1');
   });
 });
