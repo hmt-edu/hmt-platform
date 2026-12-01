@@ -14,6 +14,7 @@ import {
   classTypeOptions,
   organizationText,
   orgOf,
+  shownType,
   prefillFromParams,
   remainingClassPath,
   longSlotWarning,
@@ -110,6 +111,19 @@ describe('Biểu mẫu tạo / sửa lớp (LOP-03)', () => {
   it('dữ liệu gửi tạo lớp: lớp riêng không gửi trình độ, giá trị trống thành null', () => {
     const p = createPayload({ ...valid, typeCode: 'LR', levelCode: 'A', maxStudents: '' }, null);
     expect(p.level_code).toBeNull();
+    expect(p.private_type_code).toBeNull();
+    // Mig 771: lớp riêng gửi Cơ bản/Nâng cao riêng; lớp chung không gửi trường này.
+    expect(
+      createPayload({ ...valid, typeCode: 'LR', privateTypeCode: 'NC' }, null).private_type_code,
+    ).toBe('NC');
+    expect(createPayload({ ...valid, privateTypeCode: 'NC' }, null).private_type_code).toBeNull();
+    expect(validateForm({ ...valid, typeCode: 'LR', levelCode: '' }, true, false).typeCode).toBe(
+      'Chọn phân loại.',
+    );
+    expect(
+      validateForm({ ...valid, typeCode: 'LR', privateTypeCode: 'CB', levelCode: '' }, true, false)
+        .typeCode,
+    ).toBeUndefined();
     expect(p.max_students).toBe(0);
     expect(p.cskh_id).toBeNull();
     expect(p.slots).toEqual(slotsPayload(valid.slots));
@@ -362,25 +376,25 @@ describe('Hình thức học, Tổ chức lớp, Tạo lớp còn lại (LOP-02/
     expect(organizationText('CB')).toBe('Lớp chung');
     expect(organizationText('')).toBe('');
   });
-  it('Phân loại chỉ Cơ bản, Nâng cao; chọn Lớp riêng thì LR và bỏ trình độ, quay về Lớp chung thì chờ chọn lại', () => {
+  it('Phân loại chỉ Cơ bản, Nâng cao cho mọi lớp; Lớp riêng lưu LR + Cơ bản/Nâng cao riêng (mig 771), đổi qua lại giữ lựa chọn', () => {
     const all = [
       { value: 'CB', label: 'Cơ bản' },
       { value: 'NC', label: 'Nâng cao' },
       { value: 'LR', label: 'Lớp riêng' },
     ];
     expect(classTypeOptions(all).map((o) => o.value)).toEqual(['CB', 'NC']);
-    expect(applyOrg({ typeCode: 'NC', levelCode: 'A' }, 'RIENG')).toEqual({
+    expect(applyOrg({ typeCode: 'NC', privateTypeCode: '', levelCode: 'A' }, 'RIENG')).toEqual({
       typeCode: 'LR',
+      privateTypeCode: 'NC',
       levelCode: '',
     });
-    expect(applyOrg({ typeCode: 'LR', levelCode: '' }, 'CHUNG')).toEqual({
-      typeCode: '',
+    expect(applyOrg({ typeCode: 'LR', privateTypeCode: 'NC', levelCode: '' }, 'CHUNG')).toEqual({
+      typeCode: 'NC',
+      privateTypeCode: '',
       levelCode: '',
     });
-    expect(applyOrg({ typeCode: 'CB', levelCode: 'A' }, 'CHUNG')).toEqual({
-      typeCode: 'CB',
-      levelCode: 'A',
-    });
+    expect(shownType({ typeCode: 'LR', privateTypeCode: 'CB' })).toBe('CB');
+    expect(shownType({ typeCode: 'NC', privateTypeCode: '' })).toBe('NC');
     expect(orgOf('LR', '')).toBe('RIENG');
     expect(orgOf('NC', '')).toBe('CHUNG');
     expect(orgOf('', 'CHUNG')).toBe('CHUNG');

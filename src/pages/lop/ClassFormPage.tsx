@@ -35,6 +35,7 @@ import {
   PRIVATE_TYPE_NOTE,
   applyOrg,
   classTypeOptions,
+  shownType,
   orgOf,
   type OrgMode,
   prefillFromParams,
@@ -532,18 +533,21 @@ function FormView({ record }: { record: ClassRecord | null }) {
               options: opts('GRADE'),
               onChange: (v) => setForm({ ...form, gradeCode: v, groupId: '' }),
             })}
-            {/* Anh Trường 01/12: «Phân loại» chỉ Cơ bản / Nâng cao; Lớp riêng chọn ở «Hình thức tổ chức». */}
-            {org === 'RIENG'
-              ? readOnly('Phân loại', PRIVATE_TYPE_NOTE)
-              : select({
-                  label: 'Phân loại',
-                  required: true,
-                  errorKey: 'typeCode',
-                  locked: editing,
-                  value: form.typeCode,
-                  options: classTypeOptions(opts('CLASS_TYPE')),
-                  onChange: (v) => setForm({ ...form, typeCode: v }),
-                })}
+            {/* Anh Trường 01/12: «Phân loại» chỉ Cơ bản / Nâng cao cho MỌI lớp (lớp riêng lưu ở private_type_code, mig 771);
+                Lớp riêng chọn ở «Hình thức tổ chức». */}
+            {select({
+              label: 'Phân loại',
+              required: true,
+              errorKey: 'typeCode',
+              locked: editing,
+              value: shownType(form),
+              options: classTypeOptions(opts('CLASS_TYPE')),
+              ...(org === 'RIENG' ? { hint: PRIVATE_TYPE_NOTE } : {}),
+              onChange: (v) =>
+                setForm(
+                  org === 'RIENG' ? { ...form, privateTypeCode: v } : { ...form, typeCode: v },
+                ),
+            })}
             {form.typeCode !== PRIVATE_TYPE &&
               select({
                 label: 'Trình độ',

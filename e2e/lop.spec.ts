@@ -67,17 +67,19 @@ test('LOP-03 tạo lớp, LOP-01 tìm, LOP-02 hồ sơ, LOP-05 Trình, LOP-06 Hu
     page.getByLabel('Phân loại', { exact: true }).locator('option', { hasText: 'Lớp riêng' }),
   ).toHaveCount(0);
   await expect(page.getByRole('combobox', { name: 'Hình thức tổ chức' })).toHaveValue('CHUNG');
-  // Chọn Lớp riêng: Phân loại khoá kèm câu giải thích, Trình độ ẩn; quay lại Lớp chung thì chọn lại Cơ bản.
+  // Chọn Lớp riêng (mig 771, anh 01/12 11:24): Phân loại VẪN chọn Cơ bản/Nâng cao, giữ lựa chọn cũ; Trình độ ẩn.
+  // Quay lại Lớp chung: Phân loại giữ nguyên, chọn lại Trình độ.
   await page
     .getByRole('combobox', { name: 'Hình thức tổ chức' })
     .selectOption({ label: 'Lớp riêng' });
-  await expect(
-    page.getByText('Lớp riêng không chia Cơ bản/Nâng cao và không có trình độ.'),
-  ).toBeVisible();
+  await expect(page.getByText('Lớp riêng không có trình độ.')).toBeVisible();
+  await expect(page.getByLabel('Phân loại', { exact: true })).toHaveValue('CB');
+  await page.getByLabel('Phân loại', { exact: true }).selectOption({ label: 'Nâng cao' });
   await expect(page.getByLabel('Trình độ', { exact: true })).toHaveCount(0);
   await page
     .getByRole('combobox', { name: 'Hình thức tổ chức' })
     .selectOption({ label: 'Lớp chung' });
+  await expect(page.getByLabel('Phân loại', { exact: true })).toHaveValue('NC');
   await page.getByLabel('Phân loại', { exact: true }).selectOption({ label: 'Cơ bản' });
   await page.getByLabel('Trình độ', { exact: true }).selectOption({ index: 1 });
   // A50: Khung chương trình và Bài bắt đầu là ô chọn (lấy từ khung ở CH-05). R-LOP-07: lớp chung bắt buộc có khung.

@@ -19,7 +19,7 @@ import { useToast } from '../../ui/toastContext';
 import { editKind, transitionsFrom, type Transition } from './classTransitions';
 import { NO_GROUP_TEXT, classNotes, recordSlotSummary, timeText } from './classLabels';
 import { editClassPath } from './classConfig';
-import { PRIVATE_TYPE, PRIVATE_TYPE_NOTE, organizationText, remainingClassPath } from './classForm';
+import { PRIVATE_TYPE, organizationText, remainingClassPath } from './classForm';
 import { OPERATING_LABEL, type ClassRecord } from './classTypes';
 import { ClassTimeTable } from './ClassTimeTable';
 import { defaultDayTab } from './classForm';
@@ -228,7 +228,7 @@ function ClassView({ record }: { record: ClassRecord }) {
               label="Phân loại"
               value={
                 record.class_type_code === PRIVATE_TYPE
-                  ? PRIVATE_TYPE_NOTE
+                  ? (record.private_type_name ?? '')
                   : (record.class_type_name ?? '')
               }
             />

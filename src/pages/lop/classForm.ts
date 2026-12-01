@@ -24,6 +24,8 @@ export type ClassFormState = {
   subjectCode: string;
   gradeCode: string;
   typeCode: string;
+  /** Mig 771: Cơ bản/Nâng cao của lớp riêng (typeCode = LR). Lớp chung dùng typeCode. */
+  privateTypeCode: string;
   levelCode: string;
   /** Hình thức học của lớp: OFF, ONL, OMO. */
   deliveryModeCode: string;
@@ -48,6 +50,7 @@ export const EMPTY_FORM: ClassFormState = {
   subjectCode: '',
   gradeCode: '',
   typeCode: '',
+  privateTypeCode: '',
   levelCode: '',
   deliveryModeCode: 'OFF',
   legacyRef: '',
@@ -137,7 +140,8 @@ export function validateForm(
     if (!f.yearCode) e.yearCode = 'Chọn năm học.';
     if (!f.subjectCode) e.subjectCode = 'Chọn môn học.';
     if (!f.gradeCode) e.gradeCode = 'Chọn khối.';
-    if (!f.typeCode) e.typeCode = 'Chọn phân loại.';
+    if (!f.typeCode || (f.typeCode === PRIVATE_TYPE && !f.privateTypeCode))
+      e.typeCode = 'Chọn phân loại.';
     if (!f.deliveryModeCode) e.deliveryModeCode = 'Chọn hình thức học.';
     if (f.typeCode && f.typeCode !== PRIVATE_TYPE && !f.levelCode) e.levelCode = 'Chọn trình độ.';
     // R-LOP-07: khung chương trình bắt buộc với lớp chung, tuỳ chọn với lớp riêng.
@@ -188,6 +192,7 @@ export function createPayload(f: ClassFormState, groupId: string | null) {
     grade_code: f.gradeCode,
     class_type_code: f.typeCode,
     level_code: f.typeCode === PRIVATE_TYPE ? null : f.levelCode,
+    private_type_code: f.typeCode === PRIVATE_TYPE ? f.privateTypeCode || null : null,
     delivery_mode_code: f.deliveryModeCode,
     max_students: f.maxStudents === '' ? 0 : Number(f.maxStudents),
     start_date: f.startDate,
@@ -254,6 +259,7 @@ export function formFromRecord(r: ClassRecord): ClassFormState {
     subjectCode: r.subject_code,
     gradeCode: r.grade_code,
     typeCode: r.class_type_code,
+    privateTypeCode: r.private_type_code ?? '',
     levelCode: r.level_code ?? '',
     deliveryModeCode: r.delivery_mode_code ?? 'OFF',
     legacyRef: r.legacy_ref ?? '',
@@ -379,7 +385,7 @@ export const ORG_OPTIONS: { value: OrgMode; label: string }[] = [
   { value: 'CHUNG', label: 'Lớp chung' },
   { value: 'RIENG', label: 'Lớp riêng' },
 ];
-export const PRIVATE_TYPE_NOTE = 'Lớp riêng không chia Cơ bản/Nâng cao và không có trình độ.';
+export const PRIVATE_TYPE_NOTE = 'Lớp riêng không có trình độ.';
 
 /** Hình thức tổ chức đang chọn: suy từ phân loại đã lưu; chưa có phân loại thì lấy lựa chọn tạm trên màn. */
 export function orgOf(typeCode: string, picked: OrgMode | ''): OrgMode | '' {
@@ -388,13 +394,20 @@ export function orgOf(typeCode: string, picked: OrgMode | ''): OrgMode | '' {
   return picked;
 }
 
-/** Đổi hình thức tổ chức: Lớp riêng thì phân loại là LR, bỏ trình độ; Lớp chung thì bỏ LR, chờ chọn Cơ bản/Nâng cao. */
-export function applyOrg(
-  f: Pick<ClassFormState, 'typeCode' | 'levelCode'>,
-  org: OrgMode | '',
-): Pick<ClassFormState, 'typeCode' | 'levelCode'> {
-  if (org === 'RIENG') return { typeCode: PRIVATE_TYPE, levelCode: '' };
-  return { typeCode: f.typeCode === PRIVATE_TYPE ? '' : f.typeCode, levelCode: f.levelCode };
+/**
+ * Đổi hình thức tổ chức, giữ Cơ bản/Nâng cao đã chọn (mig 771: lớp riêng cũng chia, anh Trường 01/12 11:24).
+ * Lớp riêng: typeCode = LR, Cơ bản/Nâng cao chuyển sang privateTypeCode, bỏ trình độ. Lớp chung: chuyển ngược lại.
+ */
+type OrgFields = Pick<ClassFormState, 'typeCode' | 'privateTypeCode' | 'levelCode'>;
+export function applyOrg(f: OrgFields, org: OrgMode | ''): OrgFields {
+  const kind = f.typeCode === PRIVATE_TYPE ? f.privateTypeCode : f.typeCode;
+  if (org === 'RIENG') return { typeCode: PRIVATE_TYPE, privateTypeCode: kind, levelCode: '' };
+  return { typeCode: kind, privateTypeCode: '', levelCode: f.levelCode };
+}
+
+/** Ô «Phân loại» đang hiện: lớp riêng lấy privateTypeCode, lớp chung lấy typeCode. */
+export function shownType(f: Pick<ClassFormState, 'typeCode' | 'privateTypeCode'>): string {
+  return f.typeCode === PRIVATE_TYPE ? f.privateTypeCode : f.typeCode;
 }
 
 /** Ô «Phân loại» chỉ còn Cơ bản, Nâng cao (bỏ Lớp riêng khỏi danh sách). */
