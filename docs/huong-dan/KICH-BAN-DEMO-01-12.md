@@ -1,19 +1,19 @@
 # Kịch bản demo 01/12 (đọc khoảng 10 phút)
 
-Địa chỉ: `https://hmt-staging.pages.dev`. Bản đối chiếu: main `2999d26c`, lượt «Deploy staging» lúc 06:12 ngày 01/12 thành công. Nếu có bản mới lên sau giờ đó thì đối chiếu lại.
+Địa chỉ: `https://hmt-staging.pages.dev`. Bản đối chiếu: main `19171b7e`, «Deploy staging» thành công. Nếu có bản mới lên sau giờ đó thì đối chiếu lại.
 
 > **Các bước bấm chưa được thử trên staging.** Kịch bản soạn từ mã và các bài trong `docs/huong-dan/`; đoạn Sale từ bước 4 đã sửa sau góp ý của người kiểm thử, đoạn mới chưa bấm thử. Trưa 30/11 mới mở xem (không ghi dữ liệu) các màn Điểm danh, Buổi học, hồ sơ học sinh, hồ sơ phụ huynh, Ticket: xem mục «Ảnh các màn». Tối 30/11 cần có người đi thử một lượt bằng đúng tài khoản sẽ dùng.
 
 ## Bản chạy 14:00 ngày 01/12 (CS4)
 
-Soạn từ mã, mô tả bộ dữ liệu mẫu (`docs/nghiep-vu/du-lieu-mau.md`) và ảnh người kiểm thử chụp tối 30/11. **Chưa chạy thử trọn một lượt.** Chi tiết từng nút xem các mục theo vai bên dưới. «Câu nói gợi ý» chỉ để người dẫn tham khảo.
+Soạn từ mã, mô tả bộ dữ liệu mẫu (`docs/nghiep-vu/du-lieu-mau.md`) và ảnh người kiểm thử chụp tối 30/11. **Chưa chạy thử trọn một lượt.** Lúc 07:48 ngày 01/12 người kiểm thử đi thử phần giáo viên, chỉ xem: bước 1, 2, 6, 7 đạt; bước 3, 4, 5 và việc gửi ở bước 8 chưa thử (phải ghi dữ liệu); bước 9, 10 chưa thử (chưa đăng nhập `cskh1.cs4`, `ql.cs4`). Chi tiết từng nút xem các mục theo vai bên dưới. «Câu nói gợi ý» chỉ để người dẫn tham khảo.
 
 **Tài khoản CS4:** giáo viên `gvtap1.cs4`, CSKH `cskh1.cs4`, quản lý `ql.cs4`. Bộ dữ liệu CS4 **không có** tài khoản Sale và Kế toán: nếu trình bày hai vai đó thì dùng tài khoản ở bảng dưới (không thuộc CS4), hoặc bỏ phần đó.
 
 **Chuẩn bị trước 13:30**
 1. Đã ngừng gộp và đưa bản mới từ trước; trên đúng máy, đúng mạng demo mở và bấm qua mọi màn sẽ trình bày (lần tải đầu sau khi đưa bản mới đo được tới 38 giây).
 2. Mở sẵn ba cửa sổ riêng, đăng nhập sẵn ba tài khoản CS4.
-3. Dùng lớp **Toán** «Toán · Khối 9» (`CS4-2627-TOAN-K09-NC-A-001`, 7 em). Buổi để demo: **Buổi 20, thứ Hai 30/11, 16:00–17:30** (`gvtap1.cs4` → «Lịch dạy» → chọn ngày 30/11; sang ngày 01/12 thì bấm «Tuần trước»). Tối 30/11 buổi này «Đã chốt», chưa điểm danh. Buổi đã qua giờ nên đến trưa 01/12 sẽ mang nhãn quá hạn: nói rõ khi trình bày. Rạng sáng 01/12 xem lại: Buổi 20 đã mang nhãn quá hạn; Buổi 21 lúc 16:00 ngày 01/12 «Đã chốt», sau giờ demo.
+3. Dùng lớp **Toán** «Toán · Khối 9» (`CS4-2627-TOAN-K09-NC-A-001`, lớp 7 em, **Buổi 20 có 6 em**). Buổi để demo: **Buổi 20, thứ Hai 30/11, 16:00–17:30** (`gvtap1.cs4` → «Lịch dạy»: tuần đang hiện 30/11–06/12 có sẵn ngày 30/11, **không** bấm «Tuần trước»). Tối 30/11 buổi này «Đã chốt», chưa điểm danh. Buổi đã qua giờ nên đến trưa 01/12 sẽ mang nhãn quá hạn: nói rõ khi trình bày. Rạng sáng 01/12 xem lại: Buổi 20 đã mang nhãn quá hạn; Buổi 21 lúc 16:00 ngày 01/12 «Đã chốt», sau giờ demo.
    - ⚠ Lúc 03:2x ngày 01/12, `gvtap1.cs4` còn năm buổi **Tiếng Anh** «Nháp» trong ngày (có buổi 13:30–15:00) và «Trang chủ» lấy một buổi Tiếng Anh làm buổi tiếp theo. Trước 13:30 mở lại «Trang chủ»; nếu vẫn vậy thì vào thẳng «Lịch dạy».
 4. Kiểm Buổi 20 chưa có nội dung và chưa Done. Đừng bấm lưu gì trước buổi demo. Vì buổi đã hết giờ, giữ đúng thứ tự: điểm danh, nhận xét, **nội dung sau cùng**.
 
@@ -21,14 +21,16 @@ Soạn từ mã, mô tả bộ dữ liệu mẫu (`docs/nghiep-vu/du-lieu-mau.md
 |---|---|---|---|
 | 1 | Giáo viên · Trang chủ | Mở, chỉ buổi tiếp theo, «Việc cần làm», «Học sinh cần chú ý» (có em thì mới hiện), «Yêu cầu của tôi» | «Mở lên là biết buổi sắp dạy và việc cần làm.» |
 | 2 | Giáo viên · Lịch dạy | Xem tuần, rồi «Danh sách»; mở buổi đã chọn | «Mỗi buổi có nhãn cho biết còn thiếu gì.» |
-| 3 | Giáo viên · Buổi dạy | «Cả lớp có mặt», đổi một em sang «Vắng» hoặc «Muộn», «Lưu» | «Điểm danh ngay trên trang buổi, bấm Lưu mới ghi.» |
+| 3 | Giáo viên · Buổi dạy | Xem cột «Vận hành» trước. Chọn **Giang «Phép»**, **An «Muộn»** cho khớp cột đó, **rồi** bấm «Cả lớp có mặt», «Lưu» | «Điểm danh ngay trên trang buổi, bấm Lưu mới ghi.» |
 | 4 | Giáo viên · Chấm nhận xét | Từ trang buổi bấm «Chấm nhận xét»; buổi chưa mở nhận xét thì bấm «Mở nhận xét của buổi»; chấm một em. «Lưu và em tiếp theo» chỉ hiện sau khi đã đổi điểm và chưa phải em cuối | «Chín tiêu chí, ô trống không tính là 0.» |
 | 5 | Giáo viên · Buổi dạy | **Sau cùng** mới nhập nội dung buổi, «Lưu» | «Ghi lại đã dạy gì và bài tập giao.» |
 | 6 | Giáo viên · Lớp học → một học sinh | Mở hồ sơ, đi qua các tab | «Giáo viên thấy việc học của em, không thấy học phí hay liên hệ phụ huynh.» |
 | 7 | Giáo viên · Báo cáo | Dùng tháng 11/2026 (nút «Tháng trước»), đi qua năm tab | «Giờ dạy, đúng hạn, kết quả lớp; không hiện tiền.» |
-| 8 | Giáo viên · Hỗ trợ | Xem «Bảng», «Kanban»; «Tạo yêu cầu», điền rồi «Gửi yêu cầu» | «Gửi việc cho cơ sở và theo dõi được tới khi xong.» |
+| 8 | Giáo viên · Hỗ trợ | Xem «Danh sách» và «Kanban» (hai nút biểu tượng ở góc phải); «Tạo yêu cầu», điền rồi «Gửi yêu cầu» | «Gửi việc cho cơ sở và theo dõi được tới khi xong.» |
 | 9 | CSKH `cskh1.cs4` · Ticket | Mở đúng yêu cầu vừa gửi, giao người xử lý | «Yêu cầu của giáo viên sang thẳng người xử lý.» |
 | 10 | Quản lý `ql.cs4` · Đào tạo → Buổi học | Lọc ngày **30/11**, mở **Buổi 20** (đừng lọc «Hôm nay»: không thấy buổi vừa nhập) | «Quản lý thấy buổi nào xong, buổi nào còn thiếu.» |
+
+**Vì sao bước 3 phải khớp:** buổi chỉ tự Done khi điểm danh của giáo viên khớp cột «Vận hành». Lúc 07:48 ngày 01/12 cột này ở Buổi 20: Hoàng Demo Giang «Vắng có phép», Nguyễn Demo An «Đi muộn», Lê Demo Chi «Có mặt»; Dũng, Bình, Hà chưa ghi. Ô chưa ghi **không** chặn: khi giáo viên lưu, hệ thống chép sang (đọc từ mã máy chủ, chưa thử). Trước giờ demo nhìn lại cột này; nếu đã khác thì chọn theo cột đang thấy.
 
 **Chuẩn bị cho bước 4 và 5:** theo cài đặt đang tắt bắt buộc nhận xét, nếu chỉ chấm một em rồi lưu nội dung (khi điểm danh đã đủ và khớp vận hành) thì buổi tự Done và **các em còn lại chưa có nhận xét, không chấm được nữa**. Chọn trước một trong hai: chấm đủ các em có mặt rồi mới làm bước 5; hoặc chỉ chấm một em và chuẩn bị câu trả lời: «Trung tâm đang để nhận xét không bắt buộc; giáo viên cần chấm xong trước khi nhập nội dung buổi; sau Done muốn sửa thì gửi ticket.»
 
