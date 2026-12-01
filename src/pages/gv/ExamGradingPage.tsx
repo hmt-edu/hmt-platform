@@ -90,6 +90,9 @@ function ExamForm({ sheet }: { sheet: ExamSheet }) {
   const editable = isExamEditable(sheet.session.status_code, exam);
   const done = sheet.session.status_code === 'DONE';
   const dirty = anyDirty(sheet, drafts);
+  // B4: điện thoại có «Lưu và em tiếp theo» (nút cam chính) thì «Lưu» ở đầu trang là nút phụ, mỗi lúc một nút cam.
+  const saveNextShown =
+    phone && Boolean(exam) && editable && dirty && selected < sheet.students.length - 1;
   const progress = gradedProgress(sheet);
   const unmarked = sheet.students.some((s) => s.attendance_code === null);
   const exported = useExportedStudents(sessionId);
@@ -144,7 +147,7 @@ function ExamForm({ sheet }: { sheet: ExamSheet }) {
           {dirty && <span className="text-caption text-fg-muted">Chưa lưu</span>}
           {done && <span className="text-caption text-fg-muted">Buổi đã Hoàn thành</span>}
           <Button
-            variant="primary"
+            variant={saveNextShown ? 'secondary' : 'primary'}
             loading={save.isPending}
             disabled={!editable || !dirty}
             onClick={() => submit()}
