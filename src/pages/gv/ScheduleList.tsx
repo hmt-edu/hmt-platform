@@ -12,6 +12,7 @@ import { Tag } from '../../ui/Data';
 import { Alert } from '../../ui/Feedback';
 import { Icon } from '../../ui/icons';
 import { SessionList } from './ScheduleViews';
+import { CHON_NHOM } from './chonNhom';
 import { scheduleListConfig, scheduleSearchText } from './scheduleListFilters';
 import {
   LIST_SCOPES,
@@ -234,7 +235,7 @@ export function ScheduleList({
               {LIST_SCOPES.map((item) => (
                 <Button
                   key={item.value}
-                  variant={scope === item.value ? 'primary' : 'secondary'}
+                  className={CHON_NHOM}
                   aria-pressed={scope === item.value}
                   onClick={() => {
                     setScope(item.value);
@@ -268,7 +269,7 @@ export function ScheduleList({
                 {STATUS_CHIPS.map((g) => (
                   <Button
                     key={g.code}
-                    variant={current === g.code ? 'primary' : 'secondary'}
+                    className={CHON_NHOM}
                     aria-pressed={current === g.code}
                     onClick={() => setStatus(g.code)}
                   >

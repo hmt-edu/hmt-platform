@@ -17,9 +17,8 @@ export function gradingNextStep(
   if (!grading || grading.state === 'WAIT')
     return { text: `Điểm danh rồi bấm Lưu để chấm ${name.toLowerCase()}.`, button: null };
   const finished = done || grading.state === 'DONE';
-  const label = finished
-    ? `Xem ${name.toLowerCase()} →`
-    : `Tiếp: ${isExam ? 'Chấm điểm kiểm tra' : 'Nhận xét'} →`;
+  // Buổi kiểm tra giữ nguyên tên nút cũ; chữ «Tiếp: …», «Xem …» chỉ duyệt cho nhận xét.
+  const label = isExam ? 'Chấm điểm kiểm tra' : finished ? 'Xem nhận xét →' : 'Tiếp: Nhận xét →';
   if (dirty && !done)
     return {
       text: `Còn thay đổi chưa lưu. Bấm Lưu trước khi sang ${name.toLowerCase()}.`,

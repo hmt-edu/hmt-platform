@@ -33,7 +33,7 @@ describe('gradingNextStep', () => {
   });
   it('buổi Kiểm tra ghi đúng tên việc chấm', () => {
     expect(gradingNextStep(steps('TODO'), { ...plain, isExam: true }).button?.label).toBe(
-      'Tiếp: Chấm điểm kiểm tra →',
+      'Chấm điểm kiểm tra',
     );
   });
 });

@@ -41,7 +41,7 @@ Vai: Giáo viên, Trợ giảng (thấy các buổi mình được phân công).
 - **Lỗi thường gặp:** không lưu được vì thiếu dòng nội dung → thêm ít nhất một dòng. **Ảnh:** [ẢNH: gv-noi-dung-buoi]
 
 ## 5. Chấm nhận xét từng em
-- **Các bước:** mở buổi → «Chấm nhận xét». Điện thoại chấm **từng em** (nút trước/sau để chuyển em), máy tính có bảng chấm nhanh. Cho từng tiêu chí chọn mức 1–5 (có mô tả mức; **để trống khác 0**), điền «Nhận xét chung» và «Định hướng cải thiện» nếu cần; có gợi ý lời nhắn phụ huynh khi đã có điểm. Lưu: «Đã lưu nhận xét».
+- **Các bước:** mở buổi → điểm danh, «Lưu» → «Tiếp: Nhận xét →» ở cuối khối Học sinh (đã chấm đủ hoặc buổi đã hoàn tất: «Xem nhận xét →»). Điện thoại chấm **từng em** (nút trước/sau để chuyển em), máy tính có bảng chấm nhanh. Cho từng tiêu chí chọn mức 1–5 (có mô tả mức; **để trống khác 0**), điền «Nhận xét chung» và «Định hướng cải thiện» nếu cần; có gợi ý lời nhắn phụ huynh khi đã có điểm. Lưu: «Đã lưu nhận xét».
 - **Kết quả mong đợi:** nhận xét lưu theo em; tiêu chí không áp dụng cả buổi có thể tắt ở phần cài đặt chấm của buổi (phải còn ít nhất một tiêu chí).
 - **Lỗi thường gặp:** «Chưa mở nhận xét của buổi» → hoàn tất bước trước theo thứ tự các bước của buổi. **Ảnh:** [ẢNH: gv-cham-nhan-xet], [ẢNH: gv-cham-nhan-xet-bang]
 

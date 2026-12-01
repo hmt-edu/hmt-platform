@@ -39,6 +39,7 @@ import { SessionSetupSection } from './SessionSetupSection';
 import { attendanceSheetQuery, usePrefetchSessionSheets } from './sessionSheets';
 import { buildSteps } from './sessionSteps';
 import { gradingNextStep } from './sessionNextStep';
+import { CHON_NHOM } from './chonNhom';
 import { SessionStudentTable } from './SessionStudentTable';
 import { EditTicketDialog, OpsReportDialog } from './SessionTicketDialogs';
 import { needsOpsReport, type EditTarget } from './sessionTicket';
@@ -165,6 +166,7 @@ function SessionView({ overview, reload }: { overview: SessionOverview; reload: 
   const notice = missingNotice(overview, now, requiresReview);
   const steps = buildSteps(overview);
   const dirty = content.dirty || attendance.dirty;
+  const noStudents = sheet.data?.students.length === 0;
   const next = gradingNextStep(steps, {
     isExam: overview.review_form === EXAM_FORM,
     done,
@@ -247,14 +249,28 @@ function SessionView({ overview, reload }: { overview: SessionOverview; reload: 
         <h2 id="gv2-students" className="text-h4">
           Học sinh
         </h2>
-        {sheet.data && (
+        {sheet.data && !noStudents && (
           <span className="text-caption text-fg-muted">
             {sheet.data.students.length} em · đã điểm danh{' '}
             {countMarked(sheet.data.students, attendance.draft)}/{sheet.data.students.length}
           </span>
         )}
         <span className="grow" />
-        {!done && sheet.data?.statuses[0] && (
+        {!phone && reviewEditable && !noStudents && (
+          <div role="group" aria-label="Cách chấm" className="flex">
+            <Button
+              className={CHON_NHOM}
+              aria-pressed={!grid}
+              onClick={() => (gridDirty ? setAskLeaveGrid(true) : closeGrid())}
+            >
+              Theo từng em
+            </Button>
+            <Button className={CHON_NHOM} aria-pressed={grid !== null} onClick={openGrid}>
+              Chấm theo cột
+            </Button>
+          </div>
+        )}
+        {!done && !noStudents && sheet.data?.statuses[0] && (
           // R-GV-20: điểm danh để trống, nút này chỉ điền các em còn trống.
           <Button
             icon="check"
@@ -265,32 +281,6 @@ function SessionView({ overview, reload }: { overview: SessionOverview; reload: 
           </Button>
         )}
       </div>
-      {/* Hàng riêng cho việc đổi cách xem bảng, tách khỏi nút hành động. */}
-      {!phone && reviewEditable && (
-        <div className="flex flex-wrap items-center gap-2 border-b border-border px-4 py-2">
-          <span id="gv2-cach-xem" className="text-caption text-fg-muted">
-            Cách xem
-          </span>
-          <div role="group" aria-labelledby="gv2-cach-xem" className="flex">
-            <Button
-              size="sm"
-              variant={grid ? 'secondary' : 'primary'}
-              aria-pressed={!grid}
-              onClick={() => (gridDirty ? setAskLeaveGrid(true) : closeGrid())}
-            >
-              Theo từng em
-            </Button>
-            <Button
-              size="sm"
-              variant={grid ? 'primary' : 'secondary'}
-              aria-pressed={grid !== null}
-              onClick={openGrid}
-            >
-              Chấm theo cột
-            </Button>
-          </div>
-        </div>
-      )}
       {sheet.isPending && (
         <div className="p-4">
           <Spinner />
@@ -310,7 +300,10 @@ function SessionView({ overview, reload }: { overview: SessionOverview; reload: 
           disabled={saveReview.isPending}
         />
       )}
-      {!grid && sheet.data && (
+      {noStudents && (
+        <p className="p-4 text-body text-fg-muted">Buổi chưa có học sinh trong danh sách.</p>
+      )}
+      {!grid && sheet.data && !noStudents && (
         <>
           <SessionStudentTable
             students={sheet.data.students}
@@ -337,7 +330,10 @@ function SessionView({ overview, reload }: { overview: SessionOverview; reload: 
         </>
       )}
       {/* Chân khối: bước tiếp theo sau điểm danh, một lối sang màn chấm. */}
-      <div className="flex flex-wrap items-center gap-2 border-t border-border bg-surface-subtle px-4 py-3">
+      <div
+        hidden={noStudents}
+        className="flex flex-wrap items-center gap-2 border-t border-border bg-surface-subtle px-4 py-3 [&[hidden]]:hidden"
+      >
         <p className="min-w-0 grow text-body max-lg:basis-full max-lg:text-[14px]">{next.text}</p>
         {overview.prev_homework_state === 'CAN_CHAM' && (
           <ButtonLink to={stepPathOf(id, 'homework')} className="max-lg:min-h-11 max-lg:grow">

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { todoLeftover, todoRows } from './homeTodoLogic';
+import { todoLeftover, todoRows, todoSummary } from './homeTodoLogic';
 import type { MySession } from './todayLogic';
 
 const NOW = new Date('2026-11-30T20:00:00+07:00');
@@ -55,6 +55,17 @@ describe('todoRows (GV2-04 «Việc cần làm»)', () => {
     expect(todoRows([done('a'), done('b')], NOW)).toMatchObject([
       { title: 'Chưa xuất báo cáo lớp', count: 2, to: '/gv/lich?kieu=ds&goc=chua_xuat' },
     ]);
+  });
+});
+
+describe('todoSummary', () => {
+  const parts = ['A', 'B', 'C', 'D'];
+  it('báo cáo lớp nhiều buổi: nêu hai buổi rồi «+n buổi»', () => {
+    expect(todoSummary({ key: 'class-report', parts })).toBe('A · B · +2 buổi');
+    expect(todoSummary({ key: 'class-report', parts: ['A', 'B'] })).toBe('A · B');
+  });
+  it('việc khác giữ đủ tên', () => {
+    expect(todoSummary({ key: 'review', parts })).toBe('A · B · C · D');
   });
 });
 

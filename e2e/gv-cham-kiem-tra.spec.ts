@@ -160,7 +160,7 @@ test('GV-07K: nhập điểm 3 nhóm, tổng tự cộng, chặn vượt tối �
   await expect(page.getByLabel('Ghi nhớ của Em giả E2E Chi')).toHaveCount(0);
 });
 
-test('GV2-01: thẻ Điểm kiểm tra hiện tiến độ thật, nút ở chân khối Học sinh mở màn chấm', async ({
+test('GV2-01: thẻ Điểm kiểm tra hiện tiến độ thật, nút Chấm điểm kiểm tra mở màn chấm', async ({
   page,
 }) => {
   await loginStaffUntil(page, 'gv.cs5', /\/gv$/);
@@ -170,7 +170,6 @@ test('GV2-01: thẻ Điểm kiểm tra hiện tiến độ thật, nút ở châ
     .getByRole('listitem')
     .filter({ hasText: 'Điểm kiểm tra' });
   await expect(card).toContainText('2/2');
-  // Đã chấm đủ 2/2 nên nút ở chân khối là «Xem điểm kiểm tra →».
-  await page.getByRole('link', { name: 'Xem điểm kiểm tra →' }).click();
+  await page.getByRole('link', { name: 'Chấm điểm kiểm tra' }).click();
   await expect(page).toHaveURL(new RegExp(`/gv/buoi/${sessionId}/cham-nhan-xet$|cham-kiem-tra$`));
 });

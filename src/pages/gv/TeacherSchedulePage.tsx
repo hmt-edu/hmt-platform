@@ -31,6 +31,7 @@ import {
 } from './scheduleLogic';
 import { addDays, formatDayHeading, sessionTitle, type MySessionsResult } from './todayLogic';
 import { ScheduleKanban } from './ScheduleKanban';
+import { CHON_NHOM } from './chonNhom';
 import { ScheduleList } from './ScheduleList';
 import { listScopeOf } from './scheduleListLogic';
 import { ScheduleLegend, SessionList, TimeGrid } from './ScheduleViews';
@@ -128,7 +129,7 @@ export function TeacherSchedulePage() {
             {PHONE_VIEWS.map((v) => (
               <Button
                 key={v}
-                variant={view === v ? 'primary' : 'secondary'}
+                className={CHON_NHOM}
                 aria-pressed={view === v}
                 onClick={() => {
                   if (v === 'ds') setMode('ds');
@@ -149,7 +150,7 @@ export function TeacherSchedulePage() {
               {modes.map((m) => (
                 <Button
                   key={m}
-                  variant={mode === m ? 'primary' : 'secondary'}
+                  className={CHON_NHOM}
                   aria-pressed={mode === m}
                   onClick={() => setMode(m)}
                 >
@@ -162,7 +163,7 @@ export function TeacherSchedulePage() {
                 {calendars.map((v) => (
                   <Button
                     key={v}
-                    variant={calendar === v ? 'primary' : 'secondary'}
+                    className={CHON_NHOM}
                     aria-pressed={calendar === v}
                     onClick={() => setCalendar(v)}
                   >
