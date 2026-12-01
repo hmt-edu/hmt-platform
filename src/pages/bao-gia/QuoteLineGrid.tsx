@@ -1,5 +1,5 @@
 // Lưới sửa dòng báo giá Nháp (khuôn K06c, dùng đầu tiên cho BH-02). Mỗi dòng hai tầng: tầng 1 Học sinh, Gói, Hình thức, Số lượng (kèm đơn
-// vị), Giờ tặng; tầng 2 chính sách chiết khấu bên trái, Đơn giá, Giảm, Thành tiền bên phải trên nền xám (chỉ đọc, do hệ thống trả).
+// vị; cột Giờ tặng đã bỏ 01/12, giờ tặng của chính sách tặng giờ nhập trong chip); tầng 2 chính sách chiết khấu bên trái, Đơn giá, Giảm, Thành tiền bên phải trên nền xám (chỉ đọc, do hệ thống trả).
 // Giao diện KHÔNG tính tiền, giờ hay chiết khấu: số trên màn là số máy chủ đã trả.
 import { useState } from 'react';
 import { Link } from 'react-router';
@@ -22,6 +22,7 @@ import {
 } from './quoteEdit';
 import { ProductSearch } from './ProductSearch';
 import { QuoteGiftDialog } from './QuoteGiftDialog';
+import { giftProductRow } from './giftLineLogic';
 import { studentLabel } from '../../features/prospect/prospectLogic';
 import { QuotePolicyDialog } from './QuotePolicyDialog';
 import { percentText, quoteCapText, type RowCalc } from './quotePreview';
@@ -176,12 +177,30 @@ export function QuoteLineGrid({
             {policy?.kind === 'PERCENT' && policy.fixed_value && (
               <span>{`· ${percentText(policy.max_value)}% (áp đúng mức)`}</span>
             )}
-            {policy?.kind === 'GIFT_HOURS' && (
-              <span>
-                {policy.fixed_value
-                  ? `· tặng ${percentText(policy.max_value)} giờ (áp đúng mức)`
-                  : `· tặng tối đa ${percentText(policy.max_value)} giờ`}
-              </span>
+            {/* Chính sách tặng giờ (dòng cũ, chính sách TANG_GIO): ô nhập giờ ngay trong chip, thay cột «Giờ tặng» đã bỏ (anh 22:42 01/12). */}
+            {policy?.kind === 'GIFT_HOURS' && !policy.fixed_value && (
+              <>
+                <span aria-hidden="true">·</span>
+                <input
+                  type="text"
+                  inputMode="decimal"
+                  aria-label={`Giờ tặng dòng ${String(index + 1)}`}
+                  value={d.value}
+                  disabled={disabled}
+                  onChange={(e) =>
+                    update(row.key, {
+                      discounts: row.discounts.map((x) =>
+                        x.policyId === d.policyId ? { ...x, value: e.target.value } : x,
+                      ),
+                    })
+                  }
+                  className="h-7 w-14 rounded-control border border-border-strong bg-surface px-1.5 text-right tabular"
+                />
+                <span>{`giờ · tối đa ${percentText(policy.max_value)} giờ`}</span>
+              </>
+            )}
+            {policy?.kind === 'GIFT_HOURS' && policy.fixed_value && (
+              <span>{`· tặng ${percentText(policy.max_value)} giờ (áp đúng mức)`}</span>
             )}
             {policy?.requires_approval && <span>· cần duyệt</span>}
             <button
@@ -264,10 +283,9 @@ export function QuoteLineGrid({
       width: 'w-[190px]',
       cell: (row, index) =>
         row.kind === 'GIFT' ? (
-          // Dòng đơn chỉ hiện TÊN (anh 22:42 01/12); mã ở chú thích khi rê chuột.
-          <span className="flex w-full items-baseline gap-2" title={row.packageCode}>
-            <span className="text-caption text-fg-muted">Quà tặng</span>
-            <span className="min-w-0 truncate font-medium">{row.packageName}</span>
+          // Dòng đơn chỉ hiện TÊN, không có chữ «Quà tặng» thừa (anh 22:42 01/12): chip chính sách quà ở ô Ưu đãi đã nói rõ; mã ở chú thích.
+          <span className="block w-full min-w-0 truncate font-medium" title={row.packageCode}>
+            {row.packageName}
           </span>
         ) : (
           <ProductSearch
@@ -346,39 +364,6 @@ export function QuoteLineGrid({
       cell: (row) => (
         <span className="text-fg-muted">{row.unitCode === '' ? '' : UNIT_LABEL[row.unitCode]}</span>
       ),
-    },
-    {
-      key: 'gift-hours',
-      header: 'Giờ tặng',
-      align: 'right',
-      width: 'w-[74px]',
-      cell: (row, index) => {
-        if (row.kind === 'GIFT') return null;
-        const giftDiscount = row.discounts.find(
-          (d) => policyById.get(d.policyId)?.kind === 'GIFT_HOURS',
-        );
-        const giftPolicy = giftDiscount ? policyById.get(giftDiscount.policyId) : undefined;
-        if (giftDiscount === undefined) return <span className="tabular text-fg-muted">0</span>;
-        if (giftPolicy?.fixed_value)
-          return <span className="tabular">{percentText(giftPolicy.max_value)}</span>;
-        return (
-          <input
-            type="text"
-            inputMode="decimal"
-            aria-label={`Giờ tặng dòng ${String(index + 1)}`}
-            value={giftDiscount.value}
-            disabled={disabled}
-            onChange={(e) =>
-              update(row.key, {
-                discounts: row.discounts.map((d) =>
-                  d.policyId === giftDiscount.policyId ? { ...d, value: e.target.value } : d,
-                ),
-              })
-            }
-            className={cn(INPUT_CLASS, 'tabular w-full text-right')}
-          />
-        );
-      },
     },
     {
       key: 'unit-price',
@@ -576,16 +561,22 @@ export function QuoteLineGrid({
         </Button>
       </div>
       <p className="text-caption text-fg-muted">
-        Số lượng do nhân viên điền; đơn giá, giảm, thành tiền do hệ thống tính. Giờ tặng chỉ có qua
-        chính sách tặng giờ. Quà tặng chỉ thêm qua chính sách quà tặng.
+        Số lượng do nhân viên điền; đơn giá, giảm, thành tiền do hệ thống tính. Quà tặng (kể cả giờ
+        học tặng) là một dòng riêng, thêm bằng «Thêm quà tặng».
       </p>
       <QuoteGiftDialog
         open={giftOpen}
         onOpenChange={setGiftOpen}
+        opportunityId={opportunityId}
         policies={giftPolicies}
+        discountPolicies={policies}
         cap={cap}
         onPick={(policy) => {
           onChange([...rows, { ...giftRow(policy), studentId: firstStudentId }]);
+          setGiftOpen(false);
+        }}
+        onPickProduct={(pkg, policy) => {
+          onChange(insertPackageRow(rows, giftProductRow(pkg, policy, firstStudentId)));
           setGiftOpen(false);
         }}
       />
