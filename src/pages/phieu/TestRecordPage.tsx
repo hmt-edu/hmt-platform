@@ -27,6 +27,7 @@ import { TEST_FIELD_LABELS, testHistoryValue } from './testHistory';
 import { ACTIONS_BY_STATUS, STEP_BACK_TARGET, stepBackNeedsReason } from './testLogic';
 import { RescheduleTestDialog, ResultDialog, TextReasonDialog } from './TestDialogs';
 import { OrNone, TestCard } from './TestCard';
+import { TestAttachments } from './TestAttachments';
 import { TestPeopleSections } from './TestPeopleSections';
 import { STATUS_FLOW, STATUS_LABEL, type TestRecord } from './testTypes';
 import {
@@ -615,10 +616,7 @@ function TestView({ record }: { record: TestRecord }) {
                 />
               </dl>
             </TestCard>
-            {/* Chỗ để sẵn cho ảnh bài test (A3, chưa làm). */}
-            <TestCard title="Tệp đính kèm">
-              <p className="text-body text-fg-muted">Chưa đính kèm được tệp ở phiếu này.</p>
-            </TestCard>
+            <TestAttachments testId={record.id} canUpload={canEdit && can('edit') && !cancelled} />
           </div>
           {cancelled && (
             <TestCard title="Huỷ phiếu" className="lg:col-span-2">
