@@ -17,6 +17,8 @@ const STATUS: Record<string, string> = {
   done: 'COMPLETED',
   cancelled: 'CANCELLED',
 };
+/** Mã không có trạng thái nào mang: gửi khi lọc nhanh và lọc nâng cao Trạng thái không giao nhau (kết quả rỗng). */
+export const NO_STATUS = 'KHONG_KHOP';
 /** Trường lọc nâng cao dạng danh sách → khoá bộ lọc. */
 const LIST_FIELDS: Record<string, string> = { subject: 'subject', mode: 'mode', level: 'level' };
 const DAY_MS = 86_400_000; // allow-number: số mili giây trong một ngày (mốc "đến ngày" tính hết ngày)
@@ -57,21 +59,26 @@ export function buildTestFilters(
   if (mine.length > 0) filters.mine_roles = mine;
   const when = pick(WHEN, state.quick.when);
   if (when.length > 0) filters.when = when;
-  const status = pick(STATUS, state.quick.status);
-  if (status.length > 0) filters.status = status;
+  const quickStatus = pick(STATUS, state.quick.status);
+  /** Trạng thái chọn ở lọc nâng cao (mã máy chủ); khác nhóm với lọc nhanh nên VÀ (R-CRM-07). */
+  let advancedStatus: string[] = [];
 
   let range: Range = {};
   for (const cond of state.conditions) {
     const values = valuesOf(cond);
     if (values.length === 0) continue;
     const listKey = LIST_FIELDS[cond.field];
-    if (listKey) {
+    if (cond.field === 'status') {
+      advancedStatus = [...new Set([...advancedStatus, ...values])];
+    } else if (listKey) {
       const current = (filters[listKey] as string[] | undefined) ?? [];
       filters[listKey] = [...new Set([...current, ...values])];
     } else if (cond.field === 'test_branch' && cond.op === 'eq') {
       filters.test_branch_id = values[0];
     } else if (cond.field === 'branch' && cond.op === 'eq') {
       filters.branch_id = values[0];
+    } else if (cond.field === 'room' && cond.op === 'eq') {
+      filters.room_id = values[0];
     } else if (cond.field === 'owner' && cond.op === 'eq') {
       filters.owner_id = values[0];
     } else if (cond.field === 'grader' && cond.op === 'eq') {
@@ -83,6 +90,16 @@ export function buildTestFilters(
       const start = vnDayStartOf(values[0] ?? '');
       if (start) range = narrow(range, { to: new Date(start.getTime() + DAY_MS) });
     }
+  }
+  const status =
+    quickStatus.length > 0 && advancedStatus.length > 0
+      ? quickStatus.filter((s) => advancedStatus.includes(s))
+      : [...quickStatus, ...advancedStatus];
+  // Hai nhóm cùng chọn mà không có trạng thái chung: không phiếu nào khớp.
+  if (quickStatus.length > 0 && advancedStatus.length > 0 && status.length === 0) {
+    filters.status = [NO_STATUS];
+  } else if (status.length > 0) {
+    filters.status = status;
   }
   if (window) {
     range = narrow(range, window);

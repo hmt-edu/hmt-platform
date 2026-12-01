@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { EMPTY_TEST_STATE } from './testConfig';
-import { buildTestFilters, testGroupFilter } from './testFilters';
+import { NO_STATUS, buildTestFilters, testGroupFilter } from './testFilters';
 
 const NOW = new Date('2026-10-14T05:00:00Z'); // 12:00 giờ Việt Nam, thứ Tư
 const state = (patch: Partial<typeof EMPTY_TEST_STATE>) => ({
@@ -67,6 +67,39 @@ describe('buildTestFilters', () => {
       owner_id: 'u1',
       grader_id: 'u2',
     });
+  });
+  it('lọc nâng cao: cơ sở cơ hội, phòng, trạng thái (mã máy chủ)', () => {
+    const f = buildTestFilters(
+      state({
+        conditions: [
+          { id: '1', field: 'branch', op: 'eq', value: 'b2' },
+          { id: '2', field: 'room', op: 'eq', value: 'r1' },
+          { id: '3', field: 'status', op: 'in', value: ['COMPLETED', 'CANCELLED'] },
+        ],
+      }),
+      NOW,
+    );
+    expect(f).toEqual({ branch_id: 'b2', room_id: 'r1', status: ['COMPLETED', 'CANCELLED'] });
+  });
+  it('trạng thái ở lọc nhanh VÀ lọc nâng cao: lấy phần chung (khác nhóm VÀ, R-CRM-07)', () => {
+    const f = buildTestFilters(
+      state({
+        quick: { status: ['draft', 'done'] },
+        conditions: [{ id: '1', field: 'status', op: 'in', value: ['COMPLETED', 'CANCELLED'] }],
+      }),
+      NOW,
+    );
+    expect(f.status).toEqual(['COMPLETED']);
+  });
+  it('trạng thái hai nhóm không giao nhau: gửi mã không khớp để ra danh sách rỗng', () => {
+    const f = buildTestFilters(
+      state({
+        quick: { status: ['draft'] },
+        conditions: [{ id: '1', field: 'status', op: 'in', value: ['CANCELLED'] }],
+      }),
+      NOW,
+    );
+    expect(f.status).toEqual([NO_STATUS]);
   });
 });
 

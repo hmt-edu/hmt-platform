@@ -5,7 +5,7 @@ import type { AccessView } from '../../nav/access';
 import type { ListConfig, ListState } from '../../list/types';
 import { Code, Tag, type TagTone } from '../../ui/Data';
 import type { LeadCatalogs } from '../lead/useCatalogs';
-import { STATUS_LABEL, type TestRow, type TestStatus } from './testTypes';
+import { STATUS_LABEL, TEST_STATUSES, type TestRow, type TestStatus } from './testTypes';
 import { FromLink } from '../../layout/FromLink';
 
 export const TEST_SCREEN_CODE = 'TS-16';
@@ -33,6 +33,8 @@ export function buildTestConfig(
   catalogs: LeadCatalogs,
   access: AccessView,
   people: { value: string; label: string }[],
+  /** Phòng cho ô lọc «Phòng» (máy chủ lọc theo `room_id`); trống thì không hiện ô lọc. */
+  rooms: { value: string; label: string }[] = [],
 ): ListConfig<TestRow> {
   const name = (catalog: string, code: string) => catalogs.name(catalog, code) ?? code;
   return {
@@ -114,7 +116,53 @@ export function buildTestConfig(
           </FromLink>
         ),
       },
-      { key: 'branch', label: 'Cơ sở tạo', defaultVisible: false, render: (r) => r.branch_code },
+      // `branch_code` là cơ sở của cơ hội (`branch_id`), không phải cơ sở tạo phiếu (`created_branch_id`).
+      {
+        key: 'branch',
+        label: 'Cơ sở cơ hội',
+        defaultVisible: false,
+        render: (r) => r.branch_code,
+      },
+      {
+        key: 'grade',
+        label: 'Khối',
+        defaultVisible: false,
+        render: (r) => name('GRADE', r.grade_code),
+      },
+      {
+        key: 'room',
+        label: 'Phòng',
+        defaultVisible: false,
+        render: (r) => r.room_name ?? <span className="text-fg-muted">—</span>,
+      },
+      {
+        key: 'birth_year',
+        label: 'Năm sinh',
+        defaultVisible: false,
+        render: (r) =>
+          r.student_birth_year === null ? (
+            <span className="text-fg-muted">—</span>
+          ) : (
+            <span className="tabular">{r.student_birth_year}</span>
+          ),
+      },
+      {
+        key: 'created',
+        label: 'Ngày tạo',
+        defaultVisible: false,
+        render: (r) => <span className="tabular">{formatDateTime(r.created_at)}</span>,
+      },
+      {
+        key: 'cancel_reason',
+        label: 'Lý do huỷ',
+        defaultVisible: false,
+        render: (r) =>
+          r.cancel_reason_code ? (
+            name('TEST_CANCEL_REASON', r.cancel_reason_code)
+          ) : (
+            <span className="text-fg-muted">—</span>
+          ),
+      },
     ],
     quickGroups: [
       {
@@ -148,6 +196,12 @@ export function buildTestConfig(
       },
     ],
     filterFields: [
+      {
+        key: 'status',
+        label: 'Trạng thái',
+        type: 'multi',
+        options: TEST_STATUSES.map((code) => ({ value: code, label: STATUS_LABEL[code] })),
+      },
       { key: 'subject', label: 'Môn', type: 'multi', options: catalogs.options('SUBJECT') },
       { key: 'mode', label: 'Hình thức', type: 'multi', options: catalogs.options('TEST_MODE') },
       { key: 'level', label: 'Cấp độ', type: 'multi', options: catalogs.options('TEST_LEVEL') },
@@ -162,6 +216,27 @@ export function buildTestConfig(
                 value: b.id,
                 label: `${b.code} ${b.name}`,
               })),
+            },
+            {
+              key: 'branch',
+              label: 'Cơ sở cơ hội',
+              type: 'select' as const,
+              ops: ['eq' as const],
+              options: access.teachingBranches.map((b) => ({
+                value: b.id,
+                label: `${b.code} ${b.name}`,
+              })),
+            },
+          ]
+        : []),
+      ...(rooms.length > 0
+        ? [
+            {
+              key: 'room',
+              label: 'Phòng',
+              type: 'select' as const,
+              ops: ['eq' as const],
+              options: rooms,
             },
           ]
         : []),

@@ -130,6 +130,15 @@ export type TestRecord = {
   appointments_open: number;
 };
 
+/** Năm trạng thái theo thứ tự hiện (lọc nâng cao «Trạng thái»). */
+export const TEST_STATUSES: TestStatus[] = [
+  'DRAFT',
+  'TESTING',
+  'TEACHER_REVIEW',
+  'COMPLETED',
+  'CANCELLED',
+];
+
 export const STATUS_LABEL: Record<TestStatus, string> = {
   DRAFT: 'Nháp',
   TESTING: 'Đang test',
