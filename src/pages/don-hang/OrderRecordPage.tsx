@@ -424,6 +424,7 @@ function OrderView({ record }: { record: OrderRecord }) {
     setSaving(true);
     setEditError(null);
     let linesSaved = false;
+    let restoreFailed = false;
     try {
       const edits = buildEdits(record.lines, draft, fixedPolicyIds);
       const termChanged = draft.termId !== initialTermId && draft.termId !== '';
@@ -441,10 +442,13 @@ function OrderView({ record }: { record: OrderRecord }) {
         try {
           await editOrder(supabase, record.id, edits, termChanged ? draft.termId : null);
         } catch (e) {
-          // Dòng không lưu được thì trả lại số riêng vừa bỏ.
+          // Dòng không lưu được thì trả lại số riêng vừa bỏ. Trả lại cũng lỗi thì số riêng đã mất: phải tải lại đơn và báo.
           if (cleared)
             await setOrderDeposit(supabase, record.id, beforePick.amount, beforePick.days).catch(
-              () => undefined,
+              () => {
+                restoreFailed = true;
+                linesSaved = true;
+              },
             );
           throw e;
         }
@@ -482,7 +486,11 @@ function OrderView({ record }: { record: OrderRecord }) {
         return;
       }
       // Dòng đơn đã lưu, chỉ lớp lỗi: không giữ bản đang sửa, vì bấm Lưu lần nữa sẽ gửi lại các sửa dòng đã áp (thêm trùng, bỏ nhầm dòng).
-      setClassSaveError(errorOf(e).message);
+      setClassSaveError(
+        restoreFailed
+          ? `${errorOf(e).message} Tiền cọc, hạn riêng cũ đã bị bỏ và chưa đặt lại được: lịch đóng tiền đang theo điều khoản.`
+          : errorOf(e).message,
+      );
       setPendingClasses({});
       void lineClassQuery.refetch();
       await refresh();
