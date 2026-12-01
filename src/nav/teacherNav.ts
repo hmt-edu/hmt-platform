@@ -1,6 +1,6 @@
 // Menu và đường dẫn của cổng Giáo viên (BA Cổng Giáo viên mục 4): 5 mục dùng cho cả thanh bên laptop và thanh dưới
 // điện thoại. Màn Buổi dạy và phiếu Test là màn chi tiết, nằm dưới «Lịch dạy», không có mục riêng.
-import type { Crumb } from '../layout/crumbTrail';
+import { mergeTrail, type Crumb } from '../layout/crumbTrail';
 import type { IconName } from '../ui/icons';
 
 export const TEACHER_MENU: { to: string; label: string; icon: IconName; end?: boolean }[] = [
@@ -43,6 +43,12 @@ function classCrumbs(rest: string[], tail: string | null): Crumb[] {
   const assignment = { label: 'Bài giao', to: `${list.to}/${id}` };
   if (!action) return [CLASSES, detail, list, { label: assignment.label }];
   return [CLASSES, detail, list, assignment, { label: 'Chấm bài nộp' }];
+}
+
+/** Trang Buổi dạy mở từ một trang lớp (`from` nằm trong lịch sử trình duyệt): giữ «Lớp học › <tên lớp>» thay «Lịch dạy» (G3). */
+export function teacherTrail(from: Crumb[] | null, own: Crumb[], pathname: string): Crumb[] {
+  const fromClass = from?.[0]?.to === CLASSES.to;
+  return fromClass && /^\/gv\/buoi\/[^/]+$/.test(pathname) ? mergeTrail(from, own, pathname) : own;
 }
 
 /** Đường dẫn trên thanh trên của cổng Giáo viên; `tail` là tên bản ghi do trang đang mở đặt (lớp, học sinh, buổi). */

@@ -2,7 +2,7 @@ import { useMemo, useState } from 'react';
 import { NavLink, Outlet, useLocation } from 'react-router';
 import { useAuth } from '../lib/auth/authContext';
 import { portalAccess } from '../lib/auth/claims';
-import { TEACHER_MENU, teacherCrumbs } from '../nav/teacherNav';
+import { TEACHER_MENU, teacherCrumbs, teacherTrail } from '../nav/teacherNav';
 import { todoBadgeText } from '../pages/gv/todoLogic';
 import { useTodoCount } from '../pages/gv/useTodoCount';
 import { Alert } from '../ui/Feedback';
@@ -12,7 +12,7 @@ import { useOnline } from '../ui/useOnline';
 import { AccountMenu } from './AccountMenu';
 import { Breadcrumbs } from './Breadcrumbs';
 import { CrumbTailContext } from './CrumbTail';
-import { CrumbsContext } from './crumbTrail';
+import { CrumbsContext, fromOf } from './crumbTrail';
 import { Sidebar } from './Sidebar';
 import { BottomBar, TabBadge, type ShellTab } from './TabShell';
 import { useProduct } from './useProduct';
@@ -66,10 +66,15 @@ export function TeacherShell() {
   const viewOnly = claims ? portalAccess(claims, 'gv') === 'view' : false;
   const [collapsed, toggleCollapsed] = useSidebarCollapsed();
   const [tail, setTail] = useState<string | null>(null);
-  const { pathname, search } = useLocation();
+  const location = useLocation();
+  const { pathname, search } = location;
+  const state: unknown = location.state;
   const crumbsValue = useMemo(
-    () => ({ crumbs: teacherCrumbs(pathname, search, tail), here: `${pathname}${search}` }),
-    [pathname, search, tail],
+    () => ({
+      crumbs: teacherTrail(fromOf(state), teacherCrumbs(pathname, search, tail), pathname),
+      here: `${pathname}${search}`,
+    }),
+    [pathname, search, tail, state],
   );
   const count = useTodoCount();
   const tabs = TEACHER_MENU.map((t) =>
