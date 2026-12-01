@@ -31,7 +31,7 @@ cap_nhat: 2026-11-24
 ## Các bước
 1. Ở bản ghi cơ hội bấm **«Tạo báo giá»**.
    *Bạn thấy:* trang báo giá mới, khối dòng gói còn trống. [ẢNH: bh1-b1] [ẢNH: bh1-b2]
-2. Bấm **«Chọn sản phẩm»**: hộp lớn hiện mọi sản phẩm; gõ tên hoặc mã, hoặc lọc Loại lớp, Môn, Khối, Hình thức, rồi chọn (ô chỉ hiện tên sản phẩm); chọn học sinh học, nhập số lượng giờ (và giờ tặng nếu có).
+2. Bấm **«Chọn sản phẩm»**: hộp lớn hiện mọi sản phẩm; gõ tên hoặc mã, hoặc lọc Loại lớp, Môn, Khối, Hình thức, rồi chọn (ô chỉ hiện tên sản phẩm); chọn học sinh học, nhập số lượng giờ. Tặng giờ học hoặc sản phẩm: bấm **«Thêm quà tặng»**, nhóm «Giờ học, sản phẩm», chọn sản phẩm; hệ thống thêm một dòng tặng có sẵn ưu đãi «Tặng» 100%, nhập số giờ tặng ở ô Số lượng. Tài liệu, dịch vụ tặng kèm ở nhóm «Tài liệu, dịch vụ».
    *Bạn thấy:* dòng có đơn giá và thành tiền tự tính. [ẢNH: bh1-b3]
 3. Thêm ưu đãi theo chính sách nếu có: bấm «Thêm» ở ô Ưu đãi, tìm hoặc lọc theo loại trong hộp rồi tích chọn. Chính sách áp đúng mức thì không gõ số; «Ưu đãi linh hoạt» thì điền % ngay trong hộp (tối đa theo Cài đặt, mặc định 5%).
    *Bạn thấy:* tổng ưu đãi và thành tiền cập nhật; vượt trần thì hiện hộp vàng cảnh báo.
