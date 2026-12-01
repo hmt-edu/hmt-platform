@@ -77,7 +77,7 @@ Mục «Lớp học» → mở lớp → tab «Yêu cầu» → «Tạo yêu c�
 - **Lỗi thường gặp:** giờ khác với bạn nhớ → kiểm lại buổi đó đã hoàn tất chưa (mục 7) rồi báo CSKH nếu vẫn lệch. **Ảnh:** [ẢNH: gv-gio-day]
 
 ## 12. Xem ticket của lớp mình
-«Lớp học» → liên kết «Ticket của lớp tôi»: danh sách ticket bạn tạo hoặc của lớp bạn được phân công, kèm trạng thái. Chỉ xem trạng thái và nội dung bạn được phép thấy; không có số tiền và ghi chú nội bộ. **Ảnh:** [ẢNH: gv-ticket-ds]
+Mục «Hỗ trợ» trên menu: danh sách ticket bạn tạo hoặc của lớp bạn được phân công, kèm trạng thái. Xem riêng một lớp: «Lớp học» → mở lớp → tab «Yêu cầu». Chỉ xem trạng thái và nội dung bạn được phép thấy; không có số tiền và ghi chú nội bộ. **Ảnh:** [ẢNH: gv-ticket-ds]
 
 ## 13. Chấm điểm bài kiểm tra
 - **Các bước:** mở buổi kiểm tra → «Chấm kiểm tra». Chấm **từng em**, nhập điểm, «Nhận xét chung» và «Định hướng cải thiện» nếu cần, rồi lưu: «Đã lưu điểm kiểm tra».
