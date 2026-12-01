@@ -433,7 +433,12 @@ export function RecordDetail({
           aria-label={asideLabel}
           className="w-full shrink-0 xl:relative xl:min-h-[36rem] xl:w-[380px]"
         >
-          <div data-aside-body className="flex flex-col xl:absolute xl:inset-0 xl:overflow-y-auto">
+          {/* Cột phải dài hơn cột trái thì cuộn cả cột; tabIndex để cuộn bằng bàn phím cả khi bên trong không có gì nhận focus. */}
+          <div
+            data-aside-body
+            tabIndex={0}
+            className="focus-ring flex flex-col xl:absolute xl:inset-0 xl:overflow-y-auto"
+          >
             {aside}
           </div>
         </aside>

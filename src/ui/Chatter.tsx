@@ -428,8 +428,10 @@ export function Chatter({
       aria-disabled={disabled || undefined}
       inert={disabled}
       className={cn(
-        // Trong cột phải của khuôn Chi tiết (đã có chiều cao): khung kéo hết cột, chỉ dòng thời gian cuộn. Nơi khác: cao theo nội dung.
-        'flex min-h-0 flex-1 flex-col rounded-box border border-border bg-surface',
+        // Trong cột phải của khuôn Chi tiết (đã có chiều cao): khung kéo hết cột, dòng thời gian cuộn bên trong. Không ép khung
+        // nhỏ hơn nội dung tối thiểu (min-h tự động): nếu «sắp tới» dài, cả cột cuộn thay vì bóp dòng thời gian (Ra soát 22:54).
+        // Nơi khác: cao theo nội dung.
+        'flex flex-1 flex-col rounded-box border border-border bg-surface',
         disabled && 'opacity-50',
       )}
     >
@@ -469,7 +471,7 @@ export function Chatter({
         aria-label="Các mục dòng thời gian"
         tabIndex={0}
         data-chatter-timeline
-        className="focus-ring min-h-0 flex-1 overflow-y-auto border-t border-border pb-2"
+        className="focus-ring flex-1 overflow-y-auto border-t border-border pb-2 xl:min-h-48"
       >
         {status === 'loading' && <Spinner label="Đang tải trao đổi…" />}
         {status === 'error' && (
