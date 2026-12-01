@@ -1,6 +1,6 @@
 # Kịch bản demo 01/12 (đọc khoảng 10 phút)
 
-Địa chỉ: `https://hmt-staging.pages.dev`. Bản đối chiếu: main `19171b7e`, «Deploy staging» thành công. Nếu có bản mới lên sau giờ đó thì đối chiếu lại.
+Địa chỉ: `https://hmt-staging.pages.dev`. Bản đối chiếu: main `19171b7e`, «Deploy staging» thành công. Nếu có bản mới lên sau giờ đó thì đối chiếu lại. Riêng bước chấm nhận xét đã sửa theo main `c9e87d34` (#1052, #1053): đọc từ mã, chưa bấm thử trên bản đã đưa lên.
 
 > **Các bước bấm chưa được thử trên staging.** Kịch bản soạn từ mã và các bài trong `docs/huong-dan/`; đoạn Sale từ bước 4 đã sửa sau góp ý của người kiểm thử, đoạn mới chưa bấm thử. Trưa 30/11 mới mở xem (không ghi dữ liệu) các màn Điểm danh, Buổi học, hồ sơ học sinh, hồ sơ phụ huynh, Ticket: xem mục «Ảnh các màn». Tối 30/11 cần có người đi thử một lượt bằng đúng tài khoản sẽ dùng.
 
@@ -22,10 +22,10 @@ Soạn từ mã, mô tả bộ dữ liệu mẫu (`docs/nghiep-vu/du-lieu-mau.md
 | 1 | Giáo viên · Trang chủ | Mở, chỉ buổi tiếp theo, «Việc cần làm», «Học sinh cần chú ý» (có em thì mới hiện), «Yêu cầu của tôi» | «Mở lên là biết buổi sắp dạy và việc cần làm.» |
 | 2 | Giáo viên · Lịch dạy | Xem tuần, rồi «Danh sách»; mở buổi đã chọn | «Mỗi buổi có nhãn cho biết còn thiếu gì.» |
 | 3 | Giáo viên · Buổi dạy | Xem cột «Vận hành» trước. Chọn **Giang «Phép»**, **An «Muộn»** cho khớp cột đó, **rồi** bấm «Cả lớp có mặt», «Lưu» | «Điểm danh ngay trên trang buổi, bấm Lưu mới ghi.» |
-| 4 | Giáo viên · Chấm nhận xét | Điểm danh, bấm «Lưu», rồi ở cuối khối Học sinh bấm «Tiếp: Nhận xét →» (đã chấm đủ hoặc buổi Done thì nút là «Xem nhận xét →»); buổi chưa mở nhận xét thì bấm «Mở nhận xét của buổi»; chấm một em. «Lưu và em tiếp theo» chỉ hiện sau khi đã đổi điểm và chưa phải em cuối | «Chín tiêu chí, ô trống không tính là 0.» |
+| 4 | Giáo viên · Chấm nhận xét | Điểm danh, bấm «Lưu», rồi ở cuối khối Học sinh bấm «Tiếp: Nhận xét →» (đã chấm đủ hoặc buổi Done thì nút là «Xem nhận xét →»); buổi chưa mở nhận xét thì bấm «Mở nhận xét của buổi»; chấm một em. Nút «Lưu & sang em tiếp» ở thanh đáy chỉ hiện sau khi đã đổi gì đó và chưa phải em cuối; «Lưu» thì ở lại em đang chấm | «Chín tiêu chí, ô trống không tính là 0.» |
 | 5 | Giáo viên · Buổi dạy | **Sau cùng** mới nhập nội dung buổi, «Lưu» | «Ghi lại đã dạy gì và bài tập giao.» |
 | 6 | Giáo viên · Lớp học → một học sinh | Mở hồ sơ, đi qua các tab | «Giáo viên thấy việc học của em, không thấy học phí hay liên hệ phụ huynh.» |
-| 7 | Giáo viên · Báo cáo | Dùng tháng 11/2026 (nút «Tháng trước»), đi qua năm tab | «Giờ dạy, đúng hạn, kết quả lớp; không hiện tiền.» |
+| 7 | Giáo viên · Báo cáo | Dùng tháng 11/2026 (nút «Tháng trước»; để nguyên tháng 12 thì ngày 01/12 các số bằng 0), đi qua năm tab | «Giờ dạy, đúng hạn, kết quả lớp; không hiện tiền.» |
 | 8 | Giáo viên · Hỗ trợ | Xem «Danh sách» và «Kanban» (hai nút biểu tượng ở góc phải); «Tạo yêu cầu», điền rồi «Gửi yêu cầu» | «Gửi việc cho cơ sở và theo dõi được tới khi xong.» |
 | 9 | CSKH `cskh1.cs4` · Ticket | Mở đúng yêu cầu vừa gửi, giao người xử lý | «Yêu cầu của giáo viên sang thẳng người xử lý.» |
 | 10 | Quản lý `ql.cs4` · Đào tạo → Buổi học | Lọc ngày **30/11**, mở **Buổi 20** (đừng lọc «Hôm nay»: không thấy buổi vừa nhập) | «Quản lý thấy buổi nào xong, buổi nào còn thiếu.» |
@@ -40,6 +40,8 @@ Soạn từ mã, mô tả bộ dữ liệu mẫu (`docs/nghiep-vu/du-lieu-mau.md
 - Lưu nội dung buổi trước khi chấm nhận xét ở buổi **đã hết giờ**: buổi tự Done và khoá nhận xét.
 - Danh sách «Lớp học» của giáo viên: gõ «Toán» ở ô tìm để chỉ còn lớp Toán (lớp còn lại có rất nhiều khung giờ nên dòng rất cao).
 - «Trang chủ» có thể đang chỉ buổi tiếp theo của lớp Tiếng Anh: lướt nhanh, đừng mở buổi từ đó.
+- Mở Buổi 8 lớp Tiếng Anh ngày 01/12 (sáng 01/12 xem thấy buổi này không có học sinh).
+- Ở «Hỗ trợ» có một yêu cầu thử viết không dấu («[TEST] May chieu phong hoc…»): lướt qua, đừng mở.
 - Gửi thật ticket sửa sau Done (nếu người kiểm thử chưa đi thử), gộp phụ huynh hoặc học sinh, huỷ hoặc dời buổi, đảo khoản tiền, đổi tham số.
 
 **Chưa có trên staging (lúc 06:15 ngày 01/12), đừng giới thiệu:** hồ sơ phụ huynh, học sinh CRM bản mới (#929, #935); mẫu phiếu từng em mới (#994).
@@ -134,8 +136,8 @@ Chuẩn bị trước một lớp ở trạng thái «Đã trình». «Nhắc GV
 | 1 | Lịch dạy | Mở buổi hôm nay | Màn Buổi dạy một trang: tiến độ, bảng học sinh |
 | 2 | Buổi dạy | «Cả lớp có mặt», đổi một em sang vắng, «Lưu» | Điểm danh được ghi; không tự lưu |
 | 3 | «Chấm BTVN buổi trước» | Chọn trạng thái, điểm từng em, «Lưu» | Có 5 trạng thái; buổi đầu của lớp thì không có gì để chấm |
-| 4 | Chấm nhận xét | Điểm danh, bấm «Lưu», rồi ở cuối khối Học sinh bấm «Tiếp: Nhận xét →» (đã chấm đủ hoặc buổi Done thì nút là «Xem nhận xét →»); «Mở nhận xét của buổi» (chỉ hiện khi buổi chưa mở); chọn mức 1–5; «Lưu và em tiếp theo» (hiện sau khi đổi điểm, chưa phải em cuối) | Ô trống không tính là 0; có lời nhắn phụ huynh |
-| 5 | Cuối màn chấm nhận xét | «Xuất nhận xét» hoặc «Xuất cả lớp» | Tạo ảnh hoặc PDF trên máy; giáo viên tự gửi |
+| 4 | Chấm nhận xét | Điểm danh, bấm «Lưu», rồi ở cuối khối Học sinh bấm «Tiếp: Nhận xét →» (đã chấm đủ hoặc buổi Done thì nút là «Xem nhận xét →»); «Mở nhận xét của buổi» (chỉ hiện khi buổi chưa mở); chọn mức 1–5; «Lưu & sang em tiếp» ở thanh đáy (hiện sau khi đổi điểm, chưa phải em cuối) | Ô trống không tính là 0; có lời nhắn phụ huynh |
+| 5 | Màn chấm nhận xét, đang chọn một em có mặt | Dưới các ô lời nhắn (máy tính: cột phải) «Xuất nhận xét» hoặc «Xuất cả lớp»; phải lưu trước | Tạo ảnh hoặc PDF trên máy; giáo viên tự gửi |
 | 6 | Buổi dạy | Làm **sau cùng**: thêm dòng nội dung, «BTVN giao mới», «Lưu» | Tiến độ nội dung đổi. Buổi đã hết giờ và đủ điều kiện thì **tự chuyển Done**, nhận xét bị khoá |
 | 7 | Buổi dạy | «Kiểm và hoàn tất» (chỉ hiện sau giờ kết thúc, khi buổi chưa Done) | Liệt kê việc còn thiếu. Nút này **không** đổi trạng thái buổi: buổi tự Done khi đủ điều kiện |
 | 8 | Lớp học, rồi Báo cáo | Mở một lớp; ở Báo cáo đi qua năm tab | Lớp của mình; Báo cáo có «Giờ dạy», «Đúng hạn», «Lớp học», «Học sinh», «Xuất báo cáo» |

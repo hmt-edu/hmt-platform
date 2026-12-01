@@ -41,12 +41,12 @@ Vai: Giáo viên, Trợ giảng (thấy các buổi mình được phân công).
 - **Lỗi thường gặp:** không lưu được vì thiếu dòng nội dung → thêm ít nhất một dòng. **Ảnh:** [ẢNH: gv-noi-dung-buoi]
 
 ## 5. Chấm nhận xét từng em
-- **Các bước:** mở buổi → điểm danh, «Lưu» → «Tiếp: Nhận xét →» ở cuối khối Học sinh (đã chấm đủ hoặc buổi đã hoàn tất: «Xem nhận xét →»). Điện thoại chấm **từng em** (nút trước/sau để chuyển em), máy tính có bảng chấm nhanh. Cho từng tiêu chí chọn mức 1–5 (có mô tả mức; **để trống khác 0**), điền «Nhận xét chung» và «Định hướng cải thiện» nếu cần; có gợi ý lời nhắn phụ huynh khi đã có điểm. Lưu: «Đã lưu nhận xét».
+- **Các bước:** mở buổi → điểm danh, «Lưu» → «Tiếp: Nhận xét →» ở cuối khối Học sinh (đã chấm đủ hoặc buổi đã hoàn tất: «Xem nhận xét →»). Điện thoại chấm **từng em** (nút trước/sau để chuyển em), máy tính có bảng chấm nhanh. Cho từng tiêu chí chọn mức 1–5 (có mô tả mức; **để trống khác 0**), điền «Lời nhắn cho phụ huynh» và «Định hướng cải thiện» nếu cần; có «Xem trước lời nhắn phụ huynh». Bấm «Lưu», hoặc «Lưu & sang em tiếp» ở thanh đáy: «Đã lưu nhận xét».
 - **Kết quả mong đợi:** nhận xét lưu theo em; tiêu chí không áp dụng cả buổi có thể tắt ở phần cài đặt chấm của buổi (phải còn ít nhất một tiêu chí).
 - **Lỗi thường gặp:** «Chưa mở nhận xét của buổi» → hoàn tất bước trước theo thứ tự các bước của buổi. **Ảnh:** [ẢNH: gv-cham-nhan-xet], [ẢNH: gv-cham-nhan-xet-bang]
 
 ## 6. Chấm BTVN của buổi trước
-- **Các bước:** mở buổi → «Chấm BTVN». Với từng em chọn một trong năm trạng thái: **Đã chấm, Làm chưa xong, Không làm, Nộp sau, Không áp dụng**; «Đã chấm» cho điểm 1–5; ghi chú (không bắt buộc). Bài «Nộp sau» của buổi cũ cập nhật ngay tại đây («Đã cập nhật bài Nộp sau»), **không phải mở lại buổi cũ**.
+- **Các bước:** mở buổi → «Chấm BTVN buổi trước» ở cuối khối Học sinh (chỉ hiện khi có bài cần chấm). Với từng em chọn một trong năm trạng thái: **Đã chấm, Làm chưa xong, Không làm, Nộp sau, Không áp dụng**; «Đã chấm» cho điểm 1–5; ghi chú (không bắt buộc); bấm «Lưu chấm BTVN» ở thanh đáy. Bài «Nộp sau» của buổi cũ cập nhật ngay tại đây («Đã cập nhật bài Nộp sau»), **không phải mở lại buổi cũ**.
 - **Kết quả mong đợi:** «Đã lưu chấm BTVN»; buổi đầu của lớp hoặc buổi trước không giao BTVN thì bước tự bỏ qua kèm chữ báo.
 - **Lỗi thường gặp:** có em vắng buổi trước thì dòng đó đặt sẵn «Không áp dụng»; hai người cùng sửa một lúc có thể báo người khác vừa sửa, chọn giữ bản của mình hoặc tải lại. **Ảnh:** [ẢNH: gv-cham-btvn]
 
