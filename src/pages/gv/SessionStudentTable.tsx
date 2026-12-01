@@ -1,5 +1,6 @@
 // Bảng học sinh của màn Buổi dạy (khung GV2-01), phần điểm danh. Một cây DOM cho cả hai cỡ: laptop mỗi em một dòng cao 56px,
 // điện thoại mỗi em một thẻ với lưới bốn nút (khung GV2-01_dien_thoai).
+import { useId, useState } from 'react';
 import { Button } from '../../ui/Button';
 import { Tag } from '../../ui/Data';
 import { Icon } from '../../ui/icons';
@@ -19,13 +20,22 @@ const ROW = 'lg:grid lg:min-h-14 lg:items-center lg:gap-3';
 // Mỗi dòng là một lưới riêng nên cột không được tự co (`auto`): bề rộng cố định thì tiêu đề mới thẳng với dòng.
 const COLUMNS = 'lg:grid-cols-[minmax(8rem,16rem)_20rem_4.5rem]';
 const COLUMNS_REVIEW = 'lg:grid-cols-[minmax(8rem,16rem)_20rem_4.5rem_minmax(9rem,20rem)]';
+const COLUMNS_NO_OPS = 'lg:grid-cols-[minmax(8rem,16rem)_20rem]';
+const COLUMNS_REVIEW_NO_OPS = 'lg:grid-cols-[minmax(8rem,16rem)_20rem_minmax(9rem,20rem)]';
 
-/** Chú giải bốn nút; điện thoại ẩn vì mỗi nút đã có chữ. */
+/** Chú giải bốn nút, gập sau nút «?» (B6); điện thoại không có vì mỗi nút đã có chữ. */
 function Legend({ statuses }: { statuses: AttendanceStatus[] }) {
+  const [open, setOpen] = useState(false);
+  const id = useId();
   return (
-    <p className="hidden flex-wrap items-center gap-x-4 gap-y-1 border-b border-border px-4 py-2 text-caption text-fg-muted lg:flex">
-      <b>Chú giải</b>
-      {statuses.map((status) => {
+    <div className="hidden items-start justify-end gap-3 border-b border-border px-4 py-1 lg:flex">
+      <p
+        id={id}
+        hidden={!open}
+        className="mr-auto flex flex-wrap items-center gap-x-4 gap-y-1 self-center text-caption text-fg-muted [&[hidden]]:hidden"
+      >
+        <b>Chú giải</b>
+        {statuses.map((status) => {
         const look = attendanceLook(status);
         return (
           <span key={status.code} className="inline-flex items-center gap-1">
@@ -34,8 +44,18 @@ function Legend({ statuses }: { statuses: AttendanceStatus[] }) {
           </span>
         );
       })}
-      <span>Cột Vận hành: chỉ xem, đổi sang vàng khi khác giáo viên</span>
-    </p>
+        <span>Cột Vận hành chỉ hiện khi Vận hành ghi khác giáo viên (chỉ xem)</span>
+      </p>
+      <Button
+        size="sm"
+        aria-label="Chú giải điểm danh"
+        aria-expanded={open}
+        aria-controls={id}
+        onClick={() => setOpen(!open)}
+      >
+        ?
+      </Button>
+    </div>
   );
 }
 
@@ -95,7 +115,18 @@ export function SessionStudentTable({
     onOpen: (studentId: string) => void;
   };
 }) {
-  const columns = review ? COLUMNS_REVIEW : COLUMNS;
+  // Cột «Vận hành» chỉ hiện khi có em Vận hành ghi khác giáo viên, tính cả ô đang nháp (B6, anh duyệt 02/12; R-DD-05).
+  const showOps = students.some((s) => {
+    const mine = effectiveStatus(s, draft);
+    return mine !== null && s.ops_status_code !== null && s.ops_status_code !== mine;
+  });
+  const columns = showOps
+    ? review
+      ? COLUMNS_REVIEW
+      : COLUMNS
+    : review
+      ? COLUMNS_REVIEW_NO_OPS
+      : COLUMNS_NO_OPS;
   return (
     <div>
       <Legend statuses={statuses} />
@@ -109,7 +140,7 @@ export function SessionStudentTable({
       >
         <span>Học sinh</span>
         <span>Điểm danh</span>
-        <span>Vận hành</span>
+        {showOps && <span>Vận hành</span>}
         {review && <span>Nhận xét</span>}
       </div>
       <ul aria-label="Danh sách em" className="flex flex-col gap-2 p-2 lg:gap-0 lg:p-0">
@@ -141,14 +172,16 @@ export function SessionStudentTable({
                 disabled={disabled}
                 onChange={(code) => onChoose(student, code)}
               />
-              <p className="flex items-center gap-2">
-                <span className="text-caption text-fg-muted lg:hidden">Vận hành</span>
-                <OpsStatusChip
-                  statuses={statuses}
-                  opsCode={student.ops_status_code}
-                  teacherCode={current}
-                />
-              </p>
+              {showOps && (
+                <p className="flex items-center gap-2">
+                  <span className="text-caption text-fg-muted lg:hidden">Vận hành</span>
+                  <OpsStatusChip
+                    statuses={statuses}
+                    opsCode={student.ops_status_code}
+                    teacherCode={current}
+                  />
+                </p>
+              )}
               {review && (
                 <ReviewCellView
                   summary={review.summaryOf(student.student_id)}
