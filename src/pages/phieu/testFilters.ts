@@ -20,7 +20,18 @@ const STATUS: Record<string, string> = {
 /** Mã không có trạng thái nào mang: gửi khi lọc nhanh và lọc nâng cao Trạng thái không giao nhau (kết quả rỗng). */
 export const NO_STATUS = 'KHONG_KHOP';
 /** Trường lọc nâng cao dạng danh sách → khoá bộ lọc. */
-const LIST_FIELDS: Record<string, string> = { subject: 'subject', mode: 'mode', level: 'level' };
+const LIST_FIELDS: Record<string, string> = {
+  subject: 'subject',
+  mode: 'mode',
+  level: 'level',
+  // Mig 773.
+  grade: 'grade',
+  suggested_level: 'suggested_level',
+  suggested_framework: 'suggested_framework',
+  cancel_reason: 'cancel_reason',
+  opp_stage: 'opp_stage',
+  opp_substage: 'opp_substage',
+};
 const DAY_MS = 86_400_000; // allow-number: số mili giây trong một ngày (mốc "đến ngày" tính hết ngày)
 
 type Range = { from?: Date | undefined; to?: Date | undefined };
@@ -64,6 +75,7 @@ export function buildTestFilters(
   let advancedStatus: string[] = [];
 
   let range: Range = {};
+  let created: Range = {};
   for (const cond of state.conditions) {
     const values = valuesOf(cond);
     if (values.length === 0) continue;
@@ -83,6 +95,20 @@ export function buildTestFilters(
       filters.owner_id = values[0];
     } else if (cond.field === 'grader' && cond.op === 'eq') {
       filters.grader_id = values[0];
+    } else if (cond.field === 'created_branch' && cond.op === 'eq') {
+      filters.created_branch_id = values[0];
+    } else if (cond.field === 'creator' && cond.op === 'eq') {
+      filters.created_by_id = values[0];
+    } else if (cond.field === 'exam' && cond.op === 'contains') {
+      filters.exam_q = values[0];
+    } else if (cond.field === 'exam' && cond.op === 'eq') {
+      filters.exam_name = values[0];
+    } else if (cond.field === 'created' && cond.op === 'from') {
+      const start = vnDayStartOf(values[0] ?? '');
+      if (start) created = narrow(created, { from: start });
+    } else if (cond.field === 'created' && cond.op === 'to') {
+      const start = vnDayStartOf(values[0] ?? '');
+      if (start) created = narrow(created, { to: new Date(start.getTime() + DAY_MS) });
     } else if (cond.field === 'time' && cond.op === 'from') {
       const start = vnDayStartOf(values[0] ?? '');
       if (start) range = narrow(range, { from: start });
@@ -104,11 +130,16 @@ export function buildTestFilters(
   if (window) {
     range = narrow(range, window);
   } else {
+    // Mốc nhanh áp vào trường ngày đang chọn: Ngày giờ test (mặc định) hoặc Ngày tạo.
     const preset = datePresetInstants(state.datePreset, today);
-    if (preset) range = narrow(range, { from: preset.from, to: new Date(preset.to.getTime() + 1) });
+    const span = preset && { from: preset.from, to: new Date(preset.to.getTime() + 1) };
+    if (span && state.dateField === 'created') created = narrow(created, span);
+    else if (span) range = narrow(range, span);
   }
   if (range.from) filters.from = range.from.toISOString();
   if (range.to) filters.to = range.to.toISOString();
+  if (created.from) filters.created_from = created.from.toISOString();
+  if (created.to) filters.created_to = created.to.toISOString();
   return filters;
 }
 
@@ -121,7 +152,30 @@ export const TEST_GROUP_FIELD_OF: Record<string, string> = {
   owner: 'owner',
   grader: 'grader',
   test_branch: 'test_branch',
+  // Mig 773.
+  grade: 'grade',
+  branch: 'branch',
+  created_branch: 'created_branch',
+  room: 'room',
+  creator: 'creator',
+  exam: 'exam',
+  suggested_level: 'suggested_level',
+  suggested_framework: 'suggested_framework',
+  cancel_reason: 'cancel_reason',
+  opp_stage: 'opp_stage',
+  opp_substage: 'opp_substage',
+  test_day: 'test_day',
+  test_week: 'test_week',
+  created_day: 'created_day',
 };
+
+/** Khoảng một ngày hoặc một tuần (giờ Việt Nam) bắt đầu từ ngày `key` (YYYY-MM-DD); `to` là mốc loại trừ. */
+function daySpan(key: string, days: number): { from: string; to: string } | null {
+  const start = vnDayStartOf(key);
+  if (!start) return null;
+  return { from: start.toISOString(), to: new Date(start.getTime() + days * DAY_MS).toISOString() };
+}
+const WEEK_DAYS = 7; // allow-number: một tuần lịch (thứ Hai tới Chủ nhật), không phải số nghiệp vụ
 
 /** Bộ lọc của một nhóm Group By để mở dòng của nhóm đó. */
 export function testGroupFilter(field: string, key: string): TestFilters {
@@ -133,5 +187,20 @@ export function testGroupFilter(field: string, key: string): TestFilters {
   if (field === 'owner') return { owner_id: key };
   if (field === 'grader') return { grader_id: key };
   if (field === 'test_branch') return { test_branch_id: key };
+  const list = LIST_FIELDS[field];
+  if (list) return { [list]: [key] };
+  if (field === 'branch') return { branch_id: key };
+  if (field === 'created_branch') return { created_branch_id: key };
+  if (field === 'room') return { room_id: key };
+  if (field === 'creator') return { created_by_id: key };
+  if (field === 'exam') return { exam_name: key };
+  if (field === 'test_day' || field === 'test_week') {
+    const span = daySpan(key, field === 'test_day' ? 1 : WEEK_DAYS);
+    return span ?? {};
+  }
+  if (field === 'created_day') {
+    const span = daySpan(key, 1);
+    return span ? { created_from: span.from, created_to: span.to } : {};
+  }
   return {};
 }

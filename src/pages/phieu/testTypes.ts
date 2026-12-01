@@ -32,6 +32,12 @@ export type TestRow = {
   score: number | null;
   cancel_reason_code: string | null;
   created_at: string;
+  /** Mig 773: cơ sở tạo phiếu (khác cơ sở của cơ hội `branch_code`). */
+  created_branch_code: string;
+  suggested_level_code: string | null;
+  suggested_framework_code: string | null;
+  opportunity_stage_code: string;
+  opportunity_substage_code: string | null;
 };
 
 export type TestPage = { total: number; rows: TestRow[] };

@@ -37,6 +37,8 @@ export function buildTestConfig(
   rooms: { value: string; label: string }[] = [],
 ): ListConfig<TestRow> {
   const name = (catalog: string, code: string) => catalogs.name(catalog, code) ?? code;
+  const optionalName = (catalog: string, code: string | null) =>
+    code ? name(catalog, code) : <span className="text-fg-muted">—</span>;
   return {
     screenCode: TEST_SCREEN_CODE,
     title: 'Phiếu Test',
@@ -124,6 +126,42 @@ export function buildTestConfig(
         render: (r) => r.branch_code,
       },
       {
+        key: 'created_branch',
+        label: 'Cơ sở tạo phiếu',
+        defaultVisible: false,
+        render: (r) => r.created_branch_code,
+      },
+      {
+        key: 'exam',
+        label: 'Đề test',
+        defaultVisible: false,
+        render: (r) => r.exam_name ?? <span className="text-fg-muted">—</span>,
+      },
+      {
+        key: 'suggested_level',
+        label: 'Trình độ đề xuất',
+        defaultVisible: false,
+        render: (r) => optionalName('LEVEL', r.suggested_level_code),
+      },
+      {
+        key: 'suggested_framework',
+        label: 'Phân loại đề xuất',
+        defaultVisible: false,
+        render: (r) => optionalName('FRAMEWORK_LEVEL', r.suggested_framework_code),
+      },
+      {
+        key: 'opp_stage',
+        label: 'Stage cơ hội',
+        defaultVisible: false,
+        render: (r) => name('OPP_STAGE', r.opportunity_stage_code),
+      },
+      {
+        key: 'opp_substage',
+        label: 'Sub-stage cơ hội',
+        defaultVisible: false,
+        render: (r) => optionalName('OPP_SUBSTAGE', r.opportunity_substage_code),
+      },
+      {
         key: 'grade',
         label: 'Khối',
         defaultVisible: false,
@@ -156,12 +194,7 @@ export function buildTestConfig(
         key: 'cancel_reason',
         label: 'Lý do huỷ',
         defaultVisible: false,
-        render: (r) =>
-          r.cancel_reason_code ? (
-            name('TEST_CANCEL_REASON', r.cancel_reason_code)
-          ) : (
-            <span className="text-fg-muted">—</span>
-          ),
+        render: (r) => optionalName('TEST_CANCEL_REASON', r.cancel_reason_code),
       },
     ],
     quickGroups: [
@@ -205,6 +238,7 @@ export function buildTestConfig(
       { key: 'subject', label: 'Môn', type: 'multi', options: catalogs.options('SUBJECT') },
       { key: 'mode', label: 'Hình thức', type: 'multi', options: catalogs.options('TEST_MODE') },
       { key: 'level', label: 'Cấp độ', type: 'multi', options: catalogs.options('TEST_LEVEL') },
+      { key: 'grade', label: 'Khối', type: 'multi', options: catalogs.options('GRADE') },
       ...(access.seesAllBranches
         ? [
             {
@@ -227,6 +261,16 @@ export function buildTestConfig(
                 label: `${b.code} ${b.name}`,
               })),
             },
+            {
+              key: 'created_branch',
+              label: 'Cơ sở tạo phiếu',
+              type: 'select' as const,
+              ops: ['eq' as const],
+              options: access.teachingBranches.map((b) => ({
+                value: b.id,
+                label: `${b.code} ${b.name}`,
+              })),
+            },
           ]
         : []),
       ...(rooms.length > 0
@@ -242,7 +286,40 @@ export function buildTestConfig(
         : []),
       { key: 'owner', label: 'Người phụ trách', type: 'select', ops: ['eq'], options: people },
       { key: 'grader', label: 'GV chấm', type: 'select', ops: ['eq'], options: people },
+      { key: 'creator', label: 'Người tạo', type: 'select', ops: ['eq'], options: people },
+      { key: 'exam', label: 'Đề test', type: 'text' },
+      {
+        key: 'suggested_level',
+        label: 'Trình độ đề xuất',
+        type: 'multi',
+        options: catalogs.options('LEVEL'),
+      },
+      {
+        key: 'suggested_framework',
+        label: 'Phân loại đề xuất',
+        type: 'multi',
+        options: catalogs.options('FRAMEWORK_LEVEL'),
+      },
+      {
+        key: 'cancel_reason',
+        label: 'Lý do huỷ',
+        type: 'multi',
+        options: catalogs.options('TEST_CANCEL_REASON'),
+      },
+      {
+        key: 'opp_stage',
+        label: 'Stage cơ hội',
+        type: 'multi',
+        options: catalogs.options('OPP_STAGE'),
+      },
+      {
+        key: 'opp_substage',
+        label: 'Sub-stage cơ hội',
+        type: 'multi',
+        options: catalogs.options('OPP_SUBSTAGE'),
+      },
       { key: 'time', label: 'Ngày giờ test', type: 'date' },
+      { key: 'created', label: 'Ngày tạo', type: 'date' },
     ],
     groupFields: [
       { key: 'status', label: 'Trạng thái', value: (r) => r.status_code },
@@ -252,8 +329,38 @@ export function buildTestConfig(
       { key: 'owner', label: 'Người phụ trách', value: (r) => r.owner_id },
       { key: 'grader', label: 'GV chấm', value: (r) => r.grader_id ?? '' },
       { key: 'test_branch', label: 'Cơ sở test', value: (r) => r.test_branch_code },
+      // Mig 773: nhóm đếm ở máy chủ (student_test_group_counts); `value` chỉ để khuôn chung biết khoá của dòng.
+      { key: 'grade', label: 'Khối', value: (r) => r.grade_code },
+      { key: 'branch', label: 'Cơ sở cơ hội', value: (r) => r.branch_code },
+      { key: 'created_branch', label: 'Cơ sở tạo phiếu', value: (r) => r.created_branch_code },
+      { key: 'room', label: 'Phòng', value: (r) => r.room_id ?? '' },
+      { key: 'creator', label: 'Người tạo', value: (r) => r.created_by_name ?? '' },
+      { key: 'exam', label: 'Đề test', value: (r) => r.exam_name ?? '' },
+      {
+        key: 'suggested_level',
+        label: 'Trình độ đề xuất',
+        value: (r) => r.suggested_level_code ?? '',
+      },
+      {
+        key: 'suggested_framework',
+        label: 'Phân loại đề xuất',
+        value: (r) => r.suggested_framework_code ?? '',
+      },
+      { key: 'cancel_reason', label: 'Lý do huỷ', value: (r) => r.cancel_reason_code ?? '' },
+      { key: 'opp_stage', label: 'Stage cơ hội', value: (r) => r.opportunity_stage_code },
+      {
+        key: 'opp_substage',
+        label: 'Sub-stage cơ hội',
+        value: (r) => r.opportunity_substage_code ?? '',
+      },
+      { key: 'test_day', label: 'Ngày test', value: (r) => r.scheduled_at.slice(0, 10) },
+      { key: 'test_week', label: 'Tuần test', value: (r) => r.scheduled_at.slice(0, 10) },
+      { key: 'created_day', label: 'Ngày tạo', value: (r) => r.created_at.slice(0, 10) },
     ],
-    dateFields: [{ key: 'time', label: 'Ngày giờ test' }],
+    dateFields: [
+      { key: 'time', label: 'Ngày giờ test' },
+      { key: 'created', label: 'Ngày tạo' },
+    ],
     views: ['list', 'kanban', 'calendar'],
   };
 }
