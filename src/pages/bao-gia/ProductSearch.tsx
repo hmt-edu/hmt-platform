@@ -1,22 +1,16 @@
-// Ô tìm sản phẩm dùng chung cho lưới sửa Nháp Báo giá, tạo và sửa Đơn hàng (canvas «HMT Ô tìm sản phẩm»). Thay hộp «Chọn gói»:
-// bấm là hiện ngay «Hay dùng», «Gợi ý theo cơ hội»; gõ không dấu; chip lọc; mũi tên, Enter, Esc. Danh sách do list_sellable_packages trả.
-import {
-  cloneElement,
-  useId,
-  useState,
-  type KeyboardEvent,
-  type ReactElement,
-  type ReactNode,
-} from 'react';
+// Hộp chọn sản phẩm dùng chung cho lưới sửa Nháp Báo giá, tạo và sửa Đơn hàng. Anh 22:42 01/12: bấm ô Gói mở HỘP LỚN hiện toàn bộ
+// sản phẩm (thay khung thả trong ô của canvas «HMT Ô tìm sản phẩm»): ô tìm gõ không dấu; lọc Loại lớp, Môn, Khối, Hình thức có nhãn;
+// «Hay dùng», «Gợi ý theo cơ hội» rồi mọi sản phẩm khác; mũi tên, Enter, Esc. Danh sách do list_sellable_packages trả.
+import { cloneElement, useId, useState, type KeyboardEvent, type ReactElement } from 'react';
 import { errorOf } from '../../lib/db';
 import { Button } from '../../ui/Button';
 import { Spinner } from '../../ui/Feedback';
-import { Dialog, Popover, Select } from '../../ui/Overlays';
+import { Dialog, Select } from '../../ui/Overlays';
 import { cn } from '../../ui/cn';
-import { NARROW_TABLE, useMedia } from '../../ui/useMedia';
 import { useLeadCatalogs } from '../lead/useCatalogs';
 import {
   NO_FILTERS,
+  filterProducts,
   filterValues,
   productGroups,
   productRows,
@@ -24,14 +18,15 @@ import {
 } from './productSearchLogic';
 import { useSellablePackages, type SellablePackage } from './useQuoteData';
 
-// Máy tính xếp cột như canvas; màn hẹp xếp dọc từng dòng.
+// Máy tính xếp cột; màn hẹp xếp dọc từng dòng.
 const COLUMNS =
-  'gap-0.5 px-3 sm:grid-cols-[110px_90px_70px_minmax(0,1fr)_minmax(0,230px)] sm:gap-2';
+  'gap-0.5 px-3 sm:grid-cols-[100px_80px_70px_minmax(0,1fr)_minmax(0,190px)] sm:gap-2';
 const ALL = 'all'; // Select không nhận giá trị rỗng.
-const FILTER_CHIPS: { key: keyof ProductFilters; label: string }[] = [
+const FILTERS: { key: keyof ProductFilters; label: string }[] = [
   { key: 'type', label: 'Loại lớp' },
   { key: 'subject', label: 'Môn' },
   { key: 'grade', label: 'Khối' },
+  { key: 'mode', label: 'Hình thức' },
 ];
 
 function Panel({
@@ -52,6 +47,8 @@ function Panel({
   const rows = data ? productRows(data, (c, code) => catalogs.name(c, code)) : [];
   const groups = data ? productGroups(rows, data, text, filters) : [];
   const flat = groups.flatMap((g) => g.rows);
+  const filtering = text.trim() !== '' || Object.values(filters).some((v) => v !== '');
+  const count = filtering ? filterProducts(rows, text, filters).length : rows.length;
   const current = Math.min(active, Math.max(flat.length - 1, 0));
   const optionId = (i: number) => `${listId}-${String(i)}`;
 
@@ -93,25 +90,45 @@ function Panel({
         onKeyDown={onKeyDown}
         className="focus-ring h-control w-full rounded-control border border-border-strong bg-surface px-2.5"
       />
-      <div className="flex flex-wrap items-center gap-2">
-        <span className="text-caption text-fg-muted">Lọc nhanh</span>
-        {FILTER_CHIPS.map(({ key, label }) => (
-          <Select
-            key={key}
-            label={label}
-            value={filters[key] === '' ? ALL : filters[key]}
-            onChange={(v) => {
-              setFilters((f) => ({ ...f, [key]: v === ALL ? '' : v }));
-              setActive(0);
-            }}
-            options={[
-              { value: ALL, label: `${label}: Tất cả` },
-              ...filterValues(rows, key).map((v) => ({ value: v, label: v })),
-            ]}
-            className="w-auto"
-          />
+      <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
+        {FILTERS.map(({ key, label }) => (
+          <div key={key} className="flex min-w-0 flex-col gap-1">
+            <span aria-hidden="true" className="text-caption text-fg-muted">
+              {label}
+            </span>
+            <Select
+              label={label}
+              value={filters[key] === '' ? ALL : filters[key]}
+              onChange={(v) => {
+                setFilters((f) => ({ ...f, [key]: v === ALL ? '' : v }));
+                setActive(0);
+              }}
+              options={[
+                { value: ALL, label: 'Tất cả' },
+                ...filterValues(rows, key).map((v) => ({ value: v, label: v })),
+              ]}
+              className="w-full"
+            />
+          </div>
         ))}
       </div>
+      {data && (
+        <div className="flex items-center gap-2 text-caption text-fg-muted">
+          <span role="status">{`${String(count)} sản phẩm`}</span>
+          {filtering && (
+            <Button
+              size="sm"
+              onClick={() => {
+                setText('');
+                setFilters(NO_FILTERS);
+                setActive(0);
+              }}
+            >
+              Bỏ lọc
+            </Button>
+          )}
+        </div>
+      )}
       {query.isPending && <Spinner label="Đang tải sản phẩm…" />}
       {query.isError && (
         <div role="alert" className="flex flex-col items-start gap-2 text-on-danger-subtle">
@@ -135,7 +152,7 @@ function Panel({
             id={listId}
             role="listbox"
             aria-label="Sản phẩm"
-            className="flex max-h-80 flex-col overflow-y-auto"
+            className="flex max-h-[55dvh] flex-col overflow-y-auto"
           >
             {groups.map((g) => (
               <div key={g.title ?? 'found'} role="group" aria-label={g.title ?? 'Kết quả'}>
@@ -165,8 +182,10 @@ function Panel({
                       <span className="text-caption text-fg-muted">{r.type}</span>
                       <span>{r.subject}</span>
                       <span>{r.grade}</span>
-                      <span className="min-w-0">
-                        <b className="font-semibold">{r.pkg.code}</b> {r.pkg.name}
+                      {/* Tên là chính; mã nhỏ mờ bên dưới để vẫn tìm, đối chiếu được. */}
+                      <span className="flex min-w-0 flex-col">
+                        <span className="font-medium">{r.pkg.name}</span>
+                        <span className="text-caption text-fg-muted">{r.pkg.code}</span>
                       </span>
                       <span className="tabular sm:text-right">{r.price}</span>
                     </div>
@@ -188,7 +207,7 @@ function Panel({
                   setFilters(NO_FILTERS);
                 }}
               >
-                Xoá bộ lọc
+                Bỏ lọc
               </Button>
             </div>
           )}
@@ -207,40 +226,26 @@ export function ProductSearch({
   onPick,
 }: {
   opportunityId: string;
-  /** Nút mở ô tìm. */
+  /** Nút mở hộp chọn. */
   trigger: ReactElement<{ onClick?: () => void }>;
   onPick: (pkg: SellablePackage) => void;
 }) {
   const [open, setOpen] = useState(false);
-  const phone = useMedia(NARROW_TABLE);
-  const panel: ReactNode = (
-    <Panel
-      opportunityId={opportunityId}
-      onPick={(pkg) => {
-        setOpen(false);
-        onPick(pkg);
-      }}
-    />
-  );
-  // Điện thoại: tấm kéo từ dưới lên (hộp thoại dùng chung); máy tính: khung nổi cạnh ô.
-  if (phone)
-    return (
-      <>
-        {cloneElement(trigger, { onClick: () => setOpen(true) })}
-        <Dialog open={open} onOpenChange={setOpen} title="Tìm sản phẩm">
-          {panel}
-        </Dialog>
-      </>
-    );
+  // Một hộp lớn cho mọi cỡ màn; điện thoại tự thành tấm kéo từ dưới (hộp thoại dùng chung).
   return (
-    <Popover
-      label="Tìm sản phẩm"
-      trigger={trigger}
-      open={open}
-      onOpenChange={setOpen}
-      className="max-h-[var(--radix-popover-content-available-height)] w-[760px] overflow-y-auto"
-    >
-      {panel}
-    </Popover>
+    <>
+      {cloneElement(trigger, { onClick: () => setOpen(true) })}
+      <Dialog open={open} onOpenChange={setOpen} title="Chọn sản phẩm" wide>
+        {open && (
+          <Panel
+            opportunityId={opportunityId}
+            onPick={(pkg) => {
+              setOpen(false);
+              onPick(pkg);
+            }}
+          />
+        )}
+      </Dialog>
+    </>
   );
 }

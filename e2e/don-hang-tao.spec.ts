@@ -183,3 +183,41 @@ test('Cơ hội L8: Tạo đơn hàng mở form trắng, nhập dòng, Lưu tạ
   );
   expect(n.n).toBe('2');
 });
+
+test('Tạo đơn: hộp lớn chọn sản phẩm (tìm, lọc Hình thức, ô Gói chỉ hiện tên); hộp Ưu đãi tìm được và điền % ưu đãi linh hoạt ngay trong hộp', async ({
+  page,
+}, testInfo) => {
+  test.skip(isPhone(page), 'Đ248: điện thoại ẩn nút Tạo đơn hàng.');
+  await enterAs(page, setupOf(testInfo.project.name).sale);
+  await page.goto(`/crm/don-hang/tao?co-hoi=${l8OppId}`);
+  await expect(page.getByRole('heading', { level: 2, name: 'Tạo đơn hàng' })).toBeVisible();
+  await page.getByRole('button', { name: 'Gói dòng 1' }).click();
+  const products = page.getByRole('dialog', { name: 'Chọn sản phẩm' });
+  // Chưa gõ, chưa lọc: hiện đủ mọi sản phẩm đang bán (không chỉ Hay dùng, Gợi ý).
+  await expect(products.getByRole('option', { name: /VNN-TOAN-K09/ })).toBeVisible();
+  for (const label of ['Loại lớp', 'Môn', 'Khối', 'Hình thức'])
+    await expect(products.getByRole('combobox', { name: label, exact: true })).toBeVisible();
+  await expect(products.getByRole('status')).toHaveText(/^\d+ sản phẩm$/);
+  await expectAccessible(page);
+  // Lọc Hình thức Online: VIP Toán 3 đến 7 (chỉ có giá Online) còn, VIP nhóm nhỏ Toán 9 (chỉ Offline) mất.
+  await products.getByRole('combobox', { name: 'Hình thức', exact: true }).click();
+  await page.getByRole('option', { name: 'Online', exact: true }).click();
+  await expect(products.getByRole('option', { name: /VIP-TOAN-K03K07/ })).toBeVisible();
+  await expect(products.getByRole('option', { name: /VNN-TOAN-K09/ })).toHaveCount(0);
+  await expect(products.getByRole('button', { name: 'Bỏ lọc' })).toBeVisible();
+  await pickProduct(page, 'LC-TOAN-K09');
+  await expect(page.getByRole('button', { name: 'Gói dòng 1' })).toHaveText('Lớp chung Toán 9');
+  // Hộp Ưu đãi: tìm không dấu, chọn Ưu đãi linh hoạt thì điền % ngay trong hộp.
+  await page.getByRole('button', { name: 'Thêm ưu đãi dòng 1' }).click();
+  const policies = page.getByRole('dialog', { name: 'Chọn chính sách ưu đãi' });
+  await policies.getByRole('searchbox', { name: 'Tìm ưu đãi' }).fill('linh hoat');
+  await expect(policies.getByRole('status')).toHaveText(/^\d+ ưu đãi$/);
+  await policies.getByLabel(/^Ưu đãi linh hoạt/).check();
+  await policies.getByLabel('Mức Ưu đãi linh hoạt (%)').fill('9');
+  await expect(policies.getByText('Ưu đãi linh hoạt tối đa 5%')).toBeVisible();
+  await policies.getByLabel('Mức Ưu đãi linh hoạt (%)').fill('3');
+  await expect(policies.getByText('Ưu đãi linh hoạt tối đa 5%')).toHaveCount(0);
+  await expectAccessible(page);
+  await policies.getByRole('button', { name: 'Áp dụng' }).click();
+  await expect(page.getByLabel('Mức Ưu đãi linh hoạt dòng 1 (%)')).toHaveValue('3');
+});

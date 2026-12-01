@@ -1,4 +1,4 @@
-// Ô tìm sản phẩm (canvas «HMT Ô tìm sản phẩm»): dựng dòng, lọc gõ không dấu theo Loại lớp, Môn, Khối. Logic thuần, không tính tiền:
+// Hộp chọn sản phẩm (anh 22:42 01/12, thay ô thả «HMT Ô tìm sản phẩm»): dựng dòng, lọc gõ không dấu theo Loại lớp, Môn, Khối, Hình thức. Logic thuần, không tính tiền:
 // đơn giá là số máy chủ trả từ bảng giá đang hiệu lực.
 import { foldText, formatNumber } from '../../lib/format';
 import { modesOfPrices } from './quoteEdit';
@@ -12,11 +12,13 @@ export type ProductRow = {
   grade: string;
   price: string;
   grades: string[];
+  /** Tên các hình thức có giá (Offline, Online), để lọc «Hình thức». */
+  modes: string[];
   haystack: string;
 };
 
-export type ProductFilters = { type: string; subject: string; grade: string };
-export const NO_FILTERS: ProductFilters = { type: '', subject: '', grade: '' };
+export type ProductFilters = { type: string; subject: string; grade: string; mode: string };
+export const NO_FILTERS: ProductFilters = { type: '', subject: '', grade: '', mode: '' };
 
 type Names = (catalog: string, code: string) => string | undefined;
 
@@ -31,8 +33,10 @@ export function productRows(data: SellablePackages, name: Names): ProductRow[] {
     const grade = pkg.grade_label ?? gradeNames.join(', ');
     const type = typeName.get(pkg.package_type_code) ?? pkg.package_type_code;
     const subject = pkg.subject_code ? (name('SUBJECT', pkg.subject_code) ?? pkg.subject_code) : '';
-    const price = modesOfPrices(pkg.prices)
-      .map((m) => `${name('STUDY_MODE', m) ?? m} ${formatNumber(pkg.prices[m] ?? 0)}`)
+    const modeCodes = modesOfPrices(pkg.prices);
+    const modes = modeCodes.map((m) => name('STUDY_MODE', m) ?? m);
+    const price = modeCodes
+      .map((m, i) => `${modes[i] ?? m} ${formatNumber(pkg.prices[m] ?? 0)}`)
       .join(' · ');
     return {
       pkg,
@@ -41,6 +45,7 @@ export function productRows(data: SellablePackages, name: Names): ProductRow[] {
       grade,
       price: `${price} đ/${UNIT_LABEL[pkg.unit_code]}`,
       grades: gradeNames,
+      modes,
       haystack: foldText([pkg.code, pkg.name, type, subject, grade, ...gradeNames].join(' ')),
     };
   });
@@ -58,13 +63,17 @@ export function filterProducts(
       (filters.type === '' || r.type === filters.type) &&
       (filters.subject === '' || r.subject === filters.subject) &&
       (filters.grade === '' || r.grades.includes(filters.grade)) &&
+      (filters.mode === '' || r.modes.includes(filters.mode)) &&
       tokens.every((t) => r.haystack.includes(t)),
   );
 }
 
 export type ProductGroup = { title: string | null; rows: ProductRow[] };
 
-/** Chưa gõ, chưa lọc: «Hay dùng» và «Gợi ý theo cơ hội»; không có cả hai thì liệt kê tất cả để vẫn chọn được. */
+/**
+ * Chưa gõ, chưa lọc: «Hay dùng», «Gợi ý theo cơ hội» rồi «Sản phẩm khác» (đủ mọi sản phẩm, mỗi sản phẩm một lần).
+ * Có gõ hoặc lọc: một nhóm kết quả.
+ */
 export function productGroups(
   rows: ProductRow[],
   data: Pick<SellablePackages, 'popular' | 'suggested'>,
@@ -78,11 +87,15 @@ export function productGroups(
       codes.map((c) => byCode.get(c)).filter((r): r is ProductRow => r !== undefined);
     const popular = pick(data.popular);
     const suggested = pick(data.suggested.filter((c) => !data.popular.includes(c)));
+    const shown = new Set([...popular, ...suggested]);
+    const rest = rows.filter((r) => !shown.has(r));
     const groups = [
       { title: 'Hay dùng', rows: popular },
       { title: 'Gợi ý theo cơ hội', rows: suggested },
     ].filter((g) => g.rows.length > 0);
-    if (groups.length > 0) return groups;
+    if (groups.length > 0) {
+      return rest.length > 0 ? [...groups, { title: 'Sản phẩm khác', rows: rest }] : groups;
+    }
   }
   const found = filterProducts(rows, query, filters);
   return found.length > 0 ? [{ title: null, rows: found }] : [];
@@ -90,7 +103,9 @@ export function productGroups(
 
 /** Danh sách giá trị của một chip lọc, lấy từ chính các sản phẩm đang bán. */
 export function filterValues(rows: ProductRow[], key: keyof ProductFilters): string[] {
-  const values = rows.flatMap((r) => (key === 'grade' ? r.grades : [r[key]]));
+  const values = rows.flatMap((r) =>
+    key === 'grade' ? r.grades : key === 'mode' ? r.modes : [r[key]],
+  );
   return [...new Set(values.filter((v) => v !== ''))].sort((a, b) =>
     a.localeCompare(b, 'vi', { numeric: true }),
   );

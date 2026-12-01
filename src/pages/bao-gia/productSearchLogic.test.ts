@@ -33,6 +33,40 @@ describe('Ô tìm sản phẩm', () => {
     ]);
     expect(codes('')).toEqual(['LC-ANH-K07', 'LC-TOAN-K06']);
   });
+  it('chưa gõ: sau Hay dùng, Gợi ý vẫn hiện đủ mọi sản phẩm còn lại ở «Sản phẩm khác»', () => {
+    const only = { popular: ['LC-ANH-K07'], suggested: [] };
+    expect(productGroups(rows, only, '', NO_FILTERS).map((g) => g.title)).toEqual([
+      'Hay dùng',
+      'Sản phẩm khác',
+    ]);
+    expect(
+      productGroups(rows, only, '', NO_FILTERS).flatMap((g) => g.rows.map((r) => r.pkg.code)),
+    ).toEqual(['LC-ANH-K07', 'LC-TOAN-K06']);
+  });
+  it('lọc theo Hình thức: chỉ sản phẩm có giá hình thức đó', () => {
+    const modeNames: Record<string, string> = { ...names, OFF: 'Offline', ONL: 'Online' };
+    const mixed = productRows(
+      {
+        ...data,
+        packages: [
+          pkg('LC-TOAN-K06', 'Toán 6', 'TOAN', 'K06'),
+          { ...pkg('VIP-TOAN-K07', 'VIP Toán 7', 'TOAN', 'K07'), prices: { ONL: 500000 } },
+        ],
+      },
+      (_c, code) => modeNames[code],
+    );
+    expect(filterValues(mixed, 'mode')).toEqual(['Offline', 'Online']);
+    expect(
+      productGroups(mixed, data, '', { ...NO_FILTERS, mode: 'Offline' }).flatMap((g) =>
+        g.rows.map((r) => r.pkg.code),
+      ),
+    ).toEqual(['LC-TOAN-K06']);
+    expect(
+      productGroups(mixed, data, '', { ...NO_FILTERS, mode: 'Online' }).flatMap((g) =>
+        g.rows.map((r) => r.pkg.code),
+      ),
+    ).toEqual(['LC-TOAN-K06', 'VIP-TOAN-K07']);
+  });
   it('gõ không dấu, nhiều từ, cả mã', () => {
     expect(codes('toan 6')).toEqual(['LC-TOAN-K06']);
     expect(codes('tieng anh')).toEqual(['LC-ANH-K07']);
