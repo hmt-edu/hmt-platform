@@ -5,6 +5,7 @@ import {
   classGroupFilter,
   classSortParam,
   classTypeGroupKey,
+  OFF_QUICK_VALUE,
 } from './classFilters';
 import { scheduleSlots } from './classConfig';
 const empty: ListState = {
@@ -122,5 +123,14 @@ describe('classGroupFilter (bộ lọc của một nhóm Group By)', () => {
   it('nhóm «Chưa có» (khoá rỗng) hoặc trường lạ không lọc thêm', () => {
     expect(classGroupFilter('subject', '')).toEqual({});
     expect(classGroupFilter('khac', 'x')).toEqual({});
+  });
+});
+
+describe('chip «Lệch lịch» (D2b)', () => {
+  it('bật chip thì gửi schedule_off = true; không bật thì không gửi', () => {
+    expect(buildClassFilters({ ...empty, quick: { off: [OFF_QUICK_VALUE] } })).toEqual({
+      schedule_off: true,
+    });
+    expect(buildClassFilters(empty)).toEqual({});
   });
 });

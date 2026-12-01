@@ -27,6 +27,7 @@ import type { ClassRow } from './classTypes';
 import {
   KANBAN_STATUSES,
   useClassBoard,
+  useClassOffCount,
   useClassCatalogs,
   useClassGroupCounts,
   useClassPage,
@@ -95,6 +96,7 @@ export function ClassListPage() {
     [grouped, counts.data, state.group, leaves.leaves, leaves.more],
   );
   const board = useClassBoard(filters, pageSize, view === 'kanban');
+  const offCount = useClassOffCount();
   const rows = list.data?.rows ?? [];
   const total = grouped ? (counts.data?.total ?? 0) : (list.data?.total ?? 0);
   const activeQuery = grouped ? counts : list;
@@ -109,8 +111,9 @@ export function ClassListPage() {
         // «Lớp riêng» là Hình thức tổ chức (bộ lọc riêng), Phân loại chỉ Cơ bản/Nâng cao; giá trị cũ đã lưu vẫn lọc được (mig 775).
         types: classTypeOptions(catalogs.options('CLASS_TYPE')),
         statuses: catalogs.options('CLASS_STATUS'),
+        offCount: offCount.data,
       }),
-    [access, catalogs],
+    [access, catalogs, offCount.data],
   );
 
   return (
