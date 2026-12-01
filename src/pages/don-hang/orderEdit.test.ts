@@ -182,3 +182,29 @@ describe('withFlexibleMax (đọc hạn mức từ Cài đặt)', () => {
     );
   });
 });
+
+describe('dòng mới thêm kèm lớp (R-GD-06)', () => {
+  const added = {
+    key: 'new-1',
+    studentId: 's1',
+    packageId: 'p1',
+    packageCode: 'G1',
+    packageName: 'Gói 1',
+    packageTypeCode: 'LC',
+    discounts: [],
+    mode: 'OFF',
+    modes: ['OFF'],
+    quantity: 10,
+  };
+  const send = (extra: object) =>
+    buildEdits([], { termId: '', lines: {}, added: [{ ...added, ...extra }] }, new Set())[0];
+
+  it('có chọn lớp thì gửi lớp và ngày vào lớp cùng dòng', () => {
+    expect(
+      send({ lineClass: { classId: 'c1', classCode: 'L1', date: '2026-12-07' } }),
+    ).toMatchObject({ add: { class_id: 'c1', enrol_start_date: '2026-12-07' } });
+  });
+  it('chưa chọn lớp thì không gửi', () => {
+    expect(JSON.stringify(send({}))).not.toContain('class_id');
+  });
+});

@@ -154,6 +154,8 @@ function OrderView({ record }: { record: OrderRecord }) {
   // BH-08: mã lớp và ngày vào lớp của từng dòng; hộp Chọn lớp mở từ bảng Sửa.
   const lineClassQuery = useOrderLineClasses(record.id);
   const [classTarget, setClassTarget] = useState<ChooseClassTarget | null>(null);
+  // Hộp đang mở cho dòng mới thêm (chưa có số dòng): giữ khoá của dòng; null là dòng đã có.
+  const [addedClassKey, setAddedClassKey] = useState<string | null>(null);
   // Khung BH-08: lớp chọn trong lúc Sửa đơn chỉ nằm ở bản đang sửa (null = bỏ chọn lớp), lưu khi bấm Lưu đơn; huỷ Sửa thì bỏ.
   const [pendingClasses, setPendingClasses] = useState<Record<number, PendingClass>>({});
   const lineClasses = mergeLineClasses(lineClassQuery.data ?? [], pendingClasses);
@@ -500,22 +502,23 @@ function OrderView({ record }: { record: OrderRecord }) {
       header: 'Hình thức',
       cell: (l: OrderLine) => (l.line_kind === 'GIFT' ? '—' : modeName(l.delivery_mode_code)),
     },
-    // Mã lớp, Ngày vào lớp (BH-08): do hộp Chọn lớp ghi vào dòng đơn Nháp; chưa chọn thì "—" (ghi danh sẽ Chờ xếp lớp).
+    // Lớp và ngày vào lớp (BH-08) gộp một cột; chưa chọn thì "—" (ghi danh sẽ Chờ xếp lớp).
     {
       key: 'class',
-      header: 'Mã lớp',
-      cell: (l: OrderLine) =>
-        lineClasses[l.line_no]?.class_code ?? <span className="text-fg-muted">—</span>,
-    },
-    {
-      key: 'start',
-      header: 'Ngày vào lớp',
-      cell: (l: OrderLine) =>
-        lineClasses[l.line_no] ? (
-          formatDate(lineClasses[l.line_no]?.enrol_start_date)
+      header: 'Lớp · ngày vào',
+      cell: (l: OrderLine) => {
+        const picked = lineClasses[l.line_no];
+        return picked ? (
+          <span className="flex flex-col">
+            <span>{picked.class_code}</span>
+            <span className="text-caption text-fg-muted">
+              {formatDate(picked.enrol_start_date)}
+            </span>
+          </span>
         ) : (
           <span className="text-fg-muted">—</span>
-        ),
+        );
+      },
     },
     {
       key: 'quantity',
@@ -632,7 +635,23 @@ function OrderView({ record }: { record: OrderRecord }) {
             onChangeAdded={patchAdded}
             onRemoveAdded={removeAdded}
             lineClasses={lineClasses}
-            onPickClass={(l) =>
+            onPickAddedClass={(a) => {
+              setAddedClassKey(a.key);
+              setClassTarget({
+                orderId: record.id,
+                lineNo: 0,
+                packageId: a.packageId,
+                packageName: a.packageName,
+                studentName: students.data?.find((x) => x.id === a.studentId)?.full_name ?? null,
+                branchId: record.branch_id,
+                deliveryModeCode: a.mode,
+                current: a.lineClass
+                  ? { classId: a.lineClass.classId, date: a.lineClass.date }
+                  : null,
+              });
+            }}
+            onPickClass={(l) => {
+              setAddedClassKey(null);
               setClassTarget({
                 orderId: record.id,
                 lineNo: l.line_no,
@@ -647,8 +666,8 @@ function OrderView({ record }: { record: OrderRecord }) {
                       date: lineClasses[l.line_no]?.enrol_start_date ?? '',
                     }
                   : null,
-              })
-            }
+              });
+            }}
           />
           {capNote}
         </>
@@ -1129,7 +1148,15 @@ function OrderView({ record }: { record: OrderRecord }) {
       <ChooseClassDialog
         target={classTarget}
         onClose={() => setClassTarget(null)}
-        onPicked={(lineNo, pick, chosen) =>
+        onPicked={(lineNo, pick, chosen) => {
+          if (addedClassKey !== null) {
+            patchAdded(addedClassKey, {
+              lineClass: pick.classId
+                ? { classId: pick.classId, classCode: chosen?.code ?? '', date: pick.date }
+                : undefined,
+            });
+            return;
+          }
           setPendingClasses((cur) => ({
             ...cur,
             [lineNo]: {
@@ -1137,8 +1164,8 @@ function OrderView({ record }: { record: OrderRecord }) {
               date: pick.classId ? pick.date : null,
               classCode: chosen?.code ?? null,
             },
-          }))
-        }
+          }));
+        }}
         onSaved={() => {
           void lineClassQuery.refetch();
           void refresh();

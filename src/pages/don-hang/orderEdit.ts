@@ -26,6 +26,8 @@ export type AddedLine = {
   /** Các hình thức gói có giá (để chọn). */
   modes: string[];
   quantity: number | null;
+  /** Lớp, ngày vào lớp chọn ngay trên dòng mới (R-GD-06); không có là xếp sau. */
+  lineClass?: { classId: string; classCode: string; date: string } | undefined;
 };
 
 export type OrderDraft = { termId: string; lines: Record<number, LineDraft>; added: AddedLine[] };
@@ -60,6 +62,8 @@ export type AddEdit = {
     delivery_mode_code: string;
     quantity: number;
     discounts: DraftDiscount[];
+    class_id?: string;
+    enrol_start_date?: string;
   };
 };
 
@@ -110,6 +114,9 @@ export function buildEdits(
         delivery_mode_code: a.mode,
         quantity: a.quantity,
         discounts: a.discounts,
+        ...(a.lineClass
+          ? { class_id: a.lineClass.classId, enrol_start_date: a.lineClass.date }
+          : {}),
       },
     });
   }
