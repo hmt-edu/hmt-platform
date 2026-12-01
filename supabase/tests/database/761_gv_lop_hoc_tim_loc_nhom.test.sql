@@ -68,6 +68,10 @@ create function pg_temp.mc(p jsonb) returns jsonb language sql as $$
                                 p ->> 'grade', p ->> 'state', null, p ->> 'group') $$;
 create function pg_temp.tot(p jsonb) returns integer language sql as $$ select (pg_temp.mc(p) ->> 'total')::int $$;
 create function pg_temp.code(p_key text) returns text language sql stable security definer as $$ select code from app.class where id = pg_temp.c(p_key) $$;
+-- R-GV-13: chuỗi JSON đã bỏ mọi mã UUID. Mã sinh ngẫu nhiên đôi khi chứa «0900» làm ca dò SĐT đỏ nhầm (Ra soát 01/12 18:44);
+-- tên khoá và giá trị chữ khác giữ nguyên để dò.
+create function pg_temp.no_uuid(p jsonb) returns text language sql immutable as $$
+  select regexp_replace(p::text, '[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}', '', 'gi') $$;
 grant execute on all functions in schema pg_temp to public;
 
 -- Từ đây chạy với vai trò đăng nhập thật (RLS và quyền gọi hàm có hiệu lực).
@@ -92,7 +96,11 @@ select is(pg_temp.mc('{}') -> 'groups', '[]'::jsonb, 'Không nhóm thì groups r
 select is(pg_temp.tot('{"ended": true}'), 5, 'Chọn xem lớp đã kết thúc như cũ');
 select ok((select bool_and(r ? 'subject_code' and r ? 'grade_code' and r ? 'branch_id') from jsonb_array_elements(pg_temp.mc('{}') -> 'rows') r),
           'Mỗi dòng có mã môn, khối, cơ sở để giao diện nhóm, lọc');
-select ok(pg_temp.mc('{"ended": true}')::text !~* 'phone|0900|parent|phu_huynh|tuition|hoc_phi', 'R-GV-13: không SĐT, phụ huynh, học phí');
+select ok(pg_temp.no_uuid(pg_temp.mc('{"ended": true}')) !~* 'phone|0900|parent|phu_huynh|tuition|hoc_phi', 'R-GV-13: không SĐT, phụ huynh, học phí');
+-- Hàm bỏ UUID chỉ bỏ mã, không làm ca trên đạt vì chuỗi rỗng.
+select ok(pg_temp.no_uuid(pg_temp.mc('{"ended": true}')) ~ 'subject_code', 'R-GV-13: chuỗi đã bỏ UUID vẫn còn tên khoá để dò');
+select is(pg_temp.no_uuid('{"id": "0900a1b2-0000-4000-8000-000000000900", "phone": "0900000000"}'),
+          '{"id": "", "phone": "0900000000"}'::text, 'R-GV-13: bỏ UUID có «0900», giữ nguyên SĐT thật');
 
 -- ================= Lọc, tìm =================
 select is(pg_temp.tot('{"state": "DA_KET_THUC"}'), 1, 'Lọc trạng thái Đã kết thúc: thấy lớp đã kết thúc dù không bật xem');
