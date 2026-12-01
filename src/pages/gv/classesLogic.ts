@@ -68,6 +68,16 @@ export function className(c: Pick<MyClass, 'subject_name' | 'grade_name' | 'clas
   return [c.subject_name, c.grade_name].filter(Boolean).join(' · ') || c.class_code;
 }
 
+/** Gắn tên lớp ngắn (như Danh sách lớp) vào các dòng buổi; lớp không có trong danh sách thì giữ nguyên (tên cũ có mã lớp). */
+export function withClassNames<T extends { class_id: string }>(
+  rows: T[],
+  classes: Pick<MyClass, 'class_id' | 'subject_name' | 'grade_name' | 'class_code'>[] | undefined,
+): (T & { class_name?: string | null })[] {
+  if (!classes?.length) return rows;
+  const names = new Map(classes.map((c) => [c.class_id, className(c)]));
+  return rows.map((r) => (names.has(r.class_id) ? { ...r, class_name: names.get(r.class_id) } : r));
+}
+
 /** "20/30"; lớp chưa khai tổng số buổi thì chỉ hiện số buổi đã Done. */
 export function progressText(c: Pick<MyClass, 'done_sessions' | 'total_sessions'>): string {
   return c.total_sessions ? `${c.done_sessions}/${c.total_sessions}` : `${c.done_sessions}`;

@@ -1,5 +1,5 @@
 // GV2-04 Trang chủ, khối «Việc cần làm» (không có dòng quá hạn, R-V2-37). Máy chủ quyết buổi nào là của tôi (R-GV-08).
-// Trên khối là banner «Hoàn tất buổi» (Gói 2): buổi đã điểm danh xong mà chưa có nội dung nên chưa tự Done (R-GIO-06).
+// Dòng đầu là nhắc «Hoàn tất buổi» (Gói 2): buổi đã điểm danh xong mà chưa có nội dung nên chưa tự Done (R-GIO-06).
 import { useQuery } from '@tanstack/react-query';
 import { Link } from 'react-router';
 import { errorOf, rpc, useDb } from '../../lib/db';
@@ -14,12 +14,22 @@ import {
   type ContentReminder,
 } from './homeTodoLogic';
 import { addDays, type MySession, type MySessionsResult } from './todayLogic';
+import { withClassNames, type MyClass } from './classesLogic';
 
 const ROW_LIMIT = 100; // allow-number: trần số dòng một lần gọi của máy chủ
 /** Xét hai tuần gần nhất: đủ cho việc chưa quá hạn, BTVN treo và báo cáo lớp còn thiếu (giới hạn hiển thị, không phải luật). */
 const BACK_DAYS = 13; // allow-number: 14 ngày tính cả hôm nay
 
-export function HomeTodo({ todayKey, now }: { todayKey: string; now: Date }) {
+export function HomeTodo({
+  todayKey,
+  now,
+  classes,
+}: {
+  todayKey: string;
+  now: Date;
+  /** Danh sách lớp của tôi để ghi tên lớp ngắn (A1); chưa có thì dùng tên cũ. */
+  classes?: MyClass[] | undefined;
+}) {
   const supabase = useDb();
   const query = useQuery({
     queryKey: ['gv-home-todo', todayKey],
@@ -32,13 +42,13 @@ export function HomeTodo({ todayKey, now }: { todayKey: string; now: Date }) {
       }),
     refetchOnWindowFocus: true,
   });
-  const rows = query.data ? todoRows(query.data.rows, now) : [];
+  const sessions = query.data ? withClassNames(query.data.rows, classes) : [];
+  const rows = query.data ? todoRows(sessions, now) : [];
   const cut = query.data !== undefined && query.data.total > query.data.rows.length;
-  // Đang tải hoặc lỗi thì không hiện banner; lỗi đã báo ở khối bên dưới.
-  const reminder = query.data ? contentReminder(query.data.rows, now, todayKey) : null;
+  // Nhắc nhập nội dung buổi là dòng ĐẦU của «Việc cần làm» (khung GV2-04, B3: sắp hạn hoàn tất nên xếp đầu), không còn banner riêng.
+  const reminder = query.data ? contentReminder(sessions, now, todayKey) : null;
   return (
     <>
-      {reminder && <ContentReminderAlert reminder={reminder} />}
       <section aria-labelledby="gv-todo" className="flex flex-col gap-2">
         <h2 id="gv-todo" className="text-h3">
           Việc cần làm
@@ -57,10 +67,15 @@ export function HomeTodo({ todayKey, now }: { todayKey: string; now: Date }) {
             {cut && (
               <Alert tone="warning">Có nhiều buổi quá, chỉ xét một phần. Xem đủ ở Lịch dạy.</Alert>
             )}
-            {rows.length === 0 ? (
+            {rows.length === 0 && !reminder ? (
               !cut && <TodoEmpty todayKey={todayKey} sessions={query.data.rows} now={now} />
             ) : (
               <ul className="divide-y divide-border rounded-control border border-border bg-surface">
+                {reminder && (
+                  <li>
+                    <ContentReminderRow reminder={reminder} />
+                  </li>
+                )}
                 {rows.map((r) => (
                   <li key={r.key}>
                     <Link
@@ -93,17 +108,25 @@ export function HomeTodo({ todayKey, now }: { todayKey: string; now: Date }) {
   );
 }
 
-/** Banner vàng nhắc nhập nội dung buổi; không có nút đóng, hết thiếu thì tự ẩn. */
-function ContentReminderAlert({ reminder }: { reminder: ContentReminder }) {
+/** Dòng nhắc nhập nội dung buổi (đầu «Việc cần làm»), nút hành động ngay trên dòng; hết thiếu thì tự ẩn. */
+function ContentReminderRow({ reminder }: { reminder: ContentReminder }) {
   return (
-    <Alert tone="warning" title={reminder.title ?? undefined}>
-      <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
-        <p className="min-w-0 flex-1">{reminder.text}</p>
-        <ButtonLink to={reminder.to} size="sm">
-          {reminder.action}
-        </ButtonLink>
-      </div>
-    </Alert>
+    <div className="flex flex-wrap items-center gap-3 bg-warning-subtle/40 p-3">
+      <span className="flex size-8 shrink-0 items-center justify-center rounded-full bg-warning-subtle text-on-warning-subtle">
+        <Icon name="warning" size={16} />
+      </span>
+      <span className="min-w-0 flex-1">
+        {reminder.title && <span className="block font-semibold">{reminder.title}</span>}
+        <span
+          className={reminder.title ? 'block text-caption text-fg-muted' : 'block font-semibold'}
+        >
+          {reminder.text}
+        </span>
+      </span>
+      <ButtonLink to={reminder.to} size="sm">
+        {reminder.action}
+      </ButtonLink>
+    </div>
   );
 }
 

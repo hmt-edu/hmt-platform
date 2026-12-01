@@ -1,6 +1,6 @@
 // GV2-04 Trang chủ (cổng giáo viên; trước là «Hôm nay»). Cả hai bài dùng dữ liệu giả do bài chặn lời gọi app.teacher_my_sessions (hàm của Code 2, bài pgTAP riêng) để kiểm
 // cách hiện; không phụ thuộc buổi trong cơ sở dữ liệu (bài GV-05 dựng buổi hôm nay cho cùng tài khoản gv.cs5, nên "hôm nay trống" không thể dựa vào dữ liệu thật).
-import { expect, test } from '@playwright/test';
+import { expect, test, type Route } from '@playwright/test';
 import { PASSWORD, expectAccessible, loginStaff } from './helpers';
 
 test.skip(!PASSWORD, 'Cần SEED_PASSWORD.');
@@ -54,6 +54,69 @@ test('GV2-04: hôm nay không có buổi thì khung trên hiện buổi gần nh
   await expect(card.getByRole('link', { name: 'Mở buổi' })).toHaveAttribute('href', '/gv/buoi/n');
   await expect(page.getByText('Hôm nay không có buổi dạy.')).toBeVisible();
   await expect(page.getByRole('link', { name: 'Mở Lịch dạy' })).toBeVisible();
+  await expectAccessible(page);
+});
+
+test('GV2-04 A1: buổi của lớp có trong «Lớp học» ghi tên lớp ngắn (môn · khối · số buổi), mã lớp chữ nhỏ riêng', async ({
+  page,
+}) => {
+  const inDays = (n: number) =>
+    new Date(Date.now() + n * 86_400_000).toLocaleDateString('en-CA', {
+      timeZone: 'Asia/Ho_Chi_Minh',
+    });
+  const next = {
+    session_id: 'n',
+    class_id: 'c-toan-9',
+    class_code: 'CS5-2627-TOAN-K09-NC-A-001',
+    subject_name: 'Toán',
+    session_no: 20,
+    session_date: inDays(2),
+    start_time: '19:30:00',
+    end_time: '21:00:00',
+    type_code: 'CHINH',
+    status_code: 'DA_CHOT',
+    my_role: 'GIAO_VIEN',
+    has_content: false,
+    deadline_at: `${inDays(3)}T05:00:00+07:00`,
+    pending_reason: null,
+  };
+  const reply = (body: unknown) => (route: Route) =>
+    route.request().method() === 'OPTIONS'
+      ? route.fulfill({ status: 204, headers: cors })
+      : route.fulfill({
+          status: 200,
+          contentType: 'application/json',
+          headers: cors,
+          body: JSON.stringify(body),
+        });
+  await page.route('**/rest/v1/rpc/teacher_my_sessions*', reply({ total: 1, rows: [next] }));
+  await page.route(
+    '**/rest/v1/rpc/teacher_my_classes*',
+    reply({
+      total: 1,
+      rows: [
+        {
+          class_id: 'c-toan-9',
+          class_code: 'CS5-2627-TOAN-K09-NC-A-001',
+          subject_name: 'Toán',
+          grade_name: 'Khối 9',
+          branch_name: 'Cơ sở 5',
+          slots: [],
+          done_sessions: 19,
+          total_sessions: 30,
+          student_count: 12,
+          attendance: { present: 0, total: 0, rate: null },
+          my_role: 'GIAO_VIEN',
+          state: 'DANG_HOC',
+        },
+      ],
+    }),
+  );
+  await loginStaff(page, 'gv.cs5');
+  await expect(page).toHaveURL(/\/gv$/);
+  const card = page.getByRole('region', { name: 'Buổi gần nhất trong 7 ngày tới' });
+  await expect(card.getByText('Toán · Khối 9 · Buổi 20', { exact: true })).toBeVisible();
+  await expect(card.getByText('CS5-2627-TOAN-K09-NC-A-001', { exact: true })).toBeVisible();
   await expectAccessible(page);
 });
 
@@ -221,10 +284,16 @@ test('Gói 2: buổi đã điểm danh xong mà chưa có nội dung thì Trang 
         }),
   );
   await loginStaff(page, 'gv.cs5');
-  const banner = page
-    .getByRole('status')
+  // B3 (GV2-04): nhắc là dòng ĐẦU của «Việc cần làm», nút «Nhập nội dung buổi» ngay trên dòng; không còn banner riêng.
+  const todo = page.getByRole('region', { name: 'Việc cần làm' });
+  const banner = todo
+    .getByRole('listitem')
     .filter({ hasText: 'đã điểm danh xong nhưng chưa có nội dung buổi' });
   await expect(banner).toHaveCount(1);
+  await expect(todo.getByRole('listitem').first()).toContainText('chưa có nội dung buổi');
+  await expect(page.getByRole('status').filter({ hasText: 'chưa có nội dung buổi' })).toHaveCount(
+    0,
+  );
   await expect(banner).toContainText('Toán · LNOIDUNG · Buổi 7');
   await expect(banner).not.toContainText('LQUA');
   await expectAccessible(page);

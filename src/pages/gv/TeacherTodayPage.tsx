@@ -32,6 +32,8 @@ import { HomeAttention } from './HomeAttention';
 import { HomeTodo } from './HomeTodo';
 import { HomeWeek } from './HomeWeek';
 import { isForbidden } from './forbidden';
+import { withClassNames } from './classesLogic';
+import { useMyClassList } from './useClassNames';
 
 const ROW_LIMIT = 100; // allow-number: trần số dòng một lần gọi của máy chủ; một tuần dạy không tới mức này
 const TICK_MS = 60_000; // allow-number: làm mới đếm ngược mỗi phút (hiển thị)
@@ -63,6 +65,7 @@ export function TeacherTodayPage() {
       }),
     refetchOnWindowFocus: true,
   });
+  const classes = useMyClassList();
 
   const header = (
     <div className="flex flex-wrap items-start justify-between gap-2">
@@ -108,8 +111,9 @@ export function TeacherTodayPage() {
     );
   }
 
-  const rows = query.data.rows.filter((s) => s.session_date === todayKey);
-  const next = nextSessionOf(query.data.rows, now);
+  const named = withClassNames(query.data.rows, classes);
+  const rows = named.filter((s) => s.session_date === todayKey);
+  const next = nextSessionOf(named, now);
   return (
     <div className="mx-auto flex max-w-3xl flex-col gap-4 xl:max-w-7xl">
       {header}
@@ -152,7 +156,7 @@ export function TeacherTodayPage() {
             )}
           </section>
 
-          <HomeTodo todayKey={todayKey} now={now} />
+          <HomeTodo todayKey={todayKey} now={now} classes={classes} />
         </div>
 
         <div className="flex min-w-0 flex-col gap-4">
@@ -267,6 +271,7 @@ function SessionItem({ session: s, now }: { session: MySession; now: Date }) {
             <span className="font-semibold">{cardTitle(s)}</span>
             <span className="text-caption text-fg-muted">
               {[
+                s.class_name ? s.class_code : null,
                 s.room_name ? `Phòng ${s.room_name}` : null,
                 s.my_role === 'TRO_GIANG' ? 'Trợ giảng' : null,
               ]
