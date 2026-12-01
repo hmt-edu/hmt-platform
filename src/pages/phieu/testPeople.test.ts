@@ -29,6 +29,10 @@ describe('học sinh của phiếu trong cơ hội', () => {
   it('cơ hội nhiều em: lấy đúng em của phiếu, không lấy em đầu', () => {
     expect(studentOfTest(opp, 's2')?.school).toBe('THCS Giả B');
   });
+  it('khối đang học theo đúng em của phiếu', () => {
+    const students = [em({ grade: 7 }), em({ id: 'e2', student_id: 's2', grade: 9 })];
+    expect(studentOfTest({ ...opp, students }, 's2')?.grade).toBe(9);
+  });
   it('không có danh sách em: dùng ô của cơ hội khi đúng em', () => {
     expect(studentOfTest({ ...opp, students: [] }, 's1')?.birth_year).toBe(2013);
   });

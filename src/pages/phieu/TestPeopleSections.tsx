@@ -68,8 +68,8 @@ export function TestPeopleSections({
               value={String(student?.birth_year ?? record.student_birth_year ?? '')}
             />
           )}
-          {/* Cơ hội chưa có ô khối đang học: để trống, không lấy «Khối test» vì hai số có thể khác nhau. */}
-          <DetailField label="Khối đang học" mode="view" value="" />
+          {/* Khối ở hồ sơ học sinh; không lấy «Khối test» vì hai số có thể khác nhau. */}
+          <DetailField label="Khối đang học" mode="view" value={String(student?.grade ?? '')} />
           <DetailField label="Trường học" mode="view" value={student?.school ?? ''} />
           <DetailField label="Tự đánh giá" mode="view" value={student?.self_rating ?? ''} />
           <DetailField label="Mục tiêu" mode="view" value={student?.goal ?? ''} />
@@ -94,8 +94,7 @@ export function TestPeopleSections({
             mode="view"
             value={data ? formatPhone(data.parent_phone) : ''}
           />
-          {/* Dữ liệu cơ hội chưa trả email phụ huynh. */}
-          <DetailField label="Email" mode="view" value="" />
+          <DetailField label="Email" mode="view" value={data?.parent_email ?? ''} />
           <DetailField label="Cơ hội" mode="view" value={oppLink(record.opportunity_code)} />
           <DetailField label="Stage" mode="view" value={stage} />
           <DetailField label="Sub-stage" mode="view" value={substage} />
