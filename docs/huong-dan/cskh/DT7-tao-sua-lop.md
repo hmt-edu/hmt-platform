@@ -38,7 +38,7 @@ nguoi_viet: Code D
    *Bạn thấy:* trang «Tạo lớp mới», dòng phụ ghi «Nháp. Mã lớp tự cấp khi lưu.» và ô «Mã lớp» ghi «Tự cấp khi lưu».
    [ẢNH: dt7-b1]
 2. Điền «Thông tin chung»: «Cơ sở», «Năm học», «Môn học», «Khối», «Phân loại», «Trình độ» (khi phân loại cần), «Hình thức học», «Tổng số buổi», «Ngày khai giảng», «Sĩ số tối đa» (0 hoặc để trống là không giới hạn). Chọn thêm «Khung chương trình» và «Bài bắt đầu» nếu lớp mở giữa chừng.
-   *Bạn thấy:* các ô bắt buộc có dấu sao; dòng «Tổ chức lớp» tự hiện Học chung hoặc Học riêng theo phân loại.
+   *Bạn thấy:* các ô bắt buộc có dấu sao; «Phân loại» chỉ có Cơ bản, Nâng cao (mọi lớp, kể cả lớp riêng); ô «Hình thức tổ chức» chọn Lớp chung hoặc Lớp riêng (lớp riêng không có trình độ).
    [ẢNH: dt7-b2]
 3. (Tuỳ chọn) Mục «Nhóm lớp (tuỳ chọn)»: chọn «Không thuộc nhóm», «Gắn vào nhóm có sẵn» (chọn nhóm cùng cơ sở, cùng khối) hoặc «Tạo nhóm mới» (tên chung không bắt buộc). Nhóm chỉ dành cho lớp Đại và lớp Hình.
    *Bạn thấy:* nếu chọn nhóm có sẵn, ô «Nhóm có sẵn (cùng cơ sở, cùng khối)» hiện danh sách.

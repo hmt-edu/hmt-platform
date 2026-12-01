@@ -1,5 +1,13 @@
 import { describe, expect, it } from 'vitest';
-import { cardTag, cardTitle, dueText, isOverdue, itemLink, urgentItems } from './workLogic';
+import {
+  appointmentWindow,
+  cardTag,
+  cardTitle,
+  dueText,
+  isOverdue,
+  itemLink,
+  urgentItems,
+} from './workLogic';
 import type { WorkCard, WorkItem } from './workTypes';
 
 const now = new Date('2026-11-26T03:00:00Z'); // 10:00 giờ Việt Nam
@@ -105,5 +113,20 @@ describe('Trang chủ: Gấp nhất', () => {
       'today',
     ]);
     expect(urgentItems([], 3)).toEqual([]);
+  });
+});
+
+describe('mở lịch hẹn từ thẻ việc', () => {
+  it('dẫn về «Việc của tôi» kèm mã lịch và giờ hẹn', () => {
+    expect(
+      itemLink({ signal: 'APPOINTMENT', entity_id: 'a1', due_at: '2026-11-19T09:30:00+07:00' }).to,
+    ).toBe('/crm/viec-cua-toi?lich=a1&gio=2026-11-19T09%3A30%3A00%2B07%3A00');
+  });
+  it('cửa sổ tra một giây chứa giờ hẹn có phần micro giây', () => {
+    expect(appointmentWindow('2026-11-19T02:30:00.123456+00:00')).toEqual({
+      from: '2026-11-19T02:30:00.123Z',
+      to: '2026-11-19T02:30:01.123Z',
+    });
+    expect(appointmentWindow('')).toBeNull();
   });
 });

@@ -54,6 +54,7 @@ export function CriterionRow({
           <ChoiceButton
             key={level}
             size="touch"
+            tone="strong"
             selected={cell.state === 'DA_DANH_GIA' && cell.score === level}
             aria-label={`Mức ${level}`}
             disabled={!editable}
@@ -63,7 +64,7 @@ export function CriterionRow({
           </ChoiceButton>
         ))}
         <ChoiceButton
-          className="h-11 lg:h-9"
+          className="ml-1 h-11 text-fg-muted lg:h-8"
           selected={cell.state === 'CHUA_DU_CAN_CU'}
           disabled={!editable}
           onClick={() => onChange(pickInsufficient(cell))}
@@ -81,7 +82,12 @@ export function CriterionRow({
           </Button>
         )}
       </div>
-      {cell.state !== 'CHUA_DANH_GIA' && (
+      {cell.state === 'CHUA_DANH_GIA' ? (
+        <p className="flex items-center gap-1.5 text-caption text-fg-muted">
+          <span aria-hidden className="size-2 rounded-full bg-border-strong" />
+          Chưa chấm
+        </p>
+      ) : (
         <p className="min-w-0 text-caption text-fg">
           {cell.state === 'DA_DANH_GIA'
             ? `Mức ${cell.score}${levelText ? `: ${levelText}` : ''}`

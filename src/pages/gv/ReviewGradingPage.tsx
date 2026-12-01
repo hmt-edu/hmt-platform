@@ -5,6 +5,8 @@ import { StickyActionBar } from '../../ui/StickyActionBar';
 import { UnsavedGuard } from '../../ui/Dialogs';
 import { TextAreaField } from '../../ui/Field';
 import { Alert, Spinner, StateView } from '../../ui/Feedback';
+import { Tag, type TagTone } from '../../ui/Data';
+import { ProgressBar } from '../../ui/Lms';
 import { useToast } from '../../ui/toastContext';
 import { errorOf, FORBIDDEN_CODE } from '../../lib/db';
 import { formatDate } from '../../lib/format';
@@ -12,6 +14,7 @@ import {
   buildSave,
   cellOf,
   classProgress,
+  countCellStates,
   EMPTY_DRAFT,
   GROUP_LABEL,
   GROUP_ORDER,
@@ -157,29 +160,42 @@ function ReviewForm({ sheet, readOnly }: { sheet: ReviewSheet; readOnly: boolean
   return (
     <div className="mx-auto flex w-full max-w-6xl flex-col gap-3 p-4">
       <UnsavedGuard when={dirty} />
-      <header className="flex flex-wrap items-end justify-between gap-x-4 gap-y-2">
-        <div className="min-w-0">
-          <p className="text-caption text-fg-muted uppercase">
+      <header className="flex flex-wrap items-end justify-between gap-x-6 gap-y-3">
+        <div className="flex min-w-0 flex-col gap-1">
+          <div className="flex flex-wrap items-center gap-2">
+            <h1 className="text-h1">
+              {sheet.session.session_no ? `Buổi ${sheet.session.session_no} · ` : ''}
+              {readOnly ? 'Nhận xét buổi' : 'Chấm nhận xét'}
+            </h1>
+            {STATUS_LABEL[sheet.session.status_code] && (
+              <Tag tone={STATUS_LABEL[sheet.session.status_code]?.tone}>
+                {STATUS_LABEL[sheet.session.status_code]?.text}
+              </Tag>
+            )}
+          </div>
+          <p className="text-body text-fg-muted">
             {sheet.session.class_code}
-            {sheet.session.subject_name ? ` · ${sheet.session.subject_name}` : ''}
-          </p>
-          <h1 className="text-h3">
-            {sheet.session.session_no ? `Buổi ${sheet.session.session_no} · ` : ''}
-            {readOnly ? 'Nhận xét buổi' : 'Chấm nhận xét'}
-          </h1>
-          <p className="text-caption text-fg-muted">
+            {sheet.session.subject_name ? ` · ${sheet.session.subject_name}` : ''} ·{' '}
             {formatDate(sheet.session.session_date)} · {sheet.session.start_time.slice(0, 5)}–
             {sheet.session.end_time.slice(0, 5)}
           </p>
         </div>
         {sheet.criteria.length > 0 && (
-          <section aria-labelledby="gv07-progress" className="text-right">
+          <section aria-labelledby="gv07-progress" className="flex w-full flex-col gap-1.5 sm:w-72">
             <h2 id="gv07-progress" className="sr-only">
               Tiến độ nhận xét
             </h2>
-            <p className="text-body font-medium">
-              Đủ {progress.done}/{progress.total} em có mặt
+            <p className="text-body">
+              <span className="font-semibold">
+                Đã chấm đủ {progress.done}/{progress.total}
+              </span>{' '}
+              em có mặt
             </p>
+            <ProgressBar
+              className="h-2"
+              value={progress.total > 0 ? (progress.done / progress.total) * 100 : 0} // allow-number: phần trăm
+              label={`Đã chấm đủ ${progress.done}/${progress.total} em có mặt`}
+            />
           </section>
         )}
       </header>
@@ -283,9 +299,17 @@ function ReviewForm({ sheet, readOnly }: { sheet: ReviewSheet; readOnly: boolean
                 <ul className="flex min-w-0 gap-1.5 overflow-x-auto lg:flex-wrap">
                   {sheet.students.map((s, i) => (
                     <li key={s.student_id} className="shrink-0">
-                      <ChoiceButton selected={i === index} onClick={() => setSelected(i)}>
-                        {s.full_name} · {studentTag(draft, s, sheet.criteria)}
-                        {exportedSet.has(s.student_id) ? ' · Đã xuất' : ''}
+                      <ChoiceButton
+                        tone="strong"
+                        className="h-9"
+                        selected={i === index}
+                        onClick={() => setSelected(i)}
+                      >
+                        <span>{s.full_name}</span>
+                        <span className="shrink-0">
+                          · {studentTag(draft, s, sheet.criteria)}
+                          {exportedSet.has(s.student_id) ? ' · Đã xuất' : ''}
+                        </span>
                       </ChoiceButton>
                     </li>
                   ))}
@@ -342,13 +366,20 @@ function ReviewForm({ sheet, readOnly }: { sheet: ReviewSheet; readOnly: boolean
               )}
               <span className="text-caption text-fg-muted">{saveHint({ editable, dirty })}</span>
               {!dirty && (
-                <ButtonLink to={`/gv/buoi/${sessionId}`} variant="text">
+                <ButtonLink
+                  to={`/gv/buoi/${sessionId}`}
+                  variant={
+                    progress.total > 0 && progress.done === progress.total ? 'primary' : 'secondary'
+                  }
+                >
                   ‹ Về buổi dạy
                 </ButtonLink>
               )}
               <Button
                 variant={
-                  saveNextShown || (mode === 'column' && nextCriterion) ? 'secondary' : 'primary'
+                  !dirty || saveNextShown || (mode === 'column' && nextCriterion)
+                    ? 'secondary'
+                    : 'primary'
                 }
                 loading={save.isPending}
                 disabled={!editable || !dirty}
@@ -431,13 +462,10 @@ function StudentCard({
   const progress = progressOfStudent(draft, student, sheet.criteria);
 
   return (
-    <section
-      aria-label={`Thẻ chấm ${student.full_name}`}
-      className="flex flex-col gap-3 rounded-lg border border-border bg-surface p-3"
-    >
+    <section aria-label={`Thẻ chấm ${student.full_name}`} className="flex flex-col gap-3">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div>
-          <p className="text-body font-medium">
+          <p className="text-h4">
             Em {index + 1}/{sheet.students.length} · {student.full_name}
           </p>
           <p className="text-caption text-fg-muted">
@@ -500,34 +528,40 @@ function StudentCard({
         </>
       ) : (
         <div className="grid gap-4 lg:grid-cols-[minmax(0,7fr)_minmax(0,4fr)]">
-          <div className="flex min-w-0 flex-col gap-2">
+          <div className="flex min-w-0 flex-col gap-3">
+            <CellCounts counts={countCellStates(draft, student, sheet.criteria)} />
             <p className="text-caption text-fg-muted">Ô chưa chọn = Chưa đánh giá (khác điểm 0)</p>
             {GROUP_ORDER.map((group) => {
               const items = sheet.criteria.filter((c) => c.group_code === group);
               if (items.length === 0) return null;
               return (
-                <fieldset key={group} className="flex flex-col divide-y divide-border">
-                  <legend className="pb-1 text-caption font-semibold text-fg-muted uppercase">
+                <fieldset
+                  key={group}
+                  className="rounded-lg border border-border bg-surface px-3 pt-2 pb-1"
+                >
+                  <legend className="float-left mb-1 w-full border-b border-border pb-1.5 text-body font-semibold uppercase">
                     {GROUP_LABEL[group] ?? group}
                   </legend>
-                  {items.map((criterion) => (
-                    <CriterionRow
-                      key={criterion.criterion_id}
-                      criterion={criterion}
-                      enabled={isEnabled(draft, criterion)}
-                      cell={cellOf(draft, student, criterion.criterion_id)}
-                      editable={editable}
-                      onChange={(cell) =>
-                        setDraft(setCell(draft, student.student_id, criterion.criterion_id, cell))
-                      }
-                      studentName={student.full_name}
-                    />
-                  ))}
+                  <div className="clear-both divide-y divide-border">
+                    {items.map((criterion) => (
+                      <CriterionRow
+                        key={criterion.criterion_id}
+                        criterion={criterion}
+                        enabled={isEnabled(draft, criterion)}
+                        cell={cellOf(draft, student, criterion.criterion_id)}
+                        editable={editable}
+                        onChange={(cell) =>
+                          setDraft(setCell(draft, student.student_id, criterion.criterion_id, cell))
+                        }
+                        studentName={student.full_name}
+                      />
+                    ))}
+                  </div>
                 </fieldset>
               );
             })}
           </div>
-          <div className="flex min-w-0 flex-col gap-3">
+          <div className="flex min-w-0 flex-col gap-3 self-start rounded-lg border border-border bg-surface p-3">
             <TextAreaField
               label="Lời nhắn cho phụ huynh"
               help="Không bắt buộc. Có trên phiếu xuất."
@@ -647,5 +681,40 @@ function CriteriaSwitches({
         })}
       </ul>
     </section>
+  );
+}
+
+/** Nhãn trạng thái buổi cạnh tiêu đề (như đầu trang Buổi dạy, canvas GV2-01: «Đã chốt»). */
+const STATUS_LABEL: Record<string, { text: string; tone: TagTone }> = {
+  NHAP: { text: 'Nháp', tone: 'neutral' },
+  DA_CHOT: { text: 'Đã chốt', tone: 'info' },
+  DONE: { text: 'Done', tone: 'success' },
+  HUY: { text: 'Huỷ', tone: 'neutral' },
+};
+
+/** Bốn ô số của em đang chấm (anh duyệt 11:36): ô đã đánh giá màu cam nhạt, ô còn lại xám. */
+function CellCounts({ counts }: { counts: ReturnType<typeof countCellStates> }) {
+  const items = [
+    { label: 'Đã đánh giá', value: counts.DA_DANH_GIA, strong: true },
+    { label: 'Chưa đánh giá', value: counts.CHUA_DANH_GIA, strong: false },
+    { label: 'Chưa đủ căn cứ', value: counts.CHUA_DU_CAN_CU, strong: false },
+    { label: 'Không áp dụng', value: counts.KHONG_AP_DUNG, strong: false },
+  ];
+  return (
+    <dl className="grid grid-cols-2 gap-2 sm:grid-cols-4">
+      {items.map((item) => (
+        <div
+          key={item.label}
+          className={
+            item.strong
+              ? 'rounded-lg border border-border-selected bg-selected px-3 py-1.5 text-on-selected'
+              : 'rounded-lg border border-border bg-surface px-3 py-1.5 text-fg-muted'
+          }
+        >
+          <dt className="text-caption">{item.label}</dt>
+          <dd className="text-h4">{item.value}</dd>
+        </div>
+      ))}
+    </dl>
   );
 }

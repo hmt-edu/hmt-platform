@@ -78,6 +78,9 @@ export type ClassRecord = Omit<ClassRow, 'enrolled' | 'branch_code' | 'subject_n
   /** Hình thức học của lớp: OFF, ONL, OMO (danh mục CLASS_DELIVERY). */
   delivery_mode_code?: string;
   delivery_mode_name?: string | null;
+  /** Mig 771: Cơ bản/Nâng cao của lớp riêng (class_type_code = LR); lớp chung để trống. */
+  private_type_code?: string | null;
+  private_type_name?: string | null;
   curriculum_ref: string | null;
   start_lesson: string | null;
   cskh_id: string | null;

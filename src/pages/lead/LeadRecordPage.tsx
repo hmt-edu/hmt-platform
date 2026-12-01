@@ -24,6 +24,7 @@ import {
   type CompleteArgs,
 } from '../../features/appointments/CompleteAppointmentDialog';
 import { useUndoAppointment } from '../../features/appointments/useUndoAppointment';
+import { useRecordAppointmentList } from '../../features/appointments/RecordAppointmentsDialog';
 import { UpcomingActivities } from '../../features/appointments/UpcomingActivities';
 import { RecordChatter } from '../../features/chatter/RecordChatter';
 import { HmtError, rpc, errorOf, useDb } from '../../lib/db';
@@ -212,6 +213,10 @@ function LeadRecordView({ record }: { record: LeadRecord | null }) {
   const staff = useAssignableStaff('LEAD', branchId || null, editing && branchId !== '');
   const staffOptions = (staff.data ?? []).map((s) => ({ value: s.id, label: s.display_name }));
   const upcoming = useLeadUpcoming(record?.id ?? null);
+  const appointmentList = useRecordAppointmentList(
+    record ? { lead_id: record.id } : null,
+    record?.code ?? '',
+  );
 
   // R-V2-43: bản ghi cũ vẫn hiện nguồn và kênh đã lưu dù đã Ngừng (hoặc nguồn cha đã Ngừng); ô chọn mới không hiện mục Ngừng.
   const channelOptions = catalogs.childrenOf(
@@ -664,10 +669,7 @@ function LeadRecordView({ record }: { record: LeadRecord | null }) {
                   label: 'Lịch hẹn',
                   icon: 'calendar',
                   count: record.appointments_total,
-                  onOpen: () =>
-                    openFrom(
-                      `/crm/lich-hen?lead=${record.id}&ma=${encodeURIComponent(record.code)}`,
-                    ),
+                  onOpen: appointmentList.openList,
                 },
                 {
                   key: 'co-hoi',
@@ -1197,6 +1199,7 @@ function LeadRecordView({ record }: { record: LeadRecord | null }) {
         />
       )}
 
+      {appointmentList.dialogs}
       <CompleteAppointmentDialog
         open={completing !== null}
         onOpenChange={(o) => !o && setCompleting(null)}

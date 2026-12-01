@@ -1,5 +1,5 @@
-// Các phần dùng chung của màn Lịch hẹn: nút thao tác theo trạng thái và quyền (dòng, thẻ Kanban, khung chi tiết Lịch),
-// liên kết hồ sơ gắn.
+// Phần hiển thị lịch hẹn dùng chung (Lịch tuần của «Việc của tôi», hộp lịch hẹn trên bản ghi): nút thao tác theo trạng thái
+// và quyền, khung chi tiết, liên kết hồ sơ gắn.
 import { formatDateTime } from '../../lib/format';
 import { Button, ButtonLink } from '../../ui/Button';
 import { Code, Tag } from '../../ui/Data';
@@ -24,7 +24,7 @@ export type RowActions = {
   onReopen: (row: AppointmentRow) => void;
 };
 
-/** Các nút thao tác của một lịch hẹn theo trạng thái và quyền (dùng chung cho dòng, thẻ Kanban, khung chi tiết Lịch). */
+/** Các nút thao tác của một lịch hẹn theo trạng thái và quyền (dùng chung cho dòng và khung chi tiết). */
 export function AppointmentButtons({
   row,
   actions,
