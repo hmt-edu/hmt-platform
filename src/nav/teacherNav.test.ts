@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { DEBT_PATH, TEACHER_MENU, teacherCrumbs } from './teacherNav';
+import { DEBT_PATH, TEACHER_MENU, scheduleOfClass, teacherCrumbs } from './teacherNav';
 
 const labels = (path: string, search = '', tail: string | null = null) =>
   teacherCrumbs(path, search, tail).map((c) => c.label);
@@ -22,6 +22,22 @@ describe('Menu cổng Giáo viên (BA mục 4)', () => {
       { label: 'Điểm danh' },
     ]);
     expect(labels('/gv/buoi/b1', '', 'Buổi 3')).toEqual(['Lịch dạy', 'Buổi 3']);
+    // Màn bước có tên buổi thật thì mẩu giữa là tên buổi, vẫn bấm về Buổi dạy (G3).
+    expect(teacherCrumbs('/gv/buoi/b1/cham-nhan-xet', '', 'Buổi 21 · T3 01/12')).toEqual([
+      { label: 'Lịch dạy', to: '/gv/lich' },
+      { label: 'Buổi 21 · T3 01/12', to: '/gv/buoi/b1' },
+      { label: 'Chấm nhận xét' },
+    ]);
+  });
+
+  it('Lịch dạy lọc theo lớp: «Lớp học › <tên lớp> › Lịch dạy», bấm tên lớp về đúng lớp (G2, G3)', () => {
+    expect(scheduleOfClass('c1')).toBe('/gv/lich?lop=c1');
+    expect(teacherCrumbs('/gv/lich', '?lop=c1', 'Toán 8 · CS4')).toEqual([
+      { label: 'Lớp học', to: '/gv/lop' },
+      { label: 'Toán 8 · CS4', to: '/gv/lop/c1' },
+      { label: 'Lịch dạy' },
+    ]);
+    expect(labels('/gv/lich', '?lop=c1')).toEqual(['Lớp học', 'Chi tiết lớp', 'Lịch dạy']);
   });
 
   it('bộ lọc «Việc còn nợ» có mẩu riêng; phiếu Test quay về bộ lọc đó', () => {

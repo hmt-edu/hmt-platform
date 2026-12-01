@@ -14,6 +14,10 @@ export const TEACHER_MENU: { to: string; label: string; icon: IconName; end?: bo
 export const DEBT_FILTER = 'viec-con-no';
 export const DEBT_PATH = `/gv/lich?loc=${DEBT_FILTER}`;
 
+/** Lịch dạy lọc theo một lớp (?lop=<id>): mở từ chi tiết lớp, kiểu Danh sách, chip «Lớp: …» bỏ được (Chat 00:02 02/12, G2). */
+export const CLASS_FILTER = 'lop';
+export const scheduleOfClass = (classId: string) => `/gv/lich?${CLASS_FILTER}=${classId}`;
+
 const HOME: Crumb = { label: 'Trang chủ', to: '/gv' };
 const SCHEDULE: Crumb = { label: 'Lịch dạy', to: '/gv/lich' };
 const CLASSES: Crumb = { label: 'Lớp học', to: '/gv/lop' };
@@ -48,14 +52,24 @@ export function teacherCrumbs(pathname: string, search: string, tail: string | n
   switch (section) {
     case '':
       return [{ label: HOME.label }];
-    case 'lich':
-      return new URLSearchParams(search).get('loc') === DEBT_FILTER
-        ? [SCHEDULE, { label: 'Việc còn nợ' }]
+    case 'lich': {
+      const query = new URLSearchParams(search);
+      if (query.get('loc') === DEBT_FILTER) return [SCHEDULE, { label: 'Việc còn nợ' }];
+      // Đi từ lớp sang: «Lớp học › <tên lớp> › Lịch dạy»; trang Lịch dạy đặt tên lớp vào `tail`.
+      const classId = query.get(CLASS_FILTER);
+      return classId
+        ? [
+            CLASSES,
+            { label: tail ?? 'Chi tiết lớp', to: `/gv/lop/${classId}` },
+            { label: SCHEDULE.label },
+          ]
         : [{ label: SCHEDULE.label }];
+    }
     case 'buoi': {
       const name = step ? SESSION_STEPS[step] : undefined;
+      // Màn bước của buổi (Chấm nhận xét…) đặt tên buổi thật vào `tail` («Buổi 21 · T3 01/12»), chưa có thì «Buổi dạy».
       return name
-        ? [SCHEDULE, { label: 'Buổi dạy', to: `/gv/buoi/${id}` }, { label: name }]
+        ? [SCHEDULE, { label: tail ?? 'Buổi dạy', to: `/gv/buoi/${id}` }, { label: name }]
         : [SCHEDULE, { label: tail ?? 'Buổi dạy' }];
     }
     case 'phieu-test':

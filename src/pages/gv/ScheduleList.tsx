@@ -171,6 +171,7 @@ export function ScheduleList({
   weekStart,
   narrow,
   initialScope = 'tuan',
+  classId = null,
 }: {
   /** Buổi của tuần đang chọn (trang đã tải). */
   week: MySessionsResult;
@@ -178,6 +179,8 @@ export function ScheduleList({
   todayKey: string;
   narrow: boolean;
   initialScope?: ListScope;
+  /** Lọc theo một lớp (?lop=); `week` trang đã tải cũng đã lọc. */
+  classId?: string | null;
 }) {
   const navigate = useNavigate();
   const [scope, setScope] = useState<ListScope>(initialScope);
@@ -186,7 +189,12 @@ export function ScheduleList({
   // Chip «Huỷ» trên điện thoại cần cả buổi Huỷ, mà tuần trang đã tải (dùng chung với Lịch) không có: tự tải lại tuần.
   const withCancelled = narrow && scope === 'tuan';
   const own = scope !== 'tuan' || withCancelled;
-  const other = useScopeSessions(scope, todayKey, withCancelled ? { weekStart } : undefined);
+  const other = useScopeSessions(
+    scope,
+    todayKey,
+    withCancelled ? { weekStart } : undefined,
+    classId,
+  );
   const data = own ? other.data : week;
   const loaded = listOrder(data?.rows ?? []);
   const config = scheduleListConfig(COLUMNS, loaded, state);

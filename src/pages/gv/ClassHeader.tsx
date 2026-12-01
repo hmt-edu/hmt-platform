@@ -7,6 +7,7 @@ import { Tag } from '../../ui/Data';
 import { classFacts, type ClassOverview } from './classOverviewLogic';
 import { classTitle, progressText, slotPreview, slotSummary, stateTag } from './classesLogic';
 import { percentText, pointText } from './classStudentsLogic';
+import { scheduleOfClass } from '../../nav/teacherNav';
 import { filterCount } from './ticketLogic';
 import { useClassStudentStats } from './useClassStudentStats';
 import { useClassTickets } from './useClassTickets';
@@ -66,7 +67,7 @@ export function ClassHeader({
       </div>
       <ul aria-label="Số liệu lớp" className="flex gap-2 overflow-x-auto p-1">
         <li className="flex">
-          <Link to="/gv/lich" className={TILE}>
+          <Link to={scheduleOfClass(o.class.id)} className={TILE}>
             <TileText value={sessions} label="Buổi học · Mở trong Lịch dạy" />
           </Link>
         </li>
@@ -114,7 +115,9 @@ export function ClassInfo({ overview: o }: { overview: ClassOverview }) {
   const rows: [string, string | null][] = [
     ['Giáo trình', o.class.curriculum_ref],
     ['Lịch cố định', slotSummary(o).join(' · ') || 'Lớp chưa có lịch học cố định.'],
-    ['Phòng', [facts.rooms, o.class.branch_name].filter(Boolean).join(' · ')],
+    // Phòng là phòng học của lịch cố định; cơ sở là dòng riêng (Chat 00:02 02/12, G1: trước đây lớp chưa có phòng hiện tên cơ sở).
+    ['Phòng', facts.rooms || 'Chưa xếp phòng'],
+    ['Cơ sở', o.class.branch_name],
     ['Khai giảng', o.class.start_date ? formatDate(o.class.start_date) : null],
     ['Giáo viên', facts.teachers],
     ['Trợ giảng', facts.assistants],

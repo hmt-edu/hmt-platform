@@ -33,15 +33,18 @@ export function useScopeSessions(
   scope: FetchedScope,
   todayKey: string,
   kanban?: { weekStart: string },
+  classId: string | null = null,
 ) {
   const supabase = useDb();
   return useQuery({
-    queryKey: ['gv-schedule-list', scope, todayKey, kanban?.weekStart ?? null],
+    queryKey: ['gv-schedule-list', scope, todayKey, kanban?.weekStart ?? null, classId],
     enabled: scope !== 'tuan' || kanban !== undefined,
     queryFn: () =>
       rpc<MySessionsResult>(supabase, 'teacher_my_sessions', {
         ...paramsOf(scope, todayKey, kanban?.weekStart),
         ...(kanban ? { p_include_cancelled: true } : {}),
+        // Lịch dạy mở từ một lớp (?lop=): máy chủ lọc theo lớp (p_class_id, migration 741), vẫn chỉ buổi của mình.
+        ...(classId ? { p_class_id: classId } : {}),
       }),
   });
 }

@@ -31,6 +31,13 @@ export function dayChip(dateKey: string): { weekday: string; day: string } {
   return { weekday: SHORT_WEEKDAYS[dow] ?? '', day: dateKey.slice(8, 10) }; // allow-number: cắt chuỗi yyyy-mm-dd
 }
 
+/** «Buổi 21 · T3 01/12» cho đường dẫn trên thanh trên (Chat 00:02 02/12, G3); buổi không số chỉ còn thứ và ngày. */
+export function sessionCrumb(s: { session_no: number | null; session_date: string }): string {
+  const { weekday, day } = dayChip(s.session_date);
+  const date = `${weekday} ${day}/${s.session_date.slice(5, 7)}`; // allow-number: cắt chuỗi yyyy-mm-dd
+  return s.session_no ? `Buổi ${s.session_no} · ${date}` : date;
+}
+
 /** Chia buổi theo ngày (đủ mọi ngày đã cho, ngày không có buổi là mảng rỗng), xếp theo giờ bắt đầu rồi giờ kết thúc. */
 export function groupByDay(rows: MySession[], days: string[]): Record<string, MySession[]> {
   const out: Record<string, MySession[]> = Object.fromEntries(days.map((d) => [d, []]));

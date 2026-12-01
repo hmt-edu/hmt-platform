@@ -12,6 +12,7 @@ import {
   shortLabel,
   statusTag,
   dayChip,
+  sessionCrumb,
   defaultDay,
   groupByDay,
   inMonth,
@@ -73,6 +74,8 @@ describe('GV-03: khung tuần', () => {
     expect(weekLabel('2026-10-26')).toBe('26/10 – 01/11');
     expect(dayChip('2026-10-18')).toEqual({ weekday: 'CN', day: '18' });
     expect(dayChip('2026-10-12')).toEqual({ weekday: 'T2', day: '12' });
+    expect(sessionCrumb({ session_no: 21, session_date: '2026-12-01' })).toBe('Buổi 21 · T3 01/12');
+    expect(sessionCrumb({ session_no: null, session_date: '2026-12-01' })).toBe('T3 01/12');
   });
   it('chia buổi theo ngày, xếp theo giờ; ngày trống là mảng rỗng; buổi ngoài tuần bị bỏ', () => {
     const days = weekDays('2026-10-12');

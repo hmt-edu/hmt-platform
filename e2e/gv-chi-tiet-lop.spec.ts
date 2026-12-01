@@ -110,8 +110,12 @@ test('GV-11: mở lớp của mình thấy đủ các khối theo canvas với d
   await expect(page.getByRole('link', { name: /Buổi 904 ·/ })).toBeVisible();
   await expect(page.getByRole('link', { name: 'Xem tất cả trong Lịch dạy' })).toHaveAttribute(
     'href',
-    '/gv/lich',
+    `/gv/lich?lop=${myClass}`,
   );
+  // G1: «Phòng» là phòng học của lịch cố định (lớp giả chưa xếp phòng), cơ sở là dòng riêng.
+  const info = page.getByRole('heading', { level: 2, name: 'Thông tin lớp' }).locator('..');
+  await expect(info.getByText('Chưa xếp phòng')).toBeVisible();
+  await expect(info.getByText('Cơ sở', { exact: true })).toBeVisible();
   await expectAccessible(page);
   // Tab Học sinh: dữ liệu giả không xếp học sinh vào lớp (chỉ có dòng điểm danh), nên trống và báo rõ; tab nằm trên địa chỉ.
   await page.getByRole('tab', { name: /^Học sinh/ }).click();
@@ -140,6 +144,44 @@ test('GV-11: mở lớp của mình thấy đủ các khối theo canvas với d
   await expect(page).toHaveURL(/\?tab=yeu-cau$/);
   await expect(page.getByRole('heading', { level: 2, name: 'Yêu cầu của lớp' })).toBeVisible();
   await expectAccessible(page);
+});
+
+test('G2: «Xem tất cả trong Lịch dạy» mở Lịch dạy lọc theo lớp: Danh sách, chip «Lớp: …» bỏ được, giữ khi đổi kiểu xem', async ({
+  page,
+}) => {
+  await loginStaff(page, 'gv.cs5');
+  await expect(page).toHaveURL(/\/gv$/);
+  await page.goto(`/gv/lop/${myClass}`);
+  // Máy chủ nhận p_class_id của lớp (lọc ở DB, vẫn chỉ buổi của mình).
+  const filtered = page.waitForRequest(
+    (r) =>
+      r.url().includes('/rpc/teacher_my_sessions') &&
+      (r.postDataJSON() as { p_class_id?: string } | null)?.p_class_id === myClass,
+  );
+  await page.getByRole('link', { name: 'Xem tất cả trong Lịch dạy' }).click();
+  await filtered;
+  await expect(page).toHaveURL(new RegExp(`/gv/lich\\?lop=${myClass}$`));
+  const views = page.getByRole('group', { name: 'Kiểu xem' });
+  await expect(views.getByRole('button', { name: 'Danh sách' })).toHaveAttribute(
+    'aria-pressed',
+    'true',
+  );
+  await expect(page.getByText(/^Lớp: /)).toBeVisible();
+  // G3: «Lớp học › <tên lớp> › Lịch dạy», bấm tên lớp quay lại đúng lớp.
+  const crumbs = page.getByRole('navigation', { name: 'Đường dẫn' });
+  // Điện thoại chỉ hiện hai mẩu cuối nên mẩu «Lớp học» có trong trang nhưng ẩn: kiểm theo địa chỉ.
+  await expect(crumbs.locator('a[href="/gv/lop"]')).toHaveCount(1);
+  await expect(crumbs.locator(`a[href="/gv/lop/${myClass}"]`)).toBeVisible();
+  await expectAccessible(page);
+  // Đổi kiểu xem: vẫn lọc theo lớp.
+  await views.getByRole('button').first().click();
+  await expect(page).toHaveURL(new RegExp(`lop=${myClass}`));
+  await expect(page.getByText(/^Lớp: /)).toBeVisible();
+  // Bỏ chip: hết lọc, đường dẫn về «Lịch dạy».
+  await page.getByRole('button', { name: 'Bỏ lọc lớp' }).click();
+  await expect(page).toHaveURL(/\/gv\/lich$/);
+  await expect(page.getByText(/^Lớp: /)).toHaveCount(0);
+  await expect(crumbs.locator('a[href="/gv/lop"]')).toHaveCount(0);
 });
 
 test('GV-11: lớp của người khác: báo không có quyền, không lộ dữ liệu', async ({ page }) => {
