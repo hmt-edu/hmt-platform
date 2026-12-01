@@ -9,7 +9,7 @@ import { errorOf, rpc, useDb } from '../../lib/db';
 import { useCrumbTail } from '../../layout/CrumbTail';
 import { CLASS_FILTER, DEBT_PATH } from '../../nav/teacherNav';
 import { vnDayBounds } from '../../lib/vnDay';
-import { Button, ButtonLink } from '../../ui/Button';
+import { Button } from '../../ui/Button';
 import { cn } from '../../ui/cn';
 import { Tag } from '../../ui/Data';
 import { Icon } from '../../ui/icons';
@@ -34,7 +34,7 @@ import { addDays, formatDayHeading, sessionTitle, type MySessionsResult } from '
 import { ScheduleKanban } from './ScheduleKanban';
 import { CHON_NHOM } from './chonNhom';
 import { ScheduleList } from './ScheduleList';
-import { listScopeOf } from './scheduleListLogic';
+import { LIST_SCOPES, listScopeOf } from './scheduleListLogic';
 import { ScheduleLegend, SessionList, TimeGrid } from './ScheduleViews';
 import { GvForbidden } from './GvForbidden';
 import type { ClassOverview } from './classOverviewLogic';
@@ -67,7 +67,7 @@ export function TeacherSchedulePage() {
   const [chosenMode, setMode] = useState<Mode>(() =>
     params.get('kieu') === 'ds' || classId ? 'ds' : 'lich',
   );
-  const [initialScope] = useState(() => listScopeOf(params.get('goc')));
+  const [scope, setScope] = useState(() => listScopeOf(params.get('goc')));
   const [chosen, setCalendar] = useState<CalendarView | null>(null);
   const [month, setMonth] = useState(() => monthStartOf(todayKey));
   const narrow = useMedia(NARROW_TABLE);
@@ -158,7 +158,6 @@ export function TeacherSchedulePage() {
     <div className="flex flex-col gap-2">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <h1 className="text-h2">Lịch dạy</h1>
-        <ButtonLink to={DEBT_PATH}>Việc còn nợ</ButtonLink>
       </div>
       {classChip && <div className="flex flex-wrap gap-1">{classChip}</div>}
       <div className="flex flex-wrap items-center gap-2">
@@ -217,6 +216,23 @@ export function TeacherSchedulePage() {
             )}
           </>
         )}
+        {/* Góc nhìn (GV2-03): chọn góc nhìn nào ngoài «Tuần này» thì chuyển sang Danh sách. */}
+        <div role="group" aria-label="Góc nhìn" className="flex flex-wrap items-center gap-1">
+          <span className="text-caption font-semibold text-fg-muted">Góc nhìn:</span>
+          {LIST_SCOPES.map((item) => (
+            <Button
+              key={item.value}
+              className={CHON_NHOM}
+              aria-pressed={mode === 'ds' && scope === item.value}
+              onClick={() => {
+                setScope(item.value);
+                setMode('ds');
+              }}
+            >
+              {item.label}
+            </Button>
+          ))}
+        </div>
         {!monthly && narrow ? (
           // Khung GV2-03_dt_lich_tuan: một hàng «Hôm nay», khoảng ngày ở giữa, hai mũi tên.
           <div className="flex w-full items-center gap-2 *:min-h-target">
@@ -375,7 +391,7 @@ export function TeacherSchedulePage() {
           weekStart={monday}
           todayKey={todayKey}
           narrow={narrow}
-          initialScope={initialScope}
+          scope={scope}
           classId={classId}
         />
       </div>
