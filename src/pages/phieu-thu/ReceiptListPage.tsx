@@ -160,6 +160,7 @@ export function ReceiptListPage({ waitingAccounting = false }: { waitingAccounti
         onViewChange={setView}
         rows={rows}
         rowKey={(r) => r.id}
+        onRowClick={(r) => openFrom(`/crm/phieu-thu/${r.id}`)}
         rowLabel={(r) => `${r.code} ${r.parent_name}`}
         loading={activeQuery.isPending || activeQuery.isPlaceholderData}
         error={errorText}

@@ -428,7 +428,8 @@ export function Chatter({
       aria-disabled={disabled || undefined}
       inert={disabled}
       className={cn(
-        'flex flex-col rounded-box border border-border bg-surface',
+        // Trong cột phải của khuôn Chi tiết (đã có chiều cao): khung kéo hết cột, chỉ dòng thời gian cuộn. Nơi khác: cao theo nội dung.
+        'flex min-h-0 flex-1 flex-col rounded-box border border-border bg-surface',
         disabled && 'opacity-50',
       )}
     >
@@ -462,7 +463,14 @@ export function Chatter({
           ))}
         </div>
       </div>
-      <div className="border-t border-border pb-2">
+      {/* Vùng cuộn: tabIndex để cuộn được bằng bàn phím (axe scrollable-region-focusable). */}
+      <div
+        role="region"
+        aria-label="Các mục dòng thời gian"
+        tabIndex={0}
+        data-chatter-timeline
+        className="focus-ring min-h-0 flex-1 overflow-y-auto border-t border-border pb-2"
+      >
         {status === 'loading' && <Spinner label="Đang tải trao đổi…" />}
         {status === 'error' && (
           <StateView

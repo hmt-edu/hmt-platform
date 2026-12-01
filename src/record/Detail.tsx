@@ -384,7 +384,9 @@ export function RecordDetail({
         </div>
       </header>
 
-      <div className="flex flex-col gap-3.5 xl:flex-row xl:items-start">
+      {/* Máy tính: hai cột cao bằng nhau (anh 22:42, B4): cột phải lấy chiều cao cột trái, nội dung cột phải đặt tuyệt đối nên không
+          kéo dài hàng; Ghi chú & hoạt động tự cuộn bên trong. Tối thiểu 36rem để ô ghi chú và bộ lọc luôn đủ chỗ khi cột trái ngắn. */}
+      <div className="flex flex-col gap-3.5 xl:flex-row xl:items-stretch">
         <div className="flex min-w-0 flex-1 flex-col gap-3.5">
           {stage && (
             <div className="rounded-box border border-border bg-surface p-2">
@@ -427,8 +429,13 @@ export function RecordDetail({
             {children}
           </article>
         </div>
-        <aside aria-label={asideLabel} className="w-full shrink-0 xl:w-[380px]">
-          {aside}
+        <aside
+          aria-label={asideLabel}
+          className="w-full shrink-0 xl:relative xl:min-h-[36rem] xl:w-[380px]"
+        >
+          <div data-aside-body className="flex flex-col xl:absolute xl:inset-0 xl:overflow-y-auto">
+            {aside}
+          </div>
         </aside>
       </div>
     </div>
