@@ -20,6 +20,8 @@ export type MySession = {
   pending_reason: string | null;
   /** Hàm máy chủ (migration 109) trả thêm; có thể vắng ở bản cũ. */
   room_name?: string | null;
+  /** Tên lớp ngắn do trang gắn thêm (Trang chủ ghép từ app.teacher_my_classes, như Danh sách lớp); có thì thay môn + mã lớp. */
+  class_name?: string | null;
   session_type_name?: string | null;
   /** Nhãn buổi do máy chủ tính (app.session_labels, cùng hàm với CRM); `text` đã là tiếng Việt. */
   labels?: MySessionLabel[];
@@ -74,9 +76,16 @@ export function addDays(dateKey: string, days: number): string {
   return at.toISOString().slice(0, 10);
 }
 
-/** Tên buổi: môn, mã lớp, số buổi. (Trình độ, loại lớp, tên loại buổi sẽ thêm khi hàm máy chủ trả; migration 109 của Code 2.) */
+/**
+ * Tên buổi: môn, mã lớp, số buổi. Có tên lớp ngắn (`class_name`, Trang chủ) thì «Toán · Khối 9 · Buổi 20», mã lớp ghi riêng
+ * chữ nhỏ (khung GV2-04, A1). (Trình độ, loại lớp sẽ thêm khi hàm máy chủ trả.)
+ */
 export function sessionTitle(s: MySession): string {
-  return [s.subject_name, s.class_code, s.session_no ? `Buổi ${s.session_no}` : null]
+  return [
+    s.class_name || s.subject_name,
+    s.class_name ? null : s.class_code,
+    s.session_no ? `Buổi ${s.session_no}` : null,
+  ]
     .filter(Boolean)
     .join(' · ');
 }

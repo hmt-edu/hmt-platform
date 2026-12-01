@@ -9,7 +9,9 @@ import {
   slotPreview,
   slotSummary,
   stateTag,
+  withClassNames,
 } from './classesLogic';
+import { sessionTitle } from './todayLogic';
 
 describe('GV2-05: danh sách lớp', () => {
   it('lịch cố định mỗi khung giờ một dòng', () => {
@@ -103,5 +105,47 @@ describe('UX LH-1: lịch cố định gom thứ cùng giờ', () => {
     };
     expect(slotPreview(c)).toEqual(['T2 08:00–09:00', 'T3 10:00–11:00', '+2 khung giờ khác']);
     expect(slotPreview({ slots: [] })).toEqual([]);
+  });
+});
+
+describe('GV2-04 A1: Trang chủ ghi tên lớp ngắn', () => {
+  const session = {
+    session_id: 's',
+    class_id: 'c1',
+    class_code: 'CS4-2627-TOAN-K09-NC-A-001',
+    subject_name: 'Toán',
+    session_no: 20,
+    session_date: '2026-11-30',
+    start_time: '18:00:00',
+    end_time: '19:30:00',
+    type_code: 'CHINH',
+    status_code: 'DA_CHOT',
+    my_role: 'GIAO_VIEN' as const,
+    has_content: false,
+    deadline_at: '2026-12-01T05:00:00+07:00',
+    pending_reason: null,
+  };
+  const classes = [
+    {
+      class_id: 'c1',
+      class_code: 'CS4-2627-TOAN-K09-NC-A-001',
+      subject_name: 'Toán',
+      grade_name: 'Khối 9',
+    },
+  ];
+
+  it('lớp có trong danh sách: tên «môn · khối · Buổi n», không còn mã lớp trong tên', () => {
+    const [named] = withClassNames([session], classes);
+    expect(named?.class_name).toBe('Toán · Khối 9');
+    expect(named && sessionTitle(named)).toBe('Toán · Khối 9 · Buổi 20');
+  });
+
+  it('lớp không có trong danh sách hoặc chưa tải: giữ tên cũ có mã lớp', () => {
+    expect(
+      withClassNames([{ ...session, class_id: 'khac' }], classes)[0]?.class_name,
+    ).toBeUndefined();
+    expect(sessionTitle(withClassNames([session], undefined)[0] ?? session)).toBe(
+      'Toán · CS4-2627-TOAN-K09-NC-A-001 · Buổi 20',
+    );
   });
 });
