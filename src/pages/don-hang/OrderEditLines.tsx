@@ -175,6 +175,8 @@ export function OrderEditLines({
   onPickClass,
 }: Props) {
   const live = lines.filter((l) => !draft.lines[l.line_no]?.removed);
+  // Dòng mới thêm cũng tính là còn dòng: thêm sản phẩm khác rồi thì bỏ được dòng cũ duy nhất (đổi sản phẩm).
+  const onlyLine = live.length + draft.added.length <= 1;
   const dim = stale ? 'opacity-50' : '';
   return (
     <div className="flex flex-col gap-2">
@@ -336,8 +338,8 @@ export function OrderEditLines({
                       </Button>
                     ) : (
                       <Button
-                        disabled={live.length <= 1}
-                        title={live.length <= 1 ? 'Đơn cần ít nhất một dòng' : undefined}
+                        disabled={onlyLine}
+                        title={onlyLine ? 'Đơn cần ít nhất một dòng' : undefined}
                         onClick={() => onChange(l.line_no, { removed: true })}
                       >
                         Bỏ dòng

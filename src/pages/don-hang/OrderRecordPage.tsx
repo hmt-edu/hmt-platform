@@ -84,7 +84,7 @@ import { suggestedReceiptAmount } from '../phieu-thu/suggestedAmount';
 import { ChooseClassDialog, type ChooseClassTarget } from '../ghi-danh/ChooseClassDialog';
 import { orderEnrollmentSmartItem, useOrderEnrollments } from '../ghi-danh/orderEnrollments';
 import { setOrderLineClass, useOrderLineClasses } from '../ghi-danh/useEnrollmentData';
-import { mergeLineClasses, type PendingClass } from './pendingClasses';
+import { mergeLineClasses, type PendingClass, renumberPending } from './pendingClasses';
 import { useOrderPayment, useReceiptPage } from '../phieu-thu/useReceiptData';
 import { termLabel } from '../dieu-khoan/termLogic';
 import { FromLink } from '../../layout/FromLink';
@@ -172,6 +172,7 @@ function OrderView({ record }: { record: OrderRecord }) {
   const [editing, setEditing] = useState(false);
   const [saving, setSaving] = useState(false);
   const [editError, setEditError] = useState<string | null>(null);
+  const [classSaveError, setClassSaveError] = useState<string | null>(null);
   const [draft, setDraft] = useState<OrderDraft | null>(null);
   const [confirmUnedited, setConfirmUnedited] = useState(false);
   const editOptions = useOrderEditOptions(editing);
@@ -303,6 +304,7 @@ function OrderView({ record }: { record: OrderRecord }) {
 
   function startEdit() {
     setEditError(null);
+    setClassSaveError(null);
     // Dải đỏ «Chưa trình được» là lỗi của lần trình trước; sửa đơn là để khắc phục nó nên bỏ dải khi bắt đầu sửa (T2-04).
     setSubmitError(null);
     setDraft(draftOf(record, initialTermId, fixedPolicyIds));
@@ -380,6 +382,7 @@ function OrderView({ record }: { record: OrderRecord }) {
     if (!draft || saving || draftInvalid) return;
     setSaving(true);
     setEditError(null);
+    let linesSaved = false;
     try {
       const edits = buildEdits(record.lines, draft, fixedPolicyIds);
       const termChanged = draft.termId !== initialTermId && draft.termId !== '';
@@ -389,9 +392,18 @@ function OrderView({ record }: { record: OrderRecord }) {
       }
       if (edits.length > 0 || termChanged) {
         await editOrder(supabase, record.id, edits, termChanged ? draft.termId : null);
+        linesSaved = true;
       }
       // Lớp, ngày vào lớp của từng dòng (BH-08) lưu cùng lúc bấm Lưu đơn, sau khi dòng đơn đã lưu.
-      for (const [lineNo, pick] of Object.entries(pendingClasses)) {
+      const removed = new Set(
+        edits.flatMap((e) => ('line_no' in e && e.remove ? [e.line_no] : [])),
+      );
+      const picks = renumberPending(
+        pendingClasses,
+        record.lines.map((l) => l.line_no),
+        removed,
+      );
+      for (const [lineNo, pick] of Object.entries(picks)) {
         await setOrderLineClass(supabase, record.id, Number(lineNo), pick.classId, pick.date);
       }
       setPendingClasses({});
@@ -404,7 +416,18 @@ function OrderView({ record }: { record: OrderRecord }) {
       toast({ title: 'Đã lưu đơn.' });
     } catch (e) {
       // Lỗi nghiệp vụ (HMT_*) hiện thẳng câu tiếng Việt của máy chủ, giữ nguyên bản đang sửa.
-      setEditError(errorOf(e).message);
+      if (!linesSaved) {
+        setEditError(errorOf(e).message);
+        return;
+      }
+      // Dòng đơn đã lưu, chỉ lớp lỗi: không giữ bản đang sửa, vì bấm Lưu lần nữa sẽ gửi lại các sửa dòng đã áp (thêm trùng, bỏ nhầm dòng).
+      setClassSaveError(errorOf(e).message);
+      setPendingClasses({});
+      void lineClassQuery.refetch();
+      await refresh();
+      setSubmitError(null);
+      setEditing(false);
+      setDraft(null);
     } finally {
       setSaving(false);
     }
@@ -917,6 +940,11 @@ function OrderView({ record }: { record: OrderRecord }) {
           {record.status_code === 'DA_DUYET' && (
             <Notice>
               Đơn đã duyệt và khoá: sửa sau này đi qua xếp lớp, chuyển lớp trên ghi danh.
+            </Notice>
+          )}
+          {classSaveError && (
+            <Notice tone="danger" title="Đã lưu dòng đơn, chưa lưu được lớp">
+              {classSaveError} Xem lại cột Mã lớp, bấm Sửa đơn để chọn lại.
             </Notice>
           )}
           {submitError && (
