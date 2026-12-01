@@ -3,4 +3,4 @@
  * hành động (khung GV2-01, GV2-03). Dùng cùng `variant="secondary"` và `aria-pressed`.
  */
 export const CHON_NHOM =
-  'aria-pressed:border-brand-600 aria-pressed:bg-brand-100 aria-pressed:font-semibold aria-pressed:text-brand-800 aria-pressed:hover:bg-brand-100';
+  'aria-pressed:border-border-selected aria-pressed:bg-selected aria-pressed:font-semibold aria-pressed:text-on-selected aria-pressed:hover:bg-selected';

@@ -1,5 +1,5 @@
 // Nút CHỌN của cổng giáo viên (mức 1–5, trạng thái BTVN, cách chấm, em đang chấm): B-30-81, NX-7 và RO-1.
-// Đang chọn = lớp CHON_NHOM chung với Code A (nền cam nhạt, viền cam), KHÔNG tô cam đặc như nút hành động chính.
+// Đang chọn = lớp CHON_NHOM chung với Code A (token nền chọn, viền chọn), KHÔNG tô cam đặc như nút hành động chính.
 // Khác ui/Button: khi khoá (buổi chỉ xem) vẫn giữ dấu «đang chọn», để thấy mức đã chấm. Không dùng cho nút hành động.
 import type { ButtonHTMLAttributes, ReactNode } from 'react';
 import { cn } from '../../ui/cn';

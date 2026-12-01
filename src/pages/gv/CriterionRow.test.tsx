@@ -57,7 +57,7 @@ describe('CriterionRow một hàng như canvas GV2-01_ngan_keo (B-30-81, NX-1)',
     const other = within(group).getByRole<HTMLButtonElement>('button', { name: 'Mức 2' });
     expect(chosen.disabled).toBe(true);
     expect(chosen.getAttribute('aria-pressed')).toBe('true');
-    expect(chosen.className).toContain('aria-pressed:bg-brand-100');
+    expect(chosen.className).toContain('aria-pressed:bg-selected');
     expect(other.getAttribute('aria-pressed')).toBe('false');
     expect(screen.queryByRole('button', { name: 'Bỏ chọn' })).toBeNull();
   });
@@ -80,7 +80,7 @@ describe('ChoiceButton (NX-7, RO-1)', () => {
     );
     const button = screen.getByRole('button', { name: 'Đã chấm' });
     expect(button.getAttribute('aria-pressed')).toBe('true');
-    expect(button.className).toContain('aria-pressed:bg-brand-100');
+    expect(button.className).toContain('aria-pressed:bg-selected');
     expect(button.className).not.toContain('bg-action');
   });
 });
