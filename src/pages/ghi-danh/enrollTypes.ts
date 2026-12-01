@@ -17,6 +17,9 @@ export type EnrollmentRow = {
   remaining_hours: number;
   status_code: string;
   status_name: string;
+  /** Cờ «Lệch lịch» (mig 784): dòng xếp lớp đang mở chưa vào buổi nào và ngày vào lớp không còn buổi. */
+  schedule_off?: boolean;
+  schedule_off_reason?: string | null;
 };
 export type EnrollmentPage = { total: number; rows: EnrollmentRow[] };
 

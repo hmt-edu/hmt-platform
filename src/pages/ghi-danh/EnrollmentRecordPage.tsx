@@ -18,9 +18,15 @@ import { Alert, Spinner, StateView } from '../../ui/Feedback';
 import type { StageStep } from '../../ui/Stage';
 import { AdjustHoursDialog } from './AdjustHoursDialog';
 import { AssignClassDialog } from './AssignClassDialog';
+import { ScheduleOffNotice } from './ScheduleOffNotice';
 import { statusTone } from './enrollConfig';
 import { enrollmentNotice } from './enrollLogic';
-import { useEnrollmentLedger, useEnrollmentRecord, useSameClassPeers } from './useEnrollmentData';
+import {
+  useEnrollmentLedger,
+  useEnrollmentOff,
+  useEnrollmentRecord,
+  useSameClassPeers,
+} from './useEnrollmentData';
 import { FromLink } from '../../layout/FromLink';
 
 const END_REASON: Record<string, string> = {
@@ -55,6 +61,7 @@ export function EnrollmentRecordPage() {
   const [assigning, setAssigning] = useState(false);
   const [adjusting, setAdjusting] = useState(false);
   useCrumbTail(query.data ? query.data.enrollment.code : null);
+  const off = useEnrollmentOff(id, query.data?.enrollment.student_id);
 
   if (query.isPending) return <Spinner />;
   if (query.isError) {
@@ -194,6 +201,14 @@ export function EnrollmentRecordPage() {
             </p>
           </div>
 
+          {off.data && (
+            <ScheduleOffNotice
+              enrollmentId={e.id}
+              startDate={classes.find((c) => c.end_date === null)?.start_date ?? null}
+              reason={off.data.reason}
+              canEdit={access.can('ENROLLMENT', 'SUA')}
+            />
+          )}
           {notice && (
             <Alert tone={notice.tone} title={notice.title}>
               {notice.text}

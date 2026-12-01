@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import {
   dateKey,
   enrollmentNotice,
+  scheduleOffReasonText,
   deliveryMismatchWarning,
   defaultStart,
   disabledReason,
@@ -12,7 +13,12 @@ import {
   weekdayLabel,
   parseHours,
 } from './enrollLogic';
-import { EMPTY_ENROLL_STATE, buildEnrollFilters, initialEnrollState } from './enrollFilters';
+import {
+  EMPTY_ENROLL_STATE,
+  OFF_QUICK_VALUE,
+  buildEnrollFilters,
+  initialEnrollState,
+} from './enrollFilters';
 import type { MatchingClass } from './enrollTypes';
 
 const cls: MatchingClass = {
@@ -176,5 +182,19 @@ describe('đường dẫn Hàng chờ xếp lớp cũ (A-27-17)', () => {
       status: ['CHO_XEP_LOP'],
     });
     expect(initialEnrollState(null)).toBe(EMPTY_ENROLL_STATE);
+  });
+});
+
+describe('«Lệch lịch» (D2b)', () => {
+  it('chip nhanh «Lệch lịch» gửi schedule_off = true; không bật thì không gửi', () => {
+    expect(
+      buildEnrollFilters({ ...EMPTY_ENROLL_STATE, quick: { off: [OFF_QUICK_VALUE] } }, []),
+    ).toEqual({ schedule_off: true });
+    expect(buildEnrollFilters(EMPTY_ENROLL_STATE, [])).toEqual({});
+  });
+  it('lý do lệch đọc được; lý do lạ hoặc trống rơi về câu chung', () => {
+    expect(scheduleOffReasonText('HUY_BUOI')).toContain('huỷ');
+    expect(scheduleOffReasonText(null)).toBe('lịch lớp đã đổi');
+    expect(scheduleOffReasonText('KHAC')).toBe('lịch lớp đã đổi');
   });
 });

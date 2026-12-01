@@ -189,3 +189,63 @@ export function useEnrollmentGroupCounts(filters: EnrollFilters, fields: string[
       }),
   });
 }
+
+/** Số ghi danh đang lệch lịch (chip «Lệch lịch» kèm số): một lần gọi lấy tổng, không tải dòng. Lỗi thì chip không có số. */
+export function useEnrollmentOffCount() {
+  const supabase = useDb();
+  return useQuery({
+    queryKey: ['enrollment-list', 'off-count'],
+    retry: false,
+    queryFn: () =>
+      rpc<EnrollmentPage>(supabase, 'enrollment_list', {
+        p_filters: { schedule_off: true },
+        p_limit: 1,
+        p_offset: 0,
+      }),
+    select: (page) => page.total,
+  });
+}
+
+/** Tình trạng «Lệch lịch» của MỘT ghi danh: đọc các ghi danh của cùng học sinh (ít dòng) rồi lấy đúng dòng của nó. */
+export function useEnrollmentOff(id: string | undefined, studentId: string | undefined) {
+  const supabase = useDb();
+  return useQuery({
+    queryKey: ['enrollment-list', 'off', id],
+    enabled: id !== undefined && studentId !== undefined,
+    retry: false,
+    queryFn: () =>
+      rpc<EnrollmentPage>(supabase, 'enrollment_list', {
+        p_filters: { student_id: studentId },
+        p_offset: 0,
+      }),
+    select: (page) => {
+      const row = page.rows.find((r) => r.id === id);
+      return row?.schedule_off ? { reason: row.schedule_off_reason ?? null } : null;
+    },
+  });
+}
+
+/** Chọn lại buổi vào lớp: đổi ngày vào lớp sang buổi vận hành chọn (app.reselect_enrollment_start). Luật do máy chủ quyết. */
+export function useReselectStart(enrollmentId: string) {
+  const supabase = useDb();
+  const refresh = useRefreshEnrollments();
+  return useMutation({
+    mutationFn: (start: string) =>
+      rpc<void>(supabase, 'reselect_enrollment_start', {
+        p_enrollment_id: enrollmentId,
+        p_start: start,
+      }),
+    onSuccess: () => refresh(),
+  });
+}
+
+/** Giữ ngày vào lớp, đã báo phụ huynh; ghi chú bắt buộc (app.confirm_schedule_off). */
+export function useConfirmScheduleOff(enrollmentId: string) {
+  const supabase = useDb();
+  const refresh = useRefreshEnrollments();
+  return useMutation({
+    mutationFn: (note: string) =>
+      rpc<void>(supabase, 'confirm_schedule_off', { p_enrollment_id: enrollmentId, p_note: note }),
+    onSuccess: () => refresh(),
+  });
+}
