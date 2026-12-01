@@ -219,7 +219,8 @@ select pg_temp.dosql(format($$insert into app.session_attendance (session_id, cl
 select pg_temp.dosql(format($$update app.class_session set status_code = 'HUY_KHONG_PHI' where id = %L$$, pg_temp.sess('q', pg_temp.mon())));
 select is(pg_temp.sf('d3'), '-/-', 'Em đã có điểm danh ở lớp thì không đặt cờ');
 -- Lớp không còn buổi nào: không đặt cờ.
-select pg_temp.dosql(format($$delete from app.session_attendance where enrollment_id = %L$$, pg_temp.enr_id('d3')));
+-- Bảng điểm danh chặn xoá cứng: bỏ tác dụng của hàng điểm danh bằng is_active = false (cờ chỉ tính hàng đang hoạt động).
+select pg_temp.dosql(format($$update app.session_attendance set is_active = false where enrollment_id = %L$$, pg_temp.enr_id('d3')));
 select pg_temp.dosql(format($$update app.class_session set status_code = 'HUY_KHONG_PHI' where class_id = %L$$, pg_temp.c('q')));
 select is(pg_temp.sf('d3'), '-/-', 'Lớp chưa có buổi hiệu lực nào thì không đặt cờ');
 select pg_temp.dosql(format($$update app.class_session set status_code = 'NHAP' where class_id = %L and session_date <> %L$$, pg_temp.c('q'), pg_temp.mon()));
