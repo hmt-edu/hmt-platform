@@ -199,7 +199,16 @@ select is(pg_temp.err($$select app.student_test_group_counts('{}', array['grade'
 -- ================= Phạm vi quyền không đổi =================
 select pg_temp.claims(pg_temp.uid('sales5'), 'aal1');
 select is(pg_temp.n(jsonb_build_object('grade', array[pg_temp.cat('GRADE', 1), pg_temp.cat('GRADE', 2)])), 1, 'Sales CS5 lọc khối: chỉ phiếu CS5');
-select is(pg_temp.n(jsonb_build_object('created_branch_id', pg_temp.bid('CS5'))), 1, 'Sales CS5 lọc cơ sở tạo CS5: chỉ phiếu D của CS5, không thấy B của CS1');
+select is(pg_temp.n(jsonb_build_object('created_branch_id', pg_temp.bid('CS5'))), 1, 'Sales CS5 lọc cơ sở tạo CS5: đúng 1 dòng');
+-- So ID, không chỉ số đếm (Chat 17:32): dòng trả về là D (CS5 của sales5), không phải B (cơ hội CS1, tạo ở CS5).
+select is((select array_agg((r ->> 'id')::uuid) from jsonb_array_elements(app.list_student_tests(jsonb_build_object('created_branch_id', pg_temp.bid('CS5'))) -> 'rows') r),
+          array[pg_temp.tid('0907730004')], 'Sales CS5 lọc cơ sở tạo CS5: dòng trả về là phiếu D');
+select is((select count(*)::int from jsonb_array_elements(app.list_student_tests(jsonb_build_object('created_branch_id', pg_temp.bid('CS5'))) -> 'rows') r
+            where (r ->> 'id')::uuid = pg_temp.tid('0907730002')), 0, 'Sales CS5 không thấy phiếu B của CS1');
+select is((select count(*)::int from jsonb_array_elements(app.list_student_tests('{"opp_stage": ["L5"]}') -> 'rows') r where r ->> 'branch_code' <> 'CS5'),
+          0, 'Sales CS5: mọi dòng đều thuộc cơ sở CS5 (khoá mới không mở rộng phạm vi)');
+select is((select count(*)::int from jsonb_array_elements(app.student_test_board(jsonb_build_object('created_branch_id', pg_temp.bid('CS5')))) c,
+                  jsonb_array_elements(c -> 'rows') r where (r ->> 'id')::uuid = pg_temp.tid('0907730002')), 0, 'Kanban Sales CS5 không có phiếu B');
 select is(pg_temp.gt('creator'), 1, 'Nhóm trong phạm vi cơ sở');
 select pg_temp.claims(pg_temp.uid('hs'), 'aal1');
 select is(pg_temp.err($$select app.list_student_tests('{"grade": ["X"]}')$$), 'HMT_KHONG_CO_QUYEN', 'Học sinh không xem được danh sách');
@@ -216,6 +225,39 @@ select is(app.export_student_tests(jsonb_build_object('created_branch_id', pg_te
 select is(app.export_student_tests('{}') - 'rows', '{"total": 3, "exported": 3, "truncated": false}'::jsonb, 'Xuất: tổng và số dòng như cũ');
 select pg_temp.claims(pg_temp.uid('admin'), 'aal2');
 select is((app.export_student_tests('{"opp_stage": ["L5"]}') ->> 'total')::int >= 4, true, 'Admin xuất toàn hệ thống theo khoá mới');
+
+-- ================= Hiệu năng (Ra soát 17:23): dữ liệu giả lớn, đo thời gian, in vào log CI =================
+-- Nhân phiếu A thành 20.000 phiếu giả của CS1 (ba trạng thái, giờ test rải 90 ngày, 50 tên đề) rồi đo các hàm với vai Trưởng cơ sở CS1.
+reset role;
+insert into app.student_test (code, opportunity_id, student_id, prospect_student_id, branch_id, test_branch_id, created_branch_id,
+                              subject_code, grade_code, mode_code, level_code, exam_name, scheduled_at, owner_id, created_by, status_code)
+select 'PKT773' || lpad(g::text, 6, '0'), a.opportunity_id, a.student_id, a.prospect_student_id, a.branch_id, a.test_branch_id,
+       a.created_branch_id, a.subject_code, a.grade_code, a.mode_code, a.level_code, 'Đề giả ' || (g % 50),
+       now() + ((g % 90) - 45) * interval '1 day', a.owner_id, a.created_by, (array['DRAFT', 'TESTING', 'COMPLETED'])[1 + g % 3]
+  from app.student_test a, generate_series(1, 20000) g -- allow-number: cỡ dữ liệu giả để đo
+ where a.id = pg_temp.tid('0907730001');
+analyze app.student_test;
+create function pg_temp.ms(p_sql text) returns numeric language plpgsql as $$
+declare t0 timestamptz := clock_timestamp();
+begin
+  execute p_sql;
+  return round(extract(epoch from clock_timestamp() - t0)::numeric * 1000, 1); -- allow-number: giây sang mili giây
+end $$;
+grant execute on function pg_temp.ms(text) to public;
+set local role authenticated;
+select pg_temp.claims(pg_temp.uid('bm1'), 'aal2');
+select is(pg_temp.n('{}'), 20003, 'Dữ liệu giả lớn: Trưởng cơ sở CS1 thấy 20.003 phiếu');
+create temp table tm as
+  select 'list trang đầu' as fn, pg_temp.ms($$select app.list_student_tests('{}')$$) as ms
+  union all select 'list tìm chữ', pg_temp.ms($$select app.list_student_tests('{"q": "em loc"}')$$)
+  union all select 'list lọc khoá mới', pg_temp.ms($$select app.list_student_tests('{"exam_q": "de gia 7", "opp_stage": ["L5"]}')$$)
+  union all select 'list trang 50', pg_temp.ms($$select app.list_student_tests('{}', 'time_desc', 50, 2450)$$)
+  union all select 'kanban', pg_temp.ms($$select app.student_test_board('{}')$$)
+  union all select 'nhóm trạng thái', pg_temp.ms($$select app.student_test_group_counts('{}', array['status'])$$)
+  union all select 'nhóm tuần test + đề', pg_temp.ms($$select app.student_test_group_counts('{}', array['test_week', 'exam'])$$)
+  union all select 'nhóm Stage cơ hội', pg_temp.ms($$select app.student_test_group_counts('{}', array['opp_stage'])$$);
+select diag('Hiệu năng mig 773 (20.003 phiếu CS1, Trưởng cơ sở): ' || string_agg(fn || ' ' || ms || ' ms', ' · ')) from tm;
+select ok((select max(ms) from tm) < 3000, 'Mỗi hàm Phiếu Test dưới 3 giây trên 20.003 phiếu'); -- allow-number: ngưỡng đo trên máy CI
 
 select * from finish();
 rollback;
