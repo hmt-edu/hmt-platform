@@ -161,6 +161,14 @@ describe('buildTestFilters: khoá lọc mig 773', () => {
     expect(f.created_to).toBe('2026-10-31T17:00:00.000Z');
     expect(f.from).toBeUndefined();
   });
+  it('kiểu Lịch: cửa sổ Lịch cho giờ test, mốc nhanh của Ngày tạo vẫn giữ (Ra soát 19:49)', () => {
+    const window = { from: new Date('2026-10-12T00:00:00Z'), to: new Date('2026-10-19T00:00:00Z') };
+    const f = buildTestFilters(state({ datePreset: 'week', dateField: 'created' }), NOW, window);
+    expect(f.from).toBe('2026-10-12T00:00:00.000Z');
+    expect(f.to).toBe('2026-10-19T00:00:00.000Z');
+    expect(new Date(String(f.created_from)).getTime()).toBeLessThan(NOW.getTime());
+    expect(new Date(String(f.created_to)).getTime()).toBeGreaterThan(NOW.getTime());
+  });
   it('mốc nhanh áp vào Ngày tạo khi chọn trường ngày «Ngày tạo»', () => {
     const f = buildTestFilters(state({ datePreset: 'week', dateField: 'created' }), NOW);
     expect(f.from).toBeUndefined();

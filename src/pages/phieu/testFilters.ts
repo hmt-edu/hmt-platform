@@ -127,15 +127,13 @@ export function buildTestFilters(
   } else if (status.length > 0) {
     filters.status = status;
   }
-  if (window) {
-    range = narrow(range, window);
-  } else {
-    // Mốc nhanh áp vào trường ngày đang chọn: Ngày giờ test (mặc định) hoặc Ngày tạo.
-    const preset = datePresetInstants(state.datePreset, today);
-    const span = preset && { from: preset.from, to: new Date(preset.to.getTime() + 1) };
-    if (span && state.dateField === 'created') created = narrow(created, span);
-    else if (span) range = narrow(range, span);
-  }
+  // Mốc nhanh áp vào trường ngày đang chọn: Ngày giờ test (mặc định) hoặc Ngày tạo. Kiểu Lịch thay mốc giờ test bằng cửa sổ
+  // của Lịch, nhưng mốc nhanh của Ngày tạo vẫn giữ (Ra soát 19:49).
+  const preset = datePresetInstants(state.datePreset, today);
+  const span = preset && { from: preset.from, to: new Date(preset.to.getTime() + 1) };
+  if (span && state.dateField === 'created') created = narrow(created, span);
+  if (window) range = narrow(range, window);
+  else if (span && state.dateField !== 'created') range = narrow(range, span);
   if (range.from) filters.from = range.from.toISOString();
   if (range.to) filters.to = range.to.toISOString();
   if (created.from) filters.created_from = created.from.toISOString();
