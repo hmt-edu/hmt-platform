@@ -20,7 +20,8 @@ Deno.serve(async (req) => {
     const files = Array.isArray(body.files) ? (body.files as Record<string, unknown>[]) : [];
     const result = await uploadFiles(deps, owner, {
       kind: String(body.kind ?? ''),
-      assignmentId: String(body.assignmentId ?? ''),
+      assignmentId: typeof body.assignmentId === 'string' && body.assignmentId ? body.assignmentId : null,
+      testId: typeof body.testId === 'string' && body.testId ? body.testId : null,
       studentId: typeof body.studentId === 'string' ? body.studentId : null,
       files: files.map((f) => ({
         mimeType: String(f.mimeType ?? ''),

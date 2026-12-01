@@ -45,8 +45,8 @@ export function buildFileDeps(authorization: string): { deps: FileDeps; callerId
 
   const deps: FileDeps = {
     store,
-    async authorizeUpload(kind, assignmentId, studentId) {
-      const { data, error } = await asCaller.rpc('file_authorize_upload', { p_kind: kind, p_assignment_id: assignmentId, p_student_id: studentId });
+    async authorizeUpload(kind, assignmentId, studentId, testId) {
+      const { data, error } = await asCaller.rpc('file_authorize_upload', { p_kind: kind, p_assignment_id: assignmentId, p_student_id: studentId, p_test_id: testId ?? null });
       if (error) throw rpcError(error);
       return data as UploadAuth;
     },
@@ -61,8 +61,10 @@ export function buildFileDeps(authorization: string): { deps: FileDeps; callerId
       if (error) throw new FlowError('HMT_LOI', 'Chưa ghi được sổ tệp, thử lại.', 500); // allow-number: mã HTTP
       return 'OK';
     },
-    async supersedePending(assignmentId, studentId, sha256) {
-      let q = admin.from('stored_file').update({ status: 'DA_XOA', cleaned_at: new Date().toISOString() }).eq('assignment_id', assignmentId).eq('sha256', sha256).eq('status', 'CHO_TAI');
+    async supersedePending(assignmentId, studentId, sha256, testId) {
+      let q = admin.from('stored_file').update({ status: 'DA_XOA', cleaned_at: new Date().toISOString() }).eq('sha256', sha256).eq('status', 'CHO_TAI');
+      // Ảnh phiếu kiểm tra khoá theo phiếu; bài nộp và tệp đính kèm khoá theo bài giao (và học sinh).
+      q = testId ? q.eq('student_test_id', testId) : q.eq('assignment_id', assignmentId as string);
       q = studentId ? q.eq('student_id', studentId) : q.is('student_id', null);
       const { data, error } = await q.select('id');
       if (error) throw new FlowError('HMT_LOI', 'Chưa ghi được sổ tệp, thử lại.', 500); // allow-number: mã HTTP
@@ -70,6 +72,11 @@ export function buildFileDeps(authorization: string): { deps: FileDeps; callerId
     },
     async findReady(assignmentId, studentId, sha256) {
       const { data, error } = await admin.from('stored_file').select('id').eq('assignment_id', assignmentId).eq('student_id', studentId).eq('sha256', sha256).eq('kind', 'BAI_NOP').eq('status', 'DANG_DUNG').limit(1).maybeSingle();
+      if (error) throw new FlowError('HMT_LOI', 'Chưa đọc được sổ tệp, thử lại.', 500); // allow-number: mã HTTP
+      return (data?.id as string | undefined) ?? null;
+    },
+    async findReadyTest(testId, sha256) {
+      const { data, error } = await admin.from('stored_file').select('id').eq('student_test_id', testId).eq('sha256', sha256).eq('kind', 'BAI_TEST').eq('status', 'DANG_DUNG').limit(1).maybeSingle();
       if (error) throw new FlowError('HMT_LOI', 'Chưa đọc được sổ tệp, thử lại.', 500); // allow-number: mã HTTP
       return (data?.id as string | undefined) ?? null;
     },

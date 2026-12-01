@@ -18,11 +18,14 @@ export const ACCEPTED_UPLOAD_MIME = ['image/jpeg', 'image/png', 'image/webp', 'a
 
 export interface UploadAuth {
   branch_id: string;
-  class_id: string;
-  assignment_id: string;
-  kind: 'BAI_NOP' | 'DINH_KEM_GV';
+  /** Rỗng với ảnh bài làm của phiếu kiểm tra (BAI_TEST, mig 782). */
+  class_id: string | null;
+  assignment_id: string | null;
+  kind: 'BAI_NOP' | 'DINH_KEM_GV' | 'BAI_TEST';
   submission_id: string | null;
   student_id: string | null;
+  /** Mã phiếu kiểm tra, chỉ có với BAI_TEST. */
+  test_id: string | null;
   is_color: boolean;
   delete_after: string;
   limits: { max_bytes: number; max_count: number; max_total_bytes: number };
@@ -40,8 +43,9 @@ export interface PendingRow {
   sha256: string;
   kind: string;
   branch_id: string;
-  class_id: string;
-  assignment_id: string;
+  class_id: string | null;
+  assignment_id: string | null;
+  student_test_id: string | null;
   submission_id: string | null;
   student_id: string | null;
   owner_user_id: string | null;
@@ -79,14 +83,16 @@ function limiter(max: number): <T>(task: () => Promise<T>) => Promise<T> {
 export interface FileDeps {
   store: StoreLike;
   /** Hàm DB bằng token người gọi; ném FlowError với mã HMT_* khi bị chặn. */
-  authorizeUpload(kind: string, assignmentId: string, studentId: string | null): Promise<UploadAuth>;
+  authorizeUpload(kind: string, assignmentId: string | null, studentId: string | null, testId?: string | null): Promise<UploadAuth>;
   authorizeView(fileId: string): Promise<ViewAuth>;
   /** Ghi bằng khoá dịch vụ. insertPending trả 'TRUNG' khi vướng chỉ mục chặn trùng. */
   insertPending(row: PendingRow): Promise<'OK' | 'TRUNG'>;
   /** Đổi dòng CHO_TAI cũ của cùng (bài, học sinh, mã băm) thành DA_XOA; trả số dòng đổi (cho phép nộp lại sau lần tải dở). */
-  supersedePending(assignmentId: string, studentId: string | null, sha256: string): Promise<number>;
+  supersedePending(assignmentId: string | null, studentId: string | null, sha256: string, testId?: string | null): Promise<number>;
   /** Mã tệp BAI_NOP đã tải xong (DANG_DUNG) của đúng học sinh, đúng bài, đúng mã băm; rỗng nếu chưa có. Dùng để lặp lại lệnh tải lên an toàn. */
   findReady(assignmentId: string, studentId: string, sha256: string): Promise<string | null>;
+  /** Như findReady nhưng cho ảnh bài làm của phiếu kiểm tra (BAI_TEST): mã tệp đã DANG_DUNG của đúng phiếu, đúng mã băm. */
+  findReadyTest(testId: string, sha256: string): Promise<string | null>;
   /** Đổi dòng vừa tạo (CHO_TAI) sang DA_XOA khi lưu vào kho thất bại. */
   abandon(id: string): Promise<void>;
   markReady(id: string, storageKey: string, thumbKey: string | null): Promise<void>;
@@ -106,8 +112,10 @@ export interface UploadFile {
 }
 export interface UploadInput {
   kind: string;
-  assignmentId: string;
+  assignmentId: string | null;
   studentId: string | null;
+  /** Mã phiếu kiểm tra (chỉ khi kind là BAI_TEST). */
+  testId?: string | null;
   files: UploadFile[];
 }
 export interface UploadResult {
@@ -120,7 +128,7 @@ const EXT: Record<string, string> = { 'image/jpeg': 'jpg', 'image/png': 'png', '
 /** Tải lên: kiểm quyền + giới hạn + dung lượng, ghi dòng CHO_TAI, lưu vào kho (ảnh đầy và ảnh thu nhỏ), đổi dòng sang DANG_DUNG. Một lần gọi cho cả lô. */
 export async function uploadFiles(deps: FileDeps, ownerUserId: string, input: UploadInput): Promise<UploadResult> {
   if (input.files.length === 0) throw new FlowError('HMT_TEP_THIEU', 'Chưa chọn tệp nào.');
-  const auth = await deps.authorizeUpload(input.kind, input.assignmentId, input.studentId);
+  const auth = await deps.authorizeUpload(input.kind, input.assignmentId, input.studentId, input.testId ?? null);
   const { limits } = auth;
   // Luật giới hạn lô: số tệp, cỡ mỗi tệp, tổng (tham số cài đặt; máy chủ kiểm lại dù giao diện đã kiểm). Cỡ tính trên byte đã giải mã.
   if (input.files.length > limits.max_count) throw new FlowError('HMT_TEP_QUA_NHIEU', `Mỗi lần nộp tối đa ${limits.max_count} tệp.`);
@@ -167,6 +175,7 @@ export async function uploadFiles(deps: FileDeps, ownerUserId: string, input: Up
       branch_id: auth.branch_id,
       class_id: auth.class_id,
       assignment_id: auth.assignment_id,
+      student_test_id: auth.test_id,
       submission_id: auth.submission_id,
       student_id: auth.student_id,
       owner_user_id: ownerUserId,
@@ -178,10 +187,18 @@ export async function uploadFiles(deps: FileDeps, ownerUserId: string, input: Up
     let state = await deps.insertPending(row);
     if (state === 'TRUNG') {
       // Lần tải dở trước (CHO_TAI) thì cho nộp lại; trùng với ảnh đã nộp thật thì báo.
-      const freed = await deps.supersedePending(auth.assignment_id, auth.student_id, d.sha);
+      const freed = await deps.supersedePending(auth.assignment_id, auth.student_id, d.sha, auth.test_id);
       state = freed > 0 ? await deps.insertPending(row) : 'TRUNG';
     }
-    if (state === 'TRUNG' && auth.kind === 'BAI_NOP' && auth.student_id) {
+    if (state === 'TRUNG' && auth.kind === 'BAI_TEST' && auth.test_id) {
+      // Như bài nộp: lặp lại lệnh tải lên (rớt mạng) thì trả mã ảnh đã lưu của đúng phiếu, không báo trùng.
+      const existing = await deps.findReadyTest(auth.test_id, d.sha);
+      if (existing) {
+        pending.push({ id: existing, d, reused: true });
+        continue;
+      }
+    }
+    if (state === 'TRUNG' && auth.kind === 'BAI_NOP' && auth.student_id && auth.assignment_id) {
       // Lặp lại lệnh tải lên (rớt mạng sau khi máy chủ đã lưu xong): ảnh này đã DANG_DUNG của đúng em, đúng bài thì trả lại mã cũ, không báo trùng (soát 02:21).
       const existing = await deps.findReady(auth.assignment_id, auth.student_id, d.sha);
       if (existing) {
@@ -191,13 +208,14 @@ export async function uploadFiles(deps: FileDeps, ownerUserId: string, input: Up
     }
     if (state === 'TRUNG') {
       await abandonAll(); // trả các dòng đã ghi trong lô này về DA_XOA để nộp lại được
-      throw new FlowError('HMT_TEP_TRUNG', 'Ảnh này đã nộp rồi.', 409); // allow-number: mã HTTP xung đột
+      throw new FlowError('HMT_TEP_TRUNG', auth.kind === 'BAI_TEST' ? 'Ảnh này đã có ở phiếu rồi.' : 'Ảnh này đã nộp rồi.', 409); // allow-number: mã HTTP xung đột
     }
     pending.push({ id, d, reused: false });
   }
   // Bước 2 (song song): mỗi lần gọi kho mất vài giây (đo 25/11: ~5 giây/lần, không phụ thuộc cỡ ảnh), nên ảnh đầy và ảnh thu nhỏ của mọi tệp lưu cùng lúc
   // thay vì lần lượt (trước đó ~3 lần gọi nối tiếp mỗi ảnh). Tệp nào lưu hỏng thì dòng của nó về DA_XOA; các tệp đã lưu xong giữ nguyên.
-  const folder = [auth.class_id, deps.monthFolder()]; // thư mục con: lớp / năm-tháng (uuid và số, không tên học sinh)
+  // Thư mục con: lớp / năm-tháng (uuid và số, không tên học sinh); ảnh bài làm của phiếu kiểm tra không có lớp nên vào «phieu-test» / năm-tháng.
+  const folder = [auth.class_id ?? 'phieu-test', deps.monthFolder()];
   // Giới hạn số lời gọi kho cùng lúc (soát 01:54): một lô tối đa ~20 lời gọi, không dồn hết vào Apps Script cùng một lúc.
   const limited = limiter(MAX_PARALLEL_STORE_CALLS);
   const settled = await Promise.allSettled(
@@ -220,7 +238,7 @@ export async function uploadFiles(deps: FileDeps, ownerUserId: string, input: Up
   return result;
 }
 
-/** Xem tệp: hàm DB kiểm quyền (nhân viên theo bài giao, học sinh chủ ảnh, phụ huynh của em), Edge Function làm trung gian đọc từ kho. */
+/** Xem tệp: hàm DB kiểm quyền (nhân viên theo bài giao hoặc theo phiếu kiểm tra, học sinh chủ ảnh, phụ huynh của em), Edge Function làm trung gian đọc từ kho. */
 export async function viewFile(deps: FileDeps, input: { id: string; thumb: boolean }): Promise<{ bytes: Uint8Array; mimeType: string }> {
   const v = await deps.authorizeView(input.id);
   const useThumb = input.thumb && v.thumb_storage_key !== null;
