@@ -59,4 +59,19 @@ describe('Phiếu Test: «Khối đang học» và «Email» đọc từ cơ h�
     expect(valueOf('Khối đang học')).toBe('9');
     expect(valueOf('Email')).toBe('ph@example.invalid');
   });
+
+  it('đọc được cơ hội mà ô trống thì ghi «Chưa có»; Tự đánh giá, Mục tiêu trống thì ẩn', () => {
+    draw(oppData({ grade: null, email: null }));
+    expect(valueOf('Khối đang học')).toBe('Chưa có');
+    expect(valueOf('Email')).toBe('Chưa có');
+    expect(screen.queryByText('Tự đánh giá', { selector: 'dt' })).toBeNull();
+    expect(screen.queryByText('Mục tiêu', { selector: 'dt' })).toBeNull();
+  });
+
+  it('chưa đọc được cơ hội thì để trống, không ghi «Chưa có»', () => {
+    draw({ isError: false, isPending: true, error: null, data: undefined } as unknown as Parameters<
+      typeof TestPeopleSections
+    >[0]['opp']);
+    expect(valueOf('Email')).toBe('');
+  });
 });
