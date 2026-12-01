@@ -18,6 +18,21 @@ export function listScopeOf(value: string | null): ListScope {
 /** Mã nhãn máy chủ của «Chưa xuất báo cáo lớp» (app.session_labels). */
 export const NOT_EXPORTED_LABEL = 'CHUA_GUI_PH';
 
+/** Chip lọc Kanban theo nhãn máy chủ (Chat 16:57, Gói 2): chọn nhiều là HOẶC (R-CRM-07). Tên chip cố định, mã như app.session_labels. */
+export const LABEL_CHIPS: { code: string; label: string }[] = [
+  { code: 'QUA_HAN', label: 'Quá hạn' },
+  { code: 'CON_THIEU', label: 'Còn thiếu' },
+  { code: 'THIEU_NHAN_XET', label: 'Thiếu nhận xét' },
+  { code: 'TRE_HAN', label: 'Trễ hạn' },
+  { code: NOT_EXPORTED_LABEL, label: 'Chưa xuất báo cáo lớp' },
+];
+
+/** Buổi có ít nhất một nhãn đang chọn; chưa chọn nhãn nào thì giữ nguyên. */
+export function withLabels<T extends Pick<MySession, 'labels'>>(rows: T[], codes: string[]): T[] {
+  if (codes.length === 0) return rows;
+  return rows.filter((s) => s.labels?.some((l) => codes.includes(l.code)));
+}
+
 const ORDER = ['QUA_HAN', 'CON_THIEU', 'DANG_DIEN_RA'];
 
 /** Thứ bậc gấp: Quá hạn → Còn thiếu → Đang diễn ra → còn lại (ghi chú khung GV2-03_kanban). */

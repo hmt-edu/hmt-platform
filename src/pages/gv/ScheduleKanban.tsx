@@ -10,7 +10,14 @@ import { Alert, Spinner } from '../../ui/Feedback';
 import { ProgressChips } from './ScheduleList';
 import { CHON_NHOM } from './chonNhom';
 import { EDGE } from './scheduleEdge';
-import { CANCELLED_COLUMN, LIST_SCOPES, isCancelled, kanbanColumns } from './scheduleListLogic';
+import {
+  CANCELLED_COLUMN,
+  LABEL_CHIPS,
+  LIST_SCOPES,
+  isCancelled,
+  kanbanColumns,
+  withLabels,
+} from './scheduleListLogic';
 import { cardEdge, cardTitle, dayChip, labelIcon, timeAndRoom } from './scheduleLogic';
 import type { MySession } from './todayLogic';
 import { useScopeSessions, type FetchedScope } from './useScopeSessions';
@@ -30,6 +37,7 @@ export function ScheduleKanban({
 }) {
   const [scope, setScope] = useState<FetchedScope>('7_ngay');
   const [showCancelled, setShowCancelled] = useState(false);
+  const [labels, setLabels] = useState<string[]>([]);
   const other = useScopeSessions(scope, todayKey, { weekStart });
   const data = other.data;
   return (
@@ -45,6 +53,33 @@ export function ScheduleKanban({
             {item.label}
           </Button>
         ))}
+      </div>
+      <div role="group" aria-label="Lọc theo nhãn" className="flex flex-wrap items-center gap-1">
+        {LABEL_CHIPS.map((chip) => {
+          const count = withLabels(data?.rows ?? [], [chip.code]).length;
+          return (
+            <Button
+              key={chip.code}
+              className={CHON_NHOM}
+              aria-pressed={labels.includes(chip.code)}
+              onClick={() =>
+                setLabels((now) =>
+                  now.includes(chip.code)
+                    ? now.filter((c) => c !== chip.code)
+                    : [...now, chip.code],
+                )
+              }
+            >
+              {chip.label}
+              {data && <span className="tabular"> · {count}</span>}
+            </Button>
+          );
+        })}
+        {labels.length > 0 && (
+          <Button variant="text" onClick={() => setLabels([])}>
+            Bỏ lọc nhãn
+          </Button>
+        )}
       </div>
       <p className="text-caption text-fg-muted">
         ĐD Điểm danh · ND Nội dung buổi · NX Nhận xét · BTVN buổi trước · Phiếu: đã xuất phiếu. Dấu
@@ -67,7 +102,7 @@ export function ScheduleKanban({
             </Alert>
           )}
           <div className="grid grid-cols-4 items-start gap-3">
-            {kanbanColumns(data.rows).map((column) => (
+            {kanbanColumns(withLabels(data.rows, labels)).map((column) => (
               <section
                 key={column.code}
                 aria-label={column.label}
@@ -101,8 +136,9 @@ export function ScheduleKanban({
             ))}
           </div>
           <p className="text-caption text-fg-muted">
-            Cột theo trạng thái buổi, chỉ xem: thẻ không kéo thả. Trong mỗi cột, quá hạn xếp đầu,
-            rồi còn thiếu, đang diễn ra. Bấm thẻ để mở màn Buổi dạy.
+            Cột theo trạng thái buổi, chỉ xem: thẻ không kéo thả. Chọn nhiều nhãn thì hiện buổi có
+            một trong các nhãn đó. Trong mỗi cột, quá hạn xếp đầu, rồi còn thiếu, đang diễn ra. Bấm
+            thẻ để mở màn Buổi dạy.
           </p>
         </>
       )}

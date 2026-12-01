@@ -7,6 +7,9 @@ import {
   ratioText,
   sessionNumbers,
   kanbanColumns,
+  LABEL_CHIPS,
+  NOT_EXPORTED_LABEL,
+  withLabels,
 } from './scheduleListLogic';
 import type { MySession } from './todayLogic';
 
@@ -112,5 +115,40 @@ describe('cột Kanban', () => {
       ['DONE', []],
       ['HUY', ['f', 'g']],
     ]);
+  });
+});
+
+describe('GV2-03 Kanban: chip lọc theo nhãn máy chủ', () => {
+  const rows = [
+    s('qua', '2026-11-30', ['QUA_HAN', 'CON_THIEU']),
+    s('thieu', '2026-11-29', ['CON_THIEU']),
+    s('tre', '2026-11-28', ['TRE_HAN'], { status_code: 'DONE' }),
+    s('chua_xuat', '2026-11-27', [NOT_EXPORTED_LABEL]),
+    s('khong', '2026-11-26'),
+  ];
+  const ids = (codes: string[]) => withLabels(rows, codes).map((r) => r.session_id);
+  it('chưa chọn nhãn nào thì giữ mọi buổi', () => {
+    expect(ids([])).toEqual(['qua', 'thieu', 'tre', 'chua_xuat', 'khong']);
+  });
+  it('một nhãn: chỉ buổi có nhãn đó', () => {
+    expect(ids(['QUA_HAN'])).toEqual(['qua']);
+    expect(ids(['TRE_HAN'])).toEqual(['tre']);
+  });
+  it('nhiều nhãn là HOẶC (R-CRM-07), buổi hai nhãn không lặp', () => {
+    expect(ids(['QUA_HAN', 'CON_THIEU'])).toEqual(['qua', 'thieu']);
+  });
+  it('đủ năm chip theo đề nghị, «Chưa xuất báo cáo lớp» dùng mã nhãn của máy chủ', () => {
+    expect(LABEL_CHIPS.map((c) => c.label)).toEqual([
+      'Quá hạn',
+      'Còn thiếu',
+      'Thiếu nhận xét',
+      'Trễ hạn',
+      'Chưa xuất báo cáo lớp',
+    ]);
+    expect(ids([NOT_EXPORTED_LABEL])).toEqual(['chua_xuat']);
+  });
+  it('cột Kanban tính trên buổi đã lọc', () => {
+    const done = kanbanColumns(withLabels(rows, ['TRE_HAN'])).find((c) => c.code === 'DONE');
+    expect(done?.rows.map((r) => r.session_id)).toEqual(['tre']);
   });
 });

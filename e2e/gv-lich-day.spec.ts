@@ -119,6 +119,16 @@ test('GV2-03: máy tính chuyển Lịch, Danh sách, Kanban; Kanban chia cột 
   await expect(page.getByRole('region', { name: 'Huỷ' })).toBeVisible();
   // R-GV-18: không kéo thả.
   await expect(page.locator(link(seed.chot))).toHaveAttribute('draggable', 'false');
+  // Gói 2: chip lọc theo nhãn máy chủ. «Trễ hạn» chỉ có ở buổi Done nên buổi Đã chốt ẩn; bỏ lọc thì hiện lại.
+  const labelChips = page.getByRole('group', { name: 'Lọc theo nhãn' });
+  await labelChips.getByRole('button', { name: /^Trễ hạn/ }).click();
+  await expect(labelChips.getByRole('button', { name: /^Trễ hạn/ })).toHaveAttribute(
+    'aria-pressed',
+    'true',
+  );
+  await expect(page.locator(link(seed.chot))).toHaveCount(0);
+  await labelChips.getByRole('button', { name: 'Bỏ lọc nhãn' }).click();
+  await expect(page.locator(link(seed.chot))).toBeVisible();
   await expectAccessible(page);
   await page.locator(link(seed.chot)).click();
   await expect(page).toHaveURL(new RegExp(`/gv/buoi/${seed.chot}$`));
