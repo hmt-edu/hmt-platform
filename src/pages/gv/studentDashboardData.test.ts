@@ -70,6 +70,8 @@ describe('chữ của tab Bài kiểm tra', () => {
     expect(partText(row, 'memory')).toBe('2,5/3');
     expect(partText(row, 'apply')).toBe('—');
     expect(partText({ ...row, entry_mode: 'TONG' }, 'memory')).toBe('Nhập điểm tổng');
+    expect(partText({ ...row, entry_mode: 'TONG' }, 'understand')).toBe('—');
+    expect(partText({ ...row, entry_mode: 'TONG' }, 'apply')).toBe('—');
   });
   it('noScoreText: vắng khác chưa chấm', () => {
     expect(noScoreText({ attendance_code: 'VANG_CO_PHEP' })).toBe('Vắng, không có điểm');

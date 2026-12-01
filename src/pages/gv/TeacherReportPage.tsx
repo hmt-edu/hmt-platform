@@ -220,6 +220,18 @@ export function TeacherReportPage() {
           Muốn xuất tệp đủ dòng: bấm «Xem thêm buổi» tới khi hết danh sách.
         </p>
       )}
+      {/* UX BC-4: ô bổ sung (migration 768) lỗi thì nói ra, không ẩn lặng lẽ; phần còn lại của màn giữ nguyên. */}
+      {extrasQuery.isError && (
+        <div className="flex flex-wrap items-center gap-2 print:hidden">
+          <p className="text-caption text-fg-muted">
+            Một số ô số liệu bổ sung (biểu đồ theo tuần, Huỷ, Trễ trung bình, Hạn xuất, Tiến bộ
+            nhiều nhất) chưa tải được.
+          </p>
+          <Button size="sm" onClick={() => void extrasQuery.refetch()}>
+            Thử lại
+          </Button>
+        </div>
+      )}
     </div>
   );
 

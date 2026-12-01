@@ -38,6 +38,8 @@ import { hasEnded, missingNotice, progressCards } from './sessionProgress';
 import { SessionSetupSection } from './SessionSetupSection';
 import { attendanceSheetQuery, usePrefetchSessionSheets } from './sessionSheets';
 import { buildSteps } from './sessionSteps';
+import { gradingNextStep } from './sessionNextStep';
+import { CHON_NHOM } from './chonNhom';
 import { SessionStudentTable } from './SessionStudentTable';
 import { EditTicketDialog, OpsReportDialog } from './SessionTicketDialogs';
 import { needsOpsReport, type EditTarget } from './sessionTicket';
@@ -143,6 +145,7 @@ function SessionView({ overview, reload }: { overview: SessionOverview; reload: 
   const [gridDraft, setGridDraft] = useState<ReviewDraft>(EMPTY_DRAFT);
   const [askLeaveGrid, setAskLeaveGrid] = useState(false);
   const rows = useRef<Record<string, HTMLElement | null>>({});
+  const homeworkAction = useRef<HTMLSpanElement>(null);
 
   const phone = useMedia(BELOW_LAPTOP);
   // Buổi Kiểm tra chấm bằng điểm ở màn riêng, không có ngăn kéo nhận xét.
@@ -163,8 +166,13 @@ function SessionView({ overview, reload }: { overview: SessionOverview; reload: 
   const done = overview.status_code === 'DONE';
   const notice = missingNotice(overview, now, requiresReview);
   const steps = buildSteps(overview);
-  const stateOf = (key: string) => steps.find((s) => s.key === key)?.state;
   const dirty = content.dirty || attendance.dirty;
+  const noStudents = sheet.data?.students.length === 0;
+  const next = gradingNextStep(steps, {
+    isExam: overview.review_form === EXAM_FORM,
+    done,
+    dirty: dirty || gridDirty,
+  });
   const drawerStudent = sheet.data?.students.find((s) => s.student_id === reviewing);
   const drawerAttendance =
     sheet.data && drawerStudent
@@ -236,48 +244,47 @@ function SessionView({ overview, reload }: { overview: SessionOverview; reload: 
     row?.focus();
   }
 
+  /** Ô «BTVN buổi trước» đưa tới nút chấm ở chân khối Học sinh. */
+  function goToHomework() {
+    const link = homeworkAction.current?.querySelector('a');
+    link?.scrollIntoView({ block: 'center' });
+    link?.focus();
+  }
+
   const students = listed && (
     <section aria-labelledby="gv2-students" className="rounded-lg border border-border bg-surface">
       <div className="flex flex-wrap items-center gap-2 border-b border-border px-4 py-3">
         <h2 id="gv2-students" className="text-h4">
           Học sinh
         </h2>
-        {sheet.data && (
+        {sheet.data && !noStudents && (
           <span className="text-caption text-fg-muted">
             {sheet.data.students.length} em · đã điểm danh{' '}
             {countMarked(sheet.data.students, attendance.draft)}/{sheet.data.students.length}
           </span>
         )}
         <span className="grow" />
-        {!phone && reviewEditable && (
+        {!phone && reviewEditable && !noStudents && (
           <div role="group" aria-label="Cách chấm" className="flex">
             <Button
-              variant={grid ? 'secondary' : 'primary'}
+              className={CHON_NHOM}
               aria-pressed={!grid}
               onClick={() => (gridDirty ? setAskLeaveGrid(true) : closeGrid())}
             >
               Theo từng em
             </Button>
-            <Button
-              variant={grid ? 'primary' : 'secondary'}
-              aria-pressed={grid !== null}
-              onClick={openGrid}
-            >
+            <Button className={CHON_NHOM} aria-pressed={grid !== null} onClick={openGrid}>
               Chấm theo cột
             </Button>
           </div>
         )}
-        {stateOf('grading') !== 'WAIT' && (
-          <ButtonLink to={stepPathOf(id, 'grading')}>
-            {overview.review_form === EXAM_FORM ? 'Chấm điểm kiểm tra' : 'Chấm nhận xét'}
-          </ButtonLink>
-        )}
-        {overview.prev_homework_state === 'CAN_CHAM' && (
-          <ButtonLink to={stepPathOf(id, 'homework')}>Chấm BTVN buổi trước</ButtonLink>
-        )}
-        {!done && sheet.data?.statuses[0] && (
+        {!done && !noStudents && sheet.data?.statuses[0] && (
           // R-GV-20: điểm danh để trống, nút này chỉ điền các em còn trống.
-          <Button icon="check" onClick={() => attendance.fillEmpty(sheet.data.statuses[0]!.code)}>
+          <Button
+            icon="check"
+            className="max-lg:min-h-11"
+            onClick={() => attendance.fillEmpty(sheet.data.statuses[0]!.code)}
+          >
             Cả lớp có mặt
           </Button>
         )}
@@ -301,7 +308,10 @@ function SessionView({ overview, reload }: { overview: SessionOverview; reload: 
           disabled={saveReview.isPending}
         />
       )}
-      {!grid && sheet.data && (
+      {noStudents && (
+        <p className="p-4 text-body text-fg-muted">Buổi chưa có học sinh trong danh sách.</p>
+      )}
+      {!grid && sheet.data && !noStudents && (
         <>
           <SessionStudentTable
             students={sheet.data.students}
@@ -327,6 +337,29 @@ function SessionView({ overview, reload }: { overview: SessionOverview; reload: 
           <AttendanceDialogs attendance={attendance} statuses={sheet.data.statuses} />
         </>
       )}
+      {/* Chân khối: bước tiếp theo sau điểm danh, một lối sang màn chấm. */}
+      <div
+        hidden={noStudents}
+        className="flex flex-wrap items-center gap-2 border-t border-border bg-surface-subtle px-4 py-3 [&[hidden]]:hidden"
+      >
+        <p className="min-w-0 grow text-body max-lg:basis-full max-lg:text-[14px]">{next.text}</p>
+        {overview.prev_homework_state === 'CAN_CHAM' && (
+          <span ref={homeworkAction} className="flex max-lg:grow">
+            <ButtonLink to={stepPathOf(id, 'homework')} className="max-lg:min-h-11 max-lg:grow">
+              Chấm BTVN buổi trước
+            </ButtonLink>
+          </span>
+        )}
+        {next.button && (
+          <ButtonLink
+            to={stepPathOf(id, 'grading')}
+            variant={next.button.primary ? 'primary' : 'secondary'}
+            className="max-lg:min-h-11 max-lg:grow"
+          >
+            {next.button.label}
+          </ButtonLink>
+        )}
+      </div>
     </section>
   );
 
@@ -358,7 +391,16 @@ function SessionView({ overview, reload }: { overview: SessionOverview; reload: 
       )}
       {/* Điện thoại: điểm danh đứng ngay dưới đầu trang (khung GV2-01_dien_thoai). */}
       {phone && students}
-      {listed && <ProgressStrip cards={progressCards(overview, now)} />}
+      {listed && (
+        <ProgressStrip
+          cards={progressCards(overview, now)}
+          onSelect={
+            overview.prev_homework_state === 'CAN_CHAM' && !noStudents
+              ? { homework: goToHomework }
+              : {}
+          }
+        />
+      )}
       {notice && <MissingAlert notice={notice} onJump={jumpTo} />}
       {done && (
         <Alert tone="info">

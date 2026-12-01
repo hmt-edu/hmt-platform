@@ -2,7 +2,7 @@
 // Số do máy chủ tính (migration 738, 739); ô nào khung có mà hàm chưa trả thì chưa hiện (ghi trong PR).
 import type { ReactNode } from 'react';
 import { Link } from 'react-router';
-import { Button } from '../../ui/Button';
+import { Button, ButtonLink } from '../../ui/Button';
 import { Tag } from '../../ui/Data';
 import { StateView } from '../../ui/Feedback';
 import { NARROW_TABLE, useMedia } from '../../ui/useMedia';
@@ -22,10 +22,11 @@ import {
   hoursLabel,
   lateAmountText,
   lateSessions,
-  lateStagesText,
+  lateStageCell,
   pctText,
   scoreText,
   sessionText,
+  studentProfilePath,
   slipsText,
   stageRatio,
   unexportedSessions,
@@ -35,6 +36,7 @@ import {
   type ReportSummary,
 } from './reportLogic';
 import { hoursText } from './hoursLogic';
+import { askCskhUrl } from './ticketLogic';
 import {
   AttentionClassesTile,
   ClassesOverview,
@@ -328,7 +330,7 @@ export function OnTimeTab({
             <tr key={s.session_id} className="border-t border-border">
               <td className={TD}>{dayText(s.session_date)}</td>
               <td className={TD}>{sessionText(s)}</td>
-              <td className={TD}>{lateStagesText(s) || '—'}</td>
+              <td className={TD}>{lateStageCell(s)}</td>
               <td className={TD}>{lateAmountText(s.late_hours)}</td>
               <td className={TD}>
                 <Link
@@ -436,13 +438,22 @@ export function StudentsTab({
             <>
               <th className={TH}>Học sinh</th>
               <th className={TH}>Lý do</th>
+              <th className={TH}>
+                <span className="sr-only">Việc tiếp</span>
+              </th>
             </>
           }
         >
           {students.map((s) => (
             <tr key={`${s.student_id}-${s.class_id}`} className="border-t border-border">
               <td className={TD}>
-                <p className="font-medium">{s.full_name}</p>
+                {/* UX BC-2: tên em mở Hồ sơ học sinh (như Trang chủ). */}
+                <Link
+                  to={studentProfilePath(s)}
+                  className="font-medium text-link underline-offset-2 hover:underline"
+                >
+                  {s.full_name}
+                </Link>
                 <p className="text-caption text-fg-muted">{s.class_code}</p>
               </td>
               <td className={TD}>
@@ -454,9 +465,21 @@ export function StudentsTab({
                   ))}
                 </span>
               </td>
+              <td className={`${TD} text-right`}>
+                {/* UX BC-2 (khung GV2-07_hoc_sinh): mỗi em cần chú ý có «Nhờ CSKH liên hệ». */}
+                <ButtonLink to={askCskhUrl(s.class_id, s.student_id, 'bao-cao')} icon="headset">
+                  Nhờ CSKH liên hệ
+                </ButtonLink>
+              </td>
             </tr>
           ))}
         </TableBox>
+      )}
+      {students.length > 0 && students.length < total && (
+        // UX BC-3: máy chủ trả theo trang; nói rõ đang hiện bao nhiêu em trong số cần chú ý.
+        <p className="text-caption text-fg-muted">
+          Đang hiện {students.length}/{total} em cần chú ý.
+        </p>
       )}
       <p className="text-caption text-fg-muted">
         Ngưỡng «cần chú ý» (vắng liên tiếp, số lần không làm BTVN, mức điểm giảm) là tham số do
@@ -519,7 +542,8 @@ export function ExportTab({
             note="Trung bình các buổi xuất trễ"
           />
         ) : (
-          <Tile label="Xuất đúng hạn" value={String(r.exported_on_time)} />
+          // UX BC-4: ô dự phòng khi chưa có ô bổ sung ghi kèm mẫu số (số buổi đã xuất).
+          <Tile label="Xuất đúng hạn" value={`${r.exported_on_time}/${r.exported}`} />
         )}
       </Tiles>
       {classes.length > 0 &&

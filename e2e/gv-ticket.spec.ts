@@ -97,12 +97,12 @@ test.afterAll(async () => {
   );
 });
 
-test('GV-14: từ Lớp mở Ticket; form trắng báo lỗi; tạo ticket Học sinh · Nghỉ nhiều thì hiện ở danh sách lớp tôi', async ({
+test('GV-14: mở Hỗ trợ; form trắng báo lỗi; tạo ticket Học sinh · Nghỉ nhiều thì hiện ở danh sách lớp tôi', async ({
   page,
 }) => {
   await loginStaffUntil(page, 'gv.cs5', /\/gv$/);
-  await page.goto('/gv/lop');
-  await page.getByRole('link', { name: 'Ticket của lớp tôi' }).click();
+  // UX LH-5: trang Lớp học bỏ link «Ticket của lớp tôi» (khung GV2-05 không có); vào bằng mục Hỗ trợ.
+  await page.goto('/gv/ho-tro');
   await expect(page.getByRole('heading', { level: 1, name: 'Hỗ trợ' })).toBeVisible();
   await page.getByRole('link', { name: 'Tạo yêu cầu' }).first().click();
   await expect(page.getByRole('heading', { level: 1, name: 'Tạo yêu cầu' })).toBeVisible();

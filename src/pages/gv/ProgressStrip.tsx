@@ -10,7 +10,14 @@ const TONES: Record<ProgressTone, { text: string; icon: IconName | null }> = {
   muted: { text: 'text-fg', icon: null },
 };
 
-export function ProgressStrip({ cards }: { cards: ProgressCard[] }) {
+export function ProgressStrip({
+  cards,
+  onSelect = {},
+}: {
+  cards: ProgressCard[];
+  /** Ô nào có việc làm được ngay trên trang thì bấm được, đưa tới chỗ làm. */
+  onSelect?: Partial<Record<ProgressCard['key'], () => void>>;
+}) {
   return (
     <ul
       aria-label="Tiến độ buổi dạy"
@@ -19,17 +26,31 @@ export function ProgressStrip({ cards }: { cards: ProgressCard[] }) {
       {cards.map((card) => {
         const tone = TONES[card.tone];
         const icon = card.icon ?? tone.icon;
-        return (
-          <li
-            key={card.key}
-            className="flex flex-col gap-1 bg-surface p-4 max-lg:last:odd:col-span-2"
-          >
+        const select = onSelect[card.key];
+        // Chỉ dùng <span> bên trong để đặt được trong <button>.
+        const body = (
+          <>
             <span className="text-caption font-semibold text-fg-muted">{card.label}</span>
             <span className={cn('flex items-center gap-1.5 text-h2 tabular-nums', tone.text)}>
               {icon && <Icon name={icon} className="shrink-0" />}
               {card.value}
             </span>
             <span className="text-caption text-fg-muted">{card.note}</span>
+          </>
+        );
+        return (
+          <li key={card.key} className="flex flex-col bg-surface max-lg:last:odd:col-span-2">
+            {select ? (
+              <button
+                type="button"
+                onClick={select}
+                className="focus-ring flex grow flex-col items-start gap-1 p-4 text-left hover:bg-hover"
+              >
+                {body}
+              </button>
+            ) : (
+              <div className="flex flex-col gap-1 p-4">{body}</div>
+            )}
           </li>
         );
       })}

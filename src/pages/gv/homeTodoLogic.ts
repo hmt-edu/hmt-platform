@@ -82,6 +82,18 @@ const KINDS: Kind[] = [
   },
 ];
 
+const SHOWN_REPORT_PARTS = 2; // allow-number: số buổi nêu tên trong một dòng (hiển thị)
+
+/**
+ * Dòng chữ nhỏ của một việc. Riêng «Chưa xuất báo cáo lớp» nêu hai buổi rồi «+n buổi»: bấm dòng mở đúng góc nhìn
+ * cùng tên, có đủ các buổi. Việc khác giữ đủ tên vì danh sách đích có thể không chứa hết.
+ */
+export function todoSummary(row: Pick<TodoRow, 'key' | 'parts'>): string {
+  const rest = row.parts.length - SHOWN_REPORT_PARTS;
+  if (row.key !== 'class-report' || rest <= 0) return row.parts.join(' · ');
+  return `${row.parts.slice(0, SHOWN_REPORT_PARTS).join(' · ')} · +${rest} buổi`;
+}
+
 /** Một buổi thì mở thẳng buổi; nhiều buổi thì mở Lịch dạy kiểu Danh sách đúng góc nhìn. */
 function target(kind: Kind, found: MySession[], now: Date): string {
   if (found.length === 1) return `/gv/buoi/${found[0]!.session_id}`;

@@ -122,12 +122,16 @@ export type TicketDetail = {
 
 /** Nhóm con «Nhờ liên hệ phụ huynh» (nhóm Học sinh, migration 728): nút «Nhờ CSKH liên hệ» mở form Tạo yêu cầu điền sẵn nhóm con này. */
 export const ASK_CSKH_CATEGORY = 'GV_01_10';
-export function askCskhUrl(classId: string, studentId: string): string {
-  return `/gv/ho-tro/tao?class_id=${classId}&student_id=${studentId}&nhom_con=${ASK_CSKH_CATEGORY}&tu=ho-so`;
+export function askCskhUrl(classId: string, studentId: string, from = 'ho-so'): string {
+  return `/gv/ho-tro/tao?class_id=${classId}&student_id=${studentId}&nhom_con=${ASK_CSKH_CATEGORY}&tu=${from}`;
 }
 
 /** Tên màn đã mở form Tạo yêu cầu (tham số «tu»), cho câu «Điền sẵn từ …» (GV2-06_tao_yeu_cau). */
-const PREFILL_SOURCE: Record<string, string> = { 'ho-so': 'Hồ sơ học sinh', lop: 'Lớp học' };
+const PREFILL_SOURCE: Record<string, string> = {
+  'ho-so': 'Hồ sơ học sinh',
+  lop: 'Lớp học',
+  'bao-cao': 'Báo cáo',
+};
 export function prefillTitle(source: string | null): string {
   const name = source ? PREFILL_SOURCE[source] : undefined;
   return name ? `Điền sẵn từ ${name}.` : 'Điền sẵn từ màn thầy cô vừa mở.';

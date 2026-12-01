@@ -25,7 +25,7 @@ import { formatDayHeading, hhmm, type MySession } from './todayLogic';
 
 const MAX_LANES_WEEK = 2; // allow-number: bảy cột, chia quá hai làn thì ô không còn đọc được (hiển thị)
 const MAX_LANES_DAY = 4; // allow-number: một cột rộng, chia tối đa bốn làn (hiển thị)
-// Khung GV2-03_lich_tuan vẽ 44px một giờ với tên ngắn; tên ô thật kèm mã lớp nên cao hơn để chữ xuống dòng đủ, không cắt.
+// Khung GV2-03_lich_tuan vẽ 44px một giờ; bảy cột thật hẹp hơn, chữ phải xuống dòng nên ô cao hơn để không cắt.
 const HOUR_PX = 68; // allow-number: chiều cao một giờ trên lưới (hiển thị)
 const MIN_EVENT_PX = 64; // allow-number: chiều cao tối thiểu một ô đủ ba dòng chữ (khung GV2-03_lich_tuan)
 const MIN_EVENT_MINUTES = Math.ceil((MIN_EVENT_PX / HOUR_PX) * 60); // allow-number: đổi điểm ảnh sang phút
@@ -317,8 +317,9 @@ function HourGrid({
                               {hhmm(session.start_time)}–{hhmm(session.end_time)}
                             </span>
                             <span className="font-semibold">{blockTitle(session)}</span>
-                            <span>{session.class_code}</span>
                             <span className="text-fg-muted">{second}</span>
+                            {/* Mã lớp không hiện trên ô (ô thấp, dòng nhãn bị cắt): còn ở chữ rê chuột và cho trình đọc màn hình. */}
+                            <span className="sr-only">{session.class_code}</span>
                             {session.status_code === 'NHAP' && (
                               <span className="sr-only">Nháp</span>
                             )}

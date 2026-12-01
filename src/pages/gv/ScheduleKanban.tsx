@@ -8,6 +8,7 @@ import { cn } from '../../ui/cn';
 import { Tag } from '../../ui/Data';
 import { Alert, Spinner } from '../../ui/Feedback';
 import { ProgressChips } from './ScheduleList';
+import { CHON_NHOM } from './chonNhom';
 import { EDGE } from './scheduleEdge';
 import { CANCELLED_COLUMN, LIST_SCOPES, isCancelled, kanbanColumns } from './scheduleListLogic';
 import { cardEdge, cardTitle, dayChip, labelIcon, timeAndRoom } from './scheduleLogic';
@@ -37,7 +38,7 @@ export function ScheduleKanban({
         {SCOPES.map((item) => (
           <Button
             key={item.value}
-            variant={scope === item.value ? 'primary' : 'secondary'}
+            className={CHON_NHOM}
             aria-pressed={scope === item.value}
             onClick={() => setScope(item.value)}
           >

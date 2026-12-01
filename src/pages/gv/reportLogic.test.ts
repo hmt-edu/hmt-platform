@@ -6,6 +6,7 @@ import {
   hoursLabel,
   lateAmountText,
   lateSessions,
+  lateStageCell,
   lateStagesText,
   pctText,
   reportTab,
@@ -87,6 +88,10 @@ describe('GV2-07 Báo cáo của tôi', () => {
       homework_state: 'CHUA_XONG',
     });
     expect(lateStagesText(r)).toBe('Nhận xét, BTVN');
+    expect(lateStageCell(r)).toBe('Nhận xét, BTVN');
+    // UX BC-6: Done quá hạn mà ba khâu đều đúng hạn → «Hoàn tất sau hạn», không phải «—».
+    expect(lateStageCell(row({ late: true }))).toBe('Hoàn tất sau hạn');
+    expect(lateStageCell(row({ late: false }))).toBe('—');
     expect(lateAmountText(6.5)).toBe('Trễ 6 giờ 30');
     expect(lateAmountText(4)).toBe('Trễ 4 giờ 00');
     expect(lateAmountText(null)).toBe('—');

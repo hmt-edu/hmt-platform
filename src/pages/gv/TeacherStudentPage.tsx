@@ -239,20 +239,26 @@ export function TeacherStudentPage() {
             {[p.class.code, p.student.code, p.branch_name].filter(Boolean).join(' · ')}
           </p>
         </div>
-        <ButtonLink
-          to={`/gv/ho-tro/tao?class_id=${classId}&student_id=${studentId}&tu=ho-so`}
-          icon="plus"
-          className="max-md:min-h-11 max-md:w-full max-md:text-[14px]"
-        >
-          Tạo yêu cầu về em này
-        </ButtonLink>
-        {/* GV2-05: «Nhờ CSKH liên hệ» mở form Tạo yêu cầu điền sẵn nhóm con Nhờ liên hệ phụ huynh, lớp, học sinh. */}
-        <ButtonLink
-          to={askCskhUrl(classId, studentId)}
-          className="max-md:min-h-11 max-md:w-full max-md:text-[14px]"
-        >
-          Nhờ CSKH liên hệ
-        </ButtonLink>
+        {/* UX HS-1, HS-2 (khung GV2-05_ho_so_dashboard, ảnh GV2-05_dt_ho_so_*): hai nút đứng cạnh nhau bên phải;
+            «Nhờ CSKH liên hệ» là nút chính (cam), laptop đứng sau «Tạo yêu cầu», điện thoại nằm trên. */}
+        <div className="flex flex-wrap gap-2 max-md:w-full max-md:flex-col-reverse">
+          <ButtonLink
+            to={`/gv/ho-tro/tao?class_id=${classId}&student_id=${studentId}&tu=ho-so`}
+            icon="plus"
+            className="max-md:min-h-11 max-md:w-full max-md:text-[14px]"
+          >
+            Tạo yêu cầu về em này
+          </ButtonLink>
+          {/* GV2-05: «Nhờ CSKH liên hệ» mở form Tạo yêu cầu điền sẵn nhóm con Nhờ liên hệ phụ huynh, lớp, học sinh. */}
+          <ButtonLink
+            to={askCskhUrl(classId, studentId)}
+            variant="primary"
+            icon="headset"
+            className="max-md:min-h-11 max-md:w-full max-md:text-[14px]"
+          >
+            Nhờ CSKH liên hệ
+          </ButtonLink>
+        </div>
       </div>
       <div className="max-md:[&_[role=tab]]:min-h-11 max-md:[&_[role=tab]]:text-[14px] max-md:[&_section_div]:text-[14px]">
         <Tabs

@@ -31,6 +31,38 @@ export function slotLines(c: Pick<MyClass, 'slots'>): string[] {
   );
 }
 
+const WEEK = SHORT_WEEKDAYS.length;
+/** Thứ tự trong tuần T2 → CN (CN là 0 hoặc 7). */
+const weekOrder = (day: number) => (day + WEEK - 1) % WEEK;
+
+/** Lịch cố định gom các thứ cùng giờ: "T2, T5 18:00–19:30" (UX LH-1, khung GV2-05_chi_tiet_lop). Đủ mọi khung, chỉ gộp. */
+export function slotSummary(c: Pick<MyClass, 'slots'>): string[] {
+  const byTime = new Map<string, Set<number>>();
+  for (const s of c.slots) {
+    const time = `${hhmm(s.start_time)}–${hhmm(s.end_time)}`;
+    const days = byTime.get(time) ?? new Set<number>();
+    days.add(s.weekday % WEEK);
+    byTime.set(time, days);
+  }
+  const first = (days: Set<number>) => Math.min(...[...days].map(weekOrder));
+  return [...byTime.entries()]
+    .sort(([ta, da], [tb, db]) => first(da) - first(db) || ta.localeCompare(tb))
+    .map(
+      ([time, days]) =>
+        `${[...days]
+          .sort((x, y) => weekOrder(x) - weekOrder(y))
+          .map((d) => SHORT_WEEKDAYS[d] ?? '')
+          .join(', ')} ${time}`,
+    );
+}
+
+/** Bảng, thẻ và đầu trang lớp chỉ hiện vài dòng lịch, phần còn lại ghi «+N khung giờ khác» (đủ ở «Thông tin lớp»). */
+export function slotPreview(c: Pick<MyClass, 'slots'>, max = 2): string[] {
+  // allow-number: mặc định 2 dòng lịch như khung GV2-05 (một lớp thường 1–2 khung giờ)
+  const all = slotSummary(c);
+  return all.length <= max ? all : [...all.slice(0, max), `+${all.length - max} khung giờ khác`];
+}
+
 /** Tên lớp: môn và khối (bỏ phần trống); không có cả hai thì dùng mã lớp. */
 export function className(c: Pick<MyClass, 'subject_name' | 'grade_name' | 'class_code'>): string {
   return [c.subject_name, c.grade_name].filter(Boolean).join(' · ') || c.class_code;
@@ -66,11 +98,15 @@ export function stateTag(state: string): { label: string; tone: TagTone; icon?: 
   return STATES[state] ?? { label: state, tone: 'neutral' };
 }
 
-/** Tên lớp ở trang Chi tiết lớp (app.teacher_class_overview): môn, phân loại, trình độ (bỏ phần trống). */
+/** Tên lớp ở trang Chi tiết lớp (app.teacher_class_overview): môn, khối, phân loại, trình độ (bỏ phần trống).
+ * Có khối để cùng tên với danh sách «Toán · Khối 9» (UX LH-3, khung GV2-05 «Toán K09 Nâng cao»). */
 export function classTitle(c: {
   subject_name: string | null;
+  grade_name?: string | null;
   class_type_name: string | null;
   level_name: string | null;
 }): string {
-  return [c.subject_name, c.class_type_name, c.level_name].filter(Boolean).join(' · ');
+  return [c.subject_name, c.grade_name, c.class_type_name, c.level_name]
+    .filter(Boolean)
+    .join(' · ');
 }

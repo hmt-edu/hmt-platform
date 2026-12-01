@@ -1,5 +1,5 @@
-// GD-02 Ghi danh (bản ghi, khuôn K06, chỉ đọc; bố cục anh Trường chốt 28/11): một trang cuộn, không tab: ba khối thông tin (Học sinh và phụ huynh; Gói và đơn hàng;
-// Lớp và thời gian), bốn ô số quỹ giờ, dòng xếp lớp, sổ giờ gần nhất. Ô trống hiện «—». Tình trạng đổi bằng nút nghiệp vụ, không bấm trên Stage. Nút Xếp lớp (khi
+// GD-02 Ghi danh (bản ghi, khuôn K06, chỉ đọc; bố cục anh Trường chốt 28/11): một trang cuộn, không tab: ba khối thông tin (Học sinh và phụ huynh; Đăng ký;
+// Thời gian), bốn ô số quỹ giờ, dòng xếp lớp, sổ giờ gần nhất. Ô trống hiện «—». Tình trạng đổi bằng nút nghiệp vụ, không bấm trên Stage. Nút Xếp lớp (khi
 // Chờ xếp lớp), Điều chỉnh giờ (GD-05). Chưa làm: Tạo ticket (CS-04). Giao diện không tính giờ: số do hàm DB trả.
 import { useParams } from 'react-router';
 import { useState, type ReactNode } from 'react';
@@ -11,6 +11,7 @@ import { useAccess } from '../../nav/AccessContext';
 import { DetailField, RecordDetail } from '../../record/Detail';
 import { RecordChatter } from '../../features/chatter/RecordChatter';
 import { Button } from '../../ui/Button';
+import { cn } from '../../ui/cn';
 import { Tag } from '../../ui/Data';
 import { LineTable } from '../../ui/LineTable';
 import { Alert, Spinner, StateView } from '../../ui/Feedback';
@@ -156,7 +157,7 @@ export function EnrollmentRecordPage() {
             {field('Phụ huynh', e.parent_name)}
             {field('Mã phụ huynh', e.parent_code)}
           </InfoBlock>
-          <InfoBlock title="Gói và đơn hàng">
+          <InfoBlock title="Đăng ký">
             {field('Gói', e.package_code)}
             {field('Hình thức học', e.delivery_mode_name)}
             {field(
@@ -167,12 +168,12 @@ export function EnrollmentRecordPage() {
                 </FromLink>
               ) : null,
             )}
+            {field('Tình trạng', e.status_name)}
+            {field('Cơ sở', `${e.branch_code} ${e.branch_name}`)}
             {e.legacy_ref && field('Mã cũ', e.legacy_ref)}
           </InfoBlock>
           <div className="flex flex-col gap-1">
-            <InfoBlock title="Lớp và thời gian">
-              {field('Cơ sở', `${e.branch_code} ${e.branch_name}`)}
-              {field('Tình trạng', e.status_name)}
+            <InfoBlock title="Thời gian">
               {field('Ngày ghi danh', formatDate(e.enrolled_on))}
               {field('Ngày bắt đầu', e.start_date ? formatDate(e.start_date) : null)}
             </InfoBlock>
@@ -201,7 +202,7 @@ export function EnrollmentRecordPage() {
               <HourTile label="Giờ cấp" value={formatNumber(hours.granted)} />
               <HourTile label="Giờ tặng" value={formatNumber(hours.gifted)} />
               <HourTile label="Đã học" value={formatNumber(hours.used)} />
-              <HourTile label="Còn lại" value={`${formatNumber(hours.remaining)} giờ`} />
+              <HourTile label="Còn lại" value={`${formatNumber(hours.remaining)} giờ`} highlight />
             </dl>
           </section>
 
@@ -298,11 +299,21 @@ function InfoBlock({ title, children }: { title: string; children: ReactNode }) 
   );
 }
 
-function HourTile({ label, value }: { label: string; value: string }) {
+function HourTile({
+  label,
+  value,
+  highlight = false,
+}: {
+  label: string;
+  value: string;
+  highlight?: boolean;
+}) {
   return (
     <div className="flex flex-col gap-1 rounded-card border border-border bg-surface p-3">
       <dt className="text-caption font-semibold tracking-wide text-fg-muted uppercase">{label}</dt>
-      <dd className="tabular font-display text-display">{value}</dd>
+      <dd className={cn('tabular font-display text-display', highlight && 'font-bold text-link')}>
+        {value}
+      </dd>
     </div>
   );
 }

@@ -50,6 +50,9 @@ function stepCard(o: SessionOverview, step: SessionStep): ProgressCard {
       : { ...base, value: 'Chưa nhập', note: 'Cần ít nhất 1 dòng', tone: 'warning' };
   }
   const [count, total] = countOf(o, step.key);
+  // Buổi chưa có em nào trong danh sách: «0/0 · Còn 0 em» kèm cảnh báo là sai nghĩa.
+  if (step.key === 'attendance' && total === 0)
+    return { ...base, value: '—', note: 'Chưa có học sinh', tone: 'muted' };
   return {
     ...base,
     value: `${count}/${total}`,
