@@ -38,6 +38,7 @@ import { hasEnded, missingNotice, progressCards } from './sessionProgress';
 import { SessionSetupSection } from './SessionSetupSection';
 import { attendanceSheetQuery, usePrefetchSessionSheets } from './sessionSheets';
 import { buildSteps } from './sessionSteps';
+import { gradingNextStep } from './sessionNextStep';
 import { SessionStudentTable } from './SessionStudentTable';
 import { EditTicketDialog, OpsReportDialog } from './SessionTicketDialogs';
 import { needsOpsReport, type EditTarget } from './sessionTicket';
@@ -163,8 +164,12 @@ function SessionView({ overview, reload }: { overview: SessionOverview; reload: 
   const done = overview.status_code === 'DONE';
   const notice = missingNotice(overview, now, requiresReview);
   const steps = buildSteps(overview);
-  const stateOf = (key: string) => steps.find((s) => s.key === key)?.state;
   const dirty = content.dirty || attendance.dirty;
+  const next = gradingNextStep(steps, {
+    isExam: overview.review_form === EXAM_FORM,
+    done,
+    dirty: dirty || gridDirty,
+  });
   const drawerStudent = sheet.data?.students.find((s) => s.student_id === reviewing);
   const drawerAttendance =
     sheet.data && drawerStudent
@@ -249,9 +254,26 @@ function SessionView({ overview, reload }: { overview: SessionOverview; reload: 
           </span>
         )}
         <span className="grow" />
-        {!phone && reviewEditable && (
-          <div role="group" aria-label="Cách chấm" className="flex">
+        {!done && sheet.data?.statuses[0] && (
+          // R-GV-20: điểm danh để trống, nút này chỉ điền các em còn trống.
+          <Button
+            icon="check"
+            className="max-lg:min-h-11"
+            onClick={() => attendance.fillEmpty(sheet.data.statuses[0]!.code)}
+          >
+            Cả lớp có mặt
+          </Button>
+        )}
+      </div>
+      {/* Hàng riêng cho việc đổi cách xem bảng, tách khỏi nút hành động. */}
+      {!phone && reviewEditable && (
+        <div className="flex flex-wrap items-center gap-2 border-b border-border px-4 py-2">
+          <span id="gv2-cach-xem" className="text-caption text-fg-muted">
+            Cách xem
+          </span>
+          <div role="group" aria-labelledby="gv2-cach-xem" className="flex">
             <Button
+              size="sm"
               variant={grid ? 'secondary' : 'primary'}
               aria-pressed={!grid}
               onClick={() => (gridDirty ? setAskLeaveGrid(true) : closeGrid())}
@@ -259,6 +281,7 @@ function SessionView({ overview, reload }: { overview: SessionOverview; reload: 
               Theo từng em
             </Button>
             <Button
+              size="sm"
               variant={grid ? 'primary' : 'secondary'}
               aria-pressed={grid !== null}
               onClick={openGrid}
@@ -266,22 +289,8 @@ function SessionView({ overview, reload }: { overview: SessionOverview; reload: 
               Chấm theo cột
             </Button>
           </div>
-        )}
-        {stateOf('grading') !== 'WAIT' && (
-          <ButtonLink to={stepPathOf(id, 'grading')}>
-            {overview.review_form === EXAM_FORM ? 'Chấm điểm kiểm tra' : 'Chấm nhận xét'}
-          </ButtonLink>
-        )}
-        {overview.prev_homework_state === 'CAN_CHAM' && (
-          <ButtonLink to={stepPathOf(id, 'homework')}>Chấm BTVN buổi trước</ButtonLink>
-        )}
-        {!done && sheet.data?.statuses[0] && (
-          // R-GV-20: điểm danh để trống, nút này chỉ điền các em còn trống.
-          <Button icon="check" onClick={() => attendance.fillEmpty(sheet.data.statuses[0]!.code)}>
-            Cả lớp có mặt
-          </Button>
-        )}
-      </div>
+        </div>
+      )}
       {sheet.isPending && (
         <div className="p-4">
           <Spinner />
@@ -327,6 +336,24 @@ function SessionView({ overview, reload }: { overview: SessionOverview; reload: 
           <AttendanceDialogs attendance={attendance} statuses={sheet.data.statuses} />
         </>
       )}
+      {/* Chân khối: bước tiếp theo sau điểm danh, một lối sang màn chấm. */}
+      <div className="flex flex-wrap items-center gap-2 border-t border-border bg-surface-subtle px-4 py-3">
+        <p className="min-w-0 grow text-body max-lg:basis-full max-lg:text-[14px]">{next.text}</p>
+        {overview.prev_homework_state === 'CAN_CHAM' && (
+          <ButtonLink to={stepPathOf(id, 'homework')} className="max-lg:min-h-11 max-lg:grow">
+            Chấm BTVN buổi trước
+          </ButtonLink>
+        )}
+        {next.button && (
+          <ButtonLink
+            to={stepPathOf(id, 'grading')}
+            variant={next.button.primary ? 'primary' : 'secondary'}
+            className="max-lg:min-h-11 max-lg:grow"
+          >
+            {next.button.label}
+          </ButtonLink>
+        )}
+      </div>
     </section>
   );
 

@@ -64,7 +64,14 @@ function ReviewCellView({
         {summary.note && <span className="block text-caption text-fg-muted">{summary.note}</span>}
       </p>
       {summary.action && (
-        <Button size="sm" aria-label={`${summary.action}: ${studentName}`} onClick={onOpen}>
+        // Nút chữ: lối chính sang nhận xét là nút ở chân khối.
+        <Button
+          size="sm"
+          variant="text"
+          className="max-lg:min-h-11"
+          aria-label={`${summary.action}: ${studentName}`}
+          onClick={onOpen}
+        >
           {summary.action}
         </Button>
       )}
