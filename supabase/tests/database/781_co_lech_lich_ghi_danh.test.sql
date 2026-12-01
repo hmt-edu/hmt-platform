@@ -193,6 +193,8 @@ select is(pg_temp.start_of('d1'), pg_temp.mon(), 'Cờ không tự đổi ngày 
 
 -- Vận hành chọn lại buổi.
 select pg_temp.claims(pg_temp.uid('bm1'), 'aal1');
+select is(pg_temp.err(format($q$select app.reselect_enrollment_start(%L, %L)$q$, pg_temp.enr('d1'), pg_temp.mon() - 7)),
+  'HMT_NGAY_VAO_LOP_SOM', 'Ngày sớm hơn ngày vào lớp cũ bị chặn (tránh bị loại khỏi buổi đã chốt)');
 select is(pg_temp.err(format($q$select app.reselect_enrollment_start(%L, %L)$q$, pg_temp.enr('d1'), pg_temp.mon() + 9)),
   'HMT_NGAY_VAO_LOP_SAI', 'Ngày không phải buổi của lớp bị chặn');
 select is(pg_temp.err(format($q$select app.confirm_schedule_off(%L, '   ')$q$, pg_temp.enr('d1'))), 'HMT_CAN_GHI_CHU', 'Giữ ngày cần ghi chú');

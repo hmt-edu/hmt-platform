@@ -126,6 +126,12 @@ begin
   if ec.id is null or ec.schedule_off_at is null or ec.schedule_off_resolved_at is not null then
     perform app.raise_error('HMT_KHONG_LECH_LICH', 'Ghi danh này không đang lệch lịch.');
   end if;
+  -- Chỉ chọn ngày KHÔNG sớm hơn ngày vào lớp cũ: điểm danh được dựng lúc chốt buổi (em bị loại CHUA_TOI_NGAY_VAO nếu ngày vào lớp lúc đó
+  -- còn sau ngày buổi); chọn sớm hơn thì buổi đã chốt vẫn loại em, không ai thấy vì cờ đã gỡ.
+  if p_start < ec.start_date then
+    perform app.raise_error('HMT_NGAY_VAO_LOP_SOM',
+      format('Ngày mới không được sớm hơn ngày vào lớp cũ (%s). Muốn vào sớm hơn thì xếp lại qua ticket.', to_char(ec.start_date, 'DD/MM/YYYY')));
+  end if;
   perform app.assert_enrol_start_date(ec.class_id, p_start, 'Chọn lại buổi vào lớp');
   perform app.assert_no_time_clash(e.student_id, ec.class_id, p_start, e.id, 'Chọn lại buổi vào lớp');
   update app.enrollment_class
