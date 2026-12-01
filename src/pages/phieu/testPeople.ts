@@ -3,7 +3,7 @@ import type { ProspectStudent } from '../../features/prospect/prospectLogic';
 
 export type StudentFacts = Pick<
   ProspectStudent,
-  'birth_date' | 'birth_year' | 'school' | 'self_rating' | 'goal'
+  'birth_date' | 'birth_year' | 'school' | 'self_rating' | 'goal' | 'grade'
 >;
 
 type OppFacts = {

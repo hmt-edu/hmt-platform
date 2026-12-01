@@ -100,6 +100,8 @@ export type OppRecord = {
   parent_code: string;
   parent_name: string;
   parent_phone: string;
+  /** Email phụ huynh (mig 777), trống khi hồ sơ phụ huynh chưa có. */
+  parent_email?: string | null;
   parent_province_code: string | null;
   parent_ward_code: string | null;
   parent_address: string | null;

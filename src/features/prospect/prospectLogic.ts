@@ -13,6 +13,8 @@ export type ProspectStudent = {
   school: string | null;
   self_rating: string | null;
   goal: string | null;
+  /** Khối đang học ghi ở hồ sơ học sinh (mig 777); em chưa gắn hồ sơ thì null. */
+  grade?: number | null;
 };
 
 export type EmDraft = {
