@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import {
   attendanceText,
   className,
+  classTitle,
   progressText,
   roleText,
   slotLines,
@@ -44,5 +45,18 @@ describe('GV2-05: danh sách lớp', () => {
     expect(roleText('DAY_THAY')).toBe('Dạy thay');
     expect(stateTag('CHUA_KHAI_GIANG')).toMatchObject({ label: 'Chưa khai giảng', tone: 'info' });
     expect(stateTag('DANG_HOC').tone).toBe('success');
+  });
+});
+
+describe('UX LH-3: một tên lớp ở danh sách và chi tiết', () => {
+  it('tên chi tiết có khối như danh sách, bỏ phần trống', () => {
+    const c = {
+      subject_name: 'Toán',
+      grade_name: 'Khối 9',
+      class_type_name: 'Nâng cao',
+      level_name: 'A',
+    };
+    expect(classTitle(c)).toBe('Toán · Khối 9 · Nâng cao · A');
+    expect(classTitle({ ...c, grade_name: null, level_name: null })).toBe('Toán · Nâng cao');
   });
 });

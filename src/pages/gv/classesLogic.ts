@@ -66,11 +66,15 @@ export function stateTag(state: string): { label: string; tone: TagTone; icon?: 
   return STATES[state] ?? { label: state, tone: 'neutral' };
 }
 
-/** Tên lớp ở trang Chi tiết lớp (app.teacher_class_overview): môn, phân loại, trình độ (bỏ phần trống). */
+/** Tên lớp ở trang Chi tiết lớp (app.teacher_class_overview): môn, khối, phân loại, trình độ (bỏ phần trống).
+ * Có khối để cùng tên với danh sách «Toán · Khối 9» (UX LH-3, khung GV2-05 «Toán K09 Nâng cao»). */
 export function classTitle(c: {
   subject_name: string | null;
+  grade_name?: string | null;
   class_type_name: string | null;
   level_name: string | null;
 }): string {
-  return [c.subject_name, c.class_type_name, c.level_name].filter(Boolean).join(' · ');
+  return [c.subject_name, c.grade_name, c.class_type_name, c.level_name]
+    .filter(Boolean)
+    .join(' · ');
 }

@@ -53,11 +53,8 @@ export function ClassHeader({
           )}
           <Tag>Buổi {sessions}</Tag>
         </div>
-        <p className="text-body text-fg-muted">
-          {[o.class.subject_name, o.class.grade_name, o.class.branch_name]
-            .filter(Boolean)
-            .join(' · ')}
-        </p>
+        {/* Môn, khối đã nằm trong tên lớp (UX LH-3): dòng phụ chỉ còn cơ sở. */}
+        {o.class.branch_name && <p className="text-body text-fg-muted">{o.class.branch_name}</p>}
         {(facts.rooms || schedule) && (
           <p className="text-body">
             {[facts.rooms && `Phòng ${facts.rooms}`, schedule && `Lịch ${schedule}`]
