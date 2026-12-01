@@ -66,6 +66,10 @@ create function pg_temp.grp(p_key text) returns integer language sql as $$
   select coalesce((select (g ->> 'count')::int from jsonb_array_elements(app.class_group_counts(jsonb_build_object('branch_id', pg_temp.cs('CS1')),
                                                                                                 array['type']) -> 'groups') g
                     where g ->> 'k1' = p_key), 0) $$;
+-- Số nhóm «Phân loại» có số đếm khác số lớp khi mở nhóm (lọc thêm class_type_code = khoá nhóm), Ra soát 20:16.
+create function pg_temp.lech(p jsonb) returns integer language sql as $$
+  select count(*)::int from jsonb_array_elements(app.class_group_counts(p, array['type']) -> 'groups') g
+   where (g ->> 'count')::int <> (app.list_classes(p || jsonb_build_object('class_type_code', g ->> 'k1'), 'code_asc', 1, 0) ->> 'total')::int $$;
 grant execute on all functions in schema pg_temp to public;
 
 set local role authenticated;
@@ -93,7 +97,16 @@ select is(pg_temp.line('nc') ->> 'private_type_code', null, 'Lớp chung không 
 -- ================= class_group_counts: cùng bộ lọc, nhóm theo cấp thật =================
 select is(pg_temp.grp('NC'), pg_temp.total('{"class_type_code": "NC"}'), 'Nhóm Nâng cao đếm đúng bằng số lớp khi lọc Nâng cao (mở nhóm ra đủ lớp)');
 select is(pg_temp.grp('CB'), pg_temp.total('{"class_type_code": "CB"}'), 'Nhóm Cơ bản đếm đúng bằng số lớp khi lọc Cơ bản');
-select ok(pg_temp.grp('LR') >= 1, 'Lớp riêng chưa có cấp vẫn ở nhóm Lớp riêng');
+select is(pg_temp.hit('{"class_type_code": "LR_CHUA_CAP"}'), 'rtrong', 'Lọc nhóm lá lớp riêng chưa có cấp: chỉ lớp riêng chưa có cấp');
+-- Mọi nhóm «Phân loại» (cả lớp riêng chưa có cấp): số đếm bằng số lớp khi mở nhóm, kể cả khi đang lọc thêm.
+select is((select string_agg((g ->> 'k1') || '=' || (g ->> 'count'), ',' order by g ->> 'k1')
+             from jsonb_array_elements(app.class_group_counts('{"search": "d775moc"}'::jsonb, array['type']) -> 'groups') g),
+          'CB=2,LR_CHUA_CAP=1,NC=2', 'Nhóm Phân loại của 5 lớp giả: Cơ bản 2, Nâng cao 2, lớp riêng chưa có cấp 1');
+select is((select g ->> 'l1' from jsonb_array_elements(app.class_group_counts('{"search": "d775moc"}'::jsonb, array['type']) -> 'groups') g
+            where g ->> 'k1' = 'LR_CHUA_CAP'), 'Lớp riêng chưa chọn Cơ bản/Nâng cao', 'Nhóm lớp riêng chưa có cấp có nhãn');
+select is(pg_temp.lech('{"search": "d775moc"}'), 0, 'Mọi nhóm: số đếm bằng số lớp khi mở nhóm');
+select is(pg_temp.lech('{"search": "d775moc", "org_code": "RIENG"}'), 0, 'Mọi nhóm khi lọc Lớp riêng: số đếm bằng số lớp khi mở nhóm');
+select is(pg_temp.lech(jsonb_build_object('branch_id', pg_temp.cs('CS1'))), 0, 'Mọi nhóm cả cơ sở: số đếm bằng số lớp khi mở nhóm');
 select is((app.class_group_counts(jsonb_build_object('branch_id', pg_temp.cs('CS1'), 'org_code', 'RIENG', 'subject_code', 'TOAN', 'grade_code', 'K08'),
                                   array['type']) ->> 'total')::int,
           pg_temp.total('{"org_code": "RIENG", "subject_code": "TOAN", "grade_code": "K08"}'), 'Đếm nhóm nhận lọc hình thức tổ chức như danh sách');

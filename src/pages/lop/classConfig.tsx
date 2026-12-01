@@ -4,6 +4,7 @@ import { formatDate } from '../../lib/format';
 import type { ListConfig, ListState } from '../../list/types';
 import { Tag } from '../../ui/Data';
 import { ORG_OPTIONS, organizationText } from './classForm';
+import { classTypeGroupKey } from './classFilters';
 import { WEEKDAY_LABEL, timeText } from './classLabels';
 import { OPERATING_LABEL, type ClassRow } from './classTypes';
 
@@ -184,7 +185,7 @@ export function buildClassConfig(opts: {
     groupFields: [
       { key: 'subject', label: 'Môn', value: (r) => r.subject_code },
       { key: 'grade', label: 'Khối', value: (r) => r.grade_code },
-      { key: 'type', label: 'Phân loại', value: (r) => r.private_type_code ?? r.class_type_code },
+      { key: 'type', label: 'Phân loại', value: classTypeGroupKey },
       { key: 'branch', label: 'Cơ sở', value: (r) => r.branch_id },
       { key: 'status', label: 'Tình trạng duyệt', value: (r) => r.status_code },
       { key: 'operating', label: 'Vận hành', value: (r) => r.operating_status ?? '' },

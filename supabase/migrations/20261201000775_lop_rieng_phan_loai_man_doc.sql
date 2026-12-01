@@ -2,7 +2,8 @@
 -- Chỉ create or replace 3 hàm ĐỌC (quyền gọi giữ nguyên), không đổi bảng, dữ liệu, quyền. Thân hàm chép nguyên bản mới nhất, chỉ thêm đoạn ghi «775»:
 --   app.list_classes (bản 307): trả private_type_code/name; lọc «Phân loại» CB/NC khớp cả lớp riêng cùng cấp (giá trị cũ LR vẫn lọc
 --     lớp riêng); thêm lọc «Hình thức tổ chức» org_code = CHUNG | RIENG.
---   app.class_group_counts (bản 309): cùng bộ lọc với list_classes (mở nhóm lá ra đúng số lớp); nhóm «Phân loại» theo cấp thật.
+--   app.class_group_counts (bản 309): cùng bộ lọc với list_classes (mở nhóm lá ra đúng số lớp); nhóm «Phân loại» theo cấp thật,
+--     lớp riêng chưa có cấp ở nhóm LR_CHUA_CAP (list_classes lọc được đúng khoá này).
 --   app.teacher_class_overview (bản 745): trả private_type_name cho tên lớp cổng GV (R-GV-13: không thêm SĐT, phụ huynh, tiền).
 -- Lỗi mới: HMT_THAM_SO_SAI khi org_code lạ.
 -- Chỉ mục: không thêm. Điều kiện mới là phép so trên cùng hàng app.class mà hai hàm đã quét (bộ lọc «Phân loại» cũ cũng không dùng chỉ mục).
@@ -46,9 +47,10 @@ begin
        and (v_branch is null or c.branch_id = v_branch)
        and (v_subject is null or c.subject_code = v_subject)
        and (v_grade is null or c.grade_code = v_grade)
-       -- 775: «Phân loại» Cơ bản/Nâng cao khớp cả lớp riêng cùng cấp (private_type_code, mig 771); giá trị cũ LR vẫn lọc lớp riêng
-       -- (Favorites đã lưu không gãy). «Hình thức tổ chức»: CHUNG là lớp không phải LR, RIENG là lớp LR.
-       and (v_type is null or coalesce(c.private_type_code, c.class_type_code) = v_type or (v_type = 'LR' and c.class_type_code = 'LR'))
+       -- 775: «Phân loại» Cơ bản/Nâng cao khớp cả lớp riêng cùng cấp (private_type_code, mig 771); giá trị cũ LR vẫn lọc mọi lớp riêng
+       -- (Favorites đã lưu không gãy); LR_CHUA_CAP là nhóm lá «lớp riêng chưa có cấp». «Hình thức tổ chức»: CHUNG là lớp không phải LR, RIENG là lớp LR.
+       and (v_type is null or coalesce(c.private_type_code, c.class_type_code) = v_type or (v_type = 'LR' and c.class_type_code = 'LR')
+            or (v_type = 'LR_CHUA_CAP' and c.class_type_code = 'LR' and c.private_type_code is null))
        and (v_org is null or (c.class_type_code = 'LR') = (v_org = 'RIENG'))
        and (v_search is null or c.search_text like '%' || v_search || '%')
   ), g as (
@@ -137,27 +139,33 @@ begin
        and (v_branch is null or c.branch_id = v_branch)
        and (v_subject is null or c.subject_code = v_subject)
        and (v_grade is null or c.grade_code = v_grade)
-       -- 775: «Phân loại» Cơ bản/Nâng cao khớp cả lớp riêng cùng cấp (private_type_code, mig 771); giá trị cũ LR vẫn lọc lớp riêng
-       -- (Favorites đã lưu không gãy). «Hình thức tổ chức»: CHUNG là lớp không phải LR, RIENG là lớp LR.
-       and (v_type is null or coalesce(c.private_type_code, c.class_type_code) = v_type or (v_type = 'LR' and c.class_type_code = 'LR'))
+       -- 775: «Phân loại» Cơ bản/Nâng cao khớp cả lớp riêng cùng cấp (private_type_code, mig 771); giá trị cũ LR vẫn lọc mọi lớp riêng
+       -- (Favorites đã lưu không gãy); LR_CHUA_CAP là nhóm lá «lớp riêng chưa có cấp». «Hình thức tổ chức»: CHUNG là lớp không phải LR, RIENG là lớp LR.
+       and (v_type is null or coalesce(c.private_type_code, c.class_type_code) = v_type or (v_type = 'LR' and c.class_type_code = 'LR')
+            or (v_type = 'LR_CHUA_CAP' and c.class_type_code = 'LR' and c.private_type_code is null))
        and (v_org is null or (c.class_type_code = 'LR') = (v_org = 'RIENG'))
        and (v_search is null or c.search_text like '%' || v_search || '%')
   ), g as (
     select * from f where cardinality(v_operating) = 0 or f.operating_status = any (v_operating)
   ), keyed as (
-    -- 775: nhóm «Phân loại» theo cấp thật: lớp riêng vào Cơ bản/Nâng cao (lớp riêng chưa có cấp vẫn ở nhóm Lớp riêng).
-    select case v_f1 when 'subject' then g.subject_code when 'grade' then g.grade_code when 'type' then coalesce(g.private_type_code, g.class_type_code)
+    -- 775: nhóm «Phân loại» theo cấp thật: lớp riêng vào Cơ bản/Nâng cao; lớp riêng chưa có cấp ở nhóm riêng LR_CHUA_CAP (mở nhóm lọc đúng
+    -- khoá này, không dùng lại giá trị cũ LR vốn khớp mọi lớp riêng).
+    select case v_f1 when 'subject' then g.subject_code when 'grade' then g.grade_code when 'type' then case when g.class_type_code = 'LR' and g.private_type_code is null then 'LR_CHUA_CAP' else coalesce(g.private_type_code, g.class_type_code) end
                      when 'branch' then g.branch_id::text when 'status' then g.status_code when 'operating' then g.operating_status end as k1,
-           case v_f2 when 'subject' then g.subject_code when 'grade' then g.grade_code when 'type' then coalesce(g.private_type_code, g.class_type_code)
+           case v_f2 when 'subject' then g.subject_code when 'grade' then g.grade_code when 'type' then case when g.class_type_code = 'LR' and g.private_type_code is null then 'LR_CHUA_CAP' else coalesce(g.private_type_code, g.class_type_code) end
                      when 'branch' then g.branch_id::text when 'status' then g.status_code when 'operating' then g.operating_status end as k2
       from g
   ), grouped as (select k1, k2, count(*) as n from keyed group by k1, k2)
   select jsonb_build_object(
            'total', (select coalesce(sum(n), 0) from grouped),
            'groups', coalesce(jsonb_agg(jsonb_build_object(
-             'k1', coalesce(x.k1, ''), 'l1', app.class_group_label(v_f1, x.k1),
+             -- 775: nhãn nhóm lớp riêng chưa có cấp (khoá không có trong danh mục).
+             'k1', coalesce(x.k1, ''),
+             'l1', case when v_f1 = 'type' and x.k1 = 'LR_CHUA_CAP' then 'Lớp riêng chưa chọn Cơ bản/Nâng cao' else app.class_group_label(v_f1, x.k1) end,
              'k2', case when v_f2 is null then null else coalesce(x.k2, '') end,
-             'l2', case when v_f2 is null then null else app.class_group_label(v_f2, x.k2) end,
+             'l2', case when v_f2 is null then null
+                        when v_f2 = 'type' and x.k2 = 'LR_CHUA_CAP' then 'Lớp riêng chưa chọn Cơ bản/Nâng cao'
+                        else app.class_group_label(v_f2, x.k2) end,
              'count', x.n) order by x.k1 nulls first, x.k2 nulls first), '[]'::jsonb))
     into v_result
     from grouped x;
