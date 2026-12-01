@@ -29,7 +29,8 @@ const FILTERS: { key: keyof ProductFilters; label: string }[] = [
   { key: 'mode', label: 'Hình thức' },
 ];
 
-function Panel({
+/** Phần thân hộp chọn sản phẩm; hộp «Thêm quà tặng» dùng lại cho nhóm giờ học, sản phẩm tặng. */
+export function ProductPicker({
   opportunityId,
   onPick,
 }: {
@@ -237,7 +238,7 @@ export function ProductSearch({
       {cloneElement(trigger, { onClick: () => setOpen(true) })}
       <Dialog open={open} onOpenChange={setOpen} title="Chọn sản phẩm" wide>
         {open && (
-          <Panel
+          <ProductPicker
             opportunityId={opportunityId}
             onPick={(pkg) => {
               setOpen(false);

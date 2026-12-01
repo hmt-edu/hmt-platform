@@ -1,66 +1,133 @@
-// Hộp "Chọn chính sách quà tặng" của lưới sửa Nháp BH-02 (khung BH02_ck). Mỗi chính sách chọn được thêm một dòng quà tặng; đây là cách duy nhất
-// thêm quà (R-TIEN-30). Danh sách do list_applicable_gift_policies trả.
+// Hộp «Thêm quà tặng» của lưới Báo giá, Đơn hàng (anh 22:42 01/12, Chat duyệt C4 lúc 23:05). Hai nhóm:
+// - «Giờ học, sản phẩm»: chọn sản phẩm như hộp Gói; thêm một DÒNG TẶNG (dòng sản phẩm thường gắn chính sách «Tặng» 100%, mig 676/677):
+//   có Hình thức, Đơn vị, giá niêm yết làm «Giá trị quà»; không tính vào trần ưu đãi, không vào tổng tiền; giờ cấp khi đơn thu đủ (R-TIEN-21).
+// - «Tài liệu, dịch vụ»: chính sách quà tặng (R-TIEN-30) như trước; danh sách do list_applicable_gift_policies trả.
+import { useState } from 'react';
+import { Alert } from '../../ui/Feedback';
 import { Button } from '../../ui/Button';
-import { Dialog } from '../../ui/Overlays';
+import { Dialog, Tabs } from '../../ui/Overlays';
 import { useLeadCatalogs } from '../lead/useCatalogs';
+import { ProductPicker } from './ProductSearch';
+import { giftPercentPolicyFor } from './giftLineLogic';
 import { percentText } from './quotePreview';
 import { UNIT_LABEL } from './quoteRecord';
-import type { GiftPolicy } from './useQuoteData';
+import type { DiscountPolicy, GiftPolicy, SellablePackage } from './useQuoteData';
+
+type Tab = 'product' | 'gift';
 
 export function QuoteGiftDialog({
   open,
   onOpenChange,
+  opportunityId,
   policies,
+  discountPolicies,
   cap,
   onPick,
+  onPickProduct,
 }: {
   open: boolean;
   onOpenChange: (open: boolean) => void;
+  opportunityId: string;
+  /** Chính sách quà tặng (tài liệu, dịch vụ). */
   policies: GiftPolicy[];
+  /** Chính sách ưu đãi áp dụng được: tìm chính sách «Tặng» cho dòng tặng. */
+  discountPolicies: DiscountPolicy[];
   /** Trần chiết khấu (R-TIEN-29) để ghi trong câu hướng dẫn. */
   cap: number | null;
   onPick: (policy: GiftPolicy) => void;
+  onPickProduct: (pkg: SellablePackage, giftPolicy: DiscountPolicy) => void;
 }) {
   const catalogs = useLeadCatalogs();
+  const [tab, setTab] = useState<Tab>('product');
+  const [missing, setMissing] = useState<string | null>(null);
+  const capText = cap === null ? '' : ` ${String(cap)}%`;
   return (
     <Dialog
       open={open}
-      onOpenChange={onOpenChange}
-      title="Chọn chính sách quà tặng"
-      description={`Mỗi chính sách chọn được sẽ thêm một dòng quà tặng. Quà tặng không tính vào trần ưu đãi${cap === null ? '' : ` ${String(cap)}%`}.`}
+      onOpenChange={(next) => {
+        if (!next) setMissing(null);
+        onOpenChange(next);
+      }}
+      title="Thêm quà tặng"
+      description={`Mỗi quà là một dòng riêng. Quà không tính vào trần ưu đãi${capText} và không cộng vào tổng tiền.`}
+      wide
       footer={<Button onClick={() => onOpenChange(false)}>Đóng</Button>}
     >
-      {policies.length === 0 ? (
-        <p className="text-fg-muted">Chưa có chính sách quà tặng nào áp dụng được.</p>
-      ) : (
-        <ul className="flex flex-col">
-          {policies.map((p) => (
-            <li key={p.id}>
-              <button
-                type="button"
-                onClick={() => onPick(p)}
-                className="focus-ring flex min-h-target w-full flex-col gap-0.5 rounded-control px-3 py-2 text-left hover:bg-hover"
-              >
-                <span className="flex flex-wrap items-center gap-2">
-                  <b className="font-semibold">{p.name}</b>
-                  <span className="rounded-tag bg-surface-subtle px-1.5 text-caption">
-                    {catalogs.name('PACKAGE_TYPE', p.gift_package.package_type_code) ??
-                      p.gift_package.package_type_code}
-                  </span>
-                  {p.requires_approval && (
-                    <span className="rounded-tag bg-warning-subtle px-1.5 text-caption text-on-warning-subtle">
-                      Cần duyệt
-                    </span>
-                  )}
-                </span>
-                <span className="text-caption text-fg-muted">
-                  {`${p.gift_package.name} · tối đa ${percentText(p.max_quantity)} ${UNIT_LABEL[p.gift_package.unit_code]}`}
-                </span>
-              </button>
-            </li>
-          ))}
-        </ul>
-      )}
+      <Tabs
+        label="Loại quà"
+        value={tab}
+        onChange={(v) => {
+          setTab(v as Tab);
+          setMissing(null);
+        }}
+        items={[
+          {
+            value: 'product',
+            label: 'Giờ học, sản phẩm',
+            content: (
+              <div className="flex flex-col gap-2.5">
+                <p className="text-caption text-fg-muted">
+                  Chọn sản phẩm để thêm một dòng tặng: ưu đãi «Tặng» 100% gắn sẵn, nhập số lượng
+                  trên dòng. Giờ tặng được cấp khi đơn thu đủ.
+                </p>
+                {missing && <Alert tone="warning">{missing}</Alert>}
+                {open && tab === 'product' && (
+                  <ProductPicker
+                    opportunityId={opportunityId}
+                    onPick={(pkg) => {
+                      const policy = giftPercentPolicyFor(discountPolicies, pkg.package_type_code);
+                      if (!policy) {
+                        setMissing(
+                          `Chưa có chính sách «Tặng» 100% đang hiệu lực cho «${pkg.name}». Nhờ quản lý thêm ở Cấu hình → Chính sách chiết khấu.`,
+                        );
+                        return;
+                      }
+                      setMissing(null);
+                      onPickProduct(pkg, policy);
+                    }}
+                  />
+                )}
+              </div>
+            ),
+          },
+          {
+            value: 'gift',
+            label: 'Tài liệu, dịch vụ',
+            content:
+              policies.length === 0 ? (
+                <p className="text-fg-muted">Chưa có chính sách quà tặng nào áp dụng được.</p>
+              ) : (
+                <ul className="flex flex-col">
+                  {policies.map((p) => (
+                    <li key={p.id}>
+                      <button
+                        type="button"
+                        onClick={() => onPick(p)}
+                        className="focus-ring flex min-h-target w-full flex-col gap-0.5 rounded-control px-3 py-2 text-left hover:bg-hover"
+                      >
+                        <span className="flex flex-wrap items-center gap-2">
+                          <b className="font-semibold">{p.name}</b>
+                          <span className="rounded-tag bg-surface-subtle px-1.5 text-caption">
+                            {catalogs.name('PACKAGE_TYPE', p.gift_package.package_type_code) ??
+                              p.gift_package.package_type_code}
+                          </span>
+                          {p.requires_approval && (
+                            <span className="rounded-tag bg-warning-subtle px-1.5 text-caption text-on-warning-subtle">
+                              Cần duyệt
+                            </span>
+                          )}
+                        </span>
+                        <span className="text-caption text-fg-muted">
+                          {`${p.gift_package.name} · tối đa ${percentText(p.max_quantity)} ${UNIT_LABEL[p.gift_package.unit_code]}`}
+                        </span>
+                      </button>
+                    </li>
+                  ))}
+                </ul>
+              ),
+          },
+        ]}
+      />
     </Dialog>
   );
 }

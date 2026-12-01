@@ -221,3 +221,43 @@ test('Tạo đơn: hộp lớn chọn sản phẩm (tìm, lọc Hình thức, ô
   await policies.getByRole('button', { name: 'Áp dụng' }).click();
   await expect(page.getByLabel('Mức Ưu đãi linh hoạt dòng 1 (%)')).toHaveValue('3');
 });
+
+test('Tạo đơn: «Thêm quà tặng» nhóm Giờ học, sản phẩm thêm DÒNG TẶNG có chính sách «Tặng» 100% gắn sẵn; không còn cột Giờ tặng', async ({
+  page,
+}, testInfo) => {
+  test.skip(isPhone(page), 'Đ248: điện thoại ẩn nút Tạo đơn hàng.');
+  const setup = setupOf(testInfo.project.name);
+  // Chính sách «Tặng» giả của bài (DB e2e chưa có): phần trăm, áp đúng mức 100, is_gift; bài xong thì ngừng.
+  const code = `E2E_TANG_${setup.mark}`;
+  const db = new pg.Client({ connectionString: DB_URL });
+  await db.connect();
+  try {
+    await db.query(
+      `insert into app.discount_policy (code, name, kind, max_value, fixed_value, valid_from, is_gift)
+       values ($1, $2, 'PERCENT', 100, true, date '2026-01-01', true)
+       on conflict (code) do update set is_active = true`,
+      [code, `Tặng thử ${setup.mark}`],
+    );
+    await enterAs(page, setup.sale);
+    await page.goto(`/crm/don-hang/tao?co-hoi=${l8OppId}`);
+    await expect(page.getByRole('heading', { level: 2, name: 'Tạo đơn hàng' })).toBeVisible();
+    await expect(page.getByRole('columnheader', { name: 'Giờ tặng' })).toHaveCount(0);
+    await page.getByRole('button', { name: 'Thêm quà tặng' }).click();
+    const dialog = page.getByRole('dialog', { name: 'Thêm quà tặng' });
+    await expect(dialog.getByRole('tab', { name: 'Giờ học, sản phẩm' })).toHaveAttribute(
+      'aria-selected',
+      'true',
+    );
+    await expectAccessible(page);
+    await pickProduct(page, 'LC-TOAN-K09');
+    await expect(dialog).toHaveCount(0);
+    // Dòng 1 (trống) giữ nguyên; dòng tặng đứng sau, chỉ hiện tên sản phẩm, chip «Tặng» trong ô Ưu đãi.
+    const line = page.getByRole('rowgroup', { name: 'Dòng 2' });
+    await expect(page.getByRole('button', { name: 'Gói dòng 2' })).toHaveText('Lớp chung Toán 9');
+    await expect(line.getByText(`Tặng thử ${setup.mark}`)).toBeVisible();
+    await expect(line.getByText(/100% \(áp đúng mức\)/)).toBeVisible();
+  } finally {
+    await db.query(`update app.discount_policy set is_active = false where code = $1`, [code]);
+    await db.end();
+  }
+});
