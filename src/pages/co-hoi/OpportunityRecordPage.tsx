@@ -9,6 +9,7 @@ import { AssignDialog } from '../../features/assign/AssignDialog';
 import { useNavigateFrom } from '../../layout/crumbTrail';
 import { MergeDialog } from '../../features/merge/MergeDialog';
 import { useAssignableStaff } from '../../features/assign/useAssignableStaff';
+import { useRecordAppointmentList } from '../../features/appointments/RecordAppointmentsDialog';
 import { useOpportunityAppointments } from '../../features/appointments/useRecordAppointments';
 import { RecordChatter } from '../../features/chatter/RecordChatter';
 import { ProspectStudents } from '../../features/prospect/ProspectStudents';
@@ -171,6 +172,8 @@ function OpportunityView({ record }: { record: OppRecord }) {
     canCancel: access.can('APPOINTMENT', 'HUY') && !merged,
     refresh: refreshRecord,
   });
+
+  const appointmentList = useRecordAppointmentList({ opportunity_id: record.id }, record.code);
 
   // ---- Lưu thông tin ----
   async function save() {
@@ -462,8 +465,7 @@ function OpportunityView({ record }: { record: OppRecord }) {
             label: 'Lịch hẹn',
             icon: 'calendar',
             count: record.appointments_total,
-            onOpen: () =>
-              openFrom(`/crm/lich-hen?co-hoi=${record.id}&ma=${encodeURIComponent(record.code)}`),
+            onOpen: appointmentList.openList,
           },
           {
             key: 'kiem-tra',
@@ -799,6 +801,7 @@ function OpportunityView({ record }: { record: OppRecord }) {
         }}
       />
       {appointments.dialogs}
+      {appointmentList.dialogs}
       <CreateTestDialog
         open={testOpen}
         onOpenChange={setTestOpen}

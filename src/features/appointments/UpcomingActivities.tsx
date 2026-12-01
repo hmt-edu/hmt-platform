@@ -1,5 +1,5 @@
 // Khối "Hoạt động sắp tới" của cột Ghi chú và hoạt động (TS-02, TS-13): lịch hẹn Chưa làm của hồ sơ, mỗi lịch có
-// Hoàn thành, Dời, Huỷ (nút hiện theo quyền). "Mở lại" lịch đã xong để màn Lịch hẹn (P3c-3).
+// Hoàn thành, Dời, Huỷ (nút hiện theo quyền). Lịch đã xong, đã huỷ và "Mở lại" ở hộp nút số «Lịch hẹn».
 import { formatDateTime } from '../../lib/format';
 import { vnDayBounds } from '../../lib/vnDay';
 import { Button } from '../../ui/Button';

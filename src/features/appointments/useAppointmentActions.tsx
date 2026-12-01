@@ -1,4 +1,4 @@
-// Thao tác lịch hẹn dùng chung (màn Lịch hẹn và Lịch tuần của «Việc của tôi»): Hoàn thành, Dời, Huỷ, Mở lại, Tạo.
+// Thao tác lịch hẹn dùng chung («Việc của tôi» và hộp lịch hẹn trên bản ghi): Hoàn thành, Dời, Huỷ, Mở lại, Tạo.
 // Mỗi thao tác một hộp thoại, gọi hàm máy chủ rồi tải lại (R-CRM-04). Trả `dialogs` để màn đặt vào cuối trang.
 import { useState } from 'react';
 import { errorOf, useDb } from '../../lib/db';

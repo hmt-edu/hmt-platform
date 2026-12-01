@@ -32,14 +32,25 @@ export const URGENCY_GROUPS: {
   },
 ];
 
+/** Cửa sổ một giây từ giờ hẹn (cắt tới mili giây) để tra đúng một lịch; null khi giờ không đọc được. */
+export function appointmentWindow(dueAt: string): { from: string; to: string } | null {
+  const at = new Date(dueAt).getTime();
+  if (Number.isNaN(at)) return null;
+  const SECOND = 1000; // allow-number: một giây tính bằng mili giây
+  return { from: new Date(at).toISOString(), to: new Date(at + SECOND).toISOString() };
+}
+
 /** Nút mở của một việc: màn nơi làm việc đó. Việc chờ duyệt đi qua màn «Việc chờ tôi duyệt» (màn chuyên). */
 export function itemLink(
-  item: Pick<WorkItem, 'signal' | 'entity_id'>,
+  item: Pick<WorkItem, 'signal' | 'entity_id'> & { due_at?: string | null },
   canTakeAttendance = false,
 ): { to: string; label: string } {
   switch (item.signal) {
     case 'APPOINTMENT':
-      return { to: '/crm/lich-hen', label: 'Mở lịch hẹn' };
+      return {
+        to: `/crm/viec-cua-toi?lich=${item.entity_id}&gio=${encodeURIComponent(item.due_at ?? '')}`,
+        label: 'Mở lịch hẹn',
+      };
     case 'TEST':
       return { to: `/crm/phieu-kiem-tra/${item.entity_id}`, label: 'Mở phiếu' };
     case 'APPROVAL':

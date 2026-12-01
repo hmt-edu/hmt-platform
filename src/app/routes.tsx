@@ -337,10 +337,6 @@ const StudentRecordPage = lazyScreen(
 );
 const TestListPage = lazyScreen(() => import('../pages/phieu/TestListPage'), 'TestListPage');
 const TestRecordPage = lazyScreen(() => import('../pages/phieu/TestRecordPage'), 'TestRecordPage');
-const AppointmentListPage = lazyScreen(
-  () => import('../pages/lich-hen/AppointmentListPage'),
-  'AppointmentListPage',
-);
 const LeadRecordPage = lazyScreen(() => import('../pages/lead/LeadRecordPage'), 'LeadRecordPage');
 const TestGradingPage = lazyScreen(() => import('../pages/gv/TestGradingPage'), 'TestGradingPage');
 const TeacherClassesPage = lazyScreen(
@@ -1180,14 +1176,8 @@ export const routes: RouteObject[] = [
               </GatedCrmEntry>
             ),
           },
-          {
-            path: 'lich-hen',
-            element: (
-              <GatedCrmEntry slug="lich-hen">
-                <AppointmentListPage />
-              </GatedCrmEntry>
-            ),
-          },
+          // Màn danh sách Lịch hẹn đã bỏ (anh yêu cầu 01/12); đường cũ gõ tay hoặc đã lưu về «Việc của tôi».
+          { path: 'lich-hen', element: <Navigate to="/crm/viec-cua-toi" replace /> },
           {
             path: 'lop',
             element: (
