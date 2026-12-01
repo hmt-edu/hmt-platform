@@ -301,12 +301,11 @@ function ReviewForm({ sheet, readOnly }: { sheet: ReviewSheet; readOnly: boolean
                     <li key={s.student_id} className="shrink-0">
                       <ChoiceButton
                         tone="strong"
-                        className="h-9 w-44 justify-between"
-                        title={s.full_name}
+                        className="h-9"
                         selected={i === index}
                         onClick={() => setSelected(i)}
                       >
-                        <span className="min-w-0 truncate">{s.full_name}</span>
+                        <span>{s.full_name}</span>
                         <span className="shrink-0">
                           · {studentTag(draft, s, sheet.criteria)}
                           {exportedSet.has(s.student_id) ? ' · Đã xuất' : ''}
