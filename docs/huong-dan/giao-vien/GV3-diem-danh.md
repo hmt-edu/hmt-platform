@@ -50,7 +50,7 @@ checked: 2026-11-30
 |---|---|
 | Chọn nhầm trạng thái, chưa Lưu | Chọn lại đúng rồi Lưu |
 | Đã Lưu nhưng sai, buổi chưa Hoàn tất | Mở lại bước «Điểm danh», sửa và Lưu |
-| Buổi đã Hoàn tất (Done) | Giáo viên không sửa được; nhờ Trưởng cơ sở sửa kèm lý do |
+| Buổi đã Hoàn tất (Done) | Giáo viên không sửa trực tiếp: ở trang buổi bấm «Gửi ticket sửa nhận xét» (điện thoại: «Gửi ticket sửa điểm danh») để quản lý duyệt |
 
 ## Lỗi hay gặp
 | Thấy câu gì | Nghĩa là | Làm gì / báo ai |

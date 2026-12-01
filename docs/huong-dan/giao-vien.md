@@ -51,12 +51,12 @@ Vai: Giáo viên, Trợ giảng (thấy các buổi mình được phân công).
 - **Lỗi thường gặp:** có em vắng buổi trước thì dòng đó đặt sẵn «Không áp dụng»; hai người cùng sửa một lúc có thể báo người khác vừa sửa, chọn giữ bản của mình hoặc tải lại. **Ảnh:** [ẢNH: gv-cham-btvn]
 
 ## 7. Hoàn tất buổi
-- **Các bước:** mở buổi → bước «Hoàn tất buổi» (hộp thoại; điện thoại là tấm trượt từ dưới). Hộp liệt kê **việc còn thiếu** (điểm danh, nội dung, chấm theo thứ tự các bước); làm xong hết thì bấm **«Hoàn tất»**.
-- **Kết quả mong đợi:** buổi sang **Done**; hệ thống ghi dấu Đúng hạn hoặc Trễ hạn **một lần** (sửa điểm sau không đổi dấu); giờ học trừ vào quỹ giờ của học sinh.
-- **Lỗi thường gặp:** còn thiếu việc thì không hoàn tất được, màn nêu rõ việc nào; «Buổi đã Done» nếu hoàn tất rồi. **Ảnh:** [ẢNH: gv-hoan-tat-buoi]
+- **Các bước:** buổi **tự chuyển Done** khi đủ điều kiện (theo cài đặt hiện tại: điểm danh khớp vận hành và có nội dung buổi), nên hãy chấm nhận xét và BTVN **trước** khi nhập nội dung. Sau giờ kết thúc, bấm «Kiểm và hoàn tất» để xem việc còn thiếu; nút này không đổi trạng thái buổi.
+- **Kết quả mong đợi:** buổi sang **Done**; hệ thống ghi dấu Đúng hạn hoặc Trễ hạn **một lần** (sửa sau không đổi dấu); giờ học trừ vào quỹ giờ của học sinh.
+- **Lỗi thường gặp:** còn thiếu việc bắt buộc thì buổi chưa Done, trang buổi nêu rõ việc nào. Buổi đã Done mà cần sửa điểm danh hoặc nhận xét thì gửi ticket từ trang buổi. **Ảnh:** [ẢNH: gv-hoan-tat-buoi]
 
 ## 8. Tạo ticket cho lớp mình
-Mục «Lớp học» → mở lớp → tạo ticket (ví dụ học sinh nghỉ nhiều, cơ sở vật chất); ticket hiện ở danh sách «Ticket» của lớp. Giáo viên không thấy số tiền và ghi chú nội bộ. **Ảnh:** [ẢNH: gv-ticket-tao]
+Mục «Lớp học» → mở lớp → tab «Yêu cầu» → «Tạo yêu cầu» (ví dụ học sinh nghỉ nhiều, cơ sở vật chất). Tab này liệt kê yêu cầu của lớp. Giáo viên không thấy số tiền và ghi chú nội bộ. **Ảnh:** [ẢNH: gv-ticket-tao]
 
 ## 9. Xem việc còn nợ
 - **Mục đích:** biết buổi nào chưa hoàn tất và bài BTVN nào đang chờ bạn cập nhật, để làm trước khi quá hạn.
@@ -84,7 +84,7 @@ Mục «Lớp học» → mở lớp → tạo ticket (ví dụ học sinh ngh�
 - **Lỗi thường gặp:** «Buổi kiểm tra chưa đặt điểm tối đa và cách nhập điểm» → nhờ CSKH đặt; «Chưa điểm danh» → điểm danh trước; «Buổi đã Hoàn thành» → giáo viên không sửa được điểm nữa.
 
 ## 14. Bài đã giao của lớp
-«Lớp học» → mở lớp → «Bài đã giao»: xem các bài đã giao cho lớp, tạo bài mới và chấm bài từng em. Lớp chưa giao bài nào thì màn báo «Lớp này chưa giao bài nào».
+«Lớp học» → mở lớp → tab «Tổng quan» → «Bài đã giao» (có khi cơ sở bật phân hệ Học tập): xem các bài đã giao cho lớp, tạo bài mới và chấm bài từng em. Lớp chưa giao bài nào thì màn báo «Lớp này chưa giao bài nào».
 
 ## 15. Xuất nhận xét
 Ở màn chấm nhận xét có phần «Xuất nhận xét»: chọn «Định dạng» là ảnh (PNG, mỗi em một tệp) hoặc PDF khổ A4 (qua hộp thoại in, chọn Lưu thành PDF) để gửi phụ huynh.
