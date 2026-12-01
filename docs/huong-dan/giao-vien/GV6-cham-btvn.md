@@ -30,7 +30,7 @@ checked: 2026-11-30
 
 ## Các bước
 1. Ở trang «Buổi dạy», nhìn cuối khối Học sinh. Nếu có BTVN cần chấm thì có nút «Chấm BTVN buổi trước».
-   *Bạn thấy:* nếu không có BTVN cần chấm: «Buổi đầu của lớp, chưa có buổi trước. Không đòi, không chặn» và nhãn «Bỏ qua».
+   *Bạn thấy:* nếu không có BTVN cần chấm, thẻ «BTVN buổi trước» ở dải tiến độ ghi «Không áp dụng».
    [ẢNH: GV6/01]
 2. Bấm «Chấm BTVN buổi trước», chọn trạng thái cho từng em.
    [ẢNH: GV6/02]
@@ -66,7 +66,7 @@ checked: 2026-11-30
 - **Cần thêm:** lớp có buổi trước đã giao BTVN và buổi hiện tại.
 
 ## Tự kiểm: bạn làm được khi
-- [ ] Màn hiện «Đã lưu chấm BTVN» hoặc bước ghi «Bỏ qua».
+- [ ] Màn hiện «Đã lưu chấm BTVN» hoặc thẻ «BTVN buổi trước» ghi «Không áp dụng».
 - [ ] Bạn kể được năm trạng thái.
 
 **Bước trước:** Chấm nhận xét từng em · **Bước sau:** Kiểm còn thiếu và Hoàn tất buổi
