@@ -16,8 +16,9 @@ import { OpsStatusChip } from './OpsStatusChip';
 import type { ReviewSummary } from './reviewSummary';
 
 const ROW = 'lg:grid lg:min-h-14 lg:items-center lg:gap-3';
-const COLUMNS = 'lg:grid-cols-[minmax(12rem,1fr)_auto_5rem]';
-const COLUMNS_REVIEW = 'lg:grid-cols-[minmax(10rem,1fr)_auto_5rem_minmax(13rem,auto)]';
+// Mỗi dòng là một lưới riêng nên cột không được tự co (`auto`): bề rộng cố định thì tiêu đề mới thẳng với dòng.
+const COLUMNS = 'lg:grid-cols-[minmax(8rem,16rem)_20rem_4.5rem]';
+const COLUMNS_REVIEW = 'lg:grid-cols-[minmax(8rem,16rem)_20rem_4.5rem_minmax(9rem,20rem)]';
 
 /** Chú giải bốn nút; điện thoại ẩn vì mỗi nút đã có chữ. */
 function Legend({ statuses }: { statuses: AttendanceStatus[] }) {

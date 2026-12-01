@@ -22,7 +22,7 @@ Soạn từ mã, mô tả bộ dữ liệu mẫu (`docs/nghiep-vu/du-lieu-mau.md
 | 1 | Giáo viên · Trang chủ | Mở, chỉ buổi tiếp theo, «Việc cần làm», «Học sinh cần chú ý» (có em thì mới hiện), «Yêu cầu của tôi» | «Mở lên là biết buổi sắp dạy và việc cần làm.» |
 | 2 | Giáo viên · Lịch dạy | Xem tuần, rồi «Danh sách»; mở buổi đã chọn | «Mỗi buổi có nhãn cho biết còn thiếu gì.» |
 | 3 | Giáo viên · Buổi dạy | Xem cột «Vận hành» trước. Chọn **Giang «Phép»**, **An «Muộn»** cho khớp cột đó, **rồi** bấm «Cả lớp có mặt», «Lưu» | «Điểm danh ngay trên trang buổi, bấm Lưu mới ghi.» |
-| 4 | Giáo viên · Chấm nhận xét | Từ trang buổi bấm «Chấm nhận xét»; buổi chưa mở nhận xét thì bấm «Mở nhận xét của buổi»; chấm một em. «Lưu và em tiếp theo» chỉ hiện sau khi đã đổi điểm và chưa phải em cuối | «Chín tiêu chí, ô trống không tính là 0.» |
+| 4 | Giáo viên · Chấm nhận xét | Điểm danh, bấm «Lưu», rồi ở cuối khối Học sinh bấm «Tiếp: Nhận xét →» (đã chấm đủ hoặc buổi Done thì nút là «Xem nhận xét →»); buổi chưa mở nhận xét thì bấm «Mở nhận xét của buổi»; chấm một em. «Lưu và em tiếp theo» chỉ hiện sau khi đã đổi điểm và chưa phải em cuối | «Chín tiêu chí, ô trống không tính là 0.» |
 | 5 | Giáo viên · Buổi dạy | **Sau cùng** mới nhập nội dung buổi, «Lưu» | «Ghi lại đã dạy gì và bài tập giao.» |
 | 6 | Giáo viên · Lớp học → một học sinh | Mở hồ sơ, đi qua các tab | «Giáo viên thấy việc học của em, không thấy học phí hay liên hệ phụ huynh.» |
 | 7 | Giáo viên · Báo cáo | Dùng tháng 11/2026 (nút «Tháng trước»), đi qua năm tab | «Giờ dạy, đúng hạn, kết quả lớp; không hiện tiền.» |
@@ -134,7 +134,7 @@ Chuẩn bị trước một lớp ở trạng thái «Đã trình». «Nhắc GV
 | 1 | Lịch dạy | Mở buổi hôm nay | Màn Buổi dạy một trang: tiến độ, bảng học sinh |
 | 2 | Buổi dạy | «Cả lớp có mặt», đổi một em sang vắng, «Lưu» | Điểm danh được ghi; không tự lưu |
 | 3 | «Chấm BTVN buổi trước» | Chọn trạng thái, điểm từng em, «Lưu» | Có 5 trạng thái; buổi đầu của lớp thì không có gì để chấm |
-| 4 | Chấm nhận xét | Từ trang buổi bấm «Chấm nhận xét»; «Mở nhận xét của buổi» (chỉ hiện khi buổi chưa mở); chọn mức 1–5; «Lưu và em tiếp theo» (hiện sau khi đổi điểm, chưa phải em cuối) | Ô trống không tính là 0; có lời nhắn phụ huynh |
+| 4 | Chấm nhận xét | Điểm danh, bấm «Lưu», rồi ở cuối khối Học sinh bấm «Tiếp: Nhận xét →» (đã chấm đủ hoặc buổi Done thì nút là «Xem nhận xét →»); «Mở nhận xét của buổi» (chỉ hiện khi buổi chưa mở); chọn mức 1–5; «Lưu và em tiếp theo» (hiện sau khi đổi điểm, chưa phải em cuối) | Ô trống không tính là 0; có lời nhắn phụ huynh |
 | 5 | Cuối màn chấm nhận xét | «Xuất nhận xét» hoặc «Xuất cả lớp» | Tạo ảnh hoặc PDF trên máy; giáo viên tự gửi |
 | 6 | Buổi dạy | Làm **sau cùng**: thêm dòng nội dung, «BTVN giao mới», «Lưu» | Tiến độ nội dung đổi. Buổi đã hết giờ và đủ điều kiện thì **tự chuyển Done**, nhận xét bị khoá |
 | 7 | Buổi dạy | «Kiểm và hoàn tất» (chỉ hiện sau giờ kết thúc, khi buổi chưa Done) | Liệt kê việc còn thiếu. Nút này **không** đổi trạng thái buổi: buổi tự Done khi đủ điều kiện |

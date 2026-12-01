@@ -5,7 +5,7 @@ import { errorOf, rpc, useDb } from '../../lib/db';
 import { Button, ButtonLink } from '../../ui/Button';
 import { Alert, Spinner, StateView } from '../../ui/Feedback';
 import { Icon } from '../../ui/icons';
-import { todoLeftover, todoRows } from './homeTodoLogic';
+import { todoLeftover, todoRows, todoSummary } from './homeTodoLogic';
 import { addDays, type MySession, type MySessionsResult } from './todayLogic';
 
 const ROW_LIMIT = 100; // allow-number: trần số dòng một lần gọi của máy chủ
@@ -54,22 +54,20 @@ export function HomeTodo({ todayKey, now }: { todayKey: string; now: Date }) {
                 <li key={r.key}>
                   <Link
                     to={r.to}
-                    className="tap flex items-start justify-between gap-3 p-3 hover:bg-surface-subtle max-sm:items-center"
+                    className="tap flex items-center justify-between gap-3 p-3 hover:bg-surface-subtle"
                   >
-                    {/* Khung điện thoại GV2-04: biểu tượng tròn đầu dòng, số dạng viên, mũi tên cuối dòng. */}
-                    <span className="flex size-8 shrink-0 items-center justify-center rounded-full bg-warning-subtle text-on-warning-subtle sm:hidden">
+                    {/* Khung GV2-04: biểu tượng tròn đầu dòng, số dạng viên, mũi tên cuối dòng. */}
+                    <span className="flex size-8 shrink-0 items-center justify-center rounded-full bg-warning-subtle text-on-warning-subtle">
                       <Icon name="warning" size={16} />
                     </span>
                     <span className="min-w-0 flex-1">
                       <span className="block font-semibold">{r.title}</span>
-                      <span className="block text-caption text-fg-muted">
-                        {r.parts.join(' · ')}
-                      </span>
+                      <span className="block text-caption text-fg-muted">{todoSummary(r)}</span>
                     </span>
-                    <span className="shrink-0 font-semibold tabular max-sm:rounded-full max-sm:bg-warning-subtle max-sm:px-2.5 max-sm:text-on-warning-subtle">
+                    <span className="shrink-0 rounded-full bg-warning-subtle px-2.5 font-semibold tabular text-on-warning-subtle">
                       {r.count}
                     </span>
-                    <span className="shrink-0 text-fg-muted sm:hidden">
+                    <span className="shrink-0 text-fg-muted">
                       <Icon name="chevronRight" size={16} />
                     </span>
                   </Link>
