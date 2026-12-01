@@ -59,13 +59,30 @@ test('LOP-03 tạo lớp, LOP-01 tìm, LOP-02 hồ sơ, LOP-05 Trình, LOP-06 Hu
   await page.getByLabel('Khối', { exact: true }).selectOption({ index: 5 });
   await page.getByLabel('Phân loại', { exact: true }).selectOption({ label: 'Cơ bản' });
   await page.getByLabel('Trình độ', { exact: true }).selectOption({ index: 1 });
-  // LOP-03 (anh Trường chốt 20/11): Hình thức học là ô chọn (mặc định Offline); Tổ chức lớp không phải ô nhập, tự suy từ Phân loại (Cơ bản = Học chung).
+  // LOP-03: Hình thức học là ô chọn (mặc định Offline). Anh Trường 01/12: «Phân loại» chỉ Cơ bản / Nâng cao;
+  // «Hình thức tổ chức» là ô chọn Lớp chung / Lớp riêng (chọn Cơ bản thì là Lớp chung).
   await expect(page.getByLabel('Hình thức học')).toHaveValue('OFF');
   await page.getByLabel('Hình thức học').selectOption({ label: 'OMO' });
-  await expect(page.locator('dt', { hasText: 'Tổ chức lớp' }).locator('+ dd')).toHaveText(
-    'Học chung',
-  );
-  await expect(page.getByRole('combobox', { name: 'Tổ chức lớp' })).toHaveCount(0);
+  await expect(
+    page.getByLabel('Phân loại', { exact: true }).locator('option', { hasText: 'Lớp riêng' }),
+  ).toHaveCount(0);
+  await expect(page.getByRole('combobox', { name: 'Hình thức tổ chức' })).toHaveValue('CHUNG');
+  // Chọn Lớp riêng (mig 771, anh 01/12 11:24): Phân loại VẪN chọn Cơ bản/Nâng cao, giữ lựa chọn cũ; Trình độ ẩn.
+  // Quay lại Lớp chung: Phân loại giữ nguyên, chọn lại Trình độ.
+  await page
+    .getByRole('combobox', { name: 'Hình thức tổ chức' })
+    .selectOption({ label: 'Lớp riêng' });
+  // Chú thích theo mẫu B3: biểu tượng (i) cạnh nhãn Phân loại, đọc qua aria-label.
+  await expect(page.getByRole('button', { name: 'Lớp riêng không có trình độ.' })).toBeVisible();
+  await expect(page.getByLabel('Phân loại', { exact: true })).toHaveValue('CB');
+  await page.getByLabel('Phân loại', { exact: true }).selectOption({ label: 'Nâng cao' });
+  await expect(page.getByLabel('Trình độ', { exact: true })).toHaveCount(0);
+  await page
+    .getByRole('combobox', { name: 'Hình thức tổ chức' })
+    .selectOption({ label: 'Lớp chung' });
+  await expect(page.getByLabel('Phân loại', { exact: true })).toHaveValue('NC');
+  await page.getByLabel('Phân loại', { exact: true }).selectOption({ label: 'Cơ bản' });
+  await page.getByLabel('Trình độ', { exact: true }).selectOption({ index: 1 });
   // A50: Khung chương trình và Bài bắt đầu là ô chọn (lấy từ khung ở CH-05). R-LOP-07: lớp chung bắt buộc có khung.
   await page.getByRole('button', { name: 'Lưu nháp' }).click();
   await expect(page.getByText('Lớp chung bắt buộc có khung chương trình.')).toBeVisible();
@@ -98,7 +115,9 @@ test('LOP-03 tạo lớp, LOP-01 tìm, LOP-02 hồ sơ, LOP-05 Trình, LOP-06 Hu
   await expect(page.getByText('Lớp ở Nháp: sửa được thông tin.')).toBeVisible();
   await expect(page.getByText('Chưa thuộc nhóm nào', { exact: true })).toBeVisible();
   await expect(page.getByText('có thể gắn vào một nhóm', { exact: false })).toHaveCount(0);
-  await expect(page.getByText('Học chung').first()).toBeVisible();
+  await expect(page.locator('dt', { hasText: 'Hình thức tổ chức' }).locator('+ dd')).toHaveText(
+    'Lớp chung',
+  );
   // Chi tiết lớp theo khuôn chung: Time Table 7 tab theo thứ; Học sinh và Buổi học là smart button (không còn bảng tab lặp bên dưới).
   await expect(page.getByRole('tab', { name: /^Thứ 3/ })).toBeVisible();
   await expect(page.getByRole('tab', { name: /^Học sinh/ })).toHaveCount(0);

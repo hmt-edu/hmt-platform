@@ -10,7 +10,11 @@ import {
   slotsChanged,
   isoWeekday,
   newSlot,
+  applyOrg,
+  classTypeOptions,
   organizationText,
+  orgOf,
+  shownType,
   prefillFromParams,
   remainingClassPath,
   longSlotWarning,
@@ -107,6 +111,24 @@ describe('Biểu mẫu tạo / sửa lớp (LOP-03)', () => {
   it('dữ liệu gửi tạo lớp: lớp riêng không gửi trình độ, giá trị trống thành null', () => {
     const p = createPayload({ ...valid, typeCode: 'LR', levelCode: 'A', maxStudents: '' }, null);
     expect(p.level_code).toBeNull();
+    expect(p.private_type_code).toBeNull();
+    // Mig 771: lớp riêng gửi Cơ bản/Nâng cao riêng; lớp chung không gửi trường này.
+    expect(
+      createPayload({ ...valid, typeCode: 'LR', privateTypeCode: 'NC' }, null).private_type_code,
+    ).toBe('NC');
+    expect(createPayload({ ...valid, privateTypeCode: 'NC' }, null).private_type_code).toBeNull();
+    expect(validateForm({ ...valid, typeCode: 'LR', levelCode: '' }, true, false).typeCode).toBe(
+      'Chọn phân loại.',
+    );
+    expect(
+      validateForm({ ...valid, typeCode: 'LR', privateTypeCode: 'CB', levelCode: '' }, true, false)
+        .typeCode,
+    ).toBeUndefined();
+    // Sửa lớp riêng cũ chưa có Cơ bản/Nâng cao (ô khoá khi sửa): không chặn lưu.
+    expect(
+      validateForm({ ...valid, typeCode: 'LR', levelCode: '' }, true, false, true, true, false)
+        .typeCode,
+    ).toBeUndefined();
     expect(p.max_students).toBe(0);
     expect(p.cskh_id).toBeNull();
     expect(p.slots).toEqual(slotsPayload(valid.slots));
@@ -354,10 +376,34 @@ describe('Hình thức học, Tổ chức lớp, Tạo lớp còn lại (LOP-02/
       'Chọn hình thức học.',
     );
   });
-  it('Tổ chức lớp tự suy từ Phân loại: Lớp riêng là Học riêng, còn lại Học chung, chưa chọn thì trống', () => {
-    expect(organizationText('LR')).toBe('Học riêng');
-    expect(organizationText('CB')).toBe('Học chung');
+  it('Hình thức tổ chức (anh Trường 01/12): Lớp riêng / Lớp chung theo phân loại đã lưu, chưa chọn thì trống', () => {
+    expect(organizationText('LR')).toBe('Lớp riêng');
+    expect(organizationText('CB')).toBe('Lớp chung');
     expect(organizationText('')).toBe('');
+  });
+  it('Phân loại chỉ Cơ bản, Nâng cao cho mọi lớp; Lớp riêng lưu LR + Cơ bản/Nâng cao riêng (mig 771), đổi qua lại giữ lựa chọn', () => {
+    const all = [
+      { value: 'CB', label: 'Cơ bản' },
+      { value: 'NC', label: 'Nâng cao' },
+      { value: 'LR', label: 'Lớp riêng' },
+    ];
+    expect(classTypeOptions(all).map((o) => o.value)).toEqual(['CB', 'NC']);
+    expect(applyOrg({ typeCode: 'NC', privateTypeCode: '', levelCode: 'A' }, 'RIENG')).toEqual({
+      typeCode: 'LR',
+      privateTypeCode: 'NC',
+      levelCode: '',
+    });
+    expect(applyOrg({ typeCode: 'LR', privateTypeCode: 'NC', levelCode: '' }, 'CHUNG')).toEqual({
+      typeCode: 'NC',
+      privateTypeCode: '',
+      levelCode: '',
+    });
+    expect(shownType({ typeCode: 'LR', privateTypeCode: 'CB' })).toBe('CB');
+    expect(shownType({ typeCode: 'NC', privateTypeCode: '' })).toBe('NC');
+    expect(orgOf('LR', '')).toBe('RIENG');
+    expect(orgOf('NC', '')).toBe('CHUNG');
+    expect(orgOf('', 'CHUNG')).toBe('CHUNG');
+    expect(orgOf('', '')).toBe('');
   });
   it('Tạo lớp còn lại: chỉ điền nhóm, cơ sở, năm, khối, phân loại; để trống môn, trình độ, lịch', () => {
     const path = remainingClassPath({
