@@ -8,17 +8,22 @@ import { CHON_NHOM } from './chonNhom';
 const BASE =
   'focus-ring tap inline-flex items-center justify-center gap-1.5 rounded-control border px-2 text-caption whitespace-nowrap transition-colors duration-150 select-none';
 
+/** Mức 1–5 và em đang chấm: chọn xong tô cam đậm (anh duyệt 11:36, B-30-82). */
+const STRONG =
+  'aria-pressed:border-action aria-pressed:bg-action aria-pressed:font-semibold aria-pressed:text-on-action aria-pressed:hover:bg-action-hover';
+
 const SIZE = {
   /** Cao 32px như nút nhỏ. */
   sm: 'h-control-sm',
   /** Vùng chạm 44px ở điện thoại, 36px trên laptop (mức 1–5). */
-  touch: 'h-11 min-w-11 lg:h-9 lg:min-w-9',
+  touch: 'h-11 min-w-11 text-body lg:h-10 lg:min-w-10',
 } as const;
 
 export function ChoiceButton({
   selected,
   disabled = false,
   size = 'sm',
+  tone = 'soft',
   className,
   children,
   ...rest
@@ -26,6 +31,8 @@ export function ChoiceButton({
   selected: boolean;
   disabled?: boolean;
   size?: keyof typeof SIZE;
+  /** soft: nền chọn nhạt (cách chấm, Chưa đủ căn cứ); strong: cam đậm (mức 1–5, em đang chấm). */
+  tone?: 'soft' | 'strong';
   className?: string;
   children: ReactNode;
 } & Omit<ButtonHTMLAttributes<HTMLButtonElement>, 'type' | 'disabled' | 'aria-pressed'>) {
@@ -43,7 +50,7 @@ export function ChoiceButton({
           ? 'cursor-not-allowed border-border bg-surface-subtle text-fg-disabled'
           : 'border-border-strong bg-surface text-fg hover:bg-hover',
         // aria-pressed thắng cả kiểu khoá: chỉ xem vẫn thấy ô đã chọn (RO-1).
-        CHON_NHOM,
+        tone === 'strong' ? STRONG : CHON_NHOM,
         className,
       )}
     >
