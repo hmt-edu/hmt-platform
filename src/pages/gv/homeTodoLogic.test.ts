@@ -1,5 +1,11 @@
 import { describe, expect, it } from 'vitest';
-import { todoLeftover, todoRows, todoSummary } from './homeTodoLogic';
+import {
+  contentReminder,
+  needsContent,
+  todoLeftover,
+  todoRows,
+  todoSummary,
+} from './homeTodoLogic';
 import type { MySession } from './todayLogic';
 
 const NOW = new Date('2026-11-30T20:00:00+07:00');
@@ -107,5 +113,58 @@ describe('todoLeftover (chỉ ghi «Đã xong hết việc» khi hết việc th
     expect(todoLeftover([open], { total: 1, rows: [open] }, NOW)?.title).toBe(
       'Còn buổi chưa hoàn tất',
     );
+  });
+});
+
+describe('Banner «Hoàn tất buổi» (Gói 2, R-GIO-06)', () => {
+  const TODAY = '2026-11-30';
+  const missing = (over: Partial<MySession> = {}) => session({ has_content: false, ...over });
+
+  it('buổi thường đã hết giờ, điểm danh đủ, chưa có nội dung: nhắc', () => {
+    expect(needsContent(missing(), NOW)).toBe(true);
+  });
+
+  it('không nhắc: đã có nội dung, chưa hết giờ, điểm danh chưa đủ, buổi kiểm tra, trợ giảng, Done, Huỷ, quá hạn', () => {
+    const progress = { attendance_done: 10, attendance_total: 10 };
+    const cases: Partial<MySession>[] = [
+      { has_content: true },
+      { start_time: '19:00:00', end_time: '20:30:00' },
+      { progress: { attendance_done: 9, attendance_total: 10 } },
+      { progress: { attendance_done: 0, attendance_total: 0 } },
+      { progress: null },
+      { progress: { ...progress, is_exam: true } },
+      { my_role: 'TRO_GIANG' },
+      { status_code: 'DONE' },
+      { status_code: 'HUY_KHONG_TINH_PHI' },
+      { deadline_at: '2026-11-30T19:45:00+07:00' },
+      { labels: [label('QUA_HAN')] },
+    ];
+    for (const over of cases) expect(needsContent(missing(over), NOW)).toBe(false);
+  });
+
+  it('một buổi: câu đủ tên buổi, thứ, ngày, hạn; nút mở màn nội dung', () => {
+    expect(contentReminder([missing()], NOW, TODAY)).toEqual({
+      title: null,
+      text:
+        'Toán · T09 · Buổi 20 · T2 30/11 đã điểm danh xong nhưng chưa có nội dung buổi ' +
+        'nên chưa tự hoàn tất được, hạn 01/12 03:30.',
+      action: 'Nhập nội dung buổi',
+      to: '/gv/buoi/a/noi-dung',
+    });
+    expect(contentReminder([session({})], NOW, TODAY)).toBeNull();
+  });
+
+  it('nhiều buổi: nêu hai buổi rồi «+n buổi», nút mở Lịch dạy Danh sách', () => {
+    const rows = [
+      missing(),
+      missing({ session_id: 'b', session_no: 19, session_date: '2026-11-27' }),
+      missing({ session_id: 'c', session_no: 18, session_date: '2026-11-26' }),
+    ];
+    expect(contentReminder(rows, NOW, TODAY)).toEqual({
+      title: '3 buổi đã điểm danh xong nhưng chưa có nội dung buổi.',
+      text: 'Toán · T09 · Buổi 20 · T2 30/11 · Toán · T09 · Buổi 19 · T6 27/11 · +1 buổi',
+      action: 'Xem các buổi',
+      to: '/gv/lich?kieu=ds&goc=no',
+    });
   });
 });

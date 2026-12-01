@@ -174,6 +174,64 @@ test('GV2-04: chỉ còn buổi quá hạn thì không ghi «Đã xong hết vi�
   await expectAccessible(page);
 });
 
+test('Gói 2: buổi đã điểm danh xong mà chưa có nội dung thì Trang chủ có banner «Hoàn tất buổi», bấm mở màn nội dung', async ({
+  page,
+}) => {
+  // Buổi hôm qua 18:00–19:30, hạn còn 6 giờ: đã kết thúc ở mọi giờ chạy bài, chưa quá hạn (R-V2-37). Buổi quá hạn cùng điều kiện không được nhắc.
+  const yesterday = new Date(Date.now() - 86_400_000).toLocaleDateString('en-CA', {
+    timeZone: 'Asia/Ho_Chi_Minh',
+  });
+  const base = {
+    class_id: 'c',
+    subject_name: 'Toán',
+    session_date: yesterday,
+    start_time: '18:00:00',
+    end_time: '19:30:00',
+    type_code: 'CHINH',
+    status_code: 'DA_CHOT',
+    my_role: 'GIAO_VIEN',
+    has_content: false,
+    pending_reason: null,
+    progress: { attendance_done: 4, attendance_total: 4 },
+  };
+  const rows = [
+    {
+      ...base,
+      session_id: 'nd',
+      class_code: 'LNOIDUNG',
+      session_no: 7,
+      deadline_at: new Date(Date.now() + 6 * 3_600_000).toISOString(),
+    },
+    {
+      ...base,
+      session_id: 'qh',
+      class_code: 'LQUA',
+      session_no: 3,
+      deadline_at: new Date(Date.now() - 3_600_000).toISOString(),
+    },
+  ];
+  await page.route('**/rest/v1/rpc/teacher_my_sessions*', (route) =>
+    route.request().method() === 'OPTIONS'
+      ? route.fulfill({ status: 204, headers: cors })
+      : route.fulfill({
+          status: 200,
+          contentType: 'application/json',
+          headers: cors,
+          body: JSON.stringify({ total: rows.length, rows }),
+        }),
+  );
+  await loginStaff(page, 'gv.cs5');
+  const banner = page
+    .getByRole('status')
+    .filter({ hasText: 'đã điểm danh xong nhưng chưa có nội dung buổi' });
+  await expect(banner).toHaveCount(1);
+  await expect(banner).toContainText('Toán · LNOIDUNG · Buổi 7');
+  await expect(banner).not.toContainText('LQUA');
+  await expectAccessible(page);
+  await banner.getByRole('link', { name: 'Nhập nội dung buổi' }).click();
+  await expect(page).toHaveURL(/\/gv\/buoi\/nd\/noi-dung$/);
+});
+
 test('GV2-04: «Yêu cầu của tôi» chỉ hiện yêu cầu chưa đóng mà mình mở được, bấm sang chi tiết', async ({
   page,
 }) => {

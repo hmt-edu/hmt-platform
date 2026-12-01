@@ -15,6 +15,7 @@ Vai: Giáo viên, Trợ giảng (thấy các buổi mình được phân công).
 - **Mục đích:** biết hôm nay dạy gì, buổi nào cần hoàn tất.
 - **Các bước:** vào «Trang chủ»: danh sách buổi dạy kèm nhãn «Trợ giảng» (nếu bạn là trợ giảng), nhãn tình trạng «Nháp», «Đã chốt» hoặc «Done». Bấm một buổi để vào các bước của buổi.
 - **Kết quả mong đợi:** chỉ buổi của bạn; hôm nay không dạy thì «Hôm nay không có buổi dạy.».
+- **Banner vàng «chưa có nội dung buổi»:** buổi đã kết thúc, đã điểm danh xong mà chưa nhập nội dung buổi thì chưa tự hoàn tất được. Trang chủ hiện banner vàng trên khối «Việc cần làm»: bấm «Nhập nội dung buổi» (một buổi) hoặc «Xem các buổi» (nhiều buổi). Nhập xong thì banner tự ẩn. Buổi kiểm tra, buổi bạn là trợ giảng và buổi đã quá hạn không hiện ở đây; buổi quá hạn xem ở «Lịch dạy». Trong màn Buổi dạy, dải «Còn thiếu» cũng có nút «Nhập nội dung buổi».
 - **Lỗi thường gặp:** mạng lỗi → «Thử lại». **Ảnh:** [ẢNH: gv-hom-nay]
 
 ## 2. Xem lịch dạy

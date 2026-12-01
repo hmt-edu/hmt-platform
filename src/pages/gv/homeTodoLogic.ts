@@ -1,6 +1,6 @@
 // GV2-04 «Việc cần làm»: gom các buổi máy chủ trả theo loại việc. Hàm thuần; số và nhãn do máy chủ tính (app.session_labels).
 // R-V2-37: KHÔNG có dòng quá hạn; buổi quá hạn không vào dòng nào, xem ở Lịch dạy «Việc còn nợ».
-import { cardTitle } from './scheduleLogic';
+import { cardTitle, dayChip } from './scheduleLogic';
 import { NOT_EXPORTED_LABEL } from './scheduleListLogic';
 import { endsAt, formatDeadline, startsAt, type MySession } from './todayLogic';
 
@@ -158,4 +158,69 @@ export function todoLeftover(
   return overdue
     ? { title: 'Còn việc quá hạn', text: 'Có buổi đã quá hạn mà việc chưa xong.', to }
     : { title: 'Còn buổi chưa hoàn tất', text: 'Có buổi đã hết giờ mà chưa Done.', to };
+}
+
+/**
+ * Banner «Hoàn tất buổi» (Gói 2, Chat duyệt 01/12): buổi của tôi (vai Giáo viên), Đã chốt, đã hết giờ, buổi thường (không
+ * phải kiểm tra), điểm danh đã đủ mà chưa có nội dung buổi nên máy chủ chưa tự Done (R-GIO-06). Buổi quá hạn không nhắc ở
+ * Trang chủ (R-V2-37). Chỉ để nhắc, luật Done vẫn ở máy chủ.
+ */
+export function needsContent(s: MySession, now: Date): boolean {
+  const p = s.progress;
+  if (!p || p.is_exam === true) return false;
+  const marked =
+    p.attendance_total !== undefined &&
+    p.attendance_done !== undefined &&
+    p.attendance_total > 0 &&
+    p.attendance_done >= p.attendance_total;
+  return (
+    s.my_role === 'GIAO_VIEN' &&
+    s.status_code === 'DA_CHOT' &&
+    endsAt(s).getTime() <= now.getTime() &&
+    marked &&
+    !s.has_content &&
+    !isPastDeadline(s, now)
+  );
+}
+
+export type ContentReminder = {
+  /** Câu đậm đầu banner; một buổi thì null, cả câu nằm ở `text`. */
+  title: string | null;
+  text: string;
+  action: string;
+  to: string;
+};
+
+/** «T2 30/11». */
+const dayText = (key: string) => `${dayChip(key).weekday} ${dayMonth(key)}`;
+
+export function contentReminder(
+  sessions: MySession[],
+  now: Date,
+  todayKey: string,
+): ContentReminder | null {
+  const found = sessions.filter((s) => needsContent(s, now));
+  const [first] = found;
+  if (!first) return null;
+  if (found.length === 1) {
+    return {
+      title: null,
+      text:
+        `${cardTitle(first)} · ${dayText(first.session_date)} đã điểm danh xong nhưng chưa có nội dung buổi ` +
+        `nên chưa tự hoàn tất được, ${formatDeadline(first.deadline_at, todayKey)}.`,
+      action: 'Nhập nội dung buổi',
+      to: `/gv/buoi/${first.session_id}/noi-dung`,
+    };
+  }
+  const names = found.map((s) => `${cardTitle(s)} · ${dayText(s.session_date)}`);
+  const rest = names.length - SHOWN_REPORT_PARTS;
+  return {
+    title: `${found.length} buổi đã điểm danh xong nhưng chưa có nội dung buổi.`,
+    text:
+      rest > 0
+        ? `${names.slice(0, SHOWN_REPORT_PARTS).join(' · ')} · +${rest} buổi`
+        : names.join(' · '),
+    action: 'Xem các buổi',
+    to: '/gv/lich?kieu=ds&goc=no',
+  };
 }
