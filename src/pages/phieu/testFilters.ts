@@ -177,8 +177,27 @@ function daySpan(key: string, days: number): { from: string; to: string } | null
 }
 const WEEK_DAYS = 7; // allow-number: một tuần lịch (thứ Hai tới Chủ nhật), không phải số nghiệp vụ
 
-/** Bộ lọc của một nhóm Group By để mở dòng của nhóm đó. */
-export function testGroupFilter(field: string, key: string): TestFilters {
+/** Phần giao của khoảng nhóm với khoảng đang lọc (ISO, `to` loại trừ): from muộn hơn, to sớm hơn. */
+function intersect(
+  span: { from: string; to: string },
+  base: { from?: unknown; to?: unknown },
+): { from: string; to: string } {
+  const later = (a: string, b: unknown) => (typeof b === 'string' && b > a ? b : a);
+  const earlier = (a: string, b: unknown) => (typeof b === 'string' && b < a ? b : a);
+  return { from: later(span.from, base.from), to: earlier(span.to, base.to) };
+}
+
+/**
+ * Bộ lọc của một nhóm Group By để mở dòng của nhóm đó. Dòng mở ra gọi máy chủ với {...bộ lọc đang chọn, ...bộ lọc nhóm}, nên
+ * nhóm ngày, tuần lấy PHẦN GIAO với khoảng đang lọc (`base`), không ghi đè: số đếm nhóm và dòng mở ra khớp nhau.
+ * `groupFields`: trường nhóm đang chọn; chọn cả «Ngày test» và «Tuần test» thì ngày (hẹp hơn, luôn nằm trong tuần) quyết định.
+ */
+export function testGroupFilter(
+  field: string,
+  key: string,
+  base: TestFilters = {},
+  groupFields: string[] = [],
+): TestFilters {
   if (key === '') return {};
   if (field === 'status') return { status: [key] };
   if (field === 'subject') return { subject: [key] };
@@ -194,13 +213,16 @@ export function testGroupFilter(field: string, key: string): TestFilters {
   if (field === 'room') return { room_id: key };
   if (field === 'creator') return { created_by_id: key };
   if (field === 'exam') return { exam_name: key };
+  if (field === 'test_week' && groupFields.includes('test_day')) return {};
   if (field === 'test_day' || field === 'test_week') {
     const span = daySpan(key, field === 'test_day' ? 1 : WEEK_DAYS);
-    return span ?? {};
+    return span ? intersect(span, base) : {};
   }
   if (field === 'created_day') {
     const span = daySpan(key, 1);
-    return span ? { created_from: span.from, created_to: span.to } : {};
+    if (!span) return {};
+    const both = intersect(span, { from: base.created_from, to: base.created_to });
+    return { created_from: both.from, created_to: both.to };
   }
   return {};
 }

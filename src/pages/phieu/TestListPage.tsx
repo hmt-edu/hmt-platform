@@ -223,12 +223,12 @@ export function TestListPage() {
             groupFields,
             leaves.leaves,
             (key, spec) => leaves.more(key, spec.filters),
-            testGroupFilter,
+            (field, key) => testGroupFilter(field, key, filters, groupFields),
           )
         : null,
-    // groupFields suy ra từ state.group; leaves.more đổi theo bộ lọc.
+    // groupFields suy ra từ state.group; leaves.more và khoảng ngày của nhóm (phần giao) đổi theo bộ lọc.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [grouped, counts.data, state.group, leaves.leaves, leaves.more],
+    [grouped, counts.data, state.group, leaves.leaves, leaves.more, filters],
   );
 
   const listRows: TestRow[] = useMemo(
