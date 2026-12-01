@@ -71,7 +71,7 @@ export function parseTestScore(raw: string): { value: number | null; error: stri
 
 export type TestErrors = { score?: string; level?: string; framework?: string; note?: string };
 
-/** Trả về sale (nộp kết quả) cần đủ điểm, trình độ, phân loại (canvas GV-15); nhận xét cần vì hàm hoàn thành của máy chủ đòi (R-CRM-10). */
+/** Trả về sale (nộp kết quả) cần đủ điểm, trình độ, phân loại (canvas GV-15); nhận xét vẫn bắt ở màn này, dù từ mig 779 máy chủ chỉ đòi điểm (chưa nới cổng giáo viên). */
 export function submitErrors(d: TestDraft): TestErrors {
   const errors: TestErrors = {};
   const s = parseTestScore(d.score);

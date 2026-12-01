@@ -110,7 +110,7 @@ RLS đọc theo phạm vi của ô Xem: toàn hệ thống, đúng cơ sở củ
 | `app.update_student_test` | Người phụ trách, cơ sở test, phòng, giáo viên chấm, tên đề | Sửa (Giao việc nếu đổi người phụ trách) | R-CRM-21 |
 | `app.start_student_test`, `submit_student_test` | Nháp → Đang test → Chờ giáo viên chấm | Sửa | R-CRM-10 |
 | `app.enter_test_result` | Điểm, nhận xét, trình độ, phân loại; người phụ trách nhập thay thì ghi "nhập thay" | Sửa | R-CRM-10, 11 |
-| `app.complete_student_test` | Cần giáo viên chấm, điểm, nhận xét; cơ hội ở L5 trở xuống tự lên L6B; đang L6A (do nộp bài) chuyển L6B | Sửa | R-CRM-13 |
+| `app.complete_student_test` | Chỉ cần điểm (01/12/2026, mig 779; giáo viên chấm, nhận xét không bắt buộc); cơ hội ở L5 trở xuống tự lên L6B; đang L6A (do nộp bài) chuyển L6B | Sửa | R-CRM-13 |
 | `app.step_back_student_test` | Lùi một bước; Hoàn thành về Nháp bắt lý do; cơ hội không lùi | Sửa | R-CRM-21, 02 |
 | `app.cancel_student_test` | Bắt lý do danh mục 13; Hoàn thành phải về Nháp trước; huỷ lịch nhắc tự sinh | Huỷ | R-CRM-06 |
 | `app.reopen_student_test` | Phiếu huỷ về Nháp, bắt lý do; bật lại lịch nhắc | Sửa | R-CRM-10 |
