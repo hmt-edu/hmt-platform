@@ -102,6 +102,16 @@ jobs:
       - name: Kiểm thử DB (pgTAP)
         run: npx supabase test db
 
+      # Tệp nạp sản phẩm của hmt-staging (deploy-staging chạy sau seed.sql): chạy SAU pgTAP để không đổi dữ liệu các bài; chạy hai lần để chắc
+      # chạy lại được (không nhân đôi), rồi đếm đủ sản phẩm, giá, chính sách.
+      - name: Thử tệp nạp sản phẩm staging
+        env:
+          DB: postgresql://postgres:postgres@127.0.0.1:54322/postgres
+        run: |
+          psql "$DB" -X -v ON_ERROR_STOP=1 -q -f supabase/seed-staging-san-pham.sql
+          psql "$DB" -X -v ON_ERROR_STOP=1 -q -f supabase/seed-staging-san-pham.sql
+          psql "$DB" -X -v ON_ERROR_STOP=1 -q -f scripts/staging/kiem-nap-san-pham.sql
+
   # Playwright riêng (D13). Cùng điều kiện với DB (pgTAP), thêm: chỉ khi PR có migration, đụng tiền hoặc lõi (bộ lọc e2e, scripts/ci-filter.ts), có nhãn `full-ci`
   # hoặc bộ lọc hỏng. Tự dựng Supabase local và DB riêng (không dùng chung DB với job pgTAP).
   e2e:
