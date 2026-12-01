@@ -183,7 +183,7 @@ export function AttendanceTab({
                 <span className={`text-caption ${PHONE_TEXT}`}>B{c.no}</span>
                 {c.studied && (
                   <span className={`text-caption font-semibold ${PHONE_TEXT}`}>
-                    {look?.short ?? 'Chưa ĐD'}
+                    {look?.short ?? 'Chưa điểm danh'}
                   </span>
                 )}
               </li>

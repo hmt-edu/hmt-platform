@@ -6,6 +6,8 @@ import {
   progressText,
   roleText,
   slotLines,
+  slotPreview,
+  slotSummary,
   stateTag,
 } from './classesLogic';
 
@@ -58,5 +60,36 @@ describe('UX LH-3: một tên lớp ở danh sách và chi tiết', () => {
     };
     expect(classTitle(c)).toBe('Toán · Khối 9 · Nâng cao · A');
     expect(classTitle({ ...c, grade_name: null, level_name: null })).toBe('Toán · Nâng cao');
+  });
+});
+
+describe('UX LH-1: lịch cố định gom thứ cùng giờ', () => {
+  const slot = (weekday: number, start: string, end: string) => ({
+    weekday,
+    start_time: `${start}:00`,
+    end_time: `${end}:00`,
+  });
+  it('gộp thứ cùng giờ, T2 trước, CN cuối; bỏ trùng', () => {
+    const c = {
+      slots: [
+        slot(4, '18:00', '19:30'),
+        slot(1, '18:00', '19:30'),
+        slot(7, '08:30', '10:00'),
+        slot(1, '18:00', '19:30'),
+      ],
+    };
+    expect(slotSummary(c)).toEqual(['T2, T5 18:00–19:30', 'CN 08:30–10:00']);
+  });
+  it('bảng và thẻ tối đa 2 dòng, còn lại «+N khung giờ khác»', () => {
+    const c = {
+      slots: [
+        slot(1, '08:00', '09:00'),
+        slot(2, '10:00', '11:00'),
+        slot(3, '13:00', '14:00'),
+        slot(4, '15:00', '16:00'),
+      ],
+    };
+    expect(slotPreview(c)).toEqual(['T2 08:00–09:00', 'T3 10:00–11:00', '+2 khung giờ khác']);
+    expect(slotPreview({ slots: [] })).toEqual([]);
   });
 });

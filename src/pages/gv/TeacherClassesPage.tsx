@@ -17,7 +17,7 @@ import {
   className,
   progressText,
   roleText,
-  slotLines,
+  slotPreview,
   stateTag,
   type MyClass,
 } from './classesLogic';
@@ -63,7 +63,7 @@ const COLUMNS: ColumnDef<ClassListRow>[] = [
     render: (c) =>
       c.slots.length === 0
         ? '—'
-        : slotLines(c).map((line) => (
+        : slotPreview(c).map((line) => (
             <div key={line} className="tabular whitespace-nowrap">
               {line}
             </div>
