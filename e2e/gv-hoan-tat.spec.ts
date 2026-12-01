@@ -191,7 +191,7 @@ test('GV-09: đủ việc sau hạn: hiện Trễ hạn (3 giờ 1 phút làm tr
   await expect(page.getByTestId('gv09-stamp')).toHaveText('Trễ hạn 4 giờ');
 });
 
-test('GV2-01: màn Buổi dạy có thẻ tiến độ, dải Còn thiếu, cột Vận hành; điểm danh bấm Lưu mới ghi', async ({
+test('GV2-01: màn Buổi dạy có thẻ tiến độ, dải Còn thiếu; điểm danh bấm Lưu mới ghi', async ({
   page,
 }) => {
   await loginStaffUntil(page, 'gv.cs5', /\/gv$/);

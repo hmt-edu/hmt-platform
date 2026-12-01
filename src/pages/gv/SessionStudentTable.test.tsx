@@ -47,6 +47,24 @@ describe('SessionStudentTable', () => {
     expect(within(row('Em C')).getByText('Vận hành chưa ghi')).toBeTruthy();
   });
 
+  it('không em nào lệch thì không có cột Vận hành; chú giải gập sau nút «?» (B6)', () => {
+    render(
+      <SessionStudentTable
+        students={[student('Em A', { ops_status_code: 'CO_MAT', teacher_status_code: 'CO_MAT' })]}
+        statuses={statuses}
+        draft={{}}
+        onChoose={vi.fn()}
+      />,
+    );
+    expect(within(row('Em A')).queryByText('Vận hành: Có mặt')).toBeNull();
+    expect(screen.queryByText('Vận hành')).toBeNull();
+    const help = screen.getByRole('button', { name: 'Chú giải điểm danh' });
+    expect(help.getAttribute('aria-expanded')).toBe('false');
+    expect(screen.getByText('Chú giải').closest('p')?.hidden).toBe(true);
+    fireEvent.click(help);
+    expect(screen.getByText('Chú giải').closest('p')?.hidden).toBe(false);
+  });
+
   it('báo đúng em và trạng thái khi bấm; học thử có nhãn', () => {
     const onChoose = vi.fn();
     const trial = student('Em A', { is_trial: true });
