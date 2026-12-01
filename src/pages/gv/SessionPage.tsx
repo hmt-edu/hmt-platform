@@ -145,6 +145,7 @@ function SessionView({ overview, reload }: { overview: SessionOverview; reload: 
   const [gridDraft, setGridDraft] = useState<ReviewDraft>(EMPTY_DRAFT);
   const [askLeaveGrid, setAskLeaveGrid] = useState(false);
   const rows = useRef<Record<string, HTMLElement | null>>({});
+  const homeworkAction = useRef<HTMLSpanElement>(null);
 
   const phone = useMedia(BELOW_LAPTOP);
   // Buổi Kiểm tra chấm bằng điểm ở màn riêng, không có ngăn kéo nhận xét.
@@ -243,6 +244,13 @@ function SessionView({ overview, reload }: { overview: SessionOverview; reload: 
     row?.focus();
   }
 
+  /** Ô «BTVN buổi trước» đưa tới nút chấm ở chân khối Học sinh. */
+  function goToHomework() {
+    const link = homeworkAction.current?.querySelector('a');
+    link?.scrollIntoView({ block: 'center' });
+    link?.focus();
+  }
+
   const students = listed && (
     <section aria-labelledby="gv2-students" className="rounded-lg border border-border bg-surface">
       <div className="flex flex-wrap items-center gap-2 border-b border-border px-4 py-3">
@@ -336,9 +344,11 @@ function SessionView({ overview, reload }: { overview: SessionOverview; reload: 
       >
         <p className="min-w-0 grow text-body max-lg:basis-full max-lg:text-[14px]">{next.text}</p>
         {overview.prev_homework_state === 'CAN_CHAM' && (
-          <ButtonLink to={stepPathOf(id, 'homework')} className="max-lg:min-h-11 max-lg:grow">
-            Chấm BTVN buổi trước
-          </ButtonLink>
+          <span ref={homeworkAction} className="flex max-lg:grow">
+            <ButtonLink to={stepPathOf(id, 'homework')} className="max-lg:min-h-11 max-lg:grow">
+              Chấm BTVN buổi trước
+            </ButtonLink>
+          </span>
         )}
         {next.button && (
           <ButtonLink
@@ -381,7 +391,16 @@ function SessionView({ overview, reload }: { overview: SessionOverview; reload: 
       )}
       {/* Điện thoại: điểm danh đứng ngay dưới đầu trang (khung GV2-01_dien_thoai). */}
       {phone && students}
-      {listed && <ProgressStrip cards={progressCards(overview, now)} />}
+      {listed && (
+        <ProgressStrip
+          cards={progressCards(overview, now)}
+          onSelect={
+            overview.prev_homework_state === 'CAN_CHAM' && !noStudents
+              ? { homework: goToHomework }
+              : {}
+          }
+        />
+      )}
       {notice && <MissingAlert notice={notice} onJump={jumpTo} />}
       {done && (
         <Alert tone="info">
