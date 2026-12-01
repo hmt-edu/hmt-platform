@@ -575,7 +575,9 @@ test('BH-02 sửa Nháp: thêm quà tặng qua chính sách quà tặng; vượt
   // Dòng quà đánh số tiếp theo dòng gói; chưa chọn em thì ghi "Chọn học sinh để thêm quà".
   const gift = page.getByRole('rowgroup', { name: 'Dòng 3' });
   await expect(gift.getByText('Quà tặng', { exact: true })).toBeVisible();
-  await expect(gift.getByText('TL-MATOAN')).toBeVisible();
+  // Ô Gói chỉ hiện TÊN sản phẩm quà, không mã (anh 22:42 01/12).
+  await expect(gift.getByText('Bộ tài liệu Toán', { exact: true })).toBeVisible();
+  await expect(gift.getByText('TL-MATOAN')).toHaveCount(0);
   // Dòng quà không có giờ tặng: ô Giờ tặng để trống (không có ô nhập, không ghi 0).
   await expect(page.getByLabel('Giờ tặng dòng 3')).toHaveCount(0);
   // R-TIEN-35: dòng quà cũng mặc định em đầu.
