@@ -47,13 +47,17 @@ export function slotSummary(c: Pick<MyClass, 'slots'>): string[] {
   const first = (days: Set<number>) => Math.min(...[...days].map(weekOrder));
   return [...byTime.entries()]
     .sort(([ta, da], [tb, db]) => first(da) - first(db) || ta.localeCompare(tb))
-    .map(
-      ([time, days]) =>
-        `${[...days]
-          .sort((x, y) => weekOrder(x) - weekOrder(y))
-          .map((d) => SHORT_WEEKDAYS[d] ?? '')
-          .join(', ')} ${time}`,
-    );
+    .map(([time, days]) => {
+      // Đủ bảy ngày cùng giờ thì ghi «Hằng ngày» (B5, anh duyệt 02/12).
+      const names =
+        days.size === WEEK
+          ? 'Hằng ngày'
+          : [...days]
+              .sort((x, y) => weekOrder(x) - weekOrder(y))
+              .map((d) => SHORT_WEEKDAYS[d] ?? '')
+              .join(', ');
+      return `${names} ${time}`;
+    });
 }
 
 /** Bảng, thẻ và đầu trang lớp chỉ hiện vài dòng lịch, phần còn lại ghi «+N khung giờ khác» (đủ ở «Thông tin lớp»). */
