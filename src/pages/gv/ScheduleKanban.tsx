@@ -30,15 +30,18 @@ const SCOPES: { value: FetchedScope; label: string }[] = [
 export function ScheduleKanban({
   weekStart,
   todayKey,
+  classId = null,
 }: {
   /** Thứ Hai của tuần đang chọn trên trang. */
   weekStart: string;
   todayKey: string;
+  /** Lọc theo một lớp (?lop=). */
+  classId?: string | null;
 }) {
   const [scope, setScope] = useState<FetchedScope>('7_ngay');
   const [showCancelled, setShowCancelled] = useState(false);
   const [labels, setLabels] = useState<string[]>([]);
-  const other = useScopeSessions(scope, todayKey, { weekStart });
+  const other = useScopeSessions(scope, todayKey, { weekStart }, classId);
   const data = other.data;
   return (
     <div className="flex flex-col gap-3">

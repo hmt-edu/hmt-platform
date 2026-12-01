@@ -6,7 +6,8 @@ import { useQuery } from '@tanstack/react-query';
 import { useState } from 'react';
 import { Link, useSearchParams } from 'react-router';
 import { errorOf, rpc, useDb } from '../../lib/db';
-import { DEBT_PATH } from '../../nav/teacherNav';
+import { useCrumbTail } from '../../layout/CrumbTail';
+import { CLASS_FILTER, DEBT_PATH } from '../../nav/teacherNav';
 import { vnDayBounds } from '../../lib/vnDay';
 import { Button, ButtonLink } from '../../ui/Button';
 import { cn } from '../../ui/cn';
@@ -36,6 +37,8 @@ import { ScheduleList } from './ScheduleList';
 import { listScopeOf } from './scheduleListLogic';
 import { ScheduleLegend, SessionList, TimeGrid } from './ScheduleViews';
 import { GvForbidden } from './GvForbidden';
+import type { ClassOverview } from './classOverviewLogic';
+import { classTitle } from './classesLogic';
 import { isForbidden } from './forbidden';
 
 const WEEK_LIMIT = 100; // allow-number: trần số dòng một lần gọi của máy chủ (tối đa 100); một tuần dạy không tới mức này
@@ -49,6 +52,7 @@ type View = CalendarView | Exclude<Mode, 'lich'>;
 const MODE_NAMES: Record<Mode, string> = { lich: 'Lịch', ds: 'Danh sách', kanban: 'Kanban' };
 const CALENDAR_NAMES: Record<CalendarView, string> = { ngay: 'Ngày', tuan: 'Tuần', thang: 'Tháng' };
 const PHONE_VIEWS = ['ngay', 'tuan', 'ds'] as const;
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 export function TeacherSchedulePage() {
   const supabase = useDb();
@@ -56,8 +60,13 @@ export function TeacherSchedulePage() {
   const [monday, setMonday] = useState(() => mondayOf(todayKey));
   const [picked, setPicked] = useState<string | null>(null);
   // Trang chủ «Việc cần làm» mở thẳng kiểu Danh sách đã lọc: ?kieu=ds&goc=… (chỉ đọc lúc mở màn).
-  const [params] = useSearchParams();
-  const [chosenMode, setMode] = useState<Mode>(() => (params.get('kieu') === 'ds' ? 'ds' : 'lich'));
+  const [params, setParams] = useSearchParams();
+  // Mở từ chi tiết lớp (?lop=<id>, G2): mọi kiểu xem chỉ buổi của lớp đó (máy chủ lọc), mở sẵn Danh sách; chip «Lớp: …» bỏ lọc.
+  const asked = params.get(CLASS_FILTER);
+  const classId = asked && UUID.test(asked) ? asked : null;
+  const [chosenMode, setMode] = useState<Mode>(() =>
+    params.get('kieu') === 'ds' || classId ? 'ds' : 'lich',
+  );
   const [initialScope] = useState(() => listScopeOf(params.get('goc')));
   const [chosen, setCalendar] = useState<CalendarView | null>(null);
   const [month, setMonth] = useState(() => monthStartOf(todayKey));
@@ -75,16 +84,49 @@ export function TeacherSchedulePage() {
   const from = monthly ? (weeks[0]?.[0] ?? monday) : monday;
   const to = monthly ? (weeks.at(-1)?.at(-1) ?? monday) : addDays(monday, DAYS_IN_WEEK - 1);
   const query = useQuery({
-    queryKey: ['gv-schedule', from, to],
+    queryKey: ['gv-schedule', from, to, classId],
     queryFn: () =>
       rpc<MySessionsResult>(supabase, 'teacher_my_sessions', {
         p_mode: 'NGAY',
         p_from: from,
         p_to: to,
         p_limit: WEEK_LIMIT,
+        ...(classId ? { p_class_id: classId } : {}),
       }),
     refetchOnWindowFocus: true,
   });
+  // Tên lớp cho chip và đường dẫn trên thanh trên; cùng khoá với Chi tiết lớp nên thường đã có sẵn.
+  const classQuery = useQuery({
+    queryKey: ['gv-class', classId],
+    enabled: classId !== null,
+    queryFn: () => rpc<ClassOverview>(supabase, 'teacher_class_overview', { p_class_id: classId }),
+  });
+  const className = classQuery.data
+    ? classTitle(classQuery.data.class) || classQuery.data.class.code
+    : null;
+  useCrumbTail(classId ? className : null);
+  const clearClass = () =>
+    setParams(
+      (prev) => {
+        const next = new URLSearchParams(prev);
+        next.delete(CLASS_FILTER);
+        return next;
+      },
+      { replace: true },
+    );
+  const classChip = classId && (
+    <span className="inline-flex h-control-sm items-center gap-1 rounded-full border border-brand-200 bg-brand-50 pr-1 pl-2.5 text-caption font-medium text-brand-800">
+      Lớp: {className ?? '…'}
+      <button
+        type="button"
+        aria-label="Bỏ lọc lớp"
+        onClick={clearClass}
+        className="focus-ring inline-flex size-5 items-center justify-center rounded-full hover:bg-selected"
+      >
+        <Icon name="close" size={16} />
+      </button>
+    </span>
+  );
   const go = (key: string) => {
     setMonday(key);
     setPicked(null);
@@ -118,6 +160,7 @@ export function TeacherSchedulePage() {
         <h1 className="text-h2">Lịch dạy</h1>
         <ButtonLink to={DEBT_PATH}>Việc còn nợ</ButtonLink>
       </div>
+      {classChip && <div className="flex flex-wrap gap-1">{classChip}</div>}
       <div className="flex flex-wrap items-center gap-2">
         {narrow ? (
           // Khung điện thoại (GV2-03_dt_lich_ngay): một dải ba nút bằng nhau «Ngày | Tuần | Danh sách».
@@ -318,7 +361,7 @@ export function TeacherSchedulePage() {
     return (
       <div className="mx-auto flex max-w-6xl flex-col gap-4">
         {header}
-        <ScheduleKanban weekStart={monday} todayKey={todayKey} />
+        <ScheduleKanban weekStart={monday} todayKey={todayKey} classId={classId} />
       </div>
     );
   }
@@ -333,6 +376,7 @@ export function TeacherSchedulePage() {
           todayKey={todayKey}
           narrow={narrow}
           initialScope={initialScope}
+          classId={classId}
         />
       </div>
     );

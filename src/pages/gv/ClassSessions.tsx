@@ -4,6 +4,7 @@ import { useQuery } from '@tanstack/react-query';
 import { Link } from 'react-router';
 import { errorOf, rpc, useDb } from '../../lib/db';
 import { vnDayBounds } from '../../lib/vnDay';
+import { scheduleOfClass } from '../../nav/teacherNav';
 import { Button, ButtonLink } from '../../ui/Button';
 import { Tag } from '../../ui/Data';
 import { Alert, Spinner } from '../../ui/Feedback';
@@ -110,7 +111,7 @@ export function ClassSessions({ classId }: { classId: string }) {
       )}
       <p className="text-caption text-fg-muted">Chỉ gồm buổi thầy cô dạy hoặc trợ giảng.</p>
       <div>
-        <ButtonLink to="/gv/lich">Xem tất cả trong Lịch dạy</ButtonLink>
+        <ButtonLink to={scheduleOfClass(classId)}>Xem tất cả trong Lịch dạy</ButtonLink>
       </div>
     </section>
   );

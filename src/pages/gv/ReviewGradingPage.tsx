@@ -8,6 +8,7 @@ import { Alert, Spinner, StateView } from '../../ui/Feedback';
 import { Tag, type TagTone } from '../../ui/Data';
 import { ProgressBar } from '../../ui/Lms';
 import { useToast } from '../../ui/toastContext';
+import { useCrumbTail } from '../../layout/CrumbTail';
 import { errorOf, FORBIDDEN_CODE } from '../../lib/db';
 import { formatDate } from '../../lib/format';
 import {
@@ -38,6 +39,7 @@ import { ReviewColumn } from './ReviewColumn';
 import { CriterionRow } from './CriterionRow';
 import { ChoiceButton } from './ChoiceButton';
 import { saveHint } from './reviewLayout';
+import { sessionCrumb } from './scheduleLogic';
 import { useExportedStudents } from './useExported';
 import { useOpenReview, useParentHint, useReviewSheet, useSaveReview } from './useReview';
 
@@ -50,6 +52,9 @@ import { useOpenReview, useParentHint, useReviewSheet, useSaveReview } from './u
  */
 export function ReviewGradingPage() {
   const { sessionId } = useParams();
+  // Đường dẫn trên thanh trên ghi tên buổi thật thay «Buổi dạy» (G3). Chỉ ở cổng GV: bản xem CRM dùng ReviewScreen riêng.
+  const sheet = useReviewSheet(sessionId).data;
+  useCrumbTail(sheet ? sessionCrumb(sheet.session) : null);
   return <ReviewScreen sessionId={sessionId} />;
 }
 
