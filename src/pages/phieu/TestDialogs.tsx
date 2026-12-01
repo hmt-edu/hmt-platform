@@ -106,7 +106,7 @@ function ResultForm({
       title="Nhập kết quả"
       subtitle={`${record.code} · ${record.student_name}`}
       confirmLabel="Lưu kết quả"
-      canSubmit={parsed !== null && note.trim() !== ''}
+      canSubmit={parsed !== null}
       busy={busy}
       error={error}
       onSubmit={() => void submit()}
@@ -170,11 +170,10 @@ function ResultForm({
         </div>
         <TextAreaField
           label="Nhận xét"
-          required
           value={note}
           onChange={(e) => setNote(e.target.value)}
           placeholder="Ví dụ: Nắm chắc phần Đại số, yếu phần Hình."
-          help="Bắt buộc. Người phụ trách nhập thay giáo viên thì lịch sử ghi rõ 'nhập thay'."
+          help="Người phụ trách nhập thay giáo viên thì lịch sử ghi rõ 'nhập thay'."
         />
         {record.score !== null && (
           <p className="text-caption text-fg-muted">
