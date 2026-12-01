@@ -1,7 +1,7 @@
 // GV2-05 Lớp học (cổng giáo viên, ưu tiên laptop; dưới 640px bảng tự thành thẻ): lớp của mình với buổi, sĩ số, chuyên cần, vai, trạng thái.
 // Máy chủ quyết lớp nào hiện và tính mọi số (app.teacher_my_classes, R-GV-08, R-GV-26). Mặc định ẩn lớp đã kết thúc. Bấm lớp → Chi tiết lớp.
 // Khuôn danh sách chung K03 (tìm, Filters, Group By, Favorites; Danh sách và Kanban chỉ xem, điện thoại chỉ Danh sách).
-import { useMemo, useState } from 'react';
+import { useId, useMemo, useState } from 'react';
 import { keepPreviousData, useQuery } from '@tanstack/react-query';
 import { Link, useNavigate } from 'react-router';
 import { KanbanBoard } from '../../list/Kanban';
@@ -32,6 +32,7 @@ import {
 } from './classesList';
 import { singleChoice } from './listChoice';
 import { useCatalogOptions } from './useCatalogOptions';
+import { Button } from '../../ui/Button';
 import { GvForbidden } from './GvForbidden';
 import { isForbidden } from './forbidden';
 
@@ -96,6 +97,28 @@ const EMPTY_STATE: ListState = {
   dateField: '',
   datePreset: '',
 };
+
+/** Chú thích của bảng Lớp học, gập sau nút «?» (B5). */
+function ClassListHelp() {
+  const [open, setOpen] = useState(false);
+  const id = useId();
+  return (
+    <div className="flex flex-wrap items-center gap-2">
+      <Button
+        size="sm"
+        aria-label="Chú thích bảng Lớp học"
+        aria-expanded={open}
+        aria-controls={id}
+        onClick={() => setOpen(!open)}
+      >
+        ?
+      </Button>
+      <p id={id} hidden={!open} className="text-caption text-fg-muted">
+        Chuyên cần là tỷ lệ có mặt (kể cả đi muộn) của cả lớp. Bấm tên lớp để mở chi tiết.
+      </p>
+    </div>
+  );
+}
 
 export function TeacherClassesPage() {
   const supabase = useDb();
@@ -177,9 +200,7 @@ export function TeacherClassesPage() {
       }
       belowToolbar={
         // UX LH-5: bỏ link «Ticket của lớp tôi» (khung GV2-05_danh_sach_lop không có); cùng trang ở mục «Hỗ trợ» trên menu.
-        <p className="text-caption text-fg-muted">
-          Chuyên cần là tỷ lệ có mặt (kể cả đi muộn) của cả lớp. Bấm tên lớp để mở chi tiết.
-        </p>
+        <ClassListHelp />
       }
       pager={{
         from: total === 0 ? 0 : offset + 1,
