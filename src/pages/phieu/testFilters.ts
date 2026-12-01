@@ -188,14 +188,34 @@ function intersect(
 }
 
 /**
- * Bộ lọc của một nhóm Group By để mở dòng của nhóm đó. Dòng mở ra gọi máy chủ với {...bộ lọc đang chọn, ...bộ lọc nhóm}, nên
- * nhóm ngày, tuần lấy PHẦN GIAO với khoảng đang lọc (`base`), không ghi đè: số đếm nhóm và dòng mở ra khớp nhau.
- * `groupFields`: trường nhóm đang chọn; chọn cả «Ngày test» và «Tuần test» thì ngày (hẹp hơn, luôn nằm trong tuần) quyết định.
+ * Ghép bộ lọc đang chọn với bộ lọc của nhóm LÚC GỌI máy chủ (truyền cho useLeafRows): khoảng giờ test và khoảng ngày tạo lấy
+ * PHẦN GIAO (from muộn hơn, to sớm hơn), khoá khác nhóm ghi đè. Tính lúc gọi nên nhóm đang mở vẫn đúng khi đổi bộ lọc sau khi mở,
+ * và số đếm nhóm (máy chủ đếm trong khoảng đang lọc) khớp số dòng mở ra.
+ */
+export function mergeTestFilters(base: TestFilters, group: TestFilters): TestFilters {
+  const merged: TestFilters = { ...base, ...group };
+  if (typeof group.from === 'string' && typeof group.to === 'string') {
+    Object.assign(merged, intersect({ from: group.from, to: group.to }, base));
+  }
+  if (typeof group.created_from === 'string' && typeof group.created_to === 'string') {
+    const both = intersect(
+      { from: group.created_from, to: group.created_to },
+      { from: base.created_from, to: base.created_to },
+    );
+    merged.created_from = both.from;
+    merged.created_to = both.to;
+  }
+  return merged;
+}
+
+/**
+ * Bộ lọc của một nhóm Group By để mở dòng của nhóm đó (khoảng ngày, tuần nguyên vẹn; phần giao với bộ lọc đang chọn làm ở
+ * mergeTestFilters lúc gọi). `groupFields`: trường nhóm đang chọn; chọn cả «Ngày test» và «Tuần test» thì ngày (hẹp hơn, luôn
+ * nằm trong tuần) quyết định.
  */
 export function testGroupFilter(
   field: string,
   key: string,
-  base: TestFilters = {},
   groupFields: string[] = [],
 ): TestFilters {
   if (key === '') return {};
@@ -215,14 +235,11 @@ export function testGroupFilter(
   if (field === 'exam') return { exam_name: key };
   if (field === 'test_week' && groupFields.includes('test_day')) return {};
   if (field === 'test_day' || field === 'test_week') {
-    const span = daySpan(key, field === 'test_day' ? 1 : WEEK_DAYS);
-    return span ? intersect(span, base) : {};
+    return daySpan(key, field === 'test_day' ? 1 : WEEK_DAYS) ?? {};
   }
   if (field === 'created_day') {
     const span = daySpan(key, 1);
-    if (!span) return {};
-    const both = intersect(span, { from: base.created_from, to: base.created_to });
-    return { created_from: both.from, created_to: both.to };
+    return span ? { created_from: span.from, created_to: span.to } : {};
   }
   return {};
 }

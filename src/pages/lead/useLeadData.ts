@@ -61,6 +61,7 @@ type LeafStore<Row> = { key: string; leaves: Record<string, Leaf<Row>> };
  * Nhóm đang mở mà chưa có dữ liệu coi là đang tải. Lỗi báo qua `onError` (hộp thông báo của màn).
  */
 const NO_EXTRA_ARGS: Record<string, unknown> = {};
+const SPREAD = (base: LeadFilters, group: LeadFilters): LeadFilters => ({ ...base, ...group });
 
 export function useLeafRows<Row = LeadRow>(
   baseFilters: LeadFilters,
@@ -73,6 +74,11 @@ export function useLeafRows<Row = LeadRow>(
   listFunction: string = 'list_leads',
   /** Tham số thêm của hàm danh sách (ví dụ p_month của đối chiếu tái tục); mặc định không có. */
   extraArgs: Record<string, unknown> = NO_EXTRA_ARGS,
+  /**
+   * Ghép bộ lọc đang chọn với bộ lọc của nhóm LÚC GỌI máy chủ (mặc định nhóm ghi đè). Màn cần phần giao khoảng ngày (Phiếu Test)
+   * truyền hàm riêng: nhóm đang mở vẫn đúng khi người dùng đổi bộ lọc sau khi mở. Hàm nên cố định (khai báo ngoài component).
+   */
+  mergeFilters: (base: LeadFilters, group: LeadFilters) => LeadFilters = SPREAD,
 ) {
   const supabase = useDb();
   const [store, setStore] = useState<LeafStore<Row>>({ key: resetKey, leaves: {} });
@@ -91,7 +97,7 @@ export function useLeafRows<Row = LeadRow>(
       if (pageSize === null) return null;
       try {
         return await rpc<{ total: number; rows: Row[] }>(supabase, listFunction, {
-          p_filters: { ...baseFilters, ...groupFilters },
+          p_filters: mergeFilters(baseFilters, groupFilters),
           ...(sort === null ? {} : { p_sort: sort ?? 'created_desc' }),
           p_limit: pageSize,
           p_offset: offset,
@@ -104,7 +110,17 @@ export function useLeafRows<Row = LeadRow>(
         inflight.current.delete(`${resetKey}|${key}|${offset}`);
       }
     },
-    [supabase, baseFilters, sort, pageSize, resetKey, onError, listFunction, extraArgs],
+    [
+      supabase,
+      baseFilters,
+      sort,
+      pageSize,
+      resetKey,
+      onError,
+      listFunction,
+      extraArgs,
+      mergeFilters,
+    ],
   );
 
   const apply = useCallback(

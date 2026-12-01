@@ -26,7 +26,12 @@ import { buildLeadGroupTree } from '../lead/leadGroups';
 import { useLeafRows } from '../lead/useLeadData';
 import { useLeadCatalogs } from '../lead/useCatalogs';
 import { EMPTY_TEST_STATE, TEST_TONE, buildTestConfig } from './testConfig';
-import { TEST_GROUP_FIELD_OF, buildTestFilters, testGroupFilter } from './testFilters';
+import {
+  TEST_GROUP_FIELD_OF,
+  buildTestFilters,
+  mergeTestFilters,
+  testGroupFilter,
+} from './testFilters';
 import { formatScore } from './testLogic';
 import { STATUS_LABEL, type TestBoardCard, type TestRow } from './testTypes';
 import {
@@ -214,6 +219,9 @@ export function TestListPage() {
     `${filtersKey}|${sortValue}|${tick}`,
     (message) => toast({ tone: 'danger', title: message }),
     'list_student_tests',
+    undefined,
+    // Khoảng ngày của nhóm ngày/tuần lấy phần giao với bộ lọc đang chọn LÚC GỌI (cả khi đổi bộ lọc sau khi mở nhóm).
+    mergeTestFilters,
   );
   const grouping = useMemo(
     () =>
@@ -223,12 +231,12 @@ export function TestListPage() {
             groupFields,
             leaves.leaves,
             (key, spec) => leaves.more(key, spec.filters),
-            (field, key) => testGroupFilter(field, key, filters, groupFields),
+            (field, key) => testGroupFilter(field, key, groupFields),
           )
         : null,
-    // groupFields suy ra từ state.group; leaves.more và khoảng ngày của nhóm (phần giao) đổi theo bộ lọc.
+    // groupFields suy ra từ state.group; leaves.more đổi theo bộ lọc.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [grouped, counts.data, state.group, leaves.leaves, leaves.more, filters],
+    [grouped, counts.data, state.group, leaves.leaves, leaves.more],
   );
 
   const listRows: TestRow[] = useMemo(
