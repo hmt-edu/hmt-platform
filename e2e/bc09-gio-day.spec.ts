@@ -45,7 +45,7 @@ test('truongcs.cs5: mở Giờ dạy giáo viên thấy tiêu đề và thẻ t�
   await enterAs(page, 'truongcs.cs5');
   await page.goto('/crm/bao-cao/gio-day');
   await expect(page.getByRole('heading', { level: 1, name: 'Giờ dạy giáo viên' })).toBeVisible();
-  await expect(page.getByText('Tổng giờ dạy')).toBeVisible();
+  await expect(page.getByText('Tổng giờ dạy', { exact: true })).toBeVisible();
   await expect(
     page.getByText(/Tổng theo loại buổi: .*Học bổ trợ \d+,\d · Kiểm tra \d+,\d/),
   ).toBeVisible();

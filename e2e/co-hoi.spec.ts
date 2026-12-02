@@ -66,7 +66,7 @@ test('Tạo cơ hội trực tiếp: chặn ô trống; lưu xong mở cơ hội
   await expect(page).toHaveURL(/\/crm\/co-hoi\/moi$/);
   await page.getByRole('button', { name: 'Lưu', exact: true }).click();
   await expect(page.getByText('Nhập họ tên phụ huynh.')).toBeVisible();
-  await expect(page.getByText('Chọn source.')).toBeVisible();
+  await expect(page.getByText('Chọn source.', { exact: true })).toBeVisible();
 
   const name = `Chị ${setup.mark} tructiep`;
   const phone = `09${String(Date.now()).slice(-7)}${isPhone(page) ? '1' : '0'}`;
