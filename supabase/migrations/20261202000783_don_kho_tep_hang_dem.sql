@@ -36,7 +36,7 @@ create index file_cleanup_run_started_idx on app.file_cleanup_run (started_at de
 alter table app.file_cleanup_run enable row level security;
 revoke all on app.file_cleanup_run from public, anon, authenticated, service_role;
 grant select on app.file_cleanup_run to authenticated;
-create policy file_cleanup_run_read on app.file_cleanup_run for select to authenticated using (app.has_permission('ADMIN', 'XEM'));
+create policy file_cleanup_run_read on app.file_cleanup_run for select to authenticated using ((select app.has_permission('ADMIN', 'XEM')));
 
 -- Lịch gọi Function. Ai gọi: pg_cron (postgres), không ai khác. Kết quả (chữ): 'TAT', 'DIA_CHI_SAI', 'DA_GOI'.
 create function app.file_cleanup_tick()
