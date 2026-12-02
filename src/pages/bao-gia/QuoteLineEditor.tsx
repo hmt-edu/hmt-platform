@@ -25,6 +25,7 @@ export function QuoteLineEditor({
   saving,
   layout,
   totalLabel = 'Tổng cộng báo giá',
+  allowGift = true,
 }: {
   /** Mã nguồn của báo giá: cơ hội, hoặc phiếu tái tục khi có ticketStudent. */
   opportunityId: string;
@@ -40,6 +41,7 @@ export function QuoteLineEditor({
   layout: 'tao' | 'sua';
   /** Nhãn dòng tổng cuối lưới ('Tổng cộng đơn hàng' khi dùng cho Tạo đơn hàng). */
   totalLabel?: string;
+  allowGift?: boolean;
 }) {
   const capPercent = useIntSetting('discount_total_cap_percent');
   const students = useOpportunityStudents(opportunityId, ticketStudent === undefined);
@@ -81,6 +83,7 @@ export function QuoteLineEditor({
         calcs={preview.calcs}
         cap={capPercent}
         layout={layout}
+        allowGift={allowGift}
       />
       {preview.networkError !== null && (
         <Alert tone="danger" title="Không tính được giá.">

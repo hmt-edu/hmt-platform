@@ -13,8 +13,8 @@ import { Spinner, StateView } from '../../ui/Feedback';
 import { NARROW_TABLE, useMedia } from '../../ui/useMedia';
 import { useBranchInfo } from '../common/useBranchInfo';
 import { useLeadCatalogs } from '../lead/useCatalogs';
-import { hoursText, maskPhone, overdueText, printStamp } from './quotePrint';
-import { discountText, giftValueText, quantityText } from './quoteRecord';
+import { maskPhone, overdueText, printStamp } from './quotePrint';
+import { PrintLinesTable } from './PrintLinesTable';
 import type { QuotationRecord } from './quoteTypes';
 import { useQuotation } from './useQuoteData';
 import { FromLink } from '../../layout/FromLink';
@@ -177,63 +177,7 @@ function QuotationPrint({ record }: { record: QuotationRecord }) {
             </>
           }
         >
-          <table className="k13-tb">
-            <thead>
-              <tr>
-                <th style={{ width: '4%' }}>#</th>
-                <th style={{ width: '14%' }}>Học sinh</th>
-                <th style={{ width: '21%' }}>Gói</th>
-                <th style={{ width: '9%' }}>Hình thức</th>
-                <th className="r" style={{ width: '8%' }}>
-                  Giờ mua
-                </th>
-                <th className="r" style={{ width: '7%' }}>
-                  Giờ tặng
-                </th>
-                <th className="r" style={{ width: '10%' }}>
-                  Đơn giá
-                </th>
-                <th style={{ width: '14%' }}>Ưu đãi · chính sách</th>
-                <th className="r" style={{ width: '13%' }}>
-                  Thành tiền
-                </th>
-              </tr>
-            </thead>
-            <tbody>
-              {record.lines.map((l) => {
-                const gift = l.line_kind === 'GIFT';
-                const discount = discountText(l);
-                return (
-                  <tr key={l.id} className={gift ? 'k13-gift' : undefined}>
-                    <td>{l.line_no}</td>
-                    <td>{l.student_name ?? ''}</td>
-                    <td>
-                      {gift && <span className="k13-gt">Quà tặng</span>}
-                      {l.package_name}
-                    </td>
-                    <td>{gift ? '—' : modeName(l.delivery_mode_code)}</td>
-                    <td className="r">{gift ? quantityText(l) : hoursText(l.quantity)}</td>
-                    <td className="r">{gift ? '—' : hoursText(l.gifted_quantity)}</td>
-                    <td className="r">
-                      {formatNumber(l.unit_price)}
-                      {giftValueText(l) !== '' && (
-                        <span className="k13-sm">{giftValueText(l)}</span>
-                      )}
-                    </td>
-                    <td>
-                      {discount === '' ? '—' : discount}
-                      {l.discount_amount > 0 && (
-                        <span className="k13-sm">{`− ${formatNumber(l.discount_amount)}`}</span>
-                      )}
-                    </td>
-                    <td className="r">
-                      <b>{formatNumber(l.line_total)}</b>
-                    </td>
-                  </tr>
-                );
-              })}
-            </tbody>
-          </table>
+          <PrintLinesTable lines={record.lines} modeName={modeName} />
         </PrintSheet>
       </div>
     </div>

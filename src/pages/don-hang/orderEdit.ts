@@ -1,5 +1,7 @@
 // Phần thuần của chế độ sửa đơn Nháp (UI-O3, anh chốt 06/11): nháp sửa từng dòng, so với bản ghi để chỉ gửi phần đổi, tóm tắt chính sách chiết khấu.
 // Giao diện KHÔNG tính tiền (R-TIEN-13): thành tiền, % tổng, trần do máy chủ tính lại ở app.edit_order.
+import { parseQuantity, type EditRow } from '../bao-gia/quoteEdit';
+import { isComplete } from '../bao-gia/quotePreview';
 import type { OrderLine, OrderLineDiscount, OrderRecord } from './orderTypes';
 
 /** Một chính sách chiết khấu đang chọn trên dòng: giá trị chỉ nhập với chính sách không cố định (% hoặc giờ tặng). */
@@ -12,25 +14,8 @@ export type LineDraft = {
   removed: boolean;
 };
 
-/** Dòng mới thêm khi sửa (Q-67, Q-69): chưa có số dòng, chưa có giá; máy chủ tính giá và chiết khấu khi Lưu (R-TIEN-13), một lần Lưu là xong. */
-export type AddedLine = {
-  key: string;
-  studentId: string;
-  packageId: string;
-  packageCode: string;
-  packageName: string;
-  /** Loại gói: để chọn chính sách chiết khấu áp được. */
-  packageTypeCode: string;
-  discounts: DraftDiscount[];
-  mode: string;
-  /** Các hình thức gói có giá (để chọn). */
-  modes: string[];
-  quantity: number | null;
-  /** Lớp, ngày vào lớp chọn ngay trên dòng mới (R-GD-06); không có là xếp sau. */
-  lineClass?: { classId: string; classCode: string; date: string } | undefined;
-};
-
-export type OrderDraft = { termId: string; lines: Record<number, LineDraft>; added: AddedLine[] };
+/** Dòng mới thêm khi sửa: cùng khuôn EditRow với màn Tạo (xem thử giá bằng cùng hàm máy chủ); khi Lưu máy chủ tính lại (R-TIEN-13). */
+export type OrderDraft = { termId: string; lines: Record<number, LineDraft>; added: EditRow[] };
 
 /** Nháp ban đầu lấy từ bản ghi: số giờ, hình thức, chính sách hiện có (chính sách cố định không giữ giá trị). */
 export function draftOf(
@@ -62,8 +47,6 @@ export type AddEdit = {
     delivery_mode_code: string;
     quantity: number;
     discounts: DraftDiscount[];
-    class_id?: string;
-    enrol_start_date?: string;
   };
 };
 
@@ -103,20 +86,21 @@ export function buildEdits(
     if (!sameDiscounts(d.discounts, l.discounts, fixedPolicyIds)) edit.discounts = d.discounts;
     if (Object.keys(edit).length > 1) edits.push(edit);
   }
-  // Dòng mới thêm: sau các dòng cũ; chưa chọn em hoặc số lượng thì chưa gửi (nút Lưu bị khoá bởi addedError).
+  // Dòng mới thêm (cùng khuôn dòng màn Tạo): sau các dòng cũ; dòng chưa đủ em, gói, hình thức, số lượng chưa gửi (nút Lưu khoá bởi addedRowsError).
   for (const a of draft.added) {
-    if (a.quantity === null || a.studentId === '') continue;
+    const quantity = parseQuantity(a.quantity);
+    if (a.kind !== 'ENROL' || !isComplete(a) || a.studentId === '' || quantity === null) continue;
     edits.push({
       add: {
         kind: 'ENROL',
         prospect_student_id: a.studentId,
         package_id: a.packageId,
         delivery_mode_code: a.mode,
-        quantity: a.quantity,
-        discounts: a.discounts,
-        ...(a.lineClass
-          ? { class_id: a.lineClass.classId, enrol_start_date: a.lineClass.date }
-          : {}),
+        quantity,
+        discounts: a.discounts.map((d) => ({
+          policy_id: d.policyId,
+          value: parseQuantity(d.value),
+        })),
       },
     });
   }
@@ -139,10 +123,16 @@ export function lineError(draft: LineDraft): string | null {
   return draft.quantity === null || draft.quantity <= 0 ? 'Nhập số lượng lớn hơn 0.' : null;
 }
 
-/** Lỗi nhập của dòng mới thêm (null là hợp lệ): phải chọn em và số lượng lớn hơn 0. */
-export function addedError(a: AddedLine): string | null {
-  if (a.studentId === '') return 'Chọn học sinh.';
-  return a.quantity === null || a.quantity <= 0 ? 'Nhập số lượng lớn hơn 0.' : null;
+/** Lỗi nhập của các dòng mới thêm (null là hợp lệ): dòng nào cũng phải đủ em, sản phẩm, hình thức, số lượng lớn hơn 0. */
+export function addedRowsError(rows: EditRow[]): string | null {
+  for (const r of rows) {
+    if (r.studentId === '') return 'Chọn học sinh.';
+    if (r.packageId === '') return 'Chọn sản phẩm.';
+    const q = parseQuantity(r.quantity);
+    if (q === null || q <= 0) return 'Nhập số lượng lớn hơn 0.';
+    if (!isComplete(r)) return 'Nhập đủ hình thức và ưu đãi.';
+  }
+  return null;
 }
 
 /**

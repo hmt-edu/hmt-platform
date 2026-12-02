@@ -19,6 +19,24 @@ export type ProductRow = {
 
 export type ProductFilters = { type: string; subject: string; grade: string; mode: string };
 export const NO_FILTERS: ProductFilters = { type: '', subject: '', grade: '', mode: '' };
+/** Môn dùng nhiều nhất (anh 09:51 02/12): hộp mở ra đã lọc Toán, «Tất cả» bỏ lọc được. */
+export const DEFAULT_SUBJECT = 'Toán';
+
+/** Bộ lọc lúc mở hộp: Môn = Toán nếu có sản phẩm Toán, không thì không lọc (tránh hộp rỗng). */
+export function initialFilters(rows: ProductRow[]): ProductFilters {
+  return rows.some((r) => r.subject === DEFAULT_SUBJECT)
+    ? { ...NO_FILTERS, subject: DEFAULT_SUBJECT }
+    : NO_FILTERS;
+}
+
+/** Khối tăng dần (Khối 1, 2, 3…; số trong tên), rồi theo tên. Sản phẩm không có khối xuống cuối. */
+export function sortByGrade(rows: ProductRow[]): ProductRow[] {
+  const cmp = (a: string, b: string) => a.localeCompare(b, 'vi', { numeric: true });
+  return [...rows].sort((a, b) => {
+    if ((a.grade === '') !== (b.grade === '')) return a.grade === '' ? 1 : -1;
+    return cmp(a.grade, b.grade) || cmp(a.pkg.name, b.pkg.name);
+  });
+}
 
 type Names = (catalog: string, code: string) => string | undefined;
 
@@ -80,15 +98,18 @@ export function productGroups(
   query: string,
   filters: ProductFilters,
 ): ProductGroup[] {
-  const searching = query.trim() !== '' || Object.values(filters).some((v) => v !== '');
+  // Môn mặc định (Toán) không tính là «đang lọc»: vẫn hiện «Hay dùng», «Gợi ý», nhưng chỉ trong môn đó.
+  const onlyDefault = { ...filters, subject: '' };
+  const searching = query.trim() !== '' || Object.values(onlyDefault).some((v) => v !== '');
   if (!searching) {
-    const byCode = new Map(rows.map((r) => [r.pkg.code, r]));
+    const inSubject = filterProducts(rows, '', filters);
+    const byCode = new Map(inSubject.map((r) => [r.pkg.code, r]));
     const pick = (codes: string[]) =>
       codes.map((c) => byCode.get(c)).filter((r): r is ProductRow => r !== undefined);
     const popular = pick(data.popular);
     const suggested = pick(data.suggested.filter((c) => !data.popular.includes(c)));
     const shown = new Set([...popular, ...suggested]);
-    const rest = rows.filter((r) => !shown.has(r));
+    const rest = sortByGrade(inSubject.filter((r) => !shown.has(r)));
     const groups = [
       { title: 'Hay dùng', rows: popular },
       { title: 'Gợi ý theo cơ hội', rows: suggested },
@@ -97,7 +118,7 @@ export function productGroups(
       return rest.length > 0 ? [...groups, { title: 'Sản phẩm khác', rows: rest }] : groups;
     }
   }
-  const found = filterProducts(rows, query, filters);
+  const found = sortByGrade(filterProducts(rows, query, filters));
   return found.length > 0 ? [{ title: null, rows: found }] : [];
 }
 

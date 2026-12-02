@@ -1,10 +1,10 @@
 // GV2-03 Lịch dạy, kiểu «Danh sách»: máy tính là bảng, điện thoại là chip trạng thái + thẻ (thay Kanban, khung GV2-03_dt_danh_sach_trang_thai).
 // Ba góc nhìn có sẵn: Tuần này (tuần đang chọn), Việc còn nợ, Chưa xuất báo cáo lớp. Chỉ buổi của mình (R-GV-08).
-import { useState } from 'react';
+import { useState, type ReactNode } from 'react';
 import { Link, useNavigate } from 'react-router';
 import { ListScreen } from '../../list/ListScreen';
 import { applyFilters, buildGroupTree } from '../../list/state';
-import type { ColumnDef, ListState } from '../../list/types';
+import type { ColumnDef, ListState, ViewMode } from '../../list/types';
 import { errorOf } from '../../lib/db';
 import { Button } from '../../ui/Button';
 import { cn } from '../../ui/cn';
@@ -15,6 +15,7 @@ import { SessionList } from './ScheduleViews';
 import { CHON_NHOM } from './chonNhom';
 import { scheduleListConfig, scheduleSearchText } from './scheduleListFilters';
 import {
+  LIST_SCOPES,
   STATUS_CHIPS,
   activeStatus,
   inStatusChip,
@@ -162,6 +163,9 @@ export function ScheduleList({
   scope,
   state,
   onStateChange,
+  onScopeChange,
+  onSaveView,
+  frame,
   classId = null,
 }: {
   /** Buổi của tuần đang chọn (trang đã tải). */
@@ -174,6 +178,20 @@ export function ScheduleList({
   /** Trạng thái danh sách do trang giữ, để «Lưu góc nhìn» lưu cùng bộ lọc. */
   state: ListState;
   onStateChange: (state: ListState) => void;
+  /** Chọn một góc nhìn ở hàng «Góc nhìn» dưới thanh công cụ (trang đổi state và sang Danh sách). */
+  onScopeChange?: (scope: ListScope) => void;
+  /** Mở hộp «Lưu góc nhìn» (bộ lọc yêu thích GV-203). */
+  onSaveView?: () => void;
+  /**
+   * Máy tính: MỘT khung chung cho Lịch, Danh sách, Kanban (cùng thanh công cụ K03 như CRM, cùng khung chứa, nút kiểu xem ở cuối hàng công cụ).
+   * Không truyền (điện thoại): chỉ kiểu Danh sách như trước.
+   */
+  frame?: {
+    view: ViewMode;
+    onViewChange: (view: ViewMode) => void;
+    calendar: ReactNode;
+    kanban: ReactNode;
+  };
   /** Lọc theo một lớp (?lop=); `week` trang đã tải cũng đã lọc. */
   classId?: string | null;
 }) {
@@ -190,7 +208,11 @@ export function ScheduleList({
   );
   const data = own ? other.data : week;
   const loaded = listOrder(data?.rows ?? []);
-  const config = scheduleListConfig(COLUMNS, loaded, state);
+  const baseConfig = scheduleListConfig(COLUMNS, loaded, state);
+  const config = frame
+    ? { ...baseConfig, views: ['list', 'kanban', 'calendar' as const] satisfies ViewMode[] }
+    : baseConfig;
+  const view: ViewMode = frame?.view ?? 'list';
   const rows = applyFilters(loaded, state, config, scheduleSearchText);
   const filtered = rows.length !== loaded.length;
   const current = activeStatus(rows, status);
@@ -202,6 +224,7 @@ export function ScheduleList({
     <div className="flex flex-col gap-3">
       <ListScreen<MySession>
         hideTitle
+        plainToolbar={frame !== undefined}
         applyLabel={(draft) => {
           // Khung GV2-03_dt_loc: «Áp dụng (n buổi)», đếm trên các buổi đã tải theo bản lọc đang chọn.
           const matched = applyFilters(
@@ -215,8 +238,10 @@ export function ScheduleList({
         config={config}
         state={state}
         onStateChange={onStateChange}
-        view="list"
-        onViewChange={() => undefined}
+        view={view}
+        onViewChange={frame?.onViewChange ?? (() => undefined)}
+        kanban={frame?.kanban}
+        calendar={frame?.calendar}
         rows={rows}
         rowKey={(s) => s.session_id}
         rowLabel={(s) => `${dayMonth(s.session_date)} ${s.class_code}`}
@@ -232,12 +257,33 @@ export function ScheduleList({
         }
         belowToolbar={
           <div className="flex flex-col gap-2">
-            {data && data.total > data.rows.length && (
+            {frame && onScopeChange && (
+              // Góc nhìn (GV2-03): chọn một góc nhìn thì sang Danh sách; dùng chung cho cả ba kiểu xem.
+              <div role="group" aria-label="Góc nhìn" className="flex flex-wrap items-center gap-1">
+                <span className="text-caption font-semibold text-fg-muted">Góc nhìn:</span>
+                {LIST_SCOPES.map((item) => (
+                  <Button
+                    key={item.value}
+                    className={CHON_NHOM}
+                    aria-pressed={view !== 'calendar' && scope === item.value}
+                    onClick={() => onScopeChange(item.value)}
+                  >
+                    {item.label}
+                  </Button>
+                ))}
+                {onSaveView && (
+                  <Button icon="star" onClick={onSaveView}>
+                    Lưu góc nhìn
+                  </Button>
+                )}
+              </div>
+            )}
+            {view === 'list' && data && data.total > data.rows.length && (
               <Alert tone="warning">
                 Chỉ hiện {data.rows.length}/{data.total} buổi.
               </Alert>
             )}
-            {data && (
+            {view === 'list' && data && (
               <h2 className="text-body font-semibold">
                 {filtered
                   ? `${rows.length} buổi khớp bộ lọc`

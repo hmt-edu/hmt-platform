@@ -62,6 +62,7 @@ export function QuoteLineGrid({
   calcs,
   cap,
   layout,
+  allowGift = true,
 }: {
   rows: EditRow[];
   onChange: (rows: EditRow[]) => void;
@@ -80,6 +81,8 @@ export function QuoteLineGrid({
   cap: number | null;
   /** Q-74: 'tao' = Tạo báo giá 11 cột (BH02_tao); 'sua' = Sửa báo giá 13 cột (BH02_sua). */
   layout: 'tao' | 'sua';
+  /** false: không có «Thêm quà tặng» (Sửa đơn hàng chỉ thêm dòng gói, edit_order không thêm quà). */
+  allowGift?: boolean;
 }) {
   const catalogs = useLeadCatalogs();
   const [policyFor, setPolicyFor] = useState<string | null>(null);
@@ -556,13 +559,16 @@ export function QuoteLineGrid({
         >
           Thêm cả nhà
         </Button>
-        <Button icon="plus" disabled={disabled} onClick={() => setGiftOpen(true)}>
-          Thêm quà tặng
-        </Button>
+        {allowGift && (
+          <Button icon="plus" disabled={disabled} onClick={() => setGiftOpen(true)}>
+            Thêm quà tặng
+          </Button>
+        )}
       </div>
       <p className="text-caption text-fg-muted">
-        Số lượng do nhân viên điền; đơn giá, giảm, thành tiền do hệ thống tính. Quà tặng (kể cả giờ
-        học tặng) là một dòng riêng, thêm bằng «Thêm quà tặng».
+        {allowGift
+          ? 'Số lượng do nhân viên điền; đơn giá, giảm, thành tiền do hệ thống tính. Quà tặng (kể cả giờ học tặng) là một dòng riêng, thêm bằng «Thêm quà tặng».'
+          : 'Số lượng do nhân viên điền; đơn giá, giảm, thành tiền do hệ thống tính.'}
       </p>
       <QuoteGiftDialog
         open={giftOpen}

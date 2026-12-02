@@ -3,7 +3,7 @@
 // (dải 7 ngày + thẻ của ngày chọn), Tuần là danh sách bảy ngày. Máy tính mặc định Tuần: lưới theo giờ. Bấm buổi → màn Buổi dạy.
 // Lịch tháng giữ khuôn K5 Calendar: lưới tháng, bấm số ngày sang tuần của ngày đó.
 import { useQuery } from '@tanstack/react-query';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Link, useSearchParams } from 'react-router';
 import { errorOf, rpc, useDb } from '../../lib/db';
 import { useCrumbTail } from '../../layout/CrumbTail';
@@ -34,6 +34,7 @@ import { addDays, formatDayHeading, sessionTitle, type MySessionsResult } from '
 import { ScheduleKanban } from './ScheduleKanban';
 import { CHON_NHOM } from './chonNhom';
 import { ScheduleList } from './ScheduleList';
+import { readRemembered, writeRemembered } from './scheduleViewMemory';
 import { SaveFilterForm } from '../../list/Favorites';
 import { Dialog } from '../../ui/Overlays';
 import { SCHEDULE_SCREEN_CODE } from './scheduleListFilters';
@@ -66,7 +67,15 @@ const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 export function TeacherSchedulePage() {
   const supabase = useDb();
   const todayKey = vnDayBounds().dateKey;
-  const [monday, setMonday] = useState(() => mondayOf(todayKey));
+  // Quay lại từ Buổi dạy: giữ kiểu xem, tuần, bộ lọc. Đường dẫn có chủ đích (?kieu, ?goc, ?lop) thì không dùng bản nhớ.
+  const [remembered] = useState(() => {
+    const url = new URLSearchParams(window.location.search);
+    return url.has('kieu') || url.has('goc') || url.has(CLASS_FILTER) ? null : readRemembered();
+  });
+  const sameDay = remembered?.savedOn === todayKey;
+  const [monday, setMonday] = useState(() =>
+    remembered && sameDay ? remembered.monday : mondayOf(todayKey),
+  );
   const [picked, setPicked] = useState<string | null>(null);
   // Trang chủ «Việc cần làm» mở thẳng kiểu Danh sách đã lọc: ?kieu=ds&goc=… (chỉ đọc lúc mở màn).
   const [params, setParams] = useSearchParams();
@@ -74,16 +83,28 @@ export function TeacherSchedulePage() {
   const asked = params.get(CLASS_FILTER);
   const classId = asked && UUID.test(asked) ? asked : null;
   const [chosenMode, setMode] = useState<Mode>(() =>
-    params.get('kieu') === 'ds' || classId ? 'ds' : 'lich',
+    params.get('kieu') === 'ds' || classId ? 'ds' : (remembered?.mode ?? 'lich'),
   );
   // Trạng thái danh sách buổi do trang giữ để «Lưu góc nhìn» lưu cùng bộ lọc; góc nhìn nằm trong state.quick (bộ lọc yêu thích GV-203).
-  const [listState, setListState] = useState(() =>
-    initialScheduleState(listScopeOf(params.get('goc'))),
+  const [listState, setListState] = useState(
+    () => remembered?.list ?? initialScheduleState(listScopeOf(params.get('goc'))),
   );
   const scope = scopeOfState(listState);
   const [saving, setSaving] = useState(false);
-  const [chosen, setCalendar] = useState<CalendarView | null>(null);
-  const [month, setMonth] = useState(() => monthStartOf(todayKey));
+  const [chosen, setCalendar] = useState<CalendarView | null>(remembered?.calendar ?? null);
+  const [month, setMonth] = useState(() =>
+    remembered && sameDay ? remembered.month : monthStartOf(todayKey),
+  );
+  useEffect(() => {
+    writeRemembered({
+      mode: chosenMode,
+      calendar: chosen,
+      monday,
+      month,
+      list: listState,
+      savedOn: todayKey,
+    });
+  }, [chosenMode, chosen, monday, month, listState, todayKey]);
   const narrow = useMedia(NARROW_TABLE);
   const modes: Mode[] = narrow ? ['lich', 'ds'] : ['lich', 'ds', 'kanban'];
   const mode: Mode = modes.includes(chosenMode) ? chosenMode : 'ds'; // Kanban thu hẹp còn Danh sách
@@ -168,6 +189,23 @@ export function TeacherSchedulePage() {
       Hôm nay
     </Button>
   );
+  const saveDialog = (
+    <Dialog open={saving} onOpenChange={setSaving} title="Lưu góc nhìn">
+      <SaveFilterForm
+        screenCode={SCHEDULE_SCREEN_CODE}
+        state={listState}
+        summary={`Góc nhìn «${LIST_SCOPES.find((x) => x.value === scope)?.label ?? ''}»${listState.search.trim() ? ` · tìm «${listState.search.trim()}»` : ''}`}
+        onDone={() => setSaving(false)}
+      />
+    </Dialog>
+  );
+  const desktopTitle = (
+    <div className="flex flex-wrap items-center gap-2">
+      <h1 className="text-h2">Lịch dạy</h1>
+      <Tag>Chỉ buổi của tôi</Tag>
+      {classChip}
+    </div>
+  );
   const header = (
     <div className="flex flex-col gap-2">
       <div className="flex flex-wrap items-center justify-between gap-2">
@@ -250,14 +288,7 @@ export function TeacherSchedulePage() {
             Lưu góc nhìn
           </Button>
         </div>
-        <Dialog open={saving} onOpenChange={setSaving} title="Lưu góc nhìn">
-          <SaveFilterForm
-            screenCode={SCHEDULE_SCREEN_CODE}
-            state={listState}
-            summary={`Góc nhìn «${LIST_SCOPES.find((x) => x.value === scope)?.label ?? ''}»${listState.search.trim() ? ` · tìm «${listState.search.trim()}»` : ''}`}
-            onDone={() => setSaving(false)}
-          />
-        </Dialog>
+        {saveDialog}
         {!monthly && narrow ? (
           // Khung GV2-03_dt_lich_tuan: một hàng «Hôm nay», khoảng ngày ở giữa, hai mũi tên.
           <div className="flex w-full items-center gap-2 *:min-h-target">
@@ -302,15 +333,15 @@ export function TeacherSchedulePage() {
 
   if (query.isPending)
     return (
-      <div className="mx-auto flex max-w-5xl flex-col gap-3">
-        {header}
+      <div className={cn('flex flex-col gap-3', narrow ? 'mx-auto max-w-5xl' : 'w-full')}>
+        {narrow ? header : desktopTitle}
         <Spinner />
       </div>
     );
   if (query.isError)
     return (
-      <div className="mx-auto flex max-w-5xl flex-col gap-3">
-        {header}
+      <div className={cn('flex flex-col gap-3', narrow ? 'mx-auto max-w-5xl' : 'w-full')}>
+        {narrow ? header : desktopTitle}
         {isForbidden(query.error) ? (
           <GvForbidden kind="schedule" />
         ) : (
@@ -322,20 +353,19 @@ export function TeacherSchedulePage() {
       </div>
     );
 
-  if (view === 'thang') {
+  const data = query.data;
+  const renderMonth = () => {
     const allDays = weeks.flat();
-    const byMonthDay = groupByDay(query.data.rows, allDays);
-    const truncated = query.data.total > query.data.rows.length;
+    const byMonthDay = groupByDay(data.rows, allDays);
+    const truncated = data.total > data.rows.length;
     return (
-      <div className="mx-auto flex max-w-5xl flex-col gap-4">
-        {header}
+      <>
         {truncated && (
           <Alert tone="warning">
-            Chỉ hiện {query.data.rows.length}/{query.data.total} buổi của tháng này; xem theo tuần
-            để thấy đủ.
+            Chỉ hiện {data.rows.length}/{data.total} buổi của tháng này; xem theo tuần để thấy đủ.
           </Alert>
         )}
-        {query.data.rows.length === 0 && (
+        {data.rows.length === 0 && (
           <StateView kind="empty" title="Tháng này bạn không có buổi dạy" headingLevel={2}>
             Chọn tháng khác để xem lịch.
           </StateView>
@@ -394,49 +424,15 @@ export function TeacherSchedulePage() {
             </div>
           ))}
         </div>
-      </div>
+      </>
     );
-  }
+  };
 
-  if (view === 'kanban') {
-    return (
-      <div className="mx-auto flex max-w-6xl flex-col gap-4">
-        {header}
-        <ScheduleKanban weekStart={monday} todayKey={todayKey} classId={classId} />
-      </div>
-    );
-  }
-
-  if (view === 'ds') {
-    return (
-      <div className="mx-auto flex max-w-6xl flex-col gap-4">
-        {header}
-        <ScheduleList
-          week={query.data}
-          weekStart={monday}
-          todayKey={todayKey}
-          narrow={narrow}
-          scope={scope}
-          state={listState}
-          onStateChange={setListState}
-          classId={classId}
-        />
-      </div>
-    );
-  }
-
-  const byDay = groupByDay(query.data.rows, days);
+  const byDay = groupByDay(data.rows, days);
   const selected = picked && days.includes(picked) ? picked : defaultDay(days, todayKey);
-  const empty = query.data.rows.length === 0;
-  return (
-    <div
-      className={cn(
-        'flex flex-col gap-4',
-        // Khung GV2-03_lich_tuan: lưới tuần trải hết bề ngang, bảy cột mới đủ chỗ cho chữ.
-        view === 'tuan' && !narrow ? 'w-full' : 'mx-auto max-w-5xl',
-      )}
-    >
-      {header}
+  const empty = data.rows.length === 0;
+  const renderWeek = () => (
+    <>
       {empty && (
         <StateView
           kind="empty"
@@ -523,6 +519,116 @@ export function TeacherSchedulePage() {
         ) : (
           <TimeGrid days={days} byDay={byDay} todayKey={todayKey} />
         ))}
+    </>
+  );
+
+  // MÁY TÍNH: MỘT khung chung cho Lịch, Danh sách, Kanban (cùng thanh công cụ K03 như CRM, cùng khung chứa, nút kiểu xem ở cuối hàng công cụ).
+  if (!narrow) {
+    const calendarSlot = (
+      <div className="flex flex-col gap-3">
+        <div className="flex flex-wrap items-center gap-2">
+          <div role="group" aria-label="Khoảng lịch" className="flex gap-1">
+            {calendars.map((v) => (
+              <Button
+                key={v}
+                className={CHON_NHOM}
+                aria-pressed={calendar === v}
+                onClick={() => setCalendar(v)}
+              >
+                {CALENDAR_NAMES[v]}
+              </Button>
+            ))}
+          </div>
+          {monthly ? (
+            <>
+              <Button variant="secondary" onClick={() => setMonth(addMonths(month, -1))}>
+                Tháng trước
+              </Button>
+              <Button variant="secondary" onClick={() => setMonth(monthStartOf(todayKey))}>
+                Tháng này
+              </Button>
+              <Button variant="secondary" onClick={() => setMonth(addMonths(month, 1))}>
+                Tháng sau
+              </Button>
+              <p className="text-body text-fg-muted" aria-live="polite">
+                {monthLabel(month)}
+              </p>
+            </>
+          ) : (
+            <>
+              {previousWeek}
+              {nextWeek}
+              {todayButton}
+              <p className="text-body text-fg-muted" aria-live="polite">
+                Tuần {weekLabel(monday)}
+              </p>
+            </>
+          )}
+          {view === 'tuan' && <ScheduleLegend inRow />}
+        </div>
+        {monthly ? renderMonth() : renderWeek()}
+      </div>
+    );
+    return (
+      <div className="flex w-full flex-col gap-3">
+        {desktopTitle}
+        <ScheduleList
+          week={data}
+          weekStart={monday}
+          todayKey={todayKey}
+          narrow={false}
+          scope={scope}
+          state={listState}
+          onStateChange={setListState}
+          onScopeChange={(next) => {
+            setListState(withScope(listState, next));
+            setMode('ds');
+          }}
+          onSaveView={() => setSaving(true)}
+          frame={{
+            view: mode === 'lich' ? 'calendar' : mode === 'ds' ? 'list' : 'kanban',
+            onViewChange: (v) =>
+              setMode(v === 'calendar' ? 'lich' : v === 'list' ? 'ds' : 'kanban'),
+            calendar: calendarSlot,
+            kanban: (
+              <ScheduleKanban
+                scope={scope}
+                weekStart={monday}
+                todayKey={todayKey}
+                classId={classId}
+              />
+            ),
+          }}
+          classId={classId}
+        />
+        {saveDialog}
+      </div>
+    );
+  }
+
+  // ĐIỆN THOẠI: giữ như trước (Ngày | Tuần | Danh sách).
+  if (view === 'ds') {
+    return (
+      <div className="mx-auto flex max-w-6xl flex-col gap-4">
+        {header}
+        <ScheduleList
+          week={data}
+          weekStart={monday}
+          todayKey={todayKey}
+          narrow={narrow}
+          scope={scope}
+          state={listState}
+          onStateChange={setListState}
+          classId={classId}
+        />
+      </div>
+    );
+  }
+
+  return (
+    <div className="mx-auto flex max-w-5xl flex-col gap-4">
+      {header}
+      {renderWeek()}
     </div>
   );
 

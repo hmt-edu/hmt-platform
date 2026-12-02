@@ -176,3 +176,11 @@ export function progressChips(s: Pick<MySession, 'status_code' | 'progress'>): P
     ...(s.status_code === 'DONE' ? [chip('Phiếu', n.exported)] : []),
   ];
 }
+
+/** Cột rỗng gọn lại, cột có thẻ chia đều phần còn lại; cả bốn cột rỗng thì chia đều như cũ. */
+export function columnWidths(columns: { rows: unknown[] }[]): string {
+  if (columns.every((c) => c.rows.length === 0)) return `repeat(${columns.length}, minmax(0, 1fr))`;
+  return columns
+    .map((c) => (c.rows.length === 0 ? 'minmax(7rem, 10rem)' : 'minmax(0, 1fr)'))
+    .join(' ');
+}

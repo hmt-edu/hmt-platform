@@ -1,6 +1,6 @@
 // Hàm thuần của bản ghi Báo giá (BH-02): các bước hiện trên thanh tình trạng, nhãn đơn vị, chữ chiết khấu. Có kiểm thử.
 import { formatNumber } from '../../lib/format';
-import type { QuotationLine, QuotationRecord } from './quoteTypes';
+import type { QuotationLine, QuotationLineDiscount, QuotationRecord } from './quoteTypes';
 
 /** Các bước hiện trên thanh tình trạng: luồng thường Nháp, Đã gửi, Đã chuyển đơn; Từ chối và Huỷ thay bước cuối. */
 export function statusSteps(record: Pick<QuotationRecord, 'status_code'>): string[] {
@@ -16,6 +16,12 @@ export const UNIT_LABEL: Record<QuotationLine['unit_code'], string> = {
   BO: 'bộ',
 };
 
+/** Chip ưu đãi %: tên chính sách kèm mức; tên đã ghi sẵn đúng mức («Ưu đãi lộ trình 5%») thì không lặp «5% 5%». */
+export function percentChipText(name: string, value: number): string {
+  const pct = `${String(value).replace('.', ',')}%`;
+  return name.includes(pct) ? name : `${name} ${pct}`;
+}
+
 /** Chữ chiết khấu của một dòng: "10%" kèm tên chính sách; giờ tặng ghi riêng; không có chiết khấu thì rỗng. */
 export function discountText(
   line: Pick<
@@ -29,6 +35,28 @@ export function discountText(
   if (line.gifted_quantity > 0)
     parts.push(`tặng ${String(line.gifted_quantity).replace('.', ',')} giờ`);
   return parts.join(' + ');
+}
+
+/**
+ * Cột «Ưu đãi» của bản in (anh 09:51 02/12): mỗi chính sách một dòng, «Tên chính sách 5%» hoặc «Tên chính sách · tặng 2 giờ».
+ * Dòng quà ghi tên chính sách quà. Chưa có chi tiết từng chính sách (đơn cũ) thì dùng chữ gộp của `discountText`.
+ */
+export function discountLines(
+  line: Pick<
+    QuotationLine,
+    'line_kind' | 'gift_policy_name' | 'discount_percent' | 'gifted_quantity'
+  > & { discounts?: Pick<QuotationLineDiscount, 'policy_name' | 'kind' | 'applied_value'>[] },
+): string[] {
+  if (line.line_kind === 'GIFT') return [line.gift_policy_name ?? 'Quà tặng'];
+  const number = (value: number) => String(value).replace('.', ',');
+  const named = (line.discounts ?? []).map((d) =>
+    d.kind === 'PERCENT'
+      ? `${d.policy_name} ${number(d.applied_value)}%`
+      : `${d.policy_name} · tặng ${number(d.applied_value)} giờ`,
+  );
+  if (named.length > 0) return named;
+  const fallback = discountText(line);
+  return fallback === '' ? [] : [fallback];
 }
 
 /** Số lượng viết gọn, không kèm đơn vị: bỏ phần thập phân .00. */

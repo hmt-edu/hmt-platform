@@ -4,6 +4,7 @@ import { queryClient } from '../query';
 import { getSupabase } from '../supabase';
 import { AuthContext, type AuthState } from './authContext';
 import { readClaims } from './claims';
+import { clearUserViewMemory } from './userViewMemory';
 
 export function AuthProvider({ children }: { children: ReactNode }) {
   const supabase = getSupabase();
@@ -15,7 +16,10 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const userRef = useRef<string | null | undefined>(undefined);
   const track = useCallback((next: Session | null) => {
     const id = next?.user.id ?? null;
-    if (userRef.current !== undefined && userRef.current !== id) queryClient.clear();
+    if (userRef.current !== undefined && userRef.current !== id) {
+      queryClient.clear();
+      clearUserViewMemory(); // kiểu xem, chữ tìm kiếm đã nhớ của người trước
+    }
     userRef.current = id;
     setSession(next);
   }, []);
