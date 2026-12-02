@@ -3,7 +3,7 @@ import type { TermInstallment } from '../dieu-khoan/termLogic';
 import { keepPreviousData, useQuery, useQueryClient } from '@tanstack/react-query';
 import type { SupabaseClient } from '@supabase/supabase-js';
 import { useCallback } from 'react';
-import { rpc, useDb, toHmtError } from '../../lib/db';
+import { HmtError, rpc, useDb, toHmtError } from '../../lib/db';
 import { readNumberSetting } from '../../lib/auth/api';
 import { withFlexibleMax } from './orderEdit';
 import type { OrderFilters } from './orderFilters';
@@ -62,6 +62,11 @@ export function useRefreshOrders() {
   );
 }
 
+/** Địa chỉ /crm/don-hang/<id> phải là mã định danh (uuid); gõ mã đơn (DH-…) thì báo không tìm thấy thay vì để máy chủ trả 400. */
+const ORDER_ID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
+export const isOrderId = (id: string): boolean => ORDER_ID_PATTERN.test(id);
+
 /** Một đơn (BH-05). Quyền và phạm vi cơ sở kiểm trong get_order; đọc không bị chặn khi tắt Bán hàng (Đ181). */
 export function useOrder(id: string | undefined) {
   const supabase = useDb();
@@ -69,7 +74,16 @@ export function useOrder(id: string | undefined) {
     queryKey: ['order', id],
     enabled: id !== undefined,
     retry: false,
-    queryFn: () => rpc<OrderRecord>(supabase, 'get_order', { p_id: id }),
+    queryFn: () => {
+      if (id === undefined || !isOrderId(id))
+        return Promise.reject(
+          new HmtError(
+            'HMT_KHONG_TIM_THAY',
+            'Không tìm thấy đơn hàng. Mở đơn từ danh sách Đơn hàng.',
+          ),
+        );
+      return rpc<OrderRecord>(supabase, 'get_order', { p_id: id });
+    },
   });
 }
 
