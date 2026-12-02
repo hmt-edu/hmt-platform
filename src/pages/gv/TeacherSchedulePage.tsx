@@ -3,7 +3,7 @@
 // (dải 7 ngày + thẻ của ngày chọn), Tuần là danh sách bảy ngày. Máy tính mặc định Tuần: lưới theo giờ. Bấm buổi → màn Buổi dạy.
 // Lịch tháng giữ khuôn K5 Calendar: lưới tháng, bấm số ngày sang tuần của ngày đó.
 import { useQuery } from '@tanstack/react-query';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Link, useSearchParams } from 'react-router';
 import { errorOf, rpc, useDb } from '../../lib/db';
 import { useCrumbTail } from '../../layout/CrumbTail';
@@ -34,6 +34,7 @@ import { addDays, formatDayHeading, sessionTitle, type MySessionsResult } from '
 import { ScheduleKanban } from './ScheduleKanban';
 import { CHON_NHOM } from './chonNhom';
 import { ScheduleList } from './ScheduleList';
+import { readRemembered, writeRemembered } from './scheduleViewMemory';
 import { SaveFilterForm } from '../../list/Favorites';
 import { Dialog } from '../../ui/Overlays';
 import { SCHEDULE_SCREEN_CODE } from './scheduleListFilters';
@@ -66,7 +67,15 @@ const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 export function TeacherSchedulePage() {
   const supabase = useDb();
   const todayKey = vnDayBounds().dateKey;
-  const [monday, setMonday] = useState(() => mondayOf(todayKey));
+  // Quay lại từ Buổi dạy: giữ kiểu xem, tuần, bộ lọc. Đường dẫn có chủ đích (?kieu, ?goc, ?lop) thì không dùng bản nhớ.
+  const [remembered] = useState(() => {
+    const url = new URLSearchParams(window.location.search);
+    return url.has('kieu') || url.has('goc') || url.has(CLASS_FILTER) ? null : readRemembered();
+  });
+  const sameDay = remembered?.savedOn === todayKey;
+  const [monday, setMonday] = useState(() =>
+    remembered && sameDay ? remembered.monday : mondayOf(todayKey),
+  );
   const [picked, setPicked] = useState<string | null>(null);
   // Trang chủ «Việc cần làm» mở thẳng kiểu Danh sách đã lọc: ?kieu=ds&goc=… (chỉ đọc lúc mở màn).
   const [params, setParams] = useSearchParams();
@@ -74,16 +83,28 @@ export function TeacherSchedulePage() {
   const asked = params.get(CLASS_FILTER);
   const classId = asked && UUID.test(asked) ? asked : null;
   const [chosenMode, setMode] = useState<Mode>(() =>
-    params.get('kieu') === 'ds' || classId ? 'ds' : 'lich',
+    params.get('kieu') === 'ds' || classId ? 'ds' : (remembered?.mode ?? 'lich'),
   );
   // Trạng thái danh sách buổi do trang giữ để «Lưu góc nhìn» lưu cùng bộ lọc; góc nhìn nằm trong state.quick (bộ lọc yêu thích GV-203).
-  const [listState, setListState] = useState(() =>
-    initialScheduleState(listScopeOf(params.get('goc'))),
+  const [listState, setListState] = useState(
+    () => remembered?.list ?? initialScheduleState(listScopeOf(params.get('goc'))),
   );
   const scope = scopeOfState(listState);
   const [saving, setSaving] = useState(false);
-  const [chosen, setCalendar] = useState<CalendarView | null>(null);
-  const [month, setMonth] = useState(() => monthStartOf(todayKey));
+  const [chosen, setCalendar] = useState<CalendarView | null>(remembered?.calendar ?? null);
+  const [month, setMonth] = useState(() =>
+    remembered && sameDay ? remembered.month : monthStartOf(todayKey),
+  );
+  useEffect(() => {
+    writeRemembered({
+      mode: chosenMode,
+      calendar: chosen,
+      monday,
+      month,
+      list: listState,
+      savedOn: todayKey,
+    });
+  }, [chosenMode, chosen, monday, month, listState, todayKey]);
   const narrow = useMedia(NARROW_TABLE);
   const modes: Mode[] = narrow ? ['lich', 'ds'] : ['lich', 'ds', 'kanban'];
   const mode: Mode = modes.includes(chosenMode) ? chosenMode : 'ds'; // Kanban thu hẹp còn Danh sách
