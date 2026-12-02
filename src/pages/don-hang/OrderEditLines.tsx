@@ -196,7 +196,7 @@ function ClassDateCell({
   return onPick ? (
     <button
       type="button"
-      aria-label={`Ngày vào lớp dòng ${String(line)}`}
+      aria-label={`${formatDate(date)} (ngày vào lớp dòng ${String(line)})`}
       className="focus-ring tabular text-link hover:underline"
       onClick={onPick}
     >
