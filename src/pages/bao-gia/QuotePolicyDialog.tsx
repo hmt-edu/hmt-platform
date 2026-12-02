@@ -10,6 +10,8 @@ import {
   NO_POLICY_FILTERS,
   POLICY_KIND_OPTIONS,
   filterPolicies,
+  amountText,
+  kindText,
   needsValue,
   type PolicyApprovalFilter,
   type PolicyFilters,
@@ -17,22 +19,6 @@ import {
 } from './policyPickerLogic';
 import { percentText } from './quotePreview';
 import type { DiscountPolicy } from './useQuoteData';
-
-function amountText(p: DiscountPolicy): string {
-  const max = percentText(p.max_value);
-  if (p.is_flexible === true) return `Tự điền %, tối đa ${max}%`;
-  if (p.kind === 'PERCENT') return p.fixed_value ? `Giảm ${max}%` : `Giảm tối đa ${max}%`;
-  return p.fixed_value ? `Tặng ${max} giờ` : `Tặng tối đa ${max} giờ`;
-}
-
-function kindText(p: DiscountPolicy): string {
-  const approval = p.requires_approval ? 'cần duyệt' : 'không cần duyệt';
-  if (p.is_flexible === true)
-    return `Loại: ưu đãi linh hoạt, ai lên đơn cũng dùng được · ${approval}`;
-  return p.kind === 'PERCENT'
-    ? `Loại: giảm theo % · ${approval}`
-    : `Loại: giờ tặng (tối đa một chính sách) · ${approval}`;
-}
 
 export type PolicyChoice = { policyId: string; value: string };
 
