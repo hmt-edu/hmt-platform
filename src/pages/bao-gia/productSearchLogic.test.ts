@@ -1,5 +1,12 @@
 import { describe, expect, it } from 'vitest';
-import { NO_FILTERS, filterValues, productGroups, productRows } from './productSearchLogic';
+import {
+  NO_FILTERS,
+  filterValues,
+  initialFilters,
+  productGroups,
+  productRows,
+  sortByGrade,
+} from './productSearchLogic';
 import type { SellablePackage, SellablePackages } from './useQuoteData';
 
 const pkg = (code: string, name: string, subject: string, grade: string): SellablePackage => ({
@@ -100,5 +107,30 @@ describe('Ô tìm sản phẩm', () => {
         g.rows.map((r) => r.pkg.code),
       ),
     ).toEqual(['LC-NC']);
+  });
+
+  it('mở hộp: mặc định Môn = Toán nếu có; không có Toán thì không lọc', () => {
+    expect(initialFilters(rows)).toEqual({ ...NO_FILTERS, subject: 'Toán' });
+    expect(initialFilters(rows.filter((r) => r.subject !== 'Toán'))).toEqual(NO_FILTERS);
+  });
+  it('Môn mặc định vẫn hiện Hay dùng, Gợi ý nhưng chỉ trong môn Toán', () => {
+    const f = initialFilters(rows);
+    expect(productGroups(rows, data, '', f).map((g) => g.title)).toEqual(['Gợi ý theo cơ hội']);
+    expect(codes('', f)).toEqual(['LC-TOAN-K06']);
+  });
+  it('sắp Khối tăng dần theo số (2 trước 10), rồi theo tên; không khối xuống cuối', () => {
+    const many = productRows(
+      {
+        ...data,
+        packages: [
+          pkg('B', 'Toán B', 'TOAN', 'K10'),
+          pkg('N', 'Toán N', 'TOAN', ''),
+          pkg('A2', 'Toán A', 'TOAN', 'K02'),
+          pkg('A1', 'Toán Z', 'TOAN', 'K02'),
+        ],
+      },
+      (_c, code) => ({ ...names, K10: 'Khối 10', K02: 'Khối 2' })[code],
+    );
+    expect(sortByGrade(many).map((r) => r.pkg.code)).toEqual(['A2', 'A1', 'B', 'N']);
   });
 });
