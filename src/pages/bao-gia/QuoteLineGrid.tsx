@@ -23,6 +23,7 @@ import {
 import { ProductSearch } from './ProductSearch';
 import { QuoteGiftDialog } from './QuoteGiftDialog';
 import { giftProductRow } from './giftLineLogic';
+import { pickLabel } from '../don-hang/createLineClass';
 import { studentLabel } from '../../features/prospect/prospectLogic';
 import { QuotePolicyDialog } from './QuotePolicyDialog';
 import { percentText, quoteCapText, type RowCalc } from './quotePreview';
@@ -63,6 +64,7 @@ export function QuoteLineGrid({
   cap,
   layout,
   allowGift = true,
+  onPickClass,
 }: {
   rows: EditRow[];
   onChange: (rows: EditRow[]) => void;
@@ -83,6 +85,8 @@ export function QuoteLineGrid({
   layout: 'tao' | 'sua';
   /** false: không có «Thêm quà tặng» (Sửa đơn hàng chỉ thêm dòng gói, edit_order không thêm quà). */
   allowGift?: boolean;
+  /** Tạo đơn: có thì thêm cột «Lớp · ngày vào» (chọn lớp ngay lúc tạo); bấm nút mở hộp chọn lớp của dòng. */
+  onPickClass?: ((row: EditRow, index: number) => void) | undefined;
 }) {
   const catalogs = useLeadCatalogs();
   const [policyFor, setPolicyFor] = useState<string | null>(null);
@@ -121,6 +125,7 @@ export function QuoteLineGrid({
       unitCode: pkg.unit_code,
       modes,
       mode,
+      classPick: null,
       calc: null,
     });
   }
@@ -326,7 +331,7 @@ export function QuoteLineGrid({
               <Select
                 label={`Hình thức dòng ${String(index + 1)}`}
                 value={row.mode}
-                onChange={(v) => update(row.key, { mode: v, calc: null })}
+                onChange={(v) => update(row.key, { mode: v, classPick: null, calc: null })}
                 placeholder="—"
                 options={(row.modes.length > 0 ? row.modes : ['OFF', 'ONL']).map((m) => ({
                   value: m,
@@ -368,6 +373,34 @@ export function QuoteLineGrid({
         <span className="text-fg-muted">{row.unitCode === '' ? '' : UNIT_LABEL[row.unitCode]}</span>
       ),
     },
+    ...(onPickClass
+      ? ([
+          {
+            key: 'class',
+            header: 'Lớp · ngày vào',
+            width: 'w-[170px]',
+            cell: (row: EditRow, index: number) => {
+              if (row.kind === 'GIFT') return <span className="text-fg-muted">—</span>;
+              const ready = row.packageId !== '' && row.mode !== '';
+              return (
+                <button
+                  type="button"
+                  disabled={disabled || !ready}
+                  aria-label={`Lớp và ngày vào lớp dòng ${String(index + 1)}`}
+                  onClick={() => onPickClass(row, index)}
+                  className="focus-ring tap min-h-9 text-left text-link hover:underline disabled:text-fg-muted disabled:no-underline"
+                >
+                  {row.classPick
+                    ? pickLabel(row.classPick)
+                    : ready
+                      ? 'Chọn lớp…'
+                      : 'Chọn gói trước'}
+                </button>
+              );
+            },
+          },
+        ] satisfies LineColumn<EditRow>[])
+      : []),
     {
       key: 'unit-price',
       header: 'Đơn giá',

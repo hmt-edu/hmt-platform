@@ -260,11 +260,14 @@ export function createOrderFromQuotation(
   quotationId: string,
   lineNos: number[],
   paymentTermId: string,
+  /** Lớp và ngày vào lớp chọn ngay lúc tạo (mig 787); null thì không gửi, hàm 3 tham số cũ chạy như trước. */
+  lineClasses: { line_no: number; class_id: string; enrol_start_date: string }[] | null = null,
 ): Promise<CreatedOrder> {
   return rpc<CreatedOrder>(supabase, 'create_order_from_quotation', {
     p_quotation_id: quotationId,
     p_line_nos: lineNos,
     p_payment_term_id: paymentTermId,
+    ...(lineClasses ? { p_line_classes: lineClasses } : {}),
   });
 }
 
