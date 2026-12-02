@@ -19,7 +19,9 @@ export const UNIT_LABEL: Record<QuotationLine['unit_code'], string> = {
 /** Chip ưu đãi %: tên chính sách kèm mức; tên đã ghi sẵn đúng mức («Ưu đãi lộ trình 5%») thì không lặp «5% 5%». */
 export function percentChipText(name: string, value: number): string {
   const pct = `${String(value).replace('.', ',')}%`;
-  return name.includes(pct) ? name : `${name} ${pct}`;
+  // Có biên chữ số: «Giảm tối đa 15%» KHÔNG chứa mức 5%, «Giảm 12,5%» không chứa 2,5%.
+  const has = new RegExp(`(?<![\\d,.])${pct}`).test(name);
+  return has ? name : `${name} ${pct}`;
 }
 
 /** Chữ chiết khấu của một dòng: "10%" kèm tên chính sách; giờ tặng ghi riêng; không có chiết khấu thì rỗng. */
