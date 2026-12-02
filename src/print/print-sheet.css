@@ -185,6 +185,13 @@
   color: var(--k13-muted);
   font-size: 11px;
 }
+.k13-tb .k13-wrap {
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+.k13-pol {
+  display: block;
+}
 .k13-gift td {
   background: #fcf7f0;
 }
