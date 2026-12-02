@@ -178,13 +178,20 @@ const LEGEND: { edge: CardEdge; text: string }[] = [
  * Chú giải màu viền trái (khung GV2-03_lich_tuan), gập sau nút «?» (A3).
  * `inRow`: máy tính, đặt chung hàng với thanh điều khiển lịch: nút «?» ở cuối hàng, nội dung mở ra thành dòng riêng ngay dưới (cha là flex-wrap).
  */
-export function ScheduleLegend({ inRow = false }: { inRow?: boolean }) {
+export function ScheduleLegend({
+  inRow = false,
+  alwaysOpen = false,
+}: {
+  inRow?: boolean;
+  /** Điện thoại (khung GV2-03_dt_lich_tuan): chú giải mở sẵn, không có nút «?». */
+  alwaysOpen?: boolean;
+}) {
   const [open, setOpen] = useState(false);
   const id = useId();
   const content = (
     <div
       id={id}
-      hidden={!open}
+      hidden={!open && !alwaysOpen}
       className={cn(
         'flex flex-wrap items-center gap-x-4 gap-y-1 text-caption text-fg-muted [&[hidden]]:hidden',
         inRow ? 'order-last basis-full' : 'mr-auto',
@@ -219,6 +226,7 @@ export function ScheduleLegend({ inRow = false }: { inRow?: boolean }) {
       ?
     </Button>
   );
+  if (alwaysOpen) return content;
   if (inRow)
     return (
       <>
