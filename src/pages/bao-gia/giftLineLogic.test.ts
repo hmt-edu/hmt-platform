@@ -1,5 +1,10 @@
 import { describe, expect, it } from 'vitest';
-import { giftPercentPolicyFor, giftProductRow } from './giftLineLogic';
+import {
+  GIFT_PERCENT_OPTIONS,
+  giftPercentPolicyFor,
+  giftPolicyForPercent,
+  giftProductRow,
+} from './giftLineLogic';
 import type { DiscountPolicy, SellablePackage } from './useQuoteData';
 
 const policy = (code: string, extra: Partial<DiscountPolicy> = {}): DiscountPolicy => ({
@@ -51,5 +56,29 @@ describe('Dòng tặng', () => {
       quantity: '',
       discounts: [{ policyId: 'TANG', name: 'Tặng 100%', value: '' }],
     });
+  });
+  it('mức quà: 5 đến 100 bước 5, mặc định chọn nhanh đủ 20 mức', () => {
+    expect(GIFT_PERCENT_OPTIONS).toHaveLength(20);
+    expect(GIFT_PERCENT_OPTIONS[0]).toBe(5);
+    expect(GIFT_PERCENT_OPTIONS[GIFT_PERCENT_OPTIONS.length - 1]).toBe(100);
+    expect(GIFT_PERCENT_OPTIONS.every((v) => v % 5 === 0)).toBe(true);
+  });
+  it('chính sách theo mức: 100 là Tặng, 5–95 là Quà tặng theo mức, thiếu thì undefined', () => {
+    const level = policy('QUA_TANG_MUC', { max_value: 95, fixed_value: false });
+    const list = [policy('TANG'), level];
+    expect(giftPolicyForPercent(list, 'LC', 100)?.code).toBe('TANG');
+    expect(giftPolicyForPercent(list, 'LC', 50)?.code).toBe('QUA_TANG_MUC');
+    expect(giftPolicyForPercent([policy('TANG')], 'LC', 50)).toBeUndefined();
+    expect(giftPolicyForPercent([level], 'LC', 100)).toBeUndefined();
+    expect(
+      giftPolicyForPercent([{ ...level, package_type_codes: ['VIP'] }], 'LC', 50),
+    ).toBeUndefined();
+  });
+  it('dòng quà theo mức: mức ghi vào chip; 100 để trống (áp đúng mức)', () => {
+    const row50 = giftProductRow(pkg, { id: 'QUA_TANG_MUC', name: 'Quà tặng theo mức' }, 'em1', 50);
+    expect(row50.discounts).toEqual([
+      { policyId: 'QUA_TANG_MUC', name: 'Quà tặng theo mức', value: '50' },
+    ]);
+    expect(giftProductRow(pkg, { id: 'TANG', name: 'Tặng' }, 'em1').discounts[0]?.value).toBe('');
   });
 });

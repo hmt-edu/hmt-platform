@@ -5,10 +5,10 @@
 import { useState } from 'react';
 import { Alert } from '../../ui/Feedback';
 import { Button } from '../../ui/Button';
-import { Dialog, Tabs } from '../../ui/Overlays';
+import { Dialog, Select, Tabs } from '../../ui/Overlays';
 import { useLeadCatalogs } from '../lead/useCatalogs';
 import { ProductPicker } from './ProductSearch';
-import { giftPercentPolicyFor } from './giftLineLogic';
+import { GIFT_PERCENT, GIFT_PERCENT_OPTIONS, giftPolicyForPercent } from './giftLineLogic';
 import { percentText } from './quotePreview';
 import { UNIT_LABEL } from './quoteRecord';
 import type { DiscountPolicy, GiftPolicy, SellablePackage } from './useQuoteData';
@@ -35,11 +35,13 @@ export function QuoteGiftDialog({
   /** Trần chiết khấu (R-TIEN-29) để ghi trong câu hướng dẫn. */
   cap: number | null;
   onPick: (policy: GiftPolicy) => void;
-  onPickProduct: (pkg: SellablePackage, giftPolicy: DiscountPolicy) => void;
+  onPickProduct: (pkg: SellablePackage, policy: DiscountPolicy, percent: number) => void;
 }) {
   const catalogs = useLeadCatalogs();
   const [tab, setTab] = useState<Tab>('product');
   const [missing, setMissing] = useState<string | null>(null);
+  // Mức quà: mặc định 100% (dòng tặng); 5–95% là «Quà tặng theo mức», tính vào trần ưu đãi (anh 09:08 02/12).
+  const [percent, setPercent] = useState(String(GIFT_PERCENT));
   const capText = cap === null ? '' : ` ${String(cap)}%`;
   return (
     <Dialog
@@ -67,23 +69,47 @@ export function QuoteGiftDialog({
             content: (
               <div className="flex flex-col gap-2.5">
                 <p className="text-caption text-fg-muted">
-                  Chọn sản phẩm để thêm một dòng tặng: ưu đãi «Tặng» 100% gắn sẵn, nhập số lượng
-                  trên dòng. Giờ tặng được cấp khi đơn thu đủ.
+                  Chọn mức quà rồi chọn sản phẩm để thêm một dòng quà, nhập số lượng trên dòng. 100%
+                  là dòng tặng (không tính vào trần ưu đãi). Từ 5% đến 95% là «Quà tặng theo mức»:
+                  tính vào trần ưu đãi như ưu đãi thường (vượt trần chỉ cảnh báo). Giờ tặng được cấp
+                  khi đơn thu đủ.
                 </p>
+                <div className="flex w-40 flex-col gap-1">
+                  <span aria-hidden="true" className="text-caption text-fg-muted">
+                    Mức quà
+                  </span>
+                  <Select
+                    label="Mức quà"
+                    value={percent}
+                    onChange={setPercent}
+                    options={GIFT_PERCENT_OPTIONS.map((v) => ({
+                      value: String(v),
+                      label: `${String(v)}%`,
+                    }))}
+                    className="w-full"
+                  />
+                </div>
                 {missing && <Alert tone="warning">{missing}</Alert>}
                 {open && tab === 'product' && (
                   <ProductPicker
                     opportunityId={opportunityId}
                     onPick={(pkg) => {
-                      const policy = giftPercentPolicyFor(discountPolicies, pkg.package_type_code);
+                      const level = Number(percent);
+                      const policy = giftPolicyForPercent(
+                        discountPolicies,
+                        pkg.package_type_code,
+                        level,
+                      );
                       if (!policy) {
                         setMissing(
-                          `Chưa có chính sách «Tặng» 100% đang hiệu lực cho «${pkg.name}». Nhờ quản lý thêm ở Cấu hình → Chính sách chiết khấu.`,
+                          level === GIFT_PERCENT
+                            ? `Chưa có chính sách «Tặng» 100% đang hiệu lực cho «${pkg.name}». Nhờ quản lý thêm ở Cấu hình → Chính sách chiết khấu.`
+                            : `Chưa có chính sách «Quà tặng theo mức» đang hiệu lực cho «${pkg.name}». Nhờ quản lý kiểm ở Cấu hình → Chính sách chiết khấu.`,
                         );
                         return;
                       }
                       setMissing(null);
-                      onPickProduct(pkg, policy);
+                      onPickProduct(pkg, policy, level);
                     }}
                   />
                 )}
