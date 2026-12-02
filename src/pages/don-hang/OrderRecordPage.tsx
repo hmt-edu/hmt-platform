@@ -1048,27 +1048,13 @@ function OrderView({ record }: { record: OrderRecord }) {
               Mỗi học sinh cần họ tên và năm sinh trước khi trình. Bổ sung ở cơ hội rồi quay lại.
             </Notice>
           )}
-          <section className="flex min-w-0 flex-col">
-            <h3 className="mb-1 text-caption font-semibold tracking-wide text-fg-muted uppercase">
-              Thông tin chung
-            </h3>
-            <div className="grid grid-cols-1 gap-x-8 lg:grid-cols-2">
+          {/* D4 (anh duyệt 02/12): bốn khối có tiêu đề, hai cột thẳng hàng (như hồ sơ học sinh), hẹp thì một cột. Không thêm trường. */}
+          <div className="grid grid-cols-1 gap-x-8 gap-y-4 lg:grid-cols-2">
+            <section className="flex min-w-0 flex-col">
+              <h3 className="mb-1 text-caption font-semibold tracking-wide text-fg-muted uppercase">
+                Khách hàng
+              </h3>
               <dl className="flex min-w-0 flex-col">
-                <DetailField
-                  label="Mã đơn"
-                  hint="cấp khi tạo, không sửa"
-                  mode="view"
-                  value={
-                    <>
-                      {record.code}
-                      {record.legacy_ref && (
-                        <span className="ml-2 text-caption text-fg-muted">
-                          mã cũ {record.legacy_ref}
-                        </span>
-                      )}
-                    </>
-                  }
-                />
                 <DetailField label="Phụ huynh" mode="view" value={record.parent_name} />
                 <DetailField label="Mã phụ huynh" mode="view" value={record.parent_code} />
                 <DetailField label="SĐT" mode="view" value={formatPhone(record.parent_phone)} />
@@ -1102,7 +1088,27 @@ function OrderView({ record }: { record: OrderRecord }) {
                   />
                 )}
               </dl>
+            </section>
+            <section className="flex min-w-0 flex-col">
+              <h3 className="mb-1 text-caption font-semibold tracking-wide text-fg-muted uppercase">
+                Đơn và trạng thái
+              </h3>
               <dl className="flex min-w-0 flex-col">
+                <DetailField
+                  label="Mã đơn"
+                  hint="cấp khi tạo, không sửa"
+                  mode="view"
+                  value={
+                    <>
+                      {record.code}
+                      {record.legacy_ref && (
+                        <span className="ml-2 text-caption text-fg-muted">
+                          mã cũ {record.legacy_ref}
+                        </span>
+                      )}
+                    </>
+                  }
+                />
                 <DetailField
                   label="Tình trạng"
                   mode="view"
@@ -1118,14 +1124,11 @@ function OrderView({ record }: { record: OrderRecord }) {
                 />
                 <DetailField label="Ngày lập" mode="view" value={formatDate(record.created_at)} />
               </dl>
-            </div>
-          </section>
-          {/* Canvas BH05 (9933): khối «Người xử lý và cơ sở» tách riêng khỏi «Thông tin chung» và «Thanh toán». */}
-          <section className="flex min-w-0 flex-col">
-            <h3 className="mb-1 text-caption font-semibold tracking-wide text-fg-muted uppercase">
-              Người xử lý và cơ sở
-            </h3>
-            <div className="grid grid-cols-1 gap-x-8 lg:grid-cols-2">
+            </section>
+            <section className="flex min-w-0 flex-col">
+              <h3 className="mb-1 text-caption font-semibold tracking-wide text-fg-muted uppercase">
+                Người xử lý và cơ sở
+              </h3>
               <dl className="flex min-w-0 flex-col">
                 <DetailField label="Người lập" mode="view" value={record.created_by_name ?? ''} />
                 <DetailField
@@ -1150,13 +1153,11 @@ function OrderView({ record }: { record: OrderRecord }) {
                   value={branchName ? `${record.branch_code} ${branchName}` : record.branch_code}
                 />
               </dl>
-            </div>
-          </section>
-          <section className="flex min-w-0 flex-col">
-            <h3 className="mb-1 text-caption font-semibold tracking-wide text-fg-muted uppercase">
-              Thanh toán
-            </h3>
-            <div className="grid grid-cols-1 gap-x-8 lg:grid-cols-2">
+            </section>
+            <section className="flex min-w-0 flex-col">
+              <h3 className="mb-1 text-caption font-semibold tracking-wide text-fg-muted uppercase">
+                Thanh toán
+              </h3>
               <dl className="flex min-w-0 flex-col">
                 <DetailField
                   label="Điều khoản thanh toán"
@@ -1203,8 +1204,8 @@ function OrderView({ record }: { record: OrderRecord }) {
                   </>
                 )}
               </dl>
-            </div>
-          </section>
+            </section>
+          </div>
           <Tabs
             label="Nội dung đơn"
             value={tab}
