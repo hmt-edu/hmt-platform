@@ -53,6 +53,9 @@ function valuesOf(d: Dimension, rows: MySession[], picked: string[]): Value[] {
     .map(([value, label]) => ({ value, label }));
 }
 
+/** Mã lưu bộ lọc yêu thích: DB chỉ nhận «CHỮ-SỐ» (khung GV2-03). */
+export const SCHEDULE_SCREEN_CODE = 'GV-203';
+
 export function scheduleListConfig(
   columns: ColumnDef<MySession>[],
   rows: MySession[],
@@ -77,7 +80,7 @@ export function scheduleListConfig(
     };
   });
   return {
-    screenCode: 'GV-203', // mã lưu bộ lọc: DB chỉ nhận «CHỮ-SỐ» (khung GV2-03)
+    screenCode: SCHEDULE_SCREEN_CODE,
     // Màn ẩn tiêu đề của khuôn (đã có «Lịch dạy» phía trên); chữ này là tên của bảng.
     title: 'Danh sách buổi dạy',
     searchPlaceholder: 'Tìm lớp, mã lớp…',

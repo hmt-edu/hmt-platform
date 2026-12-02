@@ -1,4 +1,5 @@
 // GV2-03 Lịch dạy, kiểu «Danh sách»: hàm thuần cho thứ tự dòng, nhóm theo trạng thái và ô tiến độ. Số và nhãn do máy chủ tính.
+import type { ListState } from '../../list/types';
 import type { MySession } from './todayLogic';
 
 /** Ba góc nhìn có sẵn (khung GV2-03_danh_sach). */
@@ -9,6 +10,35 @@ export const LIST_SCOPES: { value: ListScope; label: string }[] = [
   { value: 'no', label: 'Việc còn nợ' },
   { value: 'chua_xuat', label: 'Chưa xuất báo cáo lớp' },
 ];
+
+/** Khoá trong `ListState.quick` giữ góc nhìn: bộ lọc yêu thích (app.saved_filter, GV-203) lưu nguyên `quick` nên «Lưu góc nhìn» không cần migration. */
+export const SCOPE_QUICK_KEY = 'scope';
+
+/** Trạng thái danh sách buổi ban đầu, mở sẵn một góc nhìn. */
+export function initialScheduleState(scope: ListScope): ListState {
+  return {
+    search: '',
+    quick: scope === 'tuan' ? {} : { [SCOPE_QUICK_KEY]: [scope] },
+    conditions: [],
+    group: [],
+    columns: [],
+    dateField: '',
+    datePreset: '',
+  };
+}
+
+/** Góc nhìn đang ghi trong trạng thái danh sách; không có hoặc lạ thì «Tuần này». */
+export function scopeOfState(state: ListState): ListScope {
+  return listScopeOf(state.quick[SCOPE_QUICK_KEY]?.[0] ?? null);
+}
+
+/** Đổi góc nhìn, giữ nguyên các lọc khác; «Tuần này» là mặc định nên không ghi khoá. */
+export function withScope(state: ListState, scope: ListScope): ListState {
+  const rest = Object.fromEntries(
+    Object.entries(state.quick).filter(([key]) => key !== SCOPE_QUICK_KEY),
+  );
+  return { ...state, quick: scope === 'tuan' ? rest : { ...rest, [SCOPE_QUICK_KEY]: [scope] } };
+}
 
 /** Góc nhìn ghi trên địa chỉ; giá trị lạ thì «Tuần này». */
 export function listScopeOf(value: string | null): ListScope {

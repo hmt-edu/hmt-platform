@@ -1,6 +1,9 @@
 import { describe, expect, it } from 'vitest';
 import {
   activeStatus,
+  initialScheduleState,
+  scopeOfState,
+  withScope,
   inStatusChip,
   listOrder,
   progressChips,
@@ -150,5 +153,25 @@ describe('GV2-03 Kanban: chip lọc theo nhãn máy chủ', () => {
   it('cột Kanban tính trên buổi đã lọc', () => {
     const done = kanbanColumns(withLabels(rows, ['TRE_HAN'])).find((c) => c.code === 'DONE');
     expect(done?.rows.map((r) => r.session_id)).toEqual(['tre']);
+  });
+});
+
+describe('«Lưu góc nhìn»: góc nhìn nằm trong state.quick (bộ lọc yêu thích GV-203)', () => {
+  it('mở sẵn góc nhìn, đọc lại đúng, «Tuần này» không ghi khoá', () => {
+    expect(scopeOfState(initialScheduleState('no'))).toBe('no');
+    expect(initialScheduleState('tuan').quick).toEqual({});
+    expect(scopeOfState(initialScheduleState('tuan'))).toBe('tuan');
+  });
+  it('đổi góc nhìn giữ nguyên tìm kiếm và các lọc nhanh khác', () => {
+    const base = { ...initialScheduleState('tuan'), search: 'toán', quick: { nhan: ['QUA_HAN'] } };
+    const next = withScope(base, 'chua_xuat');
+    expect(scopeOfState(next)).toBe('chua_xuat');
+    expect(next.search).toBe('toán');
+    expect(next.quick.nhan).toEqual(['QUA_HAN']);
+    expect(withScope(next, 'tuan').quick).toEqual({ nhan: ['QUA_HAN'] });
+  });
+  it('giá trị lạ trong bộ lọc đã lưu rơi về «Tuần này»', () => {
+    const state = { ...initialScheduleState('tuan'), quick: { scope: ['khong-co'] } };
+    expect(scopeOfState(state)).toBe('tuan');
   });
 });
