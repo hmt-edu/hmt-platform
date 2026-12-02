@@ -1,6 +1,6 @@
 // GV-03 Lịch dạy (cổng giáo viên). Dữ liệu giả dựng bằng gv-diem-danh-seed.ts (hai buổi hôm nay của gv.cs5, một buổi hôm nay của người khác).
 // Máy tính: lưới tuần theo giờ; điện thoại: Ngày (mặc định) hoặc Tuần, không có Tháng (GV2-03). Chỉ buổi của mình (R-GV-08).
-import { expect, test, type Locator } from '@playwright/test';
+import { expect, test, type Locator, type Page } from '@playwright/test';
 import { PASSWORD, expectAccessible, isPhone, loginStaff } from './helpers';
 import { seedAttendance, type AttendanceSeed } from './gv-diem-danh-seed';
 
@@ -16,7 +16,7 @@ test.beforeAll(async ({}, testInfo) => {
 const link = (id: string) => `a[href="/gv/buoi/${id}"]`;
 
 /** Mỗi cột Kanban và danh sách ĐT chỉ hiện 5 thẻ đầu: bấm «Xem thêm N buổi» (nếu có) trước khi tìm thẻ cụ thể. */
-async function openMore(scope: Locator) {
+async function openMore(scope: Locator | Page) {
   const more = scope.getByRole('button', { name: /^Xem thêm \d+ buổi$/ });
   if (await more.count()) await more.first().click();
 }
