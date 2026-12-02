@@ -23,7 +23,7 @@ import {
 import { ProductSearch } from './ProductSearch';
 import { QuoteGiftDialog } from './QuoteGiftDialog';
 import { giftProductRow } from './giftLineLogic';
-import { pickLabel } from '../don-hang/createLineClass';
+import { pickDateLabel } from '../don-hang/createLineClass';
 import { studentLabel } from '../../features/prospect/prospectLogic';
 import { QuotePolicyDialog } from './QuotePolicyDialog';
 import { percentText, quoteCapText, type RowCalc } from './quotePreview';
@@ -85,7 +85,7 @@ export function QuoteLineGrid({
   layout: 'tao' | 'sua';
   /** false: không có «Thêm quà tặng» (Sửa đơn hàng chỉ thêm dòng gói, edit_order không thêm quà). */
   allowGift?: boolean;
-  /** Tạo đơn: có thì thêm cột «Lớp · ngày vào» (chọn lớp ngay lúc tạo); bấm nút mở hộp chọn lớp của dòng. */
+  /** Tạo đơn: có thì thêm hai cột «Lớp» và «Ngày vào lớp» (chọn lớp ngay lúc tạo); bấm nút mở hộp chọn lớp và ngày của dòng. */
   onPickClass?: ((row: EditRow, index: number) => void) | undefined;
 }) {
   const catalogs = useLeadCatalogs();
@@ -377,8 +377,8 @@ export function QuoteLineGrid({
       ? ([
           {
             key: 'class',
-            header: 'Lớp · ngày vào',
-            width: 'w-[170px]',
+            header: 'Lớp',
+            width: 'w-[150px]',
             cell: (row: EditRow, index: number) => {
               if (row.kind === 'GIFT') return <span className="text-fg-muted">—</span>;
               const ready = row.packageId !== '' && row.mode !== '';
@@ -386,18 +386,39 @@ export function QuoteLineGrid({
                 <button
                   type="button"
                   disabled={disabled || !ready}
-                  aria-label={`Lớp và ngày vào lớp dòng ${String(index + 1)}`}
+                  aria-label={`Lớp dòng ${String(index + 1)}`}
                   onClick={() => onPickClass(row, index)}
                   className="focus-ring tap min-h-9 text-left text-link hover:underline disabled:text-fg-muted disabled:no-underline"
                 >
-                  {row.classPick
-                    ? pickLabel(row.classPick)
-                    : ready
-                      ? 'Chọn lớp…'
-                      : 'Chọn gói trước'}
+                  {row.classPick ? row.classPick.classCode : ready ? 'Chọn lớp…' : 'Chọn gói trước'}
                 </button>
               );
             },
+          },
+          {
+            key: 'class-date',
+            header: 'Ngày vào lớp',
+            width: 'w-[120px]',
+            // Chưa chọn lớp thì ô ngày khoá; chọn lớp thì bắt buộc có ngày (HMT_THIEU_NGAY_VAO_LOP), đổi ngày bằng cách mở lại hộp chọn.
+            cell: (row: EditRow, index: number) =>
+              row.kind === 'ENROL' && row.classPick ? (
+                <button
+                  type="button"
+                  disabled={disabled}
+                  aria-label={`Ngày vào lớp dòng ${String(index + 1)}`}
+                  onClick={() => onPickClass(row, index)}
+                  className="focus-ring tap tabular min-h-9 text-left text-link hover:underline"
+                >
+                  {pickDateLabel(row.classPick)}
+                </button>
+              ) : (
+                <span
+                  className="text-fg-muted"
+                  aria-label={`Ngày vào lớp dòng ${String(index + 1)}: chọn lớp trước`}
+                >
+                  —
+                </span>
+              ),
           },
         ] satisfies LineColumn<EditRow>[])
       : []),

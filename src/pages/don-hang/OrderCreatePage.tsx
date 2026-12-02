@@ -35,7 +35,7 @@ import type { QuotationLine } from '../bao-gia/quoteTypes';
 import { useDiscountPolicies, useOpportunityStudents, useQuotation } from '../bao-gia/useQuoteData';
 import { useOpportunity, useRefreshOppRecord } from '../co-hoi/useOppData';
 import { ChooseClassDialog, type ChooseClassTarget } from '../ghi-danh/ChooseClassDialog';
-import { pickLabel, quotationLineClasses, type LinePick } from './createLineClass';
+import { pickDateLabel, quotationLineClasses, type LinePick } from './createLineClass';
 import { formatPhone } from '../lead/leadFormat';
 import { useLeadCatalogs } from '../lead/useCatalogs';
 import {
@@ -385,8 +385,8 @@ function OpportunityForm({
               }
             />
             <p className="text-caption text-fg-muted">
-              Chưa thấy học sinh? Thêm học sinh ở cơ hội. Lớp và ngày vào lớp có thể chọn ngay ở cột
-              «Lớp · ngày vào», hoặc để trống và xếp sau khi tạo đơn.
+              Chưa thấy học sinh? Thêm học sinh ở cơ hội. Lớp và ngày vào lớp có thể chọn ngay ở hai
+              cột «Lớp» và «Ngày vào lớp», hoặc để trống và xếp sau khi tạo đơn.
             </p>
           </section>
           {/* Bỏ nút «Về cơ hội» cuối form (anh 22:42, B5): quay lại bằng Huỷ trên thanh trên hoặc đường dẫn. */}
@@ -635,7 +635,8 @@ function QuotationForm({
                   <th className="px-3 py-2">Sản phẩm</th>
                   <th className="px-3 py-2">Hình thức</th>
                   <th className="px-3 py-2 text-right">Số lượng</th>
-                  {canPickClass && <th className="px-3 py-2">Lớp · ngày vào</th>}
+                  {canPickClass && <th className="px-3 py-2">Lớp</th>}
+                  {canPickClass && <th className="px-3 py-2">Ngày vào lớp</th>}
                   <th className="px-3 py-2 text-right">Đơn giá</th>
                   <th className="px-3 py-2 text-right">Thành tiền</th>
                   <th className="px-3 py-2">
@@ -659,7 +660,7 @@ function QuotationForm({
                           <button
                             type="button"
                             disabled={saving}
-                            aria-label={`Lớp và ngày vào lớp dòng ${String(i + 1)}`}
+                            aria-label={`Lớp dòng ${String(i + 1)}`}
                             className="focus-ring tap min-h-9 text-left text-link hover:underline"
                             onClick={() =>
                               setClassFor({
@@ -679,9 +680,40 @@ function QuotationForm({
                               })
                             }
                           >
-                            {picks[l.line_no]
-                              ? pickLabel(picks[l.line_no] as LinePick)
-                              : 'Chọn lớp…'}
+                            {picks[l.line_no]?.classCode ?? 'Chọn lớp…'}
+                          </button>
+                        ) : (
+                          <span className="text-fg-muted">—</span>
+                        )}
+                      </td>
+                    )}
+                    {canPickClass && (
+                      <td className="px-3 py-2">
+                        {l.line_kind === 'ENROL' && picks[l.line_no] ? (
+                          <button
+                            type="button"
+                            disabled={saving}
+                            aria-label={`Ngày vào lớp dòng ${String(i + 1)}`}
+                            className="focus-ring tap tabular min-h-9 text-left text-link hover:underline"
+                            onClick={() =>
+                              setClassFor({
+                                orderId: '',
+                                lineNo: l.line_no,
+                                packageId: l.package_id,
+                                packageName: l.package_name,
+                                studentName: l.student_name,
+                                branchId,
+                                deliveryModeCode: l.delivery_mode_code,
+                                current: picks[l.line_no]
+                                  ? {
+                                      classId: picks[l.line_no]?.classId ?? '',
+                                      date: picks[l.line_no]?.date ?? '',
+                                    }
+                                  : null,
+                              })
+                            }
+                          >
+                            {pickDateLabel(picks[l.line_no] as LinePick)}
                           </button>
                         ) : (
                           <span className="text-fg-muted">—</span>
@@ -709,7 +741,7 @@ function QuotationForm({
           <p className="text-caption text-fg-muted">
             {students} học sinh · {kept.length} dòng.{' '}
             {canPickClass
-              ? 'Lớp và ngày vào lớp chọn được ngay ở cột «Lớp · ngày vào», hoặc để trống và xếp sau khi tạo đơn. '
+              ? 'Lớp và ngày vào lớp chọn được ngay ở hai cột «Lớp» và «Ngày vào lớp», hoặc để trống và xếp sau khi tạo đơn. '
               : 'Đơn tái tục xếp đúng lớp của phiếu. '}
             Tổng tiền do hệ thống tính khi Lưu.
           </p>

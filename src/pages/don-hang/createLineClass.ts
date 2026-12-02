@@ -5,9 +5,9 @@ import { formatDate } from '../../lib/format';
 /** Lớp và ngày vào lớp đã chọn cho một dòng; ngày không tự đổi theo lịch lớp (anh 00:42). */
 export type LinePick = { classId: string; classCode: string; date: string };
 
-/** «CS4-…-001 · 07/12/2026» hiện trên ô «Lớp · ngày vào». */
-export function pickLabel(pick: LinePick): string {
-  return `${pick.classCode} · ${formatDate(pick.date)}`;
+/** Chữ ở ô «Ngày vào lớp» (anh 11:15 02/12: hai cột riêng «Lớp» và «Ngày vào lớp»). */
+export function pickDateLabel(pick: LinePick): string {
+  return formatDate(pick.date);
 }
 
 /** Dữ liệu `p_line_classes` của đơn từ báo giá: chỉ các dòng còn giữ trong đơn và đã chọn lớp; không có thì null (hàm 3 tham số cũ chạy như trước). */

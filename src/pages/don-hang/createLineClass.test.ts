@@ -1,12 +1,11 @@
 import { describe, expect, it } from 'vitest';
-import { pickLabel, quotationLineClasses, type LinePick } from './createLineClass';
+import { pickDateLabel, quotationLineClasses, type LinePick } from './createLineClass';
 
 const pick: LinePick = { classId: 'c1', classCode: 'LOP-A', date: '2026-12-07' };
 
 describe('chọn lớp lúc tạo đơn', () => {
-  it('nhãn ô Lớp · ngày vào', () => {
-    expect(pickLabel(pick)).toContain('LOP-A');
-    expect(pickLabel(pick)).toContain('2026');
+  it('ô Ngày vào lớp hiện đúng ngày đã chọn', () => {
+    expect(pickDateLabel(pick)).toContain('2026');
   });
   it('chỉ gửi dòng còn giữ và đã chọn lớp', () => {
     expect(quotationLineClasses({ 1: pick, 2: { ...pick, classId: 'c2' } }, [2, 3])).toEqual([
