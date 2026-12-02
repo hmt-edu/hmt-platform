@@ -23,6 +23,7 @@ import {
 import { ProductSearch } from './ProductSearch';
 import { QuoteGiftDialog } from './QuoteGiftDialog';
 import { giftProductRow } from './giftLineLogic';
+import { pickDateLabel } from '../don-hang/createLineClass';
 import { studentLabel } from '../../features/prospect/prospectLogic';
 import { QuotePolicyDialog } from './QuotePolicyDialog';
 import { percentText, quoteCapText, type RowCalc } from './quotePreview';
@@ -63,6 +64,7 @@ export function QuoteLineGrid({
   cap,
   layout,
   allowGift = true,
+  onPickClass,
 }: {
   rows: EditRow[];
   onChange: (rows: EditRow[]) => void;
@@ -83,6 +85,8 @@ export function QuoteLineGrid({
   layout: 'tao' | 'sua';
   /** false: không có «Thêm quà tặng» (Sửa đơn hàng chỉ thêm dòng gói, edit_order không thêm quà). */
   allowGift?: boolean;
+  /** Tạo đơn: có thì thêm hai cột «Lớp» và «Ngày vào lớp» (chọn lớp ngay lúc tạo); bấm nút mở hộp chọn lớp và ngày của dòng. */
+  onPickClass?: ((row: EditRow, index: number) => void) | undefined;
 }) {
   const catalogs = useLeadCatalogs();
   const [policyFor, setPolicyFor] = useState<string | null>(null);
@@ -121,6 +125,7 @@ export function QuoteLineGrid({
       unitCode: pkg.unit_code,
       modes,
       mode,
+      classPick: null,
       calc: null,
     });
   }
@@ -326,7 +331,7 @@ export function QuoteLineGrid({
               <Select
                 label={`Hình thức dòng ${String(index + 1)}`}
                 value={row.mode}
-                onChange={(v) => update(row.key, { mode: v, calc: null })}
+                onChange={(v) => update(row.key, { mode: v, classPick: null, calc: null })}
                 placeholder="—"
                 options={(row.modes.length > 0 ? row.modes : ['OFF', 'ONL']).map((m) => ({
                   value: m,
@@ -368,6 +373,55 @@ export function QuoteLineGrid({
         <span className="text-fg-muted">{row.unitCode === '' ? '' : UNIT_LABEL[row.unitCode]}</span>
       ),
     },
+    ...(onPickClass
+      ? ([
+          {
+            key: 'class',
+            header: 'Lớp',
+            width: 'w-[150px]',
+            cell: (row: EditRow, index: number) => {
+              if (row.kind === 'GIFT') return <span className="text-fg-muted">—</span>;
+              const ready = row.packageId !== '' && row.mode !== '';
+              return (
+                <button
+                  type="button"
+                  disabled={disabled || !ready}
+                  aria-label={`${row.classPick ? row.classPick.classCode : ready ? 'Chọn lớp…' : 'Chọn gói trước'} (lớp dòng ${String(index + 1)})`}
+                  onClick={() => onPickClass(row, index)}
+                  className="focus-ring tap min-h-9 text-left text-link hover:underline disabled:text-fg-muted disabled:no-underline"
+                >
+                  {row.classPick ? row.classPick.classCode : ready ? 'Chọn lớp…' : 'Chọn gói trước'}
+                </button>
+              );
+            },
+          },
+          {
+            key: 'class-date',
+            header: 'Ngày vào lớp',
+            width: 'w-[120px]',
+            // Chưa chọn lớp thì ô ngày khoá; chọn lớp thì bắt buộc có ngày (HMT_THIEU_NGAY_VAO_LOP), đổi ngày bằng cách mở lại hộp chọn.
+            cell: (row: EditRow, index: number) =>
+              row.kind === 'ENROL' && row.classPick ? (
+                <button
+                  type="button"
+                  disabled={disabled}
+                  aria-label={`${pickDateLabel(row.classPick)} (ngày vào lớp dòng ${String(index + 1)})`}
+                  onClick={() => onPickClass(row, index)}
+                  className="focus-ring tap tabular min-h-9 text-left text-link hover:underline"
+                >
+                  {pickDateLabel(row.classPick)}
+                </button>
+              ) : (
+                <span
+                  className="text-fg-muted"
+                  aria-label={`Ngày vào lớp dòng ${String(index + 1)}: chọn lớp trước`}
+                >
+                  —
+                </span>
+              ),
+          },
+        ] satisfies LineColumn<EditRow>[])
+      : []),
     {
       key: 'unit-price',
       header: 'Đơn giá',

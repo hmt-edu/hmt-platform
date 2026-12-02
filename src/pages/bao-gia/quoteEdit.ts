@@ -1,6 +1,7 @@
 // Trạng thái và hàm thuần của lưới sửa Nháp BH-02 (khuôn K06c). Giao diện KHÔNG tính tiền, giờ hay chiết khấu: ở đây chỉ dựng dòng gửi
 // cho app.save_quotation, kiểm các ô bắt buộc theo khung (số lượng) và so sánh để biết có thay đổi chưa lưu. Có kiểm thử.
 import type { QuotationLine, QuotationLineDiscount, QuotationRecord } from './quoteTypes';
+import type { LinePick } from '../don-hang/createLineClass';
 
 /** Một dòng đang sửa. `quantity` giữ chữ người gõ ("10", "1,5") cho tới khi lưu. */
 export type EditDiscount = { policyId: string; name: string; value: string };
@@ -24,6 +25,8 @@ export type EditRow = {
   discounts: EditDiscount[];
   giftPolicyId: string;
   giftPolicyName: string;
+  /** Tạo đơn: lớp và ngày vào lớp chọn ngay trên dòng (chỉ dòng ghi danh); đổi gói hoặc hình thức thì bỏ. */
+  classPick?: LinePick | null | undefined;
   /** Số tính sẵn của bản đã lưu; null khi dòng đã đổi (không hiện số cũ). */
   calc: { unitPrice: number; discountAmount: number; lineTotal: number } | null;
 };
@@ -218,6 +221,10 @@ export function buildSaveLines(rows: EditRow[]): Record<string, unknown>[] {
             policy_id: d.policyId,
             value: parseQuantity(d.value),
           })),
+          // Mig 778: lớp và ngày vào lớp gửi cùng dòng khi tạo đơn từ cơ hội.
+          ...(row.classPick
+            ? { class_id: row.classPick.classId, enrol_start_date: row.classPick.date }
+            : {}),
         },
   );
 }
@@ -233,6 +240,7 @@ export function rowsSignature(rows: EditRow[]): string {
       r.quantity.trim(),
       r.giftPolicyId,
       r.discounts.map((d) => [d.policyId, d.value]),
+      r.classPick ? [r.classPick.classId, r.classPick.date] : null,
     ]),
   );
 }
