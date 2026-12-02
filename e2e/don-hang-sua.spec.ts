@@ -196,6 +196,28 @@ test('Thêm dòng khi sửa (Q-67): chọn gói, em, số lượng; Lưu thì m�
   await expect(timeline.getByText(/thêm dòng \d+ \(LC-TOAN-K09\): số giờ 3/)).toBeVisible();
 });
 
+test('Thêm dòng khi sửa vẫn bấm được lúc danh sách em còn đang tải; tải xong thì ô học sinh tự điền', async ({
+  page,
+}, testInfo) => {
+  test.skip(isPhone(page), 'Điện thoại chỉ đọc (Đ248).');
+  const setup = editSetupOf(testInfo.project.name);
+  await openOrder(page, setup.sale, seeded.records.rejected);
+  // Chậm lời gọi lấy cơ hội (nguồn danh sách em) để thấy trạng thái đang tải.
+  await page.route('**/rpc/get_opportunity*', async (route) => {
+    await new Promise((resolve) => setTimeout(resolve, 2_000));
+    await route.continue();
+  });
+  await page.getByRole('button', { name: 'Sửa đơn' }).first().click();
+  const add = page.getByRole('button', { name: 'Thêm dòng' });
+  await expect(add).toBeEnabled();
+  await add.click();
+  await expect(page.getByRole('button', { name: /Gói dòng 1/ })).toBeVisible();
+  // Em tải xong: ô học sinh dòng 1 không còn trống.
+  await expect(page.getByRole('combobox', { name: 'Học sinh dòng 1' })).not.toContainText('Chọn', {
+    timeout: 15_000,
+  });
+});
+
 test('Đơn chuyển từ báo giá Nháp sửa được; bỏ dòng; nhật ký ghi "Đơn đã sửa so với báo giá"', async ({
   page,
 }, testInfo) => {

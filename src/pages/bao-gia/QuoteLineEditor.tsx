@@ -80,7 +80,8 @@ export function QuoteLineEditor({
         opportunityHref={ticketStudent ? null : `/crm/co-hoi/${opportunityId}`}
         issues={issues}
         limitIssues={limitIssues}
-        disabled={saving || studentsLoading}
+        disabled={saving}
+        studentsLoading={studentsLoading}
         policies={policies.data ?? []}
         giftPolicies={giftPolicies.data ?? []}
         calcs={preview.calcs}
