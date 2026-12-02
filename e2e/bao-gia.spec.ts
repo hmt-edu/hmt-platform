@@ -563,7 +563,7 @@ test('BH-02 sửa Nháp: thêm quà tặng qua chính sách quà tặng; vượt
   await expect(total).toContainText('5.280.000 đ');
   await page.getByRole('button', { name: 'Thêm quà tặng' }).click();
   const dialog = page.getByRole('dialog', { name: 'Thêm quà tặng' });
-  await expect(dialog.getByText(/không tính vào trần ưu đãi/)).toBeVisible();
+  await expect(dialog.getByText(/Quà không tính vào trần ưu đãi/)).toBeVisible();
   await dialog.getByRole('tab', { name: 'Tài liệu, dịch vụ' }).click();
   await expectAccessible(page);
   await dialog.getByRole('button', { name: /Tặng bộ tài liệu Toán/ }).click();

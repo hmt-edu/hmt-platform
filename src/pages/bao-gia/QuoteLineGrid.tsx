@@ -635,8 +635,8 @@ export function QuoteLineGrid({
           onChange([...rows, { ...giftRow(policy), studentId: firstStudentId }]);
           setGiftOpen(false);
         }}
-        onPickProduct={(pkg, policy) => {
-          onChange(insertPackageRow(rows, giftProductRow(pkg, policy, firstStudentId)));
+        onPickProduct={(pkg, policy, percent) => {
+          onChange(insertPackageRow(rows, giftProductRow(pkg, policy, firstStudentId, percent)));
           setGiftOpen(false);
         }}
       />
