@@ -12,6 +12,7 @@ import {
   NO_FILTERS,
   filterProducts,
   filterValues,
+  initialFilters,
   productGroups,
   productRows,
   type ProductFilters,
@@ -40,12 +41,14 @@ export function ProductPicker({
   const catalogs = useLeadCatalogs();
   const query = useSellablePackages(opportunityId, null, true);
   const [text, setText] = useState('');
-  const [filters, setFilters] = useState<ProductFilters>(NO_FILTERS);
+  const [picked, setFilters] = useState<ProductFilters | null>(null);
   const [active, setActive] = useState(0);
   const listId = useId();
 
   const data = query.data;
   const rows = data ? productRows(data, (c, code) => catalogs.name(c, code)) : [];
+  // Chưa ai đổi bộ lọc thì mặc định Môn = Toán (anh 09:51 02/12); chọn «Tất cả» là bỏ lọc.
+  const filters = picked ?? initialFilters(rows);
   const groups = data ? productGroups(rows, data, text, filters) : [];
   const flat = groups.flatMap((g) => g.rows);
   const filtering = text.trim() !== '' || Object.values(filters).some((v) => v !== '');
@@ -101,7 +104,7 @@ export function ProductPicker({
               label={label}
               value={filters[key] === '' ? ALL : filters[key]}
               onChange={(v) => {
-                setFilters((f) => ({ ...f, [key]: v === ALL ? '' : v }));
+                setFilters({ ...filters, [key]: v === ALL ? '' : v });
                 setActive(0);
               }}
               options={[
