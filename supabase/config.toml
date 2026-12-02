@@ -435,6 +435,10 @@ verify_jwt = false
 [functions.send-email]
 verify_jwt = false
 
+# G-DON-KHO: dọn kho tệp hằng đêm; pg_net gọi từ pg_cron (không có token người dùng). Danh sách tệp do DB chọn, mặc định chạy thử.
+[functions.file-cleanup]
+verify_jwt = false
+
 [functions.admin-users]
 verify_jwt = true
 
