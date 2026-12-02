@@ -660,7 +660,7 @@ function QuotationForm({
                           <button
                             type="button"
                             disabled={saving}
-                            aria-label={`Lớp dòng ${String(i + 1)}`}
+                            aria-label={`${picks[l.line_no]?.classCode ?? 'Chọn lớp…'} (lớp dòng ${String(i + 1)})`}
                             className="focus-ring tap min-h-9 text-left text-link hover:underline"
                             onClick={() =>
                               setClassFor({
@@ -693,7 +693,7 @@ function QuotationForm({
                           <button
                             type="button"
                             disabled={saving}
-                            aria-label={`Ngày vào lớp dòng ${String(i + 1)}`}
+                            aria-label={`${formatDate(picks[l.line_no]?.date)} (ngày vào lớp dòng ${String(i + 1)})`}
                             className="focus-ring tap tabular min-h-9 text-left text-link hover:underline"
                             onClick={() =>
                               setClassFor({

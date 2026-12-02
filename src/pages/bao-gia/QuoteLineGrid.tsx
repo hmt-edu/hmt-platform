@@ -386,7 +386,7 @@ export function QuoteLineGrid({
                 <button
                   type="button"
                   disabled={disabled || !ready}
-                  aria-label={`Lớp dòng ${String(index + 1)}`}
+                  aria-label={`${row.classPick ? row.classPick.classCode : ready ? 'Chọn lớp…' : 'Chọn gói trước'} (lớp dòng ${String(index + 1)})`}
                   onClick={() => onPickClass(row, index)}
                   className="focus-ring tap min-h-9 text-left text-link hover:underline disabled:text-fg-muted disabled:no-underline"
                 >
@@ -405,7 +405,7 @@ export function QuoteLineGrid({
                 <button
                   type="button"
                   disabled={disabled}
-                  aria-label={`Ngày vào lớp dòng ${String(index + 1)}`}
+                  aria-label={`${pickDateLabel(row.classPick)} (ngày vào lớp dòng ${String(index + 1)})`}
                   onClick={() => onPickClass(row, index)}
                   className="focus-ring tap tabular min-h-9 text-left text-link hover:underline"
                 >
