@@ -134,16 +134,6 @@ const COLUMNS: ColumnDef<MySession>[] = [
   },
 ];
 
-const EMPTY_STATE: ListState = {
-  search: '',
-  quick: {},
-  conditions: [],
-  group: [],
-  columns: [],
-  dateField: '',
-  datePreset: '',
-};
-
 const CHIP_TONE: Record<ProgressChip['state'], string> = {
   done: 'text-on-success-subtle',
   left: 'font-semibold text-on-warning-subtle',
@@ -170,6 +160,8 @@ export function ScheduleList({
   weekStart,
   narrow,
   scope,
+  state,
+  onStateChange,
   classId = null,
 }: {
   /** Buổi của tuần đang chọn (trang đã tải). */
@@ -177,14 +169,16 @@ export function ScheduleList({
   weekStart: string;
   todayKey: string;
   narrow: boolean;
-  /** Góc nhìn đang chọn (đặt ở thanh công cụ của trang). */
+  /** Góc nhìn đang chọn (đặt ở thanh công cụ của trang; cũng nằm trong `state.quick`). */
   scope: ListScope;
+  /** Trạng thái danh sách do trang giữ, để «Lưu góc nhìn» lưu cùng bộ lọc. */
+  state: ListState;
+  onStateChange: (state: ListState) => void;
   /** Lọc theo một lớp (?lop=); `week` trang đã tải cũng đã lọc. */
   classId?: string | null;
 }) {
   const navigate = useNavigate();
   const [status, setStatus] = useState<string | null>(null);
-  const [state, setState] = useState<ListState>(EMPTY_STATE);
   // Chip «Huỷ» trên điện thoại cần cả buổi Huỷ, mà tuần trang đã tải (dùng chung với Lịch) không có: tự tải lại tuần.
   const withCancelled = narrow && scope === 'tuan';
   const own = scope !== 'tuan' || withCancelled;
@@ -220,7 +214,7 @@ export function ScheduleList({
         }}
         config={config}
         state={state}
-        onStateChange={setState}
+        onStateChange={onStateChange}
         view="list"
         onViewChange={() => undefined}
         rows={rows}
