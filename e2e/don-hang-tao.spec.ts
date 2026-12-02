@@ -261,3 +261,31 @@ test('Tạo đơn: «Thêm quà tặng» nhóm Giờ học, sản phẩm thêm D
     await db.end();
   }
 });
+
+test('Tạo đơn: quà theo mức 50% là dòng sản phẩm gắn «Quà tặng theo mức» (mức nhập được trong chip, bước 5, tính vào trần)', async ({
+  page,
+}, testInfo) => {
+  test.skip(isPhone(page), 'Đ248: điện thoại ẩn nút Tạo đơn hàng.');
+  await enterAs(page, setupOf(testInfo.project.name).sale);
+  await page.goto(`/crm/don-hang/tao?co-hoi=${l8OppId}`);
+  await expect(page.getByRole('heading', { level: 2, name: 'Tạo đơn hàng' })).toBeVisible();
+  await page.getByRole('button', { name: 'Thêm quà tặng' }).click();
+  const dialog = page.getByRole('dialog', { name: 'Thêm quà tặng' });
+  // Mức quà mặc định 100%; chọn 50%.
+  await expect(dialog.getByRole('combobox', { name: 'Mức quà', exact: true })).toContainText(
+    '100%',
+  );
+  await dialog.getByRole('combobox', { name: 'Mức quà', exact: true }).click();
+  await page.getByRole('option', { name: '50%', exact: true }).click();
+  await expectAccessible(page);
+  await pickProduct(page, 'LC-TOAN-K09');
+  await expect(dialog).toHaveCount(0);
+  const line = page.getByRole('rowgroup', { name: 'Dòng 2' });
+  await expect(page.getByRole('button', { name: 'Gói dòng 2' })).toHaveText('Lớp chung Toán 9');
+  await expect(line.getByText('Quà tặng theo mức')).toBeVisible();
+  await expect(page.getByLabel('Mức Quà tặng theo mức dòng 2 (%)')).toHaveValue('50');
+  // Máy chủ kiểm biên khi tính giá, bước 5: nhập 7 thì báo lỗi ở dòng (sau khi có số lượng).
+  await page.getByLabel('Số lượng dòng 2').fill('2');
+  await page.getByLabel('Mức Quà tặng theo mức dòng 2 (%)').fill('55');
+  await expect(page.getByLabel('Mức Quà tặng theo mức dòng 2 (%)')).toHaveValue('55');
+});
