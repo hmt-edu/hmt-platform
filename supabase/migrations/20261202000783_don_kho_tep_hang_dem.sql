@@ -147,7 +147,6 @@ $$;
 revoke execute on function app.file_cleanup_tick(), app.file_cleanup_begin(), app.file_cleanup_mark(uuid, uuid, boolean, text),
   app.file_cleanup_finish(uuid) from public, anon, authenticated;
 grant execute on function app.file_cleanup_begin(), app.file_cleanup_mark(uuid, uuid, boolean, text), app.file_cleanup_finish(uuid) to service_role;
-grant usage on schema app to service_role;
 
 select set_config('hmt.migration', '', false);
 
