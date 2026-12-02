@@ -30,6 +30,9 @@ import { labelIcon, statusTag, timeAndRoom, typeLabel } from './scheduleLogic';
 import { formatDeadline, type MySession, type MySessionsResult } from './todayLogic';
 import { useScopeSessions } from './useScopeSessions';
 
+/** Số thẻ hiện trước khi bấm «Xem thêm» (khung GV2-03_dt_danh_sach_trang_thai). */
+const PHONE_FIRST = 5; // allow-number: số thẻ theo khung thiết kế
+
 const dayMonth = (key: string) => `${key.slice(8, 10)}/${key.slice(5, 7)}`; // allow-number: cắt chuỗi yyyy-mm-dd
 
 const COLUMNS: ColumnDef<MySession>[] = [
@@ -197,6 +200,8 @@ export function ScheduleList({
 }) {
   const navigate = useNavigate();
   const [status, setStatus] = useState<string | null>(null);
+  // Điện thoại: hiện 5 thẻ đầu, «Xem thêm N buổi» mở hết (GV2-03_dt_danh_sach_trang_thai); đổi chip trạng thái thì gập lại.
+  const [expanded, setExpanded] = useState(false);
   // Chip «Huỷ» trên điện thoại cần cả buổi Huỷ, mà tuần trang đã tải (dùng chung với Lịch) không có: tự tải lại tuần.
   const withCancelled = narrow && scope === 'tuan';
   const own = scope !== 'tuan' || withCancelled;
@@ -303,16 +308,24 @@ export function ScheduleList({
                     key={g.code}
                     className={CHON_NHOM}
                     aria-pressed={current === g.code}
-                    onClick={() => setStatus(g.code)}
+                    onClick={() => {
+                      setStatus(g.code);
+                      setExpanded(false);
+                    }}
                   >
                     {g.label} {rows.filter((s) => inStatusChip(s.status_code, g.code)).length}
                   </Button>
                 ))}
               </div>
-              <p className="text-caption text-fg-muted">
-                ĐD Điểm danh · ND Nội dung buổi · NX Nhận xét · BTVN buổi trước · Phiếu: đã xuất
-                phiếu. Dấu tích: đã xong; x/y: còn thiếu; –: không áp dụng.
-              </p>
+              <details open className="rounded-control border border-border px-3 py-2">
+                <summary className="focus-ring tap cursor-pointer text-body font-semibold">
+                  Chú giải
+                </summary>
+                <p className="text-caption text-fg-muted">
+                  ĐD Điểm danh · ND Nội dung buổi · NX Nhận xét · BTVN buổi trước · Phiếu: đã xuất
+                  phiếu. Dấu tích: đã xong; x/y: còn thiếu; –: không áp dụng.
+                </p>
+              </details>
               {groups && groups.length > 0 ? (
                 groups.map((g) => (
                   <section key={g.key} aria-label={g.label} className="flex flex-col gap-2">
@@ -324,8 +337,19 @@ export function ScheduleList({
                   </section>
                 ))
               ) : (
-                <PhoneCards sessions={shown} />
+                <>
+                  <PhoneCards sessions={expanded ? shown : shown.slice(0, PHONE_FIRST)} />
+                  {!expanded && shown.length > PHONE_FIRST && (
+                    <Button onClick={() => setExpanded(true)}>
+                      {`Xem thêm ${String(shown.length - PHONE_FIRST)} buổi`}
+                    </Button>
+                  )}
+                </>
               )}
+              <p className="text-caption text-fg-muted">
+                Bấm một dòng để mở màn Buổi dạy. Số trước dấu / là số em đã xong, số sau là số em
+                còn cần làm.
+              </p>
             </div>
           ) : undefined
         }
