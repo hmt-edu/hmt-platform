@@ -34,7 +34,7 @@ async function openQuotes(page: Page, account: string, mark: string) {
   await expect(page.getByRole('heading', { level: 1, name: 'Báo giá' })).toBeVisible();
   await page.getByRole('searchbox').fill(mark);
   // Tìm kiếm chờ một nhịp rồi mới gọi máy chủ: đợi tới khi chỉ còn bốn báo giá của dự án.
-  await expect(page.getByText('1–5 / 5')).toBeVisible();
+  await expect(page.getByText('1–5 / 5', { exact: true })).toBeVisible();
 }
 
 function list(page: Page) {
@@ -77,12 +77,12 @@ test('Tìm theo mã và lọc nhanh Tình trạng', async ({ page }, testInfo) =
   const setup = setupOf(testInfo.project.name);
   await openQuotes(page, setup.sale, setup.mark);
   await page.getByRole('searchbox').fill(seeded.code.rejected);
-  await expect(page.getByText('1–1 / 1')).toBeVisible();
+  await expect(page.getByText('1–1 / 1', { exact: true })).toBeVisible();
   await expect(list(page).getByText(seeded.parent.rejected)).toBeVisible();
   await page.getByRole('searchbox').fill(setup.mark);
-  await expect(page.getByText('1–5 / 5')).toBeVisible();
+  await expect(page.getByText('1–5 / 5', { exact: true })).toBeVisible();
   await pickFilters(page, ['Nháp']);
-  await expect(page.getByText('1–1 / 1')).toBeVisible();
+  await expect(page.getByText('1–1 / 1', { exact: true })).toBeVisible();
   await expect(list(page).getByText(seeded.code.draft)).toBeVisible();
 });
 
@@ -92,16 +92,16 @@ test('Lọc nhanh Đã chuyển đơn: chỉ báo giá đã lên đơn; Đã g�
   const setup = setupOf(testInfo.project.name);
   await openQuotes(page, setup.sale, setup.mark);
   await pickFilters(page, ['Đã chuyển đơn']);
-  await expect(page.getByText('1–1 / 1')).toBeVisible();
+  await expect(page.getByText('1–1 / 1', { exact: true })).toBeVisible();
   await expect(list(page).getByText(seeded.code.converted)).toBeVisible();
   await expect(list(page).getByText(seeded.code.sent)).toHaveCount(0);
   // Đã gửi chỉ gồm báo giá chưa chuyển hết (Đ243): Đã gửi và Quá hạn, không có báo giá đã chuyển đơn.
   await pickFilters(page, ['Đã gửi'], ['Đã chuyển đơn']);
-  await expect(page.getByText('1–2 / 2')).toBeVisible();
+  await expect(page.getByText('1–2 / 2', { exact: true })).toBeVisible();
   await expect(list(page).getByText(seeded.code.converted)).toHaveCount(0);
   // Chọn thêm Đã chuyển đơn: nối bằng HOẶC, đủ ba báo giá.
   await pickFilters(page, ['Đã chuyển đơn']);
-  await expect(page.getByText('1–3 / 3')).toBeVisible();
+  await expect(page.getByText('1–3 / 3', { exact: true })).toBeVisible();
   await expect(list(page).getByText(seeded.code.converted)).toBeVisible();
 });
 
@@ -132,7 +132,7 @@ test('Công tắc Bán hàng: CS1 chưa bật thì không có mục Báo giá v�
 async function openRecord(page: Page, account: string, mark: string, code: string) {
   await openQuotes(page, account, mark);
   await page.getByRole('searchbox').fill(code);
-  await expect(page.getByText('1–1 / 1')).toBeVisible();
+  await expect(page.getByText('1–1 / 1', { exact: true })).toBeVisible();
   await list(page).getByRole('link', { name: code }).click();
   await expect(page.getByRole('heading', { level: 1, name: 'Báo giá' })).toBeVisible();
   await expect(page.getByRole('heading', { level: 2, name: code })).toBeVisible();
@@ -717,7 +717,7 @@ test('Tạo báo giá: nút nằm ở bản ghi cơ hội (máy tính), ẩn tr�
   await expect(page.getByRole('heading', { level: 1, name: 'Cơ hội' })).toBeVisible();
   await page.goto('/crm/bao-gia');
   await page.getByRole('searchbox').fill(setup.mark);
-  await expect(page.getByText('1–5 / 5')).toBeVisible();
+  await expect(page.getByText('1–5 / 5', { exact: true })).toBeVisible();
   await expect(page.getByRole('button', { name: 'Tạo', exact: true })).toHaveCount(0);
 });
 

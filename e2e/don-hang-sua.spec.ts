@@ -30,7 +30,7 @@ async function openOrder(page: Page, account: string, code: string) {
   await enterAs(page, account);
   await page.goto('/crm/don-hang');
   await page.getByRole('searchbox').fill(code);
-  await expect(page.getByText('1–1 / 1')).toBeVisible();
+  await expect(page.getByText('1–1 / 1', { exact: true })).toBeVisible();
   const list = isPhone(page)
     ? page.getByRole('list', { name: 'Đơn hàng' })
     : page.getByRole('table', { name: 'Đơn hàng' });

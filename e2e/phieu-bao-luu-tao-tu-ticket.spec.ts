@@ -74,7 +74,7 @@ test('CSKH mở hộp thoại tạo phiếu Bảo lưu và thấy lỗi từng �
   ).click();
   await expect(page).toHaveURL(/\/crm\/ticket\/[0-9a-f-]{36}$/);
   // Nút chỉ bật khi trang chi tiết ticket đã tải xong; chờ bật rồi mới bấm.
-  const openButton = page.getByRole('button', { name: 'Tạo phiếu' });
+  const openButton = page.getByRole('button', { name: 'Tạo phiếu', exact: true });
   await expect(openButton).toBeEnabled();
   await openButton.click();
   const dialog = page.getByRole('dialog', { name: 'Tạo phiếu Bảo lưu, tiếp tục học' });

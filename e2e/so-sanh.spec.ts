@@ -218,12 +218,12 @@ test('Lead: danh sách, Kanban, hộp Giao (TS-01, TS-01b, TS-05)', async ({ pag
   await expect(page).toHaveURL(/\/crm$/);
   await page.goto('/crm/lead');
   await page.getByRole('searchbox').fill('(so sánh)');
-  await expect(page.getByText('1–6 / 6')).toBeVisible();
+  await expect(page.getByText('1–6 / 6', { exact: true })).toBeVisible();
   await page.getByRole('searchbox').fill('');
   await page.getByRole('button', { name: 'Filters', exact: true }).click();
   await page.getByLabel('Tôi phụ trách', { exact: true }).check();
   await page.keyboard.press('Escape');
-  await expect(page.getByText('1–6 / 6')).toBeVisible();
+  await expect(page.getByText('1–6 / 6', { exact: true })).toBeVisible();
   await page.getByLabel(/^Chọn LD\d+ Chị Lê Thu Hằng/).check();
   await page.getByLabel(/^Chọn LD\d+ Anh Phạm Văn Tú/).check();
   await save(browser, page, 'TS01');

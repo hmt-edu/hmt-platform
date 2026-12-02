@@ -60,7 +60,7 @@ async function runTask(
 ) {
   await enterAs(page, 'cskh.cs5');
   await openTicket(page, title);
-  await page.getByRole('button', { name: 'Tạo phiếu' }).click();
+  await page.getByRole('button', { name: 'Tạo phiếu', exact: true }).click();
   const dialog = page.getByRole('dialog', { name: 'Tạo phiếu Bảo lưu, tiếp tục học' });
   await pickOption(page, dialog.getByRole('combobox', { name: 'Hình thức' }), mode);
   await pickOption(

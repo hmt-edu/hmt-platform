@@ -142,7 +142,7 @@ test('TC-08: sổ Khoản tiền vào không có nút Tạo, hiện khoản thu 
   await page.goto('/crm/khoan-tien-vao');
   await expect(page.getByRole('heading', { level: 1, name: 'Khoản tiền vào' })).toBeVisible();
   await search(page, `${m}-O1`);
-  await expect(page.getByText('1–3 / 3')).toBeVisible();
+  await expect(page.getByText('1–3 / 3', { exact: true })).toBeVisible();
   await expect(page.getByText(`KTV-${m}-1`).first()).toBeVisible();
   await expect(page.getByText(`Hoàn tác của KTV-${m}-1`).first()).toBeVisible();
   await expect(page.getByText('Tổng số tiền (theo bộ lọc): 1.200.000 đ')).toBeVisible();
@@ -164,7 +164,7 @@ test('TC-13: công nợ theo đợt, quá hạn và sắp đến hạn; đợt �
   await expect(page.getByRole('heading', { level: 1, name: 'Công nợ' })).toBeVisible();
   await search(page, m);
   // O1 đợt 1 (còn 300.000, quá hạn 14 ngày), O1 đợt 2 (1.200.000), O2 đợt 1 (sắp đến hạn), O2 đợt 2.
-  await expect(page.getByText('1–4 / 4')).toBeVisible();
+  await expect(page.getByText('1–4 / 4', { exact: true })).toBeVisible();
   await showAllColumns(page);
   await expect(page.getByText('Quá hạn 14 ngày').first()).toBeVisible();
   await expect(page.getByText('Sắp đến hạn').first()).toBeVisible();
