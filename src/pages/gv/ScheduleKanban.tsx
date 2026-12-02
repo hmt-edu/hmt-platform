@@ -25,6 +25,9 @@ import type { MySession } from './todayLogic';
 import { useMyClassList } from './useClassNames';
 import { useScopeSessions } from './useScopeSessions';
 
+/** Số thẻ hiện trước khi bấm «Xem thêm N buổi» ở mỗi cột (khung GV2-03_kanban). */
+const COLUMN_FIRST = 5; // allow-number: số thẻ theo khung thiết kế
+
 export function ScheduleKanban({
   scope,
   weekStart,
@@ -41,6 +44,8 @@ export function ScheduleKanban({
 }) {
   const [showCancelled, setShowCancelled] = useState(false);
   const [labels, setLabels] = useState<string[]>([]);
+  // Cột đã bấm «Xem thêm» (mã cột).
+  const [openColumns, setOpenColumns] = useState<string[]>([]);
   const other = useScopeSessions(scope, todayKey, { weekStart }, classId);
   const classes = useMyClassList();
   const data = other.data && { ...other.data, rows: withClassNames(other.data.rows, classes) };
@@ -136,13 +141,26 @@ export function ScheduleKanban({
                 {column.rows.length === 0 ? (
                   <p className="px-1 text-caption text-fg-muted">Không có buổi.</p>
                 ) : column.code === CANCELLED_COLUMN && !showCancelled ? null : (
-                  <ul className="flex flex-col gap-2">
-                    {column.rows.map((s) => (
-                      <li key={s.session_id}>
-                        <Card session={s} />
-                      </li>
-                    ))}
-                  </ul>
+                  <>
+                    <ul className="flex flex-col gap-2">
+                      {(openColumns.includes(column.code)
+                        ? column.rows
+                        : column.rows.slice(0, COLUMN_FIRST)
+                      ).map((s) => (
+                        <li key={s.session_id}>
+                          <Card session={s} />
+                        </li>
+                      ))}
+                    </ul>
+                    {!openColumns.includes(column.code) && column.rows.length > COLUMN_FIRST && (
+                      <Button
+                        variant="text"
+                        onClick={() => setOpenColumns((now) => [...now, column.code])}
+                      >
+                        {`Xem thêm ${String(column.rows.length - COLUMN_FIRST)} buổi`}
+                      </Button>
+                    )}
+                  </>
                 )}
               </section>
             ))}
