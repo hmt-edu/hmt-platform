@@ -39,6 +39,8 @@ select is(app.file_cleanup_tick(), 'DIA_CHI_SAI', 'Địa chỉ không kết th�
 update app.setting_def set value = 'http://127.0.0.1:1/functions/v1/file-cleanup?x=1' where key = 'file_cleanup_url';
 select is(app.file_cleanup_tick(), 'DIA_CHI_SAI', 'Địa chỉ có tham số kèm theo thì không gọi');
 update app.setting_def set value = 'http://127.0.0.1:1/functions/v1/file-cleanup' where key = 'file_cleanup_url';
+select is(app.file_cleanup_tick(), 'CHUA_CO_TOKEN', 'Địa chỉ đúng nhưng chưa đặt mật khẩu (migration 786): không gọi');
+select app.file_cleanup_set_token(repeat('a', 40));
 select is(app.file_cleanup_tick(), 'DA_GOI', 'Địa chỉ đúng thì gọi');
 
 -- Dòng giả: gỡ khoá ngoại bằng quyền chủ (trong giao dịch này, rollback cuối bài) để khỏi dựng cả chuỗi lớp, bài giao.
