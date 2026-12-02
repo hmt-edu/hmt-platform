@@ -84,6 +84,7 @@ export function ListScreen<Row>({
   cards,
   hideTitle = false,
   hideColumns = false,
+  plainToolbar = false,
   applyLabel,
 }: {
   config: ListConfig<Row>;
@@ -133,6 +134,8 @@ export function ListScreen<Row>({
   hideTitle?: boolean | undefined;
   /** Ẩn nút «Cột»: màn đang vẽ thẻ riêng nên chọn cột không đổi gì. */
   hideColumns?: boolean | undefined;
+  /** Kiểu xem khác Danh sách (Lịch, Kanban) tự tải dữ liệu nên không lọc được bằng thanh K03: ẩn ô tìm và Filters, Group By, Favorites ở các kiểu đó (chỉ còn nút kiểu xem). */
+  plainToolbar?: boolean | undefined;
   /** Điện thoại: chữ nút áp dụng ở tấm trượt Filters, Group By theo bản đang chọn dở (ví dụ kèm số dòng sẽ khớp). */
   applyLabel?: ((draft: ListState) => string) | undefined;
   /** Dòng làm mờ (bản "Đã gộp": chỉ đọc). */
@@ -331,7 +334,7 @@ export function ListScreen<Row>({
           </Button>
         ))}
         {/* Màn không có ô tìm (searchPlaceholder rỗng, vd. Việc chờ tôi duyệt) không vẽ ô trống không nhãn (axe: label). */}
-        {config.searchPlaceholder !== '' && (
+        {config.searchPlaceholder !== '' && !(plainToolbar && visibleView !== 'list') && (
           <div className="relative order-last min-w-60 flex-1 basis-full md:order-none md:basis-0">
             <Icon
               name="search"
@@ -442,7 +445,7 @@ export function ListScreen<Row>({
           </div>
         )}
         <div className={cn('ml-auto flex flex-wrap items-center gap-2', sheet && 'w-full')}>
-          {sheet ? (
+          {plainToolbar && visibleView !== 'list' ? null : sheet ? (
             <div className="grid w-full grid-cols-3 gap-2">{filterButtons}</div>
           ) : (
             filterButtons
