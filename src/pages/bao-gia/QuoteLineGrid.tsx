@@ -1,7 +1,7 @@
 // Lưới sửa dòng báo giá Nháp (khuôn K06c, dùng đầu tiên cho BH-02). Mỗi dòng hai tầng: tầng 1 Học sinh, Gói, Hình thức, Số lượng (kèm đơn
 // vị; cột Giờ tặng đã bỏ 01/12, giờ tặng của chính sách tặng giờ nhập trong chip); tầng 2 chính sách chiết khấu bên trái, Đơn giá, Giảm, Thành tiền bên phải trên nền xám (chỉ đọc, do hệ thống trả).
 // Giao diện KHÔNG tính tiền, giờ hay chiết khấu: số trên màn là số máy chủ đã trả.
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router';
 import { formatMoney, formatNumber } from '../../lib/format';
 import { Button, IconButton } from '../../ui/Button';
@@ -58,6 +58,7 @@ export function QuoteLineGrid({
   issues,
   limitIssues,
   disabled,
+  studentsLoading = false,
   policies,
   giftPolicies,
   calcs,
@@ -75,7 +76,10 @@ export function QuoteLineGrid({
   issues: RowIssue[];
   /** Vượt hạn mức Ưu đãi linh hoạt: chữ đỏ dưới chip của dòng, nút Lưu mờ (Q-151). */
   limitIssues: RowIssue[];
+  /** Đang Lưu: khoá cả lưới. */
   disabled: boolean;
+  /** Đang tải danh sách em: khoá các ô và nút cần em, NHƯNG «Thêm dòng» vẫn bấm được (dòng trống, ô học sinh tự điền khi tải xong). */
+  studentsLoading?: boolean;
   policies: DiscountPolicy[];
   giftPolicies: GiftPolicy[];
   calcs: Record<string, RowCalc>;
@@ -94,6 +98,23 @@ export function QuoteLineGrid({
   const giftById = new Map(giftPolicies.map((g) => [g.id, g]));
   // R-TIEN-35: dòng mới mặc định em đầu của cơ hội (đổi được); cơ hội chưa có em thì để trống.
   const firstStudentId = students[0]?.id ?? '';
+  const locked = disabled || studentsLoading;
+  // Chỉ các dòng do «Thêm dòng» thêm lúc em chưa tải xong (ô học sinh trống) được điền em đầu khi tải xong (R-TIEN-35). Dòng có sẵn từ bản ghi
+  // (kể cả dòng báo giá chưa gắn em) KHÔNG bị đụng; dòng đã chọn em cũng không bị đè.
+  const addedWhileLoading = useRef<Set<string>>(new Set());
+  useEffect(() => {
+    if (firstStudentId === '' || addedWhileLoading.current.size === 0) return;
+    const keys = addedWhileLoading.current;
+    addedWhileLoading.current = new Set();
+    if (rows.some((r) => keys.has(r.key) && r.studentId === '')) {
+      onChange(
+        rows.map((r) =>
+          keys.has(r.key) && r.studentId === '' ? { ...r, studentId: firstStudentId } : r,
+        ),
+      );
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- chỉ chạy khi em đầu có mặt
+  }, [firstStudentId]);
   const policyById = new Map(policies.map((p) => [p.id, p]));
   const modeName = (code: string) => catalogs.name('STUDY_MODE', code) ?? code;
   const update = (key: string, patch: Partial<EditRow>) =>
@@ -164,7 +185,7 @@ export function QuoteLineGrid({
                   inputMode="decimal"
                   aria-label={`Mức ${d.name} dòng ${String(index + 1)} (%)`}
                   value={d.value}
-                  disabled={disabled}
+                  disabled={locked}
                   onChange={(e) =>
                     update(row.key, {
                       discounts: row.discounts.map((x) =>
@@ -194,7 +215,7 @@ export function QuoteLineGrid({
                   inputMode="decimal"
                   aria-label={`Giờ tặng dòng ${String(index + 1)}`}
                   value={d.value}
-                  disabled={disabled}
+                  disabled={locked}
                   onChange={(e) =>
                     update(row.key, {
                       discounts: row.discounts.map((x) =>
@@ -214,7 +235,7 @@ export function QuoteLineGrid({
             <button
               type="button"
               aria-label={`Bỏ ${d.name} khỏi dòng ${String(index + 1)}`}
-              disabled={disabled}
+              disabled={locked}
               onClick={() =>
                 update(row.key, {
                   discounts: row.discounts.filter((x) => x.policyId !== d.policyId),
@@ -231,7 +252,7 @@ export function QuoteLineGrid({
         <Button
           size="sm"
           icon="plus"
-          disabled={disabled}
+          disabled={locked}
           aria-label={layout === 'tao' ? `Thêm ưu đãi dòng ${String(index + 1)}` : undefined}
           onClick={() => setPolicyFor(row.key)}
         >
@@ -278,7 +299,7 @@ export function QuoteLineGrid({
             onChange={(v) => update(row.key, { studentId: v })}
             placeholder="Chọn học sinh…"
             options={students.map(studentOption)}
-            disabled={disabled}
+            disabled={locked}
             requiredEmpty={row.studentId === ''}
             className="w-full"
           />
@@ -302,7 +323,7 @@ export function QuoteLineGrid({
             trigger={
               <button
                 type="button"
-                disabled={disabled}
+                disabled={locked}
                 aria-label={`${row.packageId === '' ? 'Chọn sản phẩm' : row.packageName} (Gói dòng ${String(index + 1)})`}
                 title={row.packageId === '' ? undefined : `${row.packageName} (${row.packageCode})`}
                 className="focus-ring flex h-control w-full items-center rounded-control border border-border-strong bg-surface px-2.5 text-left hover:bg-hover disabled:opacity-60"
@@ -337,7 +358,7 @@ export function QuoteLineGrid({
                   value: m,
                   label: modeName(m),
                 }))}
-                disabled={disabled || row.packageId === '' || row.modes.length === 1}
+                disabled={locked || row.packageId === '' || row.modes.length === 1}
                 className="w-full"
               />
             </div>
@@ -359,7 +380,7 @@ export function QuoteLineGrid({
           aria-label={`Số lượng dòng ${String(index + 1)}`}
           aria-invalid={issueOf(row.key) ? true : undefined}
           value={row.quantity}
-          disabled={disabled}
+          disabled={locked}
           onChange={(e) => update(row.key, { quantity: e.target.value, calc: null })}
           className={cn(INPUT_CLASS, 'tabular w-full text-right')}
         />
@@ -385,7 +406,7 @@ export function QuoteLineGrid({
               return (
                 <button
                   type="button"
-                  disabled={disabled || !ready}
+                  disabled={locked || !ready}
                   aria-label={`${row.classPick ? row.classPick.classCode : ready ? 'Chọn lớp…' : 'Chọn gói trước'} (lớp dòng ${String(index + 1)})`}
                   onClick={() => onPickClass(row, index)}
                   className="focus-ring tap min-h-9 text-left text-link hover:underline disabled:text-fg-muted disabled:no-underline"
@@ -404,7 +425,7 @@ export function QuoteLineGrid({
               row.kind === 'ENROL' && row.classPick ? (
                 <button
                   type="button"
-                  disabled={disabled}
+                  disabled={locked}
                   aria-label={`${pickDateLabel(row.classPick)} (ngày vào lớp dòng ${String(index + 1)})`}
                   onClick={() => onPickClass(row, index)}
                   className="focus-ring tap tabular min-h-9 text-left text-link hover:underline"
@@ -506,7 +527,7 @@ export function QuoteLineGrid({
         <IconButton
           icon="close"
           label={`Xoá dòng ${String(index + 1)}`}
-          disabled={disabled}
+          disabled={locked}
           onClick={() => onChange(rows.filter((r) => r.key !== row.key))}
         />
       ),
@@ -593,15 +614,20 @@ export function QuoteLineGrid({
         <Button
           icon="plus"
           disabled={disabled}
-          onClick={() =>
-            onChange(insertPackageRow(rows, { ...blankRow(), studentId: firstStudentId }))
-          }
+          onClick={() => {
+            const next = insertPackageRow(rows, { ...blankRow(), studentId: firstStudentId });
+            if (studentsLoading) {
+              const had = new Set(rows.map((r) => r.key));
+              for (const r of next) if (!had.has(r.key)) addedWhileLoading.current.add(r.key);
+            }
+            onChange(next);
+          }}
         >
           Thêm dòng
         </Button>
         <Button
           icon="plus"
-          disabled={disabled || students.length < 2}
+          disabled={locked || students.length < 2}
           onClick={() =>
             onChange(
               addFamilyRows(
@@ -614,7 +640,7 @@ export function QuoteLineGrid({
           Thêm cả nhà
         </Button>
         {allowGift && (
-          <Button icon="plus" disabled={disabled} onClick={() => setGiftOpen(true)}>
+          <Button icon="plus" disabled={locked} onClick={() => setGiftOpen(true)}>
             Thêm quà tặng
           </Button>
         )}
