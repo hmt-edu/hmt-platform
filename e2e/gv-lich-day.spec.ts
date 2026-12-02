@@ -1,6 +1,6 @@
 // GV-03 Lịch dạy (cổng giáo viên). Dữ liệu giả dựng bằng gv-diem-danh-seed.ts (hai buổi hôm nay của gv.cs5, một buổi hôm nay của người khác).
 // Máy tính: lưới tuần theo giờ; điện thoại: Ngày (mặc định) hoặc Tuần, không có Tháng (GV2-03). Chỉ buổi của mình (R-GV-08).
-import { expect, test } from '@playwright/test';
+import { expect, test, type Locator } from '@playwright/test';
 import { PASSWORD, expectAccessible, isPhone, loginStaff } from './helpers';
 import { seedAttendance, type AttendanceSeed } from './gv-diem-danh-seed';
 
@@ -14,6 +14,12 @@ test.beforeAll(async ({}, testInfo) => {
 });
 
 const link = (id: string) => `a[href="/gv/buoi/${id}"]`;
+
+/** Mỗi cột Kanban và danh sách ĐT chỉ hiện 5 thẻ đầu: bấm «Xem thêm N buổi» (nếu có) trước khi tìm thẻ cụ thể. */
+async function openMore(scope: Locator) {
+  const more = scope.getByRole('button', { name: /^Xem thêm \d+ buổi$/ });
+  if (await more.count()) await more.first().click();
+}
 
 test('GV-03: thấy buổi của mình, không thấy buổi của giáo viên khác', async ({ page }) => {
   await loginStaff(page, 'gv.cs5');
@@ -83,8 +89,10 @@ test('GV2-03: Danh sách: máy tính là bảng, điện thoại là chip trạn
     const states = page.getByRole('group', { name: 'Trạng thái buổi' });
     await expect(states.getByRole('button', { name: /^Huỷ \d+$/ })).toBeVisible();
     await states.getByRole('button', { name: /^Đã chốt \d+$/ }).click();
+    await openMore(page);
     await expect(page.locator(link(seed.chot))).toBeVisible();
     await states.getByRole('button', { name: /^Nháp \d+$/ }).click();
+    await openMore(page);
     await expect(page.locator(link(seed.nhap))).toBeVisible();
     await expect(page.locator(link(seed.chot))).toHaveCount(0);
   } else {
