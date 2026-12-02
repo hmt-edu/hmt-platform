@@ -184,3 +184,14 @@ export function columnWidths(columns: { rows: unknown[] }[]): string {
     .map((c) => (c.rows.length === 0 ? 'minmax(7rem, 10rem)' : 'minmax(0, 1fr)'))
     .join(' ');
 }
+
+/** Bỏ dấu và chữ hoa để tìm không phân biệt «Toán»/«toan». */
+function foldText(value: string): string {
+  return value.normalize('NFD').replace(/\p{M}/gu, '').replace(/đ/gi, 'd').toLowerCase();
+}
+
+/** Ô tìm ở Ngày/Tuần trên điện thoại: khớp khi chữ nằm trong môn, mã lớp (không phân biệt hoa thường và dấu); ô trống thì khớp hết. */
+export function matchesSearch(text: string, query: string): boolean {
+  const q = foldText(query.trim());
+  return q === '' || foldText(text).includes(q);
+}

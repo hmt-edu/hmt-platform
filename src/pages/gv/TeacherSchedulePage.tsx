@@ -9,7 +9,7 @@ import { errorOf, rpc, useDb } from '../../lib/db';
 import { useCrumbTail } from '../../layout/CrumbTail';
 import { CLASS_FILTER, DEBT_PATH } from '../../nav/teacherNav';
 import { vnDayBounds } from '../../lib/vnDay';
-import { Button } from '../../ui/Button';
+import { Button, ButtonLink } from '../../ui/Button';
 import { cn } from '../../ui/cn';
 import { Tag } from '../../ui/Data';
 import { Icon } from '../../ui/icons';
@@ -37,10 +37,12 @@ import { ScheduleList } from './ScheduleList';
 import { readRemembered, writeRemembered } from './scheduleViewMemory';
 import { SaveFilterForm } from '../../list/Favorites';
 import { Dialog } from '../../ui/Overlays';
-import { SCHEDULE_SCREEN_CODE } from './scheduleListFilters';
+import { nextSessionOf } from './homeLogic';
+import { SCHEDULE_SCREEN_CODE, scheduleSearchText } from './scheduleListFilters';
 import {
   initialScheduleState,
   LIST_SCOPES,
+  matchesSearch,
   listScopeOf,
   scopeOfState,
   withScope,
@@ -428,15 +430,47 @@ export function TeacherSchedulePage() {
     );
   };
 
-  const byDay = groupByDay(data.rows, days);
+  // Điện thoại: ô tìm trên Ngày/Tuần lọc các buổi đã tải (khung GV2-03_dt_*); Danh sách có ô tìm riêng của khuôn K03, cùng chữ tìm.
+  const shownRows = narrow
+    ? data.rows.filter((s) => matchesSearch(scheduleSearchText(s), listState.search))
+    : data.rows;
+  const byDay = groupByDay(shownRows, days);
   const selected = picked && days.includes(picked) ? picked : defaultDay(days, todayKey);
-  const empty = data.rows.length === 0;
+  const empty = shownRows.length === 0;
+  const next = narrow ? nextSessionOf(data.rows, new Date()) : null;
   const renderWeek = () => (
     <>
+      {narrow && (
+        <>
+          {/* Khung GV2-03_dt_lich_tuan: ô tìm «Tìm lớp, mã lớp…» trên Ngày và Tuần (Danh sách có ô tìm của khuôn K03), cùng chữ tìm. */}
+          <div className="relative">
+            <Icon
+              name="search"
+              size={16}
+              className="pointer-events-none absolute top-1/2 left-3 -translate-y-1/2 text-fg-muted"
+            />
+            <input
+              type="search"
+              aria-label="Tìm lớp, mã lớp…"
+              placeholder="Tìm lớp, mã lớp…"
+              value={listState.search}
+              onChange={(e) => setListState({ ...listState, search: e.target.value })}
+              className="focus-ring h-control-lg min-h-target w-full rounded-control border border-border-strong bg-surface pr-3 pl-9 text-body placeholder:text-fg-muted focus-visible:border-focus"
+            />
+          </div>
+          {view === 'tuan' && next && (
+            <ButtonLink to={`/gv/buoi/${next.session_id}`} variant="secondary" icon="clock">
+              Xem nhanh buổi tiếp theo
+            </ButtonLink>
+          )}
+        </>
+      )}
       {empty && (
         <StateView
           kind="empty"
-          title="Tuần này bạn chưa có buổi dạy"
+          title={
+            data.rows.length > 0 ? 'Không có buổi nào khớp ô tìm' : 'Tuần này bạn chưa có buổi dạy'
+          }
           headingLevel={2}
           actions={
             monday !== mondayOf(todayKey) ? (
@@ -495,7 +529,7 @@ export function TeacherSchedulePage() {
           <DebtBanner />
         </>
       )}
-      {view === 'tuan' && <ScheduleLegend />}
+      {view === 'tuan' && <ScheduleLegend alwaysOpen={narrow} />}
       {view === 'tuan' &&
         (narrow ? (
           <div className="flex flex-col gap-3">

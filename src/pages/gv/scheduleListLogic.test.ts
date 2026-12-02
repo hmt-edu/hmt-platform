@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import {
   activeStatus,
+  matchesSearch,
   columnWidths,
   initialScheduleState,
   scopeOfState,
@@ -185,5 +186,15 @@ describe('độ rộng cột Kanban', () => {
   });
   it('cả bốn cột rỗng thì chia đều', () => {
     expect(columnWidths([{ rows: [] }, { rows: [] }])).toBe('repeat(2, minmax(0, 1fr))');
+  });
+});
+
+describe('ô tìm Ngày/Tuần trên điện thoại', () => {
+  it('khớp không phân biệt hoa thường và dấu; ô trống khớp hết', () => {
+    expect(matchesSearch('Toán CS4-2627-TOAN-K09', 'toan')).toBe(true);
+    expect(matchesSearch('Toán CS4-2627-TOAN-K09', '  K09 ')).toBe(true);
+    expect(matchesSearch('Đại số', 'dai')).toBe(true);
+    expect(matchesSearch('Toán K09', 'ly')).toBe(false);
+    expect(matchesSearch('Toán K09', '')).toBe(true);
   });
 });
