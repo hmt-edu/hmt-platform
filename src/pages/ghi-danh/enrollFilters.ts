@@ -4,6 +4,9 @@ import type { Condition, ListState } from '../../list/types';
 import type { SortState } from '../../ui/Data';
 import type { EnrollFilters } from './useEnrollmentData';
 
+/** Giá trị chip nhanh «Lệch lịch» (nhóm `off`). */
+export const OFF_QUICK_VALUE = '1';
+
 export const EMPTY_ENROLL_STATE: ListState = {
   search: '',
   quick: {},
@@ -45,6 +48,7 @@ export function buildEnrollFilters(state: ListState, statusCodes: string[]): Enr
       for (const v of values) mode.add(v);
     }
   }
+  if ((state.quick.off ?? []).includes(OFF_QUICK_VALUE)) filters.schedule_off = true;
   if (status.size > 0) filters.status = [...status];
   if (mode.size === 1) filters.delivery_mode_code = [...mode][0];
   return filters;

@@ -30,6 +30,22 @@ export function useClassPage(
   });
 }
 
+/** Số lớp có em đang lệch lịch (chip «Lệch lịch» kèm số): một lần gọi lấy tổng. Lỗi thì chip không có số. */
+export function useClassOffCount() {
+  const supabase = useDb();
+  return useQuery({
+    queryKey: ['class-list', 'off-count'],
+    retry: false,
+    queryFn: () =>
+      rpc<ClassPage>(supabase, 'list_classes', {
+        p_filters: { schedule_off: true },
+        p_limit: 1,
+        p_offset: 0,
+      }),
+    select: (page) => page.total,
+  });
+}
+
 export function useClassRecord(id: string | undefined) {
   const supabase = useDb();
   return useQuery({

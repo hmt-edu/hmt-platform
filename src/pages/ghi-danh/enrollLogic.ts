@@ -176,3 +176,15 @@ export function initialClassFilter(
   const preset = { ...all, mode: enrollMode };
   return filterClasses(classes, preset).length > 0 ? preset : all;
 }
+
+/** Lý do lệch lịch (schedule_off_reason, mig 781) bằng chữ vận hành đọc được. */
+const SCHEDULE_OFF_REASON_TEXT: Record<string, string> = {
+  HUY_BUOI: 'buổi đúng ngày vào lớp đã bị huỷ',
+  DOI_BUOI: 'buổi đúng ngày vào lớp đã được dời sang ngày khác',
+  SINH_LAI_LICH: 'thời khoá biểu được sinh lại và ngày vào lớp không còn buổi',
+  LOP_DUNG: 'lớp không còn ở trạng thái Đã duyệt',
+};
+
+export function scheduleOffReasonText(reason: string | null): string {
+  return (reason && SCHEDULE_OFF_REASON_TEXT[reason]) ?? 'lịch lớp đã đổi';
+}

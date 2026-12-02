@@ -25,6 +25,7 @@ import {
 import type { EnrollmentRow } from './enrollTypes';
 import {
   useEnrollmentGroupCounts,
+  useEnrollmentOffCount,
   useEnrollmentPage,
   useRefreshEnrollments,
 } from './useEnrollmentData';
@@ -36,14 +37,16 @@ export function EnrollmentListPage() {
   const refreshData = useRefreshEnrollments();
   const catalogs = useLeadCatalogs();
   const [assigning, setAssigning] = useState<string | null>(null);
+  const offCount = useEnrollmentOffCount();
   const config = useMemo(
     () =>
       buildEnrollConfig(
         catalogs,
         access,
         access.can('ENROLLMENT', 'SUA') ? (r) => setAssigning(r.id) : undefined,
+        offCount.data,
       ),
-    [catalogs, access],
+    [catalogs, access, offCount.data],
   );
   const statusCodes = useMemo(
     () => catalogs.filterOptions('ENROLLMENT_STATUS').map((o) => o.value),

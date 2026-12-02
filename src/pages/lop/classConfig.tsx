@@ -4,7 +4,7 @@ import { formatDate } from '../../lib/format';
 import type { ListConfig, ListState } from '../../list/types';
 import { Tag } from '../../ui/Data';
 import { ORG_OPTIONS, organizationText } from './classForm';
-import { classTypeGroupKey } from './classFilters';
+import { classTypeGroupKey, OFF_QUICK_VALUE } from './classFilters';
 import { WEEKDAY_LABEL, timeText } from './classLabels';
 import { OPERATING_LABEL, type ClassRow } from './classTypes';
 
@@ -70,6 +70,8 @@ export function buildClassConfig(opts: {
   grades: Option[];
   types: Option[];
   statuses: Option[];
+  /** Số lớp có em lệch lịch (chip kèm số); chưa biết thì chip không có số. */
+  offCount?: number | undefined;
 }): ListConfig<ClassRow> {
   return {
     screenCode: CLASS_SCREEN_CODE,
@@ -138,6 +140,13 @@ export function buildClassConfig(opts: {
         render: (r) => (r.max_students > 0 ? `${r.enrolled}/${r.max_students}` : `${r.enrolled}`),
       },
       {
+        key: 'off',
+        label: 'Em lệch lịch',
+        numeric: true,
+        defaultVisible: false, // đã đủ DEFAULT_MAX_COLUMNS cột mặc định; chip «Lệch lịch» ở lọc nhanh là lối chính
+        render: (r) => r.schedule_off_count ?? 0,
+      },
+      {
         key: 'start',
         defaultVisible: false,
         label: 'Bắt đầu',
@@ -173,6 +182,16 @@ export function buildClassConfig(opts: {
         key: 'operating',
         label: 'Tình trạng vận hành',
         options: Object.entries(OPERATING_LABEL).map(([value, label]) => ({ value, label })),
+      },
+      {
+        key: 'off',
+        label: 'Lịch',
+        options: [
+          {
+            value: OFF_QUICK_VALUE,
+            label: opts.offCount === undefined ? 'Lệch lịch' : `Lệch lịch ${opts.offCount}`,
+          },
+        ],
       },
     ],
     filterFields: [
