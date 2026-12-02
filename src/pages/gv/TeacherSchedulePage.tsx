@@ -50,6 +50,7 @@ import {
 } from './scheduleListLogic';
 import { ScheduleLegend, SessionList, TimeGrid } from './ScheduleViews';
 import { EDGE } from './scheduleEdge';
+import { useScrollMemory } from './useScrollMemory';
 import { GvForbidden } from './GvForbidden';
 import type { ClassOverview } from './classOverviewLogic';
 import { classTitle } from './classesLogic';
@@ -134,6 +135,8 @@ export function TeacherSchedulePage() {
       }),
     refetchOnWindowFocus: true,
   });
+  // Điện thoại: quay lại từ Buổi dạy giữ vị trí cuộn (cùng nơi nhớ kiểu xem, bộ lọc); chỉ khi mở lại bằng bản nhớ.
+  useScrollMemory(query.data !== undefined, narrow && remembered !== null);
   // Tên lớp cho chip và đường dẫn trên thanh trên; cùng khoá với Chi tiết lớp nên thường đã có sẵn.
   const classQuery = useQuery({
     queryKey: ['gv-class', classId],
