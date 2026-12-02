@@ -107,10 +107,10 @@ test('GV2-03: máy tính chuyển Lịch, Danh sách, Kanban; Kanban chia cột 
   await page.goto('/gv/lich');
   const modes = page.getByRole('group', { name: 'Kiểu xem' });
   await modes.getByRole('button', { name: 'Kanban' }).click();
-  await expect(page.getByRole('button', { name: '7 ngày tới' })).toHaveAttribute(
-    'aria-pressed',
-    'true',
-  );
+  // Kanban dùng góc nhìn chung của trang (không còn bộ «7 ngày tới» riêng): mặc định «Tuần này».
+  await expect(
+    page.getByRole('group', { name: 'Góc nhìn' }).getByRole('button', { name: 'Tuần này' }),
+  ).toHaveAttribute('aria-pressed', 'true');
   await expect(
     page.getByRole('region', { name: 'Đã chốt' }).locator(link(seed.chot)),
   ).toBeVisible();

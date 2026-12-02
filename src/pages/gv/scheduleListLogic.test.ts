@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import {
   activeStatus,
+  columnWidths,
   initialScheduleState,
   scopeOfState,
   withScope,
@@ -173,5 +174,16 @@ describe('«Lưu góc nhìn»: góc nhìn nằm trong state.quick (bộ lọc y�
   it('giá trị lạ trong bộ lọc đã lưu rơi về «Tuần này»', () => {
     const state = { ...initialScheduleState('tuan'), quick: { scope: ['khong-co'] } };
     expect(scopeOfState(state)).toBe('tuan');
+  });
+});
+
+describe('độ rộng cột Kanban', () => {
+  it('cột rỗng gọn lại, cột có thẻ chia đều', () => {
+    expect(columnWidths([{ rows: [1] }, { rows: [] }, { rows: [] }, { rows: [] }])).toBe(
+      'minmax(0, 1fr) minmax(7rem, 10rem) minmax(7rem, 10rem) minmax(7rem, 10rem)',
+    );
+  });
+  it('cả bốn cột rỗng thì chia đều', () => {
+    expect(columnWidths([{ rows: [] }, { rows: [] }])).toBe('repeat(2, minmax(0, 1fr))');
   });
 });
