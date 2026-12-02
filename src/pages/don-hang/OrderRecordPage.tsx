@@ -519,19 +519,22 @@ function OrderView({ record }: { record: OrderRecord }) {
       header: 'Hình thức',
       cell: (l: OrderLine) => (l.line_kind === 'GIFT' ? '—' : modeName(l.delivery_mode_code)),
     },
-    // Lớp và ngày vào lớp (BH-08) gộp một cột; chưa chọn thì "—" (ghi danh sẽ Chờ xếp lớp).
+    // Lớp và ngày vào lớp (BH-08) hai cột riêng; chưa chọn thì "—" (ghi danh sẽ Chờ xếp lớp).
     {
       key: 'class',
-      header: 'Lớp · ngày vào',
+      header: 'Lớp',
+      cell: (l: OrderLine) => {
+        const picked = lineClasses[l.line_no];
+        return picked ? <span>{picked.class_code}</span> : <span className="text-fg-muted">—</span>;
+      },
+    },
+    {
+      key: 'class-date',
+      header: 'Ngày vào lớp',
       cell: (l: OrderLine) => {
         const picked = lineClasses[l.line_no];
         return picked ? (
-          <span className="flex flex-col">
-            <span>{picked.class_code}</span>
-            <span className="text-caption text-fg-muted">
-              {formatDate(picked.enrol_start_date)}
-            </span>
-          </span>
+          <span className="tabular">{formatDate(picked.enrol_start_date)}</span>
         ) : (
           <span className="text-fg-muted">—</span>
         );

@@ -147,26 +147,17 @@ function DiscountEditor({
   );
 }
 
-/** Một ô gộp: mã lớp, ngày vào lớp và nút chọn ngay trên dòng. */
+/** Ô «Lớp»: mã lớp và nút chọn ngay trên dòng. */
 function ClassCell({
   code,
-  date,
   onPick,
 }: {
   code: string | undefined;
-  date: string | undefined;
   onPick: (() => void) | undefined;
 }) {
   return (
     <span className="flex flex-col items-start">
-      {code ? (
-        <>
-          <span>{code}</span>
-          <span className="text-caption text-fg-muted">{formatDate(date)}</span>
-        </>
-      ) : (
-        <span className="text-fg-muted">—</span>
-      )}
+      {code ? <span>{code}</span> : <span className="text-fg-muted">—</span>}
       {onPick && (
         <button
           type="button"
@@ -177,6 +168,42 @@ function ClassCell({
         </button>
       )}
     </span>
+  );
+}
+
+/** Ô «Ngày vào lớp»: khoá (—) khi chưa chọn lớp; đổi ngày bằng cách mở lại hộp chọn lớp. */
+function ClassDateCell({
+  line,
+  code,
+  date,
+  onPick,
+}: {
+  line: number;
+  code: string | undefined;
+  date: string | undefined;
+  onPick: (() => void) | undefined;
+}) {
+  if (!code) {
+    return (
+      <span
+        className="text-fg-muted"
+        aria-label={`Ngày vào lớp dòng ${String(line)}: chọn lớp trước`}
+      >
+        —
+      </span>
+    );
+  }
+  return onPick ? (
+    <button
+      type="button"
+      aria-label={`Ngày vào lớp dòng ${String(line)}`}
+      className="focus-ring tabular text-link hover:underline"
+      onClick={onPick}
+    >
+      {formatDate(date)}
+    </button>
+  ) : (
+    <span className="tabular">{formatDate(date)}</span>
   );
 }
 
@@ -215,7 +242,8 @@ export function OrderEditLines({
               <th className="px-3 py-2">Học sinh</th>
               <th className="px-2 py-2">Sản phẩm</th>
               <th className="px-2 py-2">Hình thức</th>
-              <th className="px-2 py-2">Lớp · ngày vào</th>
+              <th className="px-2 py-2">Lớp</th>
+              <th className="px-2 py-2">Ngày vào lớp</th>
               <th className="px-2 py-2 text-right">Số lượng</th>
               <th className="px-2 py-2 text-right">Đơn giá</th>
               <th className="px-2 py-2">Ưu đãi</th>
@@ -280,6 +308,13 @@ export function OrderEditLines({
                   </td>
                   <td className="px-2 py-2">
                     <ClassCell
+                      code={lineClasses[l.line_no]?.class_code}
+                      onPick={!gift && !d.removed ? () => onPickClass(l) : undefined}
+                    />
+                  </td>
+                  <td className="px-2 py-2">
+                    <ClassDateCell
+                      line={l.line_no}
                       code={lineClasses[l.line_no]?.class_code}
                       date={lineClasses[l.line_no]?.enrol_start_date}
                       onPick={!gift && !d.removed ? () => onPickClass(l) : undefined}
