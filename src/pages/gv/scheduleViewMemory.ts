@@ -1,8 +1,9 @@
 // Lịch dạy (GV2-03, A3): nhớ kiểu xem, khoảng lịch, tuần/tháng đang xem và bộ lọc danh sách khi giáo viên mở một buổi rồi quay lại.
 // Chỉ lưu trong phiên trình duyệt (sessionStorage), của riêng máy này; đọc ghi đều bọc try/catch vì có thể bị chặn (cửa sổ riêng tư, xoá dữ liệu).
 import type { ListState } from '../../list/types';
+import { USER_VIEW_PREFIX } from '../../lib/auth/userViewMemory';
 
-const KEY = 'hmt.gv.lich-day.view';
+const KEY = `${USER_VIEW_PREFIX}gv.lich-day`;
 
 export type RememberedView = {
   mode: 'lich' | 'ds' | 'kanban';
