@@ -71,7 +71,7 @@ select is(pg_temp.err($$select pg_temp.ins('sales_order_line_discount', 96)$$), 
 select is(pg_temp.err($$select pg_temp.ins('sales_order_line_discount', 100)$$), 'HMT_QUA_TANG_MUC_SAI', 'Đơn: mức 100 bị chặn');
 select is(pg_temp.err($$select pg_temp.ins('sales_order_line_discount', 7)$$), 'HMT_QUA_TANG_MUC_SAI', 'Đơn: mức 7 bị chặn');
 select is(pg_temp.err($$select pg_temp.ins('sales_order_line_discount', 0.01)$$), 'HMT_QUA_TANG_MUC_SAI', 'Đơn: mức 0,01 bị chặn (dưới mức nhỏ nhất)');
-select is(pg_temp.err($$select pg_temp.ins('sales_order_line_discount', 0)$$), '23514', 'Đơn: mức 0 chặn bởi ràng buộc cột applied_value > 0 (trước khi tới ép biên)');
+select is(pg_temp.err($$select pg_temp.ins('sales_order_line_discount', 0)$$), 'HMT_QUA_TANG_MUC_SAI', 'Đơn: mức 0 bị chặn (trigger chạy trước ràng buộc cột)');
 
 -- UPDATE (đơn Nháp sửa mức): 50 → 55 đạt; 50 → 7 và 50 → 100 bị chặn; đổi cột khác không bị kiểm lại.
 create temp table u as select pg_temp.ins('sales_order_line_discount', 50) as oid, pg_temp.ins('quotation_line_discount', 50) as qid;
