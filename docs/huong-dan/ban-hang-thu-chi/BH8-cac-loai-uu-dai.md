@@ -13,7 +13,7 @@ cap_nhat: 2026-12-02
 **Làm xong bạn có:** biết chọn đúng loại ưu đãi cho một dòng báo giá, đơn hàng, và biết khi nào đơn phải chờ duyệt.
 **Ai làm:** người lập báo giá, đơn (Tư vấn, CSKH, Trưởng cơ sở). **Màn:** Báo giá hoặc Đơn hàng Nháp → dòng cần giảm → cột «Ưu đãi» → hộp «Ưu đãi».
 
-> **Mức tối đa là dữ liệu, Admin đổi được**; luôn tin con số hiện trong hộp «Ưu đãi» hơn bài này (bài viết 02/12/2026, các mức ghi «theo dữ liệu mẫu» đang chờ xác nhận).
+> **Mức tối đa là dữ liệu, Admin đổi được**; luôn tin con số hiện trong hộp «Ưu đãi» hơn bài này (bài viết 02/12/2026; nhãn «Tự điền %» của ba ưu đãi nhập tay do anh duyệt 21:11, các mức ghi «theo dữ liệu mẫu» đang chờ xác nhận).
 
 ## Bảng nhanh
 Cột «Nhãn trong hộp» là chữ hiện ở hộp «Ưu đãi» lúc này.
@@ -22,9 +22,9 @@ Cột «Nhãn trong hộp» là chữ hiện ở hộp «Ưu đãi» lúc này.
 |---|---|---|---|---|---|
 | Giảm khi đóng lộ trình, Đăng ký sớm, Anh chị em cùng học, Tái tục (có số trong tên) | «Giảm 5%» (số theo tên) | **không nhập**: áp đúng mức | đúng mức trong tên | Không | Admin, «Chính sách chiết khấu» |
 | **Ưu đãi linh hoạt** | «Tự điền %, tối đa 5%» | **tự điền %** | **5%** mỗi dòng (Admin chỉnh 0–20% ở Cài đặt) | Không | Admin, Cài đặt (dùng chung toàn hệ thống) |
-| **Giảm thương lượng** | «Giảm tối đa 10%» | **tự điền %** | **10%** theo dữ liệu mẫu | Có, theo dữ liệu mẫu | Admin, «Chính sách chiết khấu» |
-| **Ưu đãi riêng của cơ sở** | «Giảm tối đa 10%» | **tự điền %** | **10%** theo dữ liệu mẫu | Có, theo dữ liệu mẫu | Admin, «Chính sách chiết khấu» |
-| Ưu đãi đặc biệt do Ban Giám Đốc duyệt | «Giảm tối đa 30%» | **tự điền %** | **30%** theo dữ liệu mẫu | Có, theo dữ liệu mẫu | Admin, «Chính sách chiết khấu» |
+| **Giảm thương lượng** | «Tự điền %, tối đa 10%» | **tự điền %** | **10%** theo dữ liệu mẫu | Có, theo dữ liệu mẫu | Admin, «Chính sách chiết khấu» |
+| **Ưu đãi riêng của cơ sở** | «Tự điền %, tối đa 10%» | **tự điền %** | **10%** theo dữ liệu mẫu | Có, theo dữ liệu mẫu | Admin, «Chính sách chiết khấu» |
+| Ưu đãi đặc biệt do Ban Giám Đốc duyệt | «Tự điền %, tối đa 30%» | **tự điền %** | **30%** theo dữ liệu mẫu | Có, theo dữ liệu mẫu | Admin, «Chính sách chiết khấu» |
 | Tặng giờ học | «Tặng tối đa 4 giờ» | tự điền số giờ | **4 giờ** theo dữ liệu mẫu | Không, theo dữ liệu mẫu | Admin, «Chính sách chiết khấu» |
 | **Quà tặng theo mức** (nút «Thêm quà tặng», mức 5–95%) | chip «Quà tặng theo mức 50%» | chọn mức, bước 5% | 5% đến 95% | **Không** | Cố định trong hệ thống |
 | Quà tặng 100% («Tặng») và quà dạng chính sách quà | «Tặng» / tên quà | không nhập mức | 100% | Không | Admin |

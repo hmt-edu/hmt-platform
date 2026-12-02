@@ -1,5 +1,12 @@
 import { describe, expect, it } from 'vitest';
-import { NO_POLICY_FILTERS, filterPolicies, needsValue, policyKind } from './policyPickerLogic';
+import {
+  NO_POLICY_FILTERS,
+  amountText,
+  filterPolicies,
+  kindText,
+  needsValue,
+  policyKind,
+} from './policyPickerLogic';
 import type { DiscountPolicy } from './useQuoteData';
 
 const policy = (
@@ -53,5 +60,25 @@ describe('Hộp chọn ưu đãi', () => {
       'UU_DAI_LINH_HOAT',
     ]);
     expect(all.map(policyKind)).toEqual(['PERCENT', 'PERCENT', 'GIFT_HOURS', 'FLEXIBLE']);
+  });
+});
+
+describe('Nhãn mức trong hộp Ưu đãi (anh duyệt 21:11 02/12)', () => {
+  const by = (code: string) => all.find((p) => p.code === code)!;
+  it('Ưu đãi linh hoạt và các % nhập tay đều ghi «Tự điền %, tối đa X%»', () => {
+    expect(amountText(by('UU_DAI_LINH_HOAT'))).toBe('Tự điền %, tối đa 5%');
+    expect(
+      amountText(policy('CK_CS', 'Ưu đãi riêng của cơ sở', { fixed_value: false, max_value: 10 })),
+    ).toBe('Tự điền %, tối đa 10%');
+    expect(amountText(by('GIAM_THUONG_LUONG'))).toBe('Tự điền %, tối đa 5%');
+  });
+  it('% áp đúng mức vẫn «Giảm X%»; giờ tặng giữ «Tặng tối đa X giờ»', () => {
+    expect(amountText(by('GIAM_6_THANG'))).toBe('Giảm 5%');
+    expect(amountText(by('TANG_GIO'))).toBe('Tặng tối đa 4 giờ');
+  });
+  it('dòng loại: % tự điền có «(tự điền)», áp đúng mức thì không; vẫn nêu cần duyệt', () => {
+    expect(kindText(by('GIAM_THUONG_LUONG'))).toBe('Loại: giảm theo % (tự điền) · cần duyệt');
+    expect(kindText(by('GIAM_6_THANG'))).toBe('Loại: giảm theo % · không cần duyệt');
+    expect(kindText(by('UU_DAI_LINH_HOAT'))).toContain('ưu đãi linh hoạt');
   });
 });
