@@ -109,7 +109,7 @@ async function openLeads(page: Page, account: string, mark: string) {
   await expect(page.getByRole('heading', { level: 1, name: 'Lead' })).toBeVisible();
   await page.getByRole('searchbox').fill(mark);
   // Tìm kiếm chờ một nhịp rồi mới gọi máy chủ: đợi tới khi chỉ còn sáu lead của dự án (bảy trừ bản đã gộp).
-  await expect(page.getByText('1–6 / 6')).toBeVisible();
+  await expect(page.getByText('1–6 / 6', { exact: true })).toBeVisible();
 }
 
 function list(page: Page) {
