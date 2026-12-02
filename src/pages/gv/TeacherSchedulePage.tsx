@@ -18,6 +18,7 @@ import { NARROW_TABLE, useMedia } from '../../ui/useMedia';
 import {
   DAYS_IN_WEEK,
   addMonths,
+  cardEdge,
   debtText,
   dayChip,
   defaultDay,
@@ -48,6 +49,7 @@ import {
   withScope,
 } from './scheduleListLogic';
 import { ScheduleLegend, SessionList, TimeGrid } from './ScheduleViews';
+import { EDGE } from './scheduleEdge';
 import { GvForbidden } from './GvForbidden';
 import type { ClassOverview } from './classOverviewLogic';
 import { classTitle } from './classesLogic';
@@ -406,7 +408,10 @@ export function TeacherSchedulePage() {
                       <Link
                         key={s.session_id}
                         to={`/gv/buoi/${s.session_id}`}
-                        className="truncate rounded-control bg-brand-100 px-1 text-brand-800 hover:underline"
+                        className={cn(
+                          'truncate rounded-control border border-l-4 border-border bg-surface px-1 hover:underline',
+                          EDGE[cardEdge(s)],
+                        )}
                       >
                         {`${s.start_time.slice(0, 5)} ${sessionTitle(s)}`}
                       </Link>
@@ -598,7 +603,7 @@ export function TeacherSchedulePage() {
               </p>
             </>
           )}
-          {view === 'tuan' && <ScheduleLegend inRow />}
+          {(view === 'tuan' || monthly) && <ScheduleLegend inRow />}
         </div>
         {monthly ? renderMonth() : renderWeek()}
       </div>
