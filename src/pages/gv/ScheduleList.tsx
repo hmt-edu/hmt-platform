@@ -264,7 +264,7 @@ export function ScheduleList({
                   <Button
                     key={item.value}
                     className={CHON_NHOM}
-                    aria-pressed={view === 'list' && scope === item.value}
+                    aria-pressed={view !== 'calendar' && scope === item.value}
                     onClick={() => onScopeChange(item.value)}
                   >
                     {item.label}

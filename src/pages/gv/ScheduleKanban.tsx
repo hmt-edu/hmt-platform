@@ -1,6 +1,6 @@
 // GV2-03 Lịch dạy, kiểu «Kanban» (chỉ máy tính): cột theo trạng thái buổi, CHỈ XEM. Khung GV2-03_kanban và R-GV-18: không kéo thả
 // (giáo viên không đổi được trạng thái buổi), mặc định 7 ngày tới. Cột «Huỷ» thu gọn, bấm để mở.
-import { useState } from 'react';
+import { useId, useState } from 'react';
 import { Link } from 'react-router';
 import { errorOf } from '../../lib/db';
 import { Button } from '../../ui/Button';
@@ -9,54 +9,46 @@ import { Tag } from '../../ui/Data';
 import { Alert, Spinner } from '../../ui/Feedback';
 import { ProgressChips } from './ScheduleList';
 import { CHON_NHOM } from './chonNhom';
+import { withClassNames } from './classesLogic';
 import { EDGE } from './scheduleEdge';
 import {
   CANCELLED_COLUMN,
   LABEL_CHIPS,
-  LIST_SCOPES,
+  columnWidths,
   isCancelled,
   kanbanColumns,
   withLabels,
+  type ListScope,
 } from './scheduleListLogic';
 import { cardEdge, cardTitle, dayChip, labelIcon, timeAndRoom } from './scheduleLogic';
 import type { MySession } from './todayLogic';
-import { useScopeSessions, type FetchedScope } from './useScopeSessions';
-
-const SCOPES: { value: FetchedScope; label: string }[] = [
-  { value: '7_ngay', label: '7 ngày tới' },
-  ...LIST_SCOPES,
-];
+import { useMyClassList } from './useClassNames';
+import { useScopeSessions } from './useScopeSessions';
 
 export function ScheduleKanban({
+  scope,
   weekStart,
   todayKey,
   classId = null,
 }: {
+  /** Góc nhìn CHUNG của trang (hàng «Góc nhìn» dưới thanh công cụ): Kanban không còn bộ chip góc nhìn riêng, số đếm khớp Danh sách. */
+  scope: ListScope;
   /** Thứ Hai của tuần đang chọn trên trang. */
   weekStart: string;
   todayKey: string;
   /** Lọc theo một lớp (?lop=). */
   classId?: string | null;
 }) {
-  const [scope, setScope] = useState<FetchedScope>('7_ngay');
   const [showCancelled, setShowCancelled] = useState(false);
   const [labels, setLabels] = useState<string[]>([]);
   const other = useScopeSessions(scope, todayKey, { weekStart }, classId);
-  const data = other.data;
+  const classes = useMyClassList();
+  const data = other.data && { ...other.data, rows: withClassNames(other.data.rows, classes) };
+  const columns = data ? kanbanColumns(withLabels(data.rows, labels)) : [];
+  const [legendOpen, setLegendOpen] = useState(false);
+  const legendId = useId();
   return (
     <div className="flex flex-col gap-3">
-      <div role="group" aria-label="Góc nhìn" className="flex flex-wrap gap-1">
-        {SCOPES.map((item) => (
-          <Button
-            key={item.value}
-            className={CHON_NHOM}
-            aria-pressed={scope === item.value}
-            onClick={() => setScope(item.value)}
-          >
-            {item.label}
-          </Button>
-        ))}
-      </div>
       <div role="group" aria-label="Lọc theo nhãn" className="flex flex-wrap items-center gap-1">
         {LABEL_CHIPS.map((chip) => {
           const count = withLabels(data?.rows ?? [], [chip.code]).length;
@@ -83,8 +75,22 @@ export function ScheduleKanban({
             Bỏ lọc nhãn
           </Button>
         )}
+        <Button
+          size="sm"
+          className="ml-auto"
+          aria-label="Chú giải tiến độ buổi"
+          aria-expanded={legendOpen}
+          aria-controls={legendId}
+          onClick={() => setLegendOpen(!legendOpen)}
+        >
+          ?
+        </Button>
       </div>
-      <p className="text-caption text-fg-muted">
+      <p
+        id={legendId}
+        hidden={!legendOpen}
+        className="text-caption text-fg-muted [&[hidden]]:hidden"
+      >
         ĐD Điểm danh · ND Nội dung buổi · NX Nhận xét · BTVN buổi trước · Phiếu: đã xuất phiếu. Dấu
         tích: đã xong; x/y: còn thiếu; –: không áp dụng.
       </p>
@@ -104,8 +110,11 @@ export function ScheduleKanban({
               Chỉ hiện {data.rows.length}/{data.total} buổi.
             </Alert>
           )}
-          <div className="grid grid-cols-4 items-start gap-3">
-            {kanbanColumns(withLabels(data.rows, labels)).map((column) => (
+          <div
+            className="grid items-start gap-3"
+            style={{ gridTemplateColumns: columnWidths(columns) }}
+          >
+            {columns.map((column) => (
               <section
                 key={column.code}
                 aria-label={column.label}

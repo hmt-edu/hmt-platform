@@ -590,7 +590,14 @@ export function TeacherSchedulePage() {
             onViewChange: (v) =>
               setMode(v === 'calendar' ? 'lich' : v === 'list' ? 'ds' : 'kanban'),
             calendar: calendarSlot,
-            kanban: <ScheduleKanban weekStart={monday} todayKey={todayKey} classId={classId} />,
+            kanban: (
+              <ScheduleKanban
+                scope={scope}
+                weekStart={monday}
+                todayKey={todayKey}
+                classId={classId}
+              />
+            ),
           }}
           classId={classId}
         />
