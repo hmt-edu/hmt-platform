@@ -51,7 +51,7 @@ export function discountLines(
   const number = (value: number) => String(value).replace('.', ',');
   const named = (line.discounts ?? []).map((d) =>
     d.kind === 'PERCENT'
-      ? `${d.policy_name} ${number(d.applied_value)}%`
+      ? percentChipText(d.policy_name, d.applied_value)
       : `${d.policy_name} · tặng ${number(d.applied_value)} giờ`,
   );
   if (named.length > 0) return named;
