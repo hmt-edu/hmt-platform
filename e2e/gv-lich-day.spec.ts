@@ -17,6 +17,8 @@ const link = (id: string) => `a[href="/gv/buoi/${id}"]`;
 
 /** Mỗi cột Kanban và danh sách ĐT chỉ hiện 5 thẻ đầu: bấm «Xem thêm N buổi» (nếu có) trước khi tìm thẻ cụ thể. */
 async function openMore(scope: Locator | Page) {
+  // Chờ dữ liệu hiện (count() không tự chờ) rồi mới đếm nút.
+  await expect(scope.getByRole('listitem').first()).toBeVisible();
   const more = scope.getByRole('button', { name: /^Xem thêm \d+ buổi$/ });
   if (await more.count()) await more.first().click();
 }
