@@ -20,6 +20,8 @@ export type ClassRow = {
   operating_status: 'CHUA_KHAI_GIANG' | 'DANG_HOC' | 'DA_KET_THUC' | null;
   max_students: number;
   enrolled: number;
+  /** Số em đang lệch lịch ở lớp (mig 784); bản máy chủ cũ không trả thì thiếu. */
+  schedule_off_count?: number;
   seats_left: number | null;
   start_date: string;
   expected_end_date: string | null;

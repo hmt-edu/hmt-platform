@@ -3,6 +3,9 @@ import type { Condition, ListState } from '../../list/types';
 
 export type ClassFilters = Record<string, unknown>;
 
+/** Giá trị chip nhanh «Lệch lịch» (nhóm `off`): lớp có em đang lệch lịch (mig 784). */
+export const OFF_QUICK_VALUE = '1';
+
 const PRIVATE_TYPE_CODE = 'LR';
 /** Khoá nhóm lớp riêng chưa chọn Cơ bản/Nâng cao (app.class_group_counts, mig 775). */
 export const PRIVATE_NO_LEVEL_KEY = 'LR_CHUA_CAP';
@@ -25,6 +28,7 @@ export function buildClassFilters(state: ListState): ClassFilters {
   if (status.length > 0) filters.status = status;
   const operating = state.quick.operating ?? [];
   if (operating.length > 0) filters.operating = operating;
+  if ((state.quick.off ?? []).includes(OFF_QUICK_VALUE)) filters.schedule_off = true;
   for (const cond of state.conditions) {
     const values = valuesOf(cond);
     if (values.length === 0 || cond.op !== 'eq') continue;

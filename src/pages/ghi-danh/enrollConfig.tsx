@@ -8,6 +8,7 @@ import type { ListConfig } from '../../list/types';
 import type { LeadCatalogs } from '../lead/useCatalogs';
 import type { EnrollmentRow, LedgerRow } from './enrollTypes';
 import { FromLink } from '../../layout/FromLink';
+import { OFF_QUICK_VALUE } from './enrollFilters';
 
 export const ENROLL_SCREEN_CODE = 'GD-01';
 export const LEDGER_SCREEN_CODE = 'GD-04';
@@ -33,6 +34,8 @@ export function buildEnrollConfig(
   access: AccessView,
   /** Mở hộp Xếp lớp (GD-03) ngay trên dòng Chờ xếp lớp; chỉ truyền khi có quyền Ghi danh · Sửa. */
   onAssign?: (row: EnrollmentRow) => void,
+  /** Số ghi danh đang lệch lịch (chip «Lệch lịch» kèm số); chưa biết thì chip không có số. */
+  offCount?: number,
 ): ListConfig<EnrollmentRow> {
   const statusOptions = catalogs.filterOptions('ENROLLMENT_STATUS');
   return {
@@ -65,7 +68,12 @@ export function buildEnrollConfig(
         label: 'Lớp',
         // Nút «Xếp lớp» nằm trong cột Lớp, không thêm cột riêng: cột thứ chín bị ẩn mặc định (DEFAULT_MAX_COLUMNS).
         render: (r) =>
-          r.class_code ?? (
+          r.class_code ? (
+            <span className="inline-flex items-center gap-2 whitespace-nowrap">
+              {r.class_code}
+              {r.schedule_off && <Tag tone="warning">Lệch lịch</Tag>}
+            </span>
+          ) : (
             <span className="inline-flex items-center gap-2 whitespace-nowrap">
               <span className="text-fg-muted">chưa có lớp</span>
               {onAssign && r.status_code === 'CHO_XEP_LOP' && (
@@ -99,7 +107,19 @@ export function buildEnrollConfig(
         ),
       },
     ],
-    quickGroups: [{ key: 'status', label: 'Tình trạng', options: statusOptions }],
+    quickGroups: [
+      { key: 'status', label: 'Tình trạng', options: statusOptions },
+      {
+        key: 'off',
+        label: 'Lịch',
+        options: [
+          {
+            value: OFF_QUICK_VALUE,
+            label: offCount === undefined ? 'Lệch lịch' : `Lệch lịch ${offCount}`,
+          },
+        ],
+      },
+    ],
     filterFields: [
       { key: 'status', label: 'Tình trạng', type: 'multi', options: statusOptions },
       ...(access.seesAllBranches
