@@ -96,13 +96,14 @@ test('Sửa đơn bị từ chối: đổi số giờ, chọn điều khoản, l
   await expect(page.getByRole('button', { name: 'Hành động' })).toBeVisible();
   await expect(page.getByRole('button', { name: 'Trình lại' })).toBeDisabled();
   await expect(page.getByText('Lưu hoặc Huỷ rồi mới trình duyệt.')).toBeVisible();
-  // Q-50: bảng giữ đủ cột như khi xem (kể cả Lớp · ngày vào để trống chờ Đào tạo); chưa đổi gì thì chưa có dòng "Chưa tính lại".
+  // Q-50: bảng giữ đủ cột như khi xem (kể cả Lớp và Ngày vào lớp để trống chờ Đào tạo); chưa đổi gì thì chưa có dòng "Chưa tính lại".
   const grid = page.getByRole('table', { name: 'Dòng đơn đang sửa' });
   for (const name of [
     'Học sinh',
     'Sản phẩm',
     'Hình thức',
-    'Lớp · ngày vào',
+    'Lớp',
+    'Ngày vào lớp',
     'Số lượng',
     'Đơn giá',
     'Ưu đãi',
