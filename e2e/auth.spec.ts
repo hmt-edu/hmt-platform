@@ -294,12 +294,12 @@ test('Admin, Kế toán: không bắt hai bước (D41), vào CRM bằng mật k
   // Tự nguyện thêm thiết bị đầu tiên.
   await page.getByRole('button', { name: 'Thêm thiết bị' }).click();
   await enrollDevice(page);
-  await expect(page.getByText('Thiết bị 1')).toBeVisible();
+  await expect(page.getByText('Thiết bị 1', { exact: true })).toBeVisible();
   // Chỉ còn một thiết bị thì không gỡ được.
   await expect(page.getByRole('button', { name: 'Gỡ' })).toBeDisabled();
   await page.getByRole('button', { name: 'Thêm thiết bị' }).click();
   await enrollDevice(page);
-  await expect(page.getByText('Thiết bị 2')).toBeVisible();
+  await expect(page.getByText('Thiết bị 2', { exact: true })).toBeVisible();
   await expect(page.getByRole('button', { name: 'Thêm thiết bị' })).toBeDisabled();
   await expect(page.getByText('Đã đủ 2 thiết bị.')).toBeVisible();
   await expectAccessible(page);

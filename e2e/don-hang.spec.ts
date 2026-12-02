@@ -25,7 +25,7 @@ async function openOrders(page: Page, account: string, mark: string) {
   await expect(page.getByRole('heading', { level: 1, name: 'Đơn hàng' })).toBeVisible();
   await page.getByRole('searchbox').fill(mark);
   // Tìm kiếm chờ một nhịp rồi mới gọi máy chủ: đợi tới khi chỉ còn ba đơn của dự án.
-  await expect(page.getByText('1–3 / 3')).toBeVisible();
+  await expect(page.getByText('1–3 / 3', { exact: true })).toBeVisible();
 }
 
 function list(page: Page) {
@@ -100,7 +100,7 @@ test('Lọc nhanh Tình trạng; không có bộ lọc đã thu đủ, chưa thu
   await page.getByLabel('Đã trình', { exact: true }).check();
   if (isPhone(page)) await page.getByRole('button', { name: 'Áp dụng' }).click();
   else await page.keyboard.press('Escape');
-  await expect(page.getByText('1–1 / 1')).toBeVisible();
+  await expect(page.getByText('1–1 / 1', { exact: true })).toBeVisible();
   await expect(list(page).getByText(seeded.orders.dtrinh)).toBeVisible();
   await expect(list(page).getByText(seeded.orders.nhap)).toHaveCount(0);
 });

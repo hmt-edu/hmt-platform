@@ -204,7 +204,7 @@ test('Đặt lại hai bước: xoá thiết bị của người đó, vai trò 
     [email],
   );
   await openTarget(page);
-  await expect(page.getByText(/1 thiết bị/)).toBeVisible();
+  await expect(page.getByText(/(^|, )1 thiết bị$/)).toBeVisible();
   await openMenu(page);
   await menuItem(page, 'Đặt lại hai bước').click();
   const dialog = page.getByRole('alertdialog', { name: 'Đặt lại hai bước' });
@@ -221,7 +221,7 @@ test('Đặt lại hai bước: xoá thiết bị của người đó, vai trò 
     [email],
   );
   expect(log?.at).not.toBeNull();
-  await expect(page.getByText(/0 thiết bị/)).toBeVisible();
+  await expect(page.getByText(/(^|, )0 thiết bị$/)).toBeVisible();
 });
 
 test('Bản ghi của chính Admin: không có Thu hồi phiên, Đặt lại mật khẩu, Đặt lại hai bước (Đ50)', async ({

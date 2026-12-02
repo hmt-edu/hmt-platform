@@ -92,5 +92,8 @@ describe('percentChipText', () => {
     expect(percentChipText('Ưu đãi linh hoạt', 5)).toBe('Ưu đãi linh hoạt 5%');
     expect(percentChipText('Ưu đãi lộ trình 5%', 5)).toBe('Ưu đãi lộ trình 5%');
     expect(percentChipText('Giảm 10%', 2.5)).toBe('Giảm 10% 2,5%');
+    expect(percentChipText('Giảm tối đa 15%', 5)).toBe('Giảm tối đa 15% 5%');
+    expect(percentChipText('Giảm 12,5%', 2.5)).toBe('Giảm 12,5% 2,5%');
+    expect(percentChipText('Đăng ký sớm 5% (đợt 1)', 5)).toBe('Đăng ký sớm 5% (đợt 1)');
   });
 });

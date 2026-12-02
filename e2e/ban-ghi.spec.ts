@@ -12,15 +12,15 @@ test.beforeEach(async ({ page }) => {
 test.describe('K3 Chi tiết', () => {
   test.beforeEach(async ({ page }) => {
     await page.goto('/dev/chi-tiet');
-    await expect(page.getByRole('button', { name: 'Sửa' })).toBeVisible();
+    await expect(page.getByRole('button', { name: 'Sửa', exact: true })).toBeVisible();
   });
 
   test('xem → Sửa → Huỷ; trang đạt kiểm truy cập', async ({ page }) => {
     await expectAccessible(page);
-    await page.getByRole('button', { name: 'Sửa' }).click();
-    await expect(page.getByRole('button', { name: 'Lưu' })).toBeVisible();
+    await page.getByRole('button', { name: 'Sửa', exact: true }).click();
+    await expect(page.getByRole('button', { name: 'Lưu', exact: true })).toBeVisible();
     await page.getByRole('button', { name: 'Huỷ', exact: true }).click();
-    await expect(page.getByRole('button', { name: 'Sửa' })).toBeVisible();
+    await expect(page.getByRole('button', { name: 'Sửa', exact: true })).toBeVisible();
   });
 
   test('Tạo mở thẳng khuôn trống; thiếu trường bắt buộc thì Lưu báo lỗi tại chỗ', async ({
@@ -28,7 +28,7 @@ test.describe('K3 Chi tiết', () => {
   }) => {
     await page.getByRole('button', { name: 'Tạo', exact: true }).click();
     await expect(page.getByRole('heading', { name: 'Cơ hội mới' })).toBeVisible();
-    await page.getByRole('button', { name: 'Lưu' }).click();
+    await page.getByRole('button', { name: 'Lưu', exact: true }).click();
     await expect(page.getByText(/bắt buộc|chưa/i).first()).toBeVisible();
   });
 
@@ -38,14 +38,14 @@ test.describe('K3 Chi tiết', () => {
     await page.getByRole('button', { name: 'Tạo', exact: true }).click();
     await page.getByLabel('Họ tên').fill('Nguyễn Văn A');
     await page.getByLabel('Số điện thoại').fill('0912345678');
-    await page.getByRole('button', { name: 'Lưu' }).click();
+    await page.getByRole('button', { name: 'Lưu', exact: true }).click();
     const dialog = page.getByRole('dialog');
     await expect(dialog.getByText('Số điện thoại này đã có hồ sơ').first()).toBeVisible();
     await expect(dialog.getByRole('button', { name: 'Vẫn tạo mới' })).toBeVisible();
     await expect(dialog.getByRole('button', { name: 'Gắn vào hồ sơ có sẵn' })).toBeVisible();
     await dialog.getByRole('button', { name: 'Đóng' }).click();
     await expect(dialog).toHaveCount(0);
-    await expect(page.getByRole('button', { name: 'Lưu' })).toBeVisible();
+    await expect(page.getByRole('button', { name: 'Lưu', exact: true })).toBeVisible();
   });
 
   test('smart button nhiều bản ghi mở danh sách lọc theo cha, có chip và đường dẫn', async ({
@@ -103,10 +103,10 @@ test.describe('K3 Chi tiết', () => {
   test('thiếu tên/năm sinh học sinh: bấm L5, L7 hay L8 đều hiện hộp chặn (R-CRM-03)', async ({
     page,
   }) => {
-    await page.getByRole('button', { name: 'Sửa' }).click();
+    await page.getByRole('button', { name: 'Sửa', exact: true }).click();
     await page.getByLabel('Tên học sinh').fill('');
-    await page.getByRole('button', { name: 'Lưu' }).click();
-    await expect(page.getByRole('button', { name: 'Sửa' })).toBeVisible();
+    await page.getByRole('button', { name: 'Lưu', exact: true }).click();
+    await expect(page.getByRole('button', { name: 'Sửa', exact: true })).toBeVisible();
     for (const code of ['L5', 'L7', 'L8']) {
       await page.getByRole('button', { name: new RegExp(`^${code} `) }).click();
       const dialog = page.getByRole('dialog').or(page.getByRole('alertdialog'));

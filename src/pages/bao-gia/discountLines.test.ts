@@ -22,6 +22,18 @@ describe('Bản in: cột «Ưu đãi» ghi từng chính sách', () => {
       }),
     ).toEqual(['Ưu đãi linh hoạt 5%', 'Ưu đãi lộ trình 5%', 'Tặng giờ · tặng 2,5 giờ']);
   });
+  it('tên chính sách đã ghi sẵn mức thì không lặp «5% 5%»', () => {
+    expect(
+      discountLines({
+        ...base,
+        discount_percent: 10,
+        discounts: [
+          { policy_name: 'Ưu đãi lộ trình 5%', kind: 'PERCENT', applied_value: 5 },
+          { policy_name: 'Quà tặng theo mức', kind: 'PERCENT', applied_value: 50 },
+        ],
+      }),
+    ).toEqual(['Ưu đãi lộ trình 5%', 'Quà tặng theo mức 50%']);
+  });
   it('dòng quà ghi tên chính sách quà', () => {
     expect(
       discountLines({ ...base, line_kind: 'GIFT', gift_policy_name: 'Quà khai giảng' }),
