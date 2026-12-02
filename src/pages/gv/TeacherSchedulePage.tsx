@@ -34,7 +34,16 @@ import { addDays, formatDayHeading, sessionTitle, type MySessionsResult } from '
 import { ScheduleKanban } from './ScheduleKanban';
 import { CHON_NHOM } from './chonNhom';
 import { ScheduleList } from './ScheduleList';
-import { LIST_SCOPES, listScopeOf } from './scheduleListLogic';
+import { SaveFilterForm } from '../../list/Favorites';
+import { Dialog } from '../../ui/Overlays';
+import { SCHEDULE_SCREEN_CODE } from './scheduleListFilters';
+import {
+  initialScheduleState,
+  LIST_SCOPES,
+  listScopeOf,
+  scopeOfState,
+  withScope,
+} from './scheduleListLogic';
 import { ScheduleLegend, SessionList, TimeGrid } from './ScheduleViews';
 import { GvForbidden } from './GvForbidden';
 import type { ClassOverview } from './classOverviewLogic';
@@ -67,7 +76,12 @@ export function TeacherSchedulePage() {
   const [chosenMode, setMode] = useState<Mode>(() =>
     params.get('kieu') === 'ds' || classId ? 'ds' : 'lich',
   );
-  const [scope, setScope] = useState(() => listScopeOf(params.get('goc')));
+  // Trạng thái danh sách buổi do trang giữ để «Lưu góc nhìn» lưu cùng bộ lọc; góc nhìn nằm trong state.quick (bộ lọc yêu thích GV-203).
+  const [listState, setListState] = useState(() =>
+    initialScheduleState(listScopeOf(params.get('goc'))),
+  );
+  const scope = scopeOfState(listState);
+  const [saving, setSaving] = useState(false);
   const [chosen, setCalendar] = useState<CalendarView | null>(null);
   const [month, setMonth] = useState(() => monthStartOf(todayKey));
   const narrow = useMedia(NARROW_TABLE);
@@ -225,14 +239,25 @@ export function TeacherSchedulePage() {
               className={CHON_NHOM}
               aria-pressed={mode === 'ds' && scope === item.value}
               onClick={() => {
-                setScope(item.value);
+                setListState(withScope(listState, item.value));
                 setMode('ds');
               }}
             >
               {item.label}
             </Button>
           ))}
+          <Button icon="star" onClick={() => setSaving(true)}>
+            Lưu góc nhìn
+          </Button>
         </div>
+        <Dialog open={saving} onOpenChange={setSaving} title="Lưu góc nhìn">
+          <SaveFilterForm
+            screenCode={SCHEDULE_SCREEN_CODE}
+            state={listState}
+            summary={`Góc nhìn «${LIST_SCOPES.find((x) => x.value === scope)?.label ?? ''}»${listState.search.trim() ? ` · tìm «${listState.search.trim()}»` : ''}`}
+            onDone={() => setSaving(false)}
+          />
+        </Dialog>
         {!monthly && narrow ? (
           // Khung GV2-03_dt_lich_tuan: một hàng «Hôm nay», khoảng ngày ở giữa, hai mũi tên.
           <div className="flex w-full items-center gap-2 *:min-h-target">
@@ -392,6 +417,8 @@ export function TeacherSchedulePage() {
           todayKey={todayKey}
           narrow={narrow}
           scope={scope}
+          state={listState}
+          onStateChange={setListState}
           classId={classId}
         />
       </div>
