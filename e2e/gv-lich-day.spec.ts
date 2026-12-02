@@ -121,6 +121,8 @@ test('GV2-03: máy tính chuyển Lịch, Danh sách, Kanban; Kanban chia cột 
   await expect(
     page.getByRole('group', { name: 'Góc nhìn' }).getByRole('button', { name: 'Tuần này' }),
   ).toHaveAttribute('aria-pressed', 'true');
+  await openMore(page.getByRole('region', { name: 'Đã chốt' }));
+  await openMore(page.getByRole('region', { name: 'Nháp' }));
   await expect(
     page.getByRole('region', { name: 'Đã chốt' }).locator(link(seed.chot)),
   ).toBeVisible();
