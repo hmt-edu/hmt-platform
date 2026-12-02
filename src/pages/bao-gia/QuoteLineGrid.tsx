@@ -1,7 +1,7 @@
 // Lưới sửa dòng báo giá Nháp (khuôn K06c, dùng đầu tiên cho BH-02). Mỗi dòng hai tầng: tầng 1 Học sinh, Gói, Hình thức, Số lượng (kèm đơn
 // vị; cột Giờ tặng đã bỏ 01/12, giờ tặng của chính sách tặng giờ nhập trong chip); tầng 2 chính sách chiết khấu bên trái, Đơn giá, Giảm, Thành tiền bên phải trên nền xám (chỉ đọc, do hệ thống trả).
 // Giao diện KHÔNG tính tiền, giờ hay chiết khấu: số trên màn là số máy chủ đã trả.
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router';
 import { formatMoney, formatNumber } from '../../lib/format';
 import { Button, IconButton } from '../../ui/Button';
@@ -99,13 +99,22 @@ export function QuoteLineGrid({
   // R-TIEN-35: dòng mới mặc định em đầu của cơ hội (đổi được); cơ hội chưa có em thì để trống.
   const firstStudentId = students[0]?.id ?? '';
   const locked = disabled || studentsLoading;
-  // Dòng thêm lúc em chưa tải xong có ô học sinh trống: tải xong thì điền em đầu (R-TIEN-35), không đè dòng đã chọn em.
+  // Chỉ các dòng do «Thêm dòng» thêm lúc em chưa tải xong (ô học sinh trống) được điền em đầu khi tải xong (R-TIEN-35). Dòng có sẵn từ bản ghi
+  // (kể cả dòng báo giá chưa gắn em) KHÔNG bị đụng; dòng đã chọn em cũng không bị đè.
+  const addedWhileLoading = useRef<Set<string>>(new Set());
   useEffect(() => {
-    if (firstStudentId !== '' && rows.some((r) => r.studentId === '')) {
-      onChange(rows.map((r) => (r.studentId === '' ? { ...r, studentId: firstStudentId } : r)));
+    if (firstStudentId === '' || addedWhileLoading.current.size === 0) return;
+    const keys = addedWhileLoading.current;
+    addedWhileLoading.current = new Set();
+    if (rows.some((r) => keys.has(r.key) && r.studentId === '')) {
+      onChange(
+        rows.map((r) =>
+          keys.has(r.key) && r.studentId === '' ? { ...r, studentId: firstStudentId } : r,
+        ),
+      );
     }
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- chỉ chạy khi em đầu có mặt hoặc số dòng đổi
-  }, [firstStudentId, rows.length]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- chỉ chạy khi em đầu có mặt
+  }, [firstStudentId]);
   const policyById = new Map(policies.map((p) => [p.id, p]));
   const modeName = (code: string) => catalogs.name('STUDY_MODE', code) ?? code;
   const update = (key: string, patch: Partial<EditRow>) =>
@@ -605,9 +614,14 @@ export function QuoteLineGrid({
         <Button
           icon="plus"
           disabled={disabled}
-          onClick={() =>
-            onChange(insertPackageRow(rows, { ...blankRow(), studentId: firstStudentId }))
-          }
+          onClick={() => {
+            const next = insertPackageRow(rows, { ...blankRow(), studentId: firstStudentId });
+            if (studentsLoading) {
+              const had = new Set(rows.map((r) => r.key));
+              for (const r of next) if (!had.has(r.key)) addedWhileLoading.current.add(r.key);
+            }
+            onChange(next);
+          }}
         >
           Thêm dòng
         </Button>
