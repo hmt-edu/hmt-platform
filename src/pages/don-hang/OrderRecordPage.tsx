@@ -29,6 +29,7 @@ import { useToast } from '../../ui/toastContext';
 import { NARROW_TABLE, useMedia } from '../../ui/useMedia';
 import { quantityText } from '../bao-gia/quoteRecord';
 import { percentText } from '../bao-gia/quotePreview';
+import { percentChipText } from '../bao-gia/quoteRecord';
 import { formatPhone } from '../lead/leadFormat';
 import { useLeadCatalogs } from '../lead/useCatalogs';
 import {
@@ -57,14 +58,13 @@ import { OrderEditLines } from './OrderEditLines';
 import { PayLaterDialog } from './PayLaterDialog';
 import { useOrderPayLater } from './usePayLater';
 import { UseBalanceDialog } from './UseBalanceDialog';
-import { ProductSearch } from '../bao-gia/ProductSearch';
-import { useOpportunityStudents } from '../bao-gia/useQuoteData';
+import { QuoteLineEditor } from '../bao-gia/QuoteLineEditor';
+import { flexibleLimitIssues, type EditRow, type RowIssue } from '../bao-gia/quoteEdit';
 import { orderEventEntries, reasonLine } from './orderEventEntries';
 import {
-  type AddedLine,
   type LineDraft,
   type OrderDraft,
-  addedError,
+  addedRowsError,
   flexibleLimitError,
   allRemoved,
   buildEdits,
@@ -168,7 +168,7 @@ function OrderView({ record }: { record: OrderRecord }) {
   const lineClassQuery = useOrderLineClasses(record.id);
   const [classTarget, setClassTarget] = useState<ChooseClassTarget | null>(null);
   // Hộp đang mở cho dòng mới thêm (chưa có số dòng): giữ khoá của dòng; null là dòng đã có.
-  const [addedClassKey, setAddedClassKey] = useState<string | null>(null);
+  const [addedIssues, setAddedIssues] = useState<RowIssue[]>([]);
   // Khung BH-08: lớp chọn trong lúc Sửa đơn chỉ nằm ở bản đang sửa (null = bỏ chọn lớp), lưu khi bấm Lưu đơn; huỷ Sửa thì bỏ.
   const [pendingClasses, setPendingClasses] = useState<Record<number, PendingClass>>({});
   const lineClasses = mergeLineClasses(lineClassQuery.data ?? [], pendingClasses);
@@ -310,11 +310,6 @@ function OrderView({ record }: { record: OrderRecord }) {
 
   // Đơn Nháp sửa được khi người xem có quyền Sửa (can_submit cùng điều kiện quyền, trạng thái, công tắc), cả trên điện thoại (B-27-09).
   const canEdit = record.status_code === 'NHAP' && record.can_submit;
-  // Em của cơ hội để chọn cho dòng mới thêm khi sửa (Q-67); đơn không sinh từ cơ hội thì không thêm dòng được.
-  const students = useOpportunityStudents(
-    record.opportunity_id ?? '',
-    editing && record.opportunity_id !== null,
-  );
   const fixedPolicyIds = new Set(
     (editOptions.data?.policies ?? []).filter((p) => p.fixed_value).map((p) => p.id),
   );
@@ -355,46 +350,8 @@ function OrderView({ record }: { record: OrderRecord }) {
         ? { ...prev, lines: { ...prev.lines, [lineNo]: { ...prev.lines[lineNo]!, ...patch } } }
         : prev,
     );
-  const patchAdded = (key: string, patch: Partial<AddedLine>) =>
-    setDraft((prev) =>
-      prev
-        ? { ...prev, added: prev.added.map((a) => (a.key === key ? { ...a, ...patch } : a)) }
-        : prev,
-    );
-  const removeAdded = (key: string) =>
-    setDraft((prev) => (prev ? { ...prev, added: prev.added.filter((a) => a.key !== key) } : prev));
-  function addPackage(pkg: {
-    id: string;
-    code: string;
-    name: string;
-    package_type_code: string;
-    prices: Record<string, number>;
-  }) {
-    const modes = Object.keys(pkg.prices);
-    const only = students.data?.length === 1 ? (students.data[0]?.id ?? '') : '';
-    setDraft((prev) =>
-      prev
-        ? {
-            ...prev,
-            added: [
-              ...prev.added,
-              {
-                key: `new-${Date.now()}-${prev.added.length}`,
-                studentId: only,
-                packageId: pkg.id,
-                packageCode: pkg.code,
-                packageName: pkg.name,
-                packageTypeCode: pkg.package_type_code,
-                discounts: [],
-                mode: modes[0] ?? '',
-                modes,
-                quantity: null,
-              },
-            ],
-          }
-        : prev,
-    );
-  }
+  const setAddedRows = (rows: EditRow[]) =>
+    setDraft((prev) => (prev ? { ...prev, added: rows } : prev));
   // Vượt hạn mức Ưu đãi linh hoạt: nút Lưu mờ (Q-151), chữ đỏ ở chip của dòng.
   const limitBlocked =
     draft !== null &&
@@ -402,13 +359,11 @@ function OrderView({ record }: { record: OrderRecord }) {
       (l) =>
         !l.removed && flexibleLimitError(l.discounts, editOptions.data?.policies ?? []) !== null,
     ) ||
-      draft.added.some(
-        (a) => flexibleLimitError(a.discounts, editOptions.data?.policies ?? []) !== null,
-      ));
+      flexibleLimitIssues(draft.added, editOptions.data?.policies ?? []).length > 0);
   const draftInvalid =
     draft !== null &&
     (Object.values(draft.lines).some((l) => lineError(l) !== null) ||
-      draft.added.some((a) => addedError(a) !== null) ||
+      addedRowsError(draft.added) !== null ||
       limitBlocked ||
       depositInvalid ||
       allRemoved(draft));
@@ -613,7 +568,7 @@ function OrderView({ record }: { record: OrderRecord }) {
                 d.kind === 'GIFT_HOURS'
                   ? // Khung BH05_nhap_xem: chip giờ tặng ghi số giờ và % quy ra (máy chủ trả gift_percent): "Tên (2 giờ) 8,3%".
                     `${d.policy_name} (${percentText(d.applied_value)} giờ) ${percentText(roundOne(l.gift_percent))}%`
-                  : `${d.policy_name} ${percentText(d.applied_value)}%`,
+                  : percentChipText(d.policy_name, d.applied_value),
               );
         return chips.length === 0 ? (
           '—'
@@ -684,36 +639,8 @@ function OrderView({ record }: { record: OrderRecord }) {
             branchId={record.branch_id}
             today={todayKey}
             stale={dirty}
-            students={students.data ?? []}
-            addControl={
-              record.opportunity_id && (
-                <ProductSearch
-                  opportunityId={record.opportunity_id}
-                  onPick={addPackage}
-                  trigger={<Button icon="plus">Thêm dòng</Button>}
-                />
-              )
-            }
-            onChangeAdded={patchAdded}
-            onRemoveAdded={removeAdded}
             lineClasses={lineClasses}
-            onPickAddedClass={(a) => {
-              setAddedClassKey(a.key);
-              setClassTarget({
-                orderId: record.id,
-                lineNo: 0,
-                packageId: a.packageId,
-                packageName: a.packageName,
-                studentName: students.data?.find((x) => x.id === a.studentId)?.full_name ?? null,
-                branchId: record.branch_id,
-                deliveryModeCode: a.mode,
-                current: a.lineClass
-                  ? { classId: a.lineClass.classId, date: a.lineClass.date }
-                  : null,
-              });
-            }}
             onPickClass={(l) => {
-              setAddedClassKey(null);
               setClassTarget({
                 orderId: record.id,
                 lineNo: l.line_no,
@@ -731,6 +658,29 @@ function OrderView({ record }: { record: OrderRecord }) {
               });
             }}
           />
+          {record.opportunity_id && (
+            <section className="flex min-w-0 flex-col gap-1">
+              <h3 className="text-caption font-semibold tracking-wide text-fg-muted uppercase">
+                Dòng thêm mới
+              </h3>
+              <QuoteLineEditor
+                opportunityId={record.opportunity_id}
+                rows={draft.added}
+                onRowsChange={setAddedRows}
+                issues={addedIssues}
+                onIssuesChange={setAddedIssues}
+                saveError={null}
+                saving={saving}
+                layout="tao"
+                totalLabel="Tổng cộng dòng thêm mới"
+                allowGift={false}
+              />
+              <p className="text-caption text-fg-muted">
+                Chưa thấy học sinh? Thêm học sinh ở cơ hội. Lớp và ngày vào lớp chọn ở dòng sau khi
+                Lưu.
+              </p>
+            </section>
+          )}
           {capNote}
         </>
       )}
@@ -1236,14 +1186,6 @@ function OrderView({ record }: { record: OrderRecord }) {
         target={classTarget}
         onClose={() => setClassTarget(null)}
         onPicked={(lineNo, pick, chosen) => {
-          if (addedClassKey !== null) {
-            patchAdded(addedClassKey, {
-              lineClass: pick.classId
-                ? { classId: pick.classId, classCode: chosen?.code ?? '', date: pick.date }
-                : undefined,
-            });
-            return;
-          }
           setPendingClasses((cur) => ({
             ...cur,
             [lineNo]: {

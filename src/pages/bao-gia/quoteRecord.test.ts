@@ -1,5 +1,11 @@
 import { describe, expect, it } from 'vitest';
-import { discountText, quantityText, statusSteps, giftValueText } from './quoteRecord';
+import {
+  discountText,
+  percentChipText,
+  quantityText,
+  statusSteps,
+  giftValueText,
+} from './quoteRecord';
 import type { QuotationLine } from './quoteTypes';
 
 const line = (over: Partial<QuotationLine>): QuotationLine => ({
@@ -78,5 +84,13 @@ describe('giftValueText', () => {
   it('dòng thường, dòng quà cũ chưa chụp giá thì rỗng', () => {
     expect(giftValueText({ line_kind: 'ENROL', list_unit_price: 190000, quantity: 10 })).toBe('');
     expect(giftValueText({ line_kind: 'GIFT', list_unit_price: null, quantity: 1 })).toBe('');
+  });
+});
+
+describe('percentChipText', () => {
+  it('tên chưa có mức thì nối mức; đã có đúng mức thì không lặp', () => {
+    expect(percentChipText('Ưu đãi linh hoạt', 5)).toBe('Ưu đãi linh hoạt 5%');
+    expect(percentChipText('Ưu đãi lộ trình 5%', 5)).toBe('Ưu đãi lộ trình 5%');
+    expect(percentChipText('Giảm 10%', 2.5)).toBe('Giảm 10% 2,5%');
   });
 });
