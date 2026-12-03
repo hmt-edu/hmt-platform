@@ -7,7 +7,7 @@ import { Button } from '../../ui/Button';
 import { cn } from '../../ui/cn';
 import { Tag } from '../../ui/Data';
 import { Alert, Spinner } from '../../ui/Feedback';
-import { ProgressChips } from './ScheduleList';
+import { ProgressChips, type RowFilter } from './ScheduleList';
 import { CHON_NHOM } from './chonNhom';
 import { withClassNames } from './classesLogic';
 import { EDGE } from './scheduleEdge';
@@ -33,6 +33,7 @@ export function ScheduleKanban({
   weekStart,
   todayKey,
   classId = null,
+  filterRows,
 }: {
   /** Góc nhìn CHUNG của trang (hàng «Góc nhìn» dưới thanh công cụ): Kanban không còn bộ chip góc nhìn riêng, số đếm khớp Danh sách. */
   scope: ListScope;
@@ -41,6 +42,8 @@ export function ScheduleKanban({
   todayKey: string;
   /** Lọc theo một lớp (?lop=). */
   classId?: string | null;
+  /** Lọc theo ô tìm và Filters của thanh K03 (trang truyền xuống). */
+  filterRows?: RowFilter;
 }) {
   const [showCancelled, setShowCancelled] = useState(false);
   const [labels, setLabels] = useState<string[]>([]);
@@ -48,7 +51,10 @@ export function ScheduleKanban({
   const [openColumns, setOpenColumns] = useState<string[]>([]);
   const other = useScopeSessions(scope, todayKey, { weekStart }, classId);
   const classes = useMyClassList();
-  const data = other.data && { ...other.data, rows: withClassNames(other.data.rows, classes) };
+  const named = other.data && { ...other.data, rows: withClassNames(other.data.rows, classes) };
+  // Cảnh báo «Chỉ hiện n/total» so với số buổi máy chủ trả (chưa lọc).
+  const loadedCount = named?.rows.length ?? 0;
+  const data = named && { ...named, rows: filterRows ? filterRows(named.rows) : named.rows };
   const columns = data ? kanbanColumns(withLabels(data.rows, labels)) : [];
   const [legendOpen, setLegendOpen] = useState(false);
   const legendId = useId();
@@ -110,9 +116,9 @@ export function ScheduleKanban({
       )}
       {data && (
         <>
-          {data.total > data.rows.length && (
+          {data.total > loadedCount && (
             <Alert tone="warning">
-              Chỉ hiện {data.rows.length}/{data.total} buổi.
+              Chỉ hiện {loadedCount}/{data.total} buổi.
             </Alert>
           )}
           <div

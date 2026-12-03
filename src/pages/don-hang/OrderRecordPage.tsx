@@ -4,7 +4,7 @@
 // các PR sau. Giao diện KHÔNG tính tiền (R-TIEN-13): mọi con số do get_order trả. Đọc không bị chặn khi tắt Bán hàng (Đ181); Trình, Huỷ cần
 // Bán hàng đang bật (Đ173), máy chủ kiểm lại. Điện thoại: sửa và trình Nháp được (B-27-09), ẩn Huỷ (Đ248).
 import { useState } from 'react';
-import { Link, useNavigate, useParams } from 'react-router';
+import { Link, Navigate, useNavigate, useParams } from 'react-router';
 import type { FieldFormat } from '../../features/chatter/entries';
 import { RecordChatter } from '../../features/chatter/RecordChatter';
 import { useNavigateFrom } from '../../layout/crumbTrail';
@@ -50,8 +50,10 @@ import {
   editOrder,
   setOrderDeposit,
   submitOrder,
+  isOrderId,
   useOrder,
   useOrderEditOptions,
+  useOrderIdByCode,
   useRefreshOrder,
 } from './useOrderData';
 import { OrderEditLines } from './OrderEditLines';
@@ -116,6 +118,11 @@ const STATUS_TONE: Record<string, TagTone> = {
 export function OrderRecordPage() {
   const { id } = useParams<{ id: string }>();
   const query = useOrder(id);
+  // Gõ mã đơn (DH-…) trên địa chỉ: tra mã thành id rồi chuyển sang địa chỉ chuẩn; không thấy thì rơi xuống «Không tìm thấy đơn hàng».
+  const byCode = id !== undefined && !isOrderId(id);
+  const resolved = useOrderIdByCode(id);
+  if (byCode && resolved.isPending) return <Spinner label="Đang tìm đơn hàng…" />;
+  if (byCode && resolved.data) return <Navigate to={`/crm/don-hang/${resolved.data}`} replace />;
   if (query.isPending) return <Spinner label="Đang tải đơn hàng…" />;
   if (query.isError) {
     const error = query.error;

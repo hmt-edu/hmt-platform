@@ -33,6 +33,9 @@ import { useScopeSessions } from './useScopeSessions';
 /** Số thẻ hiện trước khi bấm «Xem thêm» (khung GV2-03_dt_danh_sach_trang_thai). */
 const PHONE_FIRST = 5; // allow-number: số thẻ theo khung thiết kế
 
+/** Lọc các buổi theo ô tìm và Filters đang chọn ở thanh K03. */
+export type RowFilter = (rows: MySession[]) => MySession[];
+
 const dayMonth = (key: string) => `${key.slice(8, 10)}/${key.slice(5, 7)}`; // allow-number: cắt chuỗi yyyy-mm-dd
 
 const COLUMNS: ColumnDef<MySession>[] = [
@@ -192,8 +195,9 @@ export function ScheduleList({
   frame?: {
     view: ViewMode;
     onViewChange: (view: ViewMode) => void;
-    calendar: ReactNode;
-    kanban: ReactNode;
+    /** Lịch và Kanban tự tải dữ liệu: nhận hàm lọc theo thanh K03 (ô tìm, Filters) để áp lên các buổi của mình. */
+    calendar: (filterRows: RowFilter) => ReactNode;
+    kanban: (filterRows: RowFilter) => ReactNode;
   };
   /** Lọc theo một lớp (?lop=); `week` trang đã tải cũng đã lọc. */
   classId?: string | null;
@@ -218,7 +222,8 @@ export function ScheduleList({
     ? { ...baseConfig, views: ['list', 'kanban', 'calendar' as const] satisfies ViewMode[] }
     : baseConfig;
   const view: ViewMode = frame?.view ?? 'list';
-  const rows = applyFilters(loaded, state, config, scheduleSearchText);
+  const filterRows: RowFilter = (all) => applyFilters(all, state, config, scheduleSearchText);
+  const rows = filterRows(loaded);
   const filtered = rows.length !== loaded.length;
   const current = activeStatus(rows, status);
   const shown = narrow ? rows.filter((s) => inStatusChip(s.status_code, current)) : rows;
@@ -229,7 +234,6 @@ export function ScheduleList({
     <div className="flex flex-col gap-3">
       <ListScreen<MySession>
         hideTitle
-        plainToolbar={frame !== undefined}
         applyLabel={(draft) => {
           // Khung GV2-03_dt_loc: «Áp dụng (n buổi)», đếm trên các buổi đã tải theo bản lọc đang chọn.
           const matched = applyFilters(
@@ -245,8 +249,8 @@ export function ScheduleList({
         onStateChange={onStateChange}
         view={view}
         onViewChange={frame?.onViewChange ?? (() => undefined)}
-        kanban={frame?.kanban}
-        calendar={frame?.calendar}
+        kanban={frame?.kanban(filterRows)}
+        calendar={frame?.calendar(filterRows)}
         rows={rows}
         rowKey={(s) => s.session_id}
         rowLabel={(s) => `${dayMonth(s.session_date)} ${s.class_code}`}

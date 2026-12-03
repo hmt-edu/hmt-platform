@@ -140,7 +140,7 @@ export function ReviewGrid({
                   key={c.criterion_id}
                   scope="col"
                   title={c.name}
-                  className={cn(HEAD, 'min-w-20 max-w-28 truncate')}
+                  className={cn(HEAD, 'min-w-24 max-w-32 whitespace-normal break-words')}
                 >
                   {c.name}
                 </th>

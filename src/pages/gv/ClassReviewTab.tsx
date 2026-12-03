@@ -149,7 +149,7 @@ export function ClassReviewTab({
           />
         ) : (
           <Table<StudentRow>
-            caption="Điểm nhận xét theo học sinh"
+            caption="Điểm TB nhận xét theo học sinh"
             columns={columns}
             rows={rows}
             rowKey={(s) => s.student_id}
