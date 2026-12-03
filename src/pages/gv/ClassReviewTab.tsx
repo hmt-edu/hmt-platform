@@ -116,7 +116,7 @@ export function ClassReviewTab({
           Học sinh
         </h2>
         <Table<StudentRow>
-          caption="Điểm nhận xét theo học sinh"
+          caption="Điểm TB nhận xét theo học sinh"
           columns={columns}
           rows={studentRows(stats.data?.rows ?? [], students)}
           rowKey={(s) => s.student_id}

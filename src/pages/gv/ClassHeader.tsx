@@ -104,7 +104,7 @@ export function ClassHeader({
           <button type="button" className={TILE} onClick={() => onOpenTab('nhan-xet')}>
             <TileText
               value={pointText(whole?.review_avg ?? null)}
-              label="Nhận xét · Điểm nhận xét TB"
+              label="Nhận xét · Điểm TB nhận xét"
             />
           </button>
         </li>

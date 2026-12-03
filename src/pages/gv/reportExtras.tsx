@@ -67,7 +67,7 @@ export function ClassesOverview({
       />
       <OverviewTile label="Làm BTVN trung bình" value={pctText(overview.homework_rate)} />
       <OverviewTile
-        label="Điểm nhận xét TB"
+        label="Điểm TB nhận xét"
         value={scoreText(overview.review_avg)}
         note="Mức 1 đến 5"
       />
@@ -145,7 +145,7 @@ export function TopImprovers({ rows }: { rows: ReportExtras['top_improvers'] }) 
               <span className="block text-caption text-fg-muted">{s.class_code}</span>
             </span>
             <span className="flex items-center gap-3">
-              <span className="tabular">Điểm nhận xét TB {scoreText(s.review_avg)}</span>
+              <span className="tabular">Điểm TB nhận xét {scoreText(s.review_avg)}</span>
               <Tag tone="success">{trendTag('TANG', s.diff)?.label}</Tag>
             </span>
           </li>
