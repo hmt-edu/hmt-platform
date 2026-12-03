@@ -65,6 +65,8 @@ export function useRefreshOrders() {
 /** Địa chỉ /crm/don-hang/<id> phải là mã định danh (uuid); gõ mã đơn (DH-…) thì báo không tìm thấy thay vì để máy chủ trả 400. */
 const ORDER_ID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
+const ORDER_CODE_LOOKUP_LIMIT = 5; // allow-number: chỉ cần vài dòng đầu để tìm mã trùng hoàn toàn
+
 export const isOrderId = (id: string): boolean => ORDER_ID_PATTERN.test(id);
 
 /** Một đơn (BH-05). Quyền và phạm vi cơ sở kiểm trong get_order; đọc không bị chặn khi tắt Bán hàng (Đ181). */
@@ -83,6 +85,29 @@ export function useOrder(id: string | undefined) {
           ),
         );
       return rpc<OrderRecord>(supabase, 'get_order', { p_id: id });
+    },
+  });
+}
+
+/**
+ * Địa chỉ /crm/don-hang/<mã DH-…>: tra mã thành id bằng list_orders (ô tìm q khớp mã đơn, theo quyền và phạm vi cơ sở như danh sách), lấy dòng
+ * có mã trùng hoàn toàn (không phân biệt hoa thường). Không thấy thì data là null (trang báo «Không tìm thấy đơn hàng»).
+ */
+export function useOrderIdByCode(code: string | undefined) {
+  const supabase = useDb();
+  const wanted = code !== undefined && !isOrderId(code) ? code.trim() : '';
+  return useQuery({
+    queryKey: ['order-id-by-code', wanted],
+    enabled: wanted !== '',
+    retry: false,
+    queryFn: async (): Promise<string | null> => {
+      const page = await rpc<OrderPage>(supabase, 'list_orders', {
+        p_filters: { q: wanted },
+        p_sort: 'created_desc',
+        p_limit: ORDER_CODE_LOOKUP_LIMIT,
+        p_offset: 0,
+      });
+      return page.rows.find((r) => r.code.toLowerCase() === wanted.toLowerCase())?.id ?? null;
     },
   });
 }
