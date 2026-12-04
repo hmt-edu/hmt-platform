@@ -9,6 +9,8 @@ import { scheduleOfClass } from '../../nav/teacherNav';
 import { Button, ButtonLink } from '../../ui/Button';
 import { Table, Tag, type Column } from '../../ui/Data';
 import { Alert, Spinner } from '../../ui/Feedback';
+import { Icon } from '../../ui/icons';
+import { NARROW_TABLE, useMedia } from '../../ui/useMedia';
 import { splitSessions } from './classOverviewLogic';
 import { sessionCrumbDay as dayText } from './scheduleLogic';
 import { classSessionRange, sessionTitle } from './classSessionsLogic';
@@ -19,7 +21,7 @@ import { hhmm, type MySession, type MySessionsResult } from './todayLogic';
 const SHOWN = 3;
 const PAGE_SIZE = 100; // allow-number: trần phân trang của app.teacher_my_sessions
 
-/** Bảng «Ngày | Giờ | Buổi | Nhãn» (khung GV2-05_chi_tiet_lop, A4); điện thoại tự thành thẻ. */
+/** Máy tính: bảng «Ngày | Giờ | Buổi | Nhãn» (khung GV2-05_chi_tiet_lop, A4). Điện thoại: mỗi buổi một dòng bấm được cả dòng (ảnh GV2-05_dt_chi_tiet_lop). */
 function Rows({
   name,
   sessions,
@@ -31,6 +33,43 @@ function Rows({
 }) {
   // Mở buổi từ lớp: đường dẫn nối tiếp «Lớp học › <tên lớp> › …» (G3).
   const from = useFromState();
+  const narrow = useMedia(NARROW_TABLE);
+  const tags = (s: MySession) =>
+    labelled && s.labels?.length ? (
+      <span className="flex flex-wrap gap-1">
+        {s.labels.map((l) => (
+          <Tag key={l.code} tone={l.tone} icon={labelIcon(l)}>
+            {l.text}
+          </Tag>
+        ))}
+      </span>
+    ) : null;
+  if (narrow)
+    return (
+      <ul
+        aria-label={`Buổi ${name.toLowerCase()}`}
+        className="flex flex-col divide-y divide-border rounded-card border border-border bg-surface"
+      >
+        {sessions.map((s) => (
+          <li key={s.session_id}>
+            <Link
+              to={`/gv/buoi/${s.session_id}`}
+              state={from}
+              className="focus-ring tap flex items-center gap-2 p-3"
+            >
+              <span className="flex min-w-0 flex-1 flex-col items-start gap-1">
+                <span className="font-semibold">{sessionTitle(s)}</span>
+                <span className="tabular text-fg-muted">
+                  {hhmm(s.start_time)}–{hhmm(s.end_time)}
+                </span>
+                {tags(s)}
+              </span>
+              <Icon name="chevronRight" size={16} />
+            </Link>
+          </li>
+        ))}
+      </ul>
+    );
   const columns: Column<MySession>[] = [
     { key: 'date', header: 'Ngày', cell: (s) => dayText(s.session_date) },
     { key: 'time', header: 'Giờ', cell: (s) => `${hhmm(s.start_time)}–${hhmm(s.end_time)}` },
@@ -52,18 +91,7 @@ function Rows({
     {
       key: 'labels',
       header: 'Nhãn',
-      cell: (s) =>
-        labelled && s.labels?.length ? (
-          <span className="flex flex-wrap gap-1">
-            {s.labels.map((l) => (
-              <Tag key={l.code} tone={l.tone} icon={labelIcon(l)}>
-                {l.text}
-              </Tag>
-            ))}
-          </span>
-        ) : (
-          '—'
-        ),
+      cell: (s) => tags(s) ?? '—',
     },
   ];
   return (
@@ -139,7 +167,13 @@ export function ClassSessions({ classId }: { classId: string }) {
       )}
       <p className="text-caption text-fg-muted">Chỉ gồm buổi thầy cô dạy hoặc trợ giảng.</p>
       <div>
-        <ButtonLink to={scheduleOfClass(classId)}>Xem tất cả trong Lịch dạy</ButtonLink>
+        <ButtonLink
+          to={scheduleOfClass(classId)}
+          icon="chevronRight"
+          className="max-sm:w-full max-sm:justify-center"
+        >
+          Xem tất cả trong Lịch dạy
+        </ButtonLink>
       </div>
     </section>
   );
