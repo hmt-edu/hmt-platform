@@ -5,6 +5,8 @@ import { Button } from '../../ui/Button';
 import { Table, Tag, type Column } from '../../ui/Data';
 import { Alert, StateView } from '../../ui/Feedback';
 import { errorOf } from '../../lib/db';
+import { NARROW_TABLE, useMedia } from '../../ui/useMedia';
+import { ClassStudentCards } from './ClassStudentCards';
 import { percentText, pointText, studentRows, type StudentRow } from './classStudentsLogic';
 import { useClassStudentStats } from './useClassStudentStats';
 
@@ -58,6 +60,7 @@ export function ClassHomeworkTab({
   students: { student_id: string; full_name: string }[];
 }) {
   const query = useClassStudentStats(classId);
+  const narrow = useMedia(NARROW_TABLE);
   if (query.isError)
     return (
       <div className="flex flex-col gap-3">
@@ -68,6 +71,8 @@ export function ClassHomeworkTab({
       </div>
     );
   const whole = query.data?.class?.homework;
+  const rows = studentRows(query.data?.rows ?? [], students);
+  const cards = narrow && (query.isPending || rows.length > 0);
   return (
     <div className="flex flex-col gap-4">
       {whole && (
@@ -83,19 +88,42 @@ export function ClassHomeworkTab({
         <h2 id="gv11-btvn-hs" className="text-h4">
           Học sinh
         </h2>
-        <Table<StudentRow>
-          caption="BTVN theo học sinh"
-          columns={columns}
-          rows={studentRows(query.data?.rows ?? [], students)}
-          rowKey={(s) => s.student_id}
-          rowLabel={(s) => s.full_name}
-          loading={query.isPending}
-          empty={
-            <StateView kind="empty" title="Lớp chưa có học sinh" headingLevel={2}>
-              Khi có học sinh xếp lớp, danh sách sẽ hiện ở đây.
-            </StateView>
-          }
-        />
+        {cards ? (
+          <ClassStudentCards
+            label="BTVN theo học sinh"
+            rows={rows}
+            loading={query.isPending}
+            fields={(r) => [
+              ['Làm BTVN', percentText(r.homework.rate)],
+              ['Điểm BTVN TB', pointText(r.homework.avg_score)],
+            ]}
+            extra={(r) =>
+              r.attention
+                .filter((a) => a.code === HOMEWORK_ATTENTION)
+                .map((a) => (
+                  <div key={a.code}>
+                    <Tag tone="warning" icon="warning">
+                      {a.text}
+                    </Tag>
+                  </div>
+                ))
+            }
+          />
+        ) : (
+          <Table<StudentRow>
+            caption="BTVN theo học sinh"
+            columns={columns}
+            rows={rows}
+            rowKey={(s) => s.student_id}
+            rowLabel={(s) => s.full_name}
+            loading={query.isPending}
+            empty={
+              <StateView kind="empty" title="Lớp chưa có học sinh" headingLevel={2}>
+                Khi có học sinh xếp lớp, danh sách sẽ hiện ở đây.
+              </StateView>
+            }
+          />
+        )}
         <p className="text-caption text-fg-muted">
           Số tính trên toàn khoá. Tỉ lệ làm BTVN không tính bài Nộp sau chưa cập nhật.
         </p>

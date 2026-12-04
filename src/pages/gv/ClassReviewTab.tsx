@@ -5,6 +5,8 @@ import { errorOf, rpc, useDb } from '../../lib/db';
 import { Button } from '../../ui/Button';
 import { Table, Tag, type Column } from '../../ui/Data';
 import { Alert, Spinner, StateView } from '../../ui/Feedback';
+import { NARROW_TABLE, useMedia } from '../../ui/useMedia';
+import { ClassStudentCards } from './ClassStudentCards';
 import { pointText, studentRows, trendTag, type StudentRow } from './classStudentsLogic';
 import { scoredRows, type ReviewTrendRow } from './reviewChartLogic';
 import { ReviewTrendChart } from './ReviewTrendChart';
@@ -70,9 +72,12 @@ export function ClassReviewTrend({ classId }: { classId: string }) {
   const points = scoredRows(trend.data?.rows ?? []);
   return (
     <section aria-labelledby="gv11-nx-lop" className="flex flex-col gap-2">
-      <h2 id="gv11-nx-lop" className="text-h4">
-        Điểm TB nhận xét cả lớp
-      </h2>
+      <div className="flex flex-wrap items-baseline justify-between gap-2">
+        <h2 id="gv11-nx-lop" className="text-h4">
+          Điểm TB nhận xét cả lớp
+        </h2>
+        <p className="text-caption text-fg-muted">3 nhóm, theo buổi</p>
+      </div>
       {trend.isPending ? (
         <Spinner />
       ) : trend.isError ? (
@@ -99,6 +104,7 @@ export function ClassReviewTab({
   students: { student_id: string; full_name: string }[];
 }) {
   const stats = useClassStudentStats(classId);
+  const narrow = useMedia(NARROW_TABLE);
   if (stats.isError)
     return (
       <div className="flex flex-col gap-3">
@@ -108,6 +114,8 @@ export function ClassReviewTab({
         </div>
       </div>
     );
+  const rows = studentRows(stats.data?.rows ?? [], students);
+  const cards = narrow && (stats.isPending || rows.length > 0);
   return (
     <div className="flex flex-col gap-4">
       <ClassReviewTrend classId={classId} />
@@ -115,19 +123,45 @@ export function ClassReviewTab({
         <h2 id="gv11-nx-hs" className="text-h4">
           Học sinh
         </h2>
-        <Table<StudentRow>
-          caption="Điểm TB nhận xét theo học sinh"
-          columns={columns}
-          rows={studentRows(stats.data?.rows ?? [], students)}
-          rowKey={(s) => s.student_id}
-          rowLabel={(s) => s.full_name}
-          loading={stats.isPending}
-          empty={
-            <StateView kind="empty" title="Lớp chưa có học sinh" headingLevel={2}>
-              Khi có học sinh xếp lớp, danh sách sẽ hiện ở đây.
-            </StateView>
-          }
-        />
+        {cards ? (
+          <ClassStudentCards
+            label="Điểm TB nhận xét theo học sinh"
+            rows={rows}
+            loading={stats.isPending}
+            fields={(r) => {
+              const t = trendTag(r.trend, r.trend_diff);
+              return [
+                ['Điểm TB nhận xét', pointText(r.review_avg)],
+                ['Xu hướng', t ? <Tag tone={t.tone}>{t.label}</Tag> : '—'],
+              ];
+            }}
+            extra={(r) =>
+              r.attention
+                .filter((a) => a.code === REVIEW_ATTENTION)
+                .map((a) => (
+                  <div key={a.code}>
+                    <Tag tone="warning" icon="warning">
+                      {a.text}
+                    </Tag>
+                  </div>
+                ))
+            }
+          />
+        ) : (
+          <Table<StudentRow>
+            caption="Điểm TB nhận xét theo học sinh"
+            columns={columns}
+            rows={rows}
+            rowKey={(s) => s.student_id}
+            rowLabel={(s) => s.full_name}
+            loading={stats.isPending}
+            empty={
+              <StateView kind="empty" title="Lớp chưa có học sinh" headingLevel={2}>
+                Khi có học sinh xếp lớp, danh sách sẽ hiện ở đây.
+              </StateView>
+            }
+          />
+        )}
         <p className="text-caption text-fg-muted">
           Xu hướng so Điểm TB nhận xét của các buổi gần nhất với cùng số buổi ngay trước đó.
         </p>
