@@ -85,6 +85,7 @@ export function ListScreen<Row>({
   hideTitle = false,
   hideColumns = false,
   applyLabel,
+  defaultFavorites,
 }: {
   config: ListConfig<Row>;
   state: ListState;
@@ -135,6 +136,8 @@ export function ListScreen<Row>({
   hideColumns?: boolean | undefined;
   /** Điện thoại: chữ nút áp dụng ở tấm trượt Filters, Group By theo bản đang chọn dở (ví dụ kèm số dòng sẽ khớp). */
   applyLabel?: ((draft: ListState) => string) | undefined;
+  /** Favorite có sẵn của màn, hiện đầu danh sách Favorites với nhãn «Mặc định» (không lưu ở máy chủ). */
+  defaultFavorites?: { name: string; filters: Partial<ListState> }[] | undefined;
   /** Dòng làm mờ (bản "Đã gộp": chỉ đọc). */
   rowMuted?: ((row: Row) => boolean) | undefined;
   /** Bấm cả dòng để mở bản ghi (giữ liên kết ở cột tên cho bàn phím, trình đọc màn hình). */
@@ -286,6 +289,7 @@ export function ListScreen<Row>({
               close();
             }}
             onSaveCurrent={() => setOpen('save')}
+            builtIn={defaultFavorites ?? []}
           />
         )}
       </PanelHost>
