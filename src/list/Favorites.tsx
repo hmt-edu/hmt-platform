@@ -19,8 +19,11 @@ export function FavoritesList({
   screenCode,
   onApply,
   onSaveCurrent,
+  builtIn = [],
 }: {
   screenCode: string;
+  /** Favorite có sẵn của màn (không lưu ở máy chủ, không xoá được). */
+  builtIn?: { name: string; filters: Partial<ListState> }[];
   onApply: (filters: Partial<ListState>) => void;
   onSaveCurrent: () => void;
 }) {
@@ -53,12 +56,25 @@ export function FavoritesList({
           <Alert tone="danger">Không tải được bộ lọc đã lưu. Kiểm tra mạng rồi mở lại.</Alert>
         </div>
       )}
-      {!saved.isError && rows.length === 0 && !saved.isPending && (
+      {!saved.isError && rows.length === 0 && builtIn.length === 0 && !saved.isPending && (
         <StateView kind="empty" title="Chưa có bộ lọc nào được lưu" headingLevel={2}>
           Chọn lọc rồi bấm “Lưu bộ lọc hiện tại”.
         </StateView>
       )}
       <ul className="flex flex-col px-2">
+        {builtIn.map((item) => (
+          <li key={`mac-dinh:${item.name}`} className="flex items-center gap-1">
+            <button
+              type="button"
+              onClick={() => onApply(item.filters)}
+              className="focus-ring tap flex min-h-9 min-w-0 flex-1 items-center gap-2 rounded-control px-2 text-left text-body hover:bg-hover"
+            >
+              <Icon name="star" size={16} className="shrink-0 text-fg-muted" />
+              <span className="min-w-0 flex-1 truncate">{item.name}</span>
+              <span className="text-caption text-fg-muted">Mặc định</span>
+            </button>
+          </li>
+        ))}
         {rows.map((row) => (
           <li key={row.id} className="flex items-center gap-1">
             <button

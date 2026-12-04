@@ -1,5 +1,5 @@
 // GV2-03 Lịch dạy, kiểu «Danh sách»: máy tính là bảng, điện thoại là chip trạng thái + thẻ (thay Kanban, khung GV2-03_dt_danh_sach_trang_thai).
-// Ba góc nhìn có sẵn: Tuần này (tuần đang chọn), Việc còn nợ, Chưa xuất báo cáo lớp. Chỉ buổi của mình (R-GV-08).
+// Góc nhìn (Tuần này, Việc còn nợ, Chưa xuất báo cáo lớp) nằm trong Filters; hai Favorite mặc định «Quá hạn», «Việc còn nợ». Chỉ buổi của mình (R-GV-08).
 import { useState, type ReactNode } from 'react';
 import { Link, useNavigate } from 'react-router';
 import { ListScreen } from '../../list/ListScreen';
@@ -15,7 +15,7 @@ import { SessionList } from './ScheduleViews';
 import { CHON_NHOM } from './chonNhom';
 import { scheduleListConfig, scheduleSearchText } from './scheduleListFilters';
 import {
-  LIST_SCOPES,
+  DEFAULT_FAVORITES,
   STATUS_CHIPS,
   activeStatus,
   inStatusChip,
@@ -169,8 +169,6 @@ export function ScheduleList({
   scope,
   state,
   onStateChange,
-  onScopeChange,
-  onSaveView,
   frame,
   classId = null,
 }: {
@@ -184,10 +182,6 @@ export function ScheduleList({
   /** Trạng thái danh sách do trang giữ, để «Lưu góc nhìn» lưu cùng bộ lọc. */
   state: ListState;
   onStateChange: (state: ListState) => void;
-  /** Chọn một góc nhìn ở hàng «Góc nhìn» dưới thanh công cụ (trang đổi state và sang Danh sách). */
-  onScopeChange?: (scope: ListScope) => void;
-  /** Mở hộp «Lưu góc nhìn» (bộ lọc yêu thích GV-203). */
-  onSaveView?: () => void;
   /**
    * Máy tính: MỘT khung chung cho Lịch, Danh sách, Kanban (cùng thanh công cụ K03 như CRM, cùng khung chứa, nút kiểu xem ở cuối hàng công cụ).
    * Không truyền (điện thoại): chỉ kiểu Danh sách như trước.
@@ -264,29 +258,9 @@ export function ScheduleList({
             ? { title: 'Không có buổi nào khớp bộ lọc', hint: 'Bỏ bớt điều kiện để xem thêm.' }
             : { title: 'Không có buổi nào trong góc nhìn này', hint: 'Chọn góc nhìn khác để xem.' }
         }
+        defaultFavorites={DEFAULT_FAVORITES}
         belowToolbar={
           <div className="flex flex-col gap-2">
-            {frame && onScopeChange && (
-              // Góc nhìn (GV2-03): chọn một góc nhìn thì sang Danh sách; dùng chung cho cả ba kiểu xem.
-              <div role="group" aria-label="Góc nhìn" className="flex flex-wrap items-center gap-1">
-                <span className="text-caption font-semibold text-fg-muted">Góc nhìn:</span>
-                {LIST_SCOPES.map((item) => (
-                  <Button
-                    key={item.value}
-                    className={CHON_NHOM}
-                    aria-pressed={view !== 'calendar' && scope === item.value}
-                    onClick={() => onScopeChange(item.value)}
-                  >
-                    {item.label}
-                  </Button>
-                ))}
-                {onSaveView && (
-                  <Button icon="star" onClick={onSaveView}>
-                    Lưu góc nhìn
-                  </Button>
-                )}
-              </div>
-            )}
             {view === 'list' && data && data.total > data.rows.length && (
               <Alert tone="warning">
                 Chỉ hiện {data.rows.length}/{data.total} buổi.

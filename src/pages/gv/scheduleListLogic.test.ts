@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
+  DEFAULT_FAVORITES,
   activeStatus,
   matchesSearch,
   columnWidths,
@@ -175,6 +176,17 @@ describe('«Lưu góc nhìn»: góc nhìn nằm trong state.quick (bộ lọc y�
   it('giá trị lạ trong bộ lọc đã lưu rơi về «Tuần này»', () => {
     const state = { ...initialScheduleState('tuan'), quick: { scope: ['khong-co'] } };
     expect(scopeOfState(state)).toBe('tuan');
+  });
+});
+
+describe('Favorite mặc định của Lịch dạy (anh Trường duyệt 04/12)', () => {
+  it('có đúng hai: «Quá hạn» và «Việc còn nợ», cùng góc nhìn «Việc còn nợ»', () => {
+    expect(DEFAULT_FAVORITES.map((f) => f.name)).toEqual(['Quá hạn', 'Việc còn nợ']);
+    for (const f of DEFAULT_FAVORITES)
+      expect(scopeOfState({ ...initialScheduleState('tuan'), quick: f.filters.quick ?? {} })).toBe(
+        'no',
+      );
+    expect(DEFAULT_FAVORITES[0]?.filters.quick?.label).toEqual(['QUA_HAN']);
   });
 });
 
