@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
+  flagView,
   engagementTag,
   hasHiddenMoney,
   parentCards,
@@ -89,5 +90,21 @@ describe('Hồ sơ 360°: thẻ tóm tắt và cờ', () => {
       ],
     });
     expect(engagementTag({ level: 'KHOE', score: 0, reasons: [] }).reasons).toEqual([]);
+  });
+});
+
+describe('cờ hiện theo khung a8d7: màu và nơi mở', () => {
+  it('nợ, ticket, vắng là đỏ; còn lại vàng', () => {
+    const tones = (
+      ['finance', 'tickets', 'attendance', 'upsale', 'contacts', 'review'] as const
+    ).map((t) => flagView('PARENT', t).tone);
+    expect(tones).toEqual(['danger', 'danger', 'danger', 'warning', 'warning', 'warning']);
+  });
+  it('tên nơi mở khác nhau giữa phụ huynh và học sinh', () => {
+    expect(flagView('PARENT', 'finance').place).toBe('Tài chính');
+    expect(flagView('STUDENT', 'finance').place).toBe('Hồ sơ phụ huynh');
+    expect(flagView('PARENT', 'review').place).toBe('Các con');
+    expect(flagView('STUDENT', 'review').place).toBe('Điểm danh');
+    expect(flagView('STUDENT', 'tickets').place).toBe('Đề nghị & khiếu nại');
   });
 });

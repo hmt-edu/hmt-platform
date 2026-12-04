@@ -118,6 +118,24 @@ function contactCard(summary: CommonSummary): SummaryCard[] {
   ];
 }
 
+/** Cách hiện một cờ theo khung a8d7: màu và tên nơi bấm vào sẽ mở. Học sinh không có tab Tài chính (nợ ở hồ sơ phụ huynh), «Thiếu nhận xét» mở Điểm danh. */
+export function flagView(
+  entityType: 'PARENT' | 'STUDENT',
+  target: FlagTarget,
+): { tone: 'danger' | 'warning'; place: string } {
+  const student = entityType === 'STUDENT';
+  const place: Record<FlagTarget, string> = {
+    finance: student ? 'Hồ sơ phụ huynh' : 'Tài chính',
+    tickets: student ? 'Đề nghị & khiếu nại' : 'Ticket',
+    upsale: 'Tái tục',
+    contacts: 'Dòng thời gian',
+    review: student ? 'Điểm danh' : 'Các con',
+    attendance: 'Điểm danh',
+  };
+  const urgent = target === 'finance' || target === 'tickets' || target === 'attendance';
+  return { tone: urgent ? 'danger' : 'warning', place: place[target] };
+}
+
 export function parentCards(s: ParentSummary): SummaryCard[] {
   const m = s.money;
   return [

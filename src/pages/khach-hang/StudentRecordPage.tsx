@@ -278,6 +278,33 @@ function StudentView({ record }: { record: StudentRecord }) {
             },
           ],
         }}
+        titleTags={
+          <div className="flex flex-wrap items-center gap-2">
+            <Tag tone={record.status === 'DANG_HOC' ? 'success' : 'neutral'}>
+              {STUDENT_STATUS_LABEL[record.status]}
+            </Tag>
+            {engagement && (
+              <>
+                <Tag tone={engagement.tone}>{engagement.label}</Tag>
+                {engagement.reasons.length === 0 && (
+                  <span className="text-caption text-fg-muted">không có cảnh báo được tính</span>
+                )}
+                {engagement.reasons.map((r) => (
+                  <Button
+                    key={r.target}
+                    size="sm"
+                    variant="text"
+                    onClick={() =>
+                      r.target === 'contacts' ? openChatter('contacts') : openFlag(r.target)
+                    }
+                  >
+                    {r.label}
+                  </Button>
+                ))}
+              </>
+            )}
+          </div>
+        }
         summary={
           <RecordSummary
             entityType="STUDENT"
@@ -372,32 +399,8 @@ function StudentView({ record }: { record: StudentRecord }) {
             )}
           </p>
         )}
-        <div className="flex flex-wrap items-center gap-2">
-          <Tag tone={record.status === 'DANG_HOC' ? 'success' : 'neutral'}>
-            {STUDENT_STATUS_LABEL[record.status]}
-          </Tag>
-          {engagement && (
-            <>
-              <Tag tone={engagement.tone}>{engagement.label}</Tag>
-              {engagement.reasons.length === 0 && (
-                <span className="text-caption text-fg-muted">không có cảnh báo được tính</span>
-              )}
-              {engagement.reasons.map((r) => (
-                <Button
-                  key={r.target}
-                  size="sm"
-                  variant="text"
-                  onClick={() =>
-                    r.target === 'contacts' ? openChatter('contacts') : openFlag(r.target)
-                  }
-                >
-                  {r.label}
-                </Button>
-              ))}
-            </>
-          )}
-        </div>
         <CustTabs
+          singleRow
           active={tab}
           onChange={setTab}
           tabs={[

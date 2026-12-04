@@ -7,16 +7,22 @@ export function CustTabs({
   tabs,
   active,
   onChange,
+  singleRow = false,
 }: {
   tabs: TabDef[];
   active: string;
   onChange: (key: string) => void;
+  /** Hồ sơ 360° (khung a8d7): một hàng, hẹp thì cuộn ngang. */
+  singleRow?: boolean;
 }) {
   return (
     <div
       role="tablist"
       aria-label="Nội dung bản ghi"
-      className="flex flex-wrap gap-1 border-b border-border"
+      className={cn(
+        'flex gap-1 border-b border-border',
+        singleRow ? 'overflow-x-auto overflow-y-hidden' : 'flex-wrap',
+      )}
     >
       {tabs.map((t) => (
         <button
@@ -29,6 +35,7 @@ export function CustTabs({
           onClick={() => onChange(t.key)}
           className={cn(
             'focus-ring -mb-px border-b-2 px-3 py-2 text-body',
+            singleRow && 'shrink-0 whitespace-nowrap focus-visible:-outline-offset-2',
             active === t.key
               ? 'border-brand-600 font-semibold text-brand-700'
               : 'border-transparent text-fg-muted hover:text-fg',
