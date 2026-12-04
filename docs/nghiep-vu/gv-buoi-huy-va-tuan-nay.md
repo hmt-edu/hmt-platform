@@ -16,3 +16,7 @@ Luật đếm «Tuần này»:
 Hiệu năng: lọc theo `class_session_teacher_idx`, `class_session_assistant_idx` (người dạy, ngày). Bài pgTAP `760` chèn 50.000 buổi giả của người khác và in EXPLAIN (ANALYZE) trong log CI; bài kiểm có ca bắt buộc kế hoạch dùng chỉ mục người dạy.
 
 Kiểm thử: `supabase/tests/database/760_gv_buoi_huy_va_tuan_nay.test.sql`.
+
+## Migration 788 (04/12/2026, D-1204-02): thêm 4 trường cho bảng Lịch dạy
+
+`app.teacher_my_sessions` trả thêm mỗi dòng: `teacher_name` (tên hiển thị giáo viên dạy chính), `branch_id`, `branch_name` (cơ sở của buổi), `delivery_mode_code`, `delivery_mode_name` (hình thức học của lớp, danh mục CLASS_DELIVERY). Loại lớp đã có sẵn `class_type_code`, `class_type_name`. Chỉ thêm trường đọc: không đổi chữ ký, phạm vi (R-GV-08), quyền, phân trang. Kiểm thử: `supabase/tests/database/788_gv_lich_day_them_4_cot.test.sql`.
