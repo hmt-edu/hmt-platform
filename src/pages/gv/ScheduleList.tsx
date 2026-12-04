@@ -3,7 +3,7 @@
 import { useState, type ReactNode } from 'react';
 import { Link, useNavigate } from 'react-router';
 import { ListScreen } from '../../list/ListScreen';
-import { applyFilters, buildGroupTree } from '../../list/state';
+import { applyFilters, buildGroupTree, type GroupNode } from '../../list/state';
 import type { ColumnDef, ListState, ViewMode } from '../../list/types';
 import { errorOf } from '../../lib/db';
 import { Button } from '../../ui/Button';
@@ -32,6 +32,11 @@ import { useScopeSessions } from './useScopeSessions';
 
 /** Số thẻ hiện trước khi bấm «Xem thêm» (khung GV2-03_dt_danh_sach_trang_thai). */
 const PHONE_FIRST = 5; // allow-number: số thẻ theo khung thiết kế
+
+/** Mọi buổi nằm dưới một nhóm, dù nhóm có bao nhiêu cấp con. */
+function leafRows(node: GroupNode<MySession>): MySession[] {
+  return node.rows.concat(node.children.flatMap(leafRows));
+}
 
 /** Lọc các buổi theo ô tìm và Filters đang chọn ở thanh K03. */
 export type RowFilter = (rows: MySession[]) => MySession[];
@@ -228,7 +233,9 @@ export function ScheduleList({
   const current = activeStatus(rows, status);
   const shown = narrow ? rows.filter((s) => inStatusChip(s.status_code, current)) : rows;
   const groups =
-    state.group.length > 0 ? buildGroupTree(shown, state.group, config.groupFields) : null;
+    state.group.length > 0
+      ? buildGroupTree(shown, state.group, config.groupFields, 0, '', config.maxGroupLevels)
+      : null;
 
   return (
     <div className="flex flex-col gap-3">
@@ -337,7 +344,7 @@ export function ScheduleList({
                       {g.label} · {g.count} buổi
                     </h3>
                     {/* Điện thoại nhóm một cấp: cấp hai gộp lại trong thẻ của cấp một. */}
-                    <PhoneCards sessions={g.children.flatMap((c) => c.rows).concat(g.rows)} />
+                    <PhoneCards sessions={leafRows(g)} />
                   </section>
                 ))
               ) : (

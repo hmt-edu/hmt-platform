@@ -105,6 +105,8 @@ export type ListConfig<Row> = {
    * Không đặt thì dùng DEFAULT_MAX_COLUMNS. Cột canvas không vẽ thì đặt `defaultVisible: false` ở cột.
    */
   defaultMaxColumns?: number | undefined;
+  /** Số cấp Group By tối đa của màn này; không đặt thì MAX_GROUP_LEVELS (hai cấp, K1_nhom). Lịch dạy GV bỏ giới hạn (anh Trường 04/12). */
+  maxGroupLevels?: number | undefined;
 };
 
 export const OPERATORS_BY_TYPE: Record<FieldType, { op: Operator; label: string }[]> = {

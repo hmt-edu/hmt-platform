@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { applyFilters, buildGroupTree } from '../../list/state';
 import type { ListState } from '../../list/types';
 import { scheduleListConfig, scheduleSearchText } from './scheduleListFilters';
+import { initialScheduleState } from './scheduleListLogic';
 import type { MySession } from './todayLogic';
 
 const session = (over: Partial<MySession>): MySession => ({
@@ -85,5 +86,14 @@ describe('Lọc mở rộng Lịch dạy (GV2-03_loc_mo_rong)', () => {
       'Còn thiếu',
       'Chưa có',
     ]);
+  });
+});
+
+describe('Khoảng ngày và Group By nhiều cấp (anh Trường 04/12)', () => {
+  it('Lịch dạy có trường ngày «Ngày học» và không giới hạn số cấp Group By', () => {
+    const config = scheduleListConfig([], [], initialScheduleState('tuan'));
+    expect(config.dateFields.map((f) => f.label)).toEqual(['Ngày học']);
+    expect(config.maxGroupLevels).toBe(config.groupFields.length);
+    expect(config.groupFields.length).toBeGreaterThan(3);
   });
 });

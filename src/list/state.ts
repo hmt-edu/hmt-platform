@@ -242,6 +242,7 @@ export function buildGroupTree<Row>(
   fields: GroupField<Row>[],
   depth = 0,
   parentKey = '',
+  maxLevels = MAX_GROUP_LEVELS,
 ): GroupNode<Row>[] {
   const field = fields.find((f) => f.key === keys[depth]);
   if (!field) return [];
@@ -258,12 +259,12 @@ export function buildGroupTree<Row>(
   return order.map((value) => {
     const members = bucket.get(value) ?? [];
     const key = `${parentKey}/${field.key}=${value}`;
-    const hasMore = depth + 1 < keys.length && depth + 1 < MAX_GROUP_LEVELS;
+    const hasMore = depth + 1 < keys.length && depth + 1 < maxLevels;
     return {
       key,
       label: value === '' ? 'Chưa có' : (field.valueLabel?.(value) ?? value),
       count: members.length,
-      children: hasMore ? buildGroupTree(members, keys, fields, depth + 1, key) : [],
+      children: hasMore ? buildGroupTree(members, keys, fields, depth + 1, key, maxLevels) : [],
       rows: hasMore ? [] : members,
     };
   });

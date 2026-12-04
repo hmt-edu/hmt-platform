@@ -195,7 +195,9 @@ export function ListScreen<Row>({
   });
   const tree =
     groupTree ??
-    (state.group.length > 0 ? buildGroupTree(rows, state.group, config.groupFields) : undefined);
+    (state.group.length > 0
+      ? buildGroupTree(rows, state.group, config.groupFields, 0, '', config.maxGroupLevels)
+      : undefined);
 
   const sheetFooter = (
     <>
