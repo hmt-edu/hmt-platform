@@ -1,5 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import {
+  deadlineCountdown,
+  splitLabels,
   activeStatus,
   matchesSearch,
   columnWidths,
@@ -196,5 +198,31 @@ describe('ô tìm Ngày/Tuần trên điện thoại', () => {
     expect(matchesSearch('Đại số', 'dai')).toBe(true);
     expect(matchesSearch('Toán K09', 'ly')).toBe(false);
     expect(matchesSearch('Toán K09', '')).toBe(true);
+  });
+});
+
+describe('Hạn hoàn tất dạng đếm (anh Trường 04/12)', () => {
+  const now = new Date('2026-12-04T05:00:00Z');
+  const at = (h: number) => new Date(now.getTime() + h * 3_600_000).toISOString();
+  it('quá hạn: giờ hoặc ngày, màu đỏ (nhóm QUA_HAN)', () => {
+    expect(deadlineCountdown(at(-5), now)).toEqual({ state: 'QUA_HAN', text: 'Quá hạn 5 giờ' });
+    expect(deadlineCountdown(at(-72), now)).toEqual({ state: 'QUA_HAN', text: 'Quá hạn 3 ngày' });
+  });
+  it('dưới 24 giờ: vàng; từ 24 giờ: thường tính theo ngày', () => {
+    expect(deadlineCountdown(at(5.5), now)).toEqual({ state: 'DUOI_24H', text: 'Còn 5 giờ' });
+    expect(deadlineCountdown(at(49), now)).toEqual({ state: 'CON_HAN', text: 'Còn 2 ngày' });
+  });
+});
+
+describe('Cột Nhãn: tối đa 2 nhãn, xếp Quá hạn > Sắp quá hạn > BTVN treo > còn lại', () => {
+  const l = (code: string) => ({ code });
+  it('đưa nhãn quan trọng lên đầu, phần dư gộp «+N khác»', () => {
+    const r = splitLabels([l('DUNG_HAN'), l('BTVN_TREO'), l('QUA_HAN'), l('CON_THIEU')], 2);
+    expect(r.shown.map((x) => x.code)).toEqual(['QUA_HAN', 'BTVN_TREO']);
+    expect(r.rest.map((x) => x.code)).toEqual(['DUNG_HAN', 'CON_THIEU']);
+  });
+  it('không có nhãn quan trọng thì giữ thứ tự máy chủ', () => {
+    const r = splitLabels([l('A'), l('B'), l('C')], 2);
+    expect(r.shown.map((x) => x.code)).toEqual(['A', 'B']);
   });
 });

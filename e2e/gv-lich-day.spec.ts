@@ -99,7 +99,7 @@ test('GV2-03: Danh sách: máy tính là bảng, điện thoại là chip trạn
     await expect(page.locator(link(seed.chot))).toHaveCount(0);
   } else {
     const table = page.getByRole('table', { name: 'Danh sách buổi dạy' });
-    await expect(table.getByRole('columnheader', { name: 'Đã xuất phiếu' })).toBeVisible();
+    await expect(table.getByRole('columnheader', { name: 'Hạn hoàn tất' })).toBeVisible();
     await expect(table.locator(link(seed.chot))).toBeVisible();
     await expect(table.locator(link(seed.khac))).toHaveCount(0);
   }

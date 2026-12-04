@@ -195,3 +195,52 @@ export function matchesSearch(text: string, query: string): boolean {
   const q = foldText(query.trim());
   return q === '' || foldText(text).includes(q);
 }
+
+const MS_PER_HOUR = 3_600_000; // allow-number: đổi đơn vị thời gian
+const HOURS_PER_DAY = 24; // allow-number: đổi đơn vị thời gian
+
+export type DeadlineState = 'QUA_HAN' | 'DUOI_24H' | 'CON_HAN';
+
+/** Ba nhóm hạn hoàn tất để nhóm (Group By) và đọc nhanh: Quá hạn / Còn dưới 24 giờ / Còn hạn. */
+export const DEADLINE_STATES: { code: DeadlineState; label: string }[] = [
+  { code: 'QUA_HAN', label: 'Quá hạn' },
+  { code: 'DUOI_24H', label: 'Còn dưới 24 giờ' },
+  { code: 'CON_HAN', label: 'Còn hạn' },
+];
+
+/**
+ * Hạn hoàn tất dạng đếm (anh Trường 04/12): «Quá hạn 3 ngày» / «Quá hạn 5 giờ» (đỏ), «Còn 5 giờ» (vàng, dưới 24 giờ),
+ * «Còn 2 ngày» (thường). Chỉ đổi chữ hiển thị; giá trị giờ thật vẫn là `deadline_at` của máy chủ. Làm tròn xuống, tối thiểu 1.
+ */
+export function deadlineCountdown(
+  deadlineIso: string,
+  now: Date,
+): { state: DeadlineState; text: string } {
+  const hours = (new Date(deadlineIso).getTime() - now.getTime()) / MS_PER_HOUR;
+  const unit = (n: number) => {
+    const h = Math.max(1, Math.floor(n));
+    return h >= HOURS_PER_DAY ? `${Math.floor(h / HOURS_PER_DAY)} ngày` : `${h} giờ`;
+  };
+  if (hours < 0) return { state: 'QUA_HAN', text: `Quá hạn ${unit(-hours)}` };
+  if (hours < HOURS_PER_DAY) return { state: 'DUOI_24H', text: `Còn ${unit(hours)}` };
+  return { state: 'CON_HAN', text: `Còn ${unit(hours)}` };
+}
+
+/** Thứ tự nhãn quan trọng ở cột «Nhãn» (anh Trường 04/12): Quá hạn, Sắp quá hạn, BTVN treo, rồi còn lại theo thứ tự máy chủ. */
+const LABEL_PRIORITY = ['QUA_HAN', 'SAP_QUA_HAN', 'BTVN_TREO'];
+
+/** Xếp nhãn theo độ quan trọng (ổn định: cùng bậc giữ thứ tự máy chủ), tách `max` nhãn hiện và phần còn lại gộp «+N khác». */
+export function splitLabels<T extends { code: string }>(
+  labels: T[],
+  max: number,
+): { shown: T[]; rest: T[] } {
+  const rank = (l: T) => {
+    const i = LABEL_PRIORITY.indexOf(l.code);
+    return i === -1 ? LABEL_PRIORITY.length : i;
+  };
+  const sorted = labels
+    .map((l, i) => ({ l, i }))
+    .sort((a, b) => rank(a.l) - rank(b.l) || a.i - b.i)
+    .map((x) => x.l);
+  return { shown: sorted.slice(0, max), rest: sorted.slice(max) };
+}

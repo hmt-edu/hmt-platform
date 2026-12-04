@@ -19,7 +19,9 @@ import {
   STATUS_CHIPS,
   activeStatus,
   inStatusChip,
+  deadlineCountdown,
   listOrder,
+  splitLabels,
   progressChips,
   ratioText,
   sessionNumbers,
@@ -27,16 +29,69 @@ import {
   type ProgressChip,
 } from './scheduleListLogic';
 import { labelIcon, statusTag, timeAndRoom, typeLabel } from './scheduleLogic';
-import { formatDeadline, type MySession, type MySessionsResult } from './todayLogic';
+import type { MySession, MySessionsResult } from './todayLogic';
 import { useScopeSessions } from './useScopeSessions';
 
 /** Số thẻ hiện trước khi bấm «Xem thêm» (khung GV2-03_dt_danh_sach_trang_thai). */
 const PHONE_FIRST = 5; // allow-number: số thẻ theo khung thiết kế
 
+/** Số nhãn hiện ở cột «Nhãn» (anh Trường 04/12). */
+const MAX_LABELS = 2; // allow-number: số nhãn theo chỉ thị
+
 /** Lọc các buổi theo ô tìm và Filters đang chọn ở thanh K03. */
 export type RowFilter = (rows: MySession[]) => MySession[];
 
 const dayMonth = (key: string) => `${key.slice(8, 10)}/${key.slice(5, 7)}`; // allow-number: cắt chuỗi yyyy-mm-dd
+
+const DEADLINE_TONE: Record<string, string> = {
+  QUA_HAN: 'font-semibold text-on-danger-subtle',
+  DUOI_24H: 'font-semibold text-on-warning-subtle',
+  CON_HAN: '',
+};
+
+/** Hạn hoàn tất dạng đếm; giờ thật nằm trong title để rê chuột xem. */
+function DeadlineCell({ session }: { session: MySession }) {
+  const d = deadlineCountdown(session.deadline_at, new Date());
+  return (
+    <span
+      className={DEADLINE_TONE[d.state]}
+      title={new Date(session.deadline_at).toLocaleString('vi-VN', {
+        timeZone: 'Asia/Ho_Chi_Minh',
+      })}
+    >
+      {d.text}
+    </span>
+  );
+}
+
+/** Tối đa 2 nhãn quan trọng nhất; còn lại gộp «+N khác», bấm để xem hết (không mở màn Buổi dạy). */
+function LabelsCell({ labels }: { labels: MySession['labels'] & object }) {
+  const [all, setAll] = useState(false);
+  if (labels.length === 0) return '—';
+  const { shown, rest } = splitLabels(labels, all ? labels.length : MAX_LABELS);
+  return (
+    <span className="flex flex-wrap gap-1">
+      {shown.map((l) => (
+        <Tag key={l.code} tone={l.tone} icon={labelIcon(l)}>
+          {l.text}
+        </Tag>
+      ))}
+      {rest.length > 0 && (
+        <button
+          type="button"
+          title={rest.map((l) => l.text).join(', ')}
+          onClick={(e) => {
+            e.stopPropagation();
+            setAll(true);
+          }}
+          className="focus-ring inline-flex h-[22px] items-center rounded-tag bg-surface-subtle px-2 text-caption font-medium hover:bg-hover"
+        >
+          +{rest.length} khác
+        </button>
+      )}
+    </span>
+  );
+}
 
 const COLUMNS: ColumnDef<MySession>[] = [
   {
@@ -55,16 +110,8 @@ const COLUMNS: ColumnDef<MySession>[] = [
     label: 'Giờ',
     render: (s) => `${s.start_time.slice(0, 5)}–${s.end_time.slice(0, 5)}`,
   },
-  {
-    key: 'class',
-    label: 'Lớp',
-    render: (s) => (
-      <>
-        <span className="block">{s.subject_name ?? s.class_code}</span>
-        <span className="block text-caption text-fg-muted">{s.class_code}</span>
-      </>
-    ),
-  },
+  { key: 'subject', label: 'Môn học', render: (s) => s.subject_name ?? '—' },
+  { key: 'class', label: 'Mã lớp', render: (s) => s.class_code },
   { key: 'no', label: 'Buổi', render: (s) => s.session_no ?? typeLabel(s) },
   { key: 'type', label: 'Loại', defaultVisible: false, render: typeLabel },
   {
@@ -99,15 +146,9 @@ const COLUMNS: ColumnDef<MySession>[] = [
     render: (s) => ratioText(sessionNumbers(s).homework),
   },
   {
-    key: 'exported',
-    label: 'Đã xuất phiếu',
-    numeric: true,
-    render: (s) => ratioText(sessionNumbers(s).exported),
-  },
-  {
     key: 'deadline',
     label: 'Hạn hoàn tất',
-    render: (s) => formatDeadline(s.deadline_at, s.session_date).replace(/^hạn /, ''),
+    render: (s) => <DeadlineCell session={s} />,
   },
   {
     key: 'status',
@@ -126,18 +167,7 @@ const COLUMNS: ColumnDef<MySession>[] = [
   {
     key: 'labels',
     label: 'Nhãn',
-    render: (s) =>
-      s.labels?.length ? (
-        <span className="flex flex-wrap gap-1">
-          {s.labels.map((l) => (
-            <Tag key={l.code} tone={l.tone} icon={labelIcon(l)}>
-              {l.text}
-            </Tag>
-          ))}
-        </span>
-      ) : (
-        '—'
-      ),
+    render: (s) => <LabelsCell labels={s.labels ?? []} />,
   },
 ];
 

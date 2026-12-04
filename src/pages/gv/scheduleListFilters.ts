@@ -2,6 +2,7 @@
 // (tối đa một trang của máy chủ; thiếu thì màn đã cảnh báo). Lựa chọn của mỗi bộ lọc lấy từ chính các buổi đó.
 // Khối và Cơ sở của khung chưa có vì máy chủ chưa trả theo buổi.
 import type { ColumnDef, GroupField, ListConfig, ListState, QuickGroup } from '../../list/types';
+import { DEADLINE_STATES, deadlineCountdown } from './scheduleListLogic';
 import { statusTag, typeLabel } from './scheduleLogic';
 import { formatDayHeading, type MySession } from './todayLogic';
 
@@ -24,8 +25,17 @@ const DIMENSIONS: Dimension[] = [
     of: (s) => one(s.session_date, formatDayHeading(s.session_date)),
     group: true,
   },
-  { key: 'class', label: 'Lớp', of: (s) => one(s.class_code), group: true },
-  { key: 'subject', label: 'Môn', of: (s) => one(s.subject_name) },
+  { key: 'subject', label: 'Môn học', of: (s) => one(s.subject_name), group: true },
+  { key: 'class', label: 'Mã lớp', of: (s) => one(s.class_code), group: true },
+  {
+    key: 'deadline',
+    label: 'Hạn hoàn tất',
+    of: (s) => {
+      const d = deadlineCountdown(s.deadline_at, new Date());
+      return one(d.state, DEADLINE_STATES.find((x) => x.code === d.state)?.label);
+    },
+    group: true,
+  },
   { key: 'room', label: 'Phòng', of: (s) => one(s.room_name?.trim()) },
   { key: 'type', label: 'Loại buổi', of: (s) => one(s.type_code, typeLabel(s)), group: true },
   {
