@@ -115,6 +115,10 @@ export function ClassStudentsTab({
       <h2 id="gv11-hs" className="text-h4">
         Học sinh · {students.length}
       </h2>
+      <p className="text-caption text-fg-muted">
+        Số tính trên toàn khoá. Vắng có phép vẫn tính là vắng. Xu hướng so Điểm TB nhận xét của các
+        buổi gần nhất với cùng số buổi ngay trước đó.
+      </p>
       {cards ? (
         <ClassStudentCards
           label="Học sinh của lớp"
@@ -167,10 +171,6 @@ export function ClassStudentsTab({
           }
         />
       )}
-      <p className="text-caption text-fg-muted">
-        Số tính trên toàn khoá. Vắng có phép vẫn tính là vắng. Xu hướng so Điểm TB nhận xét của các
-        buổi gần nhất với cùng số buổi ngay trước đó.
-      </p>
     </section>
   );
 }
