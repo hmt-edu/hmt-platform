@@ -73,10 +73,10 @@ select pg_temp.sudo($$insert into app.upsale_ticket (code, branch_id, student_id
   select 'TT905303', s.branch_id, s.id, s.parent_id, c.id, 'L2', null, 'HE_THONG' from app.student s, app.class c where s.code = 'HS553F' and c.code = 'LOP553'$$);
 
 
--- Tháng của em A (5 giờ, 1,5 giờ mỗi tuần: hết giờ sau 24 ngày) và em B (50 giờ: tháng khác).
-create function pg_temp.mon() returns date language sql stable as $$ select date_trunc('month', current_date + 24)::date $$;
+-- Tháng của em A (5 giờ, 1,5 giờ mỗi tuần: hết giờ ở buổi thứ tư, sau 28 ngày, cùng ngày với lịch buổi dựng ở trên) và em B (50 giờ: tháng khác).
+create function pg_temp.mon() returns date language sql stable as $$ select date_trunc('month', (now() at time zone 'Asia/Ho_Chi_Minh')::date + 28)::date $$;
 select pg_temp.sudo($$insert into app.upsale_ticket (code, branch_id, student_id, parent_id, class_id, stage_code, substage_code, origin_code, hours_left, expected_end_date)
-  select 'TT905304', s.branch_id, s.id, s.parent_id, c.id, 'L2', null, 'TAY', 5, current_date + 24 from app.student s, app.class c where s.code = 'HS553A' and c.code = 'LOP553'$$);
+  select 'TT905304', s.branch_id, s.id, s.parent_id, c.id, 'L2', null, 'TAY', 5, (now() at time zone 'Asia/Ho_Chi_Minh')::date + 28 from app.student s, app.class c where s.code = 'HS553A' and c.code = 'LOP553'$$);
 create function pg_temp.expect_n() returns integer language sql stable security definer as $$
   select count(*)::int from app.upsale_candidates() c where c.expected_end_date >= pg_temp.mon() and c.expected_end_date < (pg_temp.mon() + interval '1 month')::date $$;
 grant execute on function pg_temp.mon(), pg_temp.expect_n() to public;
