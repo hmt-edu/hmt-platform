@@ -36,17 +36,13 @@ import { ScheduleKanban } from './ScheduleKanban';
 import { CHON_NHOM } from './chonNhom';
 import { ScheduleList } from './ScheduleList';
 import { readRemembered, writeRemembered } from './scheduleViewMemory';
-import { SaveFilterForm } from '../../list/Favorites';
-import { Dialog } from '../../ui/Overlays';
 import { nextSessionOf } from './homeLogic';
-import { SCHEDULE_SCREEN_CODE, scheduleSearchText } from './scheduleListFilters';
+import { scheduleSearchText } from './scheduleListFilters';
 import {
   initialScheduleState,
-  LIST_SCOPES,
   matchesSearch,
   listScopeOf,
   scopeOfState,
-  withScope,
 } from './scheduleListLogic';
 import { ScheduleLegend, SessionList, TimeGrid } from './ScheduleViews';
 import type { RowFilter } from './ScheduleList';
@@ -96,7 +92,6 @@ export function TeacherSchedulePage() {
     () => remembered?.list ?? initialScheduleState(listScopeOf(params.get('goc'))),
   );
   const scope = scopeOfState(listState);
-  const [saving, setSaving] = useState(false);
   const [chosen, setCalendar] = useState<CalendarView | null>(remembered?.calendar ?? null);
   const [month, setMonth] = useState(() =>
     remembered && sameDay ? remembered.month : monthStartOf(todayKey),
@@ -197,19 +192,10 @@ export function TeacherSchedulePage() {
       Hôm nay
     </Button>
   );
-  const saveDialog = (
-    <Dialog open={saving} onOpenChange={setSaving} title="Lưu góc nhìn">
-      <SaveFilterForm
-        screenCode={SCHEDULE_SCREEN_CODE}
-        state={listState}
-        summary={`Góc nhìn «${LIST_SCOPES.find((x) => x.value === scope)?.label ?? ''}»${listState.search.trim() ? ` · tìm «${listState.search.trim()}»` : ''}`}
-        onDone={() => setSaving(false)}
-      />
-    </Dialog>
-  );
   const desktopTitle = (
     <div className="flex flex-wrap items-center gap-2">
-      <h1 className="text-h2">Lịch dạy</h1>
+      {/* H1 của trang giữ cho trình đọc màn hình; chữ «Lịch dạy» đã có trên thanh đường dẫn (anh Trường 04/12). */}
+      <h1 className="sr-only">Lịch dạy</h1>
       <Tag>Chỉ buổi của tôi</Tag>
       {classChip}
     </div>
@@ -276,27 +262,6 @@ export function TeacherSchedulePage() {
             )}
           </>
         )}
-        {/* Góc nhìn (GV2-03): chọn góc nhìn nào ngoài «Tuần này» thì chuyển sang Danh sách. */}
-        <div role="group" aria-label="Góc nhìn" className="flex flex-wrap items-center gap-1">
-          <span className="text-caption font-semibold text-fg-muted">Góc nhìn:</span>
-          {LIST_SCOPES.map((item) => (
-            <Button
-              key={item.value}
-              className={CHON_NHOM}
-              aria-pressed={mode === 'ds' && scope === item.value}
-              onClick={() => {
-                setListState(withScope(listState, item.value));
-                setMode('ds');
-              }}
-            >
-              {item.label}
-            </Button>
-          ))}
-          <Button icon="star" onClick={() => setSaving(true)}>
-            Lưu góc nhìn
-          </Button>
-        </div>
-        {saveDialog}
         {!monthly && narrow ? (
           // Khung GV2-03_dt_lich_tuan: một hàng «Hôm nay», khoảng ngày ở giữa, hai mũi tên.
           <div className="flex w-full items-center gap-2 *:min-h-target">
@@ -633,11 +598,6 @@ export function TeacherSchedulePage() {
           scope={scope}
           state={listState}
           onStateChange={setListState}
-          onScopeChange={(next) => {
-            setListState(withScope(listState, next));
-            setMode('ds');
-          }}
-          onSaveView={() => setSaving(true)}
           frame={{
             view: mode === 'lich' ? 'calendar' : mode === 'ds' ? 'list' : 'kanban',
             onViewChange: (v) =>
@@ -655,7 +615,6 @@ export function TeacherSchedulePage() {
           }}
           classId={classId}
         />
-        {saveDialog}
       </div>
     );
   }

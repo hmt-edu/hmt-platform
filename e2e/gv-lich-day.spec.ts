@@ -77,11 +77,8 @@ test('GV2-03: Danh sách: máy tính là bảng, điện thoại là chip trạn
   for (const name of ['Filters', 'Group By', 'Favorites'])
     await expect(page.getByRole('button', { name, exact: true })).toBeVisible();
   await expect(page.getByRole('heading', { level: 1, name: 'Lịch dạy' })).toHaveCount(1);
-  const scopes = page.getByRole('group', { name: 'Góc nhìn' });
-  await expect(scopes.getByRole('button', { name: 'Tuần này' })).toHaveAttribute(
-    'aria-pressed',
-    'true',
-  );
+  // Không còn hàng nút «Góc nhìn»: góc nhìn nằm trong Filters và hai Favorite mặc định (anh Trường 04/12).
+  await expect(page.getByRole('group', { name: 'Góc nhìn' })).toHaveCount(0);
   if (isPhone(page)) {
     // GV2-03_dt_loc: nút áp dụng của tấm trượt ghi số buổi sẽ khớp.
     await page.getByRole('button', { name: 'Filters', exact: true }).click();
@@ -104,7 +101,8 @@ test('GV2-03: Danh sách: máy tính là bảng, điện thoại là chip trạn
     await expect(table.locator(link(seed.khac))).toHaveCount(0);
   }
   await expectAccessible(page);
-  await scopes.getByRole('button', { name: 'Việc còn nợ' }).click();
+  await page.getByRole('button', { name: 'Favorites', exact: true }).click();
+  await page.getByRole('button', { name: /^Việc còn nợ/ }).click();
   await expect(page.getByRole('heading', { name: /^\d+ buổi còn nợ việc$/ })).toBeVisible();
 });
 
@@ -117,10 +115,6 @@ test('GV2-03: máy tính chuyển Lịch, Danh sách, Kanban; Kanban chia cột 
   await page.goto('/gv/lich');
   const modes = page.getByRole('group', { name: 'Kiểu xem' });
   await modes.getByRole('button', { name: 'Kanban' }).click();
-  // Kanban dùng góc nhìn chung của trang (không còn bộ «7 ngày tới» riêng): mặc định «Tuần này».
-  await expect(
-    page.getByRole('group', { name: 'Góc nhìn' }).getByRole('button', { name: 'Tuần này' }),
-  ).toHaveAttribute('aria-pressed', 'true');
   await openMore(page.getByRole('region', { name: 'Đã chốt' }));
   await openMore(page.getByRole('region', { name: 'Nháp' }));
   await expect(

@@ -2,7 +2,7 @@
 // (tối đa một trang của máy chủ; thiếu thì màn đã cảnh báo). Lựa chọn của mỗi bộ lọc lấy từ chính các buổi đó.
 // Khối và Cơ sở của khung chưa có vì máy chủ chưa trả theo buổi.
 import type { ColumnDef, GroupField, ListConfig, ListState, QuickGroup } from '../../list/types';
-import { DEADLINE_STATES, deadlineCountdown } from './scheduleListLogic';
+import { DEADLINE_STATES, LIST_SCOPES, SCOPE_QUICK_KEY, deadlineCountdown } from './scheduleListLogic';
 import { statusTag, typeLabel } from './scheduleLogic';
 import { formatDayHeading, type MySession } from './todayLogic';
 
@@ -71,7 +71,18 @@ export function scheduleListConfig(
   rows: MySession[],
   state: ListState,
 ): ListConfig<MySession> {
-  const quickGroups: QuickGroup<MySession>[] = DIMENSIONS.map((d) => ({
+  // Góc nhìn nằm trong Filters (không còn hàng nút riêng): «Tuần này» là mặc định nên chỉ có hai lựa chọn. Máy chủ tải đúng
+  // các buổi của góc nhìn, nên ở trình duyệt không lọc thêm (test luôn đúng).
+  const scopeGroup: QuickGroup<MySession> = {
+    key: SCOPE_QUICK_KEY,
+    label: 'Góc nhìn',
+    options: LIST_SCOPES.filter((x) => x.value !== 'tuan').map((x) => ({
+      value: x.value,
+      label: x.label,
+      test: () => true,
+    })),
+  };
+  const dimensionGroups: QuickGroup<MySession>[] = DIMENSIONS.map((d) => ({
     key: d.key,
     label: d.label,
     options: valuesOf(d, rows, state.quick[d.key] ?? []).map((v) => ({
@@ -79,6 +90,7 @@ export function scheduleListConfig(
       test: (s: MySession) => d.of(s).some((x) => x.value === v.value),
     })),
   })).filter((g) => g.options.length > 0);
+  const quickGroups = [scopeGroup, ...dimensionGroups];
   const groupFields: GroupField<MySession>[] = DIMENSIONS.filter((d) => d.group).map((d) => {
     const names = new Map(valuesOf(d, rows, []).map((v) => [v.value, v.label]));
     return {
@@ -99,8 +111,16 @@ export function scheduleListConfig(
     quickGroups,
     filterFields: [],
     groupFields,
-    dateFields: [],
+    // Khoảng ngày (K03, cùng ô «Thời gian» như CRM): lọc theo ngày học trên các buổi đã tải. Lấy giữa trưa giờ Việt Nam để không lệch mốc ngày.
+    dateFields: [
+      {
+        key: 'session_date',
+        label: 'Ngày học',
+        get: (s) => new Date(`${s.session_date}T12:00:00+07:00`),
+      },
+    ],
     views: ['list'],
+    maxGroupLevels: groupFields.length,
   };
 }
 

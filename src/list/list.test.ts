@@ -325,3 +325,16 @@ describe('ô lọc phụ thuộc: đổi cấp trên thì bỏ giá trị cấp 
     expect(pruneDependent(free, fields)).toEqual(free);
   });
 });
+
+describe('Group By nhiều cấp theo cấu hình màn', () => {
+  it('maxLevels lớn hơn hai thì nhóm sâu hơn hai cấp', () => {
+    type R = { a: string; b: string; c: string };
+    const rows: R[] = [{ a: 'x', b: 'y', c: 'z' }];
+    const field = (key: keyof R) => ({ key, label: key, value: (r: R) => r[key] });
+    const fields = [field('a'), field('b'), field('c')];
+    const deep = buildGroupTree(rows, ['a', 'b', 'c'], fields, 0, '', 3);
+    expect(deep[0]?.children[0]?.children[0]?.rows).toEqual(rows);
+    const shallow = buildGroupTree(rows, ['a', 'b', 'c'], fields);
+    expect(shallow[0]?.children[0]?.children).toEqual([]);
+  });
+});
