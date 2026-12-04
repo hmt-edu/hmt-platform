@@ -20,7 +20,13 @@ export function ClassRequestsTab({
 }) {
   const query = useClassTickets(classId, onShowAll ? 'DANG_MO' : undefined);
   const create = (
-    <ButtonLink to={`/gv/ho-tro/tao?class_id=${classId}&tu=lop`}>Tạo yêu cầu</ButtonLink>
+    <ButtonLink
+      to={`/gv/ho-tro/tao?class_id=${classId}&tu=lop`}
+      icon="plus"
+      className="max-sm:w-full max-sm:justify-center"
+    >
+      Tạo yêu cầu
+    </ButtonLink>
   );
   return (
     <section
