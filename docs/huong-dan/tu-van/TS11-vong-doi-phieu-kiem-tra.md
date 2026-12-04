@@ -21,13 +21,13 @@ checked: 2026-11-24
 
 ## Trước khi bắt đầu, kiểm
 - [ ] Đã có phiếu «Nháp» (bài «Tạo phiếu Test từ cơ hội»).
-- [ ] Phiếu đã chọn **Phòng** (khối «Lịch và phụ trách») và **GV chấm** (khối «Kết quả»). GV chấm bắt buộc có trước khi bấm «Hoàn thành».
+- [ ] Phiếu đã chọn **Phòng** (khối «Lịch và phụ trách») và, nếu giáo viên sẽ chấm trong cổng Giáo viên, **GV chấm** (khối «Kết quả»).
 - [ ] Bạn là người tạo, người phụ trách hoặc có quyền sửa phiếu; nếu không, các nút đổi trạng thái sẽ không hiện.
 
 ## Luật cần nhớ (lời thường)
 - Thanh trạng thái chỉ **đọc**, đổi trạng thái bằng nút bên dưới. Có bốn trạng thái: **Nháp → Đang test → Chờ giáo viên chấm → Hoàn thành**. Ngoài ra có «Huỷ».
 - Khi học sinh **nộp bài** (phiếu sang «Chờ giáo viên chấm»), cơ hội tự lên **L6**, nhóm con «L6A». Khi phiếu **Hoàn thành**, nhóm con tự thành «L6B» (có kết quả, cần phân loại). Bạn tự chọn L6C đến L6G (học xuất sắc … yếu) sau đó. Không tự chọn L6A, L6B.
-- Muốn «Hoàn thành» phải có đủ **giáo viên chấm, điểm, nhận xét**.
+- Muốn «Hoàn thành» chỉ cần có **điểm**; giáo viên chấm và nhận xét không bắt buộc. Phiếu không chọn GV chấm thì không hiện ở phần việc của giáo viên nào.
 - Phiếu đã Hoàn thành không huỷ thẳng: phải đưa về Nháp (có lý do) rồi mới huỷ.
 - Đưa phiếu về Nháp **không** kéo cơ hội lùi giai đoạn.
 
@@ -42,7 +42,7 @@ checked: 2026-11-24
 4. Chưa nhập thì khối «Kết quả» ghi «Chưa có kết quả». Giáo viên nhập xong thì khối này hiện «Điểm», «Trình độ đề xuất», «Phân loại đề xuất», «Nhận xét». Giáo viên vắng, bạn có thể bấm **«Nhập kết quả»** thay (hộp «Nhập kết quả»: «Điểm (0–10)» bắt buộc, «Giáo viên chấm», «Trình độ đề xuất», «Phân loại đề xuất», «Nhận xét»); lịch sử ghi «nhập thay».
    *Bạn thấy:* khối «Kết quả» có điểm dạng «7,5/10».
    [ẢNH: ts17-ts11-b4] [CHƯA CHỤP: cần chụp trên staging CS5]
-5. Bấm **«Hoàn thành»**. Nút mờ kèm «Cần giáo viên chấm, điểm và nhận xét trước khi Hoàn thành» nghĩa là còn thiếu một trong ba thứ đó.
+5. Bấm **«Hoàn thành»**. Nút mờ kèm «Cần có điểm trước khi Hoàn thành» nghĩa là phiếu chưa có điểm.
    *Bạn thấy:* «Đã hoàn thành phiếu.», trạng thái «Hoàn thành»; cơ hội sang nhóm con L6B.
 6. Vào cơ hội, chọn nhóm con học lực L6C đến L6G theo kết quả (bài «Đi cơ hội qua L1–L8»). Nút «Gợi ý lớp» trên phiếu **đang mờ** (chức năng có sau khi xong màn Lớp học), nên chọn lớp theo tư vấn của giáo viên.
    *Bạn thấy:* cơ hội ở L6 với nhóm con bạn chọn.
@@ -65,7 +65,7 @@ checked: 2026-11-24
 ## Lỗi hay gặp
 | Thấy câu gì | Nghĩa là | Làm gì / báo ai |
 |---|---|---|
-| «Chưa hoàn thành được: phiếu còn thiếu …» (HMT_THIEU_KET_QUA) | thiếu GV chấm, điểm hoặc nhận xét | bổ sung rồi bấm lại |
+| «Chưa hoàn thành được: phiếu còn thiếu …» (HMT_THIEU_KET_QUA) | phiếu chưa có điểm | nhập điểm rồi bấm lại |
 | «Điểm từ 0 đến 10, tối đa một chữ số thập phân.» (HMT_DIEM_SAI) | điểm sai dạng | nhập như 7,5 |
 | «Chỉ nhập kết quả khi phiếu ở trạng thái Chờ giáo viên chấm hoặc Hoàn thành.» (HMT_PHIEU_TRANG_THAI_SAI) | phiếu chưa nộp bài | bấm «Nộp bài» trước |
 | «Phiếu đã hoàn thành: đưa về Nháp (có lý do) trước rồi mới huỷ.» (HMT_PHIEU_HOAN_THANH_PHAI_VE_NHAP) | huỷ phiếu đã Hoàn thành | «Lùi về Nháp» rồi huỷ |
@@ -83,7 +83,7 @@ checked: 2026-11-24
 - **Dùng:** phiếu «[MẪU]» tạo ở bài trước. Đi hết Nháp → Hoàn thành, rồi thử «Lùi về Nháp» có lý do.
 
 ## Tự kiểm: bạn làm được khi
-- [ ] Phiếu «[MẪU]» đã «Hoàn thành» với điểm và nhận xét.
+- [ ] Phiếu «[MẪU]» đã «Hoàn thành» và có điểm.
 - [ ] Bạn nói được cơ hội nằm ở nhóm con nào sau «Nộp bài» và sau «Hoàn thành».
 
 **Bước trước:** Tạo phiếu Test từ cơ hội · **Bước sau:** Đi cơ hội qua L1–L8 (từ L6 trở đi)
