@@ -2,7 +2,12 @@
 // (tối đa một trang của máy chủ; thiếu thì màn đã cảnh báo). Lựa chọn của mỗi bộ lọc lấy từ chính các buổi đó.
 // Khối và Cơ sở của khung chưa có vì máy chủ chưa trả theo buổi.
 import type { ColumnDef, GroupField, ListConfig, ListState, QuickGroup } from '../../list/types';
-import { DEADLINE_STATES, LIST_SCOPES, SCOPE_QUICK_KEY, deadlineCountdown } from './scheduleListLogic';
+import {
+  DEADLINE_STATES,
+  LIST_SCOPES,
+  SCOPE_QUICK_KEY,
+  deadlineCountdown,
+} from './scheduleListLogic';
 import { statusTag, typeLabel } from './scheduleLogic';
 import { formatDayHeading, type MySession } from './todayLogic';
 
