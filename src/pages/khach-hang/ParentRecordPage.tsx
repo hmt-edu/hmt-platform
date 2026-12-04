@@ -20,6 +20,7 @@ import { RecordSummary } from '../../features/record360/RecordSummary';
 import type { ChatterFocus } from '../../ui/Chatter';
 import { DetailField, RecordDetail, type DetailMode } from '../../record/Detail';
 import { newTicketForParentPath } from './custFilters';
+import { NewTicketButton } from './NewTicketButton';
 import { Tag } from '../../ui/Data';
 import { Spinner, StateView } from '../../ui/Feedback';
 import { CustTabs } from './CustTabs';
@@ -379,6 +380,7 @@ function ParentView({ record }: { record: ParentRecord }) {
             format={FORMAT}
             createdText="Tạo phụ huynh."
             canWrite={!merged}
+            actions={merged ? undefined : <NewTicketButton parent={record} />}
             focus={focus}
             upcoming={access.can('APPOINTMENT', 'XEM') ? appointments.upcoming : undefined}
           />
