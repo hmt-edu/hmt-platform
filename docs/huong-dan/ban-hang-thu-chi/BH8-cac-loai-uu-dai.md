@@ -5,7 +5,7 @@ vai: [tu-van, cskh, truong-co-so]
 phan_he: ban-hang
 ma_man: [BH-02, BH-05]
 uu_tien: P2
-cap_nhat: 2026-12-02
+cap_nhat: 2026-12-04
 ---
 
 # Các loại ưu đãi: ô nào tự điền, tối đa bao nhiêu, cái nào cần duyệt
@@ -13,7 +13,7 @@ cap_nhat: 2026-12-02
 **Làm xong bạn có:** biết chọn đúng loại ưu đãi cho một dòng báo giá, đơn hàng, và biết khi nào đơn phải chờ duyệt.
 **Ai làm:** người lập báo giá, đơn (Tư vấn, CSKH, Trưởng cơ sở). **Màn:** Báo giá hoặc Đơn hàng Nháp → dòng cần giảm → cột «Ưu đãi» → hộp «Ưu đãi».
 
-> **Mức tối đa là dữ liệu, Admin đổi được**; luôn tin con số hiện trong hộp «Ưu đãi» hơn bài này (bài viết 02/12/2026; nhãn «Tự điền %» của ba ưu đãi nhập tay do anh duyệt 21:11, các mức ghi «theo dữ liệu mẫu» đang chờ xác nhận).
+> **Mức tối đa là dữ liệu, Admin đổi được**; luôn tin con số hiện trong hộp «Ưu đãi» hơn bài này (bài viết 02/12/2026; nhãn «Tự điền %» của ba ưu đãi nhập tay do anh duyệt 21:11, các mức ghi «theo dữ liệu mẫu» là DỮ LIỆU MẪU ở staging, xem lưu ý dưới bảng).
 
 ## Bảng nhanh
 Cột «Nhãn trong hộp» là chữ hiện ở hộp «Ưu đãi» lúc này.
@@ -29,7 +29,7 @@ Cột «Nhãn trong hộp» là chữ hiện ở hộp «Ưu đãi» lúc này.
 | **Quà tặng theo mức** (nút «Thêm quà tặng», mức 5–95%) | chip «Quà tặng theo mức 50%» | chọn mức, bước 5% | 5% đến 95% | **Không** | Cố định trong hệ thống |
 | Quà tặng 100% («Tặng») và quà dạng chính sách quà | «Tặng» / tên quà | không nhập mức | 100% | Không | Admin |
 
-**Chờ xác nhận:** các mức và dấu «Cần duyệt» ghi «theo dữ liệu mẫu» lấy từ dữ liệu mẫu của hệ thống, chưa đối chiếu với dữ liệu thật đang chạy; mức thật có thể khác. Ưu đãi linh hoạt (5%, 0–20%) và quà 5–95% (không cần duyệt) khớp mã hiện tại.
+**Lưu ý:** các mức % ghi «theo dữ liệu mẫu» (Giảm thương lượng 10%, Ưu đãi riêng cơ sở 10%, Ưu đãi đặc biệt BGĐ 30%, Tặng giờ 4 giờ) hiện là **dữ liệu mẫu ở staging**, giữ nguyên như vậy; số thật sẽ cập nhật khi lên bản chính thức. Ưu đãi linh hoạt (5%, 0–20%) và quà 5–95% (không cần duyệt) khớp mã hiện tại.
 
 Nhìn trong hộp «Ưu đãi»: ô nào có **ô nhập số** là loại tự điền; nhãn nhỏ **«Cần duyệt»** cạnh tên là loại đơn sẽ chờ duyệt; **«Áp đúng mức»** là loại không phải nhập.
 
@@ -44,9 +44,8 @@ Nhìn trong hộp «Ưu đãi»: ô nào có **ô nhập số** là loại tự 
 - Đơn, báo giá làm trước đây không đổi.
 
 ## «Cần duyệt» nghĩa là gì
-- Mọi đơn đều do Trưởng cơ sở (hoặc người có quyền duyệt) duyệt sau khi bạn bấm **«Trình duyệt»**. Nhãn **«Cần duyệt»** đánh dấu loại ưu đãi mà người duyệt phải **xem kỹ**: hệ thống ghi dấu này lên dòng ưu đãi khi bạn Lưu.
+- Mọi đơn đều do Trưởng cơ sở (hoặc người có quyền duyệt) duyệt sau khi bạn bấm **«Trình duyệt»**. Nhãn **«Cần duyệt»** chỉ là dấu để người duyệt **chú ý hơn** vào loại ưu đãi đó; hệ thống ghi dấu này lên dòng ưu đãi khi bạn Lưu. Dấu **không thêm bước duyệt nào** và không chặn quy trình (anh Trường xác nhận 04/12/2026).
 - Ưu đãi linh hoạt và quà 5–95% **không** mang dấu này. Tổng ưu đãi một dòng quá trần 20% thì người duyệt vẫn thấy **cảnh báo** ở hộp Duyệt (chỉ cảnh báo, không chặn).
-- **Chờ xác nhận:** dấu «Cần duyệt» có làm đơn bị giữ thêm một bước nào không. Hiện hệ thống ghi dấu và hiện cảnh báo trần ở hộp Duyệt; chưa có xác nhận về bước riêng. Cần biết chắc thì hỏi Trưởng cơ sở hoặc Admin.
 
 ## Lỗi hay gặp
 | Thấy câu gì | Nghĩa là | Làm gì |
