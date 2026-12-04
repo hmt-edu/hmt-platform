@@ -31,7 +31,7 @@ export function initialScheduleState(scope: ListScope): ListState {
     conditions: [],
     group: [],
     columns: [],
-    dateField: '',
+    dateField: 'session_date',
     datePreset: '',
   };
 }

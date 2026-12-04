@@ -102,8 +102,16 @@ export function scheduleListConfig(
     quickGroups,
     filterFields: [],
     groupFields,
-    dateFields: [],
+    // Khoảng ngày (K03, cùng ô «Thời gian» như CRM): lọc theo ngày học trên các buổi đã tải. Lấy giữa trưa giờ Việt Nam để không lệch mốc ngày.
+    dateFields: [
+      {
+        key: 'session_date',
+        label: 'Ngày học',
+        get: (s) => new Date(`${s.session_date}T12:00:00+07:00`),
+      },
+    ],
     views: ['list'],
+    maxGroupLevels: groupFields.length,
   };
 }
 

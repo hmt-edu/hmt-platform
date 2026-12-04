@@ -150,7 +150,8 @@ export function GroupPanel<Row>({
   state: ListState;
   onChange: (next: ListState) => void;
 }) {
-  const full = state.group.length >= MAX_GROUP_LEVELS;
+  const maxLevels = config.maxGroupLevels ?? MAX_GROUP_LEVELS;
+  const full = state.group.length >= maxLevels;
   const toggle = (key: string) => {
     if (state.group.includes(key))
       onChange({ ...state, group: state.group.filter((k) => k !== key) });
@@ -192,7 +193,9 @@ export function GroupPanel<Row>({
         })}
       </ul>
       <p className="px-4 pt-1 pb-3 text-caption text-fg-muted">
-        Chọn tối đa {MAX_GROUP_LEVELS} cấp, theo thứ tự bấm. Bấm lại để bỏ.
+        {config.maxGroupLevels === undefined
+          ? `Chọn tối đa ${String(maxLevels)} cấp, theo thứ tự bấm. Bấm lại để bỏ.`
+          : 'Chọn nhiều cấp, theo thứ tự bấm. Bấm lại để bỏ.'}
       </p>
     </div>
   );
