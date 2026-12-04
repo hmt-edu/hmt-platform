@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { approvalRows } from './approvalRows';
+import { approvalRows, taskStageNote } from './approvalRows';
 import type { TaskEvent } from './phieuTypes';
 
 const ev = (event_type: TaskEvent['event_type'], by: string | null, at: string): TaskEvent => ({
@@ -25,10 +25,10 @@ describe('approvalRows (bảng Duyệt CSN-06)', () => {
     expect(rows.map((r) => r.result)).toEqual(['Đã duyệt', 'Đang chờ']);
     expect(rows[0]).toMatchObject({ approver: 'Phúc', at: '2', role: 'Quản lý cơ sở' });
   });
-  it('chưa trình thì mọi cấp là Chưa tới', () => {
+  it('phiếu Nháp (chưa gửi duyệt): mọi cấp là Chưa gửi', () => {
     expect(
       approvalRows(levels, 'NHAP', [ev('TAO', 'Lan', '0')], role).map((r) => r.result),
-    ).toEqual(['Chưa tới', 'Chưa tới']);
+    ).toEqual(['Chưa gửi', 'Chưa gửi']);
   });
   it('từ chối ở cấp 2: cấp 1 Đã duyệt, cấp 2 Từ chối kèm người từ chối', () => {
     const rows = approvalRows(
@@ -54,9 +54,16 @@ describe('approvalRows (bảng Duyệt CSN-06)', () => {
     );
     expect(rows.map((r) => r.result)).toEqual(['Đang chờ', 'Chưa tới']);
   });
-  it('phiếu huỷ: cấp chưa duyệt là Không áp dụng', () => {
-    const rows = approvalRows(levels, 'HUY', [ev('TRINH', 'Lan', '1')], role);
-    expect(rows.map((r) => r.result)).toEqual(['Không áp dụng', 'Không áp dụng']);
+  it('phiếu huỷ (DA_HUY): cấp chưa duyệt ghi «—», cấp đã duyệt giữ Đã duyệt', () => {
+    const rows = approvalRows(levels, 'DA_HUY', [ev('TRINH', 'Lan', '1')], role);
+    expect(rows.map((r) => r.result)).toEqual(['—', '—']);
+    const half = approvalRows(
+      levels,
+      'DA_HUY',
+      [ev('TRINH', 'Lan', '1'), ev('DUYET', 'Phúc', '2')],
+      role,
+    );
+    expect(half.map((r) => r.result)).toEqual(['Đã duyệt', '—']);
   });
   it('cấp đang chờ hiện tên người duyệt dự kiến khi có', () => {
     const rows = approvalRows(
@@ -68,5 +75,22 @@ describe('approvalRows (bảng Duyệt CSN-06)', () => {
     );
     expect(rows[0]).toMatchObject({ result: 'Đang chờ', approver: 'Nguyễn Văn Phúc' });
     expect(rows[1]).toMatchObject({ result: 'Chưa tới', approver: null });
+  });
+});
+
+describe('dòng chú thanh trạng thái phiếu (CSN-06)', () => {
+  const label = (l: string) => ({ QUAN_LY_CO_SO: 'Quản lý cơ sở', KE_TOAN: 'Kế toán' })[l] ?? l;
+  it('hai cấp: theo thứ tự cấu hình', () => {
+    expect(taskStageNote(['QUAN_LY_CO_SO', 'KE_TOAN'], label)).toBe(
+      'Nhánh khác: Từ chối (bắt buộc lý do), Huỷ. Hai cấp duyệt: quản lý cơ sở, rồi kế toán.',
+    );
+  });
+  it('một cấp, không cấp', () => {
+    expect(taskStageNote(['QUAN_LY_CO_SO'], label)).toBe(
+      'Nhánh khác: Từ chối (bắt buộc lý do), Huỷ. Một cấp duyệt: quản lý cơ sở.',
+    );
+    expect(taskStageNote([], label)).toBe(
+      'Nhánh khác: Từ chối (bắt buộc lý do), Huỷ. Loại phiếu này không cần duyệt.',
+    );
   });
 });

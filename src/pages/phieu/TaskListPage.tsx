@@ -60,8 +60,8 @@ export function TaskListPage() {
           : {}),
       }}
       emptyMessage={{
-        title: 'Chưa có phiếu nghiệp vụ nào',
-        hint: 'Phiếu tạo từ ticket đề nghị có nghiệp vụ (cập nhật hồ sơ, chuyển lớp…). Nếu phân hệ Aftersale chưa bật ở cơ sở của bạn thì danh sách trống.',
+        title: 'Chưa có phiếu nào',
+        hint: 'Phiếu được tạo từ ticket thuộc nhóm con có nghiệp vụ.',
       }}
     />
   );
