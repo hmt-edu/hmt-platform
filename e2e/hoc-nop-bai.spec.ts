@@ -101,6 +101,22 @@ test('HT-04: chọn quá số trang tối đa của cả bài thì bị chặn, 
   await expect(page.getByText(/trang đã chọn/)).toHaveCount(0);
 });
 
+test('HT-04: kéo thả ảnh vào khung thì thêm trang như chọn tệp', async ({ page }) => {
+  await stub(page, { maxPages: 20 });
+  await openAssignment(page);
+  // Biểu thức chuỗi chạy trong trình duyệt (cùng cách e2e lead.spec.ts kéo thả): dựng DataTransfer có một ảnh PNG.
+  const dataTransfer = await page.evaluateHandle(
+    `(() => {
+      const bytes = Uint8Array.from(atob('${PNG.toString('base64')}'), (c) => c.charCodeAt(0));
+      const dt = new DataTransfer();
+      dt.items.add(new File([bytes], 'keo-tha.png', { type: 'image/png' }));
+      return dt;
+    })()`,
+  );
+  await page.getByTestId('khung-keo-tha').dispatchEvent('drop', { dataTransfer });
+  await expect(page.getByText('1 trang đã chọn')).toBeVisible();
+});
+
 test('HT-04: chọn ảnh, xem lại, nộp: tải lên MỘT lần rồi chốt MỘT lần với đủ mã tệp theo thứ tự', async ({
   page,
 }) => {
