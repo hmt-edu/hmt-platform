@@ -51,6 +51,16 @@ export type TaskDetail = {
     /** Phiếu Hoàn học phí: hình thức hoàn (TOAN_BO, MOT_PHAN) và số giờ hoàn (chỉ khi một phần). */
     kind?: string;
     hours?: number;
+    /** Phiếu Chuyển phí: đơn nhận (tham khảo) và phụ huynh nhận số dư. */
+    order_id?: string;
+    to_parent_id?: string;
+    /** Phiếu Đổi lịch: hành động, buổi hoặc lớp, ngày và giờ mới. */
+    action?: string;
+    session_id?: string;
+    class_id?: string;
+    date?: string;
+    start?: string;
+    end?: string;
   };
   result: {
     entity?: string;

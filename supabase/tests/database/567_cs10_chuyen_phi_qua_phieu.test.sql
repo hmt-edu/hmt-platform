@@ -237,6 +237,19 @@ select is((select status_code from app.ticket_task where id = (select (j ->> 'id
 -- Số kỳ vọng tính TRƯỚC khi thực hiện: giờ mua còn lại × giá sau chiết khấu chụp lúc mua (R-GD-16, R-TIEN-28).
 select pg_temp.sudo($$insert into want select pg_temp.fee(pg_temp.d1e())$$);
 select ok((select n from want) > 0, 'Chuẩn bị: số dư quy ra lớn hơn 0');
+
+-- A-1205-03 (migration 791): người duyệt thấy bảng tính Chuyển phí ngay trên màn phiếu (app.preview_fee_transfer_task), tính từ dữ liệu chụp trong phiếu.
+select pg_temp.claims(pg_temp.uid('ke'), 'aal2');
+select is(((app.preview_fee_transfer_task((select (j ->> 'id')::uuid from tt))) ->> 'transfer_value')::numeric, (select n from want)::numeric, 'Bảng tính trên phiếu: Kế toán thấy giá trị chuyển đúng giờ còn × giá sau ưu đãi');
+select is((app.preview_fee_transfer_task((select (j ->> 'id')::uuid from tt))) -> 'error', 'null'::jsonb, 'Bảng tính trên phiếu: tính được thì không có lỗi');
+select ok((app.preview_fee_transfer_task((select (j ->> 'id')::uuid from tt))) ? 'hours_gift_cancelled', 'Bảng tính trên phiếu: có giờ tặng bị huỷ');
+select pg_temp.claims(pg_temp.uid('bm1'), 'aal1');
+select is(((app.preview_fee_transfer_task((select (j ->> 'id')::uuid from tt))) ->> 'transfer_value')::numeric, (select n from want)::numeric, 'Bảng tính trên phiếu: Quản lý cơ sở duyệt cũng thấy (không cần quyền Sửa ticket)');
+select is(pg_temp.err($$select app.preview_fee_transfer_task(gen_random_uuid())$$), 'HMT_KHONG_TIM_THAY', 'Bảng tính trên phiếu chặn: phiếu không có');
+select pg_temp.claims(pg_temp.uid('bm5'), 'aal1');
+select is(pg_temp.err($$select app.preview_fee_transfer_task((select (j ->> 'id')::uuid from tt))$$), 'HMT_KHONG_CO_QUYEN', 'Bảng tính trên phiếu chặn: quản lý cơ sở khác không xem phiếu của cơ sở này');
+select is(has_function_privilege('anon', 'app.preview_fee_transfer_task(uuid)', 'execute'), false, 'Bảng tính trên phiếu chặn: người chưa đăng nhập không gọi được');
+select pg_temp.claims(pg_temp.uid('ke'), 'aal2');
 select pg_temp.sudo($$create temp table b0 as select pg_temp.balp(pg_temp.d1par()) as owner, pg_temp.balp(pg_temp.d3par()) as target$$);
 select pg_temp.sudo($$grant all on b0 to public$$);
 select pg_temp.claims(pg_temp.uid('cskh1'), 'aal1');

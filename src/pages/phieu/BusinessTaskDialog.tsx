@@ -24,6 +24,7 @@ import {
   validateBusinessDraft,
   type BusinessDraft,
 } from './businessTaskForm';
+import { FeeTransferTable } from './FeeTransferTable';
 import { TASK_TYPE_LABEL } from './taskLabels';
 import {
   useDestBranches,
@@ -220,48 +221,7 @@ export function BusinessTaskDialog({
           {feePreview.error && (
             <p className="text-caption text-on-danger-subtle">{feePreview.error.message}</p>
           )}
-          {feePreview.data && (
-            <table className="w-full text-caption" aria-label="Bảng tính chuyển phí">
-              <tbody>
-                <tr>
-                  <td>Giờ mua</td>
-                  <td className="text-right">{feePreview.data.hours_bought} giờ</td>
-                </tr>
-                <tr>
-                  <td>Giờ đã học</td>
-                  <td className="text-right">{feePreview.data.hours_used} giờ</td>
-                </tr>
-                <tr>
-                  <td>Giá sau ưu đãi</td>
-                  <td className="text-right">{formatMoney(feePreview.data.unit_price_net)}</td>
-                </tr>
-                <tr>
-                  <td>Đã đóng</td>
-                  <td className="text-right">{formatMoney(feePreview.data.paid_amount)}</td>
-                </tr>
-                <tr>
-                  <td>Giá trị chuyển</td>
-                  <td className="text-right">{formatMoney(feePreview.data.transfer_value)}</td>
-                </tr>
-                <tr>
-                  <td>Giờ tặng bị huỷ</td>
-                  <td className="text-right">{feePreview.data.hours_gift_cancelled} giờ</td>
-                </tr>
-                {feePreview.data.order_total !== null && (
-                  <>
-                    <tr>
-                      <td>Giá trị đơn nhận</td>
-                      <td className="text-right">{formatMoney(feePreview.data.order_total)}</td>
-                    </tr>
-                    <tr>
-                      <td>Phụ huynh đóng thêm</td>
-                      <td className="text-right">{formatMoney(feePreview.data.extra_to_pay)}</td>
-                    </tr>
-                  </>
-                )}
-              </tbody>
-            </table>
-          )}
+          {feePreview.data && <FeeTransferTable preview={feePreview.data} />}
           <p className="text-caption text-fg-muted">
             Chuyển phí: ghi danh cũ dừng; giờ mua còn lại × giá sau ưu đãi giữ thành số dư khách
             hàng, không trừ phí, không tự hoàn tiền; giờ tặng còn lại bị huỷ. Bảng trên chỉ tham

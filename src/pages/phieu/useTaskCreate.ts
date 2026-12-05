@@ -80,16 +80,21 @@ export function useTaskOptions(ticketId: string, enabled: boolean) {
 }
 
 /** Bảng xem trước Chuyển phí (app.preview_fee_transfer, migration 621); tham khảo, không ghi gì. Lỗi nghiệp vụ (đơn nhận nhỏ hơn giá trị chuyển) hiện bằng query.error. */
-export function useFeeTransferPreview(enrollmentId: string, orderId: string, enabled: boolean) {
+export function useFeeTransferPreview(
+  enrollmentId: string,
+  orderId: string,
+  enabled: boolean,
+  toParentId = '',
+) {
   const supabase = useDb();
   return useQuery({
-    queryKey: ['fee-transfer-preview', enrollmentId, orderId],
+    queryKey: ['fee-transfer-preview', enrollmentId, orderId, toParentId],
     enabled: enabled && enrollmentId !== '',
     retry: false,
     queryFn: () =>
       rpc<FeeTransferPreview>(supabase, 'preview_fee_transfer', {
         p_enrollment_id: enrollmentId,
-        p_to_parent_id: null,
+        p_to_parent_id: toParentId === '' ? null : toParentId,
         p_order_id: orderId === '' ? null : orderId,
       }),
   });
@@ -141,5 +146,21 @@ export function useDestBranches(enabled: boolean) {
       if (error) throw errorOf(error);
       return data;
     },
+  });
+}
+
+/** Bảng tính Chuyển phí của phiếu (app.preview_fee_transfer_task, migration 791): tính từ dữ liệu chụp trong phiếu, người duyệt xem được; `error` khác null khi chưa tính được. */
+export function useFeeTransferTaskPreview(taskId: string, enabled: boolean) {
+  const supabase = useDb();
+  return useQuery({
+    queryKey: ['fee-transfer-task-preview', taskId],
+    enabled,
+    retry: false,
+    queryFn: () =>
+      rpc<(FeeTransferPreview & { error: null }) | { error: string }>(
+        supabase,
+        'preview_fee_transfer_task',
+        { p_task_id: taskId },
+      ),
   });
 }
