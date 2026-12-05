@@ -7,6 +7,7 @@ import { compressImage } from '../../lib/files/imageCompress';
 import { outputMime, validateBatch } from '../../lib/files/imageProcess';
 import { submitPages, type SubmitPage, type SubmitStage } from '../../lib/files/submitFlow';
 import { Button } from '../../ui/Button';
+import { cn } from '../../ui/cn';
 import { Alert } from '../../ui/Feedback';
 import { formatFileSize } from '../../ui/lmsFiles';
 
@@ -58,6 +59,8 @@ export function SubmitPanel({
   const [problems, setProblems] = useState<string[]>([]);
   const [error, setError] = useState<string | null>(null);
   const [progress, setProgress] = useState('');
+  // Máy tính: kéo tệp thả vào khung (bản đồ HT-04). Điện thoại không có kéo thả nên vẫn dùng hai nút.
+  const [dragging, setDragging] = useState(false);
   const inputRef = useRef<HTMLInputElement>(null);
   const cameraRef = useRef<HTMLInputElement>(null);
   const urlsRef = useRef<string[]>([]);
@@ -183,13 +186,35 @@ export function SubmitPanel({
   return (
     <section aria-label="Nộp bài" className="flex flex-col gap-3">
       <h2 className="text-h3">{resubmit ? 'Nộp lại bài' : 'Thêm bài làm của em'}</h2>
-      <div className="flex flex-wrap gap-2">
-        <Button disabled={!limits} onClick={() => cameraRef.current?.click()}>
-          Chụp ảnh
-        </Button>
-        <Button disabled={!limits} onClick={() => inputRef.current?.click()}>
-          Chọn tệp
-        </Button>
+      <div
+        data-testid="khung-keo-tha"
+        onDragOver={(e) => {
+          if (!limits) return;
+          e.preventDefault();
+          setDragging(true);
+        }}
+        onDragLeave={() => setDragging(false)}
+        onDrop={(e) => {
+          e.preventDefault();
+          setDragging(false);
+          addFiles(e.dataTransfer.files);
+        }}
+        className={cn(
+          'flex flex-col gap-2 rounded-control border border-dashed p-3',
+          dragging ? 'border-border-selected bg-selected' : 'border-border-strong',
+        )}
+      >
+        <div className="flex flex-wrap gap-2">
+          <Button disabled={!limits} onClick={() => cameraRef.current?.click()}>
+            Chụp ảnh
+          </Button>
+          <Button disabled={!limits} onClick={() => inputRef.current?.click()}>
+            Chọn tệp
+          </Button>
+        </div>
+        <p className="hidden text-caption text-fg-muted md:block">
+          {dragging ? 'Thả tệp vào đây.' : 'Hoặc kéo ảnh, PDF thả vào khung này.'}
+        </p>
       </div>
       <input
         ref={cameraRef}
