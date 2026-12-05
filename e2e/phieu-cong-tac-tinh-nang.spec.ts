@@ -126,7 +126,7 @@ test('Bật lại: tạo, gửi duyệt, duyệt; tắt giữa chừng thì hộ
   await pickOption(page, dialog.getByRole('combobox', { name: /Lý do \(danh mục\)/ }), /thi|bận/i);
   await dialog.getByLabel(/Số tháng/).fill('2');
   await dialog.getByLabel('Lý do', { exact: true }).fill('Lý do E2E công tắc');
-  await dialog.getByRole('button', { name: 'Tạo phiếu', exact: true }).click();
+  await dialog.getByRole('button', { name: 'Lưu nháp', exact: true }).click();
   await expect(page).toHaveURL(/\/crm\/phieu-nghiep-vu\/[0-9a-f-]{36}$/);
   taskUrl = page.url();
   await page.getByRole('button', { name: /Trình duyệt|Gửi duyệt/ }).click();
