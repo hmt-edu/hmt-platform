@@ -83,8 +83,8 @@ export function NotificationBell() {
         // Trigger là chính nút chuông (không bọc thẻ span): Radix gắn aria-haspopup, aria-expanded lên trigger, mà span không hỗ trợ các thuộc tính này (axe aria-allowed-attr).
         <button
           type="button"
-          aria-label={count > 0 ? `Thông báo (${count} chưa đọc)` : 'Thông báo'}
-          title={count > 0 ? `Thông báo (${count} chưa đọc)` : 'Thông báo'}
+          aria-label={count > 0 ? `Thông báo, ${count} chưa đọc` : 'Thông báo'}
+          title={count > 0 ? `Thông báo, ${count} chưa đọc` : 'Thông báo'}
           className="focus-ring relative inline-flex size-control shrink-0 items-center justify-center rounded-control text-fg-label hover:bg-hover max-md:size-target"
         >
           <Icon name="bell" />
