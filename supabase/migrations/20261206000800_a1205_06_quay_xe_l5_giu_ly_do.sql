@@ -1,4 +1,4 @@
--- Migration 797 (Code A, 06/12/2026, A-1205-06; RS-1205-04 mục 5): «quay xe» L5 → L6 không được làm mất lý do không tái tục.
+-- Migration 800 (Code A, 06/12/2026, A-1205-06; RS-1205-04 mục 5): «quay xe» L5 → L6 không được làm mất lý do không tái tục.
 -- Trước đây dòng thời gian chỉ ghi «Chuyển giai đoạn L5 → L6»: không có giai đoạn con (L5A «Học phí»…), lý do rời L5 không bắt buộc, và bản ghi lý do
 -- lost_reason_code, lost_note bị xoá khỏi phiếu khi rời L5. Luật mới:
 --   (1) Nhật ký đổi giai đoạn ghi kèm giai đoạn con cũ → mới, lý do không tái tục (khi vào L5), và khi RỜI L5 ghi lại lý do cũ đã nhập lúc vào L5.
