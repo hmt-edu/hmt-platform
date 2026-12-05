@@ -3,6 +3,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { rpc, useDb } from '../../lib/db';
 import { refreshSession } from './sessionCache';
 import type { BtvnLmsState } from './btvnLms';
+import type { LmsList } from './lms';
 import type { SessionOverview } from './sessionContent';
 
 export function useSessionOverview(sessionId: string | undefined) {
@@ -23,6 +24,28 @@ export function useBtvnLmsState(sessionId: string | undefined) {
     retry: false,
     queryFn: () =>
       rpc<{ state: BtvnLmsState }>(supabase, 'session_btvn_lms_state', { p_session_id: sessionId }),
+  });
+}
+
+/** Mã bài LMS đang giao của một buổi (tìm trong danh sách bài của lớp); chỉ gọi khi buổi đã có bài. */
+export function useSessionAssignmentId(
+  classId: string | null | undefined,
+  sessionId: string,
+  enabled: boolean,
+) {
+  const supabase = useDb();
+  return useQuery({
+    queryKey: ['gv-lms-list', classId],
+    enabled: enabled && Boolean(classId),
+    retry: false,
+    queryFn: () =>
+      rpc<LmsList>(supabase, 'lms_list_assignments', {
+        p_class_id: classId,
+        p_limit: 100, // allow-number: một trang tối đa theo quy ước hiệu năng
+        p_offset: 0,
+      }),
+    select: (list) =>
+      list.rows.find((r) => r.session_id === sessionId && r.status === 'DANG_GIAO')?.id ?? null,
   });
 }
 
