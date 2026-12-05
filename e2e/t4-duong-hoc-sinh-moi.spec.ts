@@ -105,7 +105,6 @@ test('5. Chuyển cơ hội lên L8 (bỏ qua test có lý do, R-CRM-14, R-CRM-1
   const l8 = dialogOf(page, /Chuyển sang L8/);
   await pickOption(page, l8.getByRole('combobox', { name: 'Lý do bỏ qua test' }), /^Lý do khác$/);
   await l8.getByLabel(/^Ghi chú/).fill('Đường T4: bỏ qua test (dữ liệu giả)');
-  await pickOption(page, l8.getByRole('combobox', { name: 'Sub-stage' }), /L8A/);
   await l8.getByRole('checkbox').check();
   await l8.getByRole('button', { name: 'Chuyển L8' }).click();
   await expect(stageBar(page).getByRole('button', { name: /^L8/ })).toHaveAttribute(
