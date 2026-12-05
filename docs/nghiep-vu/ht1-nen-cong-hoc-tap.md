@@ -14,3 +14,4 @@ Nguyên tắc: học sinh chỉ thấy chính mình, phụ huynh chỉ thấy co
 | `app.portal_assignment(student_id, assignment_id)` (migration 639, HT-03 và HT-05) | Chi tiết bài: `window_state` (CON_HAN, QUA_HAN_NHAN_MUON, QUA_HAN_KHONG_NHAN, R-LMS-02), `can_submit` (R-LMS-03), bài nộp, kết quả chỉ sau khi chấm, tên tệp đề. Không hàm nộp bài: HT-04 chờ kho R2 | giao diện cổng |
 
 **Migration 793 (05/12):** `app.portal_reviews` và `app.ph_home` (nhận xét mới) hiện nhận xét khi buổi đã DONE, bỏ điều kiện `parent_sent_at` (anh Trường chốt). Điểm theo buổi của `app.portal_results` vẫn còn lọc theo cờ này, chờ Chat quyết định.
+**Migration 792 (05/12):** `app.portal_results` tính tỉ lệ BTVN theo R-GV-12 như báo cáo giáo viên (769): đã làm = Đã chấm + Làm chưa xong; mẫu số = Đã chấm + Làm chưa xong + Không làm; «Nộp sau» chưa tính.

@@ -113,7 +113,7 @@ test('Phụ huynh đăng nhập bằng số điện thoại, vào cổng /ph, c�
   page,
 }) => {
   await page.goto('/dang-nhap/phu-huynh');
-  await page.getByLabel('Số điện thoại', { exact: true }).fill(PHONE);
+  await page.getByLabel('Mã phụ huynh', { exact: true }).fill(CODE);
   await page.getByLabel('Mật khẩu', { exact: true }).fill(PASSWORD);
   await page.getByRole('button', { name: 'Đăng nhập', exact: true }).click();
   await expect(page).toHaveURL(/\/ph$/, { timeout: 20_000 });
@@ -132,7 +132,7 @@ test('Năm màn của cổng /ph mở được, màn trống hiện lời nhắn
   page,
 }) => {
   await page.goto('/dang-nhap/phu-huynh');
-  await page.getByLabel('Số điện thoại', { exact: true }).fill(PHONE);
+  await page.getByLabel('Mã phụ huynh', { exact: true }).fill(CODE);
   await page.getByLabel('Mật khẩu', { exact: true }).fill(PASSWORD);
   await page.getByRole('button', { name: 'Đăng nhập', exact: true }).click();
   await expect(page).toHaveURL(/\/ph$/, { timeout: 20_000 });
@@ -155,7 +155,7 @@ test('Năm màn của cổng /ph mở được, màn trống hiện lời nhắn
 
 test('Gửi đề nghị: nút Gửi mờ khi thiếu nhóm và nội dung', async ({ page }) => {
   await page.goto('/dang-nhap/phu-huynh');
-  await page.getByLabel('Số điện thoại', { exact: true }).fill(PHONE);
+  await page.getByLabel('Mã phụ huynh', { exact: true }).fill(CODE);
   await page.getByLabel('Mật khẩu', { exact: true }).fill(PASSWORD);
   await page.getByRole('button', { name: 'Đăng nhập', exact: true }).click();
   await expect(page).toHaveURL(/\/ph$/, { timeout: 20_000 });

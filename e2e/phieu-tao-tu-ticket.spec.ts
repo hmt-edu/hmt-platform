@@ -1,4 +1,4 @@
-// Nút «Tạo phiếu» ở chi tiết ticket: ticket nhóm con Cập nhật thông tin (có phiếu Cập nhật hồ sơ) → CSKH tạo phiếu Nháp; thiếu ô thì báo; xong chuyển sang phiếu;
+// Nút «Tạo phiếu» ở chi tiết ticket: ticket nhóm con Cập nhật thông tin (có phiếu Cập nhật hồ sơ) → CSKH «Tạo và gửi duyệt» (hoặc «Lưu nháp»); thiếu ô thì báo; xong chuyển sang phiếu;
 // ticket có phiếu đang mở thì không còn nút. Dữ liệu giả dựng bằng hàm nghiệp vụ với quyền Admin (bật AFTERSALE cho CS5, phụ huynh, học sinh, ticket).
 import { expect, test } from '@playwright/test';
 import pg from 'pg';
@@ -78,11 +78,14 @@ test('CSKH tạo phiếu Cập nhật hồ sơ từ chi tiết ticket', async ({
   await page.getByRole('button', { name: 'Tạo phiếu' }).click();
   const dialog = page.getByRole('dialog', { name: 'Tạo phiếu Cập nhật hồ sơ' });
   // Thiếu thì báo tại ô.
-  await dialog.getByRole('button', { name: 'Tạo phiếu', exact: true }).click();
+  await dialog.getByRole('button', { name: 'Tạo và gửi duyệt', exact: true }).click();
   await expect(dialog.getByText('Nhập giá trị mới cho ít nhất một trường.')).toBeVisible();
   await expect(dialog.getByText('Nhập lý do của phiếu.')).toBeVisible();
   await dialog.getByLabel('Trường', { exact: true }).fill('Trường E2E');
   await dialog.getByLabel('Lý do').fill('Phụ huynh báo đổi trường.');
-  await dialog.getByRole('button', { name: 'Tạo phiếu', exact: true }).click();
+  await dialog.getByRole('button', { name: 'Tạo và gửi duyệt', exact: true }).click();
   await expect(page).toHaveURL(/\/crm\/phieu-nghiep-vu\/[0-9a-f-]{36}$/);
+  // «Tạo và gửi duyệt»: phiếu vào Chờ duyệt ngay, không còn nút «Gửi duyệt» của bước Nháp.
+  await expect(page.getByText('Chờ duyệt').first()).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Gửi duyệt' })).toHaveCount(0);
 });

@@ -331,6 +331,8 @@ export function FormDialog({
   children,
   confirmLabel,
   cancelLabel = 'Huỷ',
+  secondaryLabel,
+  onSecondary,
   canSubmit,
   busy = false,
   error,
@@ -345,6 +347,9 @@ export function FormDialog({
   children: ReactNode;
   confirmLabel: string;
   cancelLabel?: string | undefined;
+  /** Nút phụ kiểu thường nằm giữa «Huỷ» và nút chính (vd «Lưu nháp»); chỉ hiện khi có cả nhãn và hàm. */
+  secondaryLabel?: string | undefined;
+  onSecondary?: (() => void) | undefined;
   canSubmit: boolean;
   busy?: boolean | undefined;
   error?: string | null | undefined;
@@ -379,6 +384,11 @@ export function FormDialog({
             <Button onClick={() => onOpenChange(false)} disabled={busy}>
               {cancelLabel}
             </Button>
+            {secondaryLabel && onSecondary && (
+              <Button onClick={onSecondary} disabled={busy || !canSubmit}>
+                {secondaryLabel}
+              </Button>
+            )}
             <Button variant="primary" loading={busy} disabled={!canSubmit} onClick={onSubmit}>
               {confirmLabel}
             </Button>
