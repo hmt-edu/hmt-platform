@@ -1,4 +1,4 @@
-// Khối «Nội dung đổi lịch» trên màn phiếu (A-1205-03): Quản lý cơ sở thấy đúng hành động, buổi hoặc lớp nào, ngày giờ mới đã chọn lúc tạo, không chỉ «Lý do».
+// Khối «Nội dung đổi lịch» trên màn phiếu (A-1205-03): Trưởng cơ sở thấy đúng hành động, buổi hoặc lớp nào, ngày giờ mới đã chọn lúc tạo, không chỉ «Lý do».
 import { formatDate } from '../../lib/format';
 import { DetailField, DetailSection } from '../../record/Detail';
 import type { TaskDetail } from './phieuTypes';

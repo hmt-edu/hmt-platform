@@ -302,8 +302,8 @@ export function BusinessTaskDialog({
                 <p className="text-caption text-on-danger-subtle">{errors.destBranchId}</p>
               )}
               <p className="text-caption text-fg-muted">
-                Chuyển cơ sở giữ nguyên số giờ. Quản lý cơ sở mới chọn lớp mới và buổi bắt đầu ở
-                bước duyệt của họ.
+                Chuyển cơ sở giữ nguyên số giờ. Trưởng cơ sở mới chọn lớp mới và buổi bắt đầu ở bước
+                duyệt của họ.
               </p>
             </>
           ) : (

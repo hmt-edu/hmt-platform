@@ -11,7 +11,7 @@ const ev = (event_type: TaskEvent['event_type'], by: string | null, at: string):
   created_at: at,
   created_by_name: by,
 });
-const role = (l: string) => (l === 'KE_TOAN' ? 'Kế toán' : 'Quản lý cơ sở');
+const role = (l: string) => (l === 'KE_TOAN' ? 'Kế toán' : 'Trưởng cơ sở');
 const levels = ['QUAN_LY_CO_SO', 'KE_TOAN'];
 
 describe('approvalRows (bảng Duyệt CSN-06)', () => {
@@ -23,7 +23,7 @@ describe('approvalRows (bảng Duyệt CSN-06)', () => {
       role,
     );
     expect(rows.map((r) => r.result)).toEqual(['Đã duyệt', 'Đang chờ']);
-    expect(rows[0]).toMatchObject({ approver: 'Phúc', at: '2', role: 'Quản lý cơ sở' });
+    expect(rows[0]).toMatchObject({ approver: 'Phúc', at: '2', role: 'Trưởng cơ sở' });
   });
   it('chưa trình thì mọi cấp là Chưa tới', () => {
     expect(

@@ -19,16 +19,16 @@ export type ApproverRule = {
 };
 
 export const LEVEL_LABEL: Record<LevelCode, string> = {
-  QUAN_LY_CO_SO: 'Quản lý cơ sở',
+  QUAN_LY_CO_SO: 'Trưởng cơ sở',
   KE_TOAN: 'Kế toán',
 };
 
-/** «Quản lý cơ sở, rồi Kế toán» theo thứ tự duyệt. */
+/** «Trưởng cơ sở, rồi Kế toán» theo thứ tự duyệt. */
 export function levelsText(levels: LevelCode[]): string {
   return levels.map((l) => LEVEL_LABEL[l] ?? l).join(', rồi ');
 }
 
-/** Cấp được chọn theo thứ tự cố định Quản lý cơ sở, Kế toán (luật R-CS-07 chỉ có hai cấp). */
+/** Cấp được chọn theo thứ tự cố định Trưởng cơ sở, Kế toán (luật R-CS-07 chỉ có hai cấp). */
 export function orderedLevels(picked: Set<LevelCode>): LevelCode[] {
   return (['QUAN_LY_CO_SO', 'KE_TOAN'] as const).filter((l) => picked.has(l));
 }

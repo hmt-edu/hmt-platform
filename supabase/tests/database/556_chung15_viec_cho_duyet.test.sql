@@ -89,7 +89,7 @@ select is((pg_temp.items() -> 'counts' ->> 'PHIEU_THU')::int, 1, 'CHUNG-15: Trư
 select is((pg_temp.items() -> 'counts' ->> 'HOAN_PHI')::int, 1, 'CHUNG-15: hoàn phí: Trưởng cơ sở chỉ thấy cấp CHO_QL');
 select is((select (x ->> 'level_total')::int from jsonb_array_elements(pg_temp.items('{"kind": "PHIEU_THU"}') -> 'rows') x limit 1), 2, 'CHUNG-15: phiếu thu có hai cấp duyệt');
 select is((pg_temp.items('{"kind": "DON_HANG"}') ->> 'total')::int, 1, 'CHUNG-15: lọc theo loại việc');
-select is((pg_temp.items() -> 'rows' -> 0 ->> 'kind'), 'DON_HANG', 'CHUNG-15: chờ lâu nhất lên đầu (đơn nộp 2 ngày trước)');
+select is((pg_temp.items() -> 'rows' -> -1 ->> 'kind'), 'DON_HANG', 'CHUNG-15 (mig 802): mới nhất lên đầu, việc chờ lâu nhất (đơn nộp 2 ngày trước) nằm cuối');
 select is(jsonb_array_length(pg_temp.items() -> 'rows'), (pg_temp.items() ->> 'total')::int, 'CHUNG-15: số dòng khớp tổng khi một trang');
 select is((pg_temp.items('{"kind": "HOAN_PHI"}') -> 'rows' -> 0 ->> 'open_id')::uuid, (select id from app.enrollment where code = 'GD5561'), 'CHUNG-15: dòng hoàn phí mở bản ghi ghi danh (open_id là id ghi danh)');
 select is((pg_temp.items('{"kind": "DON_HANG"}') -> 'rows' -> 0 ->> 'open_id')::uuid, (select id from app.sales_order where code = 'DH556'), 'CHUNG-15: dòng đơn hàng mở chính đơn (open_id là id đơn)');
@@ -107,6 +107,8 @@ select pg_temp.claims(pg_temp.uid('acc'), 'aal2');
 set local role authenticated;
 select is(pg_temp.kinds(pg_temp.items()), 'HOAN_PHI,PHIEU_NGHIEP_VU,PHIEU_THU', 'CHUNG-15: Kế toán thấy phiếu thu, hoàn phí và phiếu nghiệp vụ cấp Kế toán');
 select is((pg_temp.items('{"kind": "PHIEU_THU"}') -> 'rows' -> 0 ->> 'code'), 'PT556B', 'CHUNG-15: Kế toán chỉ thấy phiếu thu đã qua cấp quản lý');
+select is((pg_temp.items('{"kind": "PHIEU_NGHIEP_VU"}') -> 'rows' -> 0 ->> 'subject_code'), 'PH556', 'CHUNG-15 (mig 802): dòng phiếu nghiệp vụ hiện mã đối tượng của ticket gốc (ticket chỉ có phụ huynh thì phụ huynh)');
+select ok((pg_temp.items('{"kind": "PHIEU_NGHIEP_VU"}') -> 'rows' -> 0 ->> 'subject_name') is not null, 'CHUNG-15 (mig 802): dòng phiếu nghiệp vụ hiện tên đối tượng');
 reset role;
 
 -- ---- Admin: duyệt được cả việc tiền (R-HT-01, 26/11) ----

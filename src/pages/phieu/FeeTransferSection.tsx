@@ -1,4 +1,4 @@
-// Khối «Chuyển phí» trên màn phiếu (A-1205-03): kiểu chuyển và bảng tính để Quản lý cơ sở, Kế toán thấy giá trị chuyển, giờ tặng huỷ trước khi duyệt.
+// Khối «Chuyển phí» trên màn phiếu (A-1205-03): kiểu chuyển và bảng tính để Trưởng cơ sở, Kế toán thấy giá trị chuyển, giờ tặng huỷ trước khi duyệt.
 // Số do DB tính (app.preview_fee_transfer_task), giao diện không tính tiền; tính lại lúc thực hiện nên đây là số tham khảo.
 import { DetailField, DetailSection } from '../../record/Detail';
 import { Alert, Spinner } from '../../ui/Feedback';
