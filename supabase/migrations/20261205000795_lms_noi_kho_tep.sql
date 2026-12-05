@@ -1,4 +1,4 @@
--- Migration 792 (C-1205-06, VỪA): nối kho tệp cho LMS. (1) app.lms_grading_sheet (GV-18) trả thêm mã tệp, lần nộp, cờ ảnh thu nhỏ cho từng trang bài nộp;
+-- Migration 795 (C-1205-06, VỪA): nối kho tệp cho LMS. (1) app.lms_grading_sheet (GV-18) trả thêm mã tệp, lần nộp, cờ ảnh thu nhỏ cho từng trang bài nộp;
 -- (2) app.portal_assignment (HT-03) trả tệp đề từ sổ tệp (id, dung lượng, loại, cờ ảnh thu nhỏ) thay cho tên tệp ở bảng cũ không có chỗ ghi.
 -- Không đổi quyền: giáo viên vẫn qua lms_assert_assignment, học sinh qua portal_require_student; mở tệp do file-view kiểm (file_authorize_view, mig 665, 782).
 -- Luật: R-LMS-04, R-GV-13 (học sinh chỉ thấy bài giao cho mình). Chữ ký hai hàm không đổi.
@@ -43,7 +43,7 @@ begin
     'student', jsonb_build_object('id', st.id, 'code', st.code, 'full_name', st.full_name, 'absent_at_session', v_absent),
     'submission', case when m.id is null then null else jsonb_build_object(
       'attempt_count', m.attempt_count, 'submitted_at', m.submitted_at, 'is_late', m.is_late, 'graded_at', m.graded_at,
-      -- Mig 792: thêm lần nộp (attempt), mã tệp ở kho (file_id, để mở qua file-view) và cờ có ảnh thu nhỏ; kèm cờ đã dọn (removed) khi tệp quá hạn lưu và đã bị xoá.
+      -- Mig 795: thêm lần nộp (attempt), mã tệp ở kho (file_id, để mở qua file-view) và cờ có ảnh thu nhỏ; kèm cờ đã dọn (removed) khi tệp quá hạn lưu và đã bị xoá.
       'pages', coalesce((select jsonb_agg(jsonb_build_object('page_no', f.page_no, 'attempt', f.attempt, 'file_id', f.stored_file_id,
                                                               'has_thumb', sf.thumb_storage_key is not null,
                                                               'removed', coalesce(sf.status = 'DA_XOA', false), 'mime_type', f.mime_type,
@@ -97,7 +97,7 @@ begin
   -- Luật R-LMS-03: chấm rồi thì khoá; đã nộp thì nộp lại chỉ khi công tắc bật.
   v_can := m.graded_at is null and v_state <> 'QUA_HAN_KHONG_NHAN' and (m.submitted_at is null or a.allow_resubmit);
 
-  -- Mig 792: tệp đề do giáo viên đính kèm nằm ở sổ tệp (stored_file, loại DINH_KEM_GV, còn dùng); trả mã để mở qua file-view.
+  -- Mig 795: tệp đề do giáo viên đính kèm nằm ở sổ tệp (stored_file, loại DINH_KEM_GV, còn dùng); trả mã để mở qua file-view.
   select coalesce(jsonb_agg(jsonb_build_object('id', f.id, 'byte_size', f.size_bytes, 'mime_type', f.mime_type, 'has_thumb', f.thumb_storage_key is not null) order by f.created_at), '[]'::jsonb)
     into v_files from app.stored_file f where f.assignment_id = a.id and f.kind = 'DINH_KEM_GV' and f.status = 'DANG_DUNG';
 

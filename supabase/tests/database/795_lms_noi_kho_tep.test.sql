@@ -1,4 +1,4 @@
--- C-1205-06 (migration 792): nối kho tệp cho LMS. app.lms_grading_sheet trả mã tệp, lần nộp, cờ ảnh thu nhỏ và cờ đã dọn của từng trang bài nộp;
+-- C-1205-06 (migration 795): nối kho tệp cho LMS. app.lms_grading_sheet trả mã tệp, lần nộp, cờ ảnh thu nhỏ và cờ đã dọn của từng trang bài nộp;
 -- app.list_assignment_files trả tệp đề đang dùng cho giáo viên có quyền xem bài giao. Luật: R-LMS-04, R-GV-08 (giáo viên khác bị chặn), Q14 (Sale chỉ Xem). Dữ liệu giả.
 -- Trường hợp đúng và bị chặn: giáo viên lớp, giáo viên khác, tệp đã dọn không được liệt kê.
 begin;
