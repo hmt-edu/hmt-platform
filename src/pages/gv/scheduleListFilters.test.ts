@@ -114,3 +114,21 @@ describe('Khoảng ngày và Group By nhiều cấp (anh Trường 04/12)', () =
     expect(config.groupFields.length).toBeGreaterThan(3);
   });
 });
+
+describe('Favorite «Sắp quá hạn» lọc đúng theo hạn hoàn tất (anh Trường 05/12)', () => {
+  it('chỉ giữ buổi có hạn hoàn tất còn dưới 24 giờ', () => {
+    const soon = new Date(Date.now() + 3 * 3600_000).toISOString(); // allow-number: giả lập còn 3 giờ
+    const late = new Date(Date.now() - 3 * 3600_000).toISOString(); // allow-number: giả lập quá 3 giờ
+    const far = new Date(Date.now() + 72 * 3600_000).toISOString(); // allow-number: giả lập còn 3 ngày
+    const data = [
+      session({ session_id: 'a', deadline_at: soon }),
+      session({ session_id: 'b', deadline_at: late }),
+      session({ session_id: 'c', deadline_at: far }),
+    ];
+    const state = { ...EMPTY, quick: { deadline: ['DUOI_24H'] } };
+    const config = scheduleListConfig([], data, state);
+    expect(applyFilters(data, state, config, scheduleSearchText).map((r) => r.session_id)).toEqual([
+      'a',
+    ]);
+  });
+});
