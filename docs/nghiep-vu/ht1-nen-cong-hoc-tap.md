@@ -12,3 +12,5 @@ Nguyên tắc: học sinh chỉ thấy chính mình, phụ huynh chỉ thấy co
 | `app.portal_schedule(student_id, from, to)` (migration 638, HT-06 và PH-05) | Lịch học một học sinh trong khoảng ngày: buổi của lớp đang học (dòng xếp lớp còn hiệu lực) và buổi có tên trong điểm danh (bù, bổ trợ); bỏ buổi `DA_THAY`; tối đa `list_page_size_max` dòng. Lỗi `HMT_KHOANG_NGAY_SAI` | giao diện cổng |
 | `app.portal_assignments(student_id, group, limit, offset)` (migration 639, HT-02) | Bài tập của học sinh theo nhóm CAN_LAM (chưa nộp, kể cả quá hạn), DA_NOP, DA_CHAM; kèm số bài mỗi nhóm; phân trang ở máy chủ; chỉ bài đang giao | giao diện cổng |
 | `app.portal_assignment(student_id, assignment_id)` (migration 639, HT-03 và HT-05) | Chi tiết bài: `window_state` (CON_HAN, QUA_HAN_NHAN_MUON, QUA_HAN_KHONG_NHAN, R-LMS-02), `can_submit` (R-LMS-03), bài nộp, kết quả chỉ sau khi chấm, tên tệp đề. Không hàm nộp bài: HT-04 chờ kho R2 | giao diện cổng |
+
+**Migration 792 (05/12):** `app.portal_results` tính tỉ lệ BTVN theo R-GV-12 như báo cáo giáo viên (769): đã làm = Đã chấm + Làm chưa xong; mẫu số = Đã chấm + Làm chưa xong + Không làm; «Nộp sau» chưa tính.

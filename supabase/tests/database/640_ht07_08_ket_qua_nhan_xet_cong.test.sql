@@ -66,6 +66,13 @@ select cs.id, cs.class_id, cs.branch_id, st.id, v.status
 insert into app.homework_result (session_id, branch_id, student_id, status_code, score)
 select cs.id, cs.branch_id, st.id, 'DA_CHAM', 4
   from app.class_session cs join app.class c on c.id = cs.class_id and c.code = 'LOPHT71' and cs.session_no = 1, app.student st where st.code = 'HS993001';
+-- R-GV-12 (migration 792): buổi 2 «Nộp sau» (chưa tính), buổi 3 «Không làm» (tính vào mẫu số, không vào tử số).
+insert into app.homework_result (session_id, branch_id, student_id, status_code)
+select cs.id, cs.branch_id, st.id, v.status
+  from (values (2, 'NOP_SAU'), (3, 'KHONG_LAM')) as v (no, status)
+  join app.class c on c.code = 'LOPHT71'
+  join app.class_session cs on cs.class_id = c.id and cs.session_no = v.no
+  join app.student st on st.code = 'HS993001';
 -- Điểm ba nhóm buổi 1 lớp 71 của HS993001: Thái độ 4 và 2 (trung bình 3), Tiếp thu 5, Vận dụng chưa có.
 insert into app.session_review_criterion (session_id, branch_id, criterion_id, group_code, name, sort_order)
 select cs.id, cs.branch_id, rc.id, rc.group_code, rc.name, rc.sort_order
@@ -114,6 +121,8 @@ set local role authenticated;
 select is(jsonb_array_length(app.portal_results(pg_temp.sid('HS993001')) -> 'classes'), 2, 'Kết quả HS: hai lớp có điểm danh giáo viên');
 select is(app.portal_results(pg_temp.sid('HS993001')) -> 'classes' -> 0 -> 'attendance', '{"present": 1, "total": 2}'::jsonb, 'Chuyên cần: chỉ tính buổi giáo viên đã điểm danh (1 có mặt / 2), buổi chưa điểm danh không tính');
 select is(app.portal_results(pg_temp.sid('HS993001')) -> 'classes' -> 0 -> 'homework' ->> 'has', 'true', 'BTVN: lớp có kết quả BTVN thì hiện');
+select is(app.portal_results(pg_temp.sid('HS993001')) -> 'classes' -> 0 -> 'homework' ->> 'done', '1', 'Luật R-GV-12: BTVN đã làm = Đã chấm + Làm chưa xong, Nộp sau chưa tính');
+select is(app.portal_results(pg_temp.sid('HS993001')) -> 'classes' -> 0 -> 'homework' ->> 'total', '2', 'Luật R-GV-12: mẫu số = Đã chấm + Làm chưa xong + Không làm, Nộp sau không vào mẫu số');
 select is(app.portal_results(pg_temp.sid('HS993001')) -> 'classes' -> 0 -> 'homework' ->> 'avg_score', '4.0', 'BTVN: điểm trung bình các buổi có điểm');
 select is(app.portal_results(pg_temp.sid('HS993001')) -> 'classes' -> 1 -> 'homework' ->> 'has', 'false', 'Luật R-V2-35: lớp không giao BTVN thì has = false (ẩn phần BTVN)');
 select is(jsonb_array_length(app.portal_results(pg_temp.sid('HS993001')) -> 'classes' -> 0 -> 'sessions'), 1, 'Điểm theo buổi: chỉ buổi em có mặt (buổi vắng không có dòng điểm)');
