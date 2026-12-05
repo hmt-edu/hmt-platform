@@ -1,4 +1,4 @@
--- Migration 798 (C-1205-11, VỪA): app.list_my_approvals (CHUNG-15 Việc chờ tôi duyệt). (1) Mới nhất lên đầu (trước: chờ lâu nhất lên đầu), cả khi cắt trang;
+-- Migration 802 (C-1205-11, VỪA): app.list_my_approvals (CHUNG-15 Việc chờ tôi duyệt). (1) Mới nhất lên đầu (trước: chờ lâu nhất lên đầu), cả khi cắt trang;
 -- (2) dòng Phiếu nghiệp vụ trả tên và mã học sinh của ticket gốc (không có học sinh thì phụ huynh), trước để trống. Chữ ký, quyền, bộ lọc không đổi; thân hàm chép từ migration 557.
 select set_config('hmt.migration', 'on', false);
 
@@ -34,7 +34,7 @@ begin
                                                        'branch_code', (select b.code from app.branch b where b.id = x.branch_id))
                                     order by x.waiting_since desc, x.code, x.ref_id)
                      from (select * from f order by waiting_since desc, code, ref_id limit v_limit offset greatest(coalesce(p_offset, 0), 0)) x
-                     -- Phiếu nghiệp vụ: đối tượng là học sinh của ticket gốc, không có học sinh thì phụ huynh (mig 798).
+                     -- Phiếu nghiệp vụ: đối tượng là học sinh của ticket gốc, không có học sinh thì phụ huynh (mig 802).
                      left join lateral (select coalesce(st.full_name, pa.full_name) as name, coalesce(st.code, pa.code) as code
                                           from app.ticket_task k join app.ticket t on t.id = k.ticket_id
                                           left join app.student st on st.id = t.student_id left join app.parent pa on pa.id = t.parent_id
