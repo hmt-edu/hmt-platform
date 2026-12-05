@@ -14,6 +14,7 @@ import {
   type ScheduleDraft,
   type ScheduleSession,
 } from './scheduleTaskForm';
+import { TaskRouteNote } from './TaskRouteNote';
 import { useTaskOptions } from './useTaskCreate';
 
 export function ScheduleTaskDialog({
@@ -143,7 +144,7 @@ export function ScheduleTaskDialog({
           <p className="text-caption text-fg-muted">
             {draft.action === 'DOI_BUOI'
               ? 'Dời một buổi chưa diễn ra của lớp; trùng phòng hoặc giáo viên chỉ cảnh báo, không chặn.'
-              : 'Học bù không trừ giờ. Quản lý cơ sở duyệt xong thì hệ thống sinh một buổi loại Học bù mới cho học sinh (không chọn buổi có sẵn).'}
+              : 'Học bù không trừ giờ. Duyệt xong thì hệ thống sinh một buổi loại Học bù mới cho học sinh (không chọn buổi có sẵn).'}
           </p>
         </>
       )}
@@ -154,6 +155,7 @@ export function ScheduleTaskDialog({
         error={errors.reason ?? null}
         onChange={(e) => set({ reason: e.target.value })}
       />
+      <TaskRouteNote ticketId={ticketId} open={open} />
       <p className="text-caption text-fg-muted">
         Phiếu tạo ở bước Nháp; trình duyệt ở màn Phiếu nghiệp vụ.
       </p>

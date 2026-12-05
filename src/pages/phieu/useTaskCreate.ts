@@ -9,6 +9,7 @@ import type {
   StopMoneyPreview,
   TaskOptions,
 } from './businessTaskForm';
+import type { TaskRoute } from './routeNote';
 import type { TaskFieldDef } from './taskForm';
 
 /** Trường hồ sơ sửa được bằng phiếu Cập nhật hồ sơ (cấu hình app.ticket_task_field), cho biểu mẫu tạo phiếu. */
@@ -141,5 +142,20 @@ export function useDestBranches(enabled: boolean) {
       if (error) throw errorOf(error);
       return data;
     },
+  });
+}
+
+/** Đường duyệt thật của phiếu sẽ tạo từ ticket (app.preview_task_route, A-1205-03): cấp, vai, tên người duyệt dự kiến. Chỉ đọc; lỗi thì không hiện câu (hộp thoại vẫn dùng được). */
+export function useTaskRoute(ticketId: string, destBranchId: string, enabled: boolean) {
+  const supabase = useDb();
+  return useQuery({
+    queryKey: ['task-route', ticketId, destBranchId],
+    enabled,
+    retry: false,
+    queryFn: () =>
+      rpc<TaskRoute | null>(supabase, 'preview_task_route', {
+        p_ticket_id: ticketId,
+        p_dest_branch_id: destBranchId === '' ? null : destBranchId,
+      }),
   });
 }
