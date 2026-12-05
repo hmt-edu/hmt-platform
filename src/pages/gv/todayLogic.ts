@@ -23,11 +23,23 @@ export type MySession = {
   /** Tên lớp ngắn do trang gắn thêm (Trang chủ ghép từ app.teacher_my_classes, như Danh sách lớp); có thì thay môn + mã lớp. */
   class_name?: string | null;
   session_type_name?: string | null;
+  /** Migration 788: giáo viên dạy chính, cơ sở và hình thức học của lớp (Offline, Online, OMO); vắng ở bản cũ. */
+  teacher_name?: string | null;
+  branch_name?: string | null;
+  delivery_mode_code?: string | null;
+  delivery_mode_name?: string | null;
+  /** Phân loại lớp (danh mục CLASS_TYPE); «LR» là lớp riêng. */
+  class_type_code?: string | null;
   /** Nhãn buổi do máy chủ tính (app.session_labels, cùng hàm với CRM); `text` đã là tiếng Việt. */
   labels?: MySessionLabel[];
   /** Số tiến độ (app.session_progress); null ở buổi Nháp, Huỷ. */
   progress?: SessionProgressData | null;
 };
+
+/** Loại lớp theo cột «Loại lớp» của Lịch dạy: lớp riêng (mã LR) hay lớp chung. */
+export function classKindName(s: Pick<MySession, 'class_type_code'>): string | null {
+  return s.class_type_code ? (s.class_type_code === 'LR' ? 'Riêng' : 'Chung') : null;
+}
 
 export type SessionProgressData = {
   attendance_done?: number;

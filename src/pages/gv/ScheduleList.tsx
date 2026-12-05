@@ -29,7 +29,7 @@ import {
   type ProgressChip,
 } from './scheduleListLogic';
 import { labelIcon, statusTag, timeAndRoom, typeLabel } from './scheduleLogic';
-import type { MySession, MySessionsResult } from './todayLogic';
+import { classKindName, type MySession, type MySessionsResult } from './todayLogic';
 import { useScopeSessions } from './useScopeSessions';
 
 /** Số thẻ hiện trước khi bấm «Xem thêm» (khung GV2-03_dt_danh_sach_trang_thai). */
@@ -117,6 +117,10 @@ const COLUMNS: ColumnDef<MySession>[] = [
   },
   { key: 'subject', label: 'Môn học', render: (s) => s.subject_name ?? '—' },
   { key: 'class', label: 'Mã lớp', render: (s) => s.class_code },
+  { key: 'teacher', label: 'Giáo viên', render: (s) => s.teacher_name ?? '—' },
+  { key: 'branch', label: 'Cơ sở', render: (s) => s.branch_name ?? '—' },
+  { key: 'delivery', label: 'Hình thức', render: (s) => s.delivery_mode_name ?? '—' },
+  { key: 'kind', label: 'Loại lớp', render: (s) => classKindName(s) ?? '—' },
   { key: 'no', label: 'Buổi', render: (s) => s.session_no ?? typeLabel(s) },
   { key: 'type', label: 'Loại', defaultVisible: false, render: typeLabel },
   {

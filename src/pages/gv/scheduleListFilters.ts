@@ -1,6 +1,6 @@
 // GV2-03_loc_mo_rong: cấu hình khuôn danh sách chung K03 cho Lịch dạy kiểu «Danh sách». Lọc và nhóm trên các buổi đã tải
 // (tối đa một trang của máy chủ; thiếu thì màn đã cảnh báo). Lựa chọn của mỗi bộ lọc lấy từ chính các buổi đó.
-// Khối và Cơ sở của khung chưa có vì máy chủ chưa trả theo buổi.
+// Giáo viên, Cơ sở, Hình thức, Loại lớp lấy từ trường máy chủ trả theo buổi (migration 788).
 import type { ColumnDef, GroupField, ListConfig, ListState, QuickGroup } from '../../list/types';
 import {
   DEADLINE_STATES,
@@ -9,7 +9,7 @@ import {
   deadlineCountdown,
 } from './scheduleListLogic';
 import { statusTag, typeLabel } from './scheduleLogic';
-import { formatDayHeading, type MySession } from './todayLogic';
+import { classKindName, formatDayHeading, type MySession } from './todayLogic';
 
 type Value = { value: string; label: string };
 
@@ -32,6 +32,20 @@ const DIMENSIONS: Dimension[] = [
   },
   { key: 'subject', label: 'Môn học', of: (s) => one(s.subject_name), group: true },
   { key: 'class', label: 'Mã lớp', of: (s) => one(s.class_code), group: true },
+  { key: 'teacher', label: 'Giáo viên', of: (s) => one(s.teacher_name), group: true },
+  { key: 'branch', label: 'Cơ sở', of: (s) => one(s.branch_name), group: true },
+  {
+    key: 'delivery',
+    label: 'Hình thức',
+    of: (s) => one(s.delivery_mode_code, s.delivery_mode_name ?? undefined),
+    group: true,
+  },
+  {
+    key: 'kind',
+    label: 'Loại lớp',
+    of: (s) => one(classKindName(s) ?? undefined),
+    group: true,
+  },
   {
     key: 'deadline',
     label: 'Hạn hoàn tất',

@@ -33,6 +33,11 @@ const rows = [
     status_code: 'NHAP',
     my_role: 'TRO_GIANG',
     room_name: 'P201',
+    teacher_name: 'Cô Lan',
+    branch_name: 'Cơ sở A',
+    delivery_mode_code: 'ONL',
+    delivery_mode_name: 'Online',
+    class_type_code: 'LR',
   }),
 ];
 
@@ -62,6 +67,18 @@ describe('Lọc mở rộng Lịch dạy (GV2-03_loc_mo_rong)', () => {
       's2',
     ]);
     expect(run({ quick: { label: ['CON_THIEU'] } }).ids).toEqual(['s1']);
+  });
+  it('lọc và nhóm theo Giáo viên, Cơ sở, Hình thức, Loại lớp (migration 788)', () => {
+    expect(run({ quick: { teacher: ['Cô Lan'] } }).ids).toEqual(['s2']);
+    expect(run({ quick: { branch: ['Cơ sở A'] } }).ids).toEqual(['s2']);
+    expect(run({ quick: { delivery: ['ONL'] } }).ids).toEqual(['s2']);
+    expect(run({ quick: { kind: ['Riêng'] } }).ids).toEqual(['s2']);
+    const keys = run({}).config.groupFields.map((g) => g.key);
+    for (const k of ['teacher', 'branch', 'delivery', 'kind']) expect(keys).toContain(k);
+  });
+  it('buổi chưa có thông tin 4 trường mới (bản cũ) không vào bộ lọc, không lỗi', () => {
+    const groups = run({}).config.quickGroups.find((g) => g.key === 'kind');
+    expect(groups?.options.map((o) => o.value)).toEqual(['Riêng']);
   });
   it('tìm theo môn hoặc mã lớp', () => {
     expect(run({ search: 'tiếng anh' }).ids).toEqual(['s2']);
