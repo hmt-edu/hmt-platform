@@ -1,6 +1,6 @@
 // TS-09 Hộp chuyển giai đoạn cơ hội (bản vẽ TS09, TS09a đến TS09d): một hộp, năm dạng theo luật:
 //  bình thường (nhóm con tuỳ chọn, ghi chú) · chặn vì còn phiếu dang dở (R-CRM-12) · bỏ qua test, bắt lý do (R-CRM-14) ·
-//  L8 chọn nhóm con và xác nhận không hoàn tác (R-CRM-16) · chặn vì thiếu tên, năm sinh học sinh (R-CRM-03).
+//  L8 chỉ xác nhận không hoàn tác, nhóm con do hệ thống đặt theo đơn (R-CRM-16) · chặn vì thiếu tên, năm sinh học sinh (R-CRM-03).
 // Hàm cơ sở dữ liệu kiểm lại mọi luật; hộp chỉ chọn đúng dạng (planStageChange) và gom đủ thông tin trước khi gọi.
 import { useState } from 'react';
 import { errorOf } from '../../lib/db';
@@ -48,7 +48,7 @@ export function StageDialog(props: Props) {
 }
 
 const FOOTNOTE =
-  'Giai đoạn đã qua bị khoá, cơ hội chỉ đi tới, không có Hoàn tác. L6 do hệ thống tự đổi. L8 chọn tay sau khi đã thu tiền.';
+  'Giai đoạn đã qua bị khoá, cơ hội chỉ đi tới, không có Hoàn tác. L6 do hệ thống tự đổi. Nhóm con L8 do hệ thống đặt theo đơn hàng.';
 
 function StageForm({
   onOpenChange,
@@ -85,7 +85,7 @@ function StageForm({
     !blocked &&
     (!needsSkip || skipReason !== '') &&
     (!noteRequired || note.trim() !== '') &&
-    (!needsL8 || (substage !== '' && confirm));
+    (!needsL8 || confirm);
 
   async function submit() {
     setBusy(true);
@@ -213,16 +213,8 @@ function StageForm({
           </p>
         )}
 
-        {plan.kind !== 'blocked-tests' && (substageOptions.length > 0 || needsL8) && (
-          <Field
-            label="Sub-stage"
-            required={needsL8}
-            help={
-              needsL8
-                ? 'Bắt buộc khi chuyển sang L8.'
-                : `Chọn khi chuyển sang ${target}. Có thể để trống.`
-            }
-          >
+        {plan.kind !== 'blocked-tests' && substageOptions.length > 0 && (
+          <Field label="Sub-stage" help={`Chọn khi chuyển sang ${target}. Có thể để trống.`}>
             {(field) => (
               <Select
                 id={field.id}
@@ -230,7 +222,7 @@ function StageForm({
                 value={substage}
                 onChange={setSubstage}
                 options={substageOptions}
-                placeholder={needsL8 ? 'Chọn L8A, L8B hoặc L8C…' : `Chọn sub-stage ${target}…`}
+                placeholder={`Chọn sub-stage ${target}…`}
                 disabled={blocked}
                 className="w-full"
               />

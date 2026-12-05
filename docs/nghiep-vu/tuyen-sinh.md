@@ -73,7 +73,8 @@ Chặn ngay ở bảng (trigger): giai đoạn không lùi (R-CRM-02, trừ ngư
 |---|---|---|---|
 | `app.create_opportunity(lead, dữ liệu, xác nhận)` | Lead đã có cơ hội thì chặn kèm mã (`HMT_LEAD_DA_CO_CO_HOI`), xác nhận lần hai mới tạo thêm; lead phải ở nhóm con C4C (hoặc C4D, đã tạo rồi) mới tạo được, chưa đủ thì chặn `HMT_LEAD_CHUA_DU_DIEU_KIEN` (migration 048, luật R-CRM-40 ở #90). Tìm hoặc tạo phụ huynh, cấp mã CO, giai đoạn đầu L1, đưa lead về C4D | Cơ hội · Tạo, Lead · Xem (cơ sở); giao người khác cần Giao việc | R-CRM-01, 09, 19, 27 |
 | `app.update_opportunity(id, dữ liệu)` | Sửa nhu cầu, học sinh, người hỗ trợ. Đã có hồ sơ học sinh thì sửa luôn hồ sơ đó (cần Học sinh · Sửa ở cơ sở của hồ sơ) | Cơ hội · Sửa | R-CRM-03, 26, 27 |
-| `app.change_opportunity_stage(id, giai đoạn, nhóm con, lý do bỏ qua, ghi chú, xác nhận L8)` | Chỉ đi tới; từ L5 bắt học sinh; người dùng không bấm L6; vào L5 hệ thống gắn nhóm con; sang L7, L8: chặn phiếu dang dở, không có phiếu hoàn thành bắt lý do bỏ qua test; L8 bắt L8A, B, C và xác nhận. Cùng giai đoạn (R-CRM-35): đổi nhóm con được, cả lùi, trừ rời L8C, đổi tay nhóm con L5, chọn lại L6A; ở L6 người dùng chọn L6B…L6F (R-CRM-34) | Cơ hội · Sửa | R-CRM-02, 03, 12, 13, 14, 15, 16, 17 |
+| `app.change_opportunity_stage(id, giai đoạn, nhóm con, lý do bỏ qua, ghi chú, xác nhận L8)` | Chỉ đi tới; từ L5 bắt học sinh; người dùng không bấm L6; vào L5 hệ thống gắn nhóm con; sang L7, L8: chặn phiếu dang dở, không có phiếu hoàn thành bắt lý do bỏ qua test; sang L8 chỉ bắt xác nhận, nhóm con do hệ thống đặt theo đơn (migration 789, 05/12; nhóm con gửi lên bị bỏ qua). Cùng giai đoạn (R-CRM-35): đổi nhóm con được, cả lùi, trừ đổi tay nhóm con L8 (`HMT_NHOM_CON_L8_HE_THONG`), đổi tay nhóm con L5, chọn lại L6A; ở L6 người dùng chọn L6B…L6F (R-CRM-34) | Cơ hội · Sửa | R-CRM-02, 03, 12, 13, 14, 15, 16, 17 |
+| `app.opp_l8_substage(cơ hội)`, `app.opp_sync_l8(cơ hội)`, trigger `sales_order_opp_l8` (migration 789, C-1205-02, R-CRM-17 sửa 05/12) | Nhóm con L8 của cơ hội theo tiến độ đơn: không đơn còn sống L8A, mọi đơn còn sống đã duyệt L8C, còn lại L8B; không xét tiền. Trigger gọi đồng bộ sau tạo đơn, đổi trạng thái, gắn cơ hội; chỉ đi tới; ghi «Hệ thống chuyển L8B/L8C». Nội bộ, người dùng không gọi. Dữ liệu cũ tính lại ngay trong migration. `app.approve_receipt_accounting` bỏ khối tự lên L8C theo tiền. |
 | `app.assign_owner('OPPORTUNITY', ids, người)` | Mở rộng hàm có sẵn cho cơ hội | Cơ hội · Giao việc | TS-05 |
 | `app.create_appointment(lead, …, cơ hội)` | Thêm tham số cuối `p_opportunity_id`; đúng một trong lead, cơ hội | Lịch hẹn · Tạo | R-CRM-04 |
 | `app.list_opportunities(...)`, `app.opportunity_board(bộ lọc, số thẻ)` | Danh sách phân trang; Kanban L1–L8 một lần gọi (tổng mỗi cột + N thẻ mới nhất, N theo tham số `kanban_cards_per_column`) | Cơ hội · Xem | CLAUDE.md Hiệu năng |
@@ -83,7 +84,7 @@ Chặn ngay ở bảng (trigger): giai đoạn không lùi (R-CRM-02, trừ ngư
 | `app.opportunity_test_state`, `app.opportunity_l5_substage` | Trạng thái phiếu của cơ hội (dang dở, hoàn thành, huỷ) và nhóm con L5 theo phiếu; từ P3b2b dùng bảng phiếu thật | | R-CRM-12, 14, 15 |
 
 ### Chưa làm
-R-CRM-16 phần chặn tạo đơn, R-CRM-17 (tự lên L8C), R-CRM-18 (cảnh báo lệch) chờ đơn hàng, phiếu thu. Hàm gộp (R-CRM-22) ở P3b3.
+R-CRM-16 phần chặn tạo đơn, R-CRM-17 (nhóm con L8 theo đơn, sửa 05/12 ở migration 789), R-CRM-18 (bỏ 05/12). Hàm gộp (R-CRM-22) ở P3b3.
 
 ### Khoá nhóm con
 L5A, L5B, L5P, L5C…L5Q, L6A, L8A, L8B, L8C đã khoá. L7A, L7B của giai đoạn phiếu tái tục khoá khi viết hàm tái tục.

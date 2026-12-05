@@ -233,14 +233,15 @@ test('R-CRM-14, 16: bỏ qua test bắt lý do; L8 bắt nhóm con và xác nh�
     'aria-current',
     'step',
   );
-  // L8: lý do bỏ qua (chưa có phiếu), nhóm con, xác nhận.
+  // L8: lý do bỏ qua (chưa có phiếu), xác nhận (nhóm con do hệ thống đặt).
   await stageBar(page).getByRole('button', { name: /^L8/ }).click();
   const l8 = dialogOf(page, /Chuyển sang L8/);
   await expect(l8.getByText(/^Chuyển L8 không hoàn tác được\./)).toBeVisible();
   await expect(l8.getByRole('button', { name: 'Chuyển L8' })).toBeDisabled();
   await pickOption(page, l8.getByRole('combobox', { name: 'Lý do bỏ qua test' }), /^Lý do khác$/);
   await l8.getByLabel(/^Ghi chú/).fill('Đã test ở trung tâm khác');
-  await pickOption(page, l8.getByRole('combobox', { name: 'Sub-stage' }), /L8A/);
+  // Không còn ô chọn nhóm con: hệ thống đặt L8A (anh chốt 05/12); vẫn phải tích xác nhận mới chuyển được.
+  await expect(l8.getByRole('combobox', { name: 'Sub-stage' })).toHaveCount(0);
   await expect(l8.getByRole('button', { name: 'Chuyển L8' })).toBeDisabled();
   await l8.getByRole('checkbox').check();
   await l8.getByRole('button', { name: 'Chuyển L8' }).click();
