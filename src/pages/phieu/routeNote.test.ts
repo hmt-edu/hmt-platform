@@ -13,14 +13,14 @@ describe('Câu đường duyệt trong hộp thoại tạo phiếu', () => {
         ]),
       ),
     ).toBe(
-      'Sau khi gửi: ① Chị Lan (Quản lý cơ sở Cơ sở A) → ② Anh Minh (Kế toán) → bạn bấm Thực hiện.',
+      'Sau khi gửi: ① Chị Lan (Trưởng cơ sở Cơ sở A) → ② Anh Minh (Kế toán) → bạn bấm Thực hiện.',
     );
   });
   it('một cấp thì không có phần ②', () => {
     const text = routeSentence(
       route([{ level: 1, role: 'QUAN_LY_CO_SO', branch_name: 'Cơ sở A', approver: 'Chị Lan' }]),
     );
-    expect(text).toBe('Sau khi gửi: ① Chị Lan (Quản lý cơ sở Cơ sở A) → bạn bấm Thực hiện.');
+    expect(text).toBe('Sau khi gửi: ① Chị Lan (Trưởng cơ sở Cơ sở A) → bạn bấm Thực hiện.');
     expect(text).not.toContain('②');
   });
   it('chưa gán người duyệt: chỉ ghi vai, không ghi tên', () => {
@@ -31,7 +31,7 @@ describe('Câu đường duyệt trong hộp thoại tạo phiếu', () => {
           { level: 2, role: 'KE_TOAN', branch_name: null, approver: null },
         ]),
       ),
-    ).toBe('Sau khi gửi: ① Quản lý cơ sở Cơ sở A → ② Kế toán → bạn bấm Thực hiện.');
+    ).toBe('Sau khi gửi: ① Trưởng cơ sở Cơ sở A → ② Kế toán → bạn bấm Thực hiện.');
   });
   it('Chuyển cơ sở: cấp hai là quản lý cơ sở đến, ghi đúng tên cơ sở đến', () => {
     expect(
@@ -42,7 +42,7 @@ describe('Câu đường duyệt trong hộp thoại tạo phiếu', () => {
         ]),
       ),
     ).toBe(
-      'Sau khi gửi: ① Quản lý cơ sở Cơ sở A → ② Chị Hoa (Quản lý cơ sở Cơ sở B) → bạn bấm Thực hiện.',
+      'Sau khi gửi: ① Trưởng cơ sở Cơ sở A → ② Chị Hoa (Trưởng cơ sở Cơ sở B) → bạn bấm Thực hiện.',
     );
   });
   it('không có đường duyệt (nhóm con không dùng phiếu, hoặc chưa tải xong): không hiện câu nào', () => {

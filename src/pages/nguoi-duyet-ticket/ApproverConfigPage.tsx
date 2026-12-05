@@ -175,7 +175,7 @@ function EditDialog({ rule, onClose }: { rule: ApproverRule; onClose: () => void
       <div className="flex flex-col gap-3">
         <fieldset className="flex flex-col gap-1">
           <legend className="text-caption font-semibold text-fg-label">
-            Cấp duyệt (theo thứ tự: Quản lý cơ sở trước, Kế toán sau)
+            Cấp duyệt (theo thứ tự: Trưởng cơ sở trước, Kế toán sau)
           </legend>
           {(['QUAN_LY_CO_SO', 'KE_TOAN'] as const).map((l) => (
             <Checkbox

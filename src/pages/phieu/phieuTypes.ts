@@ -115,8 +115,8 @@ export const TASK_STATUS_LABEL: Record<string, string> = {
   DA_HUY: 'Đã huỷ',
 };
 export const LEVEL_ROLE_LABEL: Record<string, string> = {
-  QUAN_LY_CO_SO: 'Quản lý cơ sở',
-  QUAN_LY_CO_SO_DICH: 'Quản lý cơ sở mới',
+  QUAN_LY_CO_SO: 'Trưởng cơ sở',
+  QUAN_LY_CO_SO_DICH: 'Trưởng cơ sở mới',
   KE_TOAN: 'Kế toán',
 };
 export const TASK_FIELD_LABEL: Record<string, string> = {

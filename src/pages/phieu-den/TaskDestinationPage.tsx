@@ -121,7 +121,7 @@ export function TaskDestinationPage() {
             <DetailField label="Giờ còn lại" mode="view" value={`${task.hours_left} giờ`} />
             <DetailField label="Lý do" mode="view" value={task.reason} />
             <DetailField
-              label="Quản lý cơ sở đi đã duyệt"
+              label="Trưởng cơ sở đi đã duyệt"
               mode="view"
               value={task.approved_by_source ?? ''}
             />
