@@ -176,7 +176,7 @@ test('CSKH cơ sở đi: tạo phiếu Chuyển cơ sở từ ticket và trình 
   await pickOption(page, dialog.getByRole('combobox', { name: 'Loại chuyển' }), 'Chuyển cơ sở');
   await pickOption(page, dialog.getByRole('combobox', { name: 'Cơ sở mới' }), /CS1/);
   await dialog.getByLabel('Lý do', { exact: true }).fill('Lý do E2E chuyển cơ sở');
-  await dialog.getByRole('button', { name: 'Tạo phiếu', exact: true }).click();
+  await dialog.getByRole('button', { name: 'Lưu nháp', exact: true }).click();
   await expect(page).toHaveURL(/\/crm\/phieu-nghiep-vu\/[0-9a-f-]{36}$/);
   taskUrl = page.url();
   await page.getByRole('button', { name: 'Gửi duyệt' }).click();

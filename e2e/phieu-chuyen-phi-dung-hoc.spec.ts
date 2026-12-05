@@ -245,7 +245,7 @@ test('CS-10 Chuyển phí: xem trước bảng tính, chặn đơn nhận nhỏ 
     'Lý do khác',
   );
   await dialog.getByLabel('Lý do', { exact: true }).fill('Lý do E2E chuyển phí');
-  await dialog.getByRole('button', { name: 'Tạo phiếu', exact: true }).click();
+  await dialog.getByRole('button', { name: 'Lưu nháp', exact: true }).click();
   await expect(page).toHaveURL(/\/crm\/phieu-nghiep-vu\/[0-9a-f-]{36}$/);
   await page.getByRole('button', { name: /Trình duyệt|Gửi duyệt/ }).click();
   await showAllTimeline(page);
@@ -276,7 +276,7 @@ test('CS-14 Dừng học (Giữ số dư): trang phiếu hiện Ngày dừng và
   await dialog.getByLabel('Ngày dừng').fill(new Date().toISOString().slice(0, 10));
   await pickOption(page, dialog.getByRole('combobox', { name: 'Xử lý tiền còn lại' }), /Giữ số dư/);
   await dialog.getByLabel('Lý do', { exact: true }).fill('Lý do E2E dừng học giữ số dư');
-  await dialog.getByRole('button', { name: 'Tạo phiếu', exact: true }).click();
+  await dialog.getByRole('button', { name: 'Lưu nháp', exact: true }).click();
   await expect(page).toHaveURL(/\/crm\/phieu-nghiep-vu\/[0-9a-f-]{36}$/);
   await expect(page.getByText('Dừng học', { exact: true }).first()).toBeVisible();
   await expect(page.getByText('Ngày dừng', { exact: true })).toBeVisible();
@@ -308,7 +308,7 @@ test('CS-14 Dừng học (Hoàn tiền): trang phiếu hiện cách xử lý Ho�
   await dialog.getByLabel('Ngày dừng').fill(new Date().toISOString().slice(0, 10));
   await pickOption(page, dialog.getByRole('combobox', { name: 'Xử lý tiền còn lại' }), /Hoàn tiền/);
   await dialog.getByLabel('Lý do', { exact: true }).fill('Lý do E2E dừng học hoàn tiền');
-  await dialog.getByRole('button', { name: 'Tạo phiếu', exact: true }).click();
+  await dialog.getByRole('button', { name: 'Lưu nháp', exact: true }).click();
   await expect(page).toHaveURL(/\/crm\/phieu-nghiep-vu\/[0-9a-f-]{36}$/);
   await expect(page.getByText(/Hoàn tiền \(sang phiếu Hoàn học phí\)/)).toBeVisible();
   expect(await balanceOfParent()).toBe(before);

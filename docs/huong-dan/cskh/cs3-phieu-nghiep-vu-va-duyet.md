@@ -34,10 +34,10 @@ cap_nhat: 2026-11-24
 1. Mở ticket, bấm «Tạo phiếu».
    *Bạn thấy:* hộp «Tạo phiếu …» (tên loại phiếu, ví dụ «Tạo phiếu Bảo lưu, tiếp tục học») ghi mã ticket ở dưới tiêu đề.
    [ẢNH: cskh-cs3-b1]
-2. Điền các ô của loại phiếu (xem bài riêng từng loại; bài «Phiếu Cập nhật hồ sơ» là loại đơn giản nhất) và ô «Lý do». Bấm «Tạo phiếu».
-   *Bạn thấy:* báo «Đã tạo phiếu ở bước Nháp.» và hệ thống mở trang phiếu mới, thanh trạng thái đứng ở «Nháp».
+2. Điền các ô của loại phiếu (xem bài riêng từng loại; bài «Phiếu Cập nhật hồ sơ» là loại đơn giản nhất) và ô «Lý do». Dưới hộp có dòng «Sau khi gửi: ① … → ② … → bạn bấm Thực hiện» cho biết phiếu này qua ai duyệt. Bấm «Tạo và gửi duyệt» (muốn kiểm lại trước thì bấm «Lưu nháp»).
+   *Bạn thấy:* báo «Đã tạo phiếu và gửi duyệt.» và hệ thống mở trang phiếu mới, thanh trạng thái đứng ở «Chờ duyệt». Nếu bấm «Lưu nháp» thì báo «Đã lưu phiếu ở bước Nháp.» và thanh trạng thái đứng ở «Nháp».
    [ẢNH: cskh-cs3-b2]
-3. Đọc lại «Thông tin phiếu» và khối nội dung bên dưới, kiểm khối «Duyệt», rồi bấm «Gửi duyệt».
+3. Đọc lại «Thông tin phiếu» và khối nội dung bên dưới, kiểm khối «Duyệt». Nếu phiếu còn «Nháp» (do bấm «Lưu nháp») thì bấm «Gửi duyệt»; phiếu đã «Chờ duyệt» thì bỏ qua bước này.
    *Bạn thấy:* trạng thái sang «Chờ duyệt»; dòng «Trình lúc» có giờ; khối «Duyệt» ghi «Cấp 1» và vai duyệt.
    [ẢNH: cskh-cs3-b3]
 4. Người duyệt cấp 1 (Trưởng cơ sở) vào «Việc chờ tôi duyệt» (menu «Tổng quan») hoặc «Phiếu nghiệp vụ» → chip «Chờ tôi duyệt», bấm dòng phiếu, đọc nội dung, bấm «Duyệt» (ghi chú ở ô «Ghi chú duyệt» nếu cần) rồi bấm «Duyệt» trong hộp «Duyệt phiếu».

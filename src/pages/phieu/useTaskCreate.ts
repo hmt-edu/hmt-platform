@@ -70,6 +70,11 @@ export function createTicketTask(
   });
 }
 
+/** Gửi phiếu Nháp đi duyệt (app.submit_ticket_task); dùng ngay sau khi tạo ở nút «Tạo và gửi duyệt». */
+export function submitTicketTask(supabase: SupabaseClient, id: string) {
+  return rpc<null>(supabase, 'submit_ticket_task', { p_id: id });
+}
+
 /** Tuỳ chọn cho biểu mẫu Bảo lưu, Chuyển lớp (app.get_task_form_options): ghi danh của học sinh, lý do, lớp mới. */
 export function useTaskOptions(ticketId: string, enabled: boolean) {
   const supabase = useDb();

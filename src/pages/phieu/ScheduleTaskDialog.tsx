@@ -34,7 +34,8 @@ export function ScheduleTaskDialog({
   onOpenChange: (open: boolean) => void;
   busy: boolean;
   error: string | null;
-  onCreate: (reason: string, payload: unknown) => void;
+  /** send = true: tạo rồi gửi duyệt luôn; false: chỉ lưu ở bước Nháp. */
+  onCreate: (reason: string, payload: unknown, send: boolean) => void;
 }) {
   const options = useTaskOptions(ticketId, open && hasStudent);
   const [draft, setDraft] = useState<ScheduleDraft>(EMPTY_SCHEDULE_DRAFT);
@@ -50,10 +51,10 @@ export function ScheduleTaskDialog({
     ),
   ];
 
-  const submit = () => {
+  const submit = (send: boolean) => {
     setShow(true);
     if (Object.keys(validateScheduleDraft(draft, hasStudent)).length > 0) return;
-    onCreate(draft.reason.trim(), buildSchedulePayload(draft));
+    onCreate(draft.reason.trim(), buildSchedulePayload(draft), send);
   };
 
   return (
@@ -68,11 +69,13 @@ export function ScheduleTaskDialog({
       }}
       title="Tạo phiếu Đổi lịch học"
       subtitle={ticketCode}
-      confirmLabel="Tạo phiếu"
+      confirmLabel="Tạo và gửi duyệt"
+      secondaryLabel="Lưu nháp"
+      onSecondary={() => submit(false)}
       canSubmit={!show || Object.keys(errors).length === 0}
       busy={busy || options.isLoading}
       error={error ?? (options.error ? 'Không tải được dữ liệu biểu mẫu. Thử lại sau.' : null)}
-      onSubmit={submit}
+      onSubmit={() => submit(true)}
     >
       <OptionalSelect
         label="Hình thức"
@@ -157,7 +160,8 @@ export function ScheduleTaskDialog({
       />
       <TaskRouteNote ticketId={ticketId} open={open} />
       <p className="text-caption text-fg-muted">
-        Phiếu tạo ở bước Nháp; trình duyệt ở màn Phiếu nghiệp vụ.
+        «Tạo và gửi duyệt» đưa phiếu vào Chờ duyệt ngay; «Lưu nháp» giữ ở bước Nháp, gửi duyệt sau ở
+        màn Phiếu nghiệp vụ.
       </p>
     </FormDialog>
   );

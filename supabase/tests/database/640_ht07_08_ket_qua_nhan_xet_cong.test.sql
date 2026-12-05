@@ -66,6 +66,13 @@ select cs.id, cs.class_id, cs.branch_id, st.id, v.status
 insert into app.homework_result (session_id, branch_id, student_id, status_code, score)
 select cs.id, cs.branch_id, st.id, 'DA_CHAM', 4
   from app.class_session cs join app.class c on c.id = cs.class_id and c.code = 'LOPHT71' and cs.session_no = 1, app.student st where st.code = 'HS993001';
+-- R-GV-12 (migration 792): buổi 2 «Nộp sau» (chưa tính), buổi 3 «Không làm» (tính vào mẫu số, không vào tử số).
+insert into app.homework_result (session_id, branch_id, student_id, status_code)
+select cs.id, cs.branch_id, st.id, v.status
+  from (values (2, 'NOP_SAU'), (3, 'KHONG_LAM')) as v (no, status)
+  join app.class c on c.code = 'LOPHT71'
+  join app.class_session cs on cs.class_id = c.id and cs.session_no = v.no
+  join app.student st on st.code = 'HS993001';
 -- Điểm ba nhóm buổi 1 lớp 71 của HS993001: Thái độ 4 và 2 (trung bình 3), Tiếp thu 5, Vận dụng chưa có.
 insert into app.session_review_criterion (session_id, branch_id, criterion_id, group_code, name, sort_order)
 select cs.id, cs.branch_id, rc.id, rc.group_code, rc.name, rc.sort_order
@@ -114,6 +121,8 @@ set local role authenticated;
 select is(jsonb_array_length(app.portal_results(pg_temp.sid('HS993001')) -> 'classes'), 2, 'Kết quả HS: hai lớp có điểm danh giáo viên');
 select is(app.portal_results(pg_temp.sid('HS993001')) -> 'classes' -> 0 -> 'attendance', '{"present": 1, "total": 2}'::jsonb, 'Chuyên cần: chỉ tính buổi giáo viên đã điểm danh (1 có mặt / 2), buổi chưa điểm danh không tính');
 select is(app.portal_results(pg_temp.sid('HS993001')) -> 'classes' -> 0 -> 'homework' ->> 'has', 'true', 'BTVN: lớp có kết quả BTVN thì hiện');
+select is(app.portal_results(pg_temp.sid('HS993001')) -> 'classes' -> 0 -> 'homework' ->> 'done', '1', 'Luật R-GV-12: BTVN đã làm = Đã chấm + Làm chưa xong, Nộp sau chưa tính');
+select is(app.portal_results(pg_temp.sid('HS993001')) -> 'classes' -> 0 -> 'homework' ->> 'total', '2', 'Luật R-GV-12: mẫu số = Đã chấm + Làm chưa xong + Không làm, Nộp sau không vào mẫu số');
 select is(app.portal_results(pg_temp.sid('HS993001')) -> 'classes' -> 0 -> 'homework' ->> 'avg_score', '4.0', 'BTVN: điểm trung bình các buổi có điểm');
 select is(app.portal_results(pg_temp.sid('HS993001')) -> 'classes' -> 1 -> 'homework' ->> 'has', 'false', 'Luật R-V2-35: lớp không giao BTVN thì has = false (ẩn phần BTVN)');
 select is(jsonb_array_length(app.portal_results(pg_temp.sid('HS993001')) -> 'classes' -> 0 -> 'sessions'), 1, 'Điểm theo buổi: chỉ buổi em có mặt (buổi vắng không có dòng điểm)');
@@ -123,20 +132,20 @@ select is(app.portal_results(pg_temp.sid('HS993001')) -> 'classes' -> 0 -> 'sess
 select is(pg_temp.err($$select app.portal_results(pg_temp.sid('HS993003'))$$), 'HMT_KHONG_CO_QUYEN', 'Luật quyền riêng: học sinh xem kết quả em khác bị chặn');
 
 -- ===== HT-08: nhận xét =====
-select is((app.portal_reviews(pg_temp.sid('HS993001')) ->> 'total')::int, 1, 'Nhận xét: chỉ em có mặt và lời nhắn không trống (vắng và lời nhắn trống không hiện, R-GV-04)');
+select is((app.portal_reviews(pg_temp.sid('HS993001')) ->> 'total')::int, 2, 'Nhận xét: chỉ em có mặt và lời nhắn không trống (vắng và lời nhắn trống không hiện, R-GV-04; 2 = buổi 1 lớp 71 và buổi DONE lớp 72, D-1205-07)');
 select is(app.portal_reviews(pg_temp.sid('HS993001')) -> 'rows' -> 0 ->> 'comment', 'Em tập trung tốt.', 'Nhận xét: hiện lời nhắn của giáo viên');
 select is(app.portal_reviews(pg_temp.sid('HS993001')) -> 'rows' -> 0 ? 'improvement_note', false, 'Luật R-V2-39: không lộ ghi chú nội bộ');
 select is(jsonb_array_length(app.portal_reviews(pg_temp.sid('HS993001'), 1, 5) -> 'rows'), 0, 'Nhận xét: trang vượt quá tổng trả rỗng');
 select is(pg_temp.err($$select app.portal_reviews(pg_temp.sid('HS993003'))$$), 'HMT_KHONG_CO_QUYEN', 'Luật quyền riêng: học sinh xem nhận xét em khác bị chặn');
 select is(app.portal_reviews(pg_temp.sid('HS993001')) -> 'rows' @> '[{"comment": "Lời nhắn nháp."}]'::jsonb, false, 'Mức chặt: buổi NHÁP có lời nhắn (dù đã đánh dấu gửi) KHÔNG hiện nhận xét');
-select is(app.portal_reviews(pg_temp.sid('HS993001')) -> 'rows' @> '[{"comment": "DONE chưa gửi."}]'::jsonb, false, 'Mức chặt: buổi DONE nhưng chưa gửi phụ huynh KHÔNG hiện nhận xét');
+select is(app.portal_reviews(pg_temp.sid('HS993001')) -> 'rows' @> '[{"comment": "DONE chưa gửi."}]'::jsonb, true, 'D-1205-07: buổi DONE là đủ, không cần cờ đã gửi (parent_sent_at) nên nhận xét HIỆN');
 select is(jsonb_array_length(app.portal_results(pg_temp.sid('HS993001')) -> 'classes' -> 1 -> 'sessions'), 0, 'Mức chặt: lớp 72 không có buổi nào vừa DONE vừa đã gửi nên không hiện điểm buổi nào (buổi nháp, DONE chưa gửi đều ẩn)');
 reset role;
 -- Cùng buổi 1 lớp 71 nhưng CHƯA gửi thì cả nhận xét lẫn điểm biến mất.
 update app.session_student_review set parent_sent_at = null where teacher_comment = 'Em tập trung tốt.';
 select pg_temp.claims(pg_temp.uid('hs1'));
 set local role authenticated;
-select is((app.portal_reviews(pg_temp.sid('HS993001')) ->> 'total')::int, 0, 'Mức chặt: DONE chưa gửi thì không có nhận xét nào hiện');
+select is((app.portal_reviews(pg_temp.sid('HS993001')) ->> 'total')::int, 2, 'D-1205-07: bỏ cờ đã gửi thì nhận xét buổi DONE vẫn hiện (2 nhận xét), không phụ thuộc parent_sent_at');
 select is(jsonb_array_length(app.portal_results(pg_temp.sid('HS993001')) -> 'classes' -> 0 -> 'sessions'), 0, 'Mức chặt: DONE chưa gửi thì điểm theo buổi không hiện');
 reset role;
 update app.session_student_review set parent_sent_at = now() where teacher_comment = 'Em tập trung tốt.';
@@ -151,7 +160,7 @@ reset role;
 select pg_temp.claims(pg_temp.uid('ph1'));
 set local role authenticated;
 select is(jsonb_array_length(app.portal_results(pg_temp.sid('HS993001')) -> 'classes'), 2, 'Kết quả PH: xem được kết quả con');
-select is((app.portal_reviews(pg_temp.sid('HS993001')) ->> 'total')::int, 1, 'Nhận xét PH: xem được nhận xét con');
+select is((app.portal_reviews(pg_temp.sid('HS993001')) ->> 'total')::int, 2, 'Nhận xét PH: xem được nhận xét con');
 select is(pg_temp.err($$select app.portal_results(pg_temp.sid('HS993003'))$$), 'HMT_KHONG_CO_QUYEN', 'Luật quyền riêng: phụ huynh xem kết quả con nhà khác bị chặn');
 select is(pg_temp.err($$select app.portal_reviews(pg_temp.sid('HS993003'))$$), 'HMT_KHONG_CO_QUYEN', 'Luật quyền riêng: phụ huynh xem nhận xét con nhà khác bị chặn');
 reset role;
