@@ -96,3 +96,8 @@ Phần này thay các câu ở trên về «chỉ L6», «một đơn đang số
 - L8 theo tiến độ đơn (20d): `app.upsale_l8_substage` (không đơn còn sống L8A, mọi đơn đã duyệt L8C, còn lại L8B); trigger `sales_order_upsale_l8` gọi `app.upsale_sync_l8` trong cùng giao dịch, chỉ đi tới, ghi «Hệ thống chuyển L8B» hoặc L8C.
 - Dữ liệu cũ: giai đoạn con rỗng hoặc sai thì lấy con đầu; L5 theo lý do cũ (HOC_PHI L5A, LICH_HOC L5B, CHUYEN_NHA L5C, CHAT_LUONG L5D, DU_MUC_TIEU L5E, HOC_NOI_KHAC L5F, còn lại L5G); L8 cũ thành L8C, giữ đóng (29/11). L7 còn L7A đến L7C.
 - `list_orders`, `order_group_counts` nhận bộ lọc `upsale_ticket_id` (đơn của một phiếu).
+
+## A-1205-06 · «Quay xe» L5 → L6 giữ lý do (migration 800, RS-1205-04 mục 5)
+- `app.change_upsale_stage` (chép bản 713, chỉ thêm hai luật): **rời L5 «Không tái tục» bắt buộc ghi chú** (lỗi `HMT_THIEU_GHI_CHU`, giao diện khoá nút tới khi nhập); và **dòng nhật ký đổi giai đoạn nhiều dòng**: giai đoạn con cũ → mới, lý do không tái tục (khi vào L5), khi rời L5 thì ghi lại lý do và ghi chú lúc không tái tục (phiếu vẫn bỏ hai trường này), rồi ghi chú vừa nhập.
+- Dòng thời gian của phiếu tái tục mở sẵn «Tất cả» (Chatter có prop tuỳ chọn `initialFilter`, các màn khác vẫn mở «Ghi chú»), mỗi dòng nhật ký hiện thành một hàng.
+- Kiểm thử: `707_tai_tuc_bao_gia_don.test.sql` (thêm 6 bài: chặn thiếu ghi chú, ghi chú trống, nhật ký vào L5 và quay xe); fixture ở 707, 717 đang đi thẳng từ L5 sang L8 nay có ghi chú.

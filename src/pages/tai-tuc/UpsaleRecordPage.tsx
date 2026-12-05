@@ -301,6 +301,7 @@ function UpsaleView({ record }: { record: UpsaleRecord }) {
             entries={upsaleEventEntries(record.events)}
             status="ready"
             canWrite={false}
+            initialFilter="all"
             onSend={() => Promise.resolve()}
             searchPeople={() => Promise.resolve([])}
           />
