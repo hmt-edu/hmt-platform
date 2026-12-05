@@ -5,9 +5,12 @@
 --  * Rời DA_DUYET (Thực hiện, Huỷ): thông báo loại này của phiếu tự đánh dấu đã đọc, chuông không còn nhắc việc đã xong.
 -- Quyền: chạy trong giao dịch của người duyệt, security definer vì người duyệt không được ghi app.notification.
 
+-- Danh mục hệ thống: thêm mục được khi đang chạy migration.
+select set_config('hmt.migration', 'on', false);
 insert into app.catalog_item (catalog_code, code, name, sort_order, requires_note)
 values ('NOTIFICATION_KIND', 'PHIEU_DA_DUYET', 'Phiếu đã duyệt, chờ thực hiện', 4, false)
 on conflict (catalog_code, code) do nothing;
+select set_config('hmt.migration', '', false);
 
 -- Chỉ mục (lý do): tìm thông báo chưa đọc của một phiếu để tự đánh dấu đã đọc khi phiếu được Thực hiện.
 create index if not exists notification_entity_idx on app.notification (entity_id) where read_at is null;
