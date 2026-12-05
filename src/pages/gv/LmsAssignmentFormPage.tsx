@@ -2,16 +2,21 @@
 // Một trang hai chế độ: /gv/lop/:classId/bai-giao/moi (giao) và /gv/lop/:classId/bai-giao/:id (sửa). Không tự lưu: bấm Giao (có hộp xác nhận K08) hoặc Lưu.
 // Luật: R-LMS-01 (cả lớp hoặc từng em; hạn mặc định giờ vào buổi sau; hai công tắc), Q2 (đã có em nộp: khoá nội dung, đổi được hạn; Gỡ chỉ khi chưa em nào nộp),
 // Q4 (mặc định Cho nộp lại bật, Nhận bài muộn tắt), Q10 (không có buổi sau: bắt buộc hạn), Q11 (tối thiểu 1 em).
-// Lệch khung có chủ đích (Chat 02:29, phương án B): chưa bật lưu tệp (ô đính kèm tắt, nói rõ lý do); mô tả bắt buộc; không có «Lưu nháp» (máy chủ chưa có bài nháp).
+// Tệp đề (ảnh, PDF) đính kèm ở kho tệp (C-1205-06): chọn trước, tải lên ngay sau khi Giao/Lưu thành công (máy chủ cần mã bài giao); giữ màu, không nén thang xám.
+// Lệch khung có chủ đích: mô tả bắt buộc; không có «Lưu nháp» (máy chủ chưa có bài nháp).
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useEffect, useState } from 'react';
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router';
 import { errorOf, rpc, useDb } from '../../lib/db';
+import { uploadFiles, type FileToUpload } from '../../lib/files/fileApi';
+import { compressImage } from '../../lib/files/imageCompress';
 import { formatDateTime } from '../../lib/format';
 import { Button } from '../../ui/Button';
 import { ConfirmDialog, UnsavedGuard } from '../../ui/Dialogs';
 import { Alert, Spinner, StateView } from '../../ui/Feedback';
 import { Checkbox, TextAreaField, TextField } from '../../ui/Field';
+import { FileThumbs } from '../../ui/FileThumbs';
+import { FileUpload } from '../../ui/Inputs';
 import { Switch } from '../../ui/Lms';
 import { OptionalSelect } from '../../ui/OptionalSelect';
 import { QueryErrorView } from '../../ui/QueryErrorView';
@@ -42,6 +47,18 @@ function sessionLabel(s: {
     ? `${s.start_time.slice(0, 5)}–${s.end_time.slice(0, 5)}`
     : s.start_time.slice(0, 5);
   return `Buổi ${s.session_no ?? '?'} · ${d}/${m} ${range}`;
+}
+
+type AssignmentFile = { id: string; mime_type: string; size_bytes: number; has_thumb: boolean };
+
+const PDF = 'application/pdf';
+
+/** Chuẩn bị tệp đề: ảnh nén giữ màu kèm ảnh thu nhỏ; PDF giữ nguyên. Loại khác báo ngay. */
+async function prepareAttachment(file: File): Promise<FileToUpload> {
+  if (file.type === PDF) return { blob: file, thumb: null, mime: PDF };
+  if (!file.type.startsWith('image/')) throw new Error(`«${file.name}» không phải ảnh hay PDF.`);
+  const processed = await compressImage(file, { keepColor: true });
+  return { blob: processed.blob, thumb: processed.thumb, mime: processed.mime };
 }
 
 export function LmsAssignmentFormPage() {
@@ -156,6 +173,14 @@ function LmsForm({
   const [time, setTime] = useState(due.time);
   const [allowResubmit, setAllowResubmit] = useState(existing?.allow_resubmit ?? true); // Q4
   const [allowLate, setAllowLate] = useState(existing?.allow_late ?? false); // Q4
+  // Tệp đề chọn thêm (chưa tải lên) và tệp đã đính kèm ở lần trước (chỉ khi sửa bài).
+  const [attach, setAttach] = useState<File[]>([]);
+  const attached = useQuery({
+    queryKey: ['gv-lms-files', assignmentId],
+    enabled: editing,
+    queryFn: () =>
+      rpc<AssignmentFile[]>(supabase, 'list_assignment_files', { p_assignment_id: assignmentId }),
+  });
   const [errors, setErrors] = useState<LmsFormErrors>({});
   const [error, setError] = useState<string | null>(null);
   const [dirty, setDirty] = useState(false);
@@ -250,11 +275,35 @@ function LmsForm({
 
   async function onSubmit() {
     try {
-      await save.mutateAsync();
+      const saved = await save.mutateAsync();
       setDirty(false);
-      setLeaveTo(listPath);
       setConfirm(null);
       void queryClient.invalidateQueries({ queryKey: ['gv-lms-list', classId] });
+      // Bài đã lưu rồi mới tải tệp đề (cần mã bài). Tải lỗi: bài vẫn có, chuyển sang trang Sửa để đính kèm lại, nói rõ lý do.
+      let attachError: string | null = null;
+      if (attach.length > 0) {
+        try {
+          const prepared = await Promise.all(attach.map(prepareAttachment));
+          await uploadFiles(supabase, {
+            kind: 'DINH_KEM_GV',
+            assignmentId: saved.id,
+            studentId: null,
+            files: prepared,
+          });
+          void queryClient.invalidateQueries({ queryKey: ['gv-lms-files', saved.id] });
+        } catch (e) {
+          attachError = errorOf(e).message;
+        }
+      }
+      if (attachError) {
+        toast({
+          tone: 'danger',
+          title: `Đã lưu bài nhưng chưa đính kèm được tệp: ${attachError}`,
+        });
+        setLeaveTo(`${listPath}/${saved.id}`);
+        return;
+      }
+      setLeaveTo(listPath);
       toast({ tone: 'success', title: editing ? 'Đã lưu bài giao' : 'Đã giao bài' });
     } catch (e) {
       setConfirm(null);
@@ -401,7 +450,33 @@ function LmsForm({
           placeholder="Nhập đề bài hoặc dặn dò cho học sinh"
           onChange={(e) => mark(setDescription)(e.target.value)}
         />
-        {/* Đính kèm ảnh/PDF chờ kho tệp (R2 hoãn sang phase sau): ẩn, không hiện ô chưa chạy được (E-23-06). */}
+        {(attached.data?.length ?? 0) > 0 && (
+          <div className="flex flex-col gap-1">
+            <p className="text-caption text-fg-muted">Tệp đề đã đính kèm (bấm để mở)</p>
+            <FileThumbs files={attached.data ?? []} label="Tệp đề" />
+          </div>
+        )}
+        {!hasSubmissions && !locked && (
+          <div className="flex flex-col gap-1">
+            <FileUpload
+              label="Đính kèm tệp đề"
+              available={!save.isPending}
+              onFiles={(f) => {
+                setAttach((cur) => [...cur, ...f]);
+                setDirty(true);
+              }}
+            />
+            {attach.length > 0 && (
+              <p className="text-caption text-fg-muted">
+                Sẽ đính kèm {attach.length} tệp khi bấm {editing ? 'Lưu' : 'Giao'}:{' '}
+                {attach.map((f) => f.name).join(', ')}.{' '}
+                <button type="button" className="text-link underline" onClick={() => setAttach([])}>
+                  Bỏ chọn
+                </button>
+              </p>
+            )}
+          </div>
+        )}
       </section>
 
       <section className="flex flex-col gap-3" aria-label="Hạn nộp và tuỳ chọn">

@@ -44,7 +44,15 @@ export type GradingSheet = {
     submitted_at: string | null;
     is_late: boolean;
     graded_at: string | null;
-    pages: { page_no: number; storage_key: string; mime_type: string; byte_size: number }[];
+    pages: {
+      page_no: number;
+      attempt: number;
+      file_id: string | null;
+      has_thumb: boolean;
+      removed: boolean;
+      mime_type: string;
+      byte_size: number;
+    }[];
   } | null;
   grade: {
     status_code: HomeworkStatus;
