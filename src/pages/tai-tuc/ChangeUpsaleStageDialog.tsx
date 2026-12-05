@@ -36,6 +36,8 @@ function ChangeForm({ open, onOpenChange, ticket, target, onDone }: Props) {
     .map((o) => ({ value: o.value, label: codeAndName(o.value, o.label) }));
 
   const choosesSub = target !== 'L8';
+  // A-1205-06: rời L5 «Không tái tục» (quay xe) phải có ghi chú; máy chủ cũng chặn (HMT_THIEU_GHI_CHU).
+  const leavingL5 = ticket.stage_code === 'L5' && target !== 'L5';
 
   async function submit() {
     setBusy(true);
@@ -66,7 +68,7 @@ function ChangeForm({ open, onOpenChange, ticket, target, onDone }: Props) {
       subtitle={`${ticket.code} · ${ticket.student_name} · ${ticket.class_code}`}
       confirmLabel="Chuyển giai đoạn"
       cancelLabel="Đóng"
-      canSubmit={!choosesSub || sub !== ''}
+      canSubmit={(!choosesSub || sub !== '') && (!leavingL5 || note.trim() !== '')}
       busy={busy}
       error={error}
       onSubmit={() => void submit()}
@@ -89,6 +91,12 @@ function ChangeForm({ open, onOpenChange, ticket, target, onDone }: Props) {
         )}
         <TextAreaField
           label="Ghi chú"
+          required={leavingL5}
+          help={
+            leavingL5
+              ? 'Nhập vì sao phiếu quay lại từ Không tái tục; lý do cũ được giữ trong dòng thời gian.'
+              : undefined
+          }
           value={note}
           onChange={(e) => setNote(e.target.value)}
           rows={3}

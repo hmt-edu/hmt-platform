@@ -26,6 +26,8 @@ create function pg_temp.tk(p_code text) returns app.upsale_ticket language sql s
 create function pg_temp.pkg(p_code text) returns uuid language sql stable security definer as $$ select id from app.sales_package where code = p_code $$;
 create function pg_temp.lines() returns jsonb language sql stable as $$
   select jsonb_build_array(jsonb_build_object('kind', 'ENROL', 'package_id', pg_temp.pkg('LC-TOAN-K09'), 'quantity', 10, 'discounts', '[]'::jsonb)) $$;
+create function pg_temp.lastev(p_code text) returns text language sql stable security definer as $$
+  select e.note from app.upsale_ticket_event e where e.ticket_id = pg_temp.tid(p_code) and e.event_type = 'DOI_GIAI_DOAN' order by e.seq desc limit 1 $$;
 grant execute on all functions in schema pg_temp to public;
 
 create temp table u (key text primary key, id uuid not null default gen_random_uuid());
@@ -106,7 +108,7 @@ select pg_temp.claims(pg_temp.uid('bm1'), 'aal1');
 select is(pg_temp.err($$select app.create_order_from_quotation(pg_temp.qid('TT917071'))$$), 'HMT_KHONG_CO_QUYEN', 'Thiếu quyền thì không tạo đơn từ báo giá của phiếu');
 select pg_temp.claims(pg_temp.uid('sales1'), 'aal1');
 select is(pg_temp.err($$select app.create_order_from_quotation(pg_temp.qid('TT917071'))$$), 'HMT_PHIEU_CHUA_O_L8', 'R-GD-13 (28/11): đơn từ báo giá của phiếu cũng chỉ khi phiếu ở L8');
-select app.change_upsale_stage(pg_temp.tid('TT917071'), 'L8', p_substage => 'L8A');
+select app.change_upsale_stage(pg_temp.tid('TT917071'), 'L8', p_note => 'Quay lại để tạo đơn', p_substage => 'L8A');
 select is((app.create_order_from_quotation(pg_temp.qid('TT917071')) ->> 'code') ~ '^DH-', true, 'Phiếu ở L8: tạo đơn từ báo giá, không cần cơ hội');
 select is((select count(*)::int from app.sales_order o join app.sales_order_line l on l.order_id = o.id
             where o.renewal_ticket_id = pg_temp.tid('TT917071') and o.opportunity_id is null and o.quotation_id = pg_temp.qid('TT917071')
@@ -122,7 +124,16 @@ select is(app.get_upsale_ticket(pg_temp.tid('TT917071')) -> 'actions' @> '["tao_
 
 -- ---- Đổi giai đoạn bằng tay giữa mọi giai đoạn (R-GD-13, 27/11) ----
 select is(app.get_upsale_ticket(pg_temp.tid('TT917071')) -> 'actions' @> '["doi_giai_doan"]'::jsonb, true, 'Phiếu ở L5 vẫn có Chuyển giai đoạn');
-select is(app.change_upsale_stage(pg_temp.tid('TT917071'), 'L7', null, null, 'L7B') ->> 'substage_code', 'L7B', 'L5 sang L7B bằng tay');
+-- A-1205-06: nhật ký vào L5 ghi giai đoạn con và lý do; rời L5 (quay xe) bắt buộc ghi chú, nhật ký giữ lại lý do cũ.
+select is(pg_temp.lastev('TT917071') like '%L5G%' and pg_temp.lastev('TT917071') like '%Lý do không tái tục: %' and pg_temp.lastev('TT917071') like '%Lý do giả%', true,
+          'A-1205-06: dòng nhật ký vào L5 ghi giai đoạn con L5G, lý do và ghi chú');
+select is(pg_temp.err($$select app.change_upsale_stage(pg_temp.tid('TT917071'), 'L7', null, null, 'L7B')$$), 'HMT_THIEU_GHI_CHU', 'A-1205-06: rời L5 không có ghi chú bị chặn');
+select is(pg_temp.err($$select app.change_upsale_stage(pg_temp.tid('TT917071'), 'L7', null, '   ', 'L7B')$$), 'HMT_THIEU_GHI_CHU', 'A-1205-06: ghi chú toàn khoảng trắng cũng bị chặn');
+select is((pg_temp.tk('TT917071')).stage_code, 'L5', 'A-1205-06: lần chặn không làm đổi giai đoạn');
+select is(app.change_upsale_stage(pg_temp.tid('TT917071'), 'L7', null, 'Phụ huynh đổi ý, muốn học tiếp', 'L7B') ->> 'substage_code', 'L7B', 'L5 sang L7B bằng tay (có ghi chú)');
+select is(pg_temp.lastev('TT917071') like '%L5G%L7B%' and pg_temp.lastev('TT917071') like '%Lý do không tái tục trước đó: %' and pg_temp.lastev('TT917071') like '%Ghi chú lúc không tái tục: Lý do giả%'
+          and pg_temp.lastev('TT917071') like '%Ghi chú: Phụ huynh đổi ý, muốn học tiếp%', true,
+          'A-1205-06: dòng nhật ký quay xe giữ giai đoạn con cũ → mới, lý do cũ, ghi chú cũ và ghi chú mới');
 select is((pg_temp.tk('TT917071')).closed_at is null and (pg_temp.tk('TT917071')).lost_reason_code is null, true, 'Rời L5 thì bỏ ngày đóng và lý do');
 select is(app.change_upsale_stage(pg_temp.tid('TT917071'), 'L7', null, null, 'L7A') ->> 'substage_code', 'L7A', 'Đổi nhóm con trong L7');
 select is(pg_temp.err($$select app.change_upsale_stage(pg_temp.tid('TT917071'), 'L7', null, null, 'L7A')$$), 'HMT_GIAI_DOAN_KHONG_HOP_LE', 'Không đổi gì thì bị chặn');

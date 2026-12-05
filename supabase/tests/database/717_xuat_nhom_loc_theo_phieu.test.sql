@@ -67,7 +67,7 @@ set local role authenticated;
 select pg_temp.claims(pg_temp.uid('sales1'), 'aal1');
 select app.save_quotation(null, pg_temp.tid('TT917171'), pg_temp.qline());
 select app.send_quotation(pg_temp.qid('TT917171'));
-select app.change_upsale_stage(pg_temp.tid('TT917171'), 'L8', p_substage => 'L8A');
+select app.change_upsale_stage(pg_temp.tid('TT917171'), 'L8', p_note => 'Quay lại để tạo đơn', p_substage => 'L8A');
 select app.create_order_from_quotation(pg_temp.qid('TT917171'));
 
 -- Group By báo giá lọc theo phiếu (lỗi Tester TS-27-29 ở #881).

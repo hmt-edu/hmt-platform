@@ -47,3 +47,36 @@ export function btvnLmsNote(
       return null;
   }
 }
+
+export interface BtvnLmsLink {
+  to: string;
+  label: string;
+}
+
+/**
+ * Lối vào mục Giao bài (LMS) ngay từ GV-06: chỉ điều hướng.
+ * Buổi đã có bài (tự tạo từ BTVN, đã có em nộp, giao tay): mở bài đó nếu biết mã, không thì danh sách «Bài đã giao» của lớp.
+ * Buổi chưa có bài mà cần giao tay (chưa có buổi sau): mở form Giao bài đã chọn sẵn buổi này.
+ */
+export function btvnLmsLink(
+  state: BtvnLmsState | undefined,
+  classId: string | null | undefined,
+  sessionId: string,
+  assignmentId: string | null,
+): BtvnLmsLink | null {
+  if (!classId) return null;
+  const base = `/gv/lop/${classId}/bai-giao`;
+  switch (state) {
+    case 'DA_TAO':
+    case 'DA_CO_EM_NOP':
+    case 'GIAO_TAY':
+      return {
+        to: assignmentId ? `${base}/${assignmentId}` : base,
+        label: 'Xem bài đã giao của buổi này',
+      };
+    case 'KHONG_CO_BUOI_SAU':
+      return { to: `${base}/moi?buoi=${sessionId}`, label: 'Giao bài cho buổi này' };
+    default:
+      return null;
+  }
+}
