@@ -92,7 +92,8 @@ export function LmsAssignmentsPage() {
                     </span>
                   </span>
                   <span className="text-caption text-fg-muted">
-                    Giao ở Buổi {a.session_no ?? '?'} · Hạn {formatDateTime(a.due_at)}
+                    Giao ở Buổi {a.session_no ?? '?'} ·{' '}
+                    {a.due_at ? `Hạn ${formatDateTime(a.due_at)}` : 'Chưa có hạn'}
                   </span>
                 </Link>
                 {/* Lối vào màn Chấm bài (GV-18): bài đã gỡ không chấm được nên không hiện. */}

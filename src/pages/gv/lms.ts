@@ -7,8 +7,9 @@ export type LmsAssignmentRow = {
   id: string;
   title: string;
   description: string;
-  due_at: string;
-  status: 'DANG_GIAO' | 'DA_GO';
+  /** Bản nháp có thể chưa có hạn. */
+  due_at: string | null;
+  status: 'NHAP' | 'DANG_GIAO' | 'DA_GO';
   version: number;
   audience: 'CA_LOP' | 'CHON_EM';
   allow_resubmit: boolean;
@@ -19,13 +20,16 @@ export type LmsAssignmentRow = {
   targets: number;
   submitted: number;
   graded: number;
+  /** Em đã chọn khi còn là bản nháp (đối tượng chọn từng em). */
+  draft_student_ids?: string[] | null;
 };
 
 export type LmsList = { total: number; rows: LmsAssignmentRow[] };
 
-export type LmsState = 'DANG_MO' | 'QUA_HAN' | 'CHAM_HET' | 'DA_GO';
+export type LmsState = 'NHAP' | 'DANG_MO' | 'QUA_HAN' | 'CHAM_HET' | 'DA_GO';
 
 export const LMS_STATE_TEXT: Record<LmsState, { label: string; tone: TagTone }> = {
+  NHAP: { label: 'Nháp', tone: 'neutral' },
   DANG_MO: { label: 'Đang mở', tone: 'info' },
   QUA_HAN: { label: 'Quá hạn', tone: 'warning' },
   CHAM_HET: { label: 'Đã chấm hết', tone: 'success' },
@@ -38,8 +42,9 @@ export function lmsState(
   now: Date,
 ): LmsState {
   if (a.status === 'DA_GO') return 'DA_GO';
+  if (a.status === 'NHAP') return 'NHAP';
   if (a.targets > 0 && a.graded >= a.targets) return 'CHAM_HET';
-  return new Date(a.due_at).getTime() <= now.getTime() ? 'QUA_HAN' : 'DANG_MO';
+  return a.due_at !== null && new Date(a.due_at).getTime() <= now.getTime() ? 'QUA_HAN' : 'DANG_MO';
 }
 
 const VN_ZONE = 'Asia/Ho_Chi_Minh';
@@ -110,10 +115,11 @@ export type LmsFormValues = {
 
 export type LmsFormErrors = Partial<Record<'title' | 'description' | 'due' | 'students', string>>;
 
-/** Báo sớm các lỗi nhập liệu (máy chủ vẫn kiểm lại). Hạn bỏ trống chỉ được khi lớp có buổi sau (Q10). */
-export function validateLmsForm(v: LmsFormValues, now: Date): LmsFormErrors {
+/** Báo sớm các lỗi nhập liệu (máy chủ vẫn kiểm lại). Hạn bỏ trống chỉ được khi lớp có buổi sau (Q10). Lưu nháp chỉ cần tiêu đề. */
+export function validateLmsForm(v: LmsFormValues, now: Date, draft = false): LmsFormErrors {
   const errors: LmsFormErrors = {};
   if (v.title.trim() === '') errors.title = 'Cần nhập tiêu đề bài.';
+  if (draft) return errors;
   if (v.description.trim() === '') errors.description = 'Cần nhập mô tả, đề bài.';
   const blank = v.date === '' && v.time === '';
   if (blank) {
@@ -135,9 +141,11 @@ export function createPayload(
   v: LmsFormValues,
   allowResubmit: boolean,
   allowLate: boolean,
+  draft = false,
 ) {
   const due = dueIso(v.date, v.time);
   return {
+    ...(draft ? { draft: true } : {}),
     session_id: sessionId,
     title: v.title.trim(),
     description: v.description.trim(),

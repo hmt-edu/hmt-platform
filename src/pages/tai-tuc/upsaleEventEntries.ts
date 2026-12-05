@@ -26,6 +26,7 @@ export function upsaleEventEntries(events: UpsaleEvent[]): ChatterEntry[] {
     at: e.created_at,
     author: e.created_by_name ?? 'Hệ thống',
     title: upsaleEventTitle(e),
-    lines: e.note ? [e.note] : [],
+    // Nhật ký đổi giai đoạn gồm nhiều dòng (giai đoạn con, lý do, ghi chú), mỗi dòng một hàng (A-1205-06).
+    lines: e.note ? e.note.split('\n') : [],
   }));
 }
