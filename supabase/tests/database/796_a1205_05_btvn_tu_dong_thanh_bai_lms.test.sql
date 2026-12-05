@@ -1,4 +1,4 @@
--- A-1205-05 (migration 795): BTVN ghi ở Nội dung buổi tự thành bài LMS. Luật Chat chốt 05/12: (1) công tắc HOC_TAP của cơ sở; (2) đã có em nộp thì sửa BTVN
+-- A-1205-05 (migration 796): BTVN ghi ở Nội dung buổi tự thành bài LMS. Luật Chat chốt 05/12: (1) công tắc HOC_TAP của cơ sở; (2) đã có em nộp thì sửa BTVN
 -- không đổi bài LMS; (3) xoá BTVN khi đã có em nộp thì giữ bài; (4) buổi cuối không có buổi sau thì không tự tạo; (5) học sinh chỉ thấy từ giờ vào buổi;
 -- (6) buổi đã có bài giao tay thì không tạo trùng. R-V2-35: BTVN trống = không giao. Dữ liệu giả; kiểm trực tiếp qua trigger của session_content.
 begin;

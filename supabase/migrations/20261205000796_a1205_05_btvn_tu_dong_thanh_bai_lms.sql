@@ -1,4 +1,4 @@
--- Migration 795 (Code A, 05/12/2026, A-1205-05; số tạm, chờ Chat xác nhận): BTVN ghi ở Nội dung buổi (GV-06) TỰ THÀNH bài LMS (GV-17).
+-- Migration 796 (Code A, 05/12/2026, A-1205-05): BTVN ghi ở Nội dung buổi (GV-06) TỰ THÀNH bài LMS (GV-17).
 -- Anh Trường chốt 05/12: giáo viên chỉ ghi BTVN một nơi; lớp ở cơ sở có bật Học tập thì bài LMS tự tạo, học sinh nộp ở Cổng học tập.
 -- Chat chốt 6 điểm (21:12 05/12): (1) dùng công tắc HOC_TAP của cơ sở; (2) đã có em nộp thì sửa BTVN KHÔNG đổi bài LMS (GV-06 cảnh báo);
 -- (3) xoá BTVN khi đã có em nộp thì giữ bài LMS; (4) buổi cuối không có buổi sau thì không tự tạo, nhắc vào GV-17 chọn hạn;
@@ -113,7 +113,8 @@ revoke execute on function app.session_content_sync_btvn() from public, anon, au
 create trigger session_content_sync_btvn after insert or update of homework_text on app.session_content
   for each row execute function app.session_content_sync_btvn();
 
--- 4. Cổng học tập: ẩn bài chưa tới giờ vào buổi (điểm 5). Chép bản 20261123000639, chỉ thêm điều kiện visible_from ở ba chỗ đọc bài.
+-- 4. Cổng học tập: ẩn bài chưa tới giờ vào buổi (điểm 5). portal_assignments chép bản 20261123000639 (chưa ai đổi sau đó);
+-- portal_assignment chép bản MỚI NHẤT 20261205000795_lms_noi_kho_tep.sql (#1169, tệp đề qua kho tệp). Cả hai chỉ thêm điều kiện visible_from.
 create or replace function app.portal_assignments(p_student_id uuid, p_group text, p_limit integer default null, p_offset integer default 0)
 returns jsonb
 language plpgsql
@@ -221,8 +222,9 @@ begin
   -- Luật R-LMS-03: chấm rồi thì khoá; đã nộp thì nộp lại chỉ khi công tắc bật.
   v_can := m.graded_at is null and v_state <> 'QUA_HAN_KHONG_NHAN' and (m.submitted_at is null or a.allow_resubmit);
 
-  select coalesce(jsonb_agg(jsonb_build_object('file_name', f.file_name, 'byte_size', f.byte_size, 'mime_type', f.mime_type) order by f.created_at), '[]'::jsonb)
-    into v_files from app.lms_assignment_file f where f.assignment_id = a.id;
+  -- Mig 795: tệp đề do giáo viên đính kèm nằm ở sổ tệp (stored_file, loại DINH_KEM_GV, còn dùng); trả mã để mở qua file-view.
+  select coalesce(jsonb_agg(jsonb_build_object('id', f.id, 'byte_size', f.size_bytes, 'mime_type', f.mime_type, 'has_thumb', f.thumb_storage_key is not null) order by f.created_at), '[]'::jsonb)
+    into v_files from app.stored_file f where f.assignment_id = a.id and f.kind = 'DINH_KEM_GV' and f.status = 'DANG_DUNG';
 
   return jsonb_build_object(
     'assignment', jsonb_build_object('id', a.id, 'title', a.title, 'description', a.description, 'due_at', a.due_at,
@@ -240,7 +242,6 @@ begin
     'files', v_files);
 end;
 $$;
-comment on function app.portal_assignment(uuid, uuid) is 'HT-03, HT-05: chi tiết bài giao và kết quả chấm của một học sinh; chỉ đọc; quyền theo app.portal_require_student.';
 
 revoke execute on function app.portal_assignments(uuid, text, integer, integer), app.portal_assignment(uuid, uuid) from public, anon;
 grant execute on function app.portal_assignments(uuid, text, integer, integer), app.portal_assignment(uuid, uuid) to authenticated;
