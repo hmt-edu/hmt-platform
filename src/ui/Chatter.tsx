@@ -368,6 +368,7 @@ export function Chatter({
   today = new Date(),
   contacts = false,
   focus,
+  initialFilter,
 }: {
   entries: ChatterEntry[];
   status: 'ready' | 'loading' | 'error' | 'forbidden';
@@ -388,8 +389,10 @@ export function Chatter({
   contacts?: boolean | undefined;
   /** Nút ngoài khung (Làm nhanh, cờ cảnh báo) đưa người dùng tới ô ghi chú hoặc dòng «Liên hệ»; mỗi lần bấm tăng `seq`. */
   focus?: ChatterFocus | undefined;
+  /** Bộ lọc mở sẵn; mặc định «Ghi chú». Màn chỉ đọc (phiếu tái tục) mở «Tất cả» để thấy các dòng đổi giai đoạn. */
+  initialFilter?: ChatterFilter | undefined;
 }) {
-  const [filter, setFilter] = useState<ChatterFilter>('notes');
+  const [filter, setFilter] = useState<ChatterFilter>(initialFilter ?? 'notes');
   const sectionRef = useRef<HTMLElement>(null);
   const [seen, setSeen] = useState(0);
   if (focus && focus.seq !== seen) {
