@@ -162,6 +162,8 @@ export function useTaskRoute(ticketId: string, destBranchId: string, enabled: bo
         p_ticket_id: ticketId,
         p_dest_branch_id: destBranchId === '' ? null : destBranchId,
       }),
+  });
+}
 
 /** Bảng tính Chuyển phí của phiếu (app.preview_fee_transfer_task, migration 791): tính từ dữ liệu chụp trong phiếu, người duyệt xem được; `error` khác null khi chưa tính được. */
 export function useFeeTransferTaskPreview(taskId: string, enabled: boolean) {
