@@ -24,6 +24,7 @@ export function StageBar({
   disabled = false,
   showCode = true,
   readOnly = false,
+  fit = false,
 }: {
   steps: StageStep[];
   /** Mã bước hiện tại. */
@@ -40,6 +41,8 @@ export function StageBar({
   showCode?: boolean | undefined;
   /** Chỉ để xem (ví dụ cổng Giáo viên): không bước nào bấm được, không vẽ ổ khoá, không làm mờ cả thanh. */
   readOnly?: boolean | undefined;
+  /** Co vừa khung, không cuộn ngang: nhãn dài cắt «…» (đủ chữ ở chú giải khi rê chuột), bước hiện tại rộng gấp đôi. */
+  fit?: boolean | undefined;
 }) {
   const index = steps.findIndex((s) => s.code === current);
   // Thanh dài (L1–L8) cuộn ngang: đưa bước hiện tại vào tầm nhìn khi mở và khi đổi giai đoạn.
@@ -49,7 +52,14 @@ export function StageBar({
   }, [current]);
   // `relative`: chữ sr-only (định vị tuyệt đối) nằm trong vùng cuộn, không làm cả trang tràn ngang trên điện thoại.
   return (
-    <nav aria-label={label} className={cn('relative overflow-x-auto', disabled && 'opacity-50')}>
+    <nav
+      aria-label={label}
+      className={cn(
+        'relative',
+        fit ? 'overflow-hidden' : 'overflow-x-auto',
+        disabled && 'opacity-50',
+      )}
+    >
       <ol className="flex w-full flex-nowrap">
         {steps.map((step, i) => {
           const isCurrent = i === index;
@@ -65,13 +75,16 @@ export function StageBar({
             <li
               key={step.code}
               ref={isCurrent ? currentRef : undefined}
-              className="flex min-w-max flex-1"
+              className={cn(
+                'flex flex-1',
+                fit ? (isCurrent ? 'min-w-0 flex-[2]' : 'min-w-0') : 'min-w-max',
+              )}
             >
               <button
                 type="button"
                 aria-current={isCurrent ? 'step' : undefined}
                 aria-disabled={blocked || isCurrent || locked || disabled || readOnly || undefined}
-                title={step.lockedReason}
+                title={step.lockedReason ?? (fit ? (step.fullLabel ?? step.label) : undefined)}
                 onClick={() => {
                   if (disabled || isCurrent || readOnly) return;
                   if (locked) onLockedClick?.(step, step.lockedReason ?? '');
@@ -80,6 +93,7 @@ export function StageBar({
                 className={cn(
                   'focus-ring inline-flex h-stage w-full shrink-0 items-center gap-1.5 pr-4.5 text-body whitespace-nowrap',
                   shape,
+                  fit && 'min-w-0 overflow-hidden',
                   isCurrent
                     ? 'cursor-default bg-stage-current font-bold text-fg'
                     : readOnly
@@ -91,7 +105,7 @@ export function StageBar({
               >
                 {locked && <Icon name="forbidden" size={16} />}
                 {showCode && <span className="tabular font-semibold">{step.code}</span>}
-                <span>{step.label}</span>
+                <span className={fit ? 'min-w-0 truncate' : undefined}>{step.label}</span>
                 {step.fullLabel && <span className="sr-only">{step.fullLabel}</span>}
               </button>
             </li>

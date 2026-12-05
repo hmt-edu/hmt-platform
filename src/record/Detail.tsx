@@ -270,6 +270,8 @@ export function RecordDetail({
         steps: StageStep[];
         current: string;
         forwardOnly?: boolean | undefined;
+        /** Thanh co vừa khung (không cuộn ngang): nhãn bước cắt «…», bước hiện tại rộng gấp đôi. Dùng cho thanh dài như L1–L8. */
+        fit?: boolean | undefined;
         onSelect: (step: StageStep) => void;
         onLockedClick?: ((step: StageStep, reason: string) => void) | undefined;
       }
@@ -395,6 +397,7 @@ export function RecordDetail({
                 showCode={stageShowCode}
                 current={stage.current}
                 forwardOnly={stage.forwardOnly}
+                fit={stage.fit}
                 onSelect={stage.onSelect}
                 onLockedClick={stage.onLockedClick}
                 disabled={creating || readOnly}
@@ -429,19 +432,22 @@ export function RecordDetail({
             {children}
           </article>
         </div>
-        <aside
-          aria-label={asideLabel}
-          className="w-full shrink-0 xl:relative xl:min-h-[36rem] xl:w-[380px]"
-        >
-          {/* Cột phải dài hơn cột trái thì cuộn cả cột; tabIndex để cuộn bằng bàn phím cả khi bên trong không có gì nhận focus. */}
-          <div
-            data-aside-body
-            tabIndex={0}
-            className="focus-ring flex flex-col xl:absolute xl:inset-0 xl:overflow-y-auto"
+        {/* aside = null (ví dụ tạo ticket mới, chưa có ghi chú): không dựng cột phải để thân bản ghi giãn hết chiều ngang. */}
+        {aside !== null && (
+          <aside
+            aria-label={asideLabel}
+            className="w-full shrink-0 xl:relative xl:min-h-[36rem] xl:w-[380px]"
           >
-            {aside}
-          </div>
-        </aside>
+            {/* Cột phải dài hơn cột trái thì cuộn cả cột; tabIndex để cuộn bằng bàn phím cả khi bên trong không có gì nhận focus. */}
+            <div
+              data-aside-body
+              tabIndex={0}
+              className="focus-ring flex flex-col xl:absolute xl:inset-0 xl:overflow-y-auto"
+            >
+              {aside}
+            </div>
+          </aside>
+        )}
       </div>
     </div>
   );

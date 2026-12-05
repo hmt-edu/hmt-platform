@@ -1,6 +1,9 @@
 // Hàm thuần cho bản ghi phiếu tái tục (TT-02). Không tính giờ hay tiền: chỉ đọc lại dữ liệu máy chủ đã trả.
 import type { UpsaleEvent } from './upsaleTypes';
 
+/** Giai đoạn «Không tái tục»: nhánh rẽ, vẽ ngoài dải bước chính của thanh giai đoạn. */
+export const NO_RENEW_STAGE = 'L5';
+
 /** Campaign: tháng/năm («03/2027») của ngày hết giờ dự kiến (yyyy-mm-dd); chưa có ngày thì trống. */
 export function monthOf(date: string | null): string {
   return date ? `${date.slice(5, 7)}/${date.slice(0, 4)}` : '';
