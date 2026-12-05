@@ -33,3 +33,17 @@ Quyền như migration 597: Xem dùng ATTENDANCE Xem, Chấm và Mở lại dùn
 Nạp 20.000 bài giao, khoảng 100.000 dòng em nhận bài, khoảng 50.000 bài nộp (dữ liệu giả, chỉ để thử tốc độ). Cả hai câu chính đều dùng chỉ mục, không quét cả bảng lớn:
 - **«Bài đã giao» của một lớp** (`lms_list_assignments`, 50 dòng mới nhất kèm số em nhận, đã nộp, đã chấm): dùng `lms_assignment_class_idx (class_id, created_at desc)` và khoá duy nhất `(assignment_id, student_id)` của bảng em nhận, bài nộp; **7,4 ms** thực thi.
 - **Danh sách em của một bài** (`lms_grading_list`): dùng khoá duy nhất `(assignment_id, student_id)` của `lms_assignment_target` và `lms_submission`, khoá chính `lms_assignment`; **0,5 ms** thực thi.
+
+## A-1205-05 · BTVN ghi ở Nội dung buổi (GV-06) tự thành bài trên Cổng học tập (migration 795)
+Anh Trường chốt 05/12: giáo viên chỉ ghi BTVN một nơi (GV-06); lớp ở cơ sở có bật Học tập thì bài tự được tạo, học sinh nộp ở Cổng học tập. Chat chốt 6 điểm 21:12 05/12.
+- Cột mới `app.lms_assignment.origin` (`GIAO_RIENG` giáo viên giao ở GV-17 | `TU_BTVN_BUOI` tự tạo) và `visible_from` (học sinh chỉ thấy từ thời điểm này). Mỗi buổi tối đa một bài `TU_BTVN_BUOI` (chỉ mục duy nhất).
+- `app.sync_btvn_to_lms(p_session_id)`: không cấp quyền cho ai; chỉ trigger `session_content_sync_btvn` (sau khi thêm hoặc sửa `homework_text`) gọi, nên chạy trong cùng giao dịch với `app.save_session_content` (quyền đã kiểm ở đó).
+  1. Cơ sở chưa bật Học tập (`HOC_TAP`) hoặc buổi đã huỷ, bị thay: không làm gì.
+  2. Buổi đã có bài giao tay đang giao (GV-17): giữ bài giao tay, không tạo trùng.
+  3. Bài tự tạo đã có em nộp: giữ nguyên bản trên Cổng học tập, dù BTVN bị sửa hay xoá.
+  4. BTVN trống (R-V2-35): gỡ bài tự tạo khi chưa em nào nộp; có lại BTVN thì bật lại đúng bài cũ.
+  5. Tạo mới: tiêu đề «BTVN buổi n», mô tả là BTVN, cả lớp (các em đang học), hạn = giờ vào buổi sau (R-LMS-01), Cho nộp lại bật, Nhận muộn tắt (Q4). Không có buổi sau thì không tự tạo (nhắc vào GV-17 chọn hạn).
+  6. Cập nhật: nội dung theo BTVN, hạn giữ nguyên (giáo viên có thể đã đổi ở GV-17), thêm các em mới vào lớp.
+- Cổng học tập: `app.portal_assignments` và `app.portal_assignment` ẩn bài có `visible_from` còn ở tương lai (danh sách, số đếm, chi tiết).
+- `app.session_btvn_lms_state(p_session_id)` (Điểm danh · Xem): trả `TAT`, `SAN_SANG`, `DA_TAO`, `DA_CO_EM_NOP`, `GIAO_TAY`, `KHONG_CO_BUOI_SAU` để GV-06 hiện chú thích dưới ô BTVN (chữ chú thích thường, chờ Design duyệt).
+- Kiểm thử: `supabase/tests/database/795_a1205_05_btvn_tu_dong_thanh_bai_lms.test.sql`; vitest `src/pages/gv/btvnLms.test.ts`.

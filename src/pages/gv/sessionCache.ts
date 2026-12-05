@@ -5,6 +5,7 @@ import { sessionExportKey } from './classReport';
 
 const SESSION_KEYS = [
   'gv-session-overview',
+  'gv-session-btvn-lms',
   'gv-review-sheet',
   'gv-attendance',
   'gv-homework-sheet',

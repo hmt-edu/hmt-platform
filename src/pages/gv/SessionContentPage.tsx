@@ -7,7 +7,8 @@ import { Alert, Spinner, StateView } from '../../ui/Feedback';
 import { errorOf, FORBIDDEN_CODE } from '../../lib/db';
 import { formatDate } from '../../lib/format';
 import { EXAM_FORM, type SessionOverview } from './sessionContent';
-import { useSessionOverview } from './useSessionContent';
+import { useBtvnLmsState, useSessionOverview } from './useSessionContent';
+import { btvnLmsNote } from './btvnLms';
 import { useContentDraft } from './useContentDraft';
 import { ContentConflictDialog } from './ContentConflictDialog';
 import { SessionStepBar } from './SessionStepBar';
@@ -61,6 +62,10 @@ function ContentForm({ overview, reload }: { overview: SessionOverview; reload: 
   const content = useContentDraft(overview, reload);
   const { editable, lines, homework, dirty, blocker, tried, saveError, conflict } = content;
   const isExam = overview.review_form === EXAM_FORM;
+  const lmsNote = btvnLmsNote(
+    useBtvnLmsState(overview.session_id).data?.state,
+    homework.trim() !== '',
+  );
 
   return (
     <div className="mx-auto flex w-full max-w-2xl flex-col gap-4 p-4">
@@ -202,6 +207,7 @@ function ContentForm({ overview, reload }: { overview: SessionOverview; reload: 
           disabled={!editable}
           onChange={(event) => content.setHomework(event.target.value)}
         />
+        {lmsNote && <Alert tone={lmsNote.tone}>{lmsNote.text}</Alert>}
       </section>
 
       <p className="text-caption text-fg-muted">
