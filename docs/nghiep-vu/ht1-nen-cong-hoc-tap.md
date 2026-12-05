@@ -15,3 +15,5 @@ Nguyên tắc: học sinh chỉ thấy chính mình, phụ huynh chỉ thấy co
 
 **Migration 793 (05/12):** `app.portal_reviews` và `app.ph_home` (nhận xét mới) hiện nhận xét khi buổi đã DONE, bỏ điều kiện `parent_sent_at` (anh Trường chốt). Điểm theo buổi của `app.portal_results` vẫn còn lọc theo cờ này, chờ Chat quyết định.
 **Migration 792 (05/12):** `app.portal_results` tính tỉ lệ BTVN theo R-GV-12 như báo cáo giáo viên (769): đã làm = Đã chấm + Làm chưa xong; mẫu số = Đã chấm + Làm chưa xong + Không làm; «Nộp sau» chưa tính.
+
+**Migration 794 (05/12):** `app.portal_results` hiện điểm theo buổi khi buổi DONE, bỏ điều kiện `parent_sent_at` (nhất quán 793).
