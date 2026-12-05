@@ -54,6 +54,12 @@ Luật: R-GD-10 (giữ nguyên số giờ), R-CS-07 / R-V2-24 (người duyệt 
 - `app.approve_ticket_task`: phiếu ở cấp `QUAN_LY_CO_SO` do Trưởng cơ sở đúng cơ sở phiếu **hoặc Admin** duyệt; **Kế toán không duyệt** (`HMT_KHONG_CO_QUYEN`). Trưởng cơ sở khác cơ sở vẫn bị chặn. Phiếu tiền (có cấp Kế toán) ở cấp quản lý vẫn chỉ Trưởng cơ sở duyệt, Admin không duyệt tiền (R-HT-01).
 - `app.get_ticket_task` (`can_approve`), `app.list_ticket_tasks` (bộ lọc «Chờ tôi duyệt»), `app.my_approval_items` («Việc chờ tôi duyệt»): cấp quản lý cơ sở chỉ hiện cho Trưởng cơ sở hoặc Admin; Kế toán không thấy nút Duyệt và phiếu đó biến khỏi danh sách chờ của Kế toán.
 
+## A-1205-03: đường duyệt thật trong hộp thoại tạo phiếu (migration 790)
+- `app.preview_task_route(p_ticket_id, p_dest_branch_id default null)`: trả `null` (nhóm con không dùng phiếu) hoặc `{task_type, steps:[{level, role, branch_name, approver}]}` theo cấp duyệt có hiệu lực hôm nay (QT-15). Chỉ đọc. Gọi: người có quyền Sửa ticket ở cơ sở của ticket (cùng điều kiện `create_ticket_task`); lỗi `HMT_KHONG_TIM_THAY`, `HMT_KHONG_CO_QUYEN`.
+- Chuyển lớp có cơ sở đích khác cơ sở ticket: hai cấp, quản lý cơ sở đi rồi quản lý cơ sở đến (R-CS-07). Tên người duyệt dùng `app.ticket_task_next_approver` (tối đa hai tên); chưa có ai giữ vai thì `approver` là `null` và giao diện chỉ ghi vai.
+- Giao diện: dòng «Sau khi gửi: ① … → ② … → bạn bấm Thực hiện» ở hộp thoại tạo phiếu (7 loại); các câu viết cứng «cần quản lý cơ sở rồi kế toán duyệt» đã bỏ.
+- Còn lại của thẻ (làm ở PR sau): nút «Tạo và gửi duyệt» + «Lưu nháp»; khối nội dung Chuyển phí và Đổi lịch trên màn phiếu.
+
 ## A-1205-03 phần 3: bảng tính Chuyển phí và nội dung Đổi lịch trên màn phiếu (migration 791)
 - `app.preview_fee_transfer_task(p_task_id)`: bảng tính Chuyển phí từ dữ liệu chụp trong phiếu (ghi danh, phụ huynh nhận, đơn nhận); chỉ đọc. Gọi: người xem được phiếu ở cơ sở của phiếu (Ticket · Xem), trừ người chỉ là giáo viên (R-GV-25). Khác `preview_fee_transfer` (đòi Sửa ticket, dùng ở hộp thoại tạo phiếu) để Quản lý cơ sở và Kế toán duyệt xem được. Luật nghiệp vụ chặn (vd đơn nhận nhỏ hơn giá trị chuyển) trả `{error: mã}`; lỗi: `HMT_KHONG_TIM_THAY`, `HMT_KHONG_CO_QUYEN`, `HMT_PHIEU_DU_LIEU_SAI`.
 - Màn phiếu: khối «Chuyển phí» (kiểu chuyển + bảng tính khi phiếu còn mở) và khối «Nội dung đổi lịch» (hành động, buổi cần dời hoặc lớp học bù, ngày giờ mới; dữ liệu buổi, lớp lấy từ `get_task_form_options` nên chỉ người có quyền Sửa ticket thấy tên buổi/lớp, người khác vẫn thấy hành động và ngày giờ mới).

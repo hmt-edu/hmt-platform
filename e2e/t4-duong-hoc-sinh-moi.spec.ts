@@ -105,7 +105,6 @@ test('5. Chuyển cơ hội lên L8 (bỏ qua test có lý do, R-CRM-14, R-CRM-1
   const l8 = dialogOf(page, /Chuyển sang L8/);
   await pickOption(page, l8.getByRole('combobox', { name: 'Lý do bỏ qua test' }), /^Lý do khác$/);
   await l8.getByLabel(/^Ghi chú/).fill('Đường T4: bỏ qua test (dữ liệu giả)');
-  await pickOption(page, l8.getByRole('combobox', { name: 'Sub-stage' }), /L8A/);
   await l8.getByRole('checkbox').check();
   await l8.getByRole('button', { name: 'Chuyển L8' }).click();
   await expect(stageBar(page).getByRole('button', { name: /^L8/ })).toHaveAttribute(
@@ -204,7 +203,7 @@ test('11. Trưởng cơ sở duyệt phiếu thu, chuyển Kế toán (TC-05)', 
   await expect(page.getByText(/Quản lý đã duyệt, chờ Kế toán duyệt/)).toBeVisible();
 });
 
-test('12. Kế toán duyệt phiếu thu: sinh khoản tiền vào, ghi danh Chờ xếp lớp, cơ hội tự lên L8C (R-CRM-17)', async ({
+test('12. Kế toán duyệt phiếu thu: sinh khoản tiền vào, ghi danh Chờ xếp lớp, cơ hội ở L8C theo đơn đã duyệt (R-CRM-17)', async ({
   page,
 }) => {
   test.setTimeout(90_000);
