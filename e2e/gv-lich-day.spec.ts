@@ -102,7 +102,7 @@ test('GV2-03: Danh sách: máy tính là bảng, điện thoại là chip trạn
   }
   await expectAccessible(page);
   await page.getByRole('button', { name: 'Favorites', exact: true }).click();
-  await page.getByRole('button', { name: /^Việc còn nợ/ }).click();
+  await page.getByRole('button', { name: /^Sắp quá hạn/ }).click();
   await expect(page.getByRole('heading', { name: /^\d+ buổi còn nợ việc$/ })).toBeVisible();
 });
 
