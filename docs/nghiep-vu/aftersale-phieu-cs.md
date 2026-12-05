@@ -59,3 +59,7 @@ Luật: R-GD-10 (giữ nguyên số giờ), R-CS-07 / R-V2-24 (người duyệt 
 - Chuyển lớp có cơ sở đích khác cơ sở ticket: hai cấp, quản lý cơ sở đi rồi quản lý cơ sở đến (R-CS-07). Tên người duyệt dùng `app.ticket_task_next_approver` (tối đa hai tên); chưa có ai giữ vai thì `approver` là `null` và giao diện chỉ ghi vai.
 - Giao diện: dòng «Sau khi gửi: ① … → ② … → bạn bấm Thực hiện» ở hộp thoại tạo phiếu (7 loại); các câu viết cứng «cần quản lý cơ sở rồi kế toán duyệt» đã bỏ.
 - Còn lại của thẻ (làm ở PR sau): nút «Tạo và gửi duyệt» + «Lưu nháp»; khối nội dung Chuyển phí và Đổi lịch trên màn phiếu.
+
+## A-1205-03 phần 3: bảng tính Chuyển phí và nội dung Đổi lịch trên màn phiếu (migration 791)
+- `app.preview_fee_transfer_task(p_task_id)`: bảng tính Chuyển phí từ dữ liệu chụp trong phiếu (ghi danh, phụ huynh nhận, đơn nhận); chỉ đọc. Gọi: người xem được phiếu ở cơ sở của phiếu (Ticket · Xem), trừ người chỉ là giáo viên (R-GV-25). Khác `preview_fee_transfer` (đòi Sửa ticket, dùng ở hộp thoại tạo phiếu) để Quản lý cơ sở và Kế toán duyệt xem được. Luật nghiệp vụ chặn (vd đơn nhận nhỏ hơn giá trị chuyển) trả `{error: mã}`; lỗi: `HMT_KHONG_TIM_THAY`, `HMT_KHONG_CO_QUYEN`, `HMT_PHIEU_DU_LIEU_SAI`.
+- Màn phiếu: khối «Chuyển phí» (kiểu chuyển + bảng tính khi phiếu còn mở) và khối «Nội dung đổi lịch» (hành động, buổi cần dời hoặc lớp học bù, ngày giờ mới; dữ liệu buổi, lớp lấy từ `get_task_form_options` nên chỉ người có quyền Sửa ticket thấy tên buổi/lớp, người khác vẫn thấy hành động và ngày giờ mới).

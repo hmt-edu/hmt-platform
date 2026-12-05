@@ -5,6 +5,8 @@ import { useParams } from 'react-router';
 import { useCrumbTail } from '../../layout/CrumbTail';
 import { errorOf, useDb } from '../../lib/db';
 import { formatDate, formatDateTime } from '../../lib/format';
+import { FeeTransferSection } from './FeeTransferSection';
+import { ScheduleSection } from './ScheduleSection';
 import { StopMoneyPreviewSection } from './StopMoneyPreviewSection';
 import {
   MONEY_MODES,
@@ -392,6 +394,20 @@ export function TaskRecordPage() {
               <StopMoneyPreviewSection taskId={task.id} taskType={task.task_type} />
             </div>
           )}
+        {task.task_type === 'CHUYEN_PHI' && (
+          <div className="mt-6">
+            <FeeTransferSection
+              taskId={task.id}
+              kindCode={task.payload.kind_code}
+              showTable={['NHAP', 'CHO_DUYET', 'DA_DUYET'].includes(task.status_code)}
+            />
+          </div>
+        )}
+        {task.task_type === 'DOI_LICH' && (
+          <div className="mt-6">
+            <ScheduleSection task={task} ticketId={ticket.id} canReadOptions={canEdit} />
+          </div>
+        )}
         {task.task_type === 'CAP_NHAT_HO_SO' && (
           <div className="mt-6">
             <DetailSection
