@@ -1,4 +1,4 @@
-import { useParams } from 'react-router';
+import { Link, useParams } from 'react-router';
 import { StickyActionBar } from '../../ui/StickyActionBar';
 import { Button, ButtonLink } from '../../ui/Button';
 import { UnsavedGuard } from '../../ui/Dialogs';
@@ -7,8 +7,8 @@ import { Alert, Spinner, StateView } from '../../ui/Feedback';
 import { errorOf, FORBIDDEN_CODE } from '../../lib/db';
 import { formatDate } from '../../lib/format';
 import { EXAM_FORM, type SessionOverview } from './sessionContent';
-import { useBtvnLmsState, useSessionOverview } from './useSessionContent';
-import { btvnLmsNote } from './btvnLms';
+import { useBtvnLmsState, useSessionAssignmentId, useSessionOverview } from './useSessionContent';
+import { btvnLmsLink, btvnLmsNote } from './btvnLms';
 import { useContentDraft } from './useContentDraft';
 import { ContentConflictDialog } from './ContentConflictDialog';
 import { SessionStepBar } from './SessionStepBar';
@@ -62,9 +62,20 @@ function ContentForm({ overview, reload }: { overview: SessionOverview; reload: 
   const content = useContentDraft(overview, reload);
   const { editable, lines, homework, dirty, blocker, tried, saveError, conflict } = content;
   const isExam = overview.review_form === EXAM_FORM;
-  const lmsNote = btvnLmsNote(
-    useBtvnLmsState(overview.session_id).data?.state,
-    homework.trim() !== '',
+  const lmsState = useBtvnLmsState(overview.session_id).data?.state;
+  const lmsNote = btvnLmsNote(lmsState, homework.trim() !== '');
+  const hasLmsAssignment =
+    lmsState === 'DA_TAO' || lmsState === 'DA_CO_EM_NOP' || lmsState === 'GIAO_TAY';
+  const assignmentId = useSessionAssignmentId(
+    overview.class_id,
+    overview.session_id,
+    hasLmsAssignment,
+  ).data;
+  const lmsLink = btvnLmsLink(
+    lmsState,
+    overview.class_id,
+    overview.session_id,
+    assignmentId ?? null,
   );
 
   return (
@@ -208,6 +219,11 @@ function ContentForm({ overview, reload }: { overview: SessionOverview; reload: 
           onChange={(event) => content.setHomework(event.target.value)}
         />
         {lmsNote && <Alert tone={lmsNote.tone}>{lmsNote.text}</Alert>}
+        {lmsLink && (
+          <Link className="text-link underline" to={lmsLink.to}>
+            {lmsLink.label}
+          </Link>
+        )}
       </section>
 
       <p className="text-caption text-fg-muted">
