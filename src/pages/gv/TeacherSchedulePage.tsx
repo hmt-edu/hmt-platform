@@ -45,6 +45,7 @@ import {
   scopeOfState,
 } from './scheduleListLogic';
 import { ScheduleLegend, SessionList, TimeGrid } from './ScheduleViews';
+import { legendSlots } from './scheduleLegendSlots';
 import type { RowFilter } from './ScheduleList';
 import { EDGE } from './scheduleEdge';
 import { useScrollMemory } from './useScrollMemory';
@@ -512,7 +513,7 @@ export function TeacherSchedulePage() {
             <DebtBanner />
           </>
         )}
-        {view === 'tuan' && <ScheduleLegend alwaysOpen={narrow} />}
+        {legendSlots(view, monthly, narrow).phone && <ScheduleLegend alwaysOpen />}
         {view === 'tuan' &&
           (narrow ? (
             <div className="flex flex-col gap-3">
@@ -582,7 +583,7 @@ export function TeacherSchedulePage() {
               </p>
             </>
           )}
-          {(view === 'tuan' || monthly) && <ScheduleLegend inRow />}
+          {legendSlots(view, monthly, narrow).toolbar && <ScheduleLegend inRow />}
         </div>
         {monthly ? renderMonth(filterRows) : renderWeek(filterRows)}
       </div>
