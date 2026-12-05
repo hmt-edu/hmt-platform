@@ -1,16 +1,8 @@
-// Đầu hồ sơ 360° (canvas a8d7): hàng «Làm nhanh» (chỉ hồ sơ phụ huynh; anh Trường 30/11 bỏ ở hồ sơ học sinh), thẻ tóm tắt, cờ cảnh báo. Một lần gọi cho mỗi hồ sơ (app.get_*_summary).
-import { useQueryClient } from '@tanstack/react-query';
-import { useState } from 'react';
+// Đầu hồ sơ 360° (canvas a8d7): hàng «Làm nhanh» chỉ còn «Báo giá tái tục» ở hồ sơ phụ huynh (anh Trường 30/11 bỏ cả hàng ở hồ sơ học sinh; 05/12 bỏ Gọi, Hẹn, Ghi chú, Tạo ticket vì đã có ở khối «Ghi chú & hoạt động» và tab Ticket), thẻ tóm tắt, cờ cảnh báo. Một lần gọi cho mỗi hồ sơ (app.get_*_summary).
 import { useNavigate } from 'react-router';
-import { rpc, useDb } from '../../lib/db';
 import { useAccess } from '../../nav/AccessContext';
-import { useLeadCatalogs } from '../../pages/lead/useCatalogs';
 import { Button } from '../../ui/Button';
 import { cn } from '../../ui/cn';
-import { useToast } from '../../ui/toastContext';
-import { AppointmentDialog } from '../appointments/AppointmentDialog';
-import { useRefreshAppointmentData } from '../appointments/appointmentApi';
-import { LogContactDialog } from '../contacts/LogContactDialog';
 import {
   hasHiddenMoney,
   parentCards,
@@ -23,79 +15,36 @@ import {
   type SummaryCard,
   type SummaryFlag,
 } from './summaryLogic';
-import { recordSummaryKey, useRecordSummary } from './useRecordSummary';
+import { useRecordSummary } from './useRecordSummary';
 
 type Props = {
   entityType: 'PARENT' | 'STUDENT';
   entityId: string;
-  /** "PH000045 · Trần Thị Hà": ô «Gắn với» của hộp lịch hẹn. */
-  label: string;
   /** Hồ sơ đã gộp chỉ xem: tắt các nút làm nhanh. */
   readOnly: boolean;
-  /** Đường dẫn tạo ticket của nút ở hàng «Làm nhanh» (hồ sơ phụ huynh); không có thì nút mờ. */
-  ticketPath?: string | null;
   onFlag: (target: Exclude<FlagTarget, 'contacts'>) => void;
   onChatter: (target: 'note' | 'contacts') => void;
 };
 
 export function RecordSummary(props: Props) {
   const { entityType, entityId, readOnly } = props;
-  const supabase = useDb();
   const access = useAccess();
   const navigate = useNavigate();
-  const toast = useToast();
-  const queryClient = useQueryClient();
-  const catalogs = useLeadCatalogs();
-  const refreshAppointments = useRefreshAppointmentData();
-  const [calling, setCalling] = useState(false);
-  const [booking, setBooking] = useState(false);
-  const queryKey = recordSummaryKey(entityType, entityId);
   const query = useRecordSummary(entityType, entityId);
   const data = query.data;
   const view = data ? toView(data) : null;
-  const refresh = async () => {
-    await Promise.all([
-      queryClient.invalidateQueries({ queryKey }),
-      queryClient.invalidateQueries({ queryKey: ['chatter', entityType, entityId] }),
-      queryClient.invalidateQueries({ queryKey: ['parent-record', 'tab'] }),
-      refreshAppointments(),
-    ]);
-  };
   const upsalePath =
     data?.upsale_id && access.can('UPSALE', 'XEM') ? `/crm/tai-tuc/${data.upsale_id}` : null;
-  const activityName = (code: string) => catalogs.name('ACTIVITY_TYPE', code) ?? code;
 
   const flag = (target: FlagTarget) => {
     if (target === 'contacts') props.onChatter('contacts');
     else props.onFlag(target);
   };
 
-  const writable = !readOnly && data?.contact_visible === true;
   return (
     <div className="flex flex-col gap-3">
       {entityType === 'PARENT' && !readOnly && (
         <div role="group" aria-label="Làm nhanh" className="flex flex-wrap items-center gap-2">
-          <span className="text-caption font-semibold text-fg-muted">Làm nhanh</span>
-          <Button size="sm" disabled={!writable} onClick={() => setCalling(true)}>
-            Gọi
-          </Button>
-          <Button
-            size="sm"
-            disabled={!data || !access.can('APPOINTMENT', 'TAO')}
-            onClick={() => setBooking(true)}
-          >
-            Hẹn
-          </Button>
-          <Button size="sm" disabled={!writable} onClick={() => props.onChatter('note')}>
-            Ghi chú
-          </Button>
-          <Button
-            size="sm"
-            disabled={!props.ticketPath || !access.can('TICKET', 'TAO')}
-            onClick={() => props.ticketPath && void navigate(props.ticketPath)}
-          >
-            Tạo ticket
-          </Button>
           <Button
             size="sm"
             disabled={!upsalePath}
@@ -124,40 +73,6 @@ export function RecordSummary(props: Props) {
           )}
           <Flags flags={view.flags} onOpen={flag} />
         </>
-      )}
-      {calling && (
-        <LogContactDialog
-          entityType={entityType}
-          entityId={entityId}
-          initialChannel="GOI_DIEN"
-          onClose={() => setCalling(false)}
-          onSaved={async () => {
-            await refresh();
-            toast({ title: 'Đã lưu liên hệ.' });
-          }}
-        />
-      )}
-      {booking && data && (
-        <AppointmentDialog
-          open
-          onOpenChange={setBooking}
-          target={{ label: props.label, branchId: data.branch_id }}
-          activityOptions={catalogs.options('ACTIVITY_TYPE')}
-          onCreate={async (args) => {
-            const note = args.note.trim();
-            await rpc<string>(supabase, 'create_appointment', {
-              p_lead_id: null,
-              p_activity_code: args.activityCode,
-              p_scheduled_at: args.scheduledAt.toISOString(),
-              p_title: note === '' ? activityName(args.activityCode) : note,
-              p_owner_id: args.ownerId,
-              ...(entityType === 'PARENT' ? { p_parent_id: entityId } : { p_student_id: entityId }),
-            });
-            await refresh();
-            toast({ title: 'Đã tạo lịch hẹn.' });
-          }}
-          onReschedule={() => Promise.resolve()}
-        />
       )}
     </div>
   );

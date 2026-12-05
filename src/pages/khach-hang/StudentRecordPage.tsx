@@ -282,7 +282,6 @@ function StudentView({ record }: { record: StudentRecord }) {
           <RecordSummary
             entityType="STUDENT"
             entityId={record.id}
-            label={`${record.code} · ${record.full_name}`}
             readOnly={merged}
             onFlag={openFlag}
             onChatter={openChatter}
