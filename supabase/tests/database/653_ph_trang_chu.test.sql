@@ -60,7 +60,7 @@ $$);
 select pg_temp.sudo($$update app.ticket set status_code = 'DA_DONG', closed_at = now(), resolved_at = now(), resolution = 'Xong' where code = 'DN-F653-3'$$);
 
 
--- Nhận xét mới (mức chặt): em Một có 3 buổi: (a) Done, đã gửi PH → đếm; (b) Done, nháp chưa gửi → không đếm; (c) chưa Done, đã gửi → không đếm.
+-- Nhận xét mới (mức chặt): em Một có 3 buổi: (a) Done, đã gửi PH → đếm; (b) Done, chưa gửi → đếm (D-1205-07); (c) chưa Done, đã gửi → không đếm.
 select pg_temp.sudo($$
   insert into app.class (code, branch_id, year_code, subject_code, grade_code, class_type_code, level_code, start_date, total_sessions)
   select 'LOP653', b.id, '2627', 'TOAN', 'K08', 'CB', 'A', current_date - 30, 10 from app.branch b where b.code = 'CS1';
@@ -82,7 +82,7 @@ select is(jsonb_array_length(app.ph_home() -> 'attention'), 2, 'PH-01: việc c�
 select ok(not exists (select 1 from jsonb_array_elements(app.ph_home() -> 'attention') a where a ->> 'title' like '%F653-9' or a ->> 'title' like '%F653-3'), 'Luật quyền riêng: không lộ ticket nhà khác, ticket đã đóng');
 select is((select min((a ->> 'step')::int) from jsonb_array_elements(app.ph_home() -> 'attention') a), 1, 'PH-01: ticket Mới ở bước 1');
 select is((select max((a ->> 'step')::int) from jsonb_array_elements(app.ph_home() -> 'attention') a), 3, 'PH-01: ticket Đã xử lý ở bước 3');
-select is((select (c ->> 'new_reviews')::int from jsonb_array_elements(app.ph_home() -> 'children') c where c ->> 'full_name' = 'Em 653 Một'), 1, 'PH-01: nhận xét mới chỉ đếm buổi Done đã gửi phụ huynh (nháp, buổi chưa Done không đếm)');
+select is((select (c ->> 'new_reviews')::int from jsonb_array_elements(app.ph_home() -> 'children') c where c ->> 'full_name' = 'Em 653 Một'), 2, 'PH-01, D-1205-07: nhận xét mới đếm mọi buổi Done có nội dung, không cần cờ đã gửi (buổi chưa Done không đếm)');
 select is((select c #>> '{last_session,class_code}' from jsonb_array_elements(app.ph_home() -> 'children') c where c ->> 'full_name' = 'Em 653 Một'), 'LOP653', 'PH-01: buổi gần nhất là buổi Done');
 select ok(not (app.ph_home() #> '{children,0}' ? 'branch_id'), 'PH-01: không lộ cột nội bộ của học sinh');
 reset role;
