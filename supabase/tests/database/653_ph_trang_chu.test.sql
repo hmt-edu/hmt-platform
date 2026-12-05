@@ -94,6 +94,18 @@ select is(jsonb_array_length(app.ph_home() -> 'children'), 1, 'Luật quyền ri
 select is(app.ph_home() #>> '{children,0,full_name}', 'Em 653 Ba', 'Luật quyền riêng: đúng con của mình');
 reset role;
 
+-- ===== PH-01 «giờ còn» (anh chốt 06/12, C-1205-12): chỉ cộng ghi danh ĐANG HỌC của con, không cộng ghi danh đã dừng, bảo lưu, hoàn thành =====
+select pg_temp.sudo($$insert into app.enrollment (code, student_id, parent_id, branch_id, subject_code, status_code)
+  select v.code, st.id, st.parent_id, st.branch_id, 'TOAN', v.st
+    from app.student st, (values ('GD653A', 'DANG_HOC'), ('GD653B', 'DUNG'), ('GD653C', 'BAO_LUU'), ('GD653D', 'HOAN_THANH')) v (code, st) where st.code = 'HS653003'$$);
+select pg_temp.sudo($$insert into app.hour_ledger (enrollment_id, branch_id, entry_type, hours)
+  select e.id, e.branch_id, 'CAP_MUA', v.h from app.enrollment e join (values ('GD653A', 10), ('GD653B', 5), ('GD653C', 7), ('GD653D', 3)) v (code, h) on v.code = e.code$$);
+select pg_temp.claims(pg_temp.uid('ph2'));
+set local role authenticated;
+select is((app.ph_home() #>> '{children,0,hours_left}')::numeric, 10::numeric, 'PH-01 giờ còn: chỉ cộng ghi danh Đang học (10), không cộng ghi danh đã dừng, bảo lưu, hoàn thành');
+select is((app.ph_hours_orders(pg_temp.sid('HS653003')) ->> 'hours_left')::numeric, 10::numeric, 'PH-03 giờ còn: cùng một nguồn với PH-01, chỉ ghi danh Đang học');
+reset role;
+
 -- ===== Công tắc Học tập tắt: không hiện con =====
 select pg_temp.sudo($$update app.feature_flag set enabled = false where module_code = 'HOC_TAP' and branch_id = (select id from app.branch where code = 'CS1')$$);
 select pg_temp.claims(pg_temp.uid('ph1'));
