@@ -1,13 +1,10 @@
 import { describe, expect, it } from 'vitest';
 import type { ListState } from '../../list/types';
 import {
-  activePreset,
   attendanceFilters,
   boardGroups,
   classGroupLabel,
   isMismatch,
-  presetDateKey,
-  presetRange,
   toggleQuick,
 } from './attendanceLogic';
 import type { BoardRow } from './attendanceTypes';
@@ -40,14 +37,6 @@ const row = (student_id: string, k1: string, k2: string | null = null): BoardRow
 });
 
 describe('màn Điểm danh', () => {
-  it('khoảng ngày chọn nhanh', () => {
-    expect(presetRange('today', '2026-12-01')).toEqual({ from: '2026-12-01', to: '2026-12-01' });
-    expect(presetRange('yesterday', '2026-12-01')).toEqual({
-      from: '2026-11-30',
-      to: '2026-11-30',
-    });
-    expect(presetRange('week', '2026-12-01')).toEqual({ from: '2026-11-25', to: '2026-12-01' });
-  });
   it('nhóm hai cấp giữ thứ tự máy chủ, số đếm lấy của cả bộ lọc', () => {
     const tree = boardGroups(
       [row('a', 'd2', 'L1'), row('b', 'd2', 'L2'), row('c', 'd1', 'L1')],
@@ -101,13 +90,6 @@ const base: ListState = {
 
 describe('thanh công cụ K03 → bộ lọc máy chủ', () => {
   const today = '2026-11-30';
-  it('chip ngày: Hôm nay là mốc sẵn có, Hôm qua và 7 ngày qua là khoảng tự chọn', () => {
-    expect(presetDateKey('today', today)).toBe('today');
-    expect(presetDateKey('yesterday', today)).toBe('range:2026-11-29:2026-11-29');
-    expect(presetDateKey('week', today)).toBe('range:2026-11-24:2026-11-30');
-    expect(activePreset(presetDateKey('week', today), today)).toBe('week');
-    expect(activePreset('range:2026-11-01:2026-11-02', today)).toBeUndefined();
-  });
   it('mốc ngày và điều kiện Filters thành tham số app.attendance_board', () => {
     const f = attendanceFilters(
       {

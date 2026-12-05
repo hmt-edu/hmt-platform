@@ -1,26 +1,8 @@
-// Hàm thuần của màn «Điểm danh»: khoảng ngày chọn nhanh, đổi trạng thái khuôn K03 sang bộ lọc máy chủ, dựng cây nhóm, khoá chọn một dòng.
-import { customRangeDays, customRangePreset, datePresetDateKeys } from '../../lib/dateRange';
+// Hàm thuần của màn «Điểm danh»: đổi trạng thái khuôn K03 sang bộ lọc máy chủ, dựng cây nhóm, khoá chọn một dòng.
+import { customRangeDays, datePresetDateKeys } from '../../lib/dateRange';
 import type { ListState } from '../../list/types';
-import { addDays } from '../lop/weekLogic';
 import type { TableGroup } from '../../ui/Data';
 import type { BoardRow, GroupCount } from './attendanceTypes';
-
-export type RangePreset = 'today' | 'yesterday' | 'week';
-
-export const PRESETS: { key: RangePreset; label: string }[] = [
-  { key: 'today', label: 'Hôm nay' },
-  { key: 'yesterday', label: 'Hôm qua' },
-  { key: 'week', label: '7 ngày qua' },
-];
-
-export function presetRange(preset: RangePreset, today: string): { from: string; to: string } {
-  if (preset === 'today') return { from: today, to: today };
-  if (preset === 'yesterday') {
-    const day = addDays(today, -1);
-    return { from: day, to: day };
-  }
-  return { from: addDays(today, -6), to: today }; // allow-number: «7 ngày qua» gồm cả hôm nay
-}
 
 export const rowKey = (r: { session_id: string; student_id: string }) =>
   `${r.session_id}:${r.student_id}`;
@@ -77,22 +59,6 @@ const keyDate = (key: string) => {
 };
 const dayKey = (d: Date) =>
   [d.getFullYear(), d.getMonth() + 1, d.getDate()].map((n) => String(n).padStart(2, '0')).join('-'); // allow-number: hai chữ số ngày, tháng
-
-/** Chip ngày nhanh → mốc ngày của khuôn K03 (state.datePreset): «Hôm nay» là mốc sẵn có, hai chip còn lại là khoảng tự chọn. */
-export function presetDateKey(preset: RangePreset, today: string): string {
-  if (preset === 'today') return 'today';
-  const r = presetRange(preset, today);
-  return customRangePreset(keyDate(r.from), keyDate(r.to));
-}
-
-/** Chip đang bật (nếu mốc ngày đúng bằng một chip). */
-export function activePreset(datePreset: string, today: string): RangePreset | undefined {
-  return PRESETS.find((p) => {
-    const r = presetRange(p.key, today);
-    const cur = dateRangeOf(datePreset, today);
-    return r.from === cur.from && r.to === cur.to;
-  })?.key;
-}
 
 /** Khoảng ngày (yyyy-mm-dd) của mốc ngày đang chọn. «Tất cả thời gian» không dùng được ở màn này (máy chủ giới hạn số ngày): coi là hôm nay. */
 export function dateRangeOf(datePreset: string, today: string): { from: string; to: string } {
