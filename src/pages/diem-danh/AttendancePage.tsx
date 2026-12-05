@@ -9,7 +9,6 @@ import { listForbiddenOf } from '../../list/forbiddenSpec';
 import { ListScreen } from '../../list/ListScreen';
 import type { ListState } from '../../list/types';
 import { useAccess } from '../../nav/AccessContext';
-import { AttendanceLegend } from '../../ui/AttendanceStatus';
 import { Button } from '../../ui/Button';
 import { BulkActionBar } from '../../ui/Data';
 import { cn } from '../../ui/cn';
@@ -17,12 +16,9 @@ import { useToast } from '../../ui/toastContext';
 import { useLeadCatalogs } from '../lead/useCatalogs';
 import { buildAttendanceConfig, COLUMN_KEYS } from './attendanceConfig';
 import {
-  activePreset,
   attendanceFilters,
   boardGroups,
   classGroupLabel,
-  PRESETS,
-  presetDateKey,
   rowKey,
   toggleQuick,
 } from './attendanceLogic';
@@ -113,7 +109,6 @@ export function AttendancePage() {
     if (field === 'class' && key !== '') return classGroupLabel(rows, key);
     return key === '' ? 'Chưa có' : key;
   };
-  const preset = activePreset(state.datePreset, today);
   const quickOn = state.quick.quick ?? [];
 
   async function assign(status: string) {
@@ -133,19 +128,6 @@ export function AttendancePage() {
 
   const toolbar = (
     <div className="flex flex-col gap-2">
-      <div role="group" aria-label="Chọn nhanh ngày" className="flex flex-wrap gap-1">
-        {PRESETS.map((p) => (
-          <Button
-            key={p.key}
-            variant="secondary"
-            aria-pressed={preset === p.key}
-            className={cn(preset === p.key && 'bg-selected font-semibold text-on-selected')}
-            onClick={() => setState({ ...state, datePreset: presetDateKey(p.key, today) })}
-          >
-            {p.label}
-          </Button>
-        ))}
-      </div>
       {data && (
         <div role="group" aria-label="Số đếm" className="flex flex-wrap gap-x-2 gap-y-1 text-body">
           {COUNTS.map(([label, field, code]) => {
@@ -178,7 +160,6 @@ export function AttendancePage() {
           })}
         </div>
       )}
-      <AttendanceLegend statuses={statuses} />
     </div>
   );
 
