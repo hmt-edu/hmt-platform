@@ -578,227 +578,232 @@ export function TicketRecordPage() {
             <Alert tone="warning">{taskFeatureOff}</Alert>
           </div>
         )}
-        <div className="grid grid-cols-1 gap-x-10 gap-y-6 lg:grid-cols-2">
-          <DetailSection title="Tiếp nhận">
-            <DetailField
-              label="Mã"
-              hint="Cấp tự động, không sửa được."
-              mode="view"
-              value={ticket.code}
-            />
-            <DetailField
-              label="Loại"
-              hint="Đổi loại khi tiếp nhận được, có ghi nhật ký."
-              mode="view"
-              value={TYPE_NAME[ticket.ticket_type]}
-            />
-            <DetailField
-              label="Tiêu đề"
-              required
-              mode={mode}
-              value={ticket.title}
-              editor={
-                <input
-                  aria-label="Tiêu đề"
-                  value={draft.title}
-                  onChange={(e) => setField('title', e.target.value)}
-                  className={INPUT_CLASS}
-                />
-              }
-            />
-            <DetailField
-              label="Kênh"
-              required
-              mode={mode}
-              value={catalogs.name('TICKET_CHANNEL', ticket.channel_code) ?? ticket.channel_code}
-              editor={
-                <OptionalSelect
-                  label="Kênh"
-                  value={draft.channel}
-                  onChange={(v) => setField('channel', v)}
-                  // Kênh hệ thống chỉ do hệ thống ghi (như form tạo): không cho chọn tay, giữ kênh đang có.
-                  options={[
-                    ...catalogs.optionsFor('TICKET_CHANNEL', 'TICKET_TAY'),
-                    ...(catalogs
-                      .optionsFor('TICKET_CHANNEL', 'TICKET_TAY')
-                      .some((o) => o.value === ticket.channel_code)
-                      ? []
-                      : [
-                          {
-                            value: ticket.channel_code,
-                            label:
-                              catalogs.name('TICKET_CHANNEL', ticket.channel_code) ??
-                              ticket.channel_code,
-                          },
-                        ]),
-                  ]}
-                  placeholder="Chọn kênh"
-                />
-              }
-            />
-            <DetailField
-              label="Người gửi"
-              hint="Nhân viên tạo hộ vẫn ghi người gửi thật."
-              mode="view"
-              value={ticket.sender_name ?? ''}
-            />
-            <DetailField
-              label="Cơ sở"
-              mode="view"
-              value={access.branchName(ticket.branch_code) ?? ticket.branch_code}
-            />
-            <DetailField label="Nhóm" mode="view" value={ticket.group_name ?? ''} />
-            <DetailField label="Nhóm con" mode="view" value={ticket.category_name ?? ''} />
-            {ticket.nature_code && (
+        {/* Hai cột chỉ khi thân bản ghi đủ rộng (theo khung chứa, không theo màn): có cột phải 380 px thì ở 1294 px thân chỉ ~600 px, một cột. */}
+        <div className="@container">
+          <div className="grid grid-cols-1 gap-x-10 gap-y-6 @3xl:grid-cols-2">
+            <DetailSection title="Tiếp nhận">
               <DetailField
-                label="Tính chất"
+                label="Mã"
+                hint="Cấp tự động, không sửa được."
                 mode="view"
-                hint="Tự theo nhóm con. Đổi nhóm con khi tiếp nhận thì tính chất đổi theo, có ghi nhật ký."
-                value={ticket.nature_code === 'HO_TRO' ? 'Cần hỗ trợ' : 'Phản ánh'}
+                value={ticket.code}
               />
-            )}
-            <DetailField
-              label="Mô tả"
-              required
-              mode={mode}
-              value={ticket.description}
-              editor={
-                <textarea
-                  aria-label="Mô tả"
-                  value={draft.description}
-                  onChange={(e) => setField('description', e.target.value)}
-                  className={TEXTAREA_CLASS}
-                />
-              }
-            />
-          </DetailSection>
-          <DetailSection title="Liên kết">
-            <DetailField
-              label="Học sinh"
-              mode={mode}
-              value={ticket.student_name ?? ''}
-              editor={
-                <Combobox
-                  label="Học sinh"
-                  options={studentOptions}
-                  value={draft.studentId ? [draft.studentId] : []}
-                  onChange={(v) => setField('studentId', v[0] ?? '')}
-                  onSearch={setStudentQuery}
-                  loading={students.isFetching}
-                  placeholder="Tìm học sinh theo tên, mã"
-                />
-              }
-            />
-            <DetailField label="Lớp" mode="view" value={ticket.class_code ?? ''} />
-            <DetailField label="Ghi danh" mode="view" value={ticket.enrollment_code ?? ''} />
-            {!(related && related.ticket_type === 'KN' && ticket.ticket_type === 'DN') && (
               <DetailField
-                label="Ticket khác"
+                label="Loại"
+                hint="Đổi loại khi tiếp nhận được, có ghi nhật ký."
+                mode="view"
+                value={TYPE_NAME[ticket.ticket_type]}
+              />
+              <DetailField
+                label="Tiêu đề"
+                required
+                mode={mode}
+                value={ticket.title}
+                editor={
+                  <input
+                    aria-label="Tiêu đề"
+                    value={draft.title}
+                    onChange={(e) => setField('title', e.target.value)}
+                    className={INPUT_CLASS}
+                  />
+                }
+              />
+              <DetailField
+                label="Kênh"
+                required
+                mode={mode}
+                value={catalogs.name('TICKET_CHANNEL', ticket.channel_code) ?? ticket.channel_code}
+                editor={
+                  <OptionalSelect
+                    label="Kênh"
+                    value={draft.channel}
+                    onChange={(v) => setField('channel', v)}
+                    // Kênh hệ thống chỉ do hệ thống ghi (như form tạo): không cho chọn tay, giữ kênh đang có.
+                    options={[
+                      ...catalogs.optionsFor('TICKET_CHANNEL', 'TICKET_TAY'),
+                      ...(catalogs
+                        .optionsFor('TICKET_CHANNEL', 'TICKET_TAY')
+                        .some((o) => o.value === ticket.channel_code)
+                        ? []
+                        : [
+                            {
+                              value: ticket.channel_code,
+                              label:
+                                catalogs.name('TICKET_CHANNEL', ticket.channel_code) ??
+                                ticket.channel_code,
+                            },
+                          ]),
+                    ]}
+                    placeholder="Chọn kênh"
+                  />
+                }
+              />
+              <DetailField
+                label="Người gửi"
+                hint="Nhân viên tạo hộ vẫn ghi người gửi thật."
+                mode="view"
+                value={ticket.sender_name ?? ''}
+              />
+              <DetailField
+                label="Cơ sở"
+                mode="view"
+                value={access.branchName(ticket.branch_code) ?? ticket.branch_code}
+              />
+              <DetailField label="Nhóm" mode="view" value={ticket.group_name ?? ''} />
+              <DetailField label="Nhóm con" mode="view" value={ticket.category_name ?? ''} />
+              {ticket.nature_code && (
+                <DetailField
+                  label="Tính chất"
+                  mode="view"
+                  hint="Tự theo nhóm con. Đổi nhóm con khi tiếp nhận thì tính chất đổi theo, có ghi nhật ký."
+                  value={ticket.nature_code === 'HO_TRO' ? 'Cần hỗ trợ' : 'Phản ánh'}
+                />
+              )}
+              <DetailField
+                label="Mô tả"
+                required
+                mode={mode}
+                value={ticket.description}
+                editor={
+                  <textarea
+                    aria-label="Mô tả"
+                    value={draft.description}
+                    onChange={(e) => setField('description', e.target.value)}
+                    className={TEXTAREA_CLASS}
+                  />
+                }
+              />
+            </DetailSection>
+            <DetailSection title="Liên kết">
+              <DetailField
+                label="Học sinh"
+                mode={mode}
+                value={ticket.student_name ?? ''}
+                editor={
+                  <Combobox
+                    label="Học sinh"
+                    options={studentOptions}
+                    value={draft.studentId ? [draft.studentId] : []}
+                    onChange={(v) => setField('studentId', v[0] ?? '')}
+                    onSearch={setStudentQuery}
+                    loading={students.isFetching}
+                    placeholder="Tìm học sinh theo tên, mã"
+                  />
+                }
+              />
+              <DetailField label="Lớp" mode="view" value={ticket.class_code ?? ''} />
+              <DetailField label="Ghi danh" mode="view" value={ticket.enrollment_code ?? ''} />
+              {!(related && related.ticket_type === 'KN' && ticket.ticket_type === 'DN') && (
+                <DetailField
+                  label="Ticket khác"
+                  mode="view"
+                  value={
+                    related ? (
+                      <FromLink className="text-link underline" to={`/crm/ticket/${related.id}`}>
+                        {related.code}
+                      </FromLink>
+                    ) : (
+                      (ticket.related_ticket_code ?? '')
+                    )
+                  }
+                />
+              )}
+            </DetailSection>
+            <DetailSection title="Xử lý">
+              <DetailField
+                label="Đội"
+                hint="Bắt buộc từ bước Đã giao."
+                mode="view"
+                value={catalogs.name('TICKET_TEAM', ticket.team_code) ?? 'Chưa chọn'}
+              />
+              <DetailField
+                label="Người phụ trách"
+                hint="Bắt buộc từ bước Đã giao."
+                mode="view"
+                value={ticket.assignee_name ?? 'Chưa giao'}
+              />
+              <DetailField
+                label="Mức độ"
+                hint="Đổi mức độ thì hạn tính lại từ lúc tạo."
+                mode="view"
+                value={catalogs.name('TICKET_PRIORITY', ticket.priority_code) ?? ''}
+              />
+              <DetailField
+                label="Hạn phản hồi"
                 mode="view"
                 value={
-                  related ? (
-                    <FromLink className="text-link underline" to={`/crm/ticket/${related.id}`}>
-                      {related.code}
-                    </FromLink>
+                  ticket.first_response_at
+                    ? `Đã phản hồi ${formatDateTime(ticket.first_response_at)}`
+                    : ticket.response_due_at
+                      ? `Hạn phản hồi ${formatDateTime(ticket.response_due_at)}`
+                      : ''
+                }
+              />
+              <DetailField
+                label="Hạn xử lý"
+                hint={
+                  warnPercent !== null
+                    ? `Theo loại, mức độ, nhóm con. Còn dưới ${warnPercent}% thời gian thì Sắp quá hạn.`
+                    : undefined
+                }
+                mode="view"
+                value={
+                  ticket.resolved_at ? (
+                    `Xử lý xong ${formatDateTime(ticket.resolved_at)}`
+                  ) : ticket.resolve_due_at ? (
+                    // Canvas CSN-03: «Hạn …», «Sắp quá hạn · …», «Quá hạn …».
+                    ticket.sla_state === 'QUA_HAN' ? (
+                      <Tag tone="danger">Quá hạn {formatDateTime(ticket.resolve_due_at)}</Tag>
+                    ) : ticket.sla_state === 'SAP_QUA_HAN' ? (
+                      <Tag tone="warning">
+                        Sắp quá hạn · {formatDateTime(ticket.resolve_due_at)}
+                      </Tag>
+                    ) : (
+                      `Hạn ${formatDateTime(ticket.resolve_due_at)}`
+                    )
                   ) : (
-                    (ticket.related_ticket_code ?? '')
+                    ''
                   )
                 }
               />
-            )}
-          </DetailSection>
-          <DetailSection title="Xử lý">
-            <DetailField
-              label="Đội"
-              hint="Bắt buộc từ bước Đã giao."
-              mode="view"
-              value={catalogs.name('TICKET_TEAM', ticket.team_code) ?? 'Chưa chọn'}
-            />
-            <DetailField
-              label="Người phụ trách"
-              hint="Bắt buộc từ bước Đã giao."
-              mode="view"
-              value={ticket.assignee_name ?? 'Chưa giao'}
-            />
-            <DetailField
-              label="Mức độ"
-              hint="Đổi mức độ thì hạn tính lại từ lúc tạo."
-              mode="view"
-              value={catalogs.name('TICKET_PRIORITY', ticket.priority_code) ?? ''}
-            />
-            <DetailField
-              label="Hạn phản hồi"
-              mode="view"
-              value={
-                ticket.first_response_at
-                  ? `Đã phản hồi ${formatDateTime(ticket.first_response_at)}`
-                  : ticket.response_due_at
-                    ? `Hạn phản hồi ${formatDateTime(ticket.response_due_at)}`
-                    : ''
-              }
-            />
-            <DetailField
-              label="Hạn xử lý"
-              hint={
-                warnPercent !== null
-                  ? `Theo loại, mức độ, nhóm con. Còn dưới ${warnPercent}% thời gian thì Sắp quá hạn.`
-                  : undefined
-              }
-              mode="view"
-              value={
-                ticket.resolved_at ? (
-                  `Xử lý xong ${formatDateTime(ticket.resolved_at)}`
-                ) : ticket.resolve_due_at ? (
-                  // Canvas CSN-03: «Hạn …», «Sắp quá hạn · …», «Quá hạn …».
-                  ticket.sla_state === 'QUA_HAN' ? (
-                    <Tag tone="danger">Quá hạn {formatDateTime(ticket.resolve_due_at)}</Tag>
-                  ) : ticket.sla_state === 'SAP_QUA_HAN' ? (
-                    <Tag tone="warning">Sắp quá hạn · {formatDateTime(ticket.resolve_due_at)}</Tag>
-                  ) : (
-                    `Hạn ${formatDateTime(ticket.resolve_due_at)}`
-                  )
-                ) : (
-                  ''
-                )
-              }
-            />
-            <DetailField
-              label="Phương án"
-              mode={mode}
-              value={ticket.solution_plan ?? ''}
-              editor={
-                <textarea
-                  aria-label="Phương án"
-                  value={draft.plan}
-                  onChange={(e) => setField('plan', e.target.value)}
-                  className={TEXTAREA_CLASS}
-                />
-              }
-            />
-            <DetailField label="Kết quả" mode="view" value={ticket.resolution ?? ''} />
-            {/* CSN03_de_nghi_con: đề nghị sinh từ khiếu nại hiện khiếu nại gốc và nút mở. */}
-            {related && related.ticket_type === 'KN' && ticket.ticket_type === 'DN' && (
               <DetailField
-                label="Ticket liên kết"
-                mode="view"
-                value={
-                  <span className="flex flex-wrap items-center gap-2">
-                    <span>
-                      Sinh từ khiếu nại {related.code}
-                      {related.category_name ? ` · ${related.category_name}` : ''} ·{' '}
-                      {statusName(related.status_code)}
+                label="Phương án"
+                mode={mode}
+                value={ticket.solution_plan ?? ''}
+                editor={
+                  <textarea
+                    aria-label="Phương án"
+                    value={draft.plan}
+                    onChange={(e) => setField('plan', e.target.value)}
+                    className={TEXTAREA_CLASS}
+                  />
+                }
+              />
+              <DetailField label="Kết quả" mode="view" value={ticket.resolution ?? ''} />
+              {/* CSN03_de_nghi_con: đề nghị sinh từ khiếu nại hiện khiếu nại gốc và nút mở. */}
+              {related && related.ticket_type === 'KN' && ticket.ticket_type === 'DN' && (
+                <DetailField
+                  label="Ticket liên kết"
+                  mode="view"
+                  value={
+                    <span className="flex flex-wrap items-center gap-2">
+                      <span>
+                        Sinh từ khiếu nại {related.code}
+                        {related.category_name ? ` · ${related.category_name}` : ''} ·{' '}
+                        {statusName(related.status_code)}
+                      </span>
+                      <Button onClick={() => openFrom(`/crm/ticket/${related.id}`)}>
+                        Mở khiếu nại
+                      </Button>
                     </span>
-                    <Button onClick={() => openFrom(`/crm/ticket/${related.id}`)}>
-                      Mở khiếu nại
-                    </Button>
-                  </span>
-                }
-              />
-            )}
-            {ticket.cancel_reason && (
-              <DetailField label="Lý do huỷ" mode="view" value={ticket.cancel_reason} />
-            )}
-          </DetailSection>
+                  }
+                />
+              )}
+              {ticket.cancel_reason && (
+                <DetailField label="Lý do huỷ" mode="view" value={ticket.cancel_reason} />
+              )}
+            </DetailSection>
+          </div>
         </div>
         {ticket.ticket_type === 'KN' && (
           <div className="mt-6">

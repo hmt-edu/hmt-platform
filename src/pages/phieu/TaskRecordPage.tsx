@@ -209,101 +209,104 @@ export function TaskRecordPage() {
             </Alert>
           </div>
         )}
-        <div className="grid grid-cols-1 gap-x-10 gap-y-6 lg:grid-cols-2">
-          <DetailSection title="Thông tin phiếu">
-            <DetailField label="Mã phiếu" mode="view" value={task.code} />
-            <DetailField
-              label="Loại phiếu"
-              mode="view"
-              value={TASK_TYPE_LABEL[task.task_type] ?? task.task_type}
-            />
-            <DetailField
-              label="Trạng thái"
-              mode="view"
-              value={
-                <Tag tone={taskStatusTone(task.status_code)} dot>
-                  {TASK_STATUS_LABEL[task.status_code] ?? task.status_code}
-                </Tag>
-              }
-            />
-            <DetailField
-              label="Ticket gốc"
-              mode="view"
-              value={
-                <FromLink className="text-link underline" to={`/crm/ticket/${ticket.id}`}>
-                  {ticket.code} · {ticket.title}
-                </FromLink>
-              }
-            />
-            <DetailField label="Học sinh" mode="view" value={ticket.student_name ?? ''} />
-            {task.payload.enrollment_id && (
-              <DetailField label="Ghi danh" mode="view" value={enrollmentCode.data ?? ''} />
-            )}
-            <DetailField
-              label="Cơ sở"
-              mode="view"
-              value={access.branchName(task.branch_code) ?? task.branch_code}
-            />
-            <DetailField label="Người tạo" mode="view" value={task.created_by_name ?? ''} />
-            <DetailField label="Lý do" mode="view" value={task.reason} />
-            {task.reject_reason && (
-              <DetailField label="Lý do từ chối" mode="view" value={task.reject_reason} />
-            )}
-            {task.cancel_reason && (
-              <DetailField label="Lý do huỷ" mode="view" value={task.cancel_reason} />
-            )}
-          </DetailSection>
-          <DetailSection title="Duyệt">
-            <table aria-label="Các cấp duyệt" className="mb-4 w-full text-body">
-              <thead>
-                <tr className="text-left text-caption text-fg-muted">
-                  <th className="py-1 pr-3 font-medium">Cấp</th>
-                  <th className="py-1 pr-3 font-medium">Vai trò</th>
-                  <th className="py-1 pr-3 font-medium">Người duyệt</th>
-                  <th className="py-1 pr-3 font-medium">Kết quả</th>
-                  <th className="py-1 font-medium">Lúc</th>
-                </tr>
-              </thead>
-              <tbody>
-                {approvalRows(
-                  task.levels,
-                  task.status_code,
-                  record.data?.events ?? [],
-                  (l) => LEVEL_ROLE_LABEL[l] ?? l,
-                  task.next_approver ?? null,
-                ).map((r) => (
-                  <tr key={r.level} className="border-t border-border">
-                    <td className="py-1 pr-3">Cấp {r.level}</td>
-                    <td className="py-1 pr-3">{r.role}</td>
-                    <td className="py-1 pr-3">{r.approver ?? '—'}</td>
-                    <td className="py-1 pr-3">{r.result}</td>
-                    <td className="py-1">{r.at ? formatDateTime(r.at) : '—'}</td>
+        {/* Hai cột chỉ khi thân bản ghi đủ rộng (theo khung chứa, không theo màn): có cột phải 380 px thì ở 1294 px thân chỉ ~600 px, một cột. */}
+        <div className="@container">
+          <div className="grid grid-cols-1 gap-x-10 gap-y-6 @3xl:grid-cols-2">
+            <DetailSection title="Thông tin phiếu">
+              <DetailField label="Mã phiếu" mode="view" value={task.code} />
+              <DetailField
+                label="Loại phiếu"
+                mode="view"
+                value={TASK_TYPE_LABEL[task.task_type] ?? task.task_type}
+              />
+              <DetailField
+                label="Trạng thái"
+                mode="view"
+                value={
+                  <Tag tone={taskStatusTone(task.status_code)} dot>
+                    {TASK_STATUS_LABEL[task.status_code] ?? task.status_code}
+                  </Tag>
+                }
+              />
+              <DetailField
+                label="Ticket gốc"
+                mode="view"
+                value={
+                  <FromLink className="text-link underline" to={`/crm/ticket/${ticket.id}`}>
+                    {ticket.code} · {ticket.title}
+                  </FromLink>
+                }
+              />
+              <DetailField label="Học sinh" mode="view" value={ticket.student_name ?? ''} />
+              {task.payload.enrollment_id && (
+                <DetailField label="Ghi danh" mode="view" value={enrollmentCode.data ?? ''} />
+              )}
+              <DetailField
+                label="Cơ sở"
+                mode="view"
+                value={access.branchName(task.branch_code) ?? task.branch_code}
+              />
+              <DetailField label="Người tạo" mode="view" value={task.created_by_name ?? ''} />
+              <DetailField label="Lý do" mode="view" value={task.reason} />
+              {task.reject_reason && (
+                <DetailField label="Lý do từ chối" mode="view" value={task.reject_reason} />
+              )}
+              {task.cancel_reason && (
+                <DetailField label="Lý do huỷ" mode="view" value={task.cancel_reason} />
+              )}
+            </DetailSection>
+            <DetailSection title="Duyệt">
+              <table aria-label="Các cấp duyệt" className="mb-4 w-full text-body">
+                <thead>
+                  <tr className="text-left text-caption text-fg-muted">
+                    <th className="py-1 pr-3 font-medium">Cấp</th>
+                    <th className="py-1 pr-3 font-medium">Vai trò</th>
+                    <th className="py-1 pr-3 font-medium">Người duyệt</th>
+                    <th className="py-1 pr-3 font-medium">Kết quả</th>
+                    <th className="py-1 font-medium">Lúc</th>
                   </tr>
-                ))}
-              </tbody>
-            </table>
-            {task.submitted_at && (
-              <DetailField
-                label="Trình lúc"
-                mode="view"
-                value={formatDateTime(task.submitted_at)}
-              />
-            )}
-            {task.approved_at && (
-              <DetailField
-                label="Duyệt xong lúc"
-                mode="view"
-                value={formatDateTime(task.approved_at)}
-              />
-            )}
-            {task.executed_at && (
-              <DetailField
-                label="Thực hiện lúc"
-                mode="view"
-                value={formatDateTime(task.executed_at)}
-              />
-            )}
-          </DetailSection>
+                </thead>
+                <tbody>
+                  {approvalRows(
+                    task.levels,
+                    task.status_code,
+                    record.data?.events ?? [],
+                    (l) => LEVEL_ROLE_LABEL[l] ?? l,
+                    task.next_approver ?? null,
+                  ).map((r) => (
+                    <tr key={r.level} className="border-t border-border">
+                      <td className="py-1 pr-3">Cấp {r.level}</td>
+                      <td className="py-1 pr-3">{r.role}</td>
+                      <td className="py-1 pr-3">{r.approver ?? '—'}</td>
+                      <td className="py-1 pr-3">{r.result}</td>
+                      <td className="py-1">{r.at ? formatDateTime(r.at) : '—'}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+              {task.submitted_at && (
+                <DetailField
+                  label="Trình lúc"
+                  mode="view"
+                  value={formatDateTime(task.submitted_at)}
+                />
+              )}
+              {task.approved_at && (
+                <DetailField
+                  label="Duyệt xong lúc"
+                  mode="view"
+                  value={formatDateTime(task.approved_at)}
+                />
+              )}
+              {task.executed_at && (
+                <DetailField
+                  label="Thực hiện lúc"
+                  mode="view"
+                  value={formatDateTime(task.executed_at)}
+                />
+              )}
+            </DetailSection>
+          </div>
         </div>
         {(task.task_type === 'BAO_LUU' || task.task_type === 'CHUYEN_LOP') && (
           <div className="mt-6">

@@ -259,10 +259,11 @@ function UpsaleView({ record }: { record: UpsaleRecord }) {
               )}
               {canCreateQuote && (
                 <Button
-                  variant={canCreateOrder ? 'secondary' : 'primary'}
+                  // Ở L5 «Không tái tục» nút này không phải việc chính (khách đã từ chối): nút phụ, chữ «Quay lại…» cho khách đổi ý (RS-1205-04).
+                  variant={canCreateOrder || atNoRenew ? 'secondary' : 'primary'}
                   onClick={() => openFrom(`/crm/bao-gia/tao?phieu=${t.id}`)}
                 >
-                  Tạo báo giá
+                  {atNoRenew ? 'Quay lại tạo báo giá' : 'Tạo báo giá'}
                 </Button>
               )}
               {showOrderButton && (
