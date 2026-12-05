@@ -204,7 +204,7 @@ test('11. Trưởng cơ sở duyệt phiếu thu, chuyển Kế toán (TC-05)', 
   await expect(page.getByText(/Quản lý đã duyệt, chờ Kế toán duyệt/)).toBeVisible();
 });
 
-test('12. Kế toán duyệt phiếu thu: sinh khoản tiền vào, ghi danh Chờ xếp lớp, cơ hội tự lên L8C (R-CRM-17)', async ({
+test('12. Kế toán duyệt phiếu thu: sinh khoản tiền vào, ghi danh Chờ xếp lớp, cơ hội ở L8C theo đơn đã duyệt (R-CRM-17)', async ({
   page,
 }) => {
   test.setTimeout(90_000);

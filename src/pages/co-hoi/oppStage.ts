@@ -11,13 +11,12 @@ const STUDENT_REQUIRED_FROM = 'L5';
 export const SYSTEM_STAGE = 'L6';
 /** L7, L8: cần phiếu test hợp lệ hoặc lý do bỏ qua test (R-CRM-12, 14). */
 const TEST_GATED = ['L7', 'L8'];
-/** L8: chọn nhóm con và xác nhận không hoàn tác (R-CRM-16). */
+/** L8: chỉ xác nhận không hoàn tác; nhóm con do hệ thống đặt theo đơn hàng (R-CRM-16, 17; anh chốt 05/12). */
 const L8 = 'L8';
-/** Nhóm con L5 do hệ thống gắn (R-CRM-15), L6A, L6B do hệ thống gắn (R-CRM-13, 34), L8C do hệ thống nâng khi thu đủ (R-CRM-17). */
+/** Nhóm con L5 do hệ thống gắn (R-CRM-15), L6A, L6B do hệ thống gắn (R-CRM-13, 34), nhóm con L8 do hệ thống đặt theo đơn (R-CRM-17). */
 export const L5 = 'L5';
 /** L6A (đã làm bài, chờ chấm) và L6B (phiếu Hoàn thành) do hệ thống gắn; người dùng chọn tay L6C trở đi. */
 export const L6_SYSTEM = ['L6A', 'L6B'];
-export const L8C = 'L8C';
 
 export type StageContext = {
   stage_code: string;
@@ -32,9 +31,9 @@ export type StagePlan =
   | { kind: 'blocked-student'; missing: string[] }
   /** R-CRM-12: còn phiếu dang dở; `tests` là các phiếu đó (nếu danh sách phiếu đọc được). */
   | { kind: 'blocked-tests'; codes: string[]; tests: OppTest[] }
-  /** R-CRM-14: không có phiếu Hoàn thành, bắt chọn lý do bỏ qua test; `l8` nếu còn chọn nhóm con L8. */
+  /** R-CRM-14: không có phiếu Hoàn thành, bắt chọn lý do bỏ qua test; `l8` nếu sang L8 thì còn phải xác nhận không hoàn tác. */
   | { kind: 'skip-test'; l8: boolean }
-  /** R-CRM-16: L8 chọn nhóm con, xác nhận không hoàn tác. */
+  /** R-CRM-16: sang L8 chỉ cần xác nhận không hoàn tác (không chọn nhóm con). */
   | { kind: 'l8' }
   | { kind: 'normal' };
 
@@ -76,19 +75,19 @@ export type SubstageRule = {
 
 /**
  * Nhóm con người dùng chọn tay trong một giai đoạn (R-CRM-15, 17, 34, 35): L5 do hệ thống gắn theo phiếu; ở L6 không chọn
- * lại L6A, L6B; ở L8 đã L8C thì khoá, còn lại đổi qua lại L8A, L8B.
+ * lại L6A, L6B; L8 do hệ thống đặt theo đơn nên không đổi tay.
  */
-export function substageRule(stage: string, current: string | null, codes: string[]): SubstageRule {
+export function substageRule(
+  stage: string,
+  _current: string | null,
+  codes: string[],
+): SubstageRule {
   if (stage === L5) {
     return { allowed: [], lockedReason: 'Nhóm con L5 do hệ thống gắn theo các phiếu Test.' };
   }
-  if (stage === 'L8' && current === L8C) {
-    return {
-      allowed: [],
-      lockedReason: 'Cơ hội đã L8C (thu đủ), không đổi nhóm con.',
-    };
+  if (stage === L8) {
+    return { allowed: [], lockedReason: 'Nhóm con L8 do hệ thống đặt theo đơn hàng.' };
   }
-  if (stage === 'L8') return { allowed: codes.filter((c) => c !== L8C), lockedReason: null };
   if (stage === SYSTEM_STAGE)
     return { allowed: codes.filter((c) => !L6_SYSTEM.includes(c)), lockedReason: null };
   return { allowed: codes, lockedReason: null };
@@ -106,9 +105,9 @@ export function substageDisplayCodes(
   return allCodes.filter((c) => allowed.includes(c) || c === current);
 }
 
-/** Nhóm con chọn được khi CHUYỂN SANG một giai đoạn (L8 chọn cả L8C, R-CRM-16; L5 do hệ thống gắn nên không chọn). */
+/** Nhóm con chọn được khi CHUYỂN SANG một giai đoạn (L5 do hệ thống gắn, L8 do hệ thống đặt theo đơn nên không chọn). */
 export function substageChoicesForMove(target: string, codes: string[]): string[] {
-  if (target === L5) return [];
+  if (target === L5 || target === L8) return [];
   return codes;
 }
 
