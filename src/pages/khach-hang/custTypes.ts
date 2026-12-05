@@ -8,6 +8,18 @@ export const STUDENT_STATUS_LABEL: Record<StudentStatus, string> = {
   TIEM_NANG: 'Tiềm năng',
 };
 
+/** Màu thẻ tình trạng học sinh: đang học xanh, bảo lưu vàng, tiềm năng xanh dương, dừng học xám. */
+export const studentStatusTone = (
+  status: StudentStatus,
+): 'success' | 'warning' | 'info' | 'neutral' =>
+  status === 'DANG_HOC'
+    ? 'success'
+    : status === 'BAO_LUU'
+      ? 'warning'
+      : status === 'TIEM_NANG'
+        ? 'info'
+        : 'neutral';
+
 export type ParentRow = {
   id: string;
   code: string;
