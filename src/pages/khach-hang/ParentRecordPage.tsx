@@ -29,8 +29,9 @@ import { ParentAccountTab } from './ParentAccountTab';
 import { useOpportunityAppointments } from '../../features/appointments/useRecordAppointments';
 import { ParentFinanceTab, ParentOrdersTab, ParentReceiptsTab } from './ParentTabs';
 import { useOpenTicketCount } from './useCustTickets';
-import { parentPath, studentPath } from './custConfig';
-import { STUDENT_STATUS_LABEL, type ParentRecord } from './custTypes';
+import { ChildCards } from './ChildCards';
+import { parentPath } from './custConfig';
+import type { ParentRecord } from './custTypes';
 import { OverviewBlock, OverviewGrid } from './OverviewBlocks';
 import { useParentRecord, useRefreshCustomers } from './useCustData';
 import { FromLink } from '../../layout/FromLink';
@@ -311,9 +312,7 @@ function ParentView({ record }: { record: ParentRecord }) {
           <RecordSummary
             entityType="PARENT"
             entityId={record.id}
-            label={`${record.code} · ${record.full_name}`}
             readOnly={merged}
-            ticketPath={newTicketForParentPath(record.id, record.code)}
             // «Thiếu nhận xét» mở tab Các con.
             onFlag={(t) =>
               setTab(t === 'finance' || t === 'tickets' || t === 'upsale' ? t : 'children')
@@ -493,28 +492,7 @@ function ParentView({ record }: { record: ParentRecord }) {
             }
           />
         )}
-        {tab === 'children' &&
-          (record.children.length === 0 ? (
-            <p className="py-2 text-fg-muted">Chưa có học sinh.</p>
-          ) : (
-            <ul className="flex flex-col divide-y divide-border">
-              {record.children.map((c) => (
-                <li key={c.id} className="flex flex-wrap items-center justify-between gap-2 py-2">
-                  <button
-                    type="button"
-                    className="text-left font-medium text-link hover:underline"
-                    onClick={() => void navigate(studentPath(c.id))}
-                  >
-                    {c.full_name}
-                  </button>
-                  <span className="text-caption text-fg-muted">
-                    {c.code}
-                    {c.grade ? ` · Lớp ${c.grade}` : ''} · {STUDENT_STATUS_LABEL[c.status]}
-                  </span>
-                </li>
-              ))}
-            </ul>
-          ))}
+        {tab === 'children' && <ChildCards rows={record.children} />}
         {tab === 'orders' && <ParentOrdersTab record={record} />}
         {tab === 'receipts' && <ParentReceiptsTab record={record} />}
         {tab === 'tickets' && <CustTickets owner={{ key: 'parent_id', id: record.id }} />}

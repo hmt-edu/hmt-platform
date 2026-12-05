@@ -139,7 +139,7 @@ test('KH-03, KH-06: nhân viên Sale sửa phụ huynh và học sinh; số đi�
   await expect(page.getByText('Số 9 phố Mẫu').first()).toBeVisible();
 
   await page.getByRole('tab', { name: 'Các con' }).click();
-  await page.getByRole('button', { name: `Em E2EKH ${sfx} 1` }).click();
+  await page.getByRole('link', { name: `Em E2EKH ${sfx} 1` }).click();
   await page.getByRole('button', { name: 'Sửa', exact: true }).click();
   await page.getByLabel('Trường học', { exact: true }).fill('THCS Mẫu E2E');
   await page.getByRole('button', { name: 'Lưu', exact: true }).click();
