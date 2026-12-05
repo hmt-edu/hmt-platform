@@ -79,7 +79,7 @@ export function LmsAssignmentsPage() {
           {list.data.rows.map((a) => {
             const state = LMS_STATE_TEXT[lmsState(a, now)];
             return (
-              <li key={a.id}>
+              <li key={a.id} className="flex flex-col gap-1.5">
                 <Link
                   to={`/gv/lop/${classId}/bai-giao/${a.id}`}
                   className="focus-ring flex flex-col gap-1 rounded-control border border-border bg-surface px-3 py-2.5 hover:bg-hover"
@@ -95,6 +95,12 @@ export function LmsAssignmentsPage() {
                     Giao ở Buổi {a.session_no ?? '?'} · Hạn {formatDateTime(a.due_at)}
                   </span>
                 </Link>
+                {/* Lối vào màn Chấm bài (GV-18): bài đã gỡ không chấm được nên không hiện. */}
+                {a.status === 'DANG_GIAO' && (
+                  <ButtonLink variant="secondary" to={`/gv/lop/${classId}/bai-giao/${a.id}/cham`}>
+                    Chấm ({a.graded}/{a.targets})
+                  </ButtonLink>
+                )}
               </li>
             );
           })}

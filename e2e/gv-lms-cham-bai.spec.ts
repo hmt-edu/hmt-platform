@@ -67,6 +67,15 @@ test.beforeAll(async ({}, testInfo) => {
 
 const listUrl = () => `/gv/lop/${classId}/bai-giao/${assignmentId}/cham`;
 
+test('GV-18: từ Bài đã giao bấm Chấm (đã chấm/tổng) vào màn chấm', async ({ page }) => {
+  await loginStaff(page, 'gv.cs5');
+  await expect(page).toHaveURL(/\/gv$/);
+  await page.goto(`/gv/lop/${classId}/bai-giao`);
+  await page.getByRole('link', { name: 'Chấm (0/3)' }).click();
+  await expect(page).toHaveURL(listUrl());
+  await expect(page.getByRole('heading', { level: 1, name: 'Chấm bài nộp' })).toBeVisible();
+});
+
 test('GV-18: danh sách em: tiến độ, nhãn nộp, lọc Chưa chấm', async ({ page }) => {
   await loginStaff(page, 'gv.cs5');
   await expect(page).toHaveURL(/\/gv$/);
