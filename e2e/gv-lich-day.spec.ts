@@ -103,7 +103,7 @@ test('GV2-03: Danh sách: máy tính là bảng, điện thoại là chip trạn
   await expectAccessible(page);
   await page.getByRole('button', { name: 'Favorites', exact: true }).click();
   await page.getByRole('button', { name: /^Sắp quá hạn/ }).click();
-  await expect(page.getByRole('heading', { name: /^\d+ buổi còn nợ việc$/ })).toBeVisible();
+  await expect(page.getByRole('heading', { name: /^\d+ buổi khớp bộ lọc$/ })).toBeVisible();
 });
 
 test('GV2-03: máy tính chuyển Lịch, Danh sách, Kanban; Kanban chia cột theo trạng thái, chỉ xem', async ({
