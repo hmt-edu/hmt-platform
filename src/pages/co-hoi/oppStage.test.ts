@@ -71,7 +71,7 @@ describe('planStageChange', () => {
   it('R-CRM-14: đã có phiếu Hoàn thành thì không cần lý do bỏ qua', () => {
     expect(planStageChange(base, 'L7')).toEqual({ kind: 'normal' });
   });
-  it('R-CRM-16: sang L8 chọn nhóm con và xác nhận', () => {
+  it('R-CRM-16 (05/12): sang L8 chỉ xác nhận không hoàn tác, không chọn nhóm con', () => {
     expect(planStageChange(base, 'L8')).toEqual({ kind: 'l8' });
   });
   it('R-CRM-03 được kiểm trước R-CRM-12', () => {
@@ -106,12 +106,15 @@ describe('nhóm con', () => {
   it('R-CRM-13, 34: ở L6 không chọn tay L6A, L6B', () => {
     expect(substageRule('L6', 'L6A', l6).allowed).toEqual(['L6C', 'L6D']);
   });
-  it('R-CRM-35: ở L8 đổi qua lại L8A, L8B; L8C khoá (R-CRM-17)', () => {
-    expect(substageRule('L8', 'L8A', l8).allowed).toEqual(['L8A', 'L8B']);
-    expect(substageRule('L8', 'L8C', l8).lockedReason).not.toBeNull();
+  it('R-CRM-17 (05/12): ở L8 nhóm con do hệ thống đặt theo đơn, không chọn tay ở mọi nhóm con', () => {
+    for (const cur of ['L8A', 'L8B', 'L8C']) {
+      const rule = substageRule('L8', cur, l8);
+      expect(rule.allowed).toEqual([]);
+      expect(rule.lockedReason).toBe('Nhóm con L8 do hệ thống đặt theo đơn hàng.');
+    }
   });
-  it('R-CRM-16: khi chuyển sang L8 chọn được cả L8C', () => {
-    expect(substageChoicesForMove('L8', l8)).toEqual(l8);
+  it('R-CRM-16 (05/12): khi chuyển sang L8 không chọn nhóm con (hệ thống đặt L8A)', () => {
+    expect(substageChoicesForMove('L8', l8)).toEqual([]);
   });
   it('các giai đoạn khác chọn mọi nhóm con', () => {
     expect(substageRule('L7', null, ['L7A', 'L7B']).allowed).toEqual(['L7A', 'L7B']);
