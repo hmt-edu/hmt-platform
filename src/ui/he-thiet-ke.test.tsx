@@ -31,6 +31,24 @@ describe('StageBar', () => {
     fireEvent.click(screen.getByRole('button', { name: /^L1/ }));
     expect(onSelect).toHaveBeenCalledWith(STEPS[0]);
   });
+
+  it('mã hiện tại không nằm trong dải (nhánh rẽ): không bước nào sáng, không bước nào bị coi là đã qua', () => {
+    const onSelect = vi.fn();
+    render(<StageBar steps={STEPS} current="L5" onSelect={onSelect} />);
+    for (const name of [/^L1/, /^L2/, /^L3/]) {
+      expect(screen.getByRole('button', { name }).getAttribute('aria-current')).toBeNull();
+    }
+    fireEvent.click(screen.getByRole('button', { name: /^L1/ }));
+    expect(onSelect).toHaveBeenCalledWith(STEPS[0]);
+  });
+
+  it('chế độ fit: thanh không cuộn ngang, bước có chú giải đủ chữ', () => {
+    render(<StageBar steps={STEPS} current="L2" fit />);
+    const nav = screen.getByRole('navigation', { name: 'Giai đoạn' });
+    expect(nav.className).toContain('overflow-hidden');
+    expect(nav.className).not.toContain('overflow-x-auto');
+    expect(screen.getByRole('button', { name: /^L3/ }).getAttribute('title')).toBe('Quan tâm');
+  });
 });
 
 describe('thành phần cơ bản', () => {

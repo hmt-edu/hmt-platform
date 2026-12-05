@@ -24,7 +24,7 @@ import { AssignUpsaleDialog } from './AssignUpsaleDialog';
 import { ChangeUpsaleStageDialog } from './ChangeUpsaleStageDialog';
 import { CreateUpsaleOrderDialog } from './CreateUpsaleOrderDialog';
 import { upsaleEventEntries } from './upsaleEventEntries';
-import { lastAssignedAt, monthOf } from './upsaleStages';
+import { lastAssignedAt, monthOf, NO_RENEW_STAGE } from './upsaleStages';
 import type { UpsaleRecord } from './upsaleTypes';
 import {
   changeUpsaleStage,
@@ -105,10 +105,12 @@ function UpsaleView({ record }: { record: UpsaleRecord }) {
 
   const stageName = (code: string) => codeAndName(code, catalogs.name('UPSALE_STAGE', code));
   const substageName = (code: string) => codeAndName(code, catalogs.name('UPSALE_SUBSTAGE', code));
-  const steps: StageStep[] = catalogs.options('UPSALE_STAGE').map((o) => ({
-    code: o.value,
-    label: o.label,
-  }));
+  // L5 «Không tái tục» là nhánh rẽ (kết thúc), không nằm trên dải bước chính: mở bằng nút riêng; phiếu ở L5 thì dải không bước nào sáng (RS-1205-04).
+  const steps: StageStep[] = catalogs
+    .options('UPSALE_STAGE')
+    .filter((o) => o.value !== NO_RENEW_STAGE)
+    .map((o) => ({ code: o.value, label: o.label }));
+  const atNoRenew = t.stage_code === NO_RENEW_STAGE;
   const substageOptions = catalogs
     .options('UPSALE_SUBSTAGE')
     .filter((o) => o.value.startsWith(t.stage_code))
@@ -234,15 +236,27 @@ function UpsaleView({ record }: { record: UpsaleRecord }) {
                 steps,
                 current: t.stage_code,
                 forwardOnly: false,
+                fit: true,
                 onSelect: (step) => {
                   if (step.code !== t.stage_code) setMoveTo(step.code);
                 },
               }
             : undefined
         }
+        stageNote="Nhánh rẽ: Không tái tục (nút bên dưới); đổi ý thì chuyển lại sang giai đoạn khác."
         businessActions={
-          canCreateQuote || showOrderButton ? (
+          canCreateQuote || showOrderButton || can('doi_giai_doan') ? (
             <>
+              {can('doi_giai_doan') && t.stage_code !== 'L8' && (
+                <Button
+                  variant={atNoRenew ? 'primary' : 'secondary'}
+                  disabled={atNoRenew}
+                  title={atNoRenew ? 'Phiếu đang ở Không tái tục' : undefined}
+                  onClick={() => setMoveTo(NO_RENEW_STAGE)}
+                >
+                  {atNoRenew ? 'Đang ở: Không tái tục' : 'Không tái tục'}
+                </Button>
+              )}
               {canCreateQuote && (
                 <Button
                   variant={canCreateOrder ? 'secondary' : 'primary'}
