@@ -8,6 +8,7 @@ import { Link, useNavigate, useParams } from 'react-router';
 import { errorOf, rpc, useDb } from '../../lib/db';
 import { formatDateTime } from '../../lib/format';
 import { Button } from '../../ui/Button';
+import { FileThumbs } from '../../ui/FileThumbs';
 import { Tag } from '../../ui/Data';
 import { ConfirmDialog, UnsavedGuard } from '../../ui/Dialogs';
 import { Alert, Spinner, StateView } from '../../ui/Feedback';
@@ -233,10 +234,7 @@ function GradingForm({
       {step === 1 && (
         <section className="flex flex-col gap-2" aria-label="Xem bài nộp">
           {submitted ? (
-            <Alert tone="info" title="Chưa bật lưu tệp.">
-              Bài nộp có {sub?.pages.length ?? 0} trang nhưng chưa xem được ảnh ở bản này. Bạn vẫn
-              chấm điểm và trạng thái ở các bước sau.
-            </Alert>
+            <SubmissionPages pages={sub?.pages ?? []} />
           ) : (
             <StateView kind="empty" title="Em chưa nộp bài">
               Tới lúc chấm, chọn Nộp sau hoặc Không làm
@@ -383,6 +381,34 @@ function GradingForm({
         busy={reopenMut.isPending}
         onConfirm={() => void onReopen()}
       />
+    </div>
+  );
+}
+
+/** Bài nộp của em ở lần nộp mới nhất (lần cũ bị thay khi nộp lại). Ảnh mở qua file-view; ảnh quá hạn lưu đã bị dọn thì nói rõ. */
+function SubmissionPages({ pages }: { pages: NonNullable<GradingSheet['submission']>['pages'] }) {
+  const latest = pages.reduce((max, p) => Math.max(max, p.attempt), 0);
+  const current = pages.filter((p) => p.attempt === latest);
+  const files = current.flatMap((p) =>
+    p.file_id && !p.removed
+      ? [{ id: p.file_id, mime_type: p.mime_type, has_thumb: p.has_thumb }]
+      : [],
+  );
+  const removed = current.filter((p) => p.removed).length;
+  return (
+    <div className="flex flex-col gap-2">
+      {files.length > 0 && <FileThumbs files={files} label="Trang bài nộp" />}
+      {removed > 0 && (
+        <Alert tone="info" title="Ảnh đã được dọn.">
+          {removed} trang đã bị xoá theo thời hạn lưu trữ. Bạn vẫn chấm điểm và trạng thái ở các
+          bước sau.
+        </Alert>
+      )}
+      {current.length === 0 && (
+        <Alert tone="info" title="Chưa có ảnh để xem.">
+          Bài nộp này chưa có trang nào ở kho tệp. Bạn vẫn chấm điểm và trạng thái ở các bước sau.
+        </Alert>
+      )}
     </div>
   );
 }

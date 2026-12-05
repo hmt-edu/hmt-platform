@@ -3,6 +3,7 @@ import { useState } from 'react';
 import { Link, useParams } from 'react-router';
 import { errorOf } from '../../lib/db';
 import { formatDateTime } from '../../lib/datetime';
+import { FileThumbs } from '../../ui/FileThumbs';
 import { Button } from '../../ui/Button';
 import { Tag } from '../../ui/Data';
 import { Alert, Spinner, StateView } from '../../ui/Feedback';
@@ -71,9 +72,10 @@ export function StudentAssignmentPage() {
       <section aria-label="Đề bài" className="rounded-lg border border-border bg-surface p-3">
         <p className="whitespace-pre-wrap">{a.description}</p>
         {files.length > 0 && (
-          <p className="mt-2 text-caption text-fg-muted">
-            Tệp đề: {files.map((f) => f.file_name).join(', ')}
-          </p>
+          <div className="mt-2 flex flex-col gap-1">
+            <p className="text-caption text-fg-muted">Tệp đề (bấm để mở)</p>
+            <FileThumbs files={files} label="Tệp đề" />
+          </div>
         )}
       </section>
       {sub?.submitted_at && (

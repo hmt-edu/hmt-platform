@@ -91,7 +91,7 @@ test('GV-18: chấm bốn bước, Lưu và em tiếp theo; bài đã chấm kho
   await page.goto(listUrl());
   await page.getByRole('link', { name: new RegExp(names[0] ?? 'zzz') }).click();
   await expect(page.getByText('BƯỚC 1/4 · XEM BÀI NỘP')).toBeVisible();
-  await expect(page.getByText('Chưa bật lưu tệp.')).toBeVisible();
+  await expect(page.getByText('Chưa có ảnh để xem.')).toBeVisible();
   await page.getByRole('button', { name: 'Tiếp' }).click();
   await expect(page.getByText('BƯỚC 2/4 · ĐIỂM')).toBeVisible();
   await page.getByRole('button', { name: '4', exact: true }).click();

@@ -110,7 +110,7 @@ export type PortalAssignmentDetail = {
     score: number | null;
     note: string | null;
   } | null;
-  files: { file_name: string; byte_size: number; mime_type: string }[];
+  files: { id: string; byte_size: number; mime_type: string; has_thumb: boolean }[];
 };
 
 /** HT-02: bài tập theo nhóm, phân trang ở máy chủ. */

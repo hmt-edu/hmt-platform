@@ -90,6 +90,15 @@ select a.session_id, a.branch_id, (select id from app.student where code = 'HS99
 create function pg_temp.aid(p_title text) returns uuid language plpgsql security definer as $$ begin return (select id from app.lms_assignment where title = p_title); end $$;
 grant execute on function pg_temp.aid(text) to public;
 
+-- Mig 795: B1 có một tệp đề đang dùng và một tệp đã dọn (sổ tệp, loại DINH_KEM_GV); B7 (giao em khác) cũng có một tệp.
+insert into app.stored_file (storage_key, thumb_storage_key, sha256, kind, branch_id, class_id, assignment_id, mime_type, size_bytes, delete_after, status)
+select 'drive-ht-' || v.k, v.th, repeat(v.h, 64), 'DINH_KEM_GV', a.branch_id, a.class_id, a.id, 'image/webp', 1000, current_date + 90, v.st
+  from (values ('B1', 'de1', 'thumb-de1', 'a', 'DANG_DUNG'), ('B1', 'de2', null, 'b', 'DA_XOA'), ('B7', 'de3', null, 'c', 'DANG_DUNG')) as v (title, k, th, h, st)
+  join app.lms_assignment a on a.title = v.title;
+
+create function pg_temp.fid(p_key text) returns text language plpgsql security definer as $$ begin return (select id::text from app.stored_file where storage_key = p_key); end $$;
+grant execute on function pg_temp.fid(text) to public;
+
 -- ===== Luật: ba nhóm bài tập =====
 select pg_temp.claims(pg_temp.uid('hs1'));
 set local role authenticated;
@@ -116,6 +125,10 @@ select is((app.portal_assignment(pg_temp.sid('HS992001'), pg_temp.aid('B4')) ->>
 select is((app.portal_assignment(pg_temp.sid('HS992001'), pg_temp.aid('B5')) ->> 'can_submit')::boolean, false, 'R-LMS-03: chấm rồi thì khoá');
 select is(app.portal_assignment(pg_temp.sid('HS992001'), pg_temp.aid('B5')) -> 'result' ->> 'note', 'Làm tốt', 'HT-05: sau khi chấm thấy nhận xét và điểm');
 select is(app.portal_assignment(pg_temp.sid('HS992001'), pg_temp.aid('B1')) -> 'result', 'null'::jsonb, 'Chưa chấm thì không có kết quả');
+select is(jsonb_array_length(app.portal_assignment(pg_temp.sid('HS992001'), pg_temp.aid('B1')) -> 'files'), 1, 'HT-03 (mig 795): chỉ tệp đề đang dùng được trả, tệp đã dọn không');
+select is(app.portal_assignment(pg_temp.sid('HS992001'), pg_temp.aid('B1')) -> 'files' -> 0 ->> 'id', pg_temp.fid('drive-ht-de1'), 'HT-03: tệp đề trả mã tệp để mở qua file-view');
+select is((app.portal_assignment(pg_temp.sid('HS992001'), pg_temp.aid('B1')) -> 'files' -> 0 ->> 'has_thumb')::boolean, true, 'HT-03: tệp đề có ảnh thu nhỏ');
+select is(app.portal_assignment(pg_temp.sid('HS992001'), pg_temp.aid('B2')) -> 'files', '[]'::jsonb, 'HT-03: bài không có tệp đề trả danh sách rỗng');
 select is(pg_temp.err($$select app.portal_assignment(pg_temp.sid('HS992001'), pg_temp.aid('B6'))$$), 'HMT_KHONG_CO_QUYEN', 'Bài đã gỡ không xem được');
 select is(pg_temp.err($$select app.portal_assignment(pg_temp.sid('HS992001'), pg_temp.aid('B7'))$$), 'HMT_KHONG_CO_QUYEN', 'Bài giao cho em khác không xem được dù biết mã');
 reset role;
