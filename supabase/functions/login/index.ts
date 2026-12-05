@@ -9,6 +9,7 @@
 import { createClient } from 'npm:@supabase/supabase-js@2.117.3';
 import { verifyCaptcha } from '../_shared/captcha.ts';
 import { corsHeaders, fail, HTTP, json, secretKey } from '../_shared/http.ts';
+import { createStepTimer, type StepTimer, withServerTiming } from '../_shared/server-timing.ts';
 import { type AuthAttempt, clientIp, decideLogin, isWarmPing, LOGIN_MESSAGES, type LoginRecord, MAX_LOGIN_LENGTH, normalizePhone, phoneFallbackEmail, toAuthEmail } from '../_shared/login-rules.ts';
 
 const SUPABASE_URL = Deno.env.get('SUPABASE_URL') ?? '';
@@ -21,7 +22,8 @@ const OUTCOME_STATUS = {
   LOI: HTTP.BAD_GATEWAY,
 } as const;
 
-Deno.serve(async (req) => {
+// `t` đo từng bước (turnstile, phone, precheck, auth, record) cho tiêu đề Server-Timing; chỉ ghi tên bước và mili giây.
+async function handle(req: Request, t: StepTimer): Promise<Response> {
   if (req.method === 'OPTIONS') return new Response(null, { headers: corsHeaders(req) });
   // Hâm nóng (A9): không đọc thân, không captcha, không DB; trả 204 ngay để giữ Function không ngủ.
   if (isWarmPing(req.method, req.url)) return new Response(null, { status: HTTP.NO_CONTENT });
@@ -49,6 +51,7 @@ Deno.serve(async (req) => {
   // Luật: mã chống máy tự động sai hoặc thiếu thì dừng ngay: không kiểm mật khẩu, không đếm khoá tạm,
   // không ghi nhật ký (đường này ai cũng gọi được, không được làm đầy DB).
   const captcha = await verifyCaptcha(captchaToken, { secret: Deno.env.get('HMT_TURNSTILE_SECRET'), ip, fetcher: fetch });
+  t.mark('turnstile');
   if (captcha === 'SAI') {
     return fail(req, OUTCOME_STATUS.CAPTCHA, LOGIN_MESSAGES.CAPTCHA.code, LOGIN_MESSAGES.CAPTCHA.message);
   }
@@ -63,6 +66,7 @@ Deno.serve(async (req) => {
   let email = phone ? phoneFallbackEmail(phone) : toAuthEmail(login);
   if (phone) {
     const { data: parentCode, error: phoneError } = await db.rpc('login_parent_code_by_phone', { p_phone: phone });
+    t.mark('phone');
     if (phoneError) {
       console.error('login_parent_code_by_phone lỗi', phoneError.code);
       return fail(req, HTTP.SERVER_ERROR, 'HMT_LOI_HE_THONG', 'Hệ thống đang lỗi, thử lại sau.');
@@ -73,6 +77,7 @@ Deno.serve(async (req) => {
     db.rpc('login_record', { p_login_name: email, p_result: result, p_ip: ip ?? '', p_user_agent: userAgent });
 
   const { data: precheck, error: preError } = await db.rpc('login_precheck', { p_login_name: email });
+  t.mark('precheck');
   if (preError) {
     console.error('login_precheck lỗi', preError.code);
     return fail(req, HTTP.SERVER_ERROR, 'HMT_LOI_HE_THONG', 'Hệ thống đang lỗi, thử lại sau.');
@@ -96,6 +101,7 @@ Deno.serve(async (req) => {
       body: JSON.stringify({ email, password }),
     });
     session = (await authResponse.json().catch(() => ({}))) as Record<string, unknown>;
+    t.mark('auth');
     auth = {
       ok: authResponse.ok,
       status: authResponse.status,
@@ -104,9 +110,17 @@ Deno.serve(async (req) => {
   }
 
   const { outcome, record: reason } = decideLogin(String(precheck), auth);
-  if (reason) await record(reason);
+  if (reason) {
+    await record(reason);
+    t.mark('record');
+  }
   if (outcome === 'THANH_CONG') return json(req, HTTP.OK, { session });
   if (outcome === 'LOI') console.error('Supabase Auth trả lỗi', auth?.status, auth?.errorCode);
   const { code, message } = LOGIN_MESSAGES[outcome];
   return fail(req, OUTCOME_STATUS[outcome], code, message);
+}
+
+Deno.serve(async (req) => {
+  const timer = createStepTimer();
+  return withServerTiming(await handle(req, timer), timer);
 });
