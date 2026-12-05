@@ -55,7 +55,8 @@ export function BusinessTaskDialog({
   onOpenChange: (open: boolean) => void;
   busy: boolean;
   error: string | null;
-  onCreate: (reason: string, payload: unknown) => void;
+  /** send = true: tạo rồi gửi duyệt luôn; false: chỉ lưu ở bước Nháp. */
+  onCreate: (reason: string, payload: unknown, send: boolean) => void;
 }) {
   const options = useTaskOptions(ticketId, open && hasStudent);
   const refundReasons = useRefundReasons(open && type === 'HOAN_PHI');
@@ -93,10 +94,10 @@ export function BusinessTaskDialog({
     open && type === 'CHUYEN_PHI',
   );
 
-  const submit = () => {
+  const submit = (send: boolean) => {
     setShow(true);
     if (Object.keys(validateBusinessDraft(type, draft, hasStudent)).length > 0) return;
-    onCreate(draft.reason.trim(), buildBusinessPayload(type, draft, hold?.id ?? null));
+    onCreate(draft.reason.trim(), buildBusinessPayload(type, draft, hold?.id ?? null), send);
   };
 
   return (
@@ -111,11 +112,13 @@ export function BusinessTaskDialog({
       }}
       title={`Tạo phiếu ${TASK_TYPE_LABEL[type] ?? type}`}
       subtitle={ticketCode}
-      confirmLabel="Tạo phiếu"
+      confirmLabel="Tạo và gửi duyệt"
+      secondaryLabel="Lưu nháp"
+      onSecondary={() => submit(false)}
       canSubmit={!show || Object.keys(errors).length === 0}
       busy={busy || options.isLoading}
       error={error ?? (options.error ? 'Không tải được dữ liệu biểu mẫu. Thử lại sau.' : null)}
-      onSubmit={submit}
+      onSubmit={() => submit(true)}
     >
       {type === 'BAO_LUU' && (
         <OptionalSelect

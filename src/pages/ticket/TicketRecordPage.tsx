@@ -32,7 +32,7 @@ import {
 } from '../phieu/taskForm';
 import { BusinessTaskDialog } from '../phieu/BusinessTaskDialog';
 import { ScheduleTaskDialog } from '../phieu/ScheduleTaskDialog';
-import { createTicketTask, useTaskFields } from '../phieu/useTaskCreate';
+import { createTicketTask, submitTicketTask, useTaskFields } from '../phieu/useTaskCreate';
 import { TASK_STATUS_LABEL, TASK_TYPE_LABEL } from '../phieu/taskLabels';
 import { groupsOf, subgroupsOf } from './ticketCreate';
 import { statusBanner, statusDialogSpec } from './statusDialog';
@@ -369,7 +369,8 @@ export function TicketRecordPage() {
     setTaskOpen(true);
   };
 
-  const createBusinessTask = async (reason: string, payload: unknown) => {
+  // Tạo phiếu; send = true thì gửi duyệt luôn (phiếu vào Chờ duyệt), false thì giữ ở Nháp. Tạo được mà gửi lỗi: phiếu còn ở Nháp, mở phiếu để gửi lại.
+  const createAndMaybeSend = async (reason: string, payload: unknown, send: boolean) => {
     setBusy(true);
     setError(null);
     try {
@@ -380,7 +381,19 @@ export function TicketRecordPage() {
         payload,
       });
       setTaskOpen(false);
-      toast({ tone: 'success', title: 'Đã tạo phiếu ở bước Nháp.' });
+      if (!send) {
+        toast({ tone: 'success', title: 'Đã lưu phiếu ở bước Nháp.' });
+      } else {
+        try {
+          await submitTicketTask(supabase, created.id);
+          toast({ tone: 'success', title: 'Đã tạo phiếu và gửi duyệt.' });
+        } catch (cause) {
+          toast({
+            tone: 'danger',
+            title: `Đã tạo phiếu nhưng chưa gửi duyệt được: ${errorOf(cause).message} Mở phiếu để gửi lại.`,
+          });
+        }
+      }
       openFrom(`/crm/phieu-nghiep-vu/${created.id}`);
     } catch (cause) {
       setError(errorOf(cause).message);
@@ -389,27 +402,18 @@ export function TicketRecordPage() {
     }
   };
 
-  const submitTask = async () => {
+  const createBusinessTask = (reason: string, payload: unknown, send: boolean) =>
+    createAndMaybeSend(reason, payload, send);
+
+  const submitTask = async (send: boolean) => {
     setTaskShow(true);
     const found = validateTaskDraft(taskDraft, taskFields.data ?? [], ticket.student_name !== null);
     if (Object.keys(found).length > 0) return;
-    setBusy(true);
-    setError(null);
-    try {
-      const created = await createTicketTask(supabase, {
-        ticketId: ticket.id,
-        type: ticket.business_type ?? '',
-        reason: taskDraft.reason.trim(),
-        payload: buildTaskPayload(taskDraft, taskFields.data ?? []),
-      });
-      setTaskOpen(false);
-      toast({ tone: 'success', title: 'Đã tạo phiếu ở bước Nháp.' });
-      openFrom(`/crm/phieu-nghiep-vu/${created.id}`);
-    } catch (cause) {
-      setError(errorOf(cause).message);
-    } finally {
-      setBusy(false);
-    }
+    await createAndMaybeSend(
+      taskDraft.reason.trim(),
+      buildTaskPayload(taskDraft, taskFields.data ?? []),
+      send,
+    );
   };
 
   const openAssign = () => {
@@ -922,7 +926,7 @@ export function TicketRecordPage() {
           onOpenChange={setTaskOpen}
           busy={busy}
           error={error}
-          onCreate={(reason, payload) => void createBusinessTask(reason, payload)}
+          onCreate={(reason, payload, send) => void createBusinessTask(reason, payload, send)}
         />
       )}
       <FormDialog
@@ -930,7 +934,9 @@ export function TicketRecordPage() {
         onOpenChange={setTaskOpen}
         title="Tạo phiếu Cập nhật hồ sơ"
         subtitle={ticket.code}
-        confirmLabel="Tạo phiếu"
+        confirmLabel="Tạo và gửi duyệt"
+        secondaryLabel="Lưu nháp"
+        onSecondary={() => void submitTask(false)}
         canSubmit={
           !taskShow ||
           Object.keys(
@@ -939,7 +945,7 @@ export function TicketRecordPage() {
         }
         busy={busy}
         error={error}
-        onSubmit={() => void submitTask()}
+        onSubmit={() => void submitTask(true)}
       >
         <OptionalSelect
           label="Hồ sơ cần sửa"
@@ -1008,7 +1014,7 @@ export function TicketRecordPage() {
           onOpenChange={setTaskOpen}
           busy={busy}
           error={error}
-          onCreate={(reason, payload) => void createBusinessTask(reason, payload)}
+          onCreate={(reason, payload, send) => void createBusinessTask(reason, payload, send)}
         />
       )}
       <FormDialog

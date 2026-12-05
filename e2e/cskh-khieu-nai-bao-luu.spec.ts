@@ -71,7 +71,7 @@ async function runTask(
   await pickOption(page, dialog.getByRole('combobox', { name: /Lý do \(danh mục\)/ }), /thi|bận/i);
   if (months !== null) await dialog.getByLabel(/Số tháng/).fill(months);
   await dialog.getByLabel('Lý do', { exact: true }).fill(`Lý do E2E ${mode}`);
-  await dialog.getByRole('button', { name: 'Tạo phiếu', exact: true }).click();
+  await dialog.getByRole('button', { name: 'Lưu nháp', exact: true }).click();
   await expect(page).toHaveURL(/\/crm\/phieu-nghiep-vu\/[0-9a-f-]{36}$/);
   await page.getByRole('button', { name: 'Gửi duyệt' }).click();
   await showAllTimeline(page);
