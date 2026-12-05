@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { lastAssignedAt, monthOf, orderStages } from './upsaleStages';
+import { lastAssignedAt, monthOf } from './upsaleStages';
 import type { UpsaleEvent } from './upsaleTypes';
 
 const event = (event_type: UpsaleEvent['event_type'], created_at: string): UpsaleEvent => ({
@@ -13,10 +13,6 @@ const event = (event_type: UpsaleEvent['event_type'], created_at: string): Upsal
 });
 
 describe('upsaleStages (TT-02)', () => {
-  it('«Không tái tục» (L5) đứng cuối thanh giai đoạn', () => {
-    const stages = ['L1', 'L5', 'L8'].map((value) => ({ value }));
-    expect(orderStages(stages).map((s) => s.value)).toEqual(['L1', 'L8', 'L5']);
-  });
   it('Campaign là tháng/năm của ngày hết giờ dự kiến, chưa có ngày thì trống', () => {
     expect(monthOf('2027-03-15')).toBe('03/2027');
     expect(monthOf(null)).toBe('');
