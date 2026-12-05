@@ -87,7 +87,7 @@ select is(pg_temp.err($$select app.approve_ticket_task(pg_temp.kid())$$), 'HMT_K
 select pg_temp.claims(pg_temp.uid('qlcs5'), 'aal1');
 select app.approve_ticket_task(pg_temp.kid(), ' Đồng ý ');
 select is((select status_code from app.ticket_task where id = pg_temp.kid()), 'DA_DUYET', 'Quản lý cơ sở duyệt (một cấp): Đã duyệt');
--- D-1205-10 (migration 797): duyệt đủ cấp thì báo người tạo phiếu; Thực hiện xong thì tự hết nhắc.
+-- D-1205-10 (migration 801): duyệt đủ cấp thì báo người tạo phiếu; Thực hiện xong thì tự hết nhắc.
 select pg_temp.sudo($$create function pg_temp.ntf(p_unread boolean) returns integer language sql stable security definer as
   'select count(*)::int from app.notification n where n.kind = ''PHIEU_DA_DUYET'' and n.entity_id = pg_temp.kid() and n.user_id = pg_temp.uid(''cskh5'') and (not p_unread or n.read_at is null)'$$);
 select pg_temp.sudo($$grant execute on function pg_temp.ntf(boolean) to public$$);

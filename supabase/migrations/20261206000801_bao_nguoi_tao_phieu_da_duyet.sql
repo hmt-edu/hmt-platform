@@ -1,4 +1,4 @@
--- Migration 797 (D-1205-10, RS-1205-04 mục 2): khi phiếu nghiệp vụ (app.ticket_task) được duyệt đủ cấp (Đã duyệt), báo người tạo phiếu qua chuông.
+-- Migration 801 (D-1205-10, RS-1205-04 mục 2): khi phiếu nghiệp vụ (app.ticket_task) được duyệt đủ cấp (Đã duyệt), báo người tạo phiếu qua chuông.
 -- Vì sao: phiếu Đã duyệt không ai biết để Thực hiện nên tồn vô thời hạn.
 -- Cách làm: trigger sau khi sửa app.ticket_task, độc lập với mọi hàm duyệt (không viết lại hàm duyệt tiền). Không đổi bảng.
 --  * Chuyển sang DA_DUYET: thêm một thông báo cho người tạo (created_by), kind PHIEU_DA_DUYET, entity_id = id phiếu (không gắn entity_type, chuông chưa có màn phiếu).
