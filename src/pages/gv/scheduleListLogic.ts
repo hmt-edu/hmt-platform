@@ -16,11 +16,15 @@ export const SCOPE_QUICK_KEY = 'scope';
 
 /**
  * Hai Favorite mặc định của Lịch dạy (anh Trường duyệt 04/12): có sẵn cho mọi giáo viên, không cần lưu vào máy chủ.
- * «Quá hạn» = việc còn nợ có nhãn Quá hạn của máy chủ; góc nhìn nằm trong `quick` như bộ lọc đã lưu (GV-203).
+ * «Quá hạn» = việc còn nợ có nhãn Quá hạn của máy chủ; «Sắp quá hạn» = việc còn nợ có hạn hoàn tất còn dưới 24 giờ (anh Trường 05/12,
+ * thay «Việc còn nợ»); góc nhìn nằm trong `quick` như bộ lọc đã lưu (GV-203).
  */
 export const DEFAULT_FAVORITES: { name: string; filters: Partial<ListState> }[] = [
   { name: 'Quá hạn', filters: { quick: { [SCOPE_QUICK_KEY]: ['no'], label: ['QUA_HAN'] } } },
-  { name: 'Việc còn nợ', filters: { quick: { [SCOPE_QUICK_KEY]: ['no'] } } },
+  {
+    name: 'Sắp quá hạn',
+    filters: { quick: { [SCOPE_QUICK_KEY]: ['no'], deadline: ['DUOI_24H'] } },
+  },
 ];
 
 /** Trạng thái danh sách buổi ban đầu, mở sẵn một góc nhìn. */

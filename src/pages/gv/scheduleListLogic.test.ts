@@ -182,13 +182,14 @@ describe('«Lưu góc nhìn»: góc nhìn nằm trong state.quick (bộ lọc y�
 });
 
 describe('Favorite mặc định của Lịch dạy (anh Trường duyệt 04/12)', () => {
-  it('có đúng hai: «Quá hạn» và «Việc còn nợ», cùng góc nhìn «Việc còn nợ»', () => {
-    expect(DEFAULT_FAVORITES.map((f) => f.name)).toEqual(['Quá hạn', 'Việc còn nợ']);
+  it('có đúng hai: «Quá hạn» và «Sắp quá hạn» (hạn hoàn tất còn dưới 24 giờ), cùng góc nhìn «Việc còn nợ»', () => {
+    expect(DEFAULT_FAVORITES.map((f) => f.name)).toEqual(['Quá hạn', 'Sắp quá hạn']);
     for (const f of DEFAULT_FAVORITES)
       expect(scopeOfState({ ...initialScheduleState('tuan'), quick: f.filters.quick ?? {} })).toBe(
         'no',
       );
     expect(DEFAULT_FAVORITES[0]?.filters.quick?.label).toEqual(['QUA_HAN']);
+    expect(DEFAULT_FAVORITES[1]?.filters.quick?.deadline).toEqual(['DUOI_24H']);
   });
 });
 
