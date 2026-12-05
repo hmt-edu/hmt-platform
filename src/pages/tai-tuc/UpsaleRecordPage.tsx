@@ -24,7 +24,7 @@ import { AssignUpsaleDialog } from './AssignUpsaleDialog';
 import { ChangeUpsaleStageDialog } from './ChangeUpsaleStageDialog';
 import { CreateUpsaleOrderDialog } from './CreateUpsaleOrderDialog';
 import { upsaleEventEntries } from './upsaleEventEntries';
-import { lastAssignedAt, monthOf, orderStages } from './upsaleStages';
+import { lastAssignedAt, monthOf } from './upsaleStages';
 import type { UpsaleRecord } from './upsaleTypes';
 import {
   changeUpsaleStage,
@@ -105,7 +105,7 @@ function UpsaleView({ record }: { record: UpsaleRecord }) {
 
   const stageName = (code: string) => codeAndName(code, catalogs.name('UPSALE_STAGE', code));
   const substageName = (code: string) => codeAndName(code, catalogs.name('UPSALE_SUBSTAGE', code));
-  const steps: StageStep[] = orderStages(catalogs.options('UPSALE_STAGE')).map((o) => ({
+  const steps: StageStep[] = catalogs.options('UPSALE_STAGE').map((o) => ({
     code: o.value,
     label: o.label,
   }));
