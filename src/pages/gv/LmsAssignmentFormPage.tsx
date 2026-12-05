@@ -156,7 +156,10 @@ function LmsForm({
   const toast = useToast();
   const queryClient = useQueryClient();
   const editing = assignmentId !== undefined;
-  const due = existing ? vnParts(existing.due_at) : { date: '', time: '' };
+  // Bản nháp (mig 799): sửa như lúc tạo (đổi được người nhận), có Lưu nháp và Giao; bài đang giao chỉ có Lưu.
+  const isDraft = existing?.status === 'NHAP';
+  const fullEdit = !editing || isDraft;
+  const due = existing?.due_at ? vnParts(existing.due_at) : { date: '', time: '' };
   // Chế độ giao: chỉ buổi người này giao được (mới nhất trước). Sửa bài: buổi giao cố định theo bài.
   const sessions = editing ? giveableSessions(klass.sessions) : giveable;
   // Buổi giao mặc định: buổi trong địa chỉ ?buoi=, không thì buổi gần nhất đã diễn ra hoặc đang diễn ra, không có thì buổi sớm nhất sắp tới.
@@ -166,7 +169,7 @@ function LmsForm({
     sessions.find((s) => s.id === wantedSession) ?? past[0] ?? sessions[sessions.length - 1];
   const [sessionId, setSessionId] = useState(existing?.session_id ?? defaultSession?.id ?? '');
   const [audience, setAudience] = useState<'CA_LOP' | 'CHON_EM'>(existing?.audience ?? 'CA_LOP');
-  const [studentIds, setStudentIds] = useState<string[]>([]);
+  const [studentIds, setStudentIds] = useState<string[]>(existing?.draft_student_ids ?? []);
   const [title, setTitle] = useState(existing?.title ?? '');
   const [description, setDescription] = useState(existing?.description ?? '');
   const [date, setDate] = useState(due.date);
@@ -195,14 +198,14 @@ function LmsForm({
   const students = klass.students;
   const hasSubmissions = (existing?.submitted ?? 0) > 0;
   const locked = editing && existing?.status === 'DA_GO';
-  const recipients = editing
+  const recipients = !fullEdit
     ? (existing?.targets ?? 0)
     : audience === 'CA_LOP'
       ? students.length
       : studentIds.length;
 
   const save = useMutation({
-    mutationFn: async () => {
+    mutationFn: async (mode: 'draft' | 'publish') => {
       const values = {
         title,
         description,
@@ -214,7 +217,7 @@ function LmsForm({
       };
       if (!editing)
         return rpc<{ id: string }>(supabase, 'lms_create_assignment', {
-          p_data: createPayload(sessionId, values, allowResubmit, allowLate),
+          p_data: createPayload(sessionId, values, allowResubmit, allowLate, mode === 'draft'),
         });
       const data: Record<string, unknown> = {
         allow_resubmit: allowResubmit,
@@ -226,11 +229,23 @@ function LmsForm({
       }
       const iso = date !== '' && time !== '' ? `${date}T${time}:00+07:00` : undefined;
       if (iso) data.due_at = iso;
-      return rpc<{ id: string }>(supabase, 'lms_update_assignment', {
-        p_id: assignmentId,
-        p_data: data,
-        p_version: existing?.version,
-      });
+      if (isDraft) {
+        // Bản nháp: ô hạn để trống thì xoá hạn; đổi được người nhận.
+        if (!iso) data.due_at = null;
+        data.audience = audience;
+        if (audience === 'CHON_EM') data.student_ids = studentIds;
+      }
+      const updated = await rpc<{ id: string; version: number }>(
+        supabase,
+        'lms_update_assignment',
+        { p_id: assignmentId, p_data: data, p_version: existing?.version },
+      );
+      if (isDraft && mode === 'publish')
+        return rpc<{ id: string }>(supabase, 'lms_publish_assignment', {
+          p_id: assignmentId,
+          p_version: updated.version,
+        });
+      return updated;
     },
   });
   const withdraw = useMutation({
@@ -248,9 +263,9 @@ function LmsForm({
     </Link>
   );
   const classTitle = `${klass.class.subject_name ?? ''} · ${klass.class.code}`.replace(/^ · /, '');
-  const heading = editing ? 'Sửa bài đã giao' : 'Giao bài trên LMS';
+  const heading = isDraft ? 'Sửa bản nháp' : editing ? 'Sửa bài đã giao' : 'Giao bài trên LMS';
 
-  function validate(): boolean {
+  function validate(draft = false): boolean {
     const found = validateLmsForm(
       {
         title,
@@ -262,6 +277,7 @@ function LmsForm({
         hasDefaultDue: editing || next !== null,
       },
       new Date(),
+      draft,
     );
     // Sửa bài đã có em nộp: tiêu đề, mô tả đã khoá nên không báo lỗi các ô đó.
     if (hasSubmissions) {
@@ -273,9 +289,9 @@ function LmsForm({
     return Object.keys(found).length === 0;
   }
 
-  async function onSubmit() {
+  async function onSubmit(mode: 'draft' | 'publish' = 'publish') {
     try {
-      const saved = await save.mutateAsync();
+      const saved = await save.mutateAsync(mode);
       setDirty(false);
       setConfirm(null);
       void queryClient.invalidateQueries({ queryKey: ['gv-lms-list', classId] });
@@ -304,7 +320,15 @@ function LmsForm({
         return;
       }
       setLeaveTo(listPath);
-      toast({ tone: 'success', title: editing ? 'Đã lưu bài giao' : 'Đã giao bài' });
+      toast({
+        tone: 'success',
+        title:
+          mode === 'draft'
+            ? 'Đã lưu nháp'
+            : editing && !isDraft
+              ? 'Đã lưu bài giao'
+              : 'Đã giao bài',
+      });
     } catch (e) {
       setConfirm(null);
       setError(errorOf(e).message);
@@ -394,7 +418,7 @@ function LmsForm({
                   type="radio"
                   name="audience"
                   checked={audience === value}
-                  disabled={editing}
+                  disabled={!fullEdit}
                   onChange={() => mark(setAudience)(value)}
                   className="accent-[var(--action-primary-bg)]"
                 />
@@ -403,7 +427,7 @@ function LmsForm({
             ))}
           </div>
           <p className="text-caption text-fg-muted">{recipients} em sẽ nhận bài.</p>
-          {!editing && audience === 'CHON_EM' && (
+          {fullEdit && audience === 'CHON_EM' && (
             <ul className="mt-1 flex flex-col" aria-label="Chọn em nhận bài">
               {students.map((s) => (
                 <li key={s.student_id}>
@@ -537,10 +561,18 @@ function LmsForm({
           variant="primary"
           disabled={locked}
           loading={save.isPending}
-          onClick={() => validate() && (editing ? void onSubmit() : setConfirm('giao'))}
+          onClick={() => validate() && (editing && !isDraft ? void onSubmit() : setConfirm('giao'))}
         >
-          {editing ? 'Lưu' : 'Giao bài'}
+          {editing && !isDraft ? 'Lưu' : 'Giao bài'}
         </Button>
+        {fullEdit && (
+          <Button
+            disabled={locked || save.isPending}
+            onClick={() => validate(true) && void onSubmit('draft')}
+          >
+            Lưu nháp
+          </Button>
+        )}
         <Button variant="text" onClick={() => void navigate(listPath)}>
           Huỷ
         </Button>
