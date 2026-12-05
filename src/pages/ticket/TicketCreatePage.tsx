@@ -99,182 +99,185 @@ export function TicketCreatePage() {
       aside={null}
     >
       {failure && <Alert tone="danger">{failure}</Alert>}
-      <div className="grid grid-cols-1 gap-x-10 gap-y-6 lg:grid-cols-2">
-        <DetailSection title="Thông tin ticket">
-          <DetailField
-            label="Mã"
-            mode="create"
-            value=""
-            editor={<span className="text-fg-muted">Cấp tự động, không sửa được.</span>}
-          />
-          <DetailField
-            label="Loại"
-            hint="Đổi loại khi tiếp nhận được, có ghi nhật ký."
-            required
-            mode="create"
-            value=""
-            editor={
-              <OptionalSelect
-                label="Loại"
-                value={draft.type}
-                onChange={(v) =>
-                  setDraft((d) => ({
-                    ...d,
-                    type: v === 'KN' ? 'KN' : 'DN',
-                    groupCode: '',
-                    categoryCode: '',
-                  }))
-                }
-                options={[
-                  { value: 'DN', label: 'Đề nghị' },
-                  { value: 'KN', label: 'Khiếu nại' },
-                ]}
-                placeholder="Chọn loại"
-              />
-            }
-          />
-          <DetailField
-            label="Tiêu đề"
-            required
-            mode="create"
-            value=""
-            error={errors.title}
-            editor={
-              <input
-                aria-label="Tiêu đề"
-                value={draft.title}
-                onChange={(e) => set('title', e.target.value)}
-                className={INPUT_CLASS}
-              />
-            }
-          />
-          <DetailField
-            label="Kênh"
-            required
-            mode="create"
-            value=""
-            error={errors.channel}
-            editor={
-              <OptionalSelect
-                label="Kênh"
-                value={draft.channel}
-                onChange={(v) => set('channel', v)}
-                // Kênh hệ thống (vd «Phụ huynh không đồng ý») chỉ do hệ thống ghi: không cho chọn tay (cột applies_to không có TICKET_TAY).
-                options={catalogs.optionsFor('TICKET_CHANNEL', 'TICKET_TAY')}
-                placeholder="Chọn kênh"
-              />
-            }
-          />
-          <DetailField
-            label="Người gửi"
-            hint="Nhân viên tạo hộ vẫn ghi người gửi thật."
-            required
-            mode="create"
-            value=""
-            error={errors.parentId}
-            editor={
-              <Combobox
-                label="Phụ huynh"
-                options={parentOptions}
-                value={draft.parentId ? [draft.parentId] : []}
-                onChange={(v) => set('parentId', v[0] ?? '')}
-                onSearch={setParentQuery}
-                loading={parents.isFetching}
-                placeholder="Tìm phụ huynh theo tên, số điện thoại, mã"
-              />
-            }
-          />
-          <DetailField
-            label="Nhóm"
-            required
-            mode="create"
-            value=""
-            editor={
-              <OptionalSelect
-                label="Nhóm"
-                value={draft.groupCode}
-                onChange={(v) => setDraft((d) => ({ ...d, groupCode: v, categoryCode: '' }))}
-                options={groupsOf(all, draft.type).map((c) => ({ value: c.code, label: c.name }))}
-                placeholder="Chọn nhóm"
-              />
-            }
-          />
-          <DetailField
-            label="Nhóm con"
-            required
-            mode="create"
-            value=""
-            error={errors.categoryCode}
-            editor={
-              <OptionalSelect
-                label="Nhóm con"
-                value={draft.categoryCode}
-                onChange={(v) => set('categoryCode', v)}
-                options={subgroupsOf(all, draft.groupCode).map((c) => ({
-                  value: c.code,
-                  label: c.name,
-                }))}
-                placeholder="Chọn nhóm con"
-                disabled={draft.groupCode === ''}
-              />
-            }
-          />
-          <DetailField
-            label="Mô tả"
-            required
-            mode="create"
-            value=""
-            error={errors.description}
-            editor={
-              <textarea
-                aria-label="Mô tả"
-                rows={4}
-                value={draft.description}
-                onChange={(e) => set('description', e.target.value)}
-                className={TEXTAREA_CLASS}
-              />
-            }
-          />
-        </DetailSection>
-        <DetailSection title="Liên kết và mức độ">
-          <DetailField
-            label="Học sinh"
-            required={category?.requires_student === true}
-            mode="create"
-            value=""
-            error={errors.studentId}
-            editor={
-              <Combobox
-                label="Học sinh"
-                options={studentOptions}
-                value={draft.studentId ? [draft.studentId] : []}
-                onChange={(v) => set('studentId', v[0] ?? '')}
-                onSearch={setStudentQuery}
-                loading={students.isFetching}
-                placeholder="Tìm học sinh theo tên, mã"
-              />
-            }
-          />
-          <DetailField
-            label="Mức độ"
-            hint={
-              category?.default_priority
-                ? `mặc định ${catalogs.name('TICKET_PRIORITY', category.default_priority) ?? ''}`
-                : undefined
-            }
-            mode="create"
-            value=""
-            editor={
-              <OptionalSelect
-                label="Mức độ"
-                value={draft.priority}
-                onChange={(v) => set('priority', v)}
-                options={catalogs.options('TICKET_PRIORITY')}
-                placeholder="Theo nhóm con"
-              />
-            }
-          />
-        </DetailSection>
+      {/* Hai cột chỉ khi thân bản ghi đủ rộng (theo khung chứa, không theo màn): có cột phải 380 px thì ở 1294 px thân chỉ ~600 px, một cột. */}
+      <div className="@container">
+        <div className="grid grid-cols-1 gap-x-10 gap-y-6 @3xl:grid-cols-2">
+          <DetailSection title="Thông tin ticket">
+            <DetailField
+              label="Mã"
+              mode="create"
+              value=""
+              editor={<span className="text-fg-muted">Cấp tự động, không sửa được.</span>}
+            />
+            <DetailField
+              label="Loại"
+              hint="Đổi loại khi tiếp nhận được, có ghi nhật ký."
+              required
+              mode="create"
+              value=""
+              editor={
+                <OptionalSelect
+                  label="Loại"
+                  value={draft.type}
+                  onChange={(v) =>
+                    setDraft((d) => ({
+                      ...d,
+                      type: v === 'KN' ? 'KN' : 'DN',
+                      groupCode: '',
+                      categoryCode: '',
+                    }))
+                  }
+                  options={[
+                    { value: 'DN', label: 'Đề nghị' },
+                    { value: 'KN', label: 'Khiếu nại' },
+                  ]}
+                  placeholder="Chọn loại"
+                />
+              }
+            />
+            <DetailField
+              label="Tiêu đề"
+              required
+              mode="create"
+              value=""
+              error={errors.title}
+              editor={
+                <input
+                  aria-label="Tiêu đề"
+                  value={draft.title}
+                  onChange={(e) => set('title', e.target.value)}
+                  className={INPUT_CLASS}
+                />
+              }
+            />
+            <DetailField
+              label="Kênh"
+              required
+              mode="create"
+              value=""
+              error={errors.channel}
+              editor={
+                <OptionalSelect
+                  label="Kênh"
+                  value={draft.channel}
+                  onChange={(v) => set('channel', v)}
+                  // Kênh hệ thống (vd «Phụ huynh không đồng ý») chỉ do hệ thống ghi: không cho chọn tay (cột applies_to không có TICKET_TAY).
+                  options={catalogs.optionsFor('TICKET_CHANNEL', 'TICKET_TAY')}
+                  placeholder="Chọn kênh"
+                />
+              }
+            />
+            <DetailField
+              label="Người gửi"
+              hint="Nhân viên tạo hộ vẫn ghi người gửi thật."
+              required
+              mode="create"
+              value=""
+              error={errors.parentId}
+              editor={
+                <Combobox
+                  label="Phụ huynh"
+                  options={parentOptions}
+                  value={draft.parentId ? [draft.parentId] : []}
+                  onChange={(v) => set('parentId', v[0] ?? '')}
+                  onSearch={setParentQuery}
+                  loading={parents.isFetching}
+                  placeholder="Tìm phụ huynh theo tên, số điện thoại, mã"
+                />
+              }
+            />
+            <DetailField
+              label="Nhóm"
+              required
+              mode="create"
+              value=""
+              editor={
+                <OptionalSelect
+                  label="Nhóm"
+                  value={draft.groupCode}
+                  onChange={(v) => setDraft((d) => ({ ...d, groupCode: v, categoryCode: '' }))}
+                  options={groupsOf(all, draft.type).map((c) => ({ value: c.code, label: c.name }))}
+                  placeholder="Chọn nhóm"
+                />
+              }
+            />
+            <DetailField
+              label="Nhóm con"
+              required
+              mode="create"
+              value=""
+              error={errors.categoryCode}
+              editor={
+                <OptionalSelect
+                  label="Nhóm con"
+                  value={draft.categoryCode}
+                  onChange={(v) => set('categoryCode', v)}
+                  options={subgroupsOf(all, draft.groupCode).map((c) => ({
+                    value: c.code,
+                    label: c.name,
+                  }))}
+                  placeholder="Chọn nhóm con"
+                  disabled={draft.groupCode === ''}
+                />
+              }
+            />
+            <DetailField
+              label="Mô tả"
+              required
+              mode="create"
+              value=""
+              error={errors.description}
+              editor={
+                <textarea
+                  aria-label="Mô tả"
+                  rows={4}
+                  value={draft.description}
+                  onChange={(e) => set('description', e.target.value)}
+                  className={TEXTAREA_CLASS}
+                />
+              }
+            />
+          </DetailSection>
+          <DetailSection title="Liên kết và mức độ">
+            <DetailField
+              label="Học sinh"
+              required={category?.requires_student === true}
+              mode="create"
+              value=""
+              error={errors.studentId}
+              editor={
+                <Combobox
+                  label="Học sinh"
+                  options={studentOptions}
+                  value={draft.studentId ? [draft.studentId] : []}
+                  onChange={(v) => set('studentId', v[0] ?? '')}
+                  onSearch={setStudentQuery}
+                  loading={students.isFetching}
+                  placeholder="Tìm học sinh theo tên, mã"
+                />
+              }
+            />
+            <DetailField
+              label="Mức độ"
+              hint={
+                category?.default_priority
+                  ? `mặc định ${catalogs.name('TICKET_PRIORITY', category.default_priority) ?? ''}`
+                  : undefined
+              }
+              mode="create"
+              value=""
+              editor={
+                <OptionalSelect
+                  label="Mức độ"
+                  value={draft.priority}
+                  onChange={(v) => set('priority', v)}
+                  options={catalogs.options('TICKET_PRIORITY')}
+                  placeholder="Theo nhóm con"
+                />
+              }
+            />
+          </DetailSection>
+        </div>
       </div>
     </RecordDetail>
   );
