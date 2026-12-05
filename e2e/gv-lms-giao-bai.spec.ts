@@ -126,3 +126,25 @@ test('GV-17: chọn từng em mà chưa chọn em nào thì báo lỗi (Q11)', a
   await expect(page.getByText('Chọn ít nhất một em đang học để giao bài.')).toBeVisible();
   await expect(page.getByText('0 em sẽ nhận bài.')).toBeVisible();
 });
+
+test('GV-17: Lưu nháp chỉ cần tiêu đề, bản nháp hiện nhãn Nháp, mở lại bổ sung rồi Giao', async ({
+  page,
+}) => {
+  await loginStaff(page, 'gv.cs5');
+  await expect(page).toHaveURL(/\/gv$/);
+  await page.goto(`/gv/lop/${classId}/bai-giao/moi`);
+  await page.getByLabel('Tiêu đề bài').fill('Bản nháp E2E');
+  await page.getByRole('button', { name: 'Lưu nháp' }).click();
+  await expect(page).toHaveURL(new RegExp(`/gv/lop/${classId}/bai-giao$`));
+  const item = page.getByRole('link', { name: /Bản nháp E2E/ });
+  await expect(item.getByText('Nháp', { exact: true })).toBeVisible();
+  await item.click();
+  await expect(page.getByRole('heading', { level: 1, name: 'Sửa bản nháp' })).toBeVisible();
+  await page.getByLabel('Mô tả, đề bài').fill('Làm bài 1 đến 3');
+  await page.getByLabel('Hạn nộp: ngày').fill(ahead(3));
+  await page.getByLabel('Giờ', { exact: true }).fill('18:00');
+  await page.getByRole('button', { name: 'Giao bài', exact: true }).click();
+  await page.getByRole('alertdialog').getByRole('button', { name: 'Giao bài' }).click();
+  await expect(page).toHaveURL(new RegExp(`/gv/lop/${classId}/bai-giao$`));
+  await expect(page.getByRole('link', { name: /Bản nháp E2E/ }).getByText('Đang mở')).toBeVisible();
+});
