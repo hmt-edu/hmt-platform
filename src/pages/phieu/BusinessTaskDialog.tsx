@@ -25,6 +25,7 @@ import {
   type BusinessDraft,
 } from './businessTaskForm';
 import { TASK_TYPE_LABEL } from './taskLabels';
+import { TaskRouteNote } from './TaskRouteNote';
 import {
   useDestBranches,
   useFeeTransferOrders,
@@ -190,7 +191,7 @@ export function BusinessTaskDialog({
           <p className="text-caption text-fg-muted">
             Hoàn toàn bộ: hoàn theo giá gốc, trừ giờ đã học và phí xử lý; giờ tặng không hoàn. Hoàn
             một phần: số giờ hoàn × giá sau ưu đãi, trừ phí xử lý. Số tiền do máy chủ tính và chụp
-            lại lúc thực hiện. Cần quản lý cơ sở rồi kế toán duyệt; hoàn xong sinh phiếu chi.
+            lại lúc thực hiện. Hoàn xong sinh phiếu chi.
           </p>
         </>
       ) : type === 'CHUYEN_PHI' ? (
@@ -265,8 +266,7 @@ export function BusinessTaskDialog({
           <p className="text-caption text-fg-muted">
             Chuyển phí: ghi danh cũ dừng; giờ mua còn lại × giá sau ưu đãi giữ thành số dư khách
             hàng, không trừ phí, không tự hoàn tiền; giờ tặng còn lại bị huỷ. Bảng trên chỉ tham
-            khảo, số dư chưa trừ vào đơn nhận; tính lại khi thực hiện phiếu. Cần quản lý cơ sở rồi
-            kế toán duyệt.
+            khảo, số dư chưa trừ vào đơn nhận; tính lại khi thực hiện phiếu.
           </p>
         </>
       ) : type === 'DUNG_HOC' ? (
@@ -293,7 +293,7 @@ export function BusinessTaskDialog({
           <p className="text-caption text-fg-muted">
             Dừng học đóng ghi danh; giờ tặng còn lại bị huỷ. Hoàn tiền: hoàn phí toàn bộ theo giá
             gốc, trừ phí xử lý. Giữ số dư: giờ mua còn lại × giá sau ưu đãi, không trừ phí. Ngày
-            dừng chỉ ghi nhận, không đổi cách tính giờ. Cần quản lý cơ sở rồi kế toán duyệt.
+            dừng chỉ ghi nhận, không đổi cách tính giờ.
           </p>
         </>
       ) : type === 'BAO_LUU' && draft.holdMode === 'TIEP_TUC' ? (
@@ -339,8 +339,8 @@ export function BusinessTaskDialog({
                 <p className="text-caption text-on-danger-subtle">{errors.destBranchId}</p>
               )}
               <p className="text-caption text-fg-muted">
-                Chuyển cơ sở giữ nguyên số giờ. Quản lý cơ sở hiện tại duyệt trước, rồi quản lý cơ
-                sở mới duyệt và chọn lớp mới, buổi bắt đầu ở bước của họ.
+                Chuyển cơ sở giữ nguyên số giờ. Quản lý cơ sở mới chọn lớp mới và buổi bắt đầu ở
+                bước duyệt của họ.
               </p>
             </>
           ) : (
@@ -382,6 +382,13 @@ export function BusinessTaskDialog({
         value={draft.reason}
         error={errors.reason ?? null}
         onChange={(e) => set({ reason: e.target.value })}
+      />
+      <TaskRouteNote
+        ticketId={ticketId}
+        destBranchId={
+          type === 'CHUYEN_LOP' && draft.kindCode === TRANSFER_BRANCH_KIND ? draft.destBranchId : ''
+        }
+        open={open}
       />
       <p className="text-caption text-fg-muted">
         Phiếu tạo ở bước Nháp; trình duyệt ở màn Phiếu nghiệp vụ.

@@ -32,6 +32,7 @@ import {
 } from '../phieu/taskForm';
 import { BusinessTaskDialog } from '../phieu/BusinessTaskDialog';
 import { ScheduleTaskDialog } from '../phieu/ScheduleTaskDialog';
+import { TaskRouteNote } from '../phieu/TaskRouteNote';
 import { createTicketTask, useTaskFields } from '../phieu/useTaskCreate';
 import { TASK_STATUS_LABEL, TASK_TYPE_LABEL } from '../phieu/taskLabels';
 import { groupsOf, subgroupsOf } from './ticketCreate';
@@ -994,6 +995,10 @@ export function TicketRecordPage() {
               : null
           }
           onChange={(e) => setTaskDraft((d) => ({ ...d, reason: e.target.value }))}
+        />
+        <TaskRouteNote
+          ticketId={ticket.id}
+          open={taskOpen && ticket.business_type === 'CAP_NHAT_HO_SO'}
         />
         <p className="text-caption text-fg-muted">
           Ô để trống là giữ nguyên. Phiếu tạo ở bước Nháp; trình duyệt ở màn Phiếu nghiệp vụ.
