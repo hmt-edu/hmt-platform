@@ -1,5 +1,5 @@
 // HT-01 Trang chủ học sinh (khung HT01_ds, _tai, _trong, _loi): buổi học hôm nay và sắp tới, bài cần làm.
-// Ghép từ hai hàm đọc có sẵn (app.portal_schedule, app.portal_assignments), không migration. Khối chuỗi/sao (R-LMS-05) thêm cùng HT-08.
+// Ghép từ các hàm đọc có sẵn (app.portal_schedule, app.portal_assignments, app.portal_results cho khối «Tiến độ»), không migration. Khối chuỗi/sao (R-LMS-05) thêm cùng HT-08.
 import { Link } from 'react-router';
 import { errorOf } from '../../lib/db';
 import { formatDateTime } from '../../lib/datetime';
@@ -15,6 +15,7 @@ import {
   usePortalAssignments,
   usePortalSchedule,
 } from './portalData';
+import { overallProgress, usePortalResults } from './portalResults';
 
 const UPCOMING_DAYS = 7; // allow-number: khoảng «sắp tới» hiển thị trên trang chủ (không phải số nghiệp vụ)
 const SHOWN_ASSIGNMENTS = 3; // allow-number: số bài cần làm hiện ở trang chủ, còn lại xem ở Bài tập (hiển thị)
@@ -25,6 +26,8 @@ export function StudentHomePage() {
   const student = children.data?.[0];
   const schedule = usePortalSchedule(student?.id, todayKey, addDays(todayKey, UPCOMING_DAYS));
   const todo = usePortalAssignments(student?.id, 'CAN_LAM', 0);
+  // Khối «Tiến độ» là phần phụ: lỗi tải thì ẩn khối, không chặn cả trang.
+  const results = usePortalResults(student?.id);
 
   if (children.isPending || (student !== undefined && (schedule.isPending || todo.isPending)))
     return <Spinner label="Đang tải…" />;
@@ -62,6 +65,8 @@ export function StudentHomePage() {
   const next = sessions.filter((s) => s.session_date > todayKey).slice(0, SHOWN_ASSIGNMENTS);
   const assignments = todo.data?.rows.slice(0, SHOWN_ASSIGNMENTS) ?? [];
   const nothing = today.length === 0 && next.length === 0 && assignments.length === 0;
+
+  const progress = results.data ? overallProgress(results.data.classes) : null;
 
   return (
     <div className="flex flex-col gap-5">
@@ -108,6 +113,29 @@ export function StudentHomePage() {
           </ul>
           <Link to="/hoc/bai-tap" className="font-medium text-link hover:underline">
             Xem tất cả bài tập
+          </Link>
+        </section>
+      )}
+      {progress !== null && (progress.sessionsAttended > 0 || progress.homeworkTotal > 0) && (
+        <section aria-label="Tiến độ" className="flex flex-col gap-2">
+          <h2 className="text-caption font-semibold text-fg-label">TIẾN ĐỘ</h2>
+          <dl className="grid grid-cols-2 gap-2">
+            <div className="rounded-lg border border-border bg-surface p-3">
+              <dt className="text-caption text-fg-muted">Buổi đã học</dt>
+              <dd className="tabular text-h2 font-semibold">{progress.sessionsAttended}</dd>
+            </div>
+            {progress.homeworkRate !== null && (
+              <div className="rounded-lg border border-border bg-surface p-3">
+                <dt className="text-caption text-fg-muted">Bài tập nộp đúng hạn</dt>
+                <dd className="tabular text-h2 font-semibold">{progress.homeworkRate}%</dd>
+                <dd className="text-caption text-fg-muted">
+                  {progress.homeworkDone}/{progress.homeworkTotal} bài
+                </dd>
+              </div>
+            )}
+          </dl>
+          <Link to="/hoc/ket-qua" className="font-medium text-link hover:underline">
+            Xem kết quả học tập
           </Link>
         </section>
       )}
