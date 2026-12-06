@@ -9,6 +9,8 @@ import { Tag } from '../../ui/Data';
 import { Spinner, StateView } from '../../ui/Feedback';
 import { ProgressBar } from '../../ui/Lms';
 import { QueryErrorView } from '../../ui/QueryErrorView';
+import { useMedia } from '../../ui/useMedia';
+import { LmsGradingTable } from './LmsGradingTable';
 import { cn } from '../../ui/cn';
 import { gradeText, resubmitText, type GradingFilter, type GradingList } from './lmsGrading';
 
@@ -18,8 +20,12 @@ const FILTERS: { value: GradingFilter; label: string }[] = [
   { value: 'DA_CHAM', label: 'Đã chấm' },
 ];
 
+/** Từ laptop trở lên: bảng «Lưu cả bảng»; dưới đó: danh sách thẻ chấm từng em. */
+const DESKTOP = '(min-width: 1024px)';
+
 export function LmsGradingListPage() {
   const supabase = useDb();
+  const wide = useMedia(DESKTOP);
   const { classId = '', assignmentId = '' } = useParams();
   const [filter, setFilter] = useState<GradingFilter>('TAT_CA');
   const list = useQuery({
@@ -54,7 +60,7 @@ export function LmsGradingListPage() {
   const percent = assignment.targets === 0 ? 0 : (assignment.graded / assignment.targets) * 100; // allow-number: phần trăm tiến độ
   const allGraded = assignment.targets > 0 && assignment.graded >= assignment.targets;
   return (
-    <div className="mx-auto flex max-w-xl flex-col gap-3 p-3">
+    <div className={cn('mx-auto flex flex-col gap-3 p-3', wide ? 'max-w-5xl' : 'max-w-xl')}>
       <p className="text-caption text-fg-muted">{back} › Chấm bài nộp</p>
       <div>
         <h1 className="text-h2">Chấm bài nộp</h1>
@@ -97,6 +103,8 @@ export function LmsGradingListPage() {
         ) : (
           <StateView kind="empty" title="Không có em nào trong mục này" />
         )
+      ) : wide ? (
+        <LmsGradingTable rows={rows} classId={classId} assignmentId={assignmentId} />
       ) : (
         <ul className="flex flex-col gap-2" aria-label="Danh sách em">
           {rows.map((r) => (

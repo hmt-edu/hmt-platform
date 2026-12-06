@@ -1,7 +1,7 @@
 // GV-18 Chấm bài nộp online: chấm một em, bốn bước (cổng giáo viên, điện thoại trước), theo canvas bổ sung 20/11 (GV18_b1..b4, b1_*, b3_*, b4_*).
 // Bước 1 Xem bài nộp, 2 Điểm 1–5, 3 Trạng thái BTVN (đúng năm trạng thái), 4 Lời phê: Lưu, Lưu và em tiếp theo. Không tự lưu: mỗi em lưu riêng.
 // Máy chủ: app.lms_grading_sheet, app.lms_save_grade (ghi vào BTVN của buổi giao, Q1), app.lms_reopen_submission (hộp xác nhận, Q12), app.lms_grading_list (em tiếp theo, Q8).
-// Lệch khung có chủ đích (Chat 02:29, phương án B): chưa bật lưu tệp nên bước 1 chưa hiện ảnh bài nộp (nói rõ bằng chữ). Chưa làm bản máy tính «Lưu cả bảng» (Q9).
+// Lệch khung có chủ đích (Chat 02:29, phương án B): chưa bật lưu tệp nên bước 1 chưa hiện ảnh bài nộp (nói rõ bằng chữ). Bản máy tính «Lưu cả bảng» nằm ở LmsGradingTable (danh sách em, B-1205-01).
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router';

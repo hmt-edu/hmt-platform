@@ -1,6 +1,6 @@
 // GV-18 Chấm bài nộp online (cổng giáo viên, điện thoại và máy tính): danh sách em, chấm bốn bước, Lưu và em tiếp theo, khoá bài đã chấm và Mở lại.
 // Dữ liệu giả: lớp do seedAttendance dựng (giáo viên gv.cs5, 3 em), bài giao và bài nộp dựng bằng quyền hệ thống (chưa có hàm nộp bài của học sinh, HT-05).
-import { expect, test } from '@playwright/test';
+import { expect, test, type Page } from '@playwright/test';
 import pg from 'pg';
 import { PASSWORD, expectAccessible, loginStaff } from './helpers';
 import { seedAttendance } from './gv-diem-danh-seed';
@@ -65,6 +65,9 @@ test.beforeAll(async ({}, testInfo) => {
   }
 });
 
+// Từ 1024px danh sách chấm là bảng (LmsGradingTable); hẹp hơn là danh sách thẻ.
+const isWide = (page: Page) => (page.viewportSize()?.width ?? 0) >= 1024; // allow-number: ngưỡng laptop của giao diện
+
 const listUrl = () => `/gv/lop/${classId}/bai-giao/${assignmentId}/cham`;
 
 test('GV-18: từ Bài đã giao bấm Chấm (đã chấm/tổng) vào màn chấm', async ({ page }) => {
@@ -82,7 +85,9 @@ test('GV-18: danh sách em: tiến độ, nhãn nộp, lọc Chưa chấm', asyn
   await page.goto(listUrl());
   await expect(page.getByRole('heading', { level: 1, name: 'Chấm bài nộp' })).toBeVisible();
   await expect(page.getByText('Đã chấm 0/3')).toBeVisible();
-  const rows = page.getByRole('list', { name: 'Danh sách em' }).getByRole('listitem');
+  const rows = isWide(page)
+    ? page.getByRole('table', { name: 'Bảng chấm bài' }).locator('tbody tr')
+    : page.getByRole('list', { name: 'Danh sách em' }).getByRole('listitem');
   await expect(rows).toHaveCount(3);
   await expect(rows.nth(1).getByText('Nộp muộn')).toBeVisible();
   await expect(rows.nth(1).getByText('Nộp lại 1 lần')).toBeVisible();
@@ -120,7 +125,14 @@ test('GV-18: chấm bốn bước, Lưu và em tiếp theo; bài đã chấm kho
   // Về danh sách: em 1 đã chấm 4; tiến độ 1/3.
   await page.goto(listUrl());
   await expect(page.getByText('Đã chấm 1/3')).toBeVisible();
-  await expect(page.getByText('Đã chấm · 4')).toBeVisible();
+  if (isWide(page)) {
+    await expect(page.getByLabel(`Trạng thái BTVN của ${names[0] ?? 'zzz'}`)).toHaveValue(
+      'DA_CHAM',
+    );
+    await expect(page.getByLabel(`Điểm của ${names[0] ?? 'zzz'}`)).toHaveValue('4');
+  } else {
+    await expect(page.getByText('Đã chấm · 4')).toBeVisible();
+  }
 
   // Mở lại em 1 (bài đang khoá).
   await page.getByRole('link', { name: new RegExp(names[0] ?? 'zzz') }).click();
@@ -144,4 +156,36 @@ test('GV-18: em chưa nộp: chỉ chọn Nộp sau hoặc Không làm, chấm �
   await page.getByRole('button', { name: 'Tiếp' }).click();
   await page.getByRole('button', { name: 'Lưu', exact: true }).click();
   await expect(page).toHaveURL(new RegExp(`${listUrl()}$`));
+});
+
+test('GV-18 máy tính: Lưu cả bảng, sửa hai em rồi lưu một lần', async ({ page }) => {
+  test.skip(!isWide(page), 'Bảng chỉ có ở màn từ 1024px; điện thoại chấm từng em.');
+  await loginStaff(page, 'gv.cs5');
+  await expect(page).toHaveURL(/\/gv$/);
+  await page.goto(listUrl());
+  const saveAll = page.getByRole('button', { name: 'Lưu cả bảng' });
+  await expect(page.getByText('Chưa sửa em nào.')).toBeVisible();
+  await expect(saveAll).toBeDisabled();
+  // Em 1: Làm chưa xong, điểm 3. Em 2: Đã chấm, điểm 5, nhận xét.
+  const n = (i: number) => names[i] ?? 'zzz';
+  await page.getByLabel(`Trạng thái BTVN của ${n(0)}`).selectOption('LAM_CHUA_XONG');
+  await page.getByLabel(`Điểm của ${n(0)}`).selectOption('3');
+  await page.getByLabel(`Trạng thái BTVN của ${n(1)}`).selectOption('DA_CHAM');
+  await page.getByLabel(`Điểm của ${n(1)}`).selectOption('5');
+  await page.getByLabel(`Nhận xét của ${n(1)}`).fill('Làm bài cẩn thận');
+  await expect(page.getByText('Đã sửa 2 em, chưa lưu.')).toBeVisible();
+  await saveAll.click();
+  await expect(page.getByText('Chưa sửa em nào.')).toBeVisible();
+  // Tải lại: dữ liệu đã lưu, tiến độ 2/3 (em 3 Nộp sau chưa tính là đã chấm).
+  await page.reload();
+  await expect(page.getByText('Đã chấm 2/3')).toBeVisible();
+  await expect(page.getByLabel(`Điểm của ${n(1)}`)).toHaveValue('5');
+  await expect(page.getByLabel(`Nhận xét của ${n(1)}`)).toHaveValue('Làm bài cẩn thận');
+  await expect(page.getByLabel(`Trạng thái BTVN của ${n(0)}`)).toHaveValue('LAM_CHUA_XONG');
+  // Em chưa nộp chỉ có Nộp sau, Không làm.
+  const options = await page
+    .getByLabel(`Trạng thái BTVN của ${n(2)}`)
+    .locator('option')
+    .allTextContents();
+  expect(options).toEqual(['Chưa chấm', 'Không làm', 'Nộp sau']);
 });
