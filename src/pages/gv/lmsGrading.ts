@@ -1,7 +1,13 @@
 // GV-18 Chấm bài nộp online: kiểu dữ liệu các hàm app.lms_grading_* và logic thuần (nhãn, điểm, em tiếp theo, lỗi nhập).
 // Luật: R-GV-11 (thang 1–5, năm trạng thái; chỉ Đã chấm và Làm chưa xong có điểm), R-LMS-02 (nhãn «Nộp muộn»; em chưa nộp), R-LMS-03 (chấm xong khoá,
 // mở lại), Q5 (chọn Không làm, Nộp sau, Không áp dụng thì bỏ điểm), Q6, Q8 («Bài tiếp theo» chỉ em chưa chấm), Q13 (thang 1–5, KHÔNG theo GV08b nháp).
-import { HOMEWORK_STATUSES, needsScore, type HomeworkStatus } from './homework';
+import {
+  HOMEWORK_STATUSES,
+  draftError,
+  needsScore,
+  type Draft,
+  type HomeworkStatus,
+} from './homework';
 
 export type GradingListRow = {
   student_id: string;
@@ -14,6 +20,12 @@ export type GradingListRow = {
   grade_status_code: HomeworkStatus | null;
   score: number | null;
   graded: boolean;
+  /** Nhận xét BTVN hiện có (bảng máy tính sửa tại chỗ). */
+  note: string | null;
+  /** Phiên bản dòng BTVN, gửi lại khi lưu để chặn ghi đè (Q-243). */
+  version: number;
+  /** Vắng buổi giao bài: em chưa nộp được chọn Không áp dụng (Q6). */
+  absent: boolean;
 };
 
 export type GradingList = {
@@ -116,4 +128,57 @@ export function gradeError(status: HomeworkStatus | null, score: number | null):
 /** Điểm đã chọn có bị bỏ không (hiện dòng nhắc ở bước 3, Q5). */
 export function scoreWillBeDropped(status: HomeworkStatus | null, score: number | null): boolean {
   return status !== null && score !== null && !needsScore(status);
+}
+
+/** Trạng thái được chọn cho một em: đã nộp đủ năm; chưa nộp chỉ Nộp sau, Không làm (thêm Không áp dụng nếu vắng buổi giao bài). Khớp phiếu chấm (R-LMS-02, Q6). */
+export function allowedStatusesFor(
+  row: Pick<GradingListRow, 'submit_state' | 'absent'>,
+): HomeworkStatus[] {
+  if (row.submit_state === 'DA_NOP') return HOMEWORK_STATUSES.map((s) => s.code);
+  return row.absent ? ['KHONG_AP_DUNG', 'NOP_SAU', 'KHONG_LAM'] : ['NOP_SAU', 'KHONG_LAM'];
+}
+
+/** Bản nháp ban đầu của dòng trong bảng: kết quả đã lưu, chưa chấm thì để trống (không tự chọn thay giáo viên). */
+export function tableBase(row: GradingListRow): Draft {
+  return { status: row.grade_status_code, score: row.score, note: row.note ?? '' };
+}
+
+export function isTableRowDirty(row: GradingListRow, draft: Draft): boolean {
+  const base = tableBase(row);
+  return (
+    base.status !== draft.status ||
+    base.score !== draft.score ||
+    base.note.trim() !== draft.note.trim()
+  );
+}
+
+export type BulkItem = {
+  student_id: string;
+  status_code: HomeworkStatus;
+  score: number | null;
+  note: string;
+  expected_version: number;
+};
+
+/** Lô «Lưu cả bảng»: chỉ các em đã sửa. Dòng sửa dở thì trả lỗi kèm tên em, không gửi gì. */
+export function buildBulkItems(
+  rows: GradingListRow[],
+  drafts: Record<string, Draft>,
+): { items: BulkItem[]; error: string | null } {
+  const items: BulkItem[] = [];
+  for (const row of rows) {
+    const draft = drafts[row.student_id];
+    if (!draft || !isTableRowDirty(row, draft)) continue;
+    const problem = draftError(draft);
+    if (problem !== null || draft.status === null)
+      return { items: [], error: `${row.full_name}: ${problem ?? 'Chọn một trạng thái.'}` };
+    items.push({
+      student_id: row.student_id,
+      status_code: draft.status,
+      score: scoreToSend(draft.status, draft.score),
+      note: draft.note.trim(),
+      expected_version: row.version,
+    });
+  }
+  return { items, error: null };
 }

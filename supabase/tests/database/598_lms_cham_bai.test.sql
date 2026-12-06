@@ -204,16 +204,34 @@ select is((select graded_at from app.lms_submission where assignment_id = pg_tem
 select isnt((select reopened_at from app.lms_submission where assignment_id = pg_temp.a('b') and student_id = pg_temp.st(1)), null, 'Mở lại ghi giờ mở lại');
 select is((select score::int from app.homework_result where session_id = pg_temp.s('p', 3) and student_id = pg_temp.st(1)), 3, 'Điểm cũ giữ đến khi chấm lại');
 
+-- ================= Lưu cả bảng (B-1205-01, migration 803) =================
+select is((select (x ->> 'version')::int from jsonb_array_elements(app.lms_grading_list(pg_temp.a('b')) -> 'rows') x where x ->> 'student_code' = 'HSD1C01'), 2, 'Danh sách trả phiên bản dòng BTVN của từng em (chống ghi đè)');
+select is((select (x ->> 'absent')::boolean from jsonb_array_elements(app.lms_grading_list(pg_temp.a('b')) -> 'rows') x where x ->> 'student_code' = 'HSD1C03'), true, 'Danh sách báo em vắng buổi giao bài (Q6)');
+select is((app.lms_save_grades(pg_temp.a('b'), jsonb_build_array(
+  jsonb_build_object('student_id', pg_temp.st(1), 'status_code', 'DA_CHAM', 'score', 4, 'note', ' Khá ', 'expected_version', 2),
+  jsonb_build_object('student_id', pg_temp.st(2), 'status_code', 'LAM_CHUA_XONG', 'score', 2, 'note', null, 'expected_version', 1))) ->> 'saved')::int, 2, 'Lưu cả bảng: hai dòng đúng lưu một lần');
+select is((select score::int from app.homework_result where session_id = pg_temp.s('p', 3) and student_id = pg_temp.st(2)), 2, 'Lưu cả bảng: điểm từng em ghi vào BTVN của buổi (Q1)');
+select isnt((select graded_at from app.lms_submission where assignment_id = pg_temp.a('b') and student_id = pg_temp.st(1)), null, 'Lưu cả bảng: Đã chấm thì đóng dấu đã chấm (R-LMS-03)');
+select is(pg_temp.err($$select app.lms_save_grades(pg_temp.a('b'), jsonb_build_array(
+  jsonb_build_object('student_id', pg_temp.st(1), 'status_code', 'DA_CHAM', 'score', 5, 'expected_version', 3),
+  jsonb_build_object('student_id', pg_temp.st(3), 'status_code', 'DA_CHAM', 'score', 5, 'expected_version', 0)))$$), 'HMT_LMS_CHUA_NOP_BAI', 'Lưu cả bảng chặn: em chưa nộp mà chấm điểm thì giữ mã lỗi của dòng sai');
+select is((select score::int from app.homework_result where session_id = pg_temp.s('p', 3) and student_id = pg_temp.st(1)), 4, 'Lưu cả bảng chặn: một dòng sai thì cả lô không lưu (em 1 giữ điểm 4)');
+select is(pg_temp.err($$select app.lms_save_grades(pg_temp.a('b'), jsonb_build_array(
+  jsonb_build_object('student_id', pg_temp.st(1), 'status_code', 'DA_CHAM', 'score', 5, 'expected_version', 1)))$$), 'HMT_XUNG_DOT', 'Lưu cả bảng chặn: phiên bản cũ thì báo xung đột (Q-243)');
+select is(pg_temp.err($$select app.lms_save_grades(pg_temp.a('b'), '[]'::jsonb)$$), 'HMT_THAM_SO_SAI', 'Lưu cả bảng chặn: lô rỗng');
+
 -- ================= Người không có quyền (Q14) =================
 select pg_temp.claims(pg_temp.uid('gv2'), 'aal1');
 select is(pg_temp.err($$select app.lms_grading_list(pg_temp.a('b'))$$), 'HMT_KHONG_CO_QUYEN', 'R-GV-08 chặn: giáo viên khác không xem danh sách chấm');
 select is(pg_temp.err($$select app.lms_grading_sheet(pg_temp.a('b'), pg_temp.st(1))$$), 'HMT_KHONG_CO_QUYEN', 'R-GV-08 chặn: giáo viên khác không mở phiếu chấm');
 select is(pg_temp.err($$select app.lms_save_grade(pg_temp.a('b'), pg_temp.st(1), 'DA_CHAM', 5, null, null)$$), 'HMT_KHONG_CO_QUYEN', 'R-GV-08 chặn: giáo viên khác không chấm');
 select is(pg_temp.err($$select app.lms_reopen_submission(pg_temp.a('b'), pg_temp.st(1))$$), 'HMT_KHONG_CO_QUYEN', 'R-GV-08 chặn: giáo viên khác không mở lại');
+select is(pg_temp.err($$select app.lms_save_grades(pg_temp.a('b'), jsonb_build_array(jsonb_build_object('student_id', pg_temp.st(1), 'status_code', 'KHONG_LAM')))$$), 'HMT_KHONG_CO_QUYEN', 'R-GV-08 chặn: giáo viên khác không lưu cả bảng');
 select is((select count(*)::int from app.homework_result where session_id = pg_temp.s('p', 3)), 0, 'RLS: giáo viên khác không đọc được kết quả BTVN của buổi');
 select pg_temp.claims(pg_temp.uid('sales1'), 'aal1');
 select is(pg_temp.err($$select app.lms_save_grade(pg_temp.a('b'), pg_temp.st(1), 'DA_CHAM', 5, null, null)$$), 'HMT_KHONG_CO_QUYEN', 'Q14 chặn: Sale (chỉ Xem) không chấm được');
 select is(pg_temp.err($$select app.lms_reopen_submission(pg_temp.a('b'), pg_temp.st(1))$$), 'HMT_KHONG_CO_QUYEN', 'Q14 chặn: Sale (chỉ Xem) không mở lại được');
+select is(pg_temp.err($$select app.lms_save_grades(pg_temp.a('b'), jsonb_build_array(jsonb_build_object('student_id', pg_temp.st(1), 'status_code', 'KHONG_LAM')))$$), 'HMT_KHONG_CO_QUYEN', 'Q14 chặn: Sale (chỉ Xem) không lưu cả bảng');
 
 -- ================= Bài đã gỡ, quyền gọi hàm =================
 select pg_temp.claims(pg_temp.uid('gv1'), 'aal1');
@@ -222,6 +240,7 @@ select app.lms_withdraw_assignment(pg_temp.a('g'), 1);
 select is(pg_temp.err($$select app.lms_save_grade(pg_temp.a('g'), pg_temp.st(1), 'KHONG_LAM', null, null, null)$$), 'HMT_LMS_DA_GO', 'Chặn: bài đã gỡ không chấm được');
 select is(pg_temp.err($$select app.lms_reopen_submission(pg_temp.a('g'), pg_temp.st(1))$$), 'HMT_LMS_DA_GO', 'Chặn: bài đã gỡ không mở lại được');
 select is(has_function_privilege('anon', 'app.lms_save_grade(uuid, uuid, text, integer, text, integer)', 'execute'), false, 'Người chưa đăng nhập không gọi được hàm chấm');
+select is(has_function_privilege('anon', 'app.lms_save_grades(uuid, jsonb)', 'execute'), false, 'Người chưa đăng nhập không gọi được lưu cả bảng');
 select is(has_function_privilege('authenticated', 'app.lms_student_absent(uuid, uuid)', 'execute'), false, 'Hàm trợ giúp không mở cho giao diện');
 
 select * from finish();

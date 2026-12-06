@@ -1,11 +1,15 @@
 import { describe, expect, it } from 'vitest';
 import {
+  allowedStatusesFor,
+  buildBulkItems,
   gradeError,
   gradeText,
   nextUngraded,
   resubmitText,
   scoreToSend,
   scoreWillBeDropped,
+  isTableRowDirty,
+  tableBase,
   type GradingListRow,
 } from './lmsGrading';
 
@@ -20,6 +24,9 @@ const row = (id: string, graded: boolean): GradingListRow => ({
   grade_status_code: graded ? 'DA_CHAM' : null,
   score: graded ? 4 : null,
   graded,
+  note: null,
+  version: 0,
+  absent: false,
 });
 
 describe('nhãn chấm', () => {
@@ -70,5 +77,44 @@ describe('điểm theo trạng thái (R-GV-11, Q5)', () => {
     expect(scoreWillBeDropped('DA_CHAM', 4)).toBe(false);
     expect(scoreWillBeDropped('KHONG_LAM', null)).toBe(false);
     expect(scoreWillBeDropped(null, 4)).toBe(false);
+  });
+});
+
+describe('Lưu cả bảng (bản máy tính)', () => {
+  it('trạng thái được chọn theo em đã nộp, chưa nộp, vắng buổi giao (R-LMS-02, Q6)', () => {
+    expect(allowedStatusesFor({ submit_state: 'DA_NOP', absent: false })).toHaveLength(5);
+    expect(allowedStatusesFor({ submit_state: 'CHUA_NOP', absent: false })).toEqual([
+      'NOP_SAU',
+      'KHONG_LAM',
+    ]);
+    expect(allowedStatusesFor({ submit_state: 'CHUA_NOP', absent: true })).toEqual([
+      'KHONG_AP_DUNG',
+      'NOP_SAU',
+      'KHONG_LAM',
+    ]);
+  });
+  it('chỉ gửi em đã sửa, bỏ điểm khi trạng thái không có điểm, kèm phiên bản', () => {
+    const a = { ...row('a', true), version: 2, note: 'Tốt' };
+    const b = row('b', false);
+    const c = row('c', false);
+    const drafts = {
+      a: { status: 'KHONG_LAM' as const, score: 4, note: ' Tốt ' },
+      b: tableBase(b),
+      c: { status: 'DA_CHAM' as const, score: 3, note: ' ok ' },
+    };
+    const r = buildBulkItems([a, b, c], drafts);
+    expect(r.error).toBeNull();
+    expect(r.items).toEqual([
+      { student_id: 'a', status_code: 'KHONG_LAM', score: null, note: 'Tốt', expected_version: 2 },
+      { student_id: 'c', status_code: 'DA_CHAM', score: 3, note: 'ok', expected_version: 0 },
+    ]);
+  });
+  it('không sửa gì thì lô rỗng; dòng sửa dở thì báo lỗi kèm tên em và không gửi gì', () => {
+    const a = row('a', false);
+    expect(isTableRowDirty(a, tableBase(a))).toBe(false);
+    expect(buildBulkItems([a], { a: tableBase(a) }).items).toEqual([]);
+    const bad = buildBulkItems([a], { a: { status: 'DA_CHAM', score: null, note: '' } });
+    expect(bad.items).toEqual([]);
+    expect(bad.error).toBe('a: Chọn điểm 1–5.');
   });
 });
