@@ -22,6 +22,8 @@ import {
   receiptSortParam,
 } from './receiptFilters';
 import { OpeningDebtDialog } from './OpeningDebtDialog';
+import { AccountingQueueDialogs } from './AccountingQueueActions';
+import { accountingActionColumn, type QueueAction } from './accountingQueueColumn';
 import type { ReceiptRow } from './receiptTypes';
 import { useReceiptGroupCounts, useReceiptPage, useRefreshReceipts } from './useReceiptData';
 import { useNavigateFrom } from '../../layout/crumbTrail';
@@ -30,7 +32,10 @@ export function ReceiptListPage({ waitingAccounting = false }: { waitingAccounti
   const access = useAccess();
   const refreshData = useRefreshReceipts();
   const [creating, setCreating] = useState(false);
+  const [queueAction, setQueueAction] = useState<QueueAction | null>(null);
   const catalogs = useLeadCatalogs();
+  // Canvas TC04: cột «Xử lý» (Duyệt, Từ chối ngay trên dòng) cho người có quyền duyệt phiếu thu.
+  const canApprove = waitingAccounting && access.can('RECEIPT', 'DUYET');
   const config = useMemo(() => {
     const base = buildReceiptConfig(catalogs, access);
     return waitingAccounting
@@ -39,9 +44,12 @@ export function ReceiptListPage({ waitingAccounting = false }: { waitingAccounti
           screenCode: 'TC-04',
           title: 'Chờ kế toán duyệt',
           // Canvas TC04: có cột «Mã giao dịch» hiện sẵn.
-          columns: base.columns.map((c) =>
-            c.key === 'txn_ref' || c.key === 'bank_matched' ? { ...c, defaultVisible: true } : c,
-          ),
+          columns: [
+            ...base.columns.map((c) =>
+              c.key === 'txn_ref' || c.key === 'bank_matched' ? { ...c, defaultVisible: true } : c,
+            ),
+            ...(canApprove ? [accountingActionColumn(setQueueAction)] : []),
+          ],
           // Canvas TC04: nhóm lọc nhanh «Sao kê» (Đã khớp, Chưa khớp).
           quickGroups: [
             ...base.quickGroups,
@@ -66,7 +74,7 @@ export function ReceiptListPage({ waitingAccounting = false }: { waitingAccounti
           ],
         }
       : base;
-  }, [catalogs, access, waitingAccounting]);
+  }, [catalogs, access, waitingAccounting, canApprove]);
   const pageSize = useIntSetting('list_page_size_default');
   const [state, setState] = useState<ListState>(EMPTY_RECEIPT_STATE);
   const [view, setView] = useState<ViewMode>('list');
@@ -209,6 +217,14 @@ export function ReceiptListPage({ waitingAccounting = false }: { waitingAccounti
         }}
       />
       <OpeningDebtDialog open={creating} onOpenChange={setCreating} />
+      {canApprove && (
+        <AccountingQueueDialogs
+          action={queueAction}
+          onClose={() => setQueueAction(null)}
+          onDone={() => void refreshData()}
+          catalogs={catalogs}
+        />
+      )}
     </>
   );
 }
