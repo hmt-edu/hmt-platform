@@ -51,9 +51,20 @@ export function buildOrderConfig(catalogs: LeadCatalogs, access: AccessView): Li
         locked: true,
         primary: true,
         render: (r) => (
-          <FromLink to={`/crm/don-hang/${r.id}`} className="font-medium text-link hover:underline">
-            {r.code}
-          </FromLink>
+          <>
+            <FromLink
+              to={`/crm/don-hang/${r.id}`}
+              className="font-medium text-link hover:underline"
+            >
+              {r.code}
+            </FromLink>
+            {r.is_opening ? (
+              <>
+                {' '}
+                <Tag tone="neutral">Đầu kỳ</Tag>
+              </>
+            ) : null}
+          </>
         ),
       },
       { key: 'parent', label: 'Phụ huynh', render: (r) => r.parent_name },
@@ -128,6 +139,15 @@ export function buildOrderConfig(catalogs: LeadCatalogs, access: AccessView): Li
         options: [{ value: 'mine', label: 'Tôi lập' }],
       },
       { key: 'status', label: 'Tình trạng', options: statusOptions },
+      // Loại đơn (migration 814): đơn đầu kỳ nạp từ dữ liệu cũ, lọc riêng được.
+      {
+        key: 'kind',
+        label: 'Loại đơn',
+        options: [
+          { value: 'sale', label: 'Đơn bán' },
+          { value: 'opening', label: 'Đầu kỳ' },
+        ],
+      },
     ],
     filterFields: [
       { key: 'status', label: 'Tình trạng', type: 'multi', options: statusOptions },

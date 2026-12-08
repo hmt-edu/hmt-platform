@@ -62,7 +62,7 @@ select is((select deferred_count || '/' || error_count from app.import_log where
 -- Ghi danh: dòng 2 đúng; dòng 3 của học sinh bị lỗi → Hoãn, lý do trỏ dòng gốc; dòng 4 mã học sinh chưa từng nạp; dòng 5 giờ âm là Lỗi thật.
 create function pg_temp.gd(p_n integer, p_stu text, p_over jsonb default '{}'::jsonb) returns jsonb language sql as $$
   select jsonb_build_object('row', p_n, 'hoc_sinh_ma_cu', p_stu, 'ma_lop_cu', 'L811-A', 'tinh_trang_moi', 'Đang học', 'ngay_vao_lop', '2026-08-01',
-    'thoi_luong_buoi', '2.5', 'gio_du_kien', '10', 'gio_da_hoc', '4', 'gio_con_lai', '6') || p_over $$;
+    'thoi_luong_buoi', '2.5', 'gio_du_kien', '10', 'gio_da_hoc', '4', 'gio_con_lai', '6', 'hoc_phi_con_du_dong', '0') || p_over $$;
 grant execute on function pg_temp.gd(integer, text, jsonb) to public;
 create temp table gd (j jsonb);
 grant all on gd to public;

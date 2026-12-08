@@ -156,7 +156,7 @@ export const IMPORT_KINDS: ImportKindConfig[] = [
     kind: 'GHI_DANH',
     title: 'Ghi danh',
     description:
-      'Ghi danh học sinh vào lớp kèm giờ còn lại (sinh một dòng Số dư đầu kỳ). Nạp Lớp và Học sinh trước. Dòng lỗi bỏ qua; dòng thiếu học sinh hoặc lớp là Hoãn, nạp lại sau.',
+      'Ghi danh học sinh vào lớp kèm giờ còn lại và học phí còn dư (sinh một dòng Số dư đầu kỳ và một đơn đầu kỳ). Nạp Lớp và Học sinh trước. Dòng lỗi bỏ qua; dòng thiếu học sinh hoặc lớp là Hoãn, nạp lại sau.',
     columns: [
       'hoc_sinh_ma_cu',
       'ma_lop_cu',
@@ -166,6 +166,7 @@ export const IMPORT_KINDS: ImportKindConfig[] = [
       'gio_du_kien',
       'gio_da_hoc',
       'gio_con_lai',
+      'hoc_phi_con_du_dong',
       'gio_da_hoc_cu',
       'nguon_tab',
       'nguon_dong',
@@ -182,6 +183,7 @@ export const IMPORT_KINDS: ImportKindConfig[] = [
       'gio_du_kien',
       'gio_da_hoc',
       'gio_con_lai',
+      'hoc_phi_con_du_dong',
     ],
     viaFunction: false,
     subject: 'Ghi danh',
@@ -351,6 +353,7 @@ const SAMPLE_VALUES: Record<string, string> = {
   gio_du_kien: '50',
   gio_da_hoc: '20',
   gio_con_lai: '30',
+  hoc_phi_con_du_dong: '0',
 };
 
 /** Ý nghĩa ngắn của từng cột nhận (bảng «Cột nhận của loại» ở bước Tải file, khung QT18_tai_file). Chỉ là mô tả, luật kiểm dòng nằm ở máy chủ. */
@@ -368,6 +371,7 @@ const COLUMN_MEANING: Record<string, string> = {
   gio_da_hoc: 'Số giờ đã học',
   gio_da_hoc_cu: 'Số giờ đã học ở hệ thống cũ',
   gio_du_kien: 'Số giờ dự kiến của ghi danh',
+  hoc_phi_con_du_dong: 'Học phí còn dư của ghi danh, tính bằng đồng (không còn thì ghi 0)',
   gio_test: 'Giờ test (hh:mm, giờ Việt Nam)',
   gioi_tinh: 'Giới tính (Nam hoặc Nữ)',
   ho_ten: 'Họ tên',
