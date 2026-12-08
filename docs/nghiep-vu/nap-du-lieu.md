@@ -60,6 +60,10 @@ Anh chốt 08/12 (16:40 câu 6; 16:43 câu 5, 7). Kiểm thử: `815_nap_co_hoi_
   - Cột mới không bắt buộc `hinh_thuc_test`, `cap_de` theo danh mục; trống là mục «Không rõ (dữ liệu cũ)» `KHONG_RO` (Ngừng, khoá). Môn trống vẫn là Toán.
   - Cột mới `gv_cham`: ghép giáo viên chấm theo mã nhân viên cũ (`legacy_staff_code`, mig 812), không thấy thì theo tên đăng nhập; không ghép được thì cảnh báo (`app.import_find_staff`).
 
+## Nối «em» cơ hội với hồ sơ học sinh khi nạp Cơ hội sau Học sinh (Code C, 09/12/2026, migration 820)
+Chat giao 09/12 01:44 (bản đối chiếu file giả của Code A). Kiểm thử: `820_nap_noi_em_co_hoi_sau_hoc_sinh.test.sql`.
+- «Nạp cả bộ» (mig 816) nạp Học sinh trước Cơ hội, nên lượt nạp Học sinh (mig 813) chưa có em nào để nối. Nay `app.import_one_opportunity` tạo xong các em thì gọi `app.import_link_prospect_student` cho mọi học sinh của phụ huynh đó: cùng luật (cùng phụ huynh, tên chuẩn hoá trùng, năm sinh khớp hoặc trống). Nối hai chiều: lượt nạp nào đến sau thì nối. Thứ tự tab của 816 giữ nguyên (Học sinh cần phụ huynh có trước).
+
 ## Hàm
 | Hàm | Việc | Quyền |
 |---|---|---|
