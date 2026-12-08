@@ -70,13 +70,14 @@ export function itemLink(
       return { to: `/crm/ticket/${item.entity_id}`, label: 'Mở ticket' };
     case 'DEBT_OVERDUE':
       return { to: `/crm/don-hang/${item.entity_id}`, label: 'Mở đơn' };
+    case 'TASK_EXECUTE':
+      return { to: `/crm/phieu-nghiep-vu/${item.entity_id}`, label: 'Mở phiếu' };
   }
 }
 
-/** Việc đã quá hạn. Việc chờ duyệt không tính (mốc của nó là lúc đến lượt, luôn ở quá khứ). */
+/** Việc đã quá hạn. Việc chờ duyệt, chờ thực hiện không tính (mốc của nó là lúc đến lượt, luôn ở quá khứ). */
 export function isOverdue(item: Pick<WorkItem, 'signal' | 'due_at'>, now: Date): boolean {
-  if (item.signal === 'APPROVAL' || item.signal === 'ABSENT_TODAY' || item.signal === 'RENEWAL')
-    return false;
+  if (['APPROVAL', 'TASK_EXECUTE', 'ABSENT_TODAY', 'RENEWAL'].includes(item.signal)) return false;
   return item.due_at !== null && new Date(item.due_at).getTime() < now.getTime();
 }
 
@@ -95,9 +96,11 @@ export function dueText(
   const prefix =
     item.signal === 'APPROVAL'
       ? 'Gửi'
-      : item.signal === 'SESSION_PENDING' || item.signal === 'TICKET_OVERDUE'
-        ? 'Hạn'
-        : null;
+      : item.signal === 'TASK_EXECUTE'
+        ? 'Duyệt'
+        : item.signal === 'SESSION_PENDING' || item.signal === 'TICKET_OVERDUE'
+          ? 'Hạn'
+          : null;
   if (prefix) return `${prefix} ${text}`;
   return item.signal === 'APPOINTMENT' ? `Hẹn ${text}` : text;
 }
@@ -108,6 +111,7 @@ export function cardTitle(card: WorkCard): string {
   if (card.phone) return card.phone;
   const signal = card.items[0]?.signal;
   if (signal === 'TICKET_OVERDUE') return 'Ticket';
+  if (signal === 'TASK_EXECUTE') return 'Phiếu nghiệp vụ';
   return signal === 'APPROVAL' ? 'Việc chờ duyệt' : 'Buổi học';
 }
 

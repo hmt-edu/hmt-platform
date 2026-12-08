@@ -130,3 +130,13 @@ describe('mở lịch hẹn từ thẻ việc', () => {
     expect(appointmentWindow('')).toBeNull();
   });
 });
+
+describe('Phiếu nghiệp vụ chờ thực hiện (RS-1205-04)', () => {
+  const item = { signal: 'TASK_EXECUTE', entity_id: 'p', due_at: '2026-12-01T01:00:00Z' } as const;
+  const now = new Date('2026-12-08T01:00:00Z');
+  it('mở thẳng phiếu, không tính quá hạn, ghi giờ duyệt', () => {
+    expect(itemLink(item)).toEqual({ to: '/crm/phieu-nghiep-vu/p', label: 'Mở phiếu' });
+    expect(isOverdue(item, now)).toBe(false);
+    expect(dueText(item, now)).toMatch(/^Duyệt /);
+  });
+});

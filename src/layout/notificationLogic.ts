@@ -22,12 +22,18 @@ const PATHS: Record<string, (id: string) => string> = {
   USER_ACCOUNT: (id) => `/crm/quan-tri/nguoi-dung/${id}`,
 };
 
+// Thông báo không gắn entity_type: nơi mở suy từ loại thông báo (migration 801 chỉ ghi entity_id = id phiếu).
+const KIND_PATHS: Record<string, (id: string) => string> = {
+  PHIEU_DA_DUYET: (id) => `/crm/phieu-nghiep-vu/${id}`,
+};
+
 /** Nơi mở bản ghi của thông báo; null khi thông báo không gắn bản ghi hoặc loại bản ghi chưa có màn. */
 export function notificationPath(
-  n: Pick<NotificationRow, 'entity_type' | 'entity_id'>,
+  n: Pick<NotificationRow, 'kind' | 'entity_type' | 'entity_id'>,
 ): string | null {
-  if (!n.entity_type || !n.entity_id) return null;
-  return PATHS[n.entity_type]?.(n.entity_id) ?? null;
+  if (!n.entity_id) return null;
+  const path = n.entity_type ? PATHS[n.entity_type] : KIND_PATHS[n.kind];
+  return path?.(n.entity_id) ?? null;
 }
 
 const MINUTE_MS = 60_000; // allow-number: số mili giây trong một phút

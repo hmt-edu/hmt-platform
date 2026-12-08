@@ -10,7 +10,8 @@ export type WorkSignal =
   | 'ABSENT_TODAY'
   | 'RENEWAL'
   | 'TICKET_OVERDUE'
-  | 'DEBT_OVERDUE';
+  | 'DEBT_OVERDUE'
+  | 'TASK_EXECUTE';
 
 export type WorkItem = {
   signal: WorkSignal;
