@@ -12,6 +12,7 @@ import { Icon } from '../../ui/icons';
 import { cn } from '../../ui/cn';
 import { downloadText } from '../lead/csv';
 import {
+  batchCount,
   batchOffsets,
   bundleTotals,
   kindTitle,
@@ -356,7 +357,9 @@ function BundleForm({
           )}
           <ProgressList plan={plan} done={done} current={current} maxRows={maxRows} />
           {current && (
-            <Spinner label={`Đang nạp ${kindTitle(current.kind)} · lô ${current.batch}…`} />
+            <Spinner
+              label={`${kindTitle(current.kind)} · lô ${current.batch}/${batchCount(plan.tabs.find((t) => t.kind === current.kind)?.rows.length ?? 0, maxRows)}`}
+            />
           )}
           <p className="text-caption text-fg-muted">
             Có thể đóng trang, lần sau bấm Tiếp tục để nạp nốt.
