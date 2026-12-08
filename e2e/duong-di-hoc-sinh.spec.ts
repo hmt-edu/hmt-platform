@@ -5,6 +5,7 @@ import { expect, test } from '@playwright/test';
 import pg from 'pg';
 import { DB_URL } from './bao-gia-seed';
 import { DOMAIN, PASSWORD, enterAs, showAllColumns } from './helpers';
+import { donBuoiCuCuaBai, emailNguoiDayBai, nguoiDayBai } from './nguoi-day-bai';
 
 test.skip(!PASSWORD || !DB_URL, 'Cần SEED_PASSWORD và DB_URL (dựng lớp, học sinh giả).');
 test.describe.configure({ mode: 'serial' });
@@ -55,6 +56,8 @@ async function balance(): Promise<number> {
 }
 
 test.beforeAll(async () => {
+  // Huỷ buổi còn sống cũ của giáo viên riêng của bài trước khi dựng lớp (R-LOP-08).
+  await donBuoiCuCuaBai();
   await withDb(async (db) => {
     await db.query('begin');
     const branch = "(select id from app.branch where code = 'CS5')";
@@ -65,7 +68,7 @@ test.beforeAll(async () => {
     );
     const gv = (
       await db.query<{ id: string }>('select id from auth.users where email = $1', [
-        `gv.cs5@${DOMAIN}`,
+        emailNguoiDayBai('gv'),
       ])
     ).rows[0]?.id;
     await actAs(db, 'quantri.cs5', 'aal2');
@@ -148,7 +151,7 @@ test('Đường đi trọn: ghi danh 3 giờ, chốt lịch, điểm danh, nhậ
   await test.step('Giáo viên điểm danh Có mặt, nhận xét xong; vẫn chưa trừ giờ', async () => {
     await withDb(async (db) => {
       await db.query('begin');
-      await actAs(db, 'gv.cs5', 'aal1');
+      await actAs(db, nguoiDayBai('gv'), 'aal1');
       await db.query(
         `select app.set_attendance_teacher($1::uuid, jsonb_build_array(jsonb_build_object('student_id',
            (select id from app.student where code = $2), 'status_code', 'CO_MAT')))`,

@@ -385,8 +385,8 @@ export function ClassesTab({
               <th className={`${TH} text-right`}>Làm BTVN</th>
               <th className={`${TH} text-right`}>Điểm BTVN TB</th>
               <th className={`${TH} text-right`}>Thái độ</th>
-              <th className={`${TH} text-right`}>Tiếp thu</th>
-              <th className={`${TH} text-right`}>Vận dụng</th>
+              <th className={`${TH} text-right`}>Kiến thức</th>
+              <th className={`${TH} text-right`}>Kỹ năng</th>
               {extras && <th className={TH}>Xu hướng nhận xét</th>}
             </>
           }

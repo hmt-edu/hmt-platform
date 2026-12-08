@@ -1,10 +1,11 @@
 // GV-18 Chấm bài nộp online (cổng giáo viên, điện thoại và máy tính): danh sách em, chấm bốn bước, Lưu và em tiếp theo, khoá bài đã chấm và Mở lại.
-// Dữ liệu giả: lớp do seedAttendance dựng (giáo viên gv.cs5, 3 em), bài giao và bài nộp dựng bằng quyền hệ thống (chưa có hàm nộp bài của học sinh, HT-05).
+// Dữ liệu giả: lớp do seedAttendance dựng (giáo viên riêng của bài, 3 em), bài giao và bài nộp dựng bằng quyền hệ thống (chưa có hàm nộp bài của học sinh, HT-05).
 import { expect, test, type Page } from '@playwright/test';
 import pg from 'pg';
 import { PASSWORD, expectAccessible, loginStaff } from './helpers';
 import { seedAttendance } from './gv-diem-danh-seed';
 import { DB_URL } from './bao-gia-seed';
+import { donBuoiCuCuaBai, nguoiDayBai } from './nguoi-day-bai';
 
 test.skip(!PASSWORD, 'Cần SEED_PASSWORD.');
 test.describe.configure({ mode: 'serial' });
@@ -15,6 +16,7 @@ let names: string[] = [];
 
 // eslint-disable-next-line no-empty-pattern
 test.beforeAll(async ({}, testInfo) => {
+  await donBuoiCuCuaBai();
   const seed = await seedAttendance(testInfo.project.name);
   const db = new pg.Client({ connectionString: DB_URL });
   await db.connect();
@@ -71,7 +73,7 @@ const isWide = (page: Page) => (page.viewportSize()?.width ?? 0) >= 1024; // all
 const listUrl = () => `/gv/lop/${classId}/bai-giao/${assignmentId}/cham`;
 
 test('GV-18: từ Bài đã giao bấm Chấm (đã chấm/tổng) vào màn chấm', async ({ page }) => {
-  await loginStaff(page, 'gv.cs5');
+  await loginStaff(page, nguoiDayBai('gv'));
   await expect(page).toHaveURL(/\/gv$/);
   await page.goto(`/gv/lop/${classId}/bai-giao`);
   await page.getByRole('link', { name: 'Chấm (0/3)' }).click();
@@ -80,7 +82,7 @@ test('GV-18: từ Bài đã giao bấm Chấm (đã chấm/tổng) vào màn ch�
 });
 
 test('GV-18: danh sách em: tiến độ, nhãn nộp, lọc Chưa chấm', async ({ page }) => {
-  await loginStaff(page, 'gv.cs5');
+  await loginStaff(page, nguoiDayBai('gv'));
   await expect(page).toHaveURL(/\/gv$/);
   await page.goto(listUrl());
   await expect(page.getByRole('heading', { level: 1, name: 'Chấm bài nộp' })).toBeVisible();
@@ -100,7 +102,7 @@ test('GV-18: danh sách em: tiến độ, nhãn nộp, lọc Chưa chấm', asyn
 test('GV-18: chấm bốn bước, Lưu và em tiếp theo; bài đã chấm khoá, Mở lại có hộp xác nhận', async ({
   page,
 }) => {
-  await loginStaff(page, 'gv.cs5');
+  await loginStaff(page, nguoiDayBai('gv'));
   await expect(page).toHaveURL(/\/gv$/);
   await page.goto(listUrl());
   await page.getByRole('link', { name: new RegExp(names[0] ?? 'zzz') }).click();
@@ -143,7 +145,7 @@ test('GV-18: chấm bốn bước, Lưu và em tiếp theo; bài đã chấm kho
 });
 
 test('GV-18: em chưa nộp: chỉ chọn Nộp sau hoặc Không làm, chấm điểm bị khoá', async ({ page }) => {
-  await loginStaff(page, 'gv.cs5');
+  await loginStaff(page, nguoiDayBai('gv'));
   await expect(page).toHaveURL(/\/gv$/);
   await page.goto(listUrl());
   await page.getByRole('link', { name: new RegExp(names[2] ?? 'zzz') }).click();
@@ -160,7 +162,7 @@ test('GV-18: em chưa nộp: chỉ chọn Nộp sau hoặc Không làm, chấm �
 
 test('GV-18 máy tính: Lưu cả bảng, sửa hai em rồi lưu một lần', async ({ page }) => {
   test.skip(!isWide(page), 'Bảng chỉ có ở màn từ 1024px; điện thoại chấm từng em.');
-  await loginStaff(page, 'gv.cs5');
+  await loginStaff(page, nguoiDayBai('gv'));
   await expect(page).toHaveURL(/\/gv$/);
   await page.goto(listUrl());
   const saveAll = page.getByRole('button', { name: 'Lưu cả bảng' });

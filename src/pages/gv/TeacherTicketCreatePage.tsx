@@ -146,7 +146,7 @@ export function TeacherTicketCreatePage() {
   }
 
   return (
-    <div className="mx-auto flex max-w-6xl flex-col gap-4 p-3">
+    <div className="flex max-w-6xl flex-col gap-4 p-3">
       <p className="text-caption text-fg-muted">{back} › Tạo yêu cầu</p>
       <h1 className="text-h2">Tạo yêu cầu</h1>
       {/* GV2-06_tao_yeu_cau: laptop hai cột (biểu mẫu 2/3, «Sau khi gửi» 1/3); điện thoại xếp một cột cùng nội dung. */}
