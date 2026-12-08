@@ -29,6 +29,8 @@ export function useSaveReview(sessionId: string) {
         p_criteria: input.criteria,
         p_scores: input.scores,
         p_notes: input.notes,
+        // Mig 822 (Chat 09/12 03:14): tự lưu không chốt buổi; chốt khi bấm «‹ Về buổi dạy» hoặc pg_cron.
+        p_complete: false,
       }),
     // Chờ tải lại màn chấm rồi mới coi là lưu xong: bản nháp bị xoá sau đó, nếu dữ liệu còn cũ thì ô vừa lưu hiện lại
     // «Chưa đánh giá» và «Cả lớp mức N» có thể đè lên điểm vừa chấm tay.

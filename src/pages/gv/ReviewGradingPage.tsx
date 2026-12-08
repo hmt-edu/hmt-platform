@@ -33,6 +33,7 @@ import { CriterionRow, CRITERION_COLUMNS } from './CriterionRow';
 import { HomeworkCard } from './ReviewHomeworkCard';
 import { homeworkProgress, isHomeworkDone, readyHomeworkItems } from './reviewHomework';
 import { ReviewStats } from './ReviewStats';
+import { BackToSessionButton } from './BackToSessionButton';
 import { StudentPicker } from './StudentPicker';
 import { sessionCrumb } from './scheduleLogic';
 import { type Draft as HomeworkDraft } from './homework';
@@ -295,14 +296,14 @@ function ReviewForm({ sheet, readOnly }: { sheet: ReviewSheet; readOnly: boolean
           {!readOnly && (
             // Tự lưu: chân màn chỉ còn «‹ Về buổi dạy» và «Em sau ›» (Chat 08/12 23:51).
             <StickyActionBar>
-              <ButtonLink
-                to={`/gv/buoi/${sessionId}`}
+              <BackToSessionButton
+                sessionId={sessionId}
+                flush={auto.flush}
+                canComplete={sheet.session.status_code === 'DA_CHOT'}
                 variant={
                   progress.total > 0 && progress.done === progress.total ? 'primary' : 'secondary'
                 }
-              >
-                ‹ Về buổi dạy
-              </ButtonLink>
+              />
               <Button disabled={isLast} onClick={goNext}>
                 Em sau ›
               </Button>

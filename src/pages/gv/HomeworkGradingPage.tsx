@@ -27,6 +27,7 @@ import {
   type LateItem,
 } from './homework';
 import { useGradingSheet, useSaveGrading, useUpdateLate } from './useHomework';
+import { BackToSessionButton } from './BackToSessionButton';
 import { ChoiceButton } from './ChoiceButton';
 import { readyHomeworkItems } from './reviewHomework';
 import { AutoSaveStatusView } from './AutoSaveStatusView';
@@ -179,7 +180,10 @@ function GradingForm({
           Lớp chưa có buổi trước nên không có BTVN để chấm. Bước này tự bỏ qua, không chặn Hoàn
           thành và không chặn dấu thời hạn.
           <span className="mt-2 block">
-            <ButtonLink to={`/gv/buoi/${sessionId}`}>‹ Về buổi dạy</ButtonLink>
+            <BackToSessionButton
+              sessionId={sessionId}
+              canComplete={sheet.session.status_code === 'DA_CHOT'}
+            />
           </span>
         </StateView>
       )}
@@ -187,7 +191,10 @@ function GradingForm({
         <StateView kind="empty" title="Buổi trước không giao BTVN">
           Không có bài để chấm. Bước này tự bỏ qua, không chặn Hoàn thành.
           <span className="mt-2 block">
-            <ButtonLink to={`/gv/buoi/${sessionId}`}>‹ Về buổi dạy</ButtonLink>
+            <BackToSessionButton
+              sessionId={sessionId}
+              canComplete={sheet.session.status_code === 'DA_CHOT'}
+            />
           </span>
         </StateView>
       )}
@@ -359,9 +366,11 @@ function GradingForm({
       {canGrade && (
         <StickyActionBar>
           <AutoSaveStatusView status={auto.status} onRetry={() => void auto.flush()} />
-          <ButtonLink to={`/gv/buoi/${sessionId}`} variant="secondary">
-            ‹ Về buổi dạy
-          </ButtonLink>
+          <BackToSessionButton
+            sessionId={sessionId}
+            flush={auto.flush}
+            canComplete={sheet.session.status_code === 'DA_CHOT'}
+          />
         </StickyActionBar>
       )}
     </div>

@@ -1,7 +1,8 @@
 -- Mig 822 (Code E, Chat cấp 09/12/2026 02:48): tự lưu ở cổng Giáo viên KHÔNG được chốt buổi sang Hoàn thành.
 -- Lý do (soát Code C 09/12 02:33, mục 4): sau khi bỏ nút Lưu, tự lưu gọi hàm lưu sau 1,5 giây ngừng gõ; hàm lưu gọi app.complete_session_if_ready
 -- nên buổi có thể thành Done khi giáo viên mới gõ dòng nội dung đầu, các dòng gõ tiếp bị chặn HMT_BUOI_DA_DONE.
--- Làm gì: thêm tham số p_complete boolean default true cho app.set_attendance_teacher, app.save_attendance_teacher, app.save_session_content.
+-- Làm gì: thêm tham số p_complete boolean default true cho app.set_attendance_teacher, app.save_attendance_teacher, app.save_session_content,
+-- và (thư Chat 03:14) app.save_review_grading, app.save_homework_grading, app.save_exam_grading.
 -- true (mặc định, mọi lời gọi cũ) = như cũ; false = ghi dữ liệu nhưng không chốt buổi. Chốt buổi: giáo viên bấm «Tiếp: Nhận xét»
 -- (giao diện gọi app.save_attendance_teacher với danh sách rỗng, p_complete = true), lưu ở màn Nhận xét (như cũ), hoặc pg_cron (như cũ).
 -- Thân hàm chép nguyên bản gần nhất (20261126000688, 20261111000111, 20261129000726), chỉ thêm tham số và điều kiện quanh lời gọi chốt buổi.
@@ -168,3 +169,143 @@ end;
 $$;
 revoke execute on function app.save_session_content(uuid, text[], text, integer, text, boolean) from public, anon, authenticated;
 grant execute on function app.save_session_content(uuid, text[], text, integer, text, boolean) to authenticated;
+
+-- ================= Thư Chat 09/12 03:14: ba hàm lưu chấm cũng có p_complete =================
+-- Tự lưu ở màn Nhận xét, Chấm BTVN, Chấm kiểm tra gửi false. Chốt buổi khi giáo viên rời màn chấm bằng «‹ Về buổi dạy»
+-- (giao diện gọi app.save_attendance_teacher(buổi, '[]', true)) hoặc pg_cron như cũ. Lời gọi cũ (nhập thay app.apply_proxy_entry) như trước.
+-- Thân hàm chép bản gần nhất (save_review_grading, save_exam_grading: 20261123000624; save_homework_grading: 20261126000688).
+drop function app.save_review_grading(uuid, jsonb, jsonb, jsonb);
+drop function app.save_homework_grading(uuid, jsonb);
+drop function app.save_exam_grading(uuid, jsonb, jsonb);
+
+-- app.save_review_grading(buổi, tiêu chí, mức, ghi chú, chốt buổi?): như bản 20261123000624; p_complete = false thì không chốt buổi.
+create or replace function app.save_review_grading(p_session_id uuid, p_criteria jsonb, p_scores jsonb, p_notes jsonb, p_complete boolean default true)
+returns integer
+language plpgsql
+security definer
+set search_path = ''
+as $$
+declare
+  n jsonb;
+  v_count integer := 0;
+begin
+  perform app.open_session_review(p_session_id);
+  if jsonb_array_length(coalesce(p_criteria, '[]'::jsonb)) > 0 then
+    v_count := v_count + app.set_review_criteria(p_session_id, p_criteria);
+  end if;
+  if jsonb_array_length(coalesce(p_scores, '[]'::jsonb)) > 0 then
+    v_count := v_count + app.set_review_scores(p_session_id, p_scores);
+  end if;
+  for n in select * from jsonb_array_elements(coalesce(p_notes, '[]'::jsonb)) loop
+    perform app.set_student_review_note(p_session_id, (n ->> 'student_id')::uuid, n ->> 'comment', n ->> 'improvement');
+    v_count := v_count + 1;
+  end loop;
+  -- A-23-12: bước giáo viên vừa lưu có thể là bước cuối; đủ bốn bước và buổi đã kết thúc thì Done ngay (QĐ-Đ21, anh chốt 23/11).
+  -- Chat 09/12 03:14: tự lưu gửi p_complete = false, không chốt buổi giữa lúc giáo viên còn chấm.
+  if p_complete then
+    perform app.complete_session_if_ready(p_session_id);
+  end if;
+  return v_count;
+end;
+$$;
+revoke execute on function app.save_review_grading(uuid, jsonb, jsonb, jsonb, boolean) from public, anon, authenticated;
+grant execute on function app.save_review_grading(uuid, jsonb, jsonb, jsonb, boolean) to authenticated;
+
+-- app.save_homework_grading(buổi, các dòng chấm, chốt buổi?): như bản 20261126000688; p_complete = false thì không chốt buổi.
+create or replace function app.save_homework_grading(p_session_id uuid, p_items jsonb, p_complete boolean default true)
+returns integer
+language plpgsql
+security definer
+set search_path = ''
+as $$
+declare
+  s app.class_session;
+  v_hw jsonb;
+  e jsonb;
+  v_student uuid;
+  v_status text;
+  v_score integer;
+  v_prev uuid;
+  v_current integer;
+  v_expected integer;
+  v_n integer := 0;
+begin
+  s := app.assert_session_access(p_session_id, 'ATTENDANCE', 'SUA');
+  perform app.assert_teacher_or_proxy(s);
+  if s.status_code = 'DONE' then
+    perform app.raise_error('HMT_BUOI_DA_DONE', 'Buổi đã Done: giáo viên không sửa nữa. Bài Nộp sau thì cập nhật ở Cần làm.');
+  end if;
+  if s.status_code <> 'DA_CHOT' then
+    perform app.raise_error('HMT_BUOI_CHUA_CHOT', 'Buổi chưa chốt danh sách nên chưa chấm được.');
+  end if;
+  v_hw := app.homework_progress(s.id);
+  if (v_hw ->> 'state') <> 'CAN_CHAM' then
+    perform app.raise_error('HMT_KHONG_CO_BTVN_DE_CHAM', 'Buổi trước không giao BTVN (hoặc đây là buổi đầu của lớp) nên không có gì để chấm.');
+  end if;
+  v_prev := (v_hw ->> 'prev_session_id')::uuid;
+  for e in select * from jsonb_array_elements(coalesce(p_items, '[]'::jsonb)) loop
+    v_student := (e ->> 'student_id')::uuid;
+    v_status := e ->> 'status_code';
+    v_score := nullif(e ->> 'score', '')::integer;
+    v_expected := nullif(e ->> 'expected_version', '')::integer;
+    perform app.assert_homework_entry(v_status, v_score);
+    if v_status not in ('DA_CHAM', 'LAM_CHUA_XONG') then
+      v_score := null;
+    end if;
+    if not exists (select from app.session_attendance sa
+                    where sa.session_id = s.id and sa.student_id = v_student and sa.is_active and sa.teacher_status_code in ('CO_MAT', 'DI_MUON')) then
+      perform app.raise_error('HMT_EM_KHONG_CO_MAT', 'Chỉ chấm BTVN cho em có mặt trong buổi này.');
+    end if;
+    select version into v_current from app.homework_result where session_id = v_prev and student_id = v_student for update;
+    -- Luật Q-243: dòng đã bị người khác sửa kể từ lúc mở màn thì từ chối, không ghi đè lặng lẽ.
+    if v_expected is not null and v_expected is distinct from coalesce(v_current, 0) then
+      perform app.raise_error('HMT_XUNG_DOT', 'Ô này vừa được người khác sửa, tải lại để xem.');
+    end if;
+    insert into app.homework_result (session_id, branch_id, student_id, status_code, score, note, graded_session_id)
+    values (v_prev, s.branch_id, v_student, v_status, v_score, nullif(btrim(e ->> 'note'), ''), s.id)
+    on conflict (session_id, student_id) do update
+      set status_code = excluded.status_code, score = excluded.score, note = excluded.note, graded_session_id = excluded.graded_session_id,
+          version = app.homework_result.version + 1;
+    v_n := v_n + 1;
+  end loop;
+  -- A-23-12: bước giáo viên vừa lưu có thể là bước cuối; đủ bốn bước và buổi đã kết thúc thì Done ngay (QĐ-Đ21, anh chốt 23/11).
+  -- Chat 09/12 03:14: tự lưu gửi p_complete = false, không chốt buổi giữa lúc giáo viên còn chấm.
+  if p_complete then
+    perform app.complete_session_if_ready(p_session_id);
+  end if;
+  return v_n;
+end;
+$$;
+revoke execute on function app.save_homework_grading(uuid, jsonb, boolean) from public, anon, authenticated;
+grant execute on function app.save_homework_grading(uuid, jsonb, boolean) to authenticated;
+
+-- app.save_exam_grading(buổi, điểm, nhận xét, chốt buổi?): như bản 20261123000624; p_complete = false thì không chốt buổi.
+create or replace function app.save_exam_grading(p_session_id uuid, p_scores jsonb, p_notes jsonb, p_complete boolean default true)
+returns integer
+language plpgsql
+security definer
+set search_path = ''
+as $$
+declare
+  n jsonb;
+  v_count integer := 0;
+begin
+  -- Luôn kiểm buổi (quyền, Đã chốt, đúng loại) dù lô trống.
+  perform app.assert_review_writable(p_session_id, true);
+  if jsonb_array_length(coalesce(p_scores, '[]'::jsonb)) > 0 then
+    v_count := v_count + app.set_exam_scores(p_session_id, p_scores);
+  end if;
+  for n in select * from jsonb_array_elements(coalesce(p_notes, '[]'::jsonb)) loop
+    perform app.set_student_review_note(p_session_id, (n ->> 'student_id')::uuid, n ->> 'comment', n ->> 'improvement');
+    v_count := v_count + 1;
+  end loop;
+  -- A-23-12: bước giáo viên vừa lưu có thể là bước cuối; đủ bốn bước và buổi đã kết thúc thì Done ngay (QĐ-Đ21, anh chốt 23/11).
+  -- Chat 09/12 03:14: tự lưu gửi p_complete = false, không chốt buổi giữa lúc giáo viên còn chấm.
+  if p_complete then
+    perform app.complete_session_if_ready(p_session_id);
+  end if;
+  return v_count;
+end;
+$$;
+revoke execute on function app.save_exam_grading(uuid, jsonb, jsonb, boolean) from public, anon, authenticated;
+grant execute on function app.save_exam_grading(uuid, jsonb, jsonb, boolean) to authenticated;

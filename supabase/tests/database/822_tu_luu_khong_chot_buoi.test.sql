@@ -168,13 +168,34 @@ select is((select status_code from app.class_session where id = pg_temp.s('k', 1
 select is(pg_temp.err($$select app.save_attendance_teacher(pg_temp.s('k', 1), '[]'::jsonb, false)$$), 'HMT_BUOI_DA_DONE',
   'Buổi đã Done: tự lưu (không chốt) vẫn bị chặn như cũ');
 
+-- ================= Thư Chat 03:14: lưu chấm (tự lưu) không chốt buổi; gọi chốt thì Done =================
+select pg_temp.claims(pg_temp.uid('cskh1'), 'aal1');
+select is(app.close_session(pg_temp.s('h', 1)), 1, 'Chốt danh sách buổi 1 lớp H: một em');
+select pg_temp.claims(pg_temp.uid('gv2'), 'aal1');
+select app.save_attendance_teacher(pg_temp.s('h', 1), jsonb_build_array(
+  jsonb_build_object('student_id', pg_temp.st(3), 'status_code', 'CO_MAT', 'base_marked_at', null)), false);
+select app.save_session_content(pg_temp.s('h', 1), array['Nội dung'], null, null, null, false);
+select is((select status_code from app.class_session where id = pg_temp.s('h', 1)), 'DA_CHOT', 'Lớp H: đủ bước nhưng tự lưu, chưa Done');
+select lives_ok($$select app.save_review_grading(pg_temp.s('h', 1), '[]'::jsonb, '[]'::jsonb, '[]'::jsonb, false)$$,
+  'Tự lưu nhận xét (không chốt): lưu được');
+select is((select status_code from app.class_session where id = pg_temp.s('h', 1)), 'DA_CHOT',
+  'Lưu chấm nhận xét với p_complete = false khi đủ bước: buổi vẫn Chốt lịch');
+select is(pg_temp.err($$select app.save_homework_grading(pg_temp.s('h', 1), '[]'::jsonb, false)$$), 'HMT_KHONG_CO_BTVN_DE_CHAM',
+  'Chấm BTVN nhận p_complete, luật cũ giữ nguyên (buổi đầu không có BTVN để chấm)');
+select is(pg_temp.err($$select app.save_exam_grading(pg_temp.s('h', 1), '[]'::jsonb, '[]'::jsonb, false)$$) is not null, true,
+  'Chấm kiểm tra nhận p_complete, luật cũ giữ nguyên (buổi thường không chấm điểm kiểm tra)');
+select is((select status_code from app.class_session where id = pg_temp.s('h', 1)), 'DA_CHOT', 'Sau các lần bị chặn: vẫn Chốt lịch');
+select app.save_review_grading(pg_temp.s('h', 1), '[]'::jsonb, '[]'::jsonb, '[]'::jsonb, true);
+select is((select status_code from app.class_session where id = pg_temp.s('h', 1)), 'DONE',
+  'Lưu chấm nhận xét với p_complete = true (lời gọi cũ, nhập thay): buổi Done như A-23-12');
+
 -- ================= Quyền: chữ ký mới vẫn chỉ cho người đăng nhập =================
 select ok(not has_function_privilege('anon', 'app.save_session_content(uuid, text[], text, integer, text, boolean)', 'execute'),
   'Khách chưa đăng nhập không gọi được hàm lưu nội dung');
 select ok(not has_function_privilege('anon', 'app.save_attendance_teacher(uuid, jsonb, boolean)', 'execute'),
   'Khách chưa đăng nhập không gọi được hàm lưu điểm danh');
-select is((select count(*)::integer from pg_proc where proname in ('save_session_content', 'save_attendance_teacher', 'set_attendance_teacher')
-  and pronamespace = 'app'::regnamespace), 3, 'Mỗi hàm chỉ còn một bản (không có bản trùng tên khiến giao diện gọi nhầm)');
+select is((select count(*)::integer from pg_proc where proname in ('save_session_content', 'save_attendance_teacher', 'set_attendance_teacher',
+  'save_review_grading', 'save_homework_grading', 'save_exam_grading') and pronamespace = 'app'::regnamespace), 6, 'Mỗi hàm chỉ còn một bản (không có bản trùng tên khiến giao diện gọi nhầm)');
 
 select * from finish();
 rollback;
