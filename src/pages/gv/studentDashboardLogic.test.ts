@@ -25,7 +25,7 @@ function session(n: number, over: Partial<ProfileSession> = {}): ProfileSession 
 const twelve = Array.from({ length: 12 }, (_, i) => session(12 - i));
 
 describe('scopeSessions', () => {
-  it('chỉ giữ buổi Đã chốt, Done và không ở tương lai', () => {
+  it('chỉ giữ buổi Chốt lịch, Hoàn thành và không ở tương lai', () => {
     const list = [
       session(20),
       session(3, { status_code: 'DA_CHOT' }),

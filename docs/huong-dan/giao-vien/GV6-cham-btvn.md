@@ -34,7 +34,7 @@ checked: 2026-11-30
    [ẢNH: GV6/01]
 2. Bấm «Chấm BTVN buổi trước», chọn trạng thái cho từng em.
    [ẢNH: GV6/02]
-   (Ảnh là buổi Toán đã Done của lớp mẫu nên chỉ xem: mỗi em có năm trạng thái. Em vắng buổi giao bài được đặt sẵn «Không áp dụng».)
+   (Ảnh là buổi Toán đã Hoàn thành của lớp mẫu nên chỉ xem: mỗi em có năm trạng thái. Em vắng buổi giao bài được đặt sẵn «Không áp dụng».)
 3. Với em «Đã chấm», chọn điểm 1–5; thêm ghi chú nếu cần.
 4. Bấm «Lưu chấm BTVN» ở thanh đáy.
    *Bạn thấy:* «Đã lưu chấm BTVN».

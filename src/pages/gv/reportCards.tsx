@@ -76,7 +76,7 @@ export function HoursCards({
   extras?: ReportExtras | undefined;
 }) {
   return (
-    <CardList title="Giờ dạy theo lớp (buổi Done)">
+    <CardList title="Giờ dạy theo lớp (buổi Hoàn thành)">
       {classes.map((c) => (
         <li key={c.class_id} className="flex items-center justify-between gap-2 p-3">
           <span className="font-semibold">{c.class_code}</span>

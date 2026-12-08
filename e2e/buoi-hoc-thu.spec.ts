@@ -100,7 +100,7 @@ test.afterAll(async () => {
   );
 });
 
-test('BUOI-06: CSKH thêm em của cơ hội L5 vào buổi Đã chốt làm học thử', async ({ page }) => {
+test('BUOI-06: CSKH thêm em của cơ hội L5 vào buổi Chốt lịch làm học thử', async ({ page }) => {
   await enterAs(page, 'cskh.cs5');
   await page.goto(`/crm/buoi-hoc/${sessionId}`);
   await page.getByRole('button', { name: 'Thêm học thử' }).click();

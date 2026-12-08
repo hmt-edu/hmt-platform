@@ -8,7 +8,7 @@ Code D, 16/11/2026. Luật: R-BC-01, 02, 04, 05; R-DD-02. Chat chốt 16/11 05:3
 | `report.lead_funnel`          | BC-02 | Theo tháng, cơ sở, nguồn, chiến dịch, người phụ trách: số lead, số cơ hội, số cơ hội chốt (L8)               |
 | `report.revenue_by_session`   | BC-03 | Mỗi dòng trừ giờ của buổi chính/củng cố: giờ, đơn giá, doanh thu (trống nếu chưa có giá), cơ sở nơi buổi diễn ra |
 | `report.hours_fund`           | BC-04 | Mỗi ghi danh còn hiệu lực: giờ đã cấp, giờ còn, giờ còn quy ra tiền, tiền đã thu                             |
-| `report.class_attendance`     | BC-06 | Mỗi lớp: sĩ số hiện tại, tối đa, số lượt có mặt và vắng ở buổi Done (ô giáo viên quyết định, R-DD-02)        |
+| `report.class_attendance`     | BC-06 | Mỗi lớp: sĩ số hiện tại, tối đa, số lượt có mặt và vắng ở buổi Hoàn thành (ô giáo viên quyết định, R-DD-02)        |
 
 Chưa làm: BC-05 tái tục (chưa có bảng phiếu tái tục), BC-07 BTVN, BC-10 ticket (chờ #18). Chọn tự động cùng quy tắc chọn đơn giá của `report_overview` (xem `bao-cao-tong-quan.md`): chờ Chat xác nhận. Quyền xem: view chỉ trả hàng mà người đọc xem được ở bảng gốc; chưa có chặn riêng theo quyền Báo cáo.
 

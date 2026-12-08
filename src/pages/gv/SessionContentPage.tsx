@@ -116,13 +116,13 @@ function ContentForm({ overview, reload }: { overview: SessionOverview; reload: 
 
       {editable && overview.review_scored > 0 && (
         <Alert tone="info" title="Sửa nội dung sau khi đã chấm.">
-          Trước khi Done vẫn thêm, sửa, xoá dòng nội dung được. Điểm 9 tiêu chí của các em không
-          đổi.
+          Trước khi Hoàn thành vẫn thêm, sửa, xoá dòng nội dung được. Điểm 9 tiêu chí của các em
+          không đổi.
         </Alert>
       )}
       {!editable && (
         <Alert tone="info">
-          Buổi này đã Done hoặc đã đóng nên chỉ xem. Cần sửa thì tạo ticket cho vận hành.
+          Buổi này đã Hoàn thành hoặc đã đóng nên chỉ xem. Cần sửa thì tạo ticket cho vận hành.
         </Alert>
       )}
       {saveError && (

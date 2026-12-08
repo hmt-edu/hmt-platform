@@ -72,12 +72,12 @@ Mục đích: liệt kê **mọi luồng nghiệp vụ** của từng phân hệ
 | DT9 | Đóng / huỷ lớp (liệt kê lý do bị chặn) | BM | LOP-06 | ✅ 03-truong-co-so §7 | — | P2 |
 | DT10 | Đổi giáo viên, đổi lịch cố định của lớp đã duyệt | CS, BM | LOP-07, LOP-10 | ❌ | — | P2 |
 | DT11 | Lịch tuần cơ sở (theo phòng, giáo viên); danh sách học sinh của lớp | CS, BM | LOP-08, LOP-09 | ◐ | lich-tuan | P2 |
-| DT12 | Buổi học: danh sách hôm nay, bản ghi; theo dõi buổi chưa Done | CS, BM | BUOI-01, BUOI-02, BUOI-12 | ✅ 03-cskh §4 | — | P1 |
+| DT12 | Buổi học: danh sách hôm nay, bản ghi; theo dõi buổi chưa Hoàn thành | CS, BM | BUOI-01, BUOI-02, BUOI-12 | ✅ 03-cskh §4 | — | P1 |
 | DT13 | Điểm danh vận hành trong ngày (gọi nhắc, lý do liên hệ) | CS | BUOI-03, BUOI-11 | ✅ 03-cskh §4 | diem-danh-trong-ngay | P1 |
 | DT14 | Huỷ buổi, dời một buổi | CS, BM | BUOI-04, BUOI-05 | ✅ 03-truong-co-so §8 | — | P1 |
 | DT15 | Thêm học sinh học thử vào buổi | CS, SA | BUOI-06 | ❌ | — | P2 |
 | DT16 | Yêu cầu học bù, buổi củng cố, học bổ trợ; duyệt yêu cầu buổi | CS, BM, GV | BUOI-07..10 | ◐ 03-cskh §14 | — | P2 |
-| DT17 | Đổi giáo viên / trợ giảng cho một buổi; sửa điểm danh sau Done | CS, BM | BUOI-13, BUOI-14 | ✅ 03-truong-co-so §8 | — | P2 |
+| DT17 | Đổi giáo viên / trợ giảng cho một buổi; sửa điểm danh sau Hoàn thành | CS, BM | BUOI-13, BUOI-14 | ✅ 03-truong-co-so §8 | — | P2 |
 | DT18 | Ngày nghỉ lễ | AD, BM | QT-14 | ❌ | — | P3 |
 
 ## 6. Aftersale / CSKH (ticket, phiếu nghiệp vụ, khiếu nại)
@@ -106,7 +106,7 @@ Mục đích: liệt kê **mọi luồng nghiệp vụ** của từng phân hệ
 | GV4 | Nội dung buổi và giao BTVN | GV, TG | GV-06 | ✅ §4 | — | P1 |
 | GV5 | Chấm nhận xét từng em; xuất nhận xét | GV, TG | GV-07 | ✅ §5, §15 | — | P1 |
 | GV6 | Chấm BTVN của buổi trước (5 trạng thái) | GV, TG | GV-08 | ✅ §6 | — | P1 |
-| GV7 | Kiểm còn thiếu và Hoàn tất buổi (Done ngay) | GV, TG | GV-09 | ✅ §7 | — | P1 |
+| GV7 | Kiểm còn thiếu và Hoàn tất buổi (Hoàn thành ngay) | GV, TG | GV-09 | ✅ §7 | — | P1 |
 | GV8 | Việc cần làm / quá hạn | GV, TG | GV-12 | ✅ §9 | viec-cua-toi-hom-nay | P1 |
 | GV9 | Lớp của tôi, chi tiết lớp, hồ sơ rút gọn học sinh | GV, TG | GV-10, GV-11, GV-13 | ✅ §10 | — | P2 |
 | GV10 | Giờ dạy của tôi (căn cứ lương) | GV, TG | GV-16 | ✅ §11 | — | P2 |

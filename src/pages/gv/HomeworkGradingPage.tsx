@@ -195,8 +195,8 @@ function GradingForm({
           </Alert>
           {!editable && (
             <Alert tone="info">
-              Buổi này đã Done hoặc chưa chốt danh sách nên chỉ xem. Bài Nộp sau vẫn cập nhật được ở
-              dưới.
+              Buổi này đã Hoàn thành hoặc chưa chốt lịch nên chỉ xem. Bài Nộp sau vẫn cập nhật được
+              ở dưới.
             </Alert>
           )}
           {saveError && (

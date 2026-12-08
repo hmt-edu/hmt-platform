@@ -189,8 +189,8 @@ test('GV-02: có buổi: «Việc cần làm» và danh sách buổi hôm nay; b
   await expect(todo.getByRole('link', { name: /LSAP/ })).toHaveAttribute('href', '/gv/buoi/b');
   const today = page.getByRole('region', { name: 'Hôm nay' });
   await expect(today.getByRole('listitem')).toHaveCount(3);
-  await expect(today.getByText('Done', { exact: true })).toBeVisible();
-  await expect(today.getByText('Đã chốt', { exact: true })).toHaveCount(2);
+  await expect(today.getByText('Hoàn thành', { exact: true })).toBeVisible();
+  await expect(today.getByText('Chốt lịch', { exact: true })).toHaveCount(2);
   await expect(today.getByRole('link', { name: /LSAP/ })).toHaveAttribute('href', '/gv/buoi/b');
   await expectAccessible(page);
 });

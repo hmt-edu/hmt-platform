@@ -67,10 +67,10 @@ describe('Nhãn buổi trên cổng giáo viên (C-27-27)', () => {
   it('chưa tới giờ bắt đầu là sắp diễn ra, không phải «Cần hoàn tất»', () => {
     expect(sessionState(at('DA_CHOT'), before)).toBe('SAP_DIEN_RA');
   });
-  it('đã qua giờ bắt đầu mà chưa Done thì cần hoàn tất', () => {
+  it('đã qua giờ bắt đầu mà chưa Hoàn thành thì cần hoàn tất', () => {
     expect(sessionState(at('DA_CHOT'), started)).toBe('CAN_HOAN_TAT');
   });
-  it('Done và Huỷ không bao giờ cần hoàn tất', () => {
+  it('Hoàn thành và Huỷ không bao giờ cần hoàn tất', () => {
     expect(sessionState(at('DONE'), before)).toBe('DA_XONG');
     expect(sessionState(at('HUY_CO_PHI'), started)).toBe('DA_HUY');
     expect(sessionState(at('HUY_KHONG_PHI'), before)).toBe('DA_HUY');

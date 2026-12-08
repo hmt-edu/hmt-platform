@@ -127,15 +127,15 @@ test.beforeAll(async () => {
   });
 });
 
-test('Đường đi trọn: ghi danh 3 giờ, chốt danh sách, điểm danh, nhận xét, Done trừ đúng một buổi', async ({
+test('Đường đi trọn: ghi danh 3 giờ, chốt lịch, điểm danh, nhận xét, Hoàn thành trừ đúng một buổi', async ({
   page,
 }) => {
   const first = sessionIds[0] ?? '';
-  await test.step('Ghi danh còn đủ 3 giờ trước khi có buổi nào Done', async () => {
+  await test.step('Ghi danh còn đủ 3 giờ trước khi có buổi nào Hoàn thành', async () => {
     expect(await balance()).toBe(START_HOURS);
   });
 
-  await test.step('CSKH chốt danh sách buổi 1 trên giao diện: em vào danh sách, chưa trừ giờ', async () => {
+  await test.step('CSKH chốt lịch buổi 1 trên giao diện: em vào danh sách, chưa trừ giờ', async () => {
     await enterAs(page, 'cskh.cs5');
     await page.goto(`/crm/buoi-hoc/${first}`);
     await page.getByRole('button', { name: 'Chốt danh sách' }).click();
@@ -180,7 +180,7 @@ test('Đường đi trọn: ghi danh 3 giờ, chốt danh sách, điểm danh, n
     expect(await balance()).toBe(START_HOURS);
   });
 
-  await test.step('Done buổi 1: trừ đúng 1,5 giờ một lần (R-GIO-01), buổi sang Done', async () => {
+  await test.step('Hoàn thành buổi 1: trừ đúng 1,5 giờ một lần (R-GIO-01), buổi sang Hoàn thành', async () => {
     await withDb((db) => db.query('select app.mark_session_done($1::uuid)', [first]));
     expect(await balance()).toBe(START_HOURS - SESSION_HOURS);
     const status = await withDb(
@@ -195,7 +195,7 @@ test('Đường đi trọn: ghi danh 3 giờ, chốt danh sách, điểm danh, n
     expect(status).toBe('DONE');
   });
 
-  await test.step('Done lần hai bị chặn, giờ không bị trừ hai lần', async () => {
+  await test.step('Hoàn thành lần hai bị chặn, giờ không bị trừ hai lần', async () => {
     await expect(
       withDb((db) => db.query('select app.mark_session_done($1::uuid)', [first])),
     ).rejects.toThrow();
@@ -212,10 +212,10 @@ test('Đường đi trọn: ghi danh 3 giờ, chốt danh sách, điểm danh, n
     await expect(row.getByText(String(START_HOURS - SESSION_HOURS), { exact: true })).toBeVisible();
   });
 
-  await test.step('Màn buổi hiện tình trạng Done', async () => {
+  await test.step('Màn buổi hiện tình trạng Hoàn thành', async () => {
     await page.goto(`/crm/buoi-hoc/${first}`);
     // Bản ghi Buổi (T13, #551): «Buổi» và «Tình trạng» là hai ô riêng.
     await expect(page.getByText('Buổi 1', { exact: true }).first()).toBeVisible();
-    await expect(page.getByText('Done', { exact: true }).first()).toBeVisible();
+    await expect(page.getByText('Hoàn thành', { exact: true }).first()).toBeVisible();
   });
 });

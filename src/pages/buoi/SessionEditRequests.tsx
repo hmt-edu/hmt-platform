@@ -79,7 +79,7 @@ export function SessionEditRequests({
         id="buoi02-edit-requests"
         className="text-caption font-semibold tracking-wide text-fg-muted uppercase"
       >
-        Yêu cầu sửa sau Done
+        Yêu cầu sửa sau Hoàn thành
       </h3>
       {loading ? (
         <Spinner />
@@ -87,11 +87,12 @@ export function SessionEditRequests({
         <Alert tone="danger">{error}</Alert>
       ) : rows.length === 0 ? (
         <p className="text-body text-fg-muted">
-          Chưa có yêu cầu sửa nào. Giáo viên gửi yêu cầu bằng ticket giáo viên sau khi buổi Done.
+          Chưa có yêu cầu sửa nào. Giáo viên gửi yêu cầu bằng ticket giáo viên sau khi buổi Hoàn
+          thành.
         </p>
       ) : (
         <div className="overflow-x-auto rounded-control border border-border">
-          <table aria-label="Yêu cầu sửa sau Done" className="w-full text-body">
+          <table aria-label="Yêu cầu sửa sau Hoàn thành" className="w-full text-body">
             <thead className="bg-surface-subtle text-left text-caption text-fg-muted">
               <tr>
                 <th className="px-3 py-2">Học sinh</th>

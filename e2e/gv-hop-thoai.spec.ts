@@ -71,7 +71,9 @@ test('Báo vận hành: buổi Nháp đã tới giờ học; gửi lần hai tr�
   await expect(page.getByText(/^Buổi này đã có báo đang mở: /)).toBeVisible();
 });
 
-test('Buổi Done: gửi ticket sửa điểm danh; thiếu Lý do thì chưa gửi được', async ({ page }) => {
+test('Buổi Hoàn thành: gửi ticket sửa điểm danh; thiếu Lý do thì chưa gửi được', async ({
+  page,
+}) => {
   await loginStaffUntil(page, 'gv.cs5', /\/gv$/);
   await page.goto(`/gv/buoi/${seed.chot}`);
   await page

@@ -13,7 +13,7 @@ Vai: Giáo viên, Trợ giảng (thấy các buổi mình được phân công).
 
 ## 1. Xem buổi hôm nay
 - **Mục đích:** biết hôm nay dạy gì, buổi nào cần hoàn tất.
-- **Các bước:** vào «Trang chủ»: danh sách buổi dạy kèm nhãn «Trợ giảng» (nếu bạn là trợ giảng), nhãn tình trạng «Nháp», «Đã chốt» hoặc «Done». Bấm một buổi để vào các bước của buổi.
+- **Các bước:** vào «Trang chủ»: danh sách buổi dạy kèm nhãn «Trợ giảng» (nếu bạn là trợ giảng), nhãn tình trạng «Nháp», «Chốt lịch» hoặc «Hoàn thành». Bấm một buổi để vào các bước của buổi.
 - **Kết quả mong đợi:** chỉ buổi của bạn; hôm nay không dạy thì «Hôm nay không có buổi dạy.».
 - **Banner vàng «chưa có nội dung buổi»:** buổi đã kết thúc, đã điểm danh xong mà chưa nhập nội dung buổi thì chưa tự hoàn tất được. Trang chủ hiện banner vàng trên khối «Việc cần làm»: bấm «Nhập nội dung buổi» (một buổi) hoặc «Xem các buổi» (nhiều buổi). Nhập xong thì banner tự ẩn. Buổi kiểm tra, buổi bạn là trợ giảng và buổi đã quá hạn không hiện ở đây; buổi quá hạn xem ở «Lịch dạy». Trong màn Buổi dạy, dải «Còn thiếu» cũng có nút «Nhập nội dung buổi».
 - **Lỗi thường gặp:** mạng lỗi → «Thử lại». **Ảnh:** [ẢNH: gv-hom-nay]
@@ -31,7 +31,7 @@ Vai: Giáo viên, Trợ giảng (thấy các buổi mình được phân công).
 | Thấy gì | Nghĩa là | Làm gì |
 |---|---|---|
 | «Buổi chưa chốt danh sách.» / «Chưa có danh sách để điểm danh» | CSKH chưa chốt danh sách buổi | nhờ CSKH chốt danh sách |
-| «Buổi đã Hoàn thành: chỉ xem.» | buổi đã Done | sửa sau Done do Trưởng cơ sở (xem bài «Vai: Trưởng cơ sở» trong hướng dẫn cổng CRM) |
+| «Buổi đã Hoàn thành: chỉ xem.» | buổi đã Hoàn thành | sửa sau Hoàn thành do Trưởng cơ sở (xem bài «Vai: Trưởng cơ sở» trong hướng dẫn cổng CRM) |
 | «Bạn không xem được buổi này» | buổi không phân công cho bạn | kiểm lại lịch hoặc báo CSKH |
 
 - **Ảnh:** [ẢNH: gv-diem-danh], [ẢNH: gv-diem-danh-luu]
@@ -52,9 +52,9 @@ Vai: Giáo viên, Trợ giảng (thấy các buổi mình được phân công).
 - **Lỗi thường gặp:** có em vắng buổi trước thì dòng đó đặt sẵn «Không áp dụng»; hai người cùng sửa một lúc có thể báo người khác vừa sửa, chọn giữ bản của mình hoặc tải lại. **Ảnh:** [ẢNH: gv-cham-btvn]
 
 ## 7. Hoàn tất buổi
-- **Các bước:** buổi **tự chuyển Done** khi đủ điều kiện (theo cài đặt hiện tại: điểm danh khớp vận hành và có nội dung buổi), nên hãy chấm nhận xét và BTVN **trước** khi nhập nội dung. Sau giờ kết thúc, bấm «Kiểm và hoàn tất» để xem việc còn thiếu; nút này không đổi trạng thái buổi.
-- **Kết quả mong đợi:** buổi sang **Done**; hệ thống ghi dấu Đúng hạn hoặc Trễ hạn **một lần** (sửa sau không đổi dấu); giờ học trừ vào quỹ giờ của học sinh.
-- **Lỗi thường gặp:** còn thiếu việc bắt buộc thì buổi chưa Done, trang buổi nêu rõ việc nào. Buổi đã Done mà cần sửa điểm danh hoặc nhận xét thì gửi ticket từ trang buổi. **Ảnh:** [ẢNH: gv-hoan-tat-buoi]
+- **Các bước:** buổi **tự chuyển Hoàn thành** khi đủ điều kiện (theo cài đặt hiện tại: điểm danh khớp vận hành và có nội dung buổi), nên hãy chấm nhận xét và BTVN **trước** khi nhập nội dung. Sau giờ kết thúc, bấm «Kiểm và hoàn tất» để xem việc còn thiếu; nút này không đổi trạng thái buổi.
+- **Kết quả mong đợi:** buổi sang **Hoàn thành**; hệ thống ghi dấu Đúng hạn hoặc Trễ hạn **một lần** (sửa sau không đổi dấu); giờ học trừ vào quỹ giờ của học sinh.
+- **Lỗi thường gặp:** còn thiếu việc bắt buộc thì buổi chưa Hoàn thành, trang buổi nêu rõ việc nào. Buổi đã Hoàn thành mà cần sửa điểm danh hoặc nhận xét thì gửi ticket từ trang buổi. **Ảnh:** [ẢNH: gv-hoan-tat-buoi]
 
 ## 8. Tạo ticket cho lớp mình
 Mục «Lớp học» → mở lớp → tab «Yêu cầu» → «Tạo yêu cầu» (ví dụ học sinh nghỉ nhiều, cơ sở vật chất). Tab này liệt kê yêu cầu của lớp. Giáo viên không thấy số tiền và ghi chú nội bộ. **Ảnh:** [ẢNH: gv-ticket-tao]
@@ -73,8 +73,8 @@ Mục «Lớp học» → mở lớp → tab «Yêu cầu» → «Tạo yêu c�
 
 ## 11. Xem giờ dạy của tôi
 - **Mục đích:** biết tháng này bạn đã dạy bao nhiêu buổi, bao nhiêu giờ.
-- **Các bước:** menu «Báo cáo», tab «Giờ dạy». Dùng «Tháng trước», «Tháng này», «Tháng sau» để đổi tháng. Tab có «Giờ dạy tính lương (Done)», «Buổi dạy thay», «Buổi huỷ», «Buổi chưa Done» và bảng giờ dạy theo lớp. Buổi trễ hạn xem ở tab «Đúng hạn».
-- **Kết quả mong đợi:** chỉ tính buổi đã hoàn tất (Done) của bạn, tính theo ngày buổi diễn ra; buổi huỷ không tính. Buổi hoàn tất trễ có nhãn «Trễ hạn» kèm số giờ.
+- **Các bước:** menu «Báo cáo», tab «Giờ dạy». Dùng «Tháng trước», «Tháng này», «Tháng sau» để đổi tháng. Tab có «Giờ dạy tính lương (Hoàn thành)», «Buổi dạy thay», «Buổi huỷ», «Buổi chưa Hoàn thành» và bảng giờ dạy theo lớp. Buổi trễ hạn xem ở tab «Đúng hạn».
+- **Kết quả mong đợi:** chỉ tính buổi đã hoàn tất (Hoàn thành) của bạn, tính theo ngày buổi diễn ra; buổi huỷ không tính. Buổi hoàn tất trễ có nhãn «Trễ hạn» kèm số giờ.
 - **Lỗi thường gặp:** giờ khác với bạn nhớ → kiểm lại buổi đó đã hoàn tất chưa (mục 7) rồi báo CSKH nếu vẫn lệch. **Ảnh:** [ẢNH: gv-gio-day]
 
 ## 12. Xem ticket của lớp mình

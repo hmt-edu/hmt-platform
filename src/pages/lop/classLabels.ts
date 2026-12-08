@@ -11,10 +11,10 @@ export const WEEKDAY_LABEL: Record<number, string> = {
 
 export const SESSION_STATUS_LABEL: Record<string, string> = {
   NHAP: 'Nháp',
-  DA_CHOT: 'Đã chốt',
-  DONE: 'Done',
-  HUY_CO_PHI: 'Huỷ có tính phí',
-  HUY_KHONG_PHI: 'Huỷ không tính phí',
+  DA_CHOT: 'Chốt lịch',
+  DONE: 'Hoàn thành',
+  HUY_CO_PHI: 'Huỷ · Không tạo lại',
+  HUY_KHONG_PHI: 'Huỷ · Được tạo lại',
 };
 
 export const timeText = (value: string) => value.slice(0, 5);

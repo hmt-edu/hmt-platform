@@ -219,8 +219,8 @@ export function EditTicketDialog({
             onChange={(e) => setDraft((d) => ({ ...d, description: e.target.value }))}
           />
           <Alert tone="info">
-            Buổi đã Done nên thầy cô không sửa trực tiếp. Ticket gửi quản lý cơ sở duyệt, thầy cô
-            theo dõi ở mục Hỗ trợ.
+            Buổi đã Hoàn thành nên thầy cô không sửa trực tiếp. Ticket gửi quản lý cơ sở duyệt, thầy
+            cô theo dõi ở mục Hỗ trợ.
           </Alert>
           {send.error && <Alert tone="danger">{errorOf(send.error).message}</Alert>}
         </>

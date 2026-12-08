@@ -41,7 +41,7 @@ describe('Nội dung buổi (GV-06, R-V2-35)', () => {
     expect(isDirty(saved, { lines: ['A'], homework: '' })).toBe(true);
   });
 
-  it('chỉ sửa được khi buổi Nháp hoặc Đã chốt', () => {
+  it('chỉ sửa được khi buổi Nháp hoặc Chốt lịch', () => {
     expect(isContentEditable('NHAP')).toBe(true);
     expect(isContentEditable('DA_CHOT')).toBe(true);
     expect(isContentEditable('DONE')).toBe(false);

@@ -153,15 +153,15 @@ export function HoursTab({
     <>
       <Tiles label="Tóm tắt giờ dạy">
         <Tile
-          label="Giờ dạy tính lương (Done)"
+          label="Giờ dạy tính lương (Hoàn thành)"
           value={hoursLabel(h.hours)}
-          note={`${h.sessions} buổi Done`}
+          note={`${h.sessions} buổi Hoàn thành`}
         />
         {h.substitute !== undefined && (
           <Tile
             label="Buổi dạy thay"
             value={String(h.substitute)}
-            note={`Đã nằm trong ${h.sessions} buổi Done`}
+            note={`Đã nằm trong ${h.sessions} buổi Hoàn thành`}
           />
         )}
         {h.cancelled !== undefined && (
@@ -169,7 +169,7 @@ export function HoursTab({
         )}
         {h.not_done && (
           <Tile
-            label="Buổi chưa Done"
+            label="Buổi chưa Hoàn thành"
             value={String(h.not_done.sessions)}
             note={
               h.not_done.first ? `${sessionText(h.not_done.first)} · chưa tính giờ dạy` : undefined
@@ -179,18 +179,18 @@ export function HoursTab({
       </Tiles>
       {extras && <WeeklyHours weeks={extras.hours_by_week} />}
       {classes.length === 0 ? (
-        <Empty title="Tháng này chưa có buổi Done">
-          Buổi chưa Done chưa được tính giờ dạy. Chọn tháng khác ở ô Tháng.
+        <Empty title="Tháng này chưa có buổi Hoàn thành">
+          Buổi chưa Hoàn thành chưa được tính giờ dạy. Chọn tháng khác ở ô Tháng.
         </Empty>
       ) : narrow ? (
         <HoursCards classes={classes} total={h} extras={extras} />
       ) : (
         <TableBox
-          title="Giờ dạy theo lớp (buổi Done)"
+          title="Giờ dạy theo lớp (buổi Hoàn thành)"
           head={
             <>
               <th className={TH}>Lớp</th>
-              <th className={`${TH} text-right`}>Buổi Done</th>
+              <th className={`${TH} text-right`}>Buổi Hoàn thành</th>
               <th className={`${TH} text-right`}>Giờ dạy</th>
               <th className={`${TH} text-right`}>Dạy thay</th>
               {extras && <th className={`${TH} text-right`}>Huỷ</th>}
@@ -216,9 +216,9 @@ export function HoursTab({
         </TableBox>
       )}
       <p className="text-caption text-fg-muted">
-        Giờ dạy chỉ tính buổi đã Done, nên khớp với số buổi Done ở tab Đúng hạn. Buổi huỷ không
-        tính. Báo cáo chỉ hiện số buổi và số giờ, thù lao và tiền không hiển thị cho giáo viên. Cần
-        hỏi về thù lao giờ, thầy cô tạo yêu cầu ở mục Hỗ trợ.{' '}
+        Giờ dạy chỉ tính buổi đã Hoàn thành, nên khớp với số buổi Hoàn thành ở tab Đúng hạn. Buổi
+        huỷ không tính. Báo cáo chỉ hiện số buổi và số giờ, thù lao và tiền không hiển thị cho giáo
+        viên. Cần hỏi về thù lao giờ, thầy cô tạo yêu cầu ở mục Hỗ trợ.{' '}
         <Link to="/gv/ho-tro/tao" className="focus-ring text-link underline">
           Tạo yêu cầu
         </Link>
@@ -248,7 +248,7 @@ export function OnTimeTab({
     <>
       <Tiles label="Tóm tắt đúng hạn">
         <Tile
-          label="Buổi Done đúng hạn"
+          label="Buổi Hoàn thành đúng hạn"
           value={`${o.on_time}/${stamped}`}
           note={pctText(stamped === 0 ? null : (o.on_time / stamped) * 100)} // allow-number: phần trăm
         />
@@ -266,7 +266,7 @@ export function OnTimeTab({
         )}
         {o.overdue_open && (
           <Tile
-            label="Còn quá hạn chưa Done"
+            label="Còn quá hạn chưa Hoàn thành"
             value={String(o.overdue_open.sessions)}
             note={o.overdue_open.first ? sessionText(o.overdue_open.first) : undefined}
           />
@@ -361,7 +361,7 @@ export function ClassesTab({
   attention?: AttentionState | undefined;
 }) {
   const narrow = useMedia(NARROW_TABLE);
-  if (classes.length === 0) return <Empty title="Tháng này chưa có lớp có buổi Done" />;
+  if (classes.length === 0) return <Empty title="Tháng này chưa có lớp có buổi Hoàn thành" />;
   const attentionTile = attention && <AttentionClassesTile state={attention} />;
   return (
     <>
@@ -513,7 +513,7 @@ export function ExportTab({
         <Tile
           label="Báo cáo lớp đã xuất"
           value={`${r.exported}/${r.sessions}`}
-          note={`${pctText(r.rate)} buổi Done`}
+          note={`${pctText(r.rate)} buổi Hoàn thành`}
         />
         {r.slips_total !== undefined && r.slips_exported !== undefined && (
           <Tile

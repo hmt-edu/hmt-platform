@@ -7,7 +7,7 @@ Quyền: module `HOLIDAY` có sẵn trong ma trận quyền (Admin toàn hệ th
 | --- | --- | --- |
 | `save_holiday(id, ngày, tên, cơ sở)` | HOLIDAY · Tạo (id rỗng) hoặc Sửa, trong phạm vi cơ sở | Thêm hoặc sửa. Chặn trùng (ngày, cơ sở) đang dùng (HMT_NGAY_NGHI_TRUNG); thêm đúng ngày đã Ngừng thì dùng lại dòng cũ; không đổi cơ sở (HMT_KHONG_DOI_CO_SO). Trả `affected_sessions`. |
 | `set_holiday_active(id, bật)` | HOLIDAY · Huỷ (ngừng) hoặc Sửa (dùng lại) | Không xoá cứng. |
-| `list_holiday_sessions(id)` | HOLIDAY · Xem; chỉ buổi của cơ sở mình (trừ toàn hệ thống) | Chỉ đọc: các buổi Nháp, Đã chốt trùng ngày nghỉ (tối đa `list_page_size_max`). |
+| `list_holiday_sessions(id)` | HOLIDAY · Xem; chỉ buổi của cơ sở mình (trừ toàn hệ thống) | Chỉ đọc: các buổi Nháp, Chốt lịch trùng ngày nghỉ (tối đa `list_page_size_max`). |
 | `count_holiday_sessions(ngày, cơ sở)` | nội bộ | Số buổi chưa diễn ra trùng ngày. |
 
 Giao diện: `/crm/cau-hinh/ngay-nghi` (máy tính): bảng theo năm, Thêm, Sửa, Ngừng/Dùng lại, hộp «Xem buổi bị ảnh hưởng».

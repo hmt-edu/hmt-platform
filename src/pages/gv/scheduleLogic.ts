@@ -175,8 +175,8 @@ export function cardEdge(s: Pick<MySession, 'status_code' | 'labels'>): CardEdge
 
 const STATUS_TAGS: Record<string, { text: string; tone: 'info' | 'neutral'; icon: IconName }> = {
   NHAP: { text: 'Nháp', tone: 'neutral', icon: 'edit' },
-  DA_CHOT: { text: 'Đã chốt', tone: 'info', icon: 'lock' },
-  DONE: { text: 'Done', tone: 'neutral', icon: 'done' },
+  DA_CHOT: { text: 'Chốt lịch', tone: 'info', icon: 'lock' },
+  DONE: { text: 'Hoàn thành', tone: 'neutral', icon: 'done' },
 };
 
 /** Nhãn trạng thái buổi (GHI_CHU GV2, bảng nhãn): Nháp, Đã chốt, Done. Trạng thái khác thì không có. */

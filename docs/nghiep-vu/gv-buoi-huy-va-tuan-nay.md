@@ -1,7 +1,7 @@
 # Cổng Giáo viên: cột «Huỷ» của Kanban Lịch dạy và khối «Tuần này» (migration 760)
 
 Nguồn: thẻ B-30-22 (Chat 30/11/2026 19:35), canvas GV2 v10 khung `GV2-03_kanban` (cột Huỷ thu gọn, bấm mũi tên để mở) và `GV2-04_day_du` (khối «Tuần này»). Code E dựng giao diện.
-Luật: R-GV-08 (chỉ buổi của chính mình: giáo viên hoặc trợ giảng), R-GV-13 (không tiền, SĐT, phụ huynh), R-GV-14 (giờ dạy do máy chủ tính bằng `app.session_hours`), dấu Đúng/Trễ hạn chụp lúc Done (`class_session.completion_late`, migration 135; cùng luật `app.teacher_report_summary`).
+Luật: R-GV-08 (chỉ buổi của chính mình: giáo viên hoặc trợ giảng), R-GV-13 (không tiền, SĐT, phụ huynh), R-GV-14 (giờ dạy do máy chủ tính bằng `app.session_hours`), dấu Đúng/Trễ hạn chụp lúc Hoàn thành (`class_session.completion_late`, migration 135; cùng luật `app.teacher_report_summary`).
 
 | Hàm | Ai gọi | Làm gì | Lỗi |
 |---|---|---|---|
@@ -9,9 +9,9 @@ Luật: R-GV-08 (chỉ buổi của chính mình: giáo viên hoặc trợ giả
 | `app.teacher_week_summary(ngày default hôm nay)` | Người có Điểm danh · Xem; chỉ buổi của mình | Tuần thứ Hai đến Chủ nhật (giờ Việt Nam) chứa ngày đó: `{week_start, week_end, sessions{done, total}, hours{done, total}, on_time{this_week, last_week}}`; mỗi `on_time` là `{done, on_time, late, unstamped, rate}`. | `HMT_KHONG_CO_QUYEN` |
 
 Luật đếm «Tuần này»:
-- `sessions.total`: buổi Nháp, Đã chốt, Done trong tuần (không tính Huỷ, buổi bị thay); `sessions.done`: buổi Done. Khung: «1/15 Buổi đã dạy».
-- `hours`: tổng `app.session_hours` của buổi Done / của mọi buổi trên. Khung: «1,5/22,5 Giờ dạy (giờ)».
-- `on_time`: buổi Done trong tuần (và tuần trước); `on_time` = dấu Đúng hạn, `late` = Trễ hạn, `unstamped` = buổi cũ chưa có dấu (không coi là đúng hạn); `rate` = on_time / done × 100, một chữ số thập phân, null khi chưa có buổi Done (giao diện hiện «—» và câu «Chưa có buổi Done tuần này. Tuần trước: x/y buổi đúng hạn (z%).»).
+- `sessions.total`: buổi Nháp, Chốt lịch, Hoàn thành trong tuần (không tính Huỷ, buổi bị thay); `sessions.done`: buổi Hoàn thành. Khung: «1/15 Buổi đã dạy».
+- `hours`: tổng `app.session_hours` của buổi Hoàn thành / của mọi buổi trên. Khung: «1,5/22,5 Giờ dạy (giờ)».
+- `on_time`: buổi Hoàn thành trong tuần (và tuần trước); `on_time` = dấu Đúng hạn, `late` = Trễ hạn, `unstamped` = buổi cũ chưa có dấu (không coi là đúng hạn); `rate` = on_time / done × 100, một chữ số thập phân, null khi chưa có buổi Hoàn thành (giao diện hiện «—» và câu «Chưa có buổi Hoàn thành tuần này. Tuần trước: x/y buổi đúng hạn (z%).»).
 
 Hiệu năng: lọc theo `class_session_teacher_idx`, `class_session_assistant_idx` (người dạy, ngày). Bài pgTAP `760` chèn 50.000 buổi giả của người khác và in EXPLAIN (ANALYZE) trong log CI; bài kiểm có ca bắt buộc kế hoạch dùng chỉ mục người dạy.
 

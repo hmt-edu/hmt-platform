@@ -50,7 +50,7 @@ import { FromLink } from '../../layout/FromLink';
 
 const STEPS: StageStep[] = [
   { code: 'NHAP', label: 'Nháp' },
-  { code: 'DA_CHOT', label: 'Đã chốt' },
+  { code: 'DA_CHOT', label: 'Chốt lịch' },
   { code: 'DONE', label: 'Hoàn thành' },
 ];
 
@@ -171,7 +171,7 @@ export function SessionRecordPage() {
     setMissing([]);
     try {
       const result = await finish.mutateAsync(s.id);
-      if (result.done) toast({ tone: 'success', title: 'Buổi đã Done' });
+      if (result.done) toast({ tone: 'success', title: 'Buổi đã Hoàn thành' });
       else setMissing(result.missing);
     } catch (e) {
       setActionError(errorOf(e).message);
@@ -220,7 +220,7 @@ export function SessionRecordPage() {
             )}
             {canOps && (
               <Button loading={finish.isPending} onClick={() => void doFinish()}>
-                Done tay
+                Hoàn thành tay
               </Button>
             )}
             {canProxy && <Button onClick={() => setProxying(true)}>Nhập thay</Button>}
@@ -272,7 +272,7 @@ export function SessionRecordPage() {
         {actionError && <Alert tone="danger">{actionError}</Alert>}
         {missing.length > 0 && (
           <Alert tone="warning">
-            <b>Chưa Done được. Còn thiếu:</b>
+            <b>Chưa chuyển Hoàn thành được. Còn thiếu:</b>
             <ul className="list-disc pl-5">
               {missing.map((m) => (
                 <li key={m}>{m}</li>
@@ -402,7 +402,7 @@ export function SessionRecordPage() {
               </h3>
               {!listed ? (
                 <p className="text-body text-fg-muted">
-                  Chưa có danh sách. Danh sách chốt khi buổi chuyển sang Đã chốt.
+                  Chưa có danh sách. Danh sách chốt khi buổi chuyển sang Chốt lịch.
                 </p>
               ) : students.length === 0 ? (
                 <p className="text-body text-fg-muted">

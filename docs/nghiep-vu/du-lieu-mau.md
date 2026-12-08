@@ -44,16 +44,16 @@ Chuỗi dữ liệu cố định, dừng ở trạng thái chờ duyệt; SĐT d
 
 
 ### Đợt 2, mảnh buổi học (migration 660; số 658 đã bị #679 dùng, 659 giữ cho #680)
-- `app.demo_make_sessions(bộ, cơ sở)`: điểm danh, nội dung, bài tập, nhận xét, buổi Done gửi phụ huynh cho lớp Toán mẫu (không trừ giờ thật).
+- `app.demo_make_sessions(bộ, cơ sở)`: điểm danh, nội dung, bài tập, nhận xét, buổi Hoàn thành gửi phụ huynh cho lớp Toán mẫu (không trừ giờ thật).
 - Trigger `class_session_inherit_demo` (E-23-34): buổi sinh muộn của lớp mẫu (duyệt lớp sau, phân lớp, bù, bổ trợ) tự mang `is_demo` và ghi `demo_data_item` vào đúng bộ, nên xoá bộ ẩn được cả các buổi này.
 
 ### Sổ giờ của ghi danh mẫu (migration 661, E-23-36, CAO: sổ giờ)
-- Lỗi: buổi mẫu tự Done (cron) làm `deduct_session_hours` chèn dòng `TRU_BUOI` với `is_demo = false`, không vào `demo_data_item`: lọt báo cáo giờ và xoá bộ không gỡ được.
+- Lỗi: buổi mẫu tự Hoàn thành (cron) làm `deduct_session_hours` chèn dòng `TRU_BUOI` với `is_demo = false`, không vào `demo_data_item`: lọt báo cáo giờ và xoá bộ không gỡ được.
 - Sửa: trigger `hour_ledger_inherit_demo` (trước khi chèn): ghi danh là ghi danh mẫu thì dòng sổ giờ mang `is_demo` và vào `demo_data_item` đúng bộ. Không đổi luật trừ giờ. Ghi danh thật không bị đụng.
 - Dọn một lần trong migration: dòng sổ giờ đã lọt của ghi danh mẫu được gắn cờ và ghi vào bộ (tắt trigger chỉ-thêm của sổ giờ trong migration này, chỉ đổi cột `is_demo`).
 
 ### Đợt 2, phần P1 chờ xử lý (migration 666, E-23-39 phần 2, E-23-43, CAO: dữ liệu đào tạo và tiền, chỉ staging)
-- `app.demo_make_p1(bộ, cơ sở)` đổ thêm vào mỗi bộ, mỗi mục một khối riêng (mục nào lỗi thì bỏ qua, ghi `demo_data_set.notice`, các mục khác vẫn làm): `demo_make_student_test` (phiếu kiểm tra đầu vào Nháp cho cơ hội L8, hàm thật `create_student_test`), `demo_submit_receipt` (gửi phiếu thu thiếu một phần, hàm thật `submit_receipt`; bị bỏ qua nếu quản lý trực tiếp của người bấm thiếu quyền Duyệt phiếu thu), `demo_make_waiting_enrollments` (2 ghi danh Chờ xếp lớp, không lớp), `demo_make_hold_and_refund` (bảo lưu Chờ duyệt bằng `create_enrollment_hold` + `submit_enrollment_hold`; hoàn phí Chờ quản lý chèn trực tiếp, số liệu minh hoạ vì `compute_refund` đòi tiền đã phân bổ từ phiếu thu được Kế toán duyệt), `demo_make_pending_review` (1 nhận xét buổi Done chưa gửi phụ huynh).
+- `app.demo_make_p1(bộ, cơ sở)` đổ thêm vào mỗi bộ, mỗi mục một khối riêng (mục nào lỗi thì bỏ qua, ghi `demo_data_set.notice`, các mục khác vẫn làm): `demo_make_student_test` (phiếu kiểm tra đầu vào Nháp cho cơ hội L8, hàm thật `create_student_test`), `demo_submit_receipt` (gửi phiếu thu thiếu một phần, hàm thật `submit_receipt`; bị bỏ qua nếu quản lý trực tiếp của người bấm thiếu quyền Duyệt phiếu thu), `demo_make_waiting_enrollments` (2 ghi danh Chờ xếp lớp, không lớp), `demo_make_hold_and_refund` (bảo lưu Chờ duyệt bằng `create_enrollment_hold` + `submit_enrollment_hold`; hoàn phí Chờ quản lý chèn trực tiếp, số liệu minh hoạ vì `compute_refund` đòi tiền đã phân bổ từ phiếu thu được Kế toán duyệt), `demo_make_pending_review` (1 nhận xét buổi Hoàn thành chưa gửi phụ huynh).
 - Thêm cờ `is_demo` cho `student_test`, `enrollment_hold`, `refund_request`; `app.demo_tag` thêm STUDENT_TEST, ENROLLMENT_HOLD, REFUND_REQUEST.
 - Hạn mức mặc định nâng từ 3 lên 6 bộ mỗi người, từ 10 lên 30 bộ mỗi cơ sở (tham số `demo_data_max_per_user`, `demo_data_max_per_branch`, vẫn đổi được ở màn Cài đặt).
 - Chưa làm: yêu cầu Dừng học chờ duyệt (cần ticket Dừng học và ghi danh có đơn).
@@ -66,8 +66,8 @@ Chuỗi dữ liệu cố định, dừng ở trạng thái chờ duyệt; SĐT d
 ## Dữ liệu cổng Giáo viên trên staging (E-27-16, `supabase/seed-staging-gv.sql`)
 Không phải migration, không phải «bộ dữ liệu mẫu»: chỉ `deploy-staging.yml` chạy (file tự kiểm dòng `STAGING` trong `app.deployment_env`), bản chạy thật không có.
 - Giáo viên tập `gvtap1.cs5`: 2 lớp CS5 (Toán có trợ giảng `tg.cs5`, Tiếng Anh), mỗi lớp 4 em giả, buổi mỗi ngày từ hôm qua, 30 buổi.
-- Buổi hôm qua Done (điểm danh, nhận xét, nội dung bằng hàm nghiệp vụ, có trừ giờ giả); hôm nay Đã chốt, chưa điểm danh; ngày sau Nháp.
-- Mỗi lần deploy: còn buổi từ ngày mai trở đi thì bỏ qua; hết thì tạo bộ mới. «Hôm qua đã Done» chỉ đúng ngày tạo; các ngày sau, buổi chưa dạy nằm ở «Cần làm».
+- Buổi hôm qua Hoàn thành (điểm danh, nhận xét, nội dung bằng hàm nghiệp vụ, có trừ giờ giả); hôm nay Chốt lịch, chưa điểm danh; ngày sau Nháp.
+- Mỗi lần deploy: còn buổi từ ngày mai trở đi thì bỏ qua; hết thì tạo bộ mới. «Hôm qua đã Hoàn thành» chỉ đúng ngày tạo; các ngày sau, buổi chưa dạy nằm ở «Cần làm».
 - Không xoá được bằng màn «Dữ liệu mẫu của tôi». Cần `SEED_PRACTICE_PASSWORD` (có tài khoản tập); thiếu thì bỏ qua.
 - Chạy local: `npm run db:seed-staging-gv` (sau `db:seed-users` có `SEED_PRACTICE=1` và dòng `STAGING`).
 
@@ -79,7 +79,7 @@ Như mục trên: không phải migration, chỉ `deploy-staging.yml` chạy (b�
 | CS4 Hà Đông | `gvtap1.cs4` | `gvtap3.cs4` | không | `ql.cs4` | `cskh1.cs4` | Toán K09 NC, 30 buổi; hôm nay «Buổi 20/30» |
 | CS5 Mỹ Đình | `gvtap2.cs5` | `gvtap3.cs5` | `tg.cs5` | `truongcs.cs5` | `cskh.cs5` | Toán K08 CB, 40 buổi; 22 buổi đã qua |
 
-- Lớp A (16:00–17:30 hằng ngày, 6 em giả): mọi buổi đã qua trừ 2 buổi gần nhất Done đủ bước bằng hàm nghiệp vụ (điểm danh có vắng, đi muộn; 9 tiêu chí; nội dung, BTVN; chấm BTVN buổi trước có Không làm, Làm chưa xong, một bài Nộp sau để nhãn «BTVN treo»); buổi thứ 10 là buổi Kiểm tra có điểm; các buổi Done trừ 2 buổi sau cùng đã xuất báo cáo lớp; buổi 7, 15 Trễ hạn, còn lại Đúng hạn. Hai buổi gần nhất để dở: «Quá hạn», «Lệch điểm danh», «Chưa điểm danh». Một em vắng hai buổi liên tiếp, một em điểm nhận xét giảm. Số buổi đã qua đếm lùi bỏ ngày nghỉ lễ.
+- Lớp A (16:00–17:30 hằng ngày, 6 em giả): mọi buổi đã qua trừ 2 buổi gần nhất Hoàn thành đủ bước bằng hàm nghiệp vụ (điểm danh có vắng, đi muộn; 9 tiêu chí; nội dung, BTVN; chấm BTVN buổi trước có Không làm, Làm chưa xong, một bài Nộp sau để nhãn «BTVN treo»); buổi thứ 10 là buổi Kiểm tra có điểm; các buổi Hoàn thành trừ 2 buổi sau cùng đã xuất báo cáo lớp; buổi 7, 15 Trễ hạn, còn lại Đúng hạn. Hai buổi gần nhất để dở: «Quá hạn», «Lệch điểm danh», «Chưa điểm danh». Một em vắng hai buổi liên tiếp, một em điểm nhận xét giảm. Số buổi đã qua đếm lùi bỏ ngày nghỉ lễ.
 - Lớp B (Tiếng Anh K07, 6 khung mỗi ngày 08:00–20:50, 7 ngày từ ngày tạo, 3 em): lúc demo thường có buổi «Đang diễn ra» (trừ 12:50–13:30, 15:00–16:00 là giờ lớp A, 20:50 trở đi); khung 13:30 hôm nay và 08:00 ngày mai do giáo viên dạy thay của bộ dạy.
 - 7 ticket giáo viên (lớp A) đủ 7 trạng thái; ticket «An toàn, sức khoẻ» mức Khẩn ở Đang xử lý.
 - Ngoại lệ không đi bằng hàm (chú thích trong file): đặt buổi thứ 10 là Kiểm tra (buổi quá khứ không có hàm), và dời các mốc giờ (lúc chốt, dấu Đúng/Trễ hạn, giờ xong từng việc, lúc xuất báo cáo lớp) về quanh buổi vì hàm thật ghi giờ lúc nạp.

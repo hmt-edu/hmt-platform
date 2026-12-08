@@ -77,7 +77,7 @@ describe('Thẻ tiến độ màn Buổi dạy (GV2-01)', () => {
     // Tham số tắt: nói rõ chỉ cần điểm danh và nội dung, và buổi Done thì không chấm thêm được (E-30-30).
     const noContent = { ...base, has_content: false, content_lines: 0 };
     expect(missingNotice(noContent, now, false)?.text).toMatch(
-      /^Buổi tự hoàn tất ngay khi đủ điểm danh \(khớp vận hành\) và nội dung buổi\. Chấm xong nhận xét, BTVN trước đó: buổi Done rồi thì không chấm được nữa\. Hạn /,
+      /^Buổi tự hoàn tất ngay khi đủ điểm danh \(khớp vận hành\) và nội dung buổi\. Chấm xong nhận xét, BTVN trước đó: buổi Hoàn thành rồi thì không chấm được nữa\. Hạn /,
     );
     // Chỉ còn thiếu nhận xét mà chưa Done: lấy lý do máy chủ.
     expect(
@@ -102,12 +102,12 @@ describe('Thẻ tiến độ màn Buổi dạy (GV2-01)', () => {
       attendance_marked: 0,
     };
     const cards = progressCards(draft, now);
-    expect(cards[0]).toMatchObject({ value: '—', note: 'Chờ chốt danh sách', tone: 'muted' });
+    expect(cards[0]).toMatchObject({ value: '—', note: 'Chờ chốt lịch', tone: 'muted' });
     expect(cards[1]).toMatchObject({ value: 'Chưa nhập', tone: 'warning' });
     expect(missingWork(draft)).toEqual(['nội dung buổi']);
   });
 
-  it('bước bỏ qua và buổi Done theo dấu đúng hạn', () => {
+  it('bước bỏ qua và buổi Hoàn thành theo dấu đúng hạn', () => {
     const done = {
       ...base,
       status_code: 'DONE',

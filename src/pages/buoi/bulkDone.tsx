@@ -28,7 +28,8 @@ export function useBulkDone(onFinished: () => void) {
             {result && (
               <Alert tone={result.skipped.length > 0 ? 'warning' : 'success'}>
                 <b>
-                  Đã Done {result.done.length} buổi, bỏ qua {result.skipped.length}.
+                  Đã chuyển {result.done.length} buổi sang Hoàn thành, bỏ qua{' '}
+                  {result.skipped.length}.
                 </b>
                 <ul className="list-disc pl-5">
                   {result.skipped.map((x) => (
@@ -44,7 +45,7 @@ export function useBulkDone(onFinished: () => void) {
                 disabled={bulkMax === null || selected.size > bulkMax}
                 onClick={() => setOpen(true)}
               >
-                Done hàng loạt
+                Hoàn thành hàng loạt
               </Button>
               {bulkMax !== null && selected.size > bulkMax && (
                 <span className="text-caption">Mỗi lượt tối đa {bulkMax} buổi.</span>

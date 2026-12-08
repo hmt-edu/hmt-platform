@@ -105,7 +105,7 @@ describe('Lọc mở rộng Lịch dạy (GV2-03_loc_mo_rong)', () => {
   it('Group By Trạng thái dùng tên tiếng Việt; buổi chưa có trường vào «Chưa có»', () => {
     const { config } = run({});
     expect(buildGroupTree(rows, ['status'], config.groupFields).map((g) => g.label)).toEqual([
-      'Đã chốt',
+      'Chốt lịch',
       'Nháp',
     ]);
     // «Còn thiếu: Nhận xét 1/5» nhóm và lọc chung một mục «Còn thiếu».

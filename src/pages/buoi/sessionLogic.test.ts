@@ -114,12 +114,12 @@ describe('doneModeLabel', () => {
   it('ghi cách hoàn tất, người bấm, lý do (R-GIO-09, R-GIO-12)', () => {
     expect(
       doneModeLabel({ done_mode: 'HANG_LOAT', done_by_name: 'Giả A', done_reason: 'Chốt tháng' }),
-    ).toBe('Done hàng loạt · Giả A · Lý do: Chốt tháng');
+    ).toBe('Hoàn thành hàng loạt · Giả A · Lý do: Chốt tháng');
     expect(doneModeLabel({ done_mode: 'TU_DONG', done_by_name: null, done_reason: null })).toBe(
       'Tự động',
     );
   });
-  it('buổi Done cũ chưa ghi cách hoàn tất thì không hiện', () => {
+  it('buổi Hoàn thành cũ chưa ghi cách hoàn tất thì không hiện', () => {
     expect(doneModeLabel({ done_mode: null, done_by_name: null, done_reason: null })).toBeNull();
   });
 });

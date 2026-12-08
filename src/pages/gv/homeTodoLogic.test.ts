@@ -55,7 +55,7 @@ describe('todoRows (GV2-04 «Việc cần làm»)', () => {
     expect(todoRows([running], NOW).map((r) => r.title)).toEqual(['Điểm danh chưa xong']);
   });
 
-  it('nhiều buổi Done chưa xuất báo cáo lớp: mở Lịch dạy đã lọc sẵn', () => {
+  it('nhiều buổi Hoàn thành chưa xuất báo cáo lớp: mở Lịch dạy đã lọc sẵn', () => {
     const done = (id: string) =>
       session({ session_id: id, status_code: 'DONE', labels: [label('CHUA_GUI_PH')] });
     expect(todoRows([done('a'), done('b')], NOW)).toMatchObject([
@@ -96,7 +96,7 @@ describe('todoLeftover (chỉ ghi «Đã xong hết việc» khi hết việc th
     expect(todoLeftover([], { total: 1, rows: [late] }, NOW)?.title).toBe('Còn việc quá hạn');
   });
 
-  it('buổi Done quá hạn còn thiếu báo cáo lớp: mở thẳng buổi', () => {
+  it('buổi Hoàn thành quá hạn còn thiếu báo cáo lớp: mở thẳng buổi', () => {
     const report = session({
       status_code: 'DONE',
       progress: {},
@@ -108,7 +108,7 @@ describe('todoLeftover (chỉ ghi «Đã xong hết việc» khi hết việc th
     });
   });
 
-  it('buổi còn trong hạn nhưng chưa Done: không ghi quá hạn, cũng không ghi xong', () => {
+  it('buổi còn trong hạn nhưng chưa Hoàn thành: không ghi quá hạn, cũng không ghi xong', () => {
     const open = session({ progress: {} });
     expect(todoLeftover([open], { total: 1, rows: [open] }, NOW)?.title).toBe(
       'Còn buổi chưa hoàn tất',
@@ -124,7 +124,7 @@ describe('Banner «Hoàn tất buổi» (Gói 2, R-GIO-06)', () => {
     expect(needsContent(missing(), NOW)).toBe(true);
   });
 
-  it('không nhắc: đã có nội dung, chưa hết giờ, điểm danh chưa đủ, buổi kiểm tra, trợ giảng, Done, Huỷ, quá hạn', () => {
+  it('không nhắc: đã có nội dung, chưa hết giờ, điểm danh chưa đủ, buổi kiểm tra, trợ giảng, Hoàn thành, Huỷ, quá hạn', () => {
     const progress = { attendance_done: 10, attendance_total: 10 };
     const cases: Partial<MySession>[] = [
       { has_content: true },

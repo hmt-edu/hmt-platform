@@ -37,7 +37,7 @@ export type ExportData = {
 function hoursLines({ summary, classes }: ExportData): Line[] {
   const h = summary.hours;
   return [
-    ['Lớp', 'Buổi Done', 'Giờ dạy', 'Dạy thay'],
+    ['Lớp', 'Buổi Hoàn thành', 'Giờ dạy', 'Dạy thay'],
     ...classes.map((c) => [c.class_code, c.sessions, hoursText(c.hours), c.substitute ?? '—']),
     ['Tổng', h.sessions, hoursText(h.hours), h.substitute ?? '—'],
   ];

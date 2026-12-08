@@ -57,7 +57,7 @@ test('BUOI-01: danh sách mặc định hôm nay, tìm theo mã lớp thấy bu�
   await expect(page).toHaveURL(new RegExp(`/crm/buoi-hoc/${seed.chot}$`));
 });
 
-test('BUOI-02: bản ghi buổi Đã chốt có danh sách, hai cột điểm danh và nút Điểm danh vận hành', async ({
+test('BUOI-02: bản ghi buổi Chốt lịch có danh sách, hai cột điểm danh và nút Điểm danh vận hành', async ({
   page,
 }) => {
   await enterAs(page, 'cskh.cs5');
@@ -77,7 +77,7 @@ test('BUOI-02: bản ghi buổi Đã chốt có danh sách, hai cột điểm da
   await expect(page.getByText('Người xuất gần nhất', { exact: true })).toBeVisible();
 });
 
-test('BUOI-02: buổi Nháp có nút Chốt danh sách; chốt xong thì thành Đã chốt', async ({ page }) => {
+test('BUOI-02: buổi Nháp có nút Chốt lịch; chốt xong thì thành Chốt lịch', async ({ page }) => {
   await enterAs(page, 'cskh.cs5');
   await page.goto(`/crm/buoi-hoc/${seed.nhap}`);
   await expect(page.getByText('Buổi ở Nháp: danh sách chưa chốt', { exact: false })).toBeVisible();
