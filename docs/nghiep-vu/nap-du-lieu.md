@@ -26,6 +26,19 @@ Anh chốt 08/12 (QUYET-DINH-ANH 16:43, rà 3.1). Kiểm thử: `812_nap_nguoi_d
 - **Lớp** (`app.import_one_class`): **không nạp lớp đóng** (`HMT_NAP_LOP_DONG`, ghi vào `import_row_result` để nạp Ghi danh biết); `tinh_trang` chỉ nhận giá trị chuẩn (mở: Đang chạy, Đang học, Hoạt động, Sắp khai giảng, Chưa khai giảng; đóng: Đã đóng, Đóng, Kết thúc, Huỷ; khác: `HMT_NAP_TINH_TRANG_SAI`). Lớp riêng nhận `phan_loai` CB/NC (trống: CB kèm cảnh báo, mig 771). Cột mới không bắt buộc `hinh_thuc` (danh mục STUDY_MODE, trống: Offline; sai: `HMT_NAP_HINH_THUC_SAI`). Buổi đầu sinh từ ngày muộn hơn trong (ngày chốt của cơ sở, ngày khai giảng) (R-LOP-13). Giáo viên ghép theo `legacy_staff_code` = `ma_gv`, không thấy thì mã nhân sự `GV`+`ma_gv` hoặc đúng `ma_gv`.
 - **Chưa làm, chờ Chat chốt cách:** tổng buổi + buổi đã học, đánh số buổi nối tiếp (đụng hàm đánh số và các hàm đọc tiến độ lớp).
 
+## Phụ huynh, Học sinh, Ghi danh, Số dư theo luật hiện hành (Code C, 08/12/2026, migration 813)
+Anh chốt 08/12 (QUYET-DINH-ANH 16:43). Kiểm thử: `813_nap_phhs_ghi_danh_so_du_luat_moi.test.sql`.
+- **Phụ huynh:** cột mới không bắt buộc `email` (chữ thường, đúng dạng như `parent_email_format`; sai: `HMT_EMAIL_SAI`).
+- **Học sinh:** `ngay_sinh` nhận `yyyy-mm-dd` hoặc chỉ năm `yyyy`; chỉ năm thì vẫn nạp, ngày sinh trống, cảnh báo «thiếu ngày sinh». Nạp xong tự nối em trong danh sách em của cơ hội (cùng phụ huynh, tên chuẩn hoá, năm sinh trùng hoặc em chưa có năm sinh): `app.import_link_prospect_student`.
+- **Ghi danh** (`app.import_one_enrollment`, tách `app.import_enrollment_status`, `app.import_enrollment_hold`):
+  - Cột mới `ma_ghi_danh_cu`: mã cũ của ghi danh. Hai ghi danh của một em trong cùng lớp hợp lệ (R-GIO-04). Trống thì mã cũ là `hoc_sinh_ma_cu|ma_lop_cu` như trước.
+  - «Đã xếp lớp» giữ `DA_XEP_LOP` (R-GD-05) và có dòng xếp lớp; chưa có ngày vào lớp thì dòng xếp lớp tính từ ngày chốt của cơ sở.
+  - Bảo lưu: cột mới `bao_luu_den` (bắt buộc để có hạn) và `bao_luu_tu` (trống: ngày chốt). Có hạn thì tạo bảo lưu đang chạy: lý do «Khác», ghi chú «Nạp dữ liệu cũ», trả về Đang học khi hết. Thiếu hạn thì chỉ cảnh báo để lập phiếu bảo lưu tay.
+  - Lớp đóng (mig 812 không nạp): ghi danh của lớp đó nạp ở **Chờ xếp lớp**, không có dòng xếp lớp, vẫn giữ giờ còn lại. Môn lấy từ cột `mon` nếu có. Hệ thống nhận ra lớp đóng nhờ `import_row_result` của lần nạp Lớp (`HMT_NAP_LOP_DONG`). `legacy_enrollment_check.class_id` cho phép trống.
+  - Ghi danh lấy hình thức học theo lớp.
+- **Ngày chốt theo cơ sở:** `add_opening_hours` (dòng Số dư đầu kỳ) và `import_one_balance` (cột `ngay_chot` trống) đọc `opening_balance_date` theo cơ sở. Số dư tính bằng **đồng** (script gom đổi từ nghìn đồng).
+- **Chưa làm (mig 814, chờ anh chốt):** «đơn đầu kỳ» cho ghi danh nạp, để Dừng học, Chuyển phí, Hoàn phí chạy theo luật thường.
+
 ## Hàm
 | Hàm | Việc | Quyền |
 |---|---|---|

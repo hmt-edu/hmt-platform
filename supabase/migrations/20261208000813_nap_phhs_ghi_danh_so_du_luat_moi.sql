@@ -430,8 +430,8 @@ begin
     perform app.raise_error('HMT_NAP_NGAY_SAI', 'Cột bao_luu_den phải sau ngày bắt đầu bảo lưu.');
   end if;
   -- Số tháng (làm tròn lên, ít nhất 1) chỉ để hiển thị; hạn thật là end_date.
-  v_months := greatest(1, (extract(year from age(v_end, v_from)) * 12 + extract(month from age(v_end, v_from))
-                          + case when extract(day from age(v_end, v_from)) > 0 then 1 else 0 end)::integer); -- allow-number: 12 tháng một năm
+  v_months := greatest(1, (extract(year from age(v_end, v_from)) * 12 + extract(month from age(v_end, v_from)) -- allow-number: 12 tháng một năm
+                          + case when extract(day from age(v_end, v_from)) > 0 then 1 else 0 end)::integer);
   insert into app.enrollment_hold (enrollment_id, student_id, branch_id, kind_code, months, start_date, end_date, return_status_code,
                                    reason_code, note, status_code, approved_by, approved_at)
   values (e.id, e.student_id, e.branch_id, 'MOI', v_months, v_from, v_end, 'DANG_HOC', 'KHAC', 'Nạp dữ liệu cũ', 'DANG_BAO_LUU', auth.uid(), now());
