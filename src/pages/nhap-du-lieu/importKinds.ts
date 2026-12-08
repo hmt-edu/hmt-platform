@@ -119,7 +119,7 @@ export const IMPORT_KINDS: ImportKindConfig[] = [
     kind: 'LOP',
     title: 'Lớp',
     description:
-      'Lớp học theo mã lớp cũ. Chỉ sinh buổi từ ngày chốt số dư; so_buoi là số buổi CÒN LẠI. Lớp chưa ghép được giáo viên vẫn nạp, có cảnh báo.',
+      'Lớp học theo mã lớp cũ. Chỉ sinh buổi từ ngày chốt số dư của cơ sở (hoặc ngày khai giảng nếu muộn hơn); so_buoi là số buổi CÒN LẠI. Lớp đã đóng không nạp. Lớp chưa ghép được giáo viên vẫn nạp, có cảnh báo.',
     columns: [
       'ma_lop_cu',
       'loai_lop',
@@ -135,6 +135,7 @@ export const IMPORT_KINDS: ImportKindConfig[] = [
       'si_so_toi_da',
       'tinh_trang',
       'co_so',
+      'hinh_thuc',
     ],
     required: [
       'ma_lop_cu',
@@ -327,6 +328,7 @@ const SAMPLE_VALUES: Record<string, string> = {
   ngay_khai_giang: '2026-09-01',
   si_so_toi_da: '15',
   tinh_trang: 'Đang chạy',
+  hinh_thuc: 'Offline',
   hoc_sinh_ma_cu: 'HS0001',
   ngay_test: '2026-09-14',
   gio_test: '17:30',
@@ -373,7 +375,8 @@ const COLUMN_MEANING: Record<string, string> = {
   ma_cu: 'Mã cũ trên Sheet',
   ma_gv: 'Mã giáo viên',
   ma_lop_cu: 'Mã lớp cũ',
-  ma_nv: 'Mã nhân sự',
+  hinh_thuc: 'Hình thức học (trống là Offline)',
+  ma_nv: 'Mã nhân sự cũ (nạp Lớp ghép giáo viên theo mã này)',
   medium: 'Medium trong danh mục nguồn',
   mon: 'Môn học (trống là Toán)',
   nam_hoc: 'Năm học',
