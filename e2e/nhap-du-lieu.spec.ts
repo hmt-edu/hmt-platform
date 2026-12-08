@@ -79,7 +79,9 @@ test('Nhập Phụ huynh: xem trước đếm đúng, lọc, nạp thật, tải
   await expect(tiles.filter({ hasText: 'Hợp lệ' })).toContainText('2');
   await expect(tiles.filter({ hasText: 'Trùng (bỏ qua)' })).toContainText('1');
   await expect(tiles.filter({ hasText: 'Lỗi (bỏ qua)' })).toContainText('1');
-  await expect(dialog.getByRole('button', { name: /Tải dòng lỗi và trùng \(2\)/ })).toBeVisible();
+  await expect(
+    dialog.getByRole('button', { name: /Tải dòng lỗi, hoãn và trùng \(2\)/ }),
+  ).toBeVisible();
   // So canvas QT18_xem_truoc: ô «Tất cả dòng» (4), bảng có cột Giải thích, Cảnh báo.
   await expect(dialog.getByRole('button', { name: /Tất cả dòng/ })).toContainText('4');
   const table = dialog.getByRole('table', { name: 'Kết quả từng dòng' });
@@ -105,7 +107,7 @@ test('Nhập Phụ huynh: xem trước đếm đúng, lọc, nạp thật, tải
     '2 dòng đã nạp, 1 dòng trùng bỏ qua, 1 dòng lỗi',
   );
   const download = page.waitForEvent('download');
-  await done.getByRole('button', { name: /Tải dòng lỗi và trùng \(2\)/ }).click();
+  await done.getByRole('button', { name: /Tải dòng lỗi, hoãn và trùng \(2\)/ }).click();
   const path = await (await download).path();
   const errorFile = readFileSync(path, 'utf8');
   expect(errorFile).toContain('dong,ma_cu,ho_ten,sdt,sdt_2,ho_ten_2,dia_chi,co_so,ket_qua,ly_do');
@@ -293,7 +295,9 @@ test('Nhập Lớp: xem trước có cột Cảnh báo, báo cáo lớp chưa c�
   await expect(dialog.getByRole('button', { name: 'Nạp' })).toBeEnabled();
 });
 
-test('Nhập Ghi danh: một dòng lỗi thì khoá nút Nạp (không nạp cả loại)', async ({ page }) => {
+test('Nhập Ghi danh: dòng thiếu học sinh là Hoãn kèm lý do, không chặn cả loại (mig 811)', async ({
+  page,
+}) => {
   await enableClassOps();
   await enterAsAdmin(page, 'quantri.cs5');
   await page.goto('/crm/quan-tri/nhap-du-lieu');
@@ -309,9 +313,13 @@ test('Nhập Ghi danh: một dòng lỗi thì khoá nút Nạp (không nạp c�
     buffer: Buffer.from(csvText, 'utf8'),
   });
   await dialog.getByRole('button', { name: 'Tiếp' }).click();
-  await expect(dialog.getByText('Loại này không nạp từng phần')).toBeVisible();
+  await expect(dialog.getByText('Loại này không nạp từng phần')).toHaveCount(0);
+  const tiles = dialog.getByRole('button', { pressed: false });
+  await expect(tiles.filter({ hasText: 'Hoãn (nạp sau)' })).toContainText('1');
+  await expect(dialog.getByText(/dòng Hoãn: thiếu dòng mà nó cần/)).toBeVisible();
   await expect(
-    dialog.getByLabel('Báo cáo nạp').getByText('HMT_NAP_HOC_SINH_CHUA_CO'),
+    dialog
+      .getByRole('table', { name: 'Kết quả từng dòng' })
+      .getByText('Hoãn: chưa có Học sinh tương ứng.', { exact: false }),
   ).toBeVisible();
-  await expect(dialog.getByRole('button', { name: 'Nạp' })).toBeDisabled();
 });
