@@ -13,7 +13,7 @@ Khuôn cột theo hàm nạp sau migration 811–817 (xem `docs/nghiep-vu/nap-du
 
 ## Trước khi nạp (trên staging)
 1. Cơ sở nạp (mặc định CS5) đã bật **Vận hành lớp**.
-2. Đặt `opening_balance_date` của cơ sở đúng ngày diễn tập; tham số khung chương trình bắt buộc (`class_curriculum_required_enabled`) đang **tắt**.
+2. Đặt `opening_balance_date` của cơ sở = **2026-11-17**, đúng ngày chốt của file giả (hằng `NGAY_CHOT_GIA` trong `scripts/nap-du-lieu/du-lieu-gia.ts`; ngày vào lớp, bảo lưu, ngày tạo cơ hội, ngày test trong file dựng quanh ngày này). Muốn ngày chốt khác thì sửa hằng đó rồi sinh lại file (script chưa có tham số dòng lệnh cho ngày chốt); tham số khung chương trình bắt buộc (`class_curriculum_required_enabled`) đang **tắt**.
 3. Đối soát cộng dồn mọi bản ghi có mã cũ của cơ sở: cơ sở đã có dữ liệu nạp từ trước thì tab `DOI_SOAT` sẽ Lệch đúng bằng phần cũ.
 4. Bản bẩn chứa nguyên bản sạch: nạp bản bẩn trên cơ sở/lần CHƯA nạp bản sạch. Muốn diễn tập lại trên cùng staging thì sinh lần khác: `node scripts/nap-du-lieu/sinh-file-gia.ts --lan 2` (đổi tiền tố `HD2`, dải SĐT `09002…`, không đụng lần 1). Đổi cơ sở: `--co-so CS4`. Ghi ra thư mục khác: `--ra <thư mục>`.
 
