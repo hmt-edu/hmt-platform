@@ -194,7 +194,7 @@ test('GV-09: đủ việc sau hạn: hiện Trễ hạn (3 giờ 1 phút làm tr
   await expect(page.getByTestId('gv09-stamp')).toHaveText('Trễ hạn 4 giờ');
 });
 
-test('GV2-01: màn Buổi dạy có thẻ tiến độ, dải Còn thiếu; điểm danh bấm Lưu mới ghi', async ({
+test('GV2-01: màn Buổi dạy có thẻ tiến độ, dải Còn thiếu; điểm danh tự lưu khi bấm (Chat 08/12 23:51)', async ({
   page,
 }) => {
   await loginStaffUntil(page, nguoiDayBai('gv'), /\/gv$/);
@@ -208,21 +208,15 @@ test('GV2-01: màn Buổi dạy có thẻ tiến độ, dải Còn thiếu; đi�
   await expectAccessible(page);
   await page.getByRole('button', { name: 'Cả lớp có mặt' }).click();
   await expect(present).toBeChecked();
-  // Chưa Lưu mà mở hộp kiểm: nhắc là việc còn thiếu tính theo bản đã lưu.
-  await page.getByRole('button', { name: 'Kiểm và hoàn tất' }).click();
-  const check = page.getByRole('dialog', { name: 'Hoàn tất buổi' });
-  await expect(check).toContainText('Còn thay đổi chưa lưu.');
-  // Hộp có hai nút «Đóng» (góc trên và chân hộp): bấm nút nào cũng đóng.
-  await check.getByRole('button', { name: 'Đóng', exact: true }).last().click();
-  await expect(check).toBeHidden();
-  await page.getByRole('button', { name: 'Lưu', exact: true }).click();
-  await expect(page.getByText('Đã lưu điểm danh').first()).toBeVisible();
+  // Tự lưu: không còn nút Lưu, góc trên báo «Đã lưu hh:mm».
+  await expect(page.getByRole('button', { name: 'Lưu', exact: true })).toHaveCount(0);
+  await expect(page.getByText(/^Đã lưu \d{2}:\d{2}$/)).toBeVisible();
   await page.reload();
   await expect(present).toBeChecked();
   await expect(cards.filter({ hasText: 'Điểm danh' })).toContainText('3/3');
 });
 
-test('GV2-01: Lưu một lần khi điểm danh là việc cuối còn thiếu: nội dung vừa sửa không bị mất vì buổi Hoàn thành', async ({
+test('GV2-01: tự lưu khi điểm danh là việc cuối còn thiếu: nội dung vừa sửa không bị mất vì buổi Hoàn thành', async ({
   page,
 }) => {
   // Hai em vắng, em Chi chưa điểm danh, nội dung đã có: ghi Vắng cho Chi là đủ việc, buổi Done ngay.
@@ -265,8 +259,8 @@ test('GV2-01: Lưu một lần khi điểm danh là việc cuối còn thiếu: 
     .getByRole('radiogroup', { name: 'Trạng thái của Em giả E2E Chi' })
     .getByRole('radio', { name: 'Vắng có phép' })
     .click();
-  await page.getByRole('button', { name: 'Lưu', exact: true }).click();
-  await expect(page.getByText('Đã lưu điểm danh').first()).toBeVisible();
+  // Rời ô BTVN thì lưu nội dung trước, rồi điểm danh (thứ tự ở sessionSave.ts): buổi Hoàn thành ngay, không mất chữ vừa gõ.
+  await expect(page.getByText('Buổi đã Hoàn thành.', { exact: true })).toBeVisible();
   await page.reload();
   await expect(page.getByLabel('BTVN giao mới')).toHaveValue('Bài tập viết cùng lúc điểm danh');
   await expect(page.getByText('Buổi đã Hoàn thành.', { exact: true })).toBeVisible();
@@ -311,7 +305,8 @@ test('E-30-30: lưu nội dung làm buổi Hoàn thành thì phần chấm khoá
   ).toBeVisible();
   const grade = page.getByRole('button', { name: /^Nhận xét: Em giả E2E/ });
   await page.getByLabel('Dòng nội dung 1').fill('Dữ liệu giả: ôn phân số');
-  await page.getByRole('button', { name: 'Lưu', exact: true }).click();
+  // Tự lưu khi rời ô.
+  await page.getByLabel('Dòng nội dung 1').blur();
   // KHÔNG tải lại trang: máy chủ chuyển Done ngay trong lần lưu, màn phải khoá liền.
   await expect(page.getByText('Buổi đã Hoàn thành.', { exact: true })).toBeVisible();
   await expect(grade).toHaveCount(0);

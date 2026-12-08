@@ -61,7 +61,7 @@ export function useContentDraft(overview: SessionOverview, reload: () => void) {
     : [];
 
   /** Trả true khi đã ghi xong; false khi bị chặn, hỏng hoặc xung đột. */
-  async function submit(version = base): Promise<boolean> {
+  async function submit(version = base, quiet = false): Promise<boolean> {
     setTried(true);
     if (blocker) return false;
     setSaveError(null);
@@ -78,7 +78,7 @@ export function useContentDraft(overview: SessionOverview, reload: () => void) {
       setComment((current) => (current === comment ? keptComment : current));
       setSnap({ lines: cleanLines(lines), homework, comment: keptComment });
       setBase(typeof newVersion === 'number' ? newVersion : version);
-      toast({ tone: 'success', title: 'Đã lưu nội dung buổi' });
+      if (!quiet) toast({ tone: 'success', title: 'Đã lưu nội dung buổi' });
       return true;
     } catch (error) {
       const { code, message } = errorOf(error);

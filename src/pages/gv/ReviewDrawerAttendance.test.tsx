@@ -1,7 +1,7 @@
 // B-30-30 (khung GV2-01_ngan_keo): điểm danh sửa được ngay trong ngăn kéo chấm nhận xét, dùng chung bản nháp của màn buổi.
 // Còn điểm danh chưa lưu thì không cho lưu nhận xét (lưu nhận xét có thể làm buổi Done). Dữ liệu giả, không phải dữ liệu thật.
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { fireEvent, render, screen } from '@testing-library/react';
+import { act, fireEvent, render, screen } from '@testing-library/react';
 import type { ReactNode } from 'react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { ToastContext } from '../../ui/toastContext';
@@ -60,7 +60,6 @@ function attendanceProp(patch: Partial<DrawerAttendance> = {}): DrawerAttendance
     disabled: false,
     saving: false,
     onChoose: vi.fn(),
-    onSave: vi.fn(),
     ...patch,
   };
 }
@@ -99,23 +98,25 @@ describe('Ngăn kéo chấm nhận xét: điểm danh sửa được (B-30-30)',
     expect(
       screen.getByRole('radiogroup', { name: 'Trạng thái của Học sinh Giả Một' }),
     ).toBeTruthy();
-    expect(screen.getByText(/Chọn điểm danh ở trên rồi bấm Lưu điểm danh/)).toBeTruthy();
+    expect(screen.getByText(/Chọn điểm danh ở trên \(tự lưu\) rồi chấm/)).toBeTruthy();
     fireEvent.click(screen.getByRole('radio', { name: 'Có mặt' }));
     expect(attendance.onChoose).toHaveBeenCalledWith('CO_MAT');
     expect(screen.queryByRole('button', { name: 'Lưu điểm danh' })).toBeNull();
   });
 
-  it('có điểm danh chưa lưu: hiện nút Lưu điểm danh và chặn lưu nhận xét', () => {
+  it('tự lưu (Chat 08/12 23:51): điểm danh trên màn buổi chưa lưu xong thì chờ, chưa gửi nhận xét; không còn nút Lưu', async () => {
+    vi.useFakeTimers();
     const attendance = attendanceProp({ value: 'DI_MUON', changed: true });
     setup(sheetWith('CO_MAT'), attendance);
-    fireEvent.click(screen.getByRole('button', { name: 'Lưu điểm danh' }));
-    expect(attendance.onSave).toHaveBeenCalledTimes(1);
-
+    expect(screen.getByText('Đang lưu điểm danh…')).toBeTruthy();
+    expect(screen.queryByRole('button', { name: /^Lưu/ })).toBeNull();
     fireEvent.change(screen.getByLabelText(/Lời nhắn cho phụ huynh/), {
       target: { value: 'Em làm tốt bài phân tích đa thức.' },
     });
-    fireEvent.click(screen.getByRole('button', { name: 'Lưu' }));
-    expect(screen.getByText('Bấm Lưu điểm danh trước khi lưu nhận xét.')).toBeTruthy();
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(5000);
+    });
     expect(rpc).not.toHaveBeenCalled();
+    vi.useRealTimers();
   });
 });

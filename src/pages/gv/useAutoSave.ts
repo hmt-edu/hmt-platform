@@ -35,16 +35,18 @@ export function useAutoSave({
   const again = useRef(false);
   const timer = useRef<number | null>(null);
 
-  const flush = useCallback(async (): Promise<void> => {
+  /** Lưu ngay phần đang chờ. Trả true khi không còn gì chưa lưu (hoặc đã hẹn gửi tiếp sau lần đang lưu); false khi lưu lỗi. */
+  const flush = useCallback(async (): Promise<boolean> => {
     if (timer.current !== null) {
       window.clearTimeout(timer.current);
       timer.current = null;
     }
     if (busy.current) {
       again.current = true;
-      return;
+      return true;
     }
     busy.current = true;
+    let ok = true;
     // Lưu lần lượt tới khi không còn thay đổi mới trong lúc đang lưu.
     do {
       again.current = false;
@@ -60,10 +62,12 @@ export function useAutoSave({
         sent.current = '';
         setSentSig('');
         setStatus({ state: 'error', message: errorOf(error).message });
+        ok = false;
         break;
       }
     } while (again.current);
     busy.current = false;
+    return ok;
   }, []);
 
   /** Hẹn lưu sau `delayMs` (0: ngay sau lần vẽ lại kế tiếp); hẹn mới thay hẹn cũ. */

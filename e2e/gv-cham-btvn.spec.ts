@@ -290,18 +290,11 @@ test('GV-07: màn Nhận xét từng em: bắt buộc mức 1–5, tự lưu khi
   await expect(page.getByText('Em vắng có phép: không chấm.')).toBeVisible();
 });
 
-test('GV2-01: ngăn kéo từng em: thiếu tiêu chí thì tô lỗi và chưa lưu; chấm đủ thì lưu và sang em kế', async ({
+test('GV2-01: ngăn kéo từng em tự lưu: còn thiếu tiêu chí thì ghi số còn thiếu; chấm đủ thì ô ghi «Đã nhận xét»', async ({
   page,
 }) => {
   await loginStaffUntil(page, nguoiDayBai('gv'), /\/gv$/);
   await page.goto(`/gv/buoi/${gradingSession}`);
-  // Trang còn thay đổi chưa lưu thì chưa mở ngăn kéo (lưu nhận xét có thể làm buổi Done và mất phần đang sửa).
-  const comment = page.getByLabel('Nhận xét chung cả lớp');
-  await comment.fill('Đang gõ dở');
-  await page.getByRole('button', { name: 'Nhận xét: Em giả E2E An' }).click();
-  await expect(page.getByText('Bấm Lưu trên trang trước khi chấm nhận xét').first()).toBeVisible();
-  await expect(page.getByRole('dialog')).toHaveCount(0);
-  await comment.fill('');
   await page.getByRole('button', { name: 'Nhận xét: Em giả E2E An' }).click();
   const drawer = page.getByRole('dialog', { name: /Em giả E2E An/ });
   await expect(drawer).toBeVisible();
@@ -311,13 +304,11 @@ test('GV2-01: ngăn kéo từng em: thiếu tiêu chí thì tô lỗi và chưa 
     drawer.getByRole('heading', { name: /So với trung bình \d+ buổi trước/ }),
   ).toBeVisible();
   await expect(drawer.getByRole('heading', { name: 'BTVN buổi trước' })).toBeVisible();
-
-  const next = drawer.getByRole('button', { name: 'Lưu & sang em tiếp' });
-  await next.click();
+  // Tự lưu (Chat 08/12 23:51): không còn «Lưu», «Lưu & sang em tiếp».
+  await expect(drawer.getByRole('button', { name: /^Lưu/ })).toHaveCount(0);
   await expect(drawer.getByText(/Còn \d+ tiêu chí chưa chọn mức/)).toBeVisible();
-  await expect(page.getByText('Đã lưu nhận xét')).toHaveCount(0);
 
-  // Chấm mức 3 cho từng tiêu chí chưa chọn gì; ô đã chấm giữ nguyên.
+  // Chấm mức 3 cho từng tiêu chí chưa chọn gì; ô đã chấm giữ nguyên. Mỗi lần bấm tự lưu.
   const groups = drawer.getByRole('group', { name: / của Em giả E2E An$/ });
   for (const group of await groups.all()) {
     if ((await group.locator('button[aria-pressed="true"]').count()) === 0) {
@@ -325,8 +316,8 @@ test('GV2-01: ngăn kéo từng em: thiếu tiêu chí thì tô lỗi và chưa 
     }
   }
   await expect(drawer.getByText(/tiêu chí chưa chọn mức/)).toHaveCount(0);
-  await next.click();
-  await expect(page.getByText('Đã lưu nhận xét').first()).toBeVisible();
+  await expect(drawer.getByText(/^Đã lưu \d{2}:\d{2}$/)).toBeVisible();
+  await drawer.getByRole('button', { name: 'Em sau ›' }).last().click();
   const second = page.getByRole('dialog', { name: /^\[2\// });
   await expect(second).toBeVisible();
   await second.getByRole('button', { name: 'Đóng', exact: true }).last().click();
