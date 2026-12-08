@@ -3,7 +3,8 @@
 // vì «đủ hết» cần cả chấm nhận xét; hạn là hạn thật của máy chủ). Màn không đổi tình trạng buổi (R-GV-08).
 import { expect, test, type Page } from '@playwright/test';
 import pg from 'pg';
-import { DOMAIN, PASSWORD, expectAccessible, loginStaffUntil } from './helpers';
+import { PASSWORD, expectAccessible, loginStaffUntil } from './helpers';
+import { donBuoiCuCuaBai, emailNguoiDayBai, nguoiDayBai } from './nguoi-day-bai';
 
 const DB_URL = process.env.DB_URL ?? '';
 test.skip(!PASSWORD || !DB_URL, 'Cần SEED_PASSWORD và DB_URL (dựng buổi học giả).');
@@ -48,6 +49,8 @@ async function clear(db: pg.Client, project: string) {
 
 // eslint-disable-next-line no-empty-pattern
 test.beforeAll(async ({}, testInfo) => {
+  // Người dạy riêng của bài (R-LOP-08): huỷ buổi còn sống dư từ lần chạy trước trước khi dựng.
+  await donBuoiCuCuaBai();
   const project = testInfo.project.name;
   const code = `${MARK}-${tag(project)}`;
   await withDb(async (db) => {
@@ -58,7 +61,7 @@ test.beforeAll(async ({}, testInfo) => {
       .rows[0]!.id;
     const teacher = (
       await db.query<{ id: string }>('select id from app.user_account where login_name = $1', [
-        `gv.cs5@${DOMAIN}`,
+        emailNguoiDayBai('gv'),
       ])
     ).rows[0]!.id;
     const cls = (
@@ -138,7 +141,7 @@ async function overviewComplete(page: Page, deadline: string) {
 test('GV-09: thiếu điểm danh 1 em: hộp liệt kê em đó, Hoàn tất khoá, Đi tới mở màn điểm danh', async ({
   page,
 }) => {
-  await loginStaffUntil(page, 'gv.cs5', /\/gv$/);
+  await loginStaffUntil(page, nguoiDayBai('gv'), /\/gv$/);
   await page.goto(`/gv/buoi/${session}`);
   await page.getByRole('button', { name: 'Kiểm và hoàn tất' }).click();
   const dialog = page.getByRole('dialog', { name: 'Hoàn tất buổi' });
@@ -173,7 +176,7 @@ test('GV-09: thiếu điểm danh 1 em: hộp liệt kê em đó, Hoàn tất kh
 
 test('GV-09: đủ việc trước hạn: hiện Đúng hạn', async ({ page }) => {
   await overviewComplete(page, new Date(Date.now() + 5 * 3_600_000).toISOString());
-  await loginStaffUntil(page, 'gv.cs5', /\/gv$/);
+  await loginStaffUntil(page, nguoiDayBai('gv'), /\/gv$/);
   await page.goto(`/gv/buoi/${session}`);
   await page.getByRole('button', { name: 'Kiểm và hoàn tất' }).click();
   const stamp = page.getByTestId('gv09-stamp');
@@ -185,7 +188,7 @@ test('GV-09: đủ việc sau hạn: hiện Trễ hạn (3 giờ 1 phút làm tr
   page,
 }) => {
   await overviewComplete(page, new Date(Date.now() - (3 * 3_600_000 + 60_000)).toISOString());
-  await loginStaffUntil(page, 'gv.cs5', /\/gv$/);
+  await loginStaffUntil(page, nguoiDayBai('gv'), /\/gv$/);
   await page.goto(`/gv/buoi/${session}`);
   await page.getByRole('button', { name: 'Kiểm và hoàn tất' }).click();
   await expect(page.getByTestId('gv09-stamp')).toHaveText('Trễ hạn 4 giờ');
@@ -194,7 +197,7 @@ test('GV-09: đủ việc sau hạn: hiện Trễ hạn (3 giờ 1 phút làm tr
 test('GV2-01: màn Buổi dạy có thẻ tiến độ, dải Còn thiếu; điểm danh bấm Lưu mới ghi', async ({
   page,
 }) => {
-  await loginStaffUntil(page, 'gv.cs5', /\/gv$/);
+  await loginStaffUntil(page, nguoiDayBai('gv'), /\/gv$/);
   await page.goto(`/gv/buoi/${session}`);
   const cards = page.getByRole('list', { name: 'Tiến độ buổi dạy' }).getByRole('listitem');
   await expect(cards.filter({ hasText: 'Điểm danh' })).toContainText('2/3');
@@ -255,7 +258,7 @@ test('GV2-01: Lưu một lần khi điểm danh là việc cuối còn thiếu: 
     );
     await db.query('commit');
   });
-  await loginStaffUntil(page, 'gv.cs5', /\/gv$/);
+  await loginStaffUntil(page, nguoiDayBai('gv'), /\/gv$/);
   await page.goto(`/gv/buoi/${session}`);
   await page.getByLabel('BTVN giao mới').fill('Bài tập viết cùng lúc điểm danh');
   await page
@@ -300,7 +303,7 @@ test('E-30-30: lưu nội dung làm buổi Hoàn thành thì phần chấm khoá
     await db.query('delete from app.session_content where session_id = $1', [session]);
     await db.query('commit');
   });
-  await loginStaffUntil(page, 'gv.cs5', /\/gv$/);
+  await loginStaffUntil(page, nguoiDayBai('gv'), /\/gv$/);
   await page.goto(`/gv/buoi/${session}`);
   const grade = page.getByRole('button', { name: /^(Nhận xét|Sửa): Em giả E2E/ });
   await expect(grade.first()).toBeVisible();

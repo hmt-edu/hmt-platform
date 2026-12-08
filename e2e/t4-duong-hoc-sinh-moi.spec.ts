@@ -14,6 +14,7 @@ import {
   pickProduct,
 } from './helpers';
 import { DB_URL } from './bao-gia-seed';
+import { donBuoiCuCuaBai, emailNguoiDayBai, nguoiDayBai } from './nguoi-day-bai';
 
 test.skip(!PASSWORD || !DB_URL, 'Cần SEED_PASSWORD và DB_URL (dữ liệu giả).');
 test.describe.configure({ mode: 'serial' });
@@ -238,7 +239,9 @@ test('12. Kế toán duyệt phiếu thu: sinh khoản tiền vào, ghi danh Ch�
 });
 
 // ---------- Đoạn 3: xếp lớp, buổi, điểm danh, Done ----------
-test('13. TẮT: dựng lớp Đại số khối 9 CS5 đã duyệt, giáo viên gv.cs5 (lớp chưa nằm trong luồng bấm tay của đoạn này; hàm tạo lớp có bài riêng)', async () => {
+test('13. TẮT: dựng lớp Đại số khối 9 CS5 đã duyệt, giáo viên riêng của bài (lớp chưa nằm trong luồng bấm tay của đoạn này; hàm tạo lớp có bài riêng)', async () => {
+  // Huỷ buổi còn sống dư của giáo viên riêng của bài trước khi dựng lớp (R-LOP-08, 08/12/2026).
+  await donBuoiCuCuaBai();
   const db = new pg.Client({ connectionString: DB_URL });
   await db.connect();
   try {
@@ -250,7 +253,7 @@ test('13. TẮT: dựng lớp Đại số khối 9 CS5 đã duyệt, giáo viên
     );
     const ids = await db.query<{ admin: string; gv: string }>(
       `select (select id from auth.users where email = $1) as admin, (select id from auth.users where email = $2) as gv`,
-      [`quantri.cs5@${DOMAIN}`, `gv.cs5@${DOMAIN}`],
+      [`quantri.cs5@${DOMAIN}`, emailNguoiDayBai('gv')],
     );
     const { admin, gv } = ids.rows[0] ?? { admin: '', gv: '' };
     await db.query(
@@ -351,7 +354,7 @@ test('16. CSKH chốt lịch buổi (BUOI-02): em mới có trong danh sách', a
 });
 
 test('17. Giáo viên điểm danh Có mặt và Lưu (GV-05)', async ({ page }) => {
-  await loginStaff(page, 'gv.cs5');
+  await loginStaff(page, nguoiDayBai('gv'));
   await expect(page).toHaveURL(/\/gv$/);
   await page.goto(`/gv/buoi/${state.sessionId}/diem-danh`);
   await expect(page.getByRole('heading', { level: 1, name: 'Điểm danh' })).toBeVisible();
@@ -363,7 +366,7 @@ test('17. Giáo viên điểm danh Có mặt và Lưu (GV-05)', async ({ page })
 test('17b. Giáo viên nhập nội dung buổi, BTVN để trống (GV-06, điều kiện Hoàn thành R-GIO-06)', async ({
   page,
 }) => {
-  await loginStaff(page, 'gv.cs5');
+  await loginStaff(page, nguoiDayBai('gv'));
   await expect(page).toHaveURL(/\/gv$/);
   await page.goto(`/gv/buoi/${state.sessionId}/noi-dung`);
   await page.getByLabel('Dòng nội dung 1').fill('Phương trình bậc nhất (đường T4)');

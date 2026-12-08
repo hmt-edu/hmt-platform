@@ -1,8 +1,9 @@
-// GV-03 Lịch dạy (cổng giáo viên). Dữ liệu giả dựng bằng gv-diem-danh-seed.ts (hai buổi hôm nay của gv.cs5, một buổi hôm nay của người khác).
+// GV-03 Lịch dạy (cổng giáo viên). Dữ liệu giả dựng bằng gv-diem-danh-seed.ts (hai buổi hôm nay của giáo viên riêng của bài, một buổi hôm nay của người khác).
 // Máy tính: lưới tuần theo giờ; điện thoại: Ngày (mặc định) hoặc Tuần, không có Tháng (GV2-03). Chỉ buổi của mình (R-GV-08).
 import { expect, test, type Locator, type Page } from '@playwright/test';
 import { PASSWORD, expectAccessible, isPhone, loginStaff } from './helpers';
 import { seedAttendance, type AttendanceSeed } from './gv-diem-danh-seed';
+import { donBuoiCuCuaBai, nguoiDayBai } from './nguoi-day-bai';
 
 test.skip(!PASSWORD, 'Cần SEED_PASSWORD.');
 test.describe.configure({ mode: 'serial' });
@@ -10,6 +11,7 @@ test.describe.configure({ mode: 'serial' });
 let seed: AttendanceSeed;
 // eslint-disable-next-line no-empty-pattern
 test.beforeAll(async ({}, testInfo) => {
+  await donBuoiCuCuaBai();
   seed = await seedAttendance(testInfo.project.name);
 });
 
@@ -24,7 +26,7 @@ async function openMore(scope: Locator | Page) {
 }
 
 test('GV-03: thấy buổi của mình, không thấy buổi của giáo viên khác', async ({ page }) => {
-  await loginStaff(page, 'gv.cs5');
+  await loginStaff(page, nguoiDayBai('gv'));
   await expect(page).toHaveURL(/\/gv$/);
   await page.goto('/gv/lich');
   await expect(page.getByRole('heading', { level: 1, name: 'Lịch dạy' })).toBeVisible();
@@ -37,7 +39,7 @@ test('GV-03: thấy buổi của mình, không thấy buổi của giáo viên k
 });
 
 test('GV-03: bấm buổi dẫn tới các bước của buổi (GV-04)', async ({ page }) => {
-  await loginStaff(page, 'gv.cs5');
+  await loginStaff(page, nguoiDayBai('gv'));
   await expect(page).toHaveURL(/\/gv$/);
   await page.goto('/gv/lich');
   await page.locator(link(seed.chot)).click();
@@ -48,7 +50,7 @@ test('GV2-03: điện thoại có Ngày và Tuần, không có Tháng; Tuần li
   page,
 }) => {
   test.skip(!isPhone(page), 'Chỉ điện thoại.');
-  await loginStaff(page, 'gv.cs5');
+  await loginStaff(page, nguoiDayBai('gv'));
   await expect(page).toHaveURL(/\/gv$/);
   await page.goto('/gv/lich');
   const views = page.getByRole('group', { name: 'Kiểu xem' });
@@ -69,7 +71,7 @@ test('GV2-03: điện thoại có Ngày và Tuần, không có Tháng; Tuần li
 test('GV2-03: Danh sách: máy tính là bảng, điện thoại là chip trạng thái; đổi góc nhìn', async ({
   page,
 }) => {
-  await loginStaff(page, 'gv.cs5');
+  await loginStaff(page, nguoiDayBai('gv'));
   await expect(page).toHaveURL(/\/gv$/);
   await page.goto('/gv/lich');
   await page.getByRole('button', { name: 'Danh sách', exact: true }).click();
@@ -114,7 +116,7 @@ test('GV2-03: máy tính chuyển Lịch, Danh sách, Kanban; Kanban chia cột 
   page,
 }) => {
   test.skip(isPhone(page), 'Điện thoại không có Kanban (GV2-03).');
-  await loginStaff(page, 'gv.cs5');
+  await loginStaff(page, nguoiDayBai('gv'));
   await expect(page).toHaveURL(/\/gv$/);
   await page.goto('/gv/lich');
   const modes = page.getByRole('group', { name: 'Kiểu xem' });
@@ -145,7 +147,7 @@ test('GV2-03: máy tính chuyển Lịch, Danh sách, Kanban; Kanban chia cột 
 });
 
 test('GV-03: đổi tuần: tuần sau không có buổi hôm nay, bấm Hôm nay thấy lại', async ({ page }) => {
-  await loginStaff(page, 'gv.cs5');
+  await loginStaff(page, nguoiDayBai('gv'));
   await expect(page).toHaveURL(/\/gv$/);
   await page.goto('/gv/lich');
   await expect(page.locator(link(seed.chot))).toBeVisible();
@@ -159,7 +161,7 @@ test('GV-03: lịch tháng: bấm Tháng thấy ô hôm nay có buổi; đổi t
   page,
 }) => {
   test.skip(isPhone(page), 'Điện thoại không có Lịch tháng (GV2-03).');
-  await loginStaff(page, 'gv.cs5');
+  await loginStaff(page, nguoiDayBai('gv'));
   await expect(page).toHaveURL(/\/gv$/);
   await page.goto('/gv/lich');
   await page.getByRole('button', { name: 'Tháng', exact: true }).click();
@@ -203,7 +205,7 @@ test('GV-03: lịch tháng: bấm Tháng thấy ô hôm nay có buổi; đổi t
 test('GV-01: khung mới: đường dẫn bấm được, đường dẫn cũ chuyển sang đường dẫn mới, laptop thu gọn được menu', async ({
   page,
 }) => {
-  await loginStaff(page, 'gv.cs5');
+  await loginStaff(page, nguoiDayBai('gv'));
   await expect(page).toHaveURL(/\/gv$/);
   for (const [old, next] of [
     ['/gv/lich-day', /\/gv\/lich$/],

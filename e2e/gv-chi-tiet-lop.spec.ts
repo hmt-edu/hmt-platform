@@ -1,9 +1,10 @@
-// GV-11 Chi tiết lớp (cổng giáo viên). Dữ liệu giả: lớp của gv.cs5 dựng bằng gv-diem-danh-seed.ts (buổi hôm nay); lớp giao cho người khác dựng ngay trong bài.
+// GV-11 Chi tiết lớp (cổng giáo viên). Dữ liệu giả: lớp của giáo viên riêng của bài dựng bằng gv-diem-danh-seed.ts (buổi hôm nay); lớp giao cho người khác dựng ngay trong bài.
 import { expect, test } from '@playwright/test';
 import pg from 'pg';
 import { DB_URL } from './bao-gia-seed';
 import { DOMAIN, PASSWORD, expectAccessible, loginStaff } from './helpers';
 import { seedAttendance, type AttendanceSeed } from './gv-diem-danh-seed';
+import { donBuoiCuCuaBai, nguoiDayBai } from './nguoi-day-bai';
 
 test.skip(!PASSWORD, 'Cần SEED_PASSWORD.');
 test.describe.configure({ mode: 'serial' });
@@ -12,7 +13,7 @@ let seed: AttendanceSeed;
 let myClass = '';
 let otherClass = '';
 
-// Lớp chỉ giao cho trợ giảng tg.cs5 (gv.cs5 không được phân công): tạo bằng hàm nghiệp vụ, đăng nhập giả là Admin hai bước.
+// Lớp chỉ giao cho trợ giảng riêng của bài (giáo viên riêng không được phân công): tạo bằng hàm nghiệp vụ, đăng nhập giả là Admin hai bước.
 async function seedOtherClass(): Promise<string> {
   const db = new pg.Client({ connectionString: DB_URL });
   await db.connect();
@@ -24,7 +25,7 @@ async function seedOtherClass(): Promise<string> {
           `${key}@${DOMAIN}`,
         ])
       ).rows[0]?.id ?? '';
-    const [ta, admin] = [await id('tg.cs5'), await id('quantri.cs5')];
+    const [ta, admin] = [await id(nguoiDayBai('tg')), await id('quantri.cs5')];
     await db.query(
       `select set_config('request.jwt.claims', (app.custom_access_token_hook(jsonb_build_object('user_id', $1::uuid,
          'claims', jsonb_build_object('sub', $1::uuid, 'role', 'authenticated', 'aal', 'aal2'))) -> 'claims')::text, true)`,
@@ -52,6 +53,7 @@ async function seedOtherClass(): Promise<string> {
 
 // eslint-disable-next-line no-empty-pattern
 test.beforeAll(async ({}, testInfo) => {
+  await donBuoiCuCuaBai();
   seed = await seedAttendance(testInfo.project.name);
   const db = new pg.Client({ connectionString: DB_URL });
   await db.connect();
@@ -90,7 +92,7 @@ test.beforeAll(async ({}, testInfo) => {
 test('GV-11: mở lớp của mình thấy đủ các khối theo canvas với dữ liệu đúng của lớp', async ({
   page,
 }) => {
-  await loginStaff(page, 'gv.cs5');
+  await loginStaff(page, nguoiDayBai('gv'));
   await expect(page).toHaveURL(/\/gv$/);
   await page.goto(`/gv/lop/${myClass}`);
   for (const name of ['Thông tin lớp', 'Buổi học', 'Điểm TB nhận xét cả lớp', 'Yêu cầu của lớp'])
@@ -170,7 +172,7 @@ test('GV-11: mở lớp của mình thấy đủ các khối theo canvas với d
 test('G2: «Xem tất cả trong Lịch dạy» mở Lịch dạy lọc theo lớp: Danh sách, chip «Lớp: …» bỏ được, giữ khi đổi kiểu xem', async ({
   page,
 }) => {
-  await loginStaff(page, 'gv.cs5');
+  await loginStaff(page, nguoiDayBai('gv'));
   await expect(page).toHaveURL(/\/gv$/);
   await page.goto(`/gv/lop/${myClass}`);
   // Máy chủ nhận p_class_id của lớp (lọc ở DB, vẫn chỉ buổi của mình).
@@ -206,7 +208,7 @@ test('G2: «Xem tất cả trong Lịch dạy» mở Lịch dạy lọc theo l�
 });
 
 test('GV-11: lớp của người khác: báo không có quyền, không lộ dữ liệu', async ({ page }) => {
-  await loginStaff(page, 'gv.cs5');
+  await loginStaff(page, nguoiDayBai('gv'));
   await expect(page).toHaveURL(/\/gv$/);
   await page.goto(`/gv/lop/${otherClass}`);
   // Khung 9189 GV11_quyen: trạng thái không có quyền riêng (GvForbidden), không còn dòng lỗi đỏ chung.
@@ -215,7 +217,7 @@ test('GV-11: lớp của người khác: báo không có quyền, không lộ d�
 });
 
 test('GV-11: từ danh sách GV-10 bấm lớp tới chi tiết', async ({ page }) => {
-  await loginStaff(page, 'gv.cs5');
+  await loginStaff(page, nguoiDayBai('gv'));
   await expect(page).toHaveURL(/\/gv$/);
   await page.goto('/gv/lop');
   await page.locator(`a[href="/gv/lop/${myClass}"]`).click();
@@ -239,7 +241,7 @@ async function studentIdByName(name: string): Promise<string> {
 test('GV-13: hồ sơ học sinh: sáu tab, lọc thời gian; không lộ phụ huynh', async ({ page }) => {
   const studentId = await studentIdByName(seed.names[0]);
   expect(studentId).not.toBe('');
-  await loginStaff(page, 'gv.cs5');
+  await loginStaff(page, nguoiDayBai('gv'));
   await expect(page).toHaveURL(/\/gv$/);
   await page.goto(`/gv/lop/${myClass}/hoc-sinh/${studentId}`);
   await expect(page.getByRole('heading', { level: 1, name: seed.names[0] })).toBeVisible();
@@ -286,7 +288,7 @@ test('GV-13: hồ sơ học sinh: sáu tab, lọc thời gian; không lộ phụ
 
 test('GV-13: em không thuộc lớp này: báo không có quyền, không lộ dữ liệu', async ({ page }) => {
   const studentId = await studentIdByName(seed.names[0]);
-  await loginStaff(page, 'gv.cs5');
+  await loginStaff(page, nguoiDayBai('gv'));
   await expect(page).toHaveURL(/\/gv$/);
   await page.goto(`/gv/lop/${otherClass}/hoc-sinh/${studentId}`);
   await expect(page.getByText('Bạn không xem được mục này')).toBeVisible();
