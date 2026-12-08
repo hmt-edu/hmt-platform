@@ -71,7 +71,8 @@ $$;
 -- 3. Lý do Hoãn của dòng phụ thuộc
 -- ---------------------------------------------------------------------------
 -- Làm gì: mã lỗi «thiếu dòng phụ thuộc» thì trả câu Hoãn, các mã khác trả NULL (dòng là Lỗi). Ai gọi: app.import_classify_error.
--- Đầu vào: loại nạp, mã lỗi, dòng. Kết quả: câu lý do (không chứa họ tên, SĐT) hoặc NULL.
+-- Đầu vào: loại nạp, mã lỗi, dòng. Kết quả: câu lý do hoặc NULL. Câu KHÔNG chứa họ tên, SĐT, MÃ CŨ (mã cũ có thể mang tên, SĐT; luật nạp):
+-- chỉ trỏ tab, số dòng, lần nạp, mã lỗi và câu lỗi gốc. Mã cũ chỉ dùng để tra, giữ ở import_row_result.legacy_ref (chỉ Admin đọc).
 -- Luật (R-V2-30 sửa 08/12): thiếu học sinh (Ghi danh, Số dư, Phiếu test, Điểm danh), thiếu lớp (Ghi danh, Buổi học, Điểm danh), thiếu cơ hội
 -- (Phiếu test), thiếu phụ huynh (Học sinh) là Hoãn. Có mã cũ của dòng gốc thì trỏ về dòng gốc lỗi gần nhất; không có thì nhắc tab cần nạp trước.
 create or replace function app.import_defer_reason(p_kind text, p_code text, p_row jsonb)
@@ -102,14 +103,14 @@ begin
 
   -- Có mã cũ: trỏ về dòng gốc bị lỗi (hoặc cũng đang Hoãn) ở lần nạp gần nhất.
   if v_ref is not null then
-    select x.row_no, x.message, x.created_at into r from app.import_row_result x
+    select x.row_no, x.error_code, x.message, x.created_at into r from app.import_row_result x
      where x.kind = v_dep and x.legacy_ref = v_ref order by x.created_at desc limit 1;
     if found then
-      return format('Hoãn: %s mã cũ %s chưa nạp được (lần nạp %s, dòng %s: %s). Sửa dòng đó, nạp lại tab %s rồi nạp lại dòng này.',
-                    v_label, v_ref, to_char(r.created_at at time zone 'Asia/Ho_Chi_Minh', 'DD/MM HH24:MI'), r.row_no,
-                    coalesce(r.message, 'không rõ lý do'), v_label);
+      return format('Hoãn: dòng cần có ở tab %s chưa nạp được (dòng %s, lần nạp %s: %s%s). Sửa dòng đó, nạp lại tab %s rồi nạp lại dòng này.',
+                    v_label, r.row_no, to_char(r.created_at at time zone 'Asia/Ho_Chi_Minh', 'DD/MM HH24:MI'),
+                    coalesce(r.error_code || ' ', ''), coalesce(r.message, 'không rõ lý do'), v_label);
     end if;
-    return format('Hoãn: chưa có %s mã cũ %s. Nạp tab %s trước rồi nạp lại dòng này.', v_label, v_ref, v_label);
+    return format('Hoãn: chưa có %s tương ứng. Nạp tab %s trước rồi nạp lại dòng này.', v_label, v_label);
   end if;
   return format('Hoãn: chưa có %s khớp theo số điện thoại. Nạp tab %s trước (dòng lỗi của tab đó xem ở danh sách sai) rồi nạp lại dòng này.',
                 v_label, v_label);
