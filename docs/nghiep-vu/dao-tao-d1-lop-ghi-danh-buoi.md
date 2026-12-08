@@ -293,3 +293,10 @@ Luật R-GIO-06, 07, 09, 11, 12; R-GV-05. Sổ giờ (`deduct_session_hours`) kh
 - Trung tâm huỷ → tự thêm buổi cuối lịch (`app.cancel_session`, chốt Chat 08/12 theo Ra soát #1212): người dạy (xét riêng GV, TG) đã có buổi chồng giờ thì buổi VẪN được thêm (Nháp) nhưng bỏ người đó, ghi cột mới `class_session.staff_note` «Cần xếp giáo viên (trùng giờ khi thêm buổi bù)»; huỷ không bị lùi. `app.session_cancel_preview` trả thêm `staff_clash` (mảng câu cảnh báo); hộp Huỷ hiện vàng, không chặn.
 - Người dạy chưa có tên: câu lỗi bỏ phần tên (không hai dấu cách).
 - Chỉ mục dùng: `class_session_teacher_idx (teacher_id, session_date)`, `class_session_assistant_idx (assistant_id, session_date)` có sẵn.
+
+## Nhãn «Cần xếp giáo viên» (migration 818, KHO 4.3, 08/12/2026)
+| Hàm | Ai gọi | Việc |
+|---|---|---|
+| `app.session_labels(buổi)` | Nội bộ (danh sách, bản ghi buổi, cổng GV) | Thêm nhãn `CAN_XEP_GV` (warning, chữ = `class_session.staff_note`) khi buổi còn sống có nhãn vận hành của mig 808. |
+| `app.refresh_staff_note()` | Trigger `class_session_refresh_staff_note` (BEFORE UPDATE OF teacher_id, assistant_id, khi có staff_note) | Tính lại nhãn theo vai còn thiếu: gán giáo viên thì nhãn còn «Cần xếp trợ giảng» (nếu thiếu), gán đủ thì nhãn về NULL. Mọi đường gán người (đổi người dạy, dạy thay) đều qua. |
+- Giao diện: bộ lọc Nhãn của danh sách buổi có «Cần xếp giáo viên» (`filters.labels = ['CAN_XEP_GV']`); tab Buổi học của lớp mở danh sách buổi lọc theo lớp nên cũng hiện nhãn.

@@ -1,4 +1,4 @@
--- T4c (migration 072; spec 04 R-V2-29, 30, 31, 33): nạp Cơ hội (kèm phụ huynh, lead gốc, danh sách em, ghi chú). Dữ liệu giả.
+-- T4c (migration 072; spec 04 R-V2-29, 30, 31, 33): nạp Cơ hội (kèm phụ huynh, danh sách em; từ mig 815 không tạo lead gốc, ghi chú). Dữ liệu giả.
 -- Mỗi luật có ca đúng và ca bị chặn; kết quả không chứa họ tên, số điện thoại.
 begin;
 create extension if not exists pgtap with schema extensions;
@@ -137,14 +137,14 @@ create temp table pre2 as select (select count(*) from app.opportunity) o, (sele
 create temp table real as select pg_temp.imp((select rows from rows_in), true) r;
 select is((select r ->> 'mode' from real), 'NHAP', 'Nạp thật: chế độ NHAP');
 select is((select count(*) from app.opportunity) - (select o from pre2), (select (r ->> 'imported')::bigint from real), 'Nạp thật: số cơ hội mới bằng số dòng hợp lệ');
-select is((select count(*) from app.lead) - (select l from pre2), (select (r ->> 'imported')::bigint from real), 'Nạp thật: mỗi cơ hội có một lead gốc mới');
+select is((select count(*) from app.lead) - (select l from pre2), 0::bigint, 'Nạp thật: không tạo lead gốc (mig 815, anh chốt 08/12: tạo trực tiếp)');
 select is((select count(*) from app.parent) - (select p from pre2), (select (r ->> 'imported')::bigint from real), 'Nạp thật: mỗi SĐT mới một phụ huynh mới');
-select is((select stage_code || '/' || substage_code from app.lead where legacy_ref = '0900000002'), 'C4/C4D', 'Lead gốc về C4D Tạo cơ hội thành công');
+select is((select lead_id from app.opportunity where legacy_ref = '0900000002'), null::uuid, 'Cơ hội nạp là «tạo trực tiếp»: lead gốc trống (mig 672)');
 select is((select stage_code from app.opportunity where legacy_ref = '0900000002'), 'L2', 'Cơ hội nạp thẳng đúng giai đoạn trong file');
 select is((select stage_code from app.opportunity where legacy_ref = '0900000013'), 'L5', 'Cơ hội L5 nạp thẳng (bỏ qua luật chuyển giai đoạn)');
 select is((select legacy_created_at from app.opportunity where legacy_ref = '0900000002'), date '2026-09-15', 'Ngày tạo cũ ở cột riêng legacy_created_at');
 select is((select created_at::date from app.opportunity where legacy_ref = '0900000002'), current_date, 'created_at vẫn là lúc ghi thật, không bị ghi đè');
-select is((select legacy_created_at from app.lead where legacy_ref = '0900000002'), date '2026-09-15', 'Lead gốc cũng giữ ngày tạo cũ ở cột riêng');
+select is((select count(*)::int from app.lead where legacy_ref = '0900000002'), 0, 'Không có lead mang mã cũ của cơ hội');
 select is((select skip_reason_code from app.opportunity where legacy_ref = '0900000018'), 'NAP_CU', 'Cơ hội L7 ghi lý do bỏ qua test "Nạp dữ liệu cũ"');
 select is((select skip_reason_code from app.opportunity where legacy_ref = '0900000002'), null, 'Cơ hội L2 không có lý do bỏ qua test');
 select is((select count(*)::integer from app.prospect_student ps join app.opportunity o on o.id = ps.opportunity_id where o.legacy_ref = '0900000002'), 2,
@@ -152,7 +152,7 @@ select is((select count(*)::integer from app.prospect_student ps join app.opport
 select is((select full_name || '/' || birth_year from app.prospect_student ps join app.opportunity o on o.id = ps.opportunity_id
             where o.legacy_ref = '0900000002' and ps.position = 2), 'Em Hai/2015', 'Em thứ hai có năm sinh theo cột nam_sinh');
 select is((select full_name from app.prospect_student ps join app.opportunity o on o.id = ps.opportunity_id where o.legacy_ref = '0900000002' and ps.position = 1), 'Em Một', 'Em đầu ghi vào danh sách em của cơ hội');
-select is((select count(*)::integer from app.prospect_student ps join app.lead l on l.id = ps.lead_id where l.legacy_ref = '0900000002'), 2, 'Lead gốc cũng có danh sách em');
+select is((select count(*)::integer from app.prospect_student ps join app.opportunity o on o.id = ps.opportunity_id where o.legacy_ref = '0900000002'), 2, 'Danh sách em chỉ nằm ở cơ hội (không còn lead gốc)');
 select is((select count(*)::integer from app.prospect_student ps join app.opportunity o on o.id = ps.opportunity_id where o.legacy_ref = '0900000023'), 0,
           'Cơ hội chưa có em: danh sách em trống');
 select ok((select p.opportunity_import from app.parent p join app.opportunity o on o.parent_id = p.id where o.legacy_ref = '0900000002'),

@@ -212,8 +212,14 @@ function OrderView({ record }: { record: OrderRecord }) {
   const onlyReceiptId = receiptCount === 1 ? (receiptsQuery.data?.rows[0]?.id ?? null) : null;
   // Đơn đã chuyển phí: không còn phải thu, không nhận thêm tiền (máy chủ chặn lại).
   const feeTransferred = Boolean(record.fee_transferred_at);
+  // Đơn đầu kỳ (migration 814): không thu tiền, không huỷ; máy chủ chặn lại.
+  const isOpening = Boolean(record.is_opening);
   const canCreateReceipt =
-    access.can('RECEIPT', 'TAO') && access.featureOn('BAN_HANG') && !phone && !feeTransferred;
+    access.can('RECEIPT', 'TAO') &&
+    access.featureOn('BAN_HANG') &&
+    !phone &&
+    !feeTransferred &&
+    !isOpening;
   // BH-09 (R-GD-12): quản lý cơ sở (Đơn hàng · Duyệt) bật hoặc tắt «cho học trước» trên đơn đã duyệt; bật chỉ khi chưa thu tiền. Máy chủ kiểm lại, cờ tham số tắt mặc định.
   const payLaterQuery = useOrderPayLater(record.status_code === 'DA_DUYET' ? record.id : undefined);
   const payLaterOn = payLaterQuery.data === true;
@@ -223,6 +229,7 @@ function OrderView({ record }: { record: OrderRecord }) {
     access.featureOn('BAN_HANG') &&
     !phone &&
     !feeTransferred &&
+    !isOpening &&
     (payLaterOn || (paymentQuery.data !== undefined && paymentQuery.data.paid === 0));
   // TC-16: Kế toán (Kế toán · Duyệt; Admin không có, R-HT-01) cấn số dư của phụ huynh vào đơn Đã duyệt còn thu. Máy chủ kiểm quyền, cờ, số tiền.
   const [balanceOpen, setBalanceOpen] = useState(false);
@@ -232,6 +239,7 @@ function OrderView({ record }: { record: OrderRecord }) {
     access.can('ACCOUNTING', 'DUYET') &&
     !phone &&
     !feeTransferred &&
+    !isOpening &&
     orderRemaining > 0;
   const [cancelBusy, setCancelBusy] = useState(false);
   const [cancelError, setCancelError] = useState<string | null>(null);
@@ -255,14 +263,16 @@ function OrderView({ record }: { record: OrderRecord }) {
     edit: access.can('SALES_ORDER', 'SUA'),
     featureOn,
   });
-  const canCancel = canCancelOrder(record, {
-    userId: claims?.userId ?? '',
-    canCancel: access.can('SALES_ORDER', 'HUY'),
-    featureOn,
-    // Người duyệt thay khi vắng (Admin): máy chủ chốt, ở đây chỉ đoán theo quyền Quản trị để hiện mục.
-    approvesInstead: access.can('ADMIN', 'XEM'),
-    phone,
-  });
+  const canCancel =
+    !isOpening &&
+    canCancelOrder(record, {
+      userId: claims?.userId ?? '',
+      canCancel: access.can('SALES_ORDER', 'HUY'),
+      featureOn,
+      // Người duyệt thay khi vắng (Admin): máy chủ chốt, ở đây chỉ đoán theo quyền Quản trị để hiện mục.
+      approvesInstead: access.can('ADMIN', 'XEM'),
+      phone,
+    });
   // Canvas BH05_huy_chan: đơn đã có phiếu thu hoặc còn ghi danh (cho học trước) thì «Huỷ đơn» mờ, nêu lý do và mời tạo ticket hoàn tiền (CS-05).
   const cancelBlock = record.cancel_block ?? null;
   const cancelBlockedText =
@@ -612,7 +622,17 @@ function OrderView({ record }: { record: OrderRecord }) {
       key: 'total',
       align: 'right',
       header: 'Thành tiền',
-      cell: (l: OrderLine) => <span className="tabular">{formatNumber(l.line_total)}</span>,
+      cell: (l: OrderLine) => (
+        <>
+          <span className="tabular">{formatNumber(l.line_total)}</span>
+          {l.opening_amount != null ? (
+            <p className="text-caption text-fg-muted">
+              Học phí còn dư đầu kỳ:{' '}
+              <span className="tabular">{formatNumber(l.opening_amount)}</span>
+            </p>
+          ) : null}
+        </>
+      ),
     },
   ];
 
@@ -1082,6 +1102,13 @@ function OrderView({ record }: { record: OrderRecord }) {
                     </Tag>
                   }
                 />
+                {record.is_opening ? (
+                  <DetailField
+                    label="Loại đơn"
+                    mode="view"
+                    value={<Tag tone="neutral">Đầu kỳ</Tag>}
+                  />
+                ) : null}
                 <DetailField label="Ngày lập" mode="view" value={formatDate(record.created_at)} />
               </dl>
             </section>
