@@ -18,7 +18,7 @@
 | `RENEWAL` | Phiếu tái tục mở, chạm `upsale_hours_left_threshold` hoặc `upsale_days_left_threshold` | Tái tục · Xem | người phụ trách | hết giờ hoặc quá ngày: Làm ngay; còn lại Sắp tới |
 | `TICKET_OVERDUE` (703) | Ticket chưa xử lý xong, đã quá hạn xử lý (như `QUA_HAN` ở danh sách ticket) | Ticket · Xem (kể cả phạm vi Được phân công) | người phụ trách | Làm ngay |
 | `DEBT_OVERDUE` (703) | Đơn Đã duyệt còn đợt quá hạn chưa thu đủ, một việc mỗi đơn; chưa tính nợ đầu kỳ | Đơn hàng · Xem | người lập đơn | Làm ngay |
-| `TASK_EXECUTE` (804) | Phiếu nghiệp vụ Đã duyệt, chưa Thực hiện (`app.work_tasks_to_execute`); mở thẳng phiếu | Ticket · Thực hiện phiếu | người tạo phiếu | Hôm nay |
+| `TASK_EXECUTE` (804) | Phiếu nghiệp vụ Đã duyệt, chưa Thực hiện (`app.work_tasks_to_execute`); mở thẳng phiếu | Ticket · Thực hiện phiếu | người tạo phiếu; người tạo không có quyền thì mọi người có quyền ở cơ sở | Hôm nay |
 
 Tham số mới (ghi đè được theo cơ sở): `work_now_window_hours` (mặc định 2), `work_soon_days` (mặc định 3). Hai tham số này đọc theo **cơ sở của người xem**.
 

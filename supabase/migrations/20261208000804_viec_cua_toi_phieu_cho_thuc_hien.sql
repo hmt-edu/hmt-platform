@@ -1,13 +1,65 @@
 -- Migration 804 (KHO #25, RS-1205-04): «Việc của tôi» và Trang chủ thêm tín hiệu «phiếu nghiệp vụ đã duyệt, chờ Thực hiện» (TASK_EXECUTE).
 -- Vì sao: phiếu Đã duyệt chỉ báo qua chuông (801), đọc xong là mất dấu, phiếu nằm «Đã duyệt» mãi.
 -- Không đổi bảng, không đổi quyền: ai thấy = ai được bấm Thực hiện (Ticket · Thực hiện phiếu, migration 626).
+-- Chat chốt 08/12: người tạo không có quyền Thực hiện thì chuông không ghi «chờ bạn» mà ghi đã chuyển tới vai trò có quyền; việc về tay những người có quyền.
 
 -- Chỉ mục (lý do): lọc phiếu Đã duyệt theo cơ sở và người tạo; chỉ giữ dòng đang chờ thực hiện nên rất nhỏ.
 create index ticket_task_approved_idx on app.ticket_task (branch_id, created_by) where status_code = 'DA_DUYET';
 
+-- app.user_can_execute_ticket_task: một người (không nhất thiết là người đang gọi) có được Thực hiện phiếu ở cơ sở này không.
+-- Hàm trong. Đọc đúng ma trận quyền (R-CS-02): vai trò đang dùng, tài khoản không khoá, phạm vi Toàn hệ thống hoặc đúng cơ sở của mình.
+create function app.user_can_execute_ticket_task(p_user uuid, p_branch uuid)
+returns boolean
+language sql
+stable
+security definer
+set search_path = ''
+as $$
+  select exists (
+    select from app.user_account ua
+      join app.user_role ur on ur.user_id = ua.id and ur.is_active
+      join app.permission p on p.role_code = ur.role_code and p.is_active and p.module_code = 'TICKET' and p.action_code = 'THUC_HIEN'
+     where ua.id = p_user and not ua.is_locked
+       and (p.scope_code = 'TOAN_HE_THONG' or (p.scope_code = 'CO_SO' and ua.branch_id = p_branch)));
+$$;
+revoke execute on function app.user_can_execute_ticket_task(uuid, uuid) from public, anon, authenticated;
+
+-- app.tg_ticket_task_notify_approved: như migration 801, chỉ đổi câu báo khi người tạo không được Thực hiện.
+-- Tên vai trò lấy từ ma trận quyền (các vai có quyền trong phạm vi cơ sở), không viết cứng.
+create or replace function app.tg_ticket_task_notify_approved()
+returns trigger
+language plpgsql
+security definer
+set search_path = ''
+as $$
+declare
+  v_next text;
+begin
+  if new.status_code = 'DA_DUYET' and old.status_code is distinct from 'DA_DUYET' then
+    if app.user_can_execute_ticket_task(new.created_by, new.branch_id) then
+      v_next := 'chờ bạn Thực hiện';
+    else
+      select 'đã chuyển tới ' || string_agg(r.name, ', ' order by r.name) || ' để Thực hiện' into v_next
+        from app.permission p join app.role r on r.code = p.role_code
+       where p.is_active and p.module_code = 'TICKET' and p.action_code = 'THUC_HIEN' and p.scope_code = 'CO_SO';
+    end if;
+    -- Báo người tạo phiếu (nếu còn tài khoản).
+    insert into app.notification (user_id, kind, title, entity_id, actor_id)
+    select ua.id, 'PHIEU_DA_DUYET', 'Phiếu ' || new.code || ' đã được duyệt, ' || coalesce(v_next, 'chờ Thực hiện'), new.id, auth.uid()
+      from app.user_account ua
+     where ua.id = new.created_by and not ua.is_locked;
+  elsif old.status_code = 'DA_DUYET' and new.status_code is distinct from 'DA_DUYET' then
+    -- Phiếu đã Thực hiện hoặc Huỷ: tự hết nhắc.
+    update app.notification set read_at = now()
+     where kind = 'PHIEU_DA_DUYET' and entity_id = new.id and read_at is null;
+  end if;
+  return new;
+end;
+$$;
+
 -- app.work_tasks_to_execute: phiếu nghiệp vụ Đã duyệt chưa Thực hiện. Hàm trong, chỉ app.list_my_work gọi.
--- Quyền: Ticket · Thực hiện phiếu (R-CS-02, R-V2-24), phạm vi Toàn hệ thống hoặc Cơ sở. «Của tôi» = người tạo phiếu (đúng người được chuông báo ở 801).
--- Người tạo không có quyền Thực hiện thì không thấy dòng này; người có quyền vẫn thấy ở chế độ cả đội.
+-- Quyền: Ticket · Thực hiện phiếu (R-CS-02, R-V2-24), phạm vi Toàn hệ thống hoặc Cơ sở. «Của tôi» = phiếu mình tạo, hoặc phiếu mà người tạo không được
+-- Thực hiện (ví dụ Tư vấn): khi đó mọi người có quyền ở cơ sở đều thấy. Người không có quyền thì không thấy gì.
 -- Nhóm Hôm nay (như việc chờ duyệt); mốc thời gian là lúc duyệt. Thực hiện hoặc Huỷ thì dòng tự mất.
 create function app.work_tasks_to_execute(p_mine boolean, p_branch uuid)
 returns setof app.work_item
@@ -34,7 +86,7 @@ begin
    where k.status_code = 'DA_DUYET'
      and (v_scope = 'TOAN_HE_THONG' or k.branch_id = v_my)
      and (p_branch is null or k.branch_id = p_branch)
-     and (not p_mine or k.created_by = v_me);
+     and (not p_mine or k.created_by = v_me or not app.user_can_execute_ticket_task(k.created_by, k.branch_id));
 end;
 $$;
 revoke execute on function app.work_tasks_to_execute(boolean, uuid) from public, anon, authenticated;

@@ -38,8 +38,11 @@ set local session_replication_role = replica;
 create temp table v (k text, cs text, st text, own text);
 insert into v values ('k1', 'CS1', 'DA_DUYET', 'cskh1'), ('k2', 'CS1', 'CHO_DUYET', 'cskh1'), ('k3', 'CS1', 'DA_THUC_HIEN', 'cskh1'),
                      ('ks', 'CS1', 'DA_DUYET', 'sales1'), ('k5', 'CS5', 'DA_DUYET', 'cskh5');
-insert into app.ticket (id, code, ticket_type, branch_id, title, description, channel_code, category_code, priority_code, status_code, response_due_at, resolve_due_at)
-select id.ticket, 'TKC804' || v.k, 'DN', b.id, 'Đề nghị giả ' || v.k, 'Giả', 'X', 'X', 'THUONG', 'DANG_XU_LY', now() + interval '2 days', now() + interval '2 days'
+insert into app.parent (id, code, full_name, phone, branch_id)
+select gen_random_uuid(), 'PHC804', 'Phụ huynh giả 804', '0900804001', b.id from app.branch b where b.code = 'CS1';
+insert into app.ticket (id, code, ticket_type, branch_id, title, description, channel_code, category_code, priority_code, status_code, parent_id, response_due_at, resolve_due_at)
+select id.ticket, 'TKC804' || v.k, 'DN', b.id, 'Đề nghị giả ' || v.k, 'Giả', 'X', 'X', 'THUONG', 'DANG_XU_LY', (select p.id from app.parent p where p.code = 'PHC804'),
+       now() + interval '2 days', now() + interval '2 days'
   from v join id on id.key = v.k join app.branch b on b.code = v.cs;
 insert into app.ticket_task (id, code, ticket_id, branch_id, task_type, status_code, reason, levels, approved_at, created_by)
 select id.id, 'PNVC804' || v.k, id.ticket, b.id, 'CAP_NHAT_HO_SO', v.st, 'Giả', array['QUAN_LY_CO_SO'], now(), u.id
@@ -58,10 +61,10 @@ grant execute on all functions in schema pg_temp to public;
 set local role authenticated;
 
 select pg_temp.claims(pg_temp.uid('cskh1'));
-select is(pg_temp.viec(), 'k1', 'Người tạo thấy phiếu đã duyệt chờ mình Thực hiện; bỏ phiếu chờ duyệt và đã thực hiện');
+select is(pg_temp.viec(), 'k1 ks', 'Người tạo thấy phiếu của mình, kèm phiếu người tạo không có quyền; bỏ phiếu chờ duyệt và đã thực hiện');
 
 select pg_temp.claims(pg_temp.uid('cskh1b'));
-select is(pg_temp.viec(), '', 'Chặn: CSKH khác không thấy ở việc của mình');
+select is(pg_temp.viec(), 'ks', 'Chặn: không thấy phiếu người khác tạo và tự thực hiện được; phiếu Tư vấn tạo thì về người có quyền');
 
 select pg_temp.claims(pg_temp.uid('bm1'));
 select is(pg_temp.viec('{"mine": false}'), 'k1 ks', 'Cả đội: Trưởng cơ sở thấy phiếu chờ thực hiện của cơ sở mình, không thấy CS5');
@@ -69,6 +72,18 @@ select is(pg_temp.viec('{"mine": false}'), 'k1 ks', 'Cả đội: Trưởng cơ 
 select pg_temp.claims(pg_temp.uid('sales1'));
 select is(pg_temp.viec(), '', 'Chặn: không có quyền Thực hiện phiếu thì không thấy, kể cả phiếu mình tạo');
 select is(pg_temp.err('select app.work_tasks_to_execute(false, null)'), '42501', 'Chặn: không gọi thẳng hàm con');
+
+-- Câu chuông: chuyển phiếu k2 (CSKH tạo) và phiếu Tư vấn tạo sang Đã duyệt để trigger chạy.
+reset role;
+set local session_replication_role = replica;
+update app.ticket_task set status_code = 'CHO_DUYET' where id = (select id from id where key = 'ks');
+set local session_replication_role = origin;
+update app.ticket_task set status_code = 'DA_DUYET' where id in (select id from id where key in ('k2', 'ks'));
+create function pg_temp.chuong(p_key text) returns text language sql stable as $$
+  select n.title from app.notification n join id on id.id = n.entity_id where id.key = p_key and n.kind = 'PHIEU_DA_DUYET' $$;
+select is(pg_temp.chuong('k2'), 'Phiếu PNVC804k2 đã được duyệt, chờ bạn Thực hiện', 'Người tạo có quyền: chuông ghi chờ bạn Thực hiện');
+select ok(pg_temp.chuong('ks') like 'Phiếu PNVC804ks đã được duyệt, đã chuyển tới % để Thực hiện' and pg_temp.chuong('ks') not like '%chờ bạn%',
+  'Người tạo không có quyền: chuông ghi đã chuyển tới vai trò có quyền, không ghi chờ bạn');
 
 select * from finish();
 rollback;
