@@ -85,6 +85,8 @@ select is((select source_type_code from app.opportunity where legacy_ref = '0900
 select is((select owner_id from app.opportunity where legacy_ref = '0900815006'), pg_temp.uid('sale5b'), 'Người phụ trách tra được theo tên đăng nhập hiện tại');
 select ok((select n.body from app.note n join app.opportunity o on o.id = n.entity_id where o.legacy_ref = '0900815001') like '%Nạp dữ liệu cũ%',
           'Ghi chú đánh dấu cơ hội nạp từ dữ liệu cũ');
+select is((select count(*)::int from app.note n join app.opportunity o on o.id = n.entity_id
+            where o.legacy_ref like '09008150%' and n.body like '%09008150%'), 0, 'Ghi chú cơ hội nạp không chứa mã cũ (SĐT)');
 select is((select app.import_records('CO_HOI', jsonb_build_array(pg_temp.opp(9, '{"nguoi_phu_trach":"khong.co.ai"}')), false, 'co.csv') -> 'rows' -> 0 ->> 'error_code'),
           'HMT_NGUOI_PHU_TRACH_SAI', 'Chặn: người phụ trách không có tài khoản');
 select is((select app.import_records('CO_HOI', jsonb_build_array(pg_temp.opp(10, '{"nguon_goc":"","nguon":"Không có nguồn này"}')), false, 'co.csv') -> 'rows' -> 0 ->> 'error_code'),

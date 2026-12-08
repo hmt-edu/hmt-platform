@@ -327,7 +327,8 @@ begin
     case when app.import_text(p_row ->> 'nguoi_phu_trach_goc') is not null then 'Người phụ trách gốc: ' || app.import_text(p_row ->> 'nguoi_phu_trach_goc') end,
     case when v_type_defaulted and not v_type_raw_missing then 'Nguồn gốc (chữ gốc): ' || v_type_name end,
     case when v_old_substage is not null then 'Nhóm con cũ: ' || v_old_substage end,
-    'Nạp dữ liệu cũ (mã cũ ' || v_legacy || ').');
+    -- Không ghi mã cũ vào ghi chú: mã cũ của cơ hội là SĐT phụ huynh (luật nạp: không lộ họ tên, SĐT, mã cũ); mã cũ giữ ở legacy_ref.
+    'Nạp dữ liệu cũ.');
   if v_note is not null and btrim(v_note) <> '' then
     insert into app.note (entity_type, entity_id, body) values ('OPPORTUNITY', v_opp_id, v_note);
   end if;
