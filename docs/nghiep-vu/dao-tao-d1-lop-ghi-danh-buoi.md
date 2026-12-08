@@ -278,3 +278,12 @@ Luật R-GIO-06, 07, 09, 11, 12; R-GV-05. Sổ giờ (`deduct_session_hours`) kh
 - Hai mã huỷ có `extra.stage = 'Huỷ'` và `extra.sub_stage` («Được tạo lại» / «Không tạo lại») cho chỗ cần hiện tách Stage, Sub-stage.
 - Các hàm đọc `status_name` từ danh mục (migration 513, 760, 788) tự theo chữ mới. Câu lỗi viết trong các hàm cũ (chữ «Done», «Đã chốt») chưa đổi ở migration này.
 - Nút hành động «Chốt danh sách» ở bản ghi buổi giữ tên (tránh trùng tên với bước «Chốt lịch» trên thanh trạng thái).
+
+## Chặn giáo viên, trợ giảng trùng giờ (migration 808, KHO 2.2, anh chốt 08/12/2026)
+| Hàm | Ai gọi | Việc |
+|---|---|---|
+| `app.session_staff_clash(buổi)` | Nội bộ (trigger) | Câu báo buổi đầu tiên chồng giờ với giáo viên hoặc trợ giảng của buổi đã cho (buổi khác còn sống: Nháp, Chốt lịch, Hoàn thành; cùng ngày; giờ giao nhau, chạm đầu mút không tính; tính chéo vai), NULL nếu không trùng. |
+| `app.assert_no_session_staff_clash()` | Trigger `class_session_staff_clash_ins`, `class_session_staff_clash_upd` (AFTER) | Gọi hàm trên; trùng thì lỗi `HMT_TRUNG_GIO_NGUOI_DAY`, cả giao dịch lùi lại. Chạy khi thêm buổi sống, hoặc đổi ngày, giờ, giáo viên, trợ giảng, hoặc buổi sống lại; đổi trạng thái giữa các trạng thái sống thì không kiểm (dữ liệu cũ không bị chặn khi tự chốt, tự hoàn thành). |
+- Vì kiểm ở bảng buổi nên mọi đường sinh, đổi buổi đều qua: duyệt lớp, sinh lại lịch, duyệt yêu cầu buổi, dạy thay, dời buổi, đổi lịch qua phiếu. Lớp luân phiên Đại/Hình khác ngày nên không trùng.
+- Hàm xem trước `session_move_check`, `session_request_clash_check` giữ nguyên; giao diện dùng kết quả `teacher_clash` để chặn sớm, `room_clash` vẫn chỉ cảnh báo.
+- Chỉ mục dùng: `class_session_teacher_idx (teacher_id, session_date)`, `class_session_assistant_idx (assistant_id, session_date)` có sẵn.
