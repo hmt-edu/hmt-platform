@@ -47,13 +47,14 @@ create function pg_temp.wk() returns date language sql stable as $$ select date_
 create temp table cl (key text primary key, id uuid);
 grant all on cl to public;
 create function pg_temp.c(p_key text) returns uuid language sql stable as $$ select id from cl where key = p_key $$;
-create function pg_temp.mkclass(p_key text, p_type text, p_first date, p_total integer, p_teacher text default 'gv1') returns void language plpgsql as $$
+create function pg_temp.mkclass(p_key text, p_type text, p_first date, p_total integer, p_teacher text default 'gv1',
+                                 p_start text default '18:00', p_end text default '19:30') returns void language plpgsql as $$
 declare v jsonb;
 begin
   v := app.create_class(jsonb_build_object('branch_id', pg_temp.cs('CS1'), 'year_code', '2627', 'subject_code', 'TOAN', 'grade_code', 'K08',
     'class_type_code', p_type, 'level_code', case when p_type = 'LR' then null else 'A' end, 'max_students', 0, 'start_date', p_first,
     'total_sessions', p_total,
-    'slots', jsonb_build_array(jsonb_build_object('weekday', 1, 'start_time', '18:00', 'end_time', '19:30', 'repeat_weeks', 1,
+    'slots', jsonb_build_array(jsonb_build_object('weekday', 1, 'start_time', p_start, 'end_time', p_end, 'repeat_weeks', 1,
                                                   'first_date', p_first, 'teacher_id', pg_temp.uid(p_teacher)))));
   insert into cl values (p_key, (v ->> 'id')::uuid);
   perform app.transition_class((v ->> 'id')::uuid, 'DA_TRINH');
@@ -123,7 +124,7 @@ set local role authenticated;
 select pg_temp.claims(pg_temp.uid('bm1'), 'aal1');
 -- Lớp p: gv1 dạy thứ Hai tuần trước và tuần này (cả hai Done). Lớp q: gv2 dạy, gv1 trợ giảng buổi. Lớp x: chỉ gv2.
 select pg_temp.mkclass('p', 'CB', pg_temp.wk() - 7, 2);
-select pg_temp.mkclass('q', 'CB', pg_temp.wk(), 1, 'gv2');
+select pg_temp.mkclass('q', 'CB', pg_temp.wk(), 1, 'gv2', '16:00', '17:30');  -- (808: tránh trùng giờ giáo viên)
 select pg_temp.mkclass('x', 'CB', pg_temp.wk(), 1, 'gv2');
 select pg_temp.sudo($$update app.class_session set assistant_id = pg_temp.uid('gv1') where class_id = pg_temp.c('q')$$);
 select pg_temp.sudo($$insert into hs values ('p1', pg_temp.s('p', 1)), ('p2', pg_temp.s('p', 2))$$);

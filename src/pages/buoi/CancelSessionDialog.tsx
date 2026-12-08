@@ -5,6 +5,7 @@ import { useState } from 'react';
 import { errorOf } from '../../lib/db';
 import { formatDate } from '../../lib/format';
 import { FormDialog } from '../../ui/Dialogs';
+import { Alert } from '../../ui/Feedback';
 import { TextAreaField } from '../../ui/Field';
 import { OptionalSelect } from '../../ui/OptionalSelect';
 import { useToast } from '../../ui/toastContext';
@@ -146,6 +147,13 @@ function Body({
             </p>
           </div>
         )}
+        {/* R-LOP-08 (08/12/2026): người dạy trùng giờ ở buổi sẽ thêm thì báo vàng, không chặn; buổi thêm chưa có người đó. */}
+        {who === 'TT' &&
+          (preview.data?.staff_clash ?? []).map((line) => (
+            <Alert key={line} tone="warning">
+              {line}
+            </Alert>
+          ))}
         {who === 'HS' && (
           <p className="text-caption text-fg-muted">
             Người huỷ tự chọn có hay không tính phí. Không áp mốc giờ cố định. Huỷ không tính phí

@@ -30,12 +30,13 @@ create function pg_temp.ver(p_set text, p_no integer) returns uuid language sql 
 create temp table cl (key text primary key, id uuid);
 grant all on cl to public;
 -- Lớp đã duyệt bắt đầu thứ Hai 4 tuần trước; buổi 1 của lớp (đã chốt) dùng để mở nhận xét.
-create function pg_temp.mkclass(p_key text, p_subject text) returns void language plpgsql as $$
+-- 808 (R-LOP-08): một giáo viên không dạy hai buổi chồng giờ, nên mỗi lớp của gv1 một khung giờ riêng (p_start, p_end).
+create function pg_temp.mkclass(p_key text, p_subject text, p_start text default '18:00', p_end text default '19:30') returns void language plpgsql as $$
 declare v jsonb; v_first date := (date_trunc('week', current_date) - interval '28 days')::date;
 begin
   v := app.create_class(jsonb_build_object('branch_id', (select id from app.branch where code = 'CS1'), 'year_code', '2627', 'subject_code', p_subject,
     'grade_code', 'K08', 'class_type_code', 'CB', 'level_code', 'A', 'max_students', 0, 'start_date', v_first, 'total_sessions', 2,
-    'slots', jsonb_build_array(jsonb_build_object('weekday', 1, 'start_time', '18:00', 'end_time', '19:30', 'repeat_weeks', 1,
+    'slots', jsonb_build_array(jsonb_build_object('weekday', 1, 'start_time', p_start, 'end_time', p_end, 'repeat_weeks', 1,
                                                   'first_date', v_first, 'teacher_id', pg_temp.uid('gv1')))));
   insert into cl values (p_key, (v ->> 'id')::uuid);
   perform app.transition_class((v ->> 'id')::uuid, 'DA_TRINH');
@@ -80,8 +81,8 @@ select is((select count(*)::int from app.review_criteria_for_subject('TOAN') whe
 -- ================= Buổi: mới dùng bộ mới, cũ giữ bộ cũ =================
 select pg_temp.claims(pg_temp.uid('bm1'), 'aal1');
 select pg_temp.mkclass('toan', 'TOAN');
-select pg_temp.mkclass('ly', 'LY');
-select pg_temp.mkclass('cu', 'TOAN');
+select pg_temp.mkclass('ly', 'LY', '15:00', '16:30');
+select pg_temp.mkclass('cu', 'TOAN', '20:00', '21:30');
 select app.close_session(pg_temp.s('toan'));
 select app.close_session(pg_temp.s('ly'));
 select app.close_session(pg_temp.s('cu'));
