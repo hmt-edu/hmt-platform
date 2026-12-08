@@ -194,8 +194,8 @@ function ClassView({ record }: { record: ClassRecord }) {
         )}
         {clash.length > 0 && (
           <Alert tone="warning" title="Cảnh báo trùng phòng hoặc giáo viên">
-            Có buổi trùng phòng hoặc giáo viên với lớp khác. Trùng phòng chỉ cảnh báo; buổi mới hoặc buổi
-            đổi giờ mà trùng giờ giáo viên, trợ giảng thì không lưu được.
+            Có buổi trùng phòng hoặc giáo viên với lớp khác. Trùng phòng chỉ cảnh báo; buổi mới hoặc
+            buổi đổi giờ mà trùng giờ giáo viên, trợ giảng thì không lưu được.
           </Alert>
         )}
         <div className="grid gap-x-8 gap-y-4 md:grid-cols-2">
