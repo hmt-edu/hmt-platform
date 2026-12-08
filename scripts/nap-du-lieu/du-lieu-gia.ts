@@ -1250,7 +1250,7 @@ export function buildDirty(
   add('coHoi', ch(4, { nguoi_phu_trach: u('khongco') }), {
     ket_qua: 'LOI',
     ma_loi: 'HMT_NGUOI_PHU_TRACH_SAI',
-    ghi_chu: 'Người phụ trách không có (mã lỗi chưa chắc, kiểm khi diễn tập)',
+    ghi_chu: 'Người phụ trách không có tài khoản',
     vao: false,
   });
   add('coHoi', ch(5, { ngay_tao: '2027-12-01' }), {

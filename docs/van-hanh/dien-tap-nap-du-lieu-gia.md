@@ -1,7 +1,7 @@
 # Diễn tập nạp dữ liệu bằng file GIẢ cỡ một cơ sở (KHO 3.9)
 
 Hai file trong `docs/van-hanh/mau/`, sinh bằng `node scripts/nap-du-lieu/sinh-file-gia.ts`:
-- `HMT5_DIEN_TAP_CS5_LAN1_SACH.xlsx`: bản sạch. Nạp đúng thứ tự phải ra **0 Lỗi, 0 Hoãn**; tab `DOI_SOAT` khớp hết.
+- `HMT5_DIEN_TAP_CS5_LAN1_SACH.xlsx`: bản sạch. **Nạp thật** đúng thứ tự phải ra **0 Lỗi, 0 Hoãn**; tab `DOI_SOAT` khớp hết. Ở bước **Xem trước** của Nạp cả bộ, mỗi tab chạy độc lập và không ghi gì, nên tab sau không thấy tab trước: 05_COHOI ra Lỗi `HMT_NGUOI_PHU_TRACH_SAI` (người dùng chưa có), 02, 04, 09, 06 ra Hoãn, 03 cảnh báo chưa ghép giáo viên. Đó là đúng, không phải lỗi file.
 - `HMT5_DIEN_TAP_CS5_LAN1_BAN.xlsx`: bản sạch + 48 dòng lỗi cố ý ở cuối các tab (mỗi dòng MỘT lỗi) và dòng phụ thuộc ra Hoãn. Tab `KET_QUA_DU_KIEN` ghi kết quả hàm nạp phải báo cho từng dòng bẩn (Hợp lệ, Trùng, Lỗi, Hoãn, mã lỗi) và số đối soát dự kiến (file, hệ thống, chênh).
 
 Toàn bộ là dữ liệu giả: tên dạng `HD1 …`, SĐT dải `09001xxxxx`, email `@example.test`. Số trong file là số minh hoạ.
@@ -20,7 +20,8 @@ Khuôn cột theo hàm nạp sau migration 811–817 (xem `docs/nghiep-vu/nap-du
 ## Lưu ý khi đọc kết quả bản bẩn
 - Dòng ghi danh vào lớp **đã đóng** chỉ ra Hợp lệ (Chờ xếp lớp) khi tab Lớp đã nạp THẬT trước đó (hệ thống tra lần nạp Lớp gần nhất).
 - Lý do Hoãn trỏ dòng gốc chỉ có khi tab gốc đã nạp thật (xem trước không ghi kết quả dòng).
-- Mã lỗi của dòng người phụ trách không có (`05_COHOI`) ghi «chưa chắc»: kiểm khi diễn tập rồi sửa `KET_QUA_DU_KIEN` nếu khác.
+- Dòng bẩn `03_LOP` trùng giờ giáo viên (`HMT_TRUNG_GIO_NGUOI_DAY`) chỉ ra Lỗi khi nạp thật (Xem trước không sinh buổi của lớp trước). Dòng năm học 2526 ra `HMT_DANH_MUC_KHONG_CO` nếu staging chưa ai thêm năm học này.
+- Cần gộp đủ #1220 (cột `hoc_phi_con_du_dong`), #1215 (`so_buoi_da_hoc`, `tong_so_buoi`), #1216 (`hinh_thuc_test`, `cap_de`, `gv_cham`) trước khi diễn tập; thiếu PR nào thì cột đó bị màn Nhập bỏ qua.
 - Tab Người dùng nạp qua Edge Function: kết quả dòng Lỗi chỉ có câu, không có mã.
 
 ## Kiểm thử
