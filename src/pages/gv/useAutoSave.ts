@@ -35,6 +35,10 @@ export function useAutoSave({
   const again = useRef(false);
   const timer = useRef<number | null>(null);
 
+  // Có thay đổi mới trong lúc đang lưu: KHÔNG gửi tiếp ngay trong cùng vòng (hàm lưu, bản nháp, số phiên bản còn là của lần vẽ cũ,
+  // ví dụ nội dung buổi gửi lại phiên bản cũ thành xung đột với chính mình). Tăng `rerun` để React vẽ lại xong rồi effect mới lưu tiếp.
+  const [rerun, setRerun] = useState(0);
+
   /** Lưu ngay phần đang chờ. Trả true khi không còn gì chưa lưu (hoặc đã hẹn gửi tiếp sau lần đang lưu); false khi lưu lỗi. */
   const flush = useCallback(async (): Promise<boolean> => {
     if (timer.current !== null) {
@@ -45,30 +49,34 @@ export function useAutoSave({
       again.current = true;
       return true;
     }
+    const { signature: sig, run: save, enabled: on } = latest.current;
+    if (!on || sig === '' || sig === sent.current) return true;
     busy.current = true;
-    let ok = true;
-    // Lưu lần lượt tới khi không còn thay đổi mới trong lúc đang lưu.
-    do {
-      again.current = false;
-      const { signature: sig, run: save, enabled: on } = latest.current;
-      if (!on || sig === '' || sig === sent.current) break;
-      setStatus({ state: 'saving' });
-      try {
-        await save();
-        sent.current = sig;
-        setSentSig(sig);
-        setStatus({ state: 'saved', at: new Date() });
-      } catch (error) {
-        sent.current = '';
-        setSentSig('');
-        setStatus({ state: 'error', message: errorOf(error).message });
-        ok = false;
-        break;
+    again.current = false;
+    setStatus({ state: 'saving' });
+    try {
+      await save();
+      sent.current = sig;
+      setSentSig(sig);
+      setStatus({ state: 'saved', at: new Date() });
+      return true;
+    } catch (error) {
+      sent.current = '';
+      setSentSig('');
+      setStatus({ state: 'error', message: errorOf(error).message });
+      return false;
+    } finally {
+      busy.current = false;
+      if (again.current) {
+        again.current = false;
+        setRerun((n) => n + 1);
       }
-    } while (again.current);
-    busy.current = false;
-    return ok;
+    }
   }, []);
+
+  useEffect(() => {
+    if (rerun > 0) void flush();
+  }, [rerun, flush]);
 
   /** Hẹn lưu sau `delayMs` (0: ngay sau lần vẽ lại kế tiếp); hẹn mới thay hẹn cũ. */
   const schedule = useCallback(
