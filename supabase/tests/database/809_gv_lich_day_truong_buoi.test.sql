@@ -6,17 +6,19 @@ create extension if not exists pgtap with schema extensions;
 select no_plan();
 
 -- Một buổi giả ở cơ sở CS1: bắt đầu/kết thúc lệch so với bây giờ (giờ Việt Nam), kèm các cột ghi đè.
--- Khung vắt qua nửa đêm (buổi chỉ có một ngày): cắt khung về phần nằm trong ngày của bây giờ (n), để «bây giờ» vẫn đúng chỗ so với
--- khung: bây giờ đã qua nửa đêm thì buổi từ 00:00 đến giờ kết thúc; chưa qua thì từ giờ bắt đầu đến 23:59:59 (bài chạy gần nửa đêm, 09/12).
+-- Khung vắt qua nửa đêm (buổi chỉ có một ngày): cắt lấy MỘT phần để «bây giờ» (n) vẫn đúng chỗ so với khung (bài chạy gần nửa đêm, 09/12):
+-- khung còn ở tương lai hoặc bây giờ nằm trong phần trước nửa đêm thì lấy phần trước (giữ đúng giờ bắt đầu, kết thúc 23:59:59);
+-- còn lại (khung đã qua, hoặc bây giờ đã qua nửa đêm) thì lấy phần sau (00:00 đến giờ kết thúc, giữ đúng giờ kết thúc để tính hạn).
 create function pg_temp.ses(p_start interval, p_end interval, p_over jsonb default '{}') returns app.class_session
 language sql stable as $$
   with w as (select (now() + p_start) at time zone 'Asia/Ho_Chi_Minh' as a, (now() + p_end) at time zone 'Asia/Ho_Chi_Minh' as b,
                     now() at time zone 'Asia/Ho_Chi_Minh' as n)
   select jsonb_populate_record(null::app.class_session,
     jsonb_build_object('id', gen_random_uuid(), 'branch_id', (select id from app.branch where code = 'CS1'), 'status_code', 'DA_CHOT',
-                       'session_date', case when a::date = b::date then a::date else n::date end,
-                       'start_time', case when a::date = b::date or n::date = a::date then to_char(a, 'HH24:MI:SS') else '00:00:00' end,
-                       'end_time', case when a::date = b::date or n::date = b::date then to_char(b, 'HH24:MI:SS') else '23:59:59' end,
+                       'session_date', case when a::date = b::date or n < a or n::date = a::date then a::date else b::date end,
+                       'start_time', case when a::date = b::date or n < a or n::date = a::date then to_char(a, 'HH24:MI:SS') else '00:00:00' end,
+                       'end_time', case when a::date = b::date then to_char(b, 'HH24:MI:SS')
+                                        when n < a or n::date = a::date then '23:59:59' else to_char(b, 'HH24:MI:SS') end,
                        'done_missing_review', false) || p_over)
   from w $$;
 -- Kết quả nhãn giả (đầu vào thứ hai của app.session_fields).
