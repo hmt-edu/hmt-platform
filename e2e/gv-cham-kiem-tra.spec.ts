@@ -180,6 +180,7 @@ test('GV2-01: thẻ Điểm kiểm tra hiện tiến độ thật, nút Chấm �
     .getByRole('listitem')
     .filter({ hasText: 'Điểm kiểm tra' });
   await expect(card).toContainText('2/2');
-  await page.getByRole('link', { name: 'Chấm điểm kiểm tra' }).click();
+  // Mig 822: nút bước tiếp là nút bấm (lưu trang, chốt buổi nếu đủ rồi mới sang màn chấm), không còn là liên kết.
+  await page.getByRole('button', { name: 'Chấm điểm kiểm tra' }).click();
   await expect(page).toHaveURL(new RegExp(`/gv/buoi/${sessionId}/cham-nhan-xet$|cham-kiem-tra$`));
 });
