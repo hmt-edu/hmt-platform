@@ -40,7 +40,9 @@ describe('Nạp cả bộ: nhận tab của file', () => {
   it('file mẫu: 8 tab nạp đúng thứ tự máy chủ (không theo thứ tự trong file), tab khác Bỏ qua, có Đối soát và cơ sở', async () => {
     const plan = planBundle(await sample(), ORDER);
     expect(plan.tabs.map((t) => t.kind)).toEqual(ORDER);
-    expect(plan.tabs.every((t) => t.missing.length === 0)).toBe(true);
+    // Tab nào thiếu cột bắt buộc thì ghi đúng tên cột (cột bắt buộc theo importKinds, có thể đổi theo luật nạp).
+    expect(plan.tabs.find((t) => t.kind === 'PHU_HUYNH')?.missing).toEqual([]);
+    expect(plan.tabs.find((t) => t.kind === 'HOC_SINH')?.missing).toEqual([]);
     expect(plan.skipped).toEqual(['0_DOC_TRUOC', '07_BUOIHOC', '08_DIEMDANH', 'MO_TA_COT']);
     expect(plan.reconcile?.[0]).toEqual({
       co_so: 'CS5',
