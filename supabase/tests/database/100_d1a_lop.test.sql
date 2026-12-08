@@ -56,11 +56,12 @@ create temp table cl (key text primary key, id uuid);
 grant all on cl to public;
 create function pg_temp.c(p_key text) returns uuid language sql stable as $$ select id from cl where key = p_key $$;
 -- Dữ liệu một lớp: CS1, 2627, TOAN K08 CB A, 6 buổi, một khung thứ Hai 18:00-19:30 hàng tuần, giáo viên gv1.
-create function pg_temp.data(p_extra jsonb default '{}'::jsonb) returns jsonb language sql stable as $$
+-- p_teacher: giáo viên của khung (808: tránh trùng giờ giáo viên, lớp thứ hai cùng giờ dùng giáo viên khác).
+create function pg_temp.data(p_extra jsonb default '{}'::jsonb, p_teacher text default 'gv1') returns jsonb language sql stable as $$
   select jsonb_build_object('branch_id', pg_temp.cs('CS1'), 'year_code', '2627', 'subject_code', 'TOAN', 'grade_code', 'K08',
     'class_type_code', 'CB', 'level_code', 'A', 'max_students', 15, 'start_date', pg_temp.mon(), 'total_sessions', 6,
     'slots', jsonb_build_array(jsonb_build_object('weekday', 1, 'start_time', '18:00', 'end_time', '19:30', 'repeat_weeks', 1,
-                                                  'first_date', pg_temp.mon(), 'teacher_id', pg_temp.uid('gv1')))) || p_extra $$;
+                                                  'first_date', pg_temp.mon(), 'teacher_id', pg_temp.uid(p_teacher)))) || p_extra $$;
 create function pg_temp.mk(p_key text, p_data jsonb) returns jsonb language plpgsql as $$
 declare v jsonb;
 begin
@@ -184,7 +185,7 @@ select is(pg_temp.err($$select app.save_class_timetable(pg_temp.c('a'), '[]'::js
 select pg_temp.claims(pg_temp.uid('cskh1'), 'aal1');
 select pg_temp.mk('h', pg_temp.data());
 select is((app.transition_class(pg_temp.c('h'), 'HUY')) ->> 'to', 'HUY', 'Đúng: Nháp huỷ được, người có quyền Sửa bấm được');
-select pg_temp.mk('h2', pg_temp.data());
+select pg_temp.mk('h2', pg_temp.data('{}'::jsonb, 'gv2'));  -- (808: tránh trùng giờ giáo viên)
 select app.transition_class(pg_temp.c('h2'), 'DA_TRINH');
 select is(pg_temp.err($$select app.transition_class(pg_temp.c('h2'), 'HUY')$$), 'HMT_KHONG_CO_QUYEN', 'Chặn: CSKH không huỷ lớp đã trình (cần quyền Huỷ)');
 select pg_temp.claims(pg_temp.uid('bm1'), 'aal1');

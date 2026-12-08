@@ -129,7 +129,8 @@ select is(pg_temp.err($$select app.set_session_type_form('CHINH', 'KHAC')$$), 'H
 select is(pg_temp.err($$select app.set_session_type_form('KHONG_CO', 'DIEM')$$), 'HMT_KHONG_TIM_THAY', 'Chặn: loại buổi không có');
 select lives_ok($$select app.set_session_type_form('CHINH', 'DIEM')$$, 'Admin đổi form loại Chính sang form điểm');
 select is((select review_form from app.class_session where id = pg_temp.s('g', 1)), 'TIEU_CHI', 'Buổi đã tạo GIỮ form lúc tạo sau khi đổi form loại buổi');
-select pg_temp.sudo($$select pg_temp.mkclass('h', 'CB', pg_temp.past(), 4)$$);
+-- (808: tránh trùng giờ giáo viên) lớp H cùng giờ lớp G nên dùng giáo viên gv2.
+select pg_temp.sudo($$select pg_temp.mkclass('h', 'CB', pg_temp.past(), 4, 'gv2')$$);
 select is((select review_form from app.class_session where id = pg_temp.s('h', 1)), 'DIEM', 'Buổi tạo SAU khi đổi form dùng form mới');
 select app.set_session_type_form('CHINH', 'TIEU_CHI');
 -- Yêu cầu buổi chọn loại kiểm tra: chỉ loại dùng form điểm.
