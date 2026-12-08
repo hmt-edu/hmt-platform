@@ -391,6 +391,9 @@ select ok((app.preview_fee_transfer(pg_temp.d3e()) ->> 'transfer_value')::bigint
 select is(app.preview_fee_transfer(pg_temp.d3e()) ->> 'order_total', null, 'D-23-08 Đúng: chưa chọn đơn nhận thì chưa có giá trị đơn, đóng thêm');
 select is((app.preview_fee_transfer(pg_temp.d3e()) ->> 'hours_used')::numeric, 9::numeric, 'D-23-08 Đúng: bảng hiện giờ đã học');
 select ok(jsonb_array_length(app.list_fee_transfer_orders(pg_temp.d3e())) >= 1, 'D-23-08 Đúng: danh sách đơn nhận có đơn của phụ huynh');
+select pg_temp.claims(pg_temp.uid('sales5'), 'aal1');
+select is(pg_temp.err($$select app.list_fee_transfer_orders(pg_temp.d3e())$$), 'HMT_KHONG_CO_QUYEN', 'D-23-08 Chặn: người cơ sở khác không xem được danh sách đơn nhận (có số tiền)');
+select pg_temp.claims(pg_temp.uid('cskh1'), 'aal1');
 select is((app.preview_fee_transfer(pg_temp.d3e(), null, pg_temp.d3o()) ->> 'extra_to_pay')::bigint,
           (app.preview_fee_transfer(pg_temp.d3e(), null, pg_temp.d3o()) ->> 'order_total')::bigint - (app.preview_fee_transfer(pg_temp.d3e()) ->> 'transfer_value')::bigint,
           'D-23-08 Đúng: đóng thêm = giá trị đơn nhận − giá trị chuyển');
