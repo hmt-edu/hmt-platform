@@ -320,6 +320,6 @@ test('Nhập Ghi danh: dòng thiếu học sinh là Hoãn kèm lý do, không ch
   await expect(
     dialog
       .getByRole('table', { name: 'Kết quả từng dòng' })
-      .getByText(`Hoãn: chưa có Học sinh mã cũ HSKHONGCO${stamp}`, { exact: false }),
+      .getByText('Hoãn: chưa có Học sinh tương ứng.', { exact: false }),
   ).toBeVisible();
 });

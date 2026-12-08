@@ -72,11 +72,11 @@ insert into gd select app.import_training_records('GHI_DANH', jsonb_build_array(
 select is((select j ->> 'mode' from gd), 'NHAP', 'Ghi danh có dòng lỗi: vẫn nạp (không còn CHAN_CA_LOAI)');
 select is((select (j ->> 'imported') || '/' || (j ->> 'deferred') || '/' || (j ->> 'errors') || '/' || (j ->> 'duplicates') from gd), '1/3/0/1',
           'Ghi danh: 1 nạp, 3 Hoãn (học sinh lỗi, học sinh chưa có, lớp chưa có), dòng 6 trùng mã dòng 2');
-select ok(pg_temp.line((select j from gd), 3, 'message') like 'Hoãn: Học sinh mã cũ M811-HS2 chưa nạp được (lần nạp %, dòng 3: %',
-          'Lý do Hoãn trỏ dòng gốc: học sinh mã cũ, lần nạp, số dòng, lý do lỗi gốc');
-select is(pg_temp.line((select j from gd), 4, 'message'), 'Hoãn: chưa có Học sinh mã cũ M811-KHONG-CO. Nạp tab Học sinh trước rồi nạp lại dòng này.',
+select ok(pg_temp.line((select j from gd), 3, 'message') like 'Hoãn: dòng cần có ở tab Học sinh chưa nạp được (dòng 3, lần nạp %: HMT_%',
+          'Lý do Hoãn trỏ dòng gốc: tab, số dòng, lần nạp, mã lỗi và lý do gốc (không có mã cũ)');
+select is(pg_temp.line((select j from gd), 4, 'message'), 'Hoãn: chưa có Học sinh tương ứng. Nạp tab Học sinh trước rồi nạp lại dòng này.',
           'Học sinh chưa từng nạp: lý do nhắc nạp tab Học sinh trước');
-select ok(pg_temp.line((select j from gd), 5, 'message') like 'Hoãn: chưa có Lớp mã cũ L811-KHONG.%', 'Lớp chưa có: Hoãn, nhắc tab Lớp');
+select ok(pg_temp.line((select j from gd), 5, 'message') like 'Hoãn: chưa có Lớp tương ứng.%', 'Lớp chưa có: Hoãn, nhắc tab Lớp');
 select is((select count(*)::int from app.enrollment where legacy_ref like 'M811-%'), 1, 'Chỉ dòng đúng được ghi');
 
 -- Lỗi thật của chính dòng vẫn là Lỗi (không bị coi là Hoãn).
@@ -104,8 +104,24 @@ select is((select (j ->> 'imported') || '/' || (j ->> 'deferred') from (select a
   {"row":2,"hoc_sinh_ma_cu":"M811-HS1","cong_no_phai_thu_dong":"100000","tien_thu_thua_dong":"0"},
   {"row":3,"hoc_sinh_ma_cu":"M811-HS3","cong_no_phai_thu_dong":"100000","tien_thu_thua_dong":"0"}]'::jsonb, true, 'sd.csv') j) x), '1/1',
   'Số dư: dòng đúng ghi sổ, học sinh chưa nạp là Hoãn (không chặn cả loại)');
-select ok((select message from app.import_row_result where kind = 'SO_DU' and legacy_ref = 'M811-HS3') like 'Hoãn: Học sinh mã cũ M811-HS3 chưa nạp được (lần nạp %, dòng 4: Hoãn: chưa có Phụ huynh%',
+select ok((select message from app.import_row_result where kind = 'SO_DU' and legacy_ref = 'M811-HS3') like 'Hoãn: dòng cần có ở tab Học sinh chưa nạp được (dòng 4, lần nạp %: HMT_% Hoãn: chưa có Phụ huynh%',
           'Số dư Hoãn trỏ về dòng Học sinh đang Hoãn (chuỗi phụ thuộc)');
+
+-- Luật nạp: câu Hoãn, câu lỗi không chứa mã cũ (mã cũ có thể mang họ tên, SĐT; ke-hoach-migrate-cs5 mục 1). Mã cũ giả dạng có tên, SĐT.
+create temp table lo (j jsonb);
+grant all on lo to public;
+insert into lo select app.import_records('HOC_SINH', '[
+ {"row":2,"ma_cu":"0900811888|Em Giả Lộ|2016-01-01","ho_ten":"Em Giả Lộ","ngay_sinh":"2016-01-01","sdt_ph":"0900811001","khoi":"13","co_so":"CS1"}]'::jsonb, true, 'lo.csv');
+insert into lo select app.import_training_records('GHI_DANH', jsonb_build_array(
+  pg_temp.gd(2, '0900811888|Em Giả Lộ|2016-01-01'), pg_temp.gd(3, 'M-Nguyễn Văn Giả-0900811777')), true, 'lo2.csv');
+select is((select count(*)::int from lo, jsonb_array_elements(j -> 'rows') r
+            where r ->> 'message' ~ '(0900811888|0900811777|Giả Lộ|Nguyễn Văn Giả)'), 0,
+          'Câu kết quả từng dòng (Lỗi, Hoãn) không chứa mã cũ mang họ tên, SĐT');
+select is((select count(*)::int from app.import_row_result where message ~ '(0900811888|0900811777|Giả Lộ|Nguyễn Văn Giả)'), 0,
+          'import_row_result.message không chứa mã cũ mang họ tên, SĐT');
+select is((select count(*)::int from app.import_row_result where kind = 'GHI_DANH' and status = 'HOAN'
+            and legacy_ref in ('0900811888|Em Giả Lộ|2016-01-01|L811-A', 'M-Nguyễn Văn Giả-0900811777|L811-A')), 2,
+          'Mã cũ vẫn giữ ở cột legacy_ref (chỉ Admin đọc) để tra');
 
 -- Quyền: chỉ Admin xem bảng kết quả dòng; không ai ghi thẳng.
 select pg_temp.claims(pg_temp.uid('cskh1'), 'aal1');
