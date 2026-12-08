@@ -127,18 +127,18 @@ test('GV-07K: nhập điểm 3 nhóm, tổng tự cộng, chặn vượt tối �
   await expect(page.getByText('Đã chấm 0/2 em có mặt.', { exact: false })).toBeVisible();
   await expectAccessible(page);
 
-  const save = page.getByRole('button', { name: 'Lưu', exact: true });
-  await expect(save).toBeDisabled();
+  // Tự lưu (Chat 09/12 00:45): không còn nút Lưu.
+  await expect(page.getByRole('button', { name: 'Lưu', exact: true })).toHaveCount(0);
   await page.getByLabel('Nhớ của Em giả E2E An').fill('3');
   await page.getByLabel('Hiểu của Em giả E2E An').fill('4');
   await page.getByLabel('Vận dụng của Em giả E2E An').fill('2,5');
   await expect(page.getByText('Tổng 9,5/10')).toBeVisible();
-  // Điện thoại chấm từng em một (canvas GV-07K): sang em kế bằng «Lưu và em tiếp theo» rồi nhập điểm Bình.
+  // Điện thoại chấm từng em một (canvas GV-07K): sang em kế (tự lưu em vừa nhập) rồi nhập điểm Bình.
   if (isPhone(page)) {
     await expect(page.getByText(/^Em 1\/3 · /)).toBeVisible();
     await expect(page.getByLabel('Nhớ của Em giả E2E Bình')).toHaveCount(0);
-    await page.getByRole('button', { name: 'Lưu và em tiếp theo' }).click();
-    await expect(page.getByText('Đã lưu điểm kiểm tra').first()).toBeVisible();
+    await page.getByRole('button', { name: 'Em kế ›' }).click();
+    await expect(page.getByText(/^Đã lưu \d{2}:\d{2}$/)).toBeVisible();
     await expect(page.getByText(/^Em 2\/3 · /)).toBeVisible();
   }
   // Một nhóm vượt tối đa: chặn, nêu lý do, không lưu.
@@ -148,8 +148,15 @@ test('GV-07K: nhập điểm 3 nhóm, tổng tự cộng, chặn vượt tối �
   await expect(page.getByText('Vượt điểm tối đa của nhóm (3).')).toBeVisible();
   await page.getByLabel('Nhớ của Em giả E2E Bình').fill('3');
   await page.getByLabel('Nhận xét chung', { exact: true }).first().fill('Làm bài tốt');
-  await save.click();
-  await expect(page.getByText('Đã lưu điểm kiểm tra').first()).toBeVisible();
+  // Chờ đúng lần tự lưu sau khi rời ô (lần lưu trước đó cũng có thể đã hiện «Đã lưu»).
+  const saved = page.waitForResponse(
+    (r) =>
+      r.url().includes('/rpc/save_exam_grading') &&
+      r.ok() &&
+      (r.request().postData() ?? '').includes('Làm bài tốt'),
+  );
+  await page.getByLabel('Nhận xét chung', { exact: true }).first().blur();
+  await saved;
 
   await page.reload();
   await expect(page.getByLabel('Vận dụng của Em giả E2E An')).toHaveValue('2.5');
@@ -173,6 +180,7 @@ test('GV2-01: thẻ Điểm kiểm tra hiện tiến độ thật, nút Chấm �
     .getByRole('listitem')
     .filter({ hasText: 'Điểm kiểm tra' });
   await expect(card).toContainText('2/2');
-  await page.getByRole('link', { name: 'Chấm điểm kiểm tra' }).click();
+  // Mig 822: nút bước tiếp là nút bấm (lưu trang, chốt buổi nếu đủ rồi mới sang màn chấm), không còn là liên kết.
+  await page.getByRole('button', { name: 'Chấm điểm kiểm tra' }).click();
   await expect(page).toHaveURL(new RegExp(`/gv/buoi/${sessionId}/cham-nhan-xet$|cham-kiem-tra$`));
 });

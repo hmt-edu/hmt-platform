@@ -5,6 +5,7 @@ import { useState } from 'react';
 import { errorOf, rpc, useDb } from '../../lib/db';
 import { useToast } from '../../ui/toastContext';
 import { refreshSession } from './sessionCache';
+import { isRetryableCode } from './useAutoSave';
 import {
   buildEntries,
   fillRemaining,
@@ -43,6 +44,8 @@ export function useAttendanceDraft(sessionId: string, sheet: AttendanceSheet | u
       rpc<SaveResult>(supabase, 'save_attendance_teacher', {
         p_session_id: sessionId,
         p_entries: entries,
+        // Mig 822: lưu điểm danh (tự lưu) không chốt buổi; chốt khi bấm «Tiếp: Nhận xét» (useCompleteSession).
+        p_complete: false,
       }),
   });
 
@@ -72,7 +75,10 @@ export function useAttendanceDraft(sessionId: string, sheet: AttendanceSheet | u
       if (!quiet) toast({ tone: 'success', title: 'Đã lưu điểm danh' });
       return true;
     } catch (e) {
-      setSaveError(errorOf(e).message);
+      const { code, message } = errorOf(e);
+      setSaveError(message);
+      // Tự lưu gặp lỗi mạng: ném tiếp để tự lưu thử lại một lần (useAutoSave).
+      if (quiet && isRetryableCode(code)) throw e;
       return false;
     }
   }

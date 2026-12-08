@@ -1,5 +1,5 @@
 import { useState, type ReactNode } from 'react';
-import { Navigate, useParams } from 'react-router';
+import { Navigate, useParams, useSearchParams } from 'react-router';
 import { Button, ButtonLink } from '../../ui/Button';
 import { StickyActionBar } from '../../ui/StickyActionBar';
 import { UnsavedGuard } from '../../ui/Dialogs';
@@ -33,6 +33,7 @@ import { CriterionRow, CRITERION_COLUMNS } from './CriterionRow';
 import { HomeworkCard } from './ReviewHomeworkCard';
 import { homeworkProgress, isHomeworkDone, readyHomeworkItems } from './reviewHomework';
 import { ReviewStats } from './ReviewStats';
+import { BackToSessionButton } from './BackToSessionButton';
 import { StudentPicker } from './StudentPicker';
 import { sessionCrumb } from './scheduleLogic';
 import { type Draft as HomeworkDraft } from './homework';
@@ -125,7 +126,14 @@ function ReviewForm({ sheet, readOnly }: { sheet: ReviewSheet; readOnly: boolean
   const saveHomework = useSaveGrading(sessionId);
   const [draft, setDraft] = useState<ReviewDraft>(EMPTY_DRAFT);
   const [hwDrafts, setHwDrafts] = useState<Record<string, HomeworkDraft>>({});
-  const [selected, setSelected] = useState(0);
+  // Nút «Nhận xét» ở bảng học sinh màn Buổi dạy mở đúng em (?em=mã học sinh; anh chốt 08/12 23:45, bỏ ngăn kéo).
+  const [params] = useSearchParams();
+  const [selected, setSelected] = useState(() =>
+    Math.max(
+      0,
+      sheet.students.findIndex((s) => s.student_id === params.get('em')),
+    ),
+  );
   const editable =
     !readOnly && isReviewEditable(sheet.session.status_code, sheet.session.review_form);
   const hwSheet = homework.data ?? null;
@@ -185,7 +193,7 @@ function ReviewForm({ sheet, readOnly }: { sheet: ReviewSheet; readOnly: boolean
     <div className="flex w-full flex-col gap-3 p-4">
       {/* Đang lưu thì không hỏi (lần lưu sắp xong); còn phần chưa lưu được (đang chờ hẹn, lỗi mạng) thì hỏi lại. */}
       <UnsavedGuard
-        when={dirty && auto.status.state !== 'saving'}
+        when={dirty && !auto.onlySaving}
         title="Rời trang khi còn phần chưa lưu?"
         description="Có thay đổi chưa lưu được. Rời trang thì các thay đổi này sẽ mất."
       />
@@ -288,14 +296,14 @@ function ReviewForm({ sheet, readOnly }: { sheet: ReviewSheet; readOnly: boolean
           {!readOnly && (
             // Tự lưu: chân màn chỉ còn «‹ Về buổi dạy» và «Em sau ›» (Chat 08/12 23:51).
             <StickyActionBar>
-              <ButtonLink
-                to={`/gv/buoi/${sessionId}`}
+              <BackToSessionButton
+                sessionId={sessionId}
+                flush={auto.flush}
+                canComplete={sheet.session.status_code === 'DA_CHOT'}
                 variant={
                   progress.total > 0 && progress.done === progress.total ? 'primary' : 'secondary'
                 }
-              >
-                ‹ Về buổi dạy
-              </ButtonLink>
+              />
               <Button disabled={isLast} onClick={goNext}>
                 Em sau ›
               </Button>

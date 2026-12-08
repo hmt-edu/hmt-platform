@@ -1,10 +1,11 @@
+import { useEffect } from 'react';
 import { Link, useParams } from 'react-router';
 import { StickyActionBar } from '../../ui/StickyActionBar';
 import { Button, ButtonLink } from '../../ui/Button';
 import { UnsavedGuard } from '../../ui/Dialogs';
 import { INPUT_CLASS, TextAreaField } from '../../ui/Field';
 import { Alert, Spinner, StateView } from '../../ui/Feedback';
-import { errorOf, FORBIDDEN_CODE } from '../../lib/db';
+import { errorOf, FORBIDDEN_CODE, HmtError } from '../../lib/db';
 import { formatDate } from '../../lib/format';
 import { EXAM_FORM, type SessionOverview } from './sessionContent';
 import { useBtvnLmsState, useSessionAssignmentId, useSessionOverview } from './useSessionContent';
@@ -12,9 +13,11 @@ import { btvnLmsLink, btvnLmsNote } from './btvnLms';
 import { useContentDraft } from './useContentDraft';
 import { ContentConflictDialog } from './ContentConflictDialog';
 import { SessionStepBar } from './SessionStepBar';
+import { AutoSaveStatusView } from './AutoSaveStatusView';
+import { SHOWN_ON_SCREEN_CODE, TEXT_SAVE_DELAY_MS, useAutoSave } from './useAutoSave';
 
 /**
- * GV-06 · Nội dung buổi và BTVN. Lưu bằng nút Lưu (không tự lưu). Cần ít nhất một dòng nội dung; BTVN để trống nghĩa là buổi này
+ * GV-06 · Nội dung buổi và BTVN. Tự lưu (Chat 09/12 00:45): lưu khi rời ô hoặc ngừng gõ; bỏ nút Lưu. Cần ít nhất một dòng nội dung; BTVN để trống nghĩa là buổi này
  * không giao, không có ô "không giao BTVN" (R-V2-35). Hai người cùng sửa: máy chủ từ chối lưu và báo tải lại (Q-243, trước 17/11).
  */
 export function SessionContentPage() {
@@ -60,7 +63,25 @@ export function SessionContentPage() {
 
 function ContentForm({ overview, reload }: { overview: SessionOverview; reload: () => void }) {
   const content = useContentDraft(overview, reload);
-  const { editable, lines, homework, dirty, blocker, tried, saveError, conflict } = content;
+  const { editable, lines, homework, blocker, saveError, conflict } = content;
+  // Tự lưu: nội dung đang bị chặn (chưa có dòng nào ở buổi thường) thì chưa gửi, ghi rõ lý do ngay dưới danh sách dòng.
+  const signature =
+    content.dirty && blocker === null
+      ? JSON.stringify({ l: lines, h: homework, c: content.comment })
+      : '';
+  const auto = useAutoSave({
+    enabled: editable,
+    signature,
+    run: async () => {
+      if (!(await content.submit(undefined, true)))
+        throw new HmtError(SHOWN_ON_SCREEN_CODE, 'xem báo lỗi trên màn.');
+    },
+  });
+  const { schedule } = auto;
+  useEffect(() => {
+    if (signature) schedule(TEXT_SAVE_DELAY_MS);
+  }, [signature, schedule]);
+  const dirty = content.dirty;
   const isExam = overview.review_form === EXAM_FORM;
   const lmsState = useBtvnLmsState(overview.session_id).data?.state;
   const lmsNote = btvnLmsNote(lmsState, homework.trim() !== '');
@@ -79,8 +100,15 @@ function ContentForm({ overview, reload }: { overview: SessionOverview; reload: 
   );
 
   return (
-    <div className="flex w-full max-w-2xl flex-col gap-4 p-4">
-      <UnsavedGuard when={dirty} />
+    <div
+      className="flex w-full max-w-2xl flex-col gap-4 p-4"
+      onBlurCapture={() => void auto.flush()}
+    >
+      <UnsavedGuard
+        when={dirty && !auto.onlySaving}
+        title="Rời trang khi còn phần chưa lưu?"
+        description="Có thay đổi chưa lưu được. Rời trang thì các thay đổi này sẽ mất."
+      />
       <SessionStepBar
         current={2}
         done={
@@ -170,7 +198,7 @@ function ContentForm({ overview, reload }: { overview: SessionOverview; reload: 
             <li key={index} className="flex items-center gap-2">
               <input
                 aria-label={`Dòng nội dung ${index + 1}`}
-                aria-invalid={tried && blocker !== null && index === 0 ? true : undefined}
+                aria-invalid={dirty && blocker !== null && index === 0 ? true : undefined}
                 className={INPUT_CLASS}
                 value={line}
                 disabled={!editable}
@@ -188,7 +216,7 @@ function ContentForm({ overview, reload }: { overview: SessionOverview; reload: 
             </li>
           ))}
         </ul>
-        {tried && blocker && (
+        {dirty && blocker && (
           <p role="alert" className="text-caption text-danger">
             {blocker}
           </p>
@@ -228,22 +256,16 @@ function ContentForm({ overview, reload }: { overview: SessionOverview; reload: 
 
       <p className="text-caption text-fg-muted">
         {isExam
-          ? 'Dòng nội dung và BTVN đều tuỳ giáo viên. Không tự lưu.'
-          : 'Cần ít nhất một dòng nội dung. BTVN tuỳ giáo viên. Không tự lưu.'}
+          ? 'Dòng nội dung và BTVN đều tuỳ giáo viên. Tự lưu khi rời ô hoặc ngừng gõ.'
+          : 'Cần ít nhất một dòng nội dung. BTVN tuỳ giáo viên. Tự lưu khi rời ô hoặc ngừng gõ.'}
       </p>
       <StickyActionBar>
-        {dirty && <span className="text-caption text-fg-muted">Chưa lưu</span>}
-        {!dirty && editable && (
-          <ButtonLink to={`/gv/buoi/${overview.session_id}`}>Bước tiếp ›</ButtonLink>
+        <AutoSaveStatusView status={auto.status} onRetry={() => void auto.flush()} />
+        {editable && (
+          <ButtonLink to={`/gv/buoi/${overview.session_id}`} variant="primary">
+            Bước tiếp ›
+          </ButtonLink>
         )}
-        <Button
-          variant="primary"
-          loading={content.saving}
-          disabled={!editable || !dirty}
-          onClick={() => void content.submit()}
-        >
-          Lưu
-        </Button>
       </StickyActionBar>
 
       <ContentConflictDialog content={content} />

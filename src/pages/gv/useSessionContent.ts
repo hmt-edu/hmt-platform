@@ -66,6 +66,8 @@ export function useSaveSessionContent(sessionId: string) {
         p_homework: input.homework.trim() === '' ? null : input.homework,
         p_expected_version: input.version,
         ...(input.classComment === undefined ? {} : { p_class_comment: input.classComment }),
+        // Mig 822: lưu nội dung (tự lưu) không chốt buổi; chốt khi bấm «Tiếp: Nhận xét» (useCompleteSession).
+        p_complete: false,
       }),
     onSuccess: () => refreshSession(client, sessionId),
   });

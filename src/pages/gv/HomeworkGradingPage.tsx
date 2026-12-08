@@ -10,7 +10,6 @@ import { errorOf, FORBIDDEN_CODE } from '../../lib/db';
 import { formatDate } from '../../lib/format';
 import {
   anyDirty,
-  buildSaveItems,
   CONFLICT_CODE,
   countWithStatus,
   draftError,
@@ -28,11 +27,15 @@ import {
   type LateItem,
 } from './homework';
 import { useGradingSheet, useSaveGrading, useUpdateLate } from './useHomework';
+import { BackToSessionButton } from './BackToSessionButton';
 import { ChoiceButton } from './ChoiceButton';
-import { saveHint } from './reviewLayout';
+import { readyHomeworkItems } from './reviewHomework';
+import { AutoSaveStatusView } from './AutoSaveStatusView';
+import { TEXT_SAVE_DELAY_MS, useAutoSave } from './useAutoSave';
 
 /**
- * GV-08 · Chấm BTVN buổi trước. Mỗi em có mặt một trong 5 trạng thái; điểm 1–5 chỉ cho Đã chấm và Làm chưa xong. Không tự lưu: bấm Lưu.
+ * GV-08 · Chấm BTVN buổi trước. Mỗi em có mặt một trong 5 trạng thái; điểm 1–5 chỉ cho Đã chấm và Làm chưa xong. Tự lưu (Chat 09/12 00:45):
+ * chọn trạng thái, điểm thì lưu ngay em đã chọn đủ; ghi chú lưu khi rời ô hoặc ngừng gõ. Bài Nộp sau chọn đủ thì cập nhật ngay.
  * Em vắng buổi giao bài: đặt sẵn Không áp dụng. Em vắng buổi này: không bắt buộc, bài vào Nộp sau, cập nhật ngay trên màn này (R-GV-11).
  * Hai người cùng sửa một ô: máy chủ từ chối lưu và báo «người khác» (không nêu tên, Chat duyệt 10/11).
  */
@@ -75,11 +78,11 @@ export function HomeworkGradingPage() {
     );
   }
   const sheet = query.data;
-  // key theo phiên bản các dòng: tải lại sau xung đột hoặc sau khi lưu thì dựng lại bản nháp theo máy chủ.
-  const versions = sheet.students.map((s) => `${s.student_id}:${s.result?.version ?? 0}`).join(',');
+  // Tự lưu: KHÔNG dựng lại form sau mỗi lần lưu (mất «Đã lưu», mất ô đang chọn dở của em khác). Bản nháp khớp bản máy chủ thì tự
+  // hết «đã đổi»; phiên bản mới của từng dòng lấy từ dữ liệu tải lại khi gửi lần sau.
   return (
     <GradingForm
-      key={`${sheet.session.session_id}|${versions}|${sheet.late.length}`}
+      key={sheet.session.session_id}
       sheet={sheet}
       carried={carry}
       reload={(keep) => {
@@ -99,47 +102,46 @@ function GradingForm({
   carried: Record<string, Draft>;
   reload: (keep: Record<string, Draft>) => Promise<void>;
 }) {
-  const toast = useToast();
   const sessionId = sheet.session.session_id;
   const save = useSaveGrading(sessionId);
   const [drafts, setDrafts] = useState<Record<string, Draft>>(carried);
   const [saveError, setSaveError] = useState<{ code: string; message: string } | null>(null);
-  const [tried, setTried] = useState(false);
   const editable = isGradingEditable(sheet.session.status_code);
   const canGrade = sheet.state === 'CAN_CHAM';
-  const dirty = anyDirty(sheet.students, drafts);
-  const items = buildSaveItems(sheet.students, drafts);
+  // Chỉ gửi em đã chọn đủ (trạng thái, điểm nếu cần); em đang chọn dở chờ, không chặn em khác.
+  const items = readyHomeworkItems(sheet.students, drafts);
   const withStatusCount = countWithStatus(sheet.students, drafts);
   const conflict = saveError?.code === CONFLICT_CODE;
+  const auto = useAutoSave({
+    enabled: editable && canGrade && !conflict,
+    signature: items.length > 0 ? JSON.stringify(items) : '',
+    run: async () => {
+      setSaveError(null);
+      try {
+        await save.mutateAsync(items);
+      } catch (error) {
+        setSaveError(errorOf(error));
+        throw error;
+      }
+    },
+  });
+  // Còn em đổi mà chưa lưu được (chọn dở, đang chờ, lỗi).
+  const dirty = anyDirty(sheet.students, drafts) && (items.length > 0 ? auto.pending : true);
 
   function draftOf(row: GradingRow): Draft {
     return drafts[row.student_id] ?? initialDraft(row);
   }
-  function setDraft(row: GradingRow, next: Draft) {
+  /** Bấm trạng thái, điểm: lưu ngay; gõ ghi chú: chờ ngừng gõ. */
+  function setDraft(row: GradingRow, next: Draft, typing = false) {
     setDrafts((current) => ({ ...current, [row.student_id]: next }));
+    auto.schedule(typing ? TEXT_SAVE_DELAY_MS : 0);
   }
 
-  // Dùng mutateAsync: khi màn dựng lại giữa lúc lưu (khoá màn đổi theo phiên bản), lời gọi mutate mất các hàm onSuccess, onError nên thông báo
-  // «Đã lưu» biến mất và bản nháp cũ vẫn hiện; lời hứa của mutateAsync vẫn chạy tiếp (toast ở nhà cung cấp phía trên, không mất).
-  async function submit(batch = items) {
-    setTried(true);
-    if (batch === null) return;
-    if (batch.length === 0) return;
-    setSaveError(null);
-    try {
-      await save.mutateAsync(batch);
-      setTried(false);
-      setDrafts({});
-      toast({ tone: 'success', title: 'Đã lưu chấm BTVN' });
-    } catch (error) {
-      setSaveError(errorOf(error));
-    }
-  }
-
-  // «Giữ của tôi»: tải bản mới của máy chủ (phiên bản mới), giữ nguyên bản nháp đang có để giáo viên bấm Lưu lại.
+  // «Giữ của tôi»: tải bản mới của máy chủ (phiên bản mới), giữ nguyên bản nháp đang có rồi tự lưu lại lên bản mới.
   async function keepMine() {
     setSaveError(null);
     await reload(drafts);
+    auto.schedule(0);
   }
 
   function onKey(row: GradingRow, event: KeyboardEvent<HTMLLIElement>) {
@@ -151,7 +153,11 @@ function GradingForm({
 
   return (
     <div className="flex w-full max-w-3xl flex-col gap-4 p-4">
-      <UnsavedGuard when={dirty} />
+      <UnsavedGuard
+        when={dirty && !auto.onlySaving}
+        title="Rời trang khi còn phần chưa lưu?"
+        description="Có em chọn dở hoặc chưa lưu được. Rời trang thì các thay đổi này sẽ mất."
+      />
       <header className="flex flex-wrap items-start justify-between gap-3">
         <div className="min-w-0">
           <p className="text-caption text-fg-muted uppercase">
@@ -174,7 +180,10 @@ function GradingForm({
           Lớp chưa có buổi trước nên không có BTVN để chấm. Bước này tự bỏ qua, không chặn Hoàn
           thành và không chặn dấu thời hạn.
           <span className="mt-2 block">
-            <ButtonLink to={`/gv/buoi/${sessionId}`}>‹ Về buổi dạy</ButtonLink>
+            <BackToSessionButton
+              sessionId={sessionId}
+              canComplete={sheet.session.status_code === 'DA_CHOT'}
+            />
           </span>
         </StateView>
       )}
@@ -182,7 +191,10 @@ function GradingForm({
         <StateView kind="empty" title="Buổi trước không giao BTVN">
           Không có bài để chấm. Bước này tự bỏ qua, không chặn Hoàn thành.
           <span className="mt-2 block">
-            <ButtonLink to={`/gv/buoi/${sessionId}`}>‹ Về buổi dạy</ButtonLink>
+            <BackToSessionButton
+              sessionId={sessionId}
+              canComplete={sheet.session.status_code === 'DA_CHOT'}
+            />
           </span>
         </StateView>
       )}
@@ -222,7 +234,7 @@ function GradingForm({
                   </Button>
                 </span>
               ) : (
-                <Button size="sm" onClick={() => void submit()}>
+                <Button size="sm" onClick={() => void auto.flush()}>
                   Thử lại
                 </Button>
               )}
@@ -244,7 +256,7 @@ function GradingForm({
             <ul className="flex flex-col gap-2">
               {sheet.students.map((row) => {
                 const draft = draftOf(row);
-                const error = tried && drafts[row.student_id] ? draftError(draft) : null;
+                const error = drafts[row.student_id] ? draftError(draft) : null;
                 return (
                   <li
                     key={row.student_id}
@@ -287,7 +299,10 @@ function GradingForm({
                       placeholder="Ghi chú (không bắt buộc)"
                       value={draft.note}
                       disabled={!editable}
-                      onChange={(event) => setDraft(row, { ...draft, note: event.target.value })}
+                      onBlur={() => void auto.flush()}
+                      onChange={(event) =>
+                        setDraft(row, { ...draft, note: event.target.value }, true)
+                      }
                     />
                     {error && (
                       <p role="alert" className="text-caption text-danger">
@@ -301,7 +316,7 @@ function GradingForm({
             <p className="text-caption text-fg-muted">
               Bấm 1–5 chọn trạng thái (1 Đã chấm · 2 Làm chưa xong · 3 Không làm · 4 Nộp sau · 5
               Không áp dụng), điểm nhập khi là Đã chấm hoặc Làm chưa xong. Không làm không phải điểm
-              0. Không tự lưu: bấm Lưu.
+              0. Tự lưu khi chọn đủ.
             </p>
           </section>
 
@@ -347,23 +362,15 @@ function GradingForm({
         </section>
       )}
 
-      {/* BT-1: nút lưu luôn thấy ở thanh đáy (canvas GV2-01_dt_btvn_cham «Lưu chấm BTVN»); khoá thì nói lý do. */}
+      {/* Tự lưu (Chat 09/12 00:45): thanh đáy chỉ còn trạng thái lưu và lối về buổi dạy. */}
       {canGrade && (
         <StickyActionBar>
-          <span className="text-caption text-fg-muted">{saveHint({ editable, dirty })}</span>
-          {!dirty && (
-            <ButtonLink to={`/gv/buoi/${sessionId}`} variant="text">
-              ‹ Về buổi dạy
-            </ButtonLink>
-          )}
-          <Button
-            variant="primary"
-            loading={save.isPending}
-            disabled={!editable || !dirty}
-            onClick={() => void submit()}
-          >
-            Lưu chấm BTVN
-          </Button>
+          <AutoSaveStatusView status={auto.status} onRetry={() => void auto.flush()} />
+          <BackToSessionButton
+            sessionId={sessionId}
+            flush={auto.flush}
+            canComplete={sheet.session.status_code === 'DA_CHOT'}
+          />
         </StickyActionBar>
       )}
     </div>
@@ -446,15 +453,16 @@ function LateRow({ item, sessionId }: { item: LateItem; sessionId: string }) {
   const [error, setError] = useState<string | null>(null);
   const invalid = status === null || (needsScore(status) && score === null);
 
-  function submit() {
-    if (invalid || status === null) return;
+  /** Chọn đủ (trạng thái, điểm nếu cần) thì cập nhật ngay (tự lưu, Chat 09/12 00:45). */
+  function submit(nextStatus: HomeworkStatus | null, nextScore: number | null) {
+    if (nextStatus === null || (needsScore(nextStatus) && nextScore === null)) return;
     setError(null);
     update.mutate(
       {
         assignedSessionId: item.assigned_session_id,
         studentId: item.student_id,
-        status,
-        score: needsScore(status) ? score : null,
+        status: nextStatus,
+        score: needsScore(nextStatus) ? nextScore : null,
         version: item.version,
       },
       {
@@ -484,7 +492,9 @@ function LateRow({ item, sessionId }: { item: LateItem; sessionId: string }) {
         disabled={update.isPending}
         onPick={(code) => {
           setStatus(code);
-          if (!needsScore(code)) setScore(null);
+          const nextScore = needsScore(code) ? score : null;
+          setScore(nextScore);
+          submit(code, nextScore);
         }}
       />
       {needsScore(status) && (
@@ -492,20 +502,16 @@ function LateRow({ item, sessionId }: { item: LateItem; sessionId: string }) {
           name={item.full_name}
           value={score}
           disabled={update.isPending}
-          onPick={setScore}
+          onPick={(value) => {
+            setScore(value);
+            submit(status, value);
+          }}
         />
       )}
-      <div>
-        <Button
-          size="sm"
-          variant="primary"
-          loading={update.isPending}
-          disabled={invalid}
-          onClick={submit}
-        >
-          Cập nhật
-        </Button>
-      </div>
+      {invalid && status !== null && (
+        <p className="text-caption text-fg-muted">Chọn điểm để cập nhật.</p>
+      )}
+
       {error && (
         <p role="alert" className="text-caption text-danger">
           {error}

@@ -76,19 +76,19 @@ test.afterAll(async ({}, testInfo) => {
   await withDb((db) => clear(db, classCode(testInfo.project.name)));
 });
 
-test('GV-06: nhập nội dung, BTVN để trống vẫn lưu được; mở lại thấy đúng', async ({ page }) => {
+test('GV-06: tự lưu nội dung khi rời ô, BTVN để trống vẫn lưu được; mở lại thấy đúng (Chat 09/12 00:45)', async ({
+  page,
+}) => {
   await loginStaffUntil(page, nguoiDayBai('gv'), /\/gv$/);
   await page.goto(`/gv/buoi/${sessionId}/noi-dung`);
   await expect(
     page.getByRole('heading', { level: 1, name: /Nội dung buổi và BTVN/ }),
   ).toBeVisible();
   await expectAccessible(page);
-  const save = page.getByRole('button', { name: 'Lưu', exact: true });
-  await expect(save).toBeDisabled();
+  await expect(page.getByRole('button', { name: 'Lưu', exact: true })).toHaveCount(0);
 
-  // Chỉ nhập BTVN, chưa có dòng nội dung: chặn, nói rõ lý do.
+  // Chỉ nhập BTVN, chưa có dòng nội dung: chưa lưu, nói rõ lý do.
   await page.getByLabel('Bài tập về nhà giao mới').fill('Bài 6 đến 10');
-  await save.click();
   await expect(
     page.getByRole('alert').filter({ hasText: 'Cần ít nhất một dòng nội dung.' }),
   ).toBeVisible();
@@ -97,8 +97,16 @@ test('GV-06: nhập nội dung, BTVN để trống vẫn lưu được; mở l�
   await page.getByRole('button', { name: 'Thêm dòng' }).click();
   await page.getByLabel('Dòng nội dung 2').fill('Bài tập 1 đến 5');
   await page.getByLabel('Bài tập về nhà giao mới').fill('');
-  await save.click();
-  await expect(page.getByText('Đã lưu nội dung buổi').first()).toBeVisible();
+  // Chờ đúng lần tự lưu sau khi rời ô (lúc gõ dở có thể đã tự lưu một lần).
+  const saved = page.waitForResponse(
+    (r) =>
+      r.url().includes('/rpc/save_session_content') &&
+      r.ok() &&
+      (r.request().postDataJSON() as { p_homework: string | null }).p_homework === null,
+  );
+  await page.getByLabel('Bài tập về nhà giao mới').blur();
+  await saved;
+  await expect(page.getByText(/^Đã lưu \d{2}:\d{2}$/)).toBeVisible();
 
   await page.reload();
   await expect(page.getByLabel('Dòng nội dung 1')).toHaveValue('Phương trình bậc nhất');
@@ -130,8 +138,7 @@ test('GV-06: người khác vừa sửa thì từ chối lưu, hộp chọn Gi�
   await loginStaffUntil(page, nguoiDayBai('gv'), /\/gv$/);
   await page.goto(`/gv/buoi/${sessionId}/noi-dung`);
   await expect(page.getByLabel('Dòng nội dung 1')).toHaveValue('Phương trình bậc nhất');
-  await page.getByLabel('Dòng nội dung 1').fill('Bản của tôi');
-  // Người khác (trợ giảng) lưu trước: tăng số phiên bản và đổi dòng nội dung.
+  // Người khác (trợ giảng) lưu trước khi bạn gõ: tăng số phiên bản và đổi dòng nội dung.
   await withDb(async (db) => {
     await db.query('update app.session_content set version = version + 1 where session_id = $1', [
       sessionId,
@@ -141,7 +148,9 @@ test('GV-06: người khác vừa sửa thì từ chối lưu, hộp chọn Gi�
       [sessionId],
     );
   });
-  await page.getByRole('button', { name: 'Lưu', exact: true }).click();
+  // Bạn gõ rồi rời ô: tự lưu bị máy chủ từ chối.
+  await page.getByLabel('Dòng nội dung 1').fill('Bản của tôi');
+  await page.getByLabel('Dòng nội dung 1').blur();
   // GV06_xung_dot: hộp cho chọn bên nào được ghi; bản nháp của bạn vẫn còn cho tới khi chọn.
   const dialog = page.getByRole('dialog', { name: 'Có ô vừa được người khác sửa' });
   await expect(dialog).toBeVisible();
@@ -160,8 +169,8 @@ test('GV-06: buổi Kiểm tra lưu được khi không có dòng nội dung (Q-
   await expect(page.getByText('Buổi kiểm tra: dòng nội dung tuỳ giáo viên.')).toBeVisible();
   await page.getByLabel('Dòng nội dung 1').fill('');
   await page.getByLabel('Bài tập về nhà giao mới').fill('Làm lại bài 3');
-  await page.getByRole('button', { name: 'Lưu', exact: true }).click();
-  await expect(page.getByText('Đã lưu nội dung buổi').first()).toBeVisible();
+  await page.getByLabel('Bài tập về nhà giao mới').blur();
+  await expect(page.getByText(/^Đã lưu \d{2}:\d{2}$/)).toBeVisible();
   await page.reload();
   await expect(page.getByLabel('Bài tập về nhà giao mới')).toHaveValue('Làm lại bài 3');
 });
@@ -174,5 +183,5 @@ test('GV-06: buổi đã Hoàn thành chỉ xem', async ({ page }) => {
   await page.goto(`/gv/buoi/${sessionId}/noi-dung`);
   await expect(page.getByText(/chỉ xem/)).toBeVisible();
   await expect(page.getByLabel('Dòng nội dung 1')).toBeDisabled();
-  await expect(page.getByRole('button', { name: 'Lưu', exact: true })).toBeDisabled();
+  await expect(page.getByRole('button', { name: 'Lưu', exact: true })).toHaveCount(0);
 });

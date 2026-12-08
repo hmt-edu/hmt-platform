@@ -22,7 +22,10 @@ export function useSaveExam(sessionId: string) {
         p_session_id: sessionId,
         p_scores: input.scores,
         p_notes: input.notes,
+        // Mig 822 (Chat 09/12 03:14): tự lưu không chốt buổi; chốt khi bấm «‹ Về buổi dạy» hoặc pg_cron.
+        p_complete: false,
       }),
-    onSuccess: () => void refreshSession(client, sessionId),
+    // Chờ tải lại xong mới coi là lưu xong (tự lưu lần kế so với dữ liệu mới).
+    onSuccess: () => refreshSession(client, sessionId),
   });
 }

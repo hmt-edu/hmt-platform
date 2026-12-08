@@ -1,5 +1,5 @@
 // Một tiêu chí nhận xét: Tiêu chí (tên + mô tả nhỏ) · Thang điểm (5 nút 1–5) · Biểu hiện (lời văn của mức đã chọn) (R-V2-19).
-// Dùng chung màn Chấm nhận xét (dạng bảng, khớp hàng tiêu đề CRITERION_COLUMNS) và ngăn kéo từng em ở màn Buổi dạy.
+// Dùng chung màn Chấm nhận xét (dạng bảng, khớp hàng tiêu đề CRITERION_COLUMNS) (ngăn kéo ở màn Buổi dạy đã bỏ 08/12 23:45).
 // Anh Trường 08/12 23:44: bắt buộc chọn mức cho mọi tiêu chí; bỏ «Chưa đủ căn cứ», bỏ chữ «Chưa chấm»; rê chuột vào một mức hiện lời văn
 // của mức đó. Khi chỉ xem vẫn thấy mức đã chọn (ChoiceButton, RO-1).
 import { Button } from '../../ui/Button';

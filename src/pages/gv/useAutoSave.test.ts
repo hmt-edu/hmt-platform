@@ -1,6 +1,7 @@
 import { act, renderHook } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
-import { useAutoSave } from './useAutoSave';
+import { HmtError } from '../../lib/db';
+import { AUTO_SAVE_RETRY_MS, useAutoSave } from './useAutoSave';
 
 describe('useAutoSave (tự lưu cổng GV, Chat 08/12 23:51)', () => {
   it('lưu khi tới hẹn; cùng nội dung không gửi lại; báo «Đã lưu»', async () => {
@@ -81,5 +82,56 @@ describe('useAutoSave (tự lưu cổng GV, Chat 08/12 23:51)', () => {
     });
     expect(calls).toEqual(['a', 'b']);
     expect(result.current.pending).toBe(false);
+  });
+
+  it('lỗi mạng: tự thử lại MỘT lần sau AUTO_SAVE_RETRY_MS; lỗi nghiệp vụ thì không', async () => {
+    vi.useFakeTimers();
+    const net = vi
+      .fn<() => Promise<void>>()
+      .mockRejectedValue(new HmtError('HMT_MANG', 'Không kết nối được máy chủ.'));
+    const a = renderHook(() => useAutoSave({ signature: 'a', run: net }));
+    await act(() => a.result.current.flush());
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(AUTO_SAVE_RETRY_MS * 3);
+    });
+    expect(net).toHaveBeenCalledTimes(2);
+    const biz = vi
+      .fn<() => Promise<void>>()
+      .mockRejectedValue(new HmtError('HMT_XUNG_DOT', 'Ô này vừa được người khác sửa.'));
+    const b = renderHook(() => useAutoSave({ signature: 'b', run: biz }));
+    await act(() => b.result.current.flush());
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(AUTO_SAVE_RETRY_MS * 3);
+    });
+    expect(biz).toHaveBeenCalledTimes(1);
+    vi.useRealTimers();
+  });
+
+  it('đang lưu đúng bản trên màn thì onlySaving (rời trang khỏi hỏi); gõ thêm lúc đang lưu thì không (vẫn hỏi)', async () => {
+    let release: () => void = () => undefined;
+    const run = vi.fn(
+      () =>
+        new Promise<void>((resolve) => {
+          release = resolve;
+        }),
+    );
+    const { result, rerender } = renderHook(
+      ({ sig }: { sig: string }) => useAutoSave({ signature: sig, run }),
+      {
+        initialProps: { sig: 'a' },
+      },
+    );
+    let saving: Promise<boolean> = Promise.resolve(true);
+    act(() => {
+      saving = result.current.flush();
+    });
+    expect(result.current.onlySaving).toBe(true);
+    rerender({ sig: 'ab' });
+    expect(result.current.onlySaving).toBe(false);
+    expect(result.current.pending).toBe(true);
+    await act(async () => {
+      release();
+      await saving;
+    });
   });
 });

@@ -1,10 +1,11 @@
 import { useState } from 'react';
+import { AutoSaveStatusView } from './AutoSaveStatusView';
+import { TEXT_SAVE_DELAY_MS, useAutoSave } from './useAutoSave';
 import { Navigate, useParams } from 'react-router';
 import { Button, ButtonLink } from '../../ui/Button';
 import { UnsavedGuard } from '../../ui/Dialogs';
 import { INPUT_CLASS, TextAreaField } from '../../ui/Field';
 import { Alert, Spinner, StateView } from '../../ui/Feedback';
-import { useToast } from '../../ui/toastContext';
 import { NARROW_TABLE, useMedia } from '../../ui/useMedia';
 import { errorOf, FORBIDDEN_CODE } from '../../lib/db';
 import { formatDate } from '../../lib/format';
@@ -31,7 +32,8 @@ import { useExamSheet, useSaveExam } from './useExam';
 
 /**
  * GV-07K · Chấm kiểm tra (buổi Kiểm tra). Điểm tổng hoặc 3 nhóm Nhớ, Hiểu, Vận dụng theo cấu hình do vận hành đặt; tổng tự cộng.
- * Ô trống là chưa chấm, khác điểm 0. Em vắng không nhập điểm, không tự nhận 0. Không tự lưu: bấm Lưu (cả lớp) (R-V2-20, R-GV-04).
+ * Ô trống là chưa chấm, khác điểm 0. Em vắng không nhập điểm, không tự nhận 0. Tự lưu (Chat 09/12 00:45): lưu khi rời ô hoặc ngừng gõ;
+ * còn ô nhập sai thì chưa gửi, báo ngay ô đó (R-V2-20, R-GV-04).
  */
 export function ExamGradingPage() {
   const { sessionId } = useParams();
@@ -77,58 +79,58 @@ export function ExamGradingPage() {
 }
 
 function ExamForm({ sheet }: { sheet: ExamSheet }) {
-  const toast = useToast();
   const sessionId = sheet.session.session_id;
   const save = useSaveExam(sessionId);
   const [drafts, setDrafts] = useState<ExamDrafts>({});
-  const [saveError, setSaveError] = useState<string | null>(null);
-  const [tried, setTried] = useState(false);
   // Điện thoại (canvas GV-07K): chấm từng em một; máy tính giữ danh sách cả lớp (K14).
   const phone = useMedia(NARROW_TABLE);
   const [selected, setSelected] = useState(0);
   const exam = sheet.exam;
   const editable = isExamEditable(sheet.session.status_code, exam);
   const done = sheet.session.status_code === 'DONE';
-  const dirty = anyDirty(sheet, drafts);
-  // B4: điện thoại có «Lưu và em tiếp theo» (nút cam chính) thì «Lưu» ở đầu trang là nút phụ, mỗi lúc một nút cam.
-  const saveNextShown =
-    phone && Boolean(exam) && editable && dirty && selected < sheet.students.length - 1;
+  const changed = anyDirty(sheet, drafts);
+  // Tự lưu: còn ô nhập sai (điểm ngoài thang…) thì chưa gửi lần nào, tô lỗi ngay ô đó.
+  const payload = changed ? buildExamSave(sheet, drafts) : null;
+  const invalid = changed && payload === null;
+  const auto = useAutoSave({
+    enabled: editable,
+    signature: payload ? JSON.stringify(payload) : '',
+    run: async () => {
+      if (payload) await save.mutateAsync(payload);
+    },
+  });
+  const dirty = changed && (invalid || auto.pending);
+  const saveError =
+    auto.status.state === 'error'
+      ? // Canvas GV-07K (loi_luu): lỗi mạng báo rõ dữ liệu vừa nhập vẫn còn trên màn hình.
+        auto.status.message
+      : null;
   const progress = gradedProgress(sheet);
   const unmarked = sheet.students.some((s) => s.attendance_code === null);
   const exported = useExportedStudents(sessionId);
   const exportedSet = new Set(exported.data ?? []);
 
   const draftOf = (s: ExamStudent): ExamDraft => drafts[s.student_id] ?? initialDraft(s);
-  const setDraft = (s: ExamStudent, next: ExamDraft) =>
+  const setDraft = (s: ExamStudent, next: ExamDraft) => {
     setDrafts((current) => ({ ...current, [s.student_id]: next }));
-
-  function submit(next?: number) {
-    setTried(true);
-    const payload = buildExamSave(sheet, drafts);
-    if (payload === null) return;
-    setSaveError(null);
-    save.mutate(payload, {
-      onSuccess: () => {
-        setTried(false);
-        setDrafts({});
-        toast({ tone: 'success', title: 'Đã lưu điểm kiểm tra' });
-        if (next !== undefined) setSelected(next);
-      },
-      onError: (error) => {
-        const e = errorOf(error);
-        // Canvas GV-07K (loi_luu): lỗi mạng báo rõ dữ liệu vừa nhập vẫn còn trên màn hình.
-        setSaveError(
-          e.code === 'HMT_MANG'
-            ? 'Mạng bị gián đoạn. Dữ liệu em vừa nhập vẫn còn trên màn hình.'
-            : e.message,
-        );
-      },
-    });
-  }
+    auto.schedule(TEXT_SAVE_DELAY_MS);
+  };
+  /** Đổi em: lưu ngay phần đang gõ. */
+  const select = (i: number) => {
+    void auto.flush();
+    setSelected(i);
+  };
 
   return (
-    <div className="flex w-full max-w-3xl flex-col gap-4 p-4">
-      <UnsavedGuard when={dirty} />
+    <div
+      className="flex w-full max-w-3xl flex-col gap-4 p-4"
+      onBlurCapture={() => void auto.flush()}
+    >
+      <UnsavedGuard
+        when={dirty && !auto.onlySaving}
+        title="Rời trang khi còn phần chưa lưu?"
+        description="Có điểm nhập sai hoặc chưa lưu được. Rời trang thì các thay đổi này sẽ mất."
+      />
       <header className="flex flex-wrap items-start justify-between gap-3">
         <div className="min-w-0">
           <p className="text-caption text-fg-muted uppercase">
@@ -144,16 +146,10 @@ function ExamForm({ sheet }: { sheet: ExamSheet }) {
           </p>
         </div>
         <div className="flex items-center gap-3">
-          {dirty && <span className="text-caption text-fg-muted">Chưa lưu</span>}
           {done && <span className="text-caption text-fg-muted">Buổi đã Hoàn thành</span>}
-          <Button
-            variant={saveNextShown ? 'secondary' : 'primary'}
-            loading={save.isPending}
-            disabled={!editable || !dirty}
-            onClick={() => submit()}
-          >
-            Lưu
-          </Button>
+          {auto.status.state !== 'error' && (
+            <AutoSaveStatusView status={auto.status} onRetry={() => void auto.flush()} />
+          )}
         </div>
       </header>
 
@@ -195,8 +191,8 @@ function ExamForm({ sheet }: { sheet: ExamSheet }) {
       )}
       {saveError && (
         <Alert tone="danger" title="Chưa lưu được điểm.">
-          {saveError}{' '}
-          <Button size="sm" onClick={() => submit()}>
+          {saveError} Dữ liệu em vừa nhập vẫn còn trên màn hình.{' '}
+          <Button size="sm" onClick={() => void auto.flush()}>
             Thử lại
           </Button>
         </Alert>
@@ -204,7 +200,7 @@ function ExamForm({ sheet }: { sheet: ExamSheet }) {
 
       <p className="text-caption text-fg-muted">
         Đã chấm {progress.done}/{progress.total} em có mặt. Ô trống là chưa chấm, khác điểm 0. Em
-        vắng lấy từ điểm danh, không tự nhận 0. Không tự lưu: bấm Lưu (cả lớp).
+        vắng lấy từ điểm danh, không tự nhận 0. Tự lưu khi rời ô hoặc ngừng gõ.
       </p>
 
       {exam && (
@@ -239,14 +235,14 @@ function ExamForm({ sheet }: { sheet: ExamSheet }) {
                   <div className="flex gap-1.5">
                     <Button
                       size="sm"
-                      onClick={() => setSelected(Math.max(index - 1, 0))}
+                      onClick={() => select(Math.max(index - 1, 0))}
                       disabled={index === 0}
                     >
                       ‹ Em trước
                     </Button>
                     <Button
                       size="sm"
-                      onClick={() => setSelected(Math.min(index + 1, sheet.students.length - 1))}
+                      onClick={() => select(Math.min(index + 1, sheet.students.length - 1))}
                       disabled={last}
                     >
                       Em kế ›
@@ -260,19 +256,10 @@ function ExamForm({ sheet }: { sheet: ExamSheet }) {
                     exam={exam}
                     draft={draftOf(s)}
                     editable={editable}
-                    showErrors={tried}
+                    showErrors={invalid}
                     onChange={(next) => setDraft(s, next)}
                   />
                 </ul>
-                {editable && dirty && !last && (
-                  <Button
-                    variant="primary"
-                    loading={save.isPending}
-                    onClick={() => submit(index + 1)}
-                  >
-                    Lưu và em tiếp theo
-                  </Button>
-                )}
               </>
             );
           })()}
@@ -288,7 +275,7 @@ function ExamForm({ sheet }: { sheet: ExamSheet }) {
               exam={exam}
               draft={draftOf(s)}
               editable={editable}
-              showErrors={tried}
+              showErrors={invalid}
               onChange={(next) => setDraft(s, next)}
             />
           ))}
