@@ -161,14 +161,14 @@ begin
         if v_manager = v_username then
           perform app.raise_error('HMT_QUAN_LY_TU_THAN', 'Không đặt chính người đó làm quản lý trực tiếp.');
         end if;
-        if not (v_manager = any (v_names)) and not exists (select from app.user_account where (legacy_ref = v_manager or lower(username) = v_manager) and student_code is null) then
+        if not (v_manager = any (v_names)) and not exists (select from app.user_account where (legacy_ref = v_manager or lower(username) = v_manager) and student_code is null and parent_code is null) then
           perform app.raise_error('HMT_QUAN_LY_SAI', 'Quản lý trực tiếp không có trong file hay hệ thống.');
         end if;
       end if;
       -- Luật: đã có tài khoản cùng tên đăng nhập thì bỏ qua (TRUNG), không ghi đè. Email đã thuộc người khác là LOI.
       -- Chốt chặn (anh chốt 06/11, Q-24): tên đăng nhập đã có trên hệ thống (cột username, ví dụ Admin đầu tiên tạo bằng Bootstrap rồi đặt set_username,
       -- hoặc tài khoản đã nạp lần trước theo legacy_ref) thì BỎ QUA và báo, không tạo tài khoản thứ hai.
-      if exists (select from app.user_account where (legacy_ref = v_username or lower(username) = v_username) and student_code is null) then
+      if exists (select from app.user_account where (legacy_ref = v_username or lower(username) = v_username) and student_code is null and parent_code is null) then
         v_status := 'TRUNG';
         v_msg := 'Đã có tài khoản cùng tên đăng nhập, bỏ qua';
       elsif exists (select from app.user_account where login_name = v_email) then
@@ -341,7 +341,7 @@ begin
   -- Giáo viên (Q-187, sửa 08/12): ghép theo mã nhân viên cũ lưu khi nạp Người dùng (legacy_staff_code); không thấy thì theo mã nhân sự 'GV' + ma_gv
   -- hoặc đúng ma_gv như cũ. Không thấy thì cảnh báo và để trống.
   if v_gv is not null then
-    select id into v_teacher from app.user_account where legacy_staff_code = v_gv and student_code is null order by created_at limit 1;
+    select id into v_teacher from app.user_account where legacy_staff_code = v_gv and student_code is null and parent_code is null order by created_at limit 1;
     if v_teacher is null then
       select id into v_teacher from app.user_account where staff_code in ('GV' || v_gv, upper(v_gv)) order by created_at limit 1;
     end if;
