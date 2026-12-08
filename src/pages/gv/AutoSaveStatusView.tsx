@@ -16,10 +16,10 @@ export function AutoSaveStatusView({
   status: AutoSaveStatus;
   onRetry: () => void;
 }) {
-  // Luôn giữ chỗ cùng chiều cao: dòng trạng thái hiện ra lúc bắt đầu lưu không được đẩy nội dung bên dưới (cú bấm vào ô điểm danh,
+  // Luôn giữ chỗ cùng chiều cao và đủ rộng cho «Đã lưu hh:mm» (hàng xếp dòng trên điện thoại không nhảy dòng): dòng trạng thái hiện ra lúc bắt đầu lưu không được đẩy nội dung bên dưới (cú bấm vào ô điểm danh,
   // nút «Em kế» ngay lúc rời ô chữ từng rơi trật chỗ vì màn tụt xuống).
   return (
-    <div className="flex min-h-8 items-center">
+    <div className="flex min-h-8 min-w-32 items-center">
       {status.state === 'error' ? (
         <p
           role="alert"
