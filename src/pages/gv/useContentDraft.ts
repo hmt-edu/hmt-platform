@@ -1,6 +1,6 @@
 // Bản nháp nội dung buổi, BTVN giao mới và nhận xét chung cả lớp, dùng chung màn GV-06 và màn Buổi dạy.
 // Bấm Lưu mới ghi (QĐ-Đ18); hai người cùng sửa thì máy chủ từ chối và cho chọn bên được ghi (Q-243). Luật: R-V2-35, R-GV-21.
-import { useState } from 'react';
+import { useLayoutEffect, useRef, useState } from 'react';
 import { errorOf } from '../../lib/db';
 import { useToast } from '../../ui/toastContext';
 import {
@@ -30,13 +30,23 @@ export function useContentDraft(overview: SessionOverview, reload: () => void) {
   // Bản đã lưu mà bạn đang sửa trên đó (snap) và số phiên bản của nó (base). Máy chủ có bản mới hơn (người khác sửa):
   // chưa sửa gì thì tự lấy bản mới; đã sửa thì giữ bản nháp, chờ bạn chọn ở hộp xung đột (GV06_xung_dot).
   const [snap, setSnap] = useState(() => snapshotOf(overview));
-  const [base, setBase] = useState(overview.content_version);
+  const [base, setBaseState] = useState(overview.content_version);
+  // Bản sao đồng bộ của phiên bản gốc: tự lưu có thể gọi lần lưu kế tiếp trước khi React vẽ lại.
+  const baseRef = useRef(base);
+  useLayoutEffect(() => {
+    baseRef.current = base;
+  }, [base]);
+  /** Đặt phiên bản gốc sau khi lưu (ngoài lúc vẽ): ghi cả bản sao đồng bộ. */
+  const setBase = (version: number) => {
+    baseRef.current = version;
+    setBaseState(version);
+  };
   const [conflictOpen, setConflictOpen] = useState(false);
   const commentDirty = comment.trim() !== snap.comment.trim();
   const dirty = isDirty(snap, { lines, homework }) || commentDirty;
 
   function adopt() {
-    setBase(overview.content_version);
+    setBaseState(overview.content_version);
     setSnap(snapshotOf(overview));
     setLines(initialLines(overview.lines));
     setHomework(overview.homework_text ?? '');
@@ -61,12 +71,13 @@ export function useContentDraft(overview: SessionOverview, reload: () => void) {
     : [];
 
   /** Trả true khi đã ghi xong; false khi bị chặn, hỏng hoặc xung đột. */
-  async function submit(version = base, quiet = false): Promise<boolean> {
+  async function submit(expected?: number, quiet = false): Promise<boolean> {
+    const version = expected ?? baseRef.current;
     setTried(true);
     if (blocker) return false;
     setSaveError(null);
     try {
-      const newVersion = await save.mutateAsync({
+      await save.mutateAsync({
         lines: cleanLines(lines),
         homework,
         version,
@@ -77,7 +88,9 @@ export function useContentDraft(overview: SessionOverview, reload: () => void) {
       // Chữ gõ thêm trong lúc đang lưu thì giữ nguyên.
       setComment((current) => (current === comment ? keptComment : current));
       setSnap({ lines: cleanLines(lines), homework, comment: keptComment });
-      setBase(typeof newVersion === 'number' ? newVersion : version);
+      // Hàm lưu trả số dòng, không trả phiên bản. Máy chủ chỉ ghi khi phiên bản khớp rồi tăng 1 (chưa có dòng thì tạo với phiên bản 1),
+      // nên phiên bản mới suy ra được; trước đây dùng nhầm số dòng làm phiên bản, lần lưu liền sau tự xung đột với chính mình.
+      setBase(version === 0 ? 1 : version + 1);
       if (!quiet) toast({ tone: 'success', title: 'Đã lưu nội dung buổi' });
       return true;
     } catch (error) {
