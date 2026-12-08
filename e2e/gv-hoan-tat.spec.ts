@@ -305,8 +305,11 @@ test('E-30-30: lưu nội dung làm buổi Hoàn thành thì phần chấm khoá
   });
   await loginStaffUntil(page, nguoiDayBai('gv'), /\/gv$/);
   await page.goto(`/gv/buoi/${session}`);
-  const grade = page.getByRole('button', { name: /^(Nhận xét|Sửa): Em giả E2E/ });
-  await expect(grade.first()).toBeVisible();
+  // Ô «Nhận xét» là nút (anh Trường 08/12 23:21); em chưa chấm đủ ghi «Nhận xét».
+  await expect(
+    page.getByRole('button', { name: /^(Nhận xét|Đã nhận xét): Em giả E2E/ }).first(),
+  ).toBeVisible();
+  const grade = page.getByRole('button', { name: /^Nhận xét: Em giả E2E/ });
   await page.getByLabel('Dòng nội dung 1').fill('Dữ liệu giả: ôn phân số');
   await page.getByRole('button', { name: 'Lưu', exact: true }).click();
   // KHÔNG tải lại trang: máy chủ chuyển Done ngay trong lần lưu, màn phải khoá liền.
