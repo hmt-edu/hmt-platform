@@ -84,7 +84,8 @@ select is((select app.import_training_records('GHI_DANH', jsonb_build_array(
   pg_temp.gd(4, 'M-NAP-0003', '{"tinh_trang_moi":"Đã xếp lớp","ngay_vao_lop":""}')), true, 'gd.csv') ->> 'imported'), '2', 'Nạp lại: chỉ nạp 2 dòng còn thiếu, dòng đã nạp ra Trùng');
 select is((select status_code from app.enrollment where legacy_ref = 'M-NAP-0001|NAP-4M1'), 'DANG_HOC', '"Đã xếp lớp" có ngày vào lớp thành Đang học');
 select is((select status_code from app.enrollment where legacy_ref = 'M-NAP-0002|NAP-4M1'), 'CHO_XEP_LOP', 'Tình trạng trống thành Chờ xếp lớp');
-select is((select status_code from app.enrollment where legacy_ref = 'M-NAP-0003|NAP-4M1'), 'CHO_XEP_LOP', '"Đã xếp lớp" không có ngày vào lớp thành Chờ xếp lớp');
+select is((select status_code from app.enrollment where legacy_ref = 'M-NAP-0003|NAP-4M1'), 'DA_XEP_LOP', '"Đã xếp lớp" giữ Đã xếp lớp (R-GD-05, mig 813; trước đây đổi thành Chờ xếp lớp)');
+select is((select count(*)::int from app.enrollment_class ec join app.enrollment e on e.id = ec.enrollment_id where e.legacy_ref = 'M-NAP-0003|NAP-4M1'), 1, 'Đã xếp lớp có dòng xếp lớp (ngày vào lớp trống: ngày chốt)');
 select is(app.enrollment_hours_balance((select id from app.enrollment where legacy_ref = 'M-NAP-0001|NAP-4M1')), 6.00::numeric, 'Số dư đầu kỳ vẫn đúng gio_con_lai = 6');
 -- Giờ còn lại bằng 0 vẫn sinh dòng Số dư đầu kỳ (Q-177, Chat 11:25).
 select is((select app.import_training_records('GHI_DANH', jsonb_build_array(pg_temp.gd(5, 'M-NAP-0004', '{"gio_du_kien":"4","gio_da_hoc":"4","gio_con_lai":"0"}')), true, 'gd.csv') ->> 'imported'), '1', 'Ghi danh hết giờ (còn lại 0) nạp được');
