@@ -47,7 +47,7 @@ describe('SessionStudentTable', () => {
     expect(within(row('Em C')).getByText('Vận hành chưa ghi')).toBeTruthy();
   });
 
-  it('không em nào lệch thì không có cột Vận hành; chú giải gập sau nút «?» (B6)', () => {
+  it('không em nào lệch thì không có cột Vận hành; không còn nút «?» và chú giải (anh Trường 08/12 23:21)', () => {
     render(
       <SessionStudentTable
         students={[student('Em A', { ops_status_code: 'CO_MAT', teacher_status_code: 'CO_MAT' })]}
@@ -58,11 +58,36 @@ describe('SessionStudentTable', () => {
     );
     expect(within(row('Em A')).queryByText('Vận hành: Có mặt')).toBeNull();
     expect(screen.queryByText('Vận hành')).toBeNull();
-    const help = screen.getByRole('button', { name: 'Chú giải điểm danh' });
-    expect(help.getAttribute('aria-expanded')).toBe('false');
-    expect(screen.getByText('Chú giải').closest('p')?.hidden).toBe(true);
-    fireEvent.click(help);
-    expect(screen.getByText('Chú giải').closest('p')?.hidden).toBe(false);
+    expect(screen.queryByRole('button', { name: 'Chú giải điểm danh' })).toBeNull();
+    expect(screen.queryByText('Chú giải')).toBeNull();
+  });
+
+  it('ô Nhận xét chính là nút: «Nhận xét» khi chưa chấm, «Đã nhận xét» khi xong; em vắng chỉ là chữ', () => {
+    const onOpen = vi.fn();
+    const summaries = {
+      a: { text: 'Chưa nhận xét', note: null, tone: 'none', action: 'Nhận xét' },
+      b: { text: 'Đủ 2/2', note: null, tone: 'done', action: 'Sửa' },
+      c: { text: 'Không cần', note: null, tone: 'none', action: null },
+    } as const;
+    render(
+      <SessionStudentTable
+        students={[
+          student('Em A', { student_id: 'a' }),
+          student('Em B', { student_id: 'b' }),
+          student('Em C', { student_id: 'c' }),
+        ]}
+        statuses={statuses}
+        draft={{}}
+        onChoose={vi.fn()}
+        review={{ summaryOf: (id) => summaries[id as 'a' | 'b' | 'c'], onOpen }}
+      />,
+    );
+    expect(screen.queryByText('Chưa nhận xét')).toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: 'Nhận xét: Em A' }));
+    expect(onOpen).toHaveBeenCalledWith('a');
+    expect(screen.getByRole('button', { name: 'Đã nhận xét: Em B' })).toBeTruthy();
+    expect(within(row('Em C')).queryByRole('button', { name: /Nhận xét/ })).toBeNull();
+    expect(within(row('Em C')).getByText('Không cần')).toBeTruthy();
   });
 
   it('báo đúng em và trạng thái khi bấm; học thử có nhãn', () => {

@@ -177,7 +177,9 @@ test('GV-08: chấm BTVN buổi trước; em vắng buổi giao bài đặt sẵ
   await expect(row(page, 'Em giả E2E Chi').getByRole('group', { name: /Điểm 1–5/ })).toHaveCount(0);
 });
 
-test('GV2-01: thẻ BTVN buổi trước hiện tiến độ thật, nút mở được màn GV-08', async ({ page }) => {
+test('GV2-01: thẻ BTVN buổi trước hiện tiến độ thật; màn Buổi dạy không còn nút «Chấm BTVN buổi trước», màn GV-08 vẫn mở được', async ({
+  page,
+}) => {
   await loginStaffUntil(page, nguoiDayBai('gv'), /\/gv$/);
   await page.goto(`/gv/buoi/${gradingSession}`);
   const card = page
@@ -186,8 +188,10 @@ test('GV2-01: thẻ BTVN buổi trước hiện tiến độ thật, nút mở �
     .filter({ hasText: 'BTVN buổi trước' });
   await expect(card).toContainText('3/3');
   await expect(card).toContainText('Đã xong');
-  await page.getByRole('link', { name: 'Chấm BTVN buổi trước' }).click();
-  await expect(page).toHaveURL(new RegExp(`/gv/buoi/${gradingSession}/cham-btvn$`));
+  // Anh Trường 08/12 23:21: bỏ nút trên màn này (chỗ chấm BTVN mới chờ anh chốt); đường dẫn màn chấm giữ nguyên.
+  await expect(page.getByRole('link', { name: 'Chấm BTVN buổi trước' })).toHaveCount(0);
+  await page.goto(`/gv/buoi/${gradingSession}/cham-btvn`);
+  await expect(page.getByRole('heading', { level: 1, name: /Chấm BTVN buổi trước/ })).toBeVisible();
 });
 
 test('GV-08: bài Nộp sau của em vắng buổi chấm cập nhật ngay trên màn, không mở lại buổi cũ', async ({
@@ -381,34 +385,27 @@ test('GV2-01: ngăn kéo từng em: thiếu tiêu chí thì tô lỗi và chưa 
   await expect(second).toBeVisible();
   await second.getByRole('button', { name: 'Đóng', exact: true }).last().click();
   await expect(second).toBeHidden();
-  const row = page
-    .getByRole('listitem')
-    .filter({ has: page.getByRole('radiogroup', { name: 'Trạng thái của Em giả E2E An' }) });
-  await expect(row).toContainText(/Đủ \d+\/\d+/);
-  await expect(page.getByRole('button', { name: 'Sửa: Em giả E2E An' })).toBeVisible();
+  // Ô «Nhận xét» chính là nút: chấm đủ thì ghi «Đã nhận xét» (anh Trường 08/12 23:21).
+  await expect(page.getByRole('button', { name: 'Đã nhận xét: Em giả E2E An' })).toBeVisible();
 });
 
-test('GV2-01: Chấm theo cột (laptop): gõ điểm, điền ô trống không đè, em vắng không chấm, lưu một lần', async ({
+test('GV2-01: màn Buổi dạy bỏ «Theo từng em», «Chấm theo cột», chú giải; laptop hai cột, Tiếp: Nhận xét luôn hiện', async ({
   page,
 }, testInfo) => {
-  test.skip(testInfo.project.name === 'dien-thoai', 'Khung chỉ vẽ cho laptop.');
   await loginStaffUntil(page, nguoiDayBai('gv'), /\/gv$/);
   await page.goto(`/gv/buoi/${gradingSession}`);
-  const toColumns = page.getByRole('button', { name: 'Chấm theo cột', exact: true });
-  await toColumns.click();
-  await expect(page.getByRole('heading', { name: 'Thiết lập chung' })).toHaveCount(0);
-  await expect(page.getByRole('row').filter({ hasText: 'Em giả E2E Dũng' })).toContainText(
-    'Không cần nhận xét',
-  );
-  const cell = page.getByLabel('Chủ động của Em giả E2E Bình', { exact: true });
-  await cell.fill('4');
-  await page.getByRole('button', { name: 'Điền ô trống', exact: true }).click();
-  // Ô vừa gõ không bị đè bằng mức điền.
-  await expect(cell).toHaveValue('4');
+  await expect(page.getByRole('button', { name: 'Nhận xét: Em giả E2E An' })).toBeVisible();
+  for (const name of ['Theo từng em', 'Chấm theo cột', 'Chú giải điểm danh'])
+    await expect(page.getByRole('button', { name, exact: true })).toHaveCount(0);
+  await expect(page.getByText('Mỗi dòng một nội dung đã dạy. Cần ít nhất 1 dòng.')).toHaveCount(0);
+  // Nút sang nhận xét luôn có mặt (dạng liên kết khi đủ điều kiện, nút xám khi chưa).
+  await expect(page.getByText(/^(Tiếp: Nhận xét|Xem nhận xét) →$/)).toBeVisible();
+  if (testInfo.project.name !== 'dien-thoai') {
+    // Laptop: Thiết lập chung bên trái, Học sinh bên phải (cùng hàng).
+    const setup = await page.getByRole('heading', { name: 'Thiết lập chung' }).boundingBox();
+    const students = await page.getByRole('heading', { level: 2, name: 'Học sinh' }).boundingBox();
+    expect(setup && students && setup.x < students.x).toBe(true);
+    expect(setup && students && Math.abs(setup.y - students.y) < 200).toBe(true);
+  }
   await expectAccessible(page);
-  await page.getByRole('button', { name: 'Lưu nhận xét' }).click();
-  await expect(page.getByText('Đã lưu nhận xét').first()).toBeVisible();
-  await page.reload();
-  await toColumns.click();
-  await expect(cell).toHaveValue('4');
 });

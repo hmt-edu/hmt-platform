@@ -85,22 +85,15 @@ export function SessionSetupSection({
                 </Button>
               </div>
             )}
-            <p className="text-caption text-fg-muted">
-              {isExam
-                ? 'Buổi Kiểm tra không bắt buộc nội dung buổi, nhập hay không đều được.'
-                : 'Mỗi dòng một nội dung đã dạy. Cần ít nhất 1 dòng.'}
-            </p>
           </fieldset>
           <TextAreaField
             label="BTVN giao mới"
-            help="Để trống nếu buổi này không giao BTVN."
             value={content.homework}
             disabled={!editable}
             onChange={(event) => content.setHomework(event.target.value)}
           />
           <TextAreaField
             label="Nhận xét chung cả lớp"
-            help="Không bắt buộc. Dùng cho báo cáo lớp."
             value={content.comment}
             disabled={!editable}
             onChange={(event) => content.setComment(event.target.value)}
