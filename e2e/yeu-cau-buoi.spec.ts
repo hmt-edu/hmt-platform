@@ -326,7 +326,7 @@ test('A25: yêu cầu học bù chọn Buổi kiểm tra: lỗi tổng ba nhóm,
   await page.getByLabel('Phạm vi kiến thức').fill('Phương trình bậc nhất');
   await page.getByLabel('Điểm tối đa', { exact: true }).fill('10');
   await pickOption(page, page.getByRole('combobox', { name: 'Cách nhập điểm' }), /3 nhóm/);
-  await page.getByLabel('Điểm tối đa · Ghi nhớ').fill('3');
+  await page.getByLabel('Điểm tối đa · Nhớ').fill('3');
   await page.getByLabel('Điểm tối đa · Hiểu').fill('3');
   await page.getByLabel('Điểm tối đa · Vận dụng').fill('3');
   await page.getByRole('button', { name: 'Gửi duyệt' }).click();
