@@ -3,6 +3,7 @@
 import { useLayoutEffect, useRef, useState } from 'react';
 import { errorOf } from '../../lib/db';
 import { useToast } from '../../ui/toastContext';
+import { isRetryableCode } from './useAutoSave';
 import {
   cleanLines,
   CONFLICT_CODE,
@@ -96,6 +97,8 @@ export function useContentDraft(overview: SessionOverview, reload: () => void) {
     } catch (error) {
       const { code, message } = errorOf(error);
       setSaveError({ code, message });
+      // Tự lưu gặp lỗi mạng: ném tiếp để tự lưu thử lại một lần (useAutoSave).
+      if (quiet && isRetryableCode(code)) throw error;
       if (code === CONFLICT_CODE) {
         setConflictOpen(true);
         reload(); // lấy bản của người kia để hiện trong hộp; bản nháp của bạn vẫn giữ

@@ -127,7 +127,7 @@ function ExamForm({ sheet }: { sheet: ExamSheet }) {
       onBlurCapture={() => void auto.flush()}
     >
       <UnsavedGuard
-        when={dirty && auto.status.state !== 'saving'}
+        when={dirty && !auto.onlySaving}
         title="Rời trang khi còn phần chưa lưu?"
         description="Có điểm nhập sai hoặc chưa lưu được. Rời trang thì các thay đổi này sẽ mất."
       />

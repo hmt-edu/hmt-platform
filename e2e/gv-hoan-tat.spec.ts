@@ -216,7 +216,7 @@ test('GV2-01: màn Buổi dạy có thẻ tiến độ, dải Còn thiếu; đi�
   await expect(cards.filter({ hasText: 'Điểm danh' })).toContainText('3/3');
 });
 
-test('GV2-01: tự lưu khi điểm danh là việc cuối còn thiếu: nội dung vừa sửa không bị mất vì buổi Hoàn thành', async ({
+test('GV2-01: tự lưu khi điểm danh là việc cuối còn thiếu không chốt buổi; bấm «Tiếp: Nhận xét» thì Hoàn thành, nội dung vừa sửa không mất', async ({
   page,
 }) => {
   // Hai em vắng, em Chi chưa điểm danh, nội dung đã có: ghi Vắng cho Chi là đủ việc, buổi Done ngay.
@@ -259,14 +259,19 @@ test('GV2-01: tự lưu khi điểm danh là việc cuối còn thiếu: nội d
     .getByRole('radiogroup', { name: 'Trạng thái của Em giả E2E Chi' })
     .getByRole('radio', { name: 'Vắng có phép' })
     .click();
-  // Rời ô BTVN thì lưu nội dung trước, rồi điểm danh (thứ tự ở sessionSave.ts): buổi Hoàn thành ngay, không mất chữ vừa gõ.
-  await expect(page.getByText('Buổi đã Hoàn thành.', { exact: true })).toBeVisible();
-  await page.reload();
+  // Mig 822 (Chat 09/12 02:48): tự lưu ghi nội dung, điểm danh nhưng KHÔNG chốt buổi giữa lúc giáo viên còn gõ.
+  await expect(page.getByText(/^Đã lưu \d{2}:\d{2}$/)).toBeVisible();
+  await expect(page.getByText('Đang lưu…')).toHaveCount(0);
+  await expect(page.getByText('Buổi đã Hoàn thành.', { exact: true })).toHaveCount(0);
+  // Bấm «Tiếp: Nhận xét» thì chốt buổi: đủ việc nên Hoàn thành, không mất chữ vừa gõ.
+  await page.getByRole('button', { name: /^Tiếp: Nhận xét/ }).click();
+  await expect(page).toHaveURL(new RegExp(`/gv/buoi/${session}/cham-nhan-xet`));
+  await page.goto(`/gv/buoi/${session}`);
   await expect(page.getByLabel('BTVN giao mới')).toHaveValue('Bài tập viết cùng lúc điểm danh');
   await expect(page.getByText('Buổi đã Hoàn thành.', { exact: true })).toBeVisible();
 });
 
-test('E-30-30: lưu nội dung làm buổi Hoàn thành thì phần chấm khoá ngay, không cần tải lại trang', async ({
+test('E-30-30 + mig 822: tự lưu nội dung không chốt buổi; «Tiếp: Nhận xét» chốt Hoàn thành thì phần chấm khoá', async ({
   page,
 }) => {
   // Buổi Đã chốt: hai em có mặt (hai cột điểm danh khớp), một em vắng, đã mở nhận xét, chưa có nội dung. Chỉ còn nội dung.
@@ -307,7 +312,14 @@ test('E-30-30: lưu nội dung làm buổi Hoàn thành thì phần chấm khoá
   await page.getByLabel('Dòng nội dung 1').fill('Dữ liệu giả: ôn phân số');
   // Tự lưu khi rời ô.
   await page.getByLabel('Dòng nội dung 1').blur();
-  // KHÔNG tải lại trang: máy chủ chuyển Done ngay trong lần lưu, màn phải khoá liền.
+  // Mig 822: tự lưu không chốt buổi, phần chấm vẫn mở.
+  await expect(page.getByText(/^Đã lưu \d{2}:\d{2}$/)).toBeVisible();
+  await expect(page.getByText('Buổi đã Hoàn thành.', { exact: true })).toHaveCount(0);
+  await expect(grade.first()).toBeVisible();
+  // Bấm «Tiếp: Nhận xét» thì chốt buổi; quay lại màn Buổi dạy thấy khoá ngay.
+  await page.getByRole('button', { name: /^Tiếp: Nhận xét/ }).click();
+  await expect(page).toHaveURL(new RegExp(`/gv/buoi/${session}/cham-nhan-xet`));
+  await page.goto(`/gv/buoi/${session}`);
   await expect(page.getByText('Buổi đã Hoàn thành.', { exact: true })).toBeVisible();
   await expect(grade).toHaveCount(0);
   await expect(page.getByRole('button', { name: 'Chấm theo cột' })).toHaveCount(0);

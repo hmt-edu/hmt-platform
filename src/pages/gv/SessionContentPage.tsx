@@ -5,7 +5,7 @@ import { Button, ButtonLink } from '../../ui/Button';
 import { UnsavedGuard } from '../../ui/Dialogs';
 import { INPUT_CLASS, TextAreaField } from '../../ui/Field';
 import { Alert, Spinner, StateView } from '../../ui/Feedback';
-import { errorOf, FORBIDDEN_CODE } from '../../lib/db';
+import { errorOf, FORBIDDEN_CODE, HmtError } from '../../lib/db';
 import { formatDate } from '../../lib/format';
 import { EXAM_FORM, type SessionOverview } from './sessionContent';
 import { useBtvnLmsState, useSessionAssignmentId, useSessionOverview } from './useSessionContent';
@@ -14,7 +14,7 @@ import { useContentDraft } from './useContentDraft';
 import { ContentConflictDialog } from './ContentConflictDialog';
 import { SessionStepBar } from './SessionStepBar';
 import { AutoSaveStatusView } from './AutoSaveStatusView';
-import { TEXT_SAVE_DELAY_MS, useAutoSave } from './useAutoSave';
+import { SHOWN_ON_SCREEN_CODE, TEXT_SAVE_DELAY_MS, useAutoSave } from './useAutoSave';
 
 /**
  * GV-06 · Nội dung buổi và BTVN. Tự lưu (Chat 09/12 00:45): lưu khi rời ô hoặc ngừng gõ; bỏ nút Lưu. Cần ít nhất một dòng nội dung; BTVN để trống nghĩa là buổi này
@@ -73,7 +73,8 @@ function ContentForm({ overview, reload }: { overview: SessionOverview; reload: 
     enabled: editable,
     signature,
     run: async () => {
-      if (!(await content.submit(undefined, true))) throw new Error('xem báo lỗi trên màn.');
+      if (!(await content.submit(undefined, true)))
+        throw new HmtError(SHOWN_ON_SCREEN_CODE, 'xem báo lỗi trên màn.');
     },
   });
   const { schedule } = auto;
@@ -104,7 +105,7 @@ function ContentForm({ overview, reload }: { overview: SessionOverview; reload: 
       onBlurCapture={() => void auto.flush()}
     >
       <UnsavedGuard
-        when={dirty && auto.status.state !== 'saving'}
+        when={dirty && !auto.onlySaving}
         title="Rời trang khi còn phần chưa lưu?"
         description="Có thay đổi chưa lưu được. Rời trang thì các thay đổi này sẽ mất."
       />

@@ -4,11 +4,11 @@
 import { useQuery } from '@tanstack/react-query';
 import { useEffect, useRef, type KeyboardEvent } from 'react';
 import { useParams } from 'react-router';
-import { errorOf, rpc, useDb } from '../../lib/db';
+import { errorOf, HmtError, rpc, useDb } from '../../lib/db';
 import { AttendanceDialogs } from './AttendanceDialogs';
 import { useAttendanceDraft } from './useAttendanceDraft';
 import { AutoSaveStatusView } from './AutoSaveStatusView';
-import { useAutoSave } from './useAutoSave';
+import { SHOWN_ON_SCREEN_CODE, useAutoSave } from './useAutoSave';
 import { Button, ButtonLink } from '../../ui/Button';
 import { Tag } from '../../ui/Data';
 import { UnsavedGuard } from '../../ui/Dialogs';
@@ -44,7 +44,8 @@ export function TeacherAttendancePage() {
     enabled: Boolean(query.data?.listed) && query.data?.session.status_code !== 'DONE',
     signature,
     run: async () => {
-      if (!(await attendance.save(true))) throw new Error('xem báo lỗi trên màn.');
+      if (!(await attendance.save(true)))
+        throw new HmtError(SHOWN_ON_SCREEN_CODE, 'xem báo lỗi trên màn.');
     },
   });
   const { schedule } = auto;
@@ -141,7 +142,7 @@ export function TeacherAttendancePage() {
     <Shell title="Điểm danh" subtitle={subtitle}>
       <SessionStepBar current={1} done={allMarked && !dirty ? [1] : []} />
       <UnsavedGuard
-        when={dirty && auto.status.state !== 'saving'}
+        when={dirty && !auto.onlySaving}
         title="Rời trang khi còn phần chưa lưu?"
         description="Có thay đổi chưa lưu được. Rời trang thì các thay đổi này sẽ mất."
       />

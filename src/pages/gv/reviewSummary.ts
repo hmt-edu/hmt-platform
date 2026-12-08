@@ -1,4 +1,4 @@
-// Ô «Nhận xét» của bảng học sinh ở màn Buổi dạy (khung GV2-01): tiến độ từng em và chữ trên nút mở ngăn kéo.
+// Ô «Nhận xét» của bảng học sinh ở màn Buổi dạy (khung GV2-01): tiến độ từng em và chữ trên nút mở màn Chấm nhận xét.
 import {
   EMPTY_DRAFT,
   isPresent,
@@ -11,7 +11,7 @@ export type ReviewSummary = {
   text: string;
   note: string | null;
   tone: 'done' | 'partial' | 'none';
-  /** null: không mở ngăn kéo (em vắng hoặc chưa điểm danh). */
+  /** null: không mở màn chấm (em vắng hoặc chưa điểm danh). */
   action: 'Nhận xét' | 'Sửa' | 'Xem' | null;
 };
 

@@ -73,7 +73,7 @@ export function SessionStudentTable({
   onChoose: (student: AttendanceStudent, code: string | null) => void;
   /** Để nút «Nhảy tới» của dải Còn thiếu đưa tiêu điểm vào dòng của em. */
   rowRef?: (studentId: string, element: HTMLElement | null) => void;
-  /** Cột «Nhận xét» và nút mở ngăn kéo; buổi chưa có phiếu nhận xét thì không truyền. */
+  /** Cột «Nhận xét» và nút mở màn Chấm nhận xét đúng em; buổi chưa có phiếu nhận xét thì không truyền. */
   review?: {
     summaryOf: (studentId: string) => ReviewSummary | null;
     onOpen: (studentId: string) => void;

@@ -1,5 +1,5 @@
 import { useState, type ReactNode } from 'react';
-import { Navigate, useParams } from 'react-router';
+import { Navigate, useParams, useSearchParams } from 'react-router';
 import { Button, ButtonLink } from '../../ui/Button';
 import { StickyActionBar } from '../../ui/StickyActionBar';
 import { UnsavedGuard } from '../../ui/Dialogs';
@@ -125,7 +125,14 @@ function ReviewForm({ sheet, readOnly }: { sheet: ReviewSheet; readOnly: boolean
   const saveHomework = useSaveGrading(sessionId);
   const [draft, setDraft] = useState<ReviewDraft>(EMPTY_DRAFT);
   const [hwDrafts, setHwDrafts] = useState<Record<string, HomeworkDraft>>({});
-  const [selected, setSelected] = useState(0);
+  // Nút «Nhận xét» ở bảng học sinh màn Buổi dạy mở đúng em (?em=mã học sinh; anh chốt 08/12 23:45, bỏ ngăn kéo).
+  const [params] = useSearchParams();
+  const [selected, setSelected] = useState(() =>
+    Math.max(
+      0,
+      sheet.students.findIndex((s) => s.student_id === params.get('em')),
+    ),
+  );
   const editable =
     !readOnly && isReviewEditable(sheet.session.status_code, sheet.session.review_form);
   const hwSheet = homework.data ?? null;
@@ -185,7 +192,7 @@ function ReviewForm({ sheet, readOnly }: { sheet: ReviewSheet; readOnly: boolean
     <div className="flex w-full flex-col gap-3 p-4">
       {/* Đang lưu thì không hỏi (lần lưu sắp xong); còn phần chưa lưu được (đang chờ hẹn, lỗi mạng) thì hỏi lại. */}
       <UnsavedGuard
-        when={dirty && auto.status.state !== 'saving'}
+        when={dirty && !auto.onlySaving}
         title="Rời trang khi còn phần chưa lưu?"
         description="Có thay đổi chưa lưu được. Rời trang thì các thay đổi này sẽ mất."
       />

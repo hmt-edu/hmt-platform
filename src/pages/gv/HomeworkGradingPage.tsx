@@ -153,7 +153,7 @@ function GradingForm({
   return (
     <div className="flex w-full max-w-3xl flex-col gap-4 p-4">
       <UnsavedGuard
-        when={dirty && auto.status.state !== 'saving'}
+        when={dirty && !auto.onlySaving}
         title="Rời trang khi còn phần chưa lưu?"
         description="Có em chọn dở hoặc chưa lưu được. Rời trang thì các thay đổi này sẽ mất."
       />

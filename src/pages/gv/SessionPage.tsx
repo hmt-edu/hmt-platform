@@ -5,9 +5,9 @@
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useEffect, useRef, useState } from 'react';
 import { useNavigate, useParams } from 'react-router';
-import { useBoolSetting, errorOf, FORBIDDEN_CODE, useDb } from '../../lib/db';
+import { useBoolSetting, errorOf, FORBIDDEN_CODE, HmtError, useDb } from '../../lib/db';
 import { formatDate, formatNumber } from '../../lib/format';
-import { Button, ButtonLink } from '../../ui/Button';
+import { Button } from '../../ui/Button';
 import { Tag } from '../../ui/Data';
 import { UnsavedGuard } from '../../ui/Dialogs';
 import { Alert, Spinner, StateView } from '../../ui/Feedback';
@@ -16,7 +16,7 @@ import { useToast } from '../../ui/toastContext';
 import { AttendanceDialogs } from './AttendanceDialogs';
 import { ClassReportExport } from './ClassReportExport';
 import { sessionExportKey } from './classReport';
-import { countMarked, effectiveStatus } from './attendanceLogic';
+import { countMarked } from './attendanceLogic';
 import { CompleteDialog } from './CompleteDialog';
 import { ContentConflictDialog } from './ContentConflictDialog';
 import { MissingAlert } from './MissingAlert';
@@ -26,7 +26,6 @@ import { EMPTY_DRAFT, isReviewEditable, isStudentComplete } from './review';
 import { buildReviewCard } from './exportCard';
 import { ExportPanel } from './ExportPanel';
 import { useExportedStudents } from './useExported';
-import { ReviewDrawer } from './ReviewDrawer';
 import { reviewSummary } from './reviewSummary';
 import { cleanLines, EXAM_FORM, type SessionOverview } from './sessionContent';
 import { useReviewSheet } from './useReview';
@@ -43,7 +42,8 @@ import { needsOpsReport, type EditTarget } from './sessionTicket';
 import { contentGoesFirst, runSaves } from './sessionSave';
 import { useAttendanceDraft } from './useAttendanceDraft';
 import { AutoSaveStatusView } from './AutoSaveStatusView';
-import { TEXT_SAVE_DELAY_MS, useAutoSave } from './useAutoSave';
+import { SHOWN_ON_SCREEN_CODE, TEXT_SAVE_DELAY_MS, useAutoSave } from './useAutoSave';
+import { useCompleteSession } from './useCompleteSession';
 import { useContentDraft } from './useContentDraft';
 import { useSessionOverview } from './useSessionContent';
 
@@ -108,7 +108,7 @@ function Header({ overview }: { overview: SessionOverview }) {
         {` · ${dayChip(overview.session_date).weekday} ${formatDate(overview.session_date).slice(0, 5)}`}
       </h1>
       <p className="mt-1 flex flex-wrap items-center gap-2">
-        <Tag>{STATUS_TAG[overview.status_code] ?? 'Đã huỷ'}</Tag>
+        <Tag>{STATUS_TAG[overview.status_code] ?? 'Huỷ'}</Tag>
         {completion && (
           <Tag tone={completion.late ? 'danger' : 'success'}>
             {completion.late ? `Trễ hạn ${formatNumber(completion.late_hours)} giờ` : 'Đúng hạn'}
@@ -140,14 +140,14 @@ function SessionView({ overview, reload }: { overview: SessionOverview; reload: 
   const sheet = useQuery({ ...attendanceSheetQuery(supabase, id), refetchOnWindowFocus: false });
   const attendance = useAttendanceDraft(id, sheet.data);
   const content = useContentDraft(overview, reload);
+  const complete = useCompleteSession(id);
   const [completing, setCompleting] = useState(false);
   const [editTicket, setEditTicket] = useState<EditTarget | null>(null);
   const [reportingOps, setReportingOps] = useState(false);
-  const [reviewing, setReviewing] = useState<string | null>(null);
   const rows = useRef<Record<string, HTMLElement | null>>({});
 
   const phone = useMedia(BELOW_LAPTOP);
-  // Buổi Kiểm tra chấm bằng điểm ở màn riêng, không có ngăn kéo nhận xét.
+  // Buổi Kiểm tra chấm bằng điểm ở màn riêng, không có cột nhận xét 9 tiêu chí.
   const usesCriteria = overview.review_form !== EXAM_FORM;
   const reviewable =
     usesCriteria && (overview.status_code === 'DA_CHOT' || overview.status_code === 'DONE');
@@ -187,19 +187,6 @@ function SessionView({ overview, reload }: { overview: SessionOverview; reload: 
       sheet.data.students.length > 0 &&
       countMarked(sheet.data.students, attendance.draft) === sheet.data.students.length,
   });
-  const drawerStudent = sheet.data?.students.find((s) => s.student_id === reviewing);
-  const drawerAttendance =
-    sheet.data && drawerStudent
-      ? {
-          statuses: sheet.data.statuses,
-          value: effectiveStatus(drawerStudent, attendance.draft),
-          changed: attendance.dirty,
-          disabled: done,
-          saving: attendance.saving,
-          onChoose: (code: string | null) => attendance.choose(drawerStudent, code),
-        }
-      : null;
-
   // Tự lưu. Nội dung đang bị chặn (chưa có dòng nào) thì chưa gửi phần nội dung, báo ngay dưới (không đổi luật «cần ít nhất một dòng»).
   const contentReady = content.dirty && content.blocker === null;
   const contentSig = contentReady
@@ -220,7 +207,7 @@ function SessionView({ overview, reload }: { overview: SessionOverview; reload: 
       );
       // Nội dung buổi, BTVN cũng in trong báo cáo lớp: lưu xong thì dữ liệu xuất trong bộ nhớ đệm coi như cũ (RS-30-42 (6)).
       await client.invalidateQueries({ queryKey: sessionExportKey(id) });
-      if (!ok) throw new Error('xem báo lỗi ngay phần đó trên màn.');
+      if (!ok) throw new HmtError(SHOWN_ON_SCREEN_CODE, 'xem báo lỗi ngay phần đó trên màn.');
     },
   });
   const { schedule } = auto;
@@ -232,7 +219,7 @@ function SessionView({ overview, reload }: { overview: SessionOverview; reload: 
     if (contentSig) schedule(TEXT_SAVE_DELAY_MS);
   }, [contentSig, schedule]);
 
-  /** Lưu nhận xét có thể làm buổi Done ngay, khi đó phần đang sửa trên trang bị từ chối: lưu trang trước rồi mới mở ngăn kéo. */
+  /** Bỏ ngăn kéo nhận xét (anh chốt 08/12 23:45): nút «Nhận xét» mở màn Chấm nhận xét đúng em. Lưu trang trước rồi mới sang. */
   async function openReview(studentId: string) {
     if (dirty && !(await auto.flush())) {
       toast({
@@ -241,7 +228,26 @@ function SessionView({ overview, reload }: { overview: SessionOverview; reload: 
       });
       return;
     }
-    setReviewing(studentId);
+    void navigate(`${stepPathOf(id, 'grading')}?em=${encodeURIComponent(studentId)}`);
+  }
+
+  /** «Tiếp: Nhận xét»: lưu trang, chốt buổi nếu đủ bước (tự lưu không chốt, mig 822), rồi sang bước chấm. */
+  async function goNext() {
+    if (dirty && !(await auto.flush())) {
+      toast({
+        tone: 'warning',
+        title: 'Còn thay đổi trên trang chưa lưu được. Thử lại rồi mới sang bước tiếp.',
+      });
+      return;
+    }
+    if (overview.status_code === 'DA_CHOT') {
+      try {
+        await complete.mutateAsync();
+      } catch (error) {
+        toast({ tone: 'warning', title: errorOf(error).message });
+      }
+    }
+    void navigate(stepPathOf(id, 'grading'));
   }
 
   /** Hai em trùng họ tên thì nhảy tới em đứng trước. */
@@ -359,13 +365,14 @@ function SessionView({ overview, reload }: { overview: SessionOverview; reload: 
       >
         <p className="min-w-0 grow text-body max-lg:basis-full max-lg:text-[14px]">{next.text}</p>
         {next.button.enabled ? (
-          <ButtonLink
-            to={stepPathOf(id, 'grading')}
+          <Button
             variant={mainAction === 'next' ? 'primary' : 'secondary'}
             className="max-lg:min-h-11 max-lg:grow"
+            disabled={complete.isPending}
+            onClick={() => void goNext()}
           >
             {next.button.label}
-          </ButtonLink>
+          </Button>
         ) : (
           // Chưa đủ nội dung buổi và điểm danh: nút xám, không bấm được (anh Trường 08/12 23:21).
           <Button disabled className="max-lg:min-h-11 max-lg:grow">
@@ -380,7 +387,7 @@ function SessionView({ overview, reload }: { overview: SessionOverview; reload: 
     <div className="flex w-full flex-col gap-4 p-4">
       {/* Đang lưu thì không hỏi; còn phần chưa lưu được (đang chờ, lỗi, nội dung bị chặn) thì hỏi lại. */}
       <UnsavedGuard
-        when={dirty && auto.status.state !== 'saving'}
+        when={dirty && !auto.onlySaving}
         title="Rời trang khi còn phần chưa lưu?"
         description="Có thay đổi chưa lưu được. Rời trang thì các thay đổi này sẽ mất."
       />
@@ -472,16 +479,6 @@ function SessionView({ overview, reload }: { overview: SessionOverview; reload: 
       )}
       {reportingOps && (
         <OpsReportDialog overview={overview} onClose={() => setReportingOps(false)} />
-      )}
-      {review && reviewing && (
-        <ReviewDrawer
-          sheet={review}
-          studentId={reviewing}
-          onSelect={setReviewing}
-          onClose={() => setReviewing(null)}
-          classId={overview.class_id ?? null}
-          attendance={drawerAttendance}
-        />
       )}
     </div>
   );
