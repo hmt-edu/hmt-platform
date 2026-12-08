@@ -48,6 +48,31 @@ Anh chốt 08/12 (câu 2), Chat chốt cách làm 17:20. Kiểm thử: `817_nap_
 - Cổng Giáo viên: `teacher_class_progress` và `teacher_my_classes` cộng `legacy_sessions_done` vào số buổi đã học.
 - Chưa đổi: `preview_class_end_date` (màn tạo lớp, không dùng cho lớp nạp vì lớp nạp đã duyệt, không sửa tổng số buổi được).
 
+## Nạp cả bộ: lần nạp và đối soát tab DOI_SOAT (Code C, 08/12/2026, migration 816; KHO 3.6a, 3.6b)
+Phần DB. Màn «Nạp cả bộ» (3.6c) chờ khung Design; luồng nạp từng loại không đổi. Kiểm thử: `816_nap_ca_bo_lan_nap_doi_soat.test.sql`.
+- **Thứ tự tab cố định** (`app.import_run_order`): Người dùng → Lớp → Phụ huynh → Học sinh → Ghi danh → Số dư → Cơ hội → Phiếu test. Buổi học, Điểm danh chỉ đối chiếu, không nạp trong cả bộ.
+- **Lần nạp** `app.import_run`: tên file, số dòng mỗi tab (`totals`), tiến độ mỗi tab (`progress`: đã xong, Hợp lệ, Trùng, Lỗi, Hoãn), kết quả đối soát. Chỉ Admin xem (RLS `ADMIN·XEM`). `import_log.run_id` gắn từng lô vào lần nạp.
+- `app.import_run_open(tên file, số dòng mỗi tab)`: mở lần nạp. Cùng người nạp, cùng file, cùng số dòng mà còn lần Đang chạy thì trả lần đó (**tiếp tục lần dở**).
+- `app.import_run_batch(lần nạp, loại, vị trí dòng đầu, các dòng)`: nạp thật một lô; trình duyệt cắt lô theo `import_max_rows`, mỗi lô một giao dịch. Luật: tab trước phải xong (`HMT_NAP_SAI_THU_TU`); lô bắt đầu đúng ở dòng đã xong và không vượt số dòng (`HMT_NAP_LO_SAI`); lần đã xong không nạp thêm (`HMT_NAP_LAN_NAP_DONG`).
+- Người dùng vẫn nạp qua Edge `import-users`; xong mỗi lô gọi `app.import_run_mark` để ghi tiến độ tab Người dùng.
+- `app.import_run_finish`: đóng khi mọi tab đã nạp hết (`HMT_NAP_CHUA_XONG`), trả báo cáo chung. `app.import_run_report`: báo cáo chung theo thứ tự tab. `app.import_run_problems`: danh sách dòng Lỗi, Hoãn của lần nạp, phân trang ở máy chủ, để tải danh sách sai. `app.import_runs_open`: các lần nạp dở.
+- **Tab DOI_SOAT** (khuôn do hệ thống định nghĩa; script gom 3.7 sinh theo đúng khuôn này; file mẫu `docs/van-hanh/mau/HMT5_FILE_MAU_NAP_DU_LIEU_GIA.xlsx` đã có tab, số giả): mỗi dòng một chỉ số của một cơ sở, cột `co_so` (mã cơ sở, ví dụ CS5), `chi_so`, `gia_tri` (số, dấu chấm hoặc phẩy thập phân), `don_vi`.
+
+| chi_so | don_vi | Số hệ thống so với |
+|---|---|---|
+| so_phu_huynh | ban_ghi | phụ huynh có mã cũ (tab 01) |
+| so_hoc_sinh | ban_ghi | học sinh có mã cũ |
+| so_lop | ban_ghi | lớp có mã cũ |
+| so_ghi_danh_dang_hoc | ban_ghi | ghi danh có mã cũ đang ở Đang học |
+| tong_gio_con_lai | gio | tổng sổ giờ của ghi danh có mã cũ (khớp nếu lệch ≤ 0,01 giờ) |
+| tong_cong_no_dong | dong | tổng công nợ đầu kỳ (số dương) |
+| tong_thu_thua_dong | dong | tổng tiền thu thừa đầu kỳ |
+| so_co_hoi | ban_ghi | cơ hội có mã cũ |
+| so_co_hoi_L1 … so_co_hoi_L8 | ban_ghi | cơ hội có mã cũ theo giai đoạn |
+| so_phieu_test | ban_ghi | phiếu test có mã cũ |
+
+- `app.import_reconcile(các dòng DOI_SOAT, lần nạp)`: mỗi dòng ra KHOP, LECH (kèm chênh = hệ thống trừ file) hoặc SAI (cơ sở không có, chỉ số không có, đơn vị sai, giá trị không phải số); có lần nạp thì lưu kết quả vào lần nạp. Số hệ thống lấy từ `import_reconciliation_report` (mig 153, 218) và đếm phiếu test có mã cũ. DOI_SOAT_GIO (theo từng em) để sau.
+
 ## Hàm
 | Hàm | Việc | Quyền |
 |---|---|---|
