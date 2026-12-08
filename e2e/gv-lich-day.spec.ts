@@ -152,10 +152,13 @@ test('GV-03: đổi tuần: tuần sau không có buổi hôm nay, về tuần n
   await expect(page).toHaveURL(/\/gv$/);
   await page.goto('/gv/lich');
   await expect(page.locator(link(seed.chot))).toBeVisible();
+  // Anh Trường 08/12 15:35: điện thoại cũng bỏ ‹ › và «Hôm nay»; chọn tuần bằng ô «Ngày học».
   if (isPhone(page)) {
-    await page.getByRole('button', { name: 'Tuần sau' }).click();
+    await expect(page.getByRole('button', { name: 'Hôm nay', exact: true })).toHaveCount(0);
+    const week = page.getByRole('combobox', { name: 'Khoảng thời gian' });
+    await pickOption(page, week, /^Tuần sau$/);
     await expect(page.locator(link(seed.chot))).toHaveCount(0);
-    await page.getByRole('button', { name: 'Hôm nay', exact: true }).click();
+    await pickOption(page, week, /^Tuần này$/);
     await expect(page.locator(link(seed.chot))).toBeVisible();
     return;
   }

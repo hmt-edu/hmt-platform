@@ -15,11 +15,15 @@ import { datePresetDateKeys } from '../../lib/dateRange';
 import { Button, ButtonLink } from '../../ui/Button';
 import { cn } from '../../ui/cn';
 import { Tag } from '../../ui/Data';
+import { Select } from '../../ui/Overlays';
 import { Icon } from '../../ui/icons';
 import { Alert, Spinner, StateView } from '../../ui/Feedback';
 import { NARROW_TABLE, useMedia } from '../../ui/useMedia';
 import {
   DAYS_IN_WEEK,
+  PHONE_WEEK_PRESETS,
+  phoneWeekMonday,
+  phoneWeekPreset,
   shortClassCode,
   statusFill,
   debtText,
@@ -80,10 +84,11 @@ export function TeacherSchedulePage() {
     return url.has('kieu') || url.has('goc') || url.has(CLASS_FILTER) ? null : readRemembered();
   });
   const sameDay = remembered?.savedOn === todayKey;
-  // Điện thoại: tuần đang xem (‹ › Hôm nay như khung GV2-03_dt).
-  const [monday, setMonday] = useState(() =>
-    remembered && sameDay ? remembered.monday : mondayOf(todayKey),
-  );
+  // Điện thoại: tuần đang xem, chọn bằng ô «Ngày học» (Tuần này, Tuần sau, Tuần trước; anh Trường 08/12 15:35 bỏ ‹ › và «Hôm nay»).
+  const [monday, setMonday] = useState(() => {
+    const kept = remembered && sameDay ? remembered.monday : null;
+    return kept && phoneWeekPreset(kept, todayKey) ? kept : mondayOf(todayKey);
+  });
   const [picked, setPicked] = useState<string | null>(null);
   // Trang chủ «Việc cần làm» mở thẳng kiểu Danh sách đã lọc: ?kieu=ds&goc=… (chỉ đọc lúc mở màn).
   const [params, setParams] = useSearchParams();
@@ -182,29 +187,6 @@ export function TeacherSchedulePage() {
     setMonday(key);
     setPicked(null);
   };
-  const previousWeek = (
-    <Button
-      variant="secondary"
-      aria-label="Tuần trước"
-      onClick={() => go(addDays(monday, -DAYS_IN_WEEK))}
-    >
-      <Icon name="chevronLeft" size={16} />
-    </Button>
-  );
-  const nextWeek = (
-    <Button
-      variant="secondary"
-      aria-label="Tuần sau"
-      onClick={() => go(addDays(monday, DAYS_IN_WEEK))}
-    >
-      <Icon name="chevronRight" size={16} />
-    </Button>
-  );
-  const todayButton = (
-    <Button variant="secondary" onClick={() => go(mondayOf(todayKey))}>
-      Hôm nay
-    </Button>
-  );
   const desktopTitle = (
     <div className="flex flex-wrap items-center gap-2">
       {/* H1 của trang giữ cho trình đọc màn hình; chữ «Lịch dạy» đã có trên thanh đường dẫn (anh Trường 04/12). */}
@@ -244,18 +226,22 @@ export function TeacherSchedulePage() {
             </Button>
           ))}
         </div>
-        {/* Khung GV2-03_dt_lich_tuan: một hàng «Hôm nay», khoảng ngày ở giữa, hai mũi tên. */}
-        <div className="flex w-full items-center gap-2 *:min-h-target">
-          {todayButton}
-          <p
-            className="flex flex-1 items-center justify-center text-center font-semibold tabular"
-            aria-live="polite"
-          >
-            {weekLabel(monday)}/{weekEnd.slice(0, 4)}
-          </p>
-          {previousWeek}
-          {nextWeek}
-        </div>
+        {/* Thời gian chọn bằng ô «Ngày học» như máy tính (anh Trường 08/12 15:35); điện thoại xem theo tuần nên chỉ có mốc tuần. */}
+        {view !== 'ds' && (
+          <div className="flex w-full items-center gap-2 *:min-h-target">
+            <Select
+              label="Khoảng thời gian"
+              icon="calendar"
+              className="flex-1"
+              value={phoneWeekPreset(monday, todayKey) ?? 'week'}
+              onChange={(preset) => go(phoneWeekMonday(preset, todayKey))}
+              options={PHONE_WEEK_PRESETS.map((p) => ({ value: p.key, label: p.label }))}
+            />
+            <p className="text-body font-semibold tabular" aria-live="polite">
+              {weekLabel(monday)}/{weekEnd.slice(0, 4)}
+            </p>
+          </div>
+        )}
       </div>
     </div>
   );
@@ -664,11 +650,7 @@ function PhoneWeek({
           <DayStrip days={days} byDay={byDay} selected={selected} onPick={onPick} />
           <section aria-label={formatDayHeading(selected)} className="flex flex-col gap-2">
             <h2 className="text-body font-semibold text-fg-label">{dayHeading(selected)}</h2>
-            <SessionList
-              sessions={byDay[selected] ?? []}
-              emptyText="Ngày này không có buổi dạy."
-              withStatus
-            />
+            <SessionList sessions={byDay[selected] ?? []} emptyText="Ngày này không có buổi dạy." />
           </section>
           <DebtBanner />
         </>

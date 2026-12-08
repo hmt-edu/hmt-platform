@@ -158,6 +158,27 @@ export function blockTitle(s: MySession): string {
   return cardTitle({ ...s, class_code: '' });
 }
 
+/** Ô «Ngày học» của Lịch dạy trên điện thoại (anh Trường 08/12 15:35, thay ‹ › và «Hôm nay»): điện thoại xem theo tuần nên chỉ có mốc tuần. */
+export const PHONE_WEEK_PRESETS = [
+  { key: 'week', label: 'Tuần này', weeks: 0 },
+  { key: 'next-week', label: 'Tuần sau', weeks: 1 },
+  { key: 'last-week', label: 'Tuần trước', weeks: -1 },
+] as const;
+
+/** Mốc của tuần bắt đầu `monday`; null nếu tuần đó không thuộc ba mốc. */
+export function phoneWeekPreset(monday: string, todayKey: string): string | null {
+  const current = mondayOf(todayKey);
+  return (
+    PHONE_WEEK_PRESETS.find((p) => addDays(current, p.weeks * DAYS_IN_WEEK) === monday)?.key ?? null
+  );
+}
+
+/** Thứ Hai của tuần theo mốc; mốc lạ thì tuần này. */
+export function phoneWeekMonday(preset: string, todayKey: string): string {
+  const weeks = PHONE_WEEK_PRESETS.find((p) => p.key === preset)?.weeks ?? 0;
+  return addDays(mondayOf(todayKey), weeks * DAYS_IN_WEEK);
+}
+
 /**
  * Mã lớp rút gọn trên ô lịch (anh Trường 08/12): bỏ cơ sở và năm học ở đầu mã (spec 02: `CS-Năm-Môn-…`),
  * ví dụ `CS5-2627-TOAN-K08-CB-A-001` → `TOAN-K08-CB-A-001`. Mã không theo chuẩn thì giữ nguyên.
@@ -178,8 +199,17 @@ export function cardLines(s: MySession): [string, string, string, string] {
     shortClassCode(s.class_code),
     [time, no].filter(Boolean).join(' · '),
     [s.branch_name?.trim() || null, place].filter(Boolean).join(' · '),
-    s.status_name ?? statusTag(s.status_code)?.text ?? '',
+    statusText(s),
   ];
+}
+
+/**
+ * Tên trạng thái trên ô, thẻ: chỉ phần trạng thái, bỏ sub-stage («Huỷ · Được tạo lại» → «Huỷ»; Chat chốt 08/12 16:08,
+ * sub-stage hiện ở màn Buổi dạy). Tên lấy từ danh mục máy chủ (`status_name`, migration 807).
+ */
+export function statusText(s: Pick<MySession, 'status_code' | 'status_name'>): string {
+  const name = s.status_name ?? statusTag(s.status_code)?.text ?? '';
+  return name.split(' · ')[0] ?? name;
 }
 
 /**

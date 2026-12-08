@@ -5,13 +5,11 @@ import { useState } from 'react';
 import { Link } from 'react-router';
 import { Button } from '../../ui/Button';
 import { cn } from '../../ui/cn';
-import { Tag } from '../../ui/Data';
 import { Alert } from '../../ui/Feedback';
 import { ProgressChips, type RowFilter } from './ScheduleList';
 import { withClassNames } from './classesLogic';
-import { EDGE } from './scheduleEdge';
 import { CANCELLED_COLUMN, columnWidths, isCancelled, kanbanColumns } from './scheduleListLogic';
-import { cardEdge, cardTitle, dayChip, labelIcon, timeAndRoom } from './scheduleLogic';
+import { cardTitle, dayChip, statusFill, statusText, timeAndRoom } from './scheduleLogic';
 import type { MySession, MySessionsResult } from './todayLogic';
 import { useMyClassList } from './useClassNames';
 
@@ -112,24 +110,16 @@ function Card({ session: s }: { session: MySession }) {
       to={`/gv/buoi/${s.session_id}`}
       draggable={false}
       className={cn(
-        'flex flex-col gap-1 rounded-control border border-l-4 border-border bg-surface p-3 hover:bg-surface-subtle',
-        EDGE[cardEdge(s)],
+        // Chat 08/12 16:08: nhãn là trường của buổi, không phải tag; thẻ nền theo trạng thái như ô lịch.
+        'flex flex-col gap-1 rounded-control border border-border p-3 hover:underline',
+        statusFill(s.status_code),
       )}
     >
       <span className="text-caption tabular text-fg-muted">
         {day.weekday} {day.day}/{s.session_date.slice(5, 7)} · {timeAndRoom(s)}
       </span>
       <span className="font-semibold break-words">{cardTitle(s)}</span>
-      {isCancelled(s.status_code) && <Tag>{s.status_name ?? 'Huỷ'}</Tag>}
-      {(s.labels?.length ?? 0) > 0 && (
-        <span className="flex flex-wrap gap-1">
-          {s.labels?.map((l) => (
-            <Tag key={l.code} tone={l.tone} icon={labelIcon(l)}>
-              {l.text}
-            </Tag>
-          ))}
-        </span>
-      )}
+      <span>{statusText(s)}</span>
       {!isCancelled(s.status_code) && <ProgressChips session={s} />}
     </Link>
   );

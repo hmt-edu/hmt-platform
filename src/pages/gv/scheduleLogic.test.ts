@@ -6,6 +6,9 @@ import {
   cardLines,
   shortClassCode,
   statusFill,
+  statusText,
+  phoneWeekMonday,
+  phoneWeekPreset,
   cardTitle,
   debtText,
   gridHours,
@@ -294,5 +297,22 @@ describe('Ô buổi trên Lịch dạy GV: bốn dòng và màu nền theo trạ
     expect(statusFill('DONE')).toBe('bg-brand-500 text-neutral-900');
     expect(statusFill('HUY_CO_PHI')).toContain('bg-neutral-200');
     expect(statusFill('HUY_KHONG_PHI')).not.toContain('line-through');
+  });
+});
+
+describe('Chat 08/12 16:08: trạng thái trên ô chỉ ghi «Huỷ»; điện thoại chọn tuần bằng ô «Ngày học»', () => {
+  it('bỏ sub-stage của Huỷ; tên khác giữ nguyên', () => {
+    expect(statusText({ status_code: 'HUY_KHONG_PHI', status_name: 'Huỷ · Được tạo lại' })).toBe(
+      'Huỷ',
+    );
+    expect(statusText({ status_code: 'DA_CHOT', status_name: 'Chốt lịch' })).toBe('Chốt lịch');
+  });
+  it('mốc tuần của điện thoại: Tuần này, Tuần sau, Tuần trước; tuần khác thì không có mốc', () => {
+    const today = '2026-12-09'; // Thứ Tư
+    expect(phoneWeekMonday('week', today)).toBe('2026-12-07');
+    expect(phoneWeekMonday('next-week', today)).toBe('2026-12-14');
+    expect(phoneWeekMonday('last-week', today)).toBe('2026-11-30');
+    expect(phoneWeekPreset('2026-12-14', today)).toBe('next-week');
+    expect(phoneWeekPreset('2026-12-21', today)).toBeNull();
   });
 });

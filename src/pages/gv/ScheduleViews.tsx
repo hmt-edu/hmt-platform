@@ -2,23 +2,19 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { Link } from 'react-router';
 import { cn } from '../../ui/cn';
-import { Tag } from '../../ui/Data';
 import { Icon } from '../../ui/icons';
 import {
-  cardEdge,
   cardLines,
   cardTitle,
   dayChip,
   gridHours,
-  labelIcon,
   minutesOf,
   nowMark,
   overlapClusters,
   statusFill,
-  statusTag,
+  statusText,
   timeAndRoom,
 } from './scheduleLogic';
-import { EDGE } from './scheduleEdge';
 import { formatDayHeading, type MySession } from './todayLogic';
 
 // Khung GV2-03_lich_tuan vẽ 44px một giờ; bảy cột thật hẹp hơn, chữ phải xuống dòng nên ô cao hơn để không cắt.
@@ -47,17 +43,18 @@ const HOUR_LINES = {
   backgroundImage: `repeating-linear-gradient(to bottom, var(--divider) 0 1px, transparent 1px ${HOUR_PX}px)`,
 };
 
-/** Danh sách thẻ buổi. `withStatus`: kèm nhãn Nháp / Đã chốt / Done (kiểu xem Ngày). Chỗ khác, buổi Nháp có viền đứt (xem chú giải). */
+/**
+ * Danh sách thẻ buổi (điện thoại). Chat 08/12 16:08: không tag nhãn (nhãn là trường của buổi, xem ở màn Buổi dạy);
+ * nền theo trạng thái như ô lưới giờ, dòng cuối ghi trạng thái.
+ */
 export function SessionList({
   sessions,
   emptyText,
-  withStatus = false,
   metaOf = timeAndRoom,
   extra,
 }: {
   sessions: MySession[];
   emptyText: string;
-  withStatus?: boolean;
   /** Dòng đầu thẻ; mặc định giờ và phòng. */
   metaOf?: (s: MySession) => string;
   /** Phần thêm ở cuối thẻ (kiểu «Danh sách»: dãy tiến độ). */
@@ -72,46 +69,26 @@ export function SessionList({
     );
   return (
     <ul className="flex flex-col gap-2">
-      {sessions.map((s) => {
-        const status = withStatus ? statusTag(s.status_code) : null;
-        const labels = s.labels ?? [];
-        return (
-          <li key={s.session_id}>
-            <Link
-              to={`/gv/buoi/${s.session_id}`}
-              className={cn(
-                'flex min-h-11 items-start gap-2 rounded-control border border-l-4 border-border bg-surface p-3 hover:bg-surface-subtle',
-                EDGE[cardEdge(s)],
-              )}
-            >
-              <span className="flex min-w-0 flex-1 flex-col gap-1">
-                <span className="text-body tabular text-fg-muted">{metaOf(s)}</span>
-                <span className="font-semibold break-words">{cardTitle(s)}</span>
-                {!status && s.status_code === 'NHAP' && <span className="sr-only">Nháp</span>}
-                {s.my_role === 'TRO_GIANG' && (
-                  <span className="text-body text-fg-muted">Trợ giảng</span>
-                )}
-                {(status || labels.length > 0) && (
-                  <span className="flex flex-wrap gap-1">
-                    {status && (
-                      <Tag tone={status.tone} icon={status.icon}>
-                        {status.text}
-                      </Tag>
-                    )}
-                    {labels.map((l) => (
-                      <Tag key={l.code} tone={l.tone} icon={labelIcon(l)}>
-                        {l.text}
-                      </Tag>
-                    ))}
-                  </span>
-                )}
-                {extra?.(s)}
-              </span>
-              <Icon name="chevronRight" size={16} />
-            </Link>
-          </li>
-        );
-      })}
+      {sessions.map((s) => (
+        <li key={s.session_id}>
+          <Link
+            to={`/gv/buoi/${s.session_id}`}
+            className={cn(
+              'flex min-h-11 items-start gap-2 rounded-control border border-border p-3 hover:underline',
+              statusFill(s.status_code),
+            )}
+          >
+            <span className="flex min-w-0 flex-1 flex-col gap-1">
+              <span className="text-body tabular">{metaOf(s)}</span>
+              <span className="font-semibold break-words">{cardTitle(s)}</span>
+              {s.my_role === 'TRO_GIANG' && <span className="text-body">Trợ giảng</span>}
+              <span className="text-body">{statusText(s)}</span>
+              {extra?.(s)}
+            </span>
+            <Icon name="chevronRight" size={16} />
+          </Link>
+        </li>
+      ))}
     </ul>
   );
 }
