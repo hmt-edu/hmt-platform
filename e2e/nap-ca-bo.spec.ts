@@ -48,7 +48,9 @@ const file = () =>
           'gio_du_kien',
           'gio_da_hoc',
           'gio_con_lai',
+          'hoc_phi_con_du_dong',
         ],
+        // Cột bắt buộc từ #1220: một dòng 0, một dòng số dương (cả hai Hoãn vì học sinh không có trong file).
         [
           `HSKHONGCO${stamp}`,
           `LOPKHONGCO${stamp}`,
@@ -58,6 +60,18 @@ const file = () =>
           '50',
           '20',
           '30',
+          '0',
+        ],
+        [
+          `HSKHONGCO${stamp}B`,
+          `LOPKHONGCO${stamp}`,
+          'Đang học',
+          '2026-11-17',
+          '2.5',
+          '50',
+          '20',
+          '30',
+          '1500000',
         ],
       ],
     },
@@ -124,7 +138,7 @@ test('Nạp cả bộ: tab theo thứ tự nạp, xem trước theo tab, nạp t
   await expect(preview.getByRole('row', { name: /Phụ huynh/ })).toBeVisible({ timeout: 20_000 });
   await expect(dialog.getByRole('button', { name: 'Phụ huynh: 2 dòng hợp lệ' })).toBeVisible();
   await expect(dialog.getByRole('button', { name: 'Phụ huynh: 1 dòng lỗi' })).toBeVisible();
-  await expect(dialog.getByRole('button', { name: 'Ghi danh: 1 dòng hoãn' })).toBeVisible();
+  await expect(dialog.getByRole('button', { name: 'Ghi danh: 2 dòng hoãn' })).toBeVisible();
   await dialog.getByRole('button', { name: 'Phụ huynh: 1 dòng lỗi' }).click();
   await expect(dialog.getByRole('table', { name: 'Các dòng' }).getByRole('row')).toHaveCount(2);
   // Không in họ tên, SĐT, mã cũ.
@@ -143,11 +157,12 @@ test('Nạp cả bộ: tab theo thứ tự nạp, xem trước theo tab, nạp t
   await expect(rec.getByRole('row', { name: /Số học sinh/ })).toContainText('Dòng đối soát sai');
 
   const download = page.waitForEvent('download');
-  await dialog.getByRole('button', { name: 'Tải danh sách cần sửa (2)' }).click();
+  await dialog.getByRole('button', { name: 'Tải danh sách cần sửa (3)' }).click();
   const text = readFileSync(await (await download).path(), 'utf8');
   expect(text).toContain('tab,dong,ket_qua,ly_do');
   expect(text).toContain(`01_PHUHUYNH,5,Lỗi`);
   expect(text).toContain('04_GHIDANH,2,Hoãn');
+  expect(text).toContain('04_GHIDANH,3,Hoãn');
   await dialog.getByRole('button', { name: 'Xong' }).click();
   // Lần nạp đã đóng: không còn thẻ «lần nạp chưa xong» của file này.
   await expect(page.getByText(name)).toHaveCount(0);
