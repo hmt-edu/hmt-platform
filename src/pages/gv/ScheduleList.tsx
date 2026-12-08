@@ -15,28 +15,31 @@ import { SessionList } from './ScheduleViews';
 import { CHON_NHOM } from './chonNhom';
 import { scheduleListConfig, scheduleSearchText } from './scheduleListFilters';
 import {
+  ALL_TIME_PRESET,
   DEFAULT_FAVORITES,
+  SCHEDULE_DATE_PRESETS,
   STATUS_CHIPS,
   activeStatus,
   inStatusChip,
   deadlineCountdown,
   listOrder,
-  splitLabels,
   progressChips,
   ratioText,
   sessionNumbers,
   type ListScope,
   type ProgressChip,
 } from './scheduleListLogic';
-import { labelIcon, statusTag, timeAndRoom, typeLabel } from './scheduleLogic';
-import { classKindName, type MySession, type MySessionsResult } from './todayLogic';
+import { statusTag, timeAndRoom, typeLabel } from './scheduleLogic';
+import {
+  classKindName,
+  type MySession,
+  type MySessionsResult,
+  type SessionField,
+} from './todayLogic';
 import { useScopeSessions } from './useScopeSessions';
 
 /** Số thẻ hiện trước khi bấm «Xem thêm» (khung GV2-03_dt_danh_sach_trang_thai). */
 const PHONE_FIRST = 5; // allow-number: số thẻ theo khung thiết kế
-
-/** Số nhãn hiện ở cột «Nhãn» (anh Trường 04/12). */
-const MAX_LABELS = 2; // allow-number: số nhãn theo chỉ thị
 
 /** Mọi buổi nằm dưới một nhóm, dù nhóm có bao nhiêu cấp con. */
 function leafRows(node: GroupNode<MySession>): MySession[] {
@@ -54,8 +57,26 @@ const DEADLINE_TONE: Record<string, string> = {
   CON_HAN: '',
 };
 
-/** Hạn hoàn tất dạng đếm; giờ thật nằm trong title để rê chuột xem. */
+const FIELD_TONE: Record<SessionField['tone'], string> = {
+  danger: 'font-semibold text-on-danger-subtle',
+  warning: 'font-semibold text-on-warning-subtle',
+  success: 'text-on-success-subtle',
+  info: '',
+  neutral: '',
+};
+
+/** Một trường của buổi (máy chủ tính, migration 809): chữ có màu theo mức, không dùng tag. */
+function FieldCell({ value }: { value: SessionField | null | undefined }) {
+  return value ? <span className={FIELD_TONE[value.tone]}>{value.text}</span> : '—';
+}
+
+/**
+ * Hạn hoàn tất: buổi chưa xong ghi dạng đếm (anh Trường 04/12), giờ thật nằm trong title để rê chuột xem;
+ * buổi đã đóng dấu ghi «Đúng hạn» / «Trễ hạn Xh» của máy chủ; buổi Huỷ, Done chưa có dấu: «—».
+ */
 function DeadlineCell({ session }: { session: MySession }) {
+  const f = session.fields?.deadline;
+  if (!f || f.code === 'DUNG_HAN' || f.code === 'TRE_HAN') return <FieldCell value={f} />;
   const d = deadlineCountdown(session.deadline_at, new Date());
   return (
     <span
@@ -65,35 +86,6 @@ function DeadlineCell({ session }: { session: MySession }) {
       })}
     >
       {d.text}
-    </span>
-  );
-}
-
-/** Tối đa 2 nhãn quan trọng nhất; còn lại gộp «+N khác», bấm để xem hết (không mở màn Buổi dạy). */
-function LabelsCell({ labels }: { labels: MySession['labels'] & object }) {
-  const [all, setAll] = useState(false);
-  if (labels.length === 0) return '—';
-  const { shown, rest } = splitLabels(labels, all ? labels.length : MAX_LABELS);
-  return (
-    <span className="flex flex-wrap gap-1">
-      {shown.map((l) => (
-        <Tag key={l.code} tone={l.tone} icon={labelIcon(l)}>
-          {l.text}
-        </Tag>
-      ))}
-      {rest.length > 0 && (
-        <button
-          type="button"
-          title={rest.map((l) => l.text).join(', ')}
-          onClick={(e) => {
-            e.stopPropagation();
-            setAll(true);
-          }}
-          className="focus-ring inline-flex h-[22px] items-center rounded-tag bg-surface-subtle px-2 text-caption font-medium hover:bg-hover"
-        >
-          +{rest.length} khác
-        </button>
-      )}
     </span>
   );
 }
@@ -169,15 +161,23 @@ const COLUMNS: ColumnDef<MySession>[] = [
           {t.text}
         </Tag>
       ) : (
-        '—'
+        (s.status_name ?? '—')
       );
     },
   },
+  // Migration 809 (anh Trường 08/12): các trường riêng của buổi thay cột «Nhãn».
+  { key: 'work', label: 'Tiến độ việc', render: (s) => <FieldCell value={s.fields?.work} /> },
   {
-    key: 'labels',
-    label: 'Nhãn',
-    render: (s) => <LabelsCell labels={s.labels ?? []} />,
+    key: 'report',
+    label: 'Báo cáo lớp',
+    render: (s) => <FieldCell value={s.fields?.class_report} />,
   },
+  {
+    key: 'match',
+    label: 'Điểm danh khớp vận hành',
+    render: (s) => <FieldCell value={s.fields?.attendance_match} />,
+  },
+  { key: 'substitute', label: 'Dạy thay', render: (s) => (s.fields?.substitute ? 'Có' : '—') },
 ];
 
 const CHIP_TONE: Record<ProgressChip['state'], string> = {
@@ -211,7 +211,7 @@ export function ScheduleList({
   frame,
   classId = null,
 }: {
-  /** Buổi của tuần đang chọn (trang đã tải). */
+  /** Máy tính: buổi trang đã tải theo góc nhìn và ô «Ngày học»; điện thoại: buổi của tuần đang chọn. */
   week: MySessionsResult;
   weekStart: string;
   todayKey: string;
@@ -228,7 +228,7 @@ export function ScheduleList({
   frame?: {
     view: ViewMode;
     onViewChange: (view: ViewMode) => void;
-    /** Lịch và Kanban tự tải dữ liệu: nhận hàm lọc theo thanh K03 (ô tìm, Filters) để áp lên các buổi của mình. */
+    /** Lịch và Kanban dùng chung dữ liệu trang đã tải: nhận hàm lọc theo thanh K03 (ô tìm, Filters, Ngày học). */
     calendar: (filterRows: RowFilter) => ReactNode;
     kanban: (filterRows: RowFilter) => ReactNode;
   };
@@ -239,21 +239,32 @@ export function ScheduleList({
   const [status, setStatus] = useState<string | null>(null);
   // Điện thoại: hiện 5 thẻ đầu, «Xem thêm N buổi» mở hết (GV2-03_dt_danh_sach_trang_thai); đổi chip trạng thái thì gập lại.
   const [expanded, setExpanded] = useState(false);
-  // Chip «Huỷ» trên điện thoại cần cả buổi Huỷ, mà tuần trang đã tải (dùng chung với Lịch) không có: tự tải lại tuần.
+  // Máy tính (có `frame`): trang đã tải đúng góc nhìn và khoảng ngày cho cả ba kiểu xem (F1), không gọi thêm.
+  // Điện thoại: chip «Huỷ» cần cả buổi Huỷ, mà tuần trang đã tải (dùng chung với Lịch) không có: tự tải lại tuần.
   const withCancelled = narrow && scope === 'tuan';
-  const own = scope !== 'tuan' || withCancelled;
+  const own = !frame && (scope !== 'tuan' || withCancelled);
   const other = useScopeSessions(
     scope,
     todayKey,
     withCancelled ? { weekStart } : undefined,
     classId,
+    own,
   );
   const data = own ? other.data : week;
   const loaded = listOrder(data?.rows ?? []);
   const baseConfig = scheduleListConfig(COLUMNS, loaded, state);
+  // Ô «Ngày học»: kiểu Lịch và góc nhìn theo ngày không có «Tất cả thời gian» (anh Trường 08/12); góc nhìn Việc còn nợ, Chưa xuất
+  // báo cáo lớp do máy chủ tải theo góc nhìn nên có thêm «Tất cả thời gian». Điện thoại giữ ô chung như trước.
   const config = frame
-    ? { ...baseConfig, views: ['list', 'kanban', 'calendar' as const] satisfies ViewMode[] }
-    : baseConfig;
+    ? {
+        ...baseConfig,
+        views: ['list', 'kanban', 'calendar' as const] satisfies ViewMode[],
+        datePresets:
+          frame.view === 'calendar' || scope === 'tuan'
+            ? SCHEDULE_DATE_PRESETS
+            : [ALL_TIME_PRESET, ...SCHEDULE_DATE_PRESETS],
+      }
+    : { ...baseConfig, datePresets: undefined };
   const view: ViewMode = frame?.view ?? 'list';
   const filterRows: RowFilter = (all) => applyFilters(all, state, config, scheduleSearchText);
   const rows = filterRows(loaded);
@@ -373,7 +384,8 @@ export function ScheduleList({
           ) : undefined
         }
       />
-      {!narrow && rows.length > 0 && (
+      {/* F4: câu này chỉ nói về bảng Danh sách, không hiện ở Lịch, Kanban. */}
+      {!narrow && view === 'list' && rows.length > 0 && (
         <p className="text-caption text-fg-muted">
           Bấm một dòng để mở màn Buổi dạy. Quá hạn xếp đầu. Số trước dấu / là số em đã xong, số sau
           là số em cần làm.

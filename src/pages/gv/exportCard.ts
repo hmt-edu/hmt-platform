@@ -84,7 +84,7 @@ function scoreText(v: number | null): string {
   return v === null ? DASH : String(v).replace('.', ',');
 }
 
-/** Phiếu buổi kiểm tra: điểm tổng (kèm điểm tối đa) hoặc ba nhóm Ghi nhớ, Hiểu, Vận dụng. */
+/** Phiếu buổi kiểm tra: điểm tổng (kèm điểm tối đa) hoặc ba nhóm Nhớ, Hiểu, Vận dụng. */
 export function buildExamCard(sheet: ExamSheet, student: ExamStudent): ExportCard | null {
   if (!hasCard(student.attendance_code) || !sheet.exam) return null;
   const exam = sheet.exam;

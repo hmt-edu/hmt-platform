@@ -186,8 +186,8 @@ export function ClassCards({
           {(
             [
               ['Thái độ', c.review_avg.THAI_DO],
-              ['Tiếp thu', c.review_avg.TIEP_THU],
-              ['Vận dụng', c.review_avg.VAN_DUNG],
+              ['Kiến thức', c.review_avg.TIEP_THU],
+              ['Kỹ năng', c.review_avg.VAN_DUNG],
             ] as const
           ).map(([label, v]) => (
             <div key={label} className="grid grid-cols-[5rem_1fr_2.5rem] items-center gap-2">

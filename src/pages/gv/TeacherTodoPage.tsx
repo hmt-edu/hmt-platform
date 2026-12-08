@@ -56,7 +56,7 @@ export function TeacherTodoPage() {
   const now = new Date();
   if (allEmpty) {
     return (
-      <div className="mx-auto flex w-full max-w-xl flex-col gap-4">
+      <div className="flex w-full max-w-xl flex-col gap-4">
         <h1 className="text-h2">Việc còn nợ</h1>
         <div>
           <ButtonLink to="/gv/lich">Xem lịch dạy</ButtonLink>
@@ -73,7 +73,7 @@ export function TeacherTodoPage() {
     );
   }
   return (
-    <div className="mx-auto flex w-full max-w-xl flex-col gap-4">
+    <div className="flex w-full max-w-xl flex-col gap-4">
       <div>
         <div className="flex flex-wrap items-center justify-between gap-2">
           <h1 className="text-h2">Việc còn nợ</h1>

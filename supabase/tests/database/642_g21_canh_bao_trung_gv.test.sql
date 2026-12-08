@@ -1,4 +1,4 @@
--- A-23-18 PR 2 / G21 (migration 642): cảnh báo trùng giờ giáo viên khi duyệt yêu cầu buổi (chỉ cảnh báo, không chặn). Dữ liệu giả.
+-- A-23-18 PR 2 / G21 (migration 642): kiểm trùng giờ giáo viên trước khi duyệt yêu cầu buổi; từ 08/12/2026 (migration 808) trùng thì duyệt bị chặn. Dữ liệu giả.
 begin;
 create extension if not exists pgtap with schema extensions;
 select no_plan();
@@ -117,8 +117,8 @@ select is(jsonb_array_length(app.session_request_clash_check(pg_temp.req('Trùng
 select is(app.session_request_clash_check(pg_temp.req('Trùng giờ gv1')) -> 'teacher_clash' ->> 0 like 'Giáo viên % đã có buổi %Buổi 1 ngày %18:00–19:30', true, 'G21: câu cảnh báo nêu giáo viên, lớp, buổi, ngày, giờ');
 select is(jsonb_array_length(app.session_request_clash_check(pg_temp.req('Không trùng')) -> 'teacher_clash'), 0, 'G21: không trùng giờ → không cảnh báo');
 select is(app.session_request_clash_check(pg_temp.req('Không trùng')) -> 'room_clash', '[]'::jsonb, 'G21: không trùng phòng');
--- Cảnh báo không chặn: vẫn duyệt được.
-select ok((app.approve_session_request(pg_temp.req('Trùng giờ gv1')) ->> 'session_id') is not null, 'G21: có cảnh báo trùng vẫn duyệt được (không chặn)');
+-- 08/12/2026 (migration 808, anh chốt): trùng giờ giáo viên không còn chỉ cảnh báo mà bị CHẶN khi duyệt; hàm kiểm trước vẫn báo để giao diện chặn sớm.
+select is(pg_temp.err($$select app.approve_session_request(pg_temp.req('Trùng giờ gv1'))$$), 'HMT_TRUNG_GIO_NGUOI_DAY', 'G21: trùng giờ giáo viên thì duyệt bị chặn (808)');
 select pg_temp.claims(pg_temp.uid('admin'), 'aal2');
 select is(pg_temp.err($$select app.session_request_clash_check('00000000-0000-0000-0000-000000000000')$$), 'HMT_KHONG_TIM_THAY', 'G21: yêu cầu không có thì báo không tìm thấy');
 -- Buổi huỷ không tính là trùng.

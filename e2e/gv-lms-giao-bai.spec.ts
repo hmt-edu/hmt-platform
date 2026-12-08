@@ -1,10 +1,11 @@
 // GV-17 Giao bài trên LMS (cổng giáo viên, điện thoại và máy tính): Bài đã giao trống, Giao bài (hộp xác nhận), Sửa, Gỡ bài, lỗi nhập liệu.
-// Dữ liệu giả: lớp do seedAttendance dựng (giáo viên gv.cs5, 3 em), công tắc HOC_TAP bật cho CS5 trong bài này.
+// Dữ liệu giả: lớp do seedAttendance dựng (giáo viên riêng của bài, 3 em), công tắc HOC_TAP bật cho CS5 trong bài này.
 import { expect, test } from '@playwright/test';
 import pg from 'pg';
 import { PASSWORD, expectAccessible, loginStaff } from './helpers';
 import { seedAttendance } from './gv-diem-danh-seed';
 import { DB_URL } from './bao-gia-seed';
+import { donBuoiCuCuaBai, nguoiDayBai } from './nguoi-day-bai';
 
 test.skip(!PASSWORD, 'Cần SEED_PASSWORD.');
 test.describe.configure({ mode: 'serial' });
@@ -12,6 +13,7 @@ test.describe.configure({ mode: 'serial' });
 let classId = '';
 // eslint-disable-next-line no-empty-pattern
 test.beforeAll(async ({}, testInfo) => {
+  await donBuoiCuCuaBai();
   const seed = await seedAttendance(testInfo.project.name);
   const db = new pg.Client({ connectionString: DB_URL });
   await db.connect();
@@ -55,7 +57,7 @@ const ahead = (days: number) => {
 };
 
 test('GV-17: giao bài, thấy trong Bài đã giao, sửa, rồi gỡ bài', async ({ page }) => {
-  await loginStaff(page, 'gv.cs5');
+  await loginStaff(page, nguoiDayBai('gv'));
   await expect(page).toHaveURL(/\/gv$/);
   // KHO #24 (RS-1205-05): tab BTVN của lớp có sẵn lối vào giao bài, không phải cuộn xuống cuối tab Tổng quan.
   await page.goto(`/gv/lop/${classId}?tab=btvn`);
@@ -122,7 +124,7 @@ test('GV-17: giao bài, thấy trong Bài đã giao, sửa, rồi gỡ bài', as
 });
 
 test('GV-17: chọn từng em mà chưa chọn em nào thì báo lỗi (Q11)', async ({ page }) => {
-  await loginStaff(page, 'gv.cs5');
+  await loginStaff(page, nguoiDayBai('gv'));
   await expect(page).toHaveURL(/\/gv$/);
   await page.goto(`/gv/lop/${classId}/bai-giao/moi`);
   await page.getByLabel('Chọn từng em').check();
@@ -138,7 +140,7 @@ test('GV-17: chọn từng em mà chưa chọn em nào thì báo lỗi (Q11)', a
 test('GV-17: Lưu nháp chỉ cần tiêu đề, bản nháp hiện nhãn Nháp, mở lại bổ sung rồi Giao', async ({
   page,
 }) => {
-  await loginStaff(page, 'gv.cs5');
+  await loginStaff(page, nguoiDayBai('gv'));
   await expect(page).toHaveURL(/\/gv$/);
   await page.goto(`/gv/lop/${classId}/bai-giao/moi`);
   await page.getByLabel('Tiêu đề bài').fill('Bản nháp E2E');

@@ -105,6 +105,11 @@ export type ListConfig<Row> = {
    * Không đặt thì dùng DEFAULT_MAX_COLUMNS. Cột canvas không vẽ thì đặt `defaultVisible: false` ở cột.
    */
   defaultMaxColumns?: number | undefined;
+  /**
+   * Mốc nhanh của ô khoảng ngày riêng cho màn này (khoá như `datePresetRange`); không đặt thì dùng DATE_PRESETS chung.
+   * Lịch dạy GV (anh Trường 08/12): Tuần này, Tuần sau, Tuần trước, Tháng này, Tháng sau; kiểu Lịch không có «Tất cả thời gian».
+   */
+  datePresets?: readonly { key: string; label: string }[] | undefined;
   /** Số cấp Group By tối đa của màn này; không đặt thì MAX_GROUP_LEVELS (hai cấp, K1_nhom). Lịch dạy GV bỏ giới hạn (anh Trường 04/12). */
   maxGroupLevels?: number | undefined;
 };

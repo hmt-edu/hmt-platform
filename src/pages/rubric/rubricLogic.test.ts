@@ -5,8 +5,7 @@ import {
   phraseKey,
   draftKey,
   emptyCells,
-  groupNote,
-  subjectSetOf,
+  GROUPS,
   valueOf,
   versionLabel,
   type Rubric,
@@ -30,10 +29,12 @@ const rubric: Rubric = {
 };
 
 describe('CH-07 rubric', () => {
-  it('chữ phụ của nhóm theo bộ', () => {
-    expect(groupNote('THAI_DO', 'TOAN')).toBe('Dùng chung mọi môn');
-    expect(groupNote('TIEP_THU', 'TOAN')).toBe('Riêng môn Toán');
-    expect(groupNote('VAN_DUNG', 'MON_PHU')).toBe('Bộ môn phụ');
+  it('tên nhóm theo rubric 08/12: Thái độ, Kiến thức, Kỹ năng (giữ mã nhóm)', () => {
+    expect(GROUPS.map((g) => `${g.code}:${g.label}`)).toEqual([
+      'THAI_DO:Thái độ',
+      'TIEP_THU:Kiến thức',
+      'VAN_DUNG:Kỹ năng',
+    ]);
   });
   it('nhãn phiên bản', () => {
     expect(versionLabel(rubric.version)).toBe('Phiên bản 2 · đang dùng');
@@ -56,10 +57,6 @@ describe('CH-07 rubric', () => {
   it('báo ô bị xoá trắng', () => {
     expect(emptyCells([{ description: '' }])).toBe(true);
     expect(emptyCells([{ description: 'x' }])).toBe(false);
-  });
-  it('môn không có trong bảng dùng bộ môn phụ', () => {
-    expect(subjectSetOf('TOAN', { TOAN: 'TOAN' })).toBe('TOAN');
-    expect(subjectSetOf('VAT_LY', { TOAN: 'TOAN' })).toBe('MON_PHU');
   });
 });
 

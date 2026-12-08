@@ -5,6 +5,7 @@ import pg from 'pg';
 import { PASSWORD, enterAs, pickOption, showAllColumns } from './helpers';
 import { DB_URL } from './bao-gia-seed';
 import { seedAttendance, type AttendanceSeed } from './gv-diem-danh-seed';
+import { donBuoiCuCuaBai } from './nguoi-day-bai';
 
 test.skip(!PASSWORD, 'Cần SEED_PASSWORD.');
 test.skip(({ isMobile }) => isMobile, 'Cổng CRM ưu tiên máy tính.');
@@ -25,6 +26,7 @@ async function withDb<T>(fn: (db: pg.Client) => Promise<T>): Promise<T> {
 
 // eslint-disable-next-line no-empty-pattern
 test.beforeAll(async ({}, testInfo) => {
+  await donBuoiCuCuaBai();
   seed = await seedAttendance(testInfo.project.name);
   await withDb(async (db) => {
     classCode =

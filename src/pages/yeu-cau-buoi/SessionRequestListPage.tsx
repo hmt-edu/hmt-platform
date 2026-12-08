@@ -55,14 +55,20 @@ export function SessionRequestListPage() {
   const [error, setError] = useState<string | null>(null);
   const canCreate = access.can('SESSION', 'TAO');
 
-  // G21: kiểm trùng giờ giáo viên, phòng TRƯỚC khi duyệt; có trùng thì hỏi lại (cảnh báo, không chặn). Kiểm lỗi thì cứ duyệt như cũ.
+  // G21: kiểm trùng giờ TRƯỚC khi duyệt. R-LOP-08 (08/12/2026): trùng giờ giáo viên thì không duyệt được (máy chủ chặn, ở đây báo sớm);
+  // chỉ trùng phòng thì hỏi lại (cảnh báo, không chặn). Kiểm lỗi thì cứ duyệt như cũ, máy chủ vẫn chặn trùng giáo viên.
   async function startApprove(r: RequestRow) {
     setError(null);
     try {
       const clash = await clashCheck.mutateAsync(r.id);
-      const lines = [...clash.teacher_clash, ...clash.room_clash];
-      if (lines.length > 0) {
-        setClashing({ row: r, lines });
+      if (clash.teacher_clash.length > 0) {
+        setError(
+          `${clash.teacher_clash.join('. ')}. Không duyệt được: giáo viên, trợ giảng không được có hai buổi chồng giờ.`,
+        );
+        return;
+      }
+      if (clash.room_clash.length > 0) {
+        setClashing({ row: r, lines: clash.room_clash });
         return;
       }
     } catch {
@@ -249,7 +255,7 @@ export function SessionRequestListPage() {
       <ConfirmDialog
         open={clashing !== null}
         onOpenChange={(o) => !o && setClashing(null)}
-        title="Trùng giờ, vẫn duyệt?"
+        title="Trùng phòng, vẫn duyệt?"
         description={
           clashing ? (
             <span className="flex flex-col gap-1">
