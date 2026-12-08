@@ -136,3 +136,29 @@ export function validateMakeup(d: {
   if (d.reason.trim() === '') e.reason = 'Nhập lý do học bù.';
   return e;
 }
+
+const NUMBERED_STATUSES = ['NHAP', 'DA_CHOT', 'DONE', 'HUY_CO_PHI'];
+
+/**
+ * BUOI-08 xem trước (R-BUOI-04): các buổi đứng sau giờ chèn sẽ tăng một số buổi khi yêu cầu được duyệt.
+ * Chỉ để xem; máy chủ đánh số lại (app.renumber_class_sessions).
+ */
+export function shiftedSessions<
+  S extends {
+    session_no: number | null;
+    session_date: string;
+    start_time: string;
+    status_code: string;
+  },
+>(sessions: S[], date: string, start: string): (S & { session_no: number })[] {
+  if (date === '' || start === '') return [];
+  const at = `${date} ${start}`;
+  return sessions
+    .filter(
+      (s): s is S & { session_no: number } =>
+        s.session_no !== null &&
+        NUMBERED_STATUSES.includes(s.status_code) &&
+        `${s.session_date} ${s.start_time.slice(0, start.length)}` > at,
+    )
+    .sort((a, b) => a.session_no - b.session_no);
+}

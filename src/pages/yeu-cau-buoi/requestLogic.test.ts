@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import {
   kindName,
+  shiftedSessions,
   statusName,
   statusTone,
   targetText,
@@ -117,5 +118,24 @@ describe('yêu cầu buổi (BUOI-08, BUOI-10)', () => {
       }),
     ).toEqual({});
     expect(kindName('HOC_BU')).toBe('Học bù');
+  });
+});
+
+describe('BUOI-08 xem trước dời số buổi (R-BUOI-04)', () => {
+  const s = (session_no: number | null, session_date: string, status_code = 'NHAP') => ({
+    session_no,
+    session_date,
+    start_time: '18:00:00',
+    status_code,
+  });
+  const all = [s(1, '2026-11-03'), s(2, '2026-11-10'), s(null, '2026-11-12'), s(3, '2026-11-17')];
+
+  it('chỉ buổi có số đứng sau giờ chèn mới dời', () => {
+    expect(shiftedSessions(all, '2026-11-05', '18:00').map((x) => x.session_no)).toEqual([2, 3]);
+  });
+
+  it('chưa chọn đủ ngày giờ, hoặc buổi đã huỷ không tính phí: không liệt kê', () => {
+    expect(shiftedSessions(all, '2026-11-05', '')).toEqual([]);
+    expect(shiftedSessions([s(4, '2026-11-24', 'HUY')], '2026-11-05', '18:00')).toEqual([]);
   });
 });
