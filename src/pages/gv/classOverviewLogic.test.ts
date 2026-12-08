@@ -1,5 +1,11 @@
 import { describe, expect, it } from 'vitest';
-import { classFacts, scoreText, shortDate, splitSessions } from './classOverviewLogic';
+import {
+  classFacts,
+  classSessionProgress,
+  scoreText,
+  shortDate,
+  splitSessions,
+} from './classOverviewLogic';
 
 describe('GV-11: chữ hiển thị', () => {
   it('điểm TB: một chữ số thập phân, dấu phẩy; null không phải 0 (R-GV-02)', () => {
@@ -40,7 +46,7 @@ describe('Lịch sử buổi và «Sắp tới» (C-27-27)', () => {
     type_code: 'CHINH',
     type_name: null,
     deadline_at: '2026-12-31T00:00:00Z',
-    timeliness: null,
+    deadline: null,
     homework_text: null,
   });
   it('lịch sử chỉ gồm buổi đã qua giờ bắt đầu hoặc Hoàn thành; buổi sắp tới gần nhất trước', () => {
@@ -56,5 +62,14 @@ describe('Lịch sử buổi và «Sắp tới» (C-27-27)', () => {
     );
     expect(past.map((s) => s.id)).toEqual(['homNay', 'done', 'cu']);
     expect(upcoming.map((s) => s.id)).toEqual(['gan', 'xa']);
+  });
+  it('F3: «Buổi x/y» một chuẩn cho Chi tiết lớp và Hồ sơ học sinh: số buổi Done / tổng (không theo buổi đã qua giờ)', () => {
+    const sessions = [
+      row('a', '2026-11-22', 'DONE'),
+      row('b', '2026-11-29'),
+      row('c', '2026-12-06'),
+    ];
+    expect(classSessionProgress({ class: { total_sessions: 8 } as never, sessions })).toBe('1/8');
+    expect(classSessionProgress({ class: { total_sessions: null } as never, sessions })).toBe('1');
   });
 });

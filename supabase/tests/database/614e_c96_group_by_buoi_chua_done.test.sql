@@ -25,14 +25,14 @@ end $$;
 grant execute on all functions in schema pg_temp to public;
 
 create temp table u (key text primary key, id uuid not null default gen_random_uuid());
-insert into u (key) values ('admin'), ('gv1'), ('cskh1'), ('cskh2'), ('sales1');
+insert into u (key) values ('admin'), ('gv1'), ('gv2'), ('cskh1'), ('cskh2'), ('sales1'); -- gv2: giáo viên thứ hai (808: tránh trùng giờ giáo viên)
 grant select on u to authenticated;
 insert into auth.users (id, aud, role, email) select id, 'authenticated', 'authenticated', key || '@bb.hoamatoan.invalid' from u;
 insert into app.user_account (id, display_name, login_name, branch_id, must_change_password)
 select u.id, 'Giả ' || u.key, u.key || '@bb.hoamatoan.invalid',
        (select id from app.branch where code = case u.key when 'cskh2' then 'CS2' else 'CS1' end), false from u;
 insert into app.user_role (user_id, role_code)
-select u.id, case u.key when 'admin' then 'ADMIN' when 'gv1' then 'TEACHER' when 'sales1' then 'SALES' else 'CSKH' end from u;
+select u.id, case u.key when 'admin' then 'ADMIN' when 'gv1' then 'TEACHER' when 'gv2' then 'TEACHER' when 'sales1' then 'SALES' else 'CSKH' end from u;
 update app.user_role set is_active = false where role_code = 'ADMIN' and is_active and user_id not in (select id from u);
 select pg_temp.sudo($$insert into app.feature_flag (module_code, branch_id, enabled) select 'VAN_HANH_LOP', id, true from app.branch where code in ('CS1', 'CS2')
   on conflict (module_code, branch_id) do update set enabled = true$$);
@@ -43,10 +43,11 @@ create temp table cl (id uuid);
 grant all on cl to public;
 select pg_temp.claims(pg_temp.uid('admin'), 'aal2');
 set local role authenticated;
+-- Khung lớp 06:00–07:30 để buổi sinh theo lịch không trùng giờ gv1 với các buổi giả 18:00 bên dưới, chạy ngày nào cũng vậy (808: tránh trùng giờ giáo viên).
 insert into cl select (app.create_class(jsonb_build_object('branch_id', (select id from app.branch where code = 'CS1'), 'year_code', '2627',
   'subject_code', 'TOAN', 'grade_code', 'K08', 'class_type_code', 'CB', 'level_code', 'A', 'max_students', 0,
   'start_date', (date_trunc('week', current_date) + interval '14 days')::date, 'total_sessions', 5,
-  'slots', jsonb_build_array(jsonb_build_object('weekday', 1, 'start_time', '18:00', 'end_time', '19:30', 'repeat_weeks', 1,
+  'slots', jsonb_build_array(jsonb_build_object('weekday', 1, 'start_time', '06:00', 'end_time', '07:30', 'repeat_weeks', 1,
      'first_date', (date_trunc('week', current_date) + interval '14 days')::date, 'teacher_id', pg_temp.uid('gv1'))))) ->> 'id')::uuid;
 reset role;
 select pg_temp.sudo($$insert into app.parent (code, full_name, phone, branch_id) values ('PHBB1', 'Phụ huynh giả BB', '0900106001', (select id from app.branch where code = 'CS1'))$$);
@@ -57,11 +58,11 @@ select pg_temp.sudo($$insert into app.student (code, parent_id, full_name, birth
 select pg_temp.sudo($$insert into app.room (branch_id, code, name) values ((select id from app.branch where code = 'CS1'), 'PBB1', 'Phòng giả BB1')$$);
 create function pg_temp.room() returns uuid language sql stable security definer as $$ select id from app.room where code = 'PBB1' $$;
 
-create function pg_temp.mk(p_no integer, p_date date, p_status text, p_start time, p_end time, p_room uuid default null) returns uuid language plpgsql security definer as $$
+create function pg_temp.mk(p_no integer, p_date date, p_status text, p_start time, p_end time, p_room uuid default null, p_teacher text default 'gv1') returns uuid language plpgsql security definer as $$
 declare v_id uuid;
 begin
   insert into app.class_session (class_id, branch_id, session_no, session_date, start_time, end_time, teacher_id, status_code, room_id)
-  values ((select id from cl), (select id from app.branch where code = 'CS1'), p_no, p_date, p_start, p_end, pg_temp.uid('gv1'), p_status, p_room)
+  values ((select id from cl), (select id from app.branch where code = 'CS1'), p_no, p_date, p_start, p_end, pg_temp.uid(p_teacher), p_status, p_room)
   returning id into v_id;
   return v_id;
 end $$;
@@ -75,7 +76,9 @@ select pg_temp.sudo($$insert into se values
   ('huy_tt', pg_temp.mk(304, (now() at time zone 'Asia/Ho_Chi_Minh')::date + 5, 'DA_CHOT', '18:00', '19:30')),
   ('huy_hs', pg_temp.mk(305, (now() at time zone 'Asia/Ho_Chi_Minh')::date + 6, 'NHAP', '18:00', '19:30')),
   ('done', pg_temp.mk(306, (now() at time zone 'Asia/Ho_Chi_Minh')::date - 1, 'DONE', '18:00', '19:30')),
-  ('phong_a', pg_temp.mk(307, (now() at time zone 'Asia/Ho_Chi_Minh')::date + 10, 'NHAP', '18:00', '19:30', pg_temp.room()))$$);
+  ('phong_a', pg_temp.mk(307, (now() at time zone 'Asia/Ho_Chi_Minh')::date + 10, 'NHAP', '18:00', '19:30', pg_temp.room())),
+  -- phong_b: cùng phòng, giáo viên khác, để thử dời trùng PHÒNG chỉ cảnh báo (808: trùng giáo viên nay bị chặn, không dời vào phong_a được).
+  ('phong_b', pg_temp.mk(308, (now() at time zone 'Asia/Ho_Chi_Minh')::date + 11, 'NHAP', '18:00', '19:30', pg_temp.room(), 'gv2'))$$);
 create function pg_temp.sid(p_key text) returns uuid language sql stable as $$ select id from se where key = p_key $$;
 grant execute on all functions in schema pg_temp to public;
 
@@ -118,7 +121,7 @@ select is(jsonb_array_length(app.session_move_check(pg_temp.sid('nhap'), (now() 
   'Giờ không giao nhau thì không trùng');
 select is(jsonb_array_length(app.session_move_check(pg_temp.sid('nhap'), null, null, null) -> 'room_clash'), 0, 'Thiếu ngày giờ thì không báo trùng (hàm dời báo lỗi khi lưu)');
 -- Cảnh báo không chặn: vẫn dời được.
-select is(jsonb_typeof(app.move_session(pg_temp.sid('nhap'), (now() at time zone 'Asia/Ho_Chi_Minh')::date + 10, '18:30', '19:00', pg_temp.room()) -> 'warnings'), 'array', 'R-LOP-08: trùng chỉ cảnh báo, vẫn dời được');
+select is(jsonb_typeof(app.move_session(pg_temp.sid('nhap'), (now() at time zone 'Asia/Ho_Chi_Minh')::date + 11, '18:30', '19:00', pg_temp.room()) -> 'warnings'), 'array', 'R-LOP-08: trùng phòng chỉ cảnh báo, vẫn dời được');
 reset role;
 select pg_temp.claims(pg_temp.uid('cskh2'), 'aal1');
 set local role authenticated;

@@ -1,5 +1,5 @@
 // A25: khối «Buổi kiểm tra» dùng chung ở ba form yêu cầu buổi (khung 9189 BUOI07/08/09_bs_loai_kiem_tra): tích để sinh buổi Kiểm tra, rồi nhập phạm vi kiến thức, điểm tối đa,
-// cách nhập điểm (điểm tổng hoặc ba nhóm Ghi nhớ·Hiểu·Vận dụng) kèm lỗi tổng ba nhóm lệch. Luật ở examFields.ts; máy chủ kiểm lại.
+// cách nhập điểm (điểm tổng hoặc ba nhóm Nhớ·Hiểu·Vận dụng) kèm lỗi tổng ba nhóm lệch. Luật ở examFields.ts; máy chủ kiểm lại.
 import { Checkbox, Field, TextAreaField, TextField } from '../../ui/Field';
 import { Select } from '../../ui/Overlays';
 import { useSessionTypeForms } from '../danh-muc/useCatalogData';
@@ -73,7 +73,7 @@ export function ExamBlock({
                 onChange={(v) => set({ mode: v === 'NHOM' ? 'NHOM' : 'TONG' })}
                 options={[
                   { value: 'TONG', label: 'Điểm tổng' },
-                  { value: 'NHOM', label: '3 nhóm: Ghi nhớ, Hiểu, Vận dụng' },
+                  { value: 'NHOM', label: '3 nhóm: Nhớ, Hiểu, Vận dụng' },
                 ]}
               />
             )}
@@ -81,7 +81,7 @@ export function ExamBlock({
           {value.mode === 'NHOM' && (
             <div className="grid grid-cols-3 gap-2">
               <TextField
-                label="Điểm tối đa · Ghi nhớ"
+                label="Điểm tối đa · Nhớ"
                 inputMode="decimal"
                 value={value.memory}
                 onChange={(e) => set({ memory: e.target.value })}

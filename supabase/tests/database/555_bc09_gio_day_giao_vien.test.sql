@@ -35,10 +35,11 @@ grant execute on all functions in schema pg_temp to public;
 
 select pg_temp.sudo($$insert into app.class (code, branch_id, year_code, subject_code, grade_code, class_type_code, level_code, start_date, total_sessions)
   select c.code, b.id, '2627', 'TOAN', 'K09', 'CB', 'A', (now() at time zone 'Asia/Ho_Chi_Minh')::date, 10 from app.branch b join (values ('LOP555', 'CS1'), ('LOP555B', 'CS2')) c (code, br) on c.br = b.code$$);
--- Buổi 1,5 giờ (18:00 đến 19:30): s1 CHINH (gv1 + ta1), s2 CUNG_CO (gv1), s3 HOC_BU (gv2), s4 BO_TRO (gv1), s5 CHINH huỷ (gv1: không tính), s6 CHINH NHAP (gv2: không tính),
+-- Buổi 1,5 giờ (giờ bắt đầu lùi theo số buổi, xem dưới): s1 CHINH (gv1 + ta1), s2 CUNG_CO (gv1), s3 HOC_BU (gv2), s4 BO_TRO (gv1), s5 CHINH huỷ (gv1: không tính), s6 CHINH NHAP (gv2: không tính),
 -- s7 CHINH tháng trước (gv1: không tính), s8 CHINH CS2 (gv3).
+-- Giờ buổi: buổi số n bắt đầu 18:00 lùi (n-1)*2 giờ, dài 1,5 giờ (808: tránh trùng giờ giáo viên khi nhiều buổi cùng ngày).
 select pg_temp.sudo($$insert into app.class_session (class_id, branch_id, session_no, session_date, start_time, end_time, teacher_id, assistant_id, status_code, type_code)
-  select c.id, c.branch_id, v.no, v.d, '18:00', '19:30', pg_temp.uid(v.t), case when v.a then pg_temp.uid('ta1') end, v.st, v.ty
+  select c.id, c.branch_id, v.no, v.d, '18:00'::time - (v.no - 1) * interval '2 hours', '19:30'::time - (v.no - 1) * interval '2 hours', pg_temp.uid(v.t), case when v.a then pg_temp.uid('ta1') end, v.st, v.ty
     from (values ('LOP555', 1, date_trunc('month', (now() at time zone 'Asia/Ho_Chi_Minh')::date)::date, 'gv1', true, 'DONE', 'CHINH'),
                  ('LOP555', 2, date_trunc('month', (now() at time zone 'Asia/Ho_Chi_Minh')::date)::date, 'gv1', false, 'DONE', 'CUNG_CO'),
                  ('LOP555', 3, date_trunc('month', (now() at time zone 'Asia/Ho_Chi_Minh')::date)::date, 'gv2', false, 'DONE', 'HOC_BU'),

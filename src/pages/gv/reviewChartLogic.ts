@@ -12,8 +12,8 @@ export type ReviewTrendRow = {
 /** Ba nhóm tiêu chí, màu và kiểu nét theo khung GV2-05 (nét khác nhau để không chỉ phân biệt bằng màu). */
 export const REVIEW_GROUPS: { key: ReviewGroup; name: string; color: string; dash?: string }[] = [
   { key: 'THAI_DO', name: 'Thái độ', color: 'var(--info-solid)' },
-  { key: 'TIEP_THU', name: 'Tiếp thu', color: 'var(--success-solid)', dash: '6 4' },
-  { key: 'VAN_DUNG', name: 'Vận dụng', color: 'var(--warning-solid)', dash: '2 3' },
+  { key: 'TIEP_THU', name: 'Kiến thức', color: 'var(--success-solid)', dash: '6 4' },
+  { key: 'VAN_DUNG', name: 'Kỹ năng', color: 'var(--warning-solid)', dash: '2 3' },
 ];
 
 /** Chỉ giữ buổi có ít nhất một điểm (buổi chưa nhận xét không chiếm chỗ trên trục). */

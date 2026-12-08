@@ -79,7 +79,7 @@ function ContentForm({ overview, reload }: { overview: SessionOverview; reload: 
   );
 
   return (
-    <div className="mx-auto flex w-full max-w-2xl flex-col gap-4 p-4">
+    <div className="flex w-full max-w-2xl flex-col gap-4 p-4">
       <UnsavedGuard when={dirty} />
       <SessionStepBar
         current={2}
@@ -149,7 +149,7 @@ function ContentForm({ overview, reload }: { overview: SessionOverview; reload: 
           <p className="text-caption text-fg-muted">
             Điểm tối đa {overview.exam.max_score}
             {overview.exam.entry_mode === 'NHOM'
-              ? ` · Theo 3 nhóm: Ghi nhớ ${overview.exam.max_memory} · Hiểu ${overview.exam.max_understand} · Vận dụng ${overview.exam.max_apply}`
+              ? ` · Theo 3 nhóm: Nhớ ${overview.exam.max_memory} · Hiểu ${overview.exam.max_understand} · Vận dụng ${overview.exam.max_apply}`
               : ' · Nhập tổng điểm'}
             . Do người xếp lịch đặt, giáo viên chỉ xem.
           </p>

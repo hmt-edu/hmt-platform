@@ -108,7 +108,7 @@ const CLASS_SUMMARY = [
   'Chuyên cần',
   'Thái độ',
   'Kiến thức',
-  'Vận dụng',
+  'Kỹ năng',
   'BTVN giao',
   'BTVN nộp',
   'BTVN điểm TB',

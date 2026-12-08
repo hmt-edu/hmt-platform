@@ -422,7 +422,7 @@ export function ListScreen<Row>({
                 onStateChange({ ...state, datePreset: v === 'all' ? '' : v });
               }}
               options={[
-                ...DATE_PRESETS.map((p) => ({
+                ...(config.datePresets ?? DATE_PRESETS).map((p) => ({
                   value: p.key === '' ? 'all' : p.key,
                   label: p.label,
                 })),

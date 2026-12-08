@@ -35,7 +35,9 @@ function Body({ session, onClose }: { session: SessionRecord['session']; onClose
   const roomId = room ?? options.data?.current_room_id ?? null;
   const args = moveArgsOf(date, start, end, roomId);
   const check = useMoveCheck(session.id, args);
-  const clashes = [...(check.data?.room_clash ?? []), ...(check.data?.teacher_clash ?? [])];
+  // R-LOP-08 (08/12/2026): trùng giờ giáo viên, trợ giảng bị CHẶN (máy chủ chặn, ở đây khoá nút sớm); trùng phòng vẫn chỉ cảnh báo.
+  const roomClashes = check.data?.room_clash ?? [];
+  const teacherClashes = check.data?.teacher_clash ?? [];
 
   async function submit() {
     if (!args) return;
@@ -57,7 +59,7 @@ function Body({ session, onClose }: { session: SessionRecord['session']; onClose
       subtitle={`${session.class_code} · Buổi ${session.session_no ?? '—'}`}
       confirmLabel="Xác nhận"
       cancelLabel="Đóng"
-      canSubmit={args !== null}
+      canSubmit={args !== null && teacherClashes.length === 0}
       busy={move.isPending}
       error={error}
       onSubmit={() => void submit()}
@@ -94,7 +96,12 @@ function Body({ session, onClose }: { session: SessionRecord['session']; onClose
           placeholder="Giữ phòng hiện tại"
         />
         <div aria-live="polite" className="flex flex-col gap-2">
-          {clashes.map((c) => (
+          {teacherClashes.map((c) => (
+            <Alert key={c} tone="danger">
+              {c}. Không dời được vào giờ này: chọn ngày hoặc giờ khác.
+            </Alert>
+          ))}
+          {roomClashes.map((c) => (
             <Alert key={c} tone="warning">
               {c}. Chỉ cảnh báo, vẫn lưu được.
             </Alert>

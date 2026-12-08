@@ -34,11 +34,13 @@ export function useScopeSessions(
   todayKey: string,
   kanban?: { weekStart: string },
   classId: string | null = null,
+  /** Tắt hẳn khi trang đã có dữ liệu (máy tính tải một lần cho cả ba kiểu xem). */
+  enabled = true,
 ) {
   const supabase = useDb();
   return useQuery({
     queryKey: ['gv-schedule-list', scope, todayKey, kanban?.weekStart ?? null, classId],
-    enabled: scope !== 'tuan' || kanban !== undefined,
+    enabled: enabled && (scope !== 'tuan' || kanban !== undefined),
     queryFn: () =>
       rpc<MySessionsResult>(supabase, 'teacher_my_sessions', {
         ...paramsOf(scope, todayKey, kanban?.weekStart),

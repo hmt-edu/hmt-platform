@@ -159,11 +159,13 @@ create function pg_temp.ss(p_class text, p_n integer, p_key text) returns jsonb 
 grant execute on function pg_temp.ss(text, integer, text) to public;
 select is(pg_temp.ss('p', 2, 'homework_text'), '"Làm bài 1 đến 5 trang 10"'::jsonb, 'Tab BTVN: buổi 2 giao BTVN');
 select is(pg_temp.ss('p', 1, 'homework_text'), 'null'::jsonb, 'Buổi không giao BTVN: null (R-V2-35)');
-select is(pg_temp.ss('p', 1, 'timeliness'), '"TRE_HAN"'::jsonb, 'Buổi đã kết thúc từ lâu mà chưa Done: Trễ hạn (R-GV-05)');
-select is(pg_temp.ss('f', 1, 'timeliness'), 'null'::jsonb, 'Buổi Done có lần cập nhật cuối trước hạn: KHÔNG nhãn (không dùng updated_at, quyết định Chat)');
+select is(pg_temp.ss('p', 1, 'deadline') ->> 'code', 'QUA_HAN', 'Buổi đã kết thúc từ lâu mà chưa Done: Quá hạn, KHÔNG ghi Trễ hạn (R-GV-05, F2 migration 809)');
+select is(pg_temp.ss('f', 1, 'deadline'), 'null'::jsonb, 'Buổi Done có lần cập nhật cuối trước hạn: KHÔNG nhãn (không dùng updated_at, quyết định Chat)');
 select pg_temp.sudo($$update app.class_session set status_code = 'DONE' where id = pg_temp.s('p', 3)$$);
-select is(pg_temp.ss('p', 3, 'timeliness'), 'null'::jsonb, 'Buổi Done đã quá hạn từ lâu: vẫn KHÔNG nhãn (không đoán từ updated_at)');
-select is(pg_temp.ss('p', 2, 'timeliness'), '"TRE_HAN"'::jsonb, 'Buổi chưa Done đã quá hạn: Trễ hạn');
+select is(pg_temp.ss('p', 3, 'deadline'), 'null'::jsonb, 'Buổi Done đã quá hạn từ lâu: vẫn KHÔNG nhãn (không đoán từ updated_at)');
+select is(pg_temp.ss('p', 2, 'deadline') ->> 'text', 'Quá hạn', 'Buổi chưa Done đã quá hạn: chữ «Quá hạn» (F2: «Trễ hạn» chỉ cho buổi đã đóng dấu)');
+select is((select count(*)::int from jsonb_array_elements(app.teacher_class_overview(pg_temp.c('p')) -> 'sessions') x (v) where x.v ? 'timeliness'), 0,
+  'Trường cũ timeliness đã bỏ (migration 809)');
 select ok((pg_temp.ss('p', 1, 'deadline_at')) is not null, 'Mỗi buổi có hạn hoàn tất');
 
 -- ================= Không lộ thông tin phụ huynh, học phí (R-GV-13) =================

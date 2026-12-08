@@ -66,7 +66,7 @@ const present = {
 describe('phiếu buổi thường (GV-07X)', () => {
   const card = buildReviewCard(sheet, present);
   it('gom theo nhóm, chỉ tiêu chí đang bật, ô chưa đủ căn cứ in «—»', () => {
-    expect(card?.sections.map((s) => s.title)).toEqual(['Thái độ', 'Tiếp thu kiến thức']);
+    expect(card?.sections.map((s) => s.title)).toEqual(['Thái độ', 'Kiến thức']);
     expect(card?.sections[0]?.rows).toEqual([{ label: 'Tập trung', value: '4' }]);
     expect(card?.sections[1]?.rows).toEqual([{ label: 'Ghi nhớ', value: '—' }]);
   });
@@ -120,7 +120,7 @@ describe('phiếu buổi kiểm tra (GV-07X)', () => {
       rows: [{ label: 'Phương trình bậc nhất', value: '' }],
     });
     expect(card?.sections[1]?.rows.map((r) => `${r.label}=${r.value}`)).toEqual([
-      'Ghi nhớ (tối đa 3)=3',
+      'Nhớ (tối đa 3)=3',
       'Hiểu (tối đa 3)=2,5',
       'Vận dụng (tối đa 4)=3',
       'Điểm tổng (tối đa 10)=8,5',

@@ -80,7 +80,7 @@ describe('Chấm kiểm tra (GV-07K)', () => {
       'Vượt điểm tối đa của nhóm (3).',
     );
     expect(entryOf(draft({ memory: '-1', understand: '4', apply: '2' }), NHOM).error).toBe(
-      'Điểm Ghi nhớ phải từ 0 đến 3.',
+      'Điểm Nhớ phải từ 0 đến 3.',
     );
     expect(entryOf(draft({ memory: '3', understand: '4' }), NHOM).error).toBe(
       'Nhập điểm Vận dụng (0 đến 3).',

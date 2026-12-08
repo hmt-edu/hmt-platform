@@ -1,8 +1,8 @@
-// Gọi dữ liệu CH-07: đọc rubric (một lần gọi get_rubric), danh sách môn và bộ của môn, sửa mô tả, tạo phiên bản (mỗi nút một hàm DB).
+// Gọi dữ liệu CH-07: đọc rubric (một lần gọi get_rubric, bộ chung mọi môn), sửa mô tả, tạo phiên bản (mỗi nút một hàm DB).
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useCallback } from 'react';
 import type { SupabaseClient } from '@supabase/supabase-js';
-import { fetchRows, rpc, useDb } from '../../lib/db';
+import { rpc, useDb } from '../../lib/db';
 import type { Phrase, Rubric } from './rubricLogic';
 
 export function useRubric(subjectSet: string, versionId: string | null) {
@@ -11,37 +11,6 @@ export function useRubric(subjectSet: string, versionId: string | null) {
     queryKey: ['rubric', subjectSet, versionId],
     queryFn: () =>
       rpc<Rubric>(supabase, 'get_rubric', { p_subject_set: subjectSet, p_version_id: versionId }),
-  });
-}
-
-export type SubjectOption = { code: string; name: string; set: string };
-
-/** Môn trong danh mục và bộ tiêu chí của môn (review_subject_set); vài chục dòng, một lần gọi mỗi bảng. */
-export function useRubricSubjects() {
-  const supabase = useDb();
-  return useQuery({
-    queryKey: ['rubric-subjects'],
-    queryFn: async (): Promise<SubjectOption[]> => {
-      const [subjects, sets] = await Promise.all([
-        fetchRows<{ code: string; name: string }>(
-          supabase
-            .schema('app')
-            .from('catalog_item')
-            .select('code, name')
-            .eq('catalog_code', 'SUBJECT')
-            .eq('is_active', true)
-            .order('sort_order'),
-        ),
-        fetchRows<{ subject_code: string; subject_set: string }>(
-          supabase.schema('app').from('review_subject_set').select('subject_code, subject_set'),
-        ),
-      ]);
-      const map = new Map(sets.rows.map((s) => [s.subject_code, s.subject_set]));
-      return subjects.rows.map((s) => ({
-        ...s,
-        set: map.get(s.code) === 'TOAN' ? 'TOAN' : 'MON_PHU',
-      }));
-    },
   });
 }
 

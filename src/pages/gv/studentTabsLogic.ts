@@ -6,8 +6,8 @@ import type { ProfileSession } from './studentProfileLogic';
 
 export const GROUP_TITLES: Record<GroupCode, string> = {
   THAI_DO: 'Thái độ',
-  TIEP_THU: 'Tiếp thu kiến thức',
-  VAN_DUNG: 'Năng lực vận dụng',
+  TIEP_THU: 'Kiến thức',
+  VAN_DUNG: 'Kỹ năng',
 };
 const OTHER_TITLE = 'Tiêu chí khác';
 
