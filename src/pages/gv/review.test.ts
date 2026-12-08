@@ -1,18 +1,13 @@
 import { describe, expect, it } from 'vitest';
 import {
   missingCriteria,
-  applyClassLevel,
   buildSave,
   cellOf,
-  columnProgress,
-  unratedForClass,
   classProgress,
-  countCellStates,
   EMPTY_DRAFT,
   clearCell,
   isReviewDirty,
   isReviewEditable,
-  pickInsufficient,
   pickLevel,
   previewAverage,
   progressOfStudent,
@@ -67,17 +62,13 @@ describe('Chấm nhận xét từng em (GV-07)', () => {
     expect(pickLevel(first, 5).score).toBe(5);
   });
 
-  it('Chưa đủ căn cứ không có điểm và bấm lại thì bỏ', () => {
-    const cell = pickInsufficient({ state: 'DA_DANH_GIA', score: 3 });
-    expect(cell).toEqual({ state: 'CHUA_DU_CAN_CU', score: null });
-    expect(pickInsufficient(cell).state).toBe('CHUA_DANH_GIA');
-  });
-
-  it('tiến độ chỉ tính tiêu chí đang bật; Chưa đủ căn cứ vẫn là đã xử lý', () => {
+  it('tiến độ chỉ tính tiêu chí đang bật; chỉ mức 1–5 là xong, ô cũ «Chưa đủ căn cứ» coi như chưa chọn (anh Trường 08/12 23:44)', () => {
     const a = student('a');
     const criteria = [crit('c1'), crit('c2'), crit('c3', false)];
     let d = setCell(EMPTY_DRAFT, 'a', 'c1', { state: 'DA_DANH_GIA', score: 4 });
     d = setCell(d, 'a', 'c2', { state: 'CHUA_DU_CAN_CU', score: null });
+    expect(progressOfStudent(d, a, criteria)).toEqual({ done: 1, total: 2 });
+    d = setCell(d, 'a', 'c2', { state: 'DA_DANH_GIA', score: 2 });
     expect(progressOfStudent(d, a, criteria)).toEqual({ done: 2, total: 2 });
     expect(
       classProgress(d, [a, student('b', { attendance_code: 'VANG_CO_PHEP' })], criteria),
@@ -124,75 +115,6 @@ describe('Chấm nhận xét từng em (GV-07)', () => {
   });
 });
 
-describe('countCellStates (hộp thống kê 4 ô GV07)', () => {
-  it('đếm đủ 4 trạng thái, tiêu chí tắt cả buổi tính Không áp dụng', () => {
-    const criteria = ['a', 'b', 'c', 'd'].map((id) => ({
-      criterion_id: id,
-      group_code: 'THAI_DO',
-      name: id,
-      hint: null,
-      levels: null,
-      enabled: id !== 'd',
-    })) as unknown as ReviewCriterion[];
-    const student = {
-      student_id: 's1',
-      scores: {
-        a: { state: 'DA_DANH_GIA', score: 4 },
-        b: { state: 'CHUA_DU_CAN_CU', score: null },
-      },
-    } as unknown as ReviewStudent;
-    const counts = countCellStates(EMPTY_DRAFT, student, criteria);
-    expect(counts.DA_DANH_GIA).toBe(1);
-    expect(counts.CHUA_DU_CAN_CU).toBe(1);
-    expect(counts.CHUA_DANH_GIA + counts.KHONG_AP_DUNG).toBe(2);
-  });
-});
-
-describe('Chấm theo cột, «Cả lớp mức N» (GV-07, canvas GV07_cot)', () => {
-  const rated = { state: 'DA_DANH_GIA' as const, score: 5 };
-  const unsure = { state: 'CHUA_DU_CAN_CU' as const, score: null };
-  const s = sheet(
-    [
-      student('moi'),
-      student('muon', { attendance_code: 'DI_MUON' }),
-      student('daLuu', { scores: { c1: rated } }),
-      student('thieu', { scores: { c1: unsure } }),
-      student('vang', { attendance_code: 'VANG_CO_PHEP' }),
-      student('chuaDiemDanh', { attendance_code: null }),
-      student('chamTay'),
-    ],
-    [crit('c1'), crit('c2')],
-  );
-  const draft = setCell(EMPTY_DRAFT, 'chamTay', 'c1', { state: 'DA_DANH_GIA', score: 1 });
-
-  it('chỉ gán cho em có mặt chưa đánh giá, đúng một tiêu chí', () => {
-    const next = applyClassLevel(draft, s.students, 'c1', 3);
-    expect(buildSave(s, next).scores).toEqual(
-      ['moi', 'muon', 'chamTay'].map((id) => ({
-        student_id: id,
-        criterion_id: 'c1',
-        state: 'DA_DANH_GIA',
-        score: id === 'chamTay' ? 1 : 3,
-      })),
-    );
-  });
-
-  it('không ghi đè điểm đã chấm tay, đã lưu, «Chưa đủ căn cứ»; em vắng không có điểm', () => {
-    const next = applyClassLevel(draft, s.students, 'c1', 3);
-    const of = (i: number) => cellOf(next, s.students[i] as ReviewStudent, 'c1');
-    expect(of(2)).toEqual(rated);
-    expect(of(3)).toEqual(unsure);
-    expect(of(4).state).toBe('CHUA_DANH_GIA');
-    expect(of(5).state).toBe('CHUA_DANH_GIA');
-    expect(of(6).score).toBe(1);
-    expect(unratedForClass(next, s.students, 'c1')).toEqual([]);
-  });
-
-  it('tiến độ cột đếm em có mặt Đã đánh giá', () => {
-    expect(columnProgress(draft, s.students, 'c1')).toEqual({ done: 2, total: 5 });
-  });
-});
-
 describe('missingCriteria', () => {
   const criterion = (id: string, group: string, enabled = true) => ({
     criterion_id: id,
@@ -219,8 +141,9 @@ describe('missingCriteria', () => {
     average: null,
   };
 
-  it('theo thứ tự nhóm trên màn, bỏ tiêu chí tắt; «Chưa đủ căn cứ» là đã xử lý', () => {
+  it('theo thứ tự nhóm trên màn, bỏ tiêu chí tắt; ô cũ «Chưa đủ căn cứ» vẫn còn thiếu (bắt buộc mức 1–5)', () => {
     expect(missingCriteria(EMPTY_DRAFT, student, criteria).map((c) => c.criterion_id)).toEqual([
+      'td',
       'tt',
       'vd',
     ]);
@@ -236,6 +159,13 @@ describe('missingCriteria', () => {
         score: 3,
       },
     );
-    expect(missingCriteria(draft, student, criteria)).toEqual([]);
+    expect(missingCriteria(draft, student, criteria).map((c) => c.criterion_id)).toEqual(['td']);
+    expect(
+      missingCriteria(
+        setCell(draft, 's1', 'td', { state: 'DA_DANH_GIA', score: 5 }),
+        student,
+        criteria,
+      ),
+    ).toEqual([]);
   });
 });

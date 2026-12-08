@@ -180,9 +180,12 @@ select is(app.set_review_all_class(pg_temp.s('p', 1), (select id from app.review
 select is((select score::int from app.session_review_score sc join app.session_attendance sa on sa.id = sc.attendance_id
             where sa.session_id = pg_temp.s('p', 1) and sa.student_id = pg_temp.st(1) limit 1), 3, 'Nút Cả lớp dùng mức mặc định 3 từ Cài đặt (review_all_class_level)');
 select is(pg_temp.session_pending_reason(pg_temp.s('p', 1)), 'Còn 14 ô nhận xét chưa đánh giá.', 'Còn 14 ô sau khi chấm 1 tiêu chí cho cả lớp');
--- "Chưa đủ căn cứ" là một lựa chọn đã xử lý; "Chưa đánh giá" thì chưa.
-select app.set_review_scores(pg_temp.s('p', 1), jsonb_build_array(jsonb_build_object('student_id', pg_temp.st(1), 'criterion_id', (select id from app.review_criterion where code = 'TD_TU_GIAC'), 'state', 'CHUA_DU_CAN_CU')));
-select is(pg_temp.session_pending_reason(pg_temp.s('p', 1)), 'Còn 13 ô nhận xét chưa đánh giá.', 'Chưa đủ căn cứ tính là đã xử lý ô đó');
+-- Migration 819 (anh Trường 08/12/2026): bỏ «Chưa đủ căn cứ», giáo viên phải chọn mức 1–5; «Chưa đánh giá» (bỏ chọn) vẫn ghi được.
+select is(pg_temp.err($$select app.set_review_scores(pg_temp.s('p', 1), jsonb_build_array(jsonb_build_object('student_id', pg_temp.st(1), 'criterion_id', (select id from app.review_criterion where code = 'TD_TU_GIAC'), 'state', 'CHUA_DU_CAN_CU')))$$),
+          'HMT_NHAN_XET_PHAI_CHON_MUC', 'Chặn: không còn lựa chọn Chưa đủ căn cứ, phải chọn mức 1–5 (mig 819)');
+select is(app.set_review_scores(pg_temp.s('p', 1), jsonb_build_array(jsonb_build_object('student_id', pg_temp.st(1), 'criterion_id', (select id from app.review_criterion where code = 'TD_TU_GIAC'), 'state', 'CHUA_DANH_GIA'))), 1,
+          'Đúng: bỏ chọn một ô về Chưa đánh giá vẫn lưu được (mig 819)');
+select is(pg_temp.session_pending_reason(pg_temp.s('p', 1)), 'Còn 14 ô nhận xét chưa đánh giá.', 'Ô bỏ chọn vẫn là chưa đánh giá');
 -- Chấm các tiêu chí còn lại bằng nút Cả lớp rồi sửa em khác biệt.
 select app.set_review_all_class(pg_temp.s('p', 1), rc.criterion_id) from app.session_review_criterion rc where rc.session_id = pg_temp.s('p', 1) and rc.enabled;
 -- Em 1: tiêu chí Chủ động 5, còn lại 3 (Tự giác vừa bị Cả lớp ghi đè thành 3): 7×3 + 5 = 26 → 26 ÷ 8 = 3,25.

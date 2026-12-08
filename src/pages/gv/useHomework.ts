@@ -20,7 +20,8 @@ export function useSaveGrading(sessionId: string) {
   return useMutation({
     mutationFn: (items: SaveItem[]) =>
       rpc<number>(supabase, 'save_homework_grading', { p_session_id: sessionId, p_items: items }),
-    onSuccess: () => void refreshSession(client, sessionId),
+    // Chờ tải lại xong mới coi là lưu xong: lần tự lưu kế tiếp phải gửi phiên bản mới của từng dòng, không thì tự xung đột với chính mình.
+    onSuccess: () => refreshSession(client, sessionId),
   });
 }
 

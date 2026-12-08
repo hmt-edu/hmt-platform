@@ -1,5 +1,6 @@
 // Bảng học sinh của màn Buổi dạy (khung GV2-01), phần điểm danh. Một cây DOM cho cả hai cỡ: laptop mỗi em một dòng cao 56px,
 // điện thoại mỗi em một thẻ với lưới bốn nút (khung GV2-01_dien_thoai).
+import type { ReactNode } from 'react';
 import { Button } from '../../ui/Button';
 import { Tag } from '../../ui/Data';
 import { cn } from '../../ui/cn';
@@ -16,9 +17,9 @@ import type { ReviewSummary } from './reviewSummary';
 const ROW = 'lg:grid lg:min-h-14 lg:items-center lg:gap-3';
 // Mỗi dòng là một lưới riêng nên cột không được tự co (`auto`): bề rộng cố định thì tiêu đề mới thẳng với dòng.
 const COLUMNS = 'lg:grid-cols-[minmax(8rem,16rem)_20rem_4.5rem]';
-const COLUMNS_REVIEW = 'lg:grid-cols-[minmax(8rem,16rem)_20rem_4.5rem_minmax(9rem,20rem)]';
+const COLUMNS_REVIEW = 'lg:grid-cols-[minmax(8rem,16rem)_20rem_4.5rem_minmax(9rem,20rem)_6rem]';
 const COLUMNS_NO_OPS = 'lg:grid-cols-[minmax(8rem,16rem)_20rem]';
-const COLUMNS_REVIEW_NO_OPS = 'lg:grid-cols-[minmax(8rem,16rem)_20rem_minmax(9rem,20rem)]';
+const COLUMNS_REVIEW_NO_OPS = 'lg:grid-cols-[minmax(8rem,16rem)_20rem_minmax(9rem,20rem)_6rem]';
 
 /**
  * Ô «Nhận xét» (anh Trường 08/12 23:21): chính ô là nút, ghi «Nhận xét» khi chưa chấm đủ, «Đã nhận xét» khi xong; bấm mở form nhận xét em đó.
@@ -76,6 +77,8 @@ export function SessionStudentTable({
   review?: {
     summaryOf: (studentId: string) => ReviewSummary | null;
     onOpen: (studentId: string) => void;
+    /** Cột «Xuất báo cáo» (Chat 08/12 23:50): nút «Xuất» phiếu nhận xét của em, khoá khi em chưa đủ nhận xét. */
+    exportCell: (studentId: string, studentName: string) => ReactNode;
   };
 }) {
   // Cột «Vận hành» chỉ hiện khi có em Vận hành ghi khác giáo viên, tính cả ô đang nháp (B6, anh duyệt 02/12; R-DD-05).
@@ -104,6 +107,7 @@ export function SessionStudentTable({
         <span>Điểm danh</span>
         {showOps && <span>Vận hành</span>}
         {review && <span>Nhận xét</span>}
+        {review && <span>Xuất báo cáo</span>}
       </div>
       <ul aria-label="Danh sách em" className="flex flex-col gap-2 p-2 lg:gap-0 lg:p-0">
         {students.map((student, index) => {
@@ -151,6 +155,7 @@ export function SessionStudentTable({
                   onOpen={() => review.onOpen(student.student_id)}
                 />
               )}
+              {review && review.exportCell(student.student_id, student.full_name)}
             </li>
           );
         })}

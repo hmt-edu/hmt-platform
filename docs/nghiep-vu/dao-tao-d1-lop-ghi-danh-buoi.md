@@ -78,7 +78,7 @@ Luật: R-V2-18 (Q-176), R-V2-19, R-V2-20, R-V2-38, R-V2-39; R-GV-01, R-GV-04 đ
 | --- | --- | --- |
 | `open_session_review(buổi)` | Điểm danh · Sửa (giáo viên được phân công, vận hành) | Chụp 9 tiêu chí của môn cho buổi thường |
 | `set_review_criteria(buổi, [{criterion_id, enabled}])` | như trên | Công tắc tiêu chí: tắt = cả lớp Không áp dụng |
-| `set_review_scores(buổi, [{student_id, criterion_id, state, score}])` | như trên | Chấm em có mặt: Đã đánh giá 1 đến 5, Chưa đủ căn cứ |
+| `set_review_scores(buổi, [{student_id, criterion_id, state, score}])` | như trên | Chấm em có mặt: Đã đánh giá 1 đến 5 hoặc bỏ chọn (Chưa đánh giá); từ migration 819 chặn «Chưa đủ căn cứ» (HMT_NHAN_XET_PHAI_CHON_MUC), dữ liệu cũ giữ nguyên |
 | `set_review_all_class(buổi, tiêu chí, mức)` | như trên | Nút "Cả lớp"; mức mặc định `review_all_class_level` |
 | `set_student_review_note(buổi, em, nhận xét, định hướng)` | như trên | Không bắt buộc; giáo viên sửa tới khi Hoàn thành |
 | `set_review_exported(buổi, em, đã xuất)` | Điểm danh · Xem | Cờ Đã xuất (R-V2-38), đặt được cả sau Hoàn thành |
