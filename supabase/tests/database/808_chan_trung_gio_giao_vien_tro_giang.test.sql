@@ -24,15 +24,15 @@ begin execute p_sql; end $$;
 grant execute on all functions in schema pg_temp to public;
 
 create temp table u (key text primary key, id uuid not null default gen_random_uuid());
-insert into u (key) values ('admin'), ('bm1'), ('bm5'), ('cskh1'), ('sales1'), ('gv1'), ('gv2');
+insert into u (key) values ('admin'), ('bm1'), ('bm5'), ('cskh1'), ('sales1'), ('gv1'), ('gv2'), ('gv3'), ('gv4'), ('tg3');
 grant select on u to authenticated;
 insert into auth.users (id, aud, role, email) select id, 'authenticated', 'authenticated', key || '@d1c.hoamatoan.invalid' from u;
 insert into app.user_account (id, display_name, login_name, branch_id, must_change_password)
 select u.id, 'Giả ' || u.key, u.key || '@d1c.hoamatoan.invalid', (select id from app.branch where code = v.cs), false
-  from u join (values ('admin', 'CS1'), ('bm1', 'CS1'), ('bm5', 'CS5'), ('cskh1', 'CS1'), ('sales1', 'CS1'), ('gv1', 'CS1'), ('gv2', 'CS1')) as v (key, cs) on v.key = u.key;
+  from u join (values ('admin', 'CS1'), ('bm1', 'CS1'), ('bm5', 'CS5'), ('cskh1', 'CS1'), ('sales1', 'CS1'), ('gv1', 'CS1'), ('gv2', 'CS1'), ('gv3', 'CS1'), ('gv4', 'CS1'), ('tg3', 'CS1')) as v (key, cs) on v.key = u.key;
 insert into app.user_role (user_id, role_code)
 select u.id, v.role from u join (values ('admin', 'ADMIN'), ('bm1', 'BRANCH_MANAGER'), ('bm5', 'BRANCH_MANAGER'), ('cskh1', 'CSKH'),
-  ('sales1', 'SALES'), ('gv1', 'TEACHER'), ('gv2', 'TEACHER')) as v (key, role) on v.key = u.key;
+  ('sales1', 'SALES'), ('gv1', 'TEACHER'), ('gv2', 'TEACHER'), ('gv3', 'TEACHER'), ('gv4', 'TEACHER'), ('tg3', 'TA')) as v (key, role) on v.key = u.key;
 update app.user_role set is_active = false where role_code = 'ADMIN' and is_active and user_id not in (select id from u);
 select pg_temp.sudo($$insert into app.feature_flag (module_code, branch_id, enabled) select 'VAN_HANH_LOP', id, true from app.branch where code in ('CS1', 'CS5')
   on conflict (module_code, branch_id) do update set enabled = true$$);
@@ -194,6 +194,33 @@ select is(pg_temp.err($$select pg_temp.sudo('update app.class_session set status
           'Dữ liệu cũ đã trùng: chuyển trạng thái (tự chốt) vẫn chạy, không tự sửa');
 select is(pg_temp.err($$select pg_temp.sudo('update app.class_session set end_time = ''19:15'' where id = pg_temp.s(''k'', 3)')$$), 'HMT_TRUNG_GIO_NGUOI_DAY',
           'Dữ liệu cũ đã trùng: đổi giờ mà vẫn chồng giờ thì bị chặn');
+
+-- Trung tâm huỷ → tự thêm buổi cuối lịch (chốt Chat 08/12/2026, Ra soát #1212): người dạy trùng giờ thì buổi vẫn thêm, bỏ người đó, có nhãn.
+-- Lớp HX: gv3 dạy, tg3 trợ giảng, thứ Sáu 18:00–19:30, 2 buổi từ thứ Sáu 2 tuần sau. Lớp HY: gv3 dạy đúng ngày, giờ buổi sẽ thêm (thứ Sáu tuần thứ 3).
+select pg_temp.claims(pg_temp.uid('bm1'), 'aal1');
+select pg_temp.mk('hx', 'gv3', 'tg3', 5, '18:00', '19:30', pg_temp.fut() + 4, 2);
+select pg_temp.mk('hy', 'gv3', null, 5, '18:00', '19:30', pg_temp.fut() + 18, 1);
+select ok(app.session_cancel_preview(pg_temp.s('hx', 1)) -> 'staff_clash' ->> 0
+            like 'Buổi 2 · %: giáo viên Giả gv3 đã có lớp % giờ này. Buổi sẽ được thêm, chưa có giáo viên, vận hành xếp sau.',
+          'Xem trước huỷ: buổi thêm cuối trùng giờ giáo viên thì báo trước (không chặn)');
+select is(jsonb_array_length(app.session_cancel_preview(pg_temp.s('hx', 1)) -> 'staff_clash'), 1, 'Xem trước huỷ: trợ giảng không trùng thì không báo');
+select is(pg_temp.err($$select app.cancel_session(pg_temp.s('hx', 1), 'HUY_KHONG_PHI', 'TT_THOI_TIET')$$), null,
+          'Trung tâm huỷ: buổi thêm cuối trùng giờ giáo viên vẫn huỷ được (không bị lùi)');
+select is((select row(teacher_id, assistant_id, status_code, staff_note)::text from app.class_session
+            where class_id = pg_temp.c('hx') and session_date = pg_temp.fut() + 18),
+          row(null::uuid, pg_temp.uid('tg3'), 'NHAP', 'Cần xếp giáo viên (trùng giờ khi thêm buổi bù)')::text,
+          'Buổi thêm cuối: bỏ giáo viên bị trùng, giữ trợ giảng, ở Nháp, nhãn «Cần xếp giáo viên»');
+
+-- Lớp HZ: gv4 thứ Năm 18:00–19:30, 2 buổi; buổi sẽ thêm không trùng ai thì giữ người dạy như cũ.
+select pg_temp.mk('hz', 'gv4', null, 4, '18:00', '19:30', pg_temp.fut() + 3, 2);
+select is(app.session_cancel_preview(pg_temp.s('hz', 1)) -> 'staff_clash', '[]'::jsonb, 'Xem trước huỷ: không trùng thì không báo');
+select app.cancel_session(pg_temp.s('hz', 1), 'HUY_KHONG_PHI', 'TT_THOI_TIET');
+select is((select row(teacher_id, staff_note)::text from app.class_session where class_id = pg_temp.c('hz') and session_date = pg_temp.fut() + 17),
+          row(pg_temp.uid('gv4'), null::text)::text, 'Buổi thêm cuối không trùng: giữ giáo viên, không nhãn');
+
+-- Câu lỗi ghép tên bằng concat_ws: không có hai dấu cách (tên người dạy luôn có, cột display_name bắt buộc khác rỗng).
+select ok(pg_temp.msg($$select pg_temp.mk('hw', 'gv4', null, 4, '18:30', '19:00', pg_temp.fut() + 10, 1)$$) not like '%  %',
+          'Câu lỗi trùng giờ không có hai dấu cách');
 
 select * from finish();
 rollback;

@@ -283,7 +283,11 @@ Luật R-GIO-06, 07, 09, 11, 12; R-GV-05. Sổ giờ (`deduct_session_hours`) kh
 | Hàm | Ai gọi | Việc |
 |---|---|---|
 | `app.session_staff_clash(buổi)` | Nội bộ (trigger) | Câu báo buổi đầu tiên chồng giờ với giáo viên hoặc trợ giảng của buổi đã cho (buổi khác còn sống: Nháp, Chốt lịch, Hoàn thành; cùng ngày; giờ giao nhau, chạm đầu mút không tính; tính chéo vai), NULL nếu không trùng. |
+| `app.person_session_clash(người, ngày, giờ đầu, giờ cuối, buổi bỏ qua)` | Nội bộ | Buổi đầu tiên còn sống của một người (GV hoặc TG) chồng khung giờ đã cho, hoặc null; trả vai, tên, mã lớp, dòng mô tả. Dùng chung cho trigger, huỷ, xem trước huỷ. |
+| `app.staff_drop_note(bỏ GV, bỏ TG)` | Nội bộ | Nhãn «Cần xếp giáo viên/trợ giảng (trùng giờ khi thêm buổi bù)». |
 | `app.assert_no_session_staff_clash()` | Trigger `class_session_staff_clash_ins`, `class_session_staff_clash_upd` (AFTER) | Gọi hàm trên; trùng thì lỗi `HMT_TRUNG_GIO_NGUOI_DAY`, cả giao dịch lùi lại. Chạy khi thêm buổi sống, hoặc đổi ngày, giờ, giáo viên, trợ giảng, hoặc buổi sống lại; đổi trạng thái giữa các trạng thái sống thì không kiểm (dữ liệu cũ không bị chặn khi tự chốt, tự hoàn thành). |
 - Vì kiểm ở bảng buổi nên mọi đường sinh, đổi buổi đều qua: duyệt lớp, sinh lại lịch, duyệt yêu cầu buổi, dạy thay, dời buổi, đổi lịch qua phiếu. Lớp luân phiên Đại/Hình khác ngày nên không trùng.
 - Hàm xem trước `session_move_check`, `session_request_clash_check` giữ nguyên; giao diện dùng kết quả `teacher_clash` để chặn sớm, `room_clash` vẫn chỉ cảnh báo.
+- Trung tâm huỷ → tự thêm buổi cuối lịch (`app.cancel_session`, chốt Chat 08/12 theo Ra soát #1212): người dạy (xét riêng GV, TG) đã có buổi chồng giờ thì buổi VẪN được thêm (Nháp) nhưng bỏ người đó, ghi cột mới `class_session.staff_note` «Cần xếp giáo viên (trùng giờ khi thêm buổi bù)»; huỷ không bị lùi. `app.session_cancel_preview` trả thêm `staff_clash` (mảng câu cảnh báo); hộp Huỷ hiện vàng, không chặn.
+- Người dạy chưa có tên: câu lỗi bỏ phần tên (không hai dấu cách).
 - Chỉ mục dùng: `class_session_teacher_idx (teacher_id, session_date)`, `class_session_assistant_idx (assistant_id, session_date)` có sẵn.
