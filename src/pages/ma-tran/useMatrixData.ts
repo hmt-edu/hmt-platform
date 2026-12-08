@@ -69,7 +69,7 @@ export function usePermissionVersions() {
           supabase
             .schema('app')
             .from('permission_version')
-            .select('version_no, saved_at, changed_count, note')
+            .select('version_no, saved_at, changed_count, note, saved_by')
             .order('version_no', { ascending: false })
             .limit(10),
         )
@@ -91,10 +91,25 @@ export function usePermissionChanges(versionNos: number[]) {
           .select(
             'role_code, module_code, action_code, from_scope, to_scope, version:permission_version!inner(version_no)',
           )
-          .in('permission_version.version_no', versionNos)
+          .in('version.version_no', versionNos)
           .limit(50),
       );
       return rows.map((r) => ({ ...r, version_no: r.version.version_no }));
+    },
+  });
+}
+
+/** Tên người đã lưu các phiên bản đang hiện (một lần gọi). */
+export function useSaverNames(ids: string[]) {
+  const supabase = useDb();
+  return useQuery({
+    queryKey: ['perm-savers', ids],
+    enabled: ids.length > 0,
+    queryFn: async () => {
+      const { rows } = await fetchRows<{ id: string; display_name: string }>(
+        supabase.schema('app').from('user_account').select('id, display_name').in('id', ids),
+      );
+      return new Map(rows.map((r) => [r.id, r.display_name]));
     },
   });
 }
