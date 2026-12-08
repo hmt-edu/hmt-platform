@@ -5,7 +5,10 @@
 //     hoặc file ghi tay trong BANG_CHUNG (đã kiểm file có thật).
 //  2. «Chỉ có DB»: mã nhắc trong migration (chú thích hàm) nhưng chưa thấy màn.
 //  3. «Chưa có»: không thấy gì ở trên. Mã nhắc ở file không phải màn (hàm tiện ích, hộp thoại của màn khác) KHÔNG được tính.
-// «Đúng canvas» lấy từ các bảng rà tay (xem NGUON_RA_UI); màn chưa có bảng nào: «chưa kiểm».
+// «Đúng canvas» lấy từ các bảng rà tay (xem NGUON_RA_UI) và docs/ke-hoach/doi-chieu-ghi-tay.md; bảng mới nhất (ngày commit cuối) thắng;
+// màn chưa có bảng nào: «chưa kiểm».
+// Trạng thái «Bỏ» (tên màn trong bản đồ gạch ngang ~~…~~) và «Tạm dừng» (TAM_DUNG, theo quyết định của anh) đè ba tầng trên.
+import { execFileSync } from 'node:child_process';
 import { existsSync, readFileSync, readdirSync, statSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 
@@ -53,7 +56,26 @@ const BANG_CHUNG: Record<string, string> = {
   'LOP-04': 'src/pages/lop/ClassFormPage.tsx',
   'LOP-07': 'src/pages/lop/ClassFormPage.tsx',
   'LOP-10': 'src/pages/lop/ClassFormPage.tsx',
+  // 08/12 (KHO 1.7): màn có thật nhưng mã nằm giữa file hoặc file không theo đuôi tên màn.
+  'CHUNG-08': 'src/pages/auth/PasswordPages.tsx',
+  'KH-07': 'src/pages/khach-hang/ParentRecordPage.tsx',
+  'GV-02': 'src/pages/gv/TeacherTodayPage.tsx',
+  'GV-05': 'src/pages/gv/TeacherAttendancePage.tsx',
+  'GV-09': 'src/pages/gv/CompleteDialog.tsx',
+  'GV-10': 'src/pages/gv/TeacherClassesPage.tsx',
+  'GV-13': 'src/pages/gv/TeacherStudentPage.tsx',
 };
+
+// Màn tạm dừng theo quyết định của anh Trường 08/12/2026 09:23 (QUYET-DINH-ANH.md mục A): cổng Học sinh, Phụ huynh và các màn đi kèm.
+// Anh mở lại thì xoá mã khỏi danh sách này.
+const TAM_DUNG = new Set([
+  ...['01', '02', '03', '04', '05', '06', '07', '08', '09'].map((n) => `HT-${n}`),
+  ...['01', '02', '03', '04', '05'].map((n) => `PH-${n}`),
+  'GV-17',
+  'GV-18',
+  'CHUNG-23',
+  'QT-17',
+]);
 
 // Các bảng rà tay đối chiếu canvas (mỗi dòng bảng nhắc mã màn và kết luận).
 const NGUON_RA_UI = [
@@ -66,16 +88,35 @@ const NGUON_RA_UI = [
   'docs/design/doi-chieu-ui-cong-giao-vien.md',
   'docs/nghiep-vu/doi-chieu-ui-dao-tao.md',
   'docs/nghiep-vu/doi-chieu-cot-gop.md',
+  'docs/nghiep-vu/doi-chieu-chung-01-13.md',
+  'docs/design/doi-chieu-ui-ban-hang-thu-chi-c.md',
+  'docs/design/doi-chieu-ui-tai-tuc.md',
 ];
+// Kết luận ghi tay (cột Kết luận ghi thẳng, có ngày từng dòng).
+const GHI_TAY = 'docs/ke-hoach/doi-chieu-ghi-tay.md';
+// Ngày của một bảng đối chiếu: ngày commit cuối của file (chưa commit thì ngày sửa file).
+const dateOf = (f: string): string => {
+  try {
+    const d = execFileSync('git', ['log', '-1', '--format=%cs', '--', f], {
+      encoding: 'utf8',
+    }).trim();
+    if (d) return d;
+  } catch {
+    // không có git: dùng ngày sửa file
+  }
+  return statSync(f).mtime.toISOString().slice(0, 10);
+};
 
-type Row = { code: string; name: string; level: string };
+type Row = { code: string; name: string; level: string; dropped: boolean };
 const rows: Row[] = [];
 for (const line of read('docs/design/ban-do-man-hinh.md').split('\n')) {
   const cells = line.split('|').map((c) => c.trim());
   if (cells.length < 6) continue;
   const code = cells[1] ?? '';
   if (!/^[A-Z]+-\d+[A-Za-z]*$/.test(code)) continue;
-  rows.push({ code, name: cells[2] ?? '', level: cells[4] ?? '' });
+  const name = cells[2] ?? '';
+  // Bản đồ gạch tên màn (~~…~~) khi anh chốt bỏ màn (ví dụ GD-06 27/11, CS-16 30/11).
+  rows.push({ code, name, level: cells[4] ?? '', dropped: name.startsWith('~~') });
 }
 
 // 1a. Mục menu: mã -> slug; tuyến có thật.
@@ -166,9 +207,22 @@ const verdictOf = (text: string): Verdict | null => {
   if (/khớp|đúng/.test(t)) return 'Đúng';
   return null;
 };
-const canvasVerdict = new Map<string, Verdict>();
+// Mỗi bảng: kết luận tệ nhất của từng mã trong bảng đó. Giữa các bảng: bảng ngày mới hơn thắng (cùng ngày thì lấy tệ hơn).
+type Found = { verdict: Verdict; date: string; source: string; note?: string };
+const canvasVerdict = new Map<string, Found>();
+const take = (code: string, found: Found): void => {
+  const old = canvasVerdict.get(code);
+  if (
+    !old ||
+    found.date > old.date ||
+    (found.date === old.date && RANK.indexOf(found.verdict) < RANK.indexOf(old.verdict))
+  )
+    canvasVerdict.set(code, found);
+};
 for (const f of NGUON_RA_UI) {
   if (!existsSync(f)) continue;
+  const date = dateOf(f);
+  const inFile = new Map<string, Verdict>();
   for (const line of read(f).split('\n')) {
     if (!line.startsWith('|')) continue;
     const v = verdictOf(line);
@@ -182,22 +236,39 @@ for (const f of NGUON_RA_UI) {
     const first = (line.split('|')[1] ?? '').trim();
     const firstCodes = [...codes].filter((c) => first.replace(/CSN/g, 'CS').includes(c));
     for (const code of firstCodes) {
-      const old = canvasVerdict.get(code);
-      if (!old || RANK.indexOf(v) < RANK.indexOf(old)) canvasVerdict.set(code, v);
+      const old = inFile.get(code);
+      if (!old || RANK.indexOf(v) < RANK.indexOf(old)) inFile.set(code, v);
     }
   }
+  for (const [code, verdict] of inFile) take(code, { verdict, date, source: f });
 }
+if (existsSync(GHI_TAY)) {
+  for (const line of read(GHI_TAY).split('\n')) {
+    const cells = line.split('|').map((c) => c.trim());
+    const verdict = RANK.find((v) => v === cells[2]);
+    if (!/^[A-Z]+-\d+[A-Za-z]*$/.test(cells[1] ?? '') || !verdict) continue;
+    const date = /^\d{4}-\d{2}-\d{2}$/.test(cells[3] ?? '') ? (cells[3] ?? '') : '0000-00-00';
+    take(cells[1] ?? '', { verdict, date, source: GHI_TAY, note: cells[4] || undefined });
+  }
+}
+const showVerdict = (code: string): string => {
+  const f = canvasVerdict.get(code);
+  if (!f) return 'chưa kiểm';
+  const day =
+    f.date === '0000-00-00' ? 'không rõ ngày' : f.date.slice(8, 10) + '/' + f.date.slice(5, 7);
+  const file = f.source.split('/').pop() ?? f.source;
+  return `${f.verdict} (${file}, ${day}${f.note ? `: ${f.note}` : ''})`;
+};
 
 // 6. Người giữ theo tiền tố.
+// Theo vùng cố định ở HOP-THU/HANG-DOI.md mục 1 (bản 08/12/2026).
 const LANE: [RegExp, string][] = [
   [/^(GD|LOP|BUOI)-/, 'Code A'],
-  [/^(CS|AS)-/, 'Code B'],
-  [/^(BH|TT)-/, 'Code C'],
-  [/^TC-/, 'Code C/D'],
+  [/^(CS|AS|TT)-/, 'Code B'],
+  [/^(BH|TC|CH|QT)-/, 'Code C'],
+  [/^(TS|KH|BC|CHUNG|VC)-/, 'Code D'],
   [/^GV-/, 'Code E'],
-  [/^(QT|CH|CHUNG|BC)-/, 'Code F'],
-  [/^(TS|KH)-/, 'Code ?'],
-  [/^(HT|PH)-/, 'giai đoạn sau'],
+  [/^(HT|PH)-/, 'tạm dừng'],
 ];
 const lane = (code: string): string => LANE.find(([re]) => re.test(code))?.[1] ?? '?';
 const portal = (code: string): string =>
@@ -211,7 +282,15 @@ const portal = (code: string): string =>
           ? 'Báo cáo (BC)'
           : 'CRM (còn lại)';
 
-type Status = 'Có màn' | 'Chỉ có DB' | 'Chưa có';
+type Status = 'Có màn' | 'Chỉ có DB' | 'Chưa có' | 'Tạm dừng' | 'Bỏ';
+const STATUSES: Status[] = ['Có màn', 'Chỉ có DB', 'Chưa có', 'Tạm dừng', 'Bỏ'];
+const emptyTally = (): Record<Status, number> => ({
+  'Có màn': 0,
+  'Chỉ có DB': 0,
+  'Chưa có': 0,
+  'Tạm dừng': 0,
+  Bỏ: 0,
+});
 const tally = new Map<string, Record<Status, number>>();
 const table: string[] = [];
 for (const r of rows) {
@@ -231,15 +310,23 @@ for (const r of rows) {
     status = 'Chỉ có DB';
     where = dbMention.get(r.code) ?? '';
   }
+  // Bỏ, Tạm dừng đè trạng thái dựng; vẫn ghi màn đã có (nếu có) làm bằng chứng.
+  let shown = `**${status}**${where ? ` \`${where}\`` : ''}`;
+  const override: Status | null = r.dropped ? 'Bỏ' : TAM_DUNG.has(r.code) ? 'Tạm dừng' : null;
+  if (override) {
+    const why = override === 'Bỏ' ? 'anh chốt bỏ, xem bản đồ' : 'anh dừng 08/12';
+    shown = `**${override}** (${why}; ${status === 'Chưa có' ? 'chưa có màn' : `${status === 'Có màn' ? 'có màn' : 'chỉ có DB'} \`${where}\``})`;
+    status = override;
+  }
   const p = portal(r.code);
-  const t = tally.get(p) ?? { 'Có màn': 0, 'Chỉ có DB': 0, 'Chưa có': 0 };
+  const t = tally.get(p) ?? emptyTally();
   t[status] += 1;
   tally.set(p, t);
   const e = e2eOf(r.code);
   const canvas = canvasOf(r.code);
-  const right = canvasVerdict.get(r.code) ?? 'chưa kiểm';
+  const right = showVerdict(r.code);
   table.push(
-    `| ${r.code} | ${r.name} | ${r.level} | **${status}**${where ? ` \`${where}\`` : ''} | ${canvas > 0 ? `có (${canvas} khung)` : 'không có khung'} | ${right} | ${e.length ? e.join(', ') : '—'} | ${lane(r.code)} |`,
+    `| ${r.code} | ${r.name} | ${r.level} | ${shown} | ${canvas > 0 ? `có (${canvas} khung)` : 'không có khung'} | ${right} | ${e.length ? e.join(', ') : '—'} | ${lane(r.code)} |`,
   );
 }
 
@@ -248,13 +335,13 @@ const out: string[] = [];
 out.push('# Màn hình theo trạng thái (sinh tự động)');
 out.push('');
 out.push(
-  `Sinh bằng \`node scripts/man-hinh-theo-trang-thai.ts\` từ \`docs/design/ban-do-man-hinh.md\`, \`src/nav/crmMenu.ts\`, \`src/app/routes.tsx\`, đầu file màn trong \`src/\`, \`supabase/migrations/\`, \`e2e/\`, \`design/\` và các bảng rà tay. **${rows.length} mã màn: ${sum('Có màn')} có màn, ${sum('Chỉ có DB')} chỉ có DB (chưa thấy màn), ${sum('Chưa có')} chưa có.**`,
+  `Sinh bằng \`node scripts/man-hinh-theo-trang-thai.ts\` từ \`docs/design/ban-do-man-hinh.md\`, \`src/nav/crmMenu.ts\`, \`src/app/routes.tsx\`, đầu file màn trong \`src/\`, \`supabase/migrations/\`, \`e2e/\`, \`design/\` và các bảng rà tay. **${rows.length} mã màn: ${sum('Có màn')} có màn, ${sum('Chỉ có DB')} chỉ có DB (chưa thấy màn), ${sum('Chưa có')} chưa có, ${sum('Tạm dừng')} tạm dừng, ${sum('Bỏ')} bỏ.**`,
 );
 out.push('');
 out.push('## Số theo cổng');
 out.push('');
-out.push('| Cổng | Tổng | Có màn | Chỉ có DB | Chưa có |');
-out.push('|---|---|---|---|---|');
+out.push(`| Cổng | Tổng | ${STATUSES.join(' | ')} |`);
+out.push(`|---|---|${STATUSES.map(() => '---').join('|')}|`);
 for (const p of [
   'CRM (còn lại)',
   'Giáo viên (GV)',
@@ -262,14 +349,14 @@ for (const p of [
   'Phụ huynh (PH)',
   'Báo cáo (BC)',
 ]) {
-  const t = tally.get(p) ?? { 'Có màn': 0, 'Chỉ có DB': 0, 'Chưa có': 0 };
+  const t = tally.get(p) ?? emptyTally();
   out.push(
-    `| ${p} | ${t['Có màn'] + t['Chỉ có DB'] + t['Chưa có']} | ${t['Có màn']} | ${t['Chỉ có DB']} | ${t['Chưa có']} |`,
+    `| ${p} | ${STATUSES.reduce((a, k) => a + t[k], 0)} | ${STATUSES.map((k) => t[k]).join(' | ')} |`,
   );
 }
 out.push('');
 out.push(
-  'Cách đọc: **Có màn** = mục menu có tuyến thật, hoặc mã màn nằm ở đầu file màn/hộp thoại, hoặc file ghi tay đã kiểm. **Chỉ có DB** = migration nhắc mã (hàm đã có) nhưng chưa thấy màn: có thể là hộp thoại nằm trong màn khác, người giữ xác nhận. **Chưa có** = không thấy gì. Mã nhắc ở file không phải màn (hàm tiện ích, hộp thoại của màn khác) KHÔNG được tính, để không báo thừa. «Đúng canvas» lấy từ các bảng rà tay (`ra-ui-*.md`, `doi-chieu-ui-*.md`, `doi-chieu-cot-gop.md`); chưa có bảng nào thì «chưa kiểm». «Ai giữ» theo tiền tố mã (gần đúng).',
+  'Cách đọc: **Có màn** = mục menu có tuyến thật, hoặc mã màn nằm ở đầu file màn/hộp thoại, hoặc file ghi tay đã kiểm. **Chỉ có DB** = migration nhắc mã (hàm đã có) nhưng chưa thấy màn: có thể là hộp thoại nằm trong màn khác, người giữ xác nhận. **Chưa có** = không thấy gì. **Tạm dừng** = anh dừng (08/12: cổng Học sinh, Phụ huynh và màn đi kèm), ghi kèm màn đã có. **Bỏ** = anh chốt bỏ (tên màn gạch ngang trong bản đồ). Mã nhắc ở file không phải màn (hàm tiện ích, hộp thoại của màn khác) KHÔNG được tính, để không báo thừa. «Đúng canvas» lấy từ các bảng rà tay (`ra-ui-*.md`, `doi-chieu-ui-*.md`, `doi-chieu-cot-gop.md`, `doi-chieu-chung-01-13.md`, `docs/ke-hoach/doi-chieu-ghi-tay.md`): nhiều bảng cùng nói về một màn thì **bảng mới nhất** (ngày commit cuối) thắng, trong ngoặc ghi bảng và ngày; chưa có bảng nào thì «chưa kiểm». Không sửa tay bảng này: sửa bảng đối chiếu rồi chạy lại script. «Ai giữ» theo vùng ở HANG-DOI.md (gần đúng).',
 );
 out.push('');
 out.push(
@@ -279,7 +366,5 @@ out.push('|---|---|---|---|---|---|---|---|');
 out.push(...table);
 out.push('');
 writeFileSync('docs/ke-hoach/man-hinh-theo-trang-thai.md', out.join('\n'));
-console.log(
-  `Đã ghi ${rows.length} dòng: ${sum('Có màn')} có màn, ${sum('Chỉ có DB')} chỉ có DB, ${sum('Chưa có')} chưa có.`,
-);
+console.log(`Đã ghi ${rows.length} dòng: ${STATUSES.map((k) => `${sum(k)} «${k}»`).join(', ')}.`);
 for (const [p, t] of tally) console.log(p, JSON.stringify(t));
