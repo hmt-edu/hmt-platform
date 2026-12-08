@@ -4,6 +4,7 @@ import { expect, test } from '@playwright/test';
 import pg from 'pg';
 import { DB_URL } from './bao-gia-seed';
 import { DOMAIN, PASSWORD, enterAs, expectAccessible, pickOption } from './helpers';
+import { donBuoiCuCuaBai, emailNguoiDayBai } from './nguoi-day-bai';
 
 test.skip(!PASSWORD || !DB_URL, 'Cần SEED_PASSWORD và DB_URL (dựng lớp, cơ hội giả).');
 test.describe.configure({ mode: 'serial' });
@@ -40,6 +41,8 @@ async function actAs(db: pg.Client, login: string, aal: 'aal1' | 'aal2') {
 }
 
 test.beforeAll(async () => {
+  // Huỷ buổi còn sống cũ của giáo viên riêng của bài trước khi dựng lớp (R-LOP-08).
+  await donBuoiCuCuaBai();
   sessionId = await withDb(async (db) => {
     await db.query('begin');
     await db.query(
@@ -49,7 +52,7 @@ test.beforeAll(async () => {
     );
     const gv = (
       await db.query<{ id: string }>('select id from auth.users where email = $1', [
-        `gv.cs5@${DOMAIN}`,
+        emailNguoiDayBai('gv'),
       ])
     ).rows[0]?.id;
     await actAs(db, 'quantri.cs5', 'aal2');

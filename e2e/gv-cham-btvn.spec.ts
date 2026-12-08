@@ -3,7 +3,8 @@
 // vắng buổi chấm = Nộp sau (suy từ điểm danh); Q-243: hai người cùng sửa thì từ chối lưu.
 import { expect, test } from '@playwright/test';
 import pg from 'pg';
-import { DOMAIN, PASSWORD, expectAccessible, loginStaffUntil } from './helpers';
+import { PASSWORD, expectAccessible, loginStaffUntil } from './helpers';
+import { donBuoiCuCuaBai, emailNguoiDayBai, nguoiDayBai } from './nguoi-day-bai';
 
 const DB_URL = process.env.DB_URL ?? '';
 test.skip(!PASSWORD || !DB_URL, 'Cần SEED_PASSWORD và DB_URL (dựng buổi học giả).');
@@ -53,6 +54,8 @@ async function clear(db: pg.Client, project: string) {
 
 // eslint-disable-next-line no-empty-pattern
 test.beforeAll(async ({}, testInfo) => {
+  // Người dạy riêng của bài (R-LOP-08): huỷ buổi còn sống dư từ lần chạy trước trước khi dựng.
+  await donBuoiCuCuaBai();
   const project = testInfo.project.name;
   await withDb(async (db) => {
     await clear(db, project);
@@ -62,7 +65,7 @@ test.beforeAll(async ({}, testInfo) => {
       .rows[0]!.id;
     const teacher = (
       await db.query<{ id: string }>('select id from app.user_account where login_name = $1', [
-        `gv.cs5@${DOMAIN}`,
+        emailNguoiDayBai('gv'),
       ])
     ).rows[0]!.id;
     const cls = (
@@ -132,7 +135,7 @@ const row = (page: import('@playwright/test').Page, name: string) =>
 test('GV-08: chấm BTVN buổi trước; em vắng buổi giao bài đặt sẵn Không áp dụng; em vắng buổi này ở mục riêng', async ({
   page,
 }) => {
-  await loginStaffUntil(page, 'gv.cs5', /\/gv$/);
+  await loginStaffUntil(page, nguoiDayBai('gv'), /\/gv$/);
   await page.goto(`/gv/buoi/${gradingSession}/cham-btvn`);
   await expect(page.getByRole('heading', { level: 1, name: /Chấm BTVN buổi trước/ })).toBeVisible();
   await expect(page.getByText(/Bài 1 đến bài 5 trang 42/)).toBeVisible();
@@ -175,7 +178,7 @@ test('GV-08: chấm BTVN buổi trước; em vắng buổi giao bài đặt sẵ
 });
 
 test('GV2-01: thẻ BTVN buổi trước hiện tiến độ thật, nút mở được màn GV-08', async ({ page }) => {
-  await loginStaffUntil(page, 'gv.cs5', /\/gv$/);
+  await loginStaffUntil(page, nguoiDayBai('gv'), /\/gv$/);
   await page.goto(`/gv/buoi/${gradingSession}`);
   const card = page
     .getByRole('list', { name: 'Tiến độ buổi dạy' })
@@ -190,7 +193,7 @@ test('GV2-01: thẻ BTVN buổi trước hiện tiến độ thật, nút mở �
 test('GV-08: bài Nộp sau của em vắng buổi chấm cập nhật ngay trên màn, không mở lại buổi cũ', async ({
   page,
 }) => {
-  await loginStaffUntil(page, 'gv.cs5', /\/gv$/);
+  await loginStaffUntil(page, nguoiDayBai('gv'), /\/gv$/);
   await page.goto(`/gv/buoi/${gradingSession}/cham-btvn`);
   await expect(page.getByRole('heading', { name: 'Bài Nộp sau chờ cập nhật · 1' })).toBeVisible();
   const late = row(page, 'Em giả E2E Dũng');
@@ -205,7 +208,7 @@ test('GV-08: bài Nộp sau của em vắng buổi chấm cập nhật ngay trê
 test('GV-08: người khác vừa sửa thì từ chối lưu, «Giữ của tôi» lưu lại bản của mình (Q-243)', async ({
   page,
 }, testInfo) => {
-  await loginStaffUntil(page, 'gv.cs5', /\/gv$/);
+  await loginStaffUntil(page, nguoiDayBai('gv'), /\/gv$/);
   await page.goto(`/gv/buoi/${gradingSession}/cham-btvn`);
   await row(page, 'Em giả E2E An').getByRole('button', { name: '5', exact: true }).click();
   // Người khác (trợ giảng) lưu trước: tăng phiên bản dòng.
@@ -237,7 +240,7 @@ test('GV-08: người khác vừa sửa thì từ chối lưu, «Giữ của tô
 test('GV-07: mở nhận xét, chấm ô 4 trạng thái, tắt tiêu chí, lưu một lần; em vắng không chấm', async ({
   page,
 }) => {
-  await loginStaffUntil(page, 'gv.cs5', /\/gv$/);
+  await loginStaffUntil(page, nguoiDayBai('gv'), /\/gv$/);
   await page.goto(`/gv/buoi/${gradingSession}/cham-nhan-xet`);
   await expect(page.getByRole('heading', { level: 1, name: /Chấm nhận xét/ })).toBeVisible();
   await expect(page.getByText('Chưa mở nhận xét của buổi')).toBeVisible();
@@ -284,7 +287,7 @@ test('GV-07: mở nhận xét, chấm ô 4 trạng thái, tắt tiêu chí, lưu
 test('GV-07: chấm theo cột, «Cả lớp mức 3» giữ ô đã chấm tay, lưu rồi sang tiêu chí kế', async ({
   page,
 }) => {
-  await loginStaffUntil(page, 'gv.cs5', /\/gv$/);
+  await loginStaffUntil(page, nguoiDayBai('gv'), /\/gv$/);
   await page.goto(`/gv/buoi/${gradingSession}/cham-nhan-xet`);
   await page.getByRole('button', { name: 'Chấm theo cột', exact: true }).click();
   // «Chủ động» của An đã ghi Chưa đủ căn cứ ở bài trước: chọn tiêu chí chưa ai chấm.
@@ -313,7 +316,7 @@ test('GV-07: chấm theo cột, «Cả lớp mức 3» giữ ô đã chấm tay,
 test('GV-07X: xuất nhận xét của một em ra ảnh PNG: tải file, hiện «Đã xuất»; còn thay đổi chưa lưu thì khoá nút', async ({
   page,
 }) => {
-  await loginStaffUntil(page, 'gv.cs5', /\/gv$/);
+  await loginStaffUntil(page, nguoiDayBai('gv'), /\/gv$/);
   await page.goto(`/gv/buoi/${gradingSession}/cham-nhan-xet`);
   await expect(page.getByRole('heading', { level: 1, name: /Chấm nhận xét/ })).toBeVisible();
   await page.getByRole('button', { name: /Em giả E2E An/ }).click();
@@ -340,7 +343,7 @@ test('GV-07X: xuất nhận xét của một em ra ảnh PNG: tải file, hiện
 test('GV2-01: ngăn kéo từng em: thiếu tiêu chí thì tô lỗi và chưa lưu; chấm đủ thì lưu và sang em kế', async ({
   page,
 }) => {
-  await loginStaffUntil(page, 'gv.cs5', /\/gv$/);
+  await loginStaffUntil(page, nguoiDayBai('gv'), /\/gv$/);
   await page.goto(`/gv/buoi/${gradingSession}`);
   // Trang còn thay đổi chưa lưu thì chưa mở ngăn kéo (lưu nhận xét có thể làm buổi Done và mất phần đang sửa).
   const comment = page.getByLabel('Nhận xét chung cả lớp');
@@ -389,7 +392,7 @@ test('GV2-01: Chấm theo cột (laptop): gõ điểm, điền ô trống không
   page,
 }, testInfo) => {
   test.skip(testInfo.project.name === 'dien-thoai', 'Khung chỉ vẽ cho laptop.');
-  await loginStaffUntil(page, 'gv.cs5', /\/gv$/);
+  await loginStaffUntil(page, nguoiDayBai('gv'), /\/gv$/);
   await page.goto(`/gv/buoi/${gradingSession}`);
   const toColumns = page.getByRole('button', { name: 'Chấm theo cột', exact: true });
   await toColumns.click();

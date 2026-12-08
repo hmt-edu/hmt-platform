@@ -8,6 +8,7 @@
 // SEED_ASSIGN_MANAGERS=1 (chỉ bước triển khai staging đặt): gán sẵn Quản lý trực tiếp (R-HT-06) cho Sale, CSKH giả = Trưởng cơ sở cùng cơ sở, CHỈ khi
 // đang để trống (không ghi đè quản lý đã gán tay ở màn Người dùng). Local, CI không đặt biến này vì bài Playwright cần Sale chưa có quản lý.
 import pg from 'pg';
+import { taiKhoanNguoiDayRieng } from '../e2e/nguoi-day-rieng.ts';
 
 export const SEED_DOMAIN = 'thu.hoamatoan.invalid';
 
@@ -201,7 +202,11 @@ async function main() {
   const byEmail = new Map((existing.users ?? []).map((u) => [u.email, u.id]));
 
   // Tài khoản tập cho đào tạo: chỉ khi đặt SEED_PRACTICE=1 (mật khẩu vẫn chỉ từ biến môi trường).
-  let users = SEED_USERS;
+  // Người dạy giả riêng cho từng bài e2e có dựng buổi (luật 808: một người không dạy hai buổi chồng giờ). SEED_E2E_TEACHERS=0 thì bỏ qua.
+  let users: SeedUser[] =
+    process.env.SEED_E2E_TEACHERS === '0'
+      ? SEED_USERS
+      : [...SEED_USERS, ...taiKhoanNguoiDayRieng()];
   if (process.env.SEED_PRACTICE === '1') {
     const branches = await db.query<PracticeBranch>(
       'select code, is_office from app.branch where is_active order by sort_order, code',
@@ -218,7 +223,7 @@ async function main() {
     )) {
       throw new Error('SEED_PRACTICE_PASSWORD phải đủ 8 ký tự, có chữ và số.');
     } else {
-      users = [...SEED_USERS, ...buildPracticeUsers(branches.rows)];
+      users = [...users, ...buildPracticeUsers(branches.rows)];
     }
   }
   const resetPractice = process.env.SEED_PRACTICE_RESET === '1';

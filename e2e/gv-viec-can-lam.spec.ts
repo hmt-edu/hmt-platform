@@ -3,7 +3,8 @@
 // bài Nộp sau hiện đúng em, bấm Mở tới GV-04 (buổi) và GV-08 (chấm BTVN). Chỉ đọc: màn không đổi dữ liệu.
 import { expect, test } from '@playwright/test';
 import pg from 'pg';
-import { DOMAIN, PASSWORD, expectAccessible, loginStaffUntil } from './helpers';
+import { PASSWORD, expectAccessible, loginStaffUntil } from './helpers';
+import { donBuoiCuCuaBai, emailNguoiDayBai, nguoiDayBai } from './nguoi-day-bai';
 
 const DB_URL = process.env.DB_URL ?? '';
 test.skip(!PASSWORD || !DB_URL, 'Cần SEED_PASSWORD và DB_URL (dựng buổi học giả).');
@@ -44,6 +45,8 @@ async function clear(db: pg.Client, project: string) {
 
 // eslint-disable-next-line no-empty-pattern
 test.beforeAll(async ({}, testInfo) => {
+  // Người dạy riêng của bài (R-LOP-08): huỷ buổi còn sống dư từ lần chạy trước trước khi dựng.
+  await donBuoiCuCuaBai();
   const project = testInfo.project.name;
   const code = classCode(project);
   await withDb(async (db) => {
@@ -54,7 +57,7 @@ test.beforeAll(async ({}, testInfo) => {
       .rows[0]!.id;
     const teacher = (
       await db.query<{ id: string }>('select id from app.user_account where login_name = $1', [
-        `gv.cs5@${DOMAIN}`,
+        emailNguoiDayBai('gv'),
       ])
     ).rows[0]!.id;
     const cls = (
@@ -120,7 +123,7 @@ test('GV-12: buổi chưa hoàn tất kèm hạn và bài Nộp sau chờ cập 
   page,
 }, testInfo) => {
   const code = classCode(testInfo.project.name);
-  await loginStaffUntil(page, 'gv.cs5', /\/gv$/);
+  await loginStaffUntil(page, nguoiDayBai('gv'), /\/gv$/);
   // Đường dẫn cũ «Cần làm» chuyển sang Lịch dạy lọc «Việc còn nợ».
   await page.goto('/gv/viec-can-lam');
   await expect(page).toHaveURL(/\/gv\/lich\?loc=viec-con-no$/);

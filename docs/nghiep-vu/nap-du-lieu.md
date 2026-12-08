@@ -19,6 +19,12 @@ Luật R-V2-30 sửa 08/12 (anh chốt, QUYET-DINH-ANH 16:43): **không loại n
 - Nạp lại chỉ nạp phần còn thiếu: dòng đã nạp ra Trùng (như cũ); dòng Hoãn tự nạp được khi dòng gốc đã có.
 - Hàm nội bộ: `app.import_row_ref` (mã cũ của dòng), `app.import_defer_reason` (câu Hoãn), `app.import_classify_error` (dòng Lỗi/Hoãn), `app.import_write_log` (nhật ký + dòng Lỗi/Hoãn), `app.import_strip_refs`.
 - Giao diện QT-18: bỏ cờ `blockOnError`; ô «Hoãn (nạp sau)» chỉ hiện khi có, nhãn «Hoãn» trong bảng, hộp báo xanh giải thích; file tải về gồm dòng Lỗi, Hoãn, Trùng (`ket_qua` = Hoãn).
+## Người dùng và Lớp theo luật hiện hành (Code C, 08/12/2026, migration 812)
+Anh chốt 08/12 (QUYET-DINH-ANH 16:43, rà 3.1). Kiểm thử: `812_nap_nguoi_dung_lop_luat_moi.test.sql`.
+- **Người dùng** (`app.import_users_resolve`, `app.import_user_create`): tên đăng nhập kiểm cùng dạng ràng buộc DB `^[a-z][a-z0-9._-]{1,39}$` (trước đây bước kiểm lỏng hơn nên xem trước Hợp lệ mà nạp thật lỗi). **Không nạp vai trò ADMIN** (`HMT_NAP_KHONG_NAP_ADMIN`, kiểm sau bước trùng: dòng Admin đã có tài khoản vẫn ra Trùng; chặn lại ở bước tạo). Mã nhân viên cũ `ma_nv` lưu ở cột mới `user_account.legacy_staff_code` (chỉ mục); `legacy_ref` vẫn là tên đăng nhập cũ. Trùng `ma_nv` trong file hoặc với người khác là lỗi. Nhiều cơ sở: cảnh báo liệt kê đủ, cơ sở đầu là chính, các cơ sở còn lại Admin gán tay.
+- **Ngày chốt số dư theo từng cơ sở:** `opening_balance_date` cho ghi đè theo cơ sở (Cài đặt); nạp Lớp đọc theo cơ sở của lớp. (Ghi danh, Số dư đọc theo cơ sở: 3.4.)
+- **Lớp** (`app.import_one_class`): **không nạp lớp đóng** (`HMT_NAP_LOP_DONG`, ghi vào `import_row_result` để nạp Ghi danh biết); `tinh_trang` chỉ nhận giá trị chuẩn (mở: Đang chạy, Đang học, Hoạt động, Sắp khai giảng, Chưa khai giảng; đóng: Đã đóng, Đóng, Kết thúc, Huỷ; khác: `HMT_NAP_TINH_TRANG_SAI`). Lớp riêng nhận `phan_loai` CB/NC (trống: CB kèm cảnh báo, mig 771). Cột mới không bắt buộc `hinh_thuc` (danh mục STUDY_MODE, trống: Offline; sai: `HMT_NAP_HINH_THUC_SAI`). Buổi đầu sinh từ ngày muộn hơn trong (ngày chốt của cơ sở, ngày khai giảng) (R-LOP-13). Giáo viên ghép theo `legacy_staff_code` = `ma_gv`, không thấy thì mã nhân sự `GV`+`ma_gv` hoặc đúng `ma_gv`.
+- **Chưa làm, chờ Chat chốt cách:** tổng buổi + buổi đã học, đánh số buổi nối tiếp (đụng hàm đánh số và các hàm đọc tiến độ lớp).
 
 ## Hàm
 | Hàm | Việc | Quyền |

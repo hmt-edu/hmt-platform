@@ -4,6 +4,7 @@ import { expect, test } from '@playwright/test';
 import pg from 'pg';
 import { DB_URL } from './bao-gia-seed';
 import { DOMAIN, PASSWORD, enterAs } from './helpers';
+import { donBuoiCuCuaBai, emailNguoiDayBai } from './nguoi-day-bai';
 
 test.skip(!PASSWORD || !DB_URL, 'Cần SEED_PASSWORD và DB_URL (dựng lớp giả).');
 test.describe.configure({ mode: 'serial' });
@@ -28,6 +29,8 @@ async function withDb<T>(fn: (db: pg.Client) => Promise<T>): Promise<T> {
 }
 
 test.beforeAll(async () => {
+  // Huỷ buổi còn sống cũ của giáo viên riêng của bài trước khi dựng lớp (R-LOP-08).
+  await donBuoiCuCuaBai();
   sessions = await withDb(async (db) => {
     await db.query('begin');
     const branch = "(select id from app.branch where code = 'CS5')";
@@ -38,7 +41,7 @@ test.beforeAll(async () => {
     );
     const ids = await db.query<{ admin: string; gv: string }>(
       `select (select id from auth.users where email = $1) as admin, (select id from auth.users where email = $2) as gv`,
-      [`quantri.cs5@${DOMAIN}`, `gv.cs5@${DOMAIN}`],
+      [`quantri.cs5@${DOMAIN}`, emailNguoiDayBai('gv')],
     );
     const { admin, gv } = ids.rows[0] ?? { admin: '', gv: '' };
     await db.query(

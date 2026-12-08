@@ -1,10 +1,11 @@
 // Cụm Buổi A: BUOI-01 danh sách buổi, BUOI-02 bản ghi, BUOI-03 điểm danh vận hành, BUOI-11 vắng / chưa đến, và cột "Ghi chú vận hành (chỉ xem)" của GV-05.
-// Dữ liệu giả dựng bằng gv-diem-danh-seed.ts (lớp CS5, buổi hôm nay do gv.cs5 dạy). Máy tính: cổng CRM ưu tiên máy tính nên chỉ chạy dự án may-tinh.
+// Dữ liệu giả dựng bằng gv-diem-danh-seed.ts (lớp CS5, buổi hôm nay do giáo viên riêng của bài dạy, xem nguoi-day-rieng.ts). Máy tính: cổng CRM ưu tiên máy tính nên chỉ chạy dự án may-tinh.
 import { expect, test } from '@playwright/test';
 import pg from 'pg';
 import { PASSWORD, enterAs, loginStaff, pickOption } from './helpers';
 import { DB_URL } from './bao-gia-seed';
 import { markAsAssistant, seedAttendance, type AttendanceSeed } from './gv-diem-danh-seed';
+import { donBuoiCuCuaBai, nguoiDayBai } from './nguoi-day-bai';
 
 test.skip(!PASSWORD, 'Cần SEED_PASSWORD.');
 test.skip(({ isMobile }) => isMobile, 'Cổng CRM ưu tiên máy tính.');
@@ -14,6 +15,7 @@ let seed: AttendanceSeed;
 let classCode = '';
 // eslint-disable-next-line no-empty-pattern
 test.beforeAll(async ({}, testInfo) => {
+  await donBuoiCuCuaBai();
   seed = await seedAttendance(testInfo.project.name);
   const db = new pg.Client({ connectionString: DB_URL });
   await db.connect();
@@ -138,7 +140,7 @@ test('Điểm danh: một bảng, lọc Vắng hiện em giáo viên ghi Vắng,
 test('GV-05: giáo viên không thấy lý do liên hệ phụ huynh do vận hành ghi (R-DD-05)', async ({
   page,
 }) => {
-  await loginStaff(page, 'gv.cs5');
+  await loginStaff(page, nguoiDayBai('gv'));
   await expect(page).toHaveURL(/\/gv$/);
   await page.goto(`/gv/buoi/${seed.chot}/diem-danh`);
   const li = page.getByRole('listitem').filter({ hasText: seed.names[1] });
