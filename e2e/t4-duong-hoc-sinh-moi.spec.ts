@@ -353,14 +353,17 @@ test('16. CSKH chốt lịch buổi (BUOI-02): em mới có trong danh sách', a
   await expect(page.getByRole('cell', { name: new RegExp(STUDENT) })).toBeVisible();
 });
 
-test('17. Giáo viên điểm danh Có mặt và Lưu (GV-05)', async ({ page }) => {
+test('17. Giáo viên điểm danh Có mặt, tự lưu (GV-05)', async ({ page }) => {
   await loginStaff(page, nguoiDayBai('gv'));
   await expect(page).toHaveURL(/\/gv$/);
   await page.goto(`/gv/buoi/${state.sessionId}/diem-danh`);
   await expect(page.getByRole('heading', { level: 1, name: 'Điểm danh' })).toBeVisible();
+  // Tự lưu (Chat 09/12 00:45): bấm là lưu.
+  const saved = page.waitForResponse(
+    (r) => r.url().includes('/rpc/save_attendance_teacher') && r.ok(),
+  );
   await page.getByRole('button', { name: /^Còn lại: / }).click();
-  await page.getByRole('button', { name: 'Lưu điểm danh' }).click();
-  await expect(page.getByText('Đã lưu điểm danh', { exact: true })).toBeVisible();
+  await saved;
 });
 
 test('17b. Giáo viên nhập nội dung buổi, BTVN để trống (GV-06, điều kiện Hoàn thành R-GIO-06)', async ({
@@ -370,8 +373,12 @@ test('17b. Giáo viên nhập nội dung buổi, BTVN để trống (GV-06, đi�
   await expect(page).toHaveURL(/\/gv$/);
   await page.goto(`/gv/buoi/${state.sessionId}/noi-dung`);
   await page.getByLabel('Dòng nội dung 1').fill('Phương trình bậc nhất (đường T4)');
-  await page.getByRole('button', { name: 'Lưu', exact: true }).click();
-  await expect(page.getByText('Đã lưu nội dung buổi').first()).toBeVisible();
+  // Tự lưu khi rời ô.
+  const saved = page.waitForResponse(
+    (r) => r.url().includes('/rpc/save_session_content') && r.ok(),
+  );
+  await page.getByLabel('Dòng nội dung 1').blur();
+  await saved;
 });
 
 test('18. TẮT: hệ thống tự Hoàn thành buổi (hàm mark_session_done, pg_cron gọi); trừ giờ khỏi quỹ (R-GIO-01)', async () => {

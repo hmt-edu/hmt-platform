@@ -222,13 +222,16 @@ test('GV-08: người khác vừa sửa thì từ chối lưu, «Giữ của tô
     ),
   );
   await row(page, 'Em giả E2E An').getByRole('button', { name: '5', exact: true }).click();
-  await expect(page.getByText('Ô này vừa được người khác sửa, tải lại để xem.')).toBeVisible();
+  // Câu lỗi hiện ở hộp xung đột và ở dòng trạng thái lưu.
+  await expect(
+    page.getByText('Ô này vừa được người khác sửa, tải lại để xem.').first(),
+  ).toBeVisible();
   await page.getByRole('button', { name: 'Giữ của tôi' }).click();
   await expect(
     row(page, 'Em giả E2E An').getByRole('button', { name: '5', exact: true }),
   ).toHaveAttribute('aria-pressed', 'true');
   // «Giữ của tôi» tải phiên bản mới rồi tự lưu lại bản của mình.
-  await expect(page.getByText('Ô này vừa được người khác sửa, tải lại để xem.')).toHaveCount(0);
+  await expect(page.getByText(/Ô này vừa được người khác sửa/)).toHaveCount(0);
   await expect(page.getByText(/^Đã lưu \d{2}:\d{2}$/)).toBeVisible();
   await page.reload();
   await expect(

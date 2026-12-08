@@ -89,7 +89,8 @@ test('GV-05: hai người cùng sửa một ô thì hỏi Giữ của tôi hoặ
   await enterTeacher(page, seed.chot);
   const group = page.getByRole('radiogroup', { name: `Trạng thái của ${seed.names[2]}` });
   // Trợ giảng vừa sửa ô này (giả bằng cơ sở dữ liệu) trong lúc giáo viên đang mở màn; giáo viên bấm thì tự lưu và vướng.
-  await markAsAssistant(seed.chot, seed.names[2], 'DI_MUON');
+  // Khác giá trị đang có (Đi muộn, bài trước đã tự lưu) thì mới là người khác vừa sửa.
+  await markAsAssistant(seed.chot, seed.names[2], 'CO_MAT');
   await group.getByRole('radio', { name: 'Vắng không phép' }).click();
   const dialog = page.getByRole('dialog', { name: /^Có ô vừa được .* sửa$/ });
   await expect(dialog).toBeVisible();

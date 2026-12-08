@@ -23,6 +23,7 @@ export function useSaveExam(sessionId: string) {
         p_scores: input.scores,
         p_notes: input.notes,
       }),
-    onSuccess: () => void refreshSession(client, sessionId),
+    // Chờ tải lại xong mới coi là lưu xong (tự lưu lần kế so với dữ liệu mới).
+    onSuccess: () => refreshSession(client, sessionId),
   });
 }
