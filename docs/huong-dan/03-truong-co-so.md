@@ -133,9 +133,9 @@ Mở **Buổi học** → bản ghi buổi; các nút ở đầu bản ghi theo 
 **Mục tiêu:** thêm dòng **cộng** hoặc **bớt** giờ (có lý do), không sửa dòng cũ. Giờ là tiền (R-GIO-01) nên mọi lần đều được ghi lại.
 
 1. **Ghi danh** → mở ghi danh → **«Điều chỉnh giờ»**.
-2. Trong hộp «Điều chỉnh giờ»: nhập «Số giờ» (số dương để cộng, số âm để bớt), chọn «Lý do», ghi «Ghi chú».
-3. Bấm **«Thêm dòng điều chỉnh»**. Kiểm ở **«Sổ giờ»**.
-- **Quyền:** Trưởng cơ sở (ghi danh của cơ sở mình), Kế toán và Admin đều **cộng** (số dương) và **bớt** (số âm) được. Mỗi lần có trần theo tham số «hours_adjust_max_per_call».
+2. Trong hộp «Điều chỉnh giờ»: chọn **«Cộng giờ»** hoặc **«Trừ giờ»**, nhập «Số giờ» (số dương), chọn «Lý do», ghi «Ghi chú».
+3. Bấm **«Xác nhận»**. Kiểm ở **«Sổ giờ»**.
+- **Quyền:** Trưởng cơ sở (ghi danh của cơ sở mình), Kế toán và Admin đều **cộng** và **bớt** được. Mỗi lần có trần theo tham số «hours_adjust_max_per_call».
 
 - **Kết quả:** sổ giờ có dòng điều chỉnh mới; «Còn lại» đổi theo.
 - **Lỗi thường gặp:** lý do bắt buộc; «Quỹ giờ của ghi danh không đủ để bớt số giờ này.» (HMT_QUY_GIO_AM) là bớt quá số giờ còn lại; nếu máy chủ từ chối thì câu lý do tiếng Việt hiện ngay trong hộp.

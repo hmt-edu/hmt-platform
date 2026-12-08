@@ -1,6 +1,6 @@
 // BUOI-08 Tạo yêu cầu buổi củng cố (khuôn K07 giản lược; canvas BUOI08_tao, R-BUOI-04, R-BUOI-10, R-CRM-19): bấm Tạo chỉ mở form trắng; Lưu nháp hoặc Gửi duyệt mới tạo
 // bản ghi và cấp mã YB (app.save_session_request, app.submit_session_request). Cả lớp tham gia (buổi củng cố trừ giờ như buổi thường). Duyệt thì chèn buổi và dời nhãn bài
-// các buổi sau (máy chủ). Chưa làm: ô chọn "Học sinh" riêng từng em và bảng xem trước dời nhãn bài của khung (lệch khung, ghi trong PR); không bắt ghi nhận phụ huynh đồng ý (R-BUOI-10).
+// các buổi sau (máy chủ). Chưa làm: ô chọn "Học sinh" riêng từng em của khung (lệch khung, cần đổi DB); không bắt ghi nhận phụ huynh đồng ý (R-BUOI-10).
 // Điện thoại giữ bản chỉ đọc cho nút duyệt (R-HT-05) nhưng form tạo dùng được.
 import { useCrumbTail } from '../../layout/CrumbTail';
 import { keepPreviousData, useQuery } from '@tanstack/react-query';
@@ -17,6 +17,8 @@ import type { ClassPage } from '../lop/classTypes';
 import { validateDraft, type DraftError } from './requestLogic';
 import { useSaveRequest } from './useRequestData';
 import { ExamBlock } from './ExamBlock';
+import { RequestStage } from './RequestStage';
+import { ShiftPreview } from './ShiftPreview';
 import { EMPTY_EXAM, validateExam, type ExamError, type ExamInput } from './examFields';
 import { useNavigateFrom } from '../../layout/crumbTrail';
 
@@ -94,6 +96,7 @@ export function SessionRequestCreatePage() {
   if (classes.isPending && classes.data === undefined) return <Spinner />;
   return (
     <div className="mx-auto flex max-w-2xl flex-col gap-4">
+      <RequestStage />
       <h1 className="text-h2">Tạo yêu cầu buổi củng cố</h1>
       <p className="text-body text-fg-muted">
         Chưa lưu: yêu cầu chưa có mã. Bấm Lưu nháp hoặc Gửi duyệt để tạo. Buổi củng cố tính tiền như
@@ -171,6 +174,7 @@ export function SessionRequestCreatePage() {
         value={note}
         onChange={(e) => setNote(e.target.value)}
       />
+      {chosen && <ShiftPreview classId={chosen.id} date={date} start={start} />}
       <ExamBlock
         kind="CUNG_CO"
         enabled={examOn}

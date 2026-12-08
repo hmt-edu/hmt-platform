@@ -15,6 +15,7 @@ import { useClassFormOptions, useClassRecord } from '../lop/useClassData';
 import { validateSupport, type SupportError } from './requestLogic';
 import { useSaveSupport } from './useRequestData';
 import { ExamBlock } from './ExamBlock';
+import { RequestStage } from './RequestStage';
 import { EMPTY_EXAM, validateExam, type ExamError, type ExamInput } from './examFields';
 import { useNavigateFrom } from '../../layout/crumbTrail';
 import { FromLink } from '../../layout/FromLink';
@@ -122,6 +123,7 @@ function Form({
 
   return (
     <div className="mx-auto flex max-w-2xl flex-col gap-4">
+      <RequestStage />
       <h1 className="text-h2">Tạo yêu cầu học bổ trợ</h1>
       <p className="text-body text-fg-muted">
         Lớp <b>{title}</b> (tạo từ lớp, không chọn lại). Học bổ trợ không trừ giờ của học sinh nhưng

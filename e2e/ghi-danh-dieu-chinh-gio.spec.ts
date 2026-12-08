@@ -32,9 +32,10 @@ test('GD-05 (G2): Trưởng cơ sở bớt quá trần thì bị chặn, bớt g
   await page.goto(`/crm/ghi-danh/${seed.learning.id}`);
   await page.getByRole('button', { name: 'Điều chỉnh giờ' }).click();
   const dialog = page.getByRole('dialog', { name: 'Điều chỉnh giờ' });
-  const save = dialog.getByRole('button', { name: 'Thêm dòng điều chỉnh' });
+  const save = dialog.getByRole('button', { name: 'Xác nhận' });
   await expect(save).toBeDisabled();
-  await dialog.getByLabel(/Số giờ/).fill('-1000');
+  await dialog.getByRole('radio', { name: 'Trừ giờ' }).check();
+  await dialog.getByLabel(/Số giờ/).fill('1000');
   await pickOption(
     page,
     dialog.getByRole('combobox', { name: 'Lý do' }),
@@ -45,7 +46,7 @@ test('GD-05 (G2): Trưởng cơ sở bớt quá trần thì bị chặn, bớt g
   // G2 (b): trần mỗi lần là tham số hours_adjust_max_per_call (mặc định 20 giờ), kiểm trước quỹ.
   await expect(dialog.getByText(/Mỗi lần chỉ điều chỉnh tối đa/)).toBeVisible();
   // Bớt giờ trong trần và trong quỹ thì được.
-  await dialog.getByLabel(/Số giờ/).fill('-2');
+  await dialog.getByLabel(/Số giờ/).fill('2');
   await save.click();
   // Thông báo hiện cả ở khung toast và vùng đọc màn hình của Radix (chữ khớp 2 phần tử, strict mode): lấy phần tử đầu.
   await expect(page.getByText(/Đã điều chỉnh giờ/).first()).toBeVisible();

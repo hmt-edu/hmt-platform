@@ -1,6 +1,6 @@
 // GD-05 Điều chỉnh giờ (hộp thoại K08): thêm một dòng điều chỉnh vào sổ giờ, giờ khác 0 (dương thêm, âm bớt), bắt buộc lý do (danh mục "Lý do điều chỉnh giờ"),
 // ghi chú bắt buộc khi lý do "Khác". Sổ giờ chỉ thêm dòng, không sửa dòng cũ (R-GD-04); không để quỹ âm khi bớt (R-GD-18). Luật do máy chủ quyết
-// (app.adjust_enrollment_hours); Ghi danh · Duyệt (Trưởng cơ sở, Admin) hoặc Kế toán · Duyệt (Kế toán). Canvas 9933 (GD05_dieu_chinh) vẽ thêm nút Cộng giờ/Trừ giờ, nút «Xác nhận»; code giữ ô số có dấu và nút «Thêm dòng điều chỉnh» (bài e2e hiện hành), vênh ghi trong docs/nghiep-vu/doi-chieu-ui-dao-tao.md.
+// (app.adjust_enrollment_hours); Ghi danh · Duyệt (Trưởng cơ sở, Admin) hoặc Kế toán · Duyệt (Kế toán). Theo canvas 9933 (GD05_dieu_chinh): chọn Cộng giờ hoặc Trừ giờ, nhập số dương, nút «Xác nhận». Lý do vẫn chọn từ danh mục (luật), không phải ô chữ tự do như khung.
 import { useState } from 'react';
 import { errorOf } from '../../lib/db';
 import { formatNumber } from '../../lib/format';
@@ -39,11 +39,15 @@ function Body({
   const toast = useToast();
   const catalogs = useLeadCatalogs();
   const adjust = useAdjustHours(enrollmentId);
+  const [subtract, setSubtract] = useState(false);
   const [hoursText, setHoursText] = useState('');
   const [reason, setReason] = useState('');
   const [note, setNote] = useState('');
   const [error, setError] = useState<string | null>(null);
-  const hours = parseHours(hoursText);
+  // Dấu do lựa chọn Cộng/Trừ quyết định nên ô số chỉ nhận số dương.
+  const amount = parseHours(hoursText);
+  const negative = amount !== null && amount < 0;
+  const hours = amount === null || negative ? null : subtract ? -amount : amount;
   const needsNote = reason !== '' && catalogs.requiresNote('HOURS_ADJUST_REASON', reason);
   const canSubmit = hours !== null && reason !== '' && (!needsNote || note.trim() !== '');
 
@@ -68,7 +72,7 @@ function Body({
       open
       onOpenChange={(o) => !o && onClose()}
       title="Điều chỉnh giờ"
-      confirmLabel="Thêm dòng điều chỉnh"
+      confirmLabel="Xác nhận"
       cancelLabel="Đóng"
       canSubmit={canSubmit}
       busy={adjust.isPending}
@@ -77,14 +81,31 @@ function Body({
     >
       <div className="flex flex-col gap-3">
         <p className="text-body">
-          Quỹ giờ hiện còn <b>{formatNumber(remaining)} giờ</b>. Sổ giờ chỉ thêm dòng, không sửa
-          dòng cũ: nhập số dương để thêm giờ, số âm để bớt giờ.
+          Quỹ giờ hiện còn <b>{formatNumber(remaining)} giờ</b>.
         </p>
+        <fieldset className="flex gap-4">
+          <legend className="sr-only">Loại điều chỉnh</legend>
+          {[
+            { value: false, label: 'Cộng giờ' },
+            { value: true, label: 'Trừ giờ' },
+          ].map((o) => (
+            <label key={o.label} className="flex min-h-target items-center gap-2">
+              <input
+                type="radio"
+                name="adjust-direction"
+                checked={subtract === o.value}
+                onChange={() => setSubtract(o.value)}
+              />
+              {o.label}
+            </label>
+          ))}
+        </fieldset>
         <TextField
-          label="Số giờ (+ thêm, − bớt)"
+          label="Số giờ"
           required
           inputMode="decimal"
           value={hoursText}
+          error={negative ? 'Nhập số dương, muốn bớt giờ thì chọn Trừ giờ.' : undefined}
           onChange={(e) => setHoursText(e.target.value)}
         />
         <OptionalSelect
