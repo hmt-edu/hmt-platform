@@ -1,5 +1,5 @@
 // GV-14 Tạo ticket từ cổng giáo viên + ticket lớp tôi (R-CS-10, AS-05; sau cờ AFTERSALE tắt mặc định). Máy tính và iPhone. Dữ liệu giả: bật cờ ở CS5, dựng một lớp
-// Đại số 9 CS5 đã duyệt (giáo viên gv.cs5) có hai học sinh giả đang học. Giáo viên tạo ticket nhóm Học sinh, nhóm con «Nghỉ nhiều» (tên theo BA Cổng GV mục 9.2, mig 728) (bắt buộc lớp, học sinh), rồi thấy ở danh sách lớp.
+// Đại số 9 CS5 đã duyệt (giáo viên riêng của bài, e2e/nguoi-day-rieng.ts) có hai học sinh giả đang học. Giáo viên tạo ticket nhóm Học sinh, nhóm con «Nghỉ nhiều» (tên theo BA Cổng GV mục 9.2, mig 728) (bắt buộc lớp, học sinh), rồi thấy ở danh sách lớp.
 import { expect, test } from '@playwright/test';
 import pg from 'pg';
 import { DB_URL } from './bao-gia-seed';
@@ -11,6 +11,7 @@ import {
   loginStaffUntil,
   pickOption,
 } from './helpers';
+import { donBuoiCuCuaBai, emailNguoiDayBai, nguoiDayBai } from './nguoi-day-bai';
 
 test.skip(!PASSWORD || !DB_URL, 'Cần SEED_PASSWORD và DB_URL (dựng lớp giả).');
 test.describe.configure({ mode: 'serial' });
@@ -30,6 +31,8 @@ async function withDb<T>(fn: (db: pg.Client) => Promise<T>): Promise<T> {
 }
 
 test.beforeAll(async () => {
+  // Người dạy riêng của bài (R-LOP-08): huỷ buổi còn sống dư từ lần chạy trước trước khi dựng.
+  await donBuoiCuCuaBai();
   classCode = await withDb(async (db) => {
     await db.query('begin');
     const branch = "(select id from app.branch where code = 'CS5')";
@@ -40,7 +43,7 @@ test.beforeAll(async () => {
     );
     const ids = await db.query<{ admin: string; gv: string }>(
       `select (select id from auth.users where email = $1) as admin, (select id from auth.users where email = $2) as gv`,
-      [`quantri.cs5@${DOMAIN}`, `gv.cs5@${DOMAIN}`],
+      [`quantri.cs5@${DOMAIN}`, emailNguoiDayBai('gv')],
     );
     const { admin, gv } = ids.rows[0] ?? { admin: '', gv: '' };
     await db.query(
@@ -100,7 +103,7 @@ test.afterAll(async () => {
 test('GV-14: mở Hỗ trợ; form trắng báo lỗi; tạo ticket Học sinh · Nghỉ nhiều thì hiện ở danh sách lớp tôi', async ({
   page,
 }) => {
-  await loginStaffUntil(page, 'gv.cs5', /\/gv$/);
+  await loginStaffUntil(page, nguoiDayBai('gv'), /\/gv$/);
   // UX LH-5: trang Lớp học bỏ link «Ticket của lớp tôi» (khung GV2-05 không có); vào bằng mục Hỗ trợ.
   await page.goto('/gv/ho-tro');
   await expect(page.getByRole('heading', { level: 1, name: 'Hỗ trợ' })).toBeVisible();
@@ -147,7 +150,7 @@ test('GV-14: mở Hỗ trợ; form trắng báo lỗi; tạo ticket Học sinh �
 test('GV2-06: tìm ở máy chủ theo tiêu đề; máy tính chuyển được sang Kanban chỉ xem', async ({
   page,
 }) => {
-  await loginStaffUntil(page, 'gv.cs5', /\/gv$/);
+  await loginStaffUntil(page, nguoiDayBai('gv'), /\/gv$/);
   await page.goto('/gv/ho-tro');
   const title = `Nghỉ nhiều ${TAG}`;
   await expect(page.getByText(title).filter({ visible: true })).toBeVisible();
@@ -178,7 +181,7 @@ test('Hồ sơ học sinh: «Tạo yêu cầu về em này» mở biểu mẫu c
     );
     return r.rows[0] ?? { cls: '', stu: '' };
   });
-  await loginStaffUntil(page, 'gv.cs5', /\/gv$/);
+  await loginStaffUntil(page, nguoiDayBai('gv'), /\/gv$/);
   await page.goto(`/gv/lop/${ids.cls}/hoc-sinh/${ids.stu}`);
   await page.getByRole('link', { name: 'Tạo yêu cầu về em này' }).click();
   await expect(page).toHaveURL(
@@ -209,7 +212,7 @@ test('GV-14: cờ tắt thì báo phân hệ chưa bật', async ({ page }) => {
          and branch_id = (select id from app.branch where code = 'CS5')`,
     ),
   );
-  await loginStaffUntil(page, 'gv.cs5', /\/gv$/);
+  await loginStaffUntil(page, nguoiDayBai('gv'), /\/gv$/);
   await page.goto('/gv/ho-tro');
   await expect(page.getByText(/chưa bật/i).first()).toBeVisible();
 });

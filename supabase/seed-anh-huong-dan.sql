@@ -25,7 +25,7 @@ insert into app.student (code, parent_id, full_name, birth_year, branch_id, grad
 select 'HSAH0' || n, (select id from app.parent where code = 'PHAH01'), (array['Nguyễn Minh An', 'Trần Gia Bảo', 'Lê Thu Cúc'])[n], 2012, b.id, 8
   from generate_series(1, 3) n cross join (select id from app.branch where code = 'CS5') b;
 
--- Lớp: Trưởng cơ sở CS5 tạo và duyệt; giáo viên gv.cs5 dạy; buổi đầu là HÔM NAY (giờ Việt Nam).
+-- Lớp: Trưởng cơ sở CS5 tạo và duyệt; giáo viên gv.cs5 dạy; buổi đầu là HÔM NAY (giờ Việt Nam) 16:00–17:30, khác giờ lớp gv.cs5 của seed-staging.sql (18:00) vì một người không dạy hai buổi chồng giờ (R-LOP-08, 08/12/2026).
 create temp table cl (id uuid);
 grant all on cl to public;
 select pg_temp.claims('truongcs.cs5');
@@ -33,7 +33,7 @@ set local role authenticated;
 insert into cl select ((app.create_class(jsonb_build_object(
   'branch_id', (select id from app.branch where code = 'CS5'), 'year_code', '2627', 'subject_code', 'TOAN', 'grade_code', 'K08',
   'class_type_code', 'CB', 'level_code', 'A', 'max_students', 0, 'start_date', (now() at time zone 'Asia/Ho_Chi_Minh')::date, 'total_sessions', 4,
-  'slots', jsonb_build_array(jsonb_build_object('weekday', extract(isodow from (now() at time zone 'Asia/Ho_Chi_Minh')::date)::int, 'start_time', '18:00', 'end_time', '19:30',
+  'slots', jsonb_build_array(jsonb_build_object('weekday', extract(isodow from (now() at time zone 'Asia/Ho_Chi_Minh')::date)::int, 'start_time', '16:00', 'end_time', '17:30',
     'repeat_weeks', 1, 'first_date', (now() at time zone 'Asia/Ho_Chi_Minh')::date,
     'teacher_id', (select id from app.user_account where login_name = 'gv.cs5@thu.hoamatoan.invalid')))))) ->> 'id')::uuid;
 select app.transition_class((select id from cl), 'DA_TRINH');

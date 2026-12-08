@@ -2,7 +2,8 @@
 // em An có mặt (có lời nhắn), em Chi vắng. Xuất ảnh: tải về tệp PNG tên theo mã lớp, ngày; cờ buổi «Đã xuất báo cáo lớp» ghi giáo viên.
 import { expect, test } from '@playwright/test';
 import pg from 'pg';
-import { DOMAIN, PASSWORD, expectAccessible, loginStaffUntil } from './helpers';
+import { PASSWORD, expectAccessible, loginStaffUntil } from './helpers';
+import { donBuoiCuCuaBai, emailNguoiDayBai, nguoiDayBai } from './nguoi-day-bai';
 
 const DB_URL = process.env.DB_URL ?? '';
 test.skip(!PASSWORD || !DB_URL, 'Cần SEED_PASSWORD và DB_URL (dựng buổi học giả).');
@@ -53,6 +54,8 @@ async function clear(db: pg.Client, project: string) {
 test.beforeAll(async ({}, testInfo) => {
   const project = testInfo.project.name;
   const code = `${MARK}-${tag(project)}`;
+  // Người dạy riêng của bài (R-LOP-08): huỷ buổi còn sống dư từ lần chạy trước trước khi dựng.
+  await donBuoiCuCuaBai();
   await withDb(async (db) => {
     await clear(db, project);
     await db.query('begin');
@@ -61,7 +64,7 @@ test.beforeAll(async ({}, testInfo) => {
       .rows[0]!.id;
     const teacher = (
       await db.query<{ id: string }>('select id from app.user_account where login_name = $1', [
-        `gv.cs5@${DOMAIN}`,
+        emailNguoiDayBai('gv'),
       ])
     ).rows[0]!.id;
     const cls = (
@@ -120,7 +123,7 @@ test.afterAll(async ({}, testInfo) => {
 });
 
 test('GV2-02: xuất báo cáo lớp dạng ảnh, ghi cờ buổi Đã xuất báo cáo lớp', async ({ page }) => {
-  await loginStaffUntil(page, 'gv.cs5', /\/gv$/);
+  await loginStaffUntil(page, nguoiDayBai('gv'), /\/gv$/);
   await page.goto(`/gv/buoi/${session}`);
   await page.getByRole('button', { name: 'Xuất báo cáo lớp' }).click();
   const dialog = page.getByRole('dialog', { name: 'Xuất báo cáo lớp' });
@@ -146,7 +149,7 @@ test('GV2-02: xuất báo cáo lớp dạng ảnh, ghi cờ buổi Đã xuất b
         )
       ).rows[0],
   );
-  expect(flag).toEqual({ export_count: 1, by: `gv.cs5@${DOMAIN}` });
+  expect(flag).toEqual({ export_count: 1, by: emailNguoiDayBai('gv') });
   // Mở lại: hộp ghi lần xuất cuối.
   await page.getByRole('button', { name: 'Xuất báo cáo lớp' }).click();
   await expect(page.getByRole('dialog', { name: 'Xuất báo cáo lớp' })).toContainText(

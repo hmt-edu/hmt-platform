@@ -5,6 +5,7 @@ import pg from 'pg';
 import { DB_URL } from './bao-gia-seed';
 import { seedAttendance, type AttendanceSeed } from './gv-diem-danh-seed';
 import { PASSWORD, expectAccessible, isPhone, loginStaffUntil } from './helpers';
+import { donBuoiCuCuaBai, nguoiDayBai } from './nguoi-day-bai';
 
 test.skip(!PASSWORD || !DB_URL, 'Cần SEED_PASSWORD và DB_URL (dựng buổi học giả).');
 test.describe.configure({ mode: 'serial' });
@@ -13,6 +14,7 @@ let seed: AttendanceSeed;
 
 // eslint-disable-next-line no-empty-pattern
 test.beforeAll(async ({}, testInfo) => {
+  await donBuoiCuCuaBai();
   seed = await seedAttendance(testInfo.project.name);
   const db = new pg.Client({ connectionString: DB_URL });
   await db.connect();
@@ -53,7 +55,7 @@ test.beforeAll(async ({}, testInfo) => {
 });
 
 test('Báo vận hành: buổi Nháp đã tới giờ học; gửi lần hai trả báo đang mở', async ({ page }) => {
-  await loginStaffUntil(page, 'gv.cs5', /\/gv$/);
+  await loginStaffUntil(page, nguoiDayBai('gv'), /\/gv$/);
   await page.goto(`/gv/buoi/${seed.nhap}`);
   const open = page.getByRole('button', { name: 'Báo vận hành' });
   await open.click();
@@ -74,7 +76,7 @@ test('Báo vận hành: buổi Nháp đã tới giờ học; gửi lần hai tr�
 test('Buổi Hoàn thành: gửi ticket sửa điểm danh; thiếu Lý do thì chưa gửi được', async ({
   page,
 }) => {
-  await loginStaffUntil(page, 'gv.cs5', /\/gv$/);
+  await loginStaffUntil(page, nguoiDayBai('gv'), /\/gv$/);
   await page.goto(`/gv/buoi/${seed.chot}`);
   await page
     .getByRole('button', {
