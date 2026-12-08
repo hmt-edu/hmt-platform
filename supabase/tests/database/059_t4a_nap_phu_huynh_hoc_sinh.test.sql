@@ -132,11 +132,11 @@ insert into hs_rows values ('[
  {"row":15,"ma_cu":"M-HS-14","ho_ten":"Em Khối Mười Hai","ngay_sinh":"2008-03-03","sdt_ph":"0911111103","khoi":"12","co_so":"CS5"}]');
 create temp table res4 (r jsonb);
 insert into res4 select pg_temp.imp('HOC_SINH', rows, true, 'hs-cs5-mau.xlsx') from hs_rows;
-select is((select array[r ->> 'imported', r ->> 'duplicates', r ->> 'errors'] from res4), array['3', '0', '11'], 'Nạp học sinh: 3 hợp lệ, 11 lỗi');
+select is((select array[r ->> 'imported', r ->> 'duplicates', r ->> 'errors', r ->> 'deferred'] from res4), array['3', '0', '10', '1'], 'Nạp học sinh: 3 hợp lệ, 10 lỗi, 1 Hoãn (chưa có phụ huynh, mig 811)');
 select is((select array[pg_temp.st(r, 2), pg_temp.st(r, 3), pg_temp.st(r, 4), pg_temp.st(r, 5), pg_temp.st(r, 6), pg_temp.st(r, 7),
                         pg_temp.st(r, 8), pg_temp.st(r, 9), pg_temp.st(r, 10), pg_temp.st(r, 11), pg_temp.st(r, 12), pg_temp.st(r, 13),
                         pg_temp.st(r, 14), pg_temp.st(r, 15)] from res4),
-          array['HOP_LE', 'HOP_LE', 'LOI', 'LOI', 'LOI', 'LOI', 'LOI', 'LOI', 'LOI', 'LOI', 'LOI', 'LOI', 'LOI', 'HOP_LE'], 'Học sinh: khối 1–12, ngày sinh, giới tính, cơ sở, SĐT phụ huynh được kiểm từng dòng');
+          array['HOP_LE', 'HOP_LE', 'HOAN', 'LOI', 'LOI', 'LOI', 'LOI', 'LOI', 'LOI', 'LOI', 'LOI', 'LOI', 'LOI', 'HOP_LE'], 'Học sinh: khối 1–12, ngày sinh, giới tính, cơ sở, SĐT phụ huynh được kiểm từng dòng');
 select is((select array[s.full_name is not null, s.grade::text, s.gender, s.school_type, s.school, s.goal, s.birth_year::text, s.birth_date::text, s.legacy_ref,
                         (select code from app.branch where id = s.branch_id), (p.legacy_ref)]::text[]
              from app.student s join app.parent p on p.id = s.parent_id where s.legacy_ref = 'M-HS-1'),
@@ -145,7 +145,7 @@ select is((select array[s.full_name is not null, s.grade::text, s.gender, s.scho
 select is((select gender from app.student where legacy_ref = 'M-HS-2'), 'NU', 'Giới tính Nữ lưu NU');
 select is((select p.legacy_ref from app.student s join app.parent p on p.id = s.parent_id where s.legacy_ref = 'M-HS-2'), 'PH-CU-1', 'Phụ huynh khớp theo SĐT thứ hai');
 select is((select grade::int from app.student where legacy_ref = 'M-HS-14'), 12, 'Khối 12 được nhận');
-select is(pg_temp.hs((select r from res4), 4, 'message'), 'Không khớp phụ huynh nào theo số điện thoại; nạp phụ huynh trước.', 'sdt_ph không khớp: LOI, câu lỗi không in số');
+select is(pg_temp.hs((select r from res4), 4, 'message'), 'Hoãn: chưa có Phụ huynh khớp theo số điện thoại. Nạp tab Phụ huynh trước (dòng lỗi của tab đó xem ở danh sách sai) rồi nạp lại dòng này.', 'sdt_ph không khớp: Hoãn (mig 811), câu lý do không in số');
 select is((select count(*)::int from app.parent where phone = '0988877766'), 0, 'Không tự tạo phụ huynh khi sdt_ph không khớp');
 select is(pg_temp.hs((select r from res4), 5, 'message'), 'Khối cần là số từ 1 đến 12.', 'Khối 0 bị chặn');
 select is(pg_temp.hs((select r from res4), 6, 'message'), 'Khối cần là số từ 1 đến 12.', 'Khối 13 bị chặn');
@@ -154,8 +154,8 @@ select is(pg_temp.hs((select r from res4), 6, 'message'), 'Khối cần là số
 update app.student set school = 'Trường đã sửa tay lần một' where legacy_ref = 'M-HS-1';
 create temp table res4b (r jsonb);
 insert into res4b select pg_temp.imp('HOC_SINH', rows, true) from hs_rows;
-select is((select array[r ->> 'imported', r ->> 'duplicates', r ->> 'errors'] from res4b), array['0', '3', '11'],
-          'Nạp lại cùng file học sinh: 0 nạp, 3 bỏ qua (TRUNG), 11 lỗi như cũ');
+select is((select array[r ->> 'imported', r ->> 'duplicates', r ->> 'errors'] from res4b), array['0', '3', '10'],
+          'Nạp lại cùng file học sinh: 0 nạp, 3 bỏ qua (TRUNG), 10 lỗi như cũ (dòng Hoãn đếm riêng)');
 select is((select array[pg_temp.st(r, 2), pg_temp.st(r, 3), pg_temp.st(r, 15)] from res4b), array['TRUNG', 'TRUNG', 'TRUNG'], 'Ba học sinh đã nạp thành TRUNG khi nạp lại');
 select is((select count(*)::int from app.student where legacy_ref like 'M-HS-%'), 3, 'Nạp lại cùng file không tạo học sinh trùng');
 select is((select school from app.student where legacy_ref = 'M-HS-1'), 'Trường đã sửa tay lần một', 'Nạp lại cùng file không ghi đè học sinh có sẵn');
