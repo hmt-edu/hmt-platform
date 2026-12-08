@@ -27,7 +27,9 @@ Có kết luận mới (so lại canvas) thì ghi vào bảng đối chiếu c�
 | TC-12 | Đúng | 2026-11-23 | đúng luật (có In, Tải PDF); không có khung |
 | TC-14 | Gần đúng | 2026-11-23 | danh sách và lịch sử đúng luật; nút «Cấn vào đơn mới» nằm ở đơn hàng (TC-16); không có khung |
 | TC-15 | Lệch (chưa sửa) | 2026-11-23 | đúng nhãn (TC15, _tai, _trong, _khong_quyen); khung có nút «Xuất» ở đầu trang, màn chưa có (cần hàm xuất có nhật ký như BC-08) |
+| TC-04 | Lệch (chưa sửa) | 2026-12-08 | còn thiếu cột «Xử lý»; đang sửa ở KHO-VIEC 1.9 (Code C); gộp xong thì sửa dòng này |
 | TC-16 | Đúng | 2026-11-23 | đúng luật (hộp K08, tối đa theo số dư và còn phải thu); không có khung |
+| CH-04 | Lệch → đã sửa | 2026-12-08 | theo code: cột «Áp dụng cho» (migration 476), nút «Lịch sử thay đổi» (migration 601), «Giá trị» và «Mức tối đa» hai cột riêng; còn vênh có chủ đích theo DB: không có kiểu «Số tiền cố định» |
 | CH-05 | Đúng | 2026-11-23 | 7 khung: khớp chữ, nút, hộp Tạo bản mới/Ngừng, trạng thái trống/tải/quyền |
 | CH-06 | Gần đúng | 2026-11-23 | 7 khung: khớp; lệch có chủ đích: kéo tay nắm → nút Lên/Xuống; «Nhập từ file» chỉ nút mờ (thiếu khuôn T5) |
 | CH-07 | Gần đúng | 2026-11-23 | 7 khung: khớp; lệch luật: tab Câu mẫu theo R-V2-39; chưa có Ngừng/Dùng lại tiêu chí (khung không có nút) |

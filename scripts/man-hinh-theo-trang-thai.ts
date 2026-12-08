@@ -177,8 +177,9 @@ const e2eOf = (code: string): string[] =>
     .slice(0, 2);
 
 // 4. Khung canvas theo mã (TS-01 -> TS01*).
+// Bỏ design/hmt-canvas-fcd1/: bản cũ chỉ giữ để đối chiếu (CLAUDE.md), khung trùng với 9189 nên đếm hai lần.
 const canvasFiles = walk('design')
-  .filter((f) => f.endsWith('.dc.html'))
+  .filter((f) => f.endsWith('.dc.html') && !f.startsWith('design/hmt-canvas-fcd1/'))
   .map((f) => f.split('/').pop() ?? '');
 const canvasOf = (code: string): number => {
   // Khung Aftersale mang mã CSN (CSN01..09) cho màn CS-01..09.
