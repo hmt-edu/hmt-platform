@@ -157,7 +157,7 @@ export function todoLeftover(
         : '/gv/lich?kieu=ds&goc=chua_xuat';
   return overdue
     ? { title: 'Còn việc quá hạn', text: 'Có buổi đã quá hạn mà việc chưa xong.', to }
-    : { title: 'Còn buổi chưa hoàn tất', text: 'Có buổi đã hết giờ mà chưa Done.', to };
+    : { title: 'Còn buổi chưa hoàn tất', text: 'Có buổi đã hết giờ mà chưa Hoàn thành.', to };
 }
 
 /**

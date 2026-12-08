@@ -93,8 +93,8 @@ export function listOrder(rows: MySession[]): MySession[] {
 /** Nhóm trạng thái cho chip trên điện thoại (thay Kanban). Hàm máy chủ không trả buổi Huỷ nên không có chip Huỷ. */
 export const STATUS_GROUPS: { code: string; label: string }[] = [
   { code: 'NHAP', label: 'Nháp' },
-  { code: 'DA_CHOT', label: 'Đã chốt' },
-  { code: 'DONE', label: 'Done' },
+  { code: 'DA_CHOT', label: 'Chốt lịch' },
+  { code: 'DONE', label: 'Hoàn thành' },
 ];
 
 /** Chip trên điện thoại: ba trạng thái và «Huỷ» (gộp hai trạng thái Huỷ), khung GV2-03_dt_danh_sach_trang_thai. */

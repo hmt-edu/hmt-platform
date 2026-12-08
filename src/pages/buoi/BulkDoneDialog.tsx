@@ -36,8 +36,8 @@ function Body({ sessionIds, onClose, onDone }: Props) {
     <FormDialog
       open
       onOpenChange={(o) => !o && onClose()}
-      title="Done hàng loạt"
-      confirmLabel={`Done ${sessionIds.length} buổi`}
+      title="Hoàn thành hàng loạt"
+      confirmLabel={`Hoàn thành ${sessionIds.length} buổi`}
       cancelLabel="Đóng"
       canSubmit={reason.trim() !== ''}
       busy={bulk.isPending}
@@ -47,8 +47,8 @@ function Body({ sessionIds, onClose, onDone }: Props) {
       <div className="flex flex-col gap-3">
         <p className="text-body">
           Bỏ qua điều kiện khớp hai cột, nội dung buổi, nhận xét, bài tập và điểm. Buổi giáo viên
-          chưa điểm danh đủ sẽ bị loại. Buổi Done còn thiếu nội dung hoặc nhận xét được gắn cờ Thiếu
-          nhận xét.
+          chưa điểm danh đủ sẽ bị loại. Buổi Hoàn thành còn thiếu nội dung hoặc nhận xét được gắn cờ
+          Thiếu nhận xét.
         </p>
         <TextAreaField
           label="Lý do"

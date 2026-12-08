@@ -9,7 +9,7 @@ Cập nhật theo quy ước «docs/nghiep-vu liệt kê các hàm nghiệp vụ
 | `YEU_CAU_BUOI`         | Yêu cầu buổi củng cố, học bổ trợ, học bù (BUOI-07..10)      | 139       |
 | `SAP_HET_GIO`          | Danh sách dự báo Sắp hết giờ (GD-07)                         | 142       |
 | `DIEM_DANH_TRONG_NGAY` | Danh sách theo dõi điểm danh các buổi trong ngày (BUOI-15)   | 143       |
-| `HOC_THU`              | Thêm học thử vào buổi Đã chốt (BUOI-06)                       | 145       |
+| `HOC_THU`              | Thêm học thử vào buổi Chốt lịch (BUOI-06)                       | 145       |
 | `AFTERSALE` (đã có)    | Cổng giáo viên tạo và xem ticket (GV-14) qua hàm migration 144 | 156       |
 
 ## Hàm giao diện được gọi (kiểm quyền và cờ bên trong)
@@ -17,7 +17,7 @@ Cập nhật theo quy ước «docs/nghiep-vu liệt kê các hàm nghiệp vụ
 | Hàm                                                                                    | Ai                                             | Luật                                            |
 | -------------------------------------------------------------------------------------- | ---------------------------------------------- | ----------------------------------------------- |
 | `change_session_staff(buổi, giáo viên, trợ giảng)` (134), `session_record(buổi)` (136)   | Buổi học · Sửa (BUOI-13)                       | R-GV-14 (giờ dạy tính cho người dạy thật)       |
-| `mark_session_done(buổi)`, `session_overview(buổi)` (135)                              | Giáo viên, vận hành                            | R-GV-06 (dấu Đúng hạn, Trễ hạn lúc Done)         |
+| `mark_session_done(buổi)`, `session_overview(buổi)` (135)                              | Giáo viên, vận hành                            | R-GV-06 (dấu Đúng hạn, Trễ hạn lúc Hoàn thành)         |
 | `teacher_student_profile(lớp, học sinh)` (137)                                         | Giáo viên, trợ giảng của lớp                   | R-GV-08, GV-13 hồ sơ rút gọn                    |
 | `teacher_my_hours(tháng)` (138)                                                        | Giáo viên, trợ giảng (chỉ buổi của mình)       | R-GV-14, GV-16                                  |
 | `save_session_request(...)`, `submit_session_request`, `cancel_session_request` (139)  | Buổi học · Tạo (CSKH)                          | R-BUOI-04 củng cố                               |

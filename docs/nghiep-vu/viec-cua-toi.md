@@ -12,7 +12,7 @@
 | `APPOINTMENT` | Chưa làm, tới hạn trong `work_soon_days` ngày. Bỏ lịch nhắc tự sinh của phiếu còn Nháp | Lịch hẹn · Xem | người phụ trách | theo giờ hẹn |
 | `TEST` | Phiếu Nháp quá giờ hoặc sắp tới | Phiếu kiểm tra · Xem | người phụ trách | theo giờ test |
 | `APPROVAL` | `app.my_approval_items()` | theo hàm đó | luôn là của người gọi; ẩn khi lọc theo người | Hôm nay |
-| `SESSION_PENDING` | Buổi Đã chốt đã hết giờ; hạn = giờ hết + `teacher_session_complete_hours` | Buổi học · Xem | giáo viên, trợ giảng, CSKH lớp | theo hạn |
+| `SESSION_PENDING` | Buổi Chốt lịch đã hết giờ; hạn = giờ hết + `teacher_session_complete_hours` | Buổi học · Xem | giáo viên, trợ giảng, CSKH lớp | theo hạn |
 | `SESSION_NO_ATTENDANCE` | Buổi đang diễn ra, chưa điểm danh; công tắc `DIEM_DANH_TRONG_NGAY` | Buổi học · Xem | như trên | Làm ngay |
 | `ABSENT_TODAY` | Vắng hôm nay, chưa ghi lý do liên hệ | Điểm danh · Sửa | CSKH lớp | Làm ngay |
 | `RENEWAL` | Phiếu tái tục mở, chạm `upsale_hours_left_threshold` hoặc `upsale_days_left_threshold` | Tái tục · Xem | người phụ trách | hết giờ hoặc quá ngày: Làm ngay; còn lại Sắp tới |

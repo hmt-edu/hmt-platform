@@ -8,8 +8,8 @@ const state = (has_content: boolean, attendance_marked: number, review_form = 'T
   attendance_total: 3,
 });
 
-describe('thứ tự ghi của nút Lưu (buổi tự Done ngay sau lần ghi làm đủ việc)', () => {
-  it('đã có nội dung, điểm danh là việc cuối: ghi nội dung trước để không bị từ chối vì Done', () => {
+describe('thứ tự ghi của nút Lưu (buổi tự Hoàn thành ngay sau lần ghi làm đủ việc)', () => {
+  it('đã có nội dung, điểm danh là việc cuối: ghi nội dung trước để không bị từ chối vì Hoàn thành', () => {
     expect(contentGoesFirst(state(true, 2))).toBe(true);
     expect(contentGoesFirst(state(true, 3))).toBe(true);
   });
@@ -19,7 +19,7 @@ describe('thứ tự ghi của nút Lưu (buổi tự Done ngay sau lần ghi l�
     expect(contentGoesFirst(state(false, 3))).toBe(false);
   });
 
-  it('buổi Kiểm tra không đòi nội dung nên điểm danh có thể làm Done: luôn ghi nội dung trước', () => {
+  it('buổi Kiểm tra không đòi nội dung nên điểm danh có thể làm Hoàn thành: luôn ghi nội dung trước', () => {
     expect(contentGoesFirst(state(false, 3, 'DIEM'))).toBe(true);
   });
 

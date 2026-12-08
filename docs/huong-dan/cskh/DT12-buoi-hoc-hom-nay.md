@@ -25,7 +25,7 @@ di_thu: chưa
 - [ ] Bạn biết mã lớp hoặc tên giáo viên cần tìm.
 
 ## Luật cần nhớ (lời thường)
-- Buổi đi qua ba bước: **Nháp** → **Đã chốt** → **Hoàn thành**. Chốt danh sách là lúc hệ thống lấy danh sách học sinh theo ghi danh **hiện tại**; học sinh ghi danh sau đó **không** lọt vào buổi đã chốt.
+- Buổi đi qua ba bước: **Nháp** → **Chốt lịch** → **Hoàn thành**. Chốt danh sách là lúc hệ thống lấy danh sách học sinh theo ghi danh **hiện tại**; học sinh ghi danh sau đó **không** lọt vào buổi đã chốt.
 - Giáo viên **chỉ thấy danh sách điểm danh khi buổi đã chốt**. Hệ thống tự chốt đúng lịch; bạn chỉ chốt tay khi cần gấp.
 - Buổi tự sang **Hoàn thành** khi giáo viên đã làm xong các mục bắt buộc của buổi (điểm danh, nội dung buổi; có giai đoạn cần cả nhận xét). Giáo viên có một hạn sau giờ kết thúc buổi để hoàn tất; quá hạn thì buổi hiện ở «Buổi chưa hoàn tất».
 - Tình trạng buổi đổi bằng nút trong bản ghi, **không** bấm trực tiếp lên thanh bước.
@@ -37,10 +37,10 @@ di_thu: chưa
 2. Lọc theo ngày, lớp hoặc tình trạng nếu cần; tìm theo mã lớp.
    *Bạn thấy:* danh sách thu lại còn đúng buổi cần xem. Không có buổi nào thì hiện «Không có buổi nào».
 3. Bấm một dòng để mở bản ghi buổi.
-   *Bạn thấy:* thanh Nháp → Đã chốt → Hoàn thành, khối «Thông tin buổi» (lớp, môn, giáo viên, trợ giảng, giờ học, phòng) và «Danh sách và điểm danh».
+   *Bạn thấy:* thanh Nháp → Chốt lịch → Hoàn thành, khối «Thông tin buổi» (lớp, môn, giáo viên, trợ giảng, giờ học, phòng) và «Danh sách và điểm danh».
    [ẢNH: dt12-b3]
 4. Buổi còn **Nháp** mà cần chốt ngay: bấm **«Chốt danh sách»**, đọc câu hỏi «Chốt danh sách buổi này?», bấm **«Chốt danh sách»** lần nữa để xác nhận.
-   *Bạn thấy:* thông báo «Đã chốt danh sách»; buổi sang «Đã chốt» và hiện danh sách học sinh.
+   *Bạn thấy:* thông báo «Chốt lịch danh sách»; buổi sang «Chốt lịch» và hiện danh sách học sinh.
 5. Xem «Danh sách và điểm danh»: hai cột **«Trung tâm điểm danh»** và **«Điểm danh giáo viên (chính thức)»**. Dòng đánh dấu «Lệch» là hai bên ghi khác nhau; **cột của giáo viên quyết định**.
    *Bạn thấy:* mỗi học sinh một dòng kèm «Giờ trừ» khi buổi đã hoàn thành.
 6. Để theo dõi buổi giáo viên chưa hoàn tất, vào **Đào tạo → Buổi chưa hoàn tất**.
@@ -66,7 +66,7 @@ di_thu: chưa
 |---|---|---|
 | «Chỉ chốt danh sách buổi đang ở Nháp.» (mã HMT_BUOI_KHONG_CHOT_DUOC) | buổi đã chốt hoặc đã xong | không cần chốt nữa |
 | «Buổi chưa chốt danh sách nên chưa điểm danh được.» (mã HMT_BUOI_CHUA_CHOT) | buổi còn Nháp | chốt danh sách trước |
-| «Chỉ nhắc với buổi Đã chốt mà giáo viên chưa hoàn tất.» (mã HMT_BUOI_KHONG_CAN_NHAC) | buổi chưa tới mức cần nhắc | không làm gì thêm |
+| «Chỉ nhắc với buổi Chốt lịch mà giáo viên chưa hoàn tất.» (mã HMT_BUOI_KHONG_CAN_NHAC) | buổi chưa tới mức cần nhắc | không làm gì thêm |
 
 ## Tập trên dữ liệu mẫu
 - **Cần:** tài khoản CSKH (cskh1–3.cs5); Trưởng cơ sở (ql.cs5) khi cần sửa điểm danh.
@@ -84,7 +84,7 @@ di_thu: chưa
 **Bước trước:** Xếp lớp cho ghi danh · **Bước sau:** Điểm danh vận hành trong ngày
 
 <!-- GHI CHÚ CHO CHAT (không hiển thị):
-1. Chữ «Đã chốt danh sách» (toast) và «Chốt danh sách buổi này?» chép từ src/pages/buoi/SessionRecordPage.tsx.
+1. Chữ «Chốt lịch danh sách» (toast) và «Chốt danh sách buổi này?» chép từ src/pages/buoi/SessionRecordPage.tsx.
 2. «8 giờ» là giá trị mặc định tham số teacher_session_complete_hours (R-GV-05), đã nêu trong spec; kiểm lại trên staging.
 3. «Nhắc GV» đang mờ theo ghi chú đầu SessionPendingPage.tsx; nếu đã bật lại thì sửa bước 7.
 4. «Sửa nhầm chốt sớm»: chưa tìm thấy nút bỏ chốt; ghi «nhờ Quản trị» là tạm, cần Chat xác nhận.

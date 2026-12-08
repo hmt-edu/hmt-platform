@@ -34,7 +34,7 @@ describe('GV2-05: danh sách lớp', () => {
     expect(className({ ...base, subject_name: null, grade_name: null })).toBe('CS5-X');
   });
 
-  it('số buổi Done trên tổng; chưa khai tổng thì chỉ số Done', () => {
+  it('số buổi Hoàn thành trên tổng; chưa khai tổng thì chỉ số Hoàn thành', () => {
     expect(progressText({ done_sessions: 20, total_sessions: 30 })).toBe('20/30');
     expect(progressText({ done_sessions: 2, total_sessions: null })).toBe('2');
   });

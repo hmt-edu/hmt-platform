@@ -209,7 +209,7 @@ function ReviewForm({ sheet, readOnly }: { sheet: ReviewSheet; readOnly: boolean
         <Alert tone="info">
           {readOnly
             ? 'Chỉ xem. Giáo viên là người chấm và sửa nhận xét.'
-            : 'Buổi này đã Done hoặc chưa chốt danh sách nên chỉ xem. Cần sửa thì tạo ticket cho vận hành.'}
+            : 'Buổi này đã Hoàn thành hoặc chưa chốt lịch nên chỉ xem. Cần sửa thì tạo ticket cho vận hành.'}
         </Alert>
       )}
       {saveError && (
@@ -692,8 +692,8 @@ function CriteriaSwitches({
 /** Nhãn trạng thái buổi cạnh tiêu đề (như đầu trang Buổi dạy, canvas GV2-01: «Đã chốt»). */
 const STATUS_LABEL: Record<string, { text: string; tone: TagTone }> = {
   NHAP: { text: 'Nháp', tone: 'neutral' },
-  DA_CHOT: { text: 'Đã chốt', tone: 'info' },
-  DONE: { text: 'Done', tone: 'success' },
+  DA_CHOT: { text: 'Chốt lịch', tone: 'info' },
+  DONE: { text: 'Hoàn thành', tone: 'success' },
   HUY: { text: 'Huỷ', tone: 'neutral' },
 };
 

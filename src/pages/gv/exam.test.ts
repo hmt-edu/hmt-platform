@@ -134,7 +134,7 @@ describe('Chấm kiểm tra (GV-07K)', () => {
     expect(statusOf(sh.students[2]!, initialDraft(sh.students[2]!), TONG)).toBe('Chưa điểm danh');
   });
 
-  it('chỉ chấm được khi Đã chốt và đã có cấu hình', () => {
+  it('chỉ chấm được khi Chốt lịch và đã có cấu hình', () => {
     expect(isExamEditable('DA_CHOT', TONG)).toBe(true);
     expect(isExamEditable('DA_CHOT', null)).toBe(false);
     expect(isExamEditable('DONE', TONG)).toBe(false);

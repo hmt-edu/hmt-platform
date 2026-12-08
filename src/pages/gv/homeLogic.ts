@@ -71,7 +71,7 @@ export function progressTiles(s: MySession, now: Date): HomeTile[] {
     {
       label: 'Báo cáo lớp',
       value: exported ? 'Đã xuất' : '—',
-      note: s.status_code === 'DONE' ? '' : 'Sau khi Done',
+      note: s.status_code === 'DONE' ? '' : 'Sau khi Hoàn thành',
     },
   ];
 }

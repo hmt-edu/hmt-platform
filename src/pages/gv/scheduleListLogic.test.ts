@@ -49,7 +49,7 @@ describe('GV2-03 Danh sách', () => {
     ]);
   });
 
-  it('chip trạng thái mặc định Đã chốt, không có thì nhóm đầu tiên có buổi', () => {
+  it('chip trạng thái mặc định Chốt lịch, không có thì nhóm đầu tiên có buổi', () => {
     expect(activeStatus([{ status_code: 'NHAP' }, { status_code: 'DA_CHOT' }], null)).toBe(
       'DA_CHOT',
     );
@@ -64,7 +64,7 @@ describe('GV2-03 Danh sách', () => {
     expect(activeStatus([{ status_code: 'HUY_KHONG_PHI' }], null)).toBe('HUY');
   });
 
-  it('số của dòng: BTVN chỉ khi phải chấm, phiếu chỉ ở buổi Done, thiếu số liệu thì gạch', () => {
+  it('số của dòng: BTVN chỉ khi phải chấm, phiếu chỉ ở buổi Hoàn thành, thiếu số liệu thì gạch', () => {
     const progress = {
       attendance_done: 10,
       attendance_total: 10,

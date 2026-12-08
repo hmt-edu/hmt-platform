@@ -156,7 +156,7 @@ describe('Báo cáo lớp (GV2-02, R-GV-22)', () => {
 });
 
 describe('Điều kiện và tên tệp', () => {
-  it('chỉ buổi Đã chốt hoặc Done đã tới giờ bắt đầu (như mark_class_report_exported)', () => {
+  it('chỉ buổi Chốt lịch hoặc Hoàn thành đã tới giờ bắt đầu (như mark_class_report_exported)', () => {
     const s = data().session;
     expect(canExportReport(s, new Date('2026-11-30T12:44:00Z'))).toBe(false);
     expect(canExportReport(s, new Date('2026-11-30T12:45:00Z'))).toBe(true);

@@ -13,16 +13,16 @@ Soạn từ mã, mô tả bộ dữ liệu mẫu (`docs/nghiep-vu/du-lieu-mau.md
 **Chuẩn bị trước 13:30**
 1. Đã ngừng gộp và đưa bản mới từ trước; trên đúng máy, đúng mạng demo mở và bấm qua mọi màn sẽ trình bày (lần tải đầu sau khi đưa bản mới đo được tới 38 giây).
 2. Mở sẵn ba cửa sổ riêng, đăng nhập sẵn ba tài khoản CS4.
-3. Dùng lớp **Toán** «Toán · Khối 9» (`CS4-2627-TOAN-K09-NC-A-001`, lớp 7 em, **Buổi 20 có 6 em**). Buổi để demo: **Buổi 20, thứ Hai 30/11, 16:00–17:30** (`gvtap1.cs4` → «Lịch dạy»: tuần đang hiện 30/11–06/12 có sẵn ngày 30/11, **không** bấm «Tuần trước»). Tối 30/11 buổi này «Đã chốt», chưa điểm danh. Buổi đã qua giờ nên đến trưa 01/12 sẽ mang nhãn quá hạn: nói rõ khi trình bày. Rạng sáng 01/12 xem lại: Buổi 20 đã mang nhãn quá hạn; Buổi 21 lúc 16:00 ngày 01/12 «Đã chốt», sau giờ demo.
+3. Dùng lớp **Toán** «Toán · Khối 9» (`CS4-2627-TOAN-K09-NC-A-001`, lớp 7 em, **Buổi 20 có 6 em**). Buổi để demo: **Buổi 20, thứ Hai 30/11, 16:00–17:30** (`gvtap1.cs4` → «Lịch dạy»: tuần đang hiện 30/11–06/12 có sẵn ngày 30/11, **không** bấm «Tuần trước»). Tối 30/11 buổi này «Chốt lịch», chưa điểm danh. Buổi đã qua giờ nên đến trưa 01/12 sẽ mang nhãn quá hạn: nói rõ khi trình bày. Rạng sáng 01/12 xem lại: Buổi 20 đã mang nhãn quá hạn; Buổi 21 lúc 16:00 ngày 01/12 «Chốt lịch», sau giờ demo.
    - ⚠ Lúc 03:2x ngày 01/12, `gvtap1.cs4` còn năm buổi **Tiếng Anh** «Nháp» trong ngày (có buổi 13:30–15:00) và «Trang chủ» lấy một buổi Tiếng Anh làm buổi tiếp theo. Trước 13:30 mở lại «Trang chủ»; nếu vẫn vậy thì vào thẳng «Lịch dạy».
-4. Kiểm Buổi 20 chưa có nội dung và chưa Done. Đừng bấm lưu gì trước buổi demo. Vì buổi đã hết giờ, giữ đúng thứ tự: điểm danh, nhận xét, **nội dung sau cùng**.
+4. Kiểm Buổi 20 chưa có nội dung và chưa Hoàn thành. Đừng bấm lưu gì trước buổi demo. Vì buổi đã hết giờ, giữ đúng thứ tự: điểm danh, nhận xét, **nội dung sau cùng**.
 
 | # | Vai, màn | Làm | Câu nói gợi ý |
 |---|---|---|---|
 | 1 | Giáo viên · Trang chủ | Mở, chỉ buổi tiếp theo, «Việc cần làm», «Học sinh cần chú ý» (có em thì mới hiện), «Yêu cầu của tôi» | «Mở lên là biết buổi sắp dạy và việc cần làm.» |
 | 2 | Giáo viên · Lịch dạy | Xem tuần, rồi «Danh sách»; mở buổi đã chọn | «Mỗi buổi có nhãn cho biết còn thiếu gì.» |
 | 3 | Giáo viên · Buổi dạy | Xem cột «Vận hành» trước. Chọn **Giang «Phép»**, **An «Muộn»** cho khớp cột đó, **rồi** bấm «Cả lớp có mặt», «Lưu» | «Điểm danh ngay trên trang buổi, bấm Lưu mới ghi.» |
-| 4 | Giáo viên · Chấm nhận xét | Điểm danh, bấm «Lưu», rồi ở cuối khối Học sinh bấm «Tiếp: Nhận xét →» (đã chấm đủ hoặc buổi Done thì nút là «Xem nhận xét →»); buổi chưa mở nhận xét thì bấm «Mở nhận xét của buổi»; chấm một em. Nút «Lưu & sang em tiếp» ở thanh đáy chỉ hiện sau khi đã đổi gì đó và chưa phải em cuối; «Lưu» thì ở lại em đang chấm | «Chín tiêu chí, ô trống không tính là 0.» |
+| 4 | Giáo viên · Chấm nhận xét | Điểm danh, bấm «Lưu», rồi ở cuối khối Học sinh bấm «Tiếp: Nhận xét →» (đã chấm đủ hoặc buổi Hoàn thành thì nút là «Xem nhận xét →»); buổi chưa mở nhận xét thì bấm «Mở nhận xét của buổi»; chấm một em. Nút «Lưu & sang em tiếp» ở thanh đáy chỉ hiện sau khi đã đổi gì đó và chưa phải em cuối; «Lưu» thì ở lại em đang chấm | «Chín tiêu chí, ô trống không tính là 0.» |
 | 5 | Giáo viên · Buổi dạy | **Sau cùng** mới nhập nội dung buổi, «Lưu» | «Ghi lại đã dạy gì và bài tập giao.» |
 | 6 | Giáo viên · Lớp học → một học sinh | Mở hồ sơ, đi qua các tab | «Giáo viên thấy việc học của em, không thấy học phí hay liên hệ phụ huynh.» |
 | 7 | Giáo viên · Báo cáo | Dùng tháng 11/2026 (nút «Tháng trước»; để nguyên tháng 12 thì ngày 01/12 các số bằng 0), đi qua năm tab | «Giờ dạy, đúng hạn, kết quả lớp; không hiện tiền.» |
@@ -30,19 +30,19 @@ Soạn từ mã, mô tả bộ dữ liệu mẫu (`docs/nghiep-vu/du-lieu-mau.md
 | 9 | CSKH `cskh1.cs4` · Ticket | Mở đúng yêu cầu vừa gửi, giao người xử lý | «Yêu cầu của giáo viên sang thẳng người xử lý.» |
 | 10 | Quản lý `ql.cs4` · Đào tạo → Buổi học | Lọc ngày **30/11**, mở **Buổi 20** (đừng lọc «Hôm nay»: không thấy buổi vừa nhập) | «Quản lý thấy buổi nào xong, buổi nào còn thiếu.» |
 
-**Vì sao bước 3 phải khớp:** buổi chỉ tự Done khi điểm danh của giáo viên khớp cột «Vận hành». Lúc 07:48 ngày 01/12 cột này ở Buổi 20: Hoàng Demo Giang «Vắng có phép», Nguyễn Demo An «Đi muộn», Lê Demo Chi «Có mặt»; Dũng, Bình, Hà chưa ghi. Ô chưa ghi **không** chặn: khi giáo viên lưu, hệ thống chép sang (đọc từ mã máy chủ, chưa thử). Trước giờ demo nhìn lại cột này; nếu đã khác thì chọn theo cột đang thấy.
+**Vì sao bước 3 phải khớp:** buổi chỉ tự Hoàn thành khi điểm danh của giáo viên khớp cột «Vận hành». Lúc 07:48 ngày 01/12 cột này ở Buổi 20: Hoàng Demo Giang «Vắng có phép», Nguyễn Demo An «Đi muộn», Lê Demo Chi «Có mặt»; Dũng, Bình, Hà chưa ghi. Ô chưa ghi **không** chặn: khi giáo viên lưu, hệ thống chép sang (đọc từ mã máy chủ, chưa thử). Trước giờ demo nhìn lại cột này; nếu đã khác thì chọn theo cột đang thấy.
 
-**Chuẩn bị cho bước 4 và 5:** theo cài đặt đang tắt bắt buộc nhận xét, nếu chỉ chấm một em rồi lưu nội dung (khi điểm danh đã đủ và khớp vận hành) thì buổi tự Done và **các em còn lại chưa có nhận xét, không chấm được nữa**. Chọn trước một trong hai: chấm đủ các em có mặt rồi mới làm bước 5; hoặc chỉ chấm một em và chuẩn bị câu trả lời: «Trung tâm đang để nhận xét không bắt buộc; giáo viên cần chấm xong trước khi nhập nội dung buổi; sau Done muốn sửa thì gửi ticket.»
+**Chuẩn bị cho bước 4 và 5:** theo cài đặt đang tắt bắt buộc nhận xét, nếu chỉ chấm một em rồi lưu nội dung (khi điểm danh đã đủ và khớp vận hành) thì buổi tự Hoàn thành và **các em còn lại chưa có nhận xét, không chấm được nữa**. Chọn trước một trong hai: chấm đủ các em có mặt rồi mới làm bước 5; hoặc chỉ chấm một em và chuẩn bị câu trả lời: «Trung tâm đang để nhận xét không bắt buộc; giáo viên cần chấm xong trước khi nhập nội dung buổi; sau Hoàn thành muốn sửa thì gửi ticket.»
 
 **Tránh**
 - Các buổi lớp Tiếng Anh của tài khoản này: demo chỉ dùng lớp Toán.
 - Thẻ «Lớp cần chú ý» ở «Báo cáo» → tab «Lớp học»: **không** đưa vào các bước bấm, chỉ nói miệng: «Lớp có chuyên cần hoặc tỉ lệ làm bài tập thấp hơn ngưỡng sẽ được nêu ở đây.» (Lúc 06:22 ngày 01/12: lớp được nêu là lớp Tiếng Anh, tháng 12 thẻ trống.) Không đổi tham số hay dữ liệu để sửa.
-- Lưu nội dung buổi trước khi chấm nhận xét ở buổi **đã hết giờ**: buổi tự Done và khoá nhận xét.
+- Lưu nội dung buổi trước khi chấm nhận xét ở buổi **đã hết giờ**: buổi tự Hoàn thành và khoá nhận xét.
 - Danh sách «Lớp học» của giáo viên: gõ «Toán» ở ô tìm để chỉ còn lớp Toán (lớp còn lại có rất nhiều khung giờ nên dòng rất cao).
 - «Trang chủ» có thể đang chỉ buổi tiếp theo của lớp Tiếng Anh: lướt nhanh, đừng mở buổi từ đó.
 - Mở Buổi 8 lớp Tiếng Anh ngày 01/12 (sáng 01/12 xem thấy buổi này không có học sinh).
 - Ở «Hỗ trợ» có một yêu cầu thử viết không dấu («[TEST] May chieu phong hoc…»): lướt qua, đừng mở.
-- Gửi thật ticket sửa sau Done (nếu người kiểm thử chưa đi thử), gộp phụ huynh hoặc học sinh, huỷ hoặc dời buổi, đảo khoản tiền, đổi tham số.
+- Gửi thật ticket sửa sau Hoàn thành (nếu người kiểm thử chưa đi thử), gộp phụ huynh hoặc học sinh, huỷ hoặc dời buổi, đảo khoản tiền, đổi tham số.
 
 **Chưa có trên staging (lúc 06:15 ngày 01/12), đừng giới thiệu:** hồ sơ phụ huynh, học sinh CRM bản mới (#929, #935); mẫu phiếu từng em mới (#994).
 
@@ -128,7 +128,7 @@ Chuẩn bị trước một lớp ở trạng thái «Đã trình». «Nhắc GV
 
 ## 5. Giáo viên (cổng `/gv`)
 
-⚠ **Nhập nội dung buổi SAU CÙNG.** Với buổi đã hết giờ, khi đã điểm danh đủ (khớp cột vận hành) và có nội dung thì buổi tự Done và khoá nhận xét, dù chưa chấm. Chọn buổi chưa Done để demo; ở bộ dữ liệu CS4 dùng lớp Toán (xem «Chuẩn bị trước 13:30»).
+⚠ **Nhập nội dung buổi SAU CÙNG.** Với buổi đã hết giờ, khi đã điểm danh đủ (khớp cột vận hành) và có nội dung thì buổi tự Hoàn thành và khoá nhận xét, dù chưa chấm. Chọn buổi chưa Hoàn thành để demo; ở bộ dữ liệu CS4 dùng lớp Toán (xem «Chuẩn bị trước 13:30»).
 
 | # | Màn | Bấm | Kết quả mong đợi |
 |---|---|---|---|
@@ -136,22 +136,22 @@ Chuẩn bị trước một lớp ở trạng thái «Đã trình». «Nhắc GV
 | 1 | Lịch dạy | Mở buổi hôm nay | Màn Buổi dạy một trang: tiến độ, bảng học sinh |
 | 2 | Buổi dạy | «Cả lớp có mặt», đổi một em sang vắng, «Lưu» | Điểm danh được ghi; không tự lưu |
 | 3 | «Chấm BTVN buổi trước» | Chọn trạng thái, điểm từng em, «Lưu» | Có 5 trạng thái; buổi đầu của lớp thì không có gì để chấm |
-| 4 | Chấm nhận xét | Điểm danh, bấm «Lưu», rồi ở cuối khối Học sinh bấm «Tiếp: Nhận xét →» (đã chấm đủ hoặc buổi Done thì nút là «Xem nhận xét →»); «Mở nhận xét của buổi» (chỉ hiện khi buổi chưa mở); chọn mức 1–5; «Lưu & sang em tiếp» ở thanh đáy (hiện sau khi đổi điểm, chưa phải em cuối) | Ô trống không tính là 0; có lời nhắn phụ huynh |
+| 4 | Chấm nhận xét | Điểm danh, bấm «Lưu», rồi ở cuối khối Học sinh bấm «Tiếp: Nhận xét →» (đã chấm đủ hoặc buổi Hoàn thành thì nút là «Xem nhận xét →»); «Mở nhận xét của buổi» (chỉ hiện khi buổi chưa mở); chọn mức 1–5; «Lưu & sang em tiếp» ở thanh đáy (hiện sau khi đổi điểm, chưa phải em cuối) | Ô trống không tính là 0; có lời nhắn phụ huynh |
 | 5 | Màn chấm nhận xét, đang chọn một em có mặt | Dưới các ô lời nhắn (máy tính: cột phải) «Xuất nhận xét» hoặc «Xuất cả lớp»; phải lưu trước | Tạo ảnh hoặc PDF trên máy; giáo viên tự gửi |
-| 6 | Buổi dạy | Làm **sau cùng**: thêm dòng nội dung, «BTVN giao mới», «Lưu» | Tiến độ nội dung đổi. Buổi đã hết giờ và đủ điều kiện thì **tự chuyển Done**, nhận xét bị khoá |
-| 7 | Buổi dạy | «Kiểm và hoàn tất» (chỉ hiện sau giờ kết thúc, khi buổi chưa Done) | Liệt kê việc còn thiếu. Nút này **không** đổi trạng thái buổi: buổi tự Done khi đủ điều kiện |
+| 6 | Buổi dạy | Làm **sau cùng**: thêm dòng nội dung, «BTVN giao mới», «Lưu» | Tiến độ nội dung đổi. Buổi đã hết giờ và đủ điều kiện thì **tự chuyển Hoàn thành**, nhận xét bị khoá |
+| 7 | Buổi dạy | «Kiểm và hoàn tất» (chỉ hiện sau giờ kết thúc, khi buổi chưa Hoàn thành) | Liệt kê việc còn thiếu. Nút này **không** đổi trạng thái buổi: buổi tự Hoàn thành khi đủ điều kiện |
 | 8 | Lớp học, rồi Báo cáo | Mở một lớp; ở Báo cáo đi qua năm tab | Lớp của mình; Báo cáo có «Giờ dạy», «Đúng hạn», «Lớp học», «Học sinh», «Xuất báo cáo» |
 | 9 | Một học sinh trong lớp | Bấm «Hồ sơ» ở thẻ «Học sinh» của lớp | Hồ sơ có sáu tab «Tổng quan», «Chuyên cần», «Nhận xét», «BTVN», «Bài kiểm tra», «Lời nhắn»; không có học phí, số điện thoại, phụ huynh |
 
 Nhớ bấm «Lưu» trước khi rời màn.
-**Cẩn thận:** buổi đã Done có nút «Gửi ticket sửa nhận xét»: chỉ gửi thật nếu người kiểm thử đã đi thử. Demo trên máy tính; màn Buổi dạy bản sửa cho điện thoại đã vào main nhưng chưa thử trên điện thoại thật.
+**Cẩn thận:** buổi đã Hoàn thành có nút «Gửi ticket sửa nhận xét»: chỉ gửi thật nếu người kiểm thử đã đi thử. Demo trên máy tính; màn Buổi dạy bản sửa cho điện thoại đã vào main nhưng chưa thử trên điện thoại thật.
 
 ## 6. Vận hành
 
 | # | Màn | Bấm | Kết quả mong đợi |
 |---|---|---|---|
 | 1 | Đào tạo → Buổi học | Lọc hôm nay, mở một buổi | Hai cột điểm danh: trung tâm và giáo viên (chính thức) |
-| 2 | Bản ghi buổi Nháp | «Chốt danh sách», xác nhận | Buổi «Đã chốt», có danh sách em |
+| 2 | Bản ghi buổi Nháp | «Chốt danh sách», xác nhận | Buổi «Chốt lịch», có danh sách em |
 | 3 | Đào tạo → Điểm danh | «Hôm nay», lọc nhanh «Chưa vào lớp» | Em cần gọi ngay |
 | 4 | Cùng màn, cột «Lý do liên hệ» và «Ghi chú» | Chọn lý do, gõ ghi chú, «Lưu» trên dòng (lý do «Khác» phải có ghi chú) | Báo «Đã ghi liên hệ phụ huynh» |
 | 5 | Cùng màn | Bấm nút trạng thái ở cột «Vận hành» (bấm là lưu ngay); xem cột «Lệch» | Lệch được đánh dấu; cột giáo viên quyết định |

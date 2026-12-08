@@ -6,8 +6,8 @@ Các hàm dưới đây đã gộp và chạy nhưng chưa có mục trong `docs
 
 | Hàm | Làm gì | Ai gọi, luật |
 |---|---|---|
-| `app.generate_class_sessions(p_class_id, p_from)` | Sinh buổi cho lớp từ ngày `p_from` theo các khung giờ đang dùng. Giữ nguyên buổi trước `p_from`, buổi không còn Nháp và buổi đã chỉnh lẻ tay. Buổi Nháp từ `p_from` còn lại chưa chỉnh lẻ tay đổi sang `DA_THAY` (không xoá cứng) rồi sinh mới. Số buổi cần sinh = `total_sessions` trừ số buổi đang sống (Nháp giữ lại, Đã chốt, Done, Huỷ có tính phí). Ngày kết thúc dự kiến = ngày buổi cuối đang sống. Đánh lại «Buổi N» theo ngày, giờ. | Nội bộ: hàm duyệt lớp và hàm sửa thời khoá biểu gọi. R-LOP-09, R-LOP-10. |
-| `app.renumber_class_sessions(p_class_id)` | Đánh lại số «Buổi N» của lớp theo ngày, giờ (buổi đang sống: Nháp, Đã chốt, Done, Huỷ có tính phí). | Nội bộ. Migration `...102_d1c_buoi_diem_danh_tru_gio`. |
+| `app.generate_class_sessions(p_class_id, p_from)` | Sinh buổi cho lớp từ ngày `p_from` theo các khung giờ đang dùng. Giữ nguyên buổi trước `p_from`, buổi không còn Nháp và buổi đã chỉnh lẻ tay. Buổi Nháp từ `p_from` còn lại chưa chỉnh lẻ tay đổi sang `DA_THAY` (không xoá cứng) rồi sinh mới. Số buổi cần sinh = `total_sessions` trừ số buổi đang sống (Nháp giữ lại, Chốt lịch, Hoàn thành, Huỷ · Không tạo lại (có tính phí)). Ngày kết thúc dự kiến = ngày buổi cuối đang sống. Đánh lại «Buổi N» theo ngày, giờ. | Nội bộ: hàm duyệt lớp và hàm sửa thời khoá biểu gọi. R-LOP-09, R-LOP-10. |
+| `app.renumber_class_sessions(p_class_id)` | Đánh lại số «Buổi N» của lớp theo ngày, giờ (buổi đang sống: Nháp, Chốt lịch, Hoàn thành, Huỷ · Không tạo lại (có tính phí)). | Nội bộ. Migration `...102_d1c_buoi_diem_danh_tru_gio`. |
 | `app.class_normalize_slots(p_branch_id, p_start_date, p_slots)` | Chuẩn hoá và kiểm mảng khung giờ; trả mảng đã chuẩn (đủ trường); sai thì báo lỗi có mã. | Nội bộ. R-LOP-08, R-LOP-13. |
 | `app.class_replace_slots(p_class_id, p_branch_id, p_slots)` | Thay các khung giờ của lớp bằng mảng đã chuẩn hoá: đóng khung cũ, thêm khung mới. | Nội bộ. |
 | `app.class_seats_left(p_class_id)` | Số chỗ còn lại của lớp; `null` nghĩa là không giới hạn (`max_students = 0`). Đếm dòng xếp lớp đang mở của ghi danh còn hiệu lực. | R-GD-08. |
@@ -28,8 +28,8 @@ Các hàm dưới đây đã gộp và chạy nhưng chưa có mục trong `docs
 |---|---|---|
 | `app.assert_session_access(p_session_id, p_module, p_action, p_staff_only)` | Kiểm quyền thao tác trên một buổi. Phạm vi: toàn hệ thống; cơ sở của buổi; hoặc được phân công (giáo viên, trợ giảng). `p_staff_only = true` loại phạm vi «được phân công» (thao tác của vận hành). | Mọi hàm thao tác buổi. R-BUOI-09, R-DD-02, R-GV-08. |
 | `app.session_starts_at(p_session_id)`, `app.session_ends_at(p_session_id)` | Thời điểm bắt đầu, kết thúc của buổi (giờ Việt Nam; lưu UTC, ngày học là `date`). | Nội bộ. |
-| `app.session_has_content(p_session_id)` | Buổi đã có ít nhất một dòng nội dung chưa. Dùng cho lý do chưa Done và màn tiến độ. | R-V2-35. Migration `20261111000107_gv_doc_du_lieu_`. |
-| `app.save_attendance_teacher(p_session_id, p_entries)` | Giáo viên lưu điểm danh nhiều em một lần. Nếu ô đã bị người khác sửa từ lúc người dùng mở màn (giờ ghi khác lúc mở và trạng thái hiện tại khác trạng thái định lưu) thì KHÔNG ghi gì, trả danh sách ô vênh để giao diện hỏi «Giữ của tôi» hoặc «Lấy của [tên]». Mọi kiểm tra khác (quyền, buổi chưa chốt, Done rồi, em không trong danh sách, trạng thái hợp lệ) do `app.set_attendance_teacher` quyết. Kết quả `{saved, conflicts: [{student_id, full_name, current_status_code, marked_by_name, marked_at}]}`. | Giáo viên được phân công. R-GV-09. Migration `20261111000111_gv05_diem_danh_`. |
+| `app.session_has_content(p_session_id)` | Buổi đã có ít nhất một dòng nội dung chưa. Dùng cho lý do chưa Hoàn thành và màn tiến độ. | R-V2-35. Migration `20261111000107_gv_doc_du_lieu_`. |
+| `app.save_attendance_teacher(p_session_id, p_entries)` | Giáo viên lưu điểm danh nhiều em một lần. Nếu ô đã bị người khác sửa từ lúc người dùng mở màn (giờ ghi khác lúc mở và trạng thái hiện tại khác trạng thái định lưu) thì KHÔNG ghi gì, trả danh sách ô vênh để giao diện hỏi «Giữ của tôi» hoặc «Lấy của [tên]». Mọi kiểm tra khác (quyền, buổi chưa chốt, Hoàn thành rồi, em không trong danh sách, trạng thái hợp lệ) do `app.set_attendance_teacher` quyết. Kết quả `{saved, conflicts: [{student_id, full_name, current_status_code, marked_by_name, marked_at}]}`. | Giáo viên được phân công. R-GV-09. Migration `20261111000111_gv05_diem_danh_`. |
 
 ## Phòng học (migration `20261116000225_quan_tri_co_so_phong`)
 
@@ -43,7 +43,7 @@ Các hàm dưới đây đã gộp và chạy nhưng chưa có mục trong `docs
 | Hàm | Làm gì | Ai gọi, luật |
 |---|---|---|
 | `app.set_session_type_form(p_type_code, p_form_code)` | Đổi form nhận xét của một loại buổi: `TIEU_CHI` (9 tiêu chí) hoặc `DIEM` (form điểm). Mã loại buổi không đổi. Chỉ áp dụng cho buổi tạo SAU; buổi đã tạo giữ form lúc tạo (cột `class_session.review_form`). | Admin cấu hình (`assert_config_writer`). |
-| `app.session_is_exam(p_session)` | Buổi này chấm bằng form điểm không. Thay cho so sánh mã `KIEM_TRA` ở các hàm nhận xét, Done, hạn hoàn tất. | Nội bộ, không gọi từ giao diện. |
+| `app.session_is_exam(p_session)` | Buổi này chấm bằng form điểm không. Thay cho so sánh mã `KIEM_TRA` ở các hàm nhận xét, Hoàn thành, hạn hoàn tất. | Nội bộ, không gọi từ giao diện. |
 | `app.set_request_exam(..., p_type_code)` | Thêm tham số loại kiểm tra (mặc định `KIEM_TRA`; cũng `KT_GIUA_KY`, `KT_CUOI_KY`). Chỉ nhận loại có form điểm. Duyệt yêu cầu sinh buổi đúng loại. Cả ba loại kiểm tra trừ giờ như buổi Chính. | Buổi học · Tạo, như trước. |
 
 ## Hồ sơ giáo viên, trợ giảng (migration `20261121000313_qt16_ho_so_giao_vien`, QT-16)

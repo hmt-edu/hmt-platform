@@ -22,7 +22,7 @@ describe('gradingNextStep', () => {
     expect(next.text).toContain('Bấm Lưu');
     expect(next.button?.primary).toBe(false);
   });
-  it('đã đủ hoặc buổi Done: chỉ mời xem', () => {
+  it('đã đủ hoặc buổi Hoàn thành: chỉ mời xem', () => {
     expect(gradingNextStep(steps('DONE'), plain).button).toEqual({
       label: 'Xem nhận xét →',
       primary: false,

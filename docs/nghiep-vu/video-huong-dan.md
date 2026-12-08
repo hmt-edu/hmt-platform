@@ -45,7 +45,7 @@ Hướng đi anh Trường chốt 24/11: video quay bằng Playwright trên dữ
 | dt6 | Tái tục: phiếu tái tục (danh sách, kanban L1–L8, tạo thủ công) | CS, SA | 2 | — |
 | dt7 | Tạo / sửa lớp, thời khoá biểu, trình duyệt | CS | 2 | — |
 | dt8 | Duyệt / từ chối lớp | BM | 2 | — |
-| dt12 | Buổi học: danh sách hôm nay, bản ghi; theo dõi buổi chưa Done | CS, BM | 2 | — |
+| dt12 | Buổi học: danh sách hôm nay, bản ghi; theo dõi buổi chưa Hoàn thành | CS, BM | 2 | — |
 | dt13 | Điểm danh vận hành trong ngày (gọi nhắc, lý do liên hệ) | CS | 2 | — |
 | dt14 | Huỷ buổi, dời một buổi | CS, BM | 2 | — |
 | cs1 | Tạo ticket (loại, nhóm, nhóm con) và xử lý | CS, SA | 2 | — |
@@ -57,7 +57,7 @@ Hướng đi anh Trường chốt 24/11: video quay bằng Playwright trên dữ
 | gv4 | Nội dung buổi và giao BTVN | GV, TG | 2 | — |
 | gv5 | Chấm nhận xét từng em; xuất nhận xét | GV, TG | 2 | — |
 | gv6 | Chấm BTVN của buổi trước (5 trạng thái) | GV, TG | 2 | — |
-| gv7 | Kiểm còn thiếu và Hoàn tất buổi (Done ngay) | GV, TG | 2 | — |
+| gv7 | Kiểm còn thiếu và Hoàn tất buổi (Hoàn thành ngay) | GV, TG | 2 | — |
 | gv8 | Việc cần làm / quá hạn | GV, TG | 2 | — |
 | qt1 | Tạo người dùng; sửa email; đặt lại mật khẩu; khoá / mở | AD | 2 | — |
 | qt4 | Cơ sở và phòng học | AD | 2 | — |

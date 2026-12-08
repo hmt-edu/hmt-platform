@@ -7,7 +7,7 @@ Thư Chat 12:18 (đổi số 13:47: 606 thành 614), theo canvas 9933 và `docs/
 | KH-04 Học sinh | `app.student_group_counts` | `status` (Tiềm năng, Đang học, Bảo lưu, Dừng học), `grade`, `branch` (cơ sở tiếp nhận) | bộ lọc sẵn của `list_students` |
 | LOP-09 Học sinh của lớp | `app.class_student_group_counts(lớp, …)` | `state` (Đang học, Đã rời), `branch` (cơ sở phụ trách), `delivery` | `list_class_students` thêm `branch_id` |
 | GD-07 Sắp hết giờ | `app.expiring_group_counts` | `status` (Hết giờ, Sắp hết giờ, Sắp hết hạn gói, Quá hạn gói còn giờ) | bộ lọc sẵn `status` |
-| BUOI-12 Buổi chưa Done | `app.session_pending_group_counts` | `teacher` (giáo viên phụ trách) | `session_pending_list` thêm `teacher_id` |
+| BUOI-12 Buổi chưa Hoàn thành | `app.session_pending_group_counts` | `teacher` (giáo viên phụ trách) | `session_pending_list` thêm `teacher_id` |
 | BUOI-11 Điểm danh trong ngày | `app.absent_today_group_counts` | `status` (Vắng, Chưa tới) | bộ lọc sẵn `kind` |
 
 - GD-07: phần tính tình trạng tách thành `app.expiring_enrollment_rows` (hàm trong) dùng chung cho danh sách và đếm nên hai bên không thể lệch nhau; `list_expiring_enrollments` kết quả không đổi.

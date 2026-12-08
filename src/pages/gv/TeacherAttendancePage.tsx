@@ -79,7 +79,7 @@ export function TeacherAttendancePage() {
     return (
       <Shell title="Điểm danh" subtitle={subtitle}>
         <Alert tone="info">
-          <b>Buổi chưa chốt danh sách.</b> Chưa có dòng điểm danh nên chưa điểm danh được. Giáo viên
+          <b>Buổi chưa chốt lịch.</b> Chưa có dòng điểm danh nên chưa điểm danh được. Giáo viên
           không tạo dòng điểm danh.
         </Alert>
         <StateView kind="empty" title="Chưa có danh sách để điểm danh" headingLevel={2}>

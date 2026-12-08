@@ -30,7 +30,7 @@ const s = (id: string, extra: Partial<MySession> = {}): MySession => ({
 const at = (time: string) => new Date(`2026-11-30T${time}:00+07:00`);
 
 describe('GV2-04 Trang chủ', () => {
-  it('buổi tiếp theo bỏ buổi Done và buổi đã hết giờ, buổi đang diễn ra vẫn tính', () => {
+  it('buổi tiếp theo bỏ buổi Hoàn thành và buổi đã hết giờ, buổi đang diễn ra vẫn tính', () => {
     const rows = [
       s('xong', { status_code: 'DONE' }),
       s('het-gio', { start_time: '17:00:00', end_time: '18:30:00' }),

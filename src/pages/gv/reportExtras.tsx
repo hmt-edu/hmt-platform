@@ -22,7 +22,7 @@ export function WeeklyHours({ weeks }: { weeks: ReportExtras['hours_by_week'] })
   return (
     <section aria-label="Giờ dạy theo tuần" className="flex flex-col gap-1">
       <h2 className="text-h4">Giờ dạy theo tuần</h2>
-      <p className="text-caption text-fg-muted">Chỉ tính buổi Done</p>
+      <p className="text-caption text-fg-muted">Chỉ tính buổi Hoàn thành</p>
       <ul className="flex flex-col gap-2 rounded-control border border-border bg-surface p-3">
         {weeks.map((w) => (
           <li key={w.week_start} className="grid grid-cols-[6rem_1fr_3rem] items-center gap-2">

@@ -193,7 +193,7 @@ describe('thẻ lịch GV2-03', () => {
   });
 
   it('nhãn trạng thái, biểu tượng nhãn và chữ ngắn', () => {
-    expect(statusTag('DA_CHOT')?.text).toBe('Đã chốt');
+    expect(statusTag('DA_CHOT')?.text).toBe('Chốt lịch');
     expect(statusTag('HUY_CO_PHI')).toBeNull();
     expect(labelIcon(label('DA_XUAT_BAO_CAO_LOP', 'neutral'))).toBe('download');
     expect(labelIcon(label('CON_THIEU', 'warning'))).toBe('warning');

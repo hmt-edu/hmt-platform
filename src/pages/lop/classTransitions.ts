@@ -75,7 +75,7 @@ const T = {
     dialog: 'note',
     danger: true,
     title: 'Huỷ lớp',
-    description: 'Huỷ lớp không dùng nữa. Bị chặn nếu lớp đã có buổi Done.',
+    description: 'Huỷ lớp không dùng nữa. Bị chặn nếu lớp đã có buổi Hoàn thành.',
   },
 } satisfies Record<string, Transition>;
 

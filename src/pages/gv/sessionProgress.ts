@@ -186,7 +186,7 @@ function doneWithoutReview(o: SessionOverview) {
       if (!blocking) return o.pending_reason ?? 'Nhận xét, BTVN không chặn việc hoàn tất buổi.';
       const first = `${lead} ngay khi đủ điểm danh (khớp vận hành) và nội dung buổi.`;
       return optional
-        ? `${first} Chấm xong nhận xét, BTVN trước đó: buổi Done rồi thì không chấm được nữa.`
+        ? `${first} Chấm xong nhận xét, BTVN trước đó: buổi Hoàn thành rồi thì không chấm được nữa.`
         : first;
     },
   };

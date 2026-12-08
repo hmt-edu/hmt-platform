@@ -106,9 +106,9 @@ test('GV-05: hai người cùng sửa một ô thì hỏi Giữ của tôi hoặ
   ).toBeChecked();
 });
 
-test('GV-05: buổi chưa chốt danh sách; buổi của người khác không xem được', async ({ page }) => {
+test('GV-05: buổi chưa chốt lịch; buổi của người khác không xem được', async ({ page }) => {
   await enterTeacher(page, seed.nhap);
-  await expect(page.getByText('Buổi chưa chốt danh sách.')).toBeVisible();
+  await expect(page.getByText('Buổi chưa chốt lịch.')).toBeVisible();
   await expect(page.getByText('Chưa có danh sách để điểm danh')).toBeVisible();
   await page.goto(open(seed.khac));
   await expect(page.getByText('Bạn không xem được buổi này')).toBeVisible();

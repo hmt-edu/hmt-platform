@@ -32,7 +32,7 @@ checked: 2026-11-24
 - «Tiêu chí của buổi» (nút ở đầu trang, bấm để mở): tắt một tiêu chí thì cả lớp ghi «Không áp dụng» cho tiêu chí đó. Chỉ tắt khi buổi không có hoạt động cho tiêu chí; em làm không được thì chấm điểm thấp, không tắt. Phải còn ít nhất một tiêu chí.
 - Không tự lưu: bấm «Lưu» hoặc «Lưu & sang em tiếp» để ghi.
 
-⚠ Buổi đã hết giờ mà đã điểm danh đủ (khớp cột vận hành) và có nội dung buổi thì **tự chuyển Done và khoá nhận xét**, dù chưa chấm. Chấm BTVN và nhận xét trước, nhập nội dung buổi **sau cùng**.
+⚠ Buổi đã hết giờ mà đã điểm danh đủ (khớp cột vận hành) và có nội dung buổi thì **tự chuyển Hoàn thành và khoá nhận xét**, dù chưa chấm. Chấm BTVN và nhận xét trước, nhập nội dung buổi **sau cùng**.
 
 ## Các bước
 1. Ở trang «Buổi dạy», sau khi lưu điểm danh, bấm «Tiếp: Nhận xét →» ở cuối khối Học sinh (đã chấm đủ hoặc buổi đã Hoàn tất: «Xem nhận xét →»). **Lần đầu vào buổi này**, màn ghi «Chưa mở nhận xét của buổi»: bấm nút «Mở nhận xét của buổi» (hệ thống tạo 9 tiêu chí của môn).
@@ -50,7 +50,7 @@ checked: 2026-11-24
    [ẢNH: GV5/04]
 
 ## Sau bước này
-- **Ai làm tiếp:** Giáo viên tự xuất ảnh và gửi vào nhóm Zalo của lớp. Phụ huynh và học sinh chỉ thấy nhận xét khi buổi đã Hoàn tất (Done) và đã gửi cho phụ huynh.
+- **Ai làm tiếp:** Giáo viên tự xuất ảnh và gửi vào nhóm Zalo của lớp. Phụ huynh và học sinh chỉ thấy nhận xét khi buổi đã Hoàn tất (Hoàn thành) và đã gửi cho phụ huynh.
 - **Bạn xem ở đâu:** cuối khối Học sinh ở trang «Buổi dạy», nút đổi thành «Xem nhận xét →» khi đã chấm đủ.
 
 ## Làm nhầm thì sao
@@ -58,14 +58,14 @@ checked: 2026-11-24
 |---|---|
 | Chấm sai mức | Chọn lại mức đúng rồi lưu (được đến khi buổi Hoàn tất) |
 | Em đi học nhưng ghi vắng | Quay lại bước 1 sửa điểm danh; em đã có điểm đổi sang Vắng thì có hộp hỏi lại |
-| Buổi đã Done | Không sửa được; tạo ticket cho vận hành kèm lý do |
+| Buổi đã Hoàn thành | Không sửa được; tạo ticket cho vận hành kèm lý do |
 
 ## Lỗi hay gặp
 | Thấy câu gì | Nghĩa là | Làm gì / báo ai |
 |---|---|---|
-| «Chưa mở nhận xét của buổi» | Lần đầu vào buổi, nhận xét chưa được mở (chưa có 9 tiêu chí) | Bấm «Mở nhận xét của buổi». Không thấy nút: buổi chưa chốt danh sách hoặc đã Done (chỉ xem), báo vận hành |
+| «Chưa mở nhận xét của buổi» | Lần đầu vào buổi, nhận xét chưa được mở (chưa có 9 tiêu chí) | Bấm «Mở nhận xét của buổi». Không thấy nút: buổi chưa chốt danh sách hoặc đã Hoàn thành (chỉ xem), báo vận hành |
 | «Chỉ nhận xét em có mặt trong buổi.» | Em đang vắng | Sửa điểm danh nếu em có đi học |
-| «Buổi đã Done: giáo viên không sửa nhận xét, điểm. Tạo ticket cho vận hành để sửa kèm lý do.» | Buổi đã Hoàn tất | Tạo ticket cho vận hành |
+| «Buổi đã Hoàn thành: giáo viên không sửa nhận xét, điểm. Tạo ticket cho vận hành để sửa kèm lý do.» | Buổi đã Hoàn tất | Tạo ticket cho vận hành |
 
 ## Hỏi đáp
 - **Để trống một tiêu chí được không?** Được lưu, nhưng tiêu chí đó là «Chưa đánh giá», không phải 0 điểm.

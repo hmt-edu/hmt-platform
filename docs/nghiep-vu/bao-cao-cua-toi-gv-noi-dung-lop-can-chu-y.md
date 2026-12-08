@@ -4,7 +4,7 @@ Bổ sung cho [bao-cao-cua-toi-gv.md](bao-cao-cua-toi-gv.md) (mig 738, 753) và 
 
 ## `app.teacher_report_content_attention(p_month, p_class_id, p_subject_code)`
 
-- Ai gọi: giáo viên, trợ giảng ở màn Báo cáo của tôi. Quyền như các hàm báo cáo mig 738 (Điểm danh · Xem); chỉ buổi Done của người gọi (`app.teacher_report_rows`, R-GV-14). Không trả tiền, SĐT, phụ huynh (R-GV-13).
+- Ai gọi: giáo viên, trợ giảng ở màn Báo cáo của tôi. Quyền như các hàm báo cáo mig 738 (Điểm danh · Xem); chỉ buổi Hoàn thành của người gọi (`app.teacher_report_rows`, R-GV-14). Không trả tiền, SĐT, phụ huynh (R-GV-13).
 - Lọc: tháng (mặc định tháng hiện tại, giờ Việt Nam), lớp, môn. Đọc, không ghi.
 
 | Khoá | Nghĩa |
@@ -19,7 +19,7 @@ Bổ sung cho [bao-cao-cua-toi-gv.md](bao-cao-cua-toi-gv.md) (mig 738, 753) và 
 
 - **Giờ xong nội dung** = lần lưu nội dung đầu tiên (`app.session_content.created_at`; `app.save_session_content` tạo dòng ở lần lưu đầu, lần sau chỉ tăng `version`). Không thêm cột.
 - **Hạn** = giờ kết thúc buổi + `teacher_session_complete_hours` (canvas: «Trong hạn hoàn tất», như khâu nhận xét, R-GV-06).
-- **Áp dụng** như ba khâu của giáo viên ở mig 738: buổi có giờ xong từng việc (Done sau mig 722). Buổi Kiểm tra (`app.session_is_exam`, nội dung Tuỳ chọn) chỉ tính khi đã có nội dung.
+- **Áp dụng** như ba khâu của giáo viên ở mig 738: buổi có giờ xong từng việc (Hoàn thành sau mig 722). Buổi Kiểm tra (`app.session_is_exam`, nội dung Tuỳ chọn) chỉ tính khi đã có nội dung.
 - **Lớp cần chú ý**: Chuyên cần TB dưới `teacher_class_attention_attendance_min` HOẶC Làm BTVN TB dưới `teacher_class_attention_homework_min`. Tỉ lệ tính y như `app.teacher_report_classes` (mig 738) nên khớp bảng Kết quả theo lớp. Lớp chưa có số liệu (tỉ lệ null) không bị gắn. Ngưỡng đọc theo cơ sở của lớp.
 
 ## Tham số (QT-09, nhóm SLA giáo viên)

@@ -33,7 +33,7 @@ checked: 2026-11-30
 1. Mở buổi. Trên trang «Buổi dạy», kéo xuống mục «Học sinh».
    *Bạn thấy:* số em đã điểm danh, chú giải, và mỗi em có bốn nút «Có», «Muộn», «Phép», «Vắng»; cột «Vận hành» chỉ xem.
    [ẢNH: GV3/01]
-   (Ảnh là buổi đã Done nên các nút mờ; buổi chưa hoàn tất thì bạn bấm được.)
+   (Ảnh là buổi đã Hoàn thành nên các nút mờ; buổi chưa hoàn tất thì bạn bấm được.)
 2. Chọn trạng thái cho từng em. Muốn nhanh: chọn các em vắng, đi muộn trước rồi bấm «Cả lớp có mặt» để đặt các em còn trống.
    *Bạn thấy:* cuối trang ghi «Chưa lưu».
 3. Bấm «Lưu» ở cuối trang.
@@ -50,13 +50,13 @@ checked: 2026-11-30
 |---|---|
 | Chọn nhầm trạng thái, chưa Lưu | Chọn lại đúng rồi Lưu |
 | Đã Lưu nhưng sai, buổi chưa Hoàn tất | Mở lại bước «Điểm danh», sửa và Lưu |
-| Buổi đã Hoàn tất (Done) | Giáo viên không sửa trực tiếp: ở trang buổi bấm «Gửi ticket sửa nhận xét» (điện thoại: «Gửi ticket sửa điểm danh») để quản lý duyệt |
+| Buổi đã Hoàn tất (Hoàn thành) | Giáo viên không sửa trực tiếp: ở trang buổi bấm «Gửi ticket sửa nhận xét» (điện thoại: «Gửi ticket sửa điểm danh») để quản lý duyệt |
 
 ## Lỗi hay gặp
 | Thấy câu gì | Nghĩa là | Làm gì / báo ai |
 |---|---|---|
 | «Buổi chưa chốt danh sách.» / «Chưa có danh sách để điểm danh» | CSKH chưa chốt danh sách buổi | Nhờ CSKH chốt danh sách |
-| «Buổi đã Hoàn thành: chỉ xem.» | Buổi đã Done | Nhờ Trưởng cơ sở sửa kèm lý do |
+| «Buổi đã Hoàn thành: chỉ xem.» | Buổi đã Hoàn thành | Nhờ Trưởng cơ sở sửa kèm lý do |
 | «Bạn không xem được buổi này» | Buổi không phân công cho bạn | Kiểm «Lịch dạy», báo CSKH |
 
 ## Hỏi đáp

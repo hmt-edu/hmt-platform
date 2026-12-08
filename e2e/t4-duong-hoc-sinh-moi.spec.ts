@@ -338,7 +338,7 @@ test('15. TẮT: đưa buổi 1 của lớp về hôm nay (đã kết thúc), ng
   }
 });
 
-test('16. CSKH chốt danh sách buổi (BUOI-02): em mới có trong danh sách', async ({ page }) => {
+test('16. CSKH chốt lịch buổi (BUOI-02): em mới có trong danh sách', async ({ page }) => {
   await enterAs(page, 'cskh.cs5');
   await page.goto(`/crm/buoi-hoc/${state.sessionId}`);
   await page.getByRole('button', { name: 'Chốt danh sách' }).click();
@@ -360,7 +360,7 @@ test('17. Giáo viên điểm danh Có mặt và Lưu (GV-05)', async ({ page })
   await expect(page.getByText('Đã lưu điểm danh', { exact: true })).toBeVisible();
 });
 
-test('17b. Giáo viên nhập nội dung buổi, BTVN để trống (GV-06, điều kiện Done R-GIO-06)', async ({
+test('17b. Giáo viên nhập nội dung buổi, BTVN để trống (GV-06, điều kiện Hoàn thành R-GIO-06)', async ({
   page,
 }) => {
   await loginStaff(page, 'gv.cs5');
@@ -371,7 +371,7 @@ test('17b. Giáo viên nhập nội dung buổi, BTVN để trống (GV-06, đi�
   await expect(page.getByText('Đã lưu nội dung buổi').first()).toBeVisible();
 });
 
-test('18. TẮT: hệ thống tự Done buổi (hàm mark_session_done, pg_cron gọi); trừ giờ khỏi quỹ (R-GIO-01)', async () => {
+test('18. TẮT: hệ thống tự Hoàn thành buổi (hàm mark_session_done, pg_cron gọi); trừ giờ khỏi quỹ (R-GIO-01)', async () => {
   const db = new pg.Client({ connectionString: DB_URL });
   await db.connect();
   try {

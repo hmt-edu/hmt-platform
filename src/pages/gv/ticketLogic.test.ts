@@ -29,7 +29,7 @@ const cat = (over: Partial<TicketCategory>): TicketCategory => ({
 });
 
 describe('GV-14 ticketLogic', () => {
-  it('Sửa sau Done (C-30-23): bắt buộc lớp, buổi, học sinh', () => {
+  it('Sửa sau Hoàn thành (C-30-23): bắt buộc lớp, buổi, học sinh', () => {
     const e = validateTicket({
       groupCode: 'GV_11',
       category: cat({ code: 'GV_11_02', edit_target: 'NHAN_XET' }),

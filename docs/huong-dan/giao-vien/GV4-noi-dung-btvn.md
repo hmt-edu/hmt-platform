@@ -27,12 +27,12 @@ checked: 2026-11-30
 - **BTVN tuỳ giáo viên.** Không giao thì **để trống**; không có ô «không giao BTVN» và việc để trống không ảnh hưởng việc hoàn thành bước này. Dòng tóm tắt ở trang buổi tự ghi «BTVN đã nhập» hoặc «Không giao BTVN».
 - Màn **không tự lưu**: phải bấm «Lưu».
 
-⚠ Buổi đã hết giờ mà đã điểm danh đủ (khớp cột vận hành) và có nội dung buổi thì **tự chuyển Done và khoá nhận xét**, dù chưa chấm. Chấm BTVN và nhận xét trước, nhập nội dung buổi **sau cùng**.
+⚠ Buổi đã hết giờ mà đã điểm danh đủ (khớp cột vận hành) và có nội dung buổi thì **tự chuyển Hoàn thành và khoá nhận xét**, dù chưa chấm. Chấm BTVN và nhận xét trước, nhập nội dung buổi **sau cùng**.
 
 ## Các bước
 Trên máy tính, trang «Buổi dạy» có sẵn khối «Thiết lập chung» gồm «Nội dung buổi», «BTVN giao mới» và «Nhận xét chung cả lớp»:
    [ẢNH: GV4/buoi-day]
-(Ảnh là buổi đã Done nên các ô chỉ xem.) Các bước dưới đây là trang riêng «Nội dung buổi và BTVN».
+(Ảnh là buổi đã Hoàn thành nên các ô chỉ xem.) Các bước dưới đây là trang riêng «Nội dung buổi và BTVN».
 
 1. Ở trang «Buổi dạy», bấm «Mở» ở bước 2.
    *Bạn thấy:* trang «Nội dung buổi và BTVN». Chưa có dòng thì có nhắc «Cần ít nhất một dòng nội dung.»
@@ -45,7 +45,7 @@ Trên máy tính, trang «Buổi dạy» có sẵn khối «Thiết lập chung�
    [ẢNH: GV4/03]
 4. Bấm «Lưu».
    [ẢNH: GV4/04]
-   (Ảnh là buổi đã hoàn tất: màn ghi «Buổi này đã Done hoặc đã đóng nên chỉ xem. Cần sửa thì tạo ticket cho vận hành.»)
+   (Ảnh là buổi đã hoàn tất: màn ghi «Buổi này đã Hoàn thành hoặc đã đóng nên chỉ xem. Cần sửa thì tạo ticket cho vận hành.»)
    *Bạn thấy:* «Đã lưu nội dung buổi». Muốn sang bước kế thì bấm «Bước tiếp ›».
 
 ## Sau bước này
@@ -57,13 +57,13 @@ Trên máy tính, trang «Buổi dạy» có sẵn khối «Thiết lập chung�
 |---|---|
 | Gõ sai nội dung | Sửa dòng đó rồi «Lưu» (được đến khi buổi Hoàn tất) |
 | Giao BTVN nhầm | Sửa chữ trong ô BTVN rồi «Lưu» (được đến khi buổi Hoàn tất) |
-| Buổi đã Done | Không sửa được; tạo ticket cho vận hành kèm lý do |
+| Buổi đã Hoàn thành | Không sửa được; tạo ticket cho vận hành kèm lý do |
 
 ## Lỗi hay gặp
 | Thấy câu gì | Nghĩa là | Làm gì / báo ai |
 |---|---|---|
 | «Cần ít nhất một dòng nội dung buổi.» | Chưa có dòng nội dung | «Thêm dòng» rồi Lưu |
-| «Buổi đã Done: giáo viên không sửa nội dung buổi. Tạo ticket cho vận hành để sửa kèm lý do.» | Buổi đã Hoàn tất | Tạo ticket cho vận hành |
+| «Buổi đã Hoàn thành: giáo viên không sửa nội dung buổi. Tạo ticket cho vận hành để sửa kèm lý do.» | Buổi đã Hoàn tất | Tạo ticket cho vận hành |
 
 ## Hỏi đáp
 - **Buổi này không giao bài, tích ô nào?** Không có ô nào: để trống ô BTVN.

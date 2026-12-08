@@ -25,7 +25,7 @@ export function buildSteps(o: SessionOverview): SessionStep[] {
   const isExam = o.review_form === EXAM_FORM;
 
   const attendance: SessionStep = !listed
-    ? { key: 'attendance', title: 'Điểm danh', state: 'WAIT', detail: 'Chờ chốt danh sách' }
+    ? { key: 'attendance', title: 'Điểm danh', state: 'WAIT', detail: 'Chờ chốt lịch' }
     : {
         key: 'attendance',
         title: 'Điểm danh',

@@ -117,7 +117,7 @@ describe('Chấm nhận xét từng em (GV-07)', () => {
     expect(cellOf(EMPTY_DRAFT, a, 'c9').state).toBe('CHUA_DANH_GIA');
   });
 
-  it('chỉ buổi thường Đã chốt chấm được', () => {
+  it('chỉ buổi thường Chốt lịch chấm được', () => {
     expect(isReviewEditable('DA_CHOT', 'TIEU_CHI')).toBe(true);
     expect(isReviewEditable('DA_CHOT', 'DIEM')).toBe(false);
     expect(isReviewEditable('DONE', 'TIEU_CHI')).toBe(false);

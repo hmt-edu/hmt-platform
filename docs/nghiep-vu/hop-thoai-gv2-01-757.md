@@ -1,16 +1,16 @@
-# Hai hộp thoại GV2-01: ticket sửa sau Done và Báo vận hành (migration 757)
+# Hai hộp thoại GV2-01: ticket sửa sau Hoàn thành và Báo vận hành (migration 757)
 
 Nguồn: canvas GV2 v10 (khung `GV2-01_hop_thoai_ticket`, `GV2-01_hop_thoai_bao_van_hanh`, bản laptop và điện thoại), thư Chat 30/11/2026 15:50 (B-30-20), 16:00 (chốt luật Báo vận hành) và 16:05 (anh Trường chốt: không giao riêng một đội). Code E dựng giao diện.
 
-## 1. «Gửi ticket sửa nhận xét hoặc điểm danh» (buổi đã Done)
+## 1. «Gửi ticket sửa nhận xét hoặc điểm danh» (buổi đã Hoàn thành)
 
 - Ô «Loại sửa»: hai nhóm con có `edit_target` (Sửa nhận xét `GV_11_02`, Sửa điểm danh `GV_11_01`) lấy từ máy chủ, giao diện không viết cứng mã.
-- Ô «Lý do»: danh mục mở `SESSION_EDIT_REASON` (Admin thêm, đổi tên, thứ tự, Ngừng ở màn Danh mục), dùng chung cho hai loại sửa. Hộp thoại bắt buộc ở giao diện; DB không bắt buộc vì form tạo ticket GV-14 (migration 755, Code C) cũng gửi được nhóm con sửa sau Done mà chưa có ô này.
+- Ô «Lý do»: danh mục mở `SESSION_EDIT_REASON` (Admin thêm, đổi tên, thứ tự, Ngừng ở màn Danh mục), dùng chung cho hai loại sửa. Hộp thoại bắt buộc ở giao diện; DB không bắt buộc vì form tạo ticket GV-14 (migration 755, Code C) cũng gửi được nhóm con sửa sau Hoàn thành mà chưa có ô này.
 - Ô «Nội dung cần sửa»: mô tả ticket; vẫn chụp vào `session_edit_request.reason` và nhật ký sửa như migration 729.
 
 | Hàm | Ai gọi | Làm gì | Lỗi |
 |---|---|---|---|
-| `app.teacher_session_edit_options(buổi)` | Giáo viên, trợ giảng của buổi (R-GV-08) | Trả `{categories: [{code, name, edit_target}], reasons: [{code, name}], students: [{id, name, status_code, open_targets}]}`. `open_targets`: loại sửa em đang có yêu cầu mở (mỗi em mỗi loại chỉ một). Buổi phải Done (R-V2-21). | `HMT_KHONG_TIM_THAY`, `HMT_KHONG_CO_QUYEN`, `HMT_BUOI_CHUA_DONE`, phân hệ Aftersale chưa bật |
+| `app.teacher_session_edit_options(buổi)` | Giáo viên, trợ giảng của buổi (R-GV-08) | Trả `{categories: [{code, name, edit_target}], reasons: [{code, name}], students: [{id, name, status_code, open_targets}]}`. `open_targets`: loại sửa em đang có yêu cầu mở (mỗi em mỗi loại chỉ một). Buổi phải Hoàn thành (R-V2-21). | `HMT_KHONG_TIM_THAY`, `HMT_KHONG_CO_QUYEN`, `HMT_BUOI_CHUA_DONE`, phân hệ Aftersale chưa bật |
 | `app.teacher_create_ticket(dữ liệu)` (chép bản 755, thêm) | Như cũ | Nhóm con có `edit_target` nhận `reason_code` (có gửi thì phải đang dùng trong `SESSION_EDIT_REASON`); lưu vào `session_edit_request.reason_code`. Các luật khác giữ nguyên. | thêm `HMT_DANH_MUC_KHONG_CO` (lý do không có hoặc đã Ngừng) |
 | `app.session_edit_requests(buổi)` (thêm) | Như cũ | Trả thêm `reason_code`, `reason_name`, `reason` (mô tả). Yêu cầu tạo trước 757 có `reason_code` trống. | Như cũ |
 

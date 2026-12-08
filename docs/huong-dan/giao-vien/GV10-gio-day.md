@@ -17,7 +17,7 @@ checked: 2026-11-30
 **Ai làm:** Giáo viên, Trợ giảng. **Màn:** Thanh dưới → «Báo cáo».
 
 ## Trước khi bắt đầu, kiểm
-- [ ] Các buổi đã dạy đã ở trạng thái «Done» (buổi chưa Done không được tính giờ).
+- [ ] Các buổi đã dạy đã ở trạng thái «Hoàn thành» (buổi chưa Hoàn thành không được tính giờ).
 
 ## Luật cần nhớ (lời thường)
 - Chỉ tính buổi **đã hoàn tất** của bạn, theo **ngày buổi diễn ra**; buổi huỷ không tính.
@@ -25,10 +25,10 @@ checked: 2026-11-30
 
 ## Các bước
 1. Bấm «Báo cáo» ở menu (điện thoại: thanh dưới). Chọn tháng bằng «Tháng trước», «Tháng này», «Tháng sau»; lọc thêm bằng ô «Lớp», «Môn».
-   *Bạn thấy:* tab «Giờ dạy»: «Giờ dạy tính lương (Done)», «Buổi dạy thay», «Buổi huỷ», «Buổi chưa Done», và bảng giờ dạy theo lớp. Không có tiền hay thù lao.
+   *Bạn thấy:* tab «Giờ dạy»: «Giờ dạy tính lương (Hoàn thành)», «Buổi dạy thay», «Buổi huỷ», «Buổi chưa Hoàn thành», và bảng giờ dạy theo lớp. Không có tiền hay thù lao.
    [ẢNH: GV10/gio-day]
 2. Bấm tab «Đúng hạn».
-   *Bạn thấy:* số buổi Done đúng hạn, buổi trễ hạn, tỷ lệ đúng hạn từng khâu và danh sách buổi trễ có «Mở buổi».
+   *Bạn thấy:* số buổi Hoàn thành đúng hạn, buổi trễ hạn, tỷ lệ đúng hạn từng khâu và danh sách buổi trễ có «Mở buổi».
    [ẢNH: GV10/dung-han]
 3. Bấm tab «Lớp học».
    *Bạn thấy:* mỗi lớp có chuyên cần, tỷ lệ làm BTVN, điểm BTVN trung bình và điểm ba nhóm «Thái độ», «Tiếp thu», «Vận dụng».

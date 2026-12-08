@@ -166,8 +166,8 @@ Thêm vào các mục trên khi viết migration; chỗ [CHỜ] chưa làm.
 | Danh mục | Nhóm ticket Aftersale | Đề nghị, Khiếu nại, Ticket giáo viên; hai cấp nhóm, nhóm con; mức độ Khẩn, Cao, Thường, Thấp | [CHỐT] loại; [CHỐT 29/11] danh mục ticket giáo viên (`04` R-GV-24) |
 | Tham số | Điểm tối đa mặc định của buổi kiểm tra | 10 | [CHỐT] (tên tham số đề xuất khi viết migration) |
 | Tham số | Hạn hoàn tất buổi | 8 giờ, `teacher_session_complete_hours` (đã có) | [CHỐT] |
-| Tham số | Done buổi cần nhận xét hoặc điểm | Bật (`session_done_requires_review`, Bật/Tắt) | [CHỐT; anh OK ĐƯA VÀO LUẬT 10/11, Q-198] |
-| Tham số | Chu kỳ tự Done buổi | 15 phút (khoảng 5 đến 60), `session_autocomplete_minutes`; lịch pg_cron đăng ký bằng `app.sync_session_cron()` | [CHỐT; anh OK ĐƯA VÀO LUẬT 10/11, Q-180] |
+| Tham số | Hoàn thành buổi cần nhận xét hoặc điểm | Bật (`session_done_requires_review`, Bật/Tắt) | [CHỐT; anh OK ĐƯA VÀO LUẬT 10/11, Q-198] |
+| Tham số | Chu kỳ tự Hoàn thành buổi | 15 phút (khoảng 5 đến 60), `session_autocomplete_minutes`; lịch pg_cron đăng ký bằng `app.sync_session_cron()` | [CHỐT; anh OK ĐƯA VÀO LUẬT 10/11, Q-180] |
 | Tham số | Ngày chốt số dư đầu kỳ | 2026-11-17, `opening_balance_date` (chữ yyyy-mm-dd, chỉ Admin sửa, ghi lịch sử) | [CHỐT; anh OK ĐƯA VÀO LUẬT 10/11, Q-200] |
 | Tham số | Mức "Sắp quá hạn" của ticket | còn dưới 25% thời gian | [CHỐT] |
 | Tham số | Số ngày ticket đã xử lý chưa đóng vào bộ lọc "Chờ đóng" | 3 ngày | [CHỐT] |
@@ -194,6 +194,6 @@ Thêm vào các mục trên khi viết migration; chỗ [CHỜ] chưa làm.
 
 | Loại | Tên | Giá trị mặc định | Trạng thái |
 |---|---|---|---|
-| Danh mục mở | Lý do sửa sau Done (`SESSION_EDIT_REASON`), dùng chung Sửa nhận xét và Sửa điểm danh | Chấm nhầm mức tiêu chí; Nhận xét có lỗi chữ hoặc sai tên; Nhập nhầm em; Khác | [CHỐT] |
+| Danh mục mở | Lý do sửa sau Hoàn thành (`SESSION_EDIT_REASON`), dùng chung Sửa nhận xét và Sửa điểm danh | Chấm nhầm mức tiêu chí; Nhận xét có lỗi chữ hoặc sai tên; Nhập nhầm em; Khác | [CHỐT] |
 | Nhóm con ticket giáo viên | Báo vận hành (`GV_10_07`, nhóm Buổi học): mức Cao, chưa gán đội (CSKH, Quản lý cơ sở, Admin cùng thấy; ai nhận thì giao cho mình) | Ẩn ở form tạo ticket GV-14, chỉ gửi từ màn Buổi dạy | [CHỐT] |
 | Tham số | Hạn xử lý báo vận hành (`ops_report_resolve_hours`, QT-09, ghi đè theo cơ sở) | 1 giờ | [CHỐT] |

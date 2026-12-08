@@ -84,7 +84,7 @@ describe('Chấm BTVN buổi trước (GV-08)', () => {
     expect(anyDirty(rows, { s1: { status: 'KHONG_LAM', score: null, note: '' } })).toBe(true);
   });
 
-  it('chỉ buổi Đã chốt mới chấm được', () => {
+  it('chỉ buổi Chốt lịch mới chấm được', () => {
     expect(isGradingEditable('DA_CHOT')).toBe(true);
     for (const s of ['NHAP', 'DONE', 'HUY_KHONG_PHI']) expect(isGradingEditable(s)).toBe(false);
   });

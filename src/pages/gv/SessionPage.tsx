@@ -93,7 +93,11 @@ export function SessionPage() {
 /** Dưới ngưỡng `lg`: bố cục điện thoại. */
 const BELOW_LAPTOP = '(max-width: 1023px)';
 
-const STATUS_TAG: Record<string, string> = { NHAP: 'Nháp', DA_CHOT: 'Đã chốt', DONE: 'Done' };
+const STATUS_TAG: Record<string, string> = {
+  NHAP: 'Nháp',
+  DA_CHOT: 'Chốt lịch',
+  DONE: 'Hoàn thành',
+};
 
 function Header({ overview }: { overview: SessionOverview }) {
   const { completion } = overview;
@@ -410,7 +414,7 @@ function SessionView({ overview, reload }: { overview: SessionOverview; reload: 
       </header>
 
       {!listed && (
-        <Alert tone="info" title="Buổi chưa chốt danh sách.">
+        <Alert tone="info" title="Buổi chưa chốt lịch.">
           Chưa có dòng điểm danh nên chưa điểm danh, chưa chấm được. Giáo viên không tạo dòng điểm
           danh. Danh sách sẽ được hệ thống chốt trước giờ học. Nội dung và BTVN nhập trước được.
         </Alert>
@@ -432,8 +436,8 @@ function SessionView({ overview, reload }: { overview: SessionOverview; reload: 
         <Alert tone="info">
           <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
             <p className="min-w-0 flex-1">
-              <b>Buổi đã Done.</b> Muốn sửa điểm danh hoặc nhận xét, thầy cô gửi ticket để quản lý
-              duyệt. BTVN «Nộp sau» thầy cô sửa thẳng được.
+              <b>Buổi đã Hoàn thành.</b> Muốn sửa điểm danh hoặc nhận xét, thầy cô gửi ticket để
+              quản lý duyệt. BTVN «Nộp sau» thầy cô sửa thẳng được.
             </p>
             {/* Điện thoại đứng ở màn điểm danh nên chọn sẵn loại sửa điểm danh. */}
             <Button icon="headset" onClick={() => setEditTicket(phone ? 'DIEM_DANH' : 'NHAN_XET')}>

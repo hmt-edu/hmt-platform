@@ -71,7 +71,7 @@ describe('BUOI-01 theo canvas GV2-08 (Danh sách buổi)', () => {
     expect(cell('exported', done)).toBe('0/12');
   });
 
-  it('BTVN không áp dụng, buổi chưa Done, buổi chưa có học sinh thì «—»', () => {
+  it('BTVN không áp dụng, buổi chưa Hoàn thành, buổi chưa có học sinh thì «—»', () => {
     const p = { ...done.progress, homework_state: 'KHONG_AP_DUNG' };
     expect(isMuted(cell('homework', { ...done, progress: p }))).toBe(true);
     expect(isMuted(cell('exported', { ...done, status_code: 'DA_CHOT' }))).toBe(true);

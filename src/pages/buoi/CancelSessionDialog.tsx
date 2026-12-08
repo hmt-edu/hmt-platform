@@ -111,12 +111,12 @@ function Body({
             <Choice
               checked={kind === 'HUY_CO_PHI'}
               onChange={() => setKind('HUY_CO_PHI')}
-              label="Huỷ có tính phí (không bù)"
+              label="Không tạo lại (có tính phí, không bù)"
             />
             <Choice
               checked={kind === 'HUY_KHONG_PHI'}
               onChange={() => setKind('HUY_KHONG_PHI')}
-              label="Huỷ không tính phí (xếp buổi bù)"
+              label="Được tạo lại (không tính phí, xếp buổi bù)"
             />
           </div>
         )}
