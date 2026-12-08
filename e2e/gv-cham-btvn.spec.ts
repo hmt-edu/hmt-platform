@@ -261,7 +261,7 @@ test('GV-07: mở nhận xét, chấm ô 4 trạng thái, tắt tiêu chí, lưu
   await card.getByLabel('Lời nhắn cho phụ huynh').fill('Tập trung tốt');
   // Tắt một tiêu chí: cả buổi Không áp dụng. «Tiêu chí của buổi» thu gọn ở đầu trang (B-30-70).
   await page.getByRole('button', { name: /^Tiêu chí của buổi · Đang áp dụng 9\/9/ }).click();
-  await page.getByRole('button', { name: 'Tắt tiêu chí Nhớ', exact: true }).click();
+  await page.getByRole('button', { name: /: Tắt tiêu chí Nhớ$/ }).click();
   await expect(page.getByText('Đang áp dụng 8/9')).toBeVisible();
   await page.getByRole('button', { name: 'Lưu', exact: true }).click();
   await expect(page.getByText('Đã lưu nhận xét').first()).toBeVisible();
