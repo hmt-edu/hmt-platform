@@ -9,14 +9,11 @@ import {
   kindTitle,
   metricInfo,
   type BundlePlan,
+  type PreviewLine,
   type ReconcileRow,
+  type TabPreview,
 } from './bundleLogic';
-import {
-  explainLine,
-  type ImportLine,
-  type ImportResult,
-  type ImportRowStatus,
-} from './importFile';
+import { explainLine, type ImportRowStatus } from './importFile';
 import type { RunReport } from './useBundleImport';
 
 const STATUS_TEXT: Record<ImportRowStatus, string> = {
@@ -74,7 +71,8 @@ export function TabListTable({ plan }: { plan: BundlePlan }) {
   );
 }
 
-export type PreviewFilter = { kind: string; status: ImportRowStatus } | null;
+/** «CHO»: dòng Lỗi/Hoãn chỉ vì tab trước trong file chưa nạp (bước Xem trước chưa ghi gì). */
+export type PreviewFilter = { kind: string; status: ImportRowStatus | 'CHO' } | null;
 
 /** Khung 2: Hợp lệ · Trùng (bỏ qua) · Lỗi · Hoãn theo tab; bấm số để lọc danh sách dòng bên dưới. */
 export function PreviewTable({
@@ -82,15 +80,20 @@ export function PreviewTable({
   filter,
   onFilter,
 }: {
-  previews: { kind: string; result: ImportResult }[];
+  previews: TabPreview[];
   filter: PreviewFilter;
   onFilter: (f: PreviewFilter) => void;
 }) {
-  const cols: { status: ImportRowStatus; label: string; count: (r: ImportResult) => number }[] = [
-    { status: 'HOP_LE', label: 'Hợp lệ', count: (r) => r.imported },
-    { status: 'TRUNG', label: 'Trùng (bỏ qua)', count: (r) => r.duplicates },
-    { status: 'LOI', label: 'Lỗi', count: (r) => r.errors },
-    { status: 'HOAN', label: 'Hoãn', count: (r) => r.deferred ?? 0 },
+  const cols: {
+    status: ImportRowStatus | 'CHO';
+    label: string;
+    count: (p: TabPreview) => number;
+  }[] = [
+    { status: 'HOP_LE', label: 'Hợp lệ', count: (p) => p.result.imported },
+    { status: 'TRUNG', label: 'Trùng (bỏ qua)', count: (p) => p.result.duplicates },
+    { status: 'LOI', label: 'Lỗi', count: (p) => p.result.errors },
+    { status: 'HOAN', label: 'Hoãn', count: (p) => p.result.deferred ?? 0 },
+    { status: 'CHO', label: 'Chờ tab trước', count: (p) => p.waiting },
   ];
   return (
     <div className="overflow-auto rounded-control border border-border">
@@ -106,35 +109,38 @@ export function PreviewTable({
           </tr>
         </thead>
         <tbody>
-          {previews.map(({ kind, result }) => (
-            <tr key={kind} className="border-t border-border">
-              <td className={td}>{kindTitle(kind)}</td>
-              {cols.map((c) => {
-                const n = c.count(result);
-                const on = filter?.kind === kind && filter.status === c.status;
-                return (
-                  <td key={c.status} className={cn(td, 'text-right')}>
-                    {n === 0 ? (
-                      <span className="tabular text-fg-muted">0</span>
-                    ) : (
-                      <button
-                        type="button"
-                        aria-pressed={on}
-                        aria-label={`${kindTitle(kind)}: ${n} dòng ${c.label.toLowerCase()}`}
-                        onClick={() => onFilter(on ? null : { kind, status: c.status })}
-                        className={cn(
-                          'focus-ring tabular rounded-control px-1.5 text-link underline',
-                          on && 'bg-hover font-semibold',
-                        )}
-                      >
-                        {n}
-                      </button>
-                    )}
-                  </td>
-                );
-              })}
-            </tr>
-          ))}
+          {previews.map((preview) => {
+            const kind = preview.kind;
+            return (
+              <tr key={kind} className="border-t border-border">
+                <td className={td}>{kindTitle(kind)}</td>
+                {cols.map((c) => {
+                  const n = c.count(preview);
+                  const on = filter?.kind === kind && filter.status === c.status;
+                  return (
+                    <td key={c.status} className={cn(td, 'text-right')}>
+                      {n === 0 ? (
+                        <span className="tabular text-fg-muted">0</span>
+                      ) : (
+                        <button
+                          type="button"
+                          aria-pressed={on}
+                          aria-label={`${kindTitle(kind)}: ${n} dòng ${c.label.toLowerCase()}`}
+                          onClick={() => onFilter(on ? null : { kind, status: c.status })}
+                          className={cn(
+                            'focus-ring tabular rounded-control px-1.5 text-link underline',
+                            on && 'bg-hover font-semibold',
+                          )}
+                        >
+                          {n}
+                        </button>
+                      )}
+                    </td>
+                  );
+                })}
+              </tr>
+            );
+          })}
         </tbody>
       </table>
     </div>
@@ -148,7 +154,7 @@ export function LineTable({
   pageSize,
   onPage,
 }: {
-  lines: ImportLine[];
+  lines: PreviewLine[];
   page: number;
   pageSize: number;
   onPage: (p: number) => void;
@@ -174,7 +180,11 @@ export function LineTable({
                   {r.initial ? `${r.initial}.` : <span className="text-fg-muted">—</span>}
                 </td>
                 <td className={td}>
-                  <Tag tone={STATUS_TONE[r.status]}>{STATUS_TEXT[r.status]}</Tag>
+                  {r.waiting ? (
+                    <Tag tone="info">Chờ tab trước</Tag>
+                  ) : (
+                    <Tag tone={STATUS_TONE[r.status]}>{STATUS_TEXT[r.status]}</Tag>
+                  )}
                 </td>
                 <td className={cn(td, 'text-fg-muted')}>{explainLine(r) || '—'}</td>
               </tr>

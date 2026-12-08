@@ -3,7 +3,7 @@
 import { toCsv } from '../lead/csv';
 import type { CsvTable } from '../lead/importCsv';
 import { buildRows, explainLine, type ImportLine, type ImportResult } from './importFile';
-import { kindConfig, type ImportKind } from './importKinds';
+import { IMPORT_KINDS, kindConfig, type ImportKind } from './importKinds';
 import type { XlsxSheet } from './xlsxRead';
 
 /** Tên tab trong file (bỏ số thứ tự đầu, gạch dưới, chữ hoa) → loại nạp. File mẫu: 00_NGUOIDUNG, 01_PHUHUYNH, … */
@@ -243,4 +243,63 @@ export function problemsCsv(plan: BundlePlan, problems: ProblemRow[]): string {
     { key: 'ly_do', label: 'ly_do' },
     ...columns.map((c) => ({ key: c, label: c })),
   ]);
+}
+
+/**
+ * Lỗi của dòng do tab đứng trước chưa nạp (ở bước Xem trước chưa ghi gì nên tab sau không thấy dữ liệu của tab trước):
+ * mã lỗi → tab cần có. Người phụ trách chỉ tính khi máy chủ báo «chưa có tài khoản» (hai trường hợp khác của mã này là lỗi thật).
+ */
+const NEEDS_TAB: Record<string, ImportKind> = {
+  HMT_NGUOI_PHU_TRACH_SAI: 'NGUOI_DUNG',
+  HMT_NAP_HOC_SINH_CHUA_CO: 'HOC_SINH',
+  HMT_NAP_EM_CHUA_CO: 'HOC_SINH',
+  HMT_NAP_LOP_CHUA_CO: 'LOP',
+  HMT_NAP_CO_HOI_CHUA_CO: 'CO_HOI',
+};
+
+export type PreviewLine = ImportLine & { waiting: boolean };
+/** Kết quả xem trước một tab: số Lỗi, Hoãn đã trừ phần «Chờ tab trước». */
+export type TabPreview = {
+  kind: string;
+  result: ImportResult;
+  waiting: number;
+  lines: PreviewLine[];
+};
+
+/** Dòng chỉ Lỗi/Hoãn vì tab trước trong cùng file chưa nạp (lúc nạp thật tab trước vào trước). */
+export function isWaiting(line: ImportLine, kind: string, plan: BundlePlan): boolean {
+  const index = plan.tabs.findIndex((t) => t.kind === kind);
+  const earlier = plan.tabs.slice(0, Math.max(index, 0)).filter((t) => t.rows.length > 0);
+  if (earlier.length === 0) return false;
+  const need = line.error_code ? NEEDS_TAB[line.error_code] : undefined;
+  if (need === 'NGUOI_DUNG' && !/chưa có tài khoản/i.test(line.message ?? '')) return false;
+  if (need) return earlier.some((t) => t.kind === need);
+  if (line.status !== 'HOAN') return false;
+  // Hoãn (mig 811) là thiếu dòng phụ thuộc; câu Hoãn nêu tên tab cần có («chưa có Học sinh tương ứng»).
+  // Tab đó đứng trước trong file thì là chờ tab trước; câu không nêu tab nào thì coi là chờ khi có tab đứng trước.
+  const message = (line.message ?? '').toLowerCase();
+  const named = IMPORT_KINDS.filter((k) => message.includes(k.title.toLowerCase())).map(
+    (k) => k.kind,
+  );
+  return named.length === 0 || earlier.some((t) => named.includes(t.kind));
+}
+
+export function previewOfTab(plan: BundlePlan, kind: string, parts: ImportResult[]): TabPreview {
+  const result = mergeResults(kind, parts);
+  const lines = result.rows.map((r) => ({
+    ...r,
+    waiting: (r.status === 'LOI' || r.status === 'HOAN') && isWaiting(r, kind, plan),
+  }));
+  const waitingErrors = lines.filter((l) => l.waiting && l.status === 'LOI').length;
+  const waitingDeferred = lines.filter((l) => l.waiting && l.status === 'HOAN').length;
+  return {
+    kind,
+    result: {
+      ...result,
+      errors: result.errors - waitingErrors,
+      deferred: (result.deferred ?? 0) - waitingDeferred,
+    },
+    waiting: waitingErrors + waitingDeferred,
+    lines,
+  };
 }

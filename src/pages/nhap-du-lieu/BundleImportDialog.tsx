@@ -16,10 +16,11 @@ import {
   batchOffsets,
   bundleTotals,
   kindTitle,
-  mergeResults,
+  previewOfTab,
   planBundle,
   problemsCsv,
   type BundlePlan,
+  type TabPreview,
 } from './bundleLogic';
 import {
   LineTable,
@@ -81,7 +82,7 @@ function BundleForm({
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [checking, setChecking] = useState<string | null>(null);
-  const [previews, setPreviews] = useState<{ kind: string; result: ImportResult }[] | null>(null);
+  const [previews, setPreviews] = useState<TabPreview[] | null>(null);
   const [filter, setFilter] = useState<PreviewFilter>(null);
   const [page, setPage] = useState(1);
   const [run, setRun] = useState<{ id: string; resumed: boolean } | null>(null);
@@ -144,7 +145,7 @@ function BundleForm({
     setFilter(null);
     setPage(1);
     try {
-      const out: { kind: string; result: ImportResult }[] = [];
+      const out: TabPreview[] = [];
       for (const tab of file.plan.tabs) {
         setChecking(tab.title);
         const parts: ImportResult[] = [];
@@ -157,7 +158,7 @@ function BundleForm({
               file.name,
             ),
           );
-        out.push({ kind: tab.kind, result: mergeResults(tab.kind, parts) });
+        out.push(previewOfTab(file.plan, tab.kind, parts));
       }
       setPreviews(out);
     } catch (e) {
@@ -220,8 +221,8 @@ function BundleForm({
 
   const filtered = useMemo(() => {
     if (!previews || !filter) return [];
-    return (previews.find((p) => p.kind === filter.kind)?.result.rows ?? []).filter(
-      (r) => r.status === filter.status,
+    return (previews.find((p) => p.kind === filter.kind)?.lines ?? []).filter((r) =>
+      filter.status === 'CHO' ? r.waiting : !r.waiting && r.status === filter.status,
     );
   }, [previews, filter]);
 
@@ -341,6 +342,13 @@ function BundleForm({
               <p className="text-caption text-fg-muted">
                 Chưa ghi gì ở bước này. Bấm số để xem các dòng.
               </p>
+              {previews.some((p) => p.waiting > 0) && (
+                <Alert tone="info">
+                  «Chờ tab trước»: dòng cần dữ liệu của tab đứng trước trong file (người phụ trách,
+                  phụ huynh, học sinh, lớp…); bước này chưa ghi gì nên chưa thấy, lúc nạp tất cả tab
+                  trước vào trước rồi mới kiểm dòng này, nên không tính vào Lỗi, Hoãn.
+                </Alert>
+              )}
               {filter && (
                 <LineTable lines={filtered} page={page} pageSize={PAGE_SIZE} onPage={setPage} />
               )}
