@@ -9,7 +9,7 @@ import { Alert } from '../../ui/Feedback';
 import { ProgressChips, type RowFilter } from './ScheduleList';
 import { withClassNames } from './classesLogic';
 import { CANCELLED_COLUMN, columnWidths, isCancelled, kanbanColumns } from './scheduleListLogic';
-import { cardTitle, dayChip, statusFill, statusText, timeAndRoom } from './scheduleLogic';
+import { cardTitle, dayChip, statusText, timeAndRoom } from './scheduleLogic';
 import type { MySession, MySessionsResult } from './todayLogic';
 import { useMyClassList } from './useClassNames';
 
@@ -110,9 +110,9 @@ function Card({ session: s }: { session: MySession }) {
       to={`/gv/buoi/${s.session_id}`}
       draggable={false}
       className={cn(
-        // Chat 08/12 16:08: nhãn là trường của buổi, không phải tag; thẻ nền theo trạng thái như ô lịch.
-        'flex flex-col gap-1 rounded-control border border-border p-3 hover:underline',
-        statusFill(s.status_code),
+        // Chat 08/12 16:08: nhãn là trường của buổi, không phải tag. Thẻ nền trắng: cột đã chia theo trạng thái, và dãy tiến độ
+        // (chữ màu) không đủ tương phản trên nền cam của Hoàn thành.
+        'flex flex-col gap-1 rounded-control border border-border bg-surface p-3 hover:underline',
       )}
     >
       <span className="text-caption tabular text-fg-muted">

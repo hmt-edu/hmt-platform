@@ -75,7 +75,8 @@ export function SessionList({
             to={`/gv/buoi/${s.session_id}`}
             className={cn(
               'flex min-h-11 items-start gap-2 rounded-control border border-border p-3 hover:underline',
-              statusFill(s.status_code),
+              // Thẻ có dãy tiến độ (kiểu Danh sách, đã chia theo trạng thái) nền trắng: chữ màu của dãy không đủ tương phản trên nền cam.
+              extra ? 'bg-surface' : statusFill(s.status_code),
             )}
           >
             <span className="flex min-w-0 flex-1 flex-col gap-1">
