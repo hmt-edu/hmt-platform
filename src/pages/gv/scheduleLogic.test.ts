@@ -3,6 +3,9 @@ import {
   addMonths,
   blockTitle,
   cardEdge,
+  cardLines,
+  shortClassCode,
+  statusFill,
   cardTitle,
   debtText,
   gridHours,
@@ -251,5 +254,45 @@ describe('vạch «Bây giờ» (GV2-03_lich_tuan)', () => {
   it('ngoài khoảng giờ của lưới thì không vẽ, kể cả ngay sau nửa đêm', () => {
     expect(nowMark(new Date('2026-11-30T17:00:00Z'), 9, 22)).toBeNull();
     expect(nowMark(new Date('2026-11-30T16:00:00Z'), 9, 22)).toBeNull();
+  });
+});
+
+describe('Ô buổi trên Lịch dạy GV: bốn dòng và màu nền theo trạng thái (anh Trường 08/12)', () => {
+  it('mã lớp rút gọn bỏ cơ sở và năm học; mã không theo chuẩn giữ nguyên', () => {
+    expect(shortClassCode('CS5-2627-TOAN-K08-CB-A-001')).toBe('TOAN-K08-CB-A-001');
+    expect(shortClassCode('CS2-2627-TOAN-K09-LR-014')).toBe('TOAN-K09-LR-014');
+    expect(shortClassCode('L1')).toBe('L1');
+  });
+  it('bốn dòng: mã rút gọn · «16:00–17:30 · B28» · cơ sở · phòng · trạng thái', () => {
+    const row = s('a', '2026-12-08', '16:00:00', '17:30:00', {
+      class_code: 'CS5-2627-TOAN-K08-CB-A-001',
+      session_no: 28,
+      branch_name: 'CS5',
+      room_name: 'P302',
+      status_name: 'Chốt lịch',
+    });
+    expect(cardLines(row)).toEqual([
+      'TOAN-K08-CB-A-001',
+      '16:00–17:30 · B28',
+      'CS5 · P302',
+      'Chốt lịch',
+    ]);
+  });
+  it('lớp không có phòng thì ghi hình thức học (Online); thiếu tên trạng thái thì dùng chữ dự phòng', () => {
+    const row = s('a', '2026-12-08', '16:00:00', '17:30:00', {
+      branch_name: 'CS5',
+      room_name: null,
+      delivery_mode_name: 'Online',
+      status_code: 'DONE',
+    });
+    expect(cardLines(row)[2]).toBe('CS5 · Online');
+    expect(cardLines(row)[3]).toBe('Hoàn thành');
+  });
+  it('màu nền: Nháp trắng, Chốt lịch vàng nhạt, Hoàn thành cam chữ nâu đậm, Huỷ xám', () => {
+    expect(statusFill('NHAP')).toContain('bg-surface');
+    expect(statusFill('DA_CHOT')).toContain('bg-warning-subtle');
+    expect(statusFill('DONE')).toBe('bg-brand-500 text-neutral-900');
+    expect(statusFill('HUY_CO_PHI')).toContain('bg-neutral-200');
+    expect(statusFill('HUY_KHONG_PHI')).not.toContain('line-through');
   });
 });

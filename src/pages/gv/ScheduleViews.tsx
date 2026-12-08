@@ -1,13 +1,12 @@
 // GV2-03 Lịch dạy: thẻ buổi (điện thoại, danh sách theo ngày) và lưới theo giờ (máy tính). Nhãn và màu do máy chủ tính (app.session_labels).
-import { useEffect, useId, useRef, useState, type ReactNode } from 'react';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { Link } from 'react-router';
-import { Button } from '../../ui/Button';
 import { cn } from '../../ui/cn';
 import { Tag } from '../../ui/Data';
 import { Icon } from '../../ui/icons';
 import {
   cardEdge,
-  blockTitle,
+  cardLines,
   cardTitle,
   dayChip,
   gridHours,
@@ -15,17 +14,16 @@ import {
   minutesOf,
   nowMark,
   overlapClusters,
-  shortLabel,
+  statusFill,
   statusTag,
   timeAndRoom,
-  type CardEdge,
 } from './scheduleLogic';
 import { EDGE } from './scheduleEdge';
-import { formatDayHeading, hhmm, type MySession } from './todayLogic';
+import { formatDayHeading, type MySession } from './todayLogic';
 
 // Khung GV2-03_lich_tuan vẽ 44px một giờ; bảy cột thật hẹp hơn, chữ phải xuống dòng nên ô cao hơn để không cắt.
 const HOUR_PX = 68; // allow-number: chiều cao một giờ trên lưới (hiển thị)
-const MIN_EVENT_PX = 64; // allow-number: chiều cao tối thiểu một ô đủ ba dòng chữ (khung GV2-03_lich_tuan)
+const MIN_EVENT_PX = 72; // allow-number: chiều cao tối thiểu một ô đủ bốn dòng chữ (anh Trường 08/12)
 const MIN_EVENT_MINUTES = Math.ceil((MIN_EVENT_PX / HOUR_PX) * 60); // allow-number: đổi điểm ảnh sang phút
 const MINUTES_PER_HOUR = 60; // allow-number: đổi đơn vị
 /** Khoảng trống phía trên buổi sớm nhất khi lưới tự cuộn tới (hiển thị). */
@@ -131,83 +129,6 @@ export function TimeGrid(props: {
   return <HourGrid {...props} />;
 }
 
-const LEGEND: { edge: CardEdge; text: string }[] = [
-  { edge: 'warning', text: 'Còn thiếu, Lệch điểm danh, Chưa xuất báo cáo lớp' },
-  { edge: 'danger', text: 'Quá hạn' },
-  { edge: 'info', text: 'Đang diễn ra' },
-  { edge: 'success', text: 'Đúng hạn' },
-  { edge: 'neutral', text: 'Không nhãn, Dạy thay' },
-  { edge: 'nhap', text: 'Nháp' },
-];
-
-/**
- * Chú giải màu viền trái (khung GV2-03_lich_tuan), gập sau nút «?» (A3).
- * `inRow`: máy tính, đặt chung hàng với thanh điều khiển lịch: nút «?» ở cuối hàng, nội dung mở ra thành dòng riêng ngay dưới (cha là flex-wrap).
- */
-export function ScheduleLegend({
-  inRow = false,
-  alwaysOpen = false,
-}: {
-  inRow?: boolean;
-  /** Điện thoại (khung GV2-03_dt_lich_tuan): chú giải mở sẵn, không có nút «?». */
-  alwaysOpen?: boolean;
-}) {
-  const [open, setOpen] = useState(false);
-  const id = useId();
-  const content = (
-    <div
-      id={id}
-      hidden={!open && !alwaysOpen}
-      className={cn(
-        'flex flex-wrap items-center gap-x-4 gap-y-1 text-caption text-fg-muted [&[hidden]]:hidden',
-        inRow ? 'order-last basis-full' : 'mr-auto',
-      )}
-    >
-      <p className="font-semibold text-fg">Viền trái theo nhãn</p>
-      <ul aria-label="Viền trái theo nhãn" className="contents">
-        {LEGEND.map((item) => (
-          <li key={item.edge} className="flex items-center gap-1">
-            <span
-              aria-hidden="true"
-              className={cn(
-                'size-3.5 rounded-tag border border-l-4 border-border-strong bg-surface',
-                EDGE[item.edge],
-              )}
-            />
-            {item.text}
-          </li>
-        ))}
-      </ul>
-    </div>
-  );
-  const toggle = (
-    <Button
-      size="sm"
-      aria-label="Chú giải viền trái"
-      aria-expanded={open}
-      aria-controls={id}
-      className={inRow ? 'ml-auto' : undefined}
-      onClick={() => setOpen(!open)}
-    >
-      ?
-    </Button>
-  );
-  if (alwaysOpen) return content;
-  if (inRow)
-    return (
-      <>
-        {toggle}
-        {content}
-      </>
-    );
-  return (
-    <div className="flex flex-wrap items-center justify-end gap-x-4 gap-y-1 text-caption text-fg-muted">
-      {content}
-      {toggle}
-    </div>
-  );
-}
-
 function HourGrid({
   days,
   byDay,
@@ -244,7 +165,11 @@ function HourGrid({
     <div
       ref={scrollRef}
       data-testid="luoi-gio"
-      className="max-h-[70vh] overflow-y-auto rounded-control border border-border bg-surface"
+      // Vùng cuộn phải bấm phím tới được (axe scrollable-region-focusable): Tab vào rồi dùng mũi tên để cuộn.
+      tabIndex={0}
+      role="region"
+      aria-label="Lưới giờ"
+      className="max-h-[70vh] overflow-y-auto focus-visible:border-focus rounded-control border border-border bg-surface"
     >
       <div className="grid" style={columns}>
         <div aria-hidden="true" className="flex flex-col">
@@ -341,7 +266,10 @@ function HourGrid({
   );
 }
 
-/** Một ô buổi trên lưới giờ. `overlap`: buổi nằm trong cụm trùng giờ (dấu đỏ «Trùng giờ»). */
+/**
+ * Một ô buổi trên lưới giờ (anh Trường 08/12): bốn dòng mã lớp rút gọn · giờ và số buổi · cơ sở, phòng · trạng thái; nền theo trạng thái,
+ * không tag nhãn (nhãn là trường của buổi, xem ở Danh sách). Rê chuột hiện mã lớp đầy đủ. `overlap`: buổi trong cụm trùng giờ.
+ */
 function GridCard({
   session,
   overlap = false,
@@ -351,35 +279,27 @@ function GridCard({
   overlap?: boolean;
   className?: string;
 }) {
-  const labels = session.labels ?? [];
-  const second = [session.room_name?.trim() || null, ...labels.map((l) => shortLabel(l.text))]
-    .filter(Boolean)
-    .join(' · ');
-  const full = [timeAndRoom(session), cardTitle(session), ...labels.map((l) => l.text)]
-    .filter(Boolean)
-    .join('\n');
+  const [code, time, place, status] = cardLines(session);
   return (
     <Link
       to={`/gv/buoi/${session.session_id}`}
-      title={full}
+      title={session.class_code}
       className={cn(
-        'flex flex-col overflow-hidden rounded-control border border-l-4 border-border px-1 text-caption break-words hover:bg-surface-subtle',
-        // Khung: ô Nháp chỉ viền TRÁI đứt trên nền trang.
-        cardEdge(session) === 'nhap'
-          ? '[border-left-style:dashed] border-l-border-strong bg-canvas'
-          : cn('bg-surface', EDGE[cardEdge(session)]),
+        'flex flex-col overflow-hidden rounded-control border border-border px-1 text-caption break-words hover:underline',
+        statusFill(session.status_code),
         className,
       )}
     >
-      {overlap && <span className="font-semibold text-on-danger-subtle">Trùng giờ</span>}
-      <span className="tabular text-fg-muted">
-        {hhmm(session.start_time)}–{hhmm(session.end_time)}
-      </span>
-      <span className="font-semibold">{blockTitle(session)}</span>
-      <span className="text-fg-muted">{second}</span>
-      {/* Mã lớp không hiện trên ô (ô thấp, dòng nhãn bị cắt): còn ở chữ rê chuột và cho trình đọc màn hình. */}
-      <span className="sr-only">{session.class_code}</span>
-      {session.status_code === 'NHAP' && <span className="sr-only">Nháp</span>}
+      {overlap && (
+        <span className="self-start rounded-tag bg-danger-subtle px-1 font-semibold text-on-danger-subtle">
+          Trùng giờ
+        </span>
+      )}
+      <span className="font-semibold">{code}</span>
+      <span className="tabular">{time}</span>
+      <span>{place}</span>
+      <span>{status}</span>
+      {session.my_role === 'TRO_GIANG' && <span className="sr-only">Trợ giảng</span>}
     </Link>
   );
 }

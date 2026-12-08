@@ -31,8 +31,17 @@ test('GV-03: thấy buổi của mình, không thấy buổi của giáo viên k
   await expect(page.locator(link(seed.chot))).toBeVisible();
   await expect(page.locator(link(seed.nhap))).toBeVisible();
   await expect(page.locator(link(seed.khac))).toHaveCount(0);
-  // GV2-03: buổi chính không ghi tên loại; tên buổi gồm số buổi.
-  await expect(page.locator(link(seed.chot))).toContainText(/Buổi \d+/);
+  if (isPhone(page)) {
+    // GV2-03: buổi chính không ghi tên loại; tên buổi gồm số buổi.
+    await expect(page.locator(link(seed.chot))).toContainText(/Buổi \d+/);
+  } else {
+    // Anh Trường 08/12: ô lưới bốn dòng «giờ · B<số buổi>», dòng cuối là trạng thái; nền vàng nhạt cho Chốt lịch; không còn nút «?».
+    const cell = page.locator(link(seed.chot));
+    await expect(cell).toContainText(/\d{2}:\d{2}–\d{2}:\d{2} · B\d+/);
+    await expect(cell).toContainText('Chốt lịch');
+    await expect(cell).toHaveClass(/bg-warning-subtle/);
+    await expect(page.getByRole('button', { name: 'Chú giải viền trái' })).toHaveCount(0);
+  }
   await expectAccessible(page);
 });
 

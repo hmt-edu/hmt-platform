@@ -20,7 +20,8 @@ import { Alert, Spinner, StateView } from '../../ui/Feedback';
 import { NARROW_TABLE, useMedia } from '../../ui/useMedia';
 import {
   DAYS_IN_WEEK,
-  cardEdge,
+  shortClassCode,
+  statusFill,
   debtText,
   dayChip,
   defaultDay,
@@ -33,13 +34,7 @@ import {
   weekDays,
   weekLabel,
 } from './scheduleLogic';
-import {
-  addDays,
-  formatDayHeading,
-  sessionTitle,
-  type MySession,
-  type MySessionsResult,
-} from './todayLogic';
+import { addDays, formatDayHeading, type MySession, type MySessionsResult } from './todayLogic';
 import { ScheduleKanban } from './ScheduleKanban';
 import { CHON_NHOM } from './chonNhom';
 import { ScheduleList } from './ScheduleList';
@@ -55,10 +50,8 @@ import {
   scheduleCallParams,
   scopeOfState,
 } from './scheduleListLogic';
-import { ScheduleLegend, SessionList, TimeGrid, type GridFrame } from './ScheduleViews';
-import { legendSlots } from './scheduleLegendSlots';
+import { SessionList, TimeGrid, type GridFrame } from './ScheduleViews';
 import type { RowFilter } from './ScheduleList';
-import { EDGE } from './scheduleEdge';
 import { useScrollMemory } from './useScrollMemory';
 import { GvForbidden } from './GvForbidden';
 import type { ClassOverview } from './classOverviewLogic';
@@ -375,7 +368,6 @@ export function TeacherSchedulePage() {
           <p className="text-body text-fg-muted tabular" aria-live="polite">
             {rangeLabel(range.from, range.to)}
           </p>
-          {legendSlots(view, calendar === 'thang', false).toolbar && <ScheduleLegend inRow />}
         </div>
         {truncated && (
           <Alert tone="warning">
@@ -499,12 +491,14 @@ function MonthGrid({
                   <Link
                     key={s.session_id}
                     to={`/gv/buoi/${s.session_id}`}
+                    title={s.class_code}
+                    // Anh Trường 08/12: nền theo trạng thái như ô lưới giờ, mã lớp rút gọn (rê chuột hiện mã đầy đủ).
                     className={cn(
-                      'truncate rounded-control border border-l-4 border-border bg-surface px-1 hover:underline',
-                      EDGE[cardEdge(s)],
+                      'truncate rounded-control border border-border px-1 hover:underline',
+                      statusFill(s.status_code),
                     )}
                   >
-                    {`${s.start_time.slice(0, 5)} ${sessionTitle(s)}`}
+                    {`${s.start_time.slice(0, 5)} ${shortClassCode(s.class_code)}`}
                   </Link>
                 ))}
                 {list.length > MONTH_CELL_MAX && (
@@ -679,7 +673,6 @@ function PhoneWeek({
           <DebtBanner />
         </>
       )}
-      {legendSlots(view, false, true).phone && <ScheduleLegend alwaysOpen />}
       {view === 'tuan' && (
         <div className="flex flex-col gap-3">
           {days.map((d) => (

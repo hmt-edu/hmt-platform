@@ -158,6 +158,41 @@ export function blockTitle(s: MySession): string {
   return cardTitle({ ...s, class_code: '' });
 }
 
+/**
+ * Mã lớp rút gọn trên ô lịch (anh Trường 08/12): bỏ cơ sở và năm học ở đầu mã (spec 02: `CS-Năm-Môn-…`),
+ * ví dụ `CS5-2627-TOAN-K08-CB-A-001` → `TOAN-K08-CB-A-001`. Mã không theo chuẩn thì giữ nguyên.
+ */
+export function shortClassCode(code: string): string {
+  return code.replace(/^[^-]+-\d{4}-/, '');
+}
+
+/**
+ * Bốn dòng của ô buổi trên Lịch dạy (anh Trường 08/12): mã lớp rút gọn · «16:00–17:30 · B28» · cơ sở · phòng hoặc hình thức học
+ * (Online) · trạng thái buổi. Tên trạng thái lấy từ danh mục máy chủ (`status_name`, migration 807).
+ */
+export function cardLines(s: MySession): [string, string, string, string] {
+  const time = `${hhmm(s.start_time)}–${hhmm(s.end_time)}`;
+  const no = s.session_no ? `B${String(s.session_no)}` : (s.session_type_name ?? typeLabel(s));
+  const place = s.room_name?.trim() || s.delivery_mode_name?.trim() || null;
+  return [
+    shortClassCode(s.class_code),
+    [time, no].filter(Boolean).join(' · '),
+    [s.branch_name?.trim() || null, place].filter(Boolean).join(' · '),
+    s.status_name ?? statusTag(s.status_code)?.text ?? '',
+  ];
+}
+
+/**
+ * Màu nền ô buổi theo trạng thái (anh Trường 08/12 14:31): Nháp trắng · Chốt lịch vàng nhạt · Hoàn thành cam thương hiệu, chữ nâu đậm
+ * (Chat chốt 14:35; dùng nâu đậm nhất của bộ màu để chữ đủ tương phản trên nền cam) · Huỷ xám, không gạch ngang.
+ */
+export function statusFill(statusCode: string): string {
+  if (statusCode === 'DA_CHOT') return 'bg-warning-subtle text-fg';
+  if (statusCode === 'DONE') return 'bg-brand-500 text-neutral-900';
+  if (statusCode.startsWith('HUY')) return 'bg-neutral-200 text-fg';
+  return 'bg-surface text-fg';
+}
+
 export type CardEdge = 'danger' | 'info' | 'warning' | 'success' | 'neutral' | 'nhap';
 
 /**
