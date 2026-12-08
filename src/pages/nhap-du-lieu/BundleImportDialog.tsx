@@ -41,7 +41,6 @@ import {
   type OpenRun,
   type RunReport,
 } from './useBundleImport';
-import { readXlsx } from './xlsxRead';
 
 const STEPS = ['Chọn file', 'Xem trước', 'Đang nạp', 'Kết quả'];
 const PAGE_SIZE = 50;
@@ -97,18 +96,27 @@ function BundleForm({
   const blocked = plan !== null && plan.tabs.some((t) => t.missing.length > 0);
 
   async function readFile(picked: File | undefined) {
-    if (!picked || !order.data) return;
+    if (!picked) return;
     setFileError(null);
     setReading(true);
     try {
       if (!/\.xlsx$/i.test(picked.name))
         throw new Error('Chỉ nhận file Excel .xlsx (một file nhiều tab).');
+      // Bộ đọc xlsx chỉ tải khi Admin chọn file (tải lười); thứ tự tab lấy từ máy chủ, chưa có thì chờ.
+      const [{ readXlsx }, runOrder] = await Promise.all([
+        import('./xlsxRead'),
+        order.data ??
+          queryClient.fetchQuery({
+            queryKey: ['import-run-order'],
+            queryFn: () => importRunOrder(supabase),
+          }),
+      ]);
       const sheets = await readXlsx(await picked.arrayBuffer()).catch(() => {
         throw new Error(
           'File không đọc được. Mở file trong Excel, lưu lại dạng .xlsx rồi chọn lại.',
         );
       });
-      const next = planBundle(sheets, order.data);
+      const next = planBundle(sheets, runOrder);
       if (next.tabs.length === 0)
         throw new Error('File không có tab nào nhận ra được (ví dụ 01_PHUHUYNH, 02_HOCSINH).');
       setFile({ name: picked.name, plan: next });
