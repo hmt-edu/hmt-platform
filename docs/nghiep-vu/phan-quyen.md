@@ -109,6 +109,9 @@ Nạp 17 ô theo R-CRM-26, 27, 29. Ghi chú của phiên bản: "R-CRM-26, 27, 2
 - Kiểm thử: `supabase/tests/database/021_ma_tran_quyen_phien_ban_4.test.sql`; các bài đếm quyền của 017, 018 đã chỉnh theo.
 
 
+## Ghi bù lịch sử quyền (migration 806, 08/12/2026)
+Các migration 626, 683, 690, 704, 709 ghi thẳng bảng quyền nên lịch sử thiếu 11 ô. Migration 806 thêm một phiên bản ghi bù (chỉ thêm dòng lịch sử, không đổi quyền). Từ nay migration đổi quyền phải gọi `app.save_permission_matrix`.
+
 ## Kế toán vắng: gán tạm vai trò ACCOUNTANT
 Từ 26/11/2026 (R-HT-01, migration 683) Admin duyệt được việc tiền nên tự duyệt thay được, mỗi lần ghi nhật ký Admin duyệt.
 Muốn giao cho người khác làm thay khi kế toán vắng:
