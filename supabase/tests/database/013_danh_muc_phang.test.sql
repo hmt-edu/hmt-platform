@@ -23,8 +23,12 @@ $$;
 
 -- Giá trị đúng spec 06.
 select is(pg_temp.codes('PACKAGE_TYPE'), array['LC', 'VIP', 'VNN', 'KR', 'DV', 'TL'], 'Spec 06 #8: Loại gói LC, VIP, VNN, KR, DV, TL');
-select is(pg_temp.names('TEST_MODE'), array['Offline', 'Online'], 'Spec 06 #14: Hình thức test Offline, Online');
-select is(pg_temp.names('TEST_LEVEL'), array['Cơ bản', 'Nâng cao'], 'Spec 06 #15: Cấp độ đề test Cơ bản, Nâng cao');
+-- Mục «Không rõ (dữ liệu cũ)» (mig 815, Ngừng) chỉ phiếu nạp mang: so các mục đang dùng.
+select is((select array_agg(name order by sort_order) from app.catalog_item where catalog_code = 'TEST_MODE' and is_active), array['Offline', 'Online'],
+          'Spec 06 #14: Hình thức test Offline, Online (mục đang dùng)');
+-- Mục «Không rõ (dữ liệu cũ)» (mig 815, Ngừng) chỉ phiếu nạp mang: so các mục đang dùng.
+select is((select array_agg(name order by sort_order) from app.catalog_item where catalog_code = 'TEST_LEVEL' and is_active), array['Cơ bản', 'Nâng cao'],
+          'Spec 06 #15: Cấp độ đề test Cơ bản, Nâng cao (mục đang dùng)');
 select is(pg_temp.names('ATTENDANCE_CONTACT_REASON'),
           array['Không nghe máy', 'Đã nhắc vào lớp', 'Đã vào lớp', 'Xin nghỉ học', 'Khác'], 'Spec 06 #17: Lý do liên hệ khi điểm danh');
 select is(pg_temp.names('COMPLAINT_SEVERITY'), array['Thấp', 'Trung bình', 'Cao', 'Nghiêm trọng'], 'Spec 06 #21: Mức độ khiếu nại');
