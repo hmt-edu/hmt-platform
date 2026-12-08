@@ -92,6 +92,8 @@ export function usePermissionChanges(versionNos: number[]) {
             'role_code, module_code, action_code, from_scope, to_scope, version:permission_version!inner(version_no)',
           )
           .in('version.version_no', versionNos)
+          // Mới nhất trước: không sắp xếp thì 50 dòng có thể toàn của phiên bản cũ, phiên bản vừa lưu không có ô nào.
+          .order('created_at', { ascending: false })
           .limit(50),
       );
       return rows.map((r) => ({ ...r, version_no: r.version.version_no }));
