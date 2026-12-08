@@ -2,10 +2,11 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { rpc, useDb } from '../../lib/db';
 
-export function useExportedStudents(sessionId: string) {
+export function useExportedStudents(sessionId: string, enabled = true) {
   const supabase = useDb();
   return useQuery({
     queryKey: ['gv-exported', sessionId],
+    enabled,
     retry: false,
     queryFn: () => rpc<string[]>(supabase, 'review_exported_students', { p_session_id: sessionId }),
   });

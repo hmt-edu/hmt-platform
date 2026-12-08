@@ -195,7 +195,7 @@ export const ROLES: Role[] = [
         name: 'gv-cham-nhan-xet-bang',
         route: '',
         gvSession: '/cham-nhan-xet',
-        approx: 'chấm từng em (điện thoại); bảng chấm nhanh là bản máy tính, chưa chụp',
+        approx: 'màn Nhận xét từng em (điện thoại); bản máy tính hai cột chưa chụp',
       },
       { name: 'gv-cham-btvn', route: '', gvSession: '/cham-btvn' },
       { name: 'gv-hoan-tat-buoi', route: '', gvSession: '' },

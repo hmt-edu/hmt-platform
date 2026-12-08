@@ -100,96 +100,38 @@ export function pickLevel(_current: Cell, level: number): Cell {
   return { state: 'DA_DANH_GIA', score: level };
 }
 
+/** Ô đã chọn mức 1–5. */
+export function isRated(cell: Cell): boolean {
+  return cell.state === 'DA_DANH_GIA' && cell.score !== null;
+}
+
 /** Xoá điểm: về «Chưa đánh giá» (khác điểm 0). */
 export function clearCell(): Cell {
   return { state: 'CHUA_DANH_GIA', score: null };
 }
 
-export function pickInsufficient(current: Cell): Cell {
-  return current.state === 'CHUA_DU_CAN_CU'
-    ? { state: 'CHUA_DANH_GIA', score: null }
-    : { state: 'CHUA_DU_CAN_CU', score: null };
-}
-
 /**
- * «Cả lớp mức N» ở một tiêu chí (canvas GV07_cot): chỉ gán cho em CÓ MẶT đang Chưa đánh giá. Ô đã chấm tay và «Chưa đủ căn cứ»
- * giữ nguyên; em vắng, chưa điểm danh không có điểm (R-GV-04). Chỉ đổi bản nháp, không tự lưu.
+ * Số tiêu chí đang bật đã chọn mức 1–5, và tổng số tiêu chí đang bật. Anh Trường 08/12 23:44: BẮT BUỘC đủ mọi tiêu chí, bỏ «Chưa đủ căn cứ»;
+ * ô cũ còn ghi «Chưa đủ căn cứ» coi như chưa chọn mức.
  */
-export function unratedForClass(
-  draft: ReviewDraft,
-  students: ReviewStudent[],
-  criterionId: string,
-): ReviewStudent[] {
-  return students.filter(
-    (s) => isPresent(s) && cellOf(draft, s, criterionId).state === 'CHUA_DANH_GIA',
-  );
-}
-
-export function applyClassLevel(
-  draft: ReviewDraft,
-  students: ReviewStudent[],
-  criterionId: string,
-  level: number,
-): ReviewDraft {
-  return unratedForClass(draft, students, criterionId).reduce(
-    (next, s) => setCell(next, s.student_id, criterionId, { state: 'DA_DANH_GIA', score: level }),
-    draft,
-  );
-}
-
-/** Tiến độ một cột: số em có mặt Đã đánh giá / số em có mặt. */
-export function columnProgress(
-  draft: ReviewDraft,
-  students: ReviewStudent[],
-  criterionId: string,
-): { done: number; total: number } {
-  const present = students.filter(isPresent);
-  return {
-    done: present.filter((s) => cellOf(draft, s, criterionId).state === 'DA_DANH_GIA').length,
-    total: present.length,
-  };
-}
-
-/** Số ô đã xử lý (khác Chưa đánh giá) trên các tiêu chí đang bật, và tổng số ô cần xử lý. */
 export function progressOfStudent(
   draft: ReviewDraft,
   student: ReviewStudent,
   criteria: ReviewCriterion[],
 ): { done: number; total: number } {
   const active = criteria.filter((c) => isEnabled(draft, c));
-  const done = active.filter(
-    (c) => cellOf(draft, student, c.criterion_id).state !== 'CHUA_DANH_GIA',
-  ).length;
+  const done = active.filter((c) => isRated(cellOf(draft, student, c.criterion_id))).length;
   return { done, total: active.length };
 }
 
-/** Đếm ô theo 4 trạng thái của một em; tiêu chí tắt cả buổi tính vào «Không áp dụng». */
-export function countCellStates(
-  draft: ReviewDraft,
-  student: ReviewStudent,
-  criteria: ReviewCriterion[],
-): Record<CellState, number> {
-  const counts: Record<CellState, number> = {
-    DA_DANH_GIA: 0,
-    CHUA_DANH_GIA: 0,
-    CHUA_DU_CAN_CU: 0,
-    KHONG_AP_DUNG: 0,
-  };
-  for (const c of criteria) {
-    if (!isEnabled(draft, c)) counts.KHONG_AP_DUNG += 1;
-    else counts[cellOf(draft, student, c.criterion_id).state] += 1;
-  }
-  return counts;
-}
-
-/** Tiêu chí đang bật mà em còn «Chưa đánh giá», theo đúng thứ tự hiện trên màn (khung GV2-01_ngan_keo_thieu_o). */
+/** Tiêu chí đang bật mà em chưa chọn mức 1–5, theo đúng thứ tự hiện trên màn (khung GV2-01_ngan_keo_thieu_o). */
 export function missingCriteria(
   draft: ReviewDraft,
   student: ReviewStudent,
   criteria: ReviewCriterion[],
 ): ReviewCriterion[] {
   return GROUP_ORDER.flatMap((group) => criteria.filter((c) => c.group_code === group)).filter(
-    (c) => isEnabled(draft, c) && cellOf(draft, student, c.criterion_id).state === 'CHUA_DANH_GIA',
+    (c) => isEnabled(draft, c) && !isRated(cellOf(draft, student, c.criterion_id)),
   );
 }
 

@@ -79,7 +79,11 @@ describe('SessionStudentTable', () => {
         statuses={statuses}
         draft={{}}
         onChoose={vi.fn()}
-        review={{ summaryOf: (id) => summaries[id as 'a' | 'b' | 'c'], onOpen }}
+        review={{
+          summaryOf: (id) => summaries[id as 'a' | 'b' | 'c'],
+          onOpen,
+          exportCell: (id, name) => <button type="button">{`Xuất ${name} ${id}`}</button>,
+        }}
       />,
     );
     expect(screen.queryByText('Chưa nhận xét')).toBeNull();
@@ -88,6 +92,8 @@ describe('SessionStudentTable', () => {
     expect(screen.getByRole('button', { name: 'Đã nhận xét: Em B' })).toBeTruthy();
     expect(within(row('Em C')).queryByRole('button', { name: /Nhận xét/ })).toBeNull();
     expect(within(row('Em C')).getByText('Không cần')).toBeTruthy();
+    // Cột «Xuất báo cáo» (Chat 08/12 23:50): mỗi em một ô của cột xuất.
+    expect(within(row('Em B')).getByRole('button', { name: 'Xuất Em B b' })).toBeTruthy();
   });
 
   it('báo đúng em và trạng thái khi bấm; học thử có nhãn', () => {

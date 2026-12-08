@@ -22,7 +22,10 @@ import { ContentConflictDialog } from './ContentConflictDialog';
 import { MissingAlert } from './MissingAlert';
 import { ProgressStrip } from './ProgressStrip';
 import { stepPathOf } from './sessionCompletion';
-import { isReviewEditable } from './review';
+import { EMPTY_DRAFT, isReviewEditable, isStudentComplete } from './review';
+import { buildReviewCard } from './exportCard';
+import { ExportPanel } from './ExportPanel';
+import { useExportedStudents } from './useExported';
 import { ReviewDrawer } from './ReviewDrawer';
 import { reviewSummary } from './reviewSummary';
 import { cleanLines, EXAM_FORM, type SessionOverview } from './sessionContent';
@@ -152,6 +155,19 @@ function SessionView({ overview, reload }: { overview: SessionOverview; reload: 
   const reviewEditable = review
     ? isReviewEditable(review.session.status_code, review.session.review_form)
     : false;
+  const exported = useExportedStudents(id, reviewable);
+  // Cột «Xuất báo cáo» (Chat 08/12 23:50): phiếu từng em, chỉ khi em đã chấm đủ và đã lưu (cùng luật với màn Nhận xét).
+  const exportSet = new Set(exported.data ?? []);
+  const exportItems = review
+    ? review.students.map((s) => ({
+        studentId: s.student_id,
+        name: s.full_name,
+        card: isStudentComplete(EMPTY_DRAFT, s, review.criteria)
+          ? buildReviewCard(review, s)
+          : null,
+        exported: exportSet.has(s.student_id),
+      }))
+    : [];
   const now = new Date();
   const listed = overview.status_code === 'DA_CHOT' || overview.status_code === 'DONE';
   const done = overview.status_code === 'DONE';
@@ -286,6 +302,24 @@ function SessionView({ overview, reload }: { overview: SessionOverview; reload: 
                       return row ? reviewSummary(row, review.criteria, reviewEditable) : null;
                     },
                     onOpen: openReview,
+                    exportCell: (studentId: string, studentName: string) =>
+                      review.students.some((s) => s.student_id === studentId) ? (
+                        <ExportPanel
+                          compact
+                          showAll={false}
+                          oneLabel="Xuất"
+                          label={`Xuất báo cáo ${studentName}`}
+                          oneAriaLabel={`Xuất: ${studentName}`}
+                          sessionId={id}
+                          classCode={review.session.class_code}
+                          sessionDate={review.session.session_date}
+                          currentStudentId={studentId}
+                          dirty={false}
+                          items={exportItems}
+                        />
+                      ) : (
+                        <span />
+                      ),
                   },
                 }
               : {})}
