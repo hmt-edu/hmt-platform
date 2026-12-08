@@ -503,7 +503,7 @@ function ResultBody({
               downloadText(`dong-loi-${file.name}`, errorRowsCsv(file.table, config, result))
             }
           >
-            Tải dòng lỗi và trùng ({problems.length})
+            Tải dòng lỗi, hoãn và trùng ({problems.length})
           </Button>
           <p className="mt-1 text-caption text-fg-muted">
             File giữ nguyên các cột của file gốc, thêm cột ket_qua và ly_do. Sửa rồi nạp lại: dòng
