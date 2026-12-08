@@ -16,22 +16,29 @@ export function AutoSaveStatusView({
   status: AutoSaveStatus;
   onRetry: () => void;
 }) {
-  if (status.state === 'idle') return null;
-  if (status.state === 'error')
-    return (
-      <p
-        role="alert"
-        className="flex flex-wrap items-center gap-2 text-caption text-on-danger-subtle"
-      >
-        <span>Chưa lưu được: {status.message}</span>
-        <Button size="sm" onClick={onRetry}>
-          Thử lại
-        </Button>
-      </p>
-    );
+  // Luôn giữ chỗ cùng chiều cao: dòng trạng thái hiện ra lúc bắt đầu lưu không được đẩy nội dung bên dưới (cú bấm vào ô điểm danh,
+  // nút «Em kế» ngay lúc rời ô chữ từng rơi trật chỗ vì màn tụt xuống).
   return (
-    <p aria-live="polite" className="text-caption text-fg-muted">
-      {status.state === 'saving' ? 'Đang lưu…' : `Đã lưu ${hhmm(status.at)}`}
-    </p>
+    <div className="flex min-h-8 items-center">
+      {status.state === 'error' ? (
+        <p
+          role="alert"
+          className="flex flex-wrap items-center gap-2 text-caption text-on-danger-subtle"
+        >
+          <span>Chưa lưu được: {status.message}</span>
+          <Button size="sm" onClick={onRetry}>
+            Thử lại
+          </Button>
+        </p>
+      ) : (
+        <p aria-live="polite" className="text-caption text-fg-muted">
+          {status.state === 'saving'
+            ? 'Đang lưu…'
+            : status.state === 'saved'
+              ? `Đã lưu ${hhmm(status.at)}`
+              : ''}
+        </p>
+      )}
+    </div>
   );
 }

@@ -117,8 +117,9 @@ test('GV2-01: màn Buổi dạy hiện nội dung đã lưu; nhận xét chung c
   await expect(page.getByLabel('Dòng nội dung 2')).toHaveValue('Bài tập 1 đến 5');
   await expectAccessible(page);
   await page.getByLabel('Nhận xét chung cả lớp').fill('Cả lớp làm bài tốt');
-  await page.getByRole('button', { name: 'Lưu', exact: true }).click();
-  await expect(page.getByText('Đã lưu nội dung buổi').first()).toBeVisible();
+  // Tự lưu khi ngừng gõ (Chat 08/12 23:51): không còn nút Lưu trên màn Buổi dạy.
+  await expect(page.getByRole('button', { name: 'Lưu', exact: true })).toHaveCount(0);
+  await expect(page.getByText(/^Đã lưu \d{2}:\d{2}$/)).toBeVisible();
   await page.reload();
   await expect(page.getByLabel('Nhận xét chung cả lớp')).toHaveValue('Cả lớp làm bài tốt');
 });
