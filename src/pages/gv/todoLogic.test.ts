@@ -1,14 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import type { LateItem } from './homework';
 import type { MySession } from './todayLogic';
-import {
-  deadlineLeftText,
-  groupLate,
-  isOverdue,
-  latestSessionPerClass,
-  sortByDeadline,
-  todoBadgeText,
-} from './todoLogic';
+import { deadlineLeftText, groupLate, isOverdue, sortByDeadline, todoBadgeText } from './todoLogic';
 
 const mk = (over: Partial<MySession>): MySession => ({
   session_id: 's1',
@@ -53,19 +46,6 @@ describe('Cần làm (GV-12): buổi chưa hoàn tất', () => {
 });
 
 describe('Cần làm (GV-12): bài Nộp sau', () => {
-  it('mỗi lớp lấy buổi mới nhất không sau hôm nay', () => {
-    const rows = [
-      mk({ session_id: 'a1', class_id: 'A', class_code: 'A', session_date: '2026-11-03' }),
-      mk({ session_id: 'a2', class_id: 'A', class_code: 'A', session_date: '2026-11-10' }),
-      mk({ session_id: 'a3', class_id: 'A', class_code: 'A', session_date: '2026-11-17' }),
-      mk({ session_id: 'b1', class_id: 'B', class_code: 'B', session_date: '2026-11-09' }),
-    ];
-    expect(latestSessionPerClass(rows, '2026-11-10').map((s) => s.session_id)).toEqual([
-      'a2',
-      'b1',
-    ]);
-  });
-
   const late = (assigned: string, no: number, date: string, name: string): LateItem => ({
     assigned_session_id: assigned,
     session_no: no,
@@ -77,16 +57,26 @@ describe('Cần làm (GV-12): bài Nộp sau', () => {
     inferred: true,
   });
 
+  const lateClass = (items: LateItem[]) => ({
+    class_id: 'c1',
+    class_code: 'L1',
+    subject_name: 'Toán',
+    open_session_id: 'latest',
+    late: items,
+  });
+
   it('không có bài Nộp sau: không có nhóm', () => {
-    expect(groupLate(mk({}), [])).toBeNull();
+    expect(groupLate(lateClass([]))).toBeNull();
   });
 
   it('gom theo buổi giao bài, giữ tên em, mở màn GV-08 của buổi mới nhất', () => {
-    const group = groupLate(mk({ session_id: 'latest' }), [
-      late('x2', 2, '2026-11-05', 'Bình'),
-      late('x1', 1, '2026-11-01', 'An'),
-      late('x2', 2, '2026-11-05', 'Chi'),
-    ]);
+    const group = groupLate(
+      lateClass([
+        late('x2', 2, '2026-11-05', 'Bình'),
+        late('x1', 1, '2026-11-01', 'An'),
+        late('x2', 2, '2026-11-05', 'Chi'),
+      ]),
+    );
     expect(group).toMatchObject({ openSessionId: 'latest', title: 'Toán · L1', total: 3 });
     expect(group?.items).toEqual([
       { assignedSessionId: 'x1', sessionNo: 1, date: '2026-11-01', names: ['An'] },

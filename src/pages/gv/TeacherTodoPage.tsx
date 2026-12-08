@@ -1,6 +1,6 @@
 // GV-12 Việc cần làm (cổng giáo viên): buổi chưa hoàn tất kèm hạn, và bài BTVN «Nộp sau» chờ cập nhật. Bấm Mở tới GV-04 (buổi) hoặc GV-08 (BTVN).
 // Mục «phiếu test chờ chấm» (R-CRM-11): phiếu kiểm tra đầu vào giao cho giáo viên chấm, bấm Mở tới GV-15. Luật R-GV-05, R-GV-11. Chỉ đọc: màn không đổi tình trạng buổi hay bài.
-import { useQueries, useQuery } from '@tanstack/react-query';
+import { useQuery } from '@tanstack/react-query';
 import { errorOf, rpc, useDb } from '../../lib/db';
 import { vnDayBounds } from '../../lib/vnDay';
 import { Button, ButtonLink } from '../../ui/Button';
@@ -8,14 +8,14 @@ import { Alert, Spinner, StateView } from '../../ui/Feedback';
 import { formatDateTime } from '../../lib/format';
 import type { PendingTestsResult } from './testGrading';
 import { cn } from '../../ui/cn';
-import type { GradingSheet } from './homework';
-import { addDays, formatDayHeading, hhmm, type MySessionsResult } from './todayLogic';
+import { formatDayHeading, hhmm, type MySessionsResult } from './todayLogic';
 import {
   deadlineLeftText,
   groupLate,
   isOverdue,
-  latestSessionPerClass,
   LOOKBACK_DAYS,
+  type LateClass,
+  type LateGroup,
   sessionLine,
   sortByDeadline,
 } from './todoLogic';
@@ -36,15 +36,11 @@ export function TeacherTodoPage() {
       }),
     refetchOnWindowFocus: true,
   });
-  const recent = useQuery({
-    queryKey: ['gv-todo-recent', todayKey],
+  // Một lần gọi cho mọi lớp (app.teacher_my_late_homework); lớp không có bài thì máy chủ không trả về.
+  const late = useQuery({
+    queryKey: ['gv-todo-late'],
     queryFn: () =>
-      rpc<MySessionsResult>(supabase, 'teacher_my_sessions', {
-        p_mode: 'NGAY',
-        p_from: addDays(todayKey, -LOOKBACK_DAYS),
-        p_to: todayKey,
-        p_limit: MAX_ROWS,
-      }),
+      rpc<LateClass[]>(supabase, 'teacher_my_late_homework', { p_days: LOOKBACK_DAYS }),
     refetchOnWindowFocus: true,
   });
   const tests = useQuery({
@@ -53,28 +49,10 @@ export function TeacherTodoPage() {
       rpc<PendingTestsResult>(supabase, 'teacher_my_pending_tests', { p_limit: MAX_ROWS }),
     refetchOnWindowFocus: true,
   });
-  const classes = recent.data ? latestSessionPerClass(recent.data.rows, todayKey) : [];
-  const sheets = useQueries({
-    queries: classes.map((s) => ({
-      queryKey: ['gv-todo-late', s.session_id],
-      queryFn: () =>
-        rpc<GradingSheet>(supabase, 'homework_grading_sheet', { p_session_id: s.session_id }),
-      retry: false,
-    })),
-  });
-
-  const lateGroups = classes.flatMap((s, i) => {
-    const data = sheets[i]?.data;
-    const g = data ? groupLate(s, data.late) : null;
-    return g ? [g] : [];
-  });
+  const lateGroups = (late.data ?? []).flatMap((c) => groupLate(c) ?? []);
   // Canvas GV12_trong: cả ba mục đều trống (và tải đủ, không lỗi) thì hiện một trạng thái trống chung.
   const allEmpty =
-    open.data?.rows.length === 0 &&
-    tests.data?.rows.length === 0 &&
-    recent.data !== undefined &&
-    sheets.every((q) => q.isSuccess) &&
-    lateGroups.length === 0;
+    open.data?.rows.length === 0 && tests.data?.rows.length === 0 && late.data?.length === 0;
   const now = new Date();
   if (allEmpty) {
     return (
@@ -166,17 +144,17 @@ export function TeacherTodoPage() {
         <h2 id="gv12-late" className="text-caption font-semibold text-fg-label">
           BÀI NỘP SAU CHỜ CẬP NHẬT
         </h2>
-        {recent.isPending || (classes.length > 0 && sheets.some((q) => q.isPending)) ? (
+        {late.isPending ? (
           <Spinner />
-        ) : recent.isError ? (
+        ) : late.isError ? (
           <Alert tone="danger">
-            {errorOf(recent.error).message}{' '}
-            <Button size="sm" onClick={() => void recent.refetch()}>
+            {errorOf(late.error).message}{' '}
+            <Button size="sm" onClick={() => void late.refetch()}>
               Thử lại
             </Button>
           </Alert>
         ) : (
-          <LateList groups={lateGroups} failed={sheets.filter((q) => q.isError).length} />
+          <LateList groups={lateGroups} />
         )}
       </section>
 
@@ -227,23 +205,17 @@ export function TeacherTodoPage() {
   );
 }
 
-function LateList({ groups, failed }: { groups: ReturnType<typeof groupLate>[]; failed: number }) {
-  const real = groups.filter((g): g is NonNullable<typeof g> => g !== null);
+function LateList({ groups }: { groups: LateGroup[] }) {
   return (
     <>
-      {failed > 0 && (
-        <Alert tone="warning" title="Chưa tải được một số lớp">
-          {failed} lớp chưa kiểm được bài Nộp sau. Tải lại trang để thử lại.
-        </Alert>
-      )}
-      {real.length === 0 ? (
+      {groups.length === 0 ? (
         <p className="rounded-control border border-border p-3 text-body" data-testid="gv12-empty">
           <span className="font-semibold">Không có bài Nộp sau chờ cập nhật.</span> Các bài BTVN của
           em vắng đều đã có kết quả.
         </p>
       ) : (
         <ul className="flex flex-col gap-2" aria-label="Bài Nộp sau chờ cập nhật">
-          {real.map((g) => (
+          {groups.map((g) => (
             <li
               key={g.openSessionId}
               className="flex items-start gap-3 rounded-control border border-border bg-surface p-3"

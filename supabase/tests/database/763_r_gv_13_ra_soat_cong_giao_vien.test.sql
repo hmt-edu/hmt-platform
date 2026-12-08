@@ -236,6 +236,7 @@ create function pg_temp.calls() returns table (fn text, q text) language sql as 
   ('teacher_my_sessions', $q$app.teacher_my_sessions('NGAY', pg_temp.past(), pg_temp.past() + 30, 50, 0, null, null)$q$),
   ('teacher_my_hours', $q$app.teacher_my_hours(pg_temp.pm())$q$),
   ('teacher_my_pending_tests', $q$app.teacher_my_pending_tests(50)$q$),
+  ('teacher_my_late_homework', $q$app.teacher_my_late_homework(90)$q$),
   ('teacher_reminders', $q$app.teacher_reminders()$q$),
   ('teacher_report_summary', $q$app.teacher_report_summary(pg_temp.pm(), null, null)$q$),
   ('teacher_report_classes', $q$app.teacher_report_classes(pg_temp.pm(), null, null, 50, 0)$q$),

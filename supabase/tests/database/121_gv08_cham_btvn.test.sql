@@ -160,6 +160,11 @@ select is((select status_code from app.homework_result where session_id = pg_tem
 select app.save_homework_grading(pg_temp.s('p', 2), jsonb_build_array(jsonb_build_object('student_id', pg_temp.st(1), 'status_code', 'NOP_SAU', 'expected_version', 2)));
 select is((select count(*)::int from jsonb_array_elements(app.homework_grading_sheet(pg_temp.s('p', 2)) -> 'late') l where l ->> 'student_id' = pg_temp.st(1)::text), 1, 'Bài Nộp sau lên danh sách chờ cập nhật');
 select is((select (l ->> 'inferred')::boolean from jsonb_array_elements(app.homework_grading_sheet(pg_temp.s('p', 2)) -> 'late') l where l ->> 'student_id' = pg_temp.st(3)::text), true, 'Em vắng buổi chấm (có mặt buổi giao bài) vào Nộp sau, suy ra từ điểm danh');
+-- 805 (GV-12): một lần gọi trả bài Nộp sau của mọi lớp tôi, cùng luật với màn GV-08.
+select is((select count(*)::int from jsonb_array_elements(app.teacher_my_late_homework(90)) g, jsonb_array_elements(g -> 'late') l
+            where g ->> 'class_id' = pg_temp.c('p')::text), 2, 'GV-12: giáo viên thấy đủ bài Nộp sau của lớp mình trong một lần gọi (đã lưu và suy ra)');
+select is((select g ->> 'class_code' from jsonb_array_elements(app.teacher_my_late_homework(90)) g where g ->> 'class_id' = pg_temp.c('p')::text),
+          (select code from app.class where id = pg_temp.c('p')), 'GV-12: mỗi lớp một nhóm, có mã lớp');
 select is(pg_temp.err($$select app.update_late_homework(pg_temp.s('p', 1), pg_temp.st(1), 'DA_CHAM', 7)$$), 'HMT_DIEM_KHONG_HOP_LE', 'Chặn: cập nhật Nộp sau với điểm sai');
 select app.update_late_homework(pg_temp.s('p', 1), pg_temp.st(1), 'DA_CHAM', 3, 'Nộp muộn', 3);
 select is((select score from app.homework_result where session_id = pg_temp.s('p', 1) and student_id = pg_temp.st(1)), 3::smallint, 'Cập nhật bài Nộp sau thành Đã chấm 3 điểm');
@@ -168,6 +173,7 @@ select app.update_late_homework(pg_temp.s('p', 1), pg_temp.st(3), 'LAM_CHUA_XONG
 select is((select status_code from app.homework_result where session_id = pg_temp.s('p', 1) and student_id = pg_temp.st(3)), 'LAM_CHUA_XONG', 'Em vắng buổi chấm nộp bài: giáo viên chấm khi em nộp');
 select is(pg_temp.err($$select app.update_late_homework(pg_temp.s('p', 1), pg_temp.st(2), 'DA_CHAM', 3)$$), 'HMT_EM_KHONG_CO_MAT', 'Chặn: em vắng buổi giao bài không có bài Nộp sau');
 select is((select count(*)::int from jsonb_array_elements(app.homework_grading_sheet(pg_temp.s('p', 2)) -> 'late')), 0, 'Hết bài Nộp sau chờ');
+select is((select count(*)::int from jsonb_array_elements(app.teacher_my_late_homework(90)) g where g ->> 'class_id' = pg_temp.c('p')::text), 0, 'GV-12: hết bài Nộp sau thì lớp không còn trong danh sách');
 
 -- ================= Tham số Tắt không chặn (Q-272) =================
 -- Xoá cứng chỉ để dựng lại tình huống thử (tắt tạm trigger chặn xoá).
@@ -184,6 +190,7 @@ select pg_temp.claims(pg_temp.uid('gv2'), 'aal1');
 select is(pg_temp.err($$select app.homework_grading_sheet(pg_temp.s('p', 2))$$), 'HMT_KHONG_CO_QUYEN', 'Chặn: giáo viên không được phân công không xem màn chấm');
 select is(pg_temp.err($$select app.save_homework_grading(pg_temp.s('p', 2), '[]'::jsonb)$$), 'HMT_KHONG_CO_QUYEN', 'Chặn: giáo viên không được phân công không chấm');
 select is(pg_temp.err($$select app.update_late_homework(pg_temp.s('p', 1), pg_temp.st(1), 'DA_CHAM', 3)$$), 'HMT_KHONG_CO_QUYEN', 'Chặn: giáo viên không được phân công không cập nhật Nộp sau');
+select is((select count(*)::int from jsonb_array_elements(app.teacher_my_late_homework(90)) g where g ->> 'class_id' = pg_temp.c('p')::text), 0, 'Chặn: giáo viên không được phân công không thấy bài Nộp sau của lớp người khác');
 select is((select count(*)::int from app.homework_result), 0, 'RLS: giáo viên không được phân công không đọc được kết quả BTVN');
 select pg_temp.claims(pg_temp.uid('gv1'), 'aal1');
 select is((select count(*)::int from jsonb_object_keys(app.homework_grading_sheet(pg_temp.s('p', 2))) k where k in ('phone', 'parent', 'fee')), 0, 'Không có thông tin phụ huynh, học phí (R-GV-13)');
