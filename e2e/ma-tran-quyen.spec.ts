@@ -72,6 +72,13 @@ test('Sửa một ô, lưu thành phiên bản mới; trả về như cũ bằng
   await expect(page.getByRole('region', { name: 'Lịch sử thay đổi quyền' })).toContainText(
     'e2e thử ma trận',
   );
+  // Lịch sử có bảng từng ô: vai trò, phân hệ, hành động, từ, sang.
+  await expect(
+    page
+      .getByRole('region', { name: 'Lịch sử thay đổi quyền' })
+      .getByRole('row', { name: /Lead Xem Không có Cơ sở mình/ })
+      .first(),
+  ).toBeVisible();
   // Trả về như cũ.
   await page.getByRole('button', { name: 'Sửa' }).click();
   await cell(page).selectOption({ label: 'Không có' });

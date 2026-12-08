@@ -18,9 +18,10 @@ import {
   cellKey,
   changesOf,
   countForRole,
-  describeChange,
+  hiddenChanges,
   isLockedCell,
   NO_SCOPE,
+  SCOPE_HINT,
   scopeAt,
   setCell,
   type Draft,
@@ -36,7 +37,9 @@ import {
   useMatrixEditEnabled,
   useRefreshMatrix,
   useRoles,
+  useSaverNames,
 } from './useMatrixData';
+import { useRoleSummaries } from '../vai-tro/useRoleData';
 import { PageFrame, PageHeader } from '../../ui/PageHeader';
 
 export function PermissionMatrixPage() {
@@ -52,6 +55,13 @@ export function PermissionMatrixPage() {
   const versions = usePermissionVersions();
   const editFlag = useMatrixEditEnabled();
   const changes = usePermissionChanges((versions.data ?? []).slice(0, 5).map((v) => v.version_no));
+  const summaries = useRoleSummaries();
+  const saverIds = [
+    ...new Set((versions.data ?? []).slice(0, 5).flatMap((v) => (v.saved_by ? [v.saved_by] : []))),
+  ];
+  const savers = useSaverNames(saverIds);
+  const usersOf = (code: string) => summaries.data?.find((r) => r.code === code)?.users;
+  const saverOf = (id: string | null) => (id ? savers.data?.get(id) : undefined);
   // QT-04 «Mở ma trận» truyền ?vai-tro=<mã>: chọn sẵn vai trò đó (mã không có thì lấy vai trò đầu).
   const [searchParams] = useSearchParams();
   const [picked, setPicked] = useState<string | null>(searchParams.get('vai-tro'));
@@ -110,7 +120,8 @@ export function PermissionMatrixPage() {
         description={
           current && (
             <>
-              Hiện hành: <b>phiên bản {current.version_no}</b> · lưu lúc{' '}
+              Hiện hành: <b>phiên bản {current.version_no}</b> · lưu
+              {saverOf(current.saved_by) ? ` bởi ${saverOf(current.saved_by)}` : ''} lúc{' '}
               {formatDateTime(current.saved_at)}
             </>
           )
@@ -135,8 +146,15 @@ export function PermissionMatrixPage() {
             </Alert>
           )}
           <p className="text-body text-fg-muted">
-            Phạm vi dữ liệu: {scopes.data.map((s) => `${s.name}`).join(' · ')}. Ô đã sửa có viền
-            cam; ô mờ không sửa được (phân hệ Quản trị chỉ cấp cho Admin).
+            Phạm vi dữ liệu: <b>Không có</b>: không thấy, không làm được
+            {scopes.data.map((s) => (
+              <span key={s.code}>
+                {' · '}
+                <b>{s.name}</b>
+                {SCOPE_HINT[s.code] ? `: ${SCOPE_HINT[s.code]}` : ''}
+              </span>
+            ))}
+            . Ô đã sửa có viền cam; ô mờ không sửa được (phân hệ Quản trị chỉ cấp cho Admin).
           </p>
           <div className="grid gap-4 lg:grid-cols-[240px_minmax(0,1fr)]">
             <nav
@@ -164,7 +182,10 @@ export function PermissionMatrixPage() {
                       >
                         <span className="flex flex-col">
                           <span className="text-body font-semibold">{r.name}</span>
-                          <span className="text-caption text-fg-muted">{r.code}</span>
+                          <span className="text-caption text-fg-muted">
+                            {r.code}
+                            {usersOf(r.code) === undefined ? '' : ` · ${usersOf(r.code)} người`}
+                          </span>
                         </span>
                         {n > 0 && <Tag tone="warning">{n} ô sửa</Tag>}
                       </button>
@@ -290,29 +311,53 @@ export function PermissionMatrixPage() {
           >
             <h2 className="mb-2 text-h2">Lịch sử thay đổi gần đây</h2>
             <ul className="flex flex-col gap-3">
-              {versions.data.slice(0, 5).map((v) => (
-                <li key={v.version_no} className="text-body">
-                  <p>
-                    <b>Phiên bản {v.version_no}</b> · {formatDateTime(v.saved_at)} ·{' '}
-                    {v.changed_count} ô{v.note ? ` · ${v.note}` : ''}
-                  </p>
-                  <ul className="ml-4 list-disc text-caption text-fg-muted">
-                    {(changes.data ?? [])
-                      .filter((c) => c.version_no === v.version_no)
-                      .slice(0, 5)
-                      .map((c, i) => (
-                        <li key={i}>
-                          {describeChange(c, {
-                            role: (x) => nameOf(roles.data, x),
-                            module: (x) => nameOf(modules.data, x),
-                            action: (x) => nameOf(actions.data, x),
-                            scope: (x) => nameOf(scopes.data, x),
-                          })}
-                        </li>
-                      ))}
-                  </ul>
-                </li>
-              ))}
+              {versions.data.slice(0, 5).map((v) => {
+                const cells = (changes.data ?? []).filter((c) => c.version_no === v.version_no);
+                const hidden = changes.data ? hiddenChanges(v, cells.length) : 0;
+                return (
+                  <li key={v.version_no} className="text-body">
+                    <p>
+                      <b>Phiên bản {v.version_no}</b>
+                      {saverOf(v.saved_by) ? ` · lưu bởi ${saverOf(v.saved_by)}` : ''} ·{' '}
+                      {formatDateTime(v.saved_at)} · đổi {v.changed_count} ô
+                      {v.note ? ` · ${v.note}` : ''}
+                    </p>
+                    {cells.length > 0 && (
+                      <div className="overflow-x-auto">
+                        <table className="mt-1 w-full text-caption">
+                          <caption className="sr-only">Ô đổi ở phiên bản {v.version_no}</caption>
+                          <thead>
+                            <tr className="border-b border-border text-left text-fg-muted">
+                              {['Vai trò', 'Phân hệ', 'Hành động', 'Từ', 'Sang'].map((h) => (
+                                <th key={h} scope="col" className="px-2 py-1 font-medium">
+                                  {h}
+                                </th>
+                              ))}
+                            </tr>
+                          </thead>
+                          <tbody>
+                            {cells.map((c) => (
+                              <tr
+                                key={cellKey(c.role_code, c.module_code, c.action_code)}
+                                className="border-b border-border last:border-b-0"
+                              >
+                                <td className="px-2 py-1">{nameOf(roles.data, c.role_code)}</td>
+                                <td className="px-2 py-1">{nameOf(modules.data, c.module_code)}</td>
+                                <td className="px-2 py-1">{nameOf(actions.data, c.action_code)}</td>
+                                <td className="px-2 py-1">{nameOf(scopes.data, c.from_scope)}</td>
+                                <td className="px-2 py-1">{nameOf(scopes.data, c.to_scope)}</td>
+                              </tr>
+                            ))}
+                          </tbody>
+                        </table>
+                      </div>
+                    )}
+                    {hidden > 0 && (
+                      <p className="text-caption text-fg-muted">Còn {hidden} ô khác.</p>
+                    )}
+                  </li>
+                );
+              })}
             </ul>
           </section>
         </>

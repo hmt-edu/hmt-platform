@@ -14,6 +14,7 @@ export type VersionRow = {
   saved_at: string;
   changed_count: number;
   note: string | null;
+  saved_by: string | null;
 };
 export type ChangeRow = {
   version_no: number;
@@ -76,15 +77,15 @@ export function changesOf(draft: Draft): Change[] {
 export const countForRole = (draft: Draft, role: string): number =>
   [...draft.keys()].filter((k) => k.startsWith(`${role}|`)).length;
 
-/** Câu mô tả một thay đổi trong lịch sử: "CSKH: Ticket · Giao việc, từ Không có sang Cơ sở mình". */
-export function describeChange(
-  c: ChangeRow,
-  names: {
-    role: (code: string) => string;
-    module: (code: string) => string;
-    action: (code: string) => string;
-    scope: (code: string | null) => string;
-  },
-): string {
-  return `${names.role(c.role_code)}: ${names.module(c.module_code)} · ${names.action(c.action_code)}, ${names.scope(c.from_scope)} → ${names.scope(c.to_scope)}`;
-}
+/** Nghĩa của từng phạm vi, hiện ở chú giải đầu màn (canvas MaTranQuyen). Mã lạ thì chỉ hiện tên. */
+export const SCOPE_HINT: Record<string, string> = {
+  TOAN_HE_THONG: 'mọi bản ghi, mọi cơ sở',
+  CO_SO: 'mọi bản ghi của cơ sở mình',
+  DUOC_PHAN_CONG: 'chỉ lớp, việc được phân công',
+  CUA_TOI: 'chỉ bản ghi mình phụ trách',
+  CHINH_MINH: 'chỉ dữ liệu của chính mình',
+};
+
+/** Số ô của một phiên bản chưa được tải về để hiện (danh sách thay đổi chỉ lấy một số dòng gần nhất). */
+export const hiddenChanges = (version: Pick<VersionRow, 'changed_count'>, shown: number): number =>
+  Math.max(0, version.changed_count - shown);

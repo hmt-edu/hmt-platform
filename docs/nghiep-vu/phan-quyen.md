@@ -48,10 +48,10 @@ Người nhiều vai trò lấy phạm vi rộng nhất trong các vai trò có 
   - Giáo viên, trợ giảng: phạm vi Được phân công; chấm phiếu test được giao (SALES, BM giao việc).
   - Thêm TA (quyền như giáo viên), STUDENT (Học tập, chính mình).
   - Tách quyền tiền (R-TIEN-01): **chỉ Kế toán** Duyệt phiếu thu (`RECEIPT`) và kế toán (`ACCOUNTING`: khoản tiền vào,
-    đảo khoản, phiếu chi); ADMIN, Trưởng cơ sở không duyệt. Trưởng cơ sở chỉ Xem phân hệ Kế toán; vẫn duyệt đơn hàng.
+    đảo khoản, phiếu chi); Trưởng cơ sở không duyệt. Từ 26/11 (R-HT-01, migration 683) Admin cũng có hai ô Duyệt này. Trưởng cơ sở chỉ Xem phân hệ Kế toán; vẫn duyệt đơn hàng.
   - Phiếu tái tục (`UPSALE`) không có bước Duyệt; Trưởng cơ sở Xem, Giao việc, Xuất file (danh sách sắp hết giờ của
     cơ sở mình, chốt 11/10/2026). Đơn hàng sinh từ tái tục duyệt như đơn thường (`SALES_ORDER`).
-- Số dòng mặc định (sau PR 6e): ADMIN 160 (trừ Duyệt tiền, Duyệt tái tục; có Xem, Xuất Tài khoản), BRANCH_MANAGER 122, CSKH 51, SALES 43,
+- Số dòng mặc định (sau PR 6e): ADMIN 160 (lúc đó trừ Duyệt tiền, Duyệt tái tục; có Xem, Xuất Tài khoản), BRANCH_MANAGER 122, CSKH 51, SALES 43,
   ACCOUNTANT 16, TEACHER 15, TA 15, STUDENT 3.
 - Migration 690 (anh chốt 27/11): Kế toán thêm **Xem Ghi danh** toàn hệ thống (không Tạo, Sửa, Duyệt) để mở màn Ghi danh và
   điều chỉnh giờ (quyền điều chỉnh là Kế toán · Duyệt).
@@ -110,7 +110,8 @@ Nạp 17 ô theo R-CRM-26, 27, 29. Ghi chú của phiên bản: "R-CRM-26, 27, 2
 
 
 ## Kế toán vắng: gán tạm vai trò ACCOUNTANT
-ADMIN không có quyền duyệt tiền. Khi kế toán vắng:
+Từ 26/11/2026 (R-HT-01, migration 683) Admin duyệt được việc tiền nên tự duyệt thay được, mỗi lần ghi nhật ký Admin duyệt.
+Muốn giao cho người khác làm thay khi kế toán vắng:
 1. Admin vào quản trị tài khoản, thêm vai trò `ACCOUNTANT` cho người làm thay (giữ vai trò cũ của họ). Người đó phải
    bật xác thực hai bước (ACCOUNTANT bắt buộc) rồi mới duyệt được.
 2. Kế toán về: Admin bỏ vai trò `ACCOUNTANT` của người làm thay; mọi phiên của người đó bị đăng xuất, quyền duyệt mất ngay.
@@ -129,7 +130,7 @@ Cột `app.user_account.manager_id`: quản lý trực tiếp của nhân viên 
 |---|---|---|
 | `app.set_manager(người, quản lý hoặc null)` | Đặt hoặc bỏ quản lý trực tiếp. Chặn: tự làm quản lý (`HMT_QUAN_LY_TU_THAN`), vòng (`HMT_QUAN_LY_VONG`), học sinh hoặc tài khoản khoá (`HMT_QUAN_LY_SAI`) | Admin (màn Người dùng QT-01 khi dựng) |
 | `app.approval_route(người lập, cơ sở chứng từ, loại 'DON' hoặc 'PHIEU_THU')` | Đường duyệt lúc trình (migration 083, R-V2-12): Trưởng cơ sở lập → `TU_DUYET` (chính mình); có quản lý → `QUAN_LY`; chưa có quản lý mà cơ sở có Trưởng cơ sở đang hoạt động → `TRUONG_CS` (người duyệt chốt để trống, mọi Trưởng cơ sở của cơ sở duyệt được); cơ sở chưa có Trưởng cơ sở nào → lỗi `HMT_KHONG_CO_QUAN_LY` | Hàm trình đơn, phiếu thu, `get_order` |
-| `app.can_approve_as_manager(người lập, loại 'DON' hoặc 'PHIEU_THU', người duyệt đã chốt)` | Người đang đăng nhập có duyệt được ở bước quản lý không: người duyệt đã chốt lúc trình (hoặc tính theo hiện tại nếu chưa chốt); riêng **đơn**, Admin (đã qua hai bước) duyệt thay; **phiếu thu** Admin không duyệt thay (R-HT-01) | Hàm duyệt (P5) |
+| `app.can_approve_as_manager(người lập, loại 'DON' hoặc 'PHIEU_THU', người duyệt đã chốt)` | Người đang đăng nhập có duyệt được ở bước quản lý không: người duyệt đã chốt lúc trình (hoặc tính theo hiện tại nếu chưa chốt); riêng **đơn**, Admin (đã qua hai bước) duyệt thay; **phiếu thu** từ 26/11 Admin duyệt thay được (R-HT-01, migration 683) | Hàm duyệt (P5) |
 | `app.is_branch_manager_at(người, mô-đun, cơ sở)` | Có phải Trưởng cơ sở đang hoạt động, có quyền Duyệt ở cơ sở đó không (migration 083). `can_approve_as_manager` nhận thêm route và cơ sở của chứng từ: route `TRUONG_CS` thì mọi Trưởng cơ sở của cơ sở duyệt được; ai duyệt trước thì có hiệu lực, người sau gặp lỗi sai trạng thái. Hàng chờ `list_orders` (waiting_me), `export_orders`, `list_receipts` (waiting_manager) tính cả chứng từ `TRUONG_CS` của cơ sở mình | Hàm duyệt, từ chối, huỷ đơn; duyệt, từ chối phiếu thu |
 
 Người duyệt **chốt lúc trình** (Q-P5, đã vào R-HT-06; phiếu thu: từ 26/11 Admin duyệt thay được, thay Q-P8, R-TIEN-01): hàm trình ghi người duyệt vào đơn; đổi quản lý sau đó không đổi người duyệt đơn đã trình. Chưa có bảng đơn, phiếu thu nên các hàm trên chờ P5 gọi. Kiểm thử: `supabase/tests/database/028_quan_ly_truc_tiep.test.sql`.
