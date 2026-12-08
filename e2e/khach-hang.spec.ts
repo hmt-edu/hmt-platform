@@ -102,6 +102,9 @@ test('KH-04 → KH-05: tìm học sinh, hồ sơ 360° là Tiềm năng, chưa c
   // Anh Trường 30/11: hồ sơ học sinh không có hàng «Làm nhanh» (chờ thẻ tóm tắt tải xong rồi mới kiểm).
   await expect(page.getByLabel('Tóm tắt', { exact: true })).toBeVisible();
   await expect(page.getByRole('group', { name: 'Làm nhanh' })).toHaveCount(0);
+  // D-30-10: khối «Hệ thống» có nguồn tạo và người sửa cuối; đọc được từ máy chủ.
+  await expect(page.getByText('Nguồn tạo', { exact: true })).toBeVisible();
+  await expect(page.getByText('Không tải được')).toHaveCount(0);
   await page.getByRole('tab', { name: 'Học tập' }).click();
   await expect(page.getByText('Chưa có ghi danh.')).toBeVisible();
   await expect(page.getByRole('columnheader', { name: 'Ngày hết phí' })).toBeVisible();
