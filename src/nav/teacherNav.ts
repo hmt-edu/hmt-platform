@@ -31,18 +31,21 @@ const SESSION_STEPS: Record<string, string> = {
   'cham-kiem-tra': 'Chấm kiểm tra',
 };
 
-function classCrumbs(rest: string[], tail: string | null): Crumb[] {
-  const [classId, section, id, action] = rest;
+function classCrumbs(rest: string[], tail: string | null, className: string | null): Crumb[] {
+  const [classId, section, id, action, studentId] = rest;
   if (!classId) return [{ label: CLASSES.label }];
   if (!section) return [CLASSES, { label: tail ?? 'Chi tiết lớp' }];
-  const detail = { label: 'Chi tiết lớp', to: `/gv/lop/${classId}` };
+  const detail = { label: className ?? 'Chi tiết lớp', to: `/gv/lop/${classId}` };
   if (section === 'hoc-sinh') return [CLASSES, detail, { label: tail ?? 'Học sinh' }];
   const list = { label: 'Bài đã giao', to: `/gv/lop/${classId}/bai-giao` };
   if (!id) return [CLASSES, detail, { label: list.label }];
   if (id === 'moi') return [CLASSES, detail, list, { label: 'Giao bài' }];
   const assignment = { label: 'Bài giao', to: `${list.to}/${id}` };
   if (!action) return [CLASSES, detail, list, { label: assignment.label }];
-  return [CLASSES, detail, list, assignment, { label: 'Chấm bài nộp' }];
+  const grading = { label: 'Chấm bài nộp', to: `${assignment.to}/${action}` };
+  if (!studentId) return [CLASSES, detail, list, assignment, { label: grading.label }];
+  // Chấm một em: «Chấm bài nộp» bấm được để về danh sách, mẩu cuối là tên em do trang đặt vào `tail`.
+  return [CLASSES, detail, list, assignment, grading, { label: tail ?? 'Học sinh' }];
 }
 
 /** Trang Buổi dạy mở từ một trang lớp (`from` nằm trong lịch sử trình duyệt): giữ «Lớp học › <tên lớp>» thay «Lịch dạy» (G3). */
@@ -51,8 +54,16 @@ export function teacherTrail(from: Crumb[] | null, own: Crumb[], pathname: strin
   return fromClass && /^\/gv\/buoi\/[^/]+$/.test(pathname) ? mergeTrail(from, own, pathname) : own;
 }
 
-/** Đường dẫn trên thanh trên của cổng Giáo viên; `tail` là tên bản ghi do trang đang mở đặt (lớp, học sinh, buổi). */
-export function teacherCrumbs(pathname: string, search: string, tail: string | null): Crumb[] {
+/**
+ * Đường dẫn trên thanh trên của cổng Giáo viên; `tail` là tên bản ghi do trang đang mở đặt (lớp, học sinh, buổi),
+ * `className` là tên lớp cho mẩu cha của các trang con trong một lớp.
+ */
+export function teacherCrumbs(
+  pathname: string,
+  search: string,
+  tail: string | null,
+  className: string | null = null,
+): Crumb[] {
   const [section = '', ...rest] = pathname.replace(/^\/gv\/?/, '').split('/');
   const [id, step] = rest;
   switch (section) {
@@ -81,7 +92,7 @@ export function teacherCrumbs(pathname: string, search: string, tail: string | n
     case 'phieu-test':
       return [SCHEDULE, { label: 'Việc còn nợ', to: DEBT_PATH }, { label: tail ?? 'Phiếu Test' }];
     case 'lop':
-      return classCrumbs(rest, tail);
+      return classCrumbs(rest, tail, className);
     case 'ho-tro':
       return id === 'tao' ? [SUPPORT, { label: 'Tạo yêu cầu' }] : [{ label: SUPPORT.label }];
     case 'bao-cao':

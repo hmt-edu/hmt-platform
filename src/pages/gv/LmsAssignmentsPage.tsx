@@ -34,11 +34,6 @@ export function LmsAssignmentsPage() {
   const classTitle = klass.data
     ? `${klass.data.class.subject_name ?? ''} · ${klass.data.class.code}`.replace(/^ · /, '')
     : '';
-  const back = (
-    <Link className="text-link underline" to={`/gv/lop/${classId}`}>
-      Lớp
-    </Link>
-  );
   if (list.isPending)
     return (
       <div className="mx-auto flex max-w-xl flex-col gap-3 p-3">
@@ -60,7 +55,6 @@ export function LmsAssignmentsPage() {
   const now = new Date();
   return (
     <div className="mx-auto flex max-w-xl flex-col gap-3 p-3">
-      <p className="text-caption text-fg-muted">{back} › Bài đã giao</p>
       <div className="flex items-start justify-between gap-3">
         <div>
           <h1 className="text-h2">Bài đã giao</h1>

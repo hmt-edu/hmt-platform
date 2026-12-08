@@ -257,11 +257,6 @@ function LmsForm({
   });
 
   const listPath = `/gv/lop/${classId}/bai-giao`;
-  const back = (
-    <Link className="text-link underline" to={listPath}>
-      Bài đã giao
-    </Link>
-  );
   const classTitle = `${klass.class.subject_name ?? ''} · ${klass.class.code}`.replace(/^ · /, '');
   const heading = isDraft ? 'Sửa bản nháp' : editing ? 'Sửa bài đã giao' : 'Giao bài trên LMS';
 
@@ -361,9 +356,6 @@ function LmsForm({
         title="Rời màn khi chưa lưu?"
         description="Bài giao bạn vừa nhập chưa được lưu. Rời màn thì các thay đổi này mất."
       />
-      <p className="text-caption text-fg-muted">
-        {back} › {heading}
-      </p>
       <div>
         <h1 className="text-h2">{heading}</h1>
         <p className="text-fg-muted">

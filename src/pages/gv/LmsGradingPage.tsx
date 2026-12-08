@@ -4,7 +4,8 @@
 // Lệch khung có chủ đích (Chat 02:29, phương án B): chưa bật lưu tệp nên bước 1 chưa hiện ảnh bài nộp (nói rõ bằng chữ). Bản máy tính «Lưu cả bảng» nằm ở LmsGradingTable (danh sách em, B-1205-01).
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useState } from 'react';
-import { Link, useNavigate, useParams } from 'react-router';
+import { useNavigate, useParams } from 'react-router';
+import { useCrumbTail } from '../../layout/CrumbTail';
 import { errorOf, rpc, useDb } from '../../lib/db';
 import { formatDateTime } from '../../lib/format';
 import { Button } from '../../ui/Button';
@@ -44,11 +45,7 @@ export function LmsGradingPage() {
       }),
   });
   const listPath = `/gv/lop/${classId}/bai-giao/${assignmentId}/cham`;
-  const back = (
-    <Link className="text-link underline" to={listPath}>
-      Chấm bài nộp
-    </Link>
-  );
+  useCrumbTail(sheet.data?.student.full_name ?? null);
   if (sheet.isPending)
     return (
       <div className="mx-auto flex max-w-xl flex-col gap-3 p-3">
@@ -74,7 +71,6 @@ export function LmsGradingPage() {
       assignmentId={assignmentId}
       studentId={studentId}
       listPath={listPath}
-      back={back}
       onReload={() => void sheet.refetch()}
     />
   );
@@ -86,7 +82,6 @@ function GradingForm({
   assignmentId,
   studentId,
   listPath,
-  back,
   onReload,
 }: {
   sheet: GradingSheet;
@@ -94,7 +89,6 @@ function GradingForm({
   assignmentId: string;
   studentId: string;
   listPath: string;
-  back: React.ReactNode;
   onReload: () => void;
 }) {
   const supabase = useDb();
@@ -185,9 +179,6 @@ function GradingForm({
         title="Rời màn khi chưa lưu?"
         description="Kết quả chấm của em này chưa được lưu. Rời màn thì các thay đổi này mất."
       />
-      <p className="text-caption text-fg-muted">
-        {back} › {sheet.student.full_name}
-      </p>
       <div>
         <h1 className="text-h2">{sheet.student.full_name}</h1>
         <p className="text-fg-muted">Chấm bài · {sheet.assignment.title}</p>
