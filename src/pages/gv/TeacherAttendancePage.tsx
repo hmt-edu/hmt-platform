@@ -244,7 +244,7 @@ function Shell({
   children: React.ReactNode;
 }) {
   return (
-    <div className="mx-auto flex max-w-3xl flex-col gap-3">
+    <div className="flex max-w-3xl flex-col gap-3">
       <div>
         <h1 className="text-h2">{title}</h1>
         {subtitle && <p className="text-body text-fg-muted">{subtitle}</p>}

@@ -3,12 +3,17 @@ import {
   addMonths,
   blockTitle,
   cardEdge,
+  cardLines,
+  shortClassCode,
+  statusFill,
+  statusText,
+  phoneWeekMonday,
+  phoneWeekPreset,
   cardTitle,
   debtText,
-  gridFits,
   gridHours,
   labelIcon,
-  placeInLanes,
+  overlapClusters,
   shortLabel,
   statusTag,
   dayChip,
@@ -172,14 +177,6 @@ describe('thẻ lịch GV2-03', () => {
     expect(edge('NHAP', label('CHUA_CHOT_DS', 'danger'))).toBe('danger');
   });
 
-  it('quá nhiều buổi trùng giờ thì không dùng lưới (cột sẽ hẹp tới mức không bấm được)', () => {
-    const day = '2026-11-30';
-    const same = ['a', 'b', 'c'].map((id) => s(id, day, '18:00', '19:30'));
-    expect(gridFits([day], { [day]: same.slice(0, 2) }, 2)).toBe(true);
-    expect(gridFits([day], { [day]: same }, 2)).toBe(false);
-    expect(gridFits([day], { [day]: same }, 4)).toBe(true);
-  });
-
   it('tên buổi chỉ ghi loại khi buổi không đánh số và không phải buổi chính', () => {
     const day = '2026-11-30';
     expect(cardTitle(s('a', day, '18:00', '19:30'))).toBe('Toán · L1 · Buổi 1');
@@ -209,43 +206,44 @@ describe('thẻ lịch GV2-03', () => {
     expect(debtText({ total: 5, rows: [late] })).toBe('5 buổi còn nợ việc');
   });
 
-  it('lưới giờ chỉ trải từ buổi sớm nhất tới buổi muộn nhất', () => {
-    expect(gridHours([{ start_time: '07:30:00', end_time: '22:15:00' }])).toEqual({
+  it('lưới giờ đủ khung theo Cài đặt, mở rộng khi có buổi sớm hoặc muộn hơn (anh Trường 08/12)', () => {
+    const frame = { first: 7, last: 22 };
+    expect(gridHours([{ start_time: '18:00:00', end_time: '19:30:00' }], frame)).toEqual({
       first: 7,
+      last: 22,
+    });
+    expect(gridHours([{ start_time: '06:30:00', end_time: '22:15:00' }], frame)).toEqual({
+      first: 6,
       last: 23,
     });
-    expect(
-      gridHours([
-        { start_time: '19:45:00', end_time: '21:15:00' },
-        { start_time: '18:00:00', end_time: '19:30:00' },
-      ]),
-    ).toEqual({ first: 18, last: 22 });
+    expect(gridHours([], { first: 8, last: 21 })).toEqual({ first: 8, last: 21 });
   });
 
-  it('không có buổi nào thì lưới theo khung', () => {
-    expect(gridHours([])).toEqual({ first: 9, last: 22 });
+  it('máy chủ chưa trả khung giờ thì dùng khung dự phòng 07:00–22:00', () => {
+    expect(gridHours([])).toEqual({ first: 7, last: 22 });
   });
 
-  it('buổi trùng giờ chia làn, cụm sau không bị chia theo cụm trước', () => {
+  it('buổi trùng giờ (dữ liệu cũ) gom một cụm xếp dọc, có dấu Trùng giờ; cụm sau tách riêng', () => {
     const day = '2026-11-30';
-    const placed = placeInLanes([
+    const clusters = overlapClusters([
       s('a', day, '08:00', '09:30'),
       s('b', day, '09:00', '10:30'),
-      s('c', day, '09:45', '11:00'),
       s('d', day, '13:00', '14:30'),
     ]);
-    expect(placed.map((p) => [p.session.session_id, p.lane, p.lanes])).toEqual([
-      ['a', 0, 2],
-      ['b', 1, 2],
-      ['c', 0, 2],
-      ['d', 0, 1],
+    expect(clusters.map((c) => [c.sessions.map((x) => x.session_id), c.overlap])).toEqual([
+      [['a', 'b'], true],
+      [['d'], false],
     ]);
   });
 
-  it('ô ngắn vẫn giữ chiều cao tối thiểu nên buổi nối ngay sau sang làn khác', () => {
+  it('ô ngắn kéo dài cho đủ chữ thì xếp chung cụm nhưng KHÔNG ghi Trùng giờ', () => {
     const day = '2026-11-30';
-    const placed = placeInLanes([s('a', day, '08:00', '08:30'), s('b', day, '08:45', '09:30')], 88);
-    expect(placed.map((p) => p.lane)).toEqual([0, 1]);
+    const clusters = overlapClusters(
+      [s('a', day, '08:00', '08:30'), s('b', day, '08:45', '09:30')],
+      88,
+    );
+    expect(clusters).toHaveLength(1);
+    expect(clusters[0]?.overlap).toBe(false);
   });
 });
 
@@ -259,5 +257,62 @@ describe('vạch «Bây giờ» (GV2-03_lich_tuan)', () => {
   it('ngoài khoảng giờ của lưới thì không vẽ, kể cả ngay sau nửa đêm', () => {
     expect(nowMark(new Date('2026-11-30T17:00:00Z'), 9, 22)).toBeNull();
     expect(nowMark(new Date('2026-11-30T16:00:00Z'), 9, 22)).toBeNull();
+  });
+});
+
+describe('Ô buổi trên Lịch dạy GV: bốn dòng và màu nền theo trạng thái (anh Trường 08/12)', () => {
+  it('mã lớp rút gọn bỏ cơ sở và năm học; mã không theo chuẩn giữ nguyên', () => {
+    expect(shortClassCode('CS5-2627-TOAN-K08-CB-A-001')).toBe('TOAN-K08-CB-A-001');
+    expect(shortClassCode('CS2-2627-TOAN-K09-LR-014')).toBe('TOAN-K09-LR-014');
+    expect(shortClassCode('L1')).toBe('L1');
+  });
+  it('bốn dòng: mã rút gọn · «16:00–17:30 · B28» · cơ sở · phòng · trạng thái', () => {
+    const row = s('a', '2026-12-08', '16:00:00', '17:30:00', {
+      class_code: 'CS5-2627-TOAN-K08-CB-A-001',
+      session_no: 28,
+      branch_name: 'CS5',
+      room_name: 'P302',
+      status_name: 'Chốt lịch',
+    });
+    expect(cardLines(row)).toEqual([
+      'TOAN-K08-CB-A-001',
+      '16:00–17:30 · B28',
+      'CS5 · P302',
+      'Chốt lịch',
+    ]);
+  });
+  it('lớp không có phòng thì ghi hình thức học (Online); thiếu tên trạng thái thì dùng chữ dự phòng', () => {
+    const row = s('a', '2026-12-08', '16:00:00', '17:30:00', {
+      branch_name: 'CS5',
+      room_name: null,
+      delivery_mode_name: 'Online',
+      status_code: 'DONE',
+    });
+    expect(cardLines(row)[2]).toBe('CS5 · Online');
+    expect(cardLines(row)[3]).toBe('Hoàn thành');
+  });
+  it('màu nền: Nháp trắng, Chốt lịch vàng nhạt, Hoàn thành cam chữ nâu đậm, Huỷ xám', () => {
+    expect(statusFill('NHAP')).toContain('bg-surface');
+    expect(statusFill('DA_CHOT')).toContain('bg-warning-subtle');
+    expect(statusFill('DONE')).toBe('bg-brand-500 text-neutral-900');
+    expect(statusFill('HUY_CO_PHI')).toContain('bg-neutral-200');
+    expect(statusFill('HUY_KHONG_PHI')).not.toContain('line-through');
+  });
+});
+
+describe('Chat 08/12 16:08: trạng thái trên ô chỉ ghi «Huỷ»; điện thoại chọn tuần bằng ô «Ngày học»', () => {
+  it('bỏ sub-stage của Huỷ; tên khác giữ nguyên', () => {
+    expect(statusText({ status_code: 'HUY_KHONG_PHI', status_name: 'Huỷ · Được tạo lại' })).toBe(
+      'Huỷ',
+    );
+    expect(statusText({ status_code: 'DA_CHOT', status_name: 'Chốt lịch' })).toBe('Chốt lịch');
+  });
+  it('mốc tuần của điện thoại: Tuần này, Tuần sau, Tuần trước; tuần khác thì không có mốc', () => {
+    const today = '2026-12-09'; // Thứ Tư
+    expect(phoneWeekMonday('week', today)).toBe('2026-12-07');
+    expect(phoneWeekMonday('next-week', today)).toBe('2026-12-14');
+    expect(phoneWeekMonday('last-week', today)).toBe('2026-11-30');
+    expect(phoneWeekPreset('2026-12-14', today)).toBe('next-week');
+    expect(phoneWeekPreset('2026-12-21', today)).toBeNull();
   });
 });
