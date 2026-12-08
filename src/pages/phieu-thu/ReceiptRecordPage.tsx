@@ -40,6 +40,7 @@ import {
   receiptSteps,
   rejectedByAccountant,
   type ReceiptDraft,
+  approverHint,
 } from './receiptRecord';
 import type { ReceiptRecord } from './receiptTypes';
 import {
@@ -672,7 +673,10 @@ function ReceiptView({ record }: { record: ReceiptRecord }) {
         }
       >
         <div className="flex flex-col gap-4">
-          <Banner record={record} />
+          <Banner
+            record={record}
+            approverHint={approverHint(can('duyet_quan_ly'), can('tu_choi'))}
+          />
           {error && (
             <Notice tone="danger" title="Chưa thực hiện được">
               {error}
@@ -994,7 +998,14 @@ function ReceiverPicker({
   );
 }
 
-function Banner({ record }: { record: ReceiptRecord }) {
+function Banner({
+  record,
+  approverHint: hint,
+}: {
+  record: ReceiptRecord;
+  approverHint: string | null;
+}) {
+  if (record.status_code === 'DA_GUI' && hint) return <Notice>{hint}</Notice>;
   if (record.status_code === 'DA_GUI')
     return (
       <Notice>

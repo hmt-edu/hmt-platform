@@ -69,6 +69,12 @@ export const EVENT_TEXT: Record<string, string> = {
   CHUYEN_NGUOI_DUYET: 'Chuyển người duyệt',
 };
 
+/** Dòng nhắc cho chính người duyệt bước quản lý (canvas TC17_duyet); người khác thì null để hiện dòng «chờ … duyệt». */
+export function approverHint(canApprove: boolean, canReject: boolean): string | null {
+  if (!canApprove) return null;
+  return `Phiếu chờ bạn duyệt. Kiểm tra rồi bấm Duyệt (chuyển Kế toán)${canReject ? ' hoặc Từ chối' : ''}.`;
+}
+
 /** Nhãn đóng khung theo tình trạng: chỉ phiếu đã duyệt in sạch. */
 export function receiptStamp(status: ReceiptStatus): string | null {
   if (status === 'NHAP') return 'BẢN NHÁP';

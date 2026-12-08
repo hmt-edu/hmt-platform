@@ -7,6 +7,7 @@ import {
   receiptSteps,
   rejectedByAccountant,
   type ReceiptDraft,
+  approverHint,
 } from './receiptRecord';
 import type { ReceiptEvent } from './receiptTypes';
 
@@ -94,5 +95,13 @@ describe('Phiếu thu nợ đầu kỳ: thanh tình trạng không có bước q
   });
   it('phiếu có đơn giữ bốn bước như cũ', () => {
     expect(receiptSteps('NHAP')).toEqual(['NHAP', 'DA_GUI', 'CHO_KE_TOAN', 'DA_DUYET']);
+  });
+});
+
+describe('TC-17 dòng nhắc người duyệt', () => {
+  it('chỉ người duyệt bước quản lý mới được nhắc; không từ chối được thì không nhắc Từ chối', () => {
+    expect(approverHint(false, true)).toBeNull();
+    expect(approverHint(true, true)).toMatch(/hoặc Từ chối\.$/);
+    expect(approverHint(true, false)).toMatch(/\(chuyển Kế toán\)\.$/);
   });
 });
