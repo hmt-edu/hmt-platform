@@ -123,6 +123,7 @@ select is(pg_temp.err($$select app.catalog_move_item(pg_temp.iid('ACTIVITY_TYPE'
 select is(pg_temp.err($$select app.catalog_move_item('00000000-0000-0000-0000-000000000000', 'LEN')$$), 'HMT_DANH_MUC_KHONG_CO', 'Mục không có thì báo không tìm thấy');
 select pg_temp.claims(pg_temp.uid('sales1'), 'aal1');
 select is(pg_temp.err($$select app.catalog_move_item(pg_temp.iid('ACTIVITY_TYPE', 'GOI_DIEN'), 'LEN')$$), 'HMT_KHONG_CO_QUYEN', 'Sale không đổi thứ tự được');
+select is(pg_temp.err($$select app.catalog_reorder_item(pg_temp.iid('ACTIVITY_TYPE', 'GOI_DIEN'), 1)$$), 'HMT_KHONG_CO_QUYEN', 'Sale không đặt được số thứ tự mục danh mục (gọi thẳng hàm)');
 select pg_temp.claims(pg_temp.uid('admin'), 'aal2');
 
 -- ================= (4) Q-122: nhóm con giai đoạn khoá chỉ đổi tên =================

@@ -54,8 +54,9 @@ select app.create_lead(pg_temp.lead_data('0900589006'));
 select pg_temp.sudo($$create temp table ids as select id, parent_phone from app.lead where parent_phone like '09005890%'$$);
 select pg_temp.sudo($$grant select on ids to authenticated$$);
 select pg_temp.sudo($$create function pg_temp.lid(p_phone text) returns uuid language sql stable as 'select id from ids where parent_phone = p_phone'$$);
+-- Hai cơ hội tạo trong cùng giao dịch có created_at bằng nhau: xếp thêm theo mã (cấp tăng dần) để «cơ hội thứ 2» luôn là một.
 select pg_temp.sudo($$create function pg_temp.oid(p_phone text, p_n integer default 1) returns uuid language sql stable security definer as
-  'select x.id from (select o.id, row_number() over (order by o.created_at) n from app.opportunity o where o.lead_id = (select id from ids where parent_phone = p_phone)) x where x.n = p_n'$$);
+  'select x.id from (select o.id, row_number() over (order by o.created_at, o.code) n from app.opportunity o where o.lead_id = (select id from ids where parent_phone = p_phone)) x where x.n = p_n'$$);
 select pg_temp.sudo($$create function pg_temp.emid(p_phone text, p_name text) returns uuid language sql stable security definer as
   'select ps.id from app.prospect_student ps where ps.full_name = p_name and ps.lead_id = (select id from ids where parent_phone = p_phone)'$$);
 select pg_temp.sudo($$create function pg_temp.nem(p_opp uuid) returns integer language sql stable security definer as
