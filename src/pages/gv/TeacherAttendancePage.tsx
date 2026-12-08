@@ -1,12 +1,14 @@
 // GV-05 Điểm danh (cổng giáo viên, đường dẫn /gv/buoi/:id/diem-danh). Điện thoại: từng em một thẻ; laptop: bảng chấm nhanh (phím 1 đến 4).
-// Không tự lưu: bấm Lưu mới ghi. Ô của giáo viên là trạng thái chính thức (R-DD-02); giáo viên không tạo dòng, không đổi tình trạng buổi (R-GV-08).
+// Tự lưu (Chat 09/12 00:45, như thư 23:51): bấm trạng thái thì lưu ngay, không còn nút Lưu. Ô của giáo viên là trạng thái chính thức (R-DD-02); giáo viên không tạo dòng, không đổi tình trạng buổi (R-GV-08).
 // Không hiện lý do liên hệ phụ huynh (R-DD-05, R-GV-13). Cột "Vận hành" (trạng thái, chỉ xem) ở màn Buổi dạy.
 import { useQuery } from '@tanstack/react-query';
-import { useRef, type KeyboardEvent } from 'react';
+import { useEffect, useRef, type KeyboardEvent } from 'react';
 import { useParams } from 'react-router';
 import { errorOf, rpc, useDb } from '../../lib/db';
 import { AttendanceDialogs } from './AttendanceDialogs';
 import { useAttendanceDraft } from './useAttendanceDraft';
+import { AutoSaveStatusView } from './AutoSaveStatusView';
+import { useAutoSave } from './useAutoSave';
 import { Button, ButtonLink } from '../../ui/Button';
 import { Tag } from '../../ui/Data';
 import { UnsavedGuard } from '../../ui/Dialogs';
@@ -35,8 +37,21 @@ export function TeacherAttendancePage() {
     refetchOnWindowFocus: false,
   });
   const attendance = useAttendanceDraft(id, query.data);
-  const { draft, dirty, saveError } = attendance;
+  const { draft, saveError } = attendance;
   const rows = useRef<Record<string, HTMLElement | null>>({});
+  const signature = attendance.dirty ? JSON.stringify(draft) : '';
+  const auto = useAutoSave({
+    enabled: Boolean(query.data?.listed) && query.data?.session.status_code !== 'DONE',
+    signature,
+    run: async () => {
+      if (!(await attendance.save(true))) throw new Error('xem báo lỗi trên màn.');
+    },
+  });
+  const { schedule } = auto;
+  useEffect(() => {
+    if (signature) schedule(0);
+  }, [signature, schedule]);
+  const dirty = auto.pending;
 
   if (query.isPending) {
     return (
@@ -126,11 +141,9 @@ export function TeacherAttendancePage() {
     <Shell title="Điểm danh" subtitle={subtitle}>
       <SessionStepBar current={1} done={allMarked && !dirty ? [1] : []} />
       <UnsavedGuard
-        when={dirty}
-        title="Chưa lưu thay đổi"
-        description="Bạn đã sửa nhưng chưa bấm Lưu. Rời màn bây giờ thì các thay đổi này mất."
-        stayLabel="Ở lại để lưu"
-        leaveLabel="Rời đi, bỏ thay đổi"
+        when={dirty && auto.status.state !== 'saving'}
+        title="Rời trang khi còn phần chưa lưu?"
+        description="Có thay đổi chưa lưu được. Rời trang thì các thay đổi này sẽ mất."
       />
       {done && (
         <Alert tone="info">
@@ -147,7 +160,7 @@ export function TeacherAttendancePage() {
             Còn lại: {firstStatus.name}
           </Button>
         )}
-        {dirty && <Tag tone="warning">Chưa lưu</Tag>}
+        <AutoSaveStatusView status={auto.status} onRetry={() => void auto.flush()} />
       </div>
       <p className="text-caption text-fg-muted">
         Ô của giáo viên là trạng thái chính thức. Ô trống là chưa điểm danh.
@@ -155,7 +168,7 @@ export function TeacherAttendancePage() {
       {!done && (
         <p className="hidden text-caption text-fg-muted lg:block">
           Bấm 1–4 chọn trạng thái ({data.statuses.map((s, i) => `${i + 1} ${s.name}`).join(' · ')}),
-          tự sang em kế. Mũi tên lên xuống đổi hàng. Không tự lưu: bấm Lưu.
+          tự sang em kế. Mũi tên lên xuống đổi hàng. Tự lưu khi bấm.
         </p>
       )}
 
@@ -197,22 +210,13 @@ export function TeacherAttendancePage() {
       {saveError && <Alert tone="danger">{saveError}</Alert>}
       {!done && (
         <StickyActionBar stacked>
-          <Button
-            variant="primary"
-            icon="check"
-            loading={attendance.saving}
-            disabled={!dirty || attendance.saving}
-            onClick={() => void attendance.save()}
-          >
-            Lưu điểm danh
-          </Button>
           {!dirty && allMarked && (
             <p className="text-caption font-semibold" role="status">
               {marked}/{total} · {summarizeStatuses(data.students, data.statuses, draft)}
             </p>
           )}
           {!dirty && (
-            <ButtonLink to={`/gv/buoi/${id}/noi-dung`} fullWidth>
+            <ButtonLink to={`/gv/buoi/${id}/noi-dung`} variant="primary" fullWidth>
               Bước tiếp: Nội dung buổi ›
             </ButtonLink>
           )}
@@ -224,7 +228,6 @@ export function TeacherAttendancePage() {
               Sửa điểm danh
             </Button>
           )}
-          <p className="text-caption text-fg-muted">Bấm Lưu mới ghi. Không tự lưu.</p>
         </StickyActionBar>
       )}
       {done && <p className="text-caption text-fg-muted">Không sửa được ở cổng giáo viên.</p>}

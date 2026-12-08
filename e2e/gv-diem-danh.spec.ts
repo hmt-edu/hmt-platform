@@ -24,7 +24,7 @@ async function enterTeacher(page: Page, sessionId: string) {
   await page.goto(open(sessionId));
 }
 
-test('GV-05: Còn lại: Có mặt rồi Lưu; tải lại vẫn còn; không tự lưu', async ({
+test('GV-05: Còn lại: Có mặt thì tự lưu ngay; tải lại vẫn còn (Chat 09/12 00:45)', async ({
   page,
 }, testInfo) => {
   await enterTeacher(page, seed.chot);
@@ -36,12 +36,10 @@ test('GV-05: Còn lại: Có mặt rồi Lưu; tải lại vẫn còn; không t�
   await expectAccessible(page);
   await page.getByRole('button', { name: /^Còn lại: / }).click();
   await expect(page.getByText('Đã điểm danh 3/3')).toBeVisible();
-  await expect(page.getByText('Chưa lưu', { exact: true })).toBeVisible();
-  await page.getByRole('button', { name: 'Lưu điểm danh' }).click();
-  await expect(page.getByText('Đã lưu điểm danh', { exact: true })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Lưu điểm danh' })).toHaveCount(0);
+  await expect(page.getByText(/^Đã lưu \d{2}:\d{2}$/)).toBeVisible();
   await page.reload();
   await expect(page.getByText('Đã điểm danh 3/3')).toBeVisible();
-  await expect(page.getByText('Chưa lưu', { exact: true })).toHaveCount(0);
 });
 
 test('GV-05: đổi em đã chấm nhận xét sang Vắng thì hỏi trước; chọn giữ thì không đổi', async ({
@@ -69,21 +67,20 @@ test('GV-05: đổi em đã chấm nhận xét sang Vắng thì hỏi trước; 
   await expect(page.getByRole('alertdialog')).toHaveCount(0);
 });
 
-test('GV-05: rời màn khi chưa lưu thì hỏi', async ({ page }) => {
+test('GV-05: tự lưu: bấm trạng thái là lưu, rời màn không hỏi lại', async ({ page }) => {
   await enterTeacher(page, seed.chot);
   await page
     .getByRole('radiogroup', { name: `Trạng thái của ${seed.names[2]}` })
     .getByRole('radio', { name: 'Đi muộn' })
     .click();
+  await expect(page.getByText(/^Đã lưu \d{2}:\d{2}$/)).toBeVisible();
   const menu = isPhone(page) ? 'Thanh điều hướng Cổng Giáo viên' : 'Menu Cổng Giáo viên';
   await page
     .getByRole('navigation', { name: menu })
     .getByRole('link', { name: /^Lịch dạy/ })
     .click();
-  const dialog = page.getByRole('alertdialog', { name: 'Chưa lưu thay đổi' });
-  await expect(dialog).toBeVisible();
-  await dialog.getByRole('button', { name: 'Ở lại để lưu' }).click();
-  await expect(page).toHaveURL(new RegExp(`${seed.chot}/diem-danh$`));
+  await expect(page.getByRole('alertdialog')).toHaveCount(0);
+  await expect(page).not.toHaveURL(new RegExp(`${seed.chot}/diem-danh$`));
 });
 
 test('GV-05: hai người cùng sửa một ô thì hỏi Giữ của tôi hoặc Lấy của người kia (R-GV-09)', async ({
@@ -91,15 +88,14 @@ test('GV-05: hai người cùng sửa một ô thì hỏi Giữ của tôi hoặ
 }) => {
   await enterTeacher(page, seed.chot);
   const group = page.getByRole('radiogroup', { name: `Trạng thái của ${seed.names[2]}` });
-  await group.getByRole('radio', { name: 'Vắng không phép' }).click();
-  // Trợ giảng vừa sửa ô này (giả bằng cơ sở dữ liệu) trong lúc giáo viên đang mở màn.
+  // Trợ giảng vừa sửa ô này (giả bằng cơ sở dữ liệu) trong lúc giáo viên đang mở màn; giáo viên bấm thì tự lưu và vướng.
   await markAsAssistant(seed.chot, seed.names[2], 'DI_MUON');
-  await page.getByRole('button', { name: 'Lưu điểm danh' }).click();
+  await group.getByRole('radio', { name: 'Vắng không phép' }).click();
   const dialog = page.getByRole('dialog', { name: /^Có ô vừa được .* sửa$/ });
   await expect(dialog).toBeVisible();
   await expect(dialog).toContainText(seed.names[2]);
   await dialog.getByRole('button', { name: 'Giữ của tôi' }).click();
-  await expect(page.getByText('Đã lưu điểm danh', { exact: true })).toBeVisible();
+  await expect(dialog).toBeHidden();
   await page.reload();
   await expect(
     page

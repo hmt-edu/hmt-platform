@@ -150,21 +150,19 @@ test('GV-08: chấm BTVN buổi trước; em vắng buổi giao bài đặt sẵ
   ).toHaveAttribute('aria-pressed', 'true');
   await expect(page.getByText('Em vắng buổi này · 1')).toBeVisible();
 
-  const save = page.getByRole('button', { name: 'Lưu chấm BTVN' });
-  await expect(save).toBeDisabled();
-  // Đã chấm mà chưa chọn điểm: chặn, nêu lý do.
+  // Tự lưu (Chat 09/12 00:45): không còn nút «Lưu chấm BTVN».
+  await expect(page.getByRole('button', { name: 'Lưu chấm BTVN' })).toHaveCount(0);
+  // Đã chấm mà chưa chọn điểm: chưa lưu em này, nêu lý do.
   await row(page, 'Em giả E2E An')
     .getByRole('button', { name: /Đã chấm/ })
     .click();
-  await save.click();
   await expect(page.getByRole('alert').filter({ hasText: 'Chọn điểm 1–5.' })).toBeVisible();
   await row(page, 'Em giả E2E An').getByRole('button', { name: '4', exact: true }).click();
   await row(page, 'Em giả E2E Chi')
     .getByRole('button', { name: /Không làm/ })
     .click();
   await expect(page.getByText('Có trạng thái 3/3')).toBeVisible();
-  await save.click();
-  await expect(page.getByText('Đã lưu chấm BTVN').first()).toBeVisible();
+  await expect(page.getByText(/^Đã lưu \d{2}:\d{2}$/)).toBeVisible();
 
   await page.reload();
   await expect(
@@ -203,8 +201,8 @@ test('GV-08: bài Nộp sau của em vắng buổi chấm cập nhật ngay trê
   const late = row(page, 'Em giả E2E Dũng');
   await expect(late.getByText('Vắng buổi chấm')).toBeVisible();
   await late.getByRole('button', { name: 'Đã chấm' }).click();
+  // Chọn đủ trạng thái và điểm thì cập nhật ngay (không còn nút Cập nhật).
   await late.getByRole('button', { name: '3', exact: true }).click();
-  await late.getByRole('button', { name: 'Cập nhật' }).click();
   await expect(page.getByText('Đã cập nhật bài Nộp sau').first()).toBeVisible();
   await expect(page.getByRole('heading', { name: /Bài Nộp sau chờ cập nhật/ })).toHaveCount(0);
 });
@@ -214,8 +212,8 @@ test('GV-08: người khác vừa sửa thì từ chối lưu, «Giữ của tô
 }, testInfo) => {
   await loginStaffUntil(page, nguoiDayBai('gv'), /\/gv$/);
   await page.goto(`/gv/buoi/${gradingSession}/cham-btvn`);
-  await row(page, 'Em giả E2E An').getByRole('button', { name: '5', exact: true }).click();
-  // Người khác (trợ giảng) lưu trước: tăng phiên bản dòng.
+  await expect(row(page, 'Em giả E2E An')).toBeVisible();
+  // Người khác (trợ giảng) lưu trước khi bạn bấm: tăng phiên bản dòng. Bạn bấm thì tự lưu và bị từ chối.
   await withDb((db) =>
     db.query(
       `update app.homework_result set score = 2, version = version + 1
@@ -223,18 +221,15 @@ test('GV-08: người khác vừa sửa thì từ chối lưu, «Giữ của tô
       [assignedSession, `${MARK}-${tag(testInfo.project.name)}-A`],
     ),
   );
-  await page.getByRole('button', { name: 'Lưu chấm BTVN' }).click();
+  await row(page, 'Em giả E2E An').getByRole('button', { name: '5', exact: true }).click();
   await expect(page.getByText('Ô này vừa được người khác sửa, tải lại để xem.')).toBeVisible();
   await page.getByRole('button', { name: 'Giữ của tôi' }).click();
   await expect(
     row(page, 'Em giả E2E An').getByRole('button', { name: '5', exact: true }),
   ).toHaveAttribute('aria-pressed', 'true');
-  // Tải lại phiên bản mới làm màn dựng lại (key đổi theo phiên bản): chờ xong rồi mới bấm Lưu, nếu không bấm trúng bản cũ sắp bị thay
-  // thì thông báo thành công không hiện (bài từng nháy).
-  await page.waitForLoadState('networkidle');
+  // «Giữ của tôi» tải phiên bản mới rồi tự lưu lại bản của mình.
   await expect(page.getByText('Ô này vừa được người khác sửa, tải lại để xem.')).toHaveCount(0);
-  await page.getByRole('button', { name: 'Lưu chấm BTVN' }).click();
-  await expect(page.getByText('Đã lưu chấm BTVN').first()).toBeVisible();
+  await expect(page.getByText(/^Đã lưu \d{2}:\d{2}$/)).toBeVisible();
   await page.reload();
   await expect(
     row(page, 'Em giả E2E An').getByRole('button', { name: '5', exact: true }),
