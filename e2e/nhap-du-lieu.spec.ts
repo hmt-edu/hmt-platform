@@ -304,8 +304,8 @@ test('Nhập Ghi danh: dòng thiếu học sinh là Hoãn kèm lý do, không ch
   await page.getByRole('button', { name: 'Nhập ghi danh' }).click();
   const dialog = page.getByRole('dialog', { name: 'Nhập ghi danh từ file' });
   const csvText = [
-    'hoc_sinh_ma_cu,ma_lop_cu,tinh_trang_moi,ngay_vao_lop,thoi_luong_buoi,gio_du_kien,gio_da_hoc,gio_con_lai',
-    `HSKHONGCO${stamp},LOPKHONGCO${stamp},Đang học,2026-11-17,2.5,50,20,30`,
+    'hoc_sinh_ma_cu,ma_lop_cu,tinh_trang_moi,ngay_vao_lop,thoi_luong_buoi,gio_du_kien,gio_da_hoc,gio_con_lai,hoc_phi_con_du_dong',
+    `HSKHONGCO${stamp},LOPKHONGCO${stamp},Đang học,2026-11-17,2.5,50,20,30,0`,
   ].join('\n');
   await dialog.getByLabel('Chọn file CSV').setInputFiles({
     name: 'ghi-danh.csv',
