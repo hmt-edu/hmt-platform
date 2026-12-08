@@ -108,12 +108,12 @@ select is((select kind from app.import_log order by created_at desc limit 1), 'L
 create temp table rows_gd (j jsonb);
 grant all on rows_gd to public;
 insert into rows_gd values ('[
- {"row":2,"hoc_sinh_ma_cu":"M-HS-0001","ma_lop_cu":"T4M1","tinh_trang_moi":"Đang học","ngay_vao_lop":"2026-07-18","thoi_luong_buoi":"2.5","gio_da_hoc_cu":"0","gio_du_kien":"60","gio_da_hoc":"37.5","gio_con_lai":"22.5","nguon_tab":"1. Thông tin HS","nguon_dong":"3"},
- {"row":3,"hoc_sinh_ma_cu":"M-HS-0002","ma_lop_cu":"T4M1","tinh_trang_moi":"Đang học","ngay_vao_lop":"2026-08-01","thoi_luong_buoi":"2.5","gio_da_hoc_cu":"5","gio_du_kien":"50","gio_da_hoc":"30","gio_con_lai":"20","nguon_dong":"4"},
- {"row":4,"hoc_sinh_ma_cu":"M-HS-0001","ma_lop_cu":"T8M1","tinh_trang_moi":"Đang học","ngay_vao_lop":"2026-08-06","thoi_luong_buoi":"2","gio_du_kien":"10","gio_da_hoc":"4","gio_con_lai":"5"},
- {"row":5,"hoc_sinh_ma_cu":"M-KHONG-CO","ma_lop_cu":"T4M1","tinh_trang_moi":"Đang học","ngay_vao_lop":"2026-08-01","thoi_luong_buoi":"2.5","gio_du_kien":"10","gio_da_hoc":"4","gio_con_lai":"6"},
- {"row":6,"hoc_sinh_ma_cu":"M-HS-0002","ma_lop_cu":"L-KHONG-CO","tinh_trang_moi":"Đang học","ngay_vao_lop":"2026-08-01","thoi_luong_buoi":"2.5","gio_du_kien":"10","gio_da_hoc":"4","gio_con_lai":"6"},
- {"row":7,"hoc_sinh_ma_cu":"M-HS-0002","ma_lop_cu":"T8M1","tinh_trang_moi":"Không rõ","ngay_vao_lop":"2026-08-01","thoi_luong_buoi":"2","gio_du_kien":"10","gio_da_hoc":"4","gio_con_lai":"6"}
+ {"row":2,"hoc_sinh_ma_cu":"M-HS-0001","ma_lop_cu":"T4M1","tinh_trang_moi":"Đang học","ngay_vao_lop":"2026-07-18","thoi_luong_buoi":"2.5","gio_da_hoc_cu":"0","gio_du_kien":"60","gio_da_hoc":"37.5","gio_con_lai":"22.5","hoc_phi_con_du_dong":"0","nguon_tab":"1. Thông tin HS","nguon_dong":"3"},
+ {"row":3,"hoc_sinh_ma_cu":"M-HS-0002","ma_lop_cu":"T4M1","tinh_trang_moi":"Đang học","ngay_vao_lop":"2026-08-01","thoi_luong_buoi":"2.5","gio_da_hoc_cu":"5","gio_du_kien":"50","gio_da_hoc":"30","gio_con_lai":"20","hoc_phi_con_du_dong":"0","nguon_dong":"4"},
+ {"row":4,"hoc_sinh_ma_cu":"M-HS-0001","ma_lop_cu":"T8M1","tinh_trang_moi":"Đang học","ngay_vao_lop":"2026-08-06","thoi_luong_buoi":"2","gio_du_kien":"10","gio_da_hoc":"4","gio_con_lai":"5","hoc_phi_con_du_dong":"0"},
+ {"row":5,"hoc_sinh_ma_cu":"M-KHONG-CO","ma_lop_cu":"T4M1","tinh_trang_moi":"Đang học","ngay_vao_lop":"2026-08-01","thoi_luong_buoi":"2.5","gio_du_kien":"10","gio_da_hoc":"4","gio_con_lai":"6","hoc_phi_con_du_dong":"0"},
+ {"row":6,"hoc_sinh_ma_cu":"M-HS-0002","ma_lop_cu":"L-KHONG-CO","tinh_trang_moi":"Đang học","ngay_vao_lop":"2026-08-01","thoi_luong_buoi":"2.5","gio_du_kien":"10","gio_da_hoc":"4","gio_con_lai":"6","hoc_phi_con_du_dong":"0"},
+ {"row":7,"hoc_sinh_ma_cu":"M-HS-0002","ma_lop_cu":"T8M1","tinh_trang_moi":"Không rõ","ngay_vao_lop":"2026-08-01","thoi_luong_buoi":"2","gio_du_kien":"10","gio_da_hoc":"4","gio_con_lai":"6","hoc_phi_con_du_dong":"0"}
 ]'::jsonb);
 insert into prev select app.import_training_records('GHI_DANH', (select j from rows_gd), false, 'gd.xlsx');
 select is((select (j ->> 'imported') || '/' || (j ->> 'errors') from prev where j ->> 'kind' = 'GHI_DANH'), '2/2', 'Xem trước ghi danh: 2 hợp lệ, 2 lỗi (2 dòng thiếu học sinh/lớp là Hoãn, mig 811)');
