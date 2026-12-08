@@ -1,4 +1,4 @@
-// GV-11, GV2-05 Chi tiết lớp (cổng giáo viên, chỉ đọc). Đầu trang và thẻ số: ClassHeader. «Tổng quan»: Thông tin lớp, Buổi học, biểu đồ nhận xét, Yêu cầu của lớp, Bài đã giao (khi bật Học tập). Tab «Buổi học», «Học sinh», «BTVN», «Nhận xét», «Yêu cầu».
+// GV-11, GV2-05 Chi tiết lớp (cổng giáo viên, chỉ đọc). Đầu trang và thẻ số: ClassHeader. «Tổng quan»: Thông tin lớp, Buổi học, biểu đồ nhận xét, Yêu cầu của lớp, Bài đã giao (khi bật Học tập). Tab «Buổi học», «Học sinh», «BTVN» (đầu tab có nút Giao bài khi bật Học tập), «Nhận xét», «Yêu cầu».
 // Máy chủ quyết lớp nào xem được (app.teacher_class_overview, R-GV-08) và tính mọi con số; trang chỉ đặt chữ.
 import { useQuery } from '@tanstack/react-query';
 import { Link, useParams, useSearchParams } from 'react-router';
@@ -100,9 +100,7 @@ export function TeacherClassPage() {
                     <p className="text-fg-muted">
                       Giao bài cho cả lớp hoặc từng em, xem em nào đã nộp.
                     </p>
-                    <div>
-                      <ButtonLink to={`/gv/lop/${classId}/bai-giao`}>Bài đã giao</ButtonLink>
-                    </div>
+                    <LmsEntryButtons classId={classId} />
                   </section>
                 )}
               </div>
@@ -122,7 +120,18 @@ export function TeacherClassPage() {
           {
             value: 'btvn',
             label: 'BTVN',
-            content: <ClassHomeworkTab classId={classId} students={o.students} />,
+            // KHO #24 (RS-1205-05): giáo viên tìm chỗ giao bài ở tab BTVN trước, nên nút «Giao bài» đặt ngay đầu tab.
+            content: (
+              <div className="flex flex-col gap-4">
+                {hocTapOn && (
+                  <div className="flex flex-wrap items-center justify-between gap-3">
+                    <p className="text-fg-muted">Giao bài trên LMS cho cả lớp hoặc từng em.</p>
+                    <LmsEntryButtons classId={classId} />
+                  </div>
+                )}
+                <ClassHomeworkTab classId={classId} students={o.students} />
+              </div>
+            ),
           },
           {
             value: 'nhan-xet',
@@ -136,6 +145,20 @@ export function TeacherClassPage() {
           },
         ]}
       />
+    </div>
+  );
+}
+
+/** Lối vào LMS của lớp (GV-17): «Giao bài» mở thẳng form giao, «Bài đã giao» mở danh sách. Dùng ở tab Tổng quan và tab BTVN. */
+function LmsEntryButtons({ classId }: { classId: string }) {
+  return (
+    <div className="flex flex-wrap gap-2">
+      <ButtonLink variant="primary" icon="plus" to={`/gv/lop/${classId}/bai-giao/moi`}>
+        Giao bài
+      </ButtonLink>
+      <ButtonLink variant="secondary" to={`/gv/lop/${classId}/bai-giao`}>
+        Bài đã giao
+      </ButtonLink>
     </div>
   );
 }

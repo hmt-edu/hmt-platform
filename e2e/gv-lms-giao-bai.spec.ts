@@ -57,7 +57,15 @@ const ahead = (days: number) => {
 test('GV-17: giao bài, thấy trong Bài đã giao, sửa, rồi gỡ bài', async ({ page }) => {
   await loginStaff(page, 'gv.cs5');
   await expect(page).toHaveURL(/\/gv$/);
-  await page.goto(`/gv/lop/${classId}/bai-giao`);
+  // KHO #24 (RS-1205-05): tab BTVN của lớp có sẵn lối vào giao bài, không phải cuộn xuống cuối tab Tổng quan.
+  await page.goto(`/gv/lop/${classId}?tab=btvn`);
+  const btvn = page.getByRole('tabpanel', { name: 'BTVN' });
+  await expect(btvn.getByRole('link', { name: 'Giao bài' })).toHaveAttribute(
+    'href',
+    `/gv/lop/${classId}/bai-giao/moi`,
+  );
+  await btvn.getByRole('link', { name: 'Bài đã giao' }).click();
+  await expect(page).toHaveURL(new RegExp(`/gv/lop/${classId}/bai-giao$`));
   await expect(page.getByRole('heading', { level: 1, name: 'Bài đã giao' })).toBeVisible();
   await expect(page.getByText('Lớp này chưa giao bài nào')).toBeVisible();
   await expectAccessible(page);
