@@ -17,6 +17,14 @@ Anh chốt 08/12 (QUYET-DINH-ANH 16:43, rà 3.1). Kiểm thử: `812_nap_nguoi_d
 - **Lớp** (`app.import_one_class`): **không nạp lớp đóng** (`HMT_NAP_LOP_DONG`, ghi vào `import_row_result` để nạp Ghi danh biết); `tinh_trang` chỉ nhận giá trị chuẩn (mở: Đang chạy, Đang học, Hoạt động, Sắp khai giảng, Chưa khai giảng; đóng: Đã đóng, Đóng, Kết thúc, Huỷ; khác: `HMT_NAP_TINH_TRANG_SAI`). Lớp riêng nhận `phan_loai` CB/NC (trống: CB kèm cảnh báo, mig 771). Cột mới không bắt buộc `hinh_thuc` (danh mục STUDY_MODE, trống: Offline; sai: `HMT_NAP_HINH_THUC_SAI`). Buổi đầu sinh từ ngày muộn hơn trong (ngày chốt của cơ sở, ngày khai giảng) (R-LOP-13). Giáo viên ghép theo `legacy_staff_code` = `ma_gv`, không thấy thì mã nhân sự `GV`+`ma_gv` hoặc đúng `ma_gv`.
 - **Chưa làm, chờ Chat chốt cách:** tổng buổi + buổi đã học, đánh số buổi nối tiếp (đụng hàm đánh số và các hàm đọc tiến độ lớp).
 
+## Lớp nạp đánh số buổi nối tiếp (Code C, 08/12/2026, migration 817)
+Anh chốt 08/12 (câu 2), Chat chốt cách làm 17:20. Kiểm thử: `817_nap_lop_danh_so_buoi_noi_tiep.test.sql`.
+- Cột mới `app.class.legacy_sessions_done`: số buổi đã học ở hệ thống cũ (lớp tạo mới: 0). Chỉ nạp dữ liệu ghi, màn Lớp không sửa.
+- Tab Lớp thêm hai cột không bắt buộc: `so_buoi_da_hoc` (trống: 0, đánh số từ 1) và `tong_so_buoi` (nếu có thì phải bằng `so_buoi_da_hoc + so_buoi`; sai: `HMT_NAP_SO_SAI`). `so_buoi` vẫn là số buổi còn lại.
+- `total_sessions` của lớp nạp = tổng khoá (đã học + còn lại). `generate_class_sessions` chỉ sinh `total_sessions − legacy_sessions_done − buổi đã có`; `renumber_class_sessions` đánh số buổi chính từ `legacy_sessions_done + 1`.
+- Cổng Giáo viên: `teacher_class_progress` và `teacher_my_classes` cộng `legacy_sessions_done` vào số buổi đã học.
+- Chưa đổi: `preview_class_end_date` (màn tạo lớp, không dùng cho lớp nạp vì lớp nạp đã duyệt, không sửa tổng số buổi được).
+
 ## Hàm
 | Hàm | Việc | Quyền |
 |---|---|---|
