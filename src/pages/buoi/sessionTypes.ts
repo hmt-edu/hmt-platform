@@ -154,7 +154,12 @@ export type AbsentRow = {
 };
 export type AbsentPage = { total: number; rows: AbsentRow[] };
 
-export type CancelPreview = { added_session_no: number | null; added_date: string | null };
+export type CancelPreview = {
+  added_session_no: number | null;
+  added_date: string | null;
+  /** R-LOP-08 (08/12/2026): người dạy của buổi sẽ thêm đã có buổi chồng giờ (buổi vẫn thêm, chưa có người đó). */
+  staff_clash?: string[];
+};
 export type MoveOptions = {
   current_room_id: string | null;
   rooms: { id: string; code: string; name: string }[];

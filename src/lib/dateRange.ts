@@ -1,4 +1,4 @@
-// Mốc nhanh của khoảng ngày (Hôm nay, Tuần này, Tuần trước, Tháng này, Tháng trước) và khoảng tự chọn. Tuần bắt đầu từ thứ Hai.
+// Mốc nhanh của khoảng ngày (Hôm nay, Tuần này, Tuần trước, Tuần sau, Tháng này, Tháng trước, Tháng sau) và khoảng tự chọn. Tuần bắt đầu từ thứ Hai.
 import { startOfVnDate, vnDayBounds } from './vnDay';
 
 // Khoảng tự chọn nằm ngay trong chuỗi mốc ("range:2026-11-01:2026-11-15") nên mọi bộ lọc và bộ lọc đã lưu dùng chung một đường (L1).
@@ -49,6 +49,16 @@ export function datePresetRange(preset: string, today: Date): { from: Date; to: 
       const sunday = new Date(monday.getFullYear(), monday.getMonth(), monday.getDate() + WEEK - 1);
       return { from: monday, to: new Date(endOf(sunday)) };
     }
+    case 'next-week': {
+      // Lịch dạy GV (anh Trường 08/12): tuần sau, từ thứ Hai tới Chủ Nhật.
+      const monday = new Date(
+        day.getFullYear(),
+        day.getMonth(),
+        day.getDate() - ((day.getDay() + WEEK - 1) % WEEK) + WEEK,
+      );
+      const sunday = new Date(monday.getFullYear(), monday.getMonth(), monday.getDate() + WEEK - 1);
+      return { from: monday, to: new Date(endOf(sunday)) };
+    }
     case 'month':
       return {
         from: new Date(day.getFullYear(), day.getMonth(), 1),
@@ -58,6 +68,11 @@ export function datePresetRange(preset: string, today: Date): { from: Date; to: 
       return {
         from: new Date(day.getFullYear(), day.getMonth() - 1, 1),
         to: new Date(endOf(new Date(day.getFullYear(), day.getMonth(), 0))),
+      };
+    case 'next-month':
+      return {
+        from: new Date(day.getFullYear(), day.getMonth() + 1, 1),
+        to: new Date(endOf(new Date(day.getFullYear(), day.getMonth() + 2, 0))),
       };
     default: {
       const custom = customRangeDays(preset);

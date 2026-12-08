@@ -129,24 +129,24 @@ test('GV-07K: nhập điểm 3 nhóm, tổng tự cộng, chặn vượt tối �
 
   const save = page.getByRole('button', { name: 'Lưu', exact: true });
   await expect(save).toBeDisabled();
-  await page.getByLabel('Ghi nhớ của Em giả E2E An').fill('3');
+  await page.getByLabel('Nhớ của Em giả E2E An').fill('3');
   await page.getByLabel('Hiểu của Em giả E2E An').fill('4');
   await page.getByLabel('Vận dụng của Em giả E2E An').fill('2,5');
   await expect(page.getByText('Tổng 9,5/10')).toBeVisible();
   // Điện thoại chấm từng em một (canvas GV-07K): sang em kế bằng «Lưu và em tiếp theo» rồi nhập điểm Bình.
   if (isPhone(page)) {
     await expect(page.getByText(/^Em 1\/3 · /)).toBeVisible();
-    await expect(page.getByLabel('Ghi nhớ của Em giả E2E Bình')).toHaveCount(0);
+    await expect(page.getByLabel('Nhớ của Em giả E2E Bình')).toHaveCount(0);
     await page.getByRole('button', { name: 'Lưu và em tiếp theo' }).click();
     await expect(page.getByText('Đã lưu điểm kiểm tra').first()).toBeVisible();
     await expect(page.getByText(/^Em 2\/3 · /)).toBeVisible();
   }
   // Một nhóm vượt tối đa: chặn, nêu lý do, không lưu.
-  await page.getByLabel('Ghi nhớ của Em giả E2E Bình').fill('4');
+  await page.getByLabel('Nhớ của Em giả E2E Bình').fill('4');
   await page.getByLabel('Hiểu của Em giả E2E Bình').fill('4');
   await page.getByLabel('Vận dụng của Em giả E2E Bình').fill('2');
   await expect(page.getByText('Vượt điểm tối đa của nhóm (3).')).toBeVisible();
-  await page.getByLabel('Ghi nhớ của Em giả E2E Bình').fill('3');
+  await page.getByLabel('Nhớ của Em giả E2E Bình').fill('3');
   await page.getByLabel('Nhận xét chung', { exact: true }).first().fill('Làm bài tốt');
   await save.click();
   await expect(page.getByText('Đã lưu điểm kiểm tra').first()).toBeVisible();
@@ -160,7 +160,7 @@ test('GV-07K: nhập điểm 3 nhóm, tổng tự cộng, chặn vượt tối �
   await expect(page.getByText('Đã chấm 2/2 em có mặt.', { exact: false })).toBeVisible();
   // Em vắng: không có ô điểm.
   await expect(page.getByText('Vắng: không nhập điểm, không tự tính 0.')).toBeVisible();
-  await expect(page.getByLabel('Ghi nhớ của Em giả E2E Chi')).toHaveCount(0);
+  await expect(page.getByLabel('Nhớ của Em giả E2E Chi')).toHaveCount(0);
 });
 
 test('GV2-01: thẻ Điểm kiểm tra hiện tiến độ thật, nút Chấm điểm kiểm tra mở màn chấm', async ({

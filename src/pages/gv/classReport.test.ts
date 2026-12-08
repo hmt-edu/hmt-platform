@@ -94,12 +94,12 @@ describe('Báo cáo lớp (GV2-02, R-GV-22)', () => {
     expect(r.classComment).toBe('Cả lớp làm tốt');
   });
 
-  it('TB cả lớp theo thứ tự Thái độ, Tiếp thu, Vận dụng; một chữ số thập phân, dấu phẩy', () => {
+  it('TB cả lớp theo thứ tự Thái độ, Kiến thức, Kỹ năng; một chữ số thập phân, dấu phẩy', () => {
     const r = buildClassReport(data());
     expect(r.classGroups).toEqual([
       { label: 'Thái độ', value: '3,9' },
-      { label: 'Tiếp thu kiến thức', value: '—' },
-      { label: 'Năng lực vận dụng', value: '4,1' },
+      { label: 'Kiến thức', value: '—' },
+      { label: 'Kỹ năng', value: '4,1' },
     ]);
   });
 
@@ -114,8 +114,8 @@ describe('Báo cáo lớp (GV2-02, R-GV-22)', () => {
     });
     expect(a.groups).toEqual([
       { label: 'Thái độ', value: '4,3' },
-      { label: 'Tiếp thu', value: '—' },
-      { label: 'Vận dụng', value: '3,7' },
+      { label: 'Kiến thức', value: '—' },
+      { label: 'Kỹ năng', value: '3,7' },
     ]);
     expect(a.message).toBe('Con tập trung tốt.');
   });

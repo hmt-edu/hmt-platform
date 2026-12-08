@@ -117,6 +117,27 @@ export function monthWeeks(monthKey: string): string[][] {
   return weeks;
 }
 
+/** Mọi ngày từ `from` tới `to` (yyyy-mm-dd, tính cả hai đầu). */
+export function rangeDays(from: string, to: string): string[] {
+  const out: string[] = [];
+  for (let d = from; d <= to; d = addDays(d, 1)) out.push(d);
+  return out;
+}
+
+/** Các tuần đủ bảy ngày (từ Thứ Hai) phủ kín khoảng ngày: lưới Tuần và lưới Tháng của Lịch dạy theo ô «Ngày học». */
+export function rangeWeeks(from: string, to: string): string[][] {
+  const weeks: string[][] = [];
+  for (let monday = mondayOf(from); monday <= to; monday = addDays(monday, DAYS_IN_WEEK))
+    weeks.push(weekDays(monday));
+  return weeks;
+}
+
+/** «07/12 – 13/12/2026» (năm của ngày cuối). */
+export function rangeLabel(from: string, to: string): string {
+  const fmt = (k: string) => `${k.slice(8, 10)}/${k.slice(5, 7)}`; // allow-number: cắt chuỗi yyyy-mm-dd
+  return `${fmt(from)} – ${fmt(to)}/${to.slice(0, 4)}`; // allow-number: cắt chuỗi yyyy-mm-dd
+}
+
 /** Ngày có thuộc tháng đang xem không (để làm mờ ngày thừa của tuần đầu, cuối). */
 export function inMonth(dateKey: string, monthKey: string): boolean {
   return dateKey.slice(0, 7) === monthKey.slice(0, 7); // allow-number: so yyyy-mm
@@ -135,6 +156,71 @@ export function cardTitle(s: MySession): string {
 /** Tên trên ô lưới tuần (khung GV2-03_lich_tuan: «Toán K09 NC · Buổi 20»): mã lớp xuống dòng riêng nên không nằm trong tên. */
 export function blockTitle(s: MySession): string {
   return cardTitle({ ...s, class_code: '' });
+}
+
+/** Ô «Ngày học» của Lịch dạy trên điện thoại (anh Trường 08/12 15:35, thay ‹ › và «Hôm nay»): điện thoại xem theo tuần nên chỉ có mốc tuần. */
+export const PHONE_WEEK_PRESETS = [
+  { key: 'week', label: 'Tuần này', weeks: 0 },
+  { key: 'next-week', label: 'Tuần sau', weeks: 1 },
+  { key: 'last-week', label: 'Tuần trước', weeks: -1 },
+] as const;
+
+/** Mốc của tuần bắt đầu `monday`; null nếu tuần đó không thuộc ba mốc. */
+export function phoneWeekPreset(monday: string, todayKey: string): string | null {
+  const current = mondayOf(todayKey);
+  return (
+    PHONE_WEEK_PRESETS.find((p) => addDays(current, p.weeks * DAYS_IN_WEEK) === monday)?.key ?? null
+  );
+}
+
+/** Thứ Hai của tuần theo mốc; mốc lạ thì tuần này. */
+export function phoneWeekMonday(preset: string, todayKey: string): string {
+  const weeks = PHONE_WEEK_PRESETS.find((p) => p.key === preset)?.weeks ?? 0;
+  return addDays(mondayOf(todayKey), weeks * DAYS_IN_WEEK);
+}
+
+/**
+ * Mã lớp rút gọn trên ô lịch (anh Trường 08/12): bỏ cơ sở và năm học ở đầu mã (spec 02: `CS-Năm-Môn-…`),
+ * ví dụ `CS5-2627-TOAN-K08-CB-A-001` → `TOAN-K08-CB-A-001`. Mã không theo chuẩn thì giữ nguyên.
+ */
+export function shortClassCode(code: string): string {
+  return code.replace(/^[^-]+-\d{4}-/, '');
+}
+
+/**
+ * Bốn dòng của ô buổi trên Lịch dạy (anh Trường 08/12): mã lớp rút gọn · «16:00–17:30 · B28» · cơ sở · phòng hoặc hình thức học
+ * (Online) · trạng thái buổi. Tên trạng thái lấy từ danh mục máy chủ (`status_name`, migration 807).
+ */
+export function cardLines(s: MySession): [string, string, string, string] {
+  const time = `${hhmm(s.start_time)}–${hhmm(s.end_time)}`;
+  const no = s.session_no ? `B${String(s.session_no)}` : (s.session_type_name ?? typeLabel(s));
+  const place = s.room_name?.trim() || s.delivery_mode_name?.trim() || null;
+  return [
+    shortClassCode(s.class_code),
+    [time, no].filter(Boolean).join(' · '),
+    [s.branch_name?.trim() || null, place].filter(Boolean).join(' · '),
+    statusText(s),
+  ];
+}
+
+/**
+ * Tên trạng thái trên ô, thẻ: chỉ phần trạng thái, bỏ sub-stage («Huỷ · Được tạo lại» → «Huỷ»; Chat chốt 08/12 16:08,
+ * sub-stage hiện ở màn Buổi dạy). Tên lấy từ danh mục máy chủ (`status_name`, migration 807).
+ */
+export function statusText(s: Pick<MySession, 'status_code' | 'status_name'>): string {
+  const name = s.status_name ?? statusTag(s.status_code)?.text ?? '';
+  return name.split(' · ')[0] ?? name;
+}
+
+/**
+ * Màu nền ô buổi theo trạng thái (anh Trường 08/12 14:31): Nháp trắng · Chốt lịch vàng nhạt · Hoàn thành cam thương hiệu, chữ nâu đậm
+ * (Chat chốt 14:35; dùng nâu đậm nhất của bộ màu để chữ đủ tương phản trên nền cam) · Huỷ xám, không gạch ngang.
+ */
+export function statusFill(statusCode: string): string {
+  if (statusCode === 'DA_CHOT') return 'bg-warning-subtle text-fg';
+  if (statusCode === 'DONE') return 'bg-brand-500 text-neutral-900';
+  if (statusCode.startsWith('HUY')) return 'bg-neutral-200 text-fg';
+  return 'bg-surface text-fg';
 }
 
 export type CardEdge = 'danger' | 'info' | 'warning' | 'success' | 'neutral' | 'nhap';
@@ -194,8 +280,9 @@ export function debtText(result: { total: number; rows: Pick<MySession, 'labels'
 }
 
 const MINUTES_PER_HOUR = 60; // allow-number: đổi đơn vị giờ sang phút
-export const GRID_FIRST_HOUR = 9; // allow-number: khoảng không có buổi nào thì lưới theo khung GV2-03_lich_tuan, từ 09:00
-export const GRID_LAST_HOUR = 22; // allow-number: khoảng không có buổi nào thì lưới tới 22:00
+/** Dự phòng khi máy chủ chưa trả khung giờ lưới (tham số teacher_schedule_grid_first_hour / _last_hour, migration 809). */
+export const GRID_FIRST_HOUR = 7; // allow-number: dự phòng hiển thị, giá trị thật là tham số Cài đặt
+export const GRID_LAST_HOUR = 22; // allow-number: dự phòng hiển thị, giá trị thật là tham số Cài đặt
 
 export function minutesOf(time: string): number {
   const [h, m] = time.split(':').map(Number);
@@ -203,17 +290,25 @@ export function minutesOf(time: string): number {
 }
 
 /**
- * Khoảng giờ của lưới (B7): chỉ từ giờ buổi sớm nhất tới giờ buổi muộn nhất đang xem, làm tròn ra giờ chẵn, để không còn mảng lưới trống dài.
- * Không có buổi nào thì giữ khoảng mặc định của khung.
+ * Khoảng giờ của lưới (quyết định anh Trường 08/12): đủ khung theo tham số Cài đặt (mặc định 07:00–22:00), lưới có thanh cuộn.
+ * Buổi sớm hơn giờ đầu hoặc muộn hơn giờ cuối thì lưới mở rộng cho đủ, làm tròn ra giờ chẵn.
  */
-export function gridHours(rows: Pick<MySession, 'start_time' | 'end_time'>[]): {
-  first: number;
-  last: number;
-} {
-  if (rows.length === 0) return { first: GRID_FIRST_HOUR, last: GRID_LAST_HOUR };
+export function gridHours(
+  rows: Pick<MySession, 'start_time' | 'end_time'>[],
+  frame: { first?: number | undefined; last?: number | undefined } = {},
+): { first: number; last: number } {
+  const first = frame.first ?? GRID_FIRST_HOUR;
+  const last = frame.last ?? GRID_LAST_HOUR;
+  if (rows.length === 0) return { first, last };
   return {
-    first: Math.floor(Math.min(...rows.map((s) => minutesOf(s.start_time))) / MINUTES_PER_HOUR),
-    last: Math.ceil(Math.max(...rows.map((s) => minutesOf(s.end_time))) / MINUTES_PER_HOUR),
+    first: Math.min(
+      first,
+      Math.floor(Math.min(...rows.map((s) => minutesOf(s.start_time))) / MINUTES_PER_HOUR),
+    ),
+    last: Math.max(
+      last,
+      Math.ceil(Math.max(...rows.map((s) => minutesOf(s.end_time))) / MINUTES_PER_HOUR),
+    ),
   };
 }
 
@@ -231,47 +326,39 @@ export function nowMark(now: Date, first: number, last: number) {
   return offset < 0 || offset > (last - first) * MINUTES_PER_HOUR ? null : { label, offset };
 }
 
-export type Placed = { session: MySession; lane: number; lanes: number };
+/** Một cụm buổi đặt chung một chỗ trên lưới: một buổi, hoặc nhiều buổi chồng nhau xếp dọc. */
+export type Cluster = {
+  sessions: MySession[];
+  /** Phút bắt đầu, kết thúc của cả cụm (tính cả chiều cao tối thiểu của ô). */
+  start: number;
+  end: number;
+  /** Có ít nhất hai buổi trùng giờ THẬT (không tính phần ô kéo dài cho đủ chữ): hiện dấu đỏ «Trùng giờ». */
+  overlap: boolean;
+};
 
 /**
- * Xếp làn cho các buổi trùng giờ trong một ngày (`list` đã xếp theo giờ bắt đầu): mỗi cụm chồng nhau chia đều bề rộng cột.
+ * Gom các buổi của một ngày (`list` đã xếp theo giờ bắt đầu) thành cụm. Giáo viên không được có hai buổi chồng giờ (anh Trường 08/12);
+ * dữ liệu cũ còn trùng thì các buổi trong cụm xếp dọc, cùng bề rộng cột, có dấu «Trùng giờ».
  * `minMinutes` là chiều cao tối thiểu của một ô quy ra phút, để ô của buổi rất ngắn không đè lên ô sau.
  */
-export function placeInLanes(list: MySession[], minMinutes = 0): Placed[] {
-  const out: Placed[] = [];
-  let cluster: { session: MySession; lane: number }[] = [];
-  let laneEnds: number[] = [];
-  let clusterEnd = 0;
-  const flush = () => {
-    for (const c of cluster) out.push({ ...c, lanes: laneEnds.length });
-    cluster = [];
-    laneEnds = [];
-  };
+export function overlapClusters(list: MySession[], minMinutes = 0): Cluster[] {
+  const out: Cluster[] = [];
+  let current: Cluster | null = null;
+  let realEnd = 0;
   for (const session of list) {
     const start = minutesOf(session.start_time);
-    const end = Math.max(minutesOf(session.end_time), start + minMinutes);
-    if (cluster.length > 0 && start >= clusterEnd) flush();
-    const free = laneEnds.findIndex((e) => e <= start);
-    const lane = free === -1 ? laneEnds.length : free;
-    laneEnds[lane] = end;
-    cluster.push({ session, lane });
-    clusterEnd = cluster.length === 1 ? end : Math.max(clusterEnd, end);
+    const realStop = minutesOf(session.end_time);
+    const end = Math.max(realStop, start + minMinutes);
+    if (current && start < current.end) {
+      if (start < realEnd) current.overlap = true;
+      current.sessions.push(session);
+      current.end = Math.max(current.end, end);
+      realEnd = Math.max(realEnd, realStop);
+      continue;
+    }
+    current = { sessions: [session], start, end, overlap: false };
+    realEnd = realStop;
+    out.push(current);
   }
-  flush();
   return out;
-}
-
-/**
- * Lưới giờ chỉ dùng được khi mỗi cột còn đủ rộng để đọc và bấm: không ngày nào phải chia quá `maxLanes` làn.
- * Quá số đó thì màn hiện cột thẻ theo ngày.
- */
-export function gridFits(
-  days: string[],
-  byDay: Record<string, MySession[]>,
-  maxLanes: number,
-  minMinutes = 0,
-): boolean {
-  return days.every((d) =>
-    placeInLanes(byDay[d] ?? [], minMinutes).every((p) => p.lanes <= maxLanes),
-  );
 }

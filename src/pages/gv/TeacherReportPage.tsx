@@ -296,7 +296,7 @@ export function TeacherReportPage() {
   })();
 
   return (
-    <div className="mx-auto flex max-w-5xl flex-col gap-4">
+    <div className="flex max-w-5xl flex-col gap-4">
       {header}
       <Tabs
         label="Báo cáo"
