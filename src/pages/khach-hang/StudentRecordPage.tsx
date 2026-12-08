@@ -16,6 +16,7 @@ import { useToast } from '../../ui/toastContext';
 import { dateToIso, isoToDate } from '../lead/leadRecord';
 import { formatDate, formatDateTime } from '../../lib/format';
 import { RecordChatter } from '../../features/chatter/RecordChatter';
+import { NewTicketButton } from './NewTicketButton';
 import { RecordSummary } from '../../features/record360/RecordSummary';
 import { engagementTag, type FlagTarget } from '../../features/record360/summaryLogic';
 import { useRecordSummary } from '../../features/record360/useRecordSummary';
@@ -352,6 +353,9 @@ function StudentView({ record }: { record: StudentRecord }) {
             format={FORMAT}
             createdText="Tạo học sinh."
             canWrite={!merged}
+            actions={
+              !merged && record.parent ? <NewTicketButton parent={record.parent} /> : undefined
+            }
             focus={focus}
             upcoming={access.can('APPOINTMENT', 'XEM') ? appointments.upcoming : undefined}
           />
