@@ -219,7 +219,7 @@ test('GV2-01: màn Buổi dạy có thẻ tiến độ, dải Còn thiếu; đi�
   await expect(cards.filter({ hasText: 'Điểm danh' })).toContainText('3/3');
 });
 
-test('GV2-01: Lưu một lần khi điểm danh là việc cuối còn thiếu: nội dung vừa sửa không bị mất vì buổi Done', async ({
+test('GV2-01: Lưu một lần khi điểm danh là việc cuối còn thiếu: nội dung vừa sửa không bị mất vì buổi Hoàn thành', async ({
   page,
 }) => {
   // Hai em vắng, em Chi chưa điểm danh, nội dung đã có: ghi Vắng cho Chi là đủ việc, buổi Done ngay.
@@ -266,10 +266,10 @@ test('GV2-01: Lưu một lần khi điểm danh là việc cuối còn thiếu: 
   await expect(page.getByText('Đã lưu điểm danh').first()).toBeVisible();
   await page.reload();
   await expect(page.getByLabel('BTVN giao mới')).toHaveValue('Bài tập viết cùng lúc điểm danh');
-  await expect(page.getByText('Buổi đã Done.', { exact: true })).toBeVisible();
+  await expect(page.getByText('Buổi đã Hoàn thành.', { exact: true })).toBeVisible();
 });
 
-test('E-30-30: lưu nội dung làm buổi Done thì phần chấm khoá ngay, không cần tải lại trang', async ({
+test('E-30-30: lưu nội dung làm buổi Hoàn thành thì phần chấm khoá ngay, không cần tải lại trang', async ({
   page,
 }) => {
   // Buổi Đã chốt: hai em có mặt (hai cột điểm danh khớp), một em vắng, đã mở nhận xét, chưa có nội dung. Chỉ còn nội dung.
@@ -307,7 +307,7 @@ test('E-30-30: lưu nội dung làm buổi Done thì phần chấm khoá ngay, k
   await page.getByLabel('Dòng nội dung 1').fill('Dữ liệu giả: ôn phân số');
   await page.getByRole('button', { name: 'Lưu', exact: true }).click();
   // KHÔNG tải lại trang: máy chủ chuyển Done ngay trong lần lưu, màn phải khoá liền.
-  await expect(page.getByText('Buổi đã Done.', { exact: true })).toBeVisible();
+  await expect(page.getByText('Buổi đã Hoàn thành.', { exact: true })).toBeVisible();
   await expect(grade).toHaveCount(0);
   await expect(page.getByRole('button', { name: 'Chấm theo cột' })).toHaveCount(0);
 });

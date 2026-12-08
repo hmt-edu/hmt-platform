@@ -43,7 +43,7 @@ export function OpsCell({
       />
       {row.locked && (
         <span>
-          <Tag tone="info">Đã Done · khoá</Tag>
+          <Tag tone="info">Hoàn thành · khoá</Tag>
         </span>
       )}
     </div>

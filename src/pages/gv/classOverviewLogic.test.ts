@@ -43,7 +43,7 @@ describe('Lịch sử buổi và «Sắp tới» (C-27-27)', () => {
     timeliness: null,
     homework_text: null,
   });
-  it('lịch sử chỉ gồm buổi đã qua giờ bắt đầu hoặc Done; buổi sắp tới gần nhất trước', () => {
+  it('lịch sử chỉ gồm buổi đã qua giờ bắt đầu hoặc Hoàn thành; buổi sắp tới gần nhất trước', () => {
     const { past, upcoming } = splitSessions(
       [
         row('xa', '2026-12-13'),

@@ -13,14 +13,14 @@ test.beforeAll(async ({}, testInfo) => {
   seed = await seedAttendance(testInfo.project.name);
 });
 
-test('BUOI-02: CSKH có Done tay, không có Nhập thay; chưa đủ thì liệt kê còn thiếu', async ({
+test('BUOI-02: CSKH có Hoàn thành tay, không có Nhập thay; chưa đủ thì liệt kê còn thiếu', async ({
   page,
 }) => {
   await enterAs(page, 'cskh.cs5');
   await page.goto(`/crm/buoi-hoc/${seed.chot}`);
   await expect(page.getByRole('button', { name: 'Nhập thay' })).toHaveCount(0);
-  await page.getByRole('button', { name: 'Done tay' }).click();
-  await expect(page.getByText('Chưa Done được. Còn thiếu:')).toBeVisible();
+  await page.getByRole('button', { name: 'Hoàn thành tay' }).click();
+  await expect(page.getByText('Chưa chuyển Hoàn thành được. Còn thiếu:')).toBeVisible();
 });
 
 test('BUOI-02: Trưởng cơ sở nhập thay điểm danh kèm lý do; bản ghi hiện lượt nhập thay', async ({
@@ -43,11 +43,11 @@ test('BUOI-02: Trưởng cơ sở nhập thay điểm danh kèm lý do; bản gh
   await expect(page.getByText(/Lý do: Giáo viên giả bị ốm/)).toBeVisible();
 });
 
-test('BUOI-01: Trưởng cơ sở chọn dòng thì có Done hàng loạt', async ({ page }) => {
+test('BUOI-01: Trưởng cơ sở chọn dòng thì có Hoàn thành hàng loạt', async ({ page }) => {
   await enterAs(page, 'truongcs.cs5');
   await page.goto('/crm/buoi-hoc');
   await page.getByRole('row').nth(1).getByRole('checkbox').check();
-  await expect(page.getByRole('button', { name: 'Done hàng loạt' })).toBeEnabled();
+  await expect(page.getByRole('button', { name: 'Hoàn thành hàng loạt' })).toBeEnabled();
 });
 
 test('BUOI-01: CSKH không có ô chọn dòng', async ({ page }) => {

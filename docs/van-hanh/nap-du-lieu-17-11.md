@@ -64,7 +64,7 @@ Mỗi dòng ghi danh sinh **một** dòng "Số dư đầu kỳ" bằng gio_con_
 
 ### Tab 07_BUOIHOC và 08_DIEMDANH
 
-Giữ nguyên cột như file mẫu. Các cột số (`so_x`, `so_P`, `so_KP`, `so_N`, `so_M`) phải từ 0 trở lên: số âm báo lỗi hệ thống mã 23514, hãy sửa lại thành số không âm (Q-253). Tab 07 để trống `tinh_trang` vẫn nạp được; tab 08 ký hiệu lạ vẫn nạp được, vì hai tab này chỉ để đối soát. Buổi nghỉ lễ ghi tình trạng "Huỷ không tính phí": hệ thống ghi nhận là buổi huỷ, không điểm danh, giờ trừ 0, không tạo buổi bù. Cột `tinh_gio` của tab 08 ghi "Có" hoặc "Không" (x, P, KP, M tính giờ; N không tính).
+Giữ nguyên cột như file mẫu. Các cột số (`so_x`, `so_P`, `so_KP`, `so_N`, `so_M`) phải từ 0 trở lên: số âm báo lỗi hệ thống mã 23514, hãy sửa lại thành số không âm (Q-253). Tab 07 để trống `tinh_trang` vẫn nạp được; tab 08 ký hiệu lạ vẫn nạp được, vì hai tab này chỉ để đối soát. Buổi nghỉ lễ ghi tình trạng "Huỷ · Được tạo lại (không tính phí)": hệ thống ghi nhận là buổi huỷ, không điểm danh, giờ trừ 0, không tạo buổi bù. Cột `tinh_gio` của tab 08 ghi "Có" hoặc "Không" (x, P, KP, M tính giờ; N không tính).
 
 ## 4. Đọc báo cáo sau khi bấm Xem trước hoặc Nạp
 
@@ -91,13 +91,13 @@ Báo cáo cho biết: số dòng hợp lệ, số dòng trùng (đã nạp trư�
 
 Ngày này là tham số **Ngày chốt số dư đầu kỳ** (`opening_balance_date`) trong Cài đặt. Chỉ Admin sửa, mọi lần sửa đều ghi nhật ký. Không sửa giữa lúc đang nạp.
 
-## 7. Chế độ Done buổi học giai đoạn đầu
+## 7. Chế độ Hoàn thành buổi học giai đoạn đầu
 
-Giai đoạn đầu, khi giáo viên chưa chấm nhận xét trên cổng giáo viên, tham số **Done buổi cần nhận xét hoặc điểm** (`session_done_requires_review`) ở trạng thái **Tắt** trên staging và bản chạy thật. Khi Tắt, buổi vẫn Done khi giáo viên đã điểm danh xong, giờ vẫn trừ. (Từ khi PR Nội dung buổi vào main, buổi thường cần thêm ít nhất một dòng nội dung buổi, cả khi Bật lẫn Tắt; buổi Kiểm tra không đòi dòng nội dung. Q-231, Q-252.)
+Giai đoạn đầu, khi giáo viên chưa chấm nhận xét trên cổng giáo viên, tham số **Hoàn thành buổi cần nhận xét hoặc điểm** (`session_done_requires_review`) ở trạng thái **Tắt** trên staging và bản chạy thật. Khi Tắt, buổi vẫn Hoàn thành khi giáo viên đã điểm danh xong, giờ vẫn trừ. (Từ khi PR Nội dung buổi vào main, buổi thường cần thêm ít nhất một dòng nội dung buổi, cả khi Bật lẫn Tắt; buổi Kiểm tra không đòi dòng nội dung. Q-231, Q-252.)
 
 - **Đã đặt Tắt bằng migration, không phải bước làm tay (Q-198):** migration `20261111000110_bat_van_hanh_lop_cs5.sql` (số 110) chạy lệnh `update app.setting_def set value = 'false' where key = 'session_done_requires_review'`. Đây là giá trị chung của mọi cơ sở, không ghi đè theo cơ sở, và có hiệu lực trên mỗi môi trường ngay khi migration được áp (staging khi gộp vào `main`; bản chạy thật khi anh chạy workflow bản chạy thật). Anh không cần vào đâu để đặt.
 - **Kiểm:** chạy khối (d) trong `docs/van-hanh/sql-kiem-hmt-prod-chi-doc.sql` (chỉ đọc) rồi xem dòng `session_done_requires_review`: phải là `false` và cột `lech` là «khớp». Bảng cờ và tham số cần có cho CS5: `docs/van-hanh/cau-hinh-cs5.md`.
-- **Bật lại** khi tính năng chấm nhận xét của giáo viên sẵn sàng (sau 17/11): cần **migration mới** đặt lại thành `true`. Màn Cài đặt (QT-09, «Tham số nghiệp vụ») chưa có (hiện chỉ là mục giữ chỗ trong menu, làm sau 17/11), nên chưa thể bật hay tắt bằng giao diện. Từ lúc Bật, buổi thường chỉ Done khi không còn ô nhận xét "Chưa đánh giá", buổi Kiểm tra khi mọi em có mặt đã được chấm. Buổi đã Done trước đó không bị ảnh hưởng. Khi Bật còn thêm điều kiện chấm BTVN buổi trước, nếu buổi trước có giao BTVN (Q-272).
+- **Bật lại** khi tính năng chấm nhận xét của giáo viên sẵn sàng (sau 17/11): cần **migration mới** đặt lại thành `true`. Màn Cài đặt (QT-09, «Tham số nghiệp vụ») chưa có (hiện chỉ là mục giữ chỗ trong menu, làm sau 17/11), nên chưa thể bật hay tắt bằng giao diện. Từ lúc Bật, buổi thường chỉ Hoàn thành khi không còn ô nhận xét "Chưa đánh giá", buổi Kiểm tra khi mọi em có mặt đã được chấm. Buổi đã Hoàn thành trước đó không bị ảnh hưởng. Khi Bật còn thêm điều kiện chấm BTVN buổi trước, nếu buổi trước có giao BTVN (Q-272).
 
 ## 8. Số dư tiền không nạp ngày 17/11 (Q-227)
 

@@ -90,7 +90,7 @@ test('BUOI-05: giờ kết thúc không sau giờ bắt đầu thì chưa cho x�
   await expect(dialog.getByRole('button', { name: 'Xác nhận' })).toBeDisabled();
 });
 
-test('BUOI-01 lọc «Chưa hoàn tất» (đường cũ chuyển về): có buổi Đã chốt đã kết thúc kèm hạn; nút Nhắc GV mờ kèm chữ giải thích', async ({
+test('BUOI-01 lọc «Chưa hoàn tất» (đường cũ chuyển về): có buổi Chốt lịch đã kết thúc kèm hạn; nút Nhắc GV mờ kèm chữ giải thích', async ({
   page,
 }) => {
   await enterAs(page, 'cskh.cs5');

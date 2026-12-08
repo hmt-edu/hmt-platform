@@ -50,7 +50,7 @@ pgTAP, Playwright, `check:all`, `db:reset`, `npm ci`, `supabase start`, `supabas
 
 Do Chat chốt, chỉ là cách hiển thị, chưa ghi vào `docs/spec/04`; đổi khi anh Trường chốt luật.
 
-- BUOI-11 (vắng, chưa đến): ô giáo viên là ô quyết định. Giáo viên đã chọn Có mặt thì không hiện vắng dù vận hành ghi gì; ô vận hành chỉ dùng khi ô giáo viên trống. Chưa đến = buổi Đã chốt hôm nay đã bắt đầu mà cả hai ô trống.
+- BUOI-11 (vắng, chưa đến): ô giáo viên là ô quyết định. Giáo viên đã chọn Có mặt thì không hiện vắng dù vận hành ghi gì; ô vận hành chỉ dùng khi ô giáo viên trống. Chưa đến = buổi Chốt lịch hôm nay đã bắt đầu mà cả hai ô trống.
 - GV-05: giáo viên chỉ thấy tên lý do liên hệ do vận hành ghi ("Ghi chú vận hành (chỉ xem)"), không thấy ghi chú tự do, số điện thoại, phụ huynh.
 - Nhãn lớp ở các màn buổi học và lớp: "môn + mã lớp".
 - BUOI-12: nút "Nhắc GV" tạm mờ vì cổng giáo viên chưa có hộp thông báo (làm sau 17/11); hàm ghi thông báo vẫn có ở cơ sở dữ liệu.

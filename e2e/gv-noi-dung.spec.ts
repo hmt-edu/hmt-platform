@@ -162,7 +162,7 @@ test('GV-06: buổi Kiểm tra lưu được khi không có dòng nội dung (Q-
   await expect(page.getByLabel('Bài tập về nhà giao mới')).toHaveValue('Làm lại bài 3');
 });
 
-test('GV-06: buổi đã Done chỉ xem', async ({ page }) => {
+test('GV-06: buổi đã Hoàn thành chỉ xem', async ({ page }) => {
   await withDb((db) =>
     db.query("update app.class_session set status_code = 'DONE' where id = $1", [sessionId]),
   );

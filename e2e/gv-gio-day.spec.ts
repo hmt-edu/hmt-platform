@@ -26,7 +26,7 @@ test.beforeAll(async ({}, testInfo) => {
   }
 });
 
-test('GV2-07: Báo cáo năm tab; buổi Done trễ 2,5 giờ hiện ở Đúng hạn; đổi tháng; mở từ menu «Báo cáo»', async ({
+test('GV2-07: Báo cáo năm tab; buổi Hoàn thành trễ 2,5 giờ hiện ở Đúng hạn; đổi tháng; mở từ menu «Báo cáo»', async ({
   page,
 }) => {
   await loginStaff(page, 'gv.cs5');
@@ -43,8 +43,10 @@ test('GV2-07: Báo cáo năm tab; buổi Done trễ 2,5 giờ hiện ở Đúng 
     await expect(tabs.getByRole('tab', { name, exact: true })).toBeVisible();
   // Giờ dạy: giờ tính lương chỉ từ buổi Done, bảng theo lớp.
   const hours = page.getByRole('region', { name: 'Tóm tắt giờ dạy' });
-  await expect(hours.getByText('Giờ dạy tính lương (Done)', { exact: true })).toBeVisible();
-  await expect(page.getByRole('region', { name: 'Giờ dạy theo lớp (buổi Done)' })).toBeVisible();
+  await expect(hours.getByText('Giờ dạy tính lương (Hoàn thành)', { exact: true })).toBeVisible();
+  await expect(
+    page.getByRole('region', { name: 'Giờ dạy theo lớp (buổi Hoàn thành)' }),
+  ).toBeVisible();
   await expect(page.getByText(/thù lao và tiền không hiển thị cho giáo viên/)).toBeVisible();
   await expectAccessible(page);
   // Đúng hạn: buổi trễ 2,5 giờ nằm ở bảng buổi trễ, có link mở buổi.

@@ -105,9 +105,9 @@ export function SessionOpsPage() {
       </div>
 
       {!sheet.listed && (
-        <StateView kind="empty" title="Buổi chưa chốt danh sách">
-          Buổi đang ở Nháp nên chưa có dòng điểm danh. Dòng điểm danh sinh khi buổi chuyển sang Đã
-          chốt. Hệ thống tự chốt trước giờ bắt đầu; bấm Chốt danh sách ở bản ghi buổi để chốt ngay.
+        <StateView kind="empty" title="Buổi chưa chốt lịch">
+          Buổi đang ở Nháp nên chưa có dòng điểm danh. Dòng điểm danh sinh khi buổi chuyển sang Chốt
+          lịch. Hệ thống tự chốt trước giờ bắt đầu; bấm Chốt danh sách ở bản ghi buổi để chốt ngay.
         </StateView>
       )}
       {done && (

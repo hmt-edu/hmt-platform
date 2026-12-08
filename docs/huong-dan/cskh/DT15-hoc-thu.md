@@ -18,7 +18,7 @@ nguoi_viet: Code D
 
 ## Trước khi bắt đầu, kiểm
 - [ ] **Phân hệ «Học thử vào buổi» đang bật** cho cơ sở. Mặc định phân hệ này **tắt**; chưa bật thì không có nút «Thêm học thử». Nhờ Quản trị bật.
-- [ ] Buổi đang ở trạng thái **«Đã chốt»** (chốt danh sách rồi, chưa hoàn thành).
+- [ ] Buổi đang ở trạng thái **«Chốt lịch»** (chốt danh sách rồi, chưa hoàn thành).
 - [ ] Cơ hội của học sinh **từ giai đoạn L5 trở lên** và **cùng cơ sở** với buổi.
 - [ ] Cơ hội chưa dùng hết số buổi học thử cho phép (mặc định 2 buổi mỗi cơ hội).
 
@@ -28,7 +28,7 @@ nguoi_viet: Code D
 - Vượt sĩ số tối đa, hoặc cơ hội khác khối với lớp: chỉ **cảnh báo**, vẫn thêm được.
 
 ## Các bước
-1. Vào **Đào tạo → Buổi học**, mở buổi «Đã chốt» cần thêm học sinh.
+1. Vào **Đào tạo → Buổi học**, mở buổi «Chốt lịch» cần thêm học sinh.
    *Bạn thấy:* bản ghi buổi; nếu đủ điều kiện ở trên thì có nút **«Thêm học thử»**.
    [CHƯA CHỤP: phân hệ Học thử đang tắt trên staging]
 2. Bấm **«Thêm học thử»**.
@@ -56,14 +56,14 @@ nguoi_viet: Code D
 
 ## Tập trên dữ liệu mẫu
 - **Cần:** tài khoản CSKH giả và phân hệ Học thử đã bật ở cơ sở tập. Nếu chưa bật, bài này chỉ để đọc.
-- **Dùng:** một cơ hội «[MẪU]» ở L5 trở lên và một buổi «Đã chốt» của cơ sở đó.
+- **Dùng:** một cơ hội «[MẪU]» ở L5 trở lên và một buổi «Chốt lịch» của cơ sở đó.
 
 ## Tự kiểm: bạn làm được khi
 - [ ] Bạn nói được vì sao nút «Thêm học thử» không hiện (phân hệ tắt, buổi chưa chốt, thiếu quyền).
 - [ ] Bạn biết học thử không trừ giờ.
 
 ## Hỏi đáp
-- **Vì sao không thấy nút «Thêm học thử»?** Phân hệ tắt, buổi chưa «Đã chốt», hoặc bạn không có quyền sửa buổi.
+- **Vì sao không thấy nút «Thêm học thử»?** Phân hệ tắt, buổi chưa «Chốt lịch», hoặc bạn không có quyền sửa buổi.
 - **Một học sinh học thử mấy buổi?** Tối đa số buổi mỗi cơ hội (mặc định 2).
 - **Học thử có làm lớp đầy chỗ không?** Không tính vào sĩ số và chỗ bán, nhưng có tính vào số học sinh của buổi.
 

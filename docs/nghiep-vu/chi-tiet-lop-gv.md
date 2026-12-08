@@ -8,7 +8,7 @@ Quyền: Lớp · Xem. Hàm của một lớp còn đòi người gọi được
 
 | Hàm `app.*` | Trả về |
 |---|---|
-| `teacher_my_classes(gồm lớp đã kết thúc, số dòng, bỏ qua)` | danh sách lớp của tôi: môn, khối, cơ sở, lịch, số buổi Done/tổng, sĩ số, chuyên cần, vai, trạng thái |
+| `teacher_my_classes(gồm lớp đã kết thúc, số dòng, bỏ qua)` | danh sách lớp của tôi: môn, khối, cơ sở, lịch, số buổi Hoàn thành/tổng, sĩ số, chuyên cần, vai, trạng thái |
 | `teacher_class_student_stats(lớp, từ ngày, đến ngày)` | số cả lớp và từng em đang xếp lớp: chuyên cần, BTVN, Điểm TB nhận xét, xu hướng, lý do cần chú ý |
 | `teacher_class_homework(lớp, số dòng, bỏ qua, từ ngày, đến ngày)` | từng buổi giao bài, mới trước; bài Nộp sau chưa cập nhật đếm riêng |
 | `teacher_class_review_trend(lớp, số buổi, từ ngày, đến ngày)` | đường điểm 3 nhóm của cả lớp, các buổi gần nhất, cũ trước |
@@ -17,7 +17,7 @@ Quyền: Lớp · Xem. Hàm của một lớp còn đòi người gọi được
 
 ## Cách tính
 
-- Phạm vi buổi: buổi Đã chốt hoặc Done của lớp, mọi giáo viên, ngày không sau hôm nay, lọc theo khoảng ngày nếu có.
+- Phạm vi buổi: buổi Chốt lịch hoặc Hoàn thành của lớp, mọi giáo viên, ngày không sau hôm nay, lọc theo khoảng ngày nếu có.
 - Chuyên cần (R-GV-26): (Có mặt + Đi muộn) ÷ số dòng đã điểm danh; vắng có phép và không phép chỉ ở mẫu số; không tính học thử, không tính em đã bị loại khỏi danh sách buổi.
 - BTVN (R-GV-12): tính ở buổi giao; Không áp dụng không tính; Nộp sau chưa cập nhật chưa tính; điểm TB không gộp Không làm thành 0.
 - Điểm nhận xét: ô Đã đánh giá, tiêu chí đang bật, em có mặt (R-GV-04); trung bình theo ô.

@@ -84,7 +84,7 @@ export const SESSION_LABEL_OPTIONS = [
   { value: 'DA_XUAT_BAO_CAO_LOP', label: 'Đã xuất báo cáo lớp' },
   { value: 'CHUA_GUI_PH', label: 'Chưa xuất báo cáo lớp' },
   { value: 'BTVN_TREO', label: 'BTVN treo' },
-  { value: 'CHUA_CHOT_DS', label: 'Chưa chốt danh sách' },
+  { value: 'CHUA_CHOT_DS', label: 'Chưa chốt lịch' },
   { value: 'CHUA_DIEM_DANH', label: 'Chưa điểm danh' },
   { value: 'DAY_THAY', label: 'Dạy thay' },
 ];
@@ -250,8 +250,8 @@ export function absentGroupFilter(field: string, key: string): SessionFilters {
 
 const DONE_MODE_LABEL = {
   TU_DONG: 'Tự động',
-  TAY: 'Done tay',
-  HANG_LOAT: 'Done hàng loạt',
+  TAY: 'Hoàn thành tay',
+  HANG_LOAT: 'Hoàn thành hàng loạt',
 } as const;
 
 /** Câu "cách hoàn tất" của buổi Done (R-GIO-09, R-GIO-12); buổi Done trước khi có cột này thì trả null. */

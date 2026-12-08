@@ -95,10 +95,10 @@ export function CompleteDialog({
               {stamp.text}
             </p>
           ) : (
-            <p className="text-body">Buổi đã Done.</p>
+            <p className="text-body">Buổi đã Hoàn thành.</p>
           )}
           <p className="text-caption text-fg-muted">
-            Hệ thống tự chuyển buổi sang Done. Màn này không đổi tình trạng buổi.
+            Hệ thống tự chuyển buổi sang Hoàn thành. Màn này không đổi tình trạng buổi.
           </p>
         </div>
       ) : (
@@ -119,7 +119,7 @@ export function CompleteDialog({
         <div className="flex flex-col gap-2">
           <p className="text-body font-semibold">Không chặn hoàn tất</p>
           <p className="text-caption text-fg-muted">
-            Chấm xong trước khi buổi Done: buổi Done rồi thì không chấm được nữa.
+            Chấm xong trước khi buổi Hoàn thành: buổi Hoàn thành rồi thì không chấm được nữa.
           </p>
           <ItemList label="Không chặn hoàn tất" testId="gv09-optional" items={optional} />
         </div>

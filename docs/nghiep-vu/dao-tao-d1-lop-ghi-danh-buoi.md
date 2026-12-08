@@ -1,6 +1,6 @@
 # Đào tạo D1: Lớp, Ghi danh, Sổ giờ, Buổi học, Điểm danh (DB)
 
-> **26/11/2026, anh Trường chốt luật điểm danh và Done buổi mới (CHƯA làm trong mã):** R-DD-02 đến R-DD-06, R-GIO-06, R-GIO-07, R-GIO-09 đến R-GIO-12, R-GV-05, R-V2-35 (và làm rõ R-GV-04, R-V2-20: mã đã tính em Đi muộn) trong `docs/spec/04-luat-nghiep-vu.md`. Phần dưới mô tả mã đang chạy. Những chỗ mã sẽ phải đổi: điều kiện Done xét thêm hai cột khớp; chép ô giáo viên sang ô vận hành; dấu Đúng/Trễ hạn tách khỏi lúc Done; Done tay, nhập thay, Done hàng loạt; cờ vắng và báo cáo chỉ đọc cột giáo viên.
+> **26/11/2026, anh Trường chốt luật điểm danh và Hoàn thành buổi mới (CHƯA làm trong mã):** R-DD-02 đến R-DD-06, R-GIO-06, R-GIO-07, R-GIO-09 đến R-GIO-12, R-GV-05, R-V2-35 (và làm rõ R-GV-04, R-V2-20: mã đã tính em Đi muộn) trong `docs/spec/04-luat-nghiep-vu.md`. Phần dưới mô tả mã đang chạy. Những chỗ mã sẽ phải đổi: điều kiện Hoàn thành xét thêm hai cột khớp; chép ô giáo viên sang ô vận hành; dấu Đúng/Trễ hạn tách khỏi lúc Hoàn thành; Hoàn thành tay, nhập thay, Hoàn thành hàng loạt; cờ vắng và báo cáo chỉ đọc cột giáo viên.
 
 Làm bởi Code 2, 10/11/2026. Migration 100 (Lớp), 101 (Ghi danh, Sổ giờ), 102 (Buổi, Điểm danh, Trừ giờ). **Gộp sau #205 và Q-137.**
 Luật: `docs/spec/04` mục 3 (R-GD), 4 (R-LOP), 5 (R-BUOI, R-GIO), 6 (R-DD), 7 (R-GV-08); R-V2-17..21. Chưa có giao diện (D3) và chưa nạp dữ liệu cũ (D1e).
@@ -59,7 +59,7 @@ Mig 775 (Gói 2, 01/12): các màn ĐỌC lớp theo cấp thật. `list_classes
 | `sync_enrollment_hours(đơn)`                     | Như trên (đã gọi trong hàm trên); chạy lại nhiều lần không đổi       | R-TIEN-21, 24, 26     |
 | `move_enrollment_class(ghi danh, lớp, ngày, mã ticket)` | Ticket đề nghị đã duyệt (Aftersale A1)                       | R-GD-10               |
 | `add_opening_hours(ghi danh, giờ, mã đợt)`       | Hàm nạp dữ liệu (D1e)                                                | R-V2-33               |
-| `build_session_roster`, `deduct_session_hours`, `mark_session_done` | Chốt tay/tự chốt; Done                                  | R-GIO-01..06          |
+| `build_session_roster`, `deduct_session_hours`, `mark_session_done` | Chốt tay/tự chốt; Hoàn thành                                  | R-GIO-01..06          |
 | `auto_close_sessions`, `auto_complete_sessions`  | Lịch hệ thống (pg_cron): **chưa đăng ký lịch**, chờ anh duyệt        | R-GIO-05, 06          |
 
 ## Điểm cần anh/Chat biết
@@ -68,7 +68,7 @@ Mig 775 (Gói 2, 01/12): các màn ĐỌC lớp theo cấp thật. `list_classes
 - Danh mục mới: `CLASS_STATUS`, `SESSION_STATUS` (kèm mã kỹ thuật `DA_THAY`: buổi Nháp bị thay khi sinh lại lịch, không xoá cứng); tình trạng ghi danh thêm `DA_XEP_LOP` (R-GD-05).
 - Mã lớp gồm cơ sở, năm, môn, khối, phân loại, trình độ nên các trường đó **không sửa sau khi tạo** (nhầm thì Huỷ rồi tạo lớp mới). Đây là suy ra từ nguyên tắc "mã không đổi", chờ anh xác nhận.
 - Khung chương trình (R-LOP-07) mới lưu mã khung và bài bắt đầu dạng chữ, chưa có bảng khung.
-- Chưa có: bảo lưu, dừng, hoàn phí, chuyển phí (ticket A1); yêu cầu học bù, củng cố, bổ trợ, học thử; điều kiện nhận xét và BTVN khi Done (D2); đăng ký lịch pg_cron.
+- Chưa có: bảo lưu, dừng, hoàn phí, chuyển phí (ticket A1); yêu cầu học bù, củng cố, bổ trợ, học thử; điều kiện nhận xét và BTVN khi Hoàn thành (D2); đăng ký lịch pg_cron.
 
 ## D2: nhận xét buổi, buổi Kiểm tra (migration 103, xếp chồng sau #209)
 
@@ -80,22 +80,22 @@ Luật: R-V2-18 (Q-176), R-V2-19, R-V2-20, R-V2-38, R-V2-39; R-GV-01, R-GV-04 đ
 | `set_review_criteria(buổi, [{criterion_id, enabled}])` | như trên | Công tắc tiêu chí: tắt = cả lớp Không áp dụng |
 | `set_review_scores(buổi, [{student_id, criterion_id, state, score}])` | như trên | Chấm em có mặt: Đã đánh giá 1 đến 5, Chưa đủ căn cứ |
 | `set_review_all_class(buổi, tiêu chí, mức)` | như trên | Nút "Cả lớp"; mức mặc định `review_all_class_level` |
-| `set_student_review_note(buổi, em, nhận xét, định hướng)` | như trên | Không bắt buộc; giáo viên sửa tới khi Done |
-| `set_review_exported(buổi, em, đã xuất)` | Điểm danh · Xem | Cờ Đã xuất (R-V2-38), đặt được cả sau Done |
+| `set_student_review_note(buổi, em, nhận xét, định hướng)` | như trên | Không bắt buộc; giáo viên sửa tới khi Hoàn thành |
+| `set_review_exported(buổi, em, đã xuất)` | Điểm danh · Xem | Cờ Đã xuất (R-V2-38), đặt được cả sau Hoàn thành |
 | `set_exam_config(buổi, phạm vi, tối đa, cách nhập, tối đa 3 nhóm)` | Buổi học · Sửa (không phải giáo viên) | Cấu hình buổi Kiểm tra |
 | `set_exam_scores(buổi, [{student_id, total hoặc memory/understand/apply}])` | giáo viên được phân công | Nhập điểm kiểm tra |
-| `correct_exam_score_after_done(...)` | Điểm danh · Duyệt | Sửa điểm sau Done, bắt buộc lý do |
+| `correct_exam_score_after_done(...)` | Điểm danh · Duyệt | Sửa điểm sau Hoàn thành, bắt buộc lý do |
 | `review_average(dòng điểm danh)`, `parent_message_hint(buổi, em)` | đọc | Trung bình chưa làm tròn; mức 1 đến 4 và 3 câu mẫu |
 
-Điều kiện Done (`session_pending_reason`, tham số `session_done_requires_review`, Q-198: Tắt thì chỉ cần điểm danh xong): buổi thường không còn ô Chưa đánh giá; buổi Kiểm tra không còn em có mặt ở Chưa chấm. Không còn điều kiện BTVN (R-V2-35).
+Điều kiện Hoàn thành (`session_pending_reason`, tham số `session_done_requires_review`, Q-198: Tắt thì chỉ cần điểm danh xong): buổi thường không còn ô Chưa đánh giá; buổi Kiểm tra không còn em có mặt ở Chưa chấm. Không còn điều kiện BTVN (R-V2-35).
 Bộ tiêu chí: Toán, Đại số, Hình học dùng bộ Toán; mọi môn còn lại dùng bộ môn phụ (Q-189); mô tả 5 mức và 24 mẫu câu là dữ liệu (Q-190). `review_criteria_for_subject(môn)` trả tiêu chí của môn; `session_review_sheet(buổi)` trả dữ liệu màn chấm trong một lần gọi.
-Chưa có: bài tập về nhà, màn cấu hình đánh giá (CH-07, sau 17/11), ticket sửa nhận xét sau Done.
+Chưa có: bài tập về nhà, màn cấu hình đánh giá (CH-07, sau 17/11), ticket sửa nhận xét sau Hoàn thành.
 
 ## Lịch tự chạy (migration 104, PR pg_cron)
 
 `app.sync_session_cron()` (Admin) đăng ký hai lịch pg_cron từ Cài đặt: `hmt-auto-close-sessions` gọi `app.auto_close_sessions()` mỗi `session_autoclose_before_minutes` phút (30), `hmt-auto-complete-sessions` gọi `app.auto_complete_sessions()` mỗi `session_autocomplete_minutes` phút (15). Đổi tham số xong thì gọi lại hàm này. Luật R-GIO-05, R-GIO-06, Q-180.
 
-**Tự Done không nuốt lỗi (P7, migration 128).** `app.auto_complete_sessions()` vẫn bắt lỗi từng buổi (một buổi lỗi không chặn buổi khác) nhưng ghi vào bảng `app.session_auto_done_error`: MỘT dòng mỗi buổi gồm mã lỗi (`HMT_*` hoặc sqlstate), câu lỗi, số lần thử (`attempts`, tăng mỗi lượt chạy mà buổi vẫn lỗi), lần đầu, lần cuối. Lần chạy sau vẫn thử lại buổi đó; Done được thì `resolved_at` có giá trị và số lần thử dừng. Chỉ Quản trị đọc được bảng (RLS); không đổi luật trừ giờ. Xem lỗi chưa hết: `select * from app.session_auto_done_error where resolved_at is null order by last_error_at desc`.
+**Tự Hoàn thành không nuốt lỗi (P7, migration 128).** `app.auto_complete_sessions()` vẫn bắt lỗi từng buổi (một buổi lỗi không chặn buổi khác) nhưng ghi vào bảng `app.session_auto_done_error`: MỘT dòng mỗi buổi gồm mã lỗi (`HMT_*` hoặc sqlstate), câu lỗi, số lần thử (`attempts`, tăng mỗi lượt chạy mà buổi vẫn lỗi), lần đầu, lần cuối. Lần chạy sau vẫn thử lại buổi đó; Hoàn thành được thì `resolved_at` có giá trị và số lần thử dừng. Chỉ Quản trị đọc được bảng (RLS); không đổi luật trừ giờ. Xem lỗi chưa hết: `select * from app.session_auto_done_error where resolved_at is null order by last_error_at desc`.
 
 ## D1e: nạp dữ liệu đào tạo (migration 105)
 
@@ -132,15 +132,15 @@ Luật: R-GV-08, R-GV-13, R-GIO-06, R-GIO-08, R-V2-35, R-V2-37, Q-208. Điều k
 
 | Hàm                                               | Ai                                 | Việc                                                                                                                              |
 | ------------------------------------------------- | ---------------------------------- | --------------------------------------------------------------------------------------------------------------------------------- |
-| `teacher_my_sessions(chế độ, từ, đến, limit, offset, nhãn, lớp)` (lọc lớp: migration 741, chỉ thu hẹp trong buổi của mình) | Người là giáo viên hoặc trợ giảng | `NGAY`: buổi trong khoảng ngày (GV-02, GV-03, không buổi huỷ). `CAN_LAM`: buổi đã kết thúc chưa Done, kể cả quá hạn (GV-12). Tối đa 100 dòng |
-| `teacher_class_overview(lớp)` | Giáo viên hoặc trợ giảng được phân công lớp (R-GV-08) | GV-11: lớp, lịch học, học sinh (chuyên cần = số buổi có mặt/đi muộn ÷ số buổi đã điểm danh; điểm TB tiêu chí chưa làm tròn, chỉ điểm Đã đánh giá của em có mặt), tối đa 100 buổi mới nhất kèm hạn hoàn tất, nhãn Trễ hạn (chỉ buổi chưa Done mà quá hạn; buổi Done không nhãn, quyết định Chat 13/11) và BTVN. Không có thông tin phụ huynh (R-GV-13) |
-| `teacher_session_students(buổi)`                  | Điểm danh · Xem, buổi của mình     | Danh sách em chỉ khi buổi Đã chốt hoặc Done (R-GIO-08); chỉ tên, mã, trạng thái điểm danh (R-GV-13)                                |
-| `session_overview(buổi)`                          | như trên                           | Tiến độ cho GV-04: điểm danh, nội dung, BTVN, hạn hoàn tất, lý do chưa Done; từ 734 thêm `room_name`, `teacher_name`, `assistant_name` (bọc `session_overview_base`) |
-| `save_session_content(buổi, các dòng, BTVN)`      | Điểm danh · Sửa, buổi của mình     | Lưu cả bộ nội dung một lần; cần ít nhất một dòng; BTVN trống = không giao (R-V2-35); buổi Done thì chặn                            |
+| `teacher_my_sessions(chế độ, từ, đến, limit, offset, nhãn, lớp)` (lọc lớp: migration 741, chỉ thu hẹp trong buổi của mình) | Người là giáo viên hoặc trợ giảng | `NGAY`: buổi trong khoảng ngày (GV-02, GV-03, không buổi huỷ). `CAN_LAM`: buổi đã kết thúc chưa Hoàn thành, kể cả quá hạn (GV-12). Tối đa 100 dòng |
+| `teacher_class_overview(lớp)` | Giáo viên hoặc trợ giảng được phân công lớp (R-GV-08) | GV-11: lớp, lịch học, học sinh (chuyên cần = số buổi có mặt/đi muộn ÷ số buổi đã điểm danh; điểm TB tiêu chí chưa làm tròn, chỉ điểm Đã đánh giá của em có mặt), tối đa 100 buổi mới nhất kèm hạn hoàn tất, nhãn Trễ hạn (chỉ buổi chưa Hoàn thành mà quá hạn; buổi Hoàn thành không nhãn, quyết định Chat 13/11) và BTVN. Không có thông tin phụ huynh (R-GV-13) |
+| `teacher_session_students(buổi)`                  | Điểm danh · Xem, buổi của mình     | Danh sách em chỉ khi buổi Chốt lịch hoặc Hoàn thành (R-GIO-08); chỉ tên, mã, trạng thái điểm danh (R-GV-13)                                |
+| `session_overview(buổi)`                          | như trên                           | Tiến độ cho GV-04: điểm danh, nội dung, BTVN, hạn hoàn tất, lý do chưa Hoàn thành; từ 734 thêm `room_name`, `teacher_name`, `assistant_name` (bọc `session_overview_base`) |
+| `save_session_content(buổi, các dòng, BTVN)`      | Điểm danh · Sửa, buổi của mình     | Lưu cả bộ nội dung một lần; cần ít nhất một dòng; BTVN trống = không giao (R-V2-35); buổi Hoàn thành thì chặn                            |
 
 Bảng: `session_content` (BTVN giao mới, một dòng mỗi buổi) và `session_content_line` (các dòng nội dung; dòng bị bỏ đặt `is_active = false`).
 
-Điều kiện Done (`session_pending_reason`): buổi thường cần ít nhất một dòng nội dung ở cả hai nhánh Bật và Tắt của `session_done_requires_review`; buổi Kiểm tra không đòi dòng nội dung, chỉ giữ điều kiện cấu hình điểm của D2.
+Điều kiện Hoàn thành (`session_pending_reason`): buổi thường cần ít nhất một dòng nội dung ở cả hai nhánh Bật và Tắt của `session_done_requires_review`; buổi Kiểm tra không đòi dòng nội dung, chỉ giữ điều kiện cấu hình điểm của D2.
 
 ## Cụm Lớp: hàm đọc cho LOP-01, LOP-02, LOP-03, LOP-08 (migration 116)
 
@@ -161,30 +161,30 @@ Không đổi luật ghi; chỉ thêm hàm đọc (security definer, kiểm quy�
 
 | Hàm | Ai gọi | Việc |
 |---|---|---|
-| `session_list(bộ lọc, sắp xếp, số dòng, bỏ qua)` | Buổi học · Xem (toàn hệ thống hoặc cơ sở) | BUOI-01: lọc ngày, lớp, giáo viên, cơ sở, tình trạng, mã lớp; cột Ghi chú = lý do chưa Done của buổi Đã chốt |
+| `session_list(bộ lọc, sắp xếp, số dòng, bỏ qua)` | Buổi học · Xem (toàn hệ thống hoặc cơ sở) | BUOI-01: lọc ngày, lớp, giáo viên, cơ sở, tình trạng, mã lớp; cột Ghi chú = lý do chưa Hoàn thành của buổi Chốt lịch |
 | `session_group_counts(bộ lọc, trường nhóm[])` | Buổi học · Xem | Group By ở máy chủ (E65, migration 513): số đếm theo một đến hai trường (ngày, lớp, cơ sở, giáo viên, loại buổi, tình trạng); cùng phạm vi và bộ lọc với `session_list`; `session_list` thêm bộ lọc `type_code`, `no_teacher` để mở nhóm. Lỗi `HMT_NHOM_SAI`. |
 | `session_record(buổi)` | như trên (không phải giáo viên "được phân công") | BUOI-02: thông tin buổi, danh sách hai cột điểm danh (thẻ Lệch), em không vào danh sách kèm lý do, nhận xét, hạn giáo viên hoàn tất (R-GV-05) |
 | `session_ops_sheet(buổi)` | Điểm danh · Sửa (vận hành) | BUOI-03: bảng điểm danh vận hành, danh mục trạng thái và lý do liên hệ |
-| `absent_today_list(bộ lọc, số dòng, bỏ qua)` | Điểm danh · Sửa (vận hành) | BUOI-11: em vắng hoặc chưa đến của buổi Đã chốt hôm nay. Quy tắc hiển thị TẠM (Chat 10/11, chưa vào luật): ô giáo viên quyết định; giáo viên đã chọn Có mặt thì không hiện dù vận hành ghi gì; ô vận hành chỉ dùng khi ô giáo viên trống; Chưa đến = buổi đã bắt đầu mà cả hai ô trống |
+| `absent_today_list(bộ lọc, số dòng, bỏ qua)` | Điểm danh · Sửa (vận hành) | BUOI-11: em vắng hoặc chưa đến của buổi Chốt lịch hôm nay. Quy tắc hiển thị TẠM (Chat 10/11, chưa vào luật): ô giáo viên quyết định; giáo viên đã chọn Có mặt thì không hiện dù vận hành ghi gì; ô vận hành chỉ dùng khi ô giáo viên trống; Chưa đến = buổi đã bắt đầu mà cả hai ô trống |
 | `teacher_attendance_sheet(buổi)` (bản 734) | giáo viên, trợ giảng được phân công | trả `ops_status_code` (trạng thái phía vận hành, chỉ xem, R-DD-05); migration 734 bỏ `contact_reason_name` (giáo viên không thấy liên hệ phụ huynh) |
 
 Chưa có: lý do huỷ buổi (cụm Buổi B, BUOI-04), "Báo nghỉ trước", dòng thời gian của buổi, ghi lý do hàng loạt, lọc theo giáo viên ở BUOI-01.
 
 ## GV-08 · Chấm BTVN buổi trước (migration 121)
 
-Luật: R-GV-10, R-GV-11, R-GV-12, R-GV-08, R-GV-13, R-GIO-06, R-V2-35. Điều kiện chặn Done theo Q-272 (chờ anh "OK ĐƯA VÀO LUẬT", chưa vào spec 04).
+Luật: R-GV-10, R-GV-11, R-GV-12, R-GV-08, R-GV-13, R-GIO-06, R-V2-35. Điều kiện chặn Hoàn thành theo Q-272 (chờ anh "OK ĐƯA VÀO LUẬT", chưa vào spec 04).
 
 | Hàm                                                                     | Ai                                          | Việc                                                                                                                                                                  |
 | ----------------------------------------------------------------------- | ------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `homework_grading_sheet(buổi)`                                          | Điểm danh · Xem, buổi của mình              | Dữ liệu màn GV-08 một lần gọi: trạng thái (`DAU_LOP`, `KHONG_GIAO`, `CAN_CHAM`), BTVN buổi trước, em có mặt kèm kết quả, em vắng buổi này, bài Nộp sau chờ cập nhật |
-| `save_homework_grading(buổi, [{student_id, status_code, score, note, expected_version}])` | Điểm danh · Sửa, buổi Đã chốt               | Chấm em có mặt; điểm 1–5 chỉ cho Đã chấm, Làm chưa xong; lệch phiên bản dòng báo `HMT_XUNG_DOT`, cả lô không ghi                                                      |
+| `save_homework_grading(buổi, [{student_id, status_code, score, note, expected_version}])` | Điểm danh · Sửa, buổi Chốt lịch               | Chấm em có mặt; điểm 1–5 chỉ cho Đã chấm, Làm chưa xong; lệch phiên bản dòng báo `HMT_XUNG_DOT`, cả lô không ghi                                                      |
 | `teacher_my_late_homework(số ngày)` | Điểm danh · Xem, lớp có buổi của mình | GV-12: bài Nộp sau chờ cập nhật của mọi lớp tôi trong một lần gọi (migration 805); cùng luật với `homework_grading_sheet` qua hàm con `homework_late_items` (không cấp cho người dùng) |
-| `update_late_homework(buổi giao bài, em, trạng thái, điểm, ghi chú, phiên bản)` | Điểm danh · Sửa của buổi giao bài, kể cả khi buổi đã Done | Cập nhật bài đang Nộp sau (hoặc em vắng buổi chấm chưa có dòng) mà không mở lại buổi cũ                                                                      |
+| `update_late_homework(buổi giao bài, em, trạng thái, điểm, ghi chú, phiên bản)` | Điểm danh · Sửa của buổi giao bài, kể cả khi buổi đã Hoàn thành | Cập nhật bài đang Nộp sau (hoặc em vắng buổi chấm chưa có dòng) mà không mở lại buổi cũ                                                                      |
 | `homework_progress(buổi)`, `previous_session(buổi)`                     | nội bộ                                      | Tiến độ bước chấm BTVN cho `session_overview` và `session_pending_reason`                                                                                            |
 
 Bảng `homework_result` (một dòng mỗi em mỗi bài BTVN, có `version`). Em vắng buổi giao bài: không có dòng, màn đặt sẵn Không áp dụng và tính là đã có trạng thái. **Bài Nộp sau suy từ điểm danh:** em có mặt ở buổi giao bài, vắng buổi kế tiếp và chưa có dòng nào thì màn GV-08 liệt kê trong «Bài Nộp sau chờ cập nhật» mà không ghi dòng sẵn. Ví dụ: BTVN giao ở buổi 4, em Dũng có mặt buổi 4, vắng có phép buổi 5; ở buổi 5 em Dũng nằm ở mục «Em vắng buổi này», và từ buổi 6 trở đi nằm trong Bài Nộp sau cho tới khi giáo viên cập nhật.
 
-Điều kiện Done: tham số `session_done_requires_review` Bật và buổi trước có giao BTVN thì mọi em có mặt phải có trạng thái BTVN; Tắt thì bước này không chặn.
+Điều kiện Hoàn thành: tham số `session_done_requires_review` Bật và buổi trước có giao BTVN thì mọi em có mặt phải có trạng thái BTVN; Tắt thì bước này không chặn.
 
 ## GV-07 · Chấm nhận xét từng em (migration 121, bố cục «Theo em»)
 
@@ -193,11 +193,11 @@ Luật: R-V2-19, R-GV-02, R-GV-03, R-GV-04, R-GV-08, R-GV-13. Các hàm ghi (`op
 | Hàm                                                        | Ai                                        | Việc                                                                                                                                              |
 | ---------------------------------------------------------- | ----------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `review_grading_sheet(buổi)`                               | Điểm danh · Xem, buổi của mình            | Một lần gọi cho cả màn: buổi, tiêu chí đã mở (kèm bật/tắt, gợi ý, mô tả 5 mức), mọi em kèm điểm từng tiêu chí, nhận xét, định hướng, điểm trung bình do DB tính |
-| `save_review_grading(buổi, công tắc tiêu chí, điểm, nhận xét)` | Điểm danh · Sửa, buổi Đã chốt             | Một giao dịch: mở nhận xét nếu chưa mở, rồi tắt/bật tiêu chí, ghi điểm, ghi nhận xét. Hoặc lưu hết hoặc không lưu gì                                |
+| `save_review_grading(buổi, công tắc tiêu chí, điểm, nhận xét)` | Điểm danh · Sửa, buổi Chốt lịch             | Một giao dịch: mở nhận xét nếu chưa mở, rồi tắt/bật tiêu chí, ghi điểm, ghi nhận xét. Hoặc lưu hết hoặc không lưu gì                                |
 
 Chưa làm (ghi trong báo cáo): «Theo tiêu chí» (chấm theo cột), «Cả lớp», xuất nhận xét (GV07X), màn nhập điểm Kiểm tra (GV-07K), chống ghi đè nhận xét (sau 17/11).
 
-Ghi nhiều buổi một lượt (migration 702, màn «Điểm danh»): `set_attendance_ops_bulk([{session_id, student_id, status_code}])`. Gom theo buổi rồi gọi `set_attendance_ops`, một giao dịch, tối đa `list_page_size_max` dòng; quyền, khoá buổi Done và tự Done như ghi từng buổi.
+Ghi nhiều buổi một lượt (migration 702, màn «Điểm danh»): `set_attendance_ops_bulk([{session_id, student_id, status_code}])`. Gom theo buổi rồi gọi `set_attendance_ops`, một giao dịch, tối đa `list_page_size_max` dòng; quyền, khoá buổi Hoàn thành và tự Hoàn thành như ghi từng buổi.
 
 ## Cụm Buổi B: huỷ, dời, theo dõi buổi chưa hoàn tất (migration 123)
 
@@ -208,10 +208,10 @@ Thêm cột `cancel_reason_code`, `cancel_note` cho buổi (lưu lý do huỷ; b
 | `session_cancel_preview(buổi)` | Buổi học · Sửa (vận hành) | BUOI-04 xem trước: số buổi và ngày buổi sẽ thêm vào cuối lịch khi trung tâm huỷ (R-BUOI-06). Chỉ đọc |
 | `session_move_options(buổi)` | như trên | BUOI-05: phòng đang dùng của cơ sở để chọn |
 | `session_move_check(buổi, ngày, giờ, giờ, phòng)` | như trên | BUOI-05 kiểm trùng phòng, giáo viên TRƯỚC khi lưu; chỉ cảnh báo (R-LOP-08). Chỉ đọc |
-| `session_pending_list(bộ lọc, số dòng, bỏ qua)` | Buổi học · Xem (toàn hệ thống hoặc cơ sở) | BUOI-12: buổi Đã chốt đã kết thúc mà giáo viên chưa hoàn tất; hạn = giờ kết thúc + `teacher_session_complete_hours` (R-GV-05); lý do chưa Done (R-GIO-06) |
-| `remind_teacher_session(buổi)` | Buổi học · Sửa (vận hành) | BUOI-12 "Nhắc GV": ghi một thông báo (loại `NHAC_HOAN_TAT_BUOI`) cho giáo viên của buổi Đã chốt. Cổng giáo viên chưa có chỗ đọc thông báo (làm sau) |
+| `session_pending_list(bộ lọc, số dòng, bỏ qua)` | Buổi học · Xem (toàn hệ thống hoặc cơ sở) | BUOI-12: buổi Chốt lịch đã kết thúc mà giáo viên chưa hoàn tất; hạn = giờ kết thúc + `teacher_session_complete_hours` (R-GV-05); lý do chưa Hoàn thành (R-GIO-06) |
+| `remind_teacher_session(buổi)` | Buổi học · Sửa (vận hành) | BUOI-12 "Nhắc GV": ghi một thông báo (loại `NHAC_HOAN_TAT_BUOI`) cho giáo viên của buổi Chốt lịch. Cổng giáo viên chưa có chỗ đọc thông báo (làm sau) |
 
-Ghi dùng lại hàm D1c: `cancel_session`, `move_session`. Chưa có: ghi chú, dòng thời gian của buổi; "Nhãn bài dời theo" ở xem trước huỷ (buổi chưa có nhãn bài riêng); đổi giáo viên (BUOI-13), thêm học thử (BUOI-06), sửa sau Done (BUOI-14).
+Ghi dùng lại hàm D1c: `cancel_session`, `move_session`. Chưa có: ghi chú, dòng thời gian của buổi; "Nhãn bài dời theo" ở xem trước huỷ (buổi chưa có nhãn bài riêng); đổi giáo viên (BUOI-13), thêm học thử (BUOI-06), sửa sau Hoàn thành (BUOI-14).
 
 ## GV-07K · Chấm kiểm tra (migration 124)
 
@@ -220,9 +220,9 @@ Luật: R-V2-20, R-GV-04, R-GV-08, R-GV-13. Các hàm ghi điểm (`set_exam_sco
 | Hàm                                              | Ai                                   | Việc                                                                                                                                                  |
 | ------------------------------------------------ | ------------------------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `exam_grading_sheet(buổi)`                       | Điểm danh · Xem, buổi của mình       | Một lần gọi cho cả màn: buổi, cấu hình (phạm vi, điểm tối đa, cách nhập, tối đa 3 nhóm; null nếu chưa đặt), mọi em kèm điểm danh, điểm, nhận xét       |
-| `save_exam_grading(buổi, điểm, nhận xét)`        | Điểm danh · Sửa, buổi Đã chốt       | Một giao dịch: ghi điểm (tổng hoặc 3 nhóm, tổng tự cộng) và nhận xét; em vắng không nhập điểm; ngoài giới hạn hoặc buổi Done thì chặn, không ghi gì |
+| `save_exam_grading(buổi, điểm, nhận xét)`        | Điểm danh · Sửa, buổi Chốt lịch       | Một giao dịch: ghi điểm (tổng hoặc 3 nhóm, tổng tự cộng) và nhận xét; em vắng không nhập điểm; ngoài giới hạn hoặc buổi Hoàn thành thì chặn, không ghi gì |
 
-Chưa làm: sửa điểm sau Done (qua ticket, chỉ quản lý đào tạo), «Theo tiêu chí», «Cả lớp», xuất nhận xét (sau 17/11).
+Chưa làm: sửa điểm sau Hoàn thành (qua ticket, chỉ quản lý đào tạo), «Theo tiêu chí», «Cả lớp», xuất nhận xét (sau 17/11).
 
 ## Hình thức học của lớp, Tổ chức lớp, xem trước ngày kết thúc (migration 574, LOP-02/03, anh Trường chốt 20/11/2026)
 
@@ -239,7 +239,7 @@ Chưa làm: sửa điểm sau Done (qua ticket, chỉ quản lý đào tạo), �
 
 **Nhãn buổi học bù, bổ trợ (A-23-18, G18, migration 630).** `app.renumber_class_sessions` chỉ đánh «Buổi N» cho buổi mà `app.session_type_numbered(loại)` trả đúng (mọi loại trừ HOC_BU, BO_TRO; củng cố, kiểm tra vẫn chiếm số). Buổi bù, bổ trợ có `session_no` null, giao diện hiện tên loại buổi (danh mục SESSION_TYPE). `session_cancel_preview` và `generate_class_sessions` dùng chung quy tắc này. Trừ giờ, chốt tháng, sổ giờ không dùng `session_no`.
 
-**Done ngay khi giáo viên lưu bước cuối (A-23-12, migration 624, QĐ-Đ294).** `app.complete_session_if_ready(buổi)` (nội bộ, không ai gọi trực tiếp) được `set_attendance_teacher`, `save_session_content`, `save_review_grading`, `save_homework_grading`, `save_exam_grading` gọi ở cuối: khoá buổi; Đã chốt và `session_pending_reason` trống thì gọi `mark_session_done` (trừ giờ một lần, đóng dấu Đúng/Trễ hạn). Chưa đủ, chưa hết giờ hoặc đã Done thì không làm gì. Lỗi (vd. `HMT_QUY_GIO_AM`) được bắt: lưu của giáo viên vẫn thành công, buổi giữ Đã chốt, lỗi ghi `app.session_auto_done_error`. Lịch tự Done vẫn chạy cho buổi còn lại.
+**Hoàn thành ngay khi giáo viên lưu bước cuối (A-23-12, migration 624, QĐ-Đ294).** `app.complete_session_if_ready(buổi)` (nội bộ, không ai gọi trực tiếp) được `set_attendance_teacher`, `save_session_content`, `save_review_grading`, `save_homework_grading`, `save_exam_grading` gọi ở cuối: khoá buổi; Chốt lịch và `session_pending_reason` trống thì gọi `mark_session_done` (trừ giờ một lần, đóng dấu Đúng/Trễ hạn). Chưa đủ, chưa hết giờ hoặc đã Hoàn thành thì không làm gì. Lỗi (vd. `HMT_QUY_GIO_AM`) được bắt: lưu của giáo viên vẫn thành công, buổi giữ Chốt lịch, lỗi ghi `app.session_auto_done_error`. Lịch tự Hoàn thành vẫn chạy cho buổi còn lại.
 
 **LOP-09 một dòng mỗi em (A-23-13, migration 624).** `app.list_class_students` và `app.class_student_group_counts` chỉ giữ một dòng đang học mỗi em trong lớp (ghi danh cũ nhất); `hours_left` là tổng giờ còn của các ghi danh còn hiệu lực của em trong lớp. Trừ giờ buổi: `build_session_roster` chọn ghi danh cũ nhất đủ giờ cho cả buổi (R-GIO-04).
 
@@ -254,21 +254,27 @@ Luật: R-DD-02 đến R-DD-05.
 | `write_attendance_ops` | Nội bộ: ghi một dòng phía vận hành |
 | `upsale_candidates`, `get_upsale_ticket`, view `report.class_attendance` | Số buổi vắng, chuyên cần chỉ đọc cột giáo viên |
 
-`absent_today_list` và `absent_today_group_counts` (gọi nhắc trong ngày) vẫn đọc cả cột vận hành. Buổi giáo viên đã ghi trước migration này không được chép bù. Điều kiện Done mới (khớp hai cột, Done tay) thuộc phần 2.
+`absent_today_list` và `absent_today_group_counts` (gọi nhắc trong ngày) vẫn đọc cả cột vận hành. Buổi giáo viên đã ghi trước migration này không được chép bù. Điều kiện Hoàn thành mới (khớp hai cột, Hoàn thành tay) thuộc phần 2.
 
-## Điều kiện Done, Done tay, Done hàng loạt, nhập thay (C-26-05 PR-DD2, migration 686–688)
+## Điều kiện Hoàn thành, Hoàn thành tay, Hoàn thành hàng loạt, nhập thay (C-26-05 PR-DD2, migration 686–688)
 
 Luật R-GIO-06, 07, 09, 11, 12; R-GV-05. Sổ giờ (`deduct_session_hours`) không đổi.
 
 | Hàm | Ai gọi | Làm gì |
 |---|---|---|
-| `finish_session(buổi)` | Điểm danh · Sửa theo phạm vi (giáo viên, trợ giảng của buổi; vận hành, quản lý cơ sở, Admin) | Done tay. Đủ điều kiện thì Done; chưa đủ thì trả `{done:false, missing:[…]}` |
-| `bulk_finish_sessions(buổi[], lý do)` | Điểm danh · Duyệt ở cơ sở của từng buổi | Done hàng loạt; trả `{done, skipped:[{session_id, class_code, session_no, reason}]}`. Số buổi tối đa: tham số `session_bulk_done_max` |
-| `enter_for_teacher(buổi, loại, dữ liệu, lý do)` | Điểm danh · Duyệt | Nhập thay `DIEM_DANH`, `NHAN_XET`, `DIEM`, `BTVN` khi buổi chưa Done; ghi `session_proxy_entry` |
+| `finish_session(buổi)` | Điểm danh · Sửa theo phạm vi (giáo viên, trợ giảng của buổi; vận hành, quản lý cơ sở, Admin) | Hoàn thành tay. Đủ điều kiện thì Hoàn thành; chưa đủ thì trả `{done:false, missing:[…]}` |
+| `bulk_finish_sessions(buổi[], lý do)` | Điểm danh · Duyệt ở cơ sở của từng buổi | Hoàn thành hàng loạt; trả `{done, skipped:[{session_id, class_code, session_no, reason}]}`. Số buổi tối đa: tham số `session_bulk_done_max` |
+| `enter_for_teacher(buổi, loại, dữ liệu, lý do)` | Điểm danh · Duyệt | Nhập thay `DIEM_DANH`, `NHAN_XET`, `DIEM`, `BTVN` khi buổi chưa Hoàn thành; ghi `session_proxy_entry` |
 | `session_done_info(buổi)` | Buổi · Xem phía vận hành (như `session_record`) | Cho BUOI-02 (mig 692): cách hoàn tất, người bấm, lý do, cờ Thiếu nhận xét, điều còn thiếu, các lượt nhập thay (mig 698: chỉ người có Điểm danh · Duyệt thấy) |
 
-- Điều kiện Done thêm: ô vận hành bằng ô giáo viên ở mọi dòng. `session_pending_reason` trả **mọi** điều còn thiếu, nối bằng dấu cách. Vận hành sửa cho khớp thì Done ngay.
+- Điều kiện Hoàn thành thêm: ô vận hành bằng ô giáo viên ở mọi dòng. `session_pending_reason` trả **mọi** điều còn thiếu, nối bằng dấu cách. Vận hành sửa cho khớp thì Hoàn thành ngay.
 - Dấu Đúng hạn hoặc Trễ hạn đóng khi phần giáo viên đủ (`stamp_teacher_completion`), không chờ khớp; đóng một lần.
 - `class_session`: `done_mode` (`TU_DONG`, `TAY`, `HANG_LOAT`), `done_by`, `done_reason`, `done_missing_review` (cờ Thiếu nhận xét).
 - Người không phải giáo viên, trợ giảng của buổi không gọi thẳng được hàm ghi điểm danh, nhận xét, điểm, chấm BTVN (`HMT_CAN_NHAP_THAY`).
 - Nội bộ: `session_teacher_missing`, `session_review_missing`, `session_missing`, `apply_session_done`, `bulk_finish_one`, `assert_bulk_finish_input`, `assert_teacher_or_proxy`, `apply_proxy_entry`.
+
+## Tên trạng thái buổi học (migration 807, KHO 2.1, anh chốt 08/12/2026)
+- Chỉ đổi chữ danh mục `SESSION_STATUS`, mã giữ nguyên, không đổi luật: `NHAP` Nháp · `DA_CHOT` Chốt lịch · `DONE` Hoàn thành · `HUY_KHONG_PHI` «Huỷ · Được tạo lại» · `HUY_CO_PHI` «Huỷ · Không tạo lại».
+- Hai mã huỷ có `extra.stage = 'Huỷ'` và `extra.sub_stage` («Được tạo lại» / «Không tạo lại») cho chỗ cần hiện tách Stage, Sub-stage.
+- Các hàm đọc `status_name` từ danh mục (migration 513, 760, 788) tự theo chữ mới. Câu lỗi viết trong các hàm cũ (chữ «Done», «Đã chốt») chưa đổi ở migration này.
+- Nút hành động «Chốt danh sách» ở bản ghi buổi giữ tên (tránh trùng tên với bước «Chốt lịch» trên thanh trạng thái).

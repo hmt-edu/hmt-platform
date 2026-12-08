@@ -6,7 +6,7 @@ Ký hiệu: **[CHƯA LÀM]** đặc tả đã chốt nhưng đặc tả ghi chư
 
 ## Việc cần anh quyết khi duyệt
 
-1. **Bao giờ bật bắt buộc nhận xét** [CẦN CHỐT]: hệ thống đang làm đúng luật. Khi tham số tắt (đang tắt trên bản thử nghiệm), buổi đã hết giờ, mọi em có điểm danh của giáo viên khớp vận hành và buổi thường có nội dung thì tự Done, khoá nhận xét dù chưa chấm. Khi bật, còn phải đủ nhận xét (buổi kiểm tra: đủ điểm) và đã chấm bài tập buổi trước nếu có giao (R-GIO-06). Đang tắt thì dạy giáo viên chấm xong rồi mới nhập nội dung.
+1. **Bao giờ bật bắt buộc nhận xét** [CẦN CHỐT]: hệ thống đang làm đúng luật. Khi tham số tắt (đang tắt trên bản thử nghiệm), buổi đã hết giờ, mọi em có điểm danh của giáo viên khớp vận hành và buổi thường có nội dung thì tự Hoàn thành, khoá nhận xét dù chưa chấm. Khi bật, còn phải đủ nhận xét (buổi kiểm tra: đủ điểm) và đã chấm bài tập buổi trước nếu có giao (R-GIO-06). Đang tắt thì dạy giáo viên chấm xong rồi mới nhập nội dung.
 2. Có đưa phần **tiền** (giá, chiết khấu, hoàn phí) vào buổi chung không, hay chỉ cho nhóm bán hàng và kế toán. Đề xuất: tách buổi riêng, vì giáo viên không thấy tiền.
 3. Có giới thiệu **cổng Học tập (học sinh, phụ huynh)** không. Đề xuất: chỉ nói một câu «giai đoạn sau».
 
@@ -41,9 +41,9 @@ Ký hiệu: **[CHƯA LÀM]** đặc tả đã chốt nhưng đặc tả ghi chư
 
 ### 3.2 Một lớp và một buổi học
 1. Lớp: soạn → trình → xác nhận → duyệt. Duyệt xong tự sinh buổi từ thời khoá biểu.
-2. Buổi: Nháp → Đã chốt (chốt danh sách) → Done; hoặc Huỷ có tính phí, Huỷ không tính phí.
+2. Buổi: Nháp → Chốt lịch (chốt danh sách) → Hoàn thành; hoặc Huỷ · Không tạo lại (có tính phí), Huỷ · Được tạo lại (không tính phí).
 3. Giáo viên: điểm danh → nhận xét → chấm bài tập buổi trước → nội dung buổi và bài tập mới.
-4. Buổi Done: trừ giờ theo danh sách, đóng dấu Đúng hạn hoặc Trễ hạn.
+4. Buổi Hoàn thành: trừ giờ theo danh sách, đóng dấu Đúng hạn hoặc Trễ hạn.
 5. Giáo viên tự xuất ảnh hoặc PDF báo cáo, tự gửi vào nhóm lớp.
 
 ### 3.3 Yêu cầu và chăm sóc
@@ -104,7 +104,7 @@ Ký hiệu: **[CHƯA LÀM]** đặc tả đã chốt nhưng đặc tả ghi chư
 
 ### Ghi danh, giờ học
 - Tạo ghi danh khi tiền vào đạt mức cọc tối thiểu (R-TIEN-20); giờ cấp theo tỉ lệ tiền đã thu, dòng tặng có ngoại lệ (R-TIEN-21).
-- Có tên trong danh sách và buổi Done thì trừ giờ, dù có mặt, đi muộn hay vắng (R-GIO-01).
+- Có tên trong danh sách và buổi Hoàn thành thì trừ giờ, dù có mặt, đi muộn hay vắng (R-GIO-01).
 - Học bù, học bổ trợ không trừ giờ (R-BUOI-01, 03, 05).
 - Sổ giờ chỉ thêm dòng, không sửa, không xoá (R-GD-04).
 - Quỹ giờ bằng 0 thì không điểm danh trừ giờ được vào lớp đó (R-GD-18); trường hợp «cho học trước» do quản lý cơ sở bật (R-GD-12).
@@ -113,9 +113,9 @@ Ký hiệu: **[CHƯA LÀM]** đặc tả đã chốt nhưng đặc tả ghi chư
 - Phải duyệt lớp và có thời khoá biểu thì mới sinh buổi (R-LOP-03).
 - Bốn trạng thái điểm danh: Có mặt, Đi muộn, Vắng có phép, Vắng không phép; trống là chưa điểm danh (R-DD-01).
 - Ô của giáo viên quyết định trạng thái chính thức (R-DD-02).
-- Sửa điểm danh sau Done: chỉ quản lý cơ sở hoặc quản trị, bắt buộc lý do (R-GIO-07).
-- CRM, buổi chưa Done: «Done tay» (quyền Điểm danh · Sửa; chưa đủ điều kiện thì không Done) (R-GIO-09); «Nhập thay» điểm danh giáo viên, bắt buộc lý do (quyền Điểm danh · Duyệt; nhập thay nhận xét, điểm, BTVN chưa có màn) (R-GIO-11).
-- «Done hàng loạt» (quyền Điểm danh · Duyệt), bắt buộc lý do; buổi không đủ điều kiện bị bỏ qua (R-GIO-12).
+- Sửa điểm danh sau Hoàn thành: chỉ quản lý cơ sở hoặc quản trị, bắt buộc lý do (R-GIO-07).
+- CRM, buổi chưa Hoàn thành: «Hoàn thành tay» (quyền Điểm danh · Sửa; chưa đủ điều kiện thì không Hoàn thành) (R-GIO-09); «Nhập thay» điểm danh giáo viên, bắt buộc lý do (quyền Điểm danh · Duyệt; nhập thay nhận xét, điểm, BTVN chưa có màn) (R-GIO-11).
+- «Hoàn thành hàng loạt» (quyền Điểm danh · Duyệt), bắt buộc lý do; buổi không đủ điều kiện bị bỏ qua (R-GIO-12).
 - Đưa buổi quá hạn vào «Việc của tôi» của quản lý cơ sở (R-GIO-10) **[CHƯA LÀM]** (không thấy trong mã).
 
 ### Giáo viên
@@ -123,7 +123,7 @@ Ký hiệu: **[CHƯA LÀM]** đặc tả đã chốt nhưng đặc tả ghi chư
 - Không thấy học phí, công nợ, số điện thoại, thông tin phụ huynh (R-GV-13).
 - Điểm trống khác điểm 0 (R-GV-02).
 - Trễ hạn hiện chỉ ghi nhận và báo cáo, chưa tự tính vi phạm (R-GV-06).
-- Sau Done giáo viên không sửa điểm danh, nhận xét, điểm; cần sửa thì gửi ticket. Điểm danh do quản lý cơ sở hoặc quản trị sửa, có lý do; nhận xét do quản lý đào tạo duyệt; điểm kiểm tra do quản lý đào tạo sửa. Riêng bài tập «Nộp sau» giáo viên cập nhật thẳng được (R-V2-21, R-GV-23, R-GV-11).
+- Sau Hoàn thành giáo viên không sửa điểm danh, nhận xét, điểm; cần sửa thì gửi ticket. Điểm danh do quản lý cơ sở hoặc quản trị sửa, có lý do; nhận xét do quản lý đào tạo duyệt; điểm kiểm tra do quản lý đào tạo sửa. Riêng bài tập «Nộp sau» giáo viên cập nhật thẳng được (R-V2-21, R-GV-23, R-GV-11).
 - Chuyên cần = (Có mặt + Đi muộn) chia số buổi đã điểm danh; vắng có phép vẫn tính là vắng (R-GV-26).
 
 ### Chăm sóc khách hàng

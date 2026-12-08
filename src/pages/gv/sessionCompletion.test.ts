@@ -131,7 +131,7 @@ describe('Hoàn tất buổi (GV-09): dấu hạn', () => {
       text: 'Trễ hạn 3 giờ',
     });
   });
-  it('buổi đã Done: không đóng dấu (DB chưa có dấu lúc Done)', () => {
+  it('buổi đã Hoàn thành: không đóng dấu (DB chưa có dấu lúc Hoàn thành)', () => {
     expect(stampOf({ ...full, status_code: 'DONE' }, new Date('2026-11-10T19:00:00Z'))).toBeNull();
   });
 });
@@ -165,7 +165,7 @@ describe('Hoàn tất buổi theo tham số session_done_requires_review (E-30-4
     }
   });
 
-  it('buổi đã Done: không mời chấm thêm', () => {
+  it('buổi đã Hoàn thành: không mời chấm thêm', () => {
     expect(buildOptional({ ...unGraded, status_code: 'DONE' }, false)).toEqual([]);
   });
 });

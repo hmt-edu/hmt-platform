@@ -42,7 +42,7 @@ describe('Group By GD-07 Sắp hết giờ (canvas GD07)', () => {
   });
 });
 
-describe('Group By BUOI-12 Buổi chưa Done và BUOI-11 Điểm danh trong ngày (canvas BUOI12, BUOI11)', () => {
+describe('Group By BUOI-12 Buổi chưa Hoàn thành và BUOI-11 Điểm danh trong ngày (canvas BUOI12, BUOI11)', () => {
   it('Giáo viên: mở nhóm lọc teacher_id; buổi chưa có giáo viên không lọc thêm', () => {
     expect(PENDING_GROUP_FIELD_OF).toEqual({ teacher: 'teacher' });
     expect(pendingGroupFilter('teacher', 'u-1')).toEqual({ teacher_id: 'u-1' });

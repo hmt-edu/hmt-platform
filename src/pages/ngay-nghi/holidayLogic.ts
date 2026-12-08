@@ -39,5 +39,5 @@ export const yearRange = (year: number): { from: string; to: string } => ({
 
 export const SESSION_STATUS_LABEL: Record<string, string> = {
   NHAP: 'Nháp',
-  DA_CHOT: 'Đã chốt',
+  DA_CHOT: 'Chốt lịch',
 };

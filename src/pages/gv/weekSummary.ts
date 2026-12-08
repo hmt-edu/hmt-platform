@@ -39,7 +39,7 @@ export function weekNote(w: WeekSummary): string {
   const { this_week, last_week } = w.on_time;
   const rate = last_week.rate === null ? '' : ` (${Math.round(last_week.rate)}%)`;
   return [
-    this_week.done === 0 ? 'Chưa có buổi Done tuần này.' : null,
+    this_week.done === 0 ? 'Chưa có buổi Hoàn thành tuần này.' : null,
     last_week.done > 0 ? `Tuần trước: ${share(last_week)} buổi đúng hạn${rate}.` : null,
   ]
     .filter(Boolean)

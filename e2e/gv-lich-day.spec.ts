@@ -57,7 +57,7 @@ test('GV2-03: điện thoại có Ngày và Tuần, không có Tháng; Tuần li
   await expect(page.getByRole('group', { name: 'Khoảng lịch' })).toHaveCount(0);
   await expect(views.getByRole('button', { name: 'Ngày' })).toHaveAttribute('aria-pressed', 'true');
   await expect(views.getByRole('button', { name: 'Tháng' })).toHaveCount(0);
-  await expect(page.locator(link(seed.chot))).toContainText(/Đã chốt/);
+  await expect(page.locator(link(seed.chot))).toContainText(/Chốt lịch/);
   await views.getByRole('button', { name: 'Tuần' }).click();
   await expect(page.getByRole('heading', { level: 2 })).toHaveCount(7);
   await expect(page.getByRole('heading', { level: 2, name: /· Hôm nay$/ })).toBeVisible();
@@ -87,7 +87,7 @@ test('GV2-03: Danh sách: máy tính là bảng, điện thoại là chip trạn
     await expect(sheet).toHaveCount(0);
     const states = page.getByRole('group', { name: 'Trạng thái buổi' });
     await expect(states.getByRole('button', { name: /^Huỷ \d+$/ })).toBeVisible();
-    await states.getByRole('button', { name: /^Đã chốt \d+$/ }).click();
+    await states.getByRole('button', { name: /^Chốt lịch \d+$/ }).click();
     await openMore(page);
     await expect(page.locator(link(seed.chot))).toBeVisible();
     await states.getByRole('button', { name: /^Nháp \d+$/ }).click();
@@ -119,10 +119,10 @@ test('GV2-03: máy tính chuyển Lịch, Danh sách, Kanban; Kanban chia cột 
   await page.goto('/gv/lich');
   const modes = page.getByRole('group', { name: 'Kiểu xem' });
   await modes.getByRole('button', { name: 'Kanban' }).click();
-  await openMore(page.getByRole('region', { name: 'Đã chốt' }));
+  await openMore(page.getByRole('region', { name: 'Chốt lịch' }));
   await openMore(page.getByRole('region', { name: 'Nháp' }));
   await expect(
-    page.getByRole('region', { name: 'Đã chốt' }).locator(link(seed.chot)),
+    page.getByRole('region', { name: 'Chốt lịch' }).locator(link(seed.chot)),
   ).toBeVisible();
   await expect(page.getByRole('region', { name: 'Nháp' }).locator(link(seed.nhap))).toBeVisible();
   await expect(page.locator(link(seed.khac))).toHaveCount(0);

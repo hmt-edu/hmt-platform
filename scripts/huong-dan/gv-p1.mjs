@@ -195,7 +195,7 @@ try {
     if (co('GV4'))
       await chup(browser, 'GV4', '04', {
         route: `${done}/noi-dung`,
-        loc: (p) => p.getByText(/Buổi này đã Done hoặc đã đóng/),
+        loc: (p) => p.getByText(/Buổi này đã Hoàn thành hoặc đã đóng/),
       });
     if (co('GV5')) {
       await chup(browser, 'GV5', '02', {
@@ -222,7 +222,7 @@ try {
     if (co('GV7'))
       await chup(browser, 'GV7', '03', {
         route: done,
-        loc: (p) => p.getByText(/Buổi đã Done/).first(),
+        loc: (p) => p.getByText(/Buổi đã Hoàn thành/).first(),
       });
   }
 } finally {

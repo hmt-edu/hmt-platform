@@ -13,10 +13,12 @@ const week: WeekSummary = {
 describe('khối Tuần này', () => {
   it('ba ô số và dòng so tuần trước đúng khung', () => {
     expect(weekTiles(week).map((t) => t.value)).toEqual(['1/15', '1,5/22,5', '—']);
-    expect(weekNote(week)).toBe('Chưa có buổi Done tuần này. Tuần trước: 3/4 buổi đúng hạn (75%).');
+    expect(weekNote(week)).toBe(
+      'Chưa có buổi Hoàn thành tuần này. Tuần trước: 3/4 buổi đúng hạn (75%).',
+    );
   });
 
-  it('tuần này có buổi Done thì hiện tỉ số; tuần trước trống thì không có dòng phụ', () => {
+  it('tuần này có buổi Hoàn thành thì hiện tỉ số; tuần trước trống thì không có dòng phụ', () => {
     const w: WeekSummary = {
       ...week,
       on_time: { this_week: { ...none, done: 2, on_time: 2, rate: 100 }, last_week: none },
