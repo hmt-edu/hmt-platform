@@ -56,6 +56,7 @@ File anh Trường đưa vào nằm trong `_inbox/` (không bao giờ commit; d�
 4. **Luật lõi** (cấu trúc mã, trừ giờ, chuyển trạng thái, tính tiền): trong code, có kiểm thử.
 - Công tắc tính năng theo cơ sở: kiểm cả ở giao diện và trong hàm DB.
 - Mọi sửa cấu hình ghi nhật ký.
+- Migration đổi ma trận quyền phải gọi `app.save_permission_matrix` (tạo phiên bản, có ghi chú), không ghi thẳng bảng `app.permission` (chốt 08/12/2026).
 
 ## Kiểm thử
 - DB: pgTAP (`supabase test db`) cho RLS và hàm nghiệp vụ. Mỗi vai trò thử đọc, ghi trong và ngoài phạm vi.
