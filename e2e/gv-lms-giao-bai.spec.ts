@@ -146,6 +146,8 @@ test('GV-17: Lưu nháp chỉ cần tiêu đề, bản nháp hiện nhãn Nháp,
   await expect(page).toHaveURL(new RegExp(`/gv/lop/${classId}/bai-giao$`));
   const item = page.getByRole('link', { name: /Bản nháp E2E/ });
   await expect(item.getByText('Nháp', { exact: true })).toBeVisible();
+  await expect(item.getByText('Chưa giao · 3 em dự kiến')).toBeVisible();
+  await expect(item.getByText(/em đã nộp|Chưa có hạn/)).toHaveCount(0);
   await item.click();
   await expect(page.getByRole('heading', { level: 1, name: 'Sửa bản nháp' })).toBeVisible();
   await page.getByLabel('Mô tả, đề bài').fill('Làm bài 1 đến 3');

@@ -47,6 +47,15 @@ export function lmsState(
   return a.due_at !== null && new Date(a.due_at).getTime() <= now.getTime() ? 'QUA_HAN' : 'DANG_MO';
 }
 
+/** Dòng chữ của bản nháp (chưa giao nên chưa có em nộp): số em dự kiến là em đã chọn, hoặc cả lớp; chưa tải được lớp thì bỏ số. */
+export function draftSummary(
+  a: Pick<LmsAssignmentRow, 'audience' | 'draft_student_ids'>,
+  classSize: number | undefined,
+): string {
+  const expected = a.audience === 'CHON_EM' ? (a.draft_student_ids?.length ?? 0) : classSize;
+  return expected === undefined ? 'Chưa giao' : `Chưa giao · ${expected} em dự kiến`;
+}
+
 const VN_ZONE = 'Asia/Ho_Chi_Minh';
 const VN_OFFSET = '+07:00'; // Việt Nam không đổi giờ theo mùa
 

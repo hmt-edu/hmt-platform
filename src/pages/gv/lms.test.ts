@@ -3,6 +3,7 @@ import {
   createPayload,
   dueIso,
   giveableSessions,
+  draftSummary,
   lmsState,
   nextSessionOf,
   validateLmsForm,
@@ -149,5 +150,17 @@ describe('bản nháp (C-1205-16)', () => {
   it('payload nháp có cờ draft; giao thật thì không', () => {
     expect(createPayload('S1', base, true, false, true)).toMatchObject({ draft: true });
     expect(createPayload('S1', base, true, false)).not.toHaveProperty('draft');
+  });
+});
+
+describe('draftSummary', () => {
+  it('bản nháp ghi chưa giao và số em dự kiến theo đối tượng', () => {
+    expect(draftSummary({ audience: 'CA_LOP', draft_student_ids: null }, 4)).toBe(
+      'Chưa giao · 4 em dự kiến',
+    );
+    expect(draftSummary({ audience: 'CHON_EM', draft_student_ids: ['a'] }, 4)).toBe(
+      'Chưa giao · 1 em dự kiến',
+    );
+    expect(draftSummary({ audience: 'CA_LOP' }, undefined)).toBe('Chưa giao');
   });
 });
