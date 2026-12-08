@@ -92,6 +92,14 @@ select pg_temp.sudo($$update app.class_session set status_code = 'HUY_KHONG_PHI'
 select pg_temp.claims(pg_temp.uid('gv1'), 'aal1');
 select is((pg_temp.my(false) ->> 'total')::int, 2, 'Mặc định như cũ: tuần này 2 buổi của tôi (dạy chính và trợ giảng), không có buổi Huỷ');
 select is((pg_temp.my(true) ->> 'total')::int, 3, 'Bật p_include_cancelled: thêm buổi Huỷ cho cột «Huỷ» của Kanban');
+-- Migration 809: khung giờ lưới (tham số) và các trường riêng của buổi.
+select is(jsonb_build_array(pg_temp.my(false) -> 'grid_first_hour', pg_temp.my(false) -> 'grid_last_hour'), '[7, 22]'::jsonb,
+  '809: Lịch dạy trả khung giờ lưới từ Cài đặt (mặc định 7–22 giờ)');
+select is((select count(*)::int from jsonb_array_elements(pg_temp.my(false) -> 'rows') r
+            where r -> 'fields' ?& array['work', 'deadline', 'class_report', 'attendance_match', 'substitute']), 2,
+  '809: mỗi buổi có đủ trường Tiến độ việc, Hạn hoàn tất, Báo cáo lớp, Điểm danh khớp vận hành, Dạy thay');
+select is((select r -> 'fields' -> 'deadline' from jsonb_array_elements(pg_temp.my(true) -> 'rows') r where (r ->> 'session_id')::uuid = pg_temp.h('r1')),
+  'null'::jsonb, '809: buổi Huỷ không có Hạn hoàn tất');
 select is((select r ->> 'status_code' from jsonb_array_elements(pg_temp.my(true) -> 'rows') r where (r ->> 'session_id')::uuid = pg_temp.h('r1')),
           'HUY_KHONG_PHI', 'Buổi Huỷ trả đúng trạng thái');
 select ok((select r ->> 'status_name' is not null and r -> 'deadline_at' = 'null'::jsonb and r -> 'pending_reason' = 'null'::jsonb

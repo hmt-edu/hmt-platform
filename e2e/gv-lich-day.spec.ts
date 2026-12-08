@@ -1,7 +1,7 @@
 // GV-03 Lịch dạy (cổng giáo viên). Dữ liệu giả dựng bằng gv-diem-danh-seed.ts (hai buổi hôm nay của gv.cs5, một buổi hôm nay của người khác).
 // Máy tính: lưới tuần theo giờ; điện thoại: Ngày (mặc định) hoặc Tuần, không có Tháng (GV2-03). Chỉ buổi của mình (R-GV-08).
 import { expect, test, type Locator, type Page } from '@playwright/test';
-import { PASSWORD, expectAccessible, isPhone, loginStaff } from './helpers';
+import { PASSWORD, expectAccessible, isPhone, loginStaff, pickOption } from './helpers';
 import { seedAttendance, type AttendanceSeed } from './gv-diem-danh-seed';
 
 test.skip(!PASSWORD, 'Cần SEED_PASSWORD.');
@@ -129,30 +129,45 @@ test('GV2-03: máy tính chuyển Lịch, Danh sách, Kanban; Kanban chia cột 
   await expect(page.getByRole('region', { name: 'Huỷ' })).toBeVisible();
   // R-GV-18: không kéo thả.
   await expect(page.locator(link(seed.chot))).toHaveAttribute('draggable', 'false');
-  // Gói 2: chip lọc theo nhãn máy chủ. «Trễ hạn» chỉ có ở buổi Done nên buổi Đã chốt ẩn; bỏ lọc thì hiện lại.
-  const labelChips = page.getByRole('group', { name: 'Lọc theo nhãn' });
-  await labelChips.getByRole('button', { name: /^Trễ hạn/ }).click();
-  await expect(labelChips.getByRole('button', { name: /^Trễ hạn/ })).toHaveAttribute(
-    'aria-pressed',
-    'true',
-  );
-  await expect(page.locator(link(seed.chot))).toHaveCount(0);
-  await labelChips.getByRole('button', { name: 'Bỏ lọc nhãn' }).click();
-  await expect(page.locator(link(seed.chot))).toBeVisible();
+  // Anh Trường 08/12: nhãn thành trường lọc ở Filters, Kanban không còn hàng chip nhãn riêng (đếm sai theo tuần, F1).
+  await expect(page.getByRole('group', { name: 'Lọc theo nhãn' })).toHaveCount(0);
+  // F4: câu ghi chú của bảng Danh sách không hiện ở Kanban.
+  await expect(page.getByText(/^Bấm một dòng để mở màn Buổi dạy/)).toHaveCount(0);
   await expectAccessible(page);
   await page.locator(link(seed.chot)).click();
   await expect(page).toHaveURL(new RegExp(`/gv/buoi/${seed.chot}$`));
 });
 
-test('GV-03: đổi tuần: tuần sau không có buổi hôm nay, bấm Hôm nay thấy lại', async ({ page }) => {
+test('GV-03: đổi tuần: tuần sau không có buổi hôm nay, về tuần này thấy lại', async ({ page }) => {
   await loginStaff(page, 'gv.cs5');
   await expect(page).toHaveURL(/\/gv$/);
   await page.goto('/gv/lich');
   await expect(page.locator(link(seed.chot))).toBeVisible();
-  await page.getByRole('button', { name: 'Tuần sau' }).click();
+  if (isPhone(page)) {
+    await page.getByRole('button', { name: 'Tuần sau' }).click();
+    await expect(page.locator(link(seed.chot))).toHaveCount(0);
+    await page.getByRole('button', { name: 'Hôm nay', exact: true }).click();
+    await expect(page.locator(link(seed.chot))).toBeVisible();
+    return;
+  }
+  // Máy tính (anh Trường 08/12): không còn ‹ › và «Hôm nay»; thời gian chọn bằng ô «Ngày học», không có «Tất cả thời gian» ở kiểu Lịch.
+  await expect(page.getByRole('button', { name: 'Hôm nay', exact: true })).toHaveCount(0);
+  await expect(page.getByRole('button', { name: 'Tuần sau' })).toHaveCount(0);
+  const range = page.getByRole('combobox', { name: 'Khoảng thời gian' });
+  await expect(range).toContainText('Tuần này');
+  await pickOption(page, range, /^Tuần sau$/);
   await expect(page.locator(link(seed.chot))).toHaveCount(0);
-  await page.getByRole('button', { name: 'Hôm nay', exact: true }).click();
+  await pickOption(page, range, /^Tuần này$/);
   await expect(page.locator(link(seed.chot))).toBeVisible();
+  // F1: Danh sách tải theo ô «Ngày học»: Tháng này vẫn có buổi hôm nay.
+  await page
+    .getByRole('group', { name: 'Kiểu xem' })
+    .getByRole('button', { name: 'Danh sách' })
+    .click();
+  await pickOption(page, range, /^Tháng này$/);
+  await expect(
+    page.getByRole('table', { name: 'Danh sách buổi dạy' }).locator(link(seed.chot)),
+  ).toBeVisible();
 });
 
 test('GV-03: lịch tháng: bấm Tháng thấy ô hôm nay có buổi; đổi tháng; bấm số ngày sang tuần của ngày đó', async ({
@@ -179,16 +194,9 @@ test('GV-03: lịch tháng: bấm Tháng thấy ô hôm nay có buổi; đổi t
     .getByRole('button', { name: `Xem tuần của ngày ${todayDay}` });
   // Ô hôm nay có ít nhất một buổi (mỗi ô chỉ hiện vài buổi đầu, phần còn lại ghi "+n buổi").
   await expect(page.getByRole('gridcell', { name: /, [1-9]\d* buổi$/ }).first()).toBeVisible();
-  // Đổi tháng: nhãn tháng đổi, Tháng này quay lại đúng tháng cũ (lớp dựng sẵn còn sinh buổi các tuần sau nên tháng sau không nhất thiết trống).
-  const label = page.getByText(/^Tháng \d{2}\/\d{4}$/);
-  const before = await label.textContent();
-  await page.getByRole('button', { name: 'Tháng sau' }).click();
-  await expect(label).not.toHaveText(before ?? '');
-  await page.getByRole('button', { name: 'Tháng trước' }).click();
-  await expect(label).toHaveText(before ?? '');
-  await page.getByRole('button', { name: 'Tháng sau' }).click();
-  await page.getByRole('button', { name: 'Tháng này' }).click();
-  await expect(label).toHaveText(before ?? '');
+  // Anh Trường 08/12: bỏ «Tháng trước/này/sau»; đổi sang Tháng thì ô «Ngày học» thành «Tháng này».
+  await expect(page.getByRole('button', { name: 'Tháng sau' })).toHaveCount(0);
+  await expect(page.getByRole('combobox', { name: 'Khoảng thời gian' })).toContainText('Tháng này');
   // Bấm số ngày hôm nay sang tuần của ngày đó: thấy buổi của mình, không thấy buổi của người khác (R-GV-08).
   await dayButton.click();
   await expect(page.getByRole('button', { name: 'Tuần', exact: true })).toHaveAttribute(

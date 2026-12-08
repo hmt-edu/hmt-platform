@@ -21,7 +21,7 @@ import type { StudentProfile } from './studentProfileLogic';
 import type { StudentDashboard } from './studentDashboardData';
 import { ExamTab } from './StudentExamTab';
 import type { StudentStat } from './studentStatText';
-import type { ClassOverview } from './classOverviewLogic';
+import { classSessionProgress, type ClassOverview } from './classOverviewLogic';
 import { GvForbidden } from './GvForbidden';
 import { isForbidden } from './forbidden';
 import { askCskhUrl } from './ticketLogic';
@@ -102,14 +102,14 @@ export function TeacherStudentPage() {
   );
   if (query.isPending)
     return (
-      <div className="mx-auto flex max-w-5xl flex-col gap-3">
+      <div className="flex max-w-5xl flex-col gap-3">
         <h1 className="text-h2">Học sinh</h1>
         <Spinner />
       </div>
     );
   if (query.isError)
     return (
-      <div className="mx-auto flex max-w-5xl flex-col gap-3">
+      <div className="flex max-w-5xl flex-col gap-3">
         <h1 className="text-h2">Học sinh</h1>
         {isForbidden(query.error) ? (
           <GvForbidden kind="generic" />
@@ -127,7 +127,8 @@ export function TeacherStudentPage() {
   const own = courseStats.data ? ownRow(courseStats.data) : null;
   const grade = (overview.data?.class as { grade_name?: string | null } | undefined)?.grade_name;
   const total = overview.data?.class.total_sessions ?? null;
-  const lastNo = scope[0]?.session_no ?? null;
+  // F3: cùng chuẩn «Buổi Done / tổng» với Chi tiết lớp và Danh sách lớp.
+  const progress = overview.data ? classSessionProgress(overview.data) : null;
   const shown = inRange(scope, range);
   const setParam = (key: string, value: string) =>
     setParams(
@@ -203,7 +204,7 @@ export function TeacherStudentPage() {
   );
 
   return (
-    <div className="mx-auto flex max-w-5xl flex-col gap-4">
+    <div className="flex max-w-5xl flex-col gap-4">
       {/* Điện thoại (ảnh GV2-05_dt_ho_so): một thẻ đầu trang, nút rộng hết thẻ nằm trong thẻ. */}
       <div className="flex flex-wrap items-start justify-between gap-3 max-md:rounded-control max-md:border max-md:border-border max-md:bg-surface max-md:p-3">
         <div className="flex flex-col gap-1">
@@ -221,12 +222,9 @@ export function TeacherStudentPage() {
                 Môn <b className="text-fg">{p.class.subject_name}</b>
               </span>
             )}
-            {lastNo !== null && total !== null && (
+            {progress !== null && (
               <span>
-                Buổi{' '}
-                <b className="text-fg">
-                  {lastNo}/{total}
-                </b>
+                Buổi <b className="text-fg">{progress}</b>
               </span>
             )}
             {grade && (

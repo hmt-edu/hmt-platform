@@ -127,7 +127,7 @@ function ExamForm({ sheet }: { sheet: ExamSheet }) {
   }
 
   return (
-    <div className="mx-auto flex w-full max-w-3xl flex-col gap-4 p-4">
+    <div className="flex w-full max-w-3xl flex-col gap-4 p-4">
       <UnsavedGuard when={dirty} />
       <header className="flex flex-wrap items-start justify-between gap-3">
         <div className="min-w-0">

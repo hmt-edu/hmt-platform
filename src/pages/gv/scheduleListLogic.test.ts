@@ -3,6 +3,10 @@ import {
   deadlineCountdown,
   splitLabels,
   DEFAULT_FAVORITES,
+  SCHEDULE_DATE_PRESETS,
+  effectivePreset,
+  presetForCalendar,
+  scheduleCallParams,
   activeStatus,
   matchesSearch,
   columnWidths,
@@ -15,9 +19,6 @@ import {
   ratioText,
   sessionNumbers,
   kanbanColumns,
-  LABEL_CHIPS,
-  NOT_EXPORTED_LABEL,
-  withLabels,
 } from './scheduleListLogic';
 import type { MySession } from './todayLogic';
 
@@ -126,41 +127,6 @@ describe('cột Kanban', () => {
   });
 });
 
-describe('GV2-03 Kanban: chip lọc theo nhãn máy chủ', () => {
-  const rows = [
-    s('qua', '2026-11-30', ['QUA_HAN', 'CON_THIEU']),
-    s('thieu', '2026-11-29', ['CON_THIEU']),
-    s('tre', '2026-11-28', ['TRE_HAN'], { status_code: 'DONE' }),
-    s('chua_xuat', '2026-11-27', [NOT_EXPORTED_LABEL]),
-    s('khong', '2026-11-26'),
-  ];
-  const ids = (codes: string[]) => withLabels(rows, codes).map((r) => r.session_id);
-  it('chưa chọn nhãn nào thì giữ mọi buổi', () => {
-    expect(ids([])).toEqual(['qua', 'thieu', 'tre', 'chua_xuat', 'khong']);
-  });
-  it('một nhãn: chỉ buổi có nhãn đó', () => {
-    expect(ids(['QUA_HAN'])).toEqual(['qua']);
-    expect(ids(['TRE_HAN'])).toEqual(['tre']);
-  });
-  it('nhiều nhãn là HOẶC (R-CRM-07), buổi hai nhãn không lặp', () => {
-    expect(ids(['QUA_HAN', 'CON_THIEU'])).toEqual(['qua', 'thieu']);
-  });
-  it('đủ năm chip theo đề nghị, «Chưa xuất báo cáo lớp» dùng mã nhãn của máy chủ', () => {
-    expect(LABEL_CHIPS.map((c) => c.label)).toEqual([
-      'Quá hạn',
-      'Còn thiếu',
-      'Thiếu nhận xét',
-      'Trễ hạn',
-      'Chưa xuất báo cáo lớp',
-    ]);
-    expect(ids([NOT_EXPORTED_LABEL])).toEqual(['chua_xuat']);
-  });
-  it('cột Kanban tính trên buổi đã lọc', () => {
-    const done = kanbanColumns(withLabels(rows, ['TRE_HAN'])).find((c) => c.code === 'DONE');
-    expect(done?.rows.map((r) => r.session_id)).toEqual(['tre']);
-  });
-});
-
 describe('«Lưu góc nhìn»: góc nhìn nằm trong state.quick (bộ lọc yêu thích GV-203)', () => {
   it('mở sẵn góc nhìn, đọc lại đúng, «Tuần này» không ghi khoá', () => {
     expect(scopeOfState(initialScheduleState('no'))).toBe('no');
@@ -188,8 +154,39 @@ describe('Favorite mặc định của Lịch dạy (anh Trường duyệt 04/12
       expect(scopeOfState({ ...initialScheduleState('tuan'), quick: f.filters.quick ?? {} })).toBe(
         'no',
       );
-    expect(DEFAULT_FAVORITES[0]?.filters.quick?.label).toEqual(['QUA_HAN']);
-    expect(DEFAULT_FAVORITES[1]?.filters.quick?.deadline).toEqual(['DUOI_24H']);
+    // Migration 809: lọc theo TRƯỜNG «Hạn hoàn tất» của máy chủ, mọi buổi còn nợ (không giới hạn ngày).
+    expect(DEFAULT_FAVORITES[0]?.filters.quick?.deadline).toEqual(['QUA_HAN']);
+    expect(DEFAULT_FAVORITES[1]?.filters.quick?.deadline).toEqual(['SAP_QUA_HAN']);
+    for (const f of DEFAULT_FAVORITES) expect(f.filters.datePreset).toBe('');
+  });
+});
+
+describe('Ô «Ngày học» của Lịch dạy (anh Trường 08/12)', () => {
+  it('mặc định «Tuần này»; đủ năm mốc nhanh, không có «Tất cả thời gian»', () => {
+    expect(initialScheduleState('tuan').datePreset).toBe('week');
+    // F1: mở thẳng «Việc còn nợ» (Trang chủ) thì thấy đủ mọi buổi còn nợ.
+    expect(initialScheduleState('no').datePreset).toBe('');
+    expect(SCHEDULE_DATE_PRESETS.map((p) => p.label)).toEqual([
+      'Tuần này',
+      'Tuần sau',
+      'Tuần trước',
+      'Tháng này',
+      'Tháng sau',
+    ]);
+  });
+  it('kiểu Lịch và góc nhìn theo ngày: mốc rỗng thành «Tuần này»; góc nhìn còn nợ giữ «Tất cả thời gian»', () => {
+    expect(effectivePreset('', true)).toBe('week');
+    expect(effectivePreset('', false)).toBe('');
+    expect(effectivePreset('month', true)).toBe('month');
+  });
+  it('đổi kiểu Tháng thì mốc tuần thành tháng, đổi về Tuần thì mốc tháng thành tuần; khoảng tự chọn giữ nguyên', () => {
+    expect(presetForCalendar('week', 'thang')).toBe('month');
+    expect(presetForCalendar('next-week', 'thang')).toBe('month');
+    expect(presetForCalendar('next-month', 'tuan')).toBe('week');
+    expect(presetForCalendar('month', 'thang')).toBe('month');
+    const custom = 'range:2026-12-01:2026-12-20';
+    expect(presetForCalendar(custom, 'thang')).toBe(custom);
+    expect(presetForCalendar(custom, 'ngay')).toBe(custom);
   });
 });
 
@@ -237,5 +234,23 @@ describe('Cột Nhãn: tối đa 2 nhãn, xếp Quá hạn > Sắp quá hạn > 
   it('không có nhãn quan trọng thì giữ thứ tự máy chủ', () => {
     const r = splitLabels([l('A'), l('B'), l('C')], 2);
     expect(r.shown.map((x) => x.code)).toEqual(['A', 'B']);
+  });
+});
+
+describe('F1 (RS-1208-GV-AUDIT): Lịch, Danh sách, Kanban tải đúng khoảng ô «Ngày học»', () => {
+  const range = { from: '2026-12-01', to: '2026-12-31' };
+  it('góc nhìn theo ngày tải ĐÚNG khoảng đã chọn (không còn chỉ tuần đang xem), gồm buổi Huỷ', () => {
+    expect(scheduleCallParams('tuan', range, '2026-12-08')).toEqual({
+      p_mode: 'NGAY',
+      p_from: '2026-12-01',
+      p_to: '2026-12-31',
+      p_include_cancelled: true,
+    });
+  });
+  it('«Việc còn nợ» tải MỌI buổi còn nợ, không giới hạn theo tuần', () => {
+    expect(scheduleCallParams('no', range, '2026-12-08')).toEqual({ p_mode: 'CAN_LAM' });
+  });
+  it('«Chưa xuất báo cáo lớp» lọc theo nhãn máy chủ', () => {
+    expect(scheduleCallParams('chua_xuat', range, '2026-12-08').p_labels).toEqual(['CHUA_GUI_PH']);
   });
 });

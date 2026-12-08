@@ -25,11 +25,17 @@ export const DATE_PRESETS = [
   { key: 'last-month', label: 'Tháng trước' },
 ] as const;
 
+/** Mốc chỉ vài màn dùng (qua `ListConfig.datePresets`), không nằm trong ô chung của CRM; vẫn cần chữ cho chip. */
+export const EXTRA_DATE_PRESETS = [
+  { key: 'next-week', label: 'Tuần sau' },
+  { key: 'next-month', label: 'Tháng sau' },
+] as const;
+
 /** Chữ của mốc đang chọn; khoảng tự chọn hiện "dd/mm/yyyy – dd/mm/yyyy". */
 export function datePresetLabel(preset: string): string {
   const custom = customRangeDays(preset);
   if (custom) return `${formatDmy(custom.from)} – ${formatDmy(custom.to)}`;
-  return DATE_PRESETS.find((p) => p.key === preset)?.label ?? preset;
+  return [...DATE_PRESETS, ...EXTRA_DATE_PRESETS].find((p) => p.key === preset)?.label ?? preset;
 }
 
 export function emptyState<Row>(config: ListConfig<Row>): ListState {

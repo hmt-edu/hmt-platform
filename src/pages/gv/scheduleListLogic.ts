@@ -1,6 +1,7 @@
 // GV2-03 Lịch dạy, kiểu «Danh sách»: hàm thuần cho thứ tự dòng, nhóm theo trạng thái và ô tiến độ. Số và nhãn do máy chủ tính.
 import type { ListState } from '../../list/types';
-import type { MySession } from './todayLogic';
+import { addDays, type MySession } from './todayLogic';
+import { LOOKBACK_DAYS } from './todoLogic';
 
 /** Ba góc nhìn có sẵn (khung GV2-03_danh_sach). */
 export type ListScope = 'tuan' | 'no' | 'chua_xuat';
@@ -15,17 +16,67 @@ export const LIST_SCOPES: { value: ListScope; label: string }[] = [
 export const SCOPE_QUICK_KEY = 'scope';
 
 /**
- * Hai Favorite mặc định của Lịch dạy (anh Trường duyệt 04/12): có sẵn cho mọi giáo viên, không cần lưu vào máy chủ.
- * «Quá hạn» = việc còn nợ có nhãn Quá hạn của máy chủ; «Sắp quá hạn» = việc còn nợ có hạn hoàn tất còn dưới 24 giờ (anh Trường 05/12,
- * thay «Việc còn nợ»); góc nhìn nằm trong `quick` như bộ lọc đã lưu (GV-203).
+ * Hai Favorite mặc định của Lịch dạy (anh Trường duyệt 04/12, 05/12; lọc theo TRƯỜNG «Hạn hoàn tất» từ 08/12, migration 809):
+ * góc nhìn «Việc còn nợ» (mọi buổi còn nợ, không giới hạn ngày) và Hạn hoàn tất «Quá hạn» / «Sắp quá hạn».
  */
 export const DEFAULT_FAVORITES: { name: string; filters: Partial<ListState> }[] = [
-  { name: 'Quá hạn', filters: { quick: { [SCOPE_QUICK_KEY]: ['no'], label: ['QUA_HAN'] } } },
+  {
+    name: 'Quá hạn',
+    filters: { quick: { [SCOPE_QUICK_KEY]: ['no'], deadline: ['QUA_HAN'] }, datePreset: '' },
+  },
   {
     name: 'Sắp quá hạn',
-    filters: { quick: { [SCOPE_QUICK_KEY]: ['no'], deadline: ['DUOI_24H'] } },
+    filters: { quick: { [SCOPE_QUICK_KEY]: ['no'], deadline: ['SAP_QUA_HAN'] }, datePreset: '' },
   },
 ];
+
+/** Ô «Ngày học» của Lịch dạy (anh Trường 08/12): thời gian chọn bằng bộ lọc, mặc định «Tuần này». Khoảng tự chọn có sẵn ở khuôn K03. */
+export const SCHEDULE_DATE_PRESETS = [
+  { key: 'week', label: 'Tuần này' },
+  { key: 'next-week', label: 'Tuần sau' },
+  { key: 'last-week', label: 'Tuần trước' },
+  { key: 'month', label: 'Tháng này' },
+  { key: 'next-month', label: 'Tháng sau' },
+] as const;
+
+/**
+ * Tham số gọi app.teacher_my_sessions của Lịch dạy trên máy tính: MỘT lần tải dùng chung cho Lịch, Danh sách, Kanban (F1).
+ * Góc nhìn theo ngày: đúng khoảng của ô «Ngày học», gồm buổi Huỷ (cột «Huỷ» của Kanban, ô xám trên Lịch).
+ * «Việc còn nợ»: mọi buổi còn nợ (không giới hạn ngày). «Chưa xuất báo cáo lớp»: các buổi gần đây có nhãn đó.
+ */
+export function scheduleCallParams(
+  scope: ListScope,
+  range: { from: string; to: string },
+  todayKey: string,
+): Record<string, unknown> {
+  if (scope === 'no') return { p_mode: 'CAN_LAM' };
+  if (scope === 'chua_xuat')
+    return {
+      p_mode: 'NGAY',
+      p_from: addDays(todayKey, -LOOKBACK_DAYS),
+      p_to: todayKey,
+      p_labels: [NOT_EXPORTED_LABEL],
+    };
+  return { p_mode: 'NGAY', p_from: range.from, p_to: range.to, p_include_cancelled: true };
+}
+
+/** Thêm «Tất cả thời gian» khi đang xem góc nhìn Việc còn nợ, Chưa xuất báo cáo lớp (máy chủ tải theo góc nhìn, không theo ngày). */
+export const ALL_TIME_PRESET = { key: '', label: 'Tất cả thời gian' } as const;
+
+const MONTH_PRESETS = ['month', 'next-month', 'last-month'];
+const WEEK_PRESETS = ['week', 'next-week', 'last-week', 'today'];
+
+/** Mốc dùng thật: kiểu Lịch và góc nhìn theo ngày không có «Tất cả thời gian», mốc rỗng thì «Tuần này». */
+export function effectivePreset(preset: string, calendarOrDated: boolean): string {
+  return preset === '' && calendarOrDated ? 'week' : preset;
+}
+
+/** Đổi sang kiểu Tháng thì mốc tuần thành «Tháng này»; đổi sang Ngày, Tuần thì mốc tháng thành «Tuần này». Khoảng tự chọn giữ nguyên. */
+export function presetForCalendar(preset: string, calendar: 'ngay' | 'tuan' | 'thang'): string {
+  if (calendar === 'thang')
+    return WEEK_PRESETS.includes(preset) || preset === '' ? 'month' : preset;
+  return MONTH_PRESETS.includes(preset) || preset === '' ? 'week' : preset;
+}
 
 /** Trạng thái danh sách buổi ban đầu, mở sẵn một góc nhìn. */
 export function initialScheduleState(scope: ListScope): ListState {
@@ -36,7 +87,9 @@ export function initialScheduleState(scope: ListScope): ListState {
     group: [],
     columns: [],
     dateField: 'session_date',
-    datePreset: '',
+    // Anh Trường 08/12: mặc định «Tuần này», không có «Tất cả thời gian» ở kiểu Lịch. Mở thẳng góc nhìn «Việc còn nợ»,
+    // «Chưa xuất báo cáo lớp» (Trang chủ, Favorites) thì xem đủ mọi buổi của góc nhìn: «Tất cả thời gian» (F1).
+    datePreset: scope === 'tuan' ? 'week' : '',
   };
 }
 
@@ -60,21 +113,6 @@ export function listScopeOf(value: string | null): ListScope {
 
 /** Mã nhãn máy chủ của «Chưa xuất báo cáo lớp» (app.session_labels). */
 export const NOT_EXPORTED_LABEL = 'CHUA_GUI_PH';
-
-/** Chip lọc Kanban theo nhãn máy chủ (Chat 16:57, Gói 2): chọn nhiều là HOẶC (R-CRM-07). Tên chip cố định, mã như app.session_labels. */
-export const LABEL_CHIPS: { code: string; label: string }[] = [
-  { code: 'QUA_HAN', label: 'Quá hạn' },
-  { code: 'CON_THIEU', label: 'Còn thiếu' },
-  { code: 'THIEU_NHAN_XET', label: 'Thiếu nhận xét' },
-  { code: 'TRE_HAN', label: 'Trễ hạn' },
-  { code: NOT_EXPORTED_LABEL, label: 'Chưa xuất báo cáo lớp' },
-];
-
-/** Buổi có ít nhất một nhãn đang chọn; chưa chọn nhãn nào thì giữ nguyên. */
-export function withLabels<T extends Pick<MySession, 'labels'>>(rows: T[], codes: string[]): T[] {
-  if (codes.length === 0) return rows;
-  return rows.filter((s) => s.labels?.some((l) => codes.includes(l.code)));
-}
 
 const ORDER = ['QUA_HAN', 'CON_THIEU', 'DANG_DIEN_RA'];
 
@@ -213,13 +251,6 @@ const MS_PER_HOUR = 3_600_000; // allow-number: đổi đơn vị thời gian
 const HOURS_PER_DAY = 24; // allow-number: đổi đơn vị thời gian
 
 export type DeadlineState = 'QUA_HAN' | 'DUOI_24H' | 'CON_HAN';
-
-/** Ba nhóm hạn hoàn tất để nhóm (Group By) và đọc nhanh: Quá hạn / Còn dưới 24 giờ / Còn hạn. */
-export const DEADLINE_STATES: { code: DeadlineState; label: string }[] = [
-  { code: 'QUA_HAN', label: 'Quá hạn' },
-  { code: 'DUOI_24H', label: 'Còn dưới 24 giờ' },
-  { code: 'CON_HAN', label: 'Còn hạn' },
-];
 
 /**
  * Hạn hoàn tất dạng đếm (anh Trường 04/12): «Quá hạn 3 ngày» / «Quá hạn 5 giờ» (đỏ), «Còn 5 giờ» (vàng, dưới 24 giờ),

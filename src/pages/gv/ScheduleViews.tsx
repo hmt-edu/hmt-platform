@@ -10,12 +10,11 @@ import {
   blockTitle,
   cardTitle,
   dayChip,
-  gridFits,
   gridHours,
   labelIcon,
   minutesOf,
   nowMark,
-  placeInLanes,
+  overlapClusters,
   shortLabel,
   statusTag,
   timeAndRoom,
@@ -24,13 +23,13 @@ import {
 import { EDGE } from './scheduleEdge';
 import { formatDayHeading, hhmm, type MySession } from './todayLogic';
 
-const MAX_LANES_WEEK = 2; // allow-number: bảy cột, chia quá hai làn thì ô không còn đọc được (hiển thị)
-const MAX_LANES_DAY = 4; // allow-number: một cột rộng, chia tối đa bốn làn (hiển thị)
 // Khung GV2-03_lich_tuan vẽ 44px một giờ; bảy cột thật hẹp hơn, chữ phải xuống dòng nên ô cao hơn để không cắt.
 const HOUR_PX = 68; // allow-number: chiều cao một giờ trên lưới (hiển thị)
 const MIN_EVENT_PX = 64; // allow-number: chiều cao tối thiểu một ô đủ ba dòng chữ (khung GV2-03_lich_tuan)
 const MIN_EVENT_MINUTES = Math.ceil((MIN_EVENT_PX / HOUR_PX) * 60); // allow-number: đổi điểm ảnh sang phút
 const MINUTES_PER_HOUR = 60; // allow-number: đổi đơn vị
+/** Khoảng trống phía trên buổi sớm nhất khi lưới tự cuộn tới (hiển thị). */
+const SCROLL_MARGIN_PX = 12; // allow-number: khoảng đệm hiển thị
 
 const TICK_MS = 60_000; // allow-number: dời vạch «Bây giờ» mỗi phút (hiển thị)
 
@@ -119,50 +118,17 @@ export function SessionList({
   );
 }
 
-/** Lưới theo giờ của một hoặc bảy ngày (máy tính). */
+/** Khung giờ lưới do máy chủ trả (tham số Cài đặt, migration 809); vắng thì dùng khung dự phòng. */
+export type GridFrame = { first?: number | undefined; last?: number | undefined };
+
+/** Lưới theo giờ của một hoặc bảy ngày (máy tính): đủ khung giờ, có thanh cuộn, tự cuộn tới buổi sớm nhất. */
 export function TimeGrid(props: {
   days: string[];
   byDay: Record<string, MySession[]>;
   todayKey: string;
+  frame?: GridFrame;
 }) {
-  const maxLanes = props.days.length === 1 ? MAX_LANES_DAY : MAX_LANES_WEEK;
-  return gridFits(props.days, props.byDay, maxLanes, MIN_EVENT_MINUTES) ? (
-    <HourGrid {...props} />
-  ) : (
-    <DayColumns {...props} />
-  );
-}
-
-/** Khi quá nhiều buổi trùng giờ: mỗi ngày một cột thẻ, thẻ nào cũng đủ rộng để đọc và bấm. */
-function DayColumns({
-  days,
-  byDay,
-  todayKey,
-}: {
-  days: string[];
-  byDay: Record<string, MySession[]>;
-  todayKey: string;
-}) {
-  return (
-    <div
-      className="grid items-start gap-2"
-      style={{ gridTemplateColumns: `repeat(${days.length}, minmax(0, 1fr))` }}
-    >
-      {days.map((d) => (
-        <section
-          key={d}
-          aria-label={formatDayHeading(d)}
-          className={cn(
-            'flex min-w-0 flex-col gap-2 rounded-control border p-2',
-            d === todayKey ? 'border-brand-600' : 'border-border',
-          )}
-        >
-          <h2 className="text-caption font-semibold text-fg-label">{formatDayHeading(d)}</h2>
-          <SessionList sessions={byDay[d] ?? []} emptyText="Không có buổi." />
-        </section>
-      ))}
-    </div>
-  );
+  return <HourGrid {...props} />;
 }
 
 const LEGEND: { edge: CardEdge; text: string }[] = [
@@ -246,35 +212,43 @@ function HourGrid({
   days,
   byDay,
   todayKey,
+  frame = {},
 }: {
   days: string[];
   byDay: Record<string, MySession[]>;
   todayKey: string;
+  frame?: GridFrame;
 }) {
-  const { first, last } = gridHours(days.flatMap((d) => byDay[d] ?? []));
+  const all = days.flatMap((d) => byDay[d] ?? []);
+  const { first, last } = gridHours(all, frame);
   const hours = Array.from({ length: last - first }, (_, i) => first + i);
   const height = hours.length * HOUR_PX;
-  const top = (time: string) =>
-    ((minutesOf(time) - first * MINUTES_PER_HOUR) / MINUTES_PER_HOUR) * HOUR_PX;
+  const top = (minutes: number) =>
+    ((minutes - first * MINUTES_PER_HOUR) / MINUTES_PER_HOUR) * HOUR_PX;
   const clock = useMinuteClock();
   const mark = days.includes(todayKey) ? nowMark(clock, first, last) : null;
   const markTop = mark ? (mark.offset / MINUTES_PER_HOUR) * HOUR_PX : 0;
-  // B7: mở lịch có hôm nay thì cuộn tới giờ hiện tại, chỉ khi vạch đang ở ngoài màn; mỗi khoảng ngày một lần, không kéo màn theo từng phút.
-  const markRef = useRef<HTMLSpanElement>(null);
-  const hasMark = mark !== null;
-  const rangeKey = `${days[0] ?? ''}:${days.length}`;
+  // Anh Trường 08/12: lưới đủ khung giờ, có thanh cuộn; mở lịch (mỗi khoảng ngày một lần) thì tự cuộn tới buổi sớm nhất.
+  const scrollRef = useRef<HTMLDivElement>(null);
+  const earliest = all.length > 0 ? Math.min(...all.map((s) => minutesOf(s.start_time))) : null;
+  const rangeKey = `${days[0] ?? ''}:${days.length}:${earliest ?? ''}`;
   useEffect(() => {
-    const el = markRef.current;
-    if (!el) return;
-    const { top: y } = el.getBoundingClientRect();
-    if (y < 0 || y > window.innerHeight) el.scrollIntoView?.({ block: 'center' });
-  }, [hasMark, rangeKey]);
+    const el = scrollRef.current;
+    if (!el || earliest === null) return;
+    el.scrollTop = Math.max(top(earliest) - SCROLL_MARGIN_PX, 0);
+    // Chỉ cuộn khi đổi khoảng ngày hoặc buổi sớm nhất, không kéo màn theo từng phút.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [rangeKey]);
   const columns = { gridTemplateColumns: `3.5rem repeat(${days.length}, minmax(0, 1fr))` };
   return (
-    <div className="overflow-hidden rounded-control border border-border bg-surface">
+    <div
+      ref={scrollRef}
+      data-testid="luoi-gio"
+      className="max-h-[70vh] overflow-y-auto rounded-control border border-border bg-surface"
+    >
       <div className="grid" style={columns}>
         <div aria-hidden="true" className="flex flex-col">
-          <span className={HEAD} />
+          <span className={cn(HEAD, 'sticky top-0 z-20 bg-surface')} />
           <div className="relative" style={{ height }}>
             {hours.slice(1).map((h) => (
               <span
@@ -309,7 +283,7 @@ function HourGrid({
               <h2
                 className={cn(
                   HEAD,
-                  'text-center text-caption font-semibold',
+                  'sticky top-0 z-20 bg-surface text-center text-caption font-semibold',
                   d === todayKey ? 'text-brand-800' : 'text-fg-label',
                 )}
               >
@@ -321,7 +295,6 @@ function HourGrid({
               <div className="relative">
                 {mark && d === todayKey && (
                   <span
-                    ref={markRef}
                     data-testid="vach-bay-gio"
                     aria-hidden="true"
                     className="pointer-events-none absolute inset-x-0 z-10 h-0.5 bg-focus before:absolute before:-top-1 before:-left-1 before:size-2.5 before:rounded-full before:bg-focus"
@@ -329,62 +302,35 @@ function HourGrid({
                   />
                 )}
                 <ul className="relative" style={{ height, ...HOUR_LINES }}>
-                  {placeInLanes(byDay[d] ?? [], MIN_EVENT_MINUTES).map(
-                    ({ session, lane, lanes }) => {
-                      const labels = session.labels ?? [];
-                      const second = [
-                        session.room_name?.trim() || null,
-                        ...labels.map((l) => shortLabel(l.text)),
-                      ]
-                        .filter(Boolean)
-                        .join(' · ');
-                      const full = [
-                        timeAndRoom(session),
-                        cardTitle(session),
-                        ...labels.map((l) => l.text),
-                      ]
-                        .filter(Boolean)
-                        .join('\n');
-                      return (
-                        <li
-                          key={session.session_id}
-                          className="absolute px-0.5"
-                          style={{
-                            top: top(session.start_time),
-                            height: Math.max(
-                              top(session.end_time) - top(session.start_time),
-                              MIN_EVENT_PX,
-                            ),
-                            left: `${(lane / lanes) * 100}%`, // allow-number: đổi tỉ lệ sang phần trăm
-                            width: `${100 / lanes}%`, // allow-number: đổi tỉ lệ sang phần trăm
-                          }}
+                  {overlapClusters(byDay[d] ?? [], MIN_EVENT_MINUTES).map((cluster) => (
+                    <li
+                      key={cluster.sessions[0]?.session_id}
+                      className="absolute inset-x-0 px-0.5"
+                      style={{
+                        top: top(cluster.start),
+                        height: Math.max(top(cluster.end) - top(cluster.start), MIN_EVENT_PX),
+                      }}
+                    >
+                      {cluster.sessions.length === 1 && cluster.sessions[0] ? (
+                        <GridCard session={cluster.sessions[0]} className="h-full" />
+                      ) : (
+                        // Dữ liệu cũ còn buổi chồng nhau: xếp dọc trong cùng khoảng giờ, cuộn trong ô nếu không đủ chỗ.
+                        <ul
+                          aria-label={cluster.overlap ? 'Các buổi trùng giờ' : 'Các buổi liền nhau'}
+                          className={cn(
+                            'flex h-full flex-col gap-0.5 overflow-y-auto rounded-control',
+                            cluster.overlap && 'border-2 border-danger-solid',
+                          )}
                         >
-                          <Link
-                            to={`/gv/buoi/${session.session_id}`}
-                            title={full}
-                            className={cn(
-                              'flex h-full flex-col overflow-hidden rounded-control border border-l-4 border-border px-1 text-caption break-words hover:bg-surface-subtle',
-                              // Khung: ô Nháp chỉ viền TRÁI đứt trên nền trang.
-                              cardEdge(session) === 'nhap'
-                                ? '[border-left-style:dashed] border-l-border-strong bg-canvas'
-                                : cn('bg-surface', EDGE[cardEdge(session)]),
-                            )}
-                          >
-                            <span className="tabular text-fg-muted">
-                              {hhmm(session.start_time)}–{hhmm(session.end_time)}
-                            </span>
-                            <span className="font-semibold">{blockTitle(session)}</span>
-                            <span className="text-fg-muted">{second}</span>
-                            {/* Mã lớp không hiện trên ô (ô thấp, dòng nhãn bị cắt): còn ở chữ rê chuột và cho trình đọc màn hình. */}
-                            <span className="sr-only">{session.class_code}</span>
-                            {session.status_code === 'NHAP' && (
-                              <span className="sr-only">Nháp</span>
-                            )}
-                          </Link>
-                        </li>
-                      );
-                    },
-                  )}
+                          {cluster.sessions.map((session) => (
+                            <li key={session.session_id} className="shrink-0">
+                              <GridCard session={session} overlap={cluster.overlap} />
+                            </li>
+                          ))}
+                        </ul>
+                      )}
+                    </li>
+                  ))}
                 </ul>
               </div>
             </section>
@@ -392,5 +338,48 @@ function HourGrid({
         })}
       </div>
     </div>
+  );
+}
+
+/** Một ô buổi trên lưới giờ. `overlap`: buổi nằm trong cụm trùng giờ (dấu đỏ «Trùng giờ»). */
+function GridCard({
+  session,
+  overlap = false,
+  className,
+}: {
+  session: MySession;
+  overlap?: boolean;
+  className?: string;
+}) {
+  const labels = session.labels ?? [];
+  const second = [session.room_name?.trim() || null, ...labels.map((l) => shortLabel(l.text))]
+    .filter(Boolean)
+    .join(' · ');
+  const full = [timeAndRoom(session), cardTitle(session), ...labels.map((l) => l.text)]
+    .filter(Boolean)
+    .join('\n');
+  return (
+    <Link
+      to={`/gv/buoi/${session.session_id}`}
+      title={full}
+      className={cn(
+        'flex flex-col overflow-hidden rounded-control border border-l-4 border-border px-1 text-caption break-words hover:bg-surface-subtle',
+        // Khung: ô Nháp chỉ viền TRÁI đứt trên nền trang.
+        cardEdge(session) === 'nhap'
+          ? '[border-left-style:dashed] border-l-border-strong bg-canvas'
+          : cn('bg-surface', EDGE[cardEdge(session)]),
+        className,
+      )}
+    >
+      {overlap && <span className="font-semibold text-on-danger-subtle">Trùng giờ</span>}
+      <span className="tabular text-fg-muted">
+        {hhmm(session.start_time)}–{hhmm(session.end_time)}
+      </span>
+      <span className="font-semibold">{blockTitle(session)}</span>
+      <span className="text-fg-muted">{second}</span>
+      {/* Mã lớp không hiện trên ô (ô thấp, dòng nhãn bị cắt): còn ở chữ rê chuột và cho trình đọc màn hình. */}
+      <span className="sr-only">{session.class_code}</span>
+      {session.status_code === 'NHAP' && <span className="sr-only">Nháp</span>}
+    </Link>
   );
 }
