@@ -15,6 +15,7 @@ import { useClassFormOptions, useClassRecord } from '../lop/useClassData';
 import { validateSupport, type SupportError } from './requestLogic';
 import { useSaveSupport } from './useRequestData';
 import { ExamBlock } from './ExamBlock';
+import { InvalidSummary } from './InvalidSummary';
 import { RequestStage } from './RequestStage';
 import { EMPTY_EXAM, validateExam, type ExamError, type ExamInput } from './examFields';
 import { useNavigateFrom } from '../../layout/crumbTrail';
@@ -129,6 +130,7 @@ function Form({
         Lớp <b>{title}</b> (tạo từ lớp, không chọn lại). Học bổ trợ không trừ giờ của học sinh nhưng
         vẫn tính vào giờ dạy của giáo viên; Trưởng cơ sở duyệt. Chưa lưu: yêu cầu chưa có mã.
       </p>
+      <InvalidSummary count={Object.keys(errors).length + Object.keys(examErrors).length} />
       {error !== null && (
         <Alert tone="danger" title="Chưa lưu được.">
           {error}

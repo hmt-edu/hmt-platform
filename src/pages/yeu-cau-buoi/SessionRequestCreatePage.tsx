@@ -17,6 +17,7 @@ import type { ClassPage } from '../lop/classTypes';
 import { validateDraft, type DraftError } from './requestLogic';
 import { useSaveRequest } from './useRequestData';
 import { ExamBlock } from './ExamBlock';
+import { InvalidSummary } from './InvalidSummary';
 import { RequestStage } from './RequestStage';
 import { ShiftPreview } from './ShiftPreview';
 import { EMPTY_EXAM, validateExam, type ExamError, type ExamInput } from './examFields';
@@ -103,6 +104,7 @@ export function SessionRequestCreatePage() {
         buổi thường (trừ giờ) nên cần Trưởng cơ sở duyệt; duyệt thì chèn buổi vào lịch của lớp và
         dời nhãn bài các buổi sau.
       </p>
+      <InvalidSummary count={Object.keys(errors).length + Object.keys(examErrors).length} />
       {error !== null && (
         <Alert tone="danger" title="Chưa lưu được.">
           {error}

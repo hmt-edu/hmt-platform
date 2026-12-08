@@ -14,6 +14,7 @@ import { useClassFormOptions, useClassRecord } from '../lop/useClassData';
 import { validateMakeup, type MakeupError } from './requestLogic';
 import { useSaveMakeup } from './useRequestData';
 import { ExamBlock } from './ExamBlock';
+import { InvalidSummary } from './InvalidSummary';
 import { RequestStage } from './RequestStage';
 import { EMPTY_EXAM, validateExam, type ExamError, type ExamInput } from './examFields';
 import { useNavigateFrom } from '../../layout/crumbTrail';
@@ -129,6 +130,7 @@ function Form({
         gắn với buổi gốc; Trưởng cơ sở duyệt thì hệ thống sinh buổi mới. Chưa lưu: yêu cầu chưa có
         mã.
       </p>
+      <InvalidSummary count={Object.keys(errors).length + Object.keys(examErrors).length} />
       {error !== null && (
         <Alert tone="danger" title="Chưa lưu được.">
           {error}
