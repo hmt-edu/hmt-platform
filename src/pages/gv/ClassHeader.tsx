@@ -4,8 +4,8 @@
 import { Link } from 'react-router';
 import { formatDate } from '../../lib/format';
 import { Tag } from '../../ui/Data';
-import { classFacts, type ClassOverview } from './classOverviewLogic';
-import { classTitle, progressText, slotPreview, slotSummary, stateTag } from './classesLogic';
+import { classFacts, classSessionProgress, type ClassOverview } from './classOverviewLogic';
+import { classTitle, slotPreview, slotSummary, stateTag } from './classesLogic';
 import { percentText, pointText } from './classStudentsLogic';
 import { scheduleOfClass } from '../../nav/teacherNav';
 import { filterCount } from './ticketLogic';
@@ -37,10 +37,7 @@ export function ClassHeader({
   const tickets = useClassTickets(o.class.id).data;
   const facts = classFacts(o);
   const state = o.class.state ? stateTag(o.class.state) : null;
-  const sessions = progressText({
-    done_sessions: o.sessions.filter((s) => s.status_code === 'DONE').length,
-    total_sessions: o.class.total_sessions,
-  });
+  const sessions = classSessionProgress(o);
   const schedule = slotPreview(o).join(' · '); // UX LH-1: gom thứ cùng giờ, tối đa 2 dòng
   return (
     <div className="flex flex-col gap-3">

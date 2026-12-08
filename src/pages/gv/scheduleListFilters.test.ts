@@ -25,7 +25,16 @@ const session = (over: Partial<MySession>): MySession => ({
 });
 
 const rows = [
-  session({ labels: [{ code: 'CON_THIEU', text: 'Còn thiếu', tone: 'warning' }] }),
+  session({
+    labels: [{ code: 'CON_THIEU', text: 'Còn thiếu', tone: 'warning' }],
+    fields: {
+      work: { code: 'CON_THIEU', text: 'Còn thiếu: Nhận xét 1/5', tone: 'warning' },
+      deadline: { code: 'QUA_HAN', text: 'Quá hạn', tone: 'danger' },
+      class_report: { code: 'CHUA_XUAT', text: 'Chưa xuất', tone: 'warning' },
+      attendance_match: { code: 'LECH', text: 'Lệch 2 em', tone: 'warning' },
+      substitute: true,
+    },
+  }),
   session({
     session_id: 's2',
     class_code: 'ANH-K07',
@@ -66,7 +75,7 @@ describe('Lọc mở rộng Lịch dạy (GV2-03_loc_mo_rong)', () => {
     expect(run({ quick: { class: ['TOAN-K08', 'ANH-K07'], role: ['TRO_GIANG'] } }).ids).toEqual([
       's2',
     ]);
-    expect(run({ quick: { label: ['CON_THIEU'] } }).ids).toEqual(['s1']);
+    expect(run({ quick: { work: ['CON_THIEU'] } }).ids).toEqual(['s1']);
   });
   it('lọc và nhóm theo Giáo viên, Cơ sở, Hình thức, Loại lớp (migration 788)', () => {
     expect(run({ quick: { teacher: ['Cô Lan'] } }).ids).toEqual(['s2']);
@@ -93,16 +102,28 @@ describe('Lọc mở rộng Lịch dạy (GV2-03_loc_mo_rong)', () => {
     expect(gone.ids).toEqual([]);
     expect(gone.config.quickGroups.find((g) => g.key === 'class')?.options).toHaveLength(3);
   });
-  it('Group By Trạng thái dùng tên tiếng Việt; buổi không nhãn vào «Chưa có»', () => {
+  it('Group By Trạng thái dùng tên tiếng Việt; buổi chưa có trường vào «Chưa có»', () => {
     const { config } = run({});
     expect(buildGroupTree(rows, ['status'], config.groupFields).map((g) => g.label)).toEqual([
       'Chốt lịch',
       'Nháp',
     ]);
-    expect(buildGroupTree(rows, ['label'], config.groupFields).map((g) => g.label)).toEqual([
+    // «Còn thiếu: Nhận xét 1/5» nhóm và lọc chung một mục «Còn thiếu».
+    expect(buildGroupTree(rows, ['work'], config.groupFields).map((g) => g.label)).toEqual([
       'Còn thiếu',
       'Chưa có',
     ]);
+  });
+  it('nhãn thành các trường riêng lọc, nhóm được (migration 809, anh Trường 08/12)', () => {
+    expect(run({ quick: { deadline: ['QUA_HAN'] } }).ids).toEqual(['s1']);
+    expect(run({ quick: { report: ['CHUA_XUAT'] } }).ids).toEqual(['s1']);
+    expect(run({ quick: { match: ['LECH'] } }).ids).toEqual(['s1']);
+    expect(run({ quick: { substitute: ['CO'] } }).ids).toEqual(['s1']);
+    expect(run({ quick: { substitute: ['KHONG'] } }).ids).toEqual(['s2']);
+    const keys = run({}).config.groupFields.map((g) => g.key);
+    for (const k of ['work', 'deadline', 'report', 'match', 'substitute'])
+      expect(keys).toContain(k);
+    expect(keys).not.toContain('label');
   });
 });
 
@@ -115,17 +136,21 @@ describe('Khoảng ngày và Group By nhiều cấp (anh Trường 04/12)', () =
   });
 });
 
-describe('Favorite «Sắp quá hạn» lọc đúng theo hạn hoàn tất (anh Trường 05/12)', () => {
-  it('chỉ giữ buổi có hạn hoàn tất còn dưới 24 giờ', () => {
-    const soon = new Date(Date.now() + 3 * 3600_000).toISOString(); // allow-number: giả lập còn 3 giờ
-    const late = new Date(Date.now() - 3 * 3600_000).toISOString(); // allow-number: giả lập quá 3 giờ
-    const far = new Date(Date.now() + 72 * 3600_000).toISOString(); // allow-number: giả lập còn 3 ngày
+describe('Favorite «Sắp quá hạn» lọc theo trường Hạn hoàn tất của máy chủ (migration 809)', () => {
+  it('chỉ giữ buổi có Hạn hoàn tất «Sắp quá hạn»', () => {
+    const f = (code: string) => ({
+      work: null,
+      deadline: { code, text: code, tone: 'neutral' as const },
+      class_report: null,
+      attendance_match: null,
+      substitute: false,
+    });
     const data = [
-      session({ session_id: 'a', deadline_at: soon }),
-      session({ session_id: 'b', deadline_at: late }),
-      session({ session_id: 'c', deadline_at: far }),
+      session({ session_id: 'a', fields: f('SAP_QUA_HAN') }),
+      session({ session_id: 'b', fields: f('QUA_HAN') }),
+      session({ session_id: 'c', fields: f('CON_HAN') }),
     ];
-    const state = { ...EMPTY, quick: { deadline: ['DUOI_24H'] } };
+    const state = { ...EMPTY, quick: { deadline: ['SAP_QUA_HAN'] } };
     const config = scheduleListConfig([], data, state);
     expect(applyFilters(data, state, config, scheduleSearchText).map((r) => r.session_id)).toEqual([
       'a',

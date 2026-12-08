@@ -2,7 +2,7 @@
 // Luật: R-GV-01, R-V2-19, S03-10; mô tả sửa tự do nhưng chỉ áp cho buổi mở nhận xét sau (buổi giữ bản chụp); tiêu chí đã dùng chỉ Ngừng.
 // Tab «Câu mẫu lời nhắn phụ huynh» làm theo LUẬT R-V2-39 (24 câu = loại buổi × mức 1–4 × 3 câu); canvas CH07_cau_mau vẽ theo tiêu chí × mức 1–5
 // nên VÊNH LUẬT (Chat chốt 18/11: luật thắng, báo Design). Chưa làm: Ngừng/Dùng lại tiêu chí (khung không có nút).
-// Chữ mô tả mức trong DB là chữ mẫu, chờ sheet Rubric chính thức; máy chủ quyết quyền (get_rubric chỉ Admin), trang hiện lỗi của DB.
+// Từ 08/12/2026 (KHO 2.6, migration 810): một bộ rubric cho MỌI môn (bỏ chọn bộ theo môn); máy chủ quyết quyền (get_rubric chỉ Admin), trang hiện lỗi của DB.
 import { useState } from 'react';
 import { errorOf, FORBIDDEN_CODE, useDb } from '../../lib/db';
 import { UnsavedGuard, FormDialog } from '../../ui/Dialogs';
@@ -21,7 +21,6 @@ import {
   criteriaOfGroup,
   draftKey,
   emptyCells,
-  groupNote,
   phraseKey,
   valueOf,
   versionLabel,
@@ -35,19 +34,16 @@ import {
   usePhrases,
   useRefreshRubric,
   useRubric,
-  useRubricSubjects,
 } from './useRubricData';
 import { PageHeader } from '../../ui/PageHeader';
 
-const DEFAULT_SUBJECT = 'TOAN';
+/** Phạm vi phiên bản rubric: một bộ chung cho mọi môn (migration 810). */
+const RUBRIC_SCOPE = 'CHUNG';
 
 export function RubricPage() {
-  const subjects = useRubricSubjects();
-  const [subject, setSubject] = useState(DEFAULT_SUBJECT);
   const [versionId, setVersionId] = useState<string | null>(null);
   const [tab, setTab] = useState<'mo-ta' | 'cau-mau'>('mo-ta');
-  const set = subjects.data?.find((s) => s.code === subject)?.set ?? 'TOAN';
-  const rubric = useRubric(set, versionId);
+  const rubric = useRubric(RUBRIC_SCOPE, versionId);
 
   const header = (
     <PageHeader
@@ -101,22 +97,6 @@ export function RubricPage() {
       ) : (
         <>
           <div className="flex flex-wrap items-end gap-3">
-            <Field label="Môn">
-              {(field) => (
-                <Select
-                  id={field.id}
-                  label="Môn"
-                  value={subject}
-                  onChange={(v) => {
-                    setSubject(v);
-                    setVersionId(null);
-                  }}
-                  options={(
-                    subjects.data ?? [{ code: DEFAULT_SUBJECT, name: 'Toán', set: 'TOAN' }]
-                  ).map((s) => ({ value: s.code, label: s.name }))}
-                />
-              )}
-            </Field>
             {rubric.data && (
               <Field label="Phiên bản">
                 {(field) => (
@@ -140,7 +120,7 @@ export function RubricPage() {
             <RubricTable
               key={`${rubric.data.version.id}`}
               rubric={rubric.data}
-              set={set === 'TOAN' ? 'TOAN' : 'MON_PHU'}
+              set={RUBRIC_SCOPE}
               onVersionCreated={() => setVersionId(null)}
             />
           )}
@@ -286,7 +266,7 @@ function RubricTable({
   onVersionCreated,
 }: {
   rubric: Rubric;
-  set: 'TOAN' | 'MON_PHU';
+  set: string;
   onVersionCreated: () => void;
 }) {
   const supabase = useDb();
@@ -324,9 +304,7 @@ function RubricTable({
       <UnsavedGuard when={dirty} />
       <div className="flex flex-wrap items-center justify-between gap-2">
         <p className="text-caption text-fg-muted">
-          {set === 'TOAN'
-            ? 'Đại số và Hình học dùng bộ tiêu chí của Toán.'
-            : 'Bộ tiêu chí của môn phụ.'}
+          Một bộ tiêu chí dùng chung cho mọi môn; gợi ý theo môn hiện cho giáo viên khi chấm.
         </p>
         <div className="flex items-center gap-2">
           {editing ? (
@@ -378,7 +356,7 @@ function RubricTable({
               <GroupRows
                 key={g.code}
                 label={g.label}
-                note={groupNote(g.code, set)}
+                note="Dùng chung mọi môn"
                 criteria={criteriaOfGroup(rubric, g.code)}
                 editing={editing && active}
                 draft={draft}
@@ -390,10 +368,7 @@ function RubricTable({
           </tbody>
         </table>
       </div>
-      <p className="text-caption text-fg-muted">
-        Chữ trong bảng là chữ mẫu, chờ sheet Rubric chính thức. Tiêu chí đã dùng chỉ Ngừng, không
-        xoá.
-      </p>
+      <p className="text-caption text-fg-muted">Tiêu chí đã dùng chỉ Ngừng, không xoá.</p>
       {creating && (
         <CreateVersionDialog
           set={set}

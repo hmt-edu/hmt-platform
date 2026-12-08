@@ -30,7 +30,7 @@ import { useExportedStudents } from './useExported';
 import { useExamSheet, useSaveExam } from './useExam';
 
 /**
- * GV-07K · Chấm kiểm tra (buổi Kiểm tra). Điểm tổng hoặc 3 nhóm Ghi nhớ, Hiểu, Vận dụng theo cấu hình do vận hành đặt; tổng tự cộng.
+ * GV-07K · Chấm kiểm tra (buổi Kiểm tra). Điểm tổng hoặc 3 nhóm Nhớ, Hiểu, Vận dụng theo cấu hình do vận hành đặt; tổng tự cộng.
  * Ô trống là chưa chấm, khác điểm 0. Em vắng không nhập điểm, không tự nhận 0. Không tự lưu: bấm Lưu (cả lớp) (R-V2-20, R-GV-04).
  */
 export function ExamGradingPage() {
@@ -127,7 +127,7 @@ function ExamForm({ sheet }: { sheet: ExamSheet }) {
   }
 
   return (
-    <div className="mx-auto flex w-full max-w-3xl flex-col gap-4 p-4">
+    <div className="flex w-full max-w-3xl flex-col gap-4 p-4">
       <UnsavedGuard when={dirty} />
       <header className="flex flex-wrap items-start justify-between gap-3">
         <div className="min-w-0">
@@ -166,7 +166,7 @@ function ExamForm({ sheet }: { sheet: ExamSheet }) {
           <p className="text-caption text-fg-muted">
             Điểm tối đa {exam.max_score} · Cách nhập:{' '}
             {exam.entry_mode === 'NHOM'
-              ? `3 nhóm: Ghi nhớ ${exam.max_memory} · Hiểu ${exam.max_understand} · Vận dụng ${exam.max_apply}`
+              ? `3 nhóm: Nhớ ${exam.max_memory} · Hiểu ${exam.max_understand} · Vận dụng ${exam.max_apply}`
               : 'điểm tổng'}
             . Do người xếp lịch đặt, giáo viên chỉ xem.
           </p>

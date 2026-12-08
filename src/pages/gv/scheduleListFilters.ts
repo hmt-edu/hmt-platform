@@ -1,15 +1,17 @@
 // GV2-03_loc_mo_rong: cấu hình khuôn danh sách chung K03 cho Lịch dạy kiểu «Danh sách». Lọc và nhóm trên các buổi đã tải
 // (tối đa một trang của máy chủ; thiếu thì màn đã cảnh báo). Lựa chọn của mỗi bộ lọc lấy từ chính các buổi đó.
-// Giáo viên, Cơ sở, Hình thức, Loại lớp lấy từ trường máy chủ trả theo buổi (migration 788).
+// Giáo viên, Cơ sở, Hình thức, Loại lớp lấy từ trường máy chủ trả theo buổi (migration 788); Tiến độ việc, Hạn hoàn tất, Báo cáo lớp,
+// Điểm danh khớp vận hành, Dạy thay là các trường riêng của buổi (migration 809, thay cho «Nhãn»).
 import type { ColumnDef, GroupField, ListConfig, ListState, QuickGroup } from '../../list/types';
-import {
-  DEADLINE_STATES,
-  LIST_SCOPES,
-  SCOPE_QUICK_KEY,
-  deadlineCountdown,
-} from './scheduleListLogic';
+import { LIST_SCOPES, SCHEDULE_DATE_PRESETS, SCOPE_QUICK_KEY } from './scheduleListLogic';
 import { statusTag, typeLabel } from './scheduleLogic';
-import { classKindName, formatDayHeading, type MySession } from './todayLogic';
+import {
+  classKindName,
+  formatDayHeading,
+  type MySession,
+  type SessionField,
+  type SessionFields,
+} from './todayLogic';
 
 type Value = { value: string; label: string };
 
@@ -20,6 +22,14 @@ const ROLE_NAMES: Record<MySession['my_role'], string> = {
   GIAO_VIEN: 'Giáo viên',
   TRO_GIANG: 'Trợ giảng',
 };
+
+type FieldKey = Exclude<keyof SessionFields, 'substitute'>;
+
+/** Giá trị lọc, nhóm của một trường buổi (migration 809). «Còn thiếu: …» lọc chung một mục theo mã, chữ là phần trước dấu hai chấm. */
+function field(s: MySession, key: FieldKey): Value[] {
+  const f: SessionField | null | undefined = s.fields?.[key];
+  return f ? one(f.code, f.text.split(':')[0]?.trim() ?? f.text) : [];
+}
 
 type Dimension = { key: string; label: string; of: (s: MySession) => Value[]; group?: boolean };
 
@@ -49,10 +59,7 @@ const DIMENSIONS: Dimension[] = [
   {
     key: 'deadline',
     label: 'Hạn hoàn tất',
-    of: (s) => {
-      const d = deadlineCountdown(s.deadline_at, new Date());
-      return one(d.state, DEADLINE_STATES.find((x) => x.code === d.state)?.label);
-    },
+    of: (s) => field(s, 'deadline'),
     group: true,
   },
   { key: 'room', label: 'Phòng', of: (s) => one(s.room_name?.trim()) },
@@ -63,10 +70,18 @@ const DIMENSIONS: Dimension[] = [
     of: (s) => one(s.status_code, statusTag(s.status_code)?.text ?? s.status_name ?? undefined),
     group: true,
   },
+  { key: 'work', label: 'Tiến độ việc', of: (s) => field(s, 'work'), group: true },
+  { key: 'report', label: 'Báo cáo lớp', of: (s) => field(s, 'class_report'), group: true },
   {
-    key: 'label',
-    label: 'Nhãn',
-    of: (s) => (s.labels ?? []).map((l) => ({ value: l.code, label: l.text })),
+    key: 'match',
+    label: 'Điểm danh khớp vận hành',
+    of: (s) => field(s, 'attendance_match'),
+    group: true,
+  },
+  {
+    key: 'substitute',
+    label: 'Dạy thay',
+    of: (s) => (s.fields?.substitute ? one('CO', 'Có') : one('KHONG', 'Không')),
     group: true,
   },
   { key: 'role', label: 'Vai của tôi', of: (s) => one(s.my_role, ROLE_NAMES[s.my_role]) },
@@ -139,6 +154,7 @@ export function scheduleListConfig(
       },
     ],
     views: ['list'],
+    datePresets: SCHEDULE_DATE_PRESETS,
     maxGroupLevels: groupFields.length,
   };
 }

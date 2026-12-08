@@ -11,7 +11,7 @@ import { Drawer } from '../../ui/Overlays';
 import type { ClassOverview } from './classOverviewLogic';
 import { pointText } from './classStudentsLogic';
 import { PRESENT_CODES, type ReviewStudent } from './review';
-import { sessionCrumb, sessionCrumbDay, statusTag } from './scheduleLogic';
+import { labelIcon, sessionCrumb, sessionCrumbDay, statusTag } from './scheduleLogic';
 import { hhmm } from './todayLogic';
 import { useReviewSheet } from './useReview';
 
@@ -52,12 +52,13 @@ export function ClassSessionsTab({ sessions }: { sessions: Session[] }) {
       },
     },
     {
+      // F2 (migration 809): cùng một nguồn «Hạn hoàn tất» với Lịch dạy; «Trễ hạn» chỉ cho buổi đã đóng dấu, buổi chưa xong là «Quá hạn».
       key: 'labels',
       header: 'Nhãn',
       cell: (s) =>
-        s.timeliness === 'TRE_HAN' ? (
-          <Tag tone="danger" icon="warning">
-            Trễ hạn
+        s.deadline && s.deadline.code !== 'CON_HAN' ? (
+          <Tag tone={s.deadline.tone} icon={labelIcon(s.deadline)}>
+            {s.deadline.text}
           </Tag>
         ) : (
           '—'

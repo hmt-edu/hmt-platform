@@ -1,4 +1,4 @@
-// Phần dưới ngăn kéo nhận xét một em (khung GV2-01_ngan_keo): radar «So với trung bình n buổi trước» (Thái độ, Tiếp thu, Vận dụng)
+// Phần dưới ngăn kéo nhận xét một em (khung GV2-01_ngan_keo): radar «So với trung bình n buổi trước» (Thái độ, Kiến thức, Kỹ năng)
 // và «BTVN buổi trước». Một lần gọi app.teacher_student_dashboard cho cả hai (dùng chung bộ nhớ đệm với màn Hồ sơ học sinh).
 import { useQuery } from '@tanstack/react-query';
 import { rpc, useDb } from '../../lib/db';
@@ -26,8 +26,8 @@ const RINGS = [1, 2, 3, 4, SCALE_MAX]; // allow-number: các vòng mức
 // Tên trục ngắn theo khung GV2-01_ngan_keo (bảng dưới hình dùng tên nhóm đầy đủ).
 const AXIS_LABEL: Record<GroupCode, string> = {
   THAI_DO: 'Thái độ',
-  TIEP_THU: 'Tiếp thu',
-  VAN_DUNG: 'Vận dụng',
+  TIEP_THU: 'Kiến thức',
+  VAN_DUNG: 'Kỹ năng',
 };
 
 function pointText(v: number | null): string {
