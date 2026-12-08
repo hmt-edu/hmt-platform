@@ -153,7 +153,7 @@ export const IMPORT_KINDS: ImportKindConfig[] = [
     kind: 'GHI_DANH',
     title: 'Ghi danh',
     description:
-      'Ghi danh học sinh vào lớp kèm giờ còn lại (sinh một dòng Số dư đầu kỳ). Nạp Lớp và Học sinh trước. Một dòng lỗi thì không nạp cả loại.',
+      'Ghi danh học sinh vào lớp kèm giờ còn lại (sinh một dòng Số dư đầu kỳ). Nạp Lớp và Học sinh trước. Dòng lỗi bỏ qua; dòng thiếu học sinh hoặc lớp là Hoãn, nạp lại sau.',
     columns: [
       'hoc_sinh_ma_cu',
       'ma_lop_cu',
@@ -208,7 +208,7 @@ export const IMPORT_KINDS: ImportKindConfig[] = [
     kind: 'SO_DU',
     title: 'Số dư',
     description:
-      'Số dư tiền đầu kỳ theo học sinh: công nợ phải thu (ghi số âm trong sổ) và tiền thu thừa, tính bằng đồng. Giờ còn lại nạp ở Ghi danh. Một dòng lỗi thì không nạp cả loại.',
+      'Số dư tiền đầu kỳ theo học sinh: công nợ phải thu (ghi số âm trong sổ) và tiền thu thừa, tính bằng đồng. Giờ còn lại nạp ở Ghi danh. Dòng lỗi bỏ qua; dòng thiếu học sinh là Hoãn, nạp lại sau.',
     columns: ['hoc_sinh_ma_cu', 'cong_no_phai_thu_dong', 'tien_thu_thua_dong', 'ngay_chot'],
     required: ['hoc_sinh_ma_cu', 'cong_no_phai_thu_dong', 'tien_thu_thua_dong'],
     viaFunction: false,
@@ -263,14 +263,15 @@ export const IMPORT_KIND_ROWS: ImportKindRow[] = [
   },
   {
     title: 'Ghi danh',
-    description: 'Ghi danh của học sinh vào lớp. Một dòng lỗi thì không nạp cả loại.',
+    description:
+      'Ghi danh của học sinh vào lớp. Dòng lỗi bỏ qua, dòng thiếu học sinh hoặc lớp là Hoãn.',
     needs: 'Lớp, Học sinh',
     kind: 'GHI_DANH',
   },
   {
     title: 'Số dư',
     description:
-      'Số dư tiền đầu kỳ (công nợ, tiền thu thừa). Giờ nạp ở Ghi danh. Một dòng lỗi thì không nạp cả loại.',
+      'Số dư tiền đầu kỳ (công nợ, tiền thu thừa). Giờ nạp ở Ghi danh. Dòng lỗi bỏ qua, dòng thiếu học sinh là Hoãn.',
     needs: 'Phụ huynh, Học sinh',
     kind: 'SO_DU',
   },
