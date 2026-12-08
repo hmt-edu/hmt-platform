@@ -54,4 +54,32 @@ describe('useAutoSave (tự lưu cổng GV, Chat 08/12 23:51)', () => {
     expect(run).toHaveBeenCalledTimes(1);
     vi.useRealTimers();
   });
+
+  it('đổi tiếp trong lúc đang lưu: chờ vẽ lại rồi mới gửi lần sau bằng hàm lưu mới (không dùng hàm của lần vẽ cũ)', async () => {
+    let release: () => void = () => undefined;
+    const calls: string[] = [];
+    const { result, rerender } = renderHook(
+      ({ sig }: { sig: string }) =>
+        useAutoSave({
+          signature: sig,
+          run: () => {
+            calls.push(sig);
+            return sig === 'a' ? new Promise<void>((r) => (release = r)) : Promise.resolve();
+          },
+        }),
+      { initialProps: { sig: 'a' } },
+    );
+    let first: Promise<boolean> = Promise.resolve(true);
+    act(() => {
+      first = result.current.flush();
+    });
+    rerender({ sig: 'b' });
+    await act(async () => {
+      await result.current.flush(); // đang lưu: hẹn lần sau
+      release();
+      await first;
+    });
+    expect(calls).toEqual(['a', 'b']);
+    expect(result.current.pending).toBe(false);
+  });
 });
