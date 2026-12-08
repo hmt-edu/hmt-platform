@@ -30,8 +30,6 @@ update app.user_role set is_active = false where role_code = 'ADMIN' and is_acti
 select pg_temp.sudo($$insert into app.feature_flag (module_code, branch_id, enabled) select 'VAN_HANH_LOP', id, true from app.branch where code = 'CS5'
   on conflict (module_code, branch_id) do update set enabled = true$$);
 -- Ngày chốt riêng của CS5 (ghi đè theo cơ sở, mig 812).
--- (Nhánh này tách từ #1211, chưa có mig 812: bật ghi đè theo cơ sở như mig 812; gộp xong 812 thì câu này không đổi gì.)
-select pg_temp.sudo($$select set_config('hmt.migration', 'on', true); update app.setting_def set allow_branch_override = true where key = 'opening_balance_date'; select set_config('hmt.migration', '', true)$$);
 select pg_temp.sudo($$insert into app.setting_branch (setting_key, branch_id, value, is_active)
   select 'opening_balance_date', id, '2027-01-04', true from app.branch where code = 'CS5'
   on conflict (setting_key, branch_id) do update set value = excluded.value, is_active = true$$);
@@ -98,7 +96,7 @@ select is((select status_code from app.enrollment where legacy_ref = 'GD813-DONG
 select is((select count(*)::int from app.enrollment_class ec join app.enrollment e on e.id = ec.enrollment_id where e.legacy_ref = 'GD813-DONG'), 0,
           'Ghi danh của lớp đóng không có dòng xếp lớp');
 select is((select app.enrollment_hours_balance(id) from app.enrollment where legacy_ref = 'GD813-DONG'), 18.00::numeric, 'Ghi danh của lớp đóng vẫn giữ giờ còn lại');
-select is((select status_code || '/' || end_date::text || '/' || start_date::text from app.enrollment_hold h join app.enrollment e on e.id = h.enrollment_id
+select is((select h.status_code || '/' || h.end_date::text || '/' || h.start_date::text from app.enrollment_hold h join app.enrollment e on e.id = h.enrollment_id
             where e.legacy_ref = 'GD813-BL'), 'DANG_BAO_LUU/2027-06-30/2027-01-04', 'Bảo lưu có hạn: tạo bảo lưu đang chạy, từ ngày chốt đến bao_luu_den (R-GD-09)');
 select is((select count(*)::int from app.enrollment_hold h join app.enrollment e on e.id = h.enrollment_id where e.legacy_ref = 'GD813-BL2'), 0,
           'Bảo lưu thiếu hạn: không tạo bảo lưu');
