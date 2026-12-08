@@ -15,7 +15,9 @@ test.beforeAll(async ({}, testInfo) => {
   seed = await seedAttendance(testInfo.project.name);
 });
 
-const link = (id: string) => `a[href="/gv/buoi/${id}"]`;
+// Thẻ buổi trong lịch. Bỏ nút «Xem nhanh buổi tiếp theo» (dạng Tuần trên điện thoại): giáo viên riêng của bài chỉ có buổi của bài nên nút
+// đó cũng trỏ cùng buổi.
+const link = (id: string) => `a[href="/gv/buoi/${id}"]:not(:has-text("Xem nhanh buổi tiếp theo"))`;
 
 /** Mỗi cột Kanban và danh sách ĐT chỉ hiện 5 thẻ đầu: bấm «Xem thêm N buổi» (nếu có) trước khi tìm thẻ cụ thể. */
 async function openMore(scope: Locator | Page) {
