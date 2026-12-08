@@ -32,4 +32,15 @@ describe('BUOI-01 lọc theo nhãn', () => {
       buildSessionFilters({ ...EMPTY_SESSION_STATE, quick: { labels: ['BTVN_TREO'] } }, []).labels,
     ).toEqual(['BTVN_TREO']);
   });
+
+  it('KHO 4.3: lọc «Cần xếp giáo viên» gửi mã CAN_XEP_GV', () => {
+    const filters = buildSessionFilters(
+      { ...EMPTY_SESSION_STATE, quick: { labels: ['CAN_XEP_GV'] } },
+      [],
+    );
+    expect(filters.labels).toEqual(['CAN_XEP_GV']);
+    expect(SESSION_LABEL_OPTIONS.find((o) => o.value === 'CAN_XEP_GV')?.label).toBe(
+      'Cần xếp giáo viên',
+    );
+  });
 });

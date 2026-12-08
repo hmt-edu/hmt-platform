@@ -90,6 +90,34 @@ describe('màn Nhập: đọc file CSV theo loại', () => {
     expect(lines[2]).toBe('4,PH3,Cúc,0912000333,CS5,Trùng,Đã có');
   });
 
+  it('file dòng lỗi có cả dòng Hoãn (mig 811), ket_qua «Hoãn» kèm lý do', () => {
+    const table = parseCsv('ma_cu,ho_ten,sdt,co_so\nPH1,An,0912000111,CS5\n');
+    const result: ImportResult = {
+      mode: 'NHAP',
+      kind: 'HOC_SINH',
+      total: 1,
+      imported: 0,
+      duplicates: 0,
+      errors: 0,
+      deferred: 1,
+      rows: [
+        {
+          row: 2,
+          label: 'Dòng 2 (A.)',
+          initial: 'A',
+          status: 'HOAN',
+          code: null,
+          message: 'Hoãn: chưa có Phụ huynh khớp theo số điện thoại.',
+        },
+      ],
+    };
+    const lines = errorRowsCsv(table, parent, result).replace('﻿', '').trim().split('\r\n');
+    expect(lines).toHaveLength(2);
+    expect(lines[1]).toBe(
+      '2,PH1,An,0912000111,CS5,Hoãn,Hoãn: chưa có Phụ huynh khớp theo số điện thoại.',
+    );
+  });
+
   it('file mật khẩu tạm có hai cột, một dòng mỗi tài khoản', () => {
     const csv = passwordsCsv([{ username: 'annv', password: 'Abc123xyz' }]).replace('﻿', '');
     expect(csv.trim().split('\r\n')).toEqual(['ten_dang_nhap,mat_khau_tam', 'annv,Abc123xyz']);

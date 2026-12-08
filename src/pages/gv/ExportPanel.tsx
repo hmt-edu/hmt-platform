@@ -30,6 +30,11 @@ export function ExportPanel({
   currentStudentId,
   dirty,
   showOne = true,
+  showAll = true,
+  compact = false,
+  oneLabel = 'Xuất nhận xét',
+  label = 'Xuất nhận xét',
+  oneAriaLabel,
 }: {
   sessionId: string;
   classCode: string;
@@ -39,6 +44,15 @@ export function ExportPanel({
   dirty: boolean;
   /** Màn không có «em đang chọn» (chấm kiểm tra: danh sách phẳng) thì ẩn nút xuất một em. */
   showOne?: boolean;
+  /** Ẩn «Xuất cả lớp» (nút xuất từng em trên bảng điểm danh). */
+  showAll?: boolean;
+  /** Chỉ các nút, không khung, không câu giải thích (đầu màn Chấm nhận xét, ô bảng; anh Trường 08/12 23:44). */
+  compact?: boolean;
+  oneLabel?: string;
+  /** Tên vùng cho trình đọc màn hình; mỗi dòng bảng điểm danh ghi tên em để không trùng. */
+  label?: string;
+  /** Tên đọc của nút xuất một em khi chữ trên nút ngắn («Xuất» ở mỗi dòng bảng). */
+  oneAriaLabel?: string | undefined;
 }) {
   const toast = useToast();
   const mark = useMarkExported(sessionId);
@@ -94,33 +108,36 @@ export function ExportPanel({
 
   return (
     <section
-      aria-label="Xuất nhận xét"
-      className="flex flex-col gap-2 rounded-lg border border-border p-3"
+      aria-label={label}
+      className={compact ? 'flex' : 'flex flex-col gap-2 rounded-lg border border-border p-3'}
     >
       <div className="flex flex-wrap items-center gap-2">
         {showOne && (
           <Button
             variant="secondary"
             disabled={dirty || !current || current.card === null}
+            aria-label={oneAriaLabel}
             onClick={() => setScope('ONE')}
           >
-            Xuất nhận xét
+            {oneLabel}
           </Button>
         )}
-        <Button
-          variant="secondary"
-          disabled={dirty || ready.length === 0}
-          onClick={() => setScope('ALL')}
-        >
-          Xuất cả lớp
-        </Button>
+        {showAll && (
+          <Button
+            variant="secondary"
+            disabled={dirty || ready.length === 0}
+            onClick={() => setScope('ALL')}
+          >
+            Xuất cả lớp
+          </Button>
+        )}
       </div>
-      {ready.some((i) => i.exported) && (
+      {!compact && ready.some((i) => i.exported) && (
         <p className="text-caption text-fg-muted">
           Đã xuất {ready.filter((i) => i.exported).length}/{ready.length} em có mặt.
         </p>
       )}
-      <p className="text-caption text-fg-muted">
+      <p hidden={compact} className="text-caption text-fg-muted [&[hidden]]:hidden">
         {dirty
           ? 'Bạn đã sửa điểm hoặc nhận xét nhưng chưa bấm Lưu. Lưu xong mới xuất được.'
           : 'Xuất nhận xét ra PDF hoặc ảnh ngay khi em đã lưu đủ. Giáo viên tự gửi vào group Zalo. File tạo trên trình duyệt, không lưu lên máy chủ.'}
