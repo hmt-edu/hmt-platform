@@ -33,3 +33,11 @@ Khung GV2-02 (`GV2-02_bao_cao_lop`, `GV2-02_phieu_em`, `GV2-02_phieu_a4_t1`), lu
 - Buổi kiểm tra: hàm trả `type_code`; phần điểm bài kiểm tra chưa có trong hàm này (khung GV2-02 chỉ vẽ buổi thường).
 
 Kiểm thử: `supabase/tests/database/748_du_lieu_xuat_bao_cao_buoi.test.sql`.
+
+## Đặt dấu Đã xuất nhiều em một lần (migration 823)
+
+| Hàm | Ai gọi | Kết quả |
+|---|---|---|
+| `app.set_reviews_exported(buổi, mảng em, bật/tắt)` | Như `set_review_exported` (`assert_session_export_access`) | Số em đã đặt cờ. Một giao dịch: một em không trong danh sách buổi thì `HMT_EM_KHONG_TRONG_DANH_SACH`, không ghi em nào. Ghi người, lúc xuất (luật BA 11, R-V2-38). |
+
+Màn GV-07X (`useMarkExported`) gọi hàm này một lần thay cho gọi `set_review_exported` lặp từng em. Kiểm thử: `supabase/tests/database/823_dat_da_xuat_nhieu_em.test.sql`.
