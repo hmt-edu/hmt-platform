@@ -17,6 +17,18 @@ Anh chốt 08/12 (QUYET-DINH-ANH 16:43, rà 3.1). Kiểm thử: `812_nap_nguoi_d
 - **Lớp** (`app.import_one_class`): **không nạp lớp đóng** (`HMT_NAP_LOP_DONG`, ghi vào `import_row_result` để nạp Ghi danh biết); `tinh_trang` chỉ nhận giá trị chuẩn (mở: Đang chạy, Đang học, Hoạt động, Sắp khai giảng, Chưa khai giảng; đóng: Đã đóng, Đóng, Kết thúc, Huỷ; khác: `HMT_NAP_TINH_TRANG_SAI`). Lớp riêng nhận `phan_loai` CB/NC (trống: CB kèm cảnh báo, mig 771). Cột mới không bắt buộc `hinh_thuc` (danh mục STUDY_MODE, trống: Offline; sai: `HMT_NAP_HINH_THUC_SAI`). Buổi đầu sinh từ ngày muộn hơn trong (ngày chốt của cơ sở, ngày khai giảng) (R-LOP-13). Giáo viên ghép theo `legacy_staff_code` = `ma_gv`, không thấy thì mã nhân sự `GV`+`ma_gv` hoặc đúng `ma_gv`.
 - **Chưa làm, chờ Chat chốt cách:** tổng buổi + buổi đã học, đánh số buổi nối tiếp (đụng hàm đánh số và các hàm đọc tiến độ lớp).
 
+## Cơ hội và Phiếu test theo luật hiện hành (Code C, 08/12/2026, migration 815)
+Anh chốt 08/12 (16:40 câu 6; 16:43 câu 5, 7). Kiểm thử: `815_nap_co_hoi_phieu_test_luat_moi.test.sql`; bài 063 sửa kỳ vọng (không còn lead gốc).
+- **Cơ hội** (`app.import_one_opportunity`, viết lại từ bản đang chạy trong DB, đã gồm vá 616 và 759):
+  - **Không tạo lead gốc**: cơ hội nạp như «tạo trực tiếp» (`lead_id` trống, mig 672), danh sách em chỉ nằm ở cơ hội. Dấu «nạp dữ liệu cũ» là `legacy_ref` cùng một dòng ghi chú «Nạp dữ liệu cũ (mã cũ …)». Chưa có cột riêng.
+  - Nhóm con **L5, L6, L8 do hệ thống đặt** (`app.import_opp_refresh_substage`): L5 theo phiếu (R-CRM-15); L6A khi có phiếu chờ chấm mà chưa phiếu nào hoàn thành, còn lại L6B (cơ hội L6 không có phiếu nạp thì coi như đã có kết quả); L8 theo tiến độ đơn (mig 789, chưa có đơn là L8A). Chữ cũ ở cột `nhom_con` vào ghi chú «Nhóm con cũ: …». Nạp Phiếu test xong thì tính lại.
+  - **Loại nguồn**: `nguon_goc` trống hoặc chữ tự do thì suy từ mục cha của nguồn (`app.import_source_type_of`). Tên nguồn trùng ở nhiều loại thì không suy: trống báo `HMT_NGUON_SAI`, chữ tự do về Marketing như 30/11.
+  - **Người phụ trách**: tra theo tên đăng nhập cũ (`legacy_ref`) hoặc tên đăng nhập hiện tại (`username`).
+- **Phiếu test** (`app.import_one_student_test`):
+  - `opportunity_test_state` đếm «Hoàn thành (dữ liệu cũ)» là Hoàn thành (R-V2-31), dùng cho R-CRM-12, R-CRM-14 khi sang L7, L8.
+  - Cột mới không bắt buộc `hinh_thuc_test`, `cap_de` theo danh mục; trống là mục «Không rõ (dữ liệu cũ)» `KHONG_RO` (Ngừng, khoá). Môn trống vẫn là Toán.
+  - Cột mới `gv_cham`: ghép giáo viên chấm theo mã nhân viên cũ (`legacy_staff_code`, mig 812), không thấy thì theo tên đăng nhập; không ghép được thì cảnh báo (`app.import_find_staff`).
+
 ## Hàm
 | Hàm | Việc | Quyền |
 |---|---|---|
