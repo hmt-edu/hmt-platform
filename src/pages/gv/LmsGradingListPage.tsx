@@ -37,11 +37,6 @@ export function LmsGradingListPage() {
       }),
     refetchOnWindowFocus: true,
   });
-  const back = (
-    <Link className="text-link underline" to={`/gv/lop/${classId}/bai-giao`}>
-      Bài đã giao
-    </Link>
-  );
   if (list.isPending)
     return (
       <div className="mx-auto flex max-w-xl flex-col gap-3 p-3">
@@ -61,7 +56,6 @@ export function LmsGradingListPage() {
   const allGraded = assignment.targets > 0 && assignment.graded >= assignment.targets;
   return (
     <div className={cn('mx-auto flex flex-col gap-3 p-3', wide ? 'max-w-5xl' : 'max-w-xl')}>
-      <p className="text-caption text-fg-muted">{back} › Chấm bài nộp</p>
       <div>
         <h1 className="text-h2">Chấm bài nộp</h1>
         <p className="font-semibold">{assignment.title}</p>

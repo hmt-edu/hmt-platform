@@ -11,6 +11,7 @@ import { Icon } from '../ui/icons';
 import { useOnline } from '../ui/useOnline';
 import { AccountMenu } from './AccountMenu';
 import { Breadcrumbs } from './Breadcrumbs';
+import { useClassCrumbName } from './useClassCrumbName';
 import { CrumbTailContext } from './CrumbTail';
 import { CrumbsContext, fromOf } from './crumbTrail';
 import { Sidebar } from './Sidebar';
@@ -69,12 +70,17 @@ export function TeacherShell() {
   const location = useLocation();
   const { pathname, search } = location;
   const state: unknown = location.state;
+  const className = useClassCrumbName(pathname);
   const crumbsValue = useMemo(
     () => ({
-      crumbs: teacherTrail(fromOf(state), teacherCrumbs(pathname, search, tail), pathname),
+      crumbs: teacherTrail(
+        fromOf(state),
+        teacherCrumbs(pathname, search, tail, className),
+        pathname,
+      ),
       here: `${pathname}${search}`,
     }),
-    [pathname, search, tail, state],
+    [pathname, search, tail, className, state],
   );
   const count = useTodoCount();
   const tabs = TEACHER_MENU.map((t) =>

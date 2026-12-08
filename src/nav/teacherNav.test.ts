@@ -75,13 +75,27 @@ describe('Menu cổng Giáo viên (BA mục 4)', () => {
       'Chi tiết lớp',
       'Em A',
     ]);
-    expect(labels('/gv/lop/c1/bai-giao/a1/cham/s1')).toEqual([
+    expect(labels('/gv/lop/c1/bai-giao/a1/cham')).toEqual([
       'Lớp học',
       'Chi tiết lớp',
       'Bài đã giao',
       'Bài giao',
       'Chấm bài nộp',
     ]);
+  });
+
+  it('RS-1205-05: trang con của lớp ghi tên lớp thật, chấm một em quay được về danh sách', () => {
+    const crumbs = teacherCrumbs('/gv/lop/c1/bai-giao/a1/cham/s1', '', 'Em A', 'Toán 8');
+    expect(crumbs.map((c) => c.label)).toEqual([
+      'Lớp học',
+      'Toán 8',
+      'Bài đã giao',
+      'Bài giao',
+      'Chấm bài nộp',
+      'Em A',
+    ]);
+    expect(crumbs[1]?.to).toBe('/gv/lop/c1');
+    expect(crumbs[4]?.to).toBe('/gv/lop/c1/bai-giao/a1/cham');
   });
 
   it('mọi mẩu trừ mẩu cuối đều có địa chỉ', () => {
