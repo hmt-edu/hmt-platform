@@ -62,12 +62,18 @@ describe('CriterionRow một hàng như canvas GV2-01_ngan_keo (B-30-81, NX-1)',
     expect(screen.queryByRole('button', { name: 'Bỏ chọn' })).toBeNull();
   });
 
-  it('Chưa đủ căn cứ ghi rõ không tính điểm', () => {
+  it('anh Trường 08/12 23:44: không còn «Chưa đủ căn cứ», không chữ «Chưa chấm»; ô cũ «Chưa đủ căn cứ» hiện như chưa chọn', () => {
     const { group } = row({ state: 'CHUA_DU_CAN_CU', score: null });
-    expect(
-      within(group).getByRole('button', { name: 'Chưa đủ căn cứ' }).getAttribute('aria-pressed'),
-    ).toBe('true');
-    expect(screen.getByText('Chưa đủ căn cứ (không tính điểm)')).toBeTruthy();
+    expect(within(group).queryByRole('button', { name: 'Chưa đủ căn cứ' })).toBeNull();
+    expect(screen.queryByText(/Chưa chấm|Chưa đủ căn cứ/)).toBeNull();
+    expect(within(group).queryByRole('button', { pressed: true })).toBeNull();
+  });
+
+  it('rê chuột vào một mức hiện lời văn của mức đó', () => {
+    const { group } = row({ state: 'CHUA_DANH_GIA', score: null });
+    expect(within(group).getByRole('button', { name: 'Mức 2' }).getAttribute('title')).toBe(
+      'Hay lơ đãng',
+    );
   });
 });
 

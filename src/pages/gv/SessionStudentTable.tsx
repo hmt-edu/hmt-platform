@@ -1,9 +1,8 @@
 // Bảng học sinh của màn Buổi dạy (khung GV2-01), phần điểm danh. Một cây DOM cho cả hai cỡ: laptop mỗi em một dòng cao 56px,
 // điện thoại mỗi em một thẻ với lưới bốn nút (khung GV2-01_dien_thoai).
-import { useId, useState } from 'react';
+import type { ReactNode } from 'react';
 import { Button } from '../../ui/Button';
 import { Tag } from '../../ui/Data';
-import { Icon } from '../../ui/icons';
 import { cn } from '../../ui/cn';
 import { AttendanceSegment } from './AttendanceSegment';
 import {
@@ -12,53 +11,20 @@ import {
   type AttendanceStudent,
   type Draft,
 } from './attendanceLogic';
-import { attendanceLook } from './attendanceLook';
 import { OpsStatusChip } from './OpsStatusChip';
 import type { ReviewSummary } from './reviewSummary';
 
 const ROW = 'lg:grid lg:min-h-14 lg:items-center lg:gap-3';
 // Mỗi dòng là một lưới riêng nên cột không được tự co (`auto`): bề rộng cố định thì tiêu đề mới thẳng với dòng.
 const COLUMNS = 'lg:grid-cols-[minmax(8rem,16rem)_20rem_4.5rem]';
-const COLUMNS_REVIEW = 'lg:grid-cols-[minmax(8rem,16rem)_20rem_4.5rem_minmax(9rem,20rem)]';
+const COLUMNS_REVIEW = 'lg:grid-cols-[minmax(8rem,16rem)_20rem_4.5rem_minmax(9rem,20rem)_6rem]';
 const COLUMNS_NO_OPS = 'lg:grid-cols-[minmax(8rem,16rem)_20rem]';
-const COLUMNS_REVIEW_NO_OPS = 'lg:grid-cols-[minmax(8rem,16rem)_20rem_minmax(9rem,20rem)]';
+const COLUMNS_REVIEW_NO_OPS = 'lg:grid-cols-[minmax(8rem,16rem)_20rem_minmax(9rem,20rem)_6rem]';
 
-/** Chú giải bốn nút, gập sau nút «?» (B6); điện thoại không có vì mỗi nút đã có chữ. */
-function Legend({ statuses }: { statuses: AttendanceStatus[] }) {
-  const [open, setOpen] = useState(false);
-  const id = useId();
-  return (
-    <div className="hidden items-start justify-end gap-3 border-b border-border px-4 py-1 lg:flex">
-      <p
-        id={id}
-        hidden={!open}
-        className="mr-auto flex flex-wrap items-center gap-x-4 gap-y-1 self-center text-caption text-fg-muted [&[hidden]]:hidden"
-      >
-        <b>Chú giải</b>
-        {statuses.map((status) => {
-          const look = attendanceLook(status);
-          return (
-            <span key={status.code} className="inline-flex items-center gap-1">
-              {look.icon && <Icon name={look.icon} />}
-              {look.word} = {status.name}
-            </span>
-          );
-        })}
-        <span>Cột Vận hành chỉ hiện khi Vận hành ghi khác giáo viên (chỉ xem)</span>
-      </p>
-      <Button
-        size="sm"
-        aria-label="Chú giải điểm danh"
-        aria-expanded={open}
-        aria-controls={id}
-        onClick={() => setOpen(!open)}
-      >
-        ?
-      </Button>
-    </div>
-  );
-}
-
+/**
+ * Ô «Nhận xét» (anh Trường 08/12 23:21): chính ô là nút, ghi «Nhận xét» khi chưa chấm đủ, «Đã nhận xét» khi xong; bấm mở form nhận xét em đó.
+ * Em chưa điểm danh hoặc vắng thì chỉ là chữ (không mở form). Chấm dở ghi thêm số tiêu chí dưới nút.
+ */
 function ReviewCellView({
   summary,
   studentName,
@@ -69,25 +35,23 @@ function ReviewCellView({
   onOpen: () => void;
 }) {
   if (!summary) return <p />;
+  if (!summary.action) return <p className="text-body text-fg-muted">{summary.text}</p>;
+  const label =
+    summary.tone === 'done' ? 'Đã nhận xét' : summary.action === 'Xem' ? 'Xem' : 'Nhận xét';
   return (
-    <div className="flex items-center justify-between gap-2">
-      <p className="min-w-0">
-        <span
-          className={cn(
-            'block text-body',
-            summary.tone === 'done' && 'font-semibold',
-            summary.tone === 'partial' && 'font-semibold text-on-warning-subtle',
-            summary.tone === 'none' && 'text-fg-muted',
-          )}
-        >
-          {summary.text}
-        </span>
-        {summary.note && <span className="block text-caption text-fg-muted">{summary.note}</span>}
-      </p>
-      {summary.action && (
-        <Button size="sm" aria-label={`${summary.action}: ${studentName}`} onClick={onOpen}>
-          {summary.action}
-        </Button>
+    <div className="flex flex-col items-start gap-0.5">
+      <Button
+        size="sm"
+        // Nút phụ: màn chỉ có một nút cam chính (B4).
+        variant="secondary"
+        aria-label={`${label}: ${studentName}`}
+        className="max-lg:min-h-11"
+        onClick={onOpen}
+      >
+        {label}
+      </Button>
+      {summary.tone === 'partial' && (
+        <span className="text-caption text-on-warning-subtle">{summary.text}</span>
       )}
     </div>
   );
@@ -113,6 +77,8 @@ export function SessionStudentTable({
   review?: {
     summaryOf: (studentId: string) => ReviewSummary | null;
     onOpen: (studentId: string) => void;
+    /** Cột «Xuất báo cáo» (Chat 08/12 23:50): nút «Xuất» phiếu nhận xét của em, khoá khi em chưa đủ nhận xét. */
+    exportCell: (studentId: string, studentName: string) => ReactNode;
   };
 }) {
   // Cột «Vận hành» chỉ hiện khi có em Vận hành ghi khác giáo viên, tính cả ô đang nháp (B6, anh duyệt 02/12; R-DD-05).
@@ -129,7 +95,6 @@ export function SessionStudentTable({
       : COLUMNS_NO_OPS;
   return (
     <div>
-      <Legend statuses={statuses} />
       <div
         aria-hidden="true"
         className={cn(
@@ -142,6 +107,7 @@ export function SessionStudentTable({
         <span>Điểm danh</span>
         {showOps && <span>Vận hành</span>}
         {review && <span>Nhận xét</span>}
+        {review && <span>Xuất báo cáo</span>}
       </div>
       <ul aria-label="Danh sách em" className="flex flex-col gap-2 p-2 lg:gap-0 lg:p-0">
         {students.map((student, index) => {
@@ -189,6 +155,7 @@ export function SessionStudentTable({
                   onOpen={() => review.onOpen(student.student_id)}
                 />
               )}
+              {review && review.exportCell(student.student_id, student.full_name)}
             </li>
           );
         })}
