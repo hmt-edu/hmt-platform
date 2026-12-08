@@ -1,8 +1,9 @@
-// GV-06: màn Nội dung buổi và BTVN (cổng Giáo viên). Dữ liệu giả: một lớp và một buổi Đã chốt của giáo viên gv.cs5, dựng bằng SQL trực tiếp
+// GV-06: màn Nội dung buổi và BTVN (cổng Giáo viên). Dữ liệu giả: một lớp và một buổi Đã chốt của giáo viên riêng của bài (e2e/nguoi-day-rieng.ts), dựng bằng SQL trực tiếp
 // (không dùng dữ liệu thật) rồi dọn sau bài. Luật R-V2-35: cần ít nhất một dòng nội dung; BTVN trống = không giao; không tự lưu.
 import { expect, test } from '@playwright/test';
 import pg from 'pg';
-import { DOMAIN, PASSWORD, expectAccessible, loginStaffUntil } from './helpers';
+import { PASSWORD, expectAccessible, loginStaffUntil } from './helpers';
+import { donBuoiCuCuaBai, emailNguoiDayBai, nguoiDayBai } from './nguoi-day-bai';
 
 const DB_URL = process.env.DB_URL ?? '';
 test.skip(!PASSWORD || !DB_URL, 'Cần SEED_PASSWORD và DB_URL (dựng buổi học giả).');
@@ -42,6 +43,8 @@ async function clear(db: pg.Client, code: string) {
 
 // eslint-disable-next-line no-empty-pattern
 test.beforeAll(async ({}, testInfo) => {
+  // Người dạy riêng của bài (R-LOP-08): huỷ buổi còn sống dư từ lần chạy trước trước khi dựng.
+  await donBuoiCuCuaBai();
   const code = classCode(testInfo.project.name);
   sessionId = await withDb(async (db) => {
     await clear(db, code);
@@ -50,7 +53,7 @@ test.beforeAll(async ({}, testInfo) => {
     const branch = await db.query<{ id: string }>("select id from app.branch where code = 'CS5'");
     const teacher = await db.query<{ id: string }>(
       'select id from app.user_account where login_name = $1',
-      [`gv.cs5@${DOMAIN}`],
+      [emailNguoiDayBai('gv')],
     );
     const cls = await db.query<{ id: string }>(
       `insert into app.class (code, branch_id, year_code, subject_code, grade_code, class_type_code, level_code, start_date, total_sessions)
@@ -74,7 +77,7 @@ test.afterAll(async ({}, testInfo) => {
 });
 
 test('GV-06: nhập nội dung, BTVN để trống vẫn lưu được; mở lại thấy đúng', async ({ page }) => {
-  await loginStaffUntil(page, 'gv.cs5', /\/gv$/);
+  await loginStaffUntil(page, nguoiDayBai('gv'), /\/gv$/);
   await page.goto(`/gv/buoi/${sessionId}/noi-dung`);
   await expect(
     page.getByRole('heading', { level: 1, name: /Nội dung buổi và BTVN/ }),
@@ -106,7 +109,7 @@ test('GV-06: nhập nội dung, BTVN để trống vẫn lưu được; mở l�
 test('GV2-01: màn Buổi dạy hiện nội dung đã lưu; nhận xét chung cả lớp lưu được (R-GV-21)', async ({
   page,
 }) => {
-  await loginStaffUntil(page, 'gv.cs5', /\/gv$/);
+  await loginStaffUntil(page, nguoiDayBai('gv'), /\/gv$/);
   await page.goto(`/gv/buoi/${sessionId}`);
   await expect(page.getByRole('heading', { level: 1, name: /Buổi 1/ })).toBeVisible();
   // Hai dòng nội dung đã lưu ở bài trước.
@@ -123,7 +126,7 @@ test('GV2-01: màn Buổi dạy hiện nội dung đã lưu; nhận xét chung c
 test('GV-06: người khác vừa sửa thì từ chối lưu, hộp chọn Giữ của tôi / Lấy của người kia, không ghi đè (Q-243, GV06_xung_dot)', async ({
   page,
 }) => {
-  await loginStaffUntil(page, 'gv.cs5', /\/gv$/);
+  await loginStaffUntil(page, nguoiDayBai('gv'), /\/gv$/);
   await page.goto(`/gv/buoi/${sessionId}/noi-dung`);
   await expect(page.getByLabel('Dòng nội dung 1')).toHaveValue('Phương trình bậc nhất');
   await page.getByLabel('Dòng nội dung 1').fill('Bản của tôi');
@@ -151,7 +154,7 @@ test('GV-06: buổi Kiểm tra lưu được khi không có dòng nội dung (Q-
   await withDb((db) =>
     db.query("update app.class_session set type_code = 'KIEM_TRA' where id = $1", [sessionId]),
   );
-  await loginStaffUntil(page, 'gv.cs5', /\/gv$/);
+  await loginStaffUntil(page, nguoiDayBai('gv'), /\/gv$/);
   await page.goto(`/gv/buoi/${sessionId}/noi-dung`);
   await expect(page.getByText('Buổi kiểm tra: dòng nội dung tuỳ giáo viên.')).toBeVisible();
   await page.getByLabel('Dòng nội dung 1').fill('');
@@ -166,7 +169,7 @@ test('GV-06: buổi đã Hoàn thành chỉ xem', async ({ page }) => {
   await withDb((db) =>
     db.query("update app.class_session set status_code = 'DONE' where id = $1", [sessionId]),
   );
-  await loginStaffUntil(page, 'gv.cs5', /\/gv$/);
+  await loginStaffUntil(page, nguoiDayBai('gv'), /\/gv$/);
   await page.goto(`/gv/buoi/${sessionId}/noi-dung`);
   await expect(page.getByText(/chỉ xem/)).toBeVisible();
   await expect(page.getByLabel('Dòng nội dung 1')).toBeDisabled();

@@ -3,6 +3,7 @@ import { expect, test } from '@playwright/test';
 import { PASSWORD, expectAccessible, isPhone, loginStaff } from './helpers';
 import type { Page } from '@playwright/test';
 import { markAsAssistant, seedAttendance, type AttendanceSeed } from './gv-diem-danh-seed';
+import { donBuoiCuCuaBai, nguoiDayBai } from './nguoi-day-bai';
 
 test.skip(!PASSWORD, 'Cần SEED_PASSWORD.');
 test.describe.configure({ mode: 'serial' });
@@ -10,6 +11,7 @@ test.describe.configure({ mode: 'serial' });
 let seed: AttendanceSeed;
 // eslint-disable-next-line no-empty-pattern
 test.beforeAll(async ({}, testInfo) => {
+  await donBuoiCuCuaBai();
   seed = await seedAttendance(testInfo.project.name);
 });
 
@@ -17,7 +19,7 @@ const open = (id: string) => `/gv/buoi/${id}/diem-danh`;
 
 // Đăng nhập giáo viên và chờ vào xong cổng rồi mới mở địa chỉ khác (mở sớm thì phiên chưa kịp lưu, bị đưa về trang đăng nhập).
 async function enterTeacher(page: Page, sessionId: string) {
-  await loginStaff(page, 'gv.cs5');
+  await loginStaff(page, nguoiDayBai('gv'));
   await expect(page).toHaveURL(/\/gv$/);
   await page.goto(open(sessionId));
 }

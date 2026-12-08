@@ -1,5 +1,5 @@
 // Logic thuần của màn GV-07K (Chấm kiểm tra): nhập điểm tổng hoặc 3 nhóm, kiểm giới hạn, bản nháp, lô lưu.
-// Luật: R-V2-20 (điểm tổng hoặc Ghi nhớ, Hiểu, Vận dụng; tổng tự cộng; ô trống là chưa chấm, khác điểm 0), R-GV-04 (em vắng không nhập điểm, không tự nhận 0).
+// Luật: R-V2-20 (điểm tổng hoặc Nhớ, Hiểu, Vận dụng; tổng tự cộng; ô trống là chưa chấm, khác điểm 0), R-GV-04 (em vắng không nhập điểm, không tự nhận 0).
 export const PRESENT = ['CO_MAT', 'DI_MUON'];
 
 export type ExamConfig = {
@@ -48,7 +48,7 @@ export type ExamSheet = {
 
 export type GroupKey = 'memory' | 'understand' | 'apply';
 export const GROUPS: { key: GroupKey; label: string; maxKey: keyof ExamConfig }[] = [
-  { key: 'memory', label: 'Ghi nhớ', maxKey: 'max_memory' },
+  { key: 'memory', label: 'Nhớ', maxKey: 'max_memory' },
   { key: 'understand', label: 'Hiểu', maxKey: 'max_understand' },
   { key: 'apply', label: 'Vận dụng', maxKey: 'max_apply' },
 ];

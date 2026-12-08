@@ -6,8 +6,8 @@ export type Cell = { state: CellState; score: number | null };
 
 export const GROUP_LABEL: Record<string, string> = {
   THAI_DO: 'Thái độ',
-  TIEP_THU: 'Tiếp thu kiến thức',
-  VAN_DUNG: 'Năng lực vận dụng',
+  TIEP_THU: 'Kiến thức',
+  VAN_DUNG: 'Kỹ năng',
 };
 export const GROUP_ORDER = ['THAI_DO', 'TIEP_THU', 'VAN_DUNG'];
 export const LEVELS = [1, 2, 3, 4, 5] as const; // allow-number: thang điểm nhận xét 1 đến 5 cố định (R-V2-19)

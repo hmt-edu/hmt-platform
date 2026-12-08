@@ -1,11 +1,12 @@
 // BUOI-08 Tạo yêu cầu buổi củng cố, BUOI-10 danh sách và duyệt (lát đầu, R-BUOI-04, R-BUOI-10). Máy tính. Dữ liệu giả: bật cờ YEU_CAU_BUOI ở CS5 (mặc định tắt),
-// dựng một lớp Đại số khối 9 CS5 đã duyệt bằng hàm nghiệp vụ (giáo viên gv.cs5). CSKH tạo và gửi; Trưởng cơ sở duyệt hoặc từ chối.
+// dựng một lớp Đại số khối 9 CS5 đã duyệt bằng hàm nghiệp vụ (giáo viên riêng của bài, e2e/nguoi-day-rieng.ts). CSKH tạo và gửi; Trưởng cơ sở duyệt hoặc từ chối.
 import { expect, test, type Page } from '@playwright/test';
 import pg from 'pg';
 import { DB_URL } from './bao-gia-seed';
 import { DOMAIN, PASSWORD, enterAs, expectAccessible, pickOption } from './helpers';
+import { donBuoiCuCuaBai, emailNguoiDayBai } from './nguoi-day-bai';
 
-// G21: yêu cầu trùng giờ giáo viên thì hộp «Trùng giờ, vẫn duyệt?» hiện trước khi duyệt (cảnh báo, không chặn): bấm «Vẫn duyệt» để đi tiếp.
+// G21 (R-LOP-08 08/12/2026): trùng giờ giáo viên thì không duyệt được; chỉ trùng phòng thì hộp «Trùng phòng, vẫn duyệt?» hiện trước khi duyệt: bấm «Vẫn duyệt» để đi tiếp.
 async function acceptClashIfAny(page: Page): Promise<void> {
   const go = page.getByRole('button', { name: 'Vẫn duyệt' });
   if (await go.isVisible({ timeout: 1500 }).catch(() => false)) await go.click();
@@ -38,6 +39,8 @@ async function withDb<T>(fn: (db: pg.Client) => Promise<T>): Promise<T> {
 }
 
 test.beforeAll(async () => {
+  // Người dạy riêng của bài (R-LOP-08): huỷ buổi còn sống dư từ lần chạy trước trước khi dựng.
+  await donBuoiCuCuaBai();
   const made = await withDb(async (db) => {
     await db.query('begin');
     await db.query(
@@ -47,7 +50,7 @@ test.beforeAll(async () => {
     );
     const ids = await db.query<{ admin: string; gv: string }>(
       `select (select id from auth.users where email = $1) as admin, (select id from auth.users where email = $2) as gv`,
-      [`quantri.cs5@${DOMAIN}`, `gv.cs5@${DOMAIN}`],
+      [`quantri.cs5@${DOMAIN}`, emailNguoiDayBai('gv')],
     );
     const { admin, gv } = ids.rows[0] ?? { admin: '', gv: '' };
     await db.query(
@@ -213,7 +216,12 @@ test('BUOI-09: từ bản ghi lớp mở Yêu cầu bổ trợ; form báo lỗi;
   await page.getByLabel('Ngày', { exact: true }).fill(inDays(12));
   await page.getByLabel('Giờ bắt đầu').fill('20:00');
   await page.getByLabel('Giờ kết thúc').fill('21:00');
-  await pickOption(page, page.getByRole('combobox', { name: 'Giáo viên' }), /Giáo viên CS5/);
+  // Giáo viên riêng của bài (R-LOP-08: buổi bổ trợ không chồng giờ buổi của bài khác); bài chỉ chạy bản máy tính nên là «mt».
+  await pickOption(
+    page,
+    page.getByRole('combobox', { name: 'Giáo viên' }),
+    /Giáo viên e2e yeu-cau-buoi mt/,
+  );
   await page.getByRole('button', { name: 'Gửi duyệt' }).click();
   await expect(page).toHaveURL(/\/crm\/yeu-cau-buoi$/);
   const row = page.getByRole('row').filter({ hasText: 'Bổ trợ' }).first();
@@ -243,7 +251,7 @@ test('BUOI-09: Trưởng cơ sở duyệt thì buổi Bổ trợ được chèn,
     .click();
   await expect(page).toHaveURL(/\/crm\/buoi-hoc\/[0-9a-f-]{36}$/);
   await expect(page.getByText('Học bổ trợ').first()).toBeVisible();
-  await expect(page.getByText('Giáo viên CS5').first()).toBeVisible();
+  await expect(page.getByText('Giáo viên e2e yeu-cau-buoi mt').first()).toBeVisible();
 });
 
 test('BUOI-07: từ bản ghi lớp mở Yêu cầu học bù; lý do bắt buộc; CSKH gửi duyệt, Trưởng cơ sở duyệt thì sinh buổi Học bù mới', async ({
@@ -326,7 +334,7 @@ test('A25: yêu cầu học bù chọn Buổi kiểm tra: lỗi tổng ba nhóm,
   await page.getByLabel('Phạm vi kiến thức').fill('Phương trình bậc nhất');
   await page.getByLabel('Điểm tối đa', { exact: true }).fill('10');
   await pickOption(page, page.getByRole('combobox', { name: 'Cách nhập điểm' }), /3 nhóm/);
-  await page.getByLabel('Điểm tối đa · Ghi nhớ').fill('3');
+  await page.getByLabel('Điểm tối đa · Nhớ').fill('3');
   await page.getByLabel('Điểm tối đa · Hiểu').fill('3');
   await page.getByLabel('Điểm tối đa · Vận dụng').fill('3');
   await page.getByRole('button', { name: 'Gửi duyệt' }).click();

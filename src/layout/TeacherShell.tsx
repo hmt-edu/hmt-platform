@@ -109,7 +109,7 @@ export function TeacherShell() {
               <AccountMenu portal="gv" roleLines={claims?.branchCode ? [claims.branchCode] : []} />
             </header>
             {/* Trang có thanh hành động dính đáy (điện thoại): đệm đủ cho thanh, thanh điều hướng và khoảng thở (C-27-27). */}
-            <main className="mx-auto w-full max-w-[90rem] min-w-0 flex-1 p-4 pb-24 max-lg:has-data-action-bar:pb-36 lg:p-5">
+            <main className="w-full min-w-0 flex-1 p-4 pb-24 max-lg:has-data-action-bar:pb-36 lg:p-5">
               {!online && (
                 <Alert tone="warning" title="Mất kết nối mạng" className="mb-4">
                   Dữ liệu có thể chưa mới và thao tác lưu chưa gửi được. Kiểm tra mạng rồi thử lại;

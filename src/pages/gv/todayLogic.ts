@@ -34,6 +34,19 @@ export type MySession = {
   labels?: MySessionLabel[];
   /** Số tiến độ (app.session_progress); null ở buổi Nháp, Huỷ. */
   progress?: SessionProgressData | null;
+  /** Migration 809: các trường riêng của buổi (Tiến độ việc, Hạn hoàn tất, Báo cáo lớp, Điểm danh khớp vận hành, Dạy thay); vắng ở bản cũ. */
+  fields?: SessionFields;
+};
+
+/** Một trường của buổi do máy chủ tính (app.session_fields): mã, chữ tiếng Việt, màu. */
+export type SessionField = MySessionLabel;
+
+export type SessionFields = {
+  work: SessionField | null;
+  deadline: SessionField | null;
+  class_report: SessionField | null;
+  attendance_match: SessionField | null;
+  substitute: boolean;
 };
 
 /** Loại lớp theo cột «Loại lớp» của Lịch dạy: lớp riêng (mã LR) hay lớp chung. */
@@ -62,7 +75,13 @@ export type MySessionLabel = {
   tone: 'info' | 'warning' | 'danger' | 'success' | 'neutral';
 };
 
-export type MySessionsResult = { total: number; rows: MySession[] };
+export type MySessionsResult = {
+  total: number;
+  rows: MySession[];
+  /** Migration 809: khung giờ của lưới Lịch dạy (tham số Cài đặt); vắng ở bản cũ. */
+  grid_first_hour?: number;
+  grid_last_hour?: number;
+};
 
 const WEEKDAYS = ['Chủ Nhật', 'Thứ Hai', 'Thứ Ba', 'Thứ Tư', 'Thứ Năm', 'Thứ Sáu', 'Thứ Bảy'];
 // Việt Nam không dùng giờ mùa hè: múi giờ cố định UTC+7, đủ để ghép ngày và giờ của buổi thành một thời điểm.

@@ -85,7 +85,7 @@ export function TeacherTodayPage() {
 
   if (query.isPending) {
     return (
-      <div className="mx-auto flex max-w-3xl flex-col gap-3">
+      <div className="flex max-w-3xl flex-col gap-3">
         {header}
         <div role="status" aria-label="Đang tải" className="flex flex-col gap-2">
           {[0, 1, 2].map((i) => (
@@ -97,7 +97,7 @@ export function TeacherTodayPage() {
   }
   if (query.isError) {
     return (
-      <div className="mx-auto flex max-w-3xl flex-col gap-3">
+      <div className="flex max-w-3xl flex-col gap-3">
         {header}
         {isForbidden(query.error) ? (
           <GvForbidden kind="today" />
@@ -115,7 +115,7 @@ export function TeacherTodayPage() {
   const rows = named.filter((s) => s.session_date === todayKey);
   const next = nextSessionOf(named, now);
   return (
-    <div className="mx-auto flex max-w-3xl flex-col gap-4 xl:max-w-7xl">
+    <div className="flex max-w-3xl flex-col gap-4 xl:max-w-7xl">
       {header}
 
       {/* Khung laptop GV2-04: hai cột 2:1 từ màn rộng; hẹp hơn thì một cột, thứ tự giữ nguyên như khung điện thoại. */}

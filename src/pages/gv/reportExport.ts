@@ -64,7 +64,7 @@ function onTimeLines({ summary, sessions }: ExportData): Line[] {
 
 function classLines({ classes }: ExportData): Line[] {
   return [
-    ['Lớp', 'Chuyên cần', 'Làm BTVN', 'Điểm BTVN TB', 'Thái độ', 'Tiếp thu', 'Vận dụng'],
+    ['Lớp', 'Chuyên cần', 'Làm BTVN', 'Điểm BTVN TB', 'Thái độ', 'Kiến thức', 'Kỹ năng'],
     ...classes.map((c) => [
       c.class_code,
       pctText(c.attendance.rate),

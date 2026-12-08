@@ -51,11 +51,7 @@ describe('reviewMatrix', () => {
     expect(list.map((s) => s.session_no)).toEqual([3, 2, 1]);
   });
   it('xếp tiêu chí theo nhóm, ô trống là null, giữ điểm của tiêu chí tên cũ', () => {
-    expect(matrix.groups.map((g) => g.title)).toEqual([
-      'Thái độ',
-      'Năng lực vận dụng',
-      'Tiêu chí khác',
-    ]);
+    expect(matrix.groups.map((g) => g.title)).toEqual(['Thái độ', 'Kỹ năng', 'Tiêu chí khác']);
     expect(matrix.groups[1]?.rows[0]).toEqual({ name: 'Tính toán', cells: [null, 2], avg: 2 });
     expect(matrix.groups[2]?.rows[0]?.cells).toEqual([5, null]);
   });
@@ -67,7 +63,7 @@ describe('reviewMatrix', () => {
 describe('highlightText', () => {
   it('nêu nhóm cao nhất và thấp nhất, bằng nhau thì nói đều', () => {
     expect(highlightText({ THAI_DO: 4, TIEP_THU: 3, VAN_DUNG: 3.5 })).toBe(
-      'Cao: Thái độ · Thấp: Tiếp thu',
+      'Cao: Thái độ · Thấp: Kiến thức',
     );
     expect(highlightText({ THAI_DO: 3, TIEP_THU: 3 })).toBe('Đều các nhóm');
     expect(highlightText({ THAI_DO: 3 })).toBe('—');

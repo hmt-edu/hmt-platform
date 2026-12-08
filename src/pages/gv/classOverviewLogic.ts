@@ -1,5 +1,6 @@
 // GV-11 Chi tiết lớp (giáo viên): kiểu dữ liệu hàm app.teacher_class_overview và hàm hiển thị thuần. Máy chủ tính chuyên cần, điểm trung bình, hạn, nhãn
 // đúng hạn/trễ hạn (R-GV-02, R-GV-03, R-GV-04, R-GV-05); giao diện chỉ đặt chữ. Không có thông tin phụ huynh, học phí (R-GV-13).
+import { progressText } from './classesLogic';
 import { startsAt } from './todayLogic';
 
 export type ClassOverview = {
@@ -45,7 +46,12 @@ export type ClassOverview = {
     type_code: string;
     type_name: string | null;
     deadline_at: string;
-    timeliness: 'TRE_HAN' | null;
+    /** Migration 809 (F2): Hạn hoàn tất cùng nguồn với Lịch dạy (Quá hạn / Sắp quá hạn / Còn hạn / Đúng hạn / Trễ hạn Xh); null ở buổi Huỷ, Done chưa có dấu. */
+    deadline: {
+      code: string;
+      text: string;
+      tone: 'info' | 'warning' | 'danger' | 'success' | 'neutral';
+    } | null;
     homework_text: string | null;
   }[];
 };
@@ -91,4 +97,15 @@ export function splitSessions<
 /** "24/10" từ yyyy-mm-dd */
 export function shortDate(dateKey: string): string {
   return `${dateKey.slice(8, 10)}/${dateKey.slice(5, 7)}`; // allow-number: cắt chuỗi yyyy-mm-dd
+}
+
+/**
+ * «Buổi 1/8» của một lớp (F3, RS-1208-GV-AUDIT): MỘT chuẩn cho Chi tiết lớp và Hồ sơ học sinh, cùng cách đếm với cột «Buổi» của
+ * Danh sách lớp (app.teacher_my_classes: số buổi Done / tổng số buổi của lớp).
+ */
+export function classSessionProgress(o: Pick<ClassOverview, 'class' | 'sessions'>): string {
+  return progressText({
+    done_sessions: o.sessions.filter((s) => s.status_code === 'DONE').length,
+    total_sessions: o.class.total_sessions,
+  });
 }

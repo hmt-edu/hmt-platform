@@ -43,14 +43,14 @@ export function TeacherClassPage() {
   );
   if (query.isPending)
     return (
-      <div className="mx-auto flex max-w-xl flex-col gap-3">
+      <div className="flex max-w-xl flex-col gap-3">
         <h1 className="text-h2">Lớp</h1>
         <Spinner />
       </div>
     );
   if (query.isError)
     return (
-      <div className="mx-auto flex max-w-xl flex-col gap-3">
+      <div className="flex max-w-xl flex-col gap-3">
         <h1 className="text-h2">Lớp</h1>
         {isForbidden(query.error) ? (
           <GvForbidden kind="generic" />
@@ -66,7 +66,7 @@ export function TeacherClassPage() {
 
   const o = query.data;
   return (
-    <div className="mx-auto flex w-full max-w-6xl flex-col gap-5">
+    <div className="flex w-full flex-col gap-5">
       <ClassHeader overview={o} onOpenTab={(v) => setParams({ tab: v }, { replace: true })} />
 
       <Tabs
