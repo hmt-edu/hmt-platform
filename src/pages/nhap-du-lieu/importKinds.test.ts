@@ -32,15 +32,12 @@ describe('Bảng chọn loại QT-18 (Q-209)', () => {
 });
 
 describe('Loại đào tạo (D1e)', () => {
-  it('Lớp và Ghi danh gọi hàm nạp đào tạo; chỉ Ghi danh chặn cả loại khi còn lỗi', () => {
+  it('Lớp, Ghi danh, Phiếu test, Số dư gọi hàm nạp đào tạo; không loại nào chặn cả loại (R-V2-30 sửa 08/12)', () => {
     expect(kindConfig('LOP').training).toBe(true);
     expect(kindConfig('GHI_DANH').training).toBe(true);
-    expect(kindConfig('LOP').blockOnError).toBeFalsy();
-    expect(kindConfig('GHI_DANH').blockOnError).toBe(true);
     expect(kindConfig('PHIEU_TEST').training).toBe(true);
-    expect(kindConfig('PHIEU_TEST').blockOnError).toBeFalsy();
     expect(kindConfig('SO_DU').training).toBe(true);
-    expect(kindConfig('SO_DU').blockOnError).toBe(true);
+    expect(IMPORT_KINDS.some((k) => 'blockOnError' in k)).toBe(false);
     expect(kindConfig('PHU_HUYNH').training).toBeFalsy();
   });
 });

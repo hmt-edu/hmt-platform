@@ -18,8 +18,6 @@ export type ImportKindConfig = {
   subject: string;
   /** Loại đào tạo (D1e): gọi hàm import_training_records; kết quả có Cảnh báo và báo cáo lỗi theo loại. */
   training?: boolean;
-  /** Một dòng lỗi thì không cho nạp cả loại (xem trước còn lỗi thì khoá nút Nạp). */
-  blockOnError?: boolean;
 };
 
 export const IMPORT_KINDS: ImportKindConfig[] = [
@@ -89,7 +87,7 @@ export const IMPORT_KINDS: ImportKindConfig[] = [
     title: 'Phụ huynh',
     description:
       'Hồ sơ phụ huynh theo mã cũ. Trùng mã cũ hoặc số điện thoại thì bỏ qua, không tự gộp.',
-    columns: ['ma_cu', 'ho_ten', 'sdt', 'sdt_2', 'ho_ten_2', 'dia_chi', 'co_so'],
+    columns: ['ma_cu', 'ho_ten', 'sdt', 'sdt_2', 'ho_ten_2', 'dia_chi', 'co_so', 'email'],
     required: ['ma_cu', 'ho_ten', 'sdt', 'co_so'],
     viaFunction: false,
     subject: 'Phụ huynh',
@@ -156,7 +154,7 @@ export const IMPORT_KINDS: ImportKindConfig[] = [
     kind: 'GHI_DANH',
     title: 'Ghi danh',
     description:
-      'Ghi danh học sinh vào lớp kèm giờ còn lại (sinh một dòng Số dư đầu kỳ). Nạp Lớp và Học sinh trước. Một dòng lỗi thì không nạp cả loại.',
+      'Ghi danh học sinh vào lớp kèm giờ còn lại (sinh một dòng Số dư đầu kỳ). Nạp Lớp và Học sinh trước. Dòng lỗi bỏ qua; dòng thiếu học sinh hoặc lớp là Hoãn, nạp lại sau.',
     columns: [
       'hoc_sinh_ma_cu',
       'ma_lop_cu',
@@ -169,6 +167,10 @@ export const IMPORT_KINDS: ImportKindConfig[] = [
       'gio_da_hoc_cu',
       'nguon_tab',
       'nguon_dong',
+      'ma_ghi_danh_cu',
+      'mon',
+      'bao_luu_tu',
+      'bao_luu_den',
     ],
     required: [
       'hoc_sinh_ma_cu',
@@ -182,7 +184,6 @@ export const IMPORT_KINDS: ImportKindConfig[] = [
     viaFunction: false,
     subject: 'Ghi danh',
     training: true,
-    blockOnError: true,
   },
   {
     kind: 'PHIEU_TEST',
@@ -215,13 +216,12 @@ export const IMPORT_KINDS: ImportKindConfig[] = [
     kind: 'SO_DU',
     title: 'Số dư',
     description:
-      'Số dư tiền đầu kỳ theo học sinh: công nợ phải thu (ghi số âm trong sổ) và tiền thu thừa, tính bằng đồng. Giờ còn lại nạp ở Ghi danh. Một dòng lỗi thì không nạp cả loại.',
+      'Số dư tiền đầu kỳ theo học sinh: công nợ phải thu (ghi số âm trong sổ) và tiền thu thừa, tính bằng đồng. Giờ còn lại nạp ở Ghi danh. Dòng lỗi bỏ qua; dòng thiếu học sinh là Hoãn, nạp lại sau.',
     columns: ['hoc_sinh_ma_cu', 'cong_no_phai_thu_dong', 'tien_thu_thua_dong', 'ngay_chot'],
     required: ['hoc_sinh_ma_cu', 'cong_no_phai_thu_dong', 'tien_thu_thua_dong'],
     viaFunction: false,
     subject: 'Số dư',
     training: true,
-    blockOnError: true,
   },
 ];
 
@@ -271,14 +271,15 @@ export const IMPORT_KIND_ROWS: ImportKindRow[] = [
   },
   {
     title: 'Ghi danh',
-    description: 'Ghi danh của học sinh vào lớp. Một dòng lỗi thì không nạp cả loại.',
+    description:
+      'Ghi danh của học sinh vào lớp. Dòng lỗi bỏ qua, dòng thiếu học sinh hoặc lớp là Hoãn.',
     needs: 'Lớp, Học sinh',
     kind: 'GHI_DANH',
   },
   {
     title: 'Số dư',
     description:
-      'Số dư tiền đầu kỳ (công nợ, tiền thu thừa). Giờ nạp ở Ghi danh. Một dòng lỗi thì không nạp cả loại.',
+      'Số dư tiền đầu kỳ (công nợ, tiền thu thừa). Giờ nạp ở Ghi danh. Dòng lỗi bỏ qua, dòng thiếu học sinh là Hoãn.',
     needs: 'Phụ huynh, Học sinh',
     kind: 'SO_DU',
   },
@@ -345,6 +346,9 @@ const SAMPLE_VALUES: Record<string, string> = {
   tien_thu_thua_dong: '0',
   tinh_trang_moi: 'Đang học',
   ngay_vao_lop: '2026-11-17',
+  ma_ghi_danh_cu: 'GD0001',
+  bao_luu_tu: '',
+  bao_luu_den: '',
   thoi_luong_buoi: '2.5',
   gio_du_kien: '50',
   gio_da_hoc: '20',
@@ -392,10 +396,13 @@ const COLUMN_MEANING: Record<string, string> = {
   nam_sinh: 'Năm sinh của học sinh',
   ngay_chot: 'Ngày chốt số dư (trống: theo tham số)',
   ngay_khai_giang: 'Ngày khai giảng (yyyy-mm-dd)',
-  ngay_sinh: 'Ngày sinh (yyyy-mm-dd)',
+  ngay_sinh: 'Ngày sinh (yyyy-mm-dd, hoặc chỉ năm yyyy)',
   ngay_tao: 'Ngày tạo (yyyy-mm-dd)',
   ngay_test: 'Ngày test (yyyy-mm-dd)',
   ngay_vao_lop: 'Ngày vào lớp (yyyy-mm-dd)',
+  ma_ghi_danh_cu: 'Mã ghi danh cũ (trống: mã học sinh và mã lớp)',
+  bao_luu_tu: 'Bảo lưu từ ngày (trống: ngày chốt)',
+  bao_luu_den: 'Bảo lưu đến ngày (bắt buộc để có hạn bảo lưu)',
   nguoi_phu_trach: 'Tên đăng nhập người phụ trách',
   nguoi_phu_trach_goc: 'Người phụ trách ban đầu',
   nguon: 'Nguồn khách',
