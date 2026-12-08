@@ -1,10 +1,11 @@
-// GV2-07 Báo cáo của tôi (cổng giáo viên, thay GV-16 Giờ dạy của tôi). Dữ liệu giả dựng bằng gv-diem-danh-seed.ts: buổi Đã chốt hôm nay của gv.cs5 được đặt Done kèm dấu Trễ hạn 2,5 giờ
+// GV2-07 Báo cáo của tôi (cổng giáo viên, thay GV-16 Giờ dạy của tôi). Dữ liệu giả dựng bằng gv-diem-danh-seed.ts: buổi Đã chốt hôm nay của giáo viên riêng của bài được đặt Done kèm dấu Trễ hạn 2,5 giờ
 // (sửa thẳng cột, chỉ để dựng dữ liệu). Chạy cả máy tính và iPhone. Chỉ buổi của chính mình (R-GV-08).
 import { expect, test } from '@playwright/test';
 import pg from 'pg';
 import { DB_URL } from './bao-gia-seed';
 import { PASSWORD, expectAccessible, isPhone, loginStaff } from './helpers';
 import { seedAttendance, type AttendanceSeed } from './gv-diem-danh-seed';
+import { donBuoiCuCuaBai, nguoiDayBai } from './nguoi-day-bai';
 
 test.skip(!PASSWORD, 'Cần SEED_PASSWORD.');
 test.describe.configure({ mode: 'serial' });
@@ -12,6 +13,7 @@ test.describe.configure({ mode: 'serial' });
 let seed: AttendanceSeed;
 // eslint-disable-next-line no-empty-pattern
 test.beforeAll(async ({}, testInfo) => {
+  await donBuoiCuCuaBai();
   seed = await seedAttendance(testInfo.project.name);
   const db = new pg.Client({ connectionString: DB_URL });
   await db.connect();
@@ -29,7 +31,7 @@ test.beforeAll(async ({}, testInfo) => {
 test('GV2-07: Báo cáo năm tab; buổi Hoàn thành trễ 2,5 giờ hiện ở Đúng hạn; đổi tháng; mở từ menu «Báo cáo»', async ({
   page,
 }) => {
-  await loginStaff(page, 'gv.cs5');
+  await loginStaff(page, nguoiDayBai('gv'));
   await expect(page).toHaveURL(/\/gv$/);
   const menu = isPhone(page) ? 'Thanh điều hướng Cổng Giáo viên' : 'Menu Cổng Giáo viên';
   await page.getByRole('navigation', { name: menu }).getByRole('link', { name: 'Báo cáo' }).click();
@@ -80,7 +82,7 @@ test('GV2-07: Báo cáo năm tab; buổi Hoàn thành trễ 2,5 giờ hiện ở
 test('B-30-36: tab Lớp học có thẻ «Lớp cần chú ý» với câu ngưỡng từ tham số; máy tính và điện thoại cùng chữ', async ({
   page,
 }) => {
-  await loginStaff(page, 'gv.cs5');
+  await loginStaff(page, nguoiDayBai('gv'));
   // loginStaff chỉ gửi form: chờ vào cổng rồi mới mở trang, kẻo goto cắt ngang lúc đang đăng nhập.
   await expect(page).toHaveURL(/\/gv$/);
   await page.goto('/gv/bao-cao?tab=lop-hoc');

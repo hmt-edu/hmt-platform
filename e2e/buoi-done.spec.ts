@@ -2,6 +2,7 @@
 import { expect, test } from '@playwright/test';
 import { PASSWORD, enterAs, pickOption } from './helpers';
 import { seedAttendance, type AttendanceSeed } from './gv-diem-danh-seed';
+import { donBuoiCuCuaBai } from './nguoi-day-bai';
 
 test.skip(!PASSWORD, 'Cần SEED_PASSWORD.');
 test.skip(({ isMobile }) => isMobile, 'Cổng CRM ưu tiên máy tính.');
@@ -10,6 +11,7 @@ test.describe.configure({ mode: 'serial' });
 let seed: AttendanceSeed;
 // eslint-disable-next-line no-empty-pattern
 test.beforeAll(async ({}, testInfo) => {
+  await donBuoiCuCuaBai();
   seed = await seedAttendance(testInfo.project.name);
 });
 
