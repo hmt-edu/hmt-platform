@@ -80,8 +80,8 @@ create temp table prev (j jsonb);
 grant all on prev to public;
 insert into prev select app.import_training_records('LOP', (select j from rows_lop), false, 'lop.xlsx');
 select is((select j ->> 'mode' from prev), 'XEM_TRUOC', 'Xem trước: chế độ XEM_TRUOC');
-select is((select j ->> 'imported' from prev), '3', 'Xem trước: 3 dòng hợp lệ (T4M1, T8M1, T6M1)');
-select is((select j ->> 'errors' from prev), '3', 'Xem trước: 3 dòng lỗi');
+select is((select j ->> 'imported' from prev), '2', 'Xem trước: 2 dòng hợp lệ (T4M1, T8M1); lớp đóng T6M1 không nạp (mig 812)');
+select is((select j ->> 'errors' from prev), '4', 'Xem trước: 4 dòng lỗi (gồm lớp đóng)');
 select is((select count(*)::int from app.class where legacy_ref in ('T4M1', 'T8M1', 'T6M1')), 0, 'Xem trước hoàn tác, chưa ghi lớp nào');
 select is(((select j from prev) -> 'summary' -> 'errors_by_type' -> 'HMT_NAP_THIEU_COT')::text, '[4, 7]', 'Báo cáo: dòng 4 (thiếu so_buoi) và 7 (lớp chung thiếu phan_loai) cùng loại lỗi thiếu cột (Q-187)');
 select is(((select j from prev) -> 'summary' -> 'errors_by_type' -> 'HMT_NAP_LICH_SAI')::text, '[5]', 'Báo cáo: dòng 5 lỗi lịch học sai dạng (Q-187)');
@@ -90,10 +90,10 @@ select is(((select j from prev) -> 'summary' -> 'classes_without_teacher')::text
 create temp table done1 (j jsonb);
 grant all on done1 to public;
 insert into done1 select app.import_training_records('LOP', (select j from rows_lop), true, 'lop.xlsx');
-select is((select j ->> 'imported' from done1), '3', 'Nạp thật: 3 lớp');
-select is((select count(*)::int from app.class where legacy_ref in ('T4M1', 'T8M1', 'T6M1')), 3, 'Ba lớp đã ghi, giữ mã lớp cũ trong legacy_ref (R-V2-30)');
+select is((select j ->> 'imported' from done1), '2', 'Nạp thật: 2 lớp');
+select is((select count(*)::int from app.class where legacy_ref in ('T4M1', 'T8M1', 'T6M1')), 2, 'Hai lớp đã ghi, giữ mã lớp cũ trong legacy_ref (R-V2-30)');
 select is((select status_code from app.class where legacy_ref = 'T4M1'), 'DA_DUYET', 'Lớp đang chạy được duyệt sẵn');
-select is((select status_code from app.class where legacy_ref = 'T6M1'), 'DA_DONG', 'Lớp đã đóng nạp ở tình trạng Đã đóng');
+select is((select count(*)::int from app.class where legacy_ref = 'T6M1'), 0, 'Lớp đã đóng KHÔNG nạp (anh chốt 08/12, mig 812)');
 select is((select count(*)::int from app.class_session s join app.class c on c.id = s.class_id where c.legacy_ref = 'T4M1' and s.status_code <> 'DA_THAY'), 20, 'Lớp T4M1 có đúng so_buoi = 20 buổi còn lại (Q-199)');
 select is((select count(*)::int from app.class_session s join app.class c on c.id = s.class_id
             where c.legacy_ref in ('T4M1', 'T8M1', 'T6M1') and s.session_date < pg_temp.cutover()), 0, 'Không sinh buổi nào trước ngày chốt (Q-199)');
@@ -101,7 +101,7 @@ select is((select min(s.session_date) from app.class_session s join app.class c 
 select is((select count(*)::int from app.class_slot sl join app.class c on c.id = sl.class_id where c.legacy_ref = 'T4M1' and sl.teacher_id = pg_temp.uid('gv1')), 1, 'Giáo viên ghép bằng GV + ma_gv (Q-187)');
 select is((select code from app.class where legacy_ref = 'T4M1'), 'CS1-2627-TOAN-K04-CB-A-001', 'Mã lớp mới cấp theo cơ sở, năm, môn, khối, phân loại, trình độ');
 -- Chạy lại: trùng mã cũ thì bỏ qua (R-V2-30).
-select is((select app.import_training_records('LOP', (select j from rows_lop), true, 'lop.xlsx') ->> 'duplicates'), '3', 'Nạp lại: 3 lớp trùng mã cũ bị bỏ qua, không ghi đè (R-V2-30)');
+select is((select app.import_training_records('LOP', (select j from rows_lop), true, 'lop.xlsx') ->> 'duplicates'), '2', 'Nạp lại: 2 lớp trùng mã cũ bị bỏ qua, không ghi đè (R-V2-30)');
 select is((select kind from app.import_log order by created_at desc limit 1), 'LOP', 'Nhật ký nạp ghi loại LOP');
 
 -- ================= Nạp Ghi danh và số dư giờ đầu kỳ (R-V2-32, R-V2-33, Q-177) =================
