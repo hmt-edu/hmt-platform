@@ -116,16 +116,17 @@ insert into rows_gd values ('[
  {"row":7,"hoc_sinh_ma_cu":"M-HS-0002","ma_lop_cu":"T8M1","tinh_trang_moi":"Không rõ","ngay_vao_lop":"2026-08-01","thoi_luong_buoi":"2","gio_du_kien":"10","gio_da_hoc":"4","gio_con_lai":"6"}
 ]'::jsonb);
 insert into prev select app.import_training_records('GHI_DANH', (select j from rows_gd), false, 'gd.xlsx');
-select is((select (j ->> 'imported') || '/' || (j ->> 'errors') from prev where j ->> 'kind' = 'GHI_DANH'), '2/4', 'Xem trước ghi danh: 2 hợp lệ, 4 lỗi');
+select is((select (j ->> 'imported') || '/' || (j ->> 'errors') from prev where j ->> 'kind' = 'GHI_DANH'), '2/2', 'Xem trước ghi danh: 2 hợp lệ, 2 lỗi (2 dòng thiếu học sinh/lớp là Hoãn, mig 811)');
+select is((select j ->> 'deferred' from prev where j ->> 'kind' = 'GHI_DANH'), '2', 'Xem trước ghi danh: 2 dòng Hoãn');
 select is((select j -> 'summary' -> 'errors_by_type' -> 'HMT_NAP_GIO_LECH' from prev where j ->> 'kind' = 'GHI_DANH')::text, '[4]', 'Báo cáo: dòng 4 lỗi giờ lệch (còn lại ≠ dự kiến − đã học, R-V2-32)');
-select is((select j -> 'summary' -> 'errors_by_type' -> 'HMT_NAP_HOC_SINH_CHUA_CO' from prev where j ->> 'kind' = 'GHI_DANH')::text, '[5]', 'Báo cáo: dòng 5 học sinh chưa nạp');
-select is((select j -> 'summary' -> 'errors_by_type' -> 'HMT_NAP_LOP_CHUA_CO' from prev where j ->> 'kind' = 'GHI_DANH')::text, '[6]', 'Báo cáo: dòng 6 lớp chưa nạp');
+select is((select r ->> 'status' from prev, jsonb_array_elements(j -> 'rows') r where j ->> 'kind' = 'GHI_DANH' and (r ->> 'row')::int = 5), 'HOAN', 'Dòng 5 học sinh chưa nạp: Hoãn');
+select is((select r ->> 'status' from prev, jsonb_array_elements(j -> 'rows') r where j ->> 'kind' = 'GHI_DANH' and (r ->> 'row')::int = 6), 'HOAN', 'Dòng 6 lớp chưa nạp: Hoãn');
 select is((select j -> 'summary' -> 'errors_by_type' -> 'HMT_NAP_TINH_TRANG_SAI' from prev where j ->> 'kind' = 'GHI_DANH')::text, '[7]', 'Báo cáo: dòng 7 tình trạng không thuộc danh mục');
 select is((select count(*)::int from app.enrollment where legacy_ref like 'M-HS-%'), 0, 'Xem trước ghi danh hoàn tác');
--- Migration 150 (R-V2-30): ghi danh còn một dòng lỗi thì chặn cả loại, kể cả gọi thẳng hàm với nạp thật.
-select is((select app.import_training_records('GHI_DANH', (select j from rows_gd), true, 'gd.xlsx') ->> 'mode'), 'CHAN_CA_LOAI', 'Nạp thật ghi danh còn dòng lỗi: chặn cả loại (R-V2-30)');
-select is((select count(*)::int from app.enrollment where legacy_ref like 'M-HS-%'), 0, 'Chặn cả loại: không ghi ghi danh nào, kể cả dòng đúng');
-select is((select app.import_training_records('GHI_DANH', (select jsonb_build_array(j -> 0, j -> 1) from rows_gd), true, 'gd.xlsx') ->> 'imported'), '2', 'Nạp thật: 2 ghi danh khi hai dòng đều đúng');
+-- Migration 811 (R-V2-30 sửa 08/12): ghi danh còn dòng lỗi vẫn nạp phần đúng; nạp lại chỉ nạp phần còn thiếu.
+select is((select app.import_training_records('GHI_DANH', (select j from rows_gd), true, 'gd.xlsx') ->> 'imported'), '2', 'Nạp thật ghi danh còn dòng lỗi: vẫn nạp 2 dòng đúng (R-V2-30 sửa 08/12)');
+select is((select count(*)::int from app.enrollment where legacy_ref like 'M-HS-%'), 2, 'Dòng lỗi, dòng Hoãn không ghi');
+select is((select app.import_training_records('GHI_DANH', (select jsonb_build_array(j -> 0, j -> 1) from rows_gd), true, 'gd.xlsx') ->> 'duplicates'), '2', 'Nạp lại: hai dòng đã nạp ra Trùng, không ghi đè');
 select is(app.enrollment_hours_balance((select id from app.enrollment where legacy_ref = 'M-HS-0001|T4M1')), 22.50::numeric, 'Số dư giờ đầu kỳ = gio_con_lai = 22,5 giờ (R-V2-33)');
 select is(app.enrollment_hours_balance((select id from app.enrollment where legacy_ref = 'M-HS-0002|T4M1')), 20.00::numeric, 'Ghi danh thứ hai có số dư riêng 20 giờ: mỗi GHI DANH một dòng (Q-177)');
 select is((select count(*)::int from app.hour_ledger l join app.enrollment e on e.id = l.enrollment_id where e.legacy_ref like 'M-HS-%' and l.entry_type = 'DAU_KY'), 2, 'Mỗi ghi danh đúng một dòng Số dư đầu kỳ');
@@ -151,7 +152,7 @@ insert into rows_bh values ('[
 create temp table r2 (j jsonb);
 grant all on r2 to public;
 insert into r2 select app.import_training_records('BUOI_HOC', (select j from rows_bh), true, 'bh.xlsx');
-select is((select (j ->> 'imported') || '/' || (j ->> 'errors') from r2), '2/2', 'Nạp buổi cũ: 2 hợp lệ, 2 lỗi (ngày sai, lớp chưa nạp)');
+select is((select (j ->> 'imported') || '/' || (j ->> 'errors') || '/' || (j ->> 'deferred') from r2), '2/1/1', 'Nạp buổi cũ: 2 hợp lệ, 1 lỗi (ngày sai), 1 Hoãn (lớp chưa nạp, mig 811)');
 select is((select is_cancelled from app.legacy_session_record where class_legacy_ref = 'T4M1' and session_date = '2026-08-15'), true, 'Buổi nghỉ lễ nạp thành huỷ không tính phí, không điểm danh (Q-186)');
 select is((select count(*)::int from app.class_session s join app.class c on c.id = s.class_id where c.legacy_ref = 'T4M1' and s.session_date < pg_temp.cutover()), 0, 'Buổi cũ không tạo buổi học mới, không tạo buổi bù (Q-186)');
 create temp table rows_dd (j jsonb);

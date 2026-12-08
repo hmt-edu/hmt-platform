@@ -10,6 +10,16 @@ Luật: `docs/spec/04` mục 14, R-V2-29 đến R-V2-34 (anh Trường chốt 04
 - **Không in dữ liệu cá nhân:** kết quả, thông báo lỗi và nhật ký nạp không có họ tên, SĐT, mã cũ. Mỗi dòng chỉ có số dòng trong file và chữ cái đầu của tên (không dấu, viết hoa), ví dụ `Dòng 12 (N.)`. Lỗi hệ thống lạ chỉ báo mã lỗi, không chép nội dung. (Nhật ký thao tác `audit_log` của từng hồ sơ mới tạo ghi giá trị như mọi hồ sơ khác trong hệ thống; khác với nhật ký nạp.)
 - Nhật ký nạp: `app.import_log` (loại, người nạp, tên file, tổng, số nạp, trùng, lỗi). Admin đọc.
 
+## Đánh dấu lỗi rồi nạp tiếp, dòng Hoãn (Code C, 08/12/2026, migration 811)
+Luật R-V2-30 sửa 08/12 (anh chốt, QUYET-DINH-ANH 16:43): **không loại nào chặn cả loại nữa**, kể cả Ghi danh, Số dư. Kiểm thử: `811_nap_danh_dau_loi_nap_tiep.test.sql`.
+- Trạng thái dòng mới `HOAN`: dòng thiếu dòng phụ thuộc, không tính là lỗi của chính nó. Mã lỗi là Hoãn: `HMT_NAP_HOC_SINH_CHUA_CO` (Ghi danh, Số dư, Phiếu test, Điểm danh), `HMT_NAP_LOP_CHUA_CO` (Ghi danh, Buổi học, Điểm danh), `HMT_NAP_CO_HOI_CHUA_CO` (Phiếu test), `HMT_PHU_HUYNH_KHONG_KHOP` (Học sinh). Mọi mã khác là `LOI`.
+- **Lý do Hoãn trỏ dòng gốc:** có mã cũ của dòng gốc (học sinh, lớp) thì tra `app.import_row_result` lần nạp gần nhất: «Hoãn: Học sinh mã cũ X chưa nạp được (lần nạp dd/mm hh:mm, dòng N: lý do gốc)…»; chưa từng nạp: «Hoãn: chưa có Học sinh mã cũ X. Nạp tab Học sinh trước…». Phụ thuộc khoá theo SĐT (phụ huynh của Học sinh, cơ hội của Phiếu test) chỉ nhắc tab cần nạp, vì không lưu SĐT.
+- Kết quả thêm `deferred` (số Hoãn); `mode` chỉ còn `XEM_TRUOC`, `NHAP` (bỏ `CHAN_CA_LOAI`). Báo cáo `errors_by_type` chỉ đếm dòng Lỗi.
+- Bảng `app.import_row_result` (mỗi dòng Lỗi/Hoãn của lần nạp thật: lần nạp, loại, số dòng, mã cũ, trạng thái, mã lỗi, cột, câu lỗi). **Không lưu họ tên, SĐT**: mã cũ chỉ ghi cho Phụ huynh, Học sinh, Lớp, Ghi danh, Số dư; Cơ hội, Phiếu test (khoá SĐT) để trống. Chỉ Admin đọc (RLS ADMIN·XEM); chỉ hàm nạp ghi. Chỉ mục `(kind, legacy_ref, created_at desc)` để tra dòng gốc, `(import_log_id, row_no)` cho danh sách sai một lần nạp. `app.import_log.deferred_count`.
+- Nạp lại chỉ nạp phần còn thiếu: dòng đã nạp ra Trùng (như cũ); dòng Hoãn tự nạp được khi dòng gốc đã có.
+- Hàm nội bộ: `app.import_row_ref` (mã cũ của dòng), `app.import_defer_reason` (câu Hoãn), `app.import_classify_error` (dòng Lỗi/Hoãn), `app.import_write_log` (nhật ký + dòng Lỗi/Hoãn), `app.import_strip_refs`.
+- Giao diện QT-18: bỏ cờ `blockOnError`; ô «Hoãn (nạp sau)» chỉ hiện khi có, nhãn «Hoãn» trong bảng, hộp báo xanh giải thích; file tải về gồm dòng Lỗi, Hoãn, Trùng (`ket_qua` = Hoãn).
+
 ## Hàm
 | Hàm | Việc | Quyền |
 |---|---|---|
@@ -76,7 +86,7 @@ Loại nạp `CO_HOI` của `app.import_records`. Mỗi dòng tạo **ba thứ t
 
 ## Ghi danh: vá và chặn cả loại (Code B, 15/11/2026, migration 150)
 Hàm nạp chung của các loại đào tạo là `app.import_training_records(loại, hàng, nạp thật, tên file)` (loại `LOP`, `GHI_DANH`, `BUOI_HOC`, `DIEM_DANH`). Kiểm thử: `supabase/tests/database/150_nap_ghi_danh_va.test.sql` và `106_...`.
-- **Chặn cả loại ngay trong hàm (R-V2-30):** nạp thật `GHI_DANH` còn một dòng lỗi thì không ghi dòng nào; kết quả `mode = CHAN_CA_LOAI`, `imported = 0`; nhật ký nạp ghi lần này với 0 dòng nạp. Trước đây chỉ nút Nạp ở giao diện bị khoá.
+- ~~**Chặn cả loại ngay trong hàm (R-V2-30):**~~ *(bỏ từ migration 811, xem mục «Đánh dấu lỗi rồi nạp tiếp»)* nạp thật `GHI_DANH` còn một dòng lỗi thì không ghi dòng nào; kết quả `mode = CHAN_CA_LOAI`, `imported = 0`; nhật ký nạp ghi lần này với 0 dòng nạp. Trước đây chỉ nút Nạp ở giao diện bị khoá.
 - `tinh_trang_moi` trống: **Chờ xếp lớp** kèm cảnh báo. "Đã xếp lớp" (có trong danh mục, mã `DA_XEP_LOP`) được **đổi sang trạng thái cuối** vì ghi danh nạp thẳng trạng thái đang học: **Đang học** nếu có `ngay_vao_lop`, không thì **Chờ xếp lớp**, kèm cảnh báo (Chat chốt H1, 15/11).
 - `gio_con_lai` âm: lỗi `HMT_NAP_GIO_AM` (Q-253).
 - `gio_con_lai` bằng 0: vẫn sinh dòng "Số dư đầu kỳ" 0 giờ (Q-177). Ràng buộc sổ giờ nới chỉ cho loại `DAU_KY`; mọi loại dòng khác vẫn cấm 0 giờ.
@@ -102,7 +112,7 @@ Cột `nguon_goc` của script là chữ tự do ("Page T9", "BGĐ"), không ph�
 ## Số dư tiền và Sổ số dư khách hàng (tab `09_SODU`, migration 217, PR Draft)
 Bảng mới `app.customer_balance_entry`: sổ của **phụ huynh**, chỉ thêm dòng (R-TIEN-33), giữ `student_id` ở từng dòng (H4, chờ anh). Số **dương** là tiền thu thừa (`DAU_KY_THU_THUA`), số **âm** là công nợ phải thu đầu kỳ (`DAU_KY_CONG_NO`) (R-V2-32); tiền bằng đồng (file đã nhân 1000). RLS: hiện chỉ Admin đọc; màn khách hàng đọc qua hàm ở cụm Thu chi.
 - Loại `SO_DU`: cột nhận `hoc_sinh_ma_cu`, `cong_no_phai_thu_dong`, `tien_thu_thua_dong`, `ngay_chot` (trống: tham số `opening_balance_date`). Cột khác bỏ qua (giờ nạp ở Ghi danh; `hoc_phi_con_du_dong` đã nằm trong `tien_thu_thua_dong`).
-- Một dòng lỗi chặn cả loại. Học sinh chưa nạp: `HMT_NAP_HOC_SINH_CHUA_CO`; tiền âm hoặc có phần lẻ: `HMT_NAP_TIEN_SAI`. Trùng mã học sinh cũ đã có dòng sổ: TRUNG. Cả hai số bằng 0: không ghi dòng (cảnh báo). Cả hai lớn hơn 0: ghi cả hai kèm cảnh báo.
+- ~~Một dòng lỗi chặn cả loại.~~ *(bỏ từ migration 811)* Học sinh chưa nạp: `HMT_NAP_HOC_SINH_CHUA_CO` (từ 811 là Hoãn); tiền âm hoặc có phần lẻ: `HMT_NAP_TIEN_SAI`. Trùng mã học sinh cũ đã có dòng sổ: TRUNG. Cả hai số bằng 0: không ghi dòng (cảnh báo). Cả hai lớn hơn 0: ghi cả hai kèm cảnh báo.
 - **Q-227:** ngày 17/11 chỉ nạp giờ; loại này có sẵn trên màn Nhập nhưng chỉ nạp khi anh Trường bảo. Phiếu "Thu nợ đầu kỳ" (R-V2-15) chưa làm: thuộc cụm Thu chi.
 
 Báo cáo đối soát (migration 218) thêm hai khoá `debt_total_vnd` (tổng công nợ, số dương) và `credit_total_vnd` (tổng tiền thu thừa), đơn vị đồng. Kiểm thử: `152_nap_so_du.test.sql`.

@@ -18,8 +18,6 @@ export type ImportKindConfig = {
   subject: string;
   /** Loại đào tạo (D1e): gọi hàm import_training_records; kết quả có Cảnh báo và báo cáo lỗi theo loại. */
   training?: boolean;
-  /** Một dòng lỗi thì không cho nạp cả loại (xem trước còn lỗi thì khoá nút Nạp). */
-  blockOnError?: boolean;
 };
 
 export const IMPORT_KINDS: ImportKindConfig[] = [
@@ -181,7 +179,6 @@ export const IMPORT_KINDS: ImportKindConfig[] = [
     viaFunction: false,
     subject: 'Ghi danh',
     training: true,
-    blockOnError: true,
   },
   {
     kind: 'PHIEU_TEST',
@@ -217,7 +214,6 @@ export const IMPORT_KINDS: ImportKindConfig[] = [
     viaFunction: false,
     subject: 'Số dư',
     training: true,
-    blockOnError: true,
   },
 ];
 
