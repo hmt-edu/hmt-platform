@@ -103,6 +103,38 @@ test('Trưởng cơ sở duyệt phiếu thu, chuyển Kế toán', async ({ pag
   await expect(page.getByText(/Quản lý đã duyệt, chờ Kế toán duyệt/)).toBeVisible();
 });
 
+async function receiptCode(): Promise<string> {
+  const id = receiptUrl.split('/').pop() ?? '';
+  const r = await db((c) =>
+    c.query<{ code: string }>('select code from app.receipt where id = $1::uuid', [id]),
+  );
+  return r.rows[0]?.code ?? '';
+}
+
+test('TC-04 hàng chờ: Kế toán thấy cột «Xử lý» sẵn, Duyệt khoá khi chưa khớp sao kê', async ({
+  page,
+}) => {
+  test.setTimeout(90_000);
+  const code = await receiptCode();
+  await enterAsAdmin(page, ACCOUNTANT);
+  await page.goto('/crm/cho-ke-toan-duyet');
+  await page.getByRole('searchbox').fill(code);
+  await expect(page.getByRole('columnheader', { name: 'Xử lý' })).toBeVisible();
+  await expect(page.getByRole('columnheader', { name: 'Tình trạng' })).toBeVisible();
+  await expect(page.getByRole('button', { name: `Duyệt phiếu thu ${code}` })).toBeDisabled();
+  await expect(page.getByRole('button', { name: `Từ chối phiếu thu ${code}` })).toBeEnabled();
+});
+
+test('TC-04 hàng chờ: Trưởng cơ sở (không có Kế toán · Duyệt) không có cột «Xử lý»', async ({
+  page,
+}) => {
+  const code = await receiptCode();
+  await open(page, SETUP.manager, '/crm/cho-ke-toan-duyet');
+  await page.getByRole('searchbox').fill(code);
+  await expect(page.getByRole('columnheader', { name: 'Tình trạng' })).toBeVisible();
+  await expect(page.getByRole('columnheader', { name: 'Xử lý' })).toHaveCount(0);
+});
+
 test('Kế toán duyệt phiếu thu: sinh đúng một khoản tiền vào cùng số tiền', async ({ page }) => {
   test.setTimeout(120_000);
   await enterAsAdmin(page, ACCOUNTANT);
