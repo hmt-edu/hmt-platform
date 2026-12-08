@@ -74,7 +74,7 @@ select is((select app.import_training_records('LOP', '[
           '1', 'Lớp nền: lớp mở nạp, lớp đóng không nạp');
 create function pg_temp.gd(p_n integer, p_over jsonb default '{}'::jsonb) returns jsonb language sql as $$
   select jsonb_build_object('row', p_n, 'hoc_sinh_ma_cu', 'HS813-1', 'ma_lop_cu', 'L813-A', 'tinh_trang_moi', 'Đang học', 'ngay_vao_lop', '2026-08-01',
-    'thoi_luong_buoi', '1.5', 'gio_du_kien', '30', 'gio_da_hoc', '12', 'gio_con_lai', '18') || p_over $$;
+    'thoi_luong_buoi', '1.5', 'gio_du_kien', '30', 'gio_da_hoc', '12', 'gio_con_lai', '18', 'hoc_phi_con_du_dong', '0') || p_over $$;
 grant execute on function pg_temp.gd(integer, jsonb) to public;
 create temp table gd (j jsonb);
 grant all on gd to public;
