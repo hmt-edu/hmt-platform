@@ -1,8 +1,10 @@
 // Trang chủ S01, khối «Thông báo»: ba thông báo mới nhất của tôi (RLS notification_read_own, như chuông). Lỗi thì ẩn dòng.
-import { useQuery } from '@tanstack/react-query';
+import { keepPreviousData, useQuery } from '@tanstack/react-query';
+import { useState } from 'react';
 import { Link } from 'react-router';
-import { fetchRows, useDb } from '../../lib/db';
-import { notificationPath, timeAgo, type NotificationRow } from '../../layout/notificationLogic';
+import { fetchRows, useDb, useIntSetting } from '../../lib/db';
+import { useUnreadNotifications } from '../../layout/useUnreadNotifications';
+import { noticeTime, notificationPath, type NotificationRow } from '../../layout/notificationLogic';
 import { cn } from '../../ui/cn';
 import { HOME_CARD, HomeCardHead } from './HomeCard';
 
@@ -10,8 +12,14 @@ const SHOWN = 3; // allow-number: số thông báo hiện ở Trang chủ theo k
 
 export function HomeNotices() {
   const supabase = useDb();
+  const unread = useUnreadNotifications();
+  // Cổng Giáo viên chưa có trang thông báo riêng: «Xem tất cả» mở rộng ngay trong khối.
+  const [all, setAll] = useState(false);
+  const pageSize = useIntSetting('list_page_size_default');
+  const limit = all && pageSize !== null ? pageSize : SHOWN;
   const query = useQuery({
-    queryKey: ['notification-list', 'home'],
+    queryKey: ['notification-list', 'home', limit],
+    placeholderData: keepPreviousData,
     retry: false,
     queryFn: async () =>
       (
@@ -21,14 +29,14 @@ export function HomeNotices() {
             .from('notification')
             .select('id, kind, title, entity_type, entity_id, actor_id, read_at, created_at')
             .order('created_at', { ascending: false })
-            .limit(SHOWN),
+            .limit(limit),
         )
       ).rows,
   });
   const rows = query.data ?? [];
   return (
     <section aria-labelledby="gv-notices" className={HOME_CARD}>
-      <HomeCardHead id="gv-notices" icon="bell" title="Thông báo" />
+      <HomeCardHead id="gv-notices" icon="bell" title="Thông báo" count={unread.data} />
       {rows.length === 0 ? (
         <p className="text-body text-fg-muted">
           {query.isPending ? 'Đang tải…' : 'Chưa có thông báo.'}
@@ -55,12 +63,21 @@ export function HomeNotices() {
                   <span className="min-w-0 flex-1">{n.title}</span>
                 )}
                 <span className="shrink-0 text-caption text-fg-muted tabular">
-                  {timeAgo(n.created_at, new Date())}
+                  {noticeTime(n.created_at, new Date())}
                 </span>
               </li>
             );
           })}
         </ul>
+      )}
+      {rows.length >= SHOWN && (
+        <button
+          type="button"
+          className="focus-ring tap self-start font-semibold text-link hover:underline"
+          onClick={() => setAll(!all)}
+        >
+          {all ? 'Thu gọn' : 'Xem tất cả'}
+        </button>
       )}
     </section>
   );

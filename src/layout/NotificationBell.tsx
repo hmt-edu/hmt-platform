@@ -7,11 +7,15 @@ import { errorOf, fetchRows, rpc, useDb, useIntSetting } from '../lib/db';
 import { Icon } from '../ui/icons';
 import { cn } from '../ui/cn';
 import { Popover } from '../ui/Overlays';
+import { useUnreadNotifications } from './useUnreadNotifications';
 import { notificationPath, timeAgo, type NotificationRow } from './notificationLogic';
 
-const REFRESH_MS = 60_000; // allow-number: chu kỳ làm mới số chưa đọc (một phút), không phải số nghiệp vụ
-
-export function NotificationBell() {
+export function NotificationBell({
+  within,
+}: {
+  /** Chỉ mở đích thuộc cổng này (ví dụ «/gv»); đích khác thì chỉ đánh dấu đã đọc. */
+  within?: string | undefined;
+} = {}) {
   const supabase = useDb();
   const client = useQueryClient();
   const navigate = useNavigate();
@@ -19,19 +23,7 @@ export function NotificationBell() {
   const [open, setOpen] = useState(false);
   const [unreadOnly, setUnreadOnly] = useState(false);
 
-  const unread = useQuery({
-    queryKey: ['notification-unread'],
-    refetchInterval: REFRESH_MS,
-    queryFn: async () => {
-      const { count, error } = await supabase
-        .schema('app')
-        .from('notification')
-        .select('id', { count: 'exact', head: true })
-        .is('read_at', null);
-      if (error) throw error;
-      return count ?? 0;
-    },
-  });
+  const unread = useUnreadNotifications();
 
   const list = useQuery({
     queryKey: ['notification-list', unreadOnly, limit],
@@ -60,7 +52,7 @@ export function NotificationBell() {
       refresh();
     }
     const path = notificationPath(n);
-    if (path) {
+    if (path && (!within || path.startsWith(`${within}/`))) {
       setOpen(false);
       void navigate(path);
     }

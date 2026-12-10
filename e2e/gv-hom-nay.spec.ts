@@ -99,9 +99,15 @@ test('S01: «Lịch dạy hôm nay» ghi trạng thái từng buổi; «Vào l�
   );
   const todo = page.getByRole('region', { name: /Công việc cần xử lý/ });
   await expect(todo).toContainText('Điểm danh chưa xong');
-  await expect(todo).toContainText('Toán · LSAP · Buổi 6');
+  await expect(todo.getByRole('link', { name: /Điểm danh chưa xong/ })).toHaveAttribute(
+    'title',
+    /Toán · LSAP · Buổi 6/,
+  );
   await expect(todo).not.toContainText('LQUA');
-  await expect(todo.getByRole('link', { name: /LSAP/ })).toHaveAttribute('href', '/gv/buoi/b');
+  await expect(todo.getByRole('link', { name: /Điểm danh chưa xong/ })).toHaveAttribute(
+    'href',
+    '/gv/buoi/b',
+  );
   await expectAccessible(page);
 });
 
@@ -147,7 +153,7 @@ test('GV2-04: chỉ còn buổi quá hạn thì không ghi «Đã xong hết vi�
   await expectAccessible(page);
 });
 
-test('Gói 2: buổi đã điểm danh xong mà chưa có nội dung thì Trang chủ có banner «Hoàn tất buổi», bấm mở màn nội dung', async ({
+test('Gói 2: buổi đã điểm danh xong mà chưa có nội dung thì Trang chủ có dòng «Buổi chưa có nội dung», bấm mở màn nội dung', async ({
   page,
 }) => {
   // Buổi hôm qua 18:00–19:30, hạn còn 6 giờ: đã kết thúc ở mọi giờ chạy bài, chưa quá hạn (R-V2-37). Buổi quá hạn cùng điều kiện không được nhắc.
@@ -194,19 +200,13 @@ test('Gói 2: buổi đã điểm danh xong mà chưa có nội dung thì Trang 
         }),
   );
   await loginStaff(page, 'gv.cs5');
-  // B3 (GV2-04): nhắc là dòng ĐẦU của «Công việc cần xử lý», nút «Nhập nội dung buổi» ngay trên dòng; không còn banner riêng.
+  // B3: nhắc là dòng ĐẦU của «Công việc cần xử lý»; buổi nào thì hiện khi rê chuột (canvas S01).
   const todo = page.getByRole('region', { name: /Công việc cần xử lý/ });
-  const banner = todo
-    .getByRole('listitem')
-    .filter({ hasText: 'đã điểm danh xong nhưng chưa có nội dung buổi' });
-  await expect(banner).toHaveCount(1);
-  await expect(todo.getByRole('listitem').first()).toContainText('chưa có nội dung buổi');
-  await expect(page.getByRole('status').filter({ hasText: 'chưa có nội dung buổi' })).toHaveCount(
-    0,
-  );
-  await expect(banner).toContainText('Toán · LNOIDUNG · Buổi 7');
-  await expect(banner).not.toContainText('LQUA');
+  const first = todo.getByRole('listitem').first().getByRole('link');
+  await expect(first).toContainText('Buổi chưa có nội dung');
+  await expect(first).toHaveAttribute('title', /Toán · LNOIDUNG · Buổi 7/);
+  await expect(first).not.toHaveAttribute('title', /LQUA/);
   await expectAccessible(page);
-  await banner.getByRole('link', { name: 'Nhập nội dung buổi' }).click();
+  await first.click();
   await expect(page).toHaveURL(/\/gv\/buoi\/nd\/noi-dung$/);
 });
