@@ -22,7 +22,7 @@ const LOOK: Record<HeroState, { badge: string; ring: string; button: string }> =
   QUA_HAN: {
     badge: 'border-border bg-surface-subtle text-fg-label',
     ring: 'border-border-strong',
-    button: 'bg-neutral-500',
+    button: 'bg-neutral-600',
   },
   CHUA_DEN_GIO: {
     badge: 'border-info-border bg-info-subtle text-on-info-subtle',
