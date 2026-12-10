@@ -1,0 +1,338 @@
+// Bảng nhận xét cả lớp trên laptop (canvas «Cổng Giáo viên» S07): mỗi em một dòng, 9 tiêu chí theo ba nhóm. Bấm một ô mở
+// hộp chọn mức của cả nhóm; «Điền cả lớp» điền ô còn trống; cột cuối là lời nhắn gửi phụ huynh và nút xuất của em.
+// Điện thoại vẫn chấm từng em. Luật: R-V2-19 (thang 1–5), R-GV-02, R-GV-04 (em vắng không chấm).
+import { useState, type ReactNode } from 'react';
+import { Button } from '../../ui/Button';
+import { cn } from '../../ui/cn';
+import { Tag } from '../../ui/Data';
+import { TextAreaField } from '../../ui/Field';
+import { Popover } from '../../ui/Overlays';
+import { ChoiceButton } from './ChoiceButton';
+import {
+  cellOf,
+  GROUP_LABEL,
+  GROUP_ORDER,
+  isEnabled,
+  isPresent,
+  isRated,
+  LEVELS,
+  noteOf,
+  pickLevel,
+  setCell,
+  type ReviewCriterion,
+  type ReviewDraft,
+  type ReviewSheet,
+  type ReviewStudent,
+} from './review';
+import { fillClass, fillStudent } from './reviewFill';
+
+/** Màu ô theo mức: 5 xanh lá, 4 xanh dương, 3 vàng, 1–2 đỏ. */
+const LEVEL_FILL = [
+  'bg-danger-subtle text-on-danger-subtle',
+  'bg-danger-subtle text-on-danger-subtle',
+  'bg-warning-subtle text-on-warning-subtle',
+  'bg-info-subtle text-on-info-subtle',
+  'bg-success-subtle text-on-success-subtle',
+];
+
+type Change = (next: ReviewDraft, typing?: boolean) => void;
+
+export function ReviewGrid({
+  sheet,
+  draft,
+  editable,
+  onChange,
+  onTextBlur,
+  exportCell,
+}: {
+  sheet: ReviewSheet;
+  draft: ReviewDraft;
+  editable: boolean;
+  onChange: Change;
+  onTextBlur: () => void;
+  exportCell: (student: ReviewStudent) => ReactNode;
+}) {
+  const groups = GROUP_ORDER.map((code) => ({
+    code,
+    label: GROUP_LABEL[code] ?? code,
+    items: sheet.criteria.filter((c) => c.group_code === code),
+  })).filter((g) => g.items.length > 0);
+  const head = 'border-b border-l border-border px-1 py-1.5 text-center align-bottom';
+  return (
+    <div className="max-h-[calc(100dvh-19rem)] min-h-64 overflow-auto rounded-card border border-border bg-surface">
+      <table aria-label="Bảng nhận xét cả lớp" className="w-full border-collapse text-body">
+        <thead className="sticky top-0 z-[2] bg-surface-subtle text-caption">
+          <tr>
+            <th rowSpan={2} className="border-b border-border px-2 text-left">
+              Học sinh
+            </th>
+            {groups.map((g) => (
+              <th key={g.code} colSpan={g.items.length} className={cn(head, 'bg-brand-50')}>
+                <span className="block font-bold uppercase">{g.label}</span>
+                {editable && (
+                  <FillClass
+                    label={g.label}
+                    onPick={(level) => onChange(fillClass(draft, sheet.students, g.items, level))}
+                  />
+                )}
+              </th>
+            ))}
+            <th rowSpan={2} className="border-b border-l border-border px-2 text-left">
+              Lời nhắn gửi phụ huynh
+            </th>
+          </tr>
+          <tr>
+            {groups.flatMap((g) =>
+              g.items.map((c) => (
+                <th
+                  key={c.criterion_id}
+                  title={c.hint ?? undefined}
+                  className={cn(head, 'w-14 font-semibold text-fg-muted')}
+                >
+                  {c.name}
+                </th>
+              )),
+            )}
+          </tr>
+        </thead>
+        <tbody>
+          {sheet.students.map((student, index) => (
+            <tr key={student.student_id} className="border-b border-border">
+              <th scope="row" className="px-2 py-1 text-left font-semibold">
+                <span className="mr-2 text-caption text-fg-muted">{index + 1}</span>
+                {student.full_name}{' '}
+                {student.attendance_code === 'DI_MUON' && <Tag tone="warning">Đi muộn</Tag>}
+              </th>
+              {isPresent(student) ? (
+                groups.flatMap((g) =>
+                  g.items.map((c) => (
+                    <td key={c.criterion_id} className="border-l border-border p-1 text-center">
+                      <ScoreCell
+                        student={student}
+                        criterion={c}
+                        group={g}
+                        draft={draft}
+                        editable={editable}
+                        onChange={onChange}
+                      />
+                    </td>
+                  )),
+                )
+              ) : (
+                <td
+                  colSpan={sheet.criteria.length}
+                  className="border-l border-border px-2 text-fg-muted"
+                >
+                  {student.attendance_code === null
+                    ? 'Chưa điểm danh nên chưa chấm được.'
+                    : 'Em vắng: không chấm.'}
+                </td>
+              )}
+              <td className="border-l border-border px-2 py-1">
+                {isPresent(student) && (
+                  <div className="flex items-center gap-2">
+                    <NoteCell
+                      student={student}
+                      draft={draft}
+                      editable={editable}
+                      onChange={onChange}
+                      onBlur={onTextBlur}
+                    />
+                    {exportCell(student)}
+                  </div>
+                )}
+              </td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </div>
+  );
+}
+
+function ScoreCell({
+  student,
+  criterion,
+  group,
+  draft,
+  editable,
+  onChange,
+}: {
+  student: ReviewStudent;
+  criterion: ReviewCriterion;
+  group: { label: string; items: ReviewCriterion[] };
+  draft: ReviewDraft;
+  editable: boolean;
+  onChange: Change;
+}) {
+  const [last, setLast] = useState<number | null>(null);
+  if (!isEnabled(draft, criterion)) {
+    return (
+      <span className="text-fg-muted" title="Không áp dụng cả buổi">
+        —
+      </span>
+    );
+  }
+  const cell = cellOf(draft, student, criterion.criterion_id);
+  const score = isRated(cell) ? cell.score : null;
+  const fill = last ?? score;
+  return (
+    <Popover
+      label={`${group.label} · ${student.full_name}`}
+      align="start"
+      className="flex w-96 flex-col gap-3"
+      trigger={
+        <button
+          type="button"
+          aria-label={`${score ?? '–'}, ${criterion.name} của ${student.full_name}`}
+          className={cn(
+            'focus-ring size-10 rounded-control font-bold tabular',
+            score
+              ? LEVEL_FILL[score - 1]
+              : 'border border-dashed border-border-strong text-fg-muted',
+          )}
+        >
+          {score ?? '–'}
+        </button>
+      }
+    >
+      <p className="font-bold">
+        {group.label} · {student.full_name}
+      </p>
+      {group.items
+        .filter((c) => isEnabled(draft, c))
+        .map((c) => {
+          const value = cellOf(draft, student, c.criterion_id);
+          const on = isRated(value) ? value.score : null;
+          return (
+            <div key={c.criterion_id} className="flex flex-col gap-1">
+              <p className="font-semibold">{c.name}</p>
+              <div
+                role="group"
+                aria-label={`${c.name} của ${student.full_name}`}
+                className="flex gap-1"
+              >
+                {LEVELS.map((level) => (
+                  <ChoiceButton
+                    key={level}
+                    size="touch"
+                    tone="strong"
+                    selected={on === level}
+                    aria-label={`Mức ${level}`}
+                    title={c.levels?.[level - 1] ?? undefined}
+                    disabled={!editable}
+                    onClick={() => {
+                      setLast(level);
+                      onChange(
+                        setCell(draft, student.student_id, c.criterion_id, pickLevel(value, level)),
+                      );
+                    }}
+                  >
+                    {level}
+                  </ChoiceButton>
+                ))}
+              </div>
+              <p className="text-caption text-fg-muted">
+                {on ? `Mức ${on}${c.levels?.[on - 1] ? `: ${c.levels[on - 1]}` : ''}` : 'Chưa chọn'}
+              </p>
+            </div>
+          );
+        })}
+      {editable && fill && (
+        <Button
+          variant="text"
+          onClick={() => onChange(fillStudent(draft, student, group.items, fill))}
+        >
+          Điền mức {fill} cho cả nhóm
+        </Button>
+      )}
+    </Popover>
+  );
+}
+
+function FillClass({ label, onPick }: { label: string; onPick: (level: number) => void }) {
+  return (
+    <Popover
+      label={`Điền cả lớp: ${label}`}
+      className="flex w-72 flex-col gap-2"
+      trigger={
+        <button
+          type="button"
+          aria-label={`Điền cả lớp: ${label}`}
+          className="focus-ring font-semibold text-link hover:underline"
+        >
+          Điền cả lớp
+        </button>
+      }
+    >
+      <p className="text-caption text-fg-muted">
+        Chỉ điền ô còn trống của em có mặt, nhóm {label}.
+      </p>
+      <div className="flex gap-1">
+        {LEVELS.map((level) => (
+          <ChoiceButton
+            key={level}
+            size="touch"
+            tone="strong"
+            selected={false}
+            aria-label={`Mức ${level}`}
+            onClick={() => onPick(level)}
+          >
+            {level}
+          </ChoiceButton>
+        ))}
+      </div>
+    </Popover>
+  );
+}
+
+function NoteCell({
+  student,
+  draft,
+  editable,
+  onChange,
+  onBlur,
+}: {
+  student: ReviewStudent;
+  draft: ReviewDraft;
+  editable: boolean;
+  onChange: Change;
+  onBlur: () => void;
+}) {
+  const note = noteOf(draft, student);
+  return (
+    <Popover
+      label={`Lời nhắn cho ${student.full_name}`}
+      align="end"
+      className="w-96"
+      trigger={
+        <button
+          type="button"
+          aria-label={`${note.comment || 'Thêm lời nhắn…'} · Lời nhắn cho ${student.full_name}`}
+          className="focus-ring line-clamp-2 min-h-10 min-w-0 flex-1 rounded-control text-left text-caption hover:bg-hover"
+        >
+          {note.comment || <span className="text-fg-muted">Thêm lời nhắn…</span>}
+        </button>
+      }
+    >
+      <TextAreaField
+        label="Nhận xét thêm gửi phụ huynh"
+        value={note.comment}
+        disabled={!editable}
+        onBlur={onBlur}
+        onChange={(event) =>
+          onChange(
+            {
+              ...draft,
+              notes: {
+                ...draft.notes,
+                [student.student_id]: { ...note, comment: event.target.value },
+              },
+            },
+            true,
+          )
+        }
+      />
+    </Popover>
+  );
+}

@@ -3,12 +3,14 @@ import { AutoSaveStatusView } from './AutoSaveStatusView';
 import { TEXT_SAVE_DELAY_MS, useAutoSave } from './useAutoSave';
 import { Navigate, useParams } from 'react-router';
 import { Button, ButtonLink } from '../../ui/Button';
+import { SessionHeader } from './SessionHeader';
+import { SessionStepBar } from './SessionStepBar';
+import { Tag } from '../../ui/Data';
 import { UnsavedGuard } from '../../ui/Dialogs';
 import { INPUT_CLASS, TextAreaField } from '../../ui/Field';
 import { Alert, Spinner, StateView } from '../../ui/Feedback';
 import { NARROW_TABLE, useMedia } from '../../ui/useMedia';
 import { errorOf, FORBIDDEN_CODE } from '../../lib/db';
-import { formatDate } from '../../lib/format';
 import {
   anyDirty,
   buildExamSave,
@@ -123,40 +125,33 @@ function ExamForm({ sheet }: { sheet: ExamSheet }) {
   };
 
   return (
-    <div
-      className="flex w-full max-w-3xl flex-col gap-4 p-4"
-      onBlurCapture={() => void auto.flush()}
-    >
+    <div className="flex w-full flex-col gap-3 p-4" onBlurCapture={() => void auto.flush()}>
       <UnsavedGuard
         when={dirty && !auto.onlySaving}
         title="Rời trang khi còn phần chưa lưu?"
         description="Có điểm nhập sai hoặc chưa lưu được. Rời trang thì các thay đổi này sẽ mất."
       />
-      <header className="flex flex-wrap items-start justify-between gap-3">
-        <div className="min-w-0">
-          <p className="text-caption text-fg-muted uppercase">
-            {sheet.session.class_code}
-            {sheet.session.subject_name ? ` · ${sheet.session.subject_name}` : ''}
-          </p>
-          <h1 className="text-h3">
-            {sheet.session.session_no ? `Buổi ${sheet.session.session_no} · ` : ''}Chấm kiểm tra
-          </h1>
-          <p className="text-caption text-fg-muted">
-            {formatDate(sheet.session.session_date)} · {sheet.session.start_time.slice(0, 5)}–
-            {sheet.session.end_time.slice(0, 5)} · Loại buổi: Kiểm tra
-          </p>
-        </div>
-        <div className="flex flex-wrap items-center justify-end gap-3">
-          {done && <span className="text-caption text-fg-muted">Buổi đã Hoàn thành</span>}
-          <ReviewSessionActions sessionId={sessionId} unsaved={dirty} />
-          {auto.status.state !== 'error' && (
-            <AutoSaveStatusView status={auto.status} onRetry={() => void auto.flush()} />
-          )}
-        </div>
-      </header>
+      <SessionHeader
+        heading={`${sheet.session.session_no ? `Buổi ${sheet.session.session_no} · ` : ''}Chấm kiểm tra`}
+        session={sheet.session}
+        badge={
+          <>
+            <Tag tone="warning">Kiểm tra</Tag>
+            {done && <span className="text-caption text-fg-muted">Buổi đã Hoàn thành</span>}
+            <ReviewSessionActions sessionId={sessionId} unsaved={dirty} />
+            {auto.status.state !== 'error' && (
+              <AutoSaveStatusView status={auto.status} onRetry={() => void auto.flush()} />
+            )}
+          </>
+        }
+      />
+      <SessionStepBar sessionId={sessionId} current={3} />
 
       {exam ? (
-        <section aria-labelledby="gv07k-config" className="flex flex-col gap-1">
+        <section
+          aria-labelledby="gv07k-config"
+          className="flex flex-col gap-1 rounded-card border border-brand-200 bg-brand-50 px-4 py-3"
+        >
           <h2 id="gv07k-config" className="text-h4">
             Phạm vi kiến thức
           </h2>
@@ -305,8 +300,9 @@ function StudentRow({
   const present = isPresent(student);
   const entry = entryOf(draft, exam);
   return (
-    <li className="flex flex-col gap-2 rounded-lg border border-border p-3">
-      <div className="flex flex-wrap items-center justify-between gap-2">
+    // Canvas S08: laptop mỗi em một dòng (tên và trạng thái bên trái, điểm và nhận xét bên phải).
+    <li className="flex flex-col gap-2 rounded-lg border border-border bg-surface p-3 lg:grid lg:grid-cols-[14rem_minmax(0,1fr)] lg:items-start lg:gap-4">
+      <div className="flex flex-wrap items-center justify-between gap-2 lg:flex-col lg:items-start">
         <div>
           <p className="text-body font-medium">{student.full_name}</p>
           <p className="text-caption text-fg-muted">
@@ -324,7 +320,7 @@ function StudentRow({
             : 'Vắng: không nhập điểm, không tự tính 0.'}
         </p>
       ) : (
-        <>
+        <div className="flex min-w-0 flex-col gap-2">
           <div className="flex flex-wrap items-end gap-3">
             {exam.entry_mode === 'TONG' ? (
               <label className="flex flex-col gap-1 text-caption">
@@ -365,21 +361,23 @@ function StudentRow({
               {entry.error}
             </p>
           )}
-          <TextAreaField
-            label="Nhận xét chung"
-            help="Không bắt buộc"
-            value={draft.comment}
-            disabled={!editable}
-            onChange={(event) => onChange({ ...draft, comment: event.target.value })}
-          />
-          <TextAreaField
-            label="Định hướng cải thiện"
-            help="Không bắt buộc"
-            value={draft.improvement}
-            disabled={!editable}
-            onChange={(event) => onChange({ ...draft, improvement: event.target.value })}
-          />
-        </>
+          <div className="grid gap-2 lg:grid-cols-2">
+            <TextAreaField
+              label="Nhận xét chung"
+              help="Không bắt buộc"
+              value={draft.comment}
+              disabled={!editable}
+              onChange={(event) => onChange({ ...draft, comment: event.target.value })}
+            />
+            <TextAreaField
+              label="Định hướng cải thiện"
+              help="Không bắt buộc"
+              value={draft.improvement}
+              disabled={!editable}
+              onChange={(event) => onChange({ ...draft, improvement: event.target.value })}
+            />
+          </div>
+        </div>
       )}
     </li>
   );
