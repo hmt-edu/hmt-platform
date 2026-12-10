@@ -1,3 +1,7 @@
+import { useQuery } from '@tanstack/react-query';
+import { attendanceSheetQuery } from './sessionSheets';
+import type { AttendanceSheet } from './attendanceLogic';
+import { formatTime } from '../../lib/format';
 import { useEffect } from 'react';
 import { Link, useParams, useNavigate } from 'react-router';
 import { StickyActionBar } from '../../ui/StickyActionBar';
@@ -9,7 +13,7 @@ import { SessionHeader } from './SessionHeader';
 import { UnsavedGuard } from '../../ui/Dialogs';
 import { INPUT_CLASS, TextAreaField } from '../../ui/Field';
 import { Alert, Spinner, StateView } from '../../ui/Feedback';
-import { errorOf, FORBIDDEN_CODE, HmtError } from '../../lib/db';
+import { errorOf, FORBIDDEN_CODE, HmtError, useDb } from '../../lib/db';
 import { EXAM_FORM, type SessionOverview } from './sessionContent';
 import { useBtvnLmsState, useSessionAssignmentId, useSessionOverview } from './useSessionContent';
 import { btvnLmsLink, btvnLmsNote } from './btvnLms';
@@ -85,6 +89,12 @@ function ContentForm({ overview, reload }: { overview: SessionOverview; reload: 
     if (signature) schedule(TEXT_SAVE_DELAY_MS);
   }, [signature, schedule]);
   const dirty = content.dirty;
+  // Canvas S06: nhãn giờ điểm danh trên đầu thẻ, chỉ khi đã điểm danh đủ (giờ của lần ghi cuối).
+  const supabase = useDb();
+  const attendance = useQuery(attendanceSheetQuery(supabase, overview.session_id));
+  const allMarked =
+    overview.attendance_total > 0 && overview.attendance_marked === overview.attendance_total;
+  const markedAt = allMarked ? formatTime(lastMarkedAt(attendance.data)) : '';
   const complete = useCompleteSession(overview.session_id);
   const navigate = useNavigate();
   const toast = useToast();
@@ -136,17 +146,18 @@ function ContentForm({ overview, reload }: { overview: SessionOverview; reload: 
         }`}
         session={overview}
         room={overview.room_name}
-        badge={overview.type_name && <Tag>{overview.type_name}</Tag>}
-      />
-      <SessionStepBar
-        sessionId={overview.session_id}
-        current={2}
-        done={
-          overview.attendance_total > 0 && overview.attendance_marked === overview.attendance_total
-            ? [1]
-            : []
+        badge={
+          <>
+            {markedAt && (
+              <Tag tone="success" icon="done">
+                Điểm danh {markedAt}
+              </Tag>
+            )}
+            {overview.type_name && <Tag>{overview.type_name}</Tag>}
+          </>
         }
       />
+      <SessionStepBar sessionId={overview.session_id} current={2} done={allMarked ? [1] : []} />
 
       {editable && overview.review_scored > 0 && (
         <Alert tone="info" title="Sửa nội dung sau khi đã chấm.">
@@ -291,4 +302,9 @@ function ContentForm({ overview, reload }: { overview: SessionOverview; reload: 
       <ContentConflictDialog content={content} />
     </div>
   );
+}
+
+function lastMarkedAt(sheet: AttendanceSheet | undefined): string | null {
+  const times = (sheet?.students ?? []).flatMap((st) => st.teacher_marked_at ?? []);
+  return times.sort().at(-1) ?? null;
 }

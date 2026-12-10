@@ -147,7 +147,7 @@ test('GV-07K: nhập điểm 3 nhóm, tổng tự cộng, chặn vượt tối �
   await page.getByLabel('Vận dụng của Em giả E2E Bình').fill('2');
   await expect(page.getByText('Vượt điểm tối đa của nhóm (3).')).toBeVisible();
   await page.getByLabel('Nhớ của Em giả E2E Bình').fill('3');
-  await page.getByLabel('Nhận xét chung', { exact: true }).first().fill('Làm bài tốt');
+  await page.getByLabel('Nhận xét của Em giả E2E Bình').fill('Làm bài tốt');
   // Chờ đúng lần tự lưu sau khi rời ô (lần lưu trước đó cũng có thể đã hiện «Đã lưu»).
   const saved = page.waitForResponse(
     (r) =>
@@ -155,7 +155,7 @@ test('GV-07K: nhập điểm 3 nhóm, tổng tự cộng, chặn vượt tối �
       r.ok() &&
       (r.request().postData() ?? '').includes('Làm bài tốt'),
   );
-  await page.getByLabel('Nhận xét chung', { exact: true }).first().blur();
+  await page.getByLabel('Nhận xét của Em giả E2E Bình').blur();
   await saved;
 
   await page.reload();
@@ -178,4 +178,23 @@ test('S03: buổi Kiểm tra, bước «Nhận xét HS» ở màn Buổi dạy m
     .getByRole('link', { name: 'Nhận xét HS' })
     .click();
   await expect(page).toHaveURL(new RegExp(`/gv/buoi/${sessionId}/cham-kiem-tra$`));
+});
+
+test('S03: màn Buổi dạy vừa khung laptop, không cuộn cả trang', async ({ page }) => {
+  test.skip(isPhone(page), 'điện thoại cuộn trang bình thường');
+  await loginStaffUntil(page, nguoiDayBai('gv'), /\/gv$/);
+  for (const size of [
+    { width: 1440, height: 900 },
+    { width: 1366, height: 768 },
+    { width: 1280, height: 720 },
+  ]) {
+    await page.setViewportSize(size);
+    await page.goto(`/gv/buoi/${sessionId}`);
+    await expect(page.getByRole('list', { name: 'Các bước của buổi' })).toBeVisible();
+    await expect(page.getByText('BTVN cần chấm')).toBeVisible();
+    const extra = await page.evaluate<number>(
+      'document.documentElement.scrollHeight - document.documentElement.clientHeight',
+    );
+    expect(extra, `${size.width}x${size.height}`).toBeLessThanOrEqual(0);
+  }
 });

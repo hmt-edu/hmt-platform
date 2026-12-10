@@ -216,7 +216,7 @@ function GradingForm({
             <ul aria-label="Số em theo tình trạng" className="flex flex-wrap gap-2">
               {HOMEWORK_STATUSES.map((st) => (
                 <li key={st.code}>
-                  <Tag>
+                  <Tag tone={STATUS_TONE[st.code]} icon={STATUS_ICON[st.code]}>
                     {st.label}{' '}
                     {sheet.students.filter((row) => draftOf(row).status === st.code).length}
                   </Tag>
@@ -577,6 +577,14 @@ const STATUS_ICON = {
   KHONG_LAM: 'close',
   NOP_SAU: 'file',
   KHONG_AP_DUNG: 'cancelled',
+} as const;
+
+const STATUS_TONE = {
+  DA_CHAM: 'success',
+  LAM_CHUA_XONG: 'warning',
+  KHONG_LAM: 'danger',
+  NOP_SAU: 'info',
+  KHONG_AP_DUNG: 'neutral',
 } as const;
 
 const ROW =

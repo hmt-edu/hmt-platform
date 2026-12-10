@@ -63,6 +63,9 @@ export function ReviewGrid({
       <table aria-label="Bảng nhận xét cả lớp" className="w-full border-collapse text-body">
         <thead className="sticky top-0 z-[2] bg-surface-subtle text-caption">
           <tr>
+            <th rowSpan={2} className="w-10 border-b border-border px-2 text-left">
+              #
+            </th>
             <th rowSpan={2} className="border-b border-border px-2 text-left">
               Học sinh
             </th>
@@ -98,8 +101,8 @@ export function ReviewGrid({
         <tbody>
           {sheet.students.map((student, index) => (
             <tr key={student.student_id} className="border-b border-border">
+              <td className="px-2 py-1 text-fg-muted tabular">{index + 1}</td>
               <th scope="row" className="px-2 py-1 text-left font-semibold">
-                <span className="mr-2 text-caption text-fg-muted">{index + 1}</span>
                 {student.full_name}{' '}
                 {student.attendance_code === 'DI_MUON' && <Tag tone="warning">Đi muộn</Tag>}
               </th>
