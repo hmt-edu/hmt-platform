@@ -69,3 +69,19 @@ Nhãn thành các TRƯỜNG riêng để Danh sách của Lịch dạy (/gv/lich
 
 Tham số mới (QT-09): `teacher_schedule_grid_first_hour` (7 giờ), `teacher_schedule_grid_last_hour` (22 giờ), nhóm Cổng giáo viên, không ghi đè theo cơ sở; `teacher_deadline_soon_hours` (24 giờ), nhóm SLA giáo viên, ghi đè theo cơ sở được.
 Kiểm thử: `supabase/tests/database/809_gv_lich_day_truong_buoi.test.sql`, thêm ở `760_…` và `127_…`.
+
+## Đồng hồ điểm danh (migration 824)
+
+`app.session_attendance_clock(buổi)` → `{state, server_now, start_at, due_at, seconds_left, attendance_done, attendance_total}`. Quyền: Điểm danh · Xem trên buổi. Giờ tính ở máy chủ; giao diện đếm lùi từ `seconds_left`, hết thì gọi lại.
+
+| `state` | Khi nào | `seconds_left` |
+|---|---|---|
+| `CHUA_DEN_GIO` | chưa tới giờ bắt đầu | tới giờ học |
+| `DEN_GIO` | đã tới giờ, chưa tới mốc nhắc | tới hạn điểm danh |
+| `SAP_HET_HAN` | từ `teacher_attendance_remind_minutes` tới hạn | tới hạn |
+| `QUA_HAN` («Quá hạn điểm danh») | quá `teacher_attendance_due_minutes` mà còn em chưa tích | 0 |
+| `DA_DIEM_DANH` | đã chốt, không còn em chưa tích | trống |
+| `CHUA_CHOT_DS` | tới giờ mà buổi còn Nháp | trống |
+| trống | buổi Hoàn thành, Huỷ, Đã thay | trống |
+
+Mốc tính từ giờ bắt đầu, hoặc lúc chốt danh sách nếu chốt muộn (R-GV-16). Hạn chỉ để hiển thị, gắn nhãn, báo cáo: không chặn điểm danh. Kiểm thử: `supabase/tests/database/824_dong_ho_diem_danh.test.sql`.
