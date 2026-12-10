@@ -1,0 +1,262 @@
+// Buổi dạy (canvas «Cổng Giáo viên» S03, S03a–c; đường dẫn /gv/buoi/:id): tổng quan buổi, danh sách học sinh cuộn trong thẻ,
+// bên phải là nút «Điểm danh» với đồng hồ (app.session_attendance_clock; hạn do máy chủ tính, R-GV-16). Các việc khác của buổi
+// đi bằng thanh bước. Không hiện lý do liên hệ phụ huynh (R-DD-05, R-GV-13).
+import { useQuery } from '@tanstack/react-query';
+import type { ReactNode } from 'react';
+import { useParams } from 'react-router';
+import { errorOf, FORBIDDEN_CODE, rpc, useDb } from '../../lib/db';
+import { formatDate } from '../../lib/format';
+import { Button, ButtonLink } from '../../ui/Button';
+import { Tag } from '../../ui/Data';
+import { Alert, Spinner, StateView } from '../../ui/Feedback';
+import { isHeroState, type AttendanceClock } from './attendanceClock';
+import { AttendanceHero } from './AttendanceHero';
+import type { AttendanceSheet } from './attendanceLogic';
+import { dayChip } from './scheduleLogic';
+import type { SessionOverview } from './sessionContent';
+import { attendanceSheetQuery } from './sessionSheets';
+import { SessionStepBar } from './SessionStepBar';
+import { useSessionOverview } from './useSessionContent';
+
+export function SessionOverviewPage() {
+  const { sessionId = '' } = useParams();
+  const supabase = useDb();
+  const overview = useSessionOverview(sessionId);
+  const sheet = useQuery(attendanceSheetQuery(supabase, sessionId));
+  const clock = useQuery({
+    queryKey: ['gv-attendance-clock', sessionId],
+    queryFn: () =>
+      rpc<AttendanceClock>(supabase, 'session_attendance_clock', { p_session_id: sessionId }),
+    refetchOnMount: 'always',
+    refetchOnWindowFocus: 'always',
+  });
+
+  if (overview.isPending) {
+    return (
+      <div className="flex min-h-40 items-center justify-center p-4">
+        <Spinner />
+      </div>
+    );
+  }
+  if (overview.isError) {
+    const error = errorOf(overview.error);
+    const forbidden = error.code === FORBIDDEN_CODE;
+    return (
+      <StateView
+        kind={forbidden ? 'forbidden' : 'error'}
+        title={forbidden ? 'Bạn không có quyền xem buổi này' : 'Không mở được buổi'}
+        actions={
+          forbidden ? undefined : (
+            <Button variant="primary" onClick={() => void overview.refetch()}>
+              Thử lại
+            </Button>
+          )
+        }
+      >
+        {error.message}
+      </StateView>
+    );
+  }
+  const data = overview.data;
+  const { weekday } = dayChip(data.session_date);
+  const title = `${data.subject_name ?? data.class_code}${
+    data.session_no ? ` · Buổi ${data.session_no}` : ''
+  }`;
+
+  return (
+    <div className="flex w-full flex-col gap-3 p-4">
+      <div className="flex flex-wrap items-baseline gap-x-4 gap-y-1 rounded-card border border-border bg-surface px-4 py-3">
+        <h1 className="text-h3">{title}</h1>
+        <p className="text-body text-fg-muted">
+          {weekday}, {formatDate(data.session_date)} · {data.start_time.slice(0, 5)}–
+          {data.end_time.slice(0, 5)}
+          {data.room_name ? ` · Phòng ${data.room_name}` : ''}
+        </p>
+      </div>
+      <SessionStepBar sessionId={sessionId} current={0} />
+      <div className="grid gap-3 lg:h-[calc(100dvh-15rem)] lg:min-h-96 lg:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
+        <div className="flex min-h-0 flex-col gap-3">
+          <Overview data={data} students={sheet.data?.students.length} />
+          <Students
+            sheet={sheet.data}
+            error={sheet.isError ? errorOf(sheet.error).message : null}
+          />
+        </div>
+        <Side
+          clock={clock.data}
+          error={clock.isError ? errorOf(clock.error).message : null}
+          receivedAt={clock.dataUpdatedAt}
+          status={data.status_code}
+          sessionId={sessionId}
+          reload={() => void clock.refetch()}
+        />
+      </div>
+    </div>
+  );
+}
+
+const CARD = 'rounded-card border border-border bg-surface p-4';
+
+function Overview({ data, students }: { data: SessionOverview; students: number | undefined }) {
+  const rows: [string, ReactNode][] = [
+    ['Lớp', `${data.class_code}${data.session_no ? ` · Buổi ${data.session_no}` : ''}`],
+    ['Giáo viên', data.teacher_name],
+    ['Trợ giảng', data.assistant_name],
+    [
+      'Địa điểm',
+      [
+        data.room_name && `Phòng ${data.room_name}`,
+        students === undefined ? null : `Sĩ số ${students} học sinh`,
+      ]
+        .filter(Boolean)
+        .join(' · '),
+    ],
+    [
+      'BTVN cần chấm',
+      data.prev_homework_state === 'CAN_CHAM'
+        ? `Bài giao buổi trước · đã chấm ${data.homework_done}/${data.homework_present} em`
+        : 'Không có',
+    ],
+  ];
+  return (
+    <section aria-labelledby="gv-overview" className={CARD}>
+      <h2 id="gv-overview" className="mb-1 text-h4">
+        Tổng quan buổi học
+      </h2>
+      <dl className="divide-y divide-border">
+        {rows
+          .filter(([, value]) => Boolean(value))
+          .map(([label, value]) => (
+            <div key={label} className="grid grid-cols-[9rem_minmax(0,1fr)] gap-2 py-1.5">
+              <dt className="text-fg-muted">{label}</dt>
+              <dd>{value}</dd>
+            </div>
+          ))}
+      </dl>
+    </section>
+  );
+}
+
+function Students({ sheet, error }: { sheet: AttendanceSheet | undefined; error: string | null }) {
+  return (
+    <section aria-labelledby="gv-students" className={`${CARD} flex min-h-48 flex-1 flex-col`}>
+      <h2 id="gv-students" className="mb-1 text-h4">
+        Danh sách học sinh{sheet ? ` (${sheet.students.length})` : ''}
+      </h2>
+      {error ? (
+        <Alert tone="danger">{error}</Alert>
+      ) : !sheet ? (
+        <Spinner />
+      ) : sheet.students.length === 0 ? (
+        <p className="text-fg-muted">Buổi chưa có học sinh trong danh sách.</p>
+      ) : (
+        <ol className="min-h-0 flex-1 divide-y divide-border overflow-y-auto" tabIndex={0}>
+          {sheet.students.map((s, i) => {
+            const status = sheet.statuses.find((x) => x.code === s.teacher_status_code);
+            return (
+              <li key={s.student_id} className="flex items-center gap-3 py-2">
+                <span className="w-6 shrink-0 text-right text-fg-muted tabular">{i + 1}</span>
+                <span className="min-w-0 flex-1 font-semibold">{s.full_name}</span>
+                {s.is_trial && <Tag tone="info">Học thử</Tag>}
+                <Tag>{status?.name ?? 'Chưa điểm danh'}</Tag>
+              </li>
+            );
+          })}
+        </ol>
+      )}
+    </section>
+  );
+}
+
+function Side({
+  clock,
+  error,
+  receivedAt,
+  status,
+  sessionId,
+  reload,
+}: {
+  clock: AttendanceClock | undefined;
+  error: string | null;
+  receivedAt: number;
+  status: string;
+  sessionId: string;
+  reload: () => void;
+}) {
+  const attendance = `/gv/buoi/${sessionId}/diem-danh`;
+  if (error) {
+    return (
+      <div className={CARD}>
+        <Alert tone="danger">{error}</Alert>
+        <Button onClick={reload}>Thử lại</Button>
+      </div>
+    );
+  }
+  if (!clock) {
+    return (
+      <div className={`${CARD} flex items-center justify-center`}>
+        <Spinner />
+      </div>
+    );
+  }
+  if (isHeroState(clock.state)) {
+    return (
+      <AttendanceHero
+        state={clock.state}
+        secondsLeft={clock.seconds_left}
+        receivedAt={receivedAt}
+        to={attendance}
+        onExpire={reload}
+      />
+    );
+  }
+  if (clock.state === 'CHUA_CHOT_DS') {
+    return (
+      <StateView
+        kind="empty"
+        title="Buổi chưa chốt lịch"
+        actions={
+          <ButtonLink to={attendance} variant="primary">
+            Báo vận hành
+          </ButtonLink>
+        }
+      >
+        Chưa có danh sách học sinh nên chưa điểm danh được. Nội dung và BTVN nhập trước được.
+      </StateView>
+    );
+  }
+  if (clock.state === 'DA_DIEM_DANH') {
+    return (
+      <StateView
+        kind="empty"
+        title={`Đã điểm danh ${clock.attendance_done}/${clock.attendance_total}`}
+        actions={
+          <>
+            <ButtonLink to={`/gv/buoi/${sessionId}/noi-dung`} variant="primary">
+              Tiếp theo: Ghi nội dung buổi
+            </ButtonLink>
+            <ButtonLink to={attendance}>Xem điểm danh</ButtonLink>
+          </>
+        }
+      >
+        Các việc còn lại của buổi ở thanh bước phía trên.
+      </StateView>
+    );
+  }
+  const done = status === 'DONE';
+  return (
+    <StateView
+      kind="empty"
+      title={done ? 'Buổi đã Hoàn thành.' : 'Buổi đã huỷ'}
+      actions={
+        done ? (
+          <ButtonLink to={`/gv/buoi/${sessionId}/cham-nhan-xet`}>Xem nhận xét</ButtonLink>
+        ) : undefined
+      }
+    >
+      {done
+        ? 'Muốn sửa điểm danh hoặc nhận xét thì gửi ticket ở màn của bước đó.'
+        : 'Buổi huỷ không điểm danh.'}
+    </StateView>
+  );
+}

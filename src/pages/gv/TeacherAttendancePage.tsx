@@ -169,7 +169,7 @@ export function TeacherAttendancePage() {
 
   return (
     <Shell title="Điểm danh" subtitle={subtitle}>
-      <SessionStepBar current={1} done={allMarked && !dirty ? [1] : []} />
+      <SessionStepBar sessionId={id} current={1} done={allMarked && !dirty ? [1] : []} />
       <UnsavedGuard
         when={dirty && !auto.onlySaving}
         title="Rời trang khi còn phần chưa lưu?"

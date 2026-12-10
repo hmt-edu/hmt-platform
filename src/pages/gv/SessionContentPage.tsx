@@ -110,6 +110,7 @@ function ContentForm({ overview, reload }: { overview: SessionOverview; reload: 
         description="Có thay đổi chưa lưu được. Rời trang thì các thay đổi này sẽ mất."
       />
       <SessionStepBar
+        sessionId={overview.session_id}
         current={2}
         done={
           overview.attendance_total > 0 && overview.attendance_marked === overview.attendance_total
