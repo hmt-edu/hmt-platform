@@ -45,3 +45,8 @@ Có kết luận mới (so lại canvas) thì ghi vào bảng đối chiếu c�
 | CS-04 | Gần đúng | — | so khung CSN03 (#264); chưa mở staging |
 | CS-08 | Gần đúng | — | so khung CSN05, CSN06 (#268, #295, #390); chưa mở staging |
 | CS-09 | Gần đúng | — | so khung CSN06b (#237, #295); chưa mở staging |
+| GV-01 | Gần đúng | 2026-12-11 | dựng lại theo canvas «Cổng Giáo viên» 10/12 (#1234): thanh bên sáng, có chuông; menu giữ đủ 5 mục (canvas vẽ 2) |
+| GV-02 | Gần đúng | 2026-12-11 | S01 Trang chủ theo canvas 10/12 (#1234): số tổng quan theo tháng, không đường xu hướng; không dòng «Buổi quá hạn» (R-V2-37) |
+| GV-03 | Gần đúng | 2026-12-11 | S02, S02a–c Lịch dạy theo canvas 10/12 (#1234): thanh tìm và bộ lọc giữ khuôn danh sách chung |
+| GV-04 | Gần đúng | 2026-12-11 | S03 Buổi dạy theo canvas 10/12 (#1236): không chip «Xin nghỉ» (R-DD-05); còn nét khung thanh bước (#1239 chưa gộp) |
+| GV-05 | Gần đúng | 2026-12-11 | S05 Điểm danh theo canvas 10/12 (#1236): không ô «Ghi chú», không «Lưu nháp», «Làm lại» (tự lưu) |
