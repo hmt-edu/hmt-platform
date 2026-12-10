@@ -1,6 +1,7 @@
 // GV-05 Điểm danh (cổng giáo viên, đường dẫn /gv/buoi/:id/diem-danh). Điện thoại: từng em một thẻ; laptop: bảng chấm nhanh (phím 1 đến 4).
 // Tự lưu (Chat 09/12 00:45, như thư 23:51): bấm trạng thái thì lưu ngay, không còn nút Lưu. Ô của giáo viên là trạng thái chính thức (R-DD-02); giáo viên không tạo dòng, không đổi tình trạng buổi (R-GV-08).
-// Không hiện lý do liên hệ phụ huynh (R-DD-05, R-GV-13). Cột "Vận hành" (trạng thái, chỉ xem) ở màn Buổi dạy.
+// Canvas «Cổng Giáo viên» S05 (10/12): bốn ô đếm, bảng có cột Vận hành (chỉ xem) và Lệch, danh sách cuộn trong thẻ.
+// Không hiện lý do liên hệ phụ huynh (R-DD-05, R-GV-13).
 import { useQuery } from '@tanstack/react-query';
 import { useEffect, useRef, type KeyboardEvent } from 'react';
 import { useParams } from 'react-router';
@@ -15,13 +16,15 @@ import { UnsavedGuard } from '../../ui/Dialogs';
 import { Alert, Spinner, StateView } from '../../ui/Feedback';
 import { StickyActionBar } from '../../ui/StickyActionBar';
 import { cn } from '../../ui/cn';
+import { Icon } from '../../ui/icons';
+import { AttendanceSegment } from './AttendanceSegment';
+import { attendanceLook } from './attendanceLook';
 import { SessionStepBar } from './SessionStepBar';
 import {
   countMarked,
   effectiveStatus,
   sheetTitle,
   sheetWhen,
-  summarizeStatuses,
   type AttendanceSheet,
   type AttendanceStatus,
   type AttendanceStudent,
@@ -152,6 +155,10 @@ export function TeacherAttendancePage() {
           danh).
         </Alert>
       )}
+      <StatusTiles
+        statuses={data.statuses}
+        values={data.students.map((st) => effectiveStatus(st, draft))}
+      />
       <div className="flex flex-wrap items-center gap-2">
         <p className="text-body font-semibold">
           Đã điểm danh {marked}/{total}
@@ -163,9 +170,6 @@ export function TeacherAttendancePage() {
         )}
         <AutoSaveStatusView status={auto.status} onRetry={() => void auto.flush()} />
       </div>
-      <p className="text-caption text-fg-muted">
-        Ô của giáo viên là trạng thái chính thức. Ô trống là chưa điểm danh.
-      </p>
       {!done && (
         <p className="hidden text-caption text-fg-muted lg:block">
           Bấm 1–4 chọn trạng thái ({data.statuses.map((s, i) => `${i + 1} ${s.name}`).join(' · ')}),
@@ -173,62 +177,81 @@ export function TeacherAttendancePage() {
         </p>
       )}
 
-      <ul className="flex flex-col gap-2" aria-label="Danh sách em">
-        {data.students.map((s, index) => {
-          const current = effectiveStatus(s, draft);
-          return (
-            <li
-              key={s.student_id}
-              ref={(el) => {
-                rows.current[s.student_id] = el;
-              }}
-              tabIndex={done ? -1 : 0}
-              onKeyDown={(e) => onRowKey(e, index)}
-              className="focus-ring flex flex-col gap-2 rounded-control border border-border bg-surface p-3 lg:flex-row lg:items-center lg:gap-4"
-            >
-              <div className="min-w-0 lg:w-64 lg:shrink-0">
-                <p className="font-semibold">
-                  {s.full_name} {s.is_trial && <Tag tone="info">Học thử</Tag>}
-                </p>
-                {s.has_review && (
-                  <p className="text-caption text-fg-muted">
-                    Đã chấm nhận xét ở bước 3. Đổi sang Vắng thì điểm không được tính.
-                  </p>
+      {/* Laptop: một thẻ, danh sách cuộn trong thẻ (không cuộn cả trang); điện thoại: từng em một thẻ. */}
+      <div className="lg:overflow-hidden lg:rounded-card lg:border lg:border-border lg:bg-surface">
+        <div
+          aria-hidden="true"
+          className={cn(
+            'hidden border-b border-border bg-surface-subtle px-4 py-2 text-caption font-semibold text-fg-muted',
+            ROW,
+          )}
+        >
+          <span>#</span>
+          <span>Họ và tên</span>
+          <span>Trạng thái điểm danh</span>
+          <span>Vận hành</span>
+          <span>Lệch</span>
+        </div>
+        <ul
+          className="flex flex-col gap-2 lg:max-h-[calc(100dvh-27rem)] lg:min-h-64 lg:gap-0 lg:overflow-y-auto"
+          aria-label="Danh sách em"
+        >
+          {data.students.map((s, index) => {
+            const current = effectiveStatus(s, draft);
+            const mismatch =
+              current !== null && s.ops_status_code !== null && s.ops_status_code !== current;
+            return (
+              <li
+                key={s.student_id}
+                ref={(el) => {
+                  rows.current[s.student_id] = el;
+                }}
+                tabIndex={done ? -1 : 0}
+                onKeyDown={(e) => onRowKey(e, index)}
+                className={cn(
+                  'focus-ring flex flex-col gap-2 rounded-control border border-border bg-surface p-3',
+                  'lg:rounded-none lg:border-0 lg:border-b lg:px-4 lg:py-2',
+                  mismatch && 'lg:bg-brand-50',
+                  ROW,
                 )}
-              </div>
-              <StatusButtons
-                name={s.full_name}
-                statuses={data.statuses}
-                value={current}
-                disabled={done}
-                onChange={(code) => choose(s, code)}
-              />
-            </li>
-          );
-        })}
-      </ul>
+              >
+                <span className="hidden text-fg-muted tabular lg:block">{index + 1}</span>
+                <div className="min-w-0">
+                  <p className="font-semibold">
+                    {s.full_name} {s.is_trial && <Tag tone="info">Học thử</Tag>}
+                  </p>
+                  {s.has_review && (
+                    <p className="text-caption text-fg-muted">
+                      Đã chấm nhận xét ở bước 3. Đổi sang Vắng thì điểm không được tính.
+                    </p>
+                  )}
+                </div>
+                <AttendanceSegment
+                  studentName={s.full_name}
+                  statuses={data.statuses}
+                  value={current}
+                  disabled={done}
+                  onChange={(code) => choose(s, code)}
+                />
+                <p className="flex items-center gap-2">
+                  <span className="text-caption text-fg-muted lg:hidden">Vận hành</span>
+                  {data.statuses.find((x) => x.code === s.ops_status_code)?.name ?? '—'}
+                </p>
+                <span className={cn(!mismatch && 'hidden lg:block lg:text-fg-muted')}>
+                  {mismatch ? <Tag tone="danger">Lệch</Tag> : '—'}
+                </span>
+              </li>
+            );
+          })}
+        </ul>
+      </div>
 
       {saveError && <Alert tone="danger">{saveError}</Alert>}
-      {!done && (
-        <StickyActionBar stacked>
-          {!dirty && allMarked && (
-            <p className="text-caption font-semibold" role="status">
-              {marked}/{total} · {summarizeStatuses(data.students, data.statuses, draft)}
-            </p>
-          )}
-          {!dirty && (
-            <ButtonLink to={`/gv/buoi/${id}/noi-dung`} variant="primary" fullWidth>
-              Bước tiếp: Nội dung buổi ›
-            </ButtonLink>
-          )}
-          {!dirty && allMarked && (
-            <Button
-              variant="secondary"
-              onClick={() => rows.current[data.students[0]?.student_id ?? '']?.focus()}
-            >
-              Sửa điểm danh
-            </Button>
-          )}
+      {!done && !dirty && (
+        <StickyActionBar>
+          <ButtonLink to={`/gv/buoi/${id}/noi-dung`} variant="primary" className="max-lg:w-full">
+            Tiếp theo: Ghi nội dung buổi
+          </ButtonLink>
         </StickyActionBar>
       )}
       {done && <p className="text-caption text-fg-muted">Không sửa được ở cổng giáo viên.</p>}
@@ -238,6 +261,7 @@ export function TeacherAttendancePage() {
   );
 }
 
+/** Canvas S05: tiêu đề màn cho trình đọc màn hình, thẻ tên buổi nhìn thấy được. */
 function Shell({
   title,
   subtitle,
@@ -248,54 +272,58 @@ function Shell({
   children: React.ReactNode;
 }) {
   return (
-    <div className="flex max-w-3xl flex-col gap-3">
-      <div>
-        <h1 className="text-h2">{title}</h1>
-        {subtitle && <p className="text-body text-fg-muted">{subtitle}</p>}
+    <div className="flex w-full flex-col gap-3">
+      <div className="rounded-card border border-border bg-surface px-4 py-3">
+        <h1 className="sr-only">{title}</h1>
+        <p className="text-h3">{subtitle ?? title}</p>
       </div>
       {children}
     </div>
   );
 }
 
-/** Bốn nút chọn một trạng thái (radiogroup); bấm lại nút đang chọn thì bỏ chọn về "chưa điểm danh". */
-function StatusButtons({
-  name,
+const TILE_TONES = [
+  'bg-success-subtle text-on-success-subtle',
+  'bg-warning-subtle text-on-warning-subtle',
+  'bg-info-subtle text-on-info-subtle',
+  'bg-danger-subtle text-on-danger-subtle',
+];
+
+/** Bốn ô đếm theo trạng thái (thứ tự danh mục máy chủ trả). */
+function StatusTiles({
   statuses,
-  value,
-  disabled,
-  onChange,
+  values,
 }: {
-  name: string;
   statuses: AttendanceStatus[];
-  value: string | null;
-  disabled: boolean;
-  onChange: (code: string | null) => void;
+  values: (string | null)[];
 }) {
   return (
-    <div role="radiogroup" aria-label={`Trạng thái của ${name}`} className="flex flex-wrap gap-2">
-      {statuses.map((s) => {
-        const on = value === s.code;
+    <ul aria-label="Số em theo trạng thái" className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+      {statuses.map((status, i) => {
+        const look = attendanceLook(status);
         return (
-          <button
-            key={s.code}
-            type="button"
-            role="radio"
-            aria-checked={on}
-            disabled={disabled}
-            onClick={() => onChange(on ? null : s.code)}
+          <li
+            key={status.code}
             className={cn(
-              'focus-ring min-h-11 rounded-control border px-3 text-body',
-              on
-                ? 'border-border-strong bg-selected font-semibold text-on-selected'
-                : 'border-border bg-surface hover:bg-hover',
-              disabled && 'opacity-60',
+              'flex items-center gap-3 rounded-card p-3',
+              TILE_TONES[i % TILE_TONES.length],
             )}
           >
-            {s.name}
-          </button>
+            <span className="flex size-10 shrink-0 items-center justify-center rounded-box bg-surface">
+              {look.icon ? <Icon name={look.icon} /> : <b>{look.letter}</b>}
+            </span>
+            <span className="min-w-0">
+              <span className="block">{status.name}</span>
+              <span className="block text-caption">
+                <b className="text-h2 tabular">{values.filter((v) => v === status.code).length}</b>{' '}
+                / {values.length} học sinh
+              </span>
+            </span>
+          </li>
         );
       })}
-    </div>
+    </ul>
   );
 }
+
+const ROW = 'lg:grid lg:grid-cols-[2rem_minmax(0,1fr)_auto_10rem_5rem] lg:items-center lg:gap-4';
