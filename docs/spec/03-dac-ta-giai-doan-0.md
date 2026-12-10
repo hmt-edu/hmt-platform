@@ -103,7 +103,7 @@ Quyền = vai trò × phạm vi dữ liệu × hành động trên từng phân 
 | Tầng | Gồm | Ai sửa | Luật |
 |---|---|---|---|
 | 1. Danh mục | Cơ sở, môn, khối, phân loại lớp, trình độ, hình thức, nguồn, giai đoạn lead/cơ hội, lý do huỷ test, loại hoạt động, phòng học, tỉnh và phường | Admin | Thêm, đổi tên hiển thị, đổi thứ tự, Ngừng. Không xoá, không đổi mã |
-| 2. Tham số nghiệp vụ | Cho học trước tối đa (2 buổi), tự chốt buổi (30 phút, quét 2 giờ tới), hạn GV điểm danh (8 giờ), khối tách Đại/Hình (7), ngưỡng sắp hết giờ, thời hạn gói (6 tháng)… | Admin | Có kiểu, đơn vị, khoảng cho phép, giải thích, nhật ký. Cơ sở ghi đè được giá trị chung khi cần |
+| 2. Tham số nghiệp vụ | Cho học trước tối đa (2 buổi), tự chốt buổi (30 phút, quét 2 giờ tới), hạn GV điểm danh (15 phút, `teacher_attendance_due_minutes`, migration 721), khối tách Đại/Hình (7), ngưỡng sắp hết giờ, thời hạn gói (6 tháng)… | Admin | Có kiểu, đơn vị, khoảng cho phép, giải thích, nhật ký. Cơ sở ghi đè được giá trị chung khi cần |
 | 3. Cấu hình có hiệu lực | Bảng giá, gói, chiết khấu, khung chương trình, rubric nhận xét, ma trận quyền | Admin | Ngày hiệu lực hoặc phiên bản. Bản ghi chụp lại giá trị lúc tạo; đổi cấu hình không ảnh hưởng ngược |
 | 4. Luật lõi | Cấu trúc mã, luật trừ giờ, chuyển tình trạng, tính tiền và giờ | Code | Đổi qua nhánh, kiểm thử, thử nghiệm, anh Trường duyệt |
 
