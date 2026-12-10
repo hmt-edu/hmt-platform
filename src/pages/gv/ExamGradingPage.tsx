@@ -7,7 +7,8 @@ import { SessionHeader } from './SessionHeader';
 import { SessionStepBar } from './SessionStepBar';
 import { Tag } from '../../ui/Data';
 import { UnsavedGuard } from '../../ui/Dialogs';
-import { INPUT_CLASS, TextAreaField } from '../../ui/Field';
+import { cn } from '../../ui/cn';
+import { INPUT_CLASS } from '../../ui/Field';
 import { Alert, Spinner, StateView } from '../../ui/Feedback';
 import { NARROW_TABLE, useMedia } from '../../ui/useMedia';
 import { errorOf, FORBIDDEN_CODE } from '../../lib/db';
@@ -249,6 +250,7 @@ function ExamForm({ sheet }: { sheet: ExamSheet }) {
                 <ul className="flex flex-col gap-2" aria-label="Học sinh">
                   <StudentRow
                     key={s.student_id}
+                    no={index + 1}
                     student={s}
                     exam={exam}
                     draft={draftOf(s)}
@@ -264,25 +266,47 @@ function ExamForm({ sheet }: { sheet: ExamSheet }) {
       )}
 
       {exam && !phone && (
-        <ul className="flex flex-col gap-2" aria-label="Học sinh">
-          {sheet.students.map((s) => (
-            <StudentRow
-              key={s.student_id}
-              student={s}
-              exam={exam}
-              draft={draftOf(s)}
-              editable={editable}
-              showErrors={invalid}
-              onChange={(next) => setDraft(s, next)}
-            />
-          ))}
-        </ul>
+        <div className="flex flex-col gap-2 lg:gap-0">
+          <div
+            aria-hidden="true"
+            className={cn(
+              ROW,
+              'hidden rounded-t-lg border border-b-0 border-border bg-surface-subtle px-3 py-2 text-caption font-bold text-fg-muted',
+            )}
+          >
+            <span>#</span>
+            <span>Học sinh</span>
+            <span>Điểm danh</span>
+            <span>Điểm (thang {exam.max_score})</span>
+            <span>Trạng thái</span>
+            <span>Nhận xét</span>
+          </div>
+          <ul className="flex flex-col gap-2 lg:gap-0" aria-label="Học sinh">
+            {sheet.students.map((s, i) => (
+              <StudentRow
+                key={s.student_id}
+                no={i + 1}
+                student={s}
+                exam={exam}
+                draft={draftOf(s)}
+                editable={editable}
+                showErrors={invalid}
+                onChange={(next) => setDraft(s, next)}
+              />
+            ))}
+          </ul>
+        </div>
       )}
     </div>
   );
 }
 
+// Canvas S08: laptop là một bảng (#, Học sinh, Điểm danh, Điểm, Trạng thái, Nhận xét); điện thoại là thẻ từng em.
+const ROW =
+  'lg:grid lg:grid-cols-[2rem_11rem_8rem_17rem_7rem_minmax(10rem,1fr)] lg:items-start lg:gap-3';
+
 function StudentRow({
+  no,
   student,
   exam,
   draft,
@@ -290,6 +314,7 @@ function StudentRow({
   showErrors,
   onChange,
 }: {
+  no: number;
   student: ExamStudent;
   exam: ExamConfig;
   draft: ExamDraft;
@@ -299,20 +324,37 @@ function StudentRow({
 }) {
   const present = isPresent(student);
   const entry = entryOf(draft, exam);
+  const score = (
+    key: 'total' | 'memory' | 'understand' | 'apply',
+    label: string,
+    caption: string,
+  ) => (
+    <label key={key} className="flex min-w-0 flex-1 flex-col gap-1 text-caption">
+      {/* Điểm tổng: tiêu đề cột đã ghi thang nên laptop ẩn nhãn từng ô. */}
+      <span className={key === 'total' ? 'lg:sr-only' : undefined}>{caption}</span>
+      <input
+        className={cn(INPUT_CLASS, 'w-full min-w-0')}
+        inputMode="decimal"
+        aria-label={`${label} của ${student.full_name}`}
+        value={draft[key]}
+        disabled={!editable}
+        aria-invalid={showErrors && entry.error !== null ? true : undefined}
+        onChange={(event) => onChange({ ...draft, [key]: event.target.value })}
+      />
+    </label>
+  );
   return (
-    // Canvas S08: laptop mỗi em một dòng (tên và trạng thái bên trái, điểm và nhận xét bên phải).
-    <li className="flex flex-col gap-2 rounded-lg border border-border bg-surface p-3 lg:grid lg:grid-cols-[14rem_minmax(0,1fr)] lg:items-start lg:gap-4">
-      <div className="flex flex-wrap items-center justify-between gap-2 lg:flex-col lg:items-start">
-        <div>
-          <p className="text-body font-medium">{student.full_name}</p>
-          <p className="text-caption text-fg-muted">
-            {student.attendance_name ?? 'Chưa điểm danh'}
-          </p>
-        </div>
-        <span className="rounded-full border border-border px-2 py-0.5 text-caption">
-          {statusOf(student, draft, exam)}
-        </span>
-      </div>
+    <li
+      className={cn(
+        ROW,
+        'flex flex-col gap-2 rounded-lg border border-border bg-surface p-3 lg:rounded-none lg:border-t-0 lg:first:border-t',
+      )}
+    >
+      <span aria-hidden="true" className="hidden text-fg-muted tabular lg:block">
+        {no}
+      </span>
+      <p className="text-body font-medium">{student.full_name}</p>
+      <p className="text-caption text-fg-muted">{student.attendance_name ?? 'Chưa điểm danh'}</p>
       {!present ? (
         <p className="text-caption text-fg-muted">
           {student.attendance_code === null
@@ -320,64 +362,40 @@ function StudentRow({
             : 'Vắng: không nhập điểm, không tự tính 0.'}
         </p>
       ) : (
-        <div className="flex min-w-0 flex-col gap-2">
-          <div className="flex flex-wrap items-end gap-3">
-            {exam.entry_mode === 'TONG' ? (
-              <label className="flex flex-col gap-1 text-caption">
-                Điểm tổng (tối đa {exam.max_score})
-                <input
-                  className={INPUT_CLASS}
-                  inputMode="decimal"
-                  aria-label={`Điểm tổng của ${student.full_name}`}
-                  value={draft.total}
-                  disabled={!editable}
-                  aria-invalid={showErrors && entry.error !== null ? true : undefined}
-                  onChange={(event) => onChange({ ...draft, total: event.target.value })}
-                />
-              </label>
-            ) : (
-              GROUPS.filter((g) => (exam[g.maxKey] as number) > 0).map((g) => (
-                <label key={g.key} className="flex flex-col gap-1 text-caption">
-                  {g.label} (tối đa {exam[g.maxKey] as number})
-                  <input
-                    className={INPUT_CLASS}
-                    inputMode="decimal"
-                    aria-label={`${g.label} của ${student.full_name}`}
-                    value={draft[g.key]}
-                    disabled={!editable}
-                    aria-invalid={showErrors && entry.error !== null ? true : undefined}
-                    onChange={(event) => onChange({ ...draft, [g.key]: event.target.value })}
-                  />
-                </label>
-              ))
-            )}
-            <p className="pb-2 text-body">
-              Tổng {entry.total === null ? '—' : entry.total.toLocaleString('vi-VN')}/
-              {exam.max_score}
-            </p>
+        <div className="flex min-w-0 flex-col gap-1">
+          <div className="flex items-end gap-2">
+            {exam.entry_mode === 'TONG'
+              ? score('total', 'Điểm tổng', `Điểm tổng (tối đa ${exam.max_score})`)
+              : GROUPS.filter((g) => (exam[g.maxKey] as number) > 0).map((g) =>
+                  score(g.key, g.label, `${g.label} (tối đa ${exam[g.maxKey] as number})`),
+                )}
           </div>
+          <p className={cn('text-caption', exam.entry_mode === 'TONG' && 'lg:hidden')}>
+            Tổng {entry.total === null ? '—' : entry.total.toLocaleString('vi-VN')}/{exam.max_score}
+          </p>
           {entry.error && (
             <p role="alert" className="text-caption text-danger">
               {entry.error}
             </p>
           )}
-          <div className="grid gap-2 lg:grid-cols-2">
-            <TextAreaField
-              label="Nhận xét chung"
-              help="Không bắt buộc"
-              value={draft.comment}
-              disabled={!editable}
-              onChange={(event) => onChange({ ...draft, comment: event.target.value })}
-            />
-            <TextAreaField
-              label="Định hướng cải thiện"
-              help="Không bắt buộc"
-              value={draft.improvement}
-              disabled={!editable}
-              onChange={(event) => onChange({ ...draft, improvement: event.target.value })}
-            />
-          </div>
         </div>
+      )}
+      <span className="w-fit rounded-full border border-border px-2 py-0.5 text-caption">
+        {statusOf(student, draft, exam)}
+      </span>
+      {present && (
+        <label className="flex min-w-0 flex-col gap-1 text-caption">
+          <span className="lg:sr-only">Nhận xét (không bắt buộc)</span>
+          <textarea
+            className={cn(INPUT_CLASS, 'resize-y py-1.5')}
+            rows={1}
+            placeholder="Thêm nhận xét…"
+            aria-label={`Nhận xét của ${student.full_name}`}
+            value={draft.comment}
+            disabled={!editable}
+            onChange={(event) => onChange({ ...draft, comment: event.target.value })}
+          />
+        </label>
       )}
     </li>
   );
