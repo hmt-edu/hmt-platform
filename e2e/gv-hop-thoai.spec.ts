@@ -4,7 +4,7 @@ import { expect, test } from '@playwright/test';
 import pg from 'pg';
 import { DB_URL } from './bao-gia-seed';
 import { seedAttendance, type AttendanceSeed } from './gv-diem-danh-seed';
-import { PASSWORD, expectAccessible, isPhone, loginStaffUntil } from './helpers';
+import { PASSWORD, expectAccessible, loginStaffUntil } from './helpers';
 import { donBuoiCuCuaBai, nguoiDayBai } from './nguoi-day-bai';
 
 test.skip(!PASSWORD || !DB_URL, 'Cần SEED_PASSWORD và DB_URL (dựng buổi học giả).');
@@ -56,7 +56,7 @@ test.beforeAll(async ({}, testInfo) => {
 
 test('Báo vận hành: buổi Nháp đã tới giờ học; gửi lần hai trả báo đang mở', async ({ page }) => {
   await loginStaffUntil(page, nguoiDayBai('gv'), /\/gv$/);
-  await page.goto(`/gv/buoi/${seed.nhap}`);
+  await page.goto(`/gv/buoi/${seed.nhap}/diem-danh`);
   const open = page.getByRole('button', { name: 'Báo vận hành' });
   await open.click();
   const dialog = page.getByRole('dialog', { name: 'Báo vận hành' });
@@ -77,12 +77,8 @@ test('Buổi Hoàn thành: gửi ticket sửa điểm danh; thiếu Lý do thì 
   page,
 }) => {
   await loginStaffUntil(page, nguoiDayBai('gv'), /\/gv$/);
-  await page.goto(`/gv/buoi/${seed.chot}`);
-  await page
-    .getByRole('button', {
-      name: isPhone(page) ? 'Gửi ticket sửa điểm danh' : 'Gửi ticket sửa nhận xét',
-    })
-    .click();
+  await page.goto(`/gv/buoi/${seed.chot}/diem-danh`);
+  await page.getByRole('button', { name: 'Gửi ticket sửa điểm danh' }).click();
   const dialog = page.getByRole('dialog', { name: 'Gửi ticket sửa nhận xét hoặc điểm danh' });
   await dialog.getByRole('radio', { name: 'Sửa điểm danh' }).click();
   await dialog.getByRole('combobox', { name: 'Chọn em' }).click();

@@ -1,12 +1,15 @@
 import { useEffect } from 'react';
-import { Link, useParams } from 'react-router';
+import { Link, useParams, useNavigate } from 'react-router';
 import { StickyActionBar } from '../../ui/StickyActionBar';
-import { Button, ButtonLink } from '../../ui/Button';
+import { Button } from '../../ui/Button';
+import { useToast } from '../../ui/toastContext';
+import { useCompleteSession } from './useCompleteSession';
+import { Tag } from '../../ui/Data';
+import { SessionHeader } from './SessionHeader';
 import { UnsavedGuard } from '../../ui/Dialogs';
 import { INPUT_CLASS, TextAreaField } from '../../ui/Field';
 import { Alert, Spinner, StateView } from '../../ui/Feedback';
 import { errorOf, FORBIDDEN_CODE, HmtError } from '../../lib/db';
-import { formatDate } from '../../lib/format';
 import { EXAM_FORM, type SessionOverview } from './sessionContent';
 import { useBtvnLmsState, useSessionAssignmentId, useSessionOverview } from './useSessionContent';
 import { btvnLmsLink, btvnLmsNote } from './btvnLms';
@@ -82,6 +85,27 @@ function ContentForm({ overview, reload }: { overview: SessionOverview; reload: 
     if (signature) schedule(TEXT_SAVE_DELAY_MS);
   }, [signature, schedule]);
   const dirty = content.dirty;
+  const complete = useCompleteSession(overview.session_id);
+  const navigate = useNavigate();
+  const toast = useToast();
+  /** Lưu nốt, chốt buổi nếu đủ bước (tự lưu không chốt, mig 822), rồi sang bước chấm. */
+  async function goNext() {
+    if (dirty && !(await auto.flush())) {
+      toast({
+        tone: 'warning',
+        title: 'Còn thay đổi chưa lưu được. Thử lại rồi mới sang bước tiếp.',
+      });
+      return;
+    }
+    if (overview.status_code === 'DA_CHOT') {
+      try {
+        await complete.mutateAsync();
+      } catch (error) {
+        toast({ tone: 'warning', title: errorOf(error).message });
+      }
+    }
+    void navigate(`/gv/buoi/${overview.session_id}/cham-nhan-xet`);
+  }
   const isExam = overview.review_form === EXAM_FORM;
   const lmsState = useBtvnLmsState(overview.session_id).data?.state;
   const lmsNote = btvnLmsNote(lmsState, homework.trim() !== '');
@@ -100,16 +124,22 @@ function ContentForm({ overview, reload }: { overview: SessionOverview; reload: 
   );
 
   return (
-    <div
-      className="flex w-full max-w-2xl flex-col gap-4 p-4"
-      onBlurCapture={() => void auto.flush()}
-    >
+    <div className="flex w-full flex-col gap-3 p-4" onBlurCapture={() => void auto.flush()}>
       <UnsavedGuard
         when={dirty && !auto.onlySaving}
         title="Rời trang khi còn phần chưa lưu?"
         description="Có thay đổi chưa lưu được. Rời trang thì các thay đổi này sẽ mất."
       />
+      <SessionHeader
+        heading={`${overview.session_no ? `Buổi ${overview.session_no} · ` : ''}${
+          isExam ? 'Phạm vi kiểm tra và BTVN' : 'Nội dung buổi và BTVN'
+        }`}
+        session={overview}
+        room={overview.room_name}
+        badge={overview.type_name && <Tag>{overview.type_name}</Tag>}
+      />
       <SessionStepBar
+        sessionId={overview.session_id}
         current={2}
         done={
           overview.attendance_total > 0 && overview.attendance_marked === overview.attendance_total
@@ -117,30 +147,6 @@ function ContentForm({ overview, reload }: { overview: SessionOverview; reload: 
             : []
         }
       />
-      <header className="flex flex-wrap items-start justify-between gap-3">
-        <div className="min-w-0">
-          <p className="text-caption text-fg-muted uppercase">
-            {overview.class_code}
-            {overview.subject_name ? ` · ${overview.subject_name}` : ''}
-          </p>
-          <h1 className="text-h3">
-            {overview.session_no ? `Buổi ${overview.session_no} · ` : ''}
-            {isExam ? 'Phạm vi kiểm tra và BTVN' : 'Nội dung buổi và BTVN'}
-          </h1>
-          <p className="text-caption text-fg-muted">
-            {formatDate(overview.session_date)} · {overview.start_time.slice(0, 5)}–
-            {overview.end_time.slice(0, 5)}
-          </p>
-          {overview.type_name && (
-            <span
-              className="mt-1 inline-block rounded-full border border-border px-2 py-0.5 text-caption"
-              title="Loại buổi do người xếp lịch chọn, giáo viên chỉ xem"
-            >
-              Loại buổi: {overview.type_name}
-            </span>
-          )}
-        </div>
-      </header>
 
       {editable && overview.review_scored > 0 && (
         <Alert tone="info" title="Sửa nội dung sau khi đã chấm.">
@@ -184,7 +190,10 @@ function ContentForm({ overview, reload }: { overview: SessionOverview; reload: 
         </section>
       )}
 
-      <section aria-labelledby="gv06-lines" className="flex flex-col gap-2">
+      <section
+        aria-labelledby="gv06-lines"
+        className="flex flex-col gap-2 rounded-card border border-border bg-surface p-4"
+      >
         <h2 id="gv06-lines" className="text-h4">
           Nội dung buổi
         </h2>
@@ -230,7 +239,10 @@ function ContentForm({ overview, reload }: { overview: SessionOverview; reload: 
         )}
       </section>
 
-      <section aria-labelledby="gv06-homework" className="flex flex-col gap-2">
+      <section
+        aria-labelledby="gv06-homework"
+        className="flex flex-col gap-2 rounded-card border border-brand-200 bg-brand-50 p-4"
+      >
         <div className="flex items-center gap-2">
           <h2 id="gv06-homework" className="text-h4">
             Giao BTVN cho buổi sau
@@ -254,6 +266,14 @@ function ContentForm({ overview, reload }: { overview: SessionOverview; reload: 
         )}
       </section>
 
+      {/* R-GV-21: nhận xét chung cả lớp, không bắt buộc (chuyển từ màn Buổi dạy cũ). */}
+      <TextAreaField
+        label="Nhận xét chung cả lớp"
+        value={content.comment}
+        disabled={!editable}
+        onChange={(event) => content.setComment(event.target.value)}
+      />
+
       <p className="text-caption text-fg-muted">
         {isExam
           ? 'Dòng nội dung và BTVN đều tuỳ giáo viên. Tự lưu khi rời ô hoặc ngừng gõ.'
@@ -262,9 +282,9 @@ function ContentForm({ overview, reload }: { overview: SessionOverview; reload: 
       <StickyActionBar>
         <AutoSaveStatusView status={auto.status} onRetry={() => void auto.flush()} />
         {editable && (
-          <ButtonLink to={`/gv/buoi/${overview.session_id}`} variant="primary">
-            Bước tiếp ›
-          </ButtonLink>
+          <Button variant="primary" disabled={complete.isPending} onClick={() => void goNext()}>
+            Tiếp theo: Nhận xét HS
+          </Button>
         )}
       </StickyActionBar>
 

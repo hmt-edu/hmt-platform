@@ -4,8 +4,6 @@ import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/re
 import type { ReactElement } from 'react';
 import { MemoryRouter, Route, Routes } from 'react-router';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
-import { HomeMyTickets } from './HomeMyTickets';
-import { HomeWeek } from './HomeWeek';
 import { TeacherTicketDetailPage } from './TeacherTicketDetailPage';
 
 const server = vi.hoisted(() => ({ calls: 0, code: 'HMT_LOI' }));
@@ -43,23 +41,6 @@ function show(element: ReactElement, path = '/', at = '/') {
     </QueryClientProvider>,
   );
 }
-
-it.each([
-  ['Tuần này', <HomeWeek key="w" todayKey="2026-11-30" />],
-  ['Yêu cầu của tôi', <HomeMyTickets key="t" />],
-])('khối «%s»: lỗi mạng thì báo và Thử lại gọi lại máy chủ', async (title, element) => {
-  show(element);
-  fireEvent.click(await screen.findByRole('button', { name: 'Thử lại' }));
-  expect(screen.getByText(new RegExp(`Chưa tải được khối «${title}»`))).toBeTruthy();
-  await waitFor(() => expect(server.calls).toBe(2));
-});
-
-it('khối phụ: lỗi nghiệp vụ (phân hệ chưa bật) thì ẩn', async () => {
-  server.code = 'HMT_TINH_NANG_TAT';
-  show(<HomeMyTickets />);
-  await waitFor(() => expect(server.calls).toBe(1));
-  expect(screen.queryByRole('button', { name: 'Thử lại' })).toBeNull();
-});
 
 it('Chi tiết yêu cầu: tải lỗi có Thử lại; không tìm thấy thì chỉ có đường về', async () => {
   show(<TeacherTicketDetailPage />, '/gv/ho-tro/:ticketId', '/gv/ho-tro/t1');

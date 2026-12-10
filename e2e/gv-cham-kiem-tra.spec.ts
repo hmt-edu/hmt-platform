@@ -170,17 +170,12 @@ test('GV-07K: nhập điểm 3 nhóm, tổng tự cộng, chặn vượt tối �
   await expect(page.getByLabel('Nhớ của Em giả E2E Chi')).toHaveCount(0);
 });
 
-test('GV2-01: thẻ Điểm kiểm tra hiện tiến độ thật, nút Chấm điểm kiểm tra mở màn chấm', async ({
-  page,
-}) => {
+test('S03: buổi Kiểm tra, bước «Nhận xét HS» ở màn Buổi dạy mở màn chấm điểm', async ({ page }) => {
   await loginStaffUntil(page, nguoiDayBai('gv'), /\/gv$/);
   await page.goto(`/gv/buoi/${sessionId}`);
-  const card = page
-    .getByRole('list', { name: 'Tiến độ buổi dạy' })
-    .getByRole('listitem')
-    .filter({ hasText: 'Điểm kiểm tra' });
-  await expect(card).toContainText('2/2');
-  // Mig 822: nút bước tiếp là nút bấm (lưu trang, chốt buổi nếu đủ rồi mới sang màn chấm), không còn là liên kết.
-  await page.getByRole('button', { name: 'Chấm điểm kiểm tra' }).click();
-  await expect(page).toHaveURL(new RegExp(`/gv/buoi/${sessionId}/cham-nhan-xet$|cham-kiem-tra$`));
+  await page
+    .getByRole('list', { name: 'Các bước của buổi' })
+    .getByRole('link', { name: 'Nhận xét HS' })
+    .click();
+  await expect(page).toHaveURL(new RegExp(`/gv/buoi/${sessionId}/cham-kiem-tra$`));
 });

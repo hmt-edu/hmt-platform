@@ -1,12 +1,16 @@
 import { useState, type KeyboardEvent } from 'react';
 import { useParams } from 'react-router';
 import { Button, ButtonLink } from '../../ui/Button';
+import { SessionHeader } from './SessionHeader';
+import { SessionStepBar } from './SessionStepBar';
+import { Tag } from '../../ui/Data';
 import { UnsavedGuard } from '../../ui/Dialogs';
 import { INPUT_CLASS } from '../../ui/Field';
 import { Alert, Spinner, StateView } from '../../ui/Feedback';
 import { StickyActionBar } from '../../ui/StickyActionBar';
 import { useToast } from '../../ui/toastContext';
 import { errorOf, FORBIDDEN_CODE } from '../../lib/db';
+import { cn } from '../../ui/cn';
 import { formatDate } from '../../lib/format';
 import {
   anyDirty,
@@ -152,28 +156,24 @@ function GradingForm({
   }
 
   return (
-    <div className="flex w-full max-w-3xl flex-col gap-4 p-4">
+    <div className="flex w-full flex-col gap-3 p-4">
       <UnsavedGuard
         when={dirty && !auto.onlySaving}
         title="Rời trang khi còn phần chưa lưu?"
         description="Có em chọn dở hoặc chưa lưu được. Rời trang thì các thay đổi này sẽ mất."
       />
-      <header className="flex flex-wrap items-start justify-between gap-3">
-        <div className="min-w-0">
-          <p className="text-caption text-fg-muted uppercase">
-            {sheet.session.class_code}
-            {sheet.session.subject_name ? ` · ${sheet.session.subject_name}` : ''}
-          </p>
-          <h1 className="text-h3">
-            {sheet.session.session_no ? `Buổi ${sheet.session.session_no} · ` : ''}Chấm BTVN buổi
-            trước
-          </h1>
-          <p className="text-caption text-fg-muted">
-            {formatDate(sheet.session.session_date)} · {sheet.session.start_time.slice(0, 5)}–
-            {sheet.session.end_time.slice(0, 5)}
-          </p>
-        </div>
-      </header>
+      <SessionHeader
+        heading={`${sheet.session.session_no ? `Buổi ${sheet.session.session_no} · ` : ''}Chấm BTVN buổi trước`}
+        session={sheet.session}
+        badge={
+          canGrade && (
+            <Tag tone={withStatusCount === sheet.students.length ? 'success' : 'warning'}>
+              Đã chấm {withStatusCount}/{sheet.students.length}
+            </Tag>
+          )
+        }
+      />
+      <SessionStepBar sessionId={sessionId} current={4} />
 
       {sheet.state === 'DAU_LOP' && (
         <StateView kind="empty" title="Buổi đầu của lớp">
@@ -201,10 +201,28 @@ function GradingForm({
 
       {canGrade && sheet.prev && (
         <>
-          <Alert tone="info">
-            BTVN giao ở Buổi {sheet.prev.session_no ?? ''} ({formatDate(sheet.prev.session_date)}):{' '}
-            {sheet.prev.homework_text}. Chấm trong hạn hoàn tất của buổi này.
-          </Alert>
+          <section
+            aria-label="BTVN buổi trước"
+            className="flex flex-wrap items-center gap-x-4 gap-y-2 rounded-card border border-brand-200 bg-brand-50 px-4 py-3"
+          >
+            <div className="min-w-0 flex-1">
+              <p className="text-caption text-fg-muted">
+                BTVN giao ở Buổi {sheet.prev.session_no ?? ''} (
+                {formatDate(sheet.prev.session_date)}). Chấm trong hạn hoàn tất của buổi này.
+              </p>
+              <p className="font-semibold">{sheet.prev.homework_text}</p>
+            </div>
+            <ul aria-label="Số em theo tình trạng" className="flex flex-wrap gap-2">
+              {HOMEWORK_STATUSES.map((st) => (
+                <li key={st.code}>
+                  <Tag>
+                    {st.label}{' '}
+                    {sheet.students.filter((row) => draftOf(row).status === st.code).length}
+                  </Tag>
+                </li>
+              ))}
+            </ul>
+          </section>
           {!editable && (
             <Alert tone="info">
               Buổi này đã Hoàn thành hoặc chưa chốt lịch nên chỉ xem. Bài Nộp sau vẫn cập nhật được
@@ -253,7 +271,20 @@ function GradingForm({
             {sheet.students.length === 0 && (
               <p className="text-caption text-fg-muted">Chưa có em nào có mặt ở buổi này.</p>
             )}
-            <ul className="flex flex-col gap-2">
+            {/* Canvas S09: laptop là bảng (cùng ROW cho đầu bảng và từng dòng), điện thoại mỗi em một thẻ. */}
+            <div
+              aria-hidden="true"
+              className={cn(
+                'hidden rounded-t-card border border-border bg-surface-subtle px-4 py-2 text-caption font-semibold text-fg-muted',
+                ROW,
+              )}
+            >
+              <span>Học sinh</span>
+              <span>Tình trạng BTVN</span>
+              <span>Điểm</span>
+              <span>Ghi chú</span>
+            </div>
+            <ul className="flex flex-col gap-2 lg:-mt-2 lg:gap-0">
               {sheet.students.map((row) => {
                 const draft = draftOf(row);
                 const error = drafts[row.student_id] ? draftError(draft) : null;
@@ -261,7 +292,11 @@ function GradingForm({
                   <li
                     key={row.student_id}
                     onKeyDown={(event) => onKey(row, event)}
-                    className="flex flex-col gap-2 rounded-lg border border-border p-3"
+                    className={cn(
+                      'flex flex-col gap-2 rounded-lg border border-border bg-surface p-3',
+                      'lg:rounded-none lg:border-t-0 lg:px-4 lg:py-2',
+                      ROW,
+                    )}
                   >
                     <div className="flex flex-wrap items-center gap-2">
                       <span className="text-body font-medium">{row.full_name}</span>
@@ -272,7 +307,7 @@ function GradingForm({
                       )}
                     </div>
                     {row.absent_at_assignment && (
-                      <p className="text-caption text-fg-muted">
+                      <p className="text-caption text-fg-muted lg:order-last lg:col-span-full">
                         Em vắng buổi giao bài (Buổi {sheet.prev?.session_no ?? ''},{' '}
                         {sheet.prev ? formatDate(sheet.prev.session_date) : ''}): đặt sẵn Không áp
                         dụng, không tính vào tỉ lệ làm bài. Bạn đổi được nếu em vẫn làm bài.
@@ -285,13 +320,17 @@ function GradingForm({
                       disabled={!editable}
                       onPick={(code) => setDraft(row, withStatus(draft, code))}
                     />
-                    {needsScore(draft.status) && (
+                    {needsScore(draft.status) ? (
                       <ScoreButtons
                         name={row.full_name}
                         value={draft.score}
                         disabled={!editable}
                         onPick={(score) => setDraft(row, { ...draft, score })}
                       />
+                    ) : (
+                      <span aria-hidden="true" className="hidden text-fg-muted lg:block">
+                        —
+                      </span>
                     )}
                     <input
                       aria-label={`Ghi chú cho ${row.full_name}`}
@@ -305,7 +344,10 @@ function GradingForm({
                       }
                     />
                     {error && (
-                      <p role="alert" className="text-caption text-danger">
+                      <p
+                        role="alert"
+                        className="text-caption text-danger lg:order-last lg:col-span-full"
+                      >
                         {error}
                       </p>
                     )}
@@ -520,3 +562,6 @@ function LateRow({ item, sessionId }: { item: LateItem; sessionId: string }) {
     </li>
   );
 }
+
+const ROW =
+  'lg:grid lg:grid-cols-[10rem_minmax(0,31rem)_11rem_minmax(8rem,1fr)] lg:items-center lg:gap-3';

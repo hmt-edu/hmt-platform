@@ -49,3 +49,21 @@ export function timeAgo(iso: string, now: Date): string {
   if (hours < DAY_HOUR) return `${hours} giờ trước`;
   return `${Math.floor(hours / DAY_HOUR)} ngày trước`;
 }
+
+const VN_ZONE = 'Asia/Ho_Chi_Minh';
+
+/** Giờ cụ thể của thông báo (canvas S01): hôm nay «11:05», hôm qua «Hôm qua», cũ hơn «08/12». */
+export function noticeTime(iso: string, now: Date): string {
+  const at = new Date(iso);
+  const day = (d: Date) => d.toLocaleDateString('en-CA', { timeZone: VN_ZONE });
+  if (day(at) === day(now)) {
+    return at.toLocaleTimeString('en-GB', {
+      timeZone: VN_ZONE,
+      hour: '2-digit',
+      minute: '2-digit',
+    });
+  }
+  if (day(at) === day(new Date(now.getTime() - DAY_HOUR * HOUR_MIN * MINUTE_MS))) return 'Hôm qua';
+  const [, month, date] = day(at).split('-');
+  return `${date ?? ''}/${month ?? ''}`;
+}

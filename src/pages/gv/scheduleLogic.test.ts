@@ -5,6 +5,7 @@ import {
   cardEdge,
   cardLines,
   shortClassCode,
+  shiftRange,
   statusFill,
   statusText,
   phoneWeekMonday,
@@ -292,11 +293,12 @@ describe('Ô buổi trên Lịch dạy GV: bốn dòng và màu nền theo trạ
     expect(cardLines(row)[3]).toBe('Hoàn thành');
   });
   it('màu nền: Nháp trắng, Chốt lịch vàng nhạt, Hoàn thành cam chữ nâu đậm, Huỷ xám', () => {
-    expect(statusFill('NHAP')).toContain('bg-surface');
+    expect(statusFill('NHAP')).toContain('bg-surface-subtle');
     expect(statusFill('DA_CHOT')).toContain('bg-warning-subtle');
-    expect(statusFill('DONE')).toBe('bg-brand-500 text-neutral-900');
+    expect(statusFill('DONE')).toContain('bg-success-subtle');
+    expect(statusFill('DA_CHOT', true)).toContain('bg-danger-subtle');
     expect(statusFill('HUY_CO_PHI')).toContain('bg-neutral-200');
-    expect(statusFill('HUY_KHONG_PHI')).not.toContain('line-through');
+    expect(statusFill('HUY_KHONG_PHI')).toContain('line-through');
   });
 });
 
@@ -314,5 +316,24 @@ describe('Chat 08/12 16:08: trạng thái trên ô chỉ ghi «Huỷ»; điện 
     expect(phoneWeekMonday('last-week', today)).toBe('2026-11-30');
     expect(phoneWeekPreset('2026-12-14', today)).toBe('next-week');
     expect(phoneWeekPreset('2026-12-21', today)).toBeNull();
+  });
+});
+
+describe('‹ ›, «Hôm nay» của Lịch dạy', () => {
+  const today = '2026-12-10';
+  it('kiểu Tuần dời bảy ngày, về tuần này thì dùng mốc «Tuần này»', () => {
+    expect(shiftRange('tuan', '2026-12-07', 1, today).preset).toBe('range:2026-12-14:2026-12-20');
+    expect(shiftRange('tuan', '2026-12-14', -1, today).preset).toBe('week');
+  });
+  it('kiểu Ngày dời một ngày, chọn đúng ngày đó', () => {
+    expect(shiftRange('ngay', '2026-12-13', 1, today)).toEqual({
+      preset: 'range:2026-12-14:2026-12-20',
+      picked: '2026-12-14',
+    });
+  });
+  it('kiểu Tháng dời một tháng qua cả năm; 0 là tháng này', () => {
+    expect(shiftRange('thang', '2026-12-01', 1, today).preset).toBe('range:2027-01-01:2027-01-31');
+    expect(shiftRange('thang', '2027-03-01', -1, today).preset).toBe('range:2027-02-01:2027-02-28');
+    expect(shiftRange('thang', '2027-03-01', 0, today).preset).toBe('month');
   });
 });

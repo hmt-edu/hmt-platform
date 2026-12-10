@@ -1,0 +1,42 @@
+// Đầu trang các màn của một buổi (canvas «Cổng Giáo viên» S03, S05, S06, S08, S09): thẻ «Môn · Buổi n» kèm thứ ngày, giờ,
+// phòng, nhãn bên phải. `heading` là tiêu đề màn cho trình đọc màn hình; chữ to trên thẻ là tên buổi.
+import type { ReactNode } from 'react';
+import { formatDate } from '../../lib/format';
+import { dayChip } from './scheduleLogic';
+
+export function SessionHeader({
+  heading,
+  session,
+  room,
+  badge,
+}: {
+  heading: string;
+  session: {
+    class_code: string;
+    subject_name: string | null;
+    session_no: number | null;
+    session_date: string;
+    start_time: string;
+    end_time: string;
+  };
+  room?: string | null | undefined;
+  badge?: ReactNode;
+}) {
+  const name = session.subject_name ?? session.class_code;
+  return (
+    <header className="flex flex-wrap items-center gap-x-4 gap-y-1 rounded-card border border-border bg-surface px-4 py-3">
+      <h1 className="sr-only">{heading}</h1>
+      <p className="text-h3">
+        {name}
+        {session.session_no ? ` · Buổi ${session.session_no}` : ''}
+      </p>
+      <p className="text-body text-fg-muted">
+        {dayChip(session.session_date).weekday}, {formatDate(session.session_date)} ·{' '}
+        {session.start_time.slice(0, 5)}–{session.end_time.slice(0, 5)}
+        {room ? ` · Phòng ${room}` : ''}
+      </p>
+      <p className="text-caption text-fg-muted">{session.class_code}</p>
+      {badge && <div className="ml-auto flex flex-wrap items-center gap-2">{badge}</div>}
+    </header>
+  );
+}

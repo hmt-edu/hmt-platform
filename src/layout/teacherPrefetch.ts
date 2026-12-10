@@ -7,7 +7,7 @@ import { useEffect } from 'react';
 export const TEACHER_SCREENS: (() => Promise<unknown>)[] = [
   () => import('../pages/gv/TeacherTodayPage'),
   () => import('../pages/gv/TeacherLichPage'),
-  () => import('../pages/gv/SessionPage'),
+  () => import('../pages/gv/SessionOverviewPage'),
   () => import('../pages/gv/TeacherAttendancePage'),
   () => import('../pages/gv/SessionContentPage'),
   () => import('../pages/gv/ReviewGradingPage'),

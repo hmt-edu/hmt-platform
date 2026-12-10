@@ -122,7 +122,7 @@ export function sessionTitle(s: MySession): string {
 }
 
 /** Thời điểm kết thúc của buổi (giờ Việt Nam). */
-export function endsAt(s: MySession): Date {
+export function endsAt(s: Pick<MySession, 'session_date' | 'end_time'>): Date {
   return new Date(`${s.session_date}T${s.end_time}${VN_OFFSET}`);
 }
 
