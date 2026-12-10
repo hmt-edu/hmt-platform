@@ -46,3 +46,7 @@ Kiểm thử: `supabase/tests/database/726_cong_gv_nhan_xet_lop_xuat_ticket_sua.
 ## Migration 767 (B-30-30, 30/11): `app.session_overview` trả thêm `class_id`
 
 Hàm bọc của 734 thêm mã lớp của buổi để ngăn kéo nhận xét một em (khung GV2-01_ngan_keo) đọc `app.teacher_student_dashboard` (radar «So với trung bình n buổi trước», số buổi là tham số `teacher_trend_review_window`; «BTVN buổi trước»). Không đổi quyền xem: kiểm quyền vẫn ở `app.session_overview_base`. Phần tiến độ không đổi.
+
+## Migration 825 (KHO 5.8, 11/12): `app.session_overview` trả thêm «Buổi trước»
+
+Thêm `total_sessions` (tổng số buổi của lớp), `prev_session_date`, `prev_lines` (nội dung buổi liền trước còn sống), `prev_homework_text` (BTVN cần chấm). Buổi đầu lớp: ngày và BTVN null, `prev_lines` rỗng. Quyền theo buổi đang mở: người dạy thay đọc được nội dung, BTVN buổi trước. Không trả ghi chú vận hành (R-GV-13). Kiểm thử: `supabase/tests/database/825_tong_quan_buoi_buoi_truoc.test.sql`.
