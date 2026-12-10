@@ -2,6 +2,7 @@ import { useNavigate } from 'react-router';
 import { useAuth } from '../lib/auth/authContext';
 import { PORTALS, portalAccess, type Portal } from '../lib/auth/claims';
 import { Avatar } from '../ui/Feedback';
+import { Icon } from '../ui/icons';
 import { DropdownMenu, type MenuItem } from '../ui/Overlays';
 import { accountLabel } from './accountLabel';
 import { PORTAL_NAMES } from './portalNames';
@@ -12,10 +13,13 @@ export function AccountMenu({
   portal,
   roleLines,
   compact,
+  caret,
 }: {
   portal: Portal;
   roleLines: string[];
   compact?: boolean | undefined;
+  /** Mũi tên cạnh tên (canvas cổng Giáo viên). */
+  caret?: boolean | undefined;
 }) {
   const { claims, signOut } = useAuth();
   const navigate = useNavigate();
@@ -85,6 +89,7 @@ export function AccountMenu({
               ))}
             </span>
           )}
+          {caret && <Icon name="chevronDown" size={16} className="max-sm:hidden" />}
         </button>
       }
     />

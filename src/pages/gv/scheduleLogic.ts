@@ -213,14 +213,18 @@ export function statusText(s: Pick<MySession, 'status_code' | 'status_name'>): s
 }
 
 /**
- * Màu nền ô buổi theo trạng thái (anh Trường 08/12 14:31): Nháp trắng · Chốt lịch vàng nhạt · Hoàn thành cam thương hiệu, chữ nâu đậm
- * (Chat chốt 14:35; dùng nâu đậm nhất của bộ màu để chữ đủ tương phản trên nền cam) · Huỷ xám, không gạch ngang.
+ * Màu ô buổi theo trạng thái, theo canvas «Cổng Giáo viên» S02 (anh duyệt 10/12): Nháp xám nhạt · Chốt lịch vàng nhạt ·
+ * Quá hạn đỏ nhạt · Hoàn thành xanh lá · Huỷ xám gạch ngang.
  */
-export function statusFill(statusCode: string): string {
-  if (statusCode === 'DA_CHOT') return 'bg-warning-subtle text-fg';
-  if (statusCode === 'DONE') return 'bg-brand-500 text-neutral-900';
-  if (statusCode.startsWith('HUY')) return 'bg-neutral-200 text-fg';
-  return 'bg-surface text-fg';
+export function statusFill(statusCode: string, overdue = false): string {
+  if (statusCode === 'DA_CHOT')
+    return overdue
+      ? 'bg-danger-subtle text-on-danger-subtle border-l-[3px] border-l-danger-solid'
+      : 'bg-warning-subtle text-on-warning-subtle border-l-[3px] border-l-warning-solid';
+  if (statusCode === 'DONE')
+    return 'bg-success-subtle text-on-success-subtle border-l-[3px] border-l-success-solid';
+  if (statusCode.startsWith('HUY')) return 'bg-neutral-200 text-fg line-through';
+  return 'bg-surface-subtle text-fg-label';
 }
 
 export type CardEdge = 'danger' | 'info' | 'warning' | 'success' | 'neutral' | 'nhap';
@@ -361,4 +365,30 @@ export function overlapClusters(list: MySession[], minMinutes = 0): Cluster[] {
     out.push(current);
   }
   return out;
+}
+
+/**
+ * ‹ ›, «Hôm nay» của Lịch dạy máy tính (canvas S02): khoảng ngày mới theo kiểu đang xem. `anchor` là ngày đang xem (kiểu Ngày)
+ * hoặc ngày đầu khoảng. `delta` 0 về hôm nay.
+ */
+export function shiftRange(
+  view: 'ngay' | 'tuan' | 'thang',
+  anchor: string,
+  delta: -1 | 0 | 1,
+  todayKey: string,
+): { preset: string; picked: string | null } {
+  if (view === 'thang') {
+    const first = monthStartOf(todayKey);
+    const month =
+      delta === 0 ? first : monthStartOf(addDays(monthStartOf(anchor), delta > 0 ? 31 : -1)); // allow-number: 31 ngày sau mùng 1 luôn rơi vào tháng kế
+    if (month === first) return { preset: 'month', picked: null };
+    const last = addDays(monthStartOf(addDays(month, 31)), -1); // allow-number: như trên, lùi một ngày ra cuối tháng
+    return { preset: `range:${month}:${last}`, picked: null };
+  }
+  const day =
+    delta === 0 ? todayKey : addDays(anchor, view === 'ngay' ? delta : delta * DAYS_IN_WEEK);
+  const monday = mondayOf(day);
+  const preset =
+    monday === mondayOf(todayKey) ? 'week' : `range:${monday}:${addDays(monday, DAYS_IN_WEEK - 1)}`;
+  return { preset, picked: view === 'ngay' ? day : null };
 }

@@ -1,4 +1,4 @@
-// GV2-04 Trang chủ, khối «Việc cần làm» (không có dòng quá hạn, R-V2-37). Máy chủ quyết buổi nào là của tôi (R-GV-08).
+// Trang chủ S01, khối «Công việc cần xử lý» (không có dòng quá hạn, R-V2-37). Máy chủ quyết buổi nào là của tôi (R-GV-08).
 // Dòng đầu là nhắc «Hoàn tất buổi» (Gói 2): buổi đã điểm danh xong mà chưa có nội dung nên chưa tự Done (R-GIO-06).
 import { useQuery } from '@tanstack/react-query';
 import { Link } from 'react-router';
@@ -6,127 +6,109 @@ import { errorOf, rpc, useDb } from '../../lib/db';
 import { Button, ButtonLink } from '../../ui/Button';
 import { Alert, Spinner, StateView } from '../../ui/Feedback';
 import { Icon } from '../../ui/icons';
+import { DEBT_PATH } from '../../nav/teacherNav';
 import {
   contentReminder,
+  needsContent,
   todoLeftover,
   todoRows,
   todoSummary,
-  type ContentReminder,
 } from './homeTodoLogic';
-import { addDays, type MySession, type MySessionsResult } from './todayLogic';
-import { withClassNames, type MyClass } from './classesLogic';
+import type { MySession, MySessionsResult } from './todayLogic';
+import type { PendingTestsResult } from './testGrading';
+import { HOME_CARD, HomeCardHead } from './HomeCard';
 
 const ROW_LIMIT = 100; // allow-number: trần số dòng một lần gọi của máy chủ
-/** Xét hai tuần gần nhất: đủ cho việc chưa quá hạn, BTVN treo và báo cáo lớp còn thiếu (giới hạn hiển thị, không phải luật). */
-const BACK_DAYS = 13; // allow-number: 14 ngày tính cả hôm nay
 
 export function HomeTodo({
+  sessions,
+  cut,
   todayKey,
   now,
-  classes,
 }: {
+  /** Buổi 14 ngày gần nhất của tôi (Trang chủ tải một lần, đã gắn tên lớp). */
+  sessions: MySession[];
+  cut: boolean;
   todayKey: string;
   now: Date;
-  /** Danh sách lớp của tôi để ghi tên lớp ngắn (A1); chưa có thì dùng tên cũ. */
-  classes?: MyClass[] | undefined;
 }) {
   const supabase = useDb();
-  const query = useQuery({
-    queryKey: ['gv-home-todo', todayKey],
-    queryFn: () =>
-      rpc<MySessionsResult>(supabase, 'teacher_my_sessions', {
-        p_mode: 'NGAY',
-        p_from: addDays(todayKey, -BACK_DAYS),
-        p_to: todayKey,
-        p_limit: ROW_LIMIT,
-      }),
-    refetchOnWindowFocus: true,
+  const tests = useQuery({
+    queryKey: ['gv-todo-count-tests'],
+    retry: false,
+    queryFn: () => rpc<PendingTestsResult>(supabase, 'teacher_my_pending_tests', { p_limit: 1 }),
   });
-  const sessions = query.data ? withClassNames(query.data.rows, classes) : [];
-  const rows = query.data ? todoRows(sessions, now) : [];
-  const cut = query.data !== undefined && query.data.total > query.data.rows.length;
-  // Nhắc nhập nội dung buổi là dòng ĐẦU của «Việc cần làm» (khung GV2-04, B3: sắp hạn hoàn tất nên xếp đầu), không còn banner riêng.
-  const reminder = query.data ? contentReminder(sessions, now, todayKey) : null;
+  const rows = todoRows(sessions, now);
+  const pending = tests.data?.total ?? 0;
+  // Nhắc nhập nội dung buổi là dòng ĐẦU (B3: sắp hạn hoàn tất nên xếp đầu), không có banner riêng.
+  const reminder = contentReminder(sessions, now, todayKey);
+  const count = rows.length + (reminder ? 1 : 0) + (pending > 0 ? 1 : 0);
   return (
-    <>
-      <section aria-labelledby="gv-todo" className="flex flex-col gap-2">
-        <h2 id="gv-todo" className="text-h3">
-          Việc cần làm
-        </h2>
-        {query.isPending ? (
-          <Spinner />
-        ) : query.isError ? (
-          <>
-            <Alert tone="danger">{errorOf(query.error).message}</Alert>
-            <div>
-              <Button onClick={() => void query.refetch()}>Thử lại</Button>
-            </div>
-          </>
-        ) : (
-          <>
-            {cut && (
-              <Alert tone="warning">Có nhiều buổi quá, chỉ xét một phần. Xem đủ ở Lịch dạy.</Alert>
-            )}
-            {rows.length === 0 && !reminder ? (
-              !cut && <TodoEmpty todayKey={todayKey} sessions={query.data.rows} now={now} />
-            ) : (
-              <ul className="divide-y divide-border rounded-control border border-border bg-surface">
-                {reminder && (
-                  <li>
-                    <ContentReminderRow reminder={reminder} />
-                  </li>
-                )}
-                {rows.map((r) => (
-                  <li key={r.key}>
-                    <Link
-                      to={r.to}
-                      className="tap flex items-center justify-between gap-3 p-3 hover:bg-surface-subtle"
-                    >
-                      {/* Khung GV2-04: biểu tượng tròn đầu dòng, số dạng viên, mũi tên cuối dòng. */}
-                      <span className="flex size-8 shrink-0 items-center justify-center rounded-full bg-warning-subtle text-on-warning-subtle">
-                        <Icon name="warning" size={16} />
-                      </span>
-                      <span className="min-w-0 flex-1">
-                        <span className="block font-semibold">{r.title}</span>
-                        <span className="block text-caption text-fg-muted">{todoSummary(r)}</span>
-                      </span>
-                      <span className="shrink-0 rounded-full bg-warning-subtle px-2.5 font-semibold tabular text-on-warning-subtle">
-                        {r.count}
-                      </span>
-                      <span className="shrink-0 text-fg-muted">
-                        <Icon name="chevronRight" size={16} />
-                      </span>
-                    </Link>
-                  </li>
-                ))}
-              </ul>
-            )}
-          </>
-        )}
-      </section>
-    </>
+    <section aria-labelledby="gv-todo" className={HOME_CARD}>
+      <HomeCardHead
+        id="gv-todo"
+        icon="todo"
+        title="Công việc cần xử lý"
+        count={count}
+        link={{ to: DEBT_PATH, text: 'Xem tất cả' }}
+      />
+      {cut && <Alert tone="warning">Có nhiều buổi quá, chỉ xét một phần. Xem đủ ở Lịch dạy.</Alert>}
+      {count === 0 ? (
+        !cut && <TodoEmpty todayKey={todayKey} sessions={sessions} now={now} />
+      ) : (
+        <ul className="divide-y divide-border">
+          {reminder && (
+            <li>
+              <TodoLink
+                to={reminder.to}
+                title="Buổi chưa có nội dung"
+                hint={reminder.text}
+                count={sessions.filter((s) => needsContent(s, now)).length}
+              />
+            </li>
+          )}
+          {rows.map((r) => (
+            <li key={r.key}>
+              <TodoLink to={r.to} title={r.title} hint={todoSummary(r)} count={r.count} />
+            </li>
+          ))}
+          {pending > 0 && (
+            <li>
+              <TodoLink to={DEBT_PATH} title="Phiếu kiểm tra đầu vào chờ chấm" count={pending} />
+            </li>
+          )}
+        </ul>
+      )}
+    </section>
   );
 }
 
-/** Dòng nhắc nhập nội dung buổi (đầu «Việc cần làm»), nút hành động ngay trên dòng; hết thiếu thì tự ẩn. */
-function ContentReminderRow({ reminder }: { reminder: ContentReminder }) {
+function TodoLink({
+  to,
+  title,
+  hint,
+  count,
+}: {
+  to: string;
+  title: string;
+  /** Buổi nào: hiện khi rê chuột (canvas S01 mỗi dòng chỉ tên việc và số). */
+  hint?: string | undefined;
+  count: number;
+}) {
   return (
-    <div className="flex flex-wrap items-center gap-3 bg-warning-subtle/40 p-3">
-      <span className="flex size-8 shrink-0 items-center justify-center rounded-full bg-warning-subtle text-on-warning-subtle">
-        <Icon name="warning" size={16} />
+    <Link
+      to={to}
+      title={hint}
+      className="focus-ring tap flex items-center justify-between gap-3 py-3 hover:bg-hover"
+    >
+      <span className="flex size-9 shrink-0 items-center justify-center rounded-box bg-brand-50 text-brand-700">
+        <Icon name="edit" size={16} />
       </span>
-      <span className="min-w-0 flex-1">
-        {reminder.title && <span className="block font-semibold">{reminder.title}</span>}
-        <span
-          className={reminder.title ? 'block text-caption text-fg-muted' : 'block font-semibold'}
-        >
-          {reminder.text}
-        </span>
+      <span className="min-w-0 flex-1 font-semibold">{title}</span>
+      <span className="shrink-0 rounded-full bg-warning-subtle px-2.5 font-semibold tabular text-on-warning-subtle">
+        {count}
       </span>
-      <ButtonLink to={reminder.to} size="sm">
-        {reminder.action}
-      </ButtonLink>
-    </div>
+    </Link>
   );
 }
 

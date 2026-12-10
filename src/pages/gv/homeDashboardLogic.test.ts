@@ -1,0 +1,72 @@
+import { describe, expect, it } from 'vitest';
+import {
+  focusSessionId,
+  homeworkToGrade,
+  sessionTarget,
+  teachingTotals,
+  todayStatus,
+} from './homeDashboardLogic';
+import type { MyClass } from './classesLogic';
+import type { MySession } from './todayLogic';
+
+const now = new Date('2026-12-10T16:30:00+07:00');
+const session = (id: string, start: string, end: string, more: Partial<MySession> = {}) =>
+  ({
+    session_id: id,
+    session_date: '2026-12-10',
+    start_time: `${start}:00`,
+    end_time: `${end}:00`,
+    status_code: 'DA_CHOT',
+    ...more,
+  }) as MySession;
+
+describe('Trang chủ GV: trạng thái và nơi mở buổi', () => {
+  const morning = session('sang', '08:30', '10:00');
+  const running = session('dang', '16:00', '17:30', {
+    progress: { review_done: 1, review_total: 3 },
+  });
+  const later = session('toi', '18:00', '19:30');
+  const rows = [later, morning, running];
+
+  it('tô nổi buổi đang diễn ra; ghi Còn thiếu, Đang diễn ra, Chưa bắt đầu', () => {
+    const focus = focusSessionId(rows, now);
+    expect(focus).toBe('dang');
+    expect(todayStatus(morning, now, focus)).toBe('con_thieu');
+    expect(todayStatus(running, now, focus)).toBe('dang');
+    expect(todayStatus(later, now, focus)).toBe('chua');
+  });
+
+  it('đang diễn ra, chưa nhận xét xong thì mở Buổi dạy', () => {
+    expect(sessionTarget(running, now)).toBe('/gv/buoi/dang');
+  });
+
+  it('đã nhận xét xong, đã Hoàn thành, hoặc chưa vào thì mở Điểm danh', () => {
+    const reviewed = { ...running, progress: { review_done: 3, review_total: 3 } };
+    expect(sessionTarget(reviewed, now)).toBe('/gv/buoi/dang/diem-danh');
+    expect(sessionTarget({ ...morning, status_code: 'DONE' }, now)).toBe('/gv/buoi/sang/diem-danh');
+    expect(sessionTarget(later, now)).toBe('/gv/buoi/toi/diem-danh');
+  });
+
+  it('buổi Nháp, Huỷ mở Buổi dạy', () => {
+    expect(sessionTarget({ ...later, status_code: 'NHAP' }, now)).toBe('/gv/buoi/toi');
+    expect(sessionTarget({ ...later, status_code: 'HUY_CO_PHI' }, now)).toBe('/gv/buoi/toi');
+  });
+
+  it('đếm lớp còn dạy, học sinh và số bài BTVN còn chấm', () => {
+    const cls = (state: string, student_count: number) => ({ state, student_count }) as MyClass;
+    expect(teachingTotals([cls('DANG_HOC', 12), cls('DA_KET_THUC', 9)])).toEqual({
+      classes: 1,
+      students: 12,
+    });
+    const hw = { homework_state: 'CAN_CHAM', homework_total: 10, homework_done: 4 };
+    expect(
+      homeworkToGrade(
+        [
+          session('a', '16:00', '17:30', { progress: hw }),
+          session('b', '18:00', '19:30', { progress: hw }),
+        ],
+        now,
+      ),
+    ).toBe(6);
+  });
+});

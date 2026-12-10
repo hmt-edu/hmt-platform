@@ -4,6 +4,8 @@
 // Máy tính (anh Trường 08/12, KHO 2.3): không còn ‹ ›, «Hôm nay», «Tháng trước/này/sau»; thời gian chọn bằng ô «Ngày học» của thanh K03
 // (mặc định Tuần này). Lịch, Danh sách, Kanban dùng MỘT lần tải theo góc nhìn và ô «Ngày học» (F1). Điện thoại giữ như cũ.
 // Lịch tháng giữ khuôn K5 Calendar: lưới tháng, bấm số ngày sang tuần của ngày đó.
+import { isPastDeadline } from './homeTodoLogic';
+import { sessionTarget } from './homeDashboardLogic';
 import { keepPreviousData, useQuery } from '@tanstack/react-query';
 import { useEffect, useState } from 'react';
 import { Link, useSearchParams } from 'react-router';
@@ -12,9 +14,8 @@ import { useCrumbTail } from '../../layout/CrumbTail';
 import { CLASS_FILTER, DEBT_PATH } from '../../nav/teacherNav';
 import { vnDayBounds } from '../../lib/vnDay';
 import { datePresetDateKeys } from '../../lib/dateRange';
-import { Button, ButtonLink } from '../../ui/Button';
+import { Button, ButtonLink, IconButton } from '../../ui/Button';
 import { cn } from '../../ui/cn';
-import { Tag } from '../../ui/Data';
 import { Select } from '../../ui/Overlays';
 import { Icon } from '../../ui/icons';
 import { Alert, Spinner, StateView } from '../../ui/Feedback';
@@ -24,6 +25,7 @@ import {
   PHONE_WEEK_PRESETS,
   phoneWeekMonday,
   phoneWeekPreset,
+  shiftRange,
   shortClassCode,
   statusFill,
   debtText,
@@ -188,11 +190,12 @@ export function TeacherSchedulePage() {
     setPicked(null);
   };
   const desktopTitle = (
-    <div className="flex flex-wrap items-center gap-2">
-      {/* H1 của trang giữ cho trình đọc màn hình; chữ «Lịch dạy» đã có trên thanh đường dẫn (anh Trường 04/12). */}
-      <h1 className="sr-only">Lịch dạy</h1>
-      <Tag>Chỉ buổi của tôi</Tag>
-      {classChip}
+    <div className="flex flex-col gap-0.5 pr-80">
+      <h1 className="text-h1">Lịch dạy</h1>
+      <p className="text-body text-fg-muted">
+        Theo dõi lịch dạy và hoàn thành đầy đủ các công việc sau mỗi buổi học
+      </p>
+      {classChip && <div className="flex flex-wrap gap-1 pt-1">{classChip}</div>}
     </div>
   );
   // Khung điện thoại (giữ như trước).
@@ -326,6 +329,17 @@ export function TeacherSchedulePage() {
           : `range:${start}:${addDays(start, DAYS_IN_WEEK - 1)}`,
     });
   };
+  // ‹ › dời một ngày, một tuần hoặc một tháng theo kiểu đang xem; 0 là «Hôm nay».
+  const step = (delta: -1 | 0 | 1) => {
+    const next = shiftRange(
+      calendar,
+      picked && calendar === 'ngay' ? picked : range.from,
+      delta,
+      todayKey,
+    );
+    setPicked(next.picked);
+    setListState({ ...listState, datePreset: next.preset });
+  };
   const calendarSlot = (filterRows: RowFilter) => {
     const rows = filterRows(data.rows);
     const days = rangeDays(range.from, range.to);
@@ -334,7 +348,13 @@ export function TeacherSchedulePage() {
     return (
       <div className="flex flex-col gap-3">
         <div className="flex flex-wrap items-center gap-2">
-          {/* Anh Trường 08/12: nút đổi kiểu xem [Ngày|Tuần|Tháng] một khối; thời gian chọn ở ô «Ngày học». */}
+          {/* Canvas S02: ‹ ›, «Hôm nay» bên trái, khoảng đang xem ở giữa, [Ngày|Tuần|Tháng] bên phải. */}
+          <IconButton icon="chevronLeft" label="Khoảng trước" onClick={() => step(-1)} />
+          <IconButton icon="chevronRight" label="Khoảng sau" onClick={() => step(1)} />
+          <Button onClick={() => step(0)}>Hôm nay</Button>
+          <p className="min-w-0 flex-1 text-center text-h3 tabular" aria-live="polite">
+            {rangeLabel(range.from, range.to)}
+          </p>
           <div
             role="group"
             aria-label="Khoảng lịch"
@@ -351,9 +371,6 @@ export function TeacherSchedulePage() {
               </Button>
             ))}
           </div>
-          <p className="text-body text-fg-muted tabular" aria-live="polite">
-            {rangeLabel(range.from, range.to)}
-          </p>
         </div>
         {truncated && (
           <Alert tone="warning">
@@ -476,12 +493,12 @@ function MonthGrid({
                 {list.slice(0, MONTH_CELL_MAX).map((s) => (
                   <Link
                     key={s.session_id}
-                    to={`/gv/buoi/${s.session_id}`}
+                    to={sessionTarget(s, new Date())}
                     title={s.class_code}
                     // Anh Trường 08/12: nền theo trạng thái như ô lưới giờ, mã lớp rút gọn (rê chuột hiện mã đầy đủ).
                     className={cn(
                       'truncate rounded-control border border-border px-1 hover:underline',
-                      statusFill(s.status_code),
+                      statusFill(s.status_code, isPastDeadline(s, new Date())),
                     )}
                   >
                     {`${s.start_time.slice(0, 5)} ${shortClassCode(s.class_code)}`}
