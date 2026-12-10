@@ -3,7 +3,7 @@
 // vắng buổi chấm = Nộp sau (suy từ điểm danh); Q-243: hai người cùng sửa thì từ chối lưu.
 import { expect, test } from '@playwright/test';
 import pg from 'pg';
-import { PASSWORD, expectAccessible, loginStaffUntil } from './helpers';
+import { PASSWORD, expectAccessible, loginStaffUntil, isPhone } from './helpers';
 import { donBuoiCuCuaBai, emailNguoiDayBai, nguoiDayBai } from './nguoi-day-bai';
 
 const DB_URL = process.env.DB_URL ?? '';
@@ -237,7 +237,38 @@ test('GV-08: người khác vừa sửa thì từ chối lưu, «Giữ của tô
   ).toHaveAttribute('aria-pressed', 'true');
 });
 
-test('GV-07: màn Nhận xét từng em: bắt buộc mức 1–5, tự lưu khi bấm và khi rời ô chữ; thẻ BTVN buổi trước; em vắng không chấm', async ({
+// Laptop chấm bằng bảng cả lớp (canvas S07), điện thoại chấm từng em: hai đường thao tác, cùng dữ liệu.
+type Page = import('@playwright/test').Page;
+
+const cellButton = (page: Page, criterion: string, name: string) =>
+  page.getByRole('button', { name: new RegExp(`^.+, ${criterion} của ${name}$`) });
+
+/** Chấm mức 3 cho mọi tiêu chí còn trống của một em (đang mở thẻ em đó ở điện thoại). */
+async function rateAll(page: Page, name: string) {
+  if (isPhone(page)) {
+    const card = page.getByRole('region', { name: new RegExp(`Thẻ chấm ${name}`) });
+    const groups = card.getByRole('group', { name: new RegExp(` của ${name}$`) });
+    for (const group of await groups.all()) {
+      if ((await group.locator('button[aria-pressed="true"]').count()) === 0) {
+        await group.getByRole('button', { name: 'Mức 3' }).click();
+      }
+    }
+    return;
+  }
+  const empty = page.getByRole('button', { name: new RegExp(`^–, .* của ${name}$`) });
+  while ((await empty.count()) > 0) {
+    await empty.first().click();
+    const groups = page.getByRole('dialog').getByRole('group');
+    for (const group of await groups.all()) {
+      if ((await group.locator('button[aria-pressed="true"]').count()) === 0) {
+        await group.getByRole('button', { name: 'Mức 3' }).click();
+      }
+    }
+    await page.keyboard.press('Escape');
+  }
+}
+
+test('GV-07: màn Nhận xét: bắt buộc mức 1–5, tự lưu khi bấm và khi rời ô chữ; em vắng không chấm', async ({
   page,
 }) => {
   await loginStaffUntil(page, nguoiDayBai('gv'), /\/gv$/);
@@ -250,77 +281,85 @@ test('GV-07: màn Nhận xét từng em: bắt buộc mức 1–5, tự lưu khi
   await expect(page.getByRole('button', { name: 'Lưu', exact: true })).toHaveCount(0);
   await expectAccessible(page);
 
-  const card = page.getByRole('region', { name: /Thẻ chấm Em giả E2E An/ });
-  await expect(card).toBeVisible();
+  const group = () => page.getByRole('group', { name: 'Tập trung của Em giả E2E An' });
+  const openCell = async () => {
+    if (!isPhone(page)) await cellButton(page, 'Tập trung', 'Em giả E2E An').click();
+  };
+  const closeCell = async () => {
+    if (!isPhone(page)) await page.keyboard.press('Escape');
+  };
+  await openCell();
   // Bỏ «Chưa đủ căn cứ» (anh Trường 08/12 23:44, mig 819).
-  await expect(card.getByRole('button', { name: 'Chưa đủ căn cứ' })).toHaveCount(0);
-  await card
-    .getByRole('group', { name: 'Tập trung của Em giả E2E An' })
-    .getByRole('button', { name: 'Mức 4' })
-    .click();
+  await expect(page.getByRole('button', { name: 'Chưa đủ căn cứ' })).toHaveCount(0);
+  await group().getByRole('button', { name: 'Mức 4' }).click();
+  await expect(page.getByText(/^Mức 4(: |$)/).first()).toBeVisible();
+  await closeCell();
   await expect(page.getByText(/^Đã lưu \d{2}:\d{2}$/)).toBeVisible();
-  await expect(card.getByText(/^Mức 4: /)).toBeVisible();
+
+  const noteButton = page.getByRole('button', { name: /Lời nhắn cho Em giả E2E An$/ });
+  if (!isPhone(page)) await noteButton.click();
   const note = page.getByLabel('Nhận xét thêm gửi phụ huynh');
   await note.fill('Tập trung tốt');
   await note.blur();
+  await closeCell();
   await expect(page.getByText('Đang lưu…')).toHaveCount(0);
-  // BTVN buổi trước chấm ngay trên màn này (bài trước đã chấm An Đã chấm, điểm 5).
-  const homework = page.getByRole('region', { name: 'Bài tập về nhà buổi trước' });
-  await expect(homework.getByRole('button', { name: 'Điểm 5' })).toHaveAttribute(
+  if (isPhone(page)) {
+    // BTVN buổi trước chấm ngay trên thẻ em (bài trước đã chấm An Đã chấm, điểm 5); laptop chấm ở bước «Chấm BTVN cũ».
+    const homework = page.getByRole('region', { name: 'Bài tập về nhà buổi trước' });
+    await expect(homework.getByRole('button', { name: 'Điểm 5' })).toHaveAttribute(
+      'aria-pressed',
+      'true',
+    );
+  }
+
+  await page.reload();
+  await openCell();
+  await expect(group().getByRole('button', { name: 'Mức 4' })).toHaveAttribute(
     'aria-pressed',
     'true',
   );
-
-  await page.reload();
-  const again = page.getByRole('region', { name: /Thẻ chấm Em giả E2E An/ });
-  await expect(
-    again
-      .getByRole('group', { name: 'Tập trung của Em giả E2E An' })
-      .getByRole('button', { name: 'Mức 4' }),
-  ).toHaveAttribute('aria-pressed', 'true');
+  await closeCell();
+  if (!isPhone(page)) await noteButton.click();
   await expect(page.getByLabel('Nhận xét thêm gửi phụ huynh')).toHaveValue('Tập trung tốt');
+  await closeCell();
 
-  // Thanh chọn em: em vắng có phép (Dũng) không chấm (E-23-21 mục 6, #629).
-  await page.getByRole('button', { name: /^Em 1\/\d+ · Em giả E2E An/ }).click();
-  await page.getByRole('button', { name: /Em giả E2E Dũng/ }).click();
-  await expect(page.getByText('Em vắng có phép: không chấm.')).toBeVisible();
+  // Em vắng có phép (Dũng) không chấm (E-23-21 mục 6, #629).
+  if (isPhone(page)) {
+    await page.getByRole('button', { name: /^Em 1\/\d+ · Em giả E2E An/ }).click();
+    await page.getByRole('button', { name: /Em giả E2E Dũng/ }).click();
+    await expect(page.getByText('Em vắng có phép: không chấm.')).toBeVisible();
+  } else {
+    await expect(page.getByRole('row').filter({ hasText: 'Em giả E2E Dũng' })).toContainText(
+      'Em vắng: không chấm.',
+    );
+  }
 });
 
-test('GV-07: chọn em ở thanh trên rồi chấm đủ mọi tiêu chí; mỗi lần bấm tự lưu', async ({
-  page,
-}) => {
+test('GV-07: chấm đủ mọi tiêu chí của một em; mỗi lần bấm tự lưu', async ({ page }) => {
   await loginStaffUntil(page, nguoiDayBai('gv'), /\/gv$/);
   await page.goto(`/gv/buoi/${gradingSession}/cham-nhan-xet`);
-  await page.getByRole('button', { name: /^Em 1\/\d+ ·/ }).click();
-  await page.getByRole('button', { name: /Em giả E2E Bình/ }).click();
-  const card = page.getByRole('region', { name: /Thẻ chấm Em giả E2E Bình/ });
-  await expect(card).toBeVisible();
-
-  // Chấm mức 3 cho từng tiêu chí chưa chọn gì; mỗi lần bấm tự lưu.
-  const groups = card.getByRole('group', { name: / của Em giả E2E Bình$/ });
-  for (const group of await groups.all()) {
-    if ((await group.locator('button[aria-pressed="true"]').count()) === 0) {
-      await group.getByRole('button', { name: 'Mức 3' }).click();
-    }
+  if (isPhone(page)) {
+    await page.getByRole('button', { name: /^Em 1\/\d+ ·/ }).click();
+    await page.getByRole('button', { name: /Em giả E2E Bình/ }).click();
+    await expect(page.getByRole('region', { name: /Thẻ chấm Em giả E2E Bình/ })).toBeVisible();
+  } else {
+    await expect(page.getByRole('table', { name: 'Bảng nhận xét cả lớp' })).toBeVisible();
   }
+  await rateAll(page, 'Em giả E2E Bình');
   await expect(page.getByText(/^Đã lưu \d{2}:\d{2}$/)).toBeVisible();
   await expect(page.getByText('Đang lưu…')).toHaveCount(0);
   await expect(page.getByText('đã đủ 1/3 em')).toBeVisible();
 });
 
-test('GV-07X: chấm đủ thì xuất được phiếu từng em (PNG) ở đầu màn Nhận xét', async ({ page }) => {
+test('GV-07X: chấm đủ thì xuất được phiếu từng em (PNG)', async ({ page }) => {
   await loginStaffUntil(page, nguoiDayBai('gv'), /\/gv$/);
   await page.goto(`/gv/buoi/${gradingSession}/cham-nhan-xet`);
-  const card = page.getByRole('region', { name: /Thẻ chấm Em giả E2E An/ });
-  await expect(card).toBeVisible();
+  const exportBtn = isPhone(page)
+    ? page.getByRole('button', { name: 'Xuất nhận xét', exact: true })
+    : page.getByRole('button', { name: 'Xuất: Em giả E2E An' });
+  await expect(page.getByText('đã đủ 1/3 em')).toBeVisible();
   // Bài trước đã chấm đủ Bình; An còn ô trống thì chấm cho đủ (tự lưu).
-  const exportBtn = page.getByRole('button', { name: 'Xuất nhận xét', exact: true });
-  const groups = card.getByRole('group', { name: / của Em giả E2E An$/ });
-  for (const group of await groups.all()) {
-    if ((await group.locator('button[aria-pressed="true"]').count()) === 0) {
-      await group.getByRole('button', { name: 'Mức 3' }).click();
-    }
-  }
+  await rateAll(page, 'Em giả E2E An');
   await expect(page.getByText('đã đủ 2/3 em')).toBeVisible();
   await expect(exportBtn).toBeEnabled();
   await exportBtn.click();

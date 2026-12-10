@@ -32,6 +32,7 @@ import { CriterionRow, CRITERION_COLUMNS } from './CriterionRow';
 import { HomeworkCard } from './ReviewHomeworkCard';
 import { homeworkProgress, isHomeworkDone, readyHomeworkItems } from './reviewHomework';
 import { ReviewStats } from './ReviewStats';
+import { ReviewGrid } from './ReviewGrid';
 import { BackToSessionButton } from './BackToSessionButton';
 import { ReviewSessionActions } from './ReviewSessionActions';
 import { StudentPicker } from './StudentPicker';
@@ -45,6 +46,7 @@ import { useExportedStudents } from './useExported';
 import { useGradingSheet, useSaveGrading } from './useHomework';
 import { useOpenReview, useReviewSheet, useSaveReview } from './useReview';
 import { cn } from '../../ui/cn';
+import { NARROW_TABLE, useMedia } from '../../ui/useMedia';
 import { TextAreaField } from '../../ui/Field';
 
 /**
@@ -126,6 +128,10 @@ function ReviewForm({ sheet, readOnly }: { sheet: ReviewSheet; readOnly: boolean
   // BTVN buổi trước chấm ngay trên màn này (anh Trường 08/12 23:44); bản xem CRM không có phần BTVN.
   const homework = useGradingSheet(readOnly ? undefined : sessionId);
   const saveHomework = useSaveGrading(sessionId);
+  // Canvas S07: laptop chấm bằng bảng cả lớp; điện thoại chấm từng em.
+  // Bản xem của cổng CRM giữ cách xem từng em (đợt làm lại giao diện chỉ cho cổng Giáo viên).
+  const narrow = useMedia(NARROW_TABLE);
+  const phone = narrow || readOnly;
   const [draft, setDraft] = useState<ReviewDraft>(EMPTY_DRAFT);
   const [hwDrafts, setHwDrafts] = useState<Record<string, HomeworkDraft>>({});
   // Nút «Nhận xét» ở bảng học sinh màn Buổi dạy mở đúng em (?em=mã học sinh; anh chốt 08/12 23:45, bỏ ngăn kéo).
@@ -214,6 +220,7 @@ function ReviewForm({ sheet, readOnly }: { sheet: ReviewSheet; readOnly: boolean
             {sheet.criteria.length > 0 && student && (
               <ExportPanel
                 compact
+                showOne={phone}
                 sessionId={sessionId}
                 classCode={sheet.session.class_code}
                 sessionDate={sheet.session.session_date}
@@ -259,34 +266,61 @@ function ReviewForm({ sheet, readOnly }: { sheet: ReviewSheet; readOnly: boolean
         </StateView>
       ) : (
         <>
-          <StudentPicker
-            students={sheet.students}
-            index={index}
-            onSelect={select}
-            statusOf={(s) => (!isPresent(s) ? 'absent' : isDone(s) ? 'done' : 'missing')}
-          />
+          {phone ? (
+            <>
+              <StudentPicker
+                students={sheet.students}
+                index={index}
+                onSelect={select}
+                statusOf={(s) => (!isPresent(s) ? 'absent' : isDone(s) ? 'done' : 'missing')}
+              />
 
-          {student && (
-            <StudentCard
-              key={student.student_id}
+              {student && (
+                <StudentCard
+                  key={student.student_id}
+                  sheet={sheet}
+                  student={student}
+                  draft={draft}
+                  setDraft={changeDraft}
+                  onTextBlur={() => void auto.flush()}
+                  editable={editable}
+                  readOnly={readOnly}
+                  homework={
+                    readOnly ? null : (
+                      <HomeworkCard
+                        query={homework}
+                        studentId={student.student_id}
+                        drafts={hwDrafts}
+                        setDrafts={changeHomework}
+                        onTextBlur={() => void auto.flush()}
+                      />
+                    )
+                  }
+                />
+              )}
+            </>
+          ) : (
+            <ReviewGrid
               sheet={sheet}
-              student={student}
               draft={draft}
-              setDraft={changeDraft}
-              onTextBlur={() => void auto.flush()}
               editable={editable}
-              readOnly={readOnly}
-              homework={
-                readOnly ? null : (
-                  <HomeworkCard
-                    query={homework}
-                    studentId={student.student_id}
-                    drafts={hwDrafts}
-                    setDrafts={changeHomework}
-                    onTextBlur={() => void auto.flush()}
-                  />
-                )
-              }
+              onChange={changeDraft}
+              onTextBlur={() => void auto.flush()}
+              exportCell={(s) => (
+                <ExportPanel
+                  compact
+                  showAll={false}
+                  oneLabel="Xuất"
+                  label={`Xuất báo cáo ${s.full_name}`}
+                  oneAriaLabel={`Xuất: ${s.full_name}`}
+                  sessionId={sessionId}
+                  classCode={sheet.session.class_code}
+                  sessionDate={sheet.session.session_date}
+                  currentStudentId={s.student_id}
+                  dirty={dirty}
+                  items={exportItems}
+                />
+              )}
             />
           )}
 
@@ -301,9 +335,11 @@ function ReviewForm({ sheet, readOnly }: { sheet: ReviewSheet; readOnly: boolean
                   progress.total > 0 && progress.done === progress.total ? 'primary' : 'secondary'
                 }
               />
-              <Button disabled={isLast} onClick={goNext}>
-                Em sau ›
-              </Button>
+              {phone && (
+                <Button disabled={isLast} onClick={goNext}>
+                  Em sau ›
+                </Button>
+              )}
             </StickyActionBar>
           )}
         </>
