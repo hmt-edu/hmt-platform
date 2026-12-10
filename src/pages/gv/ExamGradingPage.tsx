@@ -125,10 +125,7 @@ function ExamForm({ sheet }: { sheet: ExamSheet }) {
   };
 
   return (
-    <div
-      className="flex w-full flex-col gap-3 p-4"
-      onBlurCapture={() => void auto.flush()}
-    >
+    <div className="flex w-full flex-col gap-3 p-4" onBlurCapture={() => void auto.flush()}>
       <UnsavedGuard
         when={dirty && !auto.onlySaving}
         title="Rời trang khi còn phần chưa lưu?"
