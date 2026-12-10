@@ -2,13 +2,14 @@
 // Bước hiện tại tô đậm, bước đã xong có dấu ✓. Có mã buổi thì mỗi bước là đường dẫn sang màn của bước đó.
 import { Link } from 'react-router';
 import { cn } from '../../ui/cn';
+import { Icon } from '../../ui/icons';
 
 const STEPS = [
-  { title: 'Buổi dạy', path: '' },
-  { title: 'Điểm danh', path: '/diem-danh' },
-  { title: 'Nội dung buổi', path: '/noi-dung' },
-  { title: 'Nhận xét HS', path: '/cham-nhan-xet' },
-  { title: 'Chấm BTVN cũ', path: '/cham-btvn' },
+  { title: 'Buổi dạy', path: '', icon: 'calendar' },
+  { title: 'Điểm danh', path: '/diem-danh', icon: 'customers' },
+  { title: 'Nội dung buổi', path: '/noi-dung', icon: 'edit' },
+  { title: 'Nhận xét HS', path: '/cham-nhan-xet', icon: 'chat' },
+  { title: 'Chấm BTVN cũ', path: '/cham-btvn', icon: 'homework' },
 ] as const;
 
 /** 0 = Buổi dạy (tổng quan), 1 đến 4 = bốn việc của buổi. */
@@ -26,31 +27,48 @@ export function SessionStepBar({
   done?: SessionStepNo[];
 }) {
   return (
-    <ol aria-label="Các bước của buổi" className="flex items-center gap-1 text-caption">
-      {STEPS.map(({ title, path }, no) => {
+    // Canvas S03, S05: một thẻ, mỗi bước một biểu tượng tròn, nối gạch, gạch chân cam ở bước đang mở, dấu tích ở bước xong.
+    <ol
+      aria-label="Các bước của buổi"
+      className="flex items-stretch gap-1 rounded-card border border-border bg-surface px-3 text-caption lg:text-body"
+    >
+      {STEPS.map(({ title, path, icon }, no) => {
         const isDone = done.includes(no as SessionStepNo);
         const isCurrent = no === current;
         const body = (
           <>
-            <span aria-hidden="true">{isDone ? '✓' : no + 1}</span>
-            <span className="truncate">
+            <span
+              aria-hidden="true"
+              className={cn(
+                'relative flex size-8 shrink-0 items-center justify-center rounded-full',
+                isCurrent
+                  ? 'bg-action text-neutral-0'
+                  : isDone
+                    ? 'bg-success-subtle text-on-success-subtle'
+                    : 'bg-surface-subtle text-fg-muted',
+              )}
+            >
+              <Icon name={isDone ? 'check' : icon} size={16} />
+            </span>
+            <span className="truncate max-sm:sr-only">
               {title}
               {isDone && <span className="sr-only"> (xong)</span>}
             </span>
           </>
         );
-        const box = 'flex min-w-0 flex-1 items-center justify-center gap-1 px-1 py-1';
+        const box = 'flex min-w-0 items-center gap-2 py-2';
         return (
           <li
             key={title}
             aria-current={isCurrent ? 'step' : undefined}
             className={cn(
-              'flex min-w-0 flex-1 rounded-control border',
-              isCurrent
-                ? 'border-action bg-selected font-semibold text-fg'
-                : 'border-border text-fg-muted',
+              'flex min-w-0 flex-1 items-center justify-center gap-2 border-b-2',
+              isCurrent ? 'border-action font-bold text-fg' : 'border-transparent text-fg-muted',
             )}
           >
+            {no > 0 && (
+              <span aria-hidden="true" className="h-px w-4 grow bg-border max-lg:hidden" />
+            )}
             {sessionId && !isCurrent ? (
               <Link
                 to={`/gv/buoi/${sessionId}${path}`}

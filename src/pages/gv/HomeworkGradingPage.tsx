@@ -11,6 +11,7 @@ import { StickyActionBar } from '../../ui/StickyActionBar';
 import { useToast } from '../../ui/toastContext';
 import { errorOf, FORBIDDEN_CODE } from '../../lib/db';
 import { cn } from '../../ui/cn';
+import { Icon } from '../../ui/icons';
 import { formatDate } from '../../lib/format';
 import {
   anyDirty,
@@ -279,13 +280,14 @@ function GradingForm({
                 ROW,
               )}
             >
+              <span>#</span>
               <span>Học sinh</span>
               <span>Tình trạng BTVN</span>
               <span>Điểm</span>
               <span>Ghi chú</span>
             </div>
             <ul className="flex flex-col gap-2 lg:-mt-2 lg:gap-0">
-              {sheet.students.map((row) => {
+              {sheet.students.map((row, no) => {
                 const draft = draftOf(row);
                 const error = drafts[row.student_id] ? draftError(draft) : null;
                 return (
@@ -298,6 +300,9 @@ function GradingForm({
                       ROW,
                     )}
                   >
+                    <span aria-hidden="true" className="hidden text-fg-muted tabular lg:block">
+                      {no + 1}
+                    </span>
                     <div className="flex flex-wrap items-center gap-2">
                       <span className="text-body font-medium">{row.full_name}</span>
                       {row.absent_at_assignment && (
@@ -436,18 +441,21 @@ function StatusButtons({
     <div
       role="group"
       aria-label={`Trạng thái BTVN của ${name}`}
-      className="grid grid-cols-2 gap-1.5 sm:flex sm:flex-wrap"
+      className="grid grid-cols-2 gap-1.5 sm:flex sm:flex-wrap lg:flex-nowrap"
     >
       {options.map((option, index) => (
         <ChoiceButton
           key={option.code}
-          className="h-11 sm:h-control-sm"
+          // Canvas S09: laptop là năm nút biểu tượng một hàng; tên đầy đủ ở aria-label và khi rê chuột.
+          className="h-11 gap-1 sm:h-control-sm lg:min-w-10"
+          aria-label={option.label}
+          title={`${option.label} (phím ${index + 1})`}
           selected={value === option.code}
           disabled={disabled}
           onClick={() => onPick(option.code)}
         >
-          {options.length === HOMEWORK_STATUSES.length ? `${index + 1} ` : ''}
-          {option.label}
+          <Icon name={STATUS_ICON[option.code]} size={16} />
+          <span className="lg:hidden">{option.label}</span>
         </ChoiceButton>
       ))}
     </div>
@@ -563,5 +571,13 @@ function LateRow({ item, sessionId }: { item: LateItem; sessionId: string }) {
   );
 }
 
+const STATUS_ICON = {
+  DA_CHAM: 'check',
+  LAM_CHUA_XONG: 'clock',
+  KHONG_LAM: 'close',
+  NOP_SAU: 'file',
+  KHONG_AP_DUNG: 'cancelled',
+} as const;
+
 const ROW =
-  'lg:grid lg:grid-cols-[10rem_minmax(0,31rem)_11rem_minmax(8rem,1fr)] lg:items-center lg:gap-3';
+  'lg:grid lg:grid-cols-[2rem_minmax(9rem,14rem)_14rem_11rem_minmax(8rem,1fr)] lg:items-center lg:gap-3';
