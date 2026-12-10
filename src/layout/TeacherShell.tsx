@@ -156,8 +156,8 @@ export function TeacherShell() {
               ) : (
                 <Breadcrumbs crumbs={crumbsValue.crumbs} />
               )}
-              <NotificationBell />
-              <AccountMenu portal="gv" roleLines={claims?.branchCode ? [claims.branchCode] : []} />
+              <NotificationBell within="/gv" />
+              <AccountMenu portal="gv" roleLines={['Giáo viên']} caret />
             </header>
             {/* Trang có thanh hành động dính đáy (điện thoại): đệm đủ cho thanh, thanh điều hướng và khoảng thở (C-27-27). */}
             <main className="w-full min-w-0 flex-1 p-4 pb-24 max-lg:has-data-action-bar:pb-36 lg:p-5">

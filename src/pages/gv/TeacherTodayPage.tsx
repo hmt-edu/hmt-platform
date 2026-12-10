@@ -18,7 +18,6 @@ import {
   type MySession,
   type MySessionsResult,
 } from './todayLogic';
-import { cardTitle } from './scheduleLogic';
 import { GvForbidden } from './GvForbidden';
 import { HomeNotices } from './HomeNotices';
 import { HomeOverview } from './HomeOverview';
@@ -56,16 +55,23 @@ export function TeacherTodayPage() {
   const { claims } = useAuth();
   const now = useNow();
   const todayKey = vnDayBounds().dateKey;
-  // Một lần gọi cho hôm nay và 13 ngày trước: dùng chung cho lịch hôm nay, ô số và «Công việc cần xử lý».
+  // Hôm nay gọi riêng (RS-1234): chung một lần gọi 14 ngày thì quá trần số dòng sẽ cắt mất đúng buổi hôm nay.
+  const sessionsOf = (from: string, to: string) =>
+    rpc<MySessionsResult>(supabase, 'teacher_my_sessions', {
+      p_mode: 'NGAY',
+      p_from: from,
+      p_to: to,
+      p_limit: ROW_LIMIT,
+    });
   const query = useQuery({
     queryKey: ['gv-home', todayKey],
-    queryFn: () =>
-      rpc<MySessionsResult>(supabase, 'teacher_my_sessions', {
-        p_mode: 'NGAY',
-        p_from: addDays(todayKey, -BACK_DAYS),
-        p_to: todayKey,
-        p_limit: ROW_LIMIT,
-      }),
+    queryFn: () => sessionsOf(todayKey, todayKey),
+    refetchOnWindowFocus: true,
+  });
+  // 13 ngày trước: cho ô số bài cần chấm và «Công việc cần xử lý».
+  const earlier = useQuery({
+    queryKey: ['gv-home-earlier', todayKey],
+    queryFn: () => sessionsOf(addDays(todayKey, -BACK_DAYS), addDays(todayKey, -1)),
     refetchOnWindowFocus: true,
   });
   const classes = useMyClassList();
@@ -82,21 +88,29 @@ export function TeacherTodayPage() {
     </div>
   );
 
-  if (query.isPending || query.isError) {
+  if (query.isPending || query.isError || earlier.isPending || earlier.isError) {
+    const error = query.error ?? earlier.error;
     return (
       <div className="flex flex-col gap-3">
         {header}
-        {query.isPending ? (
+        {!error ? (
           <Spinner />
         ) : (
           <>
-            {isForbidden(query.error) ? (
+            {isForbidden(error) ? (
               <GvForbidden kind="today" />
             ) : (
-              <Alert tone="danger">{errorOf(query.error).message}</Alert>
+              <Alert tone="danger">{errorOf(error).message}</Alert>
             )}
             <div>
-              <Button onClick={() => void query.refetch()}>Thử lại</Button>
+              <Button
+                onClick={() => {
+                  void query.refetch();
+                  void earlier.refetch();
+                }}
+              >
+                Thử lại
+              </Button>
             </div>
           </>
         )}
@@ -104,10 +118,11 @@ export function TeacherTodayPage() {
     );
   }
 
-  const named = withClassNames(query.data.rows, classes);
-  const today = named.filter((s) => s.session_date === todayKey);
+  const today = withClassNames(query.data.rows, classes);
+  const named = [...withClassNames(earlier.data.rows, classes), ...today];
   const totals = classes ? teachingTotals(classes) : null;
-  const cut = query.data.total > query.data.rows.length;
+  const cut =
+    query.data.total > query.data.rows.length || earlier.data.total > earlier.data.rows.length;
   return (
     <div className="flex max-w-7xl flex-col gap-4">
       {header}
@@ -226,9 +241,11 @@ function TodaySchedule({ rows, now }: { rows: MySession[]; now: Date }) {
                   {hhmm(s.start_time)} – {hhmm(s.end_time)}
                 </span>
                 <span className="min-w-40 flex-1">
-                  <span className="block font-semibold">{cardTitle(s)}</span>
+                  <span className="block font-semibold" title={s.class_code}>
+                    {s.class_name ?? s.subject_name ?? s.class_code}
+                  </span>
                   <span className="block text-caption text-fg-muted">
-                    {[s.branch_name, students ? `${students} học sinh` : null]
+                    {[s.class_code, s.branch_name, students ? `${students} học sinh` : null]
                       .filter(Boolean)
                       .join(' · ')}
                   </span>

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { notificationPath, timeAgo } from './notificationLogic';
+import { notificationPath, timeAgo, noticeTime } from './notificationLogic';
 
 describe('CHUNG-12 thông báo', () => {
   it('đường dẫn mở bản ghi', () => {
@@ -23,5 +23,14 @@ describe('CHUNG-12 thông báo', () => {
     expect(timeAgo('2026-11-18T09:50:00Z', now)).toBe('10 phút trước');
     expect(timeAgo('2026-11-18T08:00:00Z', now)).toBe('2 giờ trước');
     expect(timeAgo('2026-11-15T10:00:00Z', now)).toBe('3 ngày trước');
+  });
+});
+
+describe('giờ cụ thể của thông báo (cổng Giáo viên)', () => {
+  const now = new Date('2026-12-10T15:00:00+07:00');
+  it('hôm nay ghi giờ, hôm qua ghi «Hôm qua», cũ hơn ghi ngày/tháng', () => {
+    expect(noticeTime('2026-12-10T11:05:00+07:00', now)).toBe('11:05');
+    expect(noticeTime('2026-12-09T23:00:00+07:00', now)).toBe('Hôm qua');
+    expect(noticeTime('2026-12-01T09:00:00+07:00', now)).toBe('01/12');
   });
 });

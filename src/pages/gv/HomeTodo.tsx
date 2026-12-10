@@ -9,10 +9,10 @@ import { Icon } from '../../ui/icons';
 import { DEBT_PATH } from '../../nav/teacherNav';
 import {
   contentReminder,
+  needsContent,
   todoLeftover,
   todoRows,
   todoSummary,
-  type ContentReminder,
 } from './homeTodoLogic';
 import type { MySession, MySessionsResult } from './todayLogic';
 import type { PendingTestsResult } from './testGrading';
@@ -59,22 +59,22 @@ export function HomeTodo({
         <ul className="divide-y divide-border">
           {reminder && (
             <li>
-              <ContentReminderRow reminder={reminder} />
+              <TodoLink
+                to={reminder.to}
+                title="Buổi chưa có nội dung"
+                hint={reminder.text}
+                count={sessions.filter((s) => needsContent(s, now)).length}
+              />
             </li>
           )}
           {rows.map((r) => (
             <li key={r.key}>
-              <TodoLink to={r.to} title={r.title} note={todoSummary(r)} count={r.count} />
+              <TodoLink to={r.to} title={r.title} hint={todoSummary(r)} count={r.count} />
             </li>
           ))}
           {pending > 0 && (
             <li>
-              <TodoLink
-                to={DEBT_PATH}
-                title="Phiếu kiểm tra đầu vào chờ chấm"
-                note=""
-                count={pending}
-              />
+              <TodoLink to={DEBT_PATH} title="Phiếu kiểm tra đầu vào chờ chấm" count={pending} />
             </li>
           )}
         </ul>
@@ -86,49 +86,29 @@ export function HomeTodo({
 function TodoLink({
   to,
   title,
-  note,
+  hint,
   count,
 }: {
   to: string;
   title: string;
-  note: string;
+  /** Buổi nào: hiện khi rê chuột (canvas S01 mỗi dòng chỉ tên việc và số). */
+  hint?: string | undefined;
   count: number;
 }) {
   return (
-    <Link to={to} className="tap flex items-center justify-between gap-3 py-3 hover:bg-hover">
+    <Link
+      to={to}
+      title={hint}
+      className="focus-ring tap flex items-center justify-between gap-3 py-3 hover:bg-hover"
+    >
       <span className="flex size-9 shrink-0 items-center justify-center rounded-box bg-brand-50 text-brand-700">
         <Icon name="edit" size={16} />
       </span>
-      <span className="min-w-0 flex-1">
-        <span className="block font-semibold">{title}</span>
-        {note && <span className="block text-caption text-fg-muted">{note}</span>}
-      </span>
+      <span className="min-w-0 flex-1 font-semibold">{title}</span>
       <span className="shrink-0 rounded-full bg-warning-subtle px-2.5 font-semibold tabular text-on-warning-subtle">
         {count}
       </span>
     </Link>
-  );
-}
-
-/** Dòng nhắc nhập nội dung buổi (đầu «Việc cần làm»), nút hành động ngay trên dòng; hết thiếu thì tự ẩn. */
-function ContentReminderRow({ reminder }: { reminder: ContentReminder }) {
-  return (
-    <div className="flex flex-wrap items-center gap-3 bg-warning-subtle/40 p-3">
-      <span className="flex size-8 shrink-0 items-center justify-center rounded-full bg-warning-subtle text-on-warning-subtle">
-        <Icon name="warning" size={16} />
-      </span>
-      <span className="min-w-0 flex-1">
-        {reminder.title && <span className="block font-semibold">{reminder.title}</span>}
-        <span
-          className={reminder.title ? 'block text-caption text-fg-muted' : 'block font-semibold'}
-        >
-          {reminder.text}
-        </span>
-      </span>
-      <ButtonLink to={reminder.to} size="sm">
-        {reminder.action}
-      </ButtonLink>
-    </div>
   );
 }
 
