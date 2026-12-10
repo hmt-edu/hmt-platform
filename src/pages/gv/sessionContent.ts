@@ -53,6 +53,12 @@ export type SessionOverview = {
   attendance_marked: number;
   deadline_at: string;
   pending_reason: string | null;
+  /** Mig 825 (màn Buổi dạy): tổng số buổi của lớp và buổi liền trước; buổi đầu lớp thì buổi trước là null, rỗng. */
+  total_sessions?: number | null;
+  prev_session_no?: number | null;
+  prev_session_date?: string | null;
+  prev_lines?: string[];
+  prev_homework_text?: string | null;
   /** Dấu Đúng hạn/Trễ hạn do hệ thống đóng lúc Done (R-GV-05); null khi chưa Done hoặc buổi Done trước khi có dấu. */
   completion?: { late: boolean; late_hours: number; stamped_at: string } | null;
 };
