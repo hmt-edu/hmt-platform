@@ -9,7 +9,7 @@ import { formatDate, formatNumber } from '../../lib/format';
 import { Button, ButtonLink } from '../../ui/Button';
 import { Tag } from '../../ui/Data';
 import { Alert, Spinner, StateView } from '../../ui/Feedback';
-import { isHeroState, type AttendanceClock } from './attendanceClock';
+import { clockRefetchMs, isHeroState, type AttendanceClock } from './attendanceClock';
 import { AttendanceHero } from './AttendanceHero';
 import type { AttendanceSheet } from './attendanceLogic';
 import { dayChip } from './scheduleLogic';
@@ -29,6 +29,7 @@ export function SessionOverviewPage() {
       rpc<AttendanceClock>(supabase, 'session_attendance_clock', { p_session_id: sessionId }),
     refetchOnMount: 'always',
     refetchOnWindowFocus: 'always',
+    refetchInterval: (q) => clockRefetchMs(q.state.data?.state),
   });
 
   if (overview.isPending) {
@@ -230,6 +231,13 @@ function Side({
         }
       >
         Chưa có danh sách học sinh nên chưa điểm danh được. Nội dung và BTVN nhập trước được.
+      </StateView>
+    );
+  }
+  if (clock.state === 'DA_DIEM_DANH' && clock.attendance_total === 0) {
+    return (
+      <StateView kind="empty" title="Buổi chưa có học sinh">
+        Không có em nào để điểm danh.
       </StateView>
     );
   }

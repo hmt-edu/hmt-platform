@@ -51,6 +51,18 @@ export function isHeroState(state: ClockState | null): state is HeroState {
   return state !== null && state in HERO_TEXT;
 }
 
+const REFRESH_MS = 15_000; // allow-number: chu kỳ hỏi lại máy chủ khi đang đếm (kỹ thuật), không phải mốc nghiệp vụ
+
+/**
+ * Mốc nhắc «Sắp hết hạn» là tham số ở máy chủ (R-GV-16) và hàm không trả mốc đó, nên đang «Đến giờ» hoặc «Chưa đến giờ»
+ * thì hỏi lại định kỳ để màn đang mở tự đổi trạng thái.
+ */
+export function clockRefetchMs(state: ClockState | null | undefined): number | false {
+  return state === 'DEN_GIO' || state === 'SAP_HET_HAN' || state === 'CHUA_DEN_GIO'
+    ? REFRESH_MS
+    : false;
+}
+
 const SECONDS_PER_MINUTE = 60; // allow-number: đổi đơn vị
 const SECONDS_PER_HOUR = 3600; // allow-number: đổi đơn vị
 const MS_PER_SECOND = 1000; // allow-number: đổi đơn vị
