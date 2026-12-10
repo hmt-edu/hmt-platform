@@ -300,8 +300,9 @@ function StudentRow({
   const present = isPresent(student);
   const entry = entryOf(draft, exam);
   return (
-    <li className="flex flex-col gap-2 rounded-lg border border-border p-3">
-      <div className="flex flex-wrap items-center justify-between gap-2">
+    // Canvas S08: laptop mỗi em một dòng (tên và trạng thái bên trái, điểm và nhận xét bên phải).
+    <li className="flex flex-col gap-2 rounded-lg border border-border bg-surface p-3 lg:grid lg:grid-cols-[14rem_minmax(0,1fr)] lg:items-start lg:gap-4">
+      <div className="flex flex-wrap items-center justify-between gap-2 lg:flex-col lg:items-start">
         <div>
           <p className="text-body font-medium">{student.full_name}</p>
           <p className="text-caption text-fg-muted">
@@ -319,7 +320,7 @@ function StudentRow({
             : 'Vắng: không nhập điểm, không tự tính 0.'}
         </p>
       ) : (
-        <>
+        <div className="flex min-w-0 flex-col gap-2">
           <div className="flex flex-wrap items-end gap-3">
             {exam.entry_mode === 'TONG' ? (
               <label className="flex flex-col gap-1 text-caption">
@@ -360,21 +361,23 @@ function StudentRow({
               {entry.error}
             </p>
           )}
-          <TextAreaField
-            label="Nhận xét chung"
-            help="Không bắt buộc"
-            value={draft.comment}
-            disabled={!editable}
-            onChange={(event) => onChange({ ...draft, comment: event.target.value })}
-          />
-          <TextAreaField
-            label="Định hướng cải thiện"
-            help="Không bắt buộc"
-            value={draft.improvement}
-            disabled={!editable}
-            onChange={(event) => onChange({ ...draft, improvement: event.target.value })}
-          />
-        </>
+          <div className="grid gap-2 lg:grid-cols-2">
+            <TextAreaField
+              label="Nhận xét chung"
+              help="Không bắt buộc"
+              value={draft.comment}
+              disabled={!editable}
+              onChange={(event) => onChange({ ...draft, comment: event.target.value })}
+            />
+            <TextAreaField
+              label="Định hướng cải thiện"
+              help="Không bắt buộc"
+              value={draft.improvement}
+              disabled={!editable}
+              onChange={(event) => onChange({ ...draft, improvement: event.target.value })}
+            />
+          </div>
+        </div>
       )}
     </li>
   );

@@ -10,6 +10,7 @@ import { Alert, Spinner, StateView } from '../../ui/Feedback';
 import { StickyActionBar } from '../../ui/StickyActionBar';
 import { useToast } from '../../ui/toastContext';
 import { errorOf, FORBIDDEN_CODE } from '../../lib/db';
+import { cn } from '../../ui/cn';
 import { formatDate } from '../../lib/format';
 import {
   anyDirty,
@@ -270,7 +271,20 @@ function GradingForm({
             {sheet.students.length === 0 && (
               <p className="text-caption text-fg-muted">Chưa có em nào có mặt ở buổi này.</p>
             )}
-            <ul className="flex flex-col gap-2">
+            {/* Canvas S09: laptop là bảng (cùng ROW cho đầu bảng và từng dòng), điện thoại mỗi em một thẻ. */}
+            <div
+              aria-hidden="true"
+              className={cn(
+                'hidden rounded-t-card border border-border bg-surface-subtle px-4 py-2 text-caption font-semibold text-fg-muted',
+                ROW,
+              )}
+            >
+              <span>Học sinh</span>
+              <span>Tình trạng BTVN</span>
+              <span>Điểm</span>
+              <span>Ghi chú</span>
+            </div>
+            <ul className="flex flex-col gap-2 lg:-mt-2 lg:gap-0">
               {sheet.students.map((row) => {
                 const draft = draftOf(row);
                 const error = drafts[row.student_id] ? draftError(draft) : null;
@@ -278,7 +292,11 @@ function GradingForm({
                   <li
                     key={row.student_id}
                     onKeyDown={(event) => onKey(row, event)}
-                    className="flex flex-col gap-2 rounded-lg border border-border p-3"
+                    className={cn(
+                      'flex flex-col gap-2 rounded-lg border border-border bg-surface p-3',
+                      'lg:rounded-none lg:border-t-0 lg:px-4 lg:py-2',
+                      ROW,
+                    )}
                   >
                     <div className="flex flex-wrap items-center gap-2">
                       <span className="text-body font-medium">{row.full_name}</span>
@@ -289,7 +307,7 @@ function GradingForm({
                       )}
                     </div>
                     {row.absent_at_assignment && (
-                      <p className="text-caption text-fg-muted">
+                      <p className="text-caption text-fg-muted lg:order-last lg:col-span-full">
                         Em vắng buổi giao bài (Buổi {sheet.prev?.session_no ?? ''},{' '}
                         {sheet.prev ? formatDate(sheet.prev.session_date) : ''}): đặt sẵn Không áp
                         dụng, không tính vào tỉ lệ làm bài. Bạn đổi được nếu em vẫn làm bài.
@@ -302,13 +320,17 @@ function GradingForm({
                       disabled={!editable}
                       onPick={(code) => setDraft(row, withStatus(draft, code))}
                     />
-                    {needsScore(draft.status) && (
+                    {needsScore(draft.status) ? (
                       <ScoreButtons
                         name={row.full_name}
                         value={draft.score}
                         disabled={!editable}
                         onPick={(score) => setDraft(row, { ...draft, score })}
                       />
+                    ) : (
+                      <span aria-hidden="true" className="hidden text-fg-muted lg:block">
+                        —
+                      </span>
                     )}
                     <input
                       aria-label={`Ghi chú cho ${row.full_name}`}
@@ -322,7 +344,10 @@ function GradingForm({
                       }
                     />
                     {error && (
-                      <p role="alert" className="text-caption text-danger">
+                      <p
+                        role="alert"
+                        className="text-caption text-danger lg:order-last lg:col-span-full"
+                      >
                         {error}
                       </p>
                     )}
@@ -537,3 +562,6 @@ function LateRow({ item, sessionId }: { item: LateItem; sessionId: string }) {
     </li>
   );
 }
+
+const ROW =
+  'lg:grid lg:grid-cols-[10rem_minmax(0,31rem)_11rem_minmax(8rem,1fr)] lg:items-center lg:gap-3';
