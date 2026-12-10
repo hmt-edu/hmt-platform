@@ -17,8 +17,11 @@ async function mockSessions(page: Page, rows: { session_date: string }[]) {
   await page.route('**/rest/v1/rpc/teacher_my_sessions*', (route) => {
     if (route.request().method() === 'OPTIONS')
       return route.fulfill({ status: 204, headers: cors });
-    const { p_from, p_to } = route.request().postDataJSON() as { p_from: string; p_to: string };
-    const found = rows.filter((r) => r.session_date >= p_from && r.session_date <= p_to);
+    // Lời gọi việc còn nợ (p_mode CAN_LAM) không gửi khoảng ngày: trả mọi buổi.
+    const { p_from, p_to } = route.request().postDataJSON() as { p_from?: string; p_to?: string };
+    const found = rows.filter(
+      (r) => (!p_from || r.session_date >= p_from) && (!p_to || r.session_date <= p_to),
+    );
     return route.fulfill({
       status: 200,
       contentType: 'application/json',
