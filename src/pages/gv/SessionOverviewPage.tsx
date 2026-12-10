@@ -102,11 +102,27 @@ export function SessionOverviewPage() {
   );
 }
 
+/** «CS1-… · Buổi 16 / 24». */
+function classLine(data: SessionOverview): string {
+  if (!data.session_no) return data.class_code;
+  const total = data.total_sessions ? ` / ${data.total_sessions}` : '';
+  return `${data.class_code} · Buổi ${data.session_no}${total}`;
+}
+
+function homeworkLine(data: SessionOverview, prevName: string): string {
+  if (data.prev_homework_state !== 'CAN_CHAM') return 'Không có';
+  const text = data.prev_homework_text
+    ? `${data.prev_homework_text} (giao ở ${prevName})`
+    : 'Bài giao buổi trước';
+  return `${text} · đã chấm ${data.homework_done}/${data.homework_present} em`;
+}
+
 const CARD = 'rounded-card border border-border bg-surface p-4';
 
 function Overview({ data, students }: { data: SessionOverview; students: number | undefined }) {
+  const prevName = data.prev_session_no ? `Buổi ${data.prev_session_no}` : 'buổi trước';
   const rows: [string, ReactNode][] = [
-    ['Lớp', `${data.class_code}${data.session_no ? ` · Buổi ${data.session_no}` : ''}`],
+    ['Lớp', classLine(data)],
     ['Giáo viên', data.teacher_name],
     ['Trợ giảng', data.assistant_name],
     [
@@ -119,11 +135,10 @@ function Overview({ data, students }: { data: SessionOverview; students: number 
         .join(' · '),
     ],
     [
-      'BTVN cần chấm',
-      data.prev_homework_state === 'CAN_CHAM'
-        ? `Bài giao buổi trước · đã chấm ${data.homework_done}/${data.homework_present} em`
-        : 'Không có',
+      data.prev_session_no ? `Buổi trước (Buổi ${data.prev_session_no})` : 'Buổi trước',
+      data.prev_lines?.join(' · '),
     ],
+    ['BTVN cần chấm', homeworkLine(data, prevName)],
   ];
   return (
     <section aria-labelledby="gv-overview" className={CARD}>
