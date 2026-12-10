@@ -1,0 +1,67 @@
+// Trang chủ cổng Giáo viên (canvas «Cổng Giáo viên» S01, 10/12): hàm thuần. Máy chủ quyết buổi nào là của tôi (R-GV-08).
+import type { MyClass } from './classesLogic';
+import { endsAt, startsAt, type MySession } from './todayLogic';
+
+export type TodayStatus = 'xong' | 'con_thieu' | 'dang' | 'sap' | 'chua' | 'khac';
+
+export const TODAY_STATUS_TEXT: Record<Exclude<TodayStatus, 'khac'>, string> = {
+  xong: 'Hoàn thành',
+  con_thieu: 'Còn thiếu',
+  dang: 'Đang diễn ra',
+  sap: 'Sắp diễn ra',
+  chua: 'Chưa bắt đầu',
+};
+
+/** Buổi được tô nổi: buổi đang diễn ra, không có thì buổi chưa bắt đầu gần nhất. */
+export function focusSessionId(rows: MySession[], now: Date): string | null {
+  const open = rows
+    .filter((s) => s.status_code === 'DA_CHOT' && endsAt(s).getTime() > now.getTime())
+    .sort((a, b) => startsAt(a).getTime() - startsAt(b).getTime());
+  return open[0]?.session_id ?? null;
+}
+
+export function todayStatus(s: MySession, now: Date, focusId: string | null): TodayStatus {
+  if (s.status_code === 'DONE') return 'xong';
+  if (s.status_code !== 'DA_CHOT') return 'khac';
+  if (endsAt(s).getTime() <= now.getTime()) return 'con_thieu';
+  if (startsAt(s).getTime() <= now.getTime()) return 'dang';
+  return s.session_id === focusId ? 'sap' : 'chua';
+}
+
+/**
+ * Bấm một lớp (anh Trường thử và chốt trên artifact 10/12): buổi đang diễn ra mà chưa nhận xét xong mở Buổi dạy; buổi
+ * Đã chốt khác, buổi đã Hoàn thành mở thẳng Điểm danh. Buổi Nháp, Huỷ không điểm danh được nên mở Buổi dạy.
+ */
+export function sessionTarget(
+  s: Pick<MySession, 'session_id' | 'status_code' | 'session_date' | 'start_time' | 'end_time'> & {
+    progress?: MySession['progress'] | undefined;
+  },
+  now: Date,
+): string {
+  const base = `/gv/buoi/${s.session_id}`;
+  if (s.status_code !== 'DA_CHOT' && s.status_code !== 'DONE') return base;
+  const ongoing =
+    s.status_code === 'DA_CHOT' &&
+    startsAt(s).getTime() <= now.getTime() &&
+    now.getTime() < endsAt(s).getTime();
+  const done = s.progress?.review_done;
+  const total = s.progress?.review_total;
+  const reviewed = done !== undefined && total !== undefined && total > 0 && done >= total;
+  return ongoing && !reviewed ? base : `${base}/diem-danh`;
+}
+
+/** Lớp còn dạy (bỏ lớp đã kết thúc) và tổng học sinh của các lớp đó. */
+export function teachingTotals(classes: MyClass[]): { classes: number; students: number } {
+  const open = classes.filter((c) => c.state !== 'DA_KET_THUC');
+  return { classes: open.length, students: open.reduce((n, c) => n + c.student_count, 0) };
+}
+
+/** Số bài BTVN còn phải chấm ở các buổi đã bắt đầu (máy chủ đánh dấu CAN_CHAM). */
+export function homeworkToGrade(sessions: MySession[], now: Date): number {
+  return sessions.reduce((sum, s) => {
+    const p = s.progress;
+    if (s.status_code !== 'DA_CHOT' || p?.homework_state !== 'CAN_CHAM') return sum;
+    if (startsAt(s).getTime() > now.getTime()) return sum;
+    return sum + Math.max(0, (p.homework_total ?? 0) - (p.homework_done ?? 0));
+  }, 0);
+}
