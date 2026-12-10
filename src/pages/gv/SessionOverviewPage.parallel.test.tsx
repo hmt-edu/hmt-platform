@@ -1,9 +1,9 @@
-// E-30-16: mở màn Buổi dạy thì ba lời gọi đi cùng lúc, không đợi phần đầu buổi trả về.
+// E-30-16: mở màn Buổi dạy thì các lời gọi đi cùng lúc, không đợi phần đầu buổi trả về.
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { cleanup, render, waitFor } from '@testing-library/react';
 import { MemoryRouter, Route, Routes } from 'react-router';
 import { afterEach, expect, it, vi } from 'vitest';
-import { SessionPage } from './SessionPage';
+import { SessionOverviewPage } from './SessionOverviewPage';
 
 const calls: string[] = [];
 const db = {};
@@ -20,19 +20,19 @@ vi.mock('../../lib/db', async (original) => ({
 
 afterEach(cleanup);
 
-it('gọi phần đầu buổi, bảng điểm danh và màn chấm nhận xét song song', async () => {
+it('gọi phần đầu buổi, bảng điểm danh và đồng hồ song song', async () => {
   render(
     <QueryClientProvider client={new QueryClient()}>
       <MemoryRouter initialEntries={['/gv/buoi/buoi-gia']}>
         <Routes>
-          <Route path="/gv/buoi/:sessionId" element={<SessionPage />} />
+          <Route path="/gv/buoi/:sessionId" element={<SessionOverviewPage />} />
         </Routes>
       </MemoryRouter>
     </QueryClientProvider>,
   );
   await waitFor(() =>
     expect([...calls].sort()).toEqual([
-      'review_grading_sheet',
+      'session_attendance_clock',
       'session_overview',
       'teacher_attendance_sheet',
     ]),

@@ -34,6 +34,7 @@ import { HomeworkCard } from './ReviewHomeworkCard';
 import { homeworkProgress, isHomeworkDone, readyHomeworkItems } from './reviewHomework';
 import { ReviewStats } from './ReviewStats';
 import { BackToSessionButton } from './BackToSessionButton';
+import { ReviewSessionActions } from './ReviewSessionActions';
 import { StudentPicker } from './StudentPicker';
 import { sessionCrumb } from './scheduleLogic';
 import { type Draft as HomeworkDraft } from './homework';
@@ -229,6 +230,7 @@ function ReviewForm({ sheet, readOnly }: { sheet: ReviewSheet; readOnly: boolean
               items={exportItems}
             />
           )}
+          {!readOnly && <ReviewSessionActions sessionId={sessionId} unsaved={dirty} />}
           <AutoSaveStatusView status={auto.status} onRetry={() => void auto.flush()} />
         </div>
       </header>
