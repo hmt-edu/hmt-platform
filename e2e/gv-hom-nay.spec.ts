@@ -1,6 +1,6 @@
 // Trang chủ cổng Giáo viên (canvas S01, 10/12). Các bài dùng dữ liệu giả do bài chặn lời gọi app.teacher_my_sessions (hàm của Code 2, bài pgTAP riêng) để kiểm
 // cách hiện; không phụ thuộc buổi trong cơ sở dữ liệu (bài GV-05 dựng buổi hôm nay cho cùng tài khoản gv.cs5, nên "hôm nay trống" không thể dựa vào dữ liệu thật).
-import { expect, test } from '@playwright/test';
+import { expect, test, type Page } from '@playwright/test';
 import { PASSWORD, expectAccessible, loginStaff } from './helpers';
 
 test.skip(!PASSWORD, 'Cần SEED_PASSWORD.');
@@ -11,6 +11,22 @@ const cors = {
   'access-control-allow-headers': '*',
   'access-control-allow-methods': 'POST, OPTIONS',
 };
+
+/** Máy chủ giả lọc theo khoảng ngày như hàm thật: Trang chủ gọi riêng hôm nay và 13 ngày trước. */
+async function mockSessions(page: Page, rows: { session_date: string }[]) {
+  await page.route('**/rest/v1/rpc/teacher_my_sessions*', (route) => {
+    if (route.request().method() === 'OPTIONS')
+      return route.fulfill({ status: 204, headers: cors });
+    const { p_from, p_to } = route.request().postDataJSON() as { p_from: string; p_to: string };
+    const found = rows.filter((r) => r.session_date >= p_from && r.session_date <= p_to);
+    return route.fulfill({
+      status: 200,
+      contentType: 'application/json',
+      headers: cors,
+      body: JSON.stringify({ total: found.length, rows: found }),
+    });
+  });
+}
 
 test('S01: hôm nay không có buổi thì ghi rõ, có đường dẫn sang Lịch dạy', async ({ page }) => {
   await page.route('**/rest/v1/rpc/teacher_my_sessions*', (route) =>
@@ -78,16 +94,7 @@ test('S01: «Lịch dạy hôm nay» ghi trạng thái từng buổi; «Vào l�
       progress: { attendance_done: 1, attendance_total: 4 },
     },
   ];
-  await page.route('**/rest/v1/rpc/teacher_my_sessions*', (route) =>
-    route.request().method() === 'OPTIONS'
-      ? route.fulfill({ status: 204, headers: cors })
-      : route.fulfill({
-          status: 200,
-          contentType: 'application/json',
-          headers: cors,
-          body: JSON.stringify({ total: rows.length, rows }),
-        }),
-  );
+  await mockSessions(page, rows);
   await loginStaff(page, 'gv.cs5');
   const today = page.getByRole('region', { name: 'Lịch dạy hôm nay' });
   await expect(today.getByRole('listitem')).toHaveCount(3);
@@ -131,16 +138,7 @@ test('GV2-04: chỉ còn buổi quá hạn thì không ghi «Đã xong hết vi�
     deadline_at: new Date(Date.now() - 3_600_000).toISOString(),
     progress: { attendance_done: 1, attendance_total: 4 },
   };
-  await page.route('**/rest/v1/rpc/teacher_my_sessions*', (route) =>
-    route.request().method() === 'OPTIONS'
-      ? route.fulfill({ status: 204, headers: cors })
-      : route.fulfill({
-          status: 200,
-          contentType: 'application/json',
-          headers: cors,
-          body: JSON.stringify({ total: 1, rows: [late] }),
-        }),
-  );
+  await mockSessions(page, [late]);
   await loginStaff(page, 'gv.cs5');
   const todo = page.getByRole('region', { name: /Công việc cần xử lý/ });
   await expect(todo.getByText('Còn việc quá hạn')).toBeVisible();
@@ -189,16 +187,7 @@ test('Gói 2: buổi đã điểm danh xong mà chưa có nội dung thì Trang 
       deadline_at: new Date(Date.now() - 3_600_000).toISOString(),
     },
   ];
-  await page.route('**/rest/v1/rpc/teacher_my_sessions*', (route) =>
-    route.request().method() === 'OPTIONS'
-      ? route.fulfill({ status: 204, headers: cors })
-      : route.fulfill({
-          status: 200,
-          contentType: 'application/json',
-          headers: cors,
-          body: JSON.stringify({ total: rows.length, rows }),
-        }),
-  );
+  await mockSessions(page, rows);
   await loginStaff(page, 'gv.cs5');
   // B3: nhắc là dòng ĐẦU của «Công việc cần xử lý»; buổi nào thì hiện khi rê chuột (canvas S01).
   const todo = page.getByRole('region', { name: /Công việc cần xử lý/ });
