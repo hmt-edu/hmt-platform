@@ -17,7 +17,9 @@ test.beforeAll(async ({}, testInfo) => {
 
 // Thẻ buổi trong lịch. Bỏ nút «Xem nhanh buổi tiếp theo» (dạng Tuần trên điện thoại): giáo viên riêng của bài chỉ có buổi của bài nên nút
 // đó cũng trỏ cùng buổi.
-const link = (id: string) => `a[href="/gv/buoi/${id}"]:not(:has-text("Xem nhanh buổi tiếp theo"))`;
+// Bấm buổi mở Buổi dạy hoặc Điểm danh tuỳ trạng thái và giờ (canvas 10/12) nên khớp theo đầu địa chỉ.
+const link = (id: string) => `a[href^="/gv/buoi/${id}"]:not(:has-text("Xem nhanh buổi tiếp theo"))`;
+const opened = (id: string) => new RegExp(`/gv/buoi/${id}(/diem-danh)?$`);
 
 /** Mỗi cột Kanban và danh sách ĐT chỉ hiện 5 thẻ đầu: bấm «Xem thêm N buổi» (nếu có) trước khi tìm thẻ cụ thể. */
 async function openMore(scope: Locator | Page) {
@@ -54,7 +56,7 @@ test('GV-03: bấm buổi dẫn tới các bước của buổi (GV-04)', async 
   await expect(page).toHaveURL(/\/gv$/);
   await page.goto('/gv/lich');
   await page.locator(link(seed.chot)).click();
-  await expect(page).toHaveURL(new RegExp(`/gv/buoi/${seed.chot}$`));
+  await expect(page).toHaveURL(opened(seed.chot));
 });
 
 test('GV2-03: điện thoại có Ngày và Tuần, không có Tháng; Tuần liệt kê đủ bảy ngày', async ({
@@ -148,7 +150,7 @@ test('GV2-03: máy tính chuyển Lịch, Danh sách, Kanban; Kanban chia cột 
   await expect(page.getByText(/^Bấm một dòng để mở màn Buổi dạy/)).toHaveCount(0);
   await expectAccessible(page);
   await page.locator(link(seed.chot)).click();
-  await expect(page).toHaveURL(new RegExp(`/gv/buoi/${seed.chot}$`));
+  await expect(page).toHaveURL(opened(seed.chot));
 });
 
 test('GV-03: đổi tuần: tuần sau không có buổi hôm nay, về tuần này thấy lại', async ({ page }) => {
@@ -166,9 +168,11 @@ test('GV-03: đổi tuần: tuần sau không có buổi hôm nay, về tuần n
     await expect(page.locator(link(seed.chot))).toBeVisible();
     return;
   }
-  // Máy tính (anh Trường 08/12): không còn ‹ › và «Hôm nay»; thời gian chọn bằng ô «Ngày học», không có «Tất cả thời gian» ở kiểu Lịch.
-  await expect(page.getByRole('button', { name: 'Hôm nay', exact: true })).toHaveCount(0);
-  await expect(page.getByRole('button', { name: 'Tuần sau' })).toHaveCount(0);
+  // Máy tính (canvas 10/12): có ‹ › và «Hôm nay» cạnh lịch; ô «Ngày học» vẫn chọn được, không có «Tất cả thời gian» ở kiểu Lịch.
+  await page.getByRole('button', { name: 'Khoảng sau', exact: true }).click();
+  await expect(page.locator(link(seed.chot))).toHaveCount(0);
+  await page.getByRole('button', { name: 'Hôm nay', exact: true }).click();
+  await expect(page.locator(link(seed.chot))).toBeVisible();
   const range = page.getByRole('combobox', { name: 'Khoảng thời gian' });
   await expect(range).toContainText('Tuần này');
   await pickOption(page, range, /^Tuần sau$/);

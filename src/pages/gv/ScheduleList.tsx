@@ -1,5 +1,6 @@
 // GV2-03 Lịch dạy, kiểu «Danh sách»: máy tính là bảng, điện thoại là chip trạng thái + thẻ (thay Kanban, khung GV2-03_dt_danh_sach_trang_thai).
 // Góc nhìn (Tuần này, Việc còn nợ, Chưa xuất báo cáo lớp) nằm trong Filters; hai Favorite mặc định «Quá hạn», «Việc còn nợ». Chỉ buổi của mình (R-GV-08).
+import { sessionTarget } from './homeDashboardLogic';
 import { useState, type ReactNode } from 'react';
 import { Link, useNavigate } from 'react-router';
 import { ListScreen } from '../../list/ListScreen';
@@ -97,7 +98,7 @@ const COLUMNS: ColumnDef<MySession>[] = [
     primary: true,
     locked: true,
     render: (s) => (
-      <Link to={`/gv/buoi/${s.session_id}`} className="font-semibold text-link hover:underline">
+      <Link to={sessionTarget(s, new Date())} className="font-semibold text-link hover:underline">
         {dayMonth(s.session_date)}
       </Link>
     ),
@@ -300,7 +301,7 @@ export function ScheduleList({
         rows={rows}
         rowKey={(s) => s.session_id}
         rowLabel={(s) => `${dayMonth(s.session_date)} ${s.class_code}`}
-        onRowClick={(s) => void navigate(`/gv/buoi/${s.session_id}`)}
+        onRowClick={(s) => void navigate(sessionTarget(s, new Date()))}
         loading={own && other.isPending}
         error={own && other.isError ? errorOf(other.error).message : null}
         onRetry={() => void other.refetch()}

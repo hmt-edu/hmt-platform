@@ -1,4 +1,6 @@
 // GV2-03 Lịch dạy: thẻ buổi (điện thoại, danh sách theo ngày) và lưới theo giờ (máy tính). Nhãn và màu do máy chủ tính (app.session_labels).
+import { isPastDeadline } from './homeTodoLogic';
+import { sessionTarget } from './homeDashboardLogic';
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { Link } from 'react-router';
 import { cn } from '../../ui/cn';
@@ -37,7 +39,7 @@ function useMinuteClock(): Date {
   return now;
 }
 
-const HEAD = 'flex h-9 items-center justify-center border-b border-border';
+const HEAD = 'flex h-12 flex-col items-center justify-center border-b border-border';
 /** Đường kẻ ngang ở từng giờ, thẳng với nhãn trục giờ (khung GV2-03_lich_tuan). */
 const HOUR_LINES = {
   backgroundImage: `repeating-linear-gradient(to bottom, var(--divider) 0 1px, transparent 1px ${HOUR_PX}px)`,
@@ -72,11 +74,11 @@ export function SessionList({
       {sessions.map((s) => (
         <li key={s.session_id}>
           <Link
-            to={`/gv/buoi/${s.session_id}`}
+            to={sessionTarget(s, new Date())}
             className={cn(
               'flex min-h-11 items-start gap-2 rounded-control border border-border p-3 hover:underline',
               // Thẻ có dãy tiến độ (kiểu Danh sách, đã chia theo trạng thái) nền trắng: chữ màu của dãy không đủ tương phản trên nền cam.
-              extra ? 'bg-surface' : statusFill(s.status_code),
+              extra ? 'bg-surface' : statusFill(s.status_code, isPastDeadline(s, new Date())),
             )}
           >
             <span className="flex min-w-0 flex-1 flex-col gap-1">
@@ -190,8 +192,10 @@ function HourGrid({
                   d === todayKey ? 'text-brand-800' : 'text-fg-label',
                 )}
               >
-                <span aria-hidden="true">
-                  {chip.weekday} {chip.day}
+                {/* Canvas S02a: thứ ở dòng trên, ngày/tháng ở dòng dưới. */}
+                <span aria-hidden="true">{chip.weekday}</span>
+                <span aria-hidden="true" className="text-body tabular">
+                  {chip.day}/{d.slice(5, 7)}
                 </span>
                 <span className="sr-only">{formatDayHeading(d)}</span>
               </h2>
@@ -260,11 +264,11 @@ function GridCard({
   const [code, time, place, status] = cardLines(session);
   return (
     <Link
-      to={`/gv/buoi/${session.session_id}`}
+      to={sessionTarget(session, new Date())}
       title={session.class_code}
       className={cn(
         'flex flex-col overflow-hidden rounded-control border border-border px-1 text-caption break-words hover:underline',
-        statusFill(session.status_code),
+        statusFill(session.status_code, isPastDeadline(session, new Date())),
         className,
       )}
     >

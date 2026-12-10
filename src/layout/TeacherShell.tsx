@@ -136,10 +136,16 @@ export function TeacherShell() {
             <SideBar tabs={tabs} />
           </div>
 
-          <div className="flex min-w-0 flex-1 flex-col">
+          <div className="relative flex min-w-0 flex-1 flex-col">
             {/* Canvas 10/12: không còn dải trắng trên đầu; chuông và tài khoản ở góc phải. Trang gốc đã có tiêu đề riêng
                 nên không hiện đường dẫn một mẩu. */}
-            <header className="flex min-h-topbar shrink-0 items-center justify-end gap-3 px-3 pt-2 lg:px-6 print:hidden">
+            <header
+              className={cn(
+                'flex min-h-topbar shrink-0 items-center justify-end gap-3 px-3 pt-2 lg:px-6 print:hidden',
+                // Trang gốc: chuông và tài khoản nằm ngang hàng tiêu đề của trang (canvas S01, S02).
+                topLevel && 'lg:absolute lg:top-1 lg:right-0 lg:z-10',
+              )}
+            >
               {topLevel ? <div className="flex-1" /> : <Breadcrumbs crumbs={crumbsValue.crumbs} />}
               <NotificationBell />
               <AccountMenu portal="gv" roleLines={claims?.branchCode ? [claims.branchCode] : []} />

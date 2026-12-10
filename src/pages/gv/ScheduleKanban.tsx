@@ -1,6 +1,7 @@
 // GV2-03 Lịch dạy, kiểu «Kanban» (chỉ máy tính): cột theo trạng thái buổi, CHỈ XEM. Khung GV2-03_kanban và R-GV-18: không kéo thả
 // (giáo viên không đổi được trạng thái buổi). Cột «Huỷ» thu gọn, bấm để mở. Dữ liệu là buổi trang đã tải theo góc nhìn và ô «Ngày học»
 // (F1, anh Trường 08/12: cùng một lần tải với Lịch, Danh sách); lọc theo trường buổi ở Filters, không còn hàng chip nhãn riêng.
+import { sessionTarget } from './homeDashboardLogic';
 import { useState } from 'react';
 import { Link } from 'react-router';
 import { Button } from '../../ui/Button';
@@ -94,9 +95,9 @@ export function ScheduleKanban({
         </div>
         <p className="text-caption text-fg-muted">
           Cột theo trạng thái buổi, chỉ xem: thẻ không kéo thả. Trong mỗi cột, quá hạn xếp đầu, rồi
-          còn thiếu, đang diễn ra. Bấm thẻ để mở màn Buổi dạy. ĐD Điểm danh · ND Nội dung buổi · NX
-          Nhận xét · BTVN buổi trước · Phiếu: đã xuất phiếu; dấu tích: đã xong; x/y: còn thiếu; –:
-          không áp dụng.
+          còn thiếu, đang diễn ra. Bấm thẻ để mở buổi. ĐD Điểm danh · ND Nội dung buổi · NX Nhận xét
+          · BTVN buổi trước · Phiếu: đã xuất phiếu; dấu tích: đã xong; x/y: còn thiếu; –: không áp
+          dụng.
         </p>
       </>
     </div>
@@ -107,7 +108,7 @@ function Card({ session: s }: { session: MySession }) {
   const day = dayChip(s.session_date);
   return (
     <Link
-      to={`/gv/buoi/${s.session_id}`}
+      to={sessionTarget(s, new Date())}
       draggable={false}
       className={cn(
         // Chat 08/12 16:08: nhãn là trường của buổi, không phải tag. Thẻ nền trắng: cột đã chia theo trạng thái, và dãy tiến độ
