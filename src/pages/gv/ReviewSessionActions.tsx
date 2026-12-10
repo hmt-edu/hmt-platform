@@ -1,0 +1,53 @@
+// Việc cả buổi ở màn Nhận xét HS (canvas «Cổng Giáo viên» S07, Chat duyệt 10/12): xuất báo cáo lớp (R-GV-22), «Kiểm và
+// hoàn tất» sau giờ kết thúc (R-GV-19, nút phụ), gửi ticket sửa nhận xét khi buổi đã Hoàn thành.
+import { useState } from 'react';
+import { useBoolSetting } from '../../lib/db';
+import { Button } from '../../ui/Button';
+import { ClassReportExport } from './ClassReportExport';
+import { CompleteDialog } from './CompleteDialog';
+import { hasEnded } from './sessionProgress';
+import { EditTicketDialog } from './SessionTicketDialogs';
+import { useSessionOverview } from './useSessionContent';
+
+export function ReviewSessionActions({
+  sessionId,
+  unsaved,
+}: {
+  sessionId: string;
+  /** Còn phần nhận xét chưa lưu: lưu xong mới xuất. */
+  unsaved: boolean;
+}) {
+  const overview = useSessionOverview(sessionId).data;
+  const requiresReview = useBoolSetting('session_done_requires_review');
+  const [dialog, setDialog] = useState<'complete' | 'ticket' | null>(null);
+  if (!overview) return null;
+  const { status_code: status } = overview;
+  if (status !== 'DA_CHOT' && status !== 'DONE') return null;
+  return (
+    <div className="flex flex-wrap justify-end gap-2">
+      <ClassReportExport sessionId={sessionId} disabled={unsaved} />
+      {status === 'DA_CHOT' && hasEnded(overview, new Date()) && (
+        <Button onClick={() => setDialog('complete')}>Kiểm và hoàn tất</Button>
+      )}
+      {status === 'DONE' && (
+        <Button icon="headset" onClick={() => setDialog('ticket')}>
+          Gửi ticket sửa nhận xét
+        </Button>
+      )}
+      <CompleteDialog
+        overview={overview}
+        unsaved={unsaved}
+        requiresReview={requiresReview}
+        open={dialog === 'complete'}
+        onOpenChange={(open) => setDialog(open ? 'complete' : null)}
+      />
+      {dialog === 'ticket' && (
+        <EditTicketDialog
+          overview={overview}
+          preferred="NHAN_XET"
+          onClose={() => setDialog(null)}
+        />
+      )}
+    </div>
+  );
+}
