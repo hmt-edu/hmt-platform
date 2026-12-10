@@ -4,11 +4,12 @@ import { StickyActionBar } from '../../ui/StickyActionBar';
 import { Button } from '../../ui/Button';
 import { useToast } from '../../ui/toastContext';
 import { useCompleteSession } from './useCompleteSession';
+import { Tag } from '../../ui/Data';
+import { SessionHeader } from './SessionHeader';
 import { UnsavedGuard } from '../../ui/Dialogs';
 import { INPUT_CLASS, TextAreaField } from '../../ui/Field';
 import { Alert, Spinner, StateView } from '../../ui/Feedback';
 import { errorOf, FORBIDDEN_CODE, HmtError } from '../../lib/db';
-import { formatDate } from '../../lib/format';
 import { EXAM_FORM, type SessionOverview } from './sessionContent';
 import { useBtvnLmsState, useSessionAssignmentId, useSessionOverview } from './useSessionContent';
 import { btvnLmsLink, btvnLmsNote } from './btvnLms';
@@ -123,14 +124,19 @@ function ContentForm({ overview, reload }: { overview: SessionOverview; reload: 
   );
 
   return (
-    <div
-      className="flex w-full max-w-2xl flex-col gap-4 p-4"
-      onBlurCapture={() => void auto.flush()}
-    >
+    <div className="flex w-full flex-col gap-3 p-4" onBlurCapture={() => void auto.flush()}>
       <UnsavedGuard
         when={dirty && !auto.onlySaving}
         title="Rời trang khi còn phần chưa lưu?"
         description="Có thay đổi chưa lưu được. Rời trang thì các thay đổi này sẽ mất."
+      />
+      <SessionHeader
+        heading={`${overview.session_no ? `Buổi ${overview.session_no} · ` : ''}${
+          isExam ? 'Phạm vi kiểm tra và BTVN' : 'Nội dung buổi và BTVN'
+        }`}
+        session={overview}
+        room={overview.room_name}
+        badge={overview.type_name && <Tag>{overview.type_name}</Tag>}
       />
       <SessionStepBar
         sessionId={overview.session_id}
@@ -141,30 +147,6 @@ function ContentForm({ overview, reload }: { overview: SessionOverview; reload: 
             : []
         }
       />
-      <header className="flex flex-wrap items-start justify-between gap-3">
-        <div className="min-w-0">
-          <p className="text-caption text-fg-muted uppercase">
-            {overview.class_code}
-            {overview.subject_name ? ` · ${overview.subject_name}` : ''}
-          </p>
-          <h1 className="text-h3">
-            {overview.session_no ? `Buổi ${overview.session_no} · ` : ''}
-            {isExam ? 'Phạm vi kiểm tra và BTVN' : 'Nội dung buổi và BTVN'}
-          </h1>
-          <p className="text-caption text-fg-muted">
-            {formatDate(overview.session_date)} · {overview.start_time.slice(0, 5)}–
-            {overview.end_time.slice(0, 5)}
-          </p>
-          {overview.type_name && (
-            <span
-              className="mt-1 inline-block rounded-full border border-border px-2 py-0.5 text-caption"
-              title="Loại buổi do người xếp lịch chọn, giáo viên chỉ xem"
-            >
-              Loại buổi: {overview.type_name}
-            </span>
-          )}
-        </div>
-      </header>
 
       {editable && overview.review_scored > 0 && (
         <Alert tone="info" title="Sửa nội dung sau khi đã chấm.">
@@ -208,7 +190,10 @@ function ContentForm({ overview, reload }: { overview: SessionOverview; reload: 
         </section>
       )}
 
-      <section aria-labelledby="gv06-lines" className="flex flex-col gap-2">
+      <section
+        aria-labelledby="gv06-lines"
+        className="flex flex-col gap-2 rounded-card border border-border bg-surface p-4"
+      >
         <h2 id="gv06-lines" className="text-h4">
           Nội dung buổi
         </h2>
@@ -254,7 +239,10 @@ function ContentForm({ overview, reload }: { overview: SessionOverview; reload: 
         )}
       </section>
 
-      <section aria-labelledby="gv06-homework" className="flex flex-col gap-2">
+      <section
+        aria-labelledby="gv06-homework"
+        className="flex flex-col gap-2 rounded-card border border-brand-200 bg-brand-50 p-4"
+      >
         <div className="flex items-center gap-2">
           <h2 id="gv06-homework" className="text-h4">
             Giao BTVN cho buổi sau

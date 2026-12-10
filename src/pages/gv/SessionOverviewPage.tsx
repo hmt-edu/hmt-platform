@@ -5,14 +5,14 @@ import { useQuery } from '@tanstack/react-query';
 import type { ReactNode } from 'react';
 import { useParams } from 'react-router';
 import { errorOf, FORBIDDEN_CODE, rpc, useDb } from '../../lib/db';
-import { formatDate, formatNumber } from '../../lib/format';
+import { formatNumber } from '../../lib/format';
 import { Button, ButtonLink } from '../../ui/Button';
 import { Tag } from '../../ui/Data';
 import { Alert, Spinner, StateView } from '../../ui/Feedback';
 import { isHeroState, type AttendanceClock } from './attendanceClock';
 import { AttendanceHero } from './AttendanceHero';
 import type { AttendanceSheet } from './attendanceLogic';
-import { dayChip } from './scheduleLogic';
+import { SessionHeader } from './SessionHeader';
 import type { SessionOverview } from './sessionContent';
 import { attendanceSheetQuery } from './sessionSheets';
 import { SessionStepBar } from './SessionStepBar';
@@ -58,29 +58,27 @@ export function SessionOverviewPage() {
     );
   }
   const data = overview.data;
-  const { weekday } = dayChip(data.session_date);
   const title = `${data.subject_name ?? data.class_code}${
     data.session_no ? ` · Buổi ${data.session_no}` : ''
   }`;
 
   return (
     <div className="flex w-full flex-col gap-3 p-4">
-      <div className="flex flex-wrap items-baseline gap-x-4 gap-y-1 rounded-card border border-border bg-surface px-4 py-3">
-        <h1 className="text-h3">{title}</h1>
-        <p className="text-body text-fg-muted">
-          {weekday}, {formatDate(data.session_date)} · {data.start_time.slice(0, 5)}–
-          {data.end_time.slice(0, 5)}
-          {data.room_name ? ` · Phòng ${data.room_name}` : ''}
-        </p>
-        {/* Dấu đúng hạn/trễ hạn do hệ thống đóng khi buổi Hoàn thành (R-GV-05). */}
-        {data.completion && (
-          <Tag tone={data.completion.late ? 'danger' : 'success'}>
-            {data.completion.late
-              ? `Trễ hạn ${formatNumber(data.completion.late_hours)} giờ`
-              : 'Đúng hạn'}
-          </Tag>
-        )}
-      </div>
+      <SessionHeader
+        heading={title}
+        session={data}
+        room={data.room_name}
+        badge={
+          // Dấu đúng hạn/trễ hạn do hệ thống đóng khi buổi Hoàn thành (R-GV-05).
+          data.completion && (
+            <Tag tone={data.completion.late ? 'danger' : 'success'}>
+              {data.completion.late
+                ? `Trễ hạn ${formatNumber(data.completion.late_hours)} giờ`
+                : 'Đúng hạn'}
+            </Tag>
+          )
+        }
+      />
       <SessionStepBar sessionId={sessionId} current={0} />
       <div className="grid gap-3 lg:h-[calc(100dvh-15rem)] lg:min-h-96 lg:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
         <div className="flex min-h-0 flex-col gap-3">

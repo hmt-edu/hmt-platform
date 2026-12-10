@@ -3,12 +3,14 @@ import { AutoSaveStatusView } from './AutoSaveStatusView';
 import { TEXT_SAVE_DELAY_MS, useAutoSave } from './useAutoSave';
 import { Navigate, useParams } from 'react-router';
 import { Button, ButtonLink } from '../../ui/Button';
+import { SessionHeader } from './SessionHeader';
+import { SessionStepBar } from './SessionStepBar';
+import { Tag } from '../../ui/Data';
 import { UnsavedGuard } from '../../ui/Dialogs';
 import { INPUT_CLASS, TextAreaField } from '../../ui/Field';
 import { Alert, Spinner, StateView } from '../../ui/Feedback';
 import { NARROW_TABLE, useMedia } from '../../ui/useMedia';
 import { errorOf, FORBIDDEN_CODE } from '../../lib/db';
-import { formatDate } from '../../lib/format';
 import {
   anyDirty,
   buildExamSave,
@@ -124,7 +126,7 @@ function ExamForm({ sheet }: { sheet: ExamSheet }) {
 
   return (
     <div
-      className="flex w-full max-w-3xl flex-col gap-4 p-4"
+      className="flex w-full flex-col gap-3 p-4"
       onBlurCapture={() => void auto.flush()}
     >
       <UnsavedGuard
@@ -132,31 +134,27 @@ function ExamForm({ sheet }: { sheet: ExamSheet }) {
         title="Rời trang khi còn phần chưa lưu?"
         description="Có điểm nhập sai hoặc chưa lưu được. Rời trang thì các thay đổi này sẽ mất."
       />
-      <header className="flex flex-wrap items-start justify-between gap-3">
-        <div className="min-w-0">
-          <p className="text-caption text-fg-muted uppercase">
-            {sheet.session.class_code}
-            {sheet.session.subject_name ? ` · ${sheet.session.subject_name}` : ''}
-          </p>
-          <h1 className="text-h3">
-            {sheet.session.session_no ? `Buổi ${sheet.session.session_no} · ` : ''}Chấm kiểm tra
-          </h1>
-          <p className="text-caption text-fg-muted">
-            {formatDate(sheet.session.session_date)} · {sheet.session.start_time.slice(0, 5)}–
-            {sheet.session.end_time.slice(0, 5)} · Loại buổi: Kiểm tra
-          </p>
-        </div>
-        <div className="flex flex-wrap items-center justify-end gap-3">
-          {done && <span className="text-caption text-fg-muted">Buổi đã Hoàn thành</span>}
-          <ReviewSessionActions sessionId={sessionId} unsaved={dirty} />
-          {auto.status.state !== 'error' && (
-            <AutoSaveStatusView status={auto.status} onRetry={() => void auto.flush()} />
-          )}
-        </div>
-      </header>
+      <SessionHeader
+        heading={`${sheet.session.session_no ? `Buổi ${sheet.session.session_no} · ` : ''}Chấm kiểm tra`}
+        session={sheet.session}
+        badge={
+          <>
+            <Tag tone="warning">Kiểm tra</Tag>
+            {done && <span className="text-caption text-fg-muted">Buổi đã Hoàn thành</span>}
+            <ReviewSessionActions sessionId={sessionId} unsaved={dirty} />
+            {auto.status.state !== 'error' && (
+              <AutoSaveStatusView status={auto.status} onRetry={() => void auto.flush()} />
+            )}
+          </>
+        }
+      />
+      <SessionStepBar sessionId={sessionId} current={3} />
 
       {exam ? (
-        <section aria-labelledby="gv07k-config" className="flex flex-col gap-1">
+        <section
+          aria-labelledby="gv07k-config"
+          className="flex flex-col gap-1 rounded-card border border-brand-200 bg-brand-50 px-4 py-3"
+        >
           <h2 id="gv07k-config" className="text-h4">
             Phạm vi kiến thức
           </h2>

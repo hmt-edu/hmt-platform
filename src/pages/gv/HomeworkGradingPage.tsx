@@ -1,6 +1,9 @@
 import { useState, type KeyboardEvent } from 'react';
 import { useParams } from 'react-router';
 import { Button, ButtonLink } from '../../ui/Button';
+import { SessionHeader } from './SessionHeader';
+import { SessionStepBar } from './SessionStepBar';
+import { Tag } from '../../ui/Data';
 import { UnsavedGuard } from '../../ui/Dialogs';
 import { INPUT_CLASS } from '../../ui/Field';
 import { Alert, Spinner, StateView } from '../../ui/Feedback';
@@ -152,28 +155,24 @@ function GradingForm({
   }
 
   return (
-    <div className="flex w-full max-w-3xl flex-col gap-4 p-4">
+    <div className="flex w-full flex-col gap-3 p-4">
       <UnsavedGuard
         when={dirty && !auto.onlySaving}
         title="Rời trang khi còn phần chưa lưu?"
         description="Có em chọn dở hoặc chưa lưu được. Rời trang thì các thay đổi này sẽ mất."
       />
-      <header className="flex flex-wrap items-start justify-between gap-3">
-        <div className="min-w-0">
-          <p className="text-caption text-fg-muted uppercase">
-            {sheet.session.class_code}
-            {sheet.session.subject_name ? ` · ${sheet.session.subject_name}` : ''}
-          </p>
-          <h1 className="text-h3">
-            {sheet.session.session_no ? `Buổi ${sheet.session.session_no} · ` : ''}Chấm BTVN buổi
-            trước
-          </h1>
-          <p className="text-caption text-fg-muted">
-            {formatDate(sheet.session.session_date)} · {sheet.session.start_time.slice(0, 5)}–
-            {sheet.session.end_time.slice(0, 5)}
-          </p>
-        </div>
-      </header>
+      <SessionHeader
+        heading={`${sheet.session.session_no ? `Buổi ${sheet.session.session_no} · ` : ''}Chấm BTVN buổi trước`}
+        session={sheet.session}
+        badge={
+          canGrade && (
+            <Tag tone={withStatusCount === sheet.students.length ? 'success' : 'warning'}>
+              Đã chấm {withStatusCount}/{sheet.students.length}
+            </Tag>
+          )
+        }
+      />
+      <SessionStepBar sessionId={sessionId} current={4} />
 
       {sheet.state === 'DAU_LOP' && (
         <StateView kind="empty" title="Buổi đầu của lớp">
@@ -201,10 +200,28 @@ function GradingForm({
 
       {canGrade && sheet.prev && (
         <>
-          <Alert tone="info">
-            BTVN giao ở Buổi {sheet.prev.session_no ?? ''} ({formatDate(sheet.prev.session_date)}):{' '}
-            {sheet.prev.homework_text}. Chấm trong hạn hoàn tất của buổi này.
-          </Alert>
+          <section
+            aria-label="BTVN buổi trước"
+            className="flex flex-wrap items-center gap-x-4 gap-y-2 rounded-card border border-brand-200 bg-brand-50 px-4 py-3"
+          >
+            <div className="min-w-0 flex-1">
+              <p className="text-caption text-fg-muted">
+                BTVN giao ở Buổi {sheet.prev.session_no ?? ''} (
+                {formatDate(sheet.prev.session_date)}). Chấm trong hạn hoàn tất của buổi này.
+              </p>
+              <p className="font-semibold">{sheet.prev.homework_text}</p>
+            </div>
+            <ul aria-label="Số em theo tình trạng" className="flex flex-wrap gap-2">
+              {HOMEWORK_STATUSES.map((st) => (
+                <li key={st.code}>
+                  <Tag>
+                    {st.label}{' '}
+                    {sheet.students.filter((row) => draftOf(row).status === st.code).length}
+                  </Tag>
+                </li>
+              ))}
+            </ul>
+          </section>
           {!editable && (
             <Alert tone="info">
               Buổi này đã Hoàn thành hoặc chưa chốt lịch nên chỉ xem. Bài Nộp sau vẫn cập nhật được
