@@ -7,7 +7,6 @@ import { Alert, Spinner, StateView } from '../../ui/Feedback';
 import { Tag, type TagTone } from '../../ui/Data';
 import { useCrumbTail } from '../../layout/CrumbTail';
 import { errorOf, FORBIDDEN_CODE } from '../../lib/db';
-import { formatDate } from '../../lib/format';
 import {
   buildSave,
   cellOf,
@@ -36,6 +35,8 @@ import { ReviewStats } from './ReviewStats';
 import { BackToSessionButton } from './BackToSessionButton';
 import { ReviewSessionActions } from './ReviewSessionActions';
 import { StudentPicker } from './StudentPicker';
+import { SessionHeader } from './SessionHeader';
+import { SessionStepBar } from './SessionStepBar';
 import { sessionCrumb } from './scheduleLogic';
 import { type Draft as HomeworkDraft } from './homework';
 import { AutoSaveStatusView } from './AutoSaveStatusView';
@@ -198,42 +199,36 @@ function ReviewForm({ sheet, readOnly }: { sheet: ReviewSheet; readOnly: boolean
         title="Rời trang khi còn phần chưa lưu?"
         description="Có thay đổi chưa lưu được. Rời trang thì các thay đổi này sẽ mất."
       />
-      <header className="flex flex-wrap items-start justify-between gap-x-6 gap-y-3">
-        <div className="flex min-w-0 flex-col gap-1">
-          <div className="flex flex-wrap items-center gap-2">
-            <h1 className="text-h1">
-              {sheet.session.session_no ? `Buổi ${sheet.session.session_no} · ` : ''}
-              {readOnly ? 'Nhận xét buổi' : 'Nhận xét'}
-            </h1>
+      <SessionHeader
+        heading={`${sheet.session.session_no ? `Buổi ${sheet.session.session_no} · ` : ''}${
+          readOnly ? 'Nhận xét buổi' : 'Nhận xét'
+        }`}
+        session={sheet.session}
+        badge={
+          <>
             {STATUS_LABEL[sheet.session.status_code] && (
               <Tag tone={STATUS_LABEL[sheet.session.status_code]?.tone}>
                 {STATUS_LABEL[sheet.session.status_code]?.text}
               </Tag>
             )}
-          </div>
-          <p className="text-body text-fg-muted">
-            {sheet.session.class_code}
-            {sheet.session.subject_name ? ` · ${sheet.session.subject_name}` : ''} ·{' '}
-            {formatDate(sheet.session.session_date)} · {sheet.session.start_time.slice(0, 5)}–
-            {sheet.session.end_time.slice(0, 5)}
-          </p>
-        </div>
-        <div className="flex flex-col items-end gap-1">
-          {sheet.criteria.length > 0 && student && (
-            <ExportPanel
-              compact
-              sessionId={sessionId}
-              classCode={sheet.session.class_code}
-              sessionDate={sheet.session.session_date}
-              currentStudentId={student.student_id}
-              dirty={dirty}
-              items={exportItems}
-            />
-          )}
-          {!readOnly && <ReviewSessionActions sessionId={sessionId} unsaved={dirty} />}
-          <AutoSaveStatusView status={auto.status} onRetry={() => void auto.flush()} />
-        </div>
-      </header>
+            {sheet.criteria.length > 0 && student && (
+              <ExportPanel
+                compact
+                sessionId={sessionId}
+                classCode={sheet.session.class_code}
+                sessionDate={sheet.session.session_date}
+                currentStudentId={student.student_id}
+                dirty={dirty}
+                items={exportItems}
+              />
+            )}
+            {!readOnly && <ReviewSessionActions sessionId={sessionId} unsaved={dirty} />}
+            <AutoSaveStatusView status={auto.status} onRetry={() => void auto.flush()} />
+          </>
+        }
+      />
+      {/* Bản xem CRM không có thanh bước của cổng Giáo viên. */}
+      {!readOnly && <SessionStepBar sessionId={sessionId} current={3} />}
 
       {sheet.criteria.length > 0 && (
         <ReviewStats
