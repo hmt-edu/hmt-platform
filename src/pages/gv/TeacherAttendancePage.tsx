@@ -3,7 +3,7 @@
 // Canvas «Cổng Giáo viên» S05 (10/12): bốn ô đếm, bảng có cột Vận hành (chỉ xem) và Lệch, danh sách cuộn trong thẻ.
 // Không hiện lý do liên hệ phụ huynh (R-DD-05, R-GV-13).
 import { useQuery } from '@tanstack/react-query';
-import { useEffect, useRef, type KeyboardEvent } from 'react';
+import { useEffect, useRef, useState, type KeyboardEvent } from 'react';
 import { useParams } from 'react-router';
 import { errorOf, HmtError, rpc, useDb } from '../../lib/db';
 import { AttendanceDialogs } from './AttendanceDialogs';
@@ -20,6 +20,9 @@ import { Icon } from '../../ui/icons';
 import { AttendanceSegment } from './AttendanceSegment';
 import { attendanceLook } from './attendanceLook';
 import { SessionStepBar } from './SessionStepBar';
+import { EditTicketDialog, OpsReportDialog } from './SessionTicketDialogs';
+import { needsOpsReport } from './sessionTicket';
+import { useSessionOverview } from './useSessionContent';
 import {
   countMarked,
   effectiveStatus,
@@ -40,6 +43,9 @@ export function TeacherAttendancePage() {
     refetchOnWindowFocus: false,
   });
   const attendance = useAttendanceDraft(id, query.data);
+  // «Báo vận hành» và «Gửi ticket sửa» (5.3: chuyển dần từ màn Buổi dạy) cần thông tin đầu buổi.
+  const overview = useSessionOverview(id).data;
+  const [dialog, setDialog] = useState<'ops' | 'ticket' | null>(null);
   const { draft, saveError } = attendance;
   const rows = useRef<Record<string, HTMLElement | null>>({});
   const signature = attendance.dirty ? JSON.stringify(draft) : '';
@@ -92,6 +98,18 @@ export function TeacherAttendancePage() {
     );
   }
 
+  const dialogs = overview && (
+    <>
+      {dialog === 'ticket' && (
+        <EditTicketDialog
+          overview={overview}
+          preferred="DIEM_DANH"
+          onClose={() => setDialog(null)}
+        />
+      )}
+      {dialog === 'ops' && <OpsReportDialog overview={overview} onClose={() => setDialog(null)} />}
+    </>
+  );
   const data = query.data;
   const subtitle = `${sheetTitle(data.session)} · ${sheetWhen(data.session)}`;
   if (!data.listed) {
@@ -101,6 +119,14 @@ export function TeacherAttendancePage() {
           <b>Buổi chưa chốt lịch.</b> Chưa có dòng điểm danh nên chưa điểm danh được. Giáo viên
           không tạo dòng điểm danh.
         </Alert>
+        {overview && needsOpsReport(overview, new Date()) && (
+          <div>
+            <Button variant="primary" icon="headset" onClick={() => setDialog('ops')}>
+              Báo vận hành
+            </Button>
+          </div>
+        )}
+        {dialogs}
         <StateView kind="empty" title="Chưa có danh sách để điểm danh" headingLevel={2}>
           Danh sách sẽ được hệ thống chốt trước giờ học. Khi chốt xong, các em hiện ở đây.
           <span className="mt-2 block">
@@ -151,8 +177,16 @@ export function TeacherAttendancePage() {
       />
       {done && (
         <Alert tone="info">
-          <b>Buổi đã Hoàn thành: chỉ xem.</b> Sai thì Trưởng cơ sở sửa ở màn Buổi học (Sửa điểm
-          danh).
+          <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
+            <p className="min-w-0 flex-1">
+              <b>Buổi đã Hoàn thành: chỉ xem.</b> Sai thì thầy cô gửi ticket để quản lý duyệt.
+            </p>
+            {overview && (
+              <Button icon="headset" onClick={() => setDialog('ticket')}>
+                Gửi ticket sửa điểm danh
+              </Button>
+            )}
+          </div>
         </Alert>
       )}
       <StatusTiles
@@ -257,6 +291,7 @@ export function TeacherAttendancePage() {
       {done && <p className="text-caption text-fg-muted">Không sửa được ở cổng giáo viên.</p>}
 
       <AttendanceDialogs attendance={attendance} statuses={data.statuses} />
+      {dialogs}
     </Shell>
   );
 }
