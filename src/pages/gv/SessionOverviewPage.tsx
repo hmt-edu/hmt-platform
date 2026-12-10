@@ -5,7 +5,7 @@ import { useQuery } from '@tanstack/react-query';
 import type { ReactNode } from 'react';
 import { useParams } from 'react-router';
 import { errorOf, FORBIDDEN_CODE, rpc, useDb } from '../../lib/db';
-import { formatDate } from '../../lib/format';
+import { formatDate, formatNumber } from '../../lib/format';
 import { Button, ButtonLink } from '../../ui/Button';
 import { Tag } from '../../ui/Data';
 import { Alert, Spinner, StateView } from '../../ui/Feedback';
@@ -72,6 +72,14 @@ export function SessionOverviewPage() {
           {data.end_time.slice(0, 5)}
           {data.room_name ? ` · Phòng ${data.room_name}` : ''}
         </p>
+        {/* Dấu đúng hạn/trễ hạn do hệ thống đóng khi buổi Hoàn thành (R-GV-05). */}
+        {data.completion && (
+          <Tag tone={data.completion.late ? 'danger' : 'success'}>
+            {data.completion.late
+              ? `Trễ hạn ${formatNumber(data.completion.late_hours)} giờ`
+              : 'Đúng hạn'}
+          </Tag>
+        )}
       </div>
       <SessionStepBar sessionId={sessionId} current={0} />
       <div className="grid gap-3 lg:h-[calc(100dvh-15rem)] lg:min-h-96 lg:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">

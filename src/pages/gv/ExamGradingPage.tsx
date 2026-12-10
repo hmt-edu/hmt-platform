@@ -27,6 +27,7 @@ import {
 } from './exam';
 import { buildExamCard } from './exportCard';
 import { ExportPanel } from './ExportPanel';
+import { ReviewSessionActions } from './ReviewSessionActions';
 import { useExportedStudents } from './useExported';
 import { useExamSheet, useSaveExam } from './useExam';
 
@@ -145,8 +146,9 @@ function ExamForm({ sheet }: { sheet: ExamSheet }) {
             {sheet.session.end_time.slice(0, 5)} · Loại buổi: Kiểm tra
           </p>
         </div>
-        <div className="flex items-center gap-3">
+        <div className="flex flex-wrap items-center justify-end gap-3">
           {done && <span className="text-caption text-fg-muted">Buổi đã Hoàn thành</span>}
+          <ReviewSessionActions sessionId={sessionId} unsaved={dirty} />
           {auto.status.state !== 'error' && (
             <AutoSaveStatusView status={auto.status} onRetry={() => void auto.flush()} />
           )}

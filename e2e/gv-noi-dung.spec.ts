@@ -114,18 +114,18 @@ test('GV-06: tự lưu nội dung khi rời ô, BTVN để trống vẫn lưu đ
   await expect(page.getByLabel('Bài tập về nhà giao mới')).toHaveValue('');
 });
 
-test('GV2-01: màn Buổi dạy hiện nội dung đã lưu; nhận xét chung cả lớp lưu được (R-GV-21)', async ({
+test('GV-06: nội dung đã lưu hiện lại; nhận xét chung cả lớp lưu được (R-GV-21)', async ({
   page,
 }) => {
   await loginStaffUntil(page, nguoiDayBai('gv'), /\/gv$/);
-  await page.goto(`/gv/buoi/${sessionId}`);
+  await page.goto(`/gv/buoi/${sessionId}/noi-dung`);
   await expect(page.getByRole('heading', { level: 1, name: /Buổi 1/ })).toBeVisible();
   // Hai dòng nội dung đã lưu ở bài trước.
   await expect(page.getByLabel('Dòng nội dung 1')).toHaveValue('Phương trình bậc nhất');
   await expect(page.getByLabel('Dòng nội dung 2')).toHaveValue('Bài tập 1 đến 5');
   await expectAccessible(page);
   await page.getByLabel('Nhận xét chung cả lớp').fill('Cả lớp làm bài tốt');
-  // Tự lưu khi ngừng gõ (Chat 08/12 23:51): không còn nút Lưu trên màn Buổi dạy.
+  // Tự lưu khi ngừng gõ (Chat 08/12 23:51): không có nút Lưu.
   await expect(page.getByRole('button', { name: 'Lưu', exact: true })).toHaveCount(0);
   await expect(page.getByText(/^Đã lưu \d{2}:\d{2}$/)).toBeVisible();
   await page.reload();

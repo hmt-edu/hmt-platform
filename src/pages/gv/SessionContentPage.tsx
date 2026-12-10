@@ -1,7 +1,9 @@
 import { useEffect } from 'react';
-import { Link, useParams } from 'react-router';
+import { Link, useParams, useNavigate } from 'react-router';
 import { StickyActionBar } from '../../ui/StickyActionBar';
-import { Button, ButtonLink } from '../../ui/Button';
+import { Button } from '../../ui/Button';
+import { useToast } from '../../ui/toastContext';
+import { useCompleteSession } from './useCompleteSession';
 import { UnsavedGuard } from '../../ui/Dialogs';
 import { INPUT_CLASS, TextAreaField } from '../../ui/Field';
 import { Alert, Spinner, StateView } from '../../ui/Feedback';
@@ -82,6 +84,27 @@ function ContentForm({ overview, reload }: { overview: SessionOverview; reload: 
     if (signature) schedule(TEXT_SAVE_DELAY_MS);
   }, [signature, schedule]);
   const dirty = content.dirty;
+  const complete = useCompleteSession(overview.session_id);
+  const navigate = useNavigate();
+  const toast = useToast();
+  /** Lưu nốt, chốt buổi nếu đủ bước (tự lưu không chốt, mig 822), rồi sang bước chấm. */
+  async function goNext() {
+    if (dirty && !(await auto.flush())) {
+      toast({
+        tone: 'warning',
+        title: 'Còn thay đổi chưa lưu được. Thử lại rồi mới sang bước tiếp.',
+      });
+      return;
+    }
+    if (overview.status_code === 'DA_CHOT') {
+      try {
+        await complete.mutateAsync();
+      } catch (error) {
+        toast({ tone: 'warning', title: errorOf(error).message });
+      }
+    }
+    void navigate(`/gv/buoi/${overview.session_id}/cham-nhan-xet`);
+  }
   const isExam = overview.review_form === EXAM_FORM;
   const lmsState = useBtvnLmsState(overview.session_id).data?.state;
   const lmsNote = btvnLmsNote(lmsState, homework.trim() !== '');
@@ -255,6 +278,14 @@ function ContentForm({ overview, reload }: { overview: SessionOverview; reload: 
         )}
       </section>
 
+      {/* R-GV-21: nhận xét chung cả lớp, không bắt buộc (chuyển từ màn Buổi dạy cũ). */}
+      <TextAreaField
+        label="Nhận xét chung cả lớp"
+        value={content.comment}
+        disabled={!editable}
+        onChange={(event) => content.setComment(event.target.value)}
+      />
+
       <p className="text-caption text-fg-muted">
         {isExam
           ? 'Dòng nội dung và BTVN đều tuỳ giáo viên. Tự lưu khi rời ô hoặc ngừng gõ.'
@@ -263,9 +294,9 @@ function ContentForm({ overview, reload }: { overview: SessionOverview; reload: 
       <StickyActionBar>
         <AutoSaveStatusView status={auto.status} onRetry={() => void auto.flush()} />
         {editable && (
-          <ButtonLink to={`/gv/buoi/${overview.session_id}`} variant="primary">
-            Bước tiếp ›
-          </ButtonLink>
+          <Button variant="primary" disabled={complete.isPending} onClick={() => void goNext()}>
+            Tiếp theo: Nhận xét HS
+          </Button>
         )}
       </StickyActionBar>
 

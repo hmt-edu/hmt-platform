@@ -124,7 +124,7 @@ test.afterAll(async ({}, testInfo) => {
 
 test('GV2-02: xuất báo cáo lớp dạng ảnh, ghi cờ buổi Đã xuất báo cáo lớp', async ({ page }) => {
   await loginStaffUntil(page, nguoiDayBai('gv'), /\/gv$/);
-  await page.goto(`/gv/buoi/${session}`);
+  await page.goto(`/gv/buoi/${session}/cham-nhan-xet`);
   await page.getByRole('button', { name: 'Xuất báo cáo lớp' }).click();
   const dialog = page.getByRole('dialog', { name: 'Xuất báo cáo lớp' });
   await expect(dialog).toBeVisible();
