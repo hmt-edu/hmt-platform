@@ -130,5 +130,5 @@ export function sheetTitle(session: AttendanceSheet['session']): string {
 /** "24/10 18:00–19:30". */
 export function sheetWhen(session: AttendanceSheet['session']): string {
   const [, m, d] = session.session_date.split('-');
-  return `${d}/${m} ${session.start_time}–${session.end_time}`;
+  return `${d}/${m} ${session.start_time.slice(0, 5)}–${session.end_time.slice(0, 5)}`;
 }
