@@ -112,6 +112,10 @@ test('GV2-03: Danh sách: máy tính là bảng, điện thoại là chip trạn
   } else {
     const table = page.getByRole('table', { name: 'Danh sách buổi dạy' });
     await expect(table.getByRole('columnheader', { name: 'Hạn hoàn tất' })).toBeVisible();
+    // RS-511 L2: cột mặc định theo canvas S02b.
+    for (const name of ['Thứ', 'Mã lớp', 'Phòng', 'Sĩ số'])
+      await expect(table.getByRole('columnheader', { name })).toBeVisible();
+    await expect(table.getByRole('columnheader', { name: 'Giáo viên' })).toHaveCount(0);
     await expect(table.locator(link(seed.chot))).toBeVisible();
     await expect(table.locator(link(seed.khac))).toHaveCount(0);
   }
