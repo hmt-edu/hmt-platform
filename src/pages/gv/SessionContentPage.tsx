@@ -120,7 +120,10 @@ function ContentForm({ overview, reload }: { overview: SessionOverview; reload: 
   const lmsState = useBtvnLmsState(overview.session_id).data?.state;
   const lmsNote = btvnLmsNote(lmsState, homework.trim() !== '');
   return (
-    <div className="flex w-full flex-col gap-3 p-4" onBlurCapture={() => void auto.flush()}>
+    <div
+      className="flex w-full flex-1 flex-col gap-3 p-4 lg:pb-0"
+      onBlurCapture={() => void auto.flush()}
+    >
       <UnsavedGuard
         when={dirty && !auto.onlySaving}
         title="Rời trang khi còn phần chưa lưu?"

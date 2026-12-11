@@ -204,7 +204,7 @@ test('S03: Buổi dạy ghi quá hạn điểm danh, nút «Điểm danh» vào 
     'Chưa điểm danh',
   );
   // Buổi hôm qua: quá hạn điểm danh, nút vẫn bấm được.
-  await expect(page.getByText('Quá hạn điểm danh', { exact: true })).toBeVisible();
+  await expect(page.getByText('Đã quá hạn', { exact: true })).toBeVisible();
   await expectAccessible(page);
   await page.getByRole('link', { name: 'Điểm danh', exact: true }).last().click();
   await expect(page).toHaveURL(new RegExp(`/gv/buoi/${session}/diem-danh$`));

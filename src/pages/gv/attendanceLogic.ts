@@ -69,7 +69,7 @@ export function countMarked(students: AttendanceStudent[], draft: Draft): number
   return students.filter((s) => effectiveStatus(s, draft) !== null).length;
 }
 
-/** Nút "Còn lại: Có mặt": đặt mọi em còn trống thành `code`. Em đã có trạng thái giữ nguyên. */
+/** Nút "Cả lớp có mặt" (R-GV-20): đặt mọi em còn trống thành `code`. Em đã có trạng thái giữ nguyên. */
 export function fillRemaining(students: AttendanceStudent[], draft: Draft, code: string): Draft {
   let next = draft;
   for (const s of students) {

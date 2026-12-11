@@ -17,7 +17,7 @@ export function StickyActionBar({
     <div
       data-action-bar
       className={cn(
-        'sticky bottom-16 z-[5] -mx-4 flex gap-3 border-t border-border bg-surface px-4 py-2 lg:bottom-0',
+        'sticky bottom-16 z-[5] -mx-4 mt-auto flex gap-3 border-t border-border bg-surface px-4 py-2 lg:bottom-0 lg:-mb-5',
         stacked ? 'flex-col gap-1' : 'flex-wrap items-center justify-end',
       )}
     >

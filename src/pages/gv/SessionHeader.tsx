@@ -2,7 +2,8 @@
 // phòng, nhãn bên phải. `heading` là tiêu đề màn cho trình đọc màn hình; chữ to trên thẻ là tên buổi.
 import type { ReactNode } from 'react';
 import { formatDate } from '../../lib/format';
-import { dayChip } from './scheduleLogic';
+import { Icon } from '../../ui/icons';
+import { formatDayHeading } from './todayLogic';
 
 export function SessionHeader({
   heading,
@@ -30,10 +31,23 @@ export function SessionHeader({
         {name}
         {session.session_no ? ` · Buổi ${session.session_no}` : ''}
       </p>
-      <p className="text-body text-fg-muted">
-        {dayChip(session.session_date).weekday}, {formatDate(session.session_date)} ·{' '}
-        {session.start_time.slice(0, 5)}–{session.end_time.slice(0, 5)}
-        {room ? ` · Phòng ${room}` : ''}
+      <p className="flex flex-wrap items-center gap-x-4 gap-y-1 text-body text-fg-muted">
+        <span className="flex items-center gap-1">
+          <Icon name="calendar" size={16} />
+          {/* «Thứ Tư 09/12» → «Thứ Tư, 09/12/2026». */}
+          {formatDayHeading(session.session_date).replace(/ \S+$/, '')},{' '}
+          {formatDate(session.session_date)}
+        </span>
+        <span className="flex items-center gap-1">
+          <Icon name="clock" size={16} />
+          {session.start_time.slice(0, 5)}–{session.end_time.slice(0, 5)}
+        </span>
+        {room && (
+          <span className="flex items-center gap-1">
+            <Icon name="location" size={16} />
+            Phòng {room}
+          </span>
+        )}
       </p>
       <p className="text-caption text-fg-muted">{session.class_code}</p>
       {badge && <div className="ml-auto flex flex-wrap items-center gap-2">{badge}</div>}

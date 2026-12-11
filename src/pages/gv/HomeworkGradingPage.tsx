@@ -157,7 +157,7 @@ function GradingForm({
   }
 
   return (
-    <div className="flex w-full flex-col gap-3 p-4">
+    <div className="flex w-full flex-1 flex-col gap-3 p-4 lg:pb-0">
       <UnsavedGuard
         when={dirty && !auto.onlySaving}
         title="Rời trang khi còn phần chưa lưu?"
@@ -448,7 +448,9 @@ function StatusButtons({
         <ChoiceButton
           key={option.code}
           // Canvas S09: laptop là năm nút biểu tượng một hàng; tên đầy đủ ở aria-label và khi rê chuột.
-          className="h-11 gap-1 sm:h-control-sm lg:min-w-10"
+          // Nút đang chọn tô theo trạng thái (RS-511 L8).
+          tone="none"
+          className={cn('h-11 gap-1 sm:h-control-sm lg:min-w-10', PICKED[option.code])}
           aria-label={option.label}
           title={`${option.label} (phím ${index + 1})`}
           selected={value === option.code}
@@ -589,6 +591,14 @@ const STATUS_TONE = {
   KHONG_LAM: 'danger',
   NOP_SAU: 'info',
   KHONG_AP_DUNG: 'neutral',
+} as const;
+
+const PICKED = {
+  DA_CHAM: 'aria-pressed:bg-success-solid aria-pressed:text-neutral-0',
+  LAM_CHUA_XONG: 'aria-pressed:bg-warning-solid aria-pressed:text-fg',
+  KHONG_LAM: 'aria-pressed:bg-danger-solid aria-pressed:text-neutral-0',
+  NOP_SAU: 'aria-pressed:bg-info-solid aria-pressed:text-neutral-0',
+  KHONG_AP_DUNG: 'aria-pressed:bg-neutral-600 aria-pressed:text-neutral-0',
 } as const;
 
 const ROW =

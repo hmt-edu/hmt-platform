@@ -33,8 +33,9 @@ export function SessionStepBar({
       className="flex items-stretch gap-1 rounded-card border border-border bg-surface px-3 text-caption lg:text-body"
     >
       {STEPS.map(({ title, path, icon }, no) => {
-        const isDone = done.includes(no as SessionStepNo);
         const isCurrent = no === current;
+        // «Buổi dạy» coi như xong khi đã sang bước sau; bước đang mở luôn hiện biểu tượng của nó (RS-511 L12).
+        const isDone = done.includes(no as SessionStepNo) || (no === 0 && current > 0);
         const body = (
           <>
             <span
@@ -48,7 +49,7 @@ export function SessionStepBar({
                     : 'bg-surface-subtle text-fg-muted',
               )}
             >
-              <Icon name={isDone ? 'check' : icon} size={16} />
+              <Icon name={isDone && !isCurrent ? 'check' : icon} size={16} />
             </span>
             <span className="truncate max-sm:sr-only">
               {title}

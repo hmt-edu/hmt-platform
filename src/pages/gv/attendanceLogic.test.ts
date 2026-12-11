@@ -41,7 +41,7 @@ describe('GV-05: bản nháp điểm danh', () => {
     expect(effectiveStatus(students[0]!, {})).toBe('CO_MAT');
     expect(effectiveStatus(students[0]!, { '1': null })).toBeNull();
   });
-  it('"Còn lại: Có mặt" chỉ đặt em còn trống, giữ em đã có trạng thái', () => {
+  it('"Cả lớp có mặt" chỉ đặt em còn trống, giữ em đã có trạng thái', () => {
     expect(fillRemaining(students, {}, 'CO_MAT')).toEqual({ '2': 'CO_MAT', '4': 'CO_MAT' });
     expect(fillRemaining(students, { '2': 'VANG_KHONG_PHEP' }, 'CO_MAT')).toEqual({
       '2': 'VANG_KHONG_PHEP',
