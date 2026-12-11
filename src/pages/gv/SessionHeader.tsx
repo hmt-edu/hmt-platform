@@ -4,11 +4,12 @@ import type { ReactNode } from 'react';
 import { formatDate } from '../../lib/format';
 import { Icon } from '../../ui/icons';
 import { formatDayHeading } from './todayLogic';
+import { useSessionOverview } from './useSessionContent';
 
 export function SessionHeader({
   heading,
   session,
-  room,
+  sessionId,
   badge,
 }: {
   heading: string;
@@ -20,10 +21,15 @@ export function SessionHeader({
     start_time: string;
     end_time: string;
   };
-  room?: string | null | undefined;
+  /** Tên lớp, cơ sở, phòng lấy từ tổng quan buổi (cùng bộ nhớ đệm giữa các màn). */
+  sessionId: string;
   badge?: ReactNode;
 }) {
-  const name = session.subject_name ?? session.class_code;
+  const overview = useSessionOverview(sessionId).data;
+  const name = overview?.class_name ?? session.subject_name ?? session.class_code;
+  const place = [overview?.branch_name, overview?.room_name && `Phòng ${overview.room_name}`]
+    .filter(Boolean)
+    .join(' · ');
   return (
     <header className="flex flex-wrap items-center gap-x-4 gap-y-1 rounded-card border border-border bg-surface px-4 py-3">
       <h1 className="sr-only">{heading}</h1>
@@ -42,10 +48,10 @@ export function SessionHeader({
           <Icon name="clock" size={16} />
           {session.start_time.slice(0, 5)}–{session.end_time.slice(0, 5)}
         </span>
-        {room && (
+        {place && (
           <span className="flex items-center gap-1">
             <Icon name="location" size={16} />
-            Phòng {room}
+            {place}
           </span>
         )}
       </p>

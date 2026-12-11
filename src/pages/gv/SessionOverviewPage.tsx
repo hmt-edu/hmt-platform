@@ -66,9 +66,9 @@ export function SessionOverviewPage() {
   return (
     <div className="flex w-full flex-col gap-3 p-4">
       <SessionHeader
+        sessionId={sessionId}
         heading={title}
         session={data}
-        room={data.room_name}
         badge={
           // Dấu đúng hạn/trễ hạn do hệ thống đóng khi buổi Hoàn thành (R-GV-05).
           data.completion && (
@@ -128,6 +128,7 @@ function Overview({ data, students }: { data: SessionOverview; students: number 
     [
       'Địa điểm',
       [
+        data.branch_name,
         data.room_name && `Phòng ${data.room_name}`,
         students === undefined ? null : `Sĩ số ${students} học sinh`,
       ]
