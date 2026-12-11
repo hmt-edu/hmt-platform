@@ -231,7 +231,7 @@ export function TeacherAttendancePage() {
           <span>Lệch</span>
         </div>
         <ul
-          className="flex flex-col gap-2 lg:max-h-[calc(100dvh-27rem)] lg:min-h-64 lg:gap-0 lg:overflow-y-auto"
+          className="relative flex flex-col gap-2 lg:max-h-[calc(100dvh-29rem)] lg:min-h-64 lg:gap-0 lg:overflow-y-auto"
           aria-label="Danh sách em"
         >
           {data.students.map((s, index) => {
