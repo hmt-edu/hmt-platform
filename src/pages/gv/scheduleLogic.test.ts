@@ -18,6 +18,7 @@ import {
   shortLabel,
   statusTag,
   dayChip,
+  dayTitle,
   sessionCrumb,
   defaultDay,
   groupByDay,
@@ -335,5 +336,12 @@ describe('‹ ›, «Hôm nay» của Lịch dạy', () => {
     expect(shiftRange('thang', '2026-12-01', 1, today).preset).toBe('range:2027-01-01:2027-01-31');
     expect(shiftRange('thang', '2027-03-01', -1, today).preset).toBe('range:2027-02-01:2027-02-28');
     expect(shiftRange('thang', '2027-03-01', 0, today).preset).toBe('month');
+  });
+});
+
+describe('dayTitle', () => {
+  it('tuần 28/12 đến 03/01: ngày đầu tháng Một mang năm mới', () => {
+    expect(dayTitle('2027-01-01')).toBe('Thứ Sáu 01/01/2027');
+    expect(dayTitle('2026-12-31')).toBe('Thứ Năm 31/12/2026');
   });
 });
