@@ -283,7 +283,7 @@ function GradingForm({
               <span>#</span>
               <span>Học sinh</span>
               <span>Tình trạng BTVN</span>
-              <span>Điểm</span>
+              <span>Điểm 1–5</span>
               <span>Ghi chú</span>
             </div>
             <ul className="flex flex-col gap-2 lg:-mt-2 lg:gap-0">
@@ -327,6 +327,7 @@ function GradingForm({
                     />
                     {needsScore(draft.status) ? (
                       <ScoreButtons
+                        inTable
                         name={row.full_name}
                         value={draft.score}
                         disabled={!editable}
@@ -463,11 +464,14 @@ function StatusButtons({
 }
 
 function ScoreButtons({
+  inTable = false,
   name,
   value,
   disabled,
   onPick,
 }: {
+  /** Trong bảng laptop: cột đã ghi «Điểm 1–5» nên ẩn nhãn, năm nút nằm một hàng (canvas S09). */
+  inTable?: boolean;
   name: string;
   value: number | null;
   disabled: boolean;
@@ -477,9 +481,9 @@ function ScoreButtons({
     <div
       role="group"
       aria-label={`Điểm 1–5 của ${name}`}
-      className="flex flex-wrap items-center gap-1.5"
+      className={cn('flex flex-wrap items-center gap-1.5', inTable && 'lg:flex-nowrap')}
     >
-      <span className="text-caption text-fg-muted">Điểm 1–5</span>
+      <span className={cn('text-caption text-fg-muted', inTable && 'lg:sr-only')}>Điểm 1–5</span>
       {SCORES.map((score) => (
         <ChoiceButton
           key={score}
@@ -588,4 +592,4 @@ const STATUS_TONE = {
 } as const;
 
 const ROW =
-  'lg:grid lg:grid-cols-[2rem_minmax(9rem,14rem)_14rem_11rem_minmax(8rem,1fr)] lg:items-center lg:gap-3';
+  'lg:grid lg:grid-cols-[2rem_minmax(9rem,14rem)_14rem_15rem_minmax(8rem,1fr)] lg:items-center lg:gap-3';
