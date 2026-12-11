@@ -126,7 +126,7 @@ function ContentForm({ overview, reload }: { overview: SessionOverview; reload: 
   const lmsNote = btvnLmsNote(lmsState, homework.trim() !== '');
   return (
     <div
-      className="flex w-full flex-1 flex-col gap-3 p-4 lg:pb-0"
+      className="flex w-full flex-1 flex-col gap-3 p-4 lg:pt-2 lg:pb-0"
       onBlurCapture={() => void auto.flush()}
     >
       <UnsavedGuard

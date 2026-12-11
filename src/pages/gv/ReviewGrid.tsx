@@ -60,7 +60,7 @@ export function ReviewGrid({
   })).filter((g) => g.items.length > 0);
   const head = 'border-b border-l border-border px-1 py-1.5 text-center align-bottom';
   return (
-    <div className="max-h-[calc(100dvh-19rem)] min-h-64 overflow-auto rounded-card border border-border bg-surface">
+    <div className="max-h-[calc(100dvh-24rem)] min-h-64 overflow-auto rounded-card border border-border bg-surface">
       <table aria-label="Bảng nhận xét cả lớp" className="w-full border-collapse text-body">
         <thead className="sticky top-0 z-[2] bg-surface-subtle text-caption">
           <tr>
