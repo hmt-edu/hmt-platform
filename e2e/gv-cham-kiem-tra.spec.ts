@@ -170,12 +170,12 @@ test('GV-07K: nhập điểm 3 nhóm, tổng tự cộng, chặn vượt tối �
   await expect(page.getByLabel('Nhớ của Em giả E2E Chi')).toHaveCount(0);
 });
 
-test('S03: buổi Kiểm tra, bước «Nhận xét HS» ở màn Buổi dạy mở màn chấm điểm', async ({ page }) => {
+test('S03: buổi Kiểm tra, bước «Chấm điểm» ở màn Buổi dạy mở màn chấm điểm', async ({ page }) => {
   await loginStaffUntil(page, nguoiDayBai('gv'), /\/gv$/);
   await page.goto(`/gv/buoi/${sessionId}`);
   await page
     .getByRole('list', { name: 'Các bước của buổi' })
-    .getByRole('link', { name: 'Nhận xét HS' })
+    .getByRole('link', { name: 'Chấm điểm' })
     .click();
   await expect(page).toHaveURL(new RegExp(`/gv/buoi/${sessionId}/cham-kiem-tra$`));
 });
@@ -196,5 +196,19 @@ test('S03: màn Buổi dạy vừa khung laptop, không cuộn cả trang', asyn
       'document.documentElement.scrollHeight - document.documentElement.clientHeight',
     );
     expect(extra, `${size.width}x${size.height}`).toBeLessThanOrEqual(0);
+  }
+});
+
+test('S08: màn Chấm kiểm tra không cuộn cả trang ở 1440, 1800, 2150', async ({ page }) => {
+  test.skip(isPhone(page), 'điện thoại cuộn trang bình thường');
+  await loginStaffUntil(page, nguoiDayBai('gv'), /\/gv$/);
+  for (const width of [1440, 1800, 2150]) {
+    await page.setViewportSize({ width, height: 900 });
+    await page.goto(`/gv/buoi/${sessionId}/cham-kiem-tra`);
+    await expect(page.getByRole('list', { name: 'Học sinh' })).toBeVisible();
+    const extra = await page.evaluate<number>(
+      'document.documentElement.scrollHeight - document.documentElement.clientHeight',
+    );
+    expect(extra, String(width)).toBeLessThanOrEqual(0);
   }
 });

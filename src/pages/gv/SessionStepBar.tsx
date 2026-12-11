@@ -19,8 +19,11 @@ export function SessionStepBar({
   current,
   done = [],
   sessionId,
+  exam = false,
 }: {
   sessionId?: string | undefined;
+  /** Buổi Kiểm tra: bước 3 là «Chấm điểm» (canvas S08). */
+  exam?: boolean;
   /** Bước đang mở. */
   current: SessionStepNo;
   /** Các bước đã xong (số bước), hiện dấu ✓. */
@@ -32,7 +35,8 @@ export function SessionStepBar({
       aria-label="Các bước của buổi"
       className="flex items-stretch gap-1 rounded-card border border-border bg-surface px-3 text-caption lg:text-body"
     >
-      {STEPS.map(({ title, path, icon }, no) => {
+      {STEPS.map(({ title: usual, path, icon }, no) => {
+        const title = exam && no === 3 ? 'Chấm điểm' : usual;
         const isCurrent = no === current;
         // «Buổi dạy» coi như xong khi đã sang bước sau; bước đang mở luôn hiện biểu tượng của nó (RS-511 L12).
         const isDone = done.includes(no as SessionStepNo) || (no === 0 && current > 0);

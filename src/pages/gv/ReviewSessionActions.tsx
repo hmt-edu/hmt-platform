@@ -12,10 +12,13 @@ import { useSessionOverview } from './useSessionContent';
 export function ReviewSessionActions({
   sessionId,
   unsaved,
+  ticketLabel = 'Gửi ticket sửa nhận xét',
 }: {
   sessionId: string;
   /** Còn phần nhận xét chưa lưu: lưu xong mới xuất. */
   unsaved: boolean;
+  /** Màn Chấm kiểm tra ghi «sửa điểm» (RS-511 T4). */
+  ticketLabel?: string;
 }) {
   const overview = useSessionOverview(sessionId).data;
   const requiresReview = useBoolSetting('session_done_requires_review');
@@ -31,7 +34,7 @@ export function ReviewSessionActions({
       )}
       {status === 'DONE' && (
         <Button icon="headset" onClick={() => setDialog('ticket')}>
-          Gửi ticket sửa nhận xét
+          {ticketLabel}
         </Button>
       )}
       <CompleteDialog
