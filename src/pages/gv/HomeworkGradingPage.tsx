@@ -164,6 +164,7 @@ function GradingForm({
         description="Có em chọn dở hoặc chưa lưu được. Rời trang thì các thay đổi này sẽ mất."
       />
       <SessionHeader
+        sessionId={sessionId}
         heading={`${sheet.session.session_no ? `Buổi ${sheet.session.session_no} · ` : ''}Chấm BTVN buổi trước`}
         session={sheet.session}
         badge={
