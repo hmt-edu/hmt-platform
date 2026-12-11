@@ -124,7 +124,7 @@ export function TeacherTodayPage() {
   const cut =
     query.data.total > query.data.rows.length || earlier.data.total > earlier.data.rows.length;
   return (
-    <div className="flex max-w-7xl flex-col gap-4">
+    <div className="flex flex-col gap-4">
       {header}
       <HomeOverview todayKey={todayKey} totals={totals} />
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
@@ -149,7 +149,7 @@ export function TeacherTodayPage() {
           label="Học sinh phụ trách"
         />
       </div>
-      <div className="grid grid-cols-1 items-start gap-4 xl:grid-cols-5">
+      <div className="grid grid-cols-1 gap-4 xl:grid-cols-5">
         <div className="min-w-0 xl:col-span-3">
           <TodaySchedule rows={today} now={now} />
         </div>
