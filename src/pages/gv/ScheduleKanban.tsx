@@ -43,10 +43,7 @@ export function ScheduleKanban({
             Chỉ hiện {loadedCount}/{data.total} buổi.
           </Alert>
         )}
-        <div
-          className="grid items-start gap-3"
-          style={{ gridTemplateColumns: columnWidths(columns) }}
-        >
+        <div className="grid gap-3" style={{ gridTemplateColumns: columnWidths(columns) }}>
           {columns.map((column) => (
             <section
               key={column.code}

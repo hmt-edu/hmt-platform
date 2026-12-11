@@ -60,7 +60,7 @@ export function TeacherTodoPage({ testsOnly = false }: { testsOnly?: boolean }) 
   const title = testsOnly ? 'Phiếu kiểm tra đầu vào chờ chấm' : 'Việc còn nợ';
   if (allEmpty) {
     return (
-      <div className="flex w-full max-w-xl flex-col gap-4">
+      <div className="mx-auto flex w-full max-w-xl flex-col gap-4">
         <h1 className="text-h2">Việc còn nợ</h1>
         <div>
           <ButtonLink to="/gv/lich">Xem lịch dạy</ButtonLink>
@@ -77,7 +77,7 @@ export function TeacherTodoPage({ testsOnly = false }: { testsOnly?: boolean }) 
     );
   }
   return (
-    <div className="flex w-full max-w-xl flex-col gap-4">
+    <div className="mx-auto flex w-full max-w-xl flex-col gap-4">
       <div>
         <div className="flex flex-wrap items-center justify-between gap-2">
           <h1 className="text-h2">{title}</h1>

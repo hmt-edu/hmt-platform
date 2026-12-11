@@ -141,7 +141,8 @@ export function TeacherShell() {
             <SideBar tabs={tabs} />
           </div>
 
-          <div className="relative flex min-w-0 flex-1 flex-col">
+          {/* Một chặn bề rộng cho cả đầu trang và thân, căn giữa (RS-511 B2): màn rộng không dồn nội dung sang trái. */}
+          <div className="relative mx-auto flex w-full max-w-[110rem] min-w-0 flex-1 flex-col">
             {/* Canvas 10/12: không còn dải trắng trên đầu; chuông và tài khoản ở góc phải. Trang dựng theo canvas đã có tiêu đề riêng
                 nên không hiện đường dẫn một mẩu. */}
             <header
