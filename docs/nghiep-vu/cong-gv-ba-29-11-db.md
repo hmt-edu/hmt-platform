@@ -50,3 +50,7 @@ Hàm bọc của 734 thêm mã lớp của buổi để ngăn kéo nhận xét m
 ## Migration 825 (KHO 5.8, 11/12): `app.session_overview` trả thêm «Buổi trước»
 
 Thêm `total_sessions` (tổng số buổi của lớp), `prev_session_date`, `prev_lines` (nội dung buổi liền trước còn sống), `prev_homework_text` (BTVN cần chấm). Buổi đầu lớp: ngày và BTVN null, `prev_lines` rỗng. Quyền theo buổi đang mở: người dạy thay đọc được nội dung, BTVN buổi trước. Không trả ghi chú vận hành (R-GV-13). Kiểm thử: `supabase/tests/database/825_tong_quan_buoi_buoi_truoc.test.sql`.
+
+## Migration 826 (KHO 5.14, 11/12): `app.session_overview` trả thêm `class_name`, `branch_name`
+
+`class_name` = tên hiển thị của lớp, cùng cách ghép với tiêu đề màn Lớp CRM (`app.class_title`, ví dụ «Đại số 9 · cơ bản A»); `branch_name` = tên cơ sở của buổi; tên phòng dùng `room_name` đã có. Sửa cách ghép tên ở `classTitleLabel` thì sửa cả `app.class_title`. Kiểm thử: `supabase/tests/database/826_tong_quan_buoi_ten_lop_co_so.test.sql`.
