@@ -135,11 +135,11 @@ function ContentForm({ overview, reload }: { overview: SessionOverview; reload: 
         description="Có thay đổi chưa lưu được. Rời trang thì các thay đổi này sẽ mất."
       />
       <SessionHeader
+        sessionId={overview.session_id}
         heading={`${overview.session_no ? `Buổi ${overview.session_no} · ` : ''}${
           isExam ? 'Phạm vi kiểm tra và BTVN' : 'Nội dung buổi và BTVN'
         }`}
         session={overview}
-        room={overview.room_name}
         badge={
           <>
             {markedAt && (

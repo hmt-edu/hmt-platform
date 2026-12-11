@@ -31,6 +31,9 @@ export type SessionOverview = {
   class_comment?: string | null;
   /** Đầu màn Buổi dạy; máy chủ chưa trả hoặc buổi chưa gán thì ẩn. */
   room_name?: string | null;
+  /** Mig 826: tên lớp và tên cơ sở. */
+  class_name?: string | null;
+  branch_name?: string | null;
   teacher_name?: string | null;
   assistant_name?: string | null;
   /** Số phiên bản nội dung (Q-243): gửi lại khi lưu để máy chủ từ chối nếu đã có người khác sửa; 0 = chưa có nội dung. */
