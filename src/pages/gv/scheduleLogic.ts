@@ -392,3 +392,8 @@ export function shiftRange(
     monday === mondayOf(todayKey) ? 'week' : `range:${monday}:${addDays(monday, DAYS_IN_WEEK - 1)}`;
   return { preset, picked: view === 'ngay' ? day : null };
 }
+
+/** «Thứ Sáu 01/01/2027»: năm lấy theo chính ngày đang xem, không theo đầu tuần (tuần vắt năm). */
+export function dayTitle(dateKey: string): string {
+  return `${formatDayHeading(dateKey)}/${dateKey.slice(0, 4)}`; // allow-number: cắt chuỗi yyyy-mm-dd
+}
