@@ -159,7 +159,7 @@ test('ô ngày luôn dd/mm/yyyy; ô "là một trong" là ô chọn có tìm', a
 });
 
 test('K5 Calendar: tuần, tháng, ngày; bấm sự kiện mở thao tác', async ({ page }) => {
-  await page.getByRole('button', { name: 'Calendar' }).click();
+  await page.getByRole('button', { name: 'Lịch', exact: true }).click();
   const modeGroup = page.getByRole('group', { name: 'Kiểu xem lịch' });
   await expect(modeGroup.getByRole('button', { name: 'Tuần' })).toHaveAttribute(
     'aria-pressed',

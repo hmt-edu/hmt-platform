@@ -127,7 +127,7 @@ test('Lịch: tháng có phiếu, bấm vào hiện khung chi tiết và nút M�
   await login(page, setup.account);
   await page.goto('/crm/phieu-kiem-tra');
   await page.getByPlaceholder(/Tìm tên, SĐT, mã/).fill(setup.mark);
-  await page.getByRole('button', { name: 'Calendar', exact: true }).click();
+  await page.getByRole('button', { name: 'Lịch', exact: true }).click();
   await page.getByRole('button', { name: 'Tháng', exact: true }).click();
   await page
     .getByRole('button', { name: new RegExp(seeded.student.edit) })

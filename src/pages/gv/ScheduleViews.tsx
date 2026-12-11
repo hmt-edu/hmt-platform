@@ -180,16 +180,13 @@ function HourGrid({
             <section
               key={d}
               aria-label={formatDayHeading(d)}
-              className={cn(
-                'min-w-0 border-l border-border',
-                d === todayKey && 'bg-surface-subtle',
-              )}
+              className={cn('min-w-0 border-l border-border', d === todayKey && 'bg-brand-50')}
             >
               <h2
                 className={cn(
                   HEAD,
-                  'sticky top-0 z-20 bg-surface text-center text-caption font-semibold',
-                  d === todayKey ? 'text-brand-800' : 'text-fg-label',
+                  'sticky top-0 z-20 text-center text-caption font-semibold',
+                  d === todayKey ? 'bg-brand-100 text-brand-800' : 'bg-surface text-fg-label',
                 )}
               >
                 {/* Canvas S02a: thứ ở dòng trên, ngày/tháng ở dòng dưới. */}

@@ -353,7 +353,9 @@ export function TeacherSchedulePage() {
           <IconButton icon="chevronRight" label="Khoảng sau" onClick={() => step(1)} />
           <Button onClick={() => step(0)}>Hôm nay</Button>
           <p className="min-w-0 flex-1 text-center text-h3 tabular" aria-live="polite">
-            {rangeLabel(range.from, range.to)}
+            {calendar === 'ngay'
+              ? `${formatDayHeading(picked && days.includes(picked) ? picked : defaultDay(days, todayKey))}/${range.from.slice(0, 4)}`
+              : rangeLabel(range.from, range.to)}
           </p>
           <div
             role="group"
@@ -466,6 +468,13 @@ function MonthGrid({
 }) {
   return (
     <div role="grid" aria-label={rangeLabel(range.from, range.to)} className="flex flex-col gap-1">
+      <div role="row" className="grid grid-cols-7 gap-1">
+        {(weeks[0] ?? []).map((d) => (
+          <div role="columnheader" key={d} className="text-center text-caption font-semibold">
+            {dayChip(d).weekday}
+          </div>
+        ))}
+      </div>
       {weeks.map((week) => (
         <div role="row" key={week[0]} className="grid grid-cols-7 gap-1">
           {week.map((d) => {
@@ -484,7 +493,12 @@ function MonthGrid({
               >
                 <button
                   type="button"
-                  className="self-start font-semibold text-link hover:underline"
+                  className={cn(
+                    'self-start font-semibold hover:underline',
+                    d === todayKey
+                      ? 'flex size-6 items-center justify-center rounded-full bg-brand-600 text-neutral-0'
+                      : 'text-link',
+                  )}
                   aria-label={`Xem tuần của ngày ${d.slice(8, 10)}`}
                   onClick={() => onOpenWeek(d)}
                 >

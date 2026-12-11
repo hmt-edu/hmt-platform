@@ -67,7 +67,7 @@ test('Phiếu Test: danh sách, Kanban, Lịch, bản ghi, hộp tạo (máy tí
       page.getByRole('heading', { name: 'Đang test', exact: true }).first(),
     ).toBeVisible();
     await save(browser, page, 'TS16b_pc', 'TS16b');
-    await page.getByRole('button', { name: 'Calendar', exact: true }).click();
+    await page.getByRole('button', { name: 'Lịch', exact: true }).click();
     await page.getByRole('button', { name: 'Tháng', exact: true }).click();
     await page
       .getByRole('button', { name: new RegExp(seeded.student.edit) })
@@ -108,7 +108,7 @@ test('Phiếu Test: danh sách, Kanban, Lịch, bản ghi, hộp tạo (điện 
       page.getByRole('heading', { name: 'Đang test', exact: true }).first(),
     ).toBeVisible();
     await save(browser, page, 'TS16b_mb', 'TS16b');
-    await page.getByRole('button', { name: 'Calendar', exact: true }).click();
+    await page.getByRole('button', { name: 'Lịch', exact: true }).click();
     await page.getByRole('button', { name: 'Tháng', exact: true }).click();
     await page
       .getByRole('button', { name: new RegExp(seeded.student.edit) })

@@ -35,7 +35,7 @@ import type { ListConfig, ListState, ViewMode } from './types';
 const VIEW_ICON: Record<ViewMode, { icon: IconName; label: string }> = {
   list: { icon: 'viewList', label: 'Danh sách' },
   kanban: { icon: 'viewKanban', label: 'Kanban' },
-  calendar: { icon: 'calendar', label: 'Calendar' },
+  calendar: { icon: 'calendar', label: 'Lịch' },
 };
 
 type Action = {
