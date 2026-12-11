@@ -24,8 +24,8 @@ export function AttendanceSegment({
     <div
       role="radiogroup"
       aria-label={`Trạng thái của ${studentName}`}
-      // Điện thoại: lưới bốn nút cao 56px; laptop: một dải liền cao 40px (GHI_CHU_CHO_CODE mục a, d).
-      className="grid w-full grid-cols-4 divide-x divide-border-strong overflow-hidden rounded-control border border-border-strong lg:inline-flex lg:w-auto"
+      // Điện thoại: lưới bốn nút cao 56px, liền nhau; laptop: bốn nút tròn chỉ có biểu tượng (canvas S05, RS-511 L7).
+      className="grid w-full grid-cols-4 divide-x divide-border-strong overflow-hidden rounded-control border border-border-strong lg:inline-flex lg:w-auto lg:gap-2 lg:divide-x-0 lg:overflow-visible lg:border-0"
     >
       {statuses.map((status) => {
         const on = value === status.code;
@@ -41,21 +41,13 @@ export function AttendanceSegment({
             disabled={disabled}
             onClick={() => onChange(on ? null : status.code)}
             className={cn(
-              'focus-ring tap flex h-14 flex-col items-center justify-center gap-0.5 px-1 text-body lg:h-10 lg:flex-row lg:gap-1.5 lg:px-3',
+              'focus-ring tap flex h-14 flex-col items-center justify-center gap-0.5 px-1 text-body lg:size-10 lg:rounded-full lg:border lg:border-border-strong lg:px-0',
               on ? cn('font-bold', look.on) : 'bg-surface text-fg-muted hover:bg-hover',
               disabled && 'cursor-not-allowed opacity-60',
             )}
           >
             {look.icon && <Icon name={look.icon} className="shrink-0" />}
-            {look.letter && (
-              <span
-                aria-hidden="true"
-                className="flex size-4 items-center justify-center rounded-sm border border-current text-caption font-bold"
-              >
-                {look.letter}
-              </span>
-            )}
-            {look.word}
+            <span className={cn(look.icon && 'lg:sr-only')}>{look.word}</span>
           </button>
         );
       })}

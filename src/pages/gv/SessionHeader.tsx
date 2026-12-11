@@ -2,12 +2,14 @@
 // phòng, nhãn bên phải. `heading` là tiêu đề màn cho trình đọc màn hình; chữ to trên thẻ là tên buổi.
 import type { ReactNode } from 'react';
 import { formatDate } from '../../lib/format';
-import { dayChip } from './scheduleLogic';
+import { Icon } from '../../ui/icons';
+import { formatDayHeading } from './todayLogic';
+import { useSessionOverview } from './useSessionContent';
 
 export function SessionHeader({
   heading,
   session,
-  room,
+  sessionId,
   badge,
 }: {
   heading: string;
@@ -19,10 +21,15 @@ export function SessionHeader({
     start_time: string;
     end_time: string;
   };
-  room?: string | null | undefined;
+  /** Tên lớp, cơ sở, phòng lấy từ tổng quan buổi (cùng bộ nhớ đệm giữa các màn). */
+  sessionId: string;
   badge?: ReactNode;
 }) {
-  const name = session.subject_name ?? session.class_code;
+  const overview = useSessionOverview(sessionId).data;
+  const name = overview?.class_name ?? session.subject_name ?? session.class_code;
+  const place = [overview?.branch_name, overview?.room_name && `Phòng ${overview.room_name}`]
+    .filter(Boolean)
+    .join(' · ');
   return (
     <header className="flex flex-wrap items-center gap-x-4 gap-y-1 rounded-card border border-border bg-surface px-4 py-3">
       <h1 className="sr-only">{heading}</h1>
@@ -30,10 +37,23 @@ export function SessionHeader({
         {name}
         {session.session_no ? ` · Buổi ${session.session_no}` : ''}
       </p>
-      <p className="text-body text-fg-muted">
-        {dayChip(session.session_date).weekday}, {formatDate(session.session_date)} ·{' '}
-        {session.start_time.slice(0, 5)}–{session.end_time.slice(0, 5)}
-        {room ? ` · Phòng ${room}` : ''}
+      <p className="flex flex-wrap items-center gap-x-4 gap-y-1 text-body text-fg-muted">
+        <span className="flex items-center gap-1">
+          <Icon name="calendar" size={16} />
+          {/* «Thứ Tư 09/12» → «Thứ Tư, 09/12/2026». */}
+          {formatDayHeading(session.session_date).replace(/ \S+$/, '')},{' '}
+          {formatDate(session.session_date)}
+        </span>
+        <span className="flex items-center gap-1">
+          <Icon name="clock" size={16} />
+          {session.start_time.slice(0, 5)}–{session.end_time.slice(0, 5)}
+        </span>
+        {place && (
+          <span className="flex items-center gap-1">
+            <Icon name="location" size={16} />
+            {place}
+          </span>
+        )}
       </p>
       <p className="text-caption text-fg-muted">{session.class_code}</p>
       {badge && <div className="ml-auto flex flex-wrap items-center gap-2">{badge}</div>}

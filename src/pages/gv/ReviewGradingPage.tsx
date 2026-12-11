@@ -198,7 +198,7 @@ function ReviewForm({ sheet, readOnly }: { sheet: ReviewSheet; readOnly: boolean
   }));
 
   return (
-    <div className="flex w-full flex-col gap-3 p-4">
+    <div className="flex w-full flex-1 flex-col gap-3 p-4 lg:pb-0">
       {/* Đang lưu thì không hỏi (lần lưu sắp xong); còn phần chưa lưu được (đang chờ hẹn, lỗi mạng) thì hỏi lại. */}
       <UnsavedGuard
         when={dirty && !auto.onlySaving}
@@ -206,6 +206,7 @@ function ReviewForm({ sheet, readOnly }: { sheet: ReviewSheet; readOnly: boolean
         description="Có thay đổi chưa lưu được. Rời trang thì các thay đổi này sẽ mất."
       />
       <SessionHeader
+        sessionId={sessionId}
         heading={`${sheet.session.session_no ? `Buổi ${sheet.session.session_no} · ` : ''}${
           readOnly ? 'Nhận xét buổi' : 'Nhận xét'
         }`}

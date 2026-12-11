@@ -14,6 +14,7 @@ describe('Thanh năm bước của buổi (canvas S03, S05)', () => {
 
   it('bước đã xong có chữ «xong» cho người đọc màn hình', () => {
     render(<SessionStepBar current={2} done={[1]} />);
-    expect(screen.getByText('(xong)')).toBeTruthy();
+    // «Buổi dạy» cũng tính là xong khi đã sang bước sau (RS-511 L12).
+    expect(screen.getAllByText('(xong)')).toHaveLength(2);
   });
 });

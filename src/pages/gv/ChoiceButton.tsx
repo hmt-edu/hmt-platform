@@ -32,7 +32,7 @@ export function ChoiceButton({
   disabled?: boolean;
   size?: keyof typeof SIZE;
   /** soft: nền chọn nhạt (cách chấm, Chưa đủ căn cứ); strong: cam đậm (mức 1–5, em đang chấm). */
-  tone?: 'soft' | 'strong';
+  tone?: 'soft' | 'strong' | 'none';
   className?: string;
   children: ReactNode;
 } & Omit<ButtonHTMLAttributes<HTMLButtonElement>, 'type' | 'disabled' | 'aria-pressed'>) {
@@ -50,7 +50,7 @@ export function ChoiceButton({
           ? 'cursor-not-allowed border-border bg-surface-subtle text-fg-disabled'
           : 'border-border-strong bg-surface text-fg hover:bg-hover',
         // aria-pressed thắng cả kiểu khoá: chỉ xem vẫn thấy ô đã chọn (RO-1).
-        tone === 'strong' ? STRONG : CHON_NHOM,
+        tone === 'strong' ? STRONG : tone === 'soft' && CHON_NHOM,
         className,
       )}
     >

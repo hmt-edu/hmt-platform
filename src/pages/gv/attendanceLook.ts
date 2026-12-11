@@ -2,13 +2,13 @@
 import type { IconName } from '../../ui/icons';
 import type { AttendanceStatus } from './attendanceLogic';
 
-export type AttendanceLook = { word: string; icon: IconName | null; letter?: string; on: string };
+export type AttendanceLook = { word: string; icon: IconName | null; on: string };
 
 const LOOKS: Record<string, AttendanceLook> = {
-  CO_MAT: { word: 'Có', icon: 'checkMark', on: 'bg-success-subtle text-on-success-subtle' },
+  CO_MAT: { word: 'Có', icon: 'checkMark', on: 'bg-success-solid text-neutral-0' },
   DI_MUON: { word: 'Muộn', icon: 'clock', on: 'bg-warning-solid text-fg' },
-  VANG_CO_PHEP: { word: 'Phép', icon: null, letter: 'P', on: 'bg-info-subtle text-on-info-subtle' },
-  VANG_KHONG_PHEP: { word: 'Vắng', icon: 'close', on: 'bg-danger-subtle text-on-danger-subtle' },
+  VANG_CO_PHEP: { word: 'Phép', icon: 'file', on: 'bg-info-solid text-neutral-0' },
+  VANG_KHONG_PHEP: { word: 'Vắng', icon: 'close', on: 'bg-danger-solid text-neutral-0' },
 };
 
 /** Mã lạ (danh mục thêm sau): hiện tên đầy đủ, không đoán biểu tượng. */

@@ -19,6 +19,7 @@ import { cn } from '../../ui/cn';
 import { Icon } from '../../ui/icons';
 import { AttendanceSegment } from './AttendanceSegment';
 import { attendanceLook } from './attendanceLook';
+import { SessionHeader } from './SessionHeader';
 import { SessionStepBar } from './SessionStepBar';
 import { EditTicketDialog, OpsReportDialog } from './SessionTicketDialogs';
 import { needsOpsReport } from './sessionTicket';
@@ -111,6 +112,9 @@ export function TeacherAttendancePage() {
     </>
   );
   const data = query.data;
+  const header = overview && (
+    <SessionHeader sessionId={id} heading="Điểm danh" session={overview} />
+  );
   const subtitle = `${sheetTitle(data.session)} · ${sheetWhen(data.session)}`;
   if (!data.listed) {
     return (
@@ -168,7 +172,7 @@ export function TeacherAttendancePage() {
   }
 
   return (
-    <Shell title="Điểm danh" subtitle={subtitle}>
+    <Shell title="Điểm danh" subtitle={subtitle} header={header}>
       <SessionStepBar sessionId={id} current={1} done={allMarked && !dirty ? [1] : []} />
       <UnsavedGuard
         when={dirty && !auto.onlySaving}
@@ -199,7 +203,7 @@ export function TeacherAttendancePage() {
         </p>
         {!done && firstStatus && marked < total && (
           <Button variant="secondary" onClick={() => attendance.fillEmpty(firstStatus.code)}>
-            Còn lại: {firstStatus.name}
+            Cả lớp {firstStatus.name.toLocaleLowerCase('vi')}
           </Button>
         )}
         <AutoSaveStatusView status={auto.status} onRetry={() => void auto.flush()} />
@@ -227,7 +231,7 @@ export function TeacherAttendancePage() {
           <span>Lệch</span>
         </div>
         <ul
-          className="flex flex-col gap-2 lg:max-h-[calc(100dvh-27rem)] lg:min-h-64 lg:gap-0 lg:overflow-y-auto"
+          className="relative flex flex-col gap-2 lg:max-h-[calc(100dvh-29rem)] lg:min-h-64 lg:gap-0 lg:overflow-y-auto"
           aria-label="Danh sách em"
         >
           {data.students.map((s, index) => {
@@ -269,7 +273,7 @@ export function TeacherAttendancePage() {
                 />
                 <p className="flex items-center gap-2">
                   <span className="text-caption text-fg-muted lg:hidden">Vận hành</span>
-                  {data.statuses.find((x) => x.code === s.ops_status_code)?.name ?? '—'}
+                  <OpsStatus status={data.statuses.find((x) => x.code === s.ops_status_code)} />
                 </p>
                 <span className={cn(!mismatch && 'hidden lg:block lg:text-fg-muted')}>
                   {mismatch ? <Tag tone="danger">Lệch</Tag> : '—'}
@@ -300,22 +304,46 @@ export function TeacherAttendancePage() {
 function Shell({
   title,
   subtitle,
+  header,
   children,
 }: {
   title: string;
   subtitle?: string | undefined;
+  /** Thẻ đầu trang chung của buổi; chưa tải xong thì dùng dòng chữ. */
+  header?: React.ReactNode;
   children: React.ReactNode;
 }) {
   return (
-    <div className="flex w-full flex-col gap-3">
-      <div className="rounded-card border border-border bg-surface px-4 py-3">
-        <h1 className="sr-only">{title}</h1>
-        <p className="text-h3">{subtitle ?? title}</p>
-      </div>
+    <div className="flex w-full flex-1 flex-col gap-3">
+      {header || (
+        <div className="rounded-card border border-border bg-surface px-4 py-3">
+          <h1 className="sr-only">{title}</h1>
+          <p className="text-h3">{subtitle ?? title}</p>
+        </div>
+      )}
       {children}
     </div>
   );
 }
+
+/** Cột «Vận hành» (chỉ xem): biểu tượng và chữ màu theo trạng thái. */
+function OpsStatus({ status }: { status: AttendanceStatus | undefined }) {
+  if (!status) return <>—</>;
+  const { icon } = attendanceLook(status);
+  return (
+    <span className={cn('flex items-center gap-1', OPS_TONE[status.code])}>
+      {icon && <Icon name={icon} size={16} />}
+      {status.name}
+    </span>
+  );
+}
+
+const OPS_TONE: Record<string, string> = {
+  CO_MAT: 'text-on-success-subtle',
+  DI_MUON: 'text-on-warning-subtle',
+  VANG_CO_PHEP: 'text-on-info-subtle',
+  VANG_KHONG_PHEP: 'text-on-danger-subtle',
+};
 
 const TILE_TONES = [
   'bg-success-subtle text-on-success-subtle',
@@ -345,7 +373,7 @@ function StatusTiles({
             )}
           >
             <span className="flex size-10 shrink-0 items-center justify-center rounded-box bg-surface">
-              {look.icon ? <Icon name={look.icon} /> : <b>{look.letter}</b>}
+              {look.icon && <Icon name={look.icon} />}
             </span>
             <span className="min-w-0">
               <span className="block">{status.name}</span>

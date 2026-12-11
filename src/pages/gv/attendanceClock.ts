@@ -34,7 +34,7 @@ export const HERO_TEXT: Record<
     hint: 'Bấm nút cam để vào lớp ngay',
   },
   QUA_HAN: {
-    badge: 'Quá hạn điểm danh',
+    badge: 'Đã quá hạn',
     title: 'Đã quá giờ điểm danh',
     under: 'Đã hết thời gian điểm danh',
     hint: 'Buổi chưa điểm danh khi hết hạn',

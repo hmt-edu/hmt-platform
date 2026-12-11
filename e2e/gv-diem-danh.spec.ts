@@ -24,7 +24,7 @@ async function enterTeacher(page: Page, sessionId: string) {
   await page.goto(open(sessionId));
 }
 
-test('GV-05: Còn lại: Có mặt thì tự lưu ngay; tải lại vẫn còn (Chat 09/12 00:45)', async ({
+test('GV-05: Cả lớp có mặt thì tự lưu ngay; tải lại vẫn còn (Chat 09/12 00:45)', async ({
   page,
 }, testInfo) => {
   await enterTeacher(page, seed.chot);
@@ -34,12 +34,20 @@ test('GV-05: Còn lại: Có mặt thì tự lưu ngay; tải lại vẫn còn (
     await expect(page.getByRole('main')).toHaveCSS('padding-bottom', '144px');
   await expect(page.getByText('Đã điểm danh 0/3')).toBeVisible();
   await expectAccessible(page);
-  await page.getByRole('button', { name: /^Còn lại: / }).click();
+  await page.getByRole('button', { name: /^Cả lớp có mặt$/ }).click();
   await expect(page.getByText('Đã điểm danh 3/3')).toBeVisible();
   await expect(page.getByRole('button', { name: 'Lưu điểm danh' })).toHaveCount(0);
   await expect(page.getByText(/^Đã lưu \d{2}:\d{2}$/)).toBeVisible();
   await page.reload();
   await expect(page.getByText('Đã điểm danh 3/3')).toBeVisible();
+  // RS-511 L11: thanh nút bám đáy khung dù danh sách ngắn, ở cả màn rộng.
+  if (isPhone(page)) return;
+  const next = page.getByRole('link', { name: 'Tiếp theo: Ghi nội dung buổi' });
+  for (const width of [1440, 1800, 2150]) {
+    await page.setViewportSize({ width, height: 900 });
+    const box = (await next.boundingBox())!;
+    expect(900 - (box.y + box.height), `${width}: đáy`).toBeLessThanOrEqual(16);
+  }
 });
 
 test('GV-05: đổi em đã chấm nhận xét sang Vắng thì hỏi trước; chọn giữ thì không đổi', async ({

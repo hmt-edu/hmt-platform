@@ -48,10 +48,10 @@ describe('đồng hồ điểm danh', () => {
     expect(onExpire).toHaveBeenCalledTimes(1);
   });
 
-  it('quá hạn: không đếm, ghi «Quá hạn điểm danh», vẫn vào điểm danh được', () => {
+  it('quá hạn: không đếm, ghi «Đã quá hạn», vẫn vào điểm danh được', () => {
     show('QUA_HAN', null);
     expect(screen.queryByRole('timer')).toBeNull();
-    expect(screen.getByText('Quá hạn điểm danh')).toBeTruthy();
+    expect(screen.getByText('Đã quá hạn')).toBeTruthy();
     expect(screen.getByRole('link', { name: 'Điểm danh' })).toBeTruthy();
   });
 });
