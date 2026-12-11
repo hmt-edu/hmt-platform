@@ -8,6 +8,8 @@ import { donBuoiCuCuaBai, emailNguoiDayBai, nguoiDayBai } from './nguoi-day-bai'
 
 const DB_URL = process.env.DB_URL ?? '';
 test.skip(!PASSWORD || !DB_URL, 'Cần SEED_PASSWORD và DB_URL (dựng buổi học giả).');
+// KHO 5.12: màn tạm gỡ khỏi cổng Giáo viên (đường cũ về Trang chủ), mã giữ để làm lại; bỏ dòng này khi dựng lại.
+test.skip(true, 'Màn tạm gỡ (KHO 5.12)');
 test.describe.configure({ mode: 'serial' });
 
 const MARK = 'E2EGV12';

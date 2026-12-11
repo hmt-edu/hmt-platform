@@ -14,17 +14,6 @@ export const TEACHER_SCREENS: (() => Promise<unknown>)[] = [
   () => import('../pages/gv/HomeworkGradingPage'),
   () => import('../pages/gv/ExamGradingPage'),
   () => import('../pages/gv/TestGradingPage'),
-  () => import('../pages/gv/TeacherClassesPage'),
-  () => import('../pages/gv/TeacherClassPage'),
-  () => import('../pages/gv/TeacherStudentPage'),
-  () => import('../pages/gv/TeacherTicketsPage'),
-  () => import('../pages/gv/TeacherTicketDetailPage'),
-  () => import('../pages/gv/TeacherTicketCreatePage'),
-  () => import('../pages/gv/TeacherReportPage'),
-  () => import('../pages/gv/LmsAssignmentsPage'),
-  () => import('../pages/gv/LmsAssignmentFormPage'),
-  () => import('../pages/gv/LmsGradingListPage'),
-  () => import('../pages/gv/LmsGradingPage'),
 ];
 
 // Chờ màn đầu gọi dữ liệu xong rồi mới nạp; nạp từng nhóm nhỏ để cú bấm của người dùng không phải xếp hàng sau.

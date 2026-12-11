@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
-  DEBT_PATH,
+  TESTS_PATH,
   TEACHER_MENU,
   scheduleOfClass,
   teacherCrumbs,
@@ -11,14 +11,8 @@ const labels = (path: string, search = '', tail: string | null = null) =>
   teacherCrumbs(path, search, tail).map((c) => c.label);
 
 describe('Menu cổng Giáo viên (BA mục 4)', () => {
-  it('đúng 5 mục theo thứ tự, không còn «Cần làm» và «Tài khoản»', () => {
-    expect(TEACHER_MENU.map((m) => m.label)).toEqual([
-      'Trang chủ',
-      'Lịch dạy',
-      'Lớp học',
-      'Hỗ trợ',
-      'Báo cáo',
-    ]);
+  it('chỉ còn hai mục theo canvas (KHO 5.12): Trang chủ, Lịch dạy', () => {
+    expect(TEACHER_MENU.map((m) => m.label)).toEqual(['Trang chủ', 'Lịch dạy']);
   });
 
   it('buổi dạy và các bước nằm dưới «Lịch dạy», mẩu cha bấm được', () => {
@@ -61,10 +55,10 @@ describe('Menu cổng Giáo viên (BA mục 4)', () => {
     expect(labels('/gv/lich', '?lop=c1')).toEqual(['Lớp học', 'Chi tiết lớp', 'Lịch dạy']);
   });
 
-  it('bộ lọc «Việc còn nợ» có mẩu riêng; phiếu Test quay về bộ lọc đó', () => {
-    expect(labels('/gv/lich', '?loc=viec-con-no')).toEqual(['Lịch dạy', 'Việc còn nợ']);
+  it('danh sách phiếu chờ chấm có mẩu riêng; phiếu Test quay về danh sách đó', () => {
+    expect(labels('/gv/lich', '?loc=phieu-test')).toEqual(['Lịch dạy', 'Phiếu chờ chấm']);
     expect(labels('/gv/lich')).toEqual(['Lịch dạy']);
-    expect(teacherCrumbs('/gv/phieu-test/t1', '', null)[1]?.to).toBe(DEBT_PATH);
+    expect(teacherCrumbs('/gv/phieu-test/t1', '', null)[1]?.to).toBe(TESTS_PATH);
   });
 
   it('lớp học: chi tiết, học sinh, bài giao, chấm bài', () => {

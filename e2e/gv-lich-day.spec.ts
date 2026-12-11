@@ -235,8 +235,15 @@ test('GV-01: khung mới: đường dẫn bấm được, đường dẫn cũ ch
   await expect(page).toHaveURL(/\/gv$/);
   for (const [old, next] of [
     ['/gv/lich-day', /\/gv\/lich$/],
-    ['/gv/gio-day', /\/gv\/bao-cao$/],
-    ['/gv/ticket', /\/gv\/ho-tro$/],
+    // Màn tạm gỡ (KHO 5.12): đường cũ về Trang chủ; «Việc còn nợ» là Danh sách đã lọc.
+    ['/gv/gio-day', /\/gv$/],
+    ['/gv/ticket', /\/gv$/],
+    ['/gv/lop', /\/gv$/],
+    ['/gv/lop/00000000-0000-0000-0000-000000000000/bai-giao', /\/gv$/],
+    ['/gv/ho-tro/tao', /\/gv$/],
+    ['/gv/bao-cao', /\/gv$/],
+    ['/gv/viec-can-lam', /\/gv\/lich\?kieu=ds&goc=no$/],
+    ['/gv/lich?loc=viec-con-no', /\/gv\/lich\?kieu=ds&goc=no$/],
   ] as const) {
     await page.goto(old);
     await expect(page).toHaveURL(next);
@@ -249,9 +256,9 @@ test('GV-01: khung mới: đường dẫn bấm được, đường dẫn cũ ch
     await page.getByRole('button', { name: 'Thu gọn menu' }).click();
     await page
       .getByRole('navigation', { name: 'Menu Cổng Giáo viên' })
-      .getByRole('link', { name: 'Lớp học' })
+      .getByRole('link', { name: /Lịch dạy/ })
       .click();
-    await expect(page).toHaveURL(/\/gv\/lop$/);
+    await expect(page).toHaveURL(/\/gv\/lich$/);
     await page.getByRole('button', { name: 'Mở rộng menu' }).click();
   }
   await expectAccessible(page);

@@ -3,7 +3,7 @@ import { attendanceSheetQuery } from './sessionSheets';
 import type { AttendanceSheet } from './attendanceLogic';
 import { formatTime } from '../../lib/format';
 import { useEffect } from 'react';
-import { Link, useParams, useNavigate } from 'react-router';
+import { useParams, useNavigate } from 'react-router';
 import { StickyActionBar } from '../../ui/StickyActionBar';
 import { Button } from '../../ui/Button';
 import { useToast } from '../../ui/toastContext';
@@ -15,8 +15,8 @@ import { INPUT_CLASS, TextAreaField } from '../../ui/Field';
 import { Alert, Spinner, StateView } from '../../ui/Feedback';
 import { errorOf, FORBIDDEN_CODE, HmtError, useDb } from '../../lib/db';
 import { EXAM_FORM, type SessionOverview } from './sessionContent';
-import { useBtvnLmsState, useSessionAssignmentId, useSessionOverview } from './useSessionContent';
-import { btvnLmsLink, btvnLmsNote } from './btvnLms';
+import { useBtvnLmsState, useSessionOverview } from './useSessionContent';
+import { btvnLmsNote } from './btvnLms';
 import { useContentDraft } from './useContentDraft';
 import { ContentConflictDialog } from './ContentConflictDialog';
 import { SessionStepBar } from './SessionStepBar';
@@ -119,20 +119,6 @@ function ContentForm({ overview, reload }: { overview: SessionOverview; reload: 
   const isExam = overview.review_form === EXAM_FORM;
   const lmsState = useBtvnLmsState(overview.session_id).data?.state;
   const lmsNote = btvnLmsNote(lmsState, homework.trim() !== '');
-  const hasLmsAssignment =
-    lmsState === 'DA_TAO' || lmsState === 'DA_CO_EM_NOP' || lmsState === 'GIAO_TAY';
-  const assignmentId = useSessionAssignmentId(
-    overview.class_id,
-    overview.session_id,
-    hasLmsAssignment,
-  ).data;
-  const lmsLink = btvnLmsLink(
-    lmsState,
-    overview.class_id,
-    overview.session_id,
-    assignmentId ?? null,
-  );
-
   return (
     <div className="flex w-full flex-col gap-3 p-4" onBlurCapture={() => void auto.flush()}>
       <UnsavedGuard
@@ -270,11 +256,6 @@ function ContentForm({ overview, reload }: { overview: SessionOverview; reload: 
           onChange={(event) => content.setHomework(event.target.value)}
         />
         {lmsNote && <Alert tone={lmsNote.tone}>{lmsNote.text}</Alert>}
-        {lmsLink && (
-          <Link className="text-link underline" to={lmsLink.to}>
-            {lmsLink.label}
-          </Link>
-        )}
       </section>
 
       {/* R-GV-21: nhận xét chung cả lớp, không bắt buộc (chuyển từ màn Buổi dạy cũ). */}

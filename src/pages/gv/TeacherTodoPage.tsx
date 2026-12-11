@@ -24,11 +24,13 @@ import { isForbidden } from './forbidden';
 
 const MAX_ROWS = 100; // allow-number: trần phân trang của máy chủ (app.teacher_my_sessions)
 
-export function TeacherTodoPage() {
+/** `testsOnly` (KHO 5.12): chỉ còn mục phiếu chờ chấm; hai mục kia đã có ở Lịch dạy lọc «Việc còn nợ». */
+export function TeacherTodoPage({ testsOnly = false }: { testsOnly?: boolean }) {
   const supabase = useDb();
   const todayKey = vnDayBounds().dateKey;
   const open = useQuery({
     queryKey: ['gv-todo-open'],
+    enabled: !testsOnly,
     queryFn: () =>
       rpc<MySessionsResult>(supabase, 'teacher_my_sessions', {
         p_mode: 'CAN_LAM',
@@ -39,6 +41,7 @@ export function TeacherTodoPage() {
   // Một lần gọi cho mọi lớp (app.teacher_my_late_homework); lớp không có bài thì máy chủ không trả về.
   const late = useQuery({
     queryKey: ['gv-todo-late'],
+    enabled: !testsOnly,
     queryFn: () =>
       rpc<LateClass[]>(supabase, 'teacher_my_late_homework', { p_days: LOOKBACK_DAYS }),
     refetchOnWindowFocus: true,
@@ -54,6 +57,7 @@ export function TeacherTodoPage() {
   const allEmpty =
     open.data?.rows.length === 0 && tests.data?.rows.length === 0 && late.data?.length === 0;
   const now = new Date();
+  const title = testsOnly ? 'Phiếu kiểm tra đầu vào chờ chấm' : 'Việc còn nợ';
   if (allEmpty) {
     return (
       <div className="flex w-full max-w-xl flex-col gap-4">
@@ -76,87 +80,96 @@ export function TeacherTodoPage() {
     <div className="flex w-full max-w-xl flex-col gap-4">
       <div>
         <div className="flex flex-wrap items-center justify-between gap-2">
-          <h1 className="text-h2">Việc còn nợ</h1>
+          <h1 className="text-h2">{title}</h1>
           <ButtonLink to="/gv/lich">Xem lịch dạy</ButtonLink>
         </div>
         <p className="text-body text-fg-muted">{formatDayHeading(todayKey)}</p>
-        <p className="text-caption text-fg-muted">Sắp theo hạn gần nhất. Chỉ hiện việc của bạn.</p>
+        {!testsOnly && (
+          <p className="text-caption text-fg-muted">
+            Sắp theo hạn gần nhất. Chỉ hiện việc của bạn.
+          </p>
+        )}
       </div>
 
-      <section aria-labelledby="gv12-open" className="flex flex-col gap-2">
-        <h2 id="gv12-open" className="text-caption font-semibold text-fg-label">
-          BUỔI CHƯA HOÀN TẤT{open.data ? ` · ${open.data.total}` : ''}
-        </h2>
-        {open.isPending ? (
-          <Spinner />
-        ) : open.isError && isForbidden(open.error) ? (
-          <GvForbidden />
-        ) : open.isError ? (
-          <Alert tone="danger">
-            {errorOf(open.error).message}{' '}
-            <Button size="sm" onClick={() => void open.refetch()}>
-              Thử lại
-            </Button>
-          </Alert>
-        ) : open.data.rows.length === 0 ? (
-          <p
-            className="rounded-control border border-border p-3 text-body"
-            data-testid="gv12-empty"
-          >
-            <span className="font-semibold">Không có buổi nào chưa hoàn tất.</span> Thầy cô đã làm
-            đủ việc của các buổi đã dạy.
-          </p>
-        ) : (
-          <ul className="flex flex-col gap-2" aria-label="Buổi chưa hoàn tất">
-            {sortByDeadline(open.data.rows).map((s) => {
-              const late = isOverdue(s.deadline_at, now);
-              return (
-                <li
-                  key={s.session_id}
-                  className={cn(
-                    'flex items-center gap-3 rounded-control border p-3',
-                    late
-                      ? 'border-border bg-danger-subtle text-on-danger-subtle'
-                      : 'border-border bg-warning-subtle text-on-warning-subtle',
-                  )}
-                >
-                  <div className="min-w-0 flex-1">
-                    <p className="font-semibold">{sessionLine(s)}</p>
-                    <p className="text-caption">
-                      {formatDayHeading(s.session_date)} · {hhmm(s.start_time)}–{hhmm(s.end_time)}
-                    </p>
-                    <p className="text-caption font-medium" data-testid="gv12-deadline">
-                      {deadlineLeftText(s.deadline_at, now)}
-                    </p>
-                    {s.pending_reason && <p className="text-caption">{s.pending_reason}</p>}
-                  </div>
-                  <ButtonLink to={`/gv/buoi/${s.session_id}`} size="sm">
-                    Mở
-                  </ButtonLink>
-                </li>
-              );
-            })}
-          </ul>
-        )}
-      </section>
+      {!testsOnly && (
+        <>
+          <section aria-labelledby="gv12-open" className="flex flex-col gap-2">
+            <h2 id="gv12-open" className="text-caption font-semibold text-fg-label">
+              BUỔI CHƯA HOÀN TẤT{open.data ? ` · ${open.data.total}` : ''}
+            </h2>
+            {open.isPending ? (
+              <Spinner />
+            ) : open.isError && isForbidden(open.error) ? (
+              <GvForbidden />
+            ) : open.isError ? (
+              <Alert tone="danger">
+                {errorOf(open.error).message}{' '}
+                <Button size="sm" onClick={() => void open.refetch()}>
+                  Thử lại
+                </Button>
+              </Alert>
+            ) : open.data.rows.length === 0 ? (
+              <p
+                className="rounded-control border border-border p-3 text-body"
+                data-testid="gv12-empty"
+              >
+                <span className="font-semibold">Không có buổi nào chưa hoàn tất.</span> Thầy cô đã
+                làm đủ việc của các buổi đã dạy.
+              </p>
+            ) : (
+              <ul className="flex flex-col gap-2" aria-label="Buổi chưa hoàn tất">
+                {sortByDeadline(open.data.rows).map((s) => {
+                  const late = isOverdue(s.deadline_at, now);
+                  return (
+                    <li
+                      key={s.session_id}
+                      className={cn(
+                        'flex items-center gap-3 rounded-control border p-3',
+                        late
+                          ? 'border-border bg-danger-subtle text-on-danger-subtle'
+                          : 'border-border bg-warning-subtle text-on-warning-subtle',
+                      )}
+                    >
+                      <div className="min-w-0 flex-1">
+                        <p className="font-semibold">{sessionLine(s)}</p>
+                        <p className="text-caption">
+                          {formatDayHeading(s.session_date)} · {hhmm(s.start_time)}–
+                          {hhmm(s.end_time)}
+                        </p>
+                        <p className="text-caption font-medium" data-testid="gv12-deadline">
+                          {deadlineLeftText(s.deadline_at, now)}
+                        </p>
+                        {s.pending_reason && <p className="text-caption">{s.pending_reason}</p>}
+                      </div>
+                      <ButtonLink to={`/gv/buoi/${s.session_id}`} size="sm">
+                        Mở
+                      </ButtonLink>
+                    </li>
+                  );
+                })}
+              </ul>
+            )}
+          </section>
 
-      <section aria-labelledby="gv12-late" className="flex flex-col gap-2">
-        <h2 id="gv12-late" className="text-caption font-semibold text-fg-label">
-          BÀI NỘP SAU CHỜ CẬP NHẬT
-        </h2>
-        {late.isPending ? (
-          <Spinner />
-        ) : late.isError ? (
-          <Alert tone="danger">
-            {errorOf(late.error).message}{' '}
-            <Button size="sm" onClick={() => void late.refetch()}>
-              Thử lại
-            </Button>
-          </Alert>
-        ) : (
-          <LateList groups={lateGroups} />
-        )}
-      </section>
+          <section aria-labelledby="gv12-late" className="flex flex-col gap-2">
+            <h2 id="gv12-late" className="text-caption font-semibold text-fg-label">
+              BÀI NỘP SAU CHỜ CẬP NHẬT
+            </h2>
+            {late.isPending ? (
+              <Spinner />
+            ) : late.isError ? (
+              <Alert tone="danger">
+                {errorOf(late.error).message}{' '}
+                <Button size="sm" onClick={() => void late.refetch()}>
+                  Thử lại
+                </Button>
+              </Alert>
+            ) : (
+              <LateList groups={lateGroups} />
+            )}
+          </section>
+        </>
+      )}
 
       <section aria-labelledby="gv12-tests" className="flex flex-col gap-2">
         <h2 id="gv12-tests" className="text-caption font-semibold text-fg-label">

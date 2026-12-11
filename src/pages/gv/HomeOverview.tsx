@@ -1,7 +1,6 @@
 // Trang chủ S01, khối «Tổng quan lớp học và kết quả học tập». Số lấy từ hàm báo cáo (theo THÁNG, nên nhãn ghi «Tháng này»);
 // tải lỗi hoặc chưa có số thì ghi «—», không tính ở trình duyệt.
 import { useQuery } from '@tanstack/react-query';
-import { Link } from 'react-router';
 import { rpc, useDb } from '../../lib/db';
 import { HOME_CARD, HomeCardHead } from './HomeCard';
 import type { Page, ReportStudent } from './reportLogic';
@@ -52,12 +51,7 @@ export function HomeOverview({
   ];
   return (
     <section aria-labelledby="gv-overview" className={HOME_CARD}>
-      <HomeCardHead
-        id="gv-overview"
-        icon="results"
-        title="Tổng quan lớp học và kết quả học tập"
-        link={{ to: '/gv/bao-cao', text: 'Xem chi tiết' }}
-      />
+      <HomeCardHead id="gv-overview" icon="results" title="Tổng quan lớp học và kết quả học tập" />
       <dl className="grid grid-cols-2 gap-3 lg:grid-cols-5 lg:divide-x lg:divide-border">
         {cells.map((c) => (
           <div key={c.label} className="flex min-w-0 flex-col gap-1 lg:px-3 lg:first:pl-1">
@@ -70,14 +64,6 @@ export function HomeOverview({
           <dt className="text-body text-fg-muted">Học sinh cần quan tâm</dt>
           <dd className="font-display text-h1 text-danger tabular">
             {attention.data ? attention.data.total : '—'}
-          </dd>
-          <dd>
-            <Link
-              to="/gv/bao-cao?tab=hoc-sinh"
-              className="focus-ring tap text-caption font-semibold text-link hover:underline"
-            >
-              Xem danh sách
-            </Link>
           </dd>
         </div>
       </dl>

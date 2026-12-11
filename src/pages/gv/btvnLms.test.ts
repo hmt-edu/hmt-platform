@@ -15,8 +15,8 @@ describe('chú thích BTVN thành bài Cổng học tập (A-1205-05)', () => {
     expect(note?.tone).toBe('warning');
     expect(note?.text).toContain('không đổi');
   });
-  it('buổi cuối: nhắc vào Giao bài chọn hạn khi có BTVN', () => {
-    expect(btvnLmsNote('KHONG_CO_BUOI_SAU', true)?.text).toContain('chọn hạn');
+  it('buổi cuối: báo chưa tự tạo bài khi có BTVN', () => {
+    expect(btvnLmsNote('KHONG_CO_BUOI_SAU', true)?.text).toContain('chưa tự tạo bài');
     expect(btvnLmsNote('KHONG_CO_BUOI_SAU', false)).toBeNull();
   });
   it('đã có bài giao riêng: báo không tạo thêm', () => {

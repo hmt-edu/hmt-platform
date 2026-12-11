@@ -1,18 +1,21 @@
-// Menu và đường dẫn của cổng Giáo viên (BA Cổng Giáo viên mục 4): 5 mục dùng cho cả thanh bên laptop và thanh dưới
-// điện thoại. Màn Buổi dạy và phiếu Test là màn chi tiết, nằm dưới «Lịch dạy», không có mục riêng.
+// Menu và đường dẫn của cổng Giáo viên. Từ 11/12 (anh giao, KHO 5.12) chỉ còn hai mục theo canvas «Cổng Giáo viên»; Lớp học,
+// Hỗ trợ, Báo cáo, bài LMS tạm gỡ để làm lại sau (mã giữ nguyên, routes.tsx chuyển đường cũ về Trang chủ).
 import { mergeTrail, type Crumb } from '../layout/crumbTrail';
 import type { IconName } from '../ui/icons';
 
 export const TEACHER_MENU: { to: string; label: string; icon: IconName; end?: boolean }[] = [
   { to: '/gv', label: 'Trang chủ', icon: 'home', end: true },
   { to: '/gv/lich', label: 'Lịch dạy', icon: 'calendar' },
-  { to: '/gv/lop', label: 'Lớp học', icon: 'classes' },
-  { to: '/gv/ho-tro', label: 'Hỗ trợ', icon: 'inbox' },
-  { to: '/gv/bao-cao', label: 'Báo cáo', icon: 'results' },
 ];
 
+/** «Việc còn nợ» theo canvas S02b: kiểu Danh sách lọc sẵn. */
+export const DEBT_PATH = '/gv/lich?kieu=ds&goc=no';
+/** Đường cũ «?loc=viec-con-no» (dấu trang): chuyển sang DEBT_PATH. */
 export const DEBT_FILTER = 'viec-con-no';
-export const DEBT_PATH = `/gv/lich?loc=${DEBT_FILTER}`;
+/** Phiếu kiểm tra đầu vào chờ chấm: đường duy nhất tới màn chấm khi có từ hai phiếu (R-CRM-11). */
+export const TESTS_FILTER = 'phieu-test';
+export const TESTS_PATH = `/gv/lich?loc=${TESTS_FILTER}`;
+const TESTS_LABEL = 'Phiếu chờ chấm';
 
 /** Lịch dạy lọc theo một lớp (?lop=<id>): mở từ chi tiết lớp, kiểu Danh sách, chip «Lớp: …» bỏ được (Chat 00:02 02/12, G2). */
 export const CLASS_FILTER = 'lop';
@@ -71,7 +74,7 @@ export function teacherCrumbs(
       return [{ label: HOME.label }];
     case 'lich': {
       const query = new URLSearchParams(search);
-      if (query.get('loc') === DEBT_FILTER) return [SCHEDULE, { label: 'Việc còn nợ' }];
+      if (query.get('loc') === TESTS_FILTER) return [SCHEDULE, { label: TESTS_LABEL }];
       // Đi từ lớp sang: «Lớp học › <tên lớp> › Lịch dạy»; trang Lịch dạy đặt tên lớp vào `tail`.
       const classId = query.get(CLASS_FILTER);
       return classId
@@ -90,7 +93,7 @@ export function teacherCrumbs(
         : [SCHEDULE, { label: tail ?? 'Buổi dạy' }];
     }
     case 'phieu-test':
-      return [SCHEDULE, { label: 'Việc còn nợ', to: DEBT_PATH }, { label: tail ?? 'Phiếu Test' }];
+      return [SCHEDULE, { label: TESTS_LABEL, to: TESTS_PATH }, { label: tail ?? 'Phiếu Test' }];
     case 'lop':
       return classCrumbs(rest, tail, className);
     case 'ho-tro':

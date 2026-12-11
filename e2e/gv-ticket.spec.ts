@@ -14,6 +14,8 @@ import {
 import { donBuoiCuCuaBai, emailNguoiDayBai, nguoiDayBai } from './nguoi-day-bai';
 
 test.skip(!PASSWORD || !DB_URL, 'Cần SEED_PASSWORD và DB_URL (dựng lớp giả).');
+// KHO 5.12: màn tạm gỡ khỏi cổng Giáo viên (đường cũ về Trang chủ), mã giữ để làm lại; bỏ dòng này khi dựng lại.
+test.skip(true, 'Màn tạm gỡ (KHO 5.12)');
 test.describe.configure({ mode: 'serial' });
 
 const TAG = `TK${Date.now().toString(36).slice(-5).toUpperCase()}`;

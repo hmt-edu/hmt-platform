@@ -34,13 +34,13 @@ export function btvnLmsNote(
     case 'GIAO_TAY':
       return {
         tone: 'info',
-        text: 'Buổi này đã có bài giao riêng ở mục Giao bài, nên BTVN ở đây không tạo thêm bài.',
+        text: 'Buổi này đã có bài giao riêng, nên BTVN ở đây không tạo thêm bài.',
       };
     case 'KHONG_CO_BUOI_SAU':
       return hasHomework
         ? {
             tone: 'info',
-            text: 'Chưa có buổi sau nên chưa tự tạo bài trên Cổng học tập được. Vào mục Giao bài, chọn hạn nộp.',
+            text: 'Chưa có buổi sau nên chưa tự tạo bài trên Cổng học tập được.',
           }
         : null;
     default:
