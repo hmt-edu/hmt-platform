@@ -30,6 +30,7 @@ import {
   statusFill,
   debtText,
   dayChip,
+  dayTitle,
   defaultDay,
   groupByDay,
   mondayOf,
@@ -354,7 +355,7 @@ export function TeacherSchedulePage() {
           <Button onClick={() => step(0)}>Hôm nay</Button>
           <p className="min-w-0 flex-1 text-center text-h3 tabular" aria-live="polite">
             {calendar === 'ngay'
-              ? `${formatDayHeading(picked && days.includes(picked) ? picked : defaultDay(days, todayKey))}/${range.from.slice(0, 4)}`
+              ? dayTitle(picked && days.includes(picked) ? picked : defaultDay(days, todayKey))
               : rangeLabel(range.from, range.to)}
           </p>
           <div
