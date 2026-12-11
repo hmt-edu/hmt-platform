@@ -136,6 +136,7 @@ function ExamForm({ sheet }: { sheet: ExamSheet }) {
         description="Có điểm nhập sai hoặc chưa lưu được. Rời trang thì các thay đổi này sẽ mất."
       />
       <SessionHeader
+        sessionId={sessionId}
         heading={`${sheet.session.session_no ? `Buổi ${sheet.session.session_no} · ` : ''}Chấm kiểm tra`}
         session={sheet.session}
         badge={

@@ -113,7 +113,7 @@ export function TeacherAttendancePage() {
   );
   const data = query.data;
   const header = overview && (
-    <SessionHeader heading="Điểm danh" session={overview} room={overview.room_name} />
+    <SessionHeader sessionId={id} heading="Điểm danh" session={overview} />
   );
   const subtitle = `${sheetTitle(data.session)} · ${sheetWhen(data.session)}`;
   if (!data.listed) {
