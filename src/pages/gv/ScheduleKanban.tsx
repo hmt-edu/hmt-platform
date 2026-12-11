@@ -5,17 +5,25 @@ import { sessionTarget } from './homeDashboardLogic';
 import { useState } from 'react';
 import { Link } from 'react-router';
 import { Button } from '../../ui/Button';
+import { Icon, type IconName } from '../../ui/icons';
 import { cn } from '../../ui/cn';
 import { Alert } from '../../ui/Feedback';
-import { ProgressChips, type RowFilter } from './ScheduleList';
+import type { RowFilter } from './ScheduleList';
 import { withClassNames } from './classesLogic';
-import { CANCELLED_COLUMN, columnWidths, isCancelled, kanbanColumns } from './scheduleListLogic';
-import { cardTitle, dayChip, statusText, timeAndRoom } from './scheduleLogic';
+import { CANCELLED_COLUMN, columnWidths, kanbanColumns } from './scheduleListLogic';
+import { isPastDeadline } from './homeTodoLogic';
+import { dayChip, statusFill, statusText, typeLabel } from './scheduleLogic';
 import type { MySession, MySessionsResult } from './todayLogic';
 import { useMyClassList } from './useClassNames';
 
 /** Số thẻ hiện trước khi bấm «Xem thêm N buổi» ở mỗi cột (khung GV2-03_kanban). */
 const COLUMN_FIRST = 5; // allow-number: số thẻ theo khung thiết kế
+
+/** Chấm màu đầu cột (canvas S02c). */
+const DOT: Record<string, string> = {
+  DA_CHOT: 'bg-warning-solid',
+  DONE: 'bg-success-solid',
+};
 
 export function ScheduleKanban({
   result,
@@ -43,7 +51,10 @@ export function ScheduleKanban({
             Chỉ hiện {loadedCount}/{data.total} buổi.
           </Alert>
         )}
-        <div className="grid gap-3" style={{ gridTemplateColumns: columnWidths(columns) }}>
+        <div
+          className="grid min-h-[calc(100dvh-16rem)] gap-3"
+          style={{ gridTemplateColumns: columnWidths(columns) }}
+        >
           {columns.map((column) => (
             <section
               key={column.code}
@@ -51,7 +62,13 @@ export function ScheduleKanban({
               className="flex min-w-0 flex-col gap-2 rounded-control bg-surface-subtle p-2"
             >
               <h2 className="flex items-center justify-between px-1 text-body font-semibold">
-                {column.label}
+                <span className="flex items-center gap-2">
+                  <span
+                    aria-hidden="true"
+                    className={cn('size-2 rounded-full', DOT[column.code] ?? 'bg-neutral-400')}
+                  />
+                  {column.label}
+                </span>
                 <span className="tabular text-fg-muted">{column.rows.length}</span>
               </h2>
               {column.code === CANCELLED_COLUMN && column.rows.length > 0 && (
@@ -90,12 +107,6 @@ export function ScheduleKanban({
             </section>
           ))}
         </div>
-        <p className="text-caption text-fg-muted">
-          Cột theo trạng thái buổi, chỉ xem: thẻ không kéo thả. Trong mỗi cột, quá hạn xếp đầu, rồi
-          còn thiếu, đang diễn ra. Bấm thẻ để mở buổi. ĐD Điểm danh · ND Nội dung buổi · NX Nhận xét
-          · BTVN buổi trước · Phiếu: đã xuất phiếu; dấu tích: đã xong; x/y: còn thiếu; –: không áp
-          dụng.
-        </p>
       </>
     </div>
   );
@@ -103,22 +114,31 @@ export function ScheduleKanban({
 
 function Card({ session: s }: { session: MySession }) {
   const day = dayChip(s.session_date);
+  const overdue = isPastDeadline(s, new Date());
+  const late = overdue && s.status_code === 'DA_CHOT';
+  const place = [s.branch_name, s.room_name?.trim()].filter(Boolean).join(' · ');
+  const number = s.session_no ? `B${String(s.session_no)}` : typeLabel(s);
+  const icon: IconName = late ? 'alert' : s.status_code === 'DONE' ? 'check' : 'clock';
   return (
     <Link
       to={sessionTarget(s, new Date())}
       draggable={false}
       className={cn(
-        // Chat 08/12 16:08: nhãn là trường của buổi, không phải tag. Thẻ nền trắng: cột đã chia theo trạng thái, và dãy tiến độ
-        // (chữ màu) không đủ tương phản trên nền cam của Hoàn thành.
-        'flex flex-col gap-1 rounded-control border border-border bg-surface p-3 hover:underline',
+        // RS-511 L3 (canvas S02c): thẻ tô màu theo trạng thái buổi, cùng bảng màu với ô lịch.
+        'flex flex-col gap-0.5 rounded-control p-3 hover:underline',
+        statusFill(s.status_code, overdue),
       )}
     >
-      <span className="text-caption tabular text-fg-muted">
-        {day.weekday} {day.day}/{s.session_date.slice(5, 7)} · {timeAndRoom(s)}
+      <span className="font-semibold break-words">{s.class_code}</span>
+      <span className="text-body tabular text-fg">
+        {day.weekday} {day.day}/{s.session_date.slice(5, 7)} · {s.start_time.slice(0, 5)}–
+        {s.end_time.slice(0, 5)} · {number}
       </span>
-      <span className="font-semibold break-words">{cardTitle(s)}</span>
-      <span>{statusText(s)}</span>
-      {!isCancelled(s.status_code) && <ProgressChips session={s} />}
+      {place && <span className="text-caption text-fg-label">{place}</span>}
+      <span className="flex items-center gap-1 text-body font-semibold">
+        <Icon name={icon} size={16} />
+        {late ? 'Quá hạn' : statusText(s)}
+      </span>
     </Link>
   );
 }

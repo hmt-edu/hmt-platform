@@ -35,7 +35,7 @@ import type { ListConfig, ListState, ViewMode } from './types';
 const VIEW_ICON: Record<ViewMode, { icon: IconName; label: string }> = {
   list: { icon: 'viewList', label: 'Danh sách' },
   kanban: { icon: 'viewKanban', label: 'Kanban' },
-  calendar: { icon: 'calendar', label: 'Calendar' },
+  calendar: { icon: 'calendar', label: 'Lịch' },
 };
 
 type Action = {
@@ -83,6 +83,7 @@ export function ListScreen<Row>({
   onRowClick,
   cards,
   hideTitle = false,
+  noFilterButtons = false,
   hideColumns = false,
   applyLabel,
   defaultFavorites,
@@ -132,6 +133,8 @@ export function ListScreen<Row>({
   cards?: ReactNode;
   /** Màn đã có tiêu đề riêng phía trên (ví dụ Lịch dạy với ba kiểu xem) thì khung không vẽ tiêu đề lần hai. */
   hideTitle?: boolean | undefined;
+  /** Bỏ nút Filters, Group By, Favorites (cổng Giáo viên, kiểu Lịch và Kanban: anh chốt Q3 11/12). Chip điều kiện vẫn gỡ được. */
+  noFilterButtons?: boolean | undefined;
   /** Ẩn nút «Cột»: màn đang vẽ thẻ riêng nên chọn cột không đổi gì. */
   hideColumns?: boolean | undefined;
   /** Điện thoại: chữ nút áp dụng ở tấm trượt Filters, Group By theo bản đang chọn dở (ví dụ kèm số dòng sẽ khớp). */
@@ -159,7 +162,9 @@ export function ListScreen<Row>({
   const sheet = useMedia('(max-width: 639px)');
   usePersistedColumns(config.screenCode, state, onStateChange);
   useFilteredListCrumb(parent !== undefined);
-  const [open, setOpen] = useState<'filters' | 'group' | 'cols' | 'fav' | 'save' | null>(null);
+  const [open, setOpen] = useState<'filters' | 'group' | 'cols' | 'fav' | 'save' | 'date' | null>(
+    null,
+  );
   const [advanced, setAdvanced] = useState(false);
   const reload = useRefreshAction(onRefresh);
   const [pickingRange, setPickingRange] = useState(false);
@@ -178,6 +183,20 @@ export function ListScreen<Row>({
     onStateChange(draft);
     close();
   };
+
+  const dateRange = showRange && (
+    <DateRange
+      label="Từ ngày đến ngày"
+      value={customRange}
+      defaultOpen={pickingRange}
+      onClose={() => setPickingRange(false)}
+      onChange={(range) => {
+        setPickingRange(false);
+        const datePreset = !range ? '' : (range.preset ?? customRangePreset(range.from, range.to));
+        onStateChange({ ...state, datePreset });
+      }}
+    />
+  );
 
   const chips = chipsOf(state, config);
   const columnKeys = visibleColumnKeys(config, state);
@@ -337,7 +356,77 @@ export function ListScreen<Row>({
           </Button>
         ))}
         {/* Màn không có ô tìm (searchPlaceholder rỗng, vd. Việc chờ tôi duyệt) không vẽ ô trống không nhãn (axe: label). */}
-        {config.searchPlaceholder !== '' && (
+        {noFilterButtons && (
+          <div className="order-last flex min-w-60 flex-1 basis-full flex-wrap items-center gap-2 md:order-none md:basis-0">
+            <div className="flex min-h-[34px] min-w-0 flex-1 flex-wrap items-center gap-1.5 rounded-control border border-border-strong bg-surface pr-1 pl-2.5">
+              <Icon name="search" size={16} className="shrink-0 text-fg-muted" />
+              {chips
+                .filter((chip) => chip.kind !== 'search')
+                .map((chip) => (
+                  <span
+                    key={chip.id}
+                    className="inline-flex h-control-sm items-center gap-1 rounded-full border border-brand-200 bg-brand-50 pr-1 pl-2.5 text-caption font-medium text-brand-800"
+                  >
+                    {chip.label}
+                    <button
+                      type="button"
+                      aria-label={`Bỏ điều kiện: ${chip.label}`}
+                      onClick={() => onStateChange(removeChip(state, chip.id))}
+                      className="focus-ring inline-flex size-5 items-center justify-center rounded-full hover:bg-selected"
+                    >
+                      <Icon name="close" size={16} />
+                    </button>
+                  </span>
+                ))}
+              <input
+                type="search"
+                aria-label={searchHint ?? config.searchPlaceholder}
+                placeholder={config.searchPlaceholder}
+                value={state.search}
+                onChange={(e) => onStateChange({ ...state, search: e.target.value })}
+                className="focus-ring tap h-8 min-w-40 flex-1 bg-transparent text-body placeholder:text-fg-muted"
+              />
+              <PanelHost
+                sheet={sheet}
+                open={open === 'date'}
+                onOpenChange={(o) => (o ? openPanel('date') : close())}
+                title="Ngày học"
+                trigger={<IconButton icon="chevronDown" label="Chọn ngày học" />}
+              >
+                <div className="flex flex-col items-start gap-1 p-3">
+                  <p className="text-caption font-semibold text-fg-muted">Ngày học</p>
+                  {(config.datePresets ?? DATE_PRESETS)
+                    .filter((p) => p.key !== '')
+                    .map((p) => (
+                      <Button
+                        key={p.key}
+                        variant="text"
+                        aria-pressed={state.datePreset === p.key}
+                        onClick={() => {
+                          setPickingRange(false);
+                          onStateChange({ ...state, datePreset: p.key });
+                          close();
+                        }}
+                      >
+                        {p.label}
+                      </Button>
+                    ))}
+                  <Button
+                    variant="text"
+                    onClick={() => {
+                      setPickingRange(true);
+                      close();
+                    }}
+                  >
+                    Chọn khoảng ngày…
+                  </Button>
+                </div>
+              </PanelHost>
+            </div>
+            {dateRange}
+          </div>
+        )}
+        {!noFilterButtons && config.searchPlaceholder !== '' && (
           <div className="relative order-last min-w-60 flex-1 basis-full md:order-none md:basis-0">
             <Icon
               name="search"
@@ -402,7 +491,7 @@ export function ListScreen<Row>({
         </div>
       </div>
 
-      <div className="flex flex-wrap items-center gap-2">
+      <div className={cn('flex flex-wrap items-center gap-2', noFilterButtons && 'hidden')}>
         {config.dateFields.length > 0 && (
           <div className="inline-flex flex-wrap gap-0">
             <Select
@@ -430,21 +519,7 @@ export function ListScreen<Row>({
               ]}
               className="-ml-px rounded-l-none"
             />
-            {showRange && (
-              <DateRange
-                label="Từ ngày đến ngày"
-                value={customRange}
-                defaultOpen={pickingRange}
-                onClose={() => setPickingRange(false)}
-                onChange={(range) => {
-                  setPickingRange(false);
-                  const datePreset = !range
-                    ? ''
-                    : (range.preset ?? customRangePreset(range.from, range.to));
-                  onStateChange({ ...state, datePreset });
-                }}
-              />
-            )}
+            {dateRange}
           </div>
         )}
         <div className={cn('ml-auto flex flex-wrap items-center gap-2', sheet && 'w-full')}>
@@ -478,7 +553,7 @@ export function ListScreen<Row>({
         </div>
       </div>
 
-      {(chips.length > 0 || parent) && (
+      {!noFilterButtons && (chips.length > 0 || parent) && (
         <div
           className="flex flex-wrap items-center gap-2 border-t border-surface-subtle pt-2"
           aria-label="Điều kiện đang áp dụng"

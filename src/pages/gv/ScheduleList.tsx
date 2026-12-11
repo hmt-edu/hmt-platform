@@ -30,7 +30,7 @@ import {
   type ListScope,
   type ProgressChip,
 } from './scheduleListLogic';
-import { statusTag, timeAndRoom, typeLabel } from './scheduleLogic';
+import { statusTag, timeAndRoom, typeLabel, dayChip } from './scheduleLogic';
 import {
   classKindName,
   type MySession,
@@ -91,7 +91,14 @@ function DeadlineCell({ session }: { session: MySession }) {
   );
 }
 
+// RS-511 L2 (canvas S02b): mặc định đúng các cột của canvas, mỗi buổi một dòng; cột khác bật ở nút chọn cột.
 const COLUMNS: ColumnDef<MySession>[] = [
+  {
+    key: 'weekday',
+    label: 'Thứ',
+    locked: true,
+    render: (s) => dayChip(s.session_date).weekday,
+  },
   {
     key: 'date',
     label: 'Ngày',
@@ -106,27 +113,35 @@ const COLUMNS: ColumnDef<MySession>[] = [
   {
     key: 'time',
     label: 'Giờ',
-    render: (s) => `${s.start_time.slice(0, 5)}–${s.end_time.slice(0, 5)}`,
+    render: (s) => (
+      <span className="whitespace-nowrap">
+        {s.start_time.slice(0, 5)}–{s.end_time.slice(0, 5)}
+      </span>
+    ),
   },
-  { key: 'subject', label: 'Môn học', render: (s) => s.subject_name ?? '—' },
-  { key: 'class', label: 'Mã lớp', render: (s) => s.class_code },
-  { key: 'teacher', label: 'Giáo viên', render: (s) => s.teacher_name ?? '—' },
-  { key: 'branch', label: 'Cơ sở', render: (s) => s.branch_name ?? '—' },
-  { key: 'delivery', label: 'Hình thức', render: (s) => s.delivery_mode_name ?? '—' },
-  { key: 'kind', label: 'Loại lớp', render: (s) => classKindName(s) ?? '—' },
+  {
+    key: 'class',
+    label: 'Mã lớp',
+    render: (s) => <span className="whitespace-nowrap">{s.class_code}</span>,
+  },
   { key: 'no', label: 'Buổi', render: (s) => s.session_no ?? typeLabel(s) },
-  { key: 'type', label: 'Loại', defaultVisible: false, render: typeLabel },
+  { key: 'type', label: 'Loại', render: typeLabel },
+  {
+    key: 'branch',
+    label: 'Cơ sở',
+    render: (s) => <span className="whitespace-nowrap">{s.branch_name ?? '—'}</span>,
+  },
   {
     key: 'room',
     label: 'Phòng',
-    defaultVisible: false,
+
     render: (s) => s.room_name?.trim() || '—',
   },
   {
     key: 'size',
     label: 'Sĩ số',
     numeric: true,
-    defaultVisible: false,
+
     render: (s) => s.progress?.attendance_total ?? '—',
   },
   {
@@ -152,8 +167,23 @@ const COLUMNS: ColumnDef<MySession>[] = [
     label: 'Hạn hoàn tất',
     render: (s) => <DeadlineCell session={s} />,
   },
+  { key: 'subject', defaultVisible: false, label: 'Môn học', render: (s) => s.subject_name ?? '—' },
+  {
+    key: 'teacher',
+    defaultVisible: false,
+    label: 'Giáo viên',
+    render: (s) => s.teacher_name ?? '—',
+  },
+  {
+    key: 'delivery',
+    defaultVisible: false,
+    label: 'Hình thức',
+    render: (s) => s.delivery_mode_name ?? '—',
+  },
+  { key: 'kind', defaultVisible: false, label: 'Loại lớp', render: (s) => classKindName(s) ?? '—' },
   {
     key: 'status',
+    defaultVisible: false,
     label: 'Trạng thái',
     render: (s) => {
       const t = statusTag(s.status_code);
@@ -166,19 +196,30 @@ const COLUMNS: ColumnDef<MySession>[] = [
       );
     },
   },
-  // Migration 809 (anh Trường 08/12): các trường riêng của buổi thay cột «Nhãn».
-  { key: 'work', label: 'Tiến độ việc', render: (s) => <FieldCell value={s.fields?.work} /> },
+  {
+    key: 'work',
+    defaultVisible: false,
+    label: 'Tiến độ việc',
+    render: (s) => <FieldCell value={s.fields?.work} />,
+  },
   {
     key: 'report',
+    defaultVisible: false,
     label: 'Báo cáo lớp',
     render: (s) => <FieldCell value={s.fields?.class_report} />,
   },
   {
     key: 'match',
+    defaultVisible: false,
     label: 'Điểm danh khớp vận hành',
     render: (s) => <FieldCell value={s.fields?.attendance_match} />,
   },
-  { key: 'substitute', label: 'Dạy thay', render: (s) => (s.fields?.substitute ? 'Có' : '—') },
+  {
+    key: 'substitute',
+    defaultVisible: false,
+    label: 'Dạy thay',
+    render: (s) => (s.fields?.substitute ? 'Có' : '—'),
+  },
 ];
 
 const CHIP_TONE: Record<ProgressChip['state'], string> = {
@@ -281,6 +322,7 @@ export function ScheduleList({
     <div className="flex flex-col gap-3">
       <ListScreen<MySession>
         hideTitle
+        noFilterButtons={view !== 'list'}
         applyLabel={(draft) => {
           // Khung GV2-03_dt_loc: «Áp dụng (n buổi)», đếm trên các buổi đã tải theo bản lọc đang chọn.
           const matched = applyFilters(

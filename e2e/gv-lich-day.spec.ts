@@ -112,6 +112,10 @@ test('GV2-03: Danh sách: máy tính là bảng, điện thoại là chip trạn
   } else {
     const table = page.getByRole('table', { name: 'Danh sách buổi dạy' });
     await expect(table.getByRole('columnheader', { name: 'Hạn hoàn tất' })).toBeVisible();
+    // RS-511 L2: cột mặc định theo canvas S02b.
+    for (const name of ['Thứ', 'Mã lớp', 'Phòng', 'Sĩ số'])
+      await expect(table.getByRole('columnheader', { name })).toBeVisible();
+    await expect(table.getByRole('columnheader', { name: 'Giáo viên' })).toHaveCount(0);
     await expect(table.locator(link(seed.chot))).toBeVisible();
     await expect(table.locator(link(seed.khac))).toHaveCount(0);
   }
@@ -173,17 +177,24 @@ test('GV-03: đổi tuần: tuần sau không có buổi hôm nay, về tuần n
   await expect(page.locator(link(seed.chot))).toHaveCount(0);
   await page.getByRole('button', { name: 'Hôm nay', exact: true }).click();
   await expect(page.locator(link(seed.chot))).toBeVisible();
-  const range = page.getByRole('combobox', { name: 'Khoảng thời gian' });
-  await expect(range).toContainText('Tuần này');
-  await pickOption(page, range, /^Tuần sau$/);
+  // RS-511 / canvas S02: chip khoảng ngày nằm trong ô tìm, nút ▾ mở danh sách «Ngày học».
+  const chip = (label: string) =>
+    page.getByRole('button', { name: `Bỏ điều kiện: Ngày học: ${label}` });
+  const pick = async (label: string) => {
+    await page.getByRole('button', { name: 'Chọn ngày học' }).click();
+    await page.getByRole('button', { name: label, exact: true }).click();
+  };
+  await expect(chip('Tuần này')).toBeVisible();
+  await pick('Tuần sau');
   await expect(page.locator(link(seed.chot))).toHaveCount(0);
-  await pickOption(page, range, /^Tuần này$/);
+  await pick('Tuần này');
   await expect(page.locator(link(seed.chot))).toBeVisible();
   // F1: Danh sách tải theo ô «Ngày học»: Tháng này vẫn có buổi hôm nay.
   await page
     .getByRole('group', { name: 'Kiểu xem' })
     .getByRole('button', { name: 'Danh sách' })
     .click();
+  const range = page.getByRole('combobox', { name: 'Khoảng thời gian' });
   await pickOption(page, range, /^Tháng này$/);
   await expect(
     page.getByRole('table', { name: 'Danh sách buổi dạy' }).locator(link(seed.chot)),
@@ -216,7 +227,9 @@ test('GV-03: lịch tháng: bấm Tháng thấy ô hôm nay có buổi; đổi t
   await expect(page.getByRole('gridcell', { name: /, [1-9]\d* buổi$/ }).first()).toBeVisible();
   // Anh Trường 08/12: bỏ «Tháng trước/này/sau»; đổi sang Tháng thì ô «Ngày học» thành «Tháng này».
   await expect(page.getByRole('button', { name: 'Tháng sau' })).toHaveCount(0);
-  await expect(page.getByRole('combobox', { name: 'Khoảng thời gian' })).toContainText('Tháng này');
+  await expect(
+    page.getByRole('button', { name: 'Bỏ điều kiện: Ngày học: Tháng này' }),
+  ).toBeVisible();
   // Bấm số ngày hôm nay sang tuần của ngày đó: thấy buổi của mình, không thấy buổi của người khác (R-GV-08).
   await dayButton.click();
   await expect(page.getByRole('button', { name: 'Tuần', exact: true })).toHaveAttribute(
