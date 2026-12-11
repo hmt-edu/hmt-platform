@@ -7,6 +7,8 @@ import { seedAttendance, type AttendanceSeed } from './gv-diem-danh-seed';
 import { donBuoiCuCuaBai, nguoiDayBai } from './nguoi-day-bai';
 
 test.skip(!PASSWORD, 'Cần SEED_PASSWORD.');
+// KHO 5.12: màn tạm gỡ khỏi cổng Giáo viên (đường cũ về Trang chủ), mã giữ để làm lại; bỏ dòng này khi dựng lại.
+test.skip(true, 'Màn tạm gỡ (KHO 5.12)');
 test.describe.configure({ mode: 'serial' });
 
 let seed: AttendanceSeed;

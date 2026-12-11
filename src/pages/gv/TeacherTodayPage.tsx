@@ -143,7 +143,6 @@ export function TeacherTodayPage() {
           label="Bài tập cần chấm"
         />
         <NumberTile
-          to="/gv/lop"
           icon="classes"
           tone="bg-success-subtle text-success"
           value={totals?.students ?? '—'}
@@ -175,17 +174,16 @@ function NumberTile({
   value,
   label,
 }: {
-  to: string;
+  /** Không có đích (màn đã gỡ) thì ô không bấm được. */
+  to?: string;
   icon: IconName;
   tone: string;
   value: number | string;
   label: string;
 }) {
-  return (
-    <Link
-      to={to}
-      className={cn('focus-ring flex items-center gap-4 rounded-card p-4 hover:shadow-1', tone)}
-    >
+  const box = cn('flex items-center gap-4 rounded-card p-4', tone);
+  const body = (
+    <>
       <span className="flex size-13 shrink-0 items-center justify-center rounded-box bg-surface">
         <Icon name={icon} />
       </span>
@@ -193,6 +191,12 @@ function NumberTile({
         <span className="block font-display text-h1 tabular">{value}</span>
         <span className="block text-body">{label}</span>
       </span>
+    </>
+  );
+  if (!to) return <div className={box}>{body}</div>;
+  return (
+    <Link to={to} className={cn(box, 'focus-ring hover:shadow-1')}>
+      {body}
       <Icon name="arrowRight" size={16} />
     </Link>
   );

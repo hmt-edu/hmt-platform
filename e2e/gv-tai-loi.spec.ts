@@ -4,6 +4,8 @@ import { expect, test, type Page } from '@playwright/test';
 import { PASSWORD, expectAccessible, loginStaffUntil, pickOption } from './helpers';
 
 test.skip(!PASSWORD, 'Cần SEED_PASSWORD.');
+// KHO 5.12: màn tạm gỡ khỏi cổng Giáo viên (đường cũ về Trang chủ), mã giữ để làm lại; bỏ dòng này khi dựng lại.
+test.skip(true, 'Màn tạm gỡ (KHO 5.12)');
 
 // Lời gọi sang địa chỉ Supabase là khác nguồn gốc: trả kèm tiêu đề CORS và trả lời luôn lời hỏi trước (OPTIONS).
 const cors = {

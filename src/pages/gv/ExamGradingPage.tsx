@@ -172,11 +172,8 @@ function ExamForm({ sheet }: { sheet: ExamSheet }) {
       )}
       {done && (
         <Alert tone="info" title="Buổi đã Hoàn thành: giáo viên không sửa được điểm.">
-          Cần sửa thì tạo ticket gửi quản lý đào tạo; chỉ quản lý đào tạo sửa điểm và phải ghi lý
-          do.{' '}
-          <ButtonLink to="/gv/ho-tro/tao" size="sm">
-            Tạo ticket sửa điểm
-          </ButtonLink>
+          Cần sửa thì bấm «Gửi ticket sửa nhận xét» ở đầu trang để gửi quản lý đào tạo; chỉ quản lý
+          đào tạo sửa điểm và phải ghi lý do.
         </Alert>
       )}
       {unmarked && !done && (

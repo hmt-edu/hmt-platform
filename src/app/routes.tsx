@@ -1,3 +1,4 @@
+import { DEBT_PATH } from '../nav/teacherNav';
 import { Navigate, type RouteObject } from 'react-router';
 import { parseAppEnv } from '../lib/env';
 import { NotFoundView, RouteErrorPage } from '../pages/common/StatePages';
@@ -342,50 +343,9 @@ const TestListPage = lazyScreen(() => import('../pages/phieu/TestListPage'), 'Te
 const TestRecordPage = lazyScreen(() => import('../pages/phieu/TestRecordPage'), 'TestRecordPage');
 const LeadRecordPage = lazyScreen(() => import('../pages/lead/LeadRecordPage'), 'LeadRecordPage');
 const TestGradingPage = lazyScreen(() => import('../pages/gv/TestGradingPage'), 'TestGradingPage');
-const TeacherClassesPage = lazyScreen(
-  () => import('../pages/gv/TeacherClassesPage'),
-  'TeacherClassesPage',
-);
-const TeacherClassPage = lazyScreen(
-  () => import('../pages/gv/TeacherClassPage'),
-  'TeacherClassPage',
-);
-const TeacherReportPage = lazyScreen(
-  () => import('../pages/gv/TeacherReportPage'),
-  'TeacherReportPage',
-);
-const TeacherStudentPage = lazyScreen(
-  () => import('../pages/gv/TeacherStudentPage'),
-  'TeacherStudentPage',
-);
 const ExpiringListPage = lazyScreen(
   () => import('../pages/sap-het-gio/ExpiringListPage'),
   'ExpiringListPage',
-);
-const LmsGradingListPage = lazyScreen(
-  () => import('../pages/gv/LmsGradingListPage'),
-  'LmsGradingListPage',
-);
-const LmsGradingPage = lazyScreen(() => import('../pages/gv/LmsGradingPage'), 'LmsGradingPage');
-const TeacherTicketsPage = lazyScreen(
-  () => import('../pages/gv/TeacherTicketsPage'),
-  'TeacherTicketsPage',
-);
-const LmsAssignmentsPage = lazyScreen(
-  () => import('../pages/gv/LmsAssignmentsPage'),
-  'LmsAssignmentsPage',
-);
-const LmsAssignmentFormPage = lazyScreen(
-  () => import('../pages/gv/LmsAssignmentFormPage'),
-  'LmsAssignmentFormPage',
-);
-const TeacherTicketDetailPage = lazyScreen(
-  () => import('../pages/gv/TeacherTicketDetailPage'),
-  'TeacherTicketDetailPage',
-);
-const TeacherTicketCreatePage = lazyScreen(
-  () => import('../pages/gv/TeacherTicketCreatePage'),
-  'TeacherTicketCreatePage',
 );
 const TeacherLichPage = lazyScreen(() => import('../pages/gv/TeacherLichPage'), 'TeacherLichPage');
 const ParentHomePage = lazyScreen(() => import('../pages/ph/ParentHomePage'), 'ParentHomePage');
@@ -1275,28 +1235,15 @@ export const routes: RouteObject[] = [
           { index: true, element: <TeacherTodayPage /> },
           { path: 'huong-dan/:slug?', element: <GuidePage /> },
           { path: 'lich', element: <TeacherLichPage /> },
-          { path: 'bao-cao', element: <TeacherReportPage /> },
           // Đường dẫn cũ (dấu trang, tài liệu đã gửi) chuyển sang đường dẫn mới của BA Cổng Giáo viên mục 4.
           { path: 'lich-day', element: <Navigate to="/gv/lich" replace /> },
-          { path: 'gio-day', element: <Navigate to="/gv/bao-cao" replace /> },
-          { path: 'viec-can-lam', element: <Navigate to="/gv/lich?loc=viec-con-no" replace /> },
-          { path: 'ticket', element: <Navigate to="/gv/ho-tro" replace /> },
-          { path: 'ticket/tao', element: <Navigate to="/gv/ho-tro/tao" replace /> },
-          { path: 'lop', element: <TeacherClassesPage /> },
-          { path: 'lop/:classId', element: <TeacherClassPage /> },
-          { path: 'lop/:classId/bai-giao', element: <LmsAssignmentsPage /> },
-          { path: 'lop/:classId/bai-giao/moi', element: <LmsAssignmentFormPage /> },
-          { path: 'lop/:classId/bai-giao/:assignmentId', element: <LmsAssignmentFormPage /> },
-          { path: 'lop/:classId/hoc-sinh/:studentId', element: <TeacherStudentPage /> },
+          { path: 'viec-can-lam', element: <Navigate to={DEBT_PATH} replace /> },
+          // Tạm gỡ (KHO 5.12): Lớp học, bài LMS, Hỗ trợ, Báo cáo. Mã màn còn trong pages/gv để làm lại sau.
+          ...['lop/*', 'ho-tro/*', 'ticket/*', 'bao-cao', 'gio-day'].map((path) => ({
+            path,
+            element: <Navigate to="/gv" replace />,
+          })),
           { path: 'phieu-test/:testId', element: <TestGradingPage /> },
-          { path: 'ho-tro', element: <TeacherTicketsPage /> },
-          { path: 'lop/:classId/bai-giao/:assignmentId/cham', element: <LmsGradingListPage /> },
-          {
-            path: 'lop/:classId/bai-giao/:assignmentId/cham/:studentId',
-            element: <LmsGradingPage />,
-          },
-          { path: 'ho-tro/tao', element: <TeacherTicketCreatePage /> },
-          { path: 'ho-tro/:ticketId', element: <TeacherTicketDetailPage /> },
           { path: 'buoi/:sessionId', element: <SessionOverviewPage /> },
           { path: 'buoi/:sessionId/noi-dung', element: <SessionContentPage /> },
           { path: 'buoi/:sessionId/cham-btvn', element: <HomeworkGradingPage /> },

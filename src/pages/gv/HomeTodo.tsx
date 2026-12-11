@@ -6,7 +6,7 @@ import { errorOf, rpc, useDb } from '../../lib/db';
 import { Button, ButtonLink } from '../../ui/Button';
 import { Alert, Spinner, StateView } from '../../ui/Feedback';
 import { Icon } from '../../ui/icons';
-import { DEBT_PATH } from '../../nav/teacherNav';
+import { DEBT_PATH, TESTS_PATH } from '../../nav/teacherNav';
 import {
   contentReminder,
   needsContent,
@@ -74,7 +74,16 @@ export function HomeTodo({
           ))}
           {pending > 0 && (
             <li>
-              <TodoLink to={DEBT_PATH} title="Phiếu kiểm tra đầu vào chờ chấm" count={pending} />
+              <TodoLink
+                // Một phiếu thì mở thẳng màn chấm.
+                to={
+                  pending === 1 && tests.data?.rows[0]
+                    ? `/gv/phieu-test/${tests.data.rows[0].test_id}`
+                    : TESTS_PATH
+                }
+                title="Phiếu kiểm tra đầu vào chờ chấm"
+                count={pending}
+              />
             </li>
           )}
         </ul>
