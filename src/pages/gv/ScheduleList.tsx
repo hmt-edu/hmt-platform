@@ -322,6 +322,7 @@ export function ScheduleList({
     <div className="flex flex-col gap-3">
       <ListScreen<MySession>
         hideTitle
+        noFilterButtons={view !== 'list'}
         applyLabel={(draft) => {
           // Khung GV2-03_dt_loc: «Áp dụng (n buổi)», đếm trên các buổi đã tải theo bản lọc đang chọn.
           const matched = applyFilters(

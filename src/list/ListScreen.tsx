@@ -83,6 +83,7 @@ export function ListScreen<Row>({
   onRowClick,
   cards,
   hideTitle = false,
+  noFilterButtons = false,
   hideColumns = false,
   applyLabel,
   defaultFavorites,
@@ -132,6 +133,8 @@ export function ListScreen<Row>({
   cards?: ReactNode;
   /** Màn đã có tiêu đề riêng phía trên (ví dụ Lịch dạy với ba kiểu xem) thì khung không vẽ tiêu đề lần hai. */
   hideTitle?: boolean | undefined;
+  /** Bỏ nút Filters, Group By, Favorites (cổng Giáo viên, kiểu Lịch và Kanban: anh chốt Q3 11/12). Chip điều kiện vẫn gỡ được. */
+  noFilterButtons?: boolean | undefined;
   /** Ẩn nút «Cột»: màn đang vẽ thẻ riêng nên chọn cột không đổi gì. */
   hideColumns?: boolean | undefined;
   /** Điện thoại: chữ nút áp dụng ở tấm trượt Filters, Group By theo bản đang chọn dở (ví dụ kèm số dòng sẽ khớp). */
@@ -448,7 +451,7 @@ export function ListScreen<Row>({
           </div>
         )}
         <div className={cn('ml-auto flex flex-wrap items-center gap-2', sheet && 'w-full')}>
-          {sheet ? (
+          {noFilterButtons ? null : sheet ? (
             <div className="grid w-full grid-cols-3 gap-2">{filterButtons}</div>
           ) : (
             filterButtons
@@ -523,9 +526,11 @@ export function ListScreen<Row>({
             <Button variant="text" onClick={() => onStateChange(clearFilters(state))}>
               Xoá tất cả
             </Button>
-            <Button variant="text" onClick={() => openPanel('fav')}>
-              Save to Favorites
-            </Button>
+            {!noFilterButtons && (
+              <Button variant="text" onClick={() => openPanel('fav')}>
+                Save to Favorites
+              </Button>
+            )}
           </span>
         </div>
       )}

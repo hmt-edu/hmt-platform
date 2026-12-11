@@ -40,12 +40,16 @@ test('Lịch dạy theo canvas: hàng tên thứ ở Tháng, một ngày ở Ng�
   await loginStaffUntil(page, 'gv.cs5', /\/gv$/);
   await page.goto('/gv/lich');
   const span = page.getByRole('group', { name: 'Khoảng lịch' });
+  // Q3: kiểu Lịch không có ba nút lọc; Danh sách giữ.
+  for (const name of ['Filters', 'Group By', 'Favorites'])
+    await expect(page.getByRole('button', { name, exact: true })).toHaveCount(0);
   await span.getByRole('button', { name: 'Tháng' }).click();
   await expect(page.getByRole('columnheader', { name: 'CN' })).toBeVisible();
   await span.getByRole('button', { name: 'Ngày' }).click();
   await expect(page.getByText(/^(Thứ \S+|Chủ nhật) \d\d\/\d\d\/\d{4}$/)).toBeVisible();
   await page.getByRole('button', { name: 'Danh sách', exact: true }).click();
   const table = page.getByRole('table', { name: 'Danh sách buổi dạy' });
+  await expect(page.getByRole('button', { name: 'Filters', exact: true })).toBeVisible();
   for (const name of ['Thứ', 'Mã lớp', 'Phòng', 'Sĩ số', 'Hạn hoàn tất'])
     await expect(table.getByRole('columnheader', { name })).toBeVisible();
   await expect(table.getByRole('columnheader', { name: 'Giáo viên' })).toHaveCount(0);
