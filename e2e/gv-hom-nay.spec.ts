@@ -44,7 +44,7 @@ test('S01: hôm nay không có buổi thì ghi rõ, có đường dẫn sang L�
   );
   await loginStaff(page, 'gv.cs5');
   await expect(page).toHaveURL(/\/gv$/);
-  await expect(page.getByRole('heading', { level: 1, name: /^Xin chào/ })).toBeVisible();
+  await expect(page.getByRole('heading', { level: 1, name: /xin chào/ })).toBeVisible();
   await expect(page.getByText('Hôm nay không có buổi dạy.')).toBeVisible();
   await expect(page.getByRole('link', { name: 'Xem lịch dạy' })).toBeVisible();
   await expect(

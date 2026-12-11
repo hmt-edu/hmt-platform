@@ -80,7 +80,7 @@ export function TeacherAttendancePage() {
           title="Bạn không xem được buổi này"
           actions={
             <ButtonLink to="/gv" variant="primary">
-              Về trang Hôm nay
+              Về Trang chủ
             </ButtonLink>
           }
         >

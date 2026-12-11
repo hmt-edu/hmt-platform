@@ -4,7 +4,6 @@ import { useQuery } from '@tanstack/react-query';
 import { useEffect, useState, type ReactNode } from 'react';
 import { Link } from 'react-router';
 import { errorOf, rpc, useDb } from '../../lib/db';
-import { useAuth } from '../../lib/auth/authContext';
 import { vnDayBounds } from '../../lib/vnDay';
 import { Button, ButtonLink } from '../../ui/Button';
 import { cn } from '../../ui/cn';
@@ -52,7 +51,6 @@ function useNow(): Date {
 
 export function TeacherTodayPage() {
   const supabase = useDb();
-  const { claims } = useAuth();
   const now = useNow();
   const todayKey = vnDayBounds().dateKey;
   // Hôm nay gọi riêng (RS-1234): chung một lần gọi 14 ngày thì quá trần số dòng sẽ cắt mất đúng buổi hôm nay.
@@ -79,7 +77,7 @@ export function TeacherTodayPage() {
   const header = (
     <div className="flex flex-col gap-0.5">
       <h1 className="text-h1">
-        Xin chào{claims ? `, ${claims.name}` : ''}! <span aria-hidden="true">👋</span>
+        Hòa Ma Toán xin chào! <span aria-hidden="true">👋</span>
       </h1>
       <p className="flex items-center gap-1.5 text-body text-fg-muted">
         <Icon name="calendar" size={16} />

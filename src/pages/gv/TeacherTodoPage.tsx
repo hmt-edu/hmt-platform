@@ -69,7 +69,7 @@ export function TeacherTodoPage({ testsOnly = false }: { testsOnly?: boolean }) 
           kind="empty"
           title="Bạn đã làm hết việc"
           headingLevel={2}
-          actions={<ButtonLink to="/gv">Về trang Hôm nay</ButtonLink>}
+          actions={<ButtonLink to="/gv">Về Trang chủ</ButtonLink>}
         >
           Không có buổi chưa hoàn tất, bài Nộp sau hay phiếu Test chờ chấm.
         </StateView>

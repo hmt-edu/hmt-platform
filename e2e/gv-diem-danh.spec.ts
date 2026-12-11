@@ -121,5 +121,5 @@ test('GV-05: buổi chưa chốt lịch; buổi của người khác không xem 
   await expect(page.getByText('Chưa có danh sách để điểm danh')).toBeVisible();
   await page.goto(open(seed.khac));
   await expect(page.getByText('Bạn không xem được buổi này')).toBeVisible();
-  await expect(page.getByRole('link', { name: 'Về trang Hôm nay' })).toBeVisible();
+  await expect(page.getByRole('link', { name: 'Về Trang chủ' })).toBeVisible();
 });
