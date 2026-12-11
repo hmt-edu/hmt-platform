@@ -158,6 +158,25 @@ test('GV-08: chấm BTVN buổi trước; em vắng buổi giao bài đặt sẵ
     .click();
   await expect(page.getByRole('alert').filter({ hasText: 'Chọn điểm 1–5.' })).toBeVisible();
   await row(page, 'Em giả E2E An').getByRole('button', { name: '4', exact: true }).click();
+  // Laptop: năm nút điểm nằm một hàng ở cả ba cỡ màn (Tester 04:55).
+  if (!isPhone(page)) {
+    const original = page.viewportSize()!;
+    const scores = row(page, 'Em giả E2E An')
+      .getByRole('group', { name: /Điểm 1–5/ })
+      .getByRole('button');
+    for (const [width, height] of [
+      [1440, 900],
+      [1366, 768],
+      [1280, 720],
+    ] as const) {
+      await page.setViewportSize({ width, height });
+      const tops = await Promise.all(
+        (await scores.all()).map(async (b) => Math.round((await b.boundingBox())!.y)),
+      );
+      expect(new Set(tops).size, `${width}x${height}`).toBe(1);
+    }
+    await page.setViewportSize(original);
+  }
   await row(page, 'Em giả E2E Chi')
     .getByRole('button', { name: /Không làm/ })
     .click();
