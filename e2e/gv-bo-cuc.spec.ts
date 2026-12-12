@@ -10,6 +10,10 @@ test('Trang chủ ở 1440, 1800, 2150: không dồn trái, thẻ cùng hàng ca
   test.skip(isPhone(page), 'điện thoại một cột');
   await loginStaffUntil(page, 'gv.cs5', /\/gv$/);
   const heading = (name: string | RegExp) => page.getByRole('region', { name });
+  // Q1: nhãn cơ sở cạnh chuông (gv.cs5 chưa có lớp nên lấy cơ sở trong hồ sơ).
+  await expect(
+    page.getByRole('banner').getByText(/^CS5 /, { exact: false }).and(page.locator('p')),
+  ).toBeVisible();
   for (const width of [1440, 1800, 2150]) {
     await page.setViewportSize({ width, height: 900 });
     await expect(heading(/Lịch dạy hôm nay/)).toBeVisible();

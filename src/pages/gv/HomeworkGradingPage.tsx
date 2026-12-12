@@ -68,7 +68,7 @@ export function HomeworkGradingPage() {
         actions={
           forbidden ? (
             <ButtonLink to="/gv" variant="primary">
-              Về trang Hôm nay
+              Về Trang chủ
             </ButtonLink>
           ) : (
             <Button variant="primary" onClick={() => void query.refetch()}>

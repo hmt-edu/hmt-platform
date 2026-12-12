@@ -1,3 +1,4 @@
+import { TeacherBranchLabel } from '../pages/gv/TeacherBranchLabel';
 import { useMemo, useState } from 'react';
 import { NavLink, Outlet, useLocation } from 'react-router';
 import { useAuth } from '../lib/auth/authContext';
@@ -157,6 +158,7 @@ export function TeacherShell() {
               ) : (
                 <Breadcrumbs crumbs={crumbsValue.crumbs} />
               )}
+              <TeacherBranchLabel />
               <NotificationBell within="/gv" />
               <AccountMenu portal="gv" roleLines={['Giáo viên']} caret />
             </header>

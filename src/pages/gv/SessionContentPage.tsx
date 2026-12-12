@@ -5,7 +5,7 @@ import { formatTime } from '../../lib/format';
 import { useEffect } from 'react';
 import { useParams, useNavigate } from 'react-router';
 import { StickyActionBar } from '../../ui/StickyActionBar';
-import { Button } from '../../ui/Button';
+import { Button, ButtonLink } from '../../ui/Button';
 import { useToast } from '../../ui/toastContext';
 import { useCompleteSession } from './useCompleteSession';
 import { Icon, type IconName } from '../../ui/icons';
@@ -44,11 +44,13 @@ export function SessionContentPage() {
     return (
       <StateView
         kind={error.code === FORBIDDEN_CODE ? 'forbidden' : 'error'}
-        title={
-          error.code === FORBIDDEN_CODE ? 'Bạn không có quyền xem buổi này' : 'Không mở được buổi'
-        }
+        title={error.code === FORBIDDEN_CODE ? 'Bạn không xem được buổi này' : 'Không mở được buổi'}
         actions={
-          error.code === FORBIDDEN_CODE ? undefined : (
+          error.code === FORBIDDEN_CODE ? (
+            <ButtonLink to="/gv" variant="primary">
+              Về Trang chủ
+            </ButtonLink>
+          ) : (
             <Button variant="primary" onClick={() => void query.refetch()}>
               Thử lại
             </Button>

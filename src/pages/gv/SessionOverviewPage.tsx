@@ -45,9 +45,13 @@ export function SessionOverviewPage() {
     return (
       <StateView
         kind={forbidden ? 'forbidden' : 'error'}
-        title={forbidden ? 'Bạn không có quyền xem buổi này' : 'Không mở được buổi'}
+        title={forbidden ? 'Bạn không xem được buổi này' : 'Không mở được buổi'}
         actions={
-          forbidden ? undefined : (
+          forbidden ? (
+            <ButtonLink to="/gv" variant="primary">
+              Về Trang chủ
+            </ButtonLink>
+          ) : (
             <Button variant="primary" onClick={() => void overview.refetch()}>
               Thử lại
             </Button>

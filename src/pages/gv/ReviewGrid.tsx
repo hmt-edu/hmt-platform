@@ -62,7 +62,7 @@ export function ReviewGrid({
   // Hộp mở từ nút «Nhận xét»: giữ nút tới khi đóng hộp. Đổi sang ô điểm ngay sau mức đầu tiên thì hộp bị đóng giữa chừng.
   const [opened, setOpened] = useState<string | null>(null);
   return (
-    <div className="max-h-[calc(100dvh-19rem)] min-h-64 overflow-auto rounded-card border border-border bg-surface">
+    <div className="max-h-[calc(100dvh-24rem)] min-h-64 overflow-auto rounded-card border border-border bg-surface">
       <table aria-label="Bảng nhận xét cả lớp" className="w-full border-collapse text-body">
         <thead className="sticky top-0 z-[2] bg-surface-subtle text-caption">
           <tr>

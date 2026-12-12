@@ -94,7 +94,7 @@ export function ReviewScreen({
         actions={
           forbidden ? (
             <ButtonLink to={readOnly ? '/crm/buoi-hoc' : '/gv'} variant="primary">
-              {readOnly ? 'Về danh sách buổi học' : 'Về trang Hôm nay'}
+              {readOnly ? 'Về danh sách buổi học' : 'Về Trang chủ'}
             </ButtonLink>
           ) : (
             <Button variant="primary" onClick={() => void query.refetch()}>
