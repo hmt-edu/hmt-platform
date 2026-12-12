@@ -8,6 +8,7 @@ import { StickyActionBar } from '../../ui/StickyActionBar';
 import { Button } from '../../ui/Button';
 import { useToast } from '../../ui/toastContext';
 import { useCompleteSession } from './useCompleteSession';
+import { Icon, type IconName } from '../../ui/icons';
 import { Tag } from '../../ui/Data';
 import { SessionHeader } from './SessionHeader';
 import { UnsavedGuard } from '../../ui/Dialogs';
@@ -94,7 +95,9 @@ function ContentForm({ overview, reload }: { overview: SessionOverview; reload: 
   const attendance = useQuery(attendanceSheetQuery(supabase, overview.session_id));
   const allMarked =
     overview.attendance_total > 0 && overview.attendance_marked === overview.attendance_total;
-  const markedAt = allMarked ? formatTime(lastMarkedAt(attendance.data)) : '';
+  const markedAt = allMarked
+    ? markedText(lastMarkedAt(attendance.data), overview.session_date)
+    : '';
   const complete = useCompleteSession(overview.session_id);
   const navigate = useNavigate();
   const toast = useToast();
@@ -121,7 +124,7 @@ function ContentForm({ overview, reload }: { overview: SessionOverview; reload: 
   const lmsNote = btvnLmsNote(lmsState, homework.trim() !== '');
   return (
     <div
-      className="flex w-full flex-1 flex-col gap-3 p-4 lg:pb-0"
+      className="flex w-full flex-1 flex-col gap-3 p-4 lg:pt-2 lg:pb-0"
       onBlurCapture={() => void auto.flush()}
     >
       <UnsavedGuard
@@ -194,8 +197,9 @@ function ContentForm({ overview, reload }: { overview: SessionOverview; reload: 
         aria-labelledby="gv06-lines"
         className="flex flex-col gap-2 rounded-card border border-border bg-surface p-4"
       >
-        <h2 id="gv06-lines" className="text-h4">
-          Nội dung buổi
+        <h2 id="gv06-lines" className="flex items-center gap-2 text-h4">
+          <BlockIcon name="edit" />
+          Nội dung đã dạy
         </h2>
         <p className="text-caption text-fg-muted">
           {isExam
@@ -244,8 +248,9 @@ function ContentForm({ overview, reload }: { overview: SessionOverview; reload: 
         className="flex flex-col gap-2 rounded-card border border-brand-200 bg-brand-50 p-4"
       >
         <div className="flex items-center gap-2">
-          <h2 id="gv06-homework" className="text-h4">
-            Giao BTVN cho buổi sau
+          <h2 id="gv06-homework" className="flex items-center gap-2 text-h4">
+            <BlockIcon name="homework" />
+            BTVN mới
           </h2>
           <span className="rounded-full border border-border px-2 py-0.5 text-caption">
             Không bắt buộc
@@ -291,4 +296,21 @@ function ContentForm({ overview, reload }: { overview: SessionOverview; reload: 
 function lastMarkedAt(sheet: AttendanceSheet | undefined): string | null {
   const times = (sheet?.students ?? []).flatMap((st) => st.teacher_marked_at ?? []);
   return times.sort().at(-1) ?? null;
+}
+
+/** Ô biểu tượng đầu mỗi khối (canvas S06). */
+function BlockIcon({ name }: { name: IconName }) {
+  return (
+    <span className="flex size-6 items-center justify-center rounded-control bg-brand-100 text-brand-800">
+      <Icon name={name} size={16} />
+    </span>
+  );
+}
+
+/** «18:09»; điểm danh khác ngày buổi thì kèm ngày («18:09 26/11»). */
+function markedText(iso: Parameters<typeof formatTime>[0], sessionDate: string): string {
+  const time = formatTime(iso);
+  if (!time || !iso) return time;
+  const day = new Date(iso).toLocaleDateString('en-CA', { timeZone: 'Asia/Ho_Chi_Minh' });
+  return day === sessionDate ? time : `${time} ${day.slice(8, 10)}/${day.slice(5, 7)}`; // allow-number: cắt chuỗi yyyy-mm-dd
 }

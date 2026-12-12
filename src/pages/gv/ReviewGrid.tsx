@@ -1,9 +1,10 @@
 // Bảng nhận xét cả lớp trên laptop (canvas «Cổng Giáo viên» S07): mỗi em một dòng, 9 tiêu chí theo ba nhóm. Bấm một ô mở
 // hộp chọn mức của cả nhóm; «Điền cả lớp» điền ô còn trống; cột cuối là lời nhắn gửi phụ huynh và nút xuất của em.
 // Điện thoại vẫn chấm từng em. Luật: R-V2-19 (thang 1–5), R-GV-02, R-GV-04 (em vắng không chấm).
-import { useState, type ReactNode } from 'react';
+import { useState, type ReactElement, type ReactNode } from 'react';
 import { Button } from '../../ui/Button';
 import { cn } from '../../ui/cn';
+import { Icon } from '../../ui/icons';
 import { Tag } from '../../ui/Data';
 import { TextAreaField } from '../../ui/Field';
 import { Popover } from '../../ui/Overlays';
@@ -58,6 +59,8 @@ export function ReviewGrid({
     items: sheet.criteria.filter((c) => c.group_code === code),
   })).filter((g) => g.items.length > 0);
   const head = 'border-b border-l border-border px-1 py-1.5 text-center align-bottom';
+  // Hộp mở từ nút «Nhận xét»: giữ nút tới khi đóng hộp. Đổi sang ô điểm ngay sau mức đầu tiên thì hộp bị đóng giữa chừng.
+  const [opened, setOpened] = useState<string | null>(null);
   return (
     <div className="max-h-[calc(100dvh-19rem)] min-h-64 overflow-auto rounded-card border border-border bg-surface">
       <table aria-label="Bảng nhận xét cả lớp" className="w-full border-collapse text-body">
@@ -107,8 +110,42 @@ export function ReviewGrid({
                 {student.attendance_code === 'DI_MUON' && <Tag tone="warning">Đi muộn</Tag>}
               </th>
               {isPresent(student) ? (
-                groups.flatMap((g) =>
-                  g.items.map((c) => (
+                groups.flatMap((g) => {
+                  const on = g.items.filter((c) => isEnabled(draft, c));
+                  const key = `${student.student_id}|${g.code}`;
+                  const untouched =
+                    editable &&
+                    on.length > 0 &&
+                    (opened === key ||
+                      on.every((c) => !isRated(cellOf(draft, student, c.criterion_id))));
+                  if (untouched)
+                    return [
+                      <td
+                        key={g.code}
+                        colSpan={g.items.length}
+                        className="border-l border-border p-1 text-center"
+                      >
+                        <GroupPopover
+                          student={student}
+                          group={g}
+                          draft={draft}
+                          editable={editable}
+                          onChange={onChange}
+                          onOpenChange={(open) => setOpened(open ? key : null)}
+                          trigger={
+                            <button
+                              type="button"
+                              aria-label={`Nhận xét ${g.label} của ${student.full_name}`}
+                              className="focus-ring inline-flex h-10 w-full items-center justify-center gap-1 rounded-control border border-dashed border-border-strong text-fg-muted hover:bg-hover"
+                            >
+                              <Icon name="edit" size={16} />
+                              Nhận xét
+                            </button>
+                          }
+                        />
+                      </td>,
+                    ];
+                  return g.items.map((c) => (
                     <td key={c.criterion_id} className="border-l border-border p-1 text-center">
                       <ScoreCell
                         student={student}
@@ -119,8 +156,8 @@ export function ReviewGrid({
                         onChange={onChange}
                       />
                     </td>
-                  )),
-                )
+                  ));
+                })
               ) : (
                 <td
                   colSpan={sheet.criteria.length}
@@ -168,7 +205,6 @@ function ScoreCell({
   editable: boolean;
   onChange: Change;
 }) {
-  const [last, setLast] = useState<number | null>(null);
   if (!isEnabled(draft, criterion)) {
     return (
       <span className="text-fg-muted" title="Không áp dụng cả buổi">
@@ -178,12 +214,13 @@ function ScoreCell({
   }
   const cell = cellOf(draft, student, criterion.criterion_id);
   const score = isRated(cell) ? cell.score : null;
-  const fill = last ?? score;
   return (
-    <Popover
-      label={`${group.label} · ${student.full_name}`}
-      align="start"
-      className="flex w-96 flex-col gap-3"
+    <GroupPopover
+      student={student}
+      group={group}
+      draft={draft}
+      editable={editable}
+      onChange={onChange}
       trigger={
         <button
           type="button"
@@ -198,6 +235,39 @@ function ScoreCell({
           {score ?? '–'}
         </button>
       }
+    />
+  );
+}
+
+/** Hộp chấm ba tiêu chí một nhóm của một em; mở từ ô điểm hoặc nút «Nhận xét». */
+function GroupPopover({
+  student,
+  group,
+  draft,
+  editable,
+  onChange,
+  trigger,
+  onOpenChange,
+}: {
+  student: ReviewStudent;
+  group: { label: string; items: ReviewCriterion[] };
+  draft: ReviewDraft;
+  editable: boolean;
+  onChange: Change;
+  trigger: ReactElement;
+  onOpenChange?: (open: boolean) => void;
+}) {
+  const [last, setLast] = useState<number | null>(null);
+  // «Điền mức» lấy mức vừa chọn, chưa chọn thì mức đầu tiên đã chấm trong nhóm.
+  const rated = group.items.map((c) => cellOf(draft, student, c.criterion_id)).find(isRated);
+  const fill = last ?? rated?.score ?? null;
+  return (
+    <Popover
+      label={`${group.label} · ${student.full_name}`}
+      align="start"
+      className="flex w-96 flex-col gap-3"
+      trigger={trigger}
+      {...(onOpenChange && { onOpenChange })}
     >
       <p className="font-bold">
         {group.label} · {student.full_name}
@@ -312,9 +382,12 @@ function NoteCell({
         <button
           type="button"
           aria-label={`${note.comment || 'Thêm lời nhắn…'} · Lời nhắn cho ${student.full_name}`}
-          className="focus-ring line-clamp-2 min-h-10 min-w-0 flex-1 rounded-control text-left text-caption hover:bg-hover"
+          className="focus-ring flex min-h-10 min-w-0 flex-1 items-center justify-between gap-2 rounded-control text-left text-caption hover:bg-hover"
         >
-          {note.comment || <span className="text-fg-muted">Thêm lời nhắn…</span>}
+          <span className={cn('line-clamp-2', !note.comment && 'text-fg-muted')}>
+            {note.comment || 'Thêm lời nhắn…'}
+          </span>
+          <Icon name="edit" size={16} className="shrink-0 text-fg-muted" />
         </button>
       }
     >

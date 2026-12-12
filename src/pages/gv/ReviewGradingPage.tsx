@@ -4,10 +4,12 @@ import { Button, ButtonLink } from '../../ui/Button';
 import { StickyActionBar } from '../../ui/StickyActionBar';
 import { UnsavedGuard } from '../../ui/Dialogs';
 import { Alert, Spinner, StateView } from '../../ui/Feedback';
+import { useSessionOverview } from './useSessionContent';
 import { Tag, type TagTone } from '../../ui/Data';
 import { useCrumbTail } from '../../layout/CrumbTail';
 import { errorOf, FORBIDDEN_CODE } from '../../lib/db';
 import {
+  deadlineText,
   buildSave,
   cellOf,
   classProgress,
@@ -213,10 +215,14 @@ function ReviewForm({ sheet, readOnly }: { sheet: ReviewSheet; readOnly: boolean
         session={sheet.session}
         badge={
           <>
-            {STATUS_LABEL[sheet.session.status_code] && (
-              <Tag tone={STATUS_LABEL[sheet.session.status_code]?.tone}>
-                {STATUS_LABEL[sheet.session.status_code]?.text}
-              </Tag>
+            {!readOnly && sheet.session.status_code === 'DA_CHOT' ? (
+              <DeadlineTag sessionId={sessionId} />
+            ) : (
+              STATUS_LABEL[sheet.session.status_code] && (
+                <Tag tone={STATUS_LABEL[sheet.session.status_code]?.tone}>
+                  {STATUS_LABEL[sheet.session.status_code]?.text}
+                </Tag>
+              )
             )}
             {sheet.criteria.length > 0 && student && (
               <ExportPanel
@@ -492,3 +498,18 @@ const STATUS_LABEL: Record<string, { text: string; tone: TagTone }> = {
   DONE: { text: 'Hoàn thành', tone: 'success' },
   HUY: { text: 'Huỷ', tone: 'neutral' },
 };
+
+/** «Hạn 03:30 10/12 · Quá hạn» (canvas S07); chưa tải được hạn thì không hiện. */
+function DeadlineTag({ sessionId }: { sessionId: string }) {
+  const deadline = useSessionOverview(sessionId).data?.deadline_at;
+  const [openedAt] = useState(() => Date.now());
+  if (!deadline) return null;
+  const at = new Date(deadline);
+  const late = at.getTime() < openedAt;
+  return (
+    <Tag tone={late ? 'danger' : 'warning'} icon="clock">
+      Hạn {deadlineText(at)}
+      {late && ' · Quá hạn'}
+    </Tag>
+  );
+}

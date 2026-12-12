@@ -274,7 +274,7 @@ async function rateAll(page: Page, name: string) {
     }
     return;
   }
-  const empty = page.getByRole('button', { name: new RegExp(`^–, .* của ${name}$`) });
+  const empty = page.getByRole('button', { name: new RegExp(`^(–, |Nhận xét ).* của ${name}$`) });
   while ((await empty.count()) > 0) {
     await empty.first().click();
     const groups = page.getByRole('dialog').getByRole('group');
@@ -299,10 +299,22 @@ test('GV-07: màn Nhận xét: bắt buộc mức 1–5, tự lưu khi bấm và
   await expect(page.getByText('đã đủ 0/3 em')).toBeVisible();
   await expect(page.getByRole('button', { name: 'Lưu', exact: true })).toHaveCount(0);
   await expectAccessible(page);
+  // RS-511 L11: thanh nút bám đáy khung ở cả màn rộng.
+  if (!isPhone(page)) {
+    const back = page.getByRole('button', { name: /Về buổi dạy/ });
+    for (const width of [1440, 1800, 2150]) {
+      await page.setViewportSize({ width, height: 900 });
+      const box = (await back.boundingBox())!;
+      expect(900 - (box.y + box.height), `${width}: đáy`).toBeLessThanOrEqual(16);
+    }
+  }
 
   const group = () => page.getByRole('group', { name: 'Tập trung của Em giả E2E An' });
   const openCell = async () => {
-    if (!isPhone(page)) await cellButton(page, 'Tập trung', 'Em giả E2E An').click();
+    if (!isPhone(page))
+      await cellButton(page, 'Tập trung', 'Em giả E2E An')
+        .or(page.getByRole('button', { name: 'Nhận xét Thái độ của Em giả E2E An' }))
+        .click();
   };
   const closeCell = async () => {
     if (!isPhone(page)) await page.keyboard.press('Escape');
