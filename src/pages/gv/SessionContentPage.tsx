@@ -308,7 +308,7 @@ function lastMarkedAt(sheet: AttendanceSheet | undefined): string | null {
 /** Ô biểu tượng đầu mỗi khối (canvas S06). */
 function BlockIcon({ name }: { name: IconName }) {
   return (
-    <span className="flex size-8 items-center justify-center rounded-control bg-brand-100 text-brand-800">
+    <span className="flex size-6 items-center justify-center rounded-control bg-brand-100 text-brand-800">
       <Icon name={name} size={16} />
     </span>
   );

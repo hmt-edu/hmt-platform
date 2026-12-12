@@ -1,6 +1,8 @@
 // Logic thuần của màn GV-07 (Chấm nhận xét từng em, bố cục «Theo em»): ô điểm 4 trạng thái, tiến độ, lô lưu.
 // Luật: R-V2-19 (9 tiêu chí, thang 1–5, 4 trạng thái ô), R-GV-02 (ô trống không phải điểm 0), R-GV-03 (trung bình do máy chủ tính), R-GV-04 (em vắng không chấm).
 
+import { formatDayMonth, formatTime } from '../../lib/format';
+
 export type CellState = 'DA_DANH_GIA' | 'KHONG_AP_DUNG' | 'CHUA_DU_CAN_CU' | 'CHUA_DANH_GIA';
 export type Cell = { state: CellState; score: number | null };
 
@@ -230,4 +232,9 @@ export function isReviewDirty(sheet: ReviewSheet, draft: ReviewDraft): boolean {
 /** Buổi chỉ chấm được khi Đã chốt; buổi Kiểm tra chấm bằng điểm (chưa có màn trong đợt này). */
 export function isReviewEditable(statusCode: string, reviewForm: string): boolean {
   return statusCode === 'DA_CHOT' && reviewForm !== 'DIEM';
+}
+
+/** «18:00 10/12»: hạn chốt buổi trên đầu màn Nhận xét. */
+export function deadlineText(at: Date): string {
+  return `${formatTime(at)} ${formatDayMonth(at)}`;
 }

@@ -9,6 +9,7 @@ import { Tag, type TagTone } from '../../ui/Data';
 import { useCrumbTail } from '../../layout/CrumbTail';
 import { errorOf, FORBIDDEN_CODE } from '../../lib/db';
 import {
+  deadlineText,
   buildSave,
   cellOf,
   classProgress,
@@ -505,16 +506,9 @@ function DeadlineTag({ sessionId }: { sessionId: string }) {
   if (!deadline) return null;
   const at = new Date(deadline);
   const late = at.getTime() < openedAt;
-  const when = at.toLocaleString('vi-VN', {
-    timeZone: 'Asia/Ho_Chi_Minh',
-    hour: '2-digit',
-    minute: '2-digit',
-    day: '2-digit',
-    month: '2-digit',
-  });
   return (
     <Tag tone={late ? 'danger' : 'warning'} icon="clock">
-      Hạn {when}
+      Hạn {deadlineText(at)}
       {late && ' · Quá hạn'}
     </Tag>
   );

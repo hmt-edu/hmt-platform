@@ -59,6 +59,8 @@ export function ReviewGrid({
     items: sheet.criteria.filter((c) => c.group_code === code),
   })).filter((g) => g.items.length > 0);
   const head = 'border-b border-l border-border px-1 py-1.5 text-center align-bottom';
+  // Hộp mở từ nút «Nhận xét»: giữ nút tới khi đóng hộp. Đổi sang ô điểm ngay sau mức đầu tiên thì hộp bị đóng giữa chừng.
+  const [opened, setOpened] = useState<string | null>(null);
   return (
     <div className="max-h-[calc(100dvh-24rem)] min-h-64 overflow-auto rounded-card border border-border bg-surface">
       <table aria-label="Bảng nhận xét cả lớp" className="w-full border-collapse text-body">
@@ -110,10 +112,12 @@ export function ReviewGrid({
               {isPresent(student) ? (
                 groups.flatMap((g) => {
                   const on = g.items.filter((c) => isEnabled(draft, c));
+                  const key = `${student.student_id}|${g.code}`;
                   const untouched =
                     editable &&
                     on.length > 0 &&
-                    on.every((c) => !isRated(cellOf(draft, student, c.criterion_id)));
+                    (opened === key ||
+                      on.every((c) => !isRated(cellOf(draft, student, c.criterion_id))));
                   if (untouched)
                     return [
                       <td
@@ -127,6 +131,7 @@ export function ReviewGrid({
                           draft={draft}
                           editable={editable}
                           onChange={onChange}
+                          onOpenChange={(open) => setOpened(open ? key : null)}
                           trigger={
                             <button
                               type="button"
@@ -242,6 +247,7 @@ function GroupPopover({
   editable,
   onChange,
   trigger,
+  onOpenChange,
 }: {
   student: ReviewStudent;
   group: { label: string; items: ReviewCriterion[] };
@@ -249,6 +255,7 @@ function GroupPopover({
   editable: boolean;
   onChange: Change;
   trigger: ReactElement;
+  onOpenChange?: (open: boolean) => void;
 }) {
   const [last, setLast] = useState<number | null>(null);
   // «Điền mức» lấy mức vừa chọn, chưa chọn thì mức đầu tiên đã chấm trong nhóm.
@@ -260,6 +267,7 @@ function GroupPopover({
       align="start"
       className="flex w-96 flex-col gap-3"
       trigger={trigger}
+      {...(onOpenChange && { onOpenChange })}
     >
       <p className="font-bold">
         {group.label} · {student.full_name}

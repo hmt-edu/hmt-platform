@@ -180,6 +180,16 @@ test('S03: buổi Kiểm tra, bước «Chấm điểm» ở màn Buổi dạy m
   await expect(page).toHaveURL(new RegExp(`/gv/buoi/${sessionId}/cham-kiem-tra$`));
 });
 
+test('S03: buổi Kiểm tra sang bước Chấm BTVN cũ, thanh bước vẫn ghi «Chấm điểm»', async ({
+  page,
+}) => {
+  await loginStaffUntil(page, nguoiDayBai('gv'), /\/gv$/);
+  await page.goto(`/gv/buoi/${sessionId}/cham-btvn`);
+  const steps = page.getByRole('list', { name: 'Các bước của buổi' });
+  await expect(steps.getByRole('link', { name: 'Chấm điểm' })).toBeVisible();
+  await expect(steps.getByText('Nhận xét HS')).toHaveCount(0);
+});
+
 test('S03: màn Buổi dạy vừa khung laptop, không cuộn cả trang', async ({ page }) => {
   test.skip(isPhone(page), 'điện thoại cuộn trang bình thường');
   await loginStaffUntil(page, nguoiDayBai('gv'), /\/gv$/);

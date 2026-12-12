@@ -87,6 +87,16 @@ test('GV-06: tự lưu nội dung khi rời ô, BTVN để trống vẫn lưu đ
   await expectAccessible(page);
   await expect(page.getByRole('button', { name: 'Lưu', exact: true })).toHaveCount(0);
 
+  // Màn trống không cuộn trang ở 1366x768 (L16).
+  const size = page.viewportSize()!;
+  if (size.width > size.height) {
+    await page.setViewportSize({ width: 1366, height: 768 });
+    expect(
+      await page.evaluate<number>('document.documentElement.scrollHeight - window.innerHeight'),
+    ).toBeLessThanOrEqual(0);
+    await page.setViewportSize(size);
+  }
+
   // Chỉ nhập BTVN, chưa có dòng nội dung: chưa lưu, nói rõ lý do.
   await page.getByLabel('Bài tập về nhà giao mới').fill('Bài 6 đến 10');
   await expect(
