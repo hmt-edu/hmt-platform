@@ -149,7 +149,12 @@ function ContentForm({ overview, reload }: { overview: SessionOverview; reload: 
           </>
         }
       />
-      <SessionStepBar sessionId={overview.session_id} current={2} done={allMarked ? [1] : []} />
+      <SessionStepBar
+        sessionId={overview.session_id}
+        current={2}
+        done={allMarked ? [1] : []}
+        exam={isExam}
+      />
 
       {editable && overview.review_scored > 0 && (
         <Alert tone="info" title="Sửa nội dung sau khi đã chấm.">

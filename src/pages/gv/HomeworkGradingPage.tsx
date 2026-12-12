@@ -32,6 +32,7 @@ import {
   type LateItem,
 } from './homework';
 import { useGradingSheet, useSaveGrading, useUpdateLate } from './useHomework';
+import { useSessionOverview } from './useSessionContent';
 import { BackToSessionButton } from './BackToSessionButton';
 import { ChoiceButton } from './ChoiceButton';
 import { readyHomeworkItems } from './reviewHomework';
@@ -109,6 +110,8 @@ function GradingForm({
 }) {
   const sessionId = sheet.session.session_id;
   const save = useSaveGrading(sessionId);
+  // Buổi Kiểm tra: bước 3 ghi «Chấm điểm» (đã có trong bộ nhớ đệm của đầu thẻ).
+  const exam = useSessionOverview(sessionId).data?.review_form === 'DIEM';
   const [drafts, setDrafts] = useState<Record<string, Draft>>(carried);
   const [saveError, setSaveError] = useState<{ code: string; message: string } | null>(null);
   const editable = isGradingEditable(sheet.session.status_code);
@@ -175,7 +178,7 @@ function GradingForm({
           )
         }
       />
-      <SessionStepBar sessionId={sessionId} current={4} />
+      <SessionStepBar sessionId={sessionId} current={4} exam={exam} />
 
       {sheet.state === 'DAU_LOP' && (
         <StateView kind="empty" title="Buổi đầu của lớp">

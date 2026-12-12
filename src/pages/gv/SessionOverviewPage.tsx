@@ -80,7 +80,7 @@ export function SessionOverviewPage() {
           )
         }
       />
-      <SessionStepBar sessionId={sessionId} current={0} />
+      <SessionStepBar sessionId={sessionId} current={0} exam={data?.review_form === 'DIEM'} />
       <div className="grid gap-3 lg:h-[calc(100dvh-16rem)] lg:min-h-96 lg:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
         <div className="flex min-h-0 flex-col gap-3">
           <Overview data={data} students={sheet.data?.students.length} />

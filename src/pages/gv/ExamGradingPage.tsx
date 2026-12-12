@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useState, type ReactNode } from 'react';
 import { AutoSaveStatusView } from './AutoSaveStatusView';
 import { TEXT_SAVE_DELAY_MS, useAutoSave } from './useAutoSave';
 import { Navigate, useParams } from 'react-router';
@@ -6,6 +6,7 @@ import { Button, ButtonLink } from '../../ui/Button';
 import { SessionHeader } from './SessionHeader';
 import { SessionStepBar } from './SessionStepBar';
 import { Tag } from '../../ui/Data';
+import { Icon, type IconName } from '../../ui/icons';
 import { UnsavedGuard } from '../../ui/Dialogs';
 import { cn } from '../../ui/cn';
 import { INPUT_CLASS } from '../../ui/Field';
@@ -33,6 +34,7 @@ import { ExportPanel } from './ExportPanel';
 import { ReviewSessionActions } from './ReviewSessionActions';
 import { useExportedStudents } from './useExported';
 import { useExamSheet, useSaveExam } from './useExam';
+import { useSessionOverview } from './useSessionContent';
 
 /**
  * GV-07K · Chấm kiểm tra (buổi Kiểm tra). Điểm tổng hoặc 3 nhóm Nhớ, Hiểu, Vận dụng theo cấu hình do vận hành đặt; tổng tự cộng.
@@ -84,6 +86,7 @@ export function ExamGradingPage() {
 
 function ExamForm({ sheet }: { sheet: ExamSheet }) {
   const sessionId = sheet.session.session_id;
+  const typeName = useSessionOverview(sessionId).data?.type_name ?? 'Kiểm tra';
   const save = useSaveExam(sessionId);
   const [drafts, setDrafts] = useState<ExamDrafts>({});
   // Điện thoại (canvas GV-07K): chấm từng em một; máy tính giữ danh sách cả lớp (K14).
@@ -138,33 +141,61 @@ function ExamForm({ sheet }: { sheet: ExamSheet }) {
         session={sheet.session}
         badge={
           <>
-            <Tag tone="warning">Kiểm tra</Tag>
+            <Tag tone="warning">{typeName}</Tag>
             {done && <span className="text-caption text-fg-muted">Buổi đã Hoàn thành</span>}
-            <ReviewSessionActions sessionId={sessionId} unsaved={dirty} />
+            {exam && (
+              <ExportPanel
+                compact
+                showOne={false}
+                sessionId={sessionId}
+                classCode={sheet.session.class_code}
+                sessionDate={sheet.session.session_date}
+                currentStudentId={null}
+                dirty={dirty}
+                items={sheet.students.map((s) => ({
+                  studentId: s.student_id,
+                  name: s.full_name,
+                  card: buildExamCard(sheet, s),
+                  exported: exportedSet.has(s.student_id),
+                }))}
+              />
+            )}
+            <ReviewSessionActions
+              sessionId={sessionId}
+              unsaved={dirty}
+              ticketLabel="Gửi ticket sửa điểm"
+            />
             {auto.status.state !== 'error' && (
               <AutoSaveStatusView status={auto.status} onRetry={() => void auto.flush()} />
             )}
           </>
         }
       />
-      <SessionStepBar sessionId={sessionId} current={3} />
+      <SessionStepBar sessionId={sessionId} current={3} exam />
 
       {exam ? (
         <section
-          aria-labelledby="gv07k-config"
-          className="flex flex-col gap-1 rounded-card border border-brand-200 bg-brand-50 px-4 py-3"
+          aria-label="Thông tin bài kiểm tra"
+          className="flex flex-wrap items-center gap-x-8 gap-y-2 rounded-card border border-brand-200 bg-brand-50 px-4 py-3"
         >
-          <h2 id="gv07k-config" className="text-h4">
-            Phạm vi kiến thức
-          </h2>
-          <p>{exam.scope_text ?? 'Chưa nhập phạm vi kiến thức.'}</p>
-          <p className="text-caption text-fg-muted">
-            Điểm tối đa {exam.max_score} · Cách nhập:{' '}
-            {exam.entry_mode === 'NHOM'
-              ? `3 nhóm: Nhớ ${exam.max_memory} · Hiểu ${exam.max_understand} · Vận dụng ${exam.max_apply}`
-              : 'điểm tổng'}
-            . Do người xếp lịch đặt, giáo viên chỉ xem.
-          </p>
+          <Fact label="Loại buổi">{typeName}</Fact>
+          <Fact label="Phạm vi">{exam.scope_text ?? 'Chưa nhập phạm vi kiến thức.'}</Fact>
+          <Fact label="Điểm tối đa">
+            {exam.max_score}
+            {exam.entry_mode === 'NHOM' &&
+              ` (Nhớ ${exam.max_memory} · Hiểu ${exam.max_understand} · Vận dụng ${exam.max_apply})`}
+          </Fact>
+          <div className="ml-auto flex items-center gap-3">
+            <p className="font-semibold tabular">
+              Đã chấm {progress.done}/{progress.total} em có mặt.
+            </p>
+            <progress
+              aria-label="Tiến độ chấm"
+              className="h-1.5 w-28 accent-action"
+              value={progress.done}
+              max={progress.total || 1}
+            />
+          </div>
         </section>
       ) : (
         <Alert tone="warning" title="Buổi kiểm tra chưa đặt điểm tối đa và cách nhập điểm.">
@@ -173,8 +204,8 @@ function ExamForm({ sheet }: { sheet: ExamSheet }) {
       )}
       {done && (
         <Alert tone="info" title="Buổi đã Hoàn thành: giáo viên không sửa được điểm.">
-          Cần sửa thì bấm «Gửi ticket sửa nhận xét» ở đầu trang để gửi quản lý đào tạo; chỉ quản lý
-          đào tạo sửa điểm và phải ghi lý do.
+          Cần sửa thì bấm «Gửi ticket sửa điểm» ở đầu trang để gửi quản lý đào tạo; chỉ quản lý đào
+          tạo sửa điểm và phải ghi lý do.
         </Alert>
       )}
       {unmarked && !done && (
@@ -192,28 +223,6 @@ function ExamForm({ sheet }: { sheet: ExamSheet }) {
             Thử lại
           </Button>
         </Alert>
-      )}
-
-      <p className="text-caption text-fg-muted">
-        Đã chấm {progress.done}/{progress.total} em có mặt. Ô trống là chưa chấm, khác điểm 0. Em
-        vắng lấy từ điểm danh, không tự nhận 0. Tự lưu khi rời ô hoặc ngừng gõ.
-      </p>
-
-      {exam && (
-        <ExportPanel
-          sessionId={sessionId}
-          classCode={sheet.session.class_code}
-          sessionDate={sheet.session.session_date}
-          currentStudentId={null}
-          showOne={false}
-          dirty={dirty}
-          items={sheet.students.map((s) => ({
-            studentId: s.student_id,
-            name: s.full_name,
-            card: buildExamCard(sheet, s),
-            exported: exportedSet.has(s.student_id),
-          }))}
-        />
       )}
 
       {exam && phone && sheet.students.length > 0 && (
@@ -279,7 +288,11 @@ function ExamForm({ sheet }: { sheet: ExamSheet }) {
             <span>Trạng thái</span>
             <span>Nhận xét</span>
           </div>
-          <ul className="flex flex-col gap-2 lg:gap-0" aria-label="Học sinh">
+          {/* Danh sách cuộn trong thẻ, trang không cuộn (canvas S08). */}
+          <ul
+            className="flex flex-col gap-2 lg:max-h-[calc(100dvh-28rem)] lg:min-h-64 lg:gap-0 lg:overflow-y-auto"
+            aria-label="Học sinh"
+          >
             {sheet.students.map((s, i) => (
               <StudentRow
                 key={s.student_id}
@@ -293,8 +306,21 @@ function ExamForm({ sheet }: { sheet: ExamSheet }) {
               />
             ))}
           </ul>
+          <p className="text-caption text-fg-muted lg:pt-2">
+            Ô trống là chưa chấm, khác điểm 0. Em vắng lấy từ điểm danh, không tự nhận 0. Tự lưu khi
+            rời ô hoặc ngừng gõ.
+          </p>
         </div>
       )}
+    </div>
+  );
+}
+
+function Fact({ label, children }: { label: string; children: ReactNode }) {
+  return (
+    <div className="min-w-0">
+      <p className="text-caption text-fg-muted">{label}</p>
+      <p className="font-semibold">{children}</p>
     </div>
   );
 }
@@ -331,7 +357,7 @@ function StudentRow({
       {/* Điểm tổng: tiêu đề cột đã ghi thang nên laptop ẩn nhãn từng ô. */}
       <span className={key === 'total' ? 'lg:sr-only' : undefined}>{caption}</span>
       <input
-        className={cn(INPUT_CLASS, 'w-full min-w-0')}
+        className={cn(INPUT_CLASS, 'w-full min-w-0 text-center font-semibold lg:max-w-20')}
         inputMode="decimal"
         aria-label={`${label} của ${student.full_name}`}
         value={draft[key]}
@@ -352,7 +378,15 @@ function StudentRow({
         {no}
       </span>
       <p className="text-body font-medium">{student.full_name}</p>
-      <p className="text-caption text-fg-muted">{student.attendance_name ?? 'Chưa điểm danh'}</p>
+      <p
+        className={cn(
+          'flex items-center gap-1 text-caption',
+          present ? 'text-on-success-subtle' : 'text-fg-muted',
+        )}
+      >
+        {present && <Icon name="check" size={16} />}
+        {student.attendance_name ?? 'Chưa điểm danh'}
+      </p>
       {!present ? (
         <p className="text-caption text-fg-muted">
           {student.attendance_code === null
@@ -378,8 +412,8 @@ function StudentRow({
           )}
         </div>
       )}
-      <span className="w-fit rounded-full border border-border px-2 py-0.5 text-caption">
-        {statusOf(student, draft, exam)}
+      <span className="w-fit">
+        <StatusTag text={statusOf(student, draft, exam)} />
       </span>
       {present && (
         <label className="flex min-w-0 flex-col gap-1 text-caption">
@@ -396,5 +430,22 @@ function StudentRow({
         </label>
       )}
     </li>
+  );
+}
+
+const STATUS_LOOK: Record<string, { tone: 'success' | 'warning' | 'danger'; icon: IconName }> = {
+  'Đã chấm': { tone: 'success', icon: 'check' },
+  'Chưa chấm': { tone: 'warning', icon: 'clock' },
+  'Điểm chưa hợp lệ': { tone: 'danger', icon: 'alert' },
+};
+
+function StatusTag({ text }: { text: string }) {
+  const look = STATUS_LOOK[text];
+  return look ? (
+    <Tag tone={look.tone} icon={look.icon}>
+      {text}
+    </Tag>
+  ) : (
+    <Tag>{text}</Tag>
   );
 }

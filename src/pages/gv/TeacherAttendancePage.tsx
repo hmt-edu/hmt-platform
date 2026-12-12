@@ -173,7 +173,12 @@ export function TeacherAttendancePage() {
 
   return (
     <Shell title="Điểm danh" subtitle={subtitle} header={header}>
-      <SessionStepBar sessionId={id} current={1} done={allMarked && !dirty ? [1] : []} />
+      <SessionStepBar
+        sessionId={id}
+        current={1}
+        done={allMarked && !dirty ? [1] : []}
+        exam={overview?.review_form === 'DIEM'}
+      />
       <UnsavedGuard
         when={dirty && !auto.onlySaving}
         title="Rời trang khi còn phần chưa lưu?"
