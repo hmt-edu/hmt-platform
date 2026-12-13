@@ -51,6 +51,11 @@ function ghiTabNap_(ss, kq) {
     );
   });
   ghiTab_(ss, TAB.DOI_SOAT, ['co_so', 'chi_so', 'gia_tri', 'don_vi'], doiSoat_(kq));
+  // Phase 1 (CS4): truy vết từng dòng nguồn và số liệu phụ; không nằm trong file nạp.
+  if (kq.truyVet.length) {
+    ghiTab_(ss, TAB.TRUY_VET, COT_TRUY_VET, kq.truyVet);
+    ghiTab_(ss, TAB.DOI_SOAT_P1, ['co_so', 'chi_so', 'gia_tri'], doiSoatPhase1_(kq));
+  }
 }
 
 function taoCauHinh() {
@@ -62,7 +67,7 @@ function taoCauHinh() {
       TAB.CO_SO,
       COT_CO_SO,
       ['CS1', 'CS2', 'CS3', 'CS4', 'CS5'].map(function (m) {
-        return [m, '', 'Không', '', '', '', '', '', 1000];
+        return [m, '', 'Không', '', '', '', '', '', 1000, '', '', '', ''];
       }),
     );
     tao.push(TAB.CO_SO);

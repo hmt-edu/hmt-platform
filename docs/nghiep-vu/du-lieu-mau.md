@@ -102,3 +102,10 @@ Dùng trước khi nạp dữ liệu thật của một cơ sở (ví dụ CS4) 
 - Khoá môi trường: `app.deployment_env` phải có dòng STAGING; không có dòng = bản chính = `HMT_DON_DU_LIEU_CHI_STAGING`. Hàm KHÔNG cấp cho giao diện/API (chỉ chuỗi kết nối DB staging trong workflow).
 - Hàm: `app.purge_branch_preview(mã cơ sở, người yêu cầu)` đếm từng bảng, chạy thử xoá trong giao dịch con rồi huỷ (bắt lỗi khoá ngoại), trả `confirm_code`; `app.purge_branch_run(mã cơ sở, mã xác nhận, người yêu cầu)` xoá thật một giao dịch, cần mã `DON-<mã cơ sở>-<yyyymmdd>` và lần xem trước đạt trong 30 phút. Biên bản: `app.purge_log` (chỉ thêm).
 - Workflow chạy tay: `.github/workflows/don-du-lieu-co-so.yml` (`gh workflow run don-du-lieu-co-so.yml -f co_so=CS4 -f che_do=xem_truoc`, rồi `-f che_do=chay_that -f ma_xac_nhan=...`); biên bản JSON là artifact của lượt chạy.
+
+## Dữ liệu mẫu cho giáo viên khi đã có buổi trùng giờ (migration 835, 14/12/2026)
+- Lỗi Ra soát 00:49: mig 668 gán người dạy cho mọi buổi Nháp từ hôm nay; từ mig 808 giáo viên đã có buổi cùng giờ thì cả câu trượt, mảnh bị nuốt lỗi, buổi mẫu không có giáo viên (lỗi phụ thuộc ngày tạo).
+- `app.demo_place_slot` đặt ngày, giờ và người dạy (giáo viên hoặc trợ giảng theo vai người tạo) cùng một câu lệnh, sau khi kiểm `app.person_session_clash`. Trùng giờ thì thử dời lùi hoặc tiến một độ dài buổi trong cùng ngày; không dời được thì bỏ buổi đó.
+- `app.demo_make_teaching_today` (668) chỉ gán giáo viên cho buổi không trùng giờ.
+- Thông báo [MẪU] chỉ tạo cho buổi đã đặt xong; nhắc tên ở lớp, học sinh chỉ khi người nhận đang dạy ít nhất một buổi của lớp.
+- Ghi chú của bộ (`notice`) ghi mã lỗi: `HMT_TRUNG_GIO_NGUOI_DAY` khi bỏ buổi vì trùng giờ; mã của lỗi bị nuốt ở mảnh buổi dạy hôm nay và mảnh cổng Giáo viên.

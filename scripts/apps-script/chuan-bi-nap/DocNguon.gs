@@ -9,6 +9,8 @@ var KHOA_BAT_BUOC = {
   HOC_SINH: ['sdt1', 'ten_hs', 'ma_lop', 'tinh_trang', 'du_kien', 'da_hoc', 'con_lai'],
   HOC_PHI: ['sdt', 'ten_hs', 'con_phai_tt'],
   CO_HOI: ['ngay', 'sdt_ph', 'nguon', 'nguoi_phu_trach', 'tinh_trang'],
+  CO_HOI_MKT: ['ngay', 'sdt_ph', 'nguon', 'nguoi_phu_trach', 'tinh_trang'],
+  SDT_HOC_SINH: ['sdt1'],
   PHIEU_TEST: ['ngay', 'sdt', 'ten_con', 'tinh_trang'],
 };
 
@@ -56,7 +58,12 @@ function docCoSo_(ss) {
           HEN_TEST: chu_(r.file_hen_test),
           HOC_PHI: chu_(r.file_hoc_phi),
           NGUOI_DUNG: chu_(r.file_nguoi_dung),
+          MKT: chu_(r.file_mkt),
         },
+        // Phase 1 (CS4): chỉ tuyển sinh tới báo giá. Trống hoặc khác 1 là chế độ đầy đủ (Phase 2).
+        phase: Number(r.phase) === 1 ? 1 : 2,
+        tuNgay: ngay_(r.tu_ngay).v,
+        quanLy: chu_(r.quan_ly).toLowerCase(),
         ngayChot: ngay_(r.ngay_chot).v,
         donVi: Number(r.don_vi_tien) > 0 ? Number(r.don_vi_tien) : 1000,
       };
@@ -68,10 +75,21 @@ function docCotNguon_(ss) {
   var rows = bangCauHinh_(ss, TAB.COT);
   var out = {};
   var loi = [];
+  var rieng = [];
   rows.forEach(function (r) {
     var nhom = chu_(r.nhom).toUpperCase();
     var khoa = chu_(r.khoa);
     if (!nhom || !khoa) return;
+    // Dòng «cột riêng theo tab» (tab_rieng + cot_vi_tri): tab lệch cột, khai vị trí cột cố định (chữ cái, hoặc «-» là tab không có cột này).
+    if (chu_(r.tab_rieng)) {
+      rieng.push({
+        nhom: nhom,
+        khoa: khoa,
+        mau: chu_(r.tab_rieng),
+        viTri: chu_(r.cot_vi_tri).toUpperCase(),
+      });
+      return;
+    }
     var g = out[nhom];
     var file = chu_(r.file).toUpperCase();
     var tab = chu_(r.tab_nguon);
@@ -93,6 +111,20 @@ function docCotNguon_(ss) {
       dienTiep: co_(r.dien_tiep),
       gop: co_(r.gop),
     });
+  });
+  rieng.forEach(function (x) {
+    if (!out[x.nhom]) return;
+    if (!/^([A-Z]{1,2}|-)$/.test(x.viTri))
+      loi.push(
+        'Nhóm ' +
+          x.nhom +
+          ': khoá «' +
+          x.khoa +
+          '» cot_vi_tri «' +
+          x.viTri +
+          '» không hợp lệ (chữ cái cột hoặc «-»)',
+      );
+    (out[x.nhom].rieng = out[x.nhom].rieng || []).push(x);
   });
   return { nhom: out, loi: loi };
 }
@@ -125,6 +157,31 @@ function mauTab_(mau) {
   return new RegExp('^' + k + '$');
 }
 
+/** Nhiều mẫu tên tab cách nhau «;» → hàm kiểm (tên tab đã bỏ dấu). Một mẫu thì như mauTab_. */
+function mauTabNhieu_(mau) {
+  var ds = String(mau)
+    .split(';')
+    .map(chu_)
+    .filter(function (x) {
+      return x;
+    })
+    .map(mauTab_);
+  return {
+    test: function (ten) {
+      return ds.some(function (re) {
+        return re.test(ten);
+      });
+    },
+  };
+}
+
+/** Chữ cái cột («K», «AB») → chỉ số cột từ 0. */
+function chiSoCot_(chuCai) {
+  var n = 0;
+  for (var i = 0; i < chuCai.length; i++) n = n * 26 + (chuCai.charCodeAt(i) - 64);
+  return n - 1;
+}
+
 /** Tìm cột theo các tiêu đề có thể có (so không dấu, bỏ khoảng trắng). Trả mọi cột khớp (theo thứ tự tiêu đề). */
 function timCot_(head, tieuDe) {
   var norm = head.map(function (h) {
@@ -145,6 +202,12 @@ function timCot_(head, tieuDe) {
 function docNhom_(coSo, g) {
   var soat = [];
   var rows = [];
+  // Phase 1: lead MKT lấy từ file MKT dùng chung, không lấy tab Lead MKT trong file Hẹn test; cơ sở không khai file MKT thì bỏ qua nhóm MKT.
+  var boQua =
+    (g.nhom === 'CO_HOI_MKT' && (coSo.phase !== 1 || !coSo.file.MKT)) ||
+    (g.nhom === 'SDT_HOC_SINH' && coSo.phase !== 1) ||
+    (coSo.phase === 1 && ['CO_HOI', 'LOP', 'HOC_SINH', 'HOC_PHI'].indexOf(g.nhom) >= 0);
+  if (boQua) return { rows: rows, soat: soat };
   var id = idFile_(coSo.file[g.file]);
   if (!id) {
     soat.push([coSo.ma, g.nhom, g.tabNguon, '', 'CHƯA KHAI FILE ' + g.file]);
@@ -157,7 +220,7 @@ function docNhom_(coSo, g) {
     soat.push([coSo.ma, g.nhom, g.tabNguon, '', 'KHÔNG MỞ ĐƯỢC FILE ' + g.file]);
     return { rows: rows, soat: soat };
   }
-  var re = mauTab_(g.tabNguon);
+  var re = mauTabNhieu_(g.tabNguon);
   var sheets = file.getSheets().filter(function (sh) {
     return re.test(khongDau_(sh.getName()));
   });
@@ -169,7 +232,12 @@ function docNhom_(coSo, g) {
     var cols = {};
     g.cot.forEach(function (c) {
       cols[c.khoa] = timCot_(head, c.tieuDe);
-      if (!cols[c.khoa].length) {
+      // Tab lệch cột: vị trí cố định thay cho dò tiêu đề.
+      var ghiDe = (g.rieng || []).filter(function (x) {
+        return x.khoa === c.khoa && mauTabNhieu_(x.mau).test(khongDau_(sh.getName()));
+      })[0];
+      if (ghiDe) cols[c.khoa] = ghiDe.viTri === '-' ? [] : [chiSoCot_(ghiDe.viTri)];
+      if (!cols[c.khoa].length && !(ghiDe && ghiDe.viTri === '-')) {
         soat.push([
           coSo.ma,
           g.nhom,
