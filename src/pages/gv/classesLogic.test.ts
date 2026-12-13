@@ -5,6 +5,7 @@ import {
   classTitle,
   progressText,
   roleText,
+  sessionPercent,
   slotLines,
   slotPreview,
   slotSummary,
@@ -147,5 +148,13 @@ describe('GV2-04 A1: Trang chủ ghi tên lớp ngắn', () => {
     expect(sessionTitle(withClassNames([session], undefined)[0] ?? session)).toBe(
       'Toán · CS4-2627-TOAN-K09-NC-A-001 · Buổi 20',
     );
+  });
+});
+
+describe('GV10: phần trăm buổi cho thanh tiến độ', () => {
+  it('đã học trên tổng; chưa có tổng thì 0; không vượt 100', () => {
+    expect(sessionPercent({ done_sessions: 12, total_sessions: 24 })).toBe(50);
+    expect(sessionPercent({ done_sessions: 3, total_sessions: null })).toBe(0);
+    expect(sessionPercent({ done_sessions: 30, total_sessions: 24 })).toBe(100);
   });
 });

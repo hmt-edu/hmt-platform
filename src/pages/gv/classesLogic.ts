@@ -87,6 +87,12 @@ export function progressText(c: Pick<MyClass, 'done_sessions' | 'total_sessions'
   return c.total_sessions ? `${c.done_sessions}/${c.total_sessions}` : `${c.done_sessions}`;
 }
 
+/** Phần trăm buổi đã học (0 đến 100) cho thanh tiến độ; lớp chưa có tổng buổi thì 0. */
+export function sessionPercent(c: Pick<MyClass, 'done_sessions' | 'total_sessions'>): number {
+  if (!c.total_sessions) return 0;
+  return Math.min(100, Math.round((c.done_sessions / c.total_sessions) * 100)); // allow-number: đổi tỷ lệ sang phần trăm để vẽ thanh
+}
+
 /** Tỷ lệ máy chủ đã tính (một số lẻ), hiện số nguyên; chưa có buổi điểm danh thì "—". */
 export function attendanceText(c: Pick<MyClass, 'attendance'>): string {
   return c.attendance.rate === null ? '—' : `${Math.round(c.attendance.rate)}%`;
