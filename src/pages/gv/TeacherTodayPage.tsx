@@ -25,7 +25,6 @@ import { isForbidden } from './forbidden';
 import { withClassNames } from './classesLogic';
 import { useMyClassList } from './useClassNames';
 import {
-  classesAttendanceRate,
   focusSessionId,
   homeworkToGrade,
   sessionTarget,
@@ -125,11 +124,7 @@ export function TeacherTodayPage() {
   return (
     <div className="flex flex-col gap-4 short:gap-3">
       {header}
-      <HomeOverview
-        todayKey={todayKey}
-        totals={totals}
-        classAttendance={classes ? classesAttendanceRate(classes) : null}
-      />
+      <HomeOverview todayKey={todayKey} totals={totals} />
       <div className="grid grid-cols-1 gap-4 short:gap-3 sm:grid-cols-3">
         <NumberTile
           to="/gv/lich"

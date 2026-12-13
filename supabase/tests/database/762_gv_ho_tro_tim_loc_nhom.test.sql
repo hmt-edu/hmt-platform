@@ -138,14 +138,20 @@ select app.teacher_create_ticket(jsonb_build_object('category_code', 'GV_01_05',
 select app.teacher_create_ticket(jsonb_build_object('category_code', 'GV_10_01', 'class_id', pg_temp.c('g'), 'title', 'Xin buổi củng cố lớp g', 'description', 'x'));
 select pg_temp.sudo($$set local session_replication_role = 'replica';
   update app.ticket set status_code = 'CHO_THONG_TIN', priority_code = 'CAO' where id = pg_temp.tid('T chờ');
-  update app.ticket set status_code = 'DA_XU_LY', created_by = pg_temp.uid('gv2') where id = pg_temp.tid('T xử lý');
+  update app.ticket set status_code = 'DA_XU_LY' where id = pg_temp.tid('T xử lý');
+  -- 842: ticket lớp f do gv2 tạo; gv1 dạy lớp f nhưng KHÔNG được thấy (chỉ yêu cầu do mình tạo).
+  insert into app.ticket (code, ticket_type, branch_id, title, description, channel_code, category_code, priority_code, parent_id,
+                          response_due_at, resolve_due_at, class_id, created_by)
+  values ('GV2-X1', 'DN', pg_temp.cs('CS1'), 'Ticket gv2 tạo lớp f', 'x', 'GOI_DIEN', 'DN_01_01', 'THUONG',
+          (select id from app.parent where code = 'PHD1C01'), now() + interval '1 day', now() + interval '2 days', pg_temp.c('f'), pg_temp.uid('gv2'));
   set local session_replication_role = 'origin'$$);
 
 -- ================= Như cũ =================
-select is(pg_temp.n('{}'), 4, 'Không lọc: mọi ticket trong phạm vi giáo viên');
+select is(pg_temp.n('{}'), 4, 'Không lọc: mọi ticket do giáo viên tạo (842: không có ticket người khác tạo cho lớp mình)');
+select is(pg_temp.n('{"search": "gv2 tạo"}'), 0, 'Chặn 842: gv1 không thấy ticket gv2 tạo ở lớp f mình dạy');
 select is(pg_temp.tl('{}') -> 'groups', '[]'::jsonb, 'Không nhóm: groups rỗng');
 select is(pg_temp.tl('{}') -> 'status_counts', '{"MOI": 2, "CHO_THONG_TIN": 1, "DA_XU_LY": 1}'::jsonb, 'Đếm theo trạng thái như 750');
-select is((app.teacher_class_tickets(null, null, null, null) ->> 'total')::int, 4, 'Hàm cũ teacher_class_tickets không đổi');
+select is((app.teacher_class_tickets(null, null, null, null) ->> 'total')::int, 5, 'Hàm cũ teacher_class_tickets không đổi (842): vẫn thấy cả ticket gv2 tạo ở lớp mình dạy');
 
 -- ================= Tìm =================
 select is(pg_temp.n('{"search": "cung co"}'), 1, 'Tìm theo tiêu đề, không dấu');
@@ -192,7 +198,7 @@ select is(pg_temp.err($$select pg_temp.tl('{"status": ["X"]}')$$), 'HMT_THAM_SO_
 select is(pg_temp.err($$select pg_temp.tl('{"by": "X"}')$$), 'HMT_THAM_SO_SAI', 'Chặn: cách nhóm không hợp lệ');
 select is(pg_temp.err($$select pg_temp.tl('{"chip": "KHAC"}')$$), 'HMT_THIEU_THONG_TIN', 'Chặn: chip không có');
 select pg_temp.claims(pg_temp.uid('gv2'), 'aal1');
-select is(pg_temp.n('{}'), 1, 'gv2 chỉ thấy ticket mình tạo (R-CS-10)');
+select is(pg_temp.n('{}'), 1, 'gv2 chỉ thấy ticket mình tạo (R-CS-10, 842)');
 select is(pg_temp.n('{"search": "cung co"}'), 0, 'Chặn R-CS-10: tìm đúng tiêu đề vẫn không thấy ticket lớp khác');
 select pg_temp.claims(pg_temp.uid('cskh1'), 'aal1');
 select is(pg_temp.err($$select pg_temp.tl('{}')$$), 'HMT_KHONG_CO_QUYEN', 'Chặn: vai CSKH');
