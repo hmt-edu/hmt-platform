@@ -209,7 +209,8 @@ Anh duyệt 13/12 22:53. Nhân sự thiếu nên một người thao tác dữ l
   - Mặc định khi tạo mới, tham số cài đặt theo cơ sở, công tắc tính năng, nhật ký xuất: vẫn là cơ sở chính.
   - Người thuộc cơ sở (chọn người phụ trách, giáo viên chấm, `assert_staff_in_branch`) = cơ sở chính hoặc thành viên (`app.user_in_branch`).
   - Gộp trùng: hai bản ghi phải cùng một cơ sở và thuộc cơ sở mình (như cũ: khác cơ sở thì chỉ Admin gộp).
-- **Chưa đổi** (mig 864–865): các hàm bán hàng, thu chi, đào tạo, quản trị, báo cáo còn so `current_branch_id()` (khoảng 90 hàm) và các hàm tìm «người của cơ sở» (người duyệt, người nhận phiếu thu...).
+- **Mig 864 (PR 4/5): Bán hàng, Thu chi, Cấu hình giá** (19 hàm: danh sách, đếm nhóm, xuất của đơn, báo giá, phiếu thu, tiền vào, phiếu chi, công nợ; chi tiết phiếu chi, lịch sử công nợ; «việc chờ duyệt»; người nhận tiền). Cách vá như mig 863. **Chốt tiền không đổi**: không tự duyệt, phiếu thu do Kế toán duyệt, đơn do quản lý trực tiếp duyệt (theo vai trò, người tạo, `manager_id`, không theo cơ sở); Kế toán có phạm vi toàn hệ thống nên không phụ thuộc thành viên.
+- **Chưa đổi** (mig 865): các hàm đào tạo, quản trị, báo cáo còn so `current_branch_id()` (khoảng 60 hàm) và các hàm tìm «người của cơ sở» (người duyệt ticket, người thực hiện...).
 - Chốt anh 13/12: danh sách mặc định «Tất cả cơ sở của tôi»; Trưởng cơ sở là thành viên cơ sở khác đủ quyền duyệt ở cơ sở đó (luật tách người tạo, người duyệt vẫn giữ); báo cáo, xuất file gồm mọi cơ sở là thành viên.
 
 ## Tài khoản giả (thử nghiệm, local, CI)
