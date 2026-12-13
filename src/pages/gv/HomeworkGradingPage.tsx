@@ -270,7 +270,7 @@ function GradingForm({
             role="region"
             aria-label="Danh sách chấm BTVN"
             tabIndex={0}
-            className="focus-ring flex flex-col gap-3 lg:min-h-32 lg:flex-1 lg:overflow-y-auto"
+            className="focus-ring relative flex flex-col gap-3 lg:min-h-32 lg:flex-1 lg:overflow-y-auto"
           >
             <section aria-labelledby="gv08-list" className="flex flex-col gap-2">
               <div className="flex items-center justify-between gap-2">
