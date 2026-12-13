@@ -573,9 +573,9 @@ var QUY_DOI_MAU = [
   [
     'NGUON',
     'Page T9',
-    'Marketing|Facebook Ads|Facebook Ads: Inbox',
+    'Marketing|Facebook Ads|Inbox',
     '',
-    'dạng «loại nguồn|nguồn|medium»',
+    'dạng «loại nguồn|nguồn|medium»; Page T6…T12 cùng một quy đổi',
   ],
   [
     'NGUON',

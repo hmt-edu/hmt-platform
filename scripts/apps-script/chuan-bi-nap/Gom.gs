@@ -664,7 +664,7 @@ function gomPhieuTest_(kq, cs, rows, ctx) {
     if (!sdt) ghiXem_(kq, cs.ma, T, s, 'sdt_ph', s.sdt, 'Sửa', 'Không có SĐT hợp lệ');
     var ma = [sdt, ngay, khongDau_(ten)].join('|');
     if (ctx.ptTheoMa[ma]) {
-      vet(s, sdt, 'GOP_VAO', 'cùng em cùng ngày', ma);
+      vet(s, sdt, 'GOP_VAO', 'cùng em cùng ngày', ma, kyVongCoHoi_(ctx, sdt, s));
       return; // cùng em cùng ngày: gộp
     }
     ctx.ptTheoMa[ma] = true;
@@ -725,7 +725,7 @@ function gomPhieuTest_(kq, cs, rows, ctx) {
       nguon_dong: s._dong,
     };
     kq.tab[T].push(phieu);
-    vet(s, sdt, 'XUAT_PHIEU_TEST', '', ma, kyVong_(null, phieu));
+    vet(s, sdt, 'XUAT_PHIEU_TEST', '', ma, kyVong_(kyVongCoHoi_(ctx, sdt, s, true), phieu));
   });
 }
 
@@ -747,6 +747,18 @@ function kyVong_(coHoi, phieu) {
     phieu ? phieu.trang_thai_phieu : '',
     phieu ? phieu.diem : '',
   ];
+}
+
+/**
+ * Cơ hội mà dòng Hẹn test này là dòng đại diện (dòng mới nhất của SĐT) thì dòng truy vết của nó mang luôn giá trị kỳ vọng của cơ hội
+ * (dòng MKT cũ hơn thành GOP_VAO, nên nếu không thì cơ hội không có dòng nào mang kỳ vọng). Không phải đại diện thì null.
+ * Với phiếu (coHoi = true) trả đối tượng cơ hội hoặc null; với dòng gộp trả mảng kỳ vọng.
+ */
+function kyVongCoHoi_(ctx, sdt, s, trongPhieu) {
+  var ch = ctx.chTheoSdt[sdt];
+  var laDaiDien = !!ch && ch.row.nguon_tab === s._tab && ch.row.nguon_dong === s._dong;
+  if (trongPhieu) return laDaiDien ? ch.row : null;
+  return laDaiDien ? kyVong_(ch.row) : null;
 }
 
 /**

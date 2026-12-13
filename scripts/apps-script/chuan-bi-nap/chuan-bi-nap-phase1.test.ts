@@ -291,6 +291,23 @@ describe('Phase 1 CS4 (cơ hội từ MKT + Hẹn test, không lớp/học sinh)
         'Giáo viên Mẫu',
         '',
       ],
+      [
+        'T2',
+        '15/3/26',
+        '18h',
+        'Học sinh Mẫu 13',
+        '7',
+        '',
+        'PH Mẫu 13',
+        '0900000013',
+        'Page T9',
+        '',
+        '',
+        'Đã test',
+        '',
+        '',
+        '',
+      ],
     ]),
     // ONL lệch cột: dữ liệu không có cột «Người tư vấn», nên Tình trạng nằm ở K, Note L, GV M.
     sheet('2026 - ONL', [
@@ -396,7 +413,7 @@ describe('Phase 1 CS4 (cơ hội từ MKT + Hẹn test, không lớp/học sinh)
     expect(dem('Lead MKT T1-2026')).toBe(5);
     expect(dem('Lead MKT T2-2026')).toBe(1);
     expect(dem('Lead MKT T3-2026')).toBe(1);
-    expect(dem('2026 - OFF')).toBe(2);
+    expect(dem('2026 - OFF')).toBe(3);
     expect(dem('2026 - ONL')).toBe(2);
     expect(dem('Quý 3- 4.2025')).toBe(1);
     // Tab 2025 và tab lạ của file MKT không đọc.
@@ -427,6 +444,13 @@ describe('Phase 1 CS4 (cơ hội từ MKT + Hẹn test, không lớp/học sinh)
     });
     const phieu = v.find((r) => r.ket_qua === 'XUAT_PHIEU_TEST' && r.khoa === '0900000016');
     expect(phieu).toMatchObject({ ngay_test: '2026-02-10', trang_thai: 'Chờ GV chấm' });
+    // Cơ hội chỉ có dòng Hẹn test: dòng phiếu mang luôn giá trị kỳ vọng của cơ hội (không có XUAT_CO_HOI riêng).
+    expect(phieu).toHaveProperty('nguoi_phu_trach', 'qlmau');
+    // Dòng MKT cũ rồi Hẹn test mới nhất cùng SĐT: MKT thành GOP_VAO, dòng Hẹn test (đại diện) mang kỳ vọng cơ hội.
+    const mot = v.find(
+      (r) => r.tab === '2026 - OFF' && r.ket_qua === 'XUAT_PHIEU_TEST' && r.khoa === '0900000013',
+    );
+    expect(mot).toMatchObject({ giai_doan: 'L4', nhom_con: 'L4A', nguoi_phu_trach: 'qlmau' });
     const gop = v.find((r) => r.ket_qua === 'GOP_VAO');
     expect(gop?.giai_doan ?? '').toBe('');
     expect(v.find((r) => r.ket_qua === 'BO_QUA')?.giai_doan ?? '').toBe('');
@@ -434,8 +458,8 @@ describe('Phase 1 CS4 (cơ hội từ MKT + Hẹn test, không lớp/học sinh)
 
   it('phiếu test: tab ONL lệch cột đọc đúng tình trạng, cùng em cùng ngày gộp', () => {
     const p = tab('06_PHIEUTEST');
-    expect(p.map((x) => x.sdt_ph)).toEqual(['0900000011', '0900000016']);
-    expect(p[1]).toMatchObject({
+    expect(p.map((x) => x.sdt_ph)).toEqual(['0900000011', '0900000013', '0900000016']);
+    expect(p[2]).toMatchObject({
       ngay_test: '2026-02-10',
       gio_test: '18:00',
       ghi_chu: 'ghi chú ONL',
@@ -454,6 +478,6 @@ describe('Phase 1 CS4 (cơ hội từ MKT + Hẹn test, không lớp/học sinh)
     const g2 = Object.fromEntries(
       tab('DOI_SOAT').map((r): [string, unknown] => [String(r.chi_so), r.gia_tri]),
     );
-    expect(g2).toMatchObject({ so_co_hoi: 3, so_co_hoi_L8: 1, so_phieu_test: 2 });
+    expect(g2).toMatchObject({ so_co_hoi: 3, so_co_hoi_L8: 1, so_phieu_test: 3 });
   });
 });
