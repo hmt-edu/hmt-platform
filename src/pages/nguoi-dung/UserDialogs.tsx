@@ -161,6 +161,66 @@ function BranchForm({
   );
 }
 
+/** Thành viên cơ sở (mig 861): chọn nhiều cơ sở ngoài cơ sở chính. Có hiệu lực ngay, người đó không bị đăng xuất. */
+export function BranchMembersDialog(
+  props: Common & {
+    branches: { code: string; label: string }[];
+    primary: string;
+    current: string[];
+    onSave: (branchCodes: string[]) => Promise<void>;
+  },
+) {
+  return props.open ? <BranchMembersForm {...props} /> : null;
+}
+
+function BranchMembersForm({
+  open,
+  onOpenChange,
+  name,
+  onDone,
+  branches,
+  primary,
+  current,
+  onSave,
+}: Common & {
+  branches: { code: string; label: string }[];
+  primary: string;
+  current: string[];
+  onSave: (branchCodes: string[]) => Promise<void>;
+}) {
+  const [selected, setSelected] = useState<string[]>(current);
+  const action = useAction(onOpenChange, onDone);
+  const changed = [...selected].sort().join(',') !== [...current].sort().join(',');
+  return (
+    <FormDialog
+      open={open}
+      onOpenChange={onOpenChange}
+      title="Thành viên cơ sở"
+      subtitle={name}
+      confirmLabel="Lưu"
+      canSubmit={changed}
+      busy={action.busy}
+      error={action.error}
+      onSubmit={() => void action.run(() => onSave(selected))}
+    >
+      <Combobox
+        label="Cơ sở thành viên"
+        multiple
+        placeholder="Chọn cơ sở…"
+        value={selected}
+        onChange={setSelected}
+        options={branches
+          .filter((b) => b.code !== primary)
+          .map((b) => ({ value: b.code, label: b.label }))}
+        help="Ngoài cơ sở chính, người này còn thao tác được dữ liệu các cơ sở chọn ở đây. Vai trò giữ chung."
+      />
+      <p className="mt-2 text-caption text-fg-muted">
+        Có hiệu lực ngay, người này không phải đăng nhập lại.
+      </p>
+    </FormDialog>
+  );
+}
+
 /** Quản lý trực tiếp (R-HT-06): tìm một nhân viên đang hoạt động ở máy chủ; để trống là bỏ quản lý. */
 export function ManagerDialog(
   props: Common & {

@@ -18,6 +18,7 @@ import { useToast } from '../../ui/toastContext';
 import {
   ActionConfirmDialog,
   BranchDialog,
+  BranchMembersDialog,
   LockDialog,
   ManagerDialog,
   RolesDialog,
@@ -32,16 +33,19 @@ import {
   resetUserPassword,
   revokeUserSessions,
   setUserBranch,
+  setUserBranchMembers,
   setUserManager,
   setUserRoles,
   unlockUser,
   useRefreshUsers,
+  useUserBranchMembers,
   useUserRecord,
 } from './useUserData';
 
 type Dialog =
   | 'roles'
   | 'branch'
+  | 'members'
   | 'manager'
   | 'email'
   | 'lock'
@@ -94,6 +98,9 @@ function UserView({ record }: { record: UserRecord }) {
   const access = useAccess();
   const { claims } = useAuth();
   const refresh = useRefreshUsers();
+  const members = useUserBranchMembers(record.id);
+  // Học sinh, phụ huynh không làm thành viên cơ sở (hàm DB chặn); ẩn mục cho khỏi thừa.
+  const isStaff = !record.roles.some((r) => r.code === 'STUDENT' || r.code === 'PARENT');
   const [dialog, setDialog] = useState<Dialog>(null);
   const [tempPassword, setTempPassword] = useState<string | null>(null);
   useCrumbTail(record.display_name);
@@ -113,6 +120,15 @@ function UserView({ record }: { record: UserRecord }) {
     ? [
         { kind: 'action', label: 'Sửa vai trò', onSelect: () => setDialog('roles') },
         { kind: 'action', label: 'Đổi cơ sở', onSelect: () => setDialog('branch') },
+        ...(isStaff
+          ? [
+              {
+                kind: 'action' as const,
+                label: 'Thành viên cơ sở',
+                onSelect: () => setDialog('members'),
+              },
+            ]
+          : []),
         { kind: 'action', label: 'Quản lý trực tiếp', onSelect: () => setDialog('manager') },
         record.is_locked
           ? { kind: 'action', label: 'Mở khoá', onSelect: () => setDialog('unlock') }
@@ -192,6 +208,13 @@ function UserView({ record }: { record: UserRecord }) {
               label="Cơ sở"
               value={`${record.branch.code} ${record.branch.name}`}
             />
+            {isStaff && (
+              <DetailField
+                mode="view"
+                label="Thành viên cơ sở"
+                value={(members.data ?? []).map((m) => `${m.code} ${m.name}`).join(', ')}
+              />
+            )}
             <DetailField mode="view" label="Vai trò" value={roleNames(record.roles)} />
             <DetailField
               mode="view"
@@ -240,6 +263,16 @@ function UserView({ record }: { record: UserRecord }) {
         current={record.branch.code}
         onSave={(code) => setUserBranch(supabase, record.id, code)}
         onDone={done('Đã đổi cơ sở.')}
+      />
+      <BranchMembersDialog
+        {...common}
+        open={dialog === 'members'}
+        onOpenChange={close}
+        branches={access.allBranches.map((b) => ({ code: b.code, label: `${b.code} ${b.name}` }))}
+        primary={record.branch.code}
+        current={(members.data ?? []).map((m) => m.code)}
+        onSave={(codes) => setUserBranchMembers(supabase, record.id, codes)}
+        onDone={done('Đã lưu thành viên cơ sở.')}
       />
       <ManagerDialog
         {...common}
