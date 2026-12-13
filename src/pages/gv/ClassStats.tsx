@@ -54,9 +54,9 @@ export function ClassStats({ stats }: { stats: ClassStatsValue }) {
       />
       <Tile
         icon="customers"
-        label="Học sinh phụ trách"
+        label="Tổng sĩ số các lớp"
         value={`${stats.students} em`}
-        note={`${stats.classes} lớp`}
+        note="mỗi lớp đếm riêng, em học hai lớp tính hai lần"
         tone="bg-surface"
       />
     </div>

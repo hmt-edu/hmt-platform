@@ -29,7 +29,7 @@ describe('GV10: ba thẻ số của Lớp của tôi', () => {
       />,
     );
     expect(screen.getByRole('group', { name: 'Chuyên cần trung bình' }).textContent).toContain('—');
-    expect(screen.getByRole('group', { name: 'Học sinh phụ trách' }).textContent).toContain(
+    expect(screen.getByRole('group', { name: 'Tổng sĩ số các lớp' }).textContent).toContain(
       '10 em',
     );
     expect(screen.getByRole('group', { name: 'Lớp đang dạy' }).textContent).toContain('1');
