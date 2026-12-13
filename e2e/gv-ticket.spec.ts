@@ -170,10 +170,8 @@ test('GV2-06: tìm ở máy chủ theo tiêu đề; máy tính chuyển được
   await expectAccessible(page);
 });
 
-// D-30-15 (RS-30-44), đặt TRƯỚC bài tắt cờ bên dưới: nút «Tạo yêu cầu về em này» ở Hồ sơ học sinh mở biểu mẫu đã chọn sẵn lớp và em.
-test('Hồ sơ học sinh: «Tạo yêu cầu về em này» mở biểu mẫu có sẵn lớp và học sinh', async ({
-  page,
-}) => {
+// D-30-15 (RS-30-44), đặt TRƯỚC bài tắt cờ bên dưới: nút «Gửi yêu cầu» ở Hồ sơ học sinh mở biểu mẫu đã chọn sẵn lớp và em.
+test('Hồ sơ học sinh: «Gửi yêu cầu» mở biểu mẫu có sẵn lớp và học sinh', async ({ page }) => {
   const ids = await withDb(async (db) => {
     const r = await db.query<{ cls: string; stu: string }>(
       `select (select id from app.class where code = $1) as cls, (select id from app.student where full_name = $2) as stu`,
@@ -183,7 +181,7 @@ test('Hồ sơ học sinh: «Tạo yêu cầu về em này» mở biểu mẫu c
   });
   await loginStaffUntil(page, nguoiDayBai('gv'), /\/gv$/);
   await page.goto(`/gv/lop/${ids.cls}/hoc-sinh/${ids.stu}`);
-  await page.getByRole('link', { name: 'Tạo yêu cầu về em này' }).click();
+  await page.getByRole('link', { name: 'Gửi yêu cầu' }).click();
   await expect(page).toHaveURL(
     new RegExp(`/gv/ho-tro/tao\\?class_id=${ids.cls}&student_id=${ids.stu}&tu=ho-so$`),
   );

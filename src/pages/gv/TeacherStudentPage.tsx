@@ -13,6 +13,7 @@ import { toIsoDate } from '../../lib/dateText';
 import { Tag } from '../../ui/Data';
 import { Alert, Spinner } from '../../ui/Feedback';
 import { Tabs } from '../../ui/Overlays';
+import { scheduleOfClass } from '../../nav/teacherNav';
 import { AttendanceTab, MessagesTab, OverviewTab, type RangeStats } from './StudentDashboardTabs';
 import { customRange, inRange, rangeOptions, scopeSessions } from './studentDashboardLogic';
 import { ReviewTab } from './StudentReviewTab';
@@ -242,15 +243,23 @@ export function TeacherStudentPage() {
         <div className="flex flex-wrap gap-2 max-md:w-full max-md:flex-col-reverse">
           <ButtonLink
             to={`/gv/ho-tro/tao?class_id=${classId}&student_id=${studentId}&tu=ho-so`}
-            icon="plus"
+            variant="primary"
+            icon="send"
             className="max-md:min-h-11 max-md:w-full max-md:text-[14px]"
           >
-            Tạo yêu cầu về em này
+            Gửi yêu cầu
+          </ButtonLink>
+          {/* Canvas GV13: «Mở buổi học của lớp» mở Lịch dạy lọc theo lớp. */}
+          <ButtonLink
+            to={scheduleOfClass(classId)}
+            icon="calendar"
+            className="max-md:min-h-11 max-md:w-full max-md:text-[14px]"
+          >
+            Mở buổi học của lớp
           </ButtonLink>
           {/* GV2-05: «Nhờ CSKH liên hệ» mở form Tạo yêu cầu điền sẵn nhóm con Nhờ liên hệ phụ huynh, lớp, học sinh. */}
           <ButtonLink
             to={askCskhUrl(classId, studentId)}
-            variant="primary"
             icon="headset"
             className="max-md:min-h-11 max-md:w-full max-md:text-[14px]"
           >
@@ -279,7 +288,7 @@ export function TeacherStudentPage() {
             },
             {
               value: 'chuyen-can',
-              label: 'Chuyên cần',
+              label: 'Lịch sử chuyên cần',
               content: withData(courseStats, courseBoard, (s, d) => (
                 <AttendanceTab stats={s} dashboard={d} sessions={scope} total={total} />
               )),
@@ -303,7 +312,7 @@ export function TeacherStudentPage() {
             },
             {
               value: 'btvn',
-              label: 'BTVN',
+              label: 'Bài tập về nhà',
               content: withData(courseStats, courseBoard, (s, d) => (
                 <HomeworkTab stats={s} sessions={d.sessions} />
               )),
