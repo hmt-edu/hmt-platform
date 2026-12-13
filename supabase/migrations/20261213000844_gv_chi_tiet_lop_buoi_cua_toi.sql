@@ -72,7 +72,7 @@ begin
                 'homework_text', (select sc2.homework_text from app.session_content sc2 where sc2.session_id = y.id),
                 -- 844 (Ra soát V1, Chat 14/12 02:22): buổi này do chính người gọi dạy (giáo viên hoặc trợ giảng của BUỔI), cùng luật R-GV-08 với
                 -- app.teacher_my_sessions. Giao diện khoá dòng buổi của giáo viên khác theo cờ này, không suy từ việc thiếu trong danh sách.
-                'is_mine', (v_uid in (y.teacher_id, y.assistant_id)))
+                'is_mine', coalesce(v_uid in (y.teacher_id, y.assistant_id), false))
                 order by y.session_date desc, y.start_time desc)
                 from (select s.*, app.session_ends_at(s.id) + make_interval(hours => v_hours) as deadline_at
                         from app.class_session s where s.class_id = c.id and s.status_code <> 'DA_THAY'
