@@ -15,7 +15,16 @@ import { Alert, Spinner } from '../../ui/Feedback';
 import { Tabs } from '../../ui/Overlays';
 import { scheduleOfClass } from '../../nav/teacherNav';
 import { AttendanceTab, MessagesTab, OverviewTab, type RangeStats } from './StudentDashboardTabs';
-import { customRange, inRange, rangeOptions, scopeSessions } from './studentDashboardLogic';
+import {
+  customRange,
+  inRange,
+  latestReviewedSessionId,
+  onlyCurrentCriteria,
+  rangeOptions,
+  scopeSessions,
+} from './studentDashboardLogic';
+import { reviewSheetQuery } from './sessionSheets';
+import { viDecimals } from './classStudentsLogic';
 import { ReviewTab } from './StudentReviewTab';
 import { HomeworkTab } from './StudentHomeworkTab';
 import type { StudentProfile } from './studentProfileLogic';
@@ -93,8 +102,23 @@ export function TeacherStudentPage() {
   const range = ranges.find((r) => r.key === params.get('khoang')) ?? ranges[0]!;
   const stats = useRangeStats(classId, range.from, range.to, query.isSuccess);
   const courseStats = useRangeStats(classId, null, null, query.isSuccess);
-  const board = useDashboard(classId, studentId, range.from, range.to, query.isSuccess);
-  const courseBoard = useDashboard(classId, studentId, null, null, query.isSuccess);
+  // V3 (Ra soát, Tester 13/12): chỉ hiện tiêu chí của bộ đang dùng, tên lấy từ phiếu nhận xét của buổi GẦN NHẤT ĐÃ CÓ nhận xét
+  // (buổi mới nhất chưa mở nhận xét thì phiếu rỗng). Giáo viên không đọc được cấu hình rubric (chỉ quản trị), nên không có nguồn khác ở giao diện.
+  const rawBoard = useDashboard(classId, studentId, range.from, range.to, query.isSuccess);
+  const rawCourseBoard = useDashboard(classId, studentId, null, null, query.isSuccess);
+  const reviewedSession = latestReviewedSessionId(rawCourseBoard.data?.sessions ?? []);
+  const currentSheet = useQuery({
+    ...reviewSheetQuery(supabase, reviewedSession ?? undefined),
+    enabled: reviewedSession !== null,
+    retry: false,
+  });
+  const currentNames = currentSheet.data?.criteria.map((c) => c.name);
+  const onlyCurrent = <T extends { data?: StudentDashboard | undefined }>(q: T): T =>
+    q.data
+      ? { ...q, data: { ...q.data, criteria: onlyCurrentCriteria(q.data.criteria, currentNames) } }
+      : q;
+  const board = onlyCurrent(rawBoard);
+  const courseBoard = onlyCurrent(rawCourseBoard);
   useCrumbTail(query.data?.student.full_name ?? null);
   const back = (
     <Link className="text-link underline" to={`/gv/lop/${classId}`}>
@@ -213,7 +237,7 @@ export function TeacherStudentPage() {
           <p className="flex flex-wrap gap-2 empty:hidden">
             {own?.attention.map((a) => (
               <Tag key={a.code} tone="warning" icon="warning">
-                {a.text}
+                {viDecimals(a.text)}
               </Tag>
             ))}
           </p>

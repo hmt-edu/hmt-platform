@@ -11,6 +11,7 @@ import {
   percentText,
   pointText,
   studentRows,
+  viDecimals,
   trendTag,
   type StudentRow,
 } from './classStudentsLogic';
@@ -69,7 +70,7 @@ function columns(classId: string): Column<StudentRow>[] {
           : s.attention.map((a) => (
               <div key={a.code} className="py-0.5">
                 <Tag tone="warning" icon="warning">
-                  {a.text}
+                  {viDecimals(a.text)}
                 </Tag>
               </div>
             )),
@@ -139,7 +140,7 @@ export function ClassStudentsTab({
                     {t && <Tag tone={t.tone}>{t.label}</Tag>}
                     {r.attention.map((a) => (
                       <Tag key={a.code} tone="warning" icon="warning">
-                        {a.text}
+                        {viDecimals(a.text)}
                       </Tag>
                     ))}
                   </div>

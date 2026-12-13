@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
+  classesAttendanceRate,
   focusSessionId,
   homeworkToGrade,
   sessionTarget,
@@ -68,5 +69,17 @@ describe('Trang chủ GV: trạng thái và nơi mở buổi', () => {
         now,
       ),
     ).toBe(6);
+  });
+});
+
+describe('V5: chuyên cần chung cùng nguồn Lớp của tôi', () => {
+  const cls = (state: string, present: number, total: number) =>
+    ({ state, attendance: { present, total, rate: null } }) as MyClass;
+  it('tổng có mặt / tổng buổi điểm danh của lớp còn dạy, làm tròn', () => {
+    expect(classesAttendanceRate([cls('DANG_HOC', 9, 10), cls('DANG_HOC', 8, 10)])).toBe(85);
+    expect(classesAttendanceRate([cls('DANG_HOC', 9, 10), cls('DA_KET_THUC', 0, 10)])).toBe(90);
+  });
+  it('chưa có buổi điểm danh: null', () => {
+    expect(classesAttendanceRate([cls('DANG_HOC', 0, 0)])).toBeNull();
   });
 });

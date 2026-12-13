@@ -8,14 +8,20 @@ import type { Page, ReportStudent } from './reportLogic';
 import { asExtras } from './reportExtrasLogic';
 
 const one = new Intl.NumberFormat('vi-VN', { maximumFractionDigits: 1 });
+/** Ghi chú dưới ô: số theo tháng chỉ tính buổi Hoàn thành, tháng chưa có buổi nào thì nói rõ vì sao «—». */
+const NOTE = 'Tháng này';
+const NOTE_EMPTY = 'Chỉ tính buổi Hoàn thành';
 const percent = (v: number | null | undefined) => (v == null ? '—' : `${one.format(v)}%`);
 
 export function HomeOverview({
   todayKey,
   totals,
+  classAttendance = null,
 }: {
   todayKey: string;
   totals: { classes: number; students: number } | null;
+  /** Chuyên cần từ danh sách lớp (cùng nguồn Lớp của tôi), dùng khi báo cáo tháng chưa có số. */
+  classAttendance?: number | null;
 }) {
   const supabase = useDb();
   const month = `${todayKey.slice(0, 8)}01`; // allow-number: cắt chuỗi yyyy-mm-dd
@@ -45,20 +51,20 @@ export function HomeOverview({
     },
     {
       label: 'Tỷ lệ chuyên cần',
-      value: percent(o?.attendance_rate),
-      note: 'Tháng này',
+      value: percent(o?.attendance_rate ?? classAttendance),
+      note: o?.attendance_rate == null && classAttendance !== null ? 'Theo các lớp đang dạy' : NOTE,
       icon: 'done',
     },
     {
       label: 'Hoàn thành BTVN',
       value: percent(o?.homework_rate),
-      note: 'Tháng này',
+      note: o?.homework_rate == null ? NOTE_EMPTY : NOTE,
       icon: 'homework',
     },
     {
       label: 'Điểm nhận xét trung bình',
       value: o?.review_avg == null ? '—' : one.format(o.review_avg),
-      note: 'Tháng này',
+      note: o?.review_avg == null ? NOTE_EMPTY : NOTE,
       icon: 'results',
     },
   ] as const;

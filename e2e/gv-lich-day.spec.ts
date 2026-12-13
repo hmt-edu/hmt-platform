@@ -151,7 +151,7 @@ test('GV2-03: máy tính chuyển Lịch, Danh sách, Kanban; Kanban chia cột 
   // Anh Trường 08/12: nhãn thành trường lọc ở Filters, Kanban không còn hàng chip nhãn riêng (đếm sai theo tuần, F1).
   await expect(page.getByRole('group', { name: 'Lọc theo nhãn' })).toHaveCount(0);
   // F4: câu ghi chú của bảng Danh sách không hiện ở Kanban.
-  await expect(page.getByText(/^Bấm một dòng để mở màn Buổi dạy/)).toHaveCount(0);
+  await expect(page.getByText(/^Bấm một dòng để mở buổi dạy/)).toHaveCount(0);
   await expectAccessible(page);
   await page.locator(link(seed.chot)).click();
   await expect(page).toHaveURL(opened(seed.chot));

@@ -420,8 +420,8 @@ export function ScheduleList({
                 </>
               )}
               <p className="text-caption text-fg-muted">
-                Bấm một dòng để mở màn Buổi dạy. Số trước dấu / là số em đã xong, số sau là số em
-                còn cần làm.
+                Bấm một dòng để mở buổi dạy (buổi đã qua mở Điểm danh). Số trước dấu / là số em đã
+                xong, số sau là số em còn cần làm.
               </p>
             </div>
           ) : undefined
@@ -430,8 +430,8 @@ export function ScheduleList({
       {/* F4: câu này chỉ nói về bảng Danh sách, không hiện ở Lịch, Kanban. */}
       {!narrow && view === 'list' && rows.length > 0 && (
         <p className="text-caption text-fg-muted">
-          Bấm một dòng để mở màn Buổi dạy. Quá hạn xếp đầu. Số trước dấu / là số em đã xong, số sau
-          là số em cần làm.
+          Bấm một dòng để mở buổi dạy (buổi đã qua mở Điểm danh). Quá hạn xếp đầu. Số trước dấu / là
+          số em đã xong, số sau là số em cần làm.
         </p>
       )}
     </div>

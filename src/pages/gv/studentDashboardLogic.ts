@@ -1,5 +1,6 @@
 // GV2-05 Hồ sơ học sinh (Tổng quan, Chuyên cần, Lời nhắn): hàm thuần cho bộ lọc thời gian, danh sách vắng, đi muộn và bản đồ buổi.
 // Tỷ lệ chuyên cần (R-GV-26), BTVN (R-GV-12) và điểm nhận xét do máy chủ tính (app.teacher_class_student_stats); không tính lại ở đây.
+import type { CriterionAvg, DashboardSession } from './studentDashboardData';
 import type { ProfileSession } from './studentProfileLogic';
 
 /** Buổi trong phạm vi hồ sơ lớp: Đã chốt hoặc Done, ngày không sau hôm nay (cùng phạm vi với máy chủ). Giữ thứ tự mới trước. */
@@ -77,4 +78,35 @@ export function sessionMap(scope: ProfileSession[], total: number | null): MapCe
   for (let no = last + 1; no <= (total ?? 0); no += 1)
     cells.push({ no, code: null, studied: false });
   return cells;
+}
+
+/**
+ * Chỉ giữ tiêu chí của bộ đang dùng (R-V2-19): hàm hồ sơ trả cả tiêu chí bản cũ từng chấm ở các buổi trước.
+ * `current` là tên tiêu chí của phiếu nhận xét buổi gần nhất (do máy chủ trả, không viết cứng ở đây); chưa có thì giữ nguyên.
+ */
+export function onlyCurrentCriteria(
+  criteria: CriterionAvg[],
+  current: readonly string[] | null | undefined,
+): CriterionAvg[] {
+  if (!current || current.length === 0) return criteria;
+  const names = new Set(current);
+  const kept = criteria.filter((c) => names.has(c.name));
+  return kept.length > 0 ? kept : criteria;
+}
+
+/**
+ * Buổi gần nhất ĐÃ có nhận xét (có điểm của em hoặc của lớp): phiếu của buổi này cho biết bộ tiêu chí đang dùng. Buổi mới nhất mà
+ * chưa mở nhận xét thì bỏ qua (phiếu rỗng, Tester 13/12). Không buổi nào có nhận xét thì null.
+ */
+export function latestReviewedSessionId(
+  sessions: Pick<DashboardSession, 'session_id' | 'session_date' | 'groups'>[],
+): string | null {
+  const reviewed = sessions.filter(
+    (s) => Object.keys(s.groups.own).length > 0 || Object.keys(s.groups.class).length > 0,
+  );
+  const latest = reviewed.reduce<(typeof reviewed)[number] | null>(
+    (best, s) => (best === null || s.session_date > best.session_date ? s : best),
+    null,
+  );
+  return latest?.session_id ?? null;
 }

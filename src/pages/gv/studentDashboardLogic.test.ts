@@ -2,6 +2,8 @@ import { describe, expect, it } from 'vitest';
 import {
   absentOrLate,
   inRange,
+  latestReviewedSessionId,
+  onlyCurrentCriteria,
   rangeOptions,
   scopeSessions,
   sessionMap,
@@ -78,5 +80,43 @@ describe('sessionMap', () => {
     ]);
     expect(map[1]?.code).toBe('DI_MUON');
     expect(sessionMap([], null)).toEqual([]);
+  });
+});
+
+describe('V3: chỉ giữ tiêu chí của bộ đang dùng', () => {
+  const c = (name: string) => ({
+    group_code: 'TIEP_THU',
+    name,
+    sort_order: 1,
+    own_avg: 3,
+    class_avg: 3,
+  });
+  it('lọc theo tên trong phiếu buổi gần nhất, bỏ tên bản cũ', () => {
+    const out = onlyCurrentCriteria([c('Mới A'), c('Cũ B'), c('Mới C')], ['Mới A', 'Mới C']);
+    expect(out.map((x) => x.name)).toEqual(['Mới A', 'Mới C']);
+  });
+  it('chưa có danh sách hiện hành hoặc không trùng tên nào: giữ nguyên', () => {
+    const all = [c('A'), c('B')];
+    expect(onlyCurrentCriteria(all, null)).toEqual(all);
+    expect(onlyCurrentCriteria(all, ['Z'])).toEqual(all);
+  });
+});
+
+describe('V3: phiếu để lấy bộ tiêu chí là buổi gần nhất ĐÃ có nhận xét', () => {
+  const s = (id: string, date: string, own: Record<string, number>) =>
+    ({ session_id: id, session_date: date, groups: { own, class: {} } }) as Parameters<
+      typeof latestReviewedSessionId
+    >[0][number];
+  it('buổi mới nhất chưa có nhận xét thì lấy buổi có nhận xét liền trước', () => {
+    const rows = [
+      s('b4', '2026-12-10', {}),
+      s('b3', '2026-12-05', { THAI_DO: 4 }),
+      s('b2', '2026-12-01', { THAI_DO: 3 }),
+    ];
+    expect(latestReviewedSessionId(rows)).toBe('b3');
+  });
+  it('không buổi nào có nhận xét: null', () => {
+    expect(latestReviewedSessionId([s('b1', '2026-12-01', {})])).toBeNull();
+    expect(latestReviewedSessionId([])).toBeNull();
   });
 });

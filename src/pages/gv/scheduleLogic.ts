@@ -316,6 +316,29 @@ export function gridHours(
   };
 }
 
+/**
+ * Mốc (phút trong ngày) để lưới giờ cuộn tới khi mở: cửa sổ nhìn thấy được `windowMinutes` phút, chọn mốc bắt đầu ở một buổi
+ * sao cho nhiều buổi nằm trọn trong cửa sổ nhất; hoà thì lấy mốc sớm nhất. Không có buổi thì trả null.
+ * (Ra soát V1: tuần có buổi 08:00 lẫn 18:00 không để các buổi chiều rơi hết dưới mép khung.)
+ */
+export function bestScrollStart(
+  rows: Pick<MySession, 'start_time' | 'end_time'>[],
+  windowMinutes: number,
+): number | null {
+  if (rows.length === 0) return null;
+  const spans = rows.map((s) => ({ from: minutesOf(s.start_time), to: minutesOf(s.end_time) }));
+  let best = Math.min(...spans.map((x) => x.from));
+  let bestCount = -1;
+  for (const start of [...new Set(spans.map((x) => x.from))].sort((a, b) => a - b)) {
+    const count = spans.filter((x) => x.from >= start && x.to <= start + windowMinutes).length;
+    if (count > bestCount) {
+      best = start;
+      bestCount = count;
+    }
+  }
+  return best;
+}
+
 const VN_CLOCK = new Intl.DateTimeFormat('en-GB', {
   timeZone: 'Asia/Ho_Chi_Minh',
   hour: '2-digit',

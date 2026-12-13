@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
+  bestScrollStart,
   addMonths,
   blockTitle,
   cardEdge,
@@ -343,5 +344,25 @@ describe('dayTitle', () => {
   it('tuần 28/12 đến 03/01: ngày đầu tháng Một mang năm mới', () => {
     expect(dayTitle('2027-01-01')).toBe('Thứ Sáu 01/01/2027');
     expect(dayTitle('2026-12-31')).toBe('Thứ Năm 31/12/2026');
+  });
+});
+
+describe('V1: mốc cuộn lưới giờ khi mở', () => {
+  const at = (from: string, to: string) => ({ start_time: from, end_time: to });
+  const WINDOW = 540; // allow-number: cửa sổ minh hoạ 9 giờ
+  it('không có buổi: null', () => {
+    expect(bestScrollStart([], WINDOW)).toBeNull();
+  });
+  it('một buổi sáng lẻ và năm buổi chiều: cuộn tới buổi chiều để thấy nhiều buổi nhất', () => {
+    const rows = [
+      at('08:00:00', '09:30:00'),
+      ...Array.from({ length: 5 }, () => at('18:00:00', '19:30:00')),
+    ];
+    expect(bestScrollStart(rows, WINDOW)).toBe(18 * 60); // allow-number: 18:00 tính ra phút
+  });
+  it('hoà số buổi: lấy mốc sớm nhất', () => {
+    expect(bestScrollStart([at('08:00:00', '09:00:00'), at('20:00:00', '21:00:00')], 60)).toBe(
+      8 * 60, // allow-number: 08:00 tính ra phút
+    );
   });
 });
