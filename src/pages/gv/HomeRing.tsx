@@ -1,7 +1,7 @@
 // Vòng phần trăm và đường xu hướng nhỏ của khối «Tổng quan» ở Trang chủ (canvas S01). Chỉ vẽ số máy chủ đã tính.
 
-const RING = 56; // allow-number: kích thước vòng (px)
-const STROKE = 7; // allow-number: độ dày vòng (px)
+const RING = 40; // allow-number: kích thước vòng (px)
+const STROKE = 6; // allow-number: độ dày vòng (px)
 
 /** Vòng tròn tô theo phần trăm 0–100 (null thì vòng trống). Trang trí: số đã có ở chữ bên cạnh. */
 export function PercentRing({ value, color }: { value: number | null; color: string }) {
@@ -39,7 +39,7 @@ export function PercentRing({ value, color }: { value: number | null; color: str
 }
 
 const SPARK_W = 72; // allow-number: bề rộng đường xu hướng (px)
-const SPARK_H = 28; // allow-number: chiều cao đường xu hướng (px)
+const SPARK_H = 24; // allow-number: chiều cao đường xu hướng (px)
 
 /** Đường xu hướng nhỏ theo các điểm có số (bỏ điểm null); dưới 2 điểm thì không vẽ. Trang trí. */
 export function Sparkline({ values }: { values: (number | null)[] }) {
