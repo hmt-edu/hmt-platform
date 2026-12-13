@@ -78,7 +78,7 @@ test('GV-10: giáo viên thấy lớp của mình (sĩ số, buổi tiếp theo)
   await loginStaff(page, nguoiDayBai('gv'));
   await expect(page).toHaveURL(/\/gv$/);
   await page.goto('/gv/lop');
-  await expect(page.getByRole('heading', { level: 1, name: 'Lớp học' })).toBeVisible();
+  await expect(page.getByRole('heading', { level: 1, name: 'Lớp của tôi' })).toBeVisible();
   const mine = page.locator(link(myClass));
   await expect(mine).toBeVisible();
   // Dòng (bảng) hoặc thẻ (điện thoại) của lớp: sĩ số, vai, trạng thái.
