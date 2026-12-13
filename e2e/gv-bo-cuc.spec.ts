@@ -55,3 +55,13 @@ test('Lịch dạy theo canvas: hàng tên thứ ở Tháng, một ngày ở Ng�
   // Cột của bảng kiểm ở gv-lich-day (bài đó tự dựng buổi); ở đây tuần này có thể không có buổi nào.
   await expect(page.getByRole('button', { name: 'Filters', exact: true })).toBeVisible();
 });
+
+test('Trang chủ ở laptop thấp 1366x768: không cuộn trang (L16)', async ({ page }) => {
+  test.skip(isPhone(page), 'điện thoại một cột');
+  await loginStaffUntil(page, 'gv.cs5', /\/gv$/);
+  await page.setViewportSize({ width: 1366, height: 768 });
+  await expect(page.getByRole('region', { name: /Lịch dạy hôm nay/ })).toBeVisible();
+  expect(
+    await page.evaluate<number>('document.documentElement.scrollHeight - window.innerHeight'),
+  ).toBeLessThanOrEqual(0);
+});
