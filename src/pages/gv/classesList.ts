@@ -12,6 +12,26 @@ export type ClassListResult = { total: number; rows: ClassListRow[]; groups?: Cl
 export const CLASS_STATES = ['DANG_HOC', 'CHUA_KHAI_GIANG', 'DA_KET_THUC'];
 const INCLUDE_ENDED = 'tat_ca';
 
+// GV10: số cho ba thẻ đầu trang Lớp của tôi.
+export type ClassStatsValue = {
+  active: number;
+  attendance: number | null;
+  students: number;
+  classes: number;
+};
+
+/** Cộng từ các dòng đã tải: chuyên cần = tổng có mặt / tổng buổi điểm danh của mọi lớp (không lấy trung bình các tỷ lệ). */
+export function classStats(rows: ClassListRow[]): ClassStatsValue {
+  const present = rows.reduce((n, c) => n + c.attendance.present, 0);
+  const total = rows.reduce((n, c) => n + c.attendance.total, 0);
+  return {
+    active: rows.filter((c) => c.state === 'DANG_HOC').length,
+    attendance: total > 0 ? Math.round((present / total) * 100) : null,
+    students: rows.reduce((n, c) => n + c.student_count, 0),
+    classes: rows.length,
+  };
+}
+
 type Option = { value: string; label: string };
 
 export function classListConfig(
@@ -21,7 +41,7 @@ export function classListConfig(
 ): ListConfig<ClassListRow> {
   return {
     screenCode: 'GV-205', // mã lưu bộ lọc: DB chỉ nhận «CHỮ-SỐ» (khung GV2-05)
-    title: 'Lớp học',
+    title: 'Lớp của tôi',
     searchPlaceholder: 'Tìm mã lớp, tên lớp…',
     columns,
     defaultMaxColumns: columns.length,

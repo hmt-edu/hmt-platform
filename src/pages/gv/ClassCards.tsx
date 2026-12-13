@@ -21,9 +21,13 @@ function Fact({ label, value }: { label: string; value: string }) {
   );
 }
 
-export function ClassCards({ rows }: { rows: MyClass[] }) {
+/** `grid`: dạng thẻ nhiều cột trên laptop (canvas GV10c); không có thì một cột như điện thoại. */
+export function ClassCards({ rows, grid = false }: { rows: MyClass[]; grid?: boolean }) {
   return (
-    <ul aria-label="Lớp học của tôi" className="flex flex-col gap-3">
+    <ul
+      aria-label="Lớp học của tôi"
+      className={grid ? 'grid grid-cols-2 gap-3 xl:grid-cols-3' : 'flex flex-col gap-3'}
+    >
       {rows.map((c) => {
         const state = stateTag(c.state);
         return (
