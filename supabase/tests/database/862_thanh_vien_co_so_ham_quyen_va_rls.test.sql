@@ -51,6 +51,8 @@ select ok(app.can_see_branch('LEAD', 'XEM', (select id from app.branch where cod
 select ok(not app.can_see_branch('LEAD', 'XEM', (select id from app.branch where code = 'CS2')), 'can_see_branch: cơ sở khác chưa là thành viên bị chặn');
 select ok(app.in_my_branches((select id from app.branch where code = 'CS4')) and not app.in_my_branches((select id from app.branch where code = 'CS2')),
           'in_my_branches: đúng/sai theo cơ sở');
+select is(app.in_my_branches(null), false, 'in_my_branches(null) cho ra false chắc chắn, không phải null (người có cơ sở chính; lỗi từng làm hỏng bài 181)');
+select is(app.can_see_branch_wide('LEAD', 'XEM', null), false, 'can_see_branch_wide với cơ sở null cho ra false (không để «not ...» thành null)');
 reset role;
 
 -- ============ Thêm thành viên CS2 cho SALES, CSKH, Trưởng cơ sở ============

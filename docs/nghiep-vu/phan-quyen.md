@@ -201,7 +201,8 @@ Anh duyệt 13/12 22:53. Nhân sự thiếu nên một người thao tác dữ l
 - **Mig 862 (PR 2/5): hàm quyền dùng chung và chính sách RLS.**
   - `app.in_my_branches(cơ sở)` thay cho «cơ sở is not distinct from current_branch_id()» (giữ nghĩa null).
   - Viết lại 5 hàm: `can_see_branch`, `can_see_branch_wide`, `test_scope_ok`, `assert_session_access`, `can_submit_receipt`.
-  - Viết lại **40 chính sách RLS**: «branch_id = (select current_branch_id())» thành «branch_id = any ((select my_branch_ids())::uuid[])». Migration tự kiểm số lượng (đúng 40 trước, 0 sau), lệch thì dừng.
+  - Đổi **40 chính sách RLS** bằng `alter policy`: «branch_id = (select current_branch_id())» thành «branch_id = any ((select my_branch_ids())::uuid[])». Bản đang chạy lấy từ `pg_policies` (nhiều chính sách đã đổi bằng `alter policy` ở migration sau, không lấy được từ file cũ). Migration tự kiểm: sau khi vá không còn chính sách nào so `current_branch_id` (lệch thì dừng).
+  - `in_my_branches` luôn trả đúng/sai chắc chắn (không null) như phép «is not distinct from» cũ.
   - Lưu ý hiệu năng: `= any(mảng)` không dùng được quét chỉ mục có thứ tự như phép so bằng, nên truy vấn thẳng bảng (không qua hàm) của người MỘT cơ sở chậm hơn trên bảng lớn. Màn dùng hàm `rpc` nên chỉ chính sách bị ảnh hưởng; ở mig 863–865 hàm danh sách giữ phép so bằng cho người một cơ sở.
 - **Chưa đổi** (mig 863–865): các hàm danh sách, xuất, chi tiết còn so `current_branch_id()` (khoảng 115 hàm).
 - Chốt anh 13/12: danh sách mặc định «Tất cả cơ sở của tôi»; Trưởng cơ sở là thành viên cơ sở khác đủ quyền duyệt ở cơ sở đó (luật tách người tạo, người duyệt vẫn giữ); báo cáo, xuất file gồm mọi cơ sở là thành viên.
