@@ -1,37 +1,23 @@
 import { render, screen } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
 import { ClassStats } from './ClassStats';
-import { classStats, type ClassListRow } from './classesList';
 
-const row = (over: Partial<ClassListRow>): ClassListRow =>
-  ({
-    class_id: 'c',
-    class_code: 'X',
-    student_count: 10,
-    attendance: { present: 9, total: 10, rate: 90 },
-    state: 'DANG_HOC',
-    ...over,
-  }) as ClassListRow;
-
-describe('GV10: ba thẻ số của Lớp của tôi', () => {
-  it('chuyên cần cộng theo buổi điểm danh của mọi lớp, không lấy trung bình các tỷ lệ', () => {
-    const stats = classStats([
-      row({ attendance: { present: 9, total: 10, rate: 90 } }),
-      row({ attendance: { present: 10, total: 30, rate: 33 }, state: 'CHUA_KHAI_GIANG' }),
-    ]);
-    expect(stats).toEqual({ active: 1, attendance: 48, students: 20, classes: 2 });
+describe('GV10: ba thẻ số của Lớp của tôi (số do máy chủ tính)', () => {
+  it('hiện số máy chủ trả: lớp, chuyên cần Tháng này, học sinh', () => {
+    render(<ClassStats stats={{ classes: 5, active: 4, students: 62, attendance_rate: 93.6 }} />);
+    expect(screen.getByRole('group', { name: 'Lớp đang dạy' }).textContent).toContain(
+      '4 lớp đang học',
+    );
+    const attendance = screen.getByRole('group', { name: 'Chuyên cần trung bình' });
+    expect(attendance.textContent).toContain('94%');
+    expect(attendance.textContent).toContain('Tháng này');
+    expect(screen.getByRole('group', { name: 'Học sinh phụ trách' }).textContent).toContain(
+      '62 em',
+    );
   });
 
-  it('chưa có buổi điểm danh thì «—»; hiện đủ ba nhóm số', () => {
-    render(
-      <ClassStats
-        stats={classStats([row({ attendance: { present: 0, total: 0, rate: null } })])}
-      />,
-    );
+  it('chưa có buổi điểm danh tháng này thì «—», không phải 0%', () => {
+    render(<ClassStats stats={{ classes: 1, active: 1, students: 10, attendance_rate: null }} />);
     expect(screen.getByRole('group', { name: 'Chuyên cần trung bình' }).textContent).toContain('—');
-    expect(screen.getByRole('group', { name: 'Tổng sĩ số các lớp' }).textContent).toContain(
-      '10 em',
-    );
-    expect(screen.getByRole('group', { name: 'Lớp đang dạy' }).textContent).toContain('1');
   });
 });
