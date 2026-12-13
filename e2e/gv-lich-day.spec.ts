@@ -250,6 +250,11 @@ test('GV-01: khung mới: đường dẫn bấm được, đường dẫn cũ ch
     ['/gv/lich-day', /\/gv\/lich$/],
     ['/gv/gio-day', /\/gv\/bao-cao$/],
     ['/gv/ticket', /\/gv\/ho-tro$/],
+    // Bài LMS tạm ẩn (canvas GV11): đường bài giao về Chi tiết lớp.
+    [
+      '/gv/lop/00000000-0000-0000-0000-000000000000/bai-giao',
+      /\/gv\/lop\/0{8}-0{4}-0{4}-0{4}-0{12}$/,
+    ],
     ['/gv/viec-can-lam', /\/gv\/lich\?kieu=ds&goc=no$/],
     ['/gv/lich?loc=viec-con-no', /\/gv\/lich\?kieu=ds&goc=no$/],
   ] as const) {

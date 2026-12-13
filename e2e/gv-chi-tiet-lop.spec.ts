@@ -95,11 +95,20 @@ test('GV-11: mở lớp của mình thấy đủ các khối theo canvas với d
   await loginStaff(page, nguoiDayBai('gv'));
   await expect(page).toHaveURL(/\/gv$/);
   await page.goto(`/gv/lop/${myClass}`);
+  // Canvas GV11: thứ tự tab cố định (tab Yêu cầu còn tới nhóm Hỗ trợ).
+  await expect(page.getByRole('tab')).toHaveText([
+    'Tổng quan',
+    /^Học sinh/,
+    'Buổi học',
+    'Nhận xét',
+    'Bài tập về nhà',
+    'Yêu cầu',
+  ]);
   for (const name of ['Thông tin lớp', 'Buổi học', 'Điểm TB nhận xét cả lớp', 'Yêu cầu của lớp'])
     await expect(page.getByRole('heading', { level: 2, name })).toBeVisible();
   await expect(page.getByText(/T2 18:00–19:30/).first()).toBeVisible();
   // Thẻ «Yêu cầu» chỉ có khi phân hệ Chăm sóc bật, nên kiểm từng thẻ theo tên thay vì đếm.
-  for (const name of [/Học sinh ·/, /BTVN ·/, /Nhận xét ·/])
+  for (const name of [/Học sinh ·/, /Bài tập về nhà ·/, /Nhận xét ·/])
     await expect(
       page.getByRole('list', { name: 'Số liệu lớp' }).getByRole('button', { name }),
     ).toBeVisible();
@@ -147,7 +156,7 @@ test('GV-11: mở lớp của mình thấy đủ các khối theo canvas với d
   await expect(page.getByText('Lớp chưa có học sinh')).toBeVisible();
   await expectAccessible(page);
   // Tab BTVN: cùng dữ liệu máy chủ, tab nằm trên địa chỉ; lớp giả chưa xếp học sinh nên danh sách trống.
-  await page.getByRole('tab', { name: 'BTVN', exact: true }).click();
+  await page.getByRole('tab', { name: 'Bài tập về nhà', exact: true }).click();
   await expect(page).toHaveURL(/\?tab=btvn$/);
   await expect(
     page.getByRole('heading', { level: 2, name: 'Học sinh', exact: true }),
