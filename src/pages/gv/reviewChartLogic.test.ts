@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
-  barTop,
+  REVIEW_SCORE_MAX,
   groupAverages,
   scoreTicks,
   scoredRows,
@@ -40,9 +40,7 @@ describe('GV11: ba thanh điểm nhận xét theo nhóm', () => {
     expect(avgs.find((a) => a.key === 'TIEP_THU')?.avg).toBe(3);
     expect(avgs.find((a) => a.key === 'VAN_DUNG')?.avg).toBeNull();
   });
-  it('đầu thang tròn lên nửa điểm; không có điểm thì 0', () => {
-    expect(barTop([3.9, 3.4, null])).toBe(4);
-    expect(barTop([4.01])).toBe(4.5);
-    expect(barTop([null, null])).toBe(0);
+  it('đầu thang cố định là mức cao nhất của thang 1–5 (R-V2-19)', () => {
+    expect(REVIEW_SCORE_MAX).toBe(5);
   });
 });

@@ -6,7 +6,7 @@ import { Spinner } from '../../ui/Feedback';
 import { pointText } from './classStudentsLogic';
 import {
   REVIEW_GROUPS,
-  barTop,
+  REVIEW_SCORE_MAX,
   groupAverages,
   scoredRows,
   type ReviewTrendRow,
@@ -26,18 +26,18 @@ export function ClassGroupBars({ classId }: { classId: string }) {
       }),
   });
   const avgs = groupAverages(scoredRows(trend.data?.rows ?? []));
-  const top = barTop(avgs.map((a) => a.avg));
+  const hasScores = avgs.some((a) => a.avg !== null);
   return (
     <section aria-labelledby="gv11-nx-nhom" className="flex flex-col gap-3">
       <div className="flex flex-wrap items-baseline justify-between gap-2">
         <h2 id="gv11-nx-nhom" className="text-h4">
           Điểm nhận xét theo nhóm
         </h2>
-        <p className="text-caption text-fg-muted">trung bình các buổi gần nhất</p>
+        <p className="text-caption text-fg-muted">TB {CHART_SESSIONS} buổi gần nhất</p>
       </div>
       {trend.isPending ? (
         <Spinner />
-      ) : top === 0 ? (
+      ) : !hasScores ? (
         <p className="text-body text-fg-muted">Chưa có buổi nào có điểm nhận xét.</p>
       ) : (
         <ul className="flex flex-col gap-3 rounded-control border border-border bg-surface p-3">
@@ -50,7 +50,7 @@ export function ClassGroupBars({ classId }: { classId: string }) {
                   <span
                     className="block h-full rounded-full"
                     style={{
-                      width: `${avg === null ? 0 : (avg / top) * 100}%`, // allow-number: đổi tỷ lệ sang phần trăm chiều rộng thanh
+                      width: `${avg === null ? 0 : (avg / REVIEW_SCORE_MAX) * 100}%`, // allow-number: đổi tỷ lệ sang phần trăm chiều rộng thanh
                       background: g.color,
                     }}
                   />

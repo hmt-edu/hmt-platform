@@ -32,11 +32,8 @@ export function groupAverages(rows: ReviewTrendRow[]): { key: ReviewGroup; avg: 
   });
 }
 
-/** Đầu thang của thanh: tròn lên tới nửa điểm trên giá trị lớn nhất đang có (không giả định thang điểm của trung tâm). */
-export function barTop(avgs: (number | null)[]): number {
-  const values = avgs.filter((v): v is number => v !== null);
-  return values.length === 0 ? 0 : Math.ceil(Math.max(...values) / STEP) * STEP;
-}
+/** Mức cao nhất của thang điểm nhận xét (R-V2-19: thang 1–5): đầu thang cố định của các thanh điểm. */
+export const REVIEW_SCORE_MAX = 5; // allow-number: thang điểm nhận xét 1–5 (R-V2-19), chỉ để vẽ độ dài thanh
 
 const STEP = 0.5; // allow-number: khoảng cách vạch trục điểm trên biểu đồ
 
