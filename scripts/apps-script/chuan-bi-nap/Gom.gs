@@ -867,14 +867,10 @@ function gomCoHoiPhase1_(kq, cs, mkt, hen, ctx) {
       if (k && ctx.quyDoi.CO_HOI && ctx.quyDoi.CO_HOI[k]) gdDong = ds[i];
     }
     var dGd = gdDong || moi;
-    var gd = sach_(
-      kq,
-      cs.ma,
-      T,
-      dGd.s,
-      'giai_doan',
-      quyDoi_(ctx.quyDoi, 'CO_HOI', dGd.s.tinh_trang, true),
-    ).split('|');
+    // Không có quy đổi CO_HOI (ví dụ chỉ có dòng Hẹn test «Đã test»): để trống giai đoạn và ghi CAN_NGUOI_XEM, không đoán, không chép chữ thô.
+    var rGd = quyDoi_(ctx.quyDoi, 'CO_HOI', dGd.s.tinh_trang, true);
+    if (rGd.loi) ghiXem_(kq, cs.ma, T, dGd.s, 'giai_doan', rGd.v, 'Sửa', rGd.loi);
+    var gd = (rGd.loi ? '' : rGd.v).split('|');
     var giaiDoan = gd[0] || '';
     var nhomCon = gd[1] || '';
     var ngayChot = '';
@@ -943,16 +939,13 @@ function gomCoHoiPhase1_(kq, cs, mkt, hen, ctx) {
     }
     var nguonRow = null;
     for (var q = ds.length - 1; q >= 0 && !nguonRow; q--) if (chu_(ds[q].s.nguon)) nguonRow = ds[q];
-    var ng = nguonRow
-      ? sach_(
-          kq,
-          cs.ma,
-          T,
-          nguonRow.s,
-          'nguon',
-          quyDoi_(ctx.quyDoi, 'NGUON', nguonRow.s.nguon, true),
-        ).split('|')
-      : [];
+    // Nguồn chưa có quy đổi (ví dụ «Chuyển ngang»): để trống, ghi CAN_NGUOI_XEM mức Lưu ý (anh chốt 14/12), không chép chữ thô.
+    var ng = [];
+    if (nguonRow) {
+      var rNg = quyDoi_(ctx.quyDoi, 'NGUON', nguonRow.s.nguon, true);
+      if (rNg.loi) ghiXem_(kq, cs.ma, T, nguonRow.s, 'nguon', rNg.v, 'Lưu ý', rNg.loi);
+      else ng = rNg.v.split('|');
+    }
     var ems = [];
     ds.forEach(function (d) {
       var e = chu_(d.s.ten_hs || d.s.ten_con);
