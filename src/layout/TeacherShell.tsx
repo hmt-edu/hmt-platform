@@ -159,7 +159,7 @@ export function TeacherShell() {
                 <Breadcrumbs crumbs={crumbsValue.crumbs} />
               )}
               <TeacherBranchLabel />
-              <NotificationBell within="/gv" />
+              <NotificationBell within="/gv" allPath="/gv/thong-bao" />
               <AccountMenu portal="gv" roleLines={['Giáo viên']} caret />
             </header>
             {/* Trang có thanh hành động dính đáy (điện thoại): đệm đủ cho thanh, thanh điều hướng và khoảng thở (C-27-27). */}

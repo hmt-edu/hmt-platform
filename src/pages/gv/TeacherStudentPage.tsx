@@ -205,7 +205,7 @@ export function TeacherStudentPage() {
   );
 
   return (
-    <div className="flex max-w-5xl flex-col gap-4">
+    <div className="flex flex-col gap-4">
       {/* Điện thoại (ảnh GV2-05_dt_ho_so): một thẻ đầu trang, nút rộng hết thẻ nằm trong thẻ. */}
       <div className="flex flex-wrap items-start justify-between gap-3 max-md:rounded-control max-md:border max-md:border-border max-md:bg-surface max-md:p-3">
         <div className="flex flex-col gap-1">

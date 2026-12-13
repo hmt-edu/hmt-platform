@@ -360,6 +360,10 @@ const TeacherStudentPage = lazyScreen(
   () => import('../pages/gv/TeacherStudentPage'),
   'TeacherStudentPage',
 );
+const TeacherNotificationsPage = lazyScreen(
+  () => import('../pages/gv/TeacherNotificationsPage'),
+  'TeacherNotificationsPage',
+);
 const TeacherTicketsPage = lazyScreen(
   () => import('../pages/gv/TeacherTicketsPage'),
   'TeacherTicketsPage',
@@ -1276,6 +1280,7 @@ export const routes: RouteObject[] = [
           // Bài LMS (Giao bài, Bài đã giao, Chấm bài) tạm ẩn theo canvas GV11 (Chat 13/12): chuyển về Chi tiết lớp, mã giữ nguyên.
           { path: 'lop/:classId/hoc-sinh/:studentId', element: <TeacherStudentPage /> },
           { path: 'lop/:classId/bai-giao/*', element: <LmsHiddenRedirect /> },
+          { path: 'thong-bao', element: <TeacherNotificationsPage /> },
           { path: 'ho-tro', element: <TeacherTicketsPage /> },
           { path: 'ho-tro/tao', element: <TeacherTicketCreatePage /> },
           { path: 'ho-tro/:ticketId', element: <TeacherTicketDetailPage /> },
