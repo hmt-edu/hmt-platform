@@ -67,3 +67,6 @@ Hai điểm **chờ chốt**:
 - Học thử không vào TB lớp và thứ hạng bài kiểm tra; còn điểm nhận xét và BTVN có tính học thử (R-GV-26, chốt 30/11). Luật chưa nói về bài kiểm tra.
 
 Hàm nội bộ (không cấp cho người dùng): `student_attendance_counts`, `student_absent_streak`, `student_session_series`, `student_review_change`, `student_criteria_averages`, `session_exam_graded`, `student_exam_rows`, `exam_score_distribution`, `student_exams`, `student_exported_messages`.
+
+## Sửa 14/12/2026 (migration 845, vai ở «Lớp của tôi»)
+`app.teacher_my_classes` cột `my_role`: Giáo viên (tên ở khung giờ) > Trợ giảng (khung giờ) > **Dạy thay** (mình dạy buổi và khung giờ lớp có giáo viên KHÁC mình) > Giáo viên (mình dạy buổi, khung giờ không có giáo viên nào) > Trợ giảng (chỉ trợ giảng buổi). Trước đó lớp chưa gán giáo viên khung giờ bị ghi «Dạy thay» nhầm.
