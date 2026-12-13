@@ -129,3 +129,8 @@ export function classSessionProgress(o: Pick<ClassOverview, 'class' | 'sessions'
     total_sessions: o.class.total_sessions,
   });
 }
+
+/** Đích khi bấm một buổi: Hoàn thành thì Điểm danh chỉ xem; Nháp, Đã chốt và còn lại thì màn Buổi dạy. */
+export function sessionPath(s: { id: string; status_code: string }): string {
+  return s.status_code === 'DONE' ? `/gv/buoi/${s.id}/diem-danh` : `/gv/buoi/${s.id}`;
+}
