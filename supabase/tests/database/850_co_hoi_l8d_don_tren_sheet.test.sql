@@ -130,8 +130,6 @@ select pg_temp.sudo($$update app.opportunity set stage_code = 'L8', substage_cod
 select pg_temp.sudo($$update app.opportunity set stage_code = 'L7', skip_reason_code = 'BQ1' where id = pg_temp.oid('0900850002')$$);
 create function pg_temp.d8(p_phone text, p_closed date, p_note text default null) returns text language sql as $$
   select pg_temp.err(format('select app.set_opportunity_l8d(%L, %L, %L)', pg_temp.oid(p_phone), p_closed, p_note)) $$;
-create function pg_temp.sub(p_phone text) returns text language sql stable security definer as $$
-  select substage_code from app.opportunity where id = pg_temp.oid(p_phone) $$;
 create function pg_temp.closed(p_phone text) returns date language sql stable security definer as $$
   select external_order_closed_on from app.opportunity where id = pg_temp.oid(p_phone) $$;
 create function pg_temp.notes(p_phone text, p_like text) returns integer language sql stable security definer as $$

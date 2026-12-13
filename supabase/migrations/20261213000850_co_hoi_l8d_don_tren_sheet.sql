@@ -125,7 +125,7 @@ grant execute on function app.set_opportunity_l8d(uuid, date, text) to authentic
 
 -- ---------------------------------------------------------------------------
 -- 5. Đơn đầu kỳ nạp cho em của cơ hội L8D thì chuyển L8C (luật (3)).
--- «Em của cơ hội»: hồ sơ học sinh gắn ở danh sách em (prospect_student.student_id, mig 813, 820) hoặc opportunity.student_id.
+-- «Em của cơ hội»: hồ sơ học sinh gắn ở danh sách em (prospect_student.student_id, mig 813, 820; cột opportunity.student_id đã bỏ ở mig 43).
 -- Trigger trên dòng đơn đầu kỳ (dòng có opening_amount, mig 814): chạy cùng giao dịch với việc tạo đơn đầu kỳ. Nội bộ.
 -- ---------------------------------------------------------------------------
 create or replace function app.opp_l8d_close_by_opening(p_student_id uuid)
@@ -141,8 +141,7 @@ begin
   for v_id in
     select o.id from app.opportunity o
      where o.stage_code = 'L8' and o.substage_code = 'L8D'
-       and (o.student_id = p_student_id
-            or exists (select from app.prospect_student ps where ps.opportunity_id = o.id and ps.student_id = p_student_id))
+       and exists (select from app.prospect_student ps where ps.opportunity_id = o.id and ps.student_id = p_student_id)
      order by o.id for update
   loop
     update app.opportunity set substage_code = 'L8C' where id = v_id;
