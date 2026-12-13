@@ -72,7 +72,7 @@ export function HomeOverview({
               <Icon name={c.icon} size={16} className="shrink-0 text-brand-700" />
               {c.label}
             </dt>
-            <dd className="font-display text-h1 tabular">{c.value}</dd>
+            <dd className="font-display text-h1 tabular short:text-h2">{c.value}</dd>
             <dd className="text-caption text-fg-muted">{c.note}</dd>
           </div>
         ))}
@@ -81,7 +81,7 @@ export function HomeOverview({
             <Icon name="alert" size={16} className="shrink-0 text-danger" />
             Học sinh cần quan tâm
           </dt>
-          <dd className="font-display text-h1 text-danger tabular">
+          <dd className="font-display text-h1 text-danger tabular short:text-h2">
             {attention.data ? attention.data.total : '—'}
           </dd>
         </div>

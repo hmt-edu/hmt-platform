@@ -3,7 +3,7 @@ import { Link } from 'react-router';
 import { Icon, type IconName } from '../../ui/icons';
 
 export const HOME_CARD =
-  'flex h-full min-w-0 flex-col gap-3 rounded-card border border-border bg-surface p-4 shadow-1';
+  'flex h-full min-w-0 flex-col gap-3 rounded-card border border-border bg-surface p-4 shadow-1 short:gap-2 short:p-3';
 
 export function HomeCardHead({
   id,
@@ -20,7 +20,7 @@ export function HomeCardHead({
 }) {
   return (
     <div className="flex items-center gap-3">
-      <span className="flex size-9 shrink-0 items-center justify-center rounded-box bg-brand-50 text-brand-700">
+      <span className="flex size-9 shrink-0 items-center justify-center rounded-box bg-brand-50 text-brand-700 short:size-8">
         <Icon name={icon} />
       </span>
       <h2 id={id} className="min-w-0 flex-1 text-h3">
