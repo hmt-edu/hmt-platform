@@ -149,6 +149,11 @@ select pg_temp.sudo($$set local session_replication_role = 'replica';
 -- ================= Như cũ =================
 select is(pg_temp.n('{}'), 4, 'Không lọc: mọi ticket do giáo viên tạo (842: không có ticket người khác tạo cho lớp mình)');
 select is(pg_temp.n('{"search": "gv2 tạo"}'), 0, 'Chặn 842: gv1 không thấy ticket gv2 tạo ở lớp f mình dạy');
+-- Chat 02:52: yêu cầu được GIAO cho giáo viên thì thấy, dù người khác tạo; gỡ giao thì lại không thấy.
+select pg_temp.sudo($$update app.ticket set assignee_id = pg_temp.uid('gv1') where code = 'GV2-X1'$$);
+select is(pg_temp.n('{"search": "gv2 tạo"}'), 1, '842: gv1 thấy yêu cầu được giao cho mình dù gv2 tạo');
+select pg_temp.sudo($$update app.ticket set assignee_id = null where code = 'GV2-X1'$$);
+select is(pg_temp.n('{"search": "gv2 tạo"}'), 0, 'Chặn 842: gỡ giao thì gv1 không thấy nữa (chỉ gắn lớp không đủ)');
 select is(pg_temp.tl('{}') -> 'groups', '[]'::jsonb, 'Không nhóm: groups rỗng');
 select is(pg_temp.tl('{}') -> 'status_counts', '{"MOI": 2, "CHO_THONG_TIN": 1, "DA_XU_LY": 1}'::jsonb, 'Đếm theo trạng thái như 750');
 select is((app.teacher_class_tickets(null, null, null, null) ->> 'total')::int, 5, 'Hàm cũ teacher_class_tickets không đổi (842): vẫn thấy cả ticket gv2 tạo ở lớp mình dạy');

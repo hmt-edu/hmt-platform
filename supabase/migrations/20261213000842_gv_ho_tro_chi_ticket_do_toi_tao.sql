@@ -1,8 +1,8 @@
--- Migration 842 (Code E, 14/12/2026): danh sách «Hỗ trợ» của giáo viên CHỈ hiện yêu cầu do chính người đó tạo.
+-- Migration 842 (Code E, 14/12/2026): danh sách «Hỗ trợ» của giáo viên chỉ hiện yêu cầu do chính người đó tạo hoặc được giao cho người đó.
 -- Anh Trường chốt 14/12/2026 00:54 (QUYẾT ĐỊNH ANH), theo canvas «Chỉ thấy yêu cầu do bạn tạo»: bỏ phạm vi cũ «Tôi và lớp của tôi» (R-GV-25, 764).
 -- Chỉ đổi điều kiện phạm vi của app.teacher_ticket_list (create or replace, không đổi chữ ký, cột trả về, quyền gọi). Admin như cũ.
 -- app.teacher_class_tickets (tab «Yêu cầu» của một lớp) GIỮ NGUYÊN: chưa có quyết định đổi.
--- Không thêm chỉ mục: lọc theo created_by dùng ticket_created_by_idx (có từ trước, 764); phạm vi nay không gọi tập lớp nữa.
+-- Không thêm chỉ mục: lọc theo created_by dùng ticket_created_by_idx, theo assignee_id dùng ticket_assignee_status_idx (đều có từ trước); phạm vi nay không gọi tập lớp nữa.
 
 create or replace function app.teacher_ticket_list(p_limit integer default null, p_offset integer default 0, p_class_id uuid default null,
                                                    p_filter text default null, p_search text default null, p_ticket_type text default null,
@@ -44,11 +44,11 @@ begin
   v_admin := app.has_role_or_admin('{}');
   with scope as materialized (
     select t from app.ticket t
-     -- 842 (anh Trường chốt 14/12/2026 00:54, canvas «Chỉ thấy yêu cầu do bạn tạo»): giáo viên, trợ giảng chỉ thấy yêu cầu DO MÌNH TẠO
+     -- 842 (anh Trường chốt 14/12/2026 00:54, canvas «Chỉ thấy yêu cầu do bạn tạo»): giáo viên, trợ giảng chỉ thấy yêu cầu DO MÌNH TẠO hoặc ĐƯỢC GIAO CHO MÌNH (Chat 02:52)
      -- (bỏ phạm vi «Tôi và lớp của tôi»). Admin như cũ: mọi ticket gắn lớp hoặc do giáo viên báo.
      where (p_class_id is null or t.class_id = p_class_id)
        and case when v_admin then t.class_id is not null or t.ticket_type = 'GV'
-                else t.branch_id = app.current_branch_id() and t.created_by = v_me end
+                else t.branch_id = app.current_branch_id() and (t.created_by = v_me or t.assignee_id = v_me) end
        -- 762: lọc loại, nhóm, mức ưu tiên, khoảng ngày tạo (giờ Việt Nam).
        and (p_ticket_type is null or t.ticket_type = p_ticket_type)
        and (p_group_code is null or exists (select from app.ticket_category c where c.code = t.category_code and c.parent_code = p_group_code))

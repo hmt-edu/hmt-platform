@@ -323,8 +323,8 @@ export function TeacherTicketsPage() {
               {!phone && <ButtonLink to="/gv/huong-dan">Tài liệu hướng dẫn</ButtonLink>}
             </div>
             <p className="text-caption text-fg-muted">
-              Chỉ thấy yêu cầu do bạn tạo. Ghi chú nội bộ của người xử lý không hiển thị.{' '}
-              {kanban && 'Kanban không kéo thả: trạng thái do người phụ trách đổi. '}
+              Chỉ thấy yêu cầu do bạn tạo hoặc giao cho bạn. Ghi chú nội bộ của người xử lý không
+              hiển thị. {kanban && 'Kanban không kéo thả: trạng thái do người phụ trách đổi. '}
               Gần hết hạn thì hiện «Sắp quá hạn», quá hạn thì hiện «Quá hạn».
             </p>
           </div>
