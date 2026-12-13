@@ -1,6 +1,6 @@
 // Trang chủ S01, khối «Tổng quan lớp học và kết quả học tập». Chuyên cần, Hoàn thành BTVN và Điểm nhận xét lấy từ app.teacher_home_overview
-// (mig 840; cửa sổ 7 ngày / 4 tuần là tham số teacher_home_*), không tính ở trình duyệt. Chưa có số thì ghi «—». Chuyên cần chưa có số
-// thì dùng số từ danh sách lớp (cùng nguồn Lớp của tôi).
+// (mig 840, 843). Chuyên cần và BTVN tính theo THÁNG NÀY (anh chốt 14/12); điểm nhận xét theo tham số teacher_home_*. Không tính ở trình
+// duyệt, không đổi nguồn qua lại. Chưa có số thì ghi «—».
 import { Link } from 'react-router';
 import { Icon } from '../../ui/icons';
 import { useQuery } from '@tanstack/react-query';
@@ -16,6 +16,8 @@ const percent = (v: number | null | undefined) => (v == null ? '—' : `${one.fo
 type HomeOverviewData = {
   attendance_rate: number | null;
   attendance_days: number;
+  /** Mig 843: ngày đầu tháng của cửa sổ chuyên cần, BTVN. */
+  month_start?: string;
   homework_rate: number | null;
   homework_weeks: number;
   review_avg: number | null;
@@ -26,12 +28,9 @@ type HomeOverviewData = {
 export function HomeOverview({
   todayKey,
   totals,
-  classAttendance = null,
 }: {
   todayKey: string;
   totals: { classes: number; students: number } | null;
-  /** Chuyên cần từ danh sách lớp (cùng nguồn Lớp của tôi), dùng khi hàm tổng quan chưa có số. */
-  classAttendance?: number | null;
 }) {
   const supabase = useDb();
   const month = `${todayKey.slice(0, 8)}01`; // allow-number: cắt chuỗi yyyy-mm-dd
@@ -51,7 +50,8 @@ export function HomeOverview({
       }),
   });
   const o = overview.data;
-  const attendance = o?.attendance_rate ?? classAttendance;
+  // Anh chốt 14/12: chuyên cần và BTVN cùng tính theo THÁNG NÀY từ một hàm, không đổi nguồn qua lại.
+  const attendance = o?.attendance_rate ?? null;
   const delta = deltaText(o?.review_delta, 'kỳ trước', '', 1);
   const cells = [
     {
@@ -63,19 +63,14 @@ export function HomeOverview({
     {
       label: 'Tỷ lệ chuyên cần',
       value: percent(attendance),
-      note:
-        o?.attendance_rate != null
-          ? `${o.attendance_days} ngày qua`
-          : attendance !== null
-            ? 'Theo các lớp đang dạy'
-            : 'Chưa có buổi điểm danh',
+      note: o?.attendance_rate != null ? 'Tháng này' : 'Tháng này, chưa có buổi điểm danh',
       icon: 'done',
       ring: { value: attendance, color: 'var(--success-solid)' },
     },
     {
       label: 'Hoàn thành BTVN',
       value: percent(o?.homework_rate),
-      note: o?.homework_rate != null ? `${o.homework_weeks} tuần qua` : 'Chưa có bài để chấm',
+      note: o?.homework_rate != null ? 'Tháng này' : 'Tháng này, chưa có bài để chấm',
       icon: 'homework',
       ring: { value: o?.homework_rate ?? null, color: 'var(--brand-500)' },
     },

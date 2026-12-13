@@ -317,9 +317,9 @@ export function TeacherTicketsPage() {
               </ButtonLink>
             )}
             <div className="flex flex-wrap items-center gap-2">
-              {/* GV2-06_bang_ticket: phạm vi xem cố định (máy chủ lọc theo R-GV-25), chỉ để đọc. */}
+              {/* Anh chốt 14/12 00:54: chỉ yêu cầu do giáo viên tạo (máy chủ lọc), chip chỉ để đọc. */}
               <Tag tone="neutral">
-                <span className="text-fg-muted">Người tạo:</span> Tôi và lớp của tôi
+                <span className="text-fg-muted">Người tạo:</span> Tôi
               </Tag>
               <div role="group" aria-label="Lọc theo trạng thái" className="flex flex-wrap gap-1">
                 {TICKET_FILTERS.map((f) => (
@@ -337,8 +337,7 @@ export function TeacherTicketsPage() {
               {!phone && <ButtonLink to="/gv/huong-dan">Tài liệu hướng dẫn</ButtonLink>}
             </div>
             <p className="text-caption text-fg-muted">
-              Thầy cô thấy yêu cầu mình tạo và yêu cầu gắn với lớp của mình. Ghi chú nội bộ của
-              người xử lý không hiển thị.{' '}
+              Chỉ thấy yêu cầu do bạn tạo. Ghi chú nội bộ của người xử lý không hiển thị.{' '}
               {kanban && 'Kanban không kéo thả: trạng thái do người phụ trách đổi. '}
               Gần hết hạn thì hiện «Sắp quá hạn», quá hạn thì hiện «Quá hạn».
             </p>
