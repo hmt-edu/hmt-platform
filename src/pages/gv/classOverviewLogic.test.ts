@@ -6,6 +6,7 @@ import {
   shortDate,
   splitSessions,
   sessionToOpen,
+  sessionPath,
 } from './classOverviewLogic';
 
 describe('GV-11: chữ hiển thị', () => {
@@ -109,5 +110,13 @@ describe('GV11: buổi cho nút «Mở buổi»', () => {
       sessionToOpen([s('no', 'DA_CHOT', '2026-12-01'), s('ok', 'DONE', '2026-12-02')], now),
     ).toBe('no');
     expect(sessionToOpen([s('ok', 'DONE', '2026-12-02')], now)).toBeNull();
+  });
+});
+
+describe('V2: đích khi bấm một buổi ở tab Buổi học', () => {
+  it('Hoàn thành mở Điểm danh; Nháp và Đã chốt mở Buổi dạy', () => {
+    expect(sessionPath({ id: 'x', status_code: 'DONE' })).toBe('/gv/buoi/x/diem-danh');
+    expect(sessionPath({ id: 'x', status_code: 'NHAP' })).toBe('/gv/buoi/x');
+    expect(sessionPath({ id: 'x', status_code: 'DA_CHOT' })).toBe('/gv/buoi/x');
   });
 });
