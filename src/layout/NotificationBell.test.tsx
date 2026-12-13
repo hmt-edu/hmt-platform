@@ -3,6 +3,7 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { MemoryRouter, useLocation } from 'react-router';
 import { afterEach, expect, it, vi } from 'vitest';
+import { ToastProvider } from '../ui/Toast';
 import { NotificationBell } from './NotificationBell';
 
 const read = vi.hoisted(() => vi.fn(() => Promise.resolve(1)));
@@ -51,8 +52,10 @@ it.each([
   render(
     <QueryClientProvider client={new QueryClient()}>
       <MemoryRouter initialEntries={['/gv']}>
-        <NotificationBell within={within} />
-        <Where />
+        <ToastProvider>
+          <NotificationBell within={within} />
+          <Where />
+        </ToastProvider>
       </MemoryRouter>
     </QueryClientProvider>,
   );
