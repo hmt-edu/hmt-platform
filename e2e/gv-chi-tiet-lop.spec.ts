@@ -229,7 +229,7 @@ test('GV-11: từ danh sách GV-10 bấm lớp tới chi tiết', async ({ page 
   await loginStaff(page, nguoiDayBai('gv'));
   await expect(page).toHaveURL(/\/gv$/);
   await page.goto('/gv/lop');
-  await page.locator(`a[href="/gv/lop/${myClass}"]`).click();
+  await page.locator(`a[href="/gv/lop/${myClass}"]`).first().click();
   await expect(page.getByRole('tab', { name: /^Học sinh/ })).toBeVisible();
 });
 
