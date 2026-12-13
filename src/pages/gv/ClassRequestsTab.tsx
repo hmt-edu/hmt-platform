@@ -1,5 +1,5 @@
 // GV2-05 Chi tiết lớp, tab «Yêu cầu» (ảnh điện thoại GV2-05_dt_tab_yeu_cau): yêu cầu gắn với lớp này và nút Tạo yêu cầu điền sẵn lớp.
-// Máy chủ quyết quyền, cờ phân hệ và phạm vi (app.teacher_class_tickets, R-CS-10); chỉ người tạo, người được giao mở được chi tiết (R-GV-25).
+// Máy chủ quyết quyền, cờ phân hệ và phạm vi (app.teacher_class_tickets, R-CS-10): chỉ yêu cầu do chính giáo viên tạo (anh chốt 14/12, mig 848).
 // Danh sách chưa có ngày cập nhật nên hiện ngày tạo.
 import { Link } from 'react-router';
 import { errorOf } from '../../lib/db';

@@ -145,16 +145,16 @@ select pg_temp.sudo($$set local session_replication_role = 'replica';
                  ('S5', 'CS1', 'x', 'gv1'), ('S6', 'CS5', 'p', 'cskh1')) as v (k, cs, cl, cb);
   set local session_replication_role = 'origin'$$);
 select pg_temp.claims(pg_temp.uid('gv1'), 'aal1');
-select is(pg_temp.ids(app.teacher_class_tickets(100)), pg_temp.old_ids(), '764 teacher_class_tickets (gv1): giống hệt điều kiện cũ');
+select is(pg_temp.ids(app.teacher_class_tickets(100)), pg_temp.own_ids(), '848 teacher_class_tickets (gv1): chỉ yêu cầu do gv1 tạo');
 select is(pg_temp.ids(app.teacher_ticket_list(100)), pg_temp.own_ids(), '842 teacher_ticket_list (gv1): chỉ yêu cầu do gv1 tạo');
 select ok(not pg_temp.tk('EXP-S1') = any (pg_temp.ids(app.teacher_ticket_list(100))), 'Chặn 842: gv1 không thấy ticket CSKH tạo cho lớp mình dạy (S1)');
 select ok(pg_temp.tk('EXP-S4') = any (pg_temp.ids(app.teacher_ticket_list(100))) and pg_temp.tk('EXP-S5') = any (pg_temp.ids(app.teacher_ticket_list(100))),
   '842: gv1 thấy ticket mình tạo (S4, S5), kể cả lớp mình không dạy');
-select is(cardinality(pg_temp.ids(app.teacher_class_tickets(100))), 4, 'gv1 thấy S1 (lớp mình), S2 (trợ giảng buổi), S4, S5 (mình tạo)');
+select is(cardinality(pg_temp.ids(app.teacher_class_tickets(100))), 2, '848: gv1 chỉ thấy S4, S5 (mình tạo); không thấy S1, S2 CSKH tạo cho lớp mình');
 select ok(not pg_temp.tk('EXP-S3') = any (pg_temp.ids(app.teacher_ticket_list(100))), 'Chặn R-CS-10: gv1 không thấy ticket lớp x mình không dạy');
 select ok(not pg_temp.tk('EXP-S6') = any (pg_temp.ids(app.teacher_class_tickets(100))), 'Chặn: ticket lớp mình nhưng ở cơ sở khác không hiện (như cũ)');
 select pg_temp.claims(pg_temp.uid('gv2'), 'aal1');
-select is(pg_temp.ids(app.teacher_class_tickets(100)), pg_temp.old_ids(), '764 teacher_class_tickets (gv2): giống hệt điều kiện cũ');
+select is(pg_temp.ids(app.teacher_class_tickets(100)), pg_temp.own_ids(), '848 teacher_class_tickets (gv2): chỉ yêu cầu do gv2 tạo (không có ca nào)');
 select is(pg_temp.ids(app.teacher_ticket_list(100)), pg_temp.own_ids(), '842 teacher_ticket_list (gv2): chỉ yêu cầu do gv2 tạo (không có ca nào)');
 select is(cardinality(pg_temp.ids(app.teacher_ticket_list(100))), 0, 'Chặn 842: gv2 dạy lớp q, x nhưng không thấy ticket người khác tạo (S2, S3)');
 select ok(not pg_temp.tk('EXP-S1') = any (pg_temp.ids(app.teacher_class_tickets(100))), 'Chặn R-CS-10: gv2 không thấy ticket lớp p');
@@ -215,7 +215,7 @@ select ok((select bool_or(line ~ 'ticket_(branch_status_due|class|created_by)_id
 select ok(not (select bool_or(line ~ 'is_assigned_to_class') from plan where q = 'ticket_sau'), 'Sau 764: không gọi is_assigned_to_class từng ticket');
 
 -- ================= (3) Gọi hàm thật với vai giáo viên: kết quả đúng, thời gian in ra log =================
-select is(pg_temp.ids(app.teacher_class_tickets(100)), pg_temp.old_ids(), 'Dữ liệu lớn: teacher_class_tickets giống hệt điều kiện cũ');
+select is(pg_temp.ids(app.teacher_class_tickets(100)), pg_temp.own_ids(), 'Dữ liệu lớn: teacher_class_tickets chỉ ticket gv1 tạo');
 select is(pg_temp.ids(app.teacher_ticket_list(100)), pg_temp.own_ids(), 'teacher_ticket_list: chỉ ticket gv1 tạo, 7.000 ticket giả không lẫn vào');
 select is((app.teacher_report_sessions(pg_temp.wk()) ->> 'total')::int,
           case when date_trunc('month', pg_temp.wk() - 7) = date_trunc('month', pg_temp.wk()) then 2 else 1 end,

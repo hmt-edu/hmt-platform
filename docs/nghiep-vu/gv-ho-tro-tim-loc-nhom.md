@@ -27,4 +27,4 @@ Hiệu năng: phạm vi của giáo viên là ticket một cơ sở (`ticket_bra
 Kiểm thử: `supabase/tests/database/762_gv_ho_tro_tim_loc_nhom.test.sql`.
 
 ## Sửa 14/12/2026 (migration 842)
-`app.teacher_ticket_list`: giáo viên, trợ giảng **chỉ thấy yêu cầu do chính mình tạo** trong cùng cơ sở (anh Trường chốt 14/12 00:54, R-GV-25). Bỏ phạm vi «lớp của tôi» (764). Admin như cũ. `app.teacher_class_tickets` (tab «Yêu cầu» của lớp) không đổi.
+`app.teacher_ticket_list`: giáo viên, trợ giảng **chỉ thấy yêu cầu do chính mình tạo** trong cùng cơ sở (anh Trường chốt 14/12 00:54, R-GV-25). Bỏ phạm vi «lớp của tôi» (764). Admin như cũ. `app.teacher_class_tickets` (tab «Yêu cầu» của lớp) đổi theo ở migration 848 (cũng chỉ yêu cầu do giáo viên tạo).
