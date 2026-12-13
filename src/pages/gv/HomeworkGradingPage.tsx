@@ -159,8 +159,9 @@ function GradingForm({
     if (choice) setDraft(row, withStatus(draftOf(row), choice.code));
   }
 
+  // L16: laptop cao đúng bằng phần còn lại của cửa sổ (trừ thanh trên và đệm của khung); vùng danh sách em lấp chỗ trống và cuộn trong khung.
   return (
-    <div className="flex w-full flex-1 flex-col gap-3 p-4 lg:pb-0 short:gap-2">
+    <div className="flex w-full flex-1 flex-col gap-3 p-4 lg:h-[calc(100dvh-var(--topbar-height)-1.75rem)] lg:flex-none lg:pb-0 short:gap-2">
       <UnsavedGuard
         when={dirty && !auto.onlySaving}
         title="Rời trang khi còn phần chưa lưu?"
@@ -269,7 +270,7 @@ function GradingForm({
             role="region"
             aria-label="Danh sách chấm BTVN"
             tabIndex={0}
-            className="focus-ring flex flex-col gap-3 lg:max-h-[calc(100dvh-37rem)] lg:min-h-32 lg:overflow-y-auto"
+            className="focus-ring flex flex-col gap-3 lg:min-h-32 lg:flex-1 lg:overflow-y-auto"
           >
             <section aria-labelledby="gv08-list" className="flex flex-col gap-2">
               <div className="flex items-center justify-between gap-2">
