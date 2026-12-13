@@ -8,7 +8,13 @@ import { Icon } from '../ui/icons';
 import { cn } from '../ui/cn';
 import { Popover } from '../ui/Overlays';
 import { useUnreadNotifications } from './useUnreadNotifications';
-import { notificationPath, timeAgo, type NotificationRow } from './notificationLogic';
+import { useToast } from '../ui/toastContext';
+import {
+  notificationPath,
+  teacherNotificationPath,
+  timeAgo,
+  type NotificationRow,
+} from './notificationLogic';
 
 export function NotificationBell({
   within,
@@ -22,6 +28,7 @@ export function NotificationBell({
   const supabase = useDb();
   const client = useQueryClient();
   const navigate = useNavigate();
+  const toast = useToast();
   const limit = useIntSetting('list_page_size_default');
   const [open, setOpen] = useState(false);
   const [unreadOnly, setUnreadOnly] = useState(false);
@@ -54,10 +61,13 @@ export function NotificationBell({
     } finally {
       refresh();
     }
-    const path = notificationPath(n);
+    const path = within ? (teacherNotificationPath(n) ?? notificationPath(n)) : notificationPath(n);
     if (path && (!within || path.startsWith(`${within}/`))) {
       setOpen(false);
       void navigate(path);
+    } else if (within) {
+      // Ra soát GV19: trước đây bấm xong đứng im; nay báo rõ.
+      toast({ tone: 'warning', title: 'Thông báo này không có màn riêng trong cổng Giáo viên' });
     }
   }
 

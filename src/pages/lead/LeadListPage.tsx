@@ -68,6 +68,7 @@ const EXPORT_COLUMNS = [
   { key: 'source_type', label: 'Source' },
   { key: 'source', label: 'Channel' },
   { key: 'channel', label: 'Medium' },
+  { key: 'study_mode', label: 'Hình thức học' },
   { key: 'campaign', label: 'Chiến dịch' },
   { key: 'stage', label: 'Stage' },
   { key: 'substage', label: 'Sub-stage' },
