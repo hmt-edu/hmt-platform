@@ -89,6 +89,7 @@ Như mục trên: không phải migration, chỉ `deploy-staging.yml` chạy (b�
 
 `app.demo_make_teacher_portal(bộ, cơ sở)` (nội bộ, gọi từ `app.create_demo_data_set`, lỗi ở mảnh này chỉ ghi vào `notice` của bộ) dùng lại ba buổi chưa dạy của lớp mẫu (đã có cờ mẫu và `demo_data_item`, nên «Xoá bộ» gỡ được, xem mig 833) và thêm thông báo cho người tạo bộ:
 
+- Chỉ chạy khi người tạo bộ là Giáo viên hoặc Trợ giảng (bộ của vai khác giữ nguyên như mig 660, 668).
 - (a) **Đang trong giờ điểm danh** (S03 «Đến giờ»): buổi hôm nay, bắt đầu trước lúc tạo bộ nửa mốc `teacher_attendance_remind_minutes`, Đã chốt, chưa điểm danh em nào.
 - (b) **Gần hạn hoàn tất** (S03a «Sắp quá hạn»): đã kết thúc từ nửa `teacher_session_complete_hours` (tối thiểu 1 giờ), Đã chốt, đã điểm danh, chưa nội dung, nhận xét, BTVN.
 - (c) **Buổi kiểm tra chờ chấm** (S08): hai ngày trước, loại Kiểm tra, Đã chốt, 3 em mẫu có mặt, có cấu hình kiểm tra (điểm tối đa theo `exam_default_max_score`), chưa chấm.

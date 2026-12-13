@@ -146,8 +146,8 @@ select is(pg_temp.sql_count($$select count(*) from app.demo_data_item i join app
 -- Luật khoá: công tắc tắt thì không tạo bộ, không phát sinh điểm danh mới.
 select pg_temp.sudo($$update app.setting_def set value = 'false' where key = 'demo_data_enabled'$$);
 select is(pg_temp.err($$select app.create_demo_data_set()$$), 'HMT_DEMO_TAT', 'Luật khoá: công tắc tắt thì không tạo bộ');
-select is(pg_temp.sql_count($$select count(*) from app.session_attendance a join app.class_session s on s.id = a.session_id where s.is_demo$$), 18::bigint,
-  'Luật khoá: không phát sinh điểm danh mẫu khi công tắc tắt (ba bộ, 6 dòng mỗi bộ)');
+select is(pg_temp.sql_count($$select count(*) from app.session_attendance a join app.class_session s on s.id = a.session_id where s.is_demo$$), 27::bigint,
+  'Luật khoá: không phát sinh điểm danh mẫu khi công tắc tắt (ba bộ, 6 dòng mỗi bộ; bộ của Giáo viên thêm 9 dòng cho cổng Giáo viên, mig 834)');
 -- Khoá môi trường: không có dòng STAGING cũng từ chối.
 select pg_temp.sudo($$update app.setting_def set value = 'true' where key = 'demo_data_enabled'$$);
 select pg_temp.sudo($$delete from app.deployment_env$$);

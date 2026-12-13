@@ -1,7 +1,7 @@
 -- Migration 834 (Code A, 13/12/2026, Chat giao 23:35 «ưu tiên 1»): dữ liệu mẫu CS5 đủ để rà màn cổng Giáo viên.
 -- Vấn đề (Ra soát 23:05): bộ «Dữ liệu mẫu của tôi» có lớp mẫu khai giảng sau một tuần nên thiếu: (a) buổi đang trong giờ điểm danh (S03 «đến giờ»),
 --   (b) buổi gần hạn hoàn tất (S03a «sắp hết hạn»), (c) buổi KIỂM TRA đã chốt có em chờ chấm (S08), (d) thông báo cho người tạo bộ (GV19).
--- Làm gì: app.demo_make_teacher_portal(bộ, cơ sở) dùng lại ba buổi chưa dạy của lớp mẫu (đã có cờ mẫu và demo_data_item nên «Xoá bộ» gỡ được, mig 833):
+-- Làm gì: CHỈ khi người tạo bộ là Giáo viên hoặc Trợ giảng, app.demo_make_teacher_portal(bộ, cơ sở) dùng lại ba buổi chưa dạy của lớp mẫu (đã có cờ mẫu và demo_data_item nên «Xoá bộ» gỡ được, mig 833):
 --   (a) buổi hôm nay (mig 668) dời giờ bắt đầu về trước lúc tạo bộ một nửa mốc nhắc (teacher_attendance_remind_minutes), Đã chốt, chưa điểm danh em nào;
 --   (b) buổi kế đã KẾT THÚC từ nửa hạn hoàn tất (teacher_session_complete_hours), Đã chốt, đã điểm danh, CHƯA nội dung, nhận xét, BTVN;
 --   (c) buổi kế nữa thành buổi KIỂM TRA hai ngày trước, Đã chốt, 3 em mẫu có mặt, chưa chấm điểm;
@@ -74,6 +74,10 @@ declare
   v_start timestamp;
 begin
   perform app.demo_assert_caller_set(p_set_id, p_branch_id, null);
+  -- Chỉ khi người tạo bộ là Giáo viên hoặc Trợ giảng (Chat 23:35): bộ của vai khác giữ nguyên như mig 660, 668 (bài kiểm cũ không đổi).
+  if not exists (select 1 from app.user_role r where r.user_id = v_user and r.is_active and r.role_code in ('TEACHER', 'TA')) then
+    return;
+  end if;
   -- Lớp mẫu đã duyệt của bộ; không có thì bỏ qua, không báo lỗi cả bộ.
   select c.* into v_class from app.class c
     join app.demo_data_item i on i.entity_type = 'CLASS' and i.entity_id = c.id and i.set_id = p_set_id
