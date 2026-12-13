@@ -1,5 +1,12 @@
 import { describe, expect, it } from 'vitest';
-import { scoreTicks, scoredRows, spreadLabels, type ReviewTrendRow } from './reviewChartLogic';
+import {
+  REVIEW_SCORE_MAX,
+  groupAverages,
+  scoreTicks,
+  scoredRows,
+  spreadLabels,
+  type ReviewTrendRow,
+} from './reviewChartLogic';
 
 const row = (id: string, a: number | null, b: number | null = null): ReviewTrendRow => ({
   session_id: id,
@@ -23,5 +30,17 @@ describe('biểu đồ điểm nhận xét cả lớp', () => {
     expect(spreadLabels([{ y: 50 }, { y: 10 }, { y: 51 }], 14).map((l) => l.y)).toEqual([
       10, 50, 64,
     ]);
+  });
+});
+
+describe('GV11: ba thanh điểm nhận xét theo nhóm', () => {
+  it('trung bình từng nhóm bỏ buổi chưa chấm nhóm đó; nhóm không có điểm là null', () => {
+    const avgs = groupAverages([row('a', 4, 3), row('b', 2, null)]);
+    expect(avgs.find((a) => a.key === 'THAI_DO')?.avg).toBe(3);
+    expect(avgs.find((a) => a.key === 'TIEP_THU')?.avg).toBe(3);
+    expect(avgs.find((a) => a.key === 'VAN_DUNG')?.avg).toBeNull();
+  });
+  it('đầu thang cố định là mức cao nhất của thang 1–5 (R-V2-19)', () => {
+    expect(REVIEW_SCORE_MAX).toBe(5);
   });
 });

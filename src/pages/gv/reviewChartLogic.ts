@@ -21,6 +21,20 @@ export function scoredRows(rows: ReviewTrendRow[]): ReviewTrendRow[] {
   return rows.filter((r) => REVIEW_GROUPS.some((g) => r[g.key] !== null));
 }
 
+/** Điểm trung bình từng nhóm trên các buổi đã có điểm (bỏ buổi chưa chấm nhóm đó); nhóm chưa có điểm nào thì null. */
+export function groupAverages(rows: ReviewTrendRow[]): { key: ReviewGroup; avg: number | null }[] {
+  return REVIEW_GROUPS.map((g) => {
+    const values = rows.map((r) => r[g.key]).filter((v): v is number => v !== null);
+    return {
+      key: g.key,
+      avg: values.length === 0 ? null : values.reduce((a, b) => a + b, 0) / values.length,
+    };
+  });
+}
+
+/** Mức cao nhất của thang điểm nhận xét (R-V2-19: thang 1–5): đầu thang cố định của các thanh điểm. */
+export const REVIEW_SCORE_MAX = 5; // allow-number: thang điểm nhận xét 1–5 (R-V2-19), chỉ để vẽ độ dài thanh
+
 const STEP = 0.5; // allow-number: khoảng cách vạch trục điểm trên biểu đồ
 
 /** Vạch trục đứng: bao trọn các điểm đang có, chừa một vạch phía dưới, tròn tới nửa điểm. Không giả định thang điểm. */

@@ -11,7 +11,8 @@ import {
 } from './classOverviewLogic';
 import { classTitle, slotPreview, slotSummary, stateTag } from './classesLogic';
 import { percentText, pointText } from './classStudentsLogic';
-import { ButtonLink, Button } from '../../ui/Button';
+import { Link } from 'react-router';
+import { ButtonLink } from '../../ui/Button';
 import { Icon, type IconName } from '../../ui/icons';
 import { filterCount } from './ticketLogic';
 import { useClassStudentStats } from './useClassStudentStats';
@@ -51,7 +52,7 @@ export function ClassHeader({
   onOpenTab,
 }: {
   overview: ClassOverview;
-  onOpenTab: (tab: 'hoc-sinh' | 'btvn' | 'nhan-xet' | 'yeu-cau') => void;
+  onOpenTab: (tab: 'hoc-sinh' | 'btvn' | 'nhan-xet') => void;
 }) {
   const stats = useClassStudentStats(o.class.id);
   const whole = stats.data?.class;
@@ -62,6 +63,8 @@ export function ClassHeader({
   const sessions = classSessionProgress(o);
   const schedule = slotPreview(o).join(' · '); // UX LH-1: gom thứ cùng giờ, tối đa 2 dòng
   const openId = sessionToOpen(o.sessions, new Date());
+  // «Xem yêu cầu của lớp»: Hỗ trợ lọc sẵn theo lớp (canvas GV11 không có tab Yêu cầu).
+  const requestsOfClass = `/gv/ho-tro?lop=${o.class.id}`;
   return (
     <div className="flex flex-col gap-3">
       <div className="flex flex-col gap-3 rounded-control border border-border bg-surface p-4 lg:flex-row lg:items-start lg:justify-between">
@@ -107,9 +110,9 @@ export function ClassHeader({
               <ButtonLink icon="send" to={`/gv/ho-tro/tao?class_id=${o.class.id}&tu=lop`}>
                 Tạo yêu cầu
               </ButtonLink>
-              <Button icon="arrowRight" onClick={() => onOpenTab('yeu-cau')}>
+              <ButtonLink icon="arrowRight" to={requestsOfClass}>
                 Xem yêu cầu của lớp
-              </Button>
+              </ButtonLink>
             </>
           )}
         </div>
@@ -172,18 +175,14 @@ export function ClassHeader({
         </li>
         {tickets && (
           <li className="flex">
-            <button
-              type="button"
-              className={`${TILE} border-border bg-danger-subtle`}
-              onClick={() => onOpenTab('yeu-cau')}
-            >
+            <Link to={requestsOfClass} className={`${TILE} border-border bg-danger-subtle`}>
               <TileText
                 icon="inbox"
                 value={String(filterCount('DANG_MO', tickets.status_counts))}
                 label="Yêu cầu hỗ trợ"
                 note="Đang mở"
               />
-            </button>
+            </Link>
           </li>
         )}
       </ul>
