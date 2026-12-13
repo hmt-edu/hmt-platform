@@ -14,6 +14,7 @@ import { ClassCards } from './ClassCards';
 import { ClassStats } from './ClassStats';
 import {
   attendanceText,
+  sessionPercent,
   className,
   progressText,
   roleText,
@@ -33,6 +34,7 @@ import {
 import { singleChoice } from './listChoice';
 import { useCatalogOptions } from './useCatalogOptions';
 import { Button } from '../../ui/Button';
+import { buttonClass } from '../../ui/buttonClass';
 import { GvForbidden } from './GvForbidden';
 import { isForbidden } from './forbidden';
 
@@ -58,8 +60,8 @@ const COLUMNS: ColumnDef<ClassListRow>[] = [
       </div>
     ),
   },
-  { key: 'subject', label: 'Môn', render: (c) => c.subject_name ?? '—' },
-  { key: 'grade', label: 'Khối', render: (c) => c.grade_name ?? '—' },
+  { key: 'subject', label: 'Môn', defaultVisible: false, render: (c) => c.subject_name ?? '—' },
+  { key: 'grade', label: 'Khối', defaultVisible: false, render: (c) => c.grade_name ?? '—' },
   { key: 'branch', label: 'Cơ sở', render: (c) => c.branch_name ?? '—' },
   {
     key: 'slots',
@@ -73,13 +75,39 @@ const COLUMNS: ColumnDef<ClassListRow>[] = [
             </div>
           )),
   },
-  { key: 'progress', label: 'Buổi', numeric: true, render: progressText },
+  {
+    key: 'progress',
+    label: 'Tiến độ',
+    render: (c) => (
+      <div className="flex min-w-28 flex-col gap-1">
+        <span className="tabular">{progressText(c)} buổi</span>
+        <span aria-hidden="true" className="h-1.5 overflow-hidden rounded-full bg-border">
+          <span
+            className="block h-full rounded-full bg-brand-600"
+            style={{ width: `${sessionPercent(c)}%` }}
+          />
+        </span>
+      </div>
+    ),
+  },
   { key: 'students', label: 'Sĩ số', numeric: true, render: (c) => `${c.student_count} em` },
-  { key: 'attendance', label: 'Chuyên cần', numeric: true, render: attendanceText },
-  { key: 'role', label: 'Vai của tôi', render: (c) => roleText(c.my_role) },
+  {
+    key: 'attendance',
+    label: 'Chuyên cần',
+    numeric: true,
+    render: (c) => (
+      <span className="inline-flex items-center gap-1.5">
+        {c.attendance.rate !== null && (
+          <span aria-hidden="true" className="size-1.5 rounded-full bg-success-solid" />
+        )}
+        {attendanceText(c)}
+      </span>
+    ),
+  },
+  { key: 'role', label: 'Vai trò', render: (c) => <Tag>{roleText(c.my_role)}</Tag> },
   {
     key: 'state',
-    label: 'Trạng thái lớp',
+    label: 'Trạng thái',
     render: (c) => {
       const t = stateTag(c.state);
       return (
@@ -88,6 +116,16 @@ const COLUMNS: ColumnDef<ClassListRow>[] = [
         </Tag>
       );
     },
+  },
+  {
+    key: 'open',
+    label: '',
+    render: (c) => (
+      <Link to={classPath(c)} className={buttonClass({ variant: 'secondary', size: 'sm' })}>
+        {c.state === 'DANG_HOC' ? 'Vào lớp' : 'Xem chi tiết'}
+        <span className="sr-only"> {className(c)}</span>
+      </Link>
+    ),
   },
 ];
 

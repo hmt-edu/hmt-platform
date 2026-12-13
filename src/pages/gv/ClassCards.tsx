@@ -6,17 +6,12 @@ import {
   attendanceText,
   className,
   progressText,
+  sessionPercent,
   roleText,
   slotPreview,
   stateTag,
   type MyClass,
 } from './classesLogic';
-
-/** Phần trăm buổi đã học (0 đến 100) cho thanh tiến độ; lớp chưa có tổng buổi thì 0. */
-function progressPercent(c: Pick<MyClass, 'done_sessions' | 'total_sessions'>): number {
-  if (!c.total_sessions) return 0;
-  return Math.min(100, Math.round((c.done_sessions / c.total_sessions) * 100)); // allow-number: đổi tỷ lệ sang phần trăm để vẽ thanh
-}
 
 function Fact({ label, value }: { label: string; value: string }) {
   return (
@@ -71,7 +66,7 @@ export function ClassCards({ rows, grid = false }: { rows: MyClass[]; grid?: boo
                   <span aria-hidden="true" className="h-1.5 overflow-hidden rounded-full bg-border">
                     <span
                       className="block h-full rounded-full bg-brand-600"
-                      style={{ width: `${progressPercent(c)}%` }}
+                      style={{ width: `${sessionPercent(c)}%` }}
                     />
                   </span>
                   <span
