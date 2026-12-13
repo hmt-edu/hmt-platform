@@ -1,6 +1,12 @@
 import { describe, expect, it } from 'vitest';
 import type { SessionOverview } from './sessionContent';
-import { buildMissing, buildOptional, stampOf, unmarkedNames } from './sessionCompletion';
+import {
+  buildMissing,
+  buildOptional,
+  doneItems,
+  stampOf,
+  unmarkedNames,
+} from './sessionCompletion';
 import type { AttendanceStudent } from './attendanceLogic';
 
 const full: SessionOverview = {
@@ -167,5 +173,25 @@ describe('Hoàn tất buổi theo tham số session_done_requires_review (E-30-4
 
   it('buổi đã Hoàn thành: không mời chấm thêm', () => {
     expect(buildOptional({ ...unGraded, status_code: 'DONE' }, false)).toEqual([]);
+  });
+});
+
+describe('GV09: mục đã xong kèm Đúng/Trễ từng mục', () => {
+  const base = { done_at: null, due_at: null };
+  it('chỉ lấy mục áp dụng và đã xong; on_time null thì không có dấu', () => {
+    const rows = doneItems({
+      deadline_at: null,
+      items: [
+        { code: 'DIEM_DANH', applicable: true, done: true, on_time: true, ...base },
+        { code: 'NOI_DUNG', applicable: true, done: false, on_time: null, ...base },
+        { code: 'NHAN_XET', applicable: false, done: true, on_time: true, ...base },
+        { code: 'BTVN', applicable: true, done: true, on_time: false, ...base },
+      ],
+    });
+    expect(rows.map((r) => [r.code, r.onTime])).toEqual([
+      ['DIEM_DANH', true],
+      ['BTVN', false],
+    ]);
+    expect(doneItems(undefined)).toEqual([]);
   });
 });

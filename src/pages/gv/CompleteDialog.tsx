@@ -9,8 +9,10 @@ import type { SessionOverview } from './sessionContent';
 import {
   buildMissing,
   buildOptional,
+  doneItems,
   stampOf,
   unmarkedNames,
+  type ItemDeadlines,
   type MissingItem,
 } from './sessionCompletion';
 
@@ -44,6 +46,15 @@ export function CompleteDialog({
       }),
     retry: false,
   });
+  // GV09: hạn Đúng/Trễ từng mục (mig 832). Chỉ hiện cho mục đã xong; lỗi tải thì bỏ phần này, không chặn hộp.
+  const deadlines = useQuery({
+    queryKey: ['gv-item-deadlines', overview.session_id],
+    enabled: open,
+    retry: false,
+    queryFn: () =>
+      rpc<ItemDeadlines>(supabase, 'session_item_deadlines', { p_session_id: overview.session_id }),
+  });
+  const done = doneItems(deadlines.data);
   const names = sheet.data ? unmarkedNames(sheet.data.students) : null;
   const missing = buildMissing(overview, names, requiresReview);
   const optional = buildOptional(overview, requiresReview);
@@ -120,6 +131,27 @@ export function CompleteDialog({
             </>
           )}
         </ItemList>
+      )}
+      {done.length > 0 && (
+        <ul className="flex flex-col gap-2" aria-label="Việc đã xong" data-testid="gv09-done">
+          {done.map((d) => (
+            <li
+              key={d.code}
+              className="flex items-center justify-between gap-2 rounded-lg border border-border p-3"
+            >
+              <span className="text-body font-medium">{d.title}</span>
+              {d.onTime !== null && (
+                <span
+                  className="text-caption font-semibold"
+                  data-testid={`gv09-done-${d.code}`}
+                  data-kind={d.onTime ? 'on-time' : 'late'}
+                >
+                  {d.onTime ? 'Đúng hạn' : 'Trễ hạn'}
+                </span>
+              )}
+            </li>
+          ))}
+        </ul>
       )}
       {optional.length > 0 && (
         <div className="flex flex-col gap-2">

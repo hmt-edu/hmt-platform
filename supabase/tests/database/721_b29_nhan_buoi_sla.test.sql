@@ -372,7 +372,10 @@ select is(pg_temp.late(pg_temp.s('p', 3)), 0, 'BTVN treo chặn: bài đã cập
 
 -- (b) Nhắc một buổi (buổi 3 Đã chốt, chưa điểm danh, chưa có nội dung).
 select is(pg_temp.remkinds(pg_temp.s('p', 3), pg_temp.at('-5 minutes', '60 minutes')), '', 'Nhắc chặn: chưa tới phút teacher_attendance_remind_minutes');
-select is(pg_temp.remkinds(pg_temp.s('p', 3), pg_temp.at('-12 minutes', '60 minutes')), 'DIEM_DANH:false', 'Nhắc điểm danh: từ phút nhắc, chưa quá hạn');
+-- Khung «bắt đầu 12 phút trước» cũng vắt qua 0 giờ trong 12 phút đầu ngày giờ Việt Nam (buổi bị cắt về 00:00, chưa tới phút nhắc): bỏ qua trong khoảng đó.
+select case when (now() at time zone 'Asia/Ho_Chi_Minh')::time >= time '00:13'
+  then is(pg_temp.remkinds(pg_temp.s('p', 3), pg_temp.at('-12 minutes', '60 minutes')), 'DIEM_DANH:false', 'Nhắc điểm danh: từ phút nhắc, chưa quá hạn')
+  else skip('dựng khung «bắt đầu 12 phút trước» không được trong 12 phút đầu ngày giờ Việt Nam', 1) end;
 select case when pg_temp.win20_ok() then is(pg_temp.remkinds(pg_temp.s('p', 3), pg_temp.at('-20 minutes', '60 minutes')), 'DIEM_DANH:true', 'Nhắc điểm danh: quá teacher_attendance_due_minutes thì quá hạn') else skip('dựng khung «bắt đầu 20 phút trước» không được trong 20 phút đầu ngày giờ Việt Nam', 1) end;
 select is(pg_temp.remkinds(pg_temp.s('p', 3), pg_temp.at('-20 minutes', '60 minutes') || jsonb_build_object('closed_at', now() - interval '5 minutes')), '',
   'Nhắc điểm danh chặn: chốt muộn thì mốc nhắc tính từ lúc chốt');
