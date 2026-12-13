@@ -136,14 +136,26 @@ select pg_temp.claims(pg_temp.uid('gv1'), 'aal1');
 
 -- ================= teacher_home_overview =================
 -- Mặc định 7 ngày/4 tuần: buổi giả cách đây hơn một tháng nên chưa có số.
-select is(pg_temp.ho() -> 'attendance_rate', 'null'::jsonb, '840: chưa có buổi điểm danh trong 7 ngày thì null, không phải 0');
+select is(pg_temp.ho() -> 'attendance_rate', 'null'::jsonb, '843: buổi cũ hơn đầu tháng này không tính vào chuyên cần «Tháng này» (null, không phải 0)');
+select is(pg_temp.ho() -> 'homework_rate', 'null'::jsonb, '843: buổi cũ hơn đầu tháng này không tính vào BTVN «Tháng này»');
+select is((pg_temp.ho() ->> 'month_start')::date, date_trunc('month', (now() at time zone 'Asia/Ho_Chi_Minh')::date)::date, '843: có ngày đầu tháng của cửa sổ');
 select is((pg_temp.ho() ->> 'attendance_days')::int, 7, '840: cửa sổ chuyên cần lấy từ tham số (mặc định 7)');
 select is((pg_temp.ho() ->> 'homework_weeks')::int, 4, '840: cửa sổ BTVN lấy từ tham số (mặc định 4)');
 select is(jsonb_array_length(pg_temp.ho() -> 'trend'), 4, '840: biểu đồ xu hướng có đủ số tuần theo tham số');
 select pg_temp.sudo($$update app.setting_def set value = '90' where key = 'teacher_home_attendance_days'$$);
 select pg_temp.sudo($$update app.setting_def set value = '12' where key = 'teacher_home_homework_weeks'$$);
+-- 843: đưa hai buổi Đã chốt về ngày đầu tháng này (không sau hôm nay) để vào cửa sổ «Tháng này».
+select pg_temp.sudo($$create temp table old_dates as select id, session_date from app.class_session where class_id = pg_temp.c('p')$$);
+select pg_temp.sudo($$set local session_replication_role = 'replica';
+  update app.class_session set session_date = date_trunc('month', (now() at time zone 'Asia/Ho_Chi_Minh')::date)::date
+   where class_id = pg_temp.c('p') and session_no in (1, 2);
+  set local session_replication_role = 'origin'$$);
 select is((pg_temp.ho() ->> 'attendance_rate')::numeric, 50.0, '840 R-GV-26: chuyên cần = 3 có mặt / 6 lượt điểm danh (hai buổi Đã chốt; buổi 3 còn Nháp không tính)');
 select is((pg_temp.ho() ->> 'homework_rate')::numeric, 100.0, '840 R-GV-12: hoàn thành BTVN = 2 đã làm / 2 phải làm (em chưa có kết quả không tính)');
+-- Trả ngày cũ để các kiểm tra tháng sau không đổi.
+select pg_temp.sudo($$set local session_replication_role = 'replica';
+  update app.class_session x set session_date = o.session_date from old_dates o where o.id = x.id;
+  set local session_replication_role = 'origin'$$);
 select is(pg_temp.ho() -> 'review_avg', 'null'::jsonb, '840: chưa có nhận xét thì điểm null');
 select is(pg_temp.ho() -> 'review_delta', 'null'::jsonb, '840: không có điểm thì không có mũi tên');
 select is(jsonb_array_length(pg_temp.ho() -> 'trend'), 12, '840: số cột xu hướng đổi theo tham số');
