@@ -188,13 +188,17 @@ export function doiSoat(v: DauVao): KetQua {
     else if (k === 'XUAT_PHIEU_TEST') {
       dat('PHIEU_TEST', d.legacy_ref_dich ?? '', d);
       if ((d.giai_doan ?? '').trim() !== '') dat('CO_HOI', d.khoa ?? '', d);
-    } else if (k.startsWith('GOP_VAO')) dichGop.push(d);
+    } else if (k.startsWith('GOP_VAO')) {
+      dichGop.push(d);
+      // Dòng đại diện của cơ hội là bản trùng của phiếu: cột kỳ vọng cơ hội nằm ở dòng GOP_VAO này (Code A, 14/12 03:01).
+      if ((d.giai_doan ?? '').trim() !== '') dat('CO_HOI', d.khoa ?? '', d);
+    }
   }
-  // Dòng gộp phải trỏ về một cơ hội có xuất.
+  // Dòng gộp phải trỏ về một cơ hội (SĐT) hoặc một phiếu (phiếu trùng cùng em cùng ngày) có xuất.
   for (const d of dichGop) {
     const lr = d.legacy_ref_dich ?? '';
     const h = bamRef(v.salt, lr);
-    if (!kyVong.has(`CO_HOI:${h}`)) {
+    if (!kyVong.has(`CO_HOI:${h}`) && !kyVong.has(`PHIEU_TEST:${h}`)) {
       them({ loai: 'GOP_VAO_KHONG_CO_DICH', ref: h.slice(0, 10), sdt_4: bon(lr), ...viTri(d) });
     }
   }

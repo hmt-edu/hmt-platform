@@ -229,6 +229,29 @@ describe('đối soát staging ↔ gốc', () => {
       expect.arrayContaining(['TRUNG_O_GOC', 'TRUNG_O_STAGING', 'GOP_VAO_KHONG_CO_DICH']),
     );
   });
+  it('cơ hội đại diện là bản trùng của phiếu: kỳ vọng cơ hội nằm ở dòng GOP_VAO; GOP_VAO trỏ phiếu không báo thiếu đích', () => {
+    const tvGop = [
+      tv({
+        ket_qua: 'XUAT_PHIEU_TEST',
+        khoa: '0900100001',
+        legacy_ref_dich: MA_PT,
+        ngay_test: '2026-03-02',
+        trang_thai: 'Chờ GV chấm',
+      }),
+      tv({
+        ket_qua: 'GOP_VAO',
+        khoa: '0900100001',
+        legacy_ref_dich: MA_PT,
+        giai_doan: 'L4',
+        nhom_con: 'L4A',
+      }),
+    ];
+    const { lech } = chay({ truyVet: tvGop, coHoi: [coHoi[0]] });
+    expect(
+      lech.some((x) => x.loai === 'GOP_VAO_KHONG_CO_DICH' || x.loai === 'THUA_O_STAGING'),
+    ).toBe(false);
+    expect(lech.filter((x) => x.loai === 'SAI_TRUONG')).toEqual([]);
+  });
   it('muối khác thì không ghép được', () => {
     const { lech } = chay({ salt: 'muoi-khac' });
     expect(lech.filter((x) => x.loai === 'THIEU_O_STAGING')).toHaveLength(4);
