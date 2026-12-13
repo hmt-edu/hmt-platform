@@ -41,13 +41,6 @@ select ('app.' || t)::regclass, 'XOA', 1
 insert into app.purge_scope (table_name, action, phase)
 values ('app.note_mention', 'XOA', 0), ('app.notification', 'XOA', 0), ('app.note', 'XOA', 0);
 
--- Mọi bảng còn lại của schema app hiện có: GIU (cấu hình, tài khoản, nhật ký, bộ đếm mã, danh mục…).
-insert into app.purge_scope (table_name, action, phase, note)
-select c.oid::regclass, 'GIU', 1, 'Giữ (cấu hình, tài khoản, nhật ký hoặc dùng chung)'
-  from pg_class c
- where c.relnamespace = 'app'::regnamespace and c.relkind in ('r', 'p')
-   and not exists (select from app.purge_scope s where s.table_name = c.oid::regclass);
-
 -- ---------------------------------------------------------------------------
 -- app.purge_log: biên bản mỗi lần xem trước, chạy thật (không xoá, không sửa được; có nhật ký thao tác do khung chuẩn ghi).
 -- ---------------------------------------------------------------------------
@@ -74,3 +67,10 @@ select app.apply_standard('app.purge_log');
 -- Biên bản không sửa được (khung chuẩn đã chặn xoá).
 create trigger purge_log_no_update before update on app.purge_log
   for each row execute function app.tg_audit_log_immutable();
+
+-- Đặt CUỐI file (sau khi tạo purge_log): mọi bảng còn lại của schema app hiện có: GIU (cấu hình, tài khoản, nhật ký, bộ đếm mã, danh mục…).
+insert into app.purge_scope (table_name, action, phase, note)
+select c.oid::regclass, 'GIU', 1, 'Giữ (cấu hình, tài khoản, nhật ký hoặc dùng chung)'
+  from pg_class c
+ where c.relnamespace = 'app'::regnamespace and c.relkind in ('r', 'p')
+   and not exists (select from app.purge_scope s where s.table_name = c.oid::regclass);

@@ -33,6 +33,7 @@ select is((select action from app.purge_scope where table_name = 'app.user_accou
 select is((select action from app.purge_scope where table_name = 'app.catalog_item'::regclass), 'GIU', 'Danh mục: giữ');
 select is((select action from app.purge_scope where table_name = 'app.audit_log'::regclass), 'GIU', 'Nhật ký audit_log: giữ (chỉ thêm, không xoá)');
 select is((select action from app.purge_scope where table_name = 'app.parent'::regclass), 'XOA', 'Phụ huynh: xoá theo cơ sở');
+select is(app.purge_unclassified(), '[]'::jsonb, 'Sau mọi migration: không còn bảng có branch_id chưa phân loại (kể cả purge_log)');
 select diag('Bảng có branch_id chưa phân loại: ' || coalesce((select string_agg(c.oid::regclass::text, ', ') from pg_class c
   where c.relnamespace = 'app'::regnamespace and c.relkind in ('r', 'p')
     and exists (select from pg_attribute a where a.attrelid = c.oid and a.attname = 'branch_id' and not a.attisdropped)
