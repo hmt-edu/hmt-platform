@@ -220,6 +220,18 @@ var COT_TRUY_VET = [
   'ket_qua',
   'ly_do',
   'legacy_ref_dich',
+  // Cột KỲ VỌNG (dòng XUAT): giá trị đúng như dòng xuất sau quy đổi.
+  'giai_doan',
+  'nhom_con',
+  'nguoi_phu_trach',
+  'nguon_source',
+  'nguon_channel',
+  'nguon_medium',
+  'hinh_thuc_hoc',
+  'ngay_chot_l8d',
+  'ngay_test',
+  'trang_thai',
+  'diem',
 ];
 
 /** Cột của tab quy đổi giá trị. */

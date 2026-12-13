@@ -641,8 +641,11 @@ function gomCoHoi_(kq, cs, rows, ctx) {
 function gomPhieuTest_(kq, cs, rows, ctx) {
   var T = '06_PHIEUTEST';
   var p1 = cs.phase === 1;
-  var vet = function (s, khoa, ketQua, lyDo, dich) {
-    if (p1) kq.truyVet.push([cs.ma, 'HEN_TEST', s._tab, s._dong, khoa, ketQua, lyDo, dich]);
+  var vet = function (s, khoa, ketQua, lyDo, dich, ky) {
+    if (p1)
+      kq.truyVet.push(
+        [cs.ma, 'HEN_TEST', s._tab, s._dong, khoa, ketQua, lyDo, dich].concat(ky || kyVong_(null)),
+      );
   };
   rows.forEach(function (s) {
     // Phase 1: dòng đã bị loại ở bước cơ hội (đã là học sinh, trước tu_ngay, SĐT/ngày hỏng) thì không xuất phiếu.
@@ -665,7 +668,6 @@ function gomPhieuTest_(kq, cs, rows, ctx) {
       return; // cùng em cùng ngày: gộp
     }
     ctx.ptTheoMa[ma] = true;
-    vet(s, sdt, 'XUAT_PHIEU_TEST', '', ma);
     var diem = sach_(kq, cs.ma, T, s, 'diem', diem_(s.diem));
     var tt = sach_(
       kq,
@@ -703,7 +705,7 @@ function gomPhieuTest_(kq, cs, rows, ctx) {
         'Lưu ý',
         'Chưa có hồ sơ học sinh cùng phụ huynh và tên: hệ thống sẽ Hoãn phiếu này',
       );
-    kq.tab[T].push({
+    var phieu = {
       ma_cu: ma,
       sdt_ph: sdt,
       sdt_2: sdts[1] || '',
@@ -721,8 +723,30 @@ function gomPhieuTest_(kq, cs, rows, ctx) {
       ghi_chu: chu_(s.ghi_chu),
       nguon_tab: s._tab,
       nguon_dong: s._dong,
-    });
+    };
+    kq.tab[T].push(phieu);
+    vet(s, sdt, 'XUAT_PHIEU_TEST', '', ma, kyVong_(null, phieu));
   });
+}
+
+/**
+ * Cột KỲ VỌNG của TRUY_VET (Code B so từng trường ở lớp đối soát 3): giá trị đúng như dòng xuất ở 05_COHOI / 06_PHIEUTEST.
+ * Thứ tự cột = KY_VONG_TRUY_VET (Khuon.gs). Dòng không xuất (BO_QUA, GOP_VAO) để trống.
+ */
+function kyVong_(coHoi, phieu) {
+  return [
+    coHoi ? coHoi.giai_doan : '',
+    coHoi ? coHoi.nhom_con : '',
+    coHoi ? coHoi.nguoi_phu_trach : '',
+    coHoi ? coHoi.nguon_goc : '',
+    coHoi ? coHoi.nguon : '',
+    coHoi ? coHoi.medium : '',
+    coHoi ? coHoi.hinh_thuc : '',
+    coHoi ? coHoi.ngay_chot_don_sheet : '',
+    phieu ? phieu.ngay_test : '',
+    phieu ? phieu.trang_thai_phieu : '',
+    phieu ? phieu.diem : '',
+  ];
 }
 
 /**
@@ -736,9 +760,13 @@ function gomCoHoiPhase1_(kq, cs, mkt, hen, ctx) {
   var T = '05_COHOI';
   var ung = {};
   var thuTu = [];
-  var vet = function (s, file, khoa, ketQua, lyDo, dich) {
+  var vet = function (s, file, khoa, ketQua, lyDo, dich, ky) {
     if (ketQua === 'BO_QUA') ctx.boQua[file + '|' + s._tab + '|' + s._dong] = true;
-    kq.truyVet.push([cs.ma, file, s._tab, s._dong, khoa, ketQua, lyDo || '', dich || '']);
+    kq.truyVet.push(
+      [cs.ma, file, s._tab, s._dong, khoa, ketQua, lyDo || '', dich || ''].concat(
+        ky || kyVong_(null),
+      ),
+    );
   };
   var xuLy = function (s, file, laTest) {
     var sdts = nhieuSdt_(laTest ? s.sdt : s.sdt_ph)
@@ -979,6 +1007,7 @@ function gomCoHoiPhase1_(kq, cs, mkt, hen, ctx) {
         laMoi || ds.length === 1 ? 'XUAT_CO_HOI' : 'GOP_VAO',
         ds.length > 1 ? 'gộp ' + ds.length + ' dòng cùng SĐT' : '',
         sdt,
+        laMoi || ds.length === 1 ? kyVong_(row) : null,
       );
     });
     // Dòng Hẹn test: ghi vết ở gomPhieuTest_; nếu cơ hội chỉ có dòng Hẹn test thì dòng mới nhất đại diện cơ hội.

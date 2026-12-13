@@ -414,6 +414,24 @@ describe('Phase 1 CS4 (cơ hội từ MKT + Hẹn test, không lớp/học sinh)
     expect(ly('Quý 3- 4.2025', 2)?.ket_qua).toBe('BO_QUA');
   });
 
+  it('TRUY_VET: dòng XUAT có cột kỳ vọng đúng như dòng xuất; dòng bỏ, gộp để trống', () => {
+    const v = tab('TRUY_VET');
+    const xuat = v.find((r) => r.tab === 'Lead MKT T2-2026' && r.ket_qua === 'XUAT_CO_HOI');
+    expect(xuat).toMatchObject({
+      giai_doan: 'L8',
+      nhom_con: 'L8D',
+      nguoi_phu_trach: 'tuvanmau',
+      ngay_chot_l8d: '2026-02-20',
+      nguon_source: 'Marketing',
+      nguon_channel: 'Facebook Ads',
+    });
+    const phieu = v.find((r) => r.ket_qua === 'XUAT_PHIEU_TEST' && r.khoa === '0900000016');
+    expect(phieu).toMatchObject({ ngay_test: '2026-02-10', trang_thai: 'Chờ GV chấm' });
+    const gop = v.find((r) => r.ket_qua === 'GOP_VAO');
+    expect(gop?.giai_doan ?? '').toBe('');
+    expect(v.find((r) => r.ket_qua === 'BO_QUA')?.giai_doan ?? '').toBe('');
+  });
+
   it('phiếu test: tab ONL lệch cột đọc đúng tình trạng, cùng em cùng ngày gộp', () => {
     const p = tab('06_PHIEUTEST');
     expect(p.map((x) => x.sdt_ph)).toEqual(['0900000011', '0900000016']);
