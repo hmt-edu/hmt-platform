@@ -198,7 +198,12 @@ Anh duyệt 13/12 22:53. Nhân sự thiếu nên một người thao tác dữ l
 - **`app.admin_set_branch_members(người, {mã cơ sở})`**: Admin (đã xác thực hai bước) lưu cả danh sách một giao dịch; cơ sở chính trong danh sách bị bỏ qua; chỉ ghi dòng đổi. Lỗi: `HMT_KHONG_TIM_THAY`, `HMT_THANH_VIEN_CHI_NHAN_SU` (tài khoản học sinh, phụ huynh), `HMT_DANH_MUC_KHONG_CO`.
 - **`app.get_user_branch_members(người)`**: danh sách thành viên cho hồ sơ QT-02 (Admin xem hoặc chính người đó).
 - **Giao diện** QT-02 (hồ sơ người dùng): mục «Thành viên cơ sở» trong Hành động (hộp thoại cạnh «Đổi cơ sở», chọn nhiều bằng ô chọn nhiều có sẵn) và dòng «Thành viên cơ sở» ở phần Phân quyền. Ẩn với tài khoản học sinh, phụ huynh.
-- **Chưa đổi** (mig 862–865): phạm vi `CO_SO` của `can_see_branch`, các hàm danh sách và chính sách RLS. Đến lúc đó người chưa có thành viên nào chạy y nguyên.
+- **Mig 862 (PR 2/5): hàm quyền dùng chung và chính sách RLS.**
+  - `app.in_my_branches(cơ sở)` thay cho «cơ sở is not distinct from current_branch_id()» (giữ nghĩa null).
+  - Viết lại 5 hàm: `can_see_branch`, `can_see_branch_wide`, `test_scope_ok`, `assert_session_access`, `can_submit_receipt`.
+  - Viết lại **40 chính sách RLS**: «branch_id = (select current_branch_id())» thành «branch_id = any ((select my_branch_ids())::uuid[])». Migration tự kiểm số lượng (đúng 40 trước, 0 sau), lệch thì dừng.
+  - Lưu ý hiệu năng: `= any(mảng)` không dùng được quét chỉ mục có thứ tự như phép so bằng, nên truy vấn thẳng bảng (không qua hàm) của người MỘT cơ sở chậm hơn trên bảng lớn. Màn dùng hàm `rpc` nên chỉ chính sách bị ảnh hưởng; ở mig 863–865 hàm danh sách giữ phép so bằng cho người một cơ sở.
+- **Chưa đổi** (mig 863–865): các hàm danh sách, xuất, chi tiết còn so `current_branch_id()` (khoảng 115 hàm).
 - Chốt anh 13/12: danh sách mặc định «Tất cả cơ sở của tôi»; Trưởng cơ sở là thành viên cơ sở khác đủ quyền duyệt ở cơ sở đó (luật tách người tạo, người duyệt vẫn giữ); báo cáo, xuất file gồm mọi cơ sở là thành viên.
 
 ## Tài khoản giả (thử nghiệm, local, CI)
