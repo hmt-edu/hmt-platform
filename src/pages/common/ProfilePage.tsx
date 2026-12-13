@@ -8,6 +8,7 @@ import {
   type TotpDevice,
 } from '../../lib/auth/mfa';
 import { formatDateTime } from '../../lib/datetime';
+import { useAccess } from '../../nav/AccessContext';
 import { Button } from '../../ui/Button';
 import { Alert, Spinner } from '../../ui/Feedback';
 import { Dialog } from '../../ui/Overlays';
@@ -132,6 +133,7 @@ function TwoStepSection() {
 /** CHUNG-13 · Hồ sơ cá nhân: thông tin của mình, đổi mật khẩu, quản lý thiết bị hai bước. */
 export function ProfilePage() {
   const { claims, session } = useAuth();
+  const access = useAccess();
   const [changed, setChanged] = useState(false);
   if (!claims) return null;
   const email = session?.user.email ?? '';
@@ -152,7 +154,7 @@ export function ProfilePage() {
             {email.includes('@hocsinh.') ? email.split('@')[0]?.toUpperCase() : email}
           </dd>
           <dt className="text-fg-muted">Cơ sở</dt>
-          <dd>{claims.branchCode ?? 'Chưa gán'}</dd>
+          <dd>{access.branchName(claims.branchCode ?? null) ?? claims.branchCode ?? 'Chưa gán'}</dd>
         </dl>
         <p className="mt-3 text-caption text-fg-muted">Thông tin sai thì nhờ quản trị viên sửa.</p>
       </section>
