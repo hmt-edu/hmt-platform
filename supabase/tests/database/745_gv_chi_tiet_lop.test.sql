@@ -291,6 +291,25 @@ select is(pg_temp.mine() ->> 'student_count', '3', 'Lớp của tôi: sĩ số')
 select is(pg_temp.mine() ->> 'done_sessions', '3', 'Lớp của tôi: số buổi Done');
 select is(pg_temp.mine() -> 'attendance', '{"present": 5, "total": 9, "rate": 55.6}'::jsonb, 'Lớp của tôi: chuyên cần cùng định nghĩa');
 select is((app.teacher_my_classes(false, 50, 0) ->> 'total')::int, 2, 'Lớp của tôi: gồm lớp làm trợ giảng');
+-- ===== 845 (Ra soát V4): vai «Dạy thay» chỉ khi khung giờ có giáo viên khác mình =====
+select is((select x ->> 'my_role' from jsonb_array_elements(app.teacher_my_classes(false, 50, 0) -> 'rows') x where (x ->> 'class_id')::uuid = pg_temp.c('q')),
+          'TRO_GIANG', '845: gv1 chỉ là trợ giảng của buổi lớp q: vai Trợ giảng');
+select pg_temp.sudo($$set local session_replication_role = 'replica';
+  update app.class_session set teacher_id = pg_temp.uid('gv2') where id = pg_temp.s('p', 2);
+  set local session_replication_role = 'origin'$$);
+select pg_temp.claims(pg_temp.uid('gv2'), 'aal1');
+select is(pg_temp.mine() ->> 'my_role', 'DAY_THAY', '845: gv2 dạy thay một buổi, khung giờ lớp p có gv1: vai Dạy thay');
+select pg_temp.sudo($$set local session_replication_role = 'replica';
+  update app.class_slot set teacher_id = null where class_id = pg_temp.c('p');
+  set local session_replication_role = 'origin'$$);
+select is(pg_temp.mine() ->> 'my_role', 'GIAO_VIEN', '845 (V4): khung giờ không có giáo viên nào thì gv2 dạy buổi là giáo viên của lớp, KHÔNG phải Dạy thay');
+select pg_temp.claims(pg_temp.uid('gv1'), 'aal1');
+select is(pg_temp.mine() ->> 'my_role', 'GIAO_VIEN', '845: khung giờ không có giáo viên, gv1 dạy các buổi còn lại: Giáo viên');
+select pg_temp.sudo($$set local session_replication_role = 'replica';
+  update app.class_slot set teacher_id = pg_temp.uid('gv1') where class_id = pg_temp.c('p');
+  update app.class_session set teacher_id = pg_temp.uid('gv1') where id = pg_temp.s('p', 2);
+  set local session_replication_role = 'origin'$$);
+select is(pg_temp.mine() ->> 'my_role', 'GIAO_VIEN', '845: khôi phục khung giờ có gv1: vai Giáo viên như cũ');
 select pg_temp.sudo($$update app.class set status_code = 'DA_DONG', curriculum_ref = 'Khung giả' where id = pg_temp.c('p')$$);
 select is(pg_temp.mine(), null, 'Mặc định ẩn lớp đã kết thúc');
 select is(pg_temp.mine(true) ->> 'state', 'DA_KET_THUC', 'Chọn xem thì thấy lớp đã kết thúc');
