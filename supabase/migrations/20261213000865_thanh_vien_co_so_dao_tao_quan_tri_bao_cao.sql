@@ -2488,7 +2488,6 @@ declare
   v_search text := nullif(app.fold_text(btrim(coalesce(p_search, ''))), '');
   v_admin boolean;
   v_me uuid := (select auth.uid());
-  v_classes uuid[];
   v_total bigint;
   v_rows jsonb;
   v_counts jsonb;
@@ -2509,20 +2508,13 @@ begin
     perform app.raise_error('HMT_THAM_SO_SAI', 'Bộ lọc hoặc cách nhóm không hợp lệ.');
   end if;
   v_admin := app.has_role_or_admin('{}');
-  -- 764: tập lớp của tôi tính MỘT lần, cùng định nghĩa app.is_assigned_to_class (khung giờ đang hiệu lực hoặc buổi bất kỳ tôi dạy
-  -- chính/trợ giảng), thay gọi hàm đó cho từng ticket. Ticket lọc bằng chỉ mục ticket_class_idx/ticket_created_by_idx.
-  if not v_admin then
-    v_classes := array(select sl.class_id from app.class_slot sl where sl.is_active and (sl.teacher_id = v_me or sl.assistant_id = v_me)
-                       union
-                       select s.class_id from app.class_session s where s.teacher_id = v_me or s.assistant_id = v_me);
-  end if;
   with scope as materialized (
     select t from app.ticket t
-     -- Phạm vi như migration 741, 750: Admin mọi ticket gắn lớp hoặc do giáo viên báo; giáo viên, trợ giảng ticket mình tạo và ticket lớp mình.
+     -- 842 (anh Trường chốt 14/12/2026 00:54, canvas «Chỉ thấy yêu cầu do bạn tạo»): giáo viên, trợ giảng chỉ thấy yêu cầu DO MÌNH TẠO
+     -- (bỏ phạm vi «Tôi và lớp của tôi»). Admin như cũ: mọi ticket gắn lớp hoặc do giáo viên báo.
      where (p_class_id is null or t.class_id = p_class_id)
        and case when v_admin then t.class_id is not null or t.ticket_type = 'GV'
-                else app.in_my_branches(t.branch_id)
-                     and (t.created_by = v_me or t.class_id = any (v_classes)) end
+                else app.in_my_branches(t.branch_id) and t.created_by = v_me end
        -- 762: lọc loại, nhóm, mức ưu tiên, khoảng ngày tạo (giờ Việt Nam).
        and (p_ticket_type is null or t.ticket_type = p_ticket_type)
        and (p_group_code is null or exists (select from app.ticket_category c where c.code = t.category_code and c.parent_code = p_group_code))
@@ -3142,5 +3134,16 @@ begin
      and p.prosrc ~ 'my_branch_ids|in_my_branches|user_in_branch|v_my_branches';
   if v_n <> 59 then -- allow-number: số hàm đã đếm khi dò, để kiểm vá đủ (không phải số nghiệp vụ)
     raise exception 'HMT_VA_LECH_SO_LUONG: % hàm đã vá, cần 59', v_n;
+  end if;
+end $$;
+
+-- Chốt «hỗ trợ chỉ ticket do tôi tạo» (mig 842): sau khi vá, danh sách ticket của giáo viên còn lọc theo người tạo và không còn tập lớp; lệch thì dừng.
+do $$
+declare v_src text;
+begin
+  select p.prosrc into v_src from pg_proc p join pg_namespace n on n.oid = p.pronamespace
+   where n.nspname = 'app' and p.proname = 'teacher_ticket_list';
+  if v_src is null or v_src not like '%created_by = v_me%' or v_src like '%v_classes%' then
+    raise exception 'HMT_VA_LECH_SO_LUONG: teacher_ticket_list mất luật «chỉ ticket do tôi tạo» (mig 842)';
   end if;
 end $$;
