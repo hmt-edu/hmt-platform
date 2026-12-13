@@ -5,6 +5,7 @@ import {
   scoreText,
   shortDate,
   splitSessions,
+  sessionToOpen,
 } from './classOverviewLogic';
 
 describe('GV-11: chữ hiển thị', () => {
@@ -71,5 +72,42 @@ describe('Lịch sử buổi và «Sắp tới» (C-27-27)', () => {
     ];
     expect(classSessionProgress({ class: { total_sessions: 8 } as never, sessions })).toBe('1/8');
     expect(classSessionProgress({ class: { total_sessions: null } as never, sessions })).toBe('1');
+  });
+});
+
+describe('GV11: buổi cho nút «Mở buổi»', () => {
+  const s = (id: string, status_code: string, session_date: string) => ({
+    id,
+    status_code,
+    session_date,
+    start_time: '18:00:00',
+  });
+  const now = new Date('2026-12-10T05:00:00Z');
+  it('ưu tiên buổi sắp tới gần nhất, bỏ buổi huỷ', () => {
+    const rows = [
+      s('xa', 'DA_CHOT', '2026-12-20'),
+      s('huy', 'HUY', '2026-12-11'),
+      s('gan', 'DA_CHOT', '2026-12-12'),
+    ];
+    expect(sessionToOpen(rows, now)).toBe('gan');
+  });
+  it('đang trong giờ học: mở đúng buổi hôm nay, không nhảy sang buổi tuần sau', () => {
+    const during = new Date('2026-12-10T11:30:00Z'); // 18:30 giờ Việt Nam, buổi bắt đầu 18:00
+    const rows = [s('tuan-sau', 'DA_CHOT', '2026-12-17'), s('hom-nay', 'DA_CHOT', '2026-12-10')];
+    expect(sessionToOpen(rows, during)).toBe('hom-nay');
+  });
+  it('buổi hôm nay đã Done thì lấy buổi sắp tới; buổi cũ còn nợ không chặn buổi sắp tới', () => {
+    const rows = [
+      s('xong', 'DONE', '2026-12-10'),
+      s('no', 'DA_CHOT', '2026-12-01'),
+      s('sap', 'DA_CHOT', '2026-12-17'),
+    ];
+    expect(sessionToOpen(rows, new Date('2026-12-10T11:30:00Z'))).toBe('sap');
+  });
+  it('hết buổi sắp tới thì lấy buổi đã qua mà chưa Done; không có thì null', () => {
+    expect(
+      sessionToOpen([s('no', 'DA_CHOT', '2026-12-01'), s('ok', 'DONE', '2026-12-02')], now),
+    ).toBe('no');
+    expect(sessionToOpen([s('ok', 'DONE', '2026-12-02')], now)).toBeNull();
   });
 });

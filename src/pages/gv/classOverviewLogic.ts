@@ -1,6 +1,7 @@
 // GV-11 Chi tiết lớp (giáo viên): kiểu dữ liệu hàm app.teacher_class_overview và hàm hiển thị thuần. Máy chủ tính chuyên cần, điểm trung bình, hạn, nhãn
 // đúng hạn/trễ hạn (R-GV-02, R-GV-03, R-GV-04, R-GV-05); giao diện chỉ đặt chữ. Không có thông tin phụ huynh, học phí (R-GV-13).
 import { progressText } from './classesLogic';
+import { vnDayBounds } from '../../lib/vnDay';
 import { startsAt } from './todayLogic';
 
 export type ClassOverview = {
@@ -92,6 +93,25 @@ export function splitSessions<
       .filter(isUpcoming)
       .sort((a, b) => startsAt(a).getTime() - startsAt(b).getTime()),
   };
+}
+
+/**
+ * Buổi để nút «Mở buổi» của Chi tiết lớp (canvas GV11), theo thứ tự ưu tiên: buổi HÔM NAY chưa Done và chưa huỷ (đang trong giờ hay
+ * vừa dạy xong chưa hoàn tất vẫn mở đúng buổi này), rồi buổi sắp tới gần nhất, cuối cùng buổi đã qua còn nợ (mới nhất trước).
+ * Không có thì null (ẩn nút).
+ */
+export function sessionToOpen<
+  T extends Pick<Session, 'id' | 'status_code' | 'session_date' | 'start_time'>,
+>(sessions: T[], now: Date): string | null {
+  const live = (x: T) => x.status_code !== 'DONE' && !x.status_code.startsWith('HUY');
+  const today = sessions
+    .filter((x) => live(x) && x.session_date === vnDayBounds(now).dateKey)
+    .sort((a, b) => startsAt(a).getTime() - startsAt(b).getTime())[0];
+  if (today) return today.id;
+  const { past, upcoming } = splitSessions(sessions, now);
+  const next = upcoming.find(live);
+  if (next) return next.id;
+  return past.find(live)?.id ?? null;
 }
 
 /** "24/10" từ yyyy-mm-dd */
