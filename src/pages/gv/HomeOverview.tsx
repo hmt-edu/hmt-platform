@@ -1,6 +1,7 @@
 // Trang chủ S01, khối «Tổng quan lớp học và kết quả học tập». Chuyên cần, Hoàn thành BTVN và Điểm nhận xét lấy từ app.teacher_home_overview
 // (mig 840; cửa sổ 7 ngày / 4 tuần là tham số teacher_home_*), không tính ở trình duyệt. Chưa có số thì ghi «—». Chuyên cần chưa có số
 // thì dùng số từ danh sách lớp (cùng nguồn Lớp của tôi).
+import { Link } from 'react-router';
 import { Icon } from '../../ui/icons';
 import { useQuery } from '@tanstack/react-query';
 import { rpc, useDb } from '../../lib/db';
@@ -109,8 +110,18 @@ export function HomeOverview({
             <Icon name="alert" size={16} className="shrink-0 text-danger" />
             Học sinh cần quan tâm
           </dt>
-          <dd className="font-display text-h1 text-danger tabular short:text-h2">
-            {attention.data ? attention.data.total : '—'}
+          {/* Chat 22:40: danh sách em cần quan tâm ở Báo cáo, tab Học sinh (em cần chú ý xếp trước). Laptop thấp: số và liên kết chung một hàng. */}
+          <dd className="flex flex-col gap-1 short:flex-row short:items-baseline short:justify-between short:gap-2">
+            <span className="font-display text-h1 text-danger tabular short:text-h2">
+              {attention.data ? attention.data.total : '—'}
+            </span>
+            <Link
+              to="/gv/bao-cao?tab=hoc-sinh"
+              className="focus-ring inline-flex items-center gap-1 rounded-control text-caption font-semibold text-danger hover:underline"
+            >
+              Xem danh sách
+              <Icon name="arrowRight" size={16} />
+            </Link>
           </dd>
         </div>
       </dl>
