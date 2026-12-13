@@ -327,6 +327,7 @@ declare
   v_type text[] := array(select jsonb_array_elements_text(p_filters -> 'source_type'));
   v_source text[] := array(select jsonb_array_elements_text(p_filters -> 'source'));
   v_channel text[] := array(select jsonb_array_elements_text(p_filters -> 'channel'));
+  v_study_mode text[] := array(select jsonb_array_elements_text(p_filters -> 'study_mode'));
   v_campaign uuid := nullif(p_filters ->> 'campaign_id', '')::uuid;
   v_batch uuid := nullif(p_filters ->> 'import_batch_id', '')::uuid;
   v_branch uuid := nullif(p_filters ->> 'branch_id', '')::uuid;
@@ -370,6 +371,7 @@ begin
        and (cardinality(v_type) = 0 or l.source_type_code = any (v_type))
        and (cardinality(v_source) = 0 or l.source_code = any (v_source))
        and (cardinality(v_channel) = 0 or l.channel_code = any (v_channel))
+       and (cardinality(v_study_mode) = 0 or l.study_mode_code = any (v_study_mode))
        and (v_campaign is null or l.campaign_id = v_campaign)
        and (v_batch is null or l.import_batch_id = v_batch)
        and (v_branch is null or l.branch_id = v_branch)
@@ -406,6 +408,7 @@ begin
        and (cardinality(v_type) = 0 or l.source_type_code = any (v_type))
        and (cardinality(v_source) = 0 or l.source_code = any (v_source))
        and (cardinality(v_channel) = 0 or l.channel_code = any (v_channel))
+       and (cardinality(v_study_mode) = 0 or l.study_mode_code = any (v_study_mode))
        and (v_campaign is null or l.campaign_id = v_campaign)
        and (v_batch is null or l.import_batch_id = v_batch)
        and (v_branch is null or l.branch_id = v_branch)
@@ -432,7 +435,7 @@ begin
   select coalesce(jsonb_agg(jsonb_build_object(
            'code', f.code, 'parent_name', f.parent_name, 'parent_phone', f.parent_phone,
            'student_name', (app.lead_first(f.id)).full_name, 'student_birth_year', (app.lead_first(f.id)).birth_year, 'school', (app.lead_first(f.id)).school, 'need', f.need,
-           'source_type', st.name, 'source', so.name, 'channel', ch.name, 'campaign', ca.name,
+           'source_type', st.name, 'source', so.name, 'channel', ch.name, 'study_mode', sm.name, 'campaign', ca.name,
            'stage', sg.name, 'substage', ss.name,
            'owner', app.staff_display_name(f.owner_id), 'supporter', app.staff_display_name(f.supporter_id),
            'branch', b.code, 'next_appointment_at', f.next_appointment_at, 'created_at', f.created_at,
@@ -444,6 +447,7 @@ begin
     left join app.catalog_item st on st.catalog_code = 'SOURCE_TYPE' and st.code = f.source_type_code
     left join app.catalog_item so on so.catalog_code = 'SOURCE' and so.code = f.source_code
     left join app.catalog_item ch on ch.catalog_code = 'SOURCE_CHANNEL' and ch.code = f.channel_code
+    left join app.catalog_item sm on sm.catalog_code = 'STUDY_MODE' and sm.code = f.study_mode_code
     left join app.campaign ca on ca.id = f.campaign_id
     left join app.catalog_item sg on sg.catalog_code = 'LEAD_STAGE' and sg.code = f.stage_code
     left join app.catalog_item ss on ss.catalog_code = 'LEAD_SUBSTAGE' and ss.code = f.substage_code;
@@ -470,6 +474,7 @@ declare
   v_type text[] := array(select jsonb_array_elements_text(p_filters -> 'source_type'));
   v_source text[] := array(select jsonb_array_elements_text(p_filters -> 'source'));
   v_channel text[] := array(select jsonb_array_elements_text(p_filters -> 'channel'));
+  v_study_mode text[] := array(select jsonb_array_elements_text(p_filters -> 'study_mode'));
   v_campaign uuid := nullif(p_filters ->> 'campaign_id', '')::uuid;
   v_branch uuid := nullif(p_filters ->> 'branch_id', '')::uuid;
   v_owner uuid := nullif(p_filters ->> 'owner_id', '')::uuid;
@@ -511,6 +516,7 @@ begin
        and (cardinality(v_type) = 0 or o.source_type_code = any (v_type))
        and (cardinality(v_source) = 0 or o.source_code = any (v_source))
        and (cardinality(v_channel) = 0 or o.channel_code = any (v_channel))
+       and (cardinality(v_study_mode) = 0 or o.study_mode_code = any (v_study_mode))
        and (v_campaign is null or o.campaign_id = v_campaign)
        and (v_branch is null or o.branch_id = v_branch)
        and (v_owner is null or o.owner_id = v_owner)
@@ -546,6 +552,7 @@ begin
        and (cardinality(v_type) = 0 or o.source_type_code = any (v_type))
        and (cardinality(v_source) = 0 or o.source_code = any (v_source))
        and (cardinality(v_channel) = 0 or o.channel_code = any (v_channel))
+       and (cardinality(v_study_mode) = 0 or o.study_mode_code = any (v_study_mode))
        and (v_campaign is null or o.campaign_id = v_campaign)
        and (v_branch is null or o.branch_id = v_branch)
        and (v_owner is null or o.owner_id = v_owner)
@@ -574,7 +581,7 @@ begin
   select coalesce(jsonb_agg(jsonb_build_object(
            'code', f.code, 'lead', l.code, 'parent_name', par.full_name, 'parent_phone', par.phone,
            'student_name', (app.opp_first(f.id)).full_name, 'student_birth_year', (app.opp_first(f.id)).birth_year, 'school', (app.opp_first(f.id)).school, 'need', f.need,
-           'source_type', st.name, 'source', so.name, 'channel', ch.name, 'campaign', ca.name,
+           'source_type', st.name, 'source', so.name, 'channel', ch.name, 'study_mode', sm.name, 'campaign', ca.name,
            'stage', sg.name, 'substage', ss.name,
            'owner', app.staff_display_name(f.owner_id), 'supporter', app.staff_display_name(f.supporter_id),
            'branch', b.code, 'next_appointment_at', f.next_appointment_at, 'created_at', f.created_at,
@@ -588,6 +595,7 @@ begin
     left join app.catalog_item st on st.catalog_code = 'SOURCE_TYPE' and st.code = f.source_type_code
     left join app.catalog_item so on so.catalog_code = 'SOURCE' and so.code = f.source_code
     left join app.catalog_item ch on ch.catalog_code = 'SOURCE_CHANNEL' and ch.code = f.channel_code
+    left join app.catalog_item sm on sm.catalog_code = 'STUDY_MODE' and sm.code = f.study_mode_code
     left join app.campaign ca on ca.id = f.campaign_id
     left join app.catalog_item sg on sg.catalog_code = 'OPP_STAGE' and sg.code = f.stage_code
     left join app.catalog_item ss on ss.catalog_code = 'OPP_SUBSTAGE' and ss.code = f.substage_code;
@@ -676,6 +684,7 @@ declare
   v_type text[] := array(select jsonb_array_elements_text(p_filters -> 'source_type'));
   v_source text[] := array(select jsonb_array_elements_text(p_filters -> 'source'));
   v_channel text[] := array(select jsonb_array_elements_text(p_filters -> 'channel'));
+  v_study_mode text[] := array(select jsonb_array_elements_text(p_filters -> 'study_mode'));
   v_campaign uuid := nullif(p_filters ->> 'campaign_id', '')::uuid;
   v_batch uuid := nullif(p_filters ->> 'import_batch_id', '')::uuid;
   v_branch uuid := nullif(p_filters ->> 'branch_id', '')::uuid;
@@ -710,6 +719,7 @@ begin
        and (cardinality(v_type) = 0 or l.source_type_code = any (v_type))
        and (cardinality(v_source) = 0 or l.source_code = any (v_source))
        and (cardinality(v_channel) = 0 or l.channel_code = any (v_channel))
+       and (cardinality(v_study_mode) = 0 or l.study_mode_code = any (v_study_mode))
        and (v_campaign is null or l.campaign_id = v_campaign)
        and (v_batch is null or l.import_batch_id = v_batch)
        and (v_branch is null or l.branch_id = v_branch)
@@ -751,7 +761,7 @@ begin
       select coalesce(jsonb_agg(jsonb_build_object(
                'id', t.id, 'code', t.code, 'parent_name', t.parent_name, 'parent_phone', t.parent_phone,
                'student_name', (app.lead_first(t.id)).full_name, 'source_type_code', t.source_type_code, 'source_code', t.source_code,
-               'channel_code', t.channel_code, 'substage_code', t.substage_code, 'owner_id', t.owner_id,
+               'channel_code', t.channel_code, 'study_mode_code', t.study_mode_code, 'substage_code', t.substage_code, 'owner_id', t.owner_id,
                'owner_name', app.staff_display_name(t.owner_id), 'branch_code', br.code,
                'next_appointment_at', t.next_appointment_at, 'created_at', t.created_at)
                order by t.created_at desc, t.id), '[]'::jsonb) as rows
@@ -790,6 +800,7 @@ declare
   v_type text[] := array(select jsonb_array_elements_text(p_filters -> 'source_type'));
   v_source text[] := array(select jsonb_array_elements_text(p_filters -> 'source'));
   v_channel text[] := array(select jsonb_array_elements_text(p_filters -> 'channel'));
+  v_study_mode text[] := array(select jsonb_array_elements_text(p_filters -> 'study_mode'));
   v_campaign uuid := nullif(p_filters ->> 'campaign_id', '')::uuid;
   v_batch uuid := nullif(p_filters ->> 'import_batch_id', '')::uuid;
   v_branch uuid := nullif(p_filters ->> 'branch_id', '')::uuid;
@@ -818,9 +829,9 @@ begin
   end if;
   -- Luật: chỉ nhóm theo các trường cho phép, tối đa hai cấp, hai cấp khác nhau (Group By K1_nhom).
   if coalesce(cardinality(p_fields), 0) not between 1 and 2 -- allow-number: luật Group By tối đa hai cấp (K1_nhom), không phải số nghiệp vụ cấu hình
-     or exists (select from unnest(p_fields) x where x not in ('stage', 'substage', 'source_type', 'source', 'owner', 'branch'))
+     or exists (select from unnest(p_fields) x where x not in ('stage', 'substage', 'source_type', 'source', 'owner', 'branch', 'study_mode'))
      or (v_f2 is not null and v_f1 = v_f2) then
-    perform app.raise_error('HMT_NHOM_SAI', 'Chọn một hoặc hai trường nhóm khác nhau (giai đoạn, nhóm con, loại nguồn, nguồn, người phụ trách, cơ sở).');
+    perform app.raise_error('HMT_NHOM_SAI', 'Chọn một hoặc hai trường nhóm khác nhau (giai đoạn, nhóm con, loại nguồn, nguồn, người phụ trách, cơ sở, hình thức học).');
   end if;
   with f as not materialized (
     select l.*
@@ -837,6 +848,7 @@ begin
        and (cardinality(v_type) = 0 or l.source_type_code = any (v_type))
        and (cardinality(v_source) = 0 or l.source_code = any (v_source))
        and (cardinality(v_channel) = 0 or l.channel_code = any (v_channel))
+       and (cardinality(v_study_mode) = 0 or l.study_mode_code = any (v_study_mode))
        and (v_campaign is null or l.campaign_id = v_campaign)
        and (v_batch is null or l.import_batch_id = v_batch)
        and (v_branch is null or l.branch_id = v_branch)
@@ -860,9 +872,9 @@ begin
   ),
   keyed as (
     select case v_f1 when 'stage' then f.stage_code when 'substage' then f.substage_code when 'source_type' then f.source_type_code
-                     when 'source' then f.source_code when 'owner' then f.owner_id::text when 'branch' then f.branch_id::text end as k1,
+                     when 'source' then f.source_code when 'owner' then f.owner_id::text when 'branch' then f.branch_id::text when 'study_mode' then f.study_mode_code end as k1,
            case v_f2 when 'stage' then f.stage_code when 'substage' then f.substage_code when 'source_type' then f.source_type_code
-                     when 'source' then f.source_code when 'owner' then f.owner_id::text when 'branch' then f.branch_id::text end as k2
+                     when 'source' then f.source_code when 'owner' then f.owner_id::text when 'branch' then f.branch_id::text when 'study_mode' then f.study_mode_code end as k2
       from f
   ),
   grouped as (select k1, k2, count(*) as n from keyed group by k1, k2)
@@ -1027,6 +1039,7 @@ declare
   v_type text[] := array(select jsonb_array_elements_text(p_filters -> 'source_type'));
   v_source text[] := array(select jsonb_array_elements_text(p_filters -> 'source'));
   v_channel text[] := array(select jsonb_array_elements_text(p_filters -> 'channel'));
+  v_study_mode text[] := array(select jsonb_array_elements_text(p_filters -> 'study_mode'));
   v_campaign uuid := nullif(p_filters ->> 'campaign_id', '')::uuid;
   v_batch uuid := nullif(p_filters ->> 'import_batch_id', '')::uuid;
   v_branch uuid := nullif(p_filters ->> 'branch_id', '')::uuid;
@@ -1070,6 +1083,7 @@ begin
        and (cardinality(v_type) = 0 or l.source_type_code = any (v_type))
        and (cardinality(v_source) = 0 or l.source_code = any (v_source))
        and (cardinality(v_channel) = 0 or l.channel_code = any (v_channel))
+       and (cardinality(v_study_mode) = 0 or l.study_mode_code = any (v_study_mode))
        and (v_campaign is null or l.campaign_id = v_campaign)
        and (v_batch is null or l.import_batch_id = v_batch)
        and (v_branch is null or l.branch_id = v_branch)
@@ -1105,7 +1119,7 @@ begin
              'id', p.id, 'code', p.code, 'parent_name', p.parent_name, 'parent_phone', p.parent_phone,
              'student_name', (app.lead_first(p.id)).full_name, 'student_birth_year', (app.lead_first(p.id)).birth_year,
              'stage_code', p.stage_code, 'substage_code', p.substage_code,
-             'source_type_code', p.source_type_code, 'source_code', p.source_code, 'channel_code', p.channel_code,
+             'source_type_code', p.source_type_code, 'source_code', p.source_code, 'channel_code', p.channel_code, 'study_mode_code', p.study_mode_code,
              'campaign_id', p.campaign_id, 'campaign_name', c.name,
              'owner_id', p.owner_id, 'owner_name', app.staff_display_name(p.owner_id),
              'supporter_id', p.supporter_id, 'supporter_name', app.staff_display_name(p.supporter_id),
@@ -1142,6 +1156,7 @@ declare
   v_type text[] := array(select jsonb_array_elements_text(p_filters -> 'source_type'));
   v_source text[] := array(select jsonb_array_elements_text(p_filters -> 'source'));
   v_channel text[] := array(select jsonb_array_elements_text(p_filters -> 'channel'));
+  v_study_mode text[] := array(select jsonb_array_elements_text(p_filters -> 'study_mode'));
   v_campaign uuid := nullif(p_filters ->> 'campaign_id', '')::uuid;
   v_branch uuid := nullif(p_filters ->> 'branch_id', '')::uuid;
   v_owner uuid := nullif(p_filters ->> 'owner_id', '')::uuid;
@@ -1183,6 +1198,7 @@ begin
        and (cardinality(v_type) = 0 or o.source_type_code = any (v_type))
        and (cardinality(v_source) = 0 or o.source_code = any (v_source))
        and (cardinality(v_channel) = 0 or o.channel_code = any (v_channel))
+       and (cardinality(v_study_mode) = 0 or o.study_mode_code = any (v_study_mode))
        and (v_campaign is null or o.campaign_id = v_campaign)
        and (v_branch is null or o.branch_id = v_branch)
        and (v_owner is null or o.owner_id = v_owner)
@@ -1221,7 +1237,7 @@ begin
              'parent_id', p.parent_id, 'parent_code', par.code, 'parent_name', par.full_name, 'parent_phone', par.phone,
              'student_name', (app.opp_first(p.id)).full_name, 'student_birth_year', (app.opp_first(p.id)).birth_year,
              'stage_code', p.stage_code, 'substage_code', p.substage_code,
-             'source_type_code', p.source_type_code, 'source_code', p.source_code, 'channel_code', p.channel_code,
+             'source_type_code', p.source_type_code, 'source_code', p.source_code, 'channel_code', p.channel_code, 'study_mode_code', p.study_mode_code,
              'campaign_id', p.campaign_id, 'campaign_name', c.name,
              'owner_id', p.owner_id, 'owner_name', app.staff_display_name(p.owner_id),
              'supporter_id', p.supporter_id, 'supporter_name', app.staff_display_name(p.supporter_id),
@@ -1588,6 +1604,7 @@ declare
   v_type text[] := array(select jsonb_array_elements_text(p_filters -> 'source_type'));
   v_source text[] := array(select jsonb_array_elements_text(p_filters -> 'source'));
   v_channel text[] := array(select jsonb_array_elements_text(p_filters -> 'channel'));
+  v_study_mode text[] := array(select jsonb_array_elements_text(p_filters -> 'study_mode'));
   v_campaign uuid := nullif(p_filters ->> 'campaign_id', '')::uuid;
   v_branch uuid := nullif(p_filters ->> 'branch_id', '')::uuid;
   v_owner uuid := nullif(p_filters ->> 'owner_id', '')::uuid;
@@ -1623,6 +1640,7 @@ begin
        and (cardinality(v_type) = 0 or o.source_type_code = any (v_type))
        and (cardinality(v_source) = 0 or o.source_code = any (v_source))
        and (cardinality(v_channel) = 0 or o.channel_code = any (v_channel))
+       and (cardinality(v_study_mode) = 0 or o.study_mode_code = any (v_study_mode))
        and (v_campaign is null or o.campaign_id = v_campaign)
        and (v_branch is null or o.branch_id = v_branch)
        and (v_owner is null or o.owner_id = v_owner)
@@ -1670,7 +1688,7 @@ begin
       select coalesce(jsonb_agg(jsonb_build_object(
                'id', t.id, 'code', t.code, 'parent_name', par.full_name, 'parent_phone', par.phone,
                'student_name', (app.opp_first(t.id)).full_name, 'source_type_code', t.source_type_code, 'source_code', t.source_code,
-               'channel_code', t.channel_code, 'substage_code', t.substage_code, 'owner_id', t.owner_id,
+               'channel_code', t.channel_code, 'study_mode_code', t.study_mode_code, 'substage_code', t.substage_code, 'owner_id', t.owner_id,
                'owner_name', app.staff_display_name(t.owner_id), 'branch_code', b.code,
                'next_appointment_at', t.next_appointment_at, 'created_at', t.created_at)
                order by t.created_at desc, t.id), '[]'::jsonb) as rows
@@ -1710,6 +1728,7 @@ declare
   v_type text[] := array(select jsonb_array_elements_text(p_filters -> 'source_type'));
   v_source text[] := array(select jsonb_array_elements_text(p_filters -> 'source'));
   v_channel text[] := array(select jsonb_array_elements_text(p_filters -> 'channel'));
+  v_study_mode text[] := array(select jsonb_array_elements_text(p_filters -> 'study_mode'));
   v_campaign uuid := nullif(p_filters ->> 'campaign_id', '')::uuid;
   v_branch uuid := nullif(p_filters ->> 'branch_id', '')::uuid;
   v_owner uuid := nullif(p_filters ->> 'owner_id', '')::uuid;
@@ -1738,9 +1757,9 @@ begin
   end if;
   -- Luật: chỉ nhóm theo các trường cho phép, tối đa hai cấp, hai cấp khác nhau (Group By K1_nhom).
   if coalesce(cardinality(p_fields), 0) not between 1 and 2 -- allow-number: luật Group By tối đa hai cấp (K1_nhom), không phải số nghiệp vụ cấu hình
-     or exists (select from unnest(p_fields) x where x not in ('stage', 'substage', 'source_type', 'source', 'owner', 'branch'))
+     or exists (select from unnest(p_fields) x where x not in ('stage', 'substage', 'source_type', 'source', 'owner', 'branch', 'study_mode'))
      or (v_f2 is not null and v_f1 = v_f2) then
-    perform app.raise_error('HMT_NHOM_SAI', 'Chọn một hoặc hai trường nhóm khác nhau (giai đoạn, nhóm con, loại nguồn, nguồn, người phụ trách, cơ sở).');
+    perform app.raise_error('HMT_NHOM_SAI', 'Chọn một hoặc hai trường nhóm khác nhau (giai đoạn, nhóm con, loại nguồn, nguồn, người phụ trách, cơ sở, hình thức học).');
   end if;
   with f as not materialized (
     select o.*
@@ -1755,6 +1774,7 @@ begin
        and (cardinality(v_type) = 0 or o.source_type_code = any (v_type))
        and (cardinality(v_source) = 0 or o.source_code = any (v_source))
        and (cardinality(v_channel) = 0 or o.channel_code = any (v_channel))
+       and (cardinality(v_study_mode) = 0 or o.study_mode_code = any (v_study_mode))
        and (v_campaign is null or o.campaign_id = v_campaign)
        and (v_branch is null or o.branch_id = v_branch)
        and (v_owner is null or o.owner_id = v_owner)
@@ -1780,9 +1800,9 @@ begin
   ),
   keyed as (
     select case v_f1 when 'stage' then f.stage_code when 'substage' then f.substage_code when 'source_type' then f.source_type_code
-                     when 'source' then f.source_code when 'owner' then f.owner_id::text when 'branch' then f.branch_id::text end as k1,
+                     when 'source' then f.source_code when 'owner' then f.owner_id::text when 'branch' then f.branch_id::text when 'study_mode' then f.study_mode_code end as k1,
            case v_f2 when 'stage' then f.stage_code when 'substage' then f.substage_code when 'source_type' then f.source_type_code
-                     when 'source' then f.source_code when 'owner' then f.owner_id::text when 'branch' then f.branch_id::text end as k2
+                     when 'source' then f.source_code when 'owner' then f.owner_id::text when 'branch' then f.branch_id::text when 'study_mode' then f.study_mode_code end as k2
       from f
   ),
   grouped as (select k1, k2, count(*) as n from keyed group by k1, k2)
@@ -2204,5 +2224,16 @@ begin
      and p.prosrc ~ 'my_branch_ids|in_my_branches|user_in_branch|v_my_branches';
   if v_n <> 26 then -- allow-number: số hàm đã đếm khi dò, để kiểm vá đủ (không phải số nghiệp vụ)
     raise exception 'HMT_VA_LECH_SO_LUONG: % hàm đã vá, cần 26', v_n;
+  end if;
+end $$;
+
+-- Chốt «hình thức học» (mig 851): các hàm danh sách, bảng, đếm nhóm, xuất, tạo của lead và cơ hội phải còn xử lý study_mode sau khi vá; lệch thì dừng.
+do $$
+declare v_n integer;
+begin
+  select count(*) into v_n from pg_proc p join pg_namespace n on n.oid = p.pronamespace
+   where n.nspname = 'app' and p.proname = any (array['create_lead','create_opportunity_direct','export_leads','export_opportunities','lead_board','lead_group_counts','list_leads','list_opportunities','opportunity_board','opportunity_group_counts']) and p.prosrc like '%study_mode%';
+  if v_n < 10 then -- allow-number: số hàm đã đếm khi dò, để kiểm vá đủ (không phải số nghiệp vụ)
+    raise exception 'HMT_VA_LECH_SO_LUONG: % hàm còn study_mode, cần ít nhất 10', v_n;
   end if;
 end $$;
