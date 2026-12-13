@@ -67,7 +67,7 @@ grant execute on all functions in schema pg_temp to public;
 set local role authenticated;
 select pg_temp.claims(pg_temp.uid('gv5'), 'aal1');
 
-select ok(exists (select 1 from app.demo_data_set where id = (select id from s0)), '835: bộ của CSKH có trước (giáo viên đã có buổi)');
+select is(pg_temp.cnt($$select count(*) from app.demo_data_set where id = (select id from s0)$$), 1::bigint, '835: bộ của CSKH có trước (giáo viên đã có buổi)');
 -- (1) Giáo viên vẫn nhận đủ ba buổi của mình dù đã có buổi trùng giờ.
 select is(pg_temp.cnt($$select count(*) from app.class_session s where s.is_demo and s.teacher_id = pg_temp.uid('gv5') and s.status_code = 'DA_CHOT'
    and s.class_id in (select entity_id from app.demo_data_item where entity_type = 'CLASS' and set_id = (select id from s1))$$), 3::bigint,
