@@ -45,7 +45,7 @@ as $$
   v as (select * from app.session_review_facts(p_ids) x where x.student_id = p_student_id)
   select jsonb_build_object(
     'attendance_rate', (select round(100.0 * count(*) filter (where f.present) / nullif(count(*) filter (where f.marked), 0), 1) from f), -- allow-number: phần trăm
-    'homework_rate', (select round(100.0 * count(*) filter (where f.homework_status in ('DA_CHAM', 'LAM_CHUA_XONG'))
+    'homework_rate', (select round(100.0 * count(*) filter (where f.homework_status in ('DA_CHAM', 'LAM_CHUA_XONG')) -- allow-number: phần trăm
                                    / nullif(count(*) filter (where f.homework_status in ('DA_CHAM', 'LAM_CHUA_XONG', 'KHONG_LAM')), 0), 1) from f), -- allow-number: phần trăm
     'review_avg', (select round(avg(v.score), 2) from v)); -- allow-number: làm tròn điểm
 $$;
