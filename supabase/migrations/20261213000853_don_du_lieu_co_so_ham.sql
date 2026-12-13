@@ -186,6 +186,56 @@ as $$
 $$;
 revoke all on function app.purge_confirm_code(text) from public, anon, authenticated, service_role;
 
+-- Bảng có cột branch_id mà chưa được phân loại trong app.purge_scope (bảng mới sau mig 852). Nội bộ; dùng ở xem trước và kiểm lại khi chạy thật.
+create or replace function app.purge_unclassified()
+returns jsonb
+language sql
+stable
+security definer
+set search_path = ''
+as $$
+  select coalesce(jsonb_agg(c.oid::regclass::text order by c.relname), '[]'::jsonb)
+    from pg_class c
+   where c.relnamespace = 'app'::regnamespace and c.relkind in ('r', 'p')
+     and exists (select from pg_attribute a where a.attrelid = c.oid and a.attname = 'branch_id' and not a.attisdropped)
+     and not exists (select from app.purge_scope s where s.table_name = c.oid::regclass);
+$$;
+revoke all on function app.purge_unclassified() from public, anon, authenticated, service_role;
+
+-- Khi chạy thử vướng khoá ngoại: nói rõ khoá nào, bảng con nào, bao nhiêu dòng NGOÀI phạm vi đang tham chiếu hàng sẽ xoá (không in giá trị khoá). Nội bộ.
+create or replace function app.purge_blocker(p_constraint text, p_branch uuid)
+returns jsonb
+language plpgsql
+stable
+security definer
+set search_path = ''
+as $$
+declare
+  r record;
+  v_rows bigint;
+  v_child_pred text;
+begin
+  for r in
+    select c.conrelid::regclass as child, c.confrelid::regclass as parent, a.attname as col, pa.attname as refcol
+      from pg_constraint c
+      join pg_attribute a on a.attrelid = c.conrelid and a.attnum = c.conkey[1]
+      join pg_attribute pa on pa.attrelid = c.confrelid and pa.attnum = c.confkey[1]
+     where c.conname = p_constraint and c.contype = 'f' and array_length(c.conkey, 1) = 1
+       and exists (select from app.purge_scope s where s.table_name = c.confrelid and s.action = 'XOA')
+     order by c.conrelid::regclass::text limit 1
+  loop
+    -- Hàng con tham chiếu cha sẽ xoá; nếu bảng con cũng XOA thì trừ hàng con sẽ bị xoá cùng.
+    v_child_pred := case when exists (select from app.purge_scope s where s.table_name = r.child and s.action = 'XOA')
+                         then ' and not (' || app.purge_pred(r.child, p_branch) || ')' else '' end;
+    execute format('select count(*) from %s where %I in (select %I from %s where %s)%s',
+                   r.child, r.col, r.refcol, r.parent, app.purge_pred(r.parent, p_branch), v_child_pred) into v_rows;
+    return jsonb_build_object('constraint', p_constraint, 'child_table', r.child::text, 'parent_table', r.parent::text, 'rows_outside_scope', v_rows);
+  end loop;
+  return jsonb_build_object('constraint', p_constraint);
+end;
+$$;
+revoke all on function app.purge_blocker(text, uuid) from public, anon, authenticated, service_role;
+
 -- ---------------------------------------------------------------------------
 -- app.purge_branch_preview(mã cơ sở, người yêu cầu): BƯỚC 1. Đếm hàng sẽ xoá từng bảng, chạy thử xoá trong giao dịch con rồi huỷ (bắt lỗi khoá ngoại,
 -- ví dụ cha của cơ sở này còn được cơ sở khác tham chiếu), liệt kê bảng có branch_id chưa phân loại. Ghi biên bản XEM_TRUOC.
@@ -203,6 +253,8 @@ declare
   v_total bigint;
   v_check text := 'OK';
   v_hint text;
+  v_con text;
+  v_blocker jsonb;
   v_unclassified jsonb;
   v_code text;
   v_result jsonb;
@@ -224,24 +276,24 @@ begin
     perform app.purge_delete_all(v_branch.id);
     raise exception using errcode = 'P0001', message = 'Chạy thử xong (huỷ giao dịch con).', hint = 'HMT_DON_DU_LIEU_CHAY_THU';
   exception when others then
-    get stacked diagnostics v_hint = pg_exception_hint;
+    get stacked diagnostics v_hint = pg_exception_hint, v_con = constraint_name;
     if v_hint is distinct from 'HMT_DON_DU_LIEU_CHAY_THU' then
       v_check := sqlerrm;
+      -- Vướng khoá ngoại: nêu khoá, bảng con, số dòng ngoài phạm vi (Agent Migrate dựa vào đây để xử lý).
+      if v_con is not null then
+        v_blocker := app.purge_blocker(v_con, v_branch.id);
+      end if;
     end if;
   end;
 
-  -- Bảng có cột branch_id mà chưa được phân loại (bảng mới sau mig 852): báo để phân loại, không tự xoá.
-  select coalesce(jsonb_agg(c.oid::regclass::text order by c.relname), '[]'::jsonb) into v_unclassified
-    from pg_class c
-   where c.relnamespace = 'app'::regnamespace and c.relkind in ('r', 'p')
-     and exists (select from pg_attribute a where a.attrelid = c.oid and a.attname = 'branch_id' and not a.attisdropped)
-     and not exists (select from app.purge_scope s where s.table_name = c.oid::regclass);
+  -- Bảng có cột branch_id mà chưa được phân loại (bảng mới sau mig 852): báo; còn bảng như vậy thì lần xem trước KHÔNG đạt, không cho chạy thật.
+  v_unclassified := app.purge_unclassified();
 
   v_code := app.purge_confirm_code(v_branch.code);
-  v_result := jsonb_build_object('branch', v_branch.code, 'tables', v_counts, 'total_rows', v_total, 'delete_check', v_check,
+  v_result := jsonb_build_object('branch', v_branch.code, 'tables', v_counts, 'total_rows', v_total, 'delete_check', v_check, 'blocker', v_blocker,
                                  'unclassified', v_unclassified, 'confirm_code', v_code);
   insert into app.purge_log (kind, branch_id, confirm_code, requested_by, ok, total_rows, result)
-  values ('XEM_TRUOC', v_branch.id, v_code, btrim(p_by), v_check = 'OK', v_total, v_result);
+  values ('XEM_TRUOC', v_branch.id, v_code, btrim(p_by), v_check = 'OK' and jsonb_array_length(v_unclassified) = 0, v_total, v_result);
   return v_result;
 end;
 $$;
@@ -250,7 +302,7 @@ revoke all on function app.purge_branch_preview(text, text) from public, anon, a
 -- ---------------------------------------------------------------------------
 -- app.purge_branch_run(mã cơ sở, mã xác nhận, người yêu cầu): BƯỚC 2. Xoá thật dữ liệu nghiệp vụ của cơ sở, một giao dịch (lỗi thì không xoá gì).
 -- Luật: đúng mã xác nhận hôm nay; có biên bản XEM_TRUOC của cơ sở trong 30 phút gần nhất và lần đó chạy thử xoá đạt. Ghi biên bản CHAY_THAT.
--- Lỗi: HMT_DON_DU_LIEU_CHI_STAGING, _CO_SO_SAI, _MA_XAC_NHAN, _CHUA_XEM_TRUOC.
+-- Lỗi: HMT_DON_DU_LIEU_CHI_STAGING, _CO_SO_SAI, _MA_XAC_NHAN, _CHUA_XEM_TRUOC, _CHUA_PHAN_LOAI.
 -- ---------------------------------------------------------------------------
 create or replace function app.purge_branch_run(p_branch_code text, p_confirm text, p_by text)
 returns jsonb
@@ -283,6 +335,11 @@ begin
    order by created_at desc limit 1;
   if v_prev.id is null or not v_prev.ok then
     perform app.raise_error('HMT_DON_DU_LIEU_CHUA_XEM_TRUOC', 'Chưa có lần xem trước đạt trong 30 phút gần nhất cho cơ sở này.');
+  end if;
+
+  -- Luật: kiểm lại ngay lúc chạy (bảng có thể được thêm giữa hai bước): còn bảng có branch_id chưa phân loại thì chặn.
+  if jsonb_array_length(app.purge_unclassified()) > 0 then
+    perform app.raise_error('HMT_DON_DU_LIEU_CHUA_PHAN_LOAI', 'Còn bảng có cột branch_id chưa phân loại trong app.purge_scope; phân loại (migration) rồi xem trước lại.');
   end if;
 
   v_deleted := app.purge_delete_all(v_branch.id);

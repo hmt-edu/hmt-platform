@@ -56,6 +56,20 @@ select is(pg_temp.err($$select app.purge_branch_preview('KHONG_CO', 'test')$$), 
 select is(pg_temp.err($$select app.purge_branch_run('CS5', 'sai', 'test')$$), 'HMT_DON_DU_LIEU_MA_XAC_NHAN', 'Sai mã xác nhận: chặn');
 select is(pg_temp.err(format($$select app.purge_branch_run('CS5', %L, 'test')$$, app.purge_confirm_code('CS5'))), 'HMT_DON_DU_LIEU_CHUA_XEM_TRUOC', 'Chưa xem trước: chặn chạy thật');
 
+-- ================= Xem trước: vướng khoá ngoại (con ở cơ sở khác trỏ về cha sẽ xoá) =================
+insert into app.student (code, parent_id, full_name, birth_year, branch_id)
+select 'HS-T852-X', p.id, 'Em giả vướng', 2012, (select id from app.branch where code = 'CS1') from app.parent p where p.code = 'PH-T852-A';
+create temp table pv0 (j jsonb);
+insert into pv0 select app.purge_branch_preview('CS5', 'test-852-vuong');
+select isnt((select j ->> 'delete_check' from pv0), 'OK', 'Xem trước: cha của cơ sở này còn được cơ sở khác tham chiếu thì chạy thử không đạt');
+select is((select j -> 'blocker' ->> 'child_table' from pv0), 'app.student', 'Xem trước nêu bảng con vướng');
+select is((select (j -> 'blocker' ->> 'rows_outside_scope')::int from pv0), 1, 'Xem trước nêu số dòng vướng ngoài phạm vi');
+select is((select ok from app.purge_log where requested_by = 'test-852-vuong'), false, 'Biên bản xem trước không đạt');
+select is(pg_temp.err(format($$select app.purge_branch_run('CS5', %L, 'test')$$, app.purge_confirm_code('CS5'))), 'HMT_DON_DU_LIEU_CHUA_XEM_TRUOC', 'Xem trước không đạt: không cho chạy thật');
+alter table app.student disable trigger user;
+delete from app.student where code = 'HS-T852-X';
+alter table app.student enable trigger user;
+
 -- ================= Xem trước =================
 create temp table pv (j jsonb);
 insert into pv select app.purge_branch_preview('CS5', 'test-852');
@@ -84,6 +98,17 @@ select is(pg_temp.err($$update app.purge_log set ok = false$$), 'HMT_NHAT_KY_CHI
 select is(pg_temp.err($$delete from app.purge_log$$), 'HMT_KHONG_XOA', 'Biên bản không xoá được');
 select is((select count(*)::int from pg_trigger where tgrelid = 'app.parent'::regclass and tgenabled = 'D'), 0, 'Trigger của bảng nghiệp vụ được bật lại sau khi dọn');
 select is(pg_temp.err(format($$select app.purge_branch_run('CS5', %L, 'test')$$, app.purge_confirm_code('CS5'))), null, 'Xem trước còn hiệu lực trong 30 phút: chạy lần hai không lỗi (không còn gì để xoá)');
+
+-- ================= Bảng mới chưa phân loại =================
+create temp table pv2 (j jsonb);
+insert into pv2 select app.purge_branch_preview('CS5', 'test-852-moi');
+select is((select ok from app.purge_log where requested_by = 'test-852-moi'), true, 'Trước khi thêm bảng mới: xem trước đạt');
+create table app.t852_moi (id uuid primary key default gen_random_uuid(), branch_id uuid);
+select is((select jsonb_array_length(app.purge_unclassified())), 1, 'Bảng mới có branch_id chưa phân loại được liệt kê');
+select is(pg_temp.err(format($$select app.purge_branch_run('CS5', %L, 'test')$$, app.purge_confirm_code('CS5'))), 'HMT_DON_DU_LIEU_CHUA_PHAN_LOAI', 'Bảng mới thêm giữa hai bước: chạy thật bị chặn');
+create temp table pv3 (j jsonb);
+insert into pv3 select app.purge_branch_preview('CS5', 'test-852-moi2');
+select is((select ok from app.purge_log where requested_by = 'test-852-moi2'), false, 'Xem trước thấy bảng chưa phân loại thì không đạt');
 
 select * from finish();
 rollback;

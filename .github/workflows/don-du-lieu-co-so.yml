@@ -75,6 +75,8 @@ jobs:
               print('Chạy thử xoá:', d['delete_check'])
               print('Mã xác nhận:', d['confirm_code'])
               print('Bảng có branch_id chưa phân loại:', d.get('unclassified'))
+              if d.get('blocker'):
+                  print('Vướng khoá ngoại:', d['blocker'])
           for t in d.get('tables', []):
               if t['rows']:
                   print(f"  {t['table']}: {t['rows']}")
