@@ -1,10 +1,9 @@
-// GV2-05 Lớp học (cổng giáo viên, ưu tiên laptop; dưới 640px bảng tự thành thẻ): lớp của mình với buổi, sĩ số, chuyên cần, vai, trạng thái.
+// GV10 Lớp của tôi (cổng giáo viên, ưu tiên laptop; dưới 640px bảng tự thành thẻ): lớp của mình với buổi, sĩ số, chuyên cần, vai, trạng thái.
 // Máy chủ quyết lớp nào hiện và tính mọi số (app.teacher_my_classes, R-GV-08, R-GV-26). Mặc định ẩn lớp đã kết thúc. Bấm lớp → Chi tiết lớp.
-// Khuôn danh sách chung K03 (tìm, Filters, Group By, Favorites; Danh sách và Kanban chỉ xem, điện thoại chỉ Danh sách).
+// Khuôn danh sách chung K03 (tìm, Filters, Group By, Favorites; Danh sách và Dạng thẻ, điện thoại chỉ Danh sách). Ba thẻ số đầu trang theo canvas 13/12.
 import { useId, useMemo, useState } from 'react';
 import { keepPreviousData, useQuery } from '@tanstack/react-query';
 import { Link, useNavigate } from 'react-router';
-import { KanbanBoard } from '../../list/Kanban';
 import { ListScreen } from '../../list/ListScreen';
 import type { ColumnDef, ListState, ViewMode } from '../../list/types';
 import { errorOf, rpc, useDb, useIntSetting } from '../../lib/db';
@@ -12,6 +11,7 @@ import { useDebounced } from '../../lib/useDebounced';
 import { Code, Tag } from '../../ui/Data';
 import { NARROW_TABLE, useMedia } from '../../ui/useMedia';
 import { ClassCards } from './ClassCards';
+import { ClassStats } from './ClassStats';
 import {
   attendanceText,
   className,
@@ -23,9 +23,9 @@ import {
 } from './classesLogic';
 import {
   classGroupTree,
-  classKanbanColumns,
   classListConfig,
   classListParams,
+  classStats,
   groupByOf,
   type ClassListResult,
   type ClassListRow,
@@ -101,7 +101,7 @@ const EMPTY_STATE: ListState = {
   datePreset: '',
 };
 
-/** Chú thích của bảng Lớp học, gập sau nút «?» (B5). */
+/** Chú thích của bảng Lớp của tôi, gập sau nút «?» (B5). */
 function ClassListHelp() {
   const [open, setOpen] = useState(false);
   const id = useId();
@@ -109,7 +109,7 @@ function ClassListHelp() {
     <div className="flex flex-wrap items-center gap-2">
       <Button
         size="sm"
-        aria-label="Chú thích bảng Lớp học"
+        aria-label="Chú thích bảng Lớp của tôi"
         aria-expanded={open}
         aria-controls={id}
         onClick={() => setOpen(!open)}
@@ -133,10 +133,10 @@ export function TeacherClassesPage() {
   const [state, setState] = useState<ListState>(EMPTY_STATE);
   const [chosen, setView] = useState<ViewMode>('list');
   const [paging, setPaging] = useState({ key: '', page: 0 });
-  // Kanban không có trên điện thoại (khung GV2).
-  const kanban = chosen === 'kanban' && !narrow;
+  // Dạng thẻ (kiểu «kanban» của khuôn) không có trên điện thoại: ở đó danh sách đã là thẻ.
+  const cardView = chosen === 'kanban' && !narrow;
   const search = useDebounced(state.search);
-  const params = classListParams(state, search, kanban);
+  const params = classListParams(state, search, false);
   // Đổi bộ lọc thì về trang đầu.
   const pagingKey = JSON.stringify(params);
   const page = paging.key === pagingKey ? paging.page : 0;
@@ -160,83 +160,65 @@ export function TeacherClassesPage() {
 
   const rows = classes.data?.rows ?? [];
   const total = classes.data?.total ?? 0;
-  const groupBy = groupByOf(state, kanban);
+  const groupBy = groupByOf(state, false);
   const forbidden = classes.isError && isForbidden(classes.error);
   if (forbidden)
     return (
       <div className="flex flex-col gap-4">
-        <h1 className="text-h2">Lớp học</h1>
+        <h1 className="text-h2">Lớp của tôi</h1>
         <GvForbidden kind="generic" />
       </div>
     );
   const loading = classes.isPending || classes.isPlaceholderData;
+  const complete = !loading && total <= rows.length;
   return (
-    <ListScreen<ClassListRow>
-      config={config}
-      state={state}
-      onStateChange={(next) => setState(singleChoice(state, next))}
-      view={kanban ? 'kanban' : 'list'}
-      onViewChange={setView}
-      rows={rows}
-      rowKey={(c) => c.class_id}
-      rowLabel={(c) => c.class_code}
-      loading={loading}
-      error={classes.isError ? errorOf(classes.error).message : null}
-      onRetry={() => void classes.refetch()}
-      onRefresh={() => classes.refetch()}
-      onRowClick={(c) => void navigate(classPath(c))}
-      groupTree={
-        groupBy && !kanban && classes.data ? classGroupTree(groupBy, classes.data) : undefined
-      }
-      groupsOpenByDefault
-      cards={narrow && rows.length > 0 && !loading ? <ClassCards rows={rows} /> : undefined}
-      hideColumns={narrow}
-      kanban={
-        <KanbanBoard
-          readOnly
-          columns={classes.data && groupBy ? classKanbanColumns(groupBy, classes.data) : []}
-          cardKey={(c) => c.class_id}
-          cardLabel={(c) => c.class_code}
-          renderCard={(c) => <KanbanClassCard row={c} />}
-          note="Kanban chỉ xem. Cột theo trường đang Group By; số đầu cột đếm cả lớp ở trang khác."
-        />
-      }
-      belowToolbar={
-        // UX LH-5: bỏ link «Ticket của lớp tôi» (khung GV2-05_danh_sach_lop không có); cùng trang ở mục «Hỗ trợ» trên menu.
-        <ClassListHelp />
-      }
-      pager={{
-        from: total === 0 ? 0 : offset + 1,
-        to: offset + rows.length,
-        total,
-        ...(page > 0 ? { onPrev: () => setPaging({ key: pagingKey, page: page - 1 }) } : {}),
-        ...(offset + rows.length < total
-          ? { onNext: () => setPaging({ key: pagingKey, page: page + 1 }) }
-          : {}),
-      }}
-      emptyMessage={{
-        title: 'Không có lớp đang dạy',
-        hint: 'Lớp đã kết thúc đang được ẩn. Chọn «Hiện cả lớp đã kết thúc» ở Filters để xem.',
-      }}
-    />
-  );
-}
-
-function KanbanClassCard({ row: c }: { row: ClassListRow }) {
-  return (
-    <div className="flex flex-col gap-1">
-      <Link
-        to={classPath(c)}
-        draggable={false}
-        className="font-semibold text-fg underline-offset-2 hover:underline"
-      >
-        {className(c)}
-      </Link>
-      <Code>{c.class_code}</Code>
-      <p className="text-caption tabular text-fg-muted">
-        Buổi {progressText(c)} · {c.student_count} em · Chuyên cần {attendanceText(c)}
-      </p>
-      <p className="text-caption text-fg-muted">{roleText(c.my_role)}</p>
+    <div className="flex flex-col gap-4">
+      <header>
+        <h1 className="font-display text-h2">Lớp của tôi</h1>
+        <p className="text-fg-muted">Các lớp bạn được phân công giảng dạy</p>
+      </header>
+      {complete && rows.length > 0 && <ClassStats stats={classStats(rows)} />}
+      <ListScreen<ClassListRow>
+        config={config}
+        state={state}
+        onStateChange={(next) => setState(singleChoice(state, next))}
+        view={cardView ? 'kanban' : 'list'}
+        viewLabels={{ kanban: 'Dạng thẻ' }}
+        hideTitle
+        onViewChange={setView}
+        rows={rows}
+        rowKey={(c) => c.class_id}
+        rowLabel={(c) => c.class_code}
+        loading={loading}
+        error={classes.isError ? errorOf(classes.error).message : null}
+        onRetry={() => void classes.refetch()}
+        onRefresh={() => classes.refetch()}
+        onRowClick={(c) => void navigate(classPath(c))}
+        groupTree={
+          groupBy && !cardView && classes.data ? classGroupTree(groupBy, classes.data) : undefined
+        }
+        groupsOpenByDefault
+        cards={narrow && rows.length > 0 && !loading ? <ClassCards rows={rows} /> : undefined}
+        hideColumns={narrow}
+        kanban={<ClassCards rows={rows} grid />}
+        belowToolbar={
+          // UX LH-5: bỏ link «Ticket của lớp tôi» (khung GV2-05_danh_sach_lop không có); cùng trang ở mục «Hỗ trợ» trên menu.
+          <ClassListHelp />
+        }
+        pager={{
+          from: total === 0 ? 0 : offset + 1,
+          to: offset + rows.length,
+          total,
+          ...(page > 0 ? { onPrev: () => setPaging({ key: pagingKey, page: page - 1 }) } : {}),
+          ...(offset + rows.length < total
+            ? { onNext: () => setPaging({ key: pagingKey, page: page + 1 }) }
+            : {}),
+        }}
+        emptyMessage={{
+          title: 'Không có lớp đang dạy',
+          hint: 'Lớp đã kết thúc đang được ẩn. Chọn «Hiện cả lớp đã kết thúc» ở Filters để xem.',
+        }}
+      />
     </div>
   );
 }

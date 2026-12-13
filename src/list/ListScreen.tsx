@@ -83,6 +83,7 @@ export function ListScreen<Row>({
   onRowClick,
   cards,
   hideTitle = false,
+  viewLabels,
   noFilterButtons = false,
   hideColumns = false,
   applyLabel,
@@ -131,6 +132,8 @@ export function ListScreen<Row>({
   onGroupToggle?: ((key: string, open: boolean) => void) | undefined;
   /** Thẻ riêng của màn thay cho bảng ở kiểu Danh sách (khung điện thoại vẽ khác bảng); truyền khi màn muốn dùng. */
   cards?: ReactNode;
+  /** Đổi nhãn nút kiểu xem của riêng màn (ví dụ Lớp của tôi: kiểu «kanban» là Dạng thẻ). */
+  viewLabels?: Partial<Record<ViewMode, string>> | undefined;
   /** Màn đã có tiêu đề riêng phía trên (ví dụ Lịch dạy với ba kiểu xem) thì khung không vẽ tiêu đề lần hai. */
   hideTitle?: boolean | undefined;
   /** Bỏ nút Filters, Group By, Favorites (cổng Giáo viên, kiểu Lịch và Kanban: anh chốt Q3 11/12). Chip điều kiện vẫn gỡ được. */
@@ -475,8 +478,8 @@ export function ListScreen<Row>({
                   key={v}
                   type="button"
                   aria-pressed={visibleView === v}
-                  aria-label={VIEW_ICON[v].label}
-                  title={VIEW_ICON[v].label}
+                  aria-label={viewLabels?.[v] ?? VIEW_ICON[v].label}
+                  title={viewLabels?.[v] ?? VIEW_ICON[v].label}
                   onClick={() => onViewChange(v)}
                   className={cn(
                     'focus-ring tap flex size-[34px] items-center justify-center border-r border-border last:border-r-0 max-md:size-11',

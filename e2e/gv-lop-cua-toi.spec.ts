@@ -78,7 +78,7 @@ test('GV-10: giáo viên thấy lớp của mình (sĩ số, buổi tiếp theo)
   await loginStaff(page, nguoiDayBai('gv'));
   await expect(page).toHaveURL(/\/gv$/);
   await page.goto('/gv/lop');
-  await expect(page.getByRole('heading', { level: 1, name: 'Lớp học' })).toBeVisible();
+  await expect(page.getByRole('heading', { level: 1, name: 'Lớp của tôi' })).toBeVisible();
   const mine = page.locator(link(myClass));
   await expect(mine).toBeVisible();
   // Dòng (bảng) hoặc thẻ (điện thoại) của lớp: sĩ số, vai, trạng thái.
@@ -92,9 +92,7 @@ test('GV-10: giáo viên thấy lớp của mình (sĩ số, buổi tiếp theo)
   await expectAccessible(page);
 });
 
-test('GV2-05: tìm ở máy chủ không ra lớp lạ; máy tính có Kanban chỉ xem theo trạng thái lớp', async ({
-  page,
-}) => {
+test('GV2-05: tìm ở máy chủ không ra lớp lạ; máy tính có Dạng thẻ', async ({ page }) => {
   await loginStaff(page, nguoiDayBai('gv'));
   await expect(page).toHaveURL(/\/gv$/);
   await page.goto('/gv/lop');
@@ -106,16 +104,13 @@ test('GV2-05: tìm ở máy chủ không ra lớp lạ; máy tính có Kanban ch
   await expect(page.locator(link(myClass))).toBeVisible();
   const views = page.getByRole('group', { name: 'Kiểu xem' });
   if (isPhone(page)) {
-    await expect(views.getByRole('button', { name: 'Kanban' })).toHaveCount(0);
+    await expect(views.getByRole('button', { name: 'Dạng thẻ' })).toHaveCount(0);
     await expect(page.getByRole('button', { name: 'Cột', exact: true })).toHaveCount(0);
     return;
   }
-  await views.getByRole('button', { name: 'Kanban' }).click();
-  const column = page
-    .getByRole('region', { name: /^(Đang học|Chưa khai giảng): \d+ thẻ$/ })
-    .filter({ has: page.locator(link(myClass)) });
-  await expect(column).toBeVisible();
-  await expect(page.getByRole('button', { name: /^Chuyển giai đoạn/ })).toHaveCount(0);
+  await views.getByRole('button', { name: 'Dạng thẻ' }).click();
+  await expect(page.locator(link(myClass))).toBeVisible();
+  await expect(page.getByRole('group', { name: 'Lớp đang dạy' })).toBeVisible();
   await expectAccessible(page);
 });
 

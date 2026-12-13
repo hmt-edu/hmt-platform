@@ -12,6 +12,12 @@ import {
   type MyClass,
 } from './classesLogic';
 
+/** Phần trăm buổi đã học (0 đến 100) cho thanh tiến độ; lớp chưa có tổng buổi thì 0. */
+function progressPercent(c: Pick<MyClass, 'done_sessions' | 'total_sessions'>): number {
+  if (!c.total_sessions) return 0;
+  return Math.min(100, Math.round((c.done_sessions / c.total_sessions) * 100)); // allow-number: đổi tỷ lệ sang phần trăm để vẽ thanh
+}
+
 function Fact({ label, value }: { label: string; value: string }) {
   return (
     <span className="flex flex-col">
@@ -21,9 +27,13 @@ function Fact({ label, value }: { label: string; value: string }) {
   );
 }
 
-export function ClassCards({ rows }: { rows: MyClass[] }) {
+/** `grid`: dạng thẻ nhiều cột trên laptop (canvas GV10c); không có thì một cột như điện thoại. */
+export function ClassCards({ rows, grid = false }: { rows: MyClass[]; grid?: boolean }) {
   return (
-    <ul aria-label="Lớp học của tôi" className="flex flex-col gap-3">
+    <ul
+      aria-label="Lớp học của tôi"
+      className={grid ? 'grid grid-cols-2 gap-3 xl:grid-cols-3' : 'flex flex-col gap-3'}
+    >
       {rows.map((c) => {
         const state = stateTag(c.state);
         return (
@@ -33,6 +43,12 @@ export function ClassCards({ rows }: { rows: MyClass[] }) {
               className="focus-ring flex flex-col gap-2 rounded-card border border-border bg-surface p-3"
             >
               <span className="text-h4">{className(c)}</span>
+              {grid && (
+                <span className="text-caption text-fg-muted">
+                  {[c.subject_name, c.grade_name, c.branch_name].filter(Boolean).join(' · ')} ·{' '}
+                  {c.class_code}
+                </span>
+              )}
               <span className="flex flex-wrap gap-1">
                 <Tag tone={state.tone} icon={state.icon}>
                   {state.label}
@@ -49,6 +65,26 @@ export function ClassCards({ rows }: { rows: MyClass[] }) {
                   {line}
                 </span>
               ))}
+              {grid && (
+                <>
+                  {/* Thanh tiến độ buổi (canvas GV10c): buổi đã học trên tổng buổi, máy chủ đếm. */}
+                  <span aria-hidden="true" className="h-1.5 overflow-hidden rounded-full bg-border">
+                    <span
+                      className="block h-full rounded-full bg-brand-600"
+                      style={{ width: `${progressPercent(c)}%` }}
+                    />
+                  </span>
+                  <span
+                    className={
+                      c.state === 'DANG_HOC'
+                        ? 'inline-flex min-h-11 items-center justify-center self-end rounded-control bg-brand-600 px-4 font-semibold text-neutral-0'
+                        : 'inline-flex min-h-11 items-center justify-center self-end rounded-control border border-border-strong px-4 font-semibold'
+                    }
+                  >
+                    {c.state === 'DANG_HOC' ? 'Vào lớp' : 'Xem chi tiết'}
+                  </span>
+                </>
+              )}
             </Link>
           </li>
         );
