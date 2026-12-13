@@ -14,6 +14,7 @@ export type LeadRow = {
   source_type_code: string;
   source_code: string;
   channel_code: string | null;
+  study_mode_code: string | null;
   campaign_id: string | null;
   campaign_name: string | null;
   owner_id: string;
@@ -43,6 +44,7 @@ export type BoardCard = Pick<
   | 'source_type_code'
   | 'source_code'
   | 'channel_code'
+  | 'study_mode_code'
   | 'substage_code'
   | 'owner_id'
   | 'owner_name'

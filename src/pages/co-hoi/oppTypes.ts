@@ -21,6 +21,7 @@ export type OpportunityRow = {
   source_type_code: string;
   source_code: string;
   channel_code: string | null;
+  study_mode_code: string | null;
   campaign_id: string | null;
   campaign_name: string | null;
   owner_id: string;
@@ -48,6 +49,7 @@ export type OppBoardCard = Pick<
   | 'source_type_code'
   | 'source_code'
   | 'channel_code'
+  | 'study_mode_code'
   | 'substage_code'
   | 'owner_id'
   | 'owner_name'
@@ -125,6 +127,8 @@ export type OppRecord = {
   channel_code: string | null;
   campaign_id: string | null;
   campaign_name: string | null;
+  /** Hình thức học (mig 851): OFF, ONL hoặc trống. */
+  study_mode_code: string | null;
   stage_code: string;
   substage_code: string | null;
   /** Ngày chốt của nhóm con L8D «Đã chốt – đơn trên Sheet» (mig 850); còn giữ khi L8D đã thay bằng L8B, L8C. */
