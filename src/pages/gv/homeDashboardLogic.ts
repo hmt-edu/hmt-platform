@@ -2,10 +2,11 @@
 import type { MyClass } from './classesLogic';
 import { endsAt, startsAt, type MySession } from './todayLogic';
 
-export type TodayStatus = 'xong' | 'con_thieu' | 'dang' | 'sap' | 'chua' | 'khac';
+export type TodayStatus = 'xong' | 'da_du' | 'con_thieu' | 'dang' | 'sap' | 'chua' | 'khac';
 
 export const TODAY_STATUS_TEXT: Record<Exclude<TodayStatus, 'khac'>, string> = {
   xong: 'Hoàn thành',
+  da_du: 'Đã đủ',
   con_thieu: 'Còn thiếu',
   dang: 'Đang diễn ra',
   sap: 'Sắp diễn ra',
@@ -23,7 +24,10 @@ export function focusSessionId(rows: MySession[], now: Date): string | null {
 export function todayStatus(s: MySession, now: Date, focusId: string | null): TodayStatus {
   if (s.status_code === 'DONE') return 'xong';
   if (s.status_code !== 'DA_CHOT') return 'khac';
-  if (endsAt(s).getTime() <= now.getTime()) return 'con_thieu';
+  if (endsAt(s).getTime() <= now.getTime()) {
+    // V2 (Ra soát 13/12): buổi đã làm đủ việc, chờ hệ thống tự Hoàn thành, không ghi «Còn thiếu» (máy chủ: fields.work = DA_DU).
+    return s.fields?.work?.code === 'DA_DU' ? 'da_du' : 'con_thieu';
+  }
   if (startsAt(s).getTime() <= now.getTime()) return 'dang';
   return s.session_id === focusId ? 'sap' : 'chua';
 }

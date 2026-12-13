@@ -207,6 +207,7 @@ function NumberTile({
 
 const STATUS_CLASS: Record<Exclude<TodayStatus, 'khac'>, string> = {
   xong: 'bg-success-subtle text-on-success-subtle',
+  da_du: 'bg-success-subtle text-on-success-subtle',
   con_thieu: 'bg-warning-subtle text-on-warning-subtle',
   dang: 'bg-success-subtle text-on-success-subtle',
   sap: 'bg-success-subtle text-on-success-subtle',
