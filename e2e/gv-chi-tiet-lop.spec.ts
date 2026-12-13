@@ -95,14 +95,13 @@ test('GV-11: mở lớp của mình thấy đủ các khối theo canvas với d
   await loginStaff(page, nguoiDayBai('gv'));
   await expect(page).toHaveURL(/\/gv$/);
   await page.goto(`/gv/lop/${myClass}`);
-  // Canvas GV11: thứ tự tab cố định (tab Yêu cầu còn tới nhóm Hỗ trợ).
+  // Canvas GV11: thứ tự tab cố định (5 tab, không còn tab Yêu cầu).
   await expect(page.getByRole('tab')).toHaveText([
     'Tổng quan',
     /^Học sinh/,
     'Buổi học',
     'Nhận xét',
     'Bài tập về nhà',
-    'Yêu cầu',
   ]);
   for (const name of ['Thông tin lớp', 'Buổi học', 'Điểm TB nhận xét cả lớp', 'Yêu cầu của lớp'])
     await expect(page.getByRole('heading', { level: 2, name })).toBeVisible();
@@ -171,11 +170,12 @@ test('GV-11: mở lớp của mình thấy đủ các khối theo canvas với d
   ).toBeVisible();
   await expect(page.getByText('Lớp chưa có học sinh')).toBeVisible();
   await expectAccessible(page);
-  // Tab Yêu cầu: tab nằm trên địa chỉ; nút tạo điền sẵn lớp hoặc báo phân hệ chưa bật.
-  await page.getByRole('tab', { name: 'Yêu cầu', exact: true }).click();
-  await expect(page).toHaveURL(/\?tab=yeu-cau$/);
-  await expect(page.getByRole('heading', { level: 2, name: 'Yêu cầu của lớp' })).toBeVisible();
-  await expectAccessible(page);
+  // «Xem yêu cầu của lớp» mở Hỗ trợ đã lọc theo lớp (hoặc không có nút khi phân hệ Chăm sóc chưa bật).
+  const seeAll = page.getByRole('link', { name: 'Xem yêu cầu của lớp' });
+  if ((await seeAll.count()) > 0) {
+    await seeAll.click();
+    await expect(page).toHaveURL(new RegExp(`/gv/ho-tro\\?lop=${myClass}$`));
+  }
 });
 
 test('G2: «Xem tất cả trong Lịch dạy» mở Lịch dạy lọc theo lớp: Danh sách, chip «Lớp: …» bỏ được, giữ khi đổi kiểu xem', async ({

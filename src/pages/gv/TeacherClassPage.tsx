@@ -1,7 +1,7 @@
 // GV-11, GV2-05 Chi tiết lớp (cổng giáo viên, chỉ đọc). Đầu trang và thẻ số: ClassHeader. «Tổng quan»: Thông tin lớp, Buổi học, biểu đồ nhận xét, Yêu cầu của lớp, Bài đã giao (khi bật Học tập). Tab «Buổi học», «Học sinh», «BTVN» (đầu tab có nút Giao bài khi bật Học tập), «Nhận xét», «Yêu cầu».
 // Máy chủ quyết lớp nào xem được (app.teacher_class_overview, R-GV-08) và tính mọi con số; trang chỉ đặt chữ.
 import { useQuery } from '@tanstack/react-query';
-import { Link, useParams, useSearchParams } from 'react-router';
+import { Link, useNavigate, useParams, useSearchParams } from 'react-router';
 import { errorOf, rpc, useDb } from '../../lib/db';
 import { useCrumbTail } from '../../layout/CrumbTail';
 import { Button } from '../../ui/Button';
@@ -22,10 +22,11 @@ import { isForbidden } from './forbidden';
 export function TeacherClassPage() {
   const supabase = useDb();
   const { classId = '' } = useParams();
+  const navigate = useNavigate();
   // Tab nằm trên địa chỉ để quay lại từ hồ sơ học sinh vẫn đúng tab.
   const [params, setParams] = useSearchParams();
   const asked = params.get('tab');
-  const tab = ['buoi-hoc', 'hoc-sinh', 'btvn', 'nhan-xet', 'yeu-cau'].includes(asked ?? '')
+  const tab = ['buoi-hoc', 'hoc-sinh', 'btvn', 'nhan-xet'].includes(asked ?? '')
     ? (asked as string)
     : 'tong-quan';
   const query = useQuery({
@@ -89,7 +90,7 @@ export function TeacherClassPage() {
                   <ClassReviewTrend classId={classId} />
                   <ClassRequestsTab
                     classId={classId}
-                    onShowAll={() => setParams({ tab: 'yeu-cau' }, { replace: true })}
+                    onShowAll={() => void navigate(`/gv/ho-tro?lop=${classId}`)}
                   />
                 </div>
               </div>
@@ -120,11 +121,6 @@ export function TeacherClassPage() {
                 <ClassHomeworkTab classId={classId} students={o.students} />
               </div>
             ),
-          },
-          {
-            value: 'yeu-cau',
-            label: 'Yêu cầu',
-            content: <ClassRequestsTab classId={classId} />,
           },
         ]}
       />
