@@ -168,6 +168,34 @@ select is((select count(*)::int from jsonb_array_elements(app.teacher_class_over
   'Trường cũ timeliness đã bỏ (migration 809)');
 select ok((pg_temp.ss('p', 1, 'deadline_at')) is not null, 'Mỗi buổi có hạn hoàn tất');
 
+-- ================= Cờ is_mine từng buổi (migration 844, Ra soát V1) =================
+select is(pg_temp.ss('p', 1, 'is_mine'), 'true'::jsonb, '844: buổi do chính gv1 dạy: is_mine = true');
+-- Buổi 2 do giáo viên khác (gv2) dạy; buổi 1 bị Huỷ nhưng vẫn của gv1.
+select pg_temp.sudo($$set local session_replication_role = 'replica';
+  update app.class_session set teacher_id = pg_temp.uid('gv2') where id = pg_temp.s('p', 2);
+  update app.class_session set status_code = 'HUY_KHONG_PHI' where id = pg_temp.s('p', 1);
+  set local session_replication_role = 'origin'$$);
+select is(pg_temp.ss('p', 2, 'is_mine'), 'false'::jsonb, '844 chặn: buổi do giáo viên khác dạy: is_mine = false');
+select is(pg_temp.ss('p', 1, 'is_mine'), 'true'::jsonb, '844: buổi Huỷ của chính gv1 vẫn is_mine = true (không bị gắn «GV khác dạy»)');
+select is(pg_temp.ss('p', 3, 'is_mine'), 'true'::jsonb, '844: buổi còn lại của gv1: is_mine = true');
+select is(jsonb_typeof(pg_temp.ss('p', 2, 'is_mine')), 'boolean', '844: buổi GV khác dạy KHÔNG trợ giảng: is_mine là false, không phải null (Ra soát 02:29)');
+-- Buổi 3: GV khác dạy, trợ giảng là người khác nữa => false; gv2 dạy, gv1 là trợ giảng => true.
+select pg_temp.sudo($$set local session_replication_role = 'replica';
+  update app.class_session set teacher_id = pg_temp.uid('gv2'), assistant_id = pg_temp.uid('sales1') where class_id = pg_temp.c('p') and session_no = 3;
+  set local session_replication_role = 'origin'$$);
+select is(pg_temp.ss('p', 3, 'is_mine'), 'false'::jsonb, '844 chặn: GV khác dạy, trợ giảng cũng là người khác: is_mine = false');
+select pg_temp.sudo($$set local session_replication_role = 'replica';
+  update app.class_session set assistant_id = pg_temp.uid('gv1') where class_id = pg_temp.c('p') and session_no = 3;
+  set local session_replication_role = 'origin'$$);
+select is(pg_temp.ss('p', 3, 'is_mine'), 'true'::jsonb, '844: mình là trợ giảng của buổi: is_mine = true');
+select pg_temp.sudo($$set local session_replication_role = 'replica';
+  update app.class_session set teacher_id = pg_temp.uid('gv1'), assistant_id = null where class_id = pg_temp.c('p') and session_no = 3;
+  set local session_replication_role = 'origin'$$);
+select pg_temp.sudo($$set local session_replication_role = 'replica';
+  update app.class_session set teacher_id = pg_temp.uid('gv1') where class_id = pg_temp.c('p') and session_no = 2;
+  update app.class_session set status_code = 'DA_CHOT' where class_id = pg_temp.c('p') and session_no = 1;
+  set local session_replication_role = 'origin'$$);
+
 -- ================= Không lộ thông tin phụ huynh, học phí (R-GV-13) =================
 select is((select count(*)::int from jsonb_object_keys(app.teacher_class_overview(pg_temp.c('p')) -> 'students' -> 0)), 6, 'Mỗi em chỉ 6 trường: không số điện thoại, phụ huynh, học phí (R-GV-13)');
 select ok(not (app.teacher_class_overview(pg_temp.c('p'))::text like '%0900101002%'), 'Số điện thoại phụ huynh không xuất hiện trong kết quả');

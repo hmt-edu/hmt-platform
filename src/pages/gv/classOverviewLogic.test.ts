@@ -7,6 +7,7 @@ import {
   splitSessions,
   sessionToOpen,
   sessionPath,
+  sessionByOtherTeacher,
 } from './classOverviewLogic';
 
 describe('GV-11: chữ hiển thị', () => {
@@ -118,5 +119,13 @@ describe('V2: đích khi bấm một buổi ở tab Buổi học', () => {
     expect(sessionPath({ id: 'x', status_code: 'DONE' })).toBe('/gv/buoi/x/diem-danh');
     expect(sessionPath({ id: 'x', status_code: 'NHAP' })).toBe('/gv/buoi/x');
     expect(sessionPath({ id: 'x', status_code: 'DA_CHOT' })).toBe('/gv/buoi/x');
+  });
+});
+
+describe('V1: khoá buổi của giáo viên khác', () => {
+  it('chỉ khoá khi máy chủ báo is_mine = false; buổi Huỷ của mình hay thiếu cờ không khoá', () => {
+    expect(sessionByOtherTeacher({ is_mine: false })).toBe(true);
+    expect(sessionByOtherTeacher({ is_mine: true })).toBe(false);
+    expect(sessionByOtherTeacher({})).toBe(false);
   });
 });

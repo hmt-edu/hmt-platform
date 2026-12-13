@@ -5,7 +5,7 @@ import { Link, useNavigate } from 'react-router';
 import { useFromState } from '../../layout/crumbTrail';
 import { Table, Tag, type Column } from '../../ui/Data';
 import { StateView } from '../../ui/Feedback';
-import { sessionPath, type ClassOverview } from './classOverviewLogic';
+import { sessionByOtherTeacher, sessionPath, type ClassOverview } from './classOverviewLogic';
 import { labelIcon, sessionCrumb, sessionCrumbDay, statusTag } from './scheduleLogic';
 import { hhmm } from './todayLogic';
 
@@ -14,21 +14,28 @@ type Session = ClassOverview['sessions'][number];
 export function ClassSessionsTab({ sessions }: { sessions: Session[] }) {
   const navigate = useNavigate();
   const from = useFromState();
+  // V1 (Ra soát 13/12): buổi do giáo viên khác dạy không mở được (máy chủ cấm); cờ is_mine do máy chủ trả (mig 844).
+  const byOther = sessionByOtherTeacher;
   const columns: Column<Session>[] = [
     {
       key: 'session',
       header: 'Buổi',
       primary: true,
-      cell: (s) => (
-        <Link
-          to={sessionPath(s)}
-          state={from}
-          aria-label={`Mở ${sessionCrumb(s)}`}
-          className="focus-ring tap inline-flex min-h-11 items-center font-semibold text-link hover:underline sm:min-h-0"
-        >
-          {s.session_no ? `Buổi ${s.session_no}` : (s.type_name ?? 'Buổi')}
-        </Link>
-      ),
+      cell: (s) =>
+        byOther(s) ? (
+          <span className="font-semibold text-fg-muted">
+            {s.session_no ? `Buổi ${s.session_no}` : (s.type_name ?? 'Buổi')}
+          </span>
+        ) : (
+          <Link
+            to={sessionPath(s)}
+            state={from}
+            aria-label={`Mở ${sessionCrumb(s)}`}
+            className="focus-ring tap inline-flex min-h-11 items-center font-semibold text-link hover:underline sm:min-h-0"
+          >
+            {s.session_no ? `Buổi ${s.session_no}` : (s.type_name ?? 'Buổi')}
+          </Link>
+        ),
     },
     { key: 'date', header: 'Ngày', cell: (s) => sessionCrumbDay(s.session_date) },
     { key: 'time', header: 'Giờ', cell: (s) => `${hhmm(s.start_time)}–${hhmm(s.end_time)}` },
@@ -51,7 +58,9 @@ export function ClassSessionsTab({ sessions }: { sessions: Session[] }) {
       key: 'labels',
       header: 'Nhãn',
       cell: (s) =>
-        s.deadline && s.deadline.code !== 'CON_HAN' ? (
+        byOther(s) ? (
+          <Tag tone="neutral">Buổi do giáo viên khác dạy</Tag>
+        ) : s.deadline && s.deadline.code !== 'CON_HAN' ? (
           <Tag tone={s.deadline.tone} icon={labelIcon(s.deadline)}>
             {s.deadline.text}
           </Tag>
@@ -71,7 +80,9 @@ export function ClassSessionsTab({ sessions }: { sessions: Session[] }) {
         rows={sessions}
         rowKey={(s) => s.id}
         rowLabel={sessionCrumb}
-        onRowClick={(s) => void navigate(sessionPath(s), { state: from })}
+        onRowClick={(s) => {
+          if (!byOther(s)) void navigate(sessionPath(s), { state: from });
+        }}
         empty={
           <StateView kind="empty" title="Lớp chưa có buổi học" headingLevel={2}>
             Buổi học hiện ở đây khi lớp được xếp lịch.
