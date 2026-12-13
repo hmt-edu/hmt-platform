@@ -1,4 +1,4 @@
-// GV-11, GV2-05 Chi tiết lớp (cổng giáo viên, chỉ đọc). Đầu trang và thẻ số: ClassHeader. «Tổng quan»: Thông tin lớp, Buổi học, biểu đồ nhận xét, Yêu cầu của lớp, Bài đã giao (khi bật Học tập). Tab «Buổi học», «Học sinh», «BTVN» (đầu tab có nút Giao bài khi bật Học tập), «Nhận xét», «Yêu cầu».
+// GV-11 (canvas GV11 13/12) Chi tiết lớp (cổng giáo viên, chỉ đọc). Đầu trang và thẻ số: ClassHeader. Năm tab: «Tổng quan» (Thông tin lớp, Buổi học, biểu đồ nhận xét và ba thanh theo nhóm, Yêu cầu đang mở), «Học sinh», «Buổi học», «Nhận xét», «Bài tập về nhà». Yêu cầu của lớp xem ở Hỗ trợ đã lọc theo lớp; bài LMS (Giao bài, Bài đã giao) tạm ẩn.
 // Máy chủ quyết lớp nào xem được (app.teacher_class_overview, R-GV-08) và tính mọi con số; trang chỉ đặt chữ.
 import { useQuery } from '@tanstack/react-query';
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router';
