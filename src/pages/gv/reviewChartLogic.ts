@@ -21,6 +21,23 @@ export function scoredRows(rows: ReviewTrendRow[]): ReviewTrendRow[] {
   return rows.filter((r) => REVIEW_GROUPS.some((g) => r[g.key] !== null));
 }
 
+/** Điểm trung bình từng nhóm trên các buổi đã có điểm (bỏ buổi chưa chấm nhóm đó); nhóm chưa có điểm nào thì null. */
+export function groupAverages(rows: ReviewTrendRow[]): { key: ReviewGroup; avg: number | null }[] {
+  return REVIEW_GROUPS.map((g) => {
+    const values = rows.map((r) => r[g.key]).filter((v): v is number => v !== null);
+    return {
+      key: g.key,
+      avg: values.length === 0 ? null : values.reduce((a, b) => a + b, 0) / values.length,
+    };
+  });
+}
+
+/** Đầu thang của thanh: tròn lên tới nửa điểm trên giá trị lớn nhất đang có (không giả định thang điểm của trung tâm). */
+export function barTop(avgs: (number | null)[]): number {
+  const values = avgs.filter((v): v is number => v !== null);
+  return values.length === 0 ? 0 : Math.ceil(Math.max(...values) / STEP) * STEP;
+}
+
 const STEP = 0.5; // allow-number: khoảng cách vạch trục điểm trên biểu đồ
 
 /** Vạch trục đứng: bao trọn các điểm đang có, chừa một vạch phía dưới, tròn tới nửa điểm. Không giả định thang điểm. */

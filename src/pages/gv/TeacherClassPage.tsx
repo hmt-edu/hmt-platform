@@ -8,6 +8,7 @@ import { Button } from '../../ui/Button';
 import { Alert, Spinner } from '../../ui/Feedback';
 import { Tabs } from '../../ui/Overlays';
 import { ClassHeader, ClassInfo } from './ClassHeader';
+import { ClassGroupBars } from './ClassGroupBars';
 import { ClassHomeworkTab } from './ClassHomeworkTab';
 import { ClassRequestsTab } from './ClassRequestsTab';
 import { ClassReviewTab, ClassReviewTrend } from './ClassReviewTab';
@@ -88,6 +89,7 @@ export function TeacherClassPage() {
                 </div>
                 <div className="flex min-w-0 flex-col gap-5">
                   <ClassReviewTrend classId={classId} />
+                  <ClassGroupBars classId={classId} />
                   <ClassRequestsTab
                     classId={classId}
                     onShowAll={() => void navigate(`/gv/ho-tro?lop=${classId}`)}
