@@ -15,7 +15,7 @@ declare v_n integer;
 begin
   select count(*) into v_n from pg_policies
    where schemaname = 'app' and (qual ~ 'current_branch_id' or with_check ~ 'current_branch_id');
-  if v_n <> 40 then
+  if v_n <> 40 then -- allow-number: số chính sách đã đếm khi dò, để kiểm vá đủ (không phải số nghiệp vụ)
     raise exception 'HMT_VA_LECH_SO_LUONG: số chính sách còn so current_branch_id là %, cần 40', v_n;
   end if;
 end $$;
