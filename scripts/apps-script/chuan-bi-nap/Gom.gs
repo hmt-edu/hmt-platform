@@ -532,7 +532,11 @@ function gomHocPhi_(kq, cs, rows, ctx) {
 
 /** Năm từ tên tab: «Lead MKT T9-2026» → 2026, «… T9-12.26» → 2026. */
 function namTuTab_(ten) {
-  var m = /T\d{1,2}-(\d{4})/i.exec(ten) || /\.(\d{2})\s*$/.exec(ten);
+  var m =
+    /T\d{1,2}-(\d{4})/i.exec(ten) ||
+    /\.(\d{4})\s*$/.exec(ten) ||
+    /^\s*(\d{4})\b/.exec(ten) ||
+    /\.(\d{2})\s*$/.exec(ten);
   if (!m) return 0;
   return m[1].length === 2 ? 2000 + Number(m[1]) : Number(m[1]);
 }
@@ -636,7 +640,13 @@ function gomCoHoi_(kq, cs, rows, ctx) {
 /** Phiếu test: mã cũ = SĐT|ngày|tên con; ô ngày, giờ trống (nhiều em cùng ca) đã điền tiếp từ dòng trên. */
 function gomPhieuTest_(kq, cs, rows, ctx) {
   var T = '06_PHIEUTEST';
+  var p1 = cs.phase === 1;
+  var vet = function (s, khoa, ketQua, lyDo, dich) {
+    if (p1) kq.truyVet.push([cs.ma, 'HEN_TEST', s._tab, s._dong, khoa, ketQua, lyDo, dich]);
+  };
   rows.forEach(function (s) {
+    // Phase 1: dòng đã bị loại ở bước cơ hội (đã là học sinh, trước tu_ngay, SĐT/ngày hỏng) thì không xuất phiếu.
+    if (p1 && ctx.boQua['HEN_TEST|' + s._tab + '|' + s._dong]) return;
     var ten = chu_(s.ten_con);
     var sdts = nhieuSdt_(s.sdt)
       .filter(function (x) {
@@ -650,8 +660,12 @@ function gomPhieuTest_(kq, cs, rows, ctx) {
     var sdt = sdts[0] || '';
     if (!sdt) ghiXem_(kq, cs.ma, T, s, 'sdt_ph', s.sdt, 'Sửa', 'Không có SĐT hợp lệ');
     var ma = [sdt, ngay, khongDau_(ten)].join('|');
-    if (ctx.ptTheoMa[ma]) return; // cùng em cùng ngày: gộp
+    if (ctx.ptTheoMa[ma]) {
+      vet(s, sdt, 'GOP_VAO', 'cùng em cùng ngày', ma);
+      return; // cùng em cùng ngày: gộp
+    }
     ctx.ptTheoMa[ma] = true;
+    vet(s, sdt, 'XUAT_PHIEU_TEST', '', ma);
     var diem = sach_(kq, cs.ma, T, s, 'diem', diem_(s.diem));
     var tt = sach_(
       kq,
@@ -663,7 +677,7 @@ function gomPhieuTest_(kq, cs, rows, ctx) {
     ).split('|');
     var trangThai = tt[0] || '';
     if (khongDau_(trangThai).indexOf('hoan thanh') === 0 && diem === '') trangThai = 'Chờ GV chấm';
-    if (!ctx.chTheoSdt[sdt])
+    if (!ctx.chTheoSdt[sdt] && !p1)
       ghiXem_(
         kq,
         cs.ma,
@@ -678,7 +692,7 @@ function gomPhieuTest_(kq, cs, rows, ctx) {
     for (var k in ctx.hsTheoMa)
       if (ctx.hsTheoMa[k].sdt === sdt && khongDau_(ctx.hsTheoMa[k].ten) === khongDau_(ten))
         coHs = true;
-    if (!coHs)
+    if (!coHs && !p1)
       ghiXem_(
         kq,
         cs.ma,
@@ -712,11 +726,271 @@ function gomPhieuTest_(kq, cs, rows, ctx) {
 }
 
 /**
+ * Phase 1 (CS4): cơ hội gộp từ lead MKT (file MKT dùng chung) và file Hẹn test, chỉ tuyển sinh tới báo giá.
+ * Luật: một SĐT một cơ hội; tình trạng lấy từ dòng MỚI NHẤT có quy đổi; người phụ trách lấy từ dòng mới nhất có tên;
+ * SĐT đã là học sinh (tab «1. Thông tin HS», «3. Đang học») không xuất cơ hội; dòng trước tu_ngay bỏ; MKT có cột Cơ sở
+ * không khớp cơ sở nào (ONLINE, trống, lạ) không tự gán. «Chốt» mà không là học sinh → L8, nhóm con L8D, ngày chốt = ngày dòng.
+ * Mỗi dòng nguồn ghi một dòng vào kq.truyVet (XUAT_CO_HOI, GOP_VAO, XUAT_PHIEU_TEST, BO_QUA).
+ */
+function gomCoHoiPhase1_(kq, cs, mkt, hen, ctx) {
+  var T = '05_COHOI';
+  var ung = {};
+  var thuTu = [];
+  var vet = function (s, file, khoa, ketQua, lyDo, dich) {
+    if (ketQua === 'BO_QUA') ctx.boQua[file + '|' + s._tab + '|' + s._dong] = true;
+    kq.truyVet.push([cs.ma, file, s._tab, s._dong, khoa, ketQua, lyDo || '', dich || '']);
+  };
+  var xuLy = function (s, file, laTest) {
+    var sdts = nhieuSdt_(laTest ? s.sdt : s.sdt_ph)
+      .concat(laTest ? [] : nhieuSdt_(s.sdt_hs))
+      .filter(function (x) {
+        return !x.loi && x.v;
+      })
+      .map(function (x) {
+        return x.v;
+      });
+    if (!sdts.length) {
+      ghiXem_(kq, cs.ma, T, s, 'sdt_ph', laTest ? s.sdt : s.sdt_ph, 'Sửa', 'Không có SĐT hợp lệ');
+      vet(s, file, '', 'BO_QUA', 'không có SĐT hợp lệ');
+      return null;
+    }
+    var m = /T(\d{1,2})-(\d{4})/i.exec(s._tab);
+    var ngay;
+    if (!laTest && (typeof s.ngay === 'number' || /^\d{1,2}$/.test(chu_(s.ngay)))) {
+      ngay = m
+        ? ngay_(Number(s.ngay) + '/' + m[1] + '/' + m[2])
+        : hong_('', 'Ngày chỉ có số ngày mà tên tab không có tháng-năm');
+    } else ngay = ngay_(s.ngay, namTuTab_(s._tab));
+    if (ngay.loi || !ngay.v) {
+      ghiXem_(kq, cs.ma, T, s, 'ngay_tao', ngay.v, 'Sửa', ngay.loi || 'Thiếu ngày');
+      vet(s, file, sdts[0], 'BO_QUA', 'ngày không đọc được');
+      return null;
+    }
+    if (cs.tuNgay && ngay.v < cs.tuNgay) {
+      vet(s, file, sdts[0], 'BO_QUA', 'trước tu_ngay ' + cs.tuNgay);
+      return null;
+    }
+    var hs = sdts.filter(function (x) {
+      return ctx.sdtHocSinh[x];
+    })[0];
+    if (hs) {
+      vet(s, file, hs, 'BO_QUA', 'đã là học sinh');
+      return null;
+    }
+    return { s: s, file: file, sdts: sdts, sdt: sdts[0], ngay: ngay.v, stt: thuTu.length };
+  };
+  var nhan = function (u) {
+    thuTu.push(u);
+    var c = ung[u.sdt] || (ung[u.sdt] = []);
+    c.push(u);
+  };
+  // Lead MKT: chỉ dòng của cơ sở này; dòng không khớp cơ sở nào ghi một lần (cơ sở Phase 1 đầu tiên dùng cùng file).
+  mkt.forEach(function (s) {
+    var r = chu_(s.co_so) ? coSo_(s.co_so, ctx.coSo) : { loi: 'trống' };
+    var sdt0 = (nhieuSdt_(s.sdt_ph)[0] || {}).v || '';
+    if (r.loi) {
+      if (!ctx.mktDaGhi[cs.file.MKT + '|' + s._tab + '|' + s._dong]) {
+        ctx.mktDaGhi[cs.file.MKT + '|' + s._tab + '|' + s._dong] = true;
+        kq.truyVet.push([
+          '',
+          'MKT',
+          s._tab,
+          s._dong,
+          sdt0,
+          'BO_QUA',
+          chu_(s.co_so)
+            ? 'cơ sở «' + chu_(s.co_so) + '» không gán tự động (ONLINE/lạ)'
+            : 'không có cơ sở',
+          '',
+        ]);
+      }
+      return;
+    }
+    if (r.v !== cs.ma) return;
+    var u = xuLy(s, 'MKT', false);
+    if (u) nhan(u);
+  });
+  hen.forEach(function (s) {
+    var u = xuLy(s, 'HEN_TEST', true);
+    if (u) nhan(u);
+  });
+  // Mỗi SĐT một cơ hội.
+  Object.keys(ung).forEach(function (sdt) {
+    var ds = ung[sdt].slice().sort(function (a, b) {
+      return a.ngay < b.ngay ? -1 : a.ngay > b.ngay ? 1 : a.stt - b.stt;
+    });
+    var moi = ds[ds.length - 1];
+    // Tình trạng: dòng mới nhất mà tình trạng có quy đổi CO_HOI (dòng Hẹn test chỉ có tình trạng test thì không tính).
+    var gdDong = null;
+    for (var i = ds.length - 1; i >= 0 && !gdDong; i--) {
+      var k = khongDau_(chu_(ds[i].s.tinh_trang));
+      if (k && ctx.quyDoi.CO_HOI && ctx.quyDoi.CO_HOI[k]) gdDong = ds[i];
+    }
+    var dGd = gdDong || moi;
+    var gd = sach_(
+      kq,
+      cs.ma,
+      T,
+      dGd.s,
+      'giai_doan',
+      quyDoi_(ctx.quyDoi, 'CO_HOI', dGd.s.tinh_trang, true),
+    ).split('|');
+    var giaiDoan = gd[0] || '';
+    var nhomCon = gd[1] || '';
+    var ngayChot = '';
+    if (giaiDoan === 'L8' && !nhomCon) {
+      nhomCon = 'L8D';
+      ngayChot = dGd.ngay;
+    }
+    // Người phụ trách: dòng mới nhất có tên; «*» trong QUY_DOI = quản lý cơ sở.
+    var ten = '';
+    var tenGoc = '';
+    for (var j = ds.length - 1; j >= 0 && !ten; j--) {
+      var nm = chu_(ds[j].s.nguoi_phu_trach) || chu_(ds[j].s.nguoi_tu_van);
+      if (!nm) continue;
+      var rq = quyDoi_(ctx.quyDoi, 'NHAN_VIEN', nm, false);
+      var bang = ctx.quyDoi.NHAN_VIEN || {};
+      var kn = khongDau_(nm);
+      var gt = Object.prototype.hasOwnProperty.call(bang, kn)
+        ? bang[kn].moi
+        : bang['*']
+          ? bang['*'].moi
+          : '';
+      if (gt === '*') {
+        if (!cs.quanLy) {
+          ghiXem_(
+            kq,
+            cs.ma,
+            T,
+            ds[j].s,
+            'nguoi_phu_trach',
+            nm,
+            'Sửa',
+            'Nhân viên đã nghỉ (*): thiếu quan_ly ở CAU_HINH_CO_SO',
+          );
+          continue;
+        }
+        ten = cs.quanLy;
+      } else if (gt) ten = gt;
+      else {
+        ghiXem_(
+          kq,
+          cs.ma,
+          T,
+          ds[j].s,
+          'nguoi_phu_trach',
+          nm,
+          'Sửa',
+          rq.loi || 'Chưa có quy đổi NHAN_VIEN',
+        );
+        continue;
+      }
+      tenGoc = nm;
+    }
+    if (!ten) {
+      ten = cs.quanLy;
+      if (!ten)
+        ghiXem_(
+          kq,
+          cs.ma,
+          T,
+          moi.s,
+          'nguoi_phu_trach',
+          '',
+          'Sửa',
+          'Không có người phụ trách và thiếu quan_ly',
+        );
+    }
+    var nguonRow = null;
+    for (var q = ds.length - 1; q >= 0 && !nguonRow; q--) if (chu_(ds[q].s.nguon)) nguonRow = ds[q];
+    var ng = nguonRow
+      ? sach_(
+          kq,
+          cs.ma,
+          T,
+          nguonRow.s,
+          'nguon',
+          quyDoi_(ctx.quyDoi, 'NGUON', nguonRow.s.nguon, true),
+        ).split('|')
+      : [];
+    var ems = [];
+    ds.forEach(function (d) {
+      var e = chu_(d.s.ten_hs || d.s.ten_con);
+      if (e && ems.indexOf(e) < 0) ems.push(e);
+    });
+    if (ems.length > 5)
+      ghiXem_(
+        kq,
+        cs.ma,
+        T,
+        moi.s,
+        'danh_sach_em',
+        ems.length,
+        'Lưu ý',
+        'Quá 5 em: chỉ lấy 5 em đầu',
+      );
+    var dau = ds[0];
+    var tuMkt = ds.filter(function (d) {
+      return d.file === 'MKT';
+    });
+    var goc = tuMkt.length ? tuMkt[tuMkt.length - 1] : moi;
+    var sdt2 = '';
+    ds.forEach(function (d) {
+      d.sdts.forEach(function (x) {
+        if (x !== sdt && !sdt2) sdt2 = x;
+      });
+    });
+    var row = {
+      ma_cu: sdt,
+      ngay_tao: dau.ngay,
+      ho_ten_ph: chu_(goc.s.ho_ten_ph || goc.s.phu_huynh) || 'PH của ' + (ems[0] || sdt),
+      sdt_ph: sdt,
+      sdt_2: sdt2,
+      danh_sach_em: ems.slice(0, 5).join('; '),
+      nam_sinh: '',
+      khoi: (/^(\d{1,2})/.exec(chu_(moi.s.lop)) || [])[1] || '',
+      truong: chu_(goc.s.truong),
+      dia_chi: '',
+      nhu_cau: chu_(goc.s.nhu_cau),
+      nguon_goc: ng[0] || '',
+      nguon: ng[1] || '',
+      medium: ng[2] || '',
+      co_so: cs.ma,
+      nguoi_phu_trach: ten,
+      nguoi_phu_trach_goc: tenGoc,
+      tinh_trang_cu: chu_(dGd.s.tinh_trang),
+      giai_doan: giaiDoan,
+      nhom_con: nhomCon,
+      ngay_chot_don_sheet: ngayChot,
+      hinh_thuc: '',
+      ghi_chu: chu_(moi.s.ghi_chu),
+      nguon_tab: moi.s._tab,
+      nguon_dong: moi.s._dong,
+    };
+    kq.tab[T].push(row);
+    ctx.chTheoSdt[sdt] = { row: row, em: ems };
+    ds.forEach(function (d) {
+      var laMoi = d === moi;
+      if (d.file === 'HEN_TEST') return; // dòng Hẹn test ghi ở bước phiếu test (XUAT_PHIEU_TEST)
+      vet(
+        d.s,
+        d.file,
+        sdt,
+        laMoi || ds.length === 1 ? 'XUAT_CO_HOI' : 'GOP_VAO',
+        ds.length > 1 ? 'gộp ' + ds.length + ' dòng cùng SĐT' : '',
+        sdt,
+      );
+    });
+    // Dòng Hẹn test: ghi vết ở gomPhieuTest_; nếu cơ hội chỉ có dòng Hẹn test thì dòng mới nhất đại diện cơ hội.
+  });
+}
+
+/**
  * Gom mọi cơ sở. nguon[maCoSo][nhom] = dòng nguồn đã đọc. Trả { tab: {tên tab: [dòng]}, xem: [...] }.
  * Thứ tự gom: người dùng, lớp, học sinh (kèm phụ huynh, ghi danh), học phí, cơ hội, phiếu test.
  */
 function gomTatCa_(coSoList, nguon, quyDoi) {
-  var kq = { tab: {}, xem: [] };
+  var kq = { tab: {}, xem: [], truyVet: [] };
   KHUON_NAP.forEach(function (k) {
     kq.tab[k.tab] = [];
   });
@@ -731,10 +1005,26 @@ function gomTatCa_(coSoList, nguon, quyDoi) {
     gdTheoKhoa: {},
     chTheoSdt: {},
     ptTheoMa: {},
+    sdtHocSinh: {},
+    boQua: {},
+    mktDaGhi: {},
   };
   coSoList.forEach(function (cs) {
     var n = nguon[cs.ma] || {};
     gomNguoiDung_(kq, cs, n.NGUOI_DUNG || [], ctx);
+    if (cs.phase === 1) {
+      // Phase 1: không lớp, học sinh, ghi danh, số dư; SĐT học sinh chỉ để loại khỏi cơ hội.
+      (n.SDT_HOC_SINH || []).forEach(function (r) {
+        nhieuSdt_(r.sdt1)
+          .concat(nhieuSdt_(r.sdt2))
+          .forEach(function (x) {
+            if (!x.loi && x.v) ctx.sdtHocSinh[x.v] = true;
+          });
+      });
+      gomCoHoiPhase1_(kq, cs, n.CO_HOI_MKT || [], n.PHIEU_TEST || [], ctx);
+      gomPhieuTest_(kq, cs, n.PHIEU_TEST || [], ctx);
+      return;
+    }
     gomLop_(kq, cs, n.LOP || [], ctx);
     gomHocSinh_(kq, cs, n.HOC_SINH || [], ctx);
     gomHocPhi_(kq, cs, n.HOC_PHI || [], ctx);
@@ -827,6 +1117,41 @@ function doiSoat_(kq) {
         }).length,
         'ban_ghi',
       ]);
+    });
+  return out;
+}
+
+/**
+ * Số liệu phụ của Phase 1 (tab DOI_SOAT_PHASE1, KHÔNG nạp: mig 816 chưa có các chỉ số này): cơ hội nhóm con L8D,
+ * phiếu test theo trạng thái, cơ hội theo người phụ trách, số SĐT khác nhau, và tổng dòng nguồn theo kết quả TRUY_VET.
+ */
+function doiSoatPhase1_(kq) {
+  var out = [];
+  var dem = {};
+  var them = function (cs, chiSo, k) {
+    var key = cs + '|' + chiSo + (k === undefined ? '' : '|' + k);
+    dem[key] = (dem[key] || 0) + 1;
+  };
+  kq.tab['05_COHOI'].forEach(function (c) {
+    them(c.co_so, 'so_sdt_khac_nhau');
+    if (c.nhom_con === 'L8D') them(c.co_so, 'so_co_hoi_L8D');
+    them(c.co_so, 'so_co_hoi_nguoi', c.nguoi_phu_trach);
+  });
+  var cs = {};
+  kq.tab['05_COHOI'].forEach(function (c) {
+    cs[c.sdt_ph] = c.co_so;
+  });
+  kq.tab['06_PHIEUTEST'].forEach(function (p) {
+    them(cs[p.sdt_ph] || '', 'so_phieu_test_trang_thai', p.trang_thai_phieu);
+  });
+  kq.truyVet.forEach(function (t) {
+    them(t[0], 'so_dong_nguon_' + t[5]);
+  });
+  Object.keys(dem)
+    .sort()
+    .forEach(function (k) {
+      var p = k.split('|');
+      out.push([p[0], p[1] + (p[2] ? ':' + p[2] : ''), dem[k]]);
     });
   return out;
 }

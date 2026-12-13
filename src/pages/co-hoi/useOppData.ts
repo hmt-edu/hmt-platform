@@ -91,6 +91,33 @@ export async function changeOpportunityStage(
   });
 }
 
+/** Chọn L8D «Đã chốt – đơn trên Sheet» (mig 850): chỉ ở L8, chưa có đơn, cơ sở bật tham số. Hàm trong cơ sở dữ liệu kiểm lại mọi luật. */
+export async function setOpportunityL8d(
+  supabase: SupabaseClient,
+  args: { id: string; closedOn: string; note: string | null },
+): Promise<void> {
+  await rpc<null>(supabase, 'set_opportunity_l8d', {
+    p_id: args.id,
+    p_closed_on: args.closedOn,
+    p_note: args.note,
+  });
+}
+
+/** Cơ sở của cơ hội có bật «Đã chốt – đơn trên Sheet» không (tham số theo cơ sở, mặc định tắt). Chỉ hỏi khi `enabled`. */
+export function useL8dEnabled(branchId: string, enabled: boolean) {
+  const supabase = useDb();
+  return useQuery({
+    queryKey: ['opp-l8d-enabled', branchId],
+    enabled,
+    staleTime: 60_000, // allow-number: thời gian giữ bộ nhớ đệm giao diện, không phải số nghiệp vụ
+    queryFn: () =>
+      rpc<boolean>(supabase, 'get_setting_bool', {
+        p_key: 'opp_l8_external_order_enabled',
+        p_branch_id: branchId,
+      }),
+  });
+}
+
 export async function exportOpportunities(
   supabase: SupabaseClient,
   filters: LeadFilters,

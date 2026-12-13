@@ -33,6 +33,8 @@ export type LeadRecord = {
   source_type_code: string;
   source_code: string;
   channel_code: string | null;
+  /** Hình thức học (mig 851): OFF, ONL hoặc trống. */
+  study_mode_code: string | null;
   campaign_id: string | null;
   campaign_name: string | null;
   stage_code: string;
@@ -72,6 +74,7 @@ export type LeadDraft = {
   source_type_code: string;
   source_code: string;
   channel_code: string;
+  study_mode_code: string;
   campaign_id: string;
 };
 
@@ -96,6 +99,7 @@ export const BLANK_DRAFT: LeadDraft = {
   source_type_code: '',
   source_code: '',
   channel_code: '',
+  study_mode_code: '',
   campaign_id: '',
 };
 
@@ -119,6 +123,7 @@ export function toDraft(record: LeadRecord): LeadDraft {
     source_type_code: record.source_type_code,
     source_code: record.source_code,
     channel_code: record.channel_code ?? '',
+    study_mode_code: record.study_mode_code ?? '',
     campaign_id: record.campaign_id ?? '',
   };
 }
@@ -177,6 +182,7 @@ export function draftPayload(
     source_type_code: catalogs.parentCode('SOURCE', draft.source_code, 'SOURCE_TYPE') ?? null,
     source_code: draft.source_code,
     channel_code: blank(draft.channel_code),
+    study_mode_code: blank(draft.study_mode_code),
     campaign_id: blank(draft.campaign_id),
   };
   if (options.creating) {
@@ -212,6 +218,7 @@ export const LEAD_FIELD_LABELS: Record<string, string> = {
   source_type_code: 'Source',
   source_code: 'Channel',
   channel_code: 'Medium',
+  study_mode_code: 'Hình thức học',
   campaign_id: 'Chiến dịch',
   stage_code: 'Giai đoạn',
   substage_code: 'Sub-stage',
@@ -224,6 +231,7 @@ const CATALOG_OF_FIELD: Record<string, string> = {
   source_type_code: 'SOURCE_TYPE',
   source_code: 'SOURCE',
   channel_code: 'SOURCE_CHANNEL',
+  study_mode_code: 'STUDY_MODE',
   ward_code: 'WARD',
   province_code: 'PROVINCE',
 };

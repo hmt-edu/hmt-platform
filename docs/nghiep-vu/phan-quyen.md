@@ -190,6 +190,23 @@ kiểm quyền `app.assert_account_admin()`:
 
 Admin đầu tiên của bản chạy thật: anh Trường tạo bằng workflow `bootstrap-admin` ở `hmt-deploy` (xem `deploy/README.md`).
 
+## Thành viên cơ sở (Code C, 13/12/2026, migration 861; PR 1 trong 5, 861–865)
+Anh duyệt 13/12 22:53. Nhân sự thiếu nên một người thao tác dữ liệu của nhiều cơ sở (ví dụ sale CS4 gọi số CS2). Mỗi cơ sở là một «kênh»; Admin thêm nhân sự vào kênh, không thời hạn; **vai trò không khác theo cơ sở**. Kiểm thử: `861_thanh_vien_co_so.test.sql`.
+- **Bảng** `app.branch_member` (người, cơ sở, Bật/Tắt). Cơ sở chính (`user_account.branch_id`) luôn là thành viên và **không lưu dòng**. Gỡ thành viên là Tắt, không xoá.
+- **`app.my_branch_ids()`**: cơ sở chính (theo token) + thành viên Bật còn hoạt động. Tra bảng trực tiếp, **không đưa vào token**: thêm, gỡ có hiệu lực ngay, không phải đăng nhập lại. Gọi dạng `(select app.my_branch_ids())`. `app.current_branch_id()` vẫn là «cơ sở chính» (mặc định khi tạo mới, công tắc tính năng).
+- **`app.user_in_branch(người, cơ sở)`**: người thuộc cơ sở (chính hoặc thành viên Bật). Chỉ hàm nghiệp vụ gọi (mig 863 trở đi, danh sách người phụ trách, người duyệt); người đăng nhập không gọi thẳng được.
+- **`app.admin_set_branch_members(người, {mã cơ sở})`**: Admin (đã xác thực hai bước) lưu cả danh sách một giao dịch; cơ sở chính trong danh sách bị bỏ qua; chỉ ghi dòng đổi. Lỗi: `HMT_KHONG_TIM_THAY`, `HMT_THANH_VIEN_CHI_NHAN_SU` (tài khoản học sinh, phụ huynh), `HMT_DANH_MUC_KHONG_CO`.
+- **`app.get_user_branch_members(người)`**: danh sách thành viên cho hồ sơ QT-02 (Admin xem hoặc chính người đó).
+- **Giao diện** QT-02 (hồ sơ người dùng): mục «Thành viên cơ sở» trong Hành động (hộp thoại cạnh «Đổi cơ sở», chọn nhiều bằng ô chọn nhiều có sẵn) và dòng «Thành viên cơ sở» ở phần Phân quyền. Ẩn với tài khoản học sinh, phụ huynh.
+- **Mig 862 (PR 2/5): hàm quyền dùng chung và chính sách RLS.**
+  - `app.in_my_branches(cơ sở)` thay cho «cơ sở is not distinct from current_branch_id()» (giữ nghĩa null).
+  - Viết lại 5 hàm: `can_see_branch`, `can_see_branch_wide`, `test_scope_ok`, `assert_session_access`, `can_submit_receipt`.
+  - Đổi **40 chính sách RLS** bằng `alter policy`: «branch_id = (select current_branch_id())» thành «branch_id = any ((select my_branch_ids())::uuid[])». Bản đang chạy lấy từ `pg_policies` (nhiều chính sách đã đổi bằng `alter policy` ở migration sau, không lấy được từ file cũ). Migration tự kiểm: sau khi vá không còn chính sách nào so `current_branch_id` (lệch thì dừng).
+  - `in_my_branches` luôn trả đúng/sai chắc chắn (không null) như phép «is not distinct from» cũ.
+  - Lưu ý hiệu năng: `= any(mảng)` không dùng được quét chỉ mục có thứ tự như phép so bằng, nên truy vấn thẳng bảng (không qua hàm) của người MỘT cơ sở chậm hơn trên bảng lớn. Màn dùng hàm `rpc` nên chỉ chính sách bị ảnh hưởng; ở mig 863–865 hàm danh sách giữ phép so bằng cho người một cơ sở.
+- **Chưa đổi** (mig 863–865): các hàm danh sách, xuất, chi tiết còn so `current_branch_id()` (khoảng 115 hàm).
+- Chốt anh 13/12: danh sách mặc định «Tất cả cơ sở của tôi»; Trưởng cơ sở là thành viên cơ sở khác đủ quyền duyệt ở cơ sở đó (luật tách người tạo, người duyệt vẫn giữ); báo cáo, xuất file gồm mọi cơ sở là thành viên.
+
 ## Tài khoản giả (thử nghiệm, local, CI)
 `npm run db:seed-users` (`scripts/seed-users.ts`): 14 tài khoản `@thu.hoamatoan.invalid` ở CS1 và CS5, mỗi vai trò ít nhất
 một (hai Admin: `admin.cs1`, `quantri.cs5`), thêm `kiem.cs5` (BM + SALES), `khoa.cs5` (bị khoá), học sinh `HS900001` (phải đổi mật khẩu). Mật khẩu chung lấy từ

@@ -78,6 +78,17 @@ export function buildLeadConfig(
           ),
       },
       {
+        key: 'study_mode',
+        defaultVisible: false,
+        label: 'Hình thức học',
+        render: (r) =>
+          r.study_mode_code ? (
+            (catalogs.name('STUDY_MODE', r.study_mode_code) ?? r.study_mode_code)
+          ) : (
+            <span className="text-fg-muted">—</span>
+          ),
+      },
+      {
         key: 'stage',
         label: 'Stage',
         render: (r) =>
@@ -197,6 +208,12 @@ export function buildLeadConfig(
           ),
       },
       {
+        key: 'study_mode',
+        label: 'Hình thức học',
+        type: 'multi',
+        options: catalogs.options('STUDY_MODE'),
+      },
+      {
         key: 'campaign',
         label: 'Chiến dịch',
         type: 'select',
@@ -234,6 +251,7 @@ export function buildLeadConfig(
     groupFields: [
       { key: 'stage', label: 'Stage', value: (r) => r.stage_code },
       { key: 'source', label: 'Channel', value: (r) => r.source_code },
+      { key: 'study_mode', label: 'Hình thức học', value: (r) => r.study_mode_code ?? '' },
       { key: 'owner', label: 'Sale phụ trách', value: (r) => r.owner_id },
     ],
     dateFields: [{ key: 'created', label: 'Ngày tạo' }],

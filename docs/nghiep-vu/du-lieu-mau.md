@@ -84,3 +84,22 @@ Như mục trên: không phải migration, chỉ `deploy-staging.yml` chạy (b�
 - 7 ticket giáo viên (lớp A) đủ 7 trạng thái; ticket «An toàn, sức khoẻ» mức Khẩn ở Đang xử lý.
 - Ngoại lệ không đi bằng hàm (chú thích trong file): đặt buổi thứ 10 là Kiểm tra (buổi quá khứ không có hàm), và dời các mốc giờ (lúc chốt, dấu Đúng/Trễ hạn, giờ xong từng việc, lúc xuất báo cáo lớp) về quanh buổi vì hàm thật ghi giờ lúc nạp.
 - MỘT bộ mỗi cơ sở (`legacy_ref` `SEED-DEMO-yyMMdd-CS4-A/B`, yyMMdd = ngày tạo bộ): cơ sở đã có bộ (bất kỳ ngày nào) hoặc thiếu tài khoản thì bỏ qua cơ sở đó, nên deploy lặp không chồng thêm lớp trùng giờ giáo viên (RS-30-40); bộ không đổi ngày theo lượt deploy, làm mới bộ cần việc riêng; một cơ sở lỗi không kéo cơ sở khác (có lỗi thì bước deploy cảnh báo). Bộ cũ giữ nguyên (không xoá cứng).
+
+## Dữ liệu mẫu cho cổng Giáo viên (migration 834, 13/12/2026)
+
+`app.demo_make_teacher_portal(bộ, cơ sở)` (nội bộ, gọi từ `app.create_demo_data_set`, lỗi ở mảnh này chỉ ghi vào `notice` của bộ) dùng lại ba buổi chưa dạy của lớp mẫu (đã có cờ mẫu và `demo_data_item`, nên «Xoá bộ» gỡ được, xem mig 833) và thêm thông báo cho người tạo bộ:
+
+- Chỉ chạy khi người tạo bộ là Giáo viên hoặc Trợ giảng (bộ của vai khác giữ nguyên như mig 660, 668).
+- (a) **Đang trong giờ điểm danh** (S03 «Đến giờ»): buổi hôm nay, bắt đầu trước lúc tạo bộ nửa mốc `teacher_attendance_remind_minutes`, Đã chốt, chưa điểm danh em nào.
+- (b) **Gần hạn hoàn tất** (S03a «Sắp quá hạn»): đã kết thúc từ nửa `teacher_session_complete_hours` (tối thiểu 1 giờ), Đã chốt, đã điểm danh, chưa nội dung, nhận xét, BTVN.
+- (c) **Buổi kiểm tra chờ chấm** (S08): hai ngày trước, loại Kiểm tra, Đã chốt, 3 em mẫu có mặt, có cấu hình kiểm tra (điểm tối đa theo `exam_default_max_score`), chưa chấm.
+- (d) **Thông báo** [MẪU] cho người tạo bộ (GV19): 4 thông báo (2 Nhắc hoàn tất buổi, 2 Được nhắc tên), một cái đã đọc. Thông báo không có cờ mẫu nên «Xoá bộ» không gỡ chúng (chỉ tiêu đề [MẪU]).
+
+Không viết cứng phút, giờ: mọi mốc đọc từ tham số cài đặt theo cơ sở. Số buổi được đánh lại theo thứ tự ngày giờ. Bản chạy thật không có dòng STAGING nên mọi hàm bị chặn (`HMT_DEMO_TAT`). Kiểm thử: `supabase/tests/database/834_du_lieu_mau_cong_giao_vien.test.sql`.
+
+## Dữ liệu mẫu cho giáo viên khi đã có buổi trùng giờ (migration 835, 14/12/2026)
+- Lỗi Ra soát 00:49: mig 668 gán người dạy cho mọi buổi Nháp từ hôm nay; từ mig 808 giáo viên đã có buổi cùng giờ thì cả câu trượt, mảnh bị nuốt lỗi, buổi mẫu không có giáo viên (lỗi phụ thuộc ngày tạo).
+- `app.demo_place_slot` đặt ngày, giờ và người dạy (giáo viên hoặc trợ giảng theo vai người tạo) cùng một câu lệnh, sau khi kiểm `app.person_session_clash`. Trùng giờ thì thử dời lùi hoặc tiến một độ dài buổi trong cùng ngày; không dời được thì bỏ buổi đó.
+- `app.demo_make_teaching_today` (668) chỉ gán giáo viên cho buổi không trùng giờ.
+- Thông báo [MẪU] chỉ tạo cho buổi đã đặt xong; nhắc tên ở lớp, học sinh chỉ khi người nhận đang dạy ít nhất một buổi của lớp.
+- Ghi chú của bộ (`notice`) ghi mã lỗi: `HMT_TRUNG_GIO_NGUOI_DAY` khi bỏ buổi vì trùng giờ; mã của lỗi bị nuốt ở mảnh buổi dạy hôm nay và mảnh cổng Giáo viên.

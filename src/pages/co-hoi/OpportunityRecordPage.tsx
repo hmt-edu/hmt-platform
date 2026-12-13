@@ -17,6 +17,7 @@ import { emSaveFailedText, unsavedEmText } from '../../features/prospect/prospec
 import { saveEm, useEmEditing } from '../../features/prospect/useEmEditing';
 import { useCrumbTail } from '../../layout/CrumbTail';
 import { HmtError, errorOf, rpc, useDb } from '../../lib/db';
+import { toIsoDate } from '../../lib/dateText';
 import { formatDate, formatDateTime } from '../../lib/format';
 import { useAccess } from '../../nav/AccessContext';
 import { DetailField, DetailSection, RecordDetail, type DetailMode } from '../../record/Detail';
@@ -52,10 +53,14 @@ import {
   substageRule,
 } from './oppStage';
 import type { OppRecord, OppTest } from './oppTypes';
+import { L8D_CODE, l8dReason } from './oppL8d';
+import { L8dDialog } from './L8dDialog';
 import { StageDialog, type StageSubmit } from './StageDialog';
 import {
   assignOpportunities,
   changeOpportunityStage,
+  setOpportunityL8d,
+  useL8dEnabled,
   useOpportunity,
   useRefreshOppRecord,
 } from './useOppData';
@@ -128,6 +133,9 @@ function OpportunityView({ record }: { record: OppRecord }) {
           : { ok: true };
   const canEdit = access.can('OPPORTUNITY', 'SUA') && !merged;
   const canAssign = access.can('OPPORTUNITY', 'GIAO_VIEC') && !merged;
+  // L8D «Đã chốt – đơn trên Sheet» (mig 850): hỏi tham số của cơ sở chỉ khi cơ hội ở L8 và người xem được sửa; máy chủ kiểm lại khi Lưu.
+  const l8dEnabled = useL8dEnabled(record.branch_id, record.stage_code === 'L8' && canEdit);
+  const l8d = l8dReason(record, l8dEnabled.data ?? null, canEdit);
   // Gộp trùng dùng quyền Duyệt trên phân hệ Cơ hội (R-CRM-22); bản đã gộp chỉ đọc.
   const canMerge = access.can('OPPORTUNITY', 'DUYET') && !merged;
   const canAppt = access.can('APPOINTMENT', 'TAO') && !merged;
@@ -142,6 +150,7 @@ function OpportunityView({ record }: { record: OppRecord }) {
   const [assignOpen, setAssignOpen] = useState(false);
   const [mergeOpen, setMergeOpen] = useState(false);
   const [moveTo, setMoveTo] = useState<string | null>(null);
+  const [l8dOpen, setL8dOpen] = useState(false);
   const [testOpen, setTestOpen] = useState(false);
 
   const editing = mode !== 'view';
@@ -419,6 +428,17 @@ function OpportunityView({ record }: { record: OppRecord }) {
             >
               Tạo đơn hàng
             </Button>
+            {/* L8D (mig 850): chỉ hiện ở cơ sở bật tham số, cơ hội ở L8. */}
+            {record.stage_code === 'L8' && l8dEnabled.data === true && (
+              <Button
+                variant="secondary"
+                disabled={!l8d.ok}
+                title={l8d.ok ? undefined : l8d.reason}
+                onClick={() => setL8dOpen(true)}
+              >
+                {record.substage_code === L8D_CODE ? 'Sửa ngày chốt L8D' : 'Chọn L8D'}
+              </Button>
+            )}
           </>
         }
         subStage={
@@ -455,6 +475,11 @@ function OpportunityView({ record }: { record: OppRecord }) {
                   placeholder="Chưa có"
                   disabled={!canEdit}
                 />
+              )}
+              {record.substage_code === L8D_CODE && record.external_order_closed_on && (
+                <span className="text-caption text-fg-muted">
+                  Ngày chốt {formatDate(`${record.external_order_closed_on}T00:00:00+07:00`)}
+                </span>
               )}
             </>
           ) : undefined
@@ -579,6 +604,20 @@ function OpportunityView({ record }: { record: OppRecord }) {
               value={catalogs.name('WARD', record.parent_ward_code) ?? ''}
             />
             <DetailField label="Địa chỉ" mode="view" value={record.parent_address ?? ''} />
+            <DetailField
+              label="Hình thức học"
+              mode={mode}
+              value={catalogs.name('STUDY_MODE', view.study_mode_code) ?? ''}
+              editor={
+                <OptionalSelect
+                  label="Hình thức học"
+                  value={draft.study_mode_code}
+                  onChange={(v) => set('study_mode_code', v)}
+                  options={catalogs.options('STUDY_MODE')}
+                  placeholder="Chọn hình thức học"
+                />
+              }
+            />
             <DetailField
               label="Nhu cầu"
               mode={mode}
@@ -818,6 +857,18 @@ function OpportunityView({ record }: { record: OppRecord }) {
           await refreshRecord();
           toast({ title: `Đã tạo phiếu ${created.code}.` });
           openFrom(`/crm/phieu-kiem-tra/${created.id}`);
+        }}
+      />
+      <L8dDialog
+        open={l8dOpen}
+        onOpenChange={setL8dOpen}
+        subtitle={`Cơ hội ${record.code} · ${oppTitle(record)}`}
+        today={toIsoDate(new Date())}
+        initialClosedOn={record.external_order_closed_on}
+        onSubmit={async (data) => {
+          await setOpportunityL8d(supabase, { id: record.id, ...data });
+          await refreshRecord();
+          toast({ title: 'Đã chọn L8D «Đã chốt – đơn trên Sheet».' });
         }}
       />
       {moveTo && plan && (

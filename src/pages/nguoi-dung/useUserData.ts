@@ -51,6 +51,29 @@ export function useRefreshUsers() {
   }, [client]);
 }
 
+/** Thành viên cơ sở (mig 861): cơ sở ngoài cơ sở chính mà người này được thao tác dữ liệu. Khoá bắt đầu bằng user-record nên làm mới bản ghi cũng làm mới mục này. */
+export type BranchMember = { code: string; name: string };
+
+export function useUserBranchMembers(userId: string) {
+  const supabase = useDb();
+  return useQuery({
+    queryKey: ['user-record', 'branch-members', userId],
+    queryFn: () => rpc<BranchMember[]>(supabase, 'get_user_branch_members', { p_user_id: userId }),
+  });
+}
+
+/** Lưu cả danh sách thành viên cơ sở trong một giao dịch (không cần đăng xuất: hiệu lực ngay). */
+export async function setUserBranchMembers(
+  supabase: SupabaseClient,
+  userId: string,
+  branchCodes: string[],
+): Promise<void> {
+  await rpc<string[]>(supabase, 'admin_set_branch_members', {
+    p_user_id: userId,
+    p_branch_codes: branchCodes,
+  });
+}
+
 export function exportUsers(supabase: SupabaseClient, filters: UserFilters): Promise<UserExport> {
   return rpc<UserExport>(supabase, 'export_users', { p_filters: filters });
 }

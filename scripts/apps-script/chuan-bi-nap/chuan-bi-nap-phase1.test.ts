@@ -1,0 +1,441 @@
+// Kiểm Phase 1 CS4 của Apps Script chuẩn bị nạp (A-1313): gộp MKT + Hẹn test theo SĐT, loại học sinh, TRUY_VET. Dữ liệu giả: tên «Mẫu», SĐT 0900xxxxxx.
+import { readdirSync, readFileSync } from 'node:fs';
+import { join } from 'node:path';
+import { runInNewContext } from 'node:vm';
+import { beforeAll, describe, expect, it } from 'vitest';
+
+type Grid = unknown[][];
+type FakeSheet = {
+  name: string;
+  data: Grid;
+  getName: () => string;
+  setName: (n: string) => FakeSheet;
+  getDataRange: () => { getValues: () => Grid };
+  getRange: (
+    r: number,
+    c: number,
+    nr?: number,
+    nc?: number,
+  ) => {
+    setNumberFormat: () => void;
+    setValues: (v: Grid) => void;
+    getValues: () => Grid;
+  };
+  clearContents: () => void;
+  getLastColumn: () => number;
+};
+
+function sheet(name: string, data: Grid = []): FakeSheet {
+  const s: FakeSheet = {
+    name,
+    data,
+    getName: () => s.name,
+    setName: (n) => ((s.name = n), s),
+    getDataRange: () => ({ getValues: () => s.data.map((r) => [...r]) }),
+    getRange: (r, c, nr = 1, nc = 1) => ({
+      setNumberFormat: () => undefined,
+      setValues: (v) => {
+        v.forEach((row, i) => {
+          const target = (s.data[r - 1 + i] ??= []);
+          row.forEach((cell, j) => (target[c - 1 + j] = cell));
+        });
+      },
+      getValues: () =>
+        Array.from({ length: nr }, (_x, i) =>
+          Array.from({ length: nc }, (_y, j) => s.data[r - 1 + i]?.[c - 1 + j] ?? ''),
+        ),
+    }),
+    clearContents: () => (s.data = []),
+    getLastColumn: () => Math.max(0, ...s.data.map((r) => r.length)),
+  };
+  return s;
+}
+
+function book(id: string, sheets: FakeSheet[]) {
+  return {
+    getId: () => id,
+    getSheets: () => sheets,
+    getSheetByName: (n: string) => sheets.find((s) => s.name === n) ?? null,
+    insertSheet: (n: string) => {
+      const s = sheet(n);
+      sheets.push(s);
+      return s;
+    },
+    toast: () => undefined,
+  };
+}
+
+const DIR = 'scripts/apps-script/chuan-bi-nap';
+const SRC = readdirSync(DIR)
+  .filter((f) => f.endsWith('.gs'))
+  .sort()
+  .map((f) => readFileSync(join(DIR, f), 'utf8'))
+  .join('\n');
+
+function load(files: Record<string, ReturnType<typeof book>>, active: ReturnType<typeof book>) {
+  const ctx: Record<string, unknown> = {
+    SpreadsheetApp: {
+      openById: (id: string) => {
+        const f = files[id];
+        if (!f) throw new Error('không mở được');
+        return f;
+      },
+      getActiveSpreadsheet: () => active,
+      getActive: () => active,
+    },
+  };
+  runInNewContext(SRC, ctx);
+  return ctx as Record<string, (...a: unknown[]) => unknown>;
+}
+
+describe('Phase 1 CS4 (cơ hội từ MKT + Hẹn test, không lớp/học sinh)', () => {
+  const mktHead = [
+    'Ngày',
+    'Họ và tên HS',
+    'Lớp',
+    'Trường',
+    'SĐT HS',
+    'Họ và tên PH',
+    'SĐT PH',
+    'Nhu cầu KH',
+    'Nguồn',
+    'Cơ sở',
+    'Người phụ trách',
+    'Tình trạng',
+    'Note Marketing',
+  ];
+  // Cột A của file MKT là tên người (bỏ qua), tiêu đề ở hàng 3.
+  const mktTab = (ten: string, rows: unknown[][]) =>
+    sheet(ten, [['LƯU Ý'], [''], ['', ...mktHead], ...rows.map((r) => ['x', ...r])]);
+  const mkt = book('MK', [
+    mktTab('Lead MKT T1-2026', [
+      [
+        5,
+        'Học sinh Mẫu 11',
+        '6',
+        '',
+        '',
+        'PH Mẫu 11',
+        '900000011',
+        '',
+        'Page T9',
+        'HMT4',
+        'Tư vấn Mẫu',
+        'Tiềm năng LV1',
+        '',
+      ],
+      [
+        7,
+        'Học sinh Mẫu 12',
+        '6',
+        '',
+        '',
+        'PH Mẫu 12',
+        '0900000012',
+        '',
+        'Page T9',
+        'ONLINE',
+        'Tư vấn Mẫu',
+        'Tiềm năng LV1',
+        '',
+      ],
+      [
+        9,
+        'Học sinh Mẫu 13',
+        '7',
+        '',
+        '',
+        'PH Mẫu 13',
+        '0900000013',
+        '',
+        'Page T9',
+        'HMT4',
+        'Nhân viên nghỉ',
+        'Tiềm năng LV1',
+        '',
+      ],
+      [
+        11,
+        'Học sinh Mẫu 14',
+        '7',
+        '',
+        '',
+        'PH Mẫu 14',
+        '0900000014',
+        '',
+        'Page T9',
+        'HMT4',
+        'Tư vấn Mẫu',
+        'Tiềm năng LV1',
+        '',
+      ],
+      [
+        12,
+        'Học sinh Mẫu 15',
+        '7',
+        '',
+        '',
+        'PH Mẫu 15',
+        '123',
+        '',
+        'Page T9',
+        'HMT4',
+        'Tư vấn Mẫu',
+        'Tiềm năng LV1',
+        '',
+      ],
+    ]),
+    mktTab('Lead MKT T2-2026', [
+      [
+        20,
+        'Học sinh Mẫu 11',
+        '6',
+        '',
+        '',
+        'PH Mẫu 11',
+        '0900000011',
+        '',
+        'Page T9',
+        'HMT4',
+        '',
+        'Chốt',
+        '',
+      ],
+    ]),
+    mktTab('Lead MKT T3-2026', [
+      [
+        '15/12/2025',
+        'Học sinh Mẫu 17',
+        '8',
+        '',
+        '',
+        'PH Mẫu 17',
+        '0900000017',
+        '',
+        'Page T9',
+        'HMT4',
+        'Tư vấn Mẫu',
+        'Tiềm năng LV1',
+        '',
+      ],
+    ]),
+    // Tab 2025 và tab lạ: không lấy.
+    mktTab('Lead MKT T12-2025', [
+      [3, 'Học sinh Mẫu 18', '8', '', '', 'PH', '0900000018', '', '', 'HMT4', '', 'Chốt', ''],
+    ]),
+    mktTab('Lead MKT Ebook 2026', [
+      [3, 'Học sinh Mẫu 19', '8', '', '', 'PH', '0900000019', '', '', 'HMT4', '', 'Chốt', ''],
+    ]),
+  ]);
+  const cacLop = book('CL4', [
+    sheet('1. Thông tin HS', [
+      ['Họ tên', 'SDT(1)', 'SDT(2)'],
+      ['Học sinh Mẫu 14', '0900000014', ''],
+    ]),
+    sheet('3. Đang học', [
+      ['Họ tên', 'SDT(1)', 'SDT(2)'],
+      ['Học sinh Mẫu 20', '900000020', ''],
+    ]),
+  ]);
+  const hdOff = [
+    'Thứ',
+    'Ngày',
+    'Giờ',
+    'Họ và tên con',
+    'Lớp ',
+    'Trường ',
+    'Phụ huynh',
+    'SĐT ',
+    'Nguồn',
+    'Điểm test',
+    'Người tư vấn',
+    'Tình trạng',
+    'Note',
+    'GV trực chấm test',
+    'ID test',
+  ];
+  const henTest = book('HT4', [
+    sheet('2026 - OFF', [
+      hdOff,
+      [
+        'T4',
+        '14/1/26',
+        '17h30',
+        'Học sinh Mẫu 11',
+        '6',
+        '',
+        'PH Mẫu 11',
+        '0900000011',
+        'Page T9',
+        '8',
+        'Tư vấn Mẫu',
+        'Đã test',
+        '',
+        'Giáo viên Mẫu',
+        '',
+      ],
+      [
+        'T4',
+        '14/1/26',
+        '17h30',
+        'Học sinh Mẫu 11',
+        '6',
+        '',
+        'PH Mẫu 11',
+        '0900000011',
+        'Page T9',
+        '8',
+        'Tư vấn Mẫu',
+        'Đã test',
+        '',
+        'Giáo viên Mẫu',
+        '',
+      ],
+    ]),
+    // ONL lệch cột: dữ liệu không có cột «Người tư vấn», nên Tình trạng nằm ở K, Note L, GV M.
+    sheet('2026 - ONL', [
+      hdOff,
+      [
+        'T3',
+        '10/2/2026',
+        '18h',
+        'Học sinh Mẫu 16',
+        '7',
+        '',
+        'PH Mẫu 16',
+        '0900000016',
+        'Page T9',
+        '',
+        'Đã test',
+        'ghi chú ONL',
+        'Giáo viên Mẫu',
+      ],
+      [
+        'T3',
+        '11/2/2026',
+        '18h',
+        'Học sinh Mẫu 14',
+        '7',
+        '',
+        'PH Mẫu 14',
+        '0900000014',
+        'Page T9',
+        '',
+        'Đã test',
+        '',
+        '',
+      ],
+    ]),
+    sheet('Quý 3- 4.2025', [
+      ['Thứ', 'Ngày', 'Giờ', 'Họ và tên con', 'SĐT', 'Nguồn', 'Người tư vấn', 'Tình trạng'],
+      ['T4', '15/9', '18h', 'Học sinh Mẫu 21', '0900000021', 'Page T9', 'Tư vấn Mẫu', 'Đã test'],
+    ]),
+  ]);
+  const prep = book('PREP', []);
+  let g: Record<string, (...a: unknown[]) => unknown>;
+  const tab = (n: string): Record<string, unknown>[] => {
+    const s = prep.getSheetByName(n);
+    if (!s) return [];
+    const [head, ...rows] = s.data as string[][];
+    return rows.map((r) => Object.fromEntries((head ?? []).map((h, i) => [h, r[i]])));
+  };
+
+  beforeAll(() => {
+    g = load({ MK: mkt, CL4: cacLop, HT4: henTest }, prep);
+    g.taoCauHinh?.();
+    const row = prep.getSheetByName('CAU_HINH_CO_SO')?.data[4] as unknown[];
+    Object.assign(row, [
+      'CS4',
+      'HMT4-NK; HMT4',
+      'Có',
+      'CL4',
+      'HT4',
+      '',
+      '',
+      '2026-11-17',
+      1000,
+      'MK',
+      1,
+      '2026-01-01',
+      'qlmau',
+    ]);
+    const qd = prep.getSheetByName('QUY_DOI');
+    qd?.data.push(['NHAN_VIEN', 'Nhân viên nghỉ', '*', '', '']);
+    qd?.data.push(['NHAN_VIEN', 'Tư vấn Mẫu', 'tuvanmau', '', '']);
+    qd?.data.push(['CO_HOI', 'Chốt', 'L8', '', '']);
+    g.gomVaLamSach?.();
+  });
+
+  it('cơ hội: một SĐT một cơ hội, 9 số thêm 0, Chốt không là học sinh → L8D kèm ngày chốt, tình trạng từ dòng mới nhất', () => {
+    const c = tab('05_COHOI');
+    expect(c.map((x) => x.ma_cu)).toEqual(['0900000011', '0900000013', '0900000016']);
+    expect(c[0]).toMatchObject({
+      ngay_tao: '2026-01-05',
+      giai_doan: 'L8',
+      nhom_con: 'L8D',
+      ngay_chot_don_sheet: '2026-02-20',
+      nguoi_phu_trach: 'tuvanmau',
+      co_so: 'CS4',
+    });
+  });
+
+  it('người phụ trách «*» → quản lý cơ sở; người trống lấy từ dòng cũ hơn có tên', () => {
+    const c = tab('05_COHOI');
+    expect(c[1]?.nguoi_phu_trach).toBe('qlmau');
+  });
+
+  it('không lớp, học sinh, ghi danh, số dư; có tab TRUY_VET', () => {
+    for (const t of ['01_PHUHUYNH', '02_HOCSINH', '03_LOP', '04_GHIDANH', '09_SODU'])
+      expect(tab(t)).toHaveLength(0);
+    expect(prep.getSheetByName('TRUY_VET')).not.toBeNull();
+  });
+
+  it('TRUY_VET: tổng dòng theo tab khớp dòng nguồn; lý do bỏ ghi rõ', () => {
+    const v = tab('TRUY_VET');
+    const dem = (t: string) => v.filter((r) => r.tab === t).length;
+    expect(dem('Lead MKT T1-2026')).toBe(5);
+    expect(dem('Lead MKT T2-2026')).toBe(1);
+    expect(dem('Lead MKT T3-2026')).toBe(1);
+    expect(dem('2026 - OFF')).toBe(2);
+    expect(dem('2026 - ONL')).toBe(2);
+    expect(dem('Quý 3- 4.2025')).toBe(1);
+    // Tab 2025 và tab lạ của file MKT không đọc.
+    expect(dem('Lead MKT T12-2025')).toBe(0);
+    expect(dem('Lead MKT Ebook 2026')).toBe(0);
+    const ly = (t: string, dong: number) =>
+      v.find((r) => r.tab === t && Number(r.so_dong_nguon) === dong);
+    expect(ly('Lead MKT T1-2026', 5)).toMatchObject({ ket_qua: 'BO_QUA', co_so: '' });
+    expect(String(ly('Lead MKT T1-2026', 5)?.ly_do)).toContain('không gán tự động');
+    expect(ly('Lead MKT T1-2026', 7)?.ket_qua).toBe('BO_QUA');
+    expect(String(ly('Lead MKT T1-2026', 7)?.ly_do)).toContain('đã là học sinh');
+    expect(ly('Lead MKT T1-2026', 8)?.ly_do).toBe('không có SĐT hợp lệ');
+    expect(String(ly('Lead MKT T3-2026', 4)?.ly_do)).toContain('trước tu_ngay');
+    expect(ly('2026 - ONL', 3)).toMatchObject({ ket_qua: 'BO_QUA', ly_do: 'đã là học sinh' });
+    expect(ly('Quý 3- 4.2025', 2)?.ket_qua).toBe('BO_QUA');
+  });
+
+  it('phiếu test: tab ONL lệch cột đọc đúng tình trạng, cùng em cùng ngày gộp', () => {
+    const p = tab('06_PHIEUTEST');
+    expect(p.map((x) => x.sdt_ph)).toEqual(['0900000011', '0900000016']);
+    expect(p[1]).toMatchObject({
+      ngay_test: '2026-02-10',
+      gio_test: '18:00',
+      ghi_chu: 'ghi chú ONL',
+      gv_cham: 'Giáo viên Mẫu',
+    });
+    expect(
+      tab('TRUY_VET').filter((r) => r.ket_qua === 'GOP_VAO' && r.tab === '2026 - OFF'),
+    ).toHaveLength(1);
+  });
+
+  it('DOI_SOAT_PHASE1: L8D, người phụ trách, số SĐT', () => {
+    const d = Object.fromEntries(
+      tab('DOI_SOAT_PHASE1').map((r): [string, unknown] => [String(r.chi_so), r.gia_tri]),
+    );
+    expect(d).toMatchObject({ so_sdt_khac_nhau: 3, so_co_hoi_L8D: 1, 'so_co_hoi_nguoi:qlmau': 2 });
+    const g2 = Object.fromEntries(
+      tab('DOI_SOAT').map((r): [string, unknown] => [String(r.chi_so), r.gia_tri]),
+    );
+    expect(g2).toMatchObject({ so_co_hoi: 3, so_co_hoi_L8: 1, so_phieu_test: 2 });
+  });
+});
