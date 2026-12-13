@@ -143,11 +143,14 @@ select is(pg_temp.sql_count($$select count(*) from app.demo_data_item i join app
   join app.class_session s on s.id = i.entity_id where i.entity_type = 'SESSION' and s.session_no = 99 and d.status_code = 'DA_XOA'$$), 1::bigint,
   'E-23-34: xoá bộ → buổi mẫu sinh muộn thuộc bộ đã xoá (bị ẩn)');
 
--- Luật khoá: công tắc tắt thì không tạo bộ, không phát sinh điểm danh mới.
+-- Luật khoá: công tắc tắt thì không tạo bộ, không phát sinh điểm danh mới (không viết cứng số dòng: bộ của Giáo viên có thêm dòng cho cổng Giáo viên, mig 834).
+create temp table att_truoc (n bigint);
+grant all on att_truoc to public;
+select pg_temp.sudo($$insert into att_truoc select count(*) from app.session_attendance a join app.class_session s on s.id = a.session_id where s.is_demo$$);
 select pg_temp.sudo($$update app.setting_def set value = 'false' where key = 'demo_data_enabled'$$);
 select is(pg_temp.err($$select app.create_demo_data_set()$$), 'HMT_DEMO_TAT', 'Luật khoá: công tắc tắt thì không tạo bộ');
-select is(pg_temp.sql_count($$select count(*) from app.session_attendance a join app.class_session s on s.id = a.session_id where s.is_demo$$), 27::bigint,
-  'Luật khoá: không phát sinh điểm danh mẫu khi công tắc tắt (ba bộ, 6 dòng mỗi bộ; bộ của Giáo viên thêm 9 dòng cho cổng Giáo viên, mig 834)');
+select is(pg_temp.sql_count($$select count(*) from app.session_attendance a join app.class_session s on s.id = a.session_id where s.is_demo$$), (select n from att_truoc),
+  'Luật khoá: không phát sinh điểm danh mẫu khi công tắc tắt (số dòng không đổi, kể cả mảnh cổng Giáo viên)');
 -- Khoá môi trường: không có dòng STAGING cũng từ chối.
 select pg_temp.sudo($$update app.setting_def set value = 'true' where key = 'demo_data_enabled'$$);
 select pg_temp.sudo($$delete from app.deployment_env$$);
