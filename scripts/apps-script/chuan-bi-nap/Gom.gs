@@ -847,6 +847,13 @@ function gomCoHoiPhase1_(kq, cs, mkt, hen, ctx) {
       return;
     }
     if (r.v !== cs.ma) return;
+    // Cột Valid = FALSE (hoặc 0, không, no): không tạo cơ hội, ghi TRUY_VET lý do VALID_FALSE (anh chốt 14/12).
+    if (['false', '0', 'khong', 'no'].indexOf(khongDau_(s.valid)) >= 0) {
+      kq.truyVet.push(
+        [cs.ma, 'MKT', s._tab, s._dong, sdt0, 'BO_QUA', 'VALID_FALSE', ''].concat(kyVong_(null)),
+      );
+      return;
+    }
     var u = xuLy(s, 'MKT', false);
     if (u) nhan(u);
   });
@@ -1180,6 +1187,7 @@ function doiSoatPhase1_(kq) {
   });
   kq.truyVet.forEach(function (t) {
     them(t[0], 'so_dong_nguon_' + t[5]);
+    if (t[6] === 'VALID_FALSE') them(t[0], 'so_dong_VALID_FALSE');
   });
   Object.keys(dem)
     .sort()
