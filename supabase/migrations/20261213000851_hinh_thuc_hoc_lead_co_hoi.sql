@@ -264,7 +264,7 @@ end;
 $$;
 
 -- app.create_opportunity_direct: bản trước 20261126000672_tao_co_hoi_truc_tiep.sql. Thêm study_mode_code.
-create function app.create_opportunity_direct(
+create or replace function app.create_opportunity_direct(
   p_data jsonb, p_students jsonb default '[]'::jsonb, p_confirm_duplicate boolean default false, p_parent_id uuid default null)
 returns jsonb
 language plpgsql
