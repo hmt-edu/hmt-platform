@@ -23,6 +23,7 @@ const LIST_FIELDS: Record<string, string> = {
   source_type: 'source_type',
   source: 'source',
   channel: 'channel',
+  study_mode: 'study_mode',
 };
 
 const DAY_MS = 86_400_000; // allow-number: số mili giây trong một ngày (mốc "đến ngày" tính hết ngày)
@@ -85,6 +86,7 @@ export function groupFilter(field: string, key: string): LeadFilters {
   if (key === '') return {};
   if (field === 'stage') return { stage: [key] };
   if (field === 'source') return { source: [key] };
+  if (field === 'study_mode') return { study_mode: [key] };
   if (field === 'owner') return { owner_id: key };
   return {};
 }
@@ -94,6 +96,7 @@ export const GROUP_FIELD_OF: Record<string, string> = {
   stage: 'stage',
   source: 'source',
   owner: 'owner',
+  study_mode: 'study_mode',
 };
 
 /** Sắp xếp: chỉ các kiểu máy chủ hỗ trợ (mới nhất, cũ nhất, lịch hẹn gần nhất, tên A-Z); khác thì mặc định. */

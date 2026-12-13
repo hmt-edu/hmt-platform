@@ -605,6 +605,20 @@ function OpportunityView({ record }: { record: OppRecord }) {
             />
             <DetailField label="Địa chỉ" mode="view" value={record.parent_address ?? ''} />
             <DetailField
+              label="Hình thức học"
+              mode={mode}
+              value={catalogs.name('STUDY_MODE', view.study_mode_code) ?? ''}
+              editor={
+                <OptionalSelect
+                  label="Hình thức học"
+                  value={draft.study_mode_code}
+                  onChange={(v) => set('study_mode_code', v)}
+                  options={catalogs.options('STUDY_MODE')}
+                  placeholder="Chọn hình thức học"
+                />
+              }
+            />
+            <DetailField
               label="Nhu cầu"
               mode={mode}
               value={view.need}
