@@ -107,6 +107,11 @@ export function TeacherClassPage() {
             content: <ClassSessionsTab sessions={o.sessions} />,
           },
           {
+            value: 'nhan-xet',
+            label: 'Nhận xét',
+            content: <ClassReviewTab classId={classId} students={o.students} />,
+          },
+          {
             value: 'btvn',
             label: 'Bài tập về nhà',
             // KHO #24 (RS-1205-05): giáo viên tìm chỗ giao bài ở tab BTVN trước, nên nút «Giao bài» đặt ngay đầu tab.
@@ -115,11 +120,6 @@ export function TeacherClassPage() {
                 <ClassHomeworkTab classId={classId} students={o.students} />
               </div>
             ),
-          },
-          {
-            value: 'nhan-xet',
-            label: 'Nhận xét',
-            content: <ClassReviewTab classId={classId} students={o.students} />,
           },
           {
             value: 'yeu-cau',

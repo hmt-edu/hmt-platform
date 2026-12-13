@@ -95,6 +95,15 @@ test('GV-11: mở lớp của mình thấy đủ các khối theo canvas với d
   await loginStaff(page, nguoiDayBai('gv'));
   await expect(page).toHaveURL(/\/gv$/);
   await page.goto(`/gv/lop/${myClass}`);
+  // Canvas GV11: thứ tự tab cố định (tab Yêu cầu còn tới nhóm Hỗ trợ).
+  await expect(page.getByRole('tab')).toHaveText([
+    'Tổng quan',
+    /^Học sinh/,
+    'Buổi học',
+    'Nhận xét',
+    'Bài tập về nhà',
+    'Yêu cầu',
+  ]);
   for (const name of ['Thông tin lớp', 'Buổi học', 'Điểm TB nhận xét cả lớp', 'Yêu cầu của lớp'])
     await expect(page.getByRole('heading', { level: 2, name })).toBeVisible();
   await expect(page.getByText(/T2 18:00–19:30/).first()).toBeVisible();
