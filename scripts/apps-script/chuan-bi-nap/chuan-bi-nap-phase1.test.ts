@@ -446,6 +446,8 @@ describe('Phase 1 CS4 (cơ hội từ MKT + Hẹn test, không lớp/học sinh)
     expect(phieu).toMatchObject({ ngay_test: '2026-02-10', trang_thai: 'Chờ GV chấm' });
     // Cơ hội chỉ có dòng Hẹn test: dòng phiếu mang luôn giá trị kỳ vọng của cơ hội (không có XUAT_CO_HOI riêng).
     expect(phieu).toHaveProperty('nguoi_phu_trach', 'qlmau');
+    // Chưa có quy đổi CO_HOI cho «Đã test»: giai đoạn để trống (không chép chữ thô).
+    expect(tab('05_COHOI').find((c) => c.ma_cu === '0900000016')?.giai_doan).toBe('');
     // Dòng MKT cũ rồi Hẹn test mới nhất cùng SĐT: MKT thành GOP_VAO, dòng Hẹn test (đại diện) mang kỳ vọng cơ hội.
     const mot = v.find(
       (r) => r.tab === '2026 - OFF' && r.ket_qua === 'XUAT_PHIEU_TEST' && r.khoa === '0900000013',
