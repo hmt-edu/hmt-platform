@@ -539,6 +539,8 @@ var COT_NGUON_MAU = [
   // Phase 1: SĐT học sinh hiện có (chỉ để loại khỏi cơ hội), cùng file Các lớp.
   ['SDT_HOC_SINH', 'sdt1', 'CAC_LOP', '1. Thông tin HS; 3. Đang học', 1, 'SDT(1);SĐT;SDT', '', ''],
   ['SDT_HOC_SINH', 'sdt2', 'CAC_LOP', '1. Thông tin HS; 3. Đang học', 1, 'SDT(2)', '', ''],
+  // Cột Valid của file MKT: FALSE thì dòng không tạo cơ hội (ghi TRUY_VET, lý do VALID_FALSE).
+  ['CO_HOI_MKT', 'valid', 'MKT', 'Lead MKT T*-2026', 3, 'Valid', '', ''],
   ['CO_HOI_MKT', 'ghi_chu', 'MKT', 'Lead MKT T*-2026', 3, 'Note Marketing;Note TVTS', '', 'Có'],
 ];
 
