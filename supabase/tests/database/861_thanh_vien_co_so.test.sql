@@ -105,6 +105,11 @@ select ok(not app.user_in_branch((select id from u where key = 'sale2'), (select
 
 -- ============ Chặn ============
 set local role authenticated;
+select pg_temp.claims((select id from u where key = 'sale2'), 'aal1');
+select is(pg_temp.err($$select app.user_in_branch((select id from u where key = 'sale4'), (select id from app.branch where code = 'CS4'))$$), '42501',
+          'Người đăng nhập gọi thẳng user_in_branch bị từ chối (không dò được ai thuộc cơ sở nào)');
+reset role;
+set local role authenticated;
 select pg_temp.claims((select id from u where key = 'admin'), 'aal2');
 select is(pg_temp.err($$select app.admin_set_branch_members((select id from u where key = 'hs'), array['CS2'])$$), 'HMT_THANH_VIEN_CHI_NHAN_SU',
           'Tài khoản học sinh không làm thành viên cơ sở');

@@ -64,7 +64,7 @@ $$;
 comment on function app.my_branch_ids() is 'Cơ sở người đang đăng nhập thao tác được: cơ sở chính (token) + thành viên Bật. Gọi dạng (select app.my_branch_ids()).';
 
 -- Người p_user_id có thuộc cơ sở p_branch_id không (cơ sở chính hoặc thành viên Bật)? Dùng cho danh sách người phụ trách, người duyệt.
--- Ai gọi: hàm nghiệp vụ (mig 863+). Không kiểm quyền: chỉ trả đúng/sai về quan hệ, không lộ dữ liệu.
+-- Ai gọi: CHỈ hàm nghiệp vụ (mig 863+); người đăng nhập không gọi thẳng được (đã thu hồi quyền chạy bên dưới), vì hàm không tự kiểm quyền.
 create or replace function app.user_in_branch(p_user_id uuid, p_branch_id uuid)
 returns boolean
 language sql
@@ -155,5 +155,7 @@ begin
 end;
 $$;
 
-grant execute on function app.my_branch_ids(), app.user_in_branch(uuid, uuid),
-  app.admin_set_branch_members(uuid, text[]), app.get_user_branch_members(uuid) to authenticated;
+grant execute on function app.my_branch_ids(), app.admin_set_branch_members(uuid, text[]), app.get_user_branch_members(uuid) to authenticated;
+-- user_in_branch chỉ dùng trong hàm nghiệp vụ (security definer, không tự kiểm quyền): không cho người đăng nhập gọi thẳng,
+-- kẻo dò được người bất kỳ thuộc cơ sở nào (Ra soát 14/12, như mig 577).
+revoke all on function app.user_in_branch(uuid, uuid) from public, anon, authenticated;
