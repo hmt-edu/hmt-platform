@@ -4,7 +4,7 @@
 Chạy: python3 scripts/apps-script/chuan-bi-nap/thu/tao-du-lieu-gia.py [thư_mục_ra]
 Mặc định ghi ra ~/VanPhongAI/hmt-ca/DU-LIEU-GIA/ (ngoài repo; không commit file xlsx).
 Cần: pip install openpyxl. Tiêu đề cột lấy từ Khuon.gs (bản mẫu COT_NGUON_MAU) để khớp công cụ gom.
-Tên, SĐT bịa: SĐT dạng 0900000xxx. Người tư vấn: Nguyễn Thị Tuyết, Phạm Thúy An và vài «nhân sự cũ» bịa.
+Tên, SĐT bịa: SĐT dạng 0900000xxx. Người tư vấn: Tư vấn Một, Tư vấn Hai và vài «nhân sự cũ» bịa.
 """
 import datetime
 import os
@@ -17,8 +17,8 @@ QUAY = os.path.dirname(os.path.abspath(__file__))
 KHUON = os.path.join(QUAY, '..', 'Khuon.gs')
 RA = os.path.expanduser(sys.argv[1] if len(sys.argv) > 1 else '~/VanPhongAI/hmt-ca/DU-LIEU-GIA')
 
-TUYET, AN = 'Nguyễn Thị Tuyết', 'Phạm Thúy An'
-CU1, CU2 = 'Lê Văn Cũ', 'Hoàng Thị Nghỉ'  # nhân sự cũ bịa (QUY_DOI NHAN_VIEN → «*»)
+TUYET, AN = 'Tư vấn Một', 'Tư vấn Hai'
+CU1, CU2 = 'Nhân sự cũ Một', 'Nhân sự cũ Hai'  # nhân sự cũ bịa (QUY_DOI NHAN_VIEN → «*»)
 
 
 def tieu_de_mau(nhom):
@@ -220,7 +220,7 @@ def main():
         f.write('Các file: ' + ', '.join(os.path.basename(p) for p in (p1, p2, p3, p4)) + '\n\n| Ca khó | SĐT |\n|---|---|\n')
         for k, v in mo.items():
             f.write('| %s | %s |\n' % (k, v))
-        f.write('\nGợi ý QUY_DOI để thử: NHAN_VIEN «%s», «%s» → *; «%s» → tuyet; «%s» → anpt. CO_HOI: Tiềm năng LV1 → L4|L4A, Tiềm năng LV2 → L5, Chốt → L8, Không nghe máy → L2 (anh sửa theo thực tế).\n' % (CU1, CU2, TUYET, AN))
+        f.write('\nGợi ý QUY_DOI để thử: NHAN_VIEN «%s», «%s» → *; «%s» → tu_van_mot; «%s» → tu_van_hai. CO_HOI: Tiềm năng LV1 → L4|L4A, Tiềm năng LV2 → L5, Chốt → L8, Không nghe máy → L2 (anh sửa theo thực tế).\n' % (CU1, CU2, TUYET, AN))
     with open(md, 'a', encoding='utf-8') as f:
         f.write('\nLưu ý: file MKT có cột `Valid` (một dòng FALSE ở tab T7). Công cụ gom hiện KHÔNG đọc cột này, nên dòng đó vẫn thành cơ hội; cần Chat chốt có loại dòng Valid = FALSE không.\n')
     print('Đã ghi vào', RA)
