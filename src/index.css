@@ -1,5 +1,8 @@
 /* Nền giao diện HMT: token lấy thẳng từ gói thiết kế (một nguồn duy nhất), font tự host. */
 @import 'tailwindcss';
+
+/* Laptop thấp (như 1366x768): Trang chủ cổng Giáo viên thu gọn khoảng cách để khỏi cuộn thừa (canvas S01, L16). */
+@custom-variant short (@media (min-width: 1024px) and (max-height: 820px));
 /* Không quét gói thiết kế (HTML mẫu) khi sinh CSS. */
 @source not "../design";
 @import './styles/hmt-theme.css';

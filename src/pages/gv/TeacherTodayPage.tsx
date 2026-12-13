@@ -76,7 +76,7 @@ export function TeacherTodayPage() {
 
   const header = (
     <div className="flex flex-col gap-0.5">
-      <h1 className="text-h1">
+      <h1 className="text-h1 short:text-h2">
         Hòa Ma Toán xin chào! <span aria-hidden="true">👋</span>
       </h1>
       <p className="flex items-center gap-1.5 text-body text-fg-muted">
@@ -122,10 +122,10 @@ export function TeacherTodayPage() {
   const cut =
     query.data.total > query.data.rows.length || earlier.data.total > earlier.data.rows.length;
   return (
-    <div className="flex flex-col gap-4">
+    <div className="flex flex-col gap-4 short:gap-3">
       {header}
       <HomeOverview todayKey={todayKey} totals={totals} />
-      <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
+      <div className="grid grid-cols-1 gap-4 short:gap-3 sm:grid-cols-3">
         <NumberTile
           to="/gv/lich"
           icon="calendar"
@@ -147,7 +147,7 @@ export function TeacherTodayPage() {
           label="Học sinh phụ trách"
         />
       </div>
-      <div className="grid grid-cols-1 gap-4 xl:grid-cols-5">
+      <div className="grid grid-cols-1 gap-4 short:gap-3 xl:grid-cols-5">
         <div className="min-w-0 xl:col-span-3">
           <TodaySchedule rows={today} now={now} />
         </div>
@@ -179,14 +179,14 @@ function NumberTile({
   value: number | string;
   label: string;
 }) {
-  const box = cn('flex items-center gap-4 rounded-card p-4', tone);
+  const box = cn('flex items-center gap-4 rounded-card p-4 short:p-2', tone);
   const body = (
     <>
-      <span className="flex size-13 shrink-0 items-center justify-center rounded-box bg-surface">
+      <span className="flex size-13 shrink-0 items-center justify-center rounded-box bg-surface short:size-10">
         <Icon name={icon} />
       </span>
       <span className="min-w-0 flex-1 text-fg">
-        <span className="block font-display text-h1 tabular">{value}</span>
+        <span className="block font-display text-h1 tabular short:text-h2">{value}</span>
         <span className="block text-body">{label}</span>
       </span>
     </>
@@ -226,7 +226,7 @@ function TodaySchedule({ rows, now }: { rows: MySession[]; now: Date }) {
           actions={<ButtonLink to="/gv/lich">Xem lịch dạy</ButtonLink>}
         />
       ) : (
-        <ul className="divide-y divide-border">
+        <ul className="divide-y divide-border short:max-h-44 short:overflow-y-auto">
           {rows.map((s) => {
             const status = todayStatus(s, now, focus);
             const students = s.progress?.attendance_total;
@@ -235,7 +235,7 @@ function TodaySchedule({ rows, now }: { rows: MySession[]; now: Date }) {
               <li
                 key={s.session_id}
                 className={cn(
-                  'flex flex-wrap items-center gap-x-4 gap-y-2 border-l-[3px] py-3 pr-1 pl-3',
+                  'flex flex-wrap items-center gap-x-4 gap-y-2 border-l-[3px] py-3 pr-1 pl-3 short:py-1',
                   on ? 'border-brand-600 bg-brand-50' : 'border-border',
                 )}
               >
@@ -280,13 +280,13 @@ function QuickLinks() {
   return (
     <section aria-labelledby="gv-quick" className={HOME_CARD}>
       <HomeCardHead id="gv-quick" icon="system" title="Truy cập nhanh" />
-      <ul className="grid grid-cols-2 gap-3">
+      <ul className="grid grid-cols-2 gap-3 short:gap-2">
         {items.map((i): ReactNode => (
           <li key={i.to}>
             <Link
               to={i.to}
               className={cn(
-                'focus-ring flex flex-col items-center gap-1 rounded-box p-4 font-semibold hover:shadow-1',
+                'focus-ring flex flex-col items-center gap-1 rounded-box p-4 font-semibold hover:shadow-1 short:p-2',
                 i.tone,
               )}
             >
