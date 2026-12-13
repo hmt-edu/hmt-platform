@@ -137,3 +137,35 @@ export function stampOf(o: SessionOverview, now: Date): CompletionStamp | null {
     ? { kind: 'ON_TIME', text: 'Đúng hạn' }
     : { kind: 'LATE', text: `Trễ hạn ${-left} giờ` };
 }
+
+/** Kết quả app.session_item_deadlines (mig 832) dùng ở hộp Kiểm và hoàn tất buổi (GV09). */
+export type ItemDeadlines = {
+  deadline_at: string | null;
+  items: {
+    code: 'DIEM_DANH' | 'NOI_DUNG' | 'NHAN_XET' | 'BTVN';
+    applicable: boolean;
+    done: boolean;
+    done_at: string | null;
+    due_at: string | null;
+    on_time: boolean | null;
+  }[];
+};
+
+const DONE_TITLE: Record<ItemDeadlines['items'][number]['code'], string> = {
+  DIEM_DANH: 'Điểm danh',
+  NOI_DUNG: 'Nội dung buổi',
+  NHAN_XET: 'Nhận xét',
+  BTVN: 'Bài tập về nhà buổi trước',
+};
+
+/**
+ * Mục ĐÃ XONG kèm dấu Đúng hạn / Trễ hạn của riêng mục (canvas GV09). Chỉ mục áp dụng và đã xong; mục không rõ hạn (on_time null)
+ * không có dấu. Dấu CẢ BUỔI vẫn là dấu chính thức (R-GV-05), dấu từng mục chỉ để tham khảo.
+ */
+export function doneItems(
+  deadlines: ItemDeadlines | undefined,
+): { code: string; title: string; onTime: boolean | null }[] {
+  return (deadlines?.items ?? [])
+    .filter((i) => i.applicable && i.done)
+    .map((i) => ({ code: i.code, title: DONE_TITLE[i.code], onTime: i.on_time }));
+}

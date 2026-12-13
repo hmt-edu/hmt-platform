@@ -12,6 +12,7 @@ import { ClassGroupBars } from './ClassGroupBars';
 import { ClassHomeworkTab } from './ClassHomeworkTab';
 import { ClassRequestsTab } from './ClassRequestsTab';
 import { ClassReviewTab, ClassReviewTrend } from './ClassReviewTab';
+import { ClassScoreChart } from './ClassScoreChart';
 import { ClassSessions } from './ClassSessions';
 import { ClassSessionsTab } from './ClassSessionsTab';
 import { ClassStudentsTab } from './ClassStudentsTab';
@@ -89,6 +90,7 @@ export function TeacherClassPage() {
                 </div>
                 <div className="flex min-w-0 flex-col gap-5">
                   <ClassReviewTrend classId={classId} />
+                  <ClassScoreChart classId={classId} />
                   <ClassGroupBars classId={classId} />
                   <ClassRequestsTab
                     classId={classId}
