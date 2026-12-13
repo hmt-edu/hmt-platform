@@ -102,7 +102,7 @@ test('GV2-06: chi tiết ticket: không thấy ghi chú nội bộ; mở lại c
   await page.goto('/gv/ho-tro');
   // Chip lọc ở máy chủ (migration 750): ticket Đã xử lý có ở «Đã xử lý, chờ xác nhận», không có ở «Đang mở».
   // Laptop là bảng, điện thoại là thẻ (khung GV2-06_dt_danh_sach): chọn liên kết đang hiện.
-  const open = page.locator(`a[href="/gv/ho-tro/${ticketId}"]:visible`);
+  const open = page.locator(`a[href="/gv/ho-tro/${ticketId}"]:visible`).first();
   await page.getByRole('button', { name: /^Đang mở/ }).click();
   await expect(open).toHaveCount(0);
   await page.getByRole('button', { name: /^Đã xử lý, chờ xác nhận/ }).click();
