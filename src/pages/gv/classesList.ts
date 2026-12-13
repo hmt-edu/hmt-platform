@@ -12,25 +12,17 @@ export type ClassListResult = { total: number; rows: ClassListRow[]; groups?: Cl
 export const CLASS_STATES = ['DANG_HOC', 'CHUA_KHAI_GIANG', 'DA_KET_THUC'];
 const INCLUDE_ENDED = 'tat_ca';
 
-// GV10: số cho ba thẻ đầu trang Lớp của tôi.
+// GV10: số cho ba thẻ đầu trang Lớp của tôi, do máy chủ tính (app.teacher_classes_overview, mig 846), không cộng ở trình duyệt.
 export type ClassStatsValue = {
-  active: number;
-  attendance: number | null;
-  students: number;
+  /** Số lớp chưa kết thúc. */
   classes: number;
+  /** Số lớp đang học (đã khai giảng). */
+  active: number;
+  /** Học sinh khác nhau đang xếp lớp. */
+  students: number;
+  /** Chuyên cần THÁNG NÀY (%), null nếu chưa có buổi điểm danh. */
+  attendance_rate: number | null;
 };
-
-/** Cộng từ các dòng đã tải: chuyên cần = tổng có mặt / tổng buổi điểm danh của mọi lớp (không lấy trung bình các tỷ lệ). */
-export function classStats(rows: ClassListRow[]): ClassStatsValue {
-  const present = rows.reduce((n, c) => n + c.attendance.present, 0);
-  const total = rows.reduce((n, c) => n + c.attendance.total, 0);
-  return {
-    active: rows.filter((c) => c.state === 'DANG_HOC').length,
-    attendance: total > 0 ? Math.round((present / total) * 100) : null, // allow-number: đổi tỷ lệ sang phần trăm để hiển thị
-    students: rows.reduce((n, c) => n + c.student_count, 0),
-    classes: rows.length,
-  };
-}
 
 type Option = { value: string; label: string };
 

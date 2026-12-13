@@ -67,3 +67,6 @@ Hai điểm **chờ chốt**:
 - Học thử không vào TB lớp và thứ hạng bài kiểm tra; còn điểm nhận xét và BTVN có tính học thử (R-GV-26, chốt 30/11). Luật chưa nói về bài kiểm tra.
 
 Hàm nội bộ (không cấp cho người dùng): `student_attendance_counts`, `student_absent_streak`, `student_session_series`, `student_review_change`, `student_criteria_averages`, `session_exam_graded`, `student_exam_rows`, `exam_score_distribution`, `student_exams`, `student_exported_messages`.
+
+## Hàm mới 14/12/2026 (migration 846, ba thẻ số «Lớp của tôi»)
+`app.teacher_classes_overview()` → `{classes, active, students, attendance_rate, month_start}`: số lớp chưa kết thúc của người gọi, số lớp đang học, số học sinh khác nhau, chuyên cần **tháng này** (buổi của tôi từ ngày 1 đến hôm nay, cùng công thức báo cáo R-GV-26; chưa có buổi điểm danh thì null). Quyền: Lớp · Xem; chỉ lớp của chính người gọi (R-GV-08). Giao diện vẽ vòng % từ `attendance_rate`.

@@ -26,10 +26,10 @@ import {
   classGroupTree,
   classListConfig,
   classListParams,
-  classStats,
   groupByOf,
   type ClassListResult,
   type ClassListRow,
+  type ClassStatsValue,
 } from './classesList';
 import { singleChoice } from './listChoice';
 import { useCatalogOptions } from './useCatalogOptions';
@@ -191,6 +191,13 @@ export function TeacherClassesPage() {
     placeholderData: keepPreviousData,
     refetchOnWindowFocus: true,
   });
+  // Ba thẻ số đầu trang: một lời gọi riêng, số do máy chủ tính (mig 846); lỗi thì chỉ ẩn ba thẻ, danh sách vẫn dùng được.
+  const overview = useQuery({
+    queryKey: ['gv-classes-overview'],
+    retry: false,
+    queryFn: () => rpc<ClassStatsValue>(supabase, 'teacher_classes_overview'),
+    refetchOnWindowFocus: true,
+  });
   const config = useMemo(() => {
     const base = classListConfig(COLUMNS, subjects, grades);
     return narrow ? { ...base, views: ['list' as const] } : base;
@@ -208,14 +215,13 @@ export function TeacherClassesPage() {
       </div>
     );
   const loading = classes.isPending || classes.isPlaceholderData;
-  const complete = !loading && total <= rows.length;
   return (
     <div className="flex flex-col gap-4">
       <header>
         <h1 className="font-display text-h2">Lớp của tôi</h1>
         <p className="text-fg-muted">Các lớp bạn được phân công giảng dạy</p>
       </header>
-      {complete && rows.length > 0 && <ClassStats stats={classStats(rows)} />}
+      {overview.data && <ClassStats stats={overview.data} />}
       <ListScreen<ClassListRow>
         config={config}
         state={state}
