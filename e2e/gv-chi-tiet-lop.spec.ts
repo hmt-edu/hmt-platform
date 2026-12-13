@@ -264,7 +264,7 @@ test('GV-13: hồ sơ học sinh: sáu tab, lọc thời gian; không lộ phụ
       .getByRole('button', { name: 'Chọn ngày' }),
   ).toBeVisible();
   await expectAccessible(page);
-  await page.getByRole('tab', { name: 'Bài tập về nhà' }).click();
+  await page.getByRole('tab', { name: 'BTVN' }).click();
   await expect(
     page.getByRole('heading', { level: 2, name: 'Chi tiết từng buổi', exact: true }),
   ).toBeVisible();
