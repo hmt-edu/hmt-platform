@@ -109,7 +109,7 @@ export function TeacherClassPage() {
           {
             value: 'buoi-hoc',
             label: 'Buổi học',
-            content: <ClassSessionsTab classId={classId} sessions={o.sessions} />,
+            content: <ClassSessionsTab sessions={o.sessions} />,
           },
           {
             value: 'nhan-xet',

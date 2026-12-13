@@ -1,46 +1,21 @@
 // GV2-05 Chi tiết lớp, tab «Buổi học» (canvas GV11 13/12): mọi buổi của lớp (app.teacher_class_overview, tối đa 100 buổi mới nhất);
 // bấm một dòng: buổi Hoàn thành mở Điểm danh (chỉ xem), buổi Nháp / Đã chốt mở màn Buổi dạy («chưa đến giờ»). Không còn ngăn «Nhận xét ·
 // Buổi n» của bản 02/12; xem nhận xét từng em ở màn Chấm nhận xét của buổi (R-GV-04, R-GV-02, R-GV-03 do máy chủ quyết).
-import { useQuery } from '@tanstack/react-query';
 import { Link, useNavigate } from 'react-router';
 import { useFromState } from '../../layout/crumbTrail';
-import { rpc, useDb } from '../../lib/db';
-import { vnDayBounds } from '../../lib/vnDay';
 import { Table, Tag, type Column } from '../../ui/Data';
 import { StateView } from '../../ui/Feedback';
-import { sessionPath, type ClassOverview } from './classOverviewLogic';
+import { sessionByOtherTeacher, sessionPath, type ClassOverview } from './classOverviewLogic';
 import { labelIcon, sessionCrumb, sessionCrumbDay, statusTag } from './scheduleLogic';
-import { classSessionRange } from './classSessionsLogic';
-import { hhmm, type MySessionsResult } from './todayLogic';
+import { hhmm } from './todayLogic';
 
 type Session = ClassOverview['sessions'][number];
 
-const PAGE_SIZE = 100; // allow-number: trần phân trang của app.teacher_my_sessions
-
-export function ClassSessionsTab({ classId, sessions }: { classId: string; sessions: Session[] }) {
+export function ClassSessionsTab({ sessions }: { sessions: Session[] }) {
   const navigate = useNavigate();
   const from = useFromState();
-  const supabase = useDb();
-  // V1 (Ra soát 13/12): buổi do giáo viên khác dạy không mở được (máy chủ cấm). Biết buổi nào của mình từ app.teacher_my_sessions (cùng
-  // lời gọi và bộ nhớ đệm với khối «Buổi học» ở Tổng quan). Ngoài khoảng ngày đã tải thì không kết luận, giữ dòng bấm được.
-  const range = classSessionRange(vnDayBounds().dateKey);
-  const mine = useQuery({
-    queryKey: ['gv-class-sessions', classId, range.from],
-    retry: false,
-    queryFn: () =>
-      rpc<MySessionsResult>(supabase, 'teacher_my_sessions', {
-        p_class_id: classId,
-        p_from: range.from,
-        p_to: range.to,
-        p_limit: PAGE_SIZE,
-      }),
-  });
-  const mineIds = mine.data ? new Set(mine.data.rows.map((r) => r.session_id)) : null;
-  const byOther = (s: Session) =>
-    mineIds !== null &&
-    s.session_date >= range.from &&
-    s.session_date <= range.to &&
-    !mineIds.has(s.id);
+  // V1 (Ra soát 13/12): buổi do giáo viên khác dạy không mở được (máy chủ cấm); cờ is_mine do máy chủ trả (mig 844).
+  const byOther = sessionByOtherTeacher;
   const columns: Column<Session>[] = [
     {
       key: 'session',
