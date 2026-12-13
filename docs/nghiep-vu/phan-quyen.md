@@ -204,7 +204,12 @@ Anh duyệt 13/12 22:53. Nhân sự thiếu nên một người thao tác dữ l
   - Đổi **40 chính sách RLS** bằng `alter policy`: «branch_id = (select current_branch_id())» thành «branch_id = any ((select my_branch_ids())::uuid[])». Bản đang chạy lấy từ `pg_policies` (nhiều chính sách đã đổi bằng `alter policy` ở migration sau, không lấy được từ file cũ). Migration tự kiểm: sau khi vá không còn chính sách nào so `current_branch_id` (lệch thì dừng).
   - `in_my_branches` luôn trả đúng/sai chắc chắn (không null) như phép «is not distinct from» cũ.
   - Lưu ý hiệu năng: `= any(mảng)` không dùng được quét chỉ mục có thứ tự như phép so bằng, nên truy vấn thẳng bảng (không qua hàm) của người MỘT cơ sở chậm hơn trên bảng lớn. Màn dùng hàm `rpc` nên chỉ chính sách bị ảnh hưởng; ở mig 863–865 hàm danh sách giữ phép so bằng cho người một cơ sở.
-- **Chưa đổi** (mig 863–865): các hàm danh sách, xuất, chi tiết còn so `current_branch_id()` (khoảng 115 hàm).
+- **Mig 863 (PR 3/5): nhóm CRM** (26 hàm: danh sách, bảng Kanban, đếm nhóm, xuất, chi tiết của lead, cơ hội, lịch hẹn, phiếu test, upsale; gộp trùng; người giao việc, giáo viên chấm, kiểm tra người phụ trách).
+  - Thân hàm lấy từ bản đang chạy (`pg_get_functiondef`). «branch_id = cơ sở chính» thành điều kiện trên mảng `v_my_branches`: **một cơ sở thì giữ phép so bằng** (giữ quét chỉ mục), từ hai cơ sở dùng `any`; so «khác cơ sở mình» thành `app.in_my_branches`.
+  - Mặc định khi tạo mới, tham số cài đặt theo cơ sở, công tắc tính năng, nhật ký xuất: vẫn là cơ sở chính.
+  - Người thuộc cơ sở (chọn người phụ trách, giáo viên chấm, `assert_staff_in_branch`) = cơ sở chính hoặc thành viên (`app.user_in_branch`).
+  - Gộp trùng: hai bản ghi phải cùng một cơ sở và thuộc cơ sở mình (như cũ: khác cơ sở thì chỉ Admin gộp).
+- **Chưa đổi** (mig 864–865): các hàm bán hàng, thu chi, đào tạo, quản trị, báo cáo còn so `current_branch_id()` (khoảng 90 hàm) và các hàm tìm «người của cơ sở» (người duyệt, người nhận phiếu thu...).
 - Chốt anh 13/12: danh sách mặc định «Tất cả cơ sở của tôi»; Trưởng cơ sở là thành viên cơ sở khác đủ quyền duyệt ở cơ sở đó (luật tách người tạo, người duyệt vẫn giữ); báo cáo, xuất file gồm mọi cơ sở là thành viên.
 
 ## Tài khoản giả (thử nghiệm, local, CI)
