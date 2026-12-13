@@ -5,6 +5,7 @@ import {
   scoreText,
   shortDate,
   splitSessions,
+  sessionToOpen,
 } from './classOverviewLogic';
 
 describe('GV-11: chữ hiển thị', () => {
@@ -71,5 +72,29 @@ describe('Lịch sử buổi và «Sắp tới» (C-27-27)', () => {
     ];
     expect(classSessionProgress({ class: { total_sessions: 8 } as never, sessions })).toBe('1/8');
     expect(classSessionProgress({ class: { total_sessions: null } as never, sessions })).toBe('1');
+  });
+});
+
+describe('GV11: buổi cho nút «Mở buổi»', () => {
+  const s = (id: string, status_code: string, session_date: string) => ({
+    id,
+    status_code,
+    session_date,
+    start_time: '18:00:00',
+  });
+  const now = new Date('2026-12-10T05:00:00Z');
+  it('ưu tiên buổi sắp tới gần nhất, bỏ buổi huỷ', () => {
+    const rows = [
+      s('xa', 'DA_CHOT', '2026-12-20'),
+      s('huy', 'HUY', '2026-12-11'),
+      s('gan', 'DA_CHOT', '2026-12-12'),
+    ];
+    expect(sessionToOpen(rows, now)).toBe('gan');
+  });
+  it('hết buổi sắp tới thì lấy buổi đã qua mà chưa Done; không có thì null', () => {
+    expect(
+      sessionToOpen([s('no', 'DA_CHOT', '2026-12-01'), s('ok', 'DONE', '2026-12-02')], now),
+    ).toBe('no');
+    expect(sessionToOpen([s('ok', 'DONE', '2026-12-02')], now)).toBeNull();
   });
 });

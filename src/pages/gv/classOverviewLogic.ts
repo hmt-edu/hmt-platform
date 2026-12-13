@@ -94,6 +94,20 @@ export function splitSessions<
   };
 }
 
+/**
+ * Buổi để nút «Mở buổi» của Chi tiết lớp (canvas GV11): buổi sắp tới gần nhất; hết buổi sắp tới thì buổi đã qua giờ mà chưa Done
+ * và chưa huỷ (còn nợ), mới nhất trước. Không có thì null (ẩn nút).
+ */
+export function sessionToOpen<
+  T extends Pick<Session, 'id' | 'status_code' | 'session_date' | 'start_time'>,
+>(sessions: T[], now: Date): string | null {
+  const { past, upcoming } = splitSessions(sessions, now);
+  const open = upcoming.find((x) => !x.status_code.startsWith('HUY'));
+  if (open) return open.id;
+  const owed = past.find((x) => x.status_code !== 'DONE' && !x.status_code.startsWith('HUY'));
+  return owed?.id ?? null;
+}
+
 /** "24/10" từ yyyy-mm-dd */
 export function shortDate(dateKey: string): string {
   return `${dateKey.slice(8, 10)}/${dateKey.slice(5, 7)}`; // allow-number: cắt chuỗi yyyy-mm-dd
