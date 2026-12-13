@@ -27,6 +27,8 @@ import {
   type TicketDetail,
 } from './ticketLogic';
 import { useTicketPriorityNames } from './useTicketPriorities';
+import { className } from './classesLogic';
+import { useMyClassList } from './useClassNames';
 
 const MUTED = <span className="text-fg-muted">—</span>;
 
@@ -36,6 +38,7 @@ export function TeacherTicketDetailPage() {
   const client = useQueryClient();
   const toast = useToast();
   const priorityName = useTicketPriorityNames();
+  const myClasses = useMyClassList();
   const [reply, setReply] = useState('');
   const [reopening, setReopening] = useState(false);
   const [reason, setReason] = useState('');
@@ -108,9 +111,19 @@ export function TeacherTicketDetailPage() {
   }
   const { ticket: t, events, viewer, session } = query.data;
   const path = categoryPath(t);
+  // Canvas GV14c: hiện TÊN lớp (môn, khối), mã lớp để nhỏ; lớp không có trong danh sách của thầy cô thì giữ mã.
+  const mine = myClasses?.find((c) => c.class_code === t.class_code);
+  const classLabel: ReactNode = t.class_code ? (
+    <>
+      {mine ? className(mine) : t.class_code}
+      {mine && <span className="block text-caption font-normal text-fg-muted">{t.class_code}</span>}
+    </>
+  ) : (
+    MUTED
+  );
   const info: [string, ReactNode][] = [
     ['Nhóm', path ?? MUTED],
-    ['Lớp', t.class_code ?? MUTED],
+    ['Lớp', classLabel],
     // Khung GV2-06_chi_tiet_ticket: dòng «Buổi» khi yêu cầu gắn buổi.
     ...(session ? ([['Buổi', sessionLabel(session)]] as [string, ReactNode][]) : []),
     ['Học sinh', t.student_name ?? MUTED],
@@ -125,13 +138,13 @@ export function TeacherTicketDetailPage() {
     <div className="flex max-w-5xl flex-col gap-4 p-3">
       <div>
         <ButtonLink to="/gv/ho-tro" variant="ghost">
-          ‹ Hỗ trợ
+          ‹ Quay lại
         </ButtonLink>
       </div>
       <header className="flex flex-wrap items-start gap-2">
         <div className="flex grow flex-col gap-1">
-          <p className="text-caption text-fg-muted">{t.code}</p>
-          <h1 className="text-h2">{t.title}</h1>
+          <h1 className="text-h2">Yêu cầu {t.code}</h1>
+          <p className="font-display text-h3">{t.title}</p>
           <div className="flex flex-wrap gap-2">
             <Tag tone="neutral">{statusName(t.status_code)}</Tag>
             {t.nature_code && <Tag tone="neutral">{natureText(t.nature_code)}</Tag>}
@@ -152,11 +165,6 @@ export function TeacherTicketDetailPage() {
         showCode={false}
         readOnly
       />
-      <p className="text-caption text-fg-muted">
-        Nhánh phụ: Đang xử lý ⇄ Chờ thông tin, qua lại nhiều lần: người xử lý cần thêm thông tin thì
-        chuyển Chờ thông tin, giáo viên trả lời thì quay về Đang xử lý. Mới, Đã giao hoặc Đang xử lý
-        → Đã huỷ: nhánh riêng, không quay lại.
-      </p>
       {viewer.can_confirm && (
         <Alert tone="info" title="Người phụ trách đã xử lý.">
           Thầy cô bấm «Xác nhận đã ổn» để đóng yêu cầu, hoặc «Chưa ổn, mở lại» kèm lý do.
@@ -290,7 +298,7 @@ export function TeacherTicketDetailPage() {
             <dl className="flex flex-col gap-2">
               <div>
                 <dt className="text-caption text-fg-muted">Lớp</dt>
-                <dd className="font-semibold">{t.class_code}</dd>
+                <dd className="font-semibold">{classLabel}</dd>
               </div>
               {session && (
                 <div>

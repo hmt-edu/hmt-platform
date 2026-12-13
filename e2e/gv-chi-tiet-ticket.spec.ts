@@ -102,7 +102,7 @@ test('GV2-06: chi tiết ticket: không thấy ghi chú nội bộ; mở lại c
   await page.goto('/gv/ho-tro');
   // Chip lọc ở máy chủ (migration 750): ticket Đã xử lý có ở «Đã xử lý, chờ xác nhận», không có ở «Đang mở».
   // Laptop là bảng, điện thoại là thẻ (khung GV2-06_dt_danh_sach): chọn liên kết đang hiện.
-  const open = page.locator(`a[href="/gv/ho-tro/${ticketId}"]:visible`);
+  const open = page.locator(`a[href="/gv/ho-tro/${ticketId}"]:visible`).first();
   await page.getByRole('button', { name: /^Đang mở/ }).click();
   await expect(open).toHaveCount(0);
   await page.getByRole('button', { name: /^Đã xử lý, chờ xác nhận/ }).click();
@@ -110,7 +110,8 @@ test('GV2-06: chi tiết ticket: không thấy ghi chú nội bộ; mở lại c
   await expectAccessible(page);
   await open.click();
   await expect(page).toHaveURL(new RegExp(`/gv/ho-tro/${ticketId}$`));
-  await expect(page.getByRole('heading', { name: `Máy chiếu giả ${TAG}` })).toBeVisible();
+  await expect(page.getByRole('heading', { level: 1, name: /^Yêu cầu / })).toBeVisible();
+  await expect(page.getByText(`Máy chiếu giả ${TAG}`).first()).toBeVisible();
   const talk = page.getByRole('list', { name: 'Lịch sử trao đổi' });
   await expect(talk).toContainText('Trao đổi giả E2E với thầy cô');
   await expect(page.getByText('Ghi chú nội bộ giả E2E')).toHaveCount(0);
