@@ -54,7 +54,7 @@ export function CompleteDialog({
     <Dialog
       open={open}
       onOpenChange={onOpenChange}
-      title="Hoàn tất buổi"
+      title="Kiểm và hoàn tất buổi"
       description={
         complete
           ? optional.length > 0
@@ -67,13 +67,19 @@ export function CompleteDialog({
           <Button variant="secondary" onClick={() => onOpenChange(false)}>
             Đóng
           </Button>
+          {/* Canvas GV09: «Còn N mục chưa xong» đứng cạnh nút; nút khoá tới khi đủ mục bắt buộc (Chat 15:03). */}
+          {!complete && (
+            <span className="mr-auto text-caption text-fg-muted sm:mr-0 sm:ml-auto">
+              Còn {missing.length} mục chưa xong
+            </span>
+          )}
           {complete ? (
             <ButtonLink to="/gv" variant="primary">
-              Hoàn tất
+              Hoàn tất buổi
             </ButtonLink>
           ) : (
             <Button variant="primary" disabled>
-              Hoàn tất
+              Hoàn tất buổi
             </Button>
           )}
         </>
