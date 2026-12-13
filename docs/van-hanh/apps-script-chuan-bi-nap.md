@@ -56,6 +56,7 @@ Chỉ cấu hình và gom, **chưa chạy trên Sheet thật** (kiểm bằng d�
 - **Tab ONL lệch cột**: khai ở `COT_NGUON` bằng hai cột `tab_rieng` (mẫu tên tab) và `cot_vi_tri` (chữ cái cột, hoặc `-` nếu tab không có cột đó), không viết cứng tên tab trong mã. Mẫu: `2026 - ONL` tình trạng cột K, ghi chú L, GV chấm M, không có người tư vấn.
 - **`TRUY_VET`**: mỗi dòng nguồn một dòng (`co_so`, `file`, `tab`, `so_dong_nguon`, `khoa` = SĐT, `ket_qua`, `ly_do`, `legacy_ref_dich`). Kết quả: `XUAT_CO_HOI`, `GOP_VAO`, `XUAT_PHIEU_TEST`, `BO_QUA`. Tổng dòng theo tab phải bằng số dòng có dữ liệu của tab nguồn (kiểm trong test).
 - **`DOI_SOAT`** như cũ (khớp hàm đối soát mig 816). **`DOI_SOAT_PHASE1`** (KHÔNG nạp, mig 816 chưa có các chỉ số này): `so_sdt_khac_nhau`, `so_co_hoi_L8D`, `so_co_hoi_nguoi:<tên>`, `so_phieu_test_trang_thai:<trạng thái>`, `so_dong_nguon_<kết quả>`.
+- **Quy đổi nguồn mẫu** (anh giải nghĩa 14/12, nạp vào `QUY_DOI` mục `NGUON` khi tạo cấu hình, anh sửa được): Page (T6…T12) và TNC → Marketing|Facebook Ads|Inbox; ACE, HSC → Marketing|Upsale|Cross-Sale; PH/HS GT, PH qua TT, PH qua nhà 9 → Marketing|Referral|By Customer; GVGT → Marketing|Referral|By HMT; BGĐ, Hotline → Marketing|(cùng tên)|(trống); Sự kiện → Event|Event|Indoor; Lạnh → Telemarketing|Cold Call|Buy. «Chuyển ngang» chưa rõ nên **không** có dòng: gặp thì ghi `CAN_NGUOI_XEM` để anh quyết.
 - Chưa làm: hàm DB chỉ đọc `app.import_export_check` (cần migration, mức CAO; chờ Chat chốt thiết kế).
 
 ## Kiểm thử
