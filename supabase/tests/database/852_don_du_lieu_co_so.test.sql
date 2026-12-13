@@ -73,6 +73,7 @@ alter table app.student enable trigger user;
 -- ================= Xem trước =================
 create temp table pv (j jsonb);
 insert into pv select app.purge_branch_preview('CS5', 'test-852');
+select diag('Xem trước: kiểm=' || (select j ->> 'delete_check' from pv) || ' | chưa phân loại=' || (select (j -> 'unclassified')::text from pv) || ' | vướng=' || coalesce((select (j -> 'blocker')::text from pv), '-'));
 select is((select j ->> 'delete_check' from pv), 'OK', 'Xem trước: chạy thử xoá đạt (không vướng khoá ngoại)');
 select is((select j ->> 'confirm_code' from pv), app.purge_confirm_code('CS5'), 'Xem trước trả mã xác nhận');
 select is((select (e ->> 'rows')::int from pv, jsonb_array_elements(pv.j -> 'tables') e where e ->> 'table' = 'app.parent'), (select count(*)::int from app.parent where branch_id = (select id from app.branch where code = 'CS5')), 'Xem trước đếm đúng phụ huynh CS5');
