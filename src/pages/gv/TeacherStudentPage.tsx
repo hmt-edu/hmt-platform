@@ -18,6 +18,7 @@ import { AttendanceTab, MessagesTab, OverviewTab, type RangeStats } from './Stud
 import {
   customRange,
   inRange,
+  latestReviewedSessionId,
   onlyCurrentCriteria,
   rangeOptions,
   scopeSessions,
@@ -101,11 +102,14 @@ export function TeacherStudentPage() {
   const range = ranges.find((r) => r.key === params.get('khoang')) ?? ranges[0]!;
   const stats = useRangeStats(classId, range.from, range.to, query.isSuccess);
   const courseStats = useRangeStats(classId, null, null, query.isSuccess);
-  // V3 (Ra soát 13/12): chỉ hiện tiêu chí của bộ đang dùng, lấy tên từ phiếu nhận xét buổi gần nhất của lớp.
-  const latestSession = scope[0]?.session_id;
+  // V3 (Ra soát, Tester 13/12): chỉ hiện tiêu chí của bộ đang dùng, tên lấy từ phiếu nhận xét của buổi GẦN NHẤT ĐÃ CÓ nhận xét
+  // (buổi mới nhất chưa mở nhận xét thì phiếu rỗng). Giáo viên không đọc được cấu hình rubric (chỉ quản trị), nên không có nguồn khác ở giao diện.
+  const rawBoard = useDashboard(classId, studentId, range.from, range.to, query.isSuccess);
+  const rawCourseBoard = useDashboard(classId, studentId, null, null, query.isSuccess);
+  const reviewedSession = latestReviewedSessionId(rawCourseBoard.data?.sessions ?? []);
   const currentSheet = useQuery({
-    ...reviewSheetQuery(supabase, latestSession),
-    enabled: query.isSuccess && latestSession !== undefined,
+    ...reviewSheetQuery(supabase, reviewedSession ?? undefined),
+    enabled: reviewedSession !== null,
     retry: false,
   });
   const currentNames = currentSheet.data?.criteria.map((c) => c.name);
@@ -113,10 +117,8 @@ export function TeacherStudentPage() {
     q.data
       ? { ...q, data: { ...q.data, criteria: onlyCurrentCriteria(q.data.criteria, currentNames) } }
       : q;
-  const board = onlyCurrent(
-    useDashboard(classId, studentId, range.from, range.to, query.isSuccess),
-  );
-  const courseBoard = onlyCurrent(useDashboard(classId, studentId, null, null, query.isSuccess));
+  const board = onlyCurrent(rawBoard);
+  const courseBoard = onlyCurrent(rawCourseBoard);
   useCrumbTail(query.data?.student.full_name ?? null);
   const back = (
     <Link className="text-link underline" to={`/gv/lop/${classId}`}>

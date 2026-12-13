@@ -126,7 +126,7 @@ function ContentForm({ overview, reload }: { overview: SessionOverview; reload: 
   const lmsNote = btvnLmsNote(lmsState, homework.trim() !== '');
   return (
     <div
-      className="flex w-full flex-1 flex-col gap-3 p-4 lg:pt-2 lg:pb-0"
+      className="flex w-full flex-1 flex-col gap-3 p-4 lg:pt-2 lg:pb-0 short:gap-2"
       onBlurCapture={() => void auto.flush()}
     >
       <UnsavedGuard
@@ -202,7 +202,7 @@ function ContentForm({ overview, reload }: { overview: SessionOverview; reload: 
 
       <section
         aria-labelledby="gv06-lines"
-        className="flex flex-col gap-2 rounded-card border border-border bg-surface p-4 short:p-3"
+        className="flex flex-col gap-2 rounded-card border border-border bg-surface p-4 short:gap-1 short:p-3"
       >
         <h2 id="gv06-lines" className="flex items-center gap-2 text-h4">
           <BlockIcon name="edit" />
@@ -252,7 +252,7 @@ function ContentForm({ overview, reload }: { overview: SessionOverview; reload: 
 
       <section
         aria-labelledby="gv06-homework"
-        className="flex flex-col gap-2 rounded-card border border-brand-200 bg-brand-50 p-4 short:p-3 short:[&_textarea]:min-h-12"
+        className="flex flex-col gap-2 rounded-card border border-brand-200 bg-brand-50 p-4 short:p-3 short:[&_textarea]:min-h-10"
       >
         <div className="flex items-center gap-2">
           <h2 id="gv06-homework" className="flex items-center gap-2 text-h4">
@@ -274,7 +274,7 @@ function ContentForm({ overview, reload }: { overview: SessionOverview; reload: 
       </section>
 
       {/* R-GV-21: nhận xét chung cả lớp, không bắt buộc (chuyển từ màn Buổi dạy cũ). */}
-      <div className="short:[&_textarea]:min-h-12">
+      <div className="short:[&_textarea]:min-h-10">
         <TextAreaField
           label="Nhận xét chung cả lớp"
           value={content.comment}
