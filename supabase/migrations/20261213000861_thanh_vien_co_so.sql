@@ -35,7 +35,7 @@ alter table app.branch_member enable row level security;
 
 -- Đọc: chính mình, hoặc người có quyền xem Quản trị. Ghi chỉ qua hàm bên dưới (không cấp insert/update).
 create policy branch_member_read on app.branch_member for select to authenticated
-  using (user_id = auth.uid() or (select app.has_permission('ADMIN', 'XEM')));
+  using (user_id = (select auth.uid()) or (select app.has_permission('ADMIN', 'XEM')));
 
 revoke all on app.branch_member from anon, authenticated;
 grant select on app.branch_member to authenticated;
