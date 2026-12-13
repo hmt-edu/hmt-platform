@@ -1088,6 +1088,20 @@ function LeadRecordView({ record }: { record: LeadRecord | null }) {
                         }
                       />
                       <DetailField
+                        label="Hình thức học"
+                        mode={mode}
+                        value={catalogs.name('STUDY_MODE', view.study_mode_code) ?? ''}
+                        editor={
+                          <OptionalSelect
+                            label="Hình thức học"
+                            value={draft.study_mode_code}
+                            onChange={(v) => set('study_mode_code', v)}
+                            options={catalogs.options('STUDY_MODE')}
+                            placeholder="Chọn hình thức học"
+                          />
+                        }
+                      />
+                      <DetailField
                         label="Chiến dịch"
                         mode={mode}
                         value={catalogs.campaignName(view.campaign_id) ?? ''}

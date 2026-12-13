@@ -193,6 +193,7 @@ export function OpportunityCreatePage() {
       | 'source_type_code'
       | 'source_code'
       | 'channel_code'
+      | 'study_mode_code'
       | 'campaign_id',
     label: string,
     options: { value: string; label: string }[],
@@ -433,6 +434,9 @@ export function OpportunityCreatePage() {
               placeholder: draft.source_code === '' ? 'Chọn channel trước' : 'Chọn medium',
               required: channelOptions.length > 0,
               disabled: channelOptions.length === 0,
+            })}
+            {select('study_mode_code', 'Hình thức học', catalogs.options('STUDY_MODE'), {
+              placeholder: 'Chọn hình thức học',
             })}
             {select('campaign_id', 'Chiến dịch', catalogs.campaigns, {
               placeholder: 'Chọn chiến dịch',
