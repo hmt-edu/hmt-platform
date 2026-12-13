@@ -210,7 +210,10 @@ Anh duyệt 13/12 22:53. Nhân sự thiếu nên một người thao tác dữ l
   - Người thuộc cơ sở (chọn người phụ trách, giáo viên chấm, `assert_staff_in_branch`) = cơ sở chính hoặc thành viên (`app.user_in_branch`).
   - Gộp trùng: hai bản ghi phải cùng một cơ sở và thuộc cơ sở mình (như cũ: khác cơ sở thì chỉ Admin gộp).
 - **Mig 864 (PR 4/5): Bán hàng, Thu chi, Cấu hình giá** (19 hàm: danh sách, đếm nhóm, xuất của đơn, báo giá, phiếu thu, tiền vào, phiếu chi, công nợ; chi tiết phiếu chi, lịch sử công nợ; «việc chờ duyệt»; người nhận tiền). Cách vá như mig 863. **Chốt tiền không đổi**: không tự duyệt, phiếu thu do Kế toán duyệt, đơn do quản lý trực tiếp duyệt (theo vai trò, người tạo, `manager_id`, không theo cơ sở); Kế toán có phạm vi toàn hệ thống nên không phụ thuộc thành viên.
-- **Chưa đổi** (mig 865): các hàm đào tạo, quản trị, báo cáo còn so `current_branch_id()` (khoảng 60 hàm) và các hàm tìm «người của cơ sở» (người duyệt ticket, người thực hiện...).
+- **Mig 865 (PR 5/5): Đào tạo, Quản trị, Báo cáo, người thuộc cơ sở** (59 hàm: ghi danh, lớp, buổi, học sinh, ticket, Việc của tôi, bài tập, báo cáo; người duyệt, người nhận việc, giáo viên trong buổi).
+  - Cách vá như 863, 864. «Người thuộc cơ sở» (`user_account.branch_id = X`) thành `app.user_in_branch(người, X)`: `user_can_at_branch`, `ticket_task_next_approver`, `user_can_execute_ticket_task`, danh sách người phụ trách ticket, upsale, đổi người dạy trong buổi, tuỳ chọn mở lớp. Nhờ vậy Trưởng cơ sở là thành viên cơ sở khác được tính là người duyệt, người thực hiện ở cơ sở đó.
+  - Báo cáo: phạm vi hẹp xem **mọi cơ sở của mình** khi không chọn cơ sở; chọn một cơ sở thì cơ sở đó phải thuộc mình (người một cơ sở giữ nguyên phép so bằng). Báo cáo giờ dạy tháng đã chốt lọc theo mã cơ sở của mình.
+  - **Giữ nguyên (cơ sở chính)**: mặc định tạo mới, công tắc tính năng, cổng Giáo viên (`teacher_ticket_*`), hàm cấp tài khoản và đăng nhập.
 - Chốt anh 13/12: danh sách mặc định «Tất cả cơ sở của tôi»; Trưởng cơ sở là thành viên cơ sở khác đủ quyền duyệt ở cơ sở đó (luật tách người tạo, người duyệt vẫn giữ); báo cáo, xuất file gồm mọi cơ sở là thành viên.
 
 ## Tài khoản giả (thử nghiệm, local, CI)

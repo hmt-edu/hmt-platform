@@ -847,6 +847,13 @@ function gomCoHoiPhase1_(kq, cs, mkt, hen, ctx) {
       return;
     }
     if (r.v !== cs.ma) return;
+    // Cột Valid = FALSE (hoặc 0, không, no): không tạo cơ hội, ghi TRUY_VET lý do VALID_FALSE (anh chốt 14/12).
+    if (['false', '0', 'khong', 'no'].indexOf(khongDau_(s.valid)) >= 0) {
+      kq.truyVet.push(
+        [cs.ma, 'MKT', s._tab, s._dong, sdt0, 'BO_QUA', 'VALID_FALSE', ''].concat(kyVong_(null)),
+      );
+      return;
+    }
     var u = xuLy(s, 'MKT', false);
     if (u) nhan(u);
   });
@@ -867,14 +874,10 @@ function gomCoHoiPhase1_(kq, cs, mkt, hen, ctx) {
       if (k && ctx.quyDoi.CO_HOI && ctx.quyDoi.CO_HOI[k]) gdDong = ds[i];
     }
     var dGd = gdDong || moi;
-    var gd = sach_(
-      kq,
-      cs.ma,
-      T,
-      dGd.s,
-      'giai_doan',
-      quyDoi_(ctx.quyDoi, 'CO_HOI', dGd.s.tinh_trang, true),
-    ).split('|');
+    // Không có quy đổi CO_HOI (ví dụ chỉ có dòng Hẹn test «Đã test»): để trống giai đoạn và ghi CAN_NGUOI_XEM, không đoán, không chép chữ thô.
+    var rGd = quyDoi_(ctx.quyDoi, 'CO_HOI', dGd.s.tinh_trang, true);
+    if (rGd.loi) ghiXem_(kq, cs.ma, T, dGd.s, 'giai_doan', rGd.v, 'Sửa', rGd.loi);
+    var gd = (rGd.loi ? '' : rGd.v).split('|');
     var giaiDoan = gd[0] || '';
     var nhomCon = gd[1] || '';
     var ngayChot = '';
@@ -943,16 +946,13 @@ function gomCoHoiPhase1_(kq, cs, mkt, hen, ctx) {
     }
     var nguonRow = null;
     for (var q = ds.length - 1; q >= 0 && !nguonRow; q--) if (chu_(ds[q].s.nguon)) nguonRow = ds[q];
-    var ng = nguonRow
-      ? sach_(
-          kq,
-          cs.ma,
-          T,
-          nguonRow.s,
-          'nguon',
-          quyDoi_(ctx.quyDoi, 'NGUON', nguonRow.s.nguon, true),
-        ).split('|')
-      : [];
+    // Nguồn chưa có quy đổi (ví dụ «Chuyển ngang»): để trống, ghi CAN_NGUOI_XEM mức Lưu ý (anh chốt 14/12), không chép chữ thô.
+    var ng = [];
+    if (nguonRow) {
+      var rNg = quyDoi_(ctx.quyDoi, 'NGUON', nguonRow.s.nguon, true);
+      if (rNg.loi) ghiXem_(kq, cs.ma, T, nguonRow.s, 'nguon', rNg.v, 'Lưu ý', rNg.loi);
+      else ng = rNg.v.split('|');
+    }
     var ems = [];
     ds.forEach(function (d) {
       var e = chu_(d.s.ten_hs || d.s.ten_con);
@@ -1187,6 +1187,7 @@ function doiSoatPhase1_(kq) {
   });
   kq.truyVet.forEach(function (t) {
     them(t[0], 'so_dong_nguon_' + t[5]);
+    if (t[6] === 'VALID_FALSE') them(t[0], 'so_dong_VALID_FALSE');
   });
   Object.keys(dem)
     .sort()
