@@ -67,7 +67,7 @@ begin
         from f where f.session_date > v_today - v_weeks * 7 -- allow-number: 7 ngày một tuần
     ), rv as (
       select avg(v.score) filter (where v.session_date > v_today - v_days) as cur,
-             avg(v.score) filter (where v.session_date <= v_today - v_days and v.session_date > v_today - v_days * 2) as prev
+             avg(v.score) filter (where v.session_date <= v_today - v_days and v.session_date > v_today - v_days * 2) as prev -- allow-number: gấp đôi cửa sổ = khoảng liền trước cùng độ dài
         from v
     ), wk as (
       -- Tuần i (0 = gần nhất) phủ (hôm nay − 7(i+1), hôm nay − 7i]; week_start là ngày đầu của tuần đó.
