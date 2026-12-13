@@ -104,10 +104,10 @@ create function pg_temp.old_ids() returns uuid[] language sql stable security de
   select coalesce(array_agg(t.id order by t.id), '{}') from app.ticket t
    where t.branch_id = app.current_branch_id()
      and (t.created_by = (select auth.uid()) or (t.class_id is not null and app.is_assigned_to_class(t.class_id))) $$;
--- 842 (anh chốt 14/12 00:54, Chat 02:52): danh sách Hỗ trợ chỉ gồm yêu cầu do chính người gọi tạo hoặc được giao cho người gọi (cùng cơ sở).
+-- 842 (anh chốt 14/12 00:54): danh sách Hỗ trợ chỉ gồm yêu cầu do chính người gọi tạo (cùng cơ sở).
 create function pg_temp.own_ids() returns uuid[] language sql stable security definer as $$
   select coalesce(array_agg(t.id order by t.id), '{}') from app.ticket t
-   where t.branch_id = app.current_branch_id() and (t.created_by = (select auth.uid()) or t.assignee_id = (select auth.uid())) $$;
+   where t.branch_id = app.current_branch_id() and t.created_by = (select auth.uid()) $$;
 create function pg_temp.ids(p jsonb) returns uuid[] language sql immutable as $$
   select coalesce(array_agg((r ->> 'id')::uuid order by (r ->> 'id')::uuid), '{}') from jsonb_array_elements(p -> 'rows') r $$;
 create function pg_temp.tk(p_code text) returns uuid language sql stable security definer as $$ select id from app.ticket where code = p_code $$;
