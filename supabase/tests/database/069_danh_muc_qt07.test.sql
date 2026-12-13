@@ -69,10 +69,10 @@ select is(jsonb_typeof(app.list_catalog_summary()), 'array', 'QT-06: danh sách 
 select ok(jsonb_array_length(app.list_catalog_summary()) > 20, 'QT-06: có nhiều danh mục gốc');
 select is((select count(*)::int from jsonb_array_elements(app.list_catalog_summary('giai doan co hoi')) e where e ->> 'code' = 'OPP_STAGE'), 1,
   'QT-06: tìm không dấu theo tên "giai doan co hoi" ra Giai đoạn cơ hội');
-select is((select (e -> 'levels' -> 1 ->> 'total')::int from jsonb_array_elements(app.list_catalog_summary()) e where e ->> 'code' = 'OPP_STAGE'), 62,
-  'QT-06: Giai đoạn cơ hội kèm 62 nhóm con (60 đang dùng, 2 Ngừng)');
-select is((select (e -> 'levels' -> 1 ->> 'active')::int from jsonb_array_elements(app.list_catalog_summary()) e where e ->> 'code' = 'OPP_STAGE'), 60,
-  'QT-06: 60 nhóm con đang dùng');
+select is((select (e -> 'levels' -> 1 ->> 'total')::int from jsonb_array_elements(app.list_catalog_summary()) e where e ->> 'code' = 'OPP_STAGE'), 63,
+  'QT-06: Giai đoạn cơ hội kèm 63 nhóm con (61 đang dùng, 2 Ngừng)');
+select is((select (e -> 'levels' -> 1 ->> 'active')::int from jsonb_array_elements(app.list_catalog_summary()) e where e ->> 'code' = 'OPP_STAGE'), 61,
+  'QT-06: 61 nhóm con đang dùng');
 select is((select e ->> 'is_read_only' from jsonb_array_elements(app.list_catalog_summary()) e where e ->> 'code' = 'PROVINCE'), 'true', 'Q-110: Tỉnh, phường là danh mục chỉ xem');
 select is((select count(*)::int from jsonb_array_elements(app.list_catalog_summary()) e where e ->> 'code' in ('SOURCE', 'WARD', 'OPP_SUBSTAGE')), 0,
   'QT-06: danh mục con (Nguồn, Phường, Nhóm con) không tách thành mục gốc, nằm trong tầng của danh mục gốc');

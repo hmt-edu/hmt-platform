@@ -58,7 +58,7 @@ export function SessionOverviewPage() {
           )
         }
       >
-        {error.message}
+        {forbidden ? 'Buổi này không còn thuộc lịch của bạn.' : error.message}
       </StateView>
     );
   }

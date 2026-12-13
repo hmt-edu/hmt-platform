@@ -27,6 +27,20 @@ const KIND_PATHS: Record<string, (id: string) => string> = {
   PHIEU_DA_DUYET: (id) => `/crm/phieu-nghiep-vu/${id}`,
 };
 
+// Cổng Giáo viên (Ra soát GV19 14/12): thông báo về buổi và lớp mở màn của cổng /gv, không qua /crm.
+const GV_PATHS: Record<string, (id: string) => string> = {
+  CLASS_SESSION: (id) => `/gv/buoi/${id}`,
+  CLASS: (id) => `/gv/lop/${id}`,
+};
+
+/** Nơi mở thông báo trong cổng Giáo viên; null khi thông báo không có màn trong cổng này (giao diện báo cho người dùng). */
+export function teacherNotificationPath(
+  n: Pick<NotificationRow, 'entity_type' | 'entity_id'>,
+): string | null {
+  if (!n.entity_id || !n.entity_type) return null;
+  return GV_PATHS[n.entity_type]?.(n.entity_id) ?? null;
+}
+
 /** Nơi mở bản ghi của thông báo; null khi thông báo không gắn bản ghi hoặc loại bản ghi chưa có màn. */
 export function notificationPath(
   n: Pick<NotificationRow, 'kind' | 'entity_type' | 'entity_id'>,

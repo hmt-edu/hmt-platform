@@ -96,3 +96,10 @@ Như mục trên: không phải migration, chỉ `deploy-staging.yml` chạy (b�
 - (d) **Thông báo** [MẪU] cho người tạo bộ (GV19): 4 thông báo (2 Nhắc hoàn tất buổi, 2 Được nhắc tên), một cái đã đọc. Thông báo không có cờ mẫu nên «Xoá bộ» không gỡ chúng (chỉ tiêu đề [MẪU]).
 
 Không viết cứng phút, giờ: mọi mốc đọc từ tham số cài đặt theo cơ sở. Số buổi được đánh lại theo thứ tự ngày giờ. Bản chạy thật không có dòng STAGING nên mọi hàm bị chặn (`HMT_DEMO_TAT`). Kiểm thử: `supabase/tests/database/834_du_lieu_mau_cong_giao_vien.test.sql`.
+
+## Dữ liệu mẫu cho giáo viên khi đã có buổi trùng giờ (migration 835, 14/12/2026)
+- Lỗi Ra soát 00:49: mig 668 gán người dạy cho mọi buổi Nháp từ hôm nay; từ mig 808 giáo viên đã có buổi cùng giờ thì cả câu trượt, mảnh bị nuốt lỗi, buổi mẫu không có giáo viên (lỗi phụ thuộc ngày tạo).
+- `app.demo_place_slot` đặt ngày, giờ và người dạy (giáo viên hoặc trợ giảng theo vai người tạo) cùng một câu lệnh, sau khi kiểm `app.person_session_clash`. Trùng giờ thì thử dời lùi hoặc tiến một độ dài buổi trong cùng ngày; không dời được thì bỏ buổi đó.
+- `app.demo_make_teaching_today` (668) chỉ gán giáo viên cho buổi không trùng giờ.
+- Thông báo [MẪU] chỉ tạo cho buổi đã đặt xong; nhắc tên ở lớp, học sinh chỉ khi người nhận đang dạy ít nhất một buổi của lớp.
+- Ghi chú của bộ (`notice`) ghi mã lỗi: `HMT_TRUNG_GIO_NGUOI_DAY` khi bỏ buổi vì trùng giờ; mã của lỗi bị nuốt ở mảnh buổi dạy hôm nay và mảnh cổng Giáo viên.
