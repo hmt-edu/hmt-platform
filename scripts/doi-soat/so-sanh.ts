@@ -1,5 +1,5 @@
 // Chạy trên máy anh (Agent Migrate gọi): node scripts/doi-soat/so-sanh.ts --truy-vet <xlsx|csv> [--tab TRUY_VET]
-//   --co-hoi <json> --phieu-test <json> --salt <chuỗi dùng khi gọi app.import_export_check> [--ra <thư mục>]
+//   --co-hoi <json> --phieu-test <json> muối đọc từ biến môi trường HMT_DOI_SOAT_SALT (cùng chuỗi đã dùng khi gọi app.import_export_check; không nhận qua dòng lệnh để khỏi lưu vào lịch sử shell) [--ra <thư mục>]
 // JSON kết quả hàm: mảng dòng, hoặc {rows:[…]}, hoặc mảng các trang {rows:[…]}. In ra CHỈ số lượng; bảng lệch ghi file CSV (không SĐT, tên).
 import { readFileSync, mkdirSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
@@ -17,9 +17,11 @@ function docJson(path: string | undefined): Record<string, unknown>[] {
 }
 
 const truyVetPath = arg('--truy-vet');
-const salt = arg('--salt');
+const salt = process.env.HMT_DOI_SOAT_SALT;
 if (!truyVetPath || !salt) {
-  console.error('Thiếu --truy-vet hoặc --salt. Xem đầu file so-sanh.ts.');
+  console.error(
+    'Thiếu --truy-vet hoặc biến môi trường HMT_DOI_SOAT_SALT. Xem đầu file so-sanh.ts.',
+  );
   process.exit(2);
 }
 const lech = doiSoat({
