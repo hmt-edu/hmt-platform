@@ -12,7 +12,7 @@ Chỉ môi trường thử nghiệm. Nút «Dữ liệu mẫu của tôi» ở m
 |---|---|---|
 | `app.demo_data_available()` | đăng nhập | nút có hiện không (staging và công tắc bật) |
 | `app.create_demo_data_set()` | đăng nhập | tạo bộ cho cơ sở trong token; kiểm khoá và hạn mức. Đợt 1 chưa đổ chuỗi dữ liệu |
-| `app.delete_demo_data_set(id)` | chủ bộ hoặc Admin | đổi trạng thái `DA_XOA` |
+| `app.delete_demo_data_set(id)` | chủ bộ hoặc Admin | đổi trạng thái `DA_XOA`; từ migration 833 còn gỡ người dạy, trợ giảng khỏi buổi và khung giờ mẫu của bộ (`app.demo_detach_set_staff`) nên buổi mẫu hết khỏi Lịch dạy, Trang chủ giáo viên (không xoá cứng, không đổi trạng thái buổi) |
 | `app.list_demo_data_sets(limit, offset)` | đăng nhập | bộ của mình; Admin thấy mọi bộ |
 
 Lỗi: `HMT_DEMO_TAT`, `HMT_DEMO_QUA_HAN_MUC_NGUOI`, `HMT_DEMO_QUA_HAN_MUC_CO_SO`, `HMT_DEMO_KHONG_DU_QUYEN`, `HMT_DEMO_KHONG_THAY_BO`, `HMT_DEMO_DA_XOA`.
@@ -84,3 +84,15 @@ Như mục trên: không phải migration, chỉ `deploy-staging.yml` chạy (b�
 - 7 ticket giáo viên (lớp A) đủ 7 trạng thái; ticket «An toàn, sức khoẻ» mức Khẩn ở Đang xử lý.
 - Ngoại lệ không đi bằng hàm (chú thích trong file): đặt buổi thứ 10 là Kiểm tra (buổi quá khứ không có hàm), và dời các mốc giờ (lúc chốt, dấu Đúng/Trễ hạn, giờ xong từng việc, lúc xuất báo cáo lớp) về quanh buổi vì hàm thật ghi giờ lúc nạp.
 - MỘT bộ mỗi cơ sở (`legacy_ref` `SEED-DEMO-yyMMdd-CS4-A/B`, yyMMdd = ngày tạo bộ): cơ sở đã có bộ (bất kỳ ngày nào) hoặc thiếu tài khoản thì bỏ qua cơ sở đó, nên deploy lặp không chồng thêm lớp trùng giờ giáo viên (RS-30-40); bộ không đổi ngày theo lượt deploy, làm mới bộ cần việc riêng; một cơ sở lỗi không kéo cơ sở khác (có lỗi thì bước deploy cảnh báo). Bộ cũ giữ nguyên (không xoá cứng).
+
+## Dữ liệu mẫu cho cổng Giáo viên (migration 834, 13/12/2026)
+
+`app.demo_make_teacher_portal(bộ, cơ sở)` (nội bộ, gọi từ `app.create_demo_data_set`, lỗi ở mảnh này chỉ ghi vào `notice` của bộ) dùng lại ba buổi chưa dạy của lớp mẫu (đã có cờ mẫu và `demo_data_item`, nên «Xoá bộ» gỡ được, xem mig 833) và thêm thông báo cho người tạo bộ:
+
+- Chỉ chạy khi người tạo bộ là Giáo viên hoặc Trợ giảng (bộ của vai khác giữ nguyên như mig 660, 668).
+- (a) **Đang trong giờ điểm danh** (S03 «Đến giờ»): buổi hôm nay, bắt đầu trước lúc tạo bộ nửa mốc `teacher_attendance_remind_minutes`, Đã chốt, chưa điểm danh em nào.
+- (b) **Gần hạn hoàn tất** (S03a «Sắp quá hạn»): đã kết thúc từ nửa `teacher_session_complete_hours` (tối thiểu 1 giờ), Đã chốt, đã điểm danh, chưa nội dung, nhận xét, BTVN.
+- (c) **Buổi kiểm tra chờ chấm** (S08): hai ngày trước, loại Kiểm tra, Đã chốt, 3 em mẫu có mặt, có cấu hình kiểm tra (điểm tối đa theo `exam_default_max_score`), chưa chấm.
+- (d) **Thông báo** [MẪU] cho người tạo bộ (GV19): 4 thông báo (2 Nhắc hoàn tất buổi, 2 Được nhắc tên), một cái đã đọc. Thông báo không có cờ mẫu nên «Xoá bộ» không gỡ chúng (chỉ tiêu đề [MẪU]).
+
+Không viết cứng phút, giờ: mọi mốc đọc từ tham số cài đặt theo cơ sở. Số buổi được đánh lại theo thứ tự ngày giờ. Bản chạy thật không có dòng STAGING nên mọi hàm bị chặn (`HMT_DEMO_TAT`). Kiểm thử: `supabase/tests/database/834_du_lieu_mau_cong_giao_vien.test.sql`.

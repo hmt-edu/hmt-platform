@@ -305,7 +305,13 @@ export function TeacherStudentPage() {
                 <div className="flex flex-col gap-4">
                   {filter}
                   {withData(stats, board, (s, d) => (
-                    <OverviewTab stats={s} dashboard={d} />
+                    <OverviewTab
+                      stats={s}
+                      dashboard={d}
+                      classId={classId}
+                      studentId={studentId}
+                      range={{ from: range.from, to: range.to }}
+                    />
                   ))}
                 </div>
               ),

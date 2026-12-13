@@ -1,12 +1,19 @@
 // Báo cáo giáo viên, khung GV16: ba thẻ số đầu trang (giờ dạy trong tháng, số buổi trễ hạn, học sinh cần quan tâm).
 // Số lấy từ các hàm báo cáo có sẵn (teacher_report_summary, teacher_report_students), không tính ở trình duyệt.
-// Canvas còn dòng «so với tháng trước»: hàm chưa trả số tháng trước nên chưa hiện (ghi ở mô tả PR).
+// Dòng «so với tháng trước» lấy từ app.teacher_report_month_compare (mig 840); chưa có tháng trước thì không hiện dòng.
 import { useQuery } from '@tanstack/react-query';
 import type { ReactNode } from 'react';
 import { rpc, useDb } from '../../lib/db';
 import { cn } from '../../ui/cn';
 import { Icon, type IconName } from '../../ui/icons';
+import { deltaText } from './deltaLogic';
 import { hoursLabel, type Page, type ReportStudent, type ReportSummary } from './reportLogic';
+
+type MonthCompare = {
+  hours_delta: number | null;
+  late_delta: number | null;
+  attention_delta: number | null;
+};
 
 function Card({
   tone,
@@ -61,7 +68,24 @@ export function ReportTopCards({
         p_limit: 1,
       }),
   });
+  // Cùng bộ lọc lớp/môn; lỗi thì chỉ mất dòng so sánh, thẻ vẫn hiện.
+  const compare = useQuery({
+    queryKey: ['gv-report-compare', month, classId, subject],
+    retry: false,
+    queryFn: () =>
+      rpc<MonthCompare>(supabase, 'teacher_report_month_compare', {
+        p_month: month,
+        p_class_id: classId,
+        p_subject_code: subject,
+      }),
+  });
   if (!summary) return null;
+  const since = 'tháng trước';
+  const c = compare.data;
+  const note = (delta: number | null | undefined, unit: string, digits: number) => {
+    const d = deltaText(delta, since, unit, digits);
+    return d ? `${d.arrow}${d.text}` : null;
+  };
   return (
     <section aria-label="Tóm tắt tháng" className="grid grid-cols-1 gap-3 sm:grid-cols-3">
       <Card
@@ -69,18 +93,21 @@ export function ReportTopCards({
         icon="clock"
         label="Tổng giờ dạy trong tháng"
         value={hoursLabel(summary.hours.hours)}
+        note={note(c?.hours_delta, 'giờ', 1)}
       />
       <Card
         tone="bg-info-subtle"
         icon="alert"
         label="Số buổi trễ hạn"
         value={`${summary.on_time.late} buổi`}
+        note={note(c?.late_delta, 'buổi', 0)}
       />
       <Card
         tone="bg-success-subtle"
         icon="user"
         label="Học sinh cần quan tâm"
         value={attention.data ? `${attention.data.total} học sinh` : '—'}
+        note={note(c?.attention_delta, 'học sinh', 0)}
       />
     </section>
   );
