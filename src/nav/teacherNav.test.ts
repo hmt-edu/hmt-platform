@@ -11,8 +11,14 @@ const labels = (path: string, search = '', tail: string | null = null) =>
   teacherCrumbs(path, search, tail).map((c) => c.label);
 
 describe('Menu cổng Giáo viên (BA mục 4)', () => {
-  it('chỉ còn hai mục theo canvas (KHO 5.12): Trang chủ, Lịch dạy', () => {
-    expect(TEACHER_MENU.map((m) => m.label)).toEqual(['Trang chủ', 'Lịch dạy']);
+  it('đúng 5 mục theo canvas 13/12, thứ tự cố định', () => {
+    expect(TEACHER_MENU.map((m) => m.label)).toEqual([
+      'Trang chủ',
+      'Lịch dạy',
+      'Lớp của tôi',
+      'Hỗ trợ',
+      'Báo cáo',
+    ]);
   });
 
   it('buổi dạy và các bước nằm dưới «Lịch dạy», mẩu cha bấm được', () => {
@@ -32,12 +38,12 @@ describe('Menu cổng Giáo viên (BA mục 4)', () => {
 
   it('mở buổi từ lớp: đường dẫn giữ «Lớp học › <tên lớp>»; vào từ nơi khác giữ «Lịch dạy» (G3)', () => {
     const from = [
-      { label: 'Lớp học', to: '/gv/lop' },
+      { label: 'Lớp của tôi', to: '/gv/lop' },
       { label: 'Toán 8', to: '/gv/lop/c1' },
     ];
     const own = teacherCrumbs('/gv/buoi/b1', '', 'Buổi 3');
     expect(teacherTrail(from, own, '/gv/buoi/b1').map((c) => c.label)).toEqual([
-      'Lớp học',
+      'Lớp của tôi',
       'Toán 8',
       'Buổi 3',
     ]);
@@ -48,11 +54,11 @@ describe('Menu cổng Giáo viên (BA mục 4)', () => {
   it('Lịch dạy lọc theo lớp: «Lớp học › <tên lớp> › Lịch dạy», bấm tên lớp về đúng lớp (G2, G3)', () => {
     expect(scheduleOfClass('c1')).toBe('/gv/lich?lop=c1');
     expect(teacherCrumbs('/gv/lich', '?lop=c1', 'Toán 8 · CS4')).toEqual([
-      { label: 'Lớp học', to: '/gv/lop' },
+      { label: 'Lớp của tôi', to: '/gv/lop' },
       { label: 'Toán 8 · CS4', to: '/gv/lop/c1' },
       { label: 'Lịch dạy' },
     ]);
-    expect(labels('/gv/lich', '?lop=c1')).toEqual(['Lớp học', 'Chi tiết lớp', 'Lịch dạy']);
+    expect(labels('/gv/lich', '?lop=c1')).toEqual(['Lớp của tôi', 'Chi tiết lớp', 'Lịch dạy']);
   });
 
   it('danh sách phiếu chờ chấm có mẩu riêng; phiếu Test quay về danh sách đó', () => {
@@ -62,15 +68,15 @@ describe('Menu cổng Giáo viên (BA mục 4)', () => {
   });
 
   it('lớp học: chi tiết, học sinh, bài giao, chấm bài', () => {
-    expect(labels('/gv/lop')).toEqual(['Lớp học']);
-    expect(labels('/gv/lop/c1', '', 'Toán 8')).toEqual(['Lớp học', 'Toán 8']);
+    expect(labels('/gv/lop')).toEqual(['Lớp của tôi']);
+    expect(labels('/gv/lop/c1', '', 'Toán 8')).toEqual(['Lớp của tôi', 'Toán 8']);
     expect(labels('/gv/lop/c1/hoc-sinh/s1', '', 'Em A')).toEqual([
-      'Lớp học',
+      'Lớp của tôi',
       'Chi tiết lớp',
       'Em A',
     ]);
     expect(labels('/gv/lop/c1/bai-giao/a1/cham')).toEqual([
-      'Lớp học',
+      'Lớp của tôi',
       'Chi tiết lớp',
       'Bài đã giao',
       'Bài giao',
@@ -81,7 +87,7 @@ describe('Menu cổng Giáo viên (BA mục 4)', () => {
   it('RS-1205-05: trang con của lớp ghi tên lớp thật, chấm một em quay được về danh sách', () => {
     const crumbs = teacherCrumbs('/gv/lop/c1/bai-giao/a1/cham/s1', '', 'Em A', 'Toán 8');
     expect(crumbs.map((c) => c.label)).toEqual([
-      'Lớp học',
+      'Lớp của tôi',
       'Toán 8',
       'Bài đã giao',
       'Bài giao',
