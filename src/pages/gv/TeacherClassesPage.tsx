@@ -54,7 +54,6 @@ const COLUMNS: ColumnDef<ClassListRow>[] = [
         >
           {className(c)}
         </Link>
-        {c.grade_name && <span className="text-fg-muted"> · {c.grade_name}</span>}
         <div>
           <Code>{c.class_code}</Code>
         </div>
@@ -98,7 +97,9 @@ const COLUMNS: ColumnDef<ClassListRow>[] = [
     numeric: true,
     render: (c) => (
       <span className="inline-flex items-center gap-1.5">
-        <span aria-hidden="true" className="size-2 rounded-full bg-success-solid" />
+        {c.attendance.rate !== null && (
+          <span aria-hidden="true" className="size-1.5 rounded-full bg-success-solid" />
+        )}
         {attendanceText(c)}
       </span>
     ),
@@ -119,7 +120,6 @@ const COLUMNS: ColumnDef<ClassListRow>[] = [
   {
     key: 'open',
     label: '',
-    locked: true,
     render: (c) => (
       <Link to={classPath(c)} className={buttonClass({ variant: 'secondary', size: 'sm' })}>
         {c.state === 'DANG_HOC' ? 'Vào lớp' : 'Xem chi tiết'}
