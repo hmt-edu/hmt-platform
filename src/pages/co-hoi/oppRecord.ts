@@ -14,6 +14,8 @@ export type OppDraft = {
   self_rating: string;
   goal: string;
   supporter_id: string;
+  /** Hình thức học (mig 851): OFF, ONL hoặc trống. */
+  study_mode_code: string;
 };
 
 export type OppDraftErrors = Partial<Record<keyof OppDraft, string>>;
@@ -28,6 +30,7 @@ export function toOppDraft(record: OppRecord): OppDraft {
     self_rating: record.self_rating ?? '',
     goal: record.goal ?? '',
     supporter_id: record.supporter_id ?? '',
+    study_mode_code: record.study_mode_code ?? '',
   };
 }
 
@@ -68,6 +71,7 @@ export function oppPayload(draft: OppDraft): Record<string, unknown> {
     self_rating: blank(draft.self_rating),
     goal: blank(draft.goal),
     supporter_id: blank(draft.supporter_id),
+    study_mode_code: blank(draft.study_mode_code),
   };
   if (year !== '') payload.student_birth_year = Number(year);
   else if (date === null) payload.student_birth_year = null;
@@ -85,6 +89,7 @@ export const OPP_FIELD_LABELS: Record<string, string> = {
   goal: 'Mục tiêu',
   owner_id: 'Nhân sự phụ trách',
   supporter_id: 'Nhân sự hỗ trợ',
+  study_mode_code: 'Hình thức học',
   stage_code: 'Giai đoạn',
   substage_code: 'Sub-stage',
   skip_reason_code: 'Lý do bỏ qua test',
@@ -95,6 +100,7 @@ export const OPP_FIELD_LABELS: Record<string, string> = {
 const CATALOG_OF_FIELD: Record<string, string> = {
   stage_code: 'OPP_STAGE',
   substage_code: 'OPP_SUBSTAGE',
+  study_mode_code: 'STUDY_MODE',
   skip_reason_code: 'TEST_SKIP_REASON',
 };
 
@@ -108,7 +114,11 @@ export function oppHistoryValue(
     const catalog = CATALOG_OF_FIELD[column];
     if (catalog) {
       const name = catalogs.name(catalog, value);
-      return name ? (catalog === 'TEST_SKIP_REASON' ? name : `${value} ${name}`) : value;
+      return name
+        ? catalog === 'TEST_SKIP_REASON' || catalog === 'STUDY_MODE'
+          ? name
+          : `${value} ${name}`
+        : value;
     }
     if (column === 'owner_id')
       return value === record.owner_id ? (record.owner_name ?? 'nhân sự khác') : 'nhân sự khác';

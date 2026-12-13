@@ -48,7 +48,7 @@ export function StageDialog(props: Props) {
 }
 
 const FOOTNOTE =
-  'Giai đoạn đã qua bị khoá, cơ hội chỉ đi tới, không có Hoàn tác. L6 do hệ thống tự đổi. Nhóm con L8 do hệ thống đặt theo đơn hàng.';
+  'Giai đoạn đã qua bị khoá, cơ hội chỉ đi tới, không có Hoàn tác. L6 do hệ thống tự đổi. Nhóm con L8 do hệ thống đặt theo đơn hàng (trừ L8D «Đã chốt – đơn trên Sheet», sale chọn tay ở cơ sở bật).';
 
 function StageForm({
   onOpenChange,

@@ -173,8 +173,8 @@ test('Danh mục Khoá (Giai đoạn cơ hội): chỉ Đổi tên; không Thêm
   await expect(panel(page).getByRole('button', { name: 'Ngừng' })).toHaveCount(0);
   await expect(panel(page).getByRole('button', { name: /^Dùng lại/ })).toHaveCount(0);
   await expect(panel(page).getByRole('button', { name: /Chuyển .* (lên|xuống)/ })).toHaveCount(0);
-  // Cả 8 giai đoạn và 62 nhóm con đều có nút Đổi tên (kể cả nhóm con đã Ngừng L5P, L5Q).
-  await expect(panel(page).getByRole('button', { name: 'Đổi tên' })).toHaveCount(70);
+  // Cả 8 giai đoạn và 63 nhóm con (thêm L8D, mig 850) đều có nút Đổi tên (kể cả nhóm con đã Ngừng L5P, L5Q).
+  await expect(panel(page).getByRole('button', { name: 'Đổi tên' })).toHaveCount(71);
   const row = panel(page).getByRole('row').filter({ hasText: 'L5Q' });
   await expect(row).toContainText('Ngừng');
   const original =
