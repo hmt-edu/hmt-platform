@@ -290,7 +290,7 @@ function GradingForm({
               <span>Điểm 1–5</span>
               <span>Ghi chú</span>
             </div>
-            <ul className="flex flex-col gap-2 lg:-mt-2 lg:gap-0">
+            <ul className="flex flex-col gap-2 lg:-mt-2 lg:max-h-[calc(100dvh-32rem)] lg:min-h-64 lg:gap-0 lg:overflow-y-auto">
               {sheet.students.map((row, no) => {
                 const draft = draftOf(row);
                 const error = drafts[row.student_id] ? draftError(draft) : null;

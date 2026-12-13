@@ -299,7 +299,12 @@ export function TeacherReportPage() {
   return (
     <div className="flex max-w-5xl flex-col gap-4">
       {header}
-      <ReportTopCards month={month} summary={summary.data} />
+      <ReportTopCards
+        month={month}
+        classId={filters.p_class_id}
+        subject={filters.p_subject_code}
+        summary={summary.data}
+      />
       <Tabs
         label="Báo cáo"
         value={tab}

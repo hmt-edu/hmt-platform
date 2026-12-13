@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import {
   absentOrLate,
   inRange,
+  onlyCurrentCriteria,
   rangeOptions,
   scopeSessions,
   sessionMap,
@@ -78,5 +79,24 @@ describe('sessionMap', () => {
     ]);
     expect(map[1]?.code).toBe('DI_MUON');
     expect(sessionMap([], null)).toEqual([]);
+  });
+});
+
+describe('V3: chỉ giữ tiêu chí của bộ đang dùng', () => {
+  const c = (name: string) => ({
+    group_code: 'TIEP_THU',
+    name,
+    sort_order: 1,
+    own_avg: 3,
+    class_avg: 3,
+  });
+  it('lọc theo tên trong phiếu buổi gần nhất, bỏ tên bản cũ', () => {
+    const out = onlyCurrentCriteria([c('Mới A'), c('Cũ B'), c('Mới C')], ['Mới A', 'Mới C']);
+    expect(out.map((x) => x.name)).toEqual(['Mới A', 'Mới C']);
+  });
+  it('chưa có danh sách hiện hành hoặc không trùng tên nào: giữ nguyên', () => {
+    const all = [c('A'), c('B')];
+    expect(onlyCurrentCriteria(all, null)).toEqual(all);
+    expect(onlyCurrentCriteria(all, ['Z'])).toEqual(all);
   });
 });

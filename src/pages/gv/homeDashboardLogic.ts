@@ -56,6 +56,17 @@ export function teachingTotals(classes: MyClass[]): { classes: number; students:
   return { classes: open.length, students: open.reduce((n, c) => n + c.student_count, 0) };
 }
 
+/**
+ * Chuyên cần chung của các lớp còn dạy, cùng nguồn với màn Lớp của tôi (tổng có mặt / tổng buổi điểm danh, làm tròn); chưa có buổi nào
+ * điểm danh thì null. Dùng khi báo cáo tháng chưa có buổi Hoàn thành (Ra soát V5: hai màn không để hai số khác nhau).
+ */
+export function classesAttendanceRate(classes: MyClass[]): number | null {
+  const open = classes.filter((c) => c.state !== 'DA_KET_THUC');
+  const total = open.reduce((n, c) => n + c.attendance.total, 0);
+  const present = open.reduce((n, c) => n + c.attendance.present, 0);
+  return total > 0 ? Math.round((present / total) * 100) : null; // allow-number: đổi tỷ lệ sang phần trăm để hiển thị
+}
+
 /** Số bài BTVN còn phải chấm ở các buổi đã bắt đầu (máy chủ đánh dấu CAN_CHAM). */
 export function homeworkToGrade(sessions: MySession[], now: Date): number {
   return sessions.reduce((sum, s) => {

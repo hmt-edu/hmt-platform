@@ -7,7 +7,13 @@ import { Alert, StateView } from '../../ui/Feedback';
 import { errorOf } from '../../lib/db';
 import { NARROW_TABLE, useMedia } from '../../ui/useMedia';
 import { ClassStudentCards } from './ClassStudentCards';
-import { percentText, pointText, studentRows, type StudentRow } from './classStudentsLogic';
+import {
+  percentText,
+  pointText,
+  studentRows,
+  viDecimals,
+  type StudentRow,
+} from './classStudentsLogic';
 import { useClassStudentStats } from './useClassStudentStats';
 
 /** Mã cảnh báo của app.student_attention thuộc về BTVN. */
@@ -45,7 +51,7 @@ const columns: Column<StudentRow>[] = [
         ? '—'
         : found.map((a) => (
             <Tag key={a.code} tone="warning" icon="warning">
-              {a.text}
+              {viDecimals(a.text)}
             </Tag>
           ));
     },
@@ -103,7 +109,7 @@ export function ClassHomeworkTab({
                 .map((a) => (
                   <div key={a.code}>
                     <Tag tone="warning" icon="warning">
-                      {a.text}
+                      {viDecimals(a.text)}
                     </Tag>
                   </div>
                 ))

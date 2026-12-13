@@ -6,6 +6,7 @@ import { Link } from 'react-router';
 import { cn } from '../../ui/cn';
 import { Icon } from '../../ui/icons';
 import {
+  bestScrollStart,
   cardLines,
   cardTitle,
   dayChip,
@@ -136,7 +137,10 @@ function HourGrid({
   useEffect(() => {
     const el = scrollRef.current;
     if (!el || earliest === null) return;
-    el.scrollTop = Math.max(top(earliest) - SCROLL_MARGIN_PX, 0);
+    // Cửa sổ nhìn thấy được (phút): cuộn tới mốc có nhiều buổi nằm trọn nhất, không chỉ buổi sớm nhất.
+    const visible = (el.clientHeight / HOUR_PX) * MINUTES_PER_HOUR;
+    const start = bestScrollStart(all, visible) ?? earliest;
+    el.scrollTop = Math.max(top(start) - SCROLL_MARGIN_PX, 0);
     // Chỉ cuộn khi đổi khoảng ngày hoặc buổi sớm nhất, không kéo màn theo từng phút.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [rangeKey]);

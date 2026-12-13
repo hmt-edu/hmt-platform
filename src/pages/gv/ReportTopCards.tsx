@@ -37,19 +37,26 @@ function Card({
 
 export function ReportTopCards({
   month,
+  classId,
+  subject,
   summary,
 }: {
   month: string;
+  /** Cùng bộ lọc lớp/môn với hai thẻ còn lại (Ra soát #1263). */
+  classId: string | null;
+  subject: string | null;
   summary: ReportSummary | undefined;
 }) {
   const supabase = useDb();
   // Chỉ cần tổng số em cần chú ý: lấy một dòng, đọc `total`.
   const attention = useQuery({
-    queryKey: ['gv-report-attention-count', month],
+    queryKey: ['gv-report-attention-count', month, classId, subject],
     retry: false,
     queryFn: () =>
       rpc<Page<ReportStudent>>(supabase, 'teacher_report_students', {
         p_month: month,
+        p_class_id: classId,
+        p_subject_code: subject,
         p_attention_only: true,
         p_limit: 1,
       }),
@@ -71,7 +78,7 @@ export function ReportTopCards({
       />
       <Card
         tone="bg-success-subtle"
-        icon="classes"
+        icon="user"
         label="Học sinh cần quan tâm"
         value={attention.data ? `${attention.data.total} học sinh` : '—'}
       />

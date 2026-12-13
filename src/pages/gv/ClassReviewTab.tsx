@@ -7,7 +7,13 @@ import { Table, Tag, type Column } from '../../ui/Data';
 import { Alert, Spinner, StateView } from '../../ui/Feedback';
 import { NARROW_TABLE, useMedia } from '../../ui/useMedia';
 import { ClassStudentCards } from './ClassStudentCards';
-import { pointText, studentRows, trendTag, type StudentRow } from './classStudentsLogic';
+import {
+  pointText,
+  studentRows,
+  trendTag,
+  viDecimals,
+  type StudentRow,
+} from './classStudentsLogic';
 import { scoredRows, type ReviewTrendRow } from './reviewChartLogic';
 import { ReviewTrendChart } from './ReviewTrendChart';
 import { useClassStudentStats } from './useClassStudentStats';
@@ -51,7 +57,7 @@ const columns: Column<StudentRow>[] = [
         ? '—'
         : found.map((a) => (
             <Tag key={a.code} tone="warning" icon="warning">
-              {a.text}
+              {viDecimals(a.text)}
             </Tag>
           ));
     },
@@ -141,7 +147,7 @@ export function ClassReviewTab({
                 .map((a) => (
                   <div key={a.code}>
                     <Tag tone="warning" icon="warning">
-                      {a.text}
+                      {viDecimals(a.text)}
                     </Tag>
                   </div>
                 ))

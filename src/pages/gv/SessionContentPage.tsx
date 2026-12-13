@@ -202,7 +202,7 @@ function ContentForm({ overview, reload }: { overview: SessionOverview; reload: 
 
       <section
         aria-labelledby="gv06-lines"
-        className="flex flex-col gap-2 rounded-card border border-border bg-surface p-4"
+        className="flex flex-col gap-2 rounded-card border border-border bg-surface p-4 short:p-3"
       >
         <h2 id="gv06-lines" className="flex items-center gap-2 text-h4">
           <BlockIcon name="edit" />
@@ -252,7 +252,7 @@ function ContentForm({ overview, reload }: { overview: SessionOverview; reload: 
 
       <section
         aria-labelledby="gv06-homework"
-        className="flex flex-col gap-2 rounded-card border border-brand-200 bg-brand-50 p-4"
+        className="flex flex-col gap-2 rounded-card border border-brand-200 bg-brand-50 p-4 short:p-3 short:[&_textarea]:min-h-12"
       >
         <div className="flex items-center gap-2">
           <h2 id="gv06-homework" className="flex items-center gap-2 text-h4">
@@ -274,12 +274,14 @@ function ContentForm({ overview, reload }: { overview: SessionOverview; reload: 
       </section>
 
       {/* R-GV-21: nhận xét chung cả lớp, không bắt buộc (chuyển từ màn Buổi dạy cũ). */}
-      <TextAreaField
-        label="Nhận xét chung cả lớp"
-        value={content.comment}
-        disabled={!editable}
-        onChange={(event) => content.setComment(event.target.value)}
-      />
+      <div className="short:[&_textarea]:min-h-12">
+        <TextAreaField
+          label="Nhận xét chung cả lớp"
+          value={content.comment}
+          disabled={!editable}
+          onChange={(event) => content.setComment(event.target.value)}
+        />
+      </div>
 
       <p className="text-caption text-fg-muted">
         {isExam

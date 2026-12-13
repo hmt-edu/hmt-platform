@@ -67,3 +67,8 @@ export function trendTag(
   if (trend === 'NGANG' || diff === null) return t;
   return { ...t, label: `${t.label} ${pointText(Math.abs(diff))}` };
 }
+
+/** Chữ cảnh báo do máy chủ ghép sẵn có số thập phân dấu chấm («giảm 2.4 mức»): đổi sang dấu phẩy kiểu vi-VN. */
+export function viDecimals(text: string): string {
+  return text.replace(/(\d)\.(\d)/g, '$1,$2');
+}

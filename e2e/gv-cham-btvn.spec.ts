@@ -174,6 +174,11 @@ test('GV-08: chấm BTVN buổi trước; em vắng buổi giao bài đặt sẵ
         (await scores.all()).map(async (b) => Math.round((await b.boundingBox())!.y)),
       );
       expect(new Set(tops).size, `${width}x${height}`).toBe(1);
+      // L16: ở 1366x768 bảng cuộn trong khung, trang không cuộn (thanh «Về buổi dạy» luôn thấy).
+      if (width === 1366)
+        expect(
+          await page.evaluate<number>('document.documentElement.scrollHeight - window.innerHeight'),
+        ).toBeLessThanOrEqual(0);
     }
     await page.setViewportSize(original);
   }
