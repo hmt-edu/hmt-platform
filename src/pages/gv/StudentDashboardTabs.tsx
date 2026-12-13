@@ -8,7 +8,9 @@ import { CAPTION, PHONE_TEXT, StatCard } from './StudentStatCard';
 import { AttendanceChart, OverviewCharts } from './StudentDashboardCharts';
 import { shortDate } from './classOverviewLogic';
 import { absentOrLate, sessionMap } from './studentDashboardLogic';
+import { CriteriaCompareCard, RecentActivityCard } from './StudentOverviewExtras';
 import {
+  deltaTag,
   examSummaryCard,
   exporterText,
   numbersText,
@@ -57,10 +59,18 @@ function attendanceNote(s: RangeStats): string {
 export function OverviewTab({
   stats,
   dashboard,
+  classId,
+  studentId,
+  range,
 }: {
   stats: RangeStats;
   dashboard: StudentDashboard;
+  classId: string;
+  studentId: string;
+  /** Khoảng đang lọc (null là không chặn), dùng cho khối «So sánh với lớp». */
+  range: { from: string | null; to: string | null };
 }) {
+  const cmp = dashboard.compare ?? null;
   const hw = stats.own?.homework;
   const review = stats.own?.review_avg ?? null;
   return (
@@ -78,12 +88,18 @@ export function OverviewTab({
         <StatCard
           label="Chuyên cần"
           value={percentText(stats.own?.attendance.rate ?? null)}
+          tag={
+            cmp ? deltaTag(cmp.current.attendance_rate, cmp.prev.attendance_rate, 'PERCENT') : null
+          }
           note={attendanceNote(stats)}
         />
         <StatCard
           label="Điểm TB nhận xét"
           value={pointText(review)}
-          tag={reviewChangeTag(dashboard.review_change)}
+          tag={
+            (cmp ? deltaTag(cmp.current.review_avg, cmp.prev.review_avg, 'POINT') : null) ??
+            reviewChangeTag(dashboard.review_change)
+          }
           note={
             review === null
               ? 'Chưa có nhận xét'
@@ -93,6 +109,7 @@ export function OverviewTab({
         <StatCard
           label="Làm BTVN"
           value={percentText(hw?.rate ?? null)}
+          tag={cmp ? deltaTag(cmp.current.homework_rate, cmp.prev.homework_rate, 'PERCENT') : null}
           note={
             !hw || hw.required === 0
               ? 'Chưa có bài đến hạn'
@@ -102,6 +119,19 @@ export function OverviewTab({
         <StatCard label="Điểm kiểm tra TB" {...examSummaryCard(dashboard.exams.summary)} />
         <StreakCard streak={dashboard.absent_streak} flagged={needsAttention(stats)} />
       </section>
+      <div className="grid min-w-0 gap-3 lg:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]">
+        <CriteriaCompareCard
+          classId={classId}
+          studentId={studentId}
+          from={range.from}
+          to={range.to}
+        />
+        <RecentActivityCard
+          classId={classId}
+          studentId={studentId}
+          seeAllTo={`/gv/lop/${classId}/hoc-sinh/${studentId}?tab=nhan-xet`}
+        />
+      </div>
       <OverviewCharts dashboard={dashboard} />
     </div>
   );
