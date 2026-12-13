@@ -1,5 +1,6 @@
 import { DEBT_PATH } from '../nav/teacherNav';
 import { Navigate, type RouteObject } from 'react-router';
+import { LmsHiddenRedirect } from '../pages/gv/LmsHiddenRedirect';
 import { parseAppEnv } from '../lib/env';
 import { NotFoundView, RouteErrorPage } from '../pages/common/StatePages';
 import { NoPortalPage, RequirePortal, RootRedirect } from './guards';
@@ -359,22 +360,9 @@ const TeacherStudentPage = lazyScreen(
   () => import('../pages/gv/TeacherStudentPage'),
   'TeacherStudentPage',
 );
-const LmsGradingListPage = lazyScreen(
-  () => import('../pages/gv/LmsGradingListPage'),
-  'LmsGradingListPage',
-);
-const LmsGradingPage = lazyScreen(() => import('../pages/gv/LmsGradingPage'), 'LmsGradingPage');
 const TeacherTicketsPage = lazyScreen(
   () => import('../pages/gv/TeacherTicketsPage'),
   'TeacherTicketsPage',
-);
-const LmsAssignmentsPage = lazyScreen(
-  () => import('../pages/gv/LmsAssignmentsPage'),
-  'LmsAssignmentsPage',
-);
-const LmsAssignmentFormPage = lazyScreen(
-  () => import('../pages/gv/LmsAssignmentFormPage'),
-  'LmsAssignmentFormPage',
 );
 const TeacherTicketDetailPage = lazyScreen(
   () => import('../pages/gv/TeacherTicketDetailPage'),
@@ -1285,15 +1273,9 @@ export const routes: RouteObject[] = [
           { path: 'ticket/tao', element: <Navigate to="/gv/ho-tro/tao" replace /> },
           { path: 'lop', element: <TeacherClassesPage /> },
           { path: 'lop/:classId', element: <TeacherClassPage /> },
-          { path: 'lop/:classId/bai-giao', element: <LmsAssignmentsPage /> },
-          { path: 'lop/:classId/bai-giao/moi', element: <LmsAssignmentFormPage /> },
-          { path: 'lop/:classId/bai-giao/:assignmentId', element: <LmsAssignmentFormPage /> },
+          // Bài LMS (Giao bài, Bài đã giao, Chấm bài) tạm ẩn theo canvas GV11 (Chat 13/12): chuyển về Chi tiết lớp, mã giữ nguyên.
           { path: 'lop/:classId/hoc-sinh/:studentId', element: <TeacherStudentPage /> },
-          { path: 'lop/:classId/bai-giao/:assignmentId/cham', element: <LmsGradingListPage /> },
-          {
-            path: 'lop/:classId/bai-giao/:assignmentId/cham/:studentId',
-            element: <LmsGradingPage />,
-          },
+          { path: 'lop/:classId/bai-giao/*', element: <LmsHiddenRedirect /> },
           { path: 'ho-tro', element: <TeacherTicketsPage /> },
           { path: 'ho-tro/tao', element: <TeacherTicketCreatePage /> },
           { path: 'ho-tro/:ticketId', element: <TeacherTicketDetailPage /> },

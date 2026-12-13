@@ -8,6 +8,8 @@ import { DB_URL } from './bao-gia-seed';
 import { donBuoiCuCuaBai, nguoiDayBai } from './nguoi-day-bai';
 
 test.skip(!PASSWORD, 'Cần SEED_PASSWORD.');
+// Bài LMS tạm ẩn (Chat 13/12, canvas GV11): bỏ dòng này khi anh mở lại.
+test.skip(true, 'Bài LMS tạm ẩn (canvas GV11)');
 test.describe.configure({ mode: 'serial' });
 
 let classId = '';
