@@ -1,18 +1,27 @@
-// Trang chủ S01, khối «Tổng quan lớp học và kết quả học tập». Số lấy từ hàm báo cáo (theo THÁNG, nên nhãn ghi «Tháng này»);
-// tải lỗi hoặc chưa có số thì ghi «—», không tính ở trình duyệt.
+// Trang chủ S01, khối «Tổng quan lớp học và kết quả học tập». Chuyên cần, Hoàn thành BTVN và Điểm nhận xét lấy từ app.teacher_home_overview
+// (mig 840; cửa sổ 7 ngày / 4 tuần là tham số teacher_home_*), không tính ở trình duyệt. Chưa có số thì ghi «—». Chuyên cần chưa có số
+// thì dùng số từ danh sách lớp (cùng nguồn Lớp của tôi).
 import { Link } from 'react-router';
 import { Icon } from '../../ui/icons';
 import { useQuery } from '@tanstack/react-query';
 import { rpc, useDb } from '../../lib/db';
 import { HOME_CARD, HomeCardHead } from './HomeCard';
 import type { Page, ReportStudent } from './reportLogic';
-import { asExtras } from './reportExtrasLogic';
+import { deltaText } from './deltaLogic';
+import { PercentRing, Sparkline } from './HomeRing';
 
 const one = new Intl.NumberFormat('vi-VN', { maximumFractionDigits: 1 });
-/** Ghi chú dưới ô: số theo tháng chỉ tính buổi Hoàn thành, tháng chưa có buổi nào thì nói rõ vì sao «—». */
-const NOTE = 'Tháng này';
-const NOTE_EMPTY = 'Chỉ tính buổi Hoàn thành';
 const percent = (v: number | null | undefined) => (v == null ? '—' : `${one.format(v)}%`);
+
+type HomeOverviewData = {
+  attendance_rate: number | null;
+  attendance_days: number;
+  homework_rate: number | null;
+  homework_weeks: number;
+  review_avg: number | null;
+  review_delta: number | null;
+  trend: { week_start: string; review_avg: number | null }[];
+};
 
 export function HomeOverview({
   todayKey,
@@ -21,16 +30,15 @@ export function HomeOverview({
 }: {
   todayKey: string;
   totals: { classes: number; students: number } | null;
-  /** Chuyên cần từ danh sách lớp (cùng nguồn Lớp của tôi), dùng khi báo cáo tháng chưa có số. */
+  /** Chuyên cần từ danh sách lớp (cùng nguồn Lớp của tôi), dùng khi hàm tổng quan chưa có số. */
   classAttendance?: number | null;
 }) {
   const supabase = useDb();
   const month = `${todayKey.slice(0, 8)}01`; // allow-number: cắt chuỗi yyyy-mm-dd
-  const extras = useQuery({
-    queryKey: ['gv-home-extras', month],
+  const overview = useQuery({
+    queryKey: ['gv-home-overview'],
     retry: false,
-    queryFn: async () =>
-      asExtras(await rpc<unknown>(supabase, 'teacher_report_extras', { p_month: month })) ?? null,
+    queryFn: () => rpc<HomeOverviewData>(supabase, 'teacher_home_overview'),
   });
   const attention = useQuery({
     queryKey: ['gv-home-attention', month],
@@ -42,7 +50,9 @@ export function HomeOverview({
         p_limit: 1,
       }),
   });
-  const o = extras.data?.classes_overview;
+  const o = overview.data;
+  const attendance = o?.attendance_rate ?? classAttendance;
+  const delta = deltaText(o?.review_delta, 'kỳ trước', '', 1);
   const cells = [
     {
       label: 'Lớp đang dạy',
@@ -52,21 +62,29 @@ export function HomeOverview({
     },
     {
       label: 'Tỷ lệ chuyên cần',
-      value: percent(o?.attendance_rate ?? classAttendance),
-      note: o?.attendance_rate == null && classAttendance !== null ? 'Theo các lớp đang dạy' : NOTE,
+      value: percent(attendance),
+      note:
+        o?.attendance_rate != null
+          ? `${o.attendance_days} ngày qua`
+          : attendance !== null
+            ? 'Theo các lớp đang dạy'
+            : 'Chưa có buổi điểm danh',
       icon: 'done',
+      ring: { value: attendance, color: 'var(--success-solid)' },
     },
     {
       label: 'Hoàn thành BTVN',
       value: percent(o?.homework_rate),
-      note: o?.homework_rate == null ? NOTE_EMPTY : NOTE,
+      note: o?.homework_rate != null ? `${o.homework_weeks} tuần qua` : 'Chưa có bài để chấm',
       icon: 'homework',
+      ring: { value: o?.homework_rate ?? null, color: 'var(--brand-500)' },
     },
     {
       label: 'Điểm nhận xét trung bình',
       value: o?.review_avg == null ? '—' : one.format(o.review_avg),
-      note: o?.review_avg == null ? NOTE_EMPTY : NOTE,
+      note: delta ? `${delta.arrow}${delta.text}` : o?.review_avg == null ? 'Chưa có nhận xét' : '',
       icon: 'results',
+      spark: o?.trend.map((t) => t.review_avg) ?? [],
     },
   ] as const;
   return (
@@ -79,7 +97,11 @@ export function HomeOverview({
               <Icon name={c.icon} size={16} className="shrink-0 text-brand-700" />
               {c.label}
             </dt>
-            <dd className="font-display text-h1 tabular short:text-h2">{c.value}</dd>
+            <dd className="flex items-center justify-between gap-2">
+              <span className="font-display text-h1 tabular short:text-h2">{c.value}</span>
+              {'ring' in c && <PercentRing value={c.ring.value} color={c.ring.color} />}
+              {'spark' in c && <Sparkline values={[...c.spark]} />}
+            </dd>
             <dd className="text-caption text-fg-muted">{c.note}</dd>
           </div>
         ))}
@@ -88,11 +110,11 @@ export function HomeOverview({
             <Icon name="alert" size={16} className="shrink-0 text-danger" />
             Học sinh cần quan tâm
           </dt>
-          <dd className="font-display text-h1 text-danger tabular short:text-h2">
-            {attention.data ? attention.data.total : '—'}
-          </dd>
-          {/* Chat 22:40: danh sách em cần quan tâm ở Báo cáo, tab Học sinh (em cần chú ý xếp trước). */}
-          <dd>
+          {/* Chat 22:40: danh sách em cần quan tâm ở Báo cáo, tab Học sinh (em cần chú ý xếp trước). Laptop thấp: số và liên kết chung một hàng. */}
+          <dd className="flex flex-col gap-1 short:flex-row short:items-baseline short:justify-between short:gap-2">
+            <span className="font-display text-h1 text-danger tabular short:text-h2">
+              {attention.data ? attention.data.total : '—'}
+            </span>
             <Link
               to="/gv/bao-cao?tab=hoc-sinh"
               className="focus-ring inline-flex items-center gap-1 rounded-control text-caption font-semibold text-danger hover:underline"
