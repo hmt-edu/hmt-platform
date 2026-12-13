@@ -26,7 +26,7 @@ export function classStats(rows: ClassListRow[]): ClassStatsValue {
   const total = rows.reduce((n, c) => n + c.attendance.total, 0);
   return {
     active: rows.filter((c) => c.state === 'DANG_HOC').length,
-    attendance: total > 0 ? Math.round((present / total) * 100) : null,
+    attendance: total > 0 ? Math.round((present / total) * 100) : null, // allow-number: đổi tỷ lệ sang phần trăm để hiển thị
     students: rows.reduce((n, c) => n + c.student_count, 0),
     classes: rows.length,
   };
