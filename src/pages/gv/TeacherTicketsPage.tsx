@@ -4,7 +4,7 @@
 // migration 762). Khuôn danh sách chung K03.
 // Ghi chú nội bộ (R-GV-25) không có trong dữ liệu danh sách. Bấm mã mở trang chi tiết (TeacherTicketDetailPage) khi mở được.
 import { keepPreviousData, useQuery } from '@tanstack/react-query';
-import { useMemo, useState, type ReactNode } from 'react';
+import { useCallback, useMemo, useState, type ReactNode } from 'react';
 import { useSearchParams } from 'react-router';
 import { ListScreen } from '../../list/ListScreen';
 import type { ColumnDef, ListState, ViewMode } from '../../list/types';
@@ -44,6 +44,8 @@ import { GvForbidden } from './GvForbidden';
 import { isForbidden } from './forbidden';
 import { useTicketPriorityNames } from './useTicketPriorities';
 import { Link } from 'react-router';
+import { className } from './classesLogic';
+import { useMyClassList } from './useClassNames';
 
 const MUTED = <span className="text-fg-muted">—</span>;
 /** Dưới ngưỡng `lg`: bố cục điện thoại. */
@@ -67,7 +69,10 @@ function TicketCode({ r }: { r: TicketRow }) {
 
 // Cột theo canvas GV14a 13/12: Mã, Nhóm, Tiêu đề, Lớp, Học sinh, Trạng thái, Ngày tạo, «Xem chi tiết». Các cột cũ (Tính chất, Mức độ, Hạn xử
 // lý, Người phụ trách) vẫn chọn được ở «Cột» nhưng mặc định ẩn.
-const COLUMN_DEFS = (priorityName: (code: string) => string): ColumnDef<TicketListRow>[] => [
+const COLUMN_DEFS = (
+  priorityName: (code: string) => string,
+  classLabel: (code: string) => string,
+): ColumnDef<TicketListRow>[] => [
   {
     key: 'code',
     label: 'Mã yêu cầu',
@@ -90,7 +95,7 @@ const COLUMN_DEFS = (priorityName: (code: string) => string): ColumnDef<TicketLi
       </>
     ),
   },
-  { key: 'class', label: 'Lớp', render: (r) => r.class_code ?? MUTED },
+  { key: 'class', label: 'Lớp', render: (r) => (r.class_code ? classLabel(r.class_code) : MUTED) },
   { key: 'student', label: 'Học sinh', render: (r) => r.student_name ?? MUTED },
   {
     key: 'status',
@@ -168,6 +173,15 @@ export function TeacherTicketsPage() {
   const phone = useMedia(BELOW_LAPTOP);
   const pageSize = useIntSetting('list_page_size_default');
   const priorityName = useTicketPriorityNames();
+  // Ra soát #1266: cột Lớp hiện tên lớp (môn · khối) như Danh sách lớp, thiếu tên thì giữ mã lớp.
+  const myClasses = useMyClassList();
+  const classLabel = useCallback(
+    (code: string) => {
+      const c = myClasses?.find((x) => x.class_code === code);
+      return c ? className(c) : code;
+    },
+    [myClasses],
+  );
   const priorities = useCatalogOptions('TICKET_PRIORITY');
   // Lựa chọn Nhóm, Lớp lấy từ danh sách được tạo yêu cầu; lỗi thì chỉ thiếu hai ô lọc đó.
   const options = useQuery({
@@ -206,13 +220,13 @@ export function TeacherTicketsPage() {
   });
   const config = useMemo(() => {
     const categories = options.data?.categories ?? [];
-    const base = ticketListConfig(COLUMN_DEFS(priorityName), {
+    const base = ticketListConfig(COLUMN_DEFS(priorityName, classLabel), {
       priorities,
       categoryGroups: groupsOf(categories).map((g) => ({ value: g.code, label: g.name })),
       classes: (options.data?.classes ?? []).map((c) => ({ value: c.id, label: c.code })),
     });
     return phone ? { ...base, views: ['list' as const] } : base;
-  }, [options.data, priorities, priorityName, phone]);
+  }, [options.data, priorities, priorityName, phone, classLabel]);
 
   if (query.isError) {
     const featureOff = errorOf(query.error).code === 'HMT_TINH_NANG_TAT';
