@@ -3,6 +3,8 @@
 import { Link } from 'react-router';
 import { cn } from '../../ui/cn';
 import { Icon } from '../../ui/icons';
+import { buildSteps, doneStepNumbers, type SessionStepNo } from './sessionSteps';
+import { useSessionOverview } from './useSessionContent';
 
 const STEPS = [
   { title: 'Buổi dạy', path: '', icon: 'calendar' },
@@ -12,15 +14,7 @@ const STEPS = [
   { title: 'Chấm BTVN cũ', path: '/cham-btvn', icon: 'homework' },
 ] as const;
 
-/** 0 = Buổi dạy (tổng quan), 1 đến 4 = bốn việc của buổi. */
-export type SessionStepNo = 0 | 1 | 2 | 3 | 4;
-
-export function SessionStepBar({
-  current,
-  done = [],
-  sessionId,
-  exam = false,
-}: {
+type StepBarProps = {
   sessionId?: string | undefined;
   /** Buổi Kiểm tra: bước 3 là «Chấm điểm» (canvas S08). */
   exam?: boolean;
@@ -28,7 +22,24 @@ export function SessionStepBar({
   current: SessionStepNo;
   /** Các bước đã xong (số bước), hiện dấu ✓. */
   done?: SessionStepNo[];
-}) {
+};
+
+/**
+ * V3 (Ra soát 13/12): có mã buổi thì mọi màn cùng đọc tiến độ từ chi tiết buổi (dùng chung bộ nhớ đệm với màn Buổi dạy), không mỗi màn
+ * một kiểu. `done` truyền vào (việc vừa làm, chưa kịp tải lại) chỉ được cộng thêm.
+ */
+export function SessionStepBar(props: StepBarProps) {
+  return props.sessionId ? <SharedStepBar {...props} /> : <StepBarView {...props} />;
+}
+
+function SharedStepBar(props: StepBarProps) {
+  const overview = useSessionOverview(props.sessionId);
+  const shared = overview.data ? doneStepNumbers(buildSteps(overview.data)) : [];
+  return <StepBarView {...props} done={[...shared, ...(props.done ?? [])]} />;
+}
+
+function StepBarView({ current, done = [], sessionId, exam = false }: StepBarProps) {
+  const doneSteps = new Set<SessionStepNo>(done);
   return (
     // Canvas S03, S05: một thẻ, mỗi bước một biểu tượng tròn, nối gạch, gạch chân cam ở bước đang mở, dấu tích ở bước xong.
     <ol
@@ -39,7 +50,7 @@ export function SessionStepBar({
         const title = exam && no === 3 ? 'Chấm điểm' : usual;
         const isCurrent = no === current;
         // «Buổi dạy» coi như xong khi đã sang bước sau; bước đang mở luôn hiện biểu tượng của nó (RS-511 L12).
-        const isDone = done.includes(no as SessionStepNo) || (no === 0 && current > 0);
+        const isDone = doneSteps.has(no as SessionStepNo) || (no === 0 && current > 0);
         const body = (
           <>
             <span

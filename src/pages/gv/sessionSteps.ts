@@ -152,3 +152,18 @@ export function stepCountWord(n: number): string {
   const words: Record<number, string> = { 3: 'ba', 4: 'bốn' };
   return words[n] ?? String(n);
 }
+
+/** 0 = Buổi dạy (tổng quan), 1 đến 4 = bốn việc của buổi. */
+export type SessionStepNo = 0 | 1 | 2 | 3 | 4;
+
+const STEP_NO: Record<SessionStep['key'], SessionStepNo> = {
+  attendance: 1,
+  content: 2,
+  grading: 3,
+  homework: 4,
+};
+
+/** Các bước đã xong theo MỘT nguồn: chi tiết buổi từ máy chủ (cùng hàm buildSteps với màn Buổi dạy và hộp Hoàn tất). */
+export function doneStepNumbers(steps: SessionStep[]): SessionStepNo[] {
+  return steps.filter((st) => st.state === 'DONE').map((st) => STEP_NO[st.key]);
+}

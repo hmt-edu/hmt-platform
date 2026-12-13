@@ -37,6 +37,19 @@ describe('Trang chủ GV: trạng thái và nơi mở buổi', () => {
     expect(todayStatus(later, now, focus)).toBe('chua');
   });
 
+  it('V2: buổi đã hết giờ và đã làm đủ việc (work = DA_DU) ghi Đã đủ, không ghi Còn thiếu', () => {
+    const full = {
+      ...morning,
+      fields: { work: { code: 'DA_DU', text: 'Đã đủ', tone: 'success' } },
+    } as MySession;
+    expect(todayStatus(full, now, null)).toBe('da_du');
+    const partial = {
+      ...morning,
+      fields: { work: { code: 'CON_THIEU', text: 'Còn thiếu', tone: 'warning' } },
+    } as MySession;
+    expect(todayStatus(partial, now, null)).toBe('con_thieu');
+  });
+
   it('đang diễn ra, chưa nhận xét xong thì mở Buổi dạy', () => {
     expect(sessionTarget(running, now)).toBe('/gv/buoi/dang');
   });
