@@ -70,7 +70,8 @@ test.beforeAll(async ({}, testInfo) => {
   otherClass = await seedOtherClass();
 });
 
-const link = (id: string) => `a[href="/gv/lop/${id}"]`;
+// Hàng có hai liên kết tới lớp (tên lớp và nút «Vào lớp»): lấy liên kết đầu.
+const link = (id: string) => `a[href="/gv/lop/${id}"] >> nth=0`;
 
 test('GV-10: giáo viên thấy lớp của mình (sĩ số, buổi tiếp theo), không thấy lớp của người khác', async ({
   page,
