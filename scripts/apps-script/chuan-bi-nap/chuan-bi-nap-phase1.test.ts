@@ -103,10 +103,16 @@ describe('Phase 1 CS4 (cơ hội từ MKT + Hẹn test, không lớp/học sinh)
     'Người phụ trách',
     'Tình trạng',
     'Note Marketing',
+    'Valid',
   ];
   // Cột A của file MKT là tên người (bỏ qua), tiêu đề ở hàng 3.
   const mktTab = (ten: string, rows: unknown[][]) =>
-    sheet(ten, [['LƯU Ý'], [''], ['', ...mktHead], ...rows.map((r) => ['x', ...r])]);
+    sheet(ten, [
+      ['LƯU Ý'],
+      [''],
+      ['', ...mktHead],
+      ...rows.map((r) => ['x', ...r, ...(r.length < mktHead.length ? ['TRUE'] : [])]),
+    ]);
   const mkt = book('MK', [
     mktTab('Lead MKT T1-2026', [
       [
@@ -217,6 +223,23 @@ describe('Phase 1 CS4 (cơ hội từ MKT + Hẹn test, không lớp/học sinh)
         'Tư vấn Mẫu',
         'Tiềm năng LV1',
         '',
+      ],
+      // Valid = FALSE: không tạo cơ hội (VALID_FALSE).
+      [
+        18,
+        'Học sinh Mẫu 31',
+        '8',
+        '',
+        '',
+        'PH Mẫu 31',
+        '0900000031',
+        '',
+        'Page T9',
+        'HMT4',
+        'Tư vấn Mẫu',
+        'Tiềm năng LV1',
+        '',
+        'FALSE',
       ],
     ]),
     // Tab 2025 và tab lạ: không lấy.
@@ -412,7 +435,7 @@ describe('Phase 1 CS4 (cơ hội từ MKT + Hẹn test, không lớp/học sinh)
     const dem = (t: string) => v.filter((r) => r.tab === t).length;
     expect(dem('Lead MKT T1-2026')).toBe(5);
     expect(dem('Lead MKT T2-2026')).toBe(1);
-    expect(dem('Lead MKT T3-2026')).toBe(1);
+    expect(dem('Lead MKT T3-2026')).toBe(2);
     expect(dem('2026 - OFF')).toBe(3);
     expect(dem('2026 - ONL')).toBe(2);
     expect(dem('Quý 3- 4.2025')).toBe(1);
@@ -427,6 +450,11 @@ describe('Phase 1 CS4 (cơ hội từ MKT + Hẹn test, không lớp/học sinh)
     expect(String(ly('Lead MKT T1-2026', 7)?.ly_do)).toContain('đã là học sinh');
     expect(ly('Lead MKT T1-2026', 8)?.ly_do).toBe('không có SĐT hợp lệ');
     expect(String(ly('Lead MKT T3-2026', 4)?.ly_do)).toContain('trước tu_ngay');
+    expect(ly('Lead MKT T3-2026', 5)).toMatchObject({
+      ket_qua: 'BO_QUA',
+      ly_do: 'VALID_FALSE',
+      khoa: '0900000031',
+    });
     expect(ly('2026 - ONL', 3)).toMatchObject({ ket_qua: 'BO_QUA', ly_do: 'đã là học sinh' });
     expect(ly('Quý 3- 4.2025', 2)?.ket_qua).toBe('BO_QUA');
   });
@@ -476,7 +504,12 @@ describe('Phase 1 CS4 (cơ hội từ MKT + Hẹn test, không lớp/học sinh)
     const d = Object.fromEntries(
       tab('DOI_SOAT_PHASE1').map((r): [string, unknown] => [String(r.chi_so), r.gia_tri]),
     );
-    expect(d).toMatchObject({ so_sdt_khac_nhau: 3, so_co_hoi_L8D: 1, 'so_co_hoi_nguoi:qlmau': 2 });
+    expect(d).toMatchObject({
+      so_sdt_khac_nhau: 3,
+      so_dong_VALID_FALSE: 1,
+      so_co_hoi_L8D: 1,
+      'so_co_hoi_nguoi:qlmau': 2,
+    });
     const g2 = Object.fromEntries(
       tab('DOI_SOAT').map((r): [string, unknown] => [String(r.chi_so), r.gia_tri]),
     );
