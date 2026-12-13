@@ -152,18 +152,18 @@ select is(pg_temp.row_of('T mới') ->> 'nature_code', (select nature_code from 
 select is((pg_temp.row_of('T xử lý') -> 'session' ->> 'session_id')::uuid, pg_temp.s('f', 1), 'Buổi của yêu cầu Sửa sau Done');
 select is(pg_temp.row_of('T mới') -> 'session', 'null'::jsonb, 'Ticket không gắn buổi: trống');
 select is(pg_temp.row_of('T mới') ->> 'can_open', 'true', 'Ticket mình tạo: mở được chi tiết');
-select is(pg_temp.row_of('T xử lý') ->> 'can_open', 'true', 'Ticket mình tạo: mở được chi tiết (847: danh sách chỉ có ticket mình tạo)');
--- 847 (anh chốt 14/12 00:54): ticket lớp f do gv2 tạo; gv1 dạy lớp f nhưng KHÔNG thấy.
+select is(pg_temp.row_of('T xử lý') ->> 'can_open', 'true', 'Ticket mình tạo: mở được chi tiết (848: danh sách chỉ có ticket mình tạo)');
+-- 848 (anh chốt 14/12 00:54): ticket lớp f do gv2 tạo; gv1 dạy lớp f nhưng KHÔNG thấy.
 select pg_temp.sudo($$set local session_replication_role = 'replica';
   insert into app.ticket (code, ticket_type, branch_id, title, description, channel_code, category_code, priority_code, parent_id,
                           response_due_at, resolve_due_at, class_id, created_by)
   values ('GV2-X2', 'DN', pg_temp.cs('CS1'), 'Ticket gv2 tạo lớp f', 'x', 'GOI_DIEN', 'DN_01_01', 'THUONG',
           (select id from app.parent where code = 'PHD1C01'), now() + interval '1 day', now() + interval '2 days', pg_temp.c('f'), pg_temp.uid('gv2'));
   set local session_replication_role = 'origin'$$);
-select is((pg_temp.tk() ->> 'total')::int, 3, 'Chặn 847: gv1 không thấy ticket gv2 tạo ở lớp f mình dạy');
+select is((pg_temp.tk() ->> 'total')::int, 3, 'Chặn 848: gv1 không thấy ticket gv2 tạo ở lớp f mình dạy');
 select pg_temp.claims(pg_temp.uid('gv2'), 'aal1');
-select is((pg_temp.tk('CHO_XAC_NHAN') ->> 'total')::int, 0, 'Chặn 847: gv2 không thấy ticket của gv1 (T xử lý) ở chip chờ xác nhận');
-select is((pg_temp.tk('DANG_MO') ->> 'total')::int, 1, '847: gv2 chỉ thấy ticket mình tạo (GV2-X2), không thấy ticket gv1 ở lớp f (R-CS-10)');
+select is((pg_temp.tk('CHO_XAC_NHAN') ->> 'total')::int, 0, 'Chặn 848: gv2 không thấy ticket của gv1 (T xử lý) ở chip chờ xác nhận');
+select is((pg_temp.tk('DANG_MO') ->> 'total')::int, 1, '848: gv2 chỉ thấy ticket mình tạo (GV2-X2), không thấy ticket gv1 ở lớp f (R-CS-10)');
 select pg_temp.claims(pg_temp.uid('cskh1'), 'aal1');
 select is(pg_temp.err($$select app.teacher_class_tickets(null, null, null, 'DANG_MO')$$), 'HMT_KHONG_CO_QUYEN', 'Chặn: vai CSKH');
 

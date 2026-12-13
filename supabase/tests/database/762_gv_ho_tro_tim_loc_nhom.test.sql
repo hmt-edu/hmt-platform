@@ -151,7 +151,7 @@ select is(pg_temp.n('{}'), 4, 'Không lọc: mọi ticket do giáo viên tạo (
 select is(pg_temp.n('{"search": "gv2 tạo"}'), 0, 'Chặn 842: gv1 không thấy ticket gv2 tạo ở lớp f mình dạy');
 select is(pg_temp.tl('{}') -> 'groups', '[]'::jsonb, 'Không nhóm: groups rỗng');
 select is(pg_temp.tl('{}') -> 'status_counts', '{"MOI": 2, "CHO_THONG_TIN": 1, "DA_XU_LY": 1}'::jsonb, 'Đếm theo trạng thái như 750');
-select is((app.teacher_class_tickets(null, null, null, null) ->> 'total')::int, 4, 'teacher_class_tickets (847): cũng chỉ ticket mình tạo, không thấy ticket gv2 tạo ở lớp mình dạy');
+select is((app.teacher_class_tickets(null, null, null, null) ->> 'total')::int, 4, 'teacher_class_tickets (848): cũng chỉ ticket mình tạo, không thấy ticket gv2 tạo ở lớp mình dạy');
 
 -- ================= Tìm =================
 select is(pg_temp.n('{"search": "cung co"}'), 1, 'Tìm theo tiêu đề, không dấu');

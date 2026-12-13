@@ -1,16 +1,15 @@
--- Migration 847 (Code E, 14/12/2026): tab «Yêu cầu» của một lớp (GV11) chỉ hiện yêu cầu do chính giáo viên tạo.
--- Chat 03:24: nhất quán với danh sách «Hỗ trợ» (migration 842, anh Trường chốt 14/12 00:54, R-GV-25). Bản trước (764) cho giáo viên thấy cả yêu cầu
--- người khác tạo gắn lớp mình. Chỉ đổi điều kiện phạm vi của app.teacher_class_tickets (create or replace, chữ ký, cột trả về, quyền gọi giữ nguyên).
--- Admin như cũ. Không thêm chỉ mục: lọc theo created_by dùng ticket_created_by_idx (có từ trước).
+-- Migration 848 (Code E, 14/12/2026): tab «Yêu cầu» của một lớp (GV11) chỉ hiện yêu cầu do chính giáo viên tạo.
+-- Anh Trường chốt 14/12/2026 00:54 (R-GV-25), Chat 03:24; nhất quán với danh sách «Hỗ trợ» (842). Thay bản 847 (đã bỏ): migration 865 («Thành viên cơ sở»,
+-- #1293) tạo lại app.teacher_class_tickets từ bản cũ và chạy SAU 847 nên trả phạm vi «lớp của tôi»; số 848 nằm sau 865 theo ngày để bản này thắng.
+-- Chép NGUYÊN hàm của 865 (giữ app.in_my_branches), chỉ đổi điều kiện phạm vi giáo viên: «mình tạo hoặc lớp mình» thành «mình tạo». Admin như cũ.
+-- Chữ ký, cột trả về, quyền gọi giữ nguyên. Không thêm chỉ mục: lọc theo created_by dùng ticket_created_by_idx (có từ trước).
 
-create or replace function app.teacher_class_tickets(p_limit integer default null, p_offset integer default 0, p_class_id uuid default null,
-                                                     p_filter text default null)
-returns jsonb
-language plpgsql
-stable
-security definer
-set search_path = ''
-as $$
+CREATE OR REPLACE FUNCTION app.teacher_class_tickets(p_limit integer DEFAULT NULL::integer, p_offset integer DEFAULT 0, p_class_id uuid DEFAULT NULL::uuid, p_filter text DEFAULT NULL::text)
+ RETURNS jsonb
+ LANGUAGE plpgsql
+ STABLE SECURITY DEFINER
+ SET search_path TO ''
+AS $function$
 declare
   v_limit integer := least(greatest(coalesce(p_limit, app.get_setting_int('list_page_size_default')), 1), app.get_setting_int('list_page_size_max'));
   v_offset integer := greatest(coalesce(p_offset, 0), 0);
@@ -31,11 +30,11 @@ begin
   v_admin := app.has_role_or_admin('{}');
   with scope as materialized (
     select t from app.ticket t
-     -- 847 (anh Trường chốt 14/12/2026 00:54, Chat 03:24): giáo viên, trợ giảng chỉ thấy yêu cầu DO MÌNH TẠO (như danh sách Hỗ trợ, migration 842).
-     -- Admin như cũ: mọi ticket gắn lớp hoặc do giáo viên báo.
+     -- 848 (anh Trường chốt 14/12/2026 00:54): giáo viên, trợ giảng chỉ thấy yêu cầu DO MÌNH TẠO (như danh sách Hỗ trợ, 842). Admin như cũ.
      where (p_class_id is null or t.class_id = p_class_id)
        and case when v_admin then t.class_id is not null or t.ticket_type = 'GV'
-                else t.branch_id = app.current_branch_id() and t.created_by = v_me end
+                else app.in_my_branches(t.branch_id)
+                     and t.created_by = v_me end
   ), f as (
     -- Luật khung GV2-06: chip lọc theo nhóm trạng thái.
     select s.t from scope s where v_statuses is null or (s.t).status_code = any (v_statuses)
@@ -58,6 +57,4 @@ begin
     from page p;
   return jsonb_build_object('total', v_total, 'rows', v_rows, 'status_counts', v_counts);
 end;
-$$;
-revoke execute on function app.teacher_class_tickets(integer, integer, uuid, text) from public, anon, authenticated;
-grant execute on function app.teacher_class_tickets(integer, integer, uuid, text) to authenticated;
+$function$;
