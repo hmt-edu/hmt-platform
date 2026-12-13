@@ -10,6 +10,15 @@ Chưa làm (chờ anh duyệt riêng): nút «tạo bản ẩn danh». Tab 07_BU
 3. Cài đặt dự án: múi giờ `Asia/Ho_Chi_Minh`, bật «V8».
 4. Tải lại bảng tính: có menu **HMT chuẩn bị nạp**. Lần đầu chạy Google hỏi quyền (đọc bảng tính anh có quyền, tạo bảng tính mới, di chuyển tệp trong Drive): đồng ý bằng tài khoản của anh.
 
+## Chạy Phase 1 CS4 trong file «máy chạy» (`HMT_THU_CHAY_AGENT`)
+Công cụ chạy trong **một file cố định**, không gắn vào từng file nguồn.
+1. Mở file máy chạy › Tiện ích mở rộng › Apps Script. Tạo 5 tệp `Khuon.gs`, `LamSach.gs`, `DocNguon.gs`, `Gom.gs`, `Menu.gs`, dán đúng nội dung từ `scripts/apps-script/chuan-bi-nap/` (bản đã gộp vào main). Múi giờ `Asia/Ho_Chi_Minh`, bật V8.
+2. Tải lại file: có menu **HMT chuẩn bị nạp**. Chọn «Tạo tab cấu hình» (tạo `CAU_HINH_CO_SO`, `COT_NGUON`, `QUY_DOI`; đã có thì không ghi đè). Tab `COT_NGUON` đã có thì «Tạo tab cấu hình» không ghi đè; sau khi cập nhật mã phải thêm tay dòng `CO_HOI_MKT | valid | MKT | Lead MKT T*-2026 | 3 | Valid` (hoặc xoá tab `COT_NGUON` rồi chạy lại để tab theo khuôn mới).
+3. Tab **`CAU_HINH_CO_SO`** là chỗ khai mã file nguồn, **không viết cứng trong code**: dòng CS4 điền `bat` = Có, `file_cac_lop`, `file_hen_test`, `file_mkt` (id hoặc đường dẫn file, đọc bằng `SpreadsheetApp.openById`, chỉ đọc), `phase` = 1, `tu_ngay` = 2026-01-01, `quan_ly` = tên đăng nhập quản lý CS4, `ten_goi` = các cách Sheet cũ ghi cơ sở.
+4. Chạy «Soát khuôn», rồi «Gom và làm sạch». Kết quả ghi vào **tab mới trong chính file máy chạy** (`05_COHOI`, `06_PHIEUTEST`, `DOI_SOAT`, `TRUY_VET`, `DOI_SOAT_PHASE1`, `CAN_NGUOI_XEM`); không ghi vào file gốc.
+5. **Quyền**: gom chỉ dùng `SpreadsheetApp` (đọc 3 file nguồn, ghi tab trong file máy chạy), không cần quyền Drive. Riêng mục menu «Xuất file nạp» dùng `DriveApp` và `SpreadsheetApp.create` (tạo bảng tính mới cùng thư mục): **không cần cho gom, đừng bấm nếu chưa cấp quyền Drive**; muốn dùng thì báo Chat để xin anh cấp một lần.
+6. Dữ liệu thật chỉ nằm trong file máy chạy của anh, không đưa vào repo hay log. Tên và SĐT trong các tab kết quả là dữ liệu thật: không chụp, không dán vào chat.
+
 ## Cấu hình (tab tạo bằng mục 1 của menu; đã có thì không ghi đè)
 - **`CAU_HINH_CO_SO`**: 5 dòng CS1…CS5, **một khuôn chung**. `ten_goi`: các cách Sheet cũ ghi cơ sở (ví dụ `HMT5-MĐ; HMT5`), cách nhau «;». `bat` = Có để gom cơ sở đó (CS5 trước, anh chốt 08/12). `file_cac_lop`, `file_hen_test`, `file_hoc_phi`, `file_nguoi_dung`: đường dẫn hoặc id Google Sheet của cơ sở (file người dùng có thể dùng chung). `ngay_chot`: để tham khảo. `don_vi_tien`: 1000 (Sheet ghi nghìn đồng).
 - **`COT_NGUON`** (dùng chung 5 cơ sở): mỗi dòng một khoá mã cần đọc: `nhom`, `khoa`, `file` (CAC_LOP, HEN_TEST, HOC_PHI, NGUOI_DUNG), `tab_nguon` (dấu `*` khớp mọi chữ, ví dụ `Lead MKT T*`), `dong_tieu_de`, `tieu_de` (các tên cột có thể có, cách «;»), `dien_tiep` (Có: ô trống lấy ô trên, cho ô gộp, nhãn nhóm), `gop` (Có: nối mọi cột khớp thành một ô, dùng cho ghi chú). **Sửa `tieu_de` cho đúng Sheet thật**, không đổi `nhom`, `khoa`.
