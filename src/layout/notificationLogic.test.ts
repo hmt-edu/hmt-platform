@@ -1,5 +1,11 @@
 import { describe, expect, it } from 'vitest';
-import { notificationPath, timeAgo, noticeTime, searchPattern } from './notificationLogic';
+import {
+  notificationPath,
+  teacherNotificationPath,
+  timeAgo,
+  noticeTime,
+  searchPattern,
+} from './notificationLogic';
 
 describe('CHUNG-12 thông báo', () => {
   it('đường dẫn mở bản ghi', () => {
@@ -40,5 +46,16 @@ describe('Trang Thông báo: mẫu tìm', () => {
     expect(searchPattern('  50% (điểm danh), buổi_8 ')).toBe('%50   điểm danh   buổi 8%');
     expect(searchPattern('  ')).toBeNull();
     expect(searchPattern('%_')).toBeNull();
+  });
+});
+
+describe('GV19: thông báo mở trong cổng Giáo viên', () => {
+  it('buổi và lớp mở màn /gv; loại khác không có màn thì null', () => {
+    expect(teacherNotificationPath({ entity_type: 'CLASS_SESSION', entity_id: 'b1' })).toBe(
+      '/gv/buoi/b1',
+    );
+    expect(teacherNotificationPath({ entity_type: 'CLASS', entity_id: 'l1' })).toBe('/gv/lop/l1');
+    expect(teacherNotificationPath({ entity_type: 'STUDENT', entity_id: 's1' })).toBeNull();
+    expect(teacherNotificationPath({ entity_type: null, entity_id: null })).toBeNull();
   });
 });

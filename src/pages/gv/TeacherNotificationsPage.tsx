@@ -9,6 +9,7 @@ import type { ColumnDef, ListConfig, ListState } from '../../list/types';
 import {
   notificationPath,
   searchPattern,
+  teacherNotificationPath,
   timeAgo,
   type NotificationRow,
 } from '../../layout/notificationLogic';
@@ -16,6 +17,7 @@ import { errorOf, fetchRows, rpc, useDb, useIntSetting } from '../../lib/db';
 import { useDebounced } from '../../lib/useDebounced';
 import { Button } from '../../ui/Button';
 import { Tag } from '../../ui/Data';
+import { useToast } from '../../ui/toastContext';
 import { singleChoice } from './listChoice';
 
 const UNREAD = 'chua_doc';
@@ -49,6 +51,7 @@ export function TeacherNotificationsPage() {
   const supabase = useDb();
   const client = useQueryClient();
   const navigate = useNavigate();
+  const toast = useToast();
   const size = useIntSetting('list_page_size_default');
   const [state, setState] = useState<ListState>(EMPTY);
   const [page, setPage] = useState({ key: '', n: 0 });
@@ -92,8 +95,9 @@ export function TeacherNotificationsPage() {
     } finally {
       refresh();
     }
-    const path = notificationPath(n);
+    const path = teacherNotificationPath(n) ?? notificationPath(n);
     if (path?.startsWith(GV_PREFIX)) void navigate(path);
+    else toast({ tone: 'warning', title: 'Thông báo này không có màn riêng trong cổng Giáo viên' });
   }
 
   const readAll = useMutation({

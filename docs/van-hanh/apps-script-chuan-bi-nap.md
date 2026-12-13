@@ -46,5 +46,17 @@ SĐT (bỏ ký tự lạ, +84/84 → 0, 9 số thêm 0, ô hai số tách thành
 - Phiếu test: mã cũ `SĐT|ngày|tên không dấu`; Hoàn thành không điểm → Chờ GV chấm; không có cơ hội hoặc hồ sơ học sinh cùng SĐT và tên: Lưu ý (hệ thống Hoãn).
 - `DOI_SOAT` theo khuôn hệ thống (mig 816), đếm như hệ thống sau khi nạp: lớp đóng không tính; ghi danh của lớp đóng không tính Đang học; phiếu test tính khi có cơ hội.
 
+## Phase 1 CS4 (chỉ tuyển sinh tới báo giá; thẻ A-1313)
+Chỉ cấu hình và gom, **chưa chạy trên Sheet thật** (kiểm bằng dữ liệu giả). Cơ sở không đặt `phase` (hoặc khác 1) chạy Phase 2 như cũ, không đổi cách sinh mã cũ.
+- **`CAU_HINH_CO_SO` thêm 4 cột**: `file_mkt` (file MKT dùng chung 5 cơ sở), `phase` (1 = Phase 1), `tu_ngay` (Phase 1 CS4 = 2026-01-01; dòng nguồn trước ngày này bị bỏ), `quan_ly` (tên đăng nhập quản lý cơ sở). Menu «Tạo tab cấu hình» không ghi đè tab đã có: ở bảng tính đã dùng, anh xoá hai tab `CAU_HINH_CO_SO`, `COT_NGUON` để tạo lại (rồi điền lại), hoặc thêm tay 4 tiêu đề vào cuối hàng 1 của `CAU_HINH_CO_SO`, 2 tiêu đề `tab_rieng`, `cot_vi_tri` của `COT_NGUON` cùng các dòng nhóm `CO_HOI_MKT`, `SDT_HOC_SINH`, và dòng `PHIEU_TEST` mới ở bản mẫu.
+- **Nguồn cơ hội**: tab `Lead MKT T*-2026` của file MKT (chỉ tháng 2026; tab 2025 và tab lạ như `Lead MKT Ebook 2026` không đọc) và các tab file Hẹn test (`2026 - OFF`, `2026 - ONL`, `HMT4.Hẹn test (25-26)`, `Quý 3- 4.2025`). Dòng MKT lấy theo cột Cơ sở khớp `ten_goi`; **ONLINE hoặc cơ sở lạ không tự gán** (ghi TRUY_VET một lần, `co_so` để trống).
+- **Gộp theo SĐT**: một SĐT một cơ hội (SĐT 9 số tự thêm 0, ngày `d/m/yy` và ngày chỉ có số ngày đọc được). Tình trạng lấy từ dòng **mới nhất có quy đổi `CO_HOI`**; người phụ trách lấy từ dòng mới nhất có tên. `NHAN_VIEN` quy đổi thành `*` (nhân viên đã nghỉ) thì dùng `quan_ly` của cơ sở.
+- **Không lớp, học sinh, ghi danh, số dư.** SĐT có trong tab `1. Thông tin HS` hoặc `3. Đang học` của file Các lớp bị loại, ghi TRUY_VET «đã là học sinh» (nhóm `SDT_HOC_SINH` ở `COT_NGUON`; tiêu đề tab `3. Đang học` chưa thấy Sheet thật, anh sửa nếu khác `SDT(1)`).
+- **Chốt mà không là học sinh** → `giai_doan` L8, `nhom_con` L8D, `ngay_chot_don_sheet` = ngày dòng chốt. `05_COHOI` thêm hai cột tuỳ chọn sau `nhom_con`: `ngay_chot_don_sheet`, `hinh_thuc` (để trống).
+- **Tab ONL lệch cột**: khai ở `COT_NGUON` bằng hai cột `tab_rieng` (mẫu tên tab) và `cot_vi_tri` (chữ cái cột, hoặc `-` nếu tab không có cột đó), không viết cứng tên tab trong mã. Mẫu: `2026 - ONL` tình trạng cột K, ghi chú L, GV chấm M, không có người tư vấn.
+- **`TRUY_VET`**: mỗi dòng nguồn một dòng (`co_so`, `file`, `tab`, `so_dong_nguon`, `khoa` = SĐT, `ket_qua`, `ly_do`, `legacy_ref_dich`). Kết quả: `XUAT_CO_HOI`, `GOP_VAO`, `XUAT_PHIEU_TEST`, `BO_QUA`. Tổng dòng theo tab phải bằng số dòng có dữ liệu của tab nguồn (kiểm trong test).
+- **`DOI_SOAT`** như cũ (khớp hàm đối soát mig 816). **`DOI_SOAT_PHASE1`** (KHÔNG nạp, mig 816 chưa có các chỉ số này): `so_sdt_khac_nhau`, `so_co_hoi_L8D`, `so_co_hoi_nguoi:<tên>`, `so_phieu_test_trang_thai:<trạng thái>`, `so_dong_nguon_<kết quả>`.
+- Chưa làm: hàm DB chỉ đọc `app.import_export_check` (cần migration, mức CAO; chờ Chat chốt thiết kế).
+
 ## Kiểm thử
-`scripts/apps-script/chuan-bi-nap/chuan-bi-nap.test.ts` (Vitest, bảng tính giả, dữ liệu giả): từng hàm làm sạch và một lượt gom đủ 8 tab + `DOI_SOAT` + `CAN_NGUOI_XEM`. Chưa chạy trên Sheet thật: anh chạy Soát khuôn trước rồi báo lại chỗ thiếu tiêu đề.
+`scripts/apps-script/chuan-bi-nap/chuan-bi-nap.test.ts` và `chuan-bi-nap-phase1.test.ts` (Vitest, bảng tính giả, dữ liệu giả): từng hàm làm sạch và một lượt gom đủ 8 tab + `DOI_SOAT` + `CAN_NGUOI_XEM`. Chưa chạy trên Sheet thật: anh chạy Soát khuôn trước rồi báo lại chỗ thiếu tiêu đề.
