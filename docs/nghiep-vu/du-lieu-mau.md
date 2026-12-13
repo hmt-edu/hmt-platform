@@ -12,7 +12,7 @@ Chỉ môi trường thử nghiệm. Nút «Dữ liệu mẫu của tôi» ở m
 |---|---|---|
 | `app.demo_data_available()` | đăng nhập | nút có hiện không (staging và công tắc bật) |
 | `app.create_demo_data_set()` | đăng nhập | tạo bộ cho cơ sở trong token; kiểm khoá và hạn mức. Đợt 1 chưa đổ chuỗi dữ liệu |
-| `app.delete_demo_data_set(id)` | chủ bộ hoặc Admin | đổi trạng thái `DA_XOA` |
+| `app.delete_demo_data_set(id)` | chủ bộ hoặc Admin | đổi trạng thái `DA_XOA`; từ migration 833 còn gỡ người dạy, trợ giảng khỏi buổi và khung giờ mẫu của bộ (`app.demo_detach_set_staff`) nên buổi mẫu hết khỏi Lịch dạy, Trang chủ giáo viên (không xoá cứng, không đổi trạng thái buổi) |
 | `app.list_demo_data_sets(limit, offset)` | đăng nhập | bộ của mình; Admin thấy mọi bộ |
 
 Lỗi: `HMT_DEMO_TAT`, `HMT_DEMO_QUA_HAN_MUC_NGUOI`, `HMT_DEMO_QUA_HAN_MUC_CO_SO`, `HMT_DEMO_KHONG_DU_QUYEN`, `HMT_DEMO_KHONG_THAY_BO`, `HMT_DEMO_DA_XOA`.
