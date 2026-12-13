@@ -204,7 +204,8 @@ select is(pg_temp.closed('0900850001'), current_date - 2, 'Ngày chốt cũ vẫ
 select pg_temp.mkorder('c', '0900850003', 1);
 select is(pg_temp.d8('0900850003', current_date), 'HMT_L8D_DA_CO_DON', 'Đã có đơn còn sống: chặn');
 select pg_temp.sudo($$update app.sales_order set status_code = 'HUY' where id = pg_temp.o('c')$$);
-select is(pg_temp.sub('0900850003'), 'L8B', 'Đơn Huỷ: nhóm con không lùi (chỉ đi tới), nên không chọn L8D từ L8B');
+select is(pg_temp.sub('0900850003'), 'L8B', 'Đơn Huỷ: nhóm con không lùi (chỉ đi tới)');
+select is(pg_temp.d8('0900850003', current_date), 'HMT_L8D_DA_QUA', 'Đơn duy nhất đã Huỷ, nhóm con còn L8B: không chọn L8D (không lùi)');
 
 -- ================= Đơn đầu kỳ nạp cho em của cơ hội L8D thì L8C =================
 select pg_temp.sudo($$insert into app.setting_branch (setting_key, branch_id, value, is_active)
@@ -224,6 +225,7 @@ select is((select app.import_training_records('GHI_DANH', '[{"row":2,"hoc_sinh_m
           '1', 'Nạp ghi danh (sinh đơn đầu kỳ)');
 select is(pg_temp.sub('0900850004'), 'L8C', 'Đơn đầu kỳ nạp cho em của cơ hội L8D: chuyển L8C');
 select is(pg_temp.notes('0900850004', 'Hệ thống chuyển L8C%đơn đầu kỳ%'), 1, 'Ghi «Hệ thống chuyển L8C» nêu đơn đầu kỳ');
+select is(pg_temp.d8('0900850004', current_date), 'HMT_L8D_DA_QUA', 'L8C do đơn đầu kỳ (đơn không gắn cơ hội): không chọn lại L8D (không lùi)');
 select is((select count(*)::int from app.sales_order where is_opening and legacy_ref = 'GD850-1'), 1, 'Có đúng một đơn đầu kỳ');
 
 select * from finish();

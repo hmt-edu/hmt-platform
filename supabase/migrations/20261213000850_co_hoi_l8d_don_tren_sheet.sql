@@ -76,7 +76,7 @@ revoke execute on function app.opp_sync_l8(uuid) from public, anon, authenticate
 -- 4. app.set_opportunity_l8d: sale chọn L8D.
 -- Ai gọi: người có quyền Cơ hội · Sửa ở cơ sở của cơ hội (không thêm quyền riêng, Chat duyệt 13/12).
 -- Đầu vào: cơ hội, ngày chốt (bắt buộc, không ở tương lai), ghi chú (tuỳ chọn). Kết quả: không. Chọn lại khi đang L8D thì cập nhật ngày chốt.
--- Lỗi: HMT_L8D_CHUA_O_L8, HMT_L8D_TAT, HMT_L8D_DA_CO_DON, HMT_L8D_THIEU_NGAY, HMT_L8D_NGAY_TUONG_LAI.
+-- Lỗi: HMT_L8D_CHUA_O_L8, HMT_L8D_TAT, HMT_L8D_DA_CO_DON, HMT_L8D_DA_QUA, HMT_L8D_THIEU_NGAY, HMT_L8D_NGAY_TUONG_LAI.
 -- ---------------------------------------------------------------------------
 create or replace function app.set_opportunity_l8d(p_id uuid, p_closed_on date, p_note text default null)
 returns void
@@ -107,6 +107,11 @@ begin
   -- Luật (1): chưa có đơn còn sống trên hệ thống (khác Huỷ).
   if exists (select from app.sales_order where opportunity_id = o.id and status_code <> 'HUY') then
     perform app.raise_error('HMT_L8D_DA_CO_DON', 'Cơ hội đã có đơn hàng trên hệ thống, nhóm con L8 theo tiến độ đơn.');
+  end if;
+  -- Luật (1b): chỉ đi tới, không lùi: chỉ chọn được khi đang L8A (hoặc sửa ngày khi đang L8D). L8B, L8C (kể cả L8C do đơn đầu kỳ không gắn cơ hội,
+  -- hay L8B còn lại sau khi đơn bị Huỷ) là đã qua bước này.
+  if o.substage_code not in ('L8A', 'L8D') then
+    perform app.raise_error('HMT_L8D_DA_QUA', 'Cơ hội đã qua bước này, không chọn L8D được.');
   end if;
   -- Luật (2): ngày chốt bắt buộc, không ở tương lai (giờ Việt Nam).
   if p_closed_on is null then
