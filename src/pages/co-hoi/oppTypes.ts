@@ -127,6 +127,8 @@ export type OppRecord = {
   campaign_name: string | null;
   stage_code: string;
   substage_code: string | null;
+  /** Ngày chốt của nhóm con L8D «Đã chốt – đơn trên Sheet» (mig 850); còn giữ khi L8D đã thay bằng L8B, L8C. */
+  external_order_closed_on: string | null;
   skip_reason_code: string | null;
   record_status: OppStatus;
   merged_into_code: string | null;
