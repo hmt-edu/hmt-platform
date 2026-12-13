@@ -54,3 +54,17 @@ Thêm `total_sessions` (tổng số buổi của lớp), `prev_session_date`, `p
 ## Migration 826 (KHO 5.14, 11/12): `app.session_overview` trả thêm `class_name`, `branch_name`
 
 `class_name` = tên hiển thị của lớp, cùng cách ghép với tiêu đề màn Lớp CRM (`app.class_title`, ví dụ «Đại số 9 · cơ bản A»); `branch_name` = tên cơ sở của buổi; tên phòng dùng `room_name` đã có. Sửa cách ghép tên ở `classTitleLabel` thì sửa cả `app.class_title`. Kiểm thử: `supabase/tests/database/826_tong_quan_buoi_ten_lop_co_so.test.sql`.
+
+## Migration 830 (13/12, nhóm hàm 1 cổng GV): `app.teacher_class_score_series(lớp, số buổi, từ ngày, đến ngày)`
+
+Chuỗi điểm theo buổi cho GV11 «Tổng quan lớp» trong một lời gọi: `{scale{review_max, homework_max}, rows[{session_id, session_no, session_date, type_code, homework_avg, test_avg, test_max, THAI_DO, TIEP_THU, VAN_DUNG}]}`, cũ → mới, lấy N buổi mới nhất trong phạm vi (mặc định/tối đa theo cài đặt phân trang). Ô không có số liệu là null, không phải 0. BTVN tính ở buổi giao (R-GV-12), nhận xét chỉ tính em có mặt (R-GV-04), điểm kiểm tra là bài đã chấm của em có mặt, thang theo từng đề (`test_max`). Quyền: giáo viên, trợ giảng được phân công lớp; lớp khác `HMT_KHONG_CO_QUYEN`. Không SĐT, phụ huynh, học phí (R-GV-13).
+
+## Migration 831 (13/12): `app.teacher_absent_streak_students(lớp hoặc null, số dòng, bỏ qua)`
+
+«Vắng liên tiếp» cho GV13 và Trang chủ: `{total, rows[{class_id, class_code, student_id, student_name, streak, last_absent_date, session_nos[]}]}`. Em đang xếp lớp vắng (có phép hay không phép) ≥ N buổi đã điểm danh gần nhất liên tiếp, N = tham số `teacher_attention_absent_streak` (theo cơ sở của lớp); cùng luật với «Học sinh cần chú ý». Lớp null = mọi lớp đang học tôi dạy hoặc trợ giảng; có lớp thì phải được phân công lớp đó. Phân trang ở DB, xếp chuỗi dài trước.
+
+## Migration 832 (13/12): `app.session_item_deadlines(buổi)`
+
+Hạn từng mục của buổi cho GV09: `{deadline_at, stamp{stamped_at, late, late_hours}|null, items[{code DIEM_DANH|NOI_DUNG|NHAN_XET|BTVN, applicable, done, done_at, due_at, on_time}]}`. **`done_at` là LẦN LƯU GẦN NHẤT của mục, không phải mốc xong chính xác** (điểm danh: `teacher_marked_at` lớn nhất; nội dung: dòng nội dung; nhận xét: ô điểm; BTVN: kết quả BTVN buổi trước). `on_time = done_at ≤ due_at`, null khi mục chưa xong. Dấu chính thức Đúng/Trễ cả buổi là `completion_late` (R-GV-05, trả ở `stamp`). Hạn điểm danh theo R-GV-16 (mig 824); ba mục còn lại theo hạn hoàn tất buổi (`teacher_session_complete_hours`). Giao diện chỉ nên hiện Đúng/Trễ từng mục khi mục đã xong. Quyền như `app.session_overview`.
+
+Kiểm thử: `supabase/tests/database/830_nhom_ham_gv_nhom1.test.sql` (42 ok).
