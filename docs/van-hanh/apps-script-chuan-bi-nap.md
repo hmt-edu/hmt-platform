@@ -11,9 +11,9 @@ Chưa làm (chờ anh duyệt riêng): nút «tạo bản ẩn danh». Tab 07_BU
 4. Tải lại bảng tính: có menu **HMT chuẩn bị nạp**. Lần đầu chạy Google hỏi quyền (đọc bảng tính anh có quyền, tạo bảng tính mới, di chuyển tệp trong Drive): đồng ý bằng tài khoản của anh.
 
 ## Chạy Phase 1 CS4 trong file «máy chạy» (`HMT_THU_CHAY_AGENT`)
-Công cụ chạy trong **một file cố định**, không gắn vào từng file nguồn. Id file máy chạy: `177WozGh7MGCpTYNuQg3BM5O-qj4A6Efon5MGTqsvIIU`.
+Công cụ chạy trong **một file cố định**, không gắn vào từng file nguồn.
 1. Mở file máy chạy › Tiện ích mở rộng › Apps Script. Tạo 5 tệp `Khuon.gs`, `LamSach.gs`, `DocNguon.gs`, `Gom.gs`, `Menu.gs`, dán đúng nội dung từ `scripts/apps-script/chuan-bi-nap/` (bản đã gộp vào main). Múi giờ `Asia/Ho_Chi_Minh`, bật V8.
-2. Tải lại file: có menu **HMT chuẩn bị nạp**. Chọn «Tạo tab cấu hình» (tạo `CAU_HINH_CO_SO`, `COT_NGUON`, `QUY_DOI`; đã có thì không ghi đè).
+2. Tải lại file: có menu **HMT chuẩn bị nạp**. Chọn «Tạo tab cấu hình» (tạo `CAU_HINH_CO_SO`, `COT_NGUON`, `QUY_DOI`; đã có thì không ghi đè). Tab `COT_NGUON` đã có thì «Tạo tab cấu hình» không ghi đè; sau khi cập nhật mã phải thêm tay dòng `CO_HOI_MKT | valid | MKT | Lead MKT T*-2026 | 3 | Valid` (hoặc xoá tab `COT_NGUON` rồi chạy lại để tab theo khuôn mới).
 3. Tab **`CAU_HINH_CO_SO`** là chỗ khai mã file nguồn, **không viết cứng trong code**: dòng CS4 điền `bat` = Có, `file_cac_lop`, `file_hen_test`, `file_mkt` (id hoặc đường dẫn file, đọc bằng `SpreadsheetApp.openById`, chỉ đọc), `phase` = 1, `tu_ngay` = 2026-01-01, `quan_ly` = tên đăng nhập quản lý CS4, `ten_goi` = các cách Sheet cũ ghi cơ sở.
 4. Chạy «Soát khuôn», rồi «Gom và làm sạch». Kết quả ghi vào **tab mới trong chính file máy chạy** (`05_COHOI`, `06_PHIEUTEST`, `DOI_SOAT`, `TRUY_VET`, `DOI_SOAT_PHASE1`, `CAN_NGUOI_XEM`); không ghi vào file gốc.
 5. **Quyền**: gom chỉ dùng `SpreadsheetApp` (đọc 3 file nguồn, ghi tab trong file máy chạy), không cần quyền Drive. Riêng mục menu «Xuất file nạp» dùng `DriveApp` và `SpreadsheetApp.create` (tạo bảng tính mới cùng thư mục): **không cần cho gom, đừng bấm nếu chưa cấp quyền Drive**; muốn dùng thì báo Chat để xin anh cấp một lần.
