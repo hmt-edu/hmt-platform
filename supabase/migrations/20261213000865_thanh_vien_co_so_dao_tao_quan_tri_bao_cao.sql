@@ -1023,9 +1023,9 @@ begin
                             from app.user_account u where app.user_in_branch(u.id, p_branch_id) and not u.is_locked
                              and exists (select from app.user_role r where r.user_id = u.id and r.is_active and r.role_code = 'CSKH')), '[]'::jsonb),
     'rooms', coalesce((select jsonb_agg(jsonb_build_object('id', r.id, 'name', r.name, 'capacity', r.capacity) order by r.sort_order, r.name)
-                            from app.room r where app.user_in_branch(r.id, p_branch_id) and r.is_active), '[]'::jsonb),
+                            from app.room r where r.branch_id = p_branch_id and r.is_active), '[]'::jsonb),
     'groups', coalesce((select jsonb_agg(jsonb_build_object('id', g.id, 'grade_code', g.grade_code, 'name', g.display_name) order by g.created_at desc)
-                            from app.class_group g where app.user_in_branch(g.id, p_branch_id)), '[]'::jsonb));
+                            from app.class_group g where g.branch_id = p_branch_id), '[]'::jsonb));
 end;
 $function$;
 

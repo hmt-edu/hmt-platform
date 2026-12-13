@@ -73,6 +73,15 @@ select is(app.user_can_at_branch((select id from u where key = 'bm4'), 'TICKET',
 select ok(app.ticket_task_next_approver((select id from app.branch where code = 'CS2'), 'QUAN_LY_CO_SO') like '%Giả bm4%', '(e) ticket_task_next_approver: Trưởng cơ sở thành viên CS2 nằm trong người duyệt dự kiến');
 select ok(app.ticket_task_next_approver((select id from app.branch where code = 'CS5'), 'QUAN_LY_CO_SO') not like '%Giả bm4%', '(b) ticket_task_next_approver: không là người duyệt ở CS5');
 
+-- Biểu mẫu Tạo/Sửa lớp: phòng và nhóm lớp theo cơ sở phải còn (lỗi cũ: so mã phòng với người dùng nên mảng rỗng).
+insert into app.room (branch_id, code, name) select id, 'PW865', 'Phòng thử 865' from app.branch where code = 'CS2';
+insert into app.class_group (branch_id, grade_code) select id, 'K09' from app.branch where code = 'CS2';
+set local role authenticated;
+select pg_temp.claims((select id from u where key = 'bm4'), 'aal1');
+select is(jsonb_array_length(app.list_class_form_options((select id from app.branch where code = 'CS2')) -> 'rooms') >= 1, true, '(c) list_class_form_options CS2: có phòng của CS2');
+select is(jsonb_array_length(app.list_class_form_options((select id from app.branch where code = 'CS2')) -> 'groups') >= 1, true, '(c) list_class_form_options CS2: có nhóm lớp của CS2');
+reset role;
+
 -- ============ (d) Tắt thành viên ============
 set local role authenticated;
 select pg_temp.claims((select id from u where key = 'admin'), 'aal2');
