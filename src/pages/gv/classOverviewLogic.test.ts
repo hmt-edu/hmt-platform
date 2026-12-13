@@ -91,6 +91,19 @@ describe('GV11: buổi cho nút «Mở buổi»', () => {
     ];
     expect(sessionToOpen(rows, now)).toBe('gan');
   });
+  it('đang trong giờ học: mở đúng buổi hôm nay, không nhảy sang buổi tuần sau', () => {
+    const during = new Date('2026-12-10T11:30:00Z'); // 18:30 giờ Việt Nam, buổi bắt đầu 18:00
+    const rows = [s('tuan-sau', 'DA_CHOT', '2026-12-17'), s('hom-nay', 'DA_CHOT', '2026-12-10')];
+    expect(sessionToOpen(rows, during)).toBe('hom-nay');
+  });
+  it('buổi hôm nay đã Done thì lấy buổi sắp tới; buổi cũ còn nợ không chặn buổi sắp tới', () => {
+    const rows = [
+      s('xong', 'DONE', '2026-12-10'),
+      s('no', 'DA_CHOT', '2026-12-01'),
+      s('sap', 'DA_CHOT', '2026-12-17'),
+    ];
+    expect(sessionToOpen(rows, new Date('2026-12-10T11:30:00Z'))).toBe('sap');
+  });
   it('hết buổi sắp tới thì lấy buổi đã qua mà chưa Done; không có thì null', () => {
     expect(
       sessionToOpen([s('no', 'DA_CHOT', '2026-12-01'), s('ok', 'DONE', '2026-12-02')], now),

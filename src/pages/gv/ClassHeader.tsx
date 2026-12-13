@@ -125,12 +125,7 @@ export function ClassHeader({
             className={`${TILE} border-border bg-info-subtle`}
             onClick={() => onOpenTab('hoc-sinh')}
           >
-            <TileText
-              icon="customers"
-              value={`${o.students.length} em`}
-              label="Học sinh"
-              note={`Chuyên cần ${percentText(whole?.attendance.rate ?? null)}`}
-            />
+            <TileText icon="customers" value={`${o.students.length} em`} label="Học sinh" />
           </button>
         </li>
         <li className="flex">
