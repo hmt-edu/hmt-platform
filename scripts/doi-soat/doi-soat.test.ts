@@ -2,16 +2,19 @@
 import { describe, expect, it } from 'vitest';
 import { buildXlsx } from '../nap-du-lieu/xlsx-viet.ts';
 import { docLuoiCsv, docLuoiXlsx, luoiThanhDong } from './doc-bang.ts';
-import { bamRef, bon, chuanSo, doiSoat, gomDong, lechRaCsv } from './doi-soat.ts';
+import {
+  bamRef,
+  bon,
+  doiSoat,
+  dongKhongSo,
+  gap,
+  gomDong,
+  khopGiaTri,
+  lechRaCsv,
+  nhomTrangThai,
+} from './doi-soat.ts';
 
 const SALT = 'muoi-thu';
-const h = (s: string): string => bamRef(SALT, s);
-const tv = (o: Record<string, string>) => ({
-  _dong: '2',
-  tab: 'Lead MKT T3-2026',
-  so_dong_nguon: '7',
-  ...o,
-});
 
 describe('đọc bảng', () => {
   it('xlsx do bộ ghi tối giản tạo: đọc lại đúng, giữ số 0 đầu và dấu tiếng Việt', () => {
@@ -46,13 +49,22 @@ describe('đọc bảng', () => {
   });
 });
 
-describe('chuẩn so', () => {
-  it('hoa thường, khoảng trắng, ngày, điểm', () => {
-    expect(chuanSo('nguon', '  Facebook   Ads ')).toBe('FACEBOOK ADS');
-    expect(chuanSo('ngay_test', '2026-03-05T00:00:00Z')).toBe('2026-03-05');
-    expect(chuanSo('diem', '7,50')).toBe('7.5');
-    expect(chuanSo('diem', 7.5)).toBe('7.5');
-    expect(chuanSo('x', null)).toBe('');
+describe('so từng giá trị', () => {
+  it('bỏ dấu, hoa thường; «đ» về «d»', () => {
+    expect(gap('  Đã  Test ')).toBe('da test');
+  });
+  it('trạng thái phiếu: tên ở Sheet và tên danh mục cùng nhóm', () => {
+    expect(nhomTrangThai('Chờ GV chấm')).toBe(nhomTrangThai('Chờ giáo viên chấm'));
+    expect(nhomTrangThai('Hoàn thành')).toBe(nhomTrangThai('Hoàn thành (dữ liệu cũ)'));
+    expect(nhomTrangThai('Huỷ')).toBe(nhomTrangThai('Đã huỷ'));
+    expect(nhomTrangThai('Hoàn thành')).not.toBe(nhomTrangThai('Chờ GV chấm'));
+  });
+  it('ngày, điểm, tên kênh', () => {
+    expect(khopGiaTri('ngay', '2026-03-05', '2026-03-05T00:00:00Z')).toBe(true);
+    expect(khopGiaTri('diem', '7,5', '7.50')).toBe(true);
+    expect(khopGiaTri('diem', '7,5', '8')).toBe(false);
+    expect(khopGiaTri('ten', 'Facebook Ads: Inbox', 'Inbox')).toBe(true);
+    expect(khopGiaTri('ten', 'Hotline', 'Inbox')).toBe(false);
   });
   it('4 số cuối lấy từ SĐT, kể cả mã phiếu test «sdt|ngày|tên»', () => {
     expect(bon('0900100001')).toBe('0001');
@@ -60,120 +72,180 @@ describe('chuẩn so', () => {
   });
 });
 
+// TRUY_VET GIẢ đúng định dạng thật của Apps Script Gom (#1287): tên trạng thái, nguon_source/channel/medium, ket_qua.
+const tv = (o: Record<string, string>) => ({
+  _dong: '2',
+  tab: 'Lead MKT T3-2026',
+  so_dong_nguon: '7',
+  ...o,
+});
+const MA_PT = '0900100001|2026-03-02|hd mau';
+
 describe('đối soát staging ↔ gốc', () => {
-  const kyVong = [
+  const truyVet = [
+    // Lead MKT rồi hẹn test: dòng MKT cũ thành GOP_VAO; dòng Hẹn test (đại diện) mang cả kỳ vọng cơ hội.
+    tv({ ket_qua: 'GOP_VAO', khoa: '0900100001', legacy_ref_dich: '0900100001' }),
     tv({
-      ket_qua: 'XUAT_CO_HOI',
-      legacy_ref_dich: '0900100001',
+      ket_qua: 'XUAT_PHIEU_TEST',
+      tab: '2026 - OFF',
+      khoa: '0900100001',
+      legacy_ref_dich: MA_PT,
       giai_doan: 'L4',
       nhom_con: 'L4A',
       nguoi_phu_trach: 'tvhd1',
-      hinh_thuc_hoc: 'OFF',
+      nguon_source: 'Marketing',
+      nguon_channel: 'Facebook Ads',
+      nguon_medium: 'Facebook Ads: Inbox',
+      ngay_test: '2026-03-02',
+      trang_thai: 'Chờ GV chấm',
     }),
     tv({
       ket_qua: 'XUAT_CO_HOI',
+      khoa: '0900100002',
       legacy_ref_dich: '0900100002',
       giai_doan: 'L8',
       nhom_con: 'L8D',
       ngay_chot_l8d: '2026-03-05',
+      nguon_source: 'Marketing',
+      nguon_channel: 'Hotline',
     }),
-    tv({ ket_qua: 'XUAT_CO_HOI', legacy_ref_dich: '0900100003', giai_doan: 'L2' }),
-    tv({ ket_qua: 'GOP_VAO 0900100001', legacy_ref_dich: '0900100001', _dong: '9' }),
     tv({
-      ket_qua: 'XUAT_PHIEU_TEST',
-      legacy_ref_dich: '0900100001|2026-03-02|hd mau',
-      ngay_test: '2026-03-02',
-      trang_thai: 'COMPLETED_LEGACY',
-      diem: '7,5',
+      ket_qua: 'XUAT_CO_HOI',
+      khoa: '0900100003',
+      legacy_ref_dich: '0900100003',
+      giai_doan: 'L2',
     }),
-    tv({ ket_qua: 'BO_QUA', ly_do: 'trước mốc', legacy_ref_dich: '' }),
+    tv({ ket_qua: 'BO_QUA', ly_do: 'đã là học sinh', khoa: '0900100004' }),
   ];
-  const stagingCoHoi = [
+  const coHoi = [
     {
-      ref_hash: h('0900100001'),
+      ref_hash: bamRef(SALT, '0900100001'),
       sdt_4: '0001',
       giai_doan: 'L4',
+      giai_doan_ten: 'Có nhu cầu',
       nhom_con: 'L4A',
-      nguoi_phu_trach: 'TVHD1',
-      hinh_thuc_hoc: 'ONL',
+      nguoi_phu_trach: 'tv.moi',
+      nguoi_phu_trach_cu: 'TVHD1',
+      loai_nguon_ten: 'Marketing',
+      nguon_ten: 'Facebook Ads',
+      kenh_ten: 'Inbox',
     },
     {
-      ref_hash: h('0900100002'),
+      ref_hash: bamRef(SALT, '0900100002'),
       sdt_4: '0002',
       giai_doan: 'L8',
       nhom_con: 'L8D',
       ngay_chot_l8d: '2026-03-05',
+      loai_nguon_ten: 'Marketing',
+      nguon_ten: 'Hotline',
     },
-    { ref_hash: h('0900100009'), sdt_4: '0009', giai_doan: 'L1' },
+    { ref_hash: bamRef(SALT, '0900100009'), sdt_4: '0009', giai_doan: 'L1' },
   ];
-  const stagingPT = [
+  const phieu = [
     {
-      ref_hash: h('0900100001|2026-03-02|hd mau'),
+      ref_hash: bamRef(SALT, MA_PT),
+      co_hoi_ref_hash: bamRef(SALT, '0900100001'),
       sdt_4: '0001',
       ngay_test: '2026-03-02',
-      trang_thai: 'COMPLETED_LEGACY',
-      diem: 7.5,
+      trang_thai: 'TEACHER_REVIEW',
+      trang_thai_ten: 'Chờ giáo viên chấm',
+      gio_test: '17:30',
+      gv_cham: 'gv1',
     },
   ];
-
-  it('ra đúng THIẾU, THỪA, SAI trường; khớp thì im lặng', () => {
-    const l = doiSoat({ truyVet: kyVong, coHoi: stagingCoHoi, phieuTest: stagingPT, salt: SALT });
-    const loai = l.map((x) => `${x.loai}:${x.sdt_4}:${x.truong}`);
-    expect(loai).toContain('THIEU_O_STAGING:0003:');
-    expect(loai).toContain('THUA_O_STAGING:0009:');
-    expect(l.find((x) => x.loai === 'SAI_TRUONG')).toMatchObject({
-      sdt_4: '0001',
-      truong: 'hinh_thuc_hoc',
-      gia_tri_goc: 'OFF',
-      gia_tri_staging: 'ONL',
-      nguon_dong: '7',
+  const chay = (
+    o: Partial<{ coHoi: unknown[]; phieu: unknown[]; salt: string; truyVet: typeof truyVet }> = {},
+  ) =>
+    doiSoat({
+      truyVet: o.truyVet ?? truyVet,
+      coHoi: (o.coHoi ?? coHoi) as Record<string, unknown>[],
+      phieuTest: (o.phieu ?? phieu) as Record<string, unknown>[],
+      salt: o.salt ?? SALT,
     });
-    expect(l.filter((x) => x.loai === 'SAI_TRUONG')).toHaveLength(1);
-    expect(l.some((x) => x.ban_ghi === 'PHIEU_TEST' && x.loai !== 'TONG_KIEM')).toBe(false);
+
+  it('khớp dù mã và tên khác chữ: tên trạng thái, tên đăng nhập cũ, tên kênh rút gọn', () => {
+    const { lech } = chay();
+    expect(lech.filter((x) => x.loai === 'SAI_TRUONG')).toEqual([]);
+    expect(lech.map((x) => `${x.loai}:${x.ban_ghi}:${x.sdt_4}`).sort()).toEqual(
+      [
+        'THIEU_O_STAGING:CO_HOI:0003',
+        'THUA_O_STAGING:CO_HOI:0009',
+        'TONG_KIEM:CO_HOI:',
+        'TONG_KIEM:CO_HOI:',
+      ].sort(),
+    );
   });
-  it('tổng kiểm báo nhóm lệch số lượng giai đoạn', () => {
-    const l = doiSoat({ truyVet: kyVong, coHoi: stagingCoHoi, phieuTest: stagingPT, salt: SALT });
-    const t = l
-      .filter((x) => x.loai === 'TONG_KIEM')
-      .map((x) => `${x.truong}:${x.gia_tri_goc}/${x.gia_tri_staging}`);
-    expect(t).toContain('giai_doan=L2:1/0');
-    expect(t).toContain('giai_doan=L1:0/1');
-    expect(t.some((x) => x.startsWith('giai_doan=L8'))).toBe(false);
+  it('cơ hội đại diện bằng dòng Hẹn test: không báo THỪA, so trường cơ hội, báo sai nguồn', () => {
+    const sai = [{ ...coHoi[0], kenh_ten: 'Hotline', giai_doan: 'L5' }, ...coHoi.slice(1)];
+    const { lech } = chay({ coHoi: sai });
+    expect(lech.some((x) => x.loai === 'THUA_O_STAGING' && x.sdt_4 === '0001')).toBe(false);
+    const t = lech
+      .filter((x) => x.loai === 'SAI_TRUONG')
+      .map((x) => x.truong)
+      .sort();
+    expect(t).toEqual(['giai_doan', 'nguon_medium']);
+  });
+  it('trạng thái phiếu lệch nhóm thì báo; phiếu gắn sai cơ hội thì báo', () => {
+    const { lech } = chay({
+      phieu: [
+        {
+          ...phieu[0],
+          trang_thai_ten: 'Hoàn thành (dữ liệu cũ)',
+          co_hoi_ref_hash: bamRef(SALT, '0900100777'),
+        },
+      ],
+    });
+    const t = lech
+      .filter((x) => x.loai === 'SAI_TRUONG')
+      .map((x) => x.truong)
+      .sort();
+    expect(t).toEqual(['co_hoi', 'trang_thai']);
+  });
+  it('ngày chốt L8D lệch, người phụ trách lệch', () => {
+    const { lech } = chay({
+      coHoi: [
+        { ...coHoi[0], nguoi_phu_trach: 'khac', nguoi_phu_trach_cu: 'khac' },
+        { ...coHoi[1], ngay_chot_l8d: '2026-03-06' },
+        coHoi[2],
+      ],
+    });
+    expect(
+      lech
+        .filter((x) => x.loai === 'SAI_TRUONG')
+        .map((x) => x.truong)
+        .sort(),
+    ).toEqual(['ngay_chot_l8d', 'nguoi_phu_trach']);
   });
   it('trùng ở gốc, trùng ở staging, dòng gộp không có đích', () => {
-    const l = doiSoat({
+    const { lech } = chay({
       truyVet: [
-        ...kyVong.slice(0, 1),
-        kyVong[0] as Record<string, string>,
-        tv({ ket_qua: 'GOP_VAO 0900100777', legacy_ref_dich: '0900100777' }),
+        truyVet[1] as (typeof truyVet)[number],
+        truyVet[1] as (typeof truyVet)[number],
+        tv({ ket_qua: 'GOP_VAO', legacy_ref_dich: '0900100777' }),
       ],
-      coHoi: [
-        stagingCoHoi[0] as Record<string, unknown>,
-        stagingCoHoi[0] as Record<string, unknown>,
-      ],
-      phieuTest: [],
-      salt: SALT,
+      coHoi: [coHoi[0], coHoi[0]],
     });
-    expect(l.map((x) => x.loai)).toEqual(
+    expect(lech.map((x) => x.loai)).toEqual(
       expect.arrayContaining(['TRUNG_O_GOC', 'TRUNG_O_STAGING', 'GOP_VAO_KHONG_CO_DICH']),
     );
   });
-  it('salt khác thì không ghép được: toàn bộ ra thiếu và thừa', () => {
-    const l = doiSoat({
-      truyVet: kyVong,
-      coHoi: stagingCoHoi,
-      phieuTest: stagingPT,
-      salt: 'muoi-khac',
-    });
-    expect(l.filter((x) => x.loai === 'THIEU_O_STAGING')).toHaveLength(4);
-    expect(l.filter((x) => x.loai === 'THUA_O_STAGING')).toHaveLength(4);
+  it('muối khác thì không ghép được', () => {
+    const { lech } = chay({ salt: 'muoi-khac' });
+    expect(lech.filter((x) => x.loai === 'THIEU_O_STAGING')).toHaveLength(4);
+    expect(lech.filter((x) => x.loai === 'THUA_O_STAGING')).toHaveLength(4);
+  });
+  it('biên bản nói rõ cột không so', () => {
+    const { khongSo } = chay();
+    expect(khongSo).toEqual(
+      expect.arrayContaining(['gio_test', 'gv_cham', 'hinh_thuc_test', 'ly_do_huy']),
+    );
+    expect(dongKhongSo(khongSo)).toMatch(/^KHÔNG SO: các cột gio_test/);
   });
   it('báo cáo CSV không chứa SĐT đầy đủ, mã cũ, tên', () => {
-    const l = doiSoat({ truyVet: kyVong, coHoi: stagingCoHoi, phieuTest: stagingPT, salt: SALT });
-    const csv = lechRaCsv(l);
+    const csv = lechRaCsv(chay({ coHoi: [coHoi[0]] }).lech);
     expect(csv).not.toMatch(/0900\d{6}/);
     expect(csv).not.toMatch(/hd mau/i);
-    expect(csv).not.toContain(h('0900100003'));
+    expect(csv).not.toContain(bamRef(SALT, '0900100003'));
   });
   it('gomDong nhận mảng, {rows}, mảng các trang', () => {
     expect(gomDong([{ a: 1 }])).toEqual([{ a: 1 }]);

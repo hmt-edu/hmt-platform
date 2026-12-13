@@ -78,6 +78,10 @@ select is((select count(*)::int from r1, jsonb_array_elements(j -> 'rows') x whe
   'Không lộ SĐT, tên phụ huynh, tên em trong kết quả');
 select is((select x ->> 'nhom_con' from r1, jsonb_array_elements(j -> 'rows') x where x ->> 'giai_doan' = 'L4'), 'L4A', 'Trả giai đoạn, nhóm con');
 
+select is((select x ->> 'loai_nguon_ten' from r1, jsonb_array_elements(j -> 'rows') x where x ->> 'giai_doan' = 'L4'), 'Marketing', 'Trả tên loại nguồn cạnh mã');
+select is((select x ->> 'nguon_ten' from r1, jsonb_array_elements(j -> 'rows') x where x ->> 'giai_doan' = 'L4'), 'Facebook Ads', 'Trả tên nguồn cạnh mã');
+select is((select x ->> 'nguoi_phu_trach_cu' from r1, jsonb_array_elements(j -> 'rows') x where x ->> 'giai_doan' = 'L4'), 'sale.cs5.n870', 'Trả tên đăng nhập cũ của người phụ trách để ghép với Sheet');
+
 -- ================= Phân trang theo khoá =================
 create temp table pg1 (j jsonb);
 grant all on pg1 to public;

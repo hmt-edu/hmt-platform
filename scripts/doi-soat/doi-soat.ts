@@ -25,33 +25,42 @@ export type Lech = {
   nguon_dong: string;
 };
 
-/** Trường so theo từng loại bản ghi: tên cột trong TRUY_VET = tên khoá trong kết quả hàm. */
-export const TRUONG_SO: Record<BanGhi, string[]> = {
-  CO_HOI: [
-    'giai_doan',
-    'nhom_con',
-    'nguoi_phu_trach',
-    'nguon',
-    'kenh',
-    'hinh_thuc_hoc',
-    'ngay_chot_l8d',
-  ],
-  PHIEU_TEST: [
-    'ngay_test',
-    'gio_test',
-    'trang_thai',
-    'diem',
-    'gv_cham',
-    'hinh_thuc_test',
-    'ly_do_huy',
-  ],
+/**
+ * Hợp đồng TRUY_VET (Apps Script Gom.gs, #1287, đã gộp): cột kỳ vọng và cách ghép với cột hàm 870 trả.
+ * `cot` = cột TRUY_VET; `ung` = các cột của hàm (mã, tên, tên đăng nhập cũ…): khớp khi MỘT trong chúng khớp.
+ */
+type Truong = {
+  ten: string;
+  cot: string;
+  ung: string[];
+  kieu?: 'ngay' | 'diem' | 'trang_thai' | 'ten';
 };
-
-/** Trường đếm ở tổng kiểm: theo từng loại bản ghi. */
-const TRUONG_DEM: Record<BanGhi, string[]> = {
-  CO_HOI: ['giai_doan', 'nhom_con', 'nguoi_phu_trach'],
-  PHIEU_TEST: ['trang_thai'],
-};
+export const TRUONG_CO_HOI: Truong[] = [
+  { ten: 'giai_doan', cot: 'giai_doan', ung: ['giai_doan', 'giai_doan_ten'] },
+  { ten: 'nhom_con', cot: 'nhom_con', ung: ['nhom_con', 'nhom_con_ten'] },
+  {
+    ten: 'nguoi_phu_trach',
+    cot: 'nguoi_phu_trach',
+    ung: ['nguoi_phu_trach', 'nguoi_phu_trach_cu'],
+  },
+  { ten: 'nguon_source', cot: 'nguon_source', ung: ['loai_nguon_ten', 'loai_nguon'], kieu: 'ten' },
+  { ten: 'nguon_channel', cot: 'nguon_channel', ung: ['nguon_ten', 'nguon'], kieu: 'ten' },
+  { ten: 'nguon_medium', cot: 'nguon_medium', ung: ['kenh_ten', 'kenh'], kieu: 'ten' },
+  { ten: 'hinh_thuc_hoc', cot: 'hinh_thuc_hoc', ung: ['hinh_thuc_hoc', 'hinh_thuc_hoc_ten'] },
+  { ten: 'ngay_chot_l8d', cot: 'ngay_chot_l8d', ung: ['ngay_chot_l8d'], kieu: 'ngay' },
+];
+export const TRUONG_PHIEU: Truong[] = [
+  { ten: 'ngay_test', cot: 'ngay_test', ung: ['ngay_test'], kieu: 'ngay' },
+  {
+    ten: 'trang_thai',
+    cot: 'trang_thai',
+    ung: ['trang_thai_ten', 'trang_thai'],
+    kieu: 'trang_thai',
+  },
+  { ten: 'diem', cot: 'diem', ung: ['diem'], kieu: 'diem' },
+];
+/** Cột hàm trả mà TRUY_VET không có: công cụ KHÔNG so và nói rõ trong biên bản. */
+export const COT_KHONG_SO = ['gio_test', 'gv_cham', 'hinh_thuc_test', 'cap_de', 'ly_do_huy'];
 
 /** Giá trị bất kỳ → chữ (chỉ chữ, số, đúng/sai; còn lại là rỗng). */
 export function chu(v: unknown): string {
@@ -74,27 +83,62 @@ export function bon(legacyRef: string): string {
   return sdt.slice(-4);
 }
 
-/** Chuẩn hoá để so: bỏ khoảng trắng thừa, không phân biệt hoa thường; ngày lấy 10 ký tự đầu; số so theo giá trị. */
-export function chuanSo(truong: string, v: unknown): string {
-  const s = chu(v).trim();
-  if (s === '') return '';
-  if (/^\d{4}-\d{2}-\d{2}/.test(s)) return s.slice(0, 10);
-  if (truong === 'diem') {
-    const n = Number(s.replace(',', '.'));
-    return Number.isFinite(n) ? String(Math.round(n * 100) / 100) : s.toUpperCase();
+/** Bỏ dấu, hoa thường, khoảng trắng thừa (chữ «đ» cũng về «d»). */
+export function gap(s: string): string {
+  return s
+    .normalize('NFD')
+    .replace(/[̀-ͯ]/g, '')
+    .replace(/đ/gi, 'd')
+    .replace(/\s+/g, ' ')
+    .trim()
+    .toLowerCase();
+}
+
+/** Nhóm trạng thái phiếu theo cùng luật hàm nạp (815): tên ở Sheet và tên danh mục khác chữ nhưng cùng nhóm. */
+export function nhomTrangThai(ten: string): string {
+  const k = gap(ten);
+  if (k === '') return '';
+  if (k.startsWith('hoan thanh')) return 'HOAN_THANH';
+  if (k.startsWith('cho gv') || k.startsWith('cho giao vien')) return 'CHO_CHAM';
+  if (k.startsWith('huy') || k.startsWith('da huy')) return 'HUY';
+  if (k.startsWith('nhap')) return 'NHAP';
+  if (k.startsWith('dang test')) return 'DANG_TEST';
+  return k;
+}
+
+/** Hai giá trị cùng nghĩa? Mỗi kiểu có cách so riêng; trống ở gốc thì không so (xử lý ở chỗ gọi). */
+export function khopGiaTri(kieu: Truong['kieu'], goc: string, stg: string): boolean {
+  if (kieu === 'ngay') return goc.slice(0, 10) === stg.slice(0, 10);
+  if (kieu === 'diem') {
+    const a = Number(goc.replace(',', '.'));
+    const b = Number(stg.replace(',', '.'));
+    return Number.isFinite(a) && Number.isFinite(b)
+      ? Math.abs(a - b) < 0.005
+      : gap(goc) === gap(stg);
   }
-  return s.replace(/\s+/g, ' ').toUpperCase();
+  if (kieu === 'trang_thai') return nhomTrangThai(goc) === nhomTrangThai(stg);
+  const a = gap(goc);
+  const b = gap(stg);
+  if (a === b) return true;
+  if (kieu === 'ten') {
+    // Tên kênh ở Sheet có thể ghi «Facebook Ads: Inbox», danh mục ghi «Inbox» (hoặc ngược lại).
+    const hau = (x: string): string => x.split(':').pop()?.trim() ?? x;
+    return hau(a) === hau(b);
+  }
+  return false;
 }
 
-type KyVong = { ban_ghi: BanGhi; ref: string; sdt_4: string; dong: Dong };
-
-function loaiKetQua(ketQua: string): BanGhi | 'GOP' | null {
-  const k = ketQua.trim().toUpperCase();
-  if (k === 'XUAT_CO_HOI') return 'CO_HOI';
-  if (k === 'XUAT_PHIEU_TEST') return 'PHIEU_TEST';
-  if (k.startsWith('GOP_VAO')) return 'GOP';
-  return null;
+/** Trường khớp nếu MỘT trong các cột ứng của hàm khớp (mã hoặc tên). Trả giá trị staging đầu tiên không trống để in. */
+function soTruong(
+  t: Truong,
+  goc: string,
+  tt: Record<string, unknown>,
+): { khop: boolean; stg: string } {
+  const cu = t.ung.map((c) => chu(tt[c])).filter((x) => x !== '');
+  return { khop: cu.some((x) => khopGiaTri(t.kieu, goc, x)), stg: cu[0] ?? '' };
 }
+
+type KyVong = { ban_ghi: BanGhi; ref: string; sdt_4: string; dong: Dong; khoa: string };
 
 export type DauVao = {
   truyVet: Dong[];
@@ -104,7 +148,9 @@ export type DauVao = {
   salt: string;
 };
 
-export function doiSoat(v: DauVao): Lech[] {
+export type KetQua = { lech: Lech[]; khongSo: string[] };
+
+export function doiSoat(v: DauVao): KetQua {
   const lech: Lech[] = [];
   const them = (x: Partial<Lech> & Pick<Lech, 'loai'>): void => {
     lech.push({
@@ -119,45 +165,37 @@ export function doiSoat(v: DauVao): Lech[] {
       ...x,
     });
   };
+  const viTri = (d: Dong): Pick<Lech, 'nguon_tab' | 'nguon_dong'> => ({
+    nguon_tab: d.tab ?? '',
+    nguon_dong: d.so_dong_nguon ?? d._dong ?? '',
+  });
 
-  // 1. Kỳ vọng từ TRUY_VET.
+  // 1. Kỳ vọng từ TRUY_VET. Cơ hội: dòng XUAT_CO_HOI, hoặc dòng XUAT_PHIEU_TEST có giai_doan (dòng Hẹn test đại diện cơ hội; khoá = khoa, tức SĐT).
   const kyVong = new Map<string, KyVong>();
   const dichGop: Dong[] = [];
-  for (const d of v.truyVet) {
-    const loai = loaiKetQua(d.ket_qua ?? '');
-    if (loai === null) continue;
-    if (loai === 'GOP') {
-      dichGop.push(d);
-      continue;
-    }
-    const lr = d.legacy_ref_dich ?? '';
+  const dat = (ban: BanGhi, lr: string, d: Dong): void => {
     const h = bamRef(v.salt, lr);
-    const key = `${loai}:${h}`;
+    const key = `${ban}:${h}`;
     if (kyVong.has(key)) {
-      them({
-        loai: 'TRUNG_O_GOC',
-        ban_ghi: loai,
-        ref: h.slice(0, 10),
-        sdt_4: bon(lr),
-        nguon_tab: d.tab ?? '',
-        nguon_dong: d.so_dong_nguon ?? d._dong ?? '',
-      });
-      continue;
+      them({ loai: 'TRUNG_O_GOC', ban_ghi: ban, ref: h.slice(0, 10), sdt_4: bon(lr), ...viTri(d) });
+      return;
     }
-    kyVong.set(key, { ban_ghi: loai, ref: h, sdt_4: bon(lr), dong: d });
+    kyVong.set(key, { ban_ghi: ban, ref: h, sdt_4: bon(lr), dong: d, khoa: d.khoa ?? lr });
+  };
+  for (const d of v.truyVet) {
+    const k = (d.ket_qua ?? '').trim().toUpperCase();
+    if (k === 'XUAT_CO_HOI') dat('CO_HOI', d.legacy_ref_dich ?? d.khoa ?? '', d);
+    else if (k === 'XUAT_PHIEU_TEST') {
+      dat('PHIEU_TEST', d.legacy_ref_dich ?? '', d);
+      if ((d.giai_doan ?? '').trim() !== '') dat('CO_HOI', d.khoa ?? '', d);
+    } else if (k.startsWith('GOP_VAO')) dichGop.push(d);
   }
-  // Dòng gộp phải trỏ về một cơ hội/phiếu test có xuất.
+  // Dòng gộp phải trỏ về một cơ hội có xuất.
   for (const d of dichGop) {
     const lr = d.legacy_ref_dich ?? '';
     const h = bamRef(v.salt, lr);
-    if (!kyVong.has(`CO_HOI:${h}`) && !kyVong.has(`PHIEU_TEST:${h}`)) {
-      them({
-        loai: 'GOP_VAO_KHONG_CO_DICH',
-        ref: h.slice(0, 10),
-        sdt_4: bon(lr),
-        nguon_tab: d.tab ?? '',
-        nguon_dong: d.so_dong_nguon ?? d._dong ?? '',
-      });
+    if (!kyVong.has(`CO_HOI:${h}`)) {
+      them({ loai: 'GOP_VAO_KHONG_CO_DICH', ref: h.slice(0, 10), sdt_4: bon(lr), ...viTri(d) });
     }
   }
 
@@ -168,12 +206,7 @@ export function doiSoat(v: DauVao): Lech[] {
       const h = chu(r.ref_hash);
       const key = `${ban}:${h}`;
       if (thucTe.has(key)) {
-        them({
-          loai: 'TRUNG_O_STAGING',
-          ban_ghi: ban,
-          ref: h.slice(0, 10),
-          sdt_4: chu(r.sdt_4),
-        });
+        them({ loai: 'TRUNG_O_STAGING', ban_ghi: ban, ref: h.slice(0, 10), sdt_4: chu(r.sdt_4) });
         continue;
       }
       thucTe.set(key, r);
@@ -182,37 +215,51 @@ export function doiSoat(v: DauVao): Lech[] {
   nap('CO_HOI', v.coHoi);
   nap('PHIEU_TEST', v.phieuTest);
 
-  // 3. So từng dòng.
+  // 3. So từng dòng; chỉ so trường mà TRUY_VET nêu kỳ vọng (không trống). Ghi lại cặp đã khớp trường để tổng kiểm đếm theo nhãn của gốc.
+  const khopTruong = new Map<string, string>(); // `${key}|${trường}` → nhãn gốc đã chuẩn
   for (const [key, kv] of kyVong) {
     const tt = thucTe.get(key);
-    const vi = {
-      nguon_tab: kv.dong.tab ?? '',
-      nguon_dong: kv.dong.so_dong_nguon ?? kv.dong._dong ?? '',
-    };
     if (!tt) {
       them({
         loai: 'THIEU_O_STAGING',
         ban_ghi: kv.ban_ghi,
         ref: kv.ref.slice(0, 10),
         sdt_4: kv.sdt_4,
-        ...vi,
+        ...viTri(kv.dong),
       });
       continue;
     }
-    for (const t of TRUONG_SO[kv.ban_ghi]) {
-      const goc = chuanSo(t, kv.dong[t]);
-      if (goc === '') continue; // TRUY_VET không nêu kỳ vọng cho trường này
-      const stg = chuanSo(t, tt[t]);
-      if (goc !== stg) {
+    for (const t of kv.ban_ghi === 'CO_HOI' ? TRUONG_CO_HOI : TRUONG_PHIEU) {
+      const goc = (kv.dong[t.cot] ?? '').trim();
+      if (goc === '') continue;
+      const r = soTruong(t, goc, tt);
+      if (r.khop) khopTruong.set(`${key}|${t.ten}`, goc);
+      else {
         them({
           loai: 'SAI_TRUONG',
           ban_ghi: kv.ban_ghi,
           ref: kv.ref.slice(0, 10),
           sdt_4: kv.sdt_4,
-          truong: t,
+          truong: t.ten,
           gia_tri_goc: goc,
-          gia_tri_staging: stg,
-          ...vi,
+          gia_tri_staging: r.stg,
+          ...viTri(kv.dong),
+        });
+      }
+    }
+    // Phiếu phải gắn đúng cơ hội (khoá cơ hội = khoa = SĐT).
+    if (kv.ban_ghi === 'PHIEU_TEST') {
+      const coHoi = chu(tt.co_hoi_ref_hash);
+      if (coHoi !== '' && coHoi !== bamRef(v.salt, kv.khoa)) {
+        them({
+          loai: 'SAI_TRUONG',
+          ban_ghi: 'PHIEU_TEST',
+          ref: kv.ref.slice(0, 10),
+          sdt_4: kv.sdt_4,
+          truong: 'co_hoi',
+          gia_tri_goc: 'theo khoa',
+          gia_tri_staging: 'cơ hội khác',
+          ...viTri(kv.dong),
         });
       }
     }
@@ -229,45 +276,45 @@ export function doiSoat(v: DauVao): Lech[] {
     }
   }
 
-  // 4. Tổng kiểm: đếm theo trường; chỉ ghi nhóm lệch số lượng.
-  for (const ban of ['CO_HOI', 'PHIEU_TEST'] as const) {
-    for (const t of TRUONG_DEM[ban]) {
-      const dem = (
-        lay: (x: { goc?: Dong; tt?: Record<string, unknown> }) => string,
-      ): Map<string, [number, number]> => {
-        const m = new Map<string, [number, number]>();
-        for (const kv of kyVong.values()) {
-          if (kv.ban_ghi !== ban) continue;
-          const k = lay({ goc: kv.dong });
-          if (k === '') continue;
-          const c = m.get(k) ?? [0, 0];
-          c[0] += 1;
-          m.set(k, c);
-        }
-        for (const [key, tt] of thucTe) {
-          if (!key.startsWith(`${ban}:`)) continue;
-          const k = lay({ tt });
-          if (k === '') continue;
-          const c = m.get(k) ?? [0, 0];
-          c[1] += 1;
-          m.set(k, c);
-        }
-        return m;
-      };
-      const m = dem((x) => chuanSo(t, x.goc ? x.goc[t] : x.tt?.[t]));
-      for (const [k, [a, b]] of [...m].sort((p, q) => p[0].localeCompare(q[0]))) {
-        if (a !== b)
-          them({
-            loai: 'TONG_KIEM',
-            ban_ghi: ban,
-            truong: `${t}=${k}`,
-            gia_tri_goc: String(a),
-            gia_tri_staging: String(b),
-          });
-      }
+  // 4. Tổng kiểm: đếm theo trường; nhãn ở staging lấy theo nhãn của gốc khi trường đã khớp (khác chữ mà cùng nghĩa không tính lệch).
+  const dem: { ban: BanGhi; t: Truong }[] = [
+    ...['giai_doan', 'nhom_con', 'nguoi_phu_trach'].map((n) => ({
+      ban: 'CO_HOI' as const,
+      t: TRUONG_CO_HOI.find((x) => x.ten === n) as Truong,
+    })),
+    { ban: 'PHIEU_TEST', t: TRUONG_PHIEU.find((x) => x.ten === 'trang_thai') as Truong },
+  ];
+  const nhan = (t: Truong, x: string): string =>
+    t.kieu === 'trang_thai' ? nhomTrangThai(x) : gap(x).toUpperCase();
+  for (const { ban, t } of dem) {
+    const m = new Map<string, [number, number]>();
+    const cong = (k: string, i: 0 | 1): void => {
+      if (k === '') return;
+      const c = m.get(k) ?? [0, 0];
+      c[i] += 1;
+      m.set(k, c);
+    };
+    for (const kv of kyVong.values())
+      if (kv.ban_ghi === ban) cong(nhan(t, kv.dong[t.cot] ?? ''), 0);
+    for (const [key, tt] of thucTe) {
+      if (!key.startsWith(`${ban}:`)) continue;
+      const g = khopTruong.get(`${key}|${t.ten}`);
+      const cu = t.ung.map((c) => chu(tt[c])).find((x) => x !== '') ?? '';
+      cong(nhan(t, g ?? cu), 1);
+    }
+    for (const [k, [a, b]] of [...m].sort((p, q) => p[0].localeCompare(q[0]))) {
+      if (a !== b)
+        them({
+          loai: 'TONG_KIEM',
+          ban_ghi: ban,
+          truong: `${t.ten}=${k}`,
+          gia_tri_goc: String(a),
+          gia_tri_staging: String(b),
+        });
     }
   }
-  return lech;
+  const khongSo = [...new Set(COT_KHONG_SO)];
+  return { lech, khongSo };
 }
 
 export const COT_LECH: (keyof Lech)[] = [
@@ -295,6 +342,11 @@ export function tomTat(lech: Lech[]): Record<string, number> {
   const t: Record<string, number> = {};
   for (const l of lech) t[l.loai] = (t[l.loai] ?? 0) + 1;
   return t;
+}
+
+/** Dòng báo trong biên bản: cột hàm có mà TRUY_VET không có thì KHÔNG so (không bỏ qua lặng lẽ). */
+export function dongKhongSo(khongSo: string[]): string {
+  return `KHÔNG SO: các cột ${khongSo.join(', ')} (TRUY_VET không có cột kỳ vọng).`;
 }
 
 /** Gộp các dạng JSON hàm trả về một danh sách dòng. */

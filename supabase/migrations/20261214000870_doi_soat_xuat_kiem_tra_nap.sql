@@ -8,6 +8,7 @@
 -- Đầu vào: p_branch_code (CS1…), p_kind = COHOI | PHIEUTEST | TONG_KIEM, p_salt (chuỗi muối từ 8 ký tự; mỗi lần đối soát chọn ngẫu nhiên, KHÔNG lưu),
 --   p_after (ref_hash dòng cuối trang trước, trống = trang đầu), p_limit (mặc định và tối đa 500).
 -- Kết quả: {kind, co_so, rows:[…], next_after, con_nua}; TONG_KIEM: {kind, co_so, tong:{…}}.
+-- Tên danh mục (…_ten) trả cạnh mã để công cụ so theo tên như bảng TRUY_VET ghi (Chat chốt 14/12 02:58); tên danh mục không phải dữ liệu cá nhân.
 -- Luật chống lộ dữ liệu cá nhân: KHÔNG trả mã cũ (mã cũ cơ hội là SĐT phụ huynh; mã cũ phiếu test có tên em), tên phụ huynh, tên học sinh, ghi chú.
 --   Ghép dòng bằng ref_hash = sha256(muối || mã cũ) dạng hex; sdt_4 = 4 số cuối SĐT chỉ để người đọc báo cáo truy dòng. Người phụ trách, GV chấm là tên đăng nhập nhân viên.
 -- Phân trang theo khoá (sắp theo ref_hash) thay vì offset để ổn định khi đang nạp. Trần trang cao hơn danh sách giao diện vì đây là công cụ Admin chạy bằng máy
@@ -77,9 +78,17 @@ begin
              'sdt_4', right(regexp_replace(c.legacy_ref, '\D', '', 'g'), 4), -- allow-number: 4 số cuối để truy dòng
              'co_so', upper(btrim(p_branch_code)),
              'loai_nguon', c.source_type_code, 'nguon', c.source_code, 'kenh', c.channel_code,
+             -- Tên danh mục cạnh mã (không phải dữ liệu cá nhân): công cụ so theo tên như TRUY_VET ghi.
+             'loai_nguon_ten', (select name from app.catalog_item where catalog_code = 'SOURCE_TYPE' and code = c.source_type_code),
+             'nguon_ten', (select name from app.catalog_item where catalog_code = 'SOURCE' and code = c.source_code),
+             'kenh_ten', (select name from app.catalog_item where catalog_code = 'SOURCE_CHANNEL' and code = c.channel_code),
              'giai_doan', c.stage_code, 'nhom_con', c.substage_code,
+             'giai_doan_ten', (select name from app.catalog_item where catalog_code = 'OPP_STAGE' and code = c.stage_code),
+             'nhom_con_ten', (select name from app.catalog_item where catalog_code = 'OPP_SUBSTAGE' and code = c.substage_code),
              'nguoi_phu_trach', (select username from app.user_account where id = c.owner_id),
+             'nguoi_phu_trach_cu', (select legacy_ref from app.user_account where id = c.owner_id), -- tên đăng nhập cũ của nhân viên, để ghép với Sheet
              'hinh_thuc_hoc', c.study_mode_code,
+             'hinh_thuc_hoc_ten', (select name from app.catalog_item where catalog_code = 'STUDY_MODE' and code = c.study_mode_code),
              'ngay_chot_l8d', c.external_order_closed_on,
              'ngay_tao', c.legacy_created_at,
              'so_em', (select count(*) from app.prospect_student s where s.opportunity_id = c.id),
@@ -108,9 +117,13 @@ begin
              'ngay_test', (c.scheduled_at at time zone 'Asia/Ho_Chi_Minh')::date,
              'gio_test', to_char(c.scheduled_at at time zone 'Asia/Ho_Chi_Minh', 'HH24:MI'),
              'trang_thai', c.status_code, 'diem', c.score,
+             'trang_thai_ten', (select name from app.catalog_item where catalog_code = 'TEST_STATUS' and code = c.status_code),
              'hinh_thuc_test', c.mode_code, 'cap_de', c.level_code,
+             'hinh_thuc_test_ten', (select name from app.catalog_item where catalog_code = 'TEST_MODE' and code = c.mode_code),
+             'cap_de_ten', (select name from app.catalog_item where catalog_code = 'TEST_LEVEL' and code = c.level_code),
              'gv_cham', (select username from app.user_account where id = c.grader_id),
              'ly_do_huy', c.cancel_reason_code,
+             'ly_do_huy_ten', (select name from app.catalog_item where catalog_code = 'TEST_CANCEL_REASON' and code = c.cancel_reason_code),
              'co_hoc_sinh', c.student_id is not null) order by c.ref_hash), '[]'::jsonb),
            (select count(*) > v_limit from pg),
            (select max(ref_hash) from cut)
