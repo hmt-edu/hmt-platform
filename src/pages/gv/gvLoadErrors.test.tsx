@@ -14,8 +14,9 @@ vi.mock('../../lib/db', async (original) => {
   return {
     ...real,
     useDb: () => db,
-    rpc: () => {
-      server.calls += 1;
+    rpc: (_db: unknown, name: string) => {
+      // Chỉ đếm lời gọi lấy chi tiết yêu cầu (trang còn gọi danh sách lớp để hiện tên lớp).
+      if (name === 'teacher_ticket_detail') server.calls += 1;
       return Promise.reject(new real.HmtError(server.code, 'Lỗi giả'));
     },
   };

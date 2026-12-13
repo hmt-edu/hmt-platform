@@ -139,7 +139,8 @@ test('GV-14: mở Hỗ trợ; form trắng báo lỗi; tạo ticket Học sinh �
   await page.getByRole('button', { name: 'Gửi yêu cầu' }).click();
   // Gửi xong mở trang chi tiết yêu cầu vừa tạo (máy tính và điện thoại cùng một trang).
   await expect(page).toHaveURL(/\/gv\/ho-tro\/[0-9a-f-]{36}$/);
-  await expect(page.getByRole('heading', { level: 1, name: `Nghỉ nhiều ${TAG}` })).toBeVisible();
+  await expect(page.getByRole('heading', { level: 1, name: /^Yêu cầu / })).toBeVisible();
+  await expect(page.getByText(`Nghỉ nhiều ${TAG}`).first()).toBeVisible();
   const info = page.locator('dl').first();
   await expect(info).toContainText('Học sinh › Nghỉ nhiều');
   await expect(info).toContainText(classCode);

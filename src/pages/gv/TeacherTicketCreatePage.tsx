@@ -4,9 +4,9 @@
 // Ô ảnh đính kèm chờ R2 (giai đoạn 4): không hiện. Không tự lưu: bấm «Gửi yêu cầu» (app.teacher_create_ticket); chỉ lớp mình (R-CS-10).
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useState } from 'react';
-import { Link, useNavigate, useSearchParams } from 'react-router';
+import { useNavigate, useSearchParams } from 'react-router';
 import { errorOf, rpc, useDb } from '../../lib/db';
-import { Button } from '../../ui/Button';
+import { Button, ButtonLink } from '../../ui/Button';
 import { Alert, Spinner, StateView } from '../../ui/Feedback';
 import { Field, TextAreaField, TextField } from '../../ui/Field';
 import { OptionalSelect } from '../../ui/OptionalSelect';
@@ -76,9 +76,9 @@ export function TeacherTicketCreatePage() {
       }),
   });
   const back = (
-    <Link className="text-link underline" to="/gv/ho-tro">
-      Hỗ trợ
-    </Link>
+    <ButtonLink to="/gv/ho-tro" variant="ghost">
+      ‹ Quay lại
+    </ButtonLink>
   );
   if (options.isPending) return <Spinner />;
   if (options.isError)
@@ -147,8 +147,8 @@ export function TeacherTicketCreatePage() {
 
   return (
     <div className="flex max-w-6xl flex-col gap-4 p-3">
-      <p className="text-caption text-fg-muted">{back} › Tạo yêu cầu</p>
-      <h1 className="text-h2">Tạo yêu cầu</h1>
+      <div>{back}</div>
+      <h1 className="text-h2">Tạo yêu cầu hỗ trợ</h1>
       {/* GV2-06_tao_yeu_cau: laptop hai cột (biểu mẫu 2/3, «Sau khi gửi» 1/3); điện thoại xếp một cột cùng nội dung. */}
       <div className="grid gap-4 lg:grid-cols-[minmax(0,2fr)_minmax(0,1fr)] lg:items-start">
         <div className="flex flex-col gap-4">
