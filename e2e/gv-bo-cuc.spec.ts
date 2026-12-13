@@ -65,3 +65,13 @@ test('Trang chủ ở laptop thấp 1366x768: không cuộn trang (L16)', async 
     await page.evaluate<number>('document.documentElement.scrollHeight - window.innerHeight'),
   ).toBeLessThanOrEqual(0);
 });
+
+test('Chuông: «Xem tất cả thông báo» mở trang Thông báo (GV19)', async ({ page }) => {
+  test.skip(isPhone(page), 'điện thoại dùng thanh dưới');
+  await loginStaffUntil(page, 'gv.cs5', /\/gv$/);
+  await page.getByRole('button', { name: /^Thông báo/ }).click();
+  await page.getByRole('link', { name: 'Xem tất cả thông báo' }).click();
+  await expect(page).toHaveURL(/\/gv\/thong-bao$/);
+  await expect(page.getByRole('heading', { level: 1, name: 'Thông báo' })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Đánh dấu tất cả đã đọc' })).toBeVisible();
+});

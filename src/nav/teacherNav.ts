@@ -103,6 +103,8 @@ export function teacherCrumbs(
       return id === 'tao' ? [SUPPORT, { label: 'Tạo yêu cầu' }] : [{ label: SUPPORT.label }];
     case 'bao-cao':
       return [{ label: 'Báo cáo' }];
+    case 'thong-bao':
+      return [HOME, { label: 'Thông báo' }];
     case 'tai-khoan':
       return [HOME, { label: 'Hồ sơ cá nhân' }];
     case 'huong-dan':

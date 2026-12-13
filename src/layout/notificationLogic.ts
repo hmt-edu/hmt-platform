@@ -67,3 +67,9 @@ export function noticeTime(iso: string, now: Date): string {
   const [, month, date] = day(at).split('-');
   return `${date ?? ''}/${month ?? ''}`;
 }
+
+/** Bỏ ký tự đặc biệt của mẫu tìm (%, _, dấu phẩy, ngoặc) để chữ người gõ không thành cú pháp lọc. */
+export function searchPattern(raw: string): string | null {
+  const text = raw.replace(/[%_\\,()]/g, ' ').trim();
+  return text ? `%${text}%` : null;
+}

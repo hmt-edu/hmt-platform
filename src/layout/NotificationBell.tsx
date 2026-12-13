@@ -2,7 +2,7 @@
 // "Đánh dấu tất cả đã đọc". Mỗi người chỉ thấy thông báo của mình (RLS notification_read_own). Số chưa đọc tự làm mới mỗi phút.
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useState } from 'react';
-import { useNavigate } from 'react-router';
+import { Link, useNavigate } from 'react-router';
 import { errorOf, fetchRows, rpc, useDb, useIntSetting } from '../lib/db';
 import { Icon } from '../ui/icons';
 import { cn } from '../ui/cn';
@@ -12,9 +12,12 @@ import { notificationPath, timeAgo, type NotificationRow } from './notificationL
 
 export function NotificationBell({
   within,
+  allPath,
 }: {
   /** Chỉ mở đích thuộc cổng này (ví dụ «/gv»); đích khác thì chỉ đánh dấu đã đọc. */
   within?: string | undefined;
+  /** Trang danh sách đầy đủ của cổng; có thì cuối bảng thả hiện «Xem tất cả thông báo» (canvas GV19). */
+  allPath?: string | undefined;
 } = {}) {
   const supabase = useDb();
   const client = useQueryClient();
@@ -165,6 +168,18 @@ export function NotificationBell({
           </ul>
         )}
       </div>
+      {allPath && (
+        <div className="border-t border-border p-2">
+          <Link
+            to={allPath}
+            onClick={() => setOpen(false)}
+            className="focus-ring flex items-center justify-center gap-1 rounded-control bg-surface-subtle p-2 font-semibold hover:bg-hover"
+          >
+            Xem tất cả thông báo
+            <Icon name="arrowRight" size={16} />
+          </Link>
+        </div>
+      )}
     </Popover>
   );
 }

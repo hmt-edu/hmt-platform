@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { notificationPath, timeAgo, noticeTime } from './notificationLogic';
+import { notificationPath, timeAgo, noticeTime, searchPattern } from './notificationLogic';
 
 describe('CHUNG-12 thông báo', () => {
   it('đường dẫn mở bản ghi', () => {
@@ -32,5 +32,13 @@ describe('giờ cụ thể của thông báo (cổng Giáo viên)', () => {
     expect(noticeTime('2026-12-10T11:05:00+07:00', now)).toBe('11:05');
     expect(noticeTime('2026-12-09T23:00:00+07:00', now)).toBe('Hôm qua');
     expect(noticeTime('2026-12-01T09:00:00+07:00', now)).toBe('01/12');
+  });
+});
+
+describe('Trang Thông báo: mẫu tìm', () => {
+  it('bỏ ký tự đặc biệt của mẫu lọc, rỗng thì không lọc', () => {
+    expect(searchPattern('  50% (điểm danh), buổi_8 ')).toBe('%50   điểm danh   buổi 8%');
+    expect(searchPattern('  ')).toBeNull();
+    expect(searchPattern('%_')).toBeNull();
   });
 });
