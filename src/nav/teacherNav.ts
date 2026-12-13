@@ -1,11 +1,14 @@
-// Menu và đường dẫn của cổng Giáo viên. Từ 11/12 (anh giao, KHO 5.12) chỉ còn hai mục theo canvas «Cổng Giáo viên»; Lớp học,
-// Hỗ trợ, Báo cáo, bài LMS tạm gỡ để làm lại sau (mã giữ nguyên, routes.tsx chuyển đường cũ về Trang chủ).
+// Menu và đường dẫn của cổng Giáo viên: 5 mục theo canvas 13/12 (Trang chủ, Lịch dạy, Lớp của tôi, Hỗ trợ, Báo cáo).
+// Màn Buổi dạy và các bước không có mục riêng, nằm dưới «Lịch dạy».
 import { mergeTrail, type Crumb } from '../layout/crumbTrail';
 import type { IconName } from '../ui/icons';
 
 export const TEACHER_MENU: { to: string; label: string; icon: IconName; end?: boolean }[] = [
   { to: '/gv', label: 'Trang chủ', icon: 'home', end: true },
   { to: '/gv/lich', label: 'Lịch dạy', icon: 'calendar' },
+  { to: '/gv/lop', label: 'Lớp của tôi', icon: 'classes' },
+  { to: '/gv/ho-tro', label: 'Hỗ trợ', icon: 'inbox' },
+  { to: '/gv/bao-cao', label: 'Báo cáo', icon: 'results' },
 ];
 
 /** «Việc còn nợ» theo canvas S02b: kiểu Danh sách lọc sẵn. */
@@ -23,7 +26,7 @@ export const scheduleOfClass = (classId: string) => `/gv/lich?${CLASS_FILTER}=${
 
 const HOME: Crumb = { label: 'Trang chủ', to: '/gv' };
 const SCHEDULE: Crumb = { label: 'Lịch dạy', to: '/gv/lich' };
-const CLASSES: Crumb = { label: 'Lớp học', to: '/gv/lop' };
+const CLASSES: Crumb = { label: 'Lớp của tôi', to: '/gv/lop' };
 const SUPPORT: Crumb = { label: 'Hỗ trợ', to: '/gv/ho-tro' };
 
 const SESSION_STEPS: Record<string, string> = {

@@ -116,7 +116,13 @@ test('GV-01: giáo viên chỉ có cổng Giáo viên; điện thoại có thanh
     name: isPhone(page) ? 'Thanh điều hướng Cổng Giáo viên' : 'Menu Cổng Giáo viên',
   });
   // Mục «Lịch dạy» có thể kèm số việc còn nợ (R-V2-37) tuỳ dữ liệu giả lúc chạy: nhãn chấp nhận số sau chữ.
-  await expect(nav.getByRole('link')).toHaveText(['Trang chủ', /^Lịch dạy\d*\+?$/]);
+  await expect(nav.getByRole('link')).toHaveText([
+    'Trang chủ',
+    /^Lịch dạy\d*\+?$/,
+    'Lớp của tôi',
+    'Hỗ trợ',
+    'Báo cáo',
+  ]);
   await nav.getByRole('link', { name: /^Lịch dạy/ }).click();
   await expect(page.getByRole('heading', { level: 1, name: 'Lịch dạy' })).toBeVisible();
   await expect(page.locator('html')).toHaveAttribute('data-product', 'teacher');
