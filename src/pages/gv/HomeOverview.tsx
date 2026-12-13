@@ -1,5 +1,6 @@
 // Trang chủ S01, khối «Tổng quan lớp học và kết quả học tập». Số lấy từ hàm báo cáo (theo THÁNG, nên nhãn ghi «Tháng này»);
 // tải lỗi hoặc chưa có số thì ghi «—», không tính ở trình duyệt.
+import { Link } from 'react-router';
 import { Icon } from '../../ui/icons';
 import { useQuery } from '@tanstack/react-query';
 import { rpc, useDb } from '../../lib/db';
@@ -89,6 +90,16 @@ export function HomeOverview({
           </dt>
           <dd className="font-display text-h1 text-danger tabular short:text-h2">
             {attention.data ? attention.data.total : '—'}
+          </dd>
+          {/* Chat 22:40: danh sách em cần quan tâm ở Báo cáo, tab Học sinh (em cần chú ý xếp trước). */}
+          <dd>
+            <Link
+              to="/gv/bao-cao?tab=hoc-sinh"
+              className="focus-ring inline-flex items-center gap-1 rounded-control text-caption font-semibold text-danger hover:underline"
+            >
+              Xem danh sách
+              <Icon name="arrowRight" size={16} />
+            </Link>
           </dd>
         </div>
       </dl>
