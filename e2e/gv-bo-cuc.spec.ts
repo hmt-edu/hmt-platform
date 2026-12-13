@@ -50,7 +50,7 @@ test('Lịch dạy theo canvas: hàng tên thứ ở Tháng, một ngày ở Ng�
   await span.getByRole('button', { name: 'Tháng' }).click();
   await expect(page.getByRole('columnheader', { name: 'CN' })).toBeVisible();
   await span.getByRole('button', { name: 'Ngày' }).click();
-  await expect(page.getByText(/^(Thứ \S+|Chủ nhật) \d\d\/\d\d\/\d{4}$/)).toBeVisible();
+  await expect(page.getByText(/^(Thứ \S+|Chủ Nhật) \d\d\/\d\d\/\d{4}$/)).toBeVisible();
   await page.getByRole('button', { name: 'Danh sách', exact: true }).click();
   // Cột của bảng kiểm ở gv-lich-day (bài đó tự dựng buổi); ở đây tuần này có thể không có buổi nào.
   await expect(page.getByRole('button', { name: 'Filters', exact: true })).toBeVisible();
