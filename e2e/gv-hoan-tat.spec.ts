@@ -144,7 +144,7 @@ test('GV-09: thiếu điểm danh 1 em: hộp liệt kê em đó, Hoàn tất kh
   await loginStaffUntil(page, nguoiDayBai('gv'), /\/gv$/);
   await page.goto(`/gv/buoi/${session}/cham-nhan-xet`);
   await page.getByRole('button', { name: 'Kiểm và hoàn tất' }).click();
-  const dialog = page.getByRole('dialog', { name: 'Hoàn tất buổi' });
+  const dialog = page.getByRole('dialog', { name: 'Kiểm và hoàn tất buổi' });
   await expect(dialog).toBeVisible();
   await expectAccessible(page);
   const missing = dialog.getByRole('list', { name: 'Việc còn thiếu' });
@@ -158,7 +158,7 @@ test('GV-09: thiếu điểm danh 1 em: hộp liệt kê em đó, Hoàn tất kh
   const grading = optional.getByRole('listitem').filter({ hasText: '2 em có mặt chưa chấm đủ' });
   await expect(grading).toContainText('Em giả E2E An');
   await expect(grading).toContainText('Em giả E2E Bình');
-  await expect(dialog.getByRole('button', { name: 'Hoàn tất', exact: true })).toBeDisabled();
+  await expect(dialog.getByRole('button', { name: 'Hoàn tất buổi', exact: true })).toBeDisabled();
   await dialog.getByRole('link', { name: 'Đi tới' }).first().click();
   await expect(page).toHaveURL(new RegExp(`/gv/buoi/${session}/diem-danh$`));
   // Màn không đổi tình trạng buổi (R-GV-08).
@@ -181,7 +181,7 @@ test('GV-09: đủ việc trước hạn: hiện Đúng hạn', async ({ page })
   await page.getByRole('button', { name: 'Kiểm và hoàn tất' }).click();
   const stamp = page.getByTestId('gv09-stamp');
   await expect(stamp).toHaveText('Đúng hạn');
-  await expect(page.getByRole('link', { name: 'Hoàn tất', exact: true })).toBeVisible();
+  await expect(page.getByRole('link', { name: 'Hoàn tất buổi', exact: true })).toBeVisible();
 });
 
 test('GV-09: đủ việc sau hạn: hiện Trễ hạn (3 giờ 1 phút làm tròn thành 4 giờ)', async ({
