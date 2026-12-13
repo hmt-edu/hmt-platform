@@ -111,6 +111,7 @@ select is(pg_temp.err(format($$select app.purge_branch_run('CS5', %L, 'test')$$,
 create temp table pv3 (j jsonb);
 insert into pv3 select app.purge_branch_preview('CS5', 'test-852-moi2');
 select is((select ok from app.purge_log where requested_by = 'test-852-moi2'), false, 'Xem trước thấy bảng chưa phân loại thì không đạt');
+select is(pg_temp.err(format($$select app.purge_branch_run('CS5', %L, 'test')$$, app.purge_confirm_code('CS5'))), 'HMT_DON_DU_LIEU_CHUA_XEM_TRUOC', 'Đạt rồi không đạt (cùng giao dịch): lần gần nhất không đạt thì chặn, không lấy nhầm lần đạt trước');
 
 select * from finish();
 rollback;

@@ -46,6 +46,8 @@ values ('app.note_mention', 'XOA', 0), ('app.notification', 'XOA', 0), ('app.not
 -- ---------------------------------------------------------------------------
 create table app.purge_log (
   id uuid primary key default gen_random_uuid(),
+  -- Thứ tự thật của biên bản (created_at trùng nhau khi nhiều dòng cùng một giao dịch): «lần xem trước gần nhất» chọn theo seq.
+  seq bigint generated always as identity,
   kind text not null check (kind in ('XEM_TRUOC', 'CHAY_THAT')),
   branch_id uuid not null references app.branch (id),
   confirm_code text,
@@ -59,8 +61,8 @@ create table app.purge_log (
   updated_by uuid
 );
 comment on table app.purge_log is 'Biên bản dọn dữ liệu một cơ sở (staging): ai yêu cầu, giờ, số dòng từng bảng. Chỉ thêm.';
--- Chỉ mục: tìm lần xem trước gần nhất của một cơ sở trước khi cho chạy thật (branch_id + loại + giờ).
-create index purge_log_branch_idx on app.purge_log (branch_id, kind, created_at desc);
+-- Chỉ mục: tìm lần xem trước gần nhất của một cơ sở trước khi cho chạy thật (branch_id + loại + thứ tự seq).
+create index purge_log_branch_idx on app.purge_log (branch_id, kind, seq desc);
 alter table app.purge_log enable row level security;
 revoke all on app.purge_log from public, anon, authenticated, service_role;
 select app.apply_standard('app.purge_log');

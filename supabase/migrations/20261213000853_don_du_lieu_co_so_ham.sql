@@ -332,7 +332,7 @@ begin
   -- Luật: phải xem trước trong 30 phút gần nhất và chạy thử đạt.
   select * into v_prev from app.purge_log
    where branch_id = v_branch.id and kind = 'XEM_TRUOC' and created_at > now() - interval '30 minutes' -- allow-number: hạn hiệu lực của lần xem trước
-   order by created_at desc limit 1;
+   order by seq desc limit 1;
   if v_prev.id is null or not v_prev.ok then
     perform app.raise_error('HMT_DON_DU_LIEU_CHUA_XEM_TRUOC', 'Chưa có lần xem trước đạt trong 30 phút gần nhất cho cơ sở này.');
   end if;
