@@ -264,135 +264,146 @@ function GradingForm({
             </Alert>
           )}
 
-          <section aria-labelledby="gv08-list" className="flex flex-col gap-2">
-            <div className="flex items-center justify-between gap-2">
-              <h2 id="gv08-list" className="text-h4">
-                Học sinh có mặt · {sheet.students.length}
-              </h2>
-              <span className="text-caption text-fg-muted">
-                Có trạng thái {withStatusCount}/{sheet.students.length}
-              </span>
-            </div>
-            {sheet.students.length === 0 && (
-              <p className="text-caption text-fg-muted">Chưa có em nào có mặt ở buổi này.</p>
-            )}
-            {/* Canvas S09: laptop là bảng (cùng ROW cho đầu bảng và từng dòng), điện thoại mỗi em một thẻ. */}
-            <div
-              aria-hidden="true"
-              className={cn(
-                'hidden rounded-t-card border border-border bg-surface-subtle px-4 py-2 text-caption font-semibold text-fg-muted',
-                ROW,
+          {/* L16: danh sách em, em vắng và ghi chú cuộn trong khung ở laptop thấp (1366x768) để thanh «Về buổi dạy» luôn thấy. */}
+          <div
+            role="region"
+            aria-label="Danh sách chấm BTVN"
+            tabIndex={0}
+            className="focus-ring flex flex-col gap-3 lg:max-h-[calc(100dvh-31rem)] lg:min-h-64 lg:overflow-y-auto"
+          >
+            <section aria-labelledby="gv08-list" className="flex flex-col gap-2">
+              <div className="flex items-center justify-between gap-2">
+                <h2 id="gv08-list" className="text-h4">
+                  Học sinh có mặt · {sheet.students.length}
+                </h2>
+                <span className="text-caption text-fg-muted">
+                  Có trạng thái {withStatusCount}/{sheet.students.length}
+                </span>
+              </div>
+              {sheet.students.length === 0 && (
+                <p className="text-caption text-fg-muted">Chưa có em nào có mặt ở buổi này.</p>
               )}
-            >
-              <span>#</span>
-              <span>Học sinh</span>
-              <span>Tình trạng BTVN</span>
-              <span>Điểm 1–5</span>
-              <span>Ghi chú</span>
-            </div>
-            <ul className="flex flex-col gap-2 lg:-mt-2 lg:max-h-[calc(100dvh-32rem)] lg:min-h-64 lg:gap-0 lg:overflow-y-auto">
-              {sheet.students.map((row, no) => {
-                const draft = draftOf(row);
-                const error = drafts[row.student_id] ? draftError(draft) : null;
-                return (
-                  <li
-                    key={row.student_id}
-                    onKeyDown={(event) => onKey(row, event)}
-                    className={cn(
-                      'flex flex-col gap-2 rounded-lg border border-border bg-surface p-3',
-                      'lg:rounded-none lg:border-t-0 lg:px-4 lg:py-2',
-                      ROW,
-                    )}
-                  >
-                    <span aria-hidden="true" className="hidden text-fg-muted tabular lg:block">
-                      {no + 1}
-                    </span>
-                    <div className="flex flex-wrap items-center gap-2">
-                      <span className="text-body font-medium">{row.full_name}</span>
+              {/* Canvas S09: laptop là bảng (cùng ROW cho đầu bảng và từng dòng), điện thoại mỗi em một thẻ. */}
+              <div
+                aria-hidden="true"
+                className={cn(
+                  'hidden rounded-t-card border border-border bg-surface-subtle px-4 py-2 text-caption font-semibold text-fg-muted',
+                  ROW,
+                )}
+              >
+                <span>#</span>
+                <span>Học sinh</span>
+                <span>Tình trạng BTVN</span>
+                <span>Điểm 1–5</span>
+                <span>Ghi chú</span>
+              </div>
+              <ul className="flex flex-col gap-2 lg:-mt-2 lg:gap-0">
+                {sheet.students.map((row, no) => {
+                  const draft = draftOf(row);
+                  const error = drafts[row.student_id] ? draftError(draft) : null;
+                  return (
+                    <li
+                      key={row.student_id}
+                      onKeyDown={(event) => onKey(row, event)}
+                      className={cn(
+                        'flex flex-col gap-2 rounded-lg border border-border bg-surface p-3',
+                        'lg:rounded-none lg:border-t-0 lg:px-4 lg:py-2',
+                        ROW,
+                      )}
+                    >
+                      <span aria-hidden="true" className="hidden text-fg-muted tabular lg:block">
+                        {no + 1}
+                      </span>
+                      <div className="flex flex-wrap items-center gap-2">
+                        <span className="text-body font-medium">{row.full_name}</span>
+                        {row.absent_at_assignment && (
+                          <span className="rounded-full border border-border px-2 py-0.5 text-caption">
+                            Vắng buổi giao bài
+                          </span>
+                        )}
+                      </div>
                       {row.absent_at_assignment && (
-                        <span className="rounded-full border border-border px-2 py-0.5 text-caption">
-                          Vắng buổi giao bài
+                        <p className="text-caption text-fg-muted lg:order-last lg:col-span-full">
+                          Em vắng buổi giao bài (Buổi {sheet.prev?.session_no ?? ''},{' '}
+                          {sheet.prev ? formatDate(sheet.prev.session_date) : ''}): đặt sẵn Không áp
+                          dụng, không tính vào tỉ lệ làm bài. Bạn đổi được nếu em vẫn làm bài.
+                        </p>
+                      )}
+                      <StatusButtons
+                        name={row.full_name}
+                        value={draft.status}
+                        options={HOMEWORK_STATUSES}
+                        disabled={!editable}
+                        onPick={(code) => setDraft(row, withStatus(draft, code))}
+                      />
+                      {needsScore(draft.status) ? (
+                        <ScoreButtons
+                          inTable
+                          name={row.full_name}
+                          value={draft.score}
+                          disabled={!editable}
+                          onPick={(score) => setDraft(row, { ...draft, score })}
+                        />
+                      ) : (
+                        <span aria-hidden="true" className="hidden text-fg-muted lg:block">
+                          —
                         </span>
                       )}
-                    </div>
-                    {row.absent_at_assignment && (
-                      <p className="text-caption text-fg-muted lg:order-last lg:col-span-full">
-                        Em vắng buổi giao bài (Buổi {sheet.prev?.session_no ?? ''},{' '}
-                        {sheet.prev ? formatDate(sheet.prev.session_date) : ''}): đặt sẵn Không áp
-                        dụng, không tính vào tỉ lệ làm bài. Bạn đổi được nếu em vẫn làm bài.
-                      </p>
-                    )}
-                    <StatusButtons
-                      name={row.full_name}
-                      value={draft.status}
-                      options={HOMEWORK_STATUSES}
-                      disabled={!editable}
-                      onPick={(code) => setDraft(row, withStatus(draft, code))}
-                    />
-                    {needsScore(draft.status) ? (
-                      <ScoreButtons
-                        inTable
-                        name={row.full_name}
-                        value={draft.score}
+                      <input
+                        aria-label={`Ghi chú cho ${row.full_name}`}
+                        className={INPUT_CLASS}
+                        placeholder="Ghi chú (không bắt buộc)"
+                        value={draft.note}
                         disabled={!editable}
-                        onPick={(score) => setDraft(row, { ...draft, score })}
+                        onBlur={() => void auto.flush()}
+                        onChange={(event) =>
+                          setDraft(row, { ...draft, note: event.target.value }, true)
+                        }
                       />
-                    ) : (
-                      <span aria-hidden="true" className="hidden text-fg-muted lg:block">
-                        —
-                      </span>
-                    )}
-                    <input
-                      aria-label={`Ghi chú cho ${row.full_name}`}
-                      className={INPUT_CLASS}
-                      placeholder="Ghi chú (không bắt buộc)"
-                      value={draft.note}
-                      disabled={!editable}
-                      onBlur={() => void auto.flush()}
-                      onChange={(event) =>
-                        setDraft(row, { ...draft, note: event.target.value }, true)
-                      }
-                    />
-                    {error && (
-                      <p
-                        role="alert"
-                        className="text-caption text-danger lg:order-last lg:col-span-full"
-                      >
-                        {error}
-                      </p>
-                    )}
-                  </li>
-                );
-              })}
-            </ul>
-            <p className="text-caption text-fg-muted">
-              Bấm 1–5 chọn trạng thái (1 Đã chấm · 2 Làm chưa xong · 3 Không làm · 4 Nộp sau · 5
-              Không áp dụng), điểm nhập khi là Đã chấm hoặc Làm chưa xong. Không làm không phải điểm
-              0. Tự lưu khi chọn đủ.
-            </p>
-          </section>
-
-          {sheet.absent_now.length > 0 && (
-            <section aria-labelledby="gv08-absent" className="flex flex-col gap-2">
-              <h2 id="gv08-absent" className="text-h4">
-                Em vắng buổi này · {sheet.absent_now.length}
-              </h2>
-              <p className="text-caption text-fg-muted">
-                Không phải chấm ở buổi này. Bài của em vào mục Bài Nộp sau chờ cập nhật; khi em nộp
-                bài, chấm ở đó.
-              </p>
-              <ul className="flex flex-col gap-1">
-                {sheet.absent_now.map((a) => (
-                  <li key={a.student_id} className="rounded-lg border border-border p-3 text-body">
-                    {a.full_name}{' '}
-                    <span className="text-caption text-fg-muted">
-                      · {a.attendance_name ?? 'Vắng'}
-                    </span>
-                  </li>
-                ))}
+                      {error && (
+                        <p
+                          role="alert"
+                          className="text-caption text-danger lg:order-last lg:col-span-full"
+                        >
+                          {error}
+                        </p>
+                      )}
+                    </li>
+                  );
+                })}
               </ul>
+              <p className="text-caption text-fg-muted">
+                Bấm 1–5 chọn trạng thái (1 Đã chấm · 2 Làm chưa xong · 3 Không làm · 4 Nộp sau · 5
+                Không áp dụng), điểm nhập khi là Đã chấm hoặc Làm chưa xong. Không làm không phải
+                điểm 0. Tự lưu khi chọn đủ.
+              </p>
             </section>
-          )}
+
+            {sheet.absent_now.length > 0 && (
+              <section aria-labelledby="gv08-absent" className="flex flex-col gap-2">
+                <h2 id="gv08-absent" className="text-h4">
+                  Em vắng buổi này · {sheet.absent_now.length}
+                </h2>
+                <p className="text-caption text-fg-muted">
+                  Không phải chấm ở buổi này. Bài của em vào mục Bài Nộp sau chờ cập nhật; khi em
+                  nộp bài, chấm ở đó.
+                </p>
+                <ul className="flex flex-col gap-1">
+                  {sheet.absent_now.map((a) => (
+                    <li
+                      key={a.student_id}
+                      className="rounded-lg border border-border p-3 text-body"
+                    >
+                      {a.full_name}{' '}
+                      <span className="text-caption text-fg-muted">
+                        · {a.attendance_name ?? 'Vắng'}
+                      </span>
+                    </li>
+                  ))}
+                </ul>
+              </section>
+            )}
+          </div>
         </>
       )}
 
