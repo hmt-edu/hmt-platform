@@ -61,7 +61,7 @@ test('GV-17: giao bài, thấy trong Bài đã giao, sửa, rồi gỡ bài', as
   await expect(page).toHaveURL(/\/gv$/);
   // KHO #24 (RS-1205-05): tab BTVN của lớp có sẵn lối vào giao bài, không phải cuộn xuống cuối tab Tổng quan.
   await page.goto(`/gv/lop/${classId}?tab=btvn`);
-  const btvn = page.getByRole('tabpanel', { name: 'BTVN' });
+  const btvn = page.getByRole('tabpanel', { name: 'Bài tập về nhà' });
   await expect(btvn.getByRole('link', { name: 'Giao bài' })).toHaveAttribute(
     'href',
     `/gv/lop/${classId}/bai-giao/moi`,

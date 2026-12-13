@@ -38,7 +38,7 @@ export function TeacherClassPage() {
   useCrumbTail(query.data ? classTitle(query.data.class) || query.data.class.code : null);
   const back = (
     <Link className="text-link underline" to="/gv/lop">
-      Lớp học
+      Lớp của tôi
     </Link>
   );
   if (query.isPending)
@@ -107,19 +107,19 @@ export function TeacherClassPage() {
             ),
           },
           {
-            value: 'buoi-hoc',
-            label: 'Buổi học',
-            content: <ClassSessionsTab sessions={o.sessions} />,
-          },
-          {
             value: 'hoc-sinh',
             label: 'Học sinh',
             count: o.students.length,
             content: <ClassStudentsTab classId={classId} students={o.students} />,
           },
           {
+            value: 'buoi-hoc',
+            label: 'Buổi học',
+            content: <ClassSessionsTab sessions={o.sessions} />,
+          },
+          {
             value: 'btvn',
-            label: 'BTVN',
+            label: 'Bài tập về nhà',
             // KHO #24 (RS-1205-05): giáo viên tìm chỗ giao bài ở tab BTVN trước, nên nút «Giao bài» đặt ngay đầu tab.
             content: (
               <div className="flex flex-col gap-4">

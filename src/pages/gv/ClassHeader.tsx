@@ -93,7 +93,7 @@ export function ClassHeader({
           <button type="button" className={TILE} onClick={() => onOpenTab('btvn')}>
             <TileText
               value={percentText(whole?.homework.rate ?? null)}
-              label="BTVN · Làm BTVN cả lớp"
+              label="Bài tập về nhà · Hoàn thành cả lớp"
             />
           </button>
         </li>
@@ -110,7 +110,7 @@ export function ClassHeader({
             <button type="button" className={TILE} onClick={() => onOpenTab('yeu-cau')}>
               <TileText
                 value={String(filterCount('DANG_MO', tickets.status_counts))}
-                label="Yêu cầu · Đang mở"
+                label="Yêu cầu hỗ trợ · Đang mở"
               />
             </button>
           </li>
