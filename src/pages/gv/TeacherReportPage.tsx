@@ -2,6 +2,7 @@
 // theo canvas GV2 v7. Lọc tháng và lớp; dữ liệu từ app.teacher_report_summary, _classes, _sessions (migration 738) và _students (739);
 // thẻ «Lớp cần chú ý» ở tab Lớp học từ app.teacher_report_content_attention (769).
 // Chỉ buổi của chính mình (giáo viên hoặc trợ giảng), máy chủ kiểm quyền và tính mọi số.
+import { ReportTopCards } from './ReportTopCards';
 import { useInfiniteQuery, useQuery } from '@tanstack/react-query';
 import { useState } from 'react';
 import { useSearchParams } from 'react-router';
@@ -298,6 +299,7 @@ export function TeacherReportPage() {
   return (
     <div className="flex max-w-5xl flex-col gap-4">
       {header}
+      <ReportTopCards month={month} summary={summary.data} />
       <Tabs
         label="Báo cáo"
         value={tab}
