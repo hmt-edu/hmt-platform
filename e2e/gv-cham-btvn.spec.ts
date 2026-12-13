@@ -420,3 +420,61 @@ test('S03: màn Buổi dạy chỉ xem tổng quan và danh sách em, không có
   await expect(page.getByRole('main').getByRole('radio')).toHaveCount(0);
   await expectAccessible(page);
 });
+
+test('GV-08 (L16): lớp 9 em ở 1366x768: trang không cuộn, vùng danh sách lấp tới thanh dưới và thấy ít nhất 6 em', async ({
+  page,
+}, testInfo) => {
+  test.skip(isPhone(page), 'laptop');
+  const project = testInfo.project.name;
+  // Thêm 6 em có mặt cả hai buổi (dọn cùng lớp ở afterAll theo mã học sinh và buổi).
+  await withDb(async (db) => {
+    const cls = (
+      await db.query<{ id: string; branch_id: string }>(
+        'select id, branch_id from app.class where code = $1',
+        [classCode(project)],
+      )
+    ).rows[0]!;
+    const parent = (
+      await db.query<{ id: string }>('select id from app.parent where code = $1', [
+        `${MARK}-${tag(project)}-P`,
+      ])
+    ).rows[0]!.id;
+    await db.query('begin');
+    await db.query("set local session_replication_role = 'replica'");
+    for (const n of [1, 2, 3, 4, 5, 6]) {
+      const student = (
+        await db.query<{ id: string }>(
+          `insert into app.student (code, parent_id, full_name, birth_year, branch_id) values ($1, $2, $3, 2012, $4) returning id`,
+          [`${MARK}-${tag(project)}-X${n}`, parent, `Em giả E2E Thêm ${n}`, cls.branch_id],
+        )
+      ).rows[0]!.id;
+      for (const sid of [assignedSession, gradingSession]) {
+        await db.query(
+          `insert into app.session_attendance (session_id, class_id, branch_id, student_id, teacher_status_code)
+           values ($1, $2, $3, $4, 'CO_MAT')`,
+          [sid, cls.id, cls.branch_id, student],
+        );
+      }
+    }
+    await db.query('commit');
+  });
+  await loginStaffUntil(page, nguoiDayBai('gv'), /\/gv$/);
+  await page.setViewportSize({ width: 1366, height: 768 });
+  await page.goto(`/gv/buoi/${gradingSession}/cham-btvn`);
+  await expect(page.getByText('Học sinh có mặt · 9')).toBeVisible();
+  const overflow = await page.evaluate<number>(
+    'document.documentElement.scrollHeight - window.innerHeight',
+  );
+  expect(overflow, 'trang không cuộn').toBeLessThanOrEqual(0);
+  const rows = page.getByRole('listitem').filter({ hasText: 'Em giả E2E' });
+  let inView = 0;
+  for (const r of await rows.all())
+    if (await r.isVisible()) inView += (await isInViewport(r)) ? 1 : 0;
+  expect(inView, 'số em thấy ngay không cuộn').toBeGreaterThanOrEqual(6);
+});
+
+async function isInViewport(locator: import('@playwright/test').Locator): Promise<boolean> {
+  const box = await locator.boundingBox();
+  const size = locator.page().viewportSize()!;
+  return box !== null && box.y >= 0 && box.y + box.height <= size.height;
+}
