@@ -366,17 +366,25 @@ test('17. Giáo viên điểm danh Có mặt, tự lưu (GV-05)', async ({ page 
   await saved;
 });
 
-test('17b. Giáo viên nhập nội dung buổi, BTVN để trống (GV-06, điều kiện Hoàn thành R-GIO-06)', async ({
+test('17b. Giáo viên nhập nội dung buổi, chọn «Không giao» BTVN (GV-06, điều kiện Hoàn thành R-GIO-06)', async ({
   page,
 }) => {
   await loginStaff(page, nguoiDayBai('gv'));
   await expect(page).toHaveURL(/\/gv$/);
   await page.goto(`/gv/buoi/${state.sessionId}/noi-dung`);
   await page.getByLabel('Dòng nội dung 1').fill('Phương trình bậc nhất (đường T4)');
-  // Tự lưu khi rời ô.
+  // R-V2-35 (14/12, mig 873): buổi thường phải chọn Giao hoặc Không giao BTVN mới đủ bước «Nội dung buổi».
   const saved = page.waitForResponse(
-    (r) => r.url().includes('/rpc/save_session_content') && r.ok(),
+    (r) =>
+      r.url().includes('/rpc/save_session_content') &&
+      r.ok() &&
+      (r.request().postDataJSON() as { p_homework_mode?: string }).p_homework_mode === 'KHONG_GIAO',
   );
+  await page
+    .getByRole('group', { name: 'BTVN của buổi' })
+    .getByRole('button', { name: 'Không giao' })
+    .click();
+  // Tự lưu khi rời ô.
   await page.getByLabel('Dòng nội dung 1').blur();
   await saved;
 });
