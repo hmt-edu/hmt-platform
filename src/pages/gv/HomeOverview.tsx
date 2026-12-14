@@ -12,6 +12,10 @@ import { deltaText } from './deltaLogic';
 import { PercentRing, Sparkline } from './HomeRing';
 
 const one = new Intl.NumberFormat('vi-VN', { maximumFractionDigits: 1 });
+const onePlace = new Intl.NumberFormat('vi-VN', {
+  minimumFractionDigits: 1,
+  maximumFractionDigits: 1,
+});
 const percent = (v: number | null | undefined) => (v == null ? '—' : `${one.format(v)}%`);
 
 type HomeOverviewData = {
@@ -25,6 +29,15 @@ type HomeOverviewData = {
   review_delta: number | null;
   trend: { week_start: string; review_avg: number | null }[];
 };
+
+/** Ô hình minh hoạ cùng cỡ ở mọi cột của khối Tổng quan: vòng, đường xu hướng, biểu tượng đều căn giữa ô này. */
+function VisualSlot({ children }: { children: React.ReactNode }) {
+  return (
+    <span className="flex h-12 w-[4.5rem] shrink-0 items-center justify-end short:h-8">
+      {children}
+    </span>
+  );
+}
 
 export function HomeOverview({
   todayKey,
@@ -82,8 +95,12 @@ export function HomeOverview({
     },
     {
       label: 'Điểm nhận xét trung bình',
-      value: o?.review_avg == null ? '—' : one.format(o.review_avg),
-      note: delta ? `${delta.arrow}${delta.text}` : o?.review_avg == null ? 'Chưa có nhận xét' : '',
+      value: o?.review_avg == null ? '—' : onePlace.format(o.review_avg),
+      note: delta
+        ? `${delta.arrow} ${delta.text}`
+        : o?.review_avg == null
+          ? 'Chưa có nhận xét'
+          : '',
       icon: 'results',
       tile: 'bg-warning-subtle text-on-warning-subtle',
       spark: o?.trend.map((t) => t.review_avg) ?? [],
@@ -97,9 +114,13 @@ export function HomeOverview({
         title="Tổng quan lớp học và kết quả học tập"
         link={{ to: '/gv/bao-cao', text: 'Xem chi tiết' }}
       />
+      {/* Mỗi cột cùng lưới dọc (nhãn · số + hình · dòng chân): ô hình minh hoạ cùng cỡ, cùng vị trí ở mọi cột (Chat 15/12 00:28). */}
       <dl className="grid grid-cols-2 gap-3 lg:grid-cols-5 lg:divide-x lg:divide-border">
         {cells.map((c) => (
-          <div key={c.label} className="flex min-w-0 flex-col gap-1 lg:px-3 lg:first:pl-1">
+          <div
+            key={c.label}
+            className="grid min-w-0 grid-rows-[auto_3rem_auto] gap-1 lg:px-3 lg:first:pl-1 short:grid-rows-[auto_2rem_auto]"
+          >
             <dt className="text-body text-fg-muted">{c.label}</dt>
             <dd className="flex items-center justify-between gap-2">
               <span
@@ -110,41 +131,45 @@ export function HomeOverview({
               >
                 {c.value}
               </span>
-              {'ring' in c && <PercentRing value={c.ring.value} color={c.ring.color} />}
-              {'spark' in c && <Sparkline values={[...c.spark]} />}
-              {!('ring' in c) && !('spark' in c) && (
-                <span
-                  aria-hidden="true"
-                  className={cn(
-                    'flex size-11 shrink-0 items-center justify-center rounded-box short:size-8',
-                    c.tile,
-                  )}
-                >
-                  <Icon name={c.icon} />
-                </span>
-              )}
+              <VisualSlot>
+                {'ring' in c && <PercentRing value={c.ring.value} color={c.ring.color} />}
+                {'spark' in c && <Sparkline values={[...c.spark]} />}
+                {!('ring' in c) && !('spark' in c) && (
+                  <span
+                    aria-hidden="true"
+                    className={cn(
+                      'flex size-11 shrink-0 items-center justify-center rounded-box short:size-8',
+                      c.tile,
+                    )}
+                  >
+                    <Icon name={c.icon} />
+                  </span>
+                )}
+              </VisualSlot>
             </dd>
             <dd className="text-caption text-fg-muted">{c.note}</dd>
           </div>
         ))}
-        <div className="flex min-w-0 flex-col gap-1 lg:px-3">
+        <div className="grid min-w-0 grid-rows-[auto_3rem_auto] gap-1 lg:px-3 short:grid-rows-[auto_2rem_auto]">
           <dt className="text-body text-fg-muted">Học sinh cần quan tâm</dt>
-          {/* Chat 22:40: danh sách em cần quan tâm ở Báo cáo, tab Học sinh (em cần chú ý xếp trước). Laptop thấp: số và liên kết chung một hàng. */}
+          {/* Chat 22:40: danh sách em cần quan tâm ở Báo cáo, tab Học sinh (em cần chú ý xếp trước). */}
           <dd className="flex items-center justify-between gap-2">
             <span className="font-display text-display text-danger tabular short:text-h2">
               {attention.data ? attention.data.total : '—'}
             </span>
-            <span
-              aria-hidden="true"
-              className="flex size-11 shrink-0 items-center justify-center rounded-box bg-danger-subtle text-danger short:size-8"
-            >
-              <Icon name="alert" />
-            </span>
+            <VisualSlot>
+              <span
+                aria-hidden="true"
+                className="flex size-11 shrink-0 items-center justify-center rounded-box bg-danger-subtle text-danger short:size-8"
+              >
+                <Icon name="alert" />
+              </span>
+            </VisualSlot>
           </dd>
-          <dd>
+          <dd className="text-caption">
             <Link
               to="/gv/bao-cao?tab=hoc-sinh"
-              className="focus-ring inline-flex items-center gap-1 rounded-control text-caption font-semibold text-danger hover:underline"
+              className="focus-ring inline-flex items-center gap-1 rounded-control font-semibold text-danger hover:underline"
             >
               Xem danh sách
               <Icon name="arrowRight" size={16} />

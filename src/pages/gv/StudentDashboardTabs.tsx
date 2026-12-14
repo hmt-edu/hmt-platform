@@ -1,10 +1,12 @@
 // GV2-05 Hồ sơ học sinh, đợt 1: nội dung tab Tổng quan, Chuyên cần, Lời nhắn. Chỉ đặt chữ từ dữ liệu máy chủ
 // (app.teacher_student_profile, app.teacher_class_student_stats, app.teacher_student_dashboard). Không có học phí, công nợ, liên hệ phụ huynh (R-GV-13).
+import type { ReactNode } from 'react';
 import { Tag, type TagTone } from '../../ui/Data';
 import { ButtonLink } from '../../ui/Button';
 import { Alert, StateView } from '../../ui/Feedback';
 import { percentText, pointText, type StudentStat } from './studentStatText';
 import { CAPTION, PHONE_TEXT, StatCard } from './StudentStatCard';
+import { GvStatCard } from '../../ui/GvStatCard';
 import { REVIEW_SCORE_MAX } from './reviewChartLogic';
 import { AttendanceChart } from './StudentDashboardCharts';
 import { shortDate } from './classOverviewLogic';
@@ -57,69 +59,125 @@ function attendanceNote(s: RangeStats): string {
   return `${a.present}/${a.total} buổi · vắng có phép vẫn tính là vắng · lớp ${percentText(s.class.attendance.rate)}`;
 }
 
-export function OverviewTab({
+/**
+ * Năm ô số tóm tắt của em (artifact GV13): đứng TRÊN hàng tab, hiện ở mọi tab. Số theo khoảng thời gian đang chọn.
+ */
+export function SummaryCards({
   stats,
   dashboard,
+}: {
+  stats: RangeStats;
+  dashboard: StudentDashboard;
+}) {
+  const cmp = dashboard.compare ?? null;
+  const hw = stats.own?.homework;
+  const review = stats.own?.review_avg ?? null;
+  const exam = examSummaryCard(dashboard.exams.summary);
+  // Artifact GV13 (Ra soát 00:59): thẻ nền màu nhạt, biểu tượng tròn bên trái, MỘT dòng xu hướng «↑ 2%» (số liệu giữ nguyên).
+  const trend = (tag: { text: string } | null | undefined) => tag?.text ?? null;
+  const cards: { key: string; node: ReactNode }[] = [
+    {
+      key: 'attendance',
+      node: (
+        <GvStatCard
+          iconSide="left"
+          icon="check"
+          tone="success"
+          label="Chuyên cần"
+          value={percentText(stats.own?.attendance.rate ?? null)}
+          note={trend(
+            cmp ? deltaTag(cmp.current.attendance_rate, cmp.prev.attendance_rate, 'PERCENT') : null,
+          )}
+        />
+      ),
+    },
+    {
+      key: 'review',
+      node: (
+        <GvStatCard
+          iconSide="left"
+          icon="star"
+          tone="brand"
+          label="Điểm nhận xét TB"
+          value={review === null ? pointText(review) : `${pointText(review)} / ${REVIEW_SCORE_MAX}`}
+          note={trend(
+            (cmp ? deltaTag(cmp.current.review_avg, cmp.prev.review_avg, 'POINT') : null) ??
+              reviewChangeTag(dashboard.review_change),
+          )}
+        />
+      ),
+    },
+    {
+      key: 'homework',
+      node: (
+        <GvStatCard
+          iconSide="left"
+          icon="homework"
+          tone="info"
+          label="Mức làm BTVN"
+          value={percentText(hw?.rate ?? null)}
+          note={trend(
+            cmp ? deltaTag(cmp.current.homework_rate, cmp.prev.homework_rate, 'PERCENT') : null,
+          )}
+        />
+      ),
+    },
+    {
+      key: 'exam',
+      node: (
+        <GvStatCard
+          iconSide="left"
+          icon="file"
+          tone="neutral"
+          label="Điểm kiểm tra TB"
+          value={exam.value}
+        />
+      ),
+    },
+    {
+      key: 'streak',
+      node: (
+        <GvStatCard
+          iconSide="left"
+          icon="warning"
+          tone="danger"
+          label="Vắng liên tiếp"
+          value={`${dashboard.absent_streak.count} buổi`}
+          note={needsAttention(stats) ? 'Cần chú ý' : null}
+        />
+      ),
+    },
+  ];
+  return (
+    <ul aria-label="Tóm tắt" className="grid grid-cols-2 gap-3 sm:grid-cols-5">
+      {cards.map((c) => (
+        <li key={c.key} className="flex *:w-full">
+          {c.node}
+        </li>
+      ))}
+    </ul>
+  );
+}
+
+export function OverviewTab({
+  stats,
   classId,
   studentId,
   range,
 }: {
   stats: RangeStats;
-  dashboard: StudentDashboard;
   classId: string;
   studentId: string;
   /** Khoảng đang lọc (null là không chặn), dùng cho khối «So sánh với lớp». */
   range: { from: string | null; to: string | null };
 }) {
-  const cmp = dashboard.compare ?? null;
-  const hw = stats.own?.homework;
-  const review = stats.own?.review_avg ?? null;
   return (
     <div className="flex flex-col gap-4">
-      <Alert tone="info" className={PHONE_TEXT}>
-        Giáo viên không thấy học phí, công nợ, số điện thoại hay thông tin liên hệ phụ huynh. Muốn
-        liên hệ phụ huynh, thầy cô bấm «Nhờ CSKH liên hệ», CSKH sẽ gọi và phản hồi qua mục Hỗ trợ.
-      </Alert>
       {stats.own === null && (
         <Alert tone="warning" className={PHONE_TEXT}>
           Em không còn xếp lớp này nên không có số tổng hợp. Điểm danh từng buổi vẫn xem được.
         </Alert>
       )}
-      <section aria-label="Tóm tắt" className="grid grid-cols-2 gap-2 sm:grid-cols-5">
-        <StatCard
-          label="Chuyên cần"
-          value={percentText(stats.own?.attendance.rate ?? null)}
-          tag={
-            cmp ? deltaTag(cmp.current.attendance_rate, cmp.prev.attendance_rate, 'PERCENT') : null
-          }
-          note={attendanceNote(stats)}
-        />
-        <StatCard
-          label="Điểm nhận xét TB"
-          value={review === null ? pointText(review) : `${pointText(review)} / ${REVIEW_SCORE_MAX}`}
-          tag={
-            (cmp ? deltaTag(cmp.current.review_avg, cmp.prev.review_avg, 'POINT') : null) ??
-            reviewChangeTag(dashboard.review_change)
-          }
-          note={
-            review === null
-              ? 'Chưa có nhận xét'
-              : `thang 5 mức · ${dashboard.review_change.diff === null ? '' : `${dashboard.review_change.window} buổi gần nhất so với đợt trước · `}lớp ${pointText(stats.class.review_avg)}`
-          }
-        />
-        <StatCard
-          label="Mức làm BTVN"
-          value={percentText(hw?.rate ?? null)}
-          tag={cmp ? deltaTag(cmp.current.homework_rate, cmp.prev.homework_rate, 'PERCENT') : null}
-          note={
-            !hw || hw.required === 0
-              ? 'Chưa có bài đến hạn'
-              : `${hw.done}/${hw.required} bài đến hạn (không tính Nộp sau) · điểm TB ${pointText(hw.avg_score)}`
-          }
-        />
-        <StatCard label="Điểm kiểm tra TB" {...examSummaryCard(dashboard.exams.summary)} />
-        <StreakCard streak={dashboard.absent_streak} flagged={needsAttention(stats)} />
-      </section>
       <div className="grid min-w-0 gap-3 lg:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]">
         <CriteriaCompareCard
           classId={classId}

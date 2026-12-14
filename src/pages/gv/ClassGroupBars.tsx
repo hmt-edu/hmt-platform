@@ -65,7 +65,7 @@ export function ClassGroupBlock({ classId, group }: { classId: string; group: Re
       )}
       <ul
         aria-label="Chú giải mức điểm"
-        className="flex flex-wrap gap-x-4 gap-y-1 text-caption text-fg-muted"
+        className="mt-auto flex flex-wrap gap-x-4 gap-y-1 text-caption text-fg-muted"
       >
         {SCORE_BANDS.map((b) => (
           <li key={b.band} className="flex items-center gap-1.5">

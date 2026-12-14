@@ -1,17 +1,24 @@
 // GV2-05 Chi tiết lớp, tab Học sinh: mỗi em một dòng (chuyên cần, làm BTVN, điểm BTVN, điểm nhận xét, xu hướng, cần chú ý) và liên kết «Hồ sơ».
 // Máy chủ quyết quyền xem và tính mọi số (app.teacher_class_student_stats, R-GV-08, R-GV-12, R-GV-26). Không có học phí, công nợ, liên hệ phụ huynh (R-GV-13).
+import { useState } from 'react';
 import { Link } from 'react-router';
 import { errorOf } from '../../lib/db';
 import { Button, ButtonLink } from '../../ui/Button';
 import { Table, Tag, type Column } from '../../ui/Data';
 import { Alert, StateView } from '../../ui/Feedback';
 import { GvAvatar } from '../../ui/GvAvatar';
+import { Select } from '../../ui/Overlays';
 import { NARROW_TABLE, useMedia } from '../../ui/useMedia';
+import { REVIEW_SCORE_MAX } from './reviewChartLogic';
 import { ClassStudentCards } from './ClassStudentCards';
 import {
+  filterStudents,
   percentText,
   pointText,
+  STUDENT_STATUS_OPTIONS,
   studentRows,
+  studentStatus,
+  studentStatusTag,
   viDecimals,
   trendTag,
   type StudentRow,
@@ -25,67 +32,44 @@ function columns(classId: string): Column<StudentRow>[] {
       header: 'Học sinh',
       primary: true,
       cell: (s) => (
-        <span className="flex items-center gap-2 font-semibold">
-          <GvAvatar name={s.full_name} size="sm" />
-          <span>
-            {s.no}. {s.full_name}
-          </span>
+        <span className="flex items-center gap-2 font-medium">
+          <GvAvatar name={s.full_name} size="sm" tone="info" />
+          <span>{s.full_name}</span>
         </span>
       ),
     },
     {
       key: 'attendance',
       header: 'Chuyên cần',
-      numeric: true,
       cell: (s) => percentText(s.attendance.rate),
     },
     {
       key: 'homework',
-      header: 'Làm BTVN',
-      numeric: true,
+      header: 'BTVN hoàn thành',
       cell: (s) => percentText(s.homework.rate),
     },
     {
-      key: 'homework-score',
-      header: 'Điểm BTVN TB',
-      numeric: true,
-      cell: (s) => pointText(s.homework.avg_score),
-    },
-    {
       key: 'review',
-      header: 'Điểm TB nhận xét',
-      numeric: true,
-      cell: (s) => pointText(s.review_avg),
+      header: 'Nhận xét TB',
+      cell: (s) =>
+        s.review_avg === null ? '—' : `${pointText(s.review_avg)} / ${REVIEW_SCORE_MAX}`,
     },
     {
-      key: 'trend',
-      header: 'Xu hướng',
+      // Artifact GV11: ba giá trị Tốt / Cần quan tâm / Điểm giảm, gom từ xu hướng và cảnh báo máy chủ đã tính.
+      key: 'status',
+      header: 'Trạng thái',
       cell: (s) => {
-        const t = trendTag(s.trend, s.trend_diff);
-        return t ? <Tag tone={t.tone}>{t.label}</Tag> : '—';
+        const t = studentStatusTag(studentStatus(s));
+        return <Tag tone={t.tone}>{t.label}</Tag>;
       },
     },
     {
-      key: 'attention',
-      header: 'Cần chú ý',
-      cell: (s) =>
-        s.attention.length === 0
-          ? '—'
-          : s.attention.map((a) => (
-              <div key={a.code} className="py-0.5">
-                <Tag tone="warning" icon="warning">
-                  {viDecimals(a.text)}
-                </Tag>
-              </div>
-            )),
-    },
-    {
       key: 'profile',
-      header: 'Hồ sơ',
+      header: '',
       cell: (s) => (
         <Link
           to={`/gv/lop/${classId}/hoc-sinh/${s.student_id}`}
-          className="text-link underline"
+          className="font-semibold text-brand-700 hover:underline"
           aria-label={`Hồ sơ ${s.full_name}`}
         >
           Hồ sơ
@@ -104,6 +88,8 @@ export function ClassStudentsTab({
 }) {
   const query = useClassStudentStats(classId);
   const narrow = useMedia(NARROW_TABLE);
+  const [search, setSearch] = useState('');
+  const [status, setStatus] = useState('');
   if (query.isError)
     return (
       <div className="flex flex-col gap-3">
@@ -113,17 +99,30 @@ export function ClassStudentsTab({
         </div>
       </div>
     );
-  const rows = studentRows(query.data?.rows ?? [], students);
+  const rows = filterStudents(studentRows(query.data?.rows ?? [], students), search, status);
   const cards = narrow && (query.isPending || rows.length > 0);
   return (
     <section aria-labelledby="gv11-hs" className="flex flex-col gap-2">
-      <h2 id="gv11-hs" className="text-h4">
+      <h2 id="gv11-hs" className="sr-only">
         Học sinh · {students.length}
       </h2>
-      <p className="text-caption text-fg-muted">
-        Số tính trên toàn khoá. Vắng có phép vẫn tính là vắng. Xu hướng so Điểm TB nhận xét của các
-        buổi gần nhất với cùng số buổi ngay trước đó.
-      </p>
+      {/* Artifact GV11: ô tìm và ô lọc trạng thái trên bảng. */}
+      <div className="flex flex-wrap items-center gap-2">
+        <input
+          type="search"
+          aria-label="Tìm học sinh trong lớp"
+          placeholder="Tìm học sinh trong lớp..."
+          value={search}
+          onChange={(e) => setSearch(e.target.value)}
+          className="focus-ring tap h-control min-w-60 flex-1 rounded-control border border-border-strong bg-surface px-3 text-body placeholder:text-fg-muted focus-visible:border-focus"
+        />
+        <Select
+          label="Trạng thái"
+          value={status === '' ? 'all' : status}
+          onChange={(v) => setStatus(v === 'all' ? '' : v)}
+          options={[{ value: 'all', label: 'Tất cả trạng thái' }, ...STUDENT_STATUS_OPTIONS]}
+        />
+      </div>
       {cards ? (
         <ClassStudentCards
           label="Học sinh của lớp"

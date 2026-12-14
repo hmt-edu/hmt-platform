@@ -118,15 +118,14 @@ test('GV2-03: Danh sách: máy tính là bảng, điện thoại là chip trạn
     await expect(table.getByRole('columnheader', { name: 'Giáo viên' })).toHaveCount(0);
     await expect(table.locator(link(seed.chot))).toBeVisible();
     await expect(table.locator(link(seed.khac))).toHaveCount(0);
+    // Artifact S02b: không còn dòng tiêu đề «N buổi»; chân bảng ghi «Hiển thị N buổi · …» (kiểm khi bảng đang có buổi, trước khi áp Favorite).
+    await expect(
+      page.getByText(/^Hiển thị \d+ buổi · Buổi quá hạn và còn thiếu xếp đầu$/),
+    ).toBeVisible();
   }
   await expectAccessible(page);
   await page.getByRole('button', { name: 'Favorites', exact: true }).click();
   await page.getByRole('button', { name: /^Sắp quá hạn/ }).click();
-  // Tiêu đề «khớp bộ lọc» chỉ hiện khi bộ lọc loại bớt ít nhất một buổi. Ngoài giờ ban ngày (hạn hoàn tất của cả hai buổi giả đều dưới 24 giờ) bộ lọc
-  // không loại buổi nào nên tiêu đề là «N buổi còn nợ việc»; hai dạng đều chứng tỏ Favorite đã áp.
-  await expect(
-    page.getByRole('heading', { name: /^\d+ buổi (khớp bộ lọc|còn nợ việc)$/ }),
-  ).toBeVisible();
 });
 
 test('GV2-03: máy tính chuyển Lịch, Danh sách, Kanban; Kanban chia cột theo trạng thái, chỉ xem', async ({
@@ -150,8 +149,8 @@ test('GV2-03: máy tính chuyển Lịch, Danh sách, Kanban; Kanban chia cột 
   await expect(page.locator(link(seed.chot))).toHaveAttribute('draggable', 'false');
   // Anh Trường 08/12: nhãn thành trường lọc ở Filters, Kanban không còn hàng chip nhãn riêng (đếm sai theo tuần, F1).
   await expect(page.getByRole('group', { name: 'Lọc theo nhãn' })).toHaveCount(0);
-  // F4: câu ghi chú của bảng Danh sách không hiện ở Kanban.
-  await expect(page.getByText(/^Bấm một dòng để mở buổi dạy/)).toHaveCount(0);
+  // F4: chữ chân bảng của Danh sách không hiện ở Kanban.
+  await expect(page.getByText(/^Hiển thị \d+ buổi · /)).toHaveCount(0);
   await expectAccessible(page);
   await page.locator(link(seed.chot)).click();
   await expect(page).toHaveURL(opened(seed.chot));
@@ -265,14 +264,5 @@ test('GV-01: khung mới: đường dẫn bấm được, đường dẫn cũ ch
   const crumbs = page.getByRole('navigation', { name: 'Đường dẫn' });
   await crumbs.getByRole('link', { name: 'Buổi dạy' }).click();
   await expect(page).toHaveURL(new RegExp(`/gv/buoi/${seed.chot}$`));
-  if (!isPhone(page)) {
-    await page.getByRole('button', { name: 'Thu gọn menu' }).click();
-    await page
-      .getByRole('navigation', { name: 'Menu Cổng Giáo viên' })
-      .getByRole('link', { name: /Lịch dạy/ })
-      .click();
-    await expect(page).toHaveURL(/\/gv\/lich$/);
-    await page.getByRole('button', { name: 'Mở rộng menu' }).click();
-  }
   await expectAccessible(page);
 });

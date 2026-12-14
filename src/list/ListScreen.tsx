@@ -58,6 +58,7 @@ export function ListScreen<Row>({
   view,
   onViewChange,
   labelledViews = false,
+  plainDateChip = false,
   inlineFilters = false,
   viewIcons,
   rows,
@@ -91,6 +92,7 @@ export function ListScreen<Row>({
   viewLabels,
   noFilterButtons = false,
   hideColumns = false,
+  pagerInToolbar = false,
   applyLabel,
   defaultFavorites,
 }: {
@@ -101,6 +103,8 @@ export function ListScreen<Row>({
   onViewChange: (view: ViewMode) => void;
   /** Cổng Giáo viên (artifact «Lịch · Danh sách · Kanban»): nút kiểu xem có chữ, rời nhau, nút đang chọn nền cam đặc; thứ tự Lịch, Danh sách, Kanban. Mặc định tắt (CRM giữ nguyên). */
   labelledViews?: boolean;
+  /** Cổng Giáo viên (artifact Lịch dạy): chip ô «Ngày học» hiện biểu tượng phễu và chỉ chữ mốc («Tuần này»), không «Ngày học:». Mặc định tắt (CRM giữ nguyên). */
+  plainDateChip?: boolean;
   /** Cổng Giáo viên (artifact Lớp của tôi): Filters, Group By, Favorites (có ⌄) nằm cùng một hàng với ô tìm và nút kiểu xem; không Làm mới, Cột, không phân trang ở thanh trên (màn tự vẽ chân bảng); nút kiểu xem đang chọn nền cam đặc. Mặc định tắt (CRM giữ nguyên). */
   inlineFilters?: boolean;
   /** Đổi biểu tượng nút kiểu xem của riêng màn. */
@@ -149,6 +153,8 @@ export function ListScreen<Row>({
   hideTitle?: boolean | undefined;
   /** Bỏ nút Filters, Group By, Favorites (cổng Giáo viên, kiểu Lịch và Kanban: anh chốt Q3 11/12). Chip điều kiện vẫn gỡ được. */
   noFilterButtons?: boolean | undefined;
+  /** Cổng GV (artifact S02b): «1–n / n ‹ ›» cùng hàng với ô tìm, trước nhóm kiểu xem; mặc định ở hàng bộ lọc như CRM. */
+  pagerInToolbar?: boolean | undefined;
   /** Ẩn nút «Cột»: màn đang vẽ thẻ riêng nên chọn cột không đổi gì. */
   hideColumns?: boolean | undefined;
   /** Điện thoại: chữ nút áp dụng ở tấm trượt Filters, Group By theo bản đang chọn dở (ví dụ kèm số dòng sẽ khớp). */
@@ -213,6 +219,15 @@ export function ListScreen<Row>({
   );
 
   const chips = chipsOf(state, config);
+  const chipFace = (chip: (typeof chips)[number]) =>
+    plainDateChip && chip.kind === 'date' ? (
+      <>
+        <Icon name="filter" size={16} />
+        {chip.label.split(': ').slice(1).join(': ')}
+      </>
+    ) : (
+      chip.label
+    );
   const columnKeys = visibleColumnKeys(config, state);
   const columns: Column<Row>[] = columnKeys.flatMap((key) => {
     const c = config.columns.find((x) => x.key === key);
@@ -334,6 +349,26 @@ export function ListScreen<Row>({
     </>
   );
 
+  const pagerNode = pager && (
+    <div className="tabular flex items-center gap-1 text-body text-fg-label" aria-live="polite">
+      <span>
+        {pager.from}–{pager.to} / {pager.total}
+      </span>
+      <IconButton
+        icon="chevronLeft"
+        label="Trang trước"
+        disabled={!pager.onPrev}
+        onClick={pager.onPrev}
+      />
+      <IconButton
+        icon="chevronRight"
+        label="Trang sau"
+        disabled={!pager.onNext}
+        onClick={pager.onNext}
+      />
+    </div>
+  );
+
   const visibleView = config.views.includes(view) ? view : 'list';
 
   return (
@@ -384,7 +419,7 @@ export function ListScreen<Row>({
                     key={chip.id}
                     className="inline-flex h-control-sm items-center gap-1 rounded-full border border-brand-200 bg-brand-50 pr-1 pl-2.5 text-caption font-medium text-brand-800"
                   >
-                    {chip.label}
+                    {chipFace(chip)}
                     <button
                       type="button"
                       aria-label={`Bỏ điều kiện: ${chip.label}`}
@@ -461,6 +496,7 @@ export function ListScreen<Row>({
           </div>
         )}
         <div className="ml-auto flex items-center gap-2">
+          {pagerInToolbar && pagerNode}
           {inlineFilters && !sheet && filterButtons}
           {onRefresh && !inlineFilters && (
             <>
@@ -483,12 +519,17 @@ export function ListScreen<Row>({
             </PanelHost>
           )}
           {config.views.length > 1 && labelledViews && (
-            <div role="group" aria-label="Kiểu xem" className="inline-flex gap-2">
+            <div
+              role="group"
+              aria-label="Kiểu xem"
+              className="inline-flex overflow-hidden rounded-control border border-border-strong"
+            >
               {LABELLED_ORDER.filter((v) => config.views.includes(v)).map((v) => (
                 <Button
                   key={v}
-                  icon={VIEW_ICON[v].icon}
+                  icon={v === 'kanban' ? 'viewGrid' : VIEW_ICON[v].icon}
                   variant={visibleView === v ? 'primary' : 'secondary'}
+                  className="rounded-none border-0"
                   aria-pressed={visibleView === v}
                   onClick={() => onViewChange(v)}
                 >
@@ -571,28 +612,7 @@ export function ListScreen<Row>({
           ) : (
             filterButtons
           )}
-          {pager && (
-            <div
-              className="tabular flex items-center gap-1 text-body text-fg-label"
-              aria-live="polite"
-            >
-              <span>
-                {pager.from}–{pager.to} / {pager.total}
-              </span>
-              <IconButton
-                icon="chevronLeft"
-                label="Trang trước"
-                disabled={!pager.onPrev}
-                onClick={pager.onPrev}
-              />
-              <IconButton
-                icon="chevronRight"
-                label="Trang sau"
-                disabled={!pager.onNext}
-                onClick={pager.onNext}
-              />
-            </div>
-          )}
+          {!pagerInToolbar && pagerNode}
         </div>
       </div>
 
@@ -626,7 +646,7 @@ export function ListScreen<Row>({
                     : 'border-brand-200 bg-brand-50 text-brand-800',
               )}
             >
-              {chip.label}
+              {chipFace(chip)}
               <button
                 type="button"
                 aria-label={`Bỏ điều kiện: ${chip.label}`}

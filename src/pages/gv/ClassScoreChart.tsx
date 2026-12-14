@@ -65,7 +65,7 @@ export function ClassScoreChart({ classId }: { classId: string }) {
       ) : rows.length === 0 ? (
         <p className="text-body text-fg-muted">Chưa có buổi nào có điểm BTVN hoặc kiểm tra.</p>
       ) : (
-        <figure className="flex flex-col gap-2 rounded-control border border-border bg-surface p-3">
+        <figure className="flex flex-1 flex-col gap-2 rounded-control border border-border bg-surface p-3">
           <ul aria-label="Chú giải" className="flex flex-wrap gap-x-4 gap-y-1 text-caption">
             <li className="flex items-center gap-1.5">
               <span aria-hidden="true" className="h-0.5 w-6 bg-info-solid" />

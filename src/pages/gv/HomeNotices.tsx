@@ -9,6 +9,9 @@ import { HOME_CARD, HomeCardHead } from './HomeCard';
 
 const SHOWN = 3; // allow-number: số thông báo hiện ở Trang chủ theo khung S01 (hiển thị)
 
+/** Chấm cam: yêu cầu cần giáo viên bổ sung thông tin; còn lại chấm xanh, kể cả nhắc hoàn tất buổi (artifact S01, Ra soát 15/12). */
+const noticeNeedsAction = (kind: string) => kind.includes('BO_SUNG');
+
 export function HomeNotices() {
   const supabase = useDb();
   const unread = useUnreadNotifications();
@@ -41,11 +44,11 @@ export function HomeNotices() {
         link={{ to: '/gv/thong-bao', text: 'Xem tất cả' }}
       />
       {rows.length === 0 ? (
-        <p className="text-body text-fg-muted">
+        <p className="flex flex-1 items-center justify-center text-center text-body text-fg-muted">
           {query.isPending ? 'Đang tải…' : 'Chưa có thông báo.'}
         </p>
       ) : (
-        <ul className="flex flex-col gap-1">
+        <ul className="flex flex-1 flex-col justify-around gap-1">
           {rows.map((n) => {
             const to = notificationPath(n);
             return (
@@ -53,8 +56,8 @@ export function HomeNotices() {
                 <span
                   aria-hidden="true"
                   className={cn(
-                    'mt-1.5 size-2 shrink-0 rounded-full',
-                    n.read_at ? 'bg-info' : 'bg-brand-600',
+                    'mt-2 size-2 shrink-0 rounded-full',
+                    noticeNeedsAction(n.kind) ? 'bg-brand-600' : 'bg-info-solid',
                   )}
                 />
                 {/* Đường dẫn CRM không mở được ở cổng Giáo viên nên chỉ nối khi đích thuộc /gv. */}

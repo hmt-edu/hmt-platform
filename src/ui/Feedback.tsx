@@ -98,7 +98,16 @@ export function StateView({
 }
 
 /** Ảnh đại diện bằng chữ cái đầu của hai từ cuối trong tên. */
-export function Avatar({ name, large = false }: { name: string; large?: boolean }) {
+/** `dark`: nền tối chữ trắng (cổng giáo viên); mặc định nền cam nhạt. */
+export function Avatar({
+  name,
+  large = false,
+  dark = false,
+}: {
+  name: string;
+  large?: boolean;
+  dark?: boolean;
+}) {
   const words = name
     .replace(/\(.*?\)/g, '')
     .trim()
@@ -115,7 +124,8 @@ export function Avatar({ name, large = false }: { name: string; large?: boolean 
       aria-hidden="true"
       data-initials={initials || '?'}
       className={cn(
-        'flex shrink-0 items-center justify-center rounded-full bg-brand-100 text-caption font-semibold text-brand-800 before:content-[attr(data-initials)]',
+        'flex shrink-0 items-center justify-center rounded-full text-caption font-semibold before:content-[attr(data-initials)]',
+        dark ? 'bg-neutral-900 text-neutral-0' : 'bg-brand-100 text-brand-800',
         large ? 'size-[30px]' : 'size-6',
       )}
     />

@@ -1,7 +1,10 @@
 import { describe, expect, it } from 'vitest';
 import {
   bestScrollStart,
+  deadlineLabel,
+  fullDayText,
   columnHeadParts,
+  fullDate,
   statusIcon,
   addMonths,
   blockTitle,
@@ -423,5 +426,23 @@ describe('S02 Tháng (artifact): ô buổi không có vạch trái', () => {
     }
     expect(monthChipFill('DA_CHOT', true)).toContain('bg-danger-subtle');
     expect(monthChipFill('NHAP')).toBe(statusFill('NHAP'));
+  });
+});
+
+describe('GV11 tab Buổi học', () => {
+  it('ngày đủ «Thứ 7, 19/12/2026»', () => {
+    expect(fullDayText('2026-12-19')).toBe('Thứ 7, 19/12/2026');
+  });
+  it('nhãn giờ trễ: số tròn không thập phân, lẻ dùng dấu phẩy, kèm chữ giờ', () => {
+    expect(deadlineLabel('Trễ hạn 287.1h')).toBe('Trễ hạn 287,1 giờ');
+    expect(deadlineLabel('Trễ hạn 287.0h')).toBe('Trễ hạn 287 giờ');
+    expect(deadlineLabel('Đúng hạn')).toBe('Đúng hạn');
+  });
+});
+
+describe('S02b Danh sách (artifact): ngày đủ năm', () => {
+  it('fullDate ghi dd/mm/yyyy', () => {
+    expect(fullDate('2026-12-17')).toBe('17/12/2026');
+    expect(fullDate('2026-01-05')).toBe('05/01/2026');
   });
 });

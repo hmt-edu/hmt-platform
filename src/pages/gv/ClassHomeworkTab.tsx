@@ -88,7 +88,7 @@ export function ClassHomeworkTab({
   return (
     <div className="flex flex-col gap-4">
       {whole && (
-        <div className="grid items-start gap-4 lg:grid-cols-[minmax(0,1fr)_minmax(0,2fr)]">
+        <div className="grid items-stretch gap-4 lg:grid-cols-[minmax(0,1fr)_minmax(0,2fr)]">
           <GvStatCard
             icon="homework"
             tone="success"

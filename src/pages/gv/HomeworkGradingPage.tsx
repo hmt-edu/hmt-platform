@@ -429,6 +429,7 @@ function GradingForm({
       {/* Artifact S09 (RS-1416): «Về buổi dạy» trái; «Đã lưu tự động ✓», «Lưu nháp», «Đánh dấu đã xong» phải. */}
       {canGrade && (
         <GvStepFooter
+          prevPath="cham-nhan-xet"
           sessionId={sessionId}
           status={auto.status}
           flush={auto.flush}

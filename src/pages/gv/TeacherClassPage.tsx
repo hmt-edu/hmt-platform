@@ -7,7 +7,7 @@ import { useCrumbTail } from '../../layout/CrumbTail';
 import { Button } from '../../ui/Button';
 import { Alert, Spinner } from '../../ui/Feedback';
 import { GvPillTabs } from '../../ui/GvPillTabs';
-import { ClassHeader, ClassInfo } from './ClassHeader';
+import { ClassHeader } from './ClassHeader';
 import { ClassGroupBlock } from './ClassGroupBars';
 import { ClassHomeworkTab } from './ClassHomeworkTab';
 import { ClassReviewTab } from './ClassReviewTab';
@@ -15,8 +15,7 @@ import { ClassScoreChart } from './ClassScoreChart';
 import { ClassSessions } from './ClassSessions';
 import { ClassSessionsTab } from './ClassSessionsTab';
 import { ClassStudentsTab } from './ClassStudentsTab';
-import type { ClassOverview } from './classOverviewLogic';
-import { classTitle } from './classesLogic';
+import { classFacts, classSessionProgress, type ClassOverview } from './classOverviewLogic';
 import { GvForbidden } from './GvForbidden';
 import { isForbidden } from './forbidden';
 
@@ -34,7 +33,8 @@ export function TeacherClassPage() {
     queryFn: () => rpc<ClassOverview>(supabase, 'teacher_class_overview', { p_class_id: classId }),
     refetchOnWindowFocus: true,
   });
-  useCrumbTail(query.data ? classTitle(query.data.class) || query.data.class.code : null);
+  // Thanh trên ghi «Lớp chi tiết» (artifact GV11); tên lớp nằm ở đầu trang.
+  useCrumbTail(query.data ? 'Lớp chi tiết' : null);
   const back = (
     <Link className="text-link underline" to="/gv/lop">
       Lớp của tôi
@@ -65,11 +65,12 @@ export function TeacherClassPage() {
 
   const o = query.data;
   return (
-    <div className="flex w-full flex-col gap-5">
+    <div className="flex w-full flex-1 flex-col gap-5">
       <ClassHeader overview={o} />
 
       <GvPillTabs
         label="Nội dung lớp"
+        soft
         value={tab}
         onChange={(v) => setParams(v === 'tong-quan' ? {} : { tab: v }, { replace: true })}
         items={[
@@ -79,29 +80,31 @@ export function TeacherClassPage() {
             content: (
               // Artifact GV11: bốn khối (ba nhóm điểm nhận xét + BTVN & kiểm tra). Thông tin lớp, Buổi học nằm dưới cho tới khi Chat chốt nơi chuyển.
               <div className="flex flex-col gap-5">
-                <div className="grid items-start gap-5 lg:grid-cols-2">
+                <div className="grid items-stretch gap-5 lg:grid-cols-2">
                   <ClassGroupBlock classId={classId} group="THAI_DO" />
                   <ClassScoreChart classId={classId} />
                   <ClassGroupBlock classId={classId} group="TIEP_THU" />
                   <ClassGroupBlock classId={classId} group="VAN_DUNG" />
                 </div>
-                <div className="grid items-start gap-5 lg:grid-cols-[minmax(0,1.5fr)_minmax(0,1fr)]">
-                  <ClassInfo overview={o} />
-                  <ClassSessions classId={classId} />
-                </div>
+                <ClassSessions classId={classId} room={classFacts(o).rooms} />
               </div>
             ),
           },
           {
             value: 'hoc-sinh',
             label: 'Học sinh',
-            count: o.students.length,
             content: <ClassStudentsTab classId={classId} students={o.students} />,
           },
           {
             value: 'buoi-hoc',
             label: 'Buổi học',
-            content: <ClassSessionsTab sessions={o.sessions} />,
+            content: (
+              <ClassSessionsTab
+                sessions={o.sessions}
+                room={classFacts(o).rooms}
+                progress={classSessionProgress(o)}
+              />
+            ),
           },
           {
             value: 'nhan-xet',

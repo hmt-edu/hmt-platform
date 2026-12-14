@@ -3,7 +3,7 @@
 // Chỉ giao diện: «Lưu nháp» gọi cơ chế tự lưu có sẵn; «Đánh dấu đã xong» không đổi tình trạng buổi (R-GV-08, hệ thống tự chuyển Hoàn thành).
 import { useState, type ReactNode } from 'react';
 import { useBoolSetting } from '../../lib/db';
-import { Button } from '../../ui/Button';
+import { Button, ButtonLink } from '../../ui/Button';
 import { StickyActionBar } from '../../ui/StickyActionBar';
 import { AutoSaveStatusView } from './AutoSaveStatusView';
 import { BackToSessionButton } from './BackToSessionButton';
@@ -21,6 +21,7 @@ export function GvStepFooter({
   canComplete,
   middle,
   showStatus = true,
+  prevPath,
 }: {
   sessionId: string;
   status: AutoSaveStatus;
@@ -38,6 +39,8 @@ export function GvStepFooter({
   middle?: ReactNode | undefined;
   /** Tắt khi màn đã báo lỗi lưu ở chỗ khác (tránh hai báo lỗi). */
   showStatus?: boolean;
+  /** Đoạn đường dẫn của bước trước (ví dụ «noi-dung»); có thì chân có «‹ Quay lại» sang bước đó (artifact). */
+  prevPath?: string;
 }) {
   const overview = useSessionOverview(sessionId).data;
   const requiresReview = useBoolSetting('session_done_requires_review');
@@ -46,6 +49,11 @@ export function GvStepFooter({
   return (
     <StickyActionBar>
       <div className="mr-auto flex flex-wrap items-center gap-3">
+        {prevPath && (
+          <ButtonLink to={`/gv/buoi/${sessionId}/${prevPath}`} variant="secondary">
+            ‹ Quay lại
+          </ButtonLink>
+        )}
         <BackToSessionButton sessionId={sessionId} flush={flush} canComplete={canComplete} />
         {middle}
       </div>

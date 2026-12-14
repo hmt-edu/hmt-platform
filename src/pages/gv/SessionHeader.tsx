@@ -46,7 +46,7 @@ export function SessionHeader({
         </span>
         <span className="flex items-center gap-1">
           <Icon name="clock" size={16} />
-          {session.start_time.slice(0, 5)}–{session.end_time.slice(0, 5)}
+          {session.start_time.slice(0, 5)} – {session.end_time.slice(0, 5)}
         </span>
         {place && (
           <span className="flex items-center gap-1">
@@ -55,7 +55,6 @@ export function SessionHeader({
           </span>
         )}
       </p>
-      <p className="text-caption text-fg-muted">{session.class_code}</p>
       {badge && <div className="ml-auto flex flex-wrap items-center gap-2">{badge}</div>}
     </header>
   );

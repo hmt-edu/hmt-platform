@@ -19,11 +19,14 @@ export function GvAvatar({
   text,
   size = 'md',
   tone = 'brand',
+  square = false,
 }: {
   name?: string;
   text?: string;
   size?: keyof typeof SIZES;
-  tone?: 'brand' | 'info' | 'success' | 'dark';
+  tone?: 'brand' | 'info' | 'success' | 'dark' | 'solid';
+  /** Ô vuông bo góc (đầu trang Lớp chi tiết, artifact «8A»); mặc định tròn. */
+  square?: boolean;
 }) {
   const initials = text ?? initialsOf(name ?? '');
   return (
@@ -31,9 +34,11 @@ export function GvAvatar({
       aria-hidden="true"
       data-initials={initials}
       className={cn(
-        'flex shrink-0 items-center justify-center rounded-full font-bold before:content-[attr(data-initials)]',
+        'flex shrink-0 items-center justify-center font-bold before:content-[attr(data-initials)]',
+        square ? 'rounded-card' : 'rounded-full',
         tone === 'brand' && 'bg-brand-100 text-brand-800',
         tone === 'info' && 'bg-info-subtle text-on-info-subtle',
+        tone === 'solid' && 'bg-brand-600 text-neutral-0',
         tone === 'dark' && 'bg-neutral-900 text-neutral-0',
         tone === 'success' && 'bg-success-subtle text-on-success-subtle',
         SIZES[size],

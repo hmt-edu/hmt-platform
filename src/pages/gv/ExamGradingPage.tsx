@@ -292,6 +292,7 @@ function ExamForm({ sheet }: { sheet: ExamSheet }) {
       )}
       {editable && (
         <GvStepFooter
+          prevPath="noi-dung"
           sessionId={sessionId}
           status={auto.status}
           flush={auto.flush}
