@@ -11,7 +11,7 @@ import { Tag } from '../../ui/Data';
 import { Alert, Spinner } from '../../ui/Feedback';
 import { Icon } from '../../ui/icons';
 import { splitSessions } from './classOverviewLogic';
-import { fullDayText, statusTag } from './scheduleLogic';
+import { fullDayText, sessionChip } from './scheduleLogic';
 import { classSessionRange, sessionTitle } from './classSessionsLogic';
 import { hhmm, type MySession, type MySessionsResult } from './todayLogic';
 
@@ -22,7 +22,7 @@ const PAGE_SIZE = 100; // allow-number: trần phân trang của app.teacher_my_
 /** Một dòng buổi dạng thẻ (artifact GV11 Tổng quan): ô «Thứ 4 / 16/12», «Buổi 17», giờ và phòng, nhãn, liên kết hành động. */
 function SessionRow({ s, room, action }: { s: MySession; room: string; action: string }) {
   const from = useFromState();
-  const t = statusTag(s.status_code);
+  const t = sessionChip(s.status_code);
   const weekday = fullDayText(s.session_date).split(',')[0];
   const day = `${s.session_date.slice(8, 10)}/${s.session_date.slice(5, 7)}`; // allow-number: cắt chuỗi yyyy-mm-dd
   return (
@@ -101,7 +101,7 @@ export function ClassSessions({ classId, room = '' }: { classId: string; room?: 
       </div>
     );
   return (
-    <div className="grid items-start gap-5 lg:grid-cols-2">
+    <div className="grid items-stretch gap-5 lg:grid-cols-2">
       {blocks.map((b) => (
         <section
           key={b.key}

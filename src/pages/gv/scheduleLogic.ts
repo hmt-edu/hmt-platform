@@ -468,3 +468,14 @@ export function deadlineLabel(text: string): string {
     return `${new Intl.NumberFormat('vi-VN', { maximumFractionDigits: 1 }).format(v)} giờ`; // allow-number: một chữ số lẻ
   });
 }
+
+const SESSION_CHIPS: Record<string, { text: string; tone: 'neutral' | 'info' | 'success' }> = {
+  NHAP: { text: 'Nháp', tone: 'neutral' },
+  DA_CHOT: { text: 'Chốt lịch', tone: 'info' },
+  DONE: { text: 'Hoàn thành', tone: 'success' },
+};
+
+/** Chip trạng thái buổi ở Chi tiết lớp (artifact GV11): chỉ chữ, không biểu tượng; Hoàn thành xanh lá, Chốt lịch xanh dương, Nháp xám. */
+export function sessionChip(statusCode: string) {
+  return SESSION_CHIPS[statusCode] ?? null;
+}

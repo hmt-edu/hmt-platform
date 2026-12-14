@@ -6,7 +6,7 @@ import { useFromState } from '../../layout/crumbTrail';
 import { Table, Tag, type Column } from '../../ui/Data';
 import { StateView } from '../../ui/Feedback';
 import { sessionByOtherTeacher, sessionPath, type ClassOverview } from './classOverviewLogic';
-import { deadlineLabel, fullDayText, labelIcon, sessionCrumb, statusTag } from './scheduleLogic';
+import { deadlineLabel, fullDayText, labelIcon, sessionChip, sessionCrumb } from './scheduleLogic';
 import { hhmm } from './todayLogic';
 
 type Session = ClassOverview['sessions'][number];
@@ -59,7 +59,7 @@ export function ClassSessionsTab({
       key: 'status',
       header: 'Trạng thái',
       cell: (s) => {
-        const t = statusTag(s.status_code);
+        const t = sessionChip(s.status_code);
         // «Hoàn tất trễ hạn» của artifact: buổi đã đóng dấu trễ hạn đổi chữ trạng thái; số giờ trong nhãn đổi sang «287 giờ».
         const late = s.deadline?.text.startsWith('Trễ hạn');
         if (byOther(s)) return <Tag tone="neutral">Buổi do giáo viên khác dạy</Tag>;
@@ -69,13 +69,7 @@ export function ClassSessionsTab({
               {deadlineLabel(s.deadline.text)}
             </Tag>
           );
-        return t ? (
-          <Tag tone={t.tone} icon={t.icon}>
-            {t.text}
-          </Tag>
-        ) : (
-          '—'
-        );
+        return t ? <Tag tone={t.tone}>{t.text}</Tag> : '—';
       },
     },
     {
@@ -117,7 +111,7 @@ export function ClassSessionsTab({
       {sessions.length > 0 && (
         <div className="flex flex-wrap items-center justify-between gap-2 text-body text-fg-muted">
           <span>{progress ? `Đã học ${progress.replace('/', ' / ')} buổi` : ''}</span>
-          <span>Hiển thị {sessions.length} buổi gần nhất</span>
+          <span>Hiển thị {sessions.length} buổi</span>
         </div>
       )}
     </section>

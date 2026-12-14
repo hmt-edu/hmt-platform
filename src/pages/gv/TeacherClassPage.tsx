@@ -93,7 +93,6 @@ export function TeacherClassPage() {
           {
             value: 'hoc-sinh',
             label: 'Học sinh',
-            count: o.students.length,
             content: <ClassStudentsTab classId={classId} students={o.students} />,
           },
           {
