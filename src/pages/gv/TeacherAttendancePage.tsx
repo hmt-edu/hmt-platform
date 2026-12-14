@@ -8,7 +8,7 @@ import { useParams } from 'react-router';
 import { errorOf, HmtError, rpc, useDb } from '../../lib/db';
 import { AttendanceDialogs } from './AttendanceDialogs';
 import { useAttendanceDraft } from './useAttendanceDraft';
-import { AutoSaveStatusView } from './AutoSaveStatusView';
+import { AutoSaveStatusView, SaveDraftButton } from './AutoSaveStatusView';
 import { SHOWN_ON_SCREEN_CODE, useAutoSave } from './useAutoSave';
 import { Button, ButtonLink } from '../../ui/Button';
 import { Tag } from '../../ui/Data';
@@ -290,6 +290,7 @@ export function TeacherAttendancePage() {
       </div>
 
       {saveError && <Alert tone="danger">{saveError}</Alert>}
+      {!done && <SaveDraftButton status={auto.status} onSave={() => void auto.flush()} />}
       {!done && !dirty && (
         <StickyActionBar>
           <ButtonLink to={`/gv/buoi/${id}/noi-dung`} variant="primary" className="max-lg:w-full">
