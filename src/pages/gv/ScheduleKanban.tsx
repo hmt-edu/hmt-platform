@@ -4,7 +4,7 @@
 import { sessionTarget } from './homeDashboardLogic';
 import { useState } from 'react';
 import { Link } from 'react-router';
-import { Button } from '../../ui/Button';
+import { Button, IconButton } from '../../ui/Button';
 import { Icon, type IconName } from '../../ui/icons';
 import { cn } from '../../ui/cn';
 import { Alert } from '../../ui/Feedback';
@@ -56,6 +56,14 @@ export function ScheduleKanban({
             Chỉ hiện {loadedCount}/{data.total} buổi.
           </Alert>
         )}
+        {/* Canvas S02c: «1–16 / 16 ‹ ›». Kanban tải một lượt đủ buổi của khoảng ngày nên hai mũi tên khoá. */}
+        <div className="flex items-center justify-end gap-1 text-body tabular text-fg-muted">
+          <span data-testid="kanban-trang">
+            {data.rows.length === 0 ? '0' : `1–${String(data.rows.length)}`} / {data.total}
+          </span>
+          <IconButton icon="chevronLeft" label="Trang trước" disabled />
+          <IconButton icon="chevronRight" label="Trang sau" disabled />
+        </div>
         <div
           className="grid min-h-[calc(100dvh-16rem)] gap-3"
           style={{

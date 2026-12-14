@@ -9,7 +9,7 @@ import {
   bestScrollStart,
   cardLines,
   cardTitle,
-  dayChip,
+  columnHeadDay,
   gridHours,
   minutesOf,
   nowMark,
@@ -179,7 +179,6 @@ function HourGrid({
           </div>
         </div>
         {days.map((d) => {
-          const chip = dayChip(d);
           return (
             <section
               key={d}
@@ -193,10 +192,9 @@ function HourGrid({
                   d === todayKey ? 'bg-brand-100 text-brand-800' : 'bg-surface text-fg-label',
                 )}
               >
-                {/* Canvas S02a: thứ ở dòng trên, ngày/tháng ở dòng dưới. */}
-                <span aria-hidden="true">{chip.weekday}</span>
+                {/* Canvas S02a: «Thứ 2 / 07/12», chữ to một dòng. */}
                 <span aria-hidden="true" className="text-body tabular">
-                  {chip.day}/{d.slice(5, 7)}
+                  {columnHeadDay(d)}
                 </span>
                 <span className="sr-only">{formatDayHeading(d)}</span>
               </h2>
