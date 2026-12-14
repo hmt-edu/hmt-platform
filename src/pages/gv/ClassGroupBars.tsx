@@ -1,21 +1,30 @@
-// GV11 Tổng quan: «Điểm nhận xét theo nhóm», ba thanh Thái độ, Kiến thức, Kỹ năng (canvas GV11, bản không cần hàm DB mới: trung bình
-// theo NHÓM từ app.teacher_class_review_trend; thanh theo từng tiêu chí và biểu đồ BTVN, kiểm tra chờ hàm DB, Chat 13/12).
+// GV11 Tổng quan: ba khối «Thái độ học tập», «Kiến thức», «Kỹ năng» (TB lớp, thang 5), thanh màu theo mức điểm + chú giải 4 mức (artifact).
+// Dữ liệu hiện có: trung bình theo NHÓM từ app.teacher_class_review_trend. Thanh theo từng tiêu chí chờ hàm DB trả điểm trung bình lớp theo tiêu chí.
 import { useQuery } from '@tanstack/react-query';
 import { rpc, useDb } from '../../lib/db';
 import { Spinner } from '../../ui/Feedback';
+import type { IconName } from '../../ui/icons';
+import { ClassOverviewBlock } from './ClassOverviewBlock';
 import { pointText } from './classStudentsLogic';
 import {
-  REVIEW_GROUPS,
   REVIEW_SCORE_MAX,
+  SCORE_BANDS,
   groupAverages,
+  scoreBand,
   scoredRows,
+  type ReviewGroup,
   type ReviewTrendRow,
 } from './reviewChartLogic';
 
-/** Cùng khoá truy vấn với «Điểm TB nhận xét cả lớp»: hai khối dùng chung một lần gọi. */
-const CHART_SESSIONS = 7; // allow-number: số buổi gần nhất, giống biểu đồ đường bên cạnh
+const CHART_SESSIONS = 7; // allow-number: số buổi gần nhất lấy trung bình
 
-export function ClassGroupBars({ classId }: { classId: string }) {
+const BLOCKS: Record<ReviewGroup, { title: string; name: string; icon: IconName }> = {
+  THAI_DO: { title: 'Thái độ học tập', name: 'Thái độ', icon: 'reports' },
+  TIEP_THU: { title: 'Kiến thức', name: 'Kiến thức', icon: 'star' },
+  VAN_DUNG: { title: 'Kỹ năng', name: 'Kỹ năng', icon: 'reports' },
+};
+
+export function ClassGroupBlock({ classId, group }: { classId: string; group: ReviewGroup }) {
   const supabase = useDb();
   const trend = useQuery({
     queryKey: ['gv-class-review-trend', classId],
@@ -25,42 +34,50 @@ export function ClassGroupBars({ classId }: { classId: string }) {
         p_limit: CHART_SESSIONS,
       }),
   });
-  const avgs = groupAverages(scoredRows(trend.data?.rows ?? []));
-  const hasScores = avgs.some((a) => a.avg !== null);
+  const info = BLOCKS[group];
+  const avg =
+    groupAverages(scoredRows(trend.data?.rows ?? [])).find((a) => a.key === group)?.avg ?? null;
+  const band = scoreBand(avg);
   return (
-    <section aria-labelledby="gv11-nx-nhom" className="flex flex-col gap-3">
-      <div className="flex flex-wrap items-baseline justify-between gap-2">
-        <h2 id="gv11-nx-nhom" className="text-h4">
-          Điểm nhận xét theo nhóm
-        </h2>
-        <p className="text-caption text-fg-muted">TB {CHART_SESSIONS} buổi gần nhất</p>
-      </div>
+    <ClassOverviewBlock
+      id={`gv11-${group}`}
+      icon={info.icon}
+      title={`${info.title} (TB lớp, thang ${REVIEW_SCORE_MAX})`}
+    >
       {trend.isPending ? (
         <Spinner />
-      ) : !hasScores ? (
+      ) : avg === null ? (
         <p className="text-body text-fg-muted">Chưa có buổi nào có điểm nhận xét.</p>
       ) : (
-        <ul className="flex flex-col gap-3 rounded-control border border-border bg-surface p-3">
-          {REVIEW_GROUPS.map((g) => {
-            const avg = avgs.find((a) => a.key === g.key)?.avg ?? null;
-            return (
-              <li key={g.key} className="grid grid-cols-[6rem_1fr_3rem] items-center gap-3">
-                <span className="text-body">{g.name}</span>
-                <span aria-hidden="true" className="h-2.5 overflow-hidden rounded-full bg-border">
-                  <span
-                    className="block h-full rounded-full"
-                    style={{
-                      width: `${avg === null ? 0 : (avg / REVIEW_SCORE_MAX) * 100}%`, // allow-number: đổi tỷ lệ sang phần trăm chiều rộng thanh
-                      background: g.color,
-                    }}
-                  />
-                </span>
-                <span className="tabular text-right font-semibold">{pointText(avg)}</span>
-              </li>
-            );
-          })}
-        </ul>
+        <div className="grid grid-cols-[6rem_1fr_3rem] items-center gap-3">
+          <span className="text-body">{info.name}</span>
+          <span aria-hidden="true" className="h-2.5 overflow-hidden rounded-full bg-border">
+            <span
+              className="block h-full rounded-full"
+              style={{
+                width: `${(avg / REVIEW_SCORE_MAX) * 100}%`, // allow-number: đổi tỷ lệ sang phần trăm chiều rộng thanh
+                background: band?.color,
+              }}
+            />
+          </span>
+          <span className="tabular text-right font-semibold">{pointText(avg)}</span>
+        </div>
       )}
-    </section>
+      <ul
+        aria-label="Chú giải mức điểm"
+        className="flex flex-wrap gap-x-4 gap-y-1 text-caption text-fg-muted"
+      >
+        {SCORE_BANDS.map((b) => (
+          <li key={b.band} className="flex items-center gap-1.5">
+            <span
+              aria-hidden="true"
+              className="size-2 rounded-full"
+              style={{ background: b.color }}
+            />
+            {b.label}
+          </li>
+        ))}
+      </ul>
+    </ClassOverviewBlock>
   );
 }

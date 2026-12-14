@@ -44,3 +44,16 @@ describe('GV11: ba thanh điểm nhận xét theo nhóm', () => {
     expect(REVIEW_SCORE_MAX).toBe(5);
   });
 });
+
+describe('scoreBand: mức điểm theo chú giải artifact GV11', () => {
+  it('chia 4 mức tại 4,5, 3,5, 2,5; điểm rỗng không có mức', async () => {
+    const { scoreBand } = await import('./reviewChartLogic');
+    expect(scoreBand(4.5)?.band).toBe('high');
+    expect(scoreBand(4.4)?.band).toBe('good');
+    expect(scoreBand(3.5)?.band).toBe('good');
+    expect(scoreBand(3.4)?.band).toBe('mid');
+    expect(scoreBand(2.5)?.band).toBe('mid');
+    expect(scoreBand(2.4)?.band).toBe('low');
+    expect(scoreBand(null)).toBeNull();
+  });
+});
