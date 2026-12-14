@@ -102,7 +102,8 @@ test('S01: «Lịch dạy hôm nay» ghi trạng thái từng buổi; «Vào l�
   const today = page.getByRole('region', { name: 'Lịch dạy hôm nay' });
   await expect(today.getByRole('listitem')).toHaveCount(3);
   await expect(today.getByText('Hoàn thành', { exact: true })).toBeVisible();
-  const lsap = today.getByRole('listitem').filter({ hasText: 'LSAP' });
+  // Artifact S01: dòng 2 là «Cơ sở · sĩ số», mã lớp đầy đủ nằm ở tooltip (title) của tên lớp.
+  const lsap = today.getByRole('listitem').filter({ has: page.getByTitle('LSAP') });
   await expect(lsap.getByRole('link', { name: 'Vào lớp' })).toHaveAttribute(
     'href',
     '/gv/buoi/b/diem-danh',
