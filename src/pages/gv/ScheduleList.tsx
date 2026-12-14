@@ -343,6 +343,7 @@ export function ScheduleList({
         onStateChange={onStateChange}
         view={view}
         onViewChange={frame?.onViewChange ?? (() => undefined)}
+        labelledViews={Boolean(frame)}
         kanban={frame?.kanban(filterRows)}
         calendar={frame?.calendar(filterRows)}
         rows={rows}
