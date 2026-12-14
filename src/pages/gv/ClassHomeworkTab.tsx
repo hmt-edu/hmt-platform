@@ -17,6 +17,7 @@ import {
   viDecimals,
   type StudentRow,
 } from './classStudentsLogic';
+import { ClassAttention } from './ClassAttention';
 import { useClassStudentStats } from './useClassStudentStats';
 
 /** Mã cảnh báo của app.student_attention thuộc về BTVN. */
@@ -143,6 +144,7 @@ export function ClassHomeworkTab({
           Số tính trên toàn khoá. Tỉ lệ làm BTVN không tính bài Nộp sau chưa cập nhật.
         </p>
       </section>
+      <ClassAttention classId={classId} rows={rows} kind="homework" />
     </div>
   );
 }

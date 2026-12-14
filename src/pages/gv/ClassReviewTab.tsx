@@ -14,6 +14,7 @@ import {
   type StudentRow,
 } from './classStudentsLogic';
 import { ClassGroupBlock } from './ClassGroupBars';
+import { ClassAttention } from './ClassAttention';
 import { useClassStudentStats } from './useClassStudentStats';
 
 /** Mã cảnh báo của app.student_attention thuộc về điểm nhận xét. */
@@ -135,6 +136,7 @@ export function ClassReviewTab({
           Xu hướng so Điểm TB nhận xét của các buổi gần nhất với cùng số buổi ngay trước đó.
         </p>
       </section>
+      <ClassAttention classId={classId} rows={rows} kind="review" />
     </div>
   );
 }
