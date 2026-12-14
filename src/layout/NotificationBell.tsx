@@ -10,6 +10,7 @@ import { Popover } from '../ui/Overlays';
 import { useUnreadNotifications } from './useUnreadNotifications';
 import { useToast } from '../ui/toastContext';
 import {
+  noticeLook,
   noticeTime,
   notificationPath,
   teacherNotificationPath,
@@ -166,10 +167,10 @@ export function NotificationBell({
                       aria-hidden="true"
                       className={cn(
                         'flex size-9 shrink-0 items-center justify-center rounded-full',
-                        n.read_at ? 'bg-success-subtle text-success' : 'bg-brand-50 text-brand-700',
+                        noticeLook(n.kind).tone,
                       )}
                     >
-                      <Icon name={n.read_at ? 'check' : 'bell'} size={16} />
+                      <Icon name={noticeLook(n.kind).icon} size={16} />
                     </span>
                   )}
                   {!within && (
