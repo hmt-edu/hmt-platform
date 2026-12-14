@@ -64,13 +64,15 @@ export function useContentDraft(overview: SessionOverview, reload: () => void) {
     setComment(overview.class_comment ?? '');
     setModeState(overview.homework_mode ?? null);
   }
-  if (overview.content_version !== base && !dirty && !conflictOpen) adopt();
+  // Chỉ lấy bản máy chủ khi nó MỚI hơn bản đang sửa. Vừa tự lưu xong (base đã tăng) mà dữ liệu buổi chưa tải lại thì bản trong tay là bản
+  // CŨ: lấy nó sẽ xoá dòng vừa thêm (e2e gv-noi-dung:79 điện thoại, 15/12).
+  if (overview.content_version > base && !dirty && !conflictOpen) adopt();
 
   const blocker = saveBlocker(lines, overview.review_form);
   // Không sửa ô nhận xét chung thì không gửi, máy chủ giữ giá trị đang có: đó cũng là giá trị «của bạn».
   const keptComment = commentDirty ? comment : (overview.class_comment ?? '');
   // Đã lấy được bản của người kia (phiên bản máy chủ khác bản bạn đang sửa trên đó).
-  const theirsLoaded = overview.content_version !== base;
+  const theirsLoaded = overview.content_version > base;
   const cells = theirsLoaded
     ? conflictCells(
         { lines, homework, comment: keptComment },

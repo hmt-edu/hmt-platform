@@ -75,4 +75,36 @@ describe('useContentDraft (tự lưu nhiều lần liền)', () => {
     act(() => result.current.setLine(0, 'Dòng mới'));
     expect(result.current.justReset).toBe(false);
   });
+
+  it('vừa tự lưu xong mà dữ liệu buổi chưa tải lại (phiên bản cũ hơn) thì KHÔNG lấy bản cũ đè bản nháp: dòng vừa thêm còn nguyên', async () => {
+    const client = new QueryClient();
+    const wrapper = ({ children }: { children: ReactNode }) => (
+      <QueryClientProvider client={client}>
+        <ToastContext.Provider value={() => undefined}>{children}</ToastContext.Provider>
+      </QueryClientProvider>
+    );
+    const fresh = { ...overview, lines: [], content_version: 0 } as unknown as SessionOverview;
+    const { result, rerender } = renderHook(({ o }) => useContentDraft(o, () => undefined), {
+      wrapper,
+      initialProps: { o: fresh },
+    });
+    act(() => result.current.setLine(0, 'Phương trình bậc nhất'));
+    await act(async () => {
+      await result.current.submit(undefined, true);
+    });
+    // e2e gv-noi-dung:79 (điện thoại): bấm «Thêm dòng» ngay sau khi dòng 1 tự lưu, dữ liệu buổi vẫn là phiên bản 0.
+    act(() => result.current.addLine());
+    act(() => result.current.setLine(1, 'Bài tập 1 đến 5'));
+    rerender({ o: fresh });
+    expect(result.current.lines).toEqual(['Phương trình bậc nhất', 'Bài tập 1 đến 5']);
+    // Máy chủ có bản MỚI hơn (người khác sửa) mà mình chưa sửa gì thì vẫn tự lấy bản mới.
+    const theirs = {
+      ...overview,
+      lines: ['Của người kia'],
+      content_version: 9,
+    };
+    act(() => result.current.removeLine(1));
+    rerender({ o: theirs });
+    expect(result.current.lines).toEqual(['Của người kia']);
+  });
 });
