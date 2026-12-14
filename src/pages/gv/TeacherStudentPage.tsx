@@ -12,7 +12,8 @@ import { DateInput } from '../../ui/Inputs';
 import { toIsoDate } from '../../lib/dateText';
 import { Tag } from '../../ui/Data';
 import { Alert, Spinner } from '../../ui/Feedback';
-import { Tabs } from '../../ui/Overlays';
+import { GvAvatar } from '../../ui/GvAvatar';
+import { GvPillTabs } from '../../ui/GvPillTabs';
 import { scheduleOfClass } from '../../nav/teacherNav';
 import { AttendanceTab, MessagesTab, OverviewTab, type RangeStats } from './StudentDashboardTabs';
 import {
@@ -241,35 +242,38 @@ export function TeacherStudentPage() {
     <div className="flex flex-col gap-4">
       {/* Điện thoại (ảnh GV2-05_dt_ho_so): một thẻ đầu trang, nút rộng hết thẻ nằm trong thẻ. */}
       <div className="flex flex-wrap items-start justify-between gap-3 max-md:rounded-control max-md:border max-md:border-border max-md:bg-surface max-md:p-3">
-        <div className="flex flex-col gap-1">
-          <h1 className="text-h2">{p.student.full_name}</h1>
-          <p className="flex flex-wrap gap-2 empty:hidden">
-            {own?.attention.map((a) => (
-              <Tag key={a.code} tone="warning" icon="warning">
-                {viDecimals(a.text)}
-              </Tag>
-            ))}
-          </p>
-          <p className="flex flex-wrap gap-x-3 text-body text-fg-muted max-md:text-[14px] max-md:leading-5">
-            {p.class.subject_name && (
-              <span>
-                Môn <b className="text-fg">{p.class.subject_name}</b>
-              </span>
-            )}
-            {progress !== null && (
-              <span>
-                Buổi <b className="text-fg">{progress}</b>
-              </span>
-            )}
-            {grade && (
-              <span>
-                Khối <b className="text-fg">{grade.replace(/^Khối\s+/i, '')}</b>
-              </span>
-            )}
-          </p>
-          <p className="text-caption text-fg-muted max-md:text-[14px] max-md:leading-5">
-            {[p.class.code, p.student.code, p.branch_name].filter(Boolean).join(' · ')}
-          </p>
+        <div className="flex items-start gap-3">
+          <GvAvatar name={p.student.full_name} size="lg" />
+          <div className="flex flex-col gap-1">
+            <h1 className="text-h2">{p.student.full_name}</h1>
+            <p className="flex flex-wrap gap-2 empty:hidden">
+              {own?.attention.map((a) => (
+                <Tag key={a.code} tone="warning" icon="warning">
+                  {viDecimals(a.text)}
+                </Tag>
+              ))}
+            </p>
+            <p className="flex flex-wrap gap-x-3 text-body text-fg-muted max-md:text-[14px] max-md:leading-5">
+              {p.class.subject_name && (
+                <span>
+                  Môn <b className="text-fg">{p.class.subject_name}</b>
+                </span>
+              )}
+              {progress !== null && (
+                <span>
+                  Buổi <b className="text-fg">{progress}</b>
+                </span>
+              )}
+              {grade && (
+                <span>
+                  Khối <b className="text-fg">{grade.replace(/^Khối\s+/i, '')}</b>
+                </span>
+              )}
+            </p>
+            <p className="text-caption text-fg-muted max-md:text-[14px] max-md:leading-5">
+              {[p.class.code, p.student.code, p.branch_name].filter(Boolean).join(' · ')}
+            </p>
+          </div>
         </div>
         {/* UX HS-1, HS-2 (khung GV2-05_ho_so_dashboard, ảnh GV2-05_dt_ho_so_*): hai nút đứng cạnh nhau bên phải;
             artifact GV13: nút cam «Gửi yêu cầu» đứng cuối bên phải (laptop); điện thoại đảo ngược nên nằm trên. */}
@@ -301,7 +305,7 @@ export function TeacherStudentPage() {
         </div>
       </div>
       <div className="max-md:[&_[role=tab]]:min-h-11 max-md:[&_[role=tab]]:text-[14px] max-md:[&_section_div]:text-[14px]">
-        <Tabs
+        <GvPillTabs
           label="Hồ sơ học sinh"
           value={params.get('tab') ?? 'tong-quan'}
           onChange={(v) => setParam('tab', v)}
