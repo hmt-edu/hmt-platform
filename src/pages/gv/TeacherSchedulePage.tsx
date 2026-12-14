@@ -454,6 +454,12 @@ export function TeacherSchedulePage() {
 }
 
 /** Lịch tháng (máy tính): lưới các tuần phủ kín khoảng ngày; ngày ngoài khoảng làm mờ; bấm số ngày sang tuần của ngày đó. */
+/** «Thứ 2» … «Thứ 7», «CN» cho hàng đầu lưới tháng (artifact S02). */
+function weekdayFull(dateKey: string): string {
+  const w = dayChip(dateKey).weekday; // «T2» … «T7», «CN»
+  return w.startsWith('T') ? `Thứ ${w.slice(1)}` : w;
+}
+
 function MonthGrid({
   weeks,
   range,
@@ -468,16 +474,25 @@ function MonthGrid({
   onOpenWeek: (day: string) => void;
 }) {
   return (
-    <div role="grid" aria-label={rangeLabel(range.from, range.to)} className="flex flex-col gap-1">
-      <div role="row" className="grid grid-cols-7 gap-1">
+    // Artifact S02: lưới liền (kẻ ô), hàng thứ ghi «Thứ 2 … CN», số ngày không có số 0 đứng đầu.
+    <div
+      role="grid"
+      aria-label={rangeLabel(range.from, range.to)}
+      className="flex flex-col overflow-hidden rounded-control border border-border"
+    >
+      <div role="row" className="grid grid-cols-7 border-b border-border bg-surface-subtle">
         {(weeks[0] ?? []).map((d) => (
-          <div role="columnheader" key={d} className="text-center text-caption font-semibold">
-            {dayChip(d).weekday}
+          <div role="columnheader" key={d} className="py-2 text-center text-caption font-semibold">
+            {weekdayFull(d)}
           </div>
         ))}
       </div>
       {weeks.map((week) => (
-        <div role="row" key={week[0]} className="grid grid-cols-7 gap-1">
+        <div
+          role="row"
+          key={week[0]}
+          className="grid grid-cols-7 border-b border-border last:border-b-0"
+        >
           {week.map((d) => {
             const list = byDay[d] ?? [];
             const dim = d < range.from || d > range.to;
@@ -487,8 +502,8 @@ function MonthGrid({
                 key={d}
                 aria-label={`${formatDayHeading(d)}, ${list.length} buổi`}
                 className={cn(
-                  'flex min-h-24 min-w-0 flex-col gap-1 rounded-control border p-1 text-caption',
-                  d === todayKey ? 'border-brand-600' : 'border-border',
+                  'flex min-h-24 min-w-0 flex-col gap-1 border-r border-border p-1 text-caption last:border-r-0',
+                  d === todayKey && 'bg-brand-50',
                   dim && 'bg-surface-subtle text-fg-muted',
                 )}
               >
@@ -503,7 +518,7 @@ function MonthGrid({
                   aria-label={`Xem tuần của ngày ${d.slice(8, 10)}`}
                   onClick={() => onOpenWeek(d)}
                 >
-                  {d.slice(8, 10)}
+                  {Number(d.slice(8, 10))}
                 </button>
                 {list.slice(0, MONTH_CELL_MAX).map((s) => (
                   <Link
