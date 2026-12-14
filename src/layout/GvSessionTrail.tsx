@@ -14,7 +14,7 @@ const STEP_LABEL: Record<string, string> = {
 /**
  * Thanh trên các màn buổi dạy theo artifact S03 (Chat 21:29 mục 6, 22:18): «Buổi dạy › Lớp – Cơ sở › Bước», thay cho
  * «‹ Quay lại │ tên bước». «Buổi dạy» về màn Buổi dạy của chính buổi này; tên lớp và cơ sở lấy từ tổng quan buổi
- * (cùng bộ nhớ đệm với các màn trong buổi).
+ * (cùng bộ nhớ đệm với các màn trong buổi); «Lớp – Cơ sở» là liên kết về màn Lớp (e2e GV-11 G3).
  */
 export function GvSessionTrail({ sessionId, step }: { sessionId: string; step: string | null }) {
   const overview = useSessionOverview(sessionId).data;
@@ -36,7 +36,16 @@ export function GvSessionTrail({ sessionId, step }: { sessionId: string; step: s
         {place && (
           <li className="flex min-w-0 items-center gap-2">
             <Icon name="chevronRight" size={16} />
-            <span className="truncate text-fg-muted">{place}</span>
+            {overview?.class_id ? (
+              <Link
+                to={`/gv/lop/${overview.class_id}`}
+                className="focus-ring truncate rounded-control text-fg-muted hover:underline"
+              >
+                {place}
+              </Link>
+            ) : (
+              <span className="truncate text-fg-muted">{place}</span>
+            )}
           </li>
         )}
         <li aria-current="page" className="flex min-w-0 items-center gap-2">

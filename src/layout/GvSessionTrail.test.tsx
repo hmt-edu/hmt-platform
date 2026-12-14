@@ -6,7 +6,12 @@ import { sessionRouteOf } from './sessionRoute';
 
 vi.mock('../pages/gv/useSessionContent', () => ({
   useSessionOverview: () => ({
-    data: { class_name: 'Toán 6 cơ bản S', class_code: 'CS5-X', branch_name: 'Mỹ Đình' },
+    data: {
+      class_id: 'lop1',
+      class_name: 'Toán 6 cơ bản S',
+      class_code: 'CS5-X',
+      branch_name: 'Mỹ Đình',
+    },
   }),
 }));
 
@@ -27,7 +32,9 @@ describe('GvSessionTrail (đường dẫn các màn buổi dạy)', () => {
     expect(screen.getByRole('link', { name: 'Buổi dạy' }).getAttribute('href')).toBe(
       '/gv/buoi/abc',
     );
-    expect(screen.getByText('Toán 6 cơ bản S – Mỹ Đình')).toBeTruthy();
+    expect(
+      screen.getByRole('link', { name: 'Toán 6 cơ bản S – Mỹ Đình' }).getAttribute('href'),
+    ).toBe('/gv/lop/lop1');
     expect(screen.getByText('Nhận xét HS').closest('li')?.getAttribute('aria-current')).toBe(
       'page',
     );
