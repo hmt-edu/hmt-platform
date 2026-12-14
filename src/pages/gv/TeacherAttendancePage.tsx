@@ -154,6 +154,8 @@ export function TeacherAttendancePage() {
   // Đã điểm danh đủ và không còn bản nháp: hiện tóm tắt, nút «Bước tiếp» và «Sửa điểm danh» (khung GV05_buoc_tiep).
   const allMarked = total > 0 && marked === total;
   // «↺ Làm lại» chỉ bấm được khi có gì để xoá (trạng thái hoặc ghi chú của giáo viên).
+  // Tên trạng thái đầu danh mục (Có mặt) viết thường cho nút và hộp «Tick nhanh» (artifact S05).
+  const firstName = firstStatus ? firstStatus.name.toLocaleLowerCase('vi') : '';
   const canReset = marked > 0 || data.students.some((s) => s.teacher_note);
 
   function choose(student: AttendanceStudent, code: string | null) {
@@ -222,10 +224,12 @@ export function TeacherAttendancePage() {
         <div className="flex items-center justify-end border-b border-border px-4 py-2 max-lg:mb-2 max-lg:border-0 max-lg:px-0">
           <Button
             variant="secondary"
+            icon="check"
+            className="border-success-solid text-success-solid hover:bg-success-subtle"
             disabled={done || !firstStatus}
             onClick={() => setDialog('tick')}
           >
-            ✓ Tick nhanh: {firstStatus ? firstStatus.name.toLocaleLowerCase('vi') : 'có mặt'} cả lớp
+            Tick nhanh: {firstName} cả lớp
           </Button>
         </div>
         <div
@@ -339,8 +343,8 @@ export function TeacherAttendancePage() {
         <ConfirmDialog
           open={dialog === 'tick'}
           onOpenChange={(open) => !open && setDialog(null)}
-          title={`Đặt cả lớp «${firstStatus.name}»?`}
-          description="Chỉ điền các em chưa điểm danh; em đã chọn trạng thái được giữ nguyên."
+          title={`Đánh dấu ${firstName} cả lớp?`}
+          description={`Có ${total - marked} học sinh chưa điểm danh sẽ được đánh dấu «${firstStatus.name}». Học sinh đã chọn trạng thái được giữ nguyên.`}
           confirmLabel="Đồng ý"
           onConfirm={() => {
             attendance.fillEmpty(firstStatus.code);
