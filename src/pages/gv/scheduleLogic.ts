@@ -452,3 +452,19 @@ export function shiftRange(
 export function dayTitle(dateKey: string): string {
   return `${formatDayHeading(dateKey)}/${dateKey.slice(0, 4)}`; // allow-number: cắt chuỗi yyyy-mm-dd
 }
+
+const FULL_WEEKDAYS = ['Chủ nhật', 'Thứ 2', 'Thứ 3', 'Thứ 4', 'Thứ 5', 'Thứ 6', 'Thứ 7'];
+
+/** «Thứ 7, 19/12/2026» (tab Buổi học theo artifact GV11). */
+export function fullDayText(dateKey: string): string {
+  const dow = new Date(`${dateKey}T12:00:00Z`).getUTCDay();
+  return `${FULL_WEEKDAYS[dow] ?? ''}, ${dateKey.slice(8, 10)}/${dateKey.slice(5, 7)}/${dateKey.slice(0, 4)}`; // allow-number: cắt chuỗi yyyy-mm-dd
+}
+
+/** Số giờ trong chữ nhãn của máy chủ («Trễ hạn 287.1h»): bỏ số lẻ nếu tròn, dấu phẩy vi-VN, kèm chữ «giờ» («287 giờ», «287,1 giờ»). */
+export function deadlineLabel(text: string): string {
+  return text.replace(/(\d+(?:[.,]\d+)?)\s*h\b/g, (_, n: string) => {
+    const v = Number(n.replace(',', '.'));
+    return `${new Intl.NumberFormat('vi-VN', { maximumFractionDigits: 1 }).format(v)} giờ`; // allow-number: một chữ số lẻ
+  });
+}
