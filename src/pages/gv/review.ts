@@ -66,6 +66,21 @@ export function isPresent(student: ReviewStudent): boolean {
   return student.attendance_code !== null && PRESENT_CODES.includes(student.attendance_code);
 }
 
+/**
+ * Chữ gợi ý ⓘ của một tiêu chí (artifact S07, Chat 02:56 15/12 mục 6): gợi ý theo môn (nếu có), rồi mô tả từng mức từ cao xuống thấp.
+ * Không có gì để hiện thì null: không đặt ⓘ câm.
+ */
+export function criterionTip(c: ReviewCriterion): string | null {
+  const lines: string[] = [];
+  if (c.hint) lines.push(c.hint);
+  const levels = c.levels ?? [];
+  for (let level = levels.length; level >= 1; level -= 1) {
+    const text = levels[level - 1];
+    if (text) lines.push(`${level}: ${text}`);
+  }
+  return lines.length > 0 ? lines.join('\n') : null;
+}
+
 export function savedCell(student: ReviewStudent, criterionId: string): Cell {
   return student.scores[criterionId] ?? { state: 'CHUA_DANH_GIA', score: null };
 }

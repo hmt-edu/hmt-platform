@@ -33,6 +33,7 @@ import { CriterionRow, CRITERION_COLUMNS } from './CriterionRow';
 import { HomeworkCard } from './ReviewHomeworkCard';
 import { homeworkProgress, isHomeworkDone, readyHomeworkItems } from './reviewHomework';
 import { ReviewStats } from './ReviewStats';
+import { CriteriaDialog } from './CriteriaDialog';
 import { GvStepFooter } from './GvStepFooter';
 import { ReviewGrid } from './ReviewGrid';
 import { ReviewSessionActions } from './ReviewSessionActions';
@@ -133,6 +134,7 @@ function ReviewForm({ sheet, readOnly }: { sheet: ReviewSheet; readOnly: boolean
   const narrow = useMedia(NARROW_TABLE);
   const phone = narrow || readOnly;
   const [draft, setDraft] = useState<ReviewDraft>(EMPTY_DRAFT);
+  const [criteriaOpen, setCriteriaOpen] = useState(false);
   const [hwDrafts, setHwDrafts] = useState<Record<string, HomeworkDraft>>({});
   // Nút «Nhận xét» ở bảng học sinh màn Buổi dạy mở đúng em (?em=mã học sinh; anh chốt 08/12 23:45, bỏ ngăn kéo).
   const [params] = useSearchParams();
@@ -351,6 +353,18 @@ function ReviewForm({ sheet, readOnly }: { sheet: ReviewSheet; readOnly: boolean
                   </Button>
                 ) : undefined
               }
+              extra={
+                <Button variant="secondary" icon="classes" onClick={() => setCriteriaOpen(true)}>
+                  Xem mô tả tiêu chí
+                </Button>
+              }
+            />
+          )}
+          {!readOnly && (
+            <CriteriaDialog
+              criteria={sheet.criteria}
+              open={criteriaOpen}
+              onOpenChange={setCriteriaOpen}
             />
           )}
         </>

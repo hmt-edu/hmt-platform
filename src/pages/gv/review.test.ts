@@ -6,6 +6,7 @@ import {
   classProgress,
   EMPTY_DRAFT,
   clearCell,
+  criterionTip,
   isReviewDirty,
   isReviewEditable,
   pickLevel,
@@ -167,5 +168,20 @@ describe('missingCriteria', () => {
         criteria,
       ),
     ).toEqual([]);
+  });
+});
+
+describe('GV-07: ⓘ của tiêu chí (artifact S07)', () => {
+  it('không có gợi ý và mô tả mức thì không có ⓘ', () => {
+    expect(criterionTip(crit('a'))).toBeNull();
+    expect(criterionTip({ ...crit('a'), levels: [] })).toBeNull();
+  });
+  it('gợi ý theo môn đứng đầu, rồi mô tả mức từ cao xuống thấp', () => {
+    expect(criterionTip({ ...crit('a'), hint: 'Gợi ý', levels: ['một', 'hai', 'ba'] })).toBe(
+      'Gợi ý\n3: ba\n2: hai\n1: một',
+    );
+  });
+  it('chỉ có mô tả mức (nhóm Thái độ chưa có gợi ý theo môn) vẫn có ⓘ', () => {
+    expect(criterionTip({ ...crit('a'), levels: ['x', 'y'] })).toBe('2: y\n1: x');
   });
 });
