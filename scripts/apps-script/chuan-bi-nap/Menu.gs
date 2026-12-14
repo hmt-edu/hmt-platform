@@ -15,7 +15,7 @@ function onOpen() {
 
 /** Cột số (giờ, tiền, điểm, số buổi): để Sheet giữ dạng số; cột khác định dạng chữ để Sheet không tự đổi SĐT, mã, ngày. */
 var COT_SO_ =
-  /^(gio_|so_buoi|tong_so_buoi|thoi_luong|si_so|hoc_phi|cong_no|tien_|diem$|gia_tri$|don_vi_tien$|dong_tieu_de$|nguon_dong$)/;
+  /^(gio_|so_buoi|tong_so_buoi|thoi_luong|si_so|hoc_phi|cong_no|tien_|diem$|gia_tri$|don_vi_tien$|dong_tieu_de$|dong_du_lieu$|nguon_dong$)/;
 
 /** Ghi bảng (dòng tiêu đề + dòng) vào một tab, xoá nội dung cũ. */
 function ghiTab_(ss, ten, head, rows) {
@@ -73,7 +73,17 @@ function taoCauHinh() {
     tao.push(TAB.CO_SO);
   }
   if (!ss.getSheetByName(TAB.COT)) {
-    ghiTab_(ss, TAB.COT, COT_COT_NGUON, COT_NGUON_MAU);
+    ghiTab_(
+      ss,
+      TAB.COT,
+      COT_COT_NGUON,
+      COT_NGUON_MAU.map(function (r) {
+        var x = r.slice(0, 10);
+        while (x.length < 10) x.push('');
+        x.push(DONG_DU_LIEU_MAU[r[0]] || '');
+        return x;
+      }),
+    );
     tao.push(TAB.COT);
   }
   if (!ss.getSheetByName(TAB.QUY_DOI)) {

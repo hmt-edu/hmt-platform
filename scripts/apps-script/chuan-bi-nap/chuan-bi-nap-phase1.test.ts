@@ -249,14 +249,29 @@ describe('Phase 1 CS4 (cơ hội từ MKT + Hẹn test, không lớp/học sinh)
     mktTab('Lead MKT Ebook 2026', [
       [3, 'Học sinh Mẫu 19', '8', '', '', 'PH', '0900000019', '', '', 'HMT4', '', 'Chốt', ''],
     ]),
+    // Tab ngoài mẫu «Lead MKT T*-2026» (file thật có Báo cáo, Chi tiết, Lead Workshop, Học miễn phí): không đọc.
+    mktTab('Báo cáo Lead MKT T1-2026', [
+      [3, 'Học sinh Mẫu 41', '8', '', '', 'PH', '0900000041', '', '', 'HMT4', '', 'Chốt', ''],
+    ]),
+    mktTab('Chi tiết Lead MKT T1-2026', [
+      [3, 'Học sinh Mẫu 42', '8', '', '', 'PH', '0900000042', '', '', 'HMT4', '', 'Chốt', ''],
+    ]),
+    mktTab('Lead Workshop T3-2026', [
+      [3, 'Học sinh Mẫu 43', '8', '', '', 'PH', '0900000043', '', '', 'HMT4', '', 'Chốt', ''],
+    ]),
+    mktTab('Học miễn phí', [
+      [3, 'Học sinh Mẫu 44', '8', '', '', 'PH', '0900000044', '', '', 'HMT4', '', 'Chốt', ''],
+    ]),
   ]);
   const cacLop = book('CL4', [
     sheet('1. Thông tin HS', [
       ['Họ tên', 'SDT(1)', 'SDT(2)'],
+      ['Hàm', 'Điền đủ', 'Điền đủ'],
       ['Học sinh Mẫu 14', '0900000014', ''],
     ]),
     sheet('3. Đang học', [
       ['Họ tên', 'SDT(1)', 'SDT(2)'],
+      ['x', 'x', 'x'],
       ['Học sinh Mẫu 20', '900000020', ''],
     ]),
   ]);
@@ -280,6 +295,7 @@ describe('Phase 1 CS4 (cơ hội từ MKT + Hẹn test, không lớp/học sinh)
   const henTest = book('HT4', [
     sheet('2026 - OFF', [
       hdOff,
+      [],
       [
         'T4',
         '14/1/26',
@@ -322,7 +338,7 @@ describe('Phase 1 CS4 (cơ hội từ MKT + Hẹn test, không lớp/học sinh)
         '7',
         '',
         'PH Mẫu 13',
-        '0900000013',
+        900000013,
         'Page T9',
         '',
         '',
@@ -335,6 +351,7 @@ describe('Phase 1 CS4 (cơ hội từ MKT + Hẹn test, không lớp/học sinh)
     // ONL lệch cột: dữ liệu không có cột «Người tư vấn», nên Tình trạng nằm ở K, Note L, GV M.
     sheet('2026 - ONL', [
       hdOff,
+      [],
       [
         'T3',
         '10/2/2026',
@@ -368,6 +385,7 @@ describe('Phase 1 CS4 (cơ hội từ MKT + Hẹn test, không lớp/học sinh)
     ]),
     sheet('Quý 3- 4.2025', [
       ['Thứ', 'Ngày', 'Giờ', 'Họ và tên con', 'SĐT', 'Nguồn', 'Người tư vấn', 'Tình trạng'],
+      [],
       ['T4', '15/9', '18h', 'Học sinh Mẫu 21', '0900000021', 'Page T9', 'Tư vấn Mẫu', 'Đã test'],
     ]),
   ]);
@@ -419,6 +437,30 @@ describe('Phase 1 CS4 (cơ hội từ MKT + Hẹn test, không lớp/học sinh)
     });
   });
 
+  it('COT_NGUON mẫu có cột dong_du_lieu: Hẹn test và Thông tin HS từ dòng 3, MKT ngay dưới tiêu đề', () => {
+    const cot = tab('COT_NGUON');
+    const dl = (nhom: string) => {
+      const v: unknown = cot.find((r) => r.nhom === nhom)?.dong_du_lieu;
+      return typeof v === 'string' || typeof v === 'number' ? String(v) : '';
+    };
+    expect(dl('PHIEU_TEST')).toBe('3');
+    expect(dl('SDT_HOC_SINH')).toBe('3');
+    expect(dl('CO_HOI_MKT')).toBe('');
+  });
+
+  it('dòng trống và dòng ghi chú (Hàm, Điền đủ, x) dưới tiêu đề không thành dòng dữ liệu', () => {
+    const v = tab('TRUY_VET');
+    // Hẹn test: dòng 1 tiêu đề, dòng 2 trống → dòng đầu là dòng 3.
+    expect(v.filter((r) => r.tab === '2026 - OFF').map((r) => Number(r.so_dong_nguon))).toEqual([
+      3, 4, 5,
+    ]);
+    expect(tab('CAN_NGUOI_XEM').some((r) => String(r.van_de).includes('Điền đủ'))).toBe(false);
+  });
+
+  it('SĐT mất số 0 đầu (ô số 900000013) được thêm 0', () => {
+    expect(tab('06_PHIEUTEST').map((x) => x.sdt_ph)).toContain('0900000013');
+  });
+
   it('người phụ trách «*» → quản lý cơ sở; người trống lấy từ dòng cũ hơn có tên', () => {
     const c = tab('05_COHOI');
     expect(c[1]?.nguoi_phu_trach).toBe('qlmau');
@@ -442,6 +484,16 @@ describe('Phase 1 CS4 (cơ hội từ MKT + Hẹn test, không lớp/học sinh)
     // Tab 2025 và tab lạ của file MKT không đọc.
     expect(dem('Lead MKT T12-2025')).toBe(0);
     expect(dem('Lead MKT Ebook 2026')).toBe(0);
+    for (const t of [
+      'Báo cáo Lead MKT T1-2026',
+      'Chi tiết Lead MKT T1-2026',
+      'Lead Workshop T3-2026',
+      'Học miễn phí',
+    ])
+      expect(dem(t)).toBe(0);
+    const maCu = tab('05_COHOI').map((c) => String(c.ma_cu));
+    for (const sdt of ['0900000041', '0900000042', '0900000043', '0900000044'])
+      expect(maCu).not.toContain(sdt);
     const ly = (t: string, dong: number) =>
       v.find((r) => r.tab === t && Number(r.so_dong_nguon) === dong);
     expect(ly('Lead MKT T1-2026', 5)).toMatchObject({ ket_qua: 'BO_QUA', co_so: '' });
@@ -455,8 +507,8 @@ describe('Phase 1 CS4 (cơ hội từ MKT + Hẹn test, không lớp/học sinh)
       ly_do: 'VALID_FALSE',
       khoa: '0900000031',
     });
-    expect(ly('2026 - ONL', 3)).toMatchObject({ ket_qua: 'BO_QUA', ly_do: 'đã là học sinh' });
-    expect(ly('Quý 3- 4.2025', 2)?.ket_qua).toBe('BO_QUA');
+    expect(ly('2026 - ONL', 4)).toMatchObject({ ket_qua: 'BO_QUA', ly_do: 'đã là học sinh' });
+    expect(ly('Quý 3- 4.2025', 3)?.ket_qua).toBe('BO_QUA');
   });
 
   it('TRUY_VET: dòng XUAT có cột kỳ vọng đúng như dòng xuất; dòng bỏ, gộp để trống', () => {

@@ -53,15 +53,17 @@ def file_cac_lop(hs_sdt, dang_hoc_sdt):
     wb = Workbook()
     ws = wb.active
     ws.title = 'LỊCH LỚP'
-    ws.append([t for _, t in tieu_de_mau('LOP')])
+    ws.append([t for _, t in tieu_de_mau('LOP')] + ['Khối', 'QLLH', 'Link'])
+    ws.append(['Điền đủ'] + ['Hàm'] * (len(tieu_de_mau('LOP')) + 2))  # dòng 2 ghi chú như file thật, dữ liệu từ dòng 3
     for ma, mon, lich in [('4M1', 'TOÁN', 'Thứ 7 (14h30-17h)'), ('6M1', 'TOÁN', 'Thứ 5 (19h-21h)'), ('8V1', 'VĂN', 'Chủ nhật (8h-10h)')]:
         d = {k: '' for k, _ in tieu_de_mau('LOP')}
         d.update(nhom_lop='LỚP CHUNG', mon=mon, lop=ma, lich_hoc=lich, thoi_luong=2, giao_vien='Giáo viên Mẫu', ngay_kg=ngay(18, 7, 2026), si_so=12, tinh_trang='Mở', so_buoi=20, nam_hoc='2627')
-        ws.append([d[k] for k, _ in tieu_de_mau('LOP')])
+        ws.append([d[k] for k, _ in tieu_de_mau('LOP')] + ['4', '0040-Quản lý Mẫu', ''])
     cot = tieu_de_mau('HOC_SINH')
     for ten in ('1. Thông tin HS', '3. Đang học'):
         w = wb.create_sheet(ten)
         w.append([t for _, t in cot])
+        w.append(['Hàm'] * len(cot) if ten.startswith('1') else ['x'] * len(cot))  # dòng 2 ghi chú, dữ liệu từ dòng 3
         for i, (s, ten_hs) in enumerate(hs_sdt if ten.startswith('1') else dang_hoc_sdt):
             d = {k: '' for k, _ in cot}
             d.update(sdt1=s, ten_hs=ten_hs, ph1='Phụ huynh của ' + ten_hs, ma_lop='4M1', tinh_trang='Đang học', khoi='4')
@@ -85,7 +87,7 @@ def file_hoc_phi(hs):
 # ---------------------------------------------------------------- File 2: Lead MKT (tiêu đề ở dòng 3)
 MKT_HEAD = ['Ngày', 'Time', 'Họ và tên HS', 'Lớp', 'Trường', 'SĐT HS', 'Họ và tên PH', 'SĐT PH', 'Địa chỉ ', 'Địa chỉ', 'Nhu cầu KH', 'Nguồn',
             'Cơ sở', 'Người call', 'Người phụ trách', 'Tình trạng', 'Column 31', 'Số điều chuyển', 'Ngày điều chuyển', 'Note Marketing',
-            'Liên hệ Lần 1', 'Note TVTS', 'Column 30', 'Column 29', 'Liên hệ lần 2', 'Valid']
+            'Liên hệ Lần 1', 'Note TVTS', 'Column 30', 'Column 29', 'Liên hệ lần 2', 'Liên hệ Lần 3', 'Chi tiết', 'Valid']
 
 
 def mkt_dong(ngay_v, hs, lop, sdt_ph, ph, nguon, co_so, nguoi, tinh_trang, note='', sdt_hs=''):
@@ -105,13 +107,17 @@ def file_mkt(ca):
     cu = wb.create_sheet('Lead MKT T12-2025')
     la1 = wb.create_sheet('Lead MKT Ebook 2026')
     la2 = wb.create_sheet('Lead MKT Học miễn phí 2026')
-    for w in list(tabs.values()) + [cu, la1, la2]:
+    # Tab ngoài mẫu «Lead MKT T*-2026» của file thật (Báo cáo, Chi tiết, Lead Workshop): có SĐT nhưng KHÔNG được đọc.
+    ngoai = [wb.create_sheet(t) for t in ('Báo cáo Lead MKT T1-2026', 'Chi tiết Lead MKT T1-2026', 'Lead Workshop T3-2026')]
+    for w in list(tabs.values()) + [cu, la1, la2] + ngoai:
         w.append(['LƯU Ý: dữ liệu GIẢ để thử công cụ gom'])
         w.append([])
         w.append([''] + MKT_HEAD)
     for thang, r in ca:
         w = tabs.get(thang) if isinstance(thang, int) else {'T12-2025': cu, 'Ebook': la1, 'MienPhi': la2}[thang]
         w.append(['Tên người (bỏ qua)'] + [r[h] for h in MKT_HEAD])
+    for i, w in enumerate(ngoai):
+        w.append(['Tên người (bỏ qua)'] + [mkt_dong(3, 'Em Ngoài mẫu', '6', '09000009%02d' % (90 + i), 'PH Ngoài mẫu', 'Page T9', 'HMT4', '', 'Chốt')[h] for h in MKT_HEAD])
     return luu(wb, '2_LEAD_MKT_GIA.xlsx')
 
 
@@ -121,25 +127,35 @@ HEN_2526 = ['Thứ', 'Ngày', 'Giờ', 'Họ và tên con', 'Lớp ', 'Trường
 HEN_Q34 = ['Thứ', 'Ngày', 'Giờ', 'Họ và tên con', 'Lớp ', 'Trường ', 'Phụ huynh', 'SĐT ', 'Nguồn', 'Điểm test', 'Người tư vấn', 'Tình trạng', 'Call sale ', 'GV trực chấm test']
 
 
+def so_mat_0(x):
+    """Sheet làm mất số 0 đầu: SĐT 10 số thành ô số 9 chữ số (file thật)."""
+    return int(x) if isinstance(x, str) and x.isdigit() and x.startswith('0') else x
+
+
 def file_hen_test(off, onl, t2526, q34):
     wb = Workbook()
     ws = wb.active
     ws.title = '2026 - OFF'
     ws.append(HEN_OFF)
+    ws.append([])  # dòng 2 trống như file thật, dữ liệu từ dòng 3
     for r in off:  # ngay, gio, con, lop, ph, sdt, nguon, diem, nguoi, tinh_trang, note
-        ws.append(['T4', r[0], r[1], r[2], r[3], 'Trường Mẫu', r[4], r[5], r[6], r[7], r[8], r[9], r[10], 'Giáo viên Mẫu', ''])
+        ws.append(['T4', r[0], r[1], r[2], r[3], 'Trường Mẫu', r[4], so_mat_0(r[5]), r[6], r[7], r[8], r[9], r[10], 'Giáo viên Mẫu', ''])
     w2 = wb.create_sheet('2026 - ONL')
-    w2.append(HEN_OFF)  # tiêu đề giống OFF, nhưng dữ liệu KHÔNG có cột «Người tư vấn» (lệch cột)
+    w2.append(HEN_OFF)
+    w2.append([])
+    # tiêu đề giống OFF, nhưng dữ liệu KHÔNG có cột «Người tư vấn» (lệch cột)
     for r in onl:
-        w2.append(['T4', r[0], r[1], r[2], r[3], 'Trường Mẫu', r[4], r[5], r[6], r[7], r[9], r[10], 'Giáo viên Mẫu'])
+        w2.append(['T4', r[0], r[1], r[2], r[3], 'Trường Mẫu', r[4], so_mat_0(r[5]), r[6], r[7], r[9], r[10], 'Giáo viên Mẫu'])
     w3 = wb.create_sheet('HMT4.Hẹn test (25-26)')
     w3.append(HEN_2526)
+    w3.append([])
     for r in t2526:
-        w3.append(['T4', r[0], r[1], r[2], r[3], 'Trường Mẫu', r[4], r[5], r[6], r[7], 'Người hẹn Mẫu', r[8], r[9], r[10], 'Giáo viên Mẫu'])
+        w3.append(['T4', r[0], r[1], r[2], r[3], 'Trường Mẫu', r[4], so_mat_0(r[5]), r[6], r[7], 'Người hẹn Mẫu', r[8], r[9], r[10], 'Giáo viên Mẫu'])
     w4 = wb.create_sheet('Quý 3- 4.2025')
     w4.append(HEN_Q34)
+    w4.append([])
     for r in q34:
-        w4.append(['T4', r[0], r[1], r[2], r[3], 'Trường Mẫu', r[4], r[5], r[6], r[7], r[8], r[9], '', 'Giáo viên Mẫu'])
+        w4.append(['T4', r[0], r[1], r[2], r[3], 'Trường Mẫu', r[4], so_mat_0(r[5]), r[6], r[7], r[8], r[9], '', 'Giáo viên Mẫu'])
     # Bên phải có bảng báo cáo: KHÔNG được đọc.
     ws['R1'] = 'BÁO CÁO TỈ LỆ'
     ws['R2'] = 'Tỷ lệ nguồn'
@@ -222,7 +238,7 @@ def main():
             f.write('| %s | %s |\n' % (k, v))
         f.write('\nGợi ý QUY_DOI để thử: NHAN_VIEN «%s», «%s» → *; «%s» → tu_van_mot; «%s» → tu_van_hai. CO_HOI: Tiềm năng LV1 → L4|L4A, Tiềm năng LV2 → L5, Chốt → L8, Không nghe máy → L2 (anh sửa theo thực tế).\n' % (CU1, CU2, TUYET, AN))
     with open(md, 'a', encoding='utf-8') as f:
-        f.write('\nLưu ý: file MKT có cột `Valid` (một dòng FALSE ở tab T7). Công cụ gom hiện KHÔNG đọc cột này, nên dòng đó vẫn thành cơ hội; cần Chat chốt có loại dòng Valid = FALSE không.\n')
+        f.write('\nKhuôn như file thật (14/12): MKT tiêu đề dòng 3, dữ liệu từ dòng 4; Hẹn test tiêu đề dòng 1, dòng 2 trống, dữ liệu từ dòng 3, SĐT là ô số mất số 0; LỊCH LỚP và Thông tin HS tiêu đề dòng 1, dòng 2 ghi chú, dữ liệu từ dòng 3. Dòng Valid = FALSE (tab T7) không tạo cơ hội. Tab ngoài mẫu (Báo cáo, Chi tiết, Lead Workshop) có SĐT 09000009xx: phải KHÔNG có trong kết quả.\n')
     print('Đã ghi vào', RA)
     for p in (p1, p2, p3, p4, md):
         print(' -', os.path.basename(p))

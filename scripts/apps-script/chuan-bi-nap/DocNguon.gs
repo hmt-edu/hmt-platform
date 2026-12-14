@@ -94,10 +94,29 @@ function docCotNguon_(ss) {
     var file = chu_(r.file).toUpperCase();
     var tab = chu_(r.tab_nguon);
     var dong = Number(r.dong_tieu_de) > 0 ? Number(r.dong_tieu_de) : 1;
-    if (!g) g = out[nhom] = { nhom: nhom, file: file, tabNguon: tab, dongTieuDe: dong, cot: [] };
-    else if (g.file !== file || g.tabNguon !== tab || g.dongTieuDe !== dong) {
+    // Dòng dữ liệu đầu: trống hoặc không hợp lệ (nhỏ hơn hoặc bằng dòng tiêu đề) thì ngay dưới dòng tiêu đề.
+    var dongDL = Number(r.dong_du_lieu) > dong ? Number(r.dong_du_lieu) : dong + 1;
+    if (!g)
+      g = out[nhom] = {
+        nhom: nhom,
+        file: file,
+        tabNguon: tab,
+        dongTieuDe: dong,
+        dongDuLieu: dongDL,
+        cot: [],
+      };
+    else if (
+      g.file !== file ||
+      g.tabNguon !== tab ||
+      g.dongTieuDe !== dong ||
+      g.dongDuLieu !== dongDL
+    ) {
       loi.push(
-        'Nhóm ' + nhom + ': khoá «' + khoa + '» khác file, tab hoặc dòng tiêu đề với các dòng trên',
+        'Nhóm ' +
+          nhom +
+          ': khoá «' +
+          khoa +
+          '» khác file, tab, dòng tiêu đề hoặc dòng dữ liệu đầu với các dòng trên',
       );
     }
     g.cot.push({
@@ -250,7 +269,7 @@ function docNhom_(coSo, g) {
       }
     });
     var truoc = {};
-    for (var r = g.dongTieuDe; r < v.length; r++) {
+    for (var r = g.dongDuLieu - 1; r < v.length; r++) {
       var o = { _tab: sh.getName(), _dong: r + 1 };
       var coDuLieu = false;
       g.cot.forEach(function (c) {

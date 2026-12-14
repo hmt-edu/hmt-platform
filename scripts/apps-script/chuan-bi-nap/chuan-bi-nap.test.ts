@@ -430,6 +430,8 @@ describe('gom và làm sạch cả bộ (một cơ sở giả)', () => {
   beforeAll(() => {
     g = load({ ND: nguoiDung, CL: cacLop, HP: hocPhi, HT: henTest }, prep);
     g.taoCauHinh?.();
+    // Bộ này dùng file nguồn kiểu cũ (dữ liệu ngay dưới tiêu đề): bỏ cột dong_du_lieu như tab COT_NGUON bản cũ → mặc định dòng ngay dưới tiêu đề.
+    (prep.getSheetByName('COT_NGUON')?.data ?? []).forEach((r) => r.splice(10));
     const cs = prep.getSheetByName('CAU_HINH_CO_SO');
     const row = cs?.data[5] as unknown[];
     Object.assign(row, ['CS5', 'HMT5-MĐ; HMT5', 'Có', 'CL', 'HT', 'HP', 'ND', '2026-11-17', 1000]);
