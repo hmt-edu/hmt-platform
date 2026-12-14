@@ -315,7 +315,11 @@ function ContentForm({ overview, reload }: { overview: SessionOverview; reload: 
           : 'Cần ít nhất một dòng nội dung và chọn Giao hoặc Không giao BTVN. Tự lưu khi rời ô hoặc ngừng gõ.'}
       </p>
       <StickyActionBar>
-        <ButtonLink to={`/gv/buoi/${sessionId}/diem-danh`} variant="secondary" className="mr-auto">
+        <ButtonLink
+          to={`/gv/buoi/${overview.session_id}/diem-danh`}
+          variant="secondary"
+          className="mr-auto"
+        >
           ‹ Quay lại
         </ButtonLink>
         <AutoSaveStatusView status={auto.status} onRetry={() => void auto.flush()} />

@@ -67,7 +67,7 @@ function StepBarView({ current, done = [], sessionId, exam = false }: StepBarPro
               <Icon name={icon} size={16} />
               {isDone && !isCurrent && (
                 <span className="absolute -right-0.5 -bottom-0.5 flex size-3.5 items-center justify-center rounded-full bg-success-solid text-neutral-0">
-                  <Icon name="checkMark" size={10} />
+                  <span className="text-[10px] leading-none font-bold">✓</span>
                 </span>
               )}
             </span>
