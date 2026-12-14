@@ -1,6 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import {
+  filterStudents,
   percentText,
+  studentStatus,
   pointText,
   studentRows,
   trendTag,
@@ -56,5 +58,32 @@ describe('N2: số thập phân kiểu vi-VN trong chữ cảnh báo', () => {
   it('đổi dấu chấm giữa hai chữ số thành dấu phẩy, giữ dấu chấm câu', () => {
     expect(viDecimals('Điểm nhận xét giảm 2.4 mức')).toBe('Điểm nhận xét giảm 2,4 mức');
     expect(viDecimals('Vắng 3 buổi. Xem lại.')).toBe('Vắng 3 buổi. Xem lại.');
+  });
+});
+
+describe('GV11 tab Học sinh: trạng thái và lọc', () => {
+  const base: Pick<StudentStat, 'trend' | 'attention'> = { trend: null, attention: [] };
+  it('Điểm giảm khi xu hướng giảm, Cần quan tâm khi có cảnh báo, còn lại Tốt', () => {
+    expect(studentStatus({ ...base, trend: 'GIAM' })).toBe('DIEM_GIAM');
+    expect(studentStatus({ ...base, trend: 'GIAM', attention: [{ code: 'x', text: 'y' }] })).toBe(
+      'DIEM_GIAM',
+    );
+    expect(studentStatus({ trend: 'NGANG', attention: [{ code: 'x', text: 'y' }] })).toBe(
+      'CAN_QUAN_TAM',
+    );
+    expect(studentStatus({ ...base, trend: 'TANG' })).toBe('TOT');
+  });
+  it('lọc theo tên không dấu và theo trạng thái', () => {
+    const rows = studentRows(
+      [stat('a'), { ...stat('b'), trend: 'GIAM' }],
+      [
+        { student_id: 'a', full_name: 'Lương Thu Hà' },
+        { student_id: 'b', full_name: 'Đinh Hải Yến' },
+      ],
+    );
+    expect(filterStudents(rows, 'dinh', '').map((r) => r.student_id)).toEqual(['b']);
+    expect(filterStudents(rows, '', 'DIEM_GIAM').map((r) => r.student_id)).toEqual(['b']);
+    expect(filterStudents(rows, 'xyz', '')).toEqual([]);
+    expect(filterStudents(rows, '', '')).toHaveLength(2);
   });
 });

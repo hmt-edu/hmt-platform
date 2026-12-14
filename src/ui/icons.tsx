@@ -85,6 +85,7 @@ import {
   RotateCw,
   ZoomIn,
   ZoomOut,
+  Sun,
   type LucideIcon,
 } from 'lucide-react';
 
@@ -141,6 +142,8 @@ export const ICONS = {
   classes: BookOpen,
   close: X,
   comingSoon: Hourglass,
+  // Chip «Sắp diễn ra» ở Lịch dạy hôm nay (artifact S01).
+  starting: Sun,
   config: SlidersHorizontal,
   customers: Users,
   eye: Eye,

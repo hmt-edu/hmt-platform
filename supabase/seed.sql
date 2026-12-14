@@ -2,6 +2,20 @@
 -- CHỈ dữ liệu giả: không bao giờ đưa tên, số điện thoại thật của học sinh, phụ huynh vào đây.
 -- Chạy lại nhiều lần không nhân đôi dữ liệu (on conflict do nothing / where not exists).
 
+-- Chốt chặn môi trường (15/12/2026, Chat giao 03:12, trước mốc deploy bản chạy thật CS4). Viết bằng SQL thuần (không lệnh psql) vì
+-- `supabase db reset` chạy file này bằng trình chạy seed của Supabase CLI, không phải psql. Chỉ chạy khi:
+--   (1) DB mang khoá STAGING (app.deployment_env; deploy-staging.yml ghi khoá này trước mọi bước dữ liệu giả), hoặc
+--   (2) DB local / CI: `supabase db reset` chạy seed-cho-phep-local.sql ngay trước, cùng phiên, đặt biến hmt.cho_phep_seed_local.
+-- Ngoài hai trường hợp trên (chạy nhầm vào bản chạy thật): báo lỗi và dừng trước khi ghi bất cứ gì.
+do $$
+begin
+  if not exists (select from app.deployment_env where env_code = 'STAGING')
+     and coalesce(current_setting('hmt.cho_phep_seed_local', true), '') <> 'on' then
+    raise exception 'seed.sql: DB không có khoá môi trường STAGING và không phải DB local, dừng, không ghi gì.';
+  end if;
+end
+$$;
+
 -- Phòng học: 5 phòng tạm mỗi cơ sở dạy học (CSx-T1-01 ...) do migration 071 tạo, không cần seed ở đây.
 
 -- Ngày nghỉ giả để thử: một ngày chung, một ngày riêng CS5.

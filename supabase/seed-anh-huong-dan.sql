@@ -1,6 +1,13 @@
 -- Dữ liệu GIẢ NHỎ riêng cho ảnh hướng dẫn (npm run chup-anh, E36): một lớp ở CS5 do giáo viên giả gv.cs5 dạy, có buổi HÔM NAY (Đã chốt danh sách) và ba em đang học.
 -- KHÔNG chạy ở thử nghiệm hay chạy thật, KHÔNG dữ liệu thật: tên ghép giả, SĐT 0997xxxxxx giả. Cần: npm run db:reset rồi npm run db:seed-users. Chạy lại sẽ báo lỗi (đã có).
+-- Chốt chặn môi trường (15/12/2026, Chat giao 03:12, trước mốc deploy bản chạy thật CS4): file này CHỈ cho máy local,
+-- chỉ chạy khi lệnh truyền -v cho_phep_local=1 (npm run db:seed-anh-huong-dan truyền sẵn). Chạy nhầm vào thử nghiệm hay chạy thật: in một dòng và dừng, không ghi gì.
 \set ON_ERROR_STOP on
+\if :{?cho_phep_local}
+\else
+\echo 'seed-anh-huong-dan: chỉ chạy ở máy local (npm run db:seed-anh-huong-dan), bỏ qua.'
+\quit
+\endif
 begin;
 do $$ begin
   if exists (select from app.class where code like 'LAH%') then raise exception 'Đã có dữ liệu ảnh hướng dẫn (LAH…). Dựng lại bằng npm run db:reset.'; end if;
