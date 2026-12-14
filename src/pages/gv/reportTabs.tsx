@@ -36,6 +36,8 @@ import {
   type ReportSummary,
 } from './reportLogic';
 import { hoursText } from './hoursLogic';
+import { HoursByGroup, HoursByKind } from './reportBreakdown';
+import type { HoursBreakdown } from './reportBreakdownLogic';
 import { askCskhUrl } from './ticketLogic';
 import {
   AttentionClassesTile,
@@ -161,13 +163,16 @@ export function HoursTab({
   summary,
   classes,
   extras,
+  breakdown,
 }: {
   summary: ReportSummary;
   classes: ReportClass[];
   extras?: ReportExtras | undefined;
+  breakdown?: HoursBreakdown | undefined;
 }) {
   const narrow = useMedia(NARROW_TABLE);
   const h = summary.hours;
+  const kindOf = (id: string) => breakdown?.by_class.find((b) => b.class_id === id)?.kind_code;
   return (
     <>
       <Tiles label="Tóm tắt giờ dạy">
@@ -196,6 +201,12 @@ export function HoursTab({
           />
         )}
       </Tiles>
+      {breakdown && breakdown.total_hours > 0 && (
+        <div className="grid gap-3 lg:grid-cols-2">
+          <HoursByGroup data={breakdown} />
+          <HoursByKind data={breakdown} />
+        </div>
+      )}
       {extras && <WeeklyHours weeks={extras.hours_by_week} />}
       {classes.length === 0 ? (
         <Empty title="Tháng này chưa có buổi Hoàn thành">
@@ -209,6 +220,7 @@ export function HoursTab({
           head={
             <>
               <th className={TH}>Lớp</th>
+              {breakdown && <th className={TH}>Loại</th>}
               <th className={`${TH} text-right`}>Buổi Hoàn thành</th>
               <th className={`${TH} text-right`}>Giờ dạy</th>
               <th className={`${TH} text-right`}>Dạy thay</th>
@@ -220,6 +232,17 @@ export function HoursTab({
           {classes.map((c) => (
             <tr key={c.class_id} className="border-t border-border">
               <td className={TD}>{c.class_code}</td>
+              {breakdown && (
+                <td className={TD}>
+                  {kindOf(c.class_id) === undefined ? (
+                    '—'
+                  ) : kindOf(c.class_id) === 'RIENG' ? (
+                    <Tag tone="info">Riêng</Tag>
+                  ) : (
+                    <Tag tone="brand">Chung</Tag>
+                  )}
+                </td>
+              )}
               <td className={NUM}>{c.sessions}</td>
               <td className={NUM}>{hoursText(c.hours)}</td>
               <td className={NUM}>{c.substitute ? c.substitute : '—'}</td>
@@ -231,6 +254,7 @@ export function HoursTab({
           ))}
           <tr className="border-t border-border font-semibold">
             <td className={TD}>Tổng</td>
+            {breakdown && <td className={TD} />}
             <td className={NUM}>{h.sessions}</td>
             <td className={NUM}>{hoursText(h.hours)}</td>
             <td className={NUM}>{h.substitute ? h.substitute : '—'}</td>
