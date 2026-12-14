@@ -4,6 +4,9 @@
 import { useState, type ReactNode } from 'react';
 import { useBoolSetting } from '../../lib/db';
 import { Button, ButtonLink } from '../../ui/Button';
+import { cn } from '../../ui/cn';
+import { Icon } from '../../ui/icons';
+import { DropdownMenu, type MenuItem } from '../../ui/Overlays';
 import { StickyActionBar } from '../../ui/StickyActionBar';
 import { AutoSaveStatusView } from './AutoSaveStatusView';
 import { BackToSessionButton } from './BackToSessionButton';
@@ -22,6 +25,7 @@ export function GvStepFooter({
   middle,
   showStatus = true,
   prevPath,
+  menu,
   start,
 }: {
   sessionId: string;
@@ -42,6 +46,8 @@ export function GvStepFooter({
   showStatus?: boolean;
   /** Đoạn đường dẫn của bước trước (ví dụ «noi-dung»); có thì chân có «‹ Quay lại» sang bước đó (artifact). */
   prevPath?: string;
+  /** Mục của phần ⌄ dính bên phải «Đánh dấu đã xong» (artifact S08 vẽ dấu ⌄; Chat 03:24 15/12: hai mục xuất của buổi kiểm tra). */
+  menu?: MenuItem[] | undefined;
   /** Nút đứng đầu bên trái chân (ví dụ «↺ Làm lại» ở S07, Chat 03:47 15/12). */
   start?: ReactNode | undefined;
 }) {
@@ -77,9 +83,30 @@ export function GvStepFooter({
       </Button>
       {marking && overview && (
         <>
-          <Button variant="primary" icon="check" onClick={() => setOpen(true)}>
-            Đánh dấu đã xong
-          </Button>
+          <span className="inline-flex">
+            <Button
+              variant="primary"
+              icon="check"
+              className={cn(menu && 'rounded-r-none')}
+              onClick={() => setOpen(true)}
+            >
+              Đánh dấu đã xong
+            </Button>
+            {menu && (
+              <DropdownMenu
+                items={menu}
+                trigger={
+                  <Button
+                    variant="primary"
+                    aria-label="Thêm thao tác"
+                    className="rounded-l-none border-l-on-action/40 px-2"
+                  >
+                    <Icon name="chevronDown" size={16} />
+                  </Button>
+                }
+              />
+            )}
+          </span>
           <CompleteDialog
             overview={overview}
             unsaved={unsaved}
