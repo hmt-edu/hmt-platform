@@ -122,10 +122,19 @@ const COLUMNS: ColumnDef<MySession>[] = [
   {
     key: 'class',
     label: 'Mã lớp',
-    render: (s) => <span className="whitespace-nowrap">{s.class_code}</span>,
+    // Artifact S02b: mã lớp chữ cam (liên kết sang buổi).
+    render: (s) => (
+      <Link
+        to={sessionTarget(s, new Date())}
+        className="font-semibold whitespace-nowrap text-link hover:underline"
+      >
+        {s.class_code}
+      </Link>
+    ),
   },
   { key: 'no', label: 'Buổi', render: (s) => s.session_no ?? typeLabel(s) },
-  { key: 'type', label: 'Loại', render: typeLabel },
+  // Artifact S02b: «Chính», không «Buổi chính» (hết gãy dòng ở laptop).
+  { key: 'type', label: 'Loại', render: (s) => typeLabel(s).replace(/^Buổi /, '') },
   {
     key: 'branch',
     label: 'Cơ sở',
@@ -141,8 +150,9 @@ const COLUMNS: ColumnDef<MySession>[] = [
     key: 'size',
     label: 'Sĩ số',
     numeric: true,
-
-    render: (s) => s.progress?.attendance_total ?? '—',
+    // Artifact S02b: «15 HS».
+    render: (s) =>
+      s.progress?.attendance_total === undefined ? '—' : `${s.progress.attendance_total} HS`,
   },
   {
     key: 'present',
