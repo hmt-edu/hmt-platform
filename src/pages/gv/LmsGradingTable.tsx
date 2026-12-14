@@ -13,7 +13,8 @@ import { Alert } from '../../ui/Feedback';
 import { INPUT_CLASS } from '../../ui/Field';
 import { StickyActionBar } from '../../ui/StickyActionBar';
 import { useToast } from '../../ui/toastContext';
-import { HOMEWORK_STATUSES, SCORES, needsScore, withStatus, type Draft } from './homework';
+import { HOMEWORK_STATUSES, needsScore, withStatus, type Draft } from './homework';
+import { ScorePicker } from './ScorePicker';
 import {
   allowedStatusesFor,
   buildBulkItems,
@@ -146,25 +147,13 @@ export function LmsGradingTable({
                     </select>
                   </td>
                   <td className="px-3 py-2">
-                    <select
-                      aria-label={`Điểm của ${r.full_name}`}
-                      className={INPUT_CLASS}
+                    <ScorePicker
+                      label={`Điểm của ${r.full_name}`}
+                      value={d.score}
                       disabled={!needsScore(d.status)}
-                      value={d.score ?? ''}
-                      onChange={(e) =>
-                        edit(r, {
-                          ...d,
-                          score: e.target.value === '' ? null : Number(e.target.value),
-                        })
-                      }
-                    >
-                      <option value="">{needsScore(d.status) ? 'Chọn điểm' : '—'}</option>
-                      {SCORES.map((n) => (
-                        <option key={n} value={n}>
-                          {n}
-                        </option>
-                      ))}
-                    </select>
+                      empty={needsScore(d.status) ? 'Chọn điểm' : '—'}
+                      onChange={(score) => edit(r, { ...d, score })}
+                    />
                   </td>
                   <td className="px-3 py-2">
                     <input

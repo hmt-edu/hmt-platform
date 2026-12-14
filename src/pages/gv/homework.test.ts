@@ -48,7 +48,7 @@ describe('Chấm BTVN buổi trước (GV-08)', () => {
 
   it('lỗi: chưa chọn trạng thái, thiếu điểm', () => {
     expect(draftError({ status: null, score: null, note: '' })).toBe('Chọn một trạng thái.');
-    expect(draftError({ status: 'DA_CHAM', score: null, note: '' })).toBe('Chọn điểm 1–5.');
+    expect(draftError({ status: 'DA_CHAM', score: null, note: '' })).toBe('Chọn điểm.');
     expect(draftError({ status: 'KHONG_LAM', score: null, note: '' })).toBeNull();
   });
 
