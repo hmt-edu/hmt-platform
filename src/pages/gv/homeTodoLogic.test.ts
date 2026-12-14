@@ -35,7 +35,7 @@ describe('todoRows (GV2-04 «Việc cần làm»)', () => {
   it('buổi đã hết giờ còn thiếu nhận xét: một dòng, mở thẳng buổi', () => {
     const rows = todoRows([session({})], NOW);
     expect(rows.map((r) => [r.title, r.count, r.to])).toEqual([
-      ['Còn thiếu nhận xét', 1, '/gv/buoi/a'],
+      ['Nhận xét học sinh cần bổ sung', 1, '/gv/buoi/a'],
     ]);
     expect(rows[0]!.parts[0]).toContain('(3 em)');
   });
