@@ -235,6 +235,13 @@ export function statusFill(statusCode: string, overdue = false): string {
   return 'bg-surface-subtle text-fg-label';
 }
 
+/** Ô buổi trong lịch THÁNG (artifact S02): cùng màu nền, chữ như statusFill nhưng KHÔNG có vạch trái. */
+export function monthChipFill(statusCode: string, overdue = false): string {
+  return statusFill(statusCode, overdue)
+    .replace(/\s*border-l-\[3px\]\s+border-l-\S+/, '')
+    .trim();
+}
+
 export type CardEdge = 'danger' | 'info' | 'warning' | 'success' | 'neutral' | 'nhap';
 
 /**
