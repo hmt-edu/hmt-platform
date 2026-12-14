@@ -31,6 +31,14 @@ export function dayChip(dateKey: string): { weekday: string; day: string } {
   return { weekday: SHORT_WEEKDAYS[dow] ?? '', day: dateKey.slice(8, 10) }; // allow-number: cắt chuỗi yyyy-mm-dd
 }
 
+const COLUMN_WEEKDAYS = ['Chủ nhật', 'Thứ 2', 'Thứ 3', 'Thứ 4', 'Thứ 5', 'Thứ 6', 'Thứ 7'];
+
+/** Đầu cột lưới tuần (canvas S02a): «Thứ 2 / 07/12», chủ nhật «Chủ nhật / 13/12». */
+export function columnHeadDay(dateKey: string): string {
+  const dow = new Date(`${dateKey}T12:00:00Z`).getUTCDay();
+  return `${COLUMN_WEEKDAYS[dow] ?? ''} / ${dateKey.slice(8, 10)}/${dateKey.slice(5, 7)}`; // allow-number: cắt chuỗi yyyy-mm-dd
+}
+
 /** «T3 01/12». */
 export function sessionCrumbDay(dateKey: string): string {
   const { weekday, day } = dayChip(dateKey);

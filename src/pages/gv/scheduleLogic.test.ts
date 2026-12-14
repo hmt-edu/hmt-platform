@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import {
   bestScrollStart,
+  columnHeadDay,
   addMonths,
   blockTitle,
   cardEdge,
@@ -364,5 +365,12 @@ describe('V1: mốc cuộn lưới giờ khi mở', () => {
     expect(bestScrollStart([at('08:00:00', '09:00:00'), at('20:00:00', '21:00:00')], 60)).toBe(
       8 * 60, // allow-number: 08:00 tính ra phút
     );
+  });
+});
+
+describe('columnHeadDay', () => {
+  it('đầu cột tuần dạng «Thứ 2 / 07/12», chủ nhật viết đủ', () => {
+    expect(columnHeadDay('2026-12-07')).toBe('Thứ 2 / 07/12');
+    expect(columnHeadDay('2026-12-13')).toBe('Chủ nhật / 13/12');
   });
 });
