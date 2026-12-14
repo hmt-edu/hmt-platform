@@ -19,6 +19,7 @@ import { EXAM_FORM, type SessionOverview } from './sessionContent';
 import { useBtvnLmsState, useSessionOverview } from './useSessionContent';
 import { btvnLmsNote } from './btvnLms';
 import { ChoiceButton } from './ChoiceButton';
+import { ExamFlagCard } from './ExamFlagCard';
 import { useContentDraft } from './useContentDraft';
 import { ContentConflictDialog } from './ContentConflictDialog';
 import { SessionStepBar } from './SessionStepBar';
@@ -295,6 +296,8 @@ function ContentForm({ overview, reload }: { overview: SessionOverview; reload: 
         {lmsNote && <Alert tone={lmsNote.tone}>{lmsNote.text}</Alert>}
       </section>
 
+      <ExamFlagCard overview={overview} editable={editable} />
+
       {/* R-GV-21: nhận xét chung cả lớp, không bắt buộc (chuyển từ màn Buổi dạy cũ). */}
       <div className="short:[&_textarea]:min-h-10">
         <TextAreaField
@@ -314,7 +317,7 @@ function ContentForm({ overview, reload }: { overview: SessionOverview; reload: 
         <AutoSaveStatusView status={auto.status} onRetry={() => void auto.flush()} />
         {editable && (
           <Button variant="primary" disabled={complete.isPending} onClick={() => void goNext()}>
-            Tiếp theo: Nhận xét HS
+            Tiếp theo: {isExam ? 'Chấm điểm' : 'Nhận xét HS'}
           </Button>
         )}
       </StickyActionBar>
