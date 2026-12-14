@@ -132,6 +132,7 @@ insert into app.homework_result (session_id, branch_id, student_id, status_code,
   (pg_temp.s('p', 1), pg_temp.cs('CS1'), pg_temp.st(2), 'DA_CHAM', 2);
 insert into app.session_content_line (session_id, branch_id, sort_order, line_text, is_active) values
   (pg_temp.s('p', 1), pg_temp.cs('CS1'), 1, 'Nội dung giả buổi 1', true);
+insert into app.session_content (session_id, branch_id, homework_mode) values (pg_temp.s('p', 1), pg_temp.cs('CS1'), 'KHONG_GIAO') on conflict (session_id) do update set homework_mode = 'KHONG_GIAO'; -- mig 873
 create function pg_temp.sr(p uuid) returns jsonb language sql stable as $$ select app.teacher_class_score_series(p) $$;
 create function pg_temp.vs(p uuid) returns jsonb language sql stable as $$ select app.teacher_absent_streak_students(p) $$;
 create function pg_temp.it(p uuid, p_code text, p_key text) returns text language sql stable as $$
@@ -148,6 +149,7 @@ select is(pg_temp.sr(pg_temp.c('p')) -> 'rows' -> 1 -> 'homework_avg', 'null'::j
 select is(pg_temp.sr(pg_temp.c('p')) -> 'rows' -> 0 -> 'THAI_DO', 'null'::jsonb, '830: chưa có nhận xét là null');
 select is(pg_temp.sr(pg_temp.c('p')) -> 'rows' -> 0 -> 'test_avg', 'null'::jsonb, '830: buổi thường không có điểm kiểm tra');
 select is((pg_temp.sr(pg_temp.c('p')) -> 'scale' ->> 'review_max')::int, 5, '830: thang nhận xét 1–5');
+select is((pg_temp.sr(pg_temp.c('p')) -> 'scale' ->> 'homework_max')::numeric, app.get_setting_numeric('homework_max_score'), '875: thang BTVN theo tham số homework_max_score (10), không viết cứng 5');
 select is(jsonb_array_length(app.teacher_class_score_series(pg_temp.c('p'), 2) -> 'rows'), 2, '830: giới hạn số buổi');
 select is(app.teacher_class_score_series(pg_temp.c('p'), 1) -> 'rows' -> 0 ->> 'session_no', '3', '830: giới hạn lấy buổi MỚI nhất');
 select ok(pg_temp.sr(pg_temp.c('p'))::text !~ '0900738001|phone|tuition', '830: R-GV-13 không SĐT, học phí');

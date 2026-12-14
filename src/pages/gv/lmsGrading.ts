@@ -80,8 +80,8 @@ export type GradingFilter = 'TAT_CA' | 'CHUA_CHAM' | 'DA_CHAM';
 
 /** Giải thích từng trạng thái ở bước 3 (chữ theo khung GV18_b3). */
 export const STATUS_HELP: Record<HomeworkStatus, string> = {
-  DA_CHAM: 'Điểm 1–5.',
-  LAM_CHUA_XONG: 'Làm chưa xong vẫn có điểm 1–5.',
+  DA_CHAM: 'Có điểm.',
+  LAM_CHUA_XONG: 'Làm chưa xong vẫn có điểm.',
   KHONG_LAM: 'Không làm không phải điểm 0; tính vào tỉ lệ làm bài.',
   NOP_SAU: 'Chờ cập nhật ở buổi sau; sửa điểm được mà không mở lại buổi cũ.',
   KHONG_AP_DUNG: 'Vắng buổi giao bài hoặc giáo viên miễn; không tính vào tỉ lệ.',
@@ -121,7 +121,7 @@ export function scoreToSend(status: HomeworkStatus, score: number | null): numbe
 /** Báo sớm lỗi ở bước lưu (máy chủ vẫn kiểm lại). */
 export function gradeError(status: HomeworkStatus | null, score: number | null): string | null {
   if (status === null) return 'Chọn một trạng thái BTVN.';
-  if (needsScore(status) && score === null) return 'Chọn điểm từ 1 đến 5 cho trạng thái này.';
+  if (needsScore(status) && score === null) return 'Chọn điểm cho trạng thái này.';
   return null;
 }
 

@@ -112,7 +112,7 @@ test('GV-18: chấm bốn bước, Lưu và em tiếp theo; bài đã chấm kho
   await expect(page.getByText('Chưa có ảnh để xem.')).toBeVisible();
   await page.getByRole('button', { name: 'Tiếp' }).click();
   await expect(page.getByText('BƯỚC 2/4 · ĐIỂM')).toBeVisible();
-  await page.getByRole('button', { name: '4', exact: true }).click();
+  await page.getByRole('combobox', { name: 'Điểm BTVN' }).selectOption('8');
   await page.getByRole('button', { name: 'Tiếp' }).click();
   await expect(page.getByText('BƯỚC 3/4 · TRẠNG THÁI')).toBeVisible();
   // Chọn Không làm: điểm đã chọn bị bỏ (Q5), có dòng nhắc.
@@ -153,7 +153,7 @@ test('GV-18: em chưa nộp: chỉ chọn Nộp sau hoặc Không làm, chấm �
   await page.getByRole('link', { name: new RegExp(names[2] ?? 'zzz') }).click();
   await expect(page.getByText('Em chưa nộp bài')).toBeVisible();
   await page.getByRole('button', { name: 'Tiếp' }).click();
-  await expect(page.getByRole('button', { name: '4', exact: true })).toBeDisabled();
+  await expect(page.getByRole('combobox', { name: 'Điểm BTVN' })).toBeDisabled();
   await page.getByRole('button', { name: 'Tiếp' }).click();
   await expect(page.getByRole('radio', { name: /^Đã chấm/ })).toBeDisabled();
   await page.getByRole('radio', { name: /^Nộp sau/ }).check();

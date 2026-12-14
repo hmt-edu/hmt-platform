@@ -1,4 +1,4 @@
-// Logic thuần của màn GV-08 (Chấm BTVN buổi trước): 5 trạng thái, điểm 1–5, bản nháp từng em, lô lưu, bài Nộp sau.
+// Logic thuần của màn GV-08 (Chấm BTVN buổi trước): 5 trạng thái, điểm thang theo Cài đặt (homeworkScale.ts), bản nháp từng em, lô lưu, bài Nộp sau.
 // Luật: R-GV-10 (BTVN buổi N chấm ở buổi N+1), R-GV-11 (5 trạng thái; điểm chỉ cho Đã chấm và Làm chưa xong; vắng buổi giao bài = Không áp dụng đặt sẵn),
 // R-GV-12 (Không làm không phải điểm 0), R-V2-35 (buổi trước không giao BTVN thì bỏ qua).
 
@@ -18,8 +18,6 @@ export const HOMEWORK_STATUSES: { code: HomeworkStatus; label: string }[] = [
 export const LATE_STATUSES = HOMEWORK_STATUSES.filter((s) =>
   ['DA_CHAM', 'LAM_CHUA_XONG', 'KHONG_LAM'].includes(s.code),
 );
-
-export const SCORES = [1, 2, 3, 4, 5] as const; // allow-number: thang điểm BTVN 1 đến 5 cố định (R-GV-11)
 
 export const CONFLICT_CODE = 'HMT_XUNG_DOT';
 
@@ -112,7 +110,7 @@ export function isRowDirty(row: GradingRow, draft: Draft): boolean {
 /** Lỗi của một dòng đã sửa; null là hợp lệ. */
 export function draftError(draft: Draft): string | null {
   if (draft.status === null) return 'Chọn một trạng thái.';
-  if (needsScore(draft.status) && draft.score === null) return 'Chọn điểm 1–5.';
+  if (needsScore(draft.status) && draft.score === null) return 'Chọn điểm.';
   return null;
 }
 

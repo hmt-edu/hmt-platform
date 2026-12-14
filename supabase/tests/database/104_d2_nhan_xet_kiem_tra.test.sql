@@ -123,6 +123,7 @@ select app.set_attendance_teacher(pg_temp.s('p', 3), jsonb_build_array(jsonb_bui
 
 -- Q-231 (migration 107): buổi thường (buổi 1) có một dòng nội dung buổi để Done được; buổi Kiểm tra không cần.
 select pg_temp.sudo($$insert into app.session_content_line (session_id, branch_id, sort_order, line_text) select id, branch_id, 1, 'Nội dung buổi giả' from app.class_session where id = pg_temp.s('p', 1)$$);
+select pg_temp.sudo($$insert into app.session_content (session_id, branch_id, homework_mode) select id, branch_id, 'KHONG_GIAO' from app.class_session where id = pg_temp.s('p', 1) on conflict (session_id) do update set homework_mode = 'KHONG_GIAO'$$); -- mig 873: buổi thường chọn Không giao BTVN
 
 -- ================= Dữ liệu nạp sẵn (R-V2-19, R-V2-39) =================
 select is(pg_temp.rc_count('TOAN'), 9, 'Toán có đúng 9 tiêu chí: 3 Thái độ chung + 3 Tiếp thu + 3 Vận dụng (R-V2-19)');

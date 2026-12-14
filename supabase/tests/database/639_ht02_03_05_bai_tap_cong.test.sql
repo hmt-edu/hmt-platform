@@ -107,7 +107,7 @@ select is((app.portal_assignments(pg_temp.sid('HS992001'), 'CAN_LAM') ->> 'total
 select is(app.portal_assignments(pg_temp.sid('HS992001'), 'CAN_LAM') -> 'rows' -> 0 ->> 'title', 'B2', 'Cần làm: hạn gần nhất (quá hạn) lên đầu');
 select is((app.portal_assignments(pg_temp.sid('HS992001'), 'CAN_LAM') -> 'rows' -> 0 ->> 'is_overdue')::boolean, true, 'Cần làm: bài quá hạn đánh dấu is_overdue');
 select is(app.portal_assignments(pg_temp.sid('HS992001'), 'DA_NOP') -> 'rows' -> 0 ->> 'title', 'B4', 'Nhóm Đã nộp: B4');
-select is((app.portal_assignments(pg_temp.sid('HS992001'), 'DA_CHAM') -> 'rows' -> 0 ->> 'score')::int, 4, 'Nhóm Đã chấm: có điểm');
+select is((app.portal_assignments(pg_temp.sid('HS992001'), 'DA_CHAM') -> 'rows' -> 0 ->> 'score')::numeric, 4::numeric, 'Nhóm Đã chấm: có điểm (điểm thang 10 là numeric, mig 875)');
 select is(app.portal_assignments(pg_temp.sid('HS992001'), 'DA_NOP') -> 'rows' -> 0 -> 'score', 'null'::jsonb, 'Luật lộ điểm: Đã nộp chưa chấm không lộ điểm trong danh sách, không lẫn điểm bài khác cùng buổi');
 select is(app.portal_assignments(pg_temp.sid('HS992001'), 'DA_NOP') -> 'rows' -> 0 -> 'grade_status_code', 'null'::jsonb, 'Luật lộ điểm: Đã nộp chưa chấm không lộ trạng thái chấm');
 select is(jsonb_array_length(app.portal_assignments(pg_temp.sid('HS992001'), 'CAN_LAM', 1, 0) -> 'rows'), 1, 'Phân trang ở máy chủ: một dòng một trang');

@@ -7,6 +7,7 @@ import {
   isDirty,
   NO_LINES_MESSAGE,
   saveBlocker,
+  homeworkModeBlocker,
 } from './sessionContent';
 
 describe('Nội dung buổi (GV-06, R-V2-35)', () => {
@@ -64,5 +65,23 @@ describe('GV-06: hộp hai người cùng sửa (GV06_xung_dot)', () => {
     expect(cells.map((c) => c.key)).toEqual(['lines', 'homework']);
     expect(cells[0]).toMatchObject({ mine: 'Bài 1; Bài 2', theirs: 'Bài 1' });
     expect(cells[1]).toMatchObject({ mine: 'A', theirs: '' });
+  });
+});
+
+describe('R-V2-35 (14/12): chọn Giao hoặc Không giao BTVN', () => {
+  it('buổi thường: chưa chọn thì chặn bước tiếp; Giao phải có chữ; Không giao thì qua', () => {
+    expect(homeworkModeBlocker(null, '')).toBe('Chọn Giao hoặc Không giao BTVN.');
+    expect(homeworkModeBlocker('GIAO', '  ')).toBe('Nhập nội dung BTVN, hoặc chọn Không giao.');
+    expect(homeworkModeBlocker('GIAO', 'Bài 6 đến 10')).toBeNull();
+    expect(homeworkModeBlocker('KHONG_GIAO', '')).toBeNull();
+  });
+  it('buổi Kiểm tra không bắt buộc chọn', () => {
+    expect(homeworkModeBlocker(null, '', 'DIEM')).toBeNull();
+    expect(homeworkModeBlocker('GIAO', '', 'DIEM')).toBeNull();
+  });
+  it('đổi lựa chọn Giao ↔ Không giao là có thay đổi chưa lưu', () => {
+    const saved = { lines: ['a'], homework: null, mode: null };
+    expect(isDirty(saved, { lines: ['a'], homework: '', mode: null })).toBe(false);
+    expect(isDirty(saved, { lines: ['a'], homework: '', mode: 'KHONG_GIAO' })).toBe(true);
   });
 });

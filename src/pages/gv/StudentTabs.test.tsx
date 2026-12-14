@@ -1,10 +1,12 @@
 import { fireEvent, render, screen, within } from '@testing-library/react';
 import { MemoryRouter } from 'react-router';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { HomeworkTab } from './StudentHomeworkTab';
 import { ReviewTab } from './StudentReviewTab';
 import type { DashboardSession } from './studentDashboardData';
 import type { ProfileSession } from './studentProfileLogic';
+
+vi.mock('./useHomeworkScale', () => ({ useHomeworkScale: () => ({ max: 10, step: 0.5 }) }));
 
 // Dữ liệu giả lớp Toán.
 const profile = (n: number, exported: boolean): ProfileSession => ({

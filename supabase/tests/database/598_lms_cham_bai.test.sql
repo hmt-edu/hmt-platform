@@ -189,7 +189,7 @@ select is((app.lms_save_grade(pg_temp.a('b'), pg_temp.st(1), 'LAM_CHUA_XONG', 3,
 -- Q5: chọn Không làm thì bỏ điểm đã chọn.
 select ok(app.lms_save_grade(pg_temp.a('b'), pg_temp.st(2), 'KHONG_LAM', 4, null, null) is not null, 'Q5: Không làm kèm điểm 4 vẫn lưu được');
 select is((select score::int from app.homework_result where session_id = pg_temp.s('p', 3) and student_id = pg_temp.st(2)), null, 'Q5: Không làm thì điểm đã chọn bị bỏ');
-select is(pg_temp.err($$select app.lms_save_grade(pg_temp.a('b'), pg_temp.st(1), 'DA_CHAM', 6, null, null)$$), 'HMT_DIEM_KHONG_HOP_LE', 'R-GV-11 chặn: điểm ngoài 1–5');
+select is(pg_temp.err($$select app.lms_save_grade(pg_temp.a('b'), pg_temp.st(1), 'DA_CHAM', 11, null, null)$$), 'HMT_DIEM_KHONG_HOP_LE', 'R-GV-11 chặn: điểm ngoài thang 10 (mig 875)');
 select is(pg_temp.err($$select app.lms_save_grade(pg_temp.a('b'), pg_temp.st(1), 'DA_CHAM', null, null, null)$$), 'HMT_DIEM_KHONG_HOP_LE', 'R-GV-11 chặn: Đã chấm mà không có điểm');
 -- Em chưa nộp (vắng): Không áp dụng được; chấm điểm bị chặn; Nộp sau chưa đóng dấu.
 select is(pg_temp.err($$select app.lms_save_grade(pg_temp.a('b'), pg_temp.st(3), 'DA_CHAM', 5, null, null)$$), 'HMT_LMS_CHUA_NOP_BAI', 'R-LMS-02 chặn: em chưa nộp không chấm điểm được');
@@ -239,7 +239,7 @@ insert into asg values ('g', pg_temp.mk(jsonb_build_object('session_id', pg_temp
 select app.lms_withdraw_assignment(pg_temp.a('g'), 1);
 select is(pg_temp.err($$select app.lms_save_grade(pg_temp.a('g'), pg_temp.st(1), 'KHONG_LAM', null, null, null)$$), 'HMT_LMS_DA_GO', 'Chặn: bài đã gỡ không chấm được');
 select is(pg_temp.err($$select app.lms_reopen_submission(pg_temp.a('g'), pg_temp.st(1))$$), 'HMT_LMS_DA_GO', 'Chặn: bài đã gỡ không mở lại được');
-select is(has_function_privilege('anon', 'app.lms_save_grade(uuid, uuid, text, integer, text, integer)', 'execute'), false, 'Người chưa đăng nhập không gọi được hàm chấm');
+select is(has_function_privilege('anon', 'app.lms_save_grade(uuid, uuid, text, numeric, text, integer)', 'execute'), false, 'Người chưa đăng nhập không gọi được hàm chấm');
 select is(has_function_privilege('anon', 'app.lms_save_grades(uuid, jsonb)', 'execute'), false, 'Người chưa đăng nhập không gọi được lưu cả bảng');
 select is(has_function_privilege('authenticated', 'app.lms_student_absent(uuid, uuid)', 'execute'), false, 'Hàm trợ giúp không mở cho giao diện');
 

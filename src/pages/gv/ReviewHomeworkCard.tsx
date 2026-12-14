@@ -1,5 +1,5 @@
 // Thẻ «Bài tập về nhà buổi trước» của màn Nhận xét từng em (anh Trường 08/12 23:44: chấm BTVN chuyển vào màn này, thay nút
-// «Chấm BTVN buổi trước»). Trạng thái · Điểm 1–5 (chỉ khi trạng thái có điểm) · Nhận xét BTVN. Luật giữ nguyên: R-GV-10 (BTVN buổi N
+// «Chấm BTVN buổi trước»). Trạng thái · Điểm (thang theo Cài đặt, chỉ khi trạng thái có điểm) · Nhận xét BTVN. Luật giữ nguyên: R-GV-10 (BTVN buổi N
 // chấm ở buổi N+1), R-GV-11 (5 trạng thái; điểm chỉ cho Đã chấm và Làm chưa xong; vắng buổi giao bài = Không áp dụng đặt sẵn),
 // R-GV-12 (Không làm không phải điểm 0), R-V2-35 (buổi trước không giao BTVN thì bỏ qua). Lưu cùng nút lưu của màn.
 import type { UseQueryResult } from '@tanstack/react-query';
@@ -9,13 +9,12 @@ import { Field, TextAreaField } from '../../ui/Field';
 import { Select } from '../../ui/Overlays';
 import { errorOf } from '../../lib/db';
 import { formatDate } from '../../lib/format';
-import { ChoiceButton } from './ChoiceButton';
+import { ScorePicker } from './ScorePicker';
 import { draftOf } from './reviewHomework';
 import {
   HOMEWORK_STATUSES,
   isGradingEditable,
   needsScore,
-  SCORES,
   withStatus,
   type Draft,
   type GradingSheet,
@@ -81,21 +80,14 @@ export function HomeworkCard({
           )}
         </Field>
         {needsScore(draft.status) && (
-          <div role="group" aria-label="Điểm BTVN" className="flex flex-wrap items-center gap-1">
-            <span className="mr-2 text-body font-medium">Điểm</span>
-            {SCORES.map((score) => (
-              <ChoiceButton
-                key={score}
-                size="touch"
-                tone="strong"
-                selected={draft.score === score}
-                aria-label={`Điểm ${score}`}
-                disabled={!editable}
-                onClick={() => change({ ...draft, score })}
-              >
-                {score}
-              </ChoiceButton>
-            ))}
+          <div className="flex flex-wrap items-center gap-2">
+            <span className="text-body font-medium">Điểm</span>
+            <ScorePicker
+              label="Điểm BTVN"
+              value={draft.score}
+              disabled={!editable}
+              onChange={(score) => change({ ...draft, score })}
+            />
           </div>
         )}
         <TextAreaField
