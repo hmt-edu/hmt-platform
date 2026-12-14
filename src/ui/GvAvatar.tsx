@@ -5,6 +5,8 @@ import { initialsOf } from './gvInitials';
 
 const SIZES = {
   sm: 'size-8 text-caption',
+  // Dòng danh sách học sinh của buổi (artifact S03b: ô 38px).
+  list: 'size-9.5 text-caption',
   md: 'size-10 text-body',
   lg: 'size-14 text-h4',
   xl: 'size-20 text-h2',
