@@ -113,7 +113,8 @@ select ok(app.queue_account_email(pg_temp.uid('tgt3'), 'DAT_LAI') is not null, '
 reset role;
 select is((select next_attempt_at from app.email_outbox where user_id = pg_temp.uid('tgt3') and status = 'LOI'), 'infinity'::timestamptz, 'Thư cũ đang Lỗi bị huỷ lượt thử (không tự thử lại, không thành hai thư)');
 select is((select count(*)::int from app.email_outbox where user_id = pg_temp.uid('tgt3') and status in ('CHO', 'DANG_GUI')), 1, 'Người đó chỉ có MỘT thư đang chờ');
-select pg_temp.sudo($$delete from app.email_outbox where user_id = pg_temp.uid('tgt3')$$);
+-- Không xoá cứng (khuôn chuẩn chặn xoá): chuyển thư của tgt3 sang Đã gửi để dọn chỗ cho phần sau.
+select pg_temp.sudo($$update app.email_outbox set status = 'DA_GUI' where user_id = pg_temp.uid('tgt3')$$);
 -- Admin bấm Gửi lại: tạo thư mới, gửi thành công.
 select pg_temp.claims(pg_temp.uid('admin'), 'aal2');
 set local role authenticated;
