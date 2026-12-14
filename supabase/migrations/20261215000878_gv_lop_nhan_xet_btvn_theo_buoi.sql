@@ -4,10 +4,10 @@
 --   1. app.teacher_class_review_by_session(lớp, giới hạn, vị trí đầu, từ ngày, đến ngày): mỗi buổi «đã nhận xét x / y» và điểm trung bình ba nhóm
 --      Thái độ / Kiến thức / Kỹ năng; cùng ba số cả lớp: điểm trung bình lớp, «buổi đã nhận xét đủ x / y», số học sinh có điểm giảm.
 --   2. app.teacher_class_homework_by_session(lớp, giới hạn, vị trí đầu, từ ngày, đến ngày): mỗi buổi nội dung BTVN, «đã nộp x / y», điểm trung bình,
---      trạng thái (Chờ buổi sau, Chưa chấm xong, Đã chấm, Không giao); cùng ba số: tỉ lệ BTVN hoàn thành, điểm BTVN trung bình, số buổi chưa chấm xong.
+--      trạng thái (Chờ buổi sau, Chưa chấm xong, Đã chấm, Không giao, Chưa chọn); cùng ba số: tỉ lệ BTVN hoàn thành, điểm BTVN trung bình, số buổi chưa chấm xong.
 -- Luật: R-GV-12 «Không làm» là trạng thái riêng, KHÔNG phải điểm 0 và KHÔNG tính là đã nộp hay đã chấm điểm: không lọt vào điểm trung bình,
 --   nhưng vẫn là một em đã được giáo viên đánh trạng thái (đủ để buổi hết «Chưa chấm xong»). BTVN thang 10 (mig 875): điểm lấy nguyên từ bài đã chấm.
---   R-V2-35: BTVN tuỳ giáo viên, buổi chọn Không giao thì trạng thái «Không giao», không đòi chấm. R-V2-19, R-GV-04: nhận xét đủ khi mọi tiêu chí đang bật
+--   R-V2-35: BTVN tuỳ giáo viên, buổi chọn Không giao thì trạng thái «Không giao», không đòi chấm; buổi chưa chọn (chưa ghi nội dung) là «Chưa chọn», không phải Không giao. R-V2-19, R-GV-04: nhận xét đủ khi mọi tiêu chí đang bật
 --   đã đánh giá (đếm bằng app.session_progress). R-V2-20: buổi Kiểm tra đếm theo bài đã chấm, không có điểm ba nhóm.
 -- Phân trang ở máy chủ (list_page_size_default, list_page_size_max), mới nhất trước; ba số cả lớp tính trên MỌI buổi trong phạm vi, không theo trang.
 -- Chỉ mục: không thêm. Đọc theo class_session(class_id) và khoá ngoại session_id của session_attendance, session_review_*, homework_result,
@@ -113,7 +113,10 @@ begin
        where s.id = any (v_ids)
     ), st as (
       select scope.*,
-             case when homework_text is null then 'KHONG_GIAO'
+             -- R-V2-35 (mig 873): «Không giao» là homework_mode = KHONG_GIAO. Chưa có dòng nội dung, hoặc chưa chọn Giao / Không giao (mode null, không chữ BTVN)
+             -- là CHƯA CHỌN (buổi chưa ghi nội dung), KHÔNG phải Không giao.
+             case when homework_mode = 'KHONG_GIAO' then 'KHONG_GIAO'
+                  when homework_text is null then 'CHUA_CHON'
                   when required > 0 and stated >= required then 'DA_CHAM'
                   when stated = 0 and not next_started then 'CHO_BUOI_SAU'
                   else 'CHUA_CHAM_XONG' end as state
@@ -124,7 +127,7 @@ begin
     select jsonb_build_object(
       'summary', jsonb_build_object(
         -- Tỉ lệ hoàn thành: bài đã nộp trên bài đã được đánh trạng thái (Không làm nằm ở mẫu số, không ở tử số), cùng công thức student_stats.
-        'completion_rate', (select round(100.0 * sum(submitted) / nullif(sum(stated), 0), 1) from st where state <> 'KHONG_GIAO'), -- allow-number: phần trăm
+        'completion_rate', (select round(100.0 * sum(submitted) / nullif(sum(stated), 0), 1) from st where state not in ('KHONG_GIAO', 'CHUA_CHON')), -- allow-number: phần trăm
         'avg_score', (select round(avg(f.homework_score) filter (where f.homework_status in ('DA_CHAM', 'LAM_CHUA_XONG')), 2) from f), -- allow-number: làm tròn điểm
         'sessions_ungraded', (select count(*) from st where state = 'CHUA_CHAM_XONG'),
         'max_score', app.get_setting_numeric('homework_max_score')),
@@ -138,7 +141,7 @@ begin
 end;
 $$;
 comment on function app.teacher_class_homework_by_session(uuid, integer, integer, date, date) is
-  'Tab BTVN của Lớp chi tiết (cổng GV): theo buổi nội dung BTVN, đã nộp x / y, điểm TB, trạng thái (Chờ buổi sau, Chưa chấm xong, Đã chấm, Không giao); summary (tỉ lệ hoàn thành, điểm TB, số buổi chưa chấm xong). «Không làm» không vào điểm (R-GV-12).';
+  'Tab BTVN của Lớp chi tiết (cổng GV): theo buổi nội dung BTVN, đã nộp x / y, điểm TB, trạng thái (Chờ buổi sau, Chưa chấm xong, Đã chấm, Không giao, Chưa chọn); summary (tỉ lệ hoàn thành, điểm TB, số buổi chưa chấm xong). «Không làm» không vào điểm (R-GV-12).';
 
 revoke execute on function app.teacher_class_review_by_session(uuid, integer, integer, date, date) from public, anon;
 revoke execute on function app.teacher_class_homework_by_session(uuid, integer, integer, date, date) from public, anon;

@@ -100,8 +100,8 @@ select pg_temp.sudo($$insert into app.parent (code, full_name, phone, branch_id)
 select pg_temp.sudo($$insert into app.student (code, parent_id, full_name, birth_year, branch_id)
   select 'HSC3005' || n, (select id from app.parent where code = 'PHC3008'), 'Em giả theo buổi ' || n, 2012, pg_temp.cs('CS1') from generate_series(1, 3) n$$);
 select pg_temp.claims(pg_temp.uid('bm1'), 'aal1');
--- Lớp p: gv1 dạy 3 buổi (ba em); lớp q: gv2 dạy một buổi, không em nào (buổi chưa có buổi kế).
-select pg_temp.mkclass('p', 'CB', pg_temp.past(), 3);
+-- Lớp p: gv1 dạy 4 buổi (ba em); lớp q: gv2 dạy một buổi, không em nào (buổi chưa có buổi kế).
+select pg_temp.mkclass('p', 'CB', pg_temp.past(), 4);
 select pg_temp.mkclass('q', 'CB', pg_temp.past() + 21, 1, 'gv2');
 select pg_temp.sudo($$select pg_temp.mke('a', 1, true, 10)$$);
 select pg_temp.sudo($$select pg_temp.mke('b', 2, true, 10)$$);
@@ -113,6 +113,7 @@ select app.assign_enrollment_class(pg_temp.e('c'), pg_temp.c('p'), pg_temp.past(
 select app.close_session(pg_temp.s('p', 1));
 select app.close_session(pg_temp.s('p', 2));
 select app.close_session(pg_temp.s('p', 3));
+select app.close_session(pg_temp.s('p', 4));
 select app.close_session(pg_temp.s('q', 1));
 
 reset role;
@@ -154,40 +155,41 @@ set local role authenticated;
 select pg_temp.claims(pg_temp.uid('gv1'), 'aal1');
 
 -- ================= Nhận xét theo buổi =================
-select is(jsonb_array_length(pg_temp.rv(pg_temp.c('p')) -> 'rows'), 3, '878 nhận xét: ba buổi');
-select is(pg_temp.rv(pg_temp.c('p')) -> 'rows' -> 0 ->> 'session_no', '3', '878 nhận xét: mới nhất trước');
-select is((pg_temp.rv(pg_temp.c('p')) -> 'rows' -> 2 ->> 'reviewed')::int, 2, '878 nhận xét: buổi 1 đã nhận xét 2');
-select is((pg_temp.rv(pg_temp.c('p')) -> 'rows' -> 2 ->> 'total')::int, 2, '878 nhận xét: buổi 1 / 2 em có mặt (em vắng không tính)');
-select is((pg_temp.rv(pg_temp.c('p')) -> 'rows' -> 1 ->> 'reviewed')::int, 1, '878 nhận xét: buổi 2 mới đủ 1 trên 2 em');
-select is((pg_temp.rv(pg_temp.c('p')) -> 'rows' -> 0 ->> 'total')::int, 0, '878 nhận xét: buổi 3 chưa điểm danh, y = 0');
-select is(pg_temp.rv(pg_temp.c('p')) -> 'rows' -> 2 ->> 'THAI_DO', '4.00', '878 nhận xét: điểm nhóm Thái độ buổi 1');
-select is(pg_temp.rv(pg_temp.c('p')) -> 'rows' -> 1 ->> 'VAN_DUNG', '2.00', '878 nhận xét: điểm nhóm Kỹ năng buổi 2');
-select is(pg_temp.rv(pg_temp.c('p')) -> 'rows' -> 0 -> 'THAI_DO', 'null'::jsonb, '878 nhận xét: buổi chưa chấm là null, không phải 0');
+select is(jsonb_array_length(pg_temp.rv(pg_temp.c('p')) -> 'rows'), 4, '878 nhận xét: bốn buổi');
+select is(pg_temp.rv(pg_temp.c('p')) -> 'rows' -> 0 ->> 'session_no', '4', '878 nhận xét: mới nhất trước');
+select is((pg_temp.rv(pg_temp.c('p')) -> 'rows' -> 3 ->> 'reviewed')::int, 2, '878 nhận xét: buổi 1 đã nhận xét 2');
+select is((pg_temp.rv(pg_temp.c('p')) -> 'rows' -> 3 ->> 'total')::int, 2, '878 nhận xét: buổi 1 / 2 em có mặt (em vắng không tính)');
+select is((pg_temp.rv(pg_temp.c('p')) -> 'rows' -> 2 ->> 'reviewed')::int, 1, '878 nhận xét: buổi 2 mới đủ 1 trên 2 em');
+select is((pg_temp.rv(pg_temp.c('p')) -> 'rows' -> 1 ->> 'total')::int, 0, '878 nhận xét: buổi 3 chưa điểm danh, y = 0');
+select is(pg_temp.rv(pg_temp.c('p')) -> 'rows' -> 3 ->> 'THAI_DO', '4.00', '878 nhận xét: điểm nhóm Thái độ buổi 1');
+select is(pg_temp.rv(pg_temp.c('p')) -> 'rows' -> 2 ->> 'VAN_DUNG', '2.00', '878 nhận xét: điểm nhóm Kỹ năng buổi 2');
+select is(pg_temp.rv(pg_temp.c('p')) -> 'rows' -> 1 -> 'THAI_DO', 'null'::jsonb, '878 nhận xét: buổi chưa chấm là null, không phải 0');
 select is(pg_temp.rv(pg_temp.c('p')) -> 'summary' ->> 'review_avg', '3.33', '878 nhận xét: điểm trung bình lớp (27 ô: 18 ô điểm 4 và 9 ô điểm 2)');
 select is((pg_temp.rv(pg_temp.c('p')) -> 'summary' ->> 'sessions_reviewed')::int, 1, '878 nhận xét: buổi đủ 1');
 select is((pg_temp.rv(pg_temp.c('p')) -> 'summary' ->> 'sessions_total')::int, 2, '878 nhận xét: trên 2 buổi có em có mặt');
 select is((pg_temp.rv(pg_temp.c('p')) -> 'summary' ->> 'students_declining')::int, 1, '878 nhận xét: em 1 điểm giảm (4 → 2), cùng công thức student_stats');
-select is((pg_temp.rv(pg_temp.c('p')) ->> 'total')::int, 3, '878 nhận xét: tổng số buổi cho phân trang');
-select is(jsonb_array_length(app.teacher_class_review_by_session(pg_temp.c('p'), 1, 1) -> 'rows'), 1, '878 nhận xét: phân trang ở DB');
-select is(app.teacher_class_review_by_session(pg_temp.c('p'), 1, 1) -> 'rows' -> 0 ->> 'session_no', '2', '878 nhận xét: trang 2 là buổi 2');
-select is((app.teacher_class_review_by_session(pg_temp.c('p'), 1, 1) -> 'summary' ->> 'sessions_total')::int, 2, '878 nhận xét: số cả lớp không theo trang');
+select is((pg_temp.rv(pg_temp.c('p')) ->> 'total')::int, 4, '878 nhận xét: tổng số buổi cho phân trang');
+select is(jsonb_array_length(app.teacher_class_review_by_session(pg_temp.c('p'), 1, 2) -> 'rows'), 1, '878 nhận xét: phân trang ở DB');
+select is(app.teacher_class_review_by_session(pg_temp.c('p'), 1, 2) -> 'rows' -> 0 ->> 'session_no', '2', '878 nhận xét: trang 3 là buổi 2');
+select is((app.teacher_class_review_by_session(pg_temp.c('p'), 1, 2) -> 'summary' ->> 'sessions_total')::int, 2, '878 nhận xét: số cả lớp không theo trang');
 select ok(pg_temp.rv(pg_temp.c('p'))::text !~ '0900738002|phone|tuition', '878 nhận xét: R-GV-13 không SĐT, học phí');
 
 -- ================= BTVN theo buổi =================
-select is(pg_temp.hw(pg_temp.c('p')) -> 'rows' -> 2 ->> 'state', 'DA_CHAM', '878 BTVN: buổi 1 mọi em có mặt đã có trạng thái → Đã chấm');
-select is((pg_temp.hw(pg_temp.c('p')) -> 'rows' -> 2 ->> 'submitted')::int, 1, '878 BTVN: «Không làm» không tính là đã nộp (R-GV-12)');
-select is((pg_temp.hw(pg_temp.c('p')) -> 'rows' -> 2 ->> 'total')::int, 2, '878 BTVN: y là em có mặt');
-select is(pg_temp.hw(pg_temp.c('p')) -> 'rows' -> 2 ->> 'avg_score', '8.50', '878 BTVN: điểm TB không kéo «Không làm» về 0 (R-GV-12)');
-select is(pg_temp.hw(pg_temp.c('p')) -> 'rows' -> 2 ->> 'homework_text', 'Bài tập giả buổi 1', '878 BTVN: có nội dung BTVN');
-select is(pg_temp.hw(pg_temp.c('p')) -> 'rows' -> 1 ->> 'state', 'CHUA_CHAM_XONG', '878 BTVN: buổi 2 giao, buổi kế đã tới mà chưa chấm → Chưa chấm xong');
-select is(pg_temp.hw(pg_temp.c('p')) -> 'rows' -> 1 -> 'avg_score', 'null'::jsonb, '878 BTVN: chưa chấm thì điểm TB là null');
-select is(pg_temp.hw(pg_temp.c('p')) -> 'rows' -> 0 ->> 'state', 'KHONG_GIAO', '878 BTVN: buổi chọn Không giao (R-V2-35)');
+select is(pg_temp.hw(pg_temp.c('p')) -> 'rows' -> 3 ->> 'state', 'DA_CHAM', '878 BTVN: buổi 1 mọi em có mặt đã có trạng thái → Đã chấm');
+select is((pg_temp.hw(pg_temp.c('p')) -> 'rows' -> 3 ->> 'submitted')::int, 1, '878 BTVN: «Không làm» không tính là đã nộp (R-GV-12)');
+select is((pg_temp.hw(pg_temp.c('p')) -> 'rows' -> 3 ->> 'total')::int, 2, '878 BTVN: y là em có mặt');
+select is(pg_temp.hw(pg_temp.c('p')) -> 'rows' -> 3 ->> 'avg_score', '8.50', '878 BTVN: điểm TB không kéo «Không làm» về 0 (R-GV-12)');
+select is(pg_temp.hw(pg_temp.c('p')) -> 'rows' -> 3 ->> 'homework_text', 'Bài tập giả buổi 1', '878 BTVN: có nội dung BTVN');
+select is(pg_temp.hw(pg_temp.c('p')) -> 'rows' -> 2 ->> 'state', 'CHUA_CHAM_XONG', '878 BTVN: buổi 2 giao, buổi kế đã tới mà chưa chấm → Chưa chấm xong');
+select is(pg_temp.hw(pg_temp.c('p')) -> 'rows' -> 2 -> 'avg_score', 'null'::jsonb, '878 BTVN: chưa chấm thì điểm TB là null');
+select is(pg_temp.hw(pg_temp.c('p')) -> 'rows' -> 1 ->> 'state', 'KHONG_GIAO', '878 BTVN: buổi chọn Không giao (R-V2-35)');
+select is(pg_temp.hw(pg_temp.c('p')) -> 'rows' -> 0 ->> 'state', 'CHUA_CHON', '878 BTVN: buổi chưa có dòng nội dung là Chưa chọn, KHÔNG phải Không giao (mig 873)');
 select is(pg_temp.hw(pg_temp.c('p')) -> 'summary' ->> 'completion_rate', '50.0', '878 BTVN: tỉ lệ hoàn thành 1 nộp / 2 em đã có trạng thái');
 select is(pg_temp.hw(pg_temp.c('p')) -> 'summary' ->> 'avg_score', '8.50', '878 BTVN: điểm BTVN trung bình lớp, không có «Không làm»');
 select is((pg_temp.hw(pg_temp.c('p')) -> 'summary' ->> 'sessions_ungraded')::int, 1, '878 BTVN: một buổi chưa chấm xong');
 select is((pg_temp.hw(pg_temp.c('p')) -> 'summary' ->> 'max_score')::numeric, app.get_setting_numeric('homework_max_score'), '878 BTVN: thang theo tham số (mig 875)');
 select is(jsonb_array_length(app.teacher_class_homework_by_session(pg_temp.c('p'), 2) -> 'rows'), 2, '878 BTVN: giới hạn số buổi');
-select is((pg_temp.hw(pg_temp.c('p')) ->> 'total')::int, 3, '878 BTVN: tổng số buổi');
+select is((pg_temp.hw(pg_temp.c('p')) ->> 'total')::int, 4, '878 BTVN: tổng số buổi');
 select pg_temp.claims(pg_temp.uid('gv2'), 'aal1');
 select is(pg_temp.hw(pg_temp.c('q')) -> 'rows' -> 0 ->> 'state', 'CHO_BUOI_SAU', '878 BTVN: giao mà chưa có buổi kế → Chờ buổi sau');
 
