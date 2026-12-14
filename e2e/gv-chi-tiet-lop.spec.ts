@@ -103,7 +103,14 @@ test('GV-11: mở lớp của mình thấy đủ các khối theo canvas với d
     'Nhận xét',
     'Bài tập về nhà',
   ]);
-  for (const name of ['Thông tin lớp', 'Buổi học', 'Điểm TB nhận xét cả lớp', 'Yêu cầu của lớp'])
+  for (const name of [
+    'Thông tin lớp',
+    'Buổi học',
+    /^Thái độ học tập/,
+    /^Kiến thức/,
+    /^Kỹ năng/,
+    /^Điểm BTVN/,
+  ])
     await expect(page.getByRole('heading', { level: 2, name })).toBeVisible();
   await expect(page.getByText(/T2 18:00–19:30/).first()).toBeVisible();
   // Thẻ «Yêu cầu» chỉ có khi phân hệ Chăm sóc bật, nên kiểm từng thẻ theo tên thay vì đếm.

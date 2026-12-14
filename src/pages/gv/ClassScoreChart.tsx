@@ -4,6 +4,7 @@ import { useQuery } from '@tanstack/react-query';
 import { errorOf, rpc, useDb } from '../../lib/db';
 import { Alert, Spinner } from '../../ui/Feedback';
 import { Button } from '../../ui/Button';
+import { ClassOverviewBlock } from './ClassOverviewBlock';
 import { pointText } from './classStudentsLogic';
 import {
   CHART_SCALE,
@@ -47,13 +48,11 @@ export function ClassScoreChart({ classId }: { classId: string }) {
     return v === null ? [] : [{ r, x: x(i), y: y(v) }];
   });
   return (
-    <section aria-labelledby="gv11-btvn-kt" className="flex flex-col gap-2">
-      <div className="flex flex-wrap items-baseline justify-between gap-2">
-        <h2 id="gv11-btvn-kt" className="text-h4">
-          Điểm BTVN &amp; kiểm tra
-        </h2>
-        <p className="text-caption text-fg-muted">Thang 10, theo buổi</p>
-      </div>
+    <ClassOverviewBlock
+      id="gv11-btvn-kt"
+      icon="homework"
+      title="Điểm BTVN &amp; kiểm tra (thang 10)"
+    >
       {q.isPending ? (
         <Spinner />
       ) : q.isError ? (
@@ -180,6 +179,6 @@ export function ClassScoreChart({ classId }: { classId: string }) {
           </details>
         </figure>
       )}
-    </section>
+    </ClassOverviewBlock>
   );
 }
