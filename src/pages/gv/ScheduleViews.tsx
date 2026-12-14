@@ -9,7 +9,8 @@ import {
   bestScrollStart,
   cardLines,
   cardTitle,
-  columnHeadDay,
+  columnHeadParts,
+  statusIcon,
   gridHours,
   minutesOf,
   nowMark,
@@ -168,14 +169,6 @@ function HourGrid({
                 {String(h).padStart(2, '0')}:00
               </span>
             ))}
-            {mark && (
-              <span
-                className="absolute right-1 z-10 -translate-y-1/2 rounded-tag bg-focus px-1 text-caption font-semibold tabular text-surface"
-                style={{ top: markTop }}
-              >
-                {mark.label}
-              </span>
-            )}
           </div>
         </div>
         {days.map((d) => {
@@ -192,9 +185,12 @@ function HourGrid({
                   d === todayKey ? 'bg-brand-100 text-brand-800' : 'bg-surface text-fg-label',
                 )}
               >
-                {/* Canvas S02a: «Thứ 2 / 07/12», chữ to một dòng. */}
-                <span aria-hidden="true" className="text-body tabular">
-                  {columnHeadDay(d)}
+                {/* Artifact S02a: hai dòng, «Thứ 2» nhỏ xám trên, «07/12» to đậm dưới. */}
+                <span aria-hidden="true" className="flex flex-col leading-tight">
+                  <span className="text-caption font-medium text-fg-muted">
+                    {columnHeadParts(d).weekday}
+                  </span>
+                  <span className="text-body font-bold tabular">{columnHeadParts(d).date}</span>
                 </span>
                 <span className="sr-only">{formatDayHeading(d)}</span>
               </h2>
@@ -279,7 +275,13 @@ function GridCard({
       <span className="font-semibold">{code}</span>
       <span className="tabular">{time}</span>
       <span>{place}</span>
-      <span>{status}</span>
+      <span className="flex items-center gap-1">
+        <Icon
+          name={statusIcon(session.status_code, isPastDeadline(session, new Date()))}
+          size={16}
+        />
+        {status}
+      </span>
       {session.my_role === 'TRO_GIANG' && <span className="sr-only">Trợ giảng</span>}
     </Link>
   );
