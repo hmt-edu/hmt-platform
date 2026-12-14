@@ -157,15 +157,15 @@ test('GV-11: mở lớp của mình thấy đủ các khối theo canvas với d
   // Tab BTVN: cùng dữ liệu máy chủ, tab nằm trên địa chỉ; lớp giả chưa xếp học sinh nên danh sách trống.
   await page.getByRole('tab', { name: 'Bài tập về nhà', exact: true }).click();
   await expect(page).toHaveURL(/\?tab=btvn$/);
-  // Bảng theo BUỔI (thẻ D-1512): ba ô số, bảng giao ở buổi, khối «Học sinh cần chú ý».
+  // Bảng theo BUỔI (thẻ D-1512): ba ô số và bảng giao ở buổi (điện thoại: danh sách thẻ cùng nhãn).
   await expect(page.getByRole('group', { name: 'Chưa chấm xong' })).toBeVisible();
-  await expect(page.getByRole('table', { name: 'BTVN theo buổi' })).toBeVisible();
+  await expect(page.getByLabel('BTVN theo buổi', { exact: true }).last()).toBeVisible();
   await expectAccessible(page);
   // Tab Nhận xét: tab nằm trên địa chỉ; bảng lập theo buổi.
   await page.getByRole('tab', { name: 'Nhận xét', exact: true }).click();
   await expect(page).toHaveURL(/\?tab=nhan-xet$/);
   await expect(page.getByRole('group', { name: 'Buổi đã nhận xét đủ' })).toBeVisible();
-  await expect(page.getByRole('table', { name: 'Nhận xét theo buổi' })).toBeVisible();
+  await expect(page.getByLabel('Nhận xét theo buổi', { exact: true }).last()).toBeVisible();
   await expect(
     page.getByRole('heading', { level: 2, name: 'Học sinh cần chú ý', exact: true }),
   ).toBeVisible();
