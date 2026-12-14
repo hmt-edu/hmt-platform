@@ -41,7 +41,6 @@ import { SessionHeader } from './SessionHeader';
 import { SessionStepBar } from './SessionStepBar';
 import { sessionCrumb } from './scheduleLogic';
 import { type Draft as HomeworkDraft } from './homework';
-import { AutoSaveStatusView } from './AutoSaveStatusView';
 import { TEXT_SAVE_DELAY_MS, useAutoSave } from './useAutoSave';
 import { useExportedStudents } from './useExported';
 import { useGradingSheet, useSaveGrading } from './useHomework';
@@ -236,7 +235,6 @@ function ReviewForm({ sheet, readOnly }: { sheet: ReviewSheet; readOnly: boolean
               />
             )}
             {!readOnly && <ReviewSessionActions sessionId={sessionId} unsaved={dirty} />}
-            <AutoSaveStatusView status={auto.status} onRetry={() => void auto.flush()} />
           </>
         }
       />

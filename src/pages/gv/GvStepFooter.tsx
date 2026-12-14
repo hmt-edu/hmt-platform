@@ -20,6 +20,7 @@ export function GvStepFooter({
   extra,
   canComplete,
   middle,
+  showStatus = true,
 }: {
   sessionId: string;
   status: AutoSaveStatus;
@@ -35,6 +36,8 @@ export function GvStepFooter({
   canComplete: boolean;
   /** Nội dung chen giữa (điện thoại: «Em sau ›»). */
   middle?: ReactNode | undefined;
+  /** Tắt khi màn đã báo lỗi lưu ở chỗ khác (tránh hai báo lỗi). */
+  showStatus?: boolean;
 }) {
   const overview = useSessionOverview(sessionId).data;
   const requiresReview = useBoolSetting('session_done_requires_review');
@@ -49,7 +52,7 @@ export function GvStepFooter({
       {hint && <span className="text-caption text-fg-muted">{hint}</span>}
       {extra}
       {/* Giữ «Đang lưu… / Đã lưu hh:mm / Chưa lưu được · Thử lại» (nhiều bài e2e và báo lỗi dựa vào đây). */}
-      <AutoSaveStatusView status={status} onRetry={() => void flush()} />
+      {showStatus && <AutoSaveStatusView status={status} onRetry={() => void flush()} />}
       <Button loading={status.state === 'saving'} onClick={() => void flush()}>
         Lưu nháp
       </Button>

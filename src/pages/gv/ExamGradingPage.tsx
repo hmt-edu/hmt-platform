@@ -1,5 +1,4 @@
 import { useState, type ReactNode } from 'react';
-import { AutoSaveStatusView } from './AutoSaveStatusView';
 import { GvStepFooter } from './GvStepFooter';
 import { TEXT_SAVE_DELAY_MS, useAutoSave } from './useAutoSave';
 import { Navigate, useParams } from 'react-router';
@@ -166,9 +165,6 @@ function ExamForm({ sheet }: { sheet: ExamSheet }) {
               unsaved={dirty}
               ticketLabel="Gửi ticket sửa điểm"
             />
-            {auto.status.state !== 'error' && (
-              <AutoSaveStatusView status={auto.status} onRetry={() => void auto.flush()} />
-            )}
           </>
         }
       />
@@ -321,6 +317,7 @@ function ExamForm({ sheet }: { sheet: ExamSheet }) {
           status={auto.status}
           flush={auto.flush}
           unsaved={dirty}
+          showStatus={auto.status.state !== 'error'}
           canComplete={sheet.session.status_code === 'DA_CHOT'}
         />
       )}
