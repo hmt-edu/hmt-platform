@@ -57,8 +57,6 @@ test('Lịch dạy theo canvas: hàng tên thứ ở Tháng, một ngày ở Ng�
 
 // Đổi từ «không cuộn trang» (L16): anh Trường chốt 15/12 (QUYET-DINH-ANH.md, mục 15/12 02:56) dùng thang chữ đầy đủ như artifact
 // (thân 16px), nên Trang chủ ở laptop thấp được phép cuộn dọc. Điều còn phải đúng: cuộn tới đáy thấy đủ các khối, không bị cắt.
-// Đổi từ «không cuộn trang» (L16): anh Trường chốt 15/12 (QUYET-DINH-ANH.md, mục 15/12 02:56) dùng thang chữ đầy đủ như artifact
-// (thân 16px), nên Trang chủ ở laptop thấp được phép cuộn dọc. Điều còn phải đúng: cuộn tới đáy thấy đủ các khối, không bị cắt.
 test('Trang chủ ở laptop thấp 1366x768: cuộn được tới khối cuối, không bị cắt (thang chữ đầy đủ)', async ({
   page,
 }) => {
@@ -69,6 +67,32 @@ test('Trang chủ ở laptop thấp 1366x768: cuộn được tới khối cuố
   const quick = page.getByRole('region', { name: 'Truy cập nhanh' });
   await quick.scrollIntoViewIfNeeded();
   await expect(quick).toBeInViewport();
+});
+
+// Lỗi tái hiện (staging 15/12 sau #1393): ở màn thấp (cao ≤ 820, như laptop anh Trường 1470×767) số khối «Tổng quan» còn lớp thu gọn
+// của L16 nên chỉ 20px, trong khi màn cao là 34px; nhãn «Điểm nhận xét trung bình» xuống hai dòng đẩy số cột đó lệch xuống.
+test('Trang chủ ở laptop thấp: số Tổng quan cùng cỡ như màn cao, năm số thẳng hàng', async ({
+  page,
+}) => {
+  test.skip(isPhone(page), 'điện thoại hai cột');
+  await loginStaffUntil(page, 'gv.cs5', /\/gv$/);
+  const overview = page.getByRole('region', { name: /Tổng quan lớp học/ });
+  const numbers = overview.locator('dd > span.font-display');
+  // Đo bằng chuỗi (thư mục e2e không có kiểu DOM), như khung-trang-cau-hinh.spec.ts.
+  const measure = () =>
+    page.evaluate<{ size: string; top: number }[]>(`[...document.querySelectorAll(
+      'section[aria-labelledby=gv-overview] dd > span.font-display')].map((e) => ({
+        size: getComputedStyle(e).fontSize,
+        top: Math.round(e.getBoundingClientRect().top),
+      }))`);
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await expect(numbers).toHaveCount(5);
+  const tall = await measure();
+  await page.setViewportSize({ width: 1366, height: 768 });
+  await expect(numbers).toHaveCount(5);
+  const low = await measure();
+  expect(low.map((n) => n.size)).toEqual(tall.map((n) => n.size));
+  for (const n of low) expect(Math.abs(n.top - low[0]!.top)).toBeLessThanOrEqual(2);
 });
 
 test('Chuông: «Xem tất cả thông báo» mở trang Thông báo (GV19)', async ({ page }) => {
