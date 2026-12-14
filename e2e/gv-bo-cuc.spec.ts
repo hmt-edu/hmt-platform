@@ -10,6 +10,8 @@ test('Trang chủ ở 1440, 1800, 2150: không dồn trái, thẻ cùng hàng ca
   test.skip(isPhone(page), 'điện thoại một cột');
   await loginStaffUntil(page, 'gv.cs5', /\/gv$/);
   const heading = (name: string | RegExp) => page.getByRole('region', { name });
+  // Artifact S01 không có ô cơ sở trên thanh trên.
+  await expect(page.getByRole('banner').getByText(/^CS5 /).and(page.locator('p'))).toHaveCount(0);
   for (const width of [1440, 1800, 2150]) {
     await page.setViewportSize({ width, height: 900 });
     await expect(heading(/Lịch dạy hôm nay/)).toBeVisible();

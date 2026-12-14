@@ -5,6 +5,7 @@ import { portalAccess } from '../lib/auth/claims';
 import { TEACHER_MENU, teacherCrumbs, teacherTrail } from '../nav/teacherNav';
 import { todoBadgeText } from '../pages/gv/todoLogic';
 import { useTodoCount } from '../pages/gv/useTodoCount';
+import { TeacherBranchLabel } from '../pages/gv/TeacherBranchLabel';
 import { Alert } from '../ui/Feedback';
 import { cn } from '../ui/cn';
 import { Icon } from '../ui/icons';
@@ -103,6 +104,12 @@ export function TeacherShell() {
     crumbsValue.crumbs.length <= 1 &&
     online &&
     !viewOnly;
+  // Ô cơ sở có ở hầu hết khung artifact; chỉ KHÔNG có ở Trang chủ, Lịch dạy, Hồ sơ cá nhân, Thông báo (Ra soát 15/12).
+  const showBranch =
+    pathname !== '/gv' &&
+    !pathname.startsWith('/gv/lich') &&
+    pathname !== '/gv/tai-khoan' &&
+    !pathname.startsWith('/gv/thong-bao');
   const count = useTodoCount();
   const tabs = TEACHER_MENU.map((t) =>
     t.to === '/gv/lich' ? { ...t, badge: todoBadgeText(count) } : t,
@@ -133,6 +140,7 @@ export function TeacherShell() {
               ) : (
                 <GvBackTitle crumbs={crumbsValue.crumbs} />
               )}
+              {showBranch && <TeacherBranchLabel />}
               <NotificationBell within="/gv" allPath="/gv/thong-bao" />
               <AccountMenu portal="gv" roleLines={['Giáo viên']} caret />
             </header>
