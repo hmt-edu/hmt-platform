@@ -129,7 +129,10 @@ select is(pg_temp.err($$select app.set_session_exam_flag(pg_temp.sid('gk'), fals
 select is(app.set_session_exam_flag(pg_temp.sid('gk'), true) ->> 'is_exam', 'true', 'Kiểm tra giữa kỳ bật dấu: không làm gì');
 -- Đã có điểm: chặn cả hai chiều.
 select is(pg_temp.err($$select app.set_session_exam_flag(pg_temp.sid('cham'), true)$$), 'HMT_BUOI_DA_CO_DIEM', 'Đã có điểm nhận xét: không đổi thành Kiểm tra');
-select is(pg_temp.err($$select app.set_session_exam_flag(pg_temp.sid('ktd'), false)$$), 'HMT_BUOI_DA_CO_DIEM', 'Đã có điểm kiểm tra: không bỏ dấu');
+select is(pg_temp.err($$select app.set_session_exam_flag(pg_temp.sid('ktd'), false)$$), 'HMT_SAI_LOAI_BUOI', 'Buổi Kiểm tra vận hành xếp (không có loại gốc): giáo viên không bỏ dấu, buổi không đổi thành CHINH');
+select is((select type_code from app.class_session where id = pg_temp.sid('ktd')), 'KIEM_TRA', 'Buổi Kiểm tra vận hành xếp vẫn là Kiểm tra sau khi bị chặn');
+select pg_temp.sudo($$update app.class_session set base_type_code = 'CHINH' where id = pg_temp.sid('ktd')$$);
+select is(pg_temp.err($$select app.set_session_exam_flag(pg_temp.sid('ktd'), false)$$), 'HMT_BUOI_DA_CO_DIEM', 'Buổi giáo viên tự đánh dấu, đã có điểm kiểm tra: không bỏ dấu');
 -- Trạng thái, người, tham số.
 select is(pg_temp.err($$select app.set_session_exam_flag(pg_temp.sid('done'), true)$$), 'HMT_BUOI_DA_DONE', 'Buổi Done: giáo viên không đổi loại');
 select is(pg_temp.err($$select app.set_session_exam_flag(pg_temp.sid('chot'), null)$$), 'HMT_THIEU_THONG_TIN', 'Thiếu tham số: chặn');

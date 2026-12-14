@@ -61,10 +61,14 @@ begin
     if s.type_code <> 'KIEM_TRA' then
       perform app.raise_error('HMT_SAI_LOAI_BUOI', 'Loại buổi này do vận hành đặt, giáo viên không bỏ dấu Kiểm tra được.');
     end if;
+    -- Buổi Kiểm tra do vận hành xếp (thi bù, kiểm tra từ yêu cầu củng cố) không có loại gốc: chỉ bỏ được dấu chính giáo viên đã đặt.
+    if s.base_type_code is null then
+      perform app.raise_error('HMT_SAI_LOAI_BUOI', 'Buổi Kiểm tra này do vận hành xếp, giáo viên không bỏ dấu được.');
+    end if;
     if exists (select from app.exam_score where session_id = s.id and graded) then
       perform app.raise_error('HMT_BUOI_DA_CO_DIEM', 'Buổi đã có điểm kiểm tra, không bỏ dấu Kiểm tra được.');
     end if;
-    update app.class_session set type_code = coalesce(s.base_type_code, 'CHINH') where id = s.id;
+    update app.class_session set type_code = s.base_type_code where id = s.id;
   end if;
   return (select jsonb_build_object('type_code', c.type_code, 'review_form', c.review_form, 'is_exam', c.review_form = 'DIEM')
             from app.class_session c where c.id = s.id);
