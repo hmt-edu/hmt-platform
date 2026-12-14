@@ -314,6 +314,7 @@ function ReviewForm({ sheet, readOnly }: { sheet: ReviewSheet; readOnly: boolean
               editable={editable}
               onChange={changeDraft}
               onTextBlur={() => void auto.flush()}
+              saved={auto.status.state === 'saved'}
               exportCell={(s) => (
                 <ExportPanel
                   compact

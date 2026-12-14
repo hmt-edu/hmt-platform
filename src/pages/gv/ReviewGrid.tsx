@@ -1,7 +1,7 @@
 // Bảng nhận xét cả lớp trên laptop (canvas «Cổng Giáo viên» S07): mỗi em một dòng, 9 tiêu chí theo ba nhóm. Bấm một ô mở
 // hộp chọn mức của cả nhóm; «Điền cả lớp» điền ô còn trống; cột cuối là lời nhắn gửi phụ huynh và nút xuất của em.
 // Điện thoại vẫn chấm từng em. Luật: R-V2-19 (thang 1–5), R-GV-02, R-GV-04 (em vắng không chấm).
-import { useState, type ReactElement, type ReactNode } from 'react';
+import { createContext, useContext, useState, type ReactElement, type ReactNode } from 'react';
 import { Button } from '../../ui/Button';
 import { cn } from '../../ui/cn';
 import { Icon } from '../../ui/icons';
@@ -38,6 +38,9 @@ const LEVEL_FILL = [
 
 type Change = (next: ReviewDraft, typing?: boolean) => void;
 
+/** Đã tự lưu xong (artifact S07: chân hộp chọn mức hiện «✓ Đã lưu tự động»); chỉ để hiển thị, không đổi cách lưu. */
+const SavedContext = createContext(false);
+
 export function ReviewGrid({
   sheet,
   draft,
@@ -45,6 +48,7 @@ export function ReviewGrid({
   onChange,
   onTextBlur,
   exportCell,
+  saved = false,
 }: {
   sheet: ReviewSheet;
   draft: ReviewDraft;
@@ -52,6 +56,7 @@ export function ReviewGrid({
   onChange: Change;
   onTextBlur: () => void;
   exportCell: (student: ReviewStudent) => ReactNode;
+  saved?: boolean;
 }) {
   const groups = GROUP_ORDER.map((code) => ({
     code,
@@ -62,131 +67,133 @@ export function ReviewGrid({
   // Hộp mở từ nút «Nhận xét»: giữ nút tới khi đóng hộp. Đổi sang ô điểm ngay sau mức đầu tiên thì hộp bị đóng giữa chừng.
   const [opened, setOpened] = useState<string | null>(null);
   return (
-    <div className="max-h-[calc(100dvh-24rem)] min-h-64 overflow-auto rounded-card border border-border bg-surface">
-      <table aria-label="Bảng nhận xét cả lớp" className="w-full border-collapse text-body">
-        <thead className="sticky top-0 z-[2] bg-surface-subtle text-caption">
-          <tr>
-            <th rowSpan={2} className="w-10 border-b border-border px-2 text-left">
-              #
-            </th>
-            <th rowSpan={2} className="border-b border-border px-2 text-left">
-              Học sinh
-            </th>
-            {groups.map((g) => (
-              <th key={g.code} colSpan={g.items.length} className={cn(head, 'bg-brand-50')}>
-                <span className="block font-bold uppercase">{g.label}</span>
-                {editable && (
-                  <FillClass
-                    label={g.label}
-                    onPick={(level) => onChange(fillClass(draft, sheet.students, g.items, level))}
-                  />
-                )}
+    <SavedContext.Provider value={saved}>
+      <div className="max-h-[calc(100dvh-24rem)] min-h-64 overflow-auto rounded-card border border-border bg-surface">
+        <table aria-label="Bảng nhận xét cả lớp" className="w-full border-collapse text-body">
+          <thead className="sticky top-0 z-[2] bg-surface-subtle text-caption">
+            <tr>
+              <th rowSpan={2} className="w-10 border-b border-border px-2 text-left">
+                #
               </th>
-            ))}
-            <th rowSpan={2} className="border-b border-l border-border px-2 text-left">
-              Lời nhắn gửi phụ huynh
-            </th>
-          </tr>
-          <tr>
-            {groups.flatMap((g) =>
-              g.items.map((c) => (
-                <th
-                  key={c.criterion_id}
-                  title={c.hint ?? undefined}
-                  className={cn(head, 'w-14 font-semibold text-fg-muted')}
-                >
-                  {c.name}
+              <th rowSpan={2} className="border-b border-border px-2 text-left">
+                Học sinh
+              </th>
+              {groups.map((g) => (
+                <th key={g.code} colSpan={g.items.length} className={cn(head, 'bg-brand-50')}>
+                  <span className="block font-bold uppercase">{g.label}</span>
+                  {editable && (
+                    <FillClass
+                      label={g.label}
+                      onPick={(level) => onChange(fillClass(draft, sheet.students, g.items, level))}
+                    />
+                  )}
                 </th>
-              )),
-            )}
-          </tr>
-        </thead>
-        <tbody>
-          {sheet.students.map((student, index) => (
-            <tr key={student.student_id} className="border-b border-border">
-              <td className="px-2 py-1 text-fg-muted tabular">{index + 1}</td>
-              <th scope="row" className="px-2 py-1 text-left font-semibold">
-                {student.full_name}{' '}
-                {student.attendance_code === 'DI_MUON' && <Tag tone="warning">Đi muộn</Tag>}
+              ))}
+              <th rowSpan={2} className="border-b border-l border-border px-2 text-left">
+                Lời nhắn gửi phụ huynh
               </th>
-              {isPresent(student) ? (
-                groups.flatMap((g) => {
-                  const on = g.items.filter((c) => isEnabled(draft, c));
-                  const key = `${student.student_id}|${g.code}`;
-                  const untouched =
-                    editable &&
-                    on.length > 0 &&
-                    (opened === key ||
-                      on.every((c) => !isRated(cellOf(draft, student, c.criterion_id))));
-                  if (untouched)
-                    return [
-                      <td
-                        key={g.code}
-                        colSpan={g.items.length}
-                        className="border-l border-border p-1 text-center"
-                      >
-                        <GroupPopover
+            </tr>
+            <tr>
+              {groups.flatMap((g) =>
+                g.items.map((c) => (
+                  <th
+                    key={c.criterion_id}
+                    title={c.hint ?? undefined}
+                    className={cn(head, 'w-14 font-semibold text-fg-muted')}
+                  >
+                    {c.name}
+                  </th>
+                )),
+              )}
+            </tr>
+          </thead>
+          <tbody>
+            {sheet.students.map((student, index) => (
+              <tr key={student.student_id} className="border-b border-border">
+                <td className="px-2 py-1 text-fg-muted tabular">{index + 1}</td>
+                <th scope="row" className="px-2 py-1 text-left font-semibold">
+                  {student.full_name}{' '}
+                  {student.attendance_code === 'DI_MUON' && <Tag tone="warning">Đi muộn</Tag>}
+                </th>
+                {isPresent(student) ? (
+                  groups.flatMap((g) => {
+                    const on = g.items.filter((c) => isEnabled(draft, c));
+                    const key = `${student.student_id}|${g.code}`;
+                    const untouched =
+                      editable &&
+                      on.length > 0 &&
+                      (opened === key ||
+                        on.every((c) => !isRated(cellOf(draft, student, c.criterion_id))));
+                    if (untouched)
+                      return [
+                        <td
+                          key={g.code}
+                          colSpan={g.items.length}
+                          className="border-l border-border p-1 text-center"
+                        >
+                          <GroupPopover
+                            student={student}
+                            group={g}
+                            draft={draft}
+                            editable={editable}
+                            onChange={onChange}
+                            onOpenChange={(open) => setOpened(open ? key : null)}
+                            trigger={
+                              <button
+                                type="button"
+                                aria-label={`Nhận xét ${g.label} của ${student.full_name}`}
+                                className="focus-ring inline-flex h-10 w-full items-center justify-center gap-1 rounded-control border border-dashed border-border-strong text-fg-muted hover:bg-hover"
+                              >
+                                <Icon name="edit" size={16} />
+                                Nhận xét
+                              </button>
+                            }
+                          />
+                        </td>,
+                      ];
+                    return g.items.map((c) => (
+                      <td key={c.criterion_id} className="border-l border-border p-1 text-center">
+                        <ScoreCell
                           student={student}
+                          criterion={c}
                           group={g}
                           draft={draft}
                           editable={editable}
                           onChange={onChange}
-                          onOpenChange={(open) => setOpened(open ? key : null)}
-                          trigger={
-                            <button
-                              type="button"
-                              aria-label={`Nhận xét ${g.label} của ${student.full_name}`}
-                              className="focus-ring inline-flex h-10 w-full items-center justify-center gap-1 rounded-control border border-dashed border-border-strong text-fg-muted hover:bg-hover"
-                            >
-                              <Icon name="edit" size={16} />
-                              Nhận xét
-                            </button>
-                          }
                         />
-                      </td>,
-                    ];
-                  return g.items.map((c) => (
-                    <td key={c.criterion_id} className="border-l border-border p-1 text-center">
-                      <ScoreCell
+                      </td>
+                    ));
+                  })
+                ) : (
+                  <td
+                    colSpan={sheet.criteria.length}
+                    className="border-l border-border px-2 text-fg-muted"
+                  >
+                    {student.attendance_code === null
+                      ? 'Chưa điểm danh nên chưa chấm được.'
+                      : 'Em vắng: không chấm.'}
+                  </td>
+                )}
+                <td className="border-l border-border px-2 py-1">
+                  {isPresent(student) && (
+                    <div className="flex items-center gap-2">
+                      <NoteCell
                         student={student}
-                        criterion={c}
-                        group={g}
                         draft={draft}
                         editable={editable}
                         onChange={onChange}
+                        onBlur={onTextBlur}
                       />
-                    </td>
-                  ));
-                })
-              ) : (
-                <td
-                  colSpan={sheet.criteria.length}
-                  className="border-l border-border px-2 text-fg-muted"
-                >
-                  {student.attendance_code === null
-                    ? 'Chưa điểm danh nên chưa chấm được.'
-                    : 'Em vắng: không chấm.'}
+                      {exportCell(student)}
+                    </div>
+                  )}
                 </td>
-              )}
-              <td className="border-l border-border px-2 py-1">
-                {isPresent(student) && (
-                  <div className="flex items-center gap-2">
-                    <NoteCell
-                      student={student}
-                      draft={draft}
-                      editable={editable}
-                      onChange={onChange}
-                      onBlur={onTextBlur}
-                    />
-                    {exportCell(student)}
-                  </div>
-                )}
-              </td>
-            </tr>
-          ))}
-        </tbody>
-      </table>
-    </div>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+    </SavedContext.Provider>
   );
 }
 
@@ -261,6 +268,7 @@ function GroupPopover({
   // «Điền mức» lấy mức vừa chọn, chưa chọn thì mức đầu tiên đã chấm trong nhóm.
   const rated = group.items.map((c) => cellOf(draft, student, c.criterion_id)).find(isRated);
   const fill = last ?? rated?.score ?? null;
+  const saved = useContext(SavedContext);
   return (
     <Popover
       label={`${group.label} · ${student.full_name}`}
@@ -322,14 +330,21 @@ function GroupPopover({
             </div>
           );
         })}
-      {editable && fill && (
-        <Button
-          variant="text"
-          onClick={() => onChange(fillStudent(draft, student, group.items, fill))}
-        >
-          Điền mức {fill} cho cả {group.items.filter((c) => isEnabled(draft, c)).length}
-        </Button>
-      )}
+      <div className="flex items-center justify-between gap-3 border-t border-border pt-2">
+        {editable && fill ? (
+          <Button
+            variant="text"
+            onClick={() => onChange(fillStudent(draft, student, group.items, fill))}
+          >
+            Điền mức {fill} cho cả {group.items.filter((c) => isEnabled(draft, c)).length}
+          </Button>
+        ) : (
+          <span />
+        )}
+        {saved && (
+          <p className="text-caption font-semibold text-on-success-subtle">✓ Đã lưu tự động</p>
+        )}
+      </div>
     </Popover>
   );
 }
