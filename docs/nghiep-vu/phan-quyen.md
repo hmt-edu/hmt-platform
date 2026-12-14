@@ -339,3 +339,11 @@ Danh sách cho phép thay cho chặn riêng ADMIN: ô Kế toán · Duyệt ch�
 - Tham số `mfa_required_enabled` (BOOL, mặc định tắt, toàn hệ thống). Hàm duy nhất `app.mfa_required_for_role(vai_trò)` = cờ `require_mfa` của vai trò và tham số bật; `app.mfa_enforced()` đọc tham số.
 - Dùng ở `app.mfa_satisfied()` (kiểm quyền ở DB) và hook token (`hmt_require_mfa`; thêm `hmt_mfa_optional` khi vai trò có cờ nhưng tham số tắt, để Hồ sơ vẫn cho cài thiết bị).
 - Tắt: Admin, Kế toán đăng nhập bằng mật khẩu có đủ quyền theo ma trận, giao diện bỏ bước `/xac-thuc-hai-buoc`. Bật: bắt buộc aal2 như cũ. Bài pgTAP 472 kiểm cả hai trạng thái; bài cũ kiểm luật aal2 tự bật tham số.
+
+## Mật khẩu mặc định và hạn mật khẩu tạm (migration 879, 15/12/2026; thẻ C-1512-MAT-KHAU-MAC-DINH bước 1)
+
+- Khoá `default_password` (TEXT, mô-đun ADMIN): mật khẩu mặc định cho tài khoản mới và Đặt lại mật khẩu (anh Trường chốt 15/12: không gửi email). Giá trị đầu là chuỗi giữ chỗ `__CHUA_DAT__` (repo công khai, không để mật khẩu thật); Edge Function (bước 2) từ chối cấp tài khoản khi còn chuỗi giữ chỗ.
+- **Chỉ Admin đọc:** chính sách `setting_def_read` loại khoá này với người không có `ADMIN · XEM`; `app.get_setting` báo `HMT_KHONG_CO_QUYEN` cho phiên nhân viên khác (nơi gọi không có phiên, như Edge Function dùng service_role, vẫn đọc được).
+- **Nhật ký không chứa giá trị:** `app.tg_audit` ghi `["đã đổi","đã đổi"]` thay cặp cũ/mới; xoá cứng che cột value. Lịch sử QT-09 (`list_setting_history`) vì vậy chỉ hiện «đã đổi».
+- Luật độ mạnh khi Admin lưu: theo `password_min_length` và `password_require_letter_digit` (`HMT_MAT_KHAU_YEU`).
+- `temp_password_valid_days` (INT, mặc định 7 ngày). `app.temp_password_expired(user_id)`: tài khoản đang bị bắt đổi mật khẩu lần đầu và mật khẩu tạm (`user_temp_password.created_at`, đặt lúc cấp hoặc Đặt lại, xoá khi đổi mật khẩu) quá hạn. Dùng ở `app.login_precheck` (kết quả `HET_HAN_MAT_KHAU_TAM`) và hook `app.custom_access_token_hook` (từ chối cấp token, cả khi gọi thẳng Supabase Auth hay làm mới phiên): hook mới là chỗ chặn thật.

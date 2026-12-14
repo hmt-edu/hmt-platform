@@ -3,6 +3,7 @@
 import { useQuery } from '@tanstack/react-query';
 import { useEffect, useState, type ReactNode } from 'react';
 import { Link } from 'react-router';
+import { useAuth } from '../../lib/auth/authContext';
 import { errorOf, rpc, useDb } from '../../lib/db';
 import { vnDayBounds } from '../../lib/vnDay';
 import { Button, ButtonLink } from '../../ui/Button';
@@ -73,15 +74,16 @@ export function TeacherTodayPage() {
     refetchOnWindowFocus: true,
   });
   const classes = useMyClassList();
-
+  const { claims } = useAuth();
   const header = (
     <div className="flex flex-col gap-0.5">
       <h1 className="text-h1 short:text-h2">
-        Hòa Ma Toán xin chào! <span aria-hidden="true">👋</span>
+        {claims?.name ? `Xin chào, ${claims.name}!` : 'Xin chào!'}{' '}
+        <span aria-hidden="true">👋</span>
       </h1>
       <p className="flex items-center gap-1.5 text-body text-fg-muted">
         <Icon name="calendar" size={16} />
-        {formatDayHeading(todayKey)}/{todayKey.slice(0, 4)}
+        {formatDayHeading(todayKey).replace(/ (\d)/, ', $1')}/{todayKey.slice(0, 4)}
       </p>
     </div>
   );
@@ -135,30 +137,30 @@ export function TeacherTodayPage() {
         />
         <NumberTile
           to={DEBT_PATH}
-          icon="homework"
+          icon="todo"
           tone="bg-brand-50 text-brand-700"
           value={homeworkToGrade(named, now)}
           label="Bài tập cần chấm"
         />
         <NumberTile
           to="/gv/lop"
-          icon="classes"
+          icon="customers"
           tone="bg-success-subtle text-success"
           value={totals?.students ?? '—'}
           label="Học sinh phụ trách"
         />
       </div>
-      <div className="grid grid-cols-1 gap-4 short:gap-3 xl:grid-cols-5">
-        <div className="min-w-0 xl:col-span-3">
+      <div className="grid grid-cols-1 gap-4 short:gap-3 xl:grid-cols-[minmax(0,1.35fr)_minmax(0,1fr)]">
+        <div className="min-w-0">
           <TodaySchedule rows={today} now={now} />
         </div>
-        <div className="min-w-0 xl:col-span-2">
+        <div className="min-w-0">
           <HomeTodo sessions={named} cut={cut} todayKey={todayKey} now={now} />
         </div>
-        <div className="min-w-0 xl:col-span-3">
+        <div className="min-w-0">
           <HomeNotices />
         </div>
-        <div className="min-w-0 xl:col-span-2">
+        <div className="min-w-0">
           <QuickLinks />
         </div>
       </div>
@@ -196,7 +198,12 @@ function NumberTile({
   return (
     <Link to={to} className={cn(box, 'focus-ring hover:shadow-1')}>
       {body}
-      <Icon name="arrowRight" size={16} />
+      <span
+        aria-hidden="true"
+        className="flex size-6 shrink-0 items-center justify-center self-start rounded-full bg-surface"
+      >
+        <Icon name="arrowRight" size={16} />
+      </span>
     </Link>
   );
 }
@@ -221,14 +228,16 @@ function TodaySchedule({ rows, now }: { rows: MySession[]; now: Date }) {
         link={{ to: '/gv/lich', text: 'Xem tất cả' }}
       />
       {rows.length === 0 ? (
-        <StateView
-          kind="empty"
-          title="Hôm nay không có buổi dạy."
-          headingLevel={2}
-          actions={<ButtonLink to="/gv/lich">Xem lịch dạy</ButtonLink>}
-        />
+        <div className="flex flex-1 items-center justify-center">
+          <StateView
+            kind="empty"
+            title="Hôm nay không có buổi dạy."
+            headingLevel={2}
+            actions={<ButtonLink to="/gv/lich">Xem lịch dạy</ButtonLink>}
+          />
+        </div>
       ) : (
-        <ul className="divide-y divide-border">
+        <ul className="flex flex-1 flex-col divide-y divide-border">
           {rows.map((s) => {
             const status = todayStatus(s, now, focus);
             const students = s.progress?.attendance_total;
@@ -237,30 +246,32 @@ function TodaySchedule({ rows, now }: { rows: MySession[]; now: Date }) {
               <li
                 key={s.session_id}
                 className={cn(
-                  'flex flex-wrap items-center gap-x-4 gap-y-2 border-l-[3px] py-3 pr-1 pl-3 short:py-1',
+                  'flex flex-1 flex-wrap items-center gap-x-4 gap-y-2 border-l-[3px] py-3 pr-1 pl-3 short:py-1',
                   on ? 'border-brand-600 bg-brand-50' : 'border-border',
                 )}
               >
                 <span className="w-28 shrink-0 font-semibold tabular">
                   {hhmm(s.start_time)} – {hhmm(s.end_time)}
                 </span>
-                <span className="min-w-40 flex-1">
-                  <span className="block font-semibold" title={s.class_code}>
-                    {s.class_name ?? s.subject_name ?? s.class_code}
+                <span className="flex min-w-40 flex-1 flex-wrap items-center gap-x-2 gap-y-1">
+                  <span className="min-w-0">
+                    <span className="block font-semibold" title={s.class_code}>
+                      {s.class_name ?? s.subject_name ?? s.class_code}
+                    </span>
+                    <span className="block text-caption text-fg-muted">
+                      {[s.branch_name, students === undefined ? null : `${students} học sinh`]
+                        .filter(Boolean)
+                        .join(' · ')}
+                    </span>
                   </span>
-                  <span className="block text-caption text-fg-muted">
-                    {[s.branch_name, students ? `${students} học sinh` : null]
-                      .filter(Boolean)
-                      .join(' · ')}
+                  <span
+                    className={cn(
+                      'rounded-full px-2.5 py-0.5 text-caption font-semibold',
+                      status === 'khac' ? 'bg-surface-subtle text-fg-label' : STATUS_CLASS[status],
+                    )}
+                  >
+                    {status === 'khac' ? (s.status_name ?? 'Nháp') : TODAY_STATUS_TEXT[status]}
                   </span>
-                </span>
-                <span
-                  className={cn(
-                    'rounded-full px-2.5 py-0.5 text-caption font-semibold',
-                    status === 'khac' ? 'bg-surface-subtle text-fg-label' : STATUS_CLASS[status],
-                  )}
-                >
-                  {status === 'khac' ? (s.status_name ?? 'Nháp') : TODAY_STATUS_TEXT[status]}
                 </span>
                 <ButtonLink to={sessionTarget(s, now)} variant={on ? 'primary' : 'secondary'}>
                   Vào lớp
@@ -276,19 +287,19 @@ function TodaySchedule({ rows, now }: { rows: MySession[]; now: Date }) {
 
 function QuickLinks() {
   const items: { to: string; icon: IconName; label: string; tone: string }[] = [
-    { to: '/gv/lich', icon: 'calendar', label: 'Lịch dạy', tone: 'bg-success-subtle' },
+    { to: '/gv/lich', icon: 'customers', label: 'Lịch dạy', tone: 'bg-success-subtle' },
     { to: DEBT_PATH, icon: 'todo', label: 'Việc nợ', tone: 'bg-brand-50' },
   ];
   return (
     <section aria-labelledby="gv-quick" className={HOME_CARD}>
-      <HomeCardHead id="gv-quick" icon="system" title="Truy cập nhanh" />
-      <ul className="grid grid-cols-2 gap-3 short:gap-2">
+      <HomeCardHead id="gv-quick" icon="bolt" title="Truy cập nhanh" />
+      <ul className="grid flex-1 grid-cols-2 gap-3 short:gap-2">
         {items.map((i): ReactNode => (
-          <li key={i.to}>
+          <li key={i.to} className="flex">
             <Link
               to={i.to}
               className={cn(
-                'focus-ring flex flex-col items-center gap-1 rounded-box p-4 font-semibold hover:shadow-1 short:p-2',
+                'focus-ring flex w-full flex-col items-center justify-center gap-1 rounded-box p-4 font-semibold hover:shadow-1 short:p-2',
                 i.tone,
               )}
             >

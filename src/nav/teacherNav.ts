@@ -6,8 +6,8 @@ import type { IconName } from '../ui/icons';
 export const TEACHER_MENU: { to: string; label: string; icon: IconName; end?: boolean }[] = [
   { to: '/gv', label: 'Trang chủ', icon: 'home', end: true },
   { to: '/gv/lich', label: 'Lịch dạy', icon: 'calendar' },
-  { to: '/gv/lop', label: 'Lớp của tôi', icon: 'classes' },
-  { to: '/gv/ho-tro', label: 'Hỗ trợ', icon: 'inbox' },
+  { to: '/gv/lop', label: 'Lớp của tôi', icon: 'customers' },
+  { to: '/gv/ho-tro', label: 'Hỗ trợ', icon: 'headset' },
   { to: '/gv/bao-cao', label: 'Báo cáo', icon: 'results' },
 ];
 

@@ -91,11 +91,16 @@ export function clientIp(headers: { get(name: string): string | null }): string 
 export type LoginRecord = 'THANH_CONG' | 'SAI_MAT_KHAU' | 'TAI_KHOAN_KHOA' | 'KHOA_TAM' | 'LOI';
 
 /** Câu trả lời cho trình duyệt (không lộ tài khoản có tồn tại hay bị khoá không). */
-export type LoginOutcome = 'THANH_CONG' | 'SAI' | 'KHOA_TAM' | 'CAPTCHA' | 'QUA_NHIEU' | 'LOI';
+export type LoginOutcome = 'THANH_CONG' | 'SAI' | 'KHOA_TAM' | 'HET_HAN_MAT_KHAU_TAM' | 'CAPTCHA' | 'QUA_NHIEU' | 'LOI';
 
 export const LOGIN_MESSAGES: Record<Exclude<LoginOutcome, 'THANH_CONG'>, { code: string; message: string }> = {
   SAI: { code: 'HMT_SAI_DANG_NHAP', message: 'Tên đăng nhập hoặc mật khẩu không đúng.' },
   KHOA_TAM: { code: 'HMT_DANG_NHAP_TAM_CHAN', message: 'Đăng nhập tạm thời bị chặn, thử lại sau.' },
+  // Chỉ trả khi mật khẩu NHẬP ĐÚNG (hook cấp token từ chối sau khi Auth kiểm mật khẩu), nên không lộ tài khoản cho người đoán.
+  HET_HAN_MAT_KHAU_TAM: {
+    code: 'HMT_MAT_KHAU_TAM_HET_HAN',
+    message: 'Mật khẩu tạm đã hết hạn. Liên hệ quản trị viên để đặt lại mật khẩu.',
+  },
   CAPTCHA: { code: 'HMT_CAPTCHA', message: 'Chưa qua bước xác minh chống máy tự động. Tải lại trang rồi thử lại.' },
   QUA_NHIEU: { code: 'HMT_QUA_NHIEU_YEU_CAU', message: 'Quá nhiều lần thử từ máy này. Thử lại sau ít phút.' },
   LOI: { code: 'HMT_LOI_HE_THONG', message: 'Không đăng nhập được lúc này, thử lại sau.' },
@@ -113,7 +118,7 @@ const AUTH_TOO_MANY = 429; // allow-number: mã HTTP Supabase Auth trả khi gi�
 
 /**
  * Quyết định câu trả lời và lý do ghi nhật ký.
- * precheck: kết quả app.login_precheck ('OK' | 'TAI_KHOAN_KHOA' | 'KHOA_TAM').
+ * precheck: kết quả app.login_precheck ('OK' | 'TAI_KHOAN_KHOA' | 'KHOA_TAM' | 'HET_HAN_MAT_KHAU_TAM').
  * auth: kết quả gọi Supabase Auth; null khi không gọi (khoá tạm).
  * record null: không ghi (lỗi trước bước kiểm mật khẩu: captcha, giới hạn tốc độ theo IP).
  */
@@ -123,6 +128,12 @@ export function decideLogin(precheck: string, auth: AuthAttempt | null): { outco
   if (auth.status === AUTH_TOO_MANY) return { outcome: 'QUA_NHIEU', record: null };
   // Tài khoản bị khoá: không bao giờ trả phiên, kể cả khi Auth nhận mật khẩu.
   if (precheck === 'TAI_KHOAN_KHOA') return { outcome: 'SAI', record: 'TAI_KHOAN_KHOA' };
+  // Mật khẩu tạm quá hạn (migration 879): chỉ báo «hết hạn» khi mật khẩu đúng (Auth ok hoặc hook từ chối 403); sai mật khẩu vẫn là câu «sai» chung.
+  // Không bao giờ trả phiên. Ghi nhật ký là LOI (không tính vào số lần sai liên tiếp vì mật khẩu đúng).
+  if (precheck === 'HET_HAN_MAT_KHAU_TAM') {
+    if (auth.errorCode === 'invalid_credentials') return { outcome: 'SAI', record: 'SAI_MAT_KHAU' };
+    if (auth.ok || auth.status === AUTH_FORBIDDEN) return { outcome: 'HET_HAN_MAT_KHAU_TAM', record: 'LOI' };
+  }
   if (auth.ok) return { outcome: 'THANH_CONG', record: 'THANH_CONG' };
   if (auth.errorCode === 'invalid_credentials') return { outcome: 'SAI', record: 'SAI_MAT_KHAU' };
   // Bị khoá giữa chừng: hook từ chối cấp token, hoặc Auth báo người dùng bị cấm.

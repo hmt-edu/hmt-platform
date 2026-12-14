@@ -10,16 +10,14 @@ test('Trang chủ ở 1440, 1800, 2150: không dồn trái, thẻ cùng hàng ca
   test.skip(isPhone(page), 'điện thoại một cột');
   await loginStaffUntil(page, 'gv.cs5', /\/gv$/);
   const heading = (name: string | RegExp) => page.getByRole('region', { name });
-  // Q1: nhãn cơ sở cạnh chuông (gv.cs5 chưa có lớp nên lấy cơ sở trong hồ sơ).
-  await expect(
-    page.getByRole('banner').getByText(/^CS5 /, { exact: false }).and(page.locator('p')),
-  ).toBeVisible();
+  // Artifact S01 không có ô cơ sở trên thanh trên.
+  await expect(page.getByRole('banner').getByText(/^CS5 /).and(page.locator('p'))).toHaveCount(0);
   for (const width of [1440, 1800, 2150]) {
     await page.setViewportSize({ width, height: 900 });
     await expect(heading(/Lịch dạy hôm nay/)).toBeVisible();
     // Hai khoảng trống quanh nội dung (thanh bên rộng bằng nhãn menu cộng hai lề của nó) phải bằng nhau.
     const nav = (await page
-      .getByRole('navigation', { name: 'Menu Cổng Giáo viên' })
+      .getByRole('navigation', { name: 'Menu Cổng giáo viên' })
       .boundingBox())!;
     const first = (await heading(/Lịch dạy hôm nay/).boundingBox())!;
     const last = (await heading(/Công việc cần xử lý/).boundingBox())!;

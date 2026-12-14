@@ -334,6 +334,7 @@ function ReviewForm({ sheet, readOnly }: { sheet: ReviewSheet; readOnly: boolean
             // Artifact S07 (RS-1416): chân màn có «Cần nhận xét đủ cả lớp…», «Đã lưu tự động ✓», «Lưu nháp», «Đánh dấu đã xong».
             <GvStepFooter
               sessionId={sessionId}
+              prevPath="noi-dung"
               status={auto.status}
               flush={auto.flush}
               unsaved={dirty}

@@ -1,6 +1,7 @@
 // Buổi dạy (canvas «Cổng Giáo viên» S03, S03a–c; đường dẫn /gv/buoi/:id): tổng quan buổi, danh sách học sinh cuộn trong thẻ,
 // bên phải là nút «Điểm danh» với đồng hồ (app.session_attendance_clock; hạn do máy chủ tính, R-GV-16). Các việc khác của buổi
 // đi bằng thanh bước. Không hiện lý do liên hệ phụ huynh (R-DD-05, R-GV-13).
+import { Icon } from '../../ui/icons';
 import { useQuery } from '@tanstack/react-query';
 import type { ReactNode } from 'react';
 import { useParams } from 'react-router';
@@ -274,6 +275,7 @@ function Side({
           <>
             <ButtonLink to={`/gv/buoi/${sessionId}/noi-dung`} variant="primary">
               Tiếp theo: Ghi nội dung buổi
+              <Icon name="arrowRight" size={16} />
             </ButtonLink>
             <ButtonLink to={attendance}>Xem điểm danh</ButtonLink>
           </>

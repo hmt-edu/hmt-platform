@@ -82,7 +82,7 @@ test('GV-05: tự lưu: bấm trạng thái là lưu, rời màn không hỏi l�
     .getByRole('radio', { name: 'Đi muộn' })
     .click();
   await expect(page.getByText(/^Đã lưu \d{2}:\d{2}$/)).toBeVisible();
-  const menu = isPhone(page) ? 'Thanh điều hướng Cổng Giáo viên' : 'Menu Cổng Giáo viên';
+  const menu = isPhone(page) ? 'Thanh điều hướng Cổng giáo viên' : 'Menu Cổng giáo viên';
   await page
     .getByRole('navigation', { name: menu })
     .getByRole('link', { name: /^Lịch dạy/ })
