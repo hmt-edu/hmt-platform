@@ -687,21 +687,14 @@ describe('Phase 1 CS4: tra chéo tên con giữa Hẹn test và MKT (A-1314 vi�
     'Tình trạng',
     'Note',
   ];
-  const henRow = (ten: string, sdt: string, ngay = '20/1/26', lop = '6') => [
-    'T4',
-    ngay,
-    '17h',
-    ten,
-    lop,
-    '',
-    'PH',
-    sdt,
-    'Page T9',
-    '',
-    '',
-    'Đã test',
-    '',
-  ];
+  const henRow = (
+    ten: string,
+    sdt: string,
+    ngay = '20/1/26',
+    lop = '6',
+    diem = '',
+    tinhTrang = 'Đã test',
+  ) => ['T4', ngay, '17h', ten, lop, '', 'PH', sdt, 'Page T9', diem, '', tinhTrang, ''];
   const henTest = book('HT4', [
     sheet('2026 - OFF', [
       hdHen,
@@ -711,6 +704,8 @@ describe('Phase 1 CS4: tra chéo tên con giữa Hẹn test và MKT (A-1314 vi�
       henRow('', '0900000062'), // C: cả hai file đều thiếu tên
       henRow('Em Mẫu D', '0900000063'), // D
       henRow('Em Mẫu E', '0900000064', '20/1/26', ''), // E: phiếu thiếu khối
+      henRow('Em Mẫu F', '0900000065', '20/1/26', '6', '8', ''), // F: tình trạng trống, có điểm
+      henRow('Em Mẫu G', '0900000066', '20/1/26', '6', '', ''), // G: tình trạng trống, không điểm
     ]),
   ]);
   const prep = book('PREP', []);
@@ -781,6 +776,19 @@ describe('Phase 1 CS4: tra chéo tên con giữa Hẹn test và MKT (A-1314 vi�
     expect(x[0]?.muc).toBe('Sửa');
     // Phiếu có khối (lớp «6») không bị báo.
     expect(tab('06_PHIEUTEST').find((y) => y.sdt_ph === '0900000063')?.khoi).toBe('6');
+  });
+
+  it('R6: tình trạng phiếu trống → có điểm «Hoàn thành», không điểm «Nháp», cả hai ghi CAN_NGUOI_XEM mức Sửa', () => {
+    const p = tab('06_PHIEUTEST');
+    expect(p.find((x) => x.sdt_ph === '0900000065')?.trang_thai_phieu).toBe('Hoàn thành');
+    expect(p.find((x) => x.sdt_ph === '0900000066')?.trang_thai_phieu).toBe('Nháp');
+    const x = tab('CAN_NGUOI_XEM').filter(
+      (r) => r.cot === 'trang_thai_phieu' && String(r.van_de).includes('trống'),
+    );
+    expect(x).toHaveLength(2);
+    expect(x.every((r) => r.muc === 'Sửa')).toBe(true);
+    // Phiếu có tình trạng («Đã test») không bị báo.
+    expect(p.find((y) => y.sdt_ph === '0900000063')?.trang_thai_phieu).not.toBe('');
   });
 
   it('chiều ngược: MKT thiếu tên, Hẹn test có tên → cơ hội có tên em', () => {

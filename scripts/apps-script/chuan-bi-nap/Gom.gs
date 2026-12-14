@@ -714,6 +714,24 @@ function gomPhieuTest_(kq, cs, rows, ctx) {
     ).split('|');
     var trangThai = tt[0] || '';
     if (khongDau_(trangThai).indexOf('hoan thanh') === 0 && diem === '') trangThai = 'Chờ GV chấm';
+    // Trạng thái gốc TRỐNG (Chat chốt 14/12, R6): có điểm → «Hoàn thành», không điểm → «Nháp»; luôn báo người xem
+    // (mức Sửa), vì không báo thì lúc nạp lỗi HMT_NAP_TINH_TRANG_SAI mà không ai biết.
+    if (trangThai === '') {
+      trangThai = diem !== '' ? 'Hoàn thành' : 'Nháp';
+      ghiXem_(
+        kq,
+        cs.ma,
+        T,
+        s,
+        'trang_thai_phieu',
+        chu_(s.tinh_trang),
+        'Sửa',
+        'Tình trạng phiếu test trống: tạm đặt «' +
+          trangThai +
+          (diem !== '' ? '» vì có điểm' : '» vì chưa có điểm') +
+          ', cần người xem xác nhận',
+      );
+    }
     if (!ctx.chTheoSdt[sdt] && !p1)
       ghiXem_(
         kq,
