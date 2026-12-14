@@ -118,16 +118,14 @@ test('GV2-03: Danh sách: máy tính là bảng, điện thoại là chip trạn
     await expect(table.getByRole('columnheader', { name: 'Giáo viên' })).toHaveCount(0);
     await expect(table.locator(link(seed.chot))).toBeVisible();
     await expect(table.locator(link(seed.khac))).toHaveCount(0);
+    // Artifact S02b: không còn dòng tiêu đề «N buổi»; chân bảng ghi «Hiển thị N buổi · …» (kiểm khi bảng đang có buổi, trước khi áp Favorite).
+    await expect(
+      page.getByText(/^Hiển thị \d+ buổi · Buổi quá hạn và còn thiếu xếp đầu$/),
+    ).toBeVisible();
   }
   await expectAccessible(page);
   await page.getByRole('button', { name: 'Favorites', exact: true }).click();
   await page.getByRole('button', { name: /^Sắp quá hạn/ }).click();
-  // Artifact S02b: không còn dòng tiêu đề «N buổi»; chân bảng ghi «Hiển thị N buổi · …» (Favorite đã áp thì bảng vẫn hiện, chân bảng đếm theo bộ lọc).
-  // Điện thoại vẽ thẻ chip, không có chân bảng.
-  const footer = page.getByText(/^Hiển thị \d+ buổi · Buổi quá hạn và còn thiếu xếp đầu$/);
-  if (isPhone(page)) await expect(footer).toHaveCount(0);
-  // Chân bảng chỉ có khi còn buổi sau khi áp Favorite; không còn buổi thì khung báo «Không có buổi nào …» (tuỳ ngày chạy bộ mẫu).
-  else await expect(footer.or(page.getByText(/^Không có buổi nào/))).toBeVisible();
 });
 
 test('GV2-03: máy tính chuyển Lịch, Danh sách, Kanban; Kanban chia cột theo trạng thái, chỉ xem', async ({
