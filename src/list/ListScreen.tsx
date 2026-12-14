@@ -38,6 +38,8 @@ const VIEW_ICON: Record<ViewMode, { icon: IconName; label: string }> = {
   calendar: { icon: 'calendar', label: 'Lịch' },
 };
 
+const LABELLED_ORDER: ViewMode[] = ['calendar', 'list', 'kanban'];
+
 type Action = {
   label: string;
   icon?: IconName;
@@ -55,6 +57,7 @@ export function ListScreen<Row>({
   onStateChange,
   view,
   onViewChange,
+  labelledViews = false,
   rows,
   rowKey,
   rowLabel,
@@ -94,6 +97,8 @@ export function ListScreen<Row>({
   onStateChange: (next: ListState) => void;
   view: ViewMode;
   onViewChange: (view: ViewMode) => void;
+  /** Cổng Giáo viên (artifact «Lịch · Danh sách · Kanban»): nút kiểu xem có chữ, rời nhau, nút đang chọn nền cam đặc; thứ tự Lịch, Danh sách, Kanban. Mặc định tắt (CRM giữ nguyên). */
+  labelledViews?: boolean;
   rows: Row[];
   rowKey: (row: Row) => string;
   rowLabel: (row: Row) => string;
@@ -467,7 +472,22 @@ export function ListScreen<Row>({
               <ColumnsPanel config={config} state={working} onChange={change} />
             </PanelHost>
           )}
-          {config.views.length > 1 && (
+          {config.views.length > 1 && labelledViews && (
+            <div role="group" aria-label="Kiểu xem" className="inline-flex gap-2">
+              {LABELLED_ORDER.filter((v) => config.views.includes(v)).map((v) => (
+                <Button
+                  key={v}
+                  icon={VIEW_ICON[v].icon}
+                  variant={visibleView === v ? 'primary' : 'secondary'}
+                  aria-pressed={visibleView === v}
+                  onClick={() => onViewChange(v)}
+                >
+                  {viewLabels?.[v] ?? VIEW_ICON[v].label}
+                </Button>
+              ))}
+            </div>
+          )}
+          {config.views.length > 1 && !labelledViews && (
             <div
               role="group"
               aria-label="Kiểu xem"

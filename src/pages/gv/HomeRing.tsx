@@ -24,16 +24,18 @@ export function PercentRing({ value, color }: { value: number | null; color: str
         stroke="var(--border-default)"
         strokeWidth={STROKE}
       />
-      <circle
-        cx={RING / 2}
-        cy={RING / 2}
-        r={r}
-        fill="none"
-        stroke={color}
-        strokeWidth={STROKE}
-        strokeLinecap="round"
-        strokeDasharray={`${(pct / 100) * c} ${c}`} // allow-number: phần trăm
-      />
+      {pct > 0 && (
+        <circle
+          cx={RING / 2}
+          cy={RING / 2}
+          r={r}
+          fill="none"
+          stroke={color}
+          strokeWidth={STROKE}
+          strokeLinecap="round"
+          strokeDasharray={`${(pct / 100) * c} ${c}`} // allow-number: phần trăm
+        />
+      )}
     </svg>
   );
 }

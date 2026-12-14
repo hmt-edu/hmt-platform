@@ -659,8 +659,43 @@ function gomPhieuTest_(kq, cs, rows, ctx) {
         return x.v;
       });
     if (!ten && !sdts.length) return;
-    var ngay = sach_(kq, cs.ma, T, s, 'ngay_test', ngay_(s.ngay, namTuTab_(s._tab)));
     var sdt = sdts[0] || '';
+    // Phase 1: dòng Hẹn test thiếu tên con thì tra dòng MKT cùng SĐT (lấy dòng mới nhất; nhiều tên khác nhau thì báo Lưu ý);
+    // cả hai file đều không có tên thì không xuất phiếu (BO_QUA; nếu là dòng đại diện của cơ hội thì ghi GOP_VAO để cơ hội vẫn có dòng mang kỳ vọng).
+    if (p1 && !ten && sdt) {
+      var tenMkt = (ctx.tenMktTheoSdt || {})[sdt] || [];
+      if (tenMkt.length) {
+        ten = tenMkt[tenMkt.length - 1];
+        var khac = tenMkt.filter(function (t, i) {
+          return tenMkt.indexOf(t) === i;
+        });
+        if (khac.length > 1)
+          ghiXem_(
+            kq,
+            cs.ma,
+            T,
+            s,
+            'ho_ten_hs',
+            ten,
+            'Lưu ý',
+            'Hẹn test thiếu tên con: lấy tên ở dòng MKT mới nhất cùng SĐT; MKT có ' +
+              khac.length +
+              ' tên khác nhau',
+          );
+      } else {
+        var dd = kyVongCoHoi_(ctx, sdt, s);
+        vet(
+          s,
+          sdt,
+          dd ? 'GOP_VAO' : 'BO_QUA',
+          'thiếu tên con ở Hẹn test và MKT' + (dd ? ' (không xuất phiếu; cơ hội vẫn xuất)' : ''),
+          dd ? sdt : '',
+          dd,
+        );
+        return;
+      }
+    }
+    var ngay = sach_(kq, cs.ma, T, s, 'ngay_test', ngay_(s.ngay, namTuTab_(s._tab)));
     if (!sdt) ghiXem_(kq, cs.ma, T, s, 'sdt_ph', s.sdt, 'Sửa', 'Không có SĐT hợp lệ');
     var ma = [sdt, ngay, khongDau_(ten)].join('|');
     if (ctx.ptTheoMa[ma]) {
@@ -861,6 +896,21 @@ function gomCoHoiPhase1_(kq, cs, mkt, hen, ctx) {
     var u = xuLy(s, 'HEN_TEST', true);
     if (u) nhan(u);
   });
+  // Chỉ mục tên con ở MKT theo SĐT (dòng cũ → mới) để bước phiếu test cứu dòng Hẹn test thiếu tên (A-1314 việc 5).
+  ctx.tenMktTheoSdt = {};
+  Object.keys(ung).forEach(function (sdt) {
+    var ds = ung[sdt]
+      .filter(function (d) {
+        return d.file === 'MKT' && chu_(d.s.ten_hs);
+      })
+      .sort(function (a, b) {
+        return a.ngay < b.ngay ? -1 : a.ngay > b.ngay ? 1 : a.stt - b.stt;
+      });
+    if (ds.length)
+      ctx.tenMktTheoSdt[sdt] = ds.map(function (d) {
+        return chu_(d.s.ten_hs);
+      });
+  });
   // Mỗi SĐT một cơ hội.
   Object.keys(ung).forEach(function (sdt) {
     var ds = ung[sdt].slice().sort(function (a, b) {
@@ -880,6 +930,20 @@ function gomCoHoiPhase1_(kq, cs, mkt, hen, ctx) {
     var gd = (rGd.loi ? '' : rGd.v).split('|');
     var giaiDoan = gd[0] || '';
     var nhomCon = gd[1] || '';
+    // Giai đoạn trống mà không có lỗi quy đổi (tình trạng gốc trống, hoặc QUY_DOI để trống cố ý): vẫn báo CAN_NGUOI_XEM, không để hỏng âm thầm (Agent Migrate 14/12).
+    if (!rGd.loi && !giaiDoan)
+      ghiXem_(
+        kq,
+        cs.ma,
+        T,
+        dGd.s,
+        'giai_doan',
+        chu_(dGd.s.tinh_trang),
+        'Sửa',
+        chu_(dGd.s.tinh_trang)
+          ? 'Tình trạng «' + chu_(dGd.s.tinh_trang) + '» quy đổi để trống: cơ hội chưa có giai đoạn'
+          : 'Tình trạng gốc trống: cơ hội chưa có giai đoạn',
+      );
     var ngayChot = '';
     if (giaiDoan === 'L8' && !nhomCon) {
       nhomCon = 'L8D';
@@ -958,6 +1022,18 @@ function gomCoHoiPhase1_(kq, cs, mkt, hen, ctx) {
       var e = chu_(d.s.ten_hs || d.s.ten_con);
       if (e && ems.indexOf(e) < 0) ems.push(e);
     });
+    // Tên em lấy từ mọi dòng cùng SĐT ở cả MKT và Hẹn test; cả hai đều không có thì báo, không bỏ cơ hội.
+    if (!ems.length)
+      ghiXem_(
+        kq,
+        cs.ma,
+        T,
+        moi.s,
+        'danh_sach_em',
+        '',
+        'Lưu ý',
+        'Không có tên học sinh ở MKT và Hẹn test cùng SĐT',
+      );
     if (ems.length > 5)
       ghiXem_(
         kq,
@@ -1055,7 +1131,7 @@ function gomTatCa_(coSoList, nguon, quyDoi) {
     gomNguoiDung_(kq, cs, n.NGUOI_DUNG || [], ctx);
     if (cs.phase === 1) {
       // Phase 1: không lớp, học sinh, ghi danh, số dư; SĐT học sinh chỉ để loại khỏi cơ hội.
-      (n.SDT_HOC_SINH || []).forEach(function (r) {
+      (n.SDT_HOC_SINH || []).concat(n.SDT_HOC_SINH_DANG_HOC || []).forEach(function (r) {
         nhieuSdt_(r.sdt1)
           .concat(nhieuSdt_(r.sdt2))
           .forEach(function (x) {
@@ -1185,9 +1261,21 @@ function doiSoatPhase1_(kq) {
   kq.tab['06_PHIEUTEST'].forEach(function (p) {
     them(cs[p.sdt_ph] || '', 'so_phieu_test_trang_thai', p.trang_thai_phieu);
   });
+  var coXuat = {};
   kq.truyVet.forEach(function (t) {
     them(t[0], 'so_dong_nguon_' + t[5]);
     if (t[6] === 'VALID_FALSE') them(t[0], 'so_dong_VALID_FALSE');
+    if (t[5] === 'XUAT_CO_HOI') coXuat[t[0]] = (coXuat[t[0]] || 0) + 1;
+  });
+  // Cơ hội mà dòng đại diện là dòng Hẹn test (không có dòng XUAT_CO_HOI riêng; dòng XUAT_PHIEU_TEST mang kỳ vọng cơ hội):
+  // số dòng 05_COHOI = số dòng XUAT_CO_HOI + chỉ số này. Dùng khi đối soát để không hiểu nhầm là mất dòng.
+  var coCs = {};
+  kq.tab['05_COHOI'].forEach(function (c) {
+    coCs[c.co_so] = (coCs[c.co_so] || 0) + 1;
+  });
+  Object.keys(coCs).forEach(function (m) {
+    var n = coCs[m] - (coXuat[m] || 0);
+    for (var i = 0; i < n; i++) them(m, 'so_co_hoi_dai_dien_la_dong_hen_test');
   });
   Object.keys(dem)
     .sort()
