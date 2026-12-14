@@ -714,6 +714,24 @@ function gomPhieuTest_(kq, cs, rows, ctx) {
     ).split('|');
     var trangThai = tt[0] || '';
     if (khongDau_(trangThai).indexOf('hoan thanh') === 0 && diem === '') trangThai = 'Chờ GV chấm';
+    // Trạng thái gốc TRỐNG (Chat chốt 14/12, R6): có điểm → «Hoàn thành», không điểm → «Nháp»; luôn báo người xem
+    // (mức Sửa), vì không báo thì lúc nạp lỗi HMT_NAP_TINH_TRANG_SAI mà không ai biết.
+    if (trangThai === '') {
+      trangThai = diem !== '' ? 'Hoàn thành' : 'Nháp';
+      ghiXem_(
+        kq,
+        cs.ma,
+        T,
+        s,
+        'trang_thai_phieu',
+        chu_(s.tinh_trang),
+        'Sửa',
+        'Tình trạng phiếu test trống: tạm đặt «' +
+          trangThai +
+          (diem !== '' ? '» vì có điểm' : '» vì chưa có điểm') +
+          ', cần người xem xác nhận',
+      );
+    }
     if (!ctx.chTheoSdt[sdt] && !p1)
       ghiXem_(
         kq,
@@ -740,6 +758,19 @@ function gomPhieuTest_(kq, cs, rows, ctx) {
         'Lưu ý',
         'Chưa có hồ sơ học sinh cùng phụ huynh và tên: hệ thống sẽ Hoãn phiếu này',
       );
+    // Phiếu thiếu khối (hoặc khối ngoài 1–12): lúc nạp sẽ lỗi HMT_NAP_KHOI_SAI, nên báo người xem từ bước gom.
+    var khoiPhieu = (/^(\d{1,2})/.exec(chu_(s.lop)) || [])[1] || '';
+    if (khoiPhieu === '' || Number(khoiPhieu) < 1 || Number(khoiPhieu) > 12)
+      ghiXem_(
+        kq,
+        cs.ma,
+        T,
+        s,
+        'khoi',
+        chu_(s.lop),
+        'Sửa',
+        'Phiếu test thiếu khối (hoặc khối ngoài 1–12): nạp sẽ lỗi HMT_NAP_KHOI_SAI',
+      );
     var phieu = {
       ma_cu: ma,
       sdt_ph: sdt,
@@ -747,7 +778,7 @@ function gomPhieuTest_(kq, cs, rows, ctx) {
       ngay_test: ngay,
       gio_test: sach_(kq, cs.ma, T, s, 'gio_test', gioTest_(s.gio)),
       ho_ten_hs: ten,
-      khoi: (/^(\d{1,2})/.exec(chu_(s.lop)) || [])[1] || '',
+      khoi: khoiPhieu,
       mon: quyDoi_(ctx.quyDoi, 'MON', s.mon, false).v,
       diem: diem,
       trang_thai_phieu: trangThai,
