@@ -2,19 +2,22 @@
  * HMT · Bộ gửi email đặt mật khẩu (Web app của Apps Script). Thẻ A-1512-MAIL-GAS.
  *
  * Làm gì: nhận POST từ Supabase (Edge Function), gửi email đặt mật khẩu tới người dùng mới bằng MailApp.
- * Ai gọi: CHỈ Edge Function của HMT, mang KHOÁ BÍ MẬT. Web app là địa chỉ công khai, nên KHÔNG khoá = công cụ giả danh HMT.
+ * Ai gọi: CHỈ Edge Function của HMT, ký HMAC bằng khoá bí mật. Web app là địa chỉ công khai, nên KHÔNG ký đúng = công cụ giả danh HMT.
  *
- * Đầu vào (JSON): { key, items: [{ email, name, link }], expires_hours? }   (tối đa MAX_ITEMS người mỗi lời gọi)
- * Kết quả (JSON): { ok, sent, failed, failed_index?, error? }  — error là mã: KEY, BODY, QUOTA, LINK, EMAIL, MAIL;
+ * Đầu vào (JSON): { items_raw, expires_hours, ts, nonce, sig }; items_raw là CHUỖI JSON của [{ email, name, link }] (tối đa MAX_ITEMS);
+ *   ts = mili giây từ 1970; nonce = chuỗi ngẫu nhiên dùng một lần; sig = hex HMAC-SHA256(khoá, ts.nonce.items_raw.expires_hours).
+ * Kết quả (JSON): { ok, sent, failed, failed_index?, error? }  — error là mã: SIG, BODY, QUOTA, LINK, EMAIL, MAIL;
  * failed_index: vị trí (từ 0) của các dòng gửi lỗi trong items, KHÔNG trả email, để bên gọi biết ai chưa nhận.
  *
  * Luật bảo mật:
- *  - Khoá nằm ở Script Properties HMT_MAIL_KEY, so sánh thời gian cố định; sai khoá thì không làm gì và không nói lý do chi tiết.
+ *  - Khoá nằm ở Script Properties HMT_MAIL_KEY, chữ ký so thời gian cố định; sai chữ ký, lệch giờ, nonce lặp: không làm gì, một mã SIG chung.
  *  - Liên kết phải bắt đầu bằng một tiền tố cho phép (Script Properties HMT_LINK_PREFIXES, cách nhau dấu phẩy): chặn việc dùng
  *    bộ gửi này để chèn liên kết lừa đảo dù khoá bị lộ.
  *  - KHÔNG ghi nội dung lời gọi vào nhật ký (không email, tên, liên kết, khoá). Nhật ký chỉ có: số người, giờ, kết quả.
  */
 var MAX_ITEMS = 50;
+var MAX_SKEW_MS = 5 * 60 * 1000;
+var NONCE_TTL_SECONDS = 600;
 var DEFAULT_EXPIRES_HOURS = 24;
 var MAX_EXPIRES_HOURS = 168;
 var EMAIL_RE = /^[^\s@<>()"',;:\\]+@[^\s@<>()"',;:\\]+\.[^\s@<>()"',;:\\]+$/;
@@ -27,15 +30,24 @@ function doPost(e) {
   } catch (err) {
     return reply_({ ok: false, sent: 0, failed: 0, error: 'BODY' });
   }
-  if (
-    !body ||
-    typeof body !== 'object' ||
-    !sameSecret_(String(body.key || ''), props.getProperty('HMT_MAIL_KEY'))
-  ) {
-    log_(0, 'KEY');
-    return reply_({ ok: false, sent: 0, failed: 0, error: 'KEY' });
+  // Ký HMAC (thỏa thuận với code-c 15/12): thân {items_raw, expires_hours, ts, nonce, sig}; không còn khoá trần trong thân.
+  // sig = hex HMAC-SHA256(HMT_MAIL_KEY, ts + "." + nonce + "." + items_raw + "." + expires_hours). Ký trên CHÍNH chuỗi items_raw
+  // nhận được (không ký lại JSON đã parse) để hai bên cùng một chuỗi.
+  if (!body || typeof body !== 'object' || !signatureOk_(body, props.getProperty('HMT_MAIL_KEY'))) {
+    return fail_('SIG');
   }
-  var items = body.items;
+  // Chống phát lại: lệch giờ quá 5 phút hoặc nonce đã thấy trong 10 phút thì từ chối.
+  if (Math.abs(Date.now() - Number(body.ts)) > MAX_SKEW_MS) return fail_('SIG');
+  var cache = CacheService.getScriptCache();
+  var nonceKey = 'n:' + String(body.nonce);
+  if (cache.get(nonceKey)) return fail_('SIG');
+  cache.put(nonceKey, '1', NONCE_TTL_SECONDS);
+  var items;
+  try {
+    items = JSON.parse(String(body.items_raw));
+  } catch (err3) {
+    return reply_({ ok: false, sent: 0, failed: 0, error: 'BODY' });
+  }
   if (!Array.isArray(items) || items.length === 0 || items.length > MAX_ITEMS) {
     return reply_({ ok: false, sent: 0, failed: 0, error: 'BODY' });
   }
@@ -96,6 +108,24 @@ function linkAllowed_(link, prefixes) {
   if (link.indexOf('https://') !== 0 || /[\s"'<>]/.test(link)) return false;
   for (var i = 0; i < prefixes.length; i++) if (link.indexOf(prefixes[i]) === 0) return true;
   return false;
+}
+
+/** Kiểm chữ ký HMAC-SHA256 hex của lời gọi. Khoá chưa đặt hoặc thiếu trường thì luôn sai. */
+function signatureOk_(body, key) {
+  if (!key || !body.items_raw || !body.ts || !body.nonce || !body.sig) return false;
+  var message = [
+    String(body.ts),
+    String(body.nonce),
+    String(body.items_raw),
+    String(body.expires_hours),
+  ].join('.');
+  var bytes = Utilities.computeHmacSha256Signature(message, key);
+  var hex = bytes
+    .map(function (b) {
+      return ((b < 0 ? b + 256 : b) + 256).toString(16).slice(1);
+    })
+    .join('');
+  return sameSecret_(String(body.sig).toLowerCase(), hex);
 }
 
 /** So hai chuỗi trong thời gian không phụ thuộc vị trí khác nhau đầu tiên. Khoá chưa đặt thì luôn sai. */
