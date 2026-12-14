@@ -49,7 +49,7 @@ def luu(wb, ten):
 
 
 # ---------------------------------------------------------------- File 1: Các lớp (26-27)
-def file_cac_lop(hs_sdt, dang_hoc_sdt):
+def file_cac_lop(hs_sdt):
     wb = Workbook()
     ws = wb.active
     ws.title = 'LỊCH LỚP'
@@ -60,19 +60,18 @@ def file_cac_lop(hs_sdt, dang_hoc_sdt):
         d.update(nhom_lop='LỚP CHUNG', mon=mon, lop=ma, lich_hoc=lich, thoi_luong=2, giao_vien='Giáo viên Mẫu', ngay_kg=ngay(18, 7, 2026), si_so=12, tinh_trang='Mở', so_buoi=20, nam_hoc='2627')
         ws.append([d[k] for k, _ in tieu_de_mau('LOP')] + ['4', '0040-Quản lý Mẫu', ''])
     cot = tieu_de_mau('HOC_SINH')
-    for ten in ('1. Thông tin HS', '3. Đang học'):
-        w = wb.create_sheet(ten)
-        w.append([t for _, t in cot])
-        w.append(['Hàm'] * len(cot) if ten.startswith('1') else ['x'] * len(cot))  # dòng 2 ghi chú, dữ liệu từ dòng 3
-        for i, (s, ten_hs) in enumerate(hs_sdt if ten.startswith('1') else dang_hoc_sdt):
-            d = {k: '' for k, _ in cot}
-            d.update(sdt1=s, ten_hs=ten_hs, ph1='Phụ huynh của ' + ten_hs, ma_lop='4M1', tinh_trang='Đang học', khoi='4')
-            w.append([d[k] for k, _ in cot])
+    w = wb.create_sheet('1. Thông tin HS')
+    w.append([t for _, t in cot])
+    w.append(['Hàm'] * len(cot))  # dòng 2 ghi chú, dữ liệu từ dòng 3
+    for s, ten_hs in hs_sdt:
+        d = {k: '' for k, _ in cot}
+        d.update(sdt1=s, ten_hs=ten_hs, ph1='Phụ huynh của ' + ten_hs, ma_lop='4M1', tinh_trang='Đang học', khoi='4')
+        w.append([d[k] for k, _ in cot])
     return luu(wb, '1_CAC_LOP_26-27_GIA.xlsx')
 
 
 # ---------------------------------------------------------------- File 4: Học phí
-def file_hoc_phi(hs):
+def file_hoc_phi(hs, dang_hoc_sdt):
     wb = Workbook()
     ws = wb.active
     ws.title = 'Thông tin HS'
@@ -81,6 +80,12 @@ def file_hoc_phi(hs):
     for s, ten in hs:
         d = dict(sdt=s, ten_hs=ten, con_phai_tt=1500, hoc_phi_con_du=0)
         ws.append([d.get(k, '') for k, _ in cot])
+    # Tab «3. Đang học» của file Học phí (file thật): tiêu đề dòng 1, dòng 2 là «x», dữ liệu từ dòng 3.
+    w = wb.create_sheet('3. Đang học')
+    w.append(['Họ tên', 'Khối', 'SĐT(1)', 'SĐT(2)', 'Môn', 'Loại lớp'])
+    w.append(['x'] * 6)
+    for s, ten in dang_hoc_sdt:
+        w.append([ten, '4', s, '', 'TOÁN', 'LỚP CHUNG'])
     return luu(wb, '4_HOC_PHI_GIA.xlsx')
 
 
@@ -191,7 +196,7 @@ def main():
     ca_mkt.append((6, mkt_dong(2, 'Em Mẫu J', '6', '', 'PH Mẫu J', 'Page T9', 'HMT4', TUYET, 'Tiềm năng LV1')))
     s_hs1 = sdt(); mo['SĐT đã là học sinh (tab «1. Thông tin HS») → loại'] = s_hs1
     ca_mkt.append((6, mkt_dong(4, 'Em Mẫu K', '6', s_hs1, 'PH Mẫu K', 'Page T9', 'HMT4', AN, 'Chốt')))
-    s_hs2 = sdt(); mo['SĐT đã là học sinh (tab «3. Đang học») → loại'] = s_hs2
+    s_hs2 = sdt(); mo['SĐT đã là học sinh (tab «3. Đang học» của file Học phí) → loại'] = s_hs2
     ca_mkt.append((6, mkt_dong(6, 'Em Mẫu L', '7', s_hs2, 'PH Mẫu L', 'Page T9', 'HMT4', AN, 'Tiềm năng LV1')))
     s = sdt(); mo['Dòng MKT năm 2025 (tab T12-2025, không đọc)'] = s
     ca_mkt.append(('T12-2025', mkt_dong(20, 'Em Mẫu M', '6', s, 'PH Mẫu M', 'Page T9', 'HMT4', TUYET, 'Tiềm năng LV1')))
@@ -228,8 +233,8 @@ def main():
     q34 = [('15/9', '18h', 'Em Mẫu Y', '6', 'PH Mẫu Y', sdt(), 'Page T9', '', AN, 'Đã test')]
     mo['Hẹn test năm 2025 (tab HMT4.Hẹn test (25-26) và Quý 3- 4.2025: trước tu_ngay)'] = '%s, %s' % (t2526[0][5], q34[0][5])
 
-    p1 = file_cac_lop([(s_hs1, 'Em Mẫu K'), (sdt(), 'Em Mẫu Z1')], [(s_hs2, 'Em Mẫu L'), (sdt(), 'Em Mẫu Z2')])
-    p4 = file_hoc_phi([(s_hs1, 'Em Mẫu K'), (s_hs2, 'Em Mẫu L')])
+    p1 = file_cac_lop([(s_hs1, 'Em Mẫu K'), (sdt(), 'Em Mẫu Z1')])
+    p4 = file_hoc_phi([(s_hs1, 'Em Mẫu K'), (s_hs2, 'Em Mẫu L')], [(s_hs2, 'Em Mẫu L'), (sdt(), 'Em Mẫu Z2')])
     p2 = file_mkt(ca_mkt)
     p3 = file_hen_test(off, onl, t2526, q34)
     md = os.path.join(RA, 'MO-TA-CA-KHO.md')

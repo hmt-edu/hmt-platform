@@ -1055,7 +1055,7 @@ function gomTatCa_(coSoList, nguon, quyDoi) {
     gomNguoiDung_(kq, cs, n.NGUOI_DUNG || [], ctx);
     if (cs.phase === 1) {
       // Phase 1: không lớp, học sinh, ghi danh, số dư; SĐT học sinh chỉ để loại khỏi cơ hội.
-      (n.SDT_HOC_SINH || []).forEach(function (r) {
+      (n.SDT_HOC_SINH || []).concat(n.SDT_HOC_SINH_DANG_HOC || []).forEach(function (r) {
         nhieuSdt_(r.sdt1)
           .concat(nhieuSdt_(r.sdt2))
           .forEach(function (x) {

@@ -207,6 +207,22 @@ describe('Phase 1 CS4 (cơ hội từ MKT + Hẹn test, không lớp/học sinh)
         'Chốt',
         '',
       ],
+      // SĐT chỉ có ở «3. Đang học» (file Học phí): phải bị loại «đã là học sinh».
+      [
+        21,
+        'Học sinh Mẫu 20',
+        '6',
+        '',
+        '',
+        'PH Mẫu 20',
+        '900000020',
+        '',
+        'Page T9',
+        'HMT4',
+        '',
+        'Chốt',
+        '',
+      ],
     ]),
     mktTab('Lead MKT T3-2026', [
       [
@@ -265,12 +281,15 @@ describe('Phase 1 CS4 (cơ hội từ MKT + Hẹn test, không lớp/học sinh)
   ]);
   const cacLop = book('CL4', [
     sheet('1. Thông tin HS', [
-      ['Họ tên', 'SDT(1)', 'SDT(2)'],
+      ['Họ tên', 'SDT(1) - Mã', 'SDT(2)'],
       ['Hàm', 'Điền đủ', 'Điền đủ'],
       ['Học sinh Mẫu 14', '0900000014', ''],
     ]),
+  ]);
+  // «3. Đang học» nằm ở file Học phí (file thật), nhóm SDT_HOC_SINH_DANG_HOC.
+  const hocPhi = book('HP4', [
     sheet('3. Đang học', [
-      ['Họ tên', 'SDT(1)', 'SDT(2)'],
+      ['Họ tên', 'SĐT(1)', 'SĐT(2)'],
       ['x', 'x', 'x'],
       ['Học sinh Mẫu 20', '900000020', ''],
     ]),
@@ -399,7 +418,7 @@ describe('Phase 1 CS4 (cơ hội từ MKT + Hẹn test, không lớp/học sinh)
   };
 
   beforeAll(() => {
-    g = load({ MK: mkt, CL4: cacLop, HT4: henTest }, prep);
+    g = load({ MK: mkt, CL4: cacLop, HT4: henTest, HP4: hocPhi }, prep);
     g.taoCauHinh?.();
     const row = prep.getSheetByName('CAU_HINH_CO_SO')?.data[4] as unknown[];
     Object.assign(row, [
@@ -408,7 +427,7 @@ describe('Phase 1 CS4 (cơ hội từ MKT + Hẹn test, không lớp/học sinh)
       'Có',
       'CL4',
       'HT4',
-      '',
+      'HP4',
       '',
       '2026-11-17',
       1000,
@@ -450,6 +469,7 @@ describe('Phase 1 CS4 (cơ hội từ MKT + Hẹn test, không lớp/học sinh)
     };
     expect(dl('PHIEU_TEST')).toBe('3');
     expect(dl('SDT_HOC_SINH')).toBe('3');
+    expect(dl('SDT_HOC_SINH_DANG_HOC')).toBe('3');
     expect(dl('CO_HOI_MKT')).toBe('');
   });
 
@@ -481,7 +501,10 @@ describe('Phase 1 CS4 (cơ hội từ MKT + Hẹn test, không lớp/học sinh)
     const v = tab('TRUY_VET');
     const dem = (t: string) => v.filter((r) => r.tab === t).length;
     expect(dem('Lead MKT T1-2026')).toBe(5);
-    expect(dem('Lead MKT T2-2026')).toBe(1);
+    expect(dem('Lead MKT T2-2026')).toBe(2);
+    expect(
+      v.find((r) => r.tab === 'Lead MKT T2-2026' && Number(r.so_dong_nguon) === 5),
+    ).toMatchObject({ ket_qua: 'BO_QUA', ly_do: 'đã là học sinh', khoa: '0900000020' });
     expect(dem('Lead MKT T3-2026')).toBe(2);
     expect(dem('2026 - OFF')).toBe(3);
     expect(dem('2026 - ONL')).toBe(2);

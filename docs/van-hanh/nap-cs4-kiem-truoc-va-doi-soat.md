@@ -4,8 +4,8 @@ Dành cho Agent Migrate. Không dán tên, SĐT, id file thật vào chat, log, 
 
 ## 1. Chuẩn bị (một lần)
 1. File máy chạy có đủ 5 tệp mã bản MỚI NHẤT trên main (DocNguon, Gom, Khuon, LamSach, Menu). Dán lại cả 5, không dán thiếu tệp.
-2. Tab `COT_NGUON` bản cũ: XOÁ rồi chạy «Tạo tab cấu hình» để có cột `dong_du_lieu` (Hẹn test, Thông tin HS, Đang học = 3). Kiểm: cột K có số 3 ở nhóm PHIEU_TEST và SDT_HOC_SINH; còn dòng `CO_HOI_MKT | valid`.
-3. `CAU_HINH_CO_SO` dòng CS4: bật = Có; file_cac_lop, file_hen_test, file_mkt điền; phase = 1; tu_ngay = 2026-01-01; quan_ly = tên đăng nhập quản lý; ten_goi = các cách Sheet cũ ghi cơ sở. (file_hoc_phi, file_nguoi_dung để trống ở Phase 1.)
+2. Tab `COT_NGUON` bản cũ: XOÁ rồi chạy «Tạo tab cấu hình» để có cột `dong_du_lieu` (Hẹn test, Thông tin HS, Đang học = 3). Kiểm: cột K có số 3 ở nhóm PHIEU_TEST, SDT_HOC_SINH và SDT_HOC_SINH_DANG_HOC; còn dòng `CO_HOI_MKT | valid`.
+3. `CAU_HINH_CO_SO` dòng CS4: bật = Có; file_cac_lop, file_hen_test, file_mkt và file_hoc_phi (để đọc tab «3. Đang học») điền; phase = 1; tu_ngay = 2026-01-01; quan_ly = tên đăng nhập quản lý; ten_goi = các cách Sheet cũ ghi cơ sở. (file_nguoi_dung để trống ở Phase 1.)
 4. `QUY_DOI` có: NGUON (mẫu + «Chuyển ngang»), NHAN_VIEN (tên cũ → tên đăng nhập; người nghỉ → `*`), CO_HOI (tình trạng cũ → giai đoạn), TEST (nếu cần).
 
 ## 2. Chạy
