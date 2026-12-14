@@ -6,8 +6,8 @@ import { Icon } from '../ui/icons';
 const STEP_LABEL: Record<string, string> = {
   'diem-danh': 'Điểm danh',
   'noi-dung': 'Nội dung buổi',
-  'cham-nhan-xet': 'Nhận xét HS',
-  'cham-kiem-tra': 'Chấm điểm kiểm tra',
+  'cham-nhan-xet': 'Nhận xét & BTVN',
+  'cham-kiem-tra': 'Chấm điểm',
   'cham-btvn': 'Chấm BTVN cũ',
 };
 
@@ -28,7 +28,7 @@ export function GvSessionTrail({ sessionId, step }: { sessionId: string; step: s
         <li className="shrink-0">
           <Link
             to={`/gv/buoi/${sessionId}`}
-            className="focus-ring rounded-control font-semibold text-brand-700 hover:underline"
+            className="focus-ring rounded-control font-normal text-brand-700 hover:underline"
           >
             Buổi dạy
           </Link>
@@ -50,7 +50,7 @@ export function GvSessionTrail({ sessionId, step }: { sessionId: string; step: s
         )}
         <li aria-current="page" className="flex min-w-0 items-center gap-2">
           <Icon name="chevronRight" size={16} />
-          <span className="truncate font-display text-h3 font-bold text-fg">{last}</span>
+          <span className="truncate font-bold text-fg">{last}</span>
         </li>
       </ol>
     </nav>
