@@ -22,6 +22,8 @@ type StepBarProps = {
   current: SessionStepNo;
   /** Các bước đã xong (số bước), hiện dấu ✓. */
   done?: SessionStepNo[];
+  /** Khoá các bước từ `from` trở đi (artifact S05: chưa điểm danh đủ thì chưa sang bước sau), rê chuột hiện `reason`. Không làm mờ bước (Chat 04:33 15/12: chỉ nút «Tiếp theo» mờ). */
+  lock?: { from: SessionStepNo; reason: string } | undefined;
 };
 
 /**
@@ -38,7 +40,7 @@ function SharedStepBar(props: StepBarProps) {
   return <StepBarView {...props} done={[...shared, ...(props.done ?? [])]} />;
 }
 
-function StepBarView({ current, done = [], sessionId, exam = false }: StepBarProps) {
+function StepBarView({ current, done = [], sessionId, exam = false, lock }: StepBarProps) {
   const doneSteps = new Set<SessionStepNo>(done);
   return (
     // Canvas S03, S05: một thẻ, mỗi bước một biểu tượng tròn, nối gạch, gạch chân cam ở bước đang mở, dấu tích ở bước xong.
@@ -90,7 +92,15 @@ function StepBarView({ current, done = [], sessionId, exam = false }: StepBarPro
             {no > 0 && (
               <span aria-hidden="true" className="h-px w-4 grow bg-border max-lg:hidden" />
             )}
-            {sessionId && !isCurrent ? (
+            {sessionId && !isCurrent && lock && no >= lock.from ? (
+              <span
+                aria-disabled="true"
+                title={lock.reason}
+                className={cn(box, 'cursor-not-allowed')}
+              >
+                {body}
+              </span>
+            ) : sessionId && !isCurrent ? (
               <Link
                 to={`/gv/buoi/${sessionId}${path}`}
                 className={cn(box, 'focus-ring tap rounded-control hover:bg-hover')}

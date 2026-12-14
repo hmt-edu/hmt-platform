@@ -51,17 +51,24 @@ test('Lịch dạy theo canvas: hàng tên thứ ở Tháng, một ngày ở Ng�
   await expect(page.getByText(/^(Thứ \S+|Chủ Nhật) \d\d\/\d\d\/\d{4}$/)).toBeVisible();
   await page.getByRole('button', { name: 'Danh sách', exact: true }).click();
   // Cột của bảng kiểm ở gv-lich-day (bài đó tự dựng buổi); ở đây tuần này có thể không có buổi nào.
-  await expect(page.getByRole('button', { name: 'Filters', exact: true })).toBeVisible();
+  // Artifact S02b: Filters, Group By, Favorites gộp MỘT bảng xổ ở ⌄ của ô tìm (không còn ba nút rời).
+  await expect(page.getByRole('button', { name: 'Filters, Group By, Favorites' })).toBeVisible();
 });
 
-test('Trang chủ ở laptop thấp 1366x768: không cuộn trang (L16)', async ({ page }) => {
+// Đổi từ «không cuộn trang» (L16): anh Trường chốt 15/12 (QUYET-DINH-ANH.md, mục 15/12 02:56) dùng thang chữ đầy đủ như artifact
+// (thân 16px), nên Trang chủ ở laptop thấp được phép cuộn dọc. Điều còn phải đúng: cuộn tới đáy thấy đủ các khối, không bị cắt.
+// Đổi từ «không cuộn trang» (L16): anh Trường chốt 15/12 (QUYET-DINH-ANH.md, mục 15/12 02:56) dùng thang chữ đầy đủ như artifact
+// (thân 16px), nên Trang chủ ở laptop thấp được phép cuộn dọc. Điều còn phải đúng: cuộn tới đáy thấy đủ các khối, không bị cắt.
+test('Trang chủ ở laptop thấp 1366x768: cuộn được tới khối cuối, không bị cắt (thang chữ đầy đủ)', async ({
+  page,
+}) => {
   test.skip(isPhone(page), 'điện thoại một cột');
   await loginStaffUntil(page, 'gv.cs5', /\/gv$/);
   await page.setViewportSize({ width: 1366, height: 768 });
   await expect(page.getByRole('region', { name: /Lịch dạy hôm nay/ })).toBeVisible();
-  expect(
-    await page.evaluate<number>('document.documentElement.scrollHeight - window.innerHeight'),
-  ).toBeLessThanOrEqual(0);
+  const quick = page.getByRole('region', { name: 'Truy cập nhanh' });
+  await quick.scrollIntoViewIfNeeded();
+  await expect(quick).toBeInViewport();
 });
 
 test('Chuông: «Xem tất cả thông báo» mở trang Thông báo (GV19)', async ({ page }) => {

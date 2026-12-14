@@ -8,11 +8,11 @@ import { useParams } from 'react-router';
 import { errorOf, HmtError, rpc, useDb } from '../../lib/db';
 import { AttendanceDialogs } from './AttendanceDialogs';
 import { useAttendanceDraft } from './useAttendanceDraft';
-import { AutoSaveStatusView, SaveDraftButton } from './AutoSaveStatusView';
+import { AutoSaveStatusView } from './AutoSaveStatusView';
 import { SHOWN_ON_SCREEN_CODE, useAutoSave } from './useAutoSave';
 import { Button, ButtonLink } from '../../ui/Button';
 import { Tag } from '../../ui/Data';
-import { UnsavedGuard } from '../../ui/Dialogs';
+import { BlockingDialog, ConfirmDialog, UnsavedGuard } from '../../ui/Dialogs';
 import { Alert, Spinner, StateView } from '../../ui/Feedback';
 import { StickyActionBar } from '../../ui/StickyActionBar';
 import { cn } from '../../ui/cn';
@@ -37,6 +37,9 @@ import {
   type AttendanceStudent,
 } from './attendanceLogic';
 
+/** Chữ của artifact S05 khi chưa điểm danh đủ mà muốn đi tiếp. */
+const NOT_ALL_MARKED = 'Hãy điểm danh đủ tất cả học sinh trước khi đi tiếp';
+
 export function TeacherAttendancePage() {
   const { id = '' } = useParams();
   const supabase = useDb();
@@ -49,7 +52,8 @@ export function TeacherAttendancePage() {
   const attendance = useAttendanceDraft(id, query.data);
   // «Báo vận hành» và «Gửi ticket sửa» (5.3: chuyển dần từ màn Buổi dạy) cần thông tin đầu buổi.
   const overview = useSessionOverview(id).data;
-  const [dialog, setDialog] = useState<'ops' | 'ticket' | null>(null);
+  const [dialog, setDialog] = useState<'ops' | 'ticket' | 'tick' | 'reset' | null>(null);
+  const [resetting, setResetting] = useState(false);
   const { draft, saveError } = attendance;
   const rows = useRef<Record<string, HTMLElement | null>>({});
   const signature = attendance.dirty ? JSON.stringify(draft) : '';
@@ -152,6 +156,10 @@ export function TeacherAttendancePage() {
   const firstStatus = data.statuses[0];
   // Đã điểm danh đủ và không còn bản nháp: hiện tóm tắt, nút «Bước tiếp» và «Sửa điểm danh» (khung GV05_buoc_tiep).
   const allMarked = total > 0 && marked === total;
+  // «↺ Làm lại» chỉ bấm được khi có gì để xoá (trạng thái hoặc ghi chú của giáo viên).
+  // Tên trạng thái đầu danh mục (Có mặt) viết thường cho nút và hộp «Tick nhanh» (artifact S05).
+  const firstName = firstStatus ? firstStatus.name.toLocaleLowerCase('vi') : '';
+  const canReset = marked > 0 || data.students.some((s) => s.teacher_note);
 
   function choose(student: AttendanceStudent, code: string | null) {
     if (!done) attendance.choose(student, code);
@@ -181,6 +189,7 @@ export function TeacherAttendancePage() {
         current={1}
         done={allMarked && !dirty ? [1] : []}
         exam={overview?.review_form === 'DIEM'}
+        lock={done || allMarked ? undefined : { from: 2, reason: NOT_ALL_MARKED }}
       />
       <UnsavedGuard
         when={dirty && !auto.onlySaving}
@@ -206,25 +215,27 @@ export function TeacherAttendancePage() {
         values={data.students.map((st) => effectiveStatus(st, draft))}
       />
       <div className="flex flex-wrap items-center gap-2">
-        <p className="text-body font-semibold">
+        {/* Artifact S05 không có dòng «Đã điểm danh n/N»: giữ cho trình đọc màn hình (vùng sống) và e2e. */}
+        <p className="sr-only" role="status">
           Đã điểm danh {marked}/{total}
         </p>
-        {!done && firstStatus && marked < total && (
-          <Button variant="secondary" onClick={() => attendance.fillEmpty(firstStatus.code)}>
-            Cả lớp {firstStatus.name.toLocaleLowerCase('vi')}
-          </Button>
-        )}
         <AutoSaveStatusView status={auto.status} onRetry={() => void auto.flush()} />
       </div>
-      {!done && (
-        <p className="hidden text-caption text-fg-muted lg:block">
-          Bấm 1–4 chọn trạng thái ({data.statuses.map((s, i) => `${i + 1} ${s.name}`).join(' · ')}),
-          tự sang em kế. Mũi tên lên xuống đổi hàng. Tự lưu khi bấm.
-        </p>
-      )}
 
       {/* Laptop: một thẻ, danh sách cuộn trong thẻ (không cuộn cả trang); điện thoại: từng em một thẻ. */}
       <div className="lg:overflow-hidden lg:rounded-card lg:border lg:border-border lg:bg-surface">
+        {/* Artifact S05 (Chat 02:56 15/12): «Tick nhanh» nằm trong thẻ bảng, luôn hiện; bấm ra hộp xác nhận. */}
+        <div className="flex items-center justify-end border-b border-border px-4 py-2 max-lg:mb-2 max-lg:border-0 max-lg:px-0">
+          <Button
+            variant="secondary"
+            icon="check"
+            className="border-success-solid text-success-solid hover:bg-success-subtle"
+            disabled={done || !firstStatus}
+            onClick={() => setDialog('tick')}
+          >
+            Tick nhanh: {firstName} cả lớp
+          </Button>
+        </div>
         <div
           aria-hidden="true"
           className={cn(
@@ -305,17 +316,84 @@ export function TeacherAttendancePage() {
       </div>
 
       {saveError && <Alert tone="danger">{saveError}</Alert>}
-      {!done && <SaveDraftButton status={auto.status} onSave={() => void auto.flush()} />}
-      {!done && !dirty && (
+      {/* Artifact bản tương tác (Chat 02:52, 02:56 15/12): không có «Lưu nháp» (đã có «Đã lưu tự động»);
+          bên trái «↺ Làm lại» (hộp xác nhận), bên phải «‹ Quay lại» cạnh «Tiếp theo». */}
+      {!done && (
         <StickyActionBar>
-          <ButtonLink to={`/gv/buoi/${id}/noi-dung`} variant="primary" className="max-lg:w-full">
-            Tiếp theo: Ghi nội dung buổi
+          <Button
+            variant="secondary"
+            icon="undo"
+            className="mr-auto"
+            disabled={!canReset || resetting}
+            onClick={() => setDialog('reset')}
+          >
+            Làm lại
+          </Button>
+          <ButtonLink to={`/gv/buoi/${id}`} variant="secondary">
+            ‹ Quay lại
           </ButtonLink>
+          {/* Artifact S05 (Ra soát 03:48 15/12): chưa đủ cả lớp thì «Tiếp theo» mờ, không đi được, rê chuột hiện lý do. */}
+          {!dirty && allMarked && (
+            <ButtonLink to={`/gv/buoi/${id}/noi-dung`} variant="primary" className="max-lg:w-full">
+              Tiếp theo: Ghi nội dung buổi
+              <Icon name="arrowRight" size={16} />
+            </ButtonLink>
+          )}
+          {!dirty && !allMarked && (
+            <Button
+              variant="primary"
+              aria-disabled="true"
+              title={NOT_ALL_MARKED}
+              className="cursor-not-allowed opacity-45 max-lg:w-full"
+            >
+              Tiếp theo: Ghi nội dung buổi
+              <Icon name="arrowRight" size={16} />
+            </Button>
+          )}
         </StickyActionBar>
       )}
       {done && <p className="text-caption text-fg-muted">Không sửa được ở cổng giáo viên.</p>}
 
       <AttendanceDialogs attendance={attendance} statuses={data.statuses} />
+      {/* Artifact S05: còn em trống thì hỏi kèm số em, nút «Đồng ý» xanh lá; không còn ai thì báo và chỉ có «Huỷ». */}
+      {firstStatus && total - marked > 0 && (
+        <ConfirmDialog
+          open={dialog === 'tick'}
+          onOpenChange={(open) => !open && setDialog(null)}
+          title={`Đánh dấu ${firstName} cả lớp?`}
+          description={`Có ${total - marked} học sinh chưa điểm danh sẽ được đánh dấu «${firstStatus.name}». Học sinh đã chọn trạng thái được giữ nguyên.`}
+          confirmLabel="Đồng ý"
+          tone="success"
+          onConfirm={() => {
+            attendance.fillEmpty(firstStatus.code);
+            setDialog(null);
+          }}
+        />
+      )}
+      {firstStatus && total - marked === 0 && (
+        <BlockingDialog
+          open={dialog === 'tick'}
+          onOpenChange={(open) => !open && setDialog(null)}
+          title={`Đánh dấu ${firstName} cả lớp?`}
+          message="Tất cả học sinh đã được điểm danh, không còn ai để tick nhanh."
+          acknowledgeLabel="Huỷ"
+        />
+      )}
+      <ConfirmDialog
+        open={dialog === 'reset'}
+        onOpenChange={(open) => !open && setDialog(null)}
+        title="Làm lại điểm danh?"
+        description="Toàn bộ trạng thái và lý do điểm danh của buổi này sẽ bị xoá để bạn điểm danh lại từ đầu. Thao tác này không hoàn tác được."
+        confirmLabel="Xoá và làm lại"
+        busy={resetting}
+        onConfirm={() => {
+          setResetting(true);
+          void attendance.reset().finally(() => {
+            setResetting(false);
+            setDialog(null);
+          });
+        }}
+      />
       {dialogs}
     </Shell>
   );

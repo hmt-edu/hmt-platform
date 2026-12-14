@@ -34,11 +34,14 @@ import {
 import type { ImportResult } from './importFile';
 import {
   importBatch,
+  importExportCheckAll,
   importReconcile,
   importRunFinish,
   importRunOpen,
   importRunOrder,
   importRunProblems,
+  logExportCheck,
+  newExportSalt,
   previewBatch,
   type OpenRun,
   type RunReport,
@@ -400,9 +403,130 @@ function BundleForm({
             </>
           )}
           <ReconcileBlock report={report} />
+          <ReconcileTools
+            report={report}
+            branches={plan?.branches ?? []}
+            onDownloadReconcile={() =>
+              downloadText(
+                `doi-soat-${file?.name.replace(/\.xlsx$/i, '') ?? report.id}.json`,
+                JSON.stringify(report.reconcile, null, 2),
+                'application/json;charset=utf-8',
+              )
+            }
+            onExport={async (salt) => {
+              const result = await importExportCheckAll(supabase, plan?.branches ?? [], salt);
+              await logExportCheck(supabase, plan?.branches ?? [], result.rowCount);
+              downloadText(
+                `kiem-tra-doi-soat-${(plan?.branches ?? []).join('-').toLowerCase()}.json`,
+                JSON.stringify(result, null, 2),
+                'application/json;charset=utf-8',
+              );
+            }}
+          />
           {error && <Alert tone="danger">{error}</Alert>}
         </div>
       )}
     </StepDialog>
+  );
+}
+
+/**
+ * Đối soát sau nạp (Admin): tải JSON kết quả đối soát của lượt nạp vừa rồi, và «Xuất kiểm tra đối soát» (mig 870) với muối ngẫu nhiên.
+ * Muối chỉ giữ trong bộ nhớ, hiện MỘT lần để người kiểm dùng lại khi đối chiếu; không lưu, không vào file, không vào nhật ký xuất.
+ */
+function ReconcileTools({
+  report,
+  branches,
+  onDownloadReconcile,
+  onExport,
+}: {
+  report: RunReport;
+  branches: string[];
+  onDownloadReconcile: () => void;
+  onExport: (salt: string) => Promise<void>;
+}) {
+  const [salt, setSalt] = useState<string | null>(null);
+  const [busy, setBusy] = useState(false);
+  const [err, setErr] = useState<string | null>(null);
+  async function run() {
+    const fresh = newExportSalt();
+    setBusy(true);
+    setErr(null);
+    setSalt(null);
+    try {
+      await onExport(fresh);
+      setSalt(fresh);
+    } catch (e) {
+      setErr(errorOf(e).message);
+    } finally {
+      setBusy(false);
+    }
+  }
+  return (
+    <section className="flex flex-col gap-2" aria-label="Kiểm tra chéo sau nạp">
+      <b>Kiểm tra chéo sau nạp</b>
+      <div className="flex flex-wrap gap-2">
+        {report.reconcile && (
+          <Button icon="download" onClick={onDownloadReconcile}>
+            Tải JSON đối soát
+          </Button>
+        )}
+        <Button
+          icon="download"
+          loading={busy}
+          disabled={branches.length === 0}
+          onClick={() => void run()}
+        >
+          Xuất kiểm tra đối soát
+        </Button>
+      </div>
+      {branches.length === 0 && (
+        <span className="text-caption text-fg-muted">
+          File không có cột co_so nên chưa biết xuất cho cơ sở nào.
+        </span>
+      )}
+      {err && <Alert tone="danger">{err}</Alert>}
+      {salt && (
+        <Alert tone="warning">
+          Muối của lần xuất này (chỉ hiện <b>một lần</b>, không lưu ở đâu, không nằm trong file):{' '}
+          <code className="font-mono">{salt}</code>. Ghi lại ngay để người kiểm dùng khi đối chiếu.
+          <div className="mt-2">
+            <Button onClick={() => setSalt(null)}>Đã ghi lại, ẩn muối</Button>
+          </div>
+        </Alert>
+      )}
+    </section>
+  );
+}
+
+/** Mật khẩu tạm của tab Người dùng chỉ hiện một lần (như nạp từng loại): chưa tải thì chưa đóng được hộp. */
+function PasswordsNotice({
+  passwords,
+  saved,
+  onSaved,
+}: {
+  passwords: { username: string; password: string }[];
+  saved: boolean;
+  onSaved: () => void;
+}) {
+  if (passwords.length === 0) return null;
+  return (
+    <Alert tone="warning">
+      Mật khẩu tạm của {passwords.length} tài khoản chỉ hiện <b>một lần</b>, không lưu ở đâu. Tải
+      file ngay để giao từng người; người dùng phải đổi mật khẩu ở lần đăng nhập đầu. Chưa tải thì
+      chưa đóng được hộp này.
+      <div className="mt-2">
+        <Button
+          icon="download"
+          onClick={() => {
+            downloadText('mat-khau-tam.csv', passwordsCsv(passwords));
+            onSaved();
+          }}
+        >
+          Tải file mật khẩu tạm
+        </Button>
+        {saved && <span className="ml-2 text-caption">Đã tải.</span>}
+      </div>
+    </Alert>
   );
 }
