@@ -49,7 +49,8 @@ export function TeacherAttendancePage() {
   const attendance = useAttendanceDraft(id, query.data);
   // «Báo vận hành» và «Gửi ticket sửa» (5.3: chuyển dần từ màn Buổi dạy) cần thông tin đầu buổi.
   const overview = useSessionOverview(id).data;
-  const [dialog, setDialog] = useState<'ops' | 'ticket' | 'tick' | null>(null);
+  const [dialog, setDialog] = useState<'ops' | 'ticket' | 'tick' | 'reset' | null>(null);
+  const [resetting, setResetting] = useState(false);
   const { draft, saveError } = attendance;
   const rows = useRef<Record<string, HTMLElement | null>>({});
   const signature = attendance.dirty ? JSON.stringify(draft) : '';
@@ -152,6 +153,8 @@ export function TeacherAttendancePage() {
   const firstStatus = data.statuses[0];
   // Đã điểm danh đủ và không còn bản nháp: hiện tóm tắt, nút «Bước tiếp» và «Sửa điểm danh» (khung GV05_buoc_tiep).
   const allMarked = total > 0 && marked === total;
+  // «↺ Làm lại» chỉ bấm được khi có gì để xoá (trạng thái hoặc ghi chú của giáo viên).
+  const canReset = marked > 0 || data.students.some((s) => s.teacher_note);
 
   function choose(student: AttendanceStudent, code: string | null) {
     if (!done) attendance.choose(student, code);
@@ -305,11 +308,20 @@ export function TeacherAttendancePage() {
       </div>
 
       {saveError && <Alert tone="danger">{saveError}</Alert>}
-      {/* Artifact bản tương tác (Chat 02:52 15/12): không có «Lưu nháp» (đã có «Đã lưu tự động»);
-          «‹ Quay lại» nằm bên phải cạnh «Tiếp theo»; bên trái để trống cho «↺ Làm lại» (chờ anh duyệt). */}
+      {/* Artifact bản tương tác (Chat 02:52, 02:56 15/12): không có «Lưu nháp» (đã có «Đã lưu tự động»);
+          bên trái «↺ Làm lại» (hộp xác nhận), bên phải «‹ Quay lại» cạnh «Tiếp theo». */}
       {!done && (
         <StickyActionBar>
-          <ButtonLink to={`/gv/buoi/${id}`} variant="secondary" className="ml-auto">
+          <Button
+            variant="secondary"
+            icon="undo"
+            className="mr-auto"
+            disabled={!canReset || resetting}
+            onClick={() => setDialog('reset')}
+          >
+            Làm lại
+          </Button>
+          <ButtonLink to={`/gv/buoi/${id}`} variant="secondary">
             ‹ Quay lại
           </ButtonLink>
           {!dirty && (
@@ -336,6 +348,21 @@ export function TeacherAttendancePage() {
           }}
         />
       )}
+      <ConfirmDialog
+        open={dialog === 'reset'}
+        onOpenChange={(open) => !open && setDialog(null)}
+        title="Làm lại điểm danh?"
+        description="Toàn bộ trạng thái và lý do điểm danh của buổi này sẽ bị xoá để bạn điểm danh lại từ đầu. Thao tác này không hoàn tác được."
+        confirmLabel="Xoá và làm lại"
+        busy={resetting}
+        onConfirm={() => {
+          setResetting(true);
+          void attendance.reset().finally(() => {
+            setResetting(false);
+            setDialog(null);
+          });
+        }}
+      />
       {dialogs}
     </Shell>
   );
