@@ -86,6 +86,7 @@ function doPost(e) {
     ok: failed === 0,
     sent: sent,
     failed: failed,
+    failed_index: failed === 0 ? undefined : failedIndex,
     error: failed === 0 ? undefined : 'MAIL',
   });
 }
