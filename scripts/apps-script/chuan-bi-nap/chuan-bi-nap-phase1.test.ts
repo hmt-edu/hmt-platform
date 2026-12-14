@@ -626,3 +626,152 @@ describe('Phase 1 CS4 (cơ hội từ MKT + Hẹn test, không lớp/học sinh)
     expect(g2).toMatchObject({ so_co_hoi: 4, so_co_hoi_L8: 1, so_phieu_test: 3 });
   });
 });
+
+describe('Phase 1 CS4: tra chéo tên con giữa Hẹn test và MKT (A-1314 việc 5)', () => {
+  const mktHead = [
+    'Ngày',
+    'Họ và tên HS',
+    'Lớp',
+    'Trường',
+    'SĐT HS',
+    'Họ và tên PH',
+    'SĐT PH',
+    'Nhu cầu KH',
+    'Nguồn',
+    'Cơ sở',
+    'Người phụ trách',
+    'Tình trạng',
+    'Note Marketing',
+    'Valid',
+  ];
+  const mktRow = (ngay: number, ten: string, sdt: string) => [
+    'x',
+    ngay,
+    ten,
+    '6',
+    '',
+    '',
+    'PH',
+    sdt,
+    '',
+    'Page T9',
+    'HMT4',
+    '',
+    'Tiềm năng LV1',
+    '',
+    'TRUE',
+  ];
+  const mkt = book('MK', [
+    sheet('Lead MKT T1-2026', [
+      ['LƯU Ý'],
+      [''],
+      ['', ...mktHead],
+      mktRow(5, 'Em Mẫu A', '900000060'), // A: MKT có tên, Hẹn test thiếu → cứu
+      mktRow(6, 'Em Mẫu B cũ', '900000061'), // B: MKT hai tên khác nhau
+      mktRow(9, 'Em Mẫu B mới', '900000061'),
+      mktRow(7, '', '900000063'), // D: MKT thiếu tên, Hẹn test có tên
+    ]),
+  ]);
+  const hdHen = [
+    'Thứ',
+    'Ngày',
+    'Giờ',
+    'Họ và tên con',
+    'Lớp ',
+    'Trường ',
+    'Phụ huynh',
+    'SĐT ',
+    'Nguồn',
+    'Điểm test',
+    'Người tư vấn',
+    'Tình trạng',
+    'Note',
+  ];
+  const henRow = (ten: string, sdt: string, ngay = '20/1/26') => [
+    'T4',
+    ngay,
+    '17h',
+    ten,
+    '6',
+    '',
+    'PH',
+    sdt,
+    'Page T9',
+    '',
+    '',
+    'Đã test',
+    '',
+  ];
+  const henTest = book('HT4', [
+    sheet('2026 - OFF', [
+      hdHen,
+      [],
+      henRow('', '0900000060'), // A
+      henRow('', '0900000061'), // B
+      henRow('', '0900000062'), // C: cả hai file đều thiếu tên
+      henRow('Em Mẫu D', '0900000063'), // D
+    ]),
+  ]);
+  const prep = book('PREP', []);
+  let g: Record<string, (...a: unknown[]) => unknown>;
+  const tab = (n: string): Record<string, unknown>[] => {
+    const s = prep.getSheetByName(n);
+    if (!s) return [];
+    const [head, ...rows] = s.data as string[][];
+    return rows.map((r) => Object.fromEntries((head ?? []).map((h, i) => [h, r[i]])));
+  };
+  beforeAll(() => {
+    g = load({ MK: mkt, HT4: henTest }, prep);
+    g.taoCauHinh?.();
+    Object.assign(prep.getSheetByName('CAU_HINH_CO_SO')?.data[4] as unknown[], [
+      'CS4',
+      'HMT4',
+      'Có',
+      '',
+      'HT4',
+      '',
+      '',
+      '2026-11-17',
+      1000,
+      'MK',
+      1,
+      '2026-01-01',
+      'qlmau',
+    ]);
+    const qd = prep.getSheetByName('QUY_DOI');
+    qd?.data.push(['NHAN_VIEN', 'x', '*', '', '']);
+    qd?.data.push(['CO_HOI', 'Tiềm năng LV1', 'L4|L4A', '', '']);
+    g.gomVaLamSach?.();
+  });
+
+  it('cứu được tên: Hẹn test thiếu tên lấy tên MKT cùng SĐT', () => {
+    const p = tab('06_PHIEUTEST').find((x) => x.sdt_ph === '0900000060');
+    expect(p?.ho_ten_hs).toBe('Em Mẫu A');
+  });
+
+  it('MKT có nhiều tên khác nhau: lấy dòng mới nhất và ghi CAN_NGUOI_XEM mức Lưu ý', () => {
+    const p = tab('06_PHIEUTEST').find((x) => x.sdt_ph === '0900000061');
+    expect(p?.ho_ten_hs).toBe('Em Mẫu B mới');
+    const x = tab('CAN_NGUOI_XEM').filter(
+      (r) => r.cot === 'ho_ten_hs' && String(r.van_de).includes('2 tên khác nhau'),
+    );
+    expect(x).toHaveLength(1);
+    expect(x[0]?.muc).toBe('Lưu ý');
+  });
+
+  it('cả hai file đều thiếu tên: không xuất phiếu, TRUY_VET ghi lý do; cơ hội vẫn xuất kèm Lưu ý', () => {
+    expect(tab('06_PHIEUTEST').some((x) => x.sdt_ph === '0900000062')).toBe(false);
+    const v = tab('TRUY_VET').find((r) => r.khoa === '0900000062');
+    expect(String(v?.ly_do)).toContain('thiếu tên con ở Hẹn test và MKT');
+    expect(['BO_QUA', 'GOP_VAO']).toContain(v?.ket_qua);
+    expect(tab('05_COHOI').some((c) => c.ma_cu === '0900000062')).toBe(true);
+    expect(
+      tab('CAN_NGUOI_XEM').some((r) => String(r.van_de).includes('Không có tên học sinh')),
+    ).toBe(true);
+  });
+
+  it('chiều ngược: MKT thiếu tên, Hẹn test có tên → cơ hội có tên em', () => {
+    const c = tab('05_COHOI').find((x) => x.ma_cu === '0900000063');
+    expect(String(c?.danh_sach_em)).toContain('Em Mẫu D');
+  });
+});

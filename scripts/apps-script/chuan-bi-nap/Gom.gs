@@ -659,8 +659,43 @@ function gomPhieuTest_(kq, cs, rows, ctx) {
         return x.v;
       });
     if (!ten && !sdts.length) return;
-    var ngay = sach_(kq, cs.ma, T, s, 'ngay_test', ngay_(s.ngay, namTuTab_(s._tab)));
     var sdt = sdts[0] || '';
+    // Phase 1: dòng Hẹn test thiếu tên con thì tra dòng MKT cùng SĐT (lấy dòng mới nhất; nhiều tên khác nhau thì báo Lưu ý);
+    // cả hai file đều không có tên thì không xuất phiếu (BO_QUA; nếu là dòng đại diện của cơ hội thì ghi GOP_VAO để cơ hội vẫn có dòng mang kỳ vọng).
+    if (p1 && !ten && sdt) {
+      var tenMkt = (ctx.tenMktTheoSdt || {})[sdt] || [];
+      if (tenMkt.length) {
+        ten = tenMkt[tenMkt.length - 1];
+        var khac = tenMkt.filter(function (t, i) {
+          return tenMkt.indexOf(t) === i;
+        });
+        if (khac.length > 1)
+          ghiXem_(
+            kq,
+            cs.ma,
+            T,
+            s,
+            'ho_ten_hs',
+            ten,
+            'Lưu ý',
+            'Hẹn test thiếu tên con: lấy tên ở dòng MKT mới nhất cùng SĐT; MKT có ' +
+              khac.length +
+              ' tên khác nhau',
+          );
+      } else {
+        var dd = kyVongCoHoi_(ctx, sdt, s);
+        vet(
+          s,
+          sdt,
+          dd ? 'GOP_VAO' : 'BO_QUA',
+          'thiếu tên con ở Hẹn test và MKT' + (dd ? ' (không xuất phiếu; cơ hội vẫn xuất)' : ''),
+          dd ? sdt : '',
+          dd,
+        );
+        return;
+      }
+    }
+    var ngay = sach_(kq, cs.ma, T, s, 'ngay_test', ngay_(s.ngay, namTuTab_(s._tab)));
     if (!sdt) ghiXem_(kq, cs.ma, T, s, 'sdt_ph', s.sdt, 'Sửa', 'Không có SĐT hợp lệ');
     var ma = [sdt, ngay, khongDau_(ten)].join('|');
     if (ctx.ptTheoMa[ma]) {
@@ -861,6 +896,21 @@ function gomCoHoiPhase1_(kq, cs, mkt, hen, ctx) {
     var u = xuLy(s, 'HEN_TEST', true);
     if (u) nhan(u);
   });
+  // Chỉ mục tên con ở MKT theo SĐT (dòng cũ → mới) để bước phiếu test cứu dòng Hẹn test thiếu tên (A-1314 việc 5).
+  ctx.tenMktTheoSdt = {};
+  Object.keys(ung).forEach(function (sdt) {
+    var ds = ung[sdt]
+      .filter(function (d) {
+        return d.file === 'MKT' && chu_(d.s.ten_hs);
+      })
+      .sort(function (a, b) {
+        return a.ngay < b.ngay ? -1 : a.ngay > b.ngay ? 1 : a.stt - b.stt;
+      });
+    if (ds.length)
+      ctx.tenMktTheoSdt[sdt] = ds.map(function (d) {
+        return chu_(d.s.ten_hs);
+      });
+  });
   // Mỗi SĐT một cơ hội.
   Object.keys(ung).forEach(function (sdt) {
     var ds = ung[sdt].slice().sort(function (a, b) {
@@ -972,6 +1022,18 @@ function gomCoHoiPhase1_(kq, cs, mkt, hen, ctx) {
       var e = chu_(d.s.ten_hs || d.s.ten_con);
       if (e && ems.indexOf(e) < 0) ems.push(e);
     });
+    // Tên em lấy từ mọi dòng cùng SĐT ở cả MKT và Hẹn test; cả hai đều không có thì báo, không bỏ cơ hội.
+    if (!ems.length)
+      ghiXem_(
+        kq,
+        cs.ma,
+        T,
+        moi.s,
+        'danh_sach_em',
+        '',
+        'Lưu ý',
+        'Không có tên học sinh ở MKT và Hẹn test cùng SĐT',
+      );
     if (ems.length > 5)
       ghiXem_(
         kq,
