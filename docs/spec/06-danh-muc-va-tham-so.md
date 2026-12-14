@@ -63,6 +63,7 @@ Không danh mục nào được xoá hay đổi mã.
 | Marketing | Referral | By Customer · By HMT |
 | Marketing | Upsale | Cross-Sale (bán thêm, không phải tái tục) |
 | Marketing | Ban Giám Đốc | (không có Medium) |
+| Marketing | Transfer | Sibling Transfer (khách «Chuyển ngang»: chuyển học phí cho anh chị em; không dùng Upsale hay Cross-Sale; anh chốt 14/12, migration 871) |
 | Telemarketing | Cold Call | Buy · Crawl · Flyer |
 | Event | Event | Indoor · Outdoor |
 
