@@ -331,6 +331,7 @@ export function ScheduleList({
         hideTitle
         // Artifact S02b: không có nút «Cột» ở máy tính.
         hideColumns={Boolean(frame)}
+        mergedFilterMenu={Boolean(frame)}
         noFilterButtons={view !== 'list'}
         applyLabel={(draft) => {
           // Khung GV2-03_dt_loc: «Áp dụng (n buổi)», đếm trên các buổi đã tải theo bản lọc đang chọn.
