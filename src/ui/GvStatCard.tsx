@@ -47,6 +47,7 @@ export function GvStatCard({
   note,
   icon,
   tone = 'neutral',
+  iconSide = 'right',
   link,
 }: {
   label: string;
@@ -55,30 +56,38 @@ export function GvStatCard({
   note?: ReactNode;
   icon: IconName;
   tone?: GvStatTone;
+  /** Vị trí ô biểu tượng: «right» (Trang chủ, Báo cáo), «left» (Lớp của tôi, Lớp chi tiết: artifact để bên trái). */
+  iconSide?: 'left' | 'right';
   /** «Xem danh sách →»: đường dẫn và chữ. */
   link?: { to: string; text: string };
 }) {
   const look = TONES[tone];
+  const bubble = (
+    <span
+      aria-hidden="true"
+      className={cn('flex size-10 shrink-0 items-center justify-center rounded-full', look.bubble)}
+    >
+      <Icon name={icon} size={20} />
+    </span>
+  );
   return (
     <div
       role="group"
       aria-label={label}
       className={cn('flex flex-col gap-1 rounded-card border p-4', look.card)}
     >
-      <div className="flex items-start justify-between gap-3">
+      <div
+        className={cn(
+          'flex gap-3',
+          iconSide === 'left' ? 'items-center' : 'items-start justify-between',
+        )}
+      >
+        {iconSide === 'left' && bubble}
         <div className="min-w-0">
           <p className="text-caption text-fg-muted">{label}</p>
           <p className={cn('tabular text-h2 font-bold', look.value)}>{value}</p>
         </div>
-        <span
-          aria-hidden="true"
-          className={cn(
-            'flex size-10 shrink-0 items-center justify-center rounded-full',
-            look.bubble,
-          )}
-        >
-          <Icon name={icon} size={20} />
-        </span>
+        {iconSide === 'right' && bubble}
       </div>
       {note && <p className="text-caption text-fg-muted">{note}</p>}
       {link && (
