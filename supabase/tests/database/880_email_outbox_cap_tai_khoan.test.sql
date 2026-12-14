@@ -130,7 +130,10 @@ select ok((select sent_at is not null from app.email_outbox where id = (select i
 select ok(not has_function_privilege('authenticated', 'app.claim_email_outbox()', 'execute'), 'Người dùng KHÔNG gọi được hàm lấy việc');
 select ok(not has_function_privilege('authenticated', 'app.finish_email_outbox(uuid, boolean, text, integer)', 'execute'), 'Người dùng KHÔNG gọi được hàm ghi kết quả');
 select ok(has_function_privilege('service_role', 'app.claim_email_outbox()', 'execute'), 'Function (service_role) gọi được hàm lấy việc');
+-- Khuôn chuẩn luôn đặt updated_at = now(); muốn dựng thư kẹt 20 phút thì tắt trigger điền cột chuẩn trong đúng câu này.
+select pg_temp.sudo($$alter table app.email_outbox disable trigger email_outbox_fill_standard$$);
 select pg_temp.sudo($$insert into app.email_outbox (user_id, kind, status, attempts, updated_at) values (pg_temp.uid('tgt2'), 'MOI', 'DANG_GUI', 1, now() - interval '20 minutes')$$);
+select pg_temp.sudo($$alter table app.email_outbox enable trigger email_outbox_fill_standard$$);
 select is(jsonb_array_length(pg_temp.claim()), 1, 'Thư kẹt đang gửi quá 15 phút được lấy lại');
 
 select * from finish();
