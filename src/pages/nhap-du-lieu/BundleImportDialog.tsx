@@ -498,35 +498,3 @@ function ReconcileTools({
     </section>
   );
 }
-
-/** Mật khẩu tạm của tab Người dùng chỉ hiện một lần (như nạp từng loại): chưa tải thì chưa đóng được hộp. */
-function PasswordsNotice({
-  passwords,
-  saved,
-  onSaved,
-}: {
-  passwords: { username: string; password: string }[];
-  saved: boolean;
-  onSaved: () => void;
-}) {
-  if (passwords.length === 0) return null;
-  return (
-    <Alert tone="warning">
-      Mật khẩu tạm của {passwords.length} tài khoản chỉ hiện <b>một lần</b>, không lưu ở đâu. Tải
-      file ngay để giao từng người; người dùng phải đổi mật khẩu ở lần đăng nhập đầu. Chưa tải thì
-      chưa đóng được hộp này.
-      <div className="mt-2">
-        <Button
-          icon="download"
-          onClick={() => {
-            downloadText('mat-khau-tam.csv', passwordsCsv(passwords));
-            onSaved();
-          }}
-        >
-          Tải file mật khẩu tạm
-        </Button>
-        {saved && <span className="ml-2 text-caption">Đã tải.</span>}
-      </div>
-    </Alert>
-  );
-}
