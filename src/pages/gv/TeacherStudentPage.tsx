@@ -208,36 +208,34 @@ export function TeacherStudentPage() {
     ) : (
       withBoard(b, (d) => render({ own: ownRow(q.data), class: q.data.class }, d))
     );
-  const filter = (
-    <div className="flex flex-col gap-1">
-      <p className="text-caption text-fg-muted max-md:text-[14px]">Khoảng thời gian</p>
-      {/* Artifact GV13: một ô chọn xổ xuống («Tháng 12/2026 ▾») thay hàng nút. */}
-      <Select
-        label="Khoảng thời gian"
-        icon="calendar"
-        className="w-full max-w-xs"
-        value={range.key}
-        onChange={(v) => setParam('khoang', v)}
-        options={ranges.map((r) => ({ value: r.key, label: r.label }))}
-      />
-      {range.key === 'custom' && (
-        <div className="flex flex-wrap gap-3">
-          <DateInput
-            label="Từ ngày"
-            value={dayOf(range.from)}
-            max={dayOf(range.to) ?? undefined}
-            onChange={(d) => setParam('tu', d ? toIsoDate(d) : '')}
-          />
-          <DateInput
-            label="Đến ngày"
-            value={dayOf(range.to)}
-            min={dayOf(range.from) ?? undefined}
-            onChange={(d) => setParam('den', d ? toIsoDate(d) : '')}
-          />
-        </div>
-      )}
-    </div>
+  // Artifact GV13 (Ra soát 00:59): ô «Tháng 12/2026 ⌄» cùng hàng với hai nút, không chữ nhìn thấy phía trên; ô ngày hiện dưới khi «Tự chọn».
+  const filterSelect = (
+    <Select
+      label="Khoảng thời gian"
+      icon="calendar"
+      className="w-full max-w-xs md:w-56"
+      value={range.key}
+      onChange={(v) => setParam('khoang', v)}
+      options={ranges.map((r) => ({ value: r.key, label: r.label }))}
+    />
   );
+  const filterDates =
+    range.key === 'custom' ? (
+      <div className="flex flex-wrap gap-3">
+        <DateInput
+          label="Từ ngày"
+          value={dayOf(range.from)}
+          max={dayOf(range.to) ?? undefined}
+          onChange={(d) => setParam('tu', d ? toIsoDate(d) : '')}
+        />
+        <DateInput
+          label="Đến ngày"
+          value={dayOf(range.to)}
+          min={dayOf(range.from) ?? undefined}
+          onChange={(d) => setParam('den', d ? toIsoDate(d) : '')}
+        />
+      </div>
+    ) : null;
 
   return (
     <div className="flex flex-col gap-4">
@@ -278,8 +276,8 @@ export function TeacherStudentPage() {
         {/* UX HS-1, HS-2 (khung GV2-05_ho_so_dashboard, ảnh GV2-05_dt_ho_so_*): hai nút đứng cạnh nhau bên phải;
             artifact GV13: nút cam «Gửi yêu cầu» đứng cuối bên phải (laptop); điện thoại đảo ngược nên nằm trên. */}
         <div className="flex flex-col gap-3 max-md:w-full md:items-end">
-          {filter}
-          <div className="flex flex-wrap gap-2 max-md:w-full max-md:flex-col-reverse">
+          <div className="flex flex-wrap items-center gap-2 max-md:w-full max-md:flex-col-reverse md:justify-end">
+            {filterSelect}
             {/* Canvas GV13: «Mở buổi học của lớp» mở Lịch dạy lọc theo lớp. */}
             <ButtonLink
               to={scheduleOfClass(classId)}
@@ -297,6 +295,7 @@ export function TeacherStudentPage() {
               Gửi yêu cầu
             </ButtonLink>
           </div>
+          {filterDates}
         </div>
       </div>
       {withData(stats, board, (s, d) => (
