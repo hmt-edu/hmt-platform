@@ -481,6 +481,15 @@ export type AccountMailNotice = {
   mailError?: string | undefined;
 };
 
+const MAIL_ERROR_FALLBACK = 'Chưa gửi được thư, bấm Gửi lại hoặc liên hệ Admin hệ thống.';
+
+/** Câu hiện cho người dùng: có câu tiếng Việt từ máy chủ thì hiện; mã trơn (HMT_…) hoặc rỗng thì hiện câu chung. */
+function mailErrorText(raw: string | undefined): string {
+  const t = (raw ?? '').trim();
+  if (t === '' || /^[A-Z0-9_]+$/.test(t)) return MAIL_ERROR_FALLBACK;
+  return t;
+}
+
 /**
  * Hộp «Liên kết đặt mật khẩu» (thay hộp mật khẩu tạm của nhân viên từ 15/12): không có mật khẩu nào để hiện. Đã xếp thư thì báo gửi tới
  * email; chưa xếp được thì nói tài khoản VẪN có, hiện lỗi và nút «Gửi lại».
@@ -543,8 +552,7 @@ export function AccountMailDialog({
           </p>
         ) : (
           <Alert tone="warning" title="Chưa gửi được liên kết đặt mật khẩu.">
-            Tài khoản vẫn đã được lưu. Bấm «Gửi lại» để thử gửi lần nữa
-            {notice?.mailError ? ` (${notice.mailError})` : ''}.
+            Tài khoản vẫn đã được lưu. {mailErrorText(notice?.mailError)} Bấm «Gửi lại» để thử lại.
           </Alert>
         )}
         {error && <Alert tone="danger">{error}</Alert>}
