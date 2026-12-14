@@ -7,6 +7,8 @@ import { hhmm } from './todayLogic';
 export type MyClass = {
   class_id: string;
   class_code: string;
+  /** Tên lớp đầy đủ («Toán 6 cơ bản A»); máy chủ chưa trả thì hiện «môn · khối» (xin Code C thêm vào teacher_my_classes). */
+  class_name?: string | null;
   subject_name: string | null;
   grade_name: string | null;
   branch_name: string | null;
@@ -68,7 +70,10 @@ export function slotPreview(c: Pick<MyClass, 'slots'>, max = 2): string[] {
 }
 
 /** Tên lớp: môn và khối (bỏ phần trống); không có cả hai thì dùng mã lớp. */
-export function className(c: Pick<MyClass, 'subject_name' | 'grade_name' | 'class_code'>): string {
+export function className(
+  c: Pick<MyClass, 'subject_name' | 'grade_name' | 'class_code'> & { class_name?: string | null },
+): string {
+  if (c.class_name) return c.class_name;
   return [c.subject_name, c.grade_name].filter(Boolean).join(' · ') || c.class_code;
 }
 
