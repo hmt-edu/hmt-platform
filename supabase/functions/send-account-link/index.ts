@@ -13,8 +13,8 @@ import { fail, HTTP, json, secretKey } from '../_shared/http.ts';
 const SUPABASE_URL = Deno.env.get('SUPABASE_URL') ?? '';
 const TOKEN_HEADER = 'x-email-outbox-token';
 const MAIL_TIMEOUT_MS = 20000; // allow-number: hạn chờ Apps Script (mili giây)
-// Hạn ghi trong thư (giờ): phải khớp hạn mã thật của Supabase Auth (otp_expiry); đổi ở secret MAIL_LINK_EXPIRES_HOURS, mặc định 24 (tối đa Supabase cho phép).
-const DEFAULT_LINK_EXPIRES_HOURS = 24; // allow-number: tối đa hạn mã của Supabase Auth trên bản chạy thật
+// Hạn ghi trong thư (giờ): phải khớp hạn mã thật của Supabase Auth (otp_expiry); mặc định 1 giờ (bằng otp_expiry = 3600 giây mặc định của Supabase). Muốn 24 giờ: đổi Email OTP Expiration = 86400 trên dashboard VÀ đặt secret MAIL_LINK_EXPIRES_HOURS=24.
+const DEFAULT_LINK_EXPIRES_HOURS = 1; // allow-number: khớp otp_expiry mặc định 3600 giây của Supabase Auth
 
 function buildDeps(mailUrl: string, mailKey: string, expiresHours: number): MailDeps {
   const admin = createClient(SUPABASE_URL, secretKey(), { db: { schema: 'app' }, auth: { persistSession: false } });
