@@ -144,3 +144,14 @@ export function sessionPath(s: { id: string; status_code: string }): string {
 export function sessionByOtherTeacher(s: { is_mine?: boolean }): boolean {
   return s.is_mine === false;
 }
+
+/** Chữ tắt ô vuông đầu trang lớp (artifact «8A»): số khối + chữ phân lớp cuối mã (…-NC-A-001 → A); thiếu thì số khối, rồi chữ đầu môn. */
+export function classBadge(c: {
+  grade_name: string | null;
+  subject_name: string | null;
+  code?: string;
+}): string {
+  const grade = /\d+/.exec(c.grade_name ?? '')?.[0];
+  const letter = /-([A-Z])-\d+$/.exec(c.code ?? '')?.[1];
+  return grade ? `${grade}${letter ?? ''}` : (c.subject_name?.[0]?.toUpperCase() ?? '?');
+}

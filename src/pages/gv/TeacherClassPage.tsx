@@ -16,7 +16,6 @@ import { ClassSessions } from './ClassSessions';
 import { ClassSessionsTab } from './ClassSessionsTab';
 import { ClassStudentsTab } from './ClassStudentsTab';
 import { classFacts, classSessionProgress, type ClassOverview } from './classOverviewLogic';
-import { classTitle } from './classesLogic';
 import { GvForbidden } from './GvForbidden';
 import { isForbidden } from './forbidden';
 
@@ -34,7 +33,8 @@ export function TeacherClassPage() {
     queryFn: () => rpc<ClassOverview>(supabase, 'teacher_class_overview', { p_class_id: classId }),
     refetchOnWindowFocus: true,
   });
-  useCrumbTail(query.data ? classTitle(query.data.class) || query.data.class.code : null);
+  // Thanh trên ghi «Lớp chi tiết» (artifact GV11); tên lớp nằm ở đầu trang.
+  useCrumbTail(query.data ? 'Lớp chi tiết' : null);
   const back = (
     <Link className="text-link underline" to="/gv/lop">
       Lớp của tôi
@@ -70,6 +70,7 @@ export function TeacherClassPage() {
 
       <GvPillTabs
         label="Nội dung lớp"
+        soft
         value={tab}
         onChange={(v) => setParams(v === 'tong-quan' ? {} : { tab: v }, { replace: true })}
         items={[

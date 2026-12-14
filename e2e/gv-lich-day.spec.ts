@@ -263,7 +263,7 @@ test('GV-01: khung mới: đường dẫn bấm được, đường dẫn cũ ch
   }
   await page.goto(`/gv/buoi/${seed.chot}/diem-danh`);
   const crumbs = page.getByRole('navigation', { name: 'Đường dẫn' });
-  await crumbs.getByRole('link', { name: 'Quay lại' }).click();
+  await crumbs.getByRole('link', { name: 'Buổi dạy' }).click();
   await expect(page).toHaveURL(new RegExp(`/gv/buoi/${seed.chot}$`));
   if (!isPhone(page)) {
     await page.getByRole('button', { name: 'Thu gọn menu' }).click();

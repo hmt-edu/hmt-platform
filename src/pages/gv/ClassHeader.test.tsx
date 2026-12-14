@@ -1,7 +1,7 @@
 import { render, screen } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
 import { ClassInfo } from './ClassHeader';
-import type { ClassOverview } from './classOverviewLogic';
+import { classBadge, type ClassOverview } from './classOverviewLogic';
 
 const overview = (extra: Partial<ClassOverview['class']>): ClassOverview => ({
   class: {
@@ -29,5 +29,21 @@ describe('GV2-05 khối Thông tin lớp', () => {
     unmount();
     render(<ClassInfo overview={overview({})} />);
     expect(screen.queryByText('Khai giảng')).toBeNull();
+  });
+});
+
+describe('classBadge (ô vuông đầu trang lớp, artifact «8A»)', () => {
+  it('số khối + chữ phân lớp cuối mã; thiếu thì lùi dần', () => {
+    expect(
+      classBadge({
+        grade_name: 'Khối 8',
+        subject_name: 'Đại số',
+        code: 'CS1-2627-DAI-K08-NC-A-001',
+      }),
+    ).toBe('8A');
+    expect(classBadge({ grade_name: 'Khối 7', subject_name: 'Toán', code: 'TA-K07-GT-A' })).toBe(
+      '7',
+    );
+    expect(classBadge({ grade_name: null, subject_name: 'toán' })).toBe('T');
   });
 });

@@ -74,16 +74,28 @@ Không phải migration, không phải «bộ dữ liệu mẫu»: chỉ `deploy
 ## Dữ liệu demo các màn mới trên staging (B-30-09, B-30-13, `supabase/seed-staging-demo-gv.sql`)
 Như mục trên: không phải migration, chỉ `deploy-staging.yml` chạy (bước sau `seed-staging-gv.sql`, lỗi chỉ cảnh báo), file tự kiểm dòng `STAGING`; bản chạy thật không có. Mỗi cơ sở một bộ theo bảng `cfg` đầu file (thêm cơ sở = thêm một dòng):
 
+Bộ CS4 chuyển sang CS2 vì CS4 Hà Đông dành cho thử nạp dữ liệu thật, không để dữ liệu giả mọc lại sau mỗi lượt deploy; dữ liệu giả cũ đã có ở CS4 không bị file này xoá (dọn bằng workflow dọn cơ sở).
+
 | Cơ sở | Giáo viên | Dạy thay | Trợ giảng | Quản lý (CRM) | CSKH | Lớp A |
 | --- | --- | --- | --- | --- | --- | --- |
-| CS4 Hà Đông | `gvtap1.cs4` | `gvtap3.cs4` | không | `ql.cs4` | `cskh1.cs4` | Toán K09 NC, 30 buổi; hôm nay «Buổi 20/30» |
+| CS2 Đỗ Quang (từ 14/12/2026; trước đó CS4) | `gvtap1.cs2` | `gvtap3.cs2` | không | `ql.cs2` | `cskh1.cs2` | Toán K09 NC, 30 buổi; hôm nay «Buổi 20/30» |
 | CS5 Mỹ Đình | `gvtap2.cs5` | `gvtap3.cs5` | `tg.cs5` | `truongcs.cs5` | `cskh.cs5` | Toán K08 CB, 40 buổi; 22 buổi đã qua |
 
 - Lớp A (16:00–17:30 hằng ngày, 6 em giả): mọi buổi đã qua trừ 2 buổi gần nhất Hoàn thành đủ bước bằng hàm nghiệp vụ (điểm danh có vắng, đi muộn; 9 tiêu chí; nội dung, BTVN; chấm BTVN buổi trước có Không làm, Làm chưa xong, một bài Nộp sau để nhãn «BTVN treo»); buổi thứ 10 là buổi Kiểm tra có điểm; các buổi Hoàn thành trừ 2 buổi sau cùng đã xuất báo cáo lớp; buổi 7, 15 Trễ hạn, còn lại Đúng hạn. Hai buổi gần nhất để dở: «Quá hạn», «Lệch điểm danh», «Chưa điểm danh». Một em vắng hai buổi liên tiếp, một em điểm nhận xét giảm. Số buổi đã qua đếm lùi bỏ ngày nghỉ lễ.
 - Lớp B (Tiếng Anh K07, 6 khung mỗi ngày 08:00–20:50, 7 ngày từ ngày tạo, 3 em): lúc demo thường có buổi «Đang diễn ra» (trừ 12:50–13:30, 15:00–16:00 là giờ lớp A, 20:50 trở đi); khung 13:30 hôm nay và 08:00 ngày mai do giáo viên dạy thay của bộ dạy.
 - 7 ticket giáo viên (lớp A) đủ 7 trạng thái; ticket «An toàn, sức khoẻ» mức Khẩn ở Đang xử lý.
 - Ngoại lệ không đi bằng hàm (chú thích trong file): đặt buổi thứ 10 là Kiểm tra (buổi quá khứ không có hàm), và dời các mốc giờ (lúc chốt, dấu Đúng/Trễ hạn, giờ xong từng việc, lúc xuất báo cáo lớp) về quanh buổi vì hàm thật ghi giờ lúc nạp.
-- MỘT bộ mỗi cơ sở (`legacy_ref` `SEED-DEMO-yyMMdd-CS4-A/B`, yyMMdd = ngày tạo bộ): cơ sở đã có bộ (bất kỳ ngày nào) hoặc thiếu tài khoản thì bỏ qua cơ sở đó, nên deploy lặp không chồng thêm lớp trùng giờ giáo viên (RS-30-40); bộ không đổi ngày theo lượt deploy, làm mới bộ cần việc riêng; một cơ sở lỗi không kéo cơ sở khác (có lỗi thì bước deploy cảnh báo). Bộ cũ giữ nguyên (không xoá cứng).
+- MỘT bộ mỗi cơ sở (`legacy_ref` `SEED-DEMO-yyMMdd-CS2-A/B`, yyMMdd = ngày tạo bộ): cơ sở đã có bộ (bất kỳ ngày nào) hoặc thiếu tài khoản thì bỏ qua cơ sở đó, nên deploy lặp không chồng thêm lớp trùng giờ giáo viên (RS-30-40); bộ không đổi ngày theo lượt deploy, làm mới bộ cần việc riêng; một cơ sở lỗi không kéo cơ sở khác (có lỗi thì bước deploy cảnh báo). Bộ cũ giữ nguyên (không xoá cứng).
+
+## 12 kịch bản dữ liệu giả cho gv.cs5 (thẻ C-1412-SEED, `supabase/seed-staging-gv-kich-ban.sql`, 14/12/2026)
+Để Ra soát và anh Trường soi từng màn cổng Giáo viên theo artifact. Không phải migration; chạy sau `seed-staging-demo-gv.sql` ở `deploy-staging.yml` (lỗi chỉ cảnh báo) và ở máy bằng `npm run db:seed-gv-kich-ban` (sau `db:reset`, `db:seed-users`); file tự bỏ qua khi DB mang khoá môi trường khác STAGING. Chỉ CS5, giáo viên `gv.cs5`; tên, SĐT giả (dải 0995 5xxxxx). Không đặt trong `seed.sql` vì `seed.sql` chạy trước khi có tài khoản giả.
+- Hai lớp hành vi: **tạo bộ** một lần (lớp `SEED-KB-CS5-A/B/C`; đã có thì bỏ qua), và **làm mới đồng hồ** mỗi lần chạy: dời giờ các buổi của lớp A về quanh hiện tại (đọc `teacher_attendance_remind_minutes`, `teacher_attendance_due_minutes`) vì «Đến giờ lên lớp», «Sắp hết hạn» chỉ kéo dài vài phút; muốn soi S03, S03a thì chạy lại file rồi vào màn ngay. Làm mới cũng xoá tích điểm danh các buổi 1, 2, 4. Việc dời giờ tắt tạm chốt chặn trùng giờ giáo viên (bật lại ngay), vì ba buổi cách nhau vài phút của một giáo viên chồng giờ nhau.
+- Lớp A (3 em, 4 buổi): buổi 1 = S03 (Đến giờ, chưa điểm danh); buổi 2 = S03a (Sắp hết hạn); buổi 3 = S04 (đang diễn ra, điểm danh đủ); buổi 4 = S03c (chưa đến giờ, sau khoảng hai giờ, Đã chốt) với một em phụ huynh báo xin nghỉ ốm (vận hành ghi «Vắng có phép», lý do «Xin nghỉ học», ghi chú «Phụ huynh báo em ốm…»).
+- Lớp B (3 em, 7 buổi đã qua, từ đầu tháng hoặc 7 ngày trước): buổi 1, 2, 3, 5 Hoàn thành đủ (9 tiêu chí, nội dung chọn Giao BTVN); buổi 3 chấm BTVN của buổi 2 với một em «Đã làm» có điểm, một em «Không làm» (không phải điểm 0, R-GV-12), một em «Làm chưa xong» (S09); buổi 4 là Kiểm tra chấm đủ (GV-07X, đủ điều kiện thì tự Hoàn thành); buổi 6 mới điểm danh 2/3 em (S05 chặn); buổi 7 (hôm qua) nhận xét đủ 3/3 em, chưa ghi nội dung (S07, GV-07X Xuất mở được); các buổi Hoàn thành cùng tháng cho GV16 có giờ dạy.
+- Tình trạng lớp THẬT cho chip lọc GV10b (Chat chốt 14/12: mô hình không có «Tạm nghỉ», luật thắng artifact): lớp C «Đã kết thúc» (Đã đóng), lớp D «Chưa khai giảng» (Đã duyệt, khai giảng sau hai tuần), lớp A cũng Chưa khai giảng, lớp B Đang học. Một yêu cầu hỗ trợ «Đã xử lý» của gv.cs5 có lời trả lời của CSKH (loại GIAO_VIEN, GV14c).
+- GV-15: một phiếu test đầu vào «[KỊCH BẢN] Test đầu vào GV-15» ở «Chờ giáo viên chấm», giao gv.cs5 (sale.cs5 tạo lead giả, cơ hội L5, phiếu, bắt đầu và nộp) để có lối vào từ Trang chủ.
+- Giáo viên chưa phân lớp (GV10b): cuối lượt chạy in số giáo viên CS5 chưa có khung giờ, buổi nào; muốn có tài khoản riêng thì cần thêm vào `scripts/seed-users.ts` (chưa làm).
+- Rubric 9 tiêu chí: bộ CHUNG (mig 810) đã đang dùng, mọi buổi mở nhận xét sau 08/12 có 9 tiêu chí; các buổi gv.cs5 cũ ở `seed-staging.sql` còn 5 vì giữ tiêu chí đã chụp lúc mở.
 
 ## Dữ liệu mẫu cho cổng Giáo viên (migration 834, 13/12/2026)
 
