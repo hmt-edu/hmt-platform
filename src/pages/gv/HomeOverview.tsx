@@ -12,6 +12,10 @@ import { deltaText } from './deltaLogic';
 import { PercentRing, Sparkline } from './HomeRing';
 
 const one = new Intl.NumberFormat('vi-VN', { maximumFractionDigits: 1 });
+const onePlace = new Intl.NumberFormat('vi-VN', {
+  minimumFractionDigits: 1,
+  maximumFractionDigits: 1,
+});
 const percent = (v: number | null | undefined) => (v == null ? '—' : `${one.format(v)}%`);
 
 type HomeOverviewData = {
@@ -91,8 +95,12 @@ export function HomeOverview({
     },
     {
       label: 'Điểm nhận xét trung bình',
-      value: o?.review_avg == null ? '—' : one.format(o.review_avg),
-      note: delta ? `${delta.arrow}${delta.text}` : o?.review_avg == null ? 'Chưa có nhận xét' : '',
+      value: o?.review_avg == null ? '—' : onePlace.format(o.review_avg),
+      note: delta
+        ? `${delta.arrow} ${delta.text}`
+        : o?.review_avg == null
+          ? 'Chưa có nhận xét'
+          : '',
       icon: 'results',
       tile: 'bg-warning-subtle text-on-warning-subtle',
       spark: o?.trend.map((t) => t.review_avg) ?? [],
