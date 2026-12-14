@@ -110,7 +110,8 @@ function ContentForm({ overview, reload }: { overview: SessionOverview; reload: 
       toast({ tone: 'warning', title: content.modeBlocker });
       return;
     }
-    if (dirty && !(await auto.flush())) {
+    // Chờ lưu XONG (kể cả lần đang lưu do vừa rời ô) rồi mới chốt buổi: chốt đọc dữ liệu đã lưu.
+    if (!(await auto.settle())) {
       toast({
         tone: 'warning',
         title: 'Còn thay đổi chưa lưu được. Thử lại rồi mới sang bước tiếp.',
