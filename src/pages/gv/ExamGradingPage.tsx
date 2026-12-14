@@ -1,5 +1,5 @@
 import { useState, type ReactNode } from 'react';
-import { AutoSaveStatusView } from './AutoSaveStatusView';
+import { AutoSaveStatusView, SaveDraftButton } from './AutoSaveStatusView';
 import { TEXT_SAVE_DELAY_MS, useAutoSave } from './useAutoSave';
 import { Navigate, useParams } from 'react-router';
 import { Button, ButtonLink } from '../../ui/Button';
@@ -224,6 +224,7 @@ function ExamForm({ sheet }: { sheet: ExamSheet }) {
           </Button>
         </Alert>
       )}
+      {editable && <SaveDraftButton status={auto.status} onSave={() => void auto.flush()} />}
 
       {exam && phone && sheet.students.length > 0 && (
         <section aria-label="Chấm từng em" className="flex flex-col gap-2">
