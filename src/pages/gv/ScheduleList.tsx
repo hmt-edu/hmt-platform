@@ -122,14 +122,9 @@ const COLUMNS: ColumnDef<MySession>[] = [
   {
     key: 'class',
     label: 'Mã lớp',
-    // Artifact S02b: mã lớp chữ cam (liên kết sang buổi).
+    // Artifact S02b: mã lớp chữ cam. Không thêm liên kết thứ hai: cột Ngày đã mở buổi (một liên kết mỗi dòng).
     render: (s) => (
-      <Link
-        to={sessionTarget(s, new Date())}
-        className="font-semibold whitespace-nowrap text-link hover:underline"
-      >
-        {s.class_code}
-      </Link>
+      <span className="font-semibold whitespace-nowrap text-brand-700">{s.class_code}</span>
     ),
   },
   { key: 'no', label: 'Buổi', render: (s) => s.session_no ?? typeLabel(s) },
