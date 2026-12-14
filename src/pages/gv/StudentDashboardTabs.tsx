@@ -5,7 +5,8 @@ import { ButtonLink } from '../../ui/Button';
 import { Alert, StateView } from '../../ui/Feedback';
 import { percentText, pointText, type StudentStat } from './studentStatText';
 import { CAPTION, PHONE_TEXT, StatCard } from './StudentStatCard';
-import { AttendanceChart, OverviewCharts } from './StudentDashboardCharts';
+import { REVIEW_SCORE_MAX } from './reviewChartLogic';
+import { AttendanceChart } from './StudentDashboardCharts';
 import { shortDate } from './classOverviewLogic';
 import { absentOrLate, sessionMap } from './studentDashboardLogic';
 import { CriteriaCompareCard, RecentActivityCard } from './StudentOverviewExtras';
@@ -94,8 +95,8 @@ export function OverviewTab({
           note={attendanceNote(stats)}
         />
         <StatCard
-          label="Điểm TB nhận xét"
-          value={pointText(review)}
+          label="Điểm nhận xét TB"
+          value={review === null ? pointText(review) : `${pointText(review)} / ${REVIEW_SCORE_MAX}`}
           tag={
             (cmp ? deltaTag(cmp.current.review_avg, cmp.prev.review_avg, 'POINT') : null) ??
             reviewChangeTag(dashboard.review_change)
@@ -107,7 +108,7 @@ export function OverviewTab({
           }
         />
         <StatCard
-          label="Làm BTVN"
+          label="Mức làm BTVN"
           value={percentText(hw?.rate ?? null)}
           tag={cmp ? deltaTag(cmp.current.homework_rate, cmp.prev.homework_rate, 'PERCENT') : null}
           note={
@@ -132,7 +133,6 @@ export function OverviewTab({
           seeAllTo={`/gv/lop/${classId}/hoc-sinh/${studentId}?tab=nhan-xet`}
         />
       </div>
-      <OverviewCharts dashboard={dashboard} />
     </div>
   );
 }

@@ -208,7 +208,15 @@ var COT_COT_NGUON = [
   'gop',
   'tab_rieng',
   'cot_vi_tri',
+  // Dòng dữ liệu đầu của tab nguồn (1-based). Trống = ngay dưới dòng tiêu đề. File thật có dòng ghi chú/trống dưới tiêu đề nên khai 3.
+  'dong_du_lieu',
 ];
+
+/**
+ * Dòng dữ liệu đầu theo nhóm nguồn (file thật 14/12: Hẹn test tiêu đề dòng 1, dòng 2 trống, dữ liệu từ dòng 3;
+ * LỊCH LỚP, 1. Thông tin HS, 3. Đang học tiêu đề dòng 1, dòng 2 là ghi chú, dữ liệu từ dòng 3; MKT tiêu đề dòng 3, dữ liệu từ dòng 4 = ngay dưới tiêu đề).
+ */
+var DONG_DU_LIEU_MAU = { PHIEU_TEST: 3, LOP: 3, HOC_SINH: 3, SDT_HOC_SINH: 3 };
 
 /** Cột của tab TRUY_VET (đối soát gốc ↔ gom, mỗi dòng nguồn một dòng). */
 var COT_TRUY_VET = [
@@ -596,6 +604,13 @@ var QUY_DOI_MAU = [
   ['NGUON', 'TNC', 'Marketing|Facebook Ads|Inbox', '', 'Tin nhắn cũ: khách nhắn page trước đây'],
   ['NGUON', 'ACE', 'Marketing|Upsale|Cross-Sale', '', 'Anh chị em của học sinh đang học'],
   ['NGUON', 'HSC', 'Marketing|Upsale|Cross-Sale', '', 'Học sinh cũ quay lại'],
+  [
+    'NGUON',
+    'Chuyển ngang',
+    'Marketing|Transfer|Sibling Transfer',
+    '',
+    'Chuyển học phí cho anh chị em (anh chốt 14/12, mig 871)',
+  ],
   ['NGUON', 'PH/HS GT', 'Marketing|Referral|By Customer', '', 'Phụ huynh, học sinh giới thiệu'],
   ['NGUON', 'PH qua TT', 'Marketing|Referral|By Customer', '', ''],
   ['NGUON', 'PH qua nhà 9', 'Marketing|Referral|By Customer', '', ''],

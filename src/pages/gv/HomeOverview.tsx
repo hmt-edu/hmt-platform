@@ -2,6 +2,7 @@
 // (mig 840, 843). Chuyên cần và BTVN tính theo THÁNG NÀY (anh chốt 14/12); điểm nhận xét theo tham số teacher_home_*. Không tính ở trình
 // duyệt, không đổi nguồn qua lại. Chưa có số thì ghi «—».
 import { Link } from 'react-router';
+import { cn } from '../../ui/cn';
 import { Icon } from '../../ui/icons';
 import { useQuery } from '@tanstack/react-query';
 import { rpc, useDb } from '../../lib/db';
@@ -59,12 +60,15 @@ export function HomeOverview({
       value: totals ? String(totals.classes) : '—',
       note: totals ? `${totals.students} học sinh phụ trách` : '',
       icon: 'classes',
+      tile: 'bg-info-subtle text-info',
     },
     {
       label: 'Tỷ lệ chuyên cần',
       value: percent(attendance),
       note: o?.attendance_rate != null ? 'Tháng này' : 'Tháng này, chưa có buổi điểm danh',
       icon: 'done',
+      tone: 'text-success',
+      tile: 'bg-success-subtle text-success',
       ring: { value: attendance, color: 'var(--success-solid)' },
     },
     {
@@ -72,6 +76,8 @@ export function HomeOverview({
       value: percent(o?.homework_rate),
       note: o?.homework_rate != null ? 'Tháng này' : 'Tháng này, chưa có bài để chấm',
       icon: 'homework',
+      tone: 'text-success',
+      tile: 'bg-brand-50 text-brand-700',
       ring: { value: o?.homework_rate ?? null, color: 'var(--brand-500)' },
     },
     {
@@ -79,37 +85,63 @@ export function HomeOverview({
       value: o?.review_avg == null ? '—' : one.format(o.review_avg),
       note: delta ? `${delta.arrow}${delta.text}` : o?.review_avg == null ? 'Chưa có nhận xét' : '',
       icon: 'results',
+      tile: 'bg-warning-subtle text-on-warning-subtle',
       spark: o?.trend.map((t) => t.review_avg) ?? [],
     },
   ] as const;
   return (
     <section aria-labelledby="gv-overview" className={HOME_CARD}>
-      <HomeCardHead id="gv-overview" icon="results" title="Tổng quan lớp học và kết quả học tập" />
+      <HomeCardHead
+        id="gv-overview"
+        icon="results"
+        title="Tổng quan lớp học và kết quả học tập"
+        link={{ to: '/gv/bao-cao', text: 'Xem chi tiết' }}
+      />
       <dl className="grid grid-cols-2 gap-3 lg:grid-cols-5 lg:divide-x lg:divide-border">
         {cells.map((c) => (
           <div key={c.label} className="flex min-w-0 flex-col gap-1 lg:px-3 lg:first:pl-1">
-            <dt className="flex items-center gap-1.5 text-body text-fg-muted">
-              <Icon name={c.icon} size={16} className="shrink-0 text-brand-700" />
-              {c.label}
-            </dt>
+            <dt className="text-body text-fg-muted">{c.label}</dt>
             <dd className="flex items-center justify-between gap-2">
-              <span className="font-display text-h1 tabular short:text-h2">{c.value}</span>
+              <span
+                className={cn(
+                  'font-display text-display tabular short:text-h2',
+                  'tone' in c && c.tone,
+                )}
+              >
+                {c.value}
+              </span>
               {'ring' in c && <PercentRing value={c.ring.value} color={c.ring.color} />}
               {'spark' in c && <Sparkline values={[...c.spark]} />}
+              {!('ring' in c) && !('spark' in c) && (
+                <span
+                  aria-hidden="true"
+                  className={cn(
+                    'flex size-11 shrink-0 items-center justify-center rounded-box short:size-8',
+                    c.tile,
+                  )}
+                >
+                  <Icon name={c.icon} />
+                </span>
+              )}
             </dd>
             <dd className="text-caption text-fg-muted">{c.note}</dd>
           </div>
         ))}
         <div className="flex min-w-0 flex-col gap-1 lg:px-3">
-          <dt className="flex items-center gap-1.5 text-body text-fg-muted">
-            <Icon name="alert" size={16} className="shrink-0 text-danger" />
-            Học sinh cần quan tâm
-          </dt>
+          <dt className="text-body text-fg-muted">Học sinh cần quan tâm</dt>
           {/* Chat 22:40: danh sách em cần quan tâm ở Báo cáo, tab Học sinh (em cần chú ý xếp trước). Laptop thấp: số và liên kết chung một hàng. */}
-          <dd className="flex flex-col gap-1 short:flex-row short:items-baseline short:justify-between short:gap-2">
-            <span className="font-display text-h1 text-danger tabular short:text-h2">
+          <dd className="flex items-center justify-between gap-2">
+            <span className="font-display text-display text-danger tabular short:text-h2">
               {attention.data ? attention.data.total : '—'}
             </span>
+            <span
+              aria-hidden="true"
+              className="flex size-11 shrink-0 items-center justify-center rounded-box bg-danger-subtle text-danger short:size-8"
+            >
+              <Icon name="alert" />
+            </span>
+          </dd>
+          <dd>
             <Link
               to="/gv/bao-cao?tab=hoc-sinh"
               className="focus-ring inline-flex items-center gap-1 rounded-control text-caption font-semibold text-danger hover:underline"

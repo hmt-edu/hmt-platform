@@ -102,6 +102,20 @@ describe('V3: chỉ giữ tiêu chí của bộ đang dùng', () => {
   });
 });
 
+describe('RS-1409 nhóm 1(b): không lấy phiếu của buổi giáo viên khác dạy (tránh 400)', () => {
+  it('bỏ buổi trong danh sách chặn, lấy buổi có nhận xét kế tiếp', () => {
+    const mk = (id: string, date: string) =>
+      ({
+        session_id: id,
+        session_date: date,
+        groups: { own: { THAI_DO: 4 }, class: {} },
+      }) as Parameters<typeof latestReviewedSessionId>[0][number];
+    const rows = [mk('khac', '2026-12-10'), mk('minh', '2026-12-05')];
+    expect(latestReviewedSessionId(rows, new Set(['khac']))).toBe('minh');
+    expect(latestReviewedSessionId(rows, new Set(['khac', 'minh']))).toBeNull();
+  });
+});
+
 describe('V3: phiếu để lấy bộ tiêu chí là buổi gần nhất ĐÃ có nhận xét', () => {
   const s = (id: string, date: string, own: Record<string, number>) =>
     ({ session_id: id, session_date: date, groups: { own, class: {} } }) as Parameters<

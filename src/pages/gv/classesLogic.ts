@@ -99,7 +99,7 @@ export function attendanceText(c: Pick<MyClass, 'attendance'>): string {
 }
 
 const ROLE_NAMES: Record<string, string> = {
-  GIAO_VIEN: 'Dạy chính',
+  GIAO_VIEN: 'Dạy chính', // artifact (anh chốt 14/12): chỉ đổi chữ hiển thị, mã vai không đổi
   TRO_GIANG: 'Trợ giảng',
   DAY_THAY: 'Dạy thay',
 };

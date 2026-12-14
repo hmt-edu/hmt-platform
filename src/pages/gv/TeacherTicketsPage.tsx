@@ -3,6 +3,8 @@
 // Máy chủ quyết quyền, cờ AFTERSALE, phạm vi; tìm, lọc, nhóm, chip trạng thái, số đếm, phân trang ở máy chủ (app.teacher_ticket_list,
 // migration 762). Khuôn danh sách chung K03.
 // Ghi chú nội bộ (R-GV-25) không có trong dữ liệu danh sách. Bấm mã mở trang chi tiết (TeacherTicketDetailPage) khi mở được.
+import { GvStatusChip } from '../../ui/GvStatusChip';
+import { ticketStatusTone } from '../../ui/gvStatusTone';
 import { keepPreviousData, useQuery } from '@tanstack/react-query';
 import { useCallback, useMemo, useState, type ReactNode } from 'react';
 import { useSearchParams } from 'react-router';
@@ -56,12 +58,15 @@ function TicketCode({ r }: { r: TicketRow }) {
   return r.can_open ? (
     <Link
       to={`/gv/ho-tro/${r.id}`}
-      className="whitespace-nowrap text-fg underline-offset-2 hover:underline"
+      className="font-semibold whitespace-nowrap text-fg underline-offset-2 hover:underline"
     >
       {r.code}
     </Link>
   ) : (
-    <span className="whitespace-nowrap" title="Yêu cầu do người khác tạo: chỉ xem tóm tắt">
+    <span
+      className="font-semibold whitespace-nowrap"
+      title="Yêu cầu do người khác tạo: chỉ xem tóm tắt"
+    >
       {r.code}
     </span>
   );
@@ -100,7 +105,11 @@ const COLUMN_DEFS = (
   {
     key: 'status',
     label: 'Trạng thái',
-    render: (r) => <Tag tone="neutral">{statusName(r.status_code)}</Tag>,
+    render: (r) => (
+      <GvStatusChip tone={ticketStatusTone(r.status_code)}>
+        {statusName(r.status_code)}
+      </GvStatusChip>
+    ),
   },
   {
     key: 'created',
@@ -114,7 +123,11 @@ const COLUMN_DEFS = (
       r.can_open ? (
         <Link
           to={`/gv/ho-tro/${r.id}`}
-          className={buttonClass({ variant: 'secondary', size: 'sm' })}
+          className={buttonClass({
+            variant: 'secondary',
+            size: 'sm',
+            className: 'border-action text-link',
+          })}
         >
           Xem chi tiết
           <span className="sr-only"> {r.code}</span>

@@ -87,7 +87,7 @@ test('GV-10: giáo viên thấy lớp của mình (sĩ số, buổi tiếp theo)
     .locator('tbody tr, ul[aria-label="Lớp học của tôi"] > li')
     .filter({ has: mine });
   await expect(card).toContainText(/\d+ em/);
-  await expect(card).toContainText('Giáo viên');
+  await expect(card).toContainText('Dạy chính');
   await expect(card).toContainText(/Đang học|Chưa khai giảng/);
   await expect(page.locator(link(otherClass))).toHaveCount(0);
   await expectAccessible(page);
