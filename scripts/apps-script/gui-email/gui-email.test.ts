@@ -27,10 +27,14 @@ function load(props: Record<string, string>, quota = 100, failFor: string[] = []
       }),
     },
     Utilities: {
-      computeHmacSha256Signature: (message: string, key: string) =>
-        Array.from(createHmac('sha256', key).update(message).digest()).map((b) =>
-          b > 127 ? b - 256 : b,
-        ),
+      Charset: { UTF_8: 'UTF_8' },
+      // Giả đúng hợp đồng: chỉ ký đúng UTF-8 khi được nói rõ; không nói thì ký theo Latin-1 (làm hỏng chữ có dấu) để bài kiểm bắt lỗi.
+      computeHmacSha256Signature: (message: string, key: string, charset?: string) =>
+        Array.from(
+          createHmac('sha256', key)
+            .update(Buffer.from(message, charset === 'UTF_8' ? 'utf8' : 'latin1'))
+            .digest(),
+        ).map((b) => (b > 127 ? b - 256 : b)),
     },
     MailApp: {
       getRemainingDailyQuota: () => quota,

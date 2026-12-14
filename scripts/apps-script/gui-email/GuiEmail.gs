@@ -119,7 +119,8 @@ function signatureOk_(body, key) {
     String(body.items_raw),
     String(body.expires_hours),
   ].join('.');
-  var bytes = Utilities.computeHmacSha256Signature(message, key);
+  // Nói rõ UTF-8 cho cả nội dung lẫn khoá: tên có dấu phải ký cùng chuỗi byte với phía Edge (WebCrypto luôn UTF-8).
+  var bytes = Utilities.computeHmacSha256Signature(message, key, Utilities.Charset.UTF_8);
   var hex = bytes
     .map(function (b) {
       return ((b < 0 ? b + 256 : b) + 256).toString(16).slice(1);

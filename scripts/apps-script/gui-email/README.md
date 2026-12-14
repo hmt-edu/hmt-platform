@@ -10,7 +10,8 @@ Thẻ A-1512-MAIL-GAS. Supabase gọi web app này để gửi email đặt mậ
    - `HMT_NO_REPLY`: đặt `1` CHỈ khi tài khoản gửi là Google Workspace (thư «không trả lời»); Gmail thường thì để trống.
    - `HMT_LINK_PREFIXES`: tiền tố liên kết cho phép, cách nhau dấu phẩy (ví dụ địa chỉ trang đặt mật khẩu của HMT).
 3. Deploy → Web app (Execute as: Me, Access: Anyone). Địa chỉ web app dán vào secret của Edge Function.
-4. Đo hạn mức thật: chạy `Logger.log(MailApp.getRemainingDailyQuota())` một lần.
+4. Thử thật chữ ký có dấu: Edge ký một `items_raw` có tên tiếng Việt (ví dụ «Nguyễn Văn Mẫu»), gửi tới địa chỉ thử của mình; kết quả phải `ok`, không `SIG`.
+5. Đo hạn mức thật: chạy `Logger.log(MailApp.getRemainingDailyQuota())` một lần.
 
 ## Luật
 
