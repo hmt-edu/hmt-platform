@@ -4,7 +4,7 @@ import { cn } from '../../ui/cn';
 import { Icon, type IconName } from '../../ui/icons';
 
 export const HOME_CARD =
-  'flex h-full min-w-0 flex-col gap-3 rounded-card border border-border bg-surface p-4 shadow-1 short:gap-2 short:p-3';
+  'flex h-full min-w-0 flex-col gap-3 rounded-card border border-border bg-surface p-4 shadow-1';
 
 export function HomeCardHead({
   id,
@@ -26,7 +26,7 @@ export function HomeCardHead({
     <div className="flex items-center gap-3">
       <span
         className={cn(
-          'flex size-9 shrink-0 items-center justify-center rounded-box short:size-8',
+          'flex size-9 shrink-0 items-center justify-center rounded-box',
           tone === 'info' ? 'bg-info-subtle text-info' : 'bg-brand-50 text-brand-700',
         )}
       >

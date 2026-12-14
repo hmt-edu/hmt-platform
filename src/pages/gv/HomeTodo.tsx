@@ -151,7 +151,7 @@ function TodoLink({
     <Link
       to={to}
       title={hint}
-      className="focus-ring tap flex items-center justify-between gap-3 py-3 hover:bg-hover short:py-1.5"
+      className="focus-ring tap flex items-center justify-between gap-3 py-3 hover:bg-hover"
     >
       <span
         className={cn('flex size-9 shrink-0 items-center justify-center rounded-box', look.tile)}

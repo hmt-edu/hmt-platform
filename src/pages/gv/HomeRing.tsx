@@ -14,7 +14,7 @@ export function PercentRing({ value, color }: { value: number | null; color: str
       width={RING}
       height={RING}
       viewBox={`0 0 ${RING} ${RING}`}
-      className="shrink-0 -rotate-90 short:size-7"
+      className="shrink-0 -rotate-90"
     >
       <circle
         cx={RING / 2}
