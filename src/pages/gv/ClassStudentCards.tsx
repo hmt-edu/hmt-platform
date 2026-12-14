@@ -1,5 +1,6 @@
 // GV2-05 Chi tiết lớp trên điện thoại (ảnh GV2-05_dt_tab_hoc_sinh, _btvn, _nhan_xet): mỗi em một thẻ «số thứ tự  tên», số liệu hai cột,
 // nhãn trạng thái và cảnh báo xếp dưới (không có thì không hiện), nút cuối thẻ nếu có. Máy tính dùng bảng.
+import { GvAvatar } from '../../ui/GvAvatar';
 import type { ReactNode } from 'react';
 import { Skeleton } from '../../ui/Data';
 import type { StudentRow } from './classStudentsLogic';
@@ -32,7 +33,8 @@ export function ClassStudentCards({
           key={s.student_id}
           className="flex flex-col gap-2 rounded-card border border-border bg-surface p-3"
         >
-          <p className="flex items-baseline gap-2">
+          <p className="flex items-center gap-2">
+            <GvAvatar name={s.full_name} size="sm" />
             <span className="tabular text-fg-muted">{s.no}</span>
             <span className="font-semibold">{s.full_name}</span>
           </p>
