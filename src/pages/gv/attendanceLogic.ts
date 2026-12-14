@@ -82,6 +82,13 @@ export function fillRemaining(students: AttendanceStudent[], draft: Draft, code:
   return next;
 }
 
+/** «↺ Làm lại» (artifact S05): đưa mọi em về «chưa điểm danh»; em chưa có trạng thái giữ nguyên. */
+export function clearAll(students: AttendanceStudent[], draft: Draft): Draft {
+  let next = draft;
+  for (const s of students) next = setDraft(next, s, null);
+  return next;
+}
+
 /**
  * R-V2-36: đổi em đã có điểm nhận xét từ Có mặt, Đi muộn sang Vắng thì hỏi trước.
  * `absentCodes`: các trạng thái "Vắng" (từ danh mục: mã bắt đầu bằng VANG).

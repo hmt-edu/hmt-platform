@@ -34,7 +34,8 @@ test('GV-05: Cả lớp có mặt thì tự lưu ngay; tải lại vẫn còn (C
     await expect(page.getByRole('main')).toHaveCSS('padding-bottom', '144px');
   await expect(page.getByText('Đã điểm danh 0/3')).toBeVisible();
   await expectAccessible(page);
-  await page.getByRole('button', { name: /^Cả lớp có mặt$/ }).click();
+  await page.getByRole('button', { name: /Tick nhanh: có mặt cả lớp/ }).click();
+  await page.getByRole('alertdialog').getByRole('button', { name: 'Đồng ý' }).click();
   await expect(page.getByText('Đã điểm danh 3/3')).toBeVisible();
   await expect(page.getByRole('button', { name: 'Lưu điểm danh' })).toHaveCount(0);
   await expect(page.getByText(/^Đã lưu \d{2}:\d{2}$/)).toBeVisible();
