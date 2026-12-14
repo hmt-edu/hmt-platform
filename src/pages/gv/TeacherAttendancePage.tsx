@@ -8,7 +8,7 @@ import { useParams } from 'react-router';
 import { errorOf, HmtError, rpc, useDb } from '../../lib/db';
 import { AttendanceDialogs } from './AttendanceDialogs';
 import { useAttendanceDraft } from './useAttendanceDraft';
-import { AutoSaveStatusView, SaveDraftButton } from './AutoSaveStatusView';
+import { AutoSaveStatusView } from './AutoSaveStatusView';
 import { SHOWN_ON_SCREEN_CODE, useAutoSave } from './useAutoSave';
 import { Button, ButtonLink } from '../../ui/Button';
 import { Tag } from '../../ui/Data';
@@ -300,13 +300,13 @@ export function TeacherAttendancePage() {
       </div>
 
       {saveError && <Alert tone="danger">{saveError}</Alert>}
-      {/* Artifact S05: «Lưu nháp» và «Tiếp theo» cùng ở thanh chân (Chat 21:29 mục 3). */}
+      {/* Artifact bản tương tác (Chat 02:52 15/12): không có «Lưu nháp» (đã có «Đã lưu tự động»);
+          «‹ Quay lại» nằm bên phải cạnh «Tiếp theo»; bên trái để trống cho «↺ Làm lại» (chờ anh duyệt). */}
       {!done && (
         <StickyActionBar>
-          <ButtonLink to={`/gv/buoi/${id}`} variant="secondary" className="mr-auto">
+          <ButtonLink to={`/gv/buoi/${id}`} variant="secondary" className="ml-auto">
             ‹ Quay lại
           </ButtonLink>
-          <SaveDraftButton status={auto.status} onSave={() => void auto.flush()} />
           {!dirty && (
             <ButtonLink to={`/gv/buoi/${id}/noi-dung`} variant="primary" className="max-lg:w-full">
               Tiếp theo: Ghi nội dung buổi
