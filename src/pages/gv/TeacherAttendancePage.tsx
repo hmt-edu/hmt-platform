@@ -12,7 +12,7 @@ import { AutoSaveStatusView } from './AutoSaveStatusView';
 import { SHOWN_ON_SCREEN_CODE, useAutoSave } from './useAutoSave';
 import { Button, ButtonLink } from '../../ui/Button';
 import { Tag } from '../../ui/Data';
-import { UnsavedGuard } from '../../ui/Dialogs';
+import { ConfirmDialog, UnsavedGuard } from '../../ui/Dialogs';
 import { Alert, Spinner, StateView } from '../../ui/Feedback';
 import { StickyActionBar } from '../../ui/StickyActionBar';
 import { cn } from '../../ui/cn';
@@ -49,7 +49,7 @@ export function TeacherAttendancePage() {
   const attendance = useAttendanceDraft(id, query.data);
   // «Báo vận hành» và «Gửi ticket sửa» (5.3: chuyển dần từ màn Buổi dạy) cần thông tin đầu buổi.
   const overview = useSessionOverview(id).data;
-  const [dialog, setDialog] = useState<'ops' | 'ticket' | null>(null);
+  const [dialog, setDialog] = useState<'ops' | 'ticket' | 'tick' | null>(null);
   const { draft, saveError } = attendance;
   const rows = useRef<Record<string, HTMLElement | null>>({});
   const signature = attendance.dirty ? JSON.stringify(draft) : '';
@@ -210,16 +210,21 @@ export function TeacherAttendancePage() {
         <p className="sr-only" role="status">
           Đã điểm danh {marked}/{total}
         </p>
-        {!done && firstStatus && marked < total && (
-          <Button variant="secondary" onClick={() => attendance.fillEmpty(firstStatus.code)}>
-            Cả lớp {firstStatus.name.toLocaleLowerCase('vi')}
-          </Button>
-        )}
         <AutoSaveStatusView status={auto.status} onRetry={() => void auto.flush()} />
       </div>
 
       {/* Laptop: một thẻ, danh sách cuộn trong thẻ (không cuộn cả trang); điện thoại: từng em một thẻ. */}
       <div className="lg:overflow-hidden lg:rounded-card lg:border lg:border-border lg:bg-surface">
+        {/* Artifact S05 (Chat 02:56 15/12): «Tick nhanh» nằm trong thẻ bảng, luôn hiện; bấm ra hộp xác nhận. */}
+        <div className="flex items-center justify-end border-b border-border px-4 py-2 max-lg:mb-2 max-lg:border-0 max-lg:px-0">
+          <Button
+            variant="secondary"
+            disabled={done || !firstStatus}
+            onClick={() => setDialog('tick')}
+          >
+            ✓ Tick nhanh: {firstStatus ? firstStatus.name.toLocaleLowerCase('vi') : 'có mặt'} cả lớp
+          </Button>
+        </div>
         <div
           aria-hidden="true"
           className={cn(
@@ -318,6 +323,19 @@ export function TeacherAttendancePage() {
       {done && <p className="text-caption text-fg-muted">Không sửa được ở cổng giáo viên.</p>}
 
       <AttendanceDialogs attendance={attendance} statuses={data.statuses} />
+      {firstStatus && (
+        <ConfirmDialog
+          open={dialog === 'tick'}
+          onOpenChange={(open) => !open && setDialog(null)}
+          title={`Đặt cả lớp «${firstStatus.name}»?`}
+          description="Chỉ điền các em chưa điểm danh; em đã chọn trạng thái được giữ nguyên."
+          confirmLabel="Đồng ý"
+          onConfirm={() => {
+            attendance.fillEmpty(firstStatus.code);
+            setDialog(null);
+          }}
+        />
+      )}
       {dialogs}
     </Shell>
   );
