@@ -56,3 +56,18 @@ export function spreadLabels<T extends { y: number }>(labels: T[], gap: number):
       return { ...l, y: last };
     });
 }
+
+/** Mức điểm nhận xét theo chú giải artifact GV11: ≥4,5 · 3,5–4,4 · 2,5–3,4 · <2,5. */
+export type ScoreBand = 'high' | 'good' | 'mid' | 'low';
+export const SCORE_BANDS: { band: ScoreBand; min: number; label: string; color: string }[] = [
+  { band: 'high', min: 4.5, label: '≥4,5', color: 'var(--success-solid)' }, // allow-number: mốc chú giải màu của artifact (chỉ để vẽ)
+  { band: 'good', min: 3.5, label: '3,5–4,4', color: 'var(--info-solid)' }, // allow-number: mốc chú giải màu của artifact (chỉ để vẽ)
+  { band: 'mid', min: 2.5, label: '2,5–3,4', color: 'var(--warning-solid)' }, // allow-number: mốc chú giải màu của artifact (chỉ để vẽ)
+  { band: 'low', min: -Infinity, label: '<2,5', color: 'var(--danger-solid)' },
+];
+
+/** Mức của một điểm (điểm rỗng không có mức). */
+export function scoreBand(value: number | null): (typeof SCORE_BANDS)[number] | null {
+  if (value === null) return null;
+  return SCORE_BANDS.find((b) => value >= b.min) ?? null;
+}
