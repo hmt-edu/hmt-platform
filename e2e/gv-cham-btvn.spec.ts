@@ -340,9 +340,9 @@ test('GV-07: màn Nhận xét: bắt buộc mức 1–5, tự lưu khi bấm và
   await closeCell();
   await expect(page.getByText('Đang lưu…')).toHaveCount(0);
   if (isPhone(page)) {
-    // BTVN buổi trước chấm ngay trên thẻ em (bài trước đã chấm An Đã chấm, điểm 5); laptop chấm ở bước «Chấm BTVN cũ».
+    // BTVN buổi trước chấm ngay trên thẻ em (bài trước đã chấm An Đã chấm, điểm 5 cũ = 10 sau quy đổi mig 875); laptop chấm ở bước «Chấm BTVN cũ».
     const homework = page.getByRole('region', { name: 'Bài tập về nhà buổi trước' });
-    await expect(homework.getByRole('combobox', { name: 'Điểm BTVN' })).toHaveValue('5');
+    await expect(homework.getByRole('combobox', { name: 'Điểm BTVN' })).toHaveValue('10');
   }
 
   await page.reload();
