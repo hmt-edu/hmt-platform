@@ -14,6 +14,8 @@ describe('ScorePicker kiểu ô (artifact S09)', () => {
     expect(box.className).toContain('w-16');
     expect(box.className).toContain('h-9');
     expect(box.className).toContain('font-bold');
+    // Laptop cổng GV: text-h3 bị thang chữ #1393 nâng 20px, nên cỡ 16px lấy từ lg:text-body (Ra soát 04:49 15/12).
+    expect(box.className).toContain('lg:text-body');
     expect(box.className).toContain('text-success');
     expect(box).toHaveProperty('value', '9');
   });
