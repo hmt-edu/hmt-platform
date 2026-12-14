@@ -26,6 +26,7 @@ import {
   natureText,
   scopeText,
   statusName,
+  statusTone,
   type TicketFilter,
   type TicketOptions,
   type TicketRow,
@@ -56,12 +57,15 @@ function TicketCode({ r }: { r: TicketRow }) {
   return r.can_open ? (
     <Link
       to={`/gv/ho-tro/${r.id}`}
-      className="whitespace-nowrap text-fg underline-offset-2 hover:underline"
+      className="font-semibold whitespace-nowrap text-fg underline-offset-2 hover:underline"
     >
       {r.code}
     </Link>
   ) : (
-    <span className="whitespace-nowrap" title="Yêu cầu do người khác tạo: chỉ xem tóm tắt">
+    <span
+      className="font-semibold whitespace-nowrap"
+      title="Yêu cầu do người khác tạo: chỉ xem tóm tắt"
+    >
       {r.code}
     </span>
   );
@@ -100,7 +104,7 @@ const COLUMN_DEFS = (
   {
     key: 'status',
     label: 'Trạng thái',
-    render: (r) => <Tag tone="neutral">{statusName(r.status_code)}</Tag>,
+    render: (r) => <Tag tone={statusTone(r.status_code)}>{statusName(r.status_code)}</Tag>,
   },
   {
     key: 'created',
@@ -114,7 +118,11 @@ const COLUMN_DEFS = (
       r.can_open ? (
         <Link
           to={`/gv/ho-tro/${r.id}`}
-          className={buttonClass({ variant: 'secondary', size: 'sm' })}
+          className={buttonClass({
+            variant: 'secondary',
+            size: 'sm',
+            className: 'border-action text-link',
+          })}
         >
           Xem chi tiết
           <span className="sr-only"> {r.code}</span>

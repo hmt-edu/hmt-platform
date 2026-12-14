@@ -16,13 +16,14 @@ import { useMedia } from '../../ui/useMedia';
 import { useToast } from '../../ui/toastContext';
 import { GvForbidden } from './GvForbidden';
 import { isForbidden } from './forbidden';
-import { StageBar } from '../../ui/Stage';
+import { TicketSteps } from './TicketSteps';
 import {
   TICKET_STAGE_CODES,
   categoryPath,
   natureText,
   sessionLabel,
   statusName,
+  statusTone,
   ticketStageCurrent,
   type TicketDetail,
 } from './ticketLogic';
@@ -135,7 +136,7 @@ export function TeacherTicketDetailPage() {
   const busy = send.isPending || confirm.isPending || reopen.isPending;
 
   return (
-    <div className="flex max-w-5xl flex-col gap-4 p-3">
+    <div className="flex flex-col gap-4 p-3">
       <div>
         <ButtonLink to="/gv/ho-tro" variant="ghost">
           ‹ Quay lại
@@ -146,7 +147,7 @@ export function TeacherTicketDetailPage() {
           <h1 className="text-h2">Yêu cầu {t.code}</h1>
           <p className="font-display text-h3">{t.title}</p>
           <div className="flex flex-wrap gap-2">
-            <Tag tone="neutral">{statusName(t.status_code)}</Tag>
+            <Tag tone={statusTone(t.status_code)}>{statusName(t.status_code)}</Tag>
             {t.nature_code && <Tag tone="neutral">{natureText(t.nature_code)}</Tag>}
             <Tag tone={t.priority_code === 'KHAN' ? 'danger' : 'neutral'}>
               {priorityName(t.priority_code)}
@@ -157,158 +158,154 @@ export function TeacherTicketDetailPage() {
         </div>
       </header>
 
-      {/* Thanh 5 bước chỉ để xem (đổi trạng thái do người xử lý ở CRM), dưới là chú thích nhánh phụ. */}
-      <StageBar
-        label="Trạng thái yêu cầu"
+      {/* Thanh 5 bước chỉ để xem (đổi trạng thái do người xử lý ở CRM): vòng tròn dấu ✓ nối gạch trong một thẻ (artifact GV14c). */}
+      <TicketSteps
         steps={TICKET_STAGE_CODES.map((code) => ({ code, label: statusName(code) }))}
         current={ticketStageCurrent(t.status_code)}
-        showCode={false}
-        readOnly
       />
-      {viewer.can_confirm && (
-        <Alert tone="info" title="Người phụ trách đã xử lý.">
-          Thầy cô bấm «Xác nhận đã ổn» để đóng yêu cầu, hoặc «Chưa ổn, mở lại» kèm lý do.
-        </Alert>
-      )}
-      {viewer.can_confirm && (
-        // Điện thoại (khung GV2-06_dt_chi_tiet): hai nút giãn hết chiều ngang, nút chính ở trên; laptop: cùng hàng, nút chính bên phải.
-        <div className="flex flex-col gap-2 lg:flex-row-reverse lg:justify-start">
-          <Button
-            variant="primary"
-            icon="check"
-            fullWidth
-            className="lg:w-auto"
-            loading={confirm.isPending}
-            disabled={busy}
-            onClick={() => confirm.mutate()}
-          >
-            Xác nhận đã ổn
-          </Button>
-          <Button
-            fullWidth
-            className="lg:w-auto"
-            disabled={busy}
-            onClick={() => setReopening(true)}
-          >
-            Chưa ổn, mở lại
-          </Button>
-        </div>
-      )}
-      {confirm.isError && <Alert tone="danger">{errorOf(confirm.error).message}</Alert>}
 
-      <dl className="grid grid-cols-1 gap-x-6 gap-y-2 rounded-lg border border-border bg-surface p-4 sm:grid-cols-2">
-        {info.map(([label, value]) => (
-          <div key={label} className="flex gap-2">
-            <dt className="w-36 shrink-0 text-fg-muted">{label}</dt>
-            <dd>{value}</dd>
-          </div>
-        ))}
-      </dl>
-
-      {/* GV2-06_chi_tiet_ticket: laptop hai cột (Trao đổi 2/3 bên trái; Mô tả, Liên kết 1/3 bên phải).
-          Thứ tự trong trang giữ Mô tả → Trao đổi → Liên kết cho điện thoại (ảnh v8: Liên kết sau Trao đổi). */}
-      <div className="grid gap-4 lg:grid-cols-[minmax(0,2fr)_minmax(0,1fr)] lg:grid-rows-[auto_1fr]">
-        <section
-          aria-labelledby="ticket-desc"
-          className="rounded-lg border border-border bg-surface p-4 lg:col-start-2 lg:row-start-1"
-        >
-          <h2 id="ticket-desc" className="text-h4">
-            Mô tả
-          </h2>
-          <p className="whitespace-pre-line">{t.description ?? '—'}</p>
-          {t.resolution && (
-            <>
-              <h3 className="mt-3 text-label text-fg-muted">Kết quả xử lý</h3>
-              <p className="whitespace-pre-line">{t.resolution}</p>
-            </>
+      {/* Artifact GV14c: laptop hai cột; trái là Mô tả (kèm Kết quả xử lý) rồi Trao đổi, phải là khối xác nhận (khi Đã xử lý) rồi Thông tin.
+          Cột phải đứng trước trong thứ tự trang để điện thoại thấy nút xác nhận trước. */}
+      <div className="grid gap-4 lg:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]">
+        <div className="flex flex-col gap-4 lg:order-2 lg:self-start">
+          {viewer.can_confirm && (
+            <section
+              aria-label="Xác nhận kết quả"
+              className="flex flex-col gap-2 rounded-lg border border-brand-200 bg-brand-50 p-4"
+            >
+              <p className="font-semibold">Người phụ trách đã xử lý.</p>
+              <p className="text-caption text-fg-muted">
+                Bấm «Xác nhận đã ổn» để đóng yêu cầu, hoặc mở lại kèm lý do.
+              </p>
+              <Button
+                variant="primary"
+                icon="check"
+                fullWidth
+                loading={confirm.isPending}
+                disabled={busy}
+                onClick={() => confirm.mutate()}
+              >
+                Xác nhận đã ổn
+              </Button>
+              <Button fullWidth disabled={busy} onClick={() => setReopening(true)}>
+                Chưa ổn, mở lại
+              </Button>
+              {confirm.isError && <Alert tone="danger">{errorOf(confirm.error).message}</Alert>}
+            </section>
           )}
-          {t.cancel_reason && (
-            <>
-              <h3 className="mt-3 text-label text-fg-muted">Lý do huỷ</h3>
-              <p className="whitespace-pre-line">{t.cancel_reason}</p>
-            </>
-          )}
-        </section>
-
-        <section
-          aria-labelledby="ticket-talk"
-          className="flex flex-col gap-3 rounded-lg border border-border bg-surface p-4 lg:col-start-1 lg:row-span-2 lg:row-start-1"
-        >
-          <h2 id="ticket-talk" className="text-h4">
-            Trao đổi
-          </h2>
-          <ol aria-label="Lịch sử trao đổi" className="flex flex-col gap-3">
-            {events.map((e) =>
-              e.event_type === 'DOI_TRANG_THAI' ? (
-                <li key={e.id} className="text-caption text-fg-muted">
-                  {formatDateTime(e.created_at)} · Trạng thái:{' '}
-                  {e.from_status ? statusName(e.from_status) : '—'} →{' '}
-                  {e.to_status ? statusName(e.to_status) : '—'}
-                </li>
-              ) : e.event_type === 'TAO' ? (
-                <li key={e.id} className="text-caption text-fg-muted">
-                  {formatDateTime(e.created_at)} · Tạo yêu cầu
-                  {e.created_by_name ? ` · ${e.created_by_name}` : ''}
-                </li>
-              ) : e.note ? (
-                <li key={e.id} className="rounded-control border border-border p-3">
-                  <p className="text-caption text-fg-muted">
-                    {e.created_by_name ?? '—'} · {formatDateTime(e.created_at)}
-                  </p>
-                  <p className="whitespace-pre-line">{e.note}</p>
-                </li>
-              ) : null,
-            )}
-          </ol>
-          <p className="text-caption text-fg-muted">
-            Ghi chú nội bộ của người xử lý không hiển thị cho giáo viên.
-          </p>
-          {viewer.can_reply && !phone && (
-            <div className="flex flex-col gap-2">
-              <TextAreaField
-                label="Phản hồi"
-                rows={3}
-                value={reply}
-                onChange={(ev) => setReply(ev.target.value)}
-                error={send.isError ? errorOf(send.error).message : null}
-              />
-              <div>
-                <Button
-                  variant={viewer.can_confirm ? 'secondary' : 'primary'}
-                  loading={send.isPending}
-                  disabled={busy || reply.trim() === ''}
-                  onClick={() => send.mutate()}
-                >
-                  Gửi phản hồi
-                </Button>
-              </div>
-            </div>
-          )}
-        </section>
-
-        {t.class_code && (
           <section
-            aria-labelledby="ticket-link"
-            className="rounded-lg border border-border bg-surface p-4 lg:col-start-2 lg:row-start-2 lg:self-start"
+            aria-labelledby="ticket-info"
+            className="rounded-lg border border-border bg-surface p-4"
           >
-            <h2 id="ticket-link" className="text-h4">
-              Liên kết
+            <h2 id="ticket-info" className="mb-2 text-h4">
+              Thông tin
             </h2>
-            {/* Khung 390 GV2-06_dt_chi_tiet: nhãn trên, giá trị dưới. */}
-            <dl className="flex flex-col gap-2">
-              <div>
-                <dt className="text-caption text-fg-muted">Lớp</dt>
-                <dd className="font-semibold">{classLabel}</dd>
-              </div>
-              {session && (
-                <div>
-                  <dt className="text-caption text-fg-muted">Buổi</dt>
-                  <dd className="font-semibold">{sessionLabel(session)}</dd>
+            <dl className="grid grid-cols-[max-content_1fr] gap-x-4 gap-y-2">
+              {info.map(([label, value]) => (
+                <div key={label} className="contents">
+                  <dt className="text-fg-muted">{label}</dt>
+                  <dd>{value}</dd>
                 </div>
-              )}
+              ))}
             </dl>
           </section>
-        )}
+        </div>
+
+        <div className="flex flex-col gap-4 lg:order-1">
+          <section
+            aria-labelledby="ticket-desc"
+            className="rounded-lg border border-border bg-surface p-4"
+          >
+            <h2 id="ticket-desc" className="text-h4">
+              Mô tả
+            </h2>
+            <p className="whitespace-pre-line">{t.description ?? '—'}</p>
+            {t.resolution && (
+              <>
+                <h3 className="mt-3 border-t border-border pt-3 text-label text-fg-muted">
+                  Kết quả xử lý
+                </h3>
+                <p className="whitespace-pre-line">{t.resolution}</p>
+              </>
+            )}
+            {t.cancel_reason && (
+              <>
+                <h3 className="mt-3 text-label text-fg-muted">Lý do huỷ</h3>
+                <p className="whitespace-pre-line">{t.cancel_reason}</p>
+              </>
+            )}
+          </section>
+
+          <section
+            aria-labelledby="ticket-talk"
+            className="flex flex-col gap-3 rounded-lg border border-border bg-surface p-4"
+          >
+            <h2 id="ticket-talk" className="text-h4">
+              Trao đổi
+            </h2>
+            <ol aria-label="Lịch sử trao đổi" className="flex flex-col gap-3">
+              {events.map((e) =>
+                e.event_type === 'DOI_TRANG_THAI' ? (
+                  <li key={e.id} className="flex gap-2 text-caption text-fg-muted">
+                    <span
+                      aria-hidden="true"
+                      className="mt-1.5 size-2 shrink-0 rounded-full bg-border-strong"
+                    />
+                    <span>
+                      {formatDateTime(e.created_at)} · Trạng thái:{' '}
+                      {e.from_status ? statusName(e.from_status) : '—'} →{' '}
+                      {e.to_status ? statusName(e.to_status) : '—'}
+                    </span>
+                  </li>
+                ) : e.event_type === 'TAO' ? (
+                  <li key={e.id} className="flex gap-2 text-caption text-fg-muted">
+                    <span
+                      aria-hidden="true"
+                      className="mt-1.5 size-2 shrink-0 rounded-full bg-brand-600"
+                    />
+                    <span>
+                      {formatDateTime(e.created_at)} · Tạo yêu cầu
+                      {e.created_by_name ? ` · ${e.created_by_name}` : ''}
+                    </span>
+                  </li>
+                ) : e.note ? (
+                  <li key={e.id} className="rounded-control bg-surface-subtle p-3">
+                    <p className="text-caption text-fg-muted">
+                      <b className="text-fg">{e.created_by_name ?? '—'}</b> ·{' '}
+                      {formatDateTime(e.created_at)}
+                    </p>
+                    <p className="whitespace-pre-line">{e.note}</p>
+                  </li>
+                ) : null,
+              )}
+            </ol>
+            <p className="text-caption text-fg-muted">
+              Ghi chú nội bộ của người xử lý không hiển thị cho giáo viên.
+            </p>
+            {viewer.can_reply && !phone && (
+              <div className="flex flex-col gap-2 border-t border-border pt-3">
+                <TextAreaField
+                  label="Phản hồi"
+                  rows={3}
+                  placeholder="Viết phản hồi cho người phụ trách…"
+                  value={reply}
+                  onChange={(ev) => setReply(ev.target.value)}
+                  error={send.isError ? errorOf(send.error).message : null}
+                />
+                <div>
+                  <Button
+                    variant={viewer.can_confirm ? 'secondary' : 'primary'}
+                    loading={send.isPending}
+                    disabled={busy || reply.trim() === ''}
+                    onClick={() => send.mutate()}
+                  >
+                    Gửi phản hồi
+                  </Button>
+                </div>
+              </div>
+            )}
+          </section>
+        </div>
       </div>
 
       {/* GV2-06_dt_chi_tiet: điện thoại có ô phản hồi một dòng dính đáy, nút gửi là biểu tượng (nút ảnh chờ R2, chưa hiện). */}

@@ -164,6 +164,14 @@ export function typeName(t: TicketRow['ticket_type']): string {
   return TYPE_NAMES[t];
 }
 
+/** Màu chip trạng thái (artifact GV14a): đang xử lý cam, chờ thông tin xanh dương, đã xử lý xanh lá, đóng xám. */
+export function statusTone(code: string): 'brand' | 'info' | 'success' | 'neutral' {
+  if (code === 'CHO_THONG_TIN') return 'info';
+  if (code === 'DA_XU_LY') return 'success';
+  if (code === 'DA_DONG') return 'neutral';
+  return 'brand';
+}
+
 export function statusName(code: string): string {
   return STATUS_NAMES[code] ?? code;
 }
