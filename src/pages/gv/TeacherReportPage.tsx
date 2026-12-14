@@ -32,6 +32,14 @@ import {
 import { ClassesTab, ExportTab, HoursTab, OnTimeTab, StudentsTab } from './reportTabs';
 
 const ALL = 'ALL';
+const MONTHS_BACK = 11; // allow-number: số tháng cũ cho chọn trong ô tháng (hiển thị, một năm gồm tháng này)
+
+/** Các tháng cho ô chọn: tháng sau, tháng này, rồi lùi 11 tháng; tháng đang chọn luôn có mặt. */
+function monthChoices(selected: string, thisMonth: string) {
+  const keys = Array.from({ length: MONTHS_BACK + 2 }, (_, i) => shiftMonth(thisMonth, 1 - i));
+  if (!keys.includes(selected)) keys.push(selected);
+  return keys.map((k) => ({ value: k, label: monthTitle(k) }));
+}
 
 export function TeacherReportPage() {
   const supabase = useDb();
@@ -167,26 +175,14 @@ export function TeacherReportPage() {
         Chỉ gồm dữ liệu giảng dạy của thầy cô. Báo cáo tổng hợp của cơ sở xem ở Looker Studio.
       </p>
       <div className="flex flex-wrap items-center gap-2">
-        <Button
-          variant="secondary"
-          className="print:hidden"
-          onClick={() => changeMonth(shiftMonth(month, -1))}
-        >
-          Tháng trước
-        </Button>
-        <Button variant="secondary" className="print:hidden" onClick={() => changeMonth(thisMonth)}>
-          Tháng này
-        </Button>
-        <Button
-          variant="secondary"
-          className="print:hidden"
-          onClick={() => changeMonth(shiftMonth(month, 1))}
-        >
-          Tháng sau
-        </Button>
-        <p className="text-body text-fg-muted" aria-live="polite">
-          {monthTitle(month)}
-        </p>
+        {/* Artifact GV16: một ô chọn tháng thay ba nút Tháng trước/này/sau. */}
+        <Select
+          label="Tháng"
+          value={month}
+          onChange={changeMonth}
+          className="min-w-44 print:hidden"
+          options={monthChoices(month, thisMonth)}
+        />
         <Select
           label="Lớp"
           value={classId}

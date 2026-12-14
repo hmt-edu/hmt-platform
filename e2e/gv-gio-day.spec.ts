@@ -3,7 +3,7 @@
 import { expect, test } from '@playwright/test';
 import pg from 'pg';
 import { DB_URL } from './bao-gia-seed';
-import { PASSWORD, expectAccessible, isPhone, loginStaff } from './helpers';
+import { PASSWORD, expectAccessible, isPhone, loginStaff, pickOption } from './helpers';
 import { seedAttendance, type AttendanceSeed } from './gv-diem-danh-seed';
 import { donBuoiCuCuaBai, nguoiDayBai } from './nguoi-day-bai';
 
@@ -71,12 +71,15 @@ test('GV2-07: Báo cáo năm tab; buổi Hoàn thành trễ 2,5 giờ hiện ở
   await expect(page.getByText(/gửi PH|Xuất PH/)).toHaveCount(0);
   await expectAccessible(page);
   // Đổi tháng: nhãn tháng đổi, Tháng này quay lại đúng tháng cũ.
-  const label = page.getByText(/^Tháng \d{2}\/\d{4}$/);
-  const before = await label.textContent();
-  await page.getByRole('button', { name: 'Tháng trước' }).click();
-  await expect(label).not.toHaveText(before ?? '');
-  await page.getByRole('button', { name: 'Tháng này' }).click();
-  await expect(label).toHaveText(before ?? '');
+  const month = page.getByRole('combobox', { name: 'Tháng', exact: true });
+  const before = (await month.textContent()) ?? '';
+  const [m, y] = before.replace('Tháng ', '').split('/').map(Number);
+  const prev = new Date(Date.UTC(y ?? 0, (m ?? 1) - 2, 1));
+  const prevText = `Tháng ${String(prev.getUTCMonth() + 1).padStart(2, '0')}/${prev.getUTCFullYear()}`;
+  await pickOption(page, month, prevText);
+  await expect(month).not.toHaveText(before);
+  await pickOption(page, month, before);
+  await expect(month).toHaveText(before);
 });
 
 test('B-30-36: tab Lớp học có thẻ «Lớp cần chú ý» với câu ngưỡng từ tham số; máy tính và điện thoại cùng chữ', async ({
