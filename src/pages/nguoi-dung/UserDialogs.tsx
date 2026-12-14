@@ -538,13 +538,13 @@ export function AccountMailDialog({
       <div className="flex flex-col gap-3">
         {queued ? (
           <p className="text-body">
-            Đã gửi liên kết đặt mật khẩu tới email <b>{notice?.email}</b>. Người dùng đặt mật khẩu
-            qua liên kết rồi đăng nhập.
+            Đã xếp thư liên kết đặt mật khẩu gửi tới email <b>{notice?.email}</b>; hệ thống gửi
+            trong vài phút. Người dùng đặt mật khẩu qua liên kết rồi đăng nhập.
           </p>
         ) : (
           <Alert tone="warning" title="Chưa gửi được liên kết đặt mật khẩu.">
             Tài khoản vẫn đã được lưu. Bấm «Gửi lại» để thử gửi lần nữa
-            {notice?.mailError ? ` (mã lỗi: ${notice.mailError})` : ''}.
+            {notice?.mailError ? ` (${notice.mailError})` : ''}.
           </Alert>
         )}
         {error && <Alert tone="danger">{error}</Alert>}

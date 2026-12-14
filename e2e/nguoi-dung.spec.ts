@@ -256,7 +256,7 @@ test('Đặt lại mật khẩu: hộp xác nhận, rồi báo đã gửi liên 
   await expect(confirm.getByText(/Chỉ Admin được đặt lại mật khẩu/)).toBeVisible();
   await confirm.getByRole('button', { name: 'Đặt lại mật khẩu' }).click();
   const dialog = page.getByRole('dialog', { name: 'Liên kết đặt mật khẩu' });
-  await expect(dialog.getByText(/Đã gửi liên kết đặt mật khẩu tới email/)).toBeVisible();
+  await expect(dialog.getByText(/Đã xếp thư liên kết đặt mật khẩu/)).toBeVisible();
   await expect(page.getByRole('dialog', { name: 'Mật khẩu tạm' })).toHaveCount(0);
   await expect(dialog.getByRole('button', { name: 'Gửi lại' })).toHaveCount(0);
   await expectAccessible(page);
@@ -304,7 +304,7 @@ test('Tạo người dùng: gợi ý tên đăng nhập (tên + chữ cái đầ
   await expectAccessible(page);
   await drawer.getByRole('button', { name: 'Tạo tài khoản' }).click();
   const dialog = page.getByRole('dialog', { name: 'Liên kết đặt mật khẩu' });
-  await expect(dialog.getByText(/Đã gửi liên kết đặt mật khẩu tới email/)).toBeVisible();
+  await expect(dialog.getByText(/Đã xếp thư liên kết đặt mật khẩu/)).toBeVisible();
   await expect(page.getByRole('dialog', { name: 'Mật khẩu tạm' })).toHaveCount(0);
   expect(body).toMatchObject({
     action: 'create',
