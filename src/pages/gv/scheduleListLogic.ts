@@ -251,16 +251,16 @@ export function progressChips(s: Pick<MySession, 'status_code' | 'progress'>): P
 }
 
 /**
- * Cột rỗng gọn lại, cột có thẻ chia đều phần còn lại; cả bốn cột rỗng thì chia đều như cũ.
- * `collapsedCode`: cột đang gập (cột Huỷ chưa mở, artifact S02c) cũng hẹp như cột rỗng.
+ * Độ rộng cột Kanban theo artifact S02c: các cột chia đều, không đổi theo số thẻ (cột rỗng vẫn rộng).
+ * `collapsedCode`: cột đang gập (cột Huỷ chưa mở) hẹp lại.
  */
 export function columnWidths(
   columns: { code?: string; rows: unknown[] }[],
   collapsedCode?: string,
 ): string {
+  // Artifact S02c: các cột bằng nhau, KHÔNG đổi theo dữ liệu (cột rỗng vẫn rộng); chỉ cột Huỷ đang gập là hẹp.
   const narrow = (c: { code?: string; rows: unknown[] }) =>
-    c.rows.length === 0 || (collapsedCode !== undefined && c.code === collapsedCode);
-  if (columns.every((c) => c.rows.length === 0)) return `repeat(${columns.length}, minmax(0, 1fr))`;
+    collapsedCode !== undefined && c.code === collapsedCode;
   return columns.map((c) => (narrow(c) ? 'minmax(7rem, 10rem)' : 'minmax(0, 1fr)')).join(' ');
 }
 

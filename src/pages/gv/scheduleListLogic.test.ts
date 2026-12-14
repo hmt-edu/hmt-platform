@@ -194,13 +194,11 @@ describe('Ô «Ngày học» của Lịch dạy (anh Trường 08/12)', () => {
 });
 
 describe('độ rộng cột Kanban', () => {
-  it('cột rỗng gọn lại, cột có thẻ chia đều', () => {
+  it('artifact S02c: cột chia đều, không đổi theo số thẻ (cột rỗng vẫn rộng)', () => {
     expect(columnWidths([{ rows: [1] }, { rows: [] }, { rows: [] }, { rows: [] }])).toBe(
-      'minmax(0, 1fr) minmax(7rem, 10rem) minmax(7rem, 10rem) minmax(7rem, 10rem)',
+      'minmax(0, 1fr) minmax(0, 1fr) minmax(0, 1fr) minmax(0, 1fr)',
     );
-  });
-  it('cả bốn cột rỗng thì chia đều', () => {
-    expect(columnWidths([{ rows: [] }, { rows: [] }])).toBe('repeat(2, minmax(0, 1fr))');
+    expect(columnWidths([{ rows: [] }, { rows: [] }])).toBe('minmax(0, 1fr) minmax(0, 1fr)');
   });
 });
 
@@ -259,7 +257,7 @@ describe('F1 (RS-1208-GV-AUDIT): Lịch, Danh sách, Kanban tải đúng khoản
 });
 
 describe('S02c Kanban (artifact): cột Huỷ gập hẹp, thẻ Nháp xám có vạch trái', () => {
-  it('cột Huỷ đang gập thì hẹp như cột rỗng; mở ra thì chia đều', () => {
+  it('chỉ cột Huỷ đang gập là hẹp, kể cả khi rỗng; mở ra thì chia đều', () => {
     const cols = [
       { code: 'NHAP', rows: [1] },
       { code: 'HUY', rows: [1] },
