@@ -78,7 +78,7 @@ function ContentForm({ overview, reload }: { overview: SessionOverview; reload: 
   // Tự lưu: nội dung đang bị chặn (chưa có dòng nào ở buổi thường) thì chưa gửi, ghi rõ lý do ngay dưới danh sách dòng.
   const signature =
     content.dirty && blocker === null
-      ? JSON.stringify({ l: lines, h: homework, c: content.comment })
+      ? JSON.stringify({ l: lines, h: homework, c: content.comment, m: content.mode })
       : '';
   const auto = useAutoSave({
     enabled: editable,
