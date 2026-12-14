@@ -27,7 +27,7 @@ const COLUMN_FIRST = 5; // allow-number: số thẻ theo khung thiết kế
 /** Chấm màu đầu cột (canvas S02c). */
 const DOT: Record<string, string> = {
   DA_CHOT: 'bg-warning-solid',
-  DONE: 'bg-success-solid',
+  DONE: 'bg-brand-500', // artifact S02c: chấm Hoàn thành màu cam (không xanh)
 };
 
 export function ScheduleKanban({
@@ -136,7 +136,14 @@ function Card({ session: s }: { session: MySession }) {
   const late = overdue && s.status_code === 'DA_CHOT';
   const place = [s.branch_name, s.room_name?.trim()].filter(Boolean).join(' · ');
   const number = s.session_no ? `B${String(s.session_no)}` : typeLabel(s);
-  const icon: IconName = late ? 'alert' : s.status_code === 'DONE' ? 'check' : 'clock';
+  // Artifact S02c: Nháp biểu tượng danh sách (≡), Chốt lịch đồng hồ, Hoàn thành dấu tích, Quá hạn cảnh báo.
+  const icon: IconName = late
+    ? 'alert'
+    : s.status_code === 'DONE'
+      ? 'check'
+      : s.status_code === 'DA_CHOT'
+        ? 'clock'
+        : 'viewList';
   return (
     <Link
       to={sessionTarget(s, new Date())}
