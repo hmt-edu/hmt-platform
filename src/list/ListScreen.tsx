@@ -91,6 +91,7 @@ export function ListScreen<Row>({
   viewLabels,
   noFilterButtons = false,
   hideColumns = false,
+  pagerInToolbar = false,
   applyLabel,
   defaultFavorites,
 }: {
@@ -149,6 +150,8 @@ export function ListScreen<Row>({
   hideTitle?: boolean | undefined;
   /** Bỏ nút Filters, Group By, Favorites (cổng Giáo viên, kiểu Lịch và Kanban: anh chốt Q3 11/12). Chip điều kiện vẫn gỡ được. */
   noFilterButtons?: boolean | undefined;
+  /** Cổng GV (artifact S02b): «1–n / n ‹ ›» cùng hàng với ô tìm, trước nhóm kiểu xem; mặc định ở hàng bộ lọc như CRM. */
+  pagerInToolbar?: boolean | undefined;
   /** Ẩn nút «Cột»: màn đang vẽ thẻ riêng nên chọn cột không đổi gì. */
   hideColumns?: boolean | undefined;
   /** Điện thoại: chữ nút áp dụng ở tấm trượt Filters, Group By theo bản đang chọn dở (ví dụ kèm số dòng sẽ khớp). */
@@ -334,6 +337,26 @@ export function ListScreen<Row>({
     </>
   );
 
+  const pagerNode = pager && (
+    <div className="tabular flex items-center gap-1 text-body text-fg-label" aria-live="polite">
+      <span>
+        {pager.from}–{pager.to} / {pager.total}
+      </span>
+      <IconButton
+        icon="chevronLeft"
+        label="Trang trước"
+        disabled={!pager.onPrev}
+        onClick={pager.onPrev}
+      />
+      <IconButton
+        icon="chevronRight"
+        label="Trang sau"
+        disabled={!pager.onNext}
+        onClick={pager.onNext}
+      />
+    </div>
+  );
+
   const visibleView = config.views.includes(view) ? view : 'list';
 
   return (
@@ -461,6 +484,7 @@ export function ListScreen<Row>({
           </div>
         )}
         <div className="ml-auto flex items-center gap-2">
+          {pagerInToolbar && pagerNode}
           {inlineFilters && !sheet && filterButtons}
           {onRefresh && !inlineFilters && (
             <>
@@ -571,28 +595,7 @@ export function ListScreen<Row>({
           ) : (
             filterButtons
           )}
-          {pager && (
-            <div
-              className="tabular flex items-center gap-1 text-body text-fg-label"
-              aria-live="polite"
-            >
-              <span>
-                {pager.from}–{pager.to} / {pager.total}
-              </span>
-              <IconButton
-                icon="chevronLeft"
-                label="Trang trước"
-                disabled={!pager.onPrev}
-                onClick={pager.onPrev}
-              />
-              <IconButton
-                icon="chevronRight"
-                label="Trang sau"
-                disabled={!pager.onNext}
-                onClick={pager.onNext}
-              />
-            </div>
-          )}
+          {!pagerInToolbar && pagerNode}
         </div>
       </div>
 
