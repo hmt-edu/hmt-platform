@@ -377,9 +377,9 @@ function BundleForm({
           <ReportTable report={report} />
           {accountsCreated > 0 && (
             <Alert tone="info">
-              Đã tạo <b className="tabular">{accountsCreated}</b> tài khoản. Người dùng đăng nhập
-              bằng mật khẩu mặc định và phải đổi ở lần đăng nhập đầu. Ai không đăng nhập được thì
-              liên hệ quản trị viên.
+              Đã tạo <b className="tabular">{accountsCreated}</b> tài khoản. Hệ thống xếp thư liên
+              kết đặt mật khẩu gửi tới từng người, gửi trong vài phút. Ai chưa nhận được thì vào màn
+              Người dùng bấm Gửi lại.
             </Alert>
           )}
           {problems > 0 && (

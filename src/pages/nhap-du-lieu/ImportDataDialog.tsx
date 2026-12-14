@@ -462,9 +462,15 @@ function ResultBody({
       {/* Không in mật khẩu mặc định ra màn hình (anh Trường 15/12). */}
       {config.kind === 'NGUOI_DUNG' && result.imported > 0 && (
         <Alert tone="info">
-          Đã tạo <b className="tabular">{result.imported}</b> tài khoản. Người dùng đăng nhập bằng
-          mật khẩu mặc định và phải đổi ở lần đăng nhập đầu. Ai không đăng nhập được thì liên hệ
-          quản trị viên.
+          Đã tạo <b className="tabular">{result.imported}</b> tài khoản.
+          {result.mailQueued !== undefined && (
+            <>
+              {' '}
+              Đã xếp <b className="tabular">{result.mailQueued}</b> thư liên kết đặt mật khẩu; hệ
+              thống gửi trong vài phút.
+            </>
+          )}{' '}
+          Dòng có cảnh báo: vào màn Người dùng bấm Gửi lại.
         </Alert>
       )}
       {problems.length > 0 && (
