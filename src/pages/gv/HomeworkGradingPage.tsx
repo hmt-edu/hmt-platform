@@ -473,7 +473,11 @@ function StatusButtons({
           disabled={disabled}
           onClick={() => onPick(option.code)}
         >
-          <Icon name={STATUS_ICON[option.code]} size={16} />
+          <Icon
+            name={STATUS_ICON[option.code]}
+            size={16}
+            className={value === option.code ? undefined : ICON_TINT[option.code]}
+          />
           <span className="lg:hidden">{option.label}</span>
         </ChoiceButton>
       ))}
@@ -607,6 +611,15 @@ const STATUS_TONE = {
   KHONG_LAM: 'danger',
   NOP_SAU: 'info',
   KHONG_AP_DUNG: 'neutral',
+} as const;
+
+// Biểu tượng nút chưa chọn có màu riêng theo trạng thái (artifact S09: xanh, vàng, đỏ, xanh dương, xám).
+const ICON_TINT = {
+  DA_CHAM: 'text-success-solid',
+  LAM_CHUA_XONG: 'text-on-warning-subtle',
+  KHONG_LAM: 'text-danger-solid',
+  NOP_SAU: 'text-info-solid',
+  KHONG_AP_DUNG: 'text-neutral-500',
 } as const;
 
 const PICKED = {
