@@ -12,7 +12,7 @@ import { Alert, Spinner } from '../../ui/Feedback';
 import { Icon } from '../../ui/icons';
 import { splitSessions } from './classOverviewLogic';
 import { fullDayText, sessionChip } from './scheduleLogic';
-import { classSessionRange, sessionTitle } from './classSessionsLogic';
+import { classSessionRange } from './classSessionsLogic';
 import { hhmm, type MySession, type MySessionsResult } from './todayLogic';
 
 /** Số buổi hiện ở mỗi nhóm (khung vẽ ba buổi); xem đủ ở Lịch dạy. */
@@ -30,7 +30,6 @@ function SessionRow({ s, room, action }: { s: MySession; room: string; action: s
       <Link
         to={`/gv/buoi/${s.session_id}`}
         state={from}
-        aria-label={sessionTitle(s)}
         className="focus-ring tap flex items-center gap-3 py-3"
       >
         <span className="flex w-14 shrink-0 flex-col items-center rounded-control bg-brand-50 py-1 text-caption font-semibold text-brand-800">
