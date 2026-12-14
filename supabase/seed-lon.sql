@@ -4,7 +4,14 @@
 -- Chạy: npm run db:seed-lon. Tạo 50.000 lead (mã LDL000001…), 30.000 phụ huynh (mã PHL…), 100.000 lịch hẹn, 20.000 cơ hội, 10.000 học sinh, 15.000 phiếu kiểm tra.
 -- Cơ hội giả (20.000, mã COL…) và 20.000 lịch hẹn của cơ hội thêm ở P3b2a; 10.000 học sinh (HSL…) và 15.000 phiếu kiểm tra (PKL…) ở P3b2b.
 -- Mã tiền tố LDL/PHL để không đụng mã thật. Chạy lại sẽ báo lỗi (đã có), muốn làm lại thì npm run db:reset.
+-- Chốt chặn môi trường (15/12/2026, Chat giao 03:12, trước mốc deploy bản chạy thật CS4): file này CHỈ cho máy local,
+-- chỉ chạy khi lệnh truyền -v cho_phep_local=1 (npm run db:seed-lon truyền sẵn). Chạy nhầm vào thử nghiệm hay chạy thật: in một dòng và dừng, không ghi gì.
 \set ON_ERROR_STOP on
+\if :{?cho_phep_local}
+\else
+\echo 'seed-lon: chỉ chạy ở máy local (npm run db:seed-lon), bỏ qua.'
+\quit
+\endif
 \timing on
 
 do $$

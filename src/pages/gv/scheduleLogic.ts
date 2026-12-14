@@ -484,3 +484,18 @@ const SESSION_CHIPS: Record<string, { text: string; tone: 'neutral' | 'info' | '
 export function sessionChip(statusCode: string) {
   return SESSION_CHIPS[statusCode] ?? null;
 }
+
+/**
+ * Chip trạng thái buổi, MỘT chỗ cho tab Tổng quan và tab Buổi học (artifact GV11; Chat chốt 15/12): buổi đã Hoàn thành thì «Hoàn thành»,
+ * hoặc «Hoàn tất trễ hạn» (vàng, không kèm số giờ) khi máy chủ đã đóng dấu trễ hạn (mã TRE_HAN). «Trễ hạn n giờ» chỉ dùng cho buổi CHƯA hoàn tất
+ * (giữ nhãn máy chủ, số giờ đổi qua deadlineLabel). Máy chủ quyết trễ hay không; giao diện không tự tính (R-GV-05).
+ */
+export function sessionStatusChip(
+  statusCode: string,
+  deadline: { code: string; text: string; tone: string } | null | undefined,
+): { text: string; tone: 'neutral' | 'info' | 'success' | 'warning' | 'danger' } | null {
+  const late = deadline?.code === 'TRE_HAN' || deadline?.text.startsWith('Trễ hạn') === true;
+  if (statusCode === 'DONE' && late) return { text: 'Hoàn tất trễ hạn', tone: 'warning' };
+  if (late && deadline) return { text: deadlineLabel(deadline.text), tone: 'danger' };
+  return sessionChip(statusCode);
+}

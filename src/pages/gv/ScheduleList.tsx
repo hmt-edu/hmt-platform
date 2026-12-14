@@ -331,6 +331,7 @@ export function ScheduleList({
         hideTitle
         // Artifact S02b: không có nút «Cột» ở máy tính.
         hideColumns={Boolean(frame)}
+        mergedFilterMenu={Boolean(frame)}
         // Artifact S02b: «1–44 / 44 ‹ ›» cùng hàng với ô tìm; danh sách tải một lượt đủ buổi nên hai mũi tên khoá.
         pagerInToolbar
         pager={

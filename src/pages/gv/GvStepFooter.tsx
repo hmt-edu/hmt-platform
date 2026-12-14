@@ -26,6 +26,7 @@ export function GvStepFooter({
   showStatus = true,
   prevPath,
   menu,
+  start,
 }: {
   sessionId: string;
   status: AutoSaveStatus;
@@ -47,6 +48,8 @@ export function GvStepFooter({
   prevPath?: string;
   /** Mục của phần ⌄ dính bên phải «Đánh dấu đã xong» (artifact S08 vẽ dấu ⌄; Chat 03:24 15/12: hai mục xuất của buổi kiểm tra). */
   menu?: MenuItem[] | undefined;
+  /** Nút đứng đầu bên trái chân (ví dụ «↺ Làm lại» ở S07, Chat 03:47 15/12). */
+  start?: ReactNode | undefined;
 }) {
   const overview = useSessionOverview(sessionId).data;
   const requiresReview = useBoolSetting('session_done_requires_review');
@@ -55,6 +58,7 @@ export function GvStepFooter({
   return (
     <StickyActionBar>
       <div className="mr-auto flex flex-wrap items-center gap-3">
+        {start}
         {prevPath && (
           <ButtonLink to={`/gv/buoi/${sessionId}/${prevPath}`} variant="secondary">
             ‹ Quay lại

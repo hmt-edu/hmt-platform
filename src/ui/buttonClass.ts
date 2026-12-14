@@ -1,6 +1,6 @@
 import { cn } from './cn';
 
-export type ButtonVariant = 'primary' | 'secondary' | 'ghost' | 'danger' | 'text';
+export type ButtonVariant = 'primary' | 'secondary' | 'ghost' | 'danger' | 'text' | 'success';
 export type ButtonSize = 'sm' | 'md' | 'lg' | 'xl';
 
 // Theo .hmt-btn của gói thiết kế: cao 32px, bo 6px, viền #8A8076, chữ 13px/500. Mỗi màn một nút chính.
@@ -23,6 +23,9 @@ const VARIANTS: Record<ButtonVariant, string> = {
   danger: 'border-danger-action bg-surface text-danger-action hover:bg-danger-subtle',
   text: 'border-transparent bg-transparent px-2 text-link hover:bg-hover hover:text-brand-800',
   ghost: 'border-transparent bg-transparent text-fg hover:bg-hover',
+  // Nút xác nhận việc «đánh dấu có mặt» (artifact S05 hộp «Tick nhanh»: nền xanh lá #127436 chữ trắng). Không thay nút cam chính của màn.
+  success:
+    'border-success-solid bg-success-solid font-semibold text-on-success-solid hover:brightness-95',
 };
 
 const DISABLED =

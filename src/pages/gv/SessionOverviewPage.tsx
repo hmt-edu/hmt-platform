@@ -185,10 +185,11 @@ function Students({ sheet, error }: { sheet: AttendanceSheet | undefined; error:
           {sheet.students.map((s, i) => {
             const status = sheet.statuses.find((x) => x.code === s.teacher_status_code);
             return (
-              <li key={s.student_id} className="flex items-center gap-3 py-2">
+              // Artifact S03b: dòng cao ~59px, ô chữ tắt 38px, tên ~17px (Ra soát đo 01:33 15/12).
+              <li key={s.student_id} className="flex items-center gap-3 py-2.5">
                 <span className="w-6 shrink-0 text-right text-fg-muted tabular">{i + 1}</span>
-                <GvAvatar name={s.full_name} size="sm" />
-                <span className="min-w-0 flex-1 font-semibold">{s.full_name}</span>
+                <GvAvatar name={s.full_name} size="list" />
+                <span className="min-w-0 flex-1 text-h4 font-semibold">{s.full_name}</span>
                 {s.is_trial && <Tag tone="info">Học thử</Tag>}
                 <GvStatusChip tone={attendanceStatusTone(s.teacher_status_code)}>
                   {status?.name ?? 'Chưa điểm danh'}
