@@ -1,5 +1,5 @@
 -- GV16 Báo cáo giờ dạy: giờ theo nhóm loại buổi, theo loại lớp, theo từng lớp, theo tuần (Code C, 14/12/2026, Chat giao 16:26 theo yêu cầu Code D).
--- NHÁP chờ Chat chốt 4 điểm (thư 16:26): nhóm loại buổi, loại lớp, tỷ lệ, cắt tuần theo tháng.
+-- Chat chốt 4 điểm 17:42 14/12: nhóm loại buổi, loại lớp, tỷ lệ, cắt tuần theo tháng (đúng như mô tả dưới).
 -- Luật: R-GV-14 (chỉ buổi Done của mình, theo ngày buổi, buổi huỷ/bị thay không tính). Chỉ đọc, không đổi dữ liệu; không đổi app.teacher_report_summary.
 -- Làm gì: app.teacher_report_hours_breakdown(tháng, lớp, môn): một lần gọi cho bốn khối của màn GV16. Cùng quyền (Điểm danh · Xem) và cùng nền
 --   app.teacher_report_rows (mig 738) như teacher_report_summary, nên cùng phạm vi lọc và cùng cách tính giờ (app.session_hours).
