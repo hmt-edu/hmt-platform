@@ -119,6 +119,18 @@ export function countWithStatus(rows: GradingRow[], drafts: Record<string, Draft
   return rows.filter((row) => (drafts[row.student_id] ?? initialDraft(row)).status !== null).length;
 }
 
+/**
+ * Số em ở đúng một trạng thái theo bản nháp hiện tại (R-GV-12). Chip đầu trang và các thẻ số
+ * dùng chung hàm này; «Không làm» là trạng thái riêng, không tính vào «Đã chấm».
+ */
+export function countByStatus(
+  rows: GradingRow[],
+  drafts: Record<string, Draft>,
+  code: HomeworkStatus,
+): number {
+  return rows.filter((row) => (drafts[row.student_id] ?? initialDraft(row)).status === code).length;
+}
+
 export type SaveItem = {
   student_id: string;
   status_code: HomeworkStatus;
