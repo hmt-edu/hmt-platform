@@ -84,6 +84,17 @@ describe('đăng nhập không được: không lộ tài khoản có tồn tạ
   it('tài khoản bị khoá: cùng câu như sai mật khẩu, lý do thật chỉ ghi nhật ký', () => {
     expect(decideLogin('TAI_KHOAN_KHOA', wrong)).toEqual({ outcome: 'SAI', record: 'TAI_KHOAN_KHOA' });
   });
+  it('mật khẩu tạm hết hạn, nhập đúng (hook từ chối 403): báo hết hạn, không trả phiên, không tính lần sai', () => {
+    const hookDenied = { ok: false, status: 403, errorCode: 'unexpected_failure' };
+    expect(decideLogin('HET_HAN_MAT_KHAU_TAM', hookDenied)).toEqual({ outcome: 'HET_HAN_MAT_KHAU_TAM', record: 'LOI' });
+    expect(LOGIN_MESSAGES.HET_HAN_MAT_KHAU_TAM.message).toBe('Mật khẩu tạm đã hết hạn. Liên hệ quản trị viên để đặt lại mật khẩu.');
+  });
+  it('mật khẩu tạm hết hạn mà Auth lỡ trả ok: vẫn không trả phiên', () => {
+    expect(decideLogin('HET_HAN_MAT_KHAU_TAM', okAuth).outcome).toBe('HET_HAN_MAT_KHAU_TAM');
+  });
+  it('mật khẩu tạm hết hạn nhưng nhập SAI mật khẩu: câu «sai» chung, không lộ trạng thái tài khoản', () => {
+    expect(decideLogin('HET_HAN_MAT_KHAU_TAM', wrong)).toEqual({ outcome: 'SAI', record: 'SAI_MAT_KHAU' });
+  });
   it('tài khoản bị khoá nhập đúng mật khẩu: vẫn không trả phiên', () => {
     expect(decideLogin('TAI_KHOAN_KHOA', okAuth)).toEqual({ outcome: 'SAI', record: 'TAI_KHOAN_KHOA' });
   });
