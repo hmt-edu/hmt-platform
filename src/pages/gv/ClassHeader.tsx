@@ -1,6 +1,7 @@
 // GV2-05 Chi tiết lớp, đầu trang (ảnh điện thoại GV2-05_dt_chi_tiet_lop): thẻ tên lớp, các thẻ số bấm được, khối «Thông tin lớp».
 // Số do máy chủ tính (app.teacher_class_overview, app.teacher_class_student_stats). Số buổi đếm buổi Done, cùng cách với Danh sách lớp.
 // Nhãn trạng thái lớp và ngày khai giảng đến từ migration 766.
+import type { ReactNode } from 'react';
 import { formatDate } from '../../lib/format';
 import { Tag } from '../../ui/Data';
 import {
@@ -14,6 +15,7 @@ import { percentText, pointText } from './classStudentsLogic';
 import { Link } from 'react-router';
 import { ButtonLink } from '../../ui/Button';
 import { Icon, type IconName } from '../../ui/icons';
+import { REVIEW_SCORE_MAX } from './reviewChartLogic';
 import { filterCount } from './ticketLogic';
 import { useClassStudentStats } from './useClassStudentStats';
 import { useClassTickets } from './useClassTickets';
@@ -47,6 +49,16 @@ function TileText({
   );
 }
 
+/** Một dòng meta của đầu trang lớp: biểu tượng nhỏ rồi chữ. */
+function Meta({ icon, children }: { icon: IconName; children: ReactNode }) {
+  return (
+    <span className="inline-flex items-center gap-1.5">
+      <Icon name={icon} />
+      {children}
+    </span>
+  );
+}
+
 export function ClassHeader({
   overview: o,
   onOpenTab,
@@ -69,34 +81,39 @@ export function ClassHeader({
     <div className="flex flex-col gap-3">
       <div className="flex flex-col gap-3 rounded-control border border-border bg-surface p-4 lg:flex-row lg:items-start lg:justify-between">
         <div className="flex min-w-0 flex-col gap-2">
-          <h1 className="text-h2">{classTitle(o.class) || o.class.code}</h1>
-          <div className="flex flex-wrap gap-2">
+          {/* Artifact GV11: chip trạng thái ngay cạnh tên lớp; các dòng meta có biểu tượng đầu dòng. */}
+          <div className="flex flex-wrap items-center gap-2">
+            <h1 className="text-h2">{classTitle(o.class) || o.class.code}</h1>
             {state && (
               <Tag tone={state.tone} {...(state.icon ? { icon: state.icon } : {})}>
                 {state.label}
               </Tag>
             )}
-            <Tag>Buổi {sessions}</Tag>
           </div>
-          {/* Hai dòng meta ngang (khung GV2-05, B2). Môn, khối đã nằm trong tên lớp (UX LH-3). */}
-          <p className="text-body">
-            {[
-              o.class.branch_name,
-              facts.rooms && `Phòng ${facts.rooms}`,
-              schedule && `Lịch ${schedule}`,
-            ]
-              .filter(Boolean)
-              .join(' · ')}
-          </p>
-          <p className="text-caption text-fg-muted">
-            {[
-              facts.teachers && `Giáo viên ${facts.teachers}`,
-              facts.assistants && `Trợ giảng ${facts.assistants}`,
-              o.class.code,
-            ]
-              .filter(Boolean)
-              .join(' · ')}
-          </p>
+          <div className="flex flex-wrap gap-x-5 gap-y-1 text-body">
+            {schedule && <Meta icon="calendar">{schedule}</Meta>}
+            {(o.class.branch_name || facts.rooms) && (
+              <Meta icon="location">
+                {[o.class.branch_name, facts.rooms && `Phòng ${facts.rooms}`]
+                  .filter(Boolean)
+                  .join(' · ')}
+              </Meta>
+            )}
+          </div>
+          <div className="flex flex-wrap gap-x-5 gap-y-1 text-body text-fg-muted">
+            <Meta icon="file">{o.class.code}</Meta>
+            <Meta icon="clock">Đã học {sessions.replace('/', ' / ')} buổi</Meta>
+          </div>
+          {(facts.teachers || facts.assistants) && (
+            <p className="text-caption text-fg-muted">
+              {[
+                facts.teachers && `Giáo viên ${facts.teachers}`,
+                facts.assistants && `Trợ giảng ${facts.assistants}`,
+              ]
+                .filter(Boolean)
+                .join(' · ')}
+            </p>
+          )}
         </div>
         {/* Canvas GV11: «Mở buổi», «Tạo yêu cầu», «Xem yêu cầu của lớp». Hai nút sau chỉ có khi phân hệ Chăm sóc bật. */}
         <div className="flex flex-wrap gap-2">
@@ -128,7 +145,7 @@ export function ClassHeader({
             className={`${TILE} border-border bg-info-subtle`}
             onClick={() => onOpenTab('hoc-sinh')}
           >
-            <TileText icon="customers" value={`${o.students.length} em`} label="Học sinh" />
+            <TileText icon="customers" value={`${o.students.length} em`} label="Số học sinh" />
           </button>
         </li>
         <li className="flex">
@@ -141,7 +158,6 @@ export function ClassHeader({
               icon="check"
               value={percentText(whole?.attendance.rate ?? null)}
               label="Chuyên cần"
-              note="cả lớp"
             />
           </button>
         </li>
@@ -154,8 +170,7 @@ export function ClassHeader({
             <TileText
               icon="homework"
               value={percentText(whole?.homework.rate ?? null)}
-              label="Bài tập về nhà"
-              note="Hoàn thành cả lớp"
+              label="BTVN hoàn thành"
             />
           </button>
         </li>
@@ -167,9 +182,12 @@ export function ClassHeader({
           >
             <TileText
               icon="star"
-              value={pointText(whole?.review_avg ?? null)}
-              label="Nhận xét"
-              note="Điểm TB nhận xét"
+              value={
+                whole?.review_avg == null
+                  ? '—'
+                  : `${pointText(whole.review_avg)} / ${REVIEW_SCORE_MAX}`
+              }
+              label="Điểm nhận xét TB"
             />
           </button>
         </li>
@@ -180,7 +198,7 @@ export function ClassHeader({
                 icon="inbox"
                 value={String(filterCount('DANG_MO', tickets.status_counts))}
                 label="Yêu cầu hỗ trợ"
-                note="Đang mở"
+                note="đang mở"
               />
             </Link>
           </li>
