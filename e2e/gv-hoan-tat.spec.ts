@@ -147,17 +147,16 @@ test('GV-09: thiếu điểm danh 1 em: hộp liệt kê em đó, Hoàn tất kh
   const dialog = page.getByRole('dialog', { name: 'Kiểm và hoàn tất buổi' });
   await expect(dialog).toBeVisible();
   await expectAccessible(page);
-  const missing = dialog.getByRole('list', { name: 'Việc còn thiếu' });
-  const attendance = missing.getByRole('listitem').filter({ hasText: '1 em chưa điểm danh' });
-  await expect(attendance).toContainText('Em giả E2E Chi');
-  await expect(attendance).not.toContainText('Em giả E2E An');
-  // Hai em có mặt chưa chấm nhận xét: mục chấm liệt kê họ, không liệt kê em chưa điểm danh. Tham số
-  // session_done_requires_review đang tắt (migration 110) nên mục này nằm ở «Không chặn hoàn tất», không ở việc còn thiếu.
-  await expect(missing.getByText('2 em có mặt chưa chấm đủ')).toHaveCount(0);
-  const optional = dialog.getByRole('list', { name: 'Không chặn hoàn tất' });
-  const grading = optional.getByRole('listitem').filter({ hasText: '2 em có mặt chưa chấm đủ' });
-  await expect(grading).toContainText('Em giả E2E An');
-  await expect(grading).toContainText('Em giả E2E Bình');
+  // Một danh sách bốn mục, không liệt kê tên em (artifact GV09).
+  const items = dialog.getByRole('list', { name: 'Các mục của buổi' });
+  await expect(
+    items.getByRole('listitem').filter({ hasText: '1 em chưa điểm danh' }),
+  ).toBeVisible();
+  await expect(dialog).not.toContainText('Em giả E2E');
+  // Tham số session_done_requires_review đang tắt (migration 110): mục chấm vẫn hiện nhưng không chặn Hoàn tất.
+  await expect(
+    items.getByRole('listitem').filter({ hasText: '2 em có mặt chưa chấm đủ' }),
+  ).toBeVisible();
   await expect(dialog.getByRole('button', { name: 'Hoàn tất buổi', exact: true })).toBeDisabled();
   await dialog.getByRole('link', { name: 'Đi tới' }).first().click();
   await expect(page).toHaveURL(new RegExp(`/gv/buoi/${session}/diem-danh$`));
