@@ -51,7 +51,8 @@ test('Lịch dạy theo canvas: hàng tên thứ ở Tháng, một ngày ở Ng�
   await expect(page.getByText(/^(Thứ \S+|Chủ Nhật) \d\d\/\d\d\/\d{4}$/)).toBeVisible();
   await page.getByRole('button', { name: 'Danh sách', exact: true }).click();
   // Cột của bảng kiểm ở gv-lich-day (bài đó tự dựng buổi); ở đây tuần này có thể không có buổi nào.
-  await expect(page.getByRole('button', { name: 'Filters', exact: true })).toBeVisible();
+  // Artifact S02b: Filters, Group By, Favorites gộp MỘT bảng xổ ở ⌄ của ô tìm (không còn ba nút rời).
+  await expect(page.getByRole('button', { name: 'Filters, Group By, Favorites' })).toBeVisible();
 });
 
 // Đổi từ «không cuộn trang» (L16): anh Trường chốt 15/12 (QUYET-DINH-ANH.md, mục 15/12 02:56) dùng thang chữ đầy đủ như artifact
