@@ -1,7 +1,6 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { Navigate, useParams, useSearchParams } from 'react-router';
 import { Button, ButtonLink } from '../../ui/Button';
-import { StickyActionBar } from '../../ui/StickyActionBar';
 import { UnsavedGuard } from '../../ui/Dialogs';
 import { Alert, Spinner, StateView } from '../../ui/Feedback';
 import { useSessionOverview } from './useSessionContent';
@@ -34,8 +33,8 @@ import { CriterionRow, CRITERION_COLUMNS } from './CriterionRow';
 import { HomeworkCard } from './ReviewHomeworkCard';
 import { homeworkProgress, isHomeworkDone, readyHomeworkItems } from './reviewHomework';
 import { ReviewStats } from './ReviewStats';
+import { GvStepFooter } from './GvStepFooter';
 import { ReviewGrid } from './ReviewGrid';
-import { BackToSessionButton } from './BackToSessionButton';
 import { ReviewSessionActions } from './ReviewSessionActions';
 import { StudentPicker } from './StudentPicker';
 import { SessionHeader } from './SessionHeader';
@@ -333,22 +332,26 @@ function ReviewForm({ sheet, readOnly }: { sheet: ReviewSheet; readOnly: boolean
           )}
 
           {!readOnly && (
-            // Tự lưu: chân màn chỉ còn «‹ Về buổi dạy» và «Em sau ›» (Chat 08/12 23:51).
-            <StickyActionBar>
-              <BackToSessionButton
-                sessionId={sessionId}
-                flush={auto.flush}
-                canComplete={sheet.session.status_code === 'DA_CHOT'}
-                variant={
-                  progress.total > 0 && progress.done === progress.total ? 'primary' : 'secondary'
-                }
-              />
-              {phone && (
-                <Button disabled={isLast} onClick={goNext}>
-                  Em sau ›
-                </Button>
-              )}
-            </StickyActionBar>
+            // Artifact S07 (RS-1416): chân màn có «Cần nhận xét đủ cả lớp…», «Đã lưu tự động ✓», «Lưu nháp», «Đánh dấu đã xong».
+            <GvStepFooter
+              sessionId={sessionId}
+              status={auto.status}
+              flush={auto.flush}
+              unsaved={dirty}
+              canComplete={sheet.session.status_code === 'DA_CHOT'}
+              hint={
+                progress.total > 0 && progress.done < progress.total
+                  ? 'Cần nhận xét đủ cả lớp mới đi tiếp'
+                  : undefined
+              }
+              middle={
+                phone ? (
+                  <Button disabled={isLast} onClick={goNext}>
+                    Em sau ›
+                  </Button>
+                ) : undefined
+              }
+            />
           )}
         </>
       )}
