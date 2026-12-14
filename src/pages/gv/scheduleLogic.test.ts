@@ -8,6 +8,7 @@ import {
   cardLines,
   shortClassCode,
   shiftRange,
+  monthChipFill,
   statusFill,
   statusText,
   phoneWeekMonday,
@@ -372,5 +373,17 @@ describe('columnHeadDay', () => {
   it('đầu cột tuần dạng «Thứ 2 / 07/12», chủ nhật viết đủ', () => {
     expect(columnHeadDay('2026-12-07')).toBe('Thứ 2 / 07/12');
     expect(columnHeadDay('2026-12-13')).toBe('Chủ nhật / 13/12');
+  });
+});
+
+describe('S02 Tháng (artifact): ô buổi không có vạch trái', () => {
+  it('monthChipFill giữ màu nền theo trạng thái nhưng bỏ vạch trái', () => {
+    for (const code of ['DA_CHOT', 'DONE']) {
+      const fill = monthChipFill(code);
+      expect(fill).not.toContain('border-l');
+      expect(fill).toContain(statusFill(code).split(' ')[0]);
+    }
+    expect(monthChipFill('DA_CHOT', true)).toContain('bg-danger-subtle');
+    expect(monthChipFill('NHAP')).toBe(statusFill('NHAP'));
   });
 });
