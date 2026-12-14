@@ -740,6 +740,19 @@ function gomPhieuTest_(kq, cs, rows, ctx) {
         'Lưu ý',
         'Chưa có hồ sơ học sinh cùng phụ huynh và tên: hệ thống sẽ Hoãn phiếu này',
       );
+    // Phiếu thiếu khối (hoặc khối ngoài 1–12): lúc nạp sẽ lỗi HMT_NAP_KHOI_SAI, nên báo người xem từ bước gom.
+    var khoiPhieu = (/^(\d{1,2})/.exec(chu_(s.lop)) || [])[1] || '';
+    if (khoiPhieu === '' || Number(khoiPhieu) < 1 || Number(khoiPhieu) > 12)
+      ghiXem_(
+        kq,
+        cs.ma,
+        T,
+        s,
+        'khoi',
+        chu_(s.lop),
+        'Sửa',
+        'Phiếu test thiếu khối (hoặc khối ngoài 1–12): nạp sẽ lỗi HMT_NAP_KHOI_SAI',
+      );
     var phieu = {
       ma_cu: ma,
       sdt_ph: sdt,
@@ -747,7 +760,7 @@ function gomPhieuTest_(kq, cs, rows, ctx) {
       ngay_test: ngay,
       gio_test: sach_(kq, cs.ma, T, s, 'gio_test', gioTest_(s.gio)),
       ho_ten_hs: ten,
-      khoi: (/^(\d{1,2})/.exec(chu_(s.lop)) || [])[1] || '',
+      khoi: khoiPhieu,
       mon: quyDoi_(ctx.quyDoi, 'MON', s.mon, false).v,
       diem: diem,
       trang_thai_phieu: trangThai,
