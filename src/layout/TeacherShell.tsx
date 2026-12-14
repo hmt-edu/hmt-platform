@@ -127,7 +127,7 @@ export function TeacherShell() {
             <SideBar tabs={tabs} />
           </div>
 
-          {/* Một chặn bề rộng cho cả đầu trang và thân, căn giữa (RS-511 B2): màn rộng không dồn nội dung sang trái. */}
+          {/* Một chặn bề rộng cho cả đầu trang và thân, căn giữa (RS-511 B2). Chat 15/12 00:52: giữ 110rem; lề thừa khi zoom nhỏ do màn tự đặt max-w hẹp, đã bỏ ở từng màn. */}
           <div className="relative mx-auto flex w-full max-w-[110rem] min-w-0 flex-1 flex-col">
             {/* Canvas 10/12: không còn dải trắng trên đầu; chuông và tài khoản ở góc phải. Trang dựng theo canvas đã có tiêu đề riêng
                 nên không hiện đường dẫn một mẩu. */}
@@ -150,7 +150,7 @@ export function TeacherShell() {
               <AccountMenu portal="gv" roleLines={['Giáo viên']} caret />
             </header>
             {/* Trang có thanh hành động dính đáy (điện thoại): đệm đủ cho thanh, thanh điều hướng và khoảng thở (C-27-27). */}
-            <main className="w-full min-w-0 flex-1 p-4 pb-24 has-data-action-bar:flex has-data-action-bar:flex-col max-lg:has-data-action-bar:pb-36 lg:p-5">
+            <main className="flex w-full min-w-0 flex-1 flex-col p-4 pb-24 max-lg:has-data-action-bar:pb-36 lg:p-5">
               {!online && (
                 <Alert tone="warning" title="Mất kết nối mạng" className="mb-4">
                   Dữ liệu có thể chưa mới và thao tác lưu chưa gửi được. Kiểm tra mạng rồi thử lại;
@@ -162,7 +162,9 @@ export function TeacherShell() {
                   Chế độ chỉ xem: bạn xem được cổng này nhưng không thao tác.
                 </Alert>
               )}
-              <Outlet />
+              <div className="flex min-h-0 w-full flex-1 flex-col">
+                <Outlet />
+              </div>
             </main>
           </div>
 
