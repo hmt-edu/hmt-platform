@@ -77,7 +77,8 @@ grant select on app.email_outbox to authenticated;
 -- app.queue_account_email(user_id, loại) -> uuid: xếp một thư cấp tài khoản vào hàng chờ.
 -- Ai gọi: Admin (Edge Function admin-users, import-users, nút Gửi lại). Loại: MOI (tài khoản mới), DAT_LAI (Đặt lại mật khẩu).
 -- Luật: chỉ tài khoản có email thật (nhân viên, giáo viên, trợ giảng); học sinh, phụ huynh bị từ chối (HMT_EMAIL_KHONG_GUI_DUOC).
--- Luật: mỗi người một thư đang chờ; bấm lại khi còn chờ thì đặt lại lịch gửi ngay, không tạo thư thứ hai; đang gửi dở thì giữ nguyên.
+-- Luật: mỗi người một thư đang chờ; bấm lại khi còn chờ thì đặt lại lịch gửi ngay, không tạo thư thứ hai; đang gửi dở thì giữ nguyên;
+-- thư cũ đang Lỗi còn lượt thử thì bị huỷ lượt thử khi tạo thư mới.
 -- ---------------------------------------------------------------------------
 create or replace function app.queue_account_email(p_user_id uuid, p_kind text)
 returns uuid
@@ -102,6 +103,10 @@ begin
      or v_account.login_name ~* '@(hocsinh|phuhuynh)\.hoamatoan\.edu\.vn$' then
     perform app.raise_error('HMT_EMAIL_KHONG_GUI_DUOC', 'Tài khoản này không có email thật nên không gửi thư được.');
   end if;
+  -- Luật (Ra soát #1400): Gửi lại thì HUỶ lượt thử còn lại của thư cũ đang Lỗi (next_attempt_at = vô hạn), nếu không thư cũ tự thử lại và thành hai thư,
+  -- liên kết của thư trước bị liên kết mới vô hiệu. Thư cũ giữ làm lịch sử.
+  update app.email_outbox set next_attempt_at = 'infinity', updated_at = now()
+   where user_id = p_user_id and status = 'LOI' and next_attempt_at <> 'infinity';
   insert into app.email_outbox (user_id, kind, created_by) values (p_user_id, p_kind, auth.uid())
   on conflict (user_id) where status in ('CHO', 'DANG_GUI')
   do update set kind = excluded.kind, next_attempt_at = now(), attempts = 0, last_error = null, updated_at = now()

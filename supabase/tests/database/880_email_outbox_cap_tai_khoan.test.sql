@@ -22,7 +22,7 @@ end $$;
 create function pg_temp.sudo(p_sql text) returns void language plpgsql security definer as $$
 begin execute p_sql; end $$;
 create temp table u (key text primary key, id uuid not null default gen_random_uuid());
-insert into u (key) values ('admin'), ('sales'), ('tgt'), ('tgt2'), ('stu'), ('par');
+insert into u (key) values ('admin'), ('sales'), ('tgt'), ('tgt2'), ('stu'), ('par'), ('tgt3');
 grant select on u to authenticated;
 create function pg_temp.uid(p_key text) returns uuid language sql stable as $$ select id from pg_temp.u where key = p_key $$;
 create function pg_temp.st(p_key text) returns text language sql stable security definer as $$
@@ -44,7 +44,7 @@ select u.id, 'Giả ' || u.key,
        case u.key when 'stu' then 'HS000880' end, case u.key when 'par' then 'PH000880' end
   from u;
 insert into app.user_role (user_id, role_code)
-select u.id, v.role from u join (values ('admin', 'ADMIN'), ('sales', 'SALES'), ('tgt', 'SALES'), ('tgt2', 'SALES'), ('stu', 'STUDENT'), ('par', 'PARENT')) v (key, role) on v.key = u.key;
+select u.id, v.role from u join (values ('admin', 'ADMIN'), ('sales', 'SALES'), ('tgt', 'SALES'), ('tgt2', 'SALES'), ('tgt3', 'SALES'), ('stu', 'STUDENT'), ('par', 'PARENT')) v (key, role) on v.key = u.key;
 
 -- ================= Khai báo =================
 select is((select value from app.setting_def where key = 'email_outbox_url'), 'TAT', 'Mặc định TẮT: chưa điền địa chỉ Function thì không gọi gì');
@@ -92,6 +92,15 @@ select pg_temp.sudo($$update app.email_outbox set attempts = 4 where user_id = p
 select is(jsonb_array_length(pg_temp.claim()), 1, 'Còn lượt thử cuối: lấy');
 select pg_temp.finish((select id from app.email_outbox where user_id = pg_temp.uid('tgt')), false, 'MAIL');
 select is((select next_attempt_at from app.email_outbox where user_id = pg_temp.uid('tgt')), 'infinity'::timestamptz, 'Lỗi ở lượt cuối: dừng hẳn, chờ Admin bấm Gửi lại');
+-- Ra soát #1400: Gửi lại khi thư cũ đang Lỗi còn lượt thử thì huỷ lượt thử của thư cũ.
+select pg_temp.sudo($$insert into app.email_outbox (user_id, kind, status, attempts, next_attempt_at, last_error) values (pg_temp.uid('tgt3'), 'MOI', 'LOI', 1, now() - interval '1 minute', 'MAIL')$$);
+select pg_temp.claims(pg_temp.uid('admin'), 'aal2');
+set local role authenticated;
+select ok(app.queue_account_email(pg_temp.uid('tgt3'), 'DAT_LAI') is not null, 'Gửi lại khi thư cũ đang Lỗi: xếp thư mới');
+reset role;
+select is((select next_attempt_at from app.email_outbox where user_id = pg_temp.uid('tgt3') and status = 'LOI'), 'infinity'::timestamptz, 'Thư cũ đang Lỗi bị huỷ lượt thử (không tự thử lại, không thành hai thư)');
+select is((select count(*)::int from app.email_outbox where user_id = pg_temp.uid('tgt3') and status in ('CHO', 'DANG_GUI')), 1, 'Người đó chỉ có MỘT thư đang chờ');
+select pg_temp.sudo($$delete from app.email_outbox where user_id = pg_temp.uid('tgt3')$$);
 -- Admin bấm Gửi lại: tạo thư mới, gửi thành công.
 select pg_temp.claims(pg_temp.uid('admin'), 'aal2');
 set local role authenticated;
