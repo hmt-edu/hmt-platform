@@ -7,7 +7,7 @@ import { ListScreen } from '../../list/ListScreen';
 import { applyFilters, buildGroupTree, type GroupNode } from '../../list/state';
 import type { ColumnDef, ListState, ViewMode } from '../../list/types';
 import { errorOf } from '../../lib/db';
-import { Button, IconButton } from '../../ui/Button';
+import { Button } from '../../ui/Button';
 import { cn } from '../../ui/cn';
 import { Tag } from '../../ui/Data';
 import { Alert } from '../../ui/Feedback';
@@ -332,6 +332,13 @@ export function ScheduleList({
         // Artifact S02b: không có nút «Cột» ở máy tính.
         hideColumns={Boolean(frame)}
         mergedFilterMenu={Boolean(frame)}
+        // Artifact S02b: «1–44 / 44 ‹ ›» cùng hàng với ô tìm; danh sách tải một lượt đủ buổi nên hai mũi tên khoá.
+        pagerInToolbar
+        pager={
+          view === 'list' && !narrow && data
+            ? { from: rows.length === 0 ? 0 : 1, to: rows.length, total: data.total }
+            : undefined
+        }
         noFilterButtons={view !== 'list'}
         applyLabel={(draft) => {
           // Khung GV2-03_dt_loc: «Áp dụng (n buổi)», đếm trên các buổi đã tải theo bản lọc đang chọn.
@@ -371,16 +378,6 @@ export function ScheduleList({
               <Alert tone="warning">
                 Chỉ hiện {data.rows.length}/{data.total} buổi.
               </Alert>
-            )}
-            {/* Artifact S02b: «1–44 / 44 ‹ ›» (như Kanban: danh sách tải một lượt đủ buổi của khoảng ngày nên hai mũi tên khoá). */}
-            {view === 'list' && !narrow && data && (
-              <div className="flex items-center justify-end gap-1 text-body tabular text-fg-muted">
-                <span data-testid="danh-sach-trang">
-                  {rows.length === 0 ? '0' : `1–${String(rows.length)}`} / {data.total}
-                </span>
-                <IconButton icon="chevronLeft" label="Trang trước" disabled />
-                <IconButton icon="chevronRight" label="Trang sau" disabled />
-              </div>
             )}
           </div>
         }
