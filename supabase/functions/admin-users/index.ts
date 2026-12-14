@@ -3,8 +3,8 @@
 // Kiểm quyền: gọi hàm DB bằng chính token của người gọi (app.assert_account_admin).
 import { createClient } from 'npm:@supabase/supabase-js@2.117.3';
 import { corsHeaders, fail, HTTP, json, publishableKey, secretKey } from '../_shared/http.ts';
-import { checkPassword, toAuthEmail } from '../_shared/login-rules.ts';
-import { generateTempPassword } from '../_shared/temp-password.ts';
+import { toAuthEmail } from '../_shared/login-rules.ts';
+import { DEFAULT_PASSWORD_MISSING, usableDefaultPassword } from '../_shared/default-password.ts';
 
 const SUPABASE_URL = Deno.env.get('SUPABASE_URL') ?? '';
 // Cấm đăng nhập ở Supabase Auth khi khoá: thời hạn rất dài (khoá đến khi Admin mở).
@@ -35,20 +35,11 @@ Deno.serve(async (req) => {
   const action = String(body.action ?? '');
   const userId = typeof body.userId === 'string' ? body.userId : '';
 
-  const passwordProblem = async (password: string) => {
-    const [{ data: minLength }, { data: requireLetterDigit }] = await Promise.all([
-      asCaller.rpc('get_setting_int', { p_key: 'password_min_length' }),
-      asCaller.rpc('get_setting_bool', { p_key: 'password_require_letter_digit' }),
-    ]);
-    return checkPassword(password, { minLength: Number(minLength), requireLetterDigit: Boolean(requireLetterDigit) });
-  };
-  // Mật khẩu tạm ngẫu nhiên (cùng độ dài, chính sách như lúc nạp người dùng); trả MỘT lần cho Admin, không lưu, không ghi nhật ký.
-  const makeTempPassword = async () => {
-    const [{ data: lengthSetting }, { data: minLength }] = await Promise.all([
-      asCaller.rpc('get_setting_int', { p_key: 'import_temp_password_length' }),
-      asCaller.rpc('get_setting_int', { p_key: 'password_min_length' }),
-    ]);
-    return generateTempPassword(Math.max(Number(lengthSetting), Number(minLength)), (buffer) => crypto.getRandomValues(buffer));
+  // Mật khẩu mặc định (tham số default_password, chỉ Admin đọc; người gọi đã qua assert_account_admin). KHÔNG bao giờ trả về trình duyệt, không ghi log.
+  // null = chưa đặt (còn chuỗi giữ chỗ): không cấp tài khoản.
+  const readDefaultPassword = async () => {
+    const { data } = await asCaller.rpc('get_setting', { p_key: 'default_password' });
+    return usableDefaultPassword(data);
   };
   const rpcFail = (error: { message: string; hint?: string }) =>
     fail(req, HTTP.BAD_REQUEST, error.hint?.startsWith('HMT_') ? error.hint : 'HMT_LOI', error.message);
@@ -64,10 +55,9 @@ Deno.serve(async (req) => {
         : isParent
           ? toAuthEmail(parentCode ?? '')
           : String(body.email ?? '').trim().toLowerCase();
-      // Không gửi sẵn mật khẩu thì máy chủ sinh mật khẩu tạm và trả một lần (form Tạo người dùng QT-03).
-      let password = String(body.password ?? '');
-      const generated = password === '';
-      if (generated) password = await makeTempPassword();
+      // Mọi tài khoản mới dùng mật khẩu mặc định, bắt đổi lần đầu (không nhận mật khẩu từ giao diện, không trả mật khẩu về).
+      const password = await readDefaultPassword();
+      if (!password) return fail(req, HTTP.BAD_REQUEST, DEFAULT_PASSWORD_MISSING.code, DEFAULT_PASSWORD_MISSING.message);
       if (!loginEmail || (isStudent && !studentCode) || (isParent && !parentCode)) {
         return fail(req, HTTP.BAD_REQUEST, 'HMT_THIEU_THONG_TIN', 'Thiếu email, mã học sinh hoặc mã phụ huynh.');
       }
@@ -88,8 +78,6 @@ Deno.serve(async (req) => {
         studentBranch = String((info as { branch_code: string }).branch_code);
       }
       const external = isStudent || isParent;
-      const problem = await passwordProblem(password);
-      if (problem) return fail(req, HTTP.BAD_REQUEST, 'HMT_MAT_KHAU_YEU', problem);
 
       // Tài khoản tạo ở trạng thái đã xác nhận: không gửi thư xác nhận (học sinh không có email thật).
       const { data: created, error: createError } = await admin.auth.admin.createUser({
@@ -117,7 +105,7 @@ Deno.serve(async (req) => {
         await admin.auth.admin.deleteUser(created.user.id);
         return rpcFail(error);
       }
-      const response = json(req, HTTP.OK, generated ? { userId: created.user.id, password } : { userId: created.user.id });
+      const response = json(req, HTTP.OK, { userId: created.user.id });
       response.headers.set('Cache-Control', 'no-store');
       return response;
     }
@@ -159,16 +147,9 @@ Deno.serve(async (req) => {
       return json(req, HTTP.OK, { ok: true });
     }
     case 'reset_password': {
-      // Không gửi sẵn mật khẩu thì máy chủ sinh mật khẩu tạm ngẫu nhiên (cùng độ dài, chính sách như lúc nạp người dùng) và trả MỘT lần
-      // cho Admin; không lưu, không ghi nhật ký. Có gửi `password` thì kiểm theo chính sách như trước.
-      let password = String(body.password ?? '');
-      let generated = false;
-      if (password === '') {
-        password = await makeTempPassword();
-        generated = true;
-      }
-      const problem = await passwordProblem(password);
-      if (problem) return fail(req, HTTP.BAD_REQUEST, 'HMT_MAT_KHAU_YEU', problem);
+      // Đặt lại về mật khẩu mặc định, bắt đổi lần đầu; không nhận mật khẩu từ giao diện và không trả mật khẩu về.
+      const password = await readDefaultPassword();
+      if (!password) return fail(req, HTTP.BAD_REQUEST, DEFAULT_PASSWORD_MISSING.code, DEFAULT_PASSWORD_MISSING.message);
       // Soát E2: kiểm người dùng đích tồn tại TRƯỚC khi đổi mật khẩu ở Auth (đổi rồi mới thấy không có đích thì mật khẩu đã đổi mà không đánh dấu bắt đổi lại).
       const { data: target, error: targetError } = await admin.auth.admin.getUserById(userId);
       if (targetError || !target?.user) return fail(req, HTTP.NOT_FOUND, 'HMT_KHONG_TIM_THAY', 'Không tìm thấy người dùng.');
@@ -176,7 +157,7 @@ Deno.serve(async (req) => {
       if (authError) return fail(req, HTTP.BAD_REQUEST, 'HMT_LOI', authError.message);
       const { error } = await asCaller.rpc('admin_mark_password_reset', { p_user_id: userId });
       if (error) return rpcFail(error);
-      const response = json(req, HTTP.OK, generated ? { ok: true, password } : { ok: true });
+      const response = json(req, HTTP.OK, { ok: true });
       response.headers.set('Cache-Control', 'no-store');
       return response;
     }

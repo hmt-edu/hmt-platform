@@ -1,11 +1,11 @@
 // Edge Function nạp Người dùng (T4b; chỉ ADMIN đã xác thực hai bước). Khoá secret chỉ nằm trong secrets của Supabase.
 // Luồng: (1) kiểm từng dòng bằng hàm DB app.import_users_resolve (không tạo gì); (2) nếu commit = true: tạo người dùng Auth với
-// mật khẩu tạm ngẫu nhiên, tạo tài khoản (app.import_user_create), gắn quản lý trực tiếp, khoá người nghỉ, ghi nhật ký nạp.
+// mật khẩu mặc định, tạo tài khoản (app.import_user_create), gắn quản lý trực tiếp, khoá người nghỉ, ghi nhật ký nạp.
 // QUYỀN RIÊNG TƯ: không ghi (console) họ tên, email, tên đăng nhập, mật khẩu; kết quả trả về trình duyệt chỉ có số dòng và chữ cái
-// đầu của tên. Mật khẩu tạm CHỈ trả một lần trong lần nạp thật cho Admin tải file; không lưu ở máy chủ, không gửi email.
+// đầu của tên. Không trả mật khẩu về trình duyệt, không gửi email; mật khẩu mặc định lấy từ tham số default_password.
 import { createClient } from 'npm:@supabase/supabase-js@2.117.3';
 import { corsHeaders, fail, HTTP, json, publishableKey, secretKey } from '../_shared/http.ts';
-import { generateTempPassword } from '../_shared/temp-password.ts';
+import { DEFAULT_PASSWORD_MISSING, usableDefaultPassword } from '../_shared/default-password.ts';
 
 const SUPABASE_URL = Deno.env.get('SUPABASE_URL') ?? '';
 // Cấm đăng nhập ở Supabase Auth khi khoá: thời hạn rất dài (khoá đến khi Admin mở), như admin-users.
@@ -86,17 +86,14 @@ Deno.serve(async (req) => {
   }
 
   // Bước 2: nạp thật.
-  const [{ data: lengthSetting }, { data: minLength }] = await Promise.all([
-    asCaller.rpc('get_setting_int', { p_key: 'import_temp_password_length' }),
-    asCaller.rpc('get_setting_int', { p_key: 'password_min_length' }),
-  ]);
-  const passwordLength = Math.max(Number(lengthSetting), Number(minLength));
-  const random = (buffer: Uint8Array) => crypto.getRandomValues(buffer);
+  // Mọi tài khoản nạp dùng mật khẩu mặc định (tham số default_password, chỉ Admin đọc), bắt đổi lần đầu. Chưa đặt thì dừng, chưa tạo gì.
+  const { data: defaultSetting } = await asCaller.rpc('get_setting', { p_key: 'default_password' });
+  const password = usableDefaultPassword(defaultSetting);
+  if (!password) return fail(req, HTTP.BAD_REQUEST, DEFAULT_PASSWORD_MISSING.code, DEFAULT_PASSWORD_MISSING.message);
 
-  const created: { row: ResolvedRow; userId: string; password: string }[] = [];
+  const created: { row: ResolvedRow; userId: string }[] = [];
   for (const row of rows) {
     if (row.status !== 'HOP_LE' || !row.resolved) continue;
-    const password = generateTempPassword(passwordLength, random);
     // Tài khoản tạo ở trạng thái đã xác nhận: không gửi thư xác nhận.
     const { data: authUser, error: createError } = await admin.auth.admin.createUser({
       email: row.resolved.email,
@@ -116,7 +113,7 @@ Deno.serve(async (req) => {
       row.message = error.hint?.startsWith('HMT_') ? error.message : 'Không tạo được tài khoản (lỗi hệ thống).';
       continue;
     }
-    created.push({ row, userId: authUser.user.id, password });
+    created.push({ row, userId: authUser.user.id });
   }
 
   // Gắn quản lý trực tiếp sau khi tạo hết (quản lý đứng sau người được quản lý cũng gắn được).
@@ -152,8 +149,7 @@ Deno.serve(async (req) => {
   });
   if (finishError) return rpcFail(finishError);
 
-  // Mật khẩu tạm trả MỘT LẦN về trình duyệt Admin để tải file giao người dùng; không lưu, không ghi nhật ký.
-  const passwords = created.map((c) => ({ username: c.row.resolved?.username, password: c.password }));
+  // Không trả mật khẩu nào về trình duyệt (dùng mật khẩu mặc định chung, người dùng đổi ở lần đăng nhập đầu).
   return noStore(
     json(req, HTTP.OK, {
       mode: 'NHAP',
@@ -163,7 +159,6 @@ Deno.serve(async (req) => {
       duplicates: final.duplicates,
       errors: final.errors,
       rows: publicRows().map((r) => (r.status === 'HOP_LE' ? { ...r, message: null } : r)),
-      passwords,
     }),
   );
 });
