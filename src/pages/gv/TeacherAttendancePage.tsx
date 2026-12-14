@@ -37,6 +37,9 @@ import {
   type AttendanceStudent,
 } from './attendanceLogic';
 
+/** Chữ của artifact S05 khi chưa điểm danh đủ mà muốn đi tiếp. */
+const NOT_ALL_MARKED = 'Hãy điểm danh đủ tất cả học sinh trước khi đi tiếp';
+
 export function TeacherAttendancePage() {
   const { id = '' } = useParams();
   const supabase = useDb();
@@ -186,6 +189,7 @@ export function TeacherAttendancePage() {
         current={1}
         done={allMarked && !dirty ? [1] : []}
         exam={overview?.review_form === 'DIEM'}
+        lock={done || allMarked ? undefined : { from: 2, reason: NOT_ALL_MARKED }}
       />
       <UnsavedGuard
         when={dirty && !auto.onlySaving}
@@ -328,11 +332,23 @@ export function TeacherAttendancePage() {
           <ButtonLink to={`/gv/buoi/${id}`} variant="secondary">
             ‹ Quay lại
           </ButtonLink>
-          {!dirty && (
+          {/* Artifact S05 (Ra soát 03:48 15/12): chưa đủ cả lớp thì «Tiếp theo» mờ, không đi được, rê chuột hiện lý do. */}
+          {!dirty && allMarked && (
             <ButtonLink to={`/gv/buoi/${id}/noi-dung`} variant="primary" className="max-lg:w-full">
               Tiếp theo: Ghi nội dung buổi
               <Icon name="arrowRight" size={16} />
             </ButtonLink>
+          )}
+          {!dirty && !allMarked && (
+            <Button
+              variant="primary"
+              aria-disabled="true"
+              title={NOT_ALL_MARKED}
+              className="cursor-not-allowed opacity-45 max-lg:w-full"
+            >
+              Tiếp theo: Ghi nội dung buổi
+              <Icon name="arrowRight" size={16} />
+            </Button>
           )}
         </StickyActionBar>
       )}
