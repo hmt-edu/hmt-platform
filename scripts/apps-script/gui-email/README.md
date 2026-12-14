@@ -4,9 +4,10 @@ Thẻ A-1512-MAIL-GAS. Supabase gọi web app này để gửi email đặt mậ
 
 ## Cài (anh Trường hoặc người được anh giao, trên trình duyệt, đúng tài khoản Google sẽ gửi thư)
 
-1. Tạo dự án Apps Script mới; dán `GuiEmail.gs`; bật «Hiện tệp kê khai appsscript.json» và dán `appsscript.json`.
+1. Đăng nhập bằng địa chỉ email HMT (tên miền của trung tâm), KHÔNG dùng Gmail cá nhân. Tạo dự án Apps Script mới; dán `GuiEmail.gs`; bật «Hiện tệp kê khai appsscript.json» và dán `appsscript.json`.
 2. Project Settings → Script Properties:
    - `HMT_MAIL_KEY`: chuỗi ngẫu nhiên dài ≥ 32 ký tự (khoá bí mật; cùng giá trị này dán vào secret của Edge Function, KHÔNG vào repo).
+   - `HMT_NO_REPLY`: đặt `1` CHỈ khi tài khoản gửi là Google Workspace (thư «không trả lời»); Gmail thường thì để trống.
    - `HMT_LINK_PREFIXES`: tiền tố liên kết cho phép, cách nhau dấu phẩy (ví dụ địa chỉ trang đặt mật khẩu của HMT).
 3. Deploy → Web app (Execute as: Me, Access: Anyone). Địa chỉ web app dán vào secret của Edge Function.
 4. Đo hạn mức thật: chạy `Logger.log(MailApp.getRemainingDailyQuota())` một lần.

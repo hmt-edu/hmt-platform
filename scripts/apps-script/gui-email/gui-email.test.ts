@@ -4,12 +4,18 @@ import { join } from 'node:path';
 import { runInNewContext } from 'node:vm';
 import { beforeEach, describe, expect, it } from 'vitest';
 
-type Reply = { ok: boolean; sent: number; failed: number; error?: string };
+type Reply = { ok: boolean; sent: number; failed: number; failed_index?: number[]; error?: string };
 const KEY = 'khoa-thu-nghiem-0123456789';
 const PREFIX = 'https://hmt.example.test/dat-mat-khau';
 
-function load(props: Record<string, string>, quota = 100) {
-  const sentMails: { to: string; subject: string; body: string; htmlBody: string }[] = [];
+function load(props: Record<string, string>, quota = 100, failFor: string[] = []) {
+  const sentMails: {
+    to: string;
+    subject: string;
+    body: string;
+    htmlBody: string;
+    noReply?: boolean;
+  }[] = [];
   const logs: string[] = [];
   const ctx: Record<string, unknown> = {
     PropertiesService: {
@@ -17,7 +23,10 @@ function load(props: Record<string, string>, quota = 100) {
     },
     MailApp: {
       getRemainingDailyQuota: () => quota,
-      sendEmail: (m: (typeof sentMails)[number]) => sentMails.push(m),
+      sendEmail: (m: (typeof sentMails)[number]) => {
+        if (failFor.includes(m.to)) throw new Error('gửi lỗi');
+        sentMails.push(m);
+      },
     },
     ContentService: {
       MimeType: { JSON: 'json' },
@@ -120,5 +129,21 @@ describe('Bộ gửi email HMT', () => {
     for (const secret of [item.email, 'Mẫu A', item.link, KEY, 'sai'])
       expect(all).not.toContain(secret);
     expect(all).toContain('so_nguoi=1');
+  });
+
+  it('noReply mặc định TẮT (Gmail thường không dùng được), bật khi HMT_NO_REPLY=1', () => {
+    env.post({ key: KEY, items: [item] });
+    expect(env.sentMails[0]!.noReply).toBeUndefined();
+    const ws = load({ HMT_MAIL_KEY: KEY, HMT_LINK_PREFIXES: PREFIX, HMT_NO_REPLY: '1' });
+    ws.post({ key: KEY, items: [item] });
+    expect(ws.sentMails[0]!.noReply).toBe(true);
+  });
+
+  it('gửi lỗi một phần: trả vị trí dòng lỗi, không trả email', () => {
+    const bad = 'loi@example.test';
+    const part = load({ HMT_MAIL_KEY: KEY, HMT_LINK_PREFIXES: PREFIX }, 100, [bad]);
+    const r = part.post({ key: KEY, items: [item, { ...item, email: bad }, item] });
+    expect(r).toMatchObject({ ok: false, sent: 2, failed: 1, failed_index: [1], error: 'MAIL' });
+    expect(JSON.stringify(r)).not.toContain(bad);
   });
 });

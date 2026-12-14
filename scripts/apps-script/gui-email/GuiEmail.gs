@@ -5,7 +5,8 @@
  * Ai gọi: CHỈ Edge Function của HMT, mang KHOÁ BÍ MẬT. Web app là địa chỉ công khai, nên KHÔNG khoá = công cụ giả danh HMT.
  *
  * Đầu vào (JSON): { key, items: [{ email, name, link }], expires_hours? }   (tối đa MAX_ITEMS người mỗi lời gọi)
- * Kết quả (JSON): { ok, sent, failed, error? }  — error là mã: KEY, BODY, QUOTA, LINK, EMAIL, MAIL.
+ * Kết quả (JSON): { ok, sent, failed, failed_index?, error? }  — error là mã: KEY, BODY, QUOTA, LINK, EMAIL, MAIL;
+ * failed_index: vị trí (từ 0) của các dòng gửi lỗi trong items, KHÔNG trả email, để bên gọi biết ai chưa nhận.
  *
  * Luật bảo mật:
  *  - Khoá nằm ở Script Properties HMT_MAIL_KEY, so sánh thời gian cố định; sai khoá thì không làm gì và không nói lý do chi tiết.
@@ -59,20 +60,25 @@ function doPost(e) {
 
   var sent = 0;
   var failed = 0;
+  var failedIndex = [];
+  // noReply chỉ dùng được với Google Workspace; Gmail thường mà bật thì MailApp báo lỗi. Mặc định TẮT (Script Property HMT_NO_REPLY=1 để bật).
+  var noReply = props.getProperty('HMT_NO_REPLY') === '1';
   for (var j = 0; j < items.length; j++) {
     try {
       var mail = buildMail_(String(items[j].name || ''), String(items[j].link), hours);
-      MailApp.sendEmail({
+      var options = {
         to: String(items[j].email),
         subject: mail.subject,
         body: mail.text,
         htmlBody: mail.html,
         name: 'HMT',
-        noReply: true,
-      });
+      };
+      if (noReply) options.noReply = true;
+      MailApp.sendEmail(options);
       sent++;
     } catch (err2) {
       failed++;
+      failedIndex.push(j);
     }
   }
   log_(sent, failed === 0 ? 'OK' : 'MAIL');
