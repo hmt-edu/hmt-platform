@@ -1,4 +1,4 @@
-import { useState, type ReactNode } from 'react';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { Navigate, useParams, useSearchParams } from 'react-router';
 import { Button, ButtonLink } from '../../ui/Button';
 import { StickyActionBar } from '../../ui/StickyActionBar';
@@ -263,12 +263,13 @@ function ReviewForm({ sheet, readOnly }: { sheet: ReviewSheet; readOnly: boolean
           {readOnly
             ? 'Giáo viên chưa mở nhận xét của buổi này.'
             : 'Mở nhận xét để dùng 9 tiêu chí của môn này (3 tiêu chí thái độ chung mọi môn, 3 tiêu chí tiếp thu, 3 tiêu chí vận dụng).'}
+          {/* RS-1409 nhóm 1(c): artifact vào thẳng bảng; không có luật bắt giáo viên bấm mở (phiếu chụp bộ tiêu chí lúc mở, như trước), nên tự mở một lần. */}
           {editable && (
-            <span className="mt-2 block">
-              <Button variant="primary" loading={open.isPending} onClick={() => open.mutate()}>
-                Mở nhận xét của buổi
-              </Button>
-            </span>
+            <AutoOpenReview
+              pending={open.isPending}
+              failed={open.isError}
+              onOpen={() => open.mutate()}
+            />
           )}
         </StateView>
       ) : (
@@ -512,4 +513,31 @@ function DeadlineTag({ sessionId }: { sessionId: string }) {
       {late && ' · Quá hạn'}
     </Tag>
   );
+}
+
+/** Tự mở phiếu nhận xét một lần khi vào màn mà phiếu còn trống; lỗi thì hiện nút thử lại (không lặp vô hạn). */
+function AutoOpenReview({
+  pending,
+  failed,
+  onOpen,
+}: {
+  pending: boolean;
+  failed: boolean;
+  onOpen: () => void;
+}) {
+  const fired = useRef(false);
+  useEffect(() => {
+    if (fired.current) return;
+    fired.current = true;
+    onOpen();
+  }, [onOpen]);
+  if (failed)
+    return (
+      <span className="mt-2 block">
+        <Button variant="primary" loading={pending} onClick={onOpen}>
+          Thử mở lại nhận xét
+        </Button>
+      </span>
+    );
+  return pending ? <Spinner /> : null;
 }

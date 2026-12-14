@@ -279,13 +279,24 @@ function GroupPopover({
           const on = isRated(value) ? value.score : null;
           return (
             <div key={c.criterion_id} className="flex flex-col gap-1">
-              <p className="font-semibold">{c.name}</p>
+              <p className="font-semibold">
+                {c.name}
+                {c.hint && (
+                  <span
+                    className="ml-1 cursor-help text-fg-muted"
+                    title={c.hint}
+                    aria-label={c.hint}
+                  >
+                    ⓘ
+                  </span>
+                )}
+              </p>
               <div
                 role="group"
                 aria-label={`${c.name} của ${student.full_name}`}
                 className="flex gap-1"
               >
-                {LEVELS.map((level) => (
+                {[...LEVELS].reverse().map((level) => (
                   <ChoiceButton
                     key={level}
                     size="touch"
@@ -316,7 +327,7 @@ function GroupPopover({
           variant="text"
           onClick={() => onChange(fillStudent(draft, student, group.items, fill))}
         >
-          Điền mức {fill} cho cả nhóm
+          Điền mức {fill} cho cả {group.items.filter((c) => isEnabled(draft, c)).length}
         </Button>
       )}
     </Popover>
