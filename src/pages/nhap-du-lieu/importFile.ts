@@ -57,10 +57,8 @@ export type ImportResult = {
   rows: ImportLine[];
   /** Chỉ Cơ hội: báo cáo số lượng (không có họ tên, SĐT). */
   summary?: ImportSummary | TrainingSummary;
-  /** Chỉ Người dùng, chỉ lần nạp thật: mật khẩu tạm trả MỘT lần (HS/PH, đường cũ). */
+  /** Chỉ Người dùng, chỉ lần nạp thật: mật khẩu tạm trả MỘT lần. */
   passwords?: { username: string; password: string }[];
-  /** Chỉ Người dùng, lần nạp thật: số nhân viên đã được xếp thư liên kết đặt mật khẩu. */
-  mailQueued?: number;
 };
 
 export type BuiltRows = {
