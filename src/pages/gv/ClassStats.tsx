@@ -8,7 +8,7 @@ export function ClassStats({ stats }: { stats: ClassStatsValue }) {
     <div className="grid grid-cols-1 gap-3 md:grid-cols-3">
       <GvStatCard
         iconSide="left"
-        icon="classes"
+        icon="training"
         tone="info"
         label="Lớp đang dạy"
         value={String(stats.classes)}

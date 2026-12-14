@@ -58,6 +58,8 @@ export function ListScreen<Row>({
   view,
   onViewChange,
   labelledViews = false,
+  inlineFilters = false,
+  viewIcons,
   rows,
   rowKey,
   rowLabel,
@@ -99,6 +101,10 @@ export function ListScreen<Row>({
   onViewChange: (view: ViewMode) => void;
   /** Cổng Giáo viên (artifact «Lịch · Danh sách · Kanban»): nút kiểu xem có chữ, rời nhau, nút đang chọn nền cam đặc; thứ tự Lịch, Danh sách, Kanban. Mặc định tắt (CRM giữ nguyên). */
   labelledViews?: boolean;
+  /** Cổng Giáo viên (artifact Lớp của tôi): Filters, Group By, Favorites (có ⌄) nằm cùng một hàng với ô tìm và nút kiểu xem; không Làm mới, Cột, không phân trang ở thanh trên (màn tự vẽ chân bảng); nút kiểu xem đang chọn nền cam đặc. Mặc định tắt (CRM giữ nguyên). */
+  inlineFilters?: boolean;
+  /** Đổi biểu tượng nút kiểu xem của riêng màn. */
+  viewIcons?: Partial<Record<ViewMode, IconName>>;
   rows: Row[];
   rowKey: (row: Row) => string;
   rowLabel: (row: Row) => string;
@@ -261,6 +267,7 @@ export function ListScreen<Row>({
         trigger={
           <Button icon="filter" className={sheet ? triggerClass : undefined}>
             Filters
+            {inlineFilters && <Icon name="chevronDown" size={16} />}
           </Button>
         }
       >
@@ -285,6 +292,7 @@ export function ListScreen<Row>({
           trigger={
             <Button icon="groupBy" className={sheet ? triggerClass : undefined}>
               Group By
+              {inlineFilters && <Icon name="chevronDown" size={16} />}
             </Button>
           }
         >
@@ -300,6 +308,7 @@ export function ListScreen<Row>({
         trigger={
           <Button icon="star" className={sheet ? triggerClass : undefined}>
             Favorites
+            {inlineFilters && <Icon name="chevronDown" size={16} />}
           </Button>
         }
       >
@@ -452,7 +461,8 @@ export function ListScreen<Row>({
           </div>
         )}
         <div className="ml-auto flex items-center gap-2">
-          {onRefresh && (
+          {inlineFilters && !sheet && filterButtons}
+          {onRefresh && !inlineFilters && (
             <>
               <RefreshStatus state={reload} showTime />
               <Button icon="refresh" loading={reload.busy} onClick={reload.refresh}>
@@ -460,7 +470,7 @@ export function ListScreen<Row>({
               </Button>
             </>
           )}
-          {visibleView === 'list' && !hideColumns && (
+          {visibleView === 'list' && !hideColumns && !inlineFilters && (
             <PanelHost
               sheet={sheet}
               open={open === 'cols'}
@@ -503,10 +513,14 @@ export function ListScreen<Row>({
                   onClick={() => onViewChange(v)}
                   className={cn(
                     'focus-ring tap flex size-[34px] items-center justify-center border-r border-border last:border-r-0 max-md:size-11',
-                    visibleView === v ? 'bg-selected text-brand-800' : 'bg-surface hover:bg-hover',
+                    visibleView === v
+                      ? inlineFilters
+                        ? 'bg-brand-600 text-neutral-0'
+                        : 'bg-selected text-brand-800'
+                      : 'bg-surface hover:bg-hover',
                   )}
                 >
-                  <Icon name={VIEW_ICON[v].icon} />
+                  <Icon name={viewIcons?.[v] ?? VIEW_ICON[v].icon} />
                 </button>
               ))}
             </div>
@@ -514,7 +528,13 @@ export function ListScreen<Row>({
         </div>
       </div>
 
-      <div className={cn('flex flex-wrap items-center gap-2', noFilterButtons && 'hidden')}>
+      <div
+        className={cn(
+          'flex flex-wrap items-center gap-2',
+          (noFilterButtons || (inlineFilters && !sheet && config.dateFields.length === 0)) &&
+            'hidden',
+        )}
+      >
         {config.dateFields.length > 0 && (
           <div className="inline-flex flex-wrap gap-0">
             <Select

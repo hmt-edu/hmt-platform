@@ -1,14 +1,14 @@
 // GV10 Lớp của tôi (cổng giáo viên, ưu tiên laptop; dưới 640px bảng tự thành thẻ): lớp của mình với buổi, sĩ số, chuyên cần, vai, trạng thái.
 // Máy chủ quyết lớp nào hiện và tính mọi số (app.teacher_my_classes, R-GV-08, R-GV-26). Mặc định ẩn lớp đã kết thúc. Bấm lớp → Chi tiết lớp.
 // Khuôn danh sách chung K03 (tìm, Filters, Group By, Favorites; Danh sách và Dạng thẻ, điện thoại chỉ Danh sách). Ba thẻ số đầu trang theo canvas 13/12.
-import { useId, useMemo, useState } from 'react';
+import { useMemo, useState } from 'react';
 import { keepPreviousData, useQuery } from '@tanstack/react-query';
 import { Link, useNavigate } from 'react-router';
 import { ListScreen } from '../../list/ListScreen';
 import type { ColumnDef, ListState, ViewMode } from '../../list/types';
 import { errorOf, rpc, useDb, useIntSetting } from '../../lib/db';
 import { useDebounced } from '../../lib/useDebounced';
-import { Code, Tag } from '../../ui/Data';
+import { Tag } from '../../ui/Data';
 import { NARROW_TABLE, useMedia } from '../../ui/useMedia';
 import { ClassCards } from './ClassCards';
 import { ClassStats } from './ClassStats';
@@ -33,7 +33,7 @@ import {
 } from './classesList';
 import { singleChoice } from './listChoice';
 import { useCatalogOptions } from './useCatalogOptions';
-import { Button } from '../../ui/Button';
+import { Button, IconButton } from '../../ui/Button';
 import { Icon } from '../../ui/icons';
 import { Spinner, StateView } from '../../ui/Feedback';
 import { buttonClass } from '../../ui/buttonClass';
@@ -60,14 +60,10 @@ const COLUMNS: ColumnDef<ClassListRow>[] = [
             to={classPath(c)}
             className="font-semibold text-fg underline-offset-2 hover:underline"
           >
-            {c.subject_name ?? c.class_code}
+            {c.class_name ?? c.subject_name ?? c.class_code}
           </Link>
-          {c.subject_name && c.grade_name && (
-            <span className="text-caption text-fg-muted"> · {c.grade_name}</span>
-          )}
-          <div>
-            <Code>{c.class_code}</Code>
-          </div>
+          {c.grade_name && <span className="text-caption text-fg-muted"> · {c.grade_name}</span>}
+          <div className="text-caption text-fg-muted">{c.class_code}</div>
         </div>
       </div>
     ),
@@ -155,7 +151,7 @@ const COLUMNS: ColumnDef<ClassListRow>[] = [
         className={buttonClass({
           variant: 'secondary',
           size: 'sm',
-          className: c.state === 'DANG_HOC' ? 'border-action text-link' : '',
+          className: c.state === 'DANG_HOC' ? 'border-action text-brand-700' : '',
         })}
       >
         {c.state === 'DANG_HOC' && <Icon name="arrowRight" />}
@@ -176,24 +172,33 @@ const EMPTY_STATE: ListState = {
   datePreset: '',
 };
 
-/** Chú thích của bảng Lớp của tôi, gập sau nút «?» (B5). */
-function ClassListHelp() {
-  const [open, setOpen] = useState(false);
-  const id = useId();
+/** GV10c: chip lọc «Tất cả · Đang học · Chưa khai giảng» kèm số lớp (số do máy chủ đếm, app.teacher_classes_overview). */
+function StateChips({
+  stats,
+  value,
+  onChange,
+}: {
+  stats: ClassStatsValue;
+  value: string;
+  onChange: (code: string) => void;
+}) {
+  const chips = [
+    { code: '', label: 'Tất cả', n: stats.classes },
+    { code: 'DANG_HOC', label: 'Đang học', n: stats.active },
+    { code: 'CHUA_KHAI_GIANG', label: 'Chưa khai giảng', n: stats.classes - stats.active },
+  ];
   return (
-    <div className="flex flex-wrap items-center gap-2">
-      <Button
-        size="sm"
-        aria-label="Chú thích bảng Lớp của tôi"
-        aria-expanded={open}
-        aria-controls={id}
-        onClick={() => setOpen(!open)}
-      >
-        ?
-      </Button>
-      <p id={id} hidden={!open} className="text-caption text-fg-muted">
-        Chuyên cần là tỷ lệ có mặt (kể cả đi muộn) của cả lớp. Bấm tên lớp để mở chi tiết.
-      </p>
+    <div role="group" aria-label="Lọc theo trạng thái lớp" className="flex flex-wrap gap-2">
+      {chips.map((c) => (
+        <Button
+          key={c.code}
+          aria-pressed={value === c.code}
+          variant={value === c.code ? 'primary' : 'secondary'}
+          onClick={() => onChange(c.code)}
+        >
+          {c.label} ({c.n})
+        </Button>
+      ))}
     </div>
   );
 }
@@ -284,17 +289,36 @@ export function TeacherClassesPage() {
     );
   return (
     <div className="flex flex-col gap-4">
-      <header>
-        <h1 className="font-display text-h2">Lớp của tôi</h1>
-        <p className="text-fg-muted">Các lớp bạn được phân công giảng dạy</p>
+      <header className="flex items-center gap-3 lg:pr-80">
+        <span
+          aria-hidden="true"
+          className="flex size-12 shrink-0 items-center justify-center rounded-card bg-brand-50 text-brand-600"
+        >
+          <Icon name="classes" size={24} />
+        </span>
+        <div>
+          <h1 className="font-display text-h1">Lớp của tôi</h1>
+          <p className="text-fg-muted">Các lớp bạn được phân công giảng dạy</p>
+        </div>
       </header>
-      {overview.data && <ClassStats stats={overview.data} />}
+      {overview.data && !cardView && <ClassStats stats={overview.data} />}
+      {overview.data && cardView && (
+        <StateChips
+          stats={overview.data}
+          value={state.quick.state?.[0] ?? ''}
+          onChange={(code) =>
+            setState({ ...state, quick: { ...state.quick, state: code === '' ? [] : [code] } })
+          }
+        />
+      )}
       <ListScreen<ClassListRow>
         config={config}
         state={state}
         onStateChange={(next) => setState(singleChoice(state, next))}
         view={cardView ? 'kanban' : 'list'}
         viewLabels={{ kanban: 'Dạng thẻ' }}
+        viewIcons={{ kanban: 'viewGrid' }}
+        inlineFilters
         hideTitle
         onViewChange={setView}
         rows={rows}
@@ -303,7 +327,6 @@ export function TeacherClassesPage() {
         loading={loading}
         error={classes.isError ? errorOf(classes.error).message : null}
         onRetry={() => void classes.refetch()}
-        onRefresh={() => classes.refetch()}
         onRowClick={(c) => void navigate(classPath(c))}
         groupTree={
           groupBy && !cardView && classes.data ? classGroupTree(groupBy, classes.data) : undefined
@@ -312,25 +335,35 @@ export function TeacherClassesPage() {
         cards={narrow && rows.length > 0 && !loading ? <ClassCards rows={rows} /> : undefined}
         hideColumns={narrow}
         kanban={<ClassCards rows={rows} grid />}
-        belowToolbar={
-          // UX LH-5: bỏ link «Ticket của lớp tôi» (khung GV2-05_danh_sach_lop không có); cùng trang ở mục «Hỗ trợ» trên menu.
-          <ClassListHelp />
-        }
-        pager={{
-          from: total === 0 ? 0 : offset + 1,
-          to: offset + rows.length,
-          total,
-          ...(page > 0 ? { onPrev: () => setPaging({ key: pagingKey, page: page - 1 }) } : {}),
-          ...(offset + rows.length < total
-            ? { onNext: () => setPaging({ key: pagingKey, page: page + 1 }) }
-            : {}),
-        }}
         emptyMessage={{
           title: 'Bạn chưa được phân công lớp nào',
           hint: 'Liên hệ quản lý cơ sở để được phân công lớp giảng dạy. Lớp đã kết thúc đang được ẩn: chọn «Hiện cả lớp đã kết thúc» ở Filters để xem.',
           action: { label: 'Gửi yêu cầu hỗ trợ', onClick: () => void navigate('/gv/ho-tro/tao') },
         }}
       />
+      {/* Chân bảng theo artifact GV10: «Hiển thị 1 – N / N lớp» và ghi chú lớp không mở buổi; phân trang chỉ hiện khi còn trang khác. */}
+      {rows.length > 0 && !cardView && (
+        <div className="flex flex-wrap items-center justify-between gap-2 text-body text-fg-muted">
+          <span className="tabular flex items-center gap-1" aria-live="polite">
+            Hiển thị {offset + 1} – {offset + rows.length} / {total} lớp
+            {page > 0 && (
+              <IconButton
+                icon="chevronLeft"
+                label="Trang trước"
+                onClick={() => setPaging({ key: pagingKey, page: page - 1 })}
+              />
+            )}
+            {offset + rows.length < total && (
+              <IconButton
+                icon="chevronRight"
+                label="Trang sau"
+                onClick={() => setPaging({ key: pagingKey, page: page + 1 })}
+              />
+            )}
+          </span>
+          <span>Lớp tạm nghỉ vẫn xem được, không mở buổi.</span>
+        </div>
+      )}
     </div>
   );
 }

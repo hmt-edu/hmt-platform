@@ -2,7 +2,7 @@
 // Chỉ đổi bố cục so với bảng trên laptop; số liệu và chữ dùng chung classesLogic. Chữ trong thẻ từ cỡ thân trở lên.
 import { Link } from 'react-router';
 import { Tag } from '../../ui/Data';
-import { Icon } from '../../ui/icons';
+import { Icon, type IconName } from '../../ui/icons';
 import { PercentRing } from './HomeRing';
 import {
   attendanceText,
@@ -14,6 +14,24 @@ import {
   stateTag,
   type MyClass,
 } from './classesLogic';
+
+// Artifact GV10c: mỗi lớp một màu và một biểu tượng theo môn (cùng môn cùng biểu tượng); lớp không còn học thì xám.
+const LOOKS = [
+  { top: 'border-t-info-solid', tile: 'bg-info-subtle text-on-info-subtle', bar: 'bg-info-solid' },
+  { top: 'border-t-brand-600', tile: 'bg-brand-50 text-brand-700', bar: 'bg-brand-600' },
+  {
+    top: 'border-t-success-solid',
+    tile: 'bg-success-subtle text-on-success-subtle',
+    bar: 'bg-success-solid',
+  },
+  {
+    top: 'border-t-warning-solid',
+    tile: 'bg-warning-subtle text-on-warning-subtle',
+    bar: 'bg-warning-solid',
+  },
+];
+const SUBJECT_ICONS: IconName[] = ['training', 'classes', 'reports', 'customers', 'clock'];
+const hashOf = (text: string) => [...text].reduce((h, ch) => (h * 31 + ch.charCodeAt(0)) % 9973, 7); // allow-number: băm chuỗi nhỏ để chọn màu ổn định
 
 function Fact({ label, value }: { label: string; value: string }) {
   return (
@@ -29,21 +47,23 @@ function Fact({ label, value }: { label: string; value: string }) {
 function GridCard({ c }: { c: MyClass }) {
   const state = stateTag(c.state);
   const active = c.state === 'DANG_HOC';
+  const look = LOOKS[hashOf(c.class_code) % LOOKS.length]!;
+  const icon = SUBJECT_ICONS[hashOf(c.subject_name ?? c.class_code) % SUBJECT_ICONS.length]!;
   return (
     <li>
       <Link
         to={`/gv/lop/${c.class_id}`}
-        className={`focus-ring flex h-full flex-col gap-3 rounded-card border border-border border-t-4 bg-surface p-4 ${active ? 'border-t-brand-600' : 'border-t-border-strong'}`}
+        className={`focus-ring flex h-full flex-col gap-3 rounded-card border border-border border-t-4 bg-surface p-4 ${active ? look.top : 'border-t-border-strong'}`}
       >
         <span className="flex items-start gap-3">
           <span
             aria-hidden="true"
-            className={`flex size-11 shrink-0 items-center justify-center rounded-control ${active ? 'bg-brand-50 text-brand-700' : 'bg-surface-subtle text-fg-muted'}`}
+            className={`flex size-11 shrink-0 items-center justify-center rounded-control ${active ? look.tile : 'bg-surface-subtle text-fg-muted'}`}
           >
-            <Icon name="classes" />
+            <Icon name={icon} />
           </span>
           <span className="flex min-w-0 flex-1 flex-col">
-            <span className="text-h4">{c.subject_name ?? c.class_code}</span>
+            <span className="text-h4">{c.class_name ?? c.subject_name ?? c.class_code}</span>
             <span className="text-caption text-fg-muted">
               {[c.subject_name, c.grade_name, c.branch_name].filter(Boolean).join(' · ')}
             </span>
@@ -69,7 +89,7 @@ function GridCard({ c }: { c: MyClass }) {
         </span>
         <span aria-hidden="true" className="h-1.5 overflow-hidden rounded-full bg-border">
           <span
-            className="block h-full rounded-full bg-brand-600"
+            className={`block h-full rounded-full ${active ? look.bar : 'bg-border-strong'}`}
             style={{ width: `${sessionPercent(c)}%` }}
           />
         </span>
