@@ -473,12 +473,17 @@ export function ListScreen<Row>({
             </PanelHost>
           )}
           {config.views.length > 1 && labelledViews && (
-            <div role="group" aria-label="Kiểu xem" className="inline-flex gap-2">
+            <div
+              role="group"
+              aria-label="Kiểu xem"
+              className="inline-flex overflow-hidden rounded-control border border-border-strong"
+            >
               {LABELLED_ORDER.filter((v) => config.views.includes(v)).map((v) => (
                 <Button
                   key={v}
-                  icon={VIEW_ICON[v].icon}
+                  icon={v === 'kanban' ? 'viewGrid' : VIEW_ICON[v].icon}
                   variant={visibleView === v ? 'primary' : 'secondary'}
+                  className="rounded-none border-0"
                   aria-pressed={visibleView === v}
                   onClick={() => onViewChange(v)}
                 >

@@ -1,4 +1,3 @@
-import { TeacherBranchLabel } from '../pages/gv/TeacherBranchLabel';
 import { useMemo, useState } from 'react';
 import { NavLink, Outlet, useLocation } from 'react-router';
 import { useAuth } from '../lib/auth/authContext';
@@ -9,7 +8,6 @@ import { useTodoCount } from '../pages/gv/useTodoCount';
 import { Alert } from '../ui/Feedback';
 import { cn } from '../ui/cn';
 import { Icon } from '../ui/icons';
-import { IconButton } from '../ui/Button';
 import { useOnline } from '../ui/useOnline';
 import { AccountMenu } from './AccountMenu';
 import { GvBackTitle } from './GvBackTitle';
@@ -19,13 +17,12 @@ import { CrumbsContext, fromOf } from './crumbTrail';
 import { NotificationBell } from './NotificationBell';
 import { BottomBar, TabBadge, type ShellTab } from './TabShell';
 import { useProduct } from './useProduct';
-import { useSidebarCollapsed } from './useSidebarCollapsed';
 import { useTeacherApp } from './teacherApp';
 import { useTeacherPrefetch } from './teacherPrefetch';
 
-const TITLE = 'Cổng Giáo viên';
+const TITLE = 'Cổng giáo viên';
 
-function SideMenu({ tabs, collapsed }: { tabs: ShellTab[]; collapsed: boolean }) {
+function SideMenu({ tabs }: { tabs: ShellTab[] }) {
   return (
     <ul className="flex flex-col gap-1">
       {tabs.map((tab) => (
@@ -33,20 +30,16 @@ function SideMenu({ tabs, collapsed }: { tabs: ShellTab[]; collapsed: boolean })
           <NavLink
             to={tab.to}
             end={tab.end ?? false}
-            title={collapsed ? tab.label : undefined}
             className={({ isActive }) =>
               cn(
-                'focus-ring tap relative flex min-h-12 items-center rounded-box text-[15px] font-semibold',
-                collapsed ? 'size-12 justify-center' : 'gap-3 px-3.5',
+                'focus-ring tap relative flex min-h-12 items-center gap-3 rounded-box px-3.5 text-[15px] font-semibold',
                 isActive ? 'bg-brand-50 text-brand-800' : 'text-fg hover:bg-hover',
               )
             }
           >
             <Icon name={tab.icon} className="shrink-0" />
-            <span className={cn(collapsed ? 'sr-only' : 'min-w-0 flex-1 truncate')}>
-              {tab.label}
-            </span>
-            <TabBadge text={tab.badge} />
+            <span className="min-w-0 flex-1 truncate">{tab.label}</span>
+            <TabBadge text={tab.badge} inline />
           </NavLink>
         </li>
       ))}
@@ -54,43 +47,25 @@ function SideMenu({ tabs, collapsed }: { tabs: ShellTab[]; collapsed: boolean })
   );
 }
 
-/** Thanh bên sáng theo canvas «Cổng Giáo viên» 10/12: dấu HMT, tên trung tâm, menu; nút thu gọn ở cuối. */
+/** Thanh bên sáng theo artifact «Cổng giáo viên»: dấu HMT, tên trung tâm, menu (không có nút thu gọn). */
 function SideBar({ tabs }: { tabs: ShellTab[] }) {
-  const [collapsed, toggle] = useSidebarCollapsed();
   return (
-    <aside
-      className={cn(
-        'sticky top-0 hidden h-dvh shrink-0 flex-col border-r border-border bg-canvas lg:flex',
-        collapsed ? 'w-sidebar-narrow' : 'w-sidebar',
-      )}
-    >
-      <div
-        className={cn('flex shrink-0 items-center gap-2.5 pt-6 pb-7', collapsed ? 'px-2' : 'px-6')}
-      >
+    <aside className="sticky top-0 hidden h-dvh w-sidebar shrink-0 flex-col border-r border-border bg-canvas lg:flex">
+      <div className="flex shrink-0 items-center gap-2.5 px-6 pt-6 pb-7">
         <span
           aria-hidden="true"
           className="flex size-11 shrink-0 items-center justify-center rounded-box bg-brand-600 font-display text-[15px] font-extrabold text-neutral-0"
         >
           HMT
         </span>
-        <span className={cn('min-w-0', collapsed && 'sr-only')}>
+        <span className="min-w-0">
           <span className="block truncate font-display text-h3 font-bold text-fg">Hòa Ma Toán</span>
           <span className="block truncate text-caption text-fg-muted">{TITLE}</span>
         </span>
       </div>
-      <nav
-        aria-label={`Menu ${TITLE}`}
-        className={cn('min-h-0 flex-1 overflow-y-auto', collapsed ? 'px-1.5' : 'px-3.5')}
-      >
-        <SideMenu tabs={tabs} collapsed={collapsed} />
+      <nav aria-label={`Menu ${TITLE}`} className="min-h-0 flex-1 overflow-y-auto px-3.5">
+        <SideMenu tabs={tabs} />
       </nav>
-      <div className={cn('flex shrink-0 p-2', collapsed ? 'justify-center' : 'justify-end')}>
-        <IconButton
-          icon="collapse"
-          label={collapsed ? 'Mở rộng menu' : 'Thu gọn menu'}
-          onClick={toggle}
-        />
-      </div>
     </aside>
   );
 }
@@ -158,7 +133,6 @@ export function TeacherShell() {
               ) : (
                 <GvBackTitle crumbs={crumbsValue.crumbs} />
               )}
-              <TeacherBranchLabel />
               <NotificationBell within="/gv" allPath="/gv/thong-bao" />
               <AccountMenu portal="gv" roleLines={['Giáo viên']} caret />
             </header>

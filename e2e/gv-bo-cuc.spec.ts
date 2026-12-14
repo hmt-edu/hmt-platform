@@ -19,7 +19,7 @@ test('Trang chủ ở 1440, 1800, 2150: không dồn trái, thẻ cùng hàng ca
     await expect(heading(/Lịch dạy hôm nay/)).toBeVisible();
     // Hai khoảng trống quanh nội dung (thanh bên rộng bằng nhãn menu cộng hai lề của nó) phải bằng nhau.
     const nav = (await page
-      .getByRole('navigation', { name: 'Menu Cổng Giáo viên' })
+      .getByRole('navigation', { name: 'Menu Cổng giáo viên' })
       .boundingBox())!;
     const first = (await heading(/Lịch dạy hôm nay/).boundingBox())!;
     const last = (await heading(/Công việc cần xử lý/).boundingBox())!;
