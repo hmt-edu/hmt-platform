@@ -7,6 +7,7 @@ const SIZES = {
   sm: 'size-8 text-caption',
   md: 'size-10 text-body',
   lg: 'size-14 text-h4',
+  xl: 'size-20 text-h2',
 } as const;
 
 /**
@@ -22,7 +23,7 @@ export function GvAvatar({
   name?: string;
   text?: string;
   size?: keyof typeof SIZES;
-  tone?: 'brand' | 'info' | 'success';
+  tone?: 'brand' | 'info' | 'success' | 'dark';
 }) {
   const initials = text ?? initialsOf(name ?? '');
   return (
@@ -33,6 +34,7 @@ export function GvAvatar({
         'flex shrink-0 items-center justify-center rounded-full font-bold before:content-[attr(data-initials)]',
         tone === 'brand' && 'bg-brand-100 text-brand-800',
         tone === 'info' && 'bg-info-subtle text-on-info-subtle',
+        tone === 'dark' && 'bg-neutral-900 text-neutral-0',
         tone === 'success' && 'bg-success-subtle text-on-success-subtle',
         SIZES[size],
       )}
