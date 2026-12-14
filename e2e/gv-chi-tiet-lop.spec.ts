@@ -104,8 +104,8 @@ test('GV-11: mở lớp của mình thấy đủ các khối theo canvas với d
     'Bài tập về nhà',
   ]);
   for (const name of [
-    'Thông tin lớp',
-    'Buổi học',
+    'Các buổi sắp tới',
+    'Các buổi đã qua',
     /^Thái độ học tập/,
     /^Kiến thức/,
     /^Kỹ năng/,
@@ -142,14 +142,12 @@ test('GV-11: mở lớp của mình thấy đủ các khối theo canvas với d
     page.getByRole('navigation', { name: 'Đường dẫn' }).locator(`a[href="/gv/lop/${myClass}"]`),
   ).toHaveCount(1);
   await page.goto(`/gv/lop/${myClass}`);
-  await expect(page.getByRole('link', { name: 'Xem tất cả trong Lịch dạy' })).toHaveAttribute(
+  // Artifact GV11: khối «Các buổi sắp tới» có liên kết «Xem tất cả lịch» sang Lịch dạy lọc theo lớp; không còn khối «Thông tin lớp».
+  await expect(page.getByRole('link', { name: /^Xem tất cả lịch/ })).toHaveAttribute(
     'href',
     `/gv/lich?lop=${myClass}`,
   );
-  // G1: «Phòng» là phòng học của lịch cố định (lớp giả chưa xếp phòng), cơ sở là dòng riêng.
-  const info = page.getByRole('heading', { level: 2, name: 'Thông tin lớp' }).locator('..');
-  await expect(info.getByText('Chưa xếp phòng')).toBeVisible();
-  await expect(info.getByText('Cơ sở', { exact: true })).toBeVisible();
+  await expect(page.getByRole('heading', { level: 2, name: 'Thông tin lớp' })).toHaveCount(0);
   await expectAccessible(page);
   // Tab Học sinh: dữ liệu giả không xếp học sinh vào lớp (chỉ có dòng điểm danh), nên trống và báo rõ; tab nằm trên địa chỉ.
   await page.getByRole('tab', { name: /^Học sinh/ }).click();
@@ -179,7 +177,7 @@ test('GV-11: mở lớp của mình thấy đủ các khối theo canvas với d
   }
 });
 
-test('G2: «Xem tất cả trong Lịch dạy» mở Lịch dạy lọc theo lớp: Danh sách, chip «Lớp: …» bỏ được, giữ khi đổi kiểu xem', async ({
+test('G2: «Xem tất cả lịch» mở Lịch dạy lọc theo lớp: Danh sách, chip «Lớp: …» bỏ được, giữ khi đổi kiểu xem', async ({
   page,
 }) => {
   await loginStaff(page, nguoiDayBai('gv'));
@@ -191,7 +189,7 @@ test('G2: «Xem tất cả trong Lịch dạy» mở Lịch dạy lọc theo l�
       r.url().includes('/rpc/teacher_my_sessions') &&
       (r.postDataJSON() as { p_class_id?: string } | null)?.p_class_id === myClass,
   );
-  await page.getByRole('link', { name: 'Xem tất cả trong Lịch dạy' }).click();
+  await page.getByRole('link', { name: /^Xem tất cả lịch/ }).click();
   await filtered;
   await expect(page).toHaveURL(new RegExp(`/gv/lich\\?lop=${myClass}$`));
   const views = page.getByRole('group', { name: 'Kiểu xem' });
