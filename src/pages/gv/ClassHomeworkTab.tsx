@@ -1,5 +1,5 @@
 // GV11 tab Bài tập về nhà (artifact, thẻ D-1512): ba ô số cả lớp, bảng MỘT DÒNG MỘT BUỔI GIAO (nội dung, đã nộp x / y, điểm TB, trạng thái, Chấm bài / Xem)
-// và khối «Học sinh cần chú ý». Máy chủ tính mọi số (app.teacher_class_homework_by_session, mig 878; R-GV-12: «Không làm» là trạng thái riêng,
+// (artifact không có khối «Học sinh cần chú ý» ở tab này, Ra soát 03:45). Máy chủ tính mọi số (app.teacher_class_homework_by_session, mig 878; R-GV-12: «Không làm» là trạng thái riêng,
 // không có điểm, không vào trung bình; R-V2-35: BTVN tuỳ giáo viên, buổi Không giao không đòi chấm).
 import { useQuery } from '@tanstack/react-query';
 import { Link } from 'react-router';
@@ -14,25 +14,14 @@ import {
   percentText,
   pointText,
   sessionNoText,
-  shownText,
   submittedText,
   type HomeworkBySession,
   type HomeworkSessionRow,
 } from './classBySessionLogic';
-import { studentRows } from './classStudentsLogic';
-import { ClassAttention } from './ClassAttention';
-import { useClassStudentStats } from './useClassStudentStats';
 
-export function ClassHomeworkTab({
-  classId,
-  students,
-}: {
-  classId: string;
-  students: { student_id: string; full_name: string }[];
-}) {
+export function ClassHomeworkTab({ classId }: { classId: string }) {
   const supabase = useDb();
   const from = useFromState();
-  const stats = useClassStudentStats(classId);
   const query = useQuery({
     queryKey: ['gv-class-homework-by-session', classId],
     queryFn: () =>
@@ -135,17 +124,7 @@ export function ClassHomeworkTab({
             </StateView>
           }
         />
-        {sum && (
-          <p className="text-right text-caption text-fg-muted">
-            {shownText(rows.length, query.data?.total ?? rows.length)}
-          </p>
-        )}
       </section>
-      <ClassAttention
-        classId={classId}
-        rows={studentRows(stats.data?.rows ?? [], students)}
-        kind="homework"
-      />
     </div>
   );
 }

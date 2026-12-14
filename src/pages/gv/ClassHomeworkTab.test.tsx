@@ -8,26 +8,6 @@ vi.mock('../../lib/db', async (orig) => ({
   useDb: () => ({}),
 }));
 
-vi.mock('./useClassStudentStats', () => ({
-  useClassStudentStats: () => ({
-    isError: false,
-    isPending: false,
-    data: {
-      rows: [
-        {
-          student_id: 'a',
-          attendance: { present: 1, total: 1, rate: 100 },
-          homework: { required: 4, done: 2, rate: 50, avg_score: null },
-          review_avg: null,
-          trend: null,
-          trend_diff: null,
-          attention: [{ code: 'BO_BTVN', text: 'Không làm BTVN 2 lần' }],
-        },
-      ],
-    },
-  }),
-}));
-
 const row = (id: string, no: number, state: string, extra: object = {}) => ({
   session_id: id,
   session_no: no,
@@ -62,7 +42,7 @@ describe('GV11 tab BTVN theo buổi', () => {
   it('ba ô số lấy từ máy chủ; mỗi buổi một dòng; chỉ buổi chưa chấm xong có «Chấm bài»; chờ buổi sau không có số nộp', () => {
     render(
       <MemoryRouter>
-        <ClassHomeworkTab classId="c" students={[{ student_id: 'a', full_name: 'Em Một' }]} />
+        <ClassHomeworkTab classId="c" />
       </MemoryRouter>,
     );
     expect(screen.getByText('88%')).toBeTruthy();
@@ -73,8 +53,8 @@ describe('GV11 tab BTVN theo buổi', () => {
     expect(table.getByText('Đã chấm')).toBeTruthy();
     expect(table.getAllByText('9 / 10')).toHaveLength(2);
     expect(table.getAllByRole('link', { name: /^Chấm bài/ })).toHaveLength(1);
-    expect(screen.getByText('Hiển thị 3 buổi')).toBeTruthy();
-    // Khối «Học sinh cần chú ý» vẫn dùng dữ liệu theo học sinh.
-    expect(screen.getByText('Không làm BTVN 2 lần')).toBeTruthy();
+    // Artifact: bảng là khối cuối, không có «Học sinh cần chú ý» và không có dòng «Hiển thị n buổi».
+    expect(screen.queryByText('Học sinh cần chú ý')).toBeNull();
+    expect(screen.queryByText(/^Hiển thị/)).toBeNull();
   });
 });

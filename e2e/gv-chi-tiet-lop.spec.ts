@@ -160,9 +160,6 @@ test('GV-11: mở lớp của mình thấy đủ các khối theo canvas với d
   // Bảng theo BUỔI (thẻ D-1512): ba ô số, bảng giao ở buổi, khối «Học sinh cần chú ý».
   await expect(page.getByRole('group', { name: 'Chưa chấm xong' })).toBeVisible();
   await expect(page.getByRole('table', { name: 'BTVN theo buổi' })).toBeVisible();
-  await expect(
-    page.getByRole('heading', { level: 2, name: 'Học sinh cần chú ý', exact: true }),
-  ).toBeVisible();
   await expectAccessible(page);
   // Tab Nhận xét: tab nằm trên địa chỉ; bảng lập theo buổi.
   await page.getByRole('tab', { name: 'Nhận xét', exact: true }).click();
