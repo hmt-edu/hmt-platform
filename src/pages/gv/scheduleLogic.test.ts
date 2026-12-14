@@ -1,13 +1,15 @@
 import { describe, expect, it } from 'vitest';
 import {
   bestScrollStart,
-  columnHeadDay,
+  columnHeadParts,
+  statusIcon,
   addMonths,
   blockTitle,
   cardEdge,
   cardLines,
   shortClassCode,
   shiftRange,
+  monthChipFill,
   statusFill,
   statusText,
   phoneWeekMonday,
@@ -279,7 +281,7 @@ describe('Ô buổi trên Lịch dạy GV: bốn dòng và màu nền theo trạ
       status_name: 'Chốt lịch',
     });
     expect(cardLines(row)).toEqual([
-      'TOAN-K08-CB-A-001',
+      'TOAN-K08-CB-A',
       '16:00–17:30 · B28',
       'CS5 · P302',
       'Chốt lịch',
@@ -368,9 +370,58 @@ describe('V1: mốc cuộn lưới giờ khi mở', () => {
   });
 });
 
-describe('columnHeadDay', () => {
-  it('đầu cột tuần dạng «Thứ 2 / 07/12», chủ nhật viết đủ', () => {
-    expect(columnHeadDay('2026-12-07')).toBe('Thứ 2 / 07/12');
-    expect(columnHeadDay('2026-12-13')).toBe('Chủ nhật / 13/12');
+describe('columnHeadParts', () => {
+  it('đầu cột tuần hai dòng: «Thứ 2» và «07/12»; chủ nhật ghi «CN»', () => {
+    expect(columnHeadParts('2026-12-07')).toEqual({ weekday: 'Thứ 2', date: '07/12' });
+    expect(columnHeadParts('2026-12-13')).toEqual({ weekday: 'CN', date: '13/12' });
+  });
+});
+
+describe('S02a Tuần (artifact): thẻ buổi', () => {
+  it('mã lớp bỏ đuôi -001; không ghi Offline khi không có phòng, vẫn ghi Online', () => {
+    const base = { class_code: 'CS5-2627-TOAN-K08-CB-A-001', branch_name: 'CS5', room_name: null };
+    const off = s('a', '2026-12-08', '16:00:00', '17:30:00', {
+      ...base,
+      delivery_mode_code: 'OFFLINE',
+      delivery_mode_name: 'Offline',
+    });
+    expect(cardLines(off)[0]).toBe('TOAN-K08-CB-A');
+    expect(cardLines(off)[2]).toBe('CS5');
+    const on = s('a', '2026-12-08', '16:00:00', '17:30:00', {
+      ...base,
+      delivery_mode_code: 'ONLINE',
+      delivery_mode_name: 'Online',
+    });
+    expect(cardLines(on)[2]).toBe('CS5 · Online');
+  });
+  it('biểu tượng trạng thái: Nháp ≡, Chốt lịch đồng hồ, Quá hạn cảnh báo, Hoàn thành tích', () => {
+    expect(statusIcon('NHAP', false)).toBe('viewList');
+    expect(statusIcon('DA_CHOT', false)).toBe('clock');
+    expect(statusIcon('DA_CHOT', true)).toBe('alert');
+    expect(statusIcon('DONE', false)).toBe('check');
+  });
+});
+
+describe('S02 Tháng (artifact): ô buổi không có vạch trái', () => {
+  it('monthChipFill giữ màu nền theo trạng thái nhưng bỏ vạch trái', () => {
+    for (const code of ['DA_CHOT', 'DONE']) {
+      const fill = monthChipFill(code);
+      expect(fill).not.toContain('border-l');
+      expect(fill).toContain(statusFill(code).split(' ')[0]);
+    }
+    expect(monthChipFill('DA_CHOT', true)).toContain('bg-danger-subtle');
+    expect(monthChipFill('NHAP')).toBe(statusFill('NHAP'));
+  });
+});
+
+describe('S02 Tháng (artifact): ô buổi không có vạch trái', () => {
+  it('monthChipFill giữ màu nền theo trạng thái nhưng bỏ vạch trái', () => {
+    for (const code of ['DA_CHOT', 'DONE']) {
+      const fill = monthChipFill(code);
+      expect(fill).not.toContain('border-l');
+      expect(fill).toContain(statusFill(code).split(' ')[0]);
+    }
+    expect(monthChipFill('DA_CHOT', true)).toContain('bg-danger-subtle');
+    expect(monthChipFill('NHAP')).toBe(statusFill('NHAP'));
   });
 });

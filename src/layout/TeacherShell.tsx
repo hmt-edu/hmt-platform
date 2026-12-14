@@ -99,7 +99,7 @@ export function TeacherShell() {
   );
   // Trang dựng theo canvas có tiêu đề lớn riêng: Trang chủ và Lịch dạy (không lọc). Có dải báo thì giữ thanh trên để không đè.
   const canvasPage =
-    (pathname === '/gv' || pathname === '/gv/lich') &&
+    (pathname === '/gv' || pathname === '/gv/lich' || pathname === '/gv/lop') &&
     crumbsValue.crumbs.length <= 1 &&
     online &&
     !viewOnly;

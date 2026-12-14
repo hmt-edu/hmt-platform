@@ -29,6 +29,7 @@ import {
   type ReportStudent,
   type ReportSummary,
 } from './reportLogic';
+import { asBreakdown } from './reportBreakdownLogic';
 import { ClassesTab, ExportTab, HoursTab, OnTimeTab, StudentsTab } from './reportTabs';
 
 const ALL = 'ALL';
@@ -79,6 +80,14 @@ export function TeacherReportPage() {
     retry: false,
   });
   const extras = extrasQuery.isSuccess ? asExtras(extrasQuery.data) : undefined;
+  // Giờ dạy theo loại buổi, loại lớp (migration 876): gọi riêng; lỗi hoặc chưa có hàm thì các khối đó ẩn.
+  const breakdownQuery = useQuery({
+    queryKey: ['gv-report-hours-breakdown', filters],
+    queryFn: () => rpc<unknown>(supabase, 'teacher_report_hours_breakdown', filters),
+    retry: false,
+    enabled: tab === 'gio-day',
+  });
+  const breakdown = breakdownQuery.isSuccess ? asBreakdown(breakdownQuery.data) : undefined;
   // Thẻ «Lớp cần chú ý» (migration 769, B-30-36): chỉ tải ở tab Lớp học; lỗi thì báo ngay trong ô kèm «Thử lại», phần còn lại giữ nguyên.
   const attentionQuery = useQuery({
     queryKey: ['gv-report-attention', filters],
@@ -272,7 +281,7 @@ export function TeacherReportPage() {
     };
     switch (tab) {
       case 'gio-day':
-        return <HoursTab summary={s} classes={c} extras={extras} />;
+        return <HoursTab summary={s} classes={c} extras={extras} breakdown={breakdown} />;
       case 'dung-han':
         return sessions.isPending ? (
           <Spinner />

@@ -26,7 +26,7 @@ import {
   phoneWeekMonday,
   phoneWeekPreset,
   shiftRange,
-  statusFill,
+  monthChipFill,
   debtText,
   dayChip,
   dayTitle,
@@ -350,18 +350,24 @@ export function TeacherSchedulePage() {
     const byDay = groupByDay(rows, days);
     const truncated = data.total > data.rows.length;
     return (
-      <div className="flex flex-col gap-3">
+      // Artifact S02: thanh điều hướng nằm TRONG khung lịch (cùng một thẻ viền bo góc với lưới).
+      <div className="flex flex-col gap-3 rounded-control border border-border bg-surface p-3">
         <div className="flex flex-wrap items-center gap-2">
           {/* Canvas S02: ‹ ›, «Hôm nay» bên trái, khoảng đang xem ở giữa, [Ngày|Tuần|Tháng] bên phải. */}
           <IconButton icon="chevronLeft" label="Khoảng trước" onClick={() => step(-1)} />
           <IconButton icon="chevronRight" label="Khoảng sau" onClick={() => step(1)} />
           <Button onClick={() => step(0)}>Hôm nay</Button>
-          <p className="min-w-0 flex-1 text-center text-h3 tabular" aria-live="polite">
+          <p
+            className="flex min-w-0 flex-1 items-center justify-center gap-2 text-h3 tabular"
+            aria-live="polite"
+          >
+            <Icon name="calendar" size={16} />
             {calendar === 'ngay'
               ? dayTitle(picked && days.includes(picked) ? picked : defaultDay(days, todayKey))
               : calendar === 'thang' && presetIsMonth(shownState.datePreset)
                 ? monthTitle(range.from)
                 : rangeLabel(range.from, range.to)}
+            <Icon name="chevronDown" size={16} />
           </p>
           {/* Artifact S02: ba nút rời, nút đang chọn nền cam đặc. */}
           <div role="group" aria-label="Khoảng lịch" className="inline-flex gap-2">
@@ -489,7 +495,8 @@ function MonthGrid({
       aria-label={rangeLabel(range.from, range.to)}
       className="flex flex-col overflow-hidden rounded-control border border-border"
     >
-      <div role="row" className="grid grid-cols-7 border-b border-border bg-surface-subtle">
+      {/* Artifact S02 Tháng: hàng «Thứ» không tô nền xám. */}
+      <div role="row" className="grid grid-cols-7 border-b border-border">
         {(weeks[0] ?? []).map((d) => (
           <div role="columnheader" key={d} className="py-2 text-center text-caption font-semibold">
             {weekdayFull(d)}
@@ -511,8 +518,9 @@ function MonthGrid({
                 key={d}
                 aria-label={`${formatDayHeading(d)}, ${list.length} buổi`}
                 className={cn(
-                  'flex min-h-24 min-w-0 flex-col gap-1 border-r border-border p-1 text-caption last:border-r-0',
-                  d === todayKey && 'bg-brand-50',
+                  'flex min-h-24 min-w-0 flex-col gap-1 border-r border-border p-1 text-caption text-fg last:border-r-0',
+                  // Artifact S02 Tháng: hôm nay là VIỀN cam đậm quanh ô (không tô nền cả ô).
+                  d === todayKey && 'ring-2 ring-brand-500 ring-inset',
                   dim && 'bg-surface-subtle text-fg-muted',
                 )}
               >
@@ -522,7 +530,8 @@ function MonthGrid({
                     'self-start font-semibold hover:underline',
                     d === todayKey
                       ? 'flex size-6 items-center justify-center rounded-full bg-brand-600 text-neutral-0'
-                      : 'text-link',
+                      : // Số ngày màu đen (không cam); ngày ngoài khoảng mờ theo ô.
+                        'text-inherit',
                   )}
                   aria-label={`Xem tuần của ngày ${d.slice(8, 10)}`}
                   onClick={() => onOpenWeek(d)}
@@ -536,8 +545,9 @@ function MonthGrid({
                     title={`${s.start_time.slice(0, 5)} ${s.class_code}`}
                     // Artifact S02 (anh chốt 11:00 14/12 theo artifact): nền theo trạng thái, mã lớp ĐẦY ĐỦ (cắt chữ khi hẹp), giờ ở tooltip.
                     className={cn(
-                      'truncate rounded-control border border-border px-1 hover:underline',
-                      statusFill(s.status_code, isPastDeadline(s, new Date())),
+                      // Artifact S02 Tháng: ô buổi không có vạch trái, không viền.
+                      'truncate rounded-control px-1 hover:underline',
+                      monthChipFill(s.status_code, isPastDeadline(s, new Date())),
                     )}
                   >
                     {s.class_code}

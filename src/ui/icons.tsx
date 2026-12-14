@@ -112,6 +112,7 @@ export const ICONS = {
   clock: Clock,
   collapse: PanelLeftClose,
   columns: Columns3,
+  viewGrid: LayoutGrid,
   download: Download,
   edit: Pencil,
   file: FileText,

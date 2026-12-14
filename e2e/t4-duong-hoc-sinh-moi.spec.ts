@@ -381,9 +381,9 @@ test('17b. Giáo viên nhập nội dung buổi, chọn «Không giao» BTVN (GV
       (r.request().postDataJSON() as { p_homework_mode?: string }).p_homework_mode === 'KHONG_GIAO',
   );
   await page
-    .getByRole('group', { name: 'BTVN của buổi' })
-    .getByRole('button', { name: 'Không giao' })
-    .click();
+    .getByRole('radiogroup', { name: 'BTVN của buổi' })
+    .getByRole('radio', { name: 'Không giao BTVN', exact: true })
+    .check();
   // Tự lưu khi rời ô.
   await page.getByLabel('Dòng nội dung 1').blur();
   await saved;

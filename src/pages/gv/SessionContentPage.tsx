@@ -18,7 +18,6 @@ import { errorOf, FORBIDDEN_CODE, HmtError, useDb } from '../../lib/db';
 import { EXAM_FORM, type SessionOverview } from './sessionContent';
 import { useBtvnLmsState, useSessionOverview } from './useSessionContent';
 import { btvnLmsNote } from './btvnLms';
-import { ChoiceButton } from './ChoiceButton';
 import { ExamFlagCard } from './ExamFlagCard';
 import { useContentDraft } from './useContentDraft';
 import { ContentConflictDialog } from './ContentConflictDialog';
@@ -270,17 +269,19 @@ function ContentForm({ overview, reload }: { overview: SessionOverview; reload: 
           </span>
         </div>
         {/* R-V2-35 (14/12, anh chốt theo artifact): giáo viên chọn Giao hoặc Không giao; buổi thường bắt buộc chọn, buổi Kiểm tra không. */}
-        <div role="group" aria-label="BTVN của buổi" className="flex gap-2">
+        <div role="radiogroup" aria-label="BTVN của buổi" className="flex flex-wrap gap-6">
           {(['GIAO', 'KHONG_GIAO'] as const).map((value) => (
-            <ChoiceButton
-              key={value}
-              size="touch"
-              selected={content.mode === value}
-              disabled={!editable}
-              onClick={() => content.setMode(value)}
-            >
-              {value === 'GIAO' ? 'Giao' : 'Không giao'}
-            </ChoiceButton>
+            <label key={value} className="flex min-h-11 items-center gap-2">
+              <input
+                type="radio"
+                name="gv06-btvn-mode"
+                className="size-4 accent-brand-600"
+                checked={content.mode === value}
+                disabled={!editable}
+                onChange={() => content.setMode(value)}
+              />
+              {value === 'GIAO' ? 'Giao BTVN' : 'Không giao BTVN'}
+            </label>
           ))}
         </div>
         {content.mode === 'GIAO' && (

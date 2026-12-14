@@ -8,6 +8,9 @@ import { errorOf, FORBIDDEN_CODE, rpc, useDb } from '../../lib/db';
 import { formatNumber } from '../../lib/format';
 import { Button, ButtonLink } from '../../ui/Button';
 import { Tag } from '../../ui/Data';
+import { GvAvatar } from '../../ui/GvAvatar';
+import { GvStatusChip } from '../../ui/GvStatusChip';
+import { attendanceStatusTone } from '../../ui/gvStatusTone';
 import { Alert, Spinner, StateView } from '../../ui/Feedback';
 import { clockRefetchMs, isHeroState, type AttendanceClock } from './attendanceClock';
 import { AttendanceHero } from './AttendanceHero';
@@ -183,9 +186,12 @@ function Students({ sheet, error }: { sheet: AttendanceSheet | undefined; error:
             return (
               <li key={s.student_id} className="flex items-center gap-3 py-2">
                 <span className="w-6 shrink-0 text-right text-fg-muted tabular">{i + 1}</span>
+                <GvAvatar name={s.full_name} size="sm" />
                 <span className="min-w-0 flex-1 font-semibold">{s.full_name}</span>
                 {s.is_trial && <Tag tone="info">Học thử</Tag>}
-                <Tag>{status?.name ?? 'Chưa điểm danh'}</Tag>
+                <GvStatusChip tone={attendanceStatusTone(s.teacher_status_code)}>
+                  {status?.name ?? 'Chưa điểm danh'}
+                </GvStatusChip>
               </li>
             );
           })}

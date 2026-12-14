@@ -79,7 +79,11 @@ export function ReviewGrid({
                 Học sinh
               </th>
               {groups.map((g) => (
-                <th key={g.code} colSpan={g.items.length} className={cn(head, 'bg-brand-50')}>
+                <th
+                  key={g.code}
+                  colSpan={g.items.length}
+                  className={cn(head, GROUP_HEAD_BG[g.code] ?? 'bg-brand-50')}
+                >
                   <span className="block font-bold uppercase">{g.label}</span>
                   {editable && (
                     <FillClass
@@ -90,7 +94,10 @@ export function ReviewGrid({
                 </th>
               ))}
               <th rowSpan={2} className="border-b border-l border-border px-2 text-left">
-                Lời nhắn gửi phụ huynh
+                Lời nhắn gửi phụ huynh{' '}
+                <span aria-hidden="true" className="text-fg-muted">
+                  ⓘ
+                </span>
               </th>
             </tr>
             <tr>
@@ -102,6 +109,11 @@ export function ReviewGrid({
                     className={cn(head, 'w-14 font-semibold text-fg-muted')}
                   >
                     {c.name}
+                    {c.hint && (
+                      <span aria-hidden="true" className="mt-0.5 block text-fg-muted">
+                        ⓘ
+                      </span>
+                    )}
                   </th>
                 )),
               )}
@@ -196,6 +208,13 @@ export function ReviewGrid({
     </SavedContext.Provider>
   );
 }
+
+/** Màu nền đầu ba nhóm theo artifact S07: Thái độ cam, Kiến thức vàng, Kỹ năng cam. */
+const GROUP_HEAD_BG: Record<string, string> = {
+  THAI_DO: 'bg-brand-50',
+  TIEP_THU: 'bg-warning-subtle',
+  VAN_DUNG: 'bg-brand-50',
+};
 
 function ScoreCell({
   student,

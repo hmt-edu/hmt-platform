@@ -31,12 +31,17 @@ export function dayChip(dateKey: string): { weekday: string; day: string } {
   return { weekday: SHORT_WEEKDAYS[dow] ?? '', day: dateKey.slice(8, 10) }; // allow-number: cắt chuỗi yyyy-mm-dd
 }
 
-const COLUMN_WEEKDAYS = ['Chủ nhật', 'Thứ 2', 'Thứ 3', 'Thứ 4', 'Thứ 5', 'Thứ 6', 'Thứ 7'];
+const COLUMN_WEEKDAYS = ['CN', 'Thứ 2', 'Thứ 3', 'Thứ 4', 'Thứ 5', 'Thứ 6', 'Thứ 7'];
 
-/** Đầu cột lưới tuần (canvas S02a): «Thứ 2 / 07/12», chủ nhật «Chủ nhật / 13/12». */
-export function columnHeadDay(dateKey: string): string {
+/**
+ * Đầu cột lưới tuần (artifact S02a): HAI dòng, «Thứ 2» nhỏ xám ở trên, «07/12» to đậm ở dưới; chủ nhật ghi «CN».
+ */
+export function columnHeadParts(dateKey: string): { weekday: string; date: string } {
   const dow = new Date(`${dateKey}T12:00:00Z`).getUTCDay();
-  return `${COLUMN_WEEKDAYS[dow] ?? ''} / ${dateKey.slice(8, 10)}/${dateKey.slice(5, 7)}`; // allow-number: cắt chuỗi yyyy-mm-dd
+  return {
+    weekday: COLUMN_WEEKDAYS[dow] ?? '',
+    date: `${dateKey.slice(8, 10)}/${dateKey.slice(5, 7)}`, // allow-number: cắt chuỗi yyyy-mm-dd
+  };
 }
 
 /** «T3 01/12». */
@@ -202,13 +207,25 @@ export function shortClassCode(code: string): string {
 export function cardLines(s: MySession): [string, string, string, string] {
   const time = `${hhmm(s.start_time)}–${hhmm(s.end_time)}`;
   const no = s.session_no ? `B${String(s.session_no)}` : (s.session_type_name ?? typeLabel(s));
-  const place = s.room_name?.trim() || s.delivery_mode_name?.trim() || null;
+  // Artifact S02a: không ghi «Offline» khi buổi không có phòng; chỉ ghi hình thức học khi KHÔNG phải học tại cơ sở (Online).
+  const mode = s.delivery_mode_name?.trim() || null;
+  const offline = (s.delivery_mode_code ?? mode ?? '').toLowerCase() === 'offline';
+  const place = s.room_name?.trim() || (offline ? null : mode);
   return [
-    shortClassCode(s.class_code),
+    // Artifact S02a: bỏ cả đuôi «-001» của mã lớp (rê chuột vẫn hiện mã đầy đủ).
+    shortClassCode(s.class_code).replace(/-001$/, ''),
     [time, no].filter(Boolean).join(' · '),
     [s.branch_name?.trim() || null, place].filter(Boolean).join(' · '),
     statusText(s),
   ];
+}
+
+/** Biểu tượng trạng thái ở dòng cuối của ô buổi (artifact S02a, cùng bộ với Kanban): Nháp ≡, Chốt lịch đồng hồ, Hoàn thành tích, Quá hạn cảnh báo. */
+export function statusIcon(statusCode: string, overdue: boolean): IconName {
+  if (statusCode === 'DA_CHOT' && overdue) return 'alert';
+  if (statusCode === 'DONE') return 'check';
+  if (statusCode === 'DA_CHOT') return 'clock';
+  return 'viewList';
 }
 
 /**
@@ -233,6 +250,13 @@ export function statusFill(statusCode: string, overdue = false): string {
     return 'bg-success-subtle text-on-success-subtle border-l-[3px] border-l-success-solid';
   if (statusCode.startsWith('HUY')) return 'bg-neutral-200 text-fg line-through';
   return 'bg-surface-subtle text-fg-label';
+}
+
+/** Ô buổi trong lịch THÁNG (artifact S02): cùng màu nền, chữ như statusFill nhưng KHÔNG có vạch trái. */
+export function monthChipFill(statusCode: string, overdue = false): string {
+  return statusFill(statusCode, overdue)
+    .replace(/\s*border-l-\[3px\]\s+border-l-\S+/, '')
+    .trim();
 }
 
 export type CardEdge = 'danger' | 'info' | 'warning' | 'success' | 'neutral' | 'nhap';
