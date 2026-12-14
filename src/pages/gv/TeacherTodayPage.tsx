@@ -208,6 +208,17 @@ function NumberTile({
   );
 }
 
+/** Biểu tượng trước chữ trong chip trạng thái (artifact S01: đồng hồ cho «Còn thiếu», «Chưa bắt đầu»; mặt trời cho «Sắp diễn ra»). */
+const STATUS_ICON: Record<TodayStatus, IconName> = {
+  xong: 'check',
+  da_du: 'check',
+  con_thieu: 'clock',
+  dang: 'starting',
+  sap: 'starting',
+  chua: 'clock',
+  khac: 'clock',
+};
+
 const STATUS_CLASS: Record<Exclude<TodayStatus, 'khac'>, string> = {
   xong: 'bg-success-subtle text-on-success-subtle',
   da_du: 'bg-success-subtle text-on-success-subtle',
@@ -224,6 +235,7 @@ function TodaySchedule({ rows, now }: { rows: MySession[]; now: Date }) {
       <HomeCardHead
         id="gv-sessions"
         icon="calendar"
+        tone="info"
         title="Lịch dạy hôm nay"
         link={{ to: '/gv/lich', text: 'Xem tất cả' }}
       />
@@ -266,10 +278,11 @@ function TodaySchedule({ rows, now }: { rows: MySession[]; now: Date }) {
                   </span>
                   <span
                     className={cn(
-                      'rounded-full px-2.5 py-0.5 text-caption font-semibold',
+                      'inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-caption font-semibold',
                       status === 'khac' ? 'bg-surface-subtle text-fg-label' : STATUS_CLASS[status],
                     )}
                   >
+                    <Icon name={STATUS_ICON[status]} size={16} />
                     {status === 'khac' ? (s.status_name ?? 'Nháp') : TODAY_STATUS_TEXT[status]}
                   </span>
                 </span>
