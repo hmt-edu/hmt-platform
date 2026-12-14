@@ -146,5 +146,6 @@ test('GV-05: giáo viên không thấy lý do liên hệ phụ huynh do vận h�
   const li = page.getByRole('listitem').filter({ hasText: seed.names[1] });
   await expect(li).toBeVisible();
   await expect(li).not.toContainText('Không nghe máy');
-  await expect(li).not.toContainText('Ghi chú vận hành');
+  // S05 (mig 872): cột «Ghi chú vận hành» nay có, nhưng chỉ chứa «Ghi chú gửi giáo viên» (ops_visible_note), không phải ops_note ở trên.
+  await expect(li).toContainText('Ghi chú vận hành: —');
 });

@@ -2,7 +2,7 @@
 // Tự lưu (Chat 09/12 00:45, như thư 23:51): bấm trạng thái thì lưu ngay, không còn nút Lưu. Ô của giáo viên là trạng thái chính thức (R-DD-02); giáo viên không tạo dòng, không đổi tình trạng buổi (R-GV-08).
 // Canvas «Cổng Giáo viên» S05 (10/12): bốn ô đếm, bảng có cột Vận hành (chỉ xem) và Lệch, danh sách cuộn trong thẻ.
 // Không hiện lý do liên hệ phụ huynh (R-DD-05, R-GV-13).
-import { useQuery } from '@tanstack/react-query';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useEffect, useRef, useState, type KeyboardEvent } from 'react';
 import { useParams } from 'react-router';
 import { errorOf, HmtError, rpc, useDb } from '../../lib/db';
@@ -17,6 +17,9 @@ import { Alert, Spinner, StateView } from '../../ui/Feedback';
 import { StickyActionBar } from '../../ui/StickyActionBar';
 import { cn } from '../../ui/cn';
 import { Icon } from '../../ui/icons';
+import { INPUT_CLASS } from '../../ui/Field';
+import { useToast } from '../../ui/toastContext';
+import { refreshSession } from './sessionCache';
 import { AttendanceSegment } from './AttendanceSegment';
 import { attendanceLook } from './attendanceLook';
 import { SessionHeader } from './SessionHeader';
@@ -155,7 +158,7 @@ export function TeacherAttendancePage() {
   }
 
   function onRowKey(event: KeyboardEvent, index: number) {
-    if (done) return;
+    if (done || event.target instanceof HTMLInputElement) return; // gõ trong ô ghi chú không phải phím tắt 1–4
     const student = data.students[index];
     if (!student) return;
     const digit = Number(event.key);
@@ -232,8 +235,10 @@ export function TeacherAttendancePage() {
           <span>#</span>
           <span>Họ và tên</span>
           <span>Trạng thái điểm danh</span>
+          <span>Ghi chú</span>
           <span>Vận hành</span>
           <span>Lệch</span>
+          <span>Ghi chú vận hành</span>
         </div>
         <ul
           className="relative flex flex-col gap-2 lg:max-h-[calc(100dvh-29rem)] lg:min-h-64 lg:gap-0 lg:overflow-y-auto"
@@ -276,6 +281,12 @@ export function TeacherAttendancePage() {
                   disabled={done}
                   onChange={(code) => choose(s, code)}
                 />
+                <TeacherNoteInput
+                  key={`${s.student_id}:${s.teacher_note ?? ''}`}
+                  sessionId={id}
+                  student={s}
+                  disabled={done}
+                />
                 <p className="flex items-center gap-2">
                   <span className="text-caption text-fg-muted lg:hidden">Vận hành</span>
                   <OpsStatus status={data.statuses.find((x) => x.code === s.ops_status_code)} />
@@ -283,6 +294,10 @@ export function TeacherAttendancePage() {
                 <span className={cn(!mismatch && 'hidden lg:block lg:text-fg-muted')}>
                   {mismatch ? <Tag tone="danger">Lệch</Tag> : '—'}
                 </span>
+                <p className="text-caption text-fg-muted lg:text-body">
+                  <span className="lg:hidden">Ghi chú vận hành: </span>
+                  {s.ops_visible_note ?? '—'}
+                </p>
               </li>
             );
           })}
@@ -395,4 +410,47 @@ function StatusTiles({
   );
 }
 
-const ROW = 'lg:grid lg:grid-cols-[2rem_minmax(0,1fr)_auto_10rem_5rem] lg:items-center lg:gap-4';
+const ROW =
+  'lg:grid lg:grid-cols-[2rem_minmax(0,1fr)_auto_12rem_10rem_5rem_minmax(0,10rem)] lg:items-center lg:gap-4';
+
+/**
+ * Cột «Ghi chú» của giáo viên (S05, R-DD-05, mig 872): lưu khi rời ô, chỉ cột của giáo viên; «Ghi chú vận hành» bên cạnh chỉ xem.
+ * Ô tự dựng lại khi bản máy chủ đổi (key theo ghi chú đã lưu).
+ */
+function TeacherNoteInput({
+  sessionId,
+  student,
+  disabled,
+}: {
+  sessionId: string;
+  student: AttendanceStudent;
+  disabled: boolean;
+}) {
+  const supabase = useDb();
+  const client = useQueryClient();
+  const toast = useToast();
+  const saved = student.teacher_note ?? '';
+  async function save(value: string) {
+    if (value.trim() === saved.trim()) return;
+    try {
+      await rpc<number>(supabase, 'set_attendance_teacher_note', {
+        p_session_id: sessionId,
+        p_entries: [{ student_id: student.student_id, note: value }],
+      });
+      await refreshSession(client, sessionId);
+    } catch (e) {
+      toast({ tone: 'danger', title: errorOf(e).message });
+    }
+  }
+  return (
+    <input
+      aria-label={`Ghi chú của ${student.full_name}`}
+      className={INPUT_CLASS}
+      defaultValue={saved}
+      maxLength={500} // allow-number: khớp giới hạn của hàm DB set_attendance_teacher_note
+      placeholder="Ghi chú"
+      disabled={disabled}
+      onBlur={(event) => void save(event.target.value)}
+    />
+  );
+}

@@ -13,6 +13,10 @@ export type AttendanceStudent = {
   /** Trạng thái phía vận hành: giáo viên chỉ xem (R-DD-05). */
   ops_status_code: string | null;
   has_review: boolean;
+  /** «Ghi chú gửi giáo viên» của vận hành: giáo viên chỉ xem (S05, R-DD-05; mig 872). */
+  ops_visible_note?: string | null;
+  /** Ghi chú của giáo viên cho em trong buổi: giáo viên sửa (mig 872). */
+  teacher_note?: string | null;
 };
 
 export type AttendanceSheet = {
