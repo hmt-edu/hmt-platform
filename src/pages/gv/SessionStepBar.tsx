@@ -46,7 +46,8 @@ function StepBarView({ current, done = [], sessionId, exam = false, lock }: Step
     // Canvas S03, S05: một thẻ, mỗi bước một biểu tượng tròn, nối gạch, gạch chân cam ở bước đang mở, dấu tích ở bước xong.
     <ol
       aria-label="Các bước của buổi"
-      className="flex items-stretch gap-1 rounded-card border border-border bg-surface px-3 text-caption lg:text-body"
+      // Artifact S03..S07: các bước có lề 60px hai bên, bước đầu sát lề trái, bước cuối sát lề phải, gạch nối giãn ở giữa (Ra soát 04:25).
+      className="flex items-stretch gap-1 rounded-card border border-border bg-surface px-3 text-caption lg:px-[60px] lg:text-body"
     >
       {STEPS.map(({ title: usual, path, icon }, no) => {
         const title = exam && no === 3 ? 'Chấm điểm' : usual;
@@ -86,6 +87,7 @@ function StepBarView({ current, done = [], sessionId, exam = false, lock }: Step
             aria-current={isCurrent ? 'step' : undefined}
             className={cn(
               'flex min-w-0 flex-1 items-center justify-center gap-2 border-b-2',
+              no === 0 && 'lg:flex-none',
               isCurrent ? 'border-action font-bold text-fg' : 'border-transparent text-fg-muted',
             )}
           >
