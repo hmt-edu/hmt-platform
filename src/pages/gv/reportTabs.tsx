@@ -138,6 +138,25 @@ const CLASS_NOTE =
 
 // ---------------------------------------------------------------------------
 // Tab Giờ dạy (GV2-07_gio_day): giờ tính lương chỉ từ buổi Done, theo lớp.
+/** Cột «Tỷ lệ» của bảng giờ dạy theo lớp (artifact GV16): phần giờ của lớp trên tổng giờ tháng, có thanh. Máy chủ đã cộng giờ, ở đây chỉ chia. */
+function HoursShare({ part, total }: { part: number; total: number }) {
+  const pct = total > 0 ? (part / total) * 100 : null; // allow-number: đổi tỉ lệ sang phần trăm
+  return (
+    <span className="flex items-center gap-2">
+      <span
+        aria-hidden="true"
+        className="h-1.5 w-20 overflow-hidden rounded-full bg-surface-subtle"
+      >
+        <span
+          className="block h-full rounded-full bg-brand-500"
+          style={{ width: `${pct ?? 0}%` }}
+        />
+      </span>
+      <span className="tabular text-caption">{pct === null ? '—' : pctText(pct)}</span>
+    </span>
+  );
+}
+
 export function HoursTab({
   summary,
   classes,
@@ -194,6 +213,7 @@ export function HoursTab({
               <th className={`${TH} text-right`}>Giờ dạy</th>
               <th className={`${TH} text-right`}>Dạy thay</th>
               {extras && <th className={`${TH} text-right`}>Huỷ</th>}
+              <th className={TH}>Tỷ lệ</th>
             </>
           }
         >
@@ -204,6 +224,9 @@ export function HoursTab({
               <td className={NUM}>{hoursText(c.hours)}</td>
               <td className={NUM}>{c.substitute ? c.substitute : '—'}</td>
               {extras && <td className={NUM}>{cancelledOf(extras, c.class_id)}</td>}
+              <td className={TD}>
+                <HoursShare part={c.hours} total={h.hours} />
+              </td>
             </tr>
           ))}
           <tr className="border-t border-border font-semibold">
@@ -212,6 +235,9 @@ export function HoursTab({
             <td className={NUM}>{hoursText(h.hours)}</td>
             <td className={NUM}>{h.substitute ? h.substitute : '—'}</td>
             {extras && <td className={NUM}>{h.cancelled ? h.cancelled : '—'}</td>}
+            <td className={TD}>
+              <HoursShare part={h.hours} total={h.hours} />
+            </td>
           </tr>
         </TableBox>
       )}
