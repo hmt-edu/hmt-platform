@@ -10,7 +10,12 @@ import { cn } from '../../ui/cn';
 import { Alert } from '../../ui/Feedback';
 import type { RowFilter } from './ScheduleList';
 import { withClassNames } from './classesLogic';
-import { CANCELLED_COLUMN, columnWidths, kanbanColumns } from './scheduleListLogic';
+import {
+  CANCELLED_COLUMN,
+  columnWidths,
+  kanbanColumns,
+  kanbanDraftFill,
+} from './scheduleListLogic';
 import { isPastDeadline } from './homeTodoLogic';
 import { dayChip, statusFill, statusText, typeLabel } from './scheduleLogic';
 import type { MySession, MySessionsResult } from './todayLogic';
@@ -53,7 +58,12 @@ export function ScheduleKanban({
         )}
         <div
           className="grid min-h-[calc(100dvh-16rem)] gap-3"
-          style={{ gridTemplateColumns: columnWidths(columns) }}
+          style={{
+            gridTemplateColumns: columnWidths(
+              columns,
+              showCancelled ? undefined : CANCELLED_COLUMN,
+            ),
+          }}
         >
           {columns.map((column) => (
             <section
@@ -77,7 +87,7 @@ export function ScheduleKanban({
                   aria-expanded={showCancelled}
                   onClick={() => setShowCancelled((open) => !open)}
                 >
-                  {showCancelled ? 'Thu gọn' : 'Mở cột Huỷ'}
+                  {showCancelled ? 'Thu gọn' : `Mở cột Huỷ (${String(column.rows.length)})`}
                 </Button>
               )}
               {column.rows.length === 0 ? (
@@ -126,7 +136,7 @@ function Card({ session: s }: { session: MySession }) {
       className={cn(
         // RS-511 L3 (canvas S02c): thẻ tô màu theo trạng thái buổi, cùng bảng màu với ô lịch.
         'flex flex-col gap-0.5 rounded-control p-3 hover:underline',
-        statusFill(s.status_code, overdue),
+        kanbanDraftFill(s.status_code) ?? statusFill(s.status_code, overdue),
       )}
     >
       <span className="font-semibold break-words">{s.class_code}</span>

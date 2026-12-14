@@ -107,9 +107,9 @@ test('GV-11: mở lớp của mình thấy đủ các khối theo canvas với d
     await expect(page.getByRole('heading', { level: 2, name })).toBeVisible();
   await expect(page.getByText(/T2 18:00–19:30/).first()).toBeVisible();
   // Thẻ «Yêu cầu» chỉ có khi phân hệ Chăm sóc bật, nên kiểm từng thẻ theo tên thay vì đếm.
-  for (const name of [/^Học sinh/, /^Bài tập về nhà/, /^Nhận xét/])
+  for (const name of [/^Số học sinh/, /^BTVN hoàn thành/, /^Điểm nhận xét TB/])
     await expect(
-      page.getByRole('list', { name: 'Số liệu lớp' }).getByRole('button', { name }),
+      page.getByRole('list', { name: 'Số liệu lớp' }).getByRole('group', { name }),
     ).toBeVisible();
   // Buổi học: buổi hôm qua nằm ở «Đã qua», buổi tuần sau ở «Sắp tới»; mỗi dòng mở màn buổi.
   await expect(page.getByRole('link', { name: /Buổi 901 ·/ })).toHaveAttribute(

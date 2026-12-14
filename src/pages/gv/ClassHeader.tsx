@@ -1,6 +1,7 @@
 // GV2-05 Chi tiết lớp, đầu trang (ảnh điện thoại GV2-05_dt_chi_tiet_lop): thẻ tên lớp, các thẻ số bấm được, khối «Thông tin lớp».
 // Số do máy chủ tính (app.teacher_class_overview, app.teacher_class_student_stats). Số buổi đếm buổi Done, cùng cách với Danh sách lớp.
 // Nhãn trạng thái lớp và ngày khai giảng đến từ migration 766.
+import type { ReactNode } from 'react';
 import { formatDate } from '../../lib/format';
 import { Tag } from '../../ui/Data';
 import {
@@ -11,49 +12,35 @@ import {
 } from './classOverviewLogic';
 import { classTitle, slotPreview, slotSummary, stateTag } from './classesLogic';
 import { percentText, pointText } from './classStudentsLogic';
-import { Link } from 'react-router';
 import { ButtonLink } from '../../ui/Button';
 import { Icon, type IconName } from '../../ui/icons';
+import { GvAvatar } from '../../ui/GvAvatar';
+import { GvStatCard } from '../../ui/GvStatCard';
+import { REVIEW_SCORE_MAX } from './reviewChartLogic';
 import { filterCount } from './ticketLogic';
 import { useClassStudentStats } from './useClassStudentStats';
 import { useClassTickets } from './useClassTickets';
 
-const TILE =
-  'focus-ring tap flex min-h-11 w-44 shrink-0 items-center gap-3 rounded-card border p-3 text-left lg:w-full';
-
-/** Thẻ số của GV11: biểu tượng trong vòng trắng, nền màu nhạt theo từng số (canvas). */
-function TileText({
-  value,
-  label,
-  note,
-  icon,
-}: {
-  value: string;
-  label: string;
-  note?: string;
-  icon: IconName;
-}) {
+/** Một dòng meta của đầu trang lớp: biểu tượng nhỏ rồi chữ. */
+function Meta({ icon, children }: { icon: IconName; children: ReactNode }) {
   return (
-    <>
-      <span className="flex size-10 shrink-0 items-center justify-center rounded-full bg-surface">
-        <Icon name={icon} />
-      </span>
-      <span className="flex min-w-0 flex-col">
-        <span className="text-caption text-fg-muted">{label}</span>
-        <span className="tabular text-h2">{value}</span>
-        {note && <span className="text-caption text-fg-muted">{note}</span>}
-      </span>
-    </>
+    <span className="inline-flex items-center gap-1.5">
+      <Icon name={icon} />
+      {children}
+    </span>
   );
 }
 
-export function ClassHeader({
-  overview: o,
-  onOpenTab,
-}: {
-  overview: ClassOverview;
-  onOpenTab: (tab: 'hoc-sinh' | 'btvn' | 'nhan-xet') => void;
-}) {
+/** Chữ tắt ô tròn đầu trang lớp (artifact «8A»): số khối, không có thì chữ đầu môn. */
+function classBadge(c: { grade_name: string | null; subject_name: string | null }): string {
+  const grade = /\d+/.exec(c.grade_name ?? '')?.[0];
+  return grade ?? c.subject_name?.[0]?.toUpperCase() ?? '?';
+}
+
+/** Liên kết «Xem …» của thẻ số: mở tab tương ứng của chính màn này. */
+const tabLink = (tab: 'hoc-sinh' | 'btvn' | 'nhan-xet') => `?tab=${tab}`;
+
+export function ClassHeader({ overview: o }: { overview: ClassOverview }) {
   const stats = useClassStudentStats(o.class.id);
   const whole = stats.data?.class;
   // Phân hệ chưa bật hoặc lỗi thì không hiện thẻ số Yêu cầu; tab «Yêu cầu» báo rõ lý do.
@@ -68,35 +55,43 @@ export function ClassHeader({
   return (
     <div className="flex flex-col gap-3">
       <div className="flex flex-col gap-3 rounded-control border border-border bg-surface p-4 lg:flex-row lg:items-start lg:justify-between">
-        <div className="flex min-w-0 flex-col gap-2">
-          <h1 className="text-h2">{classTitle(o.class) || o.class.code}</h1>
-          <div className="flex flex-wrap gap-2">
-            {state && (
-              <Tag tone={state.tone} {...(state.icon ? { icon: state.icon } : {})}>
-                {state.label}
-              </Tag>
+        <div className="flex min-w-0 items-start gap-3">
+          <GvAvatar text={classBadge(o.class)} size="lg" />
+          <div className="flex min-w-0 flex-col gap-2">
+            {/* Artifact GV11: chip trạng thái ngay cạnh tên lớp; các dòng meta có biểu tượng đầu dòng. */}
+            <div className="flex flex-wrap items-center gap-2">
+              <h1 className="text-h2">{classTitle(o.class) || o.class.code}</h1>
+              {state && (
+                <Tag tone={state.tone} {...(state.icon ? { icon: state.icon } : {})}>
+                  {state.label}
+                </Tag>
+              )}
+            </div>
+            <div className="flex flex-wrap gap-x-5 gap-y-1 text-body">
+              {schedule && <Meta icon="calendar">{schedule}</Meta>}
+              {(o.class.branch_name || facts.rooms) && (
+                <Meta icon="location">
+                  {[o.class.branch_name, facts.rooms && `Phòng ${facts.rooms}`]
+                    .filter(Boolean)
+                    .join(' · ')}
+                </Meta>
+              )}
+            </div>
+            <div className="flex flex-wrap gap-x-5 gap-y-1 text-body text-fg-muted">
+              <Meta icon="file">{o.class.code}</Meta>
+              <Meta icon="clock">Đã học {sessions.replace('/', ' / ')} buổi</Meta>
+            </div>
+            {(facts.teachers || facts.assistants) && (
+              <p className="text-caption text-fg-muted">
+                {[
+                  facts.teachers && `Giáo viên ${facts.teachers}`,
+                  facts.assistants && `Trợ giảng ${facts.assistants}`,
+                ]
+                  .filter(Boolean)
+                  .join(' · ')}
+              </p>
             )}
-            <Tag>Buổi {sessions}</Tag>
           </div>
-          {/* Hai dòng meta ngang (khung GV2-05, B2). Môn, khối đã nằm trong tên lớp (UX LH-3). */}
-          <p className="text-body">
-            {[
-              o.class.branch_name,
-              facts.rooms && `Phòng ${facts.rooms}`,
-              schedule && `Lịch ${schedule}`,
-            ]
-              .filter(Boolean)
-              .join(' · ')}
-          </p>
-          <p className="text-caption text-fg-muted">
-            {[
-              facts.teachers && `Giáo viên ${facts.teachers}`,
-              facts.assistants && `Trợ giảng ${facts.assistants}`,
-              o.class.code,
-            ]
-              .filter(Boolean)
-              .join(' · ')}
-          </p>
         </div>
         {/* Canvas GV11: «Mở buổi», «Tạo yêu cầu», «Xem yêu cầu của lớp». Hai nút sau chỉ có khi phân hệ Chăm sóc bật. */}
         <div className="flex flex-wrap gap-2">
@@ -120,69 +115,58 @@ export function ClassHeader({
       {/* Máy tính: các thẻ số chia đều hết bề ngang (B1); điện thoại cuộn ngang. */}
       <ul
         aria-label="Số liệu lớp"
-        className="flex gap-2 overflow-x-auto p-1 lg:grid lg:auto-cols-fr lg:grid-flow-col"
+        className="grid grid-cols-2 gap-3 lg:auto-cols-fr lg:grid-flow-col"
       >
-        <li className="flex">
-          <button
-            type="button"
-            className={`${TILE} border-border bg-info-subtle`}
-            onClick={() => onOpenTab('hoc-sinh')}
-          >
-            <TileText icon="customers" value={`${o.students.length} em`} label="Học sinh" />
-          </button>
+        <li className="flex *:w-full">
+          <GvStatCard
+            icon="customers"
+            tone="info"
+            value={`${o.students.length} em`}
+            label="Số học sinh"
+            link={{ to: tabLink('hoc-sinh'), text: 'Xem danh sách' }}
+          />
         </li>
-        <li className="flex">
-          <button
-            type="button"
-            className={`${TILE} border-border bg-success-subtle`}
-            onClick={() => onOpenTab('hoc-sinh')}
-          >
-            <TileText
-              icon="check"
-              value={percentText(whole?.attendance.rate ?? null)}
-              label="Chuyên cần"
-              note="cả lớp"
-            />
-          </button>
+        <li className="flex *:w-full">
+          <GvStatCard
+            icon="check"
+            tone="success"
+            value={percentText(whole?.attendance.rate ?? null)}
+            label="Chuyên cần"
+            link={{ to: tabLink('hoc-sinh'), text: 'Xem chi tiết' }}
+          />
         </li>
-        <li className="flex">
-          <button
-            type="button"
-            className={`${TILE} border-border bg-brand-50`}
-            onClick={() => onOpenTab('btvn')}
-          >
-            <TileText
-              icon="homework"
-              value={percentText(whole?.homework.rate ?? null)}
-              label="Bài tập về nhà"
-              note="Hoàn thành cả lớp"
-            />
-          </button>
+        <li className="flex *:w-full">
+          <GvStatCard
+            icon="homework"
+            tone="brand"
+            value={percentText(whole?.homework.rate ?? null)}
+            label="BTVN hoàn thành"
+            link={{ to: tabLink('btvn'), text: 'Xem chi tiết' }}
+          />
         </li>
-        <li className="flex">
-          <button
-            type="button"
-            className={`${TILE} border-border bg-warning-subtle`}
-            onClick={() => onOpenTab('nhan-xet')}
-          >
-            <TileText
-              icon="star"
-              value={pointText(whole?.review_avg ?? null)}
-              label="Nhận xét"
-              note="Điểm TB nhận xét"
-            />
-          </button>
+        <li className="flex *:w-full">
+          <GvStatCard
+            icon="star"
+            tone="warning"
+            value={
+              whole?.review_avg == null
+                ? '—'
+                : `${pointText(whole.review_avg)} / ${REVIEW_SCORE_MAX}`
+            }
+            label="Điểm nhận xét TB"
+            link={{ to: tabLink('nhan-xet'), text: 'Xem chi tiết' }}
+          />
         </li>
         {tickets && (
-          <li className="flex">
-            <Link to={requestsOfClass} className={`${TILE} border-border bg-danger-subtle`}>
-              <TileText
-                icon="inbox"
-                value={String(filterCount('DANG_MO', tickets.status_counts))}
-                label="Yêu cầu hỗ trợ"
-                note="Đang mở"
-              />
-            </Link>
+          <li className="flex *:w-full">
+            <GvStatCard
+              icon="inbox"
+              tone="danger"
+              value={String(filterCount('DANG_MO', tickets.status_counts))}
+              label="Yêu cầu hỗ trợ"
+              note="đang mở"
+              link={{ to: requestsOfClass, text: 'Xem yêu cầu' }}
+            />
           </li>
         )}
       </ul>

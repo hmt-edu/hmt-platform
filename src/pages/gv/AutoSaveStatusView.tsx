@@ -42,3 +42,28 @@ export function AutoSaveStatusView({
     </div>
   );
 }
+
+/**
+ * Nút «Lưu nháp» ở chân màn có tự lưu (artifact, anh chốt 14/12): chỉ bấm cho chắc, gọi đúng cơ chế tự lưu đang có
+ * (không thêm hàm DB); lưu xong hiện «Đã lưu tự động ✓».
+ */
+export function SaveDraftButton({
+  status,
+  onSave,
+}: {
+  status: AutoSaveStatus;
+  onSave: () => void;
+}) {
+  return (
+    <div className="flex items-center gap-3">
+      <Button loading={status.state === 'saving'} onClick={onSave}>
+        Lưu nháp
+      </Button>
+      {status.state === 'saved' && (
+        <span aria-live="polite" className="text-caption text-fg-muted">
+          Đã lưu tự động ✓
+        </span>
+      )}
+    </div>
+  );
+}

@@ -138,6 +138,7 @@ Luật: R-GV-08, R-GV-13, R-GIO-06, R-GIO-08, R-V2-35, R-V2-37, Q-208. Điều k
 | `session_overview(buổi)`                          | như trên                           | Tiến độ cho GV-04: điểm danh, nội dung, BTVN, hạn hoàn tất, lý do chưa Hoàn thành; từ 734 thêm `room_name`, `teacher_name`, `assistant_name` (bọc `session_overview_base`) |
 | `save_session_content(buổi, các dòng, BTVN)`      | Điểm danh · Sửa, buổi của mình     | Lưu cả bộ nội dung một lần; cần ít nhất một dòng; BTVN trống = không giao (R-V2-35); buổi Hoàn thành thì chặn                            |
 | `save_session_content(…, p_homework_mode)` (bản 873) | như trên | thêm chế độ `GIAO` / `KHONG_GIAO` (null = chưa chọn); Không giao mà có chữ BTVN → `HMT_BTVN_MAU_THUAN`; chế độ lạ → `HMT_BTVN_CHE_DO_SAI`; không gửi chế độ thì có chữ = Giao. `session_has_content` (nội bộ) buổi thường chỉ đủ bước khi đã chọn (Giao kèm chữ, hoặc Không giao); buổi Kiểm tra không đòi chọn. `session_overview` trả thêm `homework_mode` |
+| `set_session_exam_flag(buổi, là_kiểm_tra)` (874) | giáo viên, trợ giảng được phân công; vận hành có Điểm danh · Sửa | đổi loại buổi giữa CHINH/CUNG_CO và KIEM_TRA (nhớ loại gốc ở `base_type_code`), form nhận xét tự đổi theo; buổi chưa Done; chặn khi đã có điểm `HMT_BUOI_DA_CO_DIEM`, loại khác `HMT_SAI_LOAI_BUOI`; bật dấu tự tạo cấu hình kiểm tra mặc định |
 
 Bảng: `session_content` (BTVN giao mới, một dòng mỗi buổi) và `session_content_line` (các dòng nội dung; dòng bị bỏ đặt `is_active = false`).
 
@@ -168,6 +169,9 @@ Không đổi luật ghi; chỉ thêm hàm đọc (security definer, kiểm quy�
 | `session_ops_sheet(buổi)` | Điểm danh · Sửa (vận hành) | BUOI-03: bảng điểm danh vận hành, danh mục trạng thái và lý do liên hệ |
 | `absent_today_list(bộ lọc, số dòng, bỏ qua)` | Điểm danh · Sửa (vận hành) | BUOI-11: em vắng hoặc chưa đến của buổi Chốt lịch hôm nay. Quy tắc hiển thị TẠM (Chat 10/11, chưa vào luật): ô giáo viên quyết định; giáo viên đã chọn Có mặt thì không hiện dù vận hành ghi gì; ô vận hành chỉ dùng khi ô giáo viên trống; Chưa đến = buổi đã bắt đầu mà cả hai ô trống |
 | `teacher_attendance_sheet(buổi)` (bản 734) | giáo viên, trợ giảng được phân công | trả `ops_status_code` (trạng thái phía vận hành, chỉ xem, R-DD-05); migration 734 bỏ `contact_reason_name` (giáo viên không thấy liên hệ phụ huynh) |
+| `teacher_attendance_sheet(buổi)` (bản 872) | như trên | thêm `ops_visible_note` («Ghi chú gửi giáo viên» của vận hành, chỉ xem) và `teacher_note` (ghi chú của giáo viên); vẫn KHÔNG trả `ops_note`, `contact_reason_code` (R-DD-05, R-GV-13) |
+| `set_attendance_teacher_note(buổi, [{student_id, note}])` (872) | giáo viên, trợ giảng được phân công, hoặc nhập thay | ghi `teacher_note` (tối đa 500 ký tự, rỗng = xoá); buổi phải Đã chốt, Done thì chặn `HMT_BUOI_DA_DONE` |
+| `set_attendance_ops_visible_note(buổi, [{student_id, note}])` (872) | vận hành có quyền Điểm danh · Sửa (không phải giáo viên) | ghi `ops_visible_note`; buổi phải Đã chốt |
 
 Chưa có: lý do huỷ buổi (cụm Buổi B, BUOI-04), "Báo nghỉ trước", dòng thời gian của buổi, ghi lý do hàng loạt, lọc theo giáo viên ở BUOI-01.
 

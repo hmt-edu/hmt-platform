@@ -47,6 +47,7 @@ describe('GV2-05: danh sách lớp', () => {
   });
 
   it('vai và trạng thái lớp hiện chữ tiếng Việt', () => {
+    expect(roleText('GIAO_VIEN')).toBe('Dạy chính'); // artifact 14/12
     expect(roleText('DAY_THAY')).toBe('Dạy thay');
     expect(stateTag('CHUA_KHAI_GIANG')).toMatchObject({ label: 'Chưa khai giảng', tone: 'info' });
     expect(stateTag('DANG_HOC').tone).toBe('success');

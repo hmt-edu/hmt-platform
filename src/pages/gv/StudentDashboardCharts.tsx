@@ -6,13 +6,11 @@ import {
   examPoints,
   GROUPS,
   groupPoints,
-  homeworkPoints,
 } from './studentChartData';
 import type { DashboardSession, StudentDashboard } from './studentDashboardData';
 import { PHONE_TEXT } from './StudentStatCard';
 
 const REVIEW_TICKS = [1, 2, 3, 4, 5].map((v) => ({ value: v, label: String(v) })); // allow-number: thang 5 mức nhận xét
-const HOMEWORK_TICKS = [0, 1, 2, 3, 4, 5].map((v) => ({ value: v, label: String(v) })); // allow-number: thang điểm BTVN (R-GV-11)
 
 const Empty = ({ children }: { children: string }) => (
   <p className={`text-body text-fg-muted ${PHONE_TEXT}`}>{children}</p>
@@ -67,10 +65,10 @@ export function ExamChart({ title, exams }: { title: string; exams: StudentDashb
   );
 }
 
-export function OverviewCharts({ dashboard }: { dashboard: StudentDashboard }) {
+/** Hai biểu đồ nhận xét (ba nhóm theo buổi, tiêu chí so với lớp): artifact GV13 bỏ khỏi Tổng quan, chuyển sang tab Nhận xét. Chuyên cần, BTVN, kiểm tra đã có ở tab riêng. */
+export function ReviewCharts({ dashboard }: { dashboard: StudentDashboard }) {
   const { sessions, criteria } = dashboard;
   const reviewed = sessions.some((s) => Object.keys(s.groups.own).length > 0);
-  const hasHomework = sessions.some((s) => s.homework?.status_code);
   const scored = criteria.filter((c) => c.own_avg !== null);
   return (
     <div className="grid min-w-0 gap-3 lg:grid-cols-2">
@@ -108,25 +106,6 @@ export function OverviewCharts({ dashboard }: { dashboard: StudentDashboard }) {
           <Empty>Chưa có dữ liệu. Cần ít nhất một buổi có nhận xét.</Empty>
         )}
       </ChartBox>
-      <AttendanceChart sessions={sessions} />
-      <ChartBox
-        title="BTVN theo buổi"
-        hint="Thang 5 mức"
-        legend="Nét liền: điểm của em. Nét đứt: trung bình lớp. CX: làm chưa xong · ✕: không làm, không tính điểm · …: nộp sau, chưa có điểm · –: chưa có kết quả."
-      >
-        {hasHomework ? (
-          <SessionChart
-            name="BTVN theo buổi"
-            points={homeworkPoints(sessions)}
-            min={0}
-            max={5} // allow-number: thang điểm BTVN
-            ticks={HOMEWORK_TICKS}
-          />
-        ) : (
-          <Empty>Chưa có bài đến hạn. Điểm hiện sau khi thầy cô chấm bài đầu tiên.</Empty>
-        )}
-      </ChartBox>
-      <ExamChart title="Điểm kiểm tra" exams={dashboard.exams} />
     </div>
   );
 }

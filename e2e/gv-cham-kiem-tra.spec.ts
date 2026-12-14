@@ -124,7 +124,7 @@ test('GV-07K: nhập điểm 3 nhóm, tổng tự cộng, chặn vượt tối �
   await expect(page).toHaveURL(new RegExp(`/gv/buoi/${sessionId}/cham-kiem-tra$`));
   await expect(page.getByRole('heading', { level: 1, name: /Chấm kiểm tra/ })).toBeVisible();
   await expect(page.getByText('Phương trình bậc nhất một ẩn')).toBeVisible();
-  await expect(page.getByText('Đã chấm 0/2 em có mặt.', { exact: false })).toBeVisible();
+  await expect(page.getByText('Đã chấm 0 / 2 em có mặt.', { exact: false })).toBeVisible();
   await expectAccessible(page);
 
   // Tự lưu (Chat 09/12 00:45): không còn nút Lưu.
@@ -164,7 +164,7 @@ test('GV-07K: nhập điểm 3 nhóm, tổng tự cộng, chặn vượt tối �
     await page.getByRole('button', { name: 'Em kế ›' }).click();
     await page.getByRole('button', { name: 'Em kế ›' }).click();
   }
-  await expect(page.getByText('Đã chấm 2/2 em có mặt.', { exact: false })).toBeVisible();
+  await expect(page.getByText('Đã chấm 2 / 2 em có mặt.', { exact: false })).toBeVisible();
   // Em vắng: không có ô điểm.
   await expect(page.getByText('Vắng: không nhập điểm, không tự tính 0.')).toBeVisible();
   await expect(page.getByLabel('Nhớ của Em giả E2E Chi')).toHaveCount(0);

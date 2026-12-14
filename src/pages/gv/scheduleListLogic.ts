@@ -78,6 +78,23 @@ export function presetForCalendar(preset: string, calendar: 'ngay' | 'tuan' | 't
   return MONTH_PRESETS.includes(preset) || preset === '' ? 'week' : preset;
 }
 
+/**
+ * Artifact S02b: kiểu Danh sách mặc định «Tháng này», nhóm theo «Ngày». Chỉ đổi khi trạng thái còn nguyên mặc định của kiểu Lịch
+ * (Tuần này, chưa nhóm) nên không ghi đè lựa chọn của giáo viên.
+ */
+export function stateForListView(state: ListState): ListState {
+  return state.datePreset === 'week' && state.group.length === 0
+    ? { ...state, datePreset: 'month', group: ['date'] }
+    : state;
+}
+
+/** Ngược lại: về kiểu Lịch thì «Tháng này + nhóm Ngày» do chính mặc định trên đặt ra trở về «Tuần này», chưa nhóm. */
+export function stateForCalendarView(state: ListState): ListState {
+  return state.datePreset === 'month' && state.group.length === 1 && state.group[0] === 'date'
+    ? { ...state, datePreset: 'week', group: [] }
+    : state;
+}
+
 /** Trạng thái danh sách buổi ban đầu, mở sẵn một góc nhìn. */
 export function initialScheduleState(scope: ListScope): ListState {
   return {
@@ -228,12 +245,25 @@ export function progressChips(s: Pick<MySession, 'status_code' | 'progress'>): P
   ];
 }
 
-/** Cột rỗng gọn lại, cột có thẻ chia đều phần còn lại; cả bốn cột rỗng thì chia đều như cũ. */
-export function columnWidths(columns: { rows: unknown[] }[]): string {
+/**
+ * Cột rỗng gọn lại, cột có thẻ chia đều phần còn lại; cả bốn cột rỗng thì chia đều như cũ.
+ * `collapsedCode`: cột đang gập (cột Huỷ chưa mở, artifact S02c) cũng hẹp như cột rỗng.
+ */
+export function columnWidths(
+  columns: { code?: string; rows: unknown[] }[],
+  collapsedCode?: string,
+): string {
+  const narrow = (c: { code?: string; rows: unknown[] }) =>
+    c.rows.length === 0 || (collapsedCode !== undefined && c.code === collapsedCode);
   if (columns.every((c) => c.rows.length === 0)) return `repeat(${columns.length}, minmax(0, 1fr))`;
-  return columns
-    .map((c) => (c.rows.length === 0 ? 'minmax(7rem, 10rem)' : 'minmax(0, 1fr)'))
-    .join(' ');
+  return columns.map((c) => (narrow(c) ? 'minmax(7rem, 10rem)' : 'minmax(0, 1fr)')).join(' ');
+}
+
+/** Nền thẻ Kanban: buổi Nháp xám nhạt có vạch trái (artifact S02c), các trạng thái khác như ô lịch (scheduleLogic.statusFill). */
+export function kanbanDraftFill(statusCode: string): string | null {
+  return statusCode === 'DA_CHOT' || statusCode === 'DONE' || statusCode.startsWith('HUY')
+    ? null
+    : 'bg-neutral-100 text-fg-label border-l-[3px] border-l-neutral-400';
 }
 
 /** Bỏ dấu và chữ hoa để tìm không phân biệt «Toán»/«toan». */

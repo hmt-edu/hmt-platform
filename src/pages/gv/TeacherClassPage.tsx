@@ -6,7 +6,7 @@ import { errorOf, rpc, useDb } from '../../lib/db';
 import { useCrumbTail } from '../../layout/CrumbTail';
 import { Button } from '../../ui/Button';
 import { Alert, Spinner } from '../../ui/Feedback';
-import { Tabs } from '../../ui/Overlays';
+import { GvPillTabs } from '../../ui/GvPillTabs';
 import { ClassHeader, ClassInfo } from './ClassHeader';
 import { ClassGroupBars } from './ClassGroupBars';
 import { ClassHomeworkTab } from './ClassHomeworkTab';
@@ -68,9 +68,9 @@ export function TeacherClassPage() {
   const o = query.data;
   return (
     <div className="flex w-full flex-col gap-5">
-      <ClassHeader overview={o} onOpenTab={(v) => setParams({ tab: v }, { replace: true })} />
+      <ClassHeader overview={o} />
 
-      <Tabs
+      <GvPillTabs
         label="Nội dung lớp"
         value={tab}
         onChange={(v) => setParams(v === 'tong-quan' ? {} : { tab: v }, { replace: true })}

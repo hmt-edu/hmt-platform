@@ -3,6 +3,7 @@
 // Dòng «so với tháng trước» lấy từ app.teacher_report_month_compare (mig 840); chưa có tháng trước thì không hiện dòng.
 import { useQuery } from '@tanstack/react-query';
 import type { ReactNode } from 'react';
+import { Link } from 'react-router';
 import { rpc, useDb } from '../../lib/db';
 import { cn } from '../../ui/cn';
 import { Icon, type IconName } from '../../ui/icons';
@@ -21,12 +22,15 @@ function Card({
   label,
   value,
   note,
+  link,
 }: {
   tone: string;
   icon: IconName;
   label: string;
   value: string;
   note?: ReactNode;
+  /** Artifact GV16: «Xem chi tiết», «Xem danh sách» mở tab tương ứng. */
+  link?: { tab: string; text: string };
 }) {
   return (
     <div className={cn('flex items-center gap-4 rounded-card p-4', tone)}>
@@ -37,6 +41,14 @@ function Card({
         <p className="text-caption text-fg-muted">{label}</p>
         <p className="font-display text-h2 tabular">{value}</p>
         {note ? <p className="text-caption text-fg-muted">{note}</p> : null}
+        {link && (
+          <Link
+            to={{ search: `?tab=${link.tab}` }}
+            className="focus-ring text-caption font-semibold text-link hover:underline print:hidden"
+          >
+            {link.text}
+          </Link>
+        )}
       </div>
     </div>
   );
@@ -94,6 +106,7 @@ export function ReportTopCards({
         label="Tổng giờ dạy trong tháng"
         value={hoursLabel(summary.hours.hours)}
         note={note(c?.hours_delta, 'giờ', 1)}
+        link={{ tab: 'gio-day', text: 'Xem chi tiết' }}
       />
       <Card
         tone="bg-info-subtle"
@@ -101,6 +114,7 @@ export function ReportTopCards({
         label="Số buổi trễ hạn"
         value={`${summary.on_time.late} buổi`}
         note={note(c?.late_delta, 'buổi', 0)}
+        link={{ tab: 'dung-han', text: 'Xem chi tiết' }}
       />
       <Card
         tone="bg-success-subtle"
@@ -108,6 +122,7 @@ export function ReportTopCards({
         label="Học sinh cần quan tâm"
         value={attention.data ? `${attention.data.total} học sinh` : '—'}
         note={note(c?.attention_delta, 'học sinh', 0)}
+        link={{ tab: 'hoc-sinh', text: 'Xem danh sách' }}
       />
     </section>
   );
