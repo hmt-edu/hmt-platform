@@ -22,7 +22,9 @@ import {
   LockDialog,
   ManagerDialog,
   RolesDialog,
+  AccountMailDialog,
   TempPasswordDialog,
+  type AccountMailNotice,
 } from './UserDialogs';
 import { EmailDialog } from './UserCreate';
 import { roleNames, staffKind } from './userLogic';
@@ -30,7 +32,7 @@ import { LOGIN_RESULT_LABEL, type UserRecord } from './userTypes';
 import {
   lockUser,
   resetUserMfa,
-  resetUserPassword,
+  resetAccountPassword,
   revokeUserSessions,
   setUserBranch,
   setUserBranchMembers,
@@ -103,6 +105,7 @@ function UserView({ record }: { record: UserRecord }) {
   const isStaff = !record.roles.some((r) => r.code === 'STUDENT' || r.code === 'PARENT');
   const [dialog, setDialog] = useState<Dialog>(null);
   const [tempPassword, setTempPassword] = useState<string | null>(null);
+  const [mailNotice, setMailNotice] = useState<AccountMailNotice | null>(null);
   useCrumbTail(record.display_name);
 
   const canEdit = access.can('ADMIN', 'SUA');
@@ -317,11 +320,24 @@ function UserView({ record }: { record: UserRecord }) {
         onOpenChange={close}
         title={`Đặt lại mật khẩu của ${record.username ?? record.display_name}?`}
         description={`Mật khẩu cũ hết hiệu lực ngay. Mọi phiên đăng nhập của ${record.username ?? record.display_name} bị thu hồi, người này bị đăng xuất khỏi mọi thiết bị.`}
-        note="Hệ thống tạo một mật khẩu tạm mới và hiện đúng một lần ở hộp kế tiếp. Người dùng phải đổi mật khẩu ở lần đăng nhập kế tiếp. Chỉ Admin được đặt lại mật khẩu. Thao tác ghi nhật ký (không ghi mật khẩu)."
+        note={
+          isStaff
+            ? 'Hệ thống gửi email có liên kết để người dùng tự đặt mật khẩu mới; không có mật khẩu nào hiện ra màn hình. Chỉ Admin được đặt lại mật khẩu. Thao tác ghi nhật ký (không ghi mật khẩu).'
+            : 'Hệ thống tạo một mật khẩu tạm mới và hiện đúng một lần ở hộp kế tiếp. Người dùng phải đổi mật khẩu ở lần đăng nhập kế tiếp. Chỉ Admin được đặt lại mật khẩu. Thao tác ghi nhật ký (không ghi mật khẩu).'
+        }
         confirmLabel="Đặt lại mật khẩu"
         danger
         onConfirm={async () => {
-          setTempPassword(await resetUserPassword(supabase, record.id));
+          const result = await resetAccountPassword(supabase, record.id);
+          if ('password' in result) setTempPassword(result.password);
+          else
+            setMailNotice({
+              userId: record.id,
+              name: record.display_name,
+              email: record.login_name,
+              kind: 'DAT_LAI',
+              mailQueued: true,
+            });
         }}
         onDone={() => void refresh()}
       />
@@ -333,6 +349,7 @@ function UserView({ record }: { record: UserRecord }) {
         currentEmail={record.login_name}
         onDone={done('Đã lưu email mới.')}
       />
+      <AccountMailDialog notice={mailNotice} onClose={() => setMailNotice(null)} />
       <TempPasswordDialog
         password={tempPassword}
         name={record.display_name}

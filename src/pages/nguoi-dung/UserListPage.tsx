@@ -13,7 +13,12 @@ import { useAccess } from '../../nav/AccessContext';
 import type { SortState } from '../../ui/Data';
 import { useToast } from '../../ui/toastContext';
 import { downloadText, toCsv } from '../lead/csv';
-import { ActionConfirmDialog, LockDialog, TempPasswordDialog } from './UserDialogs';
+import {
+  AccountMailDialog,
+  ActionConfirmDialog,
+  LockDialog,
+  type AccountMailNotice,
+} from './UserDialogs';
 import { CreateUserDrawer } from './UserCreate';
 import { EMPTY_USER_STATE, buildUserConfig, userPath } from './userConfig';
 import { buildUserFilters, userSortParam } from './userFilters';
@@ -44,7 +49,7 @@ export function UserListPage() {
   const [locking, setLocking] = useState<UserRow | null>(null);
   const [unlocking, setUnlocking] = useState<UserRow | null>(null);
   const [creating, setCreating] = useState(false);
-  const [created, setCreated] = useState<{ password: string; name: string } | null>(null);
+  const [created, setCreated] = useState<AccountMailNotice | null>(null);
 
   const canEdit = access.can('ADMIN', 'SUA');
   const canExport = access.can('ADMIN', 'XUAT');
@@ -160,16 +165,12 @@ export function UserListPage() {
         roles={access.allRoles.filter((r) => r.code !== 'STUDENT')}
         branches={access.allBranches.map((b) => ({ code: b.code, label: `${b.code} ${b.name}` }))}
         defaultBranch={access.allBranches[0]?.code ?? ''}
-        onCreated={(password, name) => {
+        onCreated={(notice) => {
           void refreshData();
-          setCreated({ password, name });
+          setCreated(notice);
         }}
       />
-      <TempPasswordDialog
-        password={created?.password ?? null}
-        name={created?.name ?? ''}
-        onClose={() => setCreated(null)}
-      />
+      <AccountMailDialog notice={created} onClose={() => setCreated(null)} />
       <LockDialog
         open={locking !== null}
         onOpenChange={(open) => !open && setLocking(null)}
