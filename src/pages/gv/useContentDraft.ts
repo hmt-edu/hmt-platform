@@ -141,6 +141,17 @@ export function useContentDraft(overview: SessionOverview, reload: () => void) {
       if (next === 'KHONG_GIAO') setHomework('');
     },
     setComment,
+    /**
+     * «↺ Làm lại» (artifact S06, Chat 03:47 15/12): xoá trên màn nội dung đã dạy, BTVN và lựa chọn Giao/Không giao để nhập lại.
+     * Giữ nhận xét chung. Máy chủ không cho lưu buổi không có dòng nào (HMT_THIEU_NOI_DUNG), nên bản cũ chỉ bị thay khi đã có dòng mới.
+     */
+    reset() {
+      setLines(initialLines([]));
+      setHomework('');
+      setModeState(null);
+    },
+    /** Có gì để làm lại: một dòng nội dung, chữ BTVN hoặc đã chọn Giao/Không giao. */
+    hasInput: lines.some((line) => line.trim() !== '') || homework.trim() !== '' || mode !== null,
     setLine(index: number, value: string) {
       setLines((current) => current.map((line, i) => (i === index ? value : line)));
     },

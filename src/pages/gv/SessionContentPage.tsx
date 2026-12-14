@@ -2,7 +2,7 @@ import { useQuery } from '@tanstack/react-query';
 import { attendanceSheetQuery } from './sessionSheets';
 import type { AttendanceSheet } from './attendanceLogic';
 import { formatTime } from '../../lib/format';
-import { useEffect } from 'react';
+import { useEffect, useState } from 'react';
 import { useParams, useNavigate } from 'react-router';
 import { StickyActionBar } from '../../ui/StickyActionBar';
 import { Button, ButtonLink } from '../../ui/Button';
@@ -11,7 +11,8 @@ import { useCompleteSession } from './useCompleteSession';
 import { Icon, type IconName } from '../../ui/icons';
 import { Tag } from '../../ui/Data';
 import { SessionHeader } from './SessionHeader';
-import { UnsavedGuard } from '../../ui/Dialogs';
+import { ConfirmDialog, UnsavedGuard } from '../../ui/Dialogs';
+import { cn } from '../../ui/cn';
 import { INPUT_CLASS, TextAreaField } from '../../ui/Field';
 import { Alert, Spinner, StateView } from '../../ui/Feedback';
 import { errorOf, FORBIDDEN_CODE, HmtError, useDb } from '../../lib/db';
@@ -102,6 +103,7 @@ function ContentForm({ overview, reload }: { overview: SessionOverview; reload: 
     ? markedText(lastMarkedAt(attendance.data), overview.session_date)
     : '';
   const complete = useCompleteSession(overview.session_id);
+  const [resetOpen, setResetOpen] = useState(false);
   const navigate = useNavigate();
   const toast = useToast();
   /** Lưu nốt, chốt buổi nếu đủ bước (tự lưu không chốt, mig 822), rồi sang bước chấm. */
@@ -314,11 +316,23 @@ function ContentForm({ overview, reload }: { overview: SessionOverview; reload: 
           ? 'Dòng nội dung và BTVN đều tuỳ giáo viên. Tự lưu khi rời ô hoặc ngừng gõ.'
           : 'Cần ít nhất một dòng nội dung và chọn Giao hoặc Không giao BTVN. Tự lưu khi rời ô hoặc ngừng gõ.'}
       </p>
+      {/* Artifact S06: «↺ Làm lại» bên trái (hộp xác nhận), «‹ Quay lại» bên phải cạnh «Tiếp theo». */}
       <StickyActionBar>
+        {editable && (
+          <Button
+            variant="secondary"
+            icon="undo"
+            className="mr-auto"
+            disabled={!content.hasInput}
+            onClick={() => setResetOpen(true)}
+          >
+            Làm lại
+          </Button>
+        )}
         <ButtonLink
           to={`/gv/buoi/${overview.session_id}/diem-danh`}
           variant="secondary"
-          className="mr-auto"
+          className={cn(!editable && 'mr-auto')}
         >
           ‹ Quay lại
         </ButtonLink>
@@ -332,6 +346,17 @@ function ContentForm({ overview, reload }: { overview: SessionOverview; reload: 
       </StickyActionBar>
 
       <ContentConflictDialog content={content} />
+      <ConfirmDialog
+        open={resetOpen}
+        onOpenChange={setResetOpen}
+        title="Làm lại nội dung buổi?"
+        description="Nội dung đã dạy và BTVN mới đã nhập ở màn này sẽ bị xoá để bạn nhập lại. Thao tác này không hoàn tác được."
+        confirmLabel="Xoá và làm lại"
+        onConfirm={() => {
+          content.reset();
+          setResetOpen(false);
+        }}
+      />
     </div>
   );
 }
