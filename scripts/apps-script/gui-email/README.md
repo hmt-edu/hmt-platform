@@ -16,6 +16,7 @@ Thẻ A-1512-MAIL-GAS. Supabase gọi web app này để gửi email đặt mậ
 
 ## Luật
 
-- Thân lời gọi: `{secret, items:[{to, name, link, kind}]}`, `kind` là `MOI` hoặc `DAT_LAI`. Sai khoá thì không gửi gì (mã lỗi KEY). Chưa có chống phát lại (HMAC) — ghi KHO-VIEC, nâng sau. Liên kết phải thuộc tiền tố cho phép.
+- Thân lời gọi chính thức (Chat chốt 03:20): `{items_raw, expires_hours, ts, nonce, sig}`; `items_raw` là chuỗi JSON của `[{to, name, link, kind}]` (`kind` là `MOI` hoặc `DAT_LAI`); `sig` = hex HMAC-SHA256(`SECRET`, `ts.nonce.items_raw.expires_hours`); `ts` mili giây, lệch >5 phút bị chặn; `nonce` dùng một lần. Sai thì không gửi gì (mã lỗi KEY).
+- Cách đơn giản `{secret, items}` chỉ nhận khi Script Property `ALLOW_SIMPLE_SECRET=1` (mặc định TẮT, không chống phát lại). Liên kết phải thuộc tiền tố cho phép.
 - Không ghi nội dung lời gọi vào nhật ký (chỉ số người, giờ, kết quả).
 - Sửa mã: sửa file trong repo, rồi dán lại vào dự án (repo là nguồn).

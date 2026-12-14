@@ -4,8 +4,10 @@
  * Làm gì: nhận POST từ Supabase (Edge Function send-account-link), gửi email đặt mật khẩu bằng MailApp.
  * Ai gọi: CHỈ Edge Function của HMT, mang KHOÁ BÍ MẬT. Web app là địa chỉ công khai, nên KHÔNG khoá = công cụ giả danh HMT.
  *
- * Giao thức (Chat chốt 03:06 15/12, thay HMAC):
- *   Vào:  { secret, items: [{ to, name, link, kind: 'MOI' | 'DAT_LAI' }] }   (tối đa MAX_ITEMS)
+ * Giao thức CHÍNH THỨC (Chat chốt 03:20 15/12): ký HMAC. Thân { items_raw, expires_hours, ts, nonce, sig }; items_raw là CHUỖI JSON của
+ *   [{ to, name, link, kind: 'MOI' | 'DAT_LAI' }] (tối đa MAX_ITEMS); sig = hex HMAC-SHA256(SECRET, ts.nonce.items_raw.expires_hours);
+ *   ts mili giây, lệch >5 phút bị chặn; nonce dùng một lần (CacheService 10 phút).
+ *   Cách đơn giản { secret, items } chỉ nhận khi Script Property ALLOW_SIMPLE_SECRET=1 (mặc định TẮT).
  *   Ra:   { ok, sent, failed, failed_index?, error? }  — error là mã: KEY, BODY, QUOTA, LINK, EMAIL, KIND, MAIL;
  *         failed_index: vị trí (từ 0) các dòng gửi lỗi trong items; KHÔNG trả email, KHÔNG trả liên kết.
  *
@@ -16,6 +18,8 @@
  *  - KHÔNG ghi nội dung lời gọi vào nhật ký (không email, tên, liên kết, khoá). Nhật ký chỉ có: số người, giờ, kết quả.
  */
 var MAX_ITEMS = 50;
+var MAX_SKEW_MS = 5 * 60 * 1000;
+var NONCE_TTL_SECONDS = 600;
 var DEFAULT_EXPIRES_HOURS = 24;
 var MAX_EXPIRES_HOURS = 168;
 var EMAIL_RE = /^[^\s@<>()"',;:\\]+@[^\s@<>()"',;:\\]+\.[^\s@<>()"',;:\\]+$/;
@@ -28,18 +32,35 @@ function doPost(e) {
   } catch (err) {
     return reply_({ ok: false, sent: 0, failed: 0, error: 'BODY' });
   }
-  if (
-    !body ||
-    typeof body !== 'object' ||
-    !sameSecret_(String(body.secret || ''), props.getProperty('SECRET'))
-  ) {
+  if (!body || typeof body !== 'object') return fail_('KEY');
+  var key = props.getProperty('SECRET');
+  var items;
+  var hours = Number(props.getProperty('LINK_EXPIRES_HOURS') || DEFAULT_EXPIRES_HOURS);
+  if (body.sig) {
+    // CÁCH CHÍNH THỨC (Chat chốt 03:20): ký HMAC-SHA256 kèm thời gian và nonce.
+    // Thân {items_raw, expires_hours, ts, nonce, sig}; sig = hex HMAC(khoá, ts.nonce.items_raw.expires_hours); ts = mili giây.
+    if (!signatureOk_(body, key)) return fail_('KEY');
+    if (Math.abs(Date.now() - Number(body.ts)) > MAX_SKEW_MS) return fail_('KEY');
+    var cache = CacheService.getScriptCache();
+    var nonceKey = 'n:' + String(body.nonce);
+    if (cache.get(nonceKey)) return fail_('KEY');
+    cache.put(nonceKey, '1', NONCE_TTL_SECONDS);
+    try {
+      items = JSON.parse(String(body.items_raw));
+    } catch (err3) {
+      return reply_({ ok: false, sent: 0, failed: 0, error: 'BODY' });
+    }
+    if (Number(body.expires_hours) >= 1) hours = Number(body.expires_hours);
+  } else if (props.getProperty('ALLOW_SIMPLE_SECRET') === '1') {
+    // CÁCH ĐƠN GIẢN (khoá trong thân, không chống phát lại): TẮT mặc định, chỉ bật khi Chat cho phép bằng Script Property.
+    if (!sameSecret_(String(body.secret || ''), key)) return fail_('KEY');
+    items = body.items;
+  } else {
     return fail_('KEY');
   }
-  var items = body.items;
   if (!Array.isArray(items) || items.length === 0 || items.length > MAX_ITEMS) {
     return reply_({ ok: false, sent: 0, failed: 0, error: 'BODY' });
   }
-  var hours = Number(props.getProperty('LINK_EXPIRES_HOURS') || DEFAULT_EXPIRES_HOURS);
   if (!(hours >= 1 && hours <= MAX_EXPIRES_HOURS)) hours = DEFAULT_EXPIRES_HOURS;
   var prefixes = String(props.getProperty('HMT_LINK_PREFIXES') || '')
     .split(',')
@@ -53,7 +74,7 @@ function doPost(e) {
   // Soát hết trước khi gửi: một dòng sai thì không gửi ai (tránh gửi dở rồi không biết ai đã nhận).
   for (var i = 0; i < items.length; i++) {
     var it = items[i] || {};
-    if (!EMAIL_RE.test(String(it.to || ''))) return fail_('EMAIL');
+    if (!EMAIL_RE.test(String(it.to || it.email || ''))) return fail_('EMAIL');
     if (!linkAllowed_(String(it.link || ''), prefixes)) return fail_('LINK');
     if (it.kind !== 'MOI' && it.kind !== 'DAT_LAI') return fail_('KIND');
   }
@@ -73,7 +94,7 @@ function doPost(e) {
         items[j].kind,
       );
       var options = {
-        to: String(items[j].to),
+        to: String(items[j].to || items[j].email),
         subject: mail.subject,
         body: mail.text,
         htmlBody: mail.html,
@@ -102,6 +123,25 @@ function linkAllowed_(link, prefixes) {
   if (link.indexOf('https://') !== 0 || /[\s"'<>]/.test(link)) return false;
   for (var i = 0; i < prefixes.length; i++) if (link.indexOf(prefixes[i]) === 0) return true;
   return false;
+}
+
+/** Kiểm chữ ký HMAC-SHA256 hex. Khoá chưa đặt hoặc thiếu trường thì luôn sai. */
+function signatureOk_(body, key) {
+  if (!key || !body.items_raw || !body.ts || !body.nonce || !body.sig) return false;
+  var message = [
+    String(body.ts),
+    String(body.nonce),
+    String(body.items_raw),
+    String(body.expires_hours),
+  ].join('.');
+  // Nói rõ UTF-8: tên có dấu phải ký cùng chuỗi byte với phía Edge (WebCrypto luôn UTF-8).
+  var bytes = Utilities.computeHmacSha256Signature(message, key, Utilities.Charset.UTF_8);
+  var hex = bytes
+    .map(function (b) {
+      return ((b < 0 ? b + 256 : b) + 256).toString(16).slice(1);
+    })
+    .join('');
+  return sameSecret_(String(body.sig).toLowerCase(), hex);
 }
 
 /** So hai chuỗi trong thời gian không phụ thuộc vị trí khác nhau đầu tiên. Khoá chưa đặt thì luôn sai. */
