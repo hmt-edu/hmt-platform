@@ -4,6 +4,7 @@ import {
   deadlineLabel,
   fullDayText,
   columnHeadParts,
+  fullDate,
   statusIcon,
   addMonths,
   blockTitle,
@@ -436,5 +437,12 @@ describe('GV11 tab Buổi học', () => {
     expect(deadlineLabel('Trễ hạn 287.1h')).toBe('Trễ hạn 287,1 giờ');
     expect(deadlineLabel('Trễ hạn 287.0h')).toBe('Trễ hạn 287 giờ');
     expect(deadlineLabel('Đúng hạn')).toBe('Đúng hạn');
+  });
+});
+
+describe('S02b Danh sách (artifact): ngày đủ năm', () => {
+  it('fullDate ghi dd/mm/yyyy', () => {
+    expect(fullDate('2026-12-17')).toBe('17/12/2026');
+    expect(fullDate('2026-01-05')).toBe('05/01/2026');
   });
 });

@@ -206,7 +206,8 @@ export function TeacherAttendancePage() {
         values={data.students.map((st) => effectiveStatus(st, draft))}
       />
       <div className="flex flex-wrap items-center gap-2">
-        <p className="text-body font-semibold">
+        {/* Artifact S05 không có dòng «Đã điểm danh n/N»: giữ cho trình đọc màn hình (vùng sống) và e2e. */}
+        <p className="sr-only" role="status">
           Đã điểm danh {marked}/{total}
         </p>
         {!done && firstStatus && marked < total && (
@@ -216,12 +217,6 @@ export function TeacherAttendancePage() {
         )}
         <AutoSaveStatusView status={auto.status} onRetry={() => void auto.flush()} />
       </div>
-      {!done && (
-        <p className="hidden text-caption text-fg-muted lg:block">
-          Bấm 1–4 chọn trạng thái ({data.statuses.map((s, i) => `${i + 1} ${s.name}`).join(' · ')}),
-          tự sang em kế. Mũi tên lên xuống đổi hàng. Tự lưu khi bấm.
-        </p>
-      )}
 
       {/* Laptop: một thẻ, danh sách cuộn trong thẻ (không cuộn cả trang); điện thoại: từng em một thẻ. */}
       <div className="lg:overflow-hidden lg:rounded-card lg:border lg:border-border lg:bg-surface">
@@ -305,12 +300,19 @@ export function TeacherAttendancePage() {
       </div>
 
       {saveError && <Alert tone="danger">{saveError}</Alert>}
-      {!done && <SaveDraftButton status={auto.status} onSave={() => void auto.flush()} />}
-      {!done && !dirty && (
+      {/* Artifact S05: «Lưu nháp» và «Tiếp theo» cùng ở thanh chân (Chat 21:29 mục 3). */}
+      {!done && (
         <StickyActionBar>
-          <ButtonLink to={`/gv/buoi/${id}/noi-dung`} variant="primary" className="max-lg:w-full">
-            Tiếp theo: Ghi nội dung buổi
+          <ButtonLink to={`/gv/buoi/${id}`} variant="secondary" className="mr-auto">
+            ‹ Quay lại
           </ButtonLink>
+          <SaveDraftButton status={auto.status} onSave={() => void auto.flush()} />
+          {!dirty && (
+            <ButtonLink to={`/gv/buoi/${id}/noi-dung`} variant="primary" className="max-lg:w-full">
+              Tiếp theo: Ghi nội dung buổi
+              <Icon name="arrowRight" size={16} />
+            </ButtonLink>
+          )}
         </StickyActionBar>
       )}
       {done && <p className="text-caption text-fg-muted">Không sửa được ở cổng giáo viên.</p>}

@@ -44,6 +44,11 @@ export function columnHeadParts(dateKey: string): { weekday: string; date: strin
   };
 }
 
+/** Ngày đủ năm «17/12/2026» (artifact S02b, cột Ngày của Danh sách). */
+export function fullDate(dateKey: string): string {
+  return `${dateKey.slice(8, 10)}/${dateKey.slice(5, 7)}/${dateKey.slice(0, 4)}`; // allow-number: cắt chuỗi yyyy-mm-dd
+}
+
 /** «T3 01/12». */
 export function sessionCrumbDay(dateKey: string): string {
   const { weekday, day } = dayChip(dateKey);

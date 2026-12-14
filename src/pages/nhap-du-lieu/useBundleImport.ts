@@ -119,3 +119,80 @@ export async function importRunProblems(
     if (page.rows.length === 0 || out.length >= page.total) return out;
   }
 }
+
+// ---------------------------------------------------------------------------
+// Xuất kiểm tra đối soát (mig 870, app.import_export_check): sau mỗi lần nạp, Admin tải dữ liệu đã nạp dạng băm (không SĐT, không tên)
+// để người kiểm đối chiếu với bảng gốc bằng công cụ scripts/doi-soat. Muối ngẫu nhiên mỗi lần, KHÔNG lưu, KHÔNG vào log.
+// ---------------------------------------------------------------------------
+
+/** Hai loại xuất theo trang (khoá ref_hash) và một loại tổng kiểm. */
+const EXPORT_PAGED_KINDS = ['COHOI', 'PHIEUTEST'] as const;
+const SALT_BYTES = 16; // allow-number: 16 byte ngẫu nhiên = 32 ký tự hex, dài hơn mức tối thiểu 8 ký tự của máy chủ
+const HEX_RADIX = 16; // allow-number: hệ thập lục phân
+
+export type ExportCheckResult = {
+  generated_at: string;
+  branches: Record<string, Record<string, unknown>>;
+  rowCount: number;
+};
+
+/** Muối ngẫu nhiên mật mã học, dạng hex. Chỉ giữ trong bộ nhớ của hộp, hiện một lần. */
+export function newExportSalt(): string {
+  const bytes = new Uint8Array(SALT_BYTES);
+  crypto.getRandomValues(bytes);
+  return [...bytes].map((b) => b.toString(HEX_RADIX).padStart(2, '0')).join(''); // allow-number: hai ký tự hex mỗi byte
+}
+
+type CheckPage = { rows?: unknown[]; next_after?: string | null; con_nua?: boolean };
+
+/** Lấy hết các trang COHOI, PHIEUTEST và TONG_KIEM của từng cơ sở (mỗi trang tối đa theo máy chủ). */
+export async function importExportCheckAll(
+  supabase: SupabaseClient,
+  branches: string[],
+  salt: string,
+): Promise<ExportCheckResult> {
+  const out: ExportCheckResult = {
+    generated_at: new Date().toISOString(),
+    branches: {},
+    rowCount: 0,
+  };
+  for (const branch of branches) {
+    const part: Record<string, unknown> = {};
+    for (const kind of EXPORT_PAGED_KINDS) {
+      const rows: unknown[] = [];
+      let after: string | null = null;
+      for (;;) {
+        const page: CheckPage = await rpc<CheckPage>(supabase, 'import_export_check', {
+          p_branch_code: branch,
+          p_kind: kind,
+          p_salt: salt,
+          p_after: after,
+        });
+        rows.push(...(page.rows ?? []));
+        if (!page.con_nua || !page.next_after) break;
+        after = page.next_after;
+      }
+      part[kind] = rows;
+      out.rowCount += rows.length;
+    }
+    part.TONG_KIEM = await rpc(supabase, 'import_export_check', {
+      p_branch_code: branch,
+      p_kind: 'TONG_KIEM',
+      p_salt: salt,
+    });
+    out.branches[branch] = part;
+  }
+  return out;
+}
+
+/** Ghi nhật ký xuất file (app.export_log): ai, lúc nào, cơ sở nào, bao nhiêu dòng. KHÔNG ghi muối. */
+export const logExportCheck = (
+  supabase: SupabaseClient,
+  branches: string[],
+  rowCount: number,
+): Promise<unknown> =>
+  rpc(supabase, 'log_export', {
+    p_module: 'ADMIN',
+    p_filters: { loai: 'XUAT_KIEM_TRA_DOI_SOAT', co_so: branches },
+    p_row_count: rowCount,
+  });
