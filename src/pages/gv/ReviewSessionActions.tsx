@@ -20,7 +20,10 @@ export function ReviewSessionActions({
   unsaved: boolean;
   /** Màn Chấm kiểm tra ghi «sửa điểm» (RS-511 T4). */
   ticketLabel?: string;
-  /** Màn Chấm kiểm tra (artifact S08): chỉ còn nút gửi ticket khi buổi đã Hoàn thành, không xuất báo cáo, không «Kiểm và hoàn tất». */
+  /**
+   * Màn Chấm kiểm tra (artifact S08): đang chấm thì đầu trang không có nút nào (xuất nằm ở menu ⌄ ở chân, Chat 03:24 15/12);
+   * buổi đã Hoàn thành thì còn «Xuất báo cáo lớp» và nút gửi ticket. Không có «Kiểm và hoàn tất».
+   */
   ticketOnly?: boolean;
 }) {
   const overview = useSessionOverview(sessionId).data;
@@ -32,7 +35,9 @@ export function ReviewSessionActions({
   if (ticketOnly && status !== 'DONE') return null;
   return (
     <div className="flex flex-wrap justify-end gap-2">
-      {!ticketOnly && <ClassReportExport sessionId={sessionId} disabled={unsaved} />}
+      {(!ticketOnly || status === 'DONE') && (
+        <ClassReportExport sessionId={sessionId} disabled={unsaved} />
+      )}
       {!ticketOnly && status === 'DA_CHOT' && hasEnded(overview, new Date()) && (
         <Button onClick={() => setDialog('complete')}>Kiểm và hoàn tất</Button>
       )}
