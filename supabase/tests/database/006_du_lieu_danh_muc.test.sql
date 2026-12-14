@@ -40,8 +40,8 @@ select is(pg_temp.codes('FRAMEWORK_LEVEL'), array['CB', 'NC'], 'Cấp độ khun
 
 -- Nguồn 3 tầng.
 select is((select count(*)::int from app.catalog_item where catalog_code = 'SOURCE_TYPE'), 6, 'Nguồn: 6 loại');
-select is((select count(*)::int from app.catalog_item where catalog_code = 'SOURCE'), 11, 'Nguồn: 11 nguồn');
-select is((select count(*)::int from app.catalog_item where catalog_code = 'SOURCE_CHANNEL'), 14, 'Nguồn: 14 kênh');
+select is((select count(*)::int from app.catalog_item where catalog_code = 'SOURCE'), 12, 'Nguồn: 12 nguồn (11 ban đầu + Transfer, mig 871)');
+select is((select count(*)::int from app.catalog_item where catalog_code = 'SOURCE_CHANNEL'), 15, 'Nguồn: 15 kênh (14 ban đầu + Sibling Transfer, mig 871)');
 select is((select p.code from app.catalog_item c join app.catalog_item p on p.id = c.parent_id
             where c.catalog_code = 'SOURCE' and c.code = 'HOTLINE'), 'MARKETING', 'Hotline thuộc Marketing (chốt 10/10)');
 select ok(exists (select from app.catalog_item where catalog_code = 'SOURCE' and code = 'BAN_GIAM_DOC'), 'Có nguồn Ban Giám Đốc');
