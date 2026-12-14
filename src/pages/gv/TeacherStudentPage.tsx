@@ -31,7 +31,11 @@ import type { StudentProfile } from './studentProfileLogic';
 import type { StudentDashboard } from './studentDashboardData';
 import { ExamTab } from './StudentExamTab';
 import type { StudentStat } from './studentStatText';
-import { classSessionProgress, type ClassOverview } from './classOverviewLogic';
+import {
+  classSessionProgress,
+  sessionByOtherTeacher,
+  type ClassOverview,
+} from './classOverviewLogic';
 import { GvForbidden } from './GvForbidden';
 import { isForbidden } from './forbidden';
 import { askCskhUrl } from './ticketLogic';
@@ -106,7 +110,11 @@ export function TeacherStudentPage() {
   // (buổi mới nhất chưa mở nhận xét thì phiếu rỗng). Giáo viên không đọc được cấu hình rubric (chỉ quản trị), nên không có nguồn khác ở giao diện.
   const rawBoard = useDashboard(classId, studentId, range.from, range.to, query.isSuccess);
   const rawCourseBoard = useDashboard(classId, studentId, null, null, query.isSuccess);
-  const reviewedSession = latestReviewedSessionId(rawCourseBoard.data?.sessions ?? []);
+  // Nhóm 1(b) RS-1409: buổi do giáo viên khác dạy thì review_grading_sheet trả 400; bỏ các buổi đó (cờ is_mine từ lớp, mig 844).
+  const notMine = new Set(
+    (overview.data?.sessions ?? []).filter(sessionByOtherTeacher).map((s) => s.id),
+  );
+  const reviewedSession = latestReviewedSessionId(rawCourseBoard.data?.sessions ?? [], notMine);
   const currentSheet = useQuery({
     ...reviewSheetQuery(supabase, reviewedSession ?? undefined),
     enabled: reviewedSession !== null,

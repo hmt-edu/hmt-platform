@@ -16,17 +16,17 @@ const LOOK: Record<HeroState, { badge: string; ring: string; button: string }> =
   },
   SAP_HET_HAN: {
     badge: 'border-danger-border bg-danger-subtle text-on-danger-subtle',
-    ring: 'border-danger-solid',
-    button: 'bg-danger-solid',
+    ring: 'border-brand-500', // artifact: nút CAM (chữ dưới nói «Bấm nút cam»); chỉ số đếm màu đỏ
+    button: 'bg-brand-600',
   },
   QUA_HAN: {
     badge: 'border-danger-border bg-danger-subtle text-on-danger-subtle',
     ring: 'border-border-strong',
-    button: 'bg-neutral-600',
+    button: 'bg-neutral-600', // artifact: nút XÁM (đã khoá); neutral-500 chỉ đạt 3,86:1, axe đòi 4,5:1 vì chữ cỡ h4 chưa tính là chữ lớn
   },
   CHUA_DEN_GIO: {
     badge: 'border-info-border bg-info-subtle text-on-info-subtle',
-    ring: 'border-info-solid',
+    ring: 'border-brand-500', // artifact: vòng CAM
     button: 'bg-brand-600',
   },
 };
@@ -67,7 +67,7 @@ export function AttendanceHero({
   return (
     <section
       aria-labelledby="gv-hero"
-      className="flex h-full flex-col items-center justify-center gap-3 rounded-card border border-border bg-surface p-6 text-center shadow-1"
+      className="flex h-full flex-col items-center justify-center gap-3 rounded-card border border-brand-200 bg-brand-50 p-6 text-center shadow-1"
     >
       <p
         className={cn('rounded-full border px-3 py-1 text-caption font-bold uppercase', look.badge)}
@@ -93,7 +93,14 @@ export function AttendanceHero({
       </div>
       {remaining !== null && (
         // Không đọc từng giây cho trình đọc màn hình.
-        <p role="timer" aria-live="off" className="font-display text-display tabular">
+        <p
+          role="timer"
+          aria-live="off"
+          className={cn(
+            'font-display text-display tabular',
+            state === 'SAP_HET_HAN' && 'text-on-danger-subtle',
+          )}
+        >
           {clockText(remaining)}
         </p>
       )}
