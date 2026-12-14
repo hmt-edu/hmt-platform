@@ -87,3 +87,24 @@ export function searchPattern(raw: string): string | null {
   const text = raw.replace(/[%_\\,()]/g, ' ').trim();
   return text ? `%${text}%` : null;
 }
+
+/** Biểu tượng và màu tròn theo LOẠI thông báo cổng Giáo viên (artifact GV19): nhắc hạn đồng hồ cam, yêu cầu hỗ trợ tai nghe xanh, đã xử lý dấu ✓ xanh lá. Loại lạ thì chuông trung tính. */
+export function noticeLook(kind: string): {
+  icon: 'clock' | 'headset' | 'check' | 'calendar' | 'user' | 'bell';
+  tone: string;
+} {
+  if (kind.startsWith('NHAC_') || kind.includes('QUA_HAN') || kind.includes('OVERDUE')) {
+    return { icon: 'clock', tone: 'bg-brand-50 text-brand-700' };
+  }
+  if (kind.startsWith('TICKET') || kind.startsWith('HO_TRO')) {
+    return { icon: 'headset', tone: 'bg-info-subtle text-info' };
+  }
+  if (kind.includes('DA_DUYET') || kind.includes('DA_XU_LY') || kind.includes('DONG')) {
+    return { icon: 'check', tone: 'bg-success-subtle text-success' };
+  }
+  if (kind.startsWith('SESSION') || kind.startsWith('BUOI')) {
+    return { icon: 'calendar', tone: 'bg-info-subtle text-info' };
+  }
+  if (kind === 'MENTION') return { icon: 'user', tone: 'bg-surface-subtle text-fg-label' };
+  return { icon: 'bell', tone: 'bg-surface-subtle text-fg-label' };
+}

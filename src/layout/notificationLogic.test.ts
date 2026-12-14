@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
+  noticeLook,
   notificationPath,
   teacherNotificationPath,
   timeAgo,
@@ -57,5 +58,17 @@ describe('GV19: thông báo mở trong cổng Giáo viên', () => {
     expect(teacherNotificationPath({ entity_type: 'CLASS', entity_id: 'l1' })).toBe('/gv/lop/l1');
     expect(teacherNotificationPath({ entity_type: 'STUDENT', entity_id: 's1' })).toBeNull();
     expect(teacherNotificationPath({ entity_type: null, entity_id: null })).toBeNull();
+  });
+});
+
+describe('noticeLook (GV19: biểu tượng theo loại thông báo)', () => {
+  it('nhắc hoàn tất buổi → đồng hồ; yêu cầu hỗ trợ → tai nghe; đã duyệt → dấu ✓', () => {
+    expect(noticeLook('NHAC_HOAN_TAT_BUOI').icon).toBe('clock');
+    expect(noticeLook('TICKET_QUA_HAN').icon).toBe('clock');
+    expect(noticeLook('TICKET_TASK').icon).toBe('headset');
+    expect(noticeLook('PHIEU_DA_DUYET').icon).toBe('check');
+  });
+  it('loại lạ → chuông trung tính, không lỗi', () => {
+    expect(noticeLook('LOAI_MOI_CHUA_BIET').icon).toBe('bell');
   });
 });
