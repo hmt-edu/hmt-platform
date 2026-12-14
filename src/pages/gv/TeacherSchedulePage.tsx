@@ -51,6 +51,8 @@ import { scheduleSearchText } from './scheduleListFilters';
 import {
   effectivePreset,
   presetIsMonth,
+  stateForCalendarView,
+  stateForListView,
   initialScheduleState,
   matchesSearch,
   listScopeOf,
@@ -443,7 +445,14 @@ export function TeacherSchedulePage() {
         onStateChange={setListState}
         frame={{
           view: mode === 'lich' ? 'calendar' : mode === 'ds' ? 'list' : 'kanban',
-          onViewChange: (v) => setMode(v === 'calendar' ? 'lich' : v === 'list' ? 'ds' : 'kanban'),
+          onViewChange: (v) => {
+            // Artifact S02b: Danh sách mở ở «Tháng này», nhóm Ngày; về Lịch thì trả lại «Tuần này». Điện thoại giữ như cũ.
+            if (!narrow && scope === 'tuan') {
+              if (v === 'list') setListState((st) => stateForListView(st));
+              else if (v === 'calendar') setListState((st) => stateForCalendarView(st));
+            }
+            setMode(v === 'calendar' ? 'lich' : v === 'list' ? 'ds' : 'kanban');
+          },
           calendar: calendarSlot,
           kanban: (filterRows) => <ScheduleKanban result={data} filterRows={filterRows} />,
         }}

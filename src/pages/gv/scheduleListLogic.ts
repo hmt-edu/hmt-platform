@@ -83,6 +83,23 @@ export function presetForCalendar(preset: string, calendar: 'ngay' | 'tuan' | 't
   return MONTH_PRESETS.includes(preset) || preset === '' ? 'week' : preset;
 }
 
+/**
+ * Artifact S02b: kiểu Danh sách mặc định «Tháng này», nhóm theo «Ngày». Chỉ đổi khi trạng thái còn nguyên mặc định của kiểu Lịch
+ * (Tuần này, chưa nhóm) nên không ghi đè lựa chọn của giáo viên.
+ */
+export function stateForListView(state: ListState): ListState {
+  return state.datePreset === 'week' && state.group.length === 0
+    ? { ...state, datePreset: 'month', group: ['date'] }
+    : state;
+}
+
+/** Ngược lại: về kiểu Lịch thì «Tháng này + nhóm Ngày» do chính mặc định trên đặt ra trở về «Tuần này», chưa nhóm. */
+export function stateForCalendarView(state: ListState): ListState {
+  return state.datePreset === 'month' && state.group.length === 1 && state.group[0] === 'date'
+    ? { ...state, datePreset: 'week', group: [] }
+    : state;
+}
+
 /** Trạng thái danh sách buổi ban đầu, mở sẵn một góc nhìn. */
 export function initialScheduleState(scope: ListScope): ListState {
   return {
