@@ -479,9 +479,11 @@ export type AccountMailNotice = {
   kind: 'MOI' | 'DAT_LAI';
   mailQueued: boolean;
   mailError?: string | undefined;
+  /** Câu tiếng Việt từ máy chủ; có thì hiện câu này. */
+  mailMessage?: string | undefined;
 };
 
-const MAIL_ERROR_FALLBACK = 'Chưa gửi được thư, bấm Gửi lại hoặc liên hệ Admin hệ thống.';
+const MAIL_ERROR_FALLBACK = 'Chưa gửi được thư.';
 
 /** Câu hiện cho người dùng: có câu tiếng Việt từ máy chủ thì hiện; mã trơn (HMT_…) hoặc rỗng thì hiện câu chung. */
 function mailErrorText(raw: string | undefined): string {
@@ -552,7 +554,7 @@ export function AccountMailDialog({
           </p>
         ) : (
           <Alert tone="warning" title="Chưa gửi được liên kết đặt mật khẩu.">
-            Tài khoản vẫn đã được lưu. {mailErrorText(notice?.mailError)} Bấm «Gửi lại» để thử lại.
+            Tài khoản vẫn đã được lưu. {mailErrorText(notice?.mailMessage ?? notice?.mailError)}
           </Alert>
         )}
         {error && <Alert tone="danger">{error}</Alert>}

@@ -126,6 +126,7 @@ function CreateUserForm({ open, onOpenChange, roles, branches, defaultBranch, on
         kind: 'MOI',
         mailQueued: created.mailQueued,
         mailError: created.mailError,
+        mailMessage: created.mailMessage,
       });
     } catch (e) {
       setError(errorOf(e).message);

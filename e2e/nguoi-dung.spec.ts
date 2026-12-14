@@ -338,7 +338,7 @@ test('Tạo người dùng: thư chưa xếp được thì tài khoản VẪN c�
   await expect(dialog.getByText('Chưa gửi được liên kết đặt mật khẩu.')).toBeVisible();
   await expect(dialog.getByText(/Tài khoản vẫn đã được lưu/)).toBeVisible();
   // Mã trơn không hiện cho người dùng; hiện câu chung.
-  await expect(dialog.getByText(/liên hệ Admin hệ thống/)).toBeVisible();
+  await expect(dialog.getByText('Chưa gửi được thư.')).toBeVisible();
   await expect(dialog.getByText('HMT_LOI')).toHaveCount(0);
   await expect(dialog.getByRole('button', { name: 'Gửi lại' })).toBeVisible();
 });

@@ -119,7 +119,12 @@ export async function resetUserPassword(supabase: SupabaseClient, userId: string
 }
 
 /** Kết quả xếp thư liên kết đặt mật khẩu (nhân viên, giáo viên, trợ giảng): tài khoản vẫn có dù thư chưa xếp được. */
-export type AccountMail = { mailQueued: boolean; mailError?: string | undefined };
+export type AccountMail = {
+  mailQueued: boolean;
+  mailError?: string | undefined;
+  /** Câu tiếng Việt máy chủ trả kèm mã lỗi, hiện thẳng cho người dùng. */
+  mailMessage?: string | undefined;
+};
 
 /**
  * Đặt lại mật khẩu của người KHÔNG phải học sinh, phụ huynh (màn Người dùng): máy chủ không trả mật khẩu mà xếp thư có liên kết đặt mật khẩu
@@ -191,6 +196,7 @@ export async function createUser(
     userId: string;
     mailQueued?: boolean;
     mailError?: string;
+    mailMessage?: string;
   }>(supabase, 'admin-users', {
     action: 'create',
     displayName: input.displayName,
@@ -203,7 +209,12 @@ export async function createUser(
   if (typeof result.mailQueued !== 'boolean') {
     throw new Error('Máy chủ không báo kết quả gửi thư đặt mật khẩu.');
   }
-  return { userId: result.userId, mailQueued: result.mailQueued, mailError: result.mailError };
+  return {
+    userId: result.userId,
+    mailQueued: result.mailQueued,
+    mailError: result.mailError,
+    mailMessage: result.mailMessage,
+  };
 }
 
 export type FieldCheck = { username: string | null; email: string | null };
