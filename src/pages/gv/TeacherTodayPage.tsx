@@ -141,6 +141,7 @@ export function TeacherTodayPage() {
           label="Bài tập cần chấm"
         />
         <NumberTile
+          to="/gv/lop"
           icon="classes"
           tone="bg-success-subtle text-success"
           value={totals?.students ?? '—'}
@@ -227,7 +228,7 @@ function TodaySchedule({ rows, now }: { rows: MySession[]; now: Date }) {
           actions={<ButtonLink to="/gv/lich">Xem lịch dạy</ButtonLink>}
         />
       ) : (
-        <ul className="divide-y divide-border short:max-h-44 short:overflow-y-auto">
+        <ul className="divide-y divide-border">
           {rows.map((s) => {
             const status = todayStatus(s, now, focus);
             const students = s.progress?.attendance_total;

@@ -1,8 +1,7 @@
 // Trang chủ S01, khối «Thông báo»: ba thông báo mới nhất của tôi (RLS notification_read_own, như chuông). Lỗi thì ẩn dòng.
 import { keepPreviousData, useQuery } from '@tanstack/react-query';
-import { useState } from 'react';
 import { Link } from 'react-router';
-import { fetchRows, useDb, useIntSetting } from '../../lib/db';
+import { fetchRows, useDb } from '../../lib/db';
 import { useUnreadNotifications } from '../../layout/useUnreadNotifications';
 import { noticeTime, notificationPath, type NotificationRow } from '../../layout/notificationLogic';
 import { cn } from '../../ui/cn';
@@ -13,10 +12,8 @@ const SHOWN = 3; // allow-number: số thông báo hiện ở Trang chủ theo k
 export function HomeNotices() {
   const supabase = useDb();
   const unread = useUnreadNotifications();
-  // Cổng Giáo viên chưa có trang thông báo riêng: «Xem tất cả» mở rộng ngay trong khối.
-  const [all, setAll] = useState(false);
-  const pageSize = useIntSetting('list_page_size_default');
-  const limit = all && pageSize !== null ? pageSize : SHOWN;
+  // «Xem tất cả» ở đầu khối (artifact S01) mở trang Thông báo; khối chỉ hiện ba thông báo mới nhất.
+  const limit = SHOWN;
   const query = useQuery({
     queryKey: ['notification-list', 'home', limit],
     placeholderData: keepPreviousData,
@@ -36,7 +33,13 @@ export function HomeNotices() {
   const rows = query.data ?? [];
   return (
     <section aria-labelledby="gv-notices" className={HOME_CARD}>
-      <HomeCardHead id="gv-notices" icon="bell" title="Thông báo" count={unread.data} />
+      <HomeCardHead
+        id="gv-notices"
+        icon="bell"
+        title="Thông báo"
+        count={unread.data}
+        link={{ to: '/gv/thong-bao', text: 'Xem tất cả' }}
+      />
       {rows.length === 0 ? (
         <p className="text-body text-fg-muted">
           {query.isPending ? 'Đang tải…' : 'Chưa có thông báo.'}
@@ -69,15 +72,6 @@ export function HomeNotices() {
             );
           })}
         </ul>
-      )}
-      {rows.length >= SHOWN && (
-        <button
-          type="button"
-          className="focus-ring tap self-start font-semibold text-link hover:underline"
-          onClick={() => setAll(!all)}
-        >
-          {all ? 'Thu gọn' : 'Xem tất cả'}
-        </button>
       )}
     </section>
   );
