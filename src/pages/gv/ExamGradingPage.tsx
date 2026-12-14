@@ -1,5 +1,5 @@
 import { useState, type ReactNode } from 'react';
-import { AutoSaveStatusView, SaveDraftButton } from './AutoSaveStatusView';
+import { GvStepFooter } from './GvStepFooter';
 import { TEXT_SAVE_DELAY_MS, useAutoSave } from './useAutoSave';
 import { Navigate, useParams } from 'react-router';
 import { Button, ButtonLink } from '../../ui/Button';
@@ -165,9 +165,6 @@ function ExamForm({ sheet }: { sheet: ExamSheet }) {
               unsaved={dirty}
               ticketLabel="Gửi ticket sửa điểm"
             />
-            {auto.status.state !== 'error' && (
-              <AutoSaveStatusView status={auto.status} onRetry={() => void auto.flush()} />
-            )}
           </>
         }
       />
@@ -226,7 +223,6 @@ function ExamForm({ sheet }: { sheet: ExamSheet }) {
           </Button>
         </Alert>
       )}
-      {editable && <SaveDraftButton status={auto.status} onSave={() => void auto.flush()} />}
 
       {exam && phone && sheet.students.length > 0 && (
         <section aria-label="Chấm từng em" className="flex flex-col gap-2">
@@ -314,6 +310,16 @@ function ExamForm({ sheet }: { sheet: ExamSheet }) {
             rời ô hoặc ngừng gõ.
           </p>
         </div>
+      )}
+      {editable && (
+        <GvStepFooter
+          sessionId={sessionId}
+          status={auto.status}
+          flush={auto.flush}
+          unsaved={dirty}
+          showStatus={auto.status.state !== 'error'}
+          canComplete={sheet.session.status_code === 'DA_CHOT'}
+        />
       )}
     </div>
   );

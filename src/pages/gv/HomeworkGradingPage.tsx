@@ -7,7 +7,6 @@ import { Tag } from '../../ui/Data';
 import { UnsavedGuard } from '../../ui/Dialogs';
 import { INPUT_CLASS } from '../../ui/Field';
 import { Alert, Spinner, StateView } from '../../ui/Feedback';
-import { StickyActionBar } from '../../ui/StickyActionBar';
 import { useToast } from '../../ui/toastContext';
 import { errorOf, FORBIDDEN_CODE } from '../../lib/db';
 import { cn } from '../../ui/cn';
@@ -36,7 +35,7 @@ import { BackToSessionButton } from './BackToSessionButton';
 import { ChoiceButton } from './ChoiceButton';
 import { ScorePicker } from './ScorePicker';
 import { readyHomeworkItems } from './reviewHomework';
-import { AutoSaveStatusView } from './AutoSaveStatusView';
+import { GvStepFooter } from './GvStepFooter';
 import { TEXT_SAVE_DELAY_MS, useAutoSave } from './useAutoSave';
 
 /**
@@ -426,16 +425,15 @@ function GradingForm({
         </section>
       )}
 
-      {/* Tự lưu (Chat 09/12 00:45): thanh đáy chỉ còn trạng thái lưu và lối về buổi dạy. */}
+      {/* Artifact S09 (RS-1416): «Về buổi dạy» trái; «Đã lưu tự động ✓», «Lưu nháp», «Đánh dấu đã xong» phải. */}
       {canGrade && (
-        <StickyActionBar>
-          <AutoSaveStatusView status={auto.status} onRetry={() => void auto.flush()} />
-          <BackToSessionButton
-            sessionId={sessionId}
-            flush={auto.flush}
-            canComplete={sheet.session.status_code === 'DA_CHOT'}
-          />
-        </StickyActionBar>
+        <GvStepFooter
+          sessionId={sessionId}
+          status={auto.status}
+          flush={auto.flush}
+          unsaved={dirty}
+          canComplete={sheet.session.status_code === 'DA_CHOT'}
+        />
       )}
     </div>
   );

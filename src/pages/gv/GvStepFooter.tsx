@@ -1,0 +1,75 @@
+// Thanh chân các màn bước của buổi (artifact S05, S07, S08, S09; RS-1416 «lỗi lặp (4)», Chat 19:22 14/12): «Về buổi dạy» bên trái,
+// bên phải trạng thái lưu («Đã lưu hh:mm»), «Lưu nháp» và nút cam «Đánh dấu đã xong» mở hộp «Kiểm và hoàn tất buổi» (GV09).
+// Chỉ giao diện: «Lưu nháp» gọi cơ chế tự lưu có sẵn; «Đánh dấu đã xong» không đổi tình trạng buổi (R-GV-08, hệ thống tự chuyển Hoàn thành).
+import { useState, type ReactNode } from 'react';
+import { useBoolSetting } from '../../lib/db';
+import { Button } from '../../ui/Button';
+import { StickyActionBar } from '../../ui/StickyActionBar';
+import { AutoSaveStatusView } from './AutoSaveStatusView';
+import { BackToSessionButton } from './BackToSessionButton';
+import { CompleteDialog } from './CompleteDialog';
+import { useSessionOverview } from './useSessionContent';
+import type { AutoSaveStatus } from './useAutoSave';
+
+export function GvStepFooter({
+  sessionId,
+  status,
+  flush,
+  unsaved,
+  hint,
+  extra,
+  canComplete,
+  middle,
+  showStatus = true,
+}: {
+  sessionId: string;
+  status: AutoSaveStatus;
+  /** Lưu ngay phần tự lưu đang chờ (cơ chế có sẵn); false khi lưu lỗi. */
+  flush: () => Promise<boolean>;
+  /** Còn thay đổi chưa lưu: hộp «Kiểm và hoàn tất» tính theo bản đã lưu. */
+  unsaved: boolean;
+  /** Câu nhắc bên trái nút (ví dụ «Cần nhận xét đủ cả lớp mới đi tiếp»). */
+  hint?: string | undefined;
+  /** Nút phụ cạnh câu nhắc (ví dụ «Xem mô tả tiêu chí»). */
+  extra?: ReactNode | undefined;
+  /** Buổi còn Chốt lịch và người này chấm được. */
+  canComplete: boolean;
+  /** Nội dung chen giữa (điện thoại: «Em sau ›»). */
+  middle?: ReactNode | undefined;
+  /** Tắt khi màn đã báo lỗi lưu ở chỗ khác (tránh hai báo lỗi). */
+  showStatus?: boolean;
+}) {
+  const overview = useSessionOverview(sessionId).data;
+  const requiresReview = useBoolSetting('session_done_requires_review');
+  const [open, setOpen] = useState(false);
+  const marking = overview?.status_code === 'DA_CHOT';
+  return (
+    <StickyActionBar>
+      <div className="mr-auto flex flex-wrap items-center gap-3">
+        <BackToSessionButton sessionId={sessionId} flush={flush} canComplete={canComplete} />
+        {middle}
+      </div>
+      {hint && <span className="text-caption text-fg-muted">{hint}</span>}
+      {extra}
+      {/* Giữ «Đang lưu… / Đã lưu hh:mm / Chưa lưu được · Thử lại» (nhiều bài e2e và báo lỗi dựa vào đây). */}
+      {showStatus && <AutoSaveStatusView status={status} onRetry={() => void flush()} />}
+      <Button loading={status.state === 'saving'} onClick={() => void flush()}>
+        Lưu nháp
+      </Button>
+      {marking && overview && (
+        <>
+          <Button variant="primary" icon="check" onClick={() => setOpen(true)}>
+            Đánh dấu đã xong
+          </Button>
+          <CompleteDialog
+            overview={overview}
+            unsaved={unsaved}
+            requiresReview={requiresReview}
+            open={open}
+            onOpenChange={setOpen}
+          />
+        </>
+      )}
+    </StickyActionBar>
+  );
+}
