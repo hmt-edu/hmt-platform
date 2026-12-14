@@ -164,7 +164,8 @@ grant execute on function app.claim_email_outbox() to service_role;
 -- ---------------------------------------------------------------------------
 -- app.finish_email_outbox(id, thành công, mã lỗi, chờ phút) : ghi kết quả một lần gửi.
 -- Ai gọi: chỉ Edge Function send-account-link (service_role). Thành công: DA_GUI + sent_at. Lỗi: LOI, lần thử sau = lần thử thứ n nhân email_outbox_retry_minutes
--- (hoặc p_retry_minutes khi Function biết cần chờ lâu hơn, ví dụ hết hạn mức ngày); quá email_outbox_max_attempts thì dừng hẳn (chờ Admin bấm Gửi lại).
+-- (hoặc p_retry_minutes khi Function biết cần chờ lâu hơn); quá email_outbox_max_attempts thì dừng hẳn (chờ Admin bấm Gửi lại).
+-- Riêng mã QUOTA (hết hạn mức ngày): trả lại lượt thử, chờ p_retry_minutes, không bao giờ dừng hẳn.
 -- ---------------------------------------------------------------------------
 create or replace function app.finish_email_outbox(p_id uuid, p_ok boolean, p_error text default null, p_retry_minutes integer default null)
 returns void
@@ -185,6 +186,15 @@ begin
     return;
   end if;
   v_wait := coalesce(p_retry_minutes, v_row.attempts * app.get_setting_int('email_outbox_retry_minutes'));
+  -- Luật (Ra soát #1404): hoãn vì hết hạn mức ngày (QUOTA) KHÔNG phải lỗi của thư: trả lại lượt thử vừa lấy và không bao giờ dừng hẳn,
+  -- nếu không lô nạp lớn hơn hạn mức Apps Script sẽ cạn lượt sau vài ngày mà chưa ai gửi được.
+  if p_error = 'QUOTA' then
+    update app.email_outbox
+       set status = 'LOI', last_error = 'QUOTA', attempts = greatest(attempts - 1, 0),
+           next_attempt_at = now() + make_interval(mins => v_wait), updated_at = now()
+     where id = p_id;
+    return;
+  end if;
   update app.email_outbox
      set status = 'LOI', last_error = left(coalesce(nullif(btrim(p_error), ''), 'LOI'), 40), -- allow-number: độ dài mã lỗi tối đa
          next_attempt_at = case when v_row.attempts >= app.get_setting_int('email_outbox_max_attempts') then 'infinity'::timestamptz
