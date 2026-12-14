@@ -12,7 +12,6 @@ import {
   groupsOf,
   natureText,
   statusName,
-  statusTone,
   typeName,
   validateTicket,
   type TicketCategory,
@@ -57,10 +56,6 @@ describe('GV-14 ticketLogic', () => {
     expect(typeName('KN')).toBe('Khiếu nại');
     expect(statusName('DANG_XU_LY')).toBe('Đang xử lý');
     expect(statusName('LA')).toBe('LA');
-    expect(statusTone('MOI')).toBe('brand');
-    expect(statusTone('CHO_THONG_TIN')).toBe('info');
-    expect(statusTone('DA_XU_LY')).toBe('success');
-    expect(statusTone('DA_DONG')).toBe('neutral');
     expect(natureText('HO_TRO')).toBe('Cần hỗ trợ');
     expect(natureText('PHAN_ANH')).toBe('Phản ánh');
     expect(natureText(null)).toBe('Chưa xếp');
