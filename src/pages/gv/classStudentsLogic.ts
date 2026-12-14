@@ -110,3 +110,24 @@ export function filterStudents(rows: StudentRow[], search: string, status: strin
       (q === '' || fold(r.full_name).includes(q)) && (status === '' || studentStatus(r) === status),
   );
 }
+
+/** Mã cảnh báo của app.student_attention theo từng tab (Nhận xét: điểm nhận xét giảm; BTVN: bỏ bài). */
+export const ATTENTION_CODES = { review: 'NHAN_XET_GIAM', homework: 'BO_BTVN' } as const;
+
+export type AttentionItem = { row: StudentRow; reason: string; status: StudentStatus };
+
+/**
+ * «Học sinh cần chú ý» của một tab (artifact GV11): các em có cảnh báo thuộc tab đó, lý do là chữ máy chủ đã ghép sẵn.
+ * Tab Nhận xét thêm em có xu hướng điểm GIẢM (trạng thái «Điểm giảm»), em khác là «Cần quan tâm». Không tính lại số ở đây.
+ */
+export function attentionItems(rows: StudentRow[], kind: 'review' | 'homework'): AttentionItem[] {
+  return rows.flatMap((row) => {
+    const reasons = row.attention
+      .filter((a) => a.code === ATTENTION_CODES[kind])
+      .map((a) => viDecimals(a.text));
+    const dropped = kind === 'review' && row.trend === 'GIAM';
+    if (reasons.length === 0 && !dropped) return [];
+    const reason = reasons.join('; ') || 'Điểm nhận xét giảm';
+    return [{ row, reason, status: dropped ? ('DIEM_GIAM' as const) : ('CAN_QUAN_TAM' as const) }];
+  });
+}
