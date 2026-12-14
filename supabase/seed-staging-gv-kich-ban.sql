@@ -21,7 +21,9 @@
 --   6  S05   Buổi CHƯA điểm danh đủ (2/3 em) để thấy trạng thái chặn                   lớp B, buổi áp chót
 --   7  S07, GV-07X  Buổi nhận xét ĐỦ cả lớp (9 tiêu chí, 3/3 em), chưa ghi nội dung    lớp B, buổi gần nhất (hôm qua)
 --   8  S09   BTVN đã chọn «Đã làm» và chấm điểm; có «Không làm» (KHÔNG phải điểm 0, R-GV-12)  lớp B, buổi 3 chấm BTVN của buổi 2
---   9  GV10b Lớp của gv.cs5 đã đóng (trạng thái «Đã đóng», mô hình không có «Tạm nghỉ») lớp C; và danh sách giáo viên CS5 chưa có lớp (in ở cuối)
+--   9  GV10b Chip lọc theo tình trạng lớp THẬT (Chat chốt 14/12: mô hình KHÔNG có «Tạm nghỉ», luật thắng artifact): lớp C «Đã kết thúc», lớp D «Chưa khai giảng»
+--      (lớp A cũng Chưa khai giảng, lớp B Đang học); cuối lượt chạy in giáo viên CS5 chưa có lớp nào
+--  13  GV-15 Một phiếu test đầu vào «Chờ giáo viên chấm» giao cho gv.cs5 (lối vào từ Trang chủ)  phiếu «[KỊCH BẢN] Test đầu vào GV-15»
 --  10  GV-07X Buổi KIỂM TRA đã chấm đủ                                                lớp B, buổi 4
 --  11  GV14c Yêu cầu hỗ trợ của gv.cs5 «Đã xử lý», có lời trả lời của người phụ trách  ticket của lớp B
 --  12  GV16  Tháng hiện tại có buổi Hoàn thành (số giờ dạy ra số)                     lớp B, các buổi Done đầu (cùng tháng nếu hôm nay từ ngày 8)
@@ -253,7 +255,7 @@ begin
   end;
 end $$;
 
--- ========== Lớp C: kịch bản 9 (GV10b) lớp của gv.cs5 đã đóng ==========
+-- ========== Lớp C: kịch bản 9 (GV10b) lớp «Đã kết thúc» (Đã đóng) của gv.cs5 ==========
 do $$
 declare
   v_today date := pg_temp.vn_date(now());
@@ -274,6 +276,58 @@ begin
   exception when others then
     reset role;
     insert into kb_loi values ('lớp C tạo/đóng', sqlerrm);
+  end;
+end $$;
+
+-- ========== Lớp D: kịch bản 9 (GV10b) lớp «Chưa khai giảng» (Đã duyệt, khai giảng sau hai tuần, chưa có buổi Hoàn thành) ==========
+do $$
+declare
+  v_today date := pg_temp.vn_date(now());
+begin
+  if exists (select from app.class where legacy_ref = 'SEED-KB-CS5-D') then
+    raise notice 'seed-staging-gv-kich-ban: lớp D đã có, bỏ qua bước tạo.';
+    return;
+  end if;
+  begin
+    perform pg_temp.mkclass('SEED-KB-CS5-D', 'ANH', 'K09', v_today + 14, 2,
+      jsonb_build_array(jsonb_build_object('weekday', extract(isodow from v_today + 14)::int, 'start_time', '12:00', 'end_time', '13:30', 'repeat_weeks', 1,
+        'first_date', v_today + 14, 'teacher_id', pg_temp.uid('gv.cs5'))));
+  exception when others then
+    reset role;
+    insert into kb_loi values ('lớp D tạo', sqlerrm);
+  end;
+end $$;
+
+-- ========== Kịch bản 13 (GV-15): phiếu test đầu vào giao gv.cs5 chấm, ở «Chờ giáo viên chấm» ==========
+do $$
+declare
+  v_lead uuid; v_opp jsonb; v_test jsonb; v_id uuid;
+  v_phone text := '09956' || lpad(((select count(*) from app.lead where parent_phone like '09956%') + 1)::text, 5, '0');
+begin
+  if exists (select from app.student_test where exam_name = '[KỊCH BẢN] Test đầu vào GV-15') then return; end if;
+  begin
+    -- Sale CS5 tạo lead giả, đưa lên C4C, tạo cơ hội, tạo phiếu test giao gv.cs5 chấm; bắt đầu test rồi nộp cho giáo viên (Chờ giáo viên chấm).
+    perform pg_temp.claims('sale.cs5');
+    set local role authenticated;
+    v_lead := (app.create_lead(jsonb_build_object('parent_name', 'Chị Kịch Bản GV15 (giả)', 'parent_phone', v_phone,
+               'student_name', 'Em Kịch Bản GV15', 'student_birth_year', 2013, -- allow-number: năm sinh giả
+               'source_type_code', 'MARKETING', 'source_code', 'FACEBOOK_ADS', 'channel_code', 'FACEBOOK_ADS_LEAD_FORM')) ->> 'id')::uuid;
+    perform app.change_lead_stage(v_lead, 'C4', 'C4C');
+    v_opp := app.create_opportunity(v_lead);
+    perform app.change_opportunity_stage((v_opp ->> 'id')::uuid, 'L5');
+    v_test := app.create_student_test((v_opp ->> 'id')::uuid, jsonb_build_object(
+      'scheduled_at', (now() + interval '1 hour')::text, -- allow-number: dữ liệu giả
+      'subject_code', 'TOAN', 'grade_code', 'K08',
+      'mode_code', (select c.code from app.catalog_item c where c.catalog_code = 'TEST_MODE' and c.is_active order by c.sort_order, c.code limit 1),
+      'level_code', (select c.code from app.catalog_item c where c.catalog_code = 'TEST_LEVEL' and c.is_active order by c.sort_order, c.code limit 1),
+      'exam_name', '[KỊCH BẢN] Test đầu vào GV-15', 'grader_id', pg_temp.uid('gv.cs5')));
+    v_id := (v_test ->> 'id')::uuid;
+    perform app.start_student_test(v_id);
+    perform app.submit_student_test(v_id);
+    reset role;
+  exception when others then
+    reset role;
+    insert into kb_loi values ('GV-15 phiếu test', sqlerrm);
   end;
 end $$;
 
@@ -320,6 +374,7 @@ begin
   begin
     -- Các buổi theo đồng hồ của CÙNG một giáo viên phải chồng giờ nhau (mỗi buổi cách nhau vài phút): tạm tắt chốt chặn trùng giờ giáo viên
     -- (R-LOP-08) khi dời giờ dữ liệu giả; bật lại ngay sau đó.
+    set constraints all immediate; -- xả sự kiện trigger hoãn của các khối trước, nếu không ALTER TABLE báo «pending trigger events»
     alter table app.class_session disable trigger class_session_staff_clash_upd;
     for v_s in select id, session_no from app.class_session where class_id = v_class and session_no between 1 and 4 order by session_no loop
       -- Buổi 1 (S03): vừa tới giờ, còn trong cửa sổ «Đến giờ»: lùi nửa khoảng nhắc. Buổi 2 (S03a): giữa mốc nhắc và hạn: «Sắp hết hạn».
@@ -332,6 +387,7 @@ begin
       end;
       perform pg_temp.move_session(v_s.id, v_start, case v_s.session_no when 3 then 90 else 45 end); -- allow-number: độ dài buổi giả
     end loop;
+    set constraints all immediate;
     alter table app.class_session enable trigger class_session_staff_clash_upd;
     -- Chốt danh sách lần đầu (CSKH); chốt rồi thì bỏ qua. Tính hạn điểm danh từ giờ học (kéo mốc chốt về trước giờ học).
     perform pg_temp.claims('cskh.cs5');
@@ -393,7 +449,9 @@ select * from (values
   (10, 'GV-07X kiểm tra chấm đủ', 'KB-B', pg_temp.kb_session('SEED-KB-CS5-B', 4)),
   (12, 'GV16 buổi Done cùng tháng', 'KB-B', pg_temp.kb_session('SEED-KB-CS5-B', 1))) k (kich_ban, y_nghia, lop, buoi)
 order by 1;
-select 'GV10b lớp đã đóng' as muc, (select status_code from app.class where legacy_ref = 'SEED-KB-CS5-C') as lop_c_trang_thai;
+select 'GV10b lớp C, D' as muc, (select status_code from app.class where legacy_ref = 'SEED-KB-CS5-C') as lop_c_da_ket_thuc,
+       (select status_code from app.class where legacy_ref = 'SEED-KB-CS5-D') as lop_d_chua_khai_giang;
+select 'GV-15 phiếu test' as muc, t.code as ma_phieu, t.status_code from app.student_test t where t.exam_name = '[KỊCH BẢN] Test đầu vào GV-15';
 select 'GV14c ticket' as muc, count(*) as so_ticket, count(*) filter (where status_code = 'DA_XU_LY') as da_xu_ly from app.ticket where title like '%(kịch bản giả)';
 select 'GV16 buổi Done tháng này, lớp B' as muc, count(*) as so_buoi from app.class_session s join app.class c on c.id = s.class_id
  where c.legacy_ref = 'SEED-KB-CS5-B' and s.status_code = 'DONE' and date_trunc('month', s.session_date) = date_trunc('month', pg_temp.vn_date(now()));
