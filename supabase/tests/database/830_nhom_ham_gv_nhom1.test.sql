@@ -149,6 +149,7 @@ select is(pg_temp.sr(pg_temp.c('p')) -> 'rows' -> 1 -> 'homework_avg', 'null'::j
 select is(pg_temp.sr(pg_temp.c('p')) -> 'rows' -> 0 -> 'THAI_DO', 'null'::jsonb, '830: chưa có nhận xét là null');
 select is(pg_temp.sr(pg_temp.c('p')) -> 'rows' -> 0 -> 'test_avg', 'null'::jsonb, '830: buổi thường không có điểm kiểm tra');
 select is((pg_temp.sr(pg_temp.c('p')) -> 'scale' ->> 'review_max')::int, 5, '830: thang nhận xét 1–5');
+select is((pg_temp.sr(pg_temp.c('p')) -> 'scale' ->> 'homework_max')::numeric, app.get_setting_numeric('homework_max_score'), '875: thang BTVN theo tham số homework_max_score (10), không viết cứng 5');
 select is(jsonb_array_length(app.teacher_class_score_series(pg_temp.c('p'), 2) -> 'rows'), 2, '830: giới hạn số buổi');
 select is(app.teacher_class_score_series(pg_temp.c('p'), 1) -> 'rows' -> 0 ->> 'session_no', '3', '830: giới hạn lấy buổi MỚI nhất');
 select ok(pg_temp.sr(pg_temp.c('p'))::text !~ '0900738001|phone|tuition', '830: R-GV-13 không SĐT, học phí');

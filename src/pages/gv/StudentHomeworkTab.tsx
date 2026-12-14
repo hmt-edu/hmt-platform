@@ -6,19 +6,19 @@ import { StateView } from '../../ui/Feedback';
 import { NARROW_TABLE, useMedia } from '../../ui/useMedia';
 import { ChartBox, SessionChart } from './StudentCharts';
 import { homeworkPoints } from './studentChartData';
+import { formatScore, scaleTicks } from './homeworkScale';
 import { numbersText, type DashboardSession } from './studentDashboardData';
 import type { RangeStats } from './StudentDashboardTabs';
 import { sessionLabel } from './studentProfileLogic';
 import { CAPTION, PHONE_TEXT, StatCard } from './StudentStatCard';
 import { percentText, pointText } from './studentStatText';
+import { useHomeworkScale } from './useHomeworkScale';
 import {
   HOMEWORK_FILTERS,
   homeworkRows,
   missedHomework,
   type HomeworkFilter,
 } from './studentTabsLogic';
-
-const TICKS = [0, 1, 2, 3, 4, 5].map((v) => ({ value: v, label: String(v) })); // allow-number: thang điểm BTVN (R-GV-11)
 
 const TONES: Record<string, TagTone> = {
   DA_CHAM: 'success',
@@ -46,6 +46,8 @@ export function HomeworkTab({
   sessions: DashboardSession[];
 }) {
   const narrow = useMedia(NARROW_TABLE);
+  // R-GV-11 (14/12/2026, mig 875): trục BTVN theo tham số Cài đặt, không viết cứng thang.
+  const homeworkScale = useHomeworkScale();
   const [filter, setFilter] = useState<HomeworkFilter>('tat-ca');
   const own = stats.own?.homework;
   const missed = missedHomework(sessions);
@@ -75,16 +77,16 @@ export function HomeworkTab({
       </section>
       <ChartBox
         title="Điểm BTVN theo buổi"
-        hint="Thang 5 mức"
+        hint={homeworkScale ? `Thang ${formatScore(homeworkScale.max)} điểm` : ''}
         legend="Nét liền: điểm của em. Nét đứt: trung bình lớp. CX: làm chưa xong · ✕: không làm, không tính điểm · …: nộp sau, chưa có điểm · –: chưa có kết quả."
       >
-        {sessions.some((s) => s.homework?.status_code) ? (
+        {sessions.some((s) => s.homework?.status_code) && homeworkScale ? (
           <SessionChart
             name="điểm BTVN theo buổi"
             points={homeworkPoints(sessions)}
             min={0}
-            max={5} // allow-number: thang điểm BTVN
-            ticks={TICKS}
+            max={homeworkScale.max}
+            ticks={scaleTicks(homeworkScale.max)}
           />
         ) : (
           <p className={`text-body text-fg-muted ${PHONE_TEXT}`}>

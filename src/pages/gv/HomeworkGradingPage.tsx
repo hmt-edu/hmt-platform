@@ -23,7 +23,6 @@ import {
   isGradingEditable,
   LATE_STATUSES,
   needsScore,
-  SCORES,
   withStatus,
   type Draft,
   type GradingRow,
@@ -35,12 +34,13 @@ import { useGradingSheet, useSaveGrading, useUpdateLate } from './useHomework';
 import { useSessionOverview } from './useSessionContent';
 import { BackToSessionButton } from './BackToSessionButton';
 import { ChoiceButton } from './ChoiceButton';
+import { ScorePicker } from './ScorePicker';
 import { readyHomeworkItems } from './reviewHomework';
 import { AutoSaveStatusView } from './AutoSaveStatusView';
 import { TEXT_SAVE_DELAY_MS, useAutoSave } from './useAutoSave';
 
 /**
- * GV-08 · Chấm BTVN buổi trước. Mỗi em có mặt một trong 5 trạng thái; điểm 1–5 chỉ cho Đã chấm và Làm chưa xong. Tự lưu (Chat 09/12 00:45):
+ * GV-08 · Chấm BTVN buổi trước. Mỗi em có mặt một trong 5 trạng thái; điểm (thang theo Cài đặt) chỉ cho Đã chấm và Làm chưa xong. Tự lưu (Chat 09/12 00:45):
  * chọn trạng thái, điểm thì lưu ngay em đã chọn đủ; ghi chú lưu khi rời ô hoặc ngừng gõ. Bài Nộp sau chọn đủ thì cập nhật ngay.
  * Em vắng buổi giao bài: đặt sẵn Không áp dụng. Em vắng buổi này: không bắt buộc, bài vào Nộp sau, cập nhật ngay trên màn này (R-GV-11).
  * Hai người cùng sửa một ô: máy chủ từ chối lưu và báo «người khác» (không nêu tên, Chat duyệt 10/11).
@@ -295,7 +295,7 @@ function GradingForm({
                 <span>#</span>
                 <span>Học sinh</span>
                 <span>Tình trạng BTVN</span>
-                <span>Điểm 1–5</span>
+                <span>Điểm</span>
                 <span>Ghi chú</span>
               </div>
               <ul className="flex flex-col gap-2 lg:-mt-2 lg:gap-0">
@@ -492,7 +492,7 @@ function ScoreButtons({
   disabled,
   onPick,
 }: {
-  /** Trong bảng laptop: cột đã ghi «Điểm 1–5» nên ẩn nhãn, năm nút nằm một hàng (canvas S09). */
+  /** Trong bảng laptop: cột đã ghi «Điểm» nên ẩn nhãn (canvas S09). */
   inTable?: boolean;
   name: string;
   value: number | null;
@@ -500,23 +500,15 @@ function ScoreButtons({
   onPick: (score: number) => void;
 }) {
   return (
-    <div
-      role="group"
-      aria-label={`Điểm 1–5 của ${name}`}
-      className={cn('flex flex-wrap items-center gap-1.5', inTable && 'lg:flex-nowrap')}
-    >
-      <span className={cn('text-caption text-fg-muted', inTable && 'lg:sr-only')}>Điểm 1–5</span>
-      {SCORES.map((score) => (
-        <ChoiceButton
-          key={score}
-          size="touch"
-          selected={value === score}
-          disabled={disabled}
-          onClick={() => onPick(score)}
-        >
-          {score}
-        </ChoiceButton>
-      ))}
+    <div className={cn('flex flex-wrap items-center gap-1.5', inTable && 'lg:flex-nowrap')}>
+      <span className={cn('text-caption text-fg-muted', inTable && 'lg:sr-only')}>Điểm</span>
+      {/* R-GV-11 (14/12/2026, mig 875): điểm thang và bước lấy từ Cài đặt, chọn trong danh sách. */}
+      <ScorePicker
+        label={`Điểm của ${name}`}
+        value={value}
+        disabled={disabled}
+        onChange={(score) => score !== null && onPick(score)}
+      />
     </div>
   );
 }

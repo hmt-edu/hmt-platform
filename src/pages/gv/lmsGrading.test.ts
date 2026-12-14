@@ -68,7 +68,7 @@ describe('điểm theo trạng thái (R-GV-11, Q5)', () => {
   });
   it('lỗi nhập: chưa chọn trạng thái, thiếu điểm', () => {
     expect(gradeError(null, null)).toBe('Chọn một trạng thái BTVN.');
-    expect(gradeError('DA_CHAM', null)).toBe('Chọn điểm từ 1 đến 5 cho trạng thái này.');
+    expect(gradeError('DA_CHAM', null)).toBe('Chọn điểm cho trạng thái này.');
     expect(gradeError('DA_CHAM', 3)).toBeNull();
     expect(gradeError('KHONG_LAM', null)).toBeNull();
   });
@@ -115,6 +115,6 @@ describe('Lưu cả bảng (bản máy tính)', () => {
     expect(buildBulkItems([a], { a: tableBase(a) }).items).toEqual([]);
     const bad = buildBulkItems([a], { a: { status: 'DA_CHAM', score: null, note: '' } });
     expect(bad.items).toEqual([]);
-    expect(bad.error).toBe('a: Chọn điểm 1–5.');
+    expect(bad.error).toBe('a: Chọn điểm.');
   });
 });
