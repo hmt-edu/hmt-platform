@@ -41,10 +41,10 @@ export function AttendanceSegment({
             disabled={disabled}
             onClick={() => onChange(on ? null : status.code)}
             className={cn(
-              'focus-ring tap flex h-14 flex-col items-center justify-center gap-0.5 px-1 text-body lg:size-10 lg:rounded-control lg:border lg:border-border-strong lg:px-0',
+              'focus-ring tap flex h-14 flex-col items-center justify-center gap-0.5 px-1 text-body lg:size-10 lg:rounded-control lg:border lg:border-border lg:px-0',
               on
                 ? cn('font-bold', look.on)
-                : cn('max-lg:bg-surface max-lg:text-fg-muted lg:hover:brightness-95', look.off),
+                : cn('max-lg:bg-surface max-lg:text-fg-muted lg:hover:bg-hover', look.off),
               disabled && 'cursor-not-allowed opacity-60',
             )}
           >
