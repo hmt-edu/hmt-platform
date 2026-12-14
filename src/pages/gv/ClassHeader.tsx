@@ -119,6 +119,7 @@ export function ClassHeader({ overview: o }: { overview: ClassOverview }) {
       >
         <li className="flex *:w-full">
           <GvStatCard
+            iconSide="left"
             icon="customers"
             tone="info"
             value={`${o.students.length} em`}
@@ -128,6 +129,7 @@ export function ClassHeader({ overview: o }: { overview: ClassOverview }) {
         </li>
         <li className="flex *:w-full">
           <GvStatCard
+            iconSide="left"
             icon="check"
             tone="success"
             value={percentText(whole?.attendance.rate ?? null)}
@@ -137,6 +139,7 @@ export function ClassHeader({ overview: o }: { overview: ClassOverview }) {
         </li>
         <li className="flex *:w-full">
           <GvStatCard
+            iconSide="left"
             icon="homework"
             tone="brand"
             value={percentText(whole?.homework.rate ?? null)}
@@ -146,6 +149,7 @@ export function ClassHeader({ overview: o }: { overview: ClassOverview }) {
         </li>
         <li className="flex *:w-full">
           <GvStatCard
+            iconSide="left"
             icon="star"
             tone="warning"
             value={
@@ -160,6 +164,7 @@ export function ClassHeader({ overview: o }: { overview: ClassOverview }) {
         {tickets && (
           <li className="flex *:w-full">
             <GvStatCard
+              iconSide="left"
               icon="inbox"
               tone="danger"
               value={String(filterCount('DANG_MO', tickets.status_counts))}

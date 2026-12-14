@@ -7,6 +7,7 @@ export function ClassStats({ stats }: { stats: ClassStatsValue }) {
   return (
     <div className="grid grid-cols-1 gap-3 md:grid-cols-3">
       <GvStatCard
+        iconSide="left"
         icon="classes"
         tone="info"
         label="Lớp đang dạy"
@@ -14,6 +15,7 @@ export function ClassStats({ stats }: { stats: ClassStatsValue }) {
         note={`${stats.active} lớp đang học`}
       />
       <GvStatCard
+        iconSide="left"
         icon="check"
         tone="success"
         label="Chuyên cần trung bình"
@@ -21,6 +23,7 @@ export function ClassStats({ stats }: { stats: ClassStatsValue }) {
         note="Tháng này"
       />
       <GvStatCard
+        iconSide="left"
         icon="customers"
         tone="brand"
         label="Học sinh phụ trách"

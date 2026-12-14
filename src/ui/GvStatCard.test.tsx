@@ -32,4 +32,11 @@ describe('thẻ số cổng Giáo viên (artifact)', () => {
     );
     expect(screen.queryByRole('link')).toBeNull();
   });
+  it('iconSide=left đặt ô biểu tượng trước chữ (Lớp của tôi, Lớp chi tiết)', () => {
+    render(
+      <GvStatCard label="Chuyên cần" value="92%" icon="check" tone="success" iconSide="left" />,
+    );
+    const row = screen.getByRole('group', { name: 'Chuyên cần' }).firstElementChild!;
+    expect(row.firstElementChild?.getAttribute('aria-hidden')).toBe('true');
+  });
 });
