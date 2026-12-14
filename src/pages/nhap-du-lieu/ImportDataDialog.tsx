@@ -1,5 +1,5 @@
 // QT-18 Nhập dữ liệu cũ (hộp nhiều bước, khuôn K4b ⑤ StepDialog): 1 Tải file, 2 Xem trước từng dòng, nạp thật, rồi hộp kết quả
-// (tải dòng lỗi; Người dùng thì tải file mật khẩu tạm, hiện MỘT lần). CSV UTF-8 đọc ở trình duyệt; mọi luật kiểm dòng ở máy chủ.
+// (tải dòng lỗi; Người dùng thì chỉ báo đã tạo N tài khoản, không in mật khẩu mặc định). CSV UTF-8 đọc ở trình duyệt; mọi luật kiểm dòng ở máy chủ.
 import { useQuery } from '@tanstack/react-query';
 import { useMemo, useRef, useState, type DragEvent } from 'react';
 import { errorOf, useDb, useIntSetting } from '../../lib/db';
@@ -15,7 +15,6 @@ import {
   buildRows,
   errorRowsCsv,
   explainLine,
-  passwordsCsv,
   type ImportLine,
   type ImportResult,
   type ImportRowStatus,
@@ -68,7 +67,6 @@ function ImportForm({
   const [error, setError] = useState<string | null>(null);
   const [dragging, setDragging] = useState(false);
   const [done, setDone] = useState<ImportResult | null>(null);
-  const [passwordsSaved, setPasswordsSaved] = useState(false);
   const input = useRef<HTMLInputElement>(null);
 
   const built = useMemo(() => (file ? buildRows(file.table, config) : null), [file, config]);
@@ -129,9 +127,8 @@ function ImportForm({
   const shownRows = (result?.rows ?? []).filter((r) => shown === 'ALL' || r.status === shown);
   const pageRows = shownRows.slice((page - 1) * PAGE_SIZE, page * PAGE_SIZE);
 
-  // Bước kết quả (index trong hộp = 3): nạp xong. Người dùng có mật khẩu tạm thì chưa đóng được cho tới khi tải file.
+  // Bước kết quả (index trong hộp = 3): nạp xong, bấm «Xong» đóng được ngay (không còn file mật khẩu tạm, 15/12).
   const finished = done !== null;
-  const passwordsPending = finished && (done.passwords ?? []).length > 0 && !passwordsSaved;
   const stepIndex = finished ? 3 : step + 1;
 
   return (
@@ -165,25 +162,16 @@ function ImportForm({
         }
         setStep(next - 1);
       }}
-      canNext={finished ? !passwordsPending : canNext}
+      canNext={finished ? true : canNext}
       onFinish={() => onOpenChange(false)}
       finishLabel="Xong"
       nextLabel={step === 1 ? 'Nạp thật' : 'Tiếp'}
       backLabel={step === 1 ? 'Đổi file' : 'Quay lại'}
       hideBack={finished}
       hideCancel={finished}
-      locked={passwordsPending}
       busy={busy}
     >
-      {finished && file && (
-        <ResultBody
-          file={file}
-          config={config}
-          result={done}
-          saved={passwordsSaved}
-          onSaved={() => setPasswordsSaved(true)}
-        />
-      )}
+      {finished && file && <ResultBody file={file} config={config} result={done} />}
       {!finished && step === 0 && (
         <div className="flex flex-col gap-2">
           <label
@@ -451,16 +439,11 @@ function ResultBody({
   config,
   file,
   result,
-  saved,
-  onSaved,
 }: {
   config: ImportKindConfig;
   file: { name: string; table: CsvTable };
   result: ImportResult;
-  saved: boolean;
-  onSaved: () => void;
 }) {
-  const passwords = result.passwords ?? [];
   const problems = result.rows.filter((r) => r.status !== 'HOP_LE');
   return (
     <div className="flex flex-col gap-3">
@@ -476,23 +459,12 @@ function ResultBody({
         (tổng {result.total} dòng).
       </p>
       {result.summary && <SummaryBlock summary={result.summary} />}
-      {passwords.length > 0 && (
-        <Alert tone="warning">
-          Mật khẩu tạm của {passwords.length} tài khoản chỉ hiện <b>một lần</b>, không lưu ở đâu.
-          Tải file ngay để giao từng người; người dùng phải đổi mật khẩu ở lần đăng nhập đầu. Chưa
-          tải thì chưa đóng được hộp này.
-          <div className="mt-2">
-            <Button
-              icon="download"
-              onClick={() => {
-                downloadText('mat-khau-tam.csv', passwordsCsv(passwords));
-                onSaved();
-              }}
-            >
-              Tải file mật khẩu tạm
-            </Button>
-            {saved && <span className="ml-2 text-caption">Đã tải.</span>}
-          </div>
+      {/* Không in mật khẩu mặc định ra màn hình (anh Trường 15/12). */}
+      {config.kind === 'NGUOI_DUNG' && result.imported > 0 && (
+        <Alert tone="info">
+          Đã tạo <b className="tabular">{result.imported}</b> tài khoản. Người dùng đăng nhập bằng
+          mật khẩu mặc định và phải đổi ở lần đăng nhập đầu. Ai không đăng nhập được thì liên hệ
+          quản trị viên.
         </Alert>
       )}
       {problems.length > 0 && (
