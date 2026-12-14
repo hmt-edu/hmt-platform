@@ -281,6 +281,8 @@ html[data-product='teacher'][data-device='desktop'] {
     font-size: 16px;
     line-height: 24px;
   }
+}
+
 /* Cổng giáo viên (Chat 15/12 01:38, đo artifact S01): nền trang xám lạnh nhạt, thẻ trắng nổi lên trên. Chỉ cổng giáo viên; CRM giữ nền kem. */
 html[data-product='teacher'] {
   --bg-page: #f7f8fa;
