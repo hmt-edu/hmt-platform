@@ -243,7 +243,7 @@ test('GV2-01: tự lưu khi điểm danh là việc cuối còn thiếu không c
       [session],
     );
     await db.query(
-      'insert into app.session_content (session_id, branch_id) select id, branch_id from app.class_session where id = $1 on conflict (session_id) do nothing',
+      "insert into app.session_content (session_id, branch_id, homework_mode) select id, branch_id, 'KHONG_GIAO' from app.class_session where id = $1 on conflict (session_id) do update set homework_mode = 'KHONG_GIAO'",
       [session],
     );
     await db.query(
