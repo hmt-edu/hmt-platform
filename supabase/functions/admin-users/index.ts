@@ -125,7 +125,9 @@ Deno.serve(async (req) => {
         const linkResponse = json(req, HTTP.OK, {
           userId: created.user.id,
           mailQueued: !queueError,
-          ...(queueError ? { mailError: queueError.hint?.startsWith('HMT_') ? queueError.hint : 'HMT_LOI' } : {}),
+          ...(queueError
+            ? { mailError: queueError.hint?.startsWith('HMT_') ? queueError.hint : 'HMT_LOI', mailMessage: queueError.message }
+            : {}),
         });
         linkResponse.headers.set('Cache-Control', 'no-store');
         return linkResponse;
@@ -189,13 +191,17 @@ Deno.serve(async (req) => {
       }
       const problem = await passwordProblem(password);
       if (problem) return fail(req, HTTP.BAD_REQUEST, 'HMT_MAT_KHAU_YEU', problem);
+      // Nhân viên: xếp thư ĐAT_LAI TRƯỚC, thành công rồi mới đổi mật khẩu Auth. Công tắc gửi thư tắt hoặc xếp lỗi thì KHÔNG đổi gì
+      // (nếu đổi trước, người đang dùng bị khoá ngoài mà không có thư nào đến; Ra soát 04:24, Chat 04:30).
+      if (viaLink) {
+        const { error: queueError } = await asCaller.rpc('queue_account_email', { p_user_id: userId, p_kind: 'DAT_LAI' });
+        if (queueError) return rpcFail(queueError);
+      }
       const { error: authError } = await admin.auth.admin.updateUserById(userId, { password });
       if (authError) return fail(req, HTTP.BAD_REQUEST, 'HMT_LOI', authError.message);
       const { error } = await asCaller.rpc('admin_mark_password_reset', { p_user_id: userId });
       if (error) return rpcFail(error);
       if (viaLink) {
-        const { error: queueError } = await asCaller.rpc('queue_account_email', { p_user_id: userId, p_kind: 'DAT_LAI' });
-        if (queueError) return rpcFail(queueError);
         const linkResponse = json(req, HTTP.OK, { ok: true, mailQueued: true });
         linkResponse.headers.set('Cache-Control', 'no-store');
         return linkResponse;
