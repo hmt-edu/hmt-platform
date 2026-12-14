@@ -4,8 +4,8 @@ Dành cho Agent Migrate. Không dán tên, SĐT, id file thật vào chat, log, 
 
 ## 1. Chuẩn bị (một lần)
 1. File máy chạy có đủ 5 tệp mã bản MỚI NHẤT trên main (DocNguon, Gom, Khuon, LamSach, Menu). Dán lại cả 5, không dán thiếu tệp.
-2. Tab `COT_NGUON` bản cũ: XOÁ rồi chạy «Tạo tab cấu hình» để có cột `dong_du_lieu` (Hẹn test, Thông tin HS, Đang học = 3). Kiểm: cột K có số 3 ở nhóm PHIEU_TEST và SDT_HOC_SINH; còn dòng `CO_HOI_MKT | valid`.
-3. `CAU_HINH_CO_SO` dòng CS4: bật = Có; file_cac_lop, file_hen_test, file_mkt điền; phase = 1; tu_ngay = 2026-01-01; quan_ly = tên đăng nhập quản lý; ten_goi = các cách Sheet cũ ghi cơ sở. (file_hoc_phi, file_nguoi_dung để trống ở Phase 1.)
+2. Tab `COT_NGUON` bản cũ: XOÁ rồi chạy «Tạo tab cấu hình» để có cột `dong_du_lieu` (Hẹn test, Thông tin HS, Đang học = 3). Kiểm: cột K có số 3 ở nhóm PHIEU_TEST, SDT_HOC_SINH và SDT_HOC_SINH_DANG_HOC; còn dòng `CO_HOI_MKT | valid`.
+3. `CAU_HINH_CO_SO` dòng CS4: bật = Có; file_cac_lop, file_hen_test, file_mkt và file_hoc_phi (để đọc tab «3. Đang học») điền; phase = 1; tu_ngay = 2026-01-01; quan_ly = tên đăng nhập quản lý; ten_goi = các cách Sheet cũ ghi cơ sở. (file_nguoi_dung để trống ở Phase 1.)
 4. `QUY_DOI` có: NGUON (mẫu + «Chuyển ngang»), NHAN_VIEN (tên cũ → tên đăng nhập; người nghỉ → `*`), CO_HOI (tình trạng cũ → giai đoạn), TEST (nếu cần).
 
 ## 2. Chạy
@@ -14,7 +14,7 @@ Dành cho Agent Migrate. Không dán tên, SĐT, id file thật vào chat, log, 
 
 ## 3. Đối soát 3 lớp
 - Lớp 1 — nguồn ↔ TRUY_VET: với mỗi tab nguồn đã đọc, số dòng TRUY_VET của tab = số dòng có dữ liệu của tab đó (không tính tiêu đề, dòng ghi chú/trống). Tab ngoài mẫu (Báo cáo, Chi tiết, Lead Workshop, Ebook, Học miễn phí, tháng 2025) phải KHÔNG có dòng nào.
-- Lớp 2 — TRUY_VET ↔ tab xuất: số `XUAT_CO_HOI` = số dòng `05_COHOI`; số `XUAT_PHIEU_TEST` = số dòng `06_PHIEUTEST` (cộng dòng gộp «cùng em cùng ngày»); mỗi `GOP_VAO` trỏ về một SĐT có dòng xuất; `BO_QUA` đều có lý do (trước tu_ngay, đã là học sinh, không SĐT hợp lệ, cơ sở khác/ONLINE, VALID_FALSE).
+- Lớp 2 — TRUY_VET ↔ tab xuất: số dòng `05_COHOI` = số `XUAT_CO_HOI` + `so_co_hoi_dai_dien_la_dong_hen_test` (cơ hội có dòng mới nhất là Hẹn test chỉ ghi `XUAT_PHIEU_TEST`, nên đếm riêng `XUAT_CO_HOI` thấp hơn là ĐÚNG); số `XUAT_PHIEU_TEST` = số dòng `06_PHIEUTEST` (cộng dòng gộp «cùng em cùng ngày»); mỗi `GOP_VAO` trỏ về một SĐT có dòng xuất; `BO_QUA` đều có lý do (trước tu_ngay, đã là học sinh, không SĐT hợp lệ, cơ sở khác/ONLINE, VALID_FALSE).
 - Lớp 3 — tab xuất ↔ `DOI_SOAT` / `DOI_SOAT_PHASE1`: so_co_hoi = số dòng 05_COHOI; tổng `so_co_hoi_nguoi:*` = so_co_hoi; `so_sdt_khac_nhau` = số SĐT khác nhau ở các dòng xuất; `so_dong_VALID_FALSE` = số dòng BO_QUA lý do VALID_FALSE. Sau khi nạp lên staging: đếm cơ hội/phiếu test của CS4 trên hệ thống phải bằng DOI_SOAT (qua màn Nhập dữ liệu, không đọc dữ liệu thật ra log).
 
 ## 4. Chỗ dễ sai

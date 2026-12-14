@@ -207,6 +207,40 @@ describe('Phase 1 CS4 (cơ hội từ MKT + Hẹn test, không lớp/học sinh)
         'Chốt',
         '',
       ],
+      // SĐT chỉ có ở «3. Đang học» (file Học phí): phải bị loại «đã là học sinh».
+      [
+        21,
+        'Học sinh Mẫu 20',
+        '6',
+        '',
+        '',
+        'PH Mẫu 20',
+        '900000020',
+        '',
+        'Page T9',
+        'HMT4',
+        '',
+        'Chốt',
+        '',
+      ],
+    ]),
+    mktTab('Lead MKT T4-2026', [
+      // Tình trạng gốc TRỐNG: giai đoạn trống thì vẫn phải ghi CAN_NGUOI_XEM (Agent Migrate 14/12).
+      [
+        3,
+        'Học sinh Mẫu 50',
+        '6',
+        '',
+        '',
+        'PH Mẫu 50',
+        '900000050',
+        '',
+        'Page T9',
+        'HMT4',
+        '',
+        '',
+        '',
+      ],
     ]),
     mktTab('Lead MKT T3-2026', [
       [
@@ -265,12 +299,15 @@ describe('Phase 1 CS4 (cơ hội từ MKT + Hẹn test, không lớp/học sinh)
   ]);
   const cacLop = book('CL4', [
     sheet('1. Thông tin HS', [
-      ['Họ tên', 'SDT(1)', 'SDT(2)'],
+      ['Họ tên', 'SDT(1) - Mã', 'SDT(2)'],
       ['Hàm', 'Điền đủ', 'Điền đủ'],
       ['Học sinh Mẫu 14', '0900000014', ''],
     ]),
+  ]);
+  // «3. Đang học» nằm ở file Học phí (file thật), nhóm SDT_HOC_SINH_DANG_HOC.
+  const hocPhi = book('HP4', [
     sheet('3. Đang học', [
-      ['Họ tên', 'SDT(1)', 'SDT(2)'],
+      ['Họ tên', 'SĐT(1)', 'SĐT(2)'],
       ['x', 'x', 'x'],
       ['Học sinh Mẫu 20', '900000020', ''],
     ]),
@@ -399,7 +436,7 @@ describe('Phase 1 CS4 (cơ hội từ MKT + Hẹn test, không lớp/học sinh)
   };
 
   beforeAll(() => {
-    g = load({ MK: mkt, CL4: cacLop, HT4: henTest }, prep);
+    g = load({ MK: mkt, CL4: cacLop, HT4: henTest, HP4: hocPhi }, prep);
     g.taoCauHinh?.();
     const row = prep.getSheetByName('CAU_HINH_CO_SO')?.data[4] as unknown[];
     Object.assign(row, [
@@ -408,7 +445,7 @@ describe('Phase 1 CS4 (cơ hội từ MKT + Hẹn test, không lớp/học sinh)
       'Có',
       'CL4',
       'HT4',
-      '',
+      'HP4',
       '',
       '2026-11-17',
       1000,
@@ -426,7 +463,7 @@ describe('Phase 1 CS4 (cơ hội từ MKT + Hẹn test, không lớp/học sinh)
 
   it('cơ hội: một SĐT một cơ hội, 9 số thêm 0, Chốt không là học sinh → L8D kèm ngày chốt, tình trạng từ dòng mới nhất', () => {
     const c = tab('05_COHOI');
-    expect(c.map((x) => x.ma_cu)).toEqual(['0900000011', '0900000013', '0900000016']);
+    expect(c.map((x) => x.ma_cu)).toEqual(['0900000011', '0900000013', '0900000050', '0900000016']);
     expect(c[0]).toMatchObject({
       ngay_tao: '2026-01-05',
       giai_doan: 'L8',
@@ -435,6 +472,16 @@ describe('Phase 1 CS4 (cơ hội từ MKT + Hẹn test, không lớp/học sinh)
       nguoi_phu_trach: 'tuvanmau',
       co_so: 'CS4',
     });
+  });
+
+  it('tình trạng gốc TRỐNG → giai đoạn trống nhưng có CAN_NGUOI_XEM (không hỏng âm thầm)', () => {
+    const c = tab('05_COHOI').find((x) => x.ma_cu === '0900000050');
+    expect(c?.giai_doan).toBe('');
+    const x = tab('CAN_NGUOI_XEM').filter(
+      (r) => String(r.nguon).includes('Lead MKT T4-2026') && r.cot === 'giai_doan',
+    );
+    expect(x).toHaveLength(1);
+    expect(String(x[0]?.van_de)).toContain('Tình trạng gốc trống');
   });
 
   it('QUY_DOI mẫu: «Chuyển ngang» → Marketing|Transfer|Sibling Transfer (anh chốt 14/12)', () => {
@@ -450,6 +497,7 @@ describe('Phase 1 CS4 (cơ hội từ MKT + Hẹn test, không lớp/học sinh)
     };
     expect(dl('PHIEU_TEST')).toBe('3');
     expect(dl('SDT_HOC_SINH')).toBe('3');
+    expect(dl('SDT_HOC_SINH_DANG_HOC')).toBe('3');
     expect(dl('CO_HOI_MKT')).toBe('');
   });
 
@@ -481,7 +529,10 @@ describe('Phase 1 CS4 (cơ hội từ MKT + Hẹn test, không lớp/học sinh)
     const v = tab('TRUY_VET');
     const dem = (t: string) => v.filter((r) => r.tab === t).length;
     expect(dem('Lead MKT T1-2026')).toBe(5);
-    expect(dem('Lead MKT T2-2026')).toBe(1);
+    expect(dem('Lead MKT T2-2026')).toBe(2);
+    expect(
+      v.find((r) => r.tab === 'Lead MKT T2-2026' && Number(r.so_dong_nguon) === 5),
+    ).toMatchObject({ ket_qua: 'BO_QUA', ly_do: 'đã là học sinh', khoa: '0900000020' });
     expect(dem('Lead MKT T3-2026')).toBe(2);
     expect(dem('2026 - OFF')).toBe(3);
     expect(dem('2026 - ONL')).toBe(2);
@@ -562,14 +613,165 @@ describe('Phase 1 CS4 (cơ hội từ MKT + Hẹn test, không lớp/học sinh)
       tab('DOI_SOAT_PHASE1').map((r): [string, unknown] => [String(r.chi_so), r.gia_tri]),
     );
     expect(d).toMatchObject({
-      so_sdt_khac_nhau: 3,
+      so_sdt_khac_nhau: 4,
       so_dong_VALID_FALSE: 1,
       so_co_hoi_L8D: 1,
-      'so_co_hoi_nguoi:qlmau': 2,
+      'so_co_hoi_nguoi:qlmau': 3,
+      so_co_hoi_dai_dien_la_dong_hen_test: 2,
+      so_dong_nguon_XUAT_CO_HOI: 2,
     });
     const g2 = Object.fromEntries(
       tab('DOI_SOAT').map((r): [string, unknown] => [String(r.chi_so), r.gia_tri]),
     );
-    expect(g2).toMatchObject({ so_co_hoi: 3, so_co_hoi_L8: 1, so_phieu_test: 3 });
+    expect(g2).toMatchObject({ so_co_hoi: 4, so_co_hoi_L8: 1, so_phieu_test: 3 });
+  });
+});
+
+describe('Phase 1 CS4: tra chéo tên con giữa Hẹn test và MKT (A-1314 việc 5)', () => {
+  const mktHead = [
+    'Ngày',
+    'Họ và tên HS',
+    'Lớp',
+    'Trường',
+    'SĐT HS',
+    'Họ và tên PH',
+    'SĐT PH',
+    'Nhu cầu KH',
+    'Nguồn',
+    'Cơ sở',
+    'Người phụ trách',
+    'Tình trạng',
+    'Note Marketing',
+    'Valid',
+  ];
+  const mktRow = (ngay: number, ten: string, sdt: string) => [
+    'x',
+    ngay,
+    ten,
+    '6',
+    '',
+    '',
+    'PH',
+    sdt,
+    '',
+    'Page T9',
+    'HMT4',
+    '',
+    'Tiềm năng LV1',
+    '',
+    'TRUE',
+  ];
+  const mkt = book('MK', [
+    sheet('Lead MKT T1-2026', [
+      ['LƯU Ý'],
+      [''],
+      ['', ...mktHead],
+      mktRow(5, 'Em Mẫu A', '900000060'), // A: MKT có tên, Hẹn test thiếu → cứu
+      mktRow(6, 'Em Mẫu B cũ', '900000061'), // B: MKT hai tên khác nhau
+      mktRow(9, 'Em Mẫu B mới', '900000061'),
+      mktRow(7, '', '900000063'), // D: MKT thiếu tên, Hẹn test có tên
+    ]),
+  ]);
+  const hdHen = [
+    'Thứ',
+    'Ngày',
+    'Giờ',
+    'Họ và tên con',
+    'Lớp ',
+    'Trường ',
+    'Phụ huynh',
+    'SĐT ',
+    'Nguồn',
+    'Điểm test',
+    'Người tư vấn',
+    'Tình trạng',
+    'Note',
+  ];
+  const henRow = (ten: string, sdt: string, ngay = '20/1/26') => [
+    'T4',
+    ngay,
+    '17h',
+    ten,
+    '6',
+    '',
+    'PH',
+    sdt,
+    'Page T9',
+    '',
+    '',
+    'Đã test',
+    '',
+  ];
+  const henTest = book('HT4', [
+    sheet('2026 - OFF', [
+      hdHen,
+      [],
+      henRow('', '0900000060'), // A
+      henRow('', '0900000061'), // B
+      henRow('', '0900000062'), // C: cả hai file đều thiếu tên
+      henRow('Em Mẫu D', '0900000063'), // D
+    ]),
+  ]);
+  const prep = book('PREP', []);
+  let g: Record<string, (...a: unknown[]) => unknown>;
+  const tab = (n: string): Record<string, unknown>[] => {
+    const s = prep.getSheetByName(n);
+    if (!s) return [];
+    const [head, ...rows] = s.data as string[][];
+    return rows.map((r) => Object.fromEntries((head ?? []).map((h, i) => [h, r[i]])));
+  };
+  beforeAll(() => {
+    g = load({ MK: mkt, HT4: henTest }, prep);
+    g.taoCauHinh?.();
+    Object.assign(prep.getSheetByName('CAU_HINH_CO_SO')?.data[4] as unknown[], [
+      'CS4',
+      'HMT4',
+      'Có',
+      '',
+      'HT4',
+      '',
+      '',
+      '2026-11-17',
+      1000,
+      'MK',
+      1,
+      '2026-01-01',
+      'qlmau',
+    ]);
+    const qd = prep.getSheetByName('QUY_DOI');
+    qd?.data.push(['NHAN_VIEN', 'x', '*', '', '']);
+    qd?.data.push(['CO_HOI', 'Tiềm năng LV1', 'L4|L4A', '', '']);
+    g.gomVaLamSach?.();
+  });
+
+  it('cứu được tên: Hẹn test thiếu tên lấy tên MKT cùng SĐT', () => {
+    const p = tab('06_PHIEUTEST').find((x) => x.sdt_ph === '0900000060');
+    expect(p?.ho_ten_hs).toBe('Em Mẫu A');
+  });
+
+  it('MKT có nhiều tên khác nhau: lấy dòng mới nhất và ghi CAN_NGUOI_XEM mức Lưu ý', () => {
+    const p = tab('06_PHIEUTEST').find((x) => x.sdt_ph === '0900000061');
+    expect(p?.ho_ten_hs).toBe('Em Mẫu B mới');
+    const x = tab('CAN_NGUOI_XEM').filter(
+      (r) => r.cot === 'ho_ten_hs' && String(r.van_de).includes('2 tên khác nhau'),
+    );
+    expect(x).toHaveLength(1);
+    expect(x[0]?.muc).toBe('Lưu ý');
+  });
+
+  it('cả hai file đều thiếu tên: không xuất phiếu, TRUY_VET ghi lý do; cơ hội vẫn xuất kèm Lưu ý', () => {
+    expect(tab('06_PHIEUTEST').some((x) => x.sdt_ph === '0900000062')).toBe(false);
+    const v = tab('TRUY_VET').find((r) => r.khoa === '0900000062');
+    expect(String(v?.ly_do)).toContain('thiếu tên con ở Hẹn test và MKT');
+    expect(['BO_QUA', 'GOP_VAO']).toContain(v?.ket_qua);
+    expect(tab('05_COHOI').some((c) => c.ma_cu === '0900000062')).toBe(true);
+    expect(
+      tab('CAN_NGUOI_XEM').some((r) => String(r.van_de).includes('Không có tên học sinh')),
+    ).toBe(true);
+  });
+
+  it('chiều ngược: MKT thiếu tên, Hẹn test có tên → cơ hội có tên em', () => {
+    const c = tab('05_COHOI').find((x) => x.ma_cu === '0900000063');
+    expect(String(c?.danh_sach_em)).toContain('Em Mẫu D');
   });
 });

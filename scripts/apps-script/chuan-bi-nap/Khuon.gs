@@ -216,7 +216,13 @@ var COT_COT_NGUON = [
  * Dòng dữ liệu đầu theo nhóm nguồn (file thật 14/12: Hẹn test tiêu đề dòng 1, dòng 2 trống, dữ liệu từ dòng 3;
  * LỊCH LỚP, 1. Thông tin HS, 3. Đang học tiêu đề dòng 1, dòng 2 là ghi chú, dữ liệu từ dòng 3; MKT tiêu đề dòng 3, dữ liệu từ dòng 4 = ngay dưới tiêu đề).
  */
-var DONG_DU_LIEU_MAU = { PHIEU_TEST: 3, LOP: 3, HOC_SINH: 3, SDT_HOC_SINH: 3 };
+var DONG_DU_LIEU_MAU = {
+  PHIEU_TEST: 3,
+  LOP: 3,
+  HOC_SINH: 3,
+  SDT_HOC_SINH: 3,
+  SDT_HOC_SINH_DANG_HOC: 3,
+};
 
 /** Cột của tab TRUY_VET (đối soát gốc ↔ gom, mỗi dòng nguồn một dòng). */
 var COT_TRUY_VET = [
@@ -544,9 +550,21 @@ var COT_NGUON_MAU = [
   ['CO_HOI_MKT', 'nguoi_phu_trach', 'MKT', 'Lead MKT T*-2026', 3, 'Người phụ trách', '', ''],
   ['CO_HOI_MKT', 'tinh_trang', 'MKT', 'Lead MKT T*-2026', 3, 'Tình trạng', '', ''],
   ['CO_HOI_MKT', 'nhu_cau', 'MKT', 'Lead MKT T*-2026', 3, 'Nhu cầu KH', '', ''],
-  // Phase 1: SĐT học sinh hiện có (chỉ để loại khỏi cơ hội), cùng file Các lớp.
-  ['SDT_HOC_SINH', 'sdt1', 'CAC_LOP', '1. Thông tin HS; 3. Đang học', 1, 'SDT(1);SĐT;SDT', '', ''],
-  ['SDT_HOC_SINH', 'sdt2', 'CAC_LOP', '1. Thông tin HS; 3. Đang học', 1, 'SDT(2)', '', ''],
+  // Phase 1: SĐT học sinh hiện có (chỉ để loại khỏi cơ hội). Tab «1. Thông tin HS» nằm ở file Các lớp (tiêu đề thật «SDT(1) - Mã»);
+  // tab «3. Đang học» nằm ở file Học phí nên khai thành nhóm riêng (mỗi nhóm chỉ đọc một file).
+  ['SDT_HOC_SINH', 'sdt1', 'CAC_LOP', '1. Thông tin HS', 1, 'SDT(1) - Mã;SDT(1);SĐT;SDT', '', ''],
+  ['SDT_HOC_SINH', 'sdt2', 'CAC_LOP', '1. Thông tin HS', 1, 'SDT(2)', '', ''],
+  [
+    'SDT_HOC_SINH_DANG_HOC',
+    'sdt1',
+    'HOC_PHI',
+    '3. Đang học',
+    1,
+    'SDT(1) - Mã;SDT(1);SĐT;SDT',
+    '',
+    '',
+  ],
+  ['SDT_HOC_SINH_DANG_HOC', 'sdt2', 'HOC_PHI', '3. Đang học', 1, 'SDT(2)', '', ''],
   // Cột Valid của file MKT: FALSE thì dòng không tạo cơ hội (ghi TRUY_VET, lý do VALID_FALSE).
   ['CO_HOI_MKT', 'valid', 'MKT', 'Lead MKT T*-2026', 3, 'Valid', '', ''],
   ['CO_HOI_MKT', 'ghi_chu', 'MKT', 'Lead MKT T*-2026', 3, 'Note Marketing;Note TVTS', '', 'Có'],
