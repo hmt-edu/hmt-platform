@@ -56,6 +56,8 @@ export function useSaveSessionContent(sessionId: string) {
     mutationFn: (input: {
       lines: string[];
       homework: string;
+      /** Giao hoặc Không giao; null = chưa chọn (không gửi, máy chủ giữ như cũ). */
+      homeworkMode?: 'GIAO' | 'KHONG_GIAO' | null;
       version: number;
       /** Bỏ trống = giữ nguyên; chuỗi rỗng = xoá. */
       classComment?: string;
@@ -65,6 +67,7 @@ export function useSaveSessionContent(sessionId: string) {
         p_lines: input.lines,
         p_homework: input.homework.trim() === '' ? null : input.homework,
         p_expected_version: input.version,
+        ...(input.homeworkMode ? { p_homework_mode: input.homeworkMode } : {}),
         ...(input.classComment === undefined ? {} : { p_class_comment: input.classComment }),
         // Mig 822: lưu nội dung (tự lưu) không chốt buổi; chốt khi bấm «Tiếp: Nhận xét» (useCompleteSession).
         p_complete: false,

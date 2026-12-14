@@ -173,6 +173,13 @@ test('Đường đi trọn: ghi danh 3 giờ, chốt lịch, điểm danh, nhậ
           where sa.session_id = $1 and sa.is_active and sa.teacher_status_code in ('CO_MAT', 'DI_MUON') on conflict do nothing`,
         [first],
       );
+      // R-V2-35 (14/12, mig 873): buổi thường phải chọn Giao hoặc Không giao BTVN mới đủ bước «Nội dung buổi».
+      await db.query(
+        `insert into app.session_content (session_id, branch_id, homework_mode)
+         select s.id, s.branch_id, 'KHONG_GIAO' from app.class_session s where s.id = $1
+         on conflict (session_id) do update set homework_mode = 'KHONG_GIAO'`,
+        [first],
+      );
       await db.query(
         `insert into app.session_content_line (session_id, branch_id, sort_order, line_text)
          select s.id, s.branch_id, 1, 'Nội dung buổi giả' from app.class_session s where s.id = $1 on conflict do nothing`,

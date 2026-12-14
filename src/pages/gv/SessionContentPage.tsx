@@ -18,6 +18,7 @@ import { errorOf, FORBIDDEN_CODE, HmtError, useDb } from '../../lib/db';
 import { EXAM_FORM, type SessionOverview } from './sessionContent';
 import { useBtvnLmsState, useSessionOverview } from './useSessionContent';
 import { btvnLmsNote } from './btvnLms';
+import { ChoiceButton } from './ChoiceButton';
 import { useContentDraft } from './useContentDraft';
 import { ContentConflictDialog } from './ContentConflictDialog';
 import { SessionStepBar } from './SessionStepBar';
@@ -25,8 +26,8 @@ import { AutoSaveStatusView } from './AutoSaveStatusView';
 import { SHOWN_ON_SCREEN_CODE, TEXT_SAVE_DELAY_MS, useAutoSave } from './useAutoSave';
 
 /**
- * GV-06 · Nội dung buổi và BTVN. Tự lưu (Chat 09/12 00:45): lưu khi rời ô hoặc ngừng gõ; bỏ nút Lưu. Cần ít nhất một dòng nội dung; BTVN để trống nghĩa là buổi này
- * không giao, không có ô "không giao BTVN" (R-V2-35). Hai người cùng sửa: máy chủ từ chối lưu và báo tải lại (Q-243, trước 17/11).
+ * GV-06 · Nội dung buổi và BTVN. Tự lưu (Chat 09/12 00:45): lưu khi rời ô hoặc ngừng gõ; bỏ nút Lưu. Cần ít nhất một dòng nội dung; giáo viên chọn Giao hoặc Không giao BTVN (R-V2-35, sửa 14/12), buổi thường
+ * bắt buộc chọn. Hai người cùng sửa: máy chủ từ chối lưu và báo tải lại (Q-243, trước 17/11).
  */
 export function SessionContentPage() {
   const { sessionId } = useParams();
@@ -105,6 +106,10 @@ function ContentForm({ overview, reload }: { overview: SessionOverview; reload: 
   const toast = useToast();
   /** Lưu nốt, chốt buổi nếu đủ bước (tự lưu không chốt, mig 822), rồi sang bước chấm. */
   async function goNext() {
+    if (content.modeBlocker) {
+      toast({ tone: 'warning', title: content.modeBlocker });
+      return;
+    }
     if (dirty && !(await auto.flush())) {
       toast({
         tone: 'warning',
@@ -260,16 +265,33 @@ function ContentForm({ overview, reload }: { overview: SessionOverview; reload: 
             BTVN mới
           </h2>
           <span className="rounded-full border border-border px-2 py-0.5 text-caption">
-            Không bắt buộc
+            {isExam ? 'Không bắt buộc' : 'Bắt buộc chọn'}
           </span>
         </div>
-        <TextAreaField
-          label="Bài tập về nhà giao mới"
-          help="Giao bài về nhà là tuỳ giáo viên. Để trống nếu buổi này không giao; không ảnh hưởng việc hoàn thành bước 2."
-          value={homework}
-          disabled={!editable}
-          onChange={(event) => content.setHomework(event.target.value)}
-        />
+        {/* R-V2-35 (14/12, anh chốt theo artifact): giáo viên chọn Giao hoặc Không giao; buổi thường bắt buộc chọn, buổi Kiểm tra không. */}
+        <div role="group" aria-label="BTVN của buổi" className="flex gap-2">
+          {(['GIAO', 'KHONG_GIAO'] as const).map((value) => (
+            <ChoiceButton
+              key={value}
+              size="touch"
+              selected={content.mode === value}
+              disabled={!editable}
+              onClick={() => content.setMode(value)}
+            >
+              {value === 'GIAO' ? 'Giao' : 'Không giao'}
+            </ChoiceButton>
+          ))}
+        </div>
+        {content.mode === 'GIAO' && (
+          <TextAreaField
+            label="Bài tập về nhà giao mới"
+            help="Nhập nội dung bài tập giao về nhà."
+            value={homework}
+            disabled={!editable}
+            onChange={(event) => content.setHomework(event.target.value)}
+          />
+        )}
+        {content.modeBlocker && <p className="text-caption text-fg-muted">{content.modeBlocker}</p>}
         {lmsNote && <Alert tone={lmsNote.tone}>{lmsNote.text}</Alert>}
       </section>
 
@@ -286,7 +308,7 @@ function ContentForm({ overview, reload }: { overview: SessionOverview; reload: 
       <p className="text-caption text-fg-muted">
         {isExam
           ? 'Dòng nội dung và BTVN đều tuỳ giáo viên. Tự lưu khi rời ô hoặc ngừng gõ.'
-          : 'Cần ít nhất một dòng nội dung. BTVN tuỳ giáo viên. Tự lưu khi rời ô hoặc ngừng gõ.'}
+          : 'Cần ít nhất một dòng nội dung và chọn Giao hoặc Không giao BTVN. Tự lưu khi rời ô hoặc ngừng gõ.'}
       </p>
       <StickyActionBar>
         <AutoSaveStatusView status={auto.status} onRetry={() => void auto.flush()} />

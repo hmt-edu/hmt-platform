@@ -97,7 +97,11 @@ test('GV-06: tự lưu nội dung khi rời ô, BTVN để trống vẫn lưu đ
     await page.setViewportSize(size);
   }
 
-  // Chỉ nhập BTVN, chưa có dòng nội dung: chưa lưu, nói rõ lý do.
+  // Chỉ nhập BTVN, chưa có dòng nội dung: chưa lưu, nói rõ lý do. (R-V2-35 sửa 14/12: phải chọn «Giao» thì mới có ô BTVN.)
+  await page
+    .getByRole('group', { name: 'BTVN của buổi' })
+    .getByRole('button', { name: 'Giao', exact: true })
+    .click();
   await page.getByLabel('Bài tập về nhà giao mới').fill('Bài 6 đến 10');
   await expect(
     page.getByRole('alert').filter({ hasText: 'Cần ít nhất một dòng nội dung.' }),
@@ -178,6 +182,10 @@ test('GV-06: buổi Kiểm tra lưu được khi không có dòng nội dung (Q-
   await page.goto(`/gv/buoi/${sessionId}/noi-dung`);
   await expect(page.getByText('Buổi kiểm tra: dòng nội dung tuỳ giáo viên.')).toBeVisible();
   await page.getByLabel('Dòng nội dung 1').fill('');
+  await page
+    .getByRole('group', { name: 'BTVN của buổi' })
+    .getByRole('button', { name: 'Giao', exact: true })
+    .click();
   await page.getByLabel('Bài tập về nhà giao mới').fill('Làm lại bài 3');
   await page.getByLabel('Bài tập về nhà giao mới').blur();
   await expect(page.getByText(/^Đã lưu \d{2}:\d{2}$/)).toBeVisible();
