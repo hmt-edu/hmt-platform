@@ -5,6 +5,7 @@ import { errorOf } from '../../lib/db';
 import { Button, ButtonLink } from '../../ui/Button';
 import { Table, Tag, type Column } from '../../ui/Data';
 import { Alert, StateView } from '../../ui/Feedback';
+import { GvAvatar } from '../../ui/GvAvatar';
 import { NARROW_TABLE, useMedia } from '../../ui/useMedia';
 import { ClassStudentCards } from './ClassStudentCards';
 import {
@@ -24,8 +25,11 @@ function columns(classId: string): Column<StudentRow>[] {
       header: 'Học sinh',
       primary: true,
       cell: (s) => (
-        <span className="font-semibold">
-          {s.no}. {s.full_name}
+        <span className="flex items-center gap-2 font-semibold">
+          <GvAvatar name={s.full_name} size="sm" />
+          <span>
+            {s.no}. {s.full_name}
+          </span>
         </span>
       ),
     },
