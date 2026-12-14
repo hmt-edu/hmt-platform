@@ -19,3 +19,19 @@ export function ticketStatusTone(code: string): TagTone {
       return 'neutral';
   }
 }
+
+/** Màu chip điểm danh (artifact S03, S05): có mặt xanh lá, đi muộn vàng, vắng có phép xanh dương, vắng không phép đỏ; chưa điểm danh xám. */
+export function attendanceStatusTone(code: string | null | undefined): TagTone {
+  switch (code) {
+    case 'CO_MAT':
+      return 'success';
+    case 'DI_MUON':
+      return 'warning';
+    case 'VANG_CO_PHEP':
+      return 'info';
+    case 'VANG_KHONG_PHEP':
+      return 'danger';
+    default:
+      return 'neutral';
+  }
+}
