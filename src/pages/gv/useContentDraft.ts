@@ -10,14 +10,21 @@ import {
   conflictCells,
   initialLines,
   isContentEditable,
+  homeworkModeBlocker,
   isDirty,
   saveBlocker,
+  type HomeworkMode,
   type SessionOverview,
 } from './sessionContent';
 import { useSaveSessionContent } from './useSessionContent';
 
 function snapshotOf(o: SessionOverview) {
-  return { lines: o.lines, homework: o.homework_text, comment: o.class_comment ?? '' };
+  return {
+    lines: o.lines,
+    homework: o.homework_text,
+    comment: o.class_comment ?? '',
+    mode: o.homework_mode ?? null,
+  };
 }
 
 export function useContentDraft(overview: SessionOverview, reload: () => void) {
@@ -26,6 +33,7 @@ export function useContentDraft(overview: SessionOverview, reload: () => void) {
   const [lines, setLines] = useState(() => initialLines(overview.lines));
   const [homework, setHomework] = useState(overview.homework_text ?? '');
   const [comment, setComment] = useState(overview.class_comment ?? '');
+  const [mode, setModeState] = useState<HomeworkMode | null>(overview.homework_mode ?? null);
   const [saveError, setSaveError] = useState<{ code: string; message: string } | null>(null);
   const [tried, setTried] = useState(false);
   // Bản đã lưu mà bạn đang sửa trên đó (snap) và số phiên bản của nó (base). Máy chủ có bản mới hơn (người khác sửa):
@@ -44,7 +52,7 @@ export function useContentDraft(overview: SessionOverview, reload: () => void) {
   };
   const [conflictOpen, setConflictOpen] = useState(false);
   const commentDirty = comment.trim() !== snap.comment.trim();
-  const dirty = isDirty(snap, { lines, homework }) || commentDirty;
+  const dirty = isDirty(snap, { lines, homework, mode }) || commentDirty;
 
   function adopt() {
     setBaseState(overview.content_version);
@@ -52,6 +60,7 @@ export function useContentDraft(overview: SessionOverview, reload: () => void) {
     setLines(initialLines(overview.lines));
     setHomework(overview.homework_text ?? '');
     setComment(overview.class_comment ?? '');
+    setModeState(overview.homework_mode ?? null);
   }
   if (overview.content_version !== base && !dirty && !conflictOpen) adopt();
 
@@ -81,6 +90,7 @@ export function useContentDraft(overview: SessionOverview, reload: () => void) {
       await save.mutateAsync({
         lines: cleanLines(lines),
         homework,
+        homeworkMode: mode,
         version,
         ...(commentDirty ? { classComment: comment.trim() } : {}),
       });
@@ -88,7 +98,7 @@ export function useContentDraft(overview: SessionOverview, reload: () => void) {
       setConflictOpen(false);
       // Chữ gõ thêm trong lúc đang lưu thì giữ nguyên.
       setComment((current) => (current === comment ? keptComment : current));
-      setSnap({ lines: cleanLines(lines), homework, comment: keptComment });
+      setSnap({ lines: cleanLines(lines), homework, comment: keptComment, mode });
       // Hàm lưu trả số dòng, không trả phiên bản. Máy chủ chỉ ghi khi phiên bản khớp rồi tăng 1 (chưa có dòng thì tạo với phiên bản 1),
       // nên phiên bản mới suy ra được; trước đây dùng nhầm số dòng làm phiên bản, lần lưu liền sau tự xung đột với chính mình.
       setBase(version === 0 ? 1 : version + 1);
@@ -114,6 +124,8 @@ export function useContentDraft(overview: SessionOverview, reload: () => void) {
     comment,
     dirty,
     blocker,
+    mode,
+    modeBlocker: homeworkModeBlocker(mode, homework, overview.review_form),
     tried,
     saving: save.isPending,
     saveError,
@@ -123,6 +135,11 @@ export function useContentDraft(overview: SessionOverview, reload: () => void) {
     theirsLoaded,
     cells,
     setHomework,
+    /** Chọn Giao hoặc Không giao; Không giao thì xoá chữ BTVN (máy chủ không cho cả hai, HMT_BTVN_MAU_THUAN). */
+    setMode(next: HomeworkMode) {
+      setModeState(next);
+      if (next === 'KHONG_GIAO') setHomework('');
+    },
     setComment,
     setLine(index: number, value: string) {
       setLines((current) => current.map((line, i) => (i === index ? value : line)));

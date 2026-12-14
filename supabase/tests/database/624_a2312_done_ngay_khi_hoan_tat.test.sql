@@ -111,6 +111,10 @@ begin
   insert into app.session_content_line (session_id, branch_id, sort_order, line_text)
   select s.id, s.branch_id, 1, 'Nội dung buổi giả' from app.class_session s where s.id = p_session
   on conflict do nothing;
+  -- Mig 873 (14/12): buổi thường phải chọn Giao / Không giao BTVN mới đủ bước nội dung; bài này không bàn về BTVN nên chọn Không giao.
+  insert into app.session_content (session_id, branch_id, homework_mode)
+  select s.id, s.branch_id, 'KHONG_GIAO' from app.class_session s where s.id = p_session
+  on conflict (session_id) do update set homework_mode = case when app.session_content.homework_text is null then 'KHONG_GIAO' else 'GIAO' end;
 end $$;
 grant execute on all functions in schema pg_temp to public;
 -- Bốn em giả: 1 (1,5 giờ), 2 (10 giờ), 3 (1,5 giờ ghi danh cũ + 10 giờ ghi danh mới), 4 (1,5 giờ).
@@ -139,7 +143,7 @@ select is(app.close_session(pg_temp.s('g', 1)), 2, 'Chốt buổi 1 lớp G: hai
 select pg_temp.claims(pg_temp.uid('gv1'), 'aal1');
 select app.set_attendance_teacher(pg_temp.s('g', 1), jsonb_build_array(jsonb_build_object('student_id', pg_temp.st(1), 'status_code', 'CO_MAT'), jsonb_build_object('student_id', pg_temp.st(2), 'status_code', 'CO_MAT')));
 select is((select status_code from app.class_session where id = pg_temp.s('g', 1)), 'DA_CHOT', 'Mới điểm danh (thiếu nội dung buổi): buổi chưa Done');
-select app.save_session_content(pg_temp.s('g', 1), array['Nội dung buổi giả']);
+select app.save_session_content(pg_temp.s('g', 1), array['Nội dung buổi giả'], null, null, null, true, 'KHONG_GIAO');
 select is((select status_code from app.class_session where id = pg_temp.s('g', 1)), 'DONE', 'Giáo viên lưu bước cuối: buổi Done NGAY, không chờ cron');
 select is((select count(*)::integer from app.hour_ledger where session_id = pg_temp.s('g', 1) and entry_type = 'TRU_BUOI'), 2, 'Done ngay trừ giờ: mỗi em đúng một dòng sổ');
 select isnt((select completion_stamped_at from app.class_session where id = pg_temp.s('g', 1)), null, 'Dấu Đúng hạn/Trễ hạn được đóng ngay lúc Done');
@@ -155,7 +159,7 @@ select is(app.close_session(pg_temp.s('k', 1)), 1, 'Chốt buổi 1 lớp K: em 
 select pg_temp.sudo($$insert into app.hour_ledger (enrollment_id, branch_id, entry_type, hours, reason_code) values (pg_temp.e('e'), pg_temp.cs('CS1'), 'DIEU_CHINH', -10, (select code from app.catalog_item where catalog_code = 'HOURS_ADJUST_REASON' limit 1))$$);
 select pg_temp.claims(pg_temp.uid('gv1'), 'aal1');
 select app.set_attendance_teacher(pg_temp.s('k', 1), jsonb_build_array(jsonb_build_object('student_id', pg_temp.st(4), 'status_code', 'CO_MAT')));
-select lives_ok($$select app.save_session_content(pg_temp.s('k', 1), array['Nội dung'])$$, 'Quỹ giờ âm lúc Done: lưu của giáo viên VẪN thành công');
+select lives_ok($$select app.save_session_content(pg_temp.s('k', 1), array['Nội dung'], null, null, null, true, 'KHONG_GIAO')$$, 'Quỹ giờ âm lúc Done: lưu của giáo viên VẪN thành công');
 select is((select status_code from app.class_session where id = pg_temp.s('k', 1)), 'DA_CHOT', 'Buổi giữ Đã chốt');
 select is((select error_code from app.session_auto_done_error where session_id = pg_temp.s('k', 1)), 'HMT_QUY_GIO_AM', 'Lỗi ghi vào nhật ký tự Done để vận hành xử lý');
 select is((select count(*)::integer from app.session_content_line where session_id = pg_temp.s('k', 1) and is_active), 1, 'Nội dung giáo viên đã lưu còn nguyên');
