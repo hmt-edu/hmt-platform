@@ -2,19 +2,21 @@
 // pg_cron gọi app.email_outbox_tick() mỗi 10 phút, hàm này gọi Function bằng pg_net (migration 880). Function KHÔNG nhận gì từ người gọi:
 // danh sách thư do DB chọn (claim_email_outbox, chỉ service_role). Chỉ nhận lời gọi có header x-email-outbox-token đúng secret EMAIL_OUTBOX_TOKEN.
 // Mỗi thư: sinh mã dùng một lần bằng auth.admin.generateLink (loại recovery; chỉ TẠO mã, không gọi hook gửi thư nên không đụng hạn 2 email/giờ của Supabase),
-// ghép liên kết trỏ về màn /dat-mat-khau của ứng dụng, gửi qua Apps Script RIÊNG của HMT (giao thức Chat chốt 03:06: {secret, items:[{to,name,link,kind}]}).
-// Secret của Function: EMAIL_OUTBOX_TOKEN, APPS_SCRIPT_MAIL_URL, APPS_SCRIPT_MAIL_KEY, APP_BASE_URL (miền ứng dụng). Không vào VITE_*.
+// ghép liên kết trỏ về màn /dat-mat-khau của ứng dụng, gửi qua Apps Script RIÊNG của HMT (giao thức Chat chốt 03:20: ký HMAC-SHA256 {items_raw, expires_hours, ts, nonce, sig}; khoá chỉ dùng để ký).
+// Secret của Function: EMAIL_OUTBOX_TOKEN, APPS_SCRIPT_MAIL_URL, APPS_SCRIPT_MAIL_KEY, APP_BASE_URL (miền ứng dụng), MAIL_LINK_EXPIRES_HOURS (tuỳ chọn). Không vào VITE_*.
 // KHÔNG BAO GIỜ in email, liên kết, mã hay khoá ra log; chỉ trả số đếm.
 import { createClient } from 'npm:@supabase/supabase-js@2.117.3';
-import { type MailDeps, type OutboxItem, parseMailReply, runOutbox } from '../_shared/account-mail.ts';
+import { type MailDeps, type OutboxItem, parseMailReply, runOutbox, signMailRequest } from '../_shared/account-mail.ts';
 import { tokenMatches } from '../_shared/file-cleanup-auth.ts';
 import { fail, HTTP, json, secretKey } from '../_shared/http.ts';
 
 const SUPABASE_URL = Deno.env.get('SUPABASE_URL') ?? '';
 const TOKEN_HEADER = 'x-email-outbox-token';
 const MAIL_TIMEOUT_MS = 20000; // allow-number: hạn chờ Apps Script (mili giây)
+// Hạn ghi trong thư (giờ): phải khớp hạn mã thật của Supabase Auth (otp_expiry); đổi ở secret MAIL_LINK_EXPIRES_HOURS, mặc định 24 (tối đa Supabase cho phép).
+const DEFAULT_LINK_EXPIRES_HOURS = 24; // allow-number: tối đa hạn mã của Supabase Auth trên bản chạy thật
 
-function buildDeps(mailUrl: string, mailKey: string): MailDeps {
+function buildDeps(mailUrl: string, mailKey: string, expiresHours: number): MailDeps {
   const admin = createClient(SUPABASE_URL, secretKey(), { db: { schema: 'app' }, auth: { persistSession: false } });
   return {
     async claim() {
@@ -27,10 +29,11 @@ function buildDeps(mailUrl: string, mailKey: string): MailDeps {
       return error ? null : (data.properties?.hashed_token ?? null);
     },
     async send(item) {
+      const body = await signMailRequest([item], expiresHours, mailKey, Date.now(), crypto.randomUUID());
       const response = await fetch(mailUrl, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ secret: mailKey, items: [item] }),
+        body: JSON.stringify(body),
         redirect: 'follow',
         signal: AbortSignal.timeout(MAIL_TIMEOUT_MS),
       });
@@ -56,7 +59,9 @@ Deno.serve(async (req) => {
     return fail(req, HTTP.UNAVAILABLE, 'HMT_CHUA_CAI_GUI_THU', 'Chưa cài đặt gửi thư.');
   }
   try {
-    const summary = await runOutbox(buildDeps(mailUrl, mailKey), baseUrl);
+    const configured = Number(Deno.env.get('MAIL_LINK_EXPIRES_HOURS'));
+    const expiresHours = Number.isFinite(configured) && configured >= 1 ? configured : DEFAULT_LINK_EXPIRES_HOURS;
+    const summary = await runOutbox(buildDeps(mailUrl, mailKey, expiresHours), baseUrl);
     return json(req, HTTP.OK, summary);
   } catch {
     return fail(req, HTTP.SERVER_ERROR, 'HMT_LOI', 'Chưa gửi được, thử lại sau.');

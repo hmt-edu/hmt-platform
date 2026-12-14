@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { buildSetPasswordLink, type MailDeps, type OutboxItem, parseMailReply, QUOTA_RETRY_MINUTES, runOutbox } from './account-mail.ts';
+import { buildSetPasswordLink, signMailRequest, type MailDeps, type OutboxItem, parseMailReply, QUOTA_RETRY_MINUTES, runOutbox } from './account-mail.ts';
 
 const item = (n: number): OutboxItem => ({ id: `id${n}`, user_id: `u${n}`, email: `a${n}@x.test`, name: `Tên ${n}`, kind: 'MOI' });
 
@@ -75,5 +75,33 @@ describe('gửi thư đến hạn', () => {
     expect(sentLinks).toHaveLength(1);
     expect(summary).toMatchObject({ sent: 0, deferred: 3 });
     expect(finished.every((f) => f.code === 'QUOTA' && f.retry === QUOTA_RETRY_MINUTES)).toBe(true);
+  });
+});
+
+describe('ký lời gọi Apps Script (HMAC-SHA256)', () => {
+  const items = [{ to: 'a@x.test', name: 'Nguyễn Văn An', link: 'https://app.example/dat-mat-khau?token_hash=t&type=recovery', kind: 'MOI' as const }];
+
+  it('thân có đúng năm trường, KHÔNG có khoá, items_raw là chuỗi JSON của danh sách', async () => {
+    const body = await signMailRequest(items, 24, 'khoa-bi-mat', 1_700_000_000_000, 'nonce-1');
+    expect(Object.keys(body).sort()).toEqual(['expires_hours', 'items_raw', 'nonce', 'sig', 'ts']);
+    expect(JSON.parse(body.items_raw)).toEqual(items);
+    expect(JSON.stringify(body)).not.toContain('khoa-bi-mat');
+    expect(body.sig).toMatch(/^[0-9a-f]{64}$/);
+  });
+  it('chữ ký khớp phép tính độc lập: HMAC(khoá, ts.nonce.items_raw.expires_hours) theo UTF-8 (tên có dấu)', async () => {
+    const { createHmac } = await import('node:crypto');
+    const body = await signMailRequest(items, 24, 'khoa-bi-mat', 1_700_000_000_000, 'nonce-1');
+    const expected = createHmac('sha256', Buffer.from('khoa-bi-mat', 'utf8'))
+      .update(Buffer.from(`1700000000000.nonce-1.${body.items_raw}.24`, 'utf8'))
+      .digest('hex');
+    expect(body.sig).toBe(expected);
+  });
+  it('đổi khoá, giờ, nonce hoặc nội dung thì chữ ký đổi', async () => {
+    const base = (await signMailRequest(items, 24, 'k', 1, 'n')).sig;
+    expect((await signMailRequest(items, 24, 'k2', 1, 'n')).sig).not.toBe(base);
+    expect((await signMailRequest(items, 24, 'k', 2, 'n')).sig).not.toBe(base);
+    expect((await signMailRequest(items, 24, 'k', 1, 'm')).sig).not.toBe(base);
+    expect((await signMailRequest(items, 48, 'k', 1, 'n')).sig).not.toBe(base);
+    expect((await signMailRequest([{ ...items[0], to: 'b@x.test' }], 24, 'k', 1, 'n')).sig).not.toBe(base);
   });
 });
