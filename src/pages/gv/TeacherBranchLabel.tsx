@@ -19,6 +19,7 @@ export function TeacherBranchLabel() {
     <p className="flex items-center gap-1 text-body text-fg-label max-lg:hidden">
       <Icon name="location" size={16} />
       {text}
+      <Icon name="chevronDown" size={16} />
     </p>
   );
 }

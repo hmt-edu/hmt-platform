@@ -80,7 +80,7 @@ export function ClassSessionsTab({
           <Link
             to={sessionPath(s)}
             state={from}
-            aria-label={`Mở ${sessionCrumb(s)}`}
+            aria-label={`${actionText(s.status_code)} ${sessionCrumb(s)}`}
             className="focus-ring tap inline-flex min-h-11 items-center font-semibold text-brand-700 hover:underline sm:min-h-0"
           >
             {actionText(s.status_code)}

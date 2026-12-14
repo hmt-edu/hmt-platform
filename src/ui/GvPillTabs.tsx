@@ -19,7 +19,7 @@ export function GvPillTabs({
   soft?: boolean;
 }) {
   return (
-    <RadixTabs.Root value={value} onValueChange={onChange} className="flex flex-col gap-3">
+    <RadixTabs.Root value={value} onValueChange={onChange} className="flex flex-1 flex-col gap-3">
       <RadixTabs.List aria-label={label} className="flex gap-2 overflow-x-auto py-1">
         {items.map((item) => (
           <RadixTabs.Trigger
@@ -42,7 +42,11 @@ export function GvPillTabs({
         ))}
       </RadixTabs.List>
       {items.map((item) => (
-        <RadixTabs.Content key={item.value} value={item.value} className="focus:outline-none">
+        <RadixTabs.Content
+          key={item.value}
+          value={item.value}
+          className="flex flex-1 flex-col focus:outline-none"
+        >
           {item.content}
         </RadixTabs.Content>
       ))}

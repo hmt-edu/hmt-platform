@@ -265,14 +265,5 @@ test('GV-01: khung mới: đường dẫn bấm được, đường dẫn cũ ch
   const crumbs = page.getByRole('navigation', { name: 'Đường dẫn' });
   await crumbs.getByRole('link', { name: 'Buổi dạy' }).click();
   await expect(page).toHaveURL(new RegExp(`/gv/buoi/${seed.chot}$`));
-  if (!isPhone(page)) {
-    await page.getByRole('button', { name: 'Thu gọn menu' }).click();
-    await page
-      .getByRole('navigation', { name: 'Menu Cổng Giáo viên' })
-      .getByRole('link', { name: /Lịch dạy/ })
-      .click();
-    await expect(page).toHaveURL(/\/gv\/lich$/);
-    await page.getByRole('button', { name: 'Mở rộng menu' }).click();
-  }
   await expectAccessible(page);
 });

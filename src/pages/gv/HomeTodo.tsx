@@ -55,9 +55,13 @@ export function HomeTodo({
       />
       {cut && <Alert tone="warning">Có nhiều buổi quá, chỉ xét một phần. Xem đủ ở Lịch dạy.</Alert>}
       {count === 0 ? (
-        !cut && <TodoEmpty todayKey={todayKey} sessions={sessions} now={now} />
+        !cut && (
+          <div className="flex flex-1 items-center justify-center">
+            <TodoEmpty todayKey={todayKey} sessions={sessions} now={now} />
+          </div>
+        )
       ) : (
-        <ul className="divide-y divide-border">
+        <ul className="flex flex-1 flex-col justify-around divide-y divide-border">
           {reminder && (
             <li>
               <TodoLink

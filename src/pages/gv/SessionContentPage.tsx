@@ -315,10 +315,18 @@ function ContentForm({ overview, reload }: { overview: SessionOverview; reload: 
           : 'Cần ít nhất một dòng nội dung và chọn Giao hoặc Không giao BTVN. Tự lưu khi rời ô hoặc ngừng gõ.'}
       </p>
       <StickyActionBar>
+        <ButtonLink
+          to={`/gv/buoi/${overview.session_id}/diem-danh`}
+          variant="secondary"
+          className="mr-auto"
+        >
+          ‹ Quay lại
+        </ButtonLink>
         <AutoSaveStatusView status={auto.status} onRetry={() => void auto.flush()} />
         {editable && (
           <Button variant="primary" disabled={complete.isPending} onClick={() => void goNext()}>
             Tiếp theo: {isExam ? 'Chấm điểm' : 'Nhận xét HS'}
+            <Icon name="arrowRight" size={16} />
           </Button>
         )}
       </StickyActionBar>

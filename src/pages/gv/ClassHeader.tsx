@@ -169,11 +169,11 @@ export function ClassInfo({ overview: o }: { overview: ClassOverview }) {
     ['Trợ giảng', facts.assistants],
   ];
   return (
-    <section aria-labelledby="gv11-thong-tin" className="flex flex-col gap-2">
+    <section aria-labelledby="gv11-thong-tin" className="flex h-full flex-col gap-2">
       <h2 id="gv11-thong-tin" className="text-h4">
         Thông tin lớp
       </h2>
-      <dl className="grid grid-cols-[max-content_1fr] gap-x-4 gap-y-2 rounded-control border border-border bg-surface p-3 text-body">
+      <dl className="grid flex-1 grid-cols-[max-content_1fr] content-start gap-x-4 gap-y-2 rounded-control border border-border bg-surface p-3 text-body">
         {rows
           .filter(([, value]) => value)
           .map(([label, value]) => (

@@ -113,7 +113,7 @@ test('GV-01: giáo viên chỉ có cổng Giáo viên; điện thoại có thanh
   await loginStaff(page, 'gv.cs5');
   await expect(page).toHaveURL(/\/gv$/);
   const nav = page.getByRole('navigation', {
-    name: isPhone(page) ? 'Thanh điều hướng Cổng Giáo viên' : 'Menu Cổng Giáo viên',
+    name: isPhone(page) ? 'Thanh điều hướng Cổng giáo viên' : 'Menu Cổng giáo viên',
   });
   // Mục «Lịch dạy» có thể kèm số việc còn nợ (R-V2-37) tuỳ dữ liệu giả lúc chạy: nhãn chấp nhận số sau chữ.
   await expect(nav.getByRole('link')).toHaveText([

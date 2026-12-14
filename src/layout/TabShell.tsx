@@ -124,12 +124,22 @@ export function BottomBar({ title, tabs }: { title: string; tabs: ShellTab[] }) 
   );
 }
 
-export function TabBadge({ text }: { text: string | null | undefined }) {
+/** `inline`: chấm tròn đứng cuối dòng menu (cổng giáo viên); mặc định nổi ở góc trên phải ô. */
+export function TabBadge({
+  text,
+  inline = false,
+}: {
+  text: string | null | undefined;
+  inline?: boolean;
+}) {
   if (!text) return null;
   return (
     <span
       data-testid="tab-badge"
-      className="absolute right-1 top-1 min-w-5 rounded-full bg-danger-solid px-1 text-center text-caption font-semibold text-on-solid"
+      className={cn(
+        'min-w-5 rounded-full bg-danger-solid px-1 text-center text-caption font-semibold text-on-solid',
+        inline ? 'shrink-0' : 'absolute right-1 top-1',
+      )}
     >
       {text}
     </span>

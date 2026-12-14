@@ -282,7 +282,7 @@ export function TeacherSchedulePage() {
   if (narrow) {
     if (view === 'ds')
       return (
-        <div className="flex max-w-6xl flex-col gap-4">
+        <div className="flex flex-col gap-4">
           {header}
           <ScheduleList
             week={data}
@@ -297,7 +297,7 @@ export function TeacherSchedulePage() {
         </div>
       );
     return (
-      <div className="flex max-w-5xl flex-col gap-4">
+      <div className="flex flex-col gap-4">
         {header}
         <PhoneWeek
           data={data}

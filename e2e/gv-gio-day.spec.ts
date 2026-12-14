@@ -33,7 +33,7 @@ test('GV2-07: Báo cáo năm tab; buổi Hoàn thành trễ 2,5 giờ hiện ở
 }) => {
   await loginStaff(page, nguoiDayBai('gv'));
   await expect(page).toHaveURL(/\/gv$/);
-  const menu = isPhone(page) ? 'Thanh điều hướng Cổng Giáo viên' : 'Menu Cổng Giáo viên';
+  const menu = isPhone(page) ? 'Thanh điều hướng Cổng giáo viên' : 'Menu Cổng giáo viên';
   await page.getByRole('navigation', { name: menu }).getByRole('link', { name: 'Báo cáo' }).click();
   await expect(page).toHaveURL(/\/gv\/bao-cao$/);
   await expect(page.getByRole('heading', { level: 1, name: 'Báo cáo' })).toBeVisible();

@@ -65,7 +65,7 @@ export function TeacherClassPage() {
 
   const o = query.data;
   return (
-    <div className="flex w-full flex-col gap-5">
+    <div className="flex w-full flex-1 flex-col gap-5">
       <ClassHeader overview={o} />
 
       <GvPillTabs
@@ -80,7 +80,7 @@ export function TeacherClassPage() {
             content: (
               // Artifact GV11: bốn khối (ba nhóm điểm nhận xét + BTVN & kiểm tra). Thông tin lớp, Buổi học nằm dưới cho tới khi Chat chốt nơi chuyển.
               <div className="flex flex-col gap-5">
-                <div className="grid items-start gap-5 lg:grid-cols-2">
+                <div className="grid items-stretch gap-5 lg:grid-cols-2">
                   <ClassGroupBlock classId={classId} group="THAI_DO" />
                   <ClassScoreChart classId={classId} />
                   <ClassGroupBlock classId={classId} group="TIEP_THU" />
