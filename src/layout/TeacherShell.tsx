@@ -13,6 +13,8 @@ import { IconButton } from '../ui/Button';
 import { useOnline } from '../ui/useOnline';
 import { AccountMenu } from './AccountMenu';
 import { GvBackTitle } from './GvBackTitle';
+import { GvSessionTrail } from './GvSessionTrail';
+import { sessionRouteOf } from './sessionRoute';
 import { useClassCrumbName } from './useClassCrumbName';
 import { CrumbTailContext } from './CrumbTail';
 import { CrumbsContext, fromOf } from './crumbTrail';
@@ -111,6 +113,7 @@ export function TeacherShell() {
   const { pathname, search } = location;
   const state: unknown = location.state;
   const className = useClassCrumbName(pathname);
+  const sessionRoute = sessionRouteOf(pathname);
   const crumbsValue = useMemo(
     () => ({
       crumbs: teacherTrail(
@@ -155,6 +158,8 @@ export function TeacherShell() {
             >
               {canvasPage ? (
                 <div className="flex-1" />
+              ) : sessionRoute ? (
+                <GvSessionTrail sessionId={sessionRoute.sessionId} step={sessionRoute.step} />
               ) : (
                 <GvBackTitle crumbs={crumbsValue.crumbs} />
               )}
