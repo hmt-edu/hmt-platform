@@ -128,6 +128,32 @@ export function clearCell(): Cell {
 }
 
 /**
+ * «↺ Làm lại» ở S07 (Chat 03:47 15/12): mọi em có mặt về «chưa đánh giá» ở mọi tiêu chí đang bật, lời nhắn gửi phụ huynh để trống.
+ * Giữ «định hướng cải thiện» (không hiện ở màn này) và công tắc tiêu chí. Tự lưu gửi phần khác bản đã lưu (buildSave).
+ */
+export function clearReview(sheet: ReviewSheet, draft: ReviewDraft): ReviewDraft {
+  let next: ReviewDraft = { ...draft, notes: { ...draft.notes } };
+  for (const student of sheet.students) {
+    if (!isPresent(student)) continue;
+    for (const c of sheet.criteria) {
+      if (isEnabled(next, c)) next = setCell(next, student.student_id, c.criterion_id, clearCell());
+    }
+    next.notes[student.student_id] = { ...noteOf(next, student), comment: '' };
+  }
+  return next;
+}
+
+/** Có gì để «Làm lại» không: một ô đã chấm hoặc một lời nhắn (tính cả bản nháp). */
+export function hasReviewInput(sheet: ReviewSheet, draft: ReviewDraft): boolean {
+  return sheet.students.some(
+    (s) =>
+      isPresent(s) &&
+      (noteOf(draft, s).comment.trim() !== '' ||
+        sheet.criteria.some((c) => cellOf(draft, s, c.criterion_id).state !== 'CHUA_DANH_GIA')),
+  );
+}
+
+/**
  * Số tiêu chí đang bật đã chọn mức 1–5, và tổng số tiêu chí đang bật. Anh Trường 08/12 23:44: BẮT BUỘC đủ mọi tiêu chí, bỏ «Chưa đủ căn cứ»;
  * ô cũ còn ghi «Chưa đủ căn cứ» coi như chưa chọn mức.
  */

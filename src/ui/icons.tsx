@@ -83,6 +83,7 @@ import {
   Video,
   CalendarCheck,
   RotateCw,
+  Undo2,
   ZoomIn,
   ZoomOut,
   type LucideIcon,
@@ -174,6 +175,8 @@ export const ICONS = {
   user: CircleUser,
   warning: TriangleAlert,
   rotate: RotateCw,
+  /** «↺ Làm lại» ở chân các bước buổi dạy (artifact S05, S07). */
+  undo: Undo2,
   zoomIn: ZoomIn,
   zoomOut: ZoomOut,
 } satisfies Record<string, LucideIcon>;
