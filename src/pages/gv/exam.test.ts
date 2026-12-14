@@ -140,3 +140,11 @@ describe('Chấm kiểm tra (GV-07K)', () => {
     expect(isExamEditable('DONE', TONG)).toBe(false);
   });
 });
+
+describe('Điểm hiện dấu phẩy (F-1512-S08)', () => {
+  it('điểm lẻ hiện «7,5», không «7.5»; gõ lại vẫn đọc được', () => {
+    const s = st('a', { score: { total: 7.5, graded: true } as ExamStudent['score'] });
+    expect(initialDraft(s).total).toBe('7,5');
+    expect(parseScore(initialDraft(s).total)).toBe(7.5);
+  });
+});

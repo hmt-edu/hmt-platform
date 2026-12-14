@@ -67,8 +67,9 @@ export type ExamDrafts = Record<string, ExamDraft>;
 export const isPresent = (s: ExamStudent): boolean =>
   s.attendance_code !== null && PRESENT.includes(s.attendance_code);
 
+/** Điểm hiện dấu phẩy thập phân kiểu Việt (7,5); parseScore vẫn đọc cả dấu chấm. */
 const text = (n: number | null | undefined): string =>
-  n === null || n === undefined ? '' : String(n);
+  n === null || n === undefined ? '' : String(n).replace('.', ',');
 
 export function initialDraft(s: ExamStudent): ExamDraft {
   return {

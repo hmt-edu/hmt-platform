@@ -29,10 +29,7 @@ import {
   type ExamSheet,
   type ExamStudent,
 } from './exam';
-import { buildExamCard } from './exportCard';
-import { ExportPanel } from './ExportPanel';
 import { ReviewSessionActions } from './ReviewSessionActions';
-import { useExportedStudents } from './useExported';
 import { useExamSheet, useSaveExam } from './useExam';
 import { useSessionOverview } from './useSessionContent';
 
@@ -114,8 +111,6 @@ function ExamForm({ sheet }: { sheet: ExamSheet }) {
       : null;
   const progress = gradedProgress(sheet);
   const unmarked = sheet.students.some((s) => s.attendance_code === null);
-  const exported = useExportedStudents(sessionId);
-  const exportedSet = new Set(exported.data ?? []);
 
   const draftOf = (s: ExamStudent): ExamDraft => drafts[s.student_id] ?? initialDraft(s);
   const setDraft = (s: ExamStudent, next: ExamDraft) => {
@@ -143,27 +138,11 @@ function ExamForm({ sheet }: { sheet: ExamSheet }) {
           <>
             <Tag tone="warning">{typeName}</Tag>
             {done && <span className="text-caption text-fg-muted">Buổi đã Hoàn thành</span>}
-            {exam && (
-              <ExportPanel
-                compact
-                showOne={false}
-                sessionId={sessionId}
-                classCode={sheet.session.class_code}
-                sessionDate={sheet.session.session_date}
-                currentStudentId={null}
-                dirty={dirty}
-                items={sheet.students.map((s) => ({
-                  studentId: s.student_id,
-                  name: s.full_name,
-                  card: buildExamCard(sheet, s),
-                  exported: exportedSet.has(s.student_id),
-                }))}
-              />
-            )}
             <ReviewSessionActions
               sessionId={sessionId}
               unsaved={dirty}
               ticketLabel="Gửi ticket sửa điểm"
+              ticketOnly
             />
           </>
         }
@@ -188,12 +167,21 @@ function ExamForm({ sheet }: { sheet: ExamSheet }) {
               Đã chấm <span className="text-h3 font-bold text-brand-800">{progress.done}</span> /{' '}
               {progress.total} em có mặt.
             </p>
-            <progress
+            <div
+              role="progressbar"
               aria-label="Tiến độ chấm"
-              className="h-2 w-32 accent-brand-600"
-              value={progress.done}
-              max={progress.total || 1}
-            />
+              aria-valuemin={0}
+              aria-valuemax={progress.total}
+              aria-valuenow={progress.done}
+              className="h-2 w-32 overflow-hidden rounded-full bg-brand-100"
+            >
+              <div
+                className="h-full rounded-full bg-brand-600"
+                style={{
+                  width: `${progress.total ? (progress.done / progress.total) * 100 : 0}%`, // allow-number: đổi tỉ lệ sang phần trăm
+                }}
+              />
+            </div>
           </div>
         </section>
       ) : (
@@ -320,6 +308,11 @@ function ExamForm({ sheet }: { sheet: ExamSheet }) {
           unsaved={dirty}
           showStatus={auto.status.state !== 'error'}
           canComplete={sheet.session.status_code === 'DA_CHOT'}
+          hint={
+            progress.total > 0 && progress.done < progress.total
+              ? 'Cần chấm đủ cả lớp mới đi tiếp'
+              : undefined
+          }
         />
       )}
     </div>
@@ -428,9 +421,10 @@ function StudentRow({
       {present && (
         <label className="flex min-w-0 flex-col gap-1 text-caption">
           <span className="lg:sr-only">Nhận xét (không bắt buộc)</span>
-          <textarea
-            className={cn(INPUT_CLASS, 'resize-y py-1.5')}
-            rows={1}
+          {/* Artifact S08: nhận xét hiện như chữ trơn «Thêm nhận xét…», không khung, không tay kéo. */}
+          <input
+            type="text"
+            className="w-full min-w-0 truncate rounded-sm border-0 bg-transparent p-0 py-1.5 text-body text-fg outline-none placeholder:italic placeholder:text-fg-muted focus-visible:ring-2 focus-visible:ring-brand-600"
             placeholder="Thêm nhận xét…"
             aria-label={`Nhận xét của ${student.full_name}`}
             value={draft.comment}
