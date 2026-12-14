@@ -14,7 +14,7 @@ Dành cho Agent Migrate. Không dán tên, SĐT, id file thật vào chat, log, 
 
 ## 3. Đối soát 3 lớp
 - Lớp 1 — nguồn ↔ TRUY_VET: với mỗi tab nguồn đã đọc, số dòng TRUY_VET của tab = số dòng có dữ liệu của tab đó (không tính tiêu đề, dòng ghi chú/trống). Tab ngoài mẫu (Báo cáo, Chi tiết, Lead Workshop, Ebook, Học miễn phí, tháng 2025) phải KHÔNG có dòng nào.
-- Lớp 2 — TRUY_VET ↔ tab xuất: số `XUAT_CO_HOI` = số dòng `05_COHOI`; số `XUAT_PHIEU_TEST` = số dòng `06_PHIEUTEST` (cộng dòng gộp «cùng em cùng ngày»); mỗi `GOP_VAO` trỏ về một SĐT có dòng xuất; `BO_QUA` đều có lý do (trước tu_ngay, đã là học sinh, không SĐT hợp lệ, cơ sở khác/ONLINE, VALID_FALSE).
+- Lớp 2 — TRUY_VET ↔ tab xuất: số dòng `05_COHOI` = số `XUAT_CO_HOI` + `so_co_hoi_dai_dien_la_dong_hen_test` (cơ hội có dòng mới nhất là Hẹn test chỉ ghi `XUAT_PHIEU_TEST`, nên đếm riêng `XUAT_CO_HOI` thấp hơn là ĐÚNG); số `XUAT_PHIEU_TEST` = số dòng `06_PHIEUTEST` (cộng dòng gộp «cùng em cùng ngày»); mỗi `GOP_VAO` trỏ về một SĐT có dòng xuất; `BO_QUA` đều có lý do (trước tu_ngay, đã là học sinh, không SĐT hợp lệ, cơ sở khác/ONLINE, VALID_FALSE).
 - Lớp 3 — tab xuất ↔ `DOI_SOAT` / `DOI_SOAT_PHASE1`: so_co_hoi = số dòng 05_COHOI; tổng `so_co_hoi_nguoi:*` = so_co_hoi; `so_sdt_khac_nhau` = số SĐT khác nhau ở các dòng xuất; `so_dong_VALID_FALSE` = số dòng BO_QUA lý do VALID_FALSE. Sau khi nạp lên staging: đếm cơ hội/phiếu test của CS4 trên hệ thống phải bằng DOI_SOAT (qua màn Nhập dữ liệu, không đọc dữ liệu thật ra log).
 
 ## 4. Chỗ dễ sai

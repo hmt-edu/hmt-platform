@@ -224,6 +224,24 @@ describe('Phase 1 CS4 (cơ hội từ MKT + Hẹn test, không lớp/học sinh)
         '',
       ],
     ]),
+    mktTab('Lead MKT T4-2026', [
+      // Tình trạng gốc TRỐNG: giai đoạn trống thì vẫn phải ghi CAN_NGUOI_XEM (Agent Migrate 14/12).
+      [
+        3,
+        'Học sinh Mẫu 50',
+        '6',
+        '',
+        '',
+        'PH Mẫu 50',
+        '900000050',
+        '',
+        'Page T9',
+        'HMT4',
+        '',
+        '',
+        '',
+      ],
+    ]),
     mktTab('Lead MKT T3-2026', [
       [
         '15/12/2025',
@@ -445,7 +463,7 @@ describe('Phase 1 CS4 (cơ hội từ MKT + Hẹn test, không lớp/học sinh)
 
   it('cơ hội: một SĐT một cơ hội, 9 số thêm 0, Chốt không là học sinh → L8D kèm ngày chốt, tình trạng từ dòng mới nhất', () => {
     const c = tab('05_COHOI');
-    expect(c.map((x) => x.ma_cu)).toEqual(['0900000011', '0900000013', '0900000016']);
+    expect(c.map((x) => x.ma_cu)).toEqual(['0900000011', '0900000013', '0900000050', '0900000016']);
     expect(c[0]).toMatchObject({
       ngay_tao: '2026-01-05',
       giai_doan: 'L8',
@@ -454,6 +472,16 @@ describe('Phase 1 CS4 (cơ hội từ MKT + Hẹn test, không lớp/học sinh)
       nguoi_phu_trach: 'tuvanmau',
       co_so: 'CS4',
     });
+  });
+
+  it('tình trạng gốc TRỐNG → giai đoạn trống nhưng có CAN_NGUOI_XEM (không hỏng âm thầm)', () => {
+    const c = tab('05_COHOI').find((x) => x.ma_cu === '0900000050');
+    expect(c?.giai_doan).toBe('');
+    const x = tab('CAN_NGUOI_XEM').filter(
+      (r) => String(r.nguon).includes('Lead MKT T4-2026') && r.cot === 'giai_doan',
+    );
+    expect(x).toHaveLength(1);
+    expect(String(x[0]?.van_de)).toContain('Tình trạng gốc trống');
   });
 
   it('QUY_DOI mẫu: «Chuyển ngang» → Marketing|Transfer|Sibling Transfer (anh chốt 14/12)', () => {
@@ -585,14 +613,16 @@ describe('Phase 1 CS4 (cơ hội từ MKT + Hẹn test, không lớp/học sinh)
       tab('DOI_SOAT_PHASE1').map((r): [string, unknown] => [String(r.chi_so), r.gia_tri]),
     );
     expect(d).toMatchObject({
-      so_sdt_khac_nhau: 3,
+      so_sdt_khac_nhau: 4,
       so_dong_VALID_FALSE: 1,
       so_co_hoi_L8D: 1,
-      'so_co_hoi_nguoi:qlmau': 2,
+      'so_co_hoi_nguoi:qlmau': 3,
+      so_co_hoi_dai_dien_la_dong_hen_test: 2,
+      so_dong_nguon_XUAT_CO_HOI: 2,
     });
     const g2 = Object.fromEntries(
       tab('DOI_SOAT').map((r): [string, unknown] => [String(r.chi_so), r.gia_tri]),
     );
-    expect(g2).toMatchObject({ so_co_hoi: 3, so_co_hoi_L8: 1, so_phieu_test: 3 });
+    expect(g2).toMatchObject({ so_co_hoi: 4, so_co_hoi_L8: 1, so_phieu_test: 3 });
   });
 });

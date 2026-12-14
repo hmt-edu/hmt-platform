@@ -880,6 +880,20 @@ function gomCoHoiPhase1_(kq, cs, mkt, hen, ctx) {
     var gd = (rGd.loi ? '' : rGd.v).split('|');
     var giaiDoan = gd[0] || '';
     var nhomCon = gd[1] || '';
+    // Giai đoạn trống mà không có lỗi quy đổi (tình trạng gốc trống, hoặc QUY_DOI để trống cố ý): vẫn báo CAN_NGUOI_XEM, không để hỏng âm thầm (Agent Migrate 14/12).
+    if (!rGd.loi && !giaiDoan)
+      ghiXem_(
+        kq,
+        cs.ma,
+        T,
+        dGd.s,
+        'giai_doan',
+        chu_(dGd.s.tinh_trang),
+        'Sửa',
+        chu_(dGd.s.tinh_trang)
+          ? 'Tình trạng «' + chu_(dGd.s.tinh_trang) + '» quy đổi để trống: cơ hội chưa có giai đoạn'
+          : 'Tình trạng gốc trống: cơ hội chưa có giai đoạn',
+      );
     var ngayChot = '';
     if (giaiDoan === 'L8' && !nhomCon) {
       nhomCon = 'L8D';
@@ -1185,9 +1199,21 @@ function doiSoatPhase1_(kq) {
   kq.tab['06_PHIEUTEST'].forEach(function (p) {
     them(cs[p.sdt_ph] || '', 'so_phieu_test_trang_thai', p.trang_thai_phieu);
   });
+  var coXuat = {};
   kq.truyVet.forEach(function (t) {
     them(t[0], 'so_dong_nguon_' + t[5]);
     if (t[6] === 'VALID_FALSE') them(t[0], 'so_dong_VALID_FALSE');
+    if (t[5] === 'XUAT_CO_HOI') coXuat[t[0]] = (coXuat[t[0]] || 0) + 1;
+  });
+  // Cơ hội mà dòng đại diện là dòng Hẹn test (không có dòng XUAT_CO_HOI riêng; dòng XUAT_PHIEU_TEST mang kỳ vọng cơ hội):
+  // số dòng 05_COHOI = số dòng XUAT_CO_HOI + chỉ số này. Dùng khi đối soát để không hiểu nhầm là mất dòng.
+  var coCs = {};
+  kq.tab['05_COHOI'].forEach(function (c) {
+    coCs[c.co_so] = (coCs[c.co_so] || 0) + 1;
+  });
+  Object.keys(coCs).forEach(function (m) {
+    var n = coCs[m] - (coXuat[m] || 0);
+    for (var i = 0; i < n; i++) them(m, 'so_co_hoi_dai_dien_la_dong_hen_test');
   });
   Object.keys(dem)
     .sort()
