@@ -9,6 +9,18 @@
 -- giá Offline = đơn giá niêm yết, Online = đơn giá online (bỏ trống thì không bán Online), hiệu lực 01/09/2026.
 -- Ưu đãi: mã đổi «-» thành «_» (mã chính sách chỉ nhận chữ in, số, gạch dưới); «Giờ học» → áp loại LC, VIP, VNN, KR; mức 100% là chính sách
 -- «Tặng» (dòng tặng, mig 676). KHÔNG nạp: CK-000 (mức 0%: dòng mặc định «không chiết khấu», hệ thống không cần); CK-GT500 (loại «Số tiền» chưa có trong hệ thống (chỉ % và tặng giờ)).
+-- Chốt chặn môi trường (15/12/2026, Chat giao 03:12, trước mốc deploy bản chạy thật CS4): chỉ chạy khi DB mang khoá STAGING
+-- (app.deployment_env, cùng cách seed-staging-gv.sql), hoặc ở máy local / CI khi lệnh chạy truyền -v cho_phep_local=1
+-- (npm run db:*, ci.yml). Bản chạy thật không có cả hai: in một dòng và dừng, không ghi gì.
+\set ON_ERROR_STOP on
+\if :{?cho_phep_local}
+\else
+select not exists (select from app.deployment_env where env_code = 'STAGING') as not_staging \gset
+\if :not_staging
+\echo 'seed-staging-san-pham: DB không có khoá môi trường STAGING, bỏ qua.'
+\quit
+\endif
+\endif
 begin;
 
 -- Mã thêm mới ở lần chạy này (để chỉ ngừng đúng các mã này ở cuối).
