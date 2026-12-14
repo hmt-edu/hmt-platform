@@ -437,6 +437,11 @@ describe('Phase 1 CS4 (cơ hội từ MKT + Hẹn test, không lớp/học sinh)
     });
   });
 
+  it('QUY_DOI mẫu: «Chuyển ngang» → Marketing|Transfer|Sibling Transfer (anh chốt 14/12)', () => {
+    const q = tab('QUY_DOI').find((r) => r.muc === 'NGUON' && r.gia_tri_cu === 'Chuyển ngang');
+    expect(q?.gia_tri_moi).toBe('Marketing|Transfer|Sibling Transfer');
+  });
+
   it('COT_NGUON mẫu có cột dong_du_lieu: Hẹn test và Thông tin HS từ dòng 3, MKT ngay dưới tiêu đề', () => {
     const cot = tab('COT_NGUON');
     const dl = (nhom: string) => {

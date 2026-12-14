@@ -42,5 +42,7 @@ describe('GV2-05: thẻ lớp trên điện thoại', () => {
     expect(links[0]?.textContent).toContain('Vào lớp');
     expect(links[0]?.textContent).toContain('CS5-X');
     expect(links[1]?.textContent).toContain('Xem chi tiết');
+    expect(links[0]?.textContent).toContain('8 học sinh');
+    expect(links[0]?.textContent).toContain('Trợ giảng');
   });
 });

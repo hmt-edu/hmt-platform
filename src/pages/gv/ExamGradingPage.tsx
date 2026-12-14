@@ -1,5 +1,5 @@
 import { useState, type ReactNode } from 'react';
-import { AutoSaveStatusView } from './AutoSaveStatusView';
+import { AutoSaveStatusView, SaveDraftButton } from './AutoSaveStatusView';
 import { TEXT_SAVE_DELAY_MS, useAutoSave } from './useAutoSave';
 import { Navigate, useParams } from 'react-router';
 import { Button, ButtonLink } from '../../ui/Button';
@@ -186,12 +186,14 @@ function ExamForm({ sheet }: { sheet: ExamSheet }) {
               ` (Nhớ ${exam.max_memory} · Hiểu ${exam.max_understand} · Vận dụng ${exam.max_apply})`}
           </Fact>
           <div className="ml-auto flex items-center gap-3">
+            {/* Artifact S08: số đã chấm to màu cam, thanh cam. */}
             <p className="font-semibold tabular">
-              Đã chấm {progress.done}/{progress.total} em có mặt.
+              Đã chấm <span className="text-h3 font-bold text-brand-800">{progress.done}</span> /{' '}
+              {progress.total} em có mặt.
             </p>
             <progress
               aria-label="Tiến độ chấm"
-              className="h-1.5 w-28 accent-action"
+              className="h-2 w-32 accent-brand-600"
               value={progress.done}
               max={progress.total || 1}
             />
@@ -224,6 +226,7 @@ function ExamForm({ sheet }: { sheet: ExamSheet }) {
           </Button>
         </Alert>
       )}
+      {editable && <SaveDraftButton status={auto.status} onSave={() => void auto.flush()} />}
 
       {exam && phone && sheet.students.length > 0 && (
         <section aria-label="Chấm từng em" className="flex flex-col gap-2">

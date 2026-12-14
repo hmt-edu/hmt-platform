@@ -35,7 +35,7 @@ const left = (done?: number, total?: number) =>
 const KINDS: Kind[] = [
   {
     key: 'review',
-    title: 'Còn thiếu nhận xét',
+    title: 'Nhận xét học sinh cần bổ sung',
     match: (s, now) => {
       const n = left(s.progress?.review_done, s.progress?.review_total);
       return s.status_code === 'DA_CHOT' && endsAt(s).getTime() <= now.getTime() && n > 0
@@ -55,7 +55,7 @@ const KINDS: Kind[] = [
   },
   {
     key: 'homework',
-    title: 'BTVN buổi trước chưa chấm',
+    title: 'BTVN buổi trước cần chấm',
     match: (s, now) => {
       if (s.progress?.homework_state !== 'CAN_CHAM') return null;
       const n = left(s.progress.homework_done, s.progress.homework_total);
