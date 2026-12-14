@@ -29,10 +29,7 @@ import {
   type ExamSheet,
   type ExamStudent,
 } from './exam';
-import { buildExamCard } from './exportCard';
-import { ExportPanel } from './ExportPanel';
 import { ReviewSessionActions } from './ReviewSessionActions';
-import { useExportedStudents } from './useExported';
 import { useExamSheet, useSaveExam } from './useExam';
 import { useSessionOverview } from './useSessionContent';
 
@@ -114,8 +111,6 @@ function ExamForm({ sheet }: { sheet: ExamSheet }) {
       : null;
   const progress = gradedProgress(sheet);
   const unmarked = sheet.students.some((s) => s.attendance_code === null);
-  const exported = useExportedStudents(sessionId);
-  const exportedSet = new Set(exported.data ?? []);
 
   const draftOf = (s: ExamStudent): ExamDraft => drafts[s.student_id] ?? initialDraft(s);
   const setDraft = (s: ExamStudent, next: ExamDraft) => {
@@ -143,27 +138,11 @@ function ExamForm({ sheet }: { sheet: ExamSheet }) {
           <>
             <Tag tone="warning">{typeName}</Tag>
             {done && <span className="text-caption text-fg-muted">Buổi đã Hoàn thành</span>}
-            {exam && (
-              <ExportPanel
-                compact
-                showOne={false}
-                sessionId={sessionId}
-                classCode={sheet.session.class_code}
-                sessionDate={sheet.session.session_date}
-                currentStudentId={null}
-                dirty={dirty}
-                items={sheet.students.map((s) => ({
-                  studentId: s.student_id,
-                  name: s.full_name,
-                  card: buildExamCard(sheet, s),
-                  exported: exportedSet.has(s.student_id),
-                }))}
-              />
-            )}
             <ReviewSessionActions
               sessionId={sessionId}
               unsaved={dirty}
               ticketLabel="Gửi ticket sửa điểm"
+              ticketOnly
             />
           </>
         }
@@ -318,6 +297,7 @@ function ExamForm({ sheet }: { sheet: ExamSheet }) {
           flush={auto.flush}
           unsaved={dirty}
           showStatus={auto.status.state !== 'error'}
+          hint="Cần chấm đủ cả lớp mới đi tiếp"
           canComplete={sheet.session.status_code === 'DA_CHOT'}
         />
       )}
@@ -428,7 +408,7 @@ function StudentRow({
         <label className="flex min-w-0 flex-col gap-1 text-caption">
           <span className="lg:sr-only">Nhận xét (không bắt buộc)</span>
           <textarea
-            className={cn(INPUT_CLASS, 'resize-y py-1.5')}
+            className="focus-ring w-full resize-none rounded-control border border-transparent bg-transparent px-0 py-1 text-body hover:border-border focus:border-border-strong focus:px-2"
             rows={1}
             placeholder="Thêm nhận xét…"
             aria-label={`Nhận xét của ${student.full_name}`}

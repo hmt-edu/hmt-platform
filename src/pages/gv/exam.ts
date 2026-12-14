@@ -68,7 +68,7 @@ export const isPresent = (s: ExamStudent): boolean =>
   s.attendance_code !== null && PRESENT.includes(s.attendance_code);
 
 const text = (n: number | null | undefined): string =>
-  n === null || n === undefined ? '' : String(n);
+  n === null || n === undefined ? '' : String(n).replace('.', ','); // artifact S08: «7,5», dấu phẩy
 
 export function initialDraft(s: ExamStudent): ExamDraft {
   return {

@@ -159,7 +159,7 @@ test('GV-07K: nhập điểm 3 nhóm, tổng tự cộng, chặn vượt tối �
   await saved;
 
   await page.reload();
-  await expect(page.getByLabel('Vận dụng của Em giả E2E An')).toHaveValue('2.5');
+  await expect(page.getByLabel('Vận dụng của Em giả E2E An')).toHaveValue('2,5');
   if (isPhone(page)) {
     await page.getByRole('button', { name: 'Em kế ›' }).click();
     await page.getByRole('button', { name: 'Em kế ›' }).click();

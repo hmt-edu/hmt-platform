@@ -13,12 +13,15 @@ export function ReviewSessionActions({
   sessionId,
   unsaved,
   ticketLabel = 'Gửi ticket sửa nhận xét',
+  ticketOnly = false,
 }: {
   sessionId: string;
   /** Còn phần nhận xét chưa lưu: lưu xong mới xuất. */
   unsaved: boolean;
   /** Màn Chấm kiểm tra ghi «sửa điểm» (RS-511 T4). */
   ticketLabel?: string;
+  /** Màn Chấm kiểm tra (artifact S08): chỉ còn nút gửi ticket khi buổi đã Hoàn thành, không xuất báo cáo, không «Kiểm và hoàn tất». */
+  ticketOnly?: boolean;
 }) {
   const overview = useSessionOverview(sessionId).data;
   const requiresReview = useBoolSetting('session_done_requires_review');
@@ -26,10 +29,11 @@ export function ReviewSessionActions({
   if (!overview) return null;
   const { status_code: status } = overview;
   if (status !== 'DA_CHOT' && status !== 'DONE') return null;
+  if (ticketOnly && status !== 'DONE') return null;
   return (
     <div className="flex flex-wrap justify-end gap-2">
-      <ClassReportExport sessionId={sessionId} disabled={unsaved} />
-      {status === 'DA_CHOT' && hasEnded(overview, new Date()) && (
+      {!ticketOnly && <ClassReportExport sessionId={sessionId} disabled={unsaved} />}
+      {!ticketOnly && status === 'DA_CHOT' && hasEnded(overview, new Date()) && (
         <Button onClick={() => setDialog('complete')}>Kiểm và hoàn tất</Button>
       )}
       {status === 'DONE' && (
