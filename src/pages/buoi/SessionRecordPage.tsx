@@ -4,12 +4,14 @@
 // Done (DD2): Done tay (R-GIO-09), Nhập thay điểm danh (R-GIO-11), cách hoàn tất và cờ Thiếu nhận xét (R-GIO-12). Nhập thay nhận xét, điểm, BTVN chờ Design.
 // Chưa làm (làm sau 17/11): "Báo nghỉ trước", "Đưa về Nháp".
 // Lệch khung có chủ đích: nhãn lớp "môn + mã lớp" (như cụm Lớp), không có "Nhãn bài" riêng ngoài bài bắt đầu của lớp.
+import { useQueryClient } from '@tanstack/react-query';
 import { useState } from 'react';
 import { useParams } from 'react-router';
 import { useCrumbTail } from '../../layout/CrumbTail';
 import { useNavigateFrom } from '../../layout/crumbTrail';
 import { errorOf } from '../../lib/db';
 import { formatDate, formatDateTime, formatNumber } from '../../lib/format';
+import { useAuth } from '../../lib/auth/authContext';
 import { useAccess } from '../../nav/AccessContext';
 import { DetailField, DetailSection, RecordDetail } from '../../record/Detail';
 import { Button } from '../../ui/Button';
@@ -37,6 +39,7 @@ import {
   studentSlipsLabel,
   studentSlipsText,
 } from './classReportSection';
+import { ClassReportExport } from '../gv/ClassReportExport';
 import { useReviewSheet } from '../gv/useReview';
 import { EXCLUDED_LABEL, classLabel, doneModeLabel, sessionNoLabel } from './sessionLogic';
 import {
@@ -69,10 +72,14 @@ const CHATTER_FORMAT = {
     column === 'status_code' ? (STEPS.find((x) => x.code === value)?.label ?? null) : null,
 };
 
+const EXPORT_FOR_TEACHER_ROLES = ['CSKH', 'BRANCH_MANAGER', 'ADMIN'];
+
 export function SessionRecordPage() {
   const { id } = useParams();
   const query = useSessionRecord(id);
   const access = useAccess();
+  const { claims } = useAuth();
+  const queryClient = useQueryClient();
   const openFrom = useNavigateFrom();
   const toast = useToast();
   const close = useCloseSession();
@@ -134,6 +141,9 @@ export function SessionRecordPage() {
   const view = 'view' as const;
   const inStages = STEPS.some((st) => st.code === s.status_code);
   const canClose = s.status_code === 'NHAP' && access.can('SESSION', 'SUA');
+  // GV2-08: CSKH, Quản lý cơ sở, Admin xuất báo cáo lớp thay giáo viên (anh chốt 30/11 12:46; hàm mig 748 kiểm lại).
+  const canExportForTeacher =
+    reportText !== null && (claims?.roles ?? []).some((r) => EXPORT_FOR_TEACHER_ROLES.includes(r));
   const canOps = s.status_code === 'DA_CHOT' && access.can('ATTENDANCE', 'SUA');
   // Nhập thay giáo viên (R-GIO-11): chỉ Điểm danh · Duyệt, buổi chưa Done. Done tay (R-GIO-09) đi cùng quyền Điểm danh · Sửa.
   const canProxy =
@@ -231,6 +241,15 @@ export function SessionRecordPage() {
             )}
             {canEditSession && <Button onClick={() => setCancelling(true)}>Huỷ</Button>}
             {canCorrect && <Button onClick={() => setCorrecting(true)}>Sửa điểm danh</Button>}
+            {canExportForTeacher && (
+              <ClassReportExport
+                sessionId={s.id}
+                label="Xuất báo cáo lớp thay giáo viên"
+                onExported={() =>
+                  queryClient.invalidateQueries({ queryKey: ['session-record', s.id] })
+                }
+              />
+            )}
             {info?.missing_review && <Tag tone="warning">Thiếu nhận xét</Tag>}
             {!inStages && <Tag tone={sessionTone(s.status_code)}>{s.status_name}</Tag>}
           </span>

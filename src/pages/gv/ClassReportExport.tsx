@@ -41,11 +41,17 @@ export function ClassReportExport({
   sessionId,
   primary = false,
   disabled = false,
+  label = 'Xuất báo cáo lớp',
+  onExported,
 }: {
   sessionId: string;
   primary?: boolean;
   /** Còn thay đổi chưa lưu trên trang: lưu xong mới xuất (tệp phải đúng dữ liệu đã lưu). */
   disabled?: boolean;
+  /** Nhãn nút; CRM (GV2-08) dùng «Xuất báo cáo lớp thay giáo viên». */
+  label?: string | undefined;
+  /** Gọi sau khi ghi cờ xuất, để màn gọi (CRM chi tiết buổi) tải lại dữ liệu của mình. */
+  onExported?: (() => Promise<unknown> | void) | undefined;
 }) {
   const supabase = useDb();
   const client = useQueryClient();
@@ -86,6 +92,7 @@ export function ClassReportExport({
       await Promise.all([
         client.invalidateQueries({ queryKey: ['gv-session-overview', sessionId] }),
         client.invalidateQueries({ queryKey: sessionExportKey(sessionId) }),
+        onExported?.(),
       ]);
       toast({ tone: 'success', title: 'Đã xuất báo cáo lớp' });
       setOpen(false);
@@ -107,7 +114,7 @@ export function ClassReportExport({
           void data.refetch();
         }}
       >
-        Xuất báo cáo lớp
+        {label}
       </Button>
       {open && (
         <FormDialog

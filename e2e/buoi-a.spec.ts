@@ -77,6 +77,13 @@ test('BUOI-02: bản ghi buổi Chốt lịch có danh sách, hai cột điểm 
   await expect(page.getByRole('heading', { name: 'Báo cáo lớp và phiếu từng em' })).toBeVisible();
   await expect(page.getByText('Chưa xuất', { exact: true })).toBeVisible();
   await expect(page.getByText('Người xuất gần nhất', { exact: true })).toBeVisible();
+  // C-30-26 (GV2-08): CSKH xuất báo cáo lớp thay giáo viên, dùng chung hộp xuất của cổng GV. Chỉ mở hộp, không xuất (giữ «Chưa xuất» cho bài khác).
+  await page.getByRole('button', { name: 'Xuất báo cáo lớp thay giáo viên' }).click();
+  const exportDialog = page.getByRole('dialog', { name: 'Xuất báo cáo lớp' });
+  await expect(exportDialog).toBeVisible();
+  await expect(exportDialog.getByText('Định dạng').first()).toBeVisible();
+  await exportDialog.getByRole('button', { name: 'Huỷ', exact: true }).click();
+  await expect(exportDialog).toHaveCount(0);
 });
 
 test('BUOI-02: buổi Nháp có nút Chốt lịch; chốt xong thì thành Chốt lịch', async ({ page }) => {
