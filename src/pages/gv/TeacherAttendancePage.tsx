@@ -12,7 +12,7 @@ import { AutoSaveStatusView } from './AutoSaveStatusView';
 import { SHOWN_ON_SCREEN_CODE, useAutoSave } from './useAutoSave';
 import { Button, ButtonLink } from '../../ui/Button';
 import { Tag } from '../../ui/Data';
-import { ConfirmDialog, UnsavedGuard } from '../../ui/Dialogs';
+import { BlockingDialog, ConfirmDialog, UnsavedGuard } from '../../ui/Dialogs';
 import { Alert, Spinner, StateView } from '../../ui/Feedback';
 import { StickyActionBar } from '../../ui/StickyActionBar';
 import { cn } from '../../ui/cn';
@@ -339,17 +339,28 @@ export function TeacherAttendancePage() {
       {done && <p className="text-caption text-fg-muted">Không sửa được ở cổng giáo viên.</p>}
 
       <AttendanceDialogs attendance={attendance} statuses={data.statuses} />
-      {firstStatus && (
+      {/* Artifact S05: còn em trống thì hỏi kèm số em, nút «Đồng ý» xanh lá; không còn ai thì báo và chỉ có «Huỷ». */}
+      {firstStatus && total - marked > 0 && (
         <ConfirmDialog
           open={dialog === 'tick'}
           onOpenChange={(open) => !open && setDialog(null)}
           title={`Đánh dấu ${firstName} cả lớp?`}
           description={`Có ${total - marked} học sinh chưa điểm danh sẽ được đánh dấu «${firstStatus.name}». Học sinh đã chọn trạng thái được giữ nguyên.`}
           confirmLabel="Đồng ý"
+          tone="success"
           onConfirm={() => {
             attendance.fillEmpty(firstStatus.code);
             setDialog(null);
           }}
+        />
+      )}
+      {firstStatus && total - marked === 0 && (
+        <BlockingDialog
+          open={dialog === 'tick'}
+          onOpenChange={(open) => !open && setDialog(null)}
+          title={`Đánh dấu ${firstName} cả lớp?`}
+          message="Tất cả học sinh đã được điểm danh, không còn ai để tick nhanh."
+          acknowledgeLabel="Huỷ"
         />
       )}
       <ConfirmDialog
