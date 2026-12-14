@@ -596,6 +596,13 @@ var QUY_DOI_MAU = [
   ['NGUON', 'TNC', 'Marketing|Facebook Ads|Inbox', '', 'Tin nhắn cũ: khách nhắn page trước đây'],
   ['NGUON', 'ACE', 'Marketing|Upsale|Cross-Sale', '', 'Anh chị em của học sinh đang học'],
   ['NGUON', 'HSC', 'Marketing|Upsale|Cross-Sale', '', 'Học sinh cũ quay lại'],
+  [
+    'NGUON',
+    'Chuyển ngang',
+    'Marketing|Transfer|Sibling Transfer',
+    '',
+    'Chuyển học phí cho anh chị em (anh chốt 14/12, mig 871)',
+  ],
   ['NGUON', 'PH/HS GT', 'Marketing|Referral|By Customer', '', 'Phụ huynh, học sinh giới thiệu'],
   ['NGUON', 'PH qua TT', 'Marketing|Referral|By Customer', '', ''],
   ['NGUON', 'PH qua nhà 9', 'Marketing|Referral|By Customer', '', ''],
