@@ -59,7 +59,8 @@ create table app.email_outbox (
   sent_at timestamptz,
   created_at timestamptz not null default now(),
   created_by uuid,
-  updated_at timestamptz not null default now()
+  updated_at timestamptz not null default now(),
+  updated_by uuid
 );
 comment on table app.email_outbox is 'Hàng chờ gửi thư cấp tài khoản (liên kết đặt mật khẩu) cho nhân viên. Không lưu liên kết, không lưu mật khẩu, không lưu địa chỉ email (đọc từ tài khoản lúc gửi).';
 -- Chỉ mục: (1) hàm lấy việc tìm theo trạng thái và giờ thử tiếp; (2) màn Người dùng xem thư của một người; (3) mỗi người chỉ một thư đang chờ/đang gửi.
@@ -67,6 +68,8 @@ create index email_outbox_due_idx on app.email_outbox (next_attempt_at) where st
 create index email_outbox_user_idx on app.email_outbox (user_id, created_at desc);
 create unique index email_outbox_open_uq on app.email_outbox (user_id) where status in ('CHO', 'DANG_GUI');
 alter table app.email_outbox enable row level security;
+-- Khuôn chuẩn (CLAUDE.md, bảng nghiệp vụ): điền created_by/updated_by, ghi audit_log (ai xếp thư cho ai), chặn xoá cứng. Bài kiểm 430 bắt buộc.
+select app.apply_standard('app.email_outbox');
 -- Admin xem được trạng thái gửi (màn QT-03, QT-18); không ai ghi trực tiếp, chỉ qua hàm.
 create policy email_outbox_read on app.email_outbox for select to authenticated
   using ((select app.current_user_ready()) and (select app.has_permission('ADMIN', 'XEM')));
