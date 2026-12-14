@@ -12,6 +12,8 @@ const stat = (id: string, rate: number | null, attention: { code: string; text: 
   attention,
 });
 
+vi.mock('./ClassScoreChart', () => ({ ClassScoreChart: () => <div>biểu đồ điểm BTVN</div> }));
+
 vi.mock('./useClassStudentStats', () => ({
   useClassStudentStats: () => ({
     isError: false,

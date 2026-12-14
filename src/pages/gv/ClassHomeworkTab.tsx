@@ -4,6 +4,9 @@
 import { Button } from '../../ui/Button';
 import { Table, Tag, type Column } from '../../ui/Data';
 import { Alert, StateView } from '../../ui/Feedback';
+import { GvAvatar } from '../../ui/GvAvatar';
+import { GvStatCard } from '../../ui/GvStatCard';
+import { ClassScoreChart } from './ClassScoreChart';
 import { errorOf } from '../../lib/db';
 import { NARROW_TABLE, useMedia } from '../../ui/useMedia';
 import { ClassStudentCards } from './ClassStudentCards';
@@ -25,8 +28,11 @@ const columns: Column<StudentRow>[] = [
     header: 'Học sinh',
     primary: true,
     cell: (s) => (
-      <span className="font-semibold">
-        {s.no}. {s.full_name}
+      <span className="flex items-center gap-2 font-semibold">
+        <GvAvatar name={s.full_name} size="sm" />
+        <span>
+          {s.no}. {s.full_name}
+        </span>
       </span>
     ),
   },
@@ -82,13 +88,16 @@ export function ClassHomeworkTab({
   return (
     <div className="flex flex-col gap-4">
       {whole && (
-        <dl className="grid max-w-xs grid-cols-1">
-          <div className="rounded-control border border-border bg-surface p-3">
-            <dt className="text-caption font-semibold text-fg-label">Làm BTVN</dt>
-            <dd className="text-h2">{percentText(whole.rate)}</dd>
-            <dd className="text-caption text-fg-muted">cả lớp</dd>
-          </div>
-        </dl>
+        <div className="grid items-start gap-4 lg:grid-cols-[minmax(0,1fr)_minmax(0,2fr)]">
+          <GvStatCard
+            icon="homework"
+            tone="success"
+            label="Làm BTVN"
+            value={percentText(whole.rate)}
+            note="cả lớp"
+          />
+          <ClassScoreChart classId={classId} />
+        </div>
       )}
       <section aria-labelledby="gv11-btvn-hs" className="flex flex-col gap-2">
         <h2 id="gv11-btvn-hs" className="text-h4">
