@@ -137,7 +137,8 @@ test('GV2-03: Danh sách: máy tính là bảng, điện thoại là chip trạn
   // Điện thoại vẽ thẻ chip, không có chân bảng.
   const footer = page.getByText(/^Hiển thị \d+ buổi · Buổi quá hạn và còn thiếu xếp đầu$/);
   if (isPhone(page)) await expect(footer).toHaveCount(0);
-  else await expect(footer).toBeVisible();
+  // Chân bảng chỉ có khi còn buổi sau khi áp Favorite; không còn buổi thì khung báo trống (tuỳ ngày chạy bộ mẫu).
+  else await expect(footer.or(page.getByText('Không có buổi nào khớp bộ lọc'))).toBeVisible();
 });
 
 test('GV2-03: máy tính chuyển Lịch, Danh sách, Kanban; Kanban chia cột theo trạng thái, chỉ xem', async ({
