@@ -3,7 +3,7 @@
 // Kiểm quyền: gọi hàm DB bằng chính token của người gọi (app.assert_account_admin).
 import { createClient } from 'npm:@supabase/supabase-js@2.117.3';
 import { corsHeaders, fail, HTTP, json, publishableKey, secretKey } from '../_shared/http.ts';
-import { checkPassword, toAuthEmail } from '../_shared/login-rules.ts';
+import { checkPassword, isInternalStudentEmail, toAuthEmail } from '../_shared/login-rules.ts';
 import { generateTempPassword } from '../_shared/temp-password.ts';
 
 const SUPABASE_URL = Deno.env.get('SUPABASE_URL') ?? '';
@@ -64,9 +64,11 @@ Deno.serve(async (req) => {
         : isParent
           ? toAuthEmail(parentCode ?? '')
           : String(body.email ?? '').trim().toLowerCase();
-      // Không gửi sẵn mật khẩu thì máy chủ sinh mật khẩu tạm và trả một lần (form Tạo người dùng QT-03).
+      // Nhân viên (không phải học sinh, phụ huynh): nhận LIÊN KẾT đặt mật khẩu qua email (hàng chờ thư), không có mật khẩu tạm nào để trả.
+      // Mật khẩu ở Auth là chuỗi ngẫu nhiên bỏ đi, không ai biết. Học sinh, phụ huynh giữ luồng mật khẩu tạm như cũ.
+      const viaLink = !isStudent && !isParent;
       let password = String(body.password ?? '');
-      const generated = password === '';
+      const generated = password === '' || viaLink;
       if (generated) password = await makeTempPassword();
       if (!loginEmail || (isStudent && !studentCode) || (isParent && !parentCode)) {
         return fail(req, HTTP.BAD_REQUEST, 'HMT_THIEU_THONG_TIN', 'Thiếu email, mã học sinh hoặc mã phụ huynh.');
@@ -117,6 +119,17 @@ Deno.serve(async (req) => {
         await admin.auth.admin.deleteUser(created.user.id);
         return rpcFail(error);
       }
+      if (viaLink) {
+        // Xếp thư MỚI vào hàng chờ. Trượt thì tài khoản vẫn đã tạo: báo rõ để Admin bấm Gửi lại, không gỡ tài khoản.
+        const { error: queueError } = await asCaller.rpc('queue_account_email', { p_user_id: created.user.id, p_kind: 'MOI' });
+        const linkResponse = json(req, HTTP.OK, {
+          userId: created.user.id,
+          mailQueued: !queueError,
+          ...(queueError ? { mailError: queueError.hint?.startsWith('HMT_') ? queueError.hint : 'HMT_LOI' } : {}),
+        });
+        linkResponse.headers.set('Cache-Control', 'no-store');
+        return linkResponse;
+      }
       const response = json(req, HTTP.OK, generated ? { userId: created.user.id, password } : { userId: created.user.id });
       response.headers.set('Cache-Control', 'no-store');
       return response;
@@ -161,7 +174,14 @@ Deno.serve(async (req) => {
     case 'reset_password': {
       // Không gửi sẵn mật khẩu thì máy chủ sinh mật khẩu tạm ngẫu nhiên (cùng độ dài, chính sách như lúc nạp người dùng) và trả MỘT lần
       // cho Admin; không lưu, không ghi nhật ký. Có gửi `password` thì kiểm theo chính sách như trước.
-      let password = String(body.password ?? '');
+      // Nhân viên (có email thật): thay mật khẩu bằng chuỗi ngẫu nhiên bỏ đi, đánh dấu bắt đổi, xếp thư ĐAT_LAI chứa liên kết; không trả mật khẩu.
+      // Học sinh, phụ huynh (không có email thật): giữ mật khẩu tạm trả một lần như cũ.
+      // Soát E2: kiểm người dùng đích tồn tại TRƯỚC khi đổi mật khẩu ở Auth (đổi rồi mới thấy không có đích thì mật khẩu đã đổi mà không đánh dấu bắt đổi lại).
+      const { data: target, error: targetError } = await admin.auth.admin.getUserById(userId);
+      if (targetError || !target?.user) return fail(req, HTTP.NOT_FOUND, 'HMT_KHONG_TIM_THAY', 'Không tìm thấy người dùng.');
+      const targetEmail = String(target.user.email ?? '').toLowerCase();
+      const viaLink = !isInternalStudentEmail(targetEmail);
+      let password = viaLink ? '' : String(body.password ?? '');
       let generated = false;
       if (password === '') {
         password = await makeTempPassword();
@@ -169,13 +189,17 @@ Deno.serve(async (req) => {
       }
       const problem = await passwordProblem(password);
       if (problem) return fail(req, HTTP.BAD_REQUEST, 'HMT_MAT_KHAU_YEU', problem);
-      // Soát E2: kiểm người dùng đích tồn tại TRƯỚC khi đổi mật khẩu ở Auth (đổi rồi mới thấy không có đích thì mật khẩu đã đổi mà không đánh dấu bắt đổi lại).
-      const { data: target, error: targetError } = await admin.auth.admin.getUserById(userId);
-      if (targetError || !target?.user) return fail(req, HTTP.NOT_FOUND, 'HMT_KHONG_TIM_THAY', 'Không tìm thấy người dùng.');
       const { error: authError } = await admin.auth.admin.updateUserById(userId, { password });
       if (authError) return fail(req, HTTP.BAD_REQUEST, 'HMT_LOI', authError.message);
       const { error } = await asCaller.rpc('admin_mark_password_reset', { p_user_id: userId });
       if (error) return rpcFail(error);
+      if (viaLink) {
+        const { error: queueError } = await asCaller.rpc('queue_account_email', { p_user_id: userId, p_kind: 'DAT_LAI' });
+        if (queueError) return rpcFail(queueError);
+        const linkResponse = json(req, HTTP.OK, { ok: true, mailQueued: true });
+        linkResponse.headers.set('Cache-Control', 'no-store');
+        return linkResponse;
+      }
       const response = json(req, HTTP.OK, generated ? { ok: true, password } : { ok: true });
       response.headers.set('Cache-Control', 'no-store');
       return response;
