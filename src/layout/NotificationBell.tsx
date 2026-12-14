@@ -10,6 +10,7 @@ import { Popover } from '../ui/Overlays';
 import { useUnreadNotifications } from './useUnreadNotifications';
 import { useToast } from '../ui/toastContext';
 import {
+  noticeTime,
   notificationPath,
   teacherNotificationPath,
   timeAgo,
@@ -154,24 +155,47 @@ export function NotificationBell({
                 <button
                   type="button"
                   onClick={() => void openOne(n)}
-                  className="focus-ring flex w-full gap-2 border-b border-border p-3 text-left hover:bg-surface-subtle"
+                  className={cn(
+                    'focus-ring flex w-full gap-2 border-b border-border p-3 text-left hover:bg-surface-subtle',
+                    within && !n.read_at && 'bg-brand-50',
+                  )}
                 >
-                  <span
-                    aria-hidden="true"
-                    className={cn(
-                      'mt-1.5 size-2 shrink-0 rounded-full',
-                      n.read_at ? 'bg-transparent' : 'bg-brand-500',
-                    )}
-                  />
+                  {/* Cổng Giáo viên (artifact GV19): biểu tượng tròn, giờ cụ thể, chấm cam ở bên phải dòng chưa đọc. */}
+                  {within && (
+                    <span
+                      aria-hidden="true"
+                      className={cn(
+                        'flex size-9 shrink-0 items-center justify-center rounded-full',
+                        n.read_at ? 'bg-success-subtle text-success' : 'bg-brand-50 text-brand-700',
+                      )}
+                    >
+                      <Icon name={n.read_at ? 'check' : 'bell'} size={16} />
+                    </span>
+                  )}
+                  {!within && (
+                    <span
+                      aria-hidden="true"
+                      className={cn(
+                        'mt-1.5 size-2 shrink-0 rounded-full',
+                        n.read_at ? 'bg-transparent' : 'bg-brand-500',
+                      )}
+                    />
+                  )}
                   <span className="min-w-0 flex-1">
                     <span className={cn('block text-body', !n.read_at && 'font-semibold')}>
                       {n.title}
                       {!n.read_at && <span className="sr-only"> (chưa đọc)</span>}
                     </span>
                     <span className="block text-caption text-fg-muted">
-                      {timeAgo(n.created_at, now)}
+                      {within ? noticeTime(n.created_at, now) : timeAgo(n.created_at, now)}
                     </span>
                   </span>
+                  {within && !n.read_at && (
+                    <span
+                      aria-hidden="true"
+                      className="mt-1.5 size-2 shrink-0 rounded-full bg-brand-500"
+                    />
+                  )}
                 </button>
               </li>
             ))}
