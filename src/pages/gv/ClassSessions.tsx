@@ -139,7 +139,7 @@ export function ClassSessions({ classId }: { classId: string }) {
   return (
     <section
       aria-labelledby="gv11-buoi"
-      className="flex flex-1 flex-col gap-2 rounded-control border border-border bg-surface p-3"
+      className="flex h-full flex-1 flex-col gap-2 rounded-control border border-border bg-surface p-3"
     >
       <h2 id="gv11-buoi" className="text-h4">
         Buổi học

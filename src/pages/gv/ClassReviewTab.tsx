@@ -83,7 +83,7 @@ export function ClassReviewTab({
   return (
     <div className="flex flex-col gap-4">
       {/* Artifact GV11: điểm nhận xét cả lớp theo ba nhóm, thanh màu theo mức (thay biểu đồ đường vỡ khi dữ liệu thưa). */}
-      <div className="grid items-start gap-4 lg:grid-cols-3">
+      <div className="grid items-stretch gap-4 lg:grid-cols-3">
         <ClassGroupBlock classId={classId} group="THAI_DO" />
         <ClassGroupBlock classId={classId} group="TIEP_THU" />
         <ClassGroupBlock classId={classId} group="VAN_DUNG" />
