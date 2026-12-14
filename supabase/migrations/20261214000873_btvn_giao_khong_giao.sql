@@ -30,6 +30,8 @@ as $$
      and (
        -- Buổi Kiểm tra (form điểm): BTVN tuỳ ý, không bắt buộc chọn (R-V2-20).
        coalesce((select s.review_form = 'DIEM' from app.class_session s where s.id = p_session_id), false)
+       -- Buổi đã Done (kể cả buổi cũ chưa có dòng session_content): giữ nguyên, không đòi chọn bù.
+       or coalesce((select s.status_code = 'DONE' from app.class_session s where s.id = p_session_id), false)
        -- Buổi thường: phải chọn; Giao thì phải có chữ BTVN.
        or exists (select from app.session_content c where c.session_id = p_session_id
                    and (c.homework_mode = 'KHONG_GIAO' or (c.homework_mode = 'GIAO' and c.homework_text is not null))));

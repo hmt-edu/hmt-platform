@@ -1,6 +1,8 @@
 // GV2-06 Hỗ trợ · Chi tiết ticket (khung GV2-06_chi_tiet_ticket): thông tin yêu cầu, Trao đổi, «Gửi phản hồi», «Xác nhận đã ổn», «Chưa ổn, mở lại».
 // Dữ liệu: app.teacher_ticket_detail (migration 749, bọc get_ticket): người chỉ là giáo viên không thấy ghi chú nội bộ, chữ trên dòng lịch sử khác,
 // ô xử lý khiếu nại (R-GV-25, chặn ở DB). Ghi: teacher_reply_ticket, teacher_confirm_ticket, teacher_reopen_ticket. Đính kèm ảnh chờ R2 (giai đoạn 4).
+import { GvStatusChip } from '../../ui/GvStatusChip';
+import { ticketStatusTone } from '../../ui/gvStatusTone';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useState, type ReactNode } from 'react';
 import { useParams } from 'react-router';
@@ -146,7 +148,9 @@ export function TeacherTicketDetailPage() {
           <h1 className="text-h2">Yêu cầu {t.code}</h1>
           <p className="font-display text-h3">{t.title}</p>
           <div className="flex flex-wrap gap-2">
-            <Tag tone="neutral">{statusName(t.status_code)}</Tag>
+            <GvStatusChip tone={ticketStatusTone(t.status_code)}>
+              {statusName(t.status_code)}
+            </GvStatusChip>
             {t.nature_code && <Tag tone="neutral">{natureText(t.nature_code)}</Tag>}
             <Tag tone={t.priority_code === 'KHAN' ? 'danger' : 'neutral'}>
               {priorityName(t.priority_code)}

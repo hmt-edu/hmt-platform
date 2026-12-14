@@ -3,6 +3,8 @@
 // Máy chủ quyết quyền, cờ AFTERSALE, phạm vi; tìm, lọc, nhóm, chip trạng thái, số đếm, phân trang ở máy chủ (app.teacher_ticket_list,
 // migration 762). Khuôn danh sách chung K03.
 // Ghi chú nội bộ (R-GV-25) không có trong dữ liệu danh sách. Bấm mã mở trang chi tiết (TeacherTicketDetailPage) khi mở được.
+import { GvStatusChip } from '../../ui/GvStatusChip';
+import { ticketStatusTone } from '../../ui/gvStatusTone';
 import { keepPreviousData, useQuery } from '@tanstack/react-query';
 import { useCallback, useMemo, useState, type ReactNode } from 'react';
 import { useSearchParams } from 'react-router';
@@ -100,7 +102,11 @@ const COLUMN_DEFS = (
   {
     key: 'status',
     label: 'Trạng thái',
-    render: (r) => <Tag tone="neutral">{statusName(r.status_code)}</Tag>,
+    render: (r) => (
+      <GvStatusChip tone={ticketStatusTone(r.status_code)}>
+        {statusName(r.status_code)}
+      </GvStatusChip>
+    ),
   },
   {
     key: 'created',

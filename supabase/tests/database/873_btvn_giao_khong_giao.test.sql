@@ -157,5 +157,11 @@ set local role authenticated;
 select is(pg_temp.err($$select app.save_session_content(pg_temp.sid('chot'), array['x'], null, null, null, false, 'KHONG_GIAO')$$), 'HMT_KHONG_CO_QUYEN', 'Giáo viên không được phân công: chặn');
 reset role;
 
+-- Buổi Done cũ: có dòng nội dung, chưa có dòng session_content (chưa chọn) vẫn đủ bước nội dung (giữ nguyên, không đòi chọn bù).
+select pg_temp.sudo($$insert into app.session_content_line (session_id, branch_id, sort_order, line_text)
+  select pg_temp.sid('done'), (select id from app.branch where code = 'CS1'), 1, 'Nội dung buổi cũ'$$);
+select pg_temp.sudo($$delete from app.session_content where session_id = pg_temp.sid('done')$$);
+select is(app.session_has_content(pg_temp.sid('done')), true, 'Buổi Done cũ không có dòng session_content: vẫn đủ bước nội dung (không làm sai việc còn thiếu)');
+
 select * from finish();
 rollback;
