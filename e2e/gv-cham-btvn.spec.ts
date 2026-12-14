@@ -298,8 +298,8 @@ test('GV-07: màn Nhận xét: bắt buộc mức 1–5, tự lưu khi bấm và
   await loginStaffUntil(page, nguoiDayBai('gv'), /\/gv$/);
   await page.goto(`/gv/buoi/${gradingSession}/cham-nhan-xet`);
   await expect(page.getByRole('heading', { level: 1, name: /Nhận xét/ })).toBeVisible();
-  await expect(page.getByText('Chưa mở nhận xét của buổi')).toBeVisible();
-  await page.getByRole('button', { name: 'Mở nhận xét của buổi' }).click();
+  // RS-1409 nhóm 1(c): vào thẳng bảng, không còn trang chặn và nút «Mở nhận xét của buổi».
+  await expect(page.getByRole('button', { name: 'Mở nhận xét của buổi' })).toHaveCount(0);
   // Hai ô thống kê (Chat 08/12 23:50): y = số em đi học buổi này.
   await expect(page.getByText('đã đủ 0/3 em')).toBeVisible();
   await expect(page.getByRole('button', { name: 'Lưu', exact: true })).toHaveCount(0);

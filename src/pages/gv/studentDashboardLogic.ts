@@ -100,9 +100,13 @@ export function onlyCurrentCriteria(
  */
 export function latestReviewedSessionId(
   sessions: Pick<DashboardSession, 'session_id' | 'session_date' | 'groups'>[],
+  /** Mã các buổi giáo viên KHÔNG được mở phiếu (buổi người khác dạy, máy chủ trả 400); bỏ qua khi chọn. */
+  skip: ReadonlySet<string> = new Set(),
 ): string | null {
   const reviewed = sessions.filter(
-    (s) => Object.keys(s.groups.own).length > 0 || Object.keys(s.groups.class).length > 0,
+    (s) =>
+      !skip.has(s.session_id) &&
+      (Object.keys(s.groups.own).length > 0 || Object.keys(s.groups.class).length > 0),
   );
   const latest = reviewed.reduce<(typeof reviewed)[number] | null>(
     (best, s) => (best === null || s.session_date > best.session_date ? s : best),
