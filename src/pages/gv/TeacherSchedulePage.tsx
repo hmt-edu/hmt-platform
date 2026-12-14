@@ -26,7 +26,6 @@ import {
   phoneWeekMonday,
   phoneWeekPreset,
   shiftRange,
-  shortClassCode,
   statusFill,
   debtText,
   dayChip,
@@ -44,12 +43,14 @@ import {
 import { addDays, formatDayHeading, type MySession, type MySessionsResult } from './todayLogic';
 import { ScheduleKanban } from './ScheduleKanban';
 import { CHON_NHOM } from './chonNhom';
+import { monthTitle } from './hoursLogic';
 import { ScheduleList } from './ScheduleList';
 import { readRemembered, writeRemembered } from './scheduleViewMemory';
 import { nextSessionOf } from './homeLogic';
 import { scheduleSearchText } from './scheduleListFilters';
 import {
   effectivePreset,
+  presetIsMonth,
   initialScheduleState,
   matchesSearch,
   listScopeOf,
@@ -356,17 +357,16 @@ export function TeacherSchedulePage() {
           <p className="min-w-0 flex-1 text-center text-h3 tabular" aria-live="polite">
             {calendar === 'ngay'
               ? dayTitle(picked && days.includes(picked) ? picked : defaultDay(days, todayKey))
-              : rangeLabel(range.from, range.to)}
+              : calendar === 'thang' && presetIsMonth(shownState.datePreset)
+                ? monthTitle(range.from)
+                : rangeLabel(range.from, range.to)}
           </p>
-          <div
-            role="group"
-            aria-label="Khoảng lịch"
-            className="inline-flex *:rounded-none *:first:rounded-l-control *:last:rounded-r-control *:not-first:-ml-px"
-          >
+          {/* Artifact S02: ba nút rời, nút đang chọn nền cam đặc. */}
+          <div role="group" aria-label="Khoảng lịch" className="inline-flex gap-2">
             {calendars.map((v) => (
               <Button
                 key={v}
-                className={CHON_NHOM}
+                variant={calendar === v ? 'primary' : 'secondary'}
                 aria-pressed={calendar === v}
                 onClick={() => changeCalendar(v)}
               >
@@ -524,14 +524,14 @@ function MonthGrid({
                   <Link
                     key={s.session_id}
                     to={sessionTarget(s, new Date())}
-                    title={s.class_code}
-                    // Anh Trường 08/12: nền theo trạng thái như ô lưới giờ, mã lớp rút gọn (rê chuột hiện mã đầy đủ).
+                    title={`${s.start_time.slice(0, 5)} ${s.class_code}`}
+                    // Artifact S02 (anh chốt 11:00 14/12 theo artifact): nền theo trạng thái, mã lớp ĐẦY ĐỦ (cắt chữ khi hẹp), giờ ở tooltip.
                     className={cn(
                       'truncate rounded-control border border-border px-1 hover:underline',
                       statusFill(s.status_code, isPastDeadline(s, new Date())),
                     )}
                   >
-                    {`${s.start_time.slice(0, 5)} ${shortClassCode(s.class_code)}`}
+                    {s.class_code}
                   </Link>
                 ))}
                 {list.length > MONTH_CELL_MAX && (
