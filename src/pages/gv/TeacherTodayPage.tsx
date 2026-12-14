@@ -144,7 +144,7 @@ export function TeacherTodayPage() {
           icon="classes"
           tone="bg-success-subtle text-success"
           value={totals?.students ?? '—'}
-          label="Tổng sĩ số các lớp"
+          label="Học sinh phụ trách"
         />
       </div>
       <div className="grid grid-cols-1 gap-4 short:gap-3 xl:grid-cols-5">
@@ -248,7 +248,7 @@ function TodaySchedule({ rows, now }: { rows: MySession[]; now: Date }) {
                     {s.class_name ?? s.subject_name ?? s.class_code}
                   </span>
                   <span className="block text-caption text-fg-muted">
-                    {[s.class_code, s.branch_name, students ? `${students} học sinh` : null]
+                    {[s.branch_name, students ? `${students} học sinh` : null]
                       .filter(Boolean)
                       .join(' · ')}
                   </span>

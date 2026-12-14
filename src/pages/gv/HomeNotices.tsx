@@ -51,7 +51,7 @@ export function HomeNotices() {
                   aria-hidden="true"
                   className={cn(
                     'mt-1.5 size-2 shrink-0 rounded-full',
-                    n.read_at ? 'bg-border-strong' : 'bg-brand-600',
+                    n.read_at ? 'bg-info' : 'bg-brand-600',
                   )}
                 />
                 {/* Đường dẫn CRM không mở được ở cổng Giáo viên nên chỉ nối khi đích thuộc /gv. */}
