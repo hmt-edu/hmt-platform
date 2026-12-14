@@ -99,7 +99,7 @@ export function attendanceText(c: Pick<MyClass, 'attendance'>): string {
 }
 
 const ROLE_NAMES: Record<string, string> = {
-  GIAO_VIEN: 'Giáo viên',
+  GIAO_VIEN: 'Dạy chính',
   TRO_GIANG: 'Trợ giảng',
   DAY_THAY: 'Dạy thay',
 };
