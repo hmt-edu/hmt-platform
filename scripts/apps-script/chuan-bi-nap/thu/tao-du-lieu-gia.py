@@ -177,8 +177,10 @@ def main():
     ca_mkt.append((2, mkt_dong('11/2/26', 'Em Mẫu D', '9', s, 'PH Mẫu D', 'HSC', 'HMT4', TUYET, 'Tiềm năng LV1')))
     s = sdt(); mo['Nguồn Lạnh'] = s
     ca_mkt.append((4, mkt_dong(3, 'Em Mẫu E', '6', s, 'PH Mẫu E', 'Lạnh', 'HMT4', AN, 'Không nghe máy')))
-    s = sdt(); mo['Nguồn Chuyển ngang (chưa rõ → Cần người xem)'] = s
+    s = sdt(); mo['Nguồn Chuyển ngang (QUY_DOI mẫu → Marketing|Transfer|Sibling Transfer)'] = s
     ca_mkt.append((4, mkt_dong(8, 'Em Mẫu F', '7', s, 'PH Mẫu F', 'Chuyển ngang', 'HMT4', TUYET, 'Tiềm năng LV1')))
+    s = sdt(); mo['Nguồn lạ chưa có quy đổi (nguồn để trống + Cần người xem)'] = s
+    ca_mkt.append((4, mkt_dong(9, 'Em Mẫu F2', '7', s, 'PH Mẫu F2', 'Nguồn lạ Mẫu', 'HMT4', TUYET, 'Tiềm năng LV1')))
     s = sdt(); mo['Nguồn PH/HS GT'] = s
     ca_mkt.append((5, mkt_dong(12, 'Em Mẫu G', '6', s, 'PH Mẫu G', 'PH/HS GT', 'HMT4', AN, 'Tiềm năng LV1')))
     s = sdt(); mo['Dòng Cơ sở = ONLINE (không tự gán)'] = s
