@@ -22,7 +22,7 @@ type StepBarProps = {
   current: SessionStepNo;
   /** Các bước đã xong (số bước), hiện dấu ✓. */
   done?: SessionStepNo[];
-  /** Khoá các bước từ `from` trở đi (artifact S05: chưa điểm danh đủ thì chưa sang bước sau), rê chuột hiện `reason`. */
+  /** Khoá các bước từ `from` trở đi (artifact S05: chưa điểm danh đủ thì chưa sang bước sau), rê chuột hiện `reason`. Không làm mờ bước (Chat 04:33 15/12: chỉ nút «Tiếp theo» mờ). */
   lock?: { from: SessionStepNo; reason: string } | undefined;
 };
 
@@ -96,7 +96,7 @@ function StepBarView({ current, done = [], sessionId, exam = false, lock }: Step
               <span
                 aria-disabled="true"
                 title={lock.reason}
-                className={cn(box, 'cursor-not-allowed opacity-45')}
+                className={cn(box, 'cursor-not-allowed')}
               >
                 {body}
               </span>
