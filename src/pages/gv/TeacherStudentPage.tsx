@@ -13,6 +13,7 @@ import { toIsoDate } from '../../lib/dateText';
 import { Tag } from '../../ui/Data';
 import { Alert, Spinner } from '../../ui/Feedback';
 import { GvAvatar } from '../../ui/GvAvatar';
+import { Select } from '../../ui/Overlays';
 import { GvPillTabs } from '../../ui/GvPillTabs';
 import { scheduleOfClass } from '../../nav/teacherNav';
 import { AttendanceTab, MessagesTab, OverviewTab, type RangeStats } from './StudentDashboardTabs';
@@ -206,19 +207,15 @@ export function TeacherStudentPage() {
   const filter = (
     <div className="flex flex-col gap-1">
       <p className="text-caption text-fg-muted max-md:text-[14px]">Khoảng thời gian</p>
-      <div role="group" aria-label="Khoảng thời gian" className="flex flex-wrap gap-2">
-        {ranges.map((r) => (
-          <button
-            key={r.key}
-            type="button"
-            aria-pressed={r.key === range.key}
-            onClick={() => setParam('khoang', r.key)}
-            className="focus-ring tap h-control shrink-0 rounded-full border border-border-strong bg-surface px-3 text-body whitespace-nowrap aria-pressed:border-brand-600 aria-pressed:bg-brand-100 aria-pressed:font-semibold aria-pressed:text-brand-800 max-md:h-11 max-md:text-[14px]"
-          >
-            {r.label}
-          </button>
-        ))}
-      </div>
+      {/* Artifact GV13: một ô chọn xổ xuống («Tháng 12/2026 ▾») thay hàng nút. */}
+      <Select
+        label="Khoảng thời gian"
+        icon="calendar"
+        className="w-full max-w-xs"
+        value={range.key}
+        onChange={(v) => setParam('khoang', v)}
+        options={ranges.map((r) => ({ value: r.key, label: r.label }))}
+      />
       {range.key === 'custom' && (
         <div className="flex flex-wrap gap-3">
           <DateInput
