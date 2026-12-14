@@ -8,6 +8,7 @@ import { refreshSession } from './sessionCache';
 import { isRetryableCode } from './useAutoSave';
 import {
   buildEntries,
+  clearAll,
   fillRemaining,
   needsAbsenceConfirm,
   setDraft,
@@ -100,6 +101,27 @@ export function useAttendanceDraft(sessionId: string, sheet: AttendanceSheet | u
     /** Điền các em còn trống bằng một trạng thái («Cả lớp có mặt», R-GV-20); không đè ô đã chọn. */
     fillEmpty(code: string) {
       setDraftState((d) => fillRemaining(students, d, code));
+    },
+    /**
+     * «↺ Làm lại» (artifact S05, Chat 02:56 15/12): xoá trạng thái và ghi chú của giáo viên cho cả buổi.
+     * Trạng thái về «chưa điểm danh» qua bản nháp (tự lưu gửi mã rỗng, máy chủ xoá, mig 822);
+     * ghi chú xoá bằng set_attendance_teacher_note với ghi chú rỗng (mig 872). Trả false khi xoá ghi chú lỗi.
+     */
+    async reset(): Promise<boolean> {
+      setDraftState((d) => clearAll(students, d));
+      const noted = students.filter((s) => s.teacher_note);
+      if (noted.length === 0) return true;
+      try {
+        await rpc<number>(supabase, 'set_attendance_teacher_note', {
+          p_session_id: sessionId,
+          p_entries: noted.map((s) => ({ student_id: s.student_id, note: '' })),
+        });
+        await reload();
+        return true;
+      } catch (e) {
+        toast({ tone: 'danger', title: errorOf(e).message });
+        return false;
+      }
     },
     /** quiet: tự lưu, không hiện thông báo «Đã lưu điểm danh». */
     save: (quiet = false) => send(buildEntries(students, draft, baseMarked), draft, quiet),

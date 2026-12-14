@@ -6,6 +6,9 @@ import {
   classProgress,
   EMPTY_DRAFT,
   clearCell,
+  clearReview,
+  criterionTip,
+  hasReviewInput,
   isReviewDirty,
   isReviewEditable,
   pickLevel,
@@ -167,5 +170,45 @@ describe('missingCriteria', () => {
         criteria,
       ),
     ).toEqual([]);
+  });
+});
+
+describe('GV-07: ⓘ của tiêu chí (artifact S07)', () => {
+  it('không có gợi ý và mô tả mức thì không có ⓘ', () => {
+    expect(criterionTip(crit('a'))).toBeNull();
+    expect(criterionTip({ ...crit('a'), levels: [] })).toBeNull();
+  });
+  it('gợi ý theo môn đứng đầu, rồi mô tả mức từ cao xuống thấp', () => {
+    expect(criterionTip({ ...crit('a'), hint: 'Gợi ý', levels: ['một', 'hai', 'ba'] })).toBe(
+      'Gợi ý\n3: ba\n2: hai\n1: một',
+    );
+  });
+  it('chỉ có mô tả mức (nhóm Thái độ chưa có gợi ý theo môn) vẫn có ⓘ', () => {
+    expect(criterionTip({ ...crit('a'), levels: ['x', 'y'] })).toBe('2: y\n1: x');
+  });
+});
+
+describe('GV-07: «Làm lại» nhận xét (Chat 03:47 15/12)', () => {
+  const criteria = [crit('c1'), crit('c2', false)];
+  const done = student('a', {
+    scores: { c1: { state: 'DA_DANH_GIA', score: 4 } },
+    comment: 'Con học tốt',
+    improvement: 'Giữ nhịp',
+  });
+  const absent = student('v', { attendance_code: 'VANG_CO_PHEP' });
+  const sh = sheet([done, absent], criteria);
+  it('xoá điểm tiêu chí đang bật và lời nhắn của em có mặt; giữ định hướng cải thiện', () => {
+    const next = clearReview(sh, EMPTY_DRAFT);
+    expect(cellOf(next, done, 'c1')).toEqual({ state: 'CHUA_DANH_GIA', score: null });
+    expect(buildSave(sh, next)).toEqual({
+      criteria: [],
+      scores: [{ student_id: 'a', criterion_id: 'c1', state: 'CHUA_DANH_GIA', score: null }],
+      notes: [{ student_id: 'a', comment: '', improvement: 'Giữ nhịp' }],
+    });
+    expect(hasReviewInput(sh, next)).toBe(false);
+  });
+  it('chưa chấm gì thì không có gì để làm lại', () => {
+    expect(hasReviewInput(sheet([student('b'), absent], criteria), EMPTY_DRAFT)).toBe(false);
+    expect(hasReviewInput(sh, EMPTY_DRAFT)).toBe(true);
   });
 });
