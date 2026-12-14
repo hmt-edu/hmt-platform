@@ -5,7 +5,8 @@ import { Link } from 'react-router';
 import { errorOf, rpc, useDb } from '../../lib/db';
 import { Button, ButtonLink } from '../../ui/Button';
 import { Alert, Spinner, StateView } from '../../ui/Feedback';
-import { Icon } from '../../ui/icons';
+import { cn } from '../../ui/cn';
+import { Icon, type IconName } from '../../ui/icons';
 import { DEBT_PATH, TESTS_PATH } from '../../nav/teacherNav';
 import {
   contentReminder,
@@ -63,13 +64,20 @@ export function HomeTodo({
                 to={reminder.to}
                 title="Buổi chưa có nội dung"
                 hint={reminder.text}
+                look={TODO_LOOK.content}
                 count={sessions.filter((s) => needsContent(s, now)).length}
               />
             </li>
           )}
           {rows.map((r) => (
             <li key={r.key}>
-              <TodoLink to={r.to} title={r.title} hint={todoSummary(r)} count={r.count} />
+              <TodoLink
+                to={r.to}
+                title={r.title}
+                hint={todoSummary(r)}
+                count={r.count}
+                look={TODO_LOOK[r.key]}
+              />
             </li>
           ))}
           {pending > 0 && (
@@ -83,6 +91,7 @@ export function HomeTodo({
                 }
                 title="Phiếu kiểm tra đầu vào chờ chấm"
                 count={pending}
+                look={TODO_LOOK.tests}
               />
             </li>
           )}
@@ -92,14 +101,42 @@ export function HomeTodo({
   );
 }
 
+/** Biểu tượng và màu từng loại việc (artifact S01): BTVN bút cam, nhận xét xanh dương, phiếu kiểm tra xanh lá; loại khác như BTVN. */
+type TodoLook = { icon: IconName; tile: string; chip: string };
+const DEFAULT_LOOK: TodoLook = {
+  icon: 'edit',
+  tile: 'bg-brand-50 text-brand-700',
+  chip: 'bg-warning-subtle text-on-warning-subtle',
+};
+const TODO_LOOK: Record<string, TodoLook> = {
+  homework: DEFAULT_LOOK,
+  review: {
+    icon: 'results',
+    tile: 'bg-info-subtle text-info',
+    chip: 'bg-info-subtle text-on-info-subtle',
+  },
+  tests: {
+    icon: 'file',
+    tile: 'bg-success-subtle text-success',
+    chip: 'bg-success-subtle text-on-success-subtle',
+  },
+  content: {
+    icon: 'calendar',
+    tile: 'bg-info-subtle text-info',
+    chip: 'bg-info-subtle text-on-info-subtle',
+  },
+};
+
 function TodoLink({
   to,
   title,
   hint,
   count,
+  look = DEFAULT_LOOK,
 }: {
   to: string;
   title: string;
+  look?: TodoLook | undefined;
   /** Buổi nào: hiện khi rê chuột (canvas S01 mỗi dòng chỉ tên việc và số). */
   hint?: string | undefined;
   count: number;
@@ -110,11 +147,13 @@ function TodoLink({
       title={hint}
       className="focus-ring tap flex items-center justify-between gap-3 py-3 hover:bg-hover short:py-1.5"
     >
-      <span className="flex size-9 shrink-0 items-center justify-center rounded-box bg-brand-50 text-brand-700">
-        <Icon name="edit" size={16} />
+      <span
+        className={cn('flex size-9 shrink-0 items-center justify-center rounded-box', look.tile)}
+      >
+        <Icon name={look.icon} size={16} />
       </span>
       <span className="min-w-0 flex-1 font-semibold">{title}</span>
-      <span className="shrink-0 rounded-full bg-warning-subtle px-2.5 font-semibold tabular text-on-warning-subtle">
+      <span className={cn('shrink-0 rounded-full px-2.5 font-semibold tabular', look.chip)}>
         {count}
       </span>
     </Link>
