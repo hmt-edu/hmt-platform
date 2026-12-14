@@ -1,10 +1,11 @@
 // Thanh chân các màn bước của buổi (artifact S05, S07, S08, S09; RS-1416 «lỗi lặp (4)», Chat 19:22 14/12): «Về buổi dạy» bên trái,
-// bên phải «Đã lưu tự động ✓», «Lưu nháp» và nút cam «Đánh dấu đã xong» mở hộp «Kiểm và hoàn tất buổi» (GV09).
+// bên phải trạng thái lưu («Đã lưu hh:mm»), «Lưu nháp» và nút cam «Đánh dấu đã xong» mở hộp «Kiểm và hoàn tất buổi» (GV09).
 // Chỉ giao diện: «Lưu nháp» gọi cơ chế tự lưu có sẵn; «Đánh dấu đã xong» không đổi tình trạng buổi (R-GV-08, hệ thống tự chuyển Hoàn thành).
 import { useState, type ReactNode } from 'react';
 import { useBoolSetting } from '../../lib/db';
 import { Button } from '../../ui/Button';
 import { StickyActionBar } from '../../ui/StickyActionBar';
+import { AutoSaveStatusView } from './AutoSaveStatusView';
 import { BackToSessionButton } from './BackToSessionButton';
 import { CompleteDialog } from './CompleteDialog';
 import { useSessionOverview } from './useSessionContent';
@@ -47,11 +48,8 @@ export function GvStepFooter({
       </div>
       {hint && <span className="text-caption text-fg-muted">{hint}</span>}
       {extra}
-      {status.state === 'saved' && (
-        <span aria-live="polite" className="text-caption font-semibold text-on-success-subtle">
-          Đã lưu tự động ✓
-        </span>
-      )}
+      {/* Giữ «Đang lưu… / Đã lưu hh:mm / Chưa lưu được · Thử lại» (nhiều bài e2e và báo lỗi dựa vào đây). */}
+      <AutoSaveStatusView status={status} onRetry={() => void flush()} />
       <Button loading={status.state === 'saving'} onClick={() => void flush()}>
         Lưu nháp
       </Button>
