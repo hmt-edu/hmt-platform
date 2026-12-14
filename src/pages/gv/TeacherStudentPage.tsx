@@ -30,6 +30,7 @@ import { HomeworkTab } from './StudentHomeworkTab';
 import type { StudentProfile } from './studentProfileLogic';
 import type { StudentDashboard } from './studentDashboardData';
 import { ExamTab } from './StudentExamTab';
+import { ReviewCharts } from './StudentDashboardCharts';
 import type { StudentStat } from './studentStatText';
 import {
   classSessionProgress,
@@ -271,16 +272,8 @@ export function TeacherStudentPage() {
           </p>
         </div>
         {/* UX HS-1, HS-2 (khung GV2-05_ho_so_dashboard, ảnh GV2-05_dt_ho_so_*): hai nút đứng cạnh nhau bên phải;
-            «Nhờ CSKH liên hệ» là nút chính (cam), laptop đứng sau «Tạo yêu cầu», điện thoại nằm trên. */}
+            artifact GV13: nút cam «Gửi yêu cầu» đứng cuối bên phải (laptop); điện thoại đảo ngược nên nằm trên. */}
         <div className="flex flex-wrap gap-2 max-md:w-full max-md:flex-col-reverse">
-          <ButtonLink
-            to={`/gv/ho-tro/tao?class_id=${classId}&student_id=${studentId}&tu=ho-so`}
-            variant="primary"
-            icon="send"
-            className="max-md:min-h-11 max-md:w-full max-md:text-[14px]"
-          >
-            Gửi yêu cầu
-          </ButtonLink>
           {/* Canvas GV13: «Mở buổi học của lớp» mở Lịch dạy lọc theo lớp. */}
           <ButtonLink
             to={scheduleOfClass(classId)}
@@ -296,6 +289,14 @@ export function TeacherStudentPage() {
             className="max-md:min-h-11 max-md:w-full max-md:text-[14px]"
           >
             Nhờ CSKH liên hệ
+          </ButtonLink>
+          <ButtonLink
+            to={`/gv/ho-tro/tao?class_id=${classId}&student_id=${studentId}&tu=ho-so`}
+            variant="primary"
+            icon="send"
+            className="max-md:min-h-11 max-md:w-full max-md:text-[14px]"
+          >
+            Gửi yêu cầu
           </ButtonLink>
         </div>
       </div>
@@ -337,6 +338,9 @@ export function TeacherStudentPage() {
               content: (
                 <div className="flex flex-col gap-4">
                   {filter}
+                  {withBoard(board, (d) => (
+                    <ReviewCharts dashboard={d} />
+                  ))}
                   {withData(stats, board, (s, d) => (
                     <ReviewTab
                       sessions={shown}
