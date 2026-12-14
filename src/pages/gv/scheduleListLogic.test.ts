@@ -5,6 +5,8 @@ import {
   DEFAULT_FAVORITES,
   SCHEDULE_DATE_PRESETS,
   effectivePreset,
+  stateForCalendarView,
+  stateForListView,
   presetForCalendar,
   scheduleCallParams,
   activeStatus,
@@ -270,5 +272,25 @@ describe('S02c Kanban (artifact): cột Huỷ gập hẹp, thẻ Nháp xám có 
     expect(kanbanDraftFill('DA_CHOT')).toBeNull();
     expect(kanbanDraftFill('DONE')).toBeNull();
     expect(kanbanDraftFill('HUY_CO_PHI')).toBeNull();
+  });
+});
+
+describe('S02b: kiểu Danh sách mặc định Tháng này, nhóm Ngày (artifact)', () => {
+  const start = initialScheduleState('tuan');
+  it('từ mặc định Tuần này, chưa nhóm → Tháng này + nhóm Ngày; về Lịch thì trả lại', () => {
+    const list = stateForListView(start);
+    expect(list.datePreset).toBe('month');
+    expect(list.group).toEqual(['date']);
+    const back = stateForCalendarView(list);
+    expect(back.datePreset).toBe('week');
+    expect(back.group).toEqual([]);
+  });
+  it('giáo viên đã tự chọn (nhóm Lớp, hoặc mốc khác) thì không ghi đè', () => {
+    const own = { ...start, group: ['class'] };
+    expect(stateForListView(own)).toBe(own);
+    const other = { ...start, datePreset: 'today' };
+    expect(stateForListView(other)).toBe(other);
+    const monthByClass = { ...start, datePreset: 'month', group: ['class'] };
+    expect(stateForCalendarView(monthByClass)).toBe(monthByClass);
   });
 });

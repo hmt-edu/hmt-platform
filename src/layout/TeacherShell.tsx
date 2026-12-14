@@ -12,7 +12,7 @@ import { Icon } from '../ui/icons';
 import { IconButton } from '../ui/Button';
 import { useOnline } from '../ui/useOnline';
 import { AccountMenu } from './AccountMenu';
-import { Breadcrumbs } from './Breadcrumbs';
+import { GvBackTitle } from './GvBackTitle';
 import { useClassCrumbName } from './useClassCrumbName';
 import { CrumbTailContext } from './CrumbTail';
 import { CrumbsContext, fromOf } from './crumbTrail';
@@ -156,7 +156,7 @@ export function TeacherShell() {
               {canvasPage ? (
                 <div className="flex-1" />
               ) : (
-                <Breadcrumbs crumbs={crumbsValue.crumbs} />
+                <GvBackTitle crumbs={crumbsValue.crumbs} />
               )}
               <TeacherBranchLabel />
               <NotificationBell within="/gv" allPath="/gv/thong-bao" />
