@@ -9,6 +9,10 @@ import { HOME_CARD, HomeCardHead } from './HomeCard';
 
 const SHOWN = 3; // allow-number: số thông báo hiện ở Trang chủ theo khung S01 (hiển thị)
 
+/** Chấm cam: thông báo cần làm gì đó (nhắc, quá hạn, bổ sung); chấm xanh: thông báo thông tin (artifact S01). */
+const noticeNeedsAction = (kind: string) =>
+  kind.startsWith('NHAC_') || kind.includes('QUA_HAN') || kind.includes('BO_SUNG');
+
 export function HomeNotices() {
   const supabase = useDb();
   const unread = useUnreadNotifications();
@@ -53,8 +57,8 @@ export function HomeNotices() {
                 <span
                   aria-hidden="true"
                   className={cn(
-                    'mt-1.5 size-2 shrink-0 rounded-full',
-                    n.read_at ? 'bg-info' : 'bg-brand-600',
+                    'mt-2 size-2 shrink-0 rounded-full',
+                    noticeNeedsAction(n.kind) ? 'bg-brand-600' : 'bg-info-solid',
                   )}
                 />
                 {/* Đường dẫn CRM không mở được ở cổng Giáo viên nên chỉ nối khi đích thuộc /gv. */}
