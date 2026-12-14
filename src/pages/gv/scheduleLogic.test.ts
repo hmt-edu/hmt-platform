@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import {
   bestScrollStart,
   columnHeadParts,
+  fullDate,
   statusIcon,
   addMonths,
   blockTitle,
@@ -423,5 +424,12 @@ describe('S02 Tháng (artifact): ô buổi không có vạch trái', () => {
     }
     expect(monthChipFill('DA_CHOT', true)).toContain('bg-danger-subtle');
     expect(monthChipFill('NHAP')).toBe(statusFill('NHAP'));
+  });
+});
+
+describe('S02b Danh sách (artifact): ngày đủ năm', () => {
+  it('fullDate ghi dd/mm/yyyy', () => {
+    expect(fullDate('2026-12-17')).toBe('17/12/2026');
+    expect(fullDate('2026-01-05')).toBe('05/01/2026');
   });
 });
