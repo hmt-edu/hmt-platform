@@ -4,6 +4,7 @@ import { errorOf, rpc, useDb } from '../../lib/db';
 import { Button, ButtonLink } from '../../ui/Button';
 import { Alert, Spinner } from '../../ui/Feedback';
 import { Dialog } from '../../ui/Overlays';
+import { cn } from '../../ui/cn';
 import type { AttendanceSheet } from './attendanceLogic';
 import type { SessionOverview } from './sessionContent';
 import {
@@ -101,6 +102,12 @@ export function CompleteDialog({
           Việc còn thiếu tính theo bản đã lưu. Đóng hộp này và bấm Lưu để cập nhật.
         </Alert>
       )}
+      {!complete && (
+        <Alert tone="warning">
+          Kiểm tra các mục dưới đây trước khi hoàn tất buổi {overview.class_code}
+          {overview.session_no !== null && ` · Buổi ${overview.session_no}`}.
+        </Alert>
+      )}
       {complete ? (
         <div className="flex flex-col gap-2" data-testid="gv09-complete">
           {stamp ? (
@@ -142,7 +149,12 @@ export function CompleteDialog({
               <span className="text-body font-medium">{d.title}</span>
               {d.onTime !== null && (
                 <span
-                  className="text-caption font-semibold"
+                  className={cn(
+                    'rounded-full px-2.5 py-0.5 text-caption font-semibold',
+                    d.onTime
+                      ? 'bg-success-subtle text-on-success-subtle'
+                      : 'bg-warning-subtle text-on-warning-subtle',
+                  )}
                   data-testid={`gv09-done-${d.code}`}
                   data-kind={d.onTime ? 'on-time' : 'late'}
                 >
