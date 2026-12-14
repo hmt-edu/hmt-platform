@@ -263,6 +263,10 @@ test('GV2-01: tự lưu khi điểm danh là việc cuối còn thiếu không c
   // Mig 822 (Chat 09/12 02:48): tự lưu ghi điểm danh, nội dung nhưng KHÔNG chốt buổi.
   await expect(page.getByText(/^Đã lưu \d{2}:\d{2}$/)).toBeVisible();
   await page.goto(`/gv/buoi/${session}/noi-dung`);
+  await page
+    .getByRole('group', { name: 'BTVN của buổi' })
+    .getByRole('button', { name: 'Giao', exact: true })
+    .click();
   const homework = page.getByLabel('Bài tập về nhà giao mới');
   await homework.fill('Bài tập viết sau điểm danh');
   await homework.blur();
@@ -323,8 +327,12 @@ test('E-30-30 + mig 822: tự lưu nội dung không chốt buổi; «Tiếp: Nh
   await page.goto(`/gv/buoi/${session}`);
   await expect(page.getByRole('heading', { name: 'Đã điểm danh 3/3' })).toBeVisible();
   await expect(page.getByText('Buổi đã Hoàn thành.', { exact: true })).toHaveCount(0);
-  // Bấm «Tiếp theo: Nhận xét HS» thì chốt buổi; màn chấm khoá ngay.
+  // Bấm «Tiếp theo: Nhận xét HS» thì chốt buổi; màn chấm khoá ngay. (R-V2-35 sửa 14/12: buổi thường phải chọn Giao / Không giao.)
   await page.goto(`/gv/buoi/${session}/noi-dung`);
+  await page
+    .getByRole('group', { name: 'BTVN của buổi' })
+    .getByRole('button', { name: 'Không giao' })
+    .click();
   await page.getByRole('button', { name: 'Tiếp theo: Nhận xét HS' }).click();
   await expect(page).toHaveURL(new RegExp(`/gv/buoi/${session}/cham-nhan-xet`));
   await expect(page.getByText(/Buổi này đã Hoàn thành hoặc chưa chốt lịch/)).toBeVisible();
