@@ -174,6 +174,10 @@ export function TeacherReportPage() {
       <p className="text-caption text-fg-muted">
         Chỉ gồm dữ liệu giảng dạy của thầy cô. Báo cáo tổng hợp của cơ sở xem ở Looker Studio.
       </p>
+      {/* Ô chọn tháng ẩn khi in, nên bản in/PDF cần một dòng chữ tháng riêng (Ra soát 13:40). */}
+      <p data-print-month className="hidden text-body font-semibold print:block">
+        {monthTitle(month)}
+      </p>
       <div className="flex flex-wrap items-center gap-2">
         {/* Artifact GV16: một ô chọn tháng thay ba nút Tháng trước/này/sau. */}
         <Select
