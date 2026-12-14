@@ -7,6 +7,7 @@
 --      Điểm nhận xét tiêu chí (1–5) KHÔNG đổi.
 --   4. Bốn hàm đổi: app.assert_homework_entry (kiểm theo tham số), app.save_homework_grading, app.update_late_homework, app.lms_save_grade
 --      (nhận điểm numeric; lấy thân hàm từ bản mới nhất trong cơ sở dữ liệu, chỉ đổi kiểu điểm).
+--   5b. app.teacher_class_score_series (mig 830): thang BTVN trả từ tham số homework_max_score thay số 5 viết cứng (chép bản mới nhất, chỉ đổi một dòng).
 --   5. View report.homework_summary dựng lại (cột score đổi kiểu); nội dung giữ nguyên.
 -- Chỉ mục: không cần (cột điểm không dùng để lọc).
 
@@ -281,5 +282,53 @@ begin
     end;
   end loop;
   return jsonb_build_object('saved', v_n);
+end;
+$function$;
+
+-- app.teacher_class_score_series: xem mục 5b ở đầu tệp.
+CREATE OR REPLACE FUNCTION app.teacher_class_score_series(p_class_id uuid, p_limit integer DEFAULT NULL::integer, p_from date DEFAULT NULL::date, p_to date DEFAULT NULL::date)
+ RETURNS jsonb
+ LANGUAGE plpgsql
+ STABLE SECURITY DEFINER
+ SET search_path TO ''
+AS $function$
+declare
+  v_limit integer;
+  v_ids uuid[];
+begin
+  perform app.assert_teacher_class_access(p_class_id);
+  v_limit := least(greatest(coalesce(p_limit, app.get_setting_int('list_page_size_default')), 1), app.get_setting_int('list_page_size_max'));
+  v_ids := app.teacher_class_scope_sessions(p_class_id, p_from, p_to);
+  return (
+    with page as (
+      select s.id, s.session_no, s.session_date, s.start_time, s.type_code from app.class_session s
+       where s.id = any (v_ids) order by s.session_date desc, s.start_time desc, s.id limit v_limit
+    ), pids as (select coalesce(array_agg(page.id), '{}') as ids from page),
+    hw as (
+      -- Điểm BTVN: chỉ bài đã có điểm (đã chấm, làm chưa xong).
+      select f.session_id, round(avg(f.homework_score), 2) as v -- allow-number: làm tròn điểm
+        from app.session_student_facts((select ids from pids)) f
+       where f.homework_score is not null group by f.session_id
+    ), g as (
+      select v.session_id, v.group_code, round(avg(v.score), 2) as v -- allow-number: làm tròn điểm
+        from app.session_review_facts((select ids from pids)) v group by v.session_id, v.group_code
+    ), ex as (
+      -- Điểm kiểm tra: bài đã chấm của em có mặt, còn trong danh sách buổi.
+      select es.session_id, round(avg(es.total_score), 2) as v -- allow-number: làm tròn điểm
+        from app.exam_score es
+        join app.session_attendance sa on sa.id = es.attendance_id and sa.is_active and sa.teacher_status_code in ('CO_MAT', 'DI_MUON')
+       where es.session_id in (select page.id from page) and es.graded group by es.session_id
+    )
+    select jsonb_build_object(
+      'scale', jsonb_build_object('review_max', 5, 'homework_max', app.get_setting_numeric('homework_max_score')), -- allow-number: thang nhận xét 1–5 cố định (R-V2-19); thang BTVN theo tham số (R-GV-11)
+      'rows', coalesce((select jsonb_agg(jsonb_build_object(
+                  'session_id', p.id, 'session_no', p.session_no, 'session_date', p.session_date, 'type_code', p.type_code,
+                  'homework_avg', (select hw.v from hw where hw.session_id = p.id),
+                  'test_avg', (select ex.v from ex where ex.session_id = p.id),
+                  'test_max', (select se.max_score from app.session_exam se where se.session_id = p.id),
+                  'THAI_DO', (select g.v from g where g.session_id = p.id and g.group_code = 'THAI_DO'),
+                  'TIEP_THU', (select g.v from g where g.session_id = p.id and g.group_code = 'TIEP_THU'),
+                  'VAN_DUNG', (select g.v from g where g.session_id = p.id and g.group_code = 'VAN_DUNG'))
+                  order by p.session_date, p.start_time, p.id) from page p), '[]'::jsonb)));
 end;
 $function$;
