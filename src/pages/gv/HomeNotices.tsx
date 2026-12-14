@@ -41,11 +41,11 @@ export function HomeNotices() {
         link={{ to: '/gv/thong-bao', text: 'Xem tất cả' }}
       />
       {rows.length === 0 ? (
-        <p className="text-body text-fg-muted">
+        <p className="flex flex-1 items-center justify-center text-center text-body text-fg-muted">
           {query.isPending ? 'Đang tải…' : 'Chưa có thông báo.'}
         </p>
       ) : (
-        <ul className="flex flex-col gap-1">
+        <ul className="flex flex-1 flex-col justify-around gap-1">
           {rows.map((n) => {
             const to = notificationPath(n);
             return (

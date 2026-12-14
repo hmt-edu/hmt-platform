@@ -148,17 +148,17 @@ export function TeacherTodayPage() {
           label="Học sinh phụ trách"
         />
       </div>
-      <div className="grid grid-cols-1 gap-4 short:gap-3 xl:grid-cols-5">
-        <div className="min-w-0 xl:col-span-3">
+      <div className="grid grid-cols-1 gap-4 short:gap-3 xl:grid-cols-[minmax(0,1.35fr)_minmax(0,1fr)]">
+        <div className="min-w-0">
           <TodaySchedule rows={today} now={now} />
         </div>
-        <div className="min-w-0 xl:col-span-2">
+        <div className="min-w-0">
           <HomeTodo sessions={named} cut={cut} todayKey={todayKey} now={now} />
         </div>
-        <div className="min-w-0 xl:col-span-3">
+        <div className="min-w-0">
           <HomeNotices />
         </div>
-        <div className="min-w-0 xl:col-span-2">
+        <div className="min-w-0">
           <QuickLinks />
         </div>
       </div>
@@ -221,14 +221,16 @@ function TodaySchedule({ rows, now }: { rows: MySession[]; now: Date }) {
         link={{ to: '/gv/lich', text: 'Xem tất cả' }}
       />
       {rows.length === 0 ? (
-        <StateView
-          kind="empty"
-          title="Hôm nay không có buổi dạy."
-          headingLevel={2}
-          actions={<ButtonLink to="/gv/lich">Xem lịch dạy</ButtonLink>}
-        />
+        <div className="flex flex-1 items-center justify-center">
+          <StateView
+            kind="empty"
+            title="Hôm nay không có buổi dạy."
+            headingLevel={2}
+            actions={<ButtonLink to="/gv/lich">Xem lịch dạy</ButtonLink>}
+          />
+        </div>
       ) : (
-        <ul className="divide-y divide-border">
+        <ul className="flex flex-1 flex-col divide-y divide-border">
           {rows.map((s) => {
             const status = todayStatus(s, now, focus);
             const students = s.progress?.attendance_total;
@@ -237,7 +239,7 @@ function TodaySchedule({ rows, now }: { rows: MySession[]; now: Date }) {
               <li
                 key={s.session_id}
                 className={cn(
-                  'flex flex-wrap items-center gap-x-4 gap-y-2 border-l-[3px] py-3 pr-1 pl-3 short:py-1',
+                  'flex flex-1 flex-wrap items-center gap-x-4 gap-y-2 border-l-[3px] py-3 pr-1 pl-3 short:py-1',
                   on ? 'border-brand-600 bg-brand-50' : 'border-border',
                 )}
               >
@@ -282,13 +284,13 @@ function QuickLinks() {
   return (
     <section aria-labelledby="gv-quick" className={HOME_CARD}>
       <HomeCardHead id="gv-quick" icon="system" title="Truy cập nhanh" />
-      <ul className="grid grid-cols-2 gap-3 short:gap-2">
+      <ul className="grid flex-1 grid-cols-2 gap-3 short:gap-2">
         {items.map((i): ReactNode => (
-          <li key={i.to}>
+          <li key={i.to} className="flex">
             <Link
               to={i.to}
               className={cn(
-                'focus-ring flex flex-col items-center gap-1 rounded-box p-4 font-semibold hover:shadow-1 short:p-2',
+                'focus-ring flex h-full flex-col items-center justify-center gap-1 rounded-box p-4 font-semibold hover:shadow-1 short:p-2',
                 i.tone,
               )}
             >
