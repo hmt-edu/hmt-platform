@@ -255,11 +255,7 @@ test('GV-13: hồ sơ học sinh: sáu tab, lọc thời gian; không lộ phụ
   await expect(page).toHaveURL(/\/gv$/);
   await page.goto(`/gv/lop/${myClass}/hoc-sinh/${studentId}`);
   await expect(page.getByRole('heading', { level: 1, name: seed.names[0] })).toBeVisible();
-  await expect(
-    page
-      .getByRole('group', { name: 'Khoảng thời gian' })
-      .getByRole('button', { name: /Toàn khoá/ }),
-  ).toHaveAttribute('aria-pressed', 'true');
+  await expect(page.getByRole('combobox', { name: 'Khoảng thời gian' })).toContainText('Toàn khoá');
   await expect(page.getByRole('group', { name: 'Chuyên cần' })).toBeVisible();
   // Không có tên phụ huynh, số điện thoại (R-GV-13).
   await expect(page.getByText(/Phụ huynh E2E GV/)).toHaveCount(0);
@@ -268,11 +264,7 @@ test('GV-13: hồ sơ học sinh: sáu tab, lọc thời gian; không lộ phụ
   await expect(page.getByRole('heading', { level: 2, name: /^Bản đồ \d+ buổi$/ })).toBeVisible();
   await expectAccessible(page);
   await page.getByRole('tab', { name: 'Nhận xét' }).click();
-  await expect(
-    page
-      .getByRole('group', { name: 'Khoảng thời gian' })
-      .getByRole('button', { name: 'Chọn ngày' }),
-  ).toBeVisible();
+  await expect(page.getByRole('combobox', { name: 'Khoảng thời gian' })).toBeVisible();
   await expectAccessible(page);
   await page.getByRole('tab', { name: 'Bài tập về nhà' }).click();
   await expect(
