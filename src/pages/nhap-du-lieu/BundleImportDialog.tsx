@@ -31,7 +31,7 @@ import {
   TabListTable,
   type PreviewFilter,
 } from './BundleImportParts';
-import { passwordsCsv, type ImportResult } from './importFile';
+import type { ImportResult } from './importFile';
 import {
   importBatch,
   importExportCheckAll,
@@ -92,8 +92,6 @@ function BundleForm({
   const [done, setDone] = useState<Record<string, number>>({});
   const [current, setCurrent] = useState<{ kind: string; batch: number } | null>(null);
   const [report, setReport] = useState<RunReport | null>(null);
-  const [passwords, setPasswords] = useState<{ username: string; password: string }[]>([]);
-  const [passwordsSaved, setPasswordsSaved] = useState(false);
   const [downloading, setDownloading] = useState(false);
   const input = useRef<HTMLInputElement>(null);
 
@@ -188,7 +186,6 @@ function BundleForm({
           setCurrent({ kind: tab.kind, batch: Math.floor(offset / maxRows) + 1 });
           const rows = tab.rows.slice(offset, offset + maxRows);
           const result = await importBatch(supabase, opened.id, tab.kind, offset, rows, file.name);
-          if (result.passwords?.length) setPasswords((p) => [...p, ...(result.passwords ?? [])]);
           doneNow[tab.kind] = result.progress.done;
           setDone({ ...doneNow });
         }
@@ -229,8 +226,8 @@ function BundleForm({
     );
   }, [previews, filter]);
 
+  const accountsCreated = report?.tabs.find((t) => t.kind === 'NGUOI_DUNG')?.imported ?? 0;
   const problems = report ? report.tabs.reduce((a, t) => a + t.errors + t.deferred, 0) : 0;
-  const passwordsPending = passwords.length > 0 && !passwordsSaved;
   const canNext =
     step === 0
       ? plan !== null && !blocked && maxRows !== null && !reading
@@ -238,7 +235,7 @@ function BundleForm({
         ? previews !== null && !busy
         : step === 2
           ? !busy && error !== null
-          : !passwordsPending;
+          : true;
 
   return (
     <StepDialog
@@ -274,7 +271,6 @@ function BundleForm({
       backLabel={step === 1 ? 'Đổi file' : 'Quay lại'}
       hideBack={step >= 2}
       hideCancel={step === 3}
-      locked={passwordsPending}
       busy={busy}
     >
       {step === 0 && (
@@ -375,11 +371,6 @@ function BundleForm({
           <p className="text-caption text-fg-muted">
             Có thể đóng trang, lần sau bấm Tiếp tục để nạp nốt.
           </p>
-          <PasswordsNotice
-            passwords={passwords}
-            saved={passwordsSaved}
-            onSaved={() => setPasswordsSaved(true)}
-          />
           {error && <Alert tone="danger">{error}</Alert>}
         </div>
       )}
@@ -387,11 +378,13 @@ function BundleForm({
       {step === 3 && report && (
         <div className="flex flex-col gap-3">
           <ReportTable report={report} />
-          <PasswordsNotice
-            passwords={passwords}
-            saved={passwordsSaved}
-            onSaved={() => setPasswordsSaved(true)}
-          />
+          {accountsCreated > 0 && (
+            <Alert tone="info">
+              Đã tạo <b className="tabular">{accountsCreated}</b> tài khoản. Hệ thống xếp thư liên
+              kết đặt mật khẩu gửi tới từng người, gửi trong vài phút. Ai chưa nhận được thì vào màn
+              Người dùng bấm Gửi lại.
+            </Alert>
+          )}
           {problems > 0 && (
             <>
               <Alert tone="warning">
@@ -503,37 +496,5 @@ function ReconcileTools({
         </Alert>
       )}
     </section>
-  );
-}
-
-/** Mật khẩu tạm của tab Người dùng chỉ hiện một lần (như nạp từng loại): chưa tải thì chưa đóng được hộp. */
-function PasswordsNotice({
-  passwords,
-  saved,
-  onSaved,
-}: {
-  passwords: { username: string; password: string }[];
-  saved: boolean;
-  onSaved: () => void;
-}) {
-  if (passwords.length === 0) return null;
-  return (
-    <Alert tone="warning">
-      Mật khẩu tạm của {passwords.length} tài khoản chỉ hiện <b>một lần</b>, không lưu ở đâu. Tải
-      file ngay để giao từng người; người dùng phải đổi mật khẩu ở lần đăng nhập đầu. Chưa tải thì
-      chưa đóng được hộp này.
-      <div className="mt-2">
-        <Button
-          icon="download"
-          onClick={() => {
-            downloadText('mat-khau-tam.csv', passwordsCsv(passwords));
-            onSaved();
-          }}
-        >
-          Tải file mật khẩu tạm
-        </Button>
-        {saved && <span className="ml-2 text-caption">Đã tải.</span>}
-      </div>
-    </Alert>
   );
 }
