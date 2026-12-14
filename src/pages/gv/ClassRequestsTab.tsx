@@ -1,11 +1,12 @@
 // GV2-05 Chi tiết lớp, tab «Yêu cầu» (ảnh điện thoại GV2-05_dt_tab_yeu_cau): yêu cầu gắn với lớp này và nút Tạo yêu cầu điền sẵn lớp.
 // Máy chủ quyết quyền, cờ phân hệ và phạm vi (app.teacher_class_tickets, R-CS-10): chỉ yêu cầu do chính giáo viên tạo (anh chốt 14/12, mig 848).
 // Danh sách chưa có ngày cập nhật nên hiện ngày tạo.
+import { GvStatusChip } from '../../ui/GvStatusChip';
+import { ticketStatusTone } from '../../ui/gvStatusTone';
 import { Link } from 'react-router';
 import { errorOf } from '../../lib/db';
 import { formatDate } from '../../lib/format';
 import { Button, ButtonLink } from '../../ui/Button';
-import { Tag } from '../../ui/Data';
 import { Alert, Spinner, StateView } from '../../ui/Feedback';
 import { statusName } from './ticketLogic';
 import { useClassTickets } from './useClassTickets';
@@ -79,7 +80,9 @@ export function ClassRequestsTab({
                     <p className="font-semibold">{r.title}</p>
                   )}
                   <p className="flex flex-wrap items-center gap-2 text-caption text-fg-muted">
-                    <Tag tone="neutral">{statusName(r.status_code)}</Tag>
+                    <GvStatusChip tone={ticketStatusTone(r.status_code)}>
+                      {statusName(r.status_code)}
+                    </GvStatusChip>
                     {r.code} · Tạo {formatDate(r.created_at)}
                   </p>
                 </li>
