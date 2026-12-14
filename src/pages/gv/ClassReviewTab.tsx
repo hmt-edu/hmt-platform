@@ -1,10 +1,9 @@
-// GV2-05 Chi tiết lớp, tab Nhận xét (ảnh điện thoại GV2-05_dt_tab_nhan_xet): biểu đồ điểm nhận xét cả lớp theo buổi và mỗi em một dòng (điểm, xu hướng, cảnh báo giảm điểm).
+// GV2-05 Chi tiết lớp, tab Nhận xét (ảnh điện thoại GV2-05_dt_tab_nhan_xet): điểm nhận xét cả lớp theo ba nhóm (ClassGroupBlock) và mỗi em một dòng (điểm, xu hướng, cảnh báo giảm điểm).
 // Máy chủ quyết quyền xem và tính mọi số (app.teacher_class_review_trend, app.teacher_class_student_stats; R-GV-08, R-GV-26).
-import { useQuery } from '@tanstack/react-query';
-import { errorOf, rpc, useDb } from '../../lib/db';
+import { errorOf } from '../../lib/db';
 import { Button } from '../../ui/Button';
 import { Table, Tag, type Column } from '../../ui/Data';
-import { Alert, Spinner, StateView } from '../../ui/Feedback';
+import { Alert, StateView } from '../../ui/Feedback';
 import { NARROW_TABLE, useMedia } from '../../ui/useMedia';
 import { ClassStudentCards } from './ClassStudentCards';
 import {
@@ -14,12 +13,9 @@ import {
   viDecimals,
   type StudentRow,
 } from './classStudentsLogic';
-import { scoredRows, type ReviewTrendRow } from './reviewChartLogic';
-import { ReviewTrendChart } from './ReviewTrendChart';
+import { ClassGroupBlock } from './ClassGroupBars';
 import { useClassStudentStats } from './useClassStudentStats';
 
-/** Số buổi gần nhất đưa lên biểu đồ (khung GV2-05 vẽ bảy buổi cho vừa màn điện thoại). */
-const CHART_SESSIONS = 7; // allow-number: số điểm trên trục ngang, chỉ để hiển thị
 /** Mã cảnh báo của app.student_attention thuộc về điểm nhận xét. */
 const REVIEW_ATTENTION = 'NHAN_XET_GIAM';
 
@@ -64,44 +60,6 @@ const columns: Column<StudentRow>[] = [
   },
 ];
 
-/** Khối biểu đồ điểm nhận xét cả lớp: dùng ở Tổng quan và tab Nhận xét. */
-export function ClassReviewTrend({ classId }: { classId: string }) {
-  const supabase = useDb();
-  const trend = useQuery({
-    queryKey: ['gv-class-review-trend', classId],
-    queryFn: () =>
-      rpc<{ rows: ReviewTrendRow[] }>(supabase, 'teacher_class_review_trend', {
-        p_class_id: classId,
-        p_limit: CHART_SESSIONS,
-      }),
-  });
-  const points = scoredRows(trend.data?.rows ?? []);
-  return (
-    <section aria-labelledby="gv11-nx-lop" className="flex flex-col gap-2">
-      <div className="flex flex-wrap items-baseline justify-between gap-2">
-        <h2 id="gv11-nx-lop" className="text-h4">
-          Điểm TB nhận xét cả lớp
-        </h2>
-        <p className="text-caption text-fg-muted">3 nhóm, theo buổi</p>
-      </div>
-      {trend.isPending ? (
-        <Spinner />
-      ) : trend.isError ? (
-        <div className="flex flex-col gap-2">
-          <Alert tone="danger">{errorOf(trend.error).message}</Alert>
-          <div>
-            <Button onClick={() => void trend.refetch()}>Thử lại</Button>
-          </div>
-        </div>
-      ) : points.length === 0 ? (
-        <p className="text-body text-fg-muted">Chưa có buổi nào có điểm nhận xét.</p>
-      ) : (
-        <ReviewTrendChart rows={points} />
-      )}
-    </section>
-  );
-}
-
 export function ClassReviewTab({
   classId,
   students,
@@ -124,7 +82,12 @@ export function ClassReviewTab({
   const cards = narrow && (stats.isPending || rows.length > 0);
   return (
     <div className="flex flex-col gap-4">
-      <ClassReviewTrend classId={classId} />
+      {/* Artifact GV11: điểm nhận xét cả lớp theo ba nhóm, thanh màu theo mức (thay biểu đồ đường vỡ khi dữ liệu thưa). */}
+      <div className="grid items-start gap-4 lg:grid-cols-3">
+        <ClassGroupBlock classId={classId} group="THAI_DO" />
+        <ClassGroupBlock classId={classId} group="TIEP_THU" />
+        <ClassGroupBlock classId={classId} group="VAN_DUNG" />
+      </div>
       <section aria-labelledby="gv11-nx-hs" className="flex flex-col gap-2">
         <h2 id="gv11-nx-hs" className="text-h4">
           Học sinh

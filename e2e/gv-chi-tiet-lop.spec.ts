@@ -168,9 +168,7 @@ test('GV-11: mở lớp của mình thấy đủ các khối theo canvas với d
   // Tab Nhận xét: tab nằm trên địa chỉ; dữ liệu giả không xếp học sinh vào lớp nên danh sách trống.
   await page.getByRole('tab', { name: 'Nhận xét', exact: true }).click();
   await expect(page).toHaveURL(/\?tab=nhan-xet$/);
-  await expect(
-    page.getByRole('heading', { level: 2, name: 'Điểm TB nhận xét cả lớp' }),
-  ).toBeVisible();
+  await expect(page.getByRole('heading', { level: 2, name: /^Thái độ học tập/ })).toBeVisible();
   await expect(page.getByText('Lớp chưa có học sinh')).toBeVisible();
   await expectAccessible(page);
   // «Xem yêu cầu của lớp» mở Hỗ trợ đã lọc theo lớp (hoặc không có nút khi phân hệ Chăm sóc chưa bật).
