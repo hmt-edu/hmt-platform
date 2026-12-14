@@ -7,12 +7,12 @@ import { StickyActionBar } from './StickyActionBar';
 describe('StickyActionBar', () => {
   it('nhận lớp thêm (chân một dòng trên laptop)', () => {
     render(
-      <StickyActionBar className="lg:flex-nowrap">
+      <StickyActionBar className="xl:flex-nowrap">
         <button type="button">Đánh dấu đã xong</button>
       </StickyActionBar>,
     );
     const bar = screen.getByRole('button').parentElement!;
-    expect(bar.className).toContain('lg:flex-nowrap');
+    expect(bar.className).toContain('xl:flex-nowrap');
     expect(bar.className).toContain('flex-wrap');
   });
 });

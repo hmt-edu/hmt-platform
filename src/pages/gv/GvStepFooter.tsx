@@ -50,9 +50,10 @@ export function GvStepFooter({
   const [open, setOpen] = useState(false);
   const marking = overview?.status_code === 'DA_CHOT';
   return (
-    // Laptop: chân luôn MỘT dòng, nút «Về buổi dạy» bám đáy (RS-511 L11). Sau thang chữ #1393, S07 có thêm «↺ Làm lại» và
-    // «Xem mô tả tiêu chí» nên tràn 1440px; câu nhắc tự rút gọn (rê chuột đọc đủ) thay vì đẩy cả chân xuống hai dòng.
-    <StickyActionBar className="lg:flex-nowrap">
+    // Từ 1280px: chân luôn MỘT dòng, nút «Về buổi dạy» bám đáy (RS-511 L11). Sau thang chữ #1393, S07 có thêm «↺ Làm lại» và
+    // «Xem mô tả tiêu chí» nên tràn 1440px; câu nhắc tự rút gọn (rê chuột đọc đủ). 1024–1279px (thanh trái 240px) vẫn xuống dòng,
+    // không ép một dòng kẻo tràn ngang (Ra soát 05:30 15/12).
+    <StickyActionBar className="xl:flex-nowrap">
       <div className="mr-auto flex shrink-0 flex-wrap items-center gap-3">
         {start}
         {prevPath && (
