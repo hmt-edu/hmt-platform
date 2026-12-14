@@ -167,6 +167,9 @@ Không đổi luật ghi; chỉ thêm hàm đọc (security definer, kiểm quy�
 | `session_ops_sheet(buổi)` | Điểm danh · Sửa (vận hành) | BUOI-03: bảng điểm danh vận hành, danh mục trạng thái và lý do liên hệ |
 | `absent_today_list(bộ lọc, số dòng, bỏ qua)` | Điểm danh · Sửa (vận hành) | BUOI-11: em vắng hoặc chưa đến của buổi Chốt lịch hôm nay. Quy tắc hiển thị TẠM (Chat 10/11, chưa vào luật): ô giáo viên quyết định; giáo viên đã chọn Có mặt thì không hiện dù vận hành ghi gì; ô vận hành chỉ dùng khi ô giáo viên trống; Chưa đến = buổi đã bắt đầu mà cả hai ô trống |
 | `teacher_attendance_sheet(buổi)` (bản 734) | giáo viên, trợ giảng được phân công | trả `ops_status_code` (trạng thái phía vận hành, chỉ xem, R-DD-05); migration 734 bỏ `contact_reason_name` (giáo viên không thấy liên hệ phụ huynh) |
+| `teacher_attendance_sheet(buổi)` (bản 872) | như trên | thêm `ops_visible_note` («Ghi chú gửi giáo viên» của vận hành, chỉ xem) và `teacher_note` (ghi chú của giáo viên); vẫn KHÔNG trả `ops_note`, `contact_reason_code` (R-DD-05, R-GV-13) |
+| `set_attendance_teacher_note(buổi, [{student_id, note}])` (872) | giáo viên, trợ giảng được phân công, hoặc nhập thay | ghi `teacher_note` (tối đa 500 ký tự, rỗng = xoá); buổi phải Đã chốt, Done thì chặn `HMT_BUOI_DA_DONE` |
+| `set_attendance_ops_visible_note(buổi, [{student_id, note}])` (872) | vận hành có quyền Điểm danh · Sửa (không phải giáo viên) | ghi `ops_visible_note`; buổi phải Đã chốt |
 
 Chưa có: lý do huỷ buổi (cụm Buổi B, BUOI-04), "Báo nghỉ trước", dòng thời gian của buổi, ghi lý do hàng loạt, lọc theo giáo viên ở BUOI-01.
 
