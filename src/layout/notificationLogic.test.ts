@@ -68,6 +68,11 @@ describe('noticeLook (GV19: biểu tượng theo loại thông báo)', () => {
     expect(noticeLook('TICKET_TASK').icon).toBe('headset');
     expect(noticeLook('PHIEU_DA_DUYET').icon).toBe('check');
   });
+  it('lỗi Ra soát 1416: PH_KHONG_DONG_Y («không đồng ý») không hiện dấu ✓ xanh', () => {
+    expect(noticeLook('PH_KHONG_DONG_Y').icon).not.toBe('check');
+    expect(noticeLook('PH_KHONG_DONG_Y').icon).toBe('bell');
+    expect(noticeLook('TICKET_DA_DONG').icon).toBe('headset'); // loại ticket vẫn theo nhóm ticket
+  });
   it('loại lạ → chuông trung tính, không lỗi', () => {
     expect(noticeLook('LOAI_MOI_CHUA_BIET').icon).toBe('bell');
   });

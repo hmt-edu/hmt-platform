@@ -99,7 +99,7 @@ export function noticeLook(kind: string): {
   if (kind.startsWith('TICKET') || kind.startsWith('HO_TRO')) {
     return { icon: 'headset', tone: 'bg-info-subtle text-info' };
   }
-  if (kind.includes('DA_DUYET') || kind.includes('DA_XU_LY') || kind.includes('DONG')) {
+  if (kind.includes('DA_DUYET') || kind.includes('DA_XU_LY') || kind.includes('DA_DONG')) {
     return { icon: 'check', tone: 'bg-success-subtle text-success' };
   }
   if (kind.startsWith('SESSION') || kind.startsWith('BUOI')) {
