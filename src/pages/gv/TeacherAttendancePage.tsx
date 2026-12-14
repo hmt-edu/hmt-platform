@@ -303,6 +303,9 @@ export function TeacherAttendancePage() {
       {/* Artifact S05: «Lưu nháp» và «Tiếp theo» cùng ở thanh chân (Chat 21:29 mục 3). */}
       {!done && (
         <StickyActionBar>
+          <ButtonLink to={`/gv/buoi/${id}`} variant="secondary" className="mr-auto">
+            ‹ Quay lại
+          </ButtonLink>
           <SaveDraftButton status={auto.status} onSave={() => void auto.flush()} />
           {!dirty && (
             <ButtonLink to={`/gv/buoi/${id}/noi-dung`} variant="primary" className="max-lg:w-full">
