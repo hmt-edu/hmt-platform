@@ -209,3 +209,10 @@ Báo cáo đối soát (migration 218) thêm hai khoá `debt_total_vnd` (tổng 
 - **Hiện ở đâu:** danh sách đơn CRM có lọc nhanh «Loại đơn» (Đơn bán, Đầu kỳ; khoá `is_opening` của `list_orders`, `order_group_counts`, `export_orders`), mã đơn đầu kỳ có nhãn «Đầu kỳ»; chi tiết đơn có trường «Loại đơn» và dòng «Học phí còn dư đầu kỳ». Cổng phụ huynh ẩn đơn đầu kỳ (`ph_hours_orders`, `ph_order`).
 - **Kiểm thử:** `supabase/tests/database/814_nap_don_dau_ky.test.sql`.
 - **Migration 821 (09/12):** `hoc_phi_con_du_dong` có phần lẻ (không phải số đồng nguyên) thì dòng Lỗi `HMT_NAP_TIEN_SAI`, câu như `app.import_money` (chỉ nêu tên cột); trước đây bị làm tròn im lặng. Kiểm thử: `supabase/tests/database/821_nap_ghi_danh_tien_phan_le.test.sql`.
+
+## Nút đối soát ở bước «Kết quả» của «Nạp cả bộ» QT-18 (thẻ C-1512-NUT-DOI-SOAT, 15/12/2026)
+Chỉ giao diện, không migration (dùng `app.import_export_check` mig 870, `app.log_export` mig 11). Màn QT-18 chỉ Admin vào được; máy chủ vẫn kiểm `ADMIN·XEM` (xuất) và `ADMIN·XUAT` (nhật ký).
+- **Tải JSON đối soát:** tải `report.reconcile` (kết quả `app.import_reconcile` của lượt nạp vừa rồi: khớp, lệch, sai từng chỉ số). Chỉ số liệu, không dữ liệu cá nhân.
+- **Xuất kiểm tra đối soát:** muối ngẫu nhiên 32 ký tự hex (`crypto.getRandomValues`) mỗi lần bấm; với từng cơ sở trong cột `co_so` của file gọi `import_export_check` loại `COHOI`, `PHIEUTEST` (lấy hết các trang theo `next_after`) và `TONG_KIEM`; tải một file JSON. **Muối hiện MỘT lần trên màn** để người kiểm dùng khi đối chiếu; không lưu, không nằm trong file tải, không vào nhật ký. Ẩn bằng nút «Đã ghi lại, ẩn muối» hoặc khi đóng hộp.
+- **Nhật ký:** mỗi lần xuất ghi `app.export_log` (ai, lúc nào, phân hệ `ADMIN`, `{loai: XUAT_KIEM_TRA_DOI_SOAT, co_so: […]}`, số dòng); không có muối.
+- Kiểm thử: `src/pages/nhap-du-lieu/exportCheck.test.ts` (muối ngẫu nhiên, phân trang, muối không lọt vào kết quả và nhật ký).

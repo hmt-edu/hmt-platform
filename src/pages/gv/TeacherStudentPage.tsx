@@ -16,7 +16,13 @@ import { GvAvatar } from '../../ui/GvAvatar';
 import { Select } from '../../ui/Overlays';
 import { GvPillTabs } from '../../ui/GvPillTabs';
 import { scheduleOfClass } from '../../nav/teacherNav';
-import { AttendanceTab, MessagesTab, OverviewTab, type RangeStats } from './StudentDashboardTabs';
+import {
+  AttendanceTab,
+  MessagesTab,
+  OverviewTab,
+  SummaryCards,
+  type RangeStats,
+} from './StudentDashboardTabs';
 import {
   customRange,
   inRange,
@@ -26,7 +32,6 @@ import {
   scopeSessions,
 } from './studentDashboardLogic';
 import { reviewSheetQuery } from './sessionSheets';
-import { viDecimals } from './classStudentsLogic';
 import { ReviewTab } from './StudentReviewTab';
 import { HomeworkTab } from './StudentHomeworkTab';
 import type { StudentProfile } from './studentProfileLogic';
@@ -41,7 +46,6 @@ import {
 } from './classOverviewLogic';
 import { GvForbidden } from './GvForbidden';
 import { isForbidden } from './forbidden';
-import { askCskhUrl } from './ticketLogic';
 
 type ClassStats = { class: RangeStats['class']; rows: StudentStat[] };
 
@@ -204,36 +208,34 @@ export function TeacherStudentPage() {
     ) : (
       withBoard(b, (d) => render({ own: ownRow(q.data), class: q.data.class }, d))
     );
-  const filter = (
-    <div className="flex flex-col gap-1">
-      <p className="text-caption text-fg-muted max-md:text-[14px]">Khoảng thời gian</p>
-      {/* Artifact GV13: một ô chọn xổ xuống («Tháng 12/2026 ▾») thay hàng nút. */}
-      <Select
-        label="Khoảng thời gian"
-        icon="calendar"
-        className="w-full max-w-xs"
-        value={range.key}
-        onChange={(v) => setParam('khoang', v)}
-        options={ranges.map((r) => ({ value: r.key, label: r.label }))}
-      />
-      {range.key === 'custom' && (
-        <div className="flex flex-wrap gap-3">
-          <DateInput
-            label="Từ ngày"
-            value={dayOf(range.from)}
-            max={dayOf(range.to) ?? undefined}
-            onChange={(d) => setParam('tu', d ? toIsoDate(d) : '')}
-          />
-          <DateInput
-            label="Đến ngày"
-            value={dayOf(range.to)}
-            min={dayOf(range.from) ?? undefined}
-            onChange={(d) => setParam('den', d ? toIsoDate(d) : '')}
-          />
-        </div>
-      )}
-    </div>
+  // Artifact GV13 (Ra soát 00:59): ô «Tháng 12/2026 ⌄» cùng hàng với hai nút, không chữ nhìn thấy phía trên; ô ngày hiện dưới khi «Tự chọn».
+  const filterSelect = (
+    <Select
+      label="Khoảng thời gian"
+      icon="calendar"
+      className="w-full max-w-xs md:w-56"
+      value={range.key}
+      onChange={(v) => setParam('khoang', v)}
+      options={ranges.map((r) => ({ value: r.key, label: r.label }))}
+    />
   );
+  const filterDates =
+    range.key === 'custom' ? (
+      <div className="flex flex-wrap gap-3">
+        <DateInput
+          label="Từ ngày"
+          value={dayOf(range.from)}
+          max={dayOf(range.to) ?? undefined}
+          onChange={(d) => setParam('tu', d ? toIsoDate(d) : '')}
+        />
+        <DateInput
+          label="Đến ngày"
+          value={dayOf(range.to)}
+          min={dayOf(range.from) ?? undefined}
+          onChange={(d) => setParam('den', d ? toIsoDate(d) : '')}
+        />
+      </div>
+    ) : null;
 
   return (
     <div className="flex flex-col gap-4">
@@ -243,12 +245,11 @@ export function TeacherStudentPage() {
           <GvAvatar name={p.student.full_name} size="lg" />
           <div className="flex flex-col gap-1">
             <h1 className="text-h2">{p.student.full_name}</h1>
-            <p className="flex flex-wrap gap-2 empty:hidden">
-              {own?.attention.map((a) => (
-                <Tag key={a.code} tone="warning" icon="warning">
-                  {viDecimals(a.text)}
-                </Tag>
-              ))}
+            {/* Artifact GV13: chip trạng thái học «Đang học» (không phải cảnh báo điểm). */}
+            <p className="flex flex-wrap gap-2">
+              <Tag tone={own === null && courseStats.data ? 'neutral' : 'success'}>
+                {own === null && courseStats.data ? 'Không còn xếp lớp' : 'Đang học'}
+              </Tag>
             </p>
             <p className="flex flex-wrap gap-x-3 text-body text-fg-muted max-md:text-[14px] max-md:leading-5">
               {p.class.subject_name && (
@@ -274,33 +275,32 @@ export function TeacherStudentPage() {
         </div>
         {/* UX HS-1, HS-2 (khung GV2-05_ho_so_dashboard, ảnh GV2-05_dt_ho_so_*): hai nút đứng cạnh nhau bên phải;
             artifact GV13: nút cam «Gửi yêu cầu» đứng cuối bên phải (laptop); điện thoại đảo ngược nên nằm trên. */}
-        <div className="flex flex-wrap gap-2 max-md:w-full max-md:flex-col-reverse">
-          {/* Canvas GV13: «Mở buổi học của lớp» mở Lịch dạy lọc theo lớp. */}
-          <ButtonLink
-            to={scheduleOfClass(classId)}
-            icon="calendar"
-            className="max-md:min-h-11 max-md:w-full max-md:text-[14px]"
-          >
-            Mở buổi học của lớp
-          </ButtonLink>
-          {/* GV2-05: «Nhờ CSKH liên hệ» mở form Tạo yêu cầu điền sẵn nhóm con Nhờ liên hệ phụ huynh, lớp, học sinh. */}
-          <ButtonLink
-            to={askCskhUrl(classId, studentId)}
-            icon="headset"
-            className="max-md:min-h-11 max-md:w-full max-md:text-[14px]"
-          >
-            Nhờ CSKH liên hệ
-          </ButtonLink>
-          <ButtonLink
-            to={`/gv/ho-tro/tao?class_id=${classId}&student_id=${studentId}&tu=ho-so`}
-            variant="primary"
-            icon="send"
-            className="max-md:min-h-11 max-md:w-full max-md:text-[14px]"
-          >
-            Gửi yêu cầu
-          </ButtonLink>
+        <div className="flex flex-col gap-3 max-md:w-full md:items-end">
+          <div className="flex flex-wrap items-center gap-2 max-md:w-full max-md:flex-col-reverse md:justify-end">
+            {filterSelect}
+            {/* Canvas GV13: «Mở buổi học của lớp» mở Lịch dạy lọc theo lớp. */}
+            <ButtonLink
+              to={scheduleOfClass(classId)}
+              icon="calendar"
+              className="max-md:min-h-11 max-md:w-full max-md:text-[14px]"
+            >
+              Mở buổi học của lớp
+            </ButtonLink>
+            <ButtonLink
+              to={`/gv/ho-tro/tao?class_id=${classId}&student_id=${studentId}&tu=ho-so`}
+              variant="primary"
+              icon="send"
+              className="max-md:min-h-11 max-md:w-full max-md:text-[14px]"
+            >
+              Gửi yêu cầu
+            </ButtonLink>
+          </div>
+          {filterDates}
         </div>
       </div>
+      {withData(stats, board, (s, d) => (
+        <SummaryCards stats={s} dashboard={d} />
+      ))}
       <div className="max-md:[&_[role=tab]]:min-h-11 max-md:[&_[role=tab]]:text-[14px] max-md:[&_section_div]:text-[14px]">
         <GvPillTabs
           label="Hồ sơ học sinh"
@@ -313,11 +313,9 @@ export function TeacherStudentPage() {
               // Hàng nút lọc đứng ngoài phần chờ số, để không biến mất mỗi lần đổi khoảng.
               content: (
                 <div className="flex flex-col gap-4">
-                  {filter}
-                  {withData(stats, board, (s, d) => (
+                  {withData(stats, board, (s) => (
                     <OverviewTab
                       stats={s}
-                      dashboard={d}
                       classId={classId}
                       studentId={studentId}
                       range={{ from: range.from, to: range.to }}
@@ -338,7 +336,6 @@ export function TeacherStudentPage() {
               label: 'Nhận xét',
               content: (
                 <div className="flex flex-col gap-4">
-                  {filter}
                   {withBoard(board, (d) => (
                     <ReviewCharts dashboard={d} />
                   ))}
