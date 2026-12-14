@@ -687,12 +687,12 @@ describe('Phase 1 CS4: tra chéo tên con giữa Hẹn test và MKT (A-1314 vi�
     'Tình trạng',
     'Note',
   ];
-  const henRow = (ten: string, sdt: string, ngay = '20/1/26') => [
+  const henRow = (ten: string, sdt: string, ngay = '20/1/26', lop = '6') => [
     'T4',
     ngay,
     '17h',
     ten,
-    '6',
+    lop,
     '',
     'PH',
     sdt,
@@ -710,6 +710,7 @@ describe('Phase 1 CS4: tra chéo tên con giữa Hẹn test và MKT (A-1314 vi�
       henRow('', '0900000061'), // B
       henRow('', '0900000062'), // C: cả hai file đều thiếu tên
       henRow('Em Mẫu D', '0900000063'), // D
+      henRow('Em Mẫu E', '0900000064', '20/1/26', ''), // E: phiếu thiếu khối
     ]),
   ]);
   const prep = book('PREP', []);
@@ -768,6 +769,18 @@ describe('Phase 1 CS4: tra chéo tên con giữa Hẹn test và MKT (A-1314 vi�
     expect(
       tab('CAN_NGUOI_XEM').some((r) => String(r.van_de).includes('Không có tên học sinh')),
     ).toBe(true);
+  });
+
+  it('phiếu thiếu khối: vẫn xuất phiếu và ghi CAN_NGUOI_XEM mức Sửa (nạp sẽ lỗi HMT_NAP_KHOI_SAI)', () => {
+    const p = tab('06_PHIEUTEST').find((x) => x.sdt_ph === '0900000064');
+    expect(p?.khoi).toBe('');
+    const x = tab('CAN_NGUOI_XEM').filter(
+      (r) => r.cot === 'khoi' && String(r.van_de).includes('HMT_NAP_KHOI_SAI'),
+    );
+    expect(x).toHaveLength(1);
+    expect(x[0]?.muc).toBe('Sửa');
+    // Phiếu có khối (lớp «6») không bị báo.
+    expect(tab('06_PHIEUTEST').find((y) => y.sdt_ph === '0900000063')?.khoi).toBe('6');
   });
 
   it('chiều ngược: MKT thiếu tên, Hẹn test có tên → cơ hội có tên em', () => {
