@@ -15,6 +15,7 @@ import { formatDate } from '../../lib/format';
 import {
   anyDirty,
   CONFLICT_CODE,
+  countByStatus,
   countWithStatus,
   draftError,
   HOMEWORK_STATUSES,
@@ -118,6 +119,7 @@ function GradingForm({
   // Chỉ gửi em đã chọn đủ (trạng thái, điểm nếu cần); em đang chọn dở chờ, không chặn em khác.
   const items = readyHomeworkItems(sheet.students, drafts);
   const withStatusCount = countWithStatus(sheet.students, drafts);
+  const gradedCount = countByStatus(sheet.students, drafts, 'DA_CHAM');
   const conflict = saveError?.code === CONFLICT_CODE;
   const auto = useAutoSave({
     enabled: editable && canGrade && !conflict,
@@ -172,8 +174,8 @@ function GradingForm({
         session={sheet.session}
         badge={
           canGrade && (
-            <Tag tone={withStatusCount === sheet.students.length ? 'success' : 'warning'}>
-              Đã chấm {withStatusCount}/{sheet.students.length}
+            <Tag tone={gradedCount === sheet.students.length ? 'success' : 'warning'}>
+              Đã chấm {gradedCount}/{sheet.students.length}
             </Tag>
           )
         }
@@ -221,8 +223,7 @@ function GradingForm({
               {HOMEWORK_STATUSES.map((st) => (
                 <li key={st.code}>
                   <Tag tone={STATUS_TONE[st.code]} icon={STATUS_ICON[st.code]}>
-                    {st.label}{' '}
-                    {sheet.students.filter((row) => draftOf(row).status === st.code).length}
+                    {st.label} {countByStatus(sheet.students, drafts, st.code)}
                   </Tag>
                 </li>
               ))}

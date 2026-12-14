@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import {
   anyDirty,
   buildSaveItems,
+  countByStatus,
   countWithStatus,
   draftError,
   initialDraft,
@@ -82,6 +83,18 @@ describe('Chấm BTVN buổi trước (GV-08)', () => {
     expect(anyDirty(rows, {})).toBe(false);
     expect(isRowDirty(rows[0]!, { status: 'KHONG_LAM', score: null, note: '' })).toBe(true);
     expect(anyDirty(rows, { s1: { status: 'KHONG_LAM', score: null, note: '' } })).toBe(true);
+  });
+
+  it('R-GV-12: em «Không làm» không tính vào «Đã chấm»', () => {
+    const rows = [row(), row({ student_id: 's2' }), row({ student_id: 's3' })];
+    const drafts = {
+      s1: { status: 'DA_CHAM' as const, score: 8, note: '' },
+      s2: { status: 'KHONG_LAM' as const, score: null, note: '' },
+      s3: { status: 'KHONG_LAM' as const, score: null, note: '' },
+    };
+    expect(countByStatus(rows, drafts, 'DA_CHAM')).toBe(1);
+    expect(countByStatus(rows, drafts, 'KHONG_LAM')).toBe(2);
+    expect(countByStatus(rows, { s2: drafts.s2 }, 'DA_CHAM')).toBe(0);
   });
 
   it('chỉ buổi Chốt lịch mới chấm được', () => {
