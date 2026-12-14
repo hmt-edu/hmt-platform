@@ -1,4 +1,5 @@
 // Bốn khối biểu đồ ở tab Tổng quan và khối đi học dùng chung với tab Chuyên cần (khung GV2-05_ho_so_dashboard, ho_so_rong).
+import { formatScore, scaleTicks } from './homeworkScale';
 import { CriteriaRadar, ChartBox, SessionChart } from './StudentCharts';
 import {
   attendancePoints,
@@ -10,9 +11,9 @@ import {
 } from './studentChartData';
 import type { DashboardSession, StudentDashboard } from './studentDashboardData';
 import { PHONE_TEXT } from './StudentStatCard';
+import { useHomeworkScale } from './useHomeworkScale';
 
 const REVIEW_TICKS = [1, 2, 3, 4, 5].map((v) => ({ value: v, label: String(v) })); // allow-number: thang 5 mức nhận xét
-const HOMEWORK_TICKS = [0, 1, 2, 3, 4, 5].map((v) => ({ value: v, label: String(v) })); // allow-number: thang điểm BTVN (R-GV-11)
 
 const Empty = ({ children }: { children: string }) => (
   <p className={`text-body text-fg-muted ${PHONE_TEXT}`}>{children}</p>
@@ -71,12 +72,14 @@ export function OverviewCharts({ dashboard }: { dashboard: StudentDashboard }) {
   const { sessions, criteria } = dashboard;
   const reviewed = sessions.some((s) => Object.keys(s.groups.own).length > 0);
   const hasHomework = sessions.some((s) => s.homework?.status_code);
+  // R-GV-11 (14/12/2026, mig 875): trục BTVN theo tham số Cài đặt, không viết cứng thang.
+  const homeworkScale = useHomeworkScale();
   const scored = criteria.filter((c) => c.own_avg !== null);
   return (
     <div className="grid min-w-0 gap-3 lg:grid-cols-2">
       <ChartBox
         title="Ba nhóm tiêu chí nhận xét theo buổi"
-        hint="Thang 5 mức"
+        hint={homeworkScale ? `Thang ${formatScore(homeworkScale.max)} điểm` : ''}
         legend="Nét liền: điểm của em. Nét đứt: trung bình lớp."
       >
         {reviewed ? (
@@ -114,13 +117,13 @@ export function OverviewCharts({ dashboard }: { dashboard: StudentDashboard }) {
         hint="Thang 5 mức"
         legend="Nét liền: điểm của em. Nét đứt: trung bình lớp. CX: làm chưa xong · ✕: không làm, không tính điểm · …: nộp sau, chưa có điểm · –: chưa có kết quả."
       >
-        {hasHomework ? (
+        {hasHomework && homeworkScale ? (
           <SessionChart
             name="BTVN theo buổi"
             points={homeworkPoints(sessions)}
             min={0}
-            max={5} // allow-number: thang điểm BTVN
-            ticks={HOMEWORK_TICKS}
+            max={homeworkScale.max}
+            ticks={scaleTicks(homeworkScale.max)}
           />
         ) : (
           <Empty>Chưa có bài đến hạn. Điểm hiện sau khi thầy cô chấm bài đầu tiên.</Empty>

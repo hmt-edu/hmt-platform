@@ -1,5 +1,5 @@
 // GV-08 và GV-07: màn Chấm BTVN buổi trước và màn Chấm nhận xét (cổng Giáo viên). Dữ liệu giả dựng bằng SQL trực tiếp rồi dọn sau bài: lớp có hai buổi,
-// buổi 1 có giao BTVN (bốn em giả), buổi 2 (hôm nay, Đã chốt) là buổi chấm. Luật R-GV-11: 5 trạng thái, điểm 1–5, vắng buổi giao bài = Không áp dụng,
+// buổi 1 có giao BTVN (bốn em giả), buổi 2 (hôm nay, Đã chốt) là buổi chấm. Luật R-GV-11: 5 trạng thái, điểm thang theo Cài đặt (mặc định 10, bước 0,5), vắng buổi giao bài = Không áp dụng,
 // vắng buổi chấm = Nộp sau (suy từ điểm danh); Q-243: hai người cùng sửa thì từ chối lưu.
 import { expect, test } from '@playwright/test';
 import pg from 'pg';
@@ -156,24 +156,20 @@ test('GV-08: chấm BTVN buổi trước; em vắng buổi giao bài đặt sẵ
   await row(page, 'Em giả E2E An')
     .getByRole('button', { name: /Đã chấm/ })
     .click();
-  await expect(page.getByRole('alert').filter({ hasText: 'Chọn điểm 1–5.' })).toBeVisible();
-  await row(page, 'Em giả E2E An').getByRole('button', { name: '4', exact: true }).click();
-  // Laptop: năm nút điểm nằm một hàng ở cả ba cỡ màn (Tester 04:55).
+  await expect(page.getByRole('alert').filter({ hasText: 'Chọn điểm.' })).toBeVisible();
+  // R-GV-11 (14/12/2026, mig 875): điểm thang 10 bước 0,5, chọn trong danh sách.
+  await row(page, 'Em giả E2E An')
+    .getByRole('combobox', { name: /Điểm của/ })
+    .selectOption('8');
+  // Laptop: ô điểm không làm tràn trang ở các cỡ màn (Tester 04:55).
   if (!isPhone(page)) {
     const original = page.viewportSize()!;
-    const scores = row(page, 'Em giả E2E An')
-      .getByRole('group', { name: /Điểm 1–5/ })
-      .getByRole('button');
     for (const [width, height] of [
       [1440, 900],
       [1366, 768],
       [1280, 720],
     ] as const) {
       await page.setViewportSize({ width, height });
-      const tops = await Promise.all(
-        (await scores.all()).map(async (b) => Math.round((await b.boundingBox())!.y)),
-      );
-      expect(new Set(tops).size, `${width}x${height}`).toBe(1);
       // L16: ở 1366x768 bảng cuộn trong khung, trang không cuộn (thanh «Về buổi dạy» luôn thấy).
       if (width === 1366)
         expect(
@@ -189,14 +185,16 @@ test('GV-08: chấm BTVN buổi trước; em vắng buổi giao bài đặt sẵ
   await expect(page.getByText(/^Đã lưu \d{2}:\d{2}$/)).toBeVisible();
 
   await page.reload();
-  await expect(
-    row(page, 'Em giả E2E An').getByRole('button', { name: '4', exact: true }),
-  ).toHaveAttribute('aria-pressed', 'true');
+  await expect(row(page, 'Em giả E2E An').getByRole('combobox', { name: /Điểm của/ })).toHaveValue(
+    '8',
+  );
   await expect(
     row(page, 'Em giả E2E Chi').getByRole('button', { name: /Không làm/ }),
   ).toHaveAttribute('aria-pressed', 'true');
   // Không làm không phải điểm 0: không hiện ô điểm.
-  await expect(row(page, 'Em giả E2E Chi').getByRole('group', { name: /Điểm 1–5/ })).toHaveCount(0);
+  await expect(row(page, 'Em giả E2E Chi').getByRole('combobox', { name: /Điểm của/ })).toHaveCount(
+    0,
+  );
 });
 
 test('S03: màn Buổi dạy hiện tiến độ BTVN buổi trước; bước «Chấm BTVN cũ» mở màn chấm', async ({
@@ -224,7 +222,7 @@ test('GV-08: bài Nộp sau của em vắng buổi chấm cập nhật ngay trê
   await expect(late.getByText('Vắng buổi chấm')).toBeVisible();
   await late.getByRole('button', { name: 'Đã chấm' }).click();
   // Chọn đủ trạng thái và điểm thì cập nhật ngay (không còn nút Cập nhật).
-  await late.getByRole('button', { name: '3', exact: true }).click();
+  await late.getByRole('combobox', { name: /Điểm của/ }).selectOption('6');
   await expect(page.getByText('Đã cập nhật bài Nộp sau').first()).toBeVisible();
   await expect(page.getByRole('heading', { name: /Bài Nộp sau chờ cập nhật/ })).toHaveCount(0);
 });
@@ -243,22 +241,24 @@ test('GV-08: người khác vừa sửa thì từ chối lưu, «Giữ của tô
       [assignedSession, `${MARK}-${tag(testInfo.project.name)}-A`],
     ),
   );
-  await row(page, 'Em giả E2E An').getByRole('button', { name: '5', exact: true }).click();
+  await row(page, 'Em giả E2E An')
+    .getByRole('combobox', { name: /Điểm của/ })
+    .selectOption('10');
   // Câu lỗi hiện ở hộp xung đột và ở dòng trạng thái lưu.
   await expect(
     page.getByText('Ô này vừa được người khác sửa, tải lại để xem.').first(),
   ).toBeVisible();
   await page.getByRole('button', { name: 'Giữ của tôi' }).click();
-  await expect(
-    row(page, 'Em giả E2E An').getByRole('button', { name: '5', exact: true }),
-  ).toHaveAttribute('aria-pressed', 'true');
+  await expect(row(page, 'Em giả E2E An').getByRole('combobox', { name: /Điểm của/ })).toHaveValue(
+    '10',
+  );
   // «Giữ của tôi» tải phiên bản mới rồi tự lưu lại bản của mình.
   await expect(page.getByText(/Ô này vừa được người khác sửa/)).toHaveCount(0);
   await expect(page.getByText(/^Đã lưu \d{2}:\d{2}$/)).toBeVisible();
   await page.reload();
-  await expect(
-    row(page, 'Em giả E2E An').getByRole('button', { name: '5', exact: true }),
-  ).toHaveAttribute('aria-pressed', 'true');
+  await expect(row(page, 'Em giả E2E An').getByRole('combobox', { name: /Điểm của/ })).toHaveValue(
+    '10',
+  );
 });
 
 // Laptop chấm bằng bảng cả lớp (canvas S07), điện thoại chấm từng em: hai đường thao tác, cùng dữ liệu.
@@ -342,10 +342,7 @@ test('GV-07: màn Nhận xét: bắt buộc mức 1–5, tự lưu khi bấm và
   if (isPhone(page)) {
     // BTVN buổi trước chấm ngay trên thẻ em (bài trước đã chấm An Đã chấm, điểm 5); laptop chấm ở bước «Chấm BTVN cũ».
     const homework = page.getByRole('region', { name: 'Bài tập về nhà buổi trước' });
-    await expect(homework.getByRole('button', { name: 'Điểm 5' })).toHaveAttribute(
-      'aria-pressed',
-      'true',
-    );
+    await expect(homework.getByRole('combobox', { name: 'Điểm BTVN' })).toHaveValue('5');
   }
 
   await page.reload();
