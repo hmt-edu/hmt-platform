@@ -132,6 +132,7 @@ insert into app.homework_result (session_id, branch_id, student_id, status_code,
   (pg_temp.s('p', 1), pg_temp.cs('CS1'), pg_temp.st(2), 'DA_CHAM', 2);
 insert into app.session_content_line (session_id, branch_id, sort_order, line_text, is_active) values
   (pg_temp.s('p', 1), pg_temp.cs('CS1'), 1, 'Nội dung giả buổi 1', true);
+insert into app.session_content (session_id, branch_id, homework_mode) values (pg_temp.s('p', 1), pg_temp.cs('CS1'), 'KHONG_GIAO') on conflict (session_id) do update set homework_mode = 'KHONG_GIAO'; -- mig 873
 create function pg_temp.sr(p uuid) returns jsonb language sql stable as $$ select app.teacher_class_score_series(p) $$;
 create function pg_temp.vs(p uuid) returns jsonb language sql stable as $$ select app.teacher_absent_streak_students(p) $$;
 create function pg_temp.it(p uuid, p_code text, p_key text) returns text language sql stable as $$

@@ -111,6 +111,10 @@ begin
   insert into app.session_content_line (session_id, branch_id, sort_order, line_text)
   select s.id, s.branch_id, 1, 'Nội dung buổi giả' from app.class_session s where s.id = p_session
   on conflict do nothing;
+  -- Mig 873 (14/12): buổi thường phải chọn Giao / Không giao BTVN mới đủ bước nội dung; bài này không bàn về BTVN nên chọn Không giao.
+  insert into app.session_content (session_id, branch_id, homework_mode)
+  select s.id, s.branch_id, 'KHONG_GIAO' from app.class_session s where s.id = p_session
+  on conflict (session_id) do update set homework_mode = case when app.session_content.homework_text is null then 'KHONG_GIAO' else 'GIAO' end;
 end $$;
 grant execute on all functions in schema pg_temp to public;
 -- Bốn em giả: 1 (1,5 giờ), 2 (10 giờ), 3 (1,5 giờ ghi danh cũ + 10 giờ ghi danh mới), 4 (1,5 giờ).
@@ -137,7 +141,7 @@ select app.assign_enrollment_class(pg_temp.e('e'), pg_temp.c('k'), pg_temp.past(
 -- ================= Mig 822: tự lưu (p_complete = false) không chốt buổi =================
 select is(app.close_session(pg_temp.s('g', 1)), 2, 'Chốt danh sách buổi 1 lớp G: hai em');
 select pg_temp.claims(pg_temp.uid('gv1'), 'aal1');
-select app.save_session_content(pg_temp.s('g', 1), array['Dòng một'], null, null, null, false);
+select app.save_session_content(pg_temp.s('g', 1), array['Dòng một'], null, null, null, false, 'KHONG_GIAO');
 select app.save_attendance_teacher(pg_temp.s('g', 1), jsonb_build_array(
   jsonb_build_object('student_id', pg_temp.st(1), 'status_code', 'CO_MAT', 'base_marked_at', null),
   jsonb_build_object('student_id', pg_temp.st(2), 'status_code', 'CO_MAT', 'base_marked_at', null)), false);
@@ -145,7 +149,7 @@ select is((select status_code from app.class_session where id = pg_temp.s('g', 1
   'Tự lưu điểm danh đủ và nội dung (không chốt): buổi vẫn Đã chốt, chưa Done');
 select is((select count(*)::integer from app.hour_ledger where session_id = pg_temp.s('g', 1) and entry_type = 'TRU_BUOI'), 0,
   'Tự lưu không chốt: chưa trừ giờ');
-select lives_ok($$select app.save_session_content(pg_temp.s('g', 1), array['Dòng một', 'Dòng hai'], null, null, null, false)$$,
+select lives_ok($$select app.save_session_content(pg_temp.s('g', 1), array['Dòng một', 'Dòng hai'], null, null, null, false, 'KHONG_GIAO')$$,
   'Gõ tiếp sau lần tự lưu trước: vẫn lưu được (buổi chưa bị khoá)');
 select is((select count(*)::integer from app.session_content_line where session_id = pg_temp.s('g', 1) and is_active), 2,
   'Dòng gõ thêm đã vào');
@@ -162,7 +166,7 @@ select pg_temp.claims(pg_temp.uid('gv1'), 'aal1');
 select app.save_attendance_teacher(pg_temp.s('k', 1), jsonb_build_array(
   jsonb_build_object('student_id', pg_temp.st(4), 'status_code', 'CO_MAT', 'base_marked_at', null)));
 select is((select status_code from app.class_session where id = pg_temp.s('k', 1)), 'DA_CHOT', 'Điểm danh xong, chưa có nội dung: chưa Done');
-select app.save_session_content(pg_temp.s('k', 1), array['Nội dung']);
+select app.save_session_content(pg_temp.s('k', 1), array['Nội dung'], null, null, null, true, 'KHONG_GIAO');
 select is((select status_code from app.class_session where id = pg_temp.s('k', 1)), 'DONE',
   'Lưu nội dung không gửi p_complete (mặc định chốt): buổi Done ngay như A-23-12');
 select is(pg_temp.err($$select app.save_attendance_teacher(pg_temp.s('k', 1), '[]'::jsonb, false)$$), 'HMT_BUOI_DA_DONE',
@@ -174,7 +178,7 @@ select is(app.close_session(pg_temp.s('h', 1)), 1, 'Chốt danh sách buổi 1 l
 select pg_temp.claims(pg_temp.uid('gv2'), 'aal1');
 select app.save_attendance_teacher(pg_temp.s('h', 1), jsonb_build_array(
   jsonb_build_object('student_id', pg_temp.st(3), 'status_code', 'CO_MAT', 'base_marked_at', null)), false);
-select app.save_session_content(pg_temp.s('h', 1), array['Nội dung'], null, null, null, false);
+select app.save_session_content(pg_temp.s('h', 1), array['Nội dung'], null, null, null, false, 'KHONG_GIAO');
 select is((select status_code from app.class_session where id = pg_temp.s('h', 1)), 'DA_CHOT', 'Lớp H: đủ bước nhưng tự lưu, chưa Done');
 select lives_ok($$select app.save_review_grading(pg_temp.s('h', 1), '[]'::jsonb, '[]'::jsonb, '[]'::jsonb, false)$$,
   'Tự lưu nhận xét (không chốt): lưu được');
@@ -190,7 +194,7 @@ select is((select status_code from app.class_session where id = pg_temp.s('h', 1
   'Lưu chấm nhận xét với p_complete = true (lời gọi cũ, nhập thay): buổi Done như A-23-12');
 
 -- ================= Quyền: chữ ký mới vẫn chỉ cho người đăng nhập =================
-select ok(not has_function_privilege('anon', 'app.save_session_content(uuid, text[], text, integer, text, boolean)', 'execute'),
+select ok(not has_function_privilege('anon', 'app.save_session_content(uuid, text[], text, integer, text, boolean, text)', 'execute'),
   'Khách chưa đăng nhập không gọi được hàm lưu nội dung');
 select ok(not has_function_privilege('anon', 'app.save_attendance_teacher(uuid, jsonb, boolean)', 'execute'),
   'Khách chưa đăng nhập không gọi được hàm lưu điểm danh');
