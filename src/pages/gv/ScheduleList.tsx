@@ -7,7 +7,7 @@ import { ListScreen } from '../../list/ListScreen';
 import { applyFilters, buildGroupTree, type GroupNode } from '../../list/state';
 import type { ColumnDef, ListState, ViewMode } from '../../list/types';
 import { errorOf } from '../../lib/db';
-import { Button } from '../../ui/Button';
+import { Button, IconButton } from '../../ui/Button';
 import { cn } from '../../ui/cn';
 import { Tag } from '../../ui/Data';
 import { Alert } from '../../ui/Feedback';
@@ -30,7 +30,7 @@ import {
   type ListScope,
   type ProgressChip,
 } from './scheduleListLogic';
-import { statusTag, timeAndRoom, typeLabel, dayChip } from './scheduleLogic';
+import { columnHeadParts, fullDate, statusTag, timeAndRoom, typeLabel } from './scheduleLogic';
 import {
   classKindName,
   type MySession,
@@ -97,7 +97,8 @@ const COLUMNS: ColumnDef<MySession>[] = [
     key: 'weekday',
     label: 'Thứ',
     locked: true,
-    render: (s) => dayChip(s.session_date).weekday,
+    // Artifact S02b: «Thứ 5», «CN» (không «T5»).
+    render: (s) => columnHeadParts(s.session_date).weekday,
   },
   {
     key: 'date',
@@ -105,8 +106,9 @@ const COLUMNS: ColumnDef<MySession>[] = [
     primary: true,
     locked: true,
     render: (s) => (
-      <Link to={sessionTarget(s, new Date())} className="font-semibold text-link hover:underline">
-        {dayMonth(s.session_date)}
+      // Artifact S02b: «17/12/2026» chữ đen, không cam, không đậm (mã lớp mới là chữ cam).
+      <Link to={sessionTarget(s, new Date())} className="text-fg hover:underline">
+        {fullDate(s.session_date)}
       </Link>
     ),
   },
@@ -327,6 +329,8 @@ export function ScheduleList({
     <div className="flex flex-col gap-3">
       <ListScreen<MySession>
         hideTitle
+        // Artifact S02b: không có nút «Cột» ở máy tính.
+        hideColumns={Boolean(frame)}
         noFilterButtons={view !== 'list'}
         applyLabel={(draft) => {
           // Khung GV2-03_dt_loc: «Áp dụng (n buổi)», đếm trên các buổi đã tải theo bản lọc đang chọn.
@@ -367,14 +371,15 @@ export function ScheduleList({
                 Chỉ hiện {data.rows.length}/{data.total} buổi.
               </Alert>
             )}
-            {view === 'list' && data && (
-              <h2 className="text-body font-semibold">
-                {filtered
-                  ? `${rows.length} buổi khớp bộ lọc`
-                  : scope === 'no'
-                    ? `${data.total} buổi còn nợ việc`
-                    : `${data.total} buổi`}
-              </h2>
+            {/* Artifact S02b: «1–44 / 44 ‹ ›» (như Kanban: danh sách tải một lượt đủ buổi của khoảng ngày nên hai mũi tên khoá). */}
+            {view === 'list' && !narrow && data && (
+              <div className="flex items-center justify-end gap-1 text-body tabular text-fg-muted">
+                <span data-testid="danh-sach-trang">
+                  {rows.length === 0 ? '0' : `1–${String(rows.length)}`} / {data.total}
+                </span>
+                <IconButton icon="chevronLeft" label="Trang trước" disabled />
+                <IconButton icon="chevronRight" label="Trang sau" disabled />
+              </div>
             )}
           </div>
         }
@@ -436,8 +441,7 @@ export function ScheduleList({
       {/* F4: câu này chỉ nói về bảng Danh sách, không hiện ở Lịch, Kanban. */}
       {!narrow && view === 'list' && rows.length > 0 && (
         <p className="text-caption text-fg-muted">
-          Bấm một dòng để mở buổi dạy (buổi đã qua mở Điểm danh). Quá hạn xếp đầu. Số trước dấu / là
-          số em đã xong, số sau là số em cần làm.
+          Hiển thị {rows.length} buổi · Buổi quá hạn và còn thiếu xếp đầu
         </p>
       )}
     </div>
