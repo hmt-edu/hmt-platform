@@ -50,8 +50,11 @@ export function GvStepFooter({
   const [open, setOpen] = useState(false);
   const marking = overview?.status_code === 'DA_CHOT';
   return (
-    <StickyActionBar>
-      <div className="mr-auto flex flex-wrap items-center gap-3">
+    // Từ 1280px: chân luôn MỘT dòng, nút «Về buổi dạy» bám đáy (RS-511 L11). Sau thang chữ #1393, S07 có thêm «↺ Làm lại» và
+    // «Xem mô tả tiêu chí» nên tràn 1440px; câu nhắc tự rút gọn (rê chuột đọc đủ). 1024–1279px (thanh trái 240px) vẫn xuống dòng,
+    // không ép một dòng kẻo tràn ngang (Ra soát 05:30 15/12).
+    <StickyActionBar className="xl:flex-nowrap">
+      <div className="mr-auto flex shrink-0 flex-wrap items-center gap-3">
         {start}
         {prevPath && (
           <ButtonLink to={`/gv/buoi/${sessionId}/${prevPath}`} variant="secondary">
@@ -61,7 +64,11 @@ export function GvStepFooter({
         <BackToSessionButton sessionId={sessionId} flush={flush} canComplete={canComplete} />
         {middle}
       </div>
-      {hint && <span className="text-caption text-fg-muted">{hint}</span>}
+      {hint && (
+        <span title={hint} className="min-w-0 truncate text-caption text-fg-muted">
+          {hint}
+        </span>
+      )}
       {extra}
       {/* Giữ «Đang lưu… / Đã lưu hh:mm / Chưa lưu được · Thử lại» (nhiều bài e2e và báo lỗi dựa vào đây). */}
       {showStatus && <AutoSaveStatusView status={status} onRetry={() => void flush()} />}
