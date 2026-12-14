@@ -22,7 +22,7 @@ const LOOK: Record<HeroState, { badge: string; ring: string; button: string }> =
   QUA_HAN: {
     badge: 'border-danger-border bg-danger-subtle text-on-danger-subtle',
     ring: 'border-border-strong',
-    button: 'bg-neutral-500', // artifact: nút XÁM (đã khoá); chữ lớn đậm nên đủ tương phản 3:1
+    button: 'bg-neutral-600', // artifact: nút XÁM (đã khoá); neutral-500 chỉ đạt 3,86:1, axe đòi 4,5:1 vì chữ cỡ h4 chưa tính là chữ lớn
   },
   CHUA_DEN_GIO: {
     badge: 'border-info-border bg-info-subtle text-on-info-subtle',
