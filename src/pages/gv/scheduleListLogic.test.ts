@@ -10,6 +10,7 @@ import {
   activeStatus,
   matchesSearch,
   columnWidths,
+  kanbanDraftFill,
   initialScheduleState,
   scopeOfState,
   withScope,
@@ -252,5 +253,22 @@ describe('F1 (RS-1208-GV-AUDIT): Lịch, Danh sách, Kanban tải đúng khoản
   });
   it('«Chưa xuất báo cáo lớp» lọc theo nhãn máy chủ', () => {
     expect(scheduleCallParams('chua_xuat', range, '2026-12-08').p_labels).toEqual(['CHUA_GUI_PH']);
+  });
+});
+
+describe('S02c Kanban (artifact): cột Huỷ gập hẹp, thẻ Nháp xám có vạch trái', () => {
+  it('cột Huỷ đang gập thì hẹp như cột rỗng; mở ra thì chia đều', () => {
+    const cols = [
+      { code: 'NHAP', rows: [1] },
+      { code: 'HUY', rows: [1] },
+    ];
+    expect(columnWidths(cols, 'HUY')).toBe('minmax(0, 1fr) minmax(7rem, 10rem)');
+    expect(columnWidths(cols)).toBe('minmax(0, 1fr) minmax(0, 1fr)');
+  });
+  it('chỉ buổi Nháp (và trạng thái lạ) dùng nền xám có vạch; Chốt lịch, Hoàn thành, Huỷ giữ màu cũ', () => {
+    expect(kanbanDraftFill('NHAP')).toContain('border-l-neutral-400');
+    expect(kanbanDraftFill('DA_CHOT')).toBeNull();
+    expect(kanbanDraftFill('DONE')).toBeNull();
+    expect(kanbanDraftFill('HUY_CO_PHI')).toBeNull();
   });
 });
