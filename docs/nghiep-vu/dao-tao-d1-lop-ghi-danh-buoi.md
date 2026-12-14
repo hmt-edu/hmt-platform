@@ -137,6 +137,7 @@ Luật: R-GV-08, R-GV-13, R-GIO-06, R-GIO-08, R-V2-35, R-V2-37, Q-208. Điều k
 | `teacher_session_students(buổi)`                  | Điểm danh · Xem, buổi của mình     | Danh sách em chỉ khi buổi Chốt lịch hoặc Hoàn thành (R-GIO-08); chỉ tên, mã, trạng thái điểm danh (R-GV-13)                                |
 | `session_overview(buổi)`                          | như trên                           | Tiến độ cho GV-04: điểm danh, nội dung, BTVN, hạn hoàn tất, lý do chưa Hoàn thành; từ 734 thêm `room_name`, `teacher_name`, `assistant_name` (bọc `session_overview_base`) |
 | `save_session_content(buổi, các dòng, BTVN)`      | Điểm danh · Sửa, buổi của mình     | Lưu cả bộ nội dung một lần; cần ít nhất một dòng; BTVN trống = không giao (R-V2-35); buổi Hoàn thành thì chặn                            |
+| `set_session_exam_flag(buổi, là_kiểm_tra)` (874) | giáo viên, trợ giảng được phân công; vận hành có Điểm danh · Sửa | đổi loại buổi giữa CHINH/CUNG_CO và KIEM_TRA (nhớ loại gốc ở `base_type_code`), form nhận xét tự đổi theo; buổi chưa Done; chặn khi đã có điểm `HMT_BUOI_DA_CO_DIEM`, loại khác `HMT_SAI_LOAI_BUOI`; bật dấu tự tạo cấu hình kiểm tra mặc định |
 
 Bảng: `session_content` (BTVN giao mới, một dòng mỗi buổi) và `session_content_line` (các dòng nội dung; dòng bị bỏ đặt `is_active = false`).
 
