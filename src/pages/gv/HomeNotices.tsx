@@ -9,9 +9,8 @@ import { HOME_CARD, HomeCardHead } from './HomeCard';
 
 const SHOWN = 3; // allow-number: số thông báo hiện ở Trang chủ theo khung S01 (hiển thị)
 
-/** Chấm cam: thông báo cần làm gì đó (nhắc, quá hạn, bổ sung); chấm xanh: thông báo thông tin (artifact S01). */
-const noticeNeedsAction = (kind: string) =>
-  kind.startsWith('NHAC_') || kind.includes('QUA_HAN') || kind.includes('BO_SUNG');
+/** Chấm cam: yêu cầu cần giáo viên bổ sung thông tin; còn lại chấm xanh, kể cả nhắc hoàn tất buổi (artifact S01, Ra soát 15/12). */
+const noticeNeedsAction = (kind: string) => kind.includes('BO_SUNG');
 
 export function HomeNotices() {
   const supabase = useDb();
