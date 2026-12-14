@@ -15,25 +15,25 @@ const LOOKS: Record<string, AttendanceLook> = {
     word: 'Có',
     icon: 'checkMark',
     on: 'bg-success-solid text-neutral-0',
-    off: 'bg-surface text-success opacity-70',
+    off: 'lg:bg-surface lg:text-success lg:opacity-70',
   },
   DI_MUON: {
     word: 'Muộn',
     icon: 'clock',
     on: 'bg-warning-solid text-fg',
-    off: 'bg-surface text-warning opacity-70',
+    off: 'lg:bg-surface lg:text-warning lg:opacity-70',
   },
   VANG_CO_PHEP: {
     word: 'Phép',
     icon: 'file',
     on: 'bg-info-solid text-neutral-0',
-    off: 'bg-surface text-info opacity-70',
+    off: 'lg:bg-surface lg:text-info lg:opacity-70',
   },
   VANG_KHONG_PHEP: {
     word: 'Vắng',
     icon: 'close',
     on: 'bg-danger-solid text-neutral-0',
-    off: 'bg-surface text-danger opacity-70',
+    off: 'lg:bg-surface lg:text-danger lg:opacity-70',
   },
 };
 
