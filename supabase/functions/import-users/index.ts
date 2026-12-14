@@ -93,9 +93,10 @@ Deno.serve(async (req) => {
   const passwordLength = Math.max(Number(lengthSetting), Number(minLength));
   const random = (buffer: Uint8Array) => crypto.getRandomValues(buffer);
 
-  const created: { row: ResolvedRow; userId: string; password: string }[] = [];
+  const created: { row: ResolvedRow; userId: string }[] = [];
   for (const row of rows) {
     if (row.status !== 'HOP_LE' || !row.resolved) continue;
+    // Mật khẩu ngẫu nhiên bỏ đi, không ai biết, không trả về.
     const password = generateTempPassword(passwordLength, random);
     // Tài khoản tạo ở trạng thái đã xác nhận: không gửi thư xác nhận.
     const { data: authUser, error: createError } = await admin.auth.admin.createUser({
@@ -116,7 +117,7 @@ Deno.serve(async (req) => {
       row.message = error.hint?.startsWith('HMT_') ? error.message : 'Không tạo được tài khoản (lỗi hệ thống).';
       continue;
     }
-    created.push({ row, userId: authUser.user.id, password });
+    created.push({ row, userId: authUser.user.id });
   }
 
   // Gắn quản lý trực tiếp sau khi tạo hết (quản lý đứng sau người được quản lý cũng gắn được).
@@ -139,6 +140,16 @@ Deno.serve(async (req) => {
     if (banError) item.row.warnings = [...item.row.warnings, 'Chưa cấm được đăng nhập ở Auth: ' + banError.message];
   }
 
+  // Người dùng nạp là nhân viên có email thật: mỗi người (trừ người đã khoá) nhận thư LIÊN KẾT đặt mật khẩu qua hàng chờ; mật khẩu ở Auth là chuỗi ngẫu nhiên bỏ đi.
+  // Xếp thư trượt thì tài khoản vẫn có: ghi cảnh báo trên dòng để Admin bấm Gửi lại sau.
+  let queued = 0;
+  for (const item of created) {
+    if (item.row.resolved?.locked) continue;
+    const { error } = await asCaller.rpc('queue_account_email', { p_user_id: item.userId, p_kind: 'MOI' });
+    if (error) item.row.warnings = [...item.row.warnings, 'Chưa xếp được thư đặt mật khẩu (bấm Gửi lại ở màn Người dùng): ' + error.message];
+    else queued += 1;
+  }
+
   const final = counts();
   const { error: finishError } = await asCaller.rpc('import_users_finish', {
     p_file_name: fileName,
@@ -152,8 +163,7 @@ Deno.serve(async (req) => {
   });
   if (finishError) return rpcFail(finishError);
 
-  // Mật khẩu tạm trả MỘT LẦN về trình duyệt Admin để tải file giao người dùng; không lưu, không ghi nhật ký.
-  const passwords = created.map((c) => ({ username: c.row.resolved?.username, password: c.password }));
+  // Không còn trả mật khẩu tạm: nhân viên nhận liên kết đặt mật khẩu qua email.
   return noStore(
     json(req, HTTP.OK, {
       mode: 'NHAP',
@@ -163,7 +173,7 @@ Deno.serve(async (req) => {
       duplicates: final.duplicates,
       errors: final.errors,
       rows: publicRows().map((r) => (r.status === 'HOP_LE' ? { ...r, message: null } : r)),
-      passwords,
+      mailQueued: queued,
     }),
   );
 });
