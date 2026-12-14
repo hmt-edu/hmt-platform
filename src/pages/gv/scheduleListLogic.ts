@@ -64,6 +64,11 @@ export function scheduleCallParams(
 export const ALL_TIME_PRESET = { key: '', label: 'Tất cả thời gian' } as const;
 
 const MONTH_PRESETS = ['month', 'next-month', 'last-month'];
+
+/** Mốc «Tháng này/sau/trước» (cả tháng): tiêu đề lịch ghi «Tháng 12/2026» thay khoảng ngày. */
+export function presetIsMonth(preset: string): boolean {
+  return MONTH_PRESETS.includes(preset);
+}
 const WEEK_PRESETS = ['week', 'next-week', 'last-week', 'today'];
 
 /** Mốc dùng thật: kiểu Lịch và góc nhìn theo ngày không có «Tất cả thời gian», mốc rỗng thì «Tuần này». */
