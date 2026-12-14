@@ -34,6 +34,8 @@ import {
 import { singleChoice } from './listChoice';
 import { useCatalogOptions } from './useCatalogOptions';
 import { Button } from '../../ui/Button';
+import { Icon } from '../../ui/icons';
+import { Spinner, StateView } from '../../ui/Feedback';
 import { buttonClass } from '../../ui/buttonClass';
 import { GvForbidden } from './GvForbidden';
 import { isForbidden } from './forbidden';
@@ -47,15 +49,25 @@ const COLUMNS: ColumnDef<ClassListRow>[] = [
     primary: true,
     locked: true,
     render: (c) => (
-      <div className="py-1">
-        <Link
-          to={classPath(c)}
-          className="font-semibold text-fg underline-offset-2 hover:underline"
-        >
-          {className(c)}
-        </Link>
+      <div className="flex items-stretch gap-2.5 py-1">
+        {/* Vạch màu bên trái (artifact GV10): cam khi lớp đang học, xám khi không. */}
+        <span
+          aria-hidden="true"
+          className={`w-1 shrink-0 rounded-full ${c.state === 'DANG_HOC' ? 'bg-brand-600' : 'bg-border-strong'}`}
+        />
         <div>
-          <Code>{c.class_code}</Code>
+          <Link
+            to={classPath(c)}
+            className="font-semibold text-fg underline-offset-2 hover:underline"
+          >
+            {c.subject_name ?? c.class_code}
+          </Link>
+          {c.subject_name && c.grade_name && (
+            <span className="text-caption text-fg-muted"> · {c.grade_name}</span>
+          )}
+          <div>
+            <Code>{c.class_code}</Code>
+          </div>
         </div>
       </div>
     ),
@@ -69,11 +81,22 @@ const COLUMNS: ColumnDef<ClassListRow>[] = [
     render: (c) =>
       c.slots.length === 0
         ? '—'
-        : slotPreview(c).map((line) => (
-            <div key={line} className="tabular whitespace-nowrap">
-              {line}
-            </div>
-          )),
+        : slotPreview(c).map((line) => {
+            // Hai dòng như artifact: dòng trên các thứ, dòng dưới giờ («T2, T4 08:30–10:00»).
+            const cut = line.lastIndexOf(' ');
+            return (
+              <div key={line} className="tabular whitespace-nowrap">
+                {cut > 0 && /\d/.test(line.slice(cut)) ? (
+                  <>
+                    <div>{line.slice(0, cut)}</div>
+                    <div className="text-caption text-fg-muted">{line.slice(cut + 1)}</div>
+                  </>
+                ) : (
+                  line
+                )}
+              </div>
+            );
+          }),
   },
   {
     key: 'progress',
@@ -104,7 +127,13 @@ const COLUMNS: ColumnDef<ClassListRow>[] = [
       </span>
     ),
   },
-  { key: 'role', label: 'Vai trò', render: (c) => <Tag>{roleText(c.my_role)}</Tag> },
+  {
+    key: 'role',
+    label: 'Vai trò',
+    render: (c) => (
+      <Tag tone={c.my_role === 'GIAO_VIEN' ? 'info' : 'neutral'}>{roleText(c.my_role)}</Tag>
+    ),
+  },
   {
     key: 'state',
     label: 'Trạng thái',
@@ -121,7 +150,15 @@ const COLUMNS: ColumnDef<ClassListRow>[] = [
     key: 'open',
     label: '',
     render: (c) => (
-      <Link to={classPath(c)} className={buttonClass({ variant: 'secondary', size: 'sm' })}>
+      <Link
+        to={classPath(c)}
+        className={buttonClass({
+          variant: 'secondary',
+          size: 'sm',
+          className: c.state === 'DANG_HOC' ? 'border-action text-link' : '',
+        })}
+      >
+        {c.state === 'DANG_HOC' && <Icon name="arrowRight" />}
         {c.state === 'DANG_HOC' ? 'Vào lớp' : 'Xem chi tiết'}
         <span className="sr-only"> {className(c)}</span>
       </Link>
@@ -215,6 +252,36 @@ export function TeacherClassesPage() {
       </div>
     );
   const loading = classes.isPending || classes.isPlaceholderData;
+  // GV10b: tải lần đầu và lỗi tải có màn riêng theo artifact (không dùng thông báo chung của khuôn danh sách).
+  if (classes.isError && !classes.data)
+    return (
+      <div className="flex flex-col gap-4">
+        <h1 className="font-display text-h2">Lớp của tôi</h1>
+        <div className="rounded-box border border-border bg-surface">
+          <StateView
+            kind="error"
+            title="Không thể tải danh sách lớp"
+            headingLevel={2}
+            actions={
+              <Button variant="primary" onClick={() => void classes.refetch()}>
+                Thử lại
+              </Button>
+            }
+          >
+            Kiểm tra kết nối mạng rồi thử lại.
+          </StateView>
+        </div>
+      </div>
+    );
+  if (classes.isPending)
+    return (
+      <div className="flex flex-col gap-4">
+        <h1 className="font-display text-h2">Lớp của tôi</h1>
+        <div className="rounded-box border border-border bg-surface py-10">
+          <Spinner label="Đang tải danh sách lớp…" />
+        </div>
+      </div>
+    );
   return (
     <div className="flex flex-col gap-4">
       <header>
@@ -259,8 +326,9 @@ export function TeacherClassesPage() {
             : {}),
         }}
         emptyMessage={{
-          title: 'Không có lớp đang dạy',
-          hint: 'Lớp đã kết thúc đang được ẩn. Chọn «Hiện cả lớp đã kết thúc» ở Filters để xem.',
+          title: 'Bạn chưa được phân công lớp nào',
+          hint: 'Liên hệ quản lý cơ sở để được phân công lớp giảng dạy. Lớp đã kết thúc đang được ẩn: chọn «Hiện cả lớp đã kết thúc» ở Filters để xem.',
+          action: { label: 'Gửi yêu cầu hỗ trợ', onClick: () => void navigate('/gv/ho-tro/tao') },
         }}
       />
     </div>
