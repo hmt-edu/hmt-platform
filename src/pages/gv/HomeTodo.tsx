@@ -61,7 +61,9 @@ export function HomeTodo({
           </div>
         )
       ) : (
-        <ul className="flex flex-1 flex-col justify-around divide-y divide-border">
+        // Dòng xếp từ trên xuống, mỗi dòng có vạch dưới như artifact S01. Thẻ cao theo thẻ bên cạnh thì dòng giãn VỪA PHẢI
+        // (tối đa 4,5rem một dòng), không dàn đều ra cả thẻ (anh Trường 15/12: hai dòng cách nhau cả mảng trống).
+        <ul className="flex flex-1 flex-col [&>li]:flex [&>li]:max-h-18 [&>li]:flex-1 [&>li]:border-b [&>li]:border-border [&>li>a]:w-full">
           {reminder && (
             <li>
               <TodoLink

@@ -8,7 +8,7 @@ import { useQuery } from '@tanstack/react-query';
 import { rpc, useDb } from '../../lib/db';
 import { HOME_CARD, HomeCardHead } from './HomeCard';
 import type { Page, ReportStudent } from './reportLogic';
-import { deltaText } from './deltaLogic';
+import { deltaText, type Delta } from './deltaLogic';
 import { PercentRing, Sparkline } from './HomeRing';
 
 const one = new Intl.NumberFormat('vi-VN', { maximumFractionDigits: 1 });
@@ -36,6 +36,20 @@ function VisualSlot({ children }: { children: React.ReactNode }) {
     <span className="flex h-12 w-[4.5rem] shrink-0 items-center justify-end short:h-8">
       {children}
     </span>
+  );
+}
+
+/** «↑ 0,2 so với kỳ trước»: mũi tên và số tô màu (artifact S01: tăng xanh lá đậm, giảm đỏ), phần chữ sau giữ màu phụ. */
+function DeltaNote({ delta }: { delta: Delta }) {
+  const [amount, ...rest] = delta.text.split(' so với ');
+  if (!delta.arrow || rest.length === 0) return <>{delta.text}</>;
+  return (
+    <>
+      <span className={cn('font-semibold', delta.arrow === '↑' ? 'text-success' : 'text-danger')}>
+        {delta.arrow} {amount}
+      </span>{' '}
+      so với {rest.join(' so với ')}
+    </>
   );
 }
 
@@ -96,11 +110,7 @@ export function HomeOverview({
     {
       label: 'Điểm nhận xét trung bình',
       value: o?.review_avg == null ? '—' : onePlace.format(o.review_avg),
-      note: delta
-        ? `${delta.arrow} ${delta.text}`
-        : o?.review_avg == null
-          ? 'Chưa có nhận xét'
-          : '',
+      note: delta ? delta : o?.review_avg == null ? 'Chưa có nhận xét' : '',
       icon: 'results',
       tile: 'bg-warning-subtle text-on-warning-subtle',
       spark: o?.trend.map((t) => t.review_avg) ?? [],
@@ -111,6 +121,7 @@ export function HomeOverview({
       <HomeCardHead
         id="gv-overview"
         icon="results"
+        tone="info"
         title="Tổng quan lớp học và kết quả học tập"
         link={{ to: '/gv/bao-cao', text: 'Xem chi tiết' }}
       />
@@ -147,7 +158,9 @@ export function HomeOverview({
                 )}
               </VisualSlot>
             </dd>
-            <dd className="text-caption text-fg-muted">{c.note}</dd>
+            <dd className="text-caption text-fg-muted">
+              {typeof c.note === 'string' ? c.note : <DeltaNote delta={c.note} />}
+            </dd>
           </div>
         ))}
         <div className="grid min-w-0 grid-rows-[auto_3rem_auto] gap-1 lg:px-3 short:grid-rows-[auto_2rem_auto]">
