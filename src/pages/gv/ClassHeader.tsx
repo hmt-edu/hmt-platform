@@ -5,6 +5,7 @@ import type { ReactNode } from 'react';
 import { formatDate } from '../../lib/format';
 import { Tag } from '../../ui/Data';
 import {
+  classBadge,
   classFacts,
   classSessionProgress,
   sessionToOpen,
@@ -31,15 +32,6 @@ function Meta({ icon, children }: { icon: IconName; children: ReactNode }) {
   );
 }
 
-/** Chữ tắt ô tròn đầu trang lớp (artifact «8A»): số khối, không có thì chữ đầu môn. */
-function classBadge(c: { grade_name: string | null; subject_name: string | null }): string {
-  const grade = /\d+/.exec(c.grade_name ?? '')?.[0];
-  return grade ?? c.subject_name?.[0]?.toUpperCase() ?? '?';
-}
-
-/** Liên kết «Xem …» của thẻ số: mở tab tương ứng của chính màn này. */
-const tabLink = (tab: 'hoc-sinh' | 'btvn' | 'nhan-xet') => `?tab=${tab}`;
-
 export function ClassHeader({ overview: o }: { overview: ClassOverview }) {
   const stats = useClassStudentStats(o.class.id);
   const whole = stats.data?.class;
@@ -56,7 +48,7 @@ export function ClassHeader({ overview: o }: { overview: ClassOverview }) {
     <div className="flex flex-col gap-3">
       <div className="flex flex-col gap-3 rounded-control border border-border bg-surface p-4 lg:flex-row lg:items-start lg:justify-between">
         <div className="flex min-w-0 items-start gap-3">
-          <GvAvatar text={classBadge(o.class)} size="lg" />
+          <GvAvatar text={classBadge(o.class)} size="xl" tone="solid" square />
           <div className="flex min-w-0 flex-col gap-2">
             {/* Artifact GV11: chip trạng thái ngay cạnh tên lớp; các dòng meta có biểu tượng đầu dòng. */}
             <div className="flex flex-wrap items-center gap-2">
@@ -81,16 +73,6 @@ export function ClassHeader({ overview: o }: { overview: ClassOverview }) {
               <Meta icon="file">{o.class.code}</Meta>
               <Meta icon="clock">Đã học {sessions.replace('/', ' / ')} buổi</Meta>
             </div>
-            {(facts.teachers || facts.assistants) && (
-              <p className="text-caption text-fg-muted">
-                {[
-                  facts.teachers && `Giáo viên ${facts.teachers}`,
-                  facts.assistants && `Trợ giảng ${facts.assistants}`,
-                ]
-                  .filter(Boolean)
-                  .join(' · ')}
-              </p>
-            )}
           </div>
         </div>
         {/* Canvas GV11: «Mở buổi», «Tạo yêu cầu», «Xem yêu cầu của lớp». Hai nút sau chỉ có khi phân hệ Chăm sóc bật. */}
@@ -124,7 +106,6 @@ export function ClassHeader({ overview: o }: { overview: ClassOverview }) {
             tone="info"
             value={`${o.students.length} em`}
             label="Số học sinh"
-            link={{ to: tabLink('hoc-sinh'), text: 'Xem danh sách' }}
           />
         </li>
         <li className="flex *:w-full">
@@ -134,7 +115,6 @@ export function ClassHeader({ overview: o }: { overview: ClassOverview }) {
             tone="success"
             value={percentText(whole?.attendance.rate ?? null)}
             label="Chuyên cần"
-            link={{ to: tabLink('hoc-sinh'), text: 'Xem chi tiết' }}
           />
         </li>
         <li className="flex *:w-full">
@@ -144,7 +124,6 @@ export function ClassHeader({ overview: o }: { overview: ClassOverview }) {
             tone="brand"
             value={percentText(whole?.homework.rate ?? null)}
             label="BTVN hoàn thành"
-            link={{ to: tabLink('btvn'), text: 'Xem chi tiết' }}
           />
         </li>
         <li className="flex *:w-full">
@@ -158,7 +137,6 @@ export function ClassHeader({ overview: o }: { overview: ClassOverview }) {
                 : `${pointText(whole.review_avg)} / ${REVIEW_SCORE_MAX}`
             }
             label="Điểm nhận xét TB"
-            link={{ to: tabLink('nhan-xet'), text: 'Xem chi tiết' }}
           />
         </li>
         {tickets && (
@@ -170,7 +148,6 @@ export function ClassHeader({ overview: o }: { overview: ClassOverview }) {
               value={String(filterCount('DANG_MO', tickets.status_counts))}
               label="Yêu cầu hỗ trợ"
               note="đang mở"
-              link={{ to: requestsOfClass, text: 'Xem yêu cầu' }}
             />
           </li>
         )}
