@@ -72,3 +72,41 @@ export function trendTag(
 export function viDecimals(text: string): string {
   return text.replace(/(\d)\.(\d)/g, '$1,$2');
 }
+
+export type StudentStatus = 'TOT' | 'CAN_QUAN_TAM' | 'DIEM_GIAM';
+
+const STATUS_TAGS: Record<StudentStatus, { label: string; tone: TagTone }> = {
+  TOT: { label: 'Tốt', tone: 'success' },
+  CAN_QUAN_TAM: { label: 'Cần quan tâm', tone: 'warning' },
+  DIEM_GIAM: { label: 'Điểm giảm', tone: 'danger' },
+};
+
+/**
+ * Trạng thái một em ở tab Học sinh (artifact GV11): xu hướng GIẢM → «Điểm giảm»; còn lại, máy chủ có cảnh báo «cần chú ý» →
+ * «Cần quan tâm»; không có gì → «Tốt». Chỉ gom hai tín hiệu máy chủ đã tính (trend, attention), không tính lại ở đây.
+ */
+export function studentStatus(s: Pick<StudentStat, 'trend' | 'attention'>): StudentStatus {
+  if (s.trend === 'GIAM') return 'DIEM_GIAM';
+  return s.attention.length > 0 ? 'CAN_QUAN_TAM' : 'TOT';
+}
+
+export const studentStatusTag = (status: StudentStatus) => STATUS_TAGS[status];
+export const STUDENT_STATUS_OPTIONS = (Object.keys(STATUS_TAGS) as StudentStatus[]).map((v) => ({
+  value: v,
+  label: STATUS_TAGS[v].label,
+}));
+
+/** Lọc danh sách em theo ô tìm (không dấu, không phân biệt hoa thường) và trạng thái; trạng thái rỗng là tất cả. */
+export function filterStudents(rows: StudentRow[], search: string, status: string): StudentRow[] {
+  const fold = (t: string) =>
+    t
+      .toLowerCase()
+      .normalize('NFD')
+      .replace(/[\u0300-\u036f]/g, '')
+      .replace(/đ/g, 'd');
+  const q = fold(search.trim());
+  return rows.filter(
+    (r) =>
+      (q === '' || fold(r.full_name).includes(q)) && (status === '' || studentStatus(r) === status),
+  );
+}

@@ -2,7 +2,14 @@
 -- KHÔNG nằm trong seed.sql thường, KHÔNG dùng dữ liệu thật. Cần chạy trước: npm run db:seed-users rồi npm run db:seed-lon (có phụ huynh giả PHL…, đơn giả DHL…).
 -- Chạy: npm run db:seed-lon-phieu-thu. Dùng 8.000 đơn giả của seed-lon (mã DHL…), tạo 20.000 phiếu thu (mã PTL…) hai cơ sở CS1, CS5, đủ năm trạng thái, 2 đến 3 đợt mỗi đơn.
 -- Chạy lại sẽ báo lỗi (đã có), muốn làm lại thì npm run db:reset.
+-- Chốt chặn môi trường (15/12/2026, Chat giao 03:12, trước mốc deploy bản chạy thật CS4): file này CHỈ cho máy local,
+-- chỉ chạy khi lệnh truyền -v cho_phep_local=1 (npm run db:seed-lon-phieu-thu truyền sẵn). Chạy nhầm vào thử nghiệm hay chạy thật: in một dòng và dừng, không ghi gì.
 \set ON_ERROR_STOP on
+\if :{?cho_phep_local}
+\else
+\echo 'seed-lon-phieu-thu: chỉ chạy ở máy local (npm run db:seed-lon-phieu-thu), bỏ qua.'
+\quit
+\endif
 \timing on
 
 do $$

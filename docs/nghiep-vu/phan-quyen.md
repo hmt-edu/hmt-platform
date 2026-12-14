@@ -348,6 +348,7 @@ Danh sách cho phép thay cho chặn riêng ADMIN: ô Kế toán · Duyệt ch�
 - Luật độ mạnh khi Admin lưu: theo `password_min_length` và `password_require_letter_digit` (`HMT_MAT_KHAU_YEU`).
 - `temp_password_valid_days` (INT, mặc định 7 ngày). `app.temp_password_expired(user_id)`: tài khoản đang bị bắt đổi mật khẩu lần đầu và mật khẩu tạm (`user_temp_password.created_at`, đặt lúc cấp hoặc Đặt lại, xoá khi đổi mật khẩu) quá hạn. Dùng ở `app.login_precheck` (kết quả `HET_HAN_MAT_KHAU_TAM`) và hook `app.custom_access_token_hook` (từ chối cấp token, cả khi gọi thẳng Supabase Auth hay làm mới phiên): hook mới là chỗ chặn thật.
 
+<<<<<<< HEAD
 ## Hàng chờ thư cấp tài khoản (migration 880, 15/12/2026; thẻ C-1512-MAT-KHAU-APPS-SCRIPT bước 1)
 
 Nhân viên, giáo viên, trợ giảng nhận **liên kết đặt mật khẩu** qua email (Apps Script riêng của HMT); học sinh, phụ huynh không có email thật nên không vào hàng chờ này. Hàng chờ không lưu liên kết, mật khẩu hay địa chỉ email (liên kết sinh lúc gửi; email đọc từ tài khoản).
@@ -361,3 +362,10 @@ Nhân viên, giáo viên, trợ giảng nhận **liên kết đặt mật khẩu
 | `app.email_outbox_tick()` | pg_cron 10 phút | Gọi Function bằng pg_net khi có thư đến hạn; mặc định TẮT (`email_outbox_url = TAT`); mật khẩu dùng chung ở `app.email_outbox_secret` (đặt bằng `app.email_outbox_set_token`, chỉ chủ CSDL) |
 
 Tham số: `email_outbox_url`, `email_outbox_batch` (20), `email_outbox_max_attempts` (5), `email_outbox_retry_minutes` (30).
+=======
+## Sinh bù tên đăng nhập (migration 881, 15/12/2026; thẻ C-1512-TEN-DANG-NHAP)
+
+- Lỗi sửa: `app.suggest_username` chỉ tránh trùng với `login_name` (email), nay tránh cả `username`.
+- `app.backfill_missing_usernames()` (chỉ migration, chạy một lần lúc áp dụng): sinh bù `username` cho tài khoản nhân sự (không phải học sinh, phụ huynh) còn trống, theo R-V2-08. Mỗi tài khoản một lệnh sửa nên hai người trùng họ tên ra `annv1`, `annv2`. Họ tên không có chữ, hoặc tên sinh ra không đúng dạng (a-z đầu, 2 đến 40 ký tự) thì bỏ qua.
+- `app.list_accounts_missing_username()` (Admin): danh sách tài khoản nhân sự còn trống để đặt tay bằng `app.admin_set_username` (chỉ đặt được khi đang trống). Chưa có nút «Đặt tên đăng nhập» ở menu Hành động của QT-03 (việc giao diện).
+>>>>>>> origin/main
