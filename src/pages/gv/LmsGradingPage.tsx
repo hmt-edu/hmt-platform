@@ -1,5 +1,5 @@
 // GV-18 Chấm bài nộp online: chấm một em, bốn bước (cổng giáo viên, điện thoại trước), theo canvas bổ sung 20/11 (GV18_b1..b4, b1_*, b3_*, b4_*).
-// Bước 1 Xem bài nộp, 2 Điểm 1–5, 3 Trạng thái BTVN (đúng năm trạng thái), 4 Lời phê: Lưu, Lưu và em tiếp theo. Không tự lưu: mỗi em lưu riêng.
+// Bước 1 Xem bài nộp, 2 Điểm, 3 Trạng thái BTVN (đúng năm trạng thái), 4 Lời phê: Lưu, Lưu và em tiếp theo. Không tự lưu: mỗi em lưu riêng.
 // Máy chủ: app.lms_grading_sheet, app.lms_save_grade (ghi vào BTVN của buổi giao, Q1), app.lms_reopen_submission (hộp xác nhận, Q12), app.lms_grading_list (em tiếp theo, Q8).
 // Lệch khung có chủ đích (Chat 02:29, phương án B): chưa bật lưu tệp nên bước 1 chưa hiện ảnh bài nộp (nói rõ bằng chữ). Bản máy tính «Lưu cả bảng» nằm ở LmsGradingTable (danh sách em, B-1205-01).
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
@@ -16,9 +16,9 @@ import { Alert, Spinner, StateView } from '../../ui/Feedback';
 import { TextAreaField } from '../../ui/Field';
 import { ChoiceCards } from '../../ui/Lms';
 import { QueryErrorView } from '../../ui/QueryErrorView';
-import { cn } from '../../ui/cn';
 import { useToast } from '../../ui/toastContext';
-import { SCORES, type HomeworkStatus } from './homework';
+import type { HomeworkStatus } from './homework';
+import { ScorePicker } from './ScorePicker';
 import {
   STATUS_HELP,
   gradeError,
@@ -240,23 +240,14 @@ function GradingForm({
 
       {step === 2 && (
         <section className="flex flex-col gap-2" aria-label="Điểm">
-          <h2 className="text-h3">Điểm 1–5</h2>
-          <div role="group" aria-label="Điểm từ 1 đến 5" className="flex gap-2">
-            {SCORES.map((s) => (
-              <button
-                key={s}
-                type="button"
-                aria-pressed={score === s}
-                disabled={!submitted || locked}
-                onClick={() => mark(setScore)(score === s ? null : s)}
-                className={cn(
-                  'focus-ring min-h-target min-w-12 rounded-control border px-3 text-body font-semibold disabled:cursor-not-allowed disabled:opacity-50',
-                  score === s ? 'border-border-selected bg-selected' : 'border-border bg-surface',
-                )}
-              >
-                {s}
-              </button>
-            ))}
+          <h2 className="text-h3">Điểm</h2>
+          <div>
+            <ScorePicker
+              label="Điểm BTVN"
+              value={score}
+              disabled={!submitted || locked}
+              onChange={(next) => mark(setScore)(next)}
+            />
           </div>
           <p className="text-caption text-fg-muted">
             Điểm tính khi trạng thái ở bước sau là Đã chấm hoặc Làm chưa xong.

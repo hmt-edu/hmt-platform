@@ -14,6 +14,9 @@ vi.mock('../../lib/db', () => ({
   errorOf: (e: unknown) => ({ message: e instanceof Error ? e.message : 'Lỗi' }),
 }));
 
+// Thang điểm BTVN lấy từ Cài đặt (mig 875): giả 10, bước 0,5.
+vi.mock('./useHomeworkScale', () => ({ useHomeworkScale: () => ({ max: 10, step: 0.5 }) }));
+
 const mk = (id: string, over: Partial<GradingListRow> = {}): GradingListRow => ({
   student_id: id,
   student_code: id,
@@ -90,7 +93,7 @@ describe('Lưu cả bảng (GV-18, máy tính)', () => {
       target: { value: 'DA_CHAM' },
     });
     fireEvent.click(saveAll());
-    await waitFor(() => expect(screen.getByText('Em a: Chọn điểm 1–5.')).toBeTruthy());
+    await waitFor(() => expect(screen.getByText('Em a: Chọn điểm.')).toBeTruthy());
     expect(rpc).not.toHaveBeenCalled();
   });
 
