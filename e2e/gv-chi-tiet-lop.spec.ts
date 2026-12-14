@@ -128,10 +128,9 @@ test('GV-11: mở lớp của mình thấy đủ các khối theo canvas với d
   // Canvas GV11 13/12: tab «Buổi học» có mọi buổi của lớp; bấm một dòng mở màn Buổi dạy (buổi chưa Hoàn thành), không còn ngăn nhận xét.
   await page.getByRole('tab', { name: 'Buổi học', exact: true }).click();
   await expect(page).toHaveURL(/\?tab=buoi-hoc$/);
-  await expect(page.getByRole('link', { name: /^(Mở buổi|Xem|Xem chi tiết) Buổi 901 ·/ })).toHaveAttribute(
-    'href',
-    `/gv/buoi/${seed.chot}`,
-  );
+  await expect(
+    page.getByRole('link', { name: /^(Mở buổi|Xem|Xem chi tiết) Buổi 901 ·/ }),
+  ).toHaveAttribute('href', `/gv/buoi/${seed.chot}`);
   await expect(page.getByRole('dialog')).toHaveCount(0);
   await expectAccessible(page);
   // G3: mở buổi từ lớp thì đường dẫn vẫn giữ tên lớp.
