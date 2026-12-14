@@ -111,7 +111,9 @@ test('GV2-05: tìm ở máy chủ không ra lớp lạ; máy tính có Dạng th
   }
   await views.getByRole('button', { name: 'Dạng thẻ' }).click();
   await expect(page.locator(link(myClass))).toBeVisible();
-  await expect(page.getByRole('group', { name: 'Lớp đang dạy' })).toBeVisible();
+  // Artifact GV10c: dạng thẻ bỏ ba ô số, có chip lọc trạng thái.
+  await expect(page.getByRole('group', { name: 'Lớp đang dạy' })).toHaveCount(0);
+  await expect(page.getByRole('group', { name: 'Lọc theo trạng thái lớp' })).toBeVisible();
   await expectAccessible(page);
 });
 
