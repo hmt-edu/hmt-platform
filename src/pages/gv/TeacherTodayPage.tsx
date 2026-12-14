@@ -299,7 +299,7 @@ function QuickLinks() {
             <Link
               to={i.to}
               className={cn(
-                'focus-ring flex h-full flex-col items-center justify-center gap-1 rounded-box p-4 font-semibold hover:shadow-1 short:p-2',
+                'focus-ring flex w-full flex-col items-center justify-center gap-1 rounded-box p-4 font-semibold hover:shadow-1 short:p-2',
                 i.tone,
               )}
             >
