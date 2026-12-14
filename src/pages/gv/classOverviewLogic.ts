@@ -54,6 +54,9 @@ export type ClassOverview = {
       tone: 'info' | 'warning' | 'danger' | 'success' | 'neutral';
     } | null;
     homework_text: string | null;
+    /** Phòng của buổi và số em có mặt (chưa có ở máy chủ: cột hiện phòng của lớp và «—»; xin Code C thêm). */
+    room_name?: string | null;
+    attendance?: { present: number; total: number } | null;
     /** Mig 844: buổi do chính người xem dạy (giáo viên hoặc trợ giảng của buổi); vắng ở bản cũ thì coi là của mình. */
     is_mine?: boolean;
   }[];
