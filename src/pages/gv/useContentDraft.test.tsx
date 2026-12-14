@@ -70,5 +70,9 @@ describe('useContentDraft (tự lưu nhiều lần liền)', () => {
     expect(result.current.comment).toBe('Lớp ngoan');
     expect(result.current.hasInput).toBe(false);
     expect(result.current.blocker).not.toBeNull();
+    // Vừa làm lại: chưa báo đỏ «cần ít nhất một dòng»; gõ lại thì hết cờ.
+    expect(result.current.justReset).toBe(true);
+    act(() => result.current.setLine(0, 'Dòng mới'));
+    expect(result.current.justReset).toBe(false);
   });
 });

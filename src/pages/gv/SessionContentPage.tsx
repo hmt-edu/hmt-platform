@@ -225,7 +225,9 @@ function ContentForm({ overview, reload }: { overview: SessionOverview; reload: 
             <li key={index} className="flex items-center gap-2">
               <input
                 aria-label={`Dòng nội dung ${index + 1}`}
-                aria-invalid={dirty && blocker !== null && index === 0 ? true : undefined}
+                aria-invalid={
+                  dirty && blocker !== null && !content.justReset && index === 0 ? true : undefined
+                }
                 className={INPUT_CLASS}
                 value={line}
                 disabled={!editable}
@@ -243,7 +245,7 @@ function ContentForm({ overview, reload }: { overview: SessionOverview; reload: 
             </li>
           ))}
         </ul>
-        {dirty && blocker && (
+        {dirty && blocker && !content.justReset && (
           <p role="alert" className="text-caption text-danger">
             {blocker}
           </p>
@@ -350,7 +352,7 @@ function ContentForm({ overview, reload }: { overview: SessionOverview; reload: 
         open={resetOpen}
         onOpenChange={setResetOpen}
         title="Làm lại nội dung buổi?"
-        description="Nội dung đã dạy và BTVN mới đã nhập ở màn này sẽ bị xoá để bạn nhập lại. Thao tác này không hoàn tác được."
+        description="Nội dung đã dạy và BTVN trên màn sẽ được xoá để bạn nhập lại. Bản đã lưu chỉ được thay khi bạn nhập nội dung mới."
         confirmLabel="Xoá và làm lại"
         onConfirm={() => {
           content.reset();
