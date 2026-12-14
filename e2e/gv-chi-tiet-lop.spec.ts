@@ -135,7 +135,7 @@ test('GV-11: mở lớp của mình thấy đủ các khối theo canvas với d
   await expectAccessible(page);
   // G3: mở buổi từ lớp thì đường dẫn vẫn giữ tên lớp.
   await page.getByRole('tab', { name: 'Tổng quan', exact: true }).click();
-  await page.getByRole('link', { name: /^(Mở buổi|Xem|Xem chi tiết) Buổi 901 ·/ }).click();
+  await page.getByRole('link', { name: /Buổi 901 \d{2}:\d{2}/ }).click();
   await expect(page).toHaveURL(new RegExp(`/gv/buoi/${seed.chot}$`));
   await expect(
     page.getByRole('navigation', { name: 'Đường dẫn' }).locator(`a[href="/gv/lop/${myClass}"]`),
