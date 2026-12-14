@@ -59,7 +59,14 @@ select pg_temp.claims(pg_temp.uid('sales'), 'aal1');
 select is(pg_temp.err($$select app.queue_account_email(pg_temp.uid('tgt'), 'MOI')$$), 'HMT_KHONG_CO_QUYEN', 'Sale KHÔNG xếp thư được');
 select is((select count(*)::int from app.email_outbox), 0, 'Sale KHÔNG đọc được hàng chờ');
 select pg_temp.claims(pg_temp.uid('admin'), 'aal2');
-select ok(app.queue_account_email(pg_temp.uid('tgt'), 'MOI') is not null, 'Admin xếp thư cấp tài khoản cho nhân viên');
+-- Luật: công tắc gửi thư TẮT thì không xếp thư (Ra soát 04:24).
+select is(pg_temp.err($$select app.queue_account_email(pg_temp.uid('tgt'), 'MOI')$$), 'HMT_THU_DANG_TAT', 'Công tắc gửi thư TẮT: không xếp thư, báo mã HMT_THU_DANG_TAT');
+select is((select count(*)::int from app.email_outbox), 0, 'Công tắc TẮT: không có dòng nào trong hàng chờ');
+reset role;
+update app.setting_def set value = 'https://thu-nghiem.example/functions/v1/send-account-link' where key = 'email_outbox_url';
+set local role authenticated;
+select pg_temp.claims(pg_temp.uid('admin'), 'aal2');
+select ok(app.queue_account_email(pg_temp.uid('tgt'), 'MOI') is not null, 'Admin xếp thư cấp tài khoản cho nhân viên (công tắc BẬT)');
 select is(pg_temp.err($$select app.queue_account_email(pg_temp.uid('stu'), 'MOI')$$), 'HMT_EMAIL_KHONG_GUI_DUOC', 'Học sinh KHÔNG có email thật: bị từ chối');
 select is(pg_temp.err($$select app.queue_account_email(pg_temp.uid('par'), 'DAT_LAI')$$), 'HMT_EMAIL_KHONG_GUI_DUOC', 'Phụ huynh KHÔNG có email thật: bị từ chối');
 select is(pg_temp.err($$select app.queue_account_email(pg_temp.uid('tgt'), 'KHAC')$$), 'HMT_YEU_CAU_SAI', 'Loại thư sai bị chặn');

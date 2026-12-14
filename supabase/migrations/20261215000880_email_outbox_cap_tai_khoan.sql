@@ -103,6 +103,11 @@ begin
      or v_account.login_name ~* '@(hocsinh|phuhuynh)\.hoamatoan\.edu\.vn$' then
     perform app.raise_error('HMT_EMAIL_KHONG_GUI_DUOC', 'Tài khoản này không có email thật nên không gửi thư được.');
   end if;
+  -- Luật (Ra soát 04:24, Chat chốt 04:30): công tắc gửi thư TẮT (email_outbox_url = TAT hoặc rỗng) thì KHÔNG xếp thư, nếu không màn báo «đã xếp thư» mà
+  -- không thư nào đi và người dùng không vào được. Từ chối bằng mã riêng để Edge/giao diện không đổi mật khẩu hay hứa việc không xảy ra.
+  if btrim(coalesce(app.get_setting('email_outbox_url'), '')) = '' or upper(btrim(app.get_setting('email_outbox_url'))) = 'TAT' then
+    perform app.raise_error('HMT_THU_DANG_TAT', 'Chưa bật gửi thư cấp tài khoản, liên hệ Admin hệ thống.');
+  end if;
   -- Luật (Ra soát #1400): Gửi lại thì HUỶ lượt thử còn lại của thư cũ đang Lỗi (next_attempt_at = vô hạn), nếu không thư cũ tự thử lại và thành hai thư,
   -- liên kết của thư trước bị liên kết mới vô hiệu. Thư cũ giữ làm lịch sử.
   update app.email_outbox set next_attempt_at = 'infinity', updated_at = now()

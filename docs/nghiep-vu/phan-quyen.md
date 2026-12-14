@@ -355,7 +355,7 @@ Nhân viên, giáo viên, trợ giảng nhận **liên kết đặt mật khẩu
 | Hàm / bảng | Ai gọi | Việc |
 |---|---|---|
 | `app.email_outbox` | Admin đọc (RLS); không ai ghi trực tiếp | Một dòng mỗi thư: loại `MOI`/`DAT_LAI`, trạng thái `CHO`/`DANG_GUI`/`DA_GUI`/`LOI`, số lần thử, mã lỗi ngắn |
-| `app.queue_account_email(user, loại)` | Admin | Xếp thư; tài khoản học sinh, phụ huynh bị `HMT_EMAIL_KHONG_GUI_DUOC`; mỗi người một thư đang chờ |
+| `app.queue_account_email(user, loại)` | Admin | Xếp thư; tài khoản học sinh, phụ huynh bị `HMT_EMAIL_KHONG_GUI_DUOC`; công tắc `email_outbox_url` TẮT thì bị `HMT_THU_DANG_TAT` (không xếp, để màn không hứa việc không xảy ra); mỗi người một thư đang chờ |
 | `app.claim_email_outbox()` | Edge `send-account-link` (service_role) | Lấy thư đến hạn (khoá dòng, không gửi trùng), đánh dấu đang gửi |
 | `app.finish_email_outbox(id, ok, lỗi, chờ phút)` | Edge `send-account-link` | Ghi kết quả; lỗi thì thử lại tăng dần, quá `email_outbox_max_attempts` thì dừng chờ Admin Gửi lại |
 | `app.email_outbox_tick()` | pg_cron 10 phút | Gọi Function bằng pg_net khi có thư đến hạn; mặc định TẮT (`email_outbox_url = TAT`); mật khẩu dùng chung ở `app.email_outbox_secret` (đặt bằng `app.email_outbox_set_token`, chỉ chủ CSDL) |
