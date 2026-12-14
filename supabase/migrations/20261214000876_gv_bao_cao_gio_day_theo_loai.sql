@@ -49,10 +49,10 @@ begin
     'sessions', (select count(*) from r),
     'by_session_group', (select jsonb_agg(jsonb_build_object('group_code', g.code, 'group_name', g.name,
           'sessions', (select count(*) from r where r.grp = g.code), 'hours', coalesce((select sum(r.hours) from r where r.grp = g.code), 0)) order by g.ord)
-        from (values ('THUONG', 'Buổi thường', 1), ('BO_SUNG', 'Buổi bổ sung', 2), ('KHAC', 'Buổi khác', 3)) g (code, name, ord)),
+        from (values ('THUONG', 'Buổi thường', 1), ('BO_SUNG', 'Buổi bổ sung', 2), ('KHAC', 'Buổi khác', 3)) g (code, name, ord)), -- allow-number: thứ tự hiển thị ba nhóm
     'by_class_kind', (select jsonb_agg(jsonb_build_object('kind_code', k.code, 'kind_name', k.name,
           'sessions', (select count(*) from r where r.kind = k.code), 'hours', coalesce((select sum(r.hours) from r where r.kind = k.code), 0)) order by k.ord)
-        from (values ('CHUNG', 'Lớp chung', 1), ('RIENG', 'Lớp riêng', 2)) k (code, name, ord)),
+        from (values ('CHUNG', 'Lớp chung', 1), ('RIENG', 'Lớp riêng', 2)) k (code, name, ord)), -- allow-number: thứ tự hiển thị hai loại lớp
     'by_class', coalesce((select jsonb_agg(jsonb_build_object('class_id', q.class_id, 'class_code', q.class_code, 'subject_code', q.subject_code,
           'kind_code', q.kind, 'sessions', q.n, 'hours', q.h, 'rate', round(100.0 * q.h / nullif((select h from total), 0), 1)) order by q.h desc, q.class_code) -- allow-number: phần trăm, làm tròn 1 chữ số
         from (select r.class_id, r.class_code, r.subject_code, r.kind, count(*) as n, sum(r.hours) as h from r group by r.class_id, r.class_code, r.subject_code, r.kind) q), '[]'::jsonb),
