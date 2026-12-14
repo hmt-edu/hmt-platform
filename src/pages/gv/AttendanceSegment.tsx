@@ -24,7 +24,7 @@ export function AttendanceSegment({
     <div
       role="radiogroup"
       aria-label={`Trạng thái của ${studentName}`}
-      // Điện thoại: lưới bốn nút cao 56px, liền nhau; laptop: bốn nút tròn chỉ có biểu tượng (canvas S05, RS-511 L7).
+      // Điện thoại: lưới bốn nút cao 56px, liền nhau; laptop: bốn nút vuông bo góc nền nhạt chỉ có biểu tượng (artifact S05).
       className="grid w-full grid-cols-4 divide-x divide-border-strong overflow-hidden rounded-control border border-border-strong lg:inline-flex lg:w-auto lg:gap-2 lg:divide-x-0 lg:overflow-visible lg:border-0"
     >
       {statuses.map((status) => {
@@ -41,8 +41,10 @@ export function AttendanceSegment({
             disabled={disabled}
             onClick={() => onChange(on ? null : status.code)}
             className={cn(
-              'focus-ring tap flex h-14 flex-col items-center justify-center gap-0.5 px-1 text-body lg:size-10 lg:rounded-full lg:border lg:border-border-strong lg:px-0',
-              on ? cn('font-bold', look.on) : 'bg-surface text-fg-muted hover:bg-hover',
+              'focus-ring tap flex h-14 flex-col items-center justify-center gap-0.5 px-1 text-body lg:size-10 lg:rounded-control lg:border lg:border-border-strong lg:px-0',
+              on
+                ? cn('font-bold', look.on)
+                : cn('max-lg:bg-surface max-lg:text-fg-muted lg:hover:brightness-95', look.off),
               disabled && 'cursor-not-allowed opacity-60',
             )}
           >
