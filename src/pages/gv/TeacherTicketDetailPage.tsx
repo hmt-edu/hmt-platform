@@ -1,6 +1,7 @@
 // GV2-06 Hỗ trợ · Chi tiết ticket (khung GV2-06_chi_tiet_ticket): thông tin yêu cầu, Trao đổi, «Gửi phản hồi», «Xác nhận đã ổn», «Chưa ổn, mở lại».
 // Dữ liệu: app.teacher_ticket_detail (migration 749, bọc get_ticket): người chỉ là giáo viên không thấy ghi chú nội bộ, chữ trên dòng lịch sử khác,
 // ô xử lý khiếu nại (R-GV-25, chặn ở DB). Ghi: teacher_reply_ticket, teacher_confirm_ticket, teacher_reopen_ticket. Đính kèm ảnh chờ R2 (giai đoạn 4).
+import { GvAvatar } from '../../ui/GvAvatar';
 import { GvStatusChip } from '../../ui/GvStatusChip';
 import { ticketStatusTone } from '../../ui/gvStatusTone';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
@@ -272,12 +273,15 @@ export function TeacherTicketDetailPage() {
                     </span>
                   </li>
                 ) : e.note ? (
-                  <li key={e.id} className="rounded-control bg-surface-subtle p-3">
-                    <p className="text-caption text-fg-muted">
-                      <b className="text-fg">{e.created_by_name ?? '—'}</b> ·{' '}
-                      {formatDateTime(e.created_at)}
-                    </p>
-                    <p className="whitespace-pre-line">{e.note}</p>
+                  <li key={e.id} className="flex gap-3 rounded-control bg-surface-subtle p-3">
+                    <GvAvatar name={e.created_by_name ?? ''} size="sm" />
+                    <div className="min-w-0">
+                      <p className="text-caption text-fg-muted">
+                        <b className="text-fg">{e.created_by_name ?? '—'}</b> ·{' '}
+                        {formatDateTime(e.created_at)}
+                      </p>
+                      <p className="whitespace-pre-line">{e.note}</p>
+                    </div>
                   </li>
                 ) : null,
               )}
