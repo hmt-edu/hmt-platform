@@ -14,10 +14,13 @@ export function ReviewSessionActions({
   unsaved,
   ticketLabel = 'Gửi ticket sửa nhận xét',
   ticketOnly = false,
+  blocked,
 }: {
   sessionId: string;
   /** Còn phần nhận xét chưa lưu: lưu xong mới xuất. */
   unsaved: boolean;
+  /** Lý do khoá «Xuất báo cáo lớp» (buổi không còn em nào); không có thì nút mở bình thường. */
+  blocked?: string | undefined;
   /** Màn Chấm kiểm tra ghi «sửa điểm» (RS-511 T4). */
   ticketLabel?: string;
   /**
@@ -36,7 +39,7 @@ export function ReviewSessionActions({
   return (
     <div className="flex flex-wrap justify-end gap-2">
       {(!ticketOnly || status === 'DONE') && (
-        <ClassReportExport sessionId={sessionId} disabled={unsaved} />
+        <ClassReportExport sessionId={sessionId} disabled={unsaved} blocked={blocked} />
       )}
       {!ticketOnly && status === 'DA_CHOT' && hasEnded(overview, new Date()) && (
         <Button onClick={() => setDialog('complete')}>Kiểm và hoàn tất</Button>

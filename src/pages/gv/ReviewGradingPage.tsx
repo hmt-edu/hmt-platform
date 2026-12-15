@@ -40,6 +40,7 @@ import { GvStepFooter } from './GvStepFooter';
 import { EmptySessionNotice } from './EmptySessionNotice';
 import { useEmptySessionNotice } from './useEmptySessionNotice';
 import { ReviewGrid } from './ReviewGrid';
+import { NO_STUDENTS_REPORT } from './ClassReportExport';
 import { ReviewSessionActions } from './ReviewSessionActions';
 import { StudentPicker } from './StudentPicker';
 import { SessionHeader } from './SessionHeader';
@@ -243,7 +244,13 @@ function ReviewForm({ sheet, readOnly }: { sheet: ReviewSheet; readOnly: boolean
                 items={exportItems}
               />
             )}
-            {!readOnly && <ReviewSessionActions sessionId={sessionId} unsaved={dirty} />}
+            {!readOnly && (
+              <ReviewSessionActions
+                sessionId={sessionId}
+                unsaved={dirty}
+                blocked={empty ? NO_STUDENTS_REPORT : undefined}
+              />
+            )}
           </>
         }
       />
