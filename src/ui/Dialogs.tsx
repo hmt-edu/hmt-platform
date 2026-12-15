@@ -27,6 +27,7 @@ function AlertShell({
   tone = 'neutral',
   children,
   footer,
+  plain = false,
 }: {
   open: boolean;
   onOpenChange: (open: boolean) => void;
@@ -36,6 +37,8 @@ function AlertShell({
   tone?: 'neutral' | 'danger' | 'warning' | undefined;
   children: ReactNode;
   footer: ReactNode;
+  /** Chân hộp không có đường kẻ ngang phía trên (hộp gọn cổng Giáo viên, artifact S05). */
+  plain?: boolean | undefined;
 }) {
   const sheet = useMedia('(max-width: 639px)');
   return (
@@ -75,7 +78,12 @@ function AlertShell({
           <div className="flex min-h-0 flex-col gap-2.5 overflow-y-auto px-4 pt-1 pb-3 text-body-lg">
             {children}
           </div>
-          <div className="flex flex-wrap justify-end gap-2 border-t border-border px-4 py-3">
+          <div
+            className={cn(
+              'flex flex-wrap justify-end gap-2 px-4',
+              plain ? 'pt-1 pb-4' : 'border-t border-border py-3',
+            )}
+          >
             {footer}
           </div>
         </AlertDialog.Content>
@@ -127,6 +135,7 @@ export function ConfirmDialog({
   busy = false,
   error,
   onConfirm,
+  plain = false,
 }: {
   open: boolean;
   onOpenChange: (open: boolean) => void;
@@ -146,6 +155,8 @@ export function ConfirmDialog({
   busy?: boolean | undefined;
   error?: string | null | undefined;
   onConfirm: () => void;
+  /** Chân hộp không kẻ ngang (cổng Giáo viên, artifact S05 «Tick nhanh», «Làm lại điểm danh?»). */
+  plain?: boolean | undefined;
 }) {
   return (
     <AlertShell
@@ -153,6 +164,7 @@ export function ConfirmDialog({
       onOpenChange={onOpenChange}
       busy={busy}
       title={title}
+      plain={plain}
       footer={
         <>
           <AlertDialog.Cancel asChild>
