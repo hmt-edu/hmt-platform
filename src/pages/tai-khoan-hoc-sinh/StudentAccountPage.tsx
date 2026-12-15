@@ -14,21 +14,22 @@ import { BulkActionBar } from '../../ui/Data';
 import { useToast } from '../../ui/toastContext';
 import { downloadText, toCsv } from '../lead/csv';
 import { ActionConfirmDialog, LockDialog, TempPasswordDialog } from '../nguoi-dung/UserDialogs';
-import { lockUser, resetUserPassword, unlockUser } from '../nguoi-dung/useUserData';
+import { lockUser, resetUserPasswordFull, unlockUser } from '../nguoi-dung/useUserData';
 import { EMPTY_STUDENT_ACCOUNT_STATE, buildStudentAccountConfig } from './studentAccountConfig';
 import { buildStudentAccountFilters, issuable } from './studentAccountFilters';
 import type { StudentAccountRow } from './studentAccountTypes';
 import {
-  issueStudentAccount,
+  issueStudentAccountFull,
   issueStudentAccounts,
   useRefreshStudentAccounts,
   useStudentAccountPage,
 } from './useStudentAccountData';
 
 const EXPORT_COLUMNS = [
-  { key: 'student_code', label: 'Mã HS (tên đăng nhập)' },
+  { key: 'student_code', label: 'Mã HS' },
+  { key: 'login_name', label: 'Tên đăng nhập' },
   { key: 'full_name', label: 'Học sinh' },
-  { key: 'password', label: 'Mật khẩu tạm' },
+  { key: 'password', label: 'Mật khẩu ban đầu' },
   { key: 'error', label: 'Lỗi' },
 ];
 
@@ -48,7 +49,11 @@ export function StudentAccountPage() {
   const [resetting, setResetting] = useState<StudentAccountRow | null>(null);
   const [locking, setLocking] = useState<StudentAccountRow | null>(null);
   const [unlocking, setUnlocking] = useState<StudentAccountRow | null>(null);
-  const [temp, setTemp] = useState<{ password: string; name: string } | null>(null);
+  const [temp, setTemp] = useState<{
+    password: string;
+    loginName: string | null;
+    name: string;
+  } | null>(null);
 
   const canEdit = access.can('ADMIN', 'SUA');
 
@@ -111,10 +116,10 @@ export function StudentAccountPage() {
         failed > 0
           ? {
               tone: 'warning',
-              title: `Đã cấp ${ok.length}/${results.length} học sinh; ${failed} học sinh lỗi (xem cột Lỗi trong file vừa tải). File chứa mật khẩu tạm, chỉ có một lần này.`,
+              title: `Đã cấp ${ok.length}/${results.length} học sinh; ${failed} học sinh lỗi (xem cột Lỗi trong file vừa tải). File chứa mật khẩu ban đầu, chỉ có một lần này.`,
             }
           : {
-              title: `Đã cấp ${ok.length} tài khoản. File vừa tải chứa mật khẩu tạm, chỉ có một lần này.`,
+              title: `Đã cấp ${ok.length} tài khoản. File vừa tải chứa tên đăng nhập và mật khẩu ban đầu, chỉ có một lần này.`,
             },
       );
     } finally {
@@ -174,11 +179,11 @@ export function StudentAccountPage() {
         onOpenChange={(open) => !open && setIssuing(null)}
         name={issuing ? `${issuing.student_code} ${issuing.full_name}` : ''}
         title="Cấp tài khoản học sinh"
-        description="Tên đăng nhập là mã HS. Hệ thống sinh mật khẩu tạm, hiện một lần; học sinh đổi mật khẩu ở lần đăng nhập đầu."
+        description="Tên đăng nhập là HS + số điện thoại phụ huynh (trùng số thì thêm -2, -3); mã HS cũ vẫn đăng nhập được. Mật khẩu ban đầu là mật khẩu mặc định, hiện một lần; học sinh bắt buộc đổi ở lần đăng nhập đầu."
         confirmLabel="Cấp tài khoản"
         onConfirm={async () => {
-          const password = await issueStudentAccount(supabase, issuing?.student_code ?? '');
-          setTemp({ password, name: issuing?.full_name ?? '' });
+          const issued = await issueStudentAccountFull(supabase, issuing?.student_code ?? '');
+          setTemp({ ...issued, name: issuing?.full_name ?? '' });
         }}
         onDone={() => done(`Đã cấp tài khoản cho ${issuing?.full_name ?? 'học sinh'}.`)}
       />
@@ -187,7 +192,7 @@ export function StudentAccountPage() {
         onOpenChange={(open) => !open && setIssuingMany(null)}
         name={`${issuingMany?.length ?? 0} học sinh chưa có tài khoản`}
         title="Cấp tài khoản hàng loạt"
-        description="Mỗi học sinh một tài khoản, tên đăng nhập là mã HS. Mật khẩu tạm của cả đợt nằm trong một file tải về, chỉ có một lần; hệ thống không lưu."
+        description="Mỗi học sinh một tài khoản, tên đăng nhập là HS + số điện thoại phụ huynh. Tên đăng nhập và mật khẩu ban đầu của cả đợt nằm trong một file tải về, chỉ có một lần; em chưa có số điện thoại phụ huynh hợp lệ sẽ báo lỗi trong cột Lỗi."
         confirmLabel="Cấp và tải file"
         onConfirm={() => issueMany(issuingMany ?? [])}
         onDone={() => undefined}
@@ -197,11 +202,11 @@ export function StudentAccountPage() {
         onOpenChange={(open) => !open && setResetting(null)}
         name={resetting ? `${resetting.student_code} ${resetting.full_name}` : ''}
         title="Đặt lại mật khẩu"
-        description="Hệ thống sinh mật khẩu tạm mới, hiện một lần; mật khẩu cũ hết hiệu lực và học sinh bị đăng xuất khỏi mọi thiết bị."
+        description="Hệ thống đặt về mật khẩu mặc định, hiện một lần; mật khẩu cũ hết hiệu lực, học sinh bị đăng xuất khỏi mọi thiết bị và bắt buộc đổi ở lần đăng nhập đầu."
         confirmLabel="Đặt lại mật khẩu"
         onConfirm={async () => {
-          const password = await resetUserPassword(supabase, resetting?.user_id ?? '');
-          setTemp({ password, name: resetting?.full_name ?? '' });
+          const reset = await resetUserPasswordFull(supabase, resetting?.user_id ?? '');
+          setTemp({ ...reset, name: resetting?.full_name ?? '' });
         }}
         onDone={() => done(`Đã đặt lại mật khẩu cho ${resetting?.full_name ?? 'học sinh'}.`)}
       />
@@ -224,6 +229,7 @@ export function StudentAccountPage() {
       />
       <TempPasswordDialog
         password={temp?.password ?? null}
+        loginName={temp?.loginName ?? undefined}
         name={temp?.name ?? ''}
         onClose={() => setTemp(null)}
       />
