@@ -172,6 +172,15 @@ test('GV-05: buổi đã chốt lịch mà lớp chưa có học sinh ghi danh t
         'title',
         'Buổi không có học sinh nào nên không có báo cáo lớp để xuất.',
       );
+      // Chat 23:22: «Kiểm và hoàn tất» khoá cùng khuôn (chỉ hiện khi buổi Đã chốt và đã hết giờ).
+      const finish = page.getByRole('button', { name: 'Kiểm và hoàn tất' });
+      if ((await finish.count()) > 0) {
+        await expect(finish).toHaveAttribute('aria-disabled', 'true');
+        await expect(finish).toHaveAttribute(
+          'title',
+          'Buổi không có học sinh nào nên không có báo cáo lớp để xuất.',
+        );
+      }
     }
   }
 });
