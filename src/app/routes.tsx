@@ -343,6 +343,10 @@ const StudentRecordPage = lazyScreen(
 const TestListPage = lazyScreen(() => import('../pages/phieu/TestListPage'), 'TestListPage');
 const TestRecordPage = lazyScreen(() => import('../pages/phieu/TestRecordPage'), 'TestRecordPage');
 const LeadRecordPage = lazyScreen(() => import('../pages/lead/LeadRecordPage'), 'LeadRecordPage');
+const HomeworkToGradePage = lazyScreen(
+  () => import('../pages/gv/HomeworkToGradePage'),
+  'HomeworkToGradePage',
+);
 const TestGradingPage = lazyScreen(() => import('../pages/gv/TestGradingPage'), 'TestGradingPage');
 const TeacherClassesPage = lazyScreen(
   () => import('../pages/gv/TeacherClassesPage'),
@@ -1284,6 +1288,7 @@ export const routes: RouteObject[] = [
           { path: 'ho-tro', element: <TeacherTicketsPage /> },
           { path: 'ho-tro/tao', element: <TeacherTicketCreatePage /> },
           { path: 'ho-tro/:ticketId', element: <TeacherTicketDetailPage /> },
+          { path: 'bai-can-cham', element: <HomeworkToGradePage /> },
           { path: 'phieu-test/:testId', element: <TestGradingPage /> },
           { path: 'buoi/:sessionId', element: <SessionOverviewPage /> },
           { path: 'buoi/:sessionId/noi-dung', element: <SessionContentPage /> },
