@@ -25,7 +25,7 @@ import {
 } from './phieu/parentReport';
 import { sessionExportKey } from './classReport';
 import { useParentReport } from './phieu/useParentReport';
-import { buildMissing } from './sessionCompletion';
+import { buildMissing, exportBlockers } from './sessionCompletion';
 import { SessionHeader } from './SessionHeader';
 import { SessionStepBar } from './SessionStepBar';
 import { useHomeworkScale } from './useHomeworkScale';
@@ -130,6 +130,23 @@ function ParentReportView({ sessionId, data }: { sessionId: string; data: Parent
   const classCode = data.session.class_code;
 
   const complete = overview ? buildMissing(overview, null, requiresReview).length === 0 : true;
+  // Chặn xuất khi các bước trước chưa đủ (anh Trường 00:34 16/12): cả phiếu một em, vì khối TB lớp / cao nhất lớp sai khi lớp chưa chấm xong.
+  const blockers = overview ? exportBlockers(overview) : null;
+  const blockReason =
+    blockers === null
+      ? 'Đang kiểm các bước của buổi'
+      : blockers.length > 0
+        ? `Chưa xuất được, còn thiếu: ${blockers.map((b) => `${b.title} (${b.summary})`).join('; ')}`
+        : undefined;
+  const blocked = blockReason !== undefined;
+  /** Thuộc tính nút xuất khi bị chặn: vẫn rê chuột đọc được lý do (aria-disabled, không disabled). */
+  const lockProps = blocked
+    ? {
+        'aria-disabled': 'true' as const,
+        title: blockReason,
+        className: 'cursor-not-allowed opacity-45',
+      }
+    : {};
   const kindName = exam ? 'Kết quả kiểm tra (buổi kiểm tra)' : 'Nhận xét học tập (buổi thường)';
 
   /** Phần tử phiếu đã dựng sẵn (khối ẩn cuối màn) của một em hoặc của lớp. */
@@ -178,6 +195,7 @@ function ParentReportView({ sessionId, data }: { sessionId: string; data: Parent
     setBusy(null);
   }
   function exportOne(key: string, format: Format) {
+    if (blocked) return;
     const node = nodeOf(key);
     if (!node) return;
     void run(`${key}-${format}`, [key], async () => {
@@ -187,6 +205,7 @@ function ParentReportView({ sessionId, data }: { sessionId: string; data: Parent
     });
   }
   function exportAll(format: Format) {
+    if (blocked) return;
     const keys = withCard.map((r) => r.studentId);
     const list = keys.flatMap((key) => {
       const node = nodeOf(key);
@@ -210,6 +229,7 @@ function ParentReportView({ sessionId, data }: { sessionId: string; data: Parent
         size="sm"
         loading={busy === `${key}-PNG`}
         disabled={busy !== null}
+        {...lockProps}
         aria-label={`Tải PNG ${name}`}
         onClick={() => exportOne(key, 'PNG')}
       >
@@ -219,6 +239,7 @@ function ParentReportView({ sessionId, data }: { sessionId: string; data: Parent
         size="sm"
         loading={busy === `${key}-PDF`}
         disabled={busy !== null}
+        {...lockProps}
         aria-label={`Tải PDF ${name}`}
         onClick={() => exportOne(key, 'PDF')}
       >
@@ -252,7 +273,22 @@ function ParentReportView({ sessionId, data }: { sessionId: string; data: Parent
       />
       <SessionStepBar sessionId={sessionId} current={5} exam={exam} />
 
-      {complete ? (
+      {blockers && blockers.length > 0 ? (
+        <Band
+          tone="warning"
+          title="Chưa đủ các bước nên chưa xuất phiếu"
+          actions={blockers.map((b) =>
+            b.path ? (
+              <ButtonLink key={b.key} size="sm" to={b.path}>
+                Mở bước {b.title}
+              </ButtonLink>
+            ) : null,
+          )}
+        >
+          Xuất lúc này phiếu sẽ thiếu nội dung, TB lớp và cao nhất lớp chưa đúng. Còn thiếu:{' '}
+          {blockers.map((b) => `${b.title} (${b.summary})`).join('; ')}.
+        </Band>
+      ) : complete ? (
         <Band tone="success" title="Buổi đã xong. Xuất phiếu gửi phụ huynh">
           Phiếu tự điền từ điểm danh, nội dung, nhận xét và BTVN của buổi. Mẫu phiếu: {kindName}.
         </Band>
@@ -301,6 +337,7 @@ function ParentReportView({ sessionId, data }: { sessionId: string; data: Parent
           <Button
             loading={busy === 'ALL-PDF'}
             disabled={busy !== null || withCard.length === 0}
+            {...lockProps}
             onClick={() => exportAll('PDF')}
           >
             Tải tất cả PDF
@@ -310,6 +347,7 @@ function ParentReportView({ sessionId, data }: { sessionId: string; data: Parent
             icon="download"
             loading={busy === 'ALL-PNG'}
             disabled={busy !== null || withCard.length === 0}
+            {...lockProps}
             onClick={() => exportAll('PNG')}
           >
             Tải tất cả PNG (ZIP)
@@ -425,10 +463,13 @@ function Band({
   tone,
   title,
   children,
+  actions,
 }: {
   tone: 'success' | 'warning';
   title: string;
   children: ReactNode;
+  /** Nút «Mở bước …» bên phải (khi chặn xuất). */
+  actions?: ReactNode;
 }) {
   const ok = tone === 'success';
   return (
@@ -460,6 +501,7 @@ function Band({
         </p>
         <p className="text-caption text-fg-muted">{children}</p>
       </div>
+      {actions && <div className="ml-auto flex flex-wrap justify-end gap-2">{actions}</div>}
     </div>
   );
 }

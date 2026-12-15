@@ -86,6 +86,30 @@ function stepItems(o: SessionOverview, attendanceNames: string[] | null): Missin
 }
 
 /**
+ * Việc còn thiếu CHẶN xuất phiếu gửi phụ huynh (anh Trường 00:34 16/12, Chat 00:36): điểm danh, nội dung buổi, nhận xét (chấm điểm), chấm BTVN cũ
+ * phải đủ, KHÔNG theo tham số session_done_requires_review (xuất khi chưa đủ thì phiếu thiếu, TB lớp và cao nhất lớp sai). Bước Bỏ qua không chặn;
+ * bước Chờ (chưa chốt danh sách, chưa điểm danh) là chưa đủ. «Đủ» ở bước BTVN: mỗi em đã có một trạng thái (kể cả Nộp sau, Không áp dụng).
+ */
+export function exportBlockers(o: SessionOverview): MissingItem[] {
+  const doing = stepItems(o, null);
+  return buildSteps(o).flatMap((step): MissingItem[] => {
+    if (step.state === 'DONE' || step.state === 'SKIP') return [];
+    const item = doing.find((x) => x.key === step.key);
+    if (item) return [item];
+    return [
+      {
+        key: step.key,
+        title: step.title,
+        summary: step.detail,
+        names: [],
+        more: 0,
+        path: stepPathOf(o.session_id, step.key),
+      },
+    ];
+  });
+}
+
+/**
  * Các mục còn thiếu CHẶN việc hoàn tất. `attendanceNames`: tên em chưa điểm danh (null = chưa tải, chỉ hiện số).
  * `requiresReview`: tham số session_done_requires_review; chưa đọc được thì null và coi mọi việc là bắt buộc.
  */

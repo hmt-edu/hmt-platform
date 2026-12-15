@@ -4,6 +4,7 @@ import {
   buildMissing,
   buildOptional,
   doneItems,
+  exportBlockers,
   stampOf,
   unmarkedNames,
 } from './sessionCompletion';
@@ -193,5 +194,31 @@ describe('GV09: mục đã xong kèm Đúng/Trễ từng mục', () => {
       ['BTVN', false],
     ]);
     expect(doneItems(undefined)).toEqual([]);
+  });
+});
+
+describe('Chặn xuất phiếu gửi phụ huynh (anh Trường 00:34 16/12)', () => {
+  it('đủ bốn bước thì không chặn', () => {
+    expect(exportBlockers(full)).toEqual([]);
+  });
+
+  it('chặn cả khi tham số không đòi nhận xét: thiếu nhận xét, thiếu BTVN thì liệt kê, có đường Mở bước', () => {
+    const o = { ...full, grading_done: 2, grading_missing: ['An'], homework_done: 2 };
+    const items = exportBlockers(o);
+    expect(items.map((i) => i.key)).toEqual(['grading', 'homework']);
+    expect(items[0]?.path).toBe('/gv/buoi/s1/cham-nhan-xet');
+    expect(items[0]?.summary).toBe('1 em có mặt chưa chấm đủ');
+  });
+
+  it('bước Chờ (chưa điểm danh) là chưa đủ; bước Bỏ qua (buổi đầu lớp) không chặn', () => {
+    const o = {
+      ...full,
+      attendance_marked: 0,
+      prev_homework_state: 'DAU_LOP' as const,
+    };
+    expect(exportBlockers(o).map((i) => [i.key, i.summary])).toEqual([
+      ['attendance', '4 em chưa điểm danh'],
+      ['grading', 'Chờ điểm danh'],
+    ]);
   });
 });

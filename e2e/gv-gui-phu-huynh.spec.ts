@@ -129,6 +129,57 @@ const today = () => {
   return `${p(d.getDate())}-${p(d.getMonth() + 1)}-${d.getFullYear()}`;
 };
 
+test('GPH-0: chưa chấm nhận xét thì mọi nút xuất khoá, bấm không tải tệp; chấm đủ thì mở (anh Trường 00:34 16/12)', async ({
+  page,
+}) => {
+  test.skip(isPhone(page), 'Cổng Giáo viên ưu tiên laptop (Chat 15:25: máy tính 1366/1470).');
+  await loginStaffUntil(page, nguoiDayBai('gv'), /\/gv$/);
+  await page.goto(`/gv/buoi/${sessionId}/gui-phu-huynh`);
+  await expect(page.getByText('Chưa đủ các bước nên chưa xuất phiếu')).toBeVisible();
+  await expect(page.getByRole('link', { name: 'Mở bước Chấm nhận xét từng em' })).toHaveAttribute(
+    'href',
+    `/gv/buoi/${sessionId}/cham-nhan-xet`,
+  );
+  let downloads = 0;
+  page.on('download', () => (downloads += 1));
+  for (const name of ['Tải PNG Em giả E2E An', 'Tải PDF báo cáo cả lớp', 'Tải tất cả PNG (ZIP)']) {
+    const button = page.getByRole('button', { name });
+    await expect(button).toHaveAttribute('aria-disabled', 'true');
+    await expect(button).toHaveAttribute('title', /Chấm nhận xét từng em/);
+    await button.click({ force: true });
+  }
+  await page.waitForTimeout(500); // allow-number: chờ xem có tệp tải về không
+  expect(downloads).toBe(0);
+
+  // Chấm đủ mọi tiêu chí cho hai em có mặt: hết chặn.
+  await withDb(async (db) => {
+    await db.query('begin');
+    await db.query("set local session_replication_role = 'replica'");
+    await db.query(
+      `insert into app.session_review_criterion (session_id, branch_id, criterion_id, group_code, name, sort_order)
+       select s.id, s.branch_id, rc.id, rc.group_code, rc.name, rc.sort_order
+         from app.class_session s join app.class c on c.id = s.class_id join lateral app.review_criteria_for_subject(c.subject_code) rc on true
+        where s.id = $1 on conflict do nothing`,
+      [sessionId],
+    );
+    await db.query(
+      `insert into app.session_review_score (session_id, branch_id, session_criterion_id, attendance_id, state, score)
+       select sa.session_id, sa.branch_id, rc.id, sa.id, 'DA_DANH_GIA', 3
+         from app.session_attendance sa join app.session_review_criterion rc on rc.session_id = sa.session_id
+        where sa.session_id = $1 and sa.teacher_status_code in ('CO_MAT', 'DI_MUON')
+       on conflict do nothing`,
+      [sessionId],
+    );
+    await db.query('commit');
+  });
+  await page.reload();
+  await expect(page.getByText('Chưa đủ các bước nên chưa xuất phiếu')).toHaveCount(0);
+  await expect(page.getByRole('button', { name: 'Tải PNG Em giả E2E An' })).not.toHaveAttribute(
+    'aria-disabled',
+    'true',
+  );
+});
+
 test('GPH-1: thanh bước có bước 6 «Gửi phụ huynh»; màn liệt kê phiếu, em vắng không có phiếu', async ({
   page,
 }) => {
