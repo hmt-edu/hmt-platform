@@ -64,7 +64,9 @@ export function ClassReportExport({
   const [error, setError] = useState<string | null>(null);
   const data = useSessionExportData(sessionId, open);
   const loaded = data.data ?? null;
-  const ready = loaded !== null && canExportReport(loaded.session);
+  // Buổi không còn em nào thì không có báo cáo lớp (Chat 10:26 15/12; máy chủ cũng chặn ghi cờ «đã xuất»).
+  const noStudents = loaded !== null && loaded.attendance.total === 0;
+  const ready = loaded !== null && !noStudents && canExportReport(loaded.session);
   const last = loaded?.report_exported ?? null;
 
   function close() {
@@ -141,7 +143,13 @@ export function ClassReportExport({
           onSubmit={() => void run()}
         >
           {data.isFetching && <Spinner />}
-          {loaded && !ready && (
+          {noStudents && (
+            <p className="text-body text-fg-muted">
+              Buổi không có học sinh nào nên không có báo cáo lớp để xuất. Buổi này cần Vận hành xử
+              lý: huỷ buổi và xếp học lại.
+            </p>
+          )}
+          {loaded && !noStudents && !ready && (
             <p className="text-body text-fg-muted">
               Buổi chưa tới giờ học hoặc chưa chốt nên chưa xuất báo cáo lớp.
             </p>
