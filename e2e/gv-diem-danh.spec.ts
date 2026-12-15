@@ -2,7 +2,12 @@
 import { expect, test } from '@playwright/test';
 import { PASSWORD, expectAccessible, isPhone, loginStaff } from './helpers';
 import type { Page } from '@playwright/test';
-import { markAsAssistant, seedAttendance, type AttendanceSeed } from './gv-diem-danh-seed';
+import {
+  markAsAssistant,
+  seedAttendance,
+  seedEmptySession,
+  type AttendanceSeed,
+} from './gv-diem-danh-seed';
 import { donBuoiCuCuaBai, nguoiDayBai } from './nguoi-day-bai';
 
 test.skip(!PASSWORD, 'Cần SEED_PASSWORD.');
@@ -129,4 +134,21 @@ test('GV-05: buổi chưa chốt lịch; buổi của người khác không xem 
   await page.goto(open(seed.khac));
   await expect(page.getByText('Bạn không xem được buổi này')).toBeVisible();
   await expect(page.getByRole('link', { name: 'Về Trang chủ' })).toBeVisible();
+});
+
+test('GV-05: buổi đã chốt lịch mà lớp chưa có học sinh ghi danh thì báo, ẩn Tick nhanh, khoá Tiếp theo (anh Trường 09:14 15/12)', async ({
+  page,
+}) => {
+  const empty = await seedEmptySession(seed.chot);
+  await enterTeacher(page, empty);
+  await expect(page.getByRole('heading', { name: 'Lớp chưa có học sinh ghi danh' })).toBeVisible();
+  await expect(page.getByText('Liên hệ Vận hành để thêm học sinh vào lớp.')).toBeVisible();
+  // Chat 12:18: không còn bốn ô «0 / 0 học sinh».
+  await expect(page.getByText(/\/ 0 học sinh/)).toHaveCount(0);
+  await expect(page.getByRole('button', { name: /^Tick nhanh/ })).toHaveCount(0);
+  const next = page.getByRole('button', { name: 'Tiếp theo: Ghi nội dung buổi' });
+  await expect(next).toHaveAttribute('aria-disabled', 'true');
+  await expect(next).toHaveAttribute('title', 'Lớp chưa có học sinh ghi danh');
+  await expect(page.getByRole('link', { name: 'Tiếp theo: Ghi nội dung buổi' })).toHaveCount(0);
+  await expectAccessible(page);
 });

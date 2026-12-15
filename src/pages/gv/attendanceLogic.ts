@@ -35,8 +35,47 @@ export type AttendanceSheet = {
   };
   statuses: AttendanceStatus[];
   listed: boolean;
+  /** Số em bị loại khỏi buổi lúc chốt, theo lý do (R-GIO-03); máy chủ chưa trả khoá này thì coi như rỗng. */
+  excluded?: AttendanceExcluded[];
   students: AttendanceStudent[];
 };
+
+export type AttendanceExcluded = { reason_code: string; count: number };
+
+/** Câu «vì sao» của từng lý do bị loại (mã của app.session_attendance.excluded_reason, mig 304; luật lõi R-GIO-03). */
+const EXCLUDED_TEXT: Record<string, (n: number) => string> = {
+  HET_GIO: (n) => `${n} học sinh đã hết giờ học.`,
+  BAO_LUU: (n) => `${n} học sinh đang bảo lưu.`,
+  KET_THUC: (n) => `${n} học sinh đã kết thúc khoá.`,
+  CHUA_TOI_NGAY_VAO: (n) => `${n} học sinh chưa tới ngày vào lớp.`,
+};
+
+export type EmptySheetNotice = { title: string; lines: string[] };
+
+/**
+ * Buổi đã chốt mà không còn em nào để điểm danh (anh Trường 09:14, 09:47; Chat 09:48 15/12): trả lời đủ ba câu của giáo viên: có chuyện
+ * gì, vì sao (số em theo từng lý do), giờ làm gì. Phân biệt lớp chưa ai ghi danh với lớp có em nhưng mọi em bị loại. Không cho hoàn
+ * tất buổi 0 em (anh chốt 09:47): Vận hành huỷ buổi và xếp học lại.
+ */
+export function emptySheetNotice(excluded: AttendanceExcluded[] | undefined): EmptySheetNotice {
+  const rows = (excluded ?? []).filter((x) => x.count > 0);
+  if (rows.length === 0) {
+    return {
+      title: 'Lớp chưa có học sinh ghi danh',
+      lines: ['Liên hệ Vận hành để thêm học sinh vào lớp.'],
+    };
+  }
+  return {
+    title: 'Không có học sinh nào điểm danh được cho buổi này',
+    lines: [
+      ...rows.map(
+        (x) =>
+          EXCLUDED_TEXT[x.reason_code]?.(x.count) ?? `${x.count} học sinh không có trong buổi này.`,
+      ),
+      'Buổi này cần Vận hành xử lý: huỷ buổi và xếp học lại. Liên hệ Vận hành cơ sở.',
+    ],
+  };
+}
 
 export type AttendanceConflict = {
   student_id: string;
