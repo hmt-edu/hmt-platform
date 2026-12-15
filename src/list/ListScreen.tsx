@@ -228,7 +228,13 @@ export function ListScreen<Row>({
   const chipFace = (chip: (typeof chips)[number]) =>
     plainDateChip && chip.kind === 'date' ? (
       <>
-        <Icon name="filter" size={16} />
+        {/* Artifact S02a: phễu trong ô vuông cam. */}
+        <span
+          aria-hidden="true"
+          className="inline-flex size-5 shrink-0 items-center justify-center rounded-control bg-brand-600 text-neutral-0"
+        >
+          <Icon name="filter" size={12} />
+        </span>
         {chip.label.split(': ').slice(1).join(': ')}
       </>
     ) : (
