@@ -303,7 +303,7 @@ export function TeacherTicketsPage() {
           <p className="text-fg-muted">Gửi yêu cầu để được hỗ trợ từ bộ phận vận hành</p>
         </div>
         {!phone && (
-          <ButtonLink to="/gv/ho-tro/tao" variant="primary" icon="headset">
+          <ButtonLink to="/gv/ho-tro/tao" variant="primary" icon="plus">
             Tạo yêu cầu mới
           </ButtonLink>
         )}
@@ -394,7 +394,7 @@ export function TeacherTicketsPage() {
           aria-live="polite"
         >
           <span>
-            Hiển thị {offset + 1} – {offset + rows.length} / {total}
+            Hiển thị {total === 0 ? 0 : offset + 1} – {offset + rows.length} / {total}
           </span>
           <span className="flex items-center gap-1">
             {!phone && <span className="mr-2 text-fg-muted">Chỉ thấy yêu cầu do bạn tạo.</span>}
