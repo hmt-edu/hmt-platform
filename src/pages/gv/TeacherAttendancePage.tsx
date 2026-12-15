@@ -23,6 +23,7 @@ import { refreshSession } from './sessionCache';
 import { AttendanceSegment } from './AttendanceSegment';
 import { attendanceLook } from './attendanceLook';
 import { SessionHeader } from './SessionHeader';
+import { EmptySessionNotice } from './EmptySessionNotice';
 import { SessionStepBar } from './SessionStepBar';
 import { EditTicketDialog, OpsReportDialog } from './SessionTicketDialogs';
 import { needsOpsReport } from './sessionTicket';
@@ -30,6 +31,7 @@ import { useSessionOverview } from './useSessionContent';
 import {
   countMarked,
   effectiveStatus,
+  emptySheetNotice,
   sheetTitle,
   sheetWhen,
   type AttendanceSheet,
@@ -39,8 +41,6 @@ import {
 
 /** Chữ của artifact S05 khi chưa điểm danh đủ mà muốn đi tiếp. */
 const NOT_ALL_MARKED = 'Hãy điểm danh đủ tất cả học sinh trước khi đi tiếp';
-// Buổi đã chốt lịch mà lớp chưa có em nào ghi danh (anh Trường 09:14 15/12): không điểm danh được, không cho đi tiếp.
-const NO_STUDENTS = 'Lớp chưa có học sinh ghi danh';
 
 export function TeacherAttendancePage() {
   const { id = '' } = useParams();
@@ -160,7 +160,8 @@ export function TeacherAttendancePage() {
   const allMarked = total > 0 && marked === total;
   // Lớp rỗng: báo trong vùng bảng, ẩn «Tick nhanh», khoá «Tiếp theo» và các bước sau với lý do riêng.
   const noStudents = total === 0;
-  const lockReason = noStudents ? NO_STUDENTS : NOT_ALL_MARKED;
+  const empty = noStudents ? emptySheetNotice(data.excluded) : null;
+  const lockReason = empty ? empty.title : NOT_ALL_MARKED;
   // «↺ Làm lại» chỉ bấm được khi có gì để xoá (trạng thái hoặc ghi chú của giáo viên).
   // Tên trạng thái đầu danh mục (Có mặt) viết thường cho nút và hộp «Tick nhanh» (artifact S05).
   const firstName = firstStatus ? firstStatus.name.toLocaleLowerCase('vi') : '';
@@ -215,10 +216,13 @@ export function TeacherAttendancePage() {
           </div>
         </Alert>
       )}
-      <StatusTiles
-        statuses={data.statuses}
-        values={data.students.map((st) => effectiveStatus(st, draft))}
-      />
+      {/* Buổi không còn em nào: không hiện bốn ô «0 / 0 học sinh» (Ra soát, Chat 12:18 15/12); câu báo ở vùng bảng. */}
+      {!empty && (
+        <StatusTiles
+          statuses={data.statuses}
+          values={data.students.map((st) => effectiveStatus(st, draft))}
+        />
+      )}
       <div className="flex flex-wrap items-center gap-2">
         {/* Artifact S05 không có dòng «Đã điểm danh n/N»: giữ cho trình đọc màn hình (vùng sống) và e2e. */}
         <p className="sr-only" role="status">
@@ -230,10 +234,8 @@ export function TeacherAttendancePage() {
       {/* Laptop: một thẻ, danh sách cuộn trong thẻ (không cuộn cả trang); điện thoại: từng em một thẻ. */}
       <div className="lg:overflow-hidden lg:rounded-card lg:border lg:border-border lg:bg-surface">
         {/* Artifact S05 (Chat 02:56 15/12): «Tick nhanh» nằm trong thẻ bảng, luôn hiện; bấm ra hộp xác nhận. Lớp rỗng thì ẩn. */}
-        {noStudents ? (
-          <StateView kind="empty" title={NO_STUDENTS} headingLevel={2}>
-            Liên hệ Vận hành để thêm học sinh vào lớp.
-          </StateView>
+        {empty ? (
+          <EmptySessionNotice notice={empty} />
         ) : (
           <>
             <div className="flex items-center justify-end border-b border-border px-4 py-2 max-lg:mb-2 max-lg:border-0 max-lg:px-0">

@@ -143,6 +143,8 @@ test('GV-05: buổi đã chốt lịch mà lớp chưa có học sinh ghi danh t
   await enterTeacher(page, empty);
   await expect(page.getByRole('heading', { name: 'Lớp chưa có học sinh ghi danh' })).toBeVisible();
   await expect(page.getByText('Liên hệ Vận hành để thêm học sinh vào lớp.')).toBeVisible();
+  // Chat 12:18: không còn bốn ô «0 / 0 học sinh».
+  await expect(page.getByText(/\/ 0 học sinh/)).toHaveCount(0);
   await expect(page.getByRole('button', { name: /^Tick nhanh/ })).toHaveCount(0);
   const next = page.getByRole('button', { name: 'Tiếp theo: Ghi nội dung buổi' });
   await expect(next).toHaveAttribute('aria-disabled', 'true');
