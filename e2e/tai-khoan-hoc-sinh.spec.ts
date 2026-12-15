@@ -76,9 +76,9 @@ test('Admin: tìm theo mã HS thấy em «Chưa cấp», mở hộp cấp tài k
   await expect(row).toBeVisible();
   await expect(row.getByText('Chưa cấp')).toBeVisible();
   await row.getByRole('button', { name: 'Cấp tài khoản' }).click();
-  await expect(page.getByText('Tên đăng nhập là mã HS')).toBeVisible();
+  await expect(page.getByText('Tên đăng nhập là HS + số điện thoại phụ huynh')).toBeVisible();
   await page.getByRole('button', { name: 'Huỷ' }).click();
-  await expect(page.getByText('Tên đăng nhập là mã HS')).toBeHidden();
+  await expect(page.getByText('Tên đăng nhập là HS + số điện thoại phụ huynh')).toBeHidden();
 });
 
 test('Nhân viên không phải Admin: không vào được màn Tài khoản học sinh', async ({ page }) => {
