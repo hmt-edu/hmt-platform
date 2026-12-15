@@ -42,6 +42,7 @@ import type { MenuItem } from '../../ui/Overlays';
 import { EmptySessionNotice } from './EmptySessionNotice';
 import { useEmptySessionNotice } from './useEmptySessionNotice';
 import { ReviewGrid } from './ReviewGrid';
+import { NO_STUDENTS_REPORT } from './ClassReportExport';
 import { ReviewSessionActions } from './ReviewSessionActions';
 import { StudentPicker } from './StudentPicker';
 import { SessionHeader } from './SessionHeader';
@@ -235,7 +236,12 @@ function ReviewForm({ sheet, readOnly }: { sheet: ReviewSheet; readOnly: boolean
       label: 'Xuất báo cáo lớp',
       icon: 'download',
       onSelect: () => setExportOpen('report'),
-      ...(dirty ? { unavailable: 'Lưu xong mới xuất' } : {}),
+      // Buổi không còn em nào: khoá như «Đánh dấu đã xong», ghi đúng câu báo của máy chủ (Chat 18:12 15/12, #1440).
+      ...(empty
+        ? { unavailable: NO_STUDENTS_REPORT }
+        : dirty
+          ? { unavailable: 'Lưu xong mới xuất' }
+          : {}),
     },
   ];
 
@@ -278,7 +284,14 @@ function ReviewForm({ sheet, readOnly }: { sheet: ReviewSheet; readOnly: boolean
                 items={exportItems}
               />
             )}
-            {!readOnly && <ReviewSessionActions sessionId={sessionId} unsaved={dirty} ticketOnly />}
+            {!readOnly && (
+              <ReviewSessionActions
+                sessionId={sessionId}
+                unsaved={dirty}
+                ticketOnly
+                blocked={empty ? NO_STUDENTS_REPORT : undefined}
+              />
+            )}
           </>
         }
       />
