@@ -13,7 +13,7 @@ import type { ColumnDef, ListState, ViewMode } from '../../list/types';
 import { errorOf, rpc, useDb, useIntSetting } from '../../lib/db';
 import { useDebounced } from '../../lib/useDebounced';
 import { useMedia } from '../../ui/useMedia';
-import { Button, ButtonLink } from '../../ui/Button';
+import { Button, ButtonLink, IconButton } from '../../ui/Button';
 import { buttonClass } from '../../ui/buttonClass';
 import { Tag } from '../../ui/Data';
 import { StateView } from '../../ui/Feedback';
@@ -22,13 +22,13 @@ import { formatDateTime } from '../../lib/format';
 import {
   KANBAN_STATUSES,
   TICKET_FILTERS,
+  type TicketFilter,
   categoryPath,
   groupByStatus,
   groupsOf,
   natureText,
   scopeText,
   statusName,
-  type TicketFilter,
   type TicketOptions,
   type TicketRow,
 } from './ticketLogic';
@@ -209,10 +209,12 @@ export function TeacherTicketsPage() {
     presetClass ? { ...EMPTY_STATE, quick: { class: [presetClass] } } : EMPTY_STATE,
   );
   const [chosen, setView] = useState<ViewMode>('list');
-  const [chip, setChip] = useState<TicketFilter | null>(null);
+  // Máy tính (GV14a): không có hàng chip, Filters lọc trạng thái. Điện thoại (GV2-06): giữ chip trạng thái.
+  const [chipPicked, setChip] = useState<TicketFilter | null>(null);
   const [paging, setPaging] = useState({ key: '', page: 0 });
   // Điện thoại: chip trạng thái thay Kanban (khung GV2-06).
   const kanban = chosen === 'kanban' && !phone;
+  const chip = phone ? chipPicked : null;
   const search = useDebounced(state.search);
   const params = ticketListParams(state, search, chip, kanban, new Date());
   const pagingKey = JSON.stringify(params);
@@ -238,7 +240,9 @@ export function TeacherTicketsPage() {
       categoryGroups: groupsOf(categories).map((g) => ({ value: g.code, label: g.name })),
       classes: (options.data?.classes ?? []).map((c) => ({ value: c.id, label: c.code })),
     });
-    return phone ? { ...base, views: ['list' as const] } : base;
+    // GV14a: không có hàng «Ngày tạo | Tất cả thời gian».
+    const noDate = { ...base, dateFields: [] };
+    return phone ? { ...noDate, views: ['list' as const] } : noDate;
   }, [options.data, priorities, priorityName, phone, classLabel]);
 
   if (query.isError) {
@@ -282,6 +286,7 @@ export function TeacherTicketsPage() {
       </header>
       <ListScreen<TicketListRow>
         hideTitle
+        inlineFilters
         config={config}
         state={state}
         onStateChange={(next) => setState(singleChoice(state, next, MULTI_FILTERS))}
@@ -295,7 +300,6 @@ export function TeacherTicketsPage() {
         loading={loading}
         error={query.isError ? errorOf(query.error).message : null}
         onRetry={() => void query.refetch()}
-        onRefresh={() => query.refetch()}
         groupTree={
           groupBy && query.data
             ? serverGroupTree(rows, query.data.groups ?? [], (g) => ticketGroupLabel(groupBy, g))
@@ -329,11 +333,7 @@ export function TeacherTicketsPage() {
                 Tài liệu hướng dẫn
               </ButtonLink>
             )}
-            <div className="flex flex-wrap items-center gap-2">
-              {/* Anh chốt 14/12 00:54: chỉ yêu cầu do giáo viên tạo (máy chủ lọc), chip chỉ để đọc. */}
-              <Tag tone="neutral">
-                <span className="text-fg-muted">Người tạo:</span> Tôi
-              </Tag>
+            {phone && (
               <div role="group" aria-label="Lọc theo trạng thái" className="flex flex-wrap gap-1">
                 {TICKET_FILTERS.map((f) => (
                   <Button
@@ -346,9 +346,7 @@ export function TeacherTicketsPage() {
                   </Button>
                 ))}
               </div>
-              <span className="grow" />
-              {!phone && <ButtonLink to="/gv/huong-dan">Tài liệu hướng dẫn</ButtonLink>}
-            </div>
+            )}
             <p className="text-caption text-fg-muted">
               Chỉ thấy yêu cầu do bạn tạo. Ghi chú nội bộ của người xử lý không hiển thị.{' '}
               {kanban && 'Kanban không kéo thả: trạng thái do người phụ trách đổi. '}
@@ -356,26 +354,34 @@ export function TeacherTicketsPage() {
             </p>
           </div>
         }
-        pager={
-          kanban
-            ? undefined
-            : {
-                from: total === 0 ? 0 : offset + 1,
-                to: offset + rows.length,
-                total,
-                ...(page > 0
-                  ? { onPrev: () => setPaging({ key: pagingKey, page: page - 1 }) }
-                  : {}),
-                ...(offset + rows.length < total
-                  ? { onNext: () => setPaging({ key: pagingKey, page: page + 1 }) }
-                  : {}),
-              }
-        }
         emptyMessage={{
           title: 'Chưa có yêu cầu nào',
           hint: 'Yêu cầu thầy cô tạo và yêu cầu gắn với lớp thầy cô dạy sẽ hiện ở đây.',
         }}
       />
+      {/* Canvas GV14a: phân trang ở CHÂN bảng (không ở thanh trên). */}
+      {!kanban && total > 0 && (
+        <div
+          className="tabular mt-2 flex items-center justify-end gap-1 text-body text-fg-label"
+          aria-live="polite"
+        >
+          <span>
+            {total === 0 ? 0 : offset + 1}–{offset + rows.length} / {total}
+          </span>
+          <IconButton
+            icon="chevronLeft"
+            label="Trang trước"
+            disabled={page === 0}
+            onClick={() => setPaging({ key: pagingKey, page: page - 1 })}
+          />
+          <IconButton
+            icon="chevronRight"
+            label="Trang sau"
+            disabled={offset + rows.length >= total}
+            onClick={() => setPaging({ key: pagingKey, page: page + 1 })}
+          />
+        </div>
+      )}
       {phone && (
         <StickyActionBar stacked>
           <ButtonLink to="/gv/ho-tro/tao" variant="primary" icon="plus" fullWidth>

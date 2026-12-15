@@ -4,7 +4,7 @@
 import { expect, test } from '@playwright/test';
 import pg from 'pg';
 import { DB_URL } from './bao-gia-seed';
-import { DOMAIN, PASSWORD, expectAccessible, loginStaffUntil } from './helpers';
+import { DOMAIN, PASSWORD, expectAccessible, isPhone, loginStaffUntil } from './helpers';
 
 test.skip(!PASSWORD || !DB_URL, 'Cần SEED_PASSWORD và DB_URL (dựng ticket giả).');
 test.describe.configure({ mode: 'serial' });
@@ -103,9 +103,12 @@ test('GV2-06: chi tiết ticket: không thấy ghi chú nội bộ; mở lại c
   // Chip lọc ở máy chủ (migration 750): ticket Đã xử lý có ở «Đã xử lý, chờ xác nhận», không có ở «Đang mở».
   // Laptop là bảng, điện thoại là thẻ (khung GV2-06_dt_danh_sach): chọn liên kết đang hiện.
   const open = page.locator(`a[href="/gv/ho-tro/${ticketId}"]:visible`).first();
-  await page.getByRole('button', { name: /^Đang mở/ }).click();
-  await expect(open).toHaveCount(0);
-  await page.getByRole('button', { name: /^Đã xử lý, chờ xác nhận/ }).click();
+  // GV14a: laptop không còn hàng chip (lọc trạng thái ở Filters); chip chỉ còn ở điện thoại.
+  if (isPhone(page)) {
+    await page.getByRole('button', { name: /^Đang mở/ }).click();
+    await expect(open).toHaveCount(0);
+    await page.getByRole('button', { name: /^Đã xử lý, chờ xác nhận/ }).click();
+  }
   await expect(open).toHaveCount(1);
   await expectAccessible(page);
   await open.click();
