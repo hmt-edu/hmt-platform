@@ -110,8 +110,16 @@ const COLUMN_DEFS = (
   {
     key: 'class',
     label: 'Lớp',
-    render: (r) =>
-      r.class_code ? <span className="whitespace-nowrap">{classLabel(r.class_code)}</span> : MUTED,
+    render: (r) => {
+      if (!r.class_code) return MUTED;
+      const label = classLabel(r.class_code);
+      // Có tên lớp (môn · khối) thì một dòng; lớp ngoài «lớp của tôi» chỉ có mã dài thì cho xuống dòng, không ép cột Tiêu đề.
+      return label === r.class_code ? (
+        <span className="break-all">{label}</span>
+      ) : (
+        <span className="whitespace-nowrap">{label}</span>
+      );
+    },
   },
   { key: 'student', label: 'Học sinh', render: (r) => r.student_name ?? MUTED },
   {
