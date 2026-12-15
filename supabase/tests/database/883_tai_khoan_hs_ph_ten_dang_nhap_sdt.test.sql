@@ -23,7 +23,7 @@ end $$;
 create function pg_temp.sudo(p_sql text) returns void language plpgsql security definer as $$
 begin execute p_sql; end $$;
 create temp table u (key text primary key, id uuid not null default gen_random_uuid());
-insert into u (key) values ('admin'), ('sales1'), ('hs1'), ('hs2');
+insert into u (key) values ('admin'), ('sales1');
 grant select on u to authenticated;
 create function pg_temp.uid(p_key text) returns uuid language plpgsql stable as $$ begin return (select id from pg_temp.u where key = p_key); end $$;
 grant execute on all functions in schema pg_temp to public;
@@ -31,7 +31,7 @@ insert into auth.users (id, aud, role, email) select id, 'authenticated', 'authe
 insert into app.user_account (id, display_name, login_name, branch_id, student_code, must_change_password)
 select u.id, 'Giả ' || u.key, u.key || '@m883.hoamatoan.invalid', (select id from app.branch where code = 'CS1'), null, false from u;
 insert into app.user_role (user_id, role_code)
-select u.id, v.role from u join (values ('admin', 'ADMIN'), ('sales1', 'SALES'), ('hs1', 'STUDENT'), ('hs2', 'STUDENT')) as v (key, role) on v.key = u.key;
+select u.id, v.role from u join (values ('admin', 'ADMIN'), ('sales1', 'SALES')) as v (key, role) on v.key = u.key;
 update app.user_role set is_active = false where role_code = 'ADMIN' and is_active and user_id not in (select id from u);
 
 -- Cột phone của phụ huynh có ràng buộc 10 số nên số hỏng không thể có thật; hàm vẫn phòng thủ: bài gỡ ràng buộc trong giao dịch (hoàn tác khi kết thúc) để thử nhánh đó.
@@ -63,14 +63,19 @@ select is(app.next_external_login('ph', '+84968088598', 'phuhuynh.hoamatoan.edu.
 select is(pg_temp.err($$select app.next_external_login('GV', '0968088598', 'hocsinh.hoamatoan.edu.vn')$$), 'HMT_YEU_CAU_SAI', 'Luật: tiền tố khác HS/PH bị chặn');
 select is(pg_temp.err($$select app.next_external_login('HS', '123', 'hocsinh.hoamatoan.edu.vn')$$), 'HMT_YEU_CAU_SAI', 'Luật: số điện thoại sai bị chặn');
 reset role;
+-- Em thứ nhất đã có tài khoản mang tên đăng nhập theo số (không sửa tên của tài khoản có sẵn: luật cấm đổi tên đăng nhập, nên thêm mới).
+insert into u (key) values ('hs1');
+insert into auth.users (id, aud, role, email) select id, 'authenticated', 'authenticated', 'hs0968088598@hocsinh.hoamatoan.edu.vn' from u where key = 'hs1';
 select pg_temp.sudo($$insert into app.user_account (id, display_name, login_name, branch_id, student_code, must_change_password)
-  select pg_temp.uid('hs1'), 'x', 'hs0968088598@hocsinh.hoamatoan.edu.vn', (select id from app.branch where code = 'CS1'), 'HS883001', true
-  on conflict (id) do update set login_name = excluded.login_name, student_code = excluded.student_code$$);
+  values (pg_temp.uid('hs1'), 'Em Tám Một', 'hs0968088598@hocsinh.hoamatoan.edu.vn', (select id from app.branch where code = 'CS1'), 'HS883001', true)$$);
 select pg_temp.claims(pg_temp.uid('admin'), 'aal2');
 set local role authenticated;
 select is(app.next_external_login('HS', '0968088598', 'hocsinh.hoamatoan.edu.vn'), 'HS0968088598-2', 'Trùng số (em thứ hai cùng phụ huynh): thêm hậu tố -2, em không bị bỏ sót');
 reset role;
-select pg_temp.sudo($$update app.user_account set login_name = 'hs0968088598-2@hocsinh.hoamatoan.edu.vn', student_code = 'HS883002' where id = pg_temp.uid('hs2')$$);
+insert into u (key) values ('hs2');
+insert into auth.users (id, aud, role, email) select id, 'authenticated', 'authenticated', 'hs0968088598-2@hocsinh.hoamatoan.edu.vn' from u where key = 'hs2';
+select pg_temp.sudo($$insert into app.user_account (id, display_name, login_name, branch_id, student_code, must_change_password)
+  values (pg_temp.uid('hs2'), 'Em Tám Hai', 'hs0968088598-2@hocsinh.hoamatoan.edu.vn', (select id from app.branch where code = 'CS1'), 'HS883002', true)$$);
 select pg_temp.claims(pg_temp.uid('admin'), 'aal2');
 set local role authenticated;
 select is(app.next_external_login('HS', '0968088598', 'hocsinh.hoamatoan.edu.vn'), 'HS0968088598-3', 'Em thứ ba cùng số: hậu tố -3');
