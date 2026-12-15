@@ -55,3 +55,21 @@ describe('đồng hồ điểm danh', () => {
     expect(screen.getByRole('link', { name: 'Điểm danh' })).toBeTruthy();
   });
 });
+
+describe('vòng quanh nút «Điểm danh» (artifact S03, S03b; Chat 23:30 15/12 việc 3)', () => {
+  const halos = (c: HTMLElement) => c.querySelectorAll('a span[aria-hidden="true"]').length;
+  const arcs = (c: HTMLElement) => c.querySelectorAll('svg[viewBox="0 0 300 300"] circle').length;
+  it('còn điểm danh được: vòng cam loang và hai lớp hào quang', () => {
+    for (const state of ['CHUA_DEN_GIO', 'DEN_GIO', 'SAP_HET_HAN'] as const) {
+      const { container, unmount } = show(state, 600);
+      expect(arcs(container)).toBe(2);
+      expect(halos(container)).toBe(2);
+      unmount();
+    }
+  });
+  it('quá hạn: chỉ còn vòng nền xám, không hào quang', () => {
+    const { container } = show('QUA_HAN', null);
+    expect(arcs(container)).toBe(1);
+    expect(halos(container)).toBe(0);
+  });
+});

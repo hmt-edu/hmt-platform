@@ -1,6 +1,6 @@
 // Khối nút «Điểm danh» và đồng hồ của màn Buổi dạy (canvas S03, S03a–c). Một lần bấm vào thẳng Điểm danh; hết giờ đếm thì
 // hỏi lại máy chủ để đổi trạng thái.
-import { useEffect, useState } from 'react';
+import { useEffect, useId, useState } from 'react';
 import { Link } from 'react-router';
 import { cn } from '../../ui/cn';
 import { Icon } from '../../ui/icons';
@@ -15,23 +15,24 @@ const TICK_MS = 1000; // allow-number: đồng hồ nhảy mỗi giây (hiển t
 const ORANGE_BUTTON =
   'bg-[radial-gradient(circle_at_35%_28%,var(--brand-300),var(--brand-500)_55%,var(--brand-600))] shadow-[0_12px_34px_color-mix(in_srgb,var(--brand-500)_50%,transparent),inset_0_-8px_16px_rgb(0_0_0/0.2)]';
 
-const LOOK: Record<HeroState, { badge: string; dot: string; ring: string; button: string }> = {
+// live: vòng cam loang và hai lớp hào quang toả ra (artifact .go:before/.go:after); quá hạn chỉ còn vòng xám, không hào quang.
+const LOOK: Record<HeroState, { badge: string; dot: string; live: boolean; button: string }> = {
   DEN_GIO: {
     badge: 'border-brand-200 bg-brand-100 text-brand-700',
     dot: 'bg-brand-400 animate-pulse',
-    ring: 'border-brand-500',
+    live: true,
     button: ORANGE_BUTTON,
   },
   SAP_HET_HAN: {
     badge: 'border-danger-border bg-danger-subtle text-on-danger-subtle',
     dot: 'bg-current animate-pulse',
-    ring: 'border-brand-500', // artifact: nút CAM (chữ dưới nói «Bấm nút cam»); chỉ số đếm màu đỏ
+    live: true, // artifact: nút CAM (chữ dưới nói «Bấm nút cam»); chỉ số đếm màu đỏ
     button: ORANGE_BUTTON,
   },
   QUA_HAN: {
     badge: 'border-danger-border bg-danger-subtle text-on-danger-subtle',
     dot: 'bg-current',
-    ring: 'border-border-strong',
+    live: false,
     // artifact: nút XÁM loang (đã khoá). Chữ trắng: dải màu đậm dần về neutral-600 (đạt 4,5:1 ở nửa dưới, nơi có chữ).
     button:
       'bg-[radial-gradient(circle_at_35%_28%,var(--neutral-400),var(--neutral-500)_60%,var(--neutral-600))] shadow-[0_10px_24px_rgb(33_28_22/0.2)]',
@@ -39,10 +40,39 @@ const LOOK: Record<HeroState, { badge: string; dot: string; ring: string; button
   CHUA_DEN_GIO: {
     badge: 'border-info-border bg-info-subtle text-on-info-subtle',
     dot: 'bg-current animate-pulse',
-    ring: 'border-brand-500', // artifact: vòng CAM
+    live: true, // artifact: vòng CAM
     button: ORANGE_BUTTON,
   },
 };
+
+const HALO =
+  'pointer-events-none absolute inset-0 rounded-full border-[3px] border-brand-300/60 animate-[gv-halo_2.4s_ease-out_infinite] motion-reduce:hidden';
+
+/** Vòng quanh nút (artifact svg.rg, r 128/300, nét 6): nền xám mờ luôn có; vòng cam loang chỉ khi còn điểm danh được. */
+function HeroRing({ live }: { live: boolean }) {
+  const id = useId();
+  return (
+    <svg viewBox="0 0 300 300" aria-hidden="true" className="absolute inset-0 size-full -rotate-90">
+      <defs>
+        <linearGradient id={id} x1="0" y1="0" x2="1" y2="1">
+          <stop offset="0" stopColor="var(--brand-300)" />
+          <stop offset="1" stopColor="var(--brand-500)" />
+        </linearGradient>
+      </defs>
+      <circle
+        cx="150"
+        cy="150"
+        r="128"
+        fill="none"
+        strokeWidth="6"
+        className="stroke-neutral-900/10"
+      />
+      {live && (
+        <circle cx="150" cy="150" r="128" fill="none" strokeWidth="6" stroke={`url(#${id})`} />
+      )}
+    </svg>
+  );
+}
 
 export function AttendanceHero({
   state,
@@ -98,16 +128,23 @@ export function AttendanceHero({
       <h2 id="gv-hero" className="text-h2">
         {text.title}
       </h2>
-      <div
-        className={cn('flex size-56 items-center justify-center rounded-full border-4', look.ring)}
-      >
+      {/* Artifact .stage (300px × zoom 0,74 ≈ 222px): vòng nền xám mờ + vòng cam loang; nút tròn ở giữa. */}
+      <div className="relative flex size-56 items-center justify-center">
+        <HeroRing live={look.live} />
         <Link
           to={to}
           className={cn(
-            'focus-ring flex size-36 flex-col items-center justify-center gap-1.5 rounded-full text-h4 font-bold text-neutral-0',
+            'focus-ring relative flex size-36 flex-col items-center justify-center gap-1.5 rounded-full text-h4 font-bold text-neutral-0',
             look.button,
           )}
         >
+          {look.live && (
+            // Artifact .go:before/.go:after: hai vòng cam nhạt toả ra rồi mờ dần, vòng sau chậm 1,2 giây.
+            <>
+              <span aria-hidden="true" className={HALO} />
+              <span aria-hidden="true" className={cn(HALO, '[animation-delay:1.2s]')} />
+            </>
+          )}
           {/* Artifact: dấu tích to (~43px) trong vòng tròn. */}
           <Icon name="check" size={24} className="size-11" />
           Điểm danh
