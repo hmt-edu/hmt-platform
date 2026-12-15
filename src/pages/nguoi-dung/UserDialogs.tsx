@@ -396,13 +396,18 @@ export function ActionConfirmDialog({
 export function TempPasswordDialog({
   password,
   name,
+  loginName,
   onClose,
 }: {
   /** Có mật khẩu thì hộp mở; null thì đóng. */
   password: string | null;
   name: string;
+  /** Học sinh, phụ huynh: tên đăng nhập (HS/PH + số điện thoại) và mật khẩu là mật khẩu mặc định; không truyền thì là mật khẩu tạm của nhân viên. */
+  loginName?: string | null | undefined;
   onClose: () => void;
 }) {
+  const initial = loginName !== undefined && loginName !== null;
+  const passwordLabel = initial ? 'Mật khẩu ban đầu' : 'Mật khẩu tạm';
   const [copied, setCopied] = useState(false);
   const [warned, setWarned] = useState(false);
   const [copyFailed, setCopyFailed] = useState(false);
@@ -426,7 +431,7 @@ export function TempPasswordDialog({
     <Dialog
       open={password !== null}
       dismissible={false}
-      title="Mật khẩu tạm"
+      title={passwordLabel}
       description={`Của ${name}. Chỉ hiện một lần, không lưu ở đâu.`}
       footer={
         <>
@@ -447,15 +452,21 @@ export function TempPasswordDialog({
       }
     >
       <div className="flex flex-col gap-3">
+        {initial && (
+          <p className="text-body">
+            Tên đăng nhập: <b className="font-mono">{loginName}</b>
+          </p>
+        )}
         <p
-          aria-label="Mật khẩu tạm"
+          aria-label={passwordLabel}
           className="select-all rounded-control border border-border bg-surface-subtle px-3 py-3 text-center font-mono text-h3 tracking-wider"
         >
           {password}
         </p>
         <p className="text-body text-fg-muted">
-          Giao mật khẩu này cho người dùng. Họ phải đổi mật khẩu ở lần đăng nhập đầu. Mật khẩu cũ đã
-          hết hiệu lực.
+          {initial
+            ? 'Giao tên đăng nhập và mật khẩu này cho người dùng. Đây là mật khẩu mặc định dùng chung, họ bắt buộc đổi ở lần đăng nhập đầu. Mật khẩu cũ (nếu có) đã hết hiệu lực.'
+            : 'Giao mật khẩu này cho người dùng. Họ phải đổi mật khẩu ở lần đăng nhập đầu. Mật khẩu cũ đã hết hiệu lực.'}
         </p>
         {copyFailed && (
           <Alert tone="warning">Không chép được vào bộ nhớ tạm. Bôi đen và chép tay.</Alert>
