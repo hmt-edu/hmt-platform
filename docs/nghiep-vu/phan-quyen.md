@@ -367,3 +367,15 @@ Tham số: `email_outbox_url`, `email_outbox_batch` (20), `email_outbox_max_atte
 - Lỗi sửa: `app.suggest_username` chỉ tránh trùng với `login_name` (email), nay tránh cả `username`.
 - `app.backfill_missing_usernames()` (chỉ migration, chạy một lần lúc áp dụng): sinh bù `username` cho tài khoản nhân sự (không phải học sinh, phụ huynh) còn trống, theo R-V2-08. Mỗi tài khoản một lệnh sửa nên hai người trùng họ tên ra `annv1`, `annv2`. Họ tên không có chữ, hoặc tên sinh ra không đúng dạng (a-z đầu, 2 đến 40 ký tự) thì bỏ qua.
 - `app.list_accounts_missing_username()` (Admin): danh sách tài khoản nhân sự còn trống để đặt tay bằng `app.admin_set_username` (chỉ đặt được khi đang trống). Chưa có nút «Đặt tên đăng nhập» ở menu Hành động của QT-03 (việc giao diện).
+
+## Tên đăng nhập học sinh, phụ huynh theo số điện thoại (migration 883, 15/12/2026; anh Trường chốt 02:42 và 09:20)
+
+Tài khoản **mới** của học sinh, phụ huynh: tên đăng nhập `HS` hoặc `PH` + số điện thoại của phụ huynh liên hệ chính (`student.parent_id`; phụ huynh thì số của chính họ), ví dụ `HS0968088598`; trùng số (anh chị em) thì thêm `-2`, `-3`. Mật khẩu ban đầu là tham số `default_password` (đọc ở Edge `admin-users`, chỉ Admin), **bắt buộc đổi lần đầu**; Edge không áp chính sách chữ+số cho HS/PH lúc cấp (ngoại lệ có chủ đích, mật khẩu mặc định đã đủ mạnh theo luật đặt tham số). Tài khoản cũ không đổi; đăng nhập bằng mã cũ (`HS000123`) vẫn chạy song song nhờ `app.resolve_external_login` (Edge `login` tra mã → tên đăng nhập thật).
+
+| Hàm | Ai gọi | Việc |
+|---|---|---|
+| `app.admin_check_student_account(mã HS)`, `app.admin_check_parent_account(mã PH)` | Admin | Như trước, trả thêm `phone` (đã chuẩn hoá `+84`/`84` → `0`); không có số 10 chữ số hợp lệ thì `HMT_THIEU_SDT` (bỏ qua em, không bịa số) |
+| `app.next_external_login(tiền tố, số, miền email)` | Admin | Tên đăng nhập chưa ai dùng: `HS0968088598`, rồi `-2`, `-3`… |
+| `app.resolve_external_login(mã)` | Edge `login` (service_role) | Mã HS/PH cũ → `login_name` thật của tài khoản |
+
+Đặt lại mật khẩu học sinh, phụ huynh cũng về `default_password` (bắt đổi lần đầu). Nhân viên không đổi.

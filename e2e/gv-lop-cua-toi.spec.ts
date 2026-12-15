@@ -91,6 +91,20 @@ test('GV-10: giáo viên thấy lớp của mình (sĩ số, buổi tiếp theo)
   await expect(card).toContainText(/Đang học|Chưa khai giảng/);
   await expect(page.locator(link(otherClass))).toHaveCount(0);
   await expectAccessible(page);
+  // Chat 05:40 15/12 (sau thang chữ #1393): mã lớp và tên cơ sở MỘT dòng, trang không tràn ngang ở laptop 1366 và 1470.
+  if (isPhone(page)) return;
+  const row = page.locator('tbody tr').filter({ has: mine });
+  const code = row.getByText(/^CS5-/).first();
+  for (const width of [1366, 1470]) {
+    await page.setViewportSize({ width, height: 900 });
+    const box = (await code.boundingBox())!;
+    // Chữ phụ cao một dòng 20px; bẻ hai dòng thì 40px.
+    expect(box.height, `${width}: mã lớp một dòng`).toBeLessThan(30);
+    const overflow = await page.evaluate<number>(
+      'document.documentElement.scrollWidth - document.documentElement.clientWidth',
+    );
+    expect(overflow, `${width}: không tràn ngang`).toBeLessThanOrEqual(0);
+  }
 });
 
 test('GV2-05: tìm ở máy chủ không ra lớp lạ; máy tính có Dạng thẻ', async ({ page }) => {

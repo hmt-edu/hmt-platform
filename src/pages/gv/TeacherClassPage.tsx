@@ -117,7 +117,7 @@ export function TeacherClassPage() {
             // KHO #24 (RS-1205-05): giáo viên tìm chỗ giao bài ở tab BTVN trước, nên nút «Giao bài» đặt ngay đầu tab.
             content: (
               <div className="flex flex-col gap-4">
-                <ClassHomeworkTab classId={classId} students={o.students} />
+                <ClassHomeworkTab classId={classId} />
               </div>
             ),
           },

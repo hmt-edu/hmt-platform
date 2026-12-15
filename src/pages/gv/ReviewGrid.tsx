@@ -11,6 +11,7 @@ import { Popover } from '../../ui/Overlays';
 import { ChoiceButton } from './ChoiceButton';
 import {
   cellOf,
+  criterionTip,
   GROUP_LABEL,
   GROUP_ORDER,
   isEnabled,
@@ -26,17 +27,12 @@ import {
   type ReviewStudent,
 } from './review';
 import { fillClass, fillStudent } from './reviewFill';
-
-/** Màu ô theo mức: 5 xanh lá, 4 xanh dương, 3 vàng, 1–2 đỏ. */
-const LEVEL_FILL = [
-  'bg-danger-subtle text-on-danger-subtle',
-  'bg-danger-subtle text-on-danger-subtle',
-  'bg-warning-subtle text-on-warning-subtle',
-  'bg-info-subtle text-on-info-subtle',
-  'bg-success-subtle text-on-success-subtle',
-];
+import { LEVEL_FILL } from './reviewLook';
 
 type Change = (next: ReviewDraft, typing?: boolean) => void;
+
+/** Gợi ý ⓘ của cột lời nhắn (chữ của artifact S07); ⓘ chỉ đặt khi có nội dung (Chat 02:56 15/12 mục 6). */
+const PARENT_NOTE_TIP = 'Ghi ngắn gọn nhận xét để gửi tới phụ huynh sau buổi học.';
 
 /** Đã tự lưu xong (artifact S07: chân hộp chọn mức hiện «✓ Đã lưu tự động»); chỉ để hiển thị, không đổi cách lưu. */
 const SavedContext = createContext(false);
@@ -93,7 +89,11 @@ export function ReviewGrid({
                   )}
                 </th>
               ))}
-              <th rowSpan={2} className="border-b border-l border-border px-2 text-left">
+              <th
+                rowSpan={2}
+                title={PARENT_NOTE_TIP}
+                className="cursor-help border-b border-l border-border px-2 text-left"
+              >
                 Lời nhắn gửi phụ huynh{' '}
                 <span aria-hidden="true" className="text-fg-muted">
                   ⓘ
@@ -105,11 +105,15 @@ export function ReviewGrid({
                 g.items.map((c) => (
                   <th
                     key={c.criterion_id}
-                    title={c.hint ?? undefined}
-                    className={cn(head, 'w-14 font-semibold text-fg-muted')}
+                    title={criterionTip(c) ?? undefined}
+                    className={cn(
+                      head,
+                      'w-14 font-semibold text-fg-muted',
+                      criterionTip(c) && 'cursor-help',
+                    )}
                   >
                     {c.name}
-                    {c.hint && (
+                    {criterionTip(c) && (
                       <span aria-hidden="true" className="mt-0.5 block text-fg-muted">
                         ⓘ
                       </span>
@@ -308,11 +312,11 @@ function GroupPopover({
             <div key={c.criterion_id} className="flex flex-col gap-1">
               <p className="font-semibold">
                 {c.name}
-                {c.hint && (
+                {criterionTip(c) && (
                   <span
                     className="ml-1 cursor-help text-fg-muted"
-                    title={c.hint}
-                    aria-label={c.hint}
+                    title={criterionTip(c) ?? undefined}
+                    aria-label={criterionTip(c) ?? undefined}
                   >
                     ⓘ
                   </span>

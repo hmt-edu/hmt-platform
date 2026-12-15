@@ -4,6 +4,9 @@
 import { useState, type ReactNode } from 'react';
 import { useBoolSetting } from '../../lib/db';
 import { Button, ButtonLink } from '../../ui/Button';
+import { cn } from '../../ui/cn';
+import { Icon } from '../../ui/icons';
+import { DropdownMenu, type MenuItem } from '../../ui/Overlays';
 import { StickyActionBar } from '../../ui/StickyActionBar';
 import { AutoSaveStatusView } from './AutoSaveStatusView';
 import { BackToSessionButton } from './BackToSessionButton';
@@ -22,6 +25,9 @@ export function GvStepFooter({
   middle,
   showStatus = true,
   prevPath,
+  menu,
+  start,
+  blocked,
 }: {
   sessionId: string;
   status: AutoSaveStatus;
@@ -41,14 +47,24 @@ export function GvStepFooter({
   showStatus?: boolean;
   /** Đoạn đường dẫn của bước trước (ví dụ «noi-dung»); có thì chân có «‹ Quay lại» sang bước đó (artifact). */
   prevPath?: string;
+  /** Mục của phần ⌄ dính bên phải «Đánh dấu đã xong» (artifact S08 vẽ dấu ⌄; Chat 03:24 15/12: hai mục xuất của buổi kiểm tra). */
+  menu?: MenuItem[] | undefined;
+  /** Nút đứng đầu bên trái chân (ví dụ «↺ Làm lại» ở S07, Chat 03:47 15/12). */
+  start?: ReactNode | undefined;
+  /** Lý do không cho đánh dấu xong (buổi không còn em nào, anh chốt 09:47 15/12): nút mờ, không mở hộp hoàn tất, rê chuột đọc lý do. */
+  blocked?: string | undefined;
 }) {
   const overview = useSessionOverview(sessionId).data;
   const requiresReview = useBoolSetting('session_done_requires_review');
   const [open, setOpen] = useState(false);
   const marking = overview?.status_code === 'DA_CHOT';
   return (
-    <StickyActionBar>
-      <div className="mr-auto flex flex-wrap items-center gap-3">
+    // Từ 1280px: chân luôn MỘT dòng, nút «Về buổi dạy» bám đáy (RS-511 L11). Sau thang chữ #1393, S07 có thêm «↺ Làm lại» và
+    // «Xem mô tả tiêu chí» nên tràn 1440px; câu nhắc tự rút gọn (rê chuột đọc đủ). 1024–1279px (thanh trái 240px) vẫn xuống dòng,
+    // không ép một dòng kẻo tràn ngang (Ra soát 05:30 15/12).
+    <StickyActionBar className="xl:flex-nowrap">
+      <div className="mr-auto flex shrink-0 flex-wrap items-center gap-3">
+        {start}
         {prevPath && (
           <ButtonLink to={`/gv/buoi/${sessionId}/${prevPath}`} variant="secondary">
             ‹ Quay lại
@@ -57,7 +73,11 @@ export function GvStepFooter({
         <BackToSessionButton sessionId={sessionId} flush={flush} canComplete={canComplete} />
         {middle}
       </div>
-      {hint && <span className="text-caption text-fg-muted">{hint}</span>}
+      {hint && (
+        <span title={hint} className="min-w-0 truncate text-caption text-fg-muted">
+          {hint}
+        </span>
+      )}
       {extra}
       {/* Giữ «Đang lưu… / Đã lưu hh:mm / Chưa lưu được · Thử lại» (nhiều bài e2e và báo lỗi dựa vào đây). */}
       {showStatus && <AutoSaveStatusView status={status} onRetry={() => void flush()} />}
@@ -66,9 +86,32 @@ export function GvStepFooter({
       </Button>
       {marking && overview && (
         <>
-          <Button variant="primary" icon="check" onClick={() => setOpen(true)}>
-            Đánh dấu đã xong
-          </Button>
+          <span className="inline-flex">
+            <Button
+              variant="primary"
+              icon="check"
+              aria-disabled={blocked ? 'true' : undefined}
+              title={blocked}
+              className={cn(menu && 'rounded-r-none', blocked && 'cursor-not-allowed opacity-45')}
+              onClick={() => !blocked && setOpen(true)}
+            >
+              Đánh dấu đã xong
+            </Button>
+            {menu && (
+              <DropdownMenu
+                items={menu}
+                trigger={
+                  <Button
+                    variant="primary"
+                    aria-label="Thêm thao tác"
+                    className="rounded-l-none border-l-on-action/40 px-2"
+                  >
+                    <Icon name="chevronDown" size={16} />
+                  </Button>
+                }
+              />
+            )}
+          </span>
           <CompleteDialog
             overview={overview}
             unsaved={unsaved}

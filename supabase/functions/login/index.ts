@@ -10,7 +10,7 @@ import { createClient } from 'npm:@supabase/supabase-js@2.117.3';
 import { verifyCaptcha } from '../_shared/captcha.ts';
 import { corsHeaders, fail, HTTP, json, secretKey } from '../_shared/http.ts';
 import { createStepTimer, type StepTimer, withServerTiming } from '../_shared/server-timing.ts';
-import { type AuthAttempt, clientIp, decideLogin, isWarmPing, LOGIN_MESSAGES, type LoginRecord, MAX_LOGIN_LENGTH, toAuthEmail } from '../_shared/login-rules.ts';
+import { type AuthAttempt, clientIp, decideLogin, isWarmPing, LOGIN_MESSAGES, type LoginRecord, isExternalLoginName, MAX_LOGIN_LENGTH, toAuthEmail } from '../_shared/login-rules.ts';
 
 const SUPABASE_URL = Deno.env.get('SUPABASE_URL') ?? '';
 
@@ -62,8 +62,13 @@ async function handle(req: Request, t: StepTimer): Promise<Response> {
   const userAgent = req.headers.get('user-agent') ?? '';
   const key = secretKey();
   const db = createClient(SUPABASE_URL, key, { db: { schema: 'app' }, auth: { persistSession: false } });
-  // Luật (anh Trường chốt 05/12): phụ huynh đăng nhập bằng mã PH + mật khẩu như học sinh dùng mã HS; số điện thoại không còn là tên đăng nhập.
-  const email = toAuthEmail(login);
+  // Luật (anh Trường chốt 15/12, thay 05/12): tài khoản HS/PH mới có tên đăng nhập HS/PH + số điện thoại (hậu tố -2, -3 khi trùng số);
+  // đăng nhập bằng mã cũ (HS000123, PH000123) vẫn chạy song song: tra DB mã đó thuộc tài khoản nào. Không thấy thì dùng đúng tên người nhập.
+  let email = toAuthEmail(login);
+  if (isExternalLoginName(login)) {
+    const { data: resolved } = await db.rpc('resolve_external_login', { p_code: login });
+    if (typeof resolved === 'string' && resolved !== '') email = resolved;
+  }
   const record = (result: LoginRecord) =>
     db.rpc('login_record', { p_login_name: email, p_result: result, p_ip: ip ?? '', p_user_agent: userAgent });
 

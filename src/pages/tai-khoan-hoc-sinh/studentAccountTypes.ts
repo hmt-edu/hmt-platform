@@ -18,6 +18,8 @@ export type StudentAccountPage = { total: number; rows: StudentAccountRow[] };
 
 /** Một dòng kết quả cấp hàng loạt: mật khẩu tạm chỉ nằm trong bộ nhớ và trong file tải về một lần. */
 export type IssueResult = {
+  /** Tên đăng nhập mới (HS + số điện thoại); null khi em lỗi. */
+  login_name: string | null;
   student_code: string;
   full_name: string;
   password: string | null;

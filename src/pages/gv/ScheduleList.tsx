@@ -24,6 +24,7 @@ import {
   inStatusChip,
   deadlineCountdown,
   listOrder,
+  timeOrder,
   progressChips,
   ratioText,
   sessionNumbers,
@@ -300,7 +301,8 @@ export function ScheduleList({
     own,
   );
   const data = own ? other.data : week;
-  const loaded = listOrder(data?.rows ?? []);
+  // Đang nhóm (vd. theo Ngày): xếp theo thời gian để nhóm và dòng trong nhóm tăng dần; không nhóm: việc gấp lên đầu.
+  const loaded = (state.group.length > 0 ? timeOrder : listOrder)(data?.rows ?? []);
   const baseConfig = scheduleListConfig(COLUMNS, loaded, state);
   // Ô «Ngày học»: kiểu Lịch và góc nhìn theo ngày không có «Tất cả thời gian» (anh Trường 08/12); góc nhìn Việc còn nợ, Chưa xuất
   // báo cáo lớp do máy chủ tải theo góc nhìn nên có thêm «Tất cả thời gian». Điện thoại giữ ô chung như trước.
@@ -331,6 +333,7 @@ export function ScheduleList({
         hideTitle
         // Artifact S02b: không có nút «Cột» ở máy tính.
         hideColumns={Boolean(frame)}
+        mergedFilterMenu={Boolean(frame)}
         // Artifact S02b: «1–44 / 44 ‹ ›» cùng hàng với ô tìm; danh sách tải một lượt đủ buổi nên hai mũi tên khoá.
         pagerInToolbar
         pager={

@@ -83,8 +83,10 @@ import {
   Video,
   CalendarCheck,
   RotateCw,
+  Undo2,
   ZoomIn,
   ZoomOut,
+  Sun,
   type LucideIcon,
 } from 'lucide-react';
 
@@ -141,6 +143,8 @@ export const ICONS = {
   classes: BookOpen,
   close: X,
   comingSoon: Hourglass,
+  // Chip «Sắp diễn ra» ở Lịch dạy hôm nay (artifact S01).
+  starting: Sun,
   config: SlidersHorizontal,
   customers: Users,
   eye: Eye,
@@ -174,6 +178,8 @@ export const ICONS = {
   user: CircleUser,
   warning: TriangleAlert,
   rotate: RotateCw,
+  /** «↺ Làm lại» ở chân các bước buổi dạy (artifact S05, S07). */
+  undo: Undo2,
   zoomIn: ZoomIn,
   zoomOut: ZoomOut,
 } satisfies Record<string, LucideIcon>;

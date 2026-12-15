@@ -134,4 +134,53 @@ describe('useAutoSave (tự lưu cổng GV, Chat 08/12 23:51)', () => {
       await saving;
     });
   });
+  it('settle: đang lưu dở thì chờ xong rồi lưu nốt phần đổi sau, mới trả về (lỗi gv-hoan-tat:288: chốt buổi chạy trước khi lưu xong)', async () => {
+    let release: () => void = () => undefined;
+    const calls: string[] = [];
+    const { result, rerender } = renderHook(
+      ({ sig }: { sig: string }) =>
+        useAutoSave({
+          signature: sig,
+          run: () => {
+            calls.push(sig);
+            return sig === 'a' ? new Promise<void>((r) => (release = r)) : Promise.resolve();
+          },
+        }),
+      { initialProps: { sig: 'a' } },
+    );
+    act(() => {
+      void result.current.flush(); // lần lưu do rời ô, đang chạy
+    });
+    rerender({ sig: 'b' }); // đổi tiếp (chọn Không giao BTVN) rồi bấm «Tiếp theo»
+    // flush() lúc đang lưu trả true ngay: đây là chỗ gây lỗi.
+    await expect(result.current.flush()).resolves.toBe(true);
+    let settled = false;
+    let done: Promise<boolean> = Promise.resolve(false);
+    act(() => {
+      done = result.current.settle().then((ok) => {
+        settled = true;
+        return ok;
+      });
+    });
+    await act(async () => {
+      await Promise.resolve();
+    });
+    expect(settled).toBe(false);
+    await act(async () => {
+      release();
+      await done;
+    });
+    expect(settled).toBe(true);
+    expect(calls).toEqual(['a', 'b']);
+    expect(result.current.pending).toBe(false);
+  });
+
+  it('settle: không có gì đang chờ thì trả true, không gọi lưu', async () => {
+    const run = vi.fn(() => Promise.resolve());
+    const { result } = renderHook(() => useAutoSave({ signature: '', run }));
+    await act(async () => {
+      await expect(result.current.settle()).resolves.toBe(true);
+    });
+    expect(run).not.toHaveBeenCalled();
+  });
 });

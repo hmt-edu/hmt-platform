@@ -159,12 +159,20 @@ test('GV-07K: nhập điểm 3 nhóm, tổng tự cộng, chặn vượt tối �
   await saved;
 
   await page.reload();
-  await expect(page.getByLabel('Vận dụng của Em giả E2E An')).toHaveValue('2.5');
+  await expect(page.getByLabel('Vận dụng của Em giả E2E An')).toHaveValue('2,5');
   if (isPhone(page)) {
     await page.getByRole('button', { name: 'Em kế ›' }).click();
     await page.getByRole('button', { name: 'Em kế ›' }).click();
   }
   await expect(page.getByText('Đã chấm 2 / 2 em có mặt.', { exact: false })).toBeVisible();
+  // Chat 03:24 15/12: buổi Kiểm tra xuất phiếu điểm, báo cáo lớp từ menu ⌄ cạnh «Đánh dấu đã xong» ở chân (đầu trang không còn nút xuất).
+  await expect(page.getByRole('button', { name: 'Xuất cả lớp' })).toHaveCount(0);
+  await page.getByRole('button', { name: 'Thêm thao tác' }).click();
+  await expect(page.getByRole('menuitem', { name: 'Xuất báo cáo lớp' })).toBeVisible();
+  await page.getByRole('menuitem', { name: 'Xuất phiếu điểm cả lớp' }).click();
+  await expect(page.getByRole('dialog', { name: 'Xuất nhận xét cả lớp' })).toBeVisible();
+  await page.keyboard.press('Escape');
+  await expect(page.getByRole('dialog', { name: 'Xuất nhận xét cả lớp' })).toHaveCount(0);
   // Em vắng: không có ô điểm.
   await expect(page.getByText('Vắng: không nhập điểm, không tự tính 0.')).toBeVisible();
   await expect(page.getByLabel('Nhớ của Em giả E2E Chi')).toHaveCount(0);

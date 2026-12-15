@@ -312,6 +312,13 @@ test('GV-07: màn Nhận xét: bắt buộc mức 1–5, tự lưu khi bấm và
       const box = (await back.boundingBox())!;
       expect(900 - (box.y + box.height), `${width}: đáy`).toBeLessThanOrEqual(16);
     }
+    // Ra soát 05:30 15/12: laptop hẹp (thanh trái 240px) chân được xuống dòng, không tràn ngang.
+    await page.setViewportSize({ width: 1024, height: 900 });
+    await expect(page.getByRole('button', { name: /Về buổi dạy/ })).toBeVisible();
+    const overflow = await page.evaluate<number>(
+      'document.documentElement.scrollWidth - document.documentElement.clientWidth',
+    );
+    expect(overflow, '1024: tràn ngang').toBeLessThanOrEqual(0);
   }
 
   const group = () => page.getByRole('group', { name: 'Tập trung của Em giả E2E An' });

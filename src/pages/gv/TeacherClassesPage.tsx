@@ -63,14 +63,20 @@ const COLUMNS: ColumnDef<ClassListRow>[] = [
             {c.class_name ?? c.subject_name ?? c.class_code}
           </Link>
           {c.grade_name && <span className="text-caption text-fg-muted"> · {c.grade_name}</span>}
-          <div className="text-caption text-fg-muted">{c.class_code}</div>
+          {/* Mã lớp KHÔNG bao giờ bẻ giữa mã (Chat 05:40 15/12: thang chữ #1393 làm «…-A-» / «001» xuống hai dòng). */}
+          <div className="text-caption whitespace-nowrap text-fg-muted">{c.class_code}</div>
         </div>
       </div>
     ),
   },
   { key: 'subject', label: 'Môn', defaultVisible: false, render: (c) => c.subject_name ?? '—' },
   { key: 'grade', label: 'Khối', defaultVisible: false, render: (c) => c.grade_name ?? '—' },
-  { key: 'branch', label: 'Cơ sở', render: (c) => c.branch_name ?? '—' },
+  {
+    key: 'branch',
+    label: 'Cơ sở',
+    // Tên cơ sở một dòng («Mỹ Đình», không «Mỹ / Đình»): Chat 05:40 15/12.
+    render: (c) => <span className="whitespace-nowrap">{c.branch_name ?? '—'}</span>,
+  },
   {
     key: 'slots',
     label: 'Lịch cố định',

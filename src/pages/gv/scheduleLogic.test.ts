@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import {
   bestScrollStart,
   deadlineLabel,
+  sessionStatusChip,
   fullDayText,
   columnHeadParts,
   fullDate,
@@ -444,5 +445,22 @@ describe('S02b Danh sách (artifact): ngày đủ năm', () => {
   it('fullDate ghi dd/mm/yyyy', () => {
     expect(fullDate('2026-12-17')).toBe('17/12/2026');
     expect(fullDate('2026-01-05')).toBe('05/01/2026');
+  });
+});
+
+describe('GV11 chip trạng thái buổi (Chat chốt 15/12)', () => {
+  const late = { code: 'TRE_HAN', text: 'Trễ hạn 287.1h', tone: 'danger' };
+  it('Hoàn thành đúng hạn hoặc chưa có dấu: «Hoàn thành» xanh', () => {
+    expect(sessionStatusChip('DONE', null)).toEqual({ text: 'Hoàn thành', tone: 'success' });
+    expect(
+      sessionStatusChip('DONE', { code: 'DUNG_HAN', text: 'Đúng hạn', tone: 'success' })?.text,
+    ).toBe('Hoàn thành');
+  });
+  it('Hoàn thành mà trễ hạn: «Hoàn tất trễ hạn» vàng, không kèm số giờ', () => {
+    expect(sessionStatusChip('DONE', late)).toEqual({ text: 'Hoàn tất trễ hạn', tone: 'warning' });
+  });
+  it('Buổi chưa hoàn tất mà có nhãn trễ: giữ «Trễ hạn n giờ» (số nguyên không thập phân)', () => {
+    expect(sessionStatusChip('DA_CHOT', late)?.text).toBe('Trễ hạn 287,1 giờ');
+    expect(sessionStatusChip('DA_CHOT', null)?.text).toBe('Chốt lịch');
   });
 });

@@ -11,12 +11,12 @@ import { useDebounced } from '../../lib/useDebounced';
 import { useAccess } from '../../nav/AccessContext';
 import { useToast } from '../../ui/toastContext';
 import { ActionConfirmDialog, TempPasswordDialog } from '../nguoi-dung/UserDialogs';
-import { resetUserPassword, unlockUser } from '../nguoi-dung/useUserData';
+import { resetUserPasswordFull, unlockUser } from '../nguoi-dung/useUserData';
 import { EMPTY_PARENT_ACCOUNT_STATE, buildParentAccountConfig } from './parentAccountConfig';
 import { buildParentAccountFilters } from './parentAccountFilters';
 import type { ParentAccountRow } from './parentAccountTypes';
 import {
-  issueParentAccount,
+  issueParentAccountFull,
   lockParentAccount,
   useParentAccountPage,
   useRefreshParentAccounts,
@@ -35,7 +35,11 @@ export function ParentAccountPage() {
   const [resetting, setResetting] = useState<ParentAccountRow | null>(null);
   const [locking, setLocking] = useState<ParentAccountRow | null>(null);
   const [unlocking, setUnlocking] = useState<ParentAccountRow | null>(null);
-  const [temp, setTemp] = useState<{ password: string; name: string } | null>(null);
+  const [temp, setTemp] = useState<{
+    password: string;
+    loginName: string | null;
+    name: string;
+  } | null>(null);
 
   const canEdit = access.can('ADMIN', 'SUA');
 
@@ -117,11 +121,11 @@ export function ParentAccountPage() {
         onOpenChange={(open) => !open && setIssuing(null)}
         name={issuing ? `${issuing.parent_code} ${issuing.full_name}` : ''}
         title="Cấp tài khoản phụ huynh"
-        description="Tên đăng nhập là mã PH. Hệ thống sinh mật khẩu tạm, hiện một lần; không gửi email. Anh chị chuyển mật khẩu cho phụ huynh."
+        description="Tên đăng nhập là PH + số điện thoại (trùng số thì thêm -2, -3); mã PH cũ vẫn đăng nhập được. Mật khẩu ban đầu là mật khẩu mặc định, hiện một lần; không gửi email. Anh chị chuyển cho phụ huynh, họ bắt buộc đổi ở lần đăng nhập đầu."
         confirmLabel="Cấp tài khoản"
         onConfirm={async () => {
-          const password = await issueParentAccount(supabase, issuing?.parent_code ?? '');
-          setTemp({ password, name: issuing?.full_name ?? '' });
+          const issued = await issueParentAccountFull(supabase, issuing?.parent_code ?? '');
+          setTemp({ ...issued, name: issuing?.full_name ?? '' });
         }}
         onDone={() => done(`Đã cấp tài khoản cho ${issuing?.full_name ?? 'phụ huynh'}.`)}
       />
@@ -130,11 +134,11 @@ export function ParentAccountPage() {
         onOpenChange={(open) => !open && setResetting(null)}
         name={resetting ? `${resetting.parent_code} ${resetting.full_name}` : ''}
         title="Đặt lại mật khẩu"
-        description="Hệ thống sinh mật khẩu tạm mới, hiện một lần; mật khẩu cũ hết hiệu lực và phụ huynh bị đăng xuất khỏi mọi thiết bị."
+        description="Hệ thống đặt về mật khẩu mặc định, hiện một lần; mật khẩu cũ hết hiệu lực, phụ huynh bị đăng xuất khỏi mọi thiết bị và bắt buộc đổi ở lần đăng nhập đầu."
         confirmLabel="Đặt lại mật khẩu"
         onConfirm={async () => {
-          const password = await resetUserPassword(supabase, resetting?.user_id ?? '');
-          setTemp({ password, name: resetting?.full_name ?? '' });
+          const reset = await resetUserPasswordFull(supabase, resetting?.user_id ?? '');
+          setTemp({ ...reset, name: resetting?.full_name ?? '' });
         }}
         onDone={() => done(`Đã đặt lại mật khẩu cho ${resetting?.full_name ?? 'phụ huynh'}.`)}
       />
@@ -160,6 +164,7 @@ export function ParentAccountPage() {
       />
       <TempPasswordDialog
         password={temp?.password ?? null}
+        loginName={temp?.loginName ?? undefined}
         name={temp?.name ?? ''}
         onClose={() => setTemp(null)}
       />

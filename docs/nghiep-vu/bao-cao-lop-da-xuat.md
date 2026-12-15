@@ -8,9 +8,11 @@ Nguồn: BA Cổng Giáo viên 29/11 mục 7.1, 7.5; anh Trường OK 30/11 01:3
 
 | Hàm | Ai gọi | Làm gì | Lỗi chính |
 | --- | --- | --- | --- |
-| `app.mark_class_report_exported(buổi)` | Giáo viên, trợ giảng của buổi; CSKH, vận hành cùng cơ sở (như `set_review_exported`) | Ghi một dòng nhật ký; ghi đè người, lúc xuất lần cuối, cộng số lần. Trả `{session_id, exported_at, exported_by, exported_by_name, export_count}` | `HMT_KHONG_TIM_THAY`, `HMT_KHONG_CO_QUYEN`, `HMT_BUOI_CHUA_XUAT_DUOC` |
+| `app.mark_class_report_exported(buổi)` | Giáo viên, trợ giảng của buổi; CSKH, vận hành cùng cơ sở (như `set_review_exported`) | Ghi một dòng nhật ký; ghi đè người, lúc xuất lần cuối, cộng số lần. Trả `{session_id, exported_at, exported_by, exported_by_name, export_count}` | `HMT_KHONG_TIM_THAY`, `HMT_KHONG_CO_QUYEN`, `HMT_BUOI_CHUA_XUAT_DUOC`, `HMT_BUOI_KHONG_CO_HOC_SINH` (mig 884) |
 
 Chỉ nhận buổi Chốt lịch hoặc Hoàn thành và đã tới giờ bắt đầu (giờ Việt Nam); buổi Nháp, Huỷ, chưa diễn ra báo `HMT_BUOI_CHUA_XUAT_DUOC` (Ra soát 02:24, C-30-07). Mốc tính là giờ bắt đầu, chưa chốt: Chat chọn giờ kết thúc thì đổi một dòng trong hàm.
+
+Mig 884 (Chat 10:26 15/12, theo anh chốt 09:47): buổi không còn em nào đang học (lớp chưa ghi danh hoặc mọi em bị loại lúc chốt) báo `HMT_BUOI_KHONG_CO_HOC_SINH` «Buổi không có học sinh nào nên không có báo cáo lớp để xuất.», không ghi cờ «đã xuất» cho báo cáo rỗng.
 
 Cờ Đã xuất từng em (`app.set_review_exported`, R-V2-38) giữ làm theo dõi, không dùng tính hạn. Nhãn «Đã xuất báo cáo lớp», «Chưa xuất báo cáo lớp» (mã `CHUA_GUI_PH`, chữ đổi ở migration 743) (quá `teacher_parent_send_due_hours` sau giờ kết thúc mà buổi chưa có dòng trong `app.session_class_report`) do Code B dựng (thẻ B-30-02).
 
@@ -41,3 +43,11 @@ Kiểm thử: `supabase/tests/database/748_du_lieu_xuat_bao_cao_buoi.test.sql`.
 | `app.set_reviews_exported(buổi, mảng em, bật/tắt)` | Như `set_review_exported` (`assert_session_export_access`) | Số em đã đặt cờ. Một giao dịch: một em không trong danh sách buổi thì `HMT_EM_KHONG_TRONG_DANH_SACH`, không ghi em nào. Ghi người, lúc xuất (luật BA 11, R-V2-38). |
 
 Màn GV-07X (`useMarkExported`) gọi hàm này một lần thay cho gọi `set_review_exported` lặp từng em. Kiểm thử: `supabase/tests/database/823_dat_da_xuat_nhieu_em.test.sql`.
+
+## Dữ liệu màn «Gửi phụ huynh» (bước 6 buổi dạy, migration 885)
+
+Màn Gửi phụ huynh (artifact PH00, anh Trường duyệt 15/12/2026) tải ba mẫu phiếu của cả buổi trong MỘT lần gọi. Hàm không chép logic: gọi `session_export_data` rồi cộng phần còn thiếu. Cờ «Đã xuất» vẫn ghi bằng `set_reviews_exported` (phiếu em) và `mark_class_report_exported` (báo cáo lớp), cùng cờ màn Nhận xét đang dùng.
+
+| Hàm | Ai gọi | Làm gì | Lỗi chính |
+| --- | --- | --- | --- |
+| `app.session_parent_reports(buổi)` | Như `session_export_data` (`assert_session_export_access`): giáo viên, trợ giảng của buổi; CSKH, Quản lý cơ sở, Admin trong phạm vi buổi | Chỉ đọc. Nguyên kết quả `session_export_data`, thêm: `session.branch_name`, `session.review_form`; `students[].cells` (mọi ô tiêu chí đang bật đủ 4 trạng thái, ô chưa có dòng là Chưa đánh giá, điểm chỉ ở ô Đã đánh giá; em vắng null, R-GV-04, R-GV-11); `students[].exam_total` (buổi kiểm tra, em có mặt đã chấm; chưa chấm null, R-V2-20); `exam` (buổi thường null; buổi kiểm tra: phạm vi, thang, TB lớp, cao nhất lớp, số em đã chấm, chỉ tính em có mặt đã chấm); `exported_student_ids` (R-V2-38) | `HMT_KHONG_TIM_THAY`, `HMT_KHONG_CO_QUYEN` |

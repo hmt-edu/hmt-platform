@@ -144,6 +144,12 @@ function urgency(s: Pick<MySession, 'labels'>): number {
   return found === -1 ? ORDER.length : found;
 }
 
+/** Theo ngày rồi giờ tăng dần, không xét việc gấp. Dùng khi nhóm theo Ngày/Giờ: thứ tự nhóm là thứ tự dòng đầu tiên của nhóm. */
+export function timeOrder(rows: MySession[]): MySession[] {
+  const key = (s: MySession) => `${s.session_date}T${s.start_time}`;
+  return [...rows].sort((a, b) => key(a).localeCompare(key(b)));
+}
+
 /** Xếp việc gấp lên đầu, cùng bậc thì theo ngày rồi giờ. */
 export function listOrder(rows: MySession[]): MySession[] {
   const key = (s: MySession) => `${s.session_date}T${s.start_time}`;

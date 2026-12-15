@@ -34,9 +34,11 @@ import { useGradingSheet, useSaveGrading, useUpdateLate } from './useHomework';
 import { useSessionOverview } from './useSessionContent';
 import { BackToSessionButton } from './BackToSessionButton';
 import { ChoiceButton } from './ChoiceButton';
-import { ScorePicker } from './ScorePicker';
+import { ScoreBoxLocked, ScorePicker } from './ScorePicker';
 import { readyHomeworkItems } from './reviewHomework';
 import { GvStepFooter } from './GvStepFooter';
+import { EmptySessionNotice } from './EmptySessionNotice';
+import { useEmptySessionNotice } from './useEmptySessionNotice';
 import { TEXT_SAVE_DELAY_MS, useAutoSave } from './useAutoSave';
 
 /**
@@ -121,6 +123,8 @@ function GradingForm({
   const withStatusCount = countWithStatus(sheet.students, drafts);
   const gradedCount = countByStatus(sheet.students, drafts, 'DA_CHAM');
   const conflict = saveError?.code === CONFLICT_CODE;
+  // Buổi không còn em nào (Chat 10:26 15/12): nói rõ vì sao, không hiện chip «Đã chấm 0/0» xanh như đã xong, khoá đánh dấu xong.
+  const empty = useEmptySessionNotice(sessionId, sheet.students.length === 0);
   const auto = useAutoSave({
     enabled: editable && canGrade && !conflict,
     signature: items.length > 0 ? JSON.stringify(items) : '',
@@ -173,8 +177,16 @@ function GradingForm({
         heading={`${sheet.session.session_no ? `Buổi ${sheet.session.session_no} · ` : ''}Chấm BTVN buổi trước`}
         session={sheet.session}
         badge={
-          canGrade && (
-            <Tag tone={gradedCount === sheet.students.length ? 'success' : 'warning'}>
+          canGrade &&
+          !empty && (
+            // Xanh «xong» chỉ khi có em và đã chấm đủ; mẫu số 0 không phải là xong (Chat 10:26 15/12).
+            <Tag
+              tone={
+                sheet.students.length > 0 && gradedCount === sheet.students.length
+                  ? 'success'
+                  : 'warning'
+              }
+            >
               Đã chấm {gradedCount}/{sheet.students.length}
             </Tag>
           )
@@ -182,7 +194,22 @@ function GradingForm({
       />
       <SessionStepBar sessionId={sessionId} current={4} exam={exam} />
 
-      {sheet.state === 'DAU_LOP' && (
+      {empty && (
+        <>
+          <EmptySessionNotice notice={empty} />
+          <GvStepFooter
+            prevPath="cham-nhan-xet"
+            sessionId={sessionId}
+            status={auto.status}
+            flush={auto.flush}
+            unsaved={dirty}
+            canComplete={sheet.session.status_code === 'DA_CHOT'}
+            hint={empty.title}
+            blocked={empty.title}
+          />
+        </>
+      )}
+      {!empty && sheet.state === 'DAU_LOP' && (
         <StateView kind="empty" title="Buổi đầu của lớp">
           Lớp chưa có buổi trước nên không có BTVN để chấm. Bước này tự bỏ qua, không chặn Hoàn
           thành và không chặn dấu thời hạn.
@@ -194,7 +221,7 @@ function GradingForm({
           </span>
         </StateView>
       )}
-      {sheet.state === 'KHONG_GIAO' && (
+      {!empty && sheet.state === 'KHONG_GIAO' && (
         <StateView kind="empty" title="Buổi trước không giao BTVN">
           Không có bài để chấm. Bước này tự bỏ qua, không chặn Hoàn thành.
           <span className="mt-2 block">
@@ -206,7 +233,7 @@ function GradingForm({
         </StateView>
       )}
 
-      {canGrade && sheet.prev && (
+      {!empty && canGrade && sheet.prev && (
         <>
           <section
             aria-label="BTVN buổi trước"
@@ -295,7 +322,7 @@ function GradingForm({
                 <span>#</span>
                 <span>Học sinh</span>
                 <span>Tình trạng BTVN</span>
-                <span>Điểm</span>
+                <span className="text-center">Điểm</span>
                 <span>Ghi chú</span>
               </div>
               <ul className="flex flex-col gap-2 lg:-mt-2 lg:gap-0">
@@ -342,12 +369,13 @@ function GradingForm({
                           inTable
                           name={row.full_name}
                           value={draft.score}
+                          status={draft.status}
                           disabled={!editable}
                           onPick={(score) => setDraft(row, { ...draft, score })}
                         />
                       ) : (
-                        <span aria-hidden="true" className="hidden text-fg-muted lg:block">
-                          —
+                        <span className="hidden justify-center lg:flex">
+                          <ScoreBoxLocked reason={NO_SCORE_REASON} />
                         </span>
                       )}
                       <input
@@ -427,7 +455,7 @@ function GradingForm({
       )}
 
       {/* Artifact S09 (RS-1416): «Về buổi dạy» trái; «Đã lưu tự động ✓», «Lưu nháp», «Đánh dấu đã xong» phải. */}
-      {canGrade && (
+      {!empty && canGrade && (
         <GvStepFooter
           prevPath="cham-nhan-xet"
           sessionId={sessionId}
@@ -485,6 +513,14 @@ function StatusButtons({
   );
 }
 
+/** Artifact S09: số điểm tô theo tình trạng (màu của chính nút tình trạng đó). */
+const SCORE_TONE: Record<string, 'success' | 'warning'> = {
+  DA_CHAM: 'success',
+  LAM_CHUA_XONG: 'warning',
+};
+/** Chữ rê chuột ở ô điểm khoá (artifact S09). */
+const NO_SCORE_REASON = 'Chỉ nhập điểm khi Đã chấm hoặc Làm chưa xong';
+
 function ScoreButtons({
   inTable = false,
   name,
@@ -496,17 +532,26 @@ function ScoreButtons({
   inTable?: boolean;
   name: string;
   value: number | null;
+  /** Tình trạng bài: tô màu số (artifact S09: Đã chấm xanh lá, Làm chưa xong cam). */
+  status: HomeworkStatus | null;
   disabled: boolean;
   onPick: (score: number) => void;
 }) {
   return (
-    <div className={cn('flex flex-wrap items-center gap-1.5', inTable && 'lg:flex-nowrap')}>
+    <div
+      className={cn(
+        'flex flex-wrap items-center gap-1.5',
+        inTable && 'lg:flex-nowrap lg:justify-center',
+      )}
+    >
       <span className={cn('text-caption text-fg-muted', inTable && 'lg:sr-only')}>Điểm</span>
       {/* R-GV-11 (14/12/2026, mig 875): điểm thang và bước lấy từ Cài đặt, chọn trong danh sách. */}
       <ScorePicker
         label={`Điểm của ${name}`}
         value={value}
         disabled={disabled}
+        box={inTable}
+        tone={inTable ? SCORE_TONE[status ?? ''] : undefined}
         onChange={(score) => score !== null && onPick(score)}
       />
     </div>
@@ -569,6 +614,7 @@ function LateRow({ item, sessionId }: { item: LateItem; sessionId: string }) {
         <ScoreButtons
           name={item.full_name}
           value={score}
+          status={status}
           disabled={update.isPending}
           onPick={(value) => {
             setScore(value);
@@ -623,4 +669,4 @@ const PICKED = {
 } as const;
 
 const ROW =
-  'lg:grid lg:grid-cols-[2rem_minmax(9rem,14rem)_14rem_15rem_minmax(8rem,1fr)] lg:items-center lg:gap-3';
+  'lg:grid lg:grid-cols-[2rem_minmax(9rem,14rem)_14rem_9rem_minmax(8rem,1fr)] lg:items-center lg:gap-3';

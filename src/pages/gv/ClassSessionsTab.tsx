@@ -6,7 +6,7 @@ import { useFromState } from '../../layout/crumbTrail';
 import { Table, Tag, type Column } from '../../ui/Data';
 import { StateView } from '../../ui/Feedback';
 import { sessionByOtherTeacher, sessionPath, type ClassOverview } from './classOverviewLogic';
-import { deadlineLabel, fullDayText, labelIcon, sessionChip, sessionCrumb } from './scheduleLogic';
+import { fullDayText, sessionCrumb, sessionStatusChip } from './scheduleLogic';
 import { hhmm } from './todayLogic';
 
 type Session = ClassOverview['sessions'][number];
@@ -59,16 +59,8 @@ export function ClassSessionsTab({
       key: 'status',
       header: 'Trạng thái',
       cell: (s) => {
-        const t = sessionChip(s.status_code);
-        // «Hoàn tất trễ hạn» của artifact: buổi đã đóng dấu trễ hạn đổi chữ trạng thái; số giờ trong nhãn đổi sang «287 giờ».
-        const late = s.deadline?.text.startsWith('Trễ hạn');
+        const t = sessionStatusChip(s.status_code, s.deadline);
         if (byOther(s)) return <Tag tone="neutral">Buổi do giáo viên khác dạy</Tag>;
-        if (late && s.deadline)
-          return (
-            <Tag tone={s.deadline.tone} icon={labelIcon(s.deadline)}>
-              {deadlineLabel(s.deadline.text)}
-            </Tag>
-          );
         return t ? <Tag tone={t.tone}>{t.text}</Tag> : '—';
       },
     },

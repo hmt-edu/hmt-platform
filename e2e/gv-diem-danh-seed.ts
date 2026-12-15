@@ -146,3 +146,38 @@ export async function markAsAssistant(
     await db.end();
   }
 }
+
+/**
+ * Buổi Chốt lịch hôm nay cùng lớp và giáo viên với buổi `sessionId`, KHÔNG có em nào đang học (anh Trường 09:14 15/12). `hetGio`: các em
+ * của buổi `sessionId` có dòng bị loại lúc chốt vì hết giờ (is_active = false, excluded_reason HET_GIO, mig 304), như lớp anh gặp.
+ * Mỗi ca một khung giờ riêng, không chồng giờ hai buổi kia (R-LOP-08). Chỉ bài lớp rỗng gọi, để các bài khác không thấy buổi thừa.
+ */
+export async function seedEmptySession(sessionId: string, hetGio = false): Promise<string> {
+  const db = new pg.Client({ connectionString: DB_URL });
+  await db.connect();
+  try {
+    await db.query('begin');
+    const [no, start, end] = hetGio ? [905, '14:00', '15:30'] : [904, '16:00', '17:30'];
+    const res = await db.query<{ id: string }>(
+      `insert into app.class_session (class_id, branch_id, session_no, session_date, start_time, end_time, teacher_id, status_code, type_code)
+       select class_id, branch_id, $2, session_date, $3, $4, teacher_id, 'DA_CHOT', 'CHINH'
+         from app.class_session where id = $1 returning id`,
+      [sessionId, no, start, end],
+    );
+    const id = res.rows[0]?.id ?? '';
+    if (hetGio) {
+      await db.query(
+        `insert into app.session_attendance (session_id, class_id, branch_id, student_id, is_active, excluded_reason)
+         select $2, class_id, branch_id, student_id, false, 'HET_GIO' from app.session_attendance where session_id = $1`,
+        [sessionId, id],
+      );
+    }
+    await db.query('commit');
+    return id;
+  } catch (e) {
+    await db.query('rollback').catch(() => undefined);
+    throw e;
+  } finally {
+    await db.end();
+  }
+}
