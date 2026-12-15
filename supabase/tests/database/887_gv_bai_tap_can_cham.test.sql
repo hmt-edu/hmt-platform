@@ -52,7 +52,7 @@ insert into cl select (app.create_class(jsonb_build_object('branch_id', (select 
 reset role;
 select pg_temp.sudo($$insert into app.parent (code, full_name, phone, branch_id) values ('PHBT887', 'Phụ huynh giả BT887', '0900105092', (select id from app.branch where code = 'CS1'))$$);
 select pg_temp.sudo($$insert into app.student (code, parent_id, full_name, birth_year, branch_id)
-  select 'HSBT887' || n, (select id from app.parent where code = 'PHBT887'), 'Em giả BT887 ' || n, 2012, (select id from app.branch where code = 'CS1') from generate_series(1, 3) n$$);
+  select 'HSBT887' || n, (select id from app.parent where code = 'PHBT887'), 'Em giả BT887 ' || n, 2012, (select id from app.branch where code = 'CS1') from generate_series(1, 4) n$$);
 -- p_start, p_end: giờ buổi; ba buổi cùng ngày cùng người dạy nên để giờ khác nhau (808: tránh trùng giờ giáo viên).
 create function pg_temp.mk(p_no integer, p_status text, p_type text, p_start time default '18:00', p_end time default '19:30') returns uuid language plpgsql security definer as $$
 declare v_id uuid;
