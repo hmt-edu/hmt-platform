@@ -47,6 +47,14 @@ test('GV-03: thấy buổi của mình, không thấy buổi của giáo viên k
     await expect(cell).toContainText('Chốt lịch');
     await expect(cell).toHaveClass(/bg-warning-subtle/);
     await expect(page.getByRole('button', { name: 'Chú giải viền trái' })).toHaveCount(0);
+    // Chat 07:58 15/12 (sau thang chữ #1393): mã lớp MỘT dòng, không bẻ giữa mã, ở laptop 1366 và 1470 (dạng Tuần mặc định).
+    const code = cell.locator('span.truncate.font-semibold');
+    for (const width of [1366, 1470]) {
+      await page.setViewportSize({ width, height: 900 });
+      const box = (await code.boundingBox())!;
+      // Chữ phụ cao một dòng 20px; bẻ hai dòng thì 40px.
+      expect(box.height, `${width}: mã lớp một dòng`).toBeLessThan(30);
+    }
   }
   await expectAccessible(page);
 });

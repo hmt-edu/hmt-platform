@@ -272,9 +272,10 @@ function GridCard({
           Trùng giờ
         </span>
       )}
-      <span className="font-semibold">{code}</span>
-      <span className="tabular">{time}</span>
-      <span>{place}</span>
+      {/* Mỗi dòng một dòng, dài thì cắt «…» (Chat 07:58 15/12, như #1422): mã lớp không bẻ giữa mã, thẻ ngắn không cắt nửa dòng. */}
+      <span className="truncate font-semibold">{code}</span>
+      <span className="tabular truncate">{time}</span>
+      <span className="truncate">{place}</span>
       <span className="flex items-center gap-1">
         <Icon
           name={statusIcon(session.status_code, isPastDeadline(session, new Date()))}
