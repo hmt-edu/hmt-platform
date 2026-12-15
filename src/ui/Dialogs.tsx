@@ -75,7 +75,13 @@ function AlertShell({
             )}
             <AlertDialog.Title className="font-display text-h3">{title}</AlertDialog.Title>
           </div>
-          <div className="flex min-h-0 flex-col gap-2.5 overflow-y-auto px-4 pt-1 pb-3 text-body-lg">
+          <div
+            className={cn(
+              'flex min-h-0 flex-col gap-2.5 overflow-y-auto px-4 pt-1 pb-3',
+              // Hộp gọn cổng GV (artifact S05): thân chữ xám, nhỏ hơn tiêu đề.
+              plain ? 'text-body text-fg-muted' : 'text-body-lg',
+            )}
+          >
             {children}
           </div>
           <div
@@ -451,6 +457,42 @@ export type BlockReason = {
  * "Huỷ" và nút tiếp (cảnh báo, không chặn). `reasons`: danh sách chỗ còn thiếu, mỗi dòng có thể có nút đi tới ô
  * cần điền (chuyển giai đoạn "cần đủ điều kiện").
  */
+/**
+ * Hộp báo gọn của cổng Giáo viên (artifact S05 «Đánh dấu có mặt cả lớp?» khi không còn em trống): không biểu tượng, câu báo chữ xám
+ * thường, một nút đóng trắng viền. Khác BlockingDialog (khung đỏ, ổ khoá) dành cho việc bị chặn ở CRM.
+ */
+export function NoticeDialog({
+  open,
+  onOpenChange,
+  title,
+  message,
+  closeLabel = 'Đóng',
+}: {
+  open: boolean;
+  onOpenChange: (open: boolean) => void;
+  title: string;
+  message: ReactNode;
+  closeLabel?: string | undefined;
+}) {
+  return (
+    <AlertShell
+      open={open}
+      onOpenChange={onOpenChange}
+      title={title}
+      plain
+      footer={
+        <AlertDialog.Cancel asChild>
+          <Button>{closeLabel}</Button>
+        </AlertDialog.Cancel>
+      }
+    >
+      <Describe>
+        <p>{message}</p>
+      </Describe>
+    </AlertShell>
+  );
+}
+
 export function BlockingDialog({
   open,
   onOpenChange,

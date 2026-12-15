@@ -12,7 +12,7 @@ import { AutoSaveStatusView } from './AutoSaveStatusView';
 import { SHOWN_ON_SCREEN_CODE, useAutoSave } from './useAutoSave';
 import { Button, ButtonLink } from '../../ui/Button';
 import { Tag } from '../../ui/Data';
-import { BlockingDialog, ConfirmDialog, UnsavedGuard } from '../../ui/Dialogs';
+import { ConfirmDialog, NoticeDialog, UnsavedGuard } from '../../ui/Dialogs';
 import { Alert, Spinner, StateView } from '../../ui/Feedback';
 import { StickyActionBar } from '../../ui/StickyActionBar';
 import { cn } from '../../ui/cn';
@@ -388,12 +388,12 @@ export function TeacherAttendancePage() {
         />
       )}
       {firstStatus && total - marked === 0 && (
-        <BlockingDialog
+        <NoticeDialog
           open={dialog === 'tick'}
           onOpenChange={(open) => !open && setDialog(null)}
           title={`Đánh dấu ${firstName} cả lớp?`}
           message="Tất cả học sinh đã được điểm danh, không còn ai để tick nhanh."
-          acknowledgeLabel="Huỷ"
+          closeLabel="Huỷ"
         />
       )}
       <ConfirmDialog
