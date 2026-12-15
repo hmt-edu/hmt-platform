@@ -417,17 +417,18 @@ test('GV-07X: chấm đủ thì xuất được phiếu nhận xét (PNG) từ m
   // Artifact S07 (Chat 12:18 15/12): không còn nút «Xuất» từng dòng và ba nút đầu buổi; lối xuất ở menu ⌄ như S08.
   await expect(page.getByRole('button', { name: 'Xuất: Em giả E2E An' })).toHaveCount(0);
   await expect(page.getByRole('button', { name: 'Xuất cả lớp' })).toHaveCount(0);
-  // Tắt chia sẻ tệp để điện thoại giả lập cũng tải về (như bài báo giá); xuất cả lớp tải nhiều tệp nên chờ đến khi có tệp của An.
+  // Tắt chia sẻ tệp để điện thoại giả lập cũng tải về (như bài báo giá).
   await page.evaluate('navigator.canShare = undefined');
   await page.getByRole('button', { name: 'Thêm thao tác' }).click();
   await page.getByRole('menuitem', { name: 'Xuất nhận xét cả lớp' }).click();
   const dialog = page.getByRole('dialog', { name: 'Xuất nhận xét cả lớp' });
   await expect(dialog).toBeVisible();
-  const names: string[] = [];
-  page.on('download', (d) => names.push(d.suggestedFilename()));
+  // Xuất cả lớp tải mỗi em một tệp liền nhau; trình duyệt chạy ẩn chỉ cho tệp đầu (tải nhiều tệp cần người dùng cho phép),
+  // nên kiểm tệp đầu đúng dạng phiếu của một em trong lớp.
+  const download = page.waitForEvent('download');
   await dialog.getByRole('button', { name: 'Xuất', exact: true }).click();
+  expect((await download).suggestedFilename()).toMatch(/-Em-gia-E2E-[A-Za-z]+\.png$/);
   await expect(page.getByText(/Đã xuất (\d+ )?nhận xét/).first()).toBeVisible();
-  await expect.poll(() => names.some((n) => /-Em-gia-E2E-An\.png$/.test(n))).toBe(true);
 });
 
 test('S03: màn Buổi dạy chỉ xem tổng quan và danh sách em, không có ô nhập', async ({ page }) => {
