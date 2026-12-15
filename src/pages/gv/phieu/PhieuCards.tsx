@@ -135,7 +135,11 @@ export function PhieuNhanXet({
                     </li>
                     {data.prevHomework.score && (
                       <li>
-                        Điểm số: <strong>{data.prevHomework.score}</strong>
+                        Điểm số:{' '}
+                        <strong>
+                          {data.prevHomework.score}
+                          {data.prevHomework.label && ` (${data.prevHomework.label})`}
+                        </strong>
                       </li>
                     )}
                   </ul>
@@ -213,7 +217,17 @@ export function KetQuaKiemTra({
                 : data.total}
           </div>
         </div>
-        <div className="kq3" style={{ gridTemplateColumns: 'repeat(2, 1fr)' }}>
+        <div className="kq3">
+          {/* Xếp loại do máy chủ tính theo ngưỡng tham số (mig 886); chưa chấm, chưa đặt thang thì «—». */}
+          <div className="kq luc">
+            <span className="kq-ico">
+              <svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true">
+                {ART.icoXepLoai}
+              </svg>
+            </span>
+            <div className="kq-k">Xếp loại</div>
+            <div className="kq-v">{data.rank ?? '—'}</div>
+          </div>
           <div className="kq navy">
             <span className="kq-ico">
               <svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true">
@@ -308,7 +322,8 @@ export function BaoCaoLop({ data, exportKey }: { data: BaoCaoLopData; exportKey?
                       {g.percent}%
                     </div>
                   </div>
-                  <span />
+                  {/* Xếp loại TB nhóm do máy chủ tính theo ngưỡng tham số (mig 886). */}
+                  {g.rank ? <div className="tb-xl">{g.rank}</div> : <span />}
                 </div>
               ))}
             </div>

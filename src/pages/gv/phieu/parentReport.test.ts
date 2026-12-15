@@ -173,7 +173,12 @@ describe('Phiếu nhận xét học tập (buổi thường)', () => {
     });
     const card = buildStudentCard(d, s, 10);
     if (card?.kind !== 'THUONG') throw new Error('sai loại phiếu');
-    expect(card.prevHomework).toEqual({ status: 'Không làm', score: null, done: false });
+    expect(card.prevHomework).toEqual({
+      status: 'Không làm',
+      score: null,
+      done: false,
+      label: null,
+    });
   });
 
   it('BTVN đã chấm in điểm theo thang Cài đặt, dấu phẩy', () => {
@@ -183,7 +188,31 @@ describe('Phiếu nhận xét học tập (buổi thường)', () => {
     });
     const card = buildStudentCard(data(), s, 10);
     if (card?.kind !== 'THUONG') throw new Error('sai loại phiếu');
-    expect(card.prevHomework).toEqual({ status: 'Đã chấm', score: '8,5/10', done: true });
+    expect(card.prevHomework).toEqual({
+      status: 'Đã chấm',
+      score: '8,5/10',
+      done: true,
+      label: null,
+    });
+  });
+
+  it('mig 886: nhãn BTVN lấy đúng chữ máy chủ trả (không tự tính); không có điểm thì không có nhãn', () => {
+    const graded = student({
+      cells: {},
+      prev_homework: { status_code: 'DA_CHAM', status_name: 'Đã chấm', score: 8 },
+      homework_label: 'Tốt',
+    });
+    const card = buildStudentCard(data(), graded, 10);
+    if (card?.kind !== 'THUONG') throw new Error('sai loại phiếu');
+    expect(card.prevHomework?.label).toBe('Tốt');
+    const skipped = student({
+      cells: {},
+      prev_homework: { status_code: 'KHONG_LAM', status_name: 'Không làm', score: null },
+      homework_label: 'Tốt',
+    });
+    const none = buildStudentCard(data(), skipped, 10);
+    if (none?.kind !== 'THUONG') throw new Error('sai loại phiếu');
+    expect(none.prevHomework?.label).toBeNull();
   });
 });
 
@@ -201,6 +230,18 @@ describe('Kết quả kiểm tra (buổi kiểm tra)', () => {
       max: '10',
       classAvg: '7,6',
       classMax: '9,5',
+      rank: null,
+    });
+  });
+
+  it('mig 886: Xếp loại là chữ máy chủ trả; em chưa chấm không có xếp loại', () => {
+    const d = data({ exam: { scope_text: null, max_score: 10, class_avg: 8, class_max: 9 } });
+    const st = d.students[0]!;
+    expect(buildStudentCard(d, { ...st, exam_total: 8, exam_label: 'Giỏi' }, 10)).toMatchObject({
+      rank: 'Giỏi',
+    });
+    expect(buildStudentCard(d, { ...st, exam_total: null, exam_label: 'Giỏi' }, 10)).toMatchObject({
+      rank: null,
     });
   });
 
@@ -227,9 +268,12 @@ describe('Báo cáo buổi học của lớp', () => {
     const card = buildClassCard(data());
     expect(card.attendance).toBe('Có mặt 2/3');
     expect(card.groups).toEqual([
-      { code: 'THAI_DO', label: 'Thái độ', avg: '4,2', percent: 84 },
-      { code: 'TIEP_THU', label: 'Kiến thức', avg: '4,0', percent: 80 },
+      { code: 'THAI_DO', label: 'Thái độ', avg: '4,2', percent: 84, rank: null },
+      { code: 'TIEP_THU', label: 'Kiến thức', avg: '4,0', percent: 80, rank: null },
     ]);
+    const d = data();
+    d.class_review.groups = d.class_review.groups.map((g) => ({ ...g, label: 'Tốt' }));
+    expect(buildClassCard(d).groups.map((g) => g.rank)).toEqual(['Tốt', 'Tốt']);
   });
 
   it('R-GV-21: nhận xét chung trống thì không có khối (không bịa)', () => {
