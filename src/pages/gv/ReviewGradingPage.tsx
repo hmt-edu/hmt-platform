@@ -325,6 +325,8 @@ function ReviewForm({ sheet, readOnly }: { sheet: ReviewSheet; readOnly: boolean
             canComplete={sheet.session.status_code === 'DA_CHOT'}
             hint={empty.title}
             blocked={empty.title}
+            // Menu ⌄ vẫn hiện, «Xuất báo cáo lớp» khoá kèm câu báo (Chat 18:12 15/12), giống «Đánh dấu đã xong».
+            menu={exportMenu}
           />
         </>
       ) : sheet.criteria.length === 0 ? (
