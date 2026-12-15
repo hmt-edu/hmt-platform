@@ -166,3 +166,36 @@ test('GV-05: buổi đã chốt lịch mà lớp chưa có học sinh ghi danh t
     await expect(page.getByRole('button', { name: /Em trước|Em sau/ })).toHaveCount(0);
   }
 });
+
+test('GV-05: buổi đã chốt mà mọi em bị loại vì hết giờ thì nói có chuyện gì, vì sao kèm số em, giờ làm gì; khoá Tiếp theo (Chat 09:48, mig 884)', async ({
+  page,
+}) => {
+  const empty = await seedEmptySession(seed.chot, true);
+  await enterTeacher(page, empty);
+  await expect(
+    page.getByRole('heading', { name: 'Không có học sinh nào điểm danh được cho buổi này' }),
+  ).toBeVisible();
+  await expect(page.getByText('3 học sinh đã hết giờ học.')).toBeVisible();
+  await expect(
+    page.getByText('Buổi này cần Vận hành xử lý: huỷ buổi và xếp học lại. Liên hệ Vận hành cơ sở.'),
+  ).toBeVisible();
+  await expect(page.getByText('Lớp chưa có học sinh ghi danh')).toHaveCount(0);
+  await expect(page.getByRole('button', { name: /^Tick nhanh/ })).toHaveCount(0);
+  const next = page.getByRole('button', { name: 'Tiếp theo: Ghi nội dung buổi' });
+  await expect(next).toHaveAttribute('aria-disabled', 'true');
+  await expect(next).toHaveAttribute('title', 'Không có học sinh nào điểm danh được cho buổi này');
+  await expectAccessible(page);
+  // Chat 10:26: Nhận xét (S07) và Chấm BTVN (S09) cùng khuôn và cùng số em bị loại, khoá «Đánh dấu đã xong».
+  for (const step of ['cham-nhan-xet', 'cham-btvn']) {
+    await page.goto(`/gv/buoi/${empty}/${step}`);
+    await expect(
+      page.getByRole('heading', { name: 'Không có học sinh nào điểm danh được cho buổi này' }),
+    ).toBeVisible();
+    await expect(page.getByText('3 học sinh đã hết giờ học.')).toBeVisible();
+    await expect(page.getByRole('button', { name: 'Đánh dấu đã xong' })).toHaveAttribute(
+      'aria-disabled',
+      'true',
+    );
+    await expect(page.getByText(/^Đã chấm 0\/0$/)).toHaveCount(0);
+  }
+});

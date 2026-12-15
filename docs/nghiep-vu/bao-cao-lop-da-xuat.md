@@ -8,9 +8,11 @@ Nguồn: BA Cổng Giáo viên 29/11 mục 7.1, 7.5; anh Trường OK 30/11 01:3
 
 | Hàm | Ai gọi | Làm gì | Lỗi chính |
 | --- | --- | --- | --- |
-| `app.mark_class_report_exported(buổi)` | Giáo viên, trợ giảng của buổi; CSKH, vận hành cùng cơ sở (như `set_review_exported`) | Ghi một dòng nhật ký; ghi đè người, lúc xuất lần cuối, cộng số lần. Trả `{session_id, exported_at, exported_by, exported_by_name, export_count}` | `HMT_KHONG_TIM_THAY`, `HMT_KHONG_CO_QUYEN`, `HMT_BUOI_CHUA_XUAT_DUOC` |
+| `app.mark_class_report_exported(buổi)` | Giáo viên, trợ giảng của buổi; CSKH, vận hành cùng cơ sở (như `set_review_exported`) | Ghi một dòng nhật ký; ghi đè người, lúc xuất lần cuối, cộng số lần. Trả `{session_id, exported_at, exported_by, exported_by_name, export_count}` | `HMT_KHONG_TIM_THAY`, `HMT_KHONG_CO_QUYEN`, `HMT_BUOI_CHUA_XUAT_DUOC`, `HMT_BUOI_KHONG_CO_HOC_SINH` (mig 884) |
 
 Chỉ nhận buổi Chốt lịch hoặc Hoàn thành và đã tới giờ bắt đầu (giờ Việt Nam); buổi Nháp, Huỷ, chưa diễn ra báo `HMT_BUOI_CHUA_XUAT_DUOC` (Ra soát 02:24, C-30-07). Mốc tính là giờ bắt đầu, chưa chốt: Chat chọn giờ kết thúc thì đổi một dòng trong hàm.
+
+Mig 884 (Chat 10:26 15/12, theo anh chốt 09:47): buổi không còn em nào đang học (lớp chưa ghi danh hoặc mọi em bị loại lúc chốt) báo `HMT_BUOI_KHONG_CO_HOC_SINH` «Buổi không có học sinh nào nên không có báo cáo lớp để xuất.», không ghi cờ «đã xuất» cho báo cáo rỗng.
 
 Cờ Đã xuất từng em (`app.set_review_exported`, R-V2-38) giữ làm theo dõi, không dùng tính hạn. Nhãn «Đã xuất báo cáo lớp», «Chưa xuất báo cáo lớp» (mã `CHUA_GUI_PH`, chữ đổi ở migration 743) (quá `teacher_parent_send_due_hours` sau giờ kết thúc mà buổi chưa có dòng trong `app.session_class_report`) do Code B dựng (thẻ B-30-02).
 
