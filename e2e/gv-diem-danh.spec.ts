@@ -136,7 +136,7 @@ test('GV-05: buổi chưa chốt lịch; buổi của người khác không xem 
   await expect(page.getByRole('link', { name: 'Về Trang chủ' })).toBeVisible();
 });
 
-test('GV-05: buổi đã chốt lịch mà lớp chưa có học sinh ghi danh thì báo, ẩn Tick nhanh, khoá Tiếp theo (anh Trường 09:14 15/12)', async ({
+test('GV-05: buổi đã chốt lịch mà lớp chưa có học sinh ghi danh thì báo, ẩn Tick nhanh, khoá Tiếp theo; S07, S09 cùng khuôn (anh Trường 09:14, Chat 10:26 15/12)', async ({
   page,
 }) => {
   const empty = await seedEmptySession(seed.chot);
@@ -151,4 +151,18 @@ test('GV-05: buổi đã chốt lịch mà lớp chưa có học sinh ghi danh t
   await expect(next).toHaveAttribute('title', 'Lớp chưa có học sinh ghi danh');
   await expect(page.getByRole('link', { name: 'Tiếp theo: Ghi nội dung buổi' })).toHaveCount(0);
   await expectAccessible(page);
+  // Chat 10:26: Nhận xét (S07) và Chấm BTVN (S09) cùng khuôn, khoá «Đánh dấu đã xong»; S09 không còn chip «Đã chấm 0/0» xanh;
+  // không còn nút chuyển em trên điện thoại.
+  for (const step of ['cham-nhan-xet', 'cham-btvn']) {
+    await page.goto(`/gv/buoi/${empty}/${step}`);
+    await expect(
+      page.getByRole('heading', { name: 'Lớp chưa có học sinh ghi danh' }),
+    ).toBeVisible();
+    await expect(page.getByRole('button', { name: 'Đánh dấu đã xong' })).toHaveAttribute(
+      'aria-disabled',
+      'true',
+    );
+    await expect(page.getByText(/^Đã chấm 0\/0$/)).toHaveCount(0);
+    await expect(page.getByRole('button', { name: /Em trước|Em sau/ })).toHaveCount(0);
+  }
 });
