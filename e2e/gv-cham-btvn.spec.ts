@@ -417,6 +417,8 @@ test('GV-07X: chấm đủ thì xuất được phiếu nhận xét (PNG) từ m
   // Artifact S07 (Chat 12:18 15/12): không còn nút «Xuất» từng dòng và ba nút đầu buổi; lối xuất ở menu ⌄ như S08.
   await expect(page.getByRole('button', { name: 'Xuất: Em giả E2E An' })).toHaveCount(0);
   await expect(page.getByRole('button', { name: 'Xuất cả lớp' })).toHaveCount(0);
+  // Tắt chia sẻ tệp để điện thoại giả lập cũng tải về (như bài báo giá); xuất cả lớp tải nhiều tệp nên chờ đến khi có tệp của An.
+  await page.evaluate('navigator.canShare = undefined');
   await page.getByRole('button', { name: 'Thêm thao tác' }).click();
   await page.getByRole('menuitem', { name: 'Xuất nhận xét cả lớp' }).click();
   const dialog = page.getByRole('dialog', { name: 'Xuất nhận xét cả lớp' });
@@ -425,7 +427,7 @@ test('GV-07X: chấm đủ thì xuất được phiếu nhận xét (PNG) từ m
   page.on('download', (d) => names.push(d.suggestedFilename()));
   await dialog.getByRole('button', { name: 'Xuất', exact: true }).click();
   await expect(page.getByText(/Đã xuất (\d+ )?nhận xét/).first()).toBeVisible();
-  expect(names.some((n) => /-Em-gia-E2E-An\.png$/.test(n))).toBe(true);
+  await expect.poll(() => names.some((n) => /-Em-gia-E2E-An\.png$/.test(n))).toBe(true);
 });
 
 test('S03: màn Buổi dạy chỉ xem tổng quan và danh sách em, không có ô nhập', async ({ page }) => {
