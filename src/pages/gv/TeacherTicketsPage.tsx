@@ -88,7 +88,14 @@ const COLUMN_DEFS = (
   {
     key: 'group',
     label: 'Nhóm',
-    render: (r) => (r.group_name ? <Tag tone="neutral">{r.group_name}</Tag> : MUTED),
+    render: (r) =>
+      r.group_name ? (
+        <span className="whitespace-nowrap">
+          <Tag tone="neutral">{r.group_name}</Tag>
+        </span>
+      ) : (
+        MUTED
+      ),
   },
   {
     key: 'title',
@@ -100,15 +107,22 @@ const COLUMN_DEFS = (
       </>
     ),
   },
-  { key: 'class', label: 'Lớp', render: (r) => (r.class_code ? classLabel(r.class_code) : MUTED) },
+  {
+    key: 'class',
+    label: 'Lớp',
+    render: (r) =>
+      r.class_code ? <span className="whitespace-nowrap">{classLabel(r.class_code)}</span> : MUTED,
+  },
   { key: 'student', label: 'Học sinh', render: (r) => r.student_name ?? MUTED },
   {
     key: 'status',
     label: 'Trạng thái',
     render: (r) => (
-      <GvStatusChip tone={ticketStatusTone(r.status_code)}>
-        {statusName(r.status_code)}
-      </GvStatusChip>
+      <span className="whitespace-nowrap">
+        <GvStatusChip tone={ticketStatusTone(r.status_code)}>
+          {statusName(r.status_code)}
+        </GvStatusChip>
+      </span>
     ),
   },
   {
