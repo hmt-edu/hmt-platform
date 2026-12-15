@@ -2,7 +2,18 @@
 -- Tạo bằng HÀM NGHIỆP VỤ với claims giả của tài khoản seed-users (đi đúng luật, cấp mã, nhật ký), trải CS1 và CS5. Tên ghép giả, SĐT 0996xxxxxx giả. KHÔNG DỮ LIỆU THẬT.
 -- Cần: DB đã dựng (db:reset hoặc migration) VÀ tài khoản giả (npm run db:seed-users). KHÔNG chạy ở bản chạy thật.
 -- Chạy lại KHÔNG nhân đôi: đã có phụ huynh SĐT 0996000001 thì thoát ngay. Chạy local: npm run db:seed-staging. Cuối file có câu đếm số dòng mỗi bảng.
+-- Chốt chặn môi trường (15/12/2026, Chat giao 03:12, trước mốc deploy bản chạy thật CS4): chỉ chạy khi DB mang khoá STAGING
+-- (app.deployment_env, cùng cách seed-staging-gv.sql), hoặc ở máy local / CI khi lệnh chạy truyền -v cho_phep_local=1
+-- (npm run db:*, ci.yml). Bản chạy thật không có cả hai: in một dòng và dừng, không ghi gì.
 \set ON_ERROR_STOP on
+\if :{?cho_phep_local}
+\else
+select not exists (select from app.deployment_env where env_code = 'STAGING') as not_staging \gset
+\if :not_staging
+\echo 'seed-staging: DB không có khoá môi trường STAGING, bỏ qua.'
+\quit
+\endif
+\endif
 select exists (select from app.parent where phone = '0996000001') as seeded \gset
 \if :seeded
 \echo 'seed-staging: đã có dữ liệu (SĐT 0996000001), bỏ qua.'

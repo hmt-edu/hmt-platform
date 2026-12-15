@@ -40,7 +40,15 @@ export async function issueParentAccount(
   supabase: SupabaseClient,
   parentCode: string,
 ): Promise<string> {
-  const result = await callFunction<{ userId: string; password?: string }>(
+  return (await issueParentAccountFull(supabase, parentCode)).password;
+}
+
+/** Như trên, trả thêm tên đăng nhập (PH + số điện thoại; mật khẩu ban đầu là mật khẩu mặc định, bắt đổi lần đầu). */
+export async function issueParentAccountFull(
+  supabase: SupabaseClient,
+  parentCode: string,
+): Promise<{ password: string; loginName: string }> {
+  const result = await callFunction<{ userId: string; password?: string; loginName?: string }>(
     supabase,
     'admin-users',
     {
@@ -49,8 +57,8 @@ export async function issueParentAccount(
       parentCode,
     },
   );
-  if (!result.password) throw new Error('Máy chủ không trả mật khẩu tạm.');
-  return result.password;
+  if (!result.password) throw new Error('Máy chủ không trả mật khẩu ban đầu.');
+  return { password: result.password, loginName: result.loginName ?? parentCode };
 }
 
 /** Lý do ghi vào nhật ký khi khoá ở QT-17: hộp Khoá không có ô lý do (anh chốt 23/11), hàm DB lại bắt lý do nên gửi chữ cố định này. */

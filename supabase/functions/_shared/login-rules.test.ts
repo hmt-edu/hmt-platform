@@ -9,6 +9,7 @@ import {
   isWarmPing,
   LOGIN_MESSAGES,
   normalizeLogin,
+  isExternalLoginName,
   toAuthEmail,
 } from './login-rules.ts';
 
@@ -157,5 +158,20 @@ describe('đăng nhập phụ huynh (anh Trường chốt 05/12): mã PH, không
   });
   it('số điện thoại không còn được đổi sang mã PH: chỉ là một chuỗi không khớp tài khoản nào', () => {
     expect(toAuthEmail('0901234567')).toBe('0901234567');
+  });
+});
+
+describe('tên đăng nhập HS/PH theo số điện thoại (15/12)', () => {
+  it('HS + số điện thoại đổi ra email nội bộ, có hậu tố khi trùng số', () => {
+    expect(toAuthEmail('hs0968088598')).toBe('hs0968088598@hocsinh.hoamatoan.edu.vn');
+    expect(toAuthEmail('HS0968088598-2')).toBe('hs0968088598-2@hocsinh.hoamatoan.edu.vn');
+    expect(toAuthEmail('PH0978799916-3')).toBe('ph0978799916-3@phuhuynh.hoamatoan.edu.vn');
+  });
+  it('nhận ra dạng HS/PH để tra mã cũ; email và tên nhân viên thì không', () => {
+    expect(isExternalLoginName(' hs000123 ')).toBe(true);
+    expect(isExternalLoginName('PH0978799916-2')).toBe(true);
+    expect(isExternalLoginName('nguyenvana')).toBe(false);
+    expect(isExternalLoginName('a@b.com')).toBe(false);
+    expect(isExternalLoginName('HS12-')).toBe(false);
   });
 });

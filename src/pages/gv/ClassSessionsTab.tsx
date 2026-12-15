@@ -6,12 +6,28 @@ import { useFromState } from '../../layout/crumbTrail';
 import { Table, Tag, type Column } from '../../ui/Data';
 import { StateView } from '../../ui/Feedback';
 import { sessionByOtherTeacher, sessionPath, type ClassOverview } from './classOverviewLogic';
-import { labelIcon, sessionCrumb, sessionCrumbDay, statusTag } from './scheduleLogic';
+import { fullDayText, sessionCrumb, sessionStatusChip } from './scheduleLogic';
 import { hhmm } from './todayLogic';
 
 type Session = ClassOverview['sessions'][number];
 
-export function ClassSessionsTab({ sessions }: { sessions: Session[] }) {
+/** Chữ nút cuối dòng (artifact GV11): buổi Nháp «Xem», buổi Chốt lịch «Mở buổi», buổi Hoàn thành «Xem chi tiết». */
+function actionText(status: string): string {
+  if (status === 'DONE') return 'Xem chi tiết';
+  return status === 'DA_CHOT' ? 'Mở buổi' : 'Xem';
+}
+
+export function ClassSessionsTab({
+  sessions,
+  room,
+  progress,
+}: {
+  sessions: Session[];
+  /** Phòng của lớp (từ khung giờ cố định), dùng khi buổi chưa có phòng riêng. */
+  room?: string;
+  /** «16 / 24»: số buổi đã học trên tổng, cùng cách đếm với đầu trang lớp. */
+  progress?: string;
+}) {
   const navigate = useNavigate();
   const from = useFromState();
   // V1 (Ra soát 13/12): buổi do giáo viên khác dạy không mở được (máy chủ cấm); cờ is_mine do máy chủ trả (mig 844).
@@ -21,57 +37,52 @@ export function ClassSessionsTab({ sessions }: { sessions: Session[] }) {
       key: 'session',
       header: 'Buổi',
       primary: true,
-      cell: (s) =>
-        byOther(s) ? (
-          <span className="font-semibold text-fg-muted">
-            {s.session_no ? `Buổi ${s.session_no}` : (s.type_name ?? 'Buổi')}
-          </span>
-        ) : (
-          <Link
-            to={sessionPath(s)}
-            state={from}
-            aria-label={`Mở ${sessionCrumb(s)}`}
-            className="focus-ring tap inline-flex min-h-11 items-center font-semibold text-link hover:underline sm:min-h-0"
-          >
-            {s.session_no ? `Buổi ${s.session_no}` : (s.type_name ?? 'Buổi')}
-          </Link>
-        ),
+      cell: (s) => (
+        <span className="font-semibold">
+          {s.session_no ? `Buổi ${s.session_no}` : (s.type_name ?? 'Buổi')}
+        </span>
+      ),
     },
-    { key: 'date', header: 'Ngày', cell: (s) => sessionCrumbDay(s.session_date) },
-    { key: 'time', header: 'Giờ', cell: (s) => `${hhmm(s.start_time)}–${hhmm(s.end_time)}` },
+    { key: 'date', header: 'Ngày', cell: (s) => fullDayText(s.session_date) },
+    {
+      key: 'time',
+      header: 'Giờ',
+      cell: (s) => `${hhmm(s.start_time)} – ${hhmm(s.end_time)}`,
+    },
+    { key: 'room', header: 'Phòng', cell: (s) => s.room_name ?? (room || '—') },
+    {
+      key: 'present',
+      header: 'Có mặt',
+      cell: (s) => (s.attendance ? `${s.attendance.present} / ${s.attendance.total}` : '—'),
+    },
     {
       key: 'status',
       header: 'Trạng thái',
       cell: (s) => {
-        const t = statusTag(s.status_code);
-        return t ? (
-          <Tag tone={t.tone} icon={t.icon}>
-            {t.text}
-          </Tag>
-        ) : (
-          '—'
-        );
+        const t = sessionStatusChip(s.status_code, s.deadline);
+        if (byOther(s)) return <Tag tone="neutral">Buổi do giáo viên khác dạy</Tag>;
+        return t ? <Tag tone={t.tone}>{t.text}</Tag> : '—';
       },
     },
     {
-      // F2 (migration 809): cùng một nguồn «Hạn hoàn tất» với Lịch dạy; «Trễ hạn» chỉ cho buổi đã đóng dấu, buổi chưa xong là «Quá hạn».
-      key: 'labels',
-      header: 'Nhãn',
+      key: 'open',
+      header: '',
       cell: (s) =>
-        byOther(s) ? (
-          <Tag tone="neutral">Buổi do giáo viên khác dạy</Tag>
-        ) : s.deadline && s.deadline.code !== 'CON_HAN' ? (
-          <Tag tone={s.deadline.tone} icon={labelIcon(s.deadline)}>
-            {s.deadline.text}
-          </Tag>
-        ) : (
-          '—'
+        byOther(s) ? null : (
+          <Link
+            to={sessionPath(s)}
+            state={from}
+            aria-label={`${actionText(s.status_code)} ${sessionCrumb(s)}`}
+            className="focus-ring tap inline-flex min-h-11 items-center font-semibold text-brand-700 hover:underline sm:min-h-0"
+          >
+            {actionText(s.status_code)}
+          </Link>
         ),
     },
   ];
   return (
     <section aria-labelledby="gv11-moi-buoi" className="flex flex-col gap-2">
-      <h2 id="gv11-moi-buoi" className="text-h4">
+      <h2 id="gv11-moi-buoi" className="sr-only">
         Mọi buổi của lớp
       </h2>
       <Table
@@ -89,6 +100,12 @@ export function ClassSessionsTab({ sessions }: { sessions: Session[] }) {
           </StateView>
         }
       />
+      {sessions.length > 0 && (
+        <div className="flex flex-wrap items-center justify-between gap-2 text-body text-fg-muted">
+          <span>{progress ? `Đã học ${progress.replace('/', ' / ')} buổi` : ''}</span>
+          <span>Hiển thị {sessions.length} buổi</span>
+        </div>
+      )}
     </section>
   );
 }

@@ -41,16 +41,24 @@ export function ClassReportExport({
   sessionId,
   primary = false,
   disabled = false,
+  open: openProp,
+  onOpenChange,
 }: {
   sessionId: string;
   primary?: boolean;
   /** Còn thay đổi chưa lưu trên trang: lưu xong mới xuất (tệp phải đúng dữ liệu đã lưu). */
   disabled?: boolean;
+  /** Mở hộp từ ngoài (menu ⌄ ở chân S08, Chat 03:24 15/12); có hàm này thì không vẽ nút «Xuất báo cáo lớp». */
+  open?: boolean | undefined;
+  onOpenChange?: ((open: boolean) => void) | undefined;
 }) {
   const supabase = useDb();
   const client = useQueryClient();
   const toast = useToast();
-  const [open, setOpen] = useState(false);
+  const [ownOpen, setOwnOpen] = useState(false);
+  const controlled = onOpenChange !== undefined;
+  const open = controlled ? Boolean(openProp) : ownOpen;
+  const setOpen = (next: boolean) => (controlled ? onOpenChange(next) : setOwnOpen(next));
   const [format, setFormat] = useState<Format>('PNG');
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -98,17 +106,19 @@ export function ClassReportExport({
 
   return (
     <>
-      <Button
-        variant={primary ? 'primary' : 'secondary'}
-        disabled={disabled}
-        title={disabled ? 'Lưu thay đổi trước khi xuất báo cáo lớp' : undefined}
-        onClick={() => {
-          setOpen(true);
-          void data.refetch();
-        }}
-      >
-        Xuất báo cáo lớp
-      </Button>
+      {!controlled && (
+        <Button
+          variant={primary ? 'primary' : 'secondary'}
+          disabled={disabled}
+          title={disabled ? 'Lưu thay đổi trước khi xuất báo cáo lớp' : undefined}
+          onClick={() => {
+            setOpen(true);
+            void data.refetch();
+          }}
+        >
+          Xuất báo cáo lớp
+        </Button>
+      )}
       {open && (
         <FormDialog
           open

@@ -27,14 +27,14 @@
     "db:test": "supabase test db",
     "db:seed-users": "node scripts/seed-users.ts",
     "db:seed-staging-gv": "docker exec -i \"supabase_db_$(sed -n 's/^project_id = \"\\(.*\\)\"/\\1/p' supabase/config.toml)\" psql -U postgres -q -v ON_ERROR_STOP=1 < supabase/seed-staging-gv.sql",
-    "db:seed-gv-kich-ban": "docker exec -i \"supabase_db_$(sed -n 's/^project_id = \"\\(.*\\)\"/\\1/p' supabase/config.toml)\" psql -U postgres -q -v ON_ERROR_STOP=1 < supabase/seed-staging-gv-kich-ban.sql",
-    "db:seed-staging": "docker exec -i \"supabase_db_$(sed -n 's/^project_id = \"\\(.*\\)\"/\\1/p' supabase/config.toml)\" psql -U postgres -q < supabase/seed-staging.sql",
-    "db:seed-lon": "docker exec -i \"supabase_db_$(sed -n 's/^project_id = \"\\(.*\\)\"/\\1/p' supabase/config.toml)\" psql -U postgres -q < supabase/seed-lon.sql",
+    "db:seed-gv-kich-ban": "docker exec -i \"supabase_db_$(sed -n 's/^project_id = \"\\(.*\\)\"/\\1/p' supabase/config.toml)\" psql -U postgres -q -v cho_phep_local=1 -v ON_ERROR_STOP=1 < supabase/seed-staging-gv-kich-ban.sql",
+    "db:seed-staging": "docker exec -i \"supabase_db_$(sed -n 's/^project_id = \"\\(.*\\)\"/\\1/p' supabase/config.toml)\" psql -U postgres -q -v cho_phep_local=1 < supabase/seed-staging.sql",
+    "db:seed-lon": "docker exec -i \"supabase_db_$(sed -n 's/^project_id = \"\\(.*\\)\"/\\1/p' supabase/config.toml)\" psql -U postgres -q -v cho_phep_local=1 < supabase/seed-lon.sql",
     "size": "node scripts/bundle-size.ts",
-    "db:seed-lon-lop-buoi": "docker exec -i \"supabase_db_$(sed -n 's/^project_id = \"\\(.*\\)\"/\\1/p' supabase/config.toml)\" psql -U postgres -q < supabase/seed-lon-lop-buoi.sql",
-    "db:seed-lon-phieu-thu": "docker exec -i \"supabase_db_$(sed -n 's/^project_id = \"\\(.*\\)\"/\\1/p' supabase/config.toml)\" psql -U postgres -q < supabase/seed-lon-phieu-thu.sql",
+    "db:seed-lon-lop-buoi": "docker exec -i \"supabase_db_$(sed -n 's/^project_id = \"\\(.*\\)\"/\\1/p' supabase/config.toml)\" psql -U postgres -q -v cho_phep_local=1 < supabase/seed-lon-lop-buoi.sql",
+    "db:seed-lon-phieu-thu": "docker exec -i \"supabase_db_$(sed -n 's/^project_id = \"\\(.*\\)\"/\\1/p' supabase/config.toml)\" psql -U postgres -q -v cho_phep_local=1 < supabase/seed-lon-phieu-thu.sql",
     "chup-anh": "bash scripts/chup-anh.sh",
-    "db:seed-anh-huong-dan": "docker exec -i \"supabase_db_$(sed -n 's/^project_id = \"\\(.*\\)\"/\\1/p' supabase/config.toml)\" psql -U postgres -q -v ON_ERROR_STOP=1 < supabase/seed-anh-huong-dan.sql"
+    "db:seed-anh-huong-dan": "docker exec -i \"supabase_db_$(sed -n 's/^project_id = \"\\(.*\\)\"/\\1/p' supabase/config.toml)\" psql -U postgres -q -v cho_phep_local=1 -v ON_ERROR_STOP=1 < supabase/seed-anh-huong-dan.sql"
   },
   "dependencies": {
     "@fontsource/be-vietnam-pro": "5.3.0",

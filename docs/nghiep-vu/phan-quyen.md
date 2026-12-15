@@ -347,3 +347,21 @@ Danh sách cho phép thay cho chặn riêng ADMIN: ô Kế toán · Duyệt ch�
 - **Nhật ký không chứa giá trị:** `app.tg_audit` ghi `["đã đổi","đã đổi"]` thay cặp cũ/mới; xoá cứng che cột value. Lịch sử QT-09 (`list_setting_history`) vì vậy chỉ hiện «đã đổi».
 - Luật độ mạnh khi Admin lưu: theo `password_min_length` và `password_require_letter_digit` (`HMT_MAT_KHAU_YEU`).
 - `temp_password_valid_days` (INT, mặc định 7 ngày). `app.temp_password_expired(user_id)`: tài khoản đang bị bắt đổi mật khẩu lần đầu và mật khẩu tạm (`user_temp_password.created_at`, đặt lúc cấp hoặc Đặt lại, xoá khi đổi mật khẩu) quá hạn. Dùng ở `app.login_precheck` (kết quả `HET_HAN_MAT_KHAU_TAM`) và hook `app.custom_access_token_hook` (từ chối cấp token, cả khi gọi thẳng Supabase Auth hay làm mới phiên): hook mới là chỗ chặn thật.
+
+## Sinh bù tên đăng nhập (migration 881, 15/12/2026; thẻ C-1512-TEN-DANG-NHAP)
+
+- Lỗi sửa: `app.suggest_username` chỉ tránh trùng với `login_name` (email), nay tránh cả `username`.
+- `app.backfill_missing_usernames()` (chỉ migration, chạy một lần lúc áp dụng): sinh bù `username` cho tài khoản nhân sự (không phải học sinh, phụ huynh) còn trống, theo R-V2-08. Mỗi tài khoản một lệnh sửa nên hai người trùng họ tên ra `annv1`, `annv2`. Họ tên không có chữ, hoặc tên sinh ra không đúng dạng (a-z đầu, 2 đến 40 ký tự) thì bỏ qua.
+- `app.list_accounts_missing_username()` (Admin): danh sách tài khoản nhân sự còn trống để đặt tay bằng `app.admin_set_username` (chỉ đặt được khi đang trống). Chưa có nút «Đặt tên đăng nhập» ở menu Hành động của QT-03 (việc giao diện).
+
+## Tên đăng nhập học sinh, phụ huynh theo số điện thoại (migration 883, 15/12/2026; anh Trường chốt 02:42 và 09:20)
+
+Tài khoản **mới** của học sinh, phụ huynh: tên đăng nhập `HS` hoặc `PH` + số điện thoại của phụ huynh liên hệ chính (`student.parent_id`; phụ huynh thì số của chính họ), ví dụ `HS0968088598`; trùng số (anh chị em) thì thêm `-2`, `-3`. Mật khẩu ban đầu là tham số `default_password` (đọc ở Edge `admin-users`, chỉ Admin), **bắt buộc đổi lần đầu**; Edge không áp chính sách chữ+số cho HS/PH lúc cấp (ngoại lệ có chủ đích, mật khẩu mặc định đã đủ mạnh theo luật đặt tham số). Tài khoản cũ không đổi; đăng nhập bằng mã cũ (`HS000123`) vẫn chạy song song nhờ `app.resolve_external_login` (Edge `login` tra mã → tên đăng nhập thật).
+
+| Hàm | Ai gọi | Việc |
+|---|---|---|
+| `app.admin_check_student_account(mã HS)`, `app.admin_check_parent_account(mã PH)` | Admin | Như trước, trả thêm `phone` (đã chuẩn hoá `+84`/`84` → `0`); không có số 10 chữ số hợp lệ thì `HMT_THIEU_SDT` (bỏ qua em, không bịa số) |
+| `app.next_external_login(tiền tố, số, miền email)` | Admin | Tên đăng nhập chưa ai dùng: `HS0968088598`, rồi `-2`, `-3`… |
+| `app.resolve_external_login(mã)` | Edge `login` (service_role) | Mã HS/PH cũ → `login_name` thật của tài khoản |
+
+Đặt lại mật khẩu học sinh, phụ huynh cũng về `default_password` (bắt đổi lần đầu). Nhân viên không đổi.

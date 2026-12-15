@@ -33,8 +33,15 @@ test('GV-05: Cả lớp có mặt thì tự lưu ngay; tải lại vẫn còn (C
   if (testInfo.project.name === 'dien-thoai')
     await expect(page.getByRole('main')).toHaveCSS('padding-bottom', '144px');
   await expect(page.getByText('Đã điểm danh 0/3')).toBeVisible();
+  // Artifact S05 (Ra soát 03:48 15/12): chưa đủ cả lớp thì «Tiếp theo» khoá, không phải liên kết.
+  await expect(page.getByRole('button', { name: 'Tiếp theo: Ghi nội dung buổi' })).toHaveAttribute(
+    'aria-disabled',
+    'true',
+  );
+  await expect(page.getByRole('link', { name: 'Tiếp theo: Ghi nội dung buổi' })).toHaveCount(0);
   await expectAccessible(page);
-  await page.getByRole('button', { name: /^Cả lớp có mặt$/ }).click();
+  await page.getByRole('button', { name: /Tick nhanh: có mặt cả lớp/ }).click();
+  await page.getByRole('alertdialog').getByRole('button', { name: 'Đồng ý' }).click();
   await expect(page.getByText('Đã điểm danh 3/3')).toBeVisible();
   await expect(page.getByRole('button', { name: 'Lưu điểm danh' })).toHaveCount(0);
   await expect(page.getByText(/^Đã lưu \d{2}:\d{2}$/)).toBeVisible();

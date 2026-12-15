@@ -242,6 +242,47 @@
   }
 }
 
+/* Cổng giáo viên trên laptop (Chat 15/12 01:38, đo trên artifact ở 1470 px): thang chữ lớn hơn thang chung khoảng 23%, để thẻ và dòng
+   «dày» như artifact. Chỉ khi data-product="teacher" và data-device="desktop" (do useProduct); cổng CRM và Học tập giữ nguyên.
+   Tailwind ghi sẵn số px vào từng lớp tiện ích nên đổi biến là không đủ: ghi đè trực tiếp các lớp chữ. Không đụng ô số lớn (text-display). */
+html[data-product='teacher'][data-device='desktop'] {
+  /* Thứ tự quan trọng: khối này nằm ngoài @layer nên thắng mọi lớp Tailwind; hai luật cùng độ ưu tiên thì luật viết SAU thắng.
+     Cỡ nhỏ đứng trước, cỡ lớn sau, và biến thể lg: (đang bật ở laptop) đứng cuối để «text-caption lg:text-body» ra 16px. */
+  & .text-caption {
+    font-size: 14px;
+    line-height: 20px;
+  }
+  & body,
+  & .text-body {
+    font-size: 16px;
+    line-height: 24px;
+  }
+  & .text-body-lg {
+    font-size: 18px;
+    line-height: 26px;
+  }
+  & .text-h4 {
+    font-size: 17px;
+    line-height: 24px;
+  }
+  & .text-h3 {
+    font-size: 20px;
+    line-height: 28px;
+  }
+  & .text-h2 {
+    font-size: 25px;
+    line-height: 32px;
+  }
+  & .text-h1 {
+    font-size: 32px;
+    line-height: 40px;
+  }
+  & .lg\:text-body {
+    font-size: 16px;
+    line-height: 24px;
+  }
+}
+
 /* Cổng giáo viên (Chat 15/12 01:38, đo artifact S01): nền trang xám lạnh nhạt, thẻ trắng nổi lên trên. Chỉ cổng giáo viên; CRM giữ nền kem. */
 html[data-product='teacher'] {
   --bg-page: #f7f8fa;

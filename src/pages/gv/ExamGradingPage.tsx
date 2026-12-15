@@ -29,6 +29,8 @@ import {
   type ExamSheet,
   type ExamStudent,
 } from './exam';
+import type { MenuItem } from '../../ui/Overlays';
+import { ClassReportExport } from './ClassReportExport';
 import { buildExamCard } from './exportCard';
 import { ExportPanel } from './ExportPanel';
 import { ReviewSessionActions } from './ReviewSessionActions';
@@ -116,6 +118,39 @@ function ExamForm({ sheet }: { sheet: ExamSheet }) {
   const unmarked = sheet.students.some((s) => s.attendance_code === null);
   const exported = useExportedStudents(sessionId);
   const exportedSet = new Set(exported.data ?? []);
+  const exportItems = sheet.students.map((s) => ({
+    studentId: s.student_id,
+    name: s.full_name,
+    card: buildExamCard(sheet, s),
+    exported: exportedSet.has(s.student_id),
+  }));
+  // Chat 03:24 15/12: buổi Kiểm tra không qua S07 nên hai lối xuất nằm ở menu ⌄ cạnh «Đánh dấu đã xong» (đang chấm)
+  // và ở đầu trang khi buổi đã Hoàn thành (chân trang không còn), để không mất lối xuất phiếu điểm, báo cáo lớp.
+  const [exportOpen, setExportOpen] = useState<'scores' | 'report' | null>(null);
+  const exportMenu: MenuItem[] = [
+    ...(exam
+      ? [
+          {
+            kind: 'action' as const,
+            label: 'Xuất phiếu điểm cả lớp',
+            icon: 'download' as const,
+            onSelect: () => setExportOpen('scores'),
+            ...(dirty
+              ? { unavailable: 'Lưu xong mới xuất' }
+              : exportItems.every((i) => i.card === null)
+                ? { unavailable: 'Chưa có em chấm xong' }
+                : {}),
+          },
+        ]
+      : []),
+    {
+      kind: 'action',
+      label: 'Xuất báo cáo lớp',
+      icon: 'download',
+      onSelect: () => setExportOpen('report'),
+      ...(dirty ? { unavailable: 'Lưu xong mới xuất' } : {}),
+    },
+  ];
 
   const draftOf = (s: ExamStudent): ExamDraft => drafts[s.student_id] ?? initialDraft(s);
   const setDraft = (s: ExamStudent, next: ExamDraft) => {
@@ -143,7 +178,7 @@ function ExamForm({ sheet }: { sheet: ExamSheet }) {
           <>
             <Tag tone="warning">{typeName}</Tag>
             {done && <span className="text-caption text-fg-muted">Buổi đã Hoàn thành</span>}
-            {exam && (
+            {done && exam && (
               <ExportPanel
                 compact
                 showOne={false}
@@ -152,18 +187,14 @@ function ExamForm({ sheet }: { sheet: ExamSheet }) {
                 sessionDate={sheet.session.session_date}
                 currentStudentId={null}
                 dirty={dirty}
-                items={sheet.students.map((s) => ({
-                  studentId: s.student_id,
-                  name: s.full_name,
-                  card: buildExamCard(sheet, s),
-                  exported: exportedSet.has(s.student_id),
-                }))}
+                items={exportItems}
               />
             )}
             <ReviewSessionActions
               sessionId={sessionId}
               unsaved={dirty}
               ticketLabel="Gửi ticket sửa điểm"
+              ticketOnly
             />
           </>
         }
@@ -319,7 +350,29 @@ function ExamForm({ sheet }: { sheet: ExamSheet }) {
           flush={auto.flush}
           unsaved={dirty}
           showStatus={auto.status.state !== 'error'}
+          hint="Cần chấm đủ cả lớp mới đi tiếp"
           canComplete={sheet.session.status_code === 'DA_CHOT'}
+          menu={exportMenu}
+        />
+      )}
+      {editable && exam && (
+        <ExportPanel
+          sessionId={sessionId}
+          classCode={sheet.session.class_code}
+          sessionDate={sheet.session.session_date}
+          currentStudentId={null}
+          dirty={dirty}
+          items={exportItems}
+          allOpen={exportOpen === 'scores'}
+          onAllOpenChange={(open) => setExportOpen(open ? 'scores' : null)}
+        />
+      )}
+      {editable && (
+        <ClassReportExport
+          sessionId={sessionId}
+          disabled={dirty}
+          open={exportOpen === 'report'}
+          onOpenChange={(open) => setExportOpen(open ? 'report' : null)}
         />
       )}
     </div>
@@ -429,7 +482,7 @@ function StudentRow({
         <label className="flex min-w-0 flex-col gap-1 text-caption">
           <span className="lg:sr-only">Nhận xét (không bắt buộc)</span>
           <textarea
-            className={cn(INPUT_CLASS, 'resize-y py-1.5')}
+            className="focus-ring w-full resize-none rounded-control border border-transparent bg-transparent px-0 py-1 text-body hover:border-border focus:border-border-strong focus:px-2"
             rows={1}
             placeholder="Thêm nhận xét…"
             aria-label={`Nhận xét của ${student.full_name}`}

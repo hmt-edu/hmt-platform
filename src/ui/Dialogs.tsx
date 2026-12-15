@@ -138,8 +138,11 @@ export function ConfirmDialog({
   confirmLabel: string;
   confirmIcon?: IconName | undefined;
   cancelLabel?: string | undefined;
-  /** `danger`: nút xác nhận viền đỏ, có biểu tượng (không dùng nền đỏ đặc cạnh nút cam). */
-  tone?: 'primary' | 'danger' | undefined;
+  /**
+   * `danger`: nút xác nhận viền đỏ, có biểu tượng (không dùng nền đỏ đặc cạnh nút cam).
+   * `success`: nút xác nhận nền xanh lá (artifact S05 «Đánh dấu có mặt cả lớp?»).
+   */
+  tone?: 'primary' | 'danger' | 'success' | undefined;
   busy?: boolean | undefined;
   error?: string | null | undefined;
   onConfirm: () => void;
@@ -156,7 +159,7 @@ export function ConfirmDialog({
             <Button disabled={busy}>{cancelLabel}</Button>
           </AlertDialog.Cancel>
           <Button
-            variant={tone === 'danger' ? 'danger' : 'primary'}
+            variant={tone === 'danger' ? 'danger' : tone === 'success' ? 'success' : 'primary'}
             icon={confirmIcon}
             loading={busy}
             onClick={onConfirm}
