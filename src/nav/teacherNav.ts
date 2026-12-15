@@ -3,9 +3,16 @@
 import { mergeTrail, type Crumb } from '../layout/crumbTrail';
 import type { IconName } from '../ui/icons';
 
-export const TEACHER_MENU: { to: string; label: string; icon: IconName; end?: boolean }[] = [
+export const TEACHER_MENU: {
+  to: string;
+  label: string;
+  icon: IconName;
+  end?: boolean;
+  also?: string;
+}[] = [
   { to: '/gv', label: 'Trang chủ', icon: 'home', end: true },
-  { to: '/gv/lich', label: 'Lịch dạy', icon: 'calendar' },
+  // Màn Buổi dạy và các bước (/gv/buoi/…) sáng «Lịch dạy» (artifact S03).
+  { to: '/gv/lich', label: 'Lịch dạy', icon: 'calendar', also: '/gv/buoi/' },
   { to: '/gv/lop', label: 'Lớp của tôi', icon: 'customers' },
   { to: '/gv/ho-tro', label: 'Hỗ trợ', icon: 'headset' },
   { to: '/gv/bao-cao', label: 'Báo cáo', icon: 'results' },

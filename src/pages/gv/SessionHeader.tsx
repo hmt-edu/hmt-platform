@@ -1,5 +1,5 @@
-// Đầu trang các màn của một buổi (canvas «Cổng Giáo viên» S03, S05, S06, S08, S09): thẻ «Môn · Buổi n» kèm thứ ngày, giờ,
-// phòng, nhãn bên phải. `heading` là tiêu đề màn cho trình đọc màn hình; chữ to trên thẻ là tên buổi.
+// Đầu trang các màn của một buổi (canvas «Cổng Giáo viên» S03, S05, S06, S08, S09): thẻ «Lớp – Buổi n» kèm thứ ngày, giờ,
+// phòng (biểu tượng cửa; có phòng thì «Cơ sở · Phòng x», không có thì chỉ cơ sở), nhãn bên phải. `heading` là tiêu đề màn cho trình đọc màn hình; chữ to trên thẻ là tên buổi.
 import type { ReactNode } from 'react';
 import { formatDate } from '../../lib/format';
 import { Icon } from '../../ui/icons';
@@ -34,8 +34,9 @@ export function SessionHeader({
     <header className="flex flex-wrap items-center gap-x-4 gap-y-1 rounded-card border border-border bg-surface px-4 py-3">
       <h1 className="sr-only">{heading}</h1>
       <p className="text-h3">
+        {/* Artifact S03: «Đại số 8 nâng cao A – Buổi 16» (gạch ngang, không dùng chấm giữa). */}
         {name}
-        {session.session_no ? ` · Buổi ${session.session_no}` : ''}
+        {session.session_no ? ` – Buổi ${session.session_no}` : ''}
       </p>
       <p className="flex flex-wrap items-center gap-x-4 gap-y-1 text-body text-fg-muted">
         <span className="flex items-center gap-1">
@@ -50,7 +51,7 @@ export function SessionHeader({
         </span>
         {place && (
           <span className="flex items-center gap-1">
-            <Icon name="location" size={16} />
+            <Icon name="room" size={16} />
             {place}
           </span>
         )}
