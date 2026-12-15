@@ -18,7 +18,8 @@ export type ParentStudent = ExportStudent & {
 };
 export type ParentExam = {
   scope_text: string | null;
-  max_score: number;
+  /** Buổi kiểm tra chưa đặt cấu hình: null. */
+  max_score: number | null;
   class_avg: number | null;
   class_max: number | null;
 };
@@ -67,7 +68,8 @@ export type KetQuaKiemTraData = {
   scopeTitle: string;
   scopeText: string | null;
   total: string | null;
-  max: string;
+  /** Thang điểm; chưa đặt cấu hình thì null (không in «/ thang»). */
+  max: string | null;
   classAvg: string | null;
   classMax: string | null;
   message: string | null;
@@ -190,15 +192,16 @@ export function buildStudentCard(
   if (data.exam) {
     const max = data.exam.max_score;
     const total = student.exam_total ?? null;
+    const maxText = max === null ? null : UP_TO_TWO.format(max);
     return {
       kind: 'KIEM_TRA',
       head,
       studentName: student.full_name,
       attendance,
-      scopeTitle: `Kiểm tra • Thang điểm ${UP_TO_TWO.format(max)}`,
+      scopeTitle: maxText ? `Kiểm tra • Thang điểm ${maxText}` : 'Kiểm tra',
       scopeText: clean(data.exam.scope_text),
       total: total === null ? null : oneDecimal(total),
-      max: UP_TO_TWO.format(max),
+      max: maxText,
       classAvg: data.exam.class_avg === null ? null : oneDecimal(data.exam.class_avg),
       classMax: data.exam.class_max === null ? null : oneDecimal(data.exam.class_max),
       message,

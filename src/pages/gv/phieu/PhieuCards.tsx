@@ -206,7 +206,11 @@ export function KetQuaKiemTra({
           <span className="s3">{sparkle({}, 10)}</span>
           <div className="tong-nhan">TỔNG ĐIỂM</div>
           <div className="tong-so">
-            {data.total === null ? 'Chưa chấm' : `${data.total} / ${data.max}`}
+            {data.total === null
+              ? 'Chưa chấm'
+              : data.max
+                ? `${data.total} / ${data.max}`
+                : data.total}
           </div>
         </div>
         <div className="kq3" style={{ gridTemplateColumns: 'repeat(2, 1fr)' }}>
@@ -219,7 +223,7 @@ export function KetQuaKiemTra({
             <div className="kq-k">Điểm trung bình lớp</div>
             <div className="kq-v">
               {data.classAvg ?? '—'}
-              <small> / {data.max}</small>
+              {data.max && <small> / {data.max}</small>}
             </div>
           </div>
           <div className="kq cam">
@@ -231,7 +235,7 @@ export function KetQuaKiemTra({
             <div className="kq-k">Điểm cao nhất lớp</div>
             <div className="kq-v">
               {data.classMax ?? '—'}
-              <small> / {data.max}</small>
+              {data.max && <small> / {data.max}</small>}
             </div>
           </div>
         </div>

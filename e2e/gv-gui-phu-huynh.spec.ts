@@ -38,6 +38,8 @@ async function clear(db: pg.Client, project: string) {
     'session_attendance',
     'session_content_line',
     'session_content',
+    'session_class_report_export',
+    'session_class_report',
   ]) {
     await db.query(`delete from app.${table} where session_id in ${sessions}`, [code]);
   }

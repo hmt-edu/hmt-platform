@@ -204,6 +204,17 @@ describe('Kết quả kiểm tra (buổi kiểm tra)', () => {
     });
   });
 
+  it('buổi kiểm tra chưa đặt thang: tiêu đề «Kiểm tra», không in «/ thang»', () => {
+    const d = data({
+      exam: { scope_text: null, max_score: null, class_avg: null, class_max: null },
+    });
+    expect(buildStudentCard(d, { ...d.students[0]!, exam_total: 7 }, 10)).toMatchObject({
+      scopeTitle: 'Kiểm tra',
+      max: null,
+      total: '7,0',
+    });
+  });
+
   it('em có mặt chưa chấm: tổng điểm null (không in 0)', () => {
     const d = data({ exam: { scope_text: null, max_score: 10, class_avg: null, class_max: null } });
     const card = buildStudentCard(d, d.students[0]!, 10);

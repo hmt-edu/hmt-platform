@@ -1,9 +1,10 @@
 // Bước 6 của buổi dạy · «Gửi phụ huynh» (artifact PH00 anh Trường duyệt 15/12, Chat 15:25): xuất phiếu từng em và báo cáo cả lớp (PNG, PDF)
 // để giáo viên tự gửi vào nhóm Zalo (R-V2-40, QĐ-Đ291: không tự gửi). Phiếu KHÔNG hiện sẵn trên màn (anh đã bỏ); «Xem» mở hộp xem phiếu.
 // Em vắng không có phiếu (R-GV-04). Dữ liệu một lần gọi cho cả buổi. Tệp tạo trên trình duyệt, không lưu lên máy chủ.
+import { useQueryClient } from '@tanstack/react-query';
 import { useMemo, useRef, useState, type ReactNode } from 'react';
 import { useParams } from 'react-router';
-import { errorOf, FORBIDDEN_CODE, useBoolSetting } from '../../lib/db';
+import { errorOf, FORBIDDEN_CODE, rpc, useBoolSetting, useDb } from '../../lib/db';
 import { Button, ButtonLink } from '../../ui/Button';
 import { Tag } from '../../ui/Data';
 import { Spinner, StateView } from '../../ui/Feedback';
@@ -22,6 +23,7 @@ import {
   type ParentReportData,
   type PhieuEm,
 } from './phieu/parentReport';
+import { sessionExportKey } from './classReport';
 import { useParentReport } from './phieu/useParentReport';
 import { buildMissing } from './sessionCompletion';
 import { SessionHeader } from './SessionHeader';
@@ -113,10 +115,14 @@ function ParentReportView({ sessionId, data }: { sessionId: string; data: Parent
   );
   const classCard = useMemo(() => buildClassCard(merged), [merged]);
   const withCard = rows.filter((r) => r.card !== null);
-  // MVP (Chat 15:25 mục 5): «Đã xuất» giữ trong phiên, không lưu DB.
+  // «Đã xuất» dùng lại cờ có sẵn (Chat 16:15 mục 3): phiếu em app.set_reviews_exported (mig 823), báo cáo lớp app.mark_class_report_exported
+  // (mig 731/748), khớp số với màn Nhận xét. Trạng thái trên màn cập nhật ngay sau khi ghi cờ.
   const [exported, setExported] = useState<Set<string>>(
-    () => new Set(data.exported_student_ids ?? []),
+    () =>
+      new Set([...(data.exported_student_ids ?? []), ...(data.report_exported ? [CLASS_KEY] : [])]),
   );
+  const supabase = useDb();
+  const client = useQueryClient();
   const [busy, setBusy] = useState<string | null>(null);
   const [preview, setPreview] = useState<string | null>(null);
   const shelf = useRef<HTMLDivElement>(null);
@@ -135,16 +141,41 @@ function ParentReportView({ sessionId, data }: { sessionId: string; data: Parent
     const row = rows.find((r) => r.studentId === key);
     return studentFileName(row?.name ?? key, date, ext);
   }
+  /** Ghi cờ Đã xuất sau khi tệp đã tải (một lần gọi cho cả mảng em, mig 823). Lỗi thì báo, tệp vẫn đã tải. */
+  async function markExported(keys: string[]): Promise<boolean> {
+    const students = keys.filter((k) => k !== CLASS_KEY);
+    try {
+      if (students.length > 0)
+        await rpc(supabase, 'set_reviews_exported', {
+          p_session_id: sessionId,
+          p_student_ids: students,
+          p_exported: true,
+        });
+      if (keys.includes(CLASS_KEY))
+        await rpc(supabase, 'mark_class_report_exported', { p_session_id: sessionId });
+      return true;
+    } catch (e) {
+      toast({
+        tone: 'warning',
+        title: `Đã tải tệp nhưng chưa ghi được dấu Đã xuất. ${errorOf(e).message}`,
+      });
+      return false;
+    } finally {
+      void client.invalidateQueries({ queryKey: ['gv-exported', sessionId] });
+      void client.invalidateQueries({ queryKey: sessionExportKey(sessionId) });
+    }
+  }
   async function run(task: string, keys: string[], job: () => Promise<void>) {
     setBusy(task);
     try {
       await job();
-      setExported((cur) => new Set([...cur, ...keys]));
     } catch (e) {
       toast({ tone: 'danger', title: `Không xuất được phiếu. ${errorOf(e).message}` });
-    } finally {
       setBusy(null);
+      return;
     }
+    if (await markExported(keys)) setExported((cur) => new Set([...cur, ...keys]));
+    setBusy(null);
   }
   function exportOne(key: string, format: Format) {
     const node = nodeOf(key);
