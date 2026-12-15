@@ -18,6 +18,7 @@ import {
   withScope,
   inStatusChip,
   listOrder,
+  timeOrder,
   progressChips,
   ratioText,
   sessionNumbers,
@@ -50,6 +51,23 @@ describe('GV2-03 Danh sách', () => {
       'dang',
       'truoc',
       'sau',
+    ]);
+  });
+
+  it('timeOrder: tăng dần theo ngày rồi giờ, việc gấp không nhảy lên đầu (lỗi Tester 12:05: nhóm Ngày sai thứ tự)', () => {
+    const rows = [
+      s('muon', '2026-12-15', ['QUA_HAN']),
+      s('sang', '2026-12-08', [], { start_time: '08:00:00' }),
+      s('toi', '2026-12-08', ['QUA_HAN'], { start_time: '18:00:00' }),
+      s('dem', '2026-12-08', [], { start_time: '00:00:00' }),
+      s('truoc', '2026-12-11'),
+    ];
+    expect(timeOrder(rows).map((r) => r.session_id)).toEqual([
+      'dem',
+      'sang',
+      'toi',
+      'truoc',
+      'muon',
     ]);
   });
 

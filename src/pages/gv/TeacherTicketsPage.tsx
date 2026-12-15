@@ -88,7 +88,15 @@ const COLUMN_DEFS = (
   {
     key: 'group',
     label: 'Nhóm',
-    render: (r) => (r.group_name ? <Tag tone="neutral">{r.group_name}</Tag> : MUTED),
+    render: (r) =>
+      r.group_name ? (
+        // Chat 19:25: Nhóm là chip xám (artifact GV14a), cho xuống dòng để nhường chỗ cho Tiêu đề.
+        <Tag tone="neutral" wrap>
+          {r.group_name}
+        </Tag>
+      ) : (
+        MUTED
+      ),
   },
   {
     key: 'title',
@@ -100,15 +108,30 @@ const COLUMN_DEFS = (
       </>
     ),
   },
-  { key: 'class', label: 'Lớp', render: (r) => (r.class_code ? classLabel(r.class_code) : MUTED) },
+  {
+    key: 'class',
+    label: 'Lớp',
+    render: (r) => {
+      if (!r.class_code) return MUTED;
+      const label = classLabel(r.class_code);
+      // Có tên lớp (môn · khối) thì một dòng; lớp ngoài «lớp của tôi» chỉ có mã dài thì chặn bề rộng 9rem và cho xuống dòng (bảng chia cột theo bề rộng tối đa nên break-all một mình không đủ), không ép cột Tiêu đề.
+      return label === r.class_code ? (
+        <span className="inline-block max-w-36 break-all">{label}</span>
+      ) : (
+        <span className="whitespace-nowrap">{label}</span>
+      );
+    },
+  },
   { key: 'student', label: 'Học sinh', render: (r) => r.student_name ?? MUTED },
   {
     key: 'status',
     label: 'Trạng thái',
     render: (r) => (
-      <GvStatusChip tone={ticketStatusTone(r.status_code)}>
-        {statusName(r.status_code)}
-      </GvStatusChip>
+      <span className="whitespace-nowrap">
+        <GvStatusChip tone={ticketStatusTone(r.status_code)}>
+          {statusName(r.status_code)}
+        </GvStatusChip>
+      </span>
     ),
   },
   {
