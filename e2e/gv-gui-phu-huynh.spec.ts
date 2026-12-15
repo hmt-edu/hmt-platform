@@ -83,7 +83,8 @@ test.beforeAll(async ({}, testInfo) => {
       )
     ).rows[0]!.id;
     await db.query(
-      "insert into app.session_content (session_id, branch_id, homework_text) values ($1, $2, 'Bài giả E2E trang 10')",
+      // Mig 873 (R-V2-35): bước nội dung đủ khi đã chọn Giao kèm chữ BTVN.
+      "insert into app.session_content (session_id, branch_id, homework_text, homework_mode) values ($1, $2, 'Bài giả E2E trang 10', 'GIAO')",
       [sessionId, branch],
     );
     await db.query(
@@ -140,6 +141,7 @@ test('GPH-0: chưa chấm nhận xét thì mọi nút xuất khoá, bấm không
     'href',
     `/gv/buoi/${sessionId}/cham-nhan-xet`,
   );
+  await expect(page.getByRole('link', { name: /^Mở bước/ })).toHaveCount(1);
   let downloads = 0;
   page.on('download', () => (downloads += 1));
   for (const name of ['Tải PNG Em giả E2E An', 'Tải PDF báo cáo cả lớp', 'Tải tất cả PNG (ZIP)']) {
