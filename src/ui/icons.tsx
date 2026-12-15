@@ -21,6 +21,7 @@ import {
   CircleUser,
   ClipboardList,
   CreditCard,
+  DoorClosed,
   Eye,
   EyeOff,
   GraduationCap,
@@ -157,6 +158,8 @@ export const ICONS = {
   key: KeyRound,
   loading: LoaderCircle,
   location: MapPin,
+  // Phòng học ở đầu trang buổi dạy (artifact S03: «Cơ sở 1 · Phòng 201» đi với biểu tượng cửa).
+  room: DoorClosed,
   logout: LogOut,
   menu: Menu,
   phone: Smartphone,
