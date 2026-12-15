@@ -34,6 +34,7 @@ export const BAI_CO_BUOI: Record<string, VaiDay[]> = {
   'gv-bao-cao-lop': CHI_GV,
   'gv-cham-btvn': CHI_GV,
   'gv-cham-kiem-tra': CHI_GV,
+  'gv-gui-phu-huynh': CHI_GV,
   'gv-hoan-tat': CHI_GV,
   'gv-noi-dung': CHI_GV,
   'gv-ticket': CHI_GV,

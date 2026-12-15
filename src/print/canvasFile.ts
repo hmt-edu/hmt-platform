@@ -9,7 +9,7 @@ function toPngBlob(canvas: HTMLCanvasElement): Promise<Blob> {
   });
 }
 
-function saveBlob(blob: Blob, fileName: string) {
+export function saveBlob(blob: Blob, fileName: string) {
   const url = URL.createObjectURL(blob);
   const a = document.createElement('a');
   a.href = url;
