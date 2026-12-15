@@ -57,16 +57,22 @@ test('Lịch dạy theo canvas: hàng tên thứ ở Tháng, một ngày ở Ng�
 
 // Đổi từ «không cuộn trang» (L16): anh Trường chốt 15/12 (QUYET-DINH-ANH.md, mục 15/12 02:56) dùng thang chữ đầy đủ như artifact
 // (thân 16px), nên Trang chủ ở laptop thấp được phép cuộn dọc. Điều còn phải đúng: cuộn tới đáy thấy đủ các khối, không bị cắt.
-test('Trang chủ ở laptop thấp 1366x768: cuộn được tới khối cuối, không bị cắt (thang chữ đầy đủ)', async ({
+// Chat 23:18, 23:55 15/12: Trang chủ laptop vừa một màn, hai cột Lịch dạy | Công việc; Thông báo và Truy cập nhanh chỉ còn ở điện thoại.
+test('Trang chủ ở laptop thấp 1366x768: không cuộn trang, Lịch dạy và Công việc nằm trọn trong màn, không còn Thông báo và Truy cập nhanh', async ({
   page,
 }) => {
-  test.skip(isPhone(page), 'điện thoại một cột');
-  await loginStaffUntil(page, 'gv.cs5', /\/gv$/);
+  test.skip(isPhone(page), 'điện thoại một cột, cuộn trang');
   await page.setViewportSize({ width: 1366, height: 768 });
-  await expect(page.getByRole('region', { name: /Lịch dạy hôm nay/ })).toBeVisible();
-  const quick = page.getByRole('region', { name: 'Truy cập nhanh' });
-  await quick.scrollIntoViewIfNeeded();
-  await expect(quick).toBeInViewport();
+  await loginStaffUntil(page, 'gv.cs5', /\/gv$/);
+  await expect(page.getByRole('region', { name: /Lịch dạy hôm nay/ })).toBeInViewport({ ratio: 1 });
+  await expect(page.getByRole('region', { name: /Công việc cần xử lý/ })).toBeInViewport({
+    ratio: 1,
+  });
+  await expect(page.getByRole('region', { name: 'Truy cập nhanh' })).toBeHidden();
+  await expect(page.getByRole('region', { name: 'Thông báo' })).toBeHidden();
+  expect(
+    await page.evaluate<number>('document.documentElement.scrollHeight - window.innerHeight'),
+  ).toBeLessThanOrEqual(0);
 });
 
 // Lỗi tái hiện (staging 15/12 sau #1393): ở màn thấp (cao ≤ 820, như laptop anh Trường 1470×767) số khối «Tổng quan» còn lớp thu gọn
