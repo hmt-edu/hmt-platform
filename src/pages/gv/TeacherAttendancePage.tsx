@@ -39,6 +39,8 @@ import {
 
 /** Chữ của artifact S05 khi chưa điểm danh đủ mà muốn đi tiếp. */
 const NOT_ALL_MARKED = 'Hãy điểm danh đủ tất cả học sinh trước khi đi tiếp';
+// Buổi đã chốt lịch mà lớp chưa có em nào ghi danh (anh Trường 09:14 15/12): không điểm danh được, không cho đi tiếp.
+const NO_STUDENTS = 'Lớp chưa có học sinh ghi danh';
 
 export function TeacherAttendancePage() {
   const { id = '' } = useParams();
@@ -156,6 +158,9 @@ export function TeacherAttendancePage() {
   const firstStatus = data.statuses[0];
   // Đã điểm danh đủ và không còn bản nháp: hiện tóm tắt, nút «Bước tiếp» và «Sửa điểm danh» (khung GV05_buoc_tiep).
   const allMarked = total > 0 && marked === total;
+  // Lớp rỗng: báo trong vùng bảng, ẩn «Tick nhanh», khoá «Tiếp theo» và các bước sau với lý do riêng.
+  const noStudents = total === 0;
+  const lockReason = noStudents ? NO_STUDENTS : NOT_ALL_MARKED;
   // «↺ Làm lại» chỉ bấm được khi có gì để xoá (trạng thái hoặc ghi chú của giáo viên).
   // Tên trạng thái đầu danh mục (Có mặt) viết thường cho nút và hộp «Tick nhanh» (artifact S05).
   const firstName = firstStatus ? firstStatus.name.toLocaleLowerCase('vi') : '';
@@ -189,7 +194,7 @@ export function TeacherAttendancePage() {
         current={1}
         done={allMarked && !dirty ? [1] : []}
         exam={overview?.review_form === 'DIEM'}
-        lock={done || allMarked ? undefined : { from: 2, reason: NOT_ALL_MARKED }}
+        lock={done || allMarked ? undefined : { from: 2, reason: lockReason }}
       />
       <UnsavedGuard
         when={dirty && !auto.onlySaving}
@@ -224,95 +229,103 @@ export function TeacherAttendancePage() {
 
       {/* Laptop: một thẻ, danh sách cuộn trong thẻ (không cuộn cả trang); điện thoại: từng em một thẻ. */}
       <div className="lg:overflow-hidden lg:rounded-card lg:border lg:border-border lg:bg-surface">
-        {/* Artifact S05 (Chat 02:56 15/12): «Tick nhanh» nằm trong thẻ bảng, luôn hiện; bấm ra hộp xác nhận. */}
-        <div className="flex items-center justify-end border-b border-border px-4 py-2 max-lg:mb-2 max-lg:border-0 max-lg:px-0">
-          <Button
-            variant="secondary"
-            icon="check"
-            className="border-success-solid text-success-solid hover:bg-success-subtle"
-            disabled={done || !firstStatus}
-            onClick={() => setDialog('tick')}
-          >
-            Tick nhanh: {firstName} cả lớp
-          </Button>
-        </div>
-        <div
-          aria-hidden="true"
-          className={cn(
-            'hidden border-b border-border bg-surface-subtle px-4 py-2 text-caption font-semibold text-fg-muted',
-            ROW,
-          )}
-        >
-          <span>#</span>
-          <span>Họ và tên</span>
-          <span>Trạng thái điểm danh</span>
-          <span>Ghi chú</span>
-          <span>Vận hành</span>
-          <span>Lệch</span>
-          <span>Ghi chú vận hành</span>
-        </div>
-        <ul
-          className="relative flex flex-col gap-2 lg:max-h-[calc(100dvh-29rem)] lg:min-h-64 lg:gap-0 lg:overflow-y-auto"
-          aria-label="Danh sách em"
-        >
-          {data.students.map((s, index) => {
-            const current = effectiveStatus(s, draft);
-            const mismatch =
-              current !== null && s.ops_status_code !== null && s.ops_status_code !== current;
-            return (
-              <li
-                key={s.student_id}
-                ref={(el) => {
-                  rows.current[s.student_id] = el;
-                }}
-                tabIndex={done ? -1 : 0}
-                onKeyDown={(e) => onRowKey(e, index)}
-                className={cn(
-                  'focus-ring flex flex-col gap-2 rounded-control border border-border bg-surface p-3',
-                  'lg:rounded-none lg:border-0 lg:border-b lg:px-4 lg:py-2',
-                  mismatch && 'lg:bg-brand-50',
-                  ROW,
-                )}
+        {/* Artifact S05 (Chat 02:56 15/12): «Tick nhanh» nằm trong thẻ bảng, luôn hiện; bấm ra hộp xác nhận. Lớp rỗng thì ẩn. */}
+        {noStudents ? (
+          <StateView kind="empty" title={NO_STUDENTS} headingLevel={2}>
+            Liên hệ Vận hành để thêm học sinh vào lớp.
+          </StateView>
+        ) : (
+          <>
+            <div className="flex items-center justify-end border-b border-border px-4 py-2 max-lg:mb-2 max-lg:border-0 max-lg:px-0">
+              <Button
+                variant="secondary"
+                icon="check"
+                className="border-success-solid text-success-solid hover:bg-success-subtle"
+                disabled={done || !firstStatus}
+                onClick={() => setDialog('tick')}
               >
-                <span className="hidden text-fg-muted tabular lg:block">{index + 1}</span>
-                <div className="min-w-0">
-                  <p className="font-semibold">
-                    {s.full_name} {s.is_trial && <Tag tone="info">Học thử</Tag>}
-                  </p>
-                  {s.has_review && (
-                    <p className="text-caption text-fg-muted">
-                      Đã chấm nhận xét ở bước 3. Đổi sang Vắng thì điểm không được tính.
+                Tick nhanh: {firstName} cả lớp
+              </Button>
+            </div>
+            <div
+              aria-hidden="true"
+              className={cn(
+                'hidden border-b border-border bg-surface-subtle px-4 py-2 text-caption font-semibold text-fg-muted',
+                ROW,
+              )}
+            >
+              <span>#</span>
+              <span>Họ và tên</span>
+              <span>Trạng thái điểm danh</span>
+              <span>Ghi chú</span>
+              <span>Vận hành</span>
+              <span>Lệch</span>
+              <span>Ghi chú vận hành</span>
+            </div>
+            <ul
+              className="relative flex flex-col gap-2 lg:max-h-[calc(100dvh-29rem)] lg:min-h-64 lg:gap-0 lg:overflow-y-auto"
+              aria-label="Danh sách em"
+            >
+              {data.students.map((s, index) => {
+                const current = effectiveStatus(s, draft);
+                const mismatch =
+                  current !== null && s.ops_status_code !== null && s.ops_status_code !== current;
+                return (
+                  <li
+                    key={s.student_id}
+                    ref={(el) => {
+                      rows.current[s.student_id] = el;
+                    }}
+                    tabIndex={done ? -1 : 0}
+                    onKeyDown={(e) => onRowKey(e, index)}
+                    className={cn(
+                      'focus-ring flex flex-col gap-2 rounded-control border border-border bg-surface p-3',
+                      'lg:rounded-none lg:border-0 lg:border-b lg:px-4 lg:py-2',
+                      mismatch && 'lg:bg-brand-50',
+                      ROW,
+                    )}
+                  >
+                    <span className="hidden text-fg-muted tabular lg:block">{index + 1}</span>
+                    <div className="min-w-0">
+                      <p className="font-semibold">
+                        {s.full_name} {s.is_trial && <Tag tone="info">Học thử</Tag>}
+                      </p>
+                      {s.has_review && (
+                        <p className="text-caption text-fg-muted">
+                          Đã chấm nhận xét ở bước 3. Đổi sang Vắng thì điểm không được tính.
+                        </p>
+                      )}
+                    </div>
+                    <AttendanceSegment
+                      studentName={s.full_name}
+                      statuses={data.statuses}
+                      value={current}
+                      disabled={done}
+                      onChange={(code) => choose(s, code)}
+                    />
+                    <TeacherNoteInput
+                      key={`${s.student_id}:${s.teacher_note ?? ''}`}
+                      sessionId={id}
+                      student={s}
+                      disabled={done}
+                    />
+                    <p className="flex items-center gap-2">
+                      <span className="text-caption text-fg-muted lg:hidden">Vận hành</span>
+                      <OpsStatus status={data.statuses.find((x) => x.code === s.ops_status_code)} />
                     </p>
-                  )}
-                </div>
-                <AttendanceSegment
-                  studentName={s.full_name}
-                  statuses={data.statuses}
-                  value={current}
-                  disabled={done}
-                  onChange={(code) => choose(s, code)}
-                />
-                <TeacherNoteInput
-                  key={`${s.student_id}:${s.teacher_note ?? ''}`}
-                  sessionId={id}
-                  student={s}
-                  disabled={done}
-                />
-                <p className="flex items-center gap-2">
-                  <span className="text-caption text-fg-muted lg:hidden">Vận hành</span>
-                  <OpsStatus status={data.statuses.find((x) => x.code === s.ops_status_code)} />
-                </p>
-                <span className={cn(!mismatch && 'hidden lg:block lg:text-fg-muted')}>
-                  {mismatch ? <Tag tone="danger">Lệch</Tag> : '—'}
-                </span>
-                <p className="text-caption text-fg-muted lg:text-body">
-                  <span className="lg:hidden">Ghi chú vận hành: </span>
-                  {s.ops_visible_note ?? '—'}
-                </p>
-              </li>
-            );
-          })}
-        </ul>
+                    <span className={cn(!mismatch && 'hidden lg:block lg:text-fg-muted')}>
+                      {mismatch ? <Tag tone="danger">Lệch</Tag> : '—'}
+                    </span>
+                    <p className="text-caption text-fg-muted lg:text-body">
+                      <span className="lg:hidden">Ghi chú vận hành: </span>
+                      {s.ops_visible_note ?? '—'}
+                    </p>
+                  </li>
+                );
+              })}
+            </ul>
+          </>
+        )}
       </div>
 
       {saveError && <Alert tone="danger">{saveError}</Alert>}
@@ -343,7 +356,7 @@ export function TeacherAttendancePage() {
             <Button
               variant="primary"
               aria-disabled="true"
-              title={NOT_ALL_MARKED}
+              title={lockReason}
               className="cursor-not-allowed opacity-45 max-lg:w-full"
             >
               Tiếp theo: Ghi nội dung buổi

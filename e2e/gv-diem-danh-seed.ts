@@ -146,3 +146,23 @@ export async function markAsAssistant(
     await db.end();
   }
 }
+
+/**
+ * Buổi Chốt lịch hôm nay 16:00–17:30 cùng lớp và giáo viên với buổi `sessionId`, KHÔNG có em nào (lớp chưa ghi danh; anh Trường 09:14 15/12).
+ * Không chồng giờ hai buổi kia (R-LOP-08). Chỉ bài lớp rỗng gọi, để các bài khác không thấy buổi thừa.
+ */
+export async function seedEmptySession(sessionId: string): Promise<string> {
+  const db = new pg.Client({ connectionString: DB_URL });
+  await db.connect();
+  try {
+    const res = await db.query<{ id: string }>(
+      `insert into app.class_session (class_id, branch_id, session_no, session_date, start_time, end_time, teacher_id, status_code, type_code)
+       select class_id, branch_id, 904, session_date, '16:00', '17:30', teacher_id, 'DA_CHOT', 'CHINH'
+         from app.class_session where id = $1 returning id`,
+      [sessionId],
+    );
+    return res.rows[0]?.id ?? '';
+  } finally {
+    await db.end();
+  }
+}
