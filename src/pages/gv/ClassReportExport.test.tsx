@@ -79,3 +79,23 @@ describe('Xuất báo cáo lớp: không xuất dữ liệu cũ (RS-30-42 (6))',
     expect(canSubmitExport({ ...ok, ready: false })).toBe(false);
   });
 });
+
+describe('Xuất báo cáo lớp: buổi không có học sinh nào (Chat 10:26 15/12)', () => {
+  beforeEach(() => rpc.mockReset());
+
+  it('0 em: báo rõ, nút Xuất khoá, không ghi cờ đã xuất', async () => {
+    setup();
+    rpc.mockResolvedValueOnce({ ...exportData, attendance: { present: 0, total: 0 } });
+    fireEvent.click(screen.getByRole('button', { name: 'Xuất báo cáo lớp' }));
+    expect(
+      await screen.findByText(/Buổi không có học sinh nào nên không có báo cáo lớp để xuất/),
+    ).toBeTruthy();
+    expect(exportButton().hasAttribute('disabled')).toBe(true);
+    fireEvent.click(exportButton());
+    expect(rpc).not.toHaveBeenCalledWith(
+      expect.anything(),
+      'mark_class_report_exported',
+      expect.anything(),
+    );
+  });
+});

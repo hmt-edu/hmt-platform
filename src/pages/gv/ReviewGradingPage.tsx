@@ -37,6 +37,8 @@ import { homeworkProgress, isHomeworkDone, readyHomeworkItems } from './reviewHo
 import { ReviewStats } from './ReviewStats';
 import { CriteriaDialog } from './CriteriaDialog';
 import { GvStepFooter } from './GvStepFooter';
+import { EmptySessionNotice } from './EmptySessionNotice';
+import { useEmptySessionNotice } from './useEmptySessionNotice';
 import { ReviewGrid } from './ReviewGrid';
 import { ReviewSessionActions } from './ReviewSessionActions';
 import { StudentPicker } from './StudentPicker';
@@ -157,6 +159,8 @@ function ReviewForm({ sheet, readOnly }: { sheet: ReviewSheet; readOnly: boolean
   const isLast = index >= sheet.students.length - 1;
   const exported = useExportedStudents(sessionId);
   const exportedSet = new Set(exported.data ?? []);
+  // Buổi không còn em nào (Chat 10:26 15/12): nói rõ vì sao, không vẽ lưới «0/0 em», khoá đánh dấu xong và nút chuyển em.
+  const empty = useEmptySessionNotice(sessionId, !readOnly && sheet.students.length === 0);
 
   /** Em «xong»: chấm đủ mọi tiêu chí đang bật và (nếu buổi trước có giao) đã chấm BTVN. Em vắng không tính. */
   const isDone = (s: ReviewStudent) =>
@@ -246,7 +250,7 @@ function ReviewForm({ sheet, readOnly }: { sheet: ReviewSheet; readOnly: boolean
       {/* Bản xem CRM không có thanh bước của cổng Giáo viên. */}
       {!readOnly && <SessionStepBar sessionId={sessionId} current={3} />}
 
-      {sheet.criteria.length > 0 && (
+      {sheet.criteria.length > 0 && !empty && (
         <ReviewStats
           review={progress}
           homework={hwSheet ? homeworkProgress(hwSheet, hwDrafts) : undefined}
@@ -260,7 +264,21 @@ function ReviewForm({ sheet, readOnly }: { sheet: ReviewSheet; readOnly: boolean
             : 'Buổi này đã Hoàn thành hoặc chưa chốt lịch nên chỉ xem. Cần sửa thì tạo ticket cho vận hành.'}
         </Alert>
       )}
-      {sheet.criteria.length === 0 ? (
+      {empty ? (
+        <>
+          <EmptySessionNotice notice={empty} />
+          <GvStepFooter
+            sessionId={sessionId}
+            prevPath="noi-dung"
+            status={auto.status}
+            flush={auto.flush}
+            unsaved={dirty}
+            canComplete={sheet.session.status_code === 'DA_CHOT'}
+            hint={empty.title}
+            blocked={empty.title}
+          />
+        </>
+      ) : sheet.criteria.length === 0 ? (
         <StateView kind="empty" title="Chưa mở nhận xét của buổi">
           {readOnly
             ? 'Giáo viên chưa mở nhận xét của buổi này.'
