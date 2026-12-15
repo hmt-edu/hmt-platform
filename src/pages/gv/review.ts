@@ -66,6 +66,11 @@ export function isPresent(student: ReviewStudent): boolean {
   return student.attendance_code !== null && PRESENT_CODES.includes(student.attendance_code);
 }
 
+/** Em đã điểm danh vắng (không chấm): bảng S07 không vẽ dòng, ghi tên ở dòng «Vắng không chấm» dưới bảng (artifact S07). */
+export function isAbsentMarked(student: ReviewStudent): boolean {
+  return student.attendance_code !== null && !isPresent(student);
+}
+
 /**
  * Chữ gợi ý ⓘ của một tiêu chí (artifact S07, Chat 02:56 15/12 mục 6): gợi ý theo môn (nếu có), rồi mô tả từng mức từ cao xuống thấp.
  * Không có gì để hiện thì null: không đặt ⓘ câm.

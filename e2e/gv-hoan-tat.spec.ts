@@ -143,7 +143,7 @@ test('GV-09: thiếu điểm danh 1 em: hộp liệt kê em đó, Hoàn tất kh
 }) => {
   await loginStaffUntil(page, nguoiDayBai('gv'), /\/gv$/);
   await page.goto(`/gv/buoi/${session}/cham-nhan-xet`);
-  await page.getByRole('button', { name: 'Kiểm và hoàn tất' }).click();
+  await page.getByRole('button', { name: 'Đánh dấu đã xong' }).click();
   const dialog = page.getByRole('dialog', { name: 'Kiểm và hoàn tất buổi' });
   await expect(dialog).toBeVisible();
   await expectAccessible(page);
@@ -177,7 +177,7 @@ test('GV-09: đủ việc trước hạn: hiện Đúng hạn', async ({ page })
   await overviewComplete(page, new Date(Date.now() + 5 * 3_600_000).toISOString());
   await loginStaffUntil(page, nguoiDayBai('gv'), /\/gv$/);
   await page.goto(`/gv/buoi/${session}/cham-nhan-xet`);
-  await page.getByRole('button', { name: 'Kiểm và hoàn tất' }).click();
+  await page.getByRole('button', { name: 'Đánh dấu đã xong' }).click();
   const stamp = page.getByTestId('gv09-stamp');
   await expect(stamp).toHaveText('Đúng hạn');
   await expect(page.getByRole('link', { name: 'Hoàn tất buổi', exact: true })).toBeVisible();
@@ -189,7 +189,7 @@ test('GV-09: đủ việc sau hạn: hiện Trễ hạn (3 giờ 1 phút làm tr
   await overviewComplete(page, new Date(Date.now() - (3 * 3_600_000 + 60_000)).toISOString());
   await loginStaffUntil(page, nguoiDayBai('gv'), /\/gv$/);
   await page.goto(`/gv/buoi/${session}/cham-nhan-xet`);
-  await page.getByRole('button', { name: 'Kiểm và hoàn tất' }).click();
+  await page.getByRole('button', { name: 'Đánh dấu đã xong' }).click();
   await expect(page.getByTestId('gv09-stamp')).toHaveText('Trễ hạn 4 giờ');
 });
 

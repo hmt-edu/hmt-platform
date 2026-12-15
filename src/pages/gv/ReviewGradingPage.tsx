@@ -1,23 +1,22 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { Navigate, useParams, useSearchParams } from 'react-router';
 import { Button, ButtonLink } from '../../ui/Button';
-import { ConfirmDialog, UnsavedGuard } from '../../ui/Dialogs';
+import { UnsavedGuard } from '../../ui/Dialogs';
 import { Alert, Spinner, StateView } from '../../ui/Feedback';
 import { useSessionOverview } from './useSessionContent';
 import { Tag, type TagTone } from '../../ui/Data';
 import { useCrumbTail } from '../../layout/CrumbTail';
-import { errorOf, FORBIDDEN_CODE } from '../../lib/db';
+import { errorOf, FORBIDDEN_CODE, useBoolSetting } from '../../lib/db';
 import {
   deadlineText,
   buildSave,
   cellOf,
   classProgress,
-  clearReview,
   EMPTY_DRAFT,
-  hasReviewInput,
   GROUP_LABEL,
   GROUP_ORDER,
   isEnabled,
+  isAbsentMarked,
   isPresent,
   isReviewDirty,
   isReviewEditable,
@@ -37,6 +36,9 @@ import { homeworkProgress, isHomeworkDone, readyHomeworkItems } from './reviewHo
 import { ReviewStats } from './ReviewStats';
 import { CriteriaDialog } from './CriteriaDialog';
 import { GvStepFooter } from './GvStepFooter';
+import { AutoSaveStatusView } from './AutoSaveStatusView';
+import { ClassReportExport } from './ClassReportExport';
+import type { MenuItem } from '../../ui/Overlays';
 import { EmptySessionNotice } from './EmptySessionNotice';
 import { useEmptySessionNotice } from './useEmptySessionNotice';
 import { ReviewGrid } from './ReviewGrid';
@@ -126,6 +128,9 @@ export function ReviewScreen({
   return <ReviewForm key={query.data.session.session_id} sheet={query.data} readOnly={readOnly} />;
 }
 
+/** Artifact S07: chưa nhận xét đủ cả lớp thì «Đánh dấu đã xong» mờ, rê chuột đọc câu này. */
+const NOT_ALL_REVIEWED = 'Phải nhận xét đủ mọi học sinh mới đánh dấu đã xong';
+
 function ReviewForm({ sheet, readOnly }: { sheet: ReviewSheet; readOnly: boolean }) {
   const sessionId = sheet.session.session_id;
   const save = useSaveReview(sessionId);
@@ -139,7 +144,6 @@ function ReviewForm({ sheet, readOnly }: { sheet: ReviewSheet; readOnly: boolean
   const phone = narrow || readOnly;
   const [draft, setDraft] = useState<ReviewDraft>(EMPTY_DRAFT);
   const [criteriaOpen, setCriteriaOpen] = useState(false);
-  const [resetOpen, setResetOpen] = useState(false);
   const [hwDrafts, setHwDrafts] = useState<Record<string, HomeworkDraft>>({});
   // Nút «Nhận xét» ở bảng học sinh màn Buổi dạy mở đúng em (?em=mã học sinh; anh chốt 08/12 23:45, bỏ ngăn kéo).
   const [params] = useSearchParams();
@@ -198,6 +202,13 @@ function ReviewForm({ sheet, readOnly }: { sheet: ReviewSheet; readOnly: boolean
   };
 
   const goNext = () => select(Math.min(index + 1, sheet.students.length - 1));
+  const marking = sheet.session.status_code === 'DA_CHOT';
+  const notAllReviewed = progress.total > 0 && progress.done < progress.total;
+  // Artifact S07 khoá «Đánh dấu đã xong» khi chưa nhận xét đủ; luật thắng artifact: chỉ khoá khi Cài đặt bắt buộc nhận xét đủ mới
+  // Hoàn thành (session_done_requires_review, R-V2-39). Tham số tắt thì nút mở hộp «Kiểm và hoàn tất» liệt kê việc còn thiếu (GV-09).
+  const requiresReview = useBoolSetting('session_done_requires_review');
+  const shownCount = sheet.students.filter((s) => !isAbsentMarked(s)).length;
+  const absentNames = sheet.students.filter(isAbsentMarked).map((s) => s.full_name);
   const exportItems = sheet.students.map((s) => ({
     studentId: s.student_id,
     name: s.full_name,
@@ -205,6 +216,28 @@ function ReviewForm({ sheet, readOnly }: { sheet: ReviewSheet; readOnly: boolean
     card: isStudentComplete(EMPTY_DRAFT, s, sheet.criteria) ? buildReviewCard(sheet, s) : null,
     exported: exportedSet.has(s.student_id),
   }));
+  // Hai lối xuất ở menu ⌄ cạnh «Đánh dấu đã xong» (như S08, Chat 03:24 15/12).
+  const [exportOpen, setExportOpen] = useState<'cards' | 'report' | null>(null);
+  const exportMenu: MenuItem[] = [
+    {
+      kind: 'action',
+      label: 'Xuất nhận xét cả lớp',
+      icon: 'download',
+      onSelect: () => setExportOpen('cards'),
+      ...(dirty
+        ? { unavailable: 'Lưu xong mới xuất' }
+        : exportItems.every((i) => i.card === null)
+          ? { unavailable: 'Chưa có em nhận xét xong' }
+          : {}),
+    },
+    {
+      kind: 'action',
+      label: 'Xuất báo cáo lớp',
+      icon: 'download',
+      onSelect: () => setExportOpen('report'),
+      ...(dirty ? { unavailable: 'Lưu xong mới xuất' } : {}),
+    },
+  ];
 
   return (
     <div className="flex w-full flex-1 flex-col gap-3 p-4 lg:pb-0">
@@ -231,7 +264,9 @@ function ReviewForm({ sheet, readOnly }: { sheet: ReviewSheet; readOnly: boolean
                 </Tag>
               )
             )}
-            {sheet.criteria.length > 0 && student && (
+            {/* Artifact S07 (Ra soát 11:58, Chat 12:18 15/12): đang nhận xét thì đầu buổi chỉ có chip hạn; hai lối xuất nằm ở menu ⌄
+                cạnh «Đánh dấu đã xong» như S08 (Chat 03:24). Buổi đã Hoàn thành (không còn chân) và bản xem CRM giữ nút xuất ở đây. */}
+            {sheet.criteria.length > 0 && student && (readOnly || !marking) && (
               <ExportPanel
                 compact
                 showOne={phone}
@@ -243,14 +278,15 @@ function ReviewForm({ sheet, readOnly }: { sheet: ReviewSheet; readOnly: boolean
                 items={exportItems}
               />
             )}
-            {!readOnly && <ReviewSessionActions sessionId={sessionId} unsaved={dirty} />}
+            {!readOnly && <ReviewSessionActions sessionId={sessionId} unsaved={dirty} ticketOnly />}
           </>
         }
       />
       {/* Bản xem CRM không có thanh bước của cổng Giáo viên. */}
       {!readOnly && <SessionStepBar sessionId={sessionId} current={3} />}
 
-      {sheet.criteria.length > 0 && !empty && (
+      {/* Artifact S07 không có hàng thẻ tiến độ; bản xem CRM giữ. */}
+      {readOnly && sheet.criteria.length > 0 && !empty && (
         <ReviewStats
           review={progress}
           homework={hwSheet ? homeworkProgress(hwSheet, hwDrafts) : undefined}
@@ -335,26 +371,24 @@ function ReviewForm({ sheet, readOnly }: { sheet: ReviewSheet; readOnly: boolean
               onChange={changeDraft}
               onTextBlur={() => void auto.flush()}
               saved={auto.status.state === 'saved'}
-              exportCell={(s) => (
-                <ExportPanel
-                  compact
-                  showAll={false}
-                  oneLabel="Xuất"
-                  label={`Xuất báo cáo ${s.full_name}`}
-                  oneAriaLabel={`Xuất: ${s.full_name}`}
-                  sessionId={sessionId}
-                  classCode={sheet.session.class_code}
-                  sessionDate={sheet.session.session_date}
-                  currentStudentId={s.student_id}
-                  dirty={dirty}
-                  items={exportItems}
-                />
-              )}
             />
+          )}
+          {/* Artifact S07: dưới bảng «Hiển thị 1 – n / n học sinh · Vắng không chấm: …» bên trái, «Đã lưu tự động ✓» bên phải. */}
+          {!phone && (
+            <div className="flex flex-wrap items-center justify-between gap-2 text-caption text-fg-muted">
+              <p>
+                Hiển thị 1 – {shownCount} / {shownCount} học sinh
+                {absentNames.length > 0 && ` · Vắng không chấm: ${absentNames.join(', ')}`}
+              </p>
+              {!readOnly && (
+                <AutoSaveStatusView status={auto.status} onRetry={() => void auto.flush()} />
+              )}
+            </div>
           )}
 
           {!readOnly && (
-            // Artifact S07 (RS-1416): chân màn có «Cần nhận xét đủ cả lớp…», «Đã lưu tự động ✓», «Lưu nháp», «Đánh dấu đã xong».
+            // Artifact S07 (Ra soát 11:58, Chat 12:18 15/12): chân có chữ nhắc, «Xem mô tả tiêu chí», «‹ Quay lại», «✓ Đánh dấu đã xong ⌄»
+            // (⌄ là hai lối xuất). Không «Làm lại», «Về buổi dạy», «Lưu nháp» (đã tự lưu). Chưa nhận xét đủ thì nút mờ, khoá.
             <GvStepFooter
               sessionId={sessionId}
               prevPath="noi-dung"
@@ -362,27 +396,17 @@ function ReviewForm({ sheet, readOnly }: { sheet: ReviewSheet; readOnly: boolean
               flush={auto.flush}
               unsaved={dirty}
               canComplete={sheet.session.status_code === 'DA_CHOT'}
-              hint={
-                progress.total > 0 && progress.done < progress.total
-                  ? 'Cần nhận xét đủ cả lớp mới đi tiếp'
-                  : undefined
-              }
+              showBack={false}
+              showDraft={false}
+              showStatus={phone}
+              prevAtEnd
+              menu={exportMenu}
+              hint={notAllReviewed ? 'Cần nhận xét đủ cả lớp mới đi tiếp' : undefined}
+              blocked={requiresReview && notAllReviewed ? NOT_ALL_REVIEWED : undefined}
               middle={
                 phone ? (
                   <Button disabled={isLast} onClick={goNext}>
                     Em sau ›
-                  </Button>
-                ) : undefined
-              }
-              start={
-                editable ? (
-                  <Button
-                    variant="secondary"
-                    icon="undo"
-                    disabled={!hasReviewInput(sheet, draft)}
-                    onClick={() => setResetOpen(true)}
-                  >
-                    Làm lại
                   </Button>
                 ) : undefined
               }
@@ -393,24 +417,32 @@ function ReviewForm({ sheet, readOnly }: { sheet: ReviewSheet; readOnly: boolean
               }
             />
           )}
-          {/* Chat 03:47 15/12: «↺ Làm lại» như S05, hộp xác nhận; chữ theo hộp «Làm lại nhận xét?» của artifact. */}
-          <ConfirmDialog
-            open={resetOpen}
-            onOpenChange={setResetOpen}
-            title="Làm lại nhận xét?"
-            description="Toàn bộ điểm tiêu chí và lời nhắn đã nhập ở màn này sẽ bị xoá để bạn nhận xét lại. Thao tác này không hoàn tác được."
-            confirmLabel="Xoá và làm lại"
-            onConfirm={() => {
-              changeDraft(clearReview(sheet, draft));
-              setResetOpen(false);
-            }}
-          />
           {!readOnly && (
             <CriteriaDialog
               criteria={sheet.criteria}
               open={criteriaOpen}
               onOpenChange={setCriteriaOpen}
             />
+          )}
+          {editable && marking && (
+            <>
+              <ExportPanel
+                sessionId={sessionId}
+                classCode={sheet.session.class_code}
+                sessionDate={sheet.session.session_date}
+                currentStudentId={null}
+                dirty={dirty}
+                items={exportItems}
+                allOpen={exportOpen === 'cards'}
+                onAllOpenChange={(open) => setExportOpen(open ? 'cards' : null)}
+              />
+              <ClassReportExport
+                sessionId={sessionId}
+                disabled={dirty}
+                open={exportOpen === 'report'}
+                onOpenChange={(open) => setExportOpen(open ? 'report' : null)}
+              />
+            </>
           )}
         </>
       )}
