@@ -9,10 +9,12 @@ import { DetailField, DetailSection } from '../../record/Detail';
 import { Button } from '../../ui/Button';
 import { useToast } from '../../ui/toastContext';
 import { ActionConfirmDialog, TempPasswordDialog } from '../nguoi-dung/UserDialogs';
-import { resetUserPassword, unlockUser } from '../nguoi-dung/useUserData';
+import { resetUserPasswordFull, unlockUser } from '../nguoi-dung/useUserData';
 import type { ParentAccountPage } from '../tai-khoan-phu-huynh/parentAccountTypes';
-import { issueParentAccount, lockParentAccount } from '../tai-khoan-phu-huynh/useParentAccountData';
-import { formatPhone } from '../lead/leadFormat';
+import {
+  issueParentAccountFull,
+  lockParentAccount,
+} from '../tai-khoan-phu-huynh/useParentAccountData';
 import type { ParentRecord } from './custTypes';
 
 type Action = 'issue' | 'reset' | 'lock' | 'unlock';
@@ -36,7 +38,7 @@ export function ParentAccountTab({ record }: { record: ParentRecord }) {
     },
   });
   const [action, setAction] = useState<Action | null>(null);
-  const [password, setPassword] = useState<string | null>(null);
+  const [shown, setShown] = useState<{ password: string; loginName: string | null } | null>(null);
   const row = query.data ?? null;
   const name = `${record.code} ${record.full_name}`;
   const close = (open: boolean) => {
@@ -60,8 +62,8 @@ export function ParentAccountTab({ record }: { record: ParentRecord }) {
           <DetailField
             mode="view"
             label="Tên đăng nhập"
-            hint="số điện thoại của phụ huynh"
-            value={row && row.state !== 'CHUA_CAP' ? formatPhone(record.phone) : ''}
+            hint="mã PH; tài khoản mới còn đăng nhập được bằng PH + số điện thoại"
+            value={row && row.state !== 'CHUA_CAP' ? record.code : ''}
           />
           <DetailField mode="view" label="Trạng thái" value={row ? STATE_TEXT[row.state] : ''} />
           <DetailField
@@ -97,9 +99,9 @@ export function ParentAccountTab({ record }: { record: ParentRecord }) {
         onOpenChange={close}
         name={name}
         title="Cấp tài khoản phụ huynh"
-        description="Hệ thống sinh mật khẩu tạm, hiện đúng một lần; phụ huynh đổi mật khẩu ở lần đăng nhập đầu."
+        description="Tên đăng nhập là PH + số điện thoại; mật khẩu ban đầu là mật khẩu mặc định, hiện đúng một lần; phụ huynh bắt buộc đổi ở lần đăng nhập đầu."
         confirmLabel="Cấp tài khoản"
-        onConfirm={async () => setPassword(await issueParentAccount(supabase, record.code))}
+        onConfirm={async () => setShown(await issueParentAccountFull(supabase, record.code))}
         onDone={() => done(`Đã cấp tài khoản cho ${record.full_name}.`)}
       />
       <ActionConfirmDialog
@@ -107,9 +109,9 @@ export function ParentAccountTab({ record }: { record: ParentRecord }) {
         onOpenChange={close}
         name={name}
         title="Đặt lại mật khẩu"
-        description="Hệ thống sinh mật khẩu tạm mới, hiện đúng một lần; mật khẩu cũ hết hiệu lực."
+        description="Hệ thống đặt về mật khẩu mặc định, hiện đúng một lần; mật khẩu cũ hết hiệu lực, bắt đổi ở lần đăng nhập đầu."
         confirmLabel="Đặt lại mật khẩu"
-        onConfirm={async () => setPassword(await resetUserPassword(supabase, row?.user_id ?? ''))}
+        onConfirm={async () => setShown(await resetUserPasswordFull(supabase, row?.user_id ?? ''))}
         onDone={() => done(`Đã đặt lại mật khẩu cho ${record.full_name}.`)}
       />
       <ActionConfirmDialog
@@ -133,9 +135,10 @@ export function ParentAccountTab({ record }: { record: ParentRecord }) {
         onDone={() => done(`Đã mở khoá tài khoản của ${record.full_name}.`)}
       />
       <TempPasswordDialog
-        password={password}
+        password={shown?.password ?? null}
+        loginName={shown?.loginName ?? undefined}
         name={record.full_name}
-        onClose={() => setPassword(null)}
+        onClose={() => setShown(null)}
       />
     </DetailSection>
   );

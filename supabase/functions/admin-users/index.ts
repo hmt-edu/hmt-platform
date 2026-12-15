@@ -210,7 +210,9 @@ Deno.serve(async (req) => {
       if (authError) return fail(req, HTTP.BAD_REQUEST, 'HMT_LOI', authError.message);
       const { error } = await asCaller.rpc('admin_mark_password_reset', { p_user_id: userId });
       if (error) return rpcFail(error);
-      const response = json(req, HTTP.OK, generated ? { ok: true, password } : { ok: true });
+      // HS/PH: trả thêm tên đăng nhập (phần trước @, viết hoa) để hộp mật khẩu hiện cho Admin.
+      const loginName = external ? String(target.user.email ?? '').split('@')[0].toUpperCase() : undefined;
+      const response = json(req, HTTP.OK, generated ? { ok: true, password, ...(loginName ? { loginName } : {}) } : { ok: true });
       response.headers.set('Cache-Control', 'no-store');
       return response;
     }
