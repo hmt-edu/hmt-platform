@@ -90,8 +90,10 @@ const COLUMN_DEFS = (
     label: 'Nhóm',
     render: (r) =>
       r.group_name ? (
-        // Chat 19:00: Nhóm cho xuống dòng (chip Tag khoá một dòng nên dùng chữ thường, rộng tối đa 8rem) để nhường chỗ cho Tiêu đề.
-        <span className="inline-block max-w-32">{r.group_name}</span>
+        // Chat 19:25: Nhóm là chip xám (artifact GV14a), cho xuống dòng để nhường chỗ cho Tiêu đề.
+        <Tag tone="neutral" wrap>
+          {r.group_name}
+        </Tag>
       ) : (
         MUTED
       ),
