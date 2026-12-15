@@ -43,3 +43,11 @@ Kiểm thử: `supabase/tests/database/748_du_lieu_xuat_bao_cao_buoi.test.sql`.
 | `app.set_reviews_exported(buổi, mảng em, bật/tắt)` | Như `set_review_exported` (`assert_session_export_access`) | Số em đã đặt cờ. Một giao dịch: một em không trong danh sách buổi thì `HMT_EM_KHONG_TRONG_DANH_SACH`, không ghi em nào. Ghi người, lúc xuất (luật BA 11, R-V2-38). |
 
 Màn GV-07X (`useMarkExported`) gọi hàm này một lần thay cho gọi `set_review_exported` lặp từng em. Kiểm thử: `supabase/tests/database/823_dat_da_xuat_nhieu_em.test.sql`.
+
+## Dữ liệu màn «Gửi phụ huynh» (bước 6 buổi dạy, migration 885)
+
+Màn Gửi phụ huynh (artifact PH00, anh Trường duyệt 15/12/2026) tải ba mẫu phiếu của cả buổi trong MỘT lần gọi. Hàm không chép logic: gọi `session_export_data` rồi cộng phần còn thiếu. Cờ «Đã xuất» vẫn ghi bằng `set_reviews_exported` (phiếu em) và `mark_class_report_exported` (báo cáo lớp), cùng cờ màn Nhận xét đang dùng.
+
+| Hàm | Ai gọi | Làm gì | Lỗi chính |
+| --- | --- | --- | --- |
+| `app.session_parent_reports(buổi)` | Như `session_export_data` (`assert_session_export_access`): giáo viên, trợ giảng của buổi; CSKH, Quản lý cơ sở, Admin trong phạm vi buổi | Chỉ đọc. Nguyên kết quả `session_export_data`, thêm: `session.branch_name`, `session.review_form`; `students[].cells` (mọi ô tiêu chí đang bật đủ 4 trạng thái, ô chưa có dòng là Chưa đánh giá, điểm chỉ ở ô Đã đánh giá; em vắng null, R-GV-04, R-GV-11); `students[].exam_total` (buổi kiểm tra, em có mặt đã chấm; chưa chấm null, R-V2-20); `exam` (buổi thường null; buổi kiểm tra: phạm vi, thang, TB lớp, cao nhất lớp, số em đã chấm, chỉ tính em có mặt đã chấm); `exported_student_ids` (R-V2-38) | `HMT_KHONG_TIM_THAY`, `HMT_KHONG_CO_QUYEN` |
