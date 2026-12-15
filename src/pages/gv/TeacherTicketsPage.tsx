@@ -113,9 +113,9 @@ const COLUMN_DEFS = (
     render: (r) => {
       if (!r.class_code) return MUTED;
       const label = classLabel(r.class_code);
-      // Có tên lớp (môn · khối) thì một dòng; lớp ngoài «lớp của tôi» chỉ có mã dài thì cho xuống dòng, không ép cột Tiêu đề.
+      // Có tên lớp (môn · khối) thì một dòng; lớp ngoài «lớp của tôi» chỉ có mã dài thì chặn bề rộng 9rem và cho xuống dòng (bảng chia cột theo bề rộng tối đa nên break-all một mình không đủ), không ép cột Tiêu đề.
       return label === r.class_code ? (
-        <span className="break-all">{label}</span>
+        <span className="inline-block max-w-36 break-all">{label}</span>
       ) : (
         <span className="whitespace-nowrap">{label}</span>
       );
