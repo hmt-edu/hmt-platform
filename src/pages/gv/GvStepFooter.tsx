@@ -27,6 +27,7 @@ export function GvStepFooter({
   prevPath,
   menu,
   start,
+  blocked,
 }: {
   sessionId: string;
   status: AutoSaveStatus;
@@ -50,6 +51,8 @@ export function GvStepFooter({
   menu?: MenuItem[] | undefined;
   /** Nút đứng đầu bên trái chân (ví dụ «↺ Làm lại» ở S07, Chat 03:47 15/12). */
   start?: ReactNode | undefined;
+  /** Lý do không cho đánh dấu xong (buổi không còn em nào, anh chốt 09:47 15/12): nút mờ, không mở hộp hoàn tất, rê chuột đọc lý do. */
+  blocked?: string | undefined;
 }) {
   const overview = useSessionOverview(sessionId).data;
   const requiresReview = useBoolSetting('session_done_requires_review');
@@ -87,8 +90,10 @@ export function GvStepFooter({
             <Button
               variant="primary"
               icon="check"
-              className={cn(menu && 'rounded-r-none')}
-              onClick={() => setOpen(true)}
+              aria-disabled={blocked ? 'true' : undefined}
+              title={blocked}
+              className={cn(menu && 'rounded-r-none', blocked && 'cursor-not-allowed opacity-45')}
+              onClick={() => !blocked && setOpen(true)}
             >
               Đánh dấu đã xong
             </Button>

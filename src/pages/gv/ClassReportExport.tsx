@@ -21,6 +21,7 @@ import {
   sessionExportKey,
   type SessionExportData,
 } from './classReport';
+import { cn } from '../../ui/cn';
 import { classReportToPrintHtml, drawClassReport } from './classReportRender';
 import { loadImage, printHtml } from './exportRender';
 
@@ -37,10 +38,14 @@ function useSessionExportData(sessionId: string, enabled: boolean) {
   });
 }
 
+/** Câu báo của máy chủ khi buổi không có em nào (HMT_BUOI_KHONG_CO_HOC_SINH, mig 884): nút khoá hiện đúng câu này. */
+export const NO_STUDENTS_REPORT = 'Buổi không có học sinh nào nên không có báo cáo lớp để xuất.';
+
 export function ClassReportExport({
   sessionId,
   primary = false,
   disabled = false,
+  blocked,
   open: openProp,
   onOpenChange,
 }: {
@@ -48,6 +53,11 @@ export function ClassReportExport({
   primary?: boolean;
   /** Còn thay đổi chưa lưu trên trang: lưu xong mới xuất (tệp phải đúng dữ liệu đã lưu). */
   disabled?: boolean;
+  /**
+   * Khoá hẳn nút, rê chuột hiện lý do (như «Đánh dấu đã xong»; Chat 18:12 15/12): buổi không còn em nào thì không có báo cáo lớp.
+   * Dùng aria-disabled để còn rê chuột đọc được lý do.
+   */
+  blocked?: string | undefined;
   /** Mở hộp từ ngoài (menu ⌄ ở chân S08, Chat 03:24 15/12); có hàm này thì không vẽ nút «Xuất báo cáo lớp». */
   open?: boolean | undefined;
   onOpenChange?: ((open: boolean) => void) | undefined;
@@ -64,7 +74,9 @@ export function ClassReportExport({
   const [error, setError] = useState<string | null>(null);
   const data = useSessionExportData(sessionId, open);
   const loaded = data.data ?? null;
-  const ready = loaded !== null && canExportReport(loaded.session);
+  // Buổi không còn em nào thì không có báo cáo lớp (Chat 10:26 15/12; máy chủ cũng chặn ghi cờ «đã xuất»).
+  const noStudents = loaded !== null && loaded.attendance.total === 0;
+  const ready = loaded !== null && !noStudents && canExportReport(loaded.session);
   const last = loaded?.report_exported ?? null;
 
   function close() {
@@ -109,9 +121,12 @@ export function ClassReportExport({
       {!controlled && (
         <Button
           variant={primary ? 'primary' : 'secondary'}
-          disabled={disabled}
-          title={disabled ? 'Lưu thay đổi trước khi xuất báo cáo lớp' : undefined}
+          disabled={disabled && !blocked}
+          aria-disabled={blocked ? 'true' : undefined}
+          title={blocked ?? (disabled ? 'Lưu thay đổi trước khi xuất báo cáo lớp' : undefined)}
+          className={cn(blocked && 'cursor-not-allowed opacity-45')}
           onClick={() => {
+            if (blocked) return;
             setOpen(true);
             void data.refetch();
           }}
@@ -141,7 +156,12 @@ export function ClassReportExport({
           onSubmit={() => void run()}
         >
           {data.isFetching && <Spinner />}
-          {loaded && !ready && (
+          {noStudents && (
+            <p className="text-body text-fg-muted">
+              {NO_STUDENTS_REPORT} Buổi này cần Vận hành xử lý: huỷ buổi và xếp học lại.
+            </p>
+          )}
+          {loaded && !noStudents && !ready && (
             <p className="text-body text-fg-muted">
               Buổi chưa tới giờ học hoặc chưa chốt nên chưa xuất báo cáo lớp.
             </p>

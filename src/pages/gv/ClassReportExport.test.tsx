@@ -6,7 +6,7 @@ import type { ReactNode } from 'react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { ToastContext } from '../../ui/toastContext';
 import { canSubmitExport, type SessionExportData } from './classReport';
-import { ClassReportExport } from './ClassReportExport';
+import { ClassReportExport, NO_STUDENTS_REPORT } from './ClassReportExport';
 
 const rpc = vi.fn();
 vi.mock('../../lib/db', () => ({
@@ -27,14 +27,14 @@ const exportData = {
   report_exported: null,
 } as unknown as SessionExportData;
 
-function setup() {
+function setup(blocked?: string) {
   const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
   const wrap = ({ children }: { children: ReactNode }) => (
     <QueryClientProvider client={client}>
       <ToastContext.Provider value={() => undefined}>{children}</ToastContext.Provider>
     </QueryClientProvider>
   );
-  render(<ClassReportExport sessionId="s1" />, { wrapper: wrap });
+  render(<ClassReportExport sessionId="s1" blocked={blocked} />, { wrapper: wrap });
 }
 
 const exportButton = () => screen.getByRole('button', { name: 'Xuất' });
@@ -77,5 +77,35 @@ describe('Xuất báo cáo lớp: không xuất dữ liệu cũ (RS-30-42 (6))',
     expect(canSubmitExport({ ...ok, isError: true })).toBe(false);
     expect(canSubmitExport({ ...ok, busy: true })).toBe(false);
     expect(canSubmitExport({ ...ok, ready: false })).toBe(false);
+  });
+});
+
+describe('Xuất báo cáo lớp: buổi không có học sinh nào (Chat 10:26 15/12)', () => {
+  beforeEach(() => rpc.mockReset());
+
+  it('0 em: báo rõ, nút Xuất khoá, không ghi cờ đã xuất', async () => {
+    setup();
+    rpc.mockResolvedValueOnce({ ...exportData, attendance: { present: 0, total: 0 } });
+    fireEvent.click(screen.getByRole('button', { name: 'Xuất báo cáo lớp' }));
+    expect(
+      await screen.findByText(/Buổi không có học sinh nào nên không có báo cáo lớp để xuất/),
+    ).toBeTruthy();
+    expect(exportButton().hasAttribute('disabled')).toBe(true);
+    fireEvent.click(exportButton());
+    expect(rpc).not.toHaveBeenCalledWith(
+      expect.anything(),
+      'mark_class_report_exported',
+      expect.anything(),
+    );
+  });
+
+  it('S07 buổi không còn em: nút «Xuất báo cáo lớp» khoá sẵn, rê chuột hiện câu báo máy chủ, bấm không mở hộp (Chat 18:12 15/12)', () => {
+    setup(NO_STUDENTS_REPORT);
+    const button = screen.getByRole('button', { name: 'Xuất báo cáo lớp' });
+    expect(button.getAttribute('aria-disabled')).toBe('true');
+    expect(button.getAttribute('title')).toBe(NO_STUDENTS_REPORT);
+    fireEvent.click(button);
+    expect(screen.queryByRole('dialog')).toBeNull();
+    expect(rpc).not.toHaveBeenCalled();
   });
 });

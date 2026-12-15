@@ -4,6 +4,7 @@ import {
   clearAll,
   countMarked,
   effectiveStatus,
+  emptySheetNotice,
   fillRemaining,
   isAbsent,
   needsAbsenceConfirm,
@@ -122,5 +123,44 @@ describe('GV-05: chữ hiển thị', () => {
       sheetTitle({ ...session, level_name: null, class_type_name: 'riêng', session_no: null }),
     ).toBe('Đại số 9 · riêng');
     expect(sheetWhen(session)).toBe('24/10 18:00–19:30');
+  });
+});
+
+describe('emptySheetNotice: buổi đã chốt không còn em nào để điểm danh (anh Trường 09:14 15/12)', () => {
+  it('lớp chưa ai ghi danh: báo chưa có học sinh ghi danh', () => {
+    expect(emptySheetNotice([])).toEqual({
+      title: 'Lớp chưa có học sinh ghi danh',
+      lines: ['Liên hệ Vận hành để thêm học sinh vào lớp.'],
+    });
+    expect(emptySheetNotice(undefined).title).toBe('Lớp chưa có học sinh ghi danh');
+  });
+
+  it('mọi em bị loại vì hết giờ: có chuyện gì, vì sao kèm số em, giờ làm gì (Chat 09:48)', () => {
+    expect(emptySheetNotice([{ reason_code: 'HET_GIO', count: 3 }])).toEqual({
+      title: 'Không có học sinh nào điểm danh được cho buổi này',
+      lines: [
+        '3 học sinh đã hết giờ học.',
+        'Buổi này cần Vận hành xử lý: huỷ buổi và xếp học lại. Liên hệ Vận hành cơ sở.',
+      ],
+    });
+  });
+
+  it('nhiều lý do: mỗi nhóm một câu; mã lạ vẫn có câu chung', () => {
+    expect(
+      emptySheetNotice([
+        { reason_code: 'BAO_LUU', count: 1 },
+        { reason_code: 'HET_GIO', count: 2 },
+        { reason_code: 'KET_THUC', count: 1 },
+        { reason_code: 'CHUA_TOI_NGAY_VAO', count: 1 },
+        { reason_code: 'MA_MOI', count: 2 },
+      ]).lines,
+    ).toEqual([
+      '1 học sinh đang bảo lưu.',
+      '2 học sinh đã hết giờ học.',
+      '1 học sinh đã kết thúc khoá.',
+      '1 học sinh chưa tới ngày vào lớp.',
+      '2 học sinh không có trong buổi này.',
+      'Buổi này cần Vận hành xử lý: huỷ buổi và xếp học lại. Liên hệ Vận hành cơ sở.',
+    ]);
   });
 });

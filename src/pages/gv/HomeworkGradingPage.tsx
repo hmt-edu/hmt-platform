@@ -37,6 +37,8 @@ import { ChoiceButton } from './ChoiceButton';
 import { ScoreBoxLocked, ScorePicker } from './ScorePicker';
 import { readyHomeworkItems } from './reviewHomework';
 import { GvStepFooter } from './GvStepFooter';
+import { EmptySessionNotice } from './EmptySessionNotice';
+import { useEmptySessionNotice } from './useEmptySessionNotice';
 import { TEXT_SAVE_DELAY_MS, useAutoSave } from './useAutoSave';
 
 /**
@@ -121,6 +123,8 @@ function GradingForm({
   const withStatusCount = countWithStatus(sheet.students, drafts);
   const gradedCount = countByStatus(sheet.students, drafts, 'DA_CHAM');
   const conflict = saveError?.code === CONFLICT_CODE;
+  // Buổi không còn em nào (Chat 10:26 15/12): nói rõ vì sao, không hiện chip «Đã chấm 0/0» xanh như đã xong, khoá đánh dấu xong.
+  const empty = useEmptySessionNotice(sessionId, sheet.students.length === 0);
   const auto = useAutoSave({
     enabled: editable && canGrade && !conflict,
     signature: items.length > 0 ? JSON.stringify(items) : '',
@@ -173,8 +177,16 @@ function GradingForm({
         heading={`${sheet.session.session_no ? `Buổi ${sheet.session.session_no} · ` : ''}Chấm BTVN buổi trước`}
         session={sheet.session}
         badge={
-          canGrade && (
-            <Tag tone={gradedCount === sheet.students.length ? 'success' : 'warning'}>
+          canGrade &&
+          !empty && (
+            // Xanh «xong» chỉ khi có em và đã chấm đủ; mẫu số 0 không phải là xong (Chat 10:26 15/12).
+            <Tag
+              tone={
+                sheet.students.length > 0 && gradedCount === sheet.students.length
+                  ? 'success'
+                  : 'warning'
+              }
+            >
               Đã chấm {gradedCount}/{sheet.students.length}
             </Tag>
           )
@@ -182,7 +194,22 @@ function GradingForm({
       />
       <SessionStepBar sessionId={sessionId} current={4} exam={exam} />
 
-      {sheet.state === 'DAU_LOP' && (
+      {empty && (
+        <>
+          <EmptySessionNotice notice={empty} />
+          <GvStepFooter
+            prevPath="cham-nhan-xet"
+            sessionId={sessionId}
+            status={auto.status}
+            flush={auto.flush}
+            unsaved={dirty}
+            canComplete={sheet.session.status_code === 'DA_CHOT'}
+            hint={empty.title}
+            blocked={empty.title}
+          />
+        </>
+      )}
+      {!empty && sheet.state === 'DAU_LOP' && (
         <StateView kind="empty" title="Buổi đầu của lớp">
           Lớp chưa có buổi trước nên không có BTVN để chấm. Bước này tự bỏ qua, không chặn Hoàn
           thành và không chặn dấu thời hạn.
@@ -194,7 +221,7 @@ function GradingForm({
           </span>
         </StateView>
       )}
-      {sheet.state === 'KHONG_GIAO' && (
+      {!empty && sheet.state === 'KHONG_GIAO' && (
         <StateView kind="empty" title="Buổi trước không giao BTVN">
           Không có bài để chấm. Bước này tự bỏ qua, không chặn Hoàn thành.
           <span className="mt-2 block">
@@ -206,7 +233,7 @@ function GradingForm({
         </StateView>
       )}
 
-      {canGrade && sheet.prev && (
+      {!empty && canGrade && sheet.prev && (
         <>
           <section
             aria-label="BTVN buổi trước"
@@ -428,7 +455,7 @@ function GradingForm({
       )}
 
       {/* Artifact S09 (RS-1416): «Về buổi dạy» trái; «Đã lưu tự động ✓», «Lưu nháp», «Đánh dấu đã xong» phải. */}
-      {canGrade && (
+      {!empty && canGrade && (
         <GvStepFooter
           prevPath="cham-nhan-xet"
           sessionId={sessionId}
