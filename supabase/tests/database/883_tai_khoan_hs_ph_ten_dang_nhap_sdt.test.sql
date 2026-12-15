@@ -34,6 +34,8 @@ insert into app.user_role (user_id, role_code)
 select u.id, v.role from u join (values ('admin', 'ADMIN'), ('sales1', 'SALES'), ('hs1', 'STUDENT'), ('hs2', 'STUDENT')) as v (key, role) on v.key = u.key;
 update app.user_role set is_active = false where role_code = 'ADMIN' and is_active and user_id not in (select id from u);
 
+-- Cột phone của phụ huynh có ràng buộc 10 số nên số hỏng không thể có thật; hàm vẫn phòng thủ: bài gỡ ràng buộc trong giao dịch (hoàn tác khi kết thúc) để thử nhánh đó.
+select pg_temp.sudo($$alter table app.parent drop constraint parent_phone_check$$);
 -- Phụ huynh: số tốt (viết kiểu +84), số hỏng; ba em: hai em cùng số (anh chị em), một em phụ huynh số hỏng.
 insert into app.parent (code, full_name, phone, branch_id) values
   ('PH883001', 'Phụ huynh Tám Một', '+84 968 088 598', (select id from app.branch where code = 'CS1')),
