@@ -38,6 +38,20 @@ test('Nhập Phụ huynh: xem trước đếm đúng, lọc, nạp thật, tải
   await expect(page.getByRole('button', { name: 'Nhập phiếu Test' })).toBeEnabled();
   await expect(page.getByRole('button', { name: 'Tải file mẫu phụ huynh' })).toBeEnabled();
   await expectAccessible(page);
+  // Hai cột nút thẳng hàng theo mép trái ở mọi dòng, không tràn bảng (anh chỉ 15/12: nút «Tải file mẫu» từng dòng lệch nhau).
+  for (const pattern of [/^Tải file mẫu /, /^Nhập /]) {
+    const buttons = await kinds.getByRole('button', { name: pattern }).all();
+    const boxes = await Promise.all(
+      buttons.map(async (b) => Math.round((await b.boundingBox())?.x ?? -1)),
+    );
+    expect(boxes.length).toBeGreaterThan(1);
+    expect(new Set(boxes).size, `mép trái ${String(pattern)}`).toBe(1);
+  }
+  const tableBox = await kinds.boundingBox();
+  const lastBtn = await kinds.getByRole('button', { name: /^Nhập số dư/ }).boundingBox();
+  expect((lastBtn?.x ?? 0) + (lastBtn?.width ?? 0)).toBeLessThanOrEqual(
+    (tableBox?.x ?? 0) + (tableBox?.width ?? 0),
+  );
   await page.getByRole('button', { name: 'Nhập phụ huynh' }).click();
   const dialog = page.getByRole('dialog', { name: 'Nhập phụ huynh từ file' });
   await expect(dialog.getByRole('button', { name: 'Tiếp' })).toBeDisabled();
