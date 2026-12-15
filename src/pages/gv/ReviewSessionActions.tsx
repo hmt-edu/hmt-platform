@@ -13,12 +13,21 @@ export function ReviewSessionActions({
   sessionId,
   unsaved,
   ticketLabel = 'Gửi ticket sửa nhận xét',
+  ticketOnly = false,
+  blocked,
 }: {
   sessionId: string;
   /** Còn phần nhận xét chưa lưu: lưu xong mới xuất. */
   unsaved: boolean;
+  /** Lý do khoá «Xuất báo cáo lớp» (buổi không còn em nào); không có thì nút mở bình thường. */
+  blocked?: string | undefined;
   /** Màn Chấm kiểm tra ghi «sửa điểm» (RS-511 T4). */
   ticketLabel?: string;
+  /**
+   * Màn Chấm kiểm tra (artifact S08): đang chấm thì đầu trang không có nút nào (xuất nằm ở menu ⌄ ở chân, Chat 03:24 15/12);
+   * buổi đã Hoàn thành thì còn «Xuất báo cáo lớp» và nút gửi ticket. Không có «Kiểm và hoàn tất».
+   */
+  ticketOnly?: boolean;
 }) {
   const overview = useSessionOverview(sessionId).data;
   const requiresReview = useBoolSetting('session_done_requires_review');
@@ -26,10 +35,13 @@ export function ReviewSessionActions({
   if (!overview) return null;
   const { status_code: status } = overview;
   if (status !== 'DA_CHOT' && status !== 'DONE') return null;
+  if (ticketOnly && status !== 'DONE') return null;
   return (
     <div className="flex flex-wrap justify-end gap-2">
-      <ClassReportExport sessionId={sessionId} disabled={unsaved} />
-      {status === 'DA_CHOT' && hasEnded(overview, new Date()) && (
+      {(!ticketOnly || status === 'DONE') && (
+        <ClassReportExport sessionId={sessionId} disabled={unsaved} blocked={blocked} />
+      )}
+      {!ticketOnly && status === 'DA_CHOT' && hasEnded(overview, new Date()) && (
         <Button onClick={() => setDialog('complete')}>Kiểm và hoàn tất</Button>
       )}
       {status === 'DONE' && (

@@ -47,4 +47,32 @@ describe('useContentDraft (tự lưu nhiều lần liền)', () => {
     });
     expect(sent).toEqual([4, 5]);
   });
+
+  it('«Làm lại» (S06): xoá trên màn dòng nội dung, BTVN, lựa chọn Giao/Không giao; giữ nhận xét chung; chưa lưu được khi chưa có dòng', () => {
+    const client = new QueryClient();
+    const wrapper = ({ children }: { children: ReactNode }) => (
+      <QueryClientProvider client={client}>
+        <ToastContext.Provider value={() => undefined}>{children}</ToastContext.Provider>
+      </QueryClientProvider>
+    );
+    const withHw = {
+      ...overview,
+      homework_text: 'Bài 3',
+      homework_mode: 'GIAO',
+      class_comment: 'Lớp ngoan',
+    } as unknown as SessionOverview;
+    const { result } = renderHook(() => useContentDraft(withHw, () => undefined), { wrapper });
+    expect(result.current.hasInput).toBe(true);
+    act(() => result.current.reset());
+    expect(result.current.lines).toEqual(['']);
+    expect(result.current.homework).toBe('');
+    expect(result.current.mode).toBeNull();
+    expect(result.current.comment).toBe('Lớp ngoan');
+    expect(result.current.hasInput).toBe(false);
+    expect(result.current.blocker).not.toBeNull();
+    // Vừa làm lại: chưa báo đỏ «cần ít nhất một dòng»; gõ lại thì hết cờ.
+    expect(result.current.justReset).toBe(true);
+    act(() => result.current.setLine(0, 'Dòng mới'));
+    expect(result.current.justReset).toBe(false);
+  });
 });

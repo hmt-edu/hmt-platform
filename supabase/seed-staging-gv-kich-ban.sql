@@ -30,11 +30,16 @@
 --   + Rubric nhận xét: bộ CHUNG 9 tiêu chí (3 nhóm × 3, migration 810) đã là bộ đang dùng; mọi buổi mở nhận xét SAU 08/12 lấy đủ 9 tiêu chí.
 --     Các buổi gv.cs5 cũ ở seed-staging.sql chỉ có 5 tiêu chí vì buổi giữ tiêu chí đã chụp lúc mở; bộ này mở nhận xét mới nên có 9.
 \set ON_ERROR_STOP on
--- Chỉ ở local hoặc thử nghiệm: cấm khi DB mang khoá môi trường khác STAGING (bản chạy thật).
-select exists (select from app.deployment_env where env_code <> 'STAGING') as is_prod \gset
-\if :is_prod
-\echo 'seed-staging-gv-kich-ban: DB không phải local hay thử nghiệm, bỏ qua.'
+-- Chốt chặn môi trường (vá 15/12/2026, Chat cho phép 06:40, cùng kiểu #1407): chỉ chạy khi DB mang khoá STAGING (app.deployment_env),
+-- hoặc ở máy local khi lệnh truyền -v cho_phep_local=1 (npm run db:seed-gv-kich-ban truyền sẵn). Chốt cũ «cấm khi có dòng KHÁC STAGING»
+-- để lọt bản chạy thật (bản thật không có dòng nào trong app.deployment_env). Không thoả: in một dòng và dừng, không ghi gì.
+\if :{?cho_phep_local}
+\else
+select not exists (select from app.deployment_env where env_code = 'STAGING') as not_staging \gset
+\if :not_staging
+\echo 'seed-staging-gv-kich-ban: DB không có khoá môi trường STAGING, bỏ qua.'
 \quit
+\endif
 \endif
 select (select count(*) from app.user_account
          where login_name in ('gv.cs5@thu.hoamatoan.invalid', 'truongcs.cs5@thu.hoamatoan.invalid', 'cskh.cs5@thu.hoamatoan.invalid')) < 3 as no_users \gset
@@ -147,7 +152,7 @@ declare
   v_today date := pg_temp.vn_date(now());
   v_first date := greatest(date_trunc('month', pg_temp.vn_date(now()))::date, pg_temp.vn_date(now()) - 7);
   v_class uuid; v_slots jsonb; v_k integer; v_i integer; v_n integer; v_id uuid; v_ids uuid[]; v_st uuid[] := '{}';
-  v_att jsonb; v_hw jsonb; v_scores jsonb; v_notes jsonb; v_hw_max numeric; v_status text;
+  v_att jsonb; v_hw jsonb; v_scores jsonb; v_notes jsonb; v_hw_max numeric; v_status text; v_start time;
 begin
   if exists (select from app.class where legacy_ref = 'SEED-KB-CS5-B') then
     raise notice 'seed-staging-gv-kich-ban: lớp B đã có, bỏ qua bước tạo.';
@@ -155,8 +160,26 @@ begin
   end if;
   begin
     v_hw_max := app.get_setting_numeric('homework_max_score');
-    -- Mỗi ngày một khung 06:00–07:00 (danh nghĩa, khỏi trùng giờ học khác của gv.cs5), bảy ngày liền từ ngày khai giảng.
-    select jsonb_agg(jsonb_build_object('weekday', extract(isodow from v_first + d)::int, 'start_time', '04:00', 'end_time', '04:50',
+    -- Mỗi ngày một khung 50 phút, bảy ngày liền từ ngày khai giảng. Giờ KHÔNG cố định (sửa 15/12, M-1512-KICH-BAN): trên thử nghiệm gv.cs5
+    -- có buổi của lớp khác ở 03:50–05:20 nên khung cứng 04:00 bị chặn trùng giờ người dạy (mig 808) và lớp B chưa từng tạo được.
+    -- Chọn khung đầu tiên (mỗi nửa giờ trong ngày) mà gv.cs5 không có buổi còn sống nào chồng giờ (vai GV hoặc TG), từ ngày khai giảng
+    -- đến hết khoảng ngày lớp còn buổi (30 buổi, mỗi ngày một buổi; dư ra cho ngày nghỉ).
+    select t.s into v_start
+      from generate_series(timestamp '2000-01-01 00:00', timestamp '2000-01-01 23:00', interval '30 minutes') g (ts) -- allow-number: dải giờ giả
+      cross join lateral (select g.ts::time as s, (g.ts + interval '50 minutes')::time as e) t -- allow-number: độ dài buổi giả
+     where not exists (
+       select from app.class_session b
+        where (b.teacher_id = pg_temp.uid('gv.cs5') or b.assistant_id = pg_temp.uid('gv.cs5'))
+          and b.status_code in ('NHAP', 'DA_CHOT', 'DONE')
+          and b.session_date between v_first and v_first + 60 -- allow-number: dư cho 30 buổi và ngày nghỉ
+          and b.start_time < t.e and t.s < b.end_time)
+     order by t.s
+     limit 1;
+    if v_start is null then
+      raise exception 'gv.cs5 không còn khung 50 phút trống nào trong ngày từ % (không tạo được lớp B).', v_first;
+    end if;
+    select jsonb_agg(jsonb_build_object('weekday', extract(isodow from v_first + d)::int, 'start_time', to_char(v_start, 'HH24:MI'),
+             'end_time', to_char(v_start + interval '50 minutes', 'HH24:MI'), -- allow-number: độ dài buổi giả
              'repeat_weeks', 1, 'first_date', v_first + d, 'teacher_id', pg_temp.uid('gv.cs5')) order by d)
       into v_slots from generate_series(0, 6) d;
     v_class := pg_temp.mkclass('SEED-KB-CS5-B', 'TOAN', 'K09', v_first, 30, v_slots);

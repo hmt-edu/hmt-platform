@@ -66,6 +66,21 @@ export function isPresent(student: ReviewStudent): boolean {
   return student.attendance_code !== null && PRESENT_CODES.includes(student.attendance_code);
 }
 
+/**
+ * Chữ gợi ý ⓘ của một tiêu chí (artifact S07, Chat 02:56 15/12 mục 6): gợi ý theo môn (nếu có), rồi mô tả từng mức từ cao xuống thấp.
+ * Không có gì để hiện thì null: không đặt ⓘ câm.
+ */
+export function criterionTip(c: ReviewCriterion): string | null {
+  const lines: string[] = [];
+  if (c.hint) lines.push(c.hint);
+  const levels = c.levels ?? [];
+  for (let level = levels.length; level >= 1; level -= 1) {
+    const text = levels[level - 1];
+    if (text) lines.push(`${level}: ${text}`);
+  }
+  return lines.length > 0 ? lines.join('\n') : null;
+}
+
 export function savedCell(student: ReviewStudent, criterionId: string): Cell {
   return student.scores[criterionId] ?? { state: 'CHUA_DANH_GIA', score: null };
 }
@@ -110,6 +125,32 @@ export function isRated(cell: Cell): boolean {
 /** Xoá điểm: về «Chưa đánh giá» (khác điểm 0). */
 export function clearCell(): Cell {
   return { state: 'CHUA_DANH_GIA', score: null };
+}
+
+/**
+ * «↺ Làm lại» ở S07 (Chat 03:47 15/12): mọi em có mặt về «chưa đánh giá» ở mọi tiêu chí đang bật, lời nhắn gửi phụ huynh để trống.
+ * Giữ «định hướng cải thiện» (không hiện ở màn này) và công tắc tiêu chí. Tự lưu gửi phần khác bản đã lưu (buildSave).
+ */
+export function clearReview(sheet: ReviewSheet, draft: ReviewDraft): ReviewDraft {
+  let next: ReviewDraft = { ...draft, notes: { ...draft.notes } };
+  for (const student of sheet.students) {
+    if (!isPresent(student)) continue;
+    for (const c of sheet.criteria) {
+      if (isEnabled(next, c)) next = setCell(next, student.student_id, c.criterion_id, clearCell());
+    }
+    next.notes[student.student_id] = { ...noteOf(next, student), comment: '' };
+  }
+  return next;
+}
+
+/** Có gì để «Làm lại» không: một ô đã chấm hoặc một lời nhắn (tính cả bản nháp). */
+export function hasReviewInput(sheet: ReviewSheet, draft: ReviewDraft): boolean {
+  return sheet.students.some(
+    (s) =>
+      isPresent(s) &&
+      (noteOf(draft, s).comment.trim() !== '' ||
+        sheet.criteria.some((c) => cellOf(draft, s, c.criterion_id).state !== 'CHUA_DANH_GIA')),
+  );
 }
 
 /**

@@ -35,12 +35,12 @@ export function useRefreshStudentAccounts() {
   );
 }
 
-/** Cấp tài khoản cho một em: máy chủ kiểm em có thật và chưa có tài khoản, sinh mật khẩu tạm, trả MỘT lần. */
-export async function issueStudentAccount(
+/** Cấp tài khoản cho một em: máy chủ kiểm em có thật, chưa có tài khoản, phụ huynh liên hệ chính có số điện thoại; tên đăng nhập HS + số điện thoại, mật khẩu ban đầu là mật khẩu mặc định (bắt đổi lần đầu). */
+export async function issueStudentAccountFull(
   supabase: SupabaseClient,
   studentCode: string,
-): Promise<string> {
-  const result = await callFunction<{ userId: string; password?: string }>(
+): Promise<{ password: string; loginName: string }> {
+  const result = await callFunction<{ userId: string; password?: string; loginName?: string }>(
     supabase,
     'admin-users',
     {
@@ -49,8 +49,16 @@ export async function issueStudentAccount(
       studentCode,
     },
   );
-  if (!result.password) throw new Error('Máy chủ không trả mật khẩu tạm.');
-  return result.password;
+  if (!result.password) throw new Error('Máy chủ không trả mật khẩu ban đầu.');
+  return { password: result.password, loginName: result.loginName ?? studentCode };
+}
+
+/** Như trên, chỉ trả mật khẩu (nơi gọi cũ: hộp mật khẩu một em). */
+export async function issueStudentAccount(
+  supabase: SupabaseClient,
+  studentCode: string,
+): Promise<string> {
+  return (await issueStudentAccountFull(supabase, studentCode)).password;
 }
 
 /** Cấp lần lượt từng em (mỗi em một giao dịch; em lỗi thì ghi lỗi, chạy tiếp em sau). Trả kết quả từng em, không ghi mật khẩu ở đâu. */
@@ -62,11 +70,18 @@ export async function issueStudentAccounts(
   const results: IssueResult[] = [];
   for (const r of rows) {
     try {
-      const password = await issueStudentAccount(supabase, r.student_code);
-      results.push({ student_code: r.student_code, full_name: r.full_name, password, error: null });
+      const { password, loginName } = await issueStudentAccountFull(supabase, r.student_code);
+      results.push({
+        student_code: r.student_code,
+        login_name: loginName,
+        full_name: r.full_name,
+        password,
+        error: null,
+      });
     } catch (e) {
       results.push({
         student_code: r.student_code,
+        login_name: null,
         full_name: r.full_name,
         password: null,
         error: errorOf(e).message,

@@ -35,6 +35,8 @@ export function ExportPanel({
   oneLabel = 'Xuất nhận xét',
   label = 'Xuất nhận xét',
   oneAriaLabel,
+  allOpen,
+  onAllOpenChange,
 }: {
   sessionId: string;
   classCode: string;
@@ -53,10 +55,20 @@ export function ExportPanel({
   label?: string;
   /** Tên đọc của nút xuất một em khi chữ trên nút ngắn («Xuất» ở mỗi dòng bảng). */
   oneAriaLabel?: string | undefined;
+  /**
+   * Mở hộp xuất cả lớp từ ngoài (menu ⌄ của «Đánh dấu đã xong» ở chân S08, Chat 03:24 15/12).
+   * Có hàm này thì không vẽ nút, không câu giải thích: chỉ còn hộp thoại.
+   */
+  allOpen?: boolean | undefined;
+  onAllOpenChange?: ((open: boolean) => void) | undefined;
 }) {
   const toast = useToast();
   const mark = useMarkExported(sessionId);
-  const [scope, setScope] = useState<Scope | null>(null);
+  const [ownScope, setOwnScope] = useState<Scope | null>(null);
+  const controlled = onAllOpenChange !== undefined;
+  const scope: Scope | null = controlled ? (allOpen ? 'ALL' : null) : ownScope;
+  const setScope = (next: Scope | null) =>
+    controlled ? onAllOpenChange(next === 'ALL') : setOwnScope(next);
   const [format, setFormat] = useState<Format>('PNG');
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -106,6 +118,45 @@ export function ExportPanel({
     }
   }
 
+  const dialog = scope !== null && (
+    <FormDialog
+      open
+      onOpenChange={(open) => !open && !busy && setScope(null)}
+      title={scope === 'ONE' ? 'Xuất nhận xét' : 'Xuất nhận xét cả lớp'}
+      subtitle={scope === 'ONE' ? current?.name : `${chosen.length} em có mặt`}
+      confirmLabel={busy ? 'Đang tạo…' : 'Xuất'}
+      canSubmit={chosen.length > 0 && !busy}
+      busy={busy}
+      error={error}
+      onSubmit={() => void run()}
+    >
+      <Field label="Định dạng">
+        {(field) => (
+          <Select
+            id={field.id}
+            label="Định dạng"
+            value={format}
+            onChange={(v) => setFormat(v === 'PDF' ? 'PDF' : 'PNG')}
+            options={[
+              { value: 'PNG', label: 'Ảnh (PNG), mỗi em một tệp' },
+              { value: 'PDF', label: 'PDF khổ A4 (qua hộp thoại in, chọn Lưu thành PDF)' },
+            ]}
+          />
+        )}
+      </Field>
+      {shareable && (
+        <Button
+          variant="secondary"
+          disabled={chosen.length === 0 || busy}
+          onClick={() => void run(true)}
+        >
+          Chia sẻ (Zalo…)
+        </Button>
+      )}
+    </FormDialog>
+  );
+  if (controlled) return dialog;
+
   return (
     <section
       aria-label={label}
@@ -142,43 +193,7 @@ export function ExportPanel({
           ? 'Bạn đã sửa điểm hoặc nhận xét nhưng chưa bấm Lưu. Lưu xong mới xuất được.'
           : 'Xuất nhận xét ra PDF hoặc ảnh ngay khi em đã lưu đủ. Giáo viên tự gửi vào group Zalo. File tạo trên trình duyệt, không lưu lên máy chủ.'}
       </p>
-      {scope !== null && (
-        <FormDialog
-          open
-          onOpenChange={(open) => !open && !busy && setScope(null)}
-          title={scope === 'ONE' ? 'Xuất nhận xét' : 'Xuất nhận xét cả lớp'}
-          subtitle={scope === 'ONE' ? current?.name : `${chosen.length} em có mặt`}
-          confirmLabel={busy ? 'Đang tạo…' : 'Xuất'}
-          canSubmit={chosen.length > 0 && !busy}
-          busy={busy}
-          error={error}
-          onSubmit={() => void run()}
-        >
-          <Field label="Định dạng">
-            {(field) => (
-              <Select
-                id={field.id}
-                label="Định dạng"
-                value={format}
-                onChange={(v) => setFormat(v === 'PDF' ? 'PDF' : 'PNG')}
-                options={[
-                  { value: 'PNG', label: 'Ảnh (PNG), mỗi em một tệp' },
-                  { value: 'PDF', label: 'PDF khổ A4 (qua hộp thoại in, chọn Lưu thành PDF)' },
-                ]}
-              />
-            )}
-          </Field>
-          {shareable && (
-            <Button
-              variant="secondary"
-              disabled={chosen.length === 0 || busy}
-              onClick={() => void run(true)}
-            >
-              Chia sẻ (Zalo…)
-            </Button>
-          )}
-        </FormDialog>
-      )}
+      {dialog}
     </section>
   );
 }

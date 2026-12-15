@@ -362,7 +362,8 @@ test('17. Giáo viên điểm danh Có mặt, tự lưu (GV-05)', async ({ page 
   const saved = page.waitForResponse(
     (r) => r.url().includes('/rpc/save_attendance_teacher') && r.ok(),
   );
-  await page.getByRole('button', { name: /^Cả lớp có mặt$/ }).click();
+  await page.getByRole('button', { name: /Tick nhanh: có mặt cả lớp/ }).click();
+  await page.getByRole('alertdialog').getByRole('button', { name: 'Đồng ý' }).click();
   await saved;
 });
 

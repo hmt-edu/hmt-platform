@@ -4,12 +4,13 @@
 /** Tên miền email nội bộ cho học sinh: không nhận thư, hệ thống không bao giờ gửi thư tới đây. */
 export const STUDENT_EMAIL_DOMAIN = 'hocsinh.hoamatoan.edu.vn';
 
-const STUDENT_CODE_PATTERN = /^HS\d+$/;
+// Mã HS cũ (HS000123) và tên đăng nhập theo số điện thoại (HS0968088598, HS0968088598-2 khi trùng số; anh Trường chốt 15/12).
+const STUDENT_CODE_PATTERN = /^HS\d+(-\d+)?$/;
 
 /** Tên miền email nội bộ cho phụ huynh (QT-17, CHUNG-23): cũng không nhận thư. */
 export const PARENT_EMAIL_DOMAIN = 'phuhuynh.hoamatoan.edu.vn';
 
-const PARENT_CODE_PATTERN = /^PH\d+$/;
+const PARENT_CODE_PATTERN = /^PH\d+(-\d+)?$/;
 
 /** Chuẩn hoá tên đăng nhập: bỏ khoảng trắng; mã HS viết hoa; email viết thường. */
 export function normalizeLogin(raw: string): string {
@@ -18,6 +19,12 @@ export function normalizeLogin(raw: string): string {
     return value.toUpperCase();
   }
   return value.toLowerCase();
+}
+
+/** Người nhập có phải mã/tên dạng HS…, PH… không (cần tra DB xem mã cũ thuộc tài khoản nào). */
+export function isExternalLoginName(login: string): boolean {
+  const value = login.trim().toUpperCase();
+  return STUDENT_CODE_PATTERN.test(value) || PARENT_CODE_PATTERN.test(value);
 }
 
 /** Mã HS → email nội bộ (HS000123 → hs000123@hocsinh.hoamatoan.edu.vn); email giữ nguyên. */

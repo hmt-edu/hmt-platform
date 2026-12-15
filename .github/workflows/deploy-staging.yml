@@ -92,6 +92,14 @@ jobs:
         # dùng số lớn hơn mọi số trên main (Tester kiểm), cờ này chỉ là lưới an toàn. Bản chạy thật (hmt-deploy) cần cùng cờ, xem deploy/.
         run: npx supabase db push --db-url "$STAGING_DB_URL" --include-all --yes
 
+      # Bật dữ liệu mẫu CHỈ ở hmt-staging: dòng khoá môi trường STAGING + công tắc demo_data_enabled (E-23-32). Chạy lại được.
+      # Chạy TRƯỚC mọi bước dữ liệu giả (15/12/2026): các file seed có chốt chặn môi trường, chỉ ghi khi DB đã có dòng STAGING.
+      # Bản chạy thật (hmt-deploy) không có bước này nên không có dòng STAGING và hàm dữ liệu mẫu luôn từ chối.
+      - name: Bật dữ liệu mẫu trên hmt-staging
+        env:
+          STAGING_DB_URL: ${{ secrets.STAGING_DB_URL }}
+        run: psql "$STAGING_DB_URL" -X -v ON_ERROR_STOP=1 -q -f supabase/seed-staging-demo-flag.sql
+
       # Dữ liệu giả CHỈ cho thử nghiệm (seed.sql chạy lại được, không nhân đôi).
       # Bản chạy thật (hmt-deploy) không bao giờ chạy bước này.
       - name: Nạp dữ liệu giả vào hmt-staging
@@ -106,13 +114,6 @@ jobs:
         env:
           STAGING_DB_URL: ${{ secrets.STAGING_DB_URL }}
         run: psql "$STAGING_DB_URL" -X -v ON_ERROR_STOP=1 -q -f supabase/seed-staging-san-pham.sql
-
-      # Bật dữ liệu mẫu CHỈ ở hmt-staging: dòng khoá môi trường STAGING + công tắc demo_data_enabled (E-23-32). Chạy lại được.
-      # Bản chạy thật (hmt-deploy) không có bước này nên không có dòng STAGING và hàm dữ liệu mẫu luôn từ chối.
-      - name: Bật dữ liệu mẫu trên hmt-staging
-        env:
-          STAGING_DB_URL: ${{ secrets.STAGING_DB_URL }}
-        run: psql "$STAGING_DB_URL" -X -v ON_ERROR_STOP=1 -q -f supabase/seed-staging-demo-flag.sql
 
       # Thử quyền ghi bảng Auth của hàm admin_reset_mfa (Đ49): giao dịch hoàn tác, không để lại dữ liệu. Không đạt thì chỉ cảnh báo
       # (hàm chưa được giao diện dùng) để báo anh quyết quay lại Edge Function; không chặn lượt triển khai.

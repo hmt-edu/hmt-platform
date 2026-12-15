@@ -104,8 +104,8 @@ test('GV-11: mở lớp của mình thấy đủ các khối theo canvas với d
     'Bài tập về nhà',
   ]);
   for (const name of [
-    'Thông tin lớp',
-    'Buổi học',
+    'Các buổi sắp tới',
+    'Các buổi đã qua',
     /^Thái độ học tập/,
     /^Kiến thức/,
     /^Kỹ năng/,
@@ -119,37 +119,34 @@ test('GV-11: mở lớp của mình thấy đủ các khối theo canvas với d
       page.getByRole('list', { name: 'Số liệu lớp' }).getByRole('group', { name }),
     ).toBeVisible();
   // Buổi học: buổi hôm qua nằm ở «Đã qua», buổi tuần sau ở «Sắp tới»; mỗi dòng mở màn buổi.
-  await expect(page.getByRole('link', { name: /Buổi 901 ·/ })).toHaveAttribute(
+  await expect(page.getByRole('link', { name: /Buổi 901/ })).toHaveAttribute(
     'href',
     `/gv/buoi/${seed.chot}`,
   );
-  await expect(page.getByRole('link', { name: /Buổi 902 ·/ })).toBeVisible();
-  await expect(page.getByRole('link', { name: /Buổi 904 ·/ })).toBeVisible();
+  await expect(page.getByRole('link', { name: /Buổi 902/ })).toBeVisible();
+  await expect(page.getByRole('link', { name: /Buổi 904/ })).toBeVisible();
   // Canvas GV11 13/12: tab «Buổi học» có mọi buổi của lớp; bấm một dòng mở màn Buổi dạy (buổi chưa Hoàn thành), không còn ngăn nhận xét.
   await page.getByRole('tab', { name: 'Buổi học', exact: true }).click();
   await expect(page).toHaveURL(/\?tab=buoi-hoc$/);
-  await expect(page.getByRole('link', { name: /^Mở Buổi 901 ·/ })).toHaveAttribute(
-    'href',
-    `/gv/buoi/${seed.chot}`,
-  );
+  await expect(
+    page.getByRole('link', { name: /^(Mở buổi|Xem|Xem chi tiết) Buổi 901 ·/ }),
+  ).toHaveAttribute('href', `/gv/buoi/${seed.chot}`);
   await expect(page.getByRole('dialog')).toHaveCount(0);
   await expectAccessible(page);
   // G3: mở buổi từ lớp thì đường dẫn vẫn giữ tên lớp.
   await page.getByRole('tab', { name: 'Tổng quan', exact: true }).click();
-  await page.getByRole('link', { name: /Buổi 901 ·/ }).click();
+  await page.getByRole('link', { name: /Buổi 901 \d{2}:\d{2}/ }).click();
   await expect(page).toHaveURL(new RegExp(`/gv/buoi/${seed.chot}$`));
   await expect(
     page.getByRole('navigation', { name: 'Đường dẫn' }).locator(`a[href="/gv/lop/${myClass}"]`),
   ).toHaveCount(1);
   await page.goto(`/gv/lop/${myClass}`);
-  await expect(page.getByRole('link', { name: 'Xem tất cả trong Lịch dạy' })).toHaveAttribute(
+  // Artifact GV11: khối «Các buổi sắp tới» có liên kết «Xem tất cả lịch» sang Lịch dạy lọc theo lớp; không còn khối «Thông tin lớp».
+  await expect(page.getByRole('link', { name: /^Xem tất cả lịch/ })).toHaveAttribute(
     'href',
     `/gv/lich?lop=${myClass}`,
   );
-  // G1: «Phòng» là phòng học của lịch cố định (lớp giả chưa xếp phòng), cơ sở là dòng riêng.
-  const info = page.getByRole('heading', { level: 2, name: 'Thông tin lớp' }).locator('..');
-  await expect(info.getByText('Chưa xếp phòng')).toBeVisible();
-  await expect(info.getByText('Cơ sở', { exact: true })).toBeVisible();
+  await expect(page.getByRole('heading', { level: 2, name: 'Thông tin lớp' })).toHaveCount(0);
   await expectAccessible(page);
   // Tab Học sinh: dữ liệu giả không xếp học sinh vào lớp (chỉ có dòng điểm danh), nên trống và báo rõ; tab nằm trên địa chỉ.
   await page.getByRole('tab', { name: /^Học sinh/ }).click();
@@ -160,16 +157,18 @@ test('GV-11: mở lớp của mình thấy đủ các khối theo canvas với d
   // Tab BTVN: cùng dữ liệu máy chủ, tab nằm trên địa chỉ; lớp giả chưa xếp học sinh nên danh sách trống.
   await page.getByRole('tab', { name: 'Bài tập về nhà', exact: true }).click();
   await expect(page).toHaveURL(/\?tab=btvn$/);
-  await expect(
-    page.getByRole('heading', { level: 2, name: 'Học sinh', exact: true }),
-  ).toBeVisible();
-  await expect(page.getByText('Lớp chưa có học sinh')).toBeVisible();
+  // Bảng theo BUỔI (thẻ D-1512): ba ô số và bảng giao ở buổi (điện thoại: danh sách thẻ cùng nhãn).
+  await expect(page.getByRole('group', { name: 'Chưa chấm xong' })).toBeVisible();
+  await expect(page.getByLabel('BTVN theo buổi', { exact: true }).last()).toBeVisible();
   await expectAccessible(page);
-  // Tab Nhận xét: tab nằm trên địa chỉ; dữ liệu giả không xếp học sinh vào lớp nên danh sách trống.
+  // Tab Nhận xét: tab nằm trên địa chỉ; bảng lập theo buổi.
   await page.getByRole('tab', { name: 'Nhận xét', exact: true }).click();
   await expect(page).toHaveURL(/\?tab=nhan-xet$/);
-  await expect(page.getByRole('heading', { level: 2, name: /^Thái độ học tập/ })).toBeVisible();
-  await expect(page.getByText('Lớp chưa có học sinh')).toBeVisible();
+  await expect(page.getByRole('group', { name: 'Buổi đã nhận xét đủ' })).toBeVisible();
+  await expect(page.getByLabel('Nhận xét theo buổi', { exact: true }).last()).toBeVisible();
+  await expect(
+    page.getByRole('heading', { level: 2, name: 'Học sinh cần chú ý', exact: true }),
+  ).toBeVisible();
   await expectAccessible(page);
   // «Xem yêu cầu của lớp» mở Hỗ trợ đã lọc theo lớp (hoặc không có nút khi phân hệ Chăm sóc chưa bật).
   const seeAll = page.getByRole('link', { name: 'Xem yêu cầu của lớp' });
@@ -179,7 +178,7 @@ test('GV-11: mở lớp của mình thấy đủ các khối theo canvas với d
   }
 });
 
-test('G2: «Xem tất cả trong Lịch dạy» mở Lịch dạy lọc theo lớp: Danh sách, chip «Lớp: …» bỏ được, giữ khi đổi kiểu xem', async ({
+test('G2: «Xem tất cả lịch» mở Lịch dạy lọc theo lớp: Danh sách, chip «Lớp: …» bỏ được, giữ khi đổi kiểu xem', async ({
   page,
 }) => {
   await loginStaff(page, nguoiDayBai('gv'));
@@ -191,7 +190,7 @@ test('G2: «Xem tất cả trong Lịch dạy» mở Lịch dạy lọc theo l�
       r.url().includes('/rpc/teacher_my_sessions') &&
       (r.postDataJSON() as { p_class_id?: string } | null)?.p_class_id === myClass,
   );
-  await page.getByRole('link', { name: 'Xem tất cả trong Lịch dạy' }).click();
+  await page.getByRole('link', { name: /^Xem tất cả lịch/ }).click();
   await filtered;
   await expect(page).toHaveURL(new RegExp(`/gv/lich\\?lop=${myClass}$`));
   const views = page.getByRole('group', { name: 'Kiểu xem' });

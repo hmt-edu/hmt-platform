@@ -110,12 +110,21 @@ export async function unlockUser(supabase: SupabaseClient, userId: string): Prom
 
 /** Đặt lại mật khẩu: máy chủ sinh mật khẩu tạm, trả MỘT lần (hiện ở hộp mật khẩu tạm, không lưu ở đâu); người đó phải đổi ở lần đăng nhập đầu. */
 export async function resetUserPassword(supabase: SupabaseClient, userId: string): Promise<string> {
-  const result = await callFunction<{ ok: boolean; password?: string }>(supabase, 'admin-users', {
-    action: 'reset_password',
-    userId,
-  });
+  return (await resetUserPasswordFull(supabase, userId)).password;
+}
+
+/** Như trên, trả thêm tên đăng nhập khi là học sinh, phụ huynh (mật khẩu ban đầu = mật khẩu mặc định, bắt đổi lần đầu). */
+export async function resetUserPasswordFull(
+  supabase: SupabaseClient,
+  userId: string,
+): Promise<{ password: string; loginName: string | null }> {
+  const result = await callFunction<{ ok: boolean; password?: string; loginName?: string }>(
+    supabase,
+    'admin-users',
+    { action: 'reset_password', userId },
+  );
   if (!result.password) throw new Error('Máy chủ không trả mật khẩu tạm.');
-  return result.password;
+  return { password: result.password, loginName: result.loginName ?? null };
 }
 
 /** Đổi quản lý trực tiếp (R-HT-06): người quản lý trống là bỏ quản lý. */

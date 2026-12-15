@@ -457,3 +457,45 @@ export function shiftRange(
 export function dayTitle(dateKey: string): string {
   return `${formatDayHeading(dateKey)}/${dateKey.slice(0, 4)}`; // allow-number: cắt chuỗi yyyy-mm-dd
 }
+
+const FULL_WEEKDAYS = ['Chủ nhật', 'Thứ 2', 'Thứ 3', 'Thứ 4', 'Thứ 5', 'Thứ 6', 'Thứ 7'];
+
+/** «Thứ 7, 19/12/2026» (tab Buổi học theo artifact GV11). */
+export function fullDayText(dateKey: string): string {
+  const dow = new Date(`${dateKey}T12:00:00Z`).getUTCDay();
+  return `${FULL_WEEKDAYS[dow] ?? ''}, ${dateKey.slice(8, 10)}/${dateKey.slice(5, 7)}/${dateKey.slice(0, 4)}`; // allow-number: cắt chuỗi yyyy-mm-dd
+}
+
+/** Số giờ trong chữ nhãn của máy chủ («Trễ hạn 287.1h»): bỏ số lẻ nếu tròn, dấu phẩy vi-VN, kèm chữ «giờ» («287 giờ», «287,1 giờ»). */
+export function deadlineLabel(text: string): string {
+  return text.replace(/(\d+(?:[.,]\d+)?)\s*h\b/g, (_, n: string) => {
+    const v = Number(n.replace(',', '.'));
+    return `${new Intl.NumberFormat('vi-VN', { maximumFractionDigits: 1 }).format(v)} giờ`; // allow-number: một chữ số lẻ
+  });
+}
+
+const SESSION_CHIPS: Record<string, { text: string; tone: 'neutral' | 'info' | 'success' }> = {
+  NHAP: { text: 'Nháp', tone: 'neutral' },
+  DA_CHOT: { text: 'Chốt lịch', tone: 'info' },
+  DONE: { text: 'Hoàn thành', tone: 'success' },
+};
+
+/** Chip trạng thái buổi ở Chi tiết lớp (artifact GV11): chỉ chữ, không biểu tượng; Hoàn thành xanh lá, Chốt lịch xanh dương, Nháp xám. */
+export function sessionChip(statusCode: string) {
+  return SESSION_CHIPS[statusCode] ?? null;
+}
+
+/**
+ * Chip trạng thái buổi, MỘT chỗ cho tab Tổng quan và tab Buổi học (artifact GV11; Chat chốt 15/12): buổi đã Hoàn thành thì «Hoàn thành»,
+ * hoặc «Hoàn tất trễ hạn» (vàng, không kèm số giờ) khi máy chủ đã đóng dấu trễ hạn (mã TRE_HAN). «Trễ hạn n giờ» chỉ dùng cho buổi CHƯA hoàn tất
+ * (giữ nhãn máy chủ, số giờ đổi qua deadlineLabel). Máy chủ quyết trễ hay không; giao diện không tự tính (R-GV-05).
+ */
+export function sessionStatusChip(
+  statusCode: string,
+  deadline: { code: string; text: string; tone: string } | null | undefined,
+): { text: string; tone: 'neutral' | 'info' | 'success' | 'warning' | 'danger' } | null {
+  const late = deadline?.code === 'TRE_HAN' || deadline?.text.startsWith('Trễ hạn') === true;
+  if (statusCode === 'DONE' && late) return { text: 'Hoàn tất trễ hạn', tone: 'warning' };
+  if (late && deadline) return { text: deadlineLabel(deadline.text), tone: 'danger' };
+  return sessionChip(statusCode);
+}

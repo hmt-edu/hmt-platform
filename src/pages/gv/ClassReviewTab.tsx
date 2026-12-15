@@ -1,64 +1,28 @@
-// GV2-05 Chi tiết lớp, tab Nhận xét (ảnh điện thoại GV2-05_dt_tab_nhan_xet): điểm nhận xét cả lớp theo ba nhóm (ClassGroupBlock) và mỗi em một dòng (điểm, xu hướng, cảnh báo giảm điểm).
-// Máy chủ quyết quyền xem và tính mọi số (app.teacher_class_review_trend, app.teacher_class_student_stats; R-GV-08, R-GV-26).
-import { errorOf } from '../../lib/db';
+// GV11 tab Nhận xét (artifact, thẻ D-1512): ba ô số cả lớp, bảng MỘT DÒNG MỘT BUỔI (đã nhận xét x / y, điểm ba nhóm Thái độ, Kiến thức, Kỹ năng)
+// và khối «Học sinh cần chú ý». Máy chủ tính mọi số (app.teacher_class_review_by_session, mig 878; R-V2-19, R-V2-20, R-GV-08).
+import { useQuery } from '@tanstack/react-query';
+import { Link } from 'react-router';
+import { useFromState } from '../../layout/crumbTrail';
+import { errorOf, rpc, useDb } from '../../lib/db';
 import { Button } from '../../ui/Button';
 import { Table, Tag, type Column } from '../../ui/Data';
 import { Alert, StateView } from '../../ui/Feedback';
-import { NARROW_TABLE, useMedia } from '../../ui/useMedia';
-import { ClassStudentCards } from './ClassStudentCards';
+import { GvStatCard } from '../../ui/GvStatCard';
 import {
+  dmyText,
+  missingNote,
   pointText,
-  studentRows,
-  trendTag,
-  viDecimals,
-  type StudentRow,
-} from './classStudentsLogic';
-import { ClassGroupBlock } from './ClassGroupBars';
+  reviewedText,
+  reviewedTone,
+  sessionNoText,
+  shownText,
+  type ReviewBySession,
+  type ReviewSessionRow,
+} from './classBySessionLogic';
+import { studentRows } from './classStudentsLogic';
+import { ClassAttention } from './ClassAttention';
+import { REVIEW_SCORE_MAX } from './reviewChartLogic';
 import { useClassStudentStats } from './useClassStudentStats';
-
-/** Mã cảnh báo của app.student_attention thuộc về điểm nhận xét. */
-const REVIEW_ATTENTION = 'NHAN_XET_GIAM';
-
-const columns: Column<StudentRow>[] = [
-  {
-    key: 'name',
-    header: 'Học sinh',
-    primary: true,
-    cell: (s) => (
-      <span className="font-semibold">
-        {s.no}. {s.full_name}
-      </span>
-    ),
-  },
-  {
-    key: 'review',
-    header: 'Điểm TB nhận xét',
-    numeric: true,
-    cell: (s) => pointText(s.review_avg),
-  },
-  {
-    key: 'trend',
-    header: 'Xu hướng',
-    cell: (s) => {
-      const t = trendTag(s.trend, s.trend_diff);
-      return t ? <Tag tone={t.tone}>{t.label}</Tag> : '—';
-    },
-  },
-  {
-    key: 'attention',
-    header: 'Cần chú ý',
-    cell: (s) => {
-      const found = s.attention.filter((a) => a.code === REVIEW_ATTENTION);
-      return found.length === 0
-        ? '—'
-        : found.map((a) => (
-            <Tag key={a.code} tone="warning" icon="warning">
-              {viDecimals(a.text)}
-            </Tag>
-          ));
-    },
-  },
-];
 
 export function ClassReviewTab({
   classId,
@@ -67,74 +31,116 @@ export function ClassReviewTab({
   classId: string;
   students: { student_id: string; full_name: string }[];
 }) {
+  const supabase = useDb();
+  const from = useFromState();
   const stats = useClassStudentStats(classId);
-  const narrow = useMedia(NARROW_TABLE);
-  if (stats.isError)
+  const query = useQuery({
+    queryKey: ['gv-class-review-by-session', classId],
+    queryFn: () =>
+      rpc<ReviewBySession>(supabase, 'teacher_class_review_by_session', { p_class_id: classId }),
+    refetchOnWindowFocus: true,
+  });
+  if (query.isError)
     return (
       <div className="flex flex-col gap-3">
-        <Alert tone="danger">{errorOf(stats.error).message}</Alert>
+        <Alert tone="danger">{errorOf(query.error).message}</Alert>
         <div>
-          <Button onClick={() => void stats.refetch()}>Thử lại</Button>
+          <Button onClick={() => void query.refetch()}>Thử lại</Button>
         </div>
       </div>
     );
-  const rows = studentRows(stats.data?.rows ?? [], students);
-  const cards = narrow && (stats.isPending || rows.length > 0);
+  const sum = query.data?.summary;
+  const rows = query.data?.rows ?? [];
+  const columns: Column<ReviewSessionRow>[] = [
+    {
+      key: 'session',
+      header: 'Buổi',
+      primary: true,
+      cell: (r) => <span className="font-semibold">{sessionNoText(r.session_no)}</span>,
+    },
+    { key: 'date', header: 'Ngày', cell: (r) => dmyText(r.session_date) },
+    {
+      key: 'done',
+      header: 'Đã nhận xét',
+      cell: (r) => <Tag tone={reviewedTone(r)}>{reviewedText(r)}</Tag>,
+    },
+    // R-V2-20: buổi Kiểm tra không có điểm ba nhóm.
+    { key: 'attitude', header: 'Thái độ', numeric: true, cell: (r) => pointText(r.THAI_DO) },
+    { key: 'knowledge', header: 'Kiến thức', numeric: true, cell: (r) => pointText(r.TIEP_THU) },
+    { key: 'skill', header: 'Kỹ năng', numeric: true, cell: (r) => pointText(r.VAN_DUNG) },
+    {
+      key: 'open',
+      header: '',
+      cell: (r) => (
+        <Link
+          to={`/gv/buoi/${r.session_id}`}
+          state={from}
+          aria-label={`Xem ${sessionNoText(r.session_no)}`}
+          className="focus-ring font-semibold text-brand-700"
+        >
+          Xem
+        </Link>
+      ),
+    },
+  ];
+  const note = missingNote(rows);
   return (
     <div className="flex flex-col gap-4">
-      {/* Artifact GV11: điểm nhận xét cả lớp theo ba nhóm, thanh màu theo mức (thay biểu đồ đường vỡ khi dữ liệu thưa). */}
       <div className="grid items-stretch gap-4 lg:grid-cols-3">
-        <ClassGroupBlock classId={classId} group="THAI_DO" />
-        <ClassGroupBlock classId={classId} group="TIEP_THU" />
-        <ClassGroupBlock classId={classId} group="VAN_DUNG" />
+        <GvStatCard
+          icon="star"
+          tone="brand"
+          iconSide="left"
+          label="Điểm nhận xét TB lớp"
+          value={sum ? `${pointText(sum.review_avg)} / ${REVIEW_SCORE_MAX}` : '—'}
+        />
+        <GvStatCard
+          icon="check"
+          tone="success"
+          iconSide="left"
+          label="Buổi đã nhận xét đủ"
+          value={sum ? `${sum.sessions_reviewed} / ${sum.sessions_total}` : '—'}
+        />
+        <GvStatCard
+          icon="alert"
+          tone="danger"
+          iconSide="left"
+          label="Học sinh có điểm giảm"
+          value={sum ? `${sum.students_declining} em` : '—'}
+        />
       </div>
-      <section aria-labelledby="gv11-nx-hs" className="flex flex-col gap-2">
-        <h2 id="gv11-nx-hs" className="text-h4">
-          Học sinh
+      <section aria-labelledby="gv11-nx-buoi" className="flex flex-col gap-2">
+        <h2 id="gv11-nx-buoi" className="sr-only">
+          Nhận xét theo buổi
         </h2>
-        {cards ? (
-          <ClassStudentCards
-            label="Điểm TB nhận xét theo học sinh"
-            rows={rows}
-            loading={stats.isPending}
-            fields={(r) => {
-              const t = trendTag(r.trend, r.trend_diff);
-              return [
-                ['Điểm TB nhận xét', pointText(r.review_avg)],
-                ['Xu hướng', t ? <Tag tone={t.tone}>{t.label}</Tag> : '—'],
-              ];
-            }}
-            extra={(r) =>
-              r.attention
-                .filter((a) => a.code === REVIEW_ATTENTION)
-                .map((a) => (
-                  <div key={a.code}>
-                    <Tag tone="warning" icon="warning">
-                      {viDecimals(a.text)}
-                    </Tag>
-                  </div>
-                ))
-            }
-          />
-        ) : (
-          <Table<StudentRow>
-            caption="Điểm TB nhận xét theo học sinh"
-            columns={columns}
-            rows={rows}
-            rowKey={(s) => s.student_id}
-            rowLabel={(s) => s.full_name}
-            loading={stats.isPending}
-            empty={
-              <StateView kind="empty" title="Lớp chưa có học sinh" headingLevel={2}>
-                Khi có học sinh xếp lớp, danh sách sẽ hiện ở đây.
-              </StateView>
-            }
-          />
+        <Table<ReviewSessionRow>
+          caption="Nhận xét theo buổi"
+          columns={columns}
+          rows={rows}
+          rowKey={(r) => r.session_id}
+          rowLabel={(r) => sessionNoText(r.session_no)}
+          loading={query.isPending}
+          empty={
+            <StateView kind="empty" title="Lớp chưa có buổi nào" headingLevel={2}>
+              Khi lớp có buổi học, nhận xét theo buổi sẽ hiện ở đây.
+            </StateView>
+          }
+        />
+        {sum && (
+          <div className="flex flex-wrap justify-between gap-2 text-caption text-fg-muted">
+            <span>
+              Đã nhận xét đủ {sum.sessions_reviewed} / {sum.sessions_total} buổi
+              {note && ` · ${note}`}
+            </span>
+            <span>{shownText(rows.length, query.data?.total ?? rows.length)}</span>
+          </div>
         )}
-        <p className="text-caption text-fg-muted">
-          Xu hướng so Điểm TB nhận xét của các buổi gần nhất với cùng số buổi ngay trước đó.
-        </p>
       </section>
+      <ClassAttention
+        classId={classId}
+        rows={studentRows(stats.data?.rows ?? [], students)}
+        kind="review"
+      />
     </div>
   );
 }

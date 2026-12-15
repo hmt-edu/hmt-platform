@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { Navigate, useParams, useSearchParams } from 'react-router';
 import { Button, ButtonLink } from '../../ui/Button';
-import { UnsavedGuard } from '../../ui/Dialogs';
+import { ConfirmDialog, UnsavedGuard } from '../../ui/Dialogs';
 import { Alert, Spinner, StateView } from '../../ui/Feedback';
 import { useSessionOverview } from './useSessionContent';
 import { Tag, type TagTone } from '../../ui/Data';
@@ -12,7 +12,9 @@ import {
   buildSave,
   cellOf,
   classProgress,
+  clearReview,
   EMPTY_DRAFT,
+  hasReviewInput,
   GROUP_LABEL,
   GROUP_ORDER,
   isEnabled,
@@ -33,8 +35,12 @@ import { CriterionRow, CRITERION_COLUMNS } from './CriterionRow';
 import { HomeworkCard } from './ReviewHomeworkCard';
 import { homeworkProgress, isHomeworkDone, readyHomeworkItems } from './reviewHomework';
 import { ReviewStats } from './ReviewStats';
+import { CriteriaDialog } from './CriteriaDialog';
 import { GvStepFooter } from './GvStepFooter';
+import { EmptySessionNotice } from './EmptySessionNotice';
+import { useEmptySessionNotice } from './useEmptySessionNotice';
 import { ReviewGrid } from './ReviewGrid';
+import { NO_STUDENTS_REPORT } from './ClassReportExport';
 import { ReviewSessionActions } from './ReviewSessionActions';
 import { StudentPicker } from './StudentPicker';
 import { SessionHeader } from './SessionHeader';
@@ -133,6 +139,8 @@ function ReviewForm({ sheet, readOnly }: { sheet: ReviewSheet; readOnly: boolean
   const narrow = useMedia(NARROW_TABLE);
   const phone = narrow || readOnly;
   const [draft, setDraft] = useState<ReviewDraft>(EMPTY_DRAFT);
+  const [criteriaOpen, setCriteriaOpen] = useState(false);
+  const [resetOpen, setResetOpen] = useState(false);
   const [hwDrafts, setHwDrafts] = useState<Record<string, HomeworkDraft>>({});
   // Nút «Nhận xét» ở bảng học sinh màn Buổi dạy mở đúng em (?em=mã học sinh; anh chốt 08/12 23:45, bỏ ngăn kéo).
   const [params] = useSearchParams();
@@ -152,6 +160,8 @@ function ReviewForm({ sheet, readOnly }: { sheet: ReviewSheet; readOnly: boolean
   const isLast = index >= sheet.students.length - 1;
   const exported = useExportedStudents(sessionId);
   const exportedSet = new Set(exported.data ?? []);
+  // Buổi không còn em nào (Chat 10:26 15/12): nói rõ vì sao, không vẽ lưới «0/0 em», khoá đánh dấu xong và nút chuyển em.
+  const empty = useEmptySessionNotice(sessionId, !readOnly && sheet.students.length === 0);
 
   /** Em «xong»: chấm đủ mọi tiêu chí đang bật và (nếu buổi trước có giao) đã chấm BTVN. Em vắng không tính. */
   const isDone = (s: ReviewStudent) =>
@@ -234,14 +244,20 @@ function ReviewForm({ sheet, readOnly }: { sheet: ReviewSheet; readOnly: boolean
                 items={exportItems}
               />
             )}
-            {!readOnly && <ReviewSessionActions sessionId={sessionId} unsaved={dirty} />}
+            {!readOnly && (
+              <ReviewSessionActions
+                sessionId={sessionId}
+                unsaved={dirty}
+                blocked={empty ? NO_STUDENTS_REPORT : undefined}
+              />
+            )}
           </>
         }
       />
       {/* Bản xem CRM không có thanh bước của cổng Giáo viên. */}
       {!readOnly && <SessionStepBar sessionId={sessionId} current={3} />}
 
-      {sheet.criteria.length > 0 && (
+      {sheet.criteria.length > 0 && !empty && (
         <ReviewStats
           review={progress}
           homework={hwSheet ? homeworkProgress(hwSheet, hwDrafts) : undefined}
@@ -255,7 +271,21 @@ function ReviewForm({ sheet, readOnly }: { sheet: ReviewSheet; readOnly: boolean
             : 'Buổi này đã Hoàn thành hoặc chưa chốt lịch nên chỉ xem. Cần sửa thì tạo ticket cho vận hành.'}
         </Alert>
       )}
-      {sheet.criteria.length === 0 ? (
+      {empty ? (
+        <>
+          <EmptySessionNotice notice={empty} />
+          <GvStepFooter
+            sessionId={sessionId}
+            prevPath="noi-dung"
+            status={auto.status}
+            flush={auto.flush}
+            unsaved={dirty}
+            canComplete={sheet.session.status_code === 'DA_CHOT'}
+            hint={empty.title}
+            blocked={empty.title}
+          />
+        </>
+      ) : sheet.criteria.length === 0 ? (
         <StateView kind="empty" title="Chưa mở nhận xét của buổi">
           {readOnly
             ? 'Giáo viên chưa mở nhận xét của buổi này.'
@@ -351,6 +381,42 @@ function ReviewForm({ sheet, readOnly }: { sheet: ReviewSheet; readOnly: boolean
                   </Button>
                 ) : undefined
               }
+              start={
+                editable ? (
+                  <Button
+                    variant="secondary"
+                    icon="undo"
+                    disabled={!hasReviewInput(sheet, draft)}
+                    onClick={() => setResetOpen(true)}
+                  >
+                    Làm lại
+                  </Button>
+                ) : undefined
+              }
+              extra={
+                <Button variant="secondary" icon="classes" onClick={() => setCriteriaOpen(true)}>
+                  Xem mô tả tiêu chí
+                </Button>
+              }
+            />
+          )}
+          {/* Chat 03:47 15/12: «↺ Làm lại» như S05, hộp xác nhận; chữ theo hộp «Làm lại nhận xét?» của artifact. */}
+          <ConfirmDialog
+            open={resetOpen}
+            onOpenChange={setResetOpen}
+            title="Làm lại nhận xét?"
+            description="Toàn bộ điểm tiêu chí và lời nhắn đã nhập ở màn này sẽ bị xoá để bạn nhận xét lại. Thao tác này không hoàn tác được."
+            confirmLabel="Xoá và làm lại"
+            onConfirm={() => {
+              changeDraft(clearReview(sheet, draft));
+              setResetOpen(false);
+            }}
+          />
+          {!readOnly && (
+            <CriteriaDialog
+              criteria={sheet.criteria}
+              open={criteriaOpen}
+              onOpenChange={setCriteriaOpen}
             />
           )}
         </>

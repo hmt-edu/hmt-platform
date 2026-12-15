@@ -60,6 +60,7 @@ export function ListScreen<Row>({
   labelledViews = false,
   plainDateChip = false,
   inlineFilters = false,
+  mergedFilterMenu = false,
   viewIcons,
   rows,
   rowKey,
@@ -107,6 +108,11 @@ export function ListScreen<Row>({
   plainDateChip?: boolean;
   /** Cổng Giáo viên (artifact Lớp của tôi): Filters, Group By, Favorites (có ⌄) nằm cùng một hàng với ô tìm và nút kiểu xem; không Làm mới, Cột, không phân trang ở thanh trên (màn tự vẽ chân bảng); nút kiểu xem đang chọn nền cam đặc. Mặc định tắt (CRM giữ nguyên). */
   inlineFilters?: boolean;
+  /**
+   * Cổng GV (artifact S02b): Filters, Group By, Favorites gộp MỘT bảng xổ ba cột mở từ ⌄ trong ô tìm; không vẽ ba nút rời.
+   * Mặc định tắt: CRM không đổi.
+   */
+  mergedFilterMenu?: boolean;
   /** Đổi biểu tượng nút kiểu xem của riêng màn. */
   viewIcons?: Partial<Record<ViewMode, IconName>>;
   rows: Row[];
@@ -491,13 +497,80 @@ export function ListScreen<Row>({
               placeholder={config.searchPlaceholder}
               value={state.search}
               onChange={(e) => onStateChange({ ...state, search: e.target.value })}
-              className="focus-ring tap h-[34px] w-full rounded-control border border-border-strong bg-surface pr-2.5 pl-8 text-body placeholder:text-fg-muted focus-visible:border-focus"
+              className={cn(
+                'focus-ring tap h-[34px] w-full rounded-control border border-border-strong bg-surface pl-8 text-body placeholder:text-fg-muted focus-visible:border-focus',
+                mergedFilterMenu && !sheet ? 'pr-9' : 'pr-2.5',
+              )}
             />
+            {mergedFilterMenu && !sheet && (
+              <div className="absolute top-1/2 right-0.5 -translate-y-1/2">
+                <PanelHost
+                  sheet={false}
+                  open={open === 'filters' || open === 'group' || open === 'fav' || open === 'save'}
+                  onOpenChange={(o) => (o ? openPanel('filters') : close())}
+                  title="Filters"
+                  width="w-[52rem]"
+                  footer={sheetFooter}
+                  trigger={<IconButton icon="chevronDown" label="Filters, Group By, Favorites" />}
+                >
+                  <div className="grid grid-cols-3 divide-x divide-border">
+                    <section aria-label="Filters" className="p-3">
+                      <p className="mb-2 flex items-center gap-1.5 text-caption font-semibold text-fg-muted">
+                        <Icon name="filter" size={16} />
+                        Filters
+                      </p>
+                      <QuickFilterPanel
+                        config={config}
+                        state={working}
+                        onChange={change}
+                        onAdvanced={() => {
+                          close();
+                          setAdvanced(true);
+                        }}
+                      />
+                    </section>
+                    {config.groupFields.length > 0 && (
+                      <section aria-label="Group By" className="p-3">
+                        <p className="mb-2 flex items-center gap-1.5 text-caption font-semibold text-fg-muted">
+                          <Icon name="groupBy" size={16} />
+                          Group By
+                        </p>
+                        <GroupPanel config={config} state={working} onChange={change} />
+                      </section>
+                    )}
+                    <section aria-label="Favorites" className="p-3">
+                      <p className="mb-2 flex items-center gap-1.5 text-caption font-semibold text-fg-muted">
+                        <Icon name="star" size={16} />
+                        Favorites
+                      </p>
+                      {open === 'save' ? (
+                        <SaveFilterForm
+                          screenCode={config.screenCode}
+                          state={state}
+                          summary={summarize(state, config)}
+                          onDone={close}
+                        />
+                      ) : (
+                        <FavoritesList
+                          screenCode={config.screenCode}
+                          onApply={(filters) => {
+                            onStateChange({ ...emptyState(config), ...filters });
+                            close();
+                          }}
+                          onSaveCurrent={() => setOpen('save')}
+                          builtIn={defaultFavorites ?? []}
+                        />
+                      )}
+                    </section>
+                  </div>
+                </PanelHost>
+              </div>
+            )}
           </div>
         )}
         <div className="ml-auto flex items-center gap-2">
           {pagerInToolbar && pagerNode}
-          {inlineFilters && !sheet && filterButtons}
+          {inlineFilters && !mergedFilterMenu && !sheet && filterButtons}
           {onRefresh && !inlineFilters && (
             <>
               <RefreshStatus state={reload} showTime />
@@ -607,9 +680,10 @@ export function ListScreen<Row>({
           </div>
         )}
         <div className={cn('ml-auto flex flex-wrap items-center gap-2', sheet && 'w-full')}>
-          {sheet ? (
+          {/* Lỗi Ra soát nêu ở #1370: bật inlineFilters mà màn có ô ngày thì ba nút hiện HAI lần; ở đây chỉ vẽ khi chưa ở hàng trên. */}
+          {mergedFilterMenu && !sheet ? null : sheet ? (
             <div className="grid w-full grid-cols-3 gap-2">{filterButtons}</div>
-          ) : (
+          ) : inlineFilters ? null : (
             filterButtons
           )}
           {!pagerInToolbar && pagerNode}

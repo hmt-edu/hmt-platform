@@ -23,10 +23,13 @@ export function Tag({
   tone = 'neutral',
   icon,
   dot = false,
+  wrap = false,
   children,
 }: {
   tone?: TagTone | undefined;
   icon?: IconName | undefined;
+  /** Cho xuống dòng (rộng tối đa 8rem, cao tự giãn, chữ canh trái). Mặc định tắt: thẻ một dòng cao 22px. */
+  wrap?: boolean | undefined;
   /** Chấm tròn cùng màu chữ ở đầu thẻ (kiểu "Hôm nay 16:00"). */
   dot?: boolean | undefined;
   children: ReactNode;
@@ -34,7 +37,8 @@ export function Tag({
   return (
     <span
       className={cn(
-        'inline-flex h-[22px] items-center gap-1 rounded-tag px-2 text-caption font-medium whitespace-nowrap',
+        'inline-flex items-center gap-1 rounded-tag px-2 text-caption font-medium',
+        wrap ? 'min-h-[22px] max-w-32 py-0.5 text-left' : 'h-[22px] whitespace-nowrap',
         TAG_TONES[tone],
       )}
     >

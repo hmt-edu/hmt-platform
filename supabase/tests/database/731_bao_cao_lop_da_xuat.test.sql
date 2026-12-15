@@ -161,6 +161,9 @@ select is((select count(*)::int from app.session_class_report where session_id i
 select is((select count(*)::int from app.session_class_report_export where session_id in (pg_temp.s('p', 4), pg_temp.s('f', 1))), 0,
           'Buổi bị chặn không có dòng nhật ký xuất');
 select pg_temp.sudo($$update app.class_session set session_date = current_date - 1 where id = pg_temp.s('f', 1)$$);
+-- Mig 884: buổi phải còn ít nhất một em đang học mới xuất được báo cáo lớp; lớp f chưa ghi danh nên thêm một em giả.
+select pg_temp.sudo($$insert into app.session_attendance (session_id, class_id, branch_id, student_id)
+  values (pg_temp.s('f', 1), pg_temp.c('f'), pg_temp.cs('CS1'), pg_temp.st(4))$$);
 select is((app.mark_class_report_exported(pg_temp.s('f', 1)) ->> 'export_count')::int, 1, 'Đúng: buổi Đã chốt đã tới giờ xuất được');
 select is(pg_temp.err($$insert into app.session_class_report_export (session_id, branch_id, exported_by) values (pg_temp.s('p', 1), pg_temp.cs('CS1'), pg_temp.uid('bm5'))$$),
           '42501', 'Chặn: không ghi thẳng vào nhật ký xuất (chỉ qua hàm)');
