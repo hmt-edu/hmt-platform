@@ -13,7 +13,7 @@ import type { ColumnDef, ListState, ViewMode } from '../../list/types';
 import { errorOf, rpc, useDb, useIntSetting } from '../../lib/db';
 import { useDebounced } from '../../lib/useDebounced';
 import { useMedia } from '../../ui/useMedia';
-import { ButtonLink, IconButton } from '../../ui/Button';
+import { Button, ButtonLink, IconButton } from '../../ui/Button';
 import { buttonClass } from '../../ui/buttonClass';
 import { Tag } from '../../ui/Data';
 import { StateView } from '../../ui/Feedback';
@@ -21,6 +21,8 @@ import { StickyActionBar } from '../../ui/StickyActionBar';
 import { formatDateTime } from '../../lib/format';
 import {
   KANBAN_STATUSES,
+  TICKET_FILTERS,
+  type TicketFilter,
   categoryPath,
   groupByStatus,
   groupsOf,
@@ -207,12 +209,14 @@ export function TeacherTicketsPage() {
     presetClass ? { ...EMPTY_STATE, quick: { class: [presetClass] } } : EMPTY_STATE,
   );
   const [chosen, setView] = useState<ViewMode>('list');
-  // Anh chốt GV14a: không còn hàng chip trạng thái; Filters ở trên lọc trạng thái.
+  // Máy tính (GV14a): không có hàng chip, Filters lọc trạng thái. Điện thoại (GV2-06): giữ chip trạng thái.
+  const [chipPicked, setChip] = useState<TicketFilter | null>(null);
   const [paging, setPaging] = useState({ key: '', page: 0 });
   // Điện thoại: chip trạng thái thay Kanban (khung GV2-06).
   const kanban = chosen === 'kanban' && !phone;
+  const chip = phone ? chipPicked : null;
   const search = useDebounced(state.search);
-  const params = ticketListParams(state, search, null, kanban, new Date());
+  const params = ticketListParams(state, search, chip, kanban, new Date());
   const pagingKey = JSON.stringify(params);
   const page = paging.key === pagingKey && !kanban ? paging.page : 0;
   const size = kanban ? KANBAN_SIZE : pageSize;
@@ -262,7 +266,9 @@ export function TeacherTicketsPage() {
   const total = query.data?.total ?? 0;
   const loading = query.isPending || query.isPlaceholderData;
   const picked = state.quick.status ?? [];
-  const columnsShown = KANBAN_STATUSES.filter((x) => picked.length === 0 || picked.includes(x));
+  const chipStatuses: readonly string[] =
+    TICKET_FILTERS.find((f) => f.code === chip)?.statuses ?? KANBAN_STATUSES;
+  const columnsShown = chipStatuses.filter((x) => picked.length === 0 || picked.includes(x));
   const groupBy = kanban ? null : (state.group[0] ?? null);
   return (
     <>
@@ -327,6 +333,20 @@ export function TeacherTicketsPage() {
                 Tài liệu hướng dẫn
               </ButtonLink>
             )}
+            {phone && (
+              <div role="group" aria-label="Lọc theo trạng thái" className="flex flex-wrap gap-1">
+                {TICKET_FILTERS.map((f) => (
+                  <Button
+                    key={f.code}
+                    variant={chip === f.code ? 'secondary' : 'ghost'}
+                    aria-pressed={chip === f.code}
+                    onClick={() => setChip(chip === f.code ? null : f.code)}
+                  >
+                    {f.label}
+                  </Button>
+                ))}
+              </div>
+            )}
             <p className="text-caption text-fg-muted">
               Chỉ thấy yêu cầu do bạn tạo. Ghi chú nội bộ của người xử lý không hiển thị.{' '}
               {kanban && 'Kanban không kéo thả: trạng thái do người phụ trách đổi. '}
@@ -340,7 +360,7 @@ export function TeacherTicketsPage() {
         }}
       />
       {/* Canvas GV14a: phân trang ở CHÂN bảng (không ở thanh trên). */}
-      {!kanban && (
+      {!kanban && total > 0 && (
         <div
           className="tabular mt-2 flex items-center justify-end gap-1 text-body text-fg-label"
           aria-live="polite"
