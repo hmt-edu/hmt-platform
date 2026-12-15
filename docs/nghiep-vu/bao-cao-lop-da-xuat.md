@@ -64,6 +64,6 @@ Anh Trường OK bộ ngưỡng 23:26 15/12/2026. Ngưỡng là tham số (QT-09
 
 | Hàm | Ai gọi | Làm gì | Lỗi chính |
 | --- | --- | --- | --- |
-| `app.grade_label(loại, điểm, cơ sở)` | Nội bộ (không cấp cho người dùng) | Nhãn xếp loại của một điểm theo ba ngưỡng tham số của loại `KIEM_TRA`, `NHOM_TIEU_CHI`, `BTVN`; điểm null thì null | `HMT_LOAI_XEP_LOAI_SAI` |
+| `app.grade_label(loại, điểm, cơ sở)` | Hàm đọc phiếu; người đã đăng nhập gọi được (chỉ đọc tham số công khai), khách thì không | Nhãn xếp loại của một điểm theo ba ngưỡng tham số của loại `KIEM_TRA`, `NHOM_TIEU_CHI`, `BTVN`; điểm null thì null | `HMT_LOAI_XEP_LOAI_SAI` |
 | `app.session_parent_reports(buổi)` | Như trên (mig 885) | Định nghĩa lại: kết quả bản 885 cộng `students[].exam_label`, `students[].homework_label`, `class_review.groups[].label` | `HMT_KHONG_TIM_THAY`, `HMT_KHONG_CO_QUYEN` |
 | `app.session_parent_reports_base(buổi)` | Nội bộ | Bản 885 đổi tên, không cấp cho người dùng | |

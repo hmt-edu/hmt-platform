@@ -166,13 +166,14 @@ select pg_temp.sudo($$select set_config('hmt.migration', 'on', true);
   select set_config('hmt.migration', '', true)$$);
 
 
-create function pg_temp.gl(p_kind text, p_score numeric) returns text language sql stable security definer as $$ select app.grade_label(p_kind, p_score) $$;
+create function pg_temp.gl(p_kind text, p_score numeric) returns text language sql stable as $$ select app.grade_label(p_kind, p_score) $$;
 create function pg_temp.x(p uuid) returns jsonb language sql as $$ select app.session_parent_reports(p) $$;
 create function pg_temp.em(p uuid, p_n integer) returns jsonb language sql as $$
   select y from jsonb_array_elements(app.session_parent_reports(p) -> 'students') y where (y ->> 'student_id')::uuid = pg_temp.st(p_n) $$;
 grant execute on all functions in schema pg_temp to public;
 
--- ================= app.grade_label: biên ngưỡng (tham số mặc định) =================
+-- ================= app.grade_label: biên ngưỡng (tham số mặc định), gọi như giáo viên đã đăng nhập =================
+select pg_temp.claims(pg_temp.uid('gv1'), 'aal1');
 select is(pg_temp.gl('KIEM_TRA', 8.0), 'Giỏi', 'Kiểm tra: đúng ngưỡng Giỏi 8,0 là Giỏi');
 select is(pg_temp.gl('KIEM_TRA', 7.99), 'Khá', 'Kiểm tra: dưới ngưỡng Giỏi là Khá');
 select is(pg_temp.gl('KIEM_TRA', 6.5), 'Khá', 'Kiểm tra: đúng ngưỡng Khá 6,5 là Khá');
@@ -233,7 +234,9 @@ select pg_temp.claims(pg_temp.uid('sales1'), 'aal1');
 select is(pg_temp.err($$select app.session_parent_reports(pg_temp.s('p', 3))$$), 'HMT_KHONG_CO_QUYEN', 'Chặn: Sales vẫn không đọc được');
 select pg_temp.claims(pg_temp.uid('gv1'), 'aal1');
 select is(pg_temp.err($$select app.session_parent_reports_base(pg_temp.s('p', 3))$$), '42501', 'Chặn: hàm nội bộ không gọi thẳng được');
-select is(pg_temp.err($$select app.grade_label('KIEM_TRA', 5)$$), '42501', 'Chặn: hàm xếp loại không gọi thẳng được');
+reset role;
+set local role anon;
+select is(pg_temp.err($$select app.grade_label('KIEM_TRA', 5)$$), '42501', 'Chặn: chưa đăng nhập không gọi được hàm xếp loại');
 
 select * from finish();
 rollback;

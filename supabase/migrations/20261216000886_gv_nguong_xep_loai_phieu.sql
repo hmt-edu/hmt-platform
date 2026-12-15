@@ -37,7 +37,7 @@ select set_config('hmt.migration', '', false);
 -- ---------------------------------------------------------------------------
 -- 2. app.grade_label(p_kind, p_score, p_branch_id) → text
 --    Làm gì: trả nhãn xếp loại của một điểm theo ba ngưỡng tham số của loại đó (anh chốt 23:26 15/12).
---    Ai gọi: nội bộ (hàm đọc phiếu); không cấp cho người dùng.
+--    Ai gọi: hàm đọc phiếu; người đã đăng nhập gọi được (chỉ đọc tham số công khai, không đọc dữ liệu học sinh), khách thì không.
 --    Đầu vào: p_kind KIEM_TRA (thang 10) | NHOM_TIEU_CHI (thang 1–5) | BTVN (thang 10); p_score đã quy về đúng thang; p_branch_id để đọc
 --      tham số (hiện không cho ghi đè theo cơ sở, giữ đầu vào cho đồng bộ với app.get_setting).
 --    Kết quả: nhãn tiếng Việt; điểm null (chưa chấm, vắng) thì null, không xếp loại (R-V2-20: ô trống khác điểm thấp).
@@ -81,8 +81,9 @@ begin
   return v_labels[array_length(v_labels, 1)];
 end;
 $$;
-comment on function app.grade_label(text, numeric, uuid) is 'Nhãn xếp loại của một điểm (KIEM_TRA, BTVN thang 10; NHOM_TIEU_CHI thang 1–5) theo ngưỡng tham số grade_*; điểm null thì null. Nội bộ.';
-revoke execute on function app.grade_label(text, numeric, uuid) from public, anon, authenticated;
+comment on function app.grade_label(text, numeric, uuid) is 'Nhãn xếp loại của một điểm (KIEM_TRA, BTVN thang 10; NHOM_TIEU_CHI thang 1–5) theo ngưỡng tham số grade_*; điểm null thì null.';
+revoke execute on function app.grade_label(text, numeric, uuid) from public, anon;
+grant execute on function app.grade_label(text, numeric, uuid) to authenticated;
 
 -- ---------------------------------------------------------------------------
 -- 3. Hàm đọc phiếu: bản 885 thành hàm nội bộ, bản mới cộng nhãn.
