@@ -24,10 +24,8 @@ test('Trang chủ ở 1440, 1800, 2150: không dồn trái, thẻ cùng hàng ca
     const left = first.x - (nav.x * 2 + nav.width);
     const right = width - (last.x + last.width);
     expect(Math.abs(left - right), `${width}: hai bên`).toBeLessThanOrEqual(24);
-    for (const [a, b] of [
-      [/Lịch dạy hôm nay/, /Công việc cần xử lý/],
-      [/Thông báo/, /Truy cập nhanh/],
-    ] as const) {
+    // Phương án B (Chat 23:55 15/12): máy tính chỉ còn Lịch dạy và Công việc; Thông báo, Truy cập nhanh ẩn từ cỡ laptop.
+    for (const [a, b] of [[/Lịch dạy hôm nay/, /Công việc cần xử lý/]] as const) {
       const one = (await heading(a).boundingBox())!;
       const two = (await heading(b).boundingBox())!;
       expect(Math.abs(one.height - two.height), `${width}: ${b.source}`).toBeLessThanOrEqual(1);
