@@ -140,8 +140,19 @@ test('GV-08: chấm BTVN buổi trước; em vắng buổi giao bài đặt sẵ
   await expect(page.getByRole('heading', { level: 1, name: /Chấm BTVN buổi trước/ })).toBeVisible();
   await expect(page.getByText(/Bài 1 đến bài 5 trang 42/)).toBeVisible();
   await expectAccessible(page);
-  await expect(page.getByText('Học sinh có mặt · 3')).toBeVisible();
-  await expect(page.getByText('Có trạng thái 1/3')).toBeVisible();
+  // Artifact S09 (Chat 12:18 15/12): không dòng «Học sinh có mặt», «Có trạng thái», câu «Chấm trong hạn…», dòng «Bấm 1–5…», nút «Lưu nháp».
+  await expect(
+    page.getByText(/Học sinh có mặt ·|Có trạng thái|Chấm trong hạn|Bấm 1–5/),
+  ).toHaveCount(0);
+  await expect(page.getByRole('button', { name: 'Lưu nháp' })).toHaveCount(0);
+  await expect(
+    page.getByRole('region', { name: 'Danh sách chấm BTVN' }).getByRole('group', {
+      name: /^Trạng thái BTVN của/,
+    }),
+  ).toHaveCount(3);
+  // Chân trang: «Đã lưu tự động ✓»; cột điểm ghi thang lấy từ Cài đặt.
+  await expect(page.getByText('Đã lưu tự động')).toBeVisible();
+  if (!isPhone(page)) await expect(page.getByText(/^Điểm \(thang \d+\)$/)).toBeVisible();
   await expect(
     row(page, 'Em giả E2E Bình').getByText('Vắng buổi giao bài', { exact: true }),
   ).toBeVisible();
@@ -181,8 +192,8 @@ test('GV-08: chấm BTVN buổi trước; em vắng buổi giao bài đặt sẵ
   await row(page, 'Em giả E2E Chi')
     .getByRole('button', { name: /Không làm/ })
     .click();
-  await expect(page.getByText('Có trạng thái 3/3')).toBeVisible();
-  await expect(page.getByText(/^Đã lưu \d{2}:\d{2}$/)).toBeVisible();
+  // «Đã lưu tự động ✓» luôn hiện; giờ lưu nằm ở chữ rê chuột.
+  await expect(page.getByTitle(/^Đã lưu \d{2}:\d{2}$/)).toBeVisible();
 
   await page.reload();
   await expect(row(page, 'Em giả E2E An').getByRole('combobox', { name: /Điểm của/ })).toHaveValue(
@@ -254,7 +265,7 @@ test('GV-08: người khác vừa sửa thì từ chối lưu, «Giữ của tô
   );
   // «Giữ của tôi» tải phiên bản mới rồi tự lưu lại bản của mình.
   await expect(page.getByText(/Ô này vừa được người khác sửa/)).toHaveCount(0);
-  await expect(page.getByText(/^Đã lưu \d{2}:\d{2}$/)).toBeVisible();
+  await expect(page.getByTitle(/^Đã lưu \d{2}:\d{2}$/)).toBeVisible();
   await page.reload();
   await expect(row(page, 'Em giả E2E An').getByRole('combobox', { name: /Điểm của/ })).toHaveValue(
     '10',
@@ -469,7 +480,11 @@ test('GV-08 (L16): lớp 9 em ở 1366x768: trang không cuộn, vùng danh sác
   await loginStaffUntil(page, nguoiDayBai('gv'), /\/gv$/);
   await page.setViewportSize({ width: 1366, height: 768 });
   await page.goto(`/gv/buoi/${gradingSession}/cham-btvn`);
-  await expect(page.getByText('Học sinh có mặt · 9')).toBeVisible();
+  await expect(
+    page.getByRole('region', { name: 'Danh sách chấm BTVN' }).getByRole('group', {
+      name: /^Trạng thái BTVN của/,
+    }),
+  ).toHaveCount(9);
   const overflow = await page.evaluate<number>(
     'document.documentElement.scrollHeight - window.innerHeight',
   );
