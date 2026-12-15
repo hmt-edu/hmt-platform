@@ -26,9 +26,10 @@ import {
 } from './useStudentAccountData';
 
 const EXPORT_COLUMNS = [
-  { key: 'student_code', label: 'Mã HS (tên đăng nhập)' },
+  { key: 'student_code', label: 'Mã HS' },
+  { key: 'login_name', label: 'Tên đăng nhập' },
   { key: 'full_name', label: 'Học sinh' },
-  { key: 'password', label: 'Mật khẩu tạm' },
+  { key: 'password', label: 'Mật khẩu ban đầu' },
   { key: 'error', label: 'Lỗi' },
 ];
 
