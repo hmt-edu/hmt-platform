@@ -30,11 +30,16 @@
 --   + Rubric nhận xét: bộ CHUNG 9 tiêu chí (3 nhóm × 3, migration 810) đã là bộ đang dùng; mọi buổi mở nhận xét SAU 08/12 lấy đủ 9 tiêu chí.
 --     Các buổi gv.cs5 cũ ở seed-staging.sql chỉ có 5 tiêu chí vì buổi giữ tiêu chí đã chụp lúc mở; bộ này mở nhận xét mới nên có 9.
 \set ON_ERROR_STOP on
--- Chỉ ở local hoặc thử nghiệm: cấm khi DB mang khoá môi trường khác STAGING (bản chạy thật).
-select exists (select from app.deployment_env where env_code <> 'STAGING') as is_prod \gset
-\if :is_prod
-\echo 'seed-staging-gv-kich-ban: DB không phải local hay thử nghiệm, bỏ qua.'
+-- Chốt chặn môi trường (vá 15/12/2026, Chat cho phép 06:40, cùng kiểu #1407): chỉ chạy khi DB mang khoá STAGING (app.deployment_env),
+-- hoặc ở máy local khi lệnh truyền -v cho_phep_local=1 (npm run db:seed-gv-kich-ban truyền sẵn). Chốt cũ «cấm khi có dòng KHÁC STAGING»
+-- để lọt bản chạy thật (bản thật không có dòng nào trong app.deployment_env). Không thoả: in một dòng và dừng, không ghi gì.
+\if :{?cho_phep_local}
+\else
+select not exists (select from app.deployment_env where env_code = 'STAGING') as not_staging \gset
+\if :not_staging
+\echo 'seed-staging-gv-kich-ban: DB không có khoá môi trường STAGING, bỏ qua.'
 \quit
+\endif
 \endif
 select (select count(*) from app.user_account
          where login_name in ('gv.cs5@thu.hoamatoan.invalid', 'truongcs.cs5@thu.hoamatoan.invalid', 'cskh.cs5@thu.hoamatoan.invalid')) < 3 as no_users \gset
