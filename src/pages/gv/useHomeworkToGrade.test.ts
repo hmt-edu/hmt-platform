@@ -8,6 +8,8 @@ const row = (class_id: string, session_no: number): HomeworkToGradeRow => ({
   session_id: `s${session_no}`,
   session_no,
   session_date: '2026-12-10',
+  given_session_no: session_no - 1,
+  given_session_date: '2026-12-03',
   to_grade: 1,
   total: 3,
   graded: 2,

@@ -9,6 +9,8 @@ export type HomeworkToGradeRow = {
   session_id: string;
   session_no: number;
   session_date: string;
+  given_session_no: number;
+  given_session_date: string;
   to_grade: number;
   total: number;
   graded: number;

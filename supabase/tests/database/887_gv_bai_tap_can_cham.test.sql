@@ -65,27 +65,29 @@ end $$;
 
 create temp table se (key text primary key, id uuid);
 grant all on se to public;
-create function pg_temp.mkc(p_no integer, p_hw text, p_mode text) returns uuid language plpgsql security definer as $$
+-- p_days: buổi cách đây mấy ngày (buổi sau có ngày muộn hơn); hai buổi cùng giáo viên khác ngày nên không trùng giờ.
+create function pg_temp.mkc(p_no integer, p_days integer, p_hw text, p_mode text) returns uuid language plpgsql security definer as $$
 declare v_id uuid;
 begin
   insert into app.class_session (class_id, branch_id, session_no, session_date, start_time, end_time, teacher_id, assistant_id, status_code, type_code)
-  values ((select id from cl), (select id from app.branch where code = 'CS1'), p_no, current_date - p_no, '18:00', '19:30', pg_temp.uid('gv1'), pg_temp.uid('ta1'), 'DA_CHOT', 'CHINH')
+  values ((select id from cl), (select id from app.branch where code = 'CS1'), p_no, current_date - p_days, '18:00', '19:30', pg_temp.uid('gv1'), pg_temp.uid('ta1'), 'DA_CHOT', 'CHINH')
   returning id into v_id;
   insert into app.session_content (session_id, branch_id, homework_text, homework_mode)
   values (v_id, (select id from app.branch where code = 'CS1'), p_hw, p_mode);
   return v_id;
 end $$;
--- Buổi «giao»: có BTVN. Buổi «khong»: Không giao. Buổi «chua»: chưa ghi nội dung (không dòng nội dung).
-select pg_temp.sudo($$insert into se values ('giao', pg_temp.mkc(101, 'Bài 1 trang 10', 'GIAO')), ('khong', pg_temp.mkc(102, null, 'KHONG_GIAO'))$$);
-select pg_temp.sudo($$insert into se values ('chua', pg_temp.mkc(103, null, null))$$);
+-- Chuỗi buổi: giao (có BTVN) → khong (Không giao) → chua (chưa ghi nội dung) → cuoi (buổi cuối, không buổi kế).
+-- Cặp có bài để chấm duy nhất: giao → khong (buổi «khong» là buổi CHẤM, đích của nút).
+select pg_temp.sudo($$insert into se values ('giao', pg_temp.mkc(101, 4, 'Bài 1 trang 10', 'GIAO')), ('khong', pg_temp.mkc(102, 3, null, 'KHONG_GIAO')),
+  ('chua', pg_temp.mkc(103, 2, null, null)), ('cuoi', pg_temp.mkc(104, 1, null, null))$$);
 create function pg_temp.sid(p_key text) returns uuid language sql stable as $$ select id from se where key = p_key $$;
 create function pg_temp.stid(p_n integer) returns uuid language sql stable security definer as $$ select id from app.student where code = 'HSBT887' || p_n $$;
--- Mỗi buổi 4 em: em 1, 2 có mặt; em 3 đi muộn; em 4 vắng.
+-- Điểm danh: buổi giao em 1, 2 Có mặt, em 3 Đi muộn, em 4 vắng; các buổi sau cả bốn em Có mặt.
 select pg_temp.sudo($$insert into app.session_attendance (session_id, class_id, branch_id, student_id, teacher_status_code)
   select s.id, (select id from cl), (select id from app.branch where code = 'CS1'), pg_temp.stid(n),
-         case n when 4 then 'VANG_KHONG_PHEP' when 3 then 'DI_MUON' else 'CO_MAT' end
+         case when s.key = 'giao' and n = 4 then 'VANG_KHONG_PHEP' when s.key = 'giao' and n = 3 then 'DI_MUON' else 'CO_MAT' end
     from se s, generate_series(1, 4) n$$);
--- Buổi giao: em 1 Không làm (đã có trạng thái), em 2 Nộp sau (đã có trạng thái), em 3 chưa chấm, em 4 vắng chưa chấm.
+-- Kết quả buổi giao: em 1 Không làm, em 2 Nộp sau (đã có trạng thái). Em 3 chưa chấm. Em 4 vắng buổi giao → Không áp dụng đặt sẵn (mig 888).
 select pg_temp.sudo($$insert into app.homework_result (session_id, branch_id, student_id, status_code)
   values (pg_temp.sid('giao'), (select id from app.branch where code = 'CS1'), pg_temp.stid(1), 'KHONG_LAM'),
          (pg_temp.sid('giao'), (select id from app.branch where code = 'CS1'), pg_temp.stid(2), 'NOP_SAU')$$);
@@ -93,17 +95,19 @@ grant execute on all functions in schema pg_temp to public;
 
 select pg_temp.claims(pg_temp.uid('gv1'), 'aal1');
 set local role authenticated;
-select is((app.teacher_my_homework_to_grade() ->> 'total')::int, 1, 'R-V2-35: chỉ buổi có giao BTVN; buổi Không giao và buổi chưa ghi nội dung không có bài để chấm');
+select is((app.teacher_my_homework_to_grade() ->> 'total')::int, 1,
+  'R-V2-35: chỉ cặp có BTVN và có buổi kế; buổi Không giao, buổi chưa ghi nội dung, buổi cuối (chưa có buổi chấm) không có bài để chấm');
 select is((app.teacher_my_homework_to_grade() ->> 'pending_total')::int, 1,
-  'R-GV-11: em đã có trạng thái (Không làm, Nộp sau) và em vắng buổi giao không tính là chưa chấm; chỉ còn em đi muộn');
-select is(app.teacher_my_homework_to_grade() -> 'rows' -> 0 -> 'to_grade', '1'::jsonb, 'Dòng buổi giao: 1 em chưa chấm');
-select is(app.teacher_my_homework_to_grade() -> 'rows' -> 0 -> 'total', '3'::jsonb, 'Mẫu số là em có mặt ở buổi giao (CO_MAT, DI_MUON), không tính em vắng');
-select is(app.teacher_my_homework_to_grade() -> 'rows' -> 0 ->> 'session_id', pg_temp.sid('giao')::text, 'Dòng trỏ đúng buổi giao bài');
+  'R-GV-11: em đã có trạng thái (Không làm, Nộp sau) và em vắng buổi giao (Không áp dụng đặt sẵn) không tính là chưa chấm; chỉ còn em đi muộn');
+select is(app.teacher_my_homework_to_grade() -> 'rows' -> 0 -> 'to_grade', '1'::jsonb, 'Dòng cặp giao → chấm: 1 em chưa chấm');
+select is(app.teacher_my_homework_to_grade() -> 'rows' -> 0 -> 'total', '4'::jsonb, 'Mẫu số là danh sách buổi chấm (cả lớp), dùng chung app.homework_roster của mig 888');
+select is(app.teacher_my_homework_to_grade() -> 'rows' -> 0 ->> 'session_id', pg_temp.sid('khong')::text, 'Dòng trỏ tới buổi CHẤM (buổi kế), không phải buổi giao bài');
+select is(app.teacher_my_homework_to_grade() -> 'rows' -> 0 ->> 'given_session_no', '101', 'Dòng ghi rõ bài giao ở buổi 101');
 select ok(not (app.teacher_my_homework_to_grade()::text ~ 'Em giả BT887'), 'R-GV-13: chỉ số đếm, không có tên em');
 select is(jsonb_array_length(app.teacher_my_homework_to_grade(1, 5) -> 'rows'), 0, 'Phân trang ở máy chủ: trang quá cuối không có dòng');
 reset role;
 
--- Trợ giảng của buổi cũng thấy (R-GV-08).
+-- Trợ giảng cũng thấy (R-GV-08).
 select pg_temp.claims(pg_temp.uid('ta1'), 'aal1');
 set local role authenticated;
 select is((app.teacher_my_homework_to_grade() ->> 'pending_total')::int, 1, 'R-GV-08: trợ giảng của buổi thấy bài cần chấm');
@@ -115,12 +119,20 @@ set local role authenticated;
 select is((app.teacher_my_homework_to_grade() ->> 'total')::int, 0, 'R-GV-08: giáo viên không được phân công không thấy bài của lớp khác');
 reset role;
 
--- Em chấm xong thì buổi biến mất khỏi danh sách.
+-- Em 3 vắng buổi chấm: hệ thống đặt sẵn Nộp sau (mig 888, Chat 02:00), không còn là chưa chấm.
+select pg_temp.sudo($$update app.session_attendance set teacher_status_code = 'VANG_KHONG_PHEP' where session_id = pg_temp.sid('khong') and student_id = pg_temp.stid(3)$$);
+select pg_temp.claims(pg_temp.uid('gv1'), 'aal1');
+set local role authenticated;
+select is((app.teacher_my_homework_to_grade() ->> 'total')::int, 0, 'Em vắng buổi chấm có Nộp sau đặt sẵn: không tính chưa chấm, 0 bài thì không trả dòng');
+reset role;
+
+-- Em 3 có mặt lại, được chấm xong: buổi biến mất khỏi danh sách.
+select pg_temp.sudo($$update app.session_attendance set teacher_status_code = 'CO_MAT' where session_id = pg_temp.sid('khong') and student_id = pg_temp.stid(3)$$);
 select pg_temp.sudo($$insert into app.homework_result (session_id, branch_id, student_id, status_code, score)
   values (pg_temp.sid('giao'), (select id from app.branch where code = 'CS1'), pg_temp.stid(3), 'DA_CHAM', 5)$$);
 select pg_temp.claims(pg_temp.uid('gv1'), 'aal1');
 set local role authenticated;
-select is((app.teacher_my_homework_to_grade() ->> 'total')::int, 0, '0 bài chưa chấm thì không trả dòng');
+select is((app.teacher_my_homework_to_grade() ->> 'total')::int, 0, 'Em được chấm xong: buổi không còn trong danh sách');
 reset role;
 
 select * from finish();

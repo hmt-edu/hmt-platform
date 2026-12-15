@@ -1,6 +1,6 @@
 // «Bài tập cần chấm» (cổng giáo viên): mọi bài BTVN chưa chấm của MỌI lớp mình dạy hoặc trợ giảng, nhóm theo lớp, mỗi dòng là một buổi giao bài
 // bấm vào màn chấm BTVN của buổi đó (Chat 00:23 16/12). Một lần gọi hàm DB teacher_my_homework_to_grade (mig 887), phân trang ở máy chủ.
-// «Chưa chấm» = em có mặt ở buổi giao bài và chưa được chọn trạng thái. Bài Nộp sau do màn Việc nợ theo dõi riêng (teacher_my_late_homework).
+// «Chưa chấm» theo app.homework_roster (mig 888): em chưa có trạng thái nào, kể cả đặt sẵn. Dòng dẫn tới buổi CHẤM (buổi kế của buổi giao). Bài Nộp sau do màn Việc nợ theo dõi riêng (teacher_my_late_homework).
 // Màn này CHƯA có khung thiết kế: dựng từ khuôn danh sách GV sẵn có, chờ Design vẽ khung.
 import { useState } from 'react';
 import { Link } from 'react-router';
@@ -67,8 +67,8 @@ export function HomeworkToGradePage() {
       <header>
         <h1 className="text-h3">Bài tập cần chấm</h1>
         <p className="text-caption text-fg-muted">
-          {formatNumber(pending)} bài chưa chấm ở {formatNumber(total)} buổi. Em có mặt ở buổi giao
-          bài mà chưa được chọn trạng thái.
+          {formatNumber(pending)} bài chưa chấm ở {formatNumber(total)} buổi giao bài. Chưa có em
+          nào được chọn trạng thái; bấm một dòng để chấm ở buổi kế tiếp.
         </p>
       </header>
       {groups.map((g) => (
@@ -85,7 +85,8 @@ export function HomeworkToGradePage() {
                   className="flex min-h-11 items-center justify-between gap-3 px-3 py-2 hover:bg-neutral-50"
                 >
                   <span>
-                    Buổi {r.session_no} · {formatDate(r.session_date)}
+                    Bài buổi {r.given_session_no} · {formatDate(r.given_session_date)}
+                    <span className="text-fg-muted"> · chấm ở buổi {r.session_no}</span>
                   </span>
                   <span className="tabular text-fg-muted">
                     <b className="text-fg">{formatNumber(r.to_grade)}</b> / {formatNumber(r.total)}{' '}
