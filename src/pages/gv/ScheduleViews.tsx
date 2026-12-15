@@ -1,4 +1,5 @@
 // GV2-03 Lịch dạy: thẻ buổi (điện thoại, danh sách theo ngày) và lưới theo giờ (máy tính). Nhãn và màu do máy chủ tính (app.session_labels).
+import { ClassCode } from './ClassCode';
 import { isPastDeadline } from './homeTodoLogic';
 import { sessionTarget } from './homeDashboardLogic';
 import { useEffect, useRef, useState, type ReactNode } from 'react';
@@ -210,11 +211,19 @@ function HourGrid({
                       className="absolute inset-x-0 px-0.5"
                       style={{
                         top: top(cluster.start),
-                        height: Math.max(top(cluster.end) - top(cluster.start), MIN_EVENT_PX),
+                        // Một buổi: chỉ đặt chiều cao TỐI THIỂU (thẻ tự cao theo chữ); cụm nhiều buổi giữ chiều cao cố định.
+                        ...(cluster.sessions.length === 1
+                          ? {}
+                          : {
+                              height: Math.max(top(cluster.end) - top(cluster.start), MIN_EVENT_PX),
+                            }),
                       }}
                     >
                       {cluster.sessions.length === 1 && cluster.sessions[0] ? (
-                        <GridCard session={cluster.sessions[0]} className="h-full" />
+                        <GridCard
+                          session={cluster.sessions[0]}
+                          minHeight={Math.max(top(cluster.end) - top(cluster.start), MIN_EVENT_PX)}
+                        />
                       ) : (
                         // Dữ liệu cũ còn buổi chồng nhau: xếp dọc trong cùng khoảng giờ, cuộn trong ô nếu không đủ chỗ.
                         <ul
@@ -251,16 +260,20 @@ function GridCard({
   session,
   overlap = false,
   className,
+  minHeight,
 }: {
   session: MySession;
   overlap?: boolean;
   className?: string;
+  /** Chiều cao theo giờ của buổi (px): thẻ giữ tối thiểu chừng này, nhưng TỰ CAO thêm khi mã lớp xuống dòng (không cắt dòng cuối). */
+  minHeight?: number;
 }) {
   const [code, time, place, status] = cardLines(session);
   return (
     <Link
       to={sessionTarget(session, new Date())}
       title={session.class_code}
+      style={minHeight === undefined ? undefined : { minHeight }}
       className={cn(
         'flex flex-col overflow-hidden rounded-control border border-border px-1 text-caption break-words hover:underline',
         statusFill(session.status_code, isPastDeadline(session, new Date())),
@@ -272,7 +285,9 @@ function GridCard({
           Trùng giờ
         </span>
       )}
-      <span className="font-semibold">{code}</span>
+      <span className="font-semibold">
+        <ClassCode code={code} />
+      </span>
       <span className="tabular">{time}</span>
       <span>{place}</span>
       <span className="flex items-center gap-1">
