@@ -205,7 +205,7 @@ function HourGrid({
                   />
                 )}
                 <ul className="relative" style={{ height, ...HOUR_LINES }}>
-                  {overlapClusters(byDay[d] ?? [], MIN_EVENT_MINUTES).map((cluster) => (
+                  {overlapClusters(byDay[d] ?? [], MIN_EVENT_MINUTES).map((cluster, idx, all) => (
                     <li
                       key={cluster.sessions[0]?.session_id}
                       className="absolute inset-x-0 px-0.5"
@@ -223,6 +223,10 @@ function HourGrid({
                         <GridCard
                           session={cluster.sessions[0]}
                           minHeight={Math.max(top(cluster.end) - top(cluster.start), MIN_EVENT_PX)}
+                          // Thẻ tự cao nhưng không vượt tới buổi kế trong cùng cột (không đè thẻ dưới).
+                          maxHeight={
+                            all[idx + 1] ? top(all[idx + 1]!.start) - top(cluster.start) : undefined
+                          }
                         />
                       ) : (
                         // Dữ liệu cũ còn buổi chồng nhau: xếp dọc trong cùng khoảng giờ, cuộn trong ô nếu không đủ chỗ.
@@ -261,19 +265,29 @@ function GridCard({
   overlap = false,
   className,
   minHeight,
+  maxHeight,
 }: {
   session: MySession;
   overlap?: boolean;
   className?: string;
   /** Chiều cao theo giờ của buổi (px): thẻ giữ tối thiểu chừng này, nhưng TỰ CAO thêm khi mã lớp xuống dòng (không cắt dòng cuối). */
   minHeight?: number;
+  /** Trần chiều cao (px): tới đầu buổi kế trong cùng cột; luôn không nhỏ hơn minHeight. */
+  maxHeight?: number | undefined;
 }) {
   const [code, time, place, status] = cardLines(session);
   return (
     <Link
       to={sessionTarget(session, new Date())}
       title={session.class_code}
-      style={minHeight === undefined ? undefined : { minHeight }}
+      style={
+        minHeight === undefined
+          ? undefined
+          : {
+              minHeight,
+              maxHeight: maxHeight === undefined ? undefined : Math.max(maxHeight, minHeight),
+            }
+      }
       className={cn(
         'flex flex-col overflow-hidden rounded-control border border-border px-1 text-caption break-words hover:underline',
         statusFill(session.status_code, isPastDeadline(session, new Date())),
