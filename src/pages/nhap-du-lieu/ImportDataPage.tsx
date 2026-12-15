@@ -91,7 +91,7 @@ export function ImportDataPage() {
                   </td>
                   <td className="px-3 py-3">
                     {/* Hai cột nút bề rộng cố định, căn mép trái: nhìn dọc xuống các dòng thẳng hàng. */}
-                    <div className="grid w-52 grid-cols-1 gap-2 whitespace-nowrap xl:w-96 xl:grid-cols-[10rem_14rem]">
+                    <div className="grid w-52 grid-cols-1 gap-2 whitespace-nowrap xl:w-[24.5rem] xl:grid-cols-[10rem_14rem]">
                       {config ? (
                         <Button
                           fullWidth
