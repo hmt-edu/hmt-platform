@@ -31,6 +31,8 @@ export function GvStepFooter({
   showBack = true,
   showDraft = true,
   prevAtEnd = false,
+  backAtEnd = false,
+  autoLabel = false,
 }: {
   sessionId: string;
   status: AutoSaveStatus;
@@ -61,11 +63,23 @@ export function GvStepFooter({
   showDraft?: boolean;
   /** Artifact S07: «Quay lại» đứng ngay trước «Đánh dấu đã xong» bên phải, không ở nhóm trái. */
   prevAtEnd?: boolean;
+  /** Artifact S09 (Ra soát 01:13 16/12): «Về Buổi dạy» (không dấu ‹) đứng bên phải, trước «Đánh dấu đã xong». */
+  backAtEnd?: boolean;
+  /** Artifact S09: trạng thái lưu ghi «Đã lưu tự động ✓». */
+  autoLabel?: boolean;
 }) {
   const overview = useSessionOverview(sessionId).data;
   const requiresReview = useBoolSetting('session_done_requires_review');
   const [open, setOpen] = useState(false);
   const marking = overview?.status_code === 'DA_CHOT';
+  const back = showBack && (
+    <BackToSessionButton
+      sessionId={sessionId}
+      flush={flush}
+      canComplete={canComplete}
+      {...(backAtEnd ? { label: 'Về Buổi dạy' } : {})}
+    />
+  );
   const prev = prevPath && (
     <ButtonLink to={`/gv/buoi/${sessionId}/${prevPath}`} variant="secondary">
       Quay lại
@@ -79,9 +93,7 @@ export function GvStepFooter({
       <div className="mr-auto flex shrink-0 flex-wrap items-center gap-3">
         {start}
         {prevPath && !prevAtEnd && prev}
-        {showBack && (
-          <BackToSessionButton sessionId={sessionId} flush={flush} canComplete={canComplete} />
-        )}
+        {!backAtEnd && back}
         {middle}
       </div>
       {hint && (
@@ -91,13 +103,16 @@ export function GvStepFooter({
       )}
       {extra}
       {/* Giữ «Đang lưu… / Đã lưu hh:mm / Chưa lưu được · Thử lại» (nhiều bài e2e và báo lỗi dựa vào đây). */}
-      {showStatus && <AutoSaveStatusView status={status} onRetry={() => void flush()} />}
+      {showStatus && (
+        <AutoSaveStatusView status={status} onRetry={() => void flush()} autoLabel={autoLabel} />
+      )}
       {showDraft && (
         <Button loading={status.state === 'saving'} onClick={() => void flush()}>
           Lưu nháp
         </Button>
       )}
       {prevAtEnd && prev}
+      {backAtEnd && back}
       {marking && overview && (
         <>
           <span className="inline-flex">

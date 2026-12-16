@@ -16,7 +16,6 @@ import {
   anyDirty,
   CONFLICT_CODE,
   countByStatus,
-  countWithStatus,
   draftError,
   HOMEWORK_STATUSES,
   initialDraft,
@@ -37,6 +36,7 @@ import { ChoiceButton } from './ChoiceButton';
 import { ScoreBoxLocked, ScorePicker } from './ScorePicker';
 import { readyHomeworkItems } from './reviewHomework';
 import { GvStepFooter } from './GvStepFooter';
+import { useHomeworkScale } from './useHomeworkScale';
 import { EmptySessionNotice } from './EmptySessionNotice';
 import { useEmptySessionNotice } from './useEmptySessionNotice';
 import { TEXT_SAVE_DELAY_MS, useAutoSave } from './useAutoSave';
@@ -120,7 +120,8 @@ function GradingForm({
   const canGrade = sheet.state === 'CAN_CHAM';
   // Chỉ gửi em đã chọn đủ (trạng thái, điểm nếu cần); em đang chọn dở chờ, không chặn em khác.
   const items = readyHomeworkItems(sheet.students, drafts);
-  const withStatusCount = countWithStatus(sheet.students, drafts);
+  // Thang điểm BTVN lấy từ Cài đặt (mig 875) cho tiêu đề «Điểm (thang n)», không viết cứng.
+  const scale = useHomeworkScale();
   const gradedCount = countByStatus(sheet.students, drafts, 'DA_CHAM');
   const conflict = saveError?.code === CONFLICT_CODE;
   // Buổi không còn em nào (Chat 10:26 15/12): nói rõ vì sao, không hiện chip «Đã chấm 0/0» xanh như đã xong, khoá đánh dấu xong.
@@ -242,7 +243,7 @@ function GradingForm({
             <div className="min-w-0 flex-1">
               <p className="text-caption text-fg-muted">
                 BTVN giao ở Buổi {sheet.prev.session_no ?? ''} (
-                {formatDate(sheet.prev.session_date)}). Chấm trong hạn hoàn tất của buổi này.
+                {formatDate(sheet.prev.session_date)})
               </p>
               <p className="font-semibold">{sheet.prev.homework_text}</p>
             </div>
@@ -299,15 +300,8 @@ function GradingForm({
             tabIndex={0}
             className="focus-ring relative flex flex-col gap-3 lg:min-h-32 lg:flex-1 lg:overflow-y-auto"
           >
-            <section aria-labelledby="gv08-list" className="flex flex-col gap-2">
-              <div className="flex items-center justify-between gap-2">
-                <h2 id="gv08-list" className="text-h4">
-                  Học sinh có mặt · {sheet.students.length}
-                </h2>
-                <span className="text-caption text-fg-muted">
-                  Có trạng thái {withStatusCount}/{sheet.students.length}
-                </span>
-              </div>
+            {/* Artifact S09 (Chat 12:18 15/12): không có dòng «Học sinh có mặt · n» / «Có trạng thái n/N» trên bảng. */}
+            <section aria-label="Học sinh có mặt" className="flex flex-col gap-2">
               {sheet.students.length === 0 && (
                 <p className="text-caption text-fg-muted">Chưa có em nào có mặt ở buổi này.</p>
               )}
@@ -322,7 +316,7 @@ function GradingForm({
                 <span>#</span>
                 <span>Học sinh</span>
                 <span>Tình trạng BTVN</span>
-                <span className="text-center">Điểm</span>
+                <span className="text-center">{scale ? `Điểm (thang ${scale.max})` : 'Điểm'}</span>
                 <span>Ghi chú</span>
               </div>
               <ul className="flex flex-col gap-2 lg:-mt-2 lg:gap-0">
@@ -401,11 +395,6 @@ function GradingForm({
                   );
                 })}
               </ul>
-              <p className="text-caption text-fg-muted">
-                Bấm 1–5 chọn trạng thái (1 Đã chấm · 2 Làm chưa xong · 3 Không làm · 4 Nộp sau · 5
-                Không áp dụng), điểm nhập khi là Đã chấm hoặc Làm chưa xong. Không làm không phải
-                điểm 0. Tự lưu khi chọn đủ.
-              </p>
             </section>
 
             {sheet.absent_now.length > 0 && (
@@ -454,15 +443,18 @@ function GradingForm({
         </section>
       )}
 
-      {/* Artifact S09 (RS-1416): «Về buổi dạy» trái; «Đã lưu tự động ✓», «Lưu nháp», «Đánh dấu đã xong» phải. */}
+      {/* Artifact S09 (Ra soát 01:13 16/12, Chat chốt lại): chân bên phải chỉ «Đã lưu tự động ✓» · «Về Buổi dạy» · «Đánh dấu đã xong»;
+          không «Quay lại», không «Lưu nháp». */}
       {!empty && canGrade && (
         <GvStepFooter
-          prevPath="cham-nhan-xet"
           sessionId={sessionId}
           status={auto.status}
           flush={auto.flush}
           unsaved={dirty}
           canComplete={sheet.session.status_code === 'DA_CHOT'}
+          showDraft={false}
+          backAtEnd
+          autoLabel
         />
       )}
     </div>
@@ -638,9 +630,10 @@ function LateRow({ item, sessionId }: { item: LateItem; sessionId: string }) {
 const STATUS_ICON = {
   DA_CHAM: 'check',
   LAM_CHUA_XONG: 'clock',
-  KHONG_LAM: 'close',
+  // Artifact S09 (Chat 12:18 15/12): Không làm ⊗, Không áp dụng ⊖.
+  KHONG_LAM: 'cancelled',
   NOP_SAU: 'file',
-  KHONG_AP_DUNG: 'cancelled',
+  KHONG_AP_DUNG: 'minusCircle',
 } as const;
 
 const STATUS_TONE = {
