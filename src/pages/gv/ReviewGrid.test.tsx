@@ -27,7 +27,6 @@ function Harness() {
       editable
       onChange={(next) => setDraft(next)}
       onTextBlur={() => undefined}
-      exportCell={() => null}
     />
   );
 }
