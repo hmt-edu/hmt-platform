@@ -102,7 +102,15 @@ function TestForm({ sheet }: { sheet: TestSheet }) {
   // Nút Lưu / Trả về sale (artifact GV15): laptop nằm ở đầu trang cạnh «Chưa lưu»; điện thoại ở chân dính đáy.
   const actions = (
     <>
-      {dirty && <span className="text-caption text-fg-muted">Chưa lưu</span>}
+      {/* Laptop: chữ «Chưa lưu» luôn giữ chỗ (ẩn bằng invisible) để nhóm nút không đổi hàng khi bắt đầu gõ. */}
+      <span
+        className={cn(
+          'whitespace-nowrap text-caption text-fg-muted',
+          !dirty && 'hidden lg:invisible lg:inline',
+        )}
+      >
+        Chưa lưu
+      </span>
       <Button loading={save.isPending} onClick={() => run(false)}>
         Lưu
       </Button>
@@ -115,12 +123,12 @@ function TestForm({ sheet }: { sheet: TestSheet }) {
   return (
     <div className="mx-auto flex w-full max-w-xl flex-col gap-4 p-4">
       <UnsavedGuard when={dirty} />
-      <header className="flex flex-wrap items-start justify-between gap-2">
+      <header className="flex flex-wrap items-start justify-between gap-2 lg:flex-nowrap">
         <div className="min-w-0">
           <p className="text-caption text-fg-muted">{t.code}</p>
-          <h1 className="text-h3">{t.student_name ?? 'Học sinh'}</h1>
+          <h1 className="truncate text-h3">{t.student_name ?? 'Học sinh'}</h1>
         </div>
-        <div className="flex flex-wrap items-center justify-end gap-2">
+        <div className="flex flex-wrap items-center justify-end gap-2 lg:shrink-0 lg:flex-nowrap">
           <Tag tone={editable ? 'warning' : 'success'}>{t.status_name ?? t.status_code}</Tag>
           {editable && <div className="hidden items-center gap-2 lg:flex">{actions}</div>}
         </div>
