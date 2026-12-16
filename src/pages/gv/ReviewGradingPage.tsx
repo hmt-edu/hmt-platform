@@ -402,7 +402,7 @@ function ReviewForm({ sheet, readOnly }: { sheet: ReviewSheet; readOnly: boolean
           )}
 
           {!readOnly && (
-            // Artifact S07 (Ra soát 11:58, Chat 12:18 15/12): chân có chữ nhắc, «Xem mô tả tiêu chí», «‹ Quay lại», «✓ Đánh dấu đã xong ⌄»
+            // Artifact S07 (Ra soát 11:58, Chat 12:18 15/12): chân có chữ nhắc, «Xem mô tả tiêu chí», «Quay lại» (không dấu ‹), «✓ Đánh dấu đã xong ⌄»
             // (⌄ là hai lối xuất). Không «Làm lại», «Về buổi dạy», «Lưu nháp» (đã tự lưu). Chưa nhận xét đủ thì nút mờ, khoá.
             <GvStepFooter
               sessionId={sessionId}

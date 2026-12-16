@@ -48,7 +48,7 @@ export function GvStepFooter({
   middle?: ReactNode | undefined;
   /** Tắt khi màn đã báo lỗi lưu ở chỗ khác (tránh hai báo lỗi). */
   showStatus?: boolean;
-  /** Đoạn đường dẫn của bước trước (ví dụ «noi-dung»); có thì chân có «‹ Quay lại» sang bước đó (artifact). */
+  /** Đoạn đường dẫn của bước trước (ví dụ «noi-dung»); có thì chân có «Quay lại» sang bước đó (artifact S07, không dấu ‹, Ra soát 01:12 16/12). */
   prevPath?: string;
   /** Mục của phần ⌄ dính bên phải «Đánh dấu đã xong» (artifact S08 vẽ dấu ⌄; Chat 03:24 15/12: hai mục xuất của buổi kiểm tra). */
   menu?: MenuItem[] | undefined;
@@ -59,7 +59,7 @@ export function GvStepFooter({
   /** Artifact S07 (Ra soát 11:58 15/12): chân không có «‹ Về buổi dạy» và «Lưu nháp» (đã tự lưu). */
   showBack?: boolean;
   showDraft?: boolean;
-  /** Artifact S07: «‹ Quay lại» đứng ngay trước «Đánh dấu đã xong» bên phải, không ở nhóm trái. */
+  /** Artifact S07: «Quay lại» đứng ngay trước «Đánh dấu đã xong» bên phải, không ở nhóm trái. */
   prevAtEnd?: boolean;
 }) {
   const overview = useSessionOverview(sessionId).data;
@@ -68,7 +68,7 @@ export function GvStepFooter({
   const marking = overview?.status_code === 'DA_CHOT';
   const prev = prevPath && (
     <ButtonLink to={`/gv/buoi/${sessionId}/${prevPath}`} variant="secondary">
-      ‹ Quay lại
+      Quay lại
     </ButtonLink>
   );
   return (
