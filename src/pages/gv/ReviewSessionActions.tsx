@@ -3,6 +3,7 @@
 import { useState } from 'react';
 import { useBoolSetting } from '../../lib/db';
 import { Button } from '../../ui/Button';
+import { cn } from '../../ui/cn';
 import { ClassReportExport } from './ClassReportExport';
 import { CompleteDialog } from './CompleteDialog';
 import { hasEnded } from './sessionProgress';
@@ -19,7 +20,7 @@ export function ReviewSessionActions({
   sessionId: string;
   /** Còn phần nhận xét chưa lưu: lưu xong mới xuất. */
   unsaved: boolean;
-  /** Lý do khoá «Xuất báo cáo lớp» (buổi không còn em nào); không có thì nút mở bình thường. */
+  /** Lý do khoá «Xuất báo cáo lớp» và «Kiểm và hoàn tất» (buổi không còn em nào); không có thì nút mở bình thường. */
   blocked?: string | undefined;
   /** Màn Chấm kiểm tra ghi «sửa điểm» (RS-511 T4). */
   ticketLabel?: string;
@@ -42,7 +43,15 @@ export function ReviewSessionActions({
         <ClassReportExport sessionId={sessionId} disabled={unsaved} blocked={blocked} />
       )}
       {!ticketOnly && status === 'DA_CHOT' && hasEnded(overview, new Date()) && (
-        <Button onClick={() => setDialog('complete')}>Kiểm và hoàn tất</Button>
+        // Buổi rỗng: khoá như «Đánh dấu đã xong» (aria-disabled + title = lý do, bấm không làm gì) để còn rê chuột đọc được.
+        <Button
+          aria-disabled={blocked ? 'true' : undefined}
+          title={blocked}
+          className={cn(blocked && 'cursor-not-allowed opacity-45')}
+          onClick={() => !blocked && setDialog('complete')}
+        >
+          Kiểm và hoàn tất
+        </Button>
       )}
       {status === 'DONE' && (
         <Button icon="headset" onClick={() => setDialog('ticket')}>

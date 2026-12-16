@@ -202,8 +202,9 @@ test('S03: màn Buổi dạy hiện tiến độ BTVN buổi trước; bước �
 }) => {
   await loginStaffUntil(page, nguoiDayBai('gv'), /\/gv$/);
   await page.goto(`/gv/buoi/${gradingSession}`);
+  // Mig 888: đếm cả lớp; em D vắng buổi chấm được đặt sẵn Nộp sau nên đã có trạng thái (4/4).
   await expect(page.getByRole('region', { name: 'Tổng quan buổi học' })).toContainText(
-    'đã chấm 3/3 em',
+    'đã chấm 4/4 em',
   );
   await page
     .getByRole('list', { name: 'Các bước của buổi' })
