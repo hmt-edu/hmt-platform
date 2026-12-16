@@ -1,6 +1,7 @@
 // GV2-03 Lịch dạy, kiểu «Kanban» (chỉ máy tính): cột theo trạng thái buổi, CHỈ XEM. Khung GV2-03_kanban và R-GV-18: không kéo thả
 // (giáo viên không đổi được trạng thái buổi). Cột «Huỷ» thu gọn, bấm để mở. Dữ liệu là buổi trang đã tải theo góc nhìn và ô «Ngày học»
 // (F1, anh Trường 08/12: cùng một lần tải với Lịch, Danh sách); lọc theo trường buổi ở Filters, không còn hàng chip nhãn riêng.
+import { ClassCode } from './ClassCode';
 import { sessionTarget } from './homeDashboardLogic';
 import { useState } from 'react';
 import { Link } from 'react-router';
@@ -154,7 +155,9 @@ function Card({ session: s }: { session: MySession }) {
         kanbanDraftFill(s.status_code) ?? statusFill(s.status_code, overdue),
       )}
     >
-      <span className="font-semibold break-words">{s.class_code}</span>
+      <span className="font-semibold break-words">
+        <ClassCode code={s.class_code} />
+      </span>
       <span className="text-body tabular text-fg">
         {day.weekday} {day.day}/{s.session_date.slice(5, 7)} · {s.start_time.slice(0, 5)}–
         {s.end_time.slice(0, 5)} · {number}

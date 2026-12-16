@@ -153,8 +153,8 @@ export function stepCountWord(n: number): string {
   return words[n] ?? String(n);
 }
 
-/** 0 = Buổi dạy (tổng quan), 1 đến 4 = bốn việc của buổi. */
-export type SessionStepNo = 0 | 1 | 2 | 3 | 4;
+/** 0 = Buổi dạy (tổng quan), 1 đến 4 = bốn việc của buổi, 5 = Gửi phụ huynh (xuất phiếu, không phải việc bắt buộc để hoàn tất). */
+export type SessionStepNo = 0 | 1 | 2 | 3 | 4 | 5;
 
 const STEP_NO: Record<SessionStep['key'], SessionStepNo> = {
   attendance: 1,
