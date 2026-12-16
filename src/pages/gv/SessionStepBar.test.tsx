@@ -56,9 +56,9 @@ describe('S05: chưa điểm danh đủ thì khoá các bước sau (artifact, R
     );
     const links = screen.getAllByRole('link').map((a) => a.getAttribute('href'));
     expect(links).toEqual(['/gv/buoi/s', '/gv/buoi/s/cham-btvn']);
-    expect(
-      screen.getByText('Nội dung buổi').closest('[aria-disabled="true"]')?.getAttribute('title'),
-    ).toBe('Còn thiếu: Điểm danh (Hãy điểm danh đủ)');
+    expect(screen.getByText('Nội dung buổi').closest('button')?.getAttribute('title')).toBe(
+      'Còn thiếu: Điểm danh (Hãy điểm danh đủ)',
+    );
   });
   it('bấm bước bị chặn thì hộp báo nêu thiếu gì, có «Mở bước …» và «Sang Chấm BTVN cũ»', async () => {
     render(

@@ -496,11 +496,12 @@ test('GV-08 (L16): lớp 9 em ở 1366x768: trang không cuộn, vùng danh sác
   await loginStaffUntil(page, nguoiDayBai('gv'), /\/gv$/);
   await page.setViewportSize({ width: 1366, height: 768 });
   await page.goto(`/gv/buoi/${gradingSession}/cham-btvn`);
+  // Mig 888: danh sách là cả lớp (gồm em Dũng vắng hôm nay), nên 10 em.
   await expect(
     page.getByRole('region', { name: 'Danh sách chấm BTVN' }).getByRole('group', {
       name: /^Trạng thái BTVN của/,
     }),
-  ).toHaveCount(9);
+  ).toHaveCount(10);
   const overflow = await page.evaluate<number>(
     'document.documentElement.scrollHeight - window.innerHeight',
   );

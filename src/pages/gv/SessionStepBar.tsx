@@ -141,9 +141,9 @@ function StepBarView({
                 <span aria-hidden="true" className="h-px w-4 grow bg-border max-lg:hidden" />
               )}
               {sessionId && !isCurrent && blockers.length > 0 ? (
+                // Không gắn aria-disabled: bấm được để mở hộp báo thiếu gì (anh Trường 00:17 16/12).
                 <button
                   type="button"
-                  aria-disabled="true"
                   title={`Còn thiếu: ${blockers.map((b) => `${b.title} (${b.summary})`).join('; ')}`}
                   className={cn(box, 'focus-ring cursor-not-allowed rounded-control')}
                   onClick={() => setGate({ target: title, items: blockers })}
