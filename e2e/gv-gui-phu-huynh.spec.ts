@@ -12,7 +12,8 @@ test.describe.configure({ mode: 'serial' });
 
 const MARK = 'E2EGPH';
 const tag = (project: string) => (project === 'dien-thoai' ? 'DT' : 'MT');
-const classCode = (project: string) => `${MARK}-${tag(project)}`;
+// Mã lớp dài như mã thật (CS5-2627-TOAN-K06-CB-S-018) để bắt lỗi thẻ «Mã lớp» tràn, cắt thẻ Điểm danh (Ra soát 10:19 16/12).
+const classCode = (project: string) => `${MARK}-${tag(project)}-2627-TOAN-K06-CB-S-018`;
 let sessionId = '';
 
 async function withDb<T>(run: (db: pg.Client) => Promise<T>): Promise<T> {
@@ -233,6 +234,17 @@ test('GPH-2: «Xem» mở hộp xem phiếu, Esc đóng; PNG, PDF tải tệp t�
     await expect(dialog).toHaveCount(0);
   }
 
+  // Phiếu dùng để xuất (khối ẩn cuối màn): hàng 4 thẻ không tràn, thẻ Điểm danh nằm trọn trong phiếu với mã lớp dài.
+  const overflow = await page.evaluate<
+    number[]
+  >(`[...document.querySelectorAll('[data-phieu] .info-row')].map((row) => {
+    const box = row.getBoundingClientRect();
+    const last = row.lastElementChild.getBoundingClientRect();
+    return Math.max(row.scrollWidth - row.clientWidth, last.right - box.right);
+  })`);
+  expect(overflow.length).toBeGreaterThan(0);
+  for (const px of overflow) expect(px).toBeLessThanOrEqual(0);
+
   // Một em: PNG (ảnh 2x) và PDF; tên tệp không dấu theo ngày buổi.
   const png = page.waitForEvent('download');
   await page.getByRole('button', { name: 'Tải PNG Em giả E2E An' }).click();
@@ -250,12 +262,14 @@ test('GPH-2: «Xem» mở hộp xem phiếu, Esc đóng; PNG, PDF tải tệp t�
   const classPdf = page.waitForEvent('download');
   await classDialog.getByRole('button', { name: /^Tải PDF/ }).click();
   expect((await classPdf).suggestedFilename()).toMatch(
-    /^Bao-cao-lop-E2EGPH-MT-\d{2}-\d{2}-\d{4}\.pdf$/,
+    /^Bao-cao-lop-E2EGPH-MT-2627-TOAN-K06-CB-S-018-\d{2}-\d{2}-\d{4}\.pdf$/,
   );
 
   // Tải tất cả PNG: một tệp ZIP.
   await page.keyboard.press('Escape');
   const zip = page.waitForEvent('download');
   await page.getByRole('button', { name: 'Tải tất cả PNG (ZIP)' }).click();
-  expect((await zip).suggestedFilename()).toMatch(/^Nhan-xet-E2EGPH-MT-\d{2}-\d{2}-\d{4}\.zip$/);
+  expect((await zip).suggestedFilename()).toMatch(
+    /^Nhan-xet-E2EGPH-MT-2627-TOAN-K06-CB-S-018-\d{2}-\d{2}-\d{4}\.zip$/,
+  );
 });

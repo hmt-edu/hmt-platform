@@ -1,6 +1,6 @@
 // Phần chung của ba mẫu phiếu gửi phụ huynh (artifact 15/12): nền, đầu trang (logo thật, khẩu hiệu, chip buổi), dải cam, bốn thẻ thông tin,
 // khối nội dung buổi, khối lời nhắn và chân trang. Cấu trúc và lớp CSS giữ đúng artifact (phieu.css).
-import type { CSSProperties, ReactNode } from 'react';
+import { Fragment, type CSSProperties, type ReactNode } from 'react';
 import logoUrl from '../../../../design/hmt-platform/assets/hmt-logo-cropped.svg';
 import { ART } from './phieuArt';
 import type { PhieuHead } from './parentReport';
@@ -187,7 +187,7 @@ function Info({
 }: {
   icon: ReactNode;
   k: string;
-  v: string;
+  v: ReactNode;
   ok?: boolean;
   star?: number | undefined;
 }) {
@@ -200,9 +200,7 @@ function Info({
       </span>
       <div>
         <div className="info-k">{k}</div>
-        <div className="info-v">
-          <span style={{ whiteSpace: 'nowrap' }}>{v}</span>
-        </div>
+        <div className="info-v">{v}</div>
       </div>
       {ok && (
         <span className="ico-phai">
@@ -215,7 +213,25 @@ function Info({
   );
 }
 
-/** Bốn thẻ: Mã lớp, Cơ sở, Giáo viên, Điểm danh (thẻ xanh). */
+/**
+ * Mã lớp đầy đủ (CS5-2627-TOAN-K06-CB-S-018) dài hơn thẻ: cho xuống dòng ngay sau mỗi «-» (Ra soát 10:19 16/12: thẻ tràn 17px, ảnh xuất
+ * gửi phụ huynh bị cắt thẻ Điểm danh). Không rút gọn mã để phụ huynh vẫn đối chiếu được.
+ */
+function DashBreak({ text }: { text: string }) {
+  const parts = text.split('-');
+  return parts.map((part, i) => (
+    <Fragment key={i}>
+      {part}
+      {i < parts.length - 1 && (
+        <>
+          -<wbr />
+        </>
+      )}
+    </Fragment>
+  ));
+}
+
+/** Bốn thẻ: Mã lớp, Cơ sở, Giáo viên, Điểm danh (thẻ xanh); bốn cột bằng nhau, chữ dài xuống dòng trong thẻ, không tràn. */
 export function PhieuInfoRow({
   head,
   attendance,
@@ -228,7 +244,7 @@ export function PhieuInfoRow({
 }) {
   return (
     <div className="info-row">
-      <Info icon={ART.icoMaLop} k="Mã lớp:" v={head.classCode} />
+      <Info icon={ART.icoMaLop} k="Mã lớp:" v={<DashBreak text={head.classCode} />} />
       <Info icon={ART.icoCoSo} k="Cơ sở" v={head.branchName} />
       <Info icon={ART.icoGiaoVien} k="Giáo viên" v={head.teacherName} />
       <Info icon={ART.icoDiemDanh} k="Điểm danh" v={attendance} ok star={star} />

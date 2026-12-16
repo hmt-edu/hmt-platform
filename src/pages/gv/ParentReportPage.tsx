@@ -355,7 +355,8 @@ function ParentReportView({ sessionId, data }: { sessionId: string; data: Parent
         </div>
         <div className="overflow-x-auto">
           <table className="w-full text-body">
-            <thead className="bg-surface-subtle text-left">
+            {/* Artifact PH00: tiêu đề bảng nền xám xanh nhạt, không nền be (Ra soát 10:19 16/12). */}
+            <thead className="bg-info-subtle text-left">
               <tr>
                 <th scope="col" className="w-12 px-4 py-2.5 font-semibold">
                   #

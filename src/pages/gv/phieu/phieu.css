@@ -164,7 +164,8 @@
 }
 .pnx .info-row {
   display: grid;
-  grid-template-columns: repeat(4, 1fr);
+  /* minmax(0, 1fr): bốn thẻ luôn bằng nhau, chữ dài không đẩy thẻ tràn khung (Ra soát 10:19 16/12). */
+  grid-template-columns: repeat(4, minmax(0, 1fr));
   gap: 9px;
   margin-bottom: 18px;
 }
@@ -182,6 +183,9 @@
   border-color: var(--luc-vien);
   background: var(--luc-nhat);
 }
+.pnx .info > div {
+  min-width: 0;
+}
 .pnx .info .ico {
   width: 34px;
   height: 34px;
@@ -197,6 +201,7 @@
   font-weight: 600;
 }
 .pnx .info-v {
+  overflow-wrap: anywhere;
   font-size: 12px;
   font-weight: 700;
   line-height: 1.3;
