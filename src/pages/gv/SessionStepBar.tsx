@@ -1,4 +1,5 @@
-// Thanh bước của buổi dạy (canvas «Cổng Giáo viên» S03, S05): Buổi dạy, Điểm danh, Nội dung buổi, Nhận xét HS, Chấm BTVN cũ.
+// Thanh bước của buổi dạy (canvas «Cổng Giáo viên» S03, S05): Buổi dạy, Điểm danh, Nội dung buổi, Nhận xét HS, Chấm BTVN cũ, Gửi phụ huynh
+// (bước 6, artifact S07-thanh-buoc-6 và PH00 anh Trường duyệt 15/12).
 // Bước hiện tại tô đậm, bước đã xong có dấu ✓. Có mã buổi thì mỗi bước là đường dẫn sang màn của bước đó.
 import { Link } from 'react-router';
 import { cn } from '../../ui/cn';
@@ -12,6 +13,7 @@ const STEPS = [
   { title: 'Nội dung buổi', path: '/noi-dung', icon: 'edit' },
   { title: 'Nhận xét HS', path: '/cham-nhan-xet', icon: 'chat' },
   { title: 'Chấm BTVN cũ', path: '/cham-btvn', icon: 'homework' },
+  { title: 'Gửi phụ huynh', path: '/gui-phu-huynh', icon: 'send' },
 ] as const;
 
 type StepBarProps = {
