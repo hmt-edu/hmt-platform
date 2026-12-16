@@ -51,3 +51,19 @@ Màn Gửi phụ huynh (artifact PH00, anh Trường duyệt 15/12/2026) tải b
 | Hàm | Ai gọi | Làm gì | Lỗi chính |
 | --- | --- | --- | --- |
 | `app.session_parent_reports(buổi)` | Như `session_export_data` (`assert_session_export_access`): giáo viên, trợ giảng của buổi; CSKH, Quản lý cơ sở, Admin trong phạm vi buổi | Chỉ đọc. Nguyên kết quả `session_export_data`, thêm: `session.branch_name`, `session.review_form`; `students[].cells` (mọi ô tiêu chí đang bật đủ 4 trạng thái, ô chưa có dòng là Chưa đánh giá, điểm chỉ ở ô Đã đánh giá; em vắng null, R-GV-04, R-GV-11); `students[].exam_total` (buổi kiểm tra, em có mặt đã chấm; chưa chấm null, R-V2-20); `exam` (buổi thường null; buổi kiểm tra: phạm vi, thang, TB lớp, cao nhất lớp, số em đã chấm, chỉ tính em có mặt đã chấm); `exported_student_ids` (R-V2-38) | `HMT_KHONG_TIM_THAY`, `HMT_KHONG_CO_QUYEN` |
+
+## Xếp loại trên ba phiếu gửi phụ huynh (migration 886)
+
+Anh Trường OK bộ ngưỡng 23:26 15/12/2026. Ngưỡng là tham số (QT-09, nhóm Cổng giáo viên, không ghi đè theo cơ sở); máy chủ trả nhãn, trình duyệt không tính. Điểm bằng đúng ngưỡng nhận nhãn của ngưỡng đó. Chưa có điểm thì không xếp loại.
+
+| Loại | Thang | Tham số (mặc định) | Nhãn |
+| --- | --- | --- | --- |
+| Điểm kiểm tra | 10 (quy từ thang của buổi) | `grade_exam_gioi_min` 8,0 · `grade_exam_kha_min` 6,5 · `grade_exam_tb_min` 5,0 | Giỏi · Khá · Trung bình · Cần cố gắng |
+| TB nhóm tiêu chí | 1–5 | `grade_review_rat_tot_min` 4,5 · `grade_review_tot_min` 4,0 · `grade_review_kha_min` 3,0 | Rất tốt · Tốt · Khá · Cần cố gắng |
+| BTVN | 10 (quy từ `homework_max_score`) | `grade_homework_tot_min` 8 · `grade_homework_kha_min` 6,5 · `grade_homework_dat_min` 5 | Tốt · Khá · Đạt · Cần cố gắng |
+
+| Hàm | Ai gọi | Làm gì | Lỗi chính |
+| --- | --- | --- | --- |
+| `app.grade_label(loại, điểm, cơ sở)` | Hàm đọc phiếu; người đã đăng nhập gọi được (chỉ đọc tham số công khai), khách thì không | Nhãn xếp loại của một điểm theo ba ngưỡng tham số của loại `KIEM_TRA`, `NHOM_TIEU_CHI`, `BTVN`; điểm null thì null | `HMT_LOAI_XEP_LOAI_SAI` |
+| `app.session_parent_reports(buổi)` | Như trên (mig 885) | Định nghĩa lại: kết quả bản 885 cộng `students[].exam_label`, `students[].homework_label`, `class_review.groups[].label` | `HMT_KHONG_TIM_THAY`, `HMT_KHONG_CO_QUYEN` |
+| `app.session_parent_reports_base(buổi)` | Nội bộ | Bản 885 đổi tên, không cấp cho người dùng | |

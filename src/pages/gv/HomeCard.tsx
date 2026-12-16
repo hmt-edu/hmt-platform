@@ -4,7 +4,7 @@ import { cn } from '../../ui/cn';
 import { Icon, type IconName } from '../../ui/icons';
 
 export const HOME_CARD =
-  'flex h-full min-w-0 flex-col gap-3 rounded-card border border-border bg-surface p-4 shadow-1';
+  'flex h-full min-h-0 min-w-0 flex-col gap-3 rounded-card border border-border bg-surface p-4 shadow-1';
 
 export function HomeCardHead({
   id,
@@ -23,7 +23,7 @@ export function HomeCardHead({
   link?: { to: string; text: string } | undefined;
 }) {
   return (
-    <div className="flex items-center gap-3">
+    <div className="flex shrink-0 items-center gap-3">
       <span
         className={cn(
           'flex size-9 shrink-0 items-center justify-center rounded-box',
@@ -43,7 +43,7 @@ export function HomeCardHead({
       {link && (
         <Link
           to={link.to}
-          className="focus-ring tap inline-flex shrink-0 items-center gap-1 font-semibold text-link hover:underline"
+          className="focus-ring tap inline-flex shrink-0 items-center gap-1 font-medium text-link hover:underline"
         >
           {link.text}
           <Icon name="arrowRight" size={16} />

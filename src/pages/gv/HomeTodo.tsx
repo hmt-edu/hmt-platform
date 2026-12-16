@@ -63,7 +63,8 @@ export function HomeTodo({
       ) : (
         // Dòng xếp từ trên xuống, mỗi dòng có vạch dưới như artifact S01. Thẻ cao theo thẻ bên cạnh thì dòng giãn VỪA PHẢI
         // (tối đa 4,5rem một dòng), không dàn đều ra cả thẻ (anh Trường 15/12: hai dòng cách nhau cả mảng trống).
-        <ul className="flex flex-1 flex-col [&>li]:flex [&>li]:max-h-18 [&>li]:flex-1 [&>li]:border-b [&>li]:border-border [&>li>a]:w-full">
+        // Trang chủ một màn (Chat 23:18): danh sách cuộn riêng trong khối, đầu khối và «Xem tất cả» đứng yên.
+        <ul className="flex min-h-0 flex-1 flex-col overflow-y-auto [&>li]:flex [&>li]:max-h-18 [&>li]:flex-1 [&>li]:border-b [&>li]:border-border [&>li>a]:w-full">
           {reminder && (
             <li>
               <TodoLink
@@ -158,7 +159,7 @@ function TodoLink({
       >
         <Icon name={look.icon} size={16} />
       </span>
-      <span className="min-w-0 flex-1 font-semibold">{title}</span>
+      <span className="min-w-0 flex-1">{title}</span>
       <span className={cn('shrink-0 rounded-full px-2.5 font-semibold tabular', look.chip)}>
         {count}
       </span>

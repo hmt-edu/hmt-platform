@@ -66,8 +66,9 @@ export function CompleteDialog({
               Còn {missing.length} mục chưa xong
             </span>
           )}
+          {/* Chat 15:25 (anh OK 15:18): hoàn tất xong sang bước 6 «Gửi phụ huynh» thay vì về Trang chủ; điều kiện hoàn tất giữ nguyên. */}
           {complete ? (
-            <ButtonLink to="/gv" variant="primary">
+            <ButtonLink to={`/gv/buoi/${overview.session_id}/gui-phu-huynh`} variant="primary">
               Hoàn tất buổi
             </ButtonLink>
           ) : (

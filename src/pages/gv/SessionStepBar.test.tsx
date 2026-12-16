@@ -6,14 +6,26 @@ import { doneStepNumbers } from './sessionSteps';
 
 vi.mock('./useSessionContent', () => ({ useSessionOverview: () => ({ data: undefined }) }));
 
-describe('Thanh năm bước của buổi (canvas S03, S05)', () => {
-  it('hiện đủ năm bước, đánh dấu bước hiện tại', () => {
+describe('Thanh sáu bước của buổi (canvas S03, S05; bước 6 «Gửi phụ huynh» artifact 15/12)', () => {
+  it('hiện đủ sáu bước, đánh dấu bước hiện tại', () => {
     render(<SessionStepBar current={2} />);
     const items = screen.getAllByRole('listitem');
-    expect(items).toHaveLength(5);
+    expect(items).toHaveLength(6);
     expect(items[2]?.getAttribute('aria-current')).toBe('step');
     expect(items[1]?.getAttribute('aria-current')).toBeNull();
     expect(screen.getByText('Chấm BTVN cũ')).toBeTruthy();
+    expect(items[5]?.textContent).toContain('Gửi phụ huynh');
+  });
+
+  it('bước 6 dẫn sang màn Gửi phụ huynh của buổi', () => {
+    render(
+      <MemoryRouter>
+        <SessionStepBar sessionId="s" current={4} />
+      </MemoryRouter>,
+    );
+    expect(screen.getByRole('link', { name: /Gửi phụ huynh/ }).getAttribute('href')).toBe(
+      '/gv/buoi/s/gui-phu-huynh',
+    );
   });
 
   it('bước đã xong có chữ «xong» cho người đọc màn hình', () => {
@@ -54,6 +66,6 @@ describe('S05: chưa điểm danh đủ thì khoá các bước sau (artifact, R
         <SessionStepBar sessionId="s" current={1} />
       </MemoryRouter>,
     );
-    expect(screen.getAllByRole('link')).toHaveLength(4);
+    expect(screen.getAllByRole('link')).toHaveLength(5);
   });
 });

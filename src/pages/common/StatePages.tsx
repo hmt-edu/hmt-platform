@@ -5,6 +5,7 @@ import { homePortal } from '../../lib/auth/claims';
 import { HmtError } from '../../lib/db';
 import { Button, ButtonLink } from '../../ui/Button';
 import { StateView } from '../../ui/Feedback';
+import { reloadOnStaleChunk } from '../../app/chunkReload';
 
 function homePath(claims: ReturnType<typeof useAuth>['claims']): string {
   const home = claims ? homePortal(claims) : null;
@@ -80,12 +81,21 @@ function errorDetail(error: unknown): string {
 }
 
 /** CHUNG-17 · Lỗi hệ thống: thông báo dễ hiểu, kèm mã lỗi để báo IT. */
-export function RouteErrorPage() {
+export function RouteErrorPage({ reload }: { reload?: () => void } = {}) {
   const error = useRouteError();
   // Ghi ra Console để người hỗ trợ xem được cả vết lỗi (B-27-05).
   useEffect(() => {
     console.error('[HMT] Trang lỗi:', error);
   }, [error]);
+  // Lỗi tải tệp màn khi đang đưa bản mới lên (tệp cũ bị thay giữa chừng): tự tải lại MỘT lần (dấu ở sessionStorage, cách tối thiểu
+  // 60 giây), không cần kiểm index.html vì khung lỗi đã hiện nên không còn lần chuyển trang nào để chặn. Lần sau vẫn lỗi thì giữ
+  // khung này với nút «Thử lại».
+  useEffect(() => {
+    void reloadOnStaleChunk(error, {
+      isNewVersion: () => Promise.resolve(true),
+      ...(reload ? { reload } : {}),
+    });
+  }, [error, reload]);
   if (isRouteErrorResponse(error) && error.status === HTTP_NOT_FOUND) return <NotFoundView />;
   const detail = errorDetail(error);
   return (

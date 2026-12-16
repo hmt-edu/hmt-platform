@@ -3,13 +3,12 @@
 // duyệt, không đổi nguồn qua lại. Chưa có số thì ghi «—».
 import { Link } from 'react-router';
 import { cn } from '../../ui/cn';
-import { Icon } from '../../ui/icons';
+import { Icon, type IconName } from '../../ui/icons';
 import { useQuery } from '@tanstack/react-query';
 import { rpc, useDb } from '../../lib/db';
 import { HOME_CARD, HomeCardHead } from './HomeCard';
 import type { Page, ReportStudent } from './reportLogic';
 import { deltaText, type Delta } from './deltaLogic';
-import { PercentRing, Sparkline } from './HomeRing';
 
 const one = new Intl.NumberFormat('vi-VN', { maximumFractionDigits: 1 });
 const onePlace = new Intl.NumberFormat('vi-VN', {
@@ -30,9 +29,19 @@ type HomeOverviewData = {
   trend: { week_start: string; review_avg: number | null }[];
 };
 
-/** Ô hình minh hoạ cùng cỡ ở mọi cột của khối Tổng quan: vòng, đường xu hướng, biểu tượng đều căn giữa ô này. */
-function VisualSlot({ children }: { children: React.ReactNode }) {
-  return <span className="flex h-12 w-[4.5rem] shrink-0 items-center justify-end">{children}</span>;
+/**
+ * Hình minh hoạ của khối Tổng quan: MỘT kiểu cho cả năm ô (Chat 23:18 15/12, thay vòng, đường xu hướng và ô biểu tượng trộn lẫn):
+ * ô biểu tượng cùng cỡ, cùng vị trí, chỉ khác màu nền theo nhóm.
+ */
+function IconTile({ icon, tile }: { icon: IconName; tile: string }) {
+  return (
+    <span
+      aria-hidden="true"
+      className={cn('flex size-10 shrink-0 items-center justify-center rounded-box', tile)}
+    >
+      <Icon name={icon} />
+    </span>
+  );
 }
 
 /** «↑ 0,2 so với kỳ trước»: mũi tên và số tô màu (artifact S01: tăng xanh lá đậm, giảm đỏ), phần chữ sau giữ màu phụ. */
@@ -90,18 +99,14 @@ export function HomeOverview({
       value: percent(attendance),
       note: o?.attendance_rate != null ? 'Tháng này' : 'Tháng này, chưa có buổi điểm danh',
       icon: 'done',
-      tone: 'text-success',
       tile: 'bg-success-subtle text-success',
-      ring: { value: attendance, color: 'var(--success-solid)' },
     },
     {
       label: 'Hoàn thành BTVN',
       value: percent(o?.homework_rate),
       note: o?.homework_rate != null ? 'Tháng này' : 'Tháng này, chưa có bài để chấm',
       icon: 'homework',
-      tone: 'text-success',
       tile: 'bg-brand-50 text-brand-700',
-      ring: { value: o?.homework_rate ?? null, color: 'var(--brand-500)' },
     },
     {
       label: 'Điểm nhận xét trung bình',
@@ -109,9 +114,9 @@ export function HomeOverview({
       note: delta ? delta : o?.review_avg == null ? 'Chưa có nhận xét' : '',
       icon: 'results',
       tile: 'bg-warning-subtle text-on-warning-subtle',
-      spark: o?.trend.map((t) => t.review_avg) ?? [],
     },
   ] as const;
+  const attentionCount = attention.data?.total ?? null;
   return (
     <section aria-labelledby="gv-overview" className={HOME_CARD}>
       <HomeCardHead
@@ -123,8 +128,8 @@ export function HomeOverview({
       />
       {/* Mỗi cột cùng lưới dọc (nhãn · số + hình · dòng chân): ô hình minh hoạ cùng cỡ, cùng vị trí ở mọi cột (Chat 15/12 00:28).
           Ba hàng là lưới con (subgrid) dùng chung cả khối: nhãn một cột xuống hai dòng thì hàng số của mọi cột cùng hạ theo, vẫn thẳng hàng.
-          Không thu gọn ở màn thấp: anh bỏ luật «Trang chủ không cuộn» cho cổng GV (QUYET-DINH-ANH 15/12 02:56). */}
-      <dl className="grid grid-cols-2 gap-x-3 gap-y-3 lg:grid-cols-5 lg:divide-x lg:divide-border">
+          Trang chủ laptop vừa một màn (Chat 23:18 15/12): khối giữ năm ô, gọn chiều cao; số cùng cỡ ở mọi màn laptop. */}
+      <dl className="grid grid-cols-2 gap-x-3 gap-y-2 lg:grid-cols-5 lg:divide-x lg:divide-border">
         {cells.map((c) => (
           <div
             key={c.label}
@@ -132,24 +137,9 @@ export function HomeOverview({
           >
             <dt className="text-body text-fg-muted">{c.label}</dt>
             <dd className="flex items-center justify-between gap-2">
-              <span className={cn('font-display text-display tabular', 'tone' in c && c.tone)}>
-                {c.value}
-              </span>
-              <VisualSlot>
-                {'ring' in c && <PercentRing value={c.ring.value} color={c.ring.color} />}
-                {'spark' in c && <Sparkline values={[...c.spark]} />}
-                {!('ring' in c) && !('spark' in c) && (
-                  <span
-                    aria-hidden="true"
-                    className={cn(
-                      'flex size-11 shrink-0 items-center justify-center rounded-box',
-                      c.tile,
-                    )}
-                  >
-                    <Icon name={c.icon} />
-                  </span>
-                )}
-              </VisualSlot>
+              {/* Số lớn màu chữ chính (Chat 23:18): không tô xanh lá, cam cho tỷ lệ. */}
+              <span className="font-display text-display tabular">{c.value}</span>
+              <IconTile icon={c.icon} tile={c.tile} />
             </dd>
             <dd className="text-caption text-fg-muted">
               {typeof c.note === 'string' ? c.note : <DeltaNote delta={c.note} />}
@@ -160,22 +150,21 @@ export function HomeOverview({
           <dt className="text-body text-fg-muted">Học sinh cần quan tâm</dt>
           {/* Chat 22:40: danh sách em cần quan tâm ở Báo cáo, tab Học sinh (em cần chú ý xếp trước). */}
           <dd className="flex items-center justify-between gap-2">
-            <span className="font-display text-display text-danger tabular">
-              {attention.data ? attention.data.total : '—'}
+            {/* Chỉ tô đỏ khi số là cảnh báo (có em cần quan tâm). */}
+            <span
+              className={cn(
+                'font-display text-display tabular',
+                attentionCount !== null && attentionCount > 0 && 'text-danger',
+              )}
+            >
+              {attentionCount ?? '—'}
             </span>
-            <VisualSlot>
-              <span
-                aria-hidden="true"
-                className="flex size-11 shrink-0 items-center justify-center rounded-box bg-danger-subtle text-danger"
-              >
-                <Icon name="alert" />
-              </span>
-            </VisualSlot>
+            <IconTile icon="alert" tile="bg-danger-subtle text-danger" />
           </dd>
           <dd className="text-caption">
             <Link
               to="/gv/bao-cao?tab=hoc-sinh"
-              className="focus-ring inline-flex items-center gap-1 rounded-control font-semibold text-danger hover:underline"
+              className="focus-ring inline-flex items-center gap-1 rounded-control font-medium text-danger hover:underline"
             >
               Xem danh sách
               <Icon name="arrowRight" size={16} />
