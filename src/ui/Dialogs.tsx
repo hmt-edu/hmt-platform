@@ -27,6 +27,7 @@ function AlertShell({
   tone = 'neutral',
   children,
   footer,
+  plain = false,
 }: {
   open: boolean;
   onOpenChange: (open: boolean) => void;
@@ -36,6 +37,8 @@ function AlertShell({
   tone?: 'neutral' | 'danger' | 'warning' | undefined;
   children: ReactNode;
   footer: ReactNode;
+  /** Chân hộp không có đường kẻ ngang phía trên (hộp gọn cổng Giáo viên, artifact S05). */
+  plain?: boolean | undefined;
 }) {
   const sheet = useMedia('(max-width: 639px)');
   return (
@@ -72,10 +75,21 @@ function AlertShell({
             )}
             <AlertDialog.Title className="font-display text-h3">{title}</AlertDialog.Title>
           </div>
-          <div className="flex min-h-0 flex-col gap-2.5 overflow-y-auto px-4 pt-1 pb-3 text-body-lg">
+          <div
+            className={cn(
+              'flex min-h-0 flex-col gap-2.5 overflow-y-auto px-4 pt-1 pb-3',
+              // Hộp gọn cổng GV (artifact S05): thân chữ xám, nhỏ hơn tiêu đề.
+              plain ? 'text-body text-fg-muted' : 'text-body-lg',
+            )}
+          >
             {children}
           </div>
-          <div className="flex flex-wrap justify-end gap-2 border-t border-border px-4 py-3">
+          <div
+            className={cn(
+              'flex flex-wrap justify-end gap-2 px-4',
+              plain ? 'pt-1 pb-4' : 'border-t border-border py-3',
+            )}
+          >
             {footer}
           </div>
         </AlertDialog.Content>
@@ -127,6 +141,7 @@ export function ConfirmDialog({
   busy = false,
   error,
   onConfirm,
+  plain = false,
 }: {
   open: boolean;
   onOpenChange: (open: boolean) => void;
@@ -146,6 +161,8 @@ export function ConfirmDialog({
   busy?: boolean | undefined;
   error?: string | null | undefined;
   onConfirm: () => void;
+  /** Chân hộp không kẻ ngang (cổng Giáo viên, artifact S05 «Tick nhanh», «Làm lại điểm danh?»). */
+  plain?: boolean | undefined;
 }) {
   return (
     <AlertShell
@@ -153,6 +170,7 @@ export function ConfirmDialog({
       onOpenChange={onOpenChange}
       busy={busy}
       title={title}
+      plain={plain}
       footer={
         <>
           <AlertDialog.Cancel asChild>
@@ -439,6 +457,42 @@ export type BlockReason = {
  * "Huỷ" và nút tiếp (cảnh báo, không chặn). `reasons`: danh sách chỗ còn thiếu, mỗi dòng có thể có nút đi tới ô
  * cần điền (chuyển giai đoạn "cần đủ điều kiện").
  */
+/**
+ * Hộp báo gọn của cổng Giáo viên (artifact S05 «Đánh dấu có mặt cả lớp?» khi không còn em trống): không biểu tượng, câu báo chữ xám
+ * thường, một nút đóng trắng viền. Khác BlockingDialog (khung đỏ, ổ khoá) dành cho việc bị chặn ở CRM.
+ */
+export function NoticeDialog({
+  open,
+  onOpenChange,
+  title,
+  message,
+  closeLabel = 'Đóng',
+}: {
+  open: boolean;
+  onOpenChange: (open: boolean) => void;
+  title: string;
+  message: ReactNode;
+  closeLabel?: string | undefined;
+}) {
+  return (
+    <AlertShell
+      open={open}
+      onOpenChange={onOpenChange}
+      title={title}
+      plain
+      footer={
+        <AlertDialog.Cancel asChild>
+          <Button>{closeLabel}</Button>
+        </AlertDialog.Cancel>
+      }
+    >
+      <Describe>
+        <p>{message}</p>
+      </Describe>
+    </AlertShell>
+  );
+}
+
 export function BlockingDialog({
   open,
   onOpenChange,

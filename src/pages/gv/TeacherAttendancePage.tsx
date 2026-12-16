@@ -12,7 +12,7 @@ import { AutoSaveStatusView } from './AutoSaveStatusView';
 import { SHOWN_ON_SCREEN_CODE, useAutoSave } from './useAutoSave';
 import { Button, ButtonLink } from '../../ui/Button';
 import { Tag } from '../../ui/Data';
-import { BlockingDialog, ConfirmDialog, UnsavedGuard } from '../../ui/Dialogs';
+import { ConfirmDialog, NoticeDialog, UnsavedGuard } from '../../ui/Dialogs';
 import { Alert, Spinner, StateView } from '../../ui/Feedback';
 import { StickyActionBar } from '../../ui/StickyActionBar';
 import { cn } from '../../ui/cn';
@@ -370,7 +370,8 @@ export function TeacherAttendancePage() {
       {done && <p className="text-caption text-fg-muted">Không sửa được ở cổng giáo viên.</p>}
 
       <AttendanceDialogs attendance={attendance} statuses={data.statuses} />
-      {/* Artifact S05: còn em trống thì hỏi kèm số em, nút «Đồng ý» xanh lá; không còn ai thì báo và chỉ có «Huỷ». */}
+      {/* Artifact S05: còn em trống thì hỏi kèm số em, nút «Đồng ý» xanh lá; không còn ai thì báo và chỉ có «Huỷ».
+          Hai hộp «Tick nhanh» và «Làm lại điểm danh?» gọn, chân không kẻ ngang (mở artifact 00:2x 16/12). */}
       {firstStatus && total - marked > 0 && (
         <ConfirmDialog
           open={dialog === 'tick'}
@@ -379,6 +380,7 @@ export function TeacherAttendancePage() {
           description={`Có ${total - marked} học sinh chưa điểm danh sẽ được đánh dấu «${firstStatus.name}». Học sinh đã chọn trạng thái được giữ nguyên.`}
           confirmLabel="Đồng ý"
           tone="success"
+          plain
           onConfirm={() => {
             attendance.fillEmpty(firstStatus.code);
             setDialog(null);
@@ -386,12 +388,12 @@ export function TeacherAttendancePage() {
         />
       )}
       {firstStatus && total - marked === 0 && (
-        <BlockingDialog
+        <NoticeDialog
           open={dialog === 'tick'}
           onOpenChange={(open) => !open && setDialog(null)}
           title={`Đánh dấu ${firstName} cả lớp?`}
           message="Tất cả học sinh đã được điểm danh, không còn ai để tick nhanh."
-          acknowledgeLabel="Huỷ"
+          closeLabel="Huỷ"
         />
       )}
       <ConfirmDialog
@@ -401,6 +403,7 @@ export function TeacherAttendancePage() {
         description="Toàn bộ trạng thái và lý do điểm danh của buổi này sẽ bị xoá để bạn điểm danh lại từ đầu. Thao tác này không hoàn tác được."
         confirmLabel="Xoá và làm lại"
         busy={resetting}
+        plain
         onConfirm={() => {
           setResetting(true);
           void attendance.reset().finally(() => {
