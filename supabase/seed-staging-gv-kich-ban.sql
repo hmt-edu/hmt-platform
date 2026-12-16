@@ -27,6 +27,8 @@
 --  10  GV-07X Buổi KIỂM TRA đã chấm đủ                                                lớp B, buổi 4
 --  11  GV14c Yêu cầu hỗ trợ của gv.cs5 «Đã xử lý», có lời trả lời của người phụ trách  ticket của lớp B
 --  12  GV16  Tháng hiện tại có buổi Hoàn thành (số giờ dạy ra số)                     lớp B, các buổi Done đầu (cùng tháng nếu hôm nay từ ngày 8)
+--  14  Gửi phụ huynh: buổi Hoàn thành đủ bước có em vắng (em vắng «Không có phiếu»)                lớp E, buổi 2
+--  15  mig 888: em vắng hôm nay, có mặt buổi giao BTVN → đặt sẵn «Nộp sau», đếm vào mẫu số          lớp E, buổi 3 (chưa chấm BTVN)
 --   + Rubric nhận xét: bộ CHUNG 9 tiêu chí (3 nhóm × 3, migration 810) đã là bộ đang dùng; mọi buổi mở nhận xét SAU 08/12 lấy đủ 9 tiêu chí.
 --     Các buổi gv.cs5 cũ ở seed-staging.sql chỉ có 5 tiêu chí vì buổi giữ tiêu chí đã chụp lúc mở; bộ này mở nhận xét mới nên có 9.
 \set ON_ERROR_STOP on
@@ -383,6 +385,111 @@ begin
   end;
 end $$;
 
+-- ========== Lớp E «em vắng» (Chat 16/12 10:25, M-1612-SEED-VANG): kịch bản 14, 15 ==========
+-- Ba buổi đã qua (hôm kia kia, hôm kia, hôm qua), ba em. Buổi 1 đủ bước, giao BTVN, Hoàn thành.
+--  14  Gửi phụ huynh  Buổi 2 XONG đủ bước (điểm danh, chấm BTVN buổi 1, nhận xét, nội dung giao BTVN), em 3 VẮNG: dải xanh cho xuất,
+--      em vắng hiện «Không có phiếu». Em 3 có mặt buổi 1 nên BTVN buổi 1 của em ấy để trạng thái đặt sẵn «Nộp sau» (mig 888).
+--  15  mig 888        Buổi 3 đã điểm danh, CHƯA chấm BTVN buổi 2: em 2 VẮNG hôm nay mà có mặt buổi giao bài → đặt sẵn «Nộp sau», vẫn đếm vào
+--      mẫu số; em 3 vắng buổi giao bài → «Không áp dụng» (R-GV-11).
+do $$
+declare
+  v_today date := pg_temp.vn_date(now());
+  v_first date := pg_temp.vn_date(now()) - 3;
+  v_class uuid; v_slots jsonb; v_k integer; v_i integer; v_ids uuid[]; v_st uuid[] := '{}';
+  v_att jsonb; v_hw jsonb; v_scores jsonb; v_notes jsonb; v_hw_max numeric; v_start time; v_status text;
+begin
+  if exists (select from app.class where legacy_ref = 'SEED-KB-CS5-E') then
+    raise notice 'seed-staging-gv-kich-ban: lớp E đã có, bỏ qua bước tạo.';
+    return;
+  end if;
+  begin
+    v_hw_max := app.get_setting_numeric('homework_max_score');
+    -- Khung 50 phút đầu tiên gv.cs5 còn trống (như lớp B, tránh chặn trùng giờ người dạy mig 808).
+    select t.s into v_start
+      from generate_series(timestamp '2000-01-01 00:00', timestamp '2000-01-01 23:00', interval '30 minutes') g (ts) -- allow-number: dải giờ giả
+      cross join lateral (select g.ts::time as s, (g.ts + interval '50 minutes')::time as e) t -- allow-number: độ dài buổi giả
+     where not exists (
+       select from app.class_session b
+        where (b.teacher_id = pg_temp.uid('gv.cs5') or b.assistant_id = pg_temp.uid('gv.cs5'))
+          and b.status_code in ('NHAP', 'DA_CHOT', 'DONE')
+          and b.session_date between v_first and v_first + 30 -- allow-number: dư cho các buổi lặp tuần của lớp E
+          and b.start_time < t.e and t.s < b.end_time)
+     order by t.s
+     limit 1;
+    if v_start is null then
+      raise exception 'gv.cs5 không còn khung 50 phút trống nào từ % (không tạo được lớp E).', v_first;
+    end if;
+    select jsonb_agg(jsonb_build_object('weekday', extract(isodow from v_first + d)::int, 'start_time', to_char(v_start, 'HH24:MI'),
+             'end_time', to_char(v_start + interval '50 minutes', 'HH24:MI'), -- allow-number: độ dài buổi giả
+             'repeat_weeks', 1, 'first_date', v_first + d, 'teacher_id', pg_temp.uid('gv.cs5')) order by d)
+      into v_slots from generate_series(0, 2) d;
+    v_class := pg_temp.mkclass('SEED-KB-CS5-E', 'TOAN', 'K07', v_first, 6, v_slots);
+    for v_k in 1..3 loop
+      v_st := v_st || pg_temp.mkstudent('E', v_k, (array['Đỗ Kịch Bản Khang', 'Bùi Kịch Bản Lan', 'Đặng Kịch Bản Minh'])[v_k], 'TOAN', 'K07', v_class, v_first);
+    end loop;
+
+    select array_agg(id order by session_date, start_time) into v_ids from app.class_session
+     where class_id = v_class and session_date < v_today and status_code in ('NHAP', 'DA_CHOT');
+    if coalesce(cardinality(v_ids), 0) < 3 then
+      raise exception 'lớp E chỉ có % buổi đã qua (cần 3).', coalesce(cardinality(v_ids), 0);
+    end if;
+    perform pg_temp.claims('cskh.cs5');
+    set local role authenticated;
+    for v_i in 1..3 loop perform app.close_session(v_ids[v_i]); end loop;
+    reset role;
+    update app.class_session set closed_at = (session_date + start_time)::timestamp at time zone 'Asia/Ho_Chi_Minh' - interval '90 minutes' where id = any (v_ids[1:3]);
+
+    for v_i in 1..3 loop
+      -- Điểm danh: buổi 2 em 3 vắng; buổi 3 em 2 vắng. Còn lại có mặt.
+      select jsonb_agg(jsonb_build_object('student_id', v_st[k], 'status_code',
+               case when (v_i = 2 and k = 3) or (v_i = 3 and k = 2) then 'VANG_KHONG_PHEP' else 'CO_MAT' end))
+        into v_att from generate_series(1, 3) k;
+      perform pg_temp.claims('gv.cs5');
+      set local role authenticated;
+      perform app.save_attendance_teacher(v_ids[v_i], v_att);
+      reset role;
+      -- Kịch bản 15: buổi 3 dừng sau điểm danh, chưa chấm BTVN buổi 2.
+      continue when v_i = 3;
+
+      -- Buổi 2 chấm BTVN buổi 1 cho em có mặt; em 3 (vắng hôm nay, có mặt buổi giao) để trạng thái đặt sẵn «Nộp sau».
+      if v_i = 2 then
+        select jsonb_agg(jsonb_build_object('student_id', a.student_id, 'status_code', 'DA_CHAM', 'score', v_hw_max * 0.85))
+          into v_hw
+          from app.session_attendance a
+         where a.session_id = v_ids[v_i] and a.is_active and a.teacher_status_code in ('CO_MAT', 'DI_MUON');
+        perform pg_temp.claims('gv.cs5');
+        set local role authenticated;
+        perform app.save_homework_grading(v_ids[v_i], v_hw);
+        reset role;
+      end if;
+
+      perform pg_temp.claims('gv.cs5');
+      set local role authenticated;
+      perform app.open_session_review(v_ids[v_i]);
+      select jsonb_agg(jsonb_build_object('student_id', a.student_id, 'criterion_id', cr.criterion_id, 'state', 'DA_DANH_GIA',
+               'score', 2 + (v_i + cr.sort_order) % 4))
+        into v_scores
+        from app.session_attendance a cross join app.session_review_criterion cr
+       where a.session_id = v_ids[v_i] and a.is_active and a.teacher_status_code in ('CO_MAT', 'DI_MUON')
+         and cr.session_id = v_ids[v_i] and cr.enabled;
+      select jsonb_agg(jsonb_build_object('student_id', a.student_id, 'comment', 'Hiểu bài, tích cực phát biểu.', 'improvement', 'Làm đủ bài tập về nhà.'))
+        into v_notes
+        from app.session_attendance a where a.session_id = v_ids[v_i] and a.is_active and a.teacher_status_code in ('CO_MAT', 'DI_MUON');
+      perform app.save_review_grading(v_ids[v_i], '[]'::jsonb, v_scores, v_notes);
+      perform app.save_session_content(v_ids[v_i], array['Chữa bài tập về nhà', 'Bài mới buổi ' || v_i, 'Luyện tập tại lớp'],
+                                       'Làm bài ' || v_i || '.1 đến ' || v_i || '.5 trong phiếu.', null, null, true, 'GIAO');
+      reset role;
+      select status_code into v_status from app.class_session where id = v_ids[v_i];
+      if v_status <> 'DONE' then
+        raise notice 'seed-staging-gv-kich-ban: lớp E buổi % chưa Done: %', v_i, app.session_pending_reason(v_ids[v_i]);
+      end if;
+    end loop;
+  exception when others then
+    reset role;
+    insert into kb_loi values ('lớp E tạo', sqlerrm);
+  end;
+end $$;
+
 -- ========== Làm mới đồng hồ (mỗi lần chạy): kịch bản 1, 2, 3, 4, 5 trên lớp A ==========
 do $$
 declare
@@ -470,7 +577,9 @@ select * from (values
   (7, 'S07 nhận xét đủ cả lớp', 'KB-B', pg_temp.kb_session('SEED-KB-CS5-B', 7)),
   (8, 'S09 BTVN Đã làm, Không làm', 'KB-B', pg_temp.kb_session('SEED-KB-CS5-B', 3)),
   (10, 'GV-07X kiểm tra chấm đủ', 'KB-B', pg_temp.kb_session('SEED-KB-CS5-B', 4)),
-  (12, 'GV16 buổi Done cùng tháng', 'KB-B', pg_temp.kb_session('SEED-KB-CS5-B', 1))) k (kich_ban, y_nghia, lop, buoi)
+  (12, 'GV16 buổi Done cùng tháng', 'KB-B', pg_temp.kb_session('SEED-KB-CS5-B', 1)),
+  (14, 'Gửi PH: buổi xong đủ bước, có em vắng', 'KB-E', pg_temp.kb_session('SEED-KB-CS5-E', 2)),
+  (15, 'mig 888: em vắng, BTVN đặt sẵn Nộp sau', 'KB-E', pg_temp.kb_session('SEED-KB-CS5-E', 3))) k (kich_ban, y_nghia, lop, buoi)
 order by 1;
 select 'GV10b lớp C, D' as muc, (select status_code from app.class where legacy_ref = 'SEED-KB-CS5-C') as lop_c_da_ket_thuc,
        (select status_code from app.class where legacy_ref = 'SEED-KB-CS5-D') as lop_d_chua_khai_giang;
