@@ -126,10 +126,13 @@ function TestForm({ sheet }: { sheet: TestSheet }) {
       <header className="flex flex-wrap items-start justify-between gap-2 lg:flex-nowrap">
         <div className="min-w-0">
           <p className="text-caption text-fg-muted">{t.code}</p>
-          <h1 className="truncate text-h3">{t.student_name ?? 'Học sinh'}</h1>
+          <h1 className="break-words text-h3">{t.student_name ?? 'Học sinh'}</h1>
+          {/* Trạng thái nằm dưới tên: nhường chỗ cho tên em hiện đủ, không bị cắt «…» ở cột hẹp. */}
+          <div className="mt-1">
+            <Tag tone={editable ? 'warning' : 'success'}>{t.status_name ?? t.status_code}</Tag>
+          </div>
         </div>
         <div className="flex flex-wrap items-center justify-end gap-2 lg:shrink-0 lg:flex-nowrap">
-          <Tag tone={editable ? 'warning' : 'success'}>{t.status_name ?? t.status_code}</Tag>
           {editable && <div className="hidden items-center gap-2 lg:flex">{actions}</div>}
         </div>
       </header>
