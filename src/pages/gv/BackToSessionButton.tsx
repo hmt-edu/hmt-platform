@@ -11,6 +11,7 @@ export function BackToSessionButton({
   flush,
   canComplete,
   variant = 'secondary',
+  label = '‹ Về buổi dạy',
 }: {
   sessionId: string;
   /** Lưu ngay phần tự lưu đang chờ; false khi lưu lỗi. */
@@ -18,6 +19,8 @@ export function BackToSessionButton({
   /** Buổi còn Chốt lịch và người này chấm được: gọi chốt buổi. */
   canComplete: boolean;
   variant?: 'primary' | 'secondary';
+  /** Chữ trên nút; artifact S09 ghi «Về Buổi dạy» không dấu ‹ (Ra soát 01:13 16/12). */
+  label?: string;
 }) {
   const navigate = useNavigate();
   const toast = useToast();
@@ -43,7 +46,7 @@ export function BackToSessionButton({
 
   return (
     <Button variant={variant} disabled={complete.isPending} onClick={() => void leave()}>
-      ‹ Về buổi dạy
+      {label}
     </Button>
   );
 }

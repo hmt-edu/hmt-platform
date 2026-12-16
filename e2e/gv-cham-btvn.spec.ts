@@ -173,6 +173,9 @@ test('GV-08: chấm BTVN buổi trước; em vắng buổi giao bài đặt sẵ
     .getByRole('combobox', { name: /Điểm của/ })
     .selectOption('8');
   // Laptop: ô điểm không làm tràn trang ở các cỡ màn (Tester 04:55).
+  // Artifact S09 (Ra soát 01:13 16/12): chân chỉ «Đã lưu tự động» · «Về Buổi dạy» · «Đánh dấu đã xong»; không «Quay lại», không dấu ‹.
+  await expect(page.getByRole('button', { name: 'Về Buổi dạy', exact: true })).toBeVisible();
+  await expect(page.getByRole('link', { name: /Quay lại/ })).toHaveCount(0);
   if (!isPhone(page)) {
     const original = page.viewportSize()!;
     for (const [width, height] of [

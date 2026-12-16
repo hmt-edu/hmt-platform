@@ -63,7 +63,7 @@ export function GvStepFooter({
   showDraft?: boolean;
   /** Artifact S07: «Quay lại» đứng ngay trước «Đánh dấu đã xong» bên phải, không ở nhóm trái. */
   prevAtEnd?: boolean;
-  /** Artifact S09 (Chat 12:18 15/12): «Về buổi dạy» đứng bên phải, sau «‹ Quay lại». */
+  /** Artifact S09 (Ra soát 01:13 16/12): «Về Buổi dạy» (không dấu ‹) đứng bên phải, trước «Đánh dấu đã xong». */
   backAtEnd?: boolean;
   /** Artifact S09: trạng thái lưu ghi «Đã lưu tự động ✓». */
   autoLabel?: boolean;
@@ -73,7 +73,12 @@ export function GvStepFooter({
   const [open, setOpen] = useState(false);
   const marking = overview?.status_code === 'DA_CHOT';
   const back = showBack && (
-    <BackToSessionButton sessionId={sessionId} flush={flush} canComplete={canComplete} />
+    <BackToSessionButton
+      sessionId={sessionId}
+      flush={flush}
+      canComplete={canComplete}
+      {...(backAtEnd ? { label: 'Về Buổi dạy' } : {})}
+    />
   );
   const prev = prevPath && (
     <ButtonLink to={`/gv/buoi/${sessionId}/${prevPath}`} variant="secondary">

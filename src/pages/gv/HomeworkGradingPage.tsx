@@ -443,17 +443,16 @@ function GradingForm({
         </section>
       )}
 
-      {/* Artifact S09 (Chat 12:18 15/12): cả chân bên phải: «Đã lưu tự động ✓» · «‹ Quay lại» · «Về buổi dạy» · «Đánh dấu đã xong»; không «Lưu nháp». */}
+      {/* Artifact S09 (Ra soát 01:13 16/12, Chat chốt lại): chân bên phải chỉ «Đã lưu tự động ✓» · «Về Buổi dạy» · «Đánh dấu đã xong»;
+          không «Quay lại», không «Lưu nháp». */}
       {!empty && canGrade && (
         <GvStepFooter
-          prevPath="cham-nhan-xet"
           sessionId={sessionId}
           status={auto.status}
           flush={auto.flush}
           unsaved={dirty}
           canComplete={sheet.session.status_code === 'DA_CHOT'}
           showDraft={false}
-          prevAtEnd
           backAtEnd
           autoLabel
         />
