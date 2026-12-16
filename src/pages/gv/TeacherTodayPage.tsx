@@ -1,5 +1,8 @@
-// Trang chủ cổng giáo viên (canvas «Cổng Giáo viên» S01, 10/12): tổng quan lớp, ba ô số, «Lịch dạy hôm nay», «Công việc cần xử lý»,
+// Trang chủ cổng giáo viên (canvas «Cổng Giáo viên» S01, 10/12): tổng quan lớp, «Lịch dạy hôm nay», «Công việc cần xử lý»,
 // «Thông báo», «Truy cập nhanh». Máy chủ quyết buổi nào hiện, nhãn và số tiến độ. Không có dòng quá hạn (R-V2-37).
+// Laptop (Chat 23:18, 23:20 15/12): cả trang vừa MỘT màn, không cuộn trang ở 1366×768 và 1470×956; hàng khối dưới chiếm hết phần còn
+// lại, danh sách trong khối cuộn riêng, đầu khối đứng yên. Điện thoại giữ cuộn trang bình thường. Bỏ hàng ba ô số (Chat 23:24, anh
+// 23:19): «Bài tập cần chấm» đã là dòng «BTVN buổi trước cần chấm» của Công việc cần xử lý.
 import { useQuery } from '@tanstack/react-query';
 import { useEffect, useState, type ReactNode } from 'react';
 import { Link } from 'react-router';
@@ -27,7 +30,6 @@ import { withClassNames } from './classesLogic';
 import { useMyClassList } from './useClassNames';
 import {
   focusSessionId,
-  homeworkToGrade,
   sessionTarget,
   teachingTotals,
   todayStatus,
@@ -124,87 +126,30 @@ export function TeacherTodayPage() {
   const cut =
     query.data.total > query.data.rows.length || earlier.data.total > earlier.data.rows.length;
   return (
-    <div className="flex flex-col gap-4">
-      {header}
-      <HomeOverview todayKey={todayKey} totals={totals} />
-      <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
-        <NumberTile
-          to="/gv/lich"
-          icon="calendar"
-          tone="bg-info-subtle text-info"
-          value={today.length}
-          label="Buổi dạy hôm nay"
-        />
-        <NumberTile
-          to={DEBT_PATH}
-          icon="todo"
-          tone="bg-brand-50 text-brand-700"
-          value={homeworkToGrade(named, now)}
-          label="Bài tập cần chấm"
-        />
-        <NumberTile
-          to="/gv/lop"
-          icon="customers"
-          tone="bg-success-subtle text-success"
-          value={totals?.students ?? '—'}
-          label="Học sinh phụ trách"
-        />
+    // Laptop rộng: trang cao đúng một màn (trừ đệm trên dưới của khung, lg:p-5) để hàng khối dưới lấy hết phần còn lại.
+    <div className="flex flex-col gap-4 xl:h-[calc(100dvh-2.5rem)] xl:min-h-0">
+      <div className="shrink-0">{header}</div>
+      {/* Bọc lại: khung thẻ chung cao h-full, đặt thẳng trong cột cao cố định thì sẽ giãn ra cả màn. */}
+      <div className="shrink-0">
+        <HomeOverview todayKey={todayKey} totals={totals} />
       </div>
-      <div className="grid grid-cols-1 gap-4 xl:grid-cols-[minmax(0,1.35fr)_minmax(0,1fr)]">
-        <div className="min-w-0">
+      {/* Hai cột cao bằng nhau, chiếm hết phần còn lại của màn: Lịch dạy | Công việc. Laptop bỏ Thông báo và Truy cập nhanh (Chat 23:55
+          15/12, lệch artifact S01 có chủ đích để vừa một màn ở 1366; chuông và menu trái có cùng đường dẫn); điện thoại giữ hai khối. */}
+      <div className="grid grid-cols-1 gap-4 xl:min-h-0 xl:flex-1 xl:grid-cols-[minmax(0,1.35fr)_minmax(0,1fr)] xl:grid-rows-[minmax(0,1fr)]">
+        <div className="min-w-0 xl:min-h-0">
           <TodaySchedule rows={today} now={now} />
         </div>
-        <div className="min-w-0">
+        <div className="min-w-0 xl:min-h-0">
           <HomeTodo sessions={named} cut={cut} todayKey={todayKey} now={now} />
         </div>
-        <div className="min-w-0">
+        <div className="min-w-0 lg:hidden">
           <HomeNotices />
         </div>
-        <div className="min-w-0">
+        <div className="min-w-0 lg:hidden">
           <QuickLinks />
         </div>
       </div>
     </div>
-  );
-}
-
-function NumberTile({
-  to,
-  icon,
-  tone,
-  value,
-  label,
-}: {
-  /** Không có đích (màn đã gỡ) thì ô không bấm được. */
-  to?: string;
-  icon: IconName;
-  tone: string;
-  value: number | string;
-  label: string;
-}) {
-  const box = cn('flex items-center gap-4 rounded-card p-4', tone);
-  const body = (
-    <>
-      <span className="flex size-13 shrink-0 items-center justify-center rounded-box bg-surface">
-        <Icon name={icon} />
-      </span>
-      <span className="min-w-0 flex-1 text-fg">
-        <span className="block font-display text-h1 tabular">{value}</span>
-        <span className="block text-body">{label}</span>
-      </span>
-    </>
-  );
-  if (!to) return <div className={box}>{body}</div>;
-  return (
-    <Link to={to} className={cn(box, 'focus-ring hover:shadow-1')}>
-      {body}
-      <span
-        aria-hidden="true"
-        className="flex size-6 shrink-0 items-center justify-center self-start rounded-full bg-surface"
-      >
-        <Icon name="arrowRight" size={16} />
-      </span>
-    </Link>
   );
 }
 
@@ -249,7 +194,9 @@ function TodaySchedule({ rows, now }: { rows: MySession[]; now: Date }) {
           />
         </div>
       ) : (
-        <ul className="flex flex-1 flex-col divide-y divide-border">
+        // Lưới cột cố định (Chat 23:18): giờ | lớp + cơ sở·sĩ số | chip | nút; chip mọi dòng một cột thẳng hàng (lưới con dùng chung cột).
+        // Danh sách cuộn riêng trong khối, đầu khối đứng yên.
+        <ul className="flex min-h-0 flex-1 flex-col divide-y divide-border overflow-y-auto sm:grid sm:auto-rows-min sm:grid-cols-[auto_minmax(0,1fr)_auto_auto] sm:content-start">
           {rows.map((s) => {
             const status = todayStatus(s, now, focus);
             const students = s.progress?.attendance_total;
@@ -258,33 +205,31 @@ function TodaySchedule({ rows, now }: { rows: MySession[]; now: Date }) {
               <li
                 key={s.session_id}
                 className={cn(
-                  'flex flex-1 flex-wrap items-center gap-x-4 gap-y-2 border-l-[3px] py-3 pr-1 pl-3',
+                  'flex flex-wrap items-center gap-x-4 gap-y-2 border-l-[3px] py-3 pr-1 pl-3 sm:col-span-4 sm:grid sm:grid-cols-subgrid',
                   on ? 'border-brand-600 bg-brand-50' : 'border-border',
                 )}
               >
-                <span className="w-28 shrink-0 font-semibold tabular">
+                <span className="shrink-0 tabular whitespace-nowrap">
                   {hhmm(s.start_time)} – {hhmm(s.end_time)}
                 </span>
-                <span className="flex min-w-40 flex-1 flex-wrap items-center gap-x-2 gap-y-1">
-                  <span className="min-w-0">
-                    <span className="block font-semibold" title={s.class_code}>
-                      {s.class_name ?? s.subject_name ?? s.class_code}
-                    </span>
-                    <span className="block text-caption text-fg-muted">
-                      {[s.branch_name, students === undefined ? null : `${students} học sinh`]
-                        .filter(Boolean)
-                        .join(' · ')}
-                    </span>
+                <span className="min-w-40 flex-1 sm:min-w-0">
+                  <span className="block truncate font-medium" title={s.class_code}>
+                    {s.class_name ?? s.subject_name ?? s.class_code}
                   </span>
-                  <span
-                    className={cn(
-                      'inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-caption font-semibold',
-                      status === 'khac' ? 'bg-surface-subtle text-fg-label' : STATUS_CLASS[status],
-                    )}
-                  >
-                    <Icon name={STATUS_ICON[status]} size={16} />
-                    {status === 'khac' ? (s.status_name ?? 'Nháp') : TODAY_STATUS_TEXT[status]}
+                  <span className="block truncate text-caption text-fg-muted">
+                    {[s.branch_name, students === undefined ? null : `${students} học sinh`]
+                      .filter(Boolean)
+                      .join(' · ')}
                   </span>
+                </span>
+                <span
+                  className={cn(
+                    'inline-flex items-center gap-1 justify-self-start rounded-full px-2.5 py-0.5 text-caption font-semibold whitespace-nowrap',
+                    status === 'khac' ? 'bg-surface-subtle text-fg-label' : STATUS_CLASS[status],
+                  )}
+                >
+                  <Icon name={STATUS_ICON[status]} size={16} />
+                  {status === 'khac' ? (s.status_name ?? 'Nháp') : TODAY_STATUS_TEXT[status]}
                 </span>
                 <ButtonLink to={sessionTarget(s, now)} variant={on ? 'primary' : 'secondary'}>
                   Vào lớp
@@ -312,7 +257,7 @@ function QuickLinks() {
             <Link
               to={i.to}
               className={cn(
-                'focus-ring flex w-full flex-col items-center justify-center gap-1 rounded-box p-4 font-semibold hover:shadow-1',
+                'focus-ring flex w-full flex-col items-center justify-center gap-1 rounded-box p-3 hover:shadow-1',
                 i.tone,
               )}
             >

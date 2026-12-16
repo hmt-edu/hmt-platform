@@ -32,6 +32,24 @@ const session = (over: Partial<MySession>): MySession => ({
 const label = (code: string) => ({ code, text: code, tone: 'warning' as const });
 
 describe('todoRows (GV2-04 «Việc cần làm»)', () => {
+  it('«BTVN buổi trước cần chấm» đếm số BÀI còn phải chấm, không đếm số buổi (Chat 23:24 15/12, artifact S01)', () => {
+    const hw = (id: string, done: number, total: number) =>
+      session({
+        session_id: id,
+        progress: {
+          attendance_done: 10,
+          attendance_total: 10,
+          review_done: 10,
+          review_total: 10,
+          homework_state: 'CAN_CHAM',
+          homework_done: done,
+          homework_total: total,
+        },
+      });
+    const rows = todoRows([hw('a', 4, 10), hw('b', 7, 10)], NOW);
+    expect(rows.map((r) => [r.title, r.count])).toEqual([['BTVN buổi trước cần chấm', 9]]);
+  });
+
   it('buổi đã hết giờ còn thiếu nhận xét: một dòng, mở thẳng buổi', () => {
     const rows = todoRows([session({})], NOW);
     expect(rows.map((r) => [r.title, r.count, r.to])).toEqual([

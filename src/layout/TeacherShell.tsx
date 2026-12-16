@@ -37,9 +37,10 @@ function SideMenu({ tabs }: { tabs: ShellTab[] }) {
             end={tab.end ?? false}
             className={({ isActive }) =>
               cn(
-                'focus-ring tap relative flex min-h-12 items-center gap-3 rounded-box px-3.5 text-[15px] font-semibold',
+                // Thang chữ 5 tầng (Chat 23:18 15/12): mục menu là chữ chính 15px thường; chỉ mục đang chọn đậm.
+                'focus-ring tap relative flex min-h-12 items-center gap-3 rounded-box px-3.5 text-[15px]',
                 tabActive(tab, isActive, pathname)
-                  ? 'bg-brand-50 text-brand-800'
+                  ? 'bg-brand-50 font-semibold text-brand-800'
                   : 'text-fg hover:bg-hover',
               )
             }

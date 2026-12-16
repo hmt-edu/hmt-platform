@@ -27,6 +27,8 @@ type Kind = {
   scope?: 'chua_xuat';
   /** Phần chữ trong ngoặc của buổi cần làm; null là buổi không thuộc loại này. */
   match: (s: MySession, now: Date) => string | null;
+  /** Số đếm của dòng tính theo việc trong buổi (mặc định mỗi buổi là 1). */
+  units?: (s: MySession) => number;
 };
 
 const left = (done?: number, total?: number) =>
@@ -56,6 +58,8 @@ const KINDS: Kind[] = [
   {
     key: 'homework',
     title: 'BTVN buổi trước cần chấm',
+    // Số trên dòng là số BÀI còn phải chấm (artifact S01; thay ô «Bài tập cần chấm» đã bỏ, Chat 23:24 15/12), không phải số buổi.
+    units: (s) => left(s.progress?.homework_done, s.progress?.homework_total),
     match: (s, now) => {
       if (s.progress?.homework_state !== 'CAN_CHAM') return null;
       const n = left(s.progress.homework_done, s.progress.homework_total);
@@ -122,7 +126,9 @@ export function todoRows(sessions: MySession[], now: Date): TodoRow[] {
               : '';
           return `${cardTitle(s)} · ${dayMonth(s.session_date)}${note ? ` (${note})` : ''}${due}`;
         }),
-        count: found.length,
+        count: kind.units
+          ? found.reduce((sum, f) => sum + (kind.units?.(f.s) ?? 0), 0)
+          : found.length,
         to: target(
           kind,
           found.map((f) => f.s),
