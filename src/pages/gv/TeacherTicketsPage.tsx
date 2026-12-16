@@ -88,7 +88,15 @@ const COLUMN_DEFS = (
   {
     key: 'group',
     label: 'Nhóm',
-    render: (r) => (r.group_name ? <Tag tone="neutral">{r.group_name}</Tag> : MUTED),
+    render: (r) =>
+      r.group_name ? (
+        // Chat 19:25: Nhóm là chip xám (artifact GV14a), cho xuống dòng để nhường chỗ cho Tiêu đề.
+        <Tag tone="neutral" wrap>
+          {r.group_name}
+        </Tag>
+      ) : (
+        MUTED
+      ),
   },
   {
     key: 'title',
@@ -100,15 +108,30 @@ const COLUMN_DEFS = (
       </>
     ),
   },
-  { key: 'class', label: 'Lớp', render: (r) => (r.class_code ? classLabel(r.class_code) : MUTED) },
+  {
+    key: 'class',
+    label: 'Lớp',
+    render: (r) => {
+      if (!r.class_code) return MUTED;
+      const label = classLabel(r.class_code);
+      // Có tên lớp (môn · khối) thì một dòng; lớp ngoài «lớp của tôi» chỉ có mã dài thì chặn bề rộng 9rem và cho xuống dòng (bảng chia cột theo bề rộng tối đa nên break-all một mình không đủ), không ép cột Tiêu đề.
+      return label === r.class_code ? (
+        <span className="inline-block max-w-36 break-all">{label}</span>
+      ) : (
+        <span className="whitespace-nowrap">{label}</span>
+      );
+    },
+  },
   { key: 'student', label: 'Học sinh', render: (r) => r.student_name ?? MUTED },
   {
     key: 'status',
     label: 'Trạng thái',
     render: (r) => (
-      <GvStatusChip tone={ticketStatusTone(r.status_code)}>
-        {statusName(r.status_code)}
-      </GvStatusChip>
+      <span className="whitespace-nowrap">
+        <GvStatusChip tone={ticketStatusTone(r.status_code)}>
+          {statusName(r.status_code)}
+        </GvStatusChip>
+      </span>
     ),
   },
   {
@@ -275,7 +298,8 @@ export function TeacherTicketsPage() {
       {/* Canvas GV14a: tiêu đề, dòng mô tả và nút «+ Tạo yêu cầu mới» góc phải trên. */}
       <header className="mb-3 flex flex-wrap items-start justify-between gap-3">
         <div>
-          <h1 className="font-display text-h2">Hỗ trợ</h1>
+          {/* Tên màn đã nằm ở thanh trên (GvBackTitle): tiêu đề trong trang chỉ để đọc màn hình, không lặp (artifact GV14a). */}
+          <h1 className="sr-only">Hỗ trợ</h1>
           <p className="text-fg-muted">Gửi yêu cầu để được hỗ trợ từ bộ phận vận hành</p>
         </div>
         {!phone && (
@@ -347,11 +371,15 @@ export function TeacherTicketsPage() {
                 ))}
               </div>
             )}
-            <p className="text-caption text-fg-muted">
-              Chỉ thấy yêu cầu do bạn tạo. Ghi chú nội bộ của người xử lý không hiển thị.{' '}
-              {kanban && 'Kanban không kéo thả: trạng thái do người phụ trách đổi. '}
-              Gần hết hạn thì hiện «Sắp quá hạn», quá hạn thì hiện «Quá hạn».
-            </p>
+            {/* Máy tính: «Chỉ thấy yêu cầu do bạn tạo.» nằm ở chân bảng (artifact GV14a); trên bảng chỉ còn lưu ý Kanban. */}
+            {(phone || kanban) && (
+              <p className="text-caption text-fg-muted">
+                {phone &&
+                  'Chỉ thấy yêu cầu do bạn tạo. Ghi chú nội bộ của người xử lý không hiển thị. '}
+                {kanban && 'Kanban không kéo thả: trạng thái do người phụ trách đổi. '}
+                {phone && 'Gần hết hạn thì hiện «Sắp quá hạn», quá hạn thì hiện «Quá hạn».'}
+              </p>
+            )}
           </div>
         }
         emptyMessage={{
@@ -359,27 +387,30 @@ export function TeacherTicketsPage() {
           hint: 'Yêu cầu thầy cô tạo và yêu cầu gắn với lớp thầy cô dạy sẽ hiện ở đây.',
         }}
       />
-      {/* Canvas GV14a: phân trang ở CHÂN bảng (không ở thanh trên). */}
+      {/* Canvas GV14a: chân bảng «Hiển thị a – b / n» bên trái, «Chỉ thấy yêu cầu do bạn tạo.» và nút trang bên phải. */}
       {!kanban && total > 0 && (
         <div
-          className="tabular mt-2 flex items-center justify-end gap-1 text-body text-fg-label"
+          className="tabular mt-2 flex flex-wrap items-center justify-between gap-2 text-body text-fg-label"
           aria-live="polite"
         >
           <span>
-            {total === 0 ? 0 : offset + 1}–{offset + rows.length} / {total}
+            Hiển thị {total === 0 ? 0 : offset + 1} – {offset + rows.length} / {total}
           </span>
-          <IconButton
-            icon="chevronLeft"
-            label="Trang trước"
-            disabled={page === 0}
-            onClick={() => setPaging({ key: pagingKey, page: page - 1 })}
-          />
-          <IconButton
-            icon="chevronRight"
-            label="Trang sau"
-            disabled={offset + rows.length >= total}
-            onClick={() => setPaging({ key: pagingKey, page: page + 1 })}
-          />
+          <span className="flex items-center gap-1">
+            {!phone && <span className="mr-2 text-fg-muted">Chỉ thấy yêu cầu do bạn tạo.</span>}
+            <IconButton
+              icon="chevronLeft"
+              label="Trang trước"
+              disabled={page === 0}
+              onClick={() => setPaging({ key: pagingKey, page: page - 1 })}
+            />
+            <IconButton
+              icon="chevronRight"
+              label="Trang sau"
+              disabled={offset + rows.length >= total}
+              onClick={() => setPaging({ key: pagingKey, page: page + 1 })}
+            />
+          </span>
         </div>
       )}
       {phone && (

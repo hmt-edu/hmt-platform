@@ -19,6 +19,7 @@ import { CrumbTailContext } from './CrumbTail';
 import { CrumbsContext, fromOf } from './crumbTrail';
 import { NotificationBell } from './NotificationBell';
 import { BottomBar, TabBadge, type ShellTab } from './TabShell';
+import { tabActive } from './tabActive';
 import { useProduct } from './useProduct';
 import { useTeacherApp } from './teacherApp';
 import { useTeacherPrefetch } from './teacherPrefetch';
@@ -26,6 +27,7 @@ import { useTeacherPrefetch } from './teacherPrefetch';
 const TITLE = 'Cổng giáo viên';
 
 function SideMenu({ tabs }: { tabs: ShellTab[] }) {
+  const { pathname } = useLocation();
   return (
     <ul className="flex flex-col gap-1">
       {tabs.map((tab) => (
@@ -35,8 +37,11 @@ function SideMenu({ tabs }: { tabs: ShellTab[] }) {
             end={tab.end ?? false}
             className={({ isActive }) =>
               cn(
-                'focus-ring tap relative flex min-h-12 items-center gap-3 rounded-box px-3.5 text-[15px] font-semibold',
-                isActive ? 'bg-brand-50 text-brand-800' : 'text-fg hover:bg-hover',
+                // Thang chữ 5 tầng (Chat 23:18 15/12): mục menu là chữ chính 15px thường; chỉ mục đang chọn đậm.
+                'focus-ring tap relative flex min-h-12 items-center gap-3 rounded-box px-3.5 text-[15px]',
+                tabActive(tab, isActive, pathname)
+                  ? 'bg-brand-50 font-semibold text-brand-800'
+                  : 'text-fg hover:bg-hover',
               )
             }
           >
