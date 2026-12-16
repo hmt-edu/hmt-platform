@@ -131,7 +131,8 @@ function Overview({ data, students }: { data: SessionOverview; students: number 
   const prevName = data.prev_session_no ? `Buổi ${data.prev_session_no}` : 'buổi trước';
   const rows: [string, ReactNode][] = [
     ['Lớp', classLine(data)],
-    ['Giáo viên', data.teacher_name],
+    // Artifact S03: «Thầy Ngọc Hoàng (giáo viên chính)»; trợ giảng ở dòng riêng.
+    ['Giáo viên', data.teacher_name && `${data.teacher_name} (giáo viên chính)`],
     ['Trợ giảng', data.assistant_name],
     [
       'Địa điểm',
@@ -143,9 +144,14 @@ function Overview({ data, students }: { data: SessionOverview; students: number 
         .filter(Boolean)
         .join(' · '),
     ],
+    // «Buổi trước (Buổi n)»: buổi đầu lớp không có buổi trước thì ẩn cả dòng; buổi trước chưa ghi nội dung thì nói rõ.
     [
-      data.prev_session_no ? `Buổi trước (Buổi ${data.prev_session_no})` : 'Buổi trước',
-      data.prev_lines?.join(' · '),
+      `Buổi trước (Buổi ${data.prev_session_no ?? ''})`,
+      data.prev_session_no
+        ? data.prev_lines?.length
+          ? data.prev_lines.join(' · ')
+          : 'Chưa ghi nội dung'
+        : null,
     ],
     ['BTVN cần chấm', homeworkLine(data, prevName)],
   ];

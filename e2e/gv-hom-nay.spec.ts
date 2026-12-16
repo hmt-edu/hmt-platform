@@ -1,7 +1,7 @@
 // Trang chủ cổng Giáo viên (canvas S01, 10/12). Các bài dùng dữ liệu giả do bài chặn lời gọi app.teacher_my_sessions (hàm của Code 2, bài pgTAP riêng) để kiểm
 // cách hiện; không phụ thuộc buổi trong cơ sở dữ liệu (bài GV-05 dựng buổi hôm nay cho cùng tài khoản gv.cs5, nên "hôm nay trống" không thể dựa vào dữ liệu thật).
 import { expect, test, type Page } from '@playwright/test';
-import { PASSWORD, expectAccessible, loginStaff } from './helpers';
+import { PASSWORD, expectAccessible, isPhone, loginStaff } from './helpers';
 
 test.skip(!PASSWORD, 'Cần SEED_PASSWORD.');
 
@@ -203,3 +203,57 @@ test('Gói 2: buổi đã điểm danh xong mà chưa có nội dung thì Trang 
   await first.click();
   await expect(page).toHaveURL(/\/gv\/buoi\/nd\/noi-dung$/);
 });
+
+// Chat 23:18 15/12 (anh Trường 23:12): Trang chủ laptop vừa MỘT màn, không cuộn trang; Lịch dạy nhiều buổi thì danh sách cuộn riêng, đầu
+// khối và «Xem tất cả» đứng yên. Số buổi giả chỉ cần đủ nhiều để tràn khối; bài không giả định khối chứa được mấy dòng.
+for (const [width, height] of [
+  [1366, 768],
+  [1470, 956],
+] as const) {
+  test(`S01 laptop ${width}×${height}: Trang chủ không cuộn trang; Lịch dạy nhiều buổi thì cuộn riêng trong khối`, async ({
+    page,
+  }) => {
+    test.skip(isPhone(page), 'điện thoại giữ cuộn trang bình thường');
+    await page.setViewportSize({ width, height });
+    const date = new Date().toLocaleDateString('en-CA', { timeZone: 'Asia/Ho_Chi_Minh' });
+    const many = Array.from({ length: 30 }, (_, i) => ({
+      session_id: `m${i}`,
+      class_id: 'c',
+      class_code: `LNHIEU${i}`,
+      subject_name: 'Toán',
+      session_no: i + 1,
+      session_date: date,
+      start_time: '23:00:00',
+      end_time: '23:59:00',
+      type_code: 'CHINH',
+      status_code: 'DA_CHOT',
+      my_role: 'GIAO_VIEN',
+      has_content: false,
+      pending_reason: null,
+      deadline_at: new Date(Date.now() + 86_400_000).toISOString(),
+    }));
+    await mockSessions(page, many);
+    await loginStaff(page, 'gv.cs5');
+    const schedule = page.getByRole('region', { name: 'Lịch dạy hôm nay' });
+    await expect(schedule.getByRole('listitem')).toHaveCount(many.length);
+    // Không cuộn ở cấp trang.
+    expect(
+      await page.evaluate<number>('document.documentElement.scrollHeight - window.innerHeight'),
+    ).toBeLessThanOrEqual(0);
+    // Danh sách tràn khối thì cuộn riêng; cuộn tới dòng cuối, đầu khối vẫn trong màn.
+    // Đo bằng chuỗi (thư mục e2e không có kiểu DOM), như gv-bo-cuc.spec.ts.
+    expect(
+      await page.evaluate<string>(`(() => {
+        const ul = document.querySelector('section[aria-labelledby=gv-sessions] ul');
+        return ul.scrollHeight > ul.clientHeight ? getComputedStyle(ul).overflowY : 'không tràn';
+      })()`),
+    ).toBe('auto');
+    await schedule.getByRole('listitem').last().scrollIntoViewIfNeeded();
+    await expect(schedule.getByRole('listitem').last()).toBeInViewport();
+    await expect(schedule.getByRole('heading', { name: 'Lịch dạy hôm nay' })).toBeInViewport();
+    await expect(schedule.getByRole('link', { name: 'Xem tất cả' })).toBeInViewport();
+    expect(
+      await page.evaluate<number>('document.documentElement.scrollTop || window.scrollY'),
+    ).toBe(0);
+  });
+}

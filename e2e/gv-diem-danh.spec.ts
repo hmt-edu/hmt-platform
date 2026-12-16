@@ -165,13 +165,14 @@ test('GV-05: buổi đã chốt lịch mà lớp chưa có học sinh ghi danh t
     await expect(page.getByText(/^Đã chấm 0\/0$/)).toHaveCount(0);
     await expect(page.getByRole('button', { name: /Em trước|Em sau/ })).toHaveCount(0);
     if (step === 'cham-nhan-xet') {
-      // Chat 18:12: S07 «Xuất báo cáo lớp» khoá như «Đánh dấu đã xong», rê chuột hiện câu báo HMT_BUOI_KHONG_CO_HOC_SINH.
-      const report = page.getByRole('button', { name: 'Xuất báo cáo lớp' });
+      // Chat 18:12: S07 «Xuất báo cáo lớp» (menu ⌄ ở chân theo artifact) khoá như «Đánh dấu đã xong», ghi câu báo HMT_BUOI_KHONG_CO_HOC_SINH.
+      await page.getByRole('button', { name: 'Thêm thao tác' }).click();
+      const report = page.getByRole('menuitem', { name: /Xuất báo cáo lớp/ });
       await expect(report).toHaveAttribute('aria-disabled', 'true');
-      await expect(report).toHaveAttribute(
-        'title',
+      await expect(report).toContainText(
         'Buổi không có học sinh nào nên không có báo cáo lớp để xuất.',
       );
+      await page.keyboard.press('Escape');
       // Chat 23:22: «Kiểm và hoàn tất» khoá cùng khuôn (chỉ hiện khi buổi Đã chốt và đã hết giờ).
       const finish = page.getByRole('button', { name: 'Kiểm và hoàn tất' });
       if ((await finish.count()) > 0) {

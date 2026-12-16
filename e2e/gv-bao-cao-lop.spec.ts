@@ -125,7 +125,9 @@ test.afterAll(async ({}, testInfo) => {
 test('GV2-02: xuất báo cáo lớp dạng ảnh, ghi cờ buổi Đã xuất báo cáo lớp', async ({ page }) => {
   await loginStaffUntil(page, nguoiDayBai('gv'), /\/gv$/);
   await page.goto(`/gv/buoi/${session}/cham-nhan-xet`);
-  await page.getByRole('button', { name: 'Xuất báo cáo lớp' }).click();
+  // Artifact S07 (Chat 12:18 15/12): lối xuất ở menu ⌄ cạnh «Đánh dấu đã xong», như S08.
+  await page.getByRole('button', { name: 'Thêm thao tác' }).click();
+  await page.getByRole('menuitem', { name: 'Xuất báo cáo lớp' }).click();
   const dialog = page.getByRole('dialog', { name: 'Xuất báo cáo lớp' });
   await expect(dialog).toBeVisible();
   await expect(dialog).toContainText('1/2 em có mặt');
@@ -151,7 +153,9 @@ test('GV2-02: xuất báo cáo lớp dạng ảnh, ghi cờ buổi Đã xuất b
   );
   expect(flag).toEqual({ export_count: 1, by: emailNguoiDayBai('gv') });
   // Mở lại: hộp ghi lần xuất cuối.
-  await page.getByRole('button', { name: 'Xuất báo cáo lớp' }).click();
+  // Artifact S07 (Chat 12:18 15/12): lối xuất ở menu ⌄ cạnh «Đánh dấu đã xong», như S08.
+  await page.getByRole('button', { name: 'Thêm thao tác' }).click();
+  await page.getByRole('menuitem', { name: 'Xuất báo cáo lớp' }).click();
   await expect(page.getByRole('dialog', { name: 'Xuất báo cáo lớp' })).toContainText(
     'Đã xuất lần cuối',
   );

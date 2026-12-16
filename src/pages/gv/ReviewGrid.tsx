@@ -1,7 +1,7 @@
 // Bảng nhận xét cả lớp trên laptop (canvas «Cổng Giáo viên» S07): mỗi em một dòng, 9 tiêu chí theo ba nhóm. Bấm một ô mở
 // hộp chọn mức của cả nhóm; «Điền cả lớp» điền ô còn trống; cột cuối là lời nhắn gửi phụ huynh và nút xuất của em.
 // Điện thoại vẫn chấm từng em. Luật: R-V2-19 (thang 1–5), R-GV-02, R-GV-04 (em vắng không chấm).
-import { createContext, useContext, useState, type ReactElement, type ReactNode } from 'react';
+import { createContext, useContext, useState, type ReactElement } from 'react';
 import { Button } from '../../ui/Button';
 import { cn } from '../../ui/cn';
 import { Icon } from '../../ui/icons';
@@ -14,6 +14,7 @@ import {
   criterionTip,
   GROUP_LABEL,
   GROUP_ORDER,
+  isAbsentMarked,
   isEnabled,
   isPresent,
   isRated,
@@ -43,7 +44,6 @@ export function ReviewGrid({
   editable,
   onChange,
   onTextBlur,
-  exportCell,
   saved = false,
 }: {
   sheet: ReviewSheet;
@@ -51,7 +51,6 @@ export function ReviewGrid({
   editable: boolean;
   onChange: Change;
   onTextBlur: () => void;
-  exportCell: (student: ReviewStudent) => ReactNode;
   saved?: boolean;
 }) {
   const groups = GROUP_ORDER.map((code) => ({
@@ -62,17 +61,32 @@ export function ReviewGrid({
   const head = 'border-b border-l border-border px-1 py-1.5 text-center align-bottom';
   // Hộp mở từ nút «Nhận xét»: giữ nút tới khi đóng hộp. Đổi sang ô điểm ngay sau mức đầu tiên thì hộp bị đóng giữa chừng.
   const [opened, setOpened] = useState<string | null>(null);
+  // Artifact S07 (Ra soát 11:58 15/12): bảng chỉ có em đi học; em vắng ghi ở dòng «Vắng không chấm» dưới bảng.
+  const rows = sheet.students.filter((s) => !isAbsentMarked(s));
+  const presentCount = sheet.students.filter(isPresent).length;
   return (
     <SavedContext.Provider value={saved}>
       <div className="max-h-[calc(100dvh-24rem)] min-h-64 overflow-auto rounded-card border border-border bg-surface">
-        <table aria-label="Bảng nhận xét cả lớp" className="w-full border-collapse text-body">
+        {/* Artifact S07 (Ra soát 01:12 16/12): bảng cột cố định, STT 46px, Học sinh 185px, Lời nhắn 230px; 9 cột tiêu chí chia đều phần còn lại. */}
+        <table
+          aria-label="Bảng nhận xét cả lớp"
+          className="w-full table-fixed border-collapse text-body"
+        >
           <thead className="sticky top-0 z-[2] bg-surface-subtle text-caption">
             <tr>
-              <th rowSpan={2} className="w-10 border-b border-border px-2 text-left">
-                #
+              <th rowSpan={2} className="w-[46px] border-b border-border px-2 text-center">
+                STT
               </th>
-              <th rowSpan={2} className="border-b border-border px-2 text-left">
-                Học sinh
+              <th rowSpan={2} className="w-[185px] border-b border-border px-2">
+                <span className="flex items-center justify-between gap-1">
+                  <span className="flex-1 text-center">
+                    Học sinh
+                    <span className="block font-normal text-fg-muted">
+                      ({presentCount} HS có mặt)
+                    </span>
+                  </span>
+                  <Icon name="chevronDown" size={16} className="shrink-0 text-fg-muted" />
+                </span>
               </th>
               {groups.map((g) => (
                 <th
@@ -92,12 +106,12 @@ export function ReviewGrid({
               <th
                 rowSpan={2}
                 title={PARENT_NOTE_TIP}
-                className="cursor-help border-b border-l border-border px-2 text-left"
+                className="w-[230px] cursor-help border-b border-l border-border px-2 text-center"
               >
-                Lời nhắn gửi phụ huynh{' '}
-                <span aria-hidden="true" className="text-fg-muted">
-                  ⓘ
-                </span>
+                Lời nhắn gửi
+                <br />
+                phụ huynh{' '}
+                <Icon name="info" size={16} className="inline align-text-bottom text-fg-muted" />
               </th>
             </tr>
             <tr>
@@ -108,7 +122,7 @@ export function ReviewGrid({
                     title={criterionTip(c) ?? undefined}
                     className={cn(
                       head,
-                      'w-14 font-semibold text-fg-muted',
+                      'font-semibold break-words text-fg-muted',
                       criterionTip(c) && 'cursor-help',
                     )}
                   >
@@ -124,7 +138,7 @@ export function ReviewGrid({
             </tr>
           </thead>
           <tbody>
-            {sheet.students.map((student, index) => (
+            {rows.map((student, index) => (
               <tr key={student.student_id} className="border-b border-border">
                 <td className="px-2 py-1 text-fg-muted tabular">{index + 1}</td>
                 <th scope="row" className="px-2 py-1 text-left font-semibold">
@@ -200,7 +214,6 @@ export function ReviewGrid({
                         onChange={onChange}
                         onBlur={onTextBlur}
                       />
-                      {exportCell(student)}
                     </div>
                   )}
                 </td>

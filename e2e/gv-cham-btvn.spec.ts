@@ -140,8 +140,19 @@ test('GV-08: chấm BTVN buổi trước; em vắng buổi giao bài đặt sẵ
   await expect(page.getByRole('heading', { level: 1, name: /Chấm BTVN buổi trước/ })).toBeVisible();
   await expect(page.getByText(/Bài 1 đến bài 5 trang 42/)).toBeVisible();
   await expectAccessible(page);
-  await expect(page.getByText('Học sinh có mặt · 3')).toBeVisible();
-  await expect(page.getByText('Có trạng thái 1/3')).toBeVisible();
+  // Artifact S09 (Chat 12:18 15/12): không dòng «Học sinh có mặt», «Có trạng thái», câu «Chấm trong hạn…», dòng «Bấm 1–5…», nút «Lưu nháp».
+  await expect(
+    page.getByText(/Học sinh có mặt ·|Có trạng thái|Chấm trong hạn|Bấm 1–5/),
+  ).toHaveCount(0);
+  await expect(page.getByRole('button', { name: 'Lưu nháp' })).toHaveCount(0);
+  await expect(
+    page.getByRole('region', { name: 'Danh sách chấm BTVN' }).getByRole('group', {
+      name: /^Trạng thái BTVN của/,
+    }),
+  ).toHaveCount(3);
+  // Chân trang: «Đã lưu tự động ✓»; cột điểm ghi thang lấy từ Cài đặt.
+  await expect(page.getByText('Đã lưu tự động')).toBeVisible();
+  if (!isPhone(page)) await expect(page.getByText(/^Điểm \(thang \d+\)$/)).toBeVisible();
   await expect(
     row(page, 'Em giả E2E Bình').getByText('Vắng buổi giao bài', { exact: true }),
   ).toBeVisible();
@@ -162,6 +173,9 @@ test('GV-08: chấm BTVN buổi trước; em vắng buổi giao bài đặt sẵ
     .getByRole('combobox', { name: /Điểm của/ })
     .selectOption('8');
   // Laptop: ô điểm không làm tràn trang ở các cỡ màn (Tester 04:55).
+  // Artifact S09 (Ra soát 01:13 16/12): chân chỉ «Đã lưu tự động» · «Về Buổi dạy» · «Đánh dấu đã xong»; không «Quay lại», không dấu ‹.
+  await expect(page.getByRole('button', { name: 'Về Buổi dạy', exact: true })).toBeVisible();
+  await expect(page.getByRole('link', { name: /Quay lại/ })).toHaveCount(0);
   if (!isPhone(page)) {
     const original = page.viewportSize()!;
     for (const [width, height] of [
@@ -181,8 +195,8 @@ test('GV-08: chấm BTVN buổi trước; em vắng buổi giao bài đặt sẵ
   await row(page, 'Em giả E2E Chi')
     .getByRole('button', { name: /Không làm/ })
     .click();
-  await expect(page.getByText('Có trạng thái 3/3')).toBeVisible();
-  await expect(page.getByText(/^Đã lưu \d{2}:\d{2}$/)).toBeVisible();
+  // «Đã lưu tự động ✓» luôn hiện; giờ lưu nằm ở chữ rê chuột.
+  await expect(page.getByTitle(/^Đã lưu \d{2}:\d{2}$/)).toBeVisible();
 
   await page.reload();
   await expect(row(page, 'Em giả E2E An').getByRole('combobox', { name: /Điểm của/ })).toHaveValue(
@@ -202,8 +216,9 @@ test('S03: màn Buổi dạy hiện tiến độ BTVN buổi trước; bước �
 }) => {
   await loginStaffUntil(page, nguoiDayBai('gv'), /\/gv$/);
   await page.goto(`/gv/buoi/${gradingSession}`);
+  // Mig 888: đếm cả lớp; em D vắng buổi chấm được đặt sẵn Nộp sau nên đã có trạng thái (4/4).
   await expect(page.getByRole('region', { name: 'Tổng quan buổi học' })).toContainText(
-    'đã chấm 3/3 em',
+    'đã chấm 4/4 em',
   );
   await page
     .getByRole('list', { name: 'Các bước của buổi' })
@@ -254,7 +269,7 @@ test('GV-08: người khác vừa sửa thì từ chối lưu, «Giữ của tô
   );
   // «Giữ của tôi» tải phiên bản mới rồi tự lưu lại bản của mình.
   await expect(page.getByText(/Ô này vừa được người khác sửa/)).toHaveCount(0);
-  await expect(page.getByText(/^Đã lưu \d{2}:\d{2}$/)).toBeVisible();
+  await expect(page.getByTitle(/^Đã lưu \d{2}:\d{2}$/)).toBeVisible();
   await page.reload();
   await expect(row(page, 'Em giả E2E An').getByRole('combobox', { name: /Điểm của/ })).toHaveValue(
     '10',
@@ -300,13 +315,18 @@ test('GV-07: màn Nhận xét: bắt buộc mức 1–5, tự lưu khi bấm và
   await expect(page.getByRole('heading', { level: 1, name: /Nhận xét/ })).toBeVisible();
   // RS-1409 nhóm 1(c): vào thẳng bảng, không còn trang chặn và nút «Mở nhận xét của buổi».
   await expect(page.getByRole('button', { name: 'Mở nhận xét của buổi' })).toHaveCount(0);
-  // Hai ô thống kê (Chat 08/12 23:50): y = số em đi học buổi này.
-  await expect(page.getByText('đã đủ 0/3 em')).toBeVisible();
+  // Artifact S07 (Chat 12:18 15/12): không còn hàng thẻ tiến độ; cột «Học sinh» ghi số em có mặt.
+  await expect(page.getByText('đã đủ 0/3 em')).toHaveCount(0);
+  if (!isPhone(page)) await expect(page.getByText('(3 HS có mặt)')).toBeVisible();
   await expect(page.getByRole('button', { name: 'Lưu', exact: true })).toHaveCount(0);
   await expectAccessible(page);
   // RS-511 L11: thanh nút bám đáy khung ở cả màn rộng.
   if (!isPhone(page)) {
-    const back = page.getByRole('button', { name: /Về buổi dạy/ });
+    // Artifact S07: chân không còn «Về buổi dạy», «Lưu nháp», «Làm lại»; neo bằng «Xem mô tả tiêu chí».
+    await expect(page.getByRole('button', { name: /Về buổi dạy/ })).toHaveCount(0);
+    await expect(page.getByRole('button', { name: 'Lưu nháp' })).toHaveCount(0);
+    await expect(page.getByRole('button', { name: 'Làm lại' })).toHaveCount(0);
+    const back = page.getByRole('button', { name: 'Xem mô tả tiêu chí' });
     for (const width of [1440, 1800, 2150]) {
       await page.setViewportSize({ width, height: 900 });
       const box = (await back.boundingBox())!;
@@ -314,7 +334,7 @@ test('GV-07: màn Nhận xét: bắt buộc mức 1–5, tự lưu khi bấm và
     }
     // Ra soát 05:30 15/12: laptop hẹp (thanh trái 240px) chân được xuống dòng, không tràn ngang.
     await page.setViewportSize({ width: 1024, height: 900 });
-    await expect(page.getByRole('button', { name: /Về buổi dạy/ })).toBeVisible();
+    await expect(page.getByRole('button', { name: 'Xem mô tả tiêu chí' })).toBeVisible();
     const overflow = await page.evaluate<number>(
       'document.documentElement.scrollWidth - document.documentElement.clientWidth',
     );
@@ -369,9 +389,9 @@ test('GV-07: màn Nhận xét: bắt buộc mức 1–5, tự lưu khi bấm và
     await page.getByRole('button', { name: /Em giả E2E Dũng/ }).click();
     await expect(page.getByText('Em vắng có phép: không chấm.')).toBeVisible();
   } else {
-    await expect(page.getByRole('row').filter({ hasText: 'Em giả E2E Dũng' })).toContainText(
-      'Em vắng: không chấm.',
-    );
+    // Artifact S07: em vắng không có dòng trong bảng, tên ghi ở dòng «Vắng không chấm» dưới bảng.
+    await expect(page.getByRole('row').filter({ hasText: 'Em giả E2E Dũng' })).toHaveCount(0);
+    await expect(page.getByText(/Vắng không chấm: .*Em giả E2E Dũng/)).toBeVisible();
   }
 });
 
@@ -388,29 +408,31 @@ test('GV-07: chấm đủ mọi tiêu chí của một em; mỗi lần bấm t�
   await rateAll(page, 'Em giả E2E Bình');
   await expect(page.getByText(/^Đã lưu \d{2}:\d{2}$/)).toBeVisible();
   await expect(page.getByText('Đang lưu…')).toHaveCount(0);
-  await expect(page.getByText('đã đủ 1/3 em')).toBeVisible();
 });
 
-test('GV-07X: chấm đủ thì xuất được phiếu từng em (PNG)', async ({ page }) => {
+test('GV-07X: chấm đủ thì xuất được phiếu nhận xét (PNG) từ menu ⌄ cạnh «Đánh dấu đã xong»', async ({
+  page,
+}) => {
   await loginStaffUntil(page, nguoiDayBai('gv'), /\/gv$/);
   await page.goto(`/gv/buoi/${gradingSession}/cham-nhan-xet`);
-  const exportBtn = isPhone(page)
-    ? page.getByRole('button', { name: 'Xuất nhận xét', exact: true })
-    : page.getByRole('button', { name: 'Xuất: Em giả E2E An' });
-  await expect(page.getByText('đã đủ 1/3 em')).toBeVisible();
   // Bài trước đã chấm đủ Bình; An còn ô trống thì chấm cho đủ (tự lưu).
   await rateAll(page, 'Em giả E2E An');
-  await expect(page.getByText('đã đủ 2/3 em')).toBeVisible();
-  await expect(exportBtn).toBeEnabled();
-  await exportBtn.click();
-  const dialog = page.getByRole('dialog', { name: 'Xuất nhận xét' });
+  await expect(page.getByText('Đang lưu…')).toHaveCount(0);
+  // Artifact S07 (Chat 12:18 15/12): không còn nút «Xuất» từng dòng và ba nút đầu buổi; lối xuất ở menu ⌄ như S08.
+  await expect(page.getByRole('button', { name: 'Xuất: Em giả E2E An' })).toHaveCount(0);
+  await expect(page.getByRole('button', { name: 'Xuất cả lớp' })).toHaveCount(0);
+  // Tắt chia sẻ tệp để điện thoại giả lập cũng tải về (như bài báo giá).
+  await page.evaluate('navigator.canShare = undefined');
+  await page.getByRole('button', { name: 'Thêm thao tác' }).click();
+  await page.getByRole('menuitem', { name: 'Xuất nhận xét cả lớp' }).click();
+  const dialog = page.getByRole('dialog', { name: 'Xuất nhận xét cả lớp' });
   await expect(dialog).toBeVisible();
-  const [download] = await Promise.all([
-    page.waitForEvent('download'),
-    dialog.getByRole('button', { name: 'Xuất', exact: true }).click(),
-  ]);
-  expect(download.suggestedFilename()).toMatch(/-Em-gia-E2E-An\.png$/);
-  await expect(page.getByText('Đã xuất nhận xét').first()).toBeVisible();
+  // Xuất cả lớp tải mỗi em một tệp liền nhau; trình duyệt chạy ẩn chỉ cho tệp đầu (tải nhiều tệp cần người dùng cho phép),
+  // nên kiểm tệp đầu đúng dạng phiếu của một em trong lớp.
+  const download = page.waitForEvent('download');
+  await dialog.getByRole('button', { name: 'Xuất', exact: true }).click();
+  expect((await download).suggestedFilename()).toMatch(/-Em-gia-E2E-[A-Za-z]+\.png$/);
+  await expect(page.getByText(/Đã xuất (\d+ )?nhận xét/).first()).toBeVisible();
 });
 
 test('S03: màn Buổi dạy chỉ xem tổng quan và danh sách em, không có ô nhập', async ({ page }) => {
@@ -465,7 +487,11 @@ test('GV-08 (L16): lớp 9 em ở 1366x768: trang không cuộn, vùng danh sác
   await loginStaffUntil(page, nguoiDayBai('gv'), /\/gv$/);
   await page.setViewportSize({ width: 1366, height: 768 });
   await page.goto(`/gv/buoi/${gradingSession}/cham-btvn`);
-  await expect(page.getByText('Học sinh có mặt · 9')).toBeVisible();
+  await expect(
+    page.getByRole('region', { name: 'Danh sách chấm BTVN' }).getByRole('group', {
+      name: /^Trạng thái BTVN của/,
+    }),
+  ).toHaveCount(9);
   const overflow = await page.evaluate<number>(
     'document.documentElement.scrollHeight - window.innerHeight',
   );

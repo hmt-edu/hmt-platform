@@ -9,6 +9,7 @@ const STEP_LABEL: Record<string, string> = {
   'cham-nhan-xet': 'Nhận xét & BTVN',
   'cham-kiem-tra': 'Chấm điểm',
   'cham-btvn': 'Chấm BTVN cũ',
+  'gui-phu-huynh': 'Gửi phụ huynh',
 };
 
 /**

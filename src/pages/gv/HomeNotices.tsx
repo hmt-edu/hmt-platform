@@ -48,7 +48,8 @@ export function HomeNotices() {
           {query.isPending ? 'Đang tải…' : 'Chưa có thông báo.'}
         </p>
       ) : (
-        <ul className="flex flex-1 flex-col justify-around gap-1">
+        // Khối cao theo cột (Trang chủ một màn, Chat 23:18): danh sách cuộn riêng, xếp từ trên xuống.
+        <ul className="flex min-h-0 flex-1 flex-col gap-2 overflow-y-auto">
           {rows.map((n) => {
             const to = notificationPath(n);
             return (

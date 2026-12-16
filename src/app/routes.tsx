@@ -82,6 +82,11 @@ const HomeworkGradingPage = lazyScreen(
   () => import('../pages/gv/HomeworkGradingPage'),
   'HomeworkGradingPage',
 );
+// Bước 6 buổi dạy «Gửi phụ huynh» (Chat 15:25 15/12): tải riêng, thư viện xuất tệp chỉ tải khi bấm.
+const ParentReportPage = lazyScreen(
+  () => import('../pages/gv/ParentReportPage'),
+  'ParentReportPage',
+);
 const ReviewGradingPage = lazyScreen(
   () => import('../pages/gv/ReviewGradingPage'),
   'ReviewGradingPage',
@@ -1288,6 +1293,7 @@ export const routes: RouteObject[] = [
           { path: 'buoi/:sessionId', element: <SessionOverviewPage /> },
           { path: 'buoi/:sessionId/noi-dung', element: <SessionContentPage /> },
           { path: 'buoi/:sessionId/cham-btvn', element: <HomeworkGradingPage /> },
+          { path: 'buoi/:sessionId/gui-phu-huynh', element: <ParentReportPage /> },
           { path: 'buoi/:sessionId/cham-nhan-xet', element: <ReviewGradingPage /> },
           { path: 'buoi/:sessionId/cham-kiem-tra', element: <ExamGradingPage /> },
           { path: 'buoi/:id/diem-danh', element: <TeacherAttendancePage /> },

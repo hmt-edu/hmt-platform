@@ -49,6 +49,7 @@ export function Dialog({
   dismissible = true,
   onDismissRequest,
   wide = false,
+  headerActions,
 }: {
   open: boolean;
   onOpenChange?: (open: boolean) => void;
@@ -61,6 +62,8 @@ export function Dialog({
   onDismissRequest?: (() => boolean) | undefined;
   /** Hộp rộng 720px (nhiều bước, xem trước); mặc định 440px. */
   wide?: boolean | undefined;
+  /** Nút đứng trên đầu hộp, bên trái nút Đóng (hộp xem phiếu PH00: PNG, PDF). */
+  headerActions?: ReactNode | undefined;
 }) {
   const block = (event: Event) => {
     if (!dismissible || onDismissRequest?.() === true) event.preventDefault();
@@ -95,9 +98,16 @@ export function Dialog({
           )}
           <div className="flex items-center gap-2 px-4 pt-4 pb-2">
             <RadixDialog.Title className="font-display text-h3">{title}</RadixDialog.Title>
+            {headerActions && (
+              <div className="ml-auto flex flex-wrap items-center gap-2">{headerActions}</div>
+            )}
             {dismissible && (
               <RadixDialog.Close asChild>
-                <IconButton icon="close" label="Đóng" className="ml-auto -mr-2" />
+                <IconButton
+                  icon="close"
+                  label="Đóng"
+                  className={headerActions ? '-mr-2' : 'ml-auto -mr-2'}
+                />
               </RadixDialog.Close>
             )}
           </div>
