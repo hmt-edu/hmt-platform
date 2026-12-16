@@ -67,8 +67,8 @@ export function HomeworkToGradePage() {
       <header>
         <h1 className="text-h3">Bài tập cần chấm</h1>
         <p className="text-caption text-fg-muted">
-          {formatNumber(pending)} bài chưa chấm ở {formatNumber(total)} buổi giao bài. Chưa có em
-          nào được chọn trạng thái; bấm một dòng để chấm ở buổi kế tiếp.
+          {formatNumber(pending)} bài chưa chấm ở {formatNumber(total)} buổi giao bài. Bấm một dòng
+          để chấm ở buổi kế tiếp.
         </p>
       </header>
       {groups.map((g) => (
