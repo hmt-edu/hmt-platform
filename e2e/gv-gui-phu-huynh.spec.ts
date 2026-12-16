@@ -189,6 +189,7 @@ test('GPH-1: thanh bước có bước 6 «Gửi phụ huynh»; màn liệt kê 
   test.skip(isPhone(page), 'Cổng Giáo viên ưu tiên laptop (Chat 15:25: máy tính 1366/1470).');
   await loginStaffUntil(page, nguoiDayBai('gv'), /\/gv$/);
   await page.goto(`/gv/buoi/${sessionId}/cham-btvn`);
+  // GPH-0 đã chấm đủ nên các bước trước đủ: bước 6 là liên kết (luồng buổi dạy chặn khi bước trước thiếu).
   const step = page.getByRole('link', { name: /Gửi phụ huynh/ });
   await expect(step).toHaveAttribute('href', `/gv/buoi/${sessionId}/gui-phu-huynh`);
   await step.click();

@@ -132,7 +132,7 @@ test.afterAll(async ({}, testInfo) => {
 const row = (page: import('@playwright/test').Page, name: string) =>
   page.getByRole('listitem').filter({ has: page.getByText(name, { exact: true }) });
 
-test('GV-08: chấm BTVN buổi trước; em vắng buổi giao bài đặt sẵn Không áp dụng; em vắng buổi này ở mục riêng', async ({
+test('GV-08: chấm BTVN buổi trước; em vắng buổi giao bài đặt sẵn Không áp dụng; em vắng hôm nay trong danh sách cả lớp (mig 888)', async ({
   page,
 }) => {
   await loginStaffUntil(page, nguoiDayBai('gv'), /\/gv$/);
@@ -149,7 +149,7 @@ test('GV-08: chấm BTVN buổi trước; em vắng buổi giao bài đặt sẵ
     page.getByRole('region', { name: 'Danh sách chấm BTVN' }).getByRole('group', {
       name: /^Trạng thái BTVN của/,
     }),
-  ).toHaveCount(3);
+  ).toHaveCount(4);
   // Chân trang: «Đã lưu tự động ✓»; cột điểm ghi thang lấy từ Cài đặt.
   await expect(page.getByText('Đã lưu tự động')).toBeVisible();
   if (!isPhone(page)) await expect(page.getByText(/^Điểm \(thang \d+\)$/)).toBeVisible();
@@ -159,7 +159,14 @@ test('GV-08: chấm BTVN buổi trước; em vắng buổi giao bài đặt sẵ
   await expect(
     row(page, 'Em giả E2E Bình').getByRole('button', { name: /Không áp dụng/ }),
   ).toHaveAttribute('aria-pressed', 'true');
-  await expect(page.getByText('Em vắng buổi này · 1')).toBeVisible();
+  // Luồng buổi dạy (anh Trường 00:17 16/12): em vắng hôm nay vẫn trong danh sách, có nhãn, đặt sẵn Nộp sau; không còn mục riêng.
+  await expect(
+    row(page, 'Em giả E2E Dũng').getByText('Vắng hôm nay', { exact: true }),
+  ).toBeVisible();
+  await expect(
+    row(page, 'Em giả E2E Dũng').getByRole('button', { name: /Nộp sau/ }),
+  ).toHaveAttribute('aria-pressed', 'true');
+  await expect(page.getByText(/Em vắng buổi này ·/)).toHaveCount(0);
 
   // Tự lưu (Chat 09/12 00:45): không còn nút «Lưu chấm BTVN».
   await expect(page.getByRole('button', { name: 'Lưu chấm BTVN' })).toHaveCount(0);
@@ -227,19 +234,21 @@ test('S03: màn Buổi dạy hiện tiến độ BTVN buổi trước; bước �
   await expect(page.getByRole('heading', { level: 1, name: /Chấm BTVN buổi trước/ })).toBeVisible();
 });
 
-test('GV-08: bài Nộp sau của em vắng buổi chấm cập nhật ngay trên màn, không mở lại buổi cũ', async ({
+test('GV-08: em vắng hôm nay chấm ngay trong danh sách cả lớp, không lặp ở mục Bài Nộp sau (mig 888)', async ({
   page,
 }) => {
   await loginStaffUntil(page, nguoiDayBai('gv'), /\/gv$/);
   await page.goto(`/gv/buoi/${gradingSession}/cham-btvn`);
-  await expect(page.getByRole('heading', { name: 'Bài Nộp sau chờ cập nhật · 1' })).toBeVisible();
-  const late = row(page, 'Em giả E2E Dũng');
-  await expect(late.getByText('Vắng buổi chấm')).toBeVisible();
-  await late.getByRole('button', { name: 'Đã chấm' }).click();
-  // Chọn đủ trạng thái và điểm thì cập nhật ngay (không còn nút Cập nhật).
-  await late.getByRole('combobox', { name: /Điểm của/ }).selectOption('6');
-  await expect(page.getByText('Đã cập nhật bài Nộp sau').first()).toBeVisible();
   await expect(page.getByRole('heading', { name: /Bài Nộp sau chờ cập nhật/ })).toHaveCount(0);
+  const absent = row(page, 'Em giả E2E Dũng');
+  await expect(absent.getByText('Vắng hôm nay', { exact: true })).toBeVisible();
+  await absent.getByRole('button', { name: /Đã chấm/ }).click();
+  await absent.getByRole('combobox', { name: /Điểm của/ }).selectOption('6');
+  await expect(page.getByTitle(/^Đã lưu \d{2}:\d{2}$/)).toBeVisible();
+  await page.reload();
+  await expect(
+    row(page, 'Em giả E2E Dũng').getByRole('combobox', { name: /Điểm của/ }),
+  ).toHaveValue('6');
 });
 
 test('GV-08: người khác vừa sửa thì từ chối lưu, «Giữ của tôi» lưu lại bản của mình (Q-243)', async ({

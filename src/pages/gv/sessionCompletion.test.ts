@@ -1,6 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import type { SessionOverview } from './sessionContent';
 import {
+  missingCounts,
+  stepGate,
   buildMissing,
   buildOptional,
   doneItems,
@@ -84,9 +86,28 @@ describe('Hoàn tất buổi (GV-09): việc còn thiếu', () => {
     expect(items[1]).toMatchObject({ names: ['K'], more: 0, path: '/gv/buoi/s1/cham-btvn' });
   });
 
-  it('chưa điểm danh thì chấm và BTVN ở trạng thái Chờ: không liệt kê riêng', () => {
+  it('chưa điểm danh thì chấm ở trạng thái Chờ; BTVN mở tự do nên vẫn liệt kê (mig 888)', () => {
     const o = { ...full, attendance_marked: 0, grading_done: 0, homework_done: 0 };
-    expect(buildMissing(o, ['A']).map((i) => i.key)).toEqual(['attendance']);
+    expect(buildMissing(o, ['A']).map((i) => i.key)).toEqual(['attendance', 'homework']);
+    expect(buildMissing(o, ['A'])[1]?.summary).toBe('3 em chưa có trạng thái BTVN');
+  });
+
+  it('luồng buổi dạy: bước trước thiếu thì chặn bước sau, quay lại và Chấm BTVN cũ luôn mở', () => {
+    const o = { ...full, has_content: false, content_lines: 0, homework_text: null };
+    expect(stepGate(o, 3).map((i) => i.key)).toEqual(['content']);
+    expect(stepGate(o, 2)).toEqual([]);
+    expect(stepGate(o, 1)).toEqual([]);
+    expect(stepGate({ ...o, attendance_marked: 0 }, 4)).toEqual([]);
+    expect(stepGate({ ...full, homework_done: 0 }, 5).map((i) => i.key)).toEqual(['homework']);
+    expect(stepGate(full, 5)).toEqual([]);
+  });
+
+  it('thanh bước: chấm đỏ đếm việc còn thiếu từng bước', () => {
+    expect(missingCounts({ ...full, attendance_marked: 1, homework_done: 0 })).toMatchObject({
+      1: 3,
+      4: 3,
+    });
+    expect(missingCounts(full)).toEqual({});
   });
 
   it('buổi trước không giao BTVN: bước BTVN bỏ qua, không đòi', () => {

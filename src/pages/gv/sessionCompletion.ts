@@ -2,7 +2,13 @@
 // Luật: R-GV-04, R-GV-05 (hạn hoàn tất), R-GIO-06. R-GV-08: việc Done do hệ thống, màn này KHÔNG đổi tình trạng buổi.
 import type { AttendanceStudent } from './attendanceLogic';
 import type { SessionOverview } from './sessionContent';
-import { buildSteps, hoursLeft, type SessionStep } from './sessionSteps';
+import {
+  buildSteps,
+  hoursLeft,
+  STEP_NO,
+  type SessionStep,
+  type SessionStepNo,
+} from './sessionSteps';
 
 export type MissingItem = {
   key: SessionStep['key'] | 'other';
@@ -28,8 +34,8 @@ export function stepPathOf(sessionId: string, key: SessionStep['key']): string {
   return `/gv/buoi/${sessionId}/${PATH[key]}`;
 }
 
-function rest(total: number, names: string[]): number {
-  return Math.max(0, total - names.length);
+function rest(total: number, names: string[] | undefined): number {
+  return Math.max(0, total - (names?.length ?? 0));
 }
 
 /** Bước không chặn việc hoàn tất khi tham số session_done_requires_review tắt (Q-198, như máy chủ app.session_missing). */
@@ -58,7 +64,7 @@ function stepItems(o: SessionOverview, attendanceNames: string[] | null): Missin
         key: step.key,
         title: step.title,
         summary: `${o.grading_present - o.grading_done} em có mặt chưa chấm đủ`,
-        names: o.grading_missing,
+        names: o.grading_missing ?? [],
         more: rest(o.grading_present - o.grading_done, o.grading_missing),
         path,
       });
@@ -66,8 +72,8 @@ function stepItems(o: SessionOverview, attendanceNames: string[] | null): Missin
       items.push({
         key: step.key,
         title: step.title,
-        summary: `${o.homework_present - o.homework_done} em có mặt thiếu trạng thái BTVN`,
-        names: o.homework_missing,
+        summary: `${o.homework_present - o.homework_done} em chưa có trạng thái BTVN`,
+        names: o.homework_missing ?? [],
         more: rest(o.homework_present - o.homework_done, o.homework_missing),
         path,
       });
@@ -107,6 +113,33 @@ export function exportBlockers(o: SessionOverview): MissingItem[] {
       },
     ];
   });
+}
+
+/**
+ * Luồng buổi dạy (anh Trường 00:17, 00:19 16/12; Chat 20:07): mở bước `target` bị chặn khi một bước PHÍA TRƯỚC còn thiếu. Quay lại luôn được
+ * (chỉ xét bước có số nhỏ hơn). Bước Chấm BTVN cũ (4) mở tự do, không chặn. «Đủ» như exportBlockers: đã điền ô bắt buộc, không xét nội dung.
+ */
+export function stepGate(o: SessionOverview, target: SessionStepNo): MissingItem[] {
+  if (target === 0 || target === STEP_NO.homework) return [];
+  return exportBlockers(o).filter((item) => item.key !== 'other' && STEP_NO[item.key] < target);
+}
+
+/** Số việc còn thiếu của từng bước, hiện chấm đỏ trên thanh bước. Chỉ bước Chưa làm / Đang làm; bước Chờ, Bỏ qua, Xong không có số. */
+export function missingCounts(o: SessionOverview): Partial<Record<SessionStepNo, number>> {
+  const counts: Partial<Record<SessionStepNo, number>> = {};
+  for (const step of buildSteps(o)) {
+    if (step.state !== 'TODO' && step.state !== 'DOING') continue;
+    const n =
+      step.key === 'attendance'
+        ? o.attendance_total - o.attendance_marked
+        : step.key === 'grading'
+          ? o.grading_present - o.grading_done
+          : step.key === 'homework'
+            ? o.homework_present - o.homework_done
+            : 1;
+    if (n > 0) counts[STEP_NO[step.key]] = n;
+  }
+  return counts;
 }
 
 /**

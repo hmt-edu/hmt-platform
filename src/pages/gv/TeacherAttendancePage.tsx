@@ -7,6 +7,7 @@ import { useEffect, useRef, useState, type KeyboardEvent } from 'react';
 import { useParams } from 'react-router';
 import { errorOf, HmtError, rpc, useDb } from '../../lib/db';
 import { AttendanceDialogs } from './AttendanceDialogs';
+import { StepGateDialog } from './StepGateDialog';
 import { useAttendanceDraft } from './useAttendanceDraft';
 import { AutoSaveStatusView } from './AutoSaveStatusView';
 import { SHOWN_ON_SCREEN_CODE, useAutoSave } from './useAutoSave';
@@ -56,6 +57,7 @@ export function TeacherAttendancePage() {
   const overview = useSessionOverview(id).data;
   const [dialog, setDialog] = useState<'ops' | 'ticket' | 'tick' | 'reset' | null>(null);
   const [resetting, setResetting] = useState(false);
+  const [gateOpen, setGateOpen] = useState(false);
   const { draft, saveError } = attendance;
   const rows = useRef<Record<string, HTMLElement | null>>({});
   const signature = attendance.dirty ? JSON.stringify(draft) : '';
@@ -360,6 +362,7 @@ export function TeacherAttendancePage() {
               aria-disabled="true"
               title={lockReason}
               className="cursor-not-allowed opacity-45 max-lg:w-full"
+              onClick={() => setGateOpen(true)}
             >
               Tiếp theo: Ghi nội dung buổi
               <Icon name="arrowRight" size={16} />
@@ -370,6 +373,23 @@ export function TeacherAttendancePage() {
       {done && <p className="text-caption text-fg-muted">Không sửa được ở cổng giáo viên.</p>}
 
       <AttendanceDialogs attendance={attendance} statuses={data.statuses} />
+      {/* Luồng buổi dạy (anh Trường 00:17 16/12): «Tiếp theo» khi chưa đủ thì hộp báo nêu thiếu gì, kèm «Sang Chấm BTVN cũ». */}
+      <StepGateDialog
+        sessionId={id}
+        target="Nội dung buổi"
+        items={[
+          {
+            key: 'attendance',
+            title: 'Điểm danh',
+            summary: noStudents ? lockReason : `${total - marked} em chưa điểm danh`,
+            names: [],
+            more: 0,
+            path: null,
+          },
+        ]}
+        open={gateOpen}
+        onOpenChange={setGateOpen}
+      />
       {/* Artifact S05: còn em trống thì hỏi kèm số em, nút «Đồng ý» xanh lá; không còn ai thì báo và chỉ có «Huỷ».
           Hai hộp «Tick nhanh» và «Làm lại điểm danh?» gọn, chân không kẻ ngang (mở artifact 00:2x 16/12). */}
       {firstStatus && total - marked > 0 && (

@@ -178,14 +178,37 @@ test('GV-07K: nhập điểm 3 nhóm, tổng tự cộng, chặn vượt tối �
   await expect(page.getByLabel('Nhớ của Em giả E2E Chi')).toHaveCount(0);
 });
 
-test('S03: buổi Kiểm tra, bước «Chấm điểm» ở màn Buổi dạy mở màn chấm điểm', async ({ page }) => {
+test('S03: buổi Kiểm tra, bước «Chấm điểm» trên thanh bước mở màn chấm điểm (quay lại luôn được)', async ({
+  page,
+}) => {
   await loginStaffUntil(page, nguoiDayBai('gv'), /\/gv$/);
-  await page.goto(`/gv/buoi/${sessionId}`);
+  await page.goto(`/gv/buoi/${sessionId}/cham-btvn`);
   await page
     .getByRole('list', { name: 'Các bước của buổi' })
     .getByRole('link', { name: 'Chấm điểm' })
     .click();
   await expect(page).toHaveURL(new RegExp(`/gv/buoi/${sessionId}/cham-kiem-tra$`));
+});
+
+test('Luồng buổi dạy: bước trước thiếu thì không nhảy tới được; hộp báo có «Mở bước …», «Sang Chấm BTVN cũ» luôn đi được (anh Trường 00:17 16/12)', async ({
+  page,
+}) => {
+  await loginStaffUntil(page, nguoiDayBai('gv'), /\/gv$/);
+  // Buổi giả chưa có nội dung buổi: bước Chấm điểm (3) và Gửi phụ huynh (6) bị chặn, Chấm BTVN cũ (5) vẫn là liên kết.
+  await page.goto(`/gv/buoi/${sessionId}`);
+  const steps = page.getByRole('list', { name: 'Các bước của buổi' });
+  await expect(steps.getByRole('link', { name: 'Chấm BTVN cũ' })).toBeVisible();
+  await expect(steps.getByRole('link', { name: 'Chấm điểm' })).toHaveCount(0);
+  await steps.getByRole('button', { name: 'Chấm điểm' }).click();
+  const dialog = page.getByRole('dialog', { name: 'Chưa mở được bước Chấm điểm' });
+  await expect(dialog).toContainText('Nội dung buổi và BTVN');
+  await expect(dialog.getByRole('link', { name: 'Mở bước Nội dung buổi và BTVN' })).toHaveAttribute(
+    'href',
+    `/gv/buoi/${sessionId}/noi-dung`,
+  );
+  await expect(page).toHaveURL(new RegExp(`/gv/buoi/${sessionId}$`));
+  await dialog.getByRole('link', { name: 'Sang Chấm BTVN cũ' }).click();
+  await expect(page).toHaveURL(new RegExp(`/gv/buoi/${sessionId}/cham-btvn$`));
 });
 
 test('S03: buổi Kiểm tra sang bước Chấm BTVN cũ, thanh bước vẫn ghi «Chấm điểm»', async ({

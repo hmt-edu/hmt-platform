@@ -36,6 +36,12 @@ describe('Chấm BTVN buổi trước (GV-08)', () => {
     expect(initialDraft(row()).status).toBeNull();
   });
 
+  it('em vắng hôm nay: lấy trạng thái máy chủ đặt sẵn (Nộp sau, mig 888)', () => {
+    expect(initialDraft(row({ absent_today: true, default_status: 'NOP_SAU' })).status).toBe(
+      'NOP_SAU',
+    );
+  });
+
   it('kết quả đã lưu thành bản nháp ban đầu', () => {
     const r = row({ result: { status_code: 'DA_CHAM', score: 4, note: 'tốt', version: 2 } });
     expect(initialDraft(r)).toEqual({ status: 'DA_CHAM', score: 4, note: 'tốt' });

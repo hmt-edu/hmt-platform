@@ -1,4 +1,4 @@
-import { useQuery } from '@tanstack/react-query';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { attendanceSheetQuery } from './sessionSheets';
 import type { AttendanceSheet } from './attendanceLogic';
 import { formatTime } from '../../lib/format';
@@ -23,6 +23,9 @@ import { ExamFlagCard } from './ExamFlagCard';
 import { useContentDraft } from './useContentDraft';
 import { ContentConflictDialog } from './ContentConflictDialog';
 import { SessionStepBar } from './SessionStepBar';
+import { stepGate, type MissingItem } from './sessionCompletion';
+import { STEP_NO } from './sessionSteps';
+import { StepGateDialog } from './StepGateDialog';
 import { AutoSaveStatusView } from './AutoSaveStatusView';
 import { SHOWN_ON_SCREEN_CODE, TEXT_SAVE_DELAY_MS, useAutoSave } from './useAutoSave';
 
@@ -106,6 +109,8 @@ function ContentForm({ overview, reload }: { overview: SessionOverview; reload: 
   const [resetOpen, setResetOpen] = useState(false);
   const navigate = useNavigate();
   const toast = useToast();
+  const client = useQueryClient();
+  const [gate, setGate] = useState<MissingItem[] | null>(null);
   /** Lưu nốt, chốt buổi nếu đủ bước (tự lưu không chốt, mig 822), rồi sang bước chấm. */
   async function goNext() {
     if (content.modeBlocker) {
@@ -126,6 +131,15 @@ function ContentForm({ overview, reload }: { overview: SessionOverview; reload: 
       } catch (error) {
         toast({ tone: 'warning', title: errorOf(error).message });
       }
+    }
+    // Luồng buổi dạy (anh Trường 00:17 16/12): bước trước hoặc bước này còn thiếu thì không sang Nhận xét, hộp báo nêu thiếu gì.
+    const key = ['gv-session-overview', overview.session_id];
+    await client.invalidateQueries({ queryKey: key });
+    const fresh = client.getQueryData<SessionOverview>(key) ?? overview;
+    const items = stepGate(fresh, STEP_NO.grading);
+    if (items.length > 0) {
+      setGate(items);
+      return;
     }
     void navigate(`/gv/buoi/${overview.session_id}/cham-nhan-xet`);
   }
@@ -349,6 +363,15 @@ function ContentForm({ overview, reload }: { overview: SessionOverview; reload: 
       </StickyActionBar>
 
       <ContentConflictDialog content={content} />
+      {gate && (
+        <StepGateDialog
+          sessionId={overview.session_id}
+          target={isExam ? 'Chấm điểm' : 'Nhận xét HS'}
+          items={gate}
+          open
+          onOpenChange={(open) => !open && setGate(null)}
+        />
+      )}
       <ConfirmDialog
         open={resetOpen}
         onOpenChange={setResetOpen}
