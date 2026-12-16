@@ -85,7 +85,22 @@ export function HomeworkGradingPage() {
       </StateView>
     );
   }
-  const sheet = query.data;
+  // Mig 888 (anh Trường 00:17 16/12): màn chấm liệt kê CẢ LỚP theo buổi giao bài, em vắng hôm nay nằm trong danh sách kèm nhãn
+  // «Vắng hôm nay» (đặt sẵn Nộp sau), nên không còn khối «Em vắng buổi này» riêng. Máy chủ cũ chưa có class_students thì giữ như trước.
+  const roster = query.data.class_students;
+  const prevId = query.data.prev?.session_id;
+  const sheet = roster
+    ? {
+        ...query.data,
+        students: roster,
+        absent_now: [],
+        // Em vắng hôm nay của chính bài này đã chấm ngay trong danh sách cả lớp: không lặp ở mục Bài Nộp sau.
+        late: query.data.late.filter(
+          (l) =>
+            l.assigned_session_id !== prevId || !roster.some((r) => r.student_id === l.student_id),
+        ),
+      }
+    : query.data;
   // Tự lưu: KHÔNG dựng lại form sau mỗi lần lưu (mất «Đã lưu», mất ô đang chọn dở của em khác). Bản nháp khớp bản máy chủ thì tự
   // hết «đã đổi»; phiên bản mới của từng dòng lấy từ dữ liệu tải lại khi gửi lần sau.
   return (
@@ -303,7 +318,7 @@ function GradingForm({
             {/* Artifact S09 (Chat 12:18 15/12): không có dòng «Học sinh có mặt · n» / «Có trạng thái n/N» trên bảng. */}
             <section aria-label="Học sinh có mặt" className="flex flex-col gap-2">
               {sheet.students.length === 0 && (
-                <p className="text-caption text-fg-muted">Chưa có em nào có mặt ở buổi này.</p>
+                <p className="text-caption text-fg-muted">Chưa có danh sách lớp để chấm.</p>
               )}
               {/* Canvas S09: laptop là bảng (cùng ROW cho đầu bảng và từng dòng), điện thoại mỗi em một thẻ. */}
               <div
@@ -341,6 +356,11 @@ function GradingForm({
                         {row.absent_at_assignment && (
                           <span className="rounded-full border border-border px-2 py-0.5 text-caption">
                             Vắng buổi giao bài
+                          </span>
+                        )}
+                        {row.absent_today && !row.absent_at_assignment && (
+                          <span className="rounded-full border border-border px-2 py-0.5 text-caption">
+                            Vắng hôm nay
                           </span>
                         )}
                       </div>

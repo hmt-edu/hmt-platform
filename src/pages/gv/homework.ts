@@ -34,6 +34,10 @@ export type GradingRow = {
   attendance_code: string;
   /** Em vắng buổi giao bài: đặt sẵn Không áp dụng (R-GV-11). */
   absent_at_assignment: boolean;
+  /** Mig 888: em vắng buổi này (vẫn chấm được, em có thể đã nộp qua bạn hoặc Zalo). */
+  absent_today?: boolean;
+  /** Mig 888: trạng thái máy chủ đặt sẵn khi chưa có kết quả (Không áp dụng, Nộp sau). */
+  default_status?: HomeworkStatus | null;
   result: HomeworkResult | null;
 };
 
@@ -68,6 +72,8 @@ export type GradingSheet = {
     homework_text: string | null;
   } | null;
   students: GradingRow[];
+  /** Mig 888: cả lớp theo buổi giao bài (gồm em vắng hôm nay). */
+  class_students?: GradingRow[];
   absent_now: {
     student_id: string;
     full_name: string;
@@ -90,7 +96,11 @@ export function initialDraft(row: GradingRow): Draft {
   if (row.result) {
     return { status: row.result.status_code, score: row.result.score, note: row.result.note ?? '' };
   }
-  return { status: row.absent_at_assignment ? 'KHONG_AP_DUNG' : null, score: null, note: '' };
+  return {
+    status: row.default_status ?? (row.absent_at_assignment ? 'KHONG_AP_DUNG' : null),
+    score: null,
+    note: '',
+  };
 }
 
 /** Đổi trạng thái: bỏ điểm nếu trạng thái mới không có điểm (Không làm không phải điểm 0, R-GV-12). */

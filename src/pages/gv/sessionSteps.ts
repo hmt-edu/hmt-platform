@@ -90,28 +90,22 @@ export function buildSteps(o: SessionOverview): SessionStep[] {
               state: 'WAIT',
               detail: 'Chờ điểm danh',
             }
-          : // Bước chấm BTVN buổi trước (GV-08): mỗi em có mặt cần một trong 5 trạng thái; em vắng buổi giao bài được đặt sẵn Không áp dụng.
-            attendance.state === 'TODO' || attendance.state === 'WAIT'
-            ? {
-                key: 'homework',
-                title: 'Chấm BTVN buổi trước',
-                state: 'WAIT',
-                detail: 'Chờ điểm danh',
-              }
-            : {
-                key: 'homework',
-                title: 'Chấm BTVN buổi trước',
-                state:
-                  o.homework_done === o.homework_present
-                    ? 'DONE'
-                    : o.homework_done > 0
-                      ? 'DOING'
-                      : 'TODO',
-                detail:
-                  o.homework_present === 0
-                    ? 'Không có em có mặt cần chấm'
-                    : `${o.homework_done}/${o.homework_present} em có mặt đã có trạng thái`,
-              };
+          : // Bước chấm BTVN buổi trước (GV-08, mig 888, anh Trường 00:17 16/12): mở tự do, không chờ điểm danh; danh sách là CẢ LỚP theo buổi
+            // giao bài. «Đủ» = mỗi em có một trong 5 trạng thái (em vắng buổi giao bài đặt sẵn Không áp dụng, vắng hôm nay đặt sẵn Nộp sau).
+            {
+              key: 'homework',
+              title: 'Chấm BTVN buổi trước',
+              state:
+                o.homework_done === o.homework_present
+                  ? 'DONE'
+                  : o.homework_done > 0
+                    ? 'DOING'
+                    : 'TODO',
+              detail:
+                o.homework_present === 0
+                  ? 'Chưa có danh sách lớp để chấm'
+                  : `${o.homework_done}/${o.homework_present} em đã có trạng thái`,
+            };
 
   return [attendance, content, grading, homework];
 }
@@ -156,7 +150,7 @@ export function stepCountWord(n: number): string {
 /** 0 = Buổi dạy (tổng quan), 1 đến 4 = bốn việc của buổi, 5 = Gửi phụ huynh (xuất phiếu, không phải việc bắt buộc để hoàn tất). */
 export type SessionStepNo = 0 | 1 | 2 | 3 | 4 | 5;
 
-const STEP_NO: Record<SessionStep['key'], SessionStepNo> = {
+export const STEP_NO: Record<SessionStep['key'], SessionStepNo> = {
   attendance: 1,
   content: 2,
   grading: 3,

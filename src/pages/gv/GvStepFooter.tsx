@@ -2,7 +2,6 @@
 // bên phải trạng thái lưu («Đã lưu hh:mm»), «Lưu nháp» và nút cam «Đánh dấu đã xong» mở hộp «Kiểm và hoàn tất buổi» (GV09).
 // Chỉ giao diện: «Lưu nháp» gọi cơ chế tự lưu có sẵn; «Đánh dấu đã xong» không đổi tình trạng buổi (R-GV-08, hệ thống tự chuyển Hoàn thành).
 import { useState, type ReactNode } from 'react';
-import { useBoolSetting } from '../../lib/db';
 import { Button, ButtonLink } from '../../ui/Button';
 import { cn } from '../../ui/cn';
 import { Icon } from '../../ui/icons';
@@ -69,7 +68,6 @@ export function GvStepFooter({
   autoLabel?: boolean;
 }) {
   const overview = useSessionOverview(sessionId).data;
-  const requiresReview = useBoolSetting('session_done_requires_review');
   const [open, setOpen] = useState(false);
   const marking = overview?.status_code === 'DA_CHOT';
   const back = showBack && (
@@ -144,7 +142,9 @@ export function GvStepFooter({
           <CompleteDialog
             overview={overview}
             unsaved={unsaved}
-            requiresReview={requiresReview}
+            // Nút giáo viên tự bấm đòi đủ mọi bước, kể cả BTVN cả lớp, KHÔNG theo tham số session_done_requires_review
+            // (anh Trường 00:17, Chat 02:00 16/12). Buổi TỰ Hoàn thành (R-GIO-06) vẫn theo tham số ở máy chủ.
+            requiresReview={null}
             open={open}
             onOpenChange={setOpen}
           />

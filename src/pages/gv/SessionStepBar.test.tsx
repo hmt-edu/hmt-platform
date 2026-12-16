@@ -1,4 +1,4 @@
-import { render, screen } from '@testing-library/react';
+import { fireEvent, render, screen } from '@testing-library/react';
 import { MemoryRouter } from 'react-router';
 import { describe, expect, it, vi } from 'vitest';
 import { SessionStepBar } from './SessionStepBar';
@@ -48,17 +48,36 @@ describe('V3: bước xong lấy từ một nguồn', () => {
 });
 
 describe('S05: chưa điểm danh đủ thì khoá các bước sau (artifact, Ra soát 03:48 15/12)', () => {
-  it('bước từ «Nội dung buổi» trở đi không còn là liên kết, rê chuột hiện lý do', () => {
+  it('bước từ «Nội dung buổi» trở đi không còn là liên kết, rê chuột hiện lý do; Chấm BTVN cũ vẫn mở (anh Trường 00:17 16/12)', () => {
     render(
       <MemoryRouter>
         <SessionStepBar sessionId="s" current={1} lock={{ from: 2, reason: 'Hãy điểm danh đủ' }} />
       </MemoryRouter>,
     );
     const links = screen.getAllByRole('link').map((a) => a.getAttribute('href'));
-    expect(links).toEqual(['/gv/buoi/s']);
-    expect(
-      screen.getByText('Nội dung buổi').closest('[aria-disabled="true"]')?.getAttribute('title'),
-    ).toBe('Hãy điểm danh đủ');
+    expect(links).toEqual(['/gv/buoi/s', '/gv/buoi/s/cham-btvn']);
+    expect(screen.getByText('Nội dung buổi').closest('button')?.getAttribute('title')).toBe(
+      'Còn thiếu: Điểm danh (Hãy điểm danh đủ)',
+    );
+  });
+  it('bấm bước bị chặn thì hộp báo nêu thiếu gì, có «Mở bước …» và «Sang Chấm BTVN cũ»', async () => {
+    render(
+      <MemoryRouter>
+        <SessionStepBar
+          sessionId="s"
+          current={1}
+          lock={{ from: 2, reason: '2 em chưa điểm danh' }}
+        />
+      </MemoryRouter>,
+    );
+    fireEvent.click(screen.getByText('Gửi phụ huynh'));
+    expect(await screen.findByText('Chưa mở được bước Gửi phụ huynh')).toBeTruthy();
+    expect(screen.getByRole('link', { name: 'Sang Chấm BTVN cũ' }).getAttribute('href')).toBe(
+      '/gv/buoi/s/cham-btvn',
+    );
+    expect(screen.getByRole('link', { name: 'Mở bước Điểm danh' }).getAttribute('href')).toBe(
+      '/gv/buoi/s/diem-danh',
+    );
   });
   it('không khoá thì mọi bước khác bước đang mở đều là liên kết', () => {
     render(
