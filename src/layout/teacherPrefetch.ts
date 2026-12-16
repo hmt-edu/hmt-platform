@@ -12,6 +12,7 @@ export const TEACHER_SCREENS: (() => Promise<unknown>)[] = [
   () => import('../pages/gv/SessionContentPage'),
   () => import('../pages/gv/ReviewGradingPage'),
   () => import('../pages/gv/HomeworkGradingPage'),
+  () => import('../pages/gv/HomeworkToGradePage'),
   () => import('../pages/gv/ParentReportPage'),
   () => import('../pages/gv/ExamGradingPage'),
   () => import('../pages/gv/TestGradingPage'),
