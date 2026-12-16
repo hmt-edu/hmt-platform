@@ -24,6 +24,7 @@ export function Tag({
   icon,
   dot = false,
   wrap = false,
+  pill = false,
   children,
 }: {
   tone?: TagTone | undefined;
@@ -32,19 +33,25 @@ export function Tag({
   wrap?: boolean | undefined;
   /** Chấm tròn cùng màu chữ ở đầu thẻ (kiểu "Hôm nay 16:00"). */
   dot?: boolean | undefined;
+  /** Viên thuốc bo tròn hẳn (chip học sinh cổng Giáo viên, artifact S03). Mặc định bo 4px theo .hmt-tag. */
+  pill?: boolean | undefined;
   children: ReactNode;
 }) {
   return (
     <span
       className={cn(
-        'inline-flex items-center gap-1 rounded-tag px-2 text-caption font-medium',
-        wrap ? 'min-h-[22px] max-w-32 py-0.5 text-left' : 'h-[22px] whitespace-nowrap',
+        'inline-flex items-center gap-1 text-caption',
+        // Artifact S03 .sl .p: cao 24, bo tròn, chữ 12/600.
+        pill ? 'h-6 min-w-0 rounded-full px-2.5 font-semibold' : 'rounded-tag px-2 font-medium',
+        wrap ? 'min-h-[22px] max-w-32 py-0.5 text-left' : !pill && 'h-[22px]',
+        !wrap && 'whitespace-nowrap',
         TAG_TONES[tone],
       )}
     >
       {dot && <span aria-hidden="true" className="size-2 shrink-0 rounded-full bg-current" />}
       {icon && <Icon name={icon} size={16} />}
-      {children}
+      {/* Viên thuốc co được khi hàng chật: chữ dài (ghi chú vận hành) cắt bằng dấu ba chấm thay vì tràn dòng. */}
+      {pill ? <span className="truncate">{children}</span> : children}
     </span>
   );
 }

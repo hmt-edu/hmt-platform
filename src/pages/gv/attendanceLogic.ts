@@ -40,6 +40,21 @@ export type AttendanceSheet = {
   students: AttendanceStudent[];
 };
 
+/**
+ * Chip xanh cạnh tên em ở danh sách Buổi dạy (artifact S03 dòng 5 «Xin nghỉ ốm (phụ huynh báo)»; Chat 23:30 15/12): chỉ hiện khi
+ * vận hành đã ghi em Vắng có phép (R-DD-05, giáo viên chỉ xem). Chữ là «Ghi chú gửi giáo viên» của vận hành (mig 872); vận hành
+ * chưa ghi chú thì dùng tên trạng thái. Không dùng lý do liên hệ phụ huynh: giáo viên không được thấy (R-GV-13).
+ */
+export function opsExcusedText(
+  student: Pick<AttendanceStudent, 'ops_status_code' | 'ops_visible_note'>,
+  statuses: AttendanceStatus[],
+): string | null {
+  if (student.ops_status_code !== 'VANG_CO_PHEP') return null;
+  const note = student.ops_visible_note?.trim();
+  if (note) return note;
+  return statuses.find((x) => x.code === student.ops_status_code)?.name ?? null;
+}
+
 export type AttendanceExcluded = { reason_code: string; count: number };
 
 /** Câu «vì sao» của từng lý do bị loại (mã của app.session_attendance.excluded_reason, mig 304; luật lõi R-GIO-03). */

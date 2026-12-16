@@ -15,7 +15,7 @@ import { attendanceStatusTone } from '../../ui/gvStatusTone';
 import { Alert, Spinner, StateView } from '../../ui/Feedback';
 import { clockRefetchMs, isHeroState, type AttendanceClock } from './attendanceClock';
 import { AttendanceHero } from './AttendanceHero';
-import type { AttendanceSheet } from './attendanceLogic';
+import { opsExcusedText, type AttendanceSheet } from './attendanceLogic';
 import { SessionHeader } from './SessionHeader';
 import type { SessionOverview } from './sessionContent';
 import { attendanceSheetQuery } from './sessionSheets';
@@ -190,14 +190,23 @@ function Students({ sheet, error }: { sheet: AttendanceSheet | undefined; error:
         <ol className="min-h-0 flex-1 divide-y divide-border overflow-y-auto" tabIndex={0}>
           {sheet.students.map((s, i) => {
             const status = sheet.statuses.find((x) => x.code === s.teacher_status_code);
+            const excused = opsExcusedText(s, sheet.statuses);
             return (
               // Artifact S03b: dòng cao ~59px, ô chữ tắt 38px, tên ~17px (Ra soát đo 01:33 15/12).
               <li key={s.student_id} className="flex items-center gap-3 py-2.5">
-                <span className="w-6 shrink-0 text-right text-fg-muted tabular">{i + 1}</span>
+                {/* Artifact S03: số thứ tự nằm trong ô xám nhỏ. */}
+                <span className="inline-flex size-6 shrink-0 items-center justify-center rounded-tag bg-surface-subtle text-fg-muted tabular">
+                  {i + 1}
+                </span>
                 <GvAvatar name={s.full_name} size="list" />
                 <span className="min-w-0 flex-1 text-h4 font-semibold">{s.full_name}</span>
                 {s.is_trial && <Tag tone="info">Học thử</Tag>}
-                <GvStatusChip tone={attendanceStatusTone(s.teacher_status_code)}>
+                {excused && (
+                  <GvStatusChip tone="info" pill>
+                    {excused}
+                  </GvStatusChip>
+                )}
+                <GvStatusChip tone={attendanceStatusTone(s.teacher_status_code)} pill>
                   {status?.name ?? 'Chưa điểm danh'}
                 </GvStatusChip>
               </li>

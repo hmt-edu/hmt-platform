@@ -3,6 +3,7 @@ import {
   buildEntries,
   clearAll,
   countMarked,
+  opsExcusedText,
   effectiveStatus,
   emptySheetNotice,
   fillRemaining,
@@ -162,5 +163,28 @@ describe('emptySheetNotice: buổi đã chốt không còn em nào để điểm
       '2 học sinh không có trong buổi này.',
       'Buổi này cần Vận hành xử lý: huỷ buổi và xếp học lại. Liên hệ Vận hành cơ sở.',
     ]);
+  });
+});
+
+describe('chip xanh «vắng có phép» ở danh sách Buổi dạy (artifact S03, R-DD-05)', () => {
+  const statuses = [
+    { code: 'CO_MAT', name: 'Có mặt' },
+    { code: 'VANG_CO_PHEP', name: 'Vắng có phép' },
+  ];
+  it('vận hành ghi vắng có phép kèm ghi chú gửi giáo viên: chip là ghi chú', () => {
+    expect(
+      opsExcusedText({ ops_status_code: 'VANG_CO_PHEP', ops_visible_note: ' Nghỉ giả ' }, statuses),
+    ).toBe('Nghỉ giả');
+  });
+  it('vắng có phép chưa có ghi chú: chip là tên trạng thái', () => {
+    expect(
+      opsExcusedText({ ops_status_code: 'VANG_CO_PHEP', ops_visible_note: null }, statuses),
+    ).toBe('Vắng có phép');
+  });
+  it('vận hành chưa ghi hoặc ghi trạng thái khác: không có chip', () => {
+    expect(opsExcusedText({ ops_status_code: null, ops_visible_note: 'x' }, statuses)).toBeNull();
+    expect(
+      opsExcusedText({ ops_status_code: 'CO_MAT', ops_visible_note: 'x' }, statuses),
+    ).toBeNull();
   });
 });
