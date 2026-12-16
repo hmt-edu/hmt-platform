@@ -231,9 +231,9 @@ export function ListScreen<Row>({
         {/* Artifact S02a: phễu trong ô vuông cam. */}
         <span
           aria-hidden="true"
-          className="inline-flex size-5 shrink-0 items-center justify-center rounded-control bg-brand-600 text-neutral-0"
+          className="inline-flex size-6 shrink-0 items-center justify-center rounded-control bg-brand-600 text-neutral-0"
         >
-          <Icon name="filter" size={12} />
+          <Icon name="filter" size={16} />
         </span>
         {chip.label.split(': ').slice(1).join(': ')}
       </>
