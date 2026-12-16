@@ -1,4 +1,5 @@
 // GV2-03 Lịch dạy: thẻ buổi (điện thoại, danh sách theo ngày) và lưới theo giờ (máy tính). Nhãn và màu do máy chủ tính (app.session_labels).
+import { ClassCode } from './ClassCode';
 import { isPastDeadline } from './homeTodoLogic';
 import { sessionTarget } from './homeDashboardLogic';
 import { useEffect, useRef, useState, type ReactNode } from 'react';
@@ -24,7 +25,9 @@ import { formatDayHeading, type MySession } from './todayLogic';
 // Khung GV2-03_lich_tuan vẽ 44px một giờ; bảy cột thật hẹp hơn, chữ phải xuống dòng nên ô cao hơn để không cắt.
 const HOUR_PX = 68; // allow-number: chiều cao một giờ trên lưới (hiển thị)
 const MIN_EVENT_PX = 72; // allow-number: chiều cao tối thiểu một ô đủ bốn dòng chữ (anh Trường 08/12)
-const MIN_EVENT_MINUTES = Math.ceil((MIN_EVENT_PX / HOUR_PX) * 60); // allow-number: đổi điểm ảnh sang phút
+// Thẻ có mã lớp xuống dòng cao tới ~104px: hai buổi cách nhau ít hơn chừng này thì gom vào một cụm (không cắt, không đè).
+const CLUSTER_PX = 104; // allow-number: chiều cao tự nhiên lớn nhất của một thẻ (đo 16/12, mã lớp xuống 2 dòng)
+const CLUSTER_MINUTES = Math.ceil((CLUSTER_PX / HOUR_PX) * 60); // allow-number: đổi điểm ảnh sang phút
 const MINUTES_PER_HOUR = 60; // allow-number: đổi đơn vị
 /** Khoảng trống phía trên buổi sớm nhất khi lưới tự cuộn tới (hiển thị). */
 const SCROLL_MARGIN_PX = 12; // allow-number: khoảng đệm hiển thị
@@ -204,17 +207,28 @@ function HourGrid({
                   />
                 )}
                 <ul className="relative" style={{ height, ...HOUR_LINES }}>
-                  {overlapClusters(byDay[d] ?? [], MIN_EVENT_MINUTES).map((cluster) => (
+                  {overlapClusters(byDay[d] ?? [], CLUSTER_MINUTES).map((cluster) => (
                     <li
                       key={cluster.sessions[0]?.session_id}
                       className="absolute inset-x-0 px-0.5"
                       style={{
                         top: top(cluster.start),
-                        height: Math.max(top(cluster.end) - top(cluster.start), MIN_EVENT_PX),
+                        // Một buổi: chỉ đặt chiều cao TỐI THIỂU (thẻ tự cao theo chữ); cụm nhiều buổi giữ chiều cao cố định.
+                        ...(cluster.sessions.length === 1
+                          ? {}
+                          : {
+                              height: Math.max(top(cluster.end) - top(cluster.start), MIN_EVENT_PX),
+                            }),
                       }}
                     >
                       {cluster.sessions.length === 1 && cluster.sessions[0] ? (
-                        <GridCard session={cluster.sessions[0]} className="h-full" />
+                        <GridCard
+                          session={cluster.sessions[0]}
+                          minHeight={Math.max(
+                            top(minutesOf(cluster.sessions[0].end_time)) - top(cluster.start),
+                            MIN_EVENT_PX,
+                          )}
+                        />
                       ) : (
                         // Dữ liệu cũ còn buổi chồng nhau: xếp dọc trong cùng khoảng giờ, cuộn trong ô nếu không đủ chỗ.
                         <ul
@@ -251,16 +265,20 @@ function GridCard({
   session,
   overlap = false,
   className,
+  minHeight,
 }: {
   session: MySession;
   overlap?: boolean;
   className?: string;
+  /** Chiều cao theo giờ của buổi (px): thẻ giữ tối thiểu chừng này, nhưng TỰ CAO thêm khi mã lớp xuống dòng (không cắt dòng cuối). */
+  minHeight?: number;
 }) {
   const [code, time, place, status] = cardLines(session);
   return (
     <Link
       to={sessionTarget(session, new Date())}
       title={session.class_code}
+      style={minHeight === undefined ? undefined : { minHeight }}
       className={cn(
         'flex flex-col overflow-hidden rounded-control border border-border px-1 text-caption break-words hover:underline',
         statusFill(session.status_code, isPastDeadline(session, new Date())),
@@ -272,7 +290,9 @@ function GridCard({
           Trùng giờ
         </span>
       )}
-      <span className="font-semibold">{code}</span>
+      <span className="font-semibold">
+        <ClassCode code={code} />
+      </span>
       <span className="tabular">{time}</span>
       <span>{place}</span>
       <span className="flex items-center gap-1">

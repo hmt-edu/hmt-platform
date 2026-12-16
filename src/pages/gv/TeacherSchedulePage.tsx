@@ -4,6 +4,7 @@
 // Máy tính (anh Trường 08/12, KHO 2.3): không còn ‹ ›, «Hôm nay», «Tháng trước/này/sau»; thời gian chọn bằng ô «Ngày học» của thanh K03
 // (mặc định Tuần này). Lịch, Danh sách, Kanban dùng MỘT lần tải theo góc nhìn và ô «Ngày học» (F1). Điện thoại giữ như cũ.
 // Lịch tháng giữ khuôn K5 Calendar: lưới tháng, bấm số ngày sang tuần của ngày đó.
+import { ClassCode } from './ClassCode';
 import { isPastDeadline } from './homeTodoLogic';
 import { sessionTarget } from './homeDashboardLogic';
 import { keepPreviousData, useQuery } from '@tanstack/react-query';
@@ -543,14 +544,14 @@ function MonthGrid({
                     key={s.session_id}
                     to={sessionTarget(s, new Date())}
                     title={`${s.start_time.slice(0, 5)} ${s.class_code}`}
-                    // Artifact S02 (anh chốt 11:00 14/12 theo artifact): nền theo trạng thái, mã lớp ĐẦY ĐỦ (cắt chữ khi hẹp), giờ ở tooltip.
+                    // Artifact S02 (anh chốt 11:00 14/12 theo artifact): nền theo trạng thái, mã lớp ĐẦY ĐỦ, XUỐNG DÒNG ở dấu «-» khi hẹp (anh chốt 15/12 23:26, không cắt «…»), giờ ở tooltip.
                     className={cn(
                       // Artifact S02 Tháng: ô buổi không có vạch trái, không viền.
-                      'truncate rounded-control px-1 hover:underline',
+                      'rounded-control px-1 break-words hover:underline',
                       monthChipFill(s.status_code, isPastDeadline(s, new Date())),
                     )}
                   >
-                    {s.class_code}
+                    <ClassCode code={s.class_code} />
                   </Link>
                 ))}
                 {list.length > MONTH_CELL_MAX && (
