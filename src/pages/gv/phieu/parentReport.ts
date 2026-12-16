@@ -15,6 +15,9 @@ export type ParentStudent = ExportStudent & {
   cells?: Record<string, ParentCell> | null;
   /** Buổi kiểm tra: tổng điểm đã chấm; chưa chấm null. */
   exam_total?: number | null;
+  /** Mig 886: nhãn xếp loại do máy chủ tính theo ngưỡng tham số (không tính ở trình duyệt); chưa có điểm thì null. */
+  exam_label?: string | null;
+  homework_label?: string | null;
 };
 export type ParentExam = {
   scope_text: string | null;
@@ -23,8 +26,13 @@ export type ParentExam = {
   class_avg: number | null;
   class_max: number | null;
 };
-export type ParentReportData = Omit<SessionExportData, 'students' | 'session'> & {
+export type ParentReportData = Omit<SessionExportData, 'students' | 'session' | 'class_review'> & {
   session: SessionExportData['session'] & { branch_name?: string | null; review_form?: string };
+  /** Mig 886: mỗi nhóm có thêm nhãn xếp loại TB (thang 1–5). */
+  class_review: {
+    groups: { group_code: string; avg: number | null; label?: string | null }[];
+    avg: number | null;
+  };
   students: ParentStudent[];
   exam?: ParentExam | null;
   exported_student_ids?: string[];
@@ -49,7 +57,13 @@ export type PhieuRow = {
   chip: string | null;
 };
 export type PhieuGroup = { code: string; label: string; rows: PhieuRow[] };
-export type PrevHomework = { status: string; score: string | null; done: boolean };
+export type PrevHomework = {
+  status: string;
+  score: string | null;
+  done: boolean;
+  /** Nhãn xếp loại điểm BTVN («Tốt», «Khá»…), máy chủ tính (mig 886). */
+  label: string | null;
+};
 export type PhieuNhanXetData = {
   kind: 'THUONG';
   head: PhieuHead;
@@ -72,10 +86,19 @@ export type KetQuaKiemTraData = {
   max: string | null;
   classAvg: string | null;
   classMax: string | null;
+  /** Xếp loại của em (mig 886); chưa chấm, chưa đặt thang thì null. */
+  rank: string | null;
   message: string | null;
 };
 export type PhieuEm = PhieuNhanXetData | KetQuaKiemTraData;
-export type LopGroup = { code: string; label: string; avg: string; percent: number };
+export type LopGroup = {
+  code: string;
+  label: string;
+  avg: string;
+  percent: number;
+  /** Xếp loại TB của nhóm (mig 886). */
+  rank: string | null;
+};
 export type BaoCaoLopData = {
   head: PhieuHead;
   attendance: string;
@@ -176,7 +199,12 @@ function prevHomeworkOf(student: ParentStudent, maxScore: number | null): PrevHo
         ? `${UP_TO_TWO.format(hw.score)}/${UP_TO_TWO.format(maxScore)}`
         : UP_TO_TWO.format(hw.score)
       : null;
-  return { status: hw.status_name ?? hw.status_code, score, done: hw.status_code === 'DA_CHAM' };
+  return {
+    status: hw.status_name ?? hw.status_code,
+    score,
+    done: hw.status_code === 'DA_CHAM',
+    label: score === null ? null : (student.homework_label ?? null),
+  };
 }
 
 /** Phiếu một em; em vắng (R-GV-04) không có phiếu. `homeworkMax`: thang BTVN (tham số mig 875), chưa đọc được thì null. */
@@ -204,6 +232,7 @@ export function buildStudentCard(
       max: maxText,
       classAvg: data.exam.class_avg === null ? null : oneDecimal(data.exam.class_avg),
       classMax: data.exam.class_max === null ? null : oneDecimal(data.exam.class_max),
+      rank: total === null ? null : (student.exam_label ?? null),
       message,
     };
   }
@@ -234,7 +263,13 @@ export function buildClassCard(data: ParentReportData): BaoCaoLopData {
     const g = data.class_review.groups.find((x) => x.group_code === code);
     if (!g || g.avg === null) continue;
     const percent = TOP_LEVEL > 0 ? Math.round((g.avg / TOP_LEVEL) * 100) : 0; // allow-number: đổi ra phần trăm
-    groups.push({ code, label: GROUP_LABEL[code] ?? code, avg: oneDecimal(g.avg), percent });
+    groups.push({
+      code,
+      label: GROUP_LABEL[code] ?? code,
+      avg: oneDecimal(g.avg),
+      percent,
+      rank: g.label ?? null,
+    });
   }
   return {
     head: buildHead(data),

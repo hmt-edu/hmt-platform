@@ -211,8 +211,12 @@ grant execute on all functions in schema pg_temp to public;
 select pg_temp.claims(pg_temp.uid('gv1'), 'aal1');
 
 -- ================= Phần chung: đúng một nguồn với dữ liệu xuất (mig 748) =================
-select is(pg_temp.x(pg_temp.s('p', 3)) - array['session', 'students', 'exam', 'exported_student_ids'],
-          pg_temp.base(pg_temp.s('p', 3)) - array['session', 'students'], 'Phần chung giống hệt app.session_export_data');
+-- Mig 886 thêm nhãn xếp loại vào class_review.groups[] (bài 886): so phần chung không kể class_review, rồi so class_review sau khi bỏ nhãn.
+select is(pg_temp.x(pg_temp.s('p', 3)) - array['session', 'students', 'exam', 'exported_student_ids', 'class_review'],
+          pg_temp.base(pg_temp.s('p', 3)) - array['session', 'students', 'class_review'], 'Phần chung giống hệt app.session_export_data');
+select is((select jsonb_set(pg_temp.x(pg_temp.s('p', 3)) -> 'class_review', '{groups}',
+                  (select coalesce(jsonb_agg(g - 'label'), '[]'::jsonb) from jsonb_array_elements(pg_temp.x(pg_temp.s('p', 3)) -> 'class_review' -> 'groups') g))),
+          pg_temp.base(pg_temp.s('p', 3)) -> 'class_review', 'TB lớp giống hệt dữ liệu xuất (bỏ nhãn xếp loại của mig 886)');
 select is((pg_temp.x(pg_temp.s('p', 3)) -> 'session') - array['branch_name', 'review_form'], pg_temp.base(pg_temp.s('p', 3)) -> 'session',
           'Thông tin buổi giống dữ liệu xuất, chỉ thêm cơ sở và form');
 select is(pg_temp.x(pg_temp.s('p', 3)) -> 'session' ->> 'branch_name', (select name from app.branch where code = 'CS1'), 'Thẻ Cơ sở: tên cơ sở của buổi');
