@@ -1,5 +1,6 @@
 // Trang chủ cổng giáo viên (canvas «Cổng Giáo viên» S01, 10/12): tổng quan lớp, «Lịch dạy hôm nay», «Công việc cần xử lý»,
 // «Thông báo», «Truy cập nhanh». Máy chủ quyết buổi nào hiện, nhãn và số tiến độ. Không có dòng quá hạn (R-V2-37).
+// Phương án A (Chat 20:07 16/12): laptop ba cột Lịch dạy | Công việc | Thông báo + Truy cập nhanh.
 // Laptop (Chat 23:18, 23:20 15/12): cả trang vừa MỘT màn, không cuộn trang ở 1366×768 và 1470×956; hàng khối dưới chiếm hết phần còn
 // lại, danh sách trong khối cuộn riêng, đầu khối đứng yên. Điện thoại giữ cuộn trang bình thường. Bỏ hàng ba ô số (Chat 23:24, anh
 // 23:19): «Bài tập cần chấm» đã là dòng «BTVN buổi trước cần chấm» của Công việc cần xử lý.
@@ -133,20 +134,22 @@ export function TeacherTodayPage() {
       <div className="shrink-0">
         <HomeOverview todayKey={todayKey} totals={totals} />
       </div>
-      {/* Hai cột cao bằng nhau, chiếm hết phần còn lại của màn: Lịch dạy | Công việc. Laptop bỏ Thông báo và Truy cập nhanh (Chat 23:55
-          15/12, lệch artifact S01 có chủ đích để vừa một màn ở 1366; chuông và menu trái có cùng đường dẫn); điện thoại giữ hai khối. */}
-      <div className="grid grid-cols-1 gap-4 xl:min-h-0 xl:flex-1 xl:grid-cols-[minmax(0,1.35fr)_minmax(0,1fr)] xl:grid-rows-[minmax(0,1fr)]">
+      {/* Phương án A (Chat 20:07 16/12): ba cột cao bằng nhau, chiếm hết phần còn lại của màn: Lịch dạy | Công việc | Thông báo trên,
+          Truy cập nhanh dưới (theo artifact S01, chỉ bỏ ba ô màu). Danh sách trong khối cuộn riêng; điện thoại một cột, cuộn trang. */}
+      <div className="grid grid-cols-1 gap-4 xl:min-h-0 xl:flex-1 xl:grid-cols-[minmax(0,1.35fr)_minmax(0,1fr)_minmax(0,0.8fr)] xl:grid-rows-[minmax(0,1fr)]">
         <div className="min-w-0 xl:min-h-0">
           <TodaySchedule rows={today} now={now} />
         </div>
         <div className="min-w-0 xl:min-h-0">
           <HomeTodo sessions={named} cut={cut} todayKey={todayKey} now={now} />
         </div>
-        <div className="min-w-0 lg:hidden">
-          <HomeNotices />
-        </div>
-        <div className="min-w-0 lg:hidden">
-          <QuickLinks />
+        <div className="flex min-w-0 flex-col gap-4 xl:min-h-0">
+          <div className="min-w-0 xl:min-h-0 xl:flex-1">
+            <HomeNotices />
+          </div>
+          <div className="min-w-0 shrink-0">
+            <QuickLinks />
+          </div>
         </div>
       </div>
     </div>

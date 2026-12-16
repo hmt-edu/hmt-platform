@@ -20,16 +20,21 @@ test('Trang chủ ở 1440, 1800, 2150: không dồn trái, thẻ cùng hàng ca
       .getByRole('navigation', { name: 'Menu Cổng giáo viên' })
       .boundingBox())!;
     const first = (await heading(/Lịch dạy hôm nay/).boundingBox())!;
-    const last = (await heading(/Công việc cần xử lý/).boundingBox())!;
+    const last = (await heading('Truy cập nhanh').boundingBox())!;
     const left = first.x - (nav.x * 2 + nav.width);
     const right = width - (last.x + last.width);
     expect(Math.abs(left - right), `${width}: hai bên`).toBeLessThanOrEqual(24);
-    // Phương án B (Chat 23:55 15/12): máy tính chỉ còn Lịch dạy và Công việc; Thông báo, Truy cập nhanh ẩn từ cỡ laptop.
-    for (const [a, b] of [[/Lịch dạy hôm nay/, /Công việc cần xử lý/]] as const) {
-      const one = (await heading(a).boundingBox())!;
-      const two = (await heading(b).boundingBox())!;
-      expect(Math.abs(one.height - two.height), `${width}: ${b.source}`).toBeLessThanOrEqual(1);
-    }
+    // Phương án A (Chat 20:07 16/12): ba cột cao bằng nhau; cột ba là Thông báo trên, Truy cập nhanh dưới.
+    const one = (await heading(/Lịch dạy hôm nay/).boundingBox())!;
+    const two = (await heading(/Công việc cần xử lý/).boundingBox())!;
+    expect(Math.abs(one.height - two.height), `${width}: Công việc`).toBeLessThanOrEqual(1);
+    const notices = (await heading('Thông báo').boundingBox())!;
+    const quick = (await heading('Truy cập nhanh').boundingBox())!;
+    expect(Math.abs(notices.y - one.y), `${width}: Thông báo cùng đỉnh`).toBeLessThanOrEqual(1);
+    expect(
+      Math.abs(quick.y + quick.height - (one.y + one.height)),
+      `${width}: Truy cập nhanh cùng đáy`,
+    ).toBeLessThanOrEqual(1);
   }
 });
 
@@ -55,8 +60,8 @@ test('Lịch dạy theo canvas: hàng tên thứ ở Tháng, một ngày ở Ng�
 
 // Đổi từ «không cuộn trang» (L16): anh Trường chốt 15/12 (QUYET-DINH-ANH.md, mục 15/12 02:56) dùng thang chữ đầy đủ như artifact
 // (thân 16px), nên Trang chủ ở laptop thấp được phép cuộn dọc. Điều còn phải đúng: cuộn tới đáy thấy đủ các khối, không bị cắt.
-// Chat 23:18, 23:55 15/12: Trang chủ laptop vừa một màn, hai cột Lịch dạy | Công việc; Thông báo và Truy cập nhanh chỉ còn ở điện thoại.
-test('Trang chủ ở laptop thấp 1366x768: không cuộn trang, Lịch dạy và Công việc nằm trọn trong màn, không còn Thông báo và Truy cập nhanh', async ({
+// Chat 23:18 15/12, 20:07 16/12 (phương án A): Trang chủ laptop vừa một màn, ba cột Lịch dạy | Công việc | Thông báo + Truy cập nhanh.
+test('Trang chủ ở laptop thấp 1366x768: không cuộn trang, bốn khối nằm trọn trong màn', async ({
   page,
 }) => {
   test.skip(isPhone(page), 'điện thoại một cột, cuộn trang');
@@ -66,8 +71,8 @@ test('Trang chủ ở laptop thấp 1366x768: không cuộn trang, Lịch dạy 
   await expect(page.getByRole('region', { name: /Công việc cần xử lý/ })).toBeInViewport({
     ratio: 1,
   });
-  await expect(page.getByRole('region', { name: 'Truy cập nhanh' })).toBeHidden();
-  await expect(page.getByRole('region', { name: 'Thông báo' })).toBeHidden();
+  await expect(page.getByRole('region', { name: 'Truy cập nhanh' })).toBeInViewport({ ratio: 1 });
+  await expect(page.getByRole('region', { name: 'Thông báo' })).toBeInViewport({ ratio: 1 });
   expect(
     await page.evaluate<number>('document.documentElement.scrollHeight - window.innerHeight'),
   ).toBeLessThanOrEqual(0);
