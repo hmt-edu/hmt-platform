@@ -355,8 +355,8 @@ export function TeacherSchedulePage() {
       <div className="flex flex-col gap-3 rounded-control border border-border bg-surface p-3">
         <div className="flex flex-wrap items-center gap-2">
           {/* Canvas S02: ‹ ›, «Hôm nay» bên trái, khoảng đang xem ở giữa, [Ngày|Tuần|Tháng] bên phải. */}
-          <IconButton icon="chevronLeft" label="Khoảng trước" onClick={() => step(-1)} />
-          <IconButton icon="chevronRight" label="Khoảng sau" onClick={() => step(1)} />
+          <IconButton bordered icon="chevronLeft" label="Khoảng trước" onClick={() => step(-1)} />
+          <IconButton bordered icon="chevronRight" label="Khoảng sau" onClick={() => step(1)} />
           <Button onClick={() => step(0)}>Hôm nay</Button>
           <p
             className="flex min-w-0 flex-1 items-center justify-center gap-2 text-h3 tabular"
@@ -370,12 +370,12 @@ export function TeacherSchedulePage() {
                 : rangeLabel(range.from, range.to)}
             <Icon name="chevronDown" size={16} />
           </p>
-          {/* Artifact S02: ba nút rời, nút đang chọn nền cam đặc. */}
+          {/* Artifact S02/S02a: ba nút rời, nền xám nhạt không viền; nút đang chọn nền cam đặc. */}
           <div role="group" aria-label="Khoảng lịch" className="inline-flex gap-2">
             {calendars.map((v) => (
               <Button
                 key={v}
-                variant={calendar === v ? 'primary' : 'secondary'}
+                variant={calendar === v ? 'primary' : 'subtle'}
                 aria-pressed={calendar === v}
                 onClick={() => changeCalendar(v)}
               >
