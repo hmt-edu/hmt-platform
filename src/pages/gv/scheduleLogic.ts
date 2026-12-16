@@ -396,6 +396,8 @@ export type Cluster = {
   /** Phút bắt đầu, kết thúc của cả cụm (tính cả chiều cao tối thiểu của ô). */
   start: number;
   end: number;
+  /** Phút kết thúc THẬT lớn nhất trong cụm (không cộng phần ô kéo dài): khung hiển thị của cụm dừng ở đây. */
+  stop: number;
   /** Có ít nhất hai buổi trùng giờ THẬT (không tính phần ô kéo dài cho đủ chữ): hiện dấu đỏ «Trùng giờ». */
   overlap: boolean;
 };
@@ -418,9 +420,10 @@ export function overlapClusters(list: MySession[], minMinutes = 0): Cluster[] {
       current.sessions.push(session);
       current.end = Math.max(current.end, end);
       realEnd = Math.max(realEnd, realStop);
+      current.stop = Math.max(current.stop, realStop);
       continue;
     }
-    current = { sessions: [session], start, end, overlap: false };
+    current = { sessions: [session], start, end, stop: realStop, overlap: false };
     realEnd = realStop;
     out.push(current);
   }

@@ -255,6 +255,16 @@ describe('thẻ lịch GV2-03', () => {
     expect(clusters).toHaveLength(1);
     expect(clusters[0]?.overlap).toBe(false);
   });
+
+  it('khung cụm dừng ở giờ kết thúc THẬT lớn nhất, không kéo theo giờ bắt đầu + chiều cao tối thiểu', () => {
+    const day = '2026-11-30';
+    const clusters = overlapClusters(
+      [s('a', day, '10:23', '11:53'), s('b', day, '10:41', '11:26'), s('c', day, '10:48', '11:33')],
+      92,
+    );
+    expect(clusters).toHaveLength(1);
+    expect(clusters[0]?.stop).toBe(11 * 60 + 53);
+  });
 });
 
 describe('vạch «Bây giờ» (GV2-03_lich_tuan)', () => {

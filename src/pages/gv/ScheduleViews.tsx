@@ -217,7 +217,10 @@ function HourGrid({
                         ...(cluster.sessions.length === 1
                           ? {}
                           : {
-                              height: Math.max(top(cluster.end) - top(cluster.start), MIN_EVENT_PX),
+                              height: Math.max(
+                                top(cluster.stop) - top(cluster.start),
+                                MIN_EVENT_PX,
+                              ),
                             }),
                       }}
                     >
