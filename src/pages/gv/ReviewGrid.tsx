@@ -33,6 +33,7 @@ import { LEVEL_FILL } from './reviewLook';
 type Change = (next: ReviewDraft, typing?: boolean) => void;
 
 /** Gợi ý ⓘ của cột lời nhắn (chữ của artifact S07); ⓘ chỉ đặt khi có nội dung (Chat 02:56 15/12 mục 6). */
+const PARENT_NOTE_TIP = 'Ghi ngắn gọn nhận xét để gửi tới phụ huynh sau buổi học.';
 
 /** Đã tự lưu xong (artifact S07: chân hộp chọn mức hiện «✓ Đã lưu tự động»); chỉ để hiển thị, không đổi cách lưu. */
 const SavedContext = createContext(false);
@@ -66,15 +67,26 @@ export function ReviewGrid({
   return (
     <SavedContext.Provider value={saved}>
       <div className="max-h-[calc(100dvh-24rem)] min-h-64 overflow-auto rounded-card border border-border bg-surface">
-        <table aria-label="Bảng nhận xét cả lớp" className="w-full border-collapse text-body">
+        {/* Artifact S07 (Ra soát 01:12 16/12): bảng cột cố định, STT 46px, Học sinh 185px, Lời nhắn 230px; 9 cột tiêu chí chia đều phần còn lại. */}
+        <table
+          aria-label="Bảng nhận xét cả lớp"
+          className="w-full table-fixed border-collapse text-body"
+        >
           <thead className="sticky top-0 z-[2] bg-surface-subtle text-caption">
             <tr>
-              <th rowSpan={2} className="w-12 border-b border-border px-2 text-left">
+              <th rowSpan={2} className="w-[46px] border-b border-border px-2 text-center">
                 STT
               </th>
-              <th rowSpan={2} className="border-b border-border px-2 text-left">
-                Học sinh
-                <span className="block font-normal text-fg-muted">({presentCount} HS có mặt)</span>
+              <th rowSpan={2} className="w-[185px] border-b border-border px-2">
+                <span className="flex items-center justify-between gap-1">
+                  <span className="flex-1 text-center">
+                    Học sinh
+                    <span className="block font-normal text-fg-muted">
+                      ({presentCount} HS có mặt)
+                    </span>
+                  </span>
+                  <Icon name="chevronDown" size={16} className="shrink-0 text-fg-muted" />
+                </span>
               </th>
               {groups.map((g) => (
                 <th
@@ -91,8 +103,15 @@ export function ReviewGrid({
                   )}
                 </th>
               ))}
-              <th rowSpan={2} className="border-b border-l border-border px-2 text-center">
-                Lời nhắn gửi phụ huynh
+              <th
+                rowSpan={2}
+                title={PARENT_NOTE_TIP}
+                className="w-[230px] cursor-help border-b border-l border-border px-2 text-center"
+              >
+                Lời nhắn gửi
+                <br />
+                phụ huynh{' '}
+                <Icon name="info" size={16} className="inline align-text-bottom text-fg-muted" />
               </th>
             </tr>
             <tr>
@@ -103,7 +122,7 @@ export function ReviewGrid({
                     title={criterionTip(c) ?? undefined}
                     className={cn(
                       head,
-                      'font-semibold whitespace-nowrap text-fg-muted',
+                      'font-semibold break-words text-fg-muted',
                       criterionTip(c) && 'cursor-help',
                     )}
                   >
