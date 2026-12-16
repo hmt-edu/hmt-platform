@@ -90,9 +90,11 @@ export function ImportDataPage() {
                     {config ? 'Sẵn sàng' : <span className="text-fg-muted">Sắp có</span>}
                   </td>
                   <td className="px-3 py-3">
-                    <div className="flex flex-col items-end gap-2 whitespace-nowrap xl:flex-row xl:justify-end">
-                      {config && (
+                    {/* Hai cột nút bề rộng cố định, căn mép trái: nhìn dọc xuống các dòng thẳng hàng. */}
+                    <div className="grid w-52 grid-cols-1 gap-2 whitespace-nowrap xl:w-[24.5rem] xl:grid-cols-[10rem_14rem]">
+                      {config ? (
                         <Button
+                          fullWidth
                           variant="secondary"
                           icon="download"
                           aria-label={`Tải file mẫu ${row.title.toLowerCase()}`}
@@ -105,8 +107,11 @@ export function ImportDataPage() {
                         >
                           Tải file mẫu
                         </Button>
+                      ) : (
+                        <span aria-hidden="true" className="hidden xl:block" />
                       )}
                       <Button
+                        fullWidth
                         variant="primary"
                         icon="upload"
                         disabled={!config}
