@@ -14,6 +14,17 @@ function labelOf(field: string | undefined, key: string | null, label: string | 
 /** Câu hiện ở nhóm lá chưa mở được dòng. */
 const UNSUPPORTED_HINT = 'Chưa mở được danh sách dòng của nhóm này.';
 
+/** Ghép bộ lọc của hai tầng nhóm: giá trị trống của các tầng cộng dồn (`empty_fields`), còn lại tầng sau ghi đè. */
+function joinFilters(upper: LeadFilters, lower: LeadFilters): LeadFilters {
+  const merged = { ...upper, ...lower };
+  const empty = [
+    ...((upper.empty_fields as string[] | undefined) ?? []),
+    ...((lower.empty_fields as string[] | undefined) ?? []),
+  ];
+  if (empty.length > 0) merged.empty_fields = empty;
+  return merged;
+}
+
 export type LeafSpec = { filters: LeadFilters };
 
 export type GroupTreeResult<Row> = {
@@ -68,7 +79,7 @@ export function buildLeadGroupTree<Row>(
         const field = names[depth] ?? '';
         const key = `${path}${depth === 0 ? '' : '/'}${depth === 0 ? 'g:' : ''}${field}=${n.key}`;
         const mine = filterOf(field, n.key);
-        const filters = acc === null || mine === null ? null : { ...acc, ...mine };
+        const filters = acc === null || mine === null ? null : joinFilters(acc, mine);
         const label = labelOf(field, n.key, n.label);
         if (n.children.length === 0) return leaf(key, label, n.count, filters);
         return {

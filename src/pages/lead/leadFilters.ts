@@ -94,6 +94,18 @@ export function groupFilter(field: string, key: string): LeadFilters {
 /** Trường nhóm luôn có giá trị: không có nhóm «Chưa có». */
 const ALWAYS_SET = new Set(['stage', 'source_type', 'source', 'owner', 'branch', 'created_at']);
 
+/** Trường có thể trống mà hàm danh sách lọc được qua `empty_fields` (mig 891). */
+const EMPTY_FIELDS = new Set([
+  'substage',
+  'channel',
+  'study_mode',
+  'campaign',
+  'supporter',
+  'school',
+  'need',
+  'student_birth_year',
+]);
+
 /** Khoảng thời gian (giờ Việt Nam, `to` loại trừ) của một nhóm ngày/tuần/tháng theo mức gom; khoá lạ thì null. */
 export function groupDateSpan(key: string, level: string): { from: string; to: string } | null {
   if (level === 'thang') {
@@ -125,7 +137,12 @@ export function leadGroupFilter(dateLevels: Record<string, string> = {}) {
   return (field: string, key: string): LeadFilters | null => {
     if (key === '') {
       if (field === 'next_appointment_at') return { no_appointment: true };
-      return ALWAYS_SET.has(field) ? {} : null;
+      // Mig 891: giá trị trống của các trường còn lại gửi qua `empty_fields`.
+      return ALWAYS_SET.has(field)
+        ? {}
+        : EMPTY_FIELDS.has(field)
+          ? { empty_fields: [field] }
+          : null;
     }
     switch (field) {
       case 'stage':
@@ -137,6 +154,15 @@ export function leadGroupFilter(dateLevels: Record<string, string> = {}) {
         return { [field]: [key] };
       case 'campaign':
         return { campaign_id: key };
+      case 'supporter':
+        return { supporter_id: key };
+      case 'record_status':
+        return { record_status: [key] };
+      case 'school':
+      case 'need':
+        return { [field]: key };
+      case 'student_birth_year':
+        return /^\d+$/.test(key) ? { student_birth_year: Number(key) } : null;
       case 'owner':
         return { owner_id: key };
       case 'branch':

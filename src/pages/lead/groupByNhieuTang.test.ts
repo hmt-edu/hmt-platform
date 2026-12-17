@@ -87,7 +87,7 @@ describe('buildLeadGroupTree: cây ba tầng từ máy chủ', () => {
 });
 
 describe('nhóm chưa có bộ lọc ở máy chủ', () => {
-  it('trường chưa có bộ lọc hiện số đếm và câu giải thích, không mở dòng', () => {
+  it('trường lạ chưa có bộ lọc hiện số đếm và câu giải thích, không mở dòng', () => {
     const one: GroupCounts = {
       total: 2,
       groups: [],
@@ -95,7 +95,7 @@ describe('nhóm chưa có bộ lọc ở máy chủ', () => {
     };
     const { tree, specs } = buildLeadGroupTree<{ id: string }>(
       one,
-      ['student_birth_year'],
+      ['truong_la'],
       {},
       () => undefined,
       leadGroupFilter(),
@@ -103,11 +103,46 @@ describe('nhóm chưa có bộ lọc ở máy chủ', () => {
     expect(tree[0]?.hint).toBeTruthy();
     expect(specs.size).toBe(0);
   });
-  it('«Chưa có» của trường có thể trống cũng chỉ hiện số đếm; trường luôn có giá trị thì không lọc thêm', () => {
+  it('«Chưa có» của trường có thể trống gửi qua empty_fields (mig 891); trường luôn có giá trị thì không lọc thêm', () => {
     const f = leadGroupFilter();
-    expect(f('substage', '')).toBeNull();
+    expect(f('substage', '')).toEqual({ empty_fields: ['substage'] });
+    expect(f('school', '')).toEqual({ empty_fields: ['school'] });
     expect(f('stage', '')).toEqual({});
     expect(f('next_appointment_at', '')).toEqual({ no_appointment: true });
+  });
+});
+
+describe('bộ lọc mig 891 cho các trường còn lại', () => {
+  const f = leadGroupFilter();
+  it('người hỗ trợ, trạng thái bản ghi, trường học, nhu cầu, năm sinh', () => {
+    expect(f('supporter', 'u9')).toEqual({ supporter_id: 'u9' });
+    expect(f('record_status', 'DA_GOP')).toEqual({ record_status: ['DA_GOP'] });
+    expect(f('school', 'Trường A')).toEqual({ school: 'Trường A' });
+    expect(f('need', 'Toán')).toEqual({ need: 'Toán' });
+    expect(f('student_birth_year', '2011')).toEqual({ student_birth_year: 2011 });
+    expect(f('student_birth_year', 'abc')).toBeNull();
+  });
+  it('hai tầng đều «Chưa có» thì empty_fields cộng dồn, không ghi đè nhau', () => {
+    const counts: GroupCounts = {
+      total: 1,
+      groups: [],
+      tree: [
+        {
+          key: '',
+          label: 'Chưa có',
+          count: 1,
+          children: [{ key: '', label: 'Chưa có', count: 1, children: [] }],
+        },
+      ],
+    };
+    const { specs } = buildLeadGroupTree<{ id: string }>(
+      counts,
+      ['school', 'need'],
+      {},
+      () => undefined,
+      f,
+    );
+    expect(specs.get('g:school=/need=')?.filters).toEqual({ empty_fields: ['school', 'need'] });
   });
 });
 
