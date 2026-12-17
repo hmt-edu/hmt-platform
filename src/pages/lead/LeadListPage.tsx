@@ -20,9 +20,16 @@ import { useToast } from '../../ui/toastContext';
 import { ImportLeadsDialog } from './ImportLeadsDialog';
 import { importSummary } from './importMapping';
 import { downloadText, toCsv } from './csv';
-import { buildLeadGroupTree } from './leadGroups';
+import { buildLeadGroupTree, collectGroupRows } from './leadGroups';
 import { EMPTY_LEAD_STATE, buildLeadConfig } from './leadConfig';
-import { GROUP_FIELD_OF, buildLeadFilters, nextSort, sortParam } from './leadFilters';
+import {
+  GROUP_FIELD_OF,
+  buildLeadFilters,
+  leadGroupFilter,
+  mergeLeadFilters,
+  nextSort,
+  sortParam,
+} from './leadFilters';
 import { appointmentTag, formatPhone, leadTitle } from './leadFormat';
 import type { BoardCard, BoardColumn, LeadRow } from './leadTypes';
 import { useLeadCatalogs } from './useCatalogs';
@@ -165,28 +172,30 @@ export function LeadListPage() {
     pageSize,
     `${filtersKey}|${sortValue}|${tick}`,
     (message) => toast({ tone: 'danger', title: message }),
+    undefined,
+    undefined,
+    mergeLeadFilters,
   );
 
   // Nhóm: số đếm từ máy chủ, dòng tải khi mở từng nhóm lá.
   const grouping = useMemo(
     () =>
       grouped && counts.data
-        ? buildLeadGroupTree(counts.data, groupFields, leaves.leaves, (key, spec) =>
-            leaves.more(key, spec.filters),
+        ? buildLeadGroupTree(
+            counts.data,
+            groupFields,
+            leaves.leaves,
+            (key, spec) => leaves.more(key, spec.filters),
+            leadGroupFilter(dateLevels),
           )
         : null,
     // groupFields suy ra từ state.group; leaves.more đổi theo bộ lọc.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [grouped, counts.data, state.group, leaves.leaves, leaves.more],
+    [grouped, counts.data, state.group, dateLevels, leaves.leaves, leaves.more],
   );
 
   const listRows: LeadRow[] = useMemo(
-    () =>
-      grouping
-        ? grouping.tree
-            .flatMap((g) => (g.children.length > 0 ? g.children : [g]))
-            .flatMap((g) => g.rows)
-        : (list.data?.rows ?? []),
+    () => (grouping ? collectGroupRows(grouping.tree) : (list.data?.rows ?? [])),
     [grouping, list.data],
   );
 

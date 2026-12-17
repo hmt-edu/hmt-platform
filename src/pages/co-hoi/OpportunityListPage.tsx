@@ -21,8 +21,13 @@ import { BulkActionBar, Code, Tag, type SortState } from '../../ui/Data';
 import { Avatar, Spinner } from '../../ui/Feedback';
 import { useToast } from '../../ui/toastContext';
 import { downloadText, toCsv } from '../lead/csv';
-import { buildLeadGroupTree } from '../lead/leadGroups';
-import { GROUP_FIELD_OF, buildLeadFilters } from '../lead/leadFilters';
+import { buildLeadGroupTree, collectGroupRows } from '../lead/leadGroups';
+import {
+  GROUP_FIELD_OF,
+  buildLeadFilters,
+  leadGroupFilter,
+  mergeLeadFilters,
+} from '../lead/leadFilters';
 import { appointmentTag, codeAndName, formatPhone } from '../lead/leadFormat';
 import { useLeafRows } from '../lead/useLeadData';
 import { useLeadCatalogs } from '../lead/useCatalogs';
@@ -163,27 +168,28 @@ export function OpportunityListPage() {
     `${filtersKey}|${sortValue}|${tick}`,
     (message) => toast({ tone: 'danger', title: message }),
     'list_opportunities',
+    undefined,
+    mergeLeadFilters,
   );
 
   const grouping = useMemo(
     () =>
       grouped && counts.data
-        ? buildLeadGroupTree<OpportunityRow>(counts.data, groupFields, leaves.leaves, (key, spec) =>
-            leaves.more(key, spec.filters),
+        ? buildLeadGroupTree<OpportunityRow>(
+            counts.data,
+            groupFields,
+            leaves.leaves,
+            (key, spec) => leaves.more(key, spec.filters),
+            leadGroupFilter(dateLevels),
           )
         : null,
     // groupFields suy ra từ state.group; leaves.more đổi theo bộ lọc.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [grouped, counts.data, state.group, leaves.leaves, leaves.more],
+    [grouped, counts.data, state.group, dateLevels, leaves.leaves, leaves.more],
   );
 
   const listRows: OpportunityRow[] = useMemo(
-    () =>
-      grouping
-        ? grouping.tree
-            .flatMap((g) => (g.children.length > 0 ? g.children : [g]))
-            .flatMap((g) => g.rows)
-        : (list.data?.rows ?? []),
+    () => (grouping ? collectGroupRows(grouping.tree) : (list.data?.rows ?? [])),
     [grouping, list.data],
   );
 

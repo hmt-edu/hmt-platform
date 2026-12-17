@@ -22,7 +22,7 @@ import { Alert, Spinner } from '../../ui/Feedback';
 import { Icon } from '../../ui/icons';
 import { useToast } from '../../ui/toastContext';
 import { downloadText, toCsv } from '../lead/csv';
-import { buildLeadGroupTree } from '../lead/leadGroups';
+import { buildLeadGroupTree, collectGroupRows } from '../lead/leadGroups';
 import { useLeafRows } from '../lead/useLeadData';
 import { useLeadCatalogs } from '../lead/useCatalogs';
 import { EMPTY_TEST_STATE, TEST_TONE, buildTestConfig } from './testConfig';
@@ -244,12 +244,7 @@ export function TestListPage() {
   );
 
   const listRows: TestRow[] = useMemo(
-    () =>
-      grouping
-        ? grouping.tree
-            .flatMap((g) => (g.children.length > 0 ? g.children : [g]))
-            .flatMap((g) => g.rows)
-        : (list.data?.rows ?? []),
+    () => (grouping ? collectGroupRows(grouping.tree) : (list.data?.rows ?? [])),
     [grouping, list.data],
   );
   const total = grouped ? (counts.data?.total ?? 0) : (list.data?.total ?? 0);
