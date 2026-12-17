@@ -33,9 +33,9 @@ const LOOK: Record<HeroState, { badge: string; dot: string; live: boolean; butto
     badge: 'border-danger-border bg-danger-subtle text-on-danger-subtle',
     dot: 'bg-current',
     live: false,
-    // artifact: nút XÁM loang (đã khoá). Chữ trắng: dải màu đậm dần về neutral-600 (đạt 4,5:1 ở nửa dưới, nơi có chữ).
+    // artifact S03b: nút XÁM LẠNH loang (đã khoá), đúng dải màu canvas (Chat 10:50 17/12). Chữ trắng như artifact.
     button:
-      'bg-[radial-gradient(circle_at_35%_28%,var(--neutral-400),var(--neutral-500)_60%,var(--neutral-600))] shadow-[0_10px_24px_rgb(33_28_22/0.2)]',
+      'bg-[radial-gradient(circle_at_35%_28%,var(--gv-cool-300),var(--gv-cool-400)_60%,var(--gv-cool-500))] shadow-[0_10px_24px_rgb(33_28_22/0.2)]',
   },
   CHUA_DEN_GIO: {
     badge: 'border-info-border bg-info-subtle text-on-info-subtle',

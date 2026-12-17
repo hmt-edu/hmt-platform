@@ -290,3 +290,13 @@ html[data-product='teacher'][data-device='desktop'] {
 html[data-product='teacher'] {
   --bg-page: #f7f8fa;
 }
+
+/* Cổng giáo viên, xám LẠNH của canvas «Trải nghiệm luồng» (S03b; Chat 10:50 17/12 chốt theo canvas, bộ token chung chỉ có xám ấm):
+   chip viên thuốc trung tính và ô số thứ tự (.sl .p, #EEF0F3 / #5F636F), nút tròn «Điểm danh» đã khoá khi quá hạn (.go S03b). */
+:root {
+  --gv-cool-100: #eef0f3;
+  --gv-cool-300: #c9ccd3;
+  --gv-cool-400: #a5a9b3;
+  --gv-cool-500: #8b8f9a;
+  --gv-cool-700: #5f636f;
+}
