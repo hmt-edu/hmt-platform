@@ -196,7 +196,7 @@ select is((select g ->> 'l1' from jsonb_array_elements(app.opportunity_group_cou
 select is((app.opportunity_group_counts('{"appointment": ["OVERDUE"]}', array['stage']) ->> 'total')::int, 1, 'Group By theo bộ lọc của danh sách');
 select is(pg_temp.err($$select app.opportunity_group_counts('{}', array['khong_co'])$$), 'HMT_NHOM_SAI', 'Trường nhóm lạ bị chặn');
 select is(pg_temp.err($$select app.opportunity_group_counts('{}', array['stage', 'stage'])$$), 'HMT_NHOM_SAI', 'Hai cấp giống nhau bị chặn');
-select is(pg_temp.err($$select app.opportunity_group_counts('{}', array['stage', 'source', 'owner'])$$), 'HMT_NHOM_SAI', 'Quá hai cấp bị chặn');
+select is(pg_temp.err($$select app.opportunity_group_counts('{}', array['stage', 'source', 'owner', 'branch'])$$), 'HMT_GROUP_BY_QUA_NHIEU_CAP', 'Quá số cấp tối đa (tham số, mặc định 3) bị chặn');
 select pg_temp.claims(pg_temp.uid('sales5'), 'aal1');
 select is((app.opportunity_group_counts('{}', array['stage']) ->> 'total')::int, 1, 'Group By trong phạm vi cơ sở');
 select pg_temp.claims(pg_temp.uid('hs'), 'aal1');
