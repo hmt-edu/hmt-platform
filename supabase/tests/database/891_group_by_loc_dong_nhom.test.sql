@@ -81,7 +81,7 @@ select is((select count(*)::int from unnest(array['substage', 'channel', 'study_
 
 -- ================= Xuất và bảng Kanban dùng cùng bộ lọc =================
 select is((app.export_leads('{"q": "09008910", "school": "Trường giả A"}'::jsonb) ->> 'total')::int, 1, 'Xuất lead: lọc trường học');
-select is((app.export_opportunities('{"q": "09008910", "supporter_id": "' || pg_temp.uid('sale5') || '"}')::jsonb ->> 'total')::int, 1, 'Xuất cơ hội: lọc người hỗ trợ');
+select is((app.export_opportunities(('{"q": "09008910", "supporter_id": "' || pg_temp.uid('sale5') || '"}')::jsonb) ->> 'total')::int, 1, 'Xuất cơ hội: lọc người hỗ trợ');
 select is((select sum((c ->> 'total')::int) from jsonb_array_elements(app.lead_board('{"q": "09008910", "empty_fields": ["school"]}'::jsonb)) c)::int, 1, 'Bảng lead: «Chưa có» trường học');
 select is((select sum((c ->> 'total')::int) from jsonb_array_elements(app.opportunity_board('{"q": "09008910", "student_birth_year": 2011}'::jsonb)) c)::int, 1, 'Bảng cơ hội: lọc năm sinh');
 
