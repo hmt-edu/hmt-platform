@@ -24,16 +24,3 @@ Trường ngày nhận mức gom qua `p_date_levels`, ví dụ `{"created_at": "
 - `tree`: nhóm lồng đúng thứ tự trường; mỗi nút có `key`, `label`, `count` (cộng ở máy chủ), `children`. Chỗ rỗng gom vào nút «Chưa có» (key rỗng), xếp đầu.
 
 Hàm trợ giúp nội bộ (không cấp cho giao diện): `assert_group_by_fields`, `group_key_values`, `group_date_key`, `group_date_label`, `group_label`, `group_tree_build`, `group_counts_result`.
-
-## Bộ lọc dòng của nhóm (mig 891, việc 6.3a)
-Danh sách lồng mở dòng của một nhóm lá bằng bộ lọc của cả đường nhóm. Sáu hàm `list_leads`, `list_opportunities`, `export_leads`, `export_opportunities`, `lead_board`, `opportunity_board` nhận thêm các khoá lọc (cùng một bộ lọc cho danh sách, xuất, bảng Kanban):
-
-| Khoá | Ý nghĩa |
-|---|---|
-| `supporter_id` | người hỗ trợ (uuid) |
-| `record_status` | mảng trạng thái bản ghi; vẫn bị chặn bởi luật ẩn bản đã gộp, thùng rác như cũ |
-| `school`, `student_birth_year` | trường học, năm sinh của em đầu (như cột danh sách) |
-| `need` | nhu cầu |
-| `empty_fields` | mảng tên trường lấy giá trị trống: `substage`, `channel`, `study_mode`, `campaign`, `supporter`, `school`, `need`, `student_birth_year` (khớp nhóm «Chưa có» của hàm đếm) |
-
-Không có bộ lọc theo tên phụ huynh, SĐT phụ huynh, tên học sinh. Phạm vi quyền và lọc cơ sở giữ nguyên từng dòng của bản trước (mig 863): mỗi hàm chỉ thêm khai báo biến và điều kiện lọc. Mig 890 sửa thêm: trường học, năm sinh của hàm đếm đọc từ em đầu (`lead_first`, `opp_first`), chỉ tính khi nhóm theo chúng.
