@@ -276,8 +276,10 @@ begin
     select to_jsonb(x) as j
       from (select f.stage_code as stage, f.substage_code as substage, f.source_type_code as source_type, f.source_code as source,
                    f.channel_code as channel, f.study_mode_code as study_mode, f.campaign_id::text as campaign, f.owner_id::text as owner,
-                   f.supporter_id::text as supporter, f.branch_id::text as branch, f.record_status as record_status, f.school as school,
-                   f.student_birth_year::text as student_birth_year, f.need as need, f.created_at as created_at,
+                   f.supporter_id::text as supporter, f.branch_id::text as branch, f.record_status as record_status,
+                   -- Trường học, năm sinh nằm ở em đầu (app.lead_first), chỉ tính khi nhóm theo chúng.
+                   case when 'school' = any (p_fields) then (app.lead_first(f.id)).school end as school,
+                   case when 'student_birth_year' = any (p_fields) then (app.lead_first(f.id)).birth_year::text end as student_birth_year, f.need as need, f.created_at as created_at,
                    f.next_appointment_at as next_appointment_at
               from f) x
   ),
@@ -377,8 +379,10 @@ begin
     select to_jsonb(x) as j
       from (select f.stage_code as stage, f.substage_code as substage, f.source_type_code as source_type, f.source_code as source,
                    f.channel_code as channel, f.study_mode_code as study_mode, f.campaign_id::text as campaign, f.owner_id::text as owner,
-                   f.supporter_id::text as supporter, f.branch_id::text as branch, f.record_status as record_status, f.school as school,
-                   f.student_birth_year::text as student_birth_year, f.need as need, f.created_at as created_at,
+                   f.supporter_id::text as supporter, f.branch_id::text as branch, f.record_status as record_status,
+                   -- Trường học, năm sinh nằm ở em đầu (app.opp_first), chỉ tính khi nhóm theo chúng.
+                   case when 'school' = any (p_fields) then (app.opp_first(f.id)).school end as school,
+                   case when 'student_birth_year' = any (p_fields) then (app.opp_first(f.id)).birth_year::text end as student_birth_year, f.need as need, f.created_at as created_at,
                    f.next_appointment_at as next_appointment_at
               from f) x
   ),
