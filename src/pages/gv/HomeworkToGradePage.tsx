@@ -63,7 +63,7 @@ export function HomeworkToGradePage() {
   }
   const groups = groupByClass(rows);
   return (
-    <div className="mx-auto flex w-full max-w-3xl flex-col gap-4 p-4">
+    <div className="flex w-full flex-col gap-4 p-4">
       <header>
         <h1 className="text-h3">Bài tập cần chấm</h1>
         <p className="text-caption text-fg-muted">
