@@ -59,7 +59,7 @@ select app.create_opportunity(pg_temp.lid('0900890001'));
 select app.create_opportunity(pg_temp.lid('0900890002'));
 
 -- ================= Tham số =================
-select is(app.get_setting_int('list_group_by_max_levels'), 3, 'Tham số số cấp tối đa: mặc định 3');
+select is(app.get_setting_int('list_group_by_max_levels'), 3::bigint, 'Tham số số cấp tối đa: mặc định 3');
 
 -- ================= Cơ hội: nhiều cấp =================
 select is((app.opportunity_group_counts('{"q": "09008900"}'::jsonb, array['stage', 'source_type', 'branch']) ->> 'total')::int, 2, 'Cơ hội 3 cấp: tổng 2');
