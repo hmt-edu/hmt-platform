@@ -178,16 +178,17 @@ test('GV-07K: nhập điểm 3 nhóm, tổng tự cộng, chặn vượt tối �
   await expect(page.getByLabel('Nhớ của Em giả E2E Chi')).toHaveCount(0);
 });
 
-test('S03: buổi Kiểm tra, bước «Chấm điểm» trên thanh bước mở màn chấm điểm (quay lại luôn được)', async ({
+test('S03: buổi Kiểm tra, đang ở Chấm BTVN cũ mà bước trước còn thiếu thì bấm lùi «Chấm điểm» vẫn bị chặn (không đi vòng; Chat 20:21 17/12)', async ({
   page,
 }) => {
   await loginStaffUntil(page, nguoiDayBai('gv'), /\/gv$/);
   await page.goto(`/gv/buoi/${sessionId}/cham-btvn`);
-  await page
-    .getByRole('list', { name: 'Các bước của buổi' })
-    .getByRole('link', { name: 'Chấm điểm' })
-    .click();
-  await expect(page).toHaveURL(new RegExp(`/gv/buoi/${sessionId}/cham-kiem-tra$`));
+  const steps = page.getByRole('list', { name: 'Các bước của buổi' });
+  // Buổi giả chưa có nội dung buổi: «Chấm điểm» không phải liên kết mà là nút, bấm ra hộp báo; không rời màn Chấm BTVN cũ.
+  await expect(steps.getByRole('link', { name: 'Chấm điểm' })).toHaveCount(0);
+  await steps.getByRole('button', { name: 'Chấm điểm' }).click();
+  await expect(page.getByRole('dialog', { name: 'Chưa mở được bước Chấm điểm' })).toBeVisible();
+  await expect(page).toHaveURL(new RegExp(`/gv/buoi/${sessionId}/cham-btvn$`));
 });
 
 test('Luồng buổi dạy: bước trước thiếu thì không nhảy tới được; hộp báo có «Mở bước …», «Sang Chấm BTVN cũ» luôn đi được (anh Trường 00:17 16/12)', async ({
