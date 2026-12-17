@@ -292,14 +292,6 @@ begin
 end;
 $function$;
 
--- app.list_appointments(p_filters jsonb, p_sort text, p_limit integer, p_offset integer)
-CREATE OR REPLACE FUNCTION app.list_appointments(p_filters jsonb DEFAULT '{}'::jsonb, p_sort text DEFAULT 'time_asc'::text, p_limit integer DEFAULT NULL::integer, p_offset integer DEFAULT 0)
- RETURNS jsonb
- LANGUAGE plpgsql
- STABLE SECURITY DEFINER
- SET search_path TO ''
-AS $function$
-
 -- app.opportunity_group_counts: bản trước 20261213000863. Group By nhiều cấp (tối đa theo tham số), trường ngày có mức gom.
 CREATE OR REPLACE FUNCTION app.opportunity_group_counts(p_filters jsonb DEFAULT '{}'::jsonb, p_fields text[] DEFAULT ARRAY[]::text[], p_date_levels jsonb DEFAULT '{}'::jsonb)
  RETURNS jsonb
@@ -401,16 +393,6 @@ begin
 end;
 $function$;
 
--- app.student_test_filtered(p_filters jsonb, p_scope text, p_with_status boolean)
-CREATE OR REPLACE FUNCTION app.student_test_filtered(p_filters jsonb, p_scope text, p_with_status boolean DEFAULT true)
- RETURNS SETOF app.student_test
- LANGUAGE plpgsql
- STABLE SECURITY DEFINER
- SET search_path TO ''
-AS $function$
-declare
-  v_my_branch uuid := app.current_branch_id();
-
 -- app.student_test_group_counts: bản trước 20261201000774. Group By nhiều cấp (tối đa theo tham số).
 create or replace function app.student_test_group_counts(p_filters jsonb default '{}'::jsonb, p_fields text[] default array[]::text[])
 returns jsonb
@@ -479,7 +461,7 @@ as $$
     when p_field = 'campaign' then coalesce((select name from app.campaign where id = p_key::uuid), p_key)
     when p_field in ('owner', 'supporter') then coalesce(app.staff_display_name(p_key::uuid), p_key)
     when p_field = 'branch' then coalesce((select code || ' ' || name from app.branch where id = p_key::uuid), p_key)
-    when p_field = 'record_status' then case p_key when 'DANG_DUNG' then 'Đang dùng' when 'DA_GOP' then 'Đã gộp' else p_key end
+    when p_field = 'record_status' then case p_key when 'DANG_DUNG' then 'Đang dùng' when 'DA_GOP' then 'Đã gộp' when 'DA_HUY' then 'Đã huỷ' else p_key end
     else p_key end;
 $$;
 
@@ -501,7 +483,7 @@ as $$
     when p_field = 'campaign' then coalesce((select name from app.campaign where id = p_key::uuid), p_key)
     when p_field in ('owner', 'supporter') then coalesce(app.staff_display_name(p_key::uuid), p_key)
     when p_field = 'branch' then coalesce((select code || ' ' || name from app.branch where id = p_key::uuid), p_key)
-    when p_field = 'record_status' then case p_key when 'DANG_DUNG' then 'Đang dùng' when 'DA_GOP' then 'Đã gộp' else p_key end
+    when p_field = 'record_status' then case p_key when 'DANG_DUNG' then 'Đang dùng' when 'DA_GOP' then 'Đã gộp' when 'DA_HUY' then 'Đã huỷ' else p_key end
     else p_key end;
 $$;
 
