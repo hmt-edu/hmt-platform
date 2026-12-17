@@ -136,7 +136,7 @@ export type TableGroup<Row> = {
   /** Nhóm lá tải dòng khi mở (Group By ở máy chủ): đang tải, và nút "Xem thêm" khi còn dòng chưa tải. */
   loading?: boolean | undefined;
   more?: { remaining: number; loading: boolean; onMore: () => void } | undefined;
-  /** Nhóm lá chưa mở được dòng (máy chủ chưa có bộ lọc cho trường này): hiện câu này thay cho dòng. */
+  /** TẠM (#1472, mig 891): bỏ khi #1472 gộp. Nhóm lá chưa mở được dòng (máy chủ chưa có bộ lọc cho trường này): hiện câu này thay cho dòng. */
   hint?: string | undefined;
 };
 

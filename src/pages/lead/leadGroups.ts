@@ -11,7 +11,7 @@ function labelOf(field: string | undefined, key: string | null, label: string | 
   return field === 'stage' && key ? `${key} ${label}` : label;
 }
 
-/** Câu hiện ở nhóm lá chưa mở được dòng. */
+/** Câu hiện ở nhóm lá chưa mở được dòng. TẠM (#1472, mig 891): khi #1472 gộp thì BỎ hẳn câu này, nhánh `hint` và `filters === null` ở `leaf`. */
 const UNSUPPORTED_HINT = 'Chưa mở được danh sách dòng của nhóm này.';
 
 /** Ghép bộ lọc của hai tầng nhóm: giá trị trống của các tầng cộng dồn (`empty_fields`), còn lại tầng sau ghi đè. */
