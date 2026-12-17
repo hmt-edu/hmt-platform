@@ -198,7 +198,7 @@ select is((select g ->> 'l1' from jsonb_array_elements(app.student_test_group_co
 select is((app.student_test_group_counts('{"when": ["OVERDUE"]}', array['status']) ->> 'total')::int, 1, 'Group By theo bộ lọc của danh sách');
 select is(pg_temp.err($$select app.student_test_group_counts('{}', array['khong_co'])$$), 'HMT_NHOM_SAI', 'Trường nhóm lạ bị chặn');
 select is(pg_temp.err($$select app.student_test_group_counts('{}', array['status', 'status'])$$), 'HMT_NHOM_SAI', 'Hai cấp giống nhau bị chặn');
-select is(pg_temp.err($$select app.student_test_group_counts('{}', array['status', 'subject', 'mode'])$$), 'HMT_NHOM_SAI', 'Quá hai cấp bị chặn');
+select is(pg_temp.err($$select app.student_test_group_counts('{}', array['status', 'subject', 'mode', 'level'])$$), 'HMT_GROUP_BY_QUA_NHIEU_CAP', 'Quá số cấp tối đa (tham số, mặc định 3) bị chặn');
 select pg_temp.claims(pg_temp.uid('sales5'), 'aal1');
 select is((app.student_test_group_counts('{}', array['status']) ->> 'total')::int, 1, 'Group By trong phạm vi cơ sở');
 select pg_temp.claims(pg_temp.uid('hs'), 'aal1');
