@@ -218,7 +218,8 @@ test('S03: buổi Kiểm tra sang bước Chấm BTVN cũ, thanh bước vẫn g
   await loginStaffUntil(page, nguoiDayBai('gv'), /\/gv$/);
   await page.goto(`/gv/buoi/${sessionId}/cham-btvn`);
   const steps = page.getByRole('list', { name: 'Các bước của buổi' });
-  await expect(steps.getByRole('link', { name: 'Chấm điểm' })).toBeVisible();
+  // Bước phía trước còn thiếu thì là nút (hộp báo), không phải liên kết; chỉ cần tên bước đúng.
+  await expect(steps.getByText('Chấm điểm')).toBeVisible();
   await expect(steps.getByText('Nhận xét HS')).toHaveCount(0);
 });
 
