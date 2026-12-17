@@ -9,10 +9,12 @@
 -- Kiểm quyền và phạm vi xem giữ nguyên trong từng hàm (phần lọc không đổi so với mig 863 và 774).
 
 -- Tham số số cấp tối đa (không viết cứng 3 trong code).
+select set_config('hmt.migration', 'on', false);
 insert into app.setting_def (key, name, value_type, unit, min_value, max_value, value, allow_branch_override, module, legacy_ref, description)
 values ('list_group_by_max_levels', 'Group By: số cấp tối đa', 'INT', 'cấp', 1, 5, '3', false, null, null,
         'Số trường tối đa được chọn trong bảng Group By của Lead, Cơ hội, Phiếu Test (nhóm lồng nhiều tầng).')
 on conflict (key) do nothing;
+select set_config('hmt.migration', '', false);
 
 -- ---------------------------------------------------------------------------
 -- Hàm trợ giúp nội bộ (không cấp cho giao diện; chỉ ba hàm đếm nhóm bên dưới gọi).
@@ -130,8 +132,8 @@ declare
   r record;
 begin
   for r in
-    select q.k, q.n, q.rows
-      from (select nullif(e -> 'ks' ->> (p_level - 1), '') as k, sum((e ->> 'n')::bigint) as n, jsonb_agg(e) as rows
+    select q.k, q.n, q.sub_rows
+      from (select nullif(e -> 'ks' ->> (p_level - 1), '') as k, sum((e ->> 'n')::bigint) as n, jsonb_agg(e) as sub_rows
               from jsonb_array_elements(p_rows) e
              group by 1) q
      order by coalesce(q.k, '')
@@ -141,7 +143,7 @@ begin
       'label', app.group_label(p_kind, p_fields[p_level], r.k, p_date_levels),
       'count', r.n,
       'children', case when p_level < cardinality(p_fields)
-                       then app.group_tree_build(r.rows, p_level + 1, p_kind, p_fields, p_date_levels)
+                       then app.group_tree_build(r.sub_rows, p_level + 1, p_kind, p_fields, p_date_levels)
                        else '[]'::jsonb end));
   end loop;
   return v_nodes;
