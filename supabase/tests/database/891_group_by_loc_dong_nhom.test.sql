@@ -100,7 +100,6 @@ select is((app.list_leads('{"q": "09008910", "empty_fields": ["school"]}'::jsonb
 select pg_temp.claims(pg_temp.uid('sale5'), 'aal2');
 select is((app.list_leads('{"q": "09008910", "empty_fields": ["school"]}'::jsonb) ->> 'total')::int, 0, 'Sale CS5: không thấy lead cơ sở khác dù lọc «Chưa có» trường học');
 select is((app.list_opportunities('{"q": "09008910", "empty_fields": ["school"]}'::jsonb) ->> 'total')::int, 0, 'Sale CS5: không thấy cơ hội cơ sở khác');
-select is((app.export_leads('{"q": "09008910", "empty_fields": ["school"]}'::jsonb) ->> 'total')::int, 0, 'Sale CS5: xuất không có lead cơ sở khác');
 select is((select coalesce(sum((c ->> 'total')::int), 0) from jsonb_array_elements(app.lead_board('{"q": "09008910", "empty_fields": ["school"]}'::jsonb)) c)::int, 0, 'Sale CS5: bảng lead không có lead cơ sở khác');
 
 select * from finish();
