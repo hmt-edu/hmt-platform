@@ -47,6 +47,7 @@ select pg_temp.claims(pg_temp.uid('admin'), 'aal2');
 -- Dữ liệu giả: lead 1 có trường, nhu cầu, năm sinh 2011; lead 2 không có trường, nhu cầu. Cả hai thành cơ hội.
 select app.create_lead(pg_temp.lead_data('0900891001', '{"school": "Trường giả A", "student_birth_year": 2011, "need": "Cần học Toán"}'));
 select app.create_lead(pg_temp.lead_data('0900891002'));
+select pg_temp.sudo($$update app.lead set stage_code = 'C4', substage_code = 'C4C' where parent_phone like '09008910%'$$);
 select app.create_opportunity(pg_temp.lid('0900891001'));
 select app.create_opportunity(pg_temp.lid('0900891002'));
 select pg_temp.sudo(format($$update app.lead set supporter_id = %L where parent_phone = '0900891001'$$, pg_temp.uid('sale5')));
