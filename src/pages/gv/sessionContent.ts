@@ -55,6 +55,8 @@ export type SessionOverview = {
   /** GV-08 (mig 888): số em CẢ LỚP cần có trạng thái BTVN (khoá `present`), số em đã có, tên tối đa 10 em còn thiếu. */
   homework_present: number;
   homework_done: number;
+  /** Mig 892: số em có trạng thái chốt, chỉ để HIỂN THỊ «đã chấm n/N». `homework_done` là điều kiện hoàn tất buổi, đừng dùng để hiển thị. */
+  homework_graded?: number;
   homework_missing: string[];
   attendance_total: number;
   attendance_marked: number;

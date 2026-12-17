@@ -220,7 +220,10 @@ export function sessionNumbers(s: Pick<MySession, 'status_code' | 'progress'>) {
     present: ratio(p?.review_total, p?.attendance_total),
     attendance: ratio(p?.attendance_done, p?.attendance_total),
     review: ratio(p?.review_done, p?.review_total),
-    homework: p?.homework_state === 'CAN_CHAM' ? ratio(p.homework_done, p.homework_total) : null,
+    homework:
+      p?.homework_state === 'CAN_CHAM'
+        ? ratio(p.homework_graded ?? p.homework_done, p.homework_total)
+        : null,
     // Phiếu từng em chỉ tính ở buổi Done.
     exported: s.status_code === 'DONE' ? ratio(p?.exported_done, p?.exported_total) : null,
   };

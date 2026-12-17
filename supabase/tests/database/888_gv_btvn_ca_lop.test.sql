@@ -122,6 +122,8 @@ create function pg_temp.row_of(p_session uuid, p_n integer) returns jsonb langua
   select x from jsonb_array_elements(app.homework_grading_sheet(p_session) -> 'class_students') x where x ->> 'student_id' = pg_temp.st(p_n)::text $$;
 create function pg_temp.prog(p_session uuid) returns text language sql as $$
   select concat_ws('/', app.homework_grading_sheet(p_session) ->> 'done', app.homework_grading_sheet(p_session) ->> 'present') $$;
+create function pg_temp.gr(p_session uuid) returns text language sql as $$
+  select concat_ws('/', app.homework_grading_sheet(p_session) ->> 'graded', app.homework_grading_sheet(p_session) ->> 'present') $$;
 grant execute on all functions in schema pg_temp to public;
 
 -- ================= Danh sách cả lớp, trạng thái đặt sẵn =================
@@ -134,6 +136,9 @@ select is(jsonb_array_length(app.homework_grading_sheet(pg_temp.s('p', 2)) -> 's
 select is(pg_temp.prog(pg_temp.s('p', 2)), '2/3',
           'Đủ = mỗi em có một trạng thái: em đặt sẵn không tính thiếu, chỉ em 1 thiếu');
 select is(app.session_overview(pg_temp.s('p', 2)) -> 'homework_missing', to_jsonb(array['Em giả D2 1']), 'Tên em còn thiếu: chỉ em chưa có trạng thái');
+-- Mig 892: graded chỉ đếm trạng thái chốt (để hiển thị «Đã chấm n/N»); done vẫn là điều kiện hoàn tất buổi.
+select is(pg_temp.gr(pg_temp.s('p', 2)), '1/3', 'Đã chấm (hiển thị): chỉ em 2 Không áp dụng; Nộp sau đặt sẵn và chưa chọn chưa tính');
+select is(app.session_overview(pg_temp.s('p', 2)) ->> 'homework_graded', '1', 'Tổng quan buổi có homework_graded');
 
 -- ================= Chấm em vắng hôm nay (nộp qua bạn, Zalo) =================
 select is(app.save_homework_grading(pg_temp.s('p', 2), jsonb_build_array(jsonb_build_object('student_id', pg_temp.st(3), 'status_code', 'DA_CHAM', 'score', 8))), 1,
@@ -143,6 +148,8 @@ select is(pg_temp.row_of(pg_temp.s('p', 2), 3) -> 'default_status', 'null'::json
 select is(app.save_homework_grading(pg_temp.s('p', 2), jsonb_build_array(jsonb_build_object('student_id', pg_temp.st(1), 'status_code', 'NOP_SAU'))), 1, 'Em 1 chọn Nộp sau');
 select is(pg_temp.prog(pg_temp.s('p', 2)), '3/3',
           'Nộp sau cũng là một trạng thái: đủ cả lớp');
+select is(pg_temp.gr(pg_temp.s('p', 2)), '2/3',
+          'Đã chấm (hiển thị) vẫn 2/3: Nộp sau chưa tính là đã chấm dù done đã đủ 3/3 (mig 892)');
 select is(pg_temp.err($$select app.save_homework_grading(pg_temp.s('p', 2), jsonb_build_array(jsonb_build_object('student_id', gen_random_uuid(), 'status_code', 'KHONG_LAM')))$$),
           'HMT_EM_KHONG_TRONG_DANH_SACH', 'Chặn: em không có trong danh sách buổi');
 

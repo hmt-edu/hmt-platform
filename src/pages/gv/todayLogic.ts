@@ -63,6 +63,7 @@ export type SessionProgressData = {
   is_exam?: boolean;
   homework_state?: string | null;
   homework_done?: number;
+  homework_graded?: number;
   homework_total?: number;
   class_report_exported_at?: string | null;
   exported_done?: number;
