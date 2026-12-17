@@ -3,6 +3,7 @@
 import type { AttendanceStudent } from './attendanceLogic';
 import type { SessionOverview } from './sessionContent';
 import {
+  barTitle,
   buildSteps,
   hoursLeft,
   STEP_NO,
@@ -53,7 +54,7 @@ function stepItems(o: SessionOverview, attendanceNames: string[] | null): Missin
       const names = attendanceNames ?? [];
       items.push({
         key: step.key,
-        title: step.title,
+        title: barTitle(step),
         summary: `${left} em chưa điểm danh`,
         names,
         more: attendanceNames ? rest(left, names) : 0,
@@ -62,7 +63,7 @@ function stepItems(o: SessionOverview, attendanceNames: string[] | null): Missin
     } else if (step.key === 'grading') {
       items.push({
         key: step.key,
-        title: step.title,
+        title: barTitle(step),
         summary: `${o.grading_present - o.grading_done} em có mặt chưa chấm đủ`,
         names: o.grading_missing ?? [],
         more: rest(o.grading_present - o.grading_done, o.grading_missing),
@@ -71,7 +72,7 @@ function stepItems(o: SessionOverview, attendanceNames: string[] | null): Missin
     } else if (step.key === 'homework') {
       items.push({
         key: step.key,
-        title: step.title,
+        title: barTitle(step),
         summary: `${o.homework_present - o.homework_done} em chưa có trạng thái BTVN`,
         names: o.homework_missing ?? [],
         more: rest(o.homework_present - o.homework_done, o.homework_missing),
@@ -80,7 +81,7 @@ function stepItems(o: SessionOverview, attendanceNames: string[] | null): Missin
     } else {
       items.push({
         key: step.key,
-        title: step.title,
+        title: barTitle(step),
         summary: 'Chưa nhập nội dung buổi',
         names: [],
         more: 0,
@@ -105,7 +106,7 @@ export function exportBlockers(o: SessionOverview): MissingItem[] {
     return [
       {
         key: step.key,
-        title: step.title,
+        title: barTitle(step),
         summary: step.detail,
         names: [],
         more: 0,

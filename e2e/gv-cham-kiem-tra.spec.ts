@@ -201,8 +201,8 @@ test('Luồng buổi dạy: bước trước thiếu thì không nhảy tới đ
   await expect(steps.getByRole('link', { name: 'Chấm điểm' })).toHaveCount(0);
   await steps.getByRole('button', { name: 'Chấm điểm' }).click();
   const dialog = page.getByRole('dialog', { name: 'Chưa mở được bước Chấm điểm' });
-  await expect(dialog).toContainText('Nội dung buổi và BTVN');
-  await expect(dialog.getByRole('link', { name: 'Mở bước Nội dung buổi và BTVN' })).toHaveAttribute(
+  await expect(dialog).toContainText('Nội dung buổi');
+  await expect(dialog.getByRole('link', { name: 'Mở bước Nội dung buổi' })).toHaveAttribute(
     'href',
     `/gv/buoi/${sessionId}/noi-dung`,
   );
