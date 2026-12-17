@@ -44,16 +44,22 @@ export function useOppBoard(filters: LeadFilters, perColumn: number | null, enab
   });
 }
 
-export function useOppGroupCounts(filters: LeadFilters, fields: string[], enabled: boolean) {
+export function useOppGroupCounts(
+  filters: LeadFilters,
+  fields: string[],
+  enabled: boolean,
+  dateLevels: Record<string, string> = {},
+) {
   const supabase = useDb();
   return useQuery({
-    queryKey: ['opp-groups', filters, fields],
+    queryKey: ['opp-groups', filters, fields, dateLevels],
     enabled: enabled && fields.length > 0,
     placeholderData: keepPreviousData,
     queryFn: () =>
       rpc<GroupCounts>(supabase, 'opportunity_group_counts', {
         p_filters: filters,
         p_fields: fields,
+        p_date_levels: dateLevels,
       }),
   });
 }

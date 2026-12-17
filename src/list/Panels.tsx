@@ -9,15 +9,20 @@ import { Icon } from '../ui/icons';
 import { Combobox, DateInput } from '../ui/Inputs';
 import { Dialog, Drawer, Popover, Select } from '../ui/Overlays';
 import {
+  GROUP_DATE_LEVEL_LABELS,
   MAX_GROUP_LEVELS,
   blankCondition,
+  groupDateLevelOf,
   pruneDependent,
   defaultColumnKeys,
+  setGroupDateLevel,
+  toggleGroupKey,
   visibleColumnKeys,
 } from './state';
 import {
   OPERATORS_BY_TYPE,
   type Condition,
+  type GroupDateLevel,
   type ListConfig,
   type ListState,
   type Operator,
@@ -140,7 +145,7 @@ export function QuickFilterPanel<Row>({
   );
 }
 
-/** Group By: chọn tối đa hai cấp theo thứ tự bấm; bấm lại để bỏ; đủ hai cấp thì các trường còn lại mờ. */
+/** Group By: chọn tới số cấp tối đa của màn theo thứ tự bấm; bấm lại để bỏ (cấp sau dồn lên); đủ cấp thì các trường còn lại mờ. Trường ngày có ô chọn mức gom. */
 export function GroupPanel<Row>({
   config,
   state,
@@ -152,11 +157,10 @@ export function GroupPanel<Row>({
 }) {
   const maxLevels = config.maxGroupLevels ?? MAX_GROUP_LEVELS;
   const full = state.group.length >= maxLevels;
-  const toggle = (key: string) => {
-    if (state.group.includes(key))
-      onChange({ ...state, group: state.group.filter((k) => k !== key) });
-    else if (!full) onChange({ ...state, group: [...state.group, key] });
-  };
+  const toggle = (key: string) =>
+    onChange({ ...state, group: toggleGroupKey(state.group, key, maxLevels) });
+  // Số cấp bị giới hạn (nhỏ hơn số trường) thì hiện câu nhắc có số cấp; màn không giới hạn (Lịch dạy GV) thì nhắc chung.
+  const limited = config.maxGroupLevels === undefined || maxLevels < config.groupFields.length;
   return (
     <div className="flex flex-col">
       <p className="px-4 pt-3 pb-1 font-display text-h4">Nhóm theo</p>
@@ -188,12 +192,30 @@ export function GroupPanel<Row>({
                   </span>
                 )}
               </button>
+              {picked && field.dateLevel && (
+                // TẠM: chờ khung Design cho ô mức gom ngày (anh OK Q-14 16:36 17/12); dùng ô chọn chuẩn như bảng Filters.
+                <div className="px-2 pb-2 pl-9">
+                  <Select
+                    label={`Mức gom của ${field.label}`}
+                    value={groupDateLevelOf(state, field.key)}
+                    onChange={(next) =>
+                      onChange(setGroupDateLevel(state, field.key, next as GroupDateLevel))
+                    }
+                    options={(Object.keys(GROUP_DATE_LEVEL_LABELS) as GroupDateLevel[]).map(
+                      (k) => ({
+                        value: k,
+                        label: GROUP_DATE_LEVEL_LABELS[k],
+                      }),
+                    )}
+                  />
+                </div>
+              )}
             </li>
           );
         })}
       </ul>
       <p className="px-4 pt-1 pb-3 text-caption text-fg-muted">
-        {config.maxGroupLevels === undefined
+        {limited
           ? `Chọn tối đa ${String(maxLevels)} cấp, theo thứ tự bấm. Bấm lại để bỏ.`
           : 'Chọn nhiều cấp, theo thứ tự bấm. Bấm lại để bỏ.'}
       </p>

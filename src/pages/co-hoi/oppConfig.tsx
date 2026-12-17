@@ -6,6 +6,7 @@ import { Code, Tag } from '../../ui/Data';
 import type { ListConfig, ListState } from '../../list/types';
 import { appointmentTag, codeAndName, formatPhone } from '../lead/leadFormat';
 import { narrowSourceFilter, type LeadCatalogs } from '../lead/useCatalogs';
+import { leadOppGroupFields } from '../lead/leadGroupFields';
 import type { OpportunityRow } from './oppTypes';
 import { FromLink } from '../../layout/FromLink';
 
@@ -235,12 +236,7 @@ export function buildOppConfig(
         : []),
       { key: 'created', label: 'Ngày tạo', type: 'date' },
     ],
-    groupFields: [
-      { key: 'stage', label: 'Stage', value: (r) => r.stage_code },
-      { key: 'source', label: 'Channel', value: (r) => r.source_code },
-      { key: 'study_mode', label: 'Hình thức học', value: (r) => r.study_mode_code ?? '' },
-      { key: 'owner', label: 'Sale phụ trách', value: (r) => r.owner_id },
-    ],
+    groupFields: leadOppGroupFields<OpportunityRow>(),
     dateFields: [{ key: 'created', label: 'Ngày tạo' }],
     views: ['list', 'kanban'],
   };

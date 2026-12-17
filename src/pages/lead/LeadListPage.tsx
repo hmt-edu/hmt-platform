@@ -6,6 +6,7 @@ import { AssignDialog } from '../../features/assign/AssignDialog';
 import { KanbanBoard } from '../../list/Kanban';
 import { freeMoveRule } from '../../list/kanbanLogic';
 import { ListScreen } from '../../list/ListScreen';
+import { groupDateLevelsParam } from '../../list/state';
 import type { ListState, ViewMode } from '../../list/types';
 import { errorOf, useDb, useIntSetting } from '../../lib/db';
 import { formatDateTime } from '../../lib/format';
@@ -91,14 +92,18 @@ export function LeadListPage() {
   const pageSize = useIntSetting('list_page_size_default');
   const maxPage = useIntSetting('list_page_size_max');
   const cardsPerColumn = useIntSetting('kanban_cards_per_column');
+  const groupMaxLevels = useIntSetting('list_group_by_max_levels');
 
   const [state, setState] = useState<ListState>(EMPTY_LEAD_STATE);
   const trash = (state.quick.status ?? []).includes('trash');
   const batches = useLeadImportBatches().data;
   const importBatches = useMemo(() => batches?.map(importBatchOption), [batches]);
   const config = useMemo(
-    () => buildLeadConfig(catalogs, access, { trash, importBatches }),
-    [catalogs, access, trash, importBatches],
+    () => ({
+      ...buildLeadConfig(catalogs, access, { trash, importBatches }),
+      maxGroupLevels: groupMaxLevels ?? undefined,
+    }),
+    [catalogs, access, trash, importBatches, groupMaxLevels],
   );
   const cancelOptions = useLeadCancelOptions().data;
   const [bulkAction, setBulkAction] = useState<'cancel' | 'restore' | null>(null);
@@ -147,7 +152,8 @@ export function LeadListPage() {
     pageSize,
     view === 'list' && !grouped,
   );
-  const counts = useGroupCounts(filters, groupFields, view === 'list');
+  const dateLevels = useMemo(() => groupDateLevelsParam(config, state), [config, state]);
+  const counts = useGroupCounts(filters, groupFields, view === 'list', dateLevels);
   const cardLimit =
     cardsPerColumn === null
       ? null

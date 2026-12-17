@@ -56,6 +56,31 @@ test('Danh sách: có Tạo, không Nhập; có Group By, Kanban; bấm dòng m�
   await expect(page).toHaveURL(new RegExp(`/crm/co-hoi/${seeded.opportunity.fresh.id}$`));
 });
 
+test('Group By: chọn tới số cấp của tham số, nhãn Cấp 1/2/3, trường ngày có ô mức gom (Tháng mặc định)', async ({
+  page,
+}, testInfo) => {
+  const setup = setupOf(testInfo.project.name);
+  await login(page, setup.account);
+  await page.goto('/crm/co-hoi');
+  await expect(page.getByRole('heading', { level: 1, name: 'Cơ hội' })).toBeVisible();
+  await page.getByRole('button', { name: 'Group By' }).click();
+  const pick = (name: RegExp) => page.getByRole('button', { name }).last();
+  await pick(/^Stage/).click();
+  await pick(/^Sale phụ trách/).click();
+  await pick(/^Ngày tạo/).click();
+  await expect(page.getByText('Cấp 1')).toBeVisible();
+  await expect(page.getByText('Cấp 2')).toBeVisible();
+  await expect(page.getByText('Cấp 3')).toBeVisible();
+  await expect(page.getByText(/Chọn tối đa \d+ cấp, theo thứ tự bấm/)).toBeVisible();
+  // Trường ngày đã chọn: ô mức gom, mặc định Tháng. Bỏ ba trường định danh: không có trong danh sách.
+  await expect(page.getByRole('combobox', { name: /Mức gom của Ngày tạo/ })).toContainText('Tháng');
+  await expect(page.getByRole('button', { name: /Tên phụ huynh|SĐT|Tên học sinh/ })).toHaveCount(0);
+  await expectAccessible(page);
+  // Bấm lại để bỏ: cấp sau dồn lên.
+  await pick(/^Stage/).click();
+  await expect(page.getByText('Cấp 3')).toHaveCount(0);
+});
+
 test('Tạo cơ hội trực tiếp: chặn ô trống; lưu xong mở cơ hội L1 không có lead gốc', async ({
   page,
 }, testInfo) => {
