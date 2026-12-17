@@ -118,7 +118,7 @@ select is(pg_temp.err($$select app.opportunity_group_counts('{}'::jsonb, array['
 select is(pg_temp.err($$select app.lead_group_counts('{}'::jsonb, array['stage'])$$), 'HMT_KHONG_CO_QUYEN', 'Học sinh không đếm nhóm lead');
 select pg_temp.claims(pg_temp.uid('sale5'), 'aal2');
 select is((app.opportunity_group_counts('{}'::jsonb, array['branch', 'stage', 'source']) ->> 'total')::bigint,
-          (select coalesce(sum((g ->> 'count')::bigint), 0) from jsonb_array_elements(app.opportunity_group_counts('{}'::jsonb, array['branch']) -> 'groups') g where g ->> 'k1' = (select id::text from app.branch where code = 'CS5')),
+          (select coalesce(sum((g ->> 'count')::bigint), 0)::bigint from jsonb_array_elements(app.opportunity_group_counts('{}'::jsonb, array['branch']) -> 'groups') g where g ->> 'k1' = (select id::text from app.branch where code = 'CS5')),
           'Sale CS5: 3 cấp chỉ đếm cơ sở của mình, phạm vi không bị nới');
 select is(pg_temp.err($$select app.opportunity_group_counts('{}'::jsonb, array['stage', 'source_type', 'branch', 'owner'])$$), 'HMT_GROUP_BY_QUA_NHIEU_CAP', 'Sale CS5: vượt trần vẫn bị chặn');
 
