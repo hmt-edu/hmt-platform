@@ -81,6 +81,49 @@ test('Group By: chọn tới số cấp của tham số, nhãn Cấp 1/2/3, trư
   await expect(page.getByText('Cấp 3')).toHaveCount(0);
 });
 
+test('Group By 3 tầng: mở từng tầng, số mỗi tầng bằng tổng các nhóm con; Kanban rồi quay lại vẫn đủ cấp', async ({
+  page,
+}, testInfo) => {
+  const setup = setupOf(testInfo.project.name);
+  await login(page, setup.account);
+  await page.goto('/crm/co-hoi');
+  await expect(page.getByRole('heading', { level: 1, name: 'Cơ hội' })).toBeVisible();
+  await page.getByPlaceholder(/Tìm tên, SĐT, mã/).fill(setup.mark);
+  await page.getByRole('button', { name: 'Group By' }).click();
+  const pick = (name: RegExp) => page.getByRole('button', { name }).last();
+  await pick(/^Stage/).click();
+  await pick(/^Sale phụ trách/).click();
+  await pick(/^Cơ sở/).click();
+  await page.keyboard.press('Escape');
+  const groups = page.locator('button[aria-expanded]').filter({ hasText: /\(\d+\)/ });
+  const countOf = async (index: number) =>
+    Number(/\((\d+)\)/.exec((await groups.nth(index).textContent()) ?? '')?.[1]);
+  await expect(groups.first()).toBeVisible();
+  const top = await countOf(0);
+  // Mở tầng 1 rồi tầng 2: số các nhóm con (do máy chủ đếm) cộng lại bằng số của nhóm cha.
+  await groups.first().click();
+  const afterOpen = await groups.count();
+  expect(afterOpen).toBeGreaterThan(1);
+  let childSum = 0;
+  let i = 1;
+  // Mức thụt lề của nhóm = toạ độ ngang của nút; con của nhóm cha thụt vào hơn nhóm cha.
+  const xOf = async (index: number) => (await groups.nth(index).boundingBox())?.x ?? 0;
+  const topX = await xOf(0);
+  const childX = await xOf(1);
+  expect(childX).toBeGreaterThan(topX);
+  while (i < afterOpen && (await xOf(i)) > topX) {
+    if ((await xOf(i)) === childX) childSum += await countOf(i);
+    i += 1;
+  }
+  expect(childSum).toBe(top);
+  await expectAccessible(page);
+  // Kanban: giữ Group By; quay lại Danh sách thì đủ cấp.
+  await page.getByRole('button', { name: 'Kanban' }).click();
+  await page.getByRole('button', { name: 'Danh sách' }).click();
+  await page.getByRole('button', { name: 'Group By' }).click();
+  await expect(page.getByText('Cấp 3')).toBeVisible();
+});
+
 test('Tạo cơ hội trực tiếp: chặn ô trống; lưu xong mở cơ hội L1 không có lead gốc', async ({
   page,
 }, testInfo) => {

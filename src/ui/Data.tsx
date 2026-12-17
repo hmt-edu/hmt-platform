@@ -136,13 +136,16 @@ export type TableGroup<Row> = {
   /** Nhóm lá tải dòng khi mở (Group By ở máy chủ): đang tải, và nút "Xem thêm" khi còn dòng chưa tải. */
   loading?: boolean | undefined;
   more?: { remaining: number; loading: boolean; onMore: () => void } | undefined;
+  /** Nhóm lá chưa mở được dòng (máy chủ chưa có bộ lọc cho trường này): hiện câu này thay cho dòng. */
+  hint?: string | undefined;
 };
 
 type DisplayItem<Row> =
   | { kind: 'group'; group: TableGroup<Row>; depth: number; open: boolean }
   | { kind: 'row'; row: Row }
   | { kind: 'more'; group: TableGroup<Row>; depth: number }
-  | { kind: 'loading'; group: TableGroup<Row>; depth: number };
+  | { kind: 'loading'; group: TableGroup<Row>; depth: number }
+  | { kind: 'hint'; group: TableGroup<Row>; depth: number };
 
 /** `toggled`: các nhóm người dùng đã đảo trạng thái so với mặc định (mặc định mở, hoặc đóng khi `defaultOpen` sai). */
 function flatten<Row>(
@@ -159,6 +162,7 @@ function flatten<Row>(
         ? [{ kind: 'loading' as const, group, depth: depth + 1 }]
         : []),
       ...(group.more ? [{ kind: 'more' as const, group, depth: depth + 1 }] : []),
+      ...(group.hint ? [{ kind: 'hint' as const, group, depth: depth + 1 }] : []),
     ];
     const inner: DisplayItem<Row>[] = open
       ? group.children.length > 0
@@ -349,6 +353,17 @@ export function Table<Row>({
                   </li>
                 );
               }
+              if (item.kind === 'hint') {
+                return (
+                  <li
+                    key={`${item.group.key}#hint`}
+                    className="p-2 text-caption text-fg-muted"
+                    style={{ paddingLeft: `${item.depth * 12}px` }}
+                  >
+                    {item.group.hint}
+                  </li>
+                );
+              }
               if (item.kind === 'more') {
                 return (
                   <li
@@ -507,6 +522,19 @@ export function Table<Row>({
                         style={{ paddingLeft: `${16 + item.depth * 20}px` }}
                       >
                         <Skeleton className="w-1/3" />
+                      </td>
+                    </tr>
+                  );
+                }
+                if (item.kind === 'hint') {
+                  return (
+                    <tr key={`${item.group.key}#hint`} className="h-[34px]">
+                      <td
+                        colSpan={columns.length + (selectable ? 1 : 0)}
+                        className="text-caption text-fg-muted"
+                        style={{ paddingLeft: `${16 + item.depth * 20}px` }}
+                      >
+                        {item.group.hint}
                       </td>
                     </tr>
                   );

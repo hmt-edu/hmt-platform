@@ -91,6 +91,89 @@ export function groupFilter(field: string, key: string): LeadFilters {
   return {};
 }
 
+/** Trường nhóm luôn có giá trị: không có nhóm «Chưa có». */
+const ALWAYS_SET = new Set(['stage', 'source_type', 'source', 'owner', 'branch', 'created_at']);
+
+/** Khoảng thời gian (giờ Việt Nam, `to` loại trừ) của một nhóm ngày/tuần/tháng theo mức gom; khoá lạ thì null. */
+export function groupDateSpan(key: string, level: string): { from: string; to: string } | null {
+  if (level === 'thang') {
+    const m = /^(\d{4})-(\d{2})$/.exec(key);
+    if (!m) return null;
+    const year = Number(m[1]);
+    const month = Number(m[2]);
+    const start = vnDayStartOf(`${m[1]}-${m[2]}-01`);
+    const nextMonth = month === MONTHS_IN_YEAR ? [year + 1, 1] : [year, month + 1];
+    const end = vnDayStartOf(`${nextMonth[0]}-${String(nextMonth[1]).padStart(2, '0')}-01`);
+    return start && end ? { from: start.toISOString(), to: end.toISOString() } : null;
+  }
+  const start = vnDayStartOf(key);
+  if (!start) return null;
+  const days = level === 'tuan' ? DAYS_IN_WEEK : 1;
+  return {
+    from: start.toISOString(),
+    to: new Date(start.getTime() + days * DAY_MS).toISOString(),
+  };
+}
+const MONTHS_IN_YEAR = 12; // allow-number: số tháng trong năm lịch, không phải số nghiệp vụ
+const DAYS_IN_WEEK = 7; // allow-number: một tuần lịch (thứ Hai tới Chủ nhật), không phải số nghiệp vụ
+
+/**
+ * Bộ lọc của một nhóm Group By nhiều cấp ở màn Lead và Cơ hội (mig 890). `dateLevels`: mức gom của trường ngày đang nhóm.
+ * Trả null khi hàm danh sách của máy chủ chưa có bộ lọc cho trường đó (hoặc cho nhóm «Chưa có» của nó): nhóm chỉ hiện số đếm.
+ */
+export function leadGroupFilter(dateLevels: Record<string, string> = {}) {
+  return (field: string, key: string): LeadFilters | null => {
+    if (key === '') {
+      if (field === 'next_appointment_at') return { no_appointment: true };
+      return ALWAYS_SET.has(field) ? {} : null;
+    }
+    switch (field) {
+      case 'stage':
+      case 'substage':
+      case 'source_type':
+      case 'source':
+      case 'channel':
+      case 'study_mode':
+        return { [field]: [key] };
+      case 'campaign':
+        return { campaign_id: key };
+      case 'owner':
+        return { owner_id: key };
+      case 'branch':
+        return { branch_id: key };
+      case 'created_at':
+      case 'next_appointment_at': {
+        const span = groupDateSpan(key, dateLevels[field] ?? 'thang');
+        if (!span) return null;
+        return field === 'created_at'
+          ? { created_from: span.from, created_to: span.to }
+          : { next_from: span.from, next_to: span.to };
+      }
+      default:
+        return null;
+    }
+  };
+}
+
+/** Ghép bộ lọc đang chọn với bộ lọc của nhóm: khoảng ngày lấy phần giao (nhóm không nới rộng bộ lọc ngày), còn lại nhóm ghi đè. */
+export function mergeLeadFilters(base: LeadFilters, group: LeadFilters): LeadFilters {
+  const merged: LeadFilters = { ...base, ...group };
+  for (const [from, to] of [
+    ['created_from', 'created_to'],
+    ['next_from', 'next_to'],
+  ] as const) {
+    const later = (a: unknown, b: unknown) =>
+      typeof a === 'string' && typeof b === 'string' ? (b > a ? b : a) : (a ?? b);
+    const earlier = (a: unknown, b: unknown) =>
+      typeof a === 'string' && typeof b === 'string' ? (b < a ? b : a) : (a ?? b);
+    if (base[from] !== undefined || group[from] !== undefined)
+      merged[from] = later(base[from], group[from]);
+    if (base[to] !== undefined || group[to] !== undefined)
+      merged[to] = earlier(base[to], group[to]);
+  }
+  return merged;
+}
+
 /** Trường nhóm của giao diện → tên trường của lead_group_counts. */
 export const GROUP_FIELD_OF: Record<string, string> = {
   stage: 'stage',
