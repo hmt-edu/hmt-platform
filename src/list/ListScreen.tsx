@@ -228,18 +228,23 @@ export function ListScreen<Row>({
   const chipFace = (chip: (typeof chips)[number]) =>
     plainDateChip && chip.kind === 'date' ? (
       <>
-        {/* Artifact S02a: phễu trong ô vuông cam. */}
+        {/* Artifact S02a: phễu 12px trắng trong ô vuông 20px nâu cam, bo 4px. */}
         <span
           aria-hidden="true"
-          className="inline-flex size-6 shrink-0 items-center justify-center rounded-control bg-brand-600 text-neutral-0"
+          className="inline-flex size-5 shrink-0 items-center justify-center rounded-tag bg-brand-700 text-neutral-0"
         >
-          <Icon name="filter" size={16} />
+          {/* Hệ biểu tượng chỉ có cỡ 16, 20, 24: thu về 12px bằng lớp size-3 cho đúng artifact. */}
+          <Icon name="filter" size={16} className="size-3" />
         </span>
         {chip.label.split(': ').slice(1).join(': ')}
       </>
     ) : (
       chip.label
     );
+  /** Artifact S02a (Ra soát 20:55 16/12): chip ngày của cổng GV không viền, bo 6px, nền cam nhạt, chữ nâu cam. */
+  const plainChip = (chip: (typeof chips)[number]) => plainDateChip && chip.kind === 'date';
+  const PLAIN_CHIP =
+    'inline-flex h-control-sm items-center gap-1.5 rounded-control bg-brand-50 pr-1 pl-1 text-caption font-semibold text-brand-700';
   const columnKeys = visibleColumnKeys(config, state);
   const columns: Column<Row>[] = columnKeys.flatMap((key) => {
     const c = config.columns.find((x) => x.key === key);
@@ -429,7 +434,11 @@ export function ListScreen<Row>({
                 .map((chip) => (
                   <span
                     key={chip.id}
-                    className="inline-flex h-control-sm items-center gap-1 rounded-full border border-brand-200 bg-brand-50 pr-1 pl-2.5 text-caption font-medium text-brand-800"
+                    className={
+                      plainChip(chip)
+                        ? PLAIN_CHIP
+                        : 'inline-flex h-control-sm items-center gap-1 rounded-full border border-brand-200 bg-brand-50 pr-1 pl-2.5 text-caption font-medium text-brand-800'
+                    }
                   >
                     {chipFace(chip)}
                     <button
@@ -718,12 +727,16 @@ export function ListScreen<Row>({
             <span
               key={chip.id}
               className={cn(
-                'inline-flex h-control-sm items-center gap-1 rounded-full border pr-1 pl-2.5 text-caption font-medium',
-                chip.kind === 'group'
-                  ? 'border-info-border bg-info-subtle text-on-info-subtle'
-                  : chip.kind === 'search' || chip.kind === 'date'
-                    ? 'border-border bg-surface-subtle text-fg'
-                    : 'border-brand-200 bg-brand-50 text-brand-800',
+                plainChip(chip)
+                  ? PLAIN_CHIP
+                  : 'inline-flex h-control-sm items-center gap-1 rounded-full border pr-1 pl-2.5 text-caption font-medium',
+                plainChip(chip)
+                  ? ''
+                  : chip.kind === 'group'
+                    ? 'border-info-border bg-info-subtle text-on-info-subtle'
+                    : chip.kind === 'search' || chip.kind === 'date'
+                      ? 'border-border bg-surface-subtle text-fg'
+                      : 'border-brand-200 bg-brand-50 text-brand-800',
               )}
             >
               {chipFace(chip)}

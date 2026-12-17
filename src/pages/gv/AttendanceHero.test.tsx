@@ -27,6 +27,10 @@ describe('đồng hồ điểm danh', () => {
     expect(clockText(900)).toBe('15:00');
     expect(clockText(45)).toBe('00:45');
     expect(clockText(7500)).toBe('2:05:00');
+    // Ra soát 20:55 16/12: buổi còn hơn một ngày không hiện «80:35:22» mà ghi số ngày.
+    expect(clockText(80 * 3600 + 35 * 60 + 22)).toBe('3 ngày 08:35:22');
+    expect(clockText(86_400)).toBe('1 ngày 00:00:00');
+    expect(clockText(86_399)).toBe('23:59:59');
     expect(secondsRemaining(60, 1000, 31_500)).toBe(30);
     expect(secondsRemaining(10, 0, 60_000)).toBe(0);
     expect(isHeroState('DA_DIEM_DANH')).toBe(false);
