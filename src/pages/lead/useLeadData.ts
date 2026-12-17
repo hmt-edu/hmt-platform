@@ -40,14 +40,23 @@ export function useLeadBoard(filters: LeadFilters, perColumn: number | null, ena
   });
 }
 
-export function useGroupCounts(filters: LeadFilters, fields: string[], enabled: boolean) {
+export function useGroupCounts(
+  filters: LeadFilters,
+  fields: string[],
+  enabled: boolean,
+  dateLevels: Record<string, string> = {},
+) {
   const supabase = useDb();
   return useQuery({
-    queryKey: ['lead-groups', filters, fields],
+    queryKey: ['lead-groups', filters, fields, dateLevels],
     enabled: enabled && fields.length > 0,
     placeholderData: keepPreviousData,
     queryFn: () =>
-      rpc<GroupCounts>(supabase, 'lead_group_counts', { p_filters: filters, p_fields: fields }),
+      rpc<GroupCounts>(supabase, 'lead_group_counts', {
+        p_filters: filters,
+        p_fields: fields,
+        p_date_levels: dateLevels,
+      }),
   });
 }
 

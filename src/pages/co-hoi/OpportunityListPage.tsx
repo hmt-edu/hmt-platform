@@ -9,6 +9,7 @@ import { AssignDialog } from '../../features/assign/AssignDialog';
 import { KanbanBoard } from '../../list/Kanban';
 import { forwardOnlyRule } from '../../list/kanbanLogic';
 import { ListScreen } from '../../list/ListScreen';
+import { groupDateLevelsParam } from '../../list/state';
 import type { ListState, ViewMode } from '../../list/types';
 import { errorOf, useDb, useIntSetting } from '../../lib/db';
 import { formatDateTime } from '../../lib/format';
@@ -92,6 +93,7 @@ export function OpportunityListPage() {
   const pageSize = useIntSetting('list_page_size_default');
   const maxPage = useIntSetting('list_page_size_max');
   const cardsPerColumn = useIntSetting('kanban_cards_per_column');
+  const groupMaxLevels = useIntSetting('list_group_by_max_levels');
 
   // Mở từ nút "Cơ hội" của trang Lead: chỉ cơ hội của lead đó (bỏ chip thì về danh sách chung).
   const [params, setParams] = useSearchParams();
@@ -124,8 +126,11 @@ export function OpportunityListPage() {
   const direct = useOppPage({ ...filters, direct_only: true }, undefined, 0, 1, true);
   const directTotal = direct.isPlaceholderData ? undefined : direct.data?.total;
   const config = useMemo(
-    () => buildOppConfig(catalogs, access, directTotal),
-    [catalogs, access, directTotal],
+    () => ({
+      ...buildOppConfig(catalogs, access, directTotal),
+      maxGroupLevels: groupMaxLevels ?? undefined,
+    }),
+    [catalogs, access, directTotal, groupMaxLevels],
   );
   const sortValue = sortParam(sort);
   const groupFields = state.group.flatMap((k) => (GROUP_FIELD_OF[k] ? [GROUP_FIELD_OF[k]] : []));
@@ -144,7 +149,8 @@ export function OpportunityListPage() {
     pageSize,
     view === 'list' && !grouped,
   );
-  const counts = useOppGroupCounts(filters, groupFields, view === 'list');
+  const dateLevels = useMemo(() => groupDateLevelsParam(config, state), [config, state]);
+  const counts = useOppGroupCounts(filters, groupFields, view === 'list', dateLevels);
   const cardLimit =
     cardsPerColumn === null
       ? null

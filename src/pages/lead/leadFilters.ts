@@ -94,9 +94,21 @@ export function groupFilter(field: string, key: string): LeadFilters {
 /** Trường nhóm của giao diện → tên trường của lead_group_counts. */
 export const GROUP_FIELD_OF: Record<string, string> = {
   stage: 'stage',
+  substage: 'substage',
+  source_type: 'source_type',
   source: 'source',
-  owner: 'owner',
+  channel: 'channel',
   study_mode: 'study_mode',
+  campaign: 'campaign',
+  owner: 'owner',
+  supporter: 'supporter',
+  branch: 'branch',
+  record_status: 'record_status',
+  school: 'school',
+  student_birth_year: 'student_birth_year',
+  need: 'need',
+  created_at: 'created_at',
+  next_appointment_at: 'next_appointment_at',
 };
 
 /** Sắp xếp: chỉ các kiểu máy chủ hỗ trợ (mới nhất, cũ nhất, lịch hẹn gần nhất, tên A-Z); khác thì mặc định. */

@@ -7,6 +7,7 @@ import {
   type Condition,
   type FieldType,
   type FilterField,
+  type GroupDateLevel,
   type GroupField,
   type ListConfig,
   type ListState,
@@ -15,6 +16,45 @@ import {
 export const MAX_GROUP_LEVELS = 2; // allow-number: Group By tối đa hai cấp theo thiết kế (K1_nhom)
 
 export { datePresetInstants, datePresetRange };
+
+/** Mức gom mặc định của trường ngày khi người dùng chưa chọn (mig 890: thiếu thì tháng). */
+export const DEFAULT_GROUP_DATE_LEVEL: GroupDateLevel = 'thang';
+
+export const GROUP_DATE_LEVEL_LABELS: Record<GroupDateLevel, string> = {
+  ngay: 'Ngày',
+  tuan: 'Tuần',
+  thang: 'Tháng',
+};
+
+/** Bấm một trường ở bảng Group By: chưa chọn thì thêm vào cuối (nếu chưa đủ cấp); đã chọn thì bỏ, cấp sau dồn lên. */
+export function toggleGroupKey(group: string[], key: string, maxLevels: number): string[] {
+  if (group.includes(key)) return group.filter((k) => k !== key);
+  return group.length >= maxLevels ? group : [...group, key];
+}
+
+/** Đổi mức gom của một trường ngày. */
+export function setGroupDateLevel(state: ListState, key: string, level: GroupDateLevel): ListState {
+  return { ...state, groupDateLevels: { ...state.groupDateLevels, [key]: level } };
+}
+
+/** Mức gom đang chọn của trường ngày (mặc định Tháng). */
+export function groupDateLevelOf(state: ListState, key: string): GroupDateLevel {
+  return state.groupDateLevels?.[key] ?? DEFAULT_GROUP_DATE_LEVEL;
+}
+
+/** Mức gom của các trường ngày đang nhóm, theo tên trường máy chủ, gửi làm `p_date_levels`. */
+export function groupDateLevelsParam(
+  config: { groupFields: { key: string; dateLevel?: boolean | undefined }[] },
+  state: ListState,
+  serverName: (key: string) => string = (k) => k,
+): Record<string, GroupDateLevel> {
+  const out: Record<string, GroupDateLevel> = {};
+  for (const key of state.group) {
+    if (config.groupFields.find((f) => f.key === key)?.dateLevel)
+      out[serverName(key)] = groupDateLevelOf(state, key);
+  }
+  return out;
+}
 
 export const DATE_PRESETS = [
   { key: '', label: 'Tất cả thời gian' },
@@ -135,7 +175,13 @@ export function chipsOf<Row>(state: ListState, config: ListConfig<Row>): Chip[] 
     });
   }
   if (state.group.length > 0) {
-    const names = state.group.map((k) => config.groupFields.find((g) => g.key === k)?.label ?? k);
+    const names = state.group.map((k) => {
+      const field = config.groupFields.find((g) => g.key === k);
+      const label = field?.label ?? k;
+      return field?.dateLevel
+        ? `${label} (${GROUP_DATE_LEVEL_LABELS[groupDateLevelOf(state, k)]})`
+        : label;
+    });
     chips.push({ id: 'group', kind: 'group', label: `Group By: ${names.join(' › ')}` });
   }
   if (state.datePreset !== '') {
@@ -151,7 +197,7 @@ export function chipsOf<Row>(state: ListState, config: ListConfig<Row>): Chip[] 
 
 export function removeChip(state: ListState, chipId: string): ListState {
   if (chipId === 'search') return { ...state, search: '' };
-  if (chipId === 'group') return { ...state, group: [] };
+  if (chipId === 'group') return { ...state, group: [], groupDateLevels: undefined };
   if (chipId === 'date') return { ...state, datePreset: '' };
   if (chipId.startsWith('quick:')) {
     const key = chipId.slice('quick:'.length);
@@ -167,7 +213,15 @@ export function removeChip(state: ListState, chipId: string): ListState {
 
 /** Xoá mọi lọc và nhóm; giữ cột và trường ngày đang chọn. */
 export function clearFilters(state: ListState): ListState {
-  return { ...state, search: '', quick: {}, conditions: [], group: [], datePreset: '' };
+  return {
+    ...state,
+    search: '',
+    quick: {},
+    conditions: [],
+    group: [],
+    groupDateLevels: undefined,
+    datePreset: '',
+  };
 }
 
 export function activeCount<Row>(state: ListState, config: ListConfig<Row>): number {

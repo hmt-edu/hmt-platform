@@ -5,6 +5,7 @@ import type { AccessView } from '../../nav/access';
 import { Code, Tag } from '../../ui/Data';
 import type { ListConfig, ListState } from '../../list/types';
 import { appointmentTag, codeAndName, formatPhone } from './leadFormat';
+import { leadOppGroupFields } from './leadGroupFields';
 import type { LeadRow } from './leadTypes';
 import { narrowSourceFilter, type LeadCatalogs } from './useCatalogs';
 import { FromLink } from '../../layout/FromLink';
@@ -248,12 +249,7 @@ export function buildLeadConfig(
         : []),
       { key: 'created', label: 'Ngày tạo', type: 'date' },
     ],
-    groupFields: [
-      { key: 'stage', label: 'Stage', value: (r) => r.stage_code },
-      { key: 'source', label: 'Channel', value: (r) => r.source_code },
-      { key: 'study_mode', label: 'Hình thức học', value: (r) => r.study_mode_code ?? '' },
-      { key: 'owner', label: 'Sale phụ trách', value: (r) => r.owner_id },
-    ],
+    groupFields: leadOppGroupFields<LeadRow>(),
     dateFields: [{ key: 'created', label: 'Ngày tạo' }],
     views: ['list', 'kanban'],
   };

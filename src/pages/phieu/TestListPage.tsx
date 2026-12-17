@@ -125,6 +125,7 @@ export function TestListPage() {
   const pageSize = useIntSetting('list_page_size_default');
   const maxPage = useIntSetting('list_page_size_max');
   const cardsPerColumn = useIntSetting('kanban_cards_per_column');
+  const groupMaxLevels = useIntSetting('list_group_by_max_levels');
 
   // Mở từ nút "Kiểm tra" của trang Cơ hội: chỉ phiếu của cơ hội đó, mọi thời gian (bỏ chip thì về danh sách chung).
   const [params, setParams] = useSearchParams();
@@ -164,8 +165,11 @@ export function TestListPage() {
     [rooms.data],
   );
   const config = useMemo(
-    () => buildTestConfig(catalogs, access, people, roomOptions),
-    [catalogs, access, people, roomOptions],
+    () => ({
+      ...buildTestConfig(catalogs, access, people, roomOptions),
+      maxGroupLevels: groupMaxLevels ?? undefined,
+    }),
+    [catalogs, access, people, roomOptions, groupMaxLevels],
   );
 
   const debounced = useDebounced(state.search);
