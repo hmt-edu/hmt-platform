@@ -116,8 +116,8 @@ export function exportBlockers(o: SessionOverview): MissingItem[] {
 }
 
 /**
- * Luồng buổi dạy (anh Trường 00:17, 00:19 16/12; Chat 20:07): mở bước `target` bị chặn khi một bước PHÍA TRƯỚC còn thiếu. Quay lại luôn được
- * (chỉ xét bước có số nhỏ hơn). Bước Chấm BTVN cũ (4) mở tự do, không chặn. «Đủ» như exportBlockers: đã điền ô bắt buộc, không xét nội dung.
+ * Luồng buổi dạy (anh Trường 00:17, 00:19 16/12; Chat 20:07): mở bước `target` bị chặn khi một bước PHÍA TRƯỚC `target` còn thiếu
+ * (chỉ xét bước có số nhỏ hơn bước đích, tính từ bước đích, không từ bước đang mở). Bước Chấm BTVN cũ (4) mở tự do, không chặn. «Đủ» như exportBlockers: đã điền ô bắt buộc, không xét nội dung.
  */
 export function stepGate(o: SessionOverview, target: SessionStepNo): MissingItem[] {
   if (target === 0 || target === STEP_NO.homework) return [];

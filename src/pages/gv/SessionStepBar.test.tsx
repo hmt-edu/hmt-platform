@@ -79,6 +79,19 @@ describe('S05: chưa điểm danh đủ thì khoá các bước sau (artifact, R
       '/gv/buoi/s/diem-danh',
     );
   });
+  it('đi vòng: đang ở Chấm BTVN cũ, bấm lùi vào Nhận xét HS khi còn thiếu bước trước thì vẫn bị chặn (Ra soát 16:56)', async () => {
+    render(
+      <MemoryRouter>
+        <SessionStepBar
+          sessionId="s"
+          current={4}
+          lock={{ from: 2, reason: '2 em chưa điểm danh' }}
+        />
+      </MemoryRouter>,
+    );
+    fireEvent.click(screen.getByText('Nhận xét HS'));
+    expect(await screen.findByText('Chưa mở được bước Nhận xét HS')).toBeTruthy();
+  });
   it('không khoá thì mọi bước khác bước đang mở đều là liên kết', () => {
     render(
       <MemoryRouter>
