@@ -180,6 +180,26 @@ function GradingForm({
     if (choice) setDraft(row, withStatus(draftOf(row), choice.code));
   }
 
+  // Bài Nộp sau chờ cập nhật nằm CÙNG khung cuộn với bảng chấm (Chat 20:21 17/12, lệch A): không ép bảng còn 128px.
+  const lateSection =
+    sheet.late.length > 0 ? (
+      <section aria-labelledby="gv08-late" className="flex flex-col gap-2">
+        <h2 id="gv08-late" className="text-h4">
+          Bài Nộp sau chờ cập nhật · {sheet.late.length}
+        </h2>
+        <p className="text-caption text-fg-muted">Cập nhật ở đây, không mở lại buổi cũ.</p>
+        <ul className="flex flex-col gap-2">
+          {sheet.late.map((item) => (
+            <LateRow
+              key={`${item.assigned_session_id}:${item.student_id}`}
+              item={item}
+              sessionId={sessionId}
+            />
+          ))}
+        </ul>
+      </section>
+    ) : null;
+
   // L16: laptop cao đúng bằng phần còn lại của cửa sổ (trừ thanh trên và đệm của khung); vùng danh sách em lấp chỗ trống và cuộn trong khung.
   return (
     <div className="flex w-full flex-1 flex-col gap-3 p-4 lg:h-[calc(100dvh-var(--topbar-height)-2.5rem)] lg:flex-none lg:pb-0 short:gap-2">
@@ -441,27 +461,13 @@ function GradingForm({
                 </ul>
               </section>
             )}
+            {lateSection}
           </div>
         </>
       )}
 
-      {sheet.late.length > 0 && (
-        <section aria-labelledby="gv08-late" className="flex flex-col gap-2">
-          <h2 id="gv08-late" className="text-h4">
-            Bài Nộp sau chờ cập nhật · {sheet.late.length}
-          </h2>
-          <p className="text-caption text-fg-muted">Cập nhật ở đây, không mở lại buổi cũ.</p>
-          <ul className="flex flex-col gap-2">
-            {sheet.late.map((item) => (
-              <LateRow
-                key={`${item.assigned_session_id}:${item.student_id}`}
-                item={item}
-                sessionId={sessionId}
-              />
-            ))}
-          </ul>
-        </section>
-      )}
+      {/* Màn không có bảng chấm (trống, đầu lớp, không giao): bài Nộp sau vẫn hiện riêng. */}
+      {!(!empty && canGrade && sheet.prev) && lateSection}
 
       {/* Artifact S09 (Ra soát 01:13 16/12, Chat chốt lại): chân bên phải chỉ «Đã lưu tự động ✓» · «Về Buổi dạy» · «Đánh dấu đã xong»;
           không «Quay lại», không «Lưu nháp». */}
