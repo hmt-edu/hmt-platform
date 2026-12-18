@@ -39,7 +39,7 @@ select is(pg_temp.codes('LEVEL'), array['S', 'A', 'B', 'C'], 'Trình độ S, A,
 select is(pg_temp.codes('FRAMEWORK_LEVEL'), array['CB', 'NC'], 'Cấp độ khung CB, NC');
 
 -- Nguồn 3 tầng.
-select is((select count(*)::int from app.catalog_item where catalog_code = 'SOURCE_TYPE'), 6, 'Nguồn: 6 loại');
+select is((select count(*)::int from app.catalog_item where catalog_code = 'SOURCE_TYPE' and not extra ? 'renew_of'), 6, 'Nguồn: 6 loại gốc (mig 896 thêm 4 loại Renew riêng, kiểm ở bài 896)');
 select is((select count(*)::int from app.catalog_item where catalog_code = 'SOURCE'), 12, 'Nguồn: 12 nguồn (11 ban đầu + Transfer, mig 871)');
 select is((select count(*)::int from app.catalog_item where catalog_code = 'SOURCE_CHANNEL'), 15, 'Nguồn: 15 kênh (14 ban đầu + Sibling Transfer, mig 871)');
 select is((select p.code from app.catalog_item c join app.catalog_item p on p.id = c.parent_id
