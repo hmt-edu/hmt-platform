@@ -24,7 +24,7 @@ import {
   RolesDialog,
   TempPasswordDialog,
 } from './UserDialogs';
-import { EmailDialog } from './UserCreate';
+import { EmailDialog, SetPasswordDialog } from './UserCreate';
 import { roleNames, staffKind } from './userLogic';
 import { LOGIN_RESULT_LABEL, type UserRecord } from './userTypes';
 import {
@@ -53,6 +53,7 @@ type Dialog =
   | 'revoke'
   | 'mfa'
   | 'password'
+  | 'setPassword'
   | null;
 
 export function UserRecordPage() {
@@ -151,6 +152,15 @@ function UserView({ record }: { record: UserRecord }) {
                 label: 'Đặt lại mật khẩu',
                 onSelect: () => setDialog('password'),
               },
+              ...(isStaff
+                ? [
+                    {
+                      kind: 'action' as const,
+                      label: 'Đặt mật khẩu tay',
+                      onSelect: () => setDialog('setPassword'),
+                    },
+                  ]
+                : []),
               {
                 kind: 'action' as const,
                 label: 'Đặt lại hai bước',
@@ -332,6 +342,13 @@ function UserView({ record }: { record: UserRecord }) {
         label={record.username ?? record.display_name}
         currentEmail={record.login_name}
         onDone={done('Đã lưu email mới.')}
+      />
+      <SetPasswordDialog
+        open={dialog === 'setPassword'}
+        onOpenChange={close}
+        userId={record.id}
+        label={record.username ?? record.display_name}
+        onDone={done('Đã đặt mật khẩu. Người này phải đổi mật khẩu ở lần đăng nhập đầu.')}
       />
       <TempPasswordDialog
         password={tempPassword}
