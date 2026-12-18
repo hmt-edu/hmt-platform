@@ -53,7 +53,7 @@ select is((select array_agg(code order by sort_order) from app.catalog_item
           'R-CRM-06: L5Q xếp ngay sau L5O, trước L6A');
 select is((select p.code from app.catalog_item i join app.catalog_item p on p.id = i.parent_id
            where i.catalog_code = 'OPP_SUBSTAGE' and i.code = 'L5Q'), 'L5', 'L5Q thuộc L5');
-select is((select count(*)::int from app.catalog_item where catalog_code = 'TEST_CANCEL_REASON'), 13, 'Danh mục 13 có 13 lý do huỷ test');
+select is((select count(*)::int from app.catalog_item where catalog_code = 'TEST_CANCEL_REASON' and is_active), 13, 'Danh mục 13 có 13 lý do huỷ test đang dùng (mig 895 thêm mục kỹ thuật Ngừng sẵn «Cơ hội dừng chăm sóc»)');
 select is((select l.code from app.catalog_item i join app.catalog_item l on l.id = i.linked_item_id
            where i.catalog_code = 'TEST_CANCEL_REASON' and i.name = 'Trung tâm không xếp được lịch test'), 'L5M',
           'R-CRM-06 (sửa 04/11, T3b): "Trung tâm không xếp được lịch test" nối L5M (L5Q Ngừng)');
