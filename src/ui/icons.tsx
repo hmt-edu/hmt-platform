@@ -87,6 +87,7 @@ import {
   CalendarCheck,
   RotateCw,
   Undo2,
+  Save,
   ZoomIn,
   ZoomOut,
   Sun,
@@ -189,6 +190,7 @@ export const ICONS = {
   rotate: RotateCw,
   /** «↺ Làm lại» ở chân các bước buổi dạy (artifact S05, S07). */
   undo: Undo2,
+  save: Save,
   zoomIn: ZoomIn,
   zoomOut: ZoomOut,
 } satisfies Record<string, LucideIcon>;

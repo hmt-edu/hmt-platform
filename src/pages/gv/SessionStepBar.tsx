@@ -5,7 +5,7 @@ import { useState } from 'react';
 import { Link } from 'react-router';
 import { cn } from '../../ui/cn';
 import { Icon } from '../../ui/icons';
-import { missingCounts, stepGate, stepPathOf, type MissingItem } from './sessionCompletion';
+import { stepGate, stepPathOf, type MissingItem } from './sessionCompletion';
 import type { SessionOverview } from './sessionContent';
 import { buildSteps, doneStepNumbers, STEP_NO, type SessionStepNo } from './sessionSteps';
 import { StepGateDialog } from './StepGateDialog';
@@ -59,7 +59,6 @@ function StepBarView({
   overview,
 }: StepBarProps) {
   const doneSteps = new Set<SessionStepNo>(done);
-  const counts = overview ? missingCounts(overview) : {};
   const [gate, setGate] = useState<{ target: string; items: MissingItem[] } | null>(null);
   /**
    * Việc chặn mở bước `no` (anh Trường 00:17 16/12): bước đứng TRƯỚC bước đích còn thiếu; Chấm BTVN cũ mở tự do.
@@ -87,14 +86,13 @@ function StepBarView({
       <ol
         aria-label="Các bước của buổi"
         // Artifact S03..S07: các bước có lề 60px hai bên, bước đầu sát lề trái, bước cuối sát lề phải, gạch nối giãn ở giữa (Ra soát 04:25).
-        className="flex items-stretch gap-1 rounded-card border border-border bg-surface px-3 text-caption lg:px-[60px] lg:text-body"
+        className="flex items-stretch gap-1 rounded-[14px] bg-surface px-3 text-caption shadow-1 lg:px-[60px] lg:text-body"
       >
         {STEPS.map(({ title: usual, path, icon }, no) => {
           const title = exam && no === 3 ? 'Chấm điểm' : usual;
           const isCurrent = no === current;
           // «Buổi dạy» coi như xong khi đã sang bước sau; bước đang mở luôn hiện biểu tượng của nó (RS-511 L12).
           const isDone = doneSteps.has(no as SessionStepNo) || (no === 0 && current > 0);
-          const count = counts[no as SessionStepNo];
           const blockers = blockersOf(no as SessionStepNo);
           const body = (
             <>
@@ -110,12 +108,7 @@ function StepBarView({
                 )}
               >
                 <Icon name={icon} size={16} />
-                {/* Chấm đỏ: số việc còn thiếu của bước (anh Trường 00:19 16/12). */}
-                {count !== undefined && !isDone && (
-                  <span className="absolute -top-1 -right-1 flex h-4 min-w-4 items-center justify-center rounded-full bg-danger-solid px-1 text-[10px] leading-none font-bold text-on-danger-solid">
-                    {count}
-                  </span>
-                )}
+                {/* Artifact 18ef (Chat 10:10 18/12): không chấm đỏ đếm việc thiếu trên thanh bước; việc thiếu báo ở hộp khi bấm đi tiếp. */}
                 {isDone && !isCurrent && (
                   <span className="absolute -right-0.5 -bottom-0.5 flex size-3.5 items-center justify-center rounded-full bg-success-solid text-neutral-0">
                     <span className="text-[10px] leading-none font-bold">✓</span>
