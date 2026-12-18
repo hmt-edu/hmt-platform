@@ -44,6 +44,9 @@ test('GV-05: Cả lớp có mặt thì tự lưu ngay; tải lại vẫn còn (C
     'true',
   );
   await expect(page.getByRole('link', { name: 'Tiếp theo: Ghi nội dung buổi' })).toHaveCount(0);
+  // Artifact 18ef (Chat 10:10 18/12): chân có «Lưu nháp», không «Quay lại».
+  await expect(page.getByRole('button', { name: 'Lưu nháp' })).toBeVisible();
+  await expect(page.getByRole('link', { name: /Quay lại/ })).toHaveCount(0);
   await expectAccessible(page);
   await page.getByRole('button', { name: /Tick nhanh: có mặt cả lớp/ }).click();
   await page.getByRole('alertdialog').getByRole('button', { name: 'Đồng ý' }).click();
