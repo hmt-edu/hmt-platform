@@ -73,3 +73,10 @@ describe('vòng quanh nút «Điểm danh» (artifact S03, S03b; Chat 23:30 15/1
     expect(halos(container)).toBe(0);
   });
 });
+
+it('quá hạn: nút xám LẠNH đúng dải màu canvas S03b (Chat 10:50 17/12)', () => {
+  show('QUA_HAN', null);
+  const link = screen.getByRole('link', { name: /Điểm danh/ });
+  expect(link.className).toContain('var(--gv-cool-300)');
+  expect(link.className).not.toContain('var(--neutral-500)');
+});

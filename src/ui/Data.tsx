@@ -45,7 +45,10 @@ export function Tag({
         pill ? 'h-6 min-w-0 rounded-full px-2.5 font-semibold' : 'rounded-tag px-2 font-medium',
         wrap ? 'min-h-[22px] max-w-32 py-0.5 text-left' : !pill && 'h-[22px]',
         !wrap && 'whitespace-nowrap',
-        TAG_TONES[tone],
+        // Viên thuốc trung tính của cổng GV dùng xám LẠNH của canvas (S03 .sl .p; Chat 10:50 17/12), không xám ấm chung.
+        pill && tone === 'neutral'
+          ? 'bg-[var(--gv-cool-100)] text-[var(--gv-cool-700)]'
+          : TAG_TONES[tone],
       )}
     >
       {dot && <span aria-hidden="true" className="size-2 shrink-0 rounded-full bg-current" />}

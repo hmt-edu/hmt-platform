@@ -4,8 +4,10 @@ import { GvAvatar } from './GvAvatar';
 import { initialsOf } from './gvInitials';
 
 describe('ô chữ tắt cổng Giáo viên (artifact)', () => {
-  it('lấy chữ đầu của hai từ cuối, bỏ phần trong ngoặc, tên rỗng thì «?»', () => {
-    expect(initialsOf('Phạm Ngọc Nam')).toBe('NN');
+  it('lấy chữ đầu của họ và chữ đầu của tên, bỏ phần trong ngoặc, tên rỗng thì «?»', () => {
+    expect(initialsOf('Phạm Ngọc Nam')).toBe('PN');
+    // Lỗi Ra soát 20:55 16/12: «Đặng Kịch Bản Minh» ra «BM» (hai chữ cuối); đúng là «ĐM».
+    expect(initialsOf('Đặng Kịch Bản Minh')).toBe('ĐM');
     expect(initialsOf('Trần Minh (lớp 8A)')).toBe('TM');
     expect(initialsOf('An')).toBe('A');
     expect(initialsOf('  ')).toBe('?');

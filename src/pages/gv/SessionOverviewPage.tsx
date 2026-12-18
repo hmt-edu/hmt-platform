@@ -195,7 +195,7 @@ function Students({ sheet, error }: { sheet: AttendanceSheet | undefined; error:
               // Artifact S03b: dòng cao ~59px, ô chữ tắt 38px, tên ~17px (Ra soát đo 01:33 15/12).
               <li key={s.student_id} className="flex items-center gap-3 py-2.5">
                 {/* Artifact S03: số thứ tự nằm trong ô xám nhỏ. */}
-                <span className="inline-flex size-6 shrink-0 items-center justify-center rounded-tag bg-surface-subtle text-fg-muted tabular">
+                <span className="inline-flex size-6 shrink-0 items-center justify-center rounded-tag bg-[var(--gv-cool-100)] text-[var(--gv-cool-700)] tabular">
                   {i + 1}
                 </span>
                 <GvAvatar name={s.full_name} size="list" />
