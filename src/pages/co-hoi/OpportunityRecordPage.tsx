@@ -23,7 +23,8 @@ import { useAccess } from '../../nav/AccessContext';
 import { DetailField, DetailSection, RecordDetail, type DetailMode } from '../../record/Detail';
 import { Button } from '../../ui/Button';
 import { Tag } from '../../ui/Data';
-import { StateView, Spinner } from '../../ui/Feedback';
+import { Alert, StateView, Spinner } from '../../ui/Feedback';
+import { ConfirmDialog } from '../../ui/Dialogs';
 import { INPUT_CLASS, TextAreaField } from '../../ui/Field';
 import { Icon } from '../../ui/icons';
 import { DateInput } from '../../ui/Inputs';
@@ -56,11 +57,17 @@ import type { OppRecord, OppTest } from './oppTypes';
 import { L8D_CODE, l8dReason } from './oppL8d';
 import { L8dDialog } from './L8dDialog';
 import { StageDialog, type StageSubmit } from './StageDialog';
+import { StopCareDialog } from './StopCareDialog';
+import { renewToast, stoppedLine } from './oppCare';
 import {
   assignOpportunities,
   changeOpportunityStage,
+  renewOpportunities,
+  resumeOpportunityCare,
   setOpportunityL8d,
+  stopOpportunityCare,
   useL8dEnabled,
+  useOppCare,
   useOpportunity,
   useRefreshOppRecord,
 } from './useOppData';
@@ -113,24 +120,32 @@ function OpportunityView({ record }: { record: OppRecord }) {
   const queryClient = useQueryClient();
 
   const merged = record.record_status === 'DA_GOP';
+  // Dừng chăm sóc (mig 895, Q-46): cơ hội đang dừng không tạo báo giá, đơn, lịch hẹn, phiếu, không đổi giai đoạn; máy chủ chặn lại ở bảng.
+  const care = useOppCare(record.id, !merged);
+  const lost = care.data?.care_status === 'lost';
+  const LOST_REASON = 'Cơ hội đang dừng chăm sóc: bấm «Chăm sóc lại» trước.';
   // Tạo báo giá (R-CRM-19): cần quyền lập báo giá, phân hệ Bán hàng bật, cơ hội chưa gộp; máy chủ kiểm lại khi Lưu.
   const quoteReason: { ok: true } | { ok: false; reason: string } = merged
     ? { ok: false, reason: 'Cơ hội đã gộp vào bản khác, không tạo báo giá.' }
-    : !access.can('QUOTATION', 'TAO')
-      ? { ok: false, reason: 'Bạn không có quyền lập báo giá.' }
-      : !access.featureOn('BAN_HANG')
-        ? { ok: false, reason: 'Phân hệ Bán hàng chưa bật ở cơ sở này.' }
-        : { ok: true };
-  // Tạo đơn hàng (R-CRM-16): cơ hội ở L8, chưa gộp, có quyền tạo đơn, Bán hàng bật; máy chủ kiểm lại khi Lưu.
-  const orderReason: { ok: true } | { ok: false; reason: string } = merged
-    ? { ok: false, reason: 'Cơ hội đã gộp vào bản khác, không tạo đơn hàng.' }
-    : record.stage_code !== 'L8'
-      ? { ok: false, reason: 'Chỉ tạo đơn hàng khi cơ hội ở L8' }
-      : !access.can('SALES_ORDER', 'TAO')
-        ? { ok: false, reason: 'Bạn không có quyền tạo đơn hàng.' }
+    : lost
+      ? { ok: false, reason: LOST_REASON }
+      : !access.can('QUOTATION', 'TAO')
+        ? { ok: false, reason: 'Bạn không có quyền lập báo giá.' }
         : !access.featureOn('BAN_HANG')
           ? { ok: false, reason: 'Phân hệ Bán hàng chưa bật ở cơ sở này.' }
           : { ok: true };
+  // Tạo đơn hàng (R-CRM-16): cơ hội ở L8, chưa gộp, có quyền tạo đơn, Bán hàng bật; máy chủ kiểm lại khi Lưu.
+  const orderReason: { ok: true } | { ok: false; reason: string } = merged
+    ? { ok: false, reason: 'Cơ hội đã gộp vào bản khác, không tạo đơn hàng.' }
+    : lost
+      ? { ok: false, reason: LOST_REASON }
+      : record.stage_code !== 'L8'
+        ? { ok: false, reason: 'Chỉ tạo đơn hàng khi cơ hội ở L8' }
+        : !access.can('SALES_ORDER', 'TAO')
+          ? { ok: false, reason: 'Bạn không có quyền tạo đơn hàng.' }
+          : !access.featureOn('BAN_HANG')
+            ? { ok: false, reason: 'Phân hệ Bán hàng chưa bật ở cơ sở này.' }
+            : { ok: true };
   const canEdit = access.can('OPPORTUNITY', 'SUA') && !merged;
   const canAssign = access.can('OPPORTUNITY', 'GIAO_VIEC') && !merged;
   // L8D «Đã chốt – đơn trên Sheet» (mig 850): hỏi tham số của cơ sở chỉ khi cơ hội ở L8 và người xem được sửa; máy chủ kiểm lại khi Lưu.
@@ -138,8 +153,9 @@ function OpportunityView({ record }: { record: OppRecord }) {
   const l8d = l8dReason(record, l8dEnabled.data ?? null, canEdit);
   // Gộp trùng dùng quyền Duyệt trên phân hệ Cơ hội (R-CRM-22); bản đã gộp chỉ đọc.
   const canMerge = access.can('OPPORTUNITY', 'DUYET') && !merged;
-  const canAppt = access.can('APPOINTMENT', 'TAO') && !merged;
-  const canCreateTest = access.can('STUDENT_TEST', 'TAO') && !merged;
+  const canAppt = access.can('APPOINTMENT', 'TAO') && !merged && !lost;
+  const canCreateTest = access.can('STUDENT_TEST', 'TAO') && !merged && !lost;
+  const canRenew = canEdit && access.can('OPPORTUNITY', 'TAO');
 
   const initial = useMemo<OppDraft>(() => toOppDraft(record), [record]);
   const [mode, setMode] = useState<DetailMode>('view');
@@ -152,6 +168,10 @@ function OpportunityView({ record }: { record: OppRecord }) {
   const [moveTo, setMoveTo] = useState<string | null>(null);
   const [l8dOpen, setL8dOpen] = useState(false);
   const [testOpen, setTestOpen] = useState(false);
+  const [stopOpen, setStopOpen] = useState(false);
+  const [renewOpen, setRenewOpen] = useState(false);
+  const [careBusy, setCareBusy] = useState(false);
+  const [careError, setCareError] = useState<string | null>(null);
 
   const editing = mode !== 'view';
   const ems = useEmEditing(record.students ?? []);
@@ -251,6 +271,43 @@ function OpportunityView({ record }: { record: OppRecord }) {
   const plan = moveTo ? planStageChange(record, moveTo) : null;
   const lastCompleted: OppTest | null =
     record.tests.find((t) => t.status_code === 'COMPLETED') ?? null;
+
+  /** Chăm sóc lại (mig 895): lỗi (trùng phụ huynh, học sinh đang chăm sóc) hiện ở dòng báo đầu trang. */
+  async function resume() {
+    setCareBusy(true);
+    setCareError(null);
+    try {
+      await resumeOpportunityCare(supabase, record.id);
+      await refreshRecord();
+      toast({ title: `Đã chăm sóc lại ${record.code}.` });
+    } catch (e) {
+      setCareError(errorOf(e).message);
+    } finally {
+      setCareBusy(false);
+    }
+  }
+
+  /** Tái khai thác (mig 896): xong thì mở cơ hội mới; bị bỏ qua thì giữ hộp và nêu lý do. */
+  async function renew() {
+    setCareBusy(true);
+    setCareError(null);
+    try {
+      const result = await renewOpportunities(supabase, [record.id]);
+      const created = result.created[0];
+      if (!created) {
+        setCareError(result.skipped[0]?.reason ?? 'Không tái khai thác được.');
+        return;
+      }
+      setRenewOpen(false);
+      await refreshRecord();
+      toast(renewToast(result));
+      openFrom(`/crm/co-hoi/${created.id}`);
+    } catch (e) {
+      setCareError(errorOf(e).message);
+    } finally {
+      setCareBusy(false);
+    }
+  }
 
   async function submitStage(data: StageSubmit) {
     if (!moveTo) return;
@@ -401,6 +458,10 @@ function OpportunityView({ record }: { record: OppRecord }) {
                 forwardOnly: true,
                 onSelect: (step) => {
                   if (merged) return;
+                  if (lost) {
+                    toast({ tone: 'warning', title: LOST_REASON });
+                    return;
+                  }
                   setMoveTo(step.code);
                 },
                 onLockedClick: (_step, reason) => toast({ tone: 'warning', title: reason }),
@@ -439,7 +500,32 @@ function OpportunityView({ record }: { record: OppRecord }) {
                 {record.substage_code === L8D_CODE ? 'Sửa ngày chốt L8D' : 'Chọn L8D'}
               </Button>
             )}
+            {/* Q-46: Dừng chăm sóc / Chăm sóc lại; Q-48: Tái khai thác (cơ hội đang dừng). Canvas chưa có khung, dựng theo khuôn TS-09. */}
+            {canEdit && care.data && !lost && (
+              <Button variant="secondary" onClick={() => setStopOpen(true)}>
+                Dừng chăm sóc
+              </Button>
+            )}
+            {canEdit && lost && (
+              <Button variant="secondary" loading={careBusy} onClick={() => void resume()}>
+                Chăm sóc lại
+              </Button>
+            )}
+            {canRenew && lost && (
+              <Button variant="secondary" onClick={() => setRenewOpen(true)}>
+                Tái khai thác
+              </Button>
+            )}
           </>
+        }
+        summary={
+          lost && care.data?.stop ? (
+            <Alert tone="warning">
+              {stoppedLine(care.data.stop, formatDateTime(care.data.stop.stopped_at))}
+              {care.data.stop.note ? ` · ${care.data.stop.note}` : ''}
+              {careError ? <p className="mt-1 text-danger">{careError}</p> : null}
+            </Alert>
+          ) : undefined
         }
         subStage={
           showSubstage ? (
@@ -858,6 +944,37 @@ function OpportunityView({ record }: { record: OppRecord }) {
           toast({ title: `Đã tạo phiếu ${created.code}.` });
           openFrom(`/crm/phieu-kiem-tra/${created.id}`);
         }}
+      />
+      {care.data && (
+        <StopCareDialog
+          open={stopOpen}
+          onOpenChange={setStopOpen}
+          subtitle={`Cơ hội ${record.code} · ${oppTitle(record)} · đang ở ${stageName(record.stage_code)}`}
+          care={care.data}
+          catalogs={catalogs}
+          onSubmit={async (data) => {
+            await stopOpportunityCare(supabase, { id: record.id, ...data });
+            await refreshRecord();
+            toast({ title: `Đã dừng chăm sóc ${record.code}.` });
+          }}
+        />
+      )}
+      <ConfirmDialog
+        open={renewOpen}
+        onOpenChange={(open) => {
+          setRenewOpen(open);
+          if (!open) setCareError(null);
+        }}
+        title="Tái khai thác cơ hội?"
+        summary={[
+          { label: 'Cơ hội gốc', value: `${record.code} · ${oppTitle(record)}` },
+          { label: 'Cơ hội mới', value: 'L1, loại nguồn Renew, giữ Nguồn và Medium' },
+        ]}
+        note="Cơ hội gốc giữ lý do dừng chăm sóc. Lịch hẹn, phiếu test, báo giá không chép sang cơ hội mới."
+        confirmLabel="Tái khai thác"
+        busy={careBusy}
+        error={careError}
+        onConfirm={() => void renew()}
       />
       <L8dDialog
         open={l8dOpen}
