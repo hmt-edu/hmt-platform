@@ -65,6 +65,7 @@ export function clockRefetchMs(state: ClockState | null | undefined): number | f
 
 const SECONDS_PER_MINUTE = 60; // allow-number: đổi đơn vị
 const SECONDS_PER_HOUR = 3600; // allow-number: đổi đơn vị
+const SECONDS_PER_DAY = 86_400; // allow-number: đổi đơn vị
 const MS_PER_SECOND = 1000; // allow-number: đổi đơn vị
 const pad = (n: number) => String(n).padStart(2, '0'); // allow-number: hai chữ số
 
@@ -73,10 +74,15 @@ export function secondsRemaining(secondsLeft: number, receivedAt: number, now: n
   return Math.max(0, secondsLeft - Math.floor((now - receivedAt) / MS_PER_SECOND));
 }
 
-/** «15:00», «00:45»; từ một giờ trở lên «2:05:00». */
+/**
+ * «15:00», «00:45»; từ một giờ trở lên «2:05:00»; từ một ngày trở lên «3 ngày 08:35:22» (Ra soát 20:55 16/12: buổi còn hơn 3 ngày
+ * hiện «80:35:22» khó đọc; số giây máy chủ trả đúng là tới giờ bắt đầu).
+ */
 export function clockText(seconds: number): string {
-  const hours = Math.floor(seconds / SECONDS_PER_HOUR);
+  const days = Math.floor(seconds / SECONDS_PER_DAY);
+  const hours = Math.floor((seconds % SECONDS_PER_DAY) / SECONDS_PER_HOUR);
   const minutes = Math.floor((seconds % SECONDS_PER_HOUR) / SECONDS_PER_MINUTE);
   const tail = `${pad(minutes)}:${pad(seconds % SECONDS_PER_MINUTE)}`;
+  if (days > 0) return `${days} ngày ${pad(hours)}:${tail}`;
   return hours > 0 ? `${hours}:${tail}` : tail;
 }

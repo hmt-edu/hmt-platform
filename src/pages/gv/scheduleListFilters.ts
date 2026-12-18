@@ -139,7 +139,8 @@ export function scheduleListConfig(
     screenCode: SCHEDULE_SCREEN_CODE,
     // Màn ẩn tiêu đề của khuôn (đã có «Lịch dạy» phía trên); chữ này là tên của bảng.
     title: 'Danh sách buổi dạy',
-    searchPlaceholder: 'Tìm lớp, mã lớp…',
+    // Chữ theo artifact S02a (Ra soát 20:55 16/12). Lưu ý: ô tìm hiện chỉ khớp tên lớp, mã lớp (buổi tải về chưa có tên học sinh).
+    searchPlaceholder: 'Tìm lớp, mã lớp, học sinh…',
     columns,
     defaultMaxColumns: columns.length,
     quickGroups,
