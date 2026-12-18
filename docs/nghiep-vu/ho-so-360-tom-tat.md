@@ -54,4 +54,6 @@ Hai cột, mỗi khối có tiêu đề; vùng nội dung hẹp thì một cột
 | Học sinh | Thông tin cá nhân; Phụ huynh và liên hệ; Hệ thống | Học tập tại HMT; Tài khoản app học sinh |
 | Phụ huynh | Liên hệ; Địa chỉ | Tại HMT; Hệ thống |
 
+**«Nhu cầu» của phụ huynh** (khối «Tại HMT», Chat chốt 30/11): chỉ đọc, lấy ô nhu cầu của **cơ hội mới nhất** theo ngày tạo; không có thì «—». Không thêm cột. Đọc qua `list_opportunities` rồi `get_opportunity` nên theo quyền Cơ hội · Xem: người chỉ xem được cơ sở mình thấy cơ hội mới nhất **ở cơ sở đó**; không có quyền thì «—». Cơ hội đã gộp không tính.
+
 Chế độ xem ẩn dòng trống, cuối khối ghi «Chưa có: …» kèm nút «Hiện dòng trống». Chế độ Sửa hiện đủ. Riêng hai tab này thay quy ước 26/11 «trường trống vẫn hiện nhãn»; các màn bản ghi khác giữ quy ước đó.

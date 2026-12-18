@@ -23,6 +23,7 @@ import { newTicketForParentPath } from './custFilters';
 import { Tag } from '../../ui/Data';
 import { Spinner, StateView } from '../../ui/Feedback';
 import { CustTabs } from './CustTabs';
+import { useParentNeed } from './useParentNeed';
 import { CustTickets } from './CustTickets';
 import { AppointmentTab, UpsaleTab } from './FollowUpTabs';
 import { ParentAccountTab } from './ParentAccountTab';
@@ -223,6 +224,8 @@ function ParentView({ record }: { record: ParentRecord }) {
       setSaving(false);
     }
   }
+  const need = useParentNeed(record.id);
+
   const text = (
     key: Exclude<keyof ParentDraft, 'province_code' | 'ward_code'>,
     label: string,
@@ -483,6 +486,12 @@ function ParentView({ record }: { record: ParentRecord }) {
                     label="Đang học tại"
                     hint="tự tính từ ghi danh của các con"
                     value={record.studying_at.join(', ')}
+                  />
+                  <DetailField
+                    mode="view"
+                    label="Nhu cầu"
+                    hint="chỉ xem, lấy từ cơ hội mới nhất"
+                    value={need}
                   />
                 </OverviewBlock>
                 <OverviewBlock title="Hệ thống" mode={mode} order="order-4">

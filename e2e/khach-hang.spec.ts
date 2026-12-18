@@ -70,6 +70,8 @@ test('KH-01 → KH-02: tìm phụ huynh theo SĐT, mở bản ghi, thấy hai co
     .first()
     .click();
   await expect(page.getByText('Chưa có con đang học').first()).toBeVisible();
+  // D-30-10: «Nhu cầu» chỉ đọc; phụ huynh giả chưa có cơ hội nên là «—».
+  await expect(page.getByText('Nhu cầu', { exact: true })).toBeVisible();
   await expect(page.getByRole('group', { name: 'Làm nhanh' })).toBeVisible();
   await expectAccessible(page);
   await page.getByRole('tab', { name: 'Các con' }).click();
