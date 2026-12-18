@@ -83,7 +83,7 @@ Mỗi hàm: một giao dịch, kiểm quyền bên trong, lỗi có mã `HMT_…
 | Tạo cơ hội từ lead | R-CRM-01 (cảnh báo kèm mã cơ hội cũ, xác nhận lần hai); gắn C4D cho lead |
 | Đổi giai đoạn cơ hội | R-CRM-02 (chỉ đi tới), R-CRM-03 (L5+ cần tên, năm sinh), R-CRM-12 (còn phiếu dang dở thì chặn L7/L8, nêu mã), R-CRM-14 (bỏ qua test cần lý do), R-CRM-13 (L6 không bấm tay), R-CRM-16 (L8 bắt L8A/B/C + xác nhận). Nhóm con L5 không chọn tay (R-CRM-15) |
 | Tạo phiếu kiểm tra | R-CRM-05 (sửa 16/10 tối): cơ hội ≥ L5, ngày giờ bắt buộc, tự sinh lịch hẹn nhắc; nhiều phiếu một cơ hội |
-| Đổi trạng thái phiếu: Bắt đầu test, Nộp bài, Hoàn thành, lùi bước | R-CRM-10, R-CRM-21. Hoàn thành cần: giáo viên chấm, điểm, nhận xét (không cần file đính kèm ở giai đoạn 1) |
+| Đổi trạng thái phiếu: Bắt đầu test, Nộp bài, Hoàn thành, lùi bước | R-CRM-10, R-CRM-21. Hoàn thành chỉ cần điểm (01/12/2026, mig 779; trước đó cần cả giáo viên chấm, nhận xét); không cần file đính kèm ở giai đoạn 1 |
 | Huỷ phiếu | R-CRM-06 (sửa 16/10 tối): lý do danh mục 13, "Lý do khác" bắt ghi chú |
 | Mở lại phiếu đã Huỷ về Nháp | R-CRM-10: bắt lý do |
 | Tính lại nhóm con L5 và lên L6 | R-CRM-15 (thứ tự ưu tiên khi nhiều phiếu), R-CRM-13. Chạy sau **mọi** lần đổi trạng thái phiếu, cùng giao dịch |
@@ -198,7 +198,7 @@ Thứ tự kiểm khi bấm L7/L8: R-CRM-03 → R-CRM-12 → R-CRM-14 → (L8) R
 ### TS-17 Phiếu test
 - **Nút theo trạng thái:** Nháp: Bắt đầu test, Đổi lịch → Đang test: Nộp bài → Chờ giáo viên chấm: ô kết quả + Hoàn thành.
 - **Kết quả:** người phụ trách phiếu (hoặc người có quyền Sửa phiếu) nhập thay giáo viên; chọn tên giáo viên chấm; lịch sử ghi "nhập thay" kèm người nhập.
-- **Nút Hoàn thành:** mờ đến khi đủ giáo viên chấm, điểm, nhận xét. Không có file đính kèm trong P3: bỏ ô và nút tải bài làm, đề, phiếu đánh giá.
+- **Nút Hoàn thành:** mờ đến khi có điểm (01/12/2026; trước đó đòi cả giáo viên chấm, nhận xét). Không có file đính kèm trong P3: bỏ ô và nút tải bài làm, đề, phiếu đánh giá.
 - **Sửa:**
   - Nút Sửa luôn hiện.
   - Ở Nháp/Đang test chỉ mở Người phụ trách, Cơ sở test.
