@@ -3,6 +3,7 @@
 import type { AttendanceStudent } from './attendanceLogic';
 import type { SessionOverview } from './sessionContent';
 import {
+  barTitle,
   buildSteps,
   hoursLeft,
   STEP_NO,
@@ -53,7 +54,7 @@ function stepItems(o: SessionOverview, attendanceNames: string[] | null): Missin
       const names = attendanceNames ?? [];
       items.push({
         key: step.key,
-        title: step.title,
+        title: barTitle(step),
         summary: `${left} em chưa điểm danh`,
         names,
         more: attendanceNames ? rest(left, names) : 0,
@@ -62,7 +63,7 @@ function stepItems(o: SessionOverview, attendanceNames: string[] | null): Missin
     } else if (step.key === 'grading') {
       items.push({
         key: step.key,
-        title: step.title,
+        title: barTitle(step),
         summary: `${o.grading_present - o.grading_done} em có mặt chưa chấm đủ`,
         names: o.grading_missing ?? [],
         more: rest(o.grading_present - o.grading_done, o.grading_missing),
@@ -71,7 +72,7 @@ function stepItems(o: SessionOverview, attendanceNames: string[] | null): Missin
     } else if (step.key === 'homework') {
       items.push({
         key: step.key,
-        title: step.title,
+        title: barTitle(step),
         summary: `${o.homework_present - o.homework_done} em chưa có trạng thái BTVN`,
         names: o.homework_missing ?? [],
         more: rest(o.homework_present - o.homework_done, o.homework_missing),
@@ -80,7 +81,7 @@ function stepItems(o: SessionOverview, attendanceNames: string[] | null): Missin
     } else {
       items.push({
         key: step.key,
-        title: step.title,
+        title: barTitle(step),
         summary: 'Chưa nhập nội dung buổi',
         names: [],
         more: 0,
@@ -105,7 +106,7 @@ export function exportBlockers(o: SessionOverview): MissingItem[] {
     return [
       {
         key: step.key,
-        title: step.title,
+        title: barTitle(step),
         summary: step.detail,
         names: [],
         more: 0,
@@ -116,8 +117,8 @@ export function exportBlockers(o: SessionOverview): MissingItem[] {
 }
 
 /**
- * Luồng buổi dạy (anh Trường 00:17, 00:19 16/12; Chat 20:07): mở bước `target` bị chặn khi một bước PHÍA TRƯỚC còn thiếu. Quay lại luôn được
- * (chỉ xét bước có số nhỏ hơn). Bước Chấm BTVN cũ (4) mở tự do, không chặn. «Đủ» như exportBlockers: đã điền ô bắt buộc, không xét nội dung.
+ * Luồng buổi dạy (anh Trường 00:17, 00:19 16/12; Chat 20:07): mở bước `target` bị chặn khi một bước PHÍA TRƯỚC `target` còn thiếu
+ * (chỉ xét bước có số nhỏ hơn bước đích, tính từ bước đích, không từ bước đang mở). Bước Chấm BTVN cũ (4) mở tự do, không chặn. «Đủ» như exportBlockers: đã điền ô bắt buộc, không xét nội dung.
  */
 export function stepGate(o: SessionOverview, target: SessionStepNo): MissingItem[] {
   if (target === 0 || target === STEP_NO.homework) return [];

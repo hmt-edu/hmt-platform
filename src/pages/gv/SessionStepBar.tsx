@@ -62,11 +62,13 @@ function StepBarView({
   const counts = overview ? missingCounts(overview) : {};
   const [gate, setGate] = useState<{ target: string; items: MissingItem[] } | null>(null);
   /**
-   * Việc chặn mở bước `no` (anh Trường 00:17 16/12): bước phía trước còn thiếu; quay lại luôn được; Chấm BTVN cũ mở tự do.
+   * Việc chặn mở bước `no` (anh Trường 00:17 16/12): bước đứng TRƯỚC bước đích còn thiếu; Chấm BTVN cũ mở tự do.
+   * Mọi bước khác bước đang mở đều xét như nhau, không coi «số nhỏ hơn bước hiện tại» là quay lại: đi vòng từ Chấm BTVN cũ
+   * vào Nhận xét HS khi thiếu Nội dung vẫn bị chặn (Chat 20:21 17/12, Ra soát 16:56).
    * `lock` của màn (bản nháp điểm danh chưa lưu) cộng thêm vào lý do máy chủ.
    */
   function blockersOf(no: SessionStepNo): MissingItem[] {
-    if (no <= current || no === STEP_NO.homework || !sessionId) return [];
+    if (no === current || no === STEP_NO.homework || !sessionId) return [];
     const items = overview ? stepGate(overview, no) : [];
     if (lock && no >= lock.from && !items.some((item) => item.key === 'attendance'))
       items.unshift({

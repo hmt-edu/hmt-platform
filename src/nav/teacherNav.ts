@@ -10,7 +10,8 @@ export const TEACHER_MENU: {
   end?: boolean;
   also?: string;
 }[] = [
-  { to: '/gv', label: 'Trang chủ', icon: 'home', end: true },
+  // «Bài tập cần chấm» mở từ lối nhanh ở Trang chủ nên sáng «Trang chủ» (Chat 20:21 17/12, 3a).
+  { to: '/gv', label: 'Trang chủ', icon: 'home', end: true, also: '/gv/bai-can-cham' },
   // Màn Buổi dạy và các bước (/gv/buoi/…) sáng «Lịch dạy» (artifact S03).
   { to: '/gv/lich', label: 'Lịch dạy', icon: 'calendar', also: '/gv/buoi/' },
   { to: '/gv/lop', label: 'Lớp của tôi', icon: 'customers' },
@@ -110,6 +111,8 @@ export function teacherCrumbs(
       return id === 'tao' ? [SUPPORT, { label: 'Tạo yêu cầu' }] : [{ label: SUPPORT.label }];
     case 'bao-cao':
       return [{ label: 'Báo cáo' }];
+    case 'bai-can-cham':
+      return [HOME, { label: 'Bài tập cần chấm' }];
     case 'thong-bao':
       return [HOME, { label: 'Thông báo' }];
     case 'tai-khoan':

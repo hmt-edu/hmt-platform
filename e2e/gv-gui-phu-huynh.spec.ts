@@ -138,7 +138,7 @@ test('GPH-0: chưa chấm nhận xét thì mọi nút xuất khoá, bấm không
   await loginStaffUntil(page, nguoiDayBai('gv'), /\/gv$/);
   await page.goto(`/gv/buoi/${sessionId}/gui-phu-huynh`);
   await expect(page.getByText('Chưa đủ các bước nên chưa xuất phiếu')).toBeVisible();
-  await expect(page.getByRole('link', { name: 'Mở bước Chấm nhận xét từng em' })).toHaveAttribute(
+  await expect(page.getByRole('link', { name: 'Mở bước Nhận xét HS' })).toHaveAttribute(
     'href',
     `/gv/buoi/${sessionId}/cham-nhan-xet`,
   );
@@ -148,7 +148,7 @@ test('GPH-0: chưa chấm nhận xét thì mọi nút xuất khoá, bấm không
   for (const name of ['Tải PNG Em giả E2E An', 'Tải PDF báo cáo cả lớp', 'Tải tất cả PNG (ZIP)']) {
     const button = page.getByRole('button', { name });
     await expect(button).toHaveAttribute('aria-disabled', 'true');
-    await expect(button).toHaveAttribute('title', /Chấm nhận xét từng em/);
+    await expect(button).toHaveAttribute('title', /Nhận xét HS/);
     await button.click({ force: true });
   }
   await page.waitForTimeout(500); // allow-number: chờ xem có tệp tải về không

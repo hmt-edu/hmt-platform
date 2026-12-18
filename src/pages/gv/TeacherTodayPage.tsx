@@ -199,7 +199,7 @@ function TodaySchedule({ rows, now }: { rows: MySession[]; now: Date }) {
       ) : (
         // Lưới cột cố định (Chat 23:18): giờ | lớp + cơ sở·sĩ số | chip | nút; chip mọi dòng một cột thẳng hàng (lưới con dùng chung cột).
         // Danh sách cuộn riêng trong khối, đầu khối đứng yên.
-        <ul className="flex min-h-0 flex-1 flex-col divide-y divide-border overflow-y-auto sm:grid sm:auto-rows-min sm:grid-cols-[auto_minmax(0,1fr)_auto_auto] sm:content-start">
+        <ul className="flex min-h-0 flex-1 flex-col divide-y divide-border overflow-y-auto sm:grid sm:auto-rows-min sm:grid-cols-[auto_minmax(8rem,1fr)_auto_auto] sm:content-start">
           {rows.map((s) => {
             const status = todayStatus(s, now, focus);
             const students = s.progress?.attendance_total;
@@ -216,7 +216,8 @@ function TodaySchedule({ rows, now }: { rows: MySession[]; now: Date }) {
                   {hhmm(s.start_time)} – {hhmm(s.end_time)}
                 </span>
                 <span className="min-w-40 flex-1 sm:min-w-0">
-                  <span className="block truncate font-medium" title={s.class_code}>
+                  {/* Tên lớp đọc được đủ: xuống tối đa hai dòng, rê chuột hiện mã lớp (Chat 20:21 17/12, lệch B: không cắt còn «Ti…»). */}
+                  <span className="line-clamp-2 font-medium break-words" title={s.class_code}>
                     {s.class_name ?? s.subject_name ?? s.class_code}
                   </span>
                   <span className="block truncate text-caption text-fg-muted">

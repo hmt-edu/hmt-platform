@@ -67,6 +67,11 @@ describe('Menu cổng Giáo viên (BA mục 4)', () => {
     expect(teacherCrumbs('/gv/phieu-test/t1', '', null)[1]?.to).toBe(TESTS_PATH);
   });
 
+  it('Bài tập cần chấm: đầu trang đúng tên màn, nằm dưới Trang chủ, menu Trang chủ sáng', () => {
+    expect(labels('/gv/bai-can-cham')).toEqual(['Trang chủ', 'Bài tập cần chấm']);
+    expect(TEACHER_MENU.find((m) => m.to === '/gv')?.also).toBe('/gv/bai-can-cham');
+  });
+
   it('lớp học: chi tiết, học sinh, bài giao, chấm bài', () => {
     expect(labels('/gv/lop')).toEqual(['Lớp của tôi']);
     expect(labels('/gv/lop/c1', '', 'Toán 8')).toEqual(['Lớp của tôi', 'Toán 8']);

@@ -113,8 +113,18 @@ function ContentForm({ overview, reload }: { overview: SessionOverview; reload: 
   const [gate, setGate] = useState<MissingItem[] | null>(null);
   /** Lưu nốt, chốt buổi nếu đủ bước (tự lưu không chốt, mig 822), rồi sang bước chấm. */
   async function goNext() {
+    // Chưa chọn Giao hoặc Không giao BTVN: ra hộp báo như các bước khác (Chat 20:21 17/12, Ra soát mục 1), không chỉ thông báo nhỏ.
     if (content.modeBlocker) {
-      toast({ tone: 'warning', title: content.modeBlocker });
+      setGate([
+        {
+          key: 'content',
+          title: 'Nội dung buổi',
+          summary: content.modeBlocker,
+          names: [],
+          more: 0,
+          path: null,
+        },
+      ]);
       return;
     }
     // Chờ lưu XONG (kể cả lần đang lưu do vừa rời ô) rồi mới chốt buổi: chốt đọc dữ liệu đã lưu.

@@ -20,6 +20,17 @@ export const STATE_LABEL: Record<StepState, string> = {
   SKIP: 'Bỏ qua',
 };
 
+/**
+ * Tên bước như trên thanh bước (SessionStepBar): hộp báo chặn, hộp Hoàn tất buổi và chỗ nêu bước thiếu đều dùng đúng tên này
+ * (Chat 20:21 17/12, Ra soát mục 1), không dùng tên dài của thẻ ở màn Buổi dạy.
+ */
+export function barTitle(step: Pick<SessionStep, 'key' | 'title'>): string {
+  if (step.key === 'attendance') return 'Điểm danh';
+  if (step.key === 'content') return 'Nội dung buổi';
+  if (step.key === 'homework') return 'Chấm BTVN cũ';
+  return step.title.includes('kiểm tra') ? 'Chấm điểm' : 'Nhận xét HS';
+}
+
 export function buildSteps(o: SessionOverview): SessionStep[] {
   const listed = o.status_code === 'DA_CHOT' || o.status_code === 'DONE';
   const isExam = o.review_form === EXAM_FORM;
