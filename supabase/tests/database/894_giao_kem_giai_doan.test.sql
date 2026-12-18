@@ -5,6 +5,11 @@ begin;
 create extension if not exists pgtap with schema extensions;
 select no_plan();
 
+-- Bảng người dùng giả tạo TRƯỚC các hàm pg_temp.* đọc nó (hàm SQL kiểm bảng lúc tạo).
+create temp table u (key text primary key, id uuid not null default gen_random_uuid());
+insert into u (key) values ('sales1'), ('sales1b'), ('sales5'), ('teacher1');
+grant select on u to authenticated;
+
 create function pg_temp.err(p_sql text) returns text language plpgsql as $$
 declare v_hint text; v_state text;
 begin
@@ -43,9 +48,6 @@ create function pg_temp.lead(p_phone text) returns text[] language sql stable se
 grant execute on all functions in schema pg_temp to public;
 
 -- ---------- Người dùng giả ----------
-create temp table u (key text primary key, id uuid not null default gen_random_uuid());
-insert into u (key) values ('sales1'), ('sales1b'), ('sales5'), ('teacher1');
-grant select on u to authenticated;
 insert into auth.users (id, aud, role, email) select id, 'authenticated', 'authenticated', key || '@giao.hoamatoan.invalid' from u;
 insert into app.user_account (id, display_name, login_name, branch_id, must_change_password)
 select u.id, 'Giả ' || u.key, u.key || '@giao.hoamatoan.invalid', (select id from app.branch where code = v.cs), false
@@ -61,13 +63,17 @@ select app.create_lead(pg_temp.lead_data('0900089401', '{"student_name": "Em M�
 select app.create_lead(pg_temp.lead_data('0900089402', '{"student_name": "Em Hai", "student_birth_year": 2012}'));
 select app.create_lead(pg_temp.lead_data('0900089403', '{"student_name": null, "student_birth_year": null}'));
 select app.create_lead(pg_temp.lead_data('0900089404', '{"student_name": "Em Bốn", "student_birth_year": 2013}'));
+select app.create_lead(pg_temp.lead_data('0900089405', '{"student_name": "Em Năm", "student_birth_year": 2012}'));
 select app.create_lead(pg_temp.lead_data('0900089411', '{"student_name": "Em Lead Một", "student_birth_year": 2012}'));
 select app.create_lead(pg_temp.lead_data('0900089412', '{"student_name": "Em Lead Hai", "student_birth_year": 2012}'));
-select pg_temp.sudo($$update app.lead set stage_code = 'C4', substage_code = 'C4C' where parent_phone in ('0900089401', '0900089402', '0900089403', '0900089404')$$);
+select pg_temp.sudo($$update app.lead set stage_code = 'C4', substage_code = 'C4C' where parent_phone in ('0900089401', '0900089402', '0900089403', '0900089404', '0900089405')$$);
 select app.create_opportunity(pg_temp.lid('0900089401'));
 select app.create_opportunity(pg_temp.lid('0900089402'));
 select app.create_opportunity(pg_temp.lid('0900089403'));
 select app.create_opportunity(pg_temp.lid('0900089404'));
+select app.create_opportunity(pg_temp.lid('0900089405'));
+-- Cơ hội 05 lên L7 đúng đường (bỏ qua test có lý do) để thử bước xác nhận L8.
+select app.change_opportunity_stage(pg_temp.oid('0900089405'), 'L7', null, 'BQ1');
 select is((select count(*)::int from unnest(array[pg_temp.oid('0900089401'), pg_temp.oid('0900089402'), pg_temp.oid('0900089403'), pg_temp.oid('0900089404')]) x where x is not null),
           4, 'Dựng đủ bốn cơ hội thử ở L1');
 
@@ -94,9 +100,11 @@ select is(pg_temp.err($$select app.assign_with_stage('OPPORTUNITY', array[pg_tem
           'HMT_THIEU_HOC_SINH', 'R-CRM-03: giao kèm L5 khi thiếu tên, năm sinh học sinh bị chặn');
 select is(pg_temp.err($$select app.assign_with_stage('OPPORTUNITY', array[pg_temp.oid('0900089402')], pg_temp.uid('sales1b'), 'L8')$$),
           'HMT_THIEU_LY_DO', 'R-CRM-14: giao kèm L8 khi chưa có phiếu hoàn thành và chưa có lý do bỏ qua test bị chặn');
-select pg_temp.sudo($$update app.opportunity set skip_reason_code = 'BQ1' where id = pg_temp.oid('0900089402')$$);
-select is(pg_temp.err($$select app.assign_with_stage('OPPORTUNITY', array[pg_temp.oid('0900089402')], pg_temp.uid('sales1b'), 'L8')$$),
+select is(pg_temp.err($$select app.assign_with_stage('OPPORTUNITY', array[pg_temp.oid('0900089405')], pg_temp.uid('sales1b'), 'L8')$$),
           'HMT_L8_CAN_XAC_NHAN', 'R-CRM-16: giao kèm L8 chưa xác nhận không hoàn tác bị chặn');
+select is(pg_temp.err($$select app.assign_with_stage('OPPORTUNITY', array[pg_temp.oid('0900089405')], pg_temp.uid('sales1b'), 'L8', null, true)$$),
+          null, 'R-CRM-16: giao kèm L8 có xác nhận: được');
+select is((pg_temp.opp('0900089405'))[1:1] || (pg_temp.opp('0900089405'))[3:3], array['L8', 'true'], 'Cơ hội đã sang L8 và đã giao');
 select is(pg_temp.opp('0900089402'), array['L1', null, 'false'], 'Các lần bị chặn: cơ hội giữ L1, chưa giao');
 
 -- ================= Hàng loạt: bỏ qua bản ghi không qua luật, trả mã và lý do =================
