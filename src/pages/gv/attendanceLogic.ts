@@ -44,14 +44,17 @@ export type AttendanceSheet = {
  * Chip xanh cạnh tên em ở danh sách Buổi dạy (artifact S03 dòng 5 «Xin nghỉ ốm (phụ huynh báo)»; Chat 23:30 15/12): chỉ hiện khi
  * vận hành đã ghi em Vắng có phép (R-DD-05, giáo viên chỉ xem). Chữ là «Ghi chú gửi giáo viên» của vận hành (mig 872); vận hành
  * chưa ghi chú thì dùng tên trạng thái. Không dùng lý do liên hệ phụ huynh: giáo viên không được thấy (R-GV-13).
+ * Giáo viên cũng đã tích Vắng có phép mà vận hành không ghi chú thì không hiện chip này: chip trạng thái của giáo viên đã ghi đúng
+ * chữ đó, hiện thêm là hai chip «Vắng có phép» trùng nhau (Tester 10:09 18/12).
  */
 export function opsExcusedText(
-  student: Pick<AttendanceStudent, 'ops_status_code' | 'ops_visible_note'>,
+  student: Pick<AttendanceStudent, 'ops_status_code' | 'ops_visible_note' | 'teacher_status_code'>,
   statuses: AttendanceStatus[],
 ): string | null {
   if (student.ops_status_code !== 'VANG_CO_PHEP') return null;
   const note = student.ops_visible_note?.trim();
   if (note) return note;
+  if (student.teacher_status_code === student.ops_status_code) return null;
   return statuses.find((x) => x.code === student.ops_status_code)?.name ?? null;
 }
 

@@ -173,18 +173,60 @@ describe('chip xanh «vắng có phép» ở danh sách Buổi dạy (artifact S
   ];
   it('vận hành ghi vắng có phép kèm ghi chú gửi giáo viên: chip là ghi chú', () => {
     expect(
-      opsExcusedText({ ops_status_code: 'VANG_CO_PHEP', ops_visible_note: ' Nghỉ giả ' }, statuses),
+      opsExcusedText(
+        {
+          ops_status_code: 'VANG_CO_PHEP',
+          ops_visible_note: ' Nghỉ giả ',
+          teacher_status_code: null,
+        },
+        statuses,
+      ),
     ).toBe('Nghỉ giả');
   });
   it('vắng có phép chưa có ghi chú: chip là tên trạng thái', () => {
     expect(
-      opsExcusedText({ ops_status_code: 'VANG_CO_PHEP', ops_visible_note: null }, statuses),
+      opsExcusedText(
+        { ops_status_code: 'VANG_CO_PHEP', ops_visible_note: null, teacher_status_code: null },
+        statuses,
+      ),
     ).toBe('Vắng có phép');
   });
-  it('vận hành chưa ghi hoặc ghi trạng thái khác: không có chip', () => {
-    expect(opsExcusedText({ ops_status_code: null, ops_visible_note: 'x' }, statuses)).toBeNull();
+  it('giáo viên cũng tích vắng có phép, vận hành không ghi chú: không hiện chip trùng', () => {
     expect(
-      opsExcusedText({ ops_status_code: 'CO_MAT', ops_visible_note: 'x' }, statuses),
+      opsExcusedText(
+        {
+          ops_status_code: 'VANG_CO_PHEP',
+          ops_visible_note: null,
+          teacher_status_code: 'VANG_CO_PHEP',
+        },
+        statuses,
+      ),
+    ).toBeNull();
+  });
+  it('giáo viên cũng tích vắng có phép, vận hành có ghi chú: vẫn hiện ghi chú', () => {
+    expect(
+      opsExcusedText(
+        {
+          ops_status_code: 'VANG_CO_PHEP',
+          ops_visible_note: 'Ốm',
+          teacher_status_code: 'VANG_CO_PHEP',
+        },
+        statuses,
+      ),
+    ).toBe('Ốm');
+  });
+  it('vận hành chưa ghi hoặc ghi trạng thái khác: không có chip', () => {
+    expect(
+      opsExcusedText(
+        { ops_status_code: null, ops_visible_note: 'x', teacher_status_code: null },
+        statuses,
+      ),
+    ).toBeNull();
+    expect(
+      opsExcusedText(
+        { ops_status_code: 'CO_MAT', ops_visible_note: 'x', teacher_status_code: null },
+        statuses,
+      ),
     ).toBeNull();
   });
 });

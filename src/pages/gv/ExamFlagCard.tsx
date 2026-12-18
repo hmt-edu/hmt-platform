@@ -4,7 +4,7 @@ import { useQueryClient } from '@tanstack/react-query';
 import { useState } from 'react';
 import { errorOf, rpc, useDb } from '../../lib/db';
 import { Checkbox } from '../../ui/Field';
-import { Icon } from '../../ui/icons';
+import { SessionBlock } from './SessionBlock';
 import { useToast } from '../../ui/toastContext';
 import { refreshSession } from './sessionCache';
 import type { SessionOverview } from './sessionContent';
@@ -42,27 +42,24 @@ export function ExamFlagCard({
   }
 
   return (
-    <section
-      aria-labelledby="gv06-exam-flag"
-      className="flex flex-col gap-1 rounded-card border border-success-subtle bg-success-subtle/40 p-4 short:p-3"
-    >
-      <div className="flex flex-wrap items-center gap-2">
-        <span className="flex size-6 items-center justify-center rounded-control bg-success-subtle text-on-success-subtle">
-          <Icon name="check" size={16} />
-        </span>
-        <h2 id="gv06-exam-flag" className="text-h4">
-          Buổi Kiểm tra (nếu có)
-        </h2>
+    <SessionBlock
+      id="gv06-exam-flag"
+      icon="examFlag"
+      tone="success"
+      title="Buổi Kiểm tra (nếu có)"
+      hint={
         <span className="text-caption text-fg-muted">
           Chỉ cần tích chọn, phạm vi và điểm nhập ở bước Chấm điểm.
         </span>
-      </div>
+      }
+      className="rounded-card border border-success-subtle bg-success-subtle/40"
+    >
       <Checkbox
         label="Đây là buổi Kiểm tra"
         checked={checked}
         disabled={!editable || busy}
         onChange={(event) => void toggle(event.target.checked)}
       />
-    </section>
+    </SessionBlock>
   );
 }
