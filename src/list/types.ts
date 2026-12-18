@@ -64,10 +64,15 @@ export type ColumnDef<Row> = {
   sortable?: boolean | undefined;
 };
 
-/** Trường dùng để nhóm (Group By), tối đa hai cấp. */
+/** Mức gom của trường ngày ở Group By: theo ngày, tuần hoặc tháng (mig 890, p_date_levels). */
+export type GroupDateLevel = 'ngay' | 'tuan' | 'thang';
+
+/** Trường dùng để nhóm (Group By), số cấp tối đa theo cấu hình màn. */
 export type GroupField<Row> = {
   key: string;
   label: string;
+  /** Trường ngày: khi chọn, bảng hiện thêm ô chọn mức gom Ngày/Tuần/Tháng (mặc định Tháng). */
+  dateLevel?: boolean | undefined;
   /** Giá trị nhóm của dòng; chuỗi rỗng = "Chưa có". */
   value: (row: Row) => string;
   /** Tên hiển thị của giá trị nhóm (mặc định chính giá trị). */
@@ -80,6 +85,8 @@ export type ListState = {
   quick: Record<string, string[]>;
   conditions: Condition[];
   group: string[];
+  /** Mức gom của từng trường ngày đang nhóm; thiếu thì Tháng. */
+  groupDateLevels?: Record<string, GroupDateLevel> | undefined;
   /** Thứ tự và tập cột đang hiện; rỗng = mặc định của cấu hình. */
   columns: string[];
   /** Trường ngày dùng cho ô "Ngày tạo" và mốc thời gian. */

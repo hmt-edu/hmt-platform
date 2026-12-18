@@ -56,6 +56,80 @@ test('Danh sách: có Tạo, không Nhập; có Group By, Kanban; bấm dòng m�
   await expect(page).toHaveURL(new RegExp(`/crm/co-hoi/${seeded.opportunity.fresh.id}$`));
 });
 
+test('Group By: chọn tới số cấp của tham số, nhãn Cấp 1/2/3, trường ngày có ô mức gom (Tháng mặc định)', async ({
+  page,
+}, testInfo) => {
+  const setup = setupOf(testInfo.project.name);
+  await login(page, setup.account);
+  await page.goto('/crm/co-hoi');
+  await expect(page.getByRole('heading', { level: 1, name: 'Cơ hội' })).toBeVisible();
+  await page.getByRole('button', { name: 'Group By' }).click();
+  const pick = (name: RegExp) => page.getByRole('button', { name }).last();
+  await pick(/^Stage/).click();
+  await pick(/^Sale phụ trách/).click();
+  await pick(/^Ngày tạo/).click();
+  await expect(page.getByText('Cấp 1')).toBeVisible();
+  await expect(page.getByText('Cấp 2')).toBeVisible();
+  await expect(page.getByText('Cấp 3')).toBeVisible();
+  await expect(page.getByText(/Chọn tối đa \d+ cấp, theo thứ tự bấm/)).toBeVisible();
+  // Trường ngày đã chọn: ô mức gom, mặc định Tháng. Bỏ ba trường định danh: không có trong danh sách.
+  await expect(page.getByRole('combobox', { name: /Mức gom của Ngày tạo/ })).toContainText('Tháng');
+  await expect(page.getByRole('button', { name: /Tên phụ huynh|SĐT|Tên học sinh/ })).toHaveCount(0);
+  await expectAccessible(page);
+  // Bấm lại để bỏ: cấp sau dồn lên.
+  await pick(/^Stage/).click();
+  await expect(page.getByText('Cấp 3')).toHaveCount(0);
+});
+
+test('Group By 3 tầng: mở từng tầng, số mỗi tầng bằng tổng các nhóm con; Kanban rồi quay lại vẫn đủ cấp', async ({
+  page,
+}, testInfo) => {
+  const setup = setupOf(testInfo.project.name);
+  await login(page, setup.account);
+  await page.goto('/crm/co-hoi');
+  await expect(page.getByRole('heading', { level: 1, name: 'Cơ hội' })).toBeVisible();
+  await page.getByPlaceholder(/Tìm tên, SĐT, mã/).fill(setup.mark);
+  await page.getByRole('button', { name: 'Group By', exact: true }).click();
+  const pick = (name: RegExp) => page.getByRole('button', { name }).last();
+  await pick(/^Stage/).click();
+  await pick(/^Sale phụ trách/).click();
+  await pick(/^Cơ sở/).click();
+  await page.keyboard.press('Escape');
+  const groups = page.locator('button[aria-expanded]').filter({ hasText: /\(\d+\)/ });
+  await expect(groups.first()).toBeVisible();
+  // Mở nhóm cấp 1 (nếu đang đóng) rồi chụp một lần: [toạ độ ngang, số đếm] của mọi nút nhóm đang hiện.
+  if ((await groups.first().getAttribute('aria-expanded')) === 'false')
+    await groups.first().click();
+  await expect.poll(() => groups.count()).toBeGreaterThan(1);
+  const snapshot = async () =>
+    Promise.all(
+      (await groups.all()).map(async (g) => ({
+        x: (await g.boundingBox())?.x ?? 0,
+        n: Number(/\((\d+)\)/.exec((await g.textContent()) ?? '')?.[1]),
+      })),
+    );
+  const nodes = await snapshot();
+  // Con trực tiếp của một nút thụt vào hơn nút đó: số đếm (do máy chủ đếm) của các con cộng lại bằng số của nút cha.
+  let checked = 0;
+  nodes.forEach((parent, index) => {
+    const childX = nodes[index + 1]?.x;
+    if (childX === undefined || childX <= parent.x) return;
+    let sum = 0;
+    for (let j = index + 1; j < nodes.length && (nodes[j]?.x ?? 0) > parent.x; j += 1) {
+      if (nodes[j]?.x === childX) sum += nodes[j]?.n ?? 0;
+    }
+    expect(sum).toBe(parent.n);
+    checked += 1;
+  });
+  expect(checked).toBeGreaterThan(0);
+  await expectAccessible(page);
+  // Kanban: giữ Group By; quay lại Danh sách thì đủ cấp.
+  await page.getByRole('button', { name: 'Kanban' }).click();
+  await page.getByRole('button', { name: 'Danh sách' }).click();
+  await page.getByRole('button', { name: 'Group By', exact: true }).click();
+  await expect(page.getByText('Cấp 3')).toBeVisible();
+});
+
 test('Tạo cơ hội trực tiếp: chặn ô trống; lưu xong mở cơ hội L1 không có lead gốc', async ({
   page,
 }, testInfo) => {

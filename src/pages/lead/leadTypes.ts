@@ -70,7 +70,19 @@ export type GroupCount = {
   l2: string | null;
   count: number;
 };
-export type GroupCounts = { total: number; groups: GroupCount[] };
+/** Nút của cây nhóm lồng do máy chủ dựng (mig 890): `count` cộng ở máy chủ, `key` rỗng = «Chưa có». */
+export type GroupTreeNode = {
+  key: string;
+  label: string | null;
+  count: number;
+  children: GroupTreeNode[];
+};
+export type GroupCounts = {
+  total: number;
+  groups: GroupCount[];
+  /** Cây lồng đúng thứ tự trường truyền vào (có từ mig 890, ở hàm Lead, Cơ hội, Phiếu Test). */
+  tree?: GroupTreeNode[] | undefined;
+};
 
 export type ExportRow = Record<string, string | number | null>;
 export type ExportResult = {

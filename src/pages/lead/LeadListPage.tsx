@@ -6,6 +6,7 @@ import { AssignDialog } from '../../features/assign/AssignDialog';
 import { KanbanBoard } from '../../list/Kanban';
 import { freeMoveRule } from '../../list/kanbanLogic';
 import { ListScreen } from '../../list/ListScreen';
+import { groupDateLevelsParam } from '../../list/state';
 import type { ListState, ViewMode } from '../../list/types';
 import { errorOf, useDb, useIntSetting } from '../../lib/db';
 import { formatDateTime } from '../../lib/format';
@@ -19,9 +20,16 @@ import { useToast } from '../../ui/toastContext';
 import { ImportLeadsDialog } from './ImportLeadsDialog';
 import { importSummary } from './importMapping';
 import { downloadText, toCsv } from './csv';
-import { buildLeadGroupTree } from './leadGroups';
+import { buildLeadGroupTree, collectGroupRows } from './leadGroups';
 import { EMPTY_LEAD_STATE, buildLeadConfig } from './leadConfig';
-import { GROUP_FIELD_OF, buildLeadFilters, nextSort, sortParam } from './leadFilters';
+import {
+  GROUP_FIELD_OF,
+  buildLeadFilters,
+  leadGroupFilter,
+  mergeLeadFilters,
+  nextSort,
+  sortParam,
+} from './leadFilters';
 import { appointmentTag, formatPhone, leadTitle } from './leadFormat';
 import type { BoardCard, BoardColumn, LeadRow } from './leadTypes';
 import { useLeadCatalogs } from './useCatalogs';
@@ -91,14 +99,18 @@ export function LeadListPage() {
   const pageSize = useIntSetting('list_page_size_default');
   const maxPage = useIntSetting('list_page_size_max');
   const cardsPerColumn = useIntSetting('kanban_cards_per_column');
+  const groupMaxLevels = useIntSetting('list_group_by_max_levels');
 
   const [state, setState] = useState<ListState>(EMPTY_LEAD_STATE);
   const trash = (state.quick.status ?? []).includes('trash');
   const batches = useLeadImportBatches().data;
   const importBatches = useMemo(() => batches?.map(importBatchOption), [batches]);
   const config = useMemo(
-    () => buildLeadConfig(catalogs, access, { trash, importBatches }),
-    [catalogs, access, trash, importBatches],
+    () => ({
+      ...buildLeadConfig(catalogs, access, { trash, importBatches }),
+      maxGroupLevels: groupMaxLevels ?? undefined,
+    }),
+    [catalogs, access, trash, importBatches, groupMaxLevels],
   );
   const cancelOptions = useLeadCancelOptions().data;
   const [bulkAction, setBulkAction] = useState<'cancel' | 'restore' | null>(null);
@@ -147,7 +159,8 @@ export function LeadListPage() {
     pageSize,
     view === 'list' && !grouped,
   );
-  const counts = useGroupCounts(filters, groupFields, view === 'list');
+  const dateLevels = useMemo(() => groupDateLevelsParam(config, state), [config, state]);
+  const counts = useGroupCounts(filters, groupFields, view === 'list', dateLevels);
   const cardLimit =
     cardsPerColumn === null
       ? null
@@ -159,28 +172,30 @@ export function LeadListPage() {
     pageSize,
     `${filtersKey}|${sortValue}|${tick}`,
     (message) => toast({ tone: 'danger', title: message }),
+    undefined,
+    undefined,
+    mergeLeadFilters,
   );
 
   // Nhóm: số đếm từ máy chủ, dòng tải khi mở từng nhóm lá.
   const grouping = useMemo(
     () =>
       grouped && counts.data
-        ? buildLeadGroupTree(counts.data, groupFields, leaves.leaves, (key, spec) =>
-            leaves.more(key, spec.filters),
+        ? buildLeadGroupTree(
+            counts.data,
+            groupFields,
+            leaves.leaves,
+            (key, spec) => leaves.more(key, spec.filters),
+            leadGroupFilter(dateLevels),
           )
         : null,
     // groupFields suy ra từ state.group; leaves.more đổi theo bộ lọc.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [grouped, counts.data, state.group, leaves.leaves, leaves.more],
+    [grouped, counts.data, state.group, dateLevels, leaves.leaves, leaves.more],
   );
 
   const listRows: LeadRow[] = useMemo(
-    () =>
-      grouping
-        ? grouping.tree
-            .flatMap((g) => (g.children.length > 0 ? g.children : [g]))
-            .flatMap((g) => g.rows)
-        : (list.data?.rows ?? []),
+    () => (grouping ? collectGroupRows(grouping.tree) : (list.data?.rows ?? [])),
     [grouping, list.data],
   );
 
