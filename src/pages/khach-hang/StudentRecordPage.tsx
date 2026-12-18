@@ -14,7 +14,7 @@ import { DateInput } from '../../ui/Inputs';
 import { OptionalSelect } from '../../ui/OptionalSelect';
 import { useToast } from '../../ui/toastContext';
 import { dateToIso, isoToDate } from '../lead/leadRecord';
-import { formatDate, formatDateTime } from '../../lib/format';
+import { formatDate } from '../../lib/format';
 import { RecordChatter } from '../../features/chatter/RecordChatter';
 import { RecordSummary } from '../../features/record360/RecordSummary';
 import { engagementTag, type FlagTarget } from '../../features/record360/summaryLogic';
@@ -40,6 +40,7 @@ import { useComplaintCount, useOpenTicketCount } from './useCustTickets';
 import { parentPath, studentPath } from './custConfig';
 import { useStudentAccount } from './StudentAccount';
 import { useRefreshCustomers, useStudentRecord } from './useCustData';
+import { useRecordOrigin } from './useRecordOrigin';
 import { FromLink } from '../../layout/FromLink';
 
 const FORMAT = {
@@ -177,6 +178,8 @@ function StudentView({ record }: { record: StudentRecord }) {
   function set<K extends keyof StudentDraft>(key: K, value: StudentDraft[K]) {
     setDraft((d) => ({ ...d, [key]: value }));
   }
+  const origin = useRecordOrigin('STUDENT', record.id);
+
   async function save() {
     // Luật R-CRM-03, Đ165: họ tên và năm sinh bắt buộc; ngày sinh không bắt buộc.
     const found: Partial<Record<keyof StudentDraft, string>> = {};
@@ -497,11 +500,8 @@ function StudentView({ record }: { record: StudentRecord }) {
                     hint="chỉ xem, Admin sửa được"
                     value={record.legacy_ref ?? ''}
                   />
-                  <DetailField
-                    mode="view"
-                    label="Cập nhật lần cuối"
-                    value={formatDateTime(record.updated_at)}
-                  />
+                  <DetailField mode="view" label="Nguồn tạo" value={origin.origin} />
+                  <DetailField mode="view" label="Cập nhật lần cuối" value={origin.updated} />
                 </OverviewBlock>
               </>
             }

@@ -34,6 +34,7 @@ import { parentPath } from './custConfig';
 import type { ParentRecord } from './custTypes';
 import { OverviewBlock, OverviewGrid } from './OverviewBlocks';
 import { useParentRecord, useRefreshCustomers } from './useCustData';
+import { useRecordOrigin } from './useRecordOrigin';
 import { FromLink } from '../../layout/FromLink';
 
 const FORMAT = {
@@ -183,6 +184,8 @@ function ParentView({ record }: { record: ParentRecord }) {
     setDraft((d) => ({ ...d, [key]: value }));
     setErrors((e) => ({ ...e, [key]: undefined }));
   }
+  const origin = useRecordOrigin('PARENT', record.id);
+
   async function save() {
     // Luật: họ tên, số điện thoại bắt buộc; dạng số kiểm sớm tại ô, phần còn lại để hàm DB kiểm.
     const found: Partial<Record<keyof ParentDraft, string>> = {};
@@ -487,6 +490,8 @@ function ParentView({ record }: { record: ParentRecord }) {
                 </OverviewBlock>
                 <OverviewBlock title="Hệ thống" mode={mode} order="order-4">
                   <DetailField mode="view" label="Ngày tạo" value={formatDate(record.created_at)} />
+                  <DetailField mode="view" label="Nguồn tạo" value={origin.origin} />
+                  <DetailField mode="view" label="Cập nhật lần cuối" value={origin.updated} />
                 </OverviewBlock>
               </>
             }
