@@ -13,6 +13,7 @@ import { Checkbox, Field } from '../../ui/Field';
 import { Combobox, type ComboOption } from '../../ui/Inputs';
 import { Select } from '../../ui/Overlays';
 import { useLeadCatalogs } from '../lead/useCatalogs';
+import { queueAccountEmail } from './useUserData';
 import { lockReasonText, rolesError, sameRoles } from './userLogic';
 import type { UserPage } from './userTypes';
 
@@ -476,6 +477,98 @@ export function TempPasswordDialog({
             Chưa chép mật khẩu. Đóng hộp này là không xem lại được; bấm Xong lần nữa nếu đã ghi lại.
           </Alert>
         )}
+      </div>
+    </Dialog>
+  );
+}
+
+/** Kết quả gửi liên kết đặt mật khẩu cho người vừa tạo hoặc vừa được đặt lại mật khẩu. */
+export type AccountMailNotice = {
+  userId: string;
+  name: string;
+  email: string;
+  kind: 'MOI' | 'DAT_LAI';
+  mailQueued: boolean;
+  mailError?: string | undefined;
+  /** Câu tiếng Việt từ máy chủ; có thì hiện câu này. */
+  mailMessage?: string | undefined;
+};
+
+const MAIL_ERROR_FALLBACK = 'Chưa gửi được thư.';
+
+/** Câu hiện cho người dùng: có câu tiếng Việt từ máy chủ thì hiện; mã trơn (HMT_…) hoặc rỗng thì hiện câu chung. */
+function mailErrorText(raw: string | undefined): string {
+  const t = (raw ?? '').trim();
+  if (t === '' || /^[A-Z0-9_]+$/.test(t)) return MAIL_ERROR_FALLBACK;
+  return t;
+}
+
+/**
+ * Hộp «Liên kết đặt mật khẩu» (thay hộp mật khẩu tạm của nhân viên từ 15/12): không có mật khẩu nào để hiện. Đã xếp thư thì báo gửi tới
+ * email; chưa xếp được thì nói tài khoản VẪN có, hiện lỗi và nút «Gửi lại».
+ */
+export function AccountMailDialog({
+  notice,
+  onClose,
+}: {
+  /** Có thông tin thì hộp mở; null thì đóng. */
+  notice: AccountMailNotice | null;
+  onClose: () => void;
+}) {
+  const supabase = useDb();
+  const [busy, setBusy] = useState(false);
+  const [resent, setResent] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const queued = notice !== null && (notice.mailQueued || resent);
+  const close = () => {
+    setResent(false);
+    setError(null);
+    onClose();
+  };
+  async function resend() {
+    if (notice === null) return;
+    setBusy(true);
+    setError(null);
+    try {
+      await queueAccountEmail(supabase, notice.userId, notice.kind);
+      setResent(true);
+    } catch (e) {
+      setError(errorOf(e).message);
+    } finally {
+      setBusy(false);
+    }
+  }
+  return (
+    <Dialog
+      open={notice !== null}
+      onOpenChange={(open) => !open && close()}
+      title="Liên kết đặt mật khẩu"
+      description={notice === null ? '' : `Của ${notice.name}.`}
+      footer={
+        <>
+          {!queued && (
+            <Button loading={busy} onClick={() => void resend()}>
+              Gửi lại
+            </Button>
+          )}
+          <Button variant="primary" onClick={close}>
+            Xong
+          </Button>
+        </>
+      }
+    >
+      <div className="flex flex-col gap-3">
+        {queued ? (
+          <p className="text-body">
+            Đã xếp thư liên kết đặt mật khẩu gửi tới email <b>{notice?.email}</b>; hệ thống gửi
+            trong vài phút. Người dùng đặt mật khẩu qua liên kết rồi đăng nhập.
+          </p>
+        ) : (
+          <Alert tone="warning" title="Chưa gửi được liên kết đặt mật khẩu.">
+            Tài khoản vẫn đã được lưu. {mailErrorText(notice?.mailMessage ?? notice?.mailError)}
+          </Alert>
+        )}
+        {error && <Alert tone="danger">{error}</Alert>}
       </div>
     </Dialog>
   );

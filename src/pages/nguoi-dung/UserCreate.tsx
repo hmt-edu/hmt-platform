@@ -11,6 +11,7 @@ import { Field, TextField } from '../../ui/Field';
 import { Drawer, DropdownMenu, Select } from '../../ui/Overlays';
 import { Tag } from '../../ui/Data';
 import { Icon } from '../../ui/icons';
+import type { AccountMailNotice } from './UserDialogs';
 import {
   checkAccountFields,
   createUser,
@@ -35,8 +36,8 @@ type Props = {
   roles: { code: string; name: string }[];
   branches: { code: string; label: string }[];
   defaultBranch: string;
-  /** Tạo xong: mật khẩu tạm (hiện một lần) và tên người vừa tạo. */
-  onCreated: (password: string, name: string) => void;
+  /** Tạo xong: kết quả xếp thư liên kết đặt mật khẩu, tên và email người vừa tạo (không có mật khẩu nào để hiện). */
+  onCreated: (notice: AccountMailNotice) => void;
 };
 
 export function CreateUserDrawer(props: Props) {
@@ -109,7 +110,7 @@ function CreateUserForm({ open, onOpenChange, roles, branches, defaultBranch, on
     setBusy(true);
     setError(null);
     try {
-      const password = await createUser(supabase, {
+      const created = await createUser(supabase, {
         displayName: displayName.trim(),
         username: effectiveUsername,
         email: effectiveEmail,
@@ -118,7 +119,15 @@ function CreateUserForm({ open, onOpenChange, roles, branches, defaultBranch, on
         roles: picked,
       });
       onOpenChange(false);
-      onCreated(password, displayName.trim());
+      onCreated({
+        userId: created.userId,
+        name: displayName.trim(),
+        email: effectiveEmail,
+        kind: 'MOI',
+        mailQueued: created.mailQueued,
+        mailError: created.mailError,
+        mailMessage: created.mailMessage,
+      });
     } catch (e) {
       setError(errorOf(e).message);
     } finally {

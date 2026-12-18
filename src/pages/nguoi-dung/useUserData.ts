@@ -108,7 +108,7 @@ export async function unlockUser(supabase: SupabaseClient, userId: string): Prom
   await callFunction(supabase, 'admin-users', { action: 'unlock', userId });
 }
 
-/** Đặt lại mật khẩu: máy chủ sinh mật khẩu tạm, trả MỘT lần (hiện ở hộp mật khẩu tạm, không lưu ở đâu); người đó phải đổi ở lần đăng nhập đầu. */
+/** Đặt lại mật khẩu của HỌC SINH, PHỤ HUYNH: máy chủ sinh mật khẩu tạm, trả MỘT lần (hiện ở hộp mật khẩu tạm, không lưu ở đâu). */
 export async function resetUserPassword(supabase: SupabaseClient, userId: string): Promise<string> {
   return (await resetUserPasswordFull(supabase, userId)).password;
 }
@@ -125,6 +125,41 @@ export async function resetUserPasswordFull(
   );
   if (!result.password) throw new Error('Máy chủ không trả mật khẩu tạm.');
   return { password: result.password, loginName: result.loginName ?? null };
+}
+
+/** Kết quả xếp thư liên kết đặt mật khẩu (nhân viên, giáo viên, trợ giảng): tài khoản vẫn có dù thư chưa xếp được. */
+export type AccountMail = {
+  mailQueued: boolean;
+  mailError?: string | undefined;
+  /** Câu tiếng Việt máy chủ trả kèm mã lỗi, hiện thẳng cho người dùng. */
+  mailMessage?: string | undefined;
+};
+
+/**
+ * Đặt lại mật khẩu của người KHÔNG phải học sinh, phụ huynh (màn Người dùng): máy chủ không trả mật khẩu mà xếp thư có liên kết đặt mật khẩu
+ * (`mailQueued`). Tài khoản không có email thật vẫn nhận mật khẩu tạm như cũ (`password`).
+ */
+export async function resetAccountPassword(
+  supabase: SupabaseClient,
+  userId: string,
+): Promise<{ password: string } | { mailQueued: true }> {
+  const result = await callFunction<{ ok: boolean; password?: string; mailQueued?: boolean }>(
+    supabase,
+    'admin-users',
+    { action: 'reset_password', userId },
+  );
+  if (result.password) return { password: result.password };
+  if (result.mailQueued) return { mailQueued: true };
+  throw new Error('Máy chủ không báo đã gửi thư đặt mật khẩu.');
+}
+
+/** Xếp lại thư liên kết đặt mật khẩu (nút «Gửi lại»). MOI = tài khoản mới, DAT_LAI = đặt lại mật khẩu. Quyền do hàm DB kiểm. */
+export async function queueAccountEmail(
+  supabase: SupabaseClient,
+  userId: string,
+  kind: 'MOI' | 'DAT_LAI',
+): Promise<void> {
+  await rpc<unknown>(supabase, 'queue_account_email', { p_user_id: userId, p_kind: kind });
 }
 
 /** Đổi quản lý trực tiếp (R-HT-06): người quản lý trống là bỏ quản lý. */
@@ -158,26 +193,37 @@ export type CreateUserInput = {
   roles: string[];
 };
 
-/** Tạo tài khoản nhân sự: Edge Function tạo ở Supabase Auth rồi hàm DB; máy chủ sinh mật khẩu tạm, trả MỘT lần cho hộp K4g. */
+/**
+ * Tạo tài khoản nhân sự: Edge Function tạo ở Supabase Auth rồi hàm DB. Máy chủ KHÔNG trả mật khẩu: xếp thư có liên kết đặt mật khẩu.
+ * Tài khoản đã tạo dù thư chưa xếp được (`mailQueued = false`): màn báo rõ và cho «Gửi lại», không báo như thể tạo thất bại.
+ */
 export async function createUser(
   supabase: SupabaseClient,
   input: CreateUserInput,
-): Promise<string> {
-  const result = await callFunction<{ userId: string; password?: string }>(
-    supabase,
-    'admin-users',
-    {
-      action: 'create',
-      displayName: input.displayName,
-      username: input.username,
-      email: input.email,
-      branchCode: input.branchCode,
-      staffKind: input.staffKind,
-      roles: input.roles,
-    },
-  );
-  if (!result.password) throw new Error('Máy chủ không trả mật khẩu tạm.');
-  return result.password;
+): Promise<{ userId: string } & AccountMail> {
+  const result = await callFunction<{
+    userId: string;
+    mailQueued?: boolean;
+    mailError?: string;
+    mailMessage?: string;
+  }>(supabase, 'admin-users', {
+    action: 'create',
+    displayName: input.displayName,
+    username: input.username,
+    email: input.email,
+    branchCode: input.branchCode,
+    staffKind: input.staffKind,
+    roles: input.roles,
+  });
+  if (typeof result.mailQueued !== 'boolean') {
+    throw new Error('Máy chủ không báo kết quả gửi thư đặt mật khẩu.');
+  }
+  return {
+    userId: result.userId,
+    mailQueued: result.mailQueued,
+    mailError: result.mailError,
+    mailMessage: result.mailMessage,
+  };
 }
 
 export type FieldCheck = { username: string | null; email: string | null };

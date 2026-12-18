@@ -235,53 +235,48 @@ test('Bản ghi của chính Admin: không có Thu hồi phiên, Đặt lại m�
   await expect(menuItem(page, 'Đặt lại hai bước')).toHaveCount(0);
 });
 
-// Edge Function admin-users không chạy ở môi trường kiểm thử: trả lời giả để kiểm hộp xác nhận và hộp mật khẩu tạm (K4g, hiện một lần).
-test('Đặt lại mật khẩu: hộp xác nhận, rồi hộp mật khẩu tạm hiện một lần, chưa chép thì báo trước khi đóng', async ({
+// Edge Function admin-users không chạy ở môi trường kiểm thử: trả lời giả để kiểm hộp xác nhận và hộp «Liên kết đặt mật khẩu»
+// (nhân viên nhận email có liên kết, không có mật khẩu nào hiện ra; thẻ A-1512-QT03-GIAO-DIEN).
+test('Đặt lại mật khẩu: hộp xác nhận, rồi báo đã gửi liên kết đặt mật khẩu tới email, không hiện mật khẩu', async ({
   page,
 }) => {
-  const temp = 'Tam1234567abcd';
   let calls = 0;
   await page.route('**/functions/v1/admin-users', async (route) => {
     calls += 1;
     expect(route.request().postDataJSON()).toMatchObject({ action: 'reset_password' });
-    await route.fulfill({ json: { ok: true, password: temp } });
+    await route.fulfill({ json: { ok: true, mailQueued: true } });
   });
   await openTarget(page);
   await openMenu(page);
   await menuItem(page, 'Đặt lại mật khẩu').click();
   const confirm = page.getByRole('alertdialog', { name: 'Đặt lại mật khẩu' });
   await expect(confirm.getByText(TARGET_NAME).first()).toBeVisible();
-  // So canvas QT02_xac_nhan_dat_lai: câu hết hiệu lực ngay, thu hồi phiên, hiện đúng một lần, chỉ Admin.
   await expect(confirm.getByText(/Mật khẩu cũ hết hiệu lực ngay/)).toBeVisible();
-  await expect(confirm.getByText(/hiện đúng một lần/)).toBeVisible();
+  await expect(confirm.getByText(/liên kết để người dùng tự đặt mật khẩu mới/)).toBeVisible();
   await expect(confirm.getByText(/Chỉ Admin được đặt lại mật khẩu/)).toBeVisible();
   await confirm.getByRole('button', { name: 'Đặt lại mật khẩu' }).click();
-  const dialog = page.getByRole('dialog', { name: 'Mật khẩu tạm' });
-  await expect(dialog.getByLabel('Mật khẩu tạm')).toHaveText(temp);
+  const dialog = page.getByRole('dialog', { name: 'Liên kết đặt mật khẩu' });
+  await expect(dialog.getByText(/Đã xếp thư liên kết đặt mật khẩu/)).toBeVisible();
+  await expect(page.getByRole('dialog', { name: 'Mật khẩu tạm' })).toHaveCount(0);
+  await expect(dialog.getByRole('button', { name: 'Gửi lại' })).toHaveCount(0);
   await expectAccessible(page);
-  // Chưa chép: Xong lần đầu chỉ báo, lần hai mới đóng.
-  await dialog.getByRole('button', { name: 'Xong' }).click();
-  await expect(dialog.getByText(/Chưa chép mật khẩu/)).toBeVisible();
   await dialog.getByRole('button', { name: 'Xong' }).click();
   await expect(dialog).toHaveCount(0);
   expect(calls).toBe(1);
-  // Mở lại màn: mật khẩu không còn ở đâu.
-  await expect(page.getByText(temp)).toHaveCount(0);
 });
 
 // QT-03 Tạo người dùng (ngăn kéo) và Sửa email. Edge Function admin-users trả lời giả; việc báo trùng ở ô gọi hàm DB thật (check_account_fields).
-test('Tạo người dùng: gợi ý tên đăng nhập (tên + chữ cái đầu họ, đệm) và email, báo trùng ngay ở ô, tạo xong hiện mật khẩu tạm một lần', async ({
+test('Tạo người dùng: gợi ý tên đăng nhập (tên + chữ cái đầu họ, đệm) và email, báo trùng ngay ở ô, tạo xong báo đã gửi liên kết đặt mật khẩu', async ({
   page,
 }) => {
   await sql(`update app.user_account set username = 'tg.cs5.e2e' where login_name = $1`, [
     `${TARGET}@${DOMAIN}`,
   ]);
-  const temp = 'Tam7654321wxyz';
   let body: Record<string, unknown> | null = null;
   await page.route('**/functions/v1/admin-users', async (route) => {
     body = route.request().postDataJSON() as Record<string, unknown>;
     await route.fulfill({
-      json: { userId: '00000000-0000-0000-0000-000000000000', password: temp },
+      json: { userId: '00000000-0000-0000-0000-000000000000', mailQueued: true },
     });
   });
   await enterAsAdmin(page, ADMIN);
@@ -308,14 +303,44 @@ test('Tạo người dùng: gợi ý tên đăng nhập (tên + chữ cái đầ
   await page.getByRole('menuitem', { name: 'Giáo viên', exact: true }).click();
   await expectAccessible(page);
   await drawer.getByRole('button', { name: 'Tạo tài khoản' }).click();
-  const dialog = page.getByRole('dialog', { name: 'Mật khẩu tạm' });
-  await expect(dialog.getByLabel('Mật khẩu tạm')).toHaveText(temp);
+  const dialog = page.getByRole('dialog', { name: 'Liên kết đặt mật khẩu' });
+  await expect(dialog.getByText(/Đã xếp thư liên kết đặt mật khẩu/)).toBeVisible();
+  await expect(page.getByRole('dialog', { name: 'Mật khẩu tạm' })).toHaveCount(0);
   expect(body).toMatchObject({
     action: 'create',
     username: 'thugv',
     roles: ['TEACHER'],
     displayName: 'Giáo viên Thử',
   });
+});
+
+test('Tạo người dùng: thư chưa xếp được thì tài khoản VẪN có, báo lỗi và có nút Gửi lại', async ({
+  page,
+}) => {
+  await page.route('**/functions/v1/admin-users', async (route) => {
+    await route.fulfill({
+      json: {
+        userId: '00000000-0000-0000-0000-000000000000',
+        mailQueued: false,
+        mailError: 'HMT_LOI',
+      },
+    });
+  });
+  await enterAsAdmin(page, ADMIN);
+  await page.goto('/crm/quan-tri/nguoi-dung');
+  await page.getByRole('button', { name: 'Tạo người dùng' }).click();
+  const drawer = page.getByRole('dialog', { name: 'Tạo người dùng' });
+  await drawer.getByLabel('Tên hiển thị').fill('Giáo viên Hai');
+  await drawer.getByRole('button', { name: 'Thêm vai trò' }).click();
+  await page.getByRole('menuitem', { name: 'Giáo viên', exact: true }).click();
+  await drawer.getByRole('button', { name: 'Tạo tài khoản' }).click();
+  const dialog = page.getByRole('dialog', { name: 'Liên kết đặt mật khẩu' });
+  await expect(dialog.getByText('Chưa gửi được liên kết đặt mật khẩu.')).toBeVisible();
+  await expect(dialog.getByText(/Tài khoản vẫn đã được lưu/)).toBeVisible();
+  // Mã trơn không hiện cho người dùng; hiện câu chung.
+  await expect(dialog.getByText('Chưa gửi được thư.')).toBeVisible();
+  await expect(dialog.getByText('HMT_LOI')).toHaveCount(0);
+  await expect(dialog.getByRole('button', { name: 'Gửi lại' })).toBeVisible();
 });
 
 test('Sửa email: hộp có email hiện tại, báo trùng email ngay ở ô, lưu gọi máy chủ', async ({
