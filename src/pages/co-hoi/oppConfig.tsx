@@ -3,7 +3,7 @@
 import { formatDate } from '../../lib/format';
 import type { AccessView } from '../../nav/access';
 import { Code, Tag } from '../../ui/Data';
-import type { ListConfig, ListState } from '../../list/types';
+import type { GroupField, ListConfig, ListState } from '../../list/types';
 import { appointmentTag, codeAndName, formatPhone } from '../lead/leadFormat';
 import { narrowSourceFilter, type LeadCatalogs } from '../lead/useCatalogs';
 import { leadOppGroupFields } from '../lead/leadGroupFields';
@@ -38,6 +38,39 @@ export function directFilter(state: ListState): { direct_only?: true } {
 export function oppTitle(row: { parent_name: string; student_name: string | null }): string {
   return row.student_name ? `${row.student_name} · ${row.parent_name}` : row.parent_name;
 }
+
+/** Mốc thời gian của cơ hội (lọc khoảng ngày và chọn nhanh ở ô «Ngày»). Ngày tạo đứng đầu = mặc định. */
+const OPP_DATE_FIELDS = [
+  { key: 'created', label: 'Ngày tạo' },
+  { key: 'assigned', label: 'Ngày giao' },
+  { key: 'updated', label: 'Cập nhật lần cuối' },
+  { key: 'stage_changed', label: 'Ngày chuyển giai đoạn' },
+  { key: 'last_activity', label: 'Hoạt động gần nhất' },
+  { key: 'next', label: 'Lịch hẹn kế tiếp' },
+  { key: 'test', label: 'Ngày test' },
+  { key: 'order_closed', label: 'Ngày chốt đơn (Sheet cũ)' },
+];
+
+/** Trường nhóm riêng của Cơ hội (mig 893); máy chủ đếm nên `value` chỉ để khuôn biết khoá. */
+const OPP_EXTRA_GROUP_FIELDS: GroupField<OpportunityRow>[] = [
+  { key: 'self_rating', label: 'Học lực', value: () => '' },
+  { key: 'skip_reason', label: 'Lý do bỏ qua test', value: () => '' },
+  { key: 'origin', label: 'Cách tạo', value: () => '' },
+  { key: 'info_missing', label: 'Thiếu thông tin học sinh', value: () => '' },
+  { key: 'test_status', label: 'Trạng thái phiếu test', value: () => '' },
+  { key: 'test_level', label: 'Trình độ đề xuất', value: () => '' },
+  { key: 'assigned_at', label: 'Ngày giao', dateLevel: true, value: () => '' },
+  { key: 'updated_at', label: 'Cập nhật lần cuối', dateLevel: true, value: () => '' },
+  { key: 'stage_changed_at', label: 'Ngày chuyển giai đoạn', dateLevel: true, value: () => '' },
+  { key: 'last_activity_at', label: 'Hoạt động gần nhất', dateLevel: true, value: () => '' },
+  { key: 'test_at', label: 'Ngày test', dateLevel: true, value: () => '' },
+  {
+    key: 'external_order_closed_on',
+    label: 'Ngày chốt đơn (Sheet cũ)',
+    dateLevel: true,
+    value: () => '',
+  },
+];
 
 export function buildOppConfig(
   catalogs: LeadCatalogs,
@@ -240,10 +273,55 @@ export function buildOppConfig(
             },
           ]
         : []),
-      { key: 'created', label: 'Ngày tạo', type: 'date' },
+      // Lọc đủ trường (mig 893, việc 7.2c).
+      {
+        key: 'origin',
+        label: 'Cách tạo',
+        type: 'multi',
+        options: [
+          { value: 'DIRECT', label: 'Tạo trực tiếp' },
+          { value: 'LEAD', label: 'Từ lead' },
+        ],
+      },
+      { key: 'school', label: 'Trường', type: 'text', ops: ['contains'] },
+      { key: 'need', label: 'Nhu cầu', type: 'text', ops: ['contains'] },
+      { key: 'goal', label: 'Mục tiêu', type: 'text', ops: ['contains'] },
+      { key: 'self_rating', label: 'Học lực', type: 'text', ops: ['contains'] },
+      { key: 'birth_year_from', label: 'Năm sinh từ', type: 'text', ops: ['eq'] },
+      { key: 'birth_year_to', label: 'Năm sinh đến', type: 'text', ops: ['eq'] },
+      { key: 'birth', label: 'Ngày sinh học sinh', type: 'date' },
+      {
+        key: 'skip_reason',
+        label: 'Lý do bỏ qua test',
+        type: 'multi',
+        options: catalogs.options('TEST_SKIP_REASON'),
+      },
+      {
+        key: 'info_missing',
+        label: 'Thiếu thông tin học sinh',
+        type: 'select',
+        ops: ['eq'],
+        options: [
+          { value: 'yes', label: 'Có' },
+          { value: 'no', label: 'Không' },
+        ],
+      },
+      {
+        key: 'test_status',
+        label: 'Trạng thái phiếu test',
+        type: 'multi',
+        options: catalogs.options('TEST_STATUS'),
+      },
+      {
+        key: 'test_level',
+        label: 'Trình độ đề xuất',
+        type: 'multi',
+        options: catalogs.options('LEVEL'),
+      },
+      ...OPP_DATE_FIELDS.map((f) => ({ ...f, type: 'date' as const })),
     ],
-    groupFields: leadOppGroupFields<OpportunityRow>(),
-    dateFields: [{ key: 'created', label: 'Ngày tạo' }],
+    groupFields: [...leadOppGroupFields<OpportunityRow>(), ...OPP_EXTRA_GROUP_FIELDS],
+    dateFields: OPP_DATE_FIELDS,
     views: ['list', 'kanban'],
   };
 }
