@@ -46,6 +46,7 @@ const NOT_ALL_MARKED = 'Hãy điểm danh đủ tất cả học sinh trước k
 export function TeacherAttendancePage() {
   const { id = '' } = useParams();
   const supabase = useDb();
+  const toast = useToast();
   const query = useQuery({
     queryKey: ['gv-attendance', id],
     queryFn: () => rpc<AttendanceSheet>(supabase, 'teacher_attendance_sheet', { p_session_id: id }),
@@ -169,6 +170,10 @@ export function TeacherAttendancePage() {
   const firstName = firstStatus ? firstStatus.name.toLocaleLowerCase('vi') : '';
   const canReset = marked > 0 || data.students.some((s) => s.teacher_note);
 
+  async function saveDraft() {
+    if (await auto.flush()) toast({ tone: 'success', title: 'Đã lưu nháp điểm danh.' });
+  }
+
   function choose(student: AttendanceStudent, code: string | null) {
     if (!done) attendance.choose(student, code);
   }
@@ -225,16 +230,14 @@ export function TeacherAttendancePage() {
           values={data.students.map((st) => effectiveStatus(st, draft))}
         />
       )}
-      <div className="flex flex-wrap items-center gap-2">
-        {/* Artifact S05 không có dòng «Đã điểm danh n/N»: giữ cho trình đọc màn hình (vùng sống) và e2e. */}
-        <p className="sr-only" role="status">
-          Đã điểm danh {marked}/{total}
-        </p>
-        <AutoSaveStatusView status={auto.status} onRetry={() => void auto.flush()} />
-      </div>
+      {/* Artifact S05 không có dòng «Đã điểm danh n/N»: giữ cho trình đọc màn hình (vùng sống) và e2e. */}
+      <p className="sr-only" role="status">
+        Đã điểm danh {marked}/{total}
+      </p>
 
       {/* Laptop: một thẻ, danh sách cuộn trong thẻ (không cuộn cả trang); điện thoại: từng em một thẻ. */}
-      <div className="lg:overflow-hidden lg:rounded-card lg:border lg:border-border lg:bg-surface">
+      {/* Artifact 18ef (Chat 10:10 18/12): thẻ bo 14px, bóng nhẹ, không viền; nền trắng kéo tới chân màn dù ít em. */}
+      <div className="lg:flex lg:flex-1 lg:flex-col lg:overflow-hidden lg:rounded-[14px] lg:bg-surface lg:shadow-1">
         {/* Artifact S05 (Chat 02:56 15/12): «Tick nhanh» nằm trong thẻ bảng, luôn hiện; bấm ra hộp xác nhận. Lớp rỗng thì ẩn. */}
         {empty ? (
           <EmptySessionNotice notice={empty} />
@@ -254,7 +257,7 @@ export function TeacherAttendancePage() {
             <div
               aria-hidden="true"
               className={cn(
-                'hidden border-b border-border bg-surface-subtle px-4 py-2 text-caption font-semibold text-fg-muted',
+                'hidden border-b border-border bg-surface px-4 py-2 text-caption font-semibold text-fg',
                 ROW,
               )}
             >
@@ -267,7 +270,7 @@ export function TeacherAttendancePage() {
               <span>Ghi chú vận hành</span>
             </div>
             <ul
-              className="relative flex flex-col gap-2 lg:max-h-[calc(100dvh-29rem)] lg:min-h-64 lg:gap-0 lg:overflow-y-auto"
+              className="relative flex flex-col gap-2 lg:max-h-[calc(100dvh-29rem)] lg:min-h-64 lg:flex-1 lg:content-start lg:gap-0 lg:overflow-y-auto"
               aria-label="Danh sách em"
             >
               {data.students.map((s, index) => {
@@ -284,14 +287,14 @@ export function TeacherAttendancePage() {
                     onKeyDown={(e) => onRowKey(e, index)}
                     className={cn(
                       'focus-ring flex flex-col gap-2 rounded-control border border-border bg-surface p-3',
-                      'lg:rounded-none lg:border-0 lg:border-b lg:px-4 lg:py-2',
+                      'lg:rounded-none lg:border-0 lg:border-b lg:px-4 lg:py-1.5',
                       mismatch && 'lg:bg-brand-50',
                       ROW,
                     )}
                   >
                     <span className="hidden text-fg-muted tabular lg:block">{index + 1}</span>
                     <div className="min-w-0">
-                      <p className="font-semibold">
+                      <p className="font-medium">
                         {s.full_name} {s.is_trial && <Tag tone="info">Học thử</Tag>}
                       </p>
                       {s.has_review && (
@@ -328,6 +331,11 @@ export function TeacherAttendancePage() {
                 );
               })}
             </ul>
+            {/* Artifact 18ef: dải thông tin cuối thẻ. Chưa có giờ đồng bộ ở máy chủ nên chưa ghi «lúc hh:mm». */}
+            <p className="flex items-center gap-2 border-t border-info-border bg-info-subtle px-4 py-2 text-caption text-on-info-subtle max-lg:rounded-control max-lg:border">
+              <Icon name="info" size={16} className="shrink-0" />
+              Điểm danh và ghi chú của bộ phận vận hành đồng bộ từ CRM. Giáo viên chỉ xem.
+            </p>
           </>
         )}
       </div>
@@ -346,9 +354,11 @@ export function TeacherAttendancePage() {
           >
             Làm lại
           </Button>
-          <ButtonLink to={`/gv/buoi/${id}`} variant="secondary">
-            ‹ Quay lại
-          </ButtonLink>
+          {/* Artifact 18ef: Làm lại | Lưu nháp · Tiếp theo. Không «Quay lại». Tự lưu giữ nguyên; «Lưu nháp» lưu ngay và báo đã lưu. */}
+          <AutoSaveStatusView autoLabel status={auto.status} onRetry={() => void auto.flush()} />
+          <Button variant="secondary" icon="save" onClick={() => void saveDraft()}>
+            Lưu nháp
+          </Button>
           {/* Artifact S05 (Ra soát 03:48 15/12): chưa đủ cả lớp thì «Tiếp theo» mờ, không đi được, rê chuột hiện lý do. */}
           {!dirty && allMarked && (
             <ButtonLink to={`/gv/buoi/${id}/noi-dung`} variant="primary" className="max-lg:w-full">
@@ -482,11 +492,12 @@ const OPS_TONE: Record<string, string> = {
   VANG_KHONG_PHEP: 'text-on-danger-subtle',
 };
 
+// Số đếm giữ màu trạng thái (artifact 18ef), nhãn và «/ n học sinh» xám.
 const TILE_TONES = [
-  'bg-success-subtle text-on-success-subtle',
-  'bg-warning-subtle text-on-warning-subtle',
-  'bg-info-subtle text-on-info-subtle',
-  'bg-danger-subtle text-on-danger-subtle',
+  'bg-success-subtle [&_b]:text-on-success-subtle',
+  'bg-warning-subtle [&_b]:text-on-warning-subtle',
+  'bg-info-subtle [&_b]:text-on-info-subtle',
+  'bg-danger-subtle [&_b]:text-on-danger-subtle',
 ];
 
 /** Bốn ô đếm theo trạng thái (thứ tự danh mục máy chủ trả). */
@@ -505,17 +516,18 @@ function StatusTiles({
           <li
             key={status.code}
             className={cn(
-              'flex items-center gap-3 rounded-card p-3',
+              'flex items-center gap-3 rounded-[14px] p-3 shadow-1',
               TILE_TONES[i % TILE_TONES.length],
             )}
           >
             <span className="flex size-10 shrink-0 items-center justify-center rounded-box bg-surface">
-              {look.icon && <Icon name={look.icon} />}
+              {look.ring && <Icon name={look.ring} />}
             </span>
+            {/* Artifact 18ef: nhãn chữ xám đậm; số to gấp đôi cỡ nhãn, «/ n học sinh» xám. */}
             <span className="min-w-0">
-              <span className="block">{status.name}</span>
-              <span className="block text-caption">
-                <b className="text-h2 tabular">{values.filter((v) => v === status.code).length}</b>{' '}
+              <span className="block text-fg">{status.name}</span>
+              <span className="block text-caption text-fg-muted">
+                <b className="text-h1 tabular">{values.filter((v) => v === status.code).length}</b>{' '}
                 / {values.length} học sinh
               </span>
             </span>
@@ -527,7 +539,8 @@ function StatusTiles({
 }
 
 const ROW =
-  'lg:grid lg:grid-cols-[2rem_minmax(0,1fr)_auto_12rem_10rem_5rem_minmax(0,10rem)] lg:items-center lg:gap-4';
+  // Artifact 18ef: cột tên vừa phải, bốn nút liền sau tên (cột cố định để tiêu đề thẳng mép nút), cột cuối ăn phần dư.
+  'lg:grid lg:grid-cols-[2rem_minmax(0,12rem)_11.5rem_11rem_9rem_4.5rem_minmax(6rem,1fr)] lg:items-center lg:gap-3';
 
 /**
  * Cột «Ghi chú» của giáo viên (S05, R-DD-05, mig 872): lưu khi rời ô, chỉ cột của giáo viên; «Ghi chú vận hành» bên cạnh chỉ xem.

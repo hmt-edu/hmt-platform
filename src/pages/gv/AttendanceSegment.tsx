@@ -41,15 +41,15 @@ export function AttendanceSegment({
             disabled={disabled}
             onClick={() => onChange(on ? null : status.code)}
             className={cn(
-              'focus-ring tap flex h-14 flex-col items-center justify-center gap-0.5 px-1 text-body lg:size-10 lg:rounded-control lg:border lg:border-border lg:px-0',
+              'focus-ring tap flex h-14 flex-col items-center justify-center gap-0.5 px-1 text-body lg:size-9 lg:rounded-control lg:border lg:border-border lg:px-0',
               on
                 ? cn('font-bold', look.on)
                 : cn('max-lg:bg-surface max-lg:text-fg-muted lg:hover:bg-hover', look.off),
               disabled && 'cursor-not-allowed opacity-60',
             )}
           >
-            {look.icon && <Icon name={look.icon} className="shrink-0" />}
-            <span className={cn(look.icon && 'lg:sr-only')}>{look.word}</span>
+            {look.ring && <Icon name={look.ring} className="shrink-0" />}
+            <span className={cn(look.ring && 'lg:sr-only')}>{look.word}</span>
           </button>
         );
       })}
