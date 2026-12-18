@@ -84,7 +84,9 @@ export function FavoritesList({
             >
               <Icon name="star" size={16} className="shrink-0 text-fg-muted" />
               <span className="min-w-0 flex-1 truncate">{row.name}</span>
-              {row.is_default && <span className="text-caption text-fg-muted">Mặc định</span>}
+              {row.is_default && row.owner_id === claims?.userId && (
+                <span className="text-caption text-fg-muted">Mặc định</span>
+              )}
               {row.is_shared && <span className="text-caption text-fg-muted">Dùng chung</span>}
             </button>
             {(row.owner_id === claims?.userId || (row.is_shared && access.can('ADMIN', 'SUA'))) && (
@@ -106,7 +108,10 @@ export function FavoritesList({
   );
 }
 
-/** Lưu bộ lọc hiện tại: tóm tắt điều kiện, tên (bắt buộc), "Dùng cho mọi người" chỉ hiện với người có quyền. */
+/**
+ * Lưu bộ lọc hiện tại: tóm tắt điều kiện, tên (bắt buộc), "Dùng làm mặc định" (mở màn thì tự áp, xem defaultFavorite.ts),
+ * "Dùng cho mọi người" chỉ hiện với người có quyền.
+ */
 export function SaveFilterForm({
   screenCode,
   state,
@@ -124,6 +129,7 @@ export function SaveFilterForm({
   const toast = useToast();
   const [name, setName] = useState('');
   const [shared, setShared] = useState(false);
+  const [asDefault, setAsDefault] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [touched, setTouched] = useState(false);
@@ -142,7 +148,7 @@ export function SaveFilterForm({
         p_name: name,
         p_filters: state,
         p_is_shared: canShare && shared,
-        p_is_default: false,
+        p_is_default: asDefault,
       });
       await queryClient.invalidateQueries({ queryKey: SAVED_FILTERS_KEY(screenCode) });
       toast({ title: `Đã lưu bộ lọc “${name.trim()}”` });
@@ -167,6 +173,11 @@ export function SaveFilterForm({
         value={name}
         error={missing ? 'Hãy đặt tên cho bộ lọc.' : null}
         onChange={(e) => setName(e.target.value)}
+      />
+      <Checkbox
+        label="Dùng làm mặc định"
+        checked={asDefault}
+        onChange={(e) => setAsDefault(e.target.checked)}
       />
       {canShare && (
         <Checkbox

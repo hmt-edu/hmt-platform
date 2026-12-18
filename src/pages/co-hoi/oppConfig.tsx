@@ -23,6 +23,12 @@ export const EMPTY_OPP_STATE: ListState = {
   datePreset: '',
 };
 
+/**
+ * Trạng thái khi mở màn Cơ hội (anh Trường 18/12, đợt 7 việc 2): có sẵn chip «Tôi phụ trách», mọi vai trò, bỏ được.
+ * Bộ lọc Favorites người dùng đặt làm mặc định thắng (useDefaultFavorite). Mở từ nút «Cơ hội» của một Lead thì không gắn chip.
+ */
+export const INITIAL_OPP_STATE: ListState = { ...EMPTY_OPP_STATE, quick: { mine: ['owner'] } };
+
 /** Lọc nhanh «Tạo trực tiếp» → khoá `direct_only` của bốn hàm Cơ hội (lead_id trống, R-CRM-01). */
 export function directFilter(state: ListState): { direct_only?: true } {
   return (state.quick.origin ?? []).includes('direct') ? { direct_only: true } : {};

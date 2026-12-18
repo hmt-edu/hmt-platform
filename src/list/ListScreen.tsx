@@ -14,6 +14,7 @@ import { customRangeDays, customRangePreset } from '../lib/dateRange';
 import { useMedia } from '../ui/useMedia';
 import { RefreshStatus } from '../ui/RefreshStatus';
 import { useRefreshAction } from '../ui/useRefreshAction';
+import { useDefaultFavorite } from './defaultFavorite';
 import { FavoritesList, SaveFilterForm } from './Favorites';
 import { ListForbidden } from './ListForbidden';
 import type { ListForbiddenSpec } from './forbiddenSpec';
@@ -187,6 +188,13 @@ export function ListScreen<Row>({
 }) {
   const sheet = useMedia('(max-width: 639px)');
   usePersistedColumns(config.screenCode, state, onStateChange);
+  useDefaultFavorite(
+    config.screenCode,
+    emptyState(config),
+    state,
+    onStateChange,
+    parent !== undefined,
+  );
   useFilteredListCrumb(parent !== undefined);
   const [open, setOpen] = useState<'filters' | 'group' | 'cols' | 'fav' | 'save' | 'date' | null>(
     null,
