@@ -71,7 +71,8 @@ select is((select last_activity_at >= created_at from app.opportunity where id =
 select app.complete_appointment((select id from ap));
 select pg_temp.sudo(format($$update app.appointment set completed_at = '2030-01-01' where id = %L$$, (select id from ap)));
 select is((select last_activity_at from app.opportunity where id = pg_temp.oid('0900893002')), '2030-01-01'::timestamptz, 'Hoạt động gần nhất: lịch hẹn Hoàn thành tính theo lúc hoàn thành');
-select pg_temp.sudo(format($$insert into app.note (entity_type, entity_id, body, created_at) values ('OPPORTUNITY', %L, 'Ghi chú thử 893', '2031-01-01')$$, pg_temp.oid('0900893002')));
+select pg_temp.sudo(format($$insert into app.note (entity_type, entity_id, body) values ('OPPORTUNITY', %L, 'Ghi chú thử 893')$$, pg_temp.oid('0900893002')));
+select pg_temp.sudo(format($$update app.note set created_at = '2031-01-01', is_cancelled = false where entity_id = %L$$, pg_temp.oid('0900893002')));
 select is((select last_activity_at from app.opportunity where id = pg_temp.oid('0900893002')), '2031-01-01'::timestamptz, 'Hoạt động gần nhất: ghi chú đang dùng tính theo lúc tạo');
 select pg_temp.sudo(format($$update app.note set is_cancelled = true, cancel_reason = 'thử' where entity_id = %L$$, pg_temp.oid('0900893002')));
 select is((select last_activity_at from app.opportunity where id = pg_temp.oid('0900893002')), '2030-01-01'::timestamptz, 'Hoạt động gần nhất: ghi chú đã huỷ không tính, còn lịch hẹn Hoàn thành');
