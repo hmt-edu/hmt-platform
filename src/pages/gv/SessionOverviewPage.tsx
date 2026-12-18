@@ -122,7 +122,7 @@ function homeworkLine(data: SessionOverview, prevName: string): string {
   const text = data.prev_homework_text
     ? `${data.prev_homework_text} (giao ở ${prevName})`
     : 'Bài giao buổi trước';
-  return `${text} · đã chấm ${data.homework_done}/${data.homework_present} em`;
+  return `${text} · đã chấm ${data.homework_graded ?? data.homework_done}/${data.homework_present} em`;
 }
 
 const CARD = 'rounded-card border border-border bg-surface p-4';

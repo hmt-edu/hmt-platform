@@ -16,6 +16,7 @@ import {
   anyDirty,
   CONFLICT_CODE,
   countByStatus,
+  countGraded,
   draftError,
   HOMEWORK_STATUSES,
   initialDraft,
@@ -137,7 +138,9 @@ function GradingForm({
   const items = readyHomeworkItems(sheet.students, drafts);
   // Thang điểm BTVN lấy từ Cài đặt (mig 875) cho tiêu đề «Điểm (thang n)», không viết cứng.
   const scale = useHomeworkScale();
-  const gradedCount = countByStatus(sheet.students, drafts, 'DA_CHAM');
+  // «Đã chấm n/N»: trạng thái chốt của cả lớp (mig 892), đếm trên bản nháp để đổi ngay khi chọn; sau khi lưu trùng số `graded` của máy chủ.
+  const gradedCount = countGraded(sheet.students, drafts);
+  const gradedTotal = sheet.students.length;
   const conflict = saveError?.code === CONFLICT_CODE;
   // Buổi không còn em nào (Chat 10:26 15/12): nói rõ vì sao, không hiện chip «Đã chấm 0/0» xanh như đã xong, khoá đánh dấu xong.
   const empty = useEmptySessionNotice(sessionId, sheet.students.length === 0);
@@ -216,14 +219,8 @@ function GradingForm({
           canGrade &&
           !empty && (
             // Xanh «xong» chỉ khi có em và đã chấm đủ; mẫu số 0 không phải là xong (Chat 10:26 15/12).
-            <Tag
-              tone={
-                sheet.students.length > 0 && gradedCount === sheet.students.length
-                  ? 'success'
-                  : 'warning'
-              }
-            >
-              Đã chấm {gradedCount}/{sheet.students.length}
+            <Tag tone={gradedTotal > 0 && gradedCount === gradedTotal ? 'success' : 'warning'}>
+              Đã chấm {gradedCount}/{gradedTotal}
             </Tag>
           )
         }

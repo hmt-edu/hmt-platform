@@ -74,6 +74,8 @@ export type GradingSheet = {
   students: GradingRow[];
   /** Mig 888: cả lớp theo buổi giao bài (gồm em vắng hôm nay). */
   class_students?: GradingRow[];
+  /** Mig 892: `done` = đủ trạng thái (điều kiện hoàn tất buổi); `graded` = số em có trạng thái chốt, để hiển thị «Đã chấm n/N». */
+  graded?: number;
   absent_now: {
     student_id: string;
     full_name: string;
@@ -139,6 +141,22 @@ export function countByStatus(
   code: HomeworkStatus,
 ): number {
   return rows.filter((row) => (drafts[row.student_id] ?? initialDraft(row)).status === code).length;
+}
+
+/** Trạng thái chốt = tính là «đã chấm» để hiển thị (mig 892): không gồm Nộp sau và chưa chọn. */
+const GRADED_STATUSES: readonly HomeworkStatus[] = [
+  'DA_CHAM',
+  'LAM_CHUA_XONG',
+  'KHONG_LAM',
+  'KHONG_AP_DUNG',
+];
+
+/** Số em đã chấm theo bản nháp hiện tại: đổi ngay khi chọn, không chờ lưu; sau khi lưu bằng đúng số `graded` của máy chủ. */
+export function countGraded(rows: GradingRow[], drafts: Record<string, Draft>): number {
+  return rows.filter((row) => {
+    const status = (drafts[row.student_id] ?? initialDraft(row)).status;
+    return status !== null && GRADED_STATUSES.includes(status);
+  }).length;
 }
 
 export type SaveItem = {

@@ -3,6 +3,7 @@ import {
   anyDirty,
   buildSaveItems,
   countByStatus,
+  countGraded,
   countWithStatus,
   draftError,
   initialDraft,
@@ -106,5 +107,22 @@ describe('Chấm BTVN buổi trước (GV-08)', () => {
   it('chỉ buổi Chốt lịch mới chấm được', () => {
     expect(isGradingEditable('DA_CHOT')).toBe(true);
     for (const s of ['NHAP', 'DONE', 'HUY_KHONG_PHI']) expect(isGradingEditable(s)).toBe(false);
+  });
+});
+
+describe('Số «Đã chấm» đầu màn (mig 892)', () => {
+  it('đổi ngay khi chọn trạng thái chốt; Nộp sau và chưa chọn chưa tính; Không áp dụng đặt sẵn tính', () => {
+    const rows = [
+      row({ student_id: 'a' }),
+      row({ student_id: 'b' }),
+      row({ student_id: 'c', absent_at_assignment: true }),
+      row({ student_id: 'd', default_status: 'NOP_SAU' }),
+    ];
+    expect(countGraded(rows, {})).toBe(1);
+    const drafts: Record<string, Draft> = {
+      a: { status: 'DA_CHAM', score: 8, note: '' },
+      b: { status: 'NOP_SAU', score: null, note: '' },
+    };
+    expect(countGraded(rows, drafts)).toBe(2);
   });
 });

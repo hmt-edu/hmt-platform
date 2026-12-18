@@ -41,6 +41,8 @@ export type SessionProgress = {
   is_exam?: boolean;
   homework_state?: string | null;
   homework_done?: number;
+  /** Mig 892: số đã chấm để hiển thị (khác `homework_done` = đủ trạng thái để hoàn tất buổi). */
+  homework_graded?: number;
   homework_total?: number;
   exported_done?: number;
   exported_total?: number;
