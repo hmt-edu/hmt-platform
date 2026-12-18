@@ -8,7 +8,7 @@ import { StickyActionBar } from '../../ui/StickyActionBar';
 import { Button, ButtonLink } from '../../ui/Button';
 import { useToast } from '../../ui/toastContext';
 import { useCompleteSession } from './useCompleteSession';
-import { Icon, type IconName } from '../../ui/icons';
+import { Icon } from '../../ui/icons';
 import { Tag } from '../../ui/Data';
 import { SessionHeader } from './SessionHeader';
 import { ConfirmDialog, UnsavedGuard } from '../../ui/Dialogs';
@@ -20,6 +20,7 @@ import { EXAM_FORM, type SessionOverview } from './sessionContent';
 import { useBtvnLmsState, useSessionOverview } from './useSessionContent';
 import { btvnLmsNote } from './btvnLms';
 import { ExamFlagCard } from './ExamFlagCard';
+import { SessionBlock } from './SessionBlock';
 import { useContentDraft } from './useContentDraft';
 import { ContentConflictDialog } from './ContentConflictDialog';
 import { SessionStepBar } from './SessionStepBar';
@@ -179,7 +180,10 @@ function ContentForm({ overview, reload }: { overview: SessionOverview; reload: 
                 Điểm danh {markedAt}
               </Tag>
             )}
-            {overview.type_name && <Tag>{overview.type_name}</Tag>}
+            {/* Artifact S06: thẻ đầu buổi chỉ có chip «Điểm danh hh:mm»; buổi chính không gắn chip loại buổi (Chat 10:10 18/12). */}
+            {overview.type_name && overview.type_code !== 'CHINH' && (
+              <Tag>{overview.type_name}</Tag>
+            )}
           </>
         }
       />
@@ -232,19 +236,20 @@ function ContentForm({ overview, reload }: { overview: SessionOverview; reload: 
         </section>
       )}
 
-      <section
-        aria-labelledby="gv06-lines"
-        className="flex flex-col gap-2 rounded-card border border-border bg-surface p-4 short:gap-1 short:p-3"
+      <SessionBlock
+        id="gv06-lines"
+        icon="lessonContent"
+        tone="brand"
+        title="Nội dung đã dạy"
+        hint={
+          <span className="text-caption text-fg-muted">
+            {isExam
+              ? 'Buổi kiểm tra: dòng nội dung tuỳ giáo viên.'
+              : 'Ghi lại ngắn gọn những nội dung chính của buổi học.'}
+          </span>
+        }
+        className="rounded-card border border-border bg-surface"
       >
-        <h2 id="gv06-lines" className="flex items-center gap-2 text-h4">
-          <BlockIcon name="edit" />
-          Nội dung đã dạy
-        </h2>
-        <p className="text-caption text-fg-muted">
-          {isExam
-            ? 'Buổi kiểm tra: dòng nội dung tuỳ giáo viên.'
-            : 'Cần ít nhất một dòng nội dung.'}
-        </p>
         <ul className="flex flex-col gap-2">
           {lines.map((line, index) => (
             <li key={index} className="flex items-center gap-2">
@@ -282,21 +287,20 @@ function ContentForm({ overview, reload }: { overview: SessionOverview; reload: 
             </Button>
           </div>
         )}
-      </section>
+      </SessionBlock>
 
-      <section
-        aria-labelledby="gv06-homework"
-        className="flex flex-col gap-2 rounded-card border border-brand-200 bg-brand-50 p-4 short:p-3 short:[&_textarea]:min-h-10"
-      >
-        <div className="flex items-center gap-2">
-          <h2 id="gv06-homework" className="flex items-center gap-2 text-h4">
-            <BlockIcon name="homework" />
-            BTVN mới
-          </h2>
+      <SessionBlock
+        id="gv06-homework"
+        icon="home"
+        tone="onBrand"
+        title="BTVN mới"
+        hint={
           <span className="rounded-full border border-border px-2 py-0.5 text-caption">
             {isExam ? 'Không bắt buộc' : 'Bắt buộc chọn'}
           </span>
-        </div>
+        }
+        className="rounded-card border border-brand-200 bg-brand-50 short:[&_textarea]:min-h-10"
+      >
         {/* R-V2-35 (14/12, anh chốt theo artifact): giáo viên chọn Giao hoặc Không giao; buổi thường bắt buộc chọn, buổi Kiểm tra không. */}
         <div role="radiogroup" aria-label="BTVN của buổi" className="flex flex-wrap gap-6">
           {(['GIAO', 'KHONG_GIAO'] as const).map((value) => (
@@ -324,7 +328,7 @@ function ContentForm({ overview, reload }: { overview: SessionOverview; reload: 
         )}
         {content.modeBlocker && <p className="text-caption text-fg-muted">{content.modeBlocker}</p>}
         {lmsNote && <Alert tone={lmsNote.tone}>{lmsNote.text}</Alert>}
-      </section>
+      </SessionBlock>
 
       <ExamFlagCard overview={overview} editable={editable} />
 
@@ -400,15 +404,6 @@ function ContentForm({ overview, reload }: { overview: SessionOverview; reload: 
 function lastMarkedAt(sheet: AttendanceSheet | undefined): string | null {
   const times = (sheet?.students ?? []).flatMap((st) => st.teacher_marked_at ?? []);
   return times.sort().at(-1) ?? null;
-}
-
-/** Ô biểu tượng đầu mỗi khối (canvas S06). */
-function BlockIcon({ name }: { name: IconName }) {
-  return (
-    <span className="flex size-6 items-center justify-center rounded-control bg-brand-100 text-brand-800">
-      <Icon name={name} size={16} />
-    </span>
-  );
 }
 
 /** «18:09»; điểm danh khác ngày buổi thì kèm ngày («18:09 26/11»). */

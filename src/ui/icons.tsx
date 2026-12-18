@@ -20,6 +20,7 @@ import {
   CircleCheck,
   CircleMinus,
   CircleUser,
+  ClipboardCheck,
   ClipboardList,
   CreditCard,
   DoorClosed,
@@ -156,6 +157,9 @@ export const ICONS = {
   lock: Lock,
   home: House,
   homework: BookOpenCheck,
+  /** Ba khối màn Nội dung buổi (artifact S06): sách mở «Nội dung đã dạy», bảng kẹp có dấu tích «Buổi Kiểm tra (nếu có)». */
+  lessonContent: BookOpen,
+  examFlag: ClipboardCheck,
   info: Info,
   key: KeyRound,
   loading: LoaderCircle,
