@@ -199,11 +199,15 @@ test('GV-08: chấm BTVN buổi trước; em vắng buổi giao bài đặt sẵ
     }
     await page.setViewportSize(original);
   }
+  // Sau #1480 «Đã lưu tự động ✓» hiện sẵn, giờ lưu chỉ ở chữ rê chuột và đã có từ lần lưu điểm của em An: không còn chờ được
+  // đúng lần lưu của em Chi bằng chữ ấy. Chờ phản hồi của lần tự lưu sau cú bấm (đăng ký trước khi bấm).
+  const savedChi = page.waitForResponse(
+    (r) => r.url().includes('/rpc/save_homework_grading') && r.ok(),
+  );
   await row(page, 'Em giả E2E Chi')
     .getByRole('button', { name: /Không làm/ })
     .click();
-  // «Đã lưu tự động ✓» luôn hiện; giờ lưu nằm ở chữ rê chuột.
-  await expect(page.getByTitle(/^Đã lưu \d{2}:\d{2}$/)).toBeVisible();
+  await savedChi;
 
   await page.reload();
   await expect(row(page, 'Em giả E2E An').getByRole('combobox', { name: /Điểm của/ })).toHaveValue(
