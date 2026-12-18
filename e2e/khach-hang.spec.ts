@@ -99,6 +99,9 @@ test('KH-04 → KH-05: tìm học sinh, hồ sơ 360° là Tiềm năng, chưa c
     .first()
     .click();
   await expect(page.getByText('Tiềm năng').first()).toBeVisible();
+  // D-30-09: khối ghi chú có nút «Tạo ticket» (Trưởng cơ sở có quyền tạo ticket).
+  const chatter = page.getByRole('complementary', { name: 'Ghi chú và hoạt động' });
+  await expect(chatter.getByRole('button', { name: 'Tạo ticket' })).toBeVisible();
   // Anh Trường 30/11: hồ sơ học sinh không có hàng «Làm nhanh» (chờ thẻ tóm tắt tải xong rồi mới kiểm).
   await expect(page.getByLabel('Tóm tắt', { exact: true })).toBeVisible();
   await expect(page.getByRole('group', { name: 'Làm nhanh' })).toHaveCount(0);
