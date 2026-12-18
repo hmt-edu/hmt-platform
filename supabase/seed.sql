@@ -23,7 +23,9 @@ insert into app.holiday (holiday_date, name, branch_id)
 values (date '2026-11-20', 'Ngày Nhà giáo (thử nghiệm)', null)
 on conflict (holiday_date, branch_id) do nothing;
 insert into app.holiday (holiday_date, name, branch_id)
-select date '2026-12-24', 'Nghỉ riêng CS5 (thử nghiệm)', id from app.branch where code = 'CS5'
+-- Ngày cách hôm nay rất xa (không cứng): ngày cứng 24/12/2026 từng trùng buổi khai giảng của lớp mẫu (hôm nay + 7)
+-- nên buổi đầu bị bỏ qua và dữ liệu mẫu báo HMT_NGAY_VAO_LOP_SAI từ 17/12/2026.
+select current_date + 1000, 'Nghỉ riêng CS5 (thử nghiệm)', id from app.branch where code = 'CS5'  -- allow-number: cách xa mọi ngày lớp mẫu sinh buổi
 on conflict (holiday_date, branch_id) do nothing;
 
 -- Bật thử phân hệ Bán hàng ở CS5 (cơ sở chạy trước) để thử công tắc.
