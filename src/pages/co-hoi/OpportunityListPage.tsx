@@ -6,6 +6,8 @@ import { useNavigateFrom } from '../../layout/crumbTrail';
 import { useMemo, useState } from 'react';
 import { useSearchParams } from 'react-router';
 import { AssignDialog } from '../../features/assign/AssignDialog';
+import { assignRecords } from '../../features/assign/assignApi';
+import { assignSummary } from '../../features/assign/assignStage';
 import { KanbanBoard } from '../../list/Kanban';
 import { forwardOnlyRule } from '../../list/kanbanLogic';
 import { ListScreen } from '../../list/ListScreen';
@@ -36,7 +38,6 @@ import { OPP_STAGE_ORDER, SYSTEM_STAGE } from './oppStage';
 import type { OppBoardCard, OppBoardColumn, OpportunityRow } from './oppTypes';
 import { StageMoveHost } from './StageMoveHost';
 import {
-  assignOpportunities,
   exportOpportunities,
   useOppBoard,
   useOppGroupCounts,
@@ -433,11 +434,14 @@ export function OpportunityListPage() {
         noun="cơ hội"
         codes={selectedCodes}
         branchCodes={selectedBranches}
-        onAssign={async (ownerId, ownerName) => {
-          const n = await assignOpportunities(supabase, [...selected], ownerId);
+        onAssign={async (ownerId, ownerName, stage) => {
+          const r = await assignRecords(supabase, 'OPPORTUNITY', [...selected], ownerId, stage);
           select(new Set());
           refresh();
-          toast({ title: `Đã giao ${n} cơ hội cho ${ownerName}.` });
+          toast({
+            tone: r.skipped.length > 0 ? 'warning' : 'success',
+            title: assignSummary('cơ hội', ownerName, r),
+          });
         }}
       />
     </>

@@ -204,18 +204,6 @@ export async function changeLeadStage(
   });
 }
 
-export async function assignLeads(
-  supabase: SupabaseClient,
-  ids: string[],
-  ownerId: string,
-): Promise<number> {
-  return rpc<number>(supabase, 'assign_owner', {
-    p_entity_type: 'LEAD',
-    p_ids: ids,
-    p_owner_id: ownerId,
-  });
-}
-
 export async function exportLeads(
   supabase: SupabaseClient,
   filters: LeadFilters,

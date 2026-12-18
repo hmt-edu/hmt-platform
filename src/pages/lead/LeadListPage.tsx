@@ -3,6 +3,8 @@
 // Nút Tạo, Nhập và dấu "+" ở cột C1 hiện cho ai có quyền Lead · Tạo (Tạo mở màn Tạo, P3c-2; Nhập mở hộp TS-04, P3f; CSKH nhập được).
 import { useMemo, useRef, useState } from 'react';
 import { AssignDialog } from '../../features/assign/AssignDialog';
+import { assignRecords } from '../../features/assign/assignApi';
+import { assignSummary } from '../../features/assign/assignStage';
 import { KanbanBoard } from '../../list/Kanban';
 import { freeMoveRule } from '../../list/kanbanLogic';
 import { ListScreen } from '../../list/ListScreen';
@@ -39,7 +41,6 @@ import { BulkCancelLeadDialog, RestoreLeadDialog } from './BulkLeadDialogs';
 import { CancelLeadDialog } from './CancelLeadDialog';
 import { canRestore, selectableSubstages } from './leadStage';
 import {
-  assignLeads,
   changeLeadStage,
   exportLeads,
   useLeadImportBatches,
@@ -555,11 +556,14 @@ export function LeadListPage() {
         noun="lead"
         codes={selectedCodes}
         branchCodes={selectedBranches}
-        onAssign={async (ownerId, ownerName) => {
-          const n = await assignLeads(supabase, [...selected], ownerId);
+        onAssign={async (ownerId, ownerName, stage) => {
+          const r = await assignRecords(supabase, 'LEAD', [...selected], ownerId, stage);
           select(new Set());
           refresh();
-          toast({ title: `Đã giao ${n} lead cho ${ownerName}.` });
+          toast({
+            tone: r.skipped.length > 0 ? 'warning' : 'success',
+            title: assignSummary('lead', ownerName, r),
+          });
         }}
       />
     </>

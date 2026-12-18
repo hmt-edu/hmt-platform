@@ -6,6 +6,7 @@ import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useEffect, useMemo, useState } from 'react';
 import { Link, useNavigate, useParams, useLocation } from 'react-router';
 import { AssignDialog } from '../../features/assign/AssignDialog';
+import { assignRecords } from '../../features/assign/assignApi';
 import { useNavigateFrom } from '../../layout/crumbTrail';
 import { useAssignableStaff } from '../../features/assign/useAssignableStaff';
 import { MergeDialog } from '../../features/merge/MergeDialog';
@@ -1206,12 +1207,8 @@ function LeadRecordView({ record }: { record: LeadRecord | null }) {
           noun="lead"
           codes={[record.code]}
           branchCodes={[record.branch_code]}
-          onAssign={async (ownerId, ownerName) => {
-            await rpc<number>(supabase, 'assign_owner', {
-              p_entity_type: 'LEAD',
-              p_ids: [record.id],
-              p_owner_id: ownerId,
-            });
+          onAssign={async (ownerId, ownerName, stage) => {
+            await assignRecords(supabase, 'LEAD', [record.id], ownerId, stage);
             await refreshRecord();
             toast({ title: `Đã giao ${record.code} cho ${ownerName}.` });
           }}
