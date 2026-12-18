@@ -37,3 +37,13 @@ Danh sách lồng mở dòng của một nhóm lá bằng bộ lọc của cả 
 | `empty_fields` | mảng tên trường lấy giá trị trống: `substage`, `channel`, `study_mode`, `campaign`, `supporter`, `school`, `need`, `student_birth_year` (khớp nhóm «Chưa có» của hàm đếm) |
 
 Không có bộ lọc theo tên phụ huynh, SĐT phụ huynh, tên học sinh. Phạm vi quyền và lọc cơ sở giữ nguyên từng dòng của bản trước (mig 863): mỗi hàm chỉ thêm khai báo biến và điều kiện lọc. Mig 890 sửa thêm: trường học, năm sinh của hàm đếm đọc từ em đầu (`lead_first`, `opp_first`), chỉ tính khi nhóm theo chúng.
+
+## Lọc và nhóm cơ hội đủ trường (mig 893, việc 7.2b)
+Chỉ Cơ hội (Lead để mig 897). Đề bài: `HOP-THU/DE-XUAT-CO-HOI-18-12.md`.
+
+- **Hai cột mốc mới** của `app.opportunity`: `stage_changed_at` (lúc chuyển giai đoạn gần nhất; trigger `opportunity_stage_changed` giữ; chưa chuyển lần nào = ngày tạo) và `last_activity_at` (muộn nhất của ngày tạo, lúc Hoàn thành lịch hẹn, lúc tạo ghi chú đang dùng; lịch hẹn Huỷ, Chưa làm và ghi chú đã huỷ không tính; trigger trên `app.appointment`, `app.note` gọi `app.refresh_opportunity_last_activity`). Điền bù từ `audit_log`, không có thì = ngày tạo.
+- **Hàm lọc dùng chung** `app.opp_extra_match(cơ hội, bộ lọc)`, gọi từ `list_opportunities`, `export_opportunities`, `opportunity_board`, `opportunity_group_counts`. Khoá mốc (từ ≤ x < đến): `assigned_*`, `updated_*`, `stage_changed_*`, `last_activity_*`, `order_closed_*` (ngày chốt đơn Sheet), `test_*` (phiếu test mới nhất chưa huỷ), `birth_*`. Khoá khác: `birth_year_from/to`, `school_q`, `need_q`, `goal_q`, `self_rating_q` (chứa chữ, không phân biệt dấu), `self_rating`, `skip_reason[]`, `test_status[]`, `test_level[]`, `info_missing`, `origin[]` (DIRECT, LEAD); `empty_fields` thêm `self_rating`, `skip_reason`, `goal`, `birth_date`, `order_closed`, `test_at`, `test_status`, `test_level`.
+- **Group By thêm:** `self_rating`, `skip_reason`, `origin`, `info_missing`, `assigned_at`, `updated_at`, `stage_changed_at`, `last_activity_at`, `external_order_closed_on`, `test_at`, `test_status`, `test_level`. Trường ngày có mức ngày, tuần, tháng, quý (`YYYY-Qn`), năm (`YYYY`); mặc định tháng. Mức quý, năm dùng chung cho Lead, Phiếu test.
+- `opportunity_group_counts` nay áp cả bộ lọc dòng nhóm của mig 891 (người hỗ trợ, trạng thái bản ghi, trường, năm sinh, nhu cầu, «Chưa có»).
+- Vẫn cấm lọc, nhóm theo tên phụ huynh, SĐT, tên học sinh (`HMT_GROUP_BY_TRUONG_CAM`).
+- Kiểm thử: `supabase/tests/database/893_loc_nhom_co_hoi_du_truong.test.sql`.
