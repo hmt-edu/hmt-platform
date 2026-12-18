@@ -31,7 +31,13 @@ import {
 import { appointmentTag, codeAndName, formatPhone } from '../lead/leadFormat';
 import { useLeafRows } from '../lead/useLeadData';
 import { useLeadCatalogs } from '../lead/useCatalogs';
-import { EMPTY_OPP_STATE, buildOppConfig, directFilter, oppTitle } from './oppConfig';
+import {
+  EMPTY_OPP_STATE,
+  INITIAL_OPP_STATE,
+  buildOppConfig,
+  directFilter,
+  oppTitle,
+} from './oppConfig';
 import { OPP_STAGE_ORDER, SYSTEM_STAGE } from './oppStage';
 import type { OppBoardCard, OppBoardColumn, OpportunityRow } from './oppTypes';
 import { StageMoveHost } from './StageMoveHost';
@@ -104,7 +110,9 @@ export function OpportunityListPage() {
   const [params, setParams] = useSearchParams();
   const parentLead = params.get('lead');
   const parentCode = params.get('ma') ?? '';
-  const [state, setState] = useState<ListState>(EMPTY_OPP_STATE);
+  const [state, setState] = useState<ListState>(() =>
+    parentLead ? EMPTY_OPP_STATE : INITIAL_OPP_STATE,
+  );
   const [view, setView] = useState<ViewMode>('list');
   const [sort, setSort] = useState<SortState>(null);
   const [selected, setSelected] = useState<Set<string>>(new Set());
