@@ -121,7 +121,7 @@ export type ListConfig<Row> = {
    * Lịch dạy GV (anh Trường 08/12): Tuần này, Tuần sau, Tuần trước, Tháng này, Tháng sau; kiểu Lịch không có «Tất cả thời gian».
    */
   datePresets?: readonly { key: string; label: string }[] | undefined;
-  /** Số cấp Group By tối đa của màn này; không đặt thì MAX_GROUP_LEVELS (hai cấp, K1_nhom). Lịch dạy GV bỏ giới hạn (anh Trường 04/12). */
+  /** Số cấp Group By tối đa của màn này; không đặt thì MAX_GROUP_LEVELS (hai cấp, K1_nhom). Lịch dạy GV bỏ giới hạn (anh Trường 04/12); 1 thì bấm trường khác là đổi (Lớp của tôi, Hỗ trợ). */
   maxGroupLevels?: number | undefined;
 };
 

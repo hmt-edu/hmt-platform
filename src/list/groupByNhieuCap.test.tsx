@@ -52,6 +52,10 @@ describe('toggleGroupKey: chọn, bỏ, dồn cấp', () => {
   it('bấm lại để bỏ, cấp sau dồn lên', () => {
     expect(toggleGroupKey(['stage', 'owner', 'branch'], 'stage', 3)).toEqual(['owner', 'branch']);
   });
+  it('màn chỉ một cấp: bấm trường khác là đổi, bấm lại là bỏ', () => {
+    expect(toggleGroupKey(['stage'], 'owner', 1)).toEqual(['owner']);
+    expect(toggleGroupKey(['owner'], 'owner', 1)).toEqual([]);
+  });
   it('đủ cấp rồi bỏ một trường thì chọn thêm được trường khác', () => {
     const after = toggleGroupKey(['stage', 'owner', 'branch'], 'owner', 3);
     expect(toggleGroupKey(after, 'need', 3)).toEqual(['stage', 'branch', 'need']);
@@ -134,6 +138,14 @@ describe('GroupPanel', () => {
   it('tham số đổi thành 4 thì câu nhắc đổi theo, không viết cứng', () => {
     setup(BLANK, 4);
     expect(screen.getByText(/Chọn tối đa 4 cấp/)).toBeTruthy();
+  });
+  it('màn chỉ một cấp: câu nhắc riêng, không khoá trường nào, bấm trường khác là đổi', () => {
+    const onChange = setup({ ...BLANK, group: ['stage'] }, 1);
+    expect(screen.getByText('Chọn 1 trường để nhóm, bấm trường khác để đổi.')).toBeTruthy();
+    const other = screen.getByRole('button', { name: /^Cơ sở/ });
+    expect(other.getAttribute('aria-disabled')).toBeNull();
+    fireEvent.click(other);
+    expect(onChange).toHaveBeenCalledWith(expect.objectContaining({ group: ['branch'] }));
   });
   it('trường đã chọn có nền tô cả hàng, trường chưa chọn thì không (khuôn K1_nhom)', () => {
     setup({ ...BLANK, group: ['stage'] }, 3);
