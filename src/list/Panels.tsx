@@ -193,7 +193,7 @@ export function GroupPanel<Row>({
                 className={cn(
                   'focus-ring tap flex min-h-9 w-full items-center gap-2 rounded-control px-2 text-left text-body',
                   dim ? 'cursor-not-allowed text-fg-disabled' : 'hover:bg-hover',
-                  picked && 'font-semibold',
+                  picked && 'bg-brand-50 font-semibold',
                 )}
               >
                 <span className="flex size-5 shrink-0 items-center justify-center">
@@ -228,11 +228,11 @@ export function GroupPanel<Row>({
           );
         })}
       </ul>
-      <p className="px-4 pt-1 pb-3 text-caption text-fg-muted">
+      <p className="mt-1 border-t border-border px-4 pt-2 pb-3 text-caption text-fg-muted">
         {!limited
           ? 'Chọn nhiều cấp, theo thứ tự bấm. Bấm lại để bỏ.'
           : full
-            ? `Đã đủ ${String(maxLevels)} cấp. Bỏ một trường để chọn trường khác.`
+            ? `Đã đủ ${String(maxLevels)} cấp. Bỏ một trường để chọn trường khác. Bấm lại một trường để bỏ chọn.`
             : `Chọn tối đa ${String(maxLevels)} cấp, theo thứ tự bấm. Bấm lại để bỏ.`}
       </p>
     </div>

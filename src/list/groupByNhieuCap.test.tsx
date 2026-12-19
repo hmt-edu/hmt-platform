@@ -113,7 +113,9 @@ describe('GroupPanel', () => {
     expect(within(screen.getByRole('button', { name: /^Stage/ })).getByText('Cấp 2')).toBeTruthy();
     expect(within(screen.getByRole('button', { name: /^Cơ sở/ })).getByText('Cấp 3')).toBeTruthy();
     expect(
-      screen.getByText('Đã đủ 3 cấp. Bỏ một trường để chọn trường khác.', { exact: false }),
+      screen.getByText(
+        'Đã đủ 3 cấp. Bỏ một trường để chọn trường khác. Bấm lại một trường để bỏ chọn.',
+      ),
     ).toBeTruthy();
     expect(screen.queryByText(/Chọn tối đa/)).toBeNull();
   });
@@ -132,6 +134,12 @@ describe('GroupPanel', () => {
   it('tham số đổi thành 4 thì câu nhắc đổi theo, không viết cứng', () => {
     setup(BLANK, 4);
     expect(screen.getByText(/Chọn tối đa 4 cấp/)).toBeTruthy();
+  });
+  it('trường đã chọn có nền tô cả hàng, trường chưa chọn thì không (khuôn K1_nhom)', () => {
+    setup({ ...BLANK, group: ['stage'] }, 3);
+    const classes = (name: RegExp) => screen.getByRole('button', { name }).className.split(' ');
+    expect(classes(/^Stage/)).toContain('bg-brand-50');
+    expect(classes(/^Cơ sở/)).not.toContain('bg-brand-50');
   });
   it('đủ cấp thì bấm trường chưa chọn không thêm', () => {
     const onChange = setup({ ...BLANK, group: ['stage', 'owner', 'branch'] }, 3);
