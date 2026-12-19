@@ -58,7 +58,7 @@ import { L8D_CODE, l8dReason } from './oppL8d';
 import { L8dDialog } from './L8dDialog';
 import { StageDialog, type StageSubmit } from './StageDialog';
 import { StopCareDialog } from './StopCareDialog';
-import { renewToast, stoppedLine } from './oppCare';
+import { renewToast, stoppedLine, willCancelLines } from './oppCare';
 import {
   assignOpportunities,
   changeOpportunityStage,
@@ -123,6 +123,8 @@ function OpportunityView({ record }: { record: OppRecord }) {
   // Dừng chăm sóc (mig 895, Q-46): cơ hội đang dừng không tạo báo giá, đơn, lịch hẹn, phiếu, không đổi giai đoạn; máy chủ chặn lại ở bảng.
   const care = useOppCare(record.id, !merged);
   const lost = care.data?.care_status === 'lost';
+  // Q-48 (anh chốt 22:21 18/12): Tái khai thác được cả cơ hội đang chăm sóc; hộp nói trước cơ hội cũ sẽ Dừng chăm sóc và những gì huỷ kèm.
+  const renewCancelLines = care.data && !lost ? willCancelLines(care.data.will_cancel) : [];
   const LOST_REASON = 'Cơ hội đang dừng chăm sóc: bấm «Chăm sóc lại» trước.';
   // Tạo báo giá (R-CRM-19): cần quyền lập báo giá, phân hệ Bán hàng bật, cơ hội chưa gộp; máy chủ kiểm lại khi Lưu.
   const quoteReason: { ok: true } | { ok: false; reason: string } = merged
@@ -511,7 +513,7 @@ function OpportunityView({ record }: { record: OppRecord }) {
                 Chăm sóc lại
               </Button>
             )}
-            {canRenew && lost && (
+            {canRenew && care.data && (
               <Button variant="secondary" onClick={() => setRenewOpen(true)}>
                 Tái khai thác
               </Button>
@@ -966,11 +968,18 @@ function OpportunityView({ record }: { record: OppRecord }) {
           if (!open) setCareError(null);
         }}
         title="Tái khai thác cơ hội?"
+        description={
+          lost
+            ? undefined
+            : `Cơ hội này sẽ chuyển sang Dừng chăm sóc, lý do: Chuyển tái khai thác.${
+                renewCancelLines.length > 0 ? ` Huỷ kèm: ${renewCancelLines.join(', ')}.` : ''
+              }`
+        }
         summary={[
           { label: 'Cơ hội gốc', value: `${record.code} · ${oppTitle(record)}` },
           { label: 'Cơ hội mới', value: 'L1, loại nguồn Renew, giữ Nguồn và Medium' },
         ]}
-        note="Cơ hội gốc giữ lý do dừng chăm sóc. Lịch hẹn, phiếu test, báo giá không chép sang cơ hội mới."
+        note={`${lost ? 'Cơ hội gốc giữ lý do dừng chăm sóc. ' : ''}Lịch hẹn, phiếu test, báo giá không chép sang cơ hội mới.`}
         confirmLabel="Tái khai thác"
         busy={careBusy}
         error={careError}
