@@ -216,7 +216,7 @@ export function buildLeadConfig(
       },
       {
         key: 'campaign',
-        label: 'Chiến dịch',
+        label: 'Campaign',
         type: 'select',
         ops: ['eq'],
         options: catalogs.campaigns,

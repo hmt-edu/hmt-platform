@@ -871,6 +871,16 @@ function OpportunityView({ record }: { record: OppRecord }) {
                       value={formatDateTime(record.assigned_at)}
                     />
                     <DetailField
+                      label="Ngày chuyển giai đoạn"
+                      mode="view"
+                      value={formatDateTime(record.stage_changed_at)}
+                    />
+                    <DetailField
+                      label="Hoạt động gần nhất"
+                      mode="view"
+                      value={formatDateTime(record.last_activity_at)}
+                    />
+                    <DetailField
                       label="Lịch hẹn kế tiếp"
                       mode="view"
                       value={

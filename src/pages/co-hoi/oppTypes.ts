@@ -32,6 +32,9 @@ export type OpportunityRow = {
   assigned_at: string;
   next_appointment_at: string | null;
   created_at: string;
+  /** Mig 893: lúc chuyển giai đoạn gần nhất; hoạt động gần nhất (lịch hẹn Hoàn thành, ghi chú). */
+  stage_changed_at: string;
+  last_activity_at: string;
   record_status: OppStatus;
   merged_into_code: string | null;
   /** Chăm sóc (mig 895): active = Đang chăm sóc, lost = Dừng chăm sóc. */
@@ -146,6 +149,9 @@ export type OppRecord = {
   created_at: string;
   created_by_name: string | null;
   updated_at: string;
+  /** Mig 893. */
+  stage_changed_at: string;
+  last_activity_at: string;
   updated_by_name: string | null;
   appointments_total: number;
   appointments_open: number;

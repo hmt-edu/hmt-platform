@@ -88,6 +88,11 @@ const OPP_DATE_FIELDS = [
   { key: 'order_closed', label: 'Ngày chốt đơn (Sheet cũ)' },
 ];
 
+/** Năm sinh trong hộp lọc: máy chủ chỉ nhận số, chữ thì trước đây bị bỏ qua mà không báo (Ra soát V1, 19/12). */
+function yearError(value: string): string | undefined {
+  return /^[0-9]{4}$/.test(value) ? undefined : 'Nhập năm đủ bốn chữ số, ví dụ 2012.';
+}
+
 /** Trường nhóm riêng của Cơ hội (mig 893); máy chủ đếm nên `value` chỉ để khuôn biết khoá. */
 const OPP_EXTRA_GROUP_FIELDS: GroupField<OpportunityRow>[] = [
   { key: 'self_rating', label: 'Học lực', value: () => '' },
@@ -227,6 +232,21 @@ export function buildOppConfig(
         sortable: true,
         render: (r) => formatDate(r.created_at),
       },
+      // Hai mốc của mig 893: bật ở nút «Cột».
+      {
+        key: 'stage_changed',
+        label: 'Ngày chuyển giai đoạn',
+        defaultVisible: false,
+        numeric: true,
+        render: (r) => formatDate(r.stage_changed_at),
+      },
+      {
+        key: 'last_activity',
+        label: 'Hoạt động gần nhất',
+        defaultVisible: false,
+        numeric: true,
+        render: (r) => formatDate(r.last_activity_at),
+      },
     ],
     quickGroups: [
       {
@@ -314,7 +334,7 @@ export function buildOppConfig(
       },
       {
         key: 'campaign',
-        label: 'Chiến dịch',
+        label: 'Campaign',
         type: 'select',
         ops: ['eq'],
         options: catalogs.campaigns,
@@ -368,14 +388,27 @@ export function buildOppConfig(
       { key: 'need', label: 'Nhu cầu', type: 'text', ops: ['contains'] },
       { key: 'goal', label: 'Mục tiêu', type: 'text', ops: ['contains'] },
       { key: 'self_rating', label: 'Học lực', type: 'text', ops: ['contains'] },
-      { key: 'birth_year_from', label: 'Năm sinh từ', type: 'text', ops: ['eq'] },
-      { key: 'birth_year_to', label: 'Năm sinh đến', type: 'text', ops: ['eq'] },
+      {
+        key: 'birth_year_from',
+        label: 'Năm sinh từ',
+        type: 'text',
+        ops: ['eq'],
+        validate: yearError,
+      },
+      {
+        key: 'birth_year_to',
+        label: 'Năm sinh đến',
+        type: 'text',
+        ops: ['eq'],
+        validate: yearError,
+      },
       { key: 'birth', label: 'Ngày sinh học sinh', type: 'date' },
       {
         key: 'skip_reason',
         label: 'Lý do bỏ qua test',
         type: 'multi',
-        options: catalogs.options('TEST_SKIP_REASON'),
+        // Gồm cả mục Ngừng (Q-127): dữ liệu nạp cũ mang lý do đã ngừng dùng.
+        options: catalogs.filterOptions('TEST_SKIP_REASON'),
       },
       {
         key: 'info_missing',
@@ -397,7 +430,7 @@ export function buildOppConfig(
         key: 'test_level',
         label: 'Trình độ đề xuất',
         type: 'multi',
-        options: catalogs.options('LEVEL'),
+        options: catalogs.filterOptions('LEVEL'),
       },
       ...OPP_DATE_FIELDS.map((f) => ({ ...f, type: 'date' as const })),
     ],
