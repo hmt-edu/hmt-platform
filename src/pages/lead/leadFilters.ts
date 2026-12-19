@@ -3,6 +3,7 @@
 import { datePresetInstants } from '../../lib/dateRange';
 import { vnDayStartOf } from '../../lib/vnDay';
 import type { SortState } from '../../ui/Data';
+import { NO_SUPPORTER } from '../../features/assign/useRecordStaff';
 import type { Condition, ListState } from '../../list/types';
 
 export type LeadFilters = Record<string, unknown>;
@@ -24,6 +25,8 @@ const LIST_FIELDS: Record<string, string> = {
   source: 'source',
   channel: 'channel',
   study_mode: 'study_mode',
+  // Sale phụ trách (mig 900).
+  owner: 'owner_ids',
   // Cơ hội (mig 893): lý do bỏ test, nguồn tạo, phiếu test mới nhất.
   skip_reason: 'skip_reason',
   origin: 'origin',
@@ -88,6 +91,12 @@ export function buildLeadFilters(state: ListState, today: Date = new Date()): Le
     if (listKey) {
       const current = (filters[listKey] as string[] | undefined) ?? [];
       filters[listKey] = [...new Set([...current, ...values])];
+    } else if (cond.field === 'supporter') {
+      // Sale hỗ trợ (mig 900): «Chưa giao» là một lựa chọn, HOẶC với các người đã chọn.
+      const people = values.filter((v) => v !== NO_SUPPORTER);
+      const current = (filters.supporter_ids as string[] | undefined) ?? [];
+      if (people.length > 0) filters.supporter_ids = [...new Set([...current, ...people])];
+      if (people.length < values.length) filters.supporter_none = true;
     } else if (cond.field === 'campaign' && cond.op === 'eq') {
       filters.campaign_id = values[0];
     } else if (cond.field === 'branch' && cond.op === 'eq') {

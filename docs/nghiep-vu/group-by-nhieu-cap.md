@@ -47,3 +47,11 @@ Chỉ Cơ hội (Lead để mig 897). Đề bài: `HOP-THU/DE-XUAT-CO-HOI-18-12.
 - `opportunity_group_counts` nay áp cả bộ lọc dòng nhóm của mig 891 (người hỗ trợ, trạng thái bản ghi, trường, năm sinh, nhu cầu, «Chưa có»).
 - Vẫn cấm lọc, nhóm theo tên phụ huynh, SĐT, tên học sinh (`HMT_GROUP_BY_TRUONG_CAM`).
 - Kiểm thử: `supabase/tests/database/893_loc_nhom_co_hoi_du_truong.test.sql`.
+
+## Lọc theo Sale phụ trách, Sale hỗ trợ (mig 900)
+Anh Trường chốt 19/12/2026. Áp cho lọc nâng cao của Cơ hội và Lead, chọn nhiều người.
+
+- Tám hàm danh sách, xuất, bảng, đếm nhóm của Lead và Cơ hội nhận thêm `owner_ids[]`, `supporter_ids[]` (nhiều người là HOẶC) và `supporter_none` («Chưa giao», HOẶC với `supporter_ids`). `owner_id`, `supporter_id` (một người, dùng khi mở nhóm) giữ nguyên và ghép VÀ.
+- Không có «Chưa giao» cho Sale phụ trách: cột này bắt buộc ở cả hai bảng.
+- `app.list_record_staff(loại)`: người đang phụ trách hoặc hỗ trợ ít nhất một bản ghi trong phạm vi được xem, gồm cả tài khoản đã khoá. Cần quyền Xem của loại đó, không cần quyền Giao việc.
+- Kiểm thử: `supabase/tests/database/900_loc_theo_sale.test.sql`.

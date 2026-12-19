@@ -1,5 +1,6 @@
 // Cấu hình màn Cơ hội cho khuôn danh sách K1: cột, lọc nhanh, trường lọc nâng cao, trường nhóm (TS-07).
 // Mọi lọc, nhóm làm ở máy chủ nên cấu hình không có hàm `test`/`value` chạy ở trình duyệt.
+import { staffFilterFields, type StaffFilterOptions } from '../../features/assign/useRecordStaff';
 import { formatDate } from '../../lib/format';
 import type { AccessView } from '../../nav/access';
 import { Code, Tag } from '../../ui/Data';
@@ -124,6 +125,7 @@ export function buildOppConfig(
   access: AccessView,
   /** Số cơ hội tạo trực tiếp theo bộ lọc đang xem (máy chủ đếm); chưa có thì không ghi số. */
   directTotal?: number,
+  staff?: StaffFilterOptions,
 ): ListConfig<OpportunityRow> {
   const stageLabel = (code: string) => codeAndName(code, catalogs.name('OPP_STAGE', code));
   const withCode = (catalog: string) =>
@@ -297,6 +299,7 @@ export function buildOppConfig(
     filterFields: [
       { key: 'stage', label: 'Stage', type: 'multi', options: withCode('OPP_STAGE') },
       { key: 'substage', label: 'Sub-stage', type: 'multi', options: withCode('OPP_SUBSTAGE') },
+      ...staffFilterFields<OpportunityRow>(staff),
       {
         key: 'source_type',
         label: 'Source',

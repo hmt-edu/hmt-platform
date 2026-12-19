@@ -23,6 +23,7 @@ import { ImportLeadsDialog } from './ImportLeadsDialog';
 import { importSummary } from './importMapping';
 import { downloadText, toCsv } from './csv';
 import { buildLeadGroupTree, collectGroupRows } from './leadGroups';
+import { useStaffFilterOptions } from '../../features/assign/useRecordStaff';
 import { EMPTY_LEAD_STATE, buildLeadConfig } from './leadConfig';
 import {
   GROUP_FIELD_OF,
@@ -106,12 +107,13 @@ export function LeadListPage() {
   const trash = (state.quick.status ?? []).includes('trash');
   const batches = useLeadImportBatches().data;
   const importBatches = useMemo(() => batches?.map(importBatchOption), [batches]);
+  const staff = useStaffFilterOptions('LEAD');
   const config = useMemo(
     () => ({
-      ...buildLeadConfig(catalogs, access, { trash, importBatches }),
+      ...buildLeadConfig(catalogs, access, { trash, importBatches, staff }),
       maxGroupLevels: groupMaxLevels ?? undefined,
     }),
-    [catalogs, access, trash, importBatches, groupMaxLevels],
+    [catalogs, access, trash, importBatches, staff, groupMaxLevels],
   );
   const cancelOptions = useLeadCancelOptions().data;
   const [bulkAction, setBulkAction] = useState<'cancel' | 'restore' | null>(null);
