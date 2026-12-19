@@ -11,6 +11,7 @@ import { assignSummary } from '../../features/assign/assignStage';
 import { KanbanBoard } from '../../list/Kanban';
 import { forwardOnlyRule } from '../../list/kanbanLogic';
 import { ListScreen } from '../../list/ListScreen';
+import { useStaffFilterOptions } from '../../features/assign/useRecordStaff';
 import { groupDateLevelsParam } from '../../list/state';
 import type { ListState, ViewMode } from '../../list/types';
 import { errorOf, useDb, useIntSetting } from '../../lib/db';
@@ -154,12 +155,13 @@ export function OpportunityListPage() {
   // Số ở lựa chọn «Tạo trực tiếp»: tổng của chính danh sách khi thêm lọc đó (chỉ cần số đếm nên lấy một dòng).
   const direct = useOppPage({ ...filters, direct_only: true }, undefined, 0, 1, true);
   const directTotal = direct.isPlaceholderData ? undefined : direct.data?.total;
+  const staff = useStaffFilterOptions('OPPORTUNITY');
   const config = useMemo(
     () => ({
-      ...buildOppConfig(catalogs, access, directTotal),
+      ...buildOppConfig(catalogs, access, directTotal, staff),
       maxGroupLevels: groupMaxLevels ?? undefined,
     }),
-    [catalogs, access, directTotal, groupMaxLevels],
+    [catalogs, access, directTotal, staff, groupMaxLevels],
   );
   const sortValue = sortParam(sort);
   const groupFields = state.group.flatMap((k) => (GROUP_FIELD_OF[k] ? [GROUP_FIELD_OF[k]] : []));

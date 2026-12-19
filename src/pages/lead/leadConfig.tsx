@@ -1,5 +1,6 @@
 // Cấu hình màn Lead cho khuôn danh sách K1: cột, lọc nhanh, trường lọc nâng cao, trường nhóm (TS-01).
 // Mọi lọc, nhóm làm ở máy chủ nên cấu hình không có hàm `test`/`value` chạy ở trình duyệt.
+import { staffFilterFields, type StaffFilterOptions } from '../../features/assign/useRecordStaff';
 import { formatDate } from '../../lib/format';
 import type { AccessView } from '../../nav/access';
 import { Code, Tag } from '../../ui/Data';
@@ -26,7 +27,11 @@ export const EMPTY_LEAD_STATE: ListState = {
 export function buildLeadConfig(
   catalogs: LeadCatalogs,
   access: AccessView,
-  options: { trash?: boolean; importBatches?: { value: string; label: string }[] | undefined } = {},
+  options: {
+    trash?: boolean;
+    importBatches?: { value: string; label: string }[] | undefined;
+    staff?: StaffFilterOptions | undefined;
+  } = {},
 ): ListConfig<LeadRow> {
   const stageLabel = (code: string) => codeAndName(code, catalogs.name('LEAD_STAGE', code));
   const withCode = (catalog: string) =>
@@ -180,6 +185,7 @@ export function buildLeadConfig(
     filterFields: [
       { key: 'stage', label: 'Stage', type: 'multi', options: withCode('LEAD_STAGE') },
       { key: 'substage', label: 'Sub-stage', type: 'multi', options: withCode('LEAD_SUBSTAGE') },
+      ...staffFilterFields<LeadRow>(options.staff),
       {
         key: 'source_type',
         label: 'Source',
