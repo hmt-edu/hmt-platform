@@ -252,7 +252,7 @@ export function leadHistoryValue(
           : name
         : value;
     }
-    if (column === 'campaign_id') return catalogs.campaignName(value) ?? 'chiến dịch khác';
+    if (column === 'campaign_id') return catalogs.campaignName(value) ?? 'Campaign khác';
     if (column === 'owner_id')
       return value === record.owner_id ? (record.owner_name ?? 'nhân sự khác') : 'nhân sự khác';
     if (column === 'supporter_id')

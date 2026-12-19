@@ -439,7 +439,7 @@ export function OpportunityCreatePage() {
               placeholder: 'Chọn hình thức học',
             })}
             {select('campaign_id', 'Campaign', catalogs.campaigns, {
-              placeholder: 'Chọn chiến dịch',
+              placeholder: 'Chọn Campaign',
             })}
           </dl>
         </div>

@@ -1112,7 +1112,7 @@ function LeadRecordView({ record }: { record: LeadRecord | null }) {
                             value={draft.campaign_id}
                             onChange={(v) => set('campaign_id', v)}
                             options={catalogs.campaigns}
-                            placeholder="Chọn chiến dịch"
+                            placeholder="Chọn Campaign"
                           />
                         }
                       />
