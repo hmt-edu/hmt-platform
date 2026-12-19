@@ -41,6 +41,11 @@ export const LEAD_EXPORT_KEYS: Record<string, string> = {
   branch: 'branch',
   next: 'next_appointment_at',
   created: 'created_at',
+  birth_year: 'student_birth_year',
+  school: 'school',
+  need: 'need',
+  campaign: 'campaign',
+  supporter: 'supporter',
 };
 
 export function buildLeadConfig(
@@ -178,6 +183,36 @@ export function buildLeadConfig(
         numeric: true,
         sortable: true,
         render: (r) => formatDate(r.created_at),
+      },
+      {
+        key: 'birth_year',
+        label: 'Năm sinh',
+        defaultVisible: false,
+        render: (r) => r.student_birth_year ?? <span className="text-fg-muted">—</span>,
+      },
+      {
+        key: 'school',
+        label: 'Trường',
+        defaultVisible: false,
+        render: (r) => r.school ?? <span className="text-fg-muted">—</span>,
+      },
+      {
+        key: 'need',
+        label: 'Nhu cầu',
+        defaultVisible: false,
+        render: (r) => r.need ?? <span className="text-fg-muted">—</span>,
+      },
+      {
+        key: 'campaign',
+        label: 'Campaign',
+        defaultVisible: false,
+        render: (r) => r.campaign_name ?? <span className="text-fg-muted">—</span>,
+      },
+      {
+        key: 'supporter',
+        label: 'Sale hỗ trợ',
+        defaultVisible: false,
+        render: (r) => r.supporter_name ?? <span className="text-fg-muted">—</span>,
       },
     ],
     quickGroups: [

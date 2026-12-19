@@ -9,6 +9,8 @@ export type LeadRow = {
   parent_phone: string;
   student_name: string | null;
   student_birth_year: number | null;
+  school: string | null;
+  need: string | null;
   stage_code: string;
   substage_code: string | null;
   source_type_code: string;

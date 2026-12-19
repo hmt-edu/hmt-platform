@@ -21,7 +21,7 @@ import { Avatar, Spinner } from '../../ui/Feedback';
 import { useToast } from '../../ui/toastContext';
 import { ImportLeadsDialog } from './ImportLeadsDialog';
 import { importSummary } from './importMapping';
-import { downloadText, toCsv, visibleCsvColumns } from './csv';
+import { downloadText, toCsv, visibleCsvColumns, withCode } from './csv';
 import { buildLeadGroupTree, collectGroupRows } from './leadGroups';
 import { useStaffFilterOptions } from '../../features/assign/useRecordStaff';
 import { EMPTY_LEAD_STATE, LEAD_EXPORT_KEYS, buildLeadConfig } from './leadConfig';
@@ -212,7 +212,9 @@ export function LeadListPage() {
           r.record_status === 'DA_GOP' ? 'Đã gộp' : r.record_status === 'DA_HUY' ? 'Đã huỷ' : null;
         return {
           ...r,
-          stage: gone ?? r.stage ?? null,
+          // Ghép mã và tên như trên bảng («C1 Tên giai đoạn»).
+          stage: gone ?? withCode(r.stage_code, r.stage),
+          substage: withCode(r.substage_code, r.substage),
           next_appointment_at: r.next_appointment_at
             ? formatDateTime(String(r.next_appointment_at))
             : '',

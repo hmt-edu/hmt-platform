@@ -139,6 +139,15 @@ export const OPP_EXPORT_KEYS: Record<string, string> = {
   assigned: 'assigned_at',
   stage_changed: 'stage_changed_at',
   last_activity: 'last_activity_at',
+  stop_reason_group: 'stop_reason_group',
+  stop_reason: 'stop_reason',
+  birth_year: 'student_birth_year',
+  school: 'school',
+  need: 'need',
+  campaign: 'campaign',
+  supporter: 'supporter',
+  lead: 'lead',
+  kind: 'opportunity_kind',
 };
 
 export function buildOppConfig(
@@ -276,6 +285,60 @@ export function buildOppConfig(
         defaultVisible: false,
         numeric: true,
         render: (r) => formatDate(r.last_activity_at),
+      },
+      {
+        key: 'stop_reason_group',
+        label: 'Nhóm lý do dừng',
+        defaultVisible: false,
+        render: (r) => r.stop_reason_group ?? <span className="text-fg-muted">—</span>,
+      },
+      {
+        key: 'stop_reason',
+        label: 'Lý do dừng',
+        defaultVisible: false,
+        render: (r) => r.stop_reason ?? <span className="text-fg-muted">—</span>,
+      },
+      {
+        key: 'birth_year',
+        label: 'Năm sinh',
+        defaultVisible: false,
+        render: (r) => r.student_birth_year ?? <span className="text-fg-muted">—</span>,
+      },
+      {
+        key: 'school',
+        label: 'Trường',
+        defaultVisible: false,
+        render: (r) => r.school ?? <span className="text-fg-muted">—</span>,
+      },
+      {
+        key: 'need',
+        label: 'Nhu cầu',
+        defaultVisible: false,
+        render: (r) => r.need ?? <span className="text-fg-muted">—</span>,
+      },
+      {
+        key: 'campaign',
+        label: 'Campaign',
+        defaultVisible: false,
+        render: (r) => r.campaign_name ?? <span className="text-fg-muted">—</span>,
+      },
+      {
+        key: 'supporter',
+        label: 'Sale hỗ trợ',
+        defaultVisible: false,
+        render: (r) => r.supporter_name ?? <span className="text-fg-muted">—</span>,
+      },
+      {
+        key: 'lead',
+        label: 'Lead gốc',
+        defaultVisible: false,
+        render: (r) => r.lead_code ?? <span className="text-fg-muted">—</span>,
+      },
+      {
+        key: 'kind',
+        label: 'Loại cơ hội',
+        defaultVisible: false,
+        render: (r) => (r.opportunity_kind === 'RENEW' ? 'Tái khai thác' : 'Mới'),
       },
     ],
     quickGroups: [

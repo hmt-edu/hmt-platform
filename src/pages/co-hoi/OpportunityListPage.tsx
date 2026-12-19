@@ -23,7 +23,7 @@ import { Button } from '../../ui/Button';
 import { BulkActionBar, Code, Tag, type SortState } from '../../ui/Data';
 import { Avatar, Spinner } from '../../ui/Feedback';
 import { useToast } from '../../ui/toastContext';
-import { downloadText, toCsv, visibleCsvColumns } from '../lead/csv';
+import { downloadText, toCsv, visibleCsvColumns, withCode } from '../lead/csv';
 import { buildLeadGroupTree, collectGroupRows } from '../lead/leadGroups';
 import {
   GROUP_FIELD_OF,
@@ -229,8 +229,9 @@ export function OpportunityListPage() {
           r.record_status === 'DA_GOP'
             ? 'Đã gộp'
             : r.care_status === 'lost'
-              ? `${String(r.stage ?? '')} (${LOST_LABEL})`
-              : (r.stage ?? null),
+              ? `${withCode(r.stage_code, r.stage)} (${LOST_LABEL})`
+              : withCode(r.stage_code, r.stage),
+        substage: withCode(r.substage_code, r.substage),
         next_appointment_at: at(r.next_appointment_at),
         created_at: at(r.created_at),
         assigned_at: at(r.assigned_at),

@@ -226,6 +226,16 @@ select ok((app.export_opportunities('{}') -> 'rows' -> 0 ->> 'stage_changed_at')
 select is((select count(*)::int from jsonb_array_elements(app.export_student_tests('{}') -> 'rows') r
             where not (r ?& array['opp_stage', 'opp_substage'])), 0, 'Xuất Phiếu Test: dòng nào cũng có khoá Stage, Sub-stage cơ hội');
 select ok((app.export_student_tests('{}') -> 'rows' -> 0 ->> 'opp_stage') is not null, 'Stage cơ hội là tên danh mục');
+select is((select count(*)::int from jsonb_array_elements(app.export_opportunities('{}') -> 'rows') r
+            where not (r ?& array['stage_code', 'substage_code'])), 0, 'Xuất Cơ hội có mã Stage, Sub-stage');
+select is((select count(*)::int from jsonb_array_elements(app.export_leads('{}') -> 'rows') r
+            where not (r ?& array['stage_code', 'substage_code'])), 0, 'Xuất Lead có mã Stage, Sub-stage');
+select ok((app.list_leads('{}') -> 'rows' -> 0) ?& array['school', 'need', 'student_birth_year', 'campaign_name', 'supporter_name'],
+          'Danh sách Lead trả đủ dữ liệu các cột bật thêm');
+select ok((app.list_opportunities('{}') -> 'rows' -> 0)
+            ?& array['school', 'need', 'stop_reason_group', 'stop_reason', 'student_birth_year', 'campaign_name', 'supporter_name',
+                     'lead_code', 'opportunity_kind'],
+          'Danh sách Cơ hội trả đủ dữ liệu các cột bật thêm');
 -- Quyền không đổi: Sales không có quyền Xuất.
 select pg_temp.claims(pg_temp.uid('sales1'), 'aal1');
 select is(pg_temp.err($$select app.export_opportunities('{}')$$), 'HMT_KHONG_CO_QUYEN', 'Sales không xuất được Cơ hội');

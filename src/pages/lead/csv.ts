@@ -30,6 +30,14 @@ export function visibleCsvColumns<Row>(
   });
 }
 
+/** Ô mã kèm tên như trên bảng («L1 Khách hàng mới»). Không có mã thì để trống. */
+export function withCode(
+  code: ExportRow[string] | undefined,
+  name: ExportRow[string] | undefined,
+): string {
+  return [code, name].filter(Boolean).join(' ');
+}
+
 /** CSV với dòng tiêu đề; `columns` là cặp (khoá của hàng, tên cột hiện trong file). */
 export function toCsv(rows: ExportRow[], columns: { key: string; label: string }[]): string {
   const lines = [

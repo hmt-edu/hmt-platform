@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { defaultColumnKeys } from '../list/state';
-import { visibleCsvColumns } from './lead/csv';
+import { visibleCsvColumns, withCode } from './lead/csv';
 import { EMPTY_LEAD_STATE, LEAD_EXPORT_KEYS, buildLeadConfig } from './lead/leadConfig';
 import { OPP_EXPORT_KEYS, buildOppConfig } from './co-hoi/oppConfig';
 import { TEST_EXPORT_KEYS, buildTestConfig } from './phieu/testConfig';
@@ -23,6 +23,24 @@ describe('xuất CSV theo cột đang hiện', () => {
     ['Phiếu Test', test.columns, TEST_EXPORT_KEYS],
   ])('%s: cột nào trên bảng cũng có dữ liệu trong file', (_name, columns, keys) => {
     expect(columns.map((c) => c.key).filter((k) => !keys[k])).toEqual([]);
+  });
+
+  it('các trường ngoài bảng mặc định bật được ở nút «Cột», mặc định tắt', () => {
+    const extra = ['birth_year', 'school', 'need', 'campaign', 'supporter'];
+    const oppExtra = [...extra, 'stop_reason_group', 'stop_reason', 'lead', 'kind'];
+    for (const [config, keys] of [
+      [lead, extra],
+      [opp, oppExtra],
+    ] as const) {
+      expect(config.columns.map((c) => c.key)).toEqual(expect.arrayContaining(keys));
+      expect(defaultColumnKeys<never>(config as never).filter((k) => keys.includes(k))).toEqual([]);
+    }
+  });
+
+  it('Stage trong file ghép mã và tên như trên bảng', () => {
+    expect(withCode('L1', 'Khách hàng mới')).toBe('L1 Khách hàng mới');
+    expect(withCode('L1', null)).toBe('L1');
+    expect(withCode(null, null)).toBe('');
   });
 
   it('chưa chọn cột: file có đúng các cột mặc định', () => {
