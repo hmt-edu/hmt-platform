@@ -1,13 +1,15 @@
 // Cấu hình màn Cơ hội cho khuôn danh sách K1: cột, lọc nhanh, trường lọc nâng cao, trường nhóm (TS-07).
 // Mọi lọc, nhóm làm ở máy chủ nên cấu hình không có hàm `test`/`value` chạy ở trình duyệt.
 import { staffFilterFields, type StaffFilterOptions } from '../../features/assign/useRecordStaff';
-import { formatDate } from '../../lib/format';
+import { formatDate, formatDateTime } from '../../lib/format';
 import type { AccessView } from '../../nav/access';
 import { Code, Tag } from '../../ui/Data';
 import type { GroupField, ListConfig, ListState } from '../../list/types';
 import { appointmentTag, codeAndName, formatPhone } from '../lead/leadFormat';
 import { narrowSourceFilter, type LeadCatalogs } from '../lead/useCatalogs';
 import { leadOppGroupFields } from '../lead/leadGroupFields';
+import { withCode } from '../lead/csv';
+import type { ExportRow } from '../lead/leadTypes';
 import type { OpportunityRow } from './oppTypes';
 import { FromLink } from '../../layout/FromLink';
 
@@ -149,6 +151,34 @@ export const OPP_EXPORT_KEYS: Record<string, string> = {
   lead: 'lead',
   kind: 'opportunity_kind',
 };
+
+/** Chữ của cột «Loại cơ hội», dùng chung cho bảng và file xuất. */
+export function opportunityKindLabel(kind: ExportRow[string] | undefined): string {
+  return kind === 'RENEW' ? 'Tái khai thác' : 'Mới';
+}
+
+/** Một dòng của `export_opportunities` → giá trị các ô trong file, viết như ô tương ứng trên bảng. */
+export function oppExportRow(r: ExportRow): ExportRow {
+  const at = (value: ExportRow[string] | undefined) => (value ? formatDateTime(String(value)) : '');
+  const stage = withCode(r.stage_code, r.stage);
+  return {
+    ...r,
+    // Cơ hội đã gộp hiện «Đã gộp», đã dừng chăm sóc thì kèm nhãn.
+    stage:
+      r.record_status === 'DA_GOP'
+        ? 'Đã gộp'
+        : r.care_status === 'lost'
+          ? `${stage} (${LOST_LABEL})`
+          : stage,
+    substage: withCode(r.substage_code, r.substage),
+    opportunity_kind: opportunityKindLabel(r.opportunity_kind),
+    next_appointment_at: at(r.next_appointment_at),
+    created_at: at(r.created_at),
+    assigned_at: at(r.assigned_at),
+    stage_changed_at: at(r.stage_changed_at),
+    last_activity_at: at(r.last_activity_at),
+  };
+}
 
 export function buildOppConfig(
   catalogs: LeadCatalogs,
@@ -338,7 +368,7 @@ export function buildOppConfig(
         key: 'kind',
         label: 'Loại cơ hội',
         defaultVisible: false,
-        render: (r) => (r.opportunity_kind === 'RENEW' ? 'Tái khai thác' : 'Mới'),
+        render: (r) => opportunityKindLabel(r.opportunity_kind),
       },
     ],
     quickGroups: [

@@ -15,7 +15,6 @@ import { useStaffFilterOptions } from '../../features/assign/useRecordStaff';
 import { groupDateLevelsParam } from '../../list/state';
 import type { ListState, ViewMode } from '../../list/types';
 import { errorOf, useDb, useIntSetting } from '../../lib/db';
-import { formatDateTime } from '../../lib/format';
 import { useDebounced } from '../../lib/useDebounced';
 import { vnDayBounds } from '../../lib/vnDay';
 import { useAccess } from '../../nav/AccessContext';
@@ -23,7 +22,7 @@ import { Button } from '../../ui/Button';
 import { BulkActionBar, Code, Tag, type SortState } from '../../ui/Data';
 import { Avatar, Spinner } from '../../ui/Feedback';
 import { useToast } from '../../ui/toastContext';
-import { downloadText, toCsv, visibleCsvColumns, withCode } from '../lead/csv';
+import { downloadText, toCsv, visibleCsvColumns } from '../lead/csv';
 import { buildLeadGroupTree, collectGroupRows } from '../lead/leadGroups';
 import {
   GROUP_FIELD_OF,
@@ -43,6 +42,7 @@ import {
   withCare,
   buildOppConfig,
   OPP_EXPORT_KEYS,
+  oppExportRow,
   directFilter,
   oppTitle,
 } from './oppConfig';
@@ -220,24 +220,7 @@ export function OpportunityListPage() {
     setExporting(true);
     try {
       const result = await exportOpportunities(supabase, filters);
-      const at = (value: string | number | null | undefined) =>
-        value ? formatDateTime(String(value)) : '';
-      const rows = result.rows.map((r) => ({
-        ...r,
-        // Như ô Stage trên bảng: cơ hội đã gộp hiện «Đã gộp», đã dừng chăm sóc thì kèm nhãn.
-        stage:
-          r.record_status === 'DA_GOP'
-            ? 'Đã gộp'
-            : r.care_status === 'lost'
-              ? `${withCode(r.stage_code, r.stage)} (${LOST_LABEL})`
-              : withCode(r.stage_code, r.stage),
-        substage: withCode(r.substage_code, r.substage),
-        next_appointment_at: at(r.next_appointment_at),
-        created_at: at(r.created_at),
-        assigned_at: at(r.assigned_at),
-        stage_changed_at: at(r.stage_changed_at),
-        last_activity_at: at(r.last_activity_at),
-      }));
+      const rows = result.rows.map(oppExportRow);
       downloadText(
         `co-hoi-${vnDayBounds().dateKey}.csv`,
         toCsv(rows, visibleCsvColumns(config, state, OPP_EXPORT_KEYS)),

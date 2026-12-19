@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { defaultColumnKeys } from '../list/state';
 import { visibleCsvColumns, withCode } from './lead/csv';
 import { EMPTY_LEAD_STATE, LEAD_EXPORT_KEYS, buildLeadConfig } from './lead/leadConfig';
-import { OPP_EXPORT_KEYS, buildOppConfig } from './co-hoi/oppConfig';
+import { OPP_EXPORT_KEYS, buildOppConfig, oppExportRow } from './co-hoi/oppConfig';
 import { TEST_EXPORT_KEYS, buildTestConfig } from './phieu/testConfig';
 
 // Khai báo giả tối thiểu: chỉ để dựng cấu hình cột, không gọi DB.
@@ -41,6 +41,19 @@ describe('xuất CSV theo cột đang hiện', () => {
     expect(withCode('L1', 'Khách hàng mới')).toBe('L1 Khách hàng mới');
     expect(withCode('L1', null)).toBe('L1');
     expect(withCode(null, null)).toBe('');
+  });
+
+  it('giá trị ô trong file Cơ hội viết như trên bảng: loại cơ hội, Stage', () => {
+    const base = { stage_code: 'L1', stage: 'Khách hàng mới', record_status: 'DANG_DUNG' };
+    expect(oppExportRow({ ...base, opportunity_kind: 'RENEW' }).opportunity_kind).toBe(
+      'Tái khai thác',
+    );
+    expect(oppExportRow({ ...base, opportunity_kind: 'NEW' }).opportunity_kind).toBe('Mới');
+    expect(oppExportRow(base).stage).toBe('L1 Khách hàng mới');
+    expect(oppExportRow({ ...base, care_status: 'lost' }).stage).toBe(
+      'L1 Khách hàng mới (Dừng chăm sóc)',
+    );
+    expect(oppExportRow({ ...base, record_status: 'DA_GOP' }).stage).toBe('Đã gộp');
   });
 
   it('chưa chọn cột: file có đúng các cột mặc định', () => {
