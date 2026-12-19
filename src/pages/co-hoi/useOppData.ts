@@ -132,18 +132,6 @@ export async function exportOpportunities(
   return rpc<ExportResult>(supabase, 'export_opportunities', { p_filters: filters });
 }
 
-export async function assignOpportunities(
-  supabase: SupabaseClient,
-  ids: string[],
-  ownerId: string,
-): Promise<number> {
-  return rpc<number>(supabase, 'assign_owner', {
-    p_entity_type: 'OPPORTUNITY',
-    p_ids: ids,
-    p_owner_id: ownerId,
-  });
-}
-
 /** Tải lại mọi dữ liệu màn Cơ hội sau một thao tác ghi. */
 export function useRefreshOpps() {
   const client = useQueryClient();
