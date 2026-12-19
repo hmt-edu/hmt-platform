@@ -37,6 +37,7 @@ import {
   EMPTY_OPP_STATE,
   INITIAL_OPP_STATE,
   LOST_LABEL,
+  careEmptyHint,
   careFilter,
   withCare,
   buildOppConfig,
@@ -365,6 +366,7 @@ export function OpportunityListPage() {
             </BulkActionBar>
           ) : undefined
         }
+        filteredHint={careEmptyHint(state)}
         emptyMessage={{
           title: 'Chưa có cơ hội',
           hint: 'Bấm Tạo, hoặc tạo cơ hội từ trang Lead.',
@@ -426,7 +428,7 @@ export function OpportunityListPage() {
               }}
               onBlocked={(reason) => toast({ tone: 'warning', title: reason })}
               onLoadMore={() => setPaging({ ...current, more: moreCards + 1 })}
-              note={NOTE}
+              note={boardTotal === 0 ? (careEmptyHint(state) ?? NOTE) : NOTE}
               renderCard={(c) => <OppCard card={c} catalogs={catalogs} />}
             />
           )

@@ -48,6 +48,16 @@ function withoutCare(quick: ListState['quick']): ListState['quick'] {
   return Object.fromEntries(Object.entries(quick).filter(([key]) => key !== 'care'));
 }
 
+/**
+ * Câu gợi ý khi lọc, tìm ra 0 cơ hội mà «Chăm sóc» chưa phải «Tất cả»: khách cần tìm có thể đã dừng (hoặc đang) chăm sóc,
+ * đừng để người dùng tưởng mất khách (Ra soát, Chat 13:33 19/12).
+ */
+export function careEmptyHint(state: ListState): string | undefined {
+  return careFilter(state).care_status
+    ? 'Không thấy? Thử chọn Tất cả ở bộ lọc Chăm sóc.'
+    : undefined;
+}
+
 /** Lọc nhanh «Chăm sóc» → khoá `care_status` của bốn hàm Cơ hội (mig 897). «Tất cả» thì không gửi khoá. */
 export function careFilter(state: ListState): { care_status?: ('active' | 'lost')[] } {
   const picked = state.quick.care ?? [];
