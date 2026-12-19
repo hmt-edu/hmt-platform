@@ -4,6 +4,7 @@
 // và bản xem trước (job DB còn lại chạy pgTAP); file lạ, thư mục mới, .github/, scripts/ mặc định chạy job DB. Playwright chỉ khi có migration hoặc đụng tiền (needsE2e). Không có danh sách file (lỗi lấy file) thì chạy đủ cả hai (full=true, ui=true).
 // Kiểm nhanh (lint, typecheck, test, hardcode, format:check) luôn chạy, không qua bộ lọc này.
 import { readFileSync } from 'node:fs';
+import { blockingPortals } from './ci-portals.ts';
 
 /** File nằm trong phần được bỏ: bản chép cho hmt-deploy, tài liệu, thiết kế, hoặc file Markdown. */
 export function isSkippable(file: string): boolean {
@@ -79,6 +80,7 @@ function main() {
   console.log(`full=${String(needsFullCi(files))}`);
   console.log(`ui=${String(touchesUi(files))}`);
   console.log(`e2e=${String(needsE2e(files))}`);
+  console.log(`blocking=${blockingPortals(files).join(',')}`);
 }
 
 if (import.meta.url === `file://${process.argv[1] ?? ''}`) main();
