@@ -47,6 +47,7 @@ jobs:
       full: ${{ steps.filter.outputs.full }}
       ui: ${{ steps.filter.outputs.ui }}
       e2e: ${{ steps.filter.outputs.e2e }}
+      blocking: ${{ steps.filter.outputs.blocking }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -114,14 +115,21 @@ jobs:
 
   # Playwright riêng (D13). Cùng điều kiện với DB (pgTAP), thêm: chỉ khi PR có migration, đụng tiền hoặc lõi (bộ lọc e2e, scripts/ci-filter.ts), có nhãn `full-ci`
   # hoặc bộ lọc hỏng. Tự dựng Supabase local và DB riêng (không dùng chung DB với job pgTAP).
-  # B-30-32 (30/11): chia 3 phần chạy song song (--shard), mỗi phần một runner với Supabase và DB riêng; không bớt bài. Job gom «e2e» bên dưới
+  # B-30-32 (30/11): chia phần chạy song song, mỗi phần một runner với Supabase và DB riêng; không bớt bài. Job gom «e2e» bên dưới
   # giữ đúng tên cũ để Tester, cổng gộp và các job phụ thuộc đọc như trước.
+  # L-14 (19/12): chia theo cổng (scripts/ci-portals.ts). Cổng PR đụng tới (và nhóm «chung») bắt buộc xanh; cổng khác vẫn chạy, bài đỏ chỉ
+  # thành cảnh báo, job vẫn xanh để PR không bị kẹt. Chạy tay (main) hoặc bộ lọc hỏng: mọi job đều chặn.
   e2e-shard:
-    name: Playwright phần ${{ matrix.shard }}/3
+    name: e2e-${{ matrix.group }} ${{ matrix.shard }}/${{ matrix.of }}
     strategy:
       fail-fast: false
       matrix:
-        shard: [1, 2, 3]
+        include:
+          - { group: crm, shard: 1, of: 2 }
+          - { group: crm, shard: 2, of: 2 }
+          - { group: gv, shard: 1, of: 1 }
+          - { group: hoc, shard: 1, of: 1 }
+          - { group: chung, shard: 1, of: 1 }
     needs: [checks, changes]
     if: >-
       always() && needs.checks.result == 'success' &&
@@ -187,7 +195,7 @@ jobs:
         run: npm run db:seed-users
 
       - name: Phiên bản Playwright
-        id: pw
+        id: pwver
         run: echo "version=$(node -p "require('./package-lock.json').packages['node_modules/playwright-core'].version")" >> "$GITHUB_OUTPUT"
 
       # D18: trình duyệt và thư viện hệ thống có sẵn trong ảnh chính thức của Playwright (cùng phiên bản với package-lock), nên bỏ hẳn các bước
@@ -206,12 +214,16 @@ jobs:
           exit 1
 
       - name: Playwright (trong ảnh chính thức, PR chỉ chạy máy tính)
+        id: pw
+        continue-on-error: ${{ matrix.group != 'chung' && needs.changes.result == 'success' && !contains(needs.changes.outputs.blocking, matrix.group) }}
         # PR thường: chỉ dự án «may-tinh» (Chromium). Nhãn full-ci, chạy tay (main): thêm «dien-thoai» (iPhone, WebKit).
         timeout-minutes: 35
         env:
-          PW_VERSION: ${{ steps.pw.outputs.version }}
+          PW_VERSION: ${{ steps.pwver.outputs.version }}
           ONLY_DESKTOP: ${{ github.event_name == 'pull_request' && !contains(github.event.pull_request.labels.*.name, 'full-ci') }}
         run: |
+          set -o pipefail
+          specs="$(node scripts/ci-portals.ts ${{ matrix.group }})"
           args=""
           if [ "$ONLY_DESKTOP" = "true" ]; then args="--project=may-tinh"; fi
           # Kéo ảnh có thử lại (kho có lúc giới hạn lượt kéo), rồi chạy.
@@ -225,18 +237,29 @@ jobs:
             -v "$PWD:/work" -w /work \
             -e CI=true -e E2E_REUSE_SERVER=1 -e DB_URL -e SEED_PASSWORD -e API_URL -e SECRET_KEY \
             "$img" \
-            npx playwright test $args --shard=${{ matrix.shard }}/3
+            npx playwright test $specs $args --shard=${{ matrix.shard }}/${{ matrix.of }} | tee e2e.log
+
+      - name: Báo bài đỏ ngoài vùng PR (không chặn gộp)
+        if: steps.pw.outcome == 'failure' && steps.pw.conclusion == 'success'
+        run: |
+          echo "::warning::e2e-${{ matrix.group }} có bài đỏ NGOÀI vùng PR đụng tới: không chặn gộp (L-14), nhưng vẫn phải sửa bằng PR riêng."
+          {
+            echo "### e2e-${{ matrix.group }} ${{ matrix.shard }}/${{ matrix.of }}: bài đỏ ngoài vùng PR (không chặn)"
+            echo '```'
+            sed -n '/^ *[0-9]* failed/,$p' e2e.log | head -n 60
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"
 
       - name: Lưu báo cáo Playwright khi trượt
-        if: failure()
+        if: failure() || steps.pw.outcome == 'failure'
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          name: playwright-report-${{ matrix.shard }}
+          name: playwright-report-${{ matrix.group }}-${{ matrix.shard }}
           path: playwright-report/
           retention-days: 7
           if-no-files-found: ignore
 
-  # Gom kết quả 3 phần, giữ tên job cũ. Ba phần bị bỏ qua (PR không cần e2e) thì job này cũng bỏ qua, như trước.
+  # Gom kết quả các phần, giữ tên job cũ. Các phần bị bỏ qua (PR không cần e2e) thì job này cũng bỏ qua, như trước.
   e2e:
     name: Playwright (máy tính + iPhone)
     needs: [e2e-shard]
@@ -244,12 +267,12 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 2
     steps:
-      - name: Gom kết quả ba phần Playwright
+      - name: Gom kết quả các phần Playwright
         env:
           SHARDS: ${{ needs.e2e-shard.result }}
         run: |
           if [ "$SHARDS" != "success" ]; then
-            echo "::error::Có phần Playwright không xanh ($SHARDS). Xem job «Playwright phần i/3»."
+            echo "::error::Có phần Playwright không xanh ($SHARDS). Xem job «e2e-<cổng> i/n»."
             exit 1
           fi
 

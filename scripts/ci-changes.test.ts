@@ -35,29 +35,31 @@ function run(ghScript: string, env: Record<string, string> = {}): string {
 describe('scripts/ci-changes.sh (bước chọn phần CI)', () => {
   it('PR chỉ đổi deploy/: bỏ DB + Playwright và bản xem trước', () => {
     expect(run(`printf 'deploy/README.md\\ndeploy/.github/workflows/backup.yml\\n'`)).toBe(
-      'full=false\nui=false\ne2e=false',
+      'full=false\nui=false\ne2e=false\nblocking=',
     );
   });
 
   it('PR đổi src/ không đụng tiền: chạy DB, cần bản xem trước (khi có nhãn), bỏ Playwright (Q-21)', () => {
-    expect(run(`printf 'deploy/README.md\\nsrc/a.tsx\\n'`)).toBe('full=true\nui=true\ne2e=false');
+    expect(run(`printf 'deploy/README.md\\nsrc/a.tsx\\n'`)).toBe(
+      'full=true\nui=true\ne2e=false\nblocking=crm,gv,hoc',
+    );
   });
 
   it('PR đổi màn đơn hàng hoặc phiếu thu (đụng tiền): chạy cả Playwright (Q-21)', () => {
     expect(run(`printf 'src/pages/don-hang/OrderRecordPage.tsx\\n'`)).toBe(
-      'full=true\nui=true\ne2e=true',
+      'full=true\nui=true\ne2e=true\nblocking=crm',
     );
     expect(run(`printf 'src/pages/phieu-thu/ReceiptListPage.tsx\\n'`)).toBe(
-      'full=true\nui=true\ne2e=true',
+      'full=true\nui=true\ne2e=true\nblocking=crm',
     );
   });
 
   it('gh lỗi (không lấy được danh sách file): chạy đủ, cả bản xem trước', () => {
-    expect(run('exit 1')).toBe('full=true\nui=true\ne2e=true');
+    expect(run('exit 1')).toBe('full=true\nui=true\ne2e=true\nblocking=crm,gv,hoc');
   });
 
   it('gh thành công nhưng danh sách trống: chạy đủ, cả bản xem trước', () => {
-    expect(run('exit 0')).toBe('full=true\nui=true\ne2e=true');
+    expect(run('exit 0')).toBe('full=true\nui=true\ne2e=true\nblocking=crm,gv,hoc');
   });
 
   it('PR có migration: chạy DB và Playwright (Q-21)', () => {
@@ -65,34 +67,36 @@ describe('scripts/ci-changes.sh (bước chọn phần CI)', () => {
       run(
         `printf 'supabase/migrations/20261105000071_x.sql\\nsupabase/tests/database/062_x.test.sql\\ndocs/a.md\\n'`,
       ),
-    ).toBe('full=true\nui=false\ne2e=true');
+    ).toBe('full=true\nui=false\ne2e=true\nblocking=crm,gv,hoc');
   });
 
   it('PR chỉ đổi Edge Function hoặc seed (không migration, không đụng tiền): chạy DB, bỏ Playwright (Q-21)', () => {
-    expect(run(`printf 'supabase/seed.sql\\n'`)).toBe('full=true\nui=false\ne2e=false');
+    expect(run(`printf 'supabase/seed.sql\\n'`)).toBe(
+      'full=true\nui=false\ne2e=false\nblocking=crm,gv,hoc',
+    );
     expect(run(`printf 'supabase/functions/login/index.ts\\n'`)).toBe(
-      'full=true\nui=false\ne2e=false',
+      'full=true\nui=false\ne2e=false\nblocking=crm,gv,hoc',
     );
   });
 
   it('nhãn full-ci buộc chạy đủ, kể cả khi chỉ đổi migration', () => {
     const gh = `case "$*" in *labels*) echo full-ci;; *) printf 'supabase/migrations/x.sql\\n';; esac`;
-    expect(run(gh)).toBe('full=true\nui=true\ne2e=true');
+    expect(run(gh)).toBe('full=true\nui=true\ne2e=true\nblocking=crm,gv,hoc');
   });
 
   it('nhãn full-ci ép chạy Playwright cả khi PR chỉ đổi giao diện không đụng tiền', () => {
     const gh = `case "$*" in *labels*) echo full-ci;; *) printf 'src/pages/lead/a.tsx\\n';; esac`;
-    expect(run(gh)).toBe('full=true\nui=true\ne2e=true');
+    expect(run(gh)).toBe('full=true\nui=true\ne2e=true\nblocking=crm');
   });
 
   it('nhãn khác không ép chạy đủ', () => {
     const gh = `case "$*" in *labels*) echo bug;; *) printf 'src/pages/lead/a.tsx\\n';; esac`;
-    expect(run(gh)).toBe('full=true\nui=true\ne2e=false');
+    expect(run(gh)).toBe('full=true\nui=true\ne2e=false\nblocking=crm');
   });
 
   it('chạy tay (không phải pull_request): chạy đủ', () => {
     expect(run(`printf 'deploy/README.md\\n'`, { EVENT_NAME: 'workflow_dispatch' })).toBe(
-      'full=true\nui=true\ne2e=true',
+      'full=true\nui=true\ne2e=true\nblocking=crm,gv,hoc',
     );
   });
 });
