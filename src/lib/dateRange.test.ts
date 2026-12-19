@@ -37,6 +37,17 @@ describe('datePresetInstants (mốc nhanh theo thời điểm, 00:00 giờ Việ
       '2026-10-31T16:59:59.999Z',
     );
   });
+  it('Hôm qua, Quý này, Năm nay theo ngày VN (việc 7.2c)', () => {
+    const y = datePresetInstants('yesterday', AFTER_MIDNIGHT_VN);
+    expect(y?.from.toISOString()).toBe('2026-11-16T17:00:00.000Z');
+    expect(y?.to.toISOString()).toBe('2026-11-17T16:59:59.999Z');
+    const q = datePresetInstants('quarter', AFTER_MIDNIGHT_VN);
+    expect(q?.from.toISOString()).toBe('2026-09-30T17:00:00.000Z');
+    expect(q?.to.toISOString()).toBe('2026-12-31T16:59:59.999Z');
+    const yr = datePresetInstants('year', AFTER_MIDNIGHT_VN);
+    expect(yr?.from.toISOString()).toBe('2025-12-31T17:00:00.000Z');
+    expect(yr?.to.toISOString()).toBe('2026-12-31T16:59:59.999Z');
+  });
   it('mốc lạ thì không có khoảng', () => {
     expect(datePresetInstants('khong-co', AFTER_MIDNIGHT_VN)).toBeNull();
   });

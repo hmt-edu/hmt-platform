@@ -64,14 +64,14 @@ export type ColumnDef<Row> = {
   sortable?: boolean | undefined;
 };
 
-/** Mức gom của trường ngày ở Group By: theo ngày, tuần hoặc tháng (mig 890, p_date_levels). */
-export type GroupDateLevel = 'ngay' | 'tuan' | 'thang';
+/** Mức gom của trường ngày ở Group By: theo ngày, tuần, tháng, quý hoặc năm (mig 890, 893, p_date_levels). */
+export type GroupDateLevel = 'ngay' | 'tuan' | 'thang' | 'quy' | 'nam';
 
 /** Trường dùng để nhóm (Group By), số cấp tối đa theo cấu hình màn. */
 export type GroupField<Row> = {
   key: string;
   label: string;
-  /** Trường ngày: khi chọn, bảng hiện thêm ô chọn mức gom Ngày/Tuần/Tháng (mặc định Tháng). */
+  /** Trường ngày: khi chọn, bảng hiện thêm ô chọn mức gom Ngày/Tuần/Tháng/Quý/Năm (mặc định Tháng). */
   dateLevel?: boolean | undefined;
   /** Giá trị nhóm của dòng; chuỗi rỗng = "Chưa có". */
   value: (row: Row) => string;
