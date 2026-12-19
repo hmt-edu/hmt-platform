@@ -1,20 +1,35 @@
 // TS-05 Giao người phụ trách (khuôn K4 ③ FormDialog): chọn cơ sở rồi chọn nhân sự thuộc cơ sở đó, giao một hoặc nhiều
 // bản ghi. Hàm trong cơ sở dữ liệu kiểm quyền Giao việc và cùng cơ sở; hộp chỉ hiện lỗi của hàm.
+// Việc 7.3 (18/12): chọn thêm Stage, Sub-stage (không bắt buộc); hàm DB đi qua đúng luật chuyển giai đoạn.
 import { useMemo, useState } from 'react';
 import { useAuth } from '../../lib/auth/authContext';
 import { errorOf } from '../../lib/db';
 import { useAccess } from '../../nav/AccessContext';
 import { FormDialog } from '../../ui/Dialogs';
-import { Field } from '../../ui/Field';
+import { useLeadCatalogs } from '../../pages/lead/useCatalogs';
+import { Checkbox, Field } from '../../ui/Field';
 import { Select } from '../../ui/Overlays';
+import {
+  assignStageOptions,
+  assignSubstageOptions,
+  needsIrreversibleConfirm,
+  substageRequired,
+  type AssignEntity,
+} from './assignStage';
 import { selectedSummary } from './assignText';
 import { useAssignableStaff } from './useAssignableStaff';
+
+/** Mục «Giữ nguyên» / «Không chọn» trong ô chọn (Radix Select không nhận giá trị rỗng). */
+const NONE = '__none__';
+
+/** Giai đoạn chọn kèm khi giao (null = giữ nguyên giai đoạn). */
+export type AssignStage = { stage: string; substage: string | null; confirmIrreversible: boolean };
 
 export type AssignDialogProps = {
   open: boolean;
   onOpenChange: (open: boolean) => void;
-  /** LEAD, OPPORTUNITY… (hàm list_assignable_staff). */
-  entityType: string;
+  /** LEAD, OPPORTUNITY (hàm list_assignable_staff, assign_with_stage). */
+  entityType: AssignEntity;
   /** "lead", "cơ hội": dùng trong tiêu đề và dòng mô tả. */
   noun: string;
   /** Mã các bản ghi đã chọn. */
@@ -22,7 +37,7 @@ export type AssignDialogProps = {
   /** Mã cơ sở của các bản ghi đã chọn: cùng một cơ sở thì chọn sẵn cơ sở đó. */
   branchCodes: string[];
   /** Giao thật. Ném lỗi (HmtError) thì hộp hiện câu lỗi. */
-  onAssign: (ownerId: string, ownerName: string) => Promise<void>;
+  onAssign: (ownerId: string, ownerName: string, stage: AssignStage | null) => Promise<void>;
 };
 
 /** Mỗi lần mở là một biểu mẫu mới (chọn lại từ đầu, chọn sẵn cơ sở nếu rõ). */
@@ -57,6 +72,16 @@ function AssignForm({
     return byRows?.id ?? (branchOptions.length === 1 ? (branchOptions[0]?.value ?? '') : '');
   });
   const [ownerId, setOwnerId] = useState('');
+  const catalogs = useLeadCatalogs();
+  const [stage, setStage] = useState('');
+  const [substage, setSubstage] = useState('');
+  const [confirmed, setConfirmed] = useState(false);
+  const stageOptions = assignStageOptions(entityType, catalogs);
+  const substageOptions = assignSubstageOptions(entityType, catalogs, stage);
+  const needSubstage = substageRequired(entityType, substageOptions);
+  const needConfirm = needsIrreversibleConfirm(entityType, stage);
+  const stageReady =
+    stage === '' || ((!needSubstage || substage !== '') && (!needConfirm || confirmed));
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -74,7 +99,13 @@ function AssignForm({
     setBusy(true);
     setError(null);
     try {
-      await onAssign(owner.id, owner.display_name);
+      await onAssign(
+        owner.id,
+        owner.display_name,
+        stage === ''
+          ? null
+          : { stage, substage: substage === '' ? null : substage, confirmIrreversible: confirmed },
+      );
       onOpenChange(false);
     } catch (e) {
       setError(errorOf(e).message);
@@ -90,7 +121,7 @@ function AssignForm({
       title={`Assign ${noun}`}
       subtitle={selectedSummary(noun, codes)}
       confirmLabel="Assign"
-      canSubmit={branchId !== '' && ownerId !== ''}
+      canSubmit={branchId !== '' && ownerId !== '' && stageReady}
       busy={busy}
       error={error}
       onSubmit={() => void submit()}
@@ -132,6 +163,49 @@ function AssignForm({
             />
           )}
         </Field>
+        <Field label="Stage">
+          {(field) => (
+            <Select
+              id={field.id}
+              label="Stage"
+              value={stage === '' ? NONE : stage}
+              onChange={(v) => {
+                setStage(v === NONE ? '' : v);
+                setSubstage('');
+                setConfirmed(false);
+              }}
+              options={[{ value: NONE, label: 'Giữ nguyên' }, ...stageOptions]}
+              className="w-full"
+            />
+          )}
+        </Field>
+        {substageOptions.length > 0 && (
+          <Field label="Sub-stage" required={needSubstage}>
+            {(field) => (
+              <Select
+                id={field.id}
+                label="Sub-stage"
+                value={substage === '' && !needSubstage ? NONE : substage}
+                onChange={(v) => setSubstage(v === NONE ? '' : v)}
+                options={
+                  needSubstage
+                    ? substageOptions
+                    : [{ value: NONE, label: 'Không chọn' }, ...substageOptions]
+                }
+                placeholder="Chọn Sub-stage"
+                requiredEmpty={needSubstage && substage === ''}
+                className="w-full"
+              />
+            )}
+          </Field>
+        )}
+        {needConfirm && (
+          <Checkbox
+            label={`Tôi xác nhận: Chuyển ${stage} không hoàn tác được`}
+            checked={confirmed}
+            onChange={(e) => setConfirmed(e.target.checked)}
+          />
+        )}
       </div>
     </FormDialog>
   );

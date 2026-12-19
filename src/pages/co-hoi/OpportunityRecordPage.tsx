@@ -6,6 +6,7 @@ import { useQueryClient } from '@tanstack/react-query';
 import { useMemo, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router';
 import { AssignDialog } from '../../features/assign/AssignDialog';
+import { assignRecords } from '../../features/assign/assignApi';
 import { useNavigateFrom } from '../../layout/crumbTrail';
 import { MergeDialog } from '../../features/merge/MergeDialog';
 import { useAssignableStaff } from '../../features/assign/useAssignableStaff';
@@ -57,7 +58,6 @@ import { L8D_CODE, l8dReason } from './oppL8d';
 import { L8dDialog } from './L8dDialog';
 import { StageDialog, type StageSubmit } from './StageDialog';
 import {
-  assignOpportunities,
   changeOpportunityStage,
   setOpportunityL8d,
   useL8dEnabled,
@@ -833,8 +833,8 @@ function OpportunityView({ record }: { record: OppRecord }) {
         noun="cơ hội"
         codes={[record.code]}
         branchCodes={[record.branch_code]}
-        onAssign={async (ownerId, ownerName) => {
-          await assignOpportunities(supabase, [record.id], ownerId);
+        onAssign={async (ownerId, ownerName, stage) => {
+          await assignRecords(supabase, 'OPPORTUNITY', [record.id], ownerId, stage);
           await refreshRecord();
           toast({ title: `Đã giao ${record.code} cho ${ownerName}.` });
         }}
