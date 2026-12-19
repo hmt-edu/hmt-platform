@@ -229,10 +229,6 @@ export function clearFilters(state: ListState): ListState {
   };
 }
 
-export function activeCount<Row>(state: ListState, config: ListConfig<Row>): number {
-  return chipsOf(state, config).length;
-}
-
 /** Câu tóm tắt cho hộp "Lưu bộ lọc hiện tại": "Của tôi: Tôi là sale · Tìm: Toán · Group By: Stage". */
 export function summarize<Row>(state: ListState, config: ListConfig<Row>): string {
   const chips = chipsOf(state, config);

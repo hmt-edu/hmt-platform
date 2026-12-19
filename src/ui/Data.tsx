@@ -345,7 +345,12 @@ export function Table<Row>({
               if (item.kind === 'group') {
                 return (
                   <li key={item.group.key} style={{ paddingLeft: `${item.depth * 12}px` }}>
-                    <GroupToggle group={item.group} open={item.open} onToggle={toggleGroup} />
+                    <GroupToggle
+                      group={item.group}
+                      depth={item.depth}
+                      open={item.open}
+                      onToggle={toggleGroup}
+                    />
                   </li>
                 );
               }
@@ -507,12 +512,24 @@ export function Table<Row>({
             : items.map((item) => {
                 if (item.kind === 'group') {
                   return (
-                    <tr key={item.group.key} className="h-[34px] bg-canvas">
+                    // Khuôn K1_nhom_bang: chỉ nhóm cấp 1 nền be; cấp sau nền trắng; mỗi dòng nhóm có đường kẻ.
+                    <tr
+                      key={item.group.key}
+                      className={cn(
+                        'h-[34px] border-b border-border',
+                        item.depth === 0 ? 'bg-canvas' : 'bg-surface',
+                      )}
+                    >
                       <td
                         colSpan={columns.length + (selectable ? 1 : 0)}
                         style={{ paddingLeft: `${16 + item.depth * 20}px` }}
                       >
-                        <GroupToggle group={item.group} open={item.open} onToggle={toggleGroup} />
+                        <GroupToggle
+                          group={item.group}
+                          depth={item.depth}
+                          open={item.open}
+                          onToggle={toggleGroup}
+                        />
                       </td>
                     </tr>
                   );
@@ -603,10 +620,12 @@ export function Table<Row>({
 
 function GroupToggle<Row>({
   group,
+  depth,
   open,
   onToggle,
 }: {
   group: TableGroup<Row>;
+  depth: number;
   open: boolean;
   onToggle: (key: string) => void;
 }) {
@@ -615,7 +634,10 @@ function GroupToggle<Row>({
       type="button"
       aria-expanded={open}
       onClick={() => onToggle(group.key)}
-      className="focus-ring tap inline-flex min-h-8 items-center gap-1.5 rounded-control text-left text-body font-semibold"
+      className={cn(
+        'focus-ring tap inline-flex min-h-8 items-center gap-1.5 rounded-control text-left text-body',
+        depth === 0 ? 'font-semibold' : 'font-medium',
+      )}
     >
       <Icon name={open ? 'chevronDown' : 'chevronRight'} size={16} />
       {group.label}

@@ -22,7 +22,6 @@ import { usePersistedColumns } from './persistColumns';
 import { AdvancedDialog, ColumnsPanel, GroupPanel, PanelHost, QuickFilterPanel } from './Panels';
 import {
   DATE_PRESETS,
-  activeCount,
   buildGroupTree,
   chipsOf,
   clearFilters,
@@ -235,7 +234,11 @@ export function ListScreen<Row>({
     />
   );
 
-  const chips = chipsOf(state, config);
+  const visibleView = config.views.includes(view) ? view : 'list';
+  // Kanban chia cột theo giai đoạn, không theo Group By: ẩn chip cho khỏi hiểu nhầm (Ra soát 00:16 20/12); lựa chọn vẫn giữ,
+  // về Danh sách thì chip hiện lại.
+  const groupIgnored = visibleView === 'kanban' && state.group.length > 0;
+  const chips = chipsOf(state, config).filter((chip) => !(groupIgnored && chip.kind === 'group'));
   const chipFace = (chip: (typeof chips)[number]) =>
     plainDateChip && chip.kind === 'date' ? (
       <>
@@ -396,8 +399,6 @@ export function ListScreen<Row>({
       />
     </div>
   );
-
-  const visibleView = config.views.includes(view) ? view : 'list';
 
   return (
     <div className="flex flex-col gap-3">
@@ -771,10 +772,13 @@ export function ListScreen<Row>({
           </span>
         </div>
       )}
+      {!noFilterButtons && groupIgnored && (
+        <p className="text-caption text-fg-muted">Group By chỉ áp cho danh sách</p>
+      )}
       {belowToolbar}
 
       <p className="sr-only" aria-live="polite">
-        {activeCount(state, config)} điều kiện đang áp dụng
+        {chips.length} điều kiện đang áp dụng
       </p>
 
       {bulk}
