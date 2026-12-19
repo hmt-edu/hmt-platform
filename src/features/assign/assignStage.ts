@@ -99,3 +99,15 @@ export function skippedReasonLines(result: AssignResult): string[] {
 export function skippedListTruncated(result: AssignResult): boolean {
   return [...groupByReason(result).values()].some((codes) => codes.length > CODES_PER_REASON);
 }
+
+/** Số dòng bỏ qua liệt kê trong thông báo nổi (còn lại gộp «và n bản khác»). */
+const LISTED_SKIPPED = 3; // allow-number: số dòng liệt kê trên giao diện, không phải số nghiệp vụ
+
+/** Các dòng bỏ qua của một thao tác hàng loạt: «CO1: lý do; CO2: lý do; và 2 cơ hội khác» (Tái khai thác). */
+export function skippedText(noun: string, skipped: AssignResult['skipped']): string {
+  const lines = skipped
+    .slice(0, LISTED_SKIPPED)
+    .map((s) => `${s.code ?? `${noun} không xem được`}: ${s.reason.replace(/\.$/, '')}`);
+  const rest = skipped.length - LISTED_SKIPPED;
+  return `${lines.join('; ')}${rest > 0 ? `; và ${rest} ${noun} khác` : ''}`;
+}

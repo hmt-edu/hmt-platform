@@ -11,6 +11,8 @@ export type CatalogItem = {
   parent_id: string | null;
   requires_note: boolean;
   applies_to: string[] | null;
+  /** extra.system: mục hệ thống tự gắn; extra.renew_of: loại nguồn Renew (mig 895, 896). Cả hai không hiện ở ô chọn tay. */
+  extra?: { system?: boolean; renew_of?: string } | null;
 };
 type Campaign = { id: string; name: string; is_active: boolean };
 
@@ -65,10 +67,20 @@ export const CATALOGS = [
   'ENROLLMENT_STATUS',
   'RENEWAL_LOST_REASON',
   'RECEIVING_ACCOUNT',
+  'OPP_STOP_REASON_GROUP',
+  'OPP_STOP_REASON',
 ];
 const FOREVER = Infinity;
 
 const toOption = (i: CatalogItem) => ({ value: i.code, label: i.name });
+
+/**
+ * Mục chỉ hệ thống gắn, không chọn tay: lý do hệ thống (extra.system, ví dụ «Chuyển tái khai thác», Q-47) và loại nguồn Renew
+ * (extra.renew_of, Q-48: chỉ hàm Tái khai thác gắn). Vẫn có ở bộ lọc (`filterOptions`) và tên hiển thị.
+ */
+export function systemOnly(i: CatalogItem): boolean {
+  return i.extra?.system === true || typeof i.extra?.renew_of === 'string';
+}
 
 /**
  * Các mục dùng được của một danh mục, đúng thứ tự. `keep`: mã đang lưu trên bản ghi cũ; mục này vẫn hiện (kể cả đã Ngừng) để bản ghi cũ
@@ -76,7 +88,9 @@ const toOption = (i: CatalogItem) => ({ value: i.code, label: i.name });
  */
 export function activeOptions(all: CatalogItem[], catalog: string, keep?: string | null) {
   return all
-    .filter((i) => i.catalog_code === catalog && (i.is_active || i.code === keep))
+    .filter(
+      (i) => i.catalog_code === catalog && ((i.is_active && !systemOnly(i)) || i.code === keep),
+    )
     .map(toOption);
 }
 
@@ -123,7 +137,7 @@ export function childOptions(
       (i) =>
         i.catalog_code === catalog &&
         i.parent_id === parent.id &&
-        ((i.is_active && parentUsable) || i.code === keep),
+        ((i.is_active && parentUsable && !systemOnly(i)) || i.code === keep),
     )
     .map(toOption);
 }
@@ -200,7 +214,9 @@ export function useLeadCatalogs(): LeadCatalogs {
       const { data, error } = await supabase
         .schema('app')
         .from('catalog_item')
-        .select('id, catalog_code, code, name, is_active, parent_id, requires_note, applies_to')
+        .select(
+          'id, catalog_code, code, name, is_active, parent_id, requires_note, applies_to, extra',
+        )
         .in('catalog_code', CATALOGS)
         .order('sort_order');
       if (error) throw toHmtError(error);

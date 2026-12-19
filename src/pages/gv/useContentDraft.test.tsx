@@ -75,4 +75,44 @@ describe('useContentDraft (tự lưu nhiều lần liền)', () => {
     act(() => result.current.setLine(0, 'Dòng mới'));
     expect(result.current.justReset).toBe(false);
   });
+
+  // Lỗi thật (e2e gv-noi-dung:79, 19/12): gõ dòng 1, bấm «Thêm dòng» thì tự lưu chạy; lưu xong dòng trống vừa thêm biến mất.
+  describe('dòng trống vừa thêm không mất khi tự lưu xong', () => {
+    const client = new QueryClient();
+    const wrapper = ({ children }: { children: ReactNode }) => (
+      <QueryClientProvider client={client}>
+        <ToastContext.Provider value={() => undefined}>{children}</ToastContext.Provider>
+      </QueryClientProvider>
+    );
+    const empty = { ...overview, lines: [], content_version: 0 } as SessionOverview;
+    const start = async () => {
+      const view = renderHook((o: SessionOverview) => useContentDraft(o, () => undefined), {
+        wrapper,
+        initialProps: empty,
+      });
+      act(() => view.result.current.setLine(0, 'Phương trình'));
+      act(() => view.result.current.addLine());
+      await act(async () => {
+        await view.result.current.submit(undefined, true);
+      });
+      return view;
+    };
+
+    it('màn còn giữ bản cũ ngay sau khi lưu: không lấy lại bản cũ', async () => {
+      const { result } = await start();
+      expect(result.current.lines).toEqual(['Phương trình', '']);
+    });
+
+    it('bản vừa lưu tải về: giữ dòng trống; người khác sửa thật thì lấy bản mới', async () => {
+      const { result, rerender } = await start();
+      rerender({ ...empty, lines: ['Phương trình'], content_version: 1 });
+      expect(result.current.lines).toEqual(['Phương trình', '']);
+      // Người khác chỉ thêm BTVN: dòng nội dung trên màn vẫn giữ.
+      rerender({ ...empty, lines: ['Phương trình'], homework_text: 'Bài 1', content_version: 2 });
+      expect(result.current.lines).toEqual(['Phương trình', '']);
+      expect(result.current.homework).toBe('Bài 1');
+      rerender({ ...empty, lines: ['Hệ phương trình'], content_version: 3 });
+      expect(result.current.lines).toEqual(['Hệ phương trình']);
+    });
+  });
 });
