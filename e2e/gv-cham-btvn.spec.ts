@@ -202,7 +202,10 @@ test('GV-08: chấm BTVN buổi trước; em vắng buổi giao bài đặt sẵ
   // Sau #1480 «Đã lưu tự động ✓» hiện sẵn, giờ lưu chỉ ở chữ rê chuột và đã có từ lần lưu điểm của em An: không còn chờ được
   // đúng lần lưu của em Chi bằng chữ ấy. Chờ phản hồi của lần tự lưu sau cú bấm (đăng ký trước khi bấm).
   const savedChi = page.waitForResponse(
-    (r) => r.url().includes('/rpc/save_homework_grading') && r.ok(),
+    (r) =>
+      r.url().includes('/rpc/save_homework_grading') &&
+      r.ok() &&
+      (r.request().postData() ?? '').includes('KHONG_LAM'),
   );
   await row(page, 'Em giả E2E Chi')
     .getByRole('button', { name: /Không làm/ })
