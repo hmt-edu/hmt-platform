@@ -92,9 +92,13 @@ export function QuickFilterPanel<Row>({
   onChange: (next: ListState) => void;
   onAdvanced: () => void;
 }) {
-  const toggle = (group: string, value: string) => {
+  const toggle = (group: string, value: string, single = false) => {
     const current = state.quick[group] ?? [];
-    const next = current.includes(value) ? current.filter((v) => v !== value) : [...current, value];
+    const next = current.includes(value)
+      ? current.filter((v) => v !== value)
+      : single
+        ? [value]
+        : [...current, value];
     const quick = { ...state.quick };
     if (next.length === 0) delete quick[group];
     else quick[group] = next;
@@ -118,7 +122,7 @@ export function QuickFilterPanel<Row>({
               <Checkbox
                 label={option.label}
                 checked={(state.quick[group.key] ?? []).includes(option.value)}
-                onChange={() => toggle(group.key, option.value)}
+                onChange={() => toggle(group.key, option.value, group.single)}
               />
               {option.hint && (
                 <p className="-mt-1 pl-6 text-caption text-fg-muted">{option.hint}</p>

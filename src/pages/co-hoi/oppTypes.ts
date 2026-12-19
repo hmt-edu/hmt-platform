@@ -34,6 +34,9 @@ export type OpportunityRow = {
   created_at: string;
   record_status: OppStatus;
   merged_into_code: string | null;
+  /** Chăm sóc (mig 895): active = Đang chăm sóc, lost = Dừng chăm sóc. */
+  care_status: 'active' | 'lost';
+  opportunity_kind: 'NEW' | 'RENEW';
 };
 
 export type OpportunityPage = { total: number; rows: OpportunityRow[] };
@@ -56,6 +59,7 @@ export type OppBoardCard = Pick<
   | 'branch_code'
   | 'next_appointment_at'
   | 'created_at'
+  | 'care_status'
 >;
 
 export type OppBoardColumn = {

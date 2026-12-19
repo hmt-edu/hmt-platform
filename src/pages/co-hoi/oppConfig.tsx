@@ -27,7 +27,44 @@ export const EMPTY_OPP_STATE: ListState = {
  * Trạng thái khi mở màn Cơ hội (anh Trường 18/12, đợt 7 việc 2): có sẵn chip «Tôi phụ trách», mọi vai trò, bỏ được.
  * Bộ lọc Favorites người dùng đặt làm mặc định thắng (useDefaultFavorite). Mở từ nút «Cơ hội» của một Lead thì không gắn chip.
  */
-export const INITIAL_OPP_STATE: ListState = { ...EMPTY_OPP_STATE, quick: { mine: ['owner'] } };
+export const INITIAL_OPP_STATE: ListState = {
+  ...EMPTY_OPP_STATE,
+  quick: { care: ['active'], mine: ['owner'] },
+};
+
+/** Nhãn gắn trên dòng và thẻ của cơ hội đã dừng (khi lọc «Tất cả» hoặc «Dừng chăm sóc»). */
+export const LOST_LABEL = 'Dừng chăm sóc';
+
+/**
+ * «Chăm sóc» luôn có đúng một lựa chọn (anh Trường 19/12): bỏ chip, xoá hết bộ lọc, hay áp Favorites lưu từ trước (chưa có khoá này)
+ * thì về `fallback`: Đang chăm sóc ở màn chung; Tất cả khi mở từ một Lead, để không giấu cơ hội đã dừng của lead đó.
+ */
+export function withCare(state: ListState, fallback: 'active' | 'all'): ListState {
+  if ((state.quick.care ?? []).length > 0) return state;
+  return { ...state, quick: { care: [fallback], ...withoutCare(state.quick) } };
+}
+
+function withoutCare(quick: ListState['quick']): ListState['quick'] {
+  return Object.fromEntries(Object.entries(quick).filter(([key]) => key !== 'care'));
+}
+
+/**
+ * Câu gợi ý khi lọc, tìm ra 0 cơ hội mà «Chăm sóc» chưa phải «Tất cả»: khách cần tìm có thể đã dừng (hoặc đang) chăm sóc,
+ * đừng để người dùng tưởng mất khách (Ra soát, Chat 13:33 19/12).
+ */
+export function careEmptyHint(state: ListState): string | undefined {
+  return careFilter(state).care_status
+    ? 'Không thấy? Thử chọn Tất cả ở bộ lọc Chăm sóc.'
+    : undefined;
+}
+
+/** Lọc nhanh «Chăm sóc» → khoá `care_status` của bốn hàm Cơ hội (mig 897). «Tất cả» thì không gửi khoá. */
+export function careFilter(state: ListState): { care_status?: ('active' | 'lost')[] } {
+  const picked = state.quick.care ?? [];
+  if (picked.includes('lost')) return { care_status: ['lost'] };
+  if (picked.includes('active')) return { care_status: ['active'] };
+  return {};
+}
 
 /** Lọc nhanh «Tạo trực tiếp» → khoá `direct_only` của bốn hàm Cơ hội (lead_id trống, R-CRM-01). */
 export function directFilter(state: ListState): { direct_only?: true } {
@@ -59,6 +96,11 @@ const OPP_EXTRA_GROUP_FIELDS: GroupField<OpportunityRow>[] = [
   { key: 'info_missing', label: 'Thiếu thông tin học sinh', value: () => '' },
   { key: 'test_status', label: 'Trạng thái phiếu test', value: () => '' },
   { key: 'test_level', label: 'Trình độ đề xuất', value: () => '' },
+  // Mig 897.
+  { key: 'care_status', label: 'Chăm sóc', value: () => '' },
+  { key: 'stop_reason_group', label: 'Nhóm lý do dừng chăm sóc', value: () => '' },
+  { key: 'stop_reason', label: 'Lý do dừng chăm sóc', value: () => '' },
+  { key: 'opportunity_kind', label: 'Loại cơ hội', value: () => '' },
   { key: 'assigned_at', label: 'Ngày giao', dateLevel: true, value: () => '' },
   { key: 'updated_at', label: 'Cập nhật lần cuối', dateLevel: true, value: () => '' },
   { key: 'stage_changed_at', label: 'Ngày chuyển giai đoạn', dateLevel: true, value: () => '' },
@@ -117,7 +159,14 @@ export function buildOppConfig(
         key: 'stage',
         label: 'Stage',
         render: (r) =>
-          r.record_status === 'DA_GOP' ? <Tag>Đã gộp</Tag> : <Tag>{stageLabel(r.stage_code)}</Tag>,
+          r.record_status === 'DA_GOP' ? (
+            <Tag>Đã gộp</Tag>
+          ) : (
+            <span className="inline-flex flex-wrap gap-1">
+              <Tag>{stageLabel(r.stage_code)}</Tag>
+              {r.care_status === 'lost' && <Tag tone="warning">{LOST_LABEL}</Tag>}
+            </span>
+          ),
       },
       {
         key: 'substage',
@@ -181,6 +230,16 @@ export function buildOppConfig(
     ],
     quickGroups: [
       {
+        key: 'care',
+        label: 'Chăm sóc',
+        single: true,
+        options: [
+          { value: 'active', label: 'Đang chăm sóc' },
+          { value: 'lost', label: LOST_LABEL },
+          { value: 'all', label: 'Tất cả' },
+        ],
+      },
+      {
         key: 'mine',
         label: 'Của tôi',
         options: [
@@ -222,7 +281,8 @@ export function buildOppConfig(
         key: 'source_type',
         label: 'Source',
         type: 'multi',
-        options: catalogs.options('SOURCE_TYPE'),
+        // Có cả loại «Renew …» (Tái khai thác) và loại đã Ngừng kèm nhãn, để lọc được mọi cơ hội.
+        options: catalogs.filterOptions('SOURCE_TYPE'),
       },
       {
         key: 'source',
@@ -282,6 +342,27 @@ export function buildOppConfig(
           { value: 'DIRECT', label: 'Tạo trực tiếp' },
           { value: 'LEAD', label: 'Từ lead' },
         ],
+      },
+      {
+        key: 'opportunity_kind',
+        label: 'Loại cơ hội',
+        type: 'multi',
+        options: [
+          { value: 'NEW', label: 'Mới' },
+          { value: 'RENEW', label: 'Tái khai thác' },
+        ],
+      },
+      {
+        key: 'stop_reason_group',
+        label: 'Nhóm lý do dừng chăm sóc',
+        type: 'multi',
+        options: catalogs.filterOptions('OPP_STOP_REASON_GROUP'),
+      },
+      {
+        key: 'stop_reason',
+        label: 'Lý do dừng chăm sóc',
+        type: 'multi',
+        options: catalogs.filterOptions('OPP_STOP_REASON'),
       },
       { key: 'school', label: 'Trường', type: 'text', ops: ['contains'] },
       { key: 'need', label: 'Nhu cầu', type: 'text', ops: ['contains'] },

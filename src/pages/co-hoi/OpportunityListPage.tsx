@@ -21,7 +21,6 @@ import { useAccess } from '../../nav/AccessContext';
 import { Button } from '../../ui/Button';
 import { BulkActionBar, Code, Tag, type SortState } from '../../ui/Data';
 import { Avatar, Spinner } from '../../ui/Feedback';
-import { ConfirmDialog } from '../../ui/Dialogs';
 import { useToast } from '../../ui/toastContext';
 import { downloadText, toCsv } from '../lead/csv';
 import { buildLeadGroupTree, collectGroupRows } from '../lead/leadGroups';
@@ -37,6 +36,10 @@ import { useLeadCatalogs } from '../lead/useCatalogs';
 import {
   EMPTY_OPP_STATE,
   INITIAL_OPP_STATE,
+  LOST_LABEL,
+  careEmptyHint,
+  careFilter,
+  withCare,
   buildOppConfig,
   directFilter,
   oppTitle,
@@ -45,6 +48,7 @@ import { OPP_STAGE_ORDER, SYSTEM_STAGE } from './oppStage';
 import type { OppBoardCard, OppBoardColumn, OpportunityRow } from './oppTypes';
 import { StageMoveHost } from './StageMoveHost';
 import { renewToast } from './oppCare';
+import { RenewDialog } from './RenewDialog';
 import {
   exportOpportunities,
   renewOpportunities,
@@ -87,6 +91,10 @@ const EXPORT_COLUMNS = [
   { key: 'next_appointment_at', label: 'Lịch hẹn kế tiếp' },
   { key: 'created_at', label: 'Ngày tạo' },
   { key: 'record_status', label: 'Trạng thái' },
+  { key: 'care_status', label: 'Chăm sóc' },
+  { key: 'stop_reason_group', label: 'Nhóm lý do dừng chăm sóc' },
+  { key: 'stop_reason', label: 'Lý do dừng chăm sóc' },
+  { key: 'opportunity_kind', label: 'Loại cơ hội' },
 ];
 
 /** Sắp xếp: các kiểu máy chủ hỗ trợ (mới nhất, cũ nhất, lịch hẹn gần nhất, tên học sinh A-Z); khác thì mặc định. */
@@ -114,9 +122,11 @@ export function OpportunityListPage() {
   const [params, setParams] = useSearchParams();
   const parentLead = params.get('lead');
   const parentCode = params.get('ma') ?? '';
-  const [state, setState] = useState<ListState>(() =>
-    parentLead ? EMPTY_OPP_STATE : INITIAL_OPP_STATE,
+  const careDefault = parentLead ? 'all' : 'active';
+  const [state, setRawState] = useState<ListState>(() =>
+    withCare(parentLead ? EMPTY_OPP_STATE : INITIAL_OPP_STATE, careDefault),
   );
+  const setState = (next: ListState) => setRawState(withCare(next, careDefault));
   const [view, setView] = useState<ViewMode>('list');
   const [sort, setSort] = useState<SortState>(null);
   const [selected, setSelected] = useState<Set<string>>(new Set());
@@ -126,8 +136,6 @@ export function OpportunityListPage() {
   const [paging, setPaging] = useState({ key: '', page: 0, more: 0 });
   const [assignOpen, setAssignOpen] = useState(false);
   const [renewOpen, setRenewOpen] = useState(false);
-  const [renewBusy, setRenewBusy] = useState(false);
-  const [renewError, setRenewError] = useState<string | null>(null);
   const [exporting, setExporting] = useState(false);
   const [tick, setTick] = useState(0);
   const [moving, setMoving] = useState<{ id: string; to: string } | null>(null);
@@ -138,6 +146,7 @@ export function OpportunityListPage() {
       ...buildLeadFilters({ ...state, search: debouncedSearch }),
       ...(parentLead ? { lead_id: parentLead } : {}),
       ...directFilter(state),
+      ...careFilter(state),
     }),
     [state, debouncedSearch, parentLead],
   );
@@ -243,6 +252,8 @@ export function OpportunityListPage() {
           : '',
         created_at: formatDateTime(String(r.created_at)),
         record_status: r.record_status === 'DA_GOP' ? 'Đã gộp' : 'Đang dùng',
+        care_status: r.care_status === 'lost' ? LOST_LABEL : 'Đang chăm sóc',
+        opportunity_kind: r.opportunity_kind === 'RENEW' ? 'Tái khai thác' : 'Mới',
       }));
       downloadText(`co-hoi-${vnDayBounds().dateKey}.csv`, toCsv(rows, EXPORT_COLUMNS));
       toast(
@@ -290,20 +301,11 @@ export function OpportunityListPage() {
   // Tái khai thác hàng loạt (mig 896, Q-48): cần quyền Sửa và Tạo cơ hội; dòng không qua luật máy chủ bỏ qua, báo lý do.
   const canRenew = canEdit && canCreate;
 
-  async function renewSelected() {
-    setRenewBusy(true);
-    setRenewError(null);
-    try {
-      const result = await renewOpportunities(supabase, [...selected]);
-      setRenewOpen(false);
-      select(new Set());
-      refresh();
-      toast(renewToast(result));
-    } catch (e) {
-      setRenewError(errorOf(e).message);
-    } finally {
-      setRenewBusy(false);
-    }
+  async function renewSelected(ownerId: string | null) {
+    const result = await renewOpportunities(supabase, [...selected], ownerId);
+    select(new Set());
+    refresh();
+    toast(renewToast(result));
   }
 
   return (
@@ -378,6 +380,7 @@ export function OpportunityListPage() {
             </BulkActionBar>
           ) : undefined
         }
+        filteredHint={careEmptyHint(state)}
         emptyMessage={{
           title: 'Chưa có cơ hội',
           hint: 'Bấm Tạo, hoặc tạo cơ hội từ trang Lead.',
@@ -398,7 +401,7 @@ export function OpportunityListPage() {
           const spec = grouping?.specs.get(key);
           if (spec) leaves.toggle(key, spec.filters, open);
         }}
-        rowMuted={(r) => r.record_status === 'DA_GOP'}
+        rowMuted={(r) => r.record_status === 'DA_GOP' || r.care_status === 'lost'}
         onRowClick={(r) => openFrom(`/crm/co-hoi/${r.id}`)}
         kanban={
           board.isPending ? (
@@ -439,7 +442,7 @@ export function OpportunityListPage() {
               }}
               onBlocked={(reason) => toast({ tone: 'warning', title: reason })}
               onLoadMore={() => setPaging({ ...current, more: moreCards + 1 })}
-              note={NOTE}
+              note={boardTotal === 0 ? (careEmptyHint(state) ?? NOTE) : NOTE}
               renderCard={(c) => <OppCard card={c} catalogs={catalogs} />}
             />
           )
@@ -460,19 +463,13 @@ export function OpportunityListPage() {
           onOpenTest={(testId) => openFrom(`/crm/phieu-kiem-tra/${testId}`)}
         />
       )}
-      <ConfirmDialog
+      <RenewDialog
         open={renewOpen}
-        onOpenChange={(open) => {
-          setRenewOpen(open);
-          if (!open) setRenewError(null);
-        }}
-        title={`Tái khai thác ${selected.size} cơ hội?`}
-        description="Mỗi cơ hội được chọn sinh một cơ hội mới ở L1, loại nguồn Renew, giữ Nguồn và Medium. Cơ hội đang chăm sóc tự chuyển Dừng chăm sóc, lý do «Chuyển tái khai thác»."
-        note="Cơ hội có đơn đã duyệt, hoặc cùng phụ huynh và học sinh đang có cơ hội khác được chăm sóc, sẽ bị bỏ qua."
-        confirmLabel="Tái khai thác"
-        busy={renewBusy}
-        error={renewError}
-        onConfirm={() => void renewSelected()}
+        onOpenChange={setRenewOpen}
+        codes={selectedCodes}
+        branchCodes={selectedBranches}
+        canAssign={canAssign}
+        onRenew={renewSelected}
       />
       <AssignDialog
         open={assignOpen}
@@ -519,6 +516,11 @@ function OppCard({
         {formatPhone(card.parent_phone)} · {card.branch_code}
       </p>
       {source && <p className="text-caption text-fg-muted">{source}</p>}
+      {card.care_status === 'lost' && (
+        <span>
+          <Tag tone="warning">{LOST_LABEL}</Tag>
+        </span>
+      )}
       {card.substage_code && (
         <span>
           <Tag tone="brand">

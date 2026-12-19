@@ -43,3 +43,9 @@ Dừng chăm sóc KHÔNG đổi giai đoạn, nhóm con; báo cáo chuyển đ�
 ## Chưa làm
 - Lọc, Group By, xuất theo «Chăm sóc», «Loại cơ hội», «Lý do dừng» và mặc định danh sách/Kanban chỉ Đang chăm sóc: mig 897 (sau mig 893 của Code A).
 - Ô Loại nguồn ở màn tạo/sửa lead, cơ hội phải ẩn 4 loại Renew (làm ở PR giao diện).
+
+## Lọc, nhóm, xuất theo Chăm sóc (mig 897)
+
+- `app.list_opportunities`, `app.opportunity_board`, `app.opportunity_group_counts`, `app.export_opportunities` nhận thêm khoá lọc `care_status` (`active`, `lost`), `opportunity_kind` (`NEW`, `RENEW`), `stop_reason_group`, `stop_reason`; hai lý do lọc được giá trị trống qua `empty_fields`. Nhóm được theo bốn trường này.
+- Không truyền `care_status` thì máy chủ trả cả hai loại. Màn Cơ hội luôn gửi một trong ba lựa chọn «Chăm sóc»: Đang chăm sóc (mặc định), Dừng chăm sóc, Tất cả; mở từ một Lead thì mặc định Tất cả.
+- Cơ hội đã dừng hiện dòng mờ và nhãn «Dừng chăm sóc» cạnh Stage, cả trên thẻ Kanban.

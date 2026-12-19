@@ -29,6 +29,10 @@ const LIST_FIELDS: Record<string, string> = {
   origin: 'origin',
   test_status: 'test_status',
   test_level: 'test_level',
+  // Cơ hội (mig 897).
+  opportunity_kind: 'opportunity_kind',
+  stop_reason_group: 'stop_reason_group',
+  stop_reason: 'stop_reason',
 };
 
 /** Trường lọc chứa chữ (một ô gõ) → khoá bộ lọc của máy chủ (mig 893: không phân biệt dấu). */
@@ -140,6 +144,8 @@ const ALWAYS_SET = new Set([
   'last_activity_at',
   'origin',
   'info_missing',
+  'care_status',
+  'opportunity_kind',
 ]);
 
 /** Trường nhóm có thể trống → tên trong `empty_fields` của máy chủ khi khác tên trường nhóm (mig 893). */
@@ -161,6 +167,8 @@ const EMPTY_FIELDS = new Set([
   'test_at',
   'test_status',
   'test_level',
+  'stop_reason_group',
+  'stop_reason',
 ]);
 
 /** Khoảng thời gian (giờ Việt Nam, `to` loại trừ) của một nhóm ngày/tuần/tháng theo mức gom; khoá lạ thì null. */
@@ -251,6 +259,10 @@ export function leadGroupFilter(dateLevels: Record<string, string> = {}) {
       case 'origin':
       case 'test_status':
       case 'test_level':
+      case 'care_status':
+      case 'opportunity_kind':
+      case 'stop_reason_group':
+      case 'stop_reason':
         return { [field]: [key] };
       case 'info_missing':
         return { info_missing: key === 'true' };
@@ -325,6 +337,11 @@ export const GROUP_FIELD_OF: Record<string, string> = {
   test_at: 'test_at',
   test_status: 'test_status',
   test_level: 'test_level',
+  // Cơ hội (mig 897).
+  care_status: 'care_status',
+  opportunity_kind: 'opportunity_kind',
+  stop_reason_group: 'stop_reason_group',
+  stop_reason: 'stop_reason',
 };
 
 /** Sắp xếp: chỉ các kiểu máy chủ hỗ trợ (mới nhất, cũ nhất, lịch hẹn gần nhất, tên A-Z); khác thì mặc định. */

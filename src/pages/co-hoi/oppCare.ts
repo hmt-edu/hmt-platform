@@ -29,6 +29,16 @@ export type RenewResult = {
   skipped: { id: string; code: string | null; error_code: string; reason: string }[];
 };
 
+/** Cơ sở chọn người phụ trách chung khi tái khai thác hàng loạt: chỉ cơ sở của các cơ hội đã chọn. */
+export function renewBranchOptions(
+  branches: { id: string; code: string; name: string }[],
+  selectedCodes: string[],
+): { value: string; label: string }[] {
+  return branches
+    .filter((b) => selectedCodes.includes(b.code))
+    .map((b) => ({ value: b.id, label: `${b.code} ${b.name}` }));
+}
+
 /** Những gì sẽ huỷ kèm khi dừng, mỗi loại một dòng; không có gì thì mảng rỗng. */
 export function willCancelLines(w: OppCareInfo['will_cancel']): string[] {
   const parts: [number, string][] = [

@@ -82,6 +82,7 @@ export function ListScreen<Row>({
   kanban,
   calendar,
   emptyMessage,
+  filteredHint,
   parent,
   groupTree,
   groupsOpenByDefault,
@@ -142,6 +143,8 @@ export function ListScreen<Row>({
   emptyMessage?:
     | { title: string; hint: string; action?: { label: string; onClick: () => void } | undefined }
     | undefined;
+  /** Câu gợi ý riêng của màn khi lọc, tìm ra 0 dòng (thay câu chung «Thử bớt điều kiện hoặc đổi từ khoá.»). */
+  filteredHint?: string | undefined;
   /**
    * Group By ở máy chủ: cây nhóm do màn dựng từ số đếm của máy chủ (nhóm lá tải dòng khi mở). Có thì khung không tự nhóm
    * `rows` ở trình duyệt, mọi nhóm đóng tới khi mở; `rows` chỉ là các dòng đã tải (để chọn tất cả).
@@ -836,7 +839,7 @@ export function ListScreen<Row>({
               }
             >
               {chips.length > 0
-                ? 'Thử bớt điều kiện hoặc đổi từ khoá.'
+                ? (filteredHint ?? 'Thử bớt điều kiện hoặc đổi từ khoá.')
                 : parent
                   ? `${parent.entityLabel} ${parent.code} chưa có ${parent.childLabel.toLowerCase()} nào.`
                   : (emptyMessage?.hint ?? 'Khi có dữ liệu, danh sách sẽ hiện ở đây.')}
