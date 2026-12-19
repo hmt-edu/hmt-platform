@@ -5,16 +5,23 @@ import { useMemo, useState } from 'react';
 import { useAuth } from '../../lib/auth/authContext';
 import { errorOf } from '../../lib/db';
 import { useAccess } from '../../nav/AccessContext';
-import { FormDialog } from '../../ui/Dialogs';
+import { ConfirmDialog, FormDialog } from '../../ui/Dialogs';
+import { downloadText, toCsv } from '../../pages/lead/csv';
 import { useLeadCatalogs } from '../../pages/lead/useCatalogs';
 import { Checkbox, Field } from '../../ui/Field';
 import { Select } from '../../ui/Overlays';
+import { Button } from '../../ui/Button';
+import { vnDayBounds } from '../../lib/vnDay';
 import {
   assignStageOptions,
   assignSubstageOptions,
+  assignSummary,
   needsIrreversibleConfirm,
+  skippedListTruncated,
+  skippedReasonLines,
   substageRequired,
   type AssignEntity,
+  type AssignResult,
 } from './assignStage';
 import { selectedSummary } from './assignText';
 import { useAssignableStaff } from './useAssignableStaff';
@@ -36,9 +43,57 @@ export type AssignDialogProps = {
   codes: string[];
   /** Mã cơ sở của các bản ghi đã chọn: cùng một cơ sở thì chọn sẵn cơ sở đó. */
   branchCodes: string[];
-  /** Giao thật. Ném lỗi (HmtError) thì hộp hiện câu lỗi. */
-  onAssign: (ownerId: string, ownerName: string, stage: AssignStage | null) => Promise<void>;
+  /** Giao thật. Ném lỗi (HmtError) thì hộp hiện câu lỗi; trả kết quả có bản ghi bỏ qua thì hộp nêu đủ lý do trước khi đóng. */
+  onAssign: (
+    ownerId: string,
+    ownerName: string,
+    stage: AssignStage | null,
+  ) => Promise<AssignResult | void>;
 };
+
+/** Kết quả hàng loạt có bản ghi bị bỏ qua (cùng khuôn hộp Huỷ nhiều lead): gom theo lý do, ở lại tới khi người dùng đóng. */
+function SkippedResult({
+  entityType,
+  noun,
+  ownerName,
+  result,
+  onClose,
+}: Pick<AssignDialogProps, 'entityType' | 'noun'> & {
+  ownerName: string;
+  result: AssignResult;
+  onClose: () => void;
+}) {
+  const exportSkipped = () =>
+    downloadText(
+      `${entityType === 'LEAD' ? 'lead' : 'co-hoi'}-bo-qua-${vnDayBounds().dateKey}.csv`,
+      toCsv(result.skipped, [
+        { key: 'code', label: 'Mã' },
+        { key: 'reason', label: 'Lý do bỏ qua' },
+      ]),
+    );
+  return (
+    <ConfirmDialog
+      open
+      onOpenChange={(o) => !o && onClose()}
+      title={assignSummary(noun, ownerName, result)}
+      description={
+        <div className="flex flex-col items-start gap-3">
+          <ul className="flex max-h-60 list-disc flex-col gap-1 overflow-y-auto pl-5 text-body">
+            {skippedReasonLines(result).map((line) => (
+              <li key={line}>{line}</li>
+            ))}
+          </ul>
+          {skippedListTruncated(result) && (
+            <Button onClick={exportSkipped}>Xuất danh sách bỏ qua</Button>
+          )}
+        </div>
+      }
+      confirmLabel="Đã xem"
+      cancelLabel="Đóng"
+      onConfirm={onClose}
+    />
+  );
+}
 
 /** Mỗi lần mở là một biểu mẫu mới (chọn lại từ đầu, chọn sẵn cơ sở nếu rõ). */
 export function AssignDialog(props: AssignDialogProps) {
@@ -84,6 +139,7 @@ function AssignForm({
     stage === '' || ((!needSubstage || substage !== '') && (!needConfirm || confirmed));
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [done, setDone] = useState<{ ownerName: string; result: AssignResult } | null>(null);
 
   const staff = useAssignableStaff(entityType, branchId || null, branchId !== '');
   const staffOptions = (staff.data ?? []).map((s) => ({
@@ -99,14 +155,15 @@ function AssignForm({
     setBusy(true);
     setError(null);
     try {
-      await onAssign(
+      const result = await onAssign(
         owner.id,
         owner.display_name,
         stage === ''
           ? null
           : { stage, substage: substage === '' ? null : substage, confirmIrreversible: confirmed },
       );
-      onOpenChange(false);
+      if (result && result.skipped.length > 0) setDone({ ownerName: owner.display_name, result });
+      else onOpenChange(false);
     } catch (e) {
       setError(errorOf(e).message);
     } finally {
@@ -114,6 +171,17 @@ function AssignForm({
     }
   }
 
+  if (done) {
+    return (
+      <SkippedResult
+        entityType={entityType}
+        noun={noun}
+        ownerName={done.ownerName}
+        result={done.result}
+        onClose={() => onOpenChange(false)}
+      />
+    );
+  }
   return (
     <FormDialog
       open={open}

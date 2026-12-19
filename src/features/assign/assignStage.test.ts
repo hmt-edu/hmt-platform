@@ -4,6 +4,8 @@ import {
   assignSubstageOptions,
   assignSummary,
   needsIrreversibleConfirm,
+  skippedListTruncated,
+  skippedReasonLines,
   substageRequired,
 } from './assignStage';
 
@@ -63,22 +65,42 @@ describe('hộp Giao kèm Stage (việc 7.3)', () => {
     expect(needsIrreversibleConfirm('LEAD', 'L8')).toBe(false);
   });
 
-  it('báo «n đã giao, m bỏ qua: lý do», liệt kê tối đa ba bản', () => {
+  it('báo số đã giao, số bỏ qua', () => {
     expect(assignSummary('cơ hội', 'A', { assigned: 2, skipped: [] })).toBe(
       'Đã giao 2 cơ hội cho A.',
     );
     expect(
-      assignSummary('cơ hội', 'A', {
-        assigned: 1,
-        skipped: [
-          { code: 'CO1', reason: 'Lý do một.' },
-          { code: null, reason: 'Lý do hai.' },
-          { code: 'CO3', reason: 'Lý do ba.' },
-          { code: 'CO4', reason: 'Lý do bốn.' },
-        ],
-      }),
-    ).toBe(
-      '1 cơ hội đã giao cho A, 4 bỏ qua: CO1: Lý do một; cơ hội không xem được: Lý do hai; CO3: Lý do ba; và 1 cơ hội khác.',
-    );
+      assignSummary('cơ hội', 'A', { assigned: 1, skipped: [{ code: 'CO1', reason: 'Lý do.' }] }),
+    ).toBe('Đã giao 1 cơ hội cho A, bỏ qua 1');
+  });
+
+  it('gom bản ghi bỏ qua theo lý do, đủ mọi bản ghi, lý do nhiều nhất trước', () => {
+    const result = {
+      assigned: 0,
+      skipped: [
+        { code: 'CO1', reason: 'Lý do B.' },
+        { code: 'CO2', reason: 'Lý do A.' },
+        { code: null, reason: 'Lý do A.' },
+        { code: 'CO4', reason: 'Lý do A.' },
+        { code: 'CO5', reason: 'Lý do C.' },
+      ],
+    };
+    expect(skippedReasonLines(result)).toEqual([
+      'Lý do A (3): CO2, không xem được mã, CO4',
+      'Lý do B (1): CO1',
+      'Lý do C (1): CO5',
+    ]);
+    expect(skippedListTruncated(result)).toBe(false);
+  });
+
+  it('quá 10 mã trong một lý do: hiện 10 mã đầu, còn lại «và k mã khác», mời xuất danh sách', () => {
+    const skipped = (n: number) =>
+      Array.from({ length: n }, (_, i) => ({ code: `CO${i + 1}`, reason: 'Lý do.' }));
+    expect(skippedListTruncated({ assigned: 0, skipped: skipped(10) })).toBe(false);
+    const twelve = { assigned: 0, skipped: skipped(12) };
+    expect(skippedListTruncated(twelve)).toBe(true);
+    expect(skippedReasonLines(twelve)).toEqual([
+      'Lý do (12): CO1, CO2, CO3, CO4, CO5, CO6, CO7, CO8, CO9, CO10 và 2 mã khác',
+    ]);
   });
 });

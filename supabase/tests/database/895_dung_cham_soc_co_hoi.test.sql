@@ -128,8 +128,8 @@ select is(pg_temp.err($$select app.stop_opportunity_care((select id from k where
           'Dừng chăm sóc lần hai bị chặn');
 select is(pg_temp.err($$select pg_temp.sudo('update app.opportunity set substage_code = ''L5C'' where id = (select id from k where key = ''a'')')$$),
           'HMT_CO_HOI_DUNG_CHAM_SOC', 'Cơ hội đang dừng: không đổi giai đoạn, nhóm con được (chặn ở bảng, mọi hàm đều bị chặn)');
-select is(pg_temp.err($$select pg_temp.sudo('update app.opportunity set owner_id = (select id from pg_temp.u where key = ''sales5'') where id = (select id from k where key = ''a'')')$$),
-          'HMT_CO_HOI_DUNG_CHAM_SOC', 'Cơ hội đang dừng: không giao người phụ trách khác được');
+select is(pg_temp.err($$select pg_temp.sudo('update app.opportunity set branch_id = (select id from app.branch where code = ''CS5'') where id = (select id from k where key = ''a'')')$$),
+          'HMT_CO_HOI_DUNG_CHAM_SOC', 'Cơ hội đang dừng: không đổi cơ sở được (giao người thì được, mig 898)');
 select is(pg_temp.err($$select app.create_appointment(null, 'GOI_DIEN', now() + interval '1 day', 'Gọi', null, null, (select id from k where key = 'a'))$$),
           'HMT_CO_HOI_DUNG_CHAM_SOC', 'Cơ hội đang dừng: không tạo lịch hẹn được');
 select is(pg_temp.err($$select app.create_student_test((select id from k where key = 'a'), jsonb_build_object('subject_code', 'TOAN',

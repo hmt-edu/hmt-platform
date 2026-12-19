@@ -482,10 +482,8 @@ export function OpportunityListPage() {
           const r = await assignRecords(supabase, 'OPPORTUNITY', [...selected], ownerId, stage);
           select(new Set());
           refresh();
-          toast({
-            tone: r.skipped.length > 0 ? 'warning' : 'success',
-            title: assignSummary('cơ hội', ownerName, r),
-          });
+          if (r.skipped.length === 0) toast({ title: assignSummary('cơ hội', ownerName, r) });
+          return r;
         }}
       />
     </>

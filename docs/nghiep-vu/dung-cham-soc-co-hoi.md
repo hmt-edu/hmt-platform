@@ -25,7 +25,7 @@ Dừng chăm sóc KHÔNG đổi giai đoạn, nhóm con; báo cáo chuyển đ�
 - Phiếu test Đang test / Chờ giáo viên nhận xét → chặn (HMT_PHIEU_DANG_DO). Phiếu Nháp huỷ kèm, không đổi nhóm con L5.
 - Lịch hẹn Chưa làm huỷ kèm (lý do «Khác», ghi chú «Cơ hội dừng chăm sóc: <lý do>»); «Lịch hẹn kế tiếp» tự về trống.
 - **C7 (cùng phụ huynh + học sinh):** so em đầu của hai cơ hội: cả hai có hồ sơ học sinh thì so mã hồ sơ; không thì so tên (bỏ dấu, viết thường) và năm sinh nếu cả hai có; cả hai chưa có tên em thì coi là cùng. Khoá dòng phụ huynh khi kiểm.
-- Cơ hội đang dừng (trigger ở bảng, mọi hàm đều bị chặn, migration được bỏ qua): không đổi giai đoạn, nhóm con, cơ sở, người phụ trách, người hỗ trợ; không tạo lịch hẹn, phiếu test, báo giá, đơn; không mở lại lịch hẹn, phiếu đã huỷ. Ghi chú, xem, sửa thông tin hồ sơ vẫn được.
+- Cơ hội đang dừng (trigger ở bảng, mọi hàm đều bị chặn, migration được bỏ qua): không đổi giai đoạn, nhóm con, cơ sở; không tạo lịch hẹn, phiếu test, báo giá, đơn; không mở lại lịch hẹn, phiếu đã huỷ. Giao người phụ trách, người hỗ trợ khác được mà không mở lại chăm sóc (mig 898, Chat quyết 19/12). Ghi chú, xem, sửa thông tin hồ sơ vẫn được.
 
 ## Tái khai thác (mig 896, Q-48 sửa 22:28 18/12; Chat duyệt C5, C6, C7)
 - Loại nguồn thêm 4 mục Renew (`RENEW_MARKETING`, `RENEW_TELEMARKETING`, `RENEW_EVENT`, `RENEW_BAN_GIAM_DOC`), `extra.renew_of` = loại gốc; loại gốc Ngừng thì bản Renew Ngừng theo. Nguồn và Kênh giữ như cơ hội gốc: luật «nguồn thuộc loại nguồn» của cơ hội cho loại Renew nhận nguồn của loại gốc. Lead không nhận loại Renew.

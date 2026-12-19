@@ -65,21 +65,49 @@ export function needsIrreversibleConfirm(entity: AssignEntity, stage: string): b
 
 export type AssignResult = { assigned: number; skipped: { code: string | null; reason: string }[] };
 
-/** Số lý do bỏ qua liệt kê trong thông báo (còn lại gộp «và n bản khác»). */
+/** Số mã liệt kê trong mỗi nhóm lý do (còn lại gộp «và k mã khác», xem đủ ở file xuất). */
+const CODES_PER_REASON = 10; // allow-number: số mã liệt kê trên giao diện, không phải số nghiệp vụ
+const UNKNOWN_CODE = 'không xem được mã';
+
+/** «Đã giao 3 cơ hội cho A.»; có bản ghi bị bỏ qua thì «Đã giao 2 cơ hội cho A, bỏ qua 1». */
+export function assignSummary(noun: string, ownerName: string, result: AssignResult): string {
+  const done = `Đã giao ${result.assigned} ${noun} cho ${ownerName}`;
+  return result.skipped.length === 0 ? `${done}.` : `${done}, bỏ qua ${result.skipped.length}`;
+}
+
+function groupByReason(result: AssignResult): Map<string, string[]> {
+  const groups = new Map<string, string[]>();
+  for (const s of result.skipped) {
+    const reason = s.reason.replace(/\.$/, '');
+    groups.set(reason, [...(groups.get(reason) ?? []), s.code ?? UNKNOWN_CODE]);
+  }
+  return groups;
+}
+
+/** Mỗi lý do một dòng: «Lý do (3): CO1, CO2, CO3»; lý do nhiều bản ghi nhất đứng trước. */
+export function skippedReasonLines(result: AssignResult): string[] {
+  return [...groupByReason(result)]
+    .sort(([, a], [, b]) => b.length - a.length)
+    .map(([reason, codes]) => {
+      const rest = codes.length - CODES_PER_REASON;
+      const tail = rest > 0 ? ` và ${rest} mã khác` : '';
+      return `${reason} (${codes.length}): ${codes.slice(0, CODES_PER_REASON).join(', ')}${tail}`;
+    });
+}
+
+/** Có nhóm lý do bị rút gọn mã thì mời xuất danh sách đủ. */
+export function skippedListTruncated(result: AssignResult): boolean {
+  return [...groupByReason(result).values()].some((codes) => codes.length > CODES_PER_REASON);
+}
+
+/** Số dòng bỏ qua liệt kê trong thông báo nổi (còn lại gộp «và n bản khác»). */
 const LISTED_SKIPPED = 3; // allow-number: số dòng liệt kê trên giao diện, không phải số nghiệp vụ
 
-/** Các dòng bỏ qua của một thao tác hàng loạt: «CO1: lý do; CO2: lý do; và 2 cơ hội khác» (Giao việc, Tái khai thác dùng chung). */
+/** Các dòng bỏ qua của một thao tác hàng loạt: «CO1: lý do; CO2: lý do; và 2 cơ hội khác» (Tái khai thác). */
 export function skippedText(noun: string, skipped: AssignResult['skipped']): string {
   const lines = skipped
     .slice(0, LISTED_SKIPPED)
     .map((s) => `${s.code ?? `${noun} không xem được`}: ${s.reason.replace(/\.$/, '')}`);
   const rest = skipped.length - LISTED_SKIPPED;
   return `${lines.join('; ')}${rest > 0 ? `; và ${rest} ${noun} khác` : ''}`;
-}
-
-/** «Đã giao 3 cơ hội cho A.» hoặc «2 cơ hội đã giao cho A, 1 bỏ qua: CO1: lý do.» */
-export function assignSummary(noun: string, ownerName: string, result: AssignResult): string {
-  const { assigned, skipped } = result;
-  if (skipped.length === 0) return `Đã giao ${assigned} ${noun} cho ${ownerName}.`;
-  return `${assigned} ${noun} đã giao cho ${ownerName}, ${skipped.length} bỏ qua: ${skippedText(noun, skipped)}.`;
 }
