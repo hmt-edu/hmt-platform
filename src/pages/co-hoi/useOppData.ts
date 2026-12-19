@@ -6,6 +6,7 @@ import { useCallback } from 'react';
 import { rpc, useDb } from '../../lib/db';
 import type { LeadFilters } from '../lead/leadFilters';
 import type { ExportResult, GroupCounts } from '../lead/leadTypes';
+import type { OppCareInfo, RenewResult } from './oppCare';
 import type { OppBoardColumn, OppRecord, OpportunityPage } from './oppTypes';
 
 export function useOppPage(
@@ -149,6 +150,7 @@ export function useRefreshOppRecord(oppId: string) {
   return useCallback(async () => {
     await Promise.all([
       client.invalidateQueries({ queryKey: ['opp-record', oppId] }),
+      client.invalidateQueries({ queryKey: ['opp-care', oppId] }),
       client.invalidateQueries({ queryKey: ['chatter', 'OPPORTUNITY', oppId] }),
       client.invalidateQueries({ queryKey: ['opp-upcoming', oppId] }),
       client.invalidateQueries({ queryKey: ['opp-list'] }),
@@ -156,4 +158,40 @@ export function useRefreshOppRecord(oppId: string) {
       client.invalidateQueries({ queryKey: ['opp-groups'] }),
     ]);
   }, [client, oppId]);
+}
+
+/** Trạng thái chăm sóc và dữ liệu hộp «Dừng chăm sóc» (mig 895): một lần gọi cho trang cơ hội. */
+export function useOppCare(id: string, enabled = true) {
+  const supabase = useDb();
+  return useQuery({
+    queryKey: ['opp-care', id],
+    enabled,
+    queryFn: () => rpc<OppCareInfo>(supabase, 'opportunity_care_info', { p_id: id }),
+  });
+}
+
+/** Dừng chăm sóc (mig 895): hàm trong cơ sở dữ liệu kiểm lý do, chặn khi có đơn đã duyệt, huỷ kèm việc đang mở. */
+export async function stopOpportunityCare(
+  supabase: SupabaseClient,
+  args: { id: string; reason: string; note: string | null },
+): Promise<void> {
+  await rpc<unknown>(supabase, 'stop_opportunity_care', {
+    p_id: args.id,
+    p_reason_code: args.reason,
+    p_note: args.note,
+  });
+}
+
+/** Chăm sóc lại (mig 895): giữ giai đoạn; chặn khi cùng phụ huynh, học sinh đang có cơ hội khác được chăm sóc. */
+export async function resumeOpportunityCare(supabase: SupabaseClient, id: string): Promise<void> {
+  await rpc<unknown>(supabase, 'resume_opportunity_care', { p_id: id });
+}
+
+/** Tái khai thác một hoặc nhiều cơ hội (mig 896): dòng không qua luật bị bỏ qua, kèm lý do. */
+export async function renewOpportunities(
+  supabase: SupabaseClient,
+  ids: string[],
+  ownerId: string | null = null,
+): Promise<RenewResult> {
+  return rpc<RenewResult>(supabase, 'renew_opportunities', { p_ids: ids, p_owner_id: ownerId });
 }

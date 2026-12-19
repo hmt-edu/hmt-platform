@@ -68,14 +68,18 @@ export type AssignResult = { assigned: number; skipped: { code: string | null; r
 /** Số lý do bỏ qua liệt kê trong thông báo (còn lại gộp «và n bản khác»). */
 const LISTED_SKIPPED = 3; // allow-number: số dòng liệt kê trên giao diện, không phải số nghiệp vụ
 
-/** «Đã giao 3 cơ hội cho A.» hoặc «2 cơ hội đã giao cho A, 1 bỏ qua: CO1: lý do.» */
-export function assignSummary(noun: string, ownerName: string, result: AssignResult): string {
-  const { assigned, skipped } = result;
-  if (skipped.length === 0) return `Đã giao ${assigned} ${noun} cho ${ownerName}.`;
+/** Các dòng bỏ qua của một thao tác hàng loạt: «CO1: lý do; CO2: lý do; và 2 cơ hội khác» (Giao việc, Tái khai thác dùng chung). */
+export function skippedText(noun: string, skipped: AssignResult['skipped']): string {
   const lines = skipped
     .slice(0, LISTED_SKIPPED)
     .map((s) => `${s.code ?? `${noun} không xem được`}: ${s.reason.replace(/\.$/, '')}`);
   const rest = skipped.length - LISTED_SKIPPED;
-  const tail = rest > 0 ? `; và ${rest} ${noun} khác` : '';
-  return `${assigned} ${noun} đã giao cho ${ownerName}, ${skipped.length} bỏ qua: ${lines.join('; ')}${tail}.`;
+  return `${lines.join('; ')}${rest > 0 ? `; và ${rest} ${noun} khác` : ''}`;
+}
+
+/** «Đã giao 3 cơ hội cho A.» hoặc «2 cơ hội đã giao cho A, 1 bỏ qua: CO1: lý do.» */
+export function assignSummary(noun: string, ownerName: string, result: AssignResult): string {
+  const { assigned, skipped } = result;
+  if (skipped.length === 0) return `Đã giao ${assigned} ${noun} cho ${ownerName}.`;
+  return `${assigned} ${noun} đã giao cho ${ownerName}, ${skipped.length} bỏ qua: ${skippedText(noun, skipped)}.`;
 }
