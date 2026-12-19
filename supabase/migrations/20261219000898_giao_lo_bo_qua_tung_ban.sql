@@ -1,6 +1,34 @@
 -- Mig 898 (Code E, sửa việc 7.3 đợt 7, Chat duyệt 13:16 19/12/2026): giao hàng loạt để «Giữ nguyên» Stage cũng bỏ qua TỪNG bản ghi không qua luật
--- (ví dụ cơ hội đang dừng chăm sóc, mig 895), thay vì từ chối cả lô. Trước đây (mig 894) nhánh này gọi app.assign_owner cho cả lô.
--- Chỉ thay app.assign_with_stage, cùng tham số và kiểu trả về (giữ nguyên quyền gọi đã cấp ở mig 894). app.assign_owner không đổi. Không bảng mới, không chỉ mục mới.
+-- (ví dụ cơ hội đã gộp), thay vì từ chối cả lô. Trước đây (mig 894) nhánh này gọi app.assign_owner cho cả lô.
+-- Thay app.assign_with_stage, cùng tham số và kiểu trả về (giữ nguyên quyền gọi đã cấp ở mig 894). app.assign_owner không đổi. Không bảng mới, không chỉ mục mới.
+-- Nới trigger mig 895 (Chat quyết 19/12): cơ hội đang dừng chăm sóc đổi được người phụ trách, người hỗ trợ; vẫn chặn đổi giai đoạn, nhóm con, cơ sở.
+
+-- ---------------------------------------------------------------------------
+-- app.tg_opportunity_dung_cham_soc: chặn ở bảng, mọi hàm đều đi qua (trigger opportunity_dung_cham_soc tạo ở mig 895, giữ nguyên).
+-- Đầu vào: dòng cơ hội trước và sau khi sửa. Kết quả: lỗi HMT_CO_HOI_DUNG_CHAM_SOC nếu sửa trường bị khoá khi đang dừng.
+-- Luật: Q-46 (dừng chăm sóc), Chat quyết 19/12 (giao người được, kể cả khi đang dừng). Migration được bỏ qua.
+-- ---------------------------------------------------------------------------
+create or replace function app.tg_opportunity_dung_cham_soc()
+returns trigger
+language plpgsql
+set search_path = ''
+as $$
+begin
+  -- Chỉ khoá khi cơ hội đang dừng và vẫn dừng sau khi sửa.
+  if app.is_migration() or old.care_status is distinct from 'lost' or new.care_status is distinct from 'lost' then
+    return new;
+  end if;
+  -- Luật: đang dừng không đổi giai đoạn, nhóm con.
+  if new.stage_code is distinct from old.stage_code or new.substage_code is distinct from old.substage_code then
+    perform app.raise_error('HMT_CO_HOI_DUNG_CHAM_SOC', 'Cơ hội đang dừng chăm sóc, không đổi được giai đoạn.');
+  end if;
+  -- Luật: đang dừng không đổi cơ sở.
+  if new.branch_id is distinct from old.branch_id then
+    perform app.raise_error('HMT_CO_HOI_DUNG_CHAM_SOC', 'Cơ hội đang dừng chăm sóc: bấm «Chăm sóc lại» trước.');
+  end if;
+  return new;
+end;
+$$;
 
 -- ---------------------------------------------------------------------------
 -- app.assign_with_stage: giao người phụ trách cho một hoặc nhiều lead/cơ hội, kèm chuyển giai đoạn (không bắt buộc).
