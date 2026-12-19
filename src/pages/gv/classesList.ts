@@ -60,6 +60,8 @@ export function classListConfig(
     ],
     dateFields: [],
     views: ['list', 'kanban'],
+    // Hàm máy chủ chỉ nhận một trường nhóm (Chat quyết giữ một cấp, 20/12).
+    maxGroupLevels: 1, // allow-number: số trường nhóm hàm máy chủ nhận
   };
 }
 

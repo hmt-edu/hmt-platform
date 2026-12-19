@@ -28,9 +28,10 @@ export const GROUP_DATE_LEVEL_LABELS: Record<GroupDateLevel, string> = {
   nam: 'Năm',
 };
 
-/** Bấm một trường ở bảng Group By: chưa chọn thì thêm vào cuối (nếu chưa đủ cấp); đã chọn thì bỏ, cấp sau dồn lên. */
+/** Bấm một trường ở bảng Group By: chưa chọn thì thêm vào cuối (nếu chưa đủ cấp); đã chọn thì bỏ, cấp sau dồn lên. Màn chỉ một cấp: bấm trường khác là đổi. */
 export function toggleGroupKey(group: string[], key: string, maxLevels: number): string[] {
   if (group.includes(key)) return group.filter((k) => k !== key);
+  if (maxLevels === 1) return [key];
   return group.length >= maxLevels ? group : [...group, key];
 }
 

@@ -52,6 +52,10 @@ describe('toggleGroupKey: chọn, bỏ, dồn cấp', () => {
   it('bấm lại để bỏ, cấp sau dồn lên', () => {
     expect(toggleGroupKey(['stage', 'owner', 'branch'], 'stage', 3)).toEqual(['owner', 'branch']);
   });
+  it('màn chỉ một cấp: bấm trường khác là đổi, bấm lại là bỏ', () => {
+    expect(toggleGroupKey(['stage'], 'owner', 1)).toEqual(['owner']);
+    expect(toggleGroupKey(['owner'], 'owner', 1)).toEqual([]);
+  });
   it('đủ cấp rồi bỏ một trường thì chọn thêm được trường khác', () => {
     const after = toggleGroupKey(['stage', 'owner', 'branch'], 'owner', 3);
     expect(toggleGroupKey(after, 'need', 3)).toEqual(['stage', 'branch', 'need']);
@@ -135,6 +139,14 @@ describe('GroupPanel', () => {
     setup(BLANK, 4);
     expect(screen.getByText(/Chọn tối đa 4 cấp/)).toBeTruthy();
   });
+  it('màn chỉ một cấp: câu nhắc riêng, không khoá trường nào, bấm trường khác là đổi', () => {
+    const onChange = setup({ ...BLANK, group: ['stage'] }, 1);
+    expect(screen.getByText('Chọn 1 trường để nhóm, bấm trường khác để đổi.')).toBeTruthy();
+    const other = screen.getByRole('button', { name: /^Cơ sở/ });
+    expect(other.getAttribute('aria-disabled')).toBeNull();
+    fireEvent.click(other);
+    expect(onChange).toHaveBeenCalledWith(expect.objectContaining({ group: ['branch'] }));
+  });
   it('trường đã chọn có nền tô cả hàng, trường chưa chọn thì không (khuôn K1_nhom)', () => {
     setup({ ...BLANK, group: ['stage'] }, 3);
     const classes = (name: RegExp) => screen.getByRole('button', { name }).className.split(' ');
@@ -156,10 +168,10 @@ describe('GroupPanel', () => {
   });
 });
 
-describe('Kanban không gom theo Group By (Ra soát 00:16 20/12)', () => {
-  const screenOf = (view: 'list' | 'kanban') => (
+describe('Kanban, Lịch không gom theo Group By (Ra soát 00:16 20/12)', () => {
+  const screenOf = (view: 'list' | 'kanban' | 'calendar') => (
     <ListScreen<never>
-      config={{ ...configOf(3), views: ['list', 'kanban'] }}
+      config={{ ...configOf(3), views: ['list', 'kanban', 'calendar'] }}
       state={{ ...BLANK, search: 'Lan', group: ['owner', 'stage'] }}
       onStateChange={() => undefined}
       view={view}
@@ -169,20 +181,24 @@ describe('Kanban không gom theo Group By (Ra soát 00:16 20/12)', () => {
       rowLabel={() => ''}
       groupTree={[]}
       kanban={<p>Cột theo Stage</p>}
+      calendar={<p>Lịch tuần</p>}
     />
   );
   const chip = () => screen.queryByRole('button', { name: /Bỏ điều kiện: Group By/ });
   const note = () => screen.queryByText('Group By chỉ áp cho danh sách');
 
-  it('Kanban ẩn chip Group By và ghi dòng nhắc, chip khác giữ; về Danh sách chip hiện lại', () => {
-    const { rerender } = render(screenOf('kanban'));
-    expect(chip()).toBeNull();
-    expect(note()).toBeTruthy();
-    expect(screen.getByRole('button', { name: /Bỏ điều kiện: Tìm/ })).toBeTruthy();
-    rerender(screenOf('list'));
-    expect(chip()).toBeTruthy();
-    expect(note()).toBeNull();
-  });
+  it.each(['kanban', 'calendar'] as const)(
+    'kiểu %s ẩn chip Group By và ghi dòng nhắc, chip khác giữ; về Danh sách chip hiện lại',
+    (view) => {
+      const { rerender } = render(screenOf(view));
+      expect(chip()).toBeNull();
+      expect(note()).toBeTruthy();
+      expect(screen.getByRole('button', { name: /Bỏ điều kiện: Tìm/ })).toBeTruthy();
+      rerender(screenOf('list'));
+      expect(chip()).toBeTruthy();
+      expect(note()).toBeNull();
+    },
+  );
 });
 
 describe('Dòng nhóm trong bảng theo khuôn K1_nhom_bang', () => {

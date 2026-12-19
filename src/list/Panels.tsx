@@ -160,7 +160,9 @@ export function GroupPanel<Row>({
   onChange: (next: ListState) => void;
 }) {
   const maxLevels = config.maxGroupLevels ?? MAX_GROUP_LEVELS;
-  const full = state.group.length >= maxLevels;
+  // Màn chỉ một cấp thì không khoá trường nào: bấm trường khác là đổi.
+  const single = maxLevels === 1;
+  const full = !single && state.group.length >= maxLevels;
   const order = state.group.map((k) => config.groupFields.find((f) => f.key === k)?.label ?? k);
   const toggle = (key: string) =>
     onChange({ ...state, group: toggleGroupKey(state.group, key, maxLevels) });
@@ -231,9 +233,11 @@ export function GroupPanel<Row>({
       <p className="mt-1 border-t border-border px-4 pt-2 pb-3 text-caption text-fg-muted">
         {!limited
           ? 'Chọn nhiều cấp, theo thứ tự bấm. Bấm lại để bỏ.'
-          : full
-            ? `Đã đủ ${String(maxLevels)} cấp. Bỏ một trường để chọn trường khác. Bấm lại một trường để bỏ chọn.`
-            : `Chọn tối đa ${String(maxLevels)} cấp, theo thứ tự bấm. Bấm lại để bỏ.`}
+          : single
+            ? 'Chọn 1 trường để nhóm, bấm trường khác để đổi.'
+            : full
+              ? `Đã đủ ${String(maxLevels)} cấp. Bỏ một trường để chọn trường khác. Bấm lại một trường để bỏ chọn.`
+              : `Chọn tối đa ${String(maxLevels)} cấp, theo thứ tự bấm. Bấm lại để bỏ.`}
       </p>
     </div>
   );
