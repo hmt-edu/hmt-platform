@@ -22,6 +22,7 @@ import { Alert, Spinner } from '../../ui/Feedback';
 import { Icon } from '../../ui/icons';
 import { useToast } from '../../ui/toastContext';
 import { downloadText, toCsv } from '../lead/csv';
+import { groupDateLevelsParam } from '../../list/state';
 import { buildLeadGroupTree, collectGroupRows } from '../lead/leadGroups';
 import { useLeafRows } from '../lead/useLeadData';
 import { useLeadCatalogs } from '../lead/useCatalogs';
@@ -31,6 +32,7 @@ import {
   buildTestFilters,
   mergeTestFilters,
   testGroupFilter,
+  upgradeTestGroups,
 } from './testFilters';
 import { formatScore } from './testLogic';
 import { STATUS_LABEL, type TestBoardCard, type TestRow } from './testTypes';
@@ -204,7 +206,8 @@ export function TestListPage() {
     pageSize,
     view === 'list' && !grouped,
   );
-  const counts = useTestGroupCounts(filters, groupFields, view === 'list');
+  const dateLevels = useMemo(() => groupDateLevelsParam(config, state), [config, state]);
+  const counts = useTestGroupCounts(filters, groupFields, view === 'list', dateLevels);
   const cardLimit =
     cardsPerColumn === null
       ? null
@@ -235,12 +238,12 @@ export function TestListPage() {
             groupFields,
             leaves.leaves,
             (key, spec) => leaves.more(key, spec.filters),
-            (field, key) => testGroupFilter(field, key, groupFields),
+            (field, key) => testGroupFilter(field, key, dateLevels),
           )
         : null,
     // groupFields suy ra từ state.group; leaves.more đổi theo bộ lọc.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [grouped, counts.data, state.group, leaves.leaves, leaves.more],
+    [grouped, counts.data, state.group, dateLevels, leaves.leaves, leaves.more],
   );
 
   const listRows: TestRow[] = useMemo(
@@ -336,7 +339,7 @@ export function TestListPage() {
     <ListScreen
       config={config}
       state={state}
-      onStateChange={setState}
+      onStateChange={(next) => setState(upgradeTestGroups(next))}
       view={view}
       onViewChange={setView}
       rows={listRows}

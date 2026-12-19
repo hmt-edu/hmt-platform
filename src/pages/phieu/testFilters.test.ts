@@ -1,6 +1,12 @@
 import { describe, expect, it } from 'vitest';
 import { EMPTY_TEST_STATE } from './testConfig';
-import { NO_STATUS, buildTestFilters, mergeTestFilters, testGroupFilter } from './testFilters';
+import {
+  NO_STATUS,
+  buildTestFilters,
+  mergeTestFilters,
+  testGroupFilter,
+  upgradeTestGroups,
+} from './testFilters';
 
 const NOW = new Date('2026-10-14T05:00:00Z'); // 12:00 giờ Việt Nam, thứ Tư
 const state = (patch: Partial<typeof EMPTY_TEST_STATE>) => ({
@@ -194,65 +200,83 @@ describe('testGroupFilter', () => {
     expect(testGroupFilter('exam', 'Đề A')).toEqual({ exam_name: 'Đề A' });
   });
   it('nhóm ngày, tuần (giờ Việt Nam) thành khoảng giờ test hoặc ngày tạo', () => {
-    expect(testGroupFilter('test_day', '2026-10-14')).toEqual({
+    expect(testGroupFilter('test_at', '2026-10-14', { test_at: 'ngay' })).toEqual({
       from: '2026-10-13T17:00:00.000Z',
       to: '2026-10-14T17:00:00.000Z',
     });
-    expect(testGroupFilter('test_week', '2026-10-12')).toEqual({
+    expect(testGroupFilter('test_at', '2026-10-12', { test_at: 'tuan' })).toEqual({
       from: '2026-10-11T17:00:00.000Z',
       to: '2026-10-18T17:00:00.000Z',
     });
-    expect(testGroupFilter('created_day', '2026-10-14')).toEqual({
+    expect(testGroupFilter('created_at', '2026-10-14', { created_at: 'ngay' })).toEqual({
       created_from: '2026-10-13T17:00:00.000Z',
       created_to: '2026-10-14T17:00:00.000Z',
     });
-    expect(testGroupFilter('test_day', 'khong-phai-ngay')).toEqual({});
+  });
+  it('mức tháng (mặc định), quý, năm (mig 899)', () => {
+    expect(testGroupFilter('test_at', '2026-12')).toEqual({
+      from: '2026-11-30T17:00:00.000Z',
+      to: '2026-12-31T17:00:00.000Z',
+    });
+    expect(testGroupFilter('test_at', '2031-Q2', { test_at: 'quy' })).toEqual({
+      from: '2031-03-31T17:00:00.000Z',
+      to: '2031-06-30T17:00:00.000Z',
+    });
+    expect(testGroupFilter('created_at', '2031', { created_at: 'nam' })).toEqual({
+      created_from: '2030-12-31T17:00:00.000Z',
+      created_to: '2031-12-31T17:00:00.000Z',
+    });
+  });
+  it('khoá không khớp mức gom (đang tải lại mức mới): không mở dòng, không mở cả danh sách', () => {
+    expect(testGroupFilter('test_at', '2026-12', { test_at: 'quy' })).toBeNull();
+    expect(testGroupFilter('created_at', '2026-12', { created_at: 'nam' })).toBeNull();
+  });
+  it('bộ lọc yêu thích cũ: Ngày test, Tuần test, Ngày tạo đổi sang trường mới đúng mức', () => {
+    const up = upgradeTestGroups(state({ group: ['status', 'test_week', 'created_day'] }));
+    expect(up.group).toEqual(['status', 'test_at', 'created_at']);
+    expect(up.groupDateLevels).toMatchObject({ test_at: 'tuan', created_at: 'ngay' });
+    const both = upgradeTestGroups(state({ group: ['test_week', 'test_day'] }));
+    expect(both.group).toEqual(['test_at']);
+    expect(both.groupDateLevels).toMatchObject({ test_at: 'tuan' });
+    const same = state({ group: ['status', 'test_at'] });
+    expect(upgradeTestGroups(same)).toBe(same);
   });
   // Dòng mở ra gọi máy chủ với mergeTestFilters(bộ lọc đang chọn LÚC GỌI, bộ lọc nhóm): phải trùng khoảng mà số đếm nhóm tính.
-  const groupOf = (parts: [string, string][]): Record<string, unknown> => {
-    const fields = parts.map(([f]) => f);
-    return parts.reduce((acc, [f, k]) => ({ ...acc, ...testGroupFilter(f, k, fields) }), {});
-  };
-  const opened = (base: Record<string, unknown>, parts: [string, string][]) =>
-    mergeTestFilters(base, groupOf(parts));
+  const WEEK = { test_at: 'tuan' };
+  const DAY = { test_at: 'ngay', created_at: 'ngay' };
+  const groupOf = (
+    parts: [string, string][],
+    levels: Record<string, string> = {},
+  ): Record<string, unknown> =>
+    parts.reduce((acc, [f, k]) => ({ ...acc, ...testGroupFilter(f, k, levels) }), {});
+  const opened = (
+    base: Record<string, unknown>,
+    parts: [string, string][],
+    levels: Record<string, string> = {},
+  ) => mergeTestFilters(base, groupOf(parts, levels));
   it('Tuần test cắt ngang khoảng đang lọc: lấy phần giao, không ghi đè (Tester 18:52)', () => {
     // Đang lọc tháng 12/2026 (giờ Việt Nam), mở tuần 30/11–06/12: chỉ từ 01/12.
     const base = { from: '2026-11-30T17:00:00.000Z', to: '2026-12-31T17:00:00.000Z' };
-    expect(opened(base, [['test_week', '2026-11-30']])).toEqual({
+    expect(opened(base, [['test_at', '2026-11-30']], WEEK)).toEqual({
       from: '2026-11-30T17:00:00.000Z',
       to: '2026-12-06T17:00:00.000Z',
     });
     // Tuần cuối 28/12–03/01: chỉ tới hết 31/12.
-    expect(opened(base, [['test_week', '2026-12-28']])).toEqual({
+    expect(opened(base, [['test_at', '2026-12-28']], WEEK)).toEqual({
       from: '2026-12-27T17:00:00.000Z',
       to: '2026-12-31T17:00:00.000Z',
     });
   });
   it('Ngày test nằm trong khoảng lọc: giữ đúng ngày; không có khoảng lọc thì cả ngày', () => {
     const base = { from: '2026-11-30T17:00:00.000Z', to: '2026-12-31T17:00:00.000Z' };
-    expect(opened(base, [['test_day', '2026-12-05']])).toEqual({
+    expect(opened(base, [['test_at', '2026-12-05']], DAY)).toEqual({
       from: '2026-12-04T17:00:00.000Z',
       to: '2026-12-05T17:00:00.000Z',
     });
-    expect(opened({}, [['test_week', '2026-12-07']])).toEqual({
+    expect(opened({}, [['test_at', '2026-12-07']], WEEK)).toEqual({
       from: '2026-12-06T17:00:00.000Z',
       to: '2026-12-13T17:00:00.000Z',
     });
-  });
-  it('nhóm hai cấp Ngày test + Tuần test (thứ tự nào cũng vậy): ngày quyết định', () => {
-    const day = { from: '2026-12-04T17:00:00.000Z', to: '2026-12-05T17:00:00.000Z' };
-    expect(
-      opened({}, [
-        ['test_day', '2026-12-05'],
-        ['test_week', '2026-11-30'],
-      ]),
-    ).toEqual(day);
-    expect(
-      opened({}, [
-        ['test_week', '2026-11-30'],
-        ['test_day', '2026-12-05'],
-      ]),
-    ).toEqual(day);
   });
   it('Ngày tạo: phần giao với khoảng ngày tạo đang lọc, không đụng giờ test', () => {
     const base = {
@@ -260,7 +284,7 @@ describe('testGroupFilter', () => {
       created_from: '2026-12-01T05:00:00.000Z',
       created_to: '2026-12-31T17:00:00.000Z',
     };
-    expect(opened(base, [['created_day', '2026-12-01']])).toEqual({
+    expect(opened(base, [['created_at', '2026-12-01']], DAY)).toEqual({
       from: '2026-11-30T17:00:00.000Z',
       created_from: '2026-12-01T05:00:00.000Z',
       created_to: '2026-12-01T17:00:00.000Z',
@@ -296,7 +320,7 @@ describe('testGroupFilter', () => {
   });
   it('mở nhóm rồi đổi bộ lọc: tính lại phần giao với bộ lọc MỚI (Tester 19:00)', () => {
     // Mở tuần 30/11–06/12 khi đang lọc tháng 12; bộ lọc nhóm lưu lúc mở là khoảng tuần nguyên vẹn.
-    const saved = groupOf([['test_week', '2026-11-30']]);
+    const saved = groupOf([['test_at', '2026-11-30']], WEEK);
     // Đổi sang lọc tháng 11: lần gọi sau chỉ còn ngày 30/11.
     const november = { from: '2026-10-31T17:00:00.000Z', to: '2026-11-30T17:00:00.000Z' };
     expect(mergeTestFilters(november, saved)).toEqual({
