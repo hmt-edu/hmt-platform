@@ -560,10 +560,8 @@ export function LeadListPage() {
           const r = await assignRecords(supabase, 'LEAD', [...selected], ownerId, stage);
           select(new Set());
           refresh();
-          toast({
-            tone: r.skipped.length > 0 ? 'warning' : 'success',
-            title: assignSummary('lead', ownerName, r),
-          });
+          if (r.skipped.length === 0) toast({ title: assignSummary('lead', ownerName, r) });
+          return r;
         }}
       />
     </>
