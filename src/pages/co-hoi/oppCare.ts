@@ -1,6 +1,7 @@
 // Dừng chăm sóc / Chăm sóc lại / Tái khai thác cơ hội (TS-08; mig 895, 896; anh chốt Q-46, Q-47, Q-48 ngày 18/12/2026).
 // Mọi luật kiểm ở cơ sở dữ liệu; phần này chỉ dựng chữ hiển thị từ dữ liệu app.opportunity_care_info và kết quả các hàm ghi.
 
+import { skippedText } from '../../features/assign/assignStage';
 export type CareStatus = 'active' | 'lost';
 
 /** Kết quả app.opportunity_care_info (mig 895). */
@@ -45,7 +46,7 @@ export function stoppedLine(stop: NonNullable<OppCareInfo['stop']>, when: string
   return ['Đã dừng chăm sóc', reason, when, stop.stopped_by_name].filter(Boolean).join(' · ');
 }
 
-/** Câu báo sau khi Tái khai thác: «n đã tái khai thác, m bỏ qua: <lý do>» (việc 5, giống câu báo của Giao việc hàng loạt). */
+/** Câu báo sau khi Tái khai thác: «n đã tái khai thác, m bỏ qua: CO1: <lý do>» (việc 5, giống câu báo của Giao việc hàng loạt). */
 export function renewToast(r: RenewResult): { title: string; tone: 'success' | 'warning' } {
   const done = r.created.length;
   if (r.skipped.length === 0) {
@@ -57,9 +58,8 @@ export function renewToast(r: RenewResult): { title: string; tone: 'success' | '
           : `Đã tái khai thác ${done} cơ hội.`,
     };
   }
-  const reasons = [...new Set(r.skipped.map((s) => s.reason))].join('; ');
   return {
     tone: 'warning',
-    title: `${done} đã tái khai thác, ${r.skipped.length} bỏ qua: ${reasons}`,
+    title: `${done} đã tái khai thác, ${r.skipped.length} bỏ qua: ${skippedText('cơ hội', r.skipped)}.`,
   };
 }

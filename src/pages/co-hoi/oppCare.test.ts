@@ -38,7 +38,7 @@ describe('Câu báo Tái khai thác', () => {
       renewToast({ created: [{ from_code: 'CO1', id: 'x', code: 'CO2' }], skipped: [] }),
     ).toEqual({ tone: 'success', title: 'Đã tái khai thác thành cơ hội CO2.' });
   });
-  it('có dòng bỏ qua: «n đã tái khai thác, m bỏ qua: lý do», lý do trùng chỉ ghi một lần', () => {
+  it('có dòng bỏ qua: «n đã tái khai thác, m bỏ qua», mỗi dòng có mã cơ hội trước lý do', () => {
     const r = renewToast({
       created: [{ from_code: 'CO1', id: 'x', code: 'CO2' }],
       skipped: [
@@ -56,6 +56,9 @@ describe('Câu báo Tái khai thác', () => {
         },
       ],
     });
-    expect(r).toEqual({ tone: 'warning', title: '1 đã tái khai thác, 2 bỏ qua: Có đơn đã duyệt' });
+    expect(r).toEqual({
+      tone: 'warning',
+      title: '1 đã tái khai thác, 2 bỏ qua: CO3: Có đơn đã duyệt; CO4: Có đơn đã duyệt.',
+    });
   });
 });
