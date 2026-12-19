@@ -94,7 +94,9 @@ test('Group By 3 tầng: mở từng tầng, số mỗi tầng bằng tổng cá
   await pick(/^Stage/).click();
   await pick(/^Sale phụ trách/).click();
   await pick(/^Cơ sở/).click();
-  await page.keyboard.press('Escape');
+  // Điện thoại: lựa chọn nằm trong bản nháp tới khi bấm «Áp dụng» (Escape bỏ bản nháp); máy tính áp ngay.
+  if (isPhone(page)) await page.getByRole('button', { name: 'Áp dụng', exact: true }).click();
+  else await page.keyboard.press('Escape');
   const groups = page.locator('button[aria-expanded]').filter({ hasText: /\(\d+\)/ });
   await expect(groups.first()).toBeVisible();
   // Mở nhóm cấp 1 (nếu đang đóng) rồi chụp một lần: [toạ độ ngang, số đếm] của mọi nút nhóm đang hiện.
