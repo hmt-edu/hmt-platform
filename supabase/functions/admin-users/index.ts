@@ -184,6 +184,28 @@ Deno.serve(async (req) => {
       if (banError) return fail(req, HTTP.SERVER_ERROR, 'HMT_LOI_HE_THONG', 'Đã khoá trong HMT nhưng chưa cấm được ở Supabase Auth; thử lại.');
       return json(req, HTTP.OK, { ok: true });
     }
+    case 'set_password': {
+      // Đặt mật khẩu tay (Admin, QT-02; Chat duyệt 16/12): dành cho nhân viên không có email nhận thư (tài khoản giả, email không dùng được).
+      // Luật: chỉ Admin (assert_account_admin ở đầu hàm); mật khẩu do Admin gõ qua kiểm chính sách như mọi mật khẩu; KHÔNG xếp thư, KHÔNG trả
+      // mật khẩu lại; bắt đổi ở lần đăng nhập đầu và thu hồi mọi phiên cũ (admin_mark_password_reset); nhật ký ghi qua trigger của user_account (không ghi mật khẩu).
+      const password = typeof body.password === 'string' ? body.password : '';
+      if (userId === '' || password === '') return fail(req, HTTP.BAD_REQUEST, 'HMT_THIEU_THONG_TIN', 'Thiếu người dùng hoặc mật khẩu.');
+      const { data: target, error: targetError } = await admin.auth.admin.getUserById(userId);
+      if (targetError || !target?.user) return fail(req, HTTP.NOT_FOUND, 'HMT_KHONG_TIM_THAY', 'Không tìm thấy người dùng.');
+      // Học sinh, phụ huynh đã có đường mật khẩu mặc định (Đặt lại); không đặt tay ở đây.
+      if (isInternalStudentEmail(String(target.user.email ?? ''))) {
+        return fail(req, HTTP.BAD_REQUEST, 'HMT_KHONG_AP_DUNG', 'Học sinh, phụ huynh dùng Đặt lại mật khẩu (mật khẩu mặc định).');
+      }
+      const problem = await passwordProblem(password);
+      if (problem) return fail(req, HTTP.BAD_REQUEST, 'HMT_MAT_KHAU_YEU', problem);
+      const { error: authError } = await admin.auth.admin.updateUserById(userId, { password });
+      if (authError) return fail(req, HTTP.BAD_REQUEST, 'HMT_LOI', authError.message);
+      const { error } = await asCaller.rpc('admin_mark_password_reset', { p_user_id: userId });
+      if (error) return rpcFail(error);
+      const response = json(req, HTTP.OK, { ok: true });
+      response.headers.set('Cache-Control', 'no-store');
+      return response;
+    }
     case 'reset_password': {
       // Soát E2: kiểm người dùng đích tồn tại TRƯỚC khi đổi mật khẩu ở Auth (đổi rồi mới thấy không có đích thì mật khẩu đã đổi mà không đánh dấu bắt đổi lại).
       const { data: target, error: targetError } = await admin.auth.admin.getUserById(userId);
