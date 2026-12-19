@@ -38,7 +38,7 @@ bằng đúng số dòng mở ra.
 
 ## Trường nhóm mới
 
-Gồm `grade`, `branch` (cơ sở cơ hội), `created_branch`, `room`, `creator`, `exam`, `suggested_level`, `suggested_framework`, `cancel_reason`, `opp_stage`, `opp_substage`, `test_day`, `test_week`, `created_day`.
+Gồm `grade`, `branch` (cơ sở cơ hội), `created_branch`, `room`, `creator`, `exam`, `suggested_level`, `suggested_framework`, `cancel_reason`, `opp_stage`, `opp_substage`, `test_day`, `test_week`, `created_day`. Mig 899 thêm `test_at`, `created_at` có mức gom (xem `group-by-nhieu-cap.md`); giao diện dùng hai trường này thay ba trường ngày cũ.
 - Ngày tính theo giờ Việt Nam, khoá dạng `YYYY-MM-DD`.
 - Tuần lấy khoá là ngày thứ Hai.
 - Nhãn ngày dạng «dd/mm/yyyy», nhãn tuần dạng «Tuần dd/mm – dd/mm/yyyy».

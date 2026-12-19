@@ -35,8 +35,8 @@ it('mở tuần 30/11 khi lọc tháng 12 rồi đổi sang tháng 11: lần g�
   );
   act(() =>
     result.current.toggle(
-      'g:test_week=2026-11-30',
-      testGroupFilter('test_week', '2026-11-30'),
+      'g:test_at=2026-11-30',
+      testGroupFilter('test_at', '2026-11-30', { test_at: 'tuan' }) ?? {},
       true,
     ),
   );

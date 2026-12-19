@@ -13,11 +13,11 @@ Anh Trường chốt Q-13 (16:33 17/12/2026). Áp cho ba màn: Lead, Cơ hội, 
 |---|---|
 | `app.opportunity_group_counts(p_filters, p_fields, p_date_levels)` | 14 trường nhóm thẳng + 2 trường ngày |
 | `app.lead_group_counts(p_filters, p_fields, p_date_levels)` | cùng bộ trường với cơ hội |
-| `app.student_test_group_counts(p_filters, p_fields)` | giữ bộ trường cũ; chỉ đổi số cấp |
+| `app.student_test_group_counts(p_filters, p_fields, p_date_levels)` | bộ trường riêng của phiếu; mig 899 thêm mức gom cho `test_at`, `created_at` |
 
 Trường nhóm của Cơ hội và Lead: stage, substage, source_type, source, channel, study_mode, campaign, owner, supporter, branch, record_status, school, student_birth_year, need; trường ngày created_at, next_appointment_at.
 
-Trường ngày nhận mức gom qua `p_date_levels`, ví dụ `{"created_at": "tuan"}`: `ngay` (YYYY-MM-DD), `tuan` (ngày thứ Hai đầu tuần), `thang` (YYYY-MM; thiếu thì thang). Giờ theo Asia/Ho_Chi_Minh. Phiếu Test có sẵn test_day, test_week, created_day.
+Trường ngày nhận mức gom qua `p_date_levels`, ví dụ `{"created_at": "tuan"}`: `ngay` (YYYY-MM-DD), `tuan` (ngày thứ Hai đầu tuần), `thang` (YYYY-MM; thiếu thì thang). Giờ theo Asia/Ho_Chi_Minh. Phiếu Test (mig 899): `test_at` (ngày giờ test), `created_at` nhận mức ngày, tuần, tháng, quý, năm; ba trường cũ `test_day`, `test_week`, `created_day` vẫn gọi được, giao diện không còn dùng.
 
 ## Kết quả
 - `total`, `groups` giữ như cũ (mỗi dòng lá có k1, l1, k2, l2, count) và thêm `keys`, `labels` theo thứ tự trường truyền vào.
