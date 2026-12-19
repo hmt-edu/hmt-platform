@@ -1,10 +1,10 @@
 // Bốn khung mở ra của K1 (Filters, Group By, Cột, Favorites) và hộp Lọc nâng cao, theo gói thiết kế v2.
 // Máy tính: khung nổi, áp dụng ngay. Điện thoại: tấm trượt từ dưới lên, có nút Áp dụng.
-import { useState, type DragEvent, type ReactNode } from 'react';
+import { useId, useState, type DragEvent, type ReactNode } from 'react';
 import { fromIsoDate, toIsoDate } from '../lib/dateText';
 import { Button, IconButton } from '../ui/Button';
 import { cn } from '../ui/cn';
-import { Checkbox, TextField } from '../ui/Field';
+import { Checkbox, INPUT_CLASS } from '../ui/Field';
 import { Icon } from '../ui/icons';
 import { Combobox, DateInput } from '../ui/Inputs';
 import { Dialog, Drawer, Popover, Select } from '../ui/Overlays';
@@ -378,6 +378,12 @@ function AdvancedBody<Row>({
 }) {
   const first = config.filterFields[0];
   const [rows, setRows] = useState<Condition[]>(initial);
+  // Báo lỗi ô nhập từ lần bấm Áp dụng đầu tiên (đang gõ dở thì chưa báo).
+  const [tried, setTried] = useState(false);
+  const errorOfRow = (row: Condition) =>
+    typeof row.value === 'string' && row.value.trim() !== ''
+      ? config.filterFields.find((f) => f.key === row.field)?.validate?.(row.value.trim())
+      : undefined;
   const update = (id: string, patch: Partial<Condition>) =>
     setRows((current) =>
       pruneDependent(
@@ -405,6 +411,10 @@ function AdvancedBody<Row>({
           <Button
             variant="primary"
             onClick={() => {
+              if (rows.some((row) => errorOfRow(row) !== undefined)) {
+                setTried(true);
+                return;
+              }
               onApply(rows);
               onOpenChange(false);
             }}
@@ -449,6 +459,7 @@ function AdvancedBody<Row>({
                   type={type}
                   options={field?.narrow?.(rows) ?? field?.options}
                   value={row.value}
+                  error={tried ? errorOfRow(row) : undefined}
                   onChange={(value) => update(row.id, { value })}
                 />
               </div>
@@ -484,14 +495,17 @@ function ValueInput({
   type,
   options,
   value,
+  error,
   onChange,
 }: {
   index: number;
   type: 'text' | 'select' | 'multi' | 'date';
   options: { value: string; label: string }[] | undefined;
   value: string | string[];
+  error?: string | undefined;
   onChange: (value: string | string[]) => void;
 }) {
+  const errorId = useId();
   const label = `Giá trị, điều kiện ${index + 1}`;
   if (type === 'select') {
     return (
@@ -529,10 +543,22 @@ function ValueInput({
     );
   }
   return (
-    <TextField
-      label={label}
-      value={typeof value === 'string' ? value : ''}
-      onChange={(e) => onChange(e.target.value)}
-    />
+    // Nhãn chỉ để đọc màn hình, như các ô khác trong hàng (nhãn hiện ra làm lệch hàng).
+    <>
+      <input
+        type="text"
+        aria-label={label}
+        aria-invalid={error ? true : undefined}
+        aria-describedby={error ? errorId : undefined}
+        className={INPUT_CLASS}
+        value={typeof value === 'string' ? value : ''}
+        onChange={(e) => onChange(e.target.value)}
+      />
+      {error && (
+        <p id={errorId} role="alert" className="mt-1 text-caption text-danger">
+          {error}
+        </p>
+      )}
+    </>
   );
 }
