@@ -91,5 +91,15 @@ select is((app.export_opportunities('{"q":"09008971","care_status":["lost"]}') -
 select is((app.export_opportunities('{"q":"09008971"}') ->> 'total')::int, 4, 'Xuất «Tất cả»: đủ cả hai loại');
 select ok((app.export_opportunities('{"q":"09008971","care_status":["lost"]}') -> 'rows')::text like '%Không phù hợp học phí%', 'File xuất có tên lý do dừng');
 
+-- ===== V4-LOI-01: nhóm lý do chọn tay được thì phải có lý do chọn tay được =====
+reset role;
+select is((select extra -> 'system' from app.catalog_item where catalog_code = 'OPP_STOP_REASON_GROUP' and code = 'HE_THONG'),
+          'true'::jsonb, 'Nhóm lý do «Hệ thống» có cờ hệ thống nên không hiện ở ô chọn tay');
+select is((select count(*)::int from app.catalog_item g
+            where g.catalog_code = 'OPP_STOP_REASON_GROUP' and g.is_active and coalesce(g.extra ->> 'system', '') <> 'true'
+              and not exists (select from app.catalog_item r where r.catalog_code = 'OPP_STOP_REASON' and r.parent_id = g.id
+                                and r.is_active and coalesce(r.extra ->> 'system', '') <> 'true')),
+          0, 'Mọi nhóm lý do chọn tay được đều có ít nhất một lý do chọn tay được');
+
 select * from finish();
 rollback;

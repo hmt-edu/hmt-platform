@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { renewToast, stoppedLine, willCancelLines } from './oppCare';
+import { renewBranchOptions, renewToast, stoppedLine, willCancelLines } from './oppCare';
 
 describe('Dừng chăm sóc: những gì huỷ kèm', () => {
   it('chỉ liệt kê loại có số, mỗi loại một dòng', () => {
@@ -60,5 +60,18 @@ describe('Câu báo Tái khai thác', () => {
       tone: 'warning',
       title: '1 đã tái khai thác, 2 bỏ qua: CO3: Có đơn đã duyệt; CO4: Có đơn đã duyệt.',
     });
+  });
+});
+
+describe('Tái khai thác hàng loạt: cơ sở chọn người phụ trách chung', () => {
+  const branches = [
+    { id: 'b1', code: 'CS1', name: 'Một' },
+    { id: 'b2', code: 'CS2', name: 'Hai' },
+  ];
+  it('chỉ cơ sở của các cơ hội đã chọn, không lặp', () => {
+    expect(renewBranchOptions(branches, ['CS2', 'CS2'])).toEqual([
+      { value: 'b2', label: 'CS2 Hai' },
+    ]);
+    expect(renewBranchOptions(branches, ['CS1', 'CS2'])).toHaveLength(2);
   });
 });

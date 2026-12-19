@@ -220,3 +220,16 @@ describe('bộ lọc Source → Channel → Medium (A-30-26)', () => {
     expect(pick('WEB')).toEqual([]);
   });
 });
+
+describe('Mục hệ thống không hiện ở ô chọn tay (V4-LOI-01: nhóm lý do «Hệ thống»)', () => {
+  const groups: CatalogItem[] = [
+    item('g1', 'OPP_STOP_REASON_GROUP', 'HOC_PHI', null),
+    { ...item('g2', 'OPP_STOP_REASON_GROUP', 'HE_THONG', null), extra: { system: true } },
+  ];
+  it('ô Nhóm lý do của hộp Dừng chăm sóc không có «Hệ thống»', () => {
+    expect(values(activeOptions(groups, 'OPP_STOP_REASON_GROUP'))).toEqual(['HOC_PHI']);
+  });
+  it('bộ lọc danh sách vẫn lọc được theo nhóm «Hệ thống»', () => {
+    expect(values(filterOptions(groups, 'OPP_STOP_REASON_GROUP'))).toContain('HE_THONG');
+  });
+});

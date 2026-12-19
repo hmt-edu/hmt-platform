@@ -6,6 +6,12 @@
 -- Đầu vào, kết quả: như mig 893. docs/nghiep-vu/dung-cham-soc-co-hoi.md.
 -- Cần mig 893 (bốn hàm), 895 (care_status, lý do dừng), 896 (opportunity_kind).
 
+-- V4-LOI-01 (Ra soát 19/12): nhóm lý do «Hệ thống» chỉ có lý do hệ thống gắn, chọn tay vào thì ô Lý do trống. Gắn cờ hệ thống cho cả mục nhóm,
+--   giao diện bỏ mọi mục extra.system khỏi ô chọn tay (vẫn có ở bộ lọc danh sách và tên hiển thị).
+update app.catalog_item
+   set extra = coalesce(extra, '{}'::jsonb) || '{"system": true}'::jsonb
+ where catalog_code = 'OPP_STOP_REASON_GROUP' and code = 'HE_THONG';
+
 -- Chỉ mục: nút «Dừng chăm sóc» và nhóm theo lý do dừng chỉ đọc phần nhỏ cơ hội đã dừng, sắp mới nhất trước.
 create index opportunity_lost_idx on app.opportunity (stop_reason_group_code, created_at desc) where care_status = 'lost';
 
