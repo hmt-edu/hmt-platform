@@ -71,7 +71,8 @@ test('Group By: chọn tới số cấp của tham số, nhãn Cấp 1/2/3, trư
   await expect(page.getByText('Cấp 1')).toBeVisible();
   await expect(page.getByText('Cấp 2')).toBeVisible();
   await expect(page.getByText('Cấp 3')).toBeVisible();
-  await expect(page.getByText(/Chọn tối đa \d+ cấp, theo thứ tự bấm/)).toBeVisible();
+  await expect(page.getByText(/Đã đủ \d+ cấp\. Bỏ một trường để chọn trường khác/)).toBeVisible();
+  await expect(page.getByText('Thứ tự nhóm: Stage › Sale phụ trách › Ngày tạo')).toBeVisible();
   // Trường ngày đã chọn: ô mức gom, mặc định Tháng. Bỏ ba trường định danh: không có trong danh sách.
   await expect(page.getByRole('combobox', { name: /Mức gom của Ngày tạo/ })).toContainText('Tháng');
   await expect(page.getByRole('button', { name: /Tên phụ huynh|SĐT|Tên học sinh/ })).toHaveCount(0);
@@ -125,9 +126,14 @@ test('Group By 3 tầng: mở từng tầng, số mỗi tầng bằng tổng cá
   });
   expect(checked).toBeGreaterThan(0);
   await expectAccessible(page);
-  // Kanban: giữ Group By; quay lại Danh sách thì đủ cấp.
+  // Kanban: ẩn chip Group By, có dòng nhắc, vẫn giữ lựa chọn; quay lại Danh sách thì chip hiện lại, đủ cấp.
+  const groupChip = page.getByRole('button', { name: /Bỏ điều kiện: Group By/ });
+  await expect(groupChip).toBeVisible();
   await page.getByRole('button', { name: 'Kanban' }).click();
+  await expect(page.getByText('Group By chỉ áp cho danh sách')).toBeVisible();
+  await expect(groupChip).toHaveCount(0);
   await page.getByRole('button', { name: 'Danh sách' }).click();
+  await expect(groupChip).toBeVisible();
   await page.getByRole('button', { name: 'Group By', exact: true }).click();
   await expect(page.getByText('Cấp 3')).toBeVisible();
 });

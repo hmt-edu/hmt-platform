@@ -161,6 +161,7 @@ export function GroupPanel<Row>({
 }) {
   const maxLevels = config.maxGroupLevels ?? MAX_GROUP_LEVELS;
   const full = state.group.length >= maxLevels;
+  const order = state.group.map((k) => config.groupFields.find((f) => f.key === k)?.label ?? k);
   const toggle = (key: string) =>
     onChange({ ...state, group: toggleGroupKey(state.group, key, maxLevels) });
   // Số cấp bị giới hạn (nhỏ hơn số trường) thì hiện câu nhắc có số cấp; màn không giới hạn (Lịch dạy GV) thì nhắc chung.
@@ -168,6 +169,15 @@ export function GroupPanel<Row>({
   return (
     <div className="flex flex-col">
       <p className="px-4 pt-3 pb-1 font-display text-h4">Nhóm theo</p>
+      {/* Khuôn K1_nhom, K1_nhom0: dòng «Thứ tự nhóm» ở đầu bảng, có đường kẻ ngăn với danh sách trường. */}
+      <p className="mb-1 border-b border-border px-4 pb-2 text-body">
+        <span className="text-fg-muted">Thứ tự nhóm: </span>
+        {order.length > 0 ? (
+          <b className="font-semibold">{order.join(' › ')}</b>
+        ) : (
+          <span className="text-fg-muted">chưa chọn</span>
+        )}
+      </p>
       <ul className="flex flex-col px-2 pb-1">
         {config.groupFields.map((field) => {
           const level = state.group.indexOf(field.key);
@@ -219,9 +229,11 @@ export function GroupPanel<Row>({
         })}
       </ul>
       <p className="px-4 pt-1 pb-3 text-caption text-fg-muted">
-        {limited
-          ? `Chọn tối đa ${String(maxLevels)} cấp, theo thứ tự bấm. Bấm lại để bỏ.`
-          : 'Chọn nhiều cấp, theo thứ tự bấm. Bấm lại để bỏ.'}
+        {!limited
+          ? 'Chọn nhiều cấp, theo thứ tự bấm. Bấm lại để bỏ.'
+          : full
+            ? `Đã đủ ${String(maxLevels)} cấp. Bỏ một trường để chọn trường khác.`
+            : `Chọn tối đa ${String(maxLevels)} cấp, theo thứ tự bấm. Bấm lại để bỏ.`}
       </p>
     </div>
   );

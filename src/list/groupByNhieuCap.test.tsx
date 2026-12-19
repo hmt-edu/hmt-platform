@@ -1,7 +1,9 @@
 // Việc 6.2: bảng Group By nhiều cấp (Q-13, 17/12/2026): chọn tới số cấp tham số, bấm lại để bỏ, cấp sau dồn lên, ô mức gom ngày.
-import { fireEvent, render, screen, within } from '@testing-library/react';
+import { cleanup, fireEvent, render, screen, within } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
 import { leadOppGroupFields } from '../pages/lead/leadGroupFields';
+import { Table } from '../ui/Data';
+import { ListScreen } from './ListScreen';
 import { GroupPanel } from './Panels';
 import {
   groupDateLevelOf,
@@ -12,6 +14,9 @@ import {
   clearFilters,
 } from './state';
 import type { ListConfig, ListState } from './types';
+
+// Khung danh sách đọc bộ lọc đã lưu từ máy chủ: giả là chưa lưu bộ lọc nào.
+vi.mock('./savedFilters', () => ({ useSavedFilters: () => ({ data: [] }) }));
 
 const BLANK: ListState = {
   search: '',
@@ -107,7 +112,22 @@ describe('GroupPanel', () => {
     ).toBeTruthy();
     expect(within(screen.getByRole('button', { name: /^Stage/ })).getByText('Cấp 2')).toBeTruthy();
     expect(within(screen.getByRole('button', { name: /^Cơ sở/ })).getByText('Cấp 3')).toBeTruthy();
-    expect(screen.getByText(/Chọn tối đa 3 cấp, theo thứ tự bấm/)).toBeTruthy();
+    expect(
+      screen.getByText('Đã đủ 3 cấp. Bỏ một trường để chọn trường khác.', { exact: false }),
+    ).toBeTruthy();
+    expect(screen.queryByText(/Chọn tối đa/)).toBeNull();
+  });
+  it('đầu bảng ghi «Thứ tự nhóm» theo thứ tự bấm; chưa chọn thì ghi «chưa chọn»', () => {
+    setup({ ...BLANK, group: ['owner', 'stage'] }, 3);
+    expect(screen.getByText('Thứ tự nhóm:').parentElement?.textContent).toBe(
+      'Thứ tự nhóm: Sale phụ trách › Stage',
+    );
+    expect(screen.getByText(/Chọn tối đa 3 cấp/)).toBeTruthy();
+    cleanup();
+    setup(BLANK, 3);
+    expect(screen.getByText('Thứ tự nhóm:').parentElement?.textContent).toBe(
+      'Thứ tự nhóm: chưa chọn',
+    );
   });
   it('tham số đổi thành 4 thì câu nhắc đổi theo, không viết cứng', () => {
     setup(BLANK, 4);
@@ -125,5 +145,67 @@ describe('GroupPanel', () => {
     const select = screen.getByRole('combobox', { name: /Mức gom của Ngày tạo/ });
     expect(select.textContent).toContain('Tháng');
     expect(screen.queryByRole('combobox', { name: /Mức gom của Lịch hẹn kế tiếp/ })).toBeNull();
+  });
+});
+
+describe('Kanban không gom theo Group By (Ra soát 00:16 20/12)', () => {
+  const screenOf = (view: 'list' | 'kanban') => (
+    <ListScreen<never>
+      config={{ ...configOf(3), views: ['list', 'kanban'] }}
+      state={{ ...BLANK, search: 'Lan', group: ['owner', 'stage'] }}
+      onStateChange={() => undefined}
+      view={view}
+      onViewChange={() => undefined}
+      rows={[]}
+      rowKey={() => ''}
+      rowLabel={() => ''}
+      groupTree={[]}
+      kanban={<p>Cột theo Stage</p>}
+    />
+  );
+  const chip = () => screen.queryByRole('button', { name: /Bỏ điều kiện: Group By/ });
+  const note = () => screen.queryByText('Group By chỉ áp cho danh sách');
+
+  it('Kanban ẩn chip Group By và ghi dòng nhắc, chip khác giữ; về Danh sách chip hiện lại', () => {
+    const { rerender } = render(screenOf('kanban'));
+    expect(chip()).toBeNull();
+    expect(note()).toBeTruthy();
+    expect(screen.getByRole('button', { name: /Bỏ điều kiện: Tìm/ })).toBeTruthy();
+    rerender(screenOf('list'));
+    expect(chip()).toBeTruthy();
+    expect(note()).toBeNull();
+  });
+});
+
+describe('Dòng nhóm trong bảng theo khuôn K1_nhom_bang', () => {
+  it('chỉ cấp 1 nền be, chữ đậm; cấp 2 nền trắng, chữ thường; dòng nào cũng có đường kẻ', () => {
+    render(
+      <Table<{ id: string }>
+        caption="Thử"
+        columns={[{ key: 'id', header: 'Mã', cell: (r) => r.id }]}
+        rows={[]}
+        rowKey={(r) => r.id}
+        rowLabel={(r) => r.id}
+        empty={null}
+        groups={[
+          {
+            key: 'a',
+            label: 'Nhóm A',
+            count: 1,
+            rows: [],
+            children: [{ key: 'a/b', label: 'Nhóm B', count: 1, rows: [], children: [] }],
+          },
+        ]}
+      />,
+    );
+    const button = (name: RegExp) =>
+      within(screen.getByRole('table')).getByRole('button', { name });
+    const top = button(/Nhóm A/);
+    const sub = button(/Nhóm B/);
+    expect(top.className).toContain('font-semibold');
+    expect(sub.className).not.toContain('font-semibold');
+    expect(top.closest('tr')?.className).toContain('bg-canvas');
+    expect(sub.closest('tr')?.className).not.toContain('bg-canvas');
+    for (const b of [top, sub]) expect(b.closest('tr')?.className).toContain('border-b');
   });
 });
