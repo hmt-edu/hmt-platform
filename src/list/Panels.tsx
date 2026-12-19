@@ -4,7 +4,7 @@ import { useId, useState, type DragEvent, type ReactNode } from 'react';
 import { fromIsoDate, toIsoDate } from '../lib/dateText';
 import { Button, IconButton } from '../ui/Button';
 import { cn } from '../ui/cn';
-import { Checkbox, INPUT_CLASS } from '../ui/Field';
+import { Checkbox, Radio, INPUT_CLASS } from '../ui/Field';
 import { Icon } from '../ui/icons';
 import { Combobox, DateInput } from '../ui/Inputs';
 import { Dialog, Drawer, Popover, Select } from '../ui/Overlays';
@@ -119,11 +119,21 @@ export function QuickFilterPanel<Row>({
           </p>
           {group.options.map((option) => (
             <div key={option.value}>
-              <Checkbox
-                label={option.label}
-                checked={(state.quick[group.key] ?? []).includes(option.value)}
-                onChange={() => toggle(group.key, option.value, group.single)}
-              />
+              {/* Nhóm chỉ chọn được một thì vẽ nút tròn. */}
+              {group.single ? (
+                <Radio
+                  name={`quick-${group.key}`}
+                  label={option.label}
+                  checked={(state.quick[group.key] ?? []).includes(option.value)}
+                  onChange={() => toggle(group.key, option.value, true)}
+                />
+              ) : (
+                <Checkbox
+                  label={option.label}
+                  checked={(state.quick[group.key] ?? []).includes(option.value)}
+                  onChange={() => toggle(group.key, option.value)}
+                />
+              )}
               {option.hint && (
                 <p className="-mt-1 pl-6 text-caption text-fg-muted">{option.hint}</p>
               )}

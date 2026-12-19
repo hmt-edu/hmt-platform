@@ -1103,12 +1103,12 @@ function LeadRecordView({ record }: { record: LeadRecord | null }) {
                         }
                       />
                       <DetailField
-                        label="Chiến dịch"
+                        label="Campaign"
                         mode={mode}
                         value={catalogs.campaignName(view.campaign_id) ?? ''}
                         editor={
                           <OptionalSelect
-                            label="Chiến dịch"
+                            label="Campaign"
                             value={draft.campaign_id}
                             onChange={(v) => set('campaign_id', v)}
                             options={catalogs.campaigns}

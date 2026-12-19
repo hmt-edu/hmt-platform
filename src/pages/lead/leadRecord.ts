@@ -219,7 +219,7 @@ export const LEAD_FIELD_LABELS: Record<string, string> = {
   source_code: 'Channel',
   channel_code: 'Medium',
   study_mode_code: 'Hình thức học',
-  campaign_id: 'Chiến dịch',
+  campaign_id: 'Campaign',
   stage_code: 'Giai đoạn',
   substage_code: 'Sub-stage',
   record_status: 'Trạng thái',

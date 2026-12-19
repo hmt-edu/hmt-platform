@@ -250,6 +250,23 @@ export function TextAreaField({
   );
 }
 
+/** Nút tròn: chọn đúng một trong nhóm (cùng `name`). Cùng cỡ, cùng kiểu chữ với ô tick. */
+export function Radio({
+  label,
+  ...input
+}: { label: ReactNode } & Omit<InputHTMLAttributes<HTMLInputElement>, 'type' | 'className'>) {
+  return (
+    <label className="flex min-h-control cursor-pointer items-center gap-2 text-body max-md:min-h-target">
+      <input
+        {...input}
+        type="radio"
+        className="focus-ring size-4 shrink-0 accent-[var(--action-primary-bg)]"
+      />
+      {label}
+    </label>
+  );
+}
+
 /** Ô tick. Nhãn đi kèm là chữ, bấm vào nhãn cũng bật tắt; trên điện thoại cao 44px. */
 export function Checkbox({
   label,

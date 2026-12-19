@@ -842,7 +842,7 @@ function OpportunityView({ record }: { record: OppRecord }) {
                         value={catalogs.name('SOURCE_CHANNEL', record.channel_code) ?? ''}
                       />
                       <DetailField
-                        label="Chiến dịch"
+                        label="Campaign"
                         mode="view"
                         value={record.campaign_name ?? ''}
                       />
