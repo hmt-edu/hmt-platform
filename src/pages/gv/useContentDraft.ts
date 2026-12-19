@@ -64,7 +64,22 @@ export function useContentDraft(overview: SessionOverview, reload: () => void) {
     setComment(overview.class_comment ?? '');
     setModeState(overview.homework_mode ?? null);
   }
-  if (overview.content_version !== base && !dirty && !conflictOpen) adopt();
+  /**
+   * Tự lấy bản mới hơn khi bạn không có gì chưa lưu. Ô nào trên màn đã khớp bản mới (chỉ khác dòng trống, khoảng trắng đầu cuối) thì giữ
+   * nguyên: dòng vừa bấm «Thêm dòng» chưa gõ không biến mất khi tự lưu xong (e2e gv-noi-dung:79, 19/12).
+   */
+  function catchUp() {
+    const next = snapshotOf(overview);
+    setBaseState(overview.content_version);
+    setSnap(next);
+    if (cleanLines(next.lines).join('\n') !== cleanLines(lines).join('\n'))
+      setLines(initialLines(next.lines));
+    if ((next.homework ?? '').trim() !== homework.trim()) setHomework(next.homework ?? '');
+    if (next.comment.trim() !== comment.trim()) setComment(next.comment);
+    setModeState(next.mode);
+  }
+  // Chỉ lấy bản có phiên bản LỚN hơn: ngay sau khi lưu, `overview` có thể còn là bản cũ trong bộ nhớ, lấy lại là mất chữ vừa lưu.
+  if (overview.content_version > base && !dirty && !conflictOpen) catchUp();
 
   const blocker = saveBlocker(lines, overview.review_form);
   // Không sửa ô nhận xét chung thì không gửi, máy chủ giữ giá trị đang có: đó cũng là giá trị «của bạn».
