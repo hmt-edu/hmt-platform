@@ -1,4 +1,4 @@
-# Dừng chăm sóc / Chăm sóc lại cơ hội (TS-08, mig 895)
+# Dừng chăm sóc / Chăm sóc lại / Tái khai thác cơ hội (TS-08, mig 895, 896)
 
 Nguồn: anh Trường chốt Q-46 (tên), Q-47 (lý do hai cấp) ngày 18/12/2026; Chat duyệt kế hoạch 22:52 18/12 (C1, C7).
 Cơ hội có trạng thái chăm sóc tách khỏi giai đoạn: `care_status` = `active` (Đang chăm sóc) / `lost` (Dừng chăm sóc).
@@ -27,6 +27,19 @@ Dừng chăm sóc KHÔNG đổi giai đoạn, nhóm con; báo cáo chuyển đ�
 - **C7 (cùng phụ huynh + học sinh):** so em đầu của hai cơ hội: cả hai có hồ sơ học sinh thì so mã hồ sơ; không thì so tên (bỏ dấu, viết thường) và năm sinh nếu cả hai có; cả hai chưa có tên em thì coi là cùng. Khoá dòng phụ huynh khi kiểm.
 - Cơ hội đang dừng (trigger ở bảng, mọi hàm đều bị chặn, migration được bỏ qua): không đổi giai đoạn, nhóm con, cơ sở, người phụ trách, người hỗ trợ; không tạo lịch hẹn, phiếu test, báo giá, đơn; không mở lại lịch hẹn, phiếu đã huỷ. Ghi chú, xem, sửa thông tin hồ sơ vẫn được.
 
-## Chưa làm ở mig này
-- Lọc, Group By, xuất theo «Chăm sóc» và mặc định danh sách/Kanban chỉ Đang chăm sóc: mig 897 (sau mig 893 của Code A).
-- Tái khai thác (Renew): mig 896.
+## Tái khai thác (mig 896, Q-48 sửa 22:28 18/12; Chat duyệt C5, C6, C7)
+- Loại nguồn thêm 4 mục Renew (`RENEW_MARKETING`, `RENEW_TELEMARKETING`, `RENEW_EVENT`, `RENEW_BAN_GIAM_DOC`), `extra.renew_of` = loại gốc; loại gốc Ngừng thì bản Renew Ngừng theo. Nguồn và Kênh giữ như cơ hội gốc: luật «nguồn thuộc loại nguồn» của cơ hội cho loại Renew nhận nguồn của loại gốc. Lead không nhận loại Renew.
+- Cơ hội thêm `opportunity_kind` (NEW Mới / RENEW Tái khai thác) và `renewed_from_id`.
+
+| Hàm | Ai gọi | Việc | Mã lỗi (từng dòng, vào danh sách bỏ qua) |
+|---|---|---|---|
+| `app.renew_opportunities(p_ids, p_owner_id)` | OPPORTUNITY · SUA + TAO (giao người khác: GIAO_VIEC) | Một hoặc hàng loạt (tối đa `list_page_size_max`). Đang chăm sóc thì tự Dừng chăm sóc lý do «Chuyển tái khai thác» (huỷ kèm như trên); đang dừng thì giữ lý do cũ. Tạo cơ hội mới ở L1, loại Renew tương ứng (Renew của Renew giữ nguyên), chiến dịch trống, chép danh sách em; không chép lịch hẹn, phiếu test, báo giá. Ghi chú hệ thống ở cả hai cơ hội. Trả `{created, skipped}`. | HMT_KHONG_CO_QUYEN, HMT_BAN_GHI_DA_GOP, HMT_CO_HOI_CO_DON_DA_DUYET, HMT_PHIEU_DANG_DO, HMT_TRUNG_CO_HOI_DANG_CHAM_SOC, HMT_NGUOI_PHU_TRACH_SAI; cả lần: HMT_THIEU_THONG_TIN, HMT_QUA_NHIEU_DONG |
+| `app.renew_one_opportunity`, `app.renew_source_type` | nội bộ | Hàm con. | |
+
+- **C6:** người phụ trách = người chọn chung (hàng loạt); không chọn thì người cũ nếu còn hoạt động ở cơ sở; không thì người bấm.
+- **C5 (`report.lead_funnel`):** cột `opportunities` không đếm cơ hội Renew; cột `opportunities_won` đếm LEAD có cơ hội (gốc hoặc Renew nối tiếp) ở L8, mỗi lead một lần.
+- Báo cáo marketing đếm theo loại nguồn thường (Marketing…), loại Renew riêng nên không lẫn.
+
+## Chưa làm
+- Lọc, Group By, xuất theo «Chăm sóc», «Loại cơ hội», «Lý do dừng» và mặc định danh sách/Kanban chỉ Đang chăm sóc: mig 897 (sau mig 893 của Code A).
+- Ô Loại nguồn ở màn tạo/sửa lead, cơ hội phải ẩn 4 loại Renew (làm ở PR giao diện).

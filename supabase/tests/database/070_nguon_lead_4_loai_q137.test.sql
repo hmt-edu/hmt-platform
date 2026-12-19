@@ -60,9 +60,9 @@ update app.user_role set is_active = false where role_code = 'ADMIN' and is_acti
 
 
 -- ================= (1) Danh mục sau migration =================
-select is((select array_agg(code order by code) from app.catalog_item where catalog_code = 'SOURCE_TYPE' and is_active),
-          array['EVENT', 'MARKETING', 'TELEMARKETING'], '30/11: chỉ còn 3 loại nguồn đang dùng');
-select is((select array_agg(code order by code) from app.catalog_item where catalog_code = 'SOURCE_TYPE' and not is_active),
+select is((select array_agg(code order by code) from app.catalog_item where catalog_code = 'SOURCE_TYPE' and is_active and not extra ? 'renew_of'),
+          array['EVENT', 'MARKETING', 'TELEMARKETING'], '30/11: chỉ còn 3 loại nguồn gốc đang dùng (loại Renew mig 896 kiểm ở bài 896)');
+select is((select array_agg(code order by code) from app.catalog_item where catalog_code = 'SOURCE_TYPE' and not is_active and not extra ? 'renew_of'),
           array['BAN_GIAM_DOC', 'REFERRAL', 'UPSALE'], 'Loại cũ Referral, Upsale, Ban Giám Đốc đã Ngừng (không xoá)');
 select is((select count(*)::int from app.catalog_item where catalog_code = 'SOURCE' and is_active), 12, 'Q-137: 12 nguồn đang dùng (11 + Transfer, mig 871)');
 select is((select count(*)::int from app.catalog_item s join app.catalog_item t on t.id = s.parent_id
