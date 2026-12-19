@@ -44,12 +44,15 @@ test('GV-05: Cả lớp có mặt thì tự lưu ngay; tải lại vẫn còn (C
     'true',
   );
   await expect(page.getByRole('link', { name: 'Tiếp theo: Ghi nội dung buổi' })).toHaveCount(0);
+  // Artifact 18ef (Chat 10:10 18/12): chân có «Lưu nháp», không «Quay lại».
+  await expect(page.getByRole('button', { name: 'Lưu nháp' })).toBeVisible();
+  await expect(page.getByRole('link', { name: /Quay lại/ })).toHaveCount(0);
   await expectAccessible(page);
   await page.getByRole('button', { name: /Tick nhanh: có mặt cả lớp/ }).click();
   await page.getByRole('alertdialog').getByRole('button', { name: 'Đồng ý' }).click();
   await expect(page.getByText('Đã điểm danh 3/3')).toBeVisible();
   await expect(page.getByRole('button', { name: 'Lưu điểm danh' })).toHaveCount(0);
-  await expect(page.getByText(/^Đã lưu \d{2}:\d{2}$/)).toBeVisible();
+  await expect(page.getByTitle(/^Đã lưu \d{2}:\d{2}$/)).toBeVisible();
   await page.reload();
   await expect(page.getByText('Đã điểm danh 3/3')).toBeVisible();
   // RS-511 L11: thanh nút bám đáy khung dù danh sách ngắn, ở cả màn rộng.
@@ -93,7 +96,7 @@ test('GV-05: tự lưu: bấm trạng thái là lưu, rời màn không hỏi l�
     .getByRole('radiogroup', { name: `Trạng thái của ${seed.names[2]}` })
     .getByRole('radio', { name: 'Đi muộn' })
     .click();
-  await expect(page.getByText(/^Đã lưu \d{2}:\d{2}$/)).toBeVisible();
+  await expect(page.getByTitle(/^Đã lưu \d{2}:\d{2}$/)).toBeVisible();
   const menu = isPhone(page) ? 'Thanh điều hướng Cổng giáo viên' : 'Menu Cổng giáo viên';
   await page
     .getByRole('navigation', { name: menu })

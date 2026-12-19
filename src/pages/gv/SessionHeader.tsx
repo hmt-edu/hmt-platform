@@ -31,7 +31,7 @@ export function SessionHeader({
     .filter(Boolean)
     .join(' · ');
   return (
-    <header className="flex flex-wrap items-center gap-x-4 gap-y-1 rounded-card border border-border bg-surface px-4 py-3">
+    <header className="flex flex-wrap items-center gap-x-4 gap-y-1 rounded-[14px] bg-surface px-4 py-3 shadow-1">
       <h1 className="sr-only">{heading}</h1>
       <p className="text-h3">
         {/* Artifact S03: «Đại số 8 nâng cao A – Buổi 16» (gạch ngang, không dùng chấm giữa). */}

@@ -24,6 +24,32 @@ const LIST_FIELDS: Record<string, string> = {
   source: 'source',
   channel: 'channel',
   study_mode: 'study_mode',
+  // Cơ hội (mig 893): lý do bỏ test, nguồn tạo, phiếu test mới nhất.
+  skip_reason: 'skip_reason',
+  origin: 'origin',
+  test_status: 'test_status',
+  test_level: 'test_level',
+};
+
+/** Trường lọc chứa chữ (một ô gõ) → khoá bộ lọc của máy chủ (mig 893: không phân biệt dấu). */
+const TEXT_FIELDS: Record<string, string> = {
+  school: 'school_q',
+  need: 'need_q',
+  goal: 'goal_q',
+  self_rating: 'self_rating_q',
+};
+
+/** Trường lọc theo ngày (từ ngày, đến ngày) → tiền tố khoá `<tiền tố>_from`, `<tiền tố>_to` của máy chủ. */
+const DATE_PREFIX: Record<string, string> = {
+  created: 'created',
+  assigned: 'assigned',
+  updated: 'updated',
+  stage_changed: 'stage_changed',
+  last_activity: 'last_activity',
+  order_closed: 'order_closed',
+  test: 'test',
+  birth: 'birth',
+  next: 'next',
 };
 
 const DAY_MS = 86_400_000; // allow-number: số mili giây trong một ngày (mốc "đến ngày" tính hết ngày)
@@ -64,19 +90,28 @@ export function buildLeadFilters(state: ListState, today: Date = new Date()): Le
       filters.branch_id = values[0];
     } else if (cond.field === 'import_batch' && cond.op === 'eq') {
       filters.import_batch_id = values[0];
-    } else if (cond.field === 'created' && cond.op === 'from') {
+    } else if (TEXT_FIELDS[cond.field]) {
+      filters[TEXT_FIELDS[cond.field] as string] = values[0];
+    } else if (cond.field === 'birth_year_from' || cond.field === 'birth_year_to') {
+      if (/^\d+$/.test(values[0] ?? '')) filters[cond.field] = Number(values[0]);
+    } else if (cond.field === 'info_missing') {
+      filters.info_missing = values[0] === 'yes';
+    } else if (DATE_PREFIX[cond.field] && cond.op === 'from') {
       const start = vnDayStartOf(values[0] ?? '');
-      if (start) filters.created_from = start.toISOString();
-    } else if (cond.field === 'created' && cond.op === 'to') {
+      if (start) filters[`${DATE_PREFIX[cond.field]}_from`] = start.toISOString();
+    } else if (DATE_PREFIX[cond.field] && cond.op === 'to') {
       const start = vnDayStartOf(values[0] ?? '');
-      if (start) filters.created_to = new Date(start.getTime() + DAY_MS).toISOString();
+      if (start)
+        filters[`${DATE_PREFIX[cond.field]}_to`] = new Date(start.getTime() + DAY_MS).toISOString();
     }
   }
 
   const range = datePresetInstants(state.datePreset, today);
-  if (range && state.dateField === 'created') {
-    filters.created_from = range.from.toISOString();
-    filters.created_to = new Date(range.to.getTime() + 1).toISOString();
+  // Ô «Ngày»: mốc nhanh áp cho trường ngày đang chọn (Ngày tạo, ngày giao, cập nhật, chuyển giai đoạn, hoạt động...).
+  const prefix = DATE_PREFIX[state.dateField];
+  if (range && prefix) {
+    filters[`${prefix}_from`] = range.from.toISOString();
+    filters[`${prefix}_to`] = new Date(range.to.getTime() + 1).toISOString();
   }
   return filters;
 }
@@ -92,7 +127,23 @@ export function groupFilter(field: string, key: string): LeadFilters {
 }
 
 /** Trường nhóm luôn có giá trị: không có nhóm «Chưa có». */
-const ALWAYS_SET = new Set(['stage', 'source_type', 'source', 'owner', 'branch', 'created_at']);
+const ALWAYS_SET = new Set([
+  'stage',
+  'source_type',
+  'source',
+  'owner',
+  'branch',
+  'created_at',
+  'assigned_at',
+  'updated_at',
+  'stage_changed_at',
+  'last_activity_at',
+  'origin',
+  'info_missing',
+]);
+
+/** Trường nhóm có thể trống → tên trong `empty_fields` của máy chủ khi khác tên trường nhóm (mig 893). */
+const EMPTY_NAME: Record<string, string> = { external_order_closed_on: 'order_closed' };
 
 /** Trường có thể trống mà hàm danh sách lọc được qua `empty_fields` (mig 891). */
 const EMPTY_FIELDS = new Set([
@@ -104,6 +155,12 @@ const EMPTY_FIELDS = new Set([
   'school',
   'need',
   'student_birth_year',
+  'self_rating',
+  'skip_reason',
+  'external_order_closed_on',
+  'test_at',
+  'test_status',
+  'test_level',
 ]);
 
 /** Khoảng thời gian (giờ Việt Nam, `to` loại trừ) của một nhóm ngày/tuần/tháng theo mức gom; khoá lạ thì null. */
@@ -118,6 +175,26 @@ export function groupDateSpan(key: string, level: string): { from: string; to: s
     const end = vnDayStartOf(`${nextMonth[0]}-${String(nextMonth[1]).padStart(2, '0')}-01`);
     return start && end ? { from: start.toISOString(), to: end.toISOString() } : null;
   }
+  if (level === 'quy') {
+    // Khoá «YYYY-Qn»: quý n (1–4) của năm.
+    const m = /^(\d{4})-Q([1-4])$/.exec(key);
+    if (!m) return null;
+    const first = (Number(m[2]) - 1) * QUARTER_MONTHS + 1;
+    const next = first + QUARTER_MONTHS;
+    const start = vnDayStartOf(`${m[1]}-${String(first).padStart(2, '0')}-01`);
+    const end =
+      next > MONTHS_IN_YEAR
+        ? vnDayStartOf(`${Number(m[1]) + 1}-01-01`)
+        : vnDayStartOf(`${m[1]}-${String(next).padStart(2, '0')}-01`);
+    return start && end ? { from: start.toISOString(), to: end.toISOString() } : null;
+  }
+  if (level === 'nam') {
+    const m = /^(\d{4})$/.exec(key);
+    if (!m) return null;
+    const start = vnDayStartOf(`${m[1]}-01-01`);
+    const end = vnDayStartOf(`${Number(m[1]) + 1}-01-01`);
+    return start && end ? { from: start.toISOString(), to: end.toISOString() } : null;
+  }
   const start = vnDayStartOf(key);
   if (!start) return null;
   const days = level === 'tuan' ? DAYS_IN_WEEK : 1;
@@ -126,6 +203,7 @@ export function groupDateSpan(key: string, level: string): { from: string; to: s
     to: new Date(start.getTime() + days * DAY_MS).toISOString(),
   };
 }
+const QUARTER_MONTHS = 3; // allow-number: số tháng trong một quý lịch
 const MONTHS_IN_YEAR = 12; // allow-number: số tháng trong năm lịch, không phải số nghiệp vụ
 const DAYS_IN_WEEK = 7; // allow-number: một tuần lịch (thứ Hai tới Chủ nhật), không phải số nghiệp vụ
 
@@ -141,7 +219,7 @@ export function leadGroupFilter(dateLevels: Record<string, string> = {}) {
       return ALWAYS_SET.has(field)
         ? {}
         : EMPTY_FIELDS.has(field)
-          ? { empty_fields: [field] }
+          ? { empty_fields: [EMPTY_NAME[field] ?? field] }
           : null;
     }
     switch (field) {
@@ -167,27 +245,43 @@ export function leadGroupFilter(dateLevels: Record<string, string> = {}) {
         return { owner_id: key };
       case 'branch':
         return { branch_id: key };
-      case 'created_at':
-      case 'next_appointment_at': {
+      case 'self_rating':
+        return { self_rating: key };
+      case 'skip_reason':
+      case 'origin':
+      case 'test_status':
+      case 'test_level':
+        return { [field]: [key] };
+      case 'info_missing':
+        return { info_missing: key === 'true' };
+      default: {
+        const prefix = DATE_GROUP_PREFIX[field];
+        if (!prefix) return null;
         const span = groupDateSpan(key, dateLevels[field] ?? 'thang');
-        if (!span) return null;
-        return field === 'created_at'
-          ? { created_from: span.from, created_to: span.to }
-          : { next_from: span.from, next_to: span.to };
+        return span ? { [`${prefix}_from`]: span.from, [`${prefix}_to`]: span.to } : null;
       }
-      default:
-        return null;
     }
   };
 }
 
+/** Trường nhóm kiểu ngày → tiền tố khoá lọc khoảng của máy chủ (mig 893). */
+const DATE_GROUP_PREFIX: Record<string, string> = {
+  created_at: 'created',
+  next_appointment_at: 'next',
+  assigned_at: 'assigned',
+  updated_at: 'updated',
+  stage_changed_at: 'stage_changed',
+  last_activity_at: 'last_activity',
+  external_order_closed_on: 'order_closed',
+  test_at: 'test',
+};
+
 /** Ghép bộ lọc đang chọn với bộ lọc của nhóm: khoảng ngày lấy phần giao (nhóm không nới rộng bộ lọc ngày), còn lại nhóm ghi đè. */
 export function mergeLeadFilters(base: LeadFilters, group: LeadFilters): LeadFilters {
   const merged: LeadFilters = { ...base, ...group };
-  for (const [from, to] of [
-    ['created_from', 'created_to'],
-    ['next_from', 'next_to'],
-  ] as const) {
+  for (const prefix of Object.values(DATE_GROUP_PREFIX)) {
+    const from = `${prefix}_from`;
+    const to = `${prefix}_to`;
     const later = (a: unknown, b: unknown) =>
       typeof a === 'string' && typeof b === 'string' ? (b > a ? b : a) : (a ?? b);
     const earlier = (a: unknown, b: unknown) =>
@@ -218,6 +312,19 @@ export const GROUP_FIELD_OF: Record<string, string> = {
   need: 'need',
   created_at: 'created_at',
   next_appointment_at: 'next_appointment_at',
+  // Cơ hội (mig 893).
+  self_rating: 'self_rating',
+  skip_reason: 'skip_reason',
+  origin: 'origin',
+  info_missing: 'info_missing',
+  assigned_at: 'assigned_at',
+  updated_at: 'updated_at',
+  stage_changed_at: 'stage_changed_at',
+  last_activity_at: 'last_activity_at',
+  external_order_closed_on: 'external_order_closed_on',
+  test_at: 'test_at',
+  test_status: 'test_status',
+  test_level: 'test_level',
 };
 
 /** Sắp xếp: chỉ các kiểu máy chủ hỗ trợ (mới nhất, cũ nhất, lịch hẹn gần nhất, tên A-Z); khác thì mặc định. */

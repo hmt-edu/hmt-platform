@@ -20,6 +20,7 @@ import {
   CircleCheck,
   CircleMinus,
   CircleUser,
+  ClipboardCheck,
   ClipboardList,
   CreditCard,
   DoorClosed,
@@ -86,6 +87,7 @@ import {
   CalendarCheck,
   RotateCw,
   Undo2,
+  Save,
   ZoomIn,
   ZoomOut,
   Sun,
@@ -156,6 +158,9 @@ export const ICONS = {
   lock: Lock,
   home: House,
   homework: BookOpenCheck,
+  /** Ba khối màn Nội dung buổi (artifact S06): sách mở «Nội dung đã dạy», bảng kẹp có dấu tích «Buổi Kiểm tra (nếu có)». */
+  lessonContent: BookOpen,
+  examFlag: ClipboardCheck,
   info: Info,
   key: KeyRound,
   loading: LoaderCircle,
@@ -185,6 +190,7 @@ export const ICONS = {
   rotate: RotateCw,
   /** «↺ Làm lại» ở chân các bước buổi dạy (artifact S05, S07). */
   undo: Undo2,
+  save: Save,
   zoomIn: ZoomIn,
   zoomOut: ZoomOut,
 } satisfies Record<string, LucideIcon>;

@@ -127,6 +127,15 @@ export async function resetUserPasswordFull(
   return { password: result.password, loginName: result.loginName ?? null };
 }
 
+/** Đặt mật khẩu tay cho nhân viên không nhận được thư (Admin): máy chủ kiểm chính sách, bắt đổi lần đầu, thu hồi phiên; không trả mật khẩu lại. */
+export async function setUserPassword(
+  supabase: SupabaseClient,
+  userId: string,
+  password: string,
+): Promise<void> {
+  await callFunction(supabase, 'admin-users', { action: 'set_password', userId, password });
+}
+
 /** Đổi quản lý trực tiếp (R-HT-06): người quản lý trống là bỏ quản lý. */
 export async function setUserManager(
   supabase: SupabaseClient,

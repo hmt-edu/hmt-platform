@@ -212,7 +212,7 @@ test('S03: Buổi dạy ghi quá hạn điểm danh, nút «Điểm danh» vào 
     .getByRole('radiogroup', { name: 'Trạng thái của Em giả E2E Chi' })
     .getByRole('radio', { name: 'Có mặt' });
   await present.click();
-  await expect(page.getByText(/^Đã lưu \d{2}:\d{2}$/)).toBeVisible();
+  await expect(page.getByTitle(/^Đã lưu \d{2}:\d{2}$/)).toBeVisible();
   await page.reload();
   await expect(present).toBeChecked();
 });
@@ -260,7 +260,7 @@ test('GV2-01: tự lưu khi điểm danh là việc cuối còn thiếu không c
     .getByRole('radio', { name: 'Vắng có phép' })
     .click();
   // Mig 822 (Chat 09/12 02:48): tự lưu ghi điểm danh, nội dung nhưng KHÔNG chốt buổi.
-  await expect(page.getByText(/^Đã lưu \d{2}:\d{2}$/)).toBeVisible();
+  await expect(page.getByTitle(/^Đã lưu \d{2}:\d{2}$/)).toBeVisible();
   await page.goto(`/gv/buoi/${session}/noi-dung`);
   await page
     .getByRole('radiogroup', { name: 'BTVN của buổi' })

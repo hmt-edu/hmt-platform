@@ -2,6 +2,8 @@
 // Tên đăng nhập gợi ý từ tên, sửa được, không đổi sau khi tạo; email quy ước `<tên đăng nhập>@<tên miền trong Cài đặt>`. Trùng báo ngay ở ô
 // (hàm DB check_account_fields). Tạo xong, mật khẩu tạm hiện một lần ở hộp K4g. Luật và quyền do hàm DB, Edge Function kiểm.
 import { useEffect, useState } from 'react';
+import { checkPassword } from '../../../supabase/functions/_shared/login-rules.ts';
+import { usePasswordPolicy, policyHint } from '../../lib/auth/usePasswordPolicy';
 import { errorOf, useDb } from '../../lib/db';
 import { useDebounced } from '../../lib/useDebounced';
 import { Button } from '../../ui/Button';
@@ -15,6 +17,7 @@ import {
   checkAccountFields,
   createUser,
   setUserEmail,
+  setUserPassword,
   useAccountFormDefaults,
 } from './useUserData';
 import {
@@ -343,6 +346,88 @@ function EmailForm({ open, onOpenChange, userId, label, currentEmail, onDone }: 
         <p className="text-caption text-fg-muted">
           Tên đăng nhập giữ nguyên. Người này bị đăng xuất khỏi mọi thiết bị và đăng nhập lại bằng
           email mới. Việc đổi email ghi nhật ký (email cũ, email mới).
+        </p>
+      </div>
+    </FormDialog>
+  );
+}
+
+type SetPasswordProps = {
+  open: boolean;
+  onOpenChange: (open: boolean) => void;
+  userId: string;
+  label: string;
+  onDone: () => void;
+};
+
+/**
+ * Đặt mật khẩu tay (Admin, QT-02): cho nhân viên không nhận được thư đặt mật khẩu (tài khoản giả, email không dùng được).
+ * Mật khẩu gõ ở đây chỉ gửi một lần cho máy chủ, không hiện lại; người đó bắt đổi ở lần đăng nhập đầu. Luật do Edge Function admin-users kiểm.
+ */
+export function SetPasswordDialog(props: SetPasswordProps) {
+  return props.open ? <SetPasswordForm {...props} /> : null;
+}
+
+function SetPasswordForm({ open, onOpenChange, userId, label, onDone }: SetPasswordProps) {
+  const supabase = useDb();
+  const policy = usePasswordPolicy();
+  const [password, setPassword] = useState('');
+  const [confirm, setConfirm] = useState('');
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const problem = policy && password !== '' ? checkPassword(password, policy) : null;
+  const mismatch =
+    confirm !== '' && confirm !== password ? 'Hai lần nhập mật khẩu không khớp.' : null;
+
+  async function submit() {
+    setBusy(true);
+    setError(null);
+    try {
+      await setUserPassword(supabase, userId, password);
+      onOpenChange(false);
+      onDone();
+    } catch (e) {
+      setError(errorOf(e).message);
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  return (
+    <FormDialog
+      open={open}
+      onOpenChange={onOpenChange}
+      title={`Đặt mật khẩu tay cho ${label}`}
+      confirmLabel="Đặt mật khẩu"
+      canSubmit={policy !== null && password !== '' && problem === null && confirm === password}
+      busy={busy}
+      error={error}
+      onSubmit={() => void submit()}
+    >
+      <div className="flex flex-col gap-3">
+        <TextField
+          label="Mật khẩu mới"
+          required
+          type="password"
+          autoComplete="new-password"
+          value={password}
+          onChange={(e) => setPassword(e.target.value)}
+          error={problem}
+          help={policyHint(policy)}
+        />
+        <TextField
+          label="Nhập lại mật khẩu"
+          required
+          type="password"
+          autoComplete="new-password"
+          value={confirm}
+          onChange={(e) => setConfirm(e.target.value)}
+          error={mismatch}
+        />
+        <p className="text-caption text-fg-muted">
+          Chỉ dùng khi người này không nhận được thư đặt mật khẩu. Mật khẩu cũ hết hiệu lực ngay,
+          người này bị đăng xuất khỏi mọi thiết bị và phải đổi mật khẩu ở lần đăng nhập kế tiếp. Hệ
+          thống không gửi và không hiện lại mật khẩu; thao tác ghi nhật ký (không ghi mật khẩu).
         </p>
       </div>
     </FormDialog>

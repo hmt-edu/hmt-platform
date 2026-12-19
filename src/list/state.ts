@@ -24,6 +24,8 @@ export const GROUP_DATE_LEVEL_LABELS: Record<GroupDateLevel, string> = {
   ngay: 'Ngày',
   tuan: 'Tuần',
   thang: 'Tháng',
+  quy: 'Quý',
+  nam: 'Năm',
 };
 
 /** Bấm một trường ở bảng Group By: chưa chọn thì thêm vào cuối (nếu chưa đủ cấp); đã chọn thì bỏ, cấp sau dồn lên. */
@@ -59,10 +61,13 @@ export function groupDateLevelsParam(
 export const DATE_PRESETS = [
   { key: '', label: 'Tất cả thời gian' },
   { key: 'today', label: 'Hôm nay' },
+  { key: 'yesterday', label: 'Hôm qua' },
   { key: 'week', label: 'Tuần này' },
   { key: 'last-week', label: 'Tuần trước' },
   { key: 'month', label: 'Tháng này' },
   { key: 'last-month', label: 'Tháng trước' },
+  { key: 'quarter', label: 'Quý này' },
+  { key: 'year', label: 'Năm nay' },
 ] as const;
 
 /** Mốc chỉ vài màn dùng (qua `ListConfig.datePresets`), không nằm trong ô chung của CRM; vẫn cần chữ cho chip. */
