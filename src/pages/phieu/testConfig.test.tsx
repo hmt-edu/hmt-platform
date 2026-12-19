@@ -70,14 +70,20 @@ describe('buildTestConfig', () => {
       'cancel_reason',
       'opp_stage',
       'opp_substage',
-      'test_day',
-      'test_week',
-      'created_day',
+      'test_at',
+      'created_at',
     ]);
     has(config.dateFields, ['time', 'created']);
     expect(
       buildTestConfig(catalogs, access(false), []).filterFields.map((f) => f.key),
     ).not.toContain('created_branch');
+  });
+  it('Ngày test, Ngày tạo có ô chọn mức gom như Lead và Cơ hội (mig 899)', () => {
+    const { groupFields } = buildTestConfig(catalogs, access(true), []);
+    expect(groupFields.filter((g) => g.dateLevel).map((g) => [g.key, g.label])).toEqual([
+      ['test_at', 'Ngày test'],
+      ['created_at', 'Ngày tạo'],
+    ]);
   });
   it('mỗi trường nhóm của giao diện có trường nhóm máy chủ tương ứng', () => {
     for (const g of buildTestConfig(catalogs, access(true), []).groupFields) {

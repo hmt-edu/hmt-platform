@@ -353,9 +353,9 @@ export function buildTestConfig(
         label: 'Sub-stage cơ hội',
         value: (r) => r.opportunity_substage_code ?? '',
       },
-      { key: 'test_day', label: 'Ngày test', value: (r) => r.scheduled_at.slice(0, 10) },
-      { key: 'test_week', label: 'Tuần test', value: (r) => r.scheduled_at.slice(0, 10) },
-      { key: 'created_day', label: 'Ngày tạo', value: (r) => r.created_at.slice(0, 10) },
+      // Mig 899: có ô chọn mức Ngày, Tuần, Tháng, Quý, Năm như Lead và Cơ hội (mức Tuần thay trường «Tuần test» cũ).
+      { key: 'test_at', label: 'Ngày test', dateLevel: true, value: () => '' },
+      { key: 'created_at', label: 'Ngày tạo', dateLevel: true, value: () => '' },
     ],
     dateFields: [
       { key: 'time', label: 'Ngày giờ test' },

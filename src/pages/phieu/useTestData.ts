@@ -75,16 +75,23 @@ export function useTestCalendar(
   });
 }
 
-export function useTestGroupCounts(filters: TestFilters, fields: string[], enabled: boolean) {
+export function useTestGroupCounts(
+  filters: TestFilters,
+  fields: string[],
+  enabled: boolean,
+  /** Mức gom của trường ngày đang nhóm (mig 899). */
+  dateLevels: Record<string, string> = {},
+) {
   const supabase = useDb();
   return useQuery({
-    queryKey: ['test-groups', filters, fields],
+    queryKey: ['test-groups', filters, fields, dateLevels],
     enabled: enabled && fields.length > 0,
     placeholderData: keepPreviousData,
     queryFn: () =>
       rpc<GroupCounts>(supabase, 'student_test_group_counts', {
         p_filters: filters,
         p_fields: fields,
+        p_date_levels: dateLevels,
       }),
   });
 }

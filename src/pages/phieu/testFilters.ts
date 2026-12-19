@@ -2,7 +2,8 @@
 // student_test_group_counts, export_student_tests). Hàm thuần, có kiểm thử. R-CRM-07: cùng nhóm HOẶC, khác nhóm VÀ.
 import { datePresetInstants } from '../../lib/dateRange';
 import { vnDayStartOf } from '../../lib/vnDay';
-import type { Condition, ListState } from '../../list/types';
+import type { Condition, GroupDateLevel, ListState } from '../../list/types';
+import { groupDateSpan } from '../lead/leadFilters';
 
 export type TestFilters = Record<string, unknown>;
 
@@ -162,9 +163,9 @@ export const TEST_GROUP_FIELD_OF: Record<string, string> = {
   cancel_reason: 'cancel_reason',
   opp_stage: 'opp_stage',
   opp_substage: 'opp_substage',
-  test_day: 'test_day',
-  test_week: 'test_week',
-  created_day: 'created_day',
+  // Mig 899.
+  test_at: 'test_at',
+  created_at: 'created_at',
 };
 
 /** Trường nhóm có thể để trống → khoá «để trống» của máy chủ (mig 774): mỗi trường một khoá để nhóm hai cấp ghép được. */
@@ -179,13 +180,27 @@ const EMPTY_KEY: Record<string, string> = {
   opp_substage: 'opp_substage_empty',
 };
 
-/** Khoảng một ngày hoặc một tuần (giờ Việt Nam) bắt đầu từ ngày `key` (YYYY-MM-DD); `to` là mốc loại trừ. */
-function daySpan(key: string, days: number): { from: string; to: string } | null {
-  const start = vnDayStartOf(key);
-  if (!start) return null;
-  return { from: start.toISOString(), to: new Date(start.getTime() + days * DAY_MS).toISOString() };
+/** Trường nhóm trước mig 899 (bộ lọc yêu thích đã lưu) → trường ngày mới kèm mức gom giữ đúng ý cũ. */
+const LEGACY_DATE_GROUP: Record<string, { key: string; level: GroupDateLevel }> = {
+  test_day: { key: 'test_at', level: 'ngay' },
+  test_week: { key: 'test_at', level: 'tuan' },
+  created_day: { key: 'created_at', level: 'ngay' },
+};
+
+/** Đổi trường nhóm ngày cũ sang trường mới; không có trường cũ thì trả lại chính trạng thái đó. Chọn cả ngày lẫn tuần test thì giữ cấp đứng trước. */
+export function upgradeTestGroups(state: ListState): ListState {
+  if (!state.group.some((k) => LEGACY_DATE_GROUP[k])) return state;
+  const group: string[] = [];
+  const levels = { ...state.groupDateLevels };
+  for (const k of state.group) {
+    const old = LEGACY_DATE_GROUP[k];
+    const key = old?.key ?? k;
+    if (group.includes(key)) continue;
+    group.push(key);
+    if (old) levels[key] = old.level;
+  }
+  return { ...state, group, groupDateLevels: levels };
 }
-const WEEK_DAYS = 7; // allow-number: một tuần lịch (thứ Hai tới Chủ nhật), không phải số nghiệp vụ
 
 /** Phần giao của khoảng nhóm với khoảng đang lọc (ISO, `to` loại trừ): from muộn hơn, to sớm hơn. */
 function intersect(
@@ -219,15 +234,15 @@ export function mergeTestFilters(base: TestFilters, group: TestFilters): TestFil
 }
 
 /**
- * Bộ lọc của một nhóm Group By để mở dòng của nhóm đó (khoảng ngày, tuần nguyên vẹn; phần giao với bộ lọc đang chọn làm ở
- * mergeTestFilters lúc gọi). `groupFields`: trường nhóm đang chọn; chọn cả «Ngày test» và «Tuần test» thì ngày (hẹp hơn, luôn
- * nằm trong tuần) quyết định.
+ * Bộ lọc của một nhóm Group By để mở dòng của nhóm đó (khoảng thời gian nguyên vẹn của nhóm; phần giao với bộ lọc đang chọn
+ * làm ở mergeTestFilters lúc gọi). `dateLevels`: mức gom của trường ngày đang nhóm (mig 899; thiếu thì tháng). Khoá không khớp mức
+ * (số đếm còn của mức cũ trong lúc tải lại) trả null: nhóm chỉ hiện số đếm, không mở nhầm cả danh sách.
  */
 export function testGroupFilter(
   field: string,
   key: string,
-  groupFields: string[] = [],
-): TestFilters {
+  dateLevels: Record<string, string> = {},
+): TestFilters | null {
   // Nhóm «Chưa có»: gửi khoá «để trống» của trường (mig 774) để dòng mở ra khớp số đếm; trường luôn có giá trị thì không có nhóm này.
   if (key === '') return EMPTY_KEY[field] ? { [EMPTY_KEY[field]]: true } : {};
   if (field === 'status') return { status: [key] };
@@ -244,13 +259,10 @@ export function testGroupFilter(
   if (field === 'room') return { room_id: key };
   if (field === 'creator') return { created_by_id: key };
   if (field === 'exam') return { exam_name: key };
-  if (field === 'test_week' && groupFields.includes('test_day')) return {};
-  if (field === 'test_day' || field === 'test_week') {
-    return daySpan(key, field === 'test_day' ? 1 : WEEK_DAYS) ?? {};
-  }
-  if (field === 'created_day') {
-    const span = daySpan(key, 1);
-    return span ? { created_from: span.from, created_to: span.to } : {};
+  if (field === 'test_at') return groupDateSpan(key, dateLevels[field] ?? 'thang');
+  if (field === 'created_at') {
+    const span = groupDateSpan(key, dateLevels[field] ?? 'thang');
+    return span && { created_from: span.from, created_to: span.to };
   }
   return {};
 }
