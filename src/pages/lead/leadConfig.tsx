@@ -24,6 +24,25 @@ export const EMPTY_LEAD_STATE: ListState = {
   datePreset: '',
 };
 
+/** Cột trên bảng → khoá trong kết quả `export_leads`. Thêm cột thì thêm dòng ở đây (có kiểm thử). */
+export const LEAD_EXPORT_KEYS: Record<string, string> = {
+  code: 'code',
+  parent: 'parent_name',
+  phone: 'parent_phone',
+  student: 'student_name',
+  source_type: 'source_type',
+  source: 'source',
+  medium: 'channel',
+  study_mode: 'study_mode',
+  stage: 'stage',
+  reason: 'cancel_reason',
+  substage: 'substage',
+  owner: 'owner',
+  branch: 'branch',
+  next: 'next_appointment_at',
+  created: 'created_at',
+};
+
 export function buildLeadConfig(
   catalogs: LeadCatalogs,
   access: AccessView,

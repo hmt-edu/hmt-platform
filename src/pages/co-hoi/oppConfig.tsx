@@ -120,6 +120,27 @@ const OPP_EXTRA_GROUP_FIELDS: GroupField<OpportunityRow>[] = [
   },
 ];
 
+/** Cột trên bảng → khoá trong kết quả `export_opportunities`. Thêm cột thì thêm dòng ở đây (có kiểm thử). */
+export const OPP_EXPORT_KEYS: Record<string, string> = {
+  code: 'code',
+  opportunity: 'student_name',
+  parent: 'parent_name',
+  phone: 'parent_phone',
+  study_mode: 'study_mode',
+  stage: 'stage',
+  substage: 'substage',
+  source_type: 'source_type',
+  source: 'source',
+  medium: 'channel',
+  owner: 'owner',
+  branch: 'branch',
+  next: 'next_appointment_at',
+  created: 'created_at',
+  assigned: 'assigned_at',
+  stage_changed: 'stage_changed_at',
+  last_activity: 'last_activity_at',
+};
+
 export function buildOppConfig(
   catalogs: LeadCatalogs,
   access: AccessView,
@@ -234,7 +255,14 @@ export function buildOppConfig(
         sortable: true,
         render: (r) => formatDate(r.created_at),
       },
-      // Hai mốc của mig 893: bật ở nút «Cột».
+      // Ba mốc thời gian: bật ở nút «Cột».
+      {
+        key: 'assigned',
+        label: 'Ngày giao',
+        defaultVisible: false,
+        numeric: true,
+        render: (r) => formatDate(r.assigned_at),
+      },
       {
         key: 'stage_changed',
         label: 'Ngày chuyển giai đoạn',

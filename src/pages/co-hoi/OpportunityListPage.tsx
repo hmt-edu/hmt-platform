@@ -23,7 +23,7 @@ import { Button } from '../../ui/Button';
 import { BulkActionBar, Code, Tag, type SortState } from '../../ui/Data';
 import { Avatar, Spinner } from '../../ui/Feedback';
 import { useToast } from '../../ui/toastContext';
-import { downloadText, toCsv } from '../lead/csv';
+import { downloadText, toCsv, visibleCsvColumns } from '../lead/csv';
 import { buildLeadGroupTree, collectGroupRows } from '../lead/leadGroups';
 import {
   GROUP_FIELD_OF,
@@ -42,6 +42,7 @@ import {
   careFilter,
   withCare,
   buildOppConfig,
+  OPP_EXPORT_KEYS,
   directFilter,
   oppTitle,
 } from './oppConfig';
@@ -69,34 +70,6 @@ const BAR_SEGMENTS = [
   { key: 'overdue', label: 'Quá hạn', tone: 'danger' },
   { key: 'none', label: 'Chưa có lịch', tone: 'neutral' },
 ] as const;
-
-const EXPORT_COLUMNS = [
-  { key: 'code', label: 'Mã' },
-  { key: 'lead', label: 'Lead gốc' },
-  { key: 'parent_name', label: 'Phụ huynh' },
-  { key: 'parent_phone', label: 'SĐT' },
-  { key: 'student_name', label: 'Học sinh' },
-  { key: 'student_birth_year', label: 'Năm sinh' },
-  { key: 'school', label: 'Trường' },
-  { key: 'need', label: 'Nhu cầu' },
-  { key: 'source_type', label: 'Source' },
-  { key: 'source', label: 'Channel' },
-  { key: 'channel', label: 'Medium' },
-  { key: 'study_mode', label: 'Hình thức học' },
-  { key: 'campaign', label: 'Chiến dịch' },
-  { key: 'stage', label: 'Stage' },
-  { key: 'substage', label: 'Sub-stage' },
-  { key: 'owner', label: 'Sale phụ trách' },
-  { key: 'supporter', label: 'Người hỗ trợ' },
-  { key: 'branch', label: 'Cơ sở' },
-  { key: 'next_appointment_at', label: 'Lịch hẹn kế tiếp' },
-  { key: 'created_at', label: 'Ngày tạo' },
-  { key: 'record_status', label: 'Trạng thái' },
-  { key: 'care_status', label: 'Chăm sóc' },
-  { key: 'stop_reason_group', label: 'Nhóm lý do dừng chăm sóc' },
-  { key: 'stop_reason', label: 'Lý do dừng chăm sóc' },
-  { key: 'opportunity_kind', label: 'Loại cơ hội' },
-];
 
 /** Sắp xếp: các kiểu máy chủ hỗ trợ (mới nhất, cũ nhất, lịch hẹn gần nhất, tên học sinh A-Z); khác thì mặc định. */
 function sortParam(sort: SortState): string | undefined {
@@ -247,17 +220,27 @@ export function OpportunityListPage() {
     setExporting(true);
     try {
       const result = await exportOpportunities(supabase, filters);
+      const at = (value: string | number | null | undefined) =>
+        value ? formatDateTime(String(value)) : '';
       const rows = result.rows.map((r) => ({
         ...r,
-        next_appointment_at: r.next_appointment_at
-          ? formatDateTime(String(r.next_appointment_at))
-          : '',
-        created_at: formatDateTime(String(r.created_at)),
-        record_status: r.record_status === 'DA_GOP' ? 'Đã gộp' : 'Đang dùng',
-        care_status: r.care_status === 'lost' ? LOST_LABEL : 'Đang chăm sóc',
-        opportunity_kind: r.opportunity_kind === 'RENEW' ? 'Tái khai thác' : 'Mới',
+        // Như ô Stage trên bảng: cơ hội đã gộp hiện «Đã gộp», đã dừng chăm sóc thì kèm nhãn.
+        stage:
+          r.record_status === 'DA_GOP'
+            ? 'Đã gộp'
+            : r.care_status === 'lost'
+              ? `${String(r.stage ?? '')} (${LOST_LABEL})`
+              : (r.stage ?? null),
+        next_appointment_at: at(r.next_appointment_at),
+        created_at: at(r.created_at),
+        assigned_at: at(r.assigned_at),
+        stage_changed_at: at(r.stage_changed_at),
+        last_activity_at: at(r.last_activity_at),
       }));
-      downloadText(`co-hoi-${vnDayBounds().dateKey}.csv`, toCsv(rows, EXPORT_COLUMNS));
+      downloadText(
+        `co-hoi-${vnDayBounds().dateKey}.csv`,
+        toCsv(rows, visibleCsvColumns(config, state, OPP_EXPORT_KEYS)),
+      );
       toast(
         result.truncated
           ? {
