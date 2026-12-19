@@ -154,13 +154,14 @@ export function usableSources(catalogs: Pick<LeadCatalogs, 'options' | 'children
  * `source_type` = Source, `source` = Channel). `undefined` khi cấp trên chưa chọn gì.
  */
 export function narrowSourceFilter(
-  catalogs: Pick<LeadCatalogs, 'parentCode'>,
+  catalogs: Pick<LeadCatalogs, 'parentCode' | 'renewOf'>,
   base: { value: string; label: string }[],
   conditions: { field: string; value: string | string[] }[],
   level: 'source' | 'channel',
 ) {
   const picked = (key: string) => conditions.filter((c) => c.field === key).flatMap((c) => c.value);
-  const sources = picked('source_type');
+  // Loại «Renew …» dùng chung Channel, Medium của loại gốc (mig 896).
+  const sources = picked('source_type').map((s) => catalogs.renewOf?.(s) ?? s);
   const channels = picked('source');
   const sourceOf = (channel: string | undefined) =>
     catalogs.parentCode('SOURCE', channel, 'SOURCE_TYPE') ?? '';
@@ -197,6 +198,8 @@ export type LeadCatalogs = {
     code: string | null | undefined,
     parentCatalog: string,
   ) => string | undefined;
+  /** Loại nguồn gốc của một loại nguồn «Renew …» (Tái khai thác); loại thường thì undefined. */
+  renewOf?: (code: string) => string | undefined;
   /** Mục này bắt buộc ghi chú khi chọn ("Khác" của lý do huỷ). */
   requiresNote: (catalog: string, code: string | null | undefined) => boolean;
   campaigns: { value: string; label: string }[];
@@ -254,6 +257,7 @@ export function useLeadCatalogs(): LeadCatalogs {
         const parent = item?.parent_id ? byId.get(item.parent_id) : undefined;
         return parent && parent.catalog_code === parentCatalog ? parent.code : undefined;
       },
+      renewOf: (code) => byKey.get(`SOURCE_TYPE|${code}`)?.extra?.renew_of,
       requiresNote: (catalog, code) =>
         code ? byKey.get(`${catalog}|${code}`)?.requires_note === true : false,
       campaigns: (campaigns.data ?? [])

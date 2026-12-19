@@ -31,6 +31,8 @@ const LIST_FIELDS: Record<string, string> = {
   test_level: 'test_level',
   // Cơ hội (mig 897).
   opportunity_kind: 'opportunity_kind',
+  stop_reason_group: 'stop_reason_group',
+  stop_reason: 'stop_reason',
 };
 
 /** Trường lọc chứa chữ (một ô gõ) → khoá bộ lọc của máy chủ (mig 893: không phân biệt dấu). */

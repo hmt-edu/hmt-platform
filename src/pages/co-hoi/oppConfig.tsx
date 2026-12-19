@@ -281,7 +281,8 @@ export function buildOppConfig(
         key: 'source_type',
         label: 'Source',
         type: 'multi',
-        options: catalogs.options('SOURCE_TYPE'),
+        // Có cả loại «Renew …» (Tái khai thác) và loại đã Ngừng kèm nhãn, để lọc được mọi cơ hội.
+        options: catalogs.filterOptions('SOURCE_TYPE'),
       },
       {
         key: 'source',
@@ -350,6 +351,18 @@ export function buildOppConfig(
           { value: 'NEW', label: 'Mới' },
           { value: 'RENEW', label: 'Tái khai thác' },
         ],
+      },
+      {
+        key: 'stop_reason_group',
+        label: 'Nhóm lý do dừng chăm sóc',
+        type: 'multi',
+        options: catalogs.filterOptions('OPP_STOP_REASON_GROUP'),
+      },
+      {
+        key: 'stop_reason',
+        label: 'Lý do dừng chăm sóc',
+        type: 'multi',
+        options: catalogs.filterOptions('OPP_STOP_REASON'),
       },
       { key: 'school', label: 'Trường', type: 'text', ops: ['contains'] },
       { key: 'need', label: 'Nhu cầu', type: 'text', ops: ['contains'] },

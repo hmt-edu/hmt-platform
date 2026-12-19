@@ -201,6 +201,18 @@ describe('bộ lọc Source → Channel → Medium (A-30-26)', () => {
     expect(values(narrowSourceFilter(catalogs, channels, rows, 'source') ?? [])).toEqual(['COLD']);
     expect(values(narrowSourceFilter(catalogs, mediums, rows, 'channel') ?? [])).toEqual(['BUY']);
   });
+  it('Source «Renew …» (Tái khai thác) thì Channel, Medium theo loại gốc', () => {
+    const renew = {
+      ...catalogs,
+      renewOf: (code: string) => (code === 'RENEW_MK' ? 'MK' : undefined),
+    };
+    const rows = [cond('source_type', 'RENEW_MK')];
+    expect(values(narrowSourceFilter(renew, channels, rows, 'source') ?? [])).toEqual([
+      'WEB',
+      'FB',
+    ]);
+    expect(values(narrowSourceFilter(renew, mediums, rows, 'channel') ?? [])).toEqual(['INBOX']);
+  });
   it('chọn Channel thì Medium theo Channel; Channel không có Medium thì rỗng', () => {
     const pick = (code: string) =>
       values(narrowSourceFilter(catalogs, mediums, [cond('source', code)], 'channel') ?? []);

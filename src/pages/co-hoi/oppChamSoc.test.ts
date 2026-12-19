@@ -1,6 +1,6 @@
 // Lọc nhanh «Chăm sóc» ba lựa chọn (đợt 7 việc 4, anh Trường chốt 08:57 19/12/2026).
 import { describe, expect, it } from 'vitest';
-import { leadGroupFilter } from '../lead/leadFilters';
+import { buildLeadFilters, leadGroupFilter } from '../lead/leadFilters';
 import {
   EMPTY_OPP_STATE,
   INITIAL_OPP_STATE,
@@ -30,6 +30,24 @@ describe('Lọc nhanh Chăm sóc', () => {
     expect(careEmptyHint(INITIAL_OPP_STATE)).toBe(hint);
     expect(careEmptyHint(pick('lost'))).toBe(hint);
     expect(careEmptyHint(pick('all'))).toBeUndefined();
+  });
+  it('lọc nâng cao theo loại cơ hội, nhóm lý do, lý do dừng', () => {
+    const cond = (field: string, value: string[]) => ({
+      id: field,
+      field,
+      op: 'in' as const,
+      value,
+    });
+    const conditions = [
+      cond('opportunity_kind', ['RENEW']),
+      cond('stop_reason_group', ['HOC_PHI']),
+      cond('stop_reason', ['KHONG_PHU_HOP_HOC_PHI']),
+    ];
+    expect(buildLeadFilters({ ...EMPTY_OPP_STATE, conditions })).toEqual({
+      opportunity_kind: ['RENEW'],
+      stop_reason_group: ['HOC_PHI'],
+      stop_reason: ['KHONG_PHU_HOP_HOC_PHI'],
+    });
   });
   it('mở dòng của nhóm Chăm sóc, lý do dừng (kể cả nhóm «Chưa có»)', () => {
     const f = leadGroupFilter();
