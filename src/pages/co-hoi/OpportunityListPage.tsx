@@ -36,6 +36,9 @@ import { useLeadCatalogs } from '../lead/useCatalogs';
 import {
   EMPTY_OPP_STATE,
   INITIAL_OPP_STATE,
+  LOST_LABEL,
+  careFilter,
+  withCare,
   buildOppConfig,
   directFilter,
   oppTitle,
@@ -84,6 +87,10 @@ const EXPORT_COLUMNS = [
   { key: 'next_appointment_at', label: 'Lịch hẹn kế tiếp' },
   { key: 'created_at', label: 'Ngày tạo' },
   { key: 'record_status', label: 'Trạng thái' },
+  { key: 'care_status', label: 'Chăm sóc' },
+  { key: 'stop_reason_group', label: 'Nhóm lý do dừng chăm sóc' },
+  { key: 'stop_reason', label: 'Lý do dừng chăm sóc' },
+  { key: 'opportunity_kind', label: 'Loại cơ hội' },
 ];
 
 /** Sắp xếp: các kiểu máy chủ hỗ trợ (mới nhất, cũ nhất, lịch hẹn gần nhất, tên học sinh A-Z); khác thì mặc định. */
@@ -111,9 +118,11 @@ export function OpportunityListPage() {
   const [params, setParams] = useSearchParams();
   const parentLead = params.get('lead');
   const parentCode = params.get('ma') ?? '';
-  const [state, setState] = useState<ListState>(() =>
-    parentLead ? EMPTY_OPP_STATE : INITIAL_OPP_STATE,
+  const careDefault = parentLead ? 'all' : 'active';
+  const [state, setRawState] = useState<ListState>(() =>
+    withCare(parentLead ? EMPTY_OPP_STATE : INITIAL_OPP_STATE, careDefault),
   );
+  const setState = (next: ListState) => setRawState(withCare(next, careDefault));
   const [view, setView] = useState<ViewMode>('list');
   const [sort, setSort] = useState<SortState>(null);
   const [selected, setSelected] = useState<Set<string>>(new Set());
@@ -132,6 +141,7 @@ export function OpportunityListPage() {
       ...buildLeadFilters({ ...state, search: debouncedSearch }),
       ...(parentLead ? { lead_id: parentLead } : {}),
       ...directFilter(state),
+      ...careFilter(state),
     }),
     [state, debouncedSearch, parentLead],
   );
@@ -237,6 +247,8 @@ export function OpportunityListPage() {
           : '',
         created_at: formatDateTime(String(r.created_at)),
         record_status: r.record_status === 'DA_GOP' ? 'Đã gộp' : 'Đang dùng',
+        care_status: r.care_status === 'lost' ? LOST_LABEL : 'Đang chăm sóc',
+        opportunity_kind: r.opportunity_kind === 'RENEW' ? 'Tái khai thác' : 'Mới',
       }));
       downloadText(`co-hoi-${vnDayBounds().dateKey}.csv`, toCsv(rows, EXPORT_COLUMNS));
       toast(
@@ -373,7 +385,7 @@ export function OpportunityListPage() {
           const spec = grouping?.specs.get(key);
           if (spec) leaves.toggle(key, spec.filters, open);
         }}
-        rowMuted={(r) => r.record_status === 'DA_GOP'}
+        rowMuted={(r) => r.record_status === 'DA_GOP' || r.care_status === 'lost'}
         onRowClick={(r) => openFrom(`/crm/co-hoi/${r.id}`)}
         kanban={
           board.isPending ? (
@@ -480,6 +492,11 @@ function OppCard({
         {formatPhone(card.parent_phone)} · {card.branch_code}
       </p>
       {source && <p className="text-caption text-fg-muted">{source}</p>}
+      {card.care_status === 'lost' && (
+        <span>
+          <Tag tone="warning">{LOST_LABEL}</Tag>
+        </span>
+      )}
       {card.substage_code && (
         <span>
           <Tag tone="brand">

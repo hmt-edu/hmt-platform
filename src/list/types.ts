@@ -19,6 +19,8 @@ export type QuickOption<Row> = {
 export type QuickGroup<Row> = {
   key: string;
   label: string;
+  /** Chỉ chọn một: bấm lựa chọn khác thì thay lựa chọn cũ (ví dụ «Chăm sóc» ở Cơ hội). */
+  single?: boolean | undefined;
   options: QuickOption<Row>[];
 };
 

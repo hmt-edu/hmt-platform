@@ -44,8 +44,8 @@ const mount = (userId: string, disabled = false) =>
   );
 
 describe('Cơ hội mở ra có sẵn chip «Tôi phụ trách» (đợt 7 việc 2)', () => {
-  it('trạng thái ban đầu của màn Cơ hội có lọc nhanh Tôi phụ trách, ngoài ra chưa lọc gì', () => {
-    expect(INITIAL_OPP_STATE.quick).toEqual({ mine: ['owner'] });
+  it('trạng thái ban đầu của màn Cơ hội có lọc nhanh Đang chăm sóc và Tôi phụ trách, ngoài ra chưa lọc gì', () => {
+    expect(INITIAL_OPP_STATE.quick).toEqual({ care: ['active'], mine: ['owner'] });
     expect({ ...INITIAL_OPP_STATE, quick: {} }).toEqual(EMPTY_OPP_STATE);
   });
 });
@@ -84,7 +84,7 @@ describe('Favorites «Dùng làm mặc định» thắng trạng thái ban đầ
     saved.data = [row({ is_default: false })];
     mount('u1');
     await act(async () => Promise.resolve());
-    expect(box.state.quick).toEqual({ mine: ['owner'] });
+    expect(box.state.quick).toEqual({ care: ['active'], mine: ['owner'] });
   });
 
   it('người dùng đã bỏ chip trước khi bộ lọc tải xong: không áp đè', async () => {
@@ -104,6 +104,6 @@ describe('Favorites «Dùng làm mặc định» thắng trạng thái ban đầ
     saved.data = [row({})];
     mount('u1', true);
     await act(async () => Promise.resolve());
-    expect(box.state.quick).toEqual({ mine: ['owner'] });
+    expect(box.state.quick).toEqual({ care: ['active'], mine: ['owner'] });
   });
 });
