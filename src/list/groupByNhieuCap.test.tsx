@@ -168,10 +168,10 @@ describe('GroupPanel', () => {
   });
 });
 
-describe('Kanban không gom theo Group By (Ra soát 00:16 20/12)', () => {
-  const screenOf = (view: 'list' | 'kanban') => (
+describe('Kanban, Lịch không gom theo Group By (Ra soát 00:16 20/12)', () => {
+  const screenOf = (view: 'list' | 'kanban' | 'calendar') => (
     <ListScreen<never>
-      config={{ ...configOf(3), views: ['list', 'kanban'] }}
+      config={{ ...configOf(3), views: ['list', 'kanban', 'calendar'] }}
       state={{ ...BLANK, search: 'Lan', group: ['owner', 'stage'] }}
       onStateChange={() => undefined}
       view={view}
@@ -181,20 +181,24 @@ describe('Kanban không gom theo Group By (Ra soát 00:16 20/12)', () => {
       rowLabel={() => ''}
       groupTree={[]}
       kanban={<p>Cột theo Stage</p>}
+      calendar={<p>Lịch tuần</p>}
     />
   );
   const chip = () => screen.queryByRole('button', { name: /Bỏ điều kiện: Group By/ });
   const note = () => screen.queryByText('Group By chỉ áp cho danh sách');
 
-  it('Kanban ẩn chip Group By và ghi dòng nhắc, chip khác giữ; về Danh sách chip hiện lại', () => {
-    const { rerender } = render(screenOf('kanban'));
-    expect(chip()).toBeNull();
-    expect(note()).toBeTruthy();
-    expect(screen.getByRole('button', { name: /Bỏ điều kiện: Tìm/ })).toBeTruthy();
-    rerender(screenOf('list'));
-    expect(chip()).toBeTruthy();
-    expect(note()).toBeNull();
-  });
+  it.each(['kanban', 'calendar'] as const)(
+    'kiểu %s ẩn chip Group By và ghi dòng nhắc, chip khác giữ; về Danh sách chip hiện lại',
+    (view) => {
+      const { rerender } = render(screenOf(view));
+      expect(chip()).toBeNull();
+      expect(note()).toBeTruthy();
+      expect(screen.getByRole('button', { name: /Bỏ điều kiện: Tìm/ })).toBeTruthy();
+      rerender(screenOf('list'));
+      expect(chip()).toBeTruthy();
+      expect(note()).toBeNull();
+    },
+  );
 });
 
 describe('Dòng nhóm trong bảng theo khuôn K1_nhom_bang', () => {

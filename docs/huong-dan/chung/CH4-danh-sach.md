@@ -65,7 +65,7 @@ screens: [K03]
    [ẢNH: danh-sach-chon-cot]
 
 ## Đổi kiểu xem: Danh sách, Kanban, Calendar
-Chỉ ở màn có nhiều kiểu (ví dụ Cơ hội). Bấm tên kiểu ở nhóm «Kiểu xem». **Group By** chỉ áp cho danh sách: sang Kanban thì chip Group By tạm ẩn, về danh sách hiện lại. Kanban: mỗi cột là một giai đoạn, kéo thẻ sang cột kế **chỉ đi được khi luật cho phép**, đi sai có thông báo lý do. Calendar: xem theo tuần, tháng, ngày; bấm một mục để mở bản ghi.
+Chỉ ở màn có nhiều kiểu (ví dụ Cơ hội). Bấm tên kiểu ở nhóm «Kiểu xem». **Group By** chỉ áp cho danh sách: sang Kanban hoặc Calendar thì chip Group By tạm ẩn, về danh sách hiện lại. Kanban: mỗi cột là một giai đoạn, kéo thẻ sang cột kế **chỉ đi được khi luật cho phép**, đi sai có thông báo lý do. Calendar: xem theo tuần, tháng, ngày; bấm một mục để mở bản ghi.
 [ẢNH: chuyen-kanban], [ẢNH: chuyen-calendar]
 
 ## Phân trang
