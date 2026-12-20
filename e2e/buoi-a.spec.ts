@@ -149,3 +149,36 @@ test('GV-05: giáo viên không thấy lý do liên hệ phụ huynh do vận h�
   // S05 (mig 872): cột «Ghi chú vận hành» nay có, nhưng chỉ chứa «Ghi chú gửi giáo viên» (ops_visible_note), không phải ops_note ở trên.
   await expect(li).toContainText('Ghi chú vận hành: —');
 });
+
+test('Điểm danh: cskh gõ «Ghi chú gửi GV», tải lại còn chữ; giáo viên thấy ở «Ghi chú vận hành»', async ({
+  page,
+  browser,
+}) => {
+  const name = seed.names[0];
+  await enterAs(page, 'cskh.cs5');
+  await page.goto('/crm/diem-danh');
+  await page.getByRole('searchbox').fill(name);
+  // Em này có cả ở buổi «khác»: chỉ ghi ở dòng của buổi Chốt lịch do giáo viên của bài dạy.
+  const row = page
+    .getByRole('table', { name: 'Điểm danh' })
+    .getByRole('row')
+    .filter({ has: page.locator(`a[href="/crm/buoi-hoc/${seed.chot}"]`) })
+    .filter({ hasText: name });
+  await row.getByRole('button', { name: `Sửa ghi chú gửi giáo viên ${name}` }).click();
+  await row.getByRole('textbox', { name: `Ghi chú gửi giáo viên ${name}` }).fill('Em xin về sớm');
+  await row.getByRole('button', { name: 'Lưu' }).click();
+  await expect(page.getByText('Đã lưu ghi chú gửi giáo viên', { exact: true })).toBeVisible();
+  await page.reload();
+  await page.getByRole('searchbox').fill(name);
+  await expect(row).toContainText('Em xin về sớm');
+
+  // Giáo viên đăng nhập ở trình duyệt riêng để không dính phiên CSKH.
+  const gv = await (await browser.newContext()).newPage();
+  await loginStaff(gv, nguoiDayBai('gv'));
+  await expect(gv).toHaveURL(/\/gv$/);
+  await gv.goto(`/gv/buoi/${seed.chot}/diem-danh`);
+  await expect(gv.getByRole('listitem').filter({ hasText: name })).toContainText(
+    'Ghi chú vận hành: Em xin về sớm',
+  );
+  await gv.context().close();
+});
