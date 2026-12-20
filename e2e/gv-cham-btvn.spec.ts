@@ -179,6 +179,11 @@ test('GV-08: chấm BTVN buổi trước; em vắng buổi giao bài đặt sẵ
   await row(page, 'Em giả E2E An')
     .getByRole('combobox', { name: /Điểm của/ })
     .selectOption('8');
+  // Artifact S09: số điểm tô theo tình trạng (trước 20/12 luôn đen vì đọc nhầm biến `status` của trình duyệt).
+  if (!isPhone(page))
+    await expect(
+      row(page, 'Em giả E2E An').getByRole('combobox', { name: /Điểm của/ }),
+    ).toHaveClass(/text-success/);
   // Laptop: ô điểm không làm tràn trang ở các cỡ màn (Tester 04:55).
   // Artifact S09 (Ra soát 01:13 16/12): chân chỉ «Đã lưu tự động» · «Về Buổi dạy» · «Đánh dấu đã xong»; không «Quay lại», không dấu ‹.
   await expect(page.getByRole('button', { name: 'Về Buổi dạy', exact: true })).toBeVisible();

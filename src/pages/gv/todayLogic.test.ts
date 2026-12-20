@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import {
   addDays,
   endsAt,
+  formatDayComma,
   formatDayHeading,
   formatDeadline,
   sessionTitle,
@@ -30,6 +31,7 @@ describe('GV-02: chữ hiển thị', () => {
   it('tiêu đề ngày có thứ', () => {
     expect(formatDayHeading('2026-10-24')).toBe('Thứ Bảy 24/10');
     expect(formatDayHeading('2026-10-25')).toBe('Chủ Nhật 25/10');
+    expect(formatDayComma('2026-12-05')).toBe('Thứ Bảy, 05/12');
   });
   it('cộng ngày qua tháng', () => {
     expect(addDays('2026-10-31', 1)).toBe('2026-11-01');

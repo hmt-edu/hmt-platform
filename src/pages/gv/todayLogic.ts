@@ -96,6 +96,10 @@ export function formatDayHeading(dateKey: string): string {
   return `${weekday} ${String(d).padStart(2, '0')}/${String(m).padStart(2, '0')}`;
 }
 
+/** "2026-12-05" → "Thứ Bảy, 05/12" (dải BTVN của S09). */
+export const formatDayComma = (dateKey: string) =>
+  formatDayHeading(dateKey).replace(/ (?=\d{2}\/)/, ', ');
+
 /** "14:00:00" → "14:00". */
 export function hhmm(time: string): string {
   return time.slice(0, 5);

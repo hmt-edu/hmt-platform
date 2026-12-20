@@ -40,6 +40,7 @@ import { GvStepFooter } from './GvStepFooter';
 import { useHomeworkScale } from './useHomeworkScale';
 import { EmptySessionNotice } from './EmptySessionNotice';
 import { useEmptySessionNotice } from './useEmptySessionNotice';
+import { formatDayComma } from './todayLogic';
 import { TEXT_SAVE_DELAY_MS, useAutoSave } from './useAutoSave';
 
 /**
@@ -141,6 +142,7 @@ function GradingForm({
   // «Đã chấm n/N»: trạng thái chốt của cả lớp (mig 892), đếm trên bản nháp để đổi ngay khi chọn; sau khi lưu trùng số `graded` của máy chủ.
   const gradedCount = countGraded(sheet.students, drafts);
   const gradedTotal = sheet.students.length;
+  const gradedDone = gradedTotal > 0 && gradedCount === gradedTotal;
   const conflict = saveError?.code === CONFLICT_CODE;
   // Buổi không còn em nào (Chat 10:26 15/12): nói rõ vì sao, không hiện chip «Đã chấm 0/0» xanh như đã xong, khoá đánh dấu xong.
   const empty = useEmptySessionNotice(sessionId, sheet.students.length === 0);
@@ -219,7 +221,11 @@ function GradingForm({
           canGrade &&
           !empty && (
             // Xanh «xong» chỉ khi có em và đã chấm đủ; mẫu số 0 không phải là xong (Chat 10:26 15/12).
-            <Tag tone={gradedTotal > 0 && gradedCount === gradedTotal ? 'success' : 'warning'}>
+            <Tag
+              pill
+              tone={gradedDone ? 'success' : 'warning'}
+              icon={gradedDone ? 'check' : undefined}
+            >
               Đã chấm {gradedCount}/{gradedTotal}
             </Tag>
           )
@@ -272,17 +278,24 @@ function GradingForm({
             aria-label="BTVN buổi trước"
             className="flex flex-wrap items-center gap-x-4 gap-y-2 rounded-panel border border-brand-100 bg-brand-50 shadow-panel px-4 py-3"
           >
+            <span
+              aria-hidden="true"
+              className="flex size-10 shrink-0 items-center justify-center rounded-box bg-surface text-brand-700"
+            >
+              <Icon name="home" />
+            </span>
             <div className="min-w-0 flex-1">
+              {/* Artifact S09: ngày có thứ, «(Thứ Bảy, 05/12)». */}
               <p className="text-caption text-fg-muted">
-                BTVN giao ở Buổi {sheet.prev.session_no ?? ''} (
-                {formatDate(sheet.prev.session_date)})
+                BTVN giao ở buổi {sheet.prev.session_no ?? ''} (
+                {formatDayComma(sheet.prev.session_date)})
               </p>
-              <p className="font-semibold">{sheet.prev.homework_text}</p>
+              <p className="text-body-lg font-semibold">{sheet.prev.homework_text}</p>
             </div>
             <ul aria-label="Số em theo tình trạng" className="flex flex-wrap gap-2">
               {HOMEWORK_STATUSES.map((st) => (
                 <li key={st.code}>
-                  <Tag tone={STATUS_TONE[st.code]} icon={STATUS_ICON[st.code]}>
+                  <Tag pill tone={STATUS_TONE[st.code]} icon={STATUS_ICON[st.code]}>
                     {st.label} {countByStatus(sheet.students, drafts, st.code)}
                   </Tag>
                 </li>
@@ -330,7 +343,8 @@ function GradingForm({
             role="region"
             aria-label="Danh sách chấm BTVN"
             tabIndex={0}
-            className="focus-ring relative flex flex-col gap-3 lg:min-h-32 lg:flex-1 lg:overflow-y-auto"
+            // Artifact S09: laptop là MỘT thẻ bảng kéo tới chân màn kể cả khi lớp ít em; điện thoại mỗi em một thẻ.
+            className="focus-ring relative flex flex-col gap-3 lg:min-h-32 lg:flex-1 lg:overflow-y-auto lg:rounded-panel lg:border lg:border-[var(--gv-cool-100)] lg:bg-surface lg:shadow-panel"
           >
             {/* Artifact S09 (Chat 12:18 15/12): không có dòng «Học sinh có mặt · n» / «Có trạng thái n/N» trên bảng. */}
             <section aria-label="Học sinh có mặt" className="flex flex-col gap-2">
@@ -341,7 +355,7 @@ function GradingForm({
               <div
                 aria-hidden="true"
                 className={cn(
-                  'hidden rounded-t-panel border border-[var(--gv-cool-100)] bg-surface-subtle px-4 py-2 text-caption font-semibold text-fg-muted',
+                  'sticky top-0 z-[2] hidden bg-info-subtle px-4 py-2.5 text-caption font-semibold',
                   ROW,
                 )}
               >
@@ -349,7 +363,7 @@ function GradingForm({
                 <span>Học sinh</span>
                 <span>Tình trạng BTVN</span>
                 <span className="text-center">{scale ? `Điểm (thang ${scale.max})` : 'Điểm'}</span>
-                <span>Ghi chú</span>
+                <span className="pl-2.5">Ghi chú</span>
               </div>
               <ul className="flex flex-col gap-2 lg:-mt-2 lg:gap-0">
                 {sheet.students.map((row, no) => {
@@ -360,8 +374,8 @@ function GradingForm({
                       key={row.student_id}
                       onKeyDown={(event) => onKey(row, event)}
                       className={cn(
-                        'flex flex-col gap-2 rounded-lg border border-border bg-surface p-3',
-                        'lg:rounded-none lg:border-t-0 lg:border-x-[var(--gv-cool-100)] lg:px-4 lg:py-2 lg:last:rounded-b-panel',
+                        'flex flex-col gap-2 rounded-panel border border-border bg-surface p-3',
+                        'lg:rounded-none lg:border-x-0 lg:border-t-0 lg:border-b-[var(--gv-cool-100)] lg:px-4 lg:py-2',
                         ROW,
                       )}
                     >
@@ -411,8 +425,8 @@ function GradingForm({
                       )}
                       <input
                         aria-label={`Ghi chú cho ${row.full_name}`}
-                        className={INPUT_CLASS}
-                        placeholder="Ghi chú (không bắt buộc)"
+                        className={cn(INPUT_CLASS, NOTE_CLASS)}
+                        placeholder={editable ? 'Thêm ghi chú…' : undefined}
                         value={draft.note}
                         disabled={!editable}
                         onBlur={() => void auto.flush()}
@@ -435,7 +449,10 @@ function GradingForm({
             </section>
 
             {sheet.absent_now.length > 0 && (
-              <section aria-labelledby="gv08-absent" className="flex flex-col gap-2">
+              <section
+                aria-labelledby="gv08-absent"
+                className="flex flex-col gap-2 lg:px-4 lg:pb-4"
+              >
                 <h2 id="gv08-absent" className="text-h4">
                   Em vắng buổi này · {sheet.absent_now.length}
                 </h2>
@@ -447,7 +464,7 @@ function GradingForm({
                   {sheet.absent_now.map((a) => (
                     <li
                       key={a.student_id}
-                      className="rounded-lg border border-border p-3 text-body"
+                      className="rounded-panel border border-border p-3 text-body"
                     >
                       {a.full_name}{' '}
                       <span className="text-caption text-fg-muted">
@@ -458,7 +475,7 @@ function GradingForm({
                 </ul>
               </section>
             )}
-            {lateSection}
+            {lateSection && <div className="lg:px-4 lg:pb-4">{lateSection}</div>}
           </div>
         </>
       )}
@@ -509,7 +526,12 @@ function StatusButtons({
           // Canvas S09: laptop là năm nút biểu tượng một hàng; tên đầy đủ ở aria-label và khi rê chuột.
           // Nút đang chọn tô theo trạng thái (RS-511 L8).
           tone="none"
-          className={cn('h-11 gap-1 sm:h-control-sm lg:min-w-10', PICKED[option.code])}
+          className={cn(
+            'h-11 gap-1 sm:h-control-sm lg:h-9 lg:w-9 lg:px-0',
+            // Artifact S09: nút vuông viền nhạt, nền trắng kể cả khi buổi chỉ xem.
+            value !== option.code && 'lg:border-border lg:bg-surface',
+            PICKED[option.code],
+          )}
           aria-label={option.label}
           title={`${option.label} (phím ${index + 1})`}
           selected={value === option.code}
@@ -540,6 +562,7 @@ function ScoreButtons({
   inTable = false,
   name,
   value,
+  status,
   disabled,
   onPick,
 }: {
@@ -601,7 +624,7 @@ function LateRow({ item, sessionId }: { item: LateItem; sessionId: string }) {
   }
 
   return (
-    <li className="flex flex-col gap-2 rounded-lg border border-border p-3">
+    <li className="flex flex-col gap-2 rounded-panel border border-border p-3">
       <div className="flex flex-wrap items-center gap-2">
         <span className="text-body font-medium">{item.full_name}</span>
         <span className="text-caption text-fg-muted">
@@ -677,12 +700,20 @@ const ICON_TINT = {
 } as const;
 
 const PICKED = {
-  DA_CHAM: 'aria-pressed:bg-success-solid aria-pressed:text-neutral-0',
-  LAM_CHUA_XONG: 'aria-pressed:bg-warning-solid aria-pressed:text-fg',
-  KHONG_LAM: 'aria-pressed:bg-danger-solid aria-pressed:text-neutral-0',
-  NOP_SAU: 'aria-pressed:bg-info-solid aria-pressed:text-neutral-0',
-  KHONG_AP_DUNG: 'aria-pressed:bg-neutral-600 aria-pressed:text-neutral-0',
+  DA_CHAM:
+    'aria-pressed:border-success-solid aria-pressed:bg-success-solid aria-pressed:text-neutral-0',
+  LAM_CHUA_XONG:
+    'aria-pressed:border-warning-solid aria-pressed:bg-warning-solid aria-pressed:text-fg',
+  KHONG_LAM:
+    'aria-pressed:border-danger-solid aria-pressed:bg-danger-solid aria-pressed:text-neutral-0',
+  NOP_SAU: 'aria-pressed:border-info-solid aria-pressed:bg-info-solid aria-pressed:text-neutral-0',
+  KHONG_AP_DUNG:
+    'aria-pressed:border-neutral-600 aria-pressed:bg-neutral-600 aria-pressed:text-neutral-0',
 } as const;
+
+/** Artifact S09: ô ghi chú trong bảng laptop không viền, không nền; rê chuột hoặc bấm vào mới hiện khung. */
+const NOTE_CLASS =
+  'lg:border-transparent lg:bg-transparent lg:hover:border-border-strong lg:focus-visible:border-focus lg:disabled:border-transparent lg:disabled:bg-transparent lg:disabled:text-fg';
 
 const ROW =
   'lg:grid lg:grid-cols-[2rem_minmax(9rem,14rem)_14rem_9rem_minmax(8rem,1fr)] lg:items-center lg:gap-3';
