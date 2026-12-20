@@ -147,6 +147,25 @@ export async function markAsAssistant(
   }
 }
 
+/** Đặt ghi chú của giáo viên cho một em trong buổi (R-DD-05), để thử màn CRM hiện đúng ghi chú đó. */
+export async function setTeacherNote(
+  sessionId: string,
+  studentName: string,
+  note: string,
+): Promise<void> {
+  const db = new pg.Client({ connectionString: DB_URL });
+  await db.connect();
+  try {
+    await db.query(
+      `update app.session_attendance set teacher_note = $3
+        where session_id = $1 and student_id = (select id from app.student where full_name = $2)`,
+      [sessionId, studentName, note],
+    );
+  } finally {
+    await db.end();
+  }
+}
+
 /**
  * Buổi Chốt lịch hôm nay cùng lớp và giáo viên với buổi `sessionId`, KHÔNG có em nào đang học (anh Trường 09:14 15/12). `hetGio`: các em
  * của buổi `sessionId` có dòng bị loại lúc chốt vì hết giờ (is_active = false, excluded_reason HET_GIO, mig 304), như lớp anh gặp.
