@@ -16,6 +16,7 @@ import { useAuth } from '../../lib/auth/authContext';
 import { useDebounced } from '../../lib/useDebounced';
 import { vnDayBounds } from '../../lib/vnDay';
 import { useAccess } from '../../nav/AccessContext';
+import { withViewBranch } from '../../nav/viewBranch';
 import { Button, ButtonLink } from '../../ui/Button';
 import { Code, Tag, type SortState } from '../../ui/Data';
 import { Alert, Spinner } from '../../ui/Feedback';
@@ -150,13 +151,19 @@ export function TestListPage() {
   const searchState = useMemo(() => ({ ...state, search: debounced }), [state, debounced]);
   const parentFilter = useMemo(() => (parentOpp ? { opportunity_id: parentOpp } : {}), [parentOpp]);
   const window = useMemo(() => windowOf(calMode, anchor), [calMode, anchor]);
+  // Phiếu của một Cơ hội (mở từ bản ghi) không lọc theo ô «Cơ sở đang xem».
+  const viewBranch = parentOpp ? null : access.branchFilter;
   const filters = useMemo(
-    () => ({ ...buildTestFilters(searchState), ...parentFilter }),
-    [searchState, parentFilter],
+    () => withViewBranch({ ...buildTestFilters(searchState), ...parentFilter }, viewBranch),
+    [searchState, parentFilter, viewBranch],
   );
   const calendarFilters = useMemo(
-    () => ({ ...buildTestFilters(searchState, new Date(), window), ...parentFilter }),
-    [searchState, window, parentFilter],
+    () =>
+      withViewBranch(
+        { ...buildTestFilters(searchState, new Date(), window), ...parentFilter },
+        viewBranch,
+      ),
+    [searchState, window, parentFilter, viewBranch],
   );
   const filtersKey = JSON.stringify(filters);
   const sortValue = sortParam(sort);

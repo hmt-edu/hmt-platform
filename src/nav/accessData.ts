@@ -4,7 +4,7 @@ import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useEffect } from 'react';
 import type { SupabaseClient } from '@supabase/supabase-js';
 import { useAuth } from '../lib/auth/authContext';
-import { intSettingQuery, toHmtError } from '../lib/db';
+import { intSettingQuery, rpc, toHmtError } from '../lib/db';
 
 export type PermissionRow = {
   role_code: string;
@@ -20,6 +20,8 @@ export type AccessData = {
   permissions: PermissionRow[];
   roles: RoleRow[];
   branches: BranchRow[];
+  /** Mã cơ sở người này là thành viên thêm (ngoài cơ sở chính). */
+  memberBranchCodes?: string[];
   features: FeatureRow[];
 };
 
@@ -37,9 +39,10 @@ async function rows<T>(
 export async function loadAccessData(
   supabase: SupabaseClient,
   roleCodes: string[],
+  userId: string,
 ): Promise<AccessData> {
   const app = supabase.schema('app');
-  const [permissions, roles, branches, features] = await Promise.all([
+  const [permissions, roles, branches, features, members] = await Promise.all([
     rows<PermissionRow>(
       app
         .from('permission')
@@ -58,8 +61,10 @@ export async function loadAccessData(
         .order('sort_order'),
     ),
     rows<FeatureRow>(app.from('feature_flag').select('module_code, branch_id, enabled')),
+    rpc<{ code: string }[]>(supabase, 'get_user_branch_members', { p_user_id: userId }),
   ]);
-  return { permissions, roles, branches, features };
+  const memberBranchCodes = (members ?? []).map((m) => m.code);
+  return { permissions, roles, branches, features, memberBranchCodes };
 }
 
 // Tham số mà màn đầu của cổng dùng ngay (cỡ trang danh sách): tải CÙNG LÚC với dữ liệu quyền, không đợi màn mở rồi mới gọi (đo 18/11: gọi nối tiếp mất thêm ~0,3 s).
@@ -80,7 +85,7 @@ export function useAccessData() {
     enabled: Boolean(supabase && claims),
     queryFn: () => {
       if (!supabase || !claims) throw new Error('Chưa đăng nhập.');
-      return loadAccessData(supabase, claims.roles);
+      return loadAccessData(supabase, claims.roles, claims.userId);
     },
   });
 }

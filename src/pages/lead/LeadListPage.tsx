@@ -15,6 +15,7 @@ import { formatDateTime } from '../../lib/format';
 import { useDebounced } from '../../lib/useDebounced';
 import { vnDayBounds } from '../../lib/vnDay';
 import { useAccess } from '../../nav/AccessContext';
+import { withViewBranch } from '../../nav/viewBranch';
 import { Button } from '../../ui/Button';
 import { BulkActionBar, Code, Tag, type SortState } from '../../ui/Data';
 import { Avatar, Spinner } from '../../ui/Feedback';
@@ -116,9 +117,10 @@ export function LeadListPage() {
   } | null>(null);
 
   const debouncedSearch = useDebounced(state.search);
+  const { branchFilter } = access;
   const filters = useMemo(
-    () => buildLeadFilters({ ...state, search: debouncedSearch }),
-    [state, debouncedSearch],
+    () => withViewBranch(buildLeadFilters({ ...state, search: debouncedSearch }), branchFilter),
+    [state, debouncedSearch, branchFilter],
   );
   const filtersKey = JSON.stringify(filters);
   const sortValue = sortParam(sort);

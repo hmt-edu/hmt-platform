@@ -33,11 +33,11 @@ const crmPath = (slug: string) => (slug ? `/crm/${slug}` : '/crm');
 function BranchPicker({ className }: { className?: string }) {
   const access = useAccess();
   // Người một cơ sở không chọn cơ sở: cơ sở của mình nằm ở dòng dưới tên (xem AccountMenu).
-  if (!access.seesAllBranches) return null;
+  if (!access.seesAllBranches && access.pickableBranches.length < 2) return null;
   // Ô chọn cơ sở của dữ liệu nghiệp vụ không có Hội sở CS3 (R-HT-02).
   const options = [
     { value: ALL_BRANCHES, label: 'Tất cả cơ sở' },
-    ...access.teachingBranches.map((b) => ({ value: b.id, label: `${b.code} ${b.name}` })),
+    ...access.pickableBranches.map((b) => ({ value: b.id, label: `${b.code} ${b.name}` })),
   ];
   return (
     <Select
