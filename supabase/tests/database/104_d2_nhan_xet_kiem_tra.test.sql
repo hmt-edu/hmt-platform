@@ -262,17 +262,9 @@ select is(app.enrollment_hours_balance(pg_temp.e('a')), 7.00::numeric, 'Buổi k
 select pg_temp.claims(pg_temp.uid('cskh1'), 'aal1');
 select app.set_exam_config(pg_temp.s('p', 3), 'Giữa kỳ', 10, 'NHOM', 3, 4, 3);
 select pg_temp.claims(pg_temp.uid('gv1'), 'aal1');
-select is(pg_temp.err($$select app.set_exam_scores(pg_temp.s('p', 3), jsonb_build_array(jsonb_build_object('student_id', pg_temp.st(1), 'memory', 4, 'understand', 4, 'apply', 2)))$$), 'HMT_DIEM_VUOT_TOI_DA', 'Chặn: điểm một nhóm vượt tối đa của nhóm');
-select is(pg_temp.err($$select app.set_exam_scores(pg_temp.s('p', 3), jsonb_build_array(jsonb_build_object('student_id', pg_temp.st(1), 'memory', 3, 'understand', 4)))$$), 'HMT_DIEM_KHONG_HOP_LE', 'Chặn: thiếu điểm một nhóm có đề');
-select app.set_exam_scores(pg_temp.s('p', 3), jsonb_build_array(jsonb_build_object('student_id', pg_temp.st(1), 'memory', 3, 'understand', 3, 'apply', 2)));
-select is((select total_score from app.exam_score es join app.session_attendance sa on sa.id = es.attendance_id where sa.session_id = pg_temp.s('p', 3) and sa.student_id = pg_temp.st(1)), 8.00::numeric, 'Điểm tổng tự cộng từ ba nhóm: 3 + 3 + 2 (R-V2-20)');
--- Từ migration 130 (F4) buổi đã có điểm chấm thì không đổi cấu hình; ca này kiểm riêng luật nhóm không có đề nên bỏ cờ Đã chấm của điểm giả trước khi đặt lại (bảng không cho xoá).
-select pg_temp.sudo($$update app.exam_score set graded = false where session_id = pg_temp.s('p', 3)$$);
-select pg_temp.claims(pg_temp.uid('cskh1'), 'aal1');
-select app.set_exam_config(pg_temp.s('p', 3), 'Giữa kỳ', 10, 'NHOM', 5, 5, 0);
-select pg_temp.claims(pg_temp.uid('gv1'), 'aal1');
-select app.set_exam_scores(pg_temp.s('p', 3), jsonb_build_array(jsonb_build_object('student_id', pg_temp.st(1), 'memory', 4, 'understand', 3)));
-select is((select total_score from app.exam_score es join app.session_attendance sa on sa.id = es.attendance_id where sa.session_id = pg_temp.s('p', 3) and sa.student_id = pg_temp.st(1)), 7.00::numeric, 'Nhóm không có đề (tối đa 0) bỏ qua, tổng 4 + 3 = 7');
+select is(pg_temp.err($$select app.set_exam_scores(pg_temp.s('p', 3), jsonb_build_array(jsonb_build_object('student_id', pg_temp.st(1), 'memory', 3, 'understand', 4, 'apply', 2)))$$), 'HMT_DIEM_KHONG_HOP_LE', 'Chặn: bỏ nhập theo 3 nhóm, phải gửi điểm tổng (mig 905, Q-58)');
+select app.set_exam_scores(pg_temp.s('p', 3), jsonb_build_array(jsonb_build_object('student_id', pg_temp.st(1), 'total', 7)));
+select is((select total_score from app.exam_score es join app.session_attendance sa on sa.id = es.attendance_id where sa.session_id = pg_temp.s('p', 3) and sa.student_id = pg_temp.st(1)), 7.00::numeric, 'Buổi đặt Theo 3 nhóm trước đây vẫn chấm được bằng điểm tổng');
 -- Sửa điểm sau Done (R-V2-20 mục 5).
 select is(pg_temp.err($$select app.correct_exam_score_after_done(pg_temp.s('p', 2), pg_temp.st(1), '{"total": 9}', 'SUA_SAI_DANH_SACH_DIEM_DANH')$$), 'HMT_KHONG_CO_QUYEN', 'Chặn: giáo viên không sửa điểm kiểm tra sau Done');
 select pg_temp.claims(pg_temp.uid('cskh1'), 'aal1');

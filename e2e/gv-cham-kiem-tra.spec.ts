@@ -115,7 +115,7 @@ test.afterAll(async ({}, testInfo) => {
   await withDb((db) => clear(db, testInfo.project.name));
 });
 
-test('GV-07K: nhập điểm 3 nhóm, tổng tự cộng, chặn vượt tối đa, lưu một lần; em vắng không nhập', async ({
+test('GV-07K: nhập điểm tổng (buổi cũ đặt 3 nhóm cũng vậy, mig 905), chặn vượt tối đa, lưu một lần; em vắng không nhập', async ({
   page,
 }) => {
   await loginStaffUntil(page, nguoiDayBai('gv'), /\/gv$/);
@@ -129,24 +129,20 @@ test('GV-07K: nhập điểm 3 nhóm, tổng tự cộng, chặn vượt tối �
 
   // Tự lưu (Chat 09/12 00:45): không còn nút Lưu.
   await expect(page.getByRole('button', { name: 'Lưu', exact: true })).toHaveCount(0);
-  await page.getByLabel('Nhớ của Em giả E2E An').fill('3');
-  await page.getByLabel('Hiểu của Em giả E2E An').fill('4');
-  await page.getByLabel('Vận dụng của Em giả E2E An').fill('2,5');
-  await expect(page.getByText('Tổng 9,5/10')).toBeVisible();
+  await expect(page.getByLabel('Nhớ của Em giả E2E An')).toHaveCount(0);
+  await page.getByLabel('Điểm tổng của Em giả E2E An').fill('9,5');
   // Điện thoại chấm từng em một (canvas GV-07K): sang em kế (tự lưu em vừa nhập) rồi nhập điểm Bình.
   if (isPhone(page)) {
     await expect(page.getByText(/^Em 1\/3 · /)).toBeVisible();
-    await expect(page.getByLabel('Nhớ của Em giả E2E Bình')).toHaveCount(0);
+    await expect(page.getByLabel('Điểm tổng của Em giả E2E Bình')).toHaveCount(0);
     await page.getByRole('button', { name: 'Em kế ›' }).click();
     await expect(page.getByText(/^Đã lưu \d{2}:\d{2}$/)).toBeVisible();
     await expect(page.getByText(/^Em 2\/3 · /)).toBeVisible();
   }
-  // Một nhóm vượt tối đa: chặn, nêu lý do, không lưu.
-  await page.getByLabel('Nhớ của Em giả E2E Bình').fill('4');
-  await page.getByLabel('Hiểu của Em giả E2E Bình').fill('4');
-  await page.getByLabel('Vận dụng của Em giả E2E Bình').fill('2');
-  await expect(page.getByText('Vượt điểm tối đa của nhóm (3).')).toBeVisible();
-  await page.getByLabel('Nhớ của Em giả E2E Bình').fill('3');
+  // Vượt điểm tối đa: chặn, nêu lý do, không lưu.
+  await page.getByLabel('Điểm tổng của Em giả E2E Bình').fill('10,5');
+  await expect(page.getByText('Điểm phải từ 0 đến 10.')).toBeVisible();
+  await page.getByLabel('Điểm tổng của Em giả E2E Bình').fill('9');
   await page.getByLabel('Nhận xét của Em giả E2E Bình').fill('Làm bài tốt');
   // Chờ đúng lần tự lưu sau khi rời ô (lần lưu trước đó cũng có thể đã hiện «Đã lưu»).
   const saved = page.waitForResponse(
@@ -159,7 +155,7 @@ test('GV-07K: nhập điểm 3 nhóm, tổng tự cộng, chặn vượt tối �
   await saved;
 
   await page.reload();
-  await expect(page.getByLabel('Vận dụng của Em giả E2E An')).toHaveValue('2,5');
+  await expect(page.getByLabel('Điểm tổng của Em giả E2E An')).toHaveValue('9,5');
   if (isPhone(page)) {
     await page.getByRole('button', { name: 'Em kế ›' }).click();
     await page.getByRole('button', { name: 'Em kế ›' }).click();
@@ -175,7 +171,7 @@ test('GV-07K: nhập điểm 3 nhóm, tổng tự cộng, chặn vượt tối �
   await expect(page.getByRole('dialog', { name: 'Xuất nhận xét cả lớp' })).toHaveCount(0);
   // Em vắng: không có ô điểm.
   await expect(page.getByText('Vắng: không nhập điểm, không tự tính 0.')).toBeVisible();
-  await expect(page.getByLabel('Nhớ của Em giả E2E Chi')).toHaveCount(0);
+  await expect(page.getByLabel('Điểm tổng của Em giả E2E Chi')).toHaveCount(0);
 });
 
 test('S03: buổi Kiểm tra, đang ở Chấm BTVN cũ mà bước trước còn thiếu thì bấm lùi «Chấm điểm» vẫn bị chặn (không đi vòng; Chat 20:21 17/12)', async ({

@@ -83,7 +83,7 @@ Luật: R-V2-18 (Q-176), R-V2-19, R-V2-20, R-V2-38, R-V2-39; R-GV-01, R-GV-04 đ
 | `set_student_review_note(buổi, em, nhận xét, định hướng)` | như trên | Không bắt buộc; giáo viên sửa tới khi Hoàn thành |
 | `set_review_exported(buổi, em, đã xuất)` | Điểm danh · Xem | Cờ Đã xuất (R-V2-38), đặt được cả sau Hoàn thành |
 | `set_exam_config(buổi, phạm vi, tối đa, cách nhập, tối đa 3 nhóm)` | Buổi học · Sửa (không phải giáo viên) | Cấu hình buổi Kiểm tra |
-| `set_exam_scores(buổi, [{student_id, total hoặc memory/understand/apply}])` | giáo viên được phân công | Nhập điểm kiểm tra |
+| `set_exam_scores(buổi, [{student_id, total?, status_code?}])` | giáo viên được phân công | Nhập điểm tổng và tình trạng bài kiểm tra (mig 905; bỏ nhập 3 nhóm) |
 | `correct_exam_score_after_done(...)` | Điểm danh · Duyệt | Sửa điểm sau Hoàn thành, bắt buộc lý do |
 | `review_average(dòng điểm danh)`, `parent_message_hint(buổi, em)` | đọc | Trung bình chưa làm tròn; mức 1 đến 4 và 3 câu mẫu |
 
@@ -234,6 +234,13 @@ Luật: R-V2-20, R-GV-04, R-GV-08, R-GV-13. Các hàm ghi điểm (`set_exam_sco
 | ------------------------------------------------ | ------------------------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `exam_grading_sheet(buổi)`                       | Điểm danh · Xem, buổi của mình       | Một lần gọi cho cả màn: buổi, cấu hình (phạm vi, điểm tối đa, cách nhập, tối đa 3 nhóm; null nếu chưa đặt), mọi em kèm điểm danh, điểm, nhận xét       |
 | `save_exam_grading(buổi, điểm, nhận xét)`        | Điểm danh · Sửa, buổi Chốt lịch       | Một giao dịch: ghi điểm (tổng hoặc 3 nhóm, tổng tự cộng) và nhận xét; em vắng không nhập điểm; ngoài giới hạn hoặc buổi Hoàn thành thì chặn, không ghi gì |
+
+**Tình trạng bài kiểm tra từng em (mig 905, Q-58, R-V2-20).** Cột `exam_score.work_status_code` (`DA_LAM`, `KIEM_TRA_BU`, `VANG`) chỉ lưu khi thầy cô chọn khác mức suy từ điểm danh; tình trạng đang có hiệu lực luôn đọc qua `app.exam_work_status(điểm danh, đã chọn)` (nội bộ). Nhờ vậy đổi điểm danh thì tình trạng đi theo, và điểm của em đổi sang vắng vẫn giữ trong dữ liệu nhưng không tính (R-GV-04).
+
+- `set_exam_scores`, `save_exam_grading`: `status_code` = `DA_LAM` kèm `total` thì chấm, `total: null` thì về Chưa chấm, không gửi `total` thì giữ điểm đang có; `KIEM_TRA_BU`, `VANG` thì bỏ điểm. Lỗi: `HMT_EM_CHUA_LAM_BAI`, `HMT_TINH_TRANG_BAI_SAI`, `HMT_DIEM_KHONG_HOP_LE` (thiếu điểm tổng, kể cả lời gọi cũ gửi 3 nhóm), `HMT_DIEM_VUOT_TOI_DA`, `HMT_EM_KHONG_CO_MAT`.
+- `exam_grading_sheet` trả thêm `is_trial`, `exam_status_code`, `exam_status_by_attendance`; `entry_mode` luôn là `TONG`. `student_exam_rows` trả thêm `exam_status_code`.
+- Tiến độ, điều kiện Hoàn thành, trung bình, hạng, phổ điểm, gợi ý lời nhắn đều tính theo em Đã làm bài. Buổi Kiểm tra ghi nhận xét được cho mọi em đã điểm danh; buổi thường giữ nguyên.
+- `correct_exam_score_after_done`: nhập điểm được cho em Kiểm tra bù, em đó thành Đã làm bài.
 
 Chưa làm: sửa điểm sau Hoàn thành (qua ticket, chỉ quản lý đào tạo), «Theo tiêu chí», «Cả lớp», xuất nhận xét (sau 17/11).
 
