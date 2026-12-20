@@ -319,9 +319,7 @@ test('BUOI-07, BUOI-09: Sale chỉ xem lớp, không có mục Yêu cầu học 
   await expect(page.getByRole('button', { name: 'Hành động' })).toHaveCount(0);
 });
 
-test('A25: yêu cầu học bù chọn Buổi kiểm tra: lỗi tổng ba nhóm, rồi gửi duyệt', async ({
-  page,
-}) => {
+test('A25: yêu cầu học bù chọn Buổi kiểm tra: chỉ điểm tối đa, rồi gửi duyệt', async ({ page }) => {
   await enterAs(page, 'cskh.cs5');
   await page.goto(`/crm/yeu-cau-buoi/tao-hoc-bu?lop=${classId}`);
   await page.getByRole('checkbox', { name: new RegExp(STUDENT_A) }).check();
@@ -333,15 +331,8 @@ test('A25: yêu cầu học bù chọn Buổi kiểm tra: lỗi tổng ba nhóm,
   await expect(page.getByText(/Kiểm tra bù \(thi bù\) không trừ giờ/)).toBeVisible();
   await page.getByLabel('Phạm vi kiến thức').fill('Phương trình bậc nhất');
   await page.getByLabel('Điểm tối đa', { exact: true }).fill('10');
-  await pickOption(page, page.getByRole('combobox', { name: 'Cách nhập điểm' }), /3 nhóm/);
-  await page.getByLabel('Điểm tối đa · Nhớ').fill('3');
-  await page.getByLabel('Điểm tối đa · Hiểu').fill('3');
-  await page.getByLabel('Điểm tối đa · Vận dụng').fill('3');
-  await page.getByRole('button', { name: 'Gửi duyệt' }).click();
-  await expect(
-    page.getByText(/Tổng điểm tối đa của ba nhóm phải bằng điểm tối đa của buổi/),
-  ).toBeVisible();
-  await page.getByLabel('Điểm tối đa · Vận dụng').fill('4');
+  // Q-58: chỉ chấm điểm tổng, không còn ô chọn cách nhập.
+  await expect(page.getByRole('combobox', { name: 'Cách nhập điểm' })).toHaveCount(0);
   await page.getByRole('button', { name: 'Gửi duyệt' }).click();
   await expect(page).toHaveURL(/\/crm\/yeu-cau-buoi$/);
 });
