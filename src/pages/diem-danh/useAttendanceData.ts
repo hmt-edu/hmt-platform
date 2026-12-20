@@ -82,6 +82,7 @@ export function useVisibleNotes(sessionIds: string[]) {
     retry: false,
     queryFn: async () => {
       const { data, error } = await supabase
+        .schema('app')
         .from('session_attendance')
         .select('session_id, student_id, ops_visible_note')
         .in('session_id', sessionIds)
