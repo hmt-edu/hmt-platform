@@ -3,41 +3,33 @@ import {
   anyDirty,
   buildExamSave,
   entryOf,
-  gradedProgress,
+  examCounts,
+  gradingBlocked,
+  hasSave,
   initialDraft,
   isExamEditable,
   parseScore,
-  statusOf,
+  withStatus,
   type ExamConfig,
+  type ExamDraft,
   type ExamSheet,
   type ExamStudent,
 } from './exam';
 
-const TONG: ExamConfig = {
-  scope_text: null,
-  max_score: 10,
-  entry_mode: 'TONG',
-  max_memory: 0,
-  max_understand: 0,
-  max_apply: 0,
-};
-const NHOM: ExamConfig = {
-  ...TONG,
-  entry_mode: 'NHOM',
-  max_memory: 3,
-  max_understand: 4,
-  max_apply: 3,
-};
+const TONG: ExamConfig = { scope_text: null, max_score: 10 };
 const st = (id: string, over: Partial<ExamStudent> = {}): ExamStudent => ({
   student_id: id,
   full_name: id,
+  is_trial: false,
   attendance_code: 'CO_MAT',
   attendance_name: 'Có mặt',
+  exam_status_code: 'DA_LAM',
   score: null,
   comment: null,
   improvement: null,
   ...over,
 });
+const diem = (total: number) => ({ score: { total, graded: true } });
 const sheet = (exam: ExamConfig | null, students: ExamStudent[]): ExamSheet => ({
   session: {
     session_id: 's',
@@ -54,84 +46,104 @@ const sheet = (exam: ExamConfig | null, students: ExamStudent[]): ExamSheet => (
   exam,
   students,
 });
-const draft = (over: Partial<ReturnType<typeof initialDraft>>) => ({
-  ...initialDraft(st('x')),
-  ...over,
-});
+const draft = (over: Partial<ExamDraft>): ExamDraft => ({ ...initialDraft(st('x')), ...over });
 
 describe('Chấm kiểm tra (GV-07K)', () => {
   it('đọc số có dấu phẩy; ô trống không phải 0', () => {
     expect(parseScore('8,5')).toBe(8.5);
     expect(parseScore(' ')).toBeNull();
     expect(parseScore('abc')).toBeNull();
+    expect(initialDraft(st('a', diem(7.5))).total).toBe('7,5');
     expect(entryOf(draft({}), TONG).empty).toBe(true);
     expect(entryOf(draft({ total: '0' }), TONG)).toEqual({ total: 0, error: null, empty: false });
   });
 
-  it('điểm tổng: ngoài 0 đến tối đa là lỗi', () => {
-    expect(entryOf(draft({ total: '11' }), TONG).error).toBe('Điểm phải từ 0 đến 10.');
+  it('điểm ngoài 0 đến tối đa là lỗi; em không làm bài thì không có điểm, không có lỗi', () => {
+    expect(entryOf(draft({ total: '10,5' }), TONG).error).toBe(
+      'Điểm phải từ 0 đến 10. Ô này chưa được lưu.',
+    );
     expect(entryOf(draft({ total: '-1' }), TONG).error).not.toBeNull();
-    expect(entryOf(draft({ total: '9' }), TONG).total).toBe(9);
+    expect(entryOf(draft({ total: 'abc' }), TONG).error).not.toBeNull();
+    expect(entryOf(draft({ total: '11', status: 'VANG' }), TONG)).toEqual({
+      total: null,
+      error: null,
+      empty: true,
+    });
   });
 
-  it('3 nhóm: tổng tự cộng, nhóm vượt tối đa hoặc thiếu là lỗi', () => {
-    expect(entryOf(draft({ memory: '3', understand: '4', apply: '2' }), NHOM).total).toBe(9);
-    expect(entryOf(draft({ memory: '4', understand: '4', apply: '2' }), NHOM).error).toBe(
-      'Vượt điểm tối đa của nhóm (3).',
-    );
-    expect(entryOf(draft({ memory: '-1', understand: '4', apply: '2' }), NHOM).error).toBe(
-      'Điểm Nhớ phải từ 0 đến 3.',
-    );
-    expect(entryOf(draft({ memory: '3', understand: '4' }), NHOM).error).toBe(
-      'Nhập điểm Vận dụng (0 đến 3).',
-    );
-  });
-
-  it('nhóm không có đề (tối đa 0) được bỏ qua', () => {
-    const cfg = { ...NHOM, max_apply: 0, max_memory: 5, max_understand: 5 };
-    expect(entryOf(draft({ memory: '5', understand: '5' }), cfg).total).toBe(10);
-  });
-
-  it('lô lưu: chỉ em có mặt đã sửa; em vắng không gửi', () => {
-    const a = st('a');
-    const v = st('v', { attendance_code: 'VANG_CO_PHEP' });
-    const sh = sheet(TONG, [a, v]);
-    const save = buildExamSave(sh, {
-      a: draft({ total: '9', comment: 'tốt' }),
-      v: draft({ total: '5' }),
+  it('một ô sai chỉ giữ lại đúng ô đó: nhận xét của em đó và điểm em khác vẫn lưu', () => {
+    const save = buildExamSave(sheet(TONG, [st('a'), st('b')]), {
+      a: draft({ total: '99', comment: 'sai dấu' }),
+      b: draft({ total: '9' }),
     });
     expect(save).toEqual({
-      scores: [{ student_id: 'a', total: 9 }],
-      notes: [{ student_id: 'a', comment: 'tốt', improvement: '' }],
+      scores: [{ student_id: 'b', total: 9 }],
+      notes: [{ student_id: 'a', comment: 'sai dấu', improvement: '' }],
     });
   });
 
-  it('theo 3 nhóm gửi từng nhóm', () => {
-    const sh = sheet(NHOM, [st('a')]);
+  it('đổi tình trạng gửi kèm mã; sang Kiểm tra bù, Vắng thì không gửi điểm', () => {
+    const a = st('a', diem(8));
+    const v = st('v', { attendance_code: 'VANG_CO_PHEP', exam_status_code: 'VANG' });
+    const save = buildExamSave(sheet(TONG, [a, v]), {
+      a: withStatus(initialDraft(a), 'KIEM_TRA_BU'),
+      v: { ...withStatus(initialDraft(v), 'DA_LAM'), total: '6' },
+    });
+    expect(save.scores).toEqual([
+      { student_id: 'a', status_code: 'KIEM_TRA_BU' },
+      { student_id: 'v', status_code: 'DA_LAM', total: 6 },
+    ]);
+  });
+
+  it('xoá điểm đã chấm: gửi trống để về chưa chấm, không gửi 0', () => {
     expect(
-      buildExamSave(sh, { a: draft({ memory: '3', understand: '4', apply: '2' }) })?.scores,
-    ).toEqual([{ student_id: 'a', memory: 3, understand: 4, apply: 2 }]);
+      buildExamSave(sheet(TONG, [st('g', diem(8))]), { g: draft({ total: '' }) }).scores,
+    ).toEqual([{ student_id: 'g', status_code: 'DA_LAM', total: null }]);
   });
 
-  it('dòng sai hoặc xoá hết điểm đã chấm thì không lưu được', () => {
-    const graded = st('g', {
-      score: { total: 8, memory: null, understand: null, apply: null, graded: true },
-    });
-    expect(buildExamSave(sheet(TONG, [st('a')]), { a: draft({ total: '99' }) })).toBeNull();
-    expect(buildExamSave(sheet(TONG, [graded]), { g: draft({ total: '' }) })).toBeNull();
+  it('giữ định hướng cải thiện cũ khi sửa nhận xét', () => {
+    const a = st('a', { improvement: 'Ôn thêm' });
+    expect(buildExamSave(sheet(TONG, [a]), { a: draft({ comment: 'tốt' }) }).notes).toEqual([
+      { student_id: 'a', comment: 'tốt', improvement: 'Ôn thêm' },
+    ]);
   });
 
-  it('nhận ra thay đổi chưa lưu, tiến độ và tình trạng', () => {
-    const g = st('g', {
-      score: { total: 8, memory: null, understand: null, apply: null, graded: true },
+  it('em chưa điểm danh không gửi; bản nháp trùng bản đã lưu thì không còn gì để gửi', () => {
+    const c = st('c', { attendance_code: null });
+    expect(hasSave(buildExamSave(sheet(TONG, [c]), { c: draft({ total: '5' }) }))).toBe(false);
+    const g = st('g', diem(7.5));
+    const sh = sheet(TONG, [g]);
+    expect(anyDirty(sh, { g: draft({ total: '7.5' }) })).toBe(false);
+    expect(hasSave(buildExamSave(sh, { g: draft({ total: '7.5' }) }))).toBe(false);
+    expect(anyDirty(sh, { g: draft({ total: '70' }) })).toBe(true);
+    // Ô gõ chữ khi chưa có điểm: chưa lưu, rời trang phải hỏi.
+    expect(anyDirty(sheet(TONG, [st('a')]), { a: draft({ total: 'abc' }) })).toBe(true);
+  });
+
+  it('tiến độ: mẫu số là em Đã làm bài; Kiểm tra bù, Vắng không tính vào chưa chấm', () => {
+    const sh = sheet(TONG, [
+      st('g', diem(0)),
+      st('e'),
+      st('s'),
+      st('b', { exam_status_code: 'KIEM_TRA_BU' }),
+      st('v', { exam_status_code: 'VANG', attendance_code: 'VANG_CO_PHEP' }),
+    ]);
+    const n = examCounts(sh, { s: draft({ total: '11' }) });
+    expect(n).toEqual({
+      graded: 1,
+      empty: 1,
+      invalid: 1,
+      makeup: 1,
+      absent: 1,
+      unmarked: 0,
+      total: 3,
     });
-    const sh = sheet(TONG, [g, st('b'), st('c', { attendance_code: null })]);
-    expect(anyDirty(sh, {})).toBe(false);
-    expect(anyDirty(sh, { b: draft({ total: '7' }) })).toBe(true);
-    expect(gradedProgress(sh)).toEqual({ done: 1, total: 2 });
-    expect(statusOf(g, initialDraft(g), TONG)).toBe('Đã chấm');
-    expect(statusOf(sh.students[1]!, initialDraft(sh.students[1]!), TONG)).toBe('Chưa chấm');
-    expect(statusOf(sh.students[2]!, initialDraft(sh.students[2]!), TONG)).toBe('Chưa điểm danh');
+    expect(gradingBlocked(n)).toBe('Còn 2 em làm bài chưa có điểm hợp lệ.');
+    const du = examCounts(sh, { s: draft({ total: '10' }), e: draft({ total: '4' }) });
+    expect(gradingBlocked(du)).toBeNull();
+    expect(gradingBlocked(examCounts(sheet(TONG, [st('c', { attendance_code: null })]), {}))).toBe(
+      'Còn 1 em chưa điểm danh.',
+    );
   });
 
   it('chỉ chấm được khi Chốt lịch và đã có cấu hình', () => {
