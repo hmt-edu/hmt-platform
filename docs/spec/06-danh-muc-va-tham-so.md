@@ -49,6 +49,7 @@ Không danh mục nào được xoá hay đổi mã.
 | 32 | Lý do khoá tài khoản | 1 | Mở | Nghỉ việc, Dừng học, Tạm nghỉ, Nghi lộ mật khẩu, Khác |
 | 33 | Lý do bỏ qua test **(16/10)** | 1 | Mở, luôn có một mục "Lý do khác" (bắt buộc ghi chú) | **(04/11, T3)** BQ1 PH từ chối làm bài test · BQ2 Học sinh đã có kết quả đánh giá trước đó · BQ3 Đã đủ thông tin trình độ qua trao đổi · BQ4 Ghi danh nhanh theo chương trình khuyến mãi · BQ5 Lý do khác. Bốn giá trị cũ (16/10) chuyển Ngừng |
 | 34 | Lý do huỷ lịch hẹn **(16/10 tối)** | 1 | Mở, luôn có "Khác" (bắt buộc ghi chú) | PH báo bận, Không liên lạc được, Tạo nhầm, Khác |
+| 35 | Lý do đi muộn, vắng **(20/12, ĐỀ XUẤT, chờ Q-56)** | 1 | Mở, luôn có "Khác" (bắt buộc ghi chú) | Tan học muộn, Tắc đường, Ốm, Việc gia đình, Thi ở trường, Khác |
 | 29 | Tỉnh, phường | 2 | **Chỉ xem** (Q-110, 08/11: nạp từ file chuẩn, màn Danh mục không thêm, đổi tên, ngừng; migration vẫn sửa được) | Nạp từ file seed (126 phường, xã của Hà Nội; **chốt 12/10**: lấy theo số đã nạp trong repo) |
 | 30 | Tên hiển thị các bước trạng thái (lớp, buổi, ghi danh, đơn, phiếu thu, ticket…) | 1 | Khoá | Danh sách tên ở `docs/design/luat-cho-thiet-ke.md`; nạp dần theo từng giai đoạn có trạng thái đó |
 
