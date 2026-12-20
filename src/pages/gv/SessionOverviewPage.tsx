@@ -1,12 +1,12 @@
 // Buổi dạy (canvas «Cổng Giáo viên» S03, S03a–c; đường dẫn /gv/buoi/:id): tổng quan buổi, danh sách học sinh cuộn trong thẻ,
 // bên phải là nút «Điểm danh» với đồng hồ (app.session_attendance_clock; hạn do máy chủ tính, R-GV-16). Các việc khác của buổi
 // đi bằng thanh bước. Không hiện lý do liên hệ phụ huynh (R-DD-05, R-GV-13).
+import { deadlineLabel } from './scheduleLogic';
 import { Icon } from '../../ui/icons';
 import { useQuery } from '@tanstack/react-query';
 import type { ReactNode } from 'react';
 import { useParams } from 'react-router';
 import { errorOf, FORBIDDEN_CODE, rpc, useDb } from '../../lib/db';
-import { formatNumber } from '../../lib/format';
 import { Button, ButtonLink } from '../../ui/Button';
 import { Tag } from '../../ui/Data';
 import { GvAvatar } from '../../ui/GvAvatar';
@@ -83,7 +83,7 @@ export function SessionOverviewPage() {
           data.completion && (
             <Tag tone={data.completion.late ? 'danger' : 'success'}>
               {data.completion.late
-                ? `Trễ hạn ${formatNumber(data.completion.late_hours)} giờ`
+                ? deadlineLabel(`Trễ hạn ${data.completion.late_hours}h`)
                 : 'Đúng hạn'}
             </Tag>
           )

@@ -447,6 +447,7 @@ describe('GV11 tab Buổi học', () => {
   it('nhãn giờ trễ: số tròn không thập phân, lẻ dùng dấu phẩy, kèm chữ giờ', () => {
     expect(deadlineLabel('Trễ hạn 287.1h')).toBe('Trễ hạn 287,1 giờ');
     expect(deadlineLabel('Trễ hạn 287.0h')).toBe('Trễ hạn 287 giờ');
+    expect(deadlineLabel('Trễ hạn 53.09h')).toBe('Trễ hạn 53,1 giờ');
     expect(deadlineLabel('Đúng hạn')).toBe('Đúng hạn');
   });
 });
