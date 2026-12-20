@@ -79,10 +79,19 @@ it('em Có mặt, chưa điểm danh, hoặc máy chủ chưa có danh sách lý
 
 it('em Vắng: chọn lý do là lưu ngay, sau khi trạng thái đã lưu xong', async () => {
   show('VANG_CO_PHEP');
-  expect(note()).toBeNull();
   fireEvent.change(select()!, { target: { value: 'OM' } });
   await waitFor(() => expect(entries()).toEqual([{ student_id: 'h1', reason_code: 'OM' }]));
   expect(beforeSave.mock.invocationCallOrder[0]).toBeLessThan(rpc.mock.invocationCallOrder[0]!);
+});
+
+it('em Vắng không chọn lý do, chỉ gõ ghi chú thì lưu được (lý do không bắt buộc, Q-56)', async () => {
+  show('VANG_KHONG_PHEP');
+  fireEvent.change(note()!, { target: { value: 'Chưa liên lạc được' } });
+  fireEvent.blur(note()!);
+  await waitFor(() =>
+    expect(entries()).toEqual([{ student_id: 'h1', note: 'Chưa liên lạc được', reason_code: '' }]),
+  );
+  expect(screen.queryByText(/Cần ghi chú/)).toBeNull();
 });
 
 it('trạng thái chưa lưu được thì không gửi lý do', async () => {

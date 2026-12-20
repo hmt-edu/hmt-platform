@@ -71,7 +71,8 @@ export function TeacherReasonCell({
     // Mục cần ghi chú mà ô trống: không gửi, câu nhắc dưới ô nói phải ghi gì.
     if (needsNote && note === '') return;
     if (note === savedNote.trim() && reason === savedReason) return;
-    void save(open ? { note, reason_code: reason } : { note });
+    // Chỉ gửi kèm lý do khi đang chờ ghi chú («Khác» vừa chọn): gửi thừa thì có thể đè lý do vừa chọn ở lần lưu ngay sau.
+    void save(reason !== savedReason && open ? { note, reason_code: reason } : { note });
   }
 
   // Mục đã Ngừng không còn trong danh sách chọn nhưng dòng cũ vẫn phải hiện đúng tên.
@@ -92,20 +93,19 @@ export function TeacherReasonCell({
           disabled={disabled}
         />
       )}
-      {(!open || reason !== '' || savedNote !== '') && (
-        <input
-          key={savedNote}
-          aria-label={`Ghi chú của ${student.full_name}`}
-          aria-describedby={waitingNote ? hintId : undefined}
-          aria-required={needsNote || undefined}
-          className={INPUT_CLASS}
-          defaultValue={savedNote}
-          maxLength={500} // allow-number: khớp giới hạn của hàm DB set_attendance_teacher_note
-          placeholder="Ghi chú"
-          disabled={disabled}
-          onBlur={(event) => leaveNote(event.target.value)}
-        />
-      )}
+      {/* Ô ghi chú luôn hiện: lý do không bắt buộc nên em Vắng chưa chọn lý do vẫn ghi chú được (Tester 17:40 20/12). */}
+      <input
+        key={savedNote}
+        aria-label={`Ghi chú của ${student.full_name}`}
+        aria-describedby={waitingNote ? hintId : undefined}
+        aria-required={needsNote || undefined}
+        className={INPUT_CLASS}
+        defaultValue={savedNote}
+        maxLength={500} // allow-number: khớp giới hạn của hàm DB set_attendance_teacher_note
+        placeholder="Ghi chú"
+        disabled={disabled}
+        onBlur={(event) => leaveNote(event.target.value)}
+      />
       {waitingNote && (
         <p id={hintId} className="text-caption text-on-warning-subtle">
           Cần ghi chú để lưu lý do này
