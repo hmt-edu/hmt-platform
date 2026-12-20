@@ -164,11 +164,14 @@
   --radius-control: var(--radius-md);
   --radius-box: var(--radius-lg);
   --radius-card: var(--radius-lg);
+  /* Thẻ các bước của buổi dạy ở cổng Giáo viên (artifact 18ef): 14px. */
+  --radius-panel: 14px;
 
   --shadow-*: initial;
   --shadow-1: var(--shadow-sm);
   --shadow-2: var(--shadow-md);
   --shadow-3: var(--shadow-lg);
+  --shadow-panel: 0 2px 8px rgb(33 28 22 / 0.04);
 }
 
 @theme {

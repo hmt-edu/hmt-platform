@@ -168,7 +168,10 @@ function ExamForm({ sheet }: { sheet: ExamSheet }) {
   };
 
   return (
-    <div className="flex w-full flex-col gap-3 p-4" onBlurCapture={() => void auto.flush()}>
+    <div
+      className="flex w-full flex-1 flex-col gap-3 p-4 lg:p-0"
+      onBlurCapture={() => void auto.flush()}
+    >
       <UnsavedGuard
         when={dirty && !auto.onlySaving}
         title="Rời trang khi còn phần chưa lưu?"
@@ -210,7 +213,7 @@ function ExamForm({ sheet }: { sheet: ExamSheet }) {
       ) : exam ? (
         <section
           aria-label="Thông tin bài kiểm tra"
-          className="flex flex-wrap items-center gap-x-8 gap-y-2 rounded-card border border-brand-200 bg-brand-50 px-4 py-3"
+          className="flex flex-wrap items-center gap-x-8 gap-y-2 rounded-panel border border-brand-100 bg-brand-50 shadow-panel px-4 py-3"
         >
           <Fact label="Loại buổi">{typeName}</Fact>
           <Fact label="Phạm vi">{exam.scope_text ?? 'Chưa nhập phạm vi kiến thức.'}</Fact>
@@ -314,7 +317,7 @@ function ExamForm({ sheet }: { sheet: ExamSheet }) {
             aria-hidden="true"
             className={cn(
               ROW,
-              'hidden rounded-t-lg border border-b-0 border-border bg-surface-subtle px-3 py-2 text-caption font-bold text-fg-muted',
+              'hidden rounded-t-panel border border-b-0 border-[var(--gv-cool-100)] bg-surface-subtle px-3 py-2 text-caption font-bold text-fg-muted',
             )}
           >
             <span>#</span>
@@ -326,7 +329,7 @@ function ExamForm({ sheet }: { sheet: ExamSheet }) {
           </div>
           {/* Danh sách cuộn trong thẻ, trang không cuộn (canvas S08). */}
           <ul
-            className="flex flex-col gap-2 lg:max-h-[calc(100dvh-28rem)] lg:min-h-64 lg:gap-0 lg:overflow-y-auto"
+            className="flex flex-col gap-2 lg:max-h-[calc(100dvh-26rem)] lg:min-h-64 lg:gap-0 lg:overflow-y-auto"
             aria-label="Học sinh"
           >
             {sheet.students.map((s, i) => (

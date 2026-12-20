@@ -86,6 +86,10 @@ test('GV-06: tự lưu nội dung khi rời ô, BTVN để trống vẫn lưu đ
   ).toBeVisible();
   await expectAccessible(page);
   await expect(page.getByRole('button', { name: 'Lưu', exact: true })).toHaveCount(0);
+  // 6.10 (Chat 02:42 20/12): «‹ Quay lại» bên trái, «Lưu nháp» và «Tiếp theo» bên phải.
+  const backBox = await page.getByRole('link', { name: '‹ Quay lại' }).boundingBox();
+  const draftBox = await page.getByRole('button', { name: 'Lưu nháp' }).boundingBox();
+  expect(backBox!.x).toBeLessThan(draftBox!.x);
 
   // Màn trống không cuộn trang ở 1366x768 (L16).
   const size = page.viewportSize()!;

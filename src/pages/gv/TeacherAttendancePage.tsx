@@ -6,6 +6,7 @@ import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useEffect, useRef, useState, type KeyboardEvent } from 'react';
 import { useParams } from 'react-router';
 import { errorOf, HmtError, rpc, useDb } from '../../lib/db';
+import { PANEL, STEP_FOOTER } from './panelClass';
 import { AttendanceDialogs } from './AttendanceDialogs';
 import { StepGateDialog } from './StepGateDialog';
 import { useAttendanceDraft } from './useAttendanceDraft';
@@ -236,8 +237,8 @@ export function TeacherAttendancePage() {
       </p>
 
       {/* Laptop: một thẻ, danh sách cuộn trong thẻ (không cuộn cả trang); điện thoại: từng em một thẻ. */}
-      {/* Artifact 18ef (Chat 10:10 18/12): thẻ bo 14px, bóng nhẹ, không viền; nền trắng kéo tới chân màn dù ít em. */}
-      <div className="lg:flex lg:flex-1 lg:flex-col lg:overflow-hidden lg:rounded-[14px] lg:bg-surface lg:shadow-1">
+      {/* Artifact 18ef (Chat 10:10 18/12): thẻ bo 14px, viền rất nhạt, bóng nhẹ; nền trắng kéo tới chân màn dù ít em. */}
+      <div className="lg:flex lg:flex-1 lg:flex-col lg:overflow-hidden lg:rounded-panel lg:border lg:border-[var(--gv-cool-100)] lg:bg-surface lg:shadow-panel">
         {/* Artifact S05 (Chat 02:56 15/12): «Tick nhanh» nằm trong thẻ bảng, luôn hiện; bấm ra hộp xác nhận. Lớp rỗng thì ẩn. */}
         {empty ? (
           <EmptySessionNotice notice={empty} />
@@ -344,7 +345,7 @@ export function TeacherAttendancePage() {
       {/* Artifact bản tương tác (Chat 02:52, 02:56 15/12): không có «Lưu nháp» (đã có «Đã lưu tự động»);
           bên trái «↺ Làm lại» (hộp xác nhận), bên phải «‹ Quay lại» cạnh «Tiếp theo». */}
       {!done && (
-        <StickyActionBar>
+        <StickyActionBar className={STEP_FOOTER}>
           <Button
             variant="secondary"
             icon="undo"
@@ -463,7 +464,7 @@ function Shell({
   return (
     <div className="flex w-full flex-1 flex-col gap-3">
       {header || (
-        <div className="rounded-card border border-border bg-surface px-4 py-3">
+        <div className={cn(PANEL, 'bg-surface px-4 py-3')}>
           <h1 className="sr-only">{title}</h1>
           <p className="text-h3">{subtitle ?? title}</p>
         </div>
@@ -516,7 +517,7 @@ function StatusTiles({
           <li
             key={status.code}
             className={cn(
-              'flex items-center gap-3 rounded-[14px] p-3 shadow-1',
+              'flex items-center gap-3 rounded-panel p-3 shadow-panel',
               TILE_TONES[i % TILE_TONES.length],
             )}
           >

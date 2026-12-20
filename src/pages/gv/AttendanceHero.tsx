@@ -111,7 +111,7 @@ export function AttendanceHero({
     <section
       aria-labelledby="gv-hero"
       // Artifact: nền trắng loang cam nhạt ở giữa, viền rất nhạt, không bóng (Ra soát 04:25 15/12 «khung phải»).
-      className="flex h-full flex-col items-center justify-center gap-3 rounded-card border border-brand-100 bg-[radial-gradient(ellipse_at_50%_52%,var(--brand-100)_0%,var(--brand-50)_45%,var(--neutral-0)_85%)] p-6 text-center"
+      className="flex h-full flex-col items-center justify-center gap-3 rounded-panel border border-brand-100 shadow-panel bg-[radial-gradient(ellipse_at_50%_52%,var(--brand-100)_0%,var(--brand-50)_45%,var(--neutral-0)_85%)] p-6 text-center"
     >
       <p
         className={cn(
