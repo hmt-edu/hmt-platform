@@ -18,7 +18,7 @@ import { clockRefetchMs, isHeroState, type AttendanceClock } from './attendanceC
 import { AttendanceHero } from './AttendanceHero';
 import { opsExcusedText, type AttendanceSheet } from './attendanceLogic';
 import { SessionHeader } from './SessionHeader';
-import type { SessionOverview } from './sessionContent';
+import { shownStamp, type SessionOverview } from './sessionContent';
 import { attendanceSheetQuery } from './sessionSheets';
 import { SessionStepBar } from './SessionStepBar';
 import { useSessionOverview } from './useSessionContent';
@@ -68,6 +68,7 @@ export function SessionOverviewPage() {
     );
   }
   const data = overview.data;
+  const stamp = shownStamp(data);
   const title = `${data.subject_name ?? data.class_code}${
     data.session_no ? ` · Buổi ${data.session_no}` : ''
   }`;
@@ -79,12 +80,10 @@ export function SessionOverviewPage() {
         heading={title}
         session={data}
         badge={
-          // Dấu đúng hạn/trễ hạn do hệ thống đóng khi buổi Hoàn thành (R-GV-05).
-          data.completion && (
-            <Tag tone={data.completion.late ? 'danger' : 'success'}>
-              {data.completion.late
-                ? deadlineLabel(`Trễ hạn ${data.completion.late_hours}h`)
-                : 'Đúng hạn'}
+          // Nhãn Đúng hạn, Trễ hạn chỉ hiện ở buổi Hoàn thành (R-GV-15), theo dấu hệ thống đã đóng (R-GV-05).
+          stamp && (
+            <Tag tone={stamp.late ? 'danger' : 'success'}>
+              {stamp.late ? deadlineLabel(`Trễ hạn ${stamp.late_hours}h`) : 'Đúng hạn'}
             </Tag>
           )
         }
@@ -158,14 +157,14 @@ function Overview({ data, students }: { data: SessionOverview; students: number 
   ];
   return (
     <section aria-labelledby="gv-overview" className={CARD}>
-      <h2 id="gv-overview" className="mb-1 text-h4">
+      <h2 id="gv-overview" className="mb-1 text-h3">
         Tổng quan buổi học
       </h2>
       <dl className="divide-y divide-border">
         {rows
           .filter(([, value]) => Boolean(value))
           .map(([label, value]) => (
-            <div key={label} className="grid grid-cols-[9rem_minmax(0,1fr)] gap-2 py-1.5">
+            <div key={label} className="grid grid-cols-[9rem_minmax(0,1fr)] gap-2 py-2">
               <dt className="text-fg-muted">{label}</dt>
               <dd>{value}</dd>
             </div>
@@ -178,7 +177,7 @@ function Overview({ data, students }: { data: SessionOverview; students: number 
 function Students({ sheet, error }: { sheet: AttendanceSheet | undefined; error: string | null }) {
   return (
     <section aria-labelledby="gv-students" className={`${CARD} flex min-h-48 flex-1 flex-col`}>
-      <h2 id="gv-students" className="mb-1 text-h4">
+      <h2 id="gv-students" className="mb-1 text-h3">
         Danh sách học sinh{sheet ? ` (${sheet.students.length})` : ''}
       </h2>
       {error ? (

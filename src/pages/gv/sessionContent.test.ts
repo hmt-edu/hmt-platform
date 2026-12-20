@@ -7,6 +7,7 @@ import {
   isDirty,
   NO_LINES_MESSAGE,
   saveBlocker,
+  shownStamp,
   homeworkModeBlocker,
 } from './sessionContent';
 
@@ -84,4 +85,11 @@ describe('R-V2-35 (14/12): chọn Giao hoặc Không giao BTVN', () => {
     expect(isDirty(saved, { lines: ['a'], homework: '', mode: null })).toBe(false);
     expect(isDirty(saved, { lines: ['a'], homework: '', mode: 'KHONG_GIAO' })).toBe(true);
   });
+});
+
+it('chip Đúng hạn, Trễ hạn chỉ hiện ở buổi Hoàn thành (R-GV-15); buổi đang chốt lịch có dấu cũng không hiện', () => {
+  const completion = { late: false, late_hours: 0, stamped_at: '2026-12-20T12:00:00Z' };
+  expect(shownStamp({ status_code: 'DA_CHOT', completion })).toBeNull();
+  expect(shownStamp({ status_code: 'DONE', completion })).toEqual(completion);
+  expect(shownStamp({ status_code: 'DONE', completion: null })).toBeNull();
 });

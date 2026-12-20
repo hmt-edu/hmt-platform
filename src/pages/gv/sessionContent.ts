@@ -181,3 +181,8 @@ export function conflictCells(
   }
   return out;
 }
+
+/** Dấu Đúng hạn, Trễ hạn để hiện ở thẻ đầu buổi: chỉ buổi Hoàn thành (R-GV-15); buổi chưa xong thì không hiện dù đã có dấu. */
+export function shownStamp(o: Pick<SessionOverview, 'status_code' | 'completion'>) {
+  return o.status_code === 'DONE' ? (o.completion ?? null) : null;
+}

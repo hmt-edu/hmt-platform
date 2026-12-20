@@ -267,7 +267,7 @@ function ParentReportView({ sessionId, data }: { sessionId: string; data: Parent
         session={data.session}
         badge={
           complete && (
-            <Tag tone="success">
+            <Tag pill tone="success">
               <Icon name="check" size={16} /> Buổi đã hoàn tất
             </Tag>
           )
@@ -306,7 +306,7 @@ function ParentReportView({ sessionId, data }: { sessionId: string; data: Parent
       >
         <span
           aria-hidden="true"
-          className="flex size-10 shrink-0 items-center justify-center rounded-lg bg-surface-subtle text-fg-muted"
+          className="flex size-10 shrink-0 items-center justify-center rounded-box bg-info-subtle text-info"
         >
           <Icon name="customers" size={20} />
         </span>
@@ -325,7 +325,10 @@ function ParentReportView({ sessionId, data }: { sessionId: string; data: Parent
         </div>
       </section>
 
-      <section aria-label="Phiếu từng em" className={cn(PANEL, 'overflow-hidden bg-surface')}>
+      <section
+        aria-label="Phiếu từng em"
+        className={cn(PANEL, 'overflow-hidden bg-surface lg:flex-1')}
+      >
         <div className="flex flex-wrap items-center gap-3 px-4 py-3">
           <div className="min-w-0 flex-1">
             <h2 className="text-body-lg font-semibold">Phiếu từng em</h2>
@@ -380,12 +383,14 @@ function ParentReportView({ sessionId, data }: { sessionId: string; data: Parent
                   <td className="px-4 py-2 text-fg-muted">{i + 1}</td>
                   <td className="px-4 py-2 font-medium">{row.name}</td>
                   <td className="px-4 py-2">
-                    <Tag tone={attendanceTone(row.attendanceCode)}>{row.attendance}</Tag>
+                    <Tag pill tone={attendanceTone(row.attendanceCode)}>
+                      {row.attendance}
+                    </Tag>
                   </td>
                   {row.card ? (
                     <>
                       <td className="px-4 py-2">
-                        <Tag tone={exported.has(row.studentId) ? 'success' : 'neutral'}>
+                        <Tag pill tone={exported.has(row.studentId) ? 'success' : 'neutral'}>
                           {exported.has(row.studentId) ? 'Đã xuất' : 'Chưa xuất'}
                         </Tag>
                       </td>
