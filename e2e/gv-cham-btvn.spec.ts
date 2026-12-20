@@ -463,6 +463,39 @@ test('S03: màn Buổi dạy chỉ xem tổng quan và danh sách em, không có
   await expectAccessible(page);
 });
 
+test('GV-07: «Nhận xét chung cả lớp» nhập ở bước Nhận xét HS, tự lưu, mở lại còn nguyên; nội dung buổi không đổi (R-GV-21)', async ({
+  page,
+}) => {
+  // Máy chủ đòi ít nhất một dòng nội dung mới lưu được (R-V2-35).
+  await withDb(async (db) => {
+    await db.query(
+      `insert into app.session_content (session_id, branch_id)
+       select id, branch_id from app.class_session where id = $1 on conflict (session_id) do nothing`,
+      [gradingSession],
+    );
+    await db.query(
+      `insert into app.session_content_line (session_id, branch_id, sort_order, line_text)
+       select id, branch_id, 1, 'Dòng E2E' from app.class_session where id = $1
+       on conflict (session_id, sort_order) do update set line_text = excluded.line_text, is_active = true`,
+      [gradingSession],
+    );
+  });
+  await loginStaffUntil(page, nguoiDayBai('gv'), /\/gv$/);
+  await page.goto(`/gv/buoi/${gradingSession}/cham-nhan-xet`);
+  const comment = page.getByLabel('Nhận xét chung cả lớp');
+  const saved = page.waitForResponse(
+    (r) => r.url().includes('/rpc/save_session_content') && r.ok(),
+  );
+  await comment.fill('Cả lớp làm bài tốt');
+  await comment.blur();
+  await saved;
+  await page.reload();
+  await expect(comment).toHaveValue('Cả lớp làm bài tốt');
+  await expectAccessible(page);
+  await page.goto(`/gv/buoi/${gradingSession}/noi-dung`);
+  await expect(page.getByLabel('Dòng nội dung 1')).toHaveValue('Dòng E2E');
+});
+
 test('GV-08 (L16): lớp 9 em ở 1366x768: trang không cuộn, vùng danh sách lấp tới thanh dưới và thấy ít nhất 6 em', async ({
   page,
 }, testInfo) => {

@@ -341,15 +341,17 @@ function ContentForm({ overview, reload }: { overview: SessionOverview; reload: 
 
       <ExamFlagCard overview={overview} editable={editable} />
 
-      {/* R-GV-21: nhận xét chung cả lớp, không bắt buộc (chuyển từ màn Buổi dạy cũ). */}
-      <div className="short:[&_textarea]:min-h-10">
-        <TextAreaField
-          label="Nhận xét chung cả lớp"
-          value={content.comment}
-          disabled={!editable}
-          onChange={(event) => content.setComment(event.target.value)}
-        />
-      </div>
+      {/* R-GV-21: buổi thường nhập nhận xét chung ở bước Nhận xét HS (Chat 02:42 20/12). Buổi Kiểm tra không có bước đó nên vẫn nhập ở đây. */}
+      {isExam && (
+        <div className="short:[&_textarea]:min-h-10">
+          <TextAreaField
+            label="Nhận xét chung cả lớp"
+            value={content.comment}
+            disabled={!editable}
+            onChange={(event) => content.setComment(event.target.value)}
+          />
+        </div>
+      )}
 
       <p className="text-caption text-fg-muted">
         {isExam

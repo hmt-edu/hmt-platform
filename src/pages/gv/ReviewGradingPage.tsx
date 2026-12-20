@@ -37,6 +37,7 @@ import { ReviewStats } from './ReviewStats';
 import { CriteriaDialog } from './CriteriaDialog';
 import { GvStepFooter } from './GvStepFooter';
 import { AutoSaveStatusView } from './AutoSaveStatusView';
+import { ClassCommentCard, type CommentSave } from './ClassCommentCard';
 import { ClassReportExport } from './ClassReportExport';
 import type { MenuItem } from '../../ui/Overlays';
 import { EmptySessionNotice } from './EmptySessionNotice';
@@ -186,7 +187,14 @@ function ReviewForm({ sheet, readOnly }: { sheet: ReviewSheet; readOnly: boolean
       if (homeworkPart.length > 0) await saveHomework.mutateAsync(homeworkPart);
     },
   });
-  const dirty = auto.pending;
+  // Nhận xét chung cả lớp (R-GV-21) lưu riêng cùng nội dung buổi; chân màn, xuất phiếu và câu hỏi rời trang tính cả ô này.
+  const overview = useSessionOverview(readOnly ? undefined : sessionId);
+  const [comment, setComment] = useState<CommentSave | null>(null);
+  const dirty = auto.pending || (comment?.unsaved ?? false);
+  const flushAll = async () => {
+    const saved = await Promise.all([auto.flush(), comment?.flush() ?? true]);
+    return saved.every(Boolean);
+  };
   /** Đổi bản nháp nhận xét: bấm mức thì lưu ngay, gõ chữ thì chờ ngừng gõ. */
   const changeDraft = (next: ReviewDraft, typing = false) => {
     setDraft(next);
@@ -249,7 +257,10 @@ function ReviewForm({ sheet, readOnly }: { sheet: ReviewSheet; readOnly: boolean
     <div className="flex w-full flex-1 flex-col gap-3 p-4 lg:p-0">
       {/* Đang lưu thì không hỏi (lần lưu sắp xong); còn phần chưa lưu được (đang chờ hẹn, lỗi mạng) thì hỏi lại. */}
       <UnsavedGuard
-        when={dirty && !auto.onlySaving}
+        when={
+          (auto.pending && !auto.onlySaving) ||
+          (comment !== null && comment.unsaved && !comment.onlySaving)
+        }
         title="Rời trang khi còn phần chưa lưu?"
         description="Có thay đổi chưa lưu được. Rời trang thì các thay đổi này sẽ mất."
       />
@@ -401,6 +412,15 @@ function ReviewForm({ sheet, readOnly }: { sheet: ReviewSheet; readOnly: boolean
             </div>
           )}
 
+          {!readOnly && overview.data && (
+            <ClassCommentCard
+              key={sessionId}
+              overview={overview.data}
+              reload={() => void overview.refetch()}
+              onSaveState={setComment}
+            />
+          )}
+
           {!readOnly && (
             // Artifact S07 (Ra soát 11:58, Chat 12:18 15/12): chân có chữ nhắc, «Xem mô tả tiêu chí», «Quay lại» (không dấu ‹), «✓ Đánh dấu đã xong ⌄»
             // (⌄ là hai lối xuất). Không «Làm lại», «Về buổi dạy», «Lưu nháp» (đã tự lưu). Chưa nhận xét đủ thì nút mờ, khoá.
@@ -408,7 +428,7 @@ function ReviewForm({ sheet, readOnly }: { sheet: ReviewSheet; readOnly: boolean
               sessionId={sessionId}
               prevPath="noi-dung"
               status={auto.status}
-              flush={auto.flush}
+              flush={flushAll}
               unsaved={dirty}
               canComplete={sheet.session.status_code === 'DA_CHOT'}
               showBack={false}
