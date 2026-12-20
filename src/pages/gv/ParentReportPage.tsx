@@ -267,8 +267,8 @@ function ParentReportView({ sessionId, data }: { sessionId: string; data: Parent
         session={data.session}
         badge={
           complete && (
-            <Tag pill tone="success">
-              <Icon name="check" size={16} /> Buổi đã hoàn tất
+            <Tag pill tone="success" icon="check">
+              Buổi đã hoàn tất
             </Tag>
           )
         }
