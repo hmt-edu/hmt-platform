@@ -33,6 +33,7 @@ export function GvStepFooter({
   prevAtEnd = false,
   backAtEnd = false,
   autoLabel = false,
+  unsavedNote,
 }: {
   sessionId: string;
   status: AutoSaveStatus;
@@ -67,6 +68,8 @@ export function GvStepFooter({
   backAtEnd?: boolean;
   /** Artifact S09: trạng thái lưu ghi «Đã lưu tự động ✓». */
   autoLabel?: boolean;
+  /** Còn ô nhập sai chưa lưu: hiện thay chữ «Đã lưu tự động». */
+  unsavedNote?: string | undefined;
 }) {
   const overview = useSessionOverview(sessionId).data;
   const [open, setOpen] = useState(false);
@@ -103,7 +106,12 @@ export function GvStepFooter({
       {extra}
       {/* Giữ «Đang lưu… / Đã lưu hh:mm / Chưa lưu được · Thử lại» (nhiều bài e2e và báo lỗi dựa vào đây). */}
       {showStatus && (
-        <AutoSaveStatusView status={status} onRetry={() => void flush()} autoLabel={autoLabel} />
+        <AutoSaveStatusView
+          status={status}
+          onRetry={() => void flush()}
+          autoLabel={autoLabel}
+          unsavedNote={unsavedNote}
+        />
       )}
       {showDraft && (
         <Button loading={status.state === 'saving'} onClick={() => void flush()}>

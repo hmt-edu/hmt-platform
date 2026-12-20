@@ -280,9 +280,12 @@ select is((select es.correction_reason_code from app.exam_score es join app.sess
 select pg_temp.claims(pg_temp.uid('cskh1'), 'aal1');
 select is(pg_temp.session_pending_reason(pg_temp.s('p', 3)), 'Giáo viên chưa chấm điểm kiểm tra 1 em.', 'Bật: buổi kiểm tra còn em chưa chấm thì chưa Done (Q-198)');
 select pg_temp.sudo($$update app.setting_def set value = 'false' where key = 'session_done_requires_review'$$);
-select is(pg_temp.session_pending_reason(pg_temp.s('p', 3)), null, 'Tắt: đã điểm danh xong thì Done được dù chưa chấm điểm (Q-198)');
+select is(pg_temp.session_pending_reason(pg_temp.s('p', 3)), 'Giáo viên chưa chấm điểm kiểm tra 1 em.', 'Tắt: buổi Kiểm tra vẫn đòi đủ điểm (Q-59, mig 907)');
+select pg_temp.claims(pg_temp.uid('gv1'), 'aal1');
+select app.set_exam_scores(pg_temp.s('p', 3), jsonb_build_array(jsonb_build_object('student_id', pg_temp.st(2), 'total', 6)));
+select is(pg_temp.session_pending_reason(pg_temp.s('p', 3)), null, 'Tắt: chấm đủ điểm thì Done được');
 select pg_temp.sudo($$select app.mark_session_done(pg_temp.s('p', 3))$$);
-select is((select status_code from app.class_session where id = pg_temp.s('p', 3)), 'DONE', 'Tắt: buổi Done không cần nhận xét hay điểm (Q-198)');
+select is((select status_code from app.class_session where id = pg_temp.s('p', 3)), 'DONE', 'Tắt: buổi Kiểm tra Done khi đủ điểm, không cần nhận xét (Q-59, Q-198)');
 select is(app.enrollment_hours_balance(pg_temp.e('b')), 5.50::numeric, 'Tắt: giờ vẫn trừ như bình thường: 10 − 3 × 1,5 (Q-198, R-GIO-01)');
 select pg_temp.sudo($$update app.setting_def set value = 'true' where key = 'session_done_requires_review'$$);
 select * from finish();

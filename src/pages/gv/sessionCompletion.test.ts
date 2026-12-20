@@ -92,6 +92,27 @@ describe('Hoàn tất buổi (GV-09): việc còn thiếu', () => {
     expect(buildMissing(o, ['A'])[1]?.summary).toBe('3 em chưa có trạng thái BTVN');
   });
 
+  it('buổi Kiểm tra: không đòi nội dung; còn em chưa có điểm thì chặn hoàn tất dù tham số Tắt (Q-59)', () => {
+    const exam = {
+      ...full,
+      review_form: 'DIEM',
+      has_content: false,
+      content_lines: 0,
+      homework_text: null,
+      grading_present: 3,
+      grading_done: 1,
+      grading_missing: ['A', 'B'],
+    };
+    expect(stepGate(exam, 3)).toEqual([]);
+    expect(stepGate(exam, 5).map((i) => i.key)).toEqual(['grading']);
+    expect(buildMissing(exam, null, false).map((i) => i.summary)).toEqual([
+      '2 em làm bài chưa có điểm',
+    ]);
+    expect(buildOptional(exam, false)).toEqual([]);
+    // Buổi thường giữ nguyên Q-198.
+    expect(buildMissing({ ...full, grading_done: 1 }, null, false)).toEqual([]);
+  });
+
   it('luồng buổi dạy: bước trước thiếu thì chặn bước sau, quay lại và Chấm BTVN cũ luôn mở', () => {
     const o = { ...full, has_content: false, content_lines: 0, homework_text: null };
     expect(stepGate(o, 3).map((i) => i.key)).toEqual(['content']);

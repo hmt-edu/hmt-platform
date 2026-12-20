@@ -36,7 +36,10 @@ function stepCard(o: SessionOverview, step: SessionStep): ProgressCard {
       ? 'Điểm kiểm tra'
       : LABEL[step.key];
   const base = { key: step.key, label };
-  if (step.state === 'SKIP') return { ...base, value: '—', note: 'Không áp dụng', tone: 'muted' };
+  if (step.state === 'SKIP') {
+    const note = step.key === 'content' ? 'Không bắt buộc' : 'Không áp dụng';
+    return { ...base, value: '—', note, tone: 'muted' };
+  }
   if (step.state === 'WAIT') return { ...base, value: '—', note: step.detail, tone: 'muted' };
   const done = step.state === 'DONE';
   if (step.key === 'content') {

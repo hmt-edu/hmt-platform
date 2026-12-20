@@ -50,12 +50,12 @@ export function buildSteps(o: SessionOverview): SessionStep[] {
       };
 
   const hasHomework = Boolean(o.homework_text);
-  // Buổi Kiểm tra không đòi dòng nội dung (Q-252): bước này xong khi đã có nội dung hoặc BTVN.
+  // Buổi Kiểm tra không đòi dòng nội dung (Q-231, Q-252, Q-59): có nội dung hoặc BTVN thì xong, chưa có thì bỏ qua, không chặn bước sau.
   const contentDone = o.has_content || (isExam && hasHomework);
   const content: SessionStep = {
     key: 'content',
     title: 'Nội dung buổi và BTVN',
-    state: contentDone ? 'DONE' : 'TODO',
+    state: contentDone ? 'DONE' : isExam ? 'SKIP' : 'TODO',
     detail: !listed && !contentDone ? 'Nhập được trước' : contentDetail(o, isExam),
   };
 
@@ -71,7 +71,9 @@ export function buildSteps(o: SessionOverview): SessionStep[] {
           key: 'grading',
           title: isExam ? 'Chấm điểm kiểm tra' : 'Chấm nhận xét từng em',
           state:
-            o.grading_present > 0 && o.grading_done === o.grading_present
+            // Buổi Kiểm tra cả lớp Kiểm tra bù hoặc Vắng: điểm danh đủ rồi thì không còn gì để chấm.
+            (o.grading_present > 0 || (isExam && attendance.state === 'DONE')) &&
+            o.grading_done === o.grading_present
               ? 'DONE'
               : o.grading_done > 0
                 ? 'DOING'

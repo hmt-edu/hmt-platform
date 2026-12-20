@@ -293,6 +293,7 @@ Luật R-GIO-06, 07, 09, 11, 12; R-GV-05. Sổ giờ (`deduct_session_hours`) kh
 - Dấu Đúng hạn hoặc Trễ hạn đóng khi phần giáo viên đủ (`stamp_teacher_completion`), không chờ khớp; đóng một lần.
 - `class_session`: `done_mode` (`TU_DONG`, `TAY`, `HANG_LOAT`), `done_by`, `done_reason`, `done_missing_review` (cờ Thiếu nhận xét).
 - Người không phải giáo viên, trợ giảng của buổi không gọi thẳng được hàm ghi điểm danh, nhận xét, điểm, chấm BTVN (`HMT_CAN_NHAP_THAY`).
+- Nội bộ (mig 907, Q-59): `session_exam_missing(buổi)` trả việc chấm còn thiếu của buổi Kiểm tra; `session_teacher_missing` luôn gọi hàm này với buổi Kiểm tra, kể cả khi tham số Tắt
 - Nội bộ: `session_teacher_missing`, `session_review_missing`, `session_missing`, `apply_session_done`, `bulk_finish_one`, `assert_bulk_finish_input`, `assert_teacher_or_proxy`, `apply_proxy_entry`.
 
 ## Tên trạng thái buổi học (migration 807, KHO 2.1, anh chốt 08/12/2026)

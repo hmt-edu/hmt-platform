@@ -345,6 +345,7 @@ function ExamForm({ sheet }: { sheet: ExamSheet }) {
         showDraft={false}
         backAtEnd
         autoLabel
+        unsavedNote={counts.invalid > 0 ? `Còn ${counts.invalid} ô chưa lưu` : undefined}
       />
       {editable && exam && (
         <ExportPanel
