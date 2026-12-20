@@ -8,7 +8,6 @@ import { Icon } from '../../ui/icons';
 import { Tag } from '../../ui/Data';
 import { TextAreaField } from '../../ui/Field';
 import { Popover } from '../../ui/Overlays';
-import { ChoiceButton } from './ChoiceButton';
 import {
   cellOf,
   criterionTip,
@@ -66,18 +65,21 @@ export function ReviewGrid({
   const presentCount = sheet.students.filter(isPresent).length;
   return (
     <SavedContext.Provider value={saved}>
-      <div className="max-h-[calc(100dvh-26.5rem)] min-h-64 overflow-auto rounded-panel border border-[var(--gv-cool-100)] bg-surface shadow-panel">
+      <div className="max-h-[calc(100dvh-26.5rem)] min-h-64 overflow-auto rounded-panel lg:flex-1 border border-[var(--gv-cool-100)] bg-surface shadow-panel">
         {/* Artifact S07 (Ra soát 01:12 16/12): bảng cột cố định, STT 46px, Học sinh 185px, Lời nhắn 230px; 9 cột tiêu chí chia đều phần còn lại. */}
         <table
           aria-label="Bảng nhận xét cả lớp"
           className="w-full table-fixed border-collapse text-body"
         >
-          <thead className="sticky top-0 z-[2] bg-surface-subtle text-caption">
+          <thead className="sticky top-0 z-[2] bg-surface text-caption">
             <tr>
-              <th rowSpan={2} className="w-[46px] border-b border-border px-2 text-center">
+              <th
+                rowSpan={2}
+                className="w-[46px] border-b border-border bg-info-subtle px-2 text-center"
+              >
                 STT
               </th>
-              <th rowSpan={2} className="w-[185px] border-b border-border px-2">
+              <th rowSpan={2} className="w-[185px] border-b border-border bg-info-subtle px-2">
                 <span className="flex items-center justify-between gap-1">
                   <span className="flex-1 text-center">
                     Học sinh
@@ -92,9 +94,9 @@ export function ReviewGrid({
                 <th
                   key={g.code}
                   colSpan={g.items.length}
-                  className={cn(head, GROUP_HEAD_BG[g.code] ?? 'bg-brand-50')}
+                  className={cn(head, GROUP_HEAD_BG[g.code] ?? 'bg-brand-100')}
                 >
-                  <span className="block font-bold uppercase">{g.label}</span>
+                  <span className="block text-body font-bold uppercase">{g.label}</span>
                   {editable && (
                     <FillClass
                       label={g.label}
@@ -106,7 +108,7 @@ export function ReviewGrid({
               <th
                 rowSpan={2}
                 title={PARENT_NOTE_TIP}
-                className="w-[230px] cursor-help border-b border-l border-border px-2 text-center"
+                className="w-[230px] cursor-help border-b border-l border-border bg-info-subtle px-2 text-center"
               >
                 Lời nhắn gửi
                 <br />
@@ -122,7 +124,8 @@ export function ReviewGrid({
                     title={criterionTip(c) ?? undefined}
                     className={cn(
                       head,
-                      'font-semibold break-words text-fg-muted',
+                      'font-semibold break-words',
+                      GROUP_CRITERIA_BG[g.code] ?? 'bg-brand-50',
                       criterionTip(c) && 'cursor-help',
                     )}
                   >
@@ -226,12 +229,47 @@ export function ReviewGrid({
   );
 }
 
-/** Màu nền đầu ba nhóm theo artifact S07: Thái độ cam, Kiến thức vàng, Kỹ năng cam. */
+/** Màu nền đầu ba nhóm theo artifact S07: Thái độ cam, Kiến thức vàng, Kỹ năng cam; hàng tiêu chí cùng màu, nhạt hơn. */
 const GROUP_HEAD_BG: Record<string, string> = {
-  THAI_DO: 'bg-brand-50',
+  THAI_DO: 'bg-brand-100',
   TIEP_THU: 'bg-warning-subtle',
+  VAN_DUNG: 'bg-brand-100',
+};
+const GROUP_CRITERIA_BG: Record<string, string> = {
+  THAI_DO: 'bg-brand-50',
+  TIEP_THU: 'bg-warning-subtle/40',
   VAN_DUNG: 'bg-brand-50',
 };
+
+/** Nút mức 1–5 trong hộp chấm (artifact S07): nền xám nhạt không viền; đang chọn tô màu của mức, viền cùng màu chữ. */
+function LevelButton({
+  level,
+  selected,
+  ...rest
+}: {
+  level: number;
+  selected: boolean;
+  title?: string | undefined;
+  disabled?: boolean;
+  onClick: () => void;
+}) {
+  return (
+    <button
+      {...rest}
+      type="button"
+      aria-label={`Mức ${level}`}
+      aria-pressed={selected}
+      className={cn(
+        'focus-ring tap inline-flex h-10 w-12 items-center justify-center rounded-control border-2 text-body font-semibold tabular disabled:cursor-not-allowed',
+        selected
+          ? cn('border-current', LEVEL_FILL[level - 1])
+          : 'border-transparent bg-[var(--gv-cool-100)] text-[var(--gv-cool-700)] enabled:hover:bg-hover',
+      )}
+    >
+      {level}
+    </button>
+  );
+}
 
 function ScoreCell({
   student,
@@ -269,7 +307,7 @@ function ScoreCell({
           type="button"
           aria-label={`${score ?? '–'}, ${criterion.name} của ${student.full_name}`}
           className={cn(
-            'focus-ring size-10 rounded-control font-bold tabular',
+            'focus-ring h-9 w-full max-w-11 rounded-control text-body-lg font-bold tabular',
             score
               ? LEVEL_FILL[score - 1]
               : 'border border-dashed border-border-strong text-fg-muted',
@@ -305,48 +343,71 @@ function GroupPopover({
   const rated = group.items.map((c) => cellOf(draft, student, c.criterion_id)).find(isRated);
   const fill = last ?? rated?.score ?? null;
   const saved = useContext(SavedContext);
+  const [open, setOpen] = useState(false);
+  const toggle = (next: boolean) => {
+    setOpen(next);
+    onOpenChange?.(next);
+  };
+  const canFill = editable && fill !== null;
   return (
     <Popover
+      open={open}
+      onOpenChange={toggle}
       label={`${group.label} · ${student.full_name}`}
       align="start"
-      className="flex w-96 flex-col gap-3"
+      className="flex w-[26rem] flex-col"
       trigger={trigger}
-      {...(onOpenChange && { onOpenChange })}
     >
-      <p className="font-bold">
-        {group.label} · {student.full_name}
-      </p>
+      <div className="flex items-center justify-between gap-2 pb-1">
+        <p className="font-bold">
+          {group.label} · {student.full_name}
+        </p>
+        <button
+          type="button"
+          aria-label="Đóng"
+          onClick={() => toggle(false)}
+          className="focus-ring tap inline-flex size-8 shrink-0 items-center justify-center rounded-control text-fg-muted hover:bg-hover"
+        >
+          <Icon name="close" size={16} />
+        </button>
+      </div>
       {group.items
         .filter((c) => isEnabled(draft, c))
         .map((c) => {
           const value = cellOf(draft, student, c.criterion_id);
           const on = isRated(value) ? value.score : null;
           return (
-            <div key={c.criterion_id} className="flex flex-col gap-1">
-              <p className="font-semibold">
-                {c.name}
-                {criterionTip(c) && (
-                  <span
-                    className="ml-1 cursor-help text-fg-muted"
-                    title={criterionTip(c) ?? undefined}
-                    aria-label={criterionTip(c) ?? undefined}
-                  >
-                    ⓘ
-                  </span>
-                )}
-              </p>
+            <div key={c.criterion_id} className="flex flex-col gap-1 border-t border-border py-2">
+              {/* Artifact S07: mô tả mức đang chọn nằm cùng dòng tên tiêu chí, bên phải. */}
+              <div className="flex items-baseline justify-between gap-3">
+                <p className="shrink-0 font-semibold">
+                  {c.name}
+                  {criterionTip(c) && (
+                    <span
+                      className="ml-1 cursor-help text-fg-muted"
+                      title={criterionTip(c) ?? undefined}
+                      aria-label={criterionTip(c) ?? undefined}
+                    >
+                      ⓘ
+                    </span>
+                  )}
+                </p>
+                <p className="text-right text-caption text-fg-muted">
+                  {on
+                    ? `Mức ${on}${c.levels?.[on - 1] ? `: ${c.levels[on - 1]}` : ''}`
+                    : 'Chưa chọn'}
+                </p>
+              </div>
               <div
                 role="group"
                 aria-label={`${c.name} của ${student.full_name}`}
                 className="flex gap-1"
               >
                 {[...LEVELS].reverse().map((level) => (
-                  <ChoiceButton
+                  <LevelButton
                     key={level}
-                    size="touch"
-                    tone="strong"
+                    level={level}
                     selected={on === level}
-                    aria-label={`Mức ${level}`}
                     title={c.levels?.[level - 1] ?? undefined}
                     disabled={!editable}
                     onClick={() => {
@@ -355,32 +416,30 @@ function GroupPopover({
                         setCell(draft, student.student_id, c.criterion_id, pickLevel(value, level)),
                       );
                     }}
-                  >
-                    {level}
-                  </ChoiceButton>
+                  />
                 ))}
               </div>
-              <p className="text-caption text-fg-muted">
-                {on ? `Mức ${on}${c.levels?.[on - 1] ? `: ${c.levels[on - 1]}` : ''}` : 'Chưa chọn'}
-              </p>
             </div>
           );
         })}
-      <div className="flex items-center justify-between gap-3 border-t border-border pt-2">
-        {editable && fill ? (
-          <Button
-            variant="text"
-            onClick={() => onChange(fillStudent(draft, student, group.items, fill))}
-          >
-            Điền mức {fill} cho cả {group.items.filter((c) => isEnabled(draft, c)).length}
-          </Button>
-        ) : (
-          <span />
-        )}
-        {saved && (
-          <p className="text-caption font-semibold text-on-success-subtle">✓ Đã lưu tự động</p>
-        )}
-      </div>
+      {(canFill || saved) && (
+        <div className="flex items-center justify-between gap-3 border-t border-border pt-2">
+          {canFill ? (
+            <Button
+              variant="text"
+              className="-ml-3"
+              onClick={() => onChange(fillStudent(draft, student, group.items, fill))}
+            >
+              Điền mức {fill} cho cả {group.items.filter((c) => isEnabled(draft, c)).length}
+            </Button>
+          ) : (
+            <span />
+          )}
+          {saved && (
+            <p className="text-caption font-semibold text-on-success-subtle">✓ Đã lưu tự động</p>
+          )}
+        </div>
+      )}
     </Popover>
   );
 }
@@ -394,7 +453,7 @@ function FillClass({ label, onPick }: { label: string; onPick: (level: number) =
         <button
           type="button"
           aria-label={`Điền cả lớp: ${label}`}
-          className="focus-ring font-semibold text-link hover:underline"
+          className="focus-ring font-semibold text-brand-800 hover:underline"
         >
           Điền cả lớp
         </button>
@@ -405,16 +464,7 @@ function FillClass({ label, onPick }: { label: string; onPick: (level: number) =
       </p>
       <div className="flex gap-1">
         {LEVELS.map((level) => (
-          <ChoiceButton
-            key={level}
-            size="touch"
-            tone="strong"
-            selected={false}
-            aria-label={`Mức ${level}`}
-            onClick={() => onPick(level)}
-          >
-            {level}
-          </ChoiceButton>
+          <LevelButton key={level} level={level} selected={false} onClick={() => onPick(level)} />
         ))}
       </div>
     </Popover>
@@ -446,7 +496,7 @@ function NoteCell({
           aria-label={`${note.comment || 'Thêm lời nhắn…'} · Lời nhắn cho ${student.full_name}`}
           className="focus-ring flex min-h-10 min-w-0 flex-1 items-center justify-between gap-2 rounded-control text-left text-caption hover:bg-hover"
         >
-          <span className={cn('line-clamp-2', !note.comment && 'text-fg-muted')}>
+          <span className={cn('line-clamp-2', !note.comment && 'text-fg-muted italic')}>
             {note.comment || 'Thêm lời nhắn…'}
           </span>
           <Icon name="edit" size={16} className="shrink-0 text-fg-muted" />

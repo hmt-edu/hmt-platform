@@ -39,3 +39,17 @@ it('chọn mức đầu tiên xong hộp vẫn mở để chấm tiếp', () => 
   expect(levels()).toBeTruthy();
   expect(screen.getByRole('group', { name: 'Chủ động của Em giả A' })).toBeTruthy();
 });
+
+it('hộp chấm có nút Đóng; mức đang chọn tô màu của mức, chưa chấm gì thì không có chân trống (artifact S07)', () => {
+  render(<Harness />);
+  fireEvent.click(screen.getByRole('button', { name: 'Nhận xét Thái độ của Em giả A' }));
+  expect(screen.queryByText(/Điền mức/)).toBeNull();
+  expect(screen.getAllByText('Chưa chọn')).toHaveLength(2);
+  const four = () => screen.getAllByRole('button', { name: 'Mức 4' })[0]!;
+  fireEvent.click(four());
+  expect(four().getAttribute('aria-pressed')).toBe('true');
+  expect(four().className).toContain('bg-info-subtle');
+  expect(screen.getByRole('button', { name: 'Điền mức 4 cho cả 2' })).toBeTruthy();
+  fireEvent.click(screen.getByRole('button', { name: 'Đóng' }));
+  expect(screen.queryByRole('group', { name: 'Tập trung của Em giả A' })).toBeNull();
+});
