@@ -1,7 +1,7 @@
 // Logic thuần của hộp «Hoàn tất buổi» (GV-09): liệt kê việc còn thiếu của buổi, mỗi mục có đường đi tới; đủ hết thì có dấu Đúng hạn / Trễ hạn.
 // Luật: R-GV-04, R-GV-05 (hạn hoàn tất), R-GIO-06. R-GV-08: việc Done do hệ thống, màn này KHÔNG đổi tình trạng buổi.
 import type { AttendanceStudent } from './attendanceLogic';
-import type { SessionOverview } from './sessionContent';
+import { EXAM_FORM, type SessionOverview } from './sessionContent';
 import {
   barTitle,
   buildSteps,
@@ -64,7 +64,10 @@ function stepItems(o: SessionOverview, attendanceNames: string[] | null): Missin
       items.push({
         key: step.key,
         title: barTitle(step),
-        summary: `${o.grading_present - o.grading_done} em có mặt chưa chấm đủ`,
+        summary:
+          o.review_form === EXAM_FORM
+            ? `${o.grading_present - o.grading_done} em làm bài chưa có điểm`
+            : `${o.grading_present - o.grading_done} em có mặt chưa chấm đủ`,
         names: o.grading_missing ?? [],
         more: rest(o.grading_present - o.grading_done, o.grading_missing),
         path,

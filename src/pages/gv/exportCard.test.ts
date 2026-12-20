@@ -94,14 +94,7 @@ describe('phiếu buổi thường (GV-07X)', () => {
 describe('phiếu buổi kiểm tra (GV-07X)', () => {
   const exam: ExamSheet = {
     session,
-    exam: {
-      scope_text: 'Phương trình bậc nhất',
-      max_score: 10,
-      entry_mode: 'NHOM',
-      max_memory: 3,
-      max_understand: 3,
-      max_apply: 4,
-    },
+    exam: { scope_text: 'Phương trình bậc nhất', max_score: 10 },
     students: [],
   };
   const st = {
@@ -109,28 +102,32 @@ describe('phiếu buổi kiểm tra (GV-07X)', () => {
     full_name: 'Trần Gia Hân',
     attendance_code: 'DI_MUON',
     attendance_name: 'Đi muộn',
-    score: { total: 8.5, memory: 3, understand: 2.5, apply: 3, graded: true },
+    is_trial: false,
+    exam_status_code: 'DA_LAM' as const,
+    score: { total: 8.5, graded: true },
     comment: 'Làm bài tốt',
     improvement: 'Ôn thêm',
   };
-  it('ba nhóm kèm điểm tối đa và điểm tổng, dấu phẩy thập phân', () => {
+  it('chỉ điểm tổng và nhận xét, dấu phẩy thập phân; không có định hướng cải thiện', () => {
     const card = buildExamCard(exam, st);
     expect(card?.sections[0]).toEqual({
       title: 'Phạm vi kiến thức',
       rows: [{ label: 'Phương trình bậc nhất', value: '' }],
     });
-    expect(card?.sections[1]?.rows.map((r) => `${r.label}=${r.value}`)).toEqual([
-      'Nhớ (tối đa 3)=3',
-      'Hiểu (tối đa 3)=2,5',
-      'Vận dụng (tối đa 4)=3',
-      'Điểm tổng (tối đa 10)=8,5',
-    ]);
+    expect(card?.sections[1]?.rows).toEqual([{ label: 'Điểm tổng (tối đa 10)', value: '8,5' }]);
+    expect(card?.message).toBe('Làm bài tốt');
+    expect(card?.improvement).toBeNull();
   });
-  it('chưa chấm thì in «—»; chưa có cấu hình hoặc em vắng thì không có phiếu', () => {
+  it('em kiểm tra bù ghi «Kiểm tra bù», không ghi điểm', () => {
+    const card = buildExamCard(exam, { ...st, exam_status_code: 'KIEM_TRA_BU', score: null });
+    expect(card?.sections[1]?.rows).toEqual([{ label: 'Bài kiểm tra', value: 'Kiểm tra bù' }]);
+  });
+  it('chưa chấm thì in «—»; chưa có cấu hình, em vắng, chưa điểm danh thì không có phiếu', () => {
     const card = buildExamCard(exam, { ...st, score: null });
     expect(card?.sections[1]?.rows.at(-1)?.value).toBe('—');
-    expect(buildExamCard({ ...exam, exam: null }, st as never)).toBeNull();
-    expect(buildExamCard(exam, { ...st, attendance_code: 'VANG_KP' })).toBeNull();
+    expect(buildExamCard({ ...exam, exam: null }, st)).toBeNull();
+    expect(buildExamCard(exam, { ...st, exam_status_code: 'VANG' })).toBeNull();
+    expect(buildExamCard(exam, { ...st, attendance_code: null })).toBeNull();
   });
 });
 

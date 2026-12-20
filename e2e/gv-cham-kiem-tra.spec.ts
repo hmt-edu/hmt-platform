@@ -115,7 +115,7 @@ test.afterAll(async ({}, testInfo) => {
   await withDb((db) => clear(db, testInfo.project.name));
 });
 
-test('GV-07K: nhập điểm tổng (buổi cũ đặt 3 nhóm cũng vậy, mig 905), chặn vượt tối đa, lưu một lần; em vắng không nhập', async ({
+test('GV-07K: nhập điểm tổng (buổi cũ đặt 3 nhóm cũng vậy, mig 905), chặn vượt tối đa, tự lưu; em vắng không nhập; Kiểm tra bù bỏ điểm', async ({
   page,
 }) => {
   await loginStaffUntil(page, nguoiDayBai('gv'), /\/gv$/);
@@ -124,25 +124,21 @@ test('GV-07K: nhập điểm tổng (buổi cũ đặt 3 nhóm cũng vậy, mig 
   await expect(page).toHaveURL(new RegExp(`/gv/buoi/${sessionId}/cham-kiem-tra$`));
   await expect(page.getByRole('heading', { level: 1, name: /Chấm kiểm tra/ })).toBeVisible();
   await expect(page.getByText('Phương trình bậc nhất một ẩn')).toBeVisible();
-  await expect(page.getByText('Đã chấm 0 / 2 em có mặt.', { exact: false })).toBeVisible();
+  await expect(page.getByText('Đã chấm 0 / 2', { exact: true })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Đánh dấu đã xong' })).toHaveAttribute(
+    'aria-disabled',
+    'true',
+  );
   await expectAccessible(page);
 
   // Tự lưu (Chat 09/12 00:45): không còn nút Lưu.
   await expect(page.getByRole('button', { name: 'Lưu', exact: true })).toHaveCount(0);
   await expect(page.getByLabel('Nhớ của Em giả E2E An')).toHaveCount(0);
-  await page.getByLabel('Điểm tổng của Em giả E2E An').fill('9,5');
-  // Điện thoại chấm từng em một (canvas GV-07K): sang em kế (tự lưu em vừa nhập) rồi nhập điểm Bình.
-  if (isPhone(page)) {
-    await expect(page.getByText(/^Em 1\/3 · /)).toBeVisible();
-    await expect(page.getByLabel('Điểm tổng của Em giả E2E Bình')).toHaveCount(0);
-    await page.getByRole('button', { name: 'Em kế ›' }).click();
-    await expect(page.getByText(/^Đã lưu \d{2}:\d{2}$/)).toBeVisible();
-    await expect(page.getByText(/^Em 2\/3 · /)).toBeVisible();
-  }
+  await page.getByLabel('Điểm của Em giả E2E An').fill('9,5');
   // Vượt điểm tối đa: chặn, nêu lý do, không lưu.
-  await page.getByLabel('Điểm tổng của Em giả E2E Bình').fill('10,5');
-  await expect(page.getByText('Điểm phải từ 0 đến 10.')).toBeVisible();
-  await page.getByLabel('Điểm tổng của Em giả E2E Bình').fill('9');
+  await page.getByLabel('Điểm của Em giả E2E Bình').fill('10,5');
+  await expect(page.getByText('Điểm phải từ 0 đến 10. Ô này chưa được lưu.')).toBeVisible();
+  await page.getByLabel('Điểm của Em giả E2E Bình').fill('9');
   await page.getByLabel('Nhận xét của Em giả E2E Bình').fill('Làm bài tốt');
   // Chờ đúng lần tự lưu sau khi rời ô (lần lưu trước đó cũng có thể đã hiện «Đã lưu»).
   const saved = page.waitForResponse(
@@ -155,12 +151,8 @@ test('GV-07K: nhập điểm tổng (buổi cũ đặt 3 nhóm cũng vậy, mig 
   await saved;
 
   await page.reload();
-  await expect(page.getByLabel('Điểm tổng của Em giả E2E An')).toHaveValue('9,5');
-  if (isPhone(page)) {
-    await page.getByRole('button', { name: 'Em kế ›' }).click();
-    await page.getByRole('button', { name: 'Em kế ›' }).click();
-  }
-  await expect(page.getByText('Đã chấm 2 / 2 em có mặt.', { exact: false })).toBeVisible();
+  await expect(page.getByLabel('Điểm của Em giả E2E An')).toHaveValue('9,5');
+  await expect(page.getByText('Đã chấm 2 / 2', { exact: true })).toBeVisible();
   // Chat 03:24 15/12: buổi Kiểm tra xuất phiếu điểm, báo cáo lớp từ menu ⌄ cạnh «Đánh dấu đã xong» ở chân (đầu trang không còn nút xuất).
   await expect(page.getByRole('button', { name: 'Xuất cả lớp' })).toHaveCount(0);
   await page.getByRole('button', { name: 'Thêm thao tác' }).click();
@@ -170,8 +162,29 @@ test('GV-07K: nhập điểm tổng (buổi cũ đặt 3 nhóm cũng vậy, mig 
   await page.keyboard.press('Escape');
   await expect(page.getByRole('dialog', { name: 'Xuất nhận xét cả lớp' })).toHaveCount(0);
   // Em vắng: không có ô điểm.
-  await expect(page.getByText('Vắng: không nhập điểm, không tự tính 0.')).toBeVisible();
-  await expect(page.getByLabel('Điểm tổng của Em giả E2E Chi')).toHaveCount(0);
+  await expect(page.getByText(/^Em vắng buổi kiểm tra \(theo điểm danh\)/)).toBeVisible();
+  await expect(page.getByLabel('Điểm của Em giả E2E Chi')).toHaveCount(0);
+
+  // Đổi em đang có điểm sang Kiểm tra bù: hỏi lại, đồng ý thì điểm bị xoá và em không còn tính vào mẫu số.
+  const status = page.getByRole('group', { name: 'Tình trạng bài kiểm tra của Em giả E2E Bình' });
+  await status.getByRole('button', { name: 'Kiểm tra bù' }).click();
+  const ask = page.getByRole('alertdialog', { name: 'Đổi sang «Kiểm tra bù»?' });
+  await expect(ask).toContainText('đang có điểm 9');
+  await ask.getByRole('button', { name: 'Giữ nguyên' }).click();
+  await expect(page.getByLabel('Điểm của Em giả E2E Bình')).toHaveValue('9');
+  const doi = page.waitForResponse(
+    (r) =>
+      r.url().includes('/rpc/save_exam_grading') &&
+      r.ok() &&
+      (r.request().postData() ?? '').includes('KIEM_TRA_BU'),
+  );
+  await status.getByRole('button', { name: 'Kiểm tra bù' }).click();
+  await ask.getByRole('button', { name: 'Đổi và xoá điểm' }).click();
+  await doi;
+  await page.reload();
+  await expect(page.getByText('Đã chấm 1 / 1', { exact: true })).toBeVisible();
+  await expect(page.getByLabel('Điểm của Em giả E2E Bình')).toHaveCount(0);
+  await expect(page.getByLabel('Nhận xét của Em giả E2E Bình')).toHaveValue('Làm bài tốt');
 });
 
 test('S03: buổi Kiểm tra, đang ở Chấm BTVN cũ mà bước trước còn thiếu thì bấm lùi «Chấm điểm» vẫn bị chặn (không đi vòng; Chat 20:21 17/12)', async ({
