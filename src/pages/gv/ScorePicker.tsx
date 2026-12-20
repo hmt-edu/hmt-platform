@@ -12,7 +12,7 @@ const SELECT_CLASS =
  * Cỡ số 16px như artifact: điện thoại text-h3 (16px); laptop cổng GV thang chữ lớn hơn (#1393: h3 = 20px) nên lg:text-body (16px) (Ra soát 04:49).
  */
 const BOX_CLASS =
-  'focus-ring h-9 w-16 cursor-pointer appearance-none rounded-control border-[1.5px] border-border-strong bg-surface px-1 text-center text-h3 font-bold [text-align-last:center] lg:text-body disabled:cursor-not-allowed disabled:bg-surface-subtle disabled:text-fg-disabled max-md:h-target';
+  'focus-ring h-9 w-16 cursor-pointer appearance-none rounded-control border border-border bg-surface px-1 text-center text-h3 font-bold [text-align-last:center] lg:text-body disabled:cursor-not-allowed max-md:h-target';
 
 const TONE_CLASS = { success: 'text-success', warning: 'text-warning' } as const;
 
@@ -21,7 +21,7 @@ export function ScoreBoxLocked({ reason }: { reason: string }) {
   return (
     <span
       title={reason}
-      className="inline-flex h-9 w-16 items-center justify-center rounded-control border border-dashed border-border bg-surface-subtle text-fg-disabled"
+      className="inline-flex h-9 w-16 items-center justify-center rounded-control border border-dashed border-border bg-canvas text-fg-disabled"
     >
       <span aria-hidden="true">–</span>
       <span className="sr-only">{reason}</span>
