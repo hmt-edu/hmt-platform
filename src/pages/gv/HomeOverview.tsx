@@ -10,12 +10,13 @@ import { HOME_CARD, HomeCardHead } from './HomeCard';
 import type { Page, ReportStudent } from './reportLogic';
 import { deltaText, type Delta } from './deltaLogic';
 
-const one = new Intl.NumberFormat('vi-VN', { maximumFractionDigits: 1 });
+// Phần trăm làm tròn số nguyên (artifact S01).
+const whole = new Intl.NumberFormat('vi-VN', { maximumFractionDigits: 0 });
 const onePlace = new Intl.NumberFormat('vi-VN', {
   minimumFractionDigits: 1,
   maximumFractionDigits: 1,
 });
-const percent = (v: number | null | undefined) => (v == null ? '—' : `${one.format(v)}%`);
+const percent = (v: number | null | undefined) => (v == null ? '—' : `${whole.format(v)}%`);
 
 type HomeOverviewData = {
   attendance_rate: number | null;
