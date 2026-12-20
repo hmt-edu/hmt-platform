@@ -444,7 +444,7 @@ export function TeacherSchedulePage() {
     <div className="flex w-full flex-col gap-3">
       {desktopTitle}
       {/* Ô tìm của thanh công cụ không kéo sát cụm Lịch | Danh sách | Kanban (artifact S02a); chỉ chặn bề rộng ở trang này. */}
-      <div className="md:[&_.order-last]:max-w-md">
+      <div className="md:[&_.order-last]:max-w-[40rem]">
         <ScheduleList
           week={data}
           weekStart={range.from}

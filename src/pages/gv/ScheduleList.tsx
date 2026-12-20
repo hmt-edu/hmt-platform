@@ -31,7 +31,14 @@ import {
   type ListScope,
   type ProgressChip,
 } from './scheduleListLogic';
-import { columnHeadParts, fullDate, statusTag, timeAndRoom, typeLabel } from './scheduleLogic';
+import {
+  columnHeadParts,
+  deadlineLabel,
+  fullDate,
+  statusTag,
+  timeAndRoom,
+  typeLabel,
+} from './scheduleLogic';
 import {
   classKindName,
   type MySession,
@@ -76,9 +83,11 @@ function FieldCell({ value }: { value: SessionField | null | undefined }) {
  * Hạn hoàn tất: buổi chưa xong ghi dạng đếm (anh Trường 04/12), giờ thật nằm trong title để rê chuột xem;
  * buổi đã đóng dấu ghi «Đúng hạn» / «Trễ hạn Xh» của máy chủ; buổi Huỷ, Done chưa có dấu: «—».
  */
-function DeadlineCell({ session }: { session: MySession }) {
+export function DeadlineCell({ session }: { session: MySession }) {
   const f = session.fields?.deadline;
-  if (!f || f.code === 'DUNG_HAN' || f.code === 'TRE_HAN') return <FieldCell value={f} />;
+  if (!f) return <FieldCell value={f} />;
+  if (f.code === 'DUNG_HAN' || f.code === 'TRE_HAN')
+    return <FieldCell value={{ ...f, text: deadlineLabel(f.text) }} />;
   const d = deadlineCountdown(session.deadline_at, new Date());
   return (
     <span
