@@ -251,7 +251,7 @@ export function TestListPage() {
     if (exporting) return;
     setExporting(true);
     try {
-      const result = await exportTests(supabase, filters);
+      const result = await exportTests(supabase, filters, sortValue);
       const rows = result.rows.map((r) => ({
         ...r,
         scheduled_at: r.scheduled_at ? formatDateTime(String(r.scheduled_at)) : '',

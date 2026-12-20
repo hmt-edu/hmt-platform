@@ -128,8 +128,13 @@ export function useL8dEnabled(branchId: string, enabled: boolean) {
 export async function exportOpportunities(
   supabase: SupabaseClient,
   filters: LeadFilters,
+  sort: string | undefined,
 ): Promise<ExportResult> {
-  return rpc<ExportResult>(supabase, 'export_opportunities', { p_filters: filters });
+  // Cùng cách sắp xếp đang chọn trên bảng (mig 902); không chọn thì máy chủ dùng thứ tự mặc định.
+  return rpc<ExportResult>(supabase, 'export_opportunities', {
+    p_filters: filters,
+    ...(sort ? { p_sort: sort } : {}),
+  });
 }
 
 /** Tải lại mọi dữ liệu màn Cơ hội sau một thao tác ghi. */

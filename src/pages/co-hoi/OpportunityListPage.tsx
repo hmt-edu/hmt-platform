@@ -219,7 +219,7 @@ export function OpportunityListPage() {
     if (exporting) return;
     setExporting(true);
     try {
-      const result = await exportOpportunities(supabase, filters);
+      const result = await exportOpportunities(supabase, filters, sortValue);
       const rows = result.rows.map(oppExportRow);
       downloadText(
         `co-hoi-${vnDayBounds().dateKey}.csv`,

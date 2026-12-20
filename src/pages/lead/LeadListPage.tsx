@@ -205,7 +205,7 @@ export function LeadListPage() {
     if (exporting) return;
     setExporting(true);
     try {
-      const result = await exportLeads(supabase, filters);
+      const result = await exportLeads(supabase, filters, sortValue);
       const rows = result.rows.map((r) => {
         // Như ô Stage trên bảng: lead đã gộp, đã huỷ hiện nhãn đó thay cho giai đoạn.
         const gone =
