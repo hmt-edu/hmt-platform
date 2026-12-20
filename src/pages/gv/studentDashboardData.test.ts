@@ -47,6 +47,12 @@ describe('chữ của tab Bài kiểm tra', () => {
   it('noScoreText: vắng khác chưa chấm', () => {
     expect(noScoreText({ attendance_code: 'VANG_CO_PHEP' })).toBe('Vắng, không có điểm');
     expect(noScoreText({ attendance_code: 'CO_MAT' })).toBe('Chưa chấm');
+    expect(noScoreText({ attendance_code: 'CO_MAT', exam_status_code: 'KIEM_TRA_BU' })).toBe(
+      'Kiểm tra bù',
+    );
+    expect(noScoreText({ attendance_code: 'VANG_CO_PHEP', exam_status_code: 'DA_LAM' })).toBe(
+      'Chưa chấm',
+    );
   });
   it('binLabel theo khung', () => {
     const bins = [
