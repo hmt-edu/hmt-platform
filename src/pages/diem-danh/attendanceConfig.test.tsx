@@ -1,8 +1,21 @@
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { cleanup, fireEvent, render, screen } from '@testing-library/react';
+import type { ReactNode } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
-import { describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
+import { ToastProvider } from '../../ui/Toast';
 import { visibleColumnKeys } from '../../list/state';
 import { buildAttendanceConfig, COLUMN_KEYS } from './attendanceConfig';
 import type { BoardRow } from './attendanceTypes';
+
+vi.mock('../../lib/db', async (original) => ({
+  ...(await original<typeof import('../../lib/db')>()),
+  useDb: () => ({}),
+}));
+
+const wrapper = ({ children }: { children: ReactNode }) => (
+  <QueryClientProvider client={new QueryClient()}>{children}</QueryClientProvider>
+);
 
 describe('cấu hình màn Điểm danh', () => {
   const config = buildAttendanceConfig({
@@ -65,5 +78,46 @@ describe('thanh công cụ đúng khuôn K03', () => {
       },
     });
     expect(many.filterFields.map((f) => f.key)).toEqual(['branch', 'class', 'teacher', 'cskh']);
+  });
+});
+
+describe('cột «Ghi chú gửi GV»', () => {
+  afterEach(cleanup);
+  const cell = (note: string | null | undefined, canEdit: boolean, locked = false) => {
+    const config = buildAttendanceConfig({
+      statuses: [],
+      reasons: [],
+      canEdit,
+      filters: { branches: [], classes: [], teachers: [], owners: [] },
+    });
+    const column = config.columns.find((c) => c.key === 'visible_note');
+    const row = {
+      session_id: 's1',
+      student_id: 'e1',
+      student_name: 'Em A',
+      locked,
+      ops_visible_note: note,
+    } as BoardRow;
+    return render(<ToastProvider>{column?.render(row)}</ToastProvider>, {
+      wrapper,
+    });
+  };
+
+  it('có quyền Sửa: bấm mới hiện ô gõ, mang sẵn ghi chú đang có', () => {
+    cell('Em đau tay', true);
+    expect(screen.queryByRole('textbox')).toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: 'Sửa ghi chú gửi giáo viên Em A' }));
+    expect(screen.getByRole<HTMLInputElement>('textbox').value).toBe('Em đau tay');
+  });
+  it('không quyền Sửa hoặc buổi Hoàn thành: chỉ xem', () => {
+    cell('Em đau tay', false);
+    cell('Xin về sớm', true, true);
+    expect(screen.getByText('Em đau tay')).toBeTruthy();
+    expect(screen.getByText('Xin về sớm')).toBeTruthy();
+    expect(screen.queryByRole('button')).toBeNull();
+  });
+  it('chưa đọc được ghi chú thì không cho sửa (khỏi ghi đè)', () => {
+    cell(undefined, true);
+    expect(screen.queryByRole('button')).toBeNull();
   });
 });
