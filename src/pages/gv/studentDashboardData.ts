@@ -23,6 +23,8 @@ export type ExamRow = {
   max_understand: number;
   max_apply: number;
   attendance_code: string | null;
+  /** Tình trạng bài kiểm tra (mig 905): DA_LAM, KIEM_TRA_BU, VANG. */
+  exam_status_code?: string | null;
   score: {
     total: number;
     memory: number | null;
@@ -175,9 +177,13 @@ export function diffTag(diff: number | null): { text: string; tone: TagTone } | 
     : { text: `Thấp hơn ${examNumber(-diff)}`, tone: 'warning' };
 }
 
-/** Vì sao bài chưa có điểm: em vắng buổi kiểm tra (không tự nhận 0, R-GV-04) hoặc chưa chấm. */
-export function noScoreText(row: Pick<ExamRow, 'attendance_code'>): string {
-  return row.attendance_code?.startsWith('VANG') ? 'Vắng, không có điểm' : 'Chưa chấm';
+/** Vì sao bài chưa có điểm: Kiểm tra bù, Vắng (không tự nhận 0, R-GV-04) hoặc chưa chấm. */
+export function noScoreText(row: Pick<ExamRow, 'attendance_code' | 'exam_status_code'>): string {
+  if (row.exam_status_code === 'KIEM_TRA_BU') return 'Kiểm tra bù';
+  if (row.exam_status_code === 'DA_LAM') return 'Chưa chấm';
+  return row.exam_status_code === 'VANG' || row.attendance_code?.startsWith('VANG')
+    ? 'Vắng, không có điểm'
+    : 'Chưa chấm';
 }
 
 /** Tên một khoảng phổ điểm theo khung: "Dưới 5", "5 – 6,4", "9 – 10". */
