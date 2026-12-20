@@ -11,6 +11,7 @@ import type { ListState } from '../../list/types';
 import { useAccess } from '../../nav/AccessContext';
 import { Button } from '../../ui/Button';
 import { BulkActionBar } from '../../ui/Data';
+import { Alert } from '../../ui/Feedback';
 import { cn } from '../../ui/cn';
 import { useToast } from '../../ui/toastContext';
 import { useLeadCatalogs } from '../lead/useCatalogs';
@@ -22,7 +23,7 @@ import {
   rowKey,
   toggleQuick,
 } from './attendanceLogic';
-import { useBoard, useBulkOps } from './useAttendanceData';
+import { useBoard, useBulkOps, useVisibleNotes } from './useAttendanceData';
 
 const INITIAL: ListState = {
   search: '',
@@ -75,7 +76,12 @@ export function AttendancePage() {
   const statuses = catalogs.options('ATTENDANCE_STATUS');
   const reasons = catalogs.options('ATTENDANCE_CONTACT_REASON');
   const data = board.data;
-  const rows = data?.rows ?? [];
+  const boardRows = data?.rows ?? [];
+  const notes = useVisibleNotes([...new Set(boardRows.map((r) => r.session_id))].sort());
+  const rows = boardRows.map((r) => ({
+    ...r,
+    ops_visible_note: notes.data && (notes.data.get(rowKey(r)) ?? null),
+  }));
   const total = data?.total ?? 0;
   const branchOptions = access.viewableBranches.map((b) => ({
     value: b.id,
@@ -128,6 +134,9 @@ export function AttendancePage() {
 
   const toolbar = (
     <div className="flex flex-col gap-2">
+      {notes.isError && (
+        <Alert tone="danger">Không tải được ghi chú gửi giáo viên. Bấm Làm mới để thử lại.</Alert>
+      )}
       {data && (
         <div role="group" aria-label="Số đếm" className="flex flex-wrap gap-x-2 gap-y-1 text-body">
           {COUNTS.map(([label, field, code]) => {
@@ -177,7 +186,7 @@ export function AttendancePage() {
       error={board.isError ? errorOf(board.error).message : null}
       forbidden={listForbiddenOf(board.error, 'điểm danh', 'Đào tạo')}
       onRetry={() => void board.refetch()}
-      onRefresh={() => board.refetch()}
+      onRefresh={() => Promise.all([board.refetch(), notes.refetch()])}
       belowToolbar={toolbar}
       groupTree={
         state.group.length > 0

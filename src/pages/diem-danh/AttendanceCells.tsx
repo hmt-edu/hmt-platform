@@ -1,7 +1,8 @@
-// Ba ô ghi trên dòng của màn «Điểm danh»: «Vận hành» (bấm là tự lưu, không xoá về trống, R-DD-05), «Lý do liên hệ» và «Ghi chú»
+// Các ô ghi trên dòng của màn «Điểm danh»: «Vận hành» (bấm là tự lưu, không xoá về trống, R-DD-05), «Lý do liên hệ» và «Ghi chú»
 // (R-DD-03, hai cột riêng; nút Lưu chỉ hiện khi đã sửa). Buổi đã Done thì khoá. Quyền và khoá do máy chủ quyết; ô chỉ hiện lỗi của hàm.
 // app.set_attendance_ops chỉ đổi khoá được gửi. Hai ô Lý do, Ghi chú dùng chung nháp theo dòng: bấm Lưu ở ô nào cũng gửi mọi ô đang sửa của dòng
 // (lý do «Khác» cần ghi chú lưu được cùng lúc, Ra soát RS-30-06).
+import { useState } from 'react';
 import { errorOf } from '../../lib/db';
 import { AttendanceStatusButtons, type AttendanceStatusOption } from '../../ui/AttendanceStatus';
 import { Button } from '../../ui/Button';
@@ -11,7 +12,7 @@ import { OptionalSelect } from '../../ui/OptionalSelect';
 import { useToast } from '../../ui/toastContext';
 import type { BoardRow } from './attendanceTypes';
 import { changedEntry, clearDraft, draftKey, setDraftField, useOpsDraft } from './opsDraft';
-import { useSaveOpsEntry } from './useAttendanceData';
+import { useSaveOpsEntry, useSaveVisibleNote } from './useAttendanceData';
 
 export type Option = AttendanceStatusOption;
 
@@ -120,6 +121,66 @@ export function NoteCell({ row, canEdit }: { row: BoardRow; canEdit: boolean }) 
           {entry.contact_reason_code !== undefined ? 'Lưu cả lý do' : 'Lưu'}
         </Button>
       )}
+    </div>
+  );
+}
+
+/** «Ghi chú gửi GV» (mig 872): giáo viên đọc ở bước Điểm danh. Bấm vào mới hiện ô gõ; buổi Hoàn thành hoặc không có quyền Sửa thì chỉ xem. */
+export function VisibleNoteCell({ row, canEdit }: { row: BoardRow; canEdit: boolean }) {
+  const toast = useToast();
+  const save = useSaveVisibleNote();
+  const [draft, setDraft] = useState<{ key: string; text: string } | null>(null);
+  const saved = row.ops_visible_note;
+  if (saved === undefined) return <span className="text-fg-muted">…</span>;
+  const key = draftKey(row.session_id, row.student_id);
+  // Nháp gắn với dòng: bảng đổi trang mà dùng lại ô này thì không mang chữ của em trước sang em sau.
+  const text = draft?.key === key ? draft.text : null;
+  const shown = saved && (
+    <span className="block max-w-48 truncate" title={saved}>
+      {saved}
+    </span>
+  );
+  if (readOnly(row, canEdit)) return shown || <span>—</span>;
+  if (text === null)
+    return (
+      <button
+        type="button"
+        aria-label={`Sửa ghi chú gửi giáo viên ${row.student_name}`}
+        className="focus-ring min-h-8 rounded-control px-1 text-left hover:bg-hover"
+        onClick={() => setDraft({ key, text: saved ?? '' })}
+      >
+        {shown || <span className="text-link">Thêm</span>}
+      </button>
+    );
+  const run = () =>
+    save.mutate(
+      { sessionId: row.session_id, studentId: row.student_id, note: text.trim() },
+      {
+        onSuccess: () => {
+          setDraft(null);
+          toast({ tone: 'success', title: 'Đã lưu ghi chú gửi giáo viên' });
+        },
+        onError: (e) => toast({ tone: 'danger', title: errorOf(e).message }),
+      },
+    );
+  return (
+    <div className="flex min-w-48 flex-col gap-1">
+      <TextField
+        label="Ghi chú gửi GV"
+        aria-label={`Ghi chú gửi giáo viên ${row.student_name}`}
+        autoFocus
+        maxLength={500} // allow-number: khớp giới hạn của hàm DB set_attendance_ops_visible_note
+        value={text}
+        onChange={(e) => setDraft({ key, text: e.target.value })}
+      />
+      <div className="flex gap-1">
+        <Button loading={save.isPending} onClick={run}>
+          Lưu
+        </Button>
+        <Button variant="ghost" disabled={save.isPending} onClick={() => setDraft(null)}>
+          Huỷ
+        </Button>
+      </div>
     </div>
   );
 }

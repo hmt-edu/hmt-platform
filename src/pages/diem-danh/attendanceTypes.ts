@@ -27,6 +27,11 @@ export type BoardRow = {
   ops_note: string | null;
   /** Ghi chú giáo viên gõ ở bước Điểm danh: vận hành chỉ xem (R-DD-05, migration 903). */
   teacher_note: string | null;
+  /**
+   * «Ghi chú gửi giáo viên» do vận hành nhập (mig 872). Không nằm trong app.attendance_board: màn đọc thêm một lần cho cả trang rồi ghép vào dòng.
+   * undefined = chưa đọc được, không cho sửa (kẻo ghi đè ghi chú đang có).
+   */
+  ops_visible_note?: string | null | undefined;
   /** Khoá nhóm cấp một, cấp hai theo trường đang nhóm (null khi không nhóm cấp đó). */
   k1: string | null;
   k2: string | null;

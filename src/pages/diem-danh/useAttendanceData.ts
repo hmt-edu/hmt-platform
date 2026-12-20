@@ -66,3 +66,45 @@ export function useBulkOps() {
     onSuccess: () => refresh(),
   });
 }
+
+type VisibleNote = { session_id: string; student_id: string; ops_visible_note: string };
+
+/**
+ * «Ghi chú gửi giáo viên» của các buổi đang hiện trên trang: một lần đọc, chỉ dòng có ghi chú (RLS lọc theo quyền Điểm danh · Xem).
+ * Khoá của Map là `${session_id}:${student_id}`.
+ */
+export function useVisibleNotes(sessionIds: string[]) {
+  const supabase = useDb();
+  return useQuery({
+    queryKey: ['attendance-visible-notes', sessionIds],
+    enabled: sessionIds.length > 0,
+    // KHÔNG giữ dữ liệu của trang trước: em ở trang mới sẽ trông như chưa có ghi chú, gõ vào là đè mất chữ cũ.
+    retry: false,
+    queryFn: async () => {
+      const { data, error } = await supabase
+        .from('session_attendance')
+        .select('session_id, student_id, ops_visible_note')
+        .in('session_id', sessionIds)
+        .eq('is_active', true)
+        .not('ops_visible_note', 'is', null);
+      if (error) throw error;
+      return new Map(
+        (data as VisibleNote[]).map((n) => [`${n.session_id}:${n.student_id}`, n.ops_visible_note]),
+      );
+    },
+  });
+}
+
+/** Ghi «Ghi chú gửi giáo viên» một em (app.set_attendance_ops_visible_note); ghi chú rỗng là xoá. */
+export function useSaveVisibleNote() {
+  const supabase = useDb();
+  const client = useQueryClient();
+  return useMutation({
+    mutationFn: (a: { sessionId: string; studentId: string; note: string }) =>
+      rpc<number>(supabase, 'set_attendance_ops_visible_note', {
+        p_session_id: a.sessionId,
+        p_entries: [{ student_id: a.studentId, note: a.note }],
+      }),
+    onSuccess: () => client.invalidateQueries({ queryKey: ['attendance-visible-notes'] }),
+  });
+}
