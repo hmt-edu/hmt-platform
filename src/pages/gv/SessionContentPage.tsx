@@ -353,11 +353,6 @@ function ContentForm({ overview, reload }: { overview: SessionOverview; reload: 
         </div>
       )}
 
-      <p className="text-caption text-fg-muted">
-        {isExam
-          ? 'Dòng nội dung và BTVN đều tuỳ giáo viên. Tự lưu khi rời ô hoặc ngừng gõ.'
-          : 'Cần ít nhất một dòng nội dung và chọn Giao hoặc Không giao BTVN. Tự lưu khi rời ô hoặc ngừng gõ.'}
-      </p>
       {/* Chân S06 (Chat 02:42 20/12): «↺ Làm lại», «‹ Quay lại» bên trái; «Lưu nháp», «Tiếp theo» bên phải. */}
       <StickyActionBar className={STEP_FOOTER}>
         <div className="mr-auto flex flex-wrap items-center gap-2 lg:gap-3">
