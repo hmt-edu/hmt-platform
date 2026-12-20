@@ -135,10 +135,7 @@ export function AttendancePage() {
   const toolbar = (
     <div className="flex flex-col gap-2">
       {notes.isError && (
-        <Alert
-          tone="danger"
-          title="Không tải được ghi chú gửi giáo viên. Bấm Làm mới để thử lại."
-        />
+        <Alert tone="danger">Không tải được ghi chú gửi giáo viên. Bấm Làm mới để thử lại.</Alert>
       )}
       {data && (
         <div role="group" aria-label="Số đếm" className="flex flex-wrap gap-x-2 gap-y-1 text-body">
