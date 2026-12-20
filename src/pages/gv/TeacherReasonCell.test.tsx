@@ -89,7 +89,7 @@ it('em Vắng không chọn lý do, chỉ gõ ghi chú thì lưu được (lý d
   fireEvent.change(note()!, { target: { value: 'Chưa liên lạc được' } });
   fireEvent.blur(note()!);
   await waitFor(() =>
-    expect(entries()).toEqual([{ student_id: 'h1', note: 'Chưa liên lạc được', reason_code: '' }]),
+    expect(entries()).toEqual([{ student_id: 'h1', note: 'Chưa liên lạc được' }]),
   );
   expect(screen.queryByText(/Cần ghi chú/)).toBeNull();
 });
@@ -140,4 +140,16 @@ it('máy chủ từ chối: báo lỗi và trả ô về lý do đã lưu', asyn
   fireEvent.change(select()!, { target: { value: 'OM' } });
   await waitFor(() => expect(toast).toHaveBeenCalled());
   expect((select() as HTMLSelectElement).value).toBe('');
+});
+
+it('gõ ghi chú rồi chọn lý do ngay: lần lưu ghi chú không gửi kèm lý do trống để khỏi đè lý do vừa chọn', async () => {
+  show('VANG_CO_PHEP');
+  fireEvent.change(note()!, { target: { value: 'Sốt' } });
+  fireEvent.blur(note()!);
+  fireEvent.change(select()!, { target: { value: 'OM' } });
+  await waitFor(() => expect(rpc).toHaveBeenCalledTimes(2));
+  expect(entries()).toEqual([
+    { student_id: 'h1', note: 'Sốt' },
+    { student_id: 'h1', reason_code: 'OM' },
+  ]);
 });
