@@ -438,8 +438,8 @@ export function OpportunityCreatePage() {
             {select('study_mode_code', 'Hình thức học', catalogs.options('STUDY_MODE'), {
               placeholder: 'Chọn hình thức học',
             })}
-            {select('campaign_id', 'Chiến dịch', catalogs.campaigns, {
-              placeholder: 'Chọn chiến dịch',
+            {select('campaign_id', 'Campaign', catalogs.campaigns, {
+              placeholder: 'Chọn Campaign',
             })}
           </dl>
         </div>

@@ -153,7 +153,7 @@ describe('lịch sử thay đổi của lead hiện chữ dễ đọc', () => {
     expect(value('substage_code', 'C4C')).toBe('C4C Đủ điều kiện tạo cơ hội');
     expect(value('source_code', 'WEBSITE')).toBe('Website');
     expect(value('campaign_id', 'c1')).toBe('Ôn thi vào 10');
-    expect(value('campaign_id', 'khac')).toBe('chiến dịch khác');
+    expect(value('campaign_id', 'khac')).toBe('Campaign khác');
   });
   it('người phụ trách hiện tên nếu là người hiện tại, còn lại là "nhân sự khác"; mã lạ giữ mã', () => {
     expect(value('owner_id', 'u1')).toBe('Trần Thu Hà');

@@ -5,11 +5,11 @@ import { useMemo, useState } from 'react';
 import { useAuth } from '../../lib/auth/authContext';
 import { errorOf } from '../../lib/db';
 import { useAccess } from '../../nav/AccessContext';
-import { ConfirmDialog, FormDialog } from '../../ui/Dialogs';
+import { FormDialog } from '../../ui/Dialogs';
 import { downloadText, toCsv } from '../../pages/lead/csv';
 import { useLeadCatalogs } from '../../pages/lead/useCatalogs';
 import { Checkbox, Field } from '../../ui/Field';
-import { Select } from '../../ui/Overlays';
+import { Dialog, Select } from '../../ui/Overlays';
 import { Button } from '../../ui/Button';
 import { vnDayBounds } from '../../lib/vnDay';
 import {
@@ -72,26 +72,23 @@ function SkippedResult({
       ]),
     );
   return (
-    <ConfirmDialog
+    <Dialog
       open
       onOpenChange={(o) => !o && onClose()}
       title={assignSummary(noun, ownerName, result)}
-      description={
-        <div className="flex flex-col items-start gap-3">
-          <ul className="flex max-h-60 list-disc flex-col gap-1 overflow-y-auto pl-5 text-body">
-            {skippedReasonLines(result).map((line) => (
-              <li key={line}>{line}</li>
-            ))}
-          </ul>
-          {skippedListTruncated(result) && (
-            <Button onClick={exportSkipped}>Xuất danh sách bỏ qua</Button>
-          )}
-        </div>
-      }
-      confirmLabel="Đã xem"
-      cancelLabel="Đóng"
-      onConfirm={onClose}
-    />
+      footer={<Button onClick={onClose}>Đóng</Button>}
+    >
+      <div className="flex flex-col items-start gap-3">
+        <ul className="flex max-h-60 list-disc flex-col gap-1 overflow-y-auto pl-5 text-body">
+          {skippedReasonLines(result).map((line) => (
+            <li key={line}>{line}</li>
+          ))}
+        </ul>
+        {skippedListTruncated(result) && (
+          <Button onClick={exportSkipped}>Xuất danh sách bỏ qua</Button>
+        )}
+      </div>
+    </Dialog>
   );
 }
 

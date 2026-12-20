@@ -423,10 +423,10 @@ function ImportForm({
                   />
                 )}
               </Field>
-              <Field label="Chiến dịch">
+              <Field label="Campaign">
                 {() => (
                   <OptionalSelect
-                    label="Chiến dịch mặc định"
+                    label="Campaign mặc định"
                     value={defaults.campaign}
                     onChange={(v) => setDefaults((d) => ({ ...d, campaign: v }))}
                     options={catalogs.campaigns}
