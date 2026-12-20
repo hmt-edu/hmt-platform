@@ -14,7 +14,10 @@ import { errorOf, useDb, useIntSetting } from '../../lib/db';
 import { formatDateTime } from '../../lib/format';
 import { useDebounced } from '../../lib/useDebounced';
 import { vnDayBounds } from '../../lib/vnDay';
+import { ViewBranchChip } from '../../layout/ViewBranchChip';
 import { useAccess } from '../../nav/AccessContext';
+import { useBranchSelection } from '../../nav/useBranchSelection';
+import { withViewBranch } from '../../nav/viewBranch';
 import { Button } from '../../ui/Button';
 import { BulkActionBar, Code, Tag, type SortState } from '../../ui/Data';
 import { Avatar, Spinner } from '../../ui/Feedback';
@@ -95,11 +98,12 @@ export function LeadListPage() {
   const [bulkAction, setBulkAction] = useState<'cancel' | 'restore' | null>(null);
   const [view, setView] = useState<ViewMode>('list');
   const [sort, setSort] = useState<SortState>(null);
-  const [selected, setSelected] = useState<Set<string>>(new Set());
+  // Đổi ô «Cơ sở đang xem» thì bỏ chọn hết.
   // Mã và cơ sở của các dòng đã chọn (hộp Giao nêu mã dù đổi trang hay nhóm); cập nhật khi chọn.
-  const [selectedInfo, setSelectedInfo] = useState<Map<string, { code: string; branch: string }>>(
-    new Map(),
-  );
+  const { selected, setSelected, selectedInfo, setSelectedInfo } = useBranchSelection<{
+    code: string;
+    branch: string;
+  }>(access.branchFilter);
   // Trang và số thẻ Kanban đã tải thêm gắn với bộ lọc: đổi bộ lọc hay sắp xếp thì về trang đầu (không cần effect).
   const [paging, setPaging] = useState({ key: '', page: 0, more: 0 });
   const [assignOpen, setAssignOpen] = useState(false);
@@ -116,9 +120,10 @@ export function LeadListPage() {
   } | null>(null);
 
   const debouncedSearch = useDebounced(state.search);
+  const { branchFilter } = access;
   const filters = useMemo(
-    () => buildLeadFilters({ ...state, search: debouncedSearch }),
-    [state, debouncedSearch],
+    () => withViewBranch(buildLeadFilters({ ...state, search: debouncedSearch }), branchFilter),
+    [state, debouncedSearch, branchFilter],
   );
   const filtersKey = JSON.stringify(filters);
   const sortValue = sortParam(sort);
@@ -323,6 +328,7 @@ export function LeadListPage() {
   return (
     <>
       <ListScreen
+        belowToolbar={<ViewBranchChip branchId={branchFilter} />}
         config={config}
         state={state}
         onStateChange={setState}

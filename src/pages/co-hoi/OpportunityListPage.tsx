@@ -17,7 +17,10 @@ import type { ListState, ViewMode } from '../../list/types';
 import { errorOf, useDb, useIntSetting } from '../../lib/db';
 import { useDebounced } from '../../lib/useDebounced';
 import { vnDayBounds } from '../../lib/vnDay';
+import { ViewBranchChip } from '../../layout/ViewBranchChip';
 import { useAccess } from '../../nav/AccessContext';
+import { useBranchSelection } from '../../nav/useBranchSelection';
+import { withViewBranch } from '../../nav/viewBranch';
 import { Button } from '../../ui/Button';
 import { BulkActionBar, Code, Tag, type SortState } from '../../ui/Data';
 import { Avatar, Spinner } from '../../ui/Feedback';
@@ -27,6 +30,7 @@ import { buildLeadGroupTree, collectGroupRows } from '../lead/leadGroups';
 import {
   GROUP_FIELD_OF,
   buildLeadFilters,
+  type LeadFilters,
   leadGroupFilter,
   mergeLeadFilters,
 } from '../lead/leadFilters';
@@ -103,10 +107,11 @@ export function OpportunityListPage() {
   const setState = (next: ListState) => setRawState(withCare(next, careDefault));
   const [view, setView] = useState<ViewMode>('list');
   const [sort, setSort] = useState<SortState>(null);
-  const [selected, setSelected] = useState<Set<string>>(new Set());
-  const [selectedInfo, setSelectedInfo] = useState<Map<string, { code: string; branch: string }>>(
-    new Map(),
-  );
+  // Đổi ô «Cơ sở đang xem» thì bỏ chọn hết.
+  const { selected, setSelected, selectedInfo, setSelectedInfo } = useBranchSelection<{
+    code: string;
+    branch: string;
+  }>(access.branchFilter);
   const [paging, setPaging] = useState({ key: '', page: 0, more: 0 });
   const [assignOpen, setAssignOpen] = useState(false);
   const [renewOpen, setRenewOpen] = useState(false);
@@ -115,14 +120,20 @@ export function OpportunityListPage() {
   const [moving, setMoving] = useState<{ id: string; to: string } | null>(null);
 
   const debouncedSearch = useDebounced(state.search);
+  // Cơ hội của một Lead (mở từ bản ghi Lead) không lọc theo ô «Cơ sở đang xem».
+  const viewBranch = parentLead ? null : access.branchFilter;
   const filters = useMemo(
-    () => ({
-      ...buildLeadFilters({ ...state, search: debouncedSearch }),
-      ...(parentLead ? { lead_id: parentLead } : {}),
-      ...directFilter(state),
-      ...careFilter(state),
-    }),
-    [state, debouncedSearch, parentLead],
+    () =>
+      withViewBranch<LeadFilters>(
+        {
+          ...buildLeadFilters({ ...state, search: debouncedSearch }),
+          ...(parentLead ? { lead_id: parentLead } : {}),
+          ...directFilter(state),
+          ...careFilter(state),
+        },
+        viewBranch,
+      ),
+    [state, debouncedSearch, parentLead, viewBranch],
   );
   const filtersKey = JSON.stringify(filters);
   // Số ở lựa chọn «Tạo trực tiếp»: tổng của chính danh sách khi thêm lọc đó (chỉ cần số đếm nên lấy một dòng).
@@ -280,6 +291,7 @@ export function OpportunityListPage() {
   return (
     <>
       <ListScreen
+        belowToolbar={<ViewBranchChip branchId={viewBranch} />}
         config={config}
         state={state}
         onStateChange={setState}
