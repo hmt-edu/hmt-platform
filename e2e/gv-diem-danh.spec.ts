@@ -150,8 +150,10 @@ test('GV-05: chọn lý do vắng là lưu; «Khác» cần ghi chú; về Có m
   await pickOption(page, reason, 'Khác');
   await expect(page.getByText('Cần ghi chú để lưu lý do này')).toBeVisible();
   await note.fill('Đi thi đấu');
-  await note.blur();
   await expect(page.getByText('Cần ghi chú để lưu lý do này')).toHaveCount(0);
+  const both = page.waitForResponse((r) => r.url().includes('/rpc/set_attendance_teacher_note'));
+  await note.blur();
+  expect((await both).ok()).toBe(true);
   await page.reload();
   await expect(reason).toContainText('Khác');
   await expect(note).toHaveValue('Đi thi đấu');

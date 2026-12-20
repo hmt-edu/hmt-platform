@@ -150,6 +150,42 @@ it('gõ ghi chú rồi chọn lý do ngay: lần lưu ghi chú không gửi kèm
   await waitFor(() => expect(rpc).toHaveBeenCalledTimes(2));
   expect(entries()).toEqual([
     { student_id: 'h1', note: 'Sốt' },
-    { student_id: 'h1', reason_code: 'OM' },
+    { student_id: 'h1', note: 'Sốt', reason_code: 'OM' },
   ]);
+});
+
+it('ghi chú đang lưu dở mà chọn «Khác»: vẫn gửi lý do kèm ghi chú, không mất âm thầm (Ra soát 18:06 20/12)', async () => {
+  let finish: (n: number) => void = () => undefined;
+  rpc.mockImplementationOnce(() => new Promise((resolve) => (finish = resolve)));
+  show('VANG_CO_PHEP');
+  fireEvent.change(note()!, { target: { value: 'Đi thi đấu' } });
+  fireEvent.blur(note()!);
+  await waitFor(() => expect(rpc).toHaveBeenCalledTimes(1));
+  fireEvent.change(select()!, { target: { value: 'KHAC' } });
+  expect(screen.queryByText(/Cần ghi chú/)).toBeNull();
+  finish(1);
+  await waitFor(() => expect(rpc).toHaveBeenCalledTimes(2));
+  expect(entries()[1]).toEqual({ student_id: 'h1', note: 'Đi thi đấu', reason_code: 'KHAC' });
+});
+
+it('hai lần chọn liên tiếp đi lần lượt, lần sau không bị lần trước đè', async () => {
+  let finish: (n: number) => void = () => undefined;
+  rpc.mockImplementationOnce(() => new Promise((resolve) => (finish = resolve)));
+  show('VANG_CO_PHEP', { teacher_note: 'Sốt' });
+  fireEvent.change(select()!, { target: { value: 'OM' } });
+  fireEvent.change(select()!, { target: { value: 'KHAC' } });
+  await waitFor(() => expect(rpc).toHaveBeenCalledTimes(1));
+  finish(1);
+  await waitFor(() => expect(rpc).toHaveBeenCalledTimes(2));
+  expect(entries().map((e) => (e as { reason_code: string }).reason_code)).toEqual(['OM', 'KHAC']);
+});
+
+it('đang là «Khác», xoá trắng ghi chú rồi đổi sang «Ốm»: xoá luôn ghi chú cũ ở máy chủ', async () => {
+  show('VANG_CO_PHEP', { teacher_reason_code: 'KHAC', teacher_note: 'Đi thi đấu' });
+  fireEvent.change(note()!, { target: { value: '' } });
+  fireEvent.blur(note()!);
+  fireEvent.change(select()!, { target: { value: 'OM' } });
+  await waitFor(() =>
+    expect(entries()).toEqual([{ student_id: 'h1', note: '', reason_code: 'OM' }]),
+  );
 });
