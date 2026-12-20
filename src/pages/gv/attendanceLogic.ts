@@ -3,6 +3,14 @@
 
 export type AttendanceStatus = { code: string; name: string };
 
+/** Lý do đi muộn, vắng (danh mục, mig 904); `requires_note`: mục bắt buộc ghi chú («Khác», R-HT-04). */
+export type AttendanceReason = { code: string; name: string; requires_note: boolean };
+
+/** Chỉ em Đi muộn hoặc Vắng mới có lý do (R-DD-08): có trạng thái và không phải Có mặt. Máy chủ kiểm lại. */
+export function allowsReason(status: string | null): boolean {
+  return status !== null && status !== 'CO_MAT';
+}
+
 export type AttendanceStudent = {
   student_id: string;
   student_code: string;
@@ -17,6 +25,9 @@ export type AttendanceStudent = {
   ops_visible_note?: string | null;
   /** Ghi chú của giáo viên cho em trong buổi: giáo viên sửa (mig 872). */
   teacher_note?: string | null;
+  /** Lý do đi muộn, vắng giáo viên đã chọn; tên đi kèm để mục đã Ngừng vẫn hiện đúng (mig 904). */
+  teacher_reason_code?: string | null;
+  teacher_reason_name?: string | null;
 };
 
 export type AttendanceSheet = {
@@ -34,6 +45,10 @@ export type AttendanceSheet = {
     level_name: string | null;
   };
   statuses: AttendanceStatus[];
+  /** Lý do còn dùng để chọn; máy chủ chưa trả khoá này thì màn chỉ có ô ghi chú như trước. */
+  reasons?: AttendanceReason[];
+  /** Giờ gần nhất vận hành tự tích ô điểm danh trong buổi; null khi chưa tích ô nào. */
+  ops_synced_at?: string | null;
   listed: boolean;
   /** Số em bị loại khỏi buổi lúc chốt, theo lý do (R-GIO-03); máy chủ chưa trả khoá này thì coi như rỗng. */
   excluded?: AttendanceExcluded[];

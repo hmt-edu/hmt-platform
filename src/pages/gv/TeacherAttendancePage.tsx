@@ -2,7 +2,7 @@
 // Tự lưu (Chat 09/12 00:45, như thư 23:51): bấm trạng thái thì lưu ngay, không còn nút Lưu. Ô của giáo viên là trạng thái chính thức (R-DD-02); giáo viên không tạo dòng, không đổi tình trạng buổi (R-GV-08).
 // Canvas «Cổng Giáo viên» S05 (10/12): bốn ô đếm, bảng có cột Vận hành (chỉ xem) và Lệch, danh sách cuộn trong thẻ.
 // Không hiện lý do liên hệ phụ huynh (R-DD-05, R-GV-13).
-import { useQuery, useQueryClient } from '@tanstack/react-query';
+import { useQuery } from '@tanstack/react-query';
 import { useEffect, useRef, useState, type KeyboardEvent } from 'react';
 import { useParams } from 'react-router';
 import { errorOf, HmtError, rpc, useDb } from '../../lib/db';
@@ -19,17 +19,17 @@ import { Alert, Spinner, StateView } from '../../ui/Feedback';
 import { StickyActionBar } from '../../ui/StickyActionBar';
 import { cn } from '../../ui/cn';
 import { Icon } from '../../ui/icons';
-import { INPUT_CLASS } from '../../ui/Field';
 import { useToast } from '../../ui/toastContext';
-import { refreshSession } from './sessionCache';
 import { AttendanceSegment } from './AttendanceSegment';
 import { attendanceLook } from './attendanceLook';
 import { SessionHeader } from './SessionHeader';
 import { EmptySessionNotice } from './EmptySessionNotice';
 import { SessionStepBar } from './SessionStepBar';
+import { TeacherReasonCell } from './TeacherReasonCell';
 import { EditTicketDialog, OpsReportDialog } from './SessionTicketDialogs';
 import { needsOpsReport } from './sessionTicket';
 import { useSessionOverview } from './useSessionContent';
+import { formatWhen } from '../../lib/format';
 import {
   countMarked,
   effectiveStatus,
@@ -180,7 +180,7 @@ export function TeacherAttendancePage() {
   }
 
   function onRowKey(event: KeyboardEvent, index: number) {
-    if (done || event.target instanceof HTMLInputElement) return; // gõ trong ô ghi chú không phải phím tắt 1–4
+    if (done) return;
     const student = data.students[index];
     if (!student) return;
     const digit = Number(event.key);
@@ -311,11 +311,13 @@ export function TeacherAttendancePage() {
                       disabled={done}
                       onChange={(code) => choose(s, code)}
                     />
-                    <TeacherNoteInput
-                      key={`${s.student_id}:${s.teacher_note ?? ''}`}
+                    <TeacherReasonCell
                       sessionId={id}
                       student={s}
+                      status={current}
+                      reasons={data.reasons ?? []}
                       disabled={done}
+                      beforeSave={auto.settle}
                     />
                     <p className="flex items-center gap-2">
                       <span className="text-caption text-fg-muted lg:hidden">Vận hành</span>
@@ -332,10 +334,12 @@ export function TeacherAttendancePage() {
                 );
               })}
             </ul>
-            {/* Artifact 18ef: dải thông tin cuối thẻ. Chưa có giờ đồng bộ ở máy chủ nên chưa ghi «lúc hh:mm». */}
+            {/* Artifact 18ef: dải thông tin cuối thẻ, kèm giờ gần nhất vận hành tự tích trong buổi (mig 904); chưa tích ô nào thì không ghi giờ. */}
             <p className="flex items-center gap-2 border-t border-info-border bg-info-subtle px-4 py-2 text-caption text-on-info-subtle max-lg:rounded-control max-lg:border">
               <Icon name="info" size={16} className="shrink-0" />
-              Điểm danh và ghi chú của bộ phận vận hành đồng bộ từ CRM. Giáo viên chỉ xem.
+              Điểm danh và ghi chú của bộ phận vận hành đồng bộ từ CRM
+              {data.ops_synced_at ? ` lúc ${formatWhen(data.ops_synced_at)}` : ''}. Giáo viên chỉ
+              xem.
             </p>
           </>
         )}
@@ -542,45 +546,3 @@ function StatusTiles({
 const ROW =
   // Artifact 18ef: cột tên vừa phải, bốn nút liền sau tên (cột cố định để tiêu đề thẳng mép nút), cột cuối ăn phần dư.
   'lg:grid lg:grid-cols-[2rem_minmax(0,12rem)_11.5rem_11rem_9rem_4.5rem_minmax(6rem,1fr)] lg:items-center lg:gap-3';
-
-/**
- * Cột «Ghi chú» của giáo viên (S05, R-DD-05, mig 872): lưu khi rời ô, chỉ cột của giáo viên; «Ghi chú vận hành» bên cạnh chỉ xem.
- * Ô tự dựng lại khi bản máy chủ đổi (key theo ghi chú đã lưu).
- */
-function TeacherNoteInput({
-  sessionId,
-  student,
-  disabled,
-}: {
-  sessionId: string;
-  student: AttendanceStudent;
-  disabled: boolean;
-}) {
-  const supabase = useDb();
-  const client = useQueryClient();
-  const toast = useToast();
-  const saved = student.teacher_note ?? '';
-  async function save(value: string) {
-    if (value.trim() === saved.trim()) return;
-    try {
-      await rpc<number>(supabase, 'set_attendance_teacher_note', {
-        p_session_id: sessionId,
-        p_entries: [{ student_id: student.student_id, note: value }],
-      });
-      await refreshSession(client, sessionId);
-    } catch (e) {
-      toast({ tone: 'danger', title: errorOf(e).message });
-    }
-  }
-  return (
-    <input
-      aria-label={`Ghi chú của ${student.full_name}`}
-      className={INPUT_CLASS}
-      defaultValue={saved}
-      maxLength={500} // allow-number: khớp giới hạn của hàm DB set_attendance_teacher_note
-      placeholder="Ghi chú"
-      disabled={disabled}
-      onBlur={(event) => void save(event.target.value)}
-    />
-  );
-}

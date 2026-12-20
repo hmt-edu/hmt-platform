@@ -81,7 +81,7 @@ test('Điểm danh: lý do «Khác» lưu cùng ghi chú vừa gõ ở ô bên c
   await expect(row.getByRole('combobox', { name: `Lý do liên hệ ${name}` })).toContainText('Khác');
 });
 
-test('Điểm danh: cột «Ghi chú GV» hiện ghi chú giáo viên gõ, vận hành chỉ xem (R-DD-05)', async ({
+test('Điểm danh: cột «Lý do (GV)» hiện ghi chú giáo viên gõ, vận hành chỉ xem (R-DD-05)', async ({
   page,
 }) => {
   const name = seed.names[0];
@@ -95,7 +95,7 @@ test('Điểm danh: cột «Ghi chú GV» hiện ghi chú giáo viên gõ, vận
   const next = page.getByRole('button', { name: 'Trang sau' });
   await expect(table).toBeVisible();
   while ((await rows.count()) === 0 && (await next.isEnabled())) await next.click();
-  await expect(table.getByRole('columnheader', { name: 'Ghi chú GV' })).toBeVisible();
+  await expect(table.getByRole('columnheader', { name: 'Lý do (GV)' })).toBeVisible();
   const note = rows.filter({ hasText: name }).getByTitle('Đến muộn 10 phút');
   await expect(note).toHaveText('Đến muộn 10 phút');
   await expect(note.getByRole('textbox')).toHaveCount(0);

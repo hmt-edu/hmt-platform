@@ -1,6 +1,6 @@
 // GV-05 Điểm danh (cổng giáo viên). Dữ liệu giả dựng bằng gv-diem-danh-seed.ts. Điện thoại và máy tính cùng một luồng.
 import { expect, test } from '@playwright/test';
-import { PASSWORD, expectAccessible, isPhone, loginStaff } from './helpers';
+import { PASSWORD, expectAccessible, isPhone, loginStaff, pickOption } from './helpers';
 import type { Page } from '@playwright/test';
 import {
   markAsAssistant,
@@ -128,6 +128,43 @@ test('GV-05: hai người cùng sửa một ô thì hỏi Giữ của tôi hoặ
       .getByRole('radiogroup', { name: `Trạng thái của ${seed.names[2]}` })
       .getByRole('radio', { name: 'Vắng không phép' }),
   ).toBeChecked();
+});
+
+test('GV-05: chọn lý do vắng là lưu; «Khác» cần ghi chú; về Có mặt thì bỏ lý do, giữ ghi chú (R-DD-08)', async ({
+  page,
+}) => {
+  const name = seed.names[1];
+  await enterTeacher(page, seed.chot);
+  const status = page.getByRole('radiogroup', { name: `Trạng thái của ${name}` });
+  const reason = page.getByRole('combobox', { name: `Lý do của ${name}` });
+  const note = page.getByLabel(`Ghi chú của ${name}`);
+  await status.getByRole('radio', { name: 'Vắng có phép' }).click();
+  // Chờ máy chủ ghi xong rồi mới tải lại: tải lại sớm thì huỷ mất lần lưu.
+  const saved = page.waitForResponse((r) => r.url().includes('/rpc/set_attendance_teacher_note'));
+  await pickOption(page, reason, 'Ốm');
+  expect((await saved).ok()).toBe(true);
+  await expect(note).toBeVisible();
+  await page.reload();
+  await expect(reason).toContainText('Ốm');
+
+  await pickOption(page, reason, 'Khác');
+  await expect(page.getByText('Cần ghi chú để lưu lý do này')).toBeVisible();
+  await note.fill('Đi thi đấu');
+  await expect(page.getByText('Cần ghi chú để lưu lý do này')).toHaveCount(0);
+  const both = page.waitForResponse((r) => r.url().includes('/rpc/set_attendance_teacher_note'));
+  await note.blur();
+  expect((await both).ok()).toBe(true);
+  await page.reload();
+  await expect(reason).toContainText('Khác');
+  await expect(note).toHaveValue('Đi thi đấu');
+  await expectAccessible(page);
+
+  await status.getByRole('radio', { name: 'Có mặt' }).click();
+  await expect(reason).toHaveCount(0);
+  await expect(page.getByTitle(/^Đã lưu \d{2}:\d{2}$/)).toBeVisible();
+  await status.getByRole('radio', { name: 'Vắng có phép' }).click();
+  await expect(reason).toContainText('Chọn lý do');
+  await expect(note).toHaveValue('Đi thi đấu');
 });
 
 test('GV-05: buổi chưa chốt lịch; buổi của người khác không xem được', async ({ page }) => {

@@ -103,18 +103,18 @@ export function useAttendanceDraft(sessionId: string, sheet: AttendanceSheet | u
       setDraftState((d) => fillRemaining(students, d, code));
     },
     /**
-     * «↺ Làm lại» (artifact S05, Chat 02:56 15/12): xoá trạng thái và ghi chú của giáo viên cho cả buổi.
+     * «↺ Làm lại» (artifact S05, Chat 02:56 15/12): xoá trạng thái, lý do và ghi chú của giáo viên cho cả buổi.
      * Trạng thái về «chưa điểm danh» qua bản nháp (tự lưu gửi mã rỗng, máy chủ xoá, mig 822);
-     * ghi chú xoá bằng set_attendance_teacher_note với ghi chú rỗng (mig 872). Trả false khi xoá ghi chú lỗi.
+     * ghi chú và lý do xoá bằng set_attendance_teacher_note với giá trị rỗng (mig 872, 904): xoá cùng lúc vì «Khác» không để trống ghi chú. Trả false khi xoá ghi chú lỗi.
      */
     async reset(): Promise<boolean> {
       setDraftState((d) => clearAll(students, d));
-      const noted = students.filter((s) => s.teacher_note);
+      const noted = students.filter((s) => s.teacher_note || s.teacher_reason_code);
       if (noted.length === 0) return true;
       try {
         await rpc<number>(supabase, 'set_attendance_teacher_note', {
           p_session_id: sessionId,
-          p_entries: noted.map((s) => ({ student_id: s.student_id, note: '' })),
+          p_entries: noted.map((s) => ({ student_id: s.student_id, note: '', reason_code: '' })),
         });
         await reload();
         return true;

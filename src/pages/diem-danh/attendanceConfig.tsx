@@ -4,6 +4,7 @@ import { formatDate, formatDateTime } from '../../lib/format';
 import type { ListConfig } from '../../list/types';
 import { AttendanceStatusMark } from '../../ui/AttendanceStatus';
 import { Tag } from '../../ui/Data';
+import { cn } from '../../ui/cn';
 import { isMismatch } from './attendanceLogic';
 import { NoteCell, OpsCell, ReasonCell, VisibleNoteCell, type Option } from './AttendanceCells';
 import type { BoardRow } from './attendanceTypes';
@@ -170,13 +171,23 @@ export function buildAttendanceConfig(options: {
         render: (r) => (isMismatch(r) ? <Tag tone="warning">Lệch</Tag> : '—'),
       },
       {
-        // Chỉ xem (R-DD-05); dài thì cắt, rê chuột xem đủ. Đứng sau «Lệch» để các nút Vận hành không bị đẩy ra ngoài màn 1440.
+        // Lý do giáo viên chọn, dưới là ghi chú của giáo viên. Chỉ xem (R-DD-05, R-DD-08); dài thì cắt, rê chuột xem đủ. Đứng sau «Lệch» để các nút Vận hành không bị đẩy ra ngoài màn 1440.
         key: 'teacher_note',
-        label: 'Ghi chú GV',
+        label: 'Lý do (GV)',
         render: (r) =>
-          r.teacher_note ? (
-            <span className="block max-w-48 truncate" title={r.teacher_note}>
-              {r.teacher_note}
+          r.teacher_reason_name || r.teacher_note ? (
+            <span
+              className="flex max-w-48 flex-col"
+              title={[r.teacher_reason_name, r.teacher_note].filter(Boolean).join(': ')}
+            >
+              {r.teacher_reason_name && <span className="truncate">{r.teacher_reason_name}</span>}
+              {r.teacher_note && (
+                <span
+                  className={cn('truncate', r.teacher_reason_name && 'text-caption text-fg-muted')}
+                >
+                  {r.teacher_note}
+                </span>
+              )}
             </span>
           ) : (
             '—'
