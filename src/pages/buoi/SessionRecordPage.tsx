@@ -16,6 +16,7 @@ import { Button } from '../../ui/Button';
 import { Tag } from '../../ui/Data';
 import { ConfirmDialog } from '../../ui/Dialogs';
 import { CancelSessionDialog } from './CancelSessionDialog';
+import { ExamConfigSection } from './ExamConfigSection';
 import { AddTrialDialog } from './AddTrialDialog';
 import { ChangeStaffDialog } from './ChangeStaffDialog';
 import { CorrectAttendanceDialog } from './CorrectAttendanceDialog';
@@ -350,6 +351,8 @@ export function SessionRecordPage() {
             </DetailSection>
           )}
         </div>
+
+        <ExamConfigSection sessionId={s.id} canEdit={canEditSession} />
 
         {cancelled && (
           <div className="mt-6">

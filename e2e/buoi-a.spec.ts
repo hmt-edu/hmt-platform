@@ -182,3 +182,27 @@ test('Điểm danh: cskh gõ «Ghi chú gửi GV», tải lại còn chữ; giá
   );
   await gv.context().close();
 });
+
+test('BUOI-02: buổi Kiểm tra có khối «Bài kiểm tra», sửa Phạm vi và Điểm tối đa, tải lại còn', async ({
+  page,
+}) => {
+  const db = new pg.Client({ connectionString: DB_URL });
+  await db.connect();
+  try {
+    await db.query("update app.class_session set type_code = 'KIEM_TRA' where id = $1", [
+      seed.khac,
+    ]);
+  } finally {
+    await db.end();
+  }
+  await enterAs(page, 'cskh.cs5');
+  await page.goto(`/crm/buoi-hoc/${seed.khac}`);
+  await page.getByRole('button', { name: 'Sửa bài kiểm tra' }).click();
+  const form = page.getByRole('form', { name: 'Bài kiểm tra' });
+  await form.getByLabel('Phạm vi kiến thức').fill('Phân thức đại số');
+  await form.getByLabel('Điểm tối đa').fill('20');
+  await form.getByRole('button', { name: 'Lưu' }).click();
+  await expect(page.getByText('Đã lưu bài kiểm tra', { exact: true })).toBeVisible();
+  await page.reload();
+  await expect(page.getByText('Phân thức đại số', { exact: true })).toBeVisible();
+});
