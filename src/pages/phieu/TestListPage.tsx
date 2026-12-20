@@ -21,12 +21,12 @@ import { Code, Tag, type SortState } from '../../ui/Data';
 import { Alert, Spinner } from '../../ui/Feedback';
 import { Icon } from '../../ui/icons';
 import { useToast } from '../../ui/toastContext';
-import { downloadText, toCsv } from '../lead/csv';
+import { downloadText, toCsv, visibleCsvColumns } from '../lead/csv';
 import { groupDateLevelsParam } from '../../list/state';
 import { buildLeadGroupTree, collectGroupRows } from '../lead/leadGroups';
 import { useLeafRows } from '../lead/useLeadData';
 import { useLeadCatalogs } from '../lead/useCatalogs';
-import { EMPTY_TEST_STATE, TEST_TONE, buildTestConfig } from './testConfig';
+import { EMPTY_TEST_STATE, TEST_EXPORT_KEYS, TEST_TONE, buildTestConfig } from './testConfig';
 import {
   TEST_GROUP_FIELD_OF,
   buildTestFilters,
@@ -58,34 +58,6 @@ const BAR_SEGMENTS = [
   { key: 'today', label: 'Hôm nay', tone: 'warning' },
   { key: 'overdue', label: 'Quá giờ', tone: 'danger' },
 ] as const;
-
-const EXPORT_COLUMNS = [
-  { key: 'code', label: 'Mã PKT' },
-  { key: 'opportunity', label: 'Cơ hội' },
-  { key: 'student_name', label: 'Học sinh' },
-  { key: 'student_birth_year', label: 'Năm sinh' },
-  { key: 'parent_name', label: 'Phụ huynh' },
-  { key: 'parent_phone', label: 'SĐT' },
-  { key: 'subject', label: 'Môn' },
-  { key: 'grade', label: 'Khối' },
-  { key: 'mode', label: 'Hình thức' },
-  { key: 'level', label: 'Cấp độ' },
-  { key: 'exam_name', label: 'Đề test' },
-  { key: 'scheduled_at', label: 'Ngày giờ test' },
-  { key: 'status', label: 'Trạng thái' },
-  { key: 'branch', label: 'Cơ sở cơ hội' },
-  { key: 'created_branch', label: 'Cơ sở tạo phiếu' },
-  { key: 'test_branch', label: 'Cơ sở test' },
-  { key: 'room', label: 'Phòng' },
-  { key: 'grader', label: 'GV chấm' },
-  { key: 'owner', label: 'Người phụ trách' },
-  { key: 'created_by', label: 'Người tạo' },
-  { key: 'score', label: 'Điểm' },
-  { key: 'suggested_level', label: 'Trình độ đề xuất' },
-  { key: 'suggested_framework', label: 'Phân loại đề xuất' },
-  { key: 'cancel_reason', label: 'Lý do huỷ' },
-  { key: 'created_at', label: 'Ngày tạo' },
-];
 
 // Phiếu chỉ có giờ bắt đầu: khối trên lưới Lịch vẽ cao một giờ, chỉ để hiển thị (không lưu).
 const EVENT_MINUTES = 60; // allow-number: độ cao hiển thị của một phiếu trên lưới Lịch
@@ -285,7 +257,10 @@ export function TestListPage() {
         scheduled_at: r.scheduled_at ? formatDateTime(String(r.scheduled_at)) : '',
         created_at: formatDateTime(String(r.created_at)),
       }));
-      downloadText(`phieu-kiem-tra-${vnDayBounds().dateKey}.csv`, toCsv(rows, EXPORT_COLUMNS));
+      downloadText(
+        `phieu-kiem-tra-${vnDayBounds().dateKey}.csv`,
+        toCsv(rows, visibleCsvColumns(config, state, TEST_EXPORT_KEYS)),
+      );
       toast(
         result.truncated
           ? {

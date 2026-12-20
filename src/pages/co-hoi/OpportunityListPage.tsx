@@ -15,7 +15,6 @@ import { useStaffFilterOptions } from '../../features/assign/useRecordStaff';
 import { groupDateLevelsParam } from '../../list/state';
 import type { ListState, ViewMode } from '../../list/types';
 import { errorOf, useDb, useIntSetting } from '../../lib/db';
-import { formatDateTime } from '../../lib/format';
 import { useDebounced } from '../../lib/useDebounced';
 import { vnDayBounds } from '../../lib/vnDay';
 import { useAccess } from '../../nav/AccessContext';
@@ -23,7 +22,7 @@ import { Button } from '../../ui/Button';
 import { BulkActionBar, Code, Tag, type SortState } from '../../ui/Data';
 import { Avatar, Spinner } from '../../ui/Feedback';
 import { useToast } from '../../ui/toastContext';
-import { downloadText, toCsv } from '../lead/csv';
+import { downloadText, toCsv, visibleCsvColumns } from '../lead/csv';
 import { buildLeadGroupTree, collectGroupRows } from '../lead/leadGroups';
 import {
   GROUP_FIELD_OF,
@@ -42,6 +41,8 @@ import {
   careFilter,
   withCare,
   buildOppConfig,
+  OPP_EXPORT_KEYS,
+  oppExportRow,
   directFilter,
   oppTitle,
 } from './oppConfig';
@@ -69,34 +70,6 @@ const BAR_SEGMENTS = [
   { key: 'overdue', label: 'Quá hạn', tone: 'danger' },
   { key: 'none', label: 'Chưa có lịch', tone: 'neutral' },
 ] as const;
-
-const EXPORT_COLUMNS = [
-  { key: 'code', label: 'Mã' },
-  { key: 'lead', label: 'Lead gốc' },
-  { key: 'parent_name', label: 'Phụ huynh' },
-  { key: 'parent_phone', label: 'SĐT' },
-  { key: 'student_name', label: 'Học sinh' },
-  { key: 'student_birth_year', label: 'Năm sinh' },
-  { key: 'school', label: 'Trường' },
-  { key: 'need', label: 'Nhu cầu' },
-  { key: 'source_type', label: 'Source' },
-  { key: 'source', label: 'Channel' },
-  { key: 'channel', label: 'Medium' },
-  { key: 'study_mode', label: 'Hình thức học' },
-  { key: 'campaign', label: 'Chiến dịch' },
-  { key: 'stage', label: 'Stage' },
-  { key: 'substage', label: 'Sub-stage' },
-  { key: 'owner', label: 'Sale phụ trách' },
-  { key: 'supporter', label: 'Người hỗ trợ' },
-  { key: 'branch', label: 'Cơ sở' },
-  { key: 'next_appointment_at', label: 'Lịch hẹn kế tiếp' },
-  { key: 'created_at', label: 'Ngày tạo' },
-  { key: 'record_status', label: 'Trạng thái' },
-  { key: 'care_status', label: 'Chăm sóc' },
-  { key: 'stop_reason_group', label: 'Nhóm lý do dừng chăm sóc' },
-  { key: 'stop_reason', label: 'Lý do dừng chăm sóc' },
-  { key: 'opportunity_kind', label: 'Loại cơ hội' },
-];
 
 /** Sắp xếp: các kiểu máy chủ hỗ trợ (mới nhất, cũ nhất, lịch hẹn gần nhất, tên học sinh A-Z); khác thì mặc định. */
 function sortParam(sort: SortState): string | undefined {
@@ -247,17 +220,11 @@ export function OpportunityListPage() {
     setExporting(true);
     try {
       const result = await exportOpportunities(supabase, filters);
-      const rows = result.rows.map((r) => ({
-        ...r,
-        next_appointment_at: r.next_appointment_at
-          ? formatDateTime(String(r.next_appointment_at))
-          : '',
-        created_at: formatDateTime(String(r.created_at)),
-        record_status: r.record_status === 'DA_GOP' ? 'Đã gộp' : 'Đang dùng',
-        care_status: r.care_status === 'lost' ? LOST_LABEL : 'Đang chăm sóc',
-        opportunity_kind: r.opportunity_kind === 'RENEW' ? 'Tái khai thác' : 'Mới',
-      }));
-      downloadText(`co-hoi-${vnDayBounds().dateKey}.csv`, toCsv(rows, EXPORT_COLUMNS));
+      const rows = result.rows.map(oppExportRow);
+      downloadText(
+        `co-hoi-${vnDayBounds().dateKey}.csv`,
+        toCsv(rows, visibleCsvColumns(config, state, OPP_EXPORT_KEYS)),
+      );
       toast(
         result.truncated
           ? {

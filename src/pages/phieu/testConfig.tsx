@@ -29,6 +29,35 @@ export const TEST_TONE: Record<TestStatus, TagTone> = {
   CANCELLED: 'neutral',
 };
 
+/** Cột trên bảng → khoá trong kết quả `export_student_tests`. Thêm cột thì thêm dòng ở đây (có kiểm thử). */
+export const TEST_EXPORT_KEYS: Record<string, string> = {
+  code: 'code',
+  student: 'student_name',
+  status: 'status',
+  time: 'scheduled_at',
+  subject: 'subject',
+  mode: 'mode',
+  owner: 'owner',
+  score: 'score',
+  grader: 'grader',
+  level: 'level',
+  test_branch: 'test_branch',
+  creator: 'created_by',
+  opportunity: 'opportunity',
+  branch: 'branch',
+  created_branch: 'created_branch',
+  exam: 'exam_name',
+  suggested_level: 'suggested_level',
+  suggested_framework: 'suggested_framework',
+  opp_stage: 'opp_stage',
+  opp_substage: 'opp_substage',
+  grade: 'grade',
+  room: 'room',
+  birth_year: 'student_birth_year',
+  created: 'created_at',
+  cancel_reason: 'cancel_reason',
+};
+
 export function buildTestConfig(
   catalogs: LeadCatalogs,
   access: AccessView,

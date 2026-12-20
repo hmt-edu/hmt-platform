@@ -1,13 +1,15 @@
 // Cấu hình màn Cơ hội cho khuôn danh sách K1: cột, lọc nhanh, trường lọc nâng cao, trường nhóm (TS-07).
 // Mọi lọc, nhóm làm ở máy chủ nên cấu hình không có hàm `test`/`value` chạy ở trình duyệt.
 import { staffFilterFields, type StaffFilterOptions } from '../../features/assign/useRecordStaff';
-import { formatDate } from '../../lib/format';
+import { formatDate, formatDateTime } from '../../lib/format';
 import type { AccessView } from '../../nav/access';
 import { Code, Tag } from '../../ui/Data';
 import type { GroupField, ListConfig, ListState } from '../../list/types';
 import { appointmentTag, codeAndName, formatPhone } from '../lead/leadFormat';
 import { narrowSourceFilter, type LeadCatalogs } from '../lead/useCatalogs';
 import { leadOppGroupFields } from '../lead/leadGroupFields';
+import { withCode } from '../lead/csv';
+import type { ExportRow } from '../lead/leadTypes';
 import type { OpportunityRow } from './oppTypes';
 import { FromLink } from '../../layout/FromLink';
 
@@ -119,6 +121,64 @@ const OPP_EXTRA_GROUP_FIELDS: GroupField<OpportunityRow>[] = [
     value: () => '',
   },
 ];
+
+/** Cột trên bảng → khoá trong kết quả `export_opportunities`. Thêm cột thì thêm dòng ở đây (có kiểm thử). */
+export const OPP_EXPORT_KEYS: Record<string, string> = {
+  code: 'code',
+  opportunity: 'student_name',
+  parent: 'parent_name',
+  phone: 'parent_phone',
+  study_mode: 'study_mode',
+  stage: 'stage',
+  substage: 'substage',
+  source_type: 'source_type',
+  source: 'source',
+  medium: 'channel',
+  owner: 'owner',
+  branch: 'branch',
+  next: 'next_appointment_at',
+  created: 'created_at',
+  assigned: 'assigned_at',
+  stage_changed: 'stage_changed_at',
+  last_activity: 'last_activity_at',
+  stop_reason_group: 'stop_reason_group',
+  stop_reason: 'stop_reason',
+  birth_year: 'student_birth_year',
+  school: 'school',
+  need: 'need',
+  campaign: 'campaign',
+  supporter: 'supporter',
+  lead: 'lead',
+  kind: 'opportunity_kind',
+};
+
+/** Chữ của cột «Loại cơ hội», dùng chung cho bảng và file xuất. */
+export function opportunityKindLabel(kind: ExportRow[string] | undefined): string {
+  return kind === 'RENEW' ? 'Tái khai thác' : 'Mới';
+}
+
+/** Một dòng của `export_opportunities` → giá trị các ô trong file, viết như ô tương ứng trên bảng. */
+export function oppExportRow(r: ExportRow): ExportRow {
+  const at = (value: ExportRow[string] | undefined) => (value ? formatDateTime(String(value)) : '');
+  const stage = withCode(r.stage_code, r.stage);
+  return {
+    ...r,
+    // Cơ hội đã gộp hiện «Đã gộp», đã dừng chăm sóc thì kèm nhãn.
+    stage:
+      r.record_status === 'DA_GOP'
+        ? 'Đã gộp'
+        : r.care_status === 'lost'
+          ? `${stage} (${LOST_LABEL})`
+          : stage,
+    substage: withCode(r.substage_code, r.substage),
+    opportunity_kind: opportunityKindLabel(r.opportunity_kind),
+    next_appointment_at: at(r.next_appointment_at),
+    created_at: at(r.created_at),
+    assigned_at: at(r.assigned_at),
+    stage_changed_at: at(r.stage_changed_at),
+    last_activity_at: at(r.last_activity_at),
+  };
+}
 
 export function buildOppConfig(
   catalogs: LeadCatalogs,
@@ -234,7 +294,14 @@ export function buildOppConfig(
         sortable: true,
         render: (r) => formatDate(r.created_at),
       },
-      // Hai mốc của mig 893: bật ở nút «Cột».
+      // Ba mốc thời gian: bật ở nút «Cột».
+      {
+        key: 'assigned',
+        label: 'Ngày giao',
+        defaultVisible: false,
+        numeric: true,
+        render: (r) => formatDate(r.assigned_at),
+      },
       {
         key: 'stage_changed',
         label: 'Ngày chuyển giai đoạn',
@@ -248,6 +315,60 @@ export function buildOppConfig(
         defaultVisible: false,
         numeric: true,
         render: (r) => formatDate(r.last_activity_at),
+      },
+      {
+        key: 'stop_reason_group',
+        label: 'Nhóm lý do dừng',
+        defaultVisible: false,
+        render: (r) => r.stop_reason_group ?? <span className="text-fg-muted">—</span>,
+      },
+      {
+        key: 'stop_reason',
+        label: 'Lý do dừng',
+        defaultVisible: false,
+        render: (r) => r.stop_reason ?? <span className="text-fg-muted">—</span>,
+      },
+      {
+        key: 'birth_year',
+        label: 'Năm sinh',
+        defaultVisible: false,
+        render: (r) => r.student_birth_year ?? <span className="text-fg-muted">—</span>,
+      },
+      {
+        key: 'school',
+        label: 'Trường',
+        defaultVisible: false,
+        render: (r) => r.school ?? <span className="text-fg-muted">—</span>,
+      },
+      {
+        key: 'need',
+        label: 'Nhu cầu',
+        defaultVisible: false,
+        render: (r) => r.need ?? <span className="text-fg-muted">—</span>,
+      },
+      {
+        key: 'campaign',
+        label: 'Campaign',
+        defaultVisible: false,
+        render: (r) => r.campaign_name ?? <span className="text-fg-muted">—</span>,
+      },
+      {
+        key: 'supporter',
+        label: 'Sale hỗ trợ',
+        defaultVisible: false,
+        render: (r) => r.supporter_name ?? <span className="text-fg-muted">—</span>,
+      },
+      {
+        key: 'lead',
+        label: 'Lead gốc',
+        defaultVisible: false,
+        render: (r) => r.lead_code ?? <span className="text-fg-muted">—</span>,
+      },
+      {
+        key: 'kind',
+        label: 'Loại cơ hội',
+        defaultVisible: false,
+        render: (r) => opportunityKindLabel(r.opportunity_kind),
       },
     ],
     quickGroups: [

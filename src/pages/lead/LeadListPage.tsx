@@ -21,10 +21,10 @@ import { Avatar, Spinner } from '../../ui/Feedback';
 import { useToast } from '../../ui/toastContext';
 import { ImportLeadsDialog } from './ImportLeadsDialog';
 import { importSummary } from './importMapping';
-import { downloadText, toCsv } from './csv';
+import { downloadText, toCsv, visibleCsvColumns, withCode } from './csv';
 import { buildLeadGroupTree, collectGroupRows } from './leadGroups';
 import { useStaffFilterOptions } from '../../features/assign/useRecordStaff';
-import { EMPTY_LEAD_STATE, buildLeadConfig } from './leadConfig';
+import { EMPTY_LEAD_STATE, LEAD_EXPORT_KEYS, buildLeadConfig } from './leadConfig';
 import {
   GROUP_FIELD_OF,
   buildLeadFilters,
@@ -66,30 +66,6 @@ const BAR_SEGMENTS = [
   { key: 'overdue', label: 'Quá hạn', tone: 'danger' },
   { key: 'none', label: 'Chưa có lịch', tone: 'neutral' },
 ] as const;
-
-const EXPORT_COLUMNS = [
-  { key: 'code', label: 'Mã' },
-  { key: 'parent_name', label: 'Phụ huynh' },
-  { key: 'parent_phone', label: 'SĐT' },
-  { key: 'student_name', label: 'Học sinh' },
-  { key: 'student_birth_year', label: 'Năm sinh' },
-  { key: 'school', label: 'Trường' },
-  { key: 'need', label: 'Nhu cầu' },
-  { key: 'source_type', label: 'Source' },
-  { key: 'source', label: 'Channel' },
-  { key: 'channel', label: 'Medium' },
-  { key: 'study_mode', label: 'Hình thức học' },
-  { key: 'campaign', label: 'Chiến dịch' },
-  { key: 'stage', label: 'Stage' },
-  { key: 'substage', label: 'Sub-stage' },
-  { key: 'owner', label: 'Sale phụ trách' },
-  { key: 'supporter', label: 'Người hỗ trợ' },
-  { key: 'branch', label: 'Cơ sở' },
-  { key: 'next_appointment_at', label: 'Lịch hẹn kế tiếp' },
-  { key: 'created_at', label: 'Ngày tạo' },
-  { key: 'record_status', label: 'Trạng thái' },
-  { key: 'cancel_reason', label: 'Lý do huỷ' },
-];
 
 export function LeadListPage() {
   const supabase = useDb();
@@ -230,20 +206,25 @@ export function LeadListPage() {
     setExporting(true);
     try {
       const result = await exportLeads(supabase, filters);
-      const rows = result.rows.map((r) => ({
-        ...r,
-        next_appointment_at: r.next_appointment_at
-          ? formatDateTime(String(r.next_appointment_at))
-          : '',
-        created_at: formatDateTime(String(r.created_at)),
-        record_status:
-          r.record_status === 'DA_GOP'
-            ? 'Đã gộp'
-            : r.record_status === 'DA_HUY'
-              ? 'Đã huỷ'
-              : 'Đang dùng',
-      }));
-      downloadText(`lead-${vnDayBounds().dateKey}.csv`, toCsv(rows, EXPORT_COLUMNS));
+      const rows = result.rows.map((r) => {
+        // Như ô Stage trên bảng: lead đã gộp, đã huỷ hiện nhãn đó thay cho giai đoạn.
+        const gone =
+          r.record_status === 'DA_GOP' ? 'Đã gộp' : r.record_status === 'DA_HUY' ? 'Đã huỷ' : null;
+        return {
+          ...r,
+          // Ghép mã và tên như trên bảng («C1 Tên giai đoạn»).
+          stage: gone ?? withCode(r.stage_code, r.stage),
+          substage: withCode(r.substage_code, r.substage),
+          next_appointment_at: r.next_appointment_at
+            ? formatDateTime(String(r.next_appointment_at))
+            : '',
+          created_at: formatDateTime(String(r.created_at)),
+        };
+      });
+      downloadText(
+        `lead-${vnDayBounds().dateKey}.csv`,
+        toCsv(rows, visibleCsvColumns(config, state, LEAD_EXPORT_KEYS)),
+      );
       toast(
         result.truncated
           ? {
