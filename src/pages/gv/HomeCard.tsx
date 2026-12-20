@@ -2,9 +2,9 @@
 import { Link } from 'react-router';
 import { cn } from '../../ui/cn';
 import { Icon, type IconName } from '../../ui/icons';
+import { PANEL } from './panelClass';
 
-export const HOME_CARD =
-  'flex h-full min-h-0 min-w-0 flex-col gap-3 rounded-card border border-border bg-surface p-4 shadow-1';
+export const HOME_CARD = `flex h-full min-h-0 min-w-0 flex-col gap-3 bg-surface p-4 ${PANEL}`;
 
 export function HomeCardHead({
   id,

@@ -11,6 +11,16 @@ vi.mock('../../lib/db', async (original) => ({
   ...(await original<typeof import('../../lib/db')>()),
   useDb: () => ({}),
   rpc: (_db: unknown, name: string, args: { p_from?: string; p_to?: string }) => {
+    if (name === 'teacher_home_overview')
+      return Promise.resolve({
+        attendance_rate: 90.6,
+        attendance_days: 1,
+        homework_rate: null,
+        homework_weeks: 0,
+        review_avg: null,
+        review_delta: null,
+        trend: [],
+      });
     if (name !== 'teacher_my_sessions') return new Promise(() => undefined);
     calls.push(args);
     const today = args.p_from === args.p_to;
@@ -56,4 +66,20 @@ it('13 ngày trước quá trần số dòng thì buổi hôm nay vẫn đủ', 
   const today = vnDayBounds().dateKey;
   expect(calls.some((c) => c.p_from === today && c.p_to === today)).toBe(true);
   expect(calls.some((c) => c.p_to !== undefined && c.p_to < today)).toBe(true);
+});
+
+it('S01: phần trăm làm tròn số nguyên, Truy cập nhanh chỉ còn hai ô', async () => {
+  render(
+    <QueryClientProvider client={new QueryClient()}>
+      <MemoryRouter>
+        <TeacherTodayPage />
+      </MemoryRouter>
+    </QueryClientProvider>,
+  );
+  expect(await screen.findByText('91%')).toBeTruthy();
+  const quick = screen.getByRole('region', { name: 'Truy cập nhanh' });
+  expect([...quick.querySelectorAll('a')].map((a) => a.textContent)).toEqual([
+    'Lịch dạy',
+    'Việc nợ',
+  ]);
 });

@@ -251,7 +251,6 @@ function QuickLinks() {
   const items: { to: string; icon: IconName; label: string; tone: string }[] = [
     { to: '/gv/lich', icon: 'customers', label: 'Lịch dạy', tone: 'bg-success-subtle' },
     { to: DEBT_PATH, icon: 'todo', label: 'Việc nợ', tone: 'bg-brand-50' },
-    { to: '/gv/bai-can-cham', icon: 'todo', label: 'Bài tập cần chấm', tone: 'bg-warning-subtle' },
   ];
   return (
     <section aria-labelledby="gv-quick" className={HOME_CARD}>

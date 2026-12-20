@@ -10,7 +10,7 @@ export const TEACHER_MENU: {
   end?: boolean;
   also?: string;
 }[] = [
-  // «Bài tập cần chấm» mở từ lối nhanh ở Trang chủ nên sáng «Trang chủ» (Chat 20:21 17/12, 3a).
+  // «Bài tập cần chấm» thuộc «Trang chủ» (Chat 20:21 17/12, 3a); ô lối nhanh đã bỏ theo artifact S01 (Chat 10:02 20/12).
   { to: '/gv', label: 'Trang chủ', icon: 'home', end: true, also: '/gv/bai-can-cham' },
   // Màn Buổi dạy và các bước (/gv/buoi/…) sáng «Lịch dạy» (artifact S03).
   { to: '/gv/lich', label: 'Lịch dạy', icon: 'calendar', also: '/gv/buoi/' },
