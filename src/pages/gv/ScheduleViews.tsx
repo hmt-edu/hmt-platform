@@ -157,7 +157,8 @@ function HourGrid({
       tabIndex={0}
       role="region"
       aria-label="Lưới giờ"
-      className="max-h-[70vh] overflow-y-auto focus-visible:border-focus rounded-control border border-border bg-surface"
+      // Lưới nằm trong thẻ lịch nên không có viền riêng (artifact S02a).
+      className="focus-ring max-h-[70vh] overflow-y-auto bg-surface"
     >
       <div className="grid" style={columns}>
         <div aria-hidden="true" className="flex flex-col">
@@ -185,15 +186,20 @@ function HourGrid({
                 className={cn(
                   HEAD,
                   'sticky top-0 z-20 text-center text-caption font-semibold',
-                  d === todayKey ? 'bg-brand-100 text-brand-800' : 'bg-surface text-fg-label',
+                  d === todayKey ? 'bg-brand-50 text-brand-700' : 'bg-surface text-fg-label',
                 )}
               >
                 {/* Artifact S02a: hai dòng, «Thứ 2» nhỏ xám trên, «07/12» to đậm dưới. */}
                 <span aria-hidden="true" className="flex flex-col leading-tight">
-                  <span className="text-caption font-medium text-fg-muted">
+                  <span
+                    className={cn(
+                      'text-caption font-medium',
+                      d === todayKey ? 'text-brand-700' : 'text-fg-muted',
+                    )}
+                  >
                     {columnHeadParts(d).weekday}
                   </span>
-                  <span className="text-body font-bold tabular">{columnHeadParts(d).date}</span>
+                  <span className="text-h3 font-bold tabular">{columnHeadParts(d).date}</span>
                 </span>
                 <span className="sr-only">{formatDayHeading(d)}</span>
               </h2>
