@@ -66,7 +66,7 @@ export function ReviewGrid({
   const presentCount = sheet.students.filter(isPresent).length;
   return (
     <SavedContext.Provider value={saved}>
-      <div className="max-h-[calc(100dvh-22rem)] min-h-64 overflow-auto rounded-panel border border-[var(--gv-cool-100)] bg-surface shadow-panel">
+      <div className="max-h-[calc(100dvh-26.5rem)] min-h-64 overflow-auto rounded-panel border border-[var(--gv-cool-100)] bg-surface shadow-panel">
         {/* Artifact S07 (Ra soát 01:12 16/12): bảng cột cố định, STT 46px, Học sinh 185px, Lời nhắn 230px; 9 cột tiêu chí chia đều phần còn lại. */}
         <table
           aria-label="Bảng nhận xét cả lớp"
