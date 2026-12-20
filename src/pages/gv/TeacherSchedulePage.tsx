@@ -5,6 +5,7 @@
 // (mặc định Tuần này). Lịch, Danh sách, Kanban dùng MỘT lần tải theo góc nhìn và ô «Ngày học» (F1). Điện thoại giữ như cũ.
 // Lịch tháng giữ khuôn K5 Calendar: lưới tháng, bấm số ngày sang tuần của ngày đó.
 import { ClassCode } from './ClassCode';
+import { PANEL } from './panelClass';
 import { isPastDeadline } from './homeTodoLogic';
 import { sessionTarget } from './homeDashboardLogic';
 import { keepPreviousData, useQuery } from '@tanstack/react-query';
@@ -352,14 +353,14 @@ export function TeacherSchedulePage() {
     const truncated = data.total > data.rows.length;
     return (
       // Artifact S02: thanh điều hướng nằm TRONG khung lịch (cùng một thẻ viền bo góc với lưới).
-      <div className="flex flex-col gap-3 rounded-control border border-border bg-surface p-3">
+      <div className={cn('flex flex-col gap-3 bg-surface p-3', PANEL)}>
         <div className="flex flex-wrap items-center gap-2">
           {/* Canvas S02: ‹ ›, «Hôm nay» bên trái, khoảng đang xem ở giữa, [Ngày|Tuần|Tháng] bên phải. */}
           <IconButton bordered icon="chevronLeft" label="Khoảng trước" onClick={() => step(-1)} />
           <IconButton bordered icon="chevronRight" label="Khoảng sau" onClick={() => step(1)} />
           <Button onClick={() => step(0)}>Hôm nay</Button>
           <p
-            className="flex min-w-0 flex-1 items-center justify-center gap-2 text-h3 tabular"
+            className="flex min-w-0 flex-1 items-center justify-center gap-2 text-h2 tabular"
             aria-live="polite"
           >
             <Icon name="calendar" size={16} />
@@ -442,29 +443,32 @@ export function TeacherSchedulePage() {
   return (
     <div className="flex w-full flex-col gap-3">
       {desktopTitle}
-      <ScheduleList
-        week={data}
-        weekStart={range.from}
-        todayKey={todayKey}
-        narrow={false}
-        scope={scope}
-        state={shownState}
-        onStateChange={setListState}
-        frame={{
-          view: mode === 'lich' ? 'calendar' : mode === 'ds' ? 'list' : 'kanban',
-          onViewChange: (v) => {
-            // Artifact S02b: Danh sách mở ở «Tháng này», nhóm Ngày; về Lịch thì trả lại «Tuần này». Điện thoại giữ như cũ.
-            if (!narrow && scope === 'tuan') {
-              if (v === 'list') setListState((st) => stateForListView(st));
-              else if (v === 'calendar') setListState((st) => stateForCalendarView(st));
-            }
-            setMode(v === 'calendar' ? 'lich' : v === 'list' ? 'ds' : 'kanban');
-          },
-          calendar: calendarSlot,
-          kanban: (filterRows) => <ScheduleKanban result={data} filterRows={filterRows} />,
-        }}
-        classId={classId}
-      />
+      {/* Ô tìm của thanh công cụ không kéo sát cụm Lịch | Danh sách | Kanban (artifact S02a); chỉ chặn bề rộng ở trang này. */}
+      <div className="md:[&_.order-last]:max-w-md">
+        <ScheduleList
+          week={data}
+          weekStart={range.from}
+          todayKey={todayKey}
+          narrow={false}
+          scope={scope}
+          state={shownState}
+          onStateChange={setListState}
+          frame={{
+            view: mode === 'lich' ? 'calendar' : mode === 'ds' ? 'list' : 'kanban',
+            onViewChange: (v) => {
+              // Artifact S02b: Danh sách mở ở «Tháng này», nhóm Ngày; về Lịch thì trả lại «Tuần này». Điện thoại giữ như cũ.
+              if (!narrow && scope === 'tuan') {
+                if (v === 'list') setListState((st) => stateForListView(st));
+                else if (v === 'calendar') setListState((st) => stateForCalendarView(st));
+              }
+              setMode(v === 'calendar' ? 'lich' : v === 'list' ? 'ds' : 'kanban');
+            },
+            calendar: calendarSlot,
+            kanban: (filterRows) => <ScheduleKanban result={data} filterRows={filterRows} />,
+          }}
+          classId={classId}
+        />
+      </div>
     </div>
   );
 }
