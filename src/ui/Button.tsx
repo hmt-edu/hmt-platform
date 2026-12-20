@@ -16,6 +16,11 @@ type CommonProps = {
   children: ReactNode;
 };
 
+// Nút đỏ luôn có biểu tượng (huỷ, xoá, từ chối); nơi dùng không đưa thì lấy biểu tượng huỷ.
+function defaultIcon(variant: ButtonVariant): IconName | undefined {
+  return variant === 'danger' ? 'cancelled' : undefined;
+}
+
 export function Button({
   variant = 'secondary',
   size,
@@ -30,6 +35,7 @@ export function Button({
   ...rest
 }: CommonProps & ButtonHTMLAttributes<HTMLButtonElement>) {
   const inactive = disabled || loading;
+  const shown = icon ?? defaultIcon(variant);
   return (
     <button
       {...rest}
@@ -41,7 +47,7 @@ export function Button({
       {loading ? (
         <Icon name="loading" size={16} className="animate-spin motion-reduce:animate-none" />
       ) : (
-        icon && <Icon name={icon} size={16} />
+        shown && <Icon name={shown} size={16} />
       )}
       {children}
     </button>
@@ -59,9 +65,10 @@ export function ButtonLink({
   children,
   ...rest
 }: Omit<CommonProps, 'loading'> & LinkProps) {
+  const shown = icon ?? defaultIcon(variant);
   return (
     <Link {...rest} className={buttonClass({ variant, size, fullWidth, align, className })}>
-      {icon && <Icon name={icon} size={16} />}
+      {shown && <Icon name={shown} size={16} />}
       {children}
     </Link>
   );

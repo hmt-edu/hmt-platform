@@ -9,6 +9,7 @@ import { AlertDialog } from 'radix-ui';
 import { useBlocker } from 'react-router';
 import { Button } from './Button';
 import { cn } from './cn';
+import { DialogActions } from './DialogActions';
 import { Alert } from './Feedback';
 import { TextAreaField } from './Field';
 import { Icon, type IconName } from './icons';
@@ -51,7 +52,7 @@ function AlertShell({
             'fixed z-50 flex flex-col overflow-hidden bg-surface shadow-3 focus:outline-none',
             sheet
               ? 'inset-x-0 bottom-0 max-h-[90dvh] w-full rounded-t-box'
-              : 'top-1/2 left-1/2 max-h-[90dvh] w-[calc(100vw-2rem)] max-w-[440px] -translate-x-1/2 -translate-y-1/2 rounded-box',
+              : 'top-1/2 left-1/2 max-h-[90dvh] w-[440px] max-w-[calc(100vw-2rem)] min-w-min -translate-x-1/2 -translate-y-1/2 rounded-box',
           )}
         >
           {sheet && (
@@ -77,21 +78,16 @@ function AlertShell({
           </div>
           <div
             className={cn(
-              'flex min-h-0 flex-col gap-2.5 overflow-y-auto px-4 pt-1 pb-3',
+              'flex min-h-0 w-0 min-w-full flex-col gap-2.5 overflow-y-auto px-4 pt-1 pb-3',
               // Hộp gọn cổng GV (artifact S05): thân chữ xám, nhỏ hơn tiêu đề.
               plain ? 'text-body text-fg-muted' : 'text-body-lg',
             )}
           >
             {children}
           </div>
-          <div
-            className={cn(
-              'flex flex-wrap justify-end gap-2 px-4',
-              plain ? 'pt-1 pb-4' : 'border-t border-border py-3',
-            )}
-          >
+          <DialogActions sheet={sheet} plain={plain}>
             {footer}
-          </div>
+          </DialogActions>
         </AlertDialog.Content>
       </AlertDialog.Portal>
     </AlertDialog.Root>
@@ -210,6 +206,7 @@ function ReasonBody({
   confirmLabel,
   confirmIcon,
   cancelLabel,
+  tone,
   busy,
   error,
   onOpenChange,
@@ -222,8 +219,9 @@ function ReasonBody({
   noteLabel: string;
   notePlaceholder: string;
   confirmLabel: string;
-  confirmIcon: IconName;
+  confirmIcon: IconName | undefined;
   cancelLabel: string;
+  tone: 'primary' | 'danger';
   busy: boolean;
   error?: string | null | undefined;
   onOpenChange: (open: boolean) => void;
@@ -246,7 +244,7 @@ function ReasonBody({
             <Button disabled={busy}>{cancelLabel}</Button>
           </AlertDialog.Cancel>
           <Button
-            variant="danger"
+            variant={tone}
             icon={confirmIcon}
             loading={busy}
             disabled={!ready}
@@ -298,8 +296,9 @@ export function ReasonDialog({
   noteLabel = 'Ghi chú',
   notePlaceholder = 'Bắt buộc khi chọn “Khác”',
   confirmLabel,
-  confirmIcon = 'cancelled',
+  confirmIcon,
   cancelLabel = 'Giữ lại',
+  tone = 'danger',
   busy = false,
   error,
   onConfirm,
@@ -315,6 +314,8 @@ export function ReasonDialog({
   confirmLabel: string;
   confirmIcon?: IconName | undefined;
   cancelLabel?: string | undefined;
+  /** `primary`: việc bình thường cần lý do (nút cam); mặc định `danger` (huỷ, từ chối: viền đỏ, có biểu tượng). */
+  tone?: 'primary' | 'danger' | undefined;
   busy?: boolean | undefined;
   error?: string | null | undefined;
   onConfirm: (result: ReasonResult) => void;
@@ -332,6 +333,7 @@ export function ReasonDialog({
       confirmLabel={confirmLabel}
       confirmIcon={confirmIcon}
       cancelLabel={cancelLabel}
+      tone={tone}
       busy={busy}
       error={error}
       onOpenChange={onOpenChange}
@@ -359,6 +361,7 @@ export function FormDialog({
   error,
   onSubmit,
   wide = false,
+  tone = 'primary',
 }: {
   open: boolean;
   onOpenChange: (open: boolean) => void;
@@ -376,6 +379,8 @@ export function FormDialog({
   error?: string | null | undefined;
   onSubmit: () => void;
   wide?: boolean | undefined;
+  /** `danger`: nút xác nhận viền đỏ, có biểu tượng (huỷ, từ chối). */
+  tone?: 'primary' | 'danger' | undefined;
 }) {
   // Hộp đã có dữ liệu nhập thì bấm nền hoặc Esc KHÔNG đóng mà hỏi trước (mẫu B11); nút Huỷ vẫn đóng thẳng. Đánh dấu «đã nhập» khi có gõ, đổi giá trị, chọn mục.
   const dirty = useRef(false);
@@ -410,7 +415,7 @@ export function FormDialog({
                 {secondaryLabel}
               </Button>
             )}
-            <Button variant="primary" loading={busy} disabled={!canSubmit} onClick={onSubmit}>
+            <Button variant={tone} loading={busy} disabled={!canSubmit} onClick={onSubmit}>
               {confirmLabel}
             </Button>
           </>
@@ -1089,12 +1094,12 @@ export function UnsavedGuard({
       title={title}
       footer={
         <>
-          <AlertDialog.Cancel asChild>
-            <Button variant="primary">{stayLabel}</Button>
-          </AlertDialog.Cancel>
           <Button variant="danger" icon="logout" onClick={() => blocker.proceed?.()}>
             {leaveLabel}
           </Button>
+          <AlertDialog.Cancel asChild>
+            <Button variant="primary">{stayLabel}</Button>
+          </AlertDialog.Cancel>
         </>
       }
     >

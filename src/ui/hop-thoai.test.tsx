@@ -1,8 +1,10 @@
 import { fireEvent, render, screen } from '@testing-library/react';
 import { useState } from 'react';
+import { createMemoryRouter, Link, RouterProvider } from 'react-router';
 import { describe, expect, it, vi } from 'vitest';
 import { smartTarget } from '../record/smartButton';
-import { ChoiceDialog, DuplicateDialog, ReasonDialog } from './Dialogs';
+import { Button } from './Button';
+import { ChoiceDialog, DuplicateDialog, FormDialog, ReasonDialog, UnsavedGuard } from './Dialogs';
 
 const REASONS = [
   { value: 'a', label: 'Nhập sai' },
@@ -98,5 +100,73 @@ describe('smartTarget (quy tắc smart button)', () => {
     expect(smartTarget(1)).toBe('record');
     expect(smartTarget(0)).toBe('empty-list');
     expect(smartTarget(0, 'disabled')).toBe('none');
+  });
+});
+
+describe('màu và thứ tự nút trong hộp (10.9)', () => {
+  const icon = (name: string) => screen.getByRole('button', { name }).querySelector('svg');
+
+  it('nút đỏ luôn có biểu tượng, nút thường thì không tự thêm', () => {
+    render(
+      <>
+        <Button variant="danger">Từ chối</Button>
+        <Button>Giữ lại</Button>
+      </>,
+    );
+    expect(icon('Từ chối')).not.toBeNull();
+    expect(icon('Giữ lại')).toBeNull();
+  });
+
+  it('FormDialog tone danger: nút xác nhận viền đỏ, có biểu tượng', () => {
+    render(
+      <FormDialog
+        open
+        onOpenChange={() => undefined}
+        title="Huỷ buổi"
+        tone="danger"
+        confirmLabel="Huỷ buổi"
+        canSubmit
+        onSubmit={() => undefined}
+      >
+        <p>Lý do</p>
+      </FormDialog>,
+    );
+    const confirm = screen.getByRole('button', { name: 'Huỷ buổi' });
+    expect(confirm.className).toContain('text-danger-action');
+    expect(confirm.querySelector('svg')).not.toBeNull();
+  });
+
+  it('ReasonDialog tone primary: nút cam, không biểu tượng huỷ', () => {
+    render(
+      <ReasonDialog
+        open
+        onOpenChange={() => undefined}
+        title="Ghi nhận đã chi"
+        options={REASONS}
+        tone="primary"
+        confirmLabel="Ghi nhận"
+        onConfirm={() => undefined}
+      />,
+    );
+    expect(icon('Ghi nhận')).toBeNull();
+  });
+
+  it('UnsavedGuard: «Rời trang» đứng trước, «Ở lại» ngoài cùng phải', async () => {
+    const router = createMemoryRouter([
+      {
+        path: '/',
+        element: (
+          <>
+            <Link to="/khac">Đi</Link>
+            <UnsavedGuard when />
+          </>
+        ),
+      },
+      { path: '/khac', element: <p>Trang khác</p> },
+    ]);
+    render(<RouterProvider router={router} />);
+    fireEvent.click(screen.getByRole('link', { name: 'Đi' }));
+    await screen.findByRole('alertdialog');
+    expect(screen.getAllByRole('button').map((b) => b.textContent)).toEqual(['Rời trang', 'Ở lại']);
   });
 });
