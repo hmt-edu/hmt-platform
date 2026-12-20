@@ -103,7 +103,7 @@ export function HomeworkCard({
   return (
     <section
       aria-labelledby="gv07-homework"
-      className="flex flex-col gap-2 rounded-lg border border-border bg-surface p-3"
+      className="flex flex-col gap-2 rounded-panel border border-border bg-surface p-3"
     >
       <h2 id="gv07-homework" className="text-h4">
         Bài tập về nhà buổi trước

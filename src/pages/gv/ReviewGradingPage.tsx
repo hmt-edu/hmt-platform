@@ -533,7 +533,7 @@ function StudentCard({
               return (
                 <li
                   key={criterion.criterion_id}
-                  className="flex items-center justify-between gap-2 rounded-lg border border-dashed border-border p-2 text-body"
+                  className="flex items-center justify-between gap-2 rounded-panel border border-dashed border-border p-2 text-body"
                 >
                   <span>{criterion.name}</span>
                   <span className="text-caption text-fg-muted">
@@ -552,7 +552,7 @@ function StudentCard({
       aria-label={`Thẻ chấm ${student.full_name}`}
       className="grid gap-4 lg:grid-cols-[minmax(0,7fr)_minmax(0,5fr)]"
     >
-      <div className="flex min-w-0 flex-col gap-3 self-start rounded-lg border border-border bg-surface p-3">
+      <div className="flex min-w-0 flex-col gap-3 self-start rounded-panel border border-border bg-surface p-3">
         <h2 className="text-h4">Nhận xét</h2>
         <div
           aria-hidden="true"
@@ -594,7 +594,7 @@ function StudentCard({
         })}
       </div>
       <div className="flex min-w-0 flex-col gap-3 self-start">
-        <section className="flex flex-col gap-2 rounded-lg border border-border bg-surface p-3">
+        <section className="flex flex-col gap-2 rounded-panel border border-border bg-surface p-3">
           {/* Một ô chữ gửi phụ huynh; «Định hướng cải thiện» không còn trên màn, dữ liệu cũ giữ nguyên (không gửi đổi). */}
           <TextAreaField
             label="Nhận xét thêm gửi phụ huynh"
