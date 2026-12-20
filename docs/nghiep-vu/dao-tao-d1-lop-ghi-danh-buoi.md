@@ -172,6 +172,9 @@ Không đổi luật ghi; chỉ thêm hàm đọc (security definer, kiểm quy�
 | `teacher_attendance_sheet(buổi)` (bản 872) | như trên | thêm `ops_visible_note` («Ghi chú gửi giáo viên» của vận hành, chỉ xem) và `teacher_note` (ghi chú của giáo viên); vẫn KHÔNG trả `ops_note`, `contact_reason_code` (R-DD-05, R-GV-13) |
 | `teacher_attendance_sheet(buổi)` (bản 884) | như trên | thêm `excluded` = `[{reason_code, count}]`: SỐ em bị loại khỏi buổi lúc chốt theo lý do (`excluded_reason`: HET_GIO, BAO_LUU, KET_THUC, CHUA_TOI_NGAY_VAO; R-GIO-03), chỉ số đếm, không tên em (R-GV-13). Màn Điểm danh, Nhận xét, Chấm BTVN dùng để nói vì sao buổi không còn em (anh chốt 09:47 15/12) |
 | `set_attendance_teacher_note(buổi, [{student_id, note}])` (872) | giáo viên, trợ giảng được phân công, hoặc nhập thay | ghi `teacher_note` (tối đa 500 ký tự, rỗng = xoá); buổi phải Đã chốt, Done thì chặn `HMT_BUOI_DA_DONE` |
+| `set_attendance_teacher_note(buổi, [{student_id, note?, reason_code?}])` (bản 904) | như trên | ghi thêm lý do đi muộn, vắng (R-DD-08); khoá vắng thì giữ nguyên. `HMT_LY_DO_SAI_TRANG_THAI` khi em Có mặt hoặc chưa điểm danh, `HMT_CAN_GHI_CHU` khi mục cần ghi chú, `HMT_DANH_MUC_KHONG_CO` khi mục đã Ngừng |
+| `teacher_attendance_sheet(buổi)` (bản 904) | như trên | thêm `reasons` (mục còn dùng), `teacher_reason_code`, `teacher_reason_name` từng em; `ops_synced_at`: giờ gần nhất vận hành tự tích trong buổi, một mốc chung |
+| `attendance_board` (bản 904) | như bản 903 | thêm `teacher_reason_name` từng dòng, chỉ xem |
 | `set_attendance_ops_visible_note(buổi, [{student_id, note}])` (872) | vận hành có quyền Điểm danh · Sửa (không phải giáo viên) | ghi `ops_visible_note`; buổi phải Đã chốt. Màn Điểm danh CRM có cột «Ghi chú gửi GV» gọi hàm này |
 
 Chưa có: lý do huỷ buổi (cụm Buổi B, BUOI-04), "Báo nghỉ trước", dòng thời gian của buổi, ghi lý do hàng loạt, lọc theo giáo viên ở BUOI-01.
