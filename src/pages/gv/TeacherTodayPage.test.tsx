@@ -68,7 +68,7 @@ it('13 ngày trước quá trần số dòng thì buổi hôm nay vẫn đủ', 
   expect(calls.some((c) => c.p_to !== undefined && c.p_to < today)).toBe(true);
 });
 
-it('S01: phần trăm làm tròn số nguyên, Truy cập nhanh chỉ còn hai ô', async () => {
+it('S01: phần trăm làm tròn số nguyên, Truy cập nhanh giữ lối vào chấm bài', async () => {
   render(
     <QueryClientProvider client={new QueryClient()}>
       <MemoryRouter>
@@ -81,5 +81,6 @@ it('S01: phần trăm làm tròn số nguyên, Truy cập nhanh chỉ còn hai �
   expect([...quick.querySelectorAll('a')].map((a) => a.textContent)).toEqual([
     'Lịch dạy',
     'Việc nợ',
+    'Bài tập cần chấm',
   ]);
 });
