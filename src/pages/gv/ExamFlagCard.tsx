@@ -50,9 +50,7 @@ export function ExamFlagCard({
       tone="success"
       title="Buổi Kiểm tra (nếu có)"
       hint={
-        <span className="text-caption text-fg-muted">
-          Phạm vi và điểm tối đa do vận hành đặt.
-        </span>
+        <span className="text-caption text-fg-muted">Phạm vi và điểm tối đa do vận hành đặt.</span>
       }
       className={cn(TINTED_PANEL, 'border-success-subtle bg-success-subtle/40')}
     >
