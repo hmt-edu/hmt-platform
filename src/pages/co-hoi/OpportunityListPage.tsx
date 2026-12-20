@@ -18,6 +18,7 @@ import { errorOf, useDb, useIntSetting } from '../../lib/db';
 import { useDebounced } from '../../lib/useDebounced';
 import { vnDayBounds } from '../../lib/vnDay';
 import { useAccess } from '../../nav/AccessContext';
+import { useBranchSelection } from '../../nav/useBranchSelection';
 import { withViewBranch } from '../../nav/viewBranch';
 import { Button } from '../../ui/Button';
 import { BulkActionBar, Code, Tag, type SortState } from '../../ui/Data';
@@ -105,10 +106,11 @@ export function OpportunityListPage() {
   const setState = (next: ListState) => setRawState(withCare(next, careDefault));
   const [view, setView] = useState<ViewMode>('list');
   const [sort, setSort] = useState<SortState>(null);
-  const [selected, setSelected] = useState<Set<string>>(new Set());
-  const [selectedInfo, setSelectedInfo] = useState<Map<string, { code: string; branch: string }>>(
-    new Map(),
-  );
+  // Đổi ô «Cơ sở đang xem» thì bỏ chọn hết.
+  const { selected, setSelected, selectedInfo, setSelectedInfo } = useBranchSelection<{
+    code: string;
+    branch: string;
+  }>(access.branchFilter);
   const [paging, setPaging] = useState({ key: '', page: 0, more: 0 });
   const [assignOpen, setAssignOpen] = useState(false);
   const [renewOpen, setRenewOpen] = useState(false);
