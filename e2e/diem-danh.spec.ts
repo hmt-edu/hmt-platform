@@ -1,7 +1,7 @@
 // Màn «Điểm danh», một bảng: bấm trạng thái là tự lưu, chọn nhiều gán cùng lúc, đường cũ chuyển hướng. Máy tính (cổng CRM).
 import { expect, test } from '@playwright/test';
 import { PASSWORD, enterAs, pickOption } from './helpers';
-import { seedAttendance, type AttendanceSeed } from './gv-diem-danh-seed';
+import { seedAttendance, setTeacherNote, type AttendanceSeed } from './gv-diem-danh-seed';
 import { donBuoiCuCuaBai } from './nguoi-day-bai';
 
 test.skip(!PASSWORD, 'Cần SEED_PASSWORD.');
@@ -79,4 +79,24 @@ test('Điểm danh: lý do «Khác» lưu cùng ghi chú vừa gõ ở ô bên c
   while ((await rows.count()) === 0 && (await next.isEnabled())) await next.click();
   await expect(row.getByLabel(`Ghi chú ${name}`)).toHaveValue('Gọi lại sau 17 giờ');
   await expect(row.getByRole('combobox', { name: `Lý do liên hệ ${name}` })).toContainText('Khác');
+});
+
+test('Điểm danh: cột «Ghi chú GV» hiện ghi chú giáo viên gõ, vận hành chỉ xem (R-DD-05)', async ({
+  page,
+}) => {
+  const name = seed.names[0];
+  await setTeacherNote(seed.chot, name, 'Đến muộn 10 phút');
+  await enterAs(page, 'cskh.cs5');
+  await page.goto('/crm/diem-danh');
+  const table = page.getByRole('table', { name: 'Điểm danh' });
+  const rows = table
+    .getByRole('row')
+    .filter({ has: page.locator(`a[href="/crm/buoi-hoc/${seed.chot}"]`) });
+  const next = page.getByRole('button', { name: 'Trang sau' });
+  await expect(table).toBeVisible();
+  while ((await rows.count()) === 0 && (await next.isEnabled())) await next.click();
+  await expect(table.getByRole('columnheader', { name: 'Ghi chú GV' })).toBeVisible();
+  const note = rows.filter({ hasText: name }).getByTitle('Đến muộn 10 phút');
+  await expect(note).toHaveText('Đến muộn 10 phút');
+  await expect(note.getByRole('textbox')).toHaveCount(0);
 });

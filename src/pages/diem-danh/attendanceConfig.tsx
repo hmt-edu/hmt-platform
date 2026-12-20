@@ -18,6 +18,7 @@ export const COLUMN_KEYS = [
   'teacher_status',
   'ops',
   'mismatch',
+  'teacher_note',
   'reason',
   'note',
   'cskh',
@@ -166,6 +167,19 @@ export function buildAttendanceConfig(options: {
         key: 'mismatch',
         label: 'Lệch',
         render: (r) => (isMismatch(r) ? <Tag tone="warning">Lệch</Tag> : '—'),
+      },
+      {
+        // Chỉ xem (R-DD-05); dài thì cắt, rê chuột xem đủ. Đứng sau «Lệch» để các nút Vận hành không bị đẩy ra ngoài màn 1440.
+        key: 'teacher_note',
+        label: 'Ghi chú GV',
+        render: (r) =>
+          r.teacher_note ? (
+            <span className="block max-w-48 truncate" title={r.teacher_note}>
+              {r.teacher_note}
+            </span>
+          ) : (
+            '—'
+          ),
       },
       {
         key: 'reason',

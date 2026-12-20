@@ -32,6 +32,7 @@ const row = (student_id: string, k1: string, k2: string | null = null): BoardRow
   contact_reason_code: null,
   contact_reason_name: null,
   ops_note: null,
+  teacher_note: null,
   k1,
   k2,
 });

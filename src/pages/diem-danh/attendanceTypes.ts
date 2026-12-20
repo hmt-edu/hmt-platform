@@ -1,4 +1,4 @@
-// Kiểu dữ liệu màn «Điểm danh»: khớp app.attendance_board (migration 714).
+// Kiểu dữ liệu màn «Điểm danh»: khớp app.attendance_board (migration 714, 903).
 export type BoardRow = {
   session_id: string;
   student_id: string;
@@ -25,6 +25,8 @@ export type BoardRow = {
   contact_reason_code: string | null;
   contact_reason_name: string | null;
   ops_note: string | null;
+  /** Ghi chú giáo viên gõ ở bước Điểm danh: vận hành chỉ xem (R-DD-05, migration 903). */
+  teacher_note: string | null;
   /** Khoá nhóm cấp một, cấp hai theo trường đang nhóm (null khi không nhóm cấp đó). */
   k1: string | null;
   k2: string | null;
