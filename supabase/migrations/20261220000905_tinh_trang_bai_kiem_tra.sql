@@ -563,8 +563,9 @@ begin
   if app.session_is_exam(s) then
     v_kind := 'KIEM_TRA';
     select * into ex from app.session_exam where session_id = p_session_id;
-    select es.total_score / ex.max_score * 100 into v_value from app.exam_score es where es.attendance_id = sa.id and es.graded
-       and app.exam_work_status(sa.teacher_status_code, es.work_status_code) = 'DA_LAM'; -- allow-number: đổi điểm thành phần trăm
+    select es.total_score / ex.max_score * 100 into v_value -- allow-number: đổi điểm thành phần trăm
+      from app.exam_score es where es.attendance_id = sa.id and es.graded
+       and app.exam_work_status(sa.teacher_status_code, es.work_status_code) = 'DA_LAM';
     v_l4 := app.get_setting_numeric('parent_hint_exam_level4', s.branch_id);
     v_l3 := app.get_setting_numeric('parent_hint_exam_level3', s.branch_id);
     v_l2 := app.get_setting_numeric('parent_hint_exam_level2', s.branch_id);

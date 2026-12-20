@@ -193,6 +193,9 @@ select is(pg_temp.luu(2, '{"status_code": "VANG"}'), null, 'Đúng: em có mặt
 select is(pg_temp.em(2) ->> 'exam_status_code', 'VANG', 'Em có mặt chọn Vắng được');
 
 -- ================= R-GV-04: đổi điểm danh của em đã chấm =================
+select pg_temp.diemdanh(2, 'CO_MAT');
+select is(pg_temp.em(2) ->> 'exam_status_code', 'VANG', 'Thầy cô đã chọn khác điểm danh thì đổi điểm danh không đặt lại lựa chọn đó');
+select pg_temp.diemdanh(2, 'DI_MUON');
 select pg_temp.diemdanh(1, 'VANG_KHONG_PHEP');
 select is(pg_temp.em(1) ->> 'exam_status_code', 'VANG', 'Đổi điểm danh sang vắng thì tình trạng đi theo');
 select is(pg_temp.em(1) -> 'score', 'null'::jsonb, 'Điểm giữ trong dữ liệu nhưng không hiện, không tính');
