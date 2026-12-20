@@ -14,6 +14,7 @@ import { errorOf, useDb, useIntSetting } from '../../lib/db';
 import { formatDateTime } from '../../lib/format';
 import { useDebounced } from '../../lib/useDebounced';
 import { vnDayBounds } from '../../lib/vnDay';
+import { ViewBranchChip } from '../../layout/ViewBranchChip';
 import { useAccess } from '../../nav/AccessContext';
 import { useBranchSelection } from '../../nav/useBranchSelection';
 import { withViewBranch } from '../../nav/viewBranch';
@@ -327,6 +328,7 @@ export function LeadListPage() {
   return (
     <>
       <ListScreen
+        belowToolbar={<ViewBranchChip branchId={branchFilter} />}
         config={config}
         state={state}
         onStateChange={setState}

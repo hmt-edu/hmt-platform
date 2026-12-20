@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { useMemo, useState, useCallback } from 'react';
 import { Outlet, useLocation } from 'react-router';
 import { useAuth } from '../lib/auth/authContext';
 import { ALL_BRANCHES } from '../nav/access';
@@ -23,6 +23,7 @@ import { CrmMenuGroup } from './CrmMenuGroup';
 import { CrumbTailContext, FilteredListContext } from './CrumbTail';
 import { GlobalSearch } from './GlobalSearch';
 import { NotificationBell } from './NotificationBell';
+import { OpenMenuContext } from './openMenuContext';
 import { Sidebar } from './Sidebar';
 import { CrumbsContext, fromOf, mergeTrail, type Crumb } from './crumbTrail';
 import { useProduct } from './useProduct';
@@ -110,6 +111,7 @@ export function CrmShell() {
   const access = useAccess();
   const [collapsed, toggleCollapsed] = useSidebarCollapsed();
   const [drawerOpen, setDrawerOpen] = useState(false);
+  const openMenu = useCallback(() => setDrawerOpen(true), []);
   const menu = useMemo(() => visibleMenu(CRM_MENU, access), [access]);
   const [tail, setTail] = useState<string | null>(null);
   const crumbs = useBreadcrumb(menu, tail);
@@ -210,7 +212,9 @@ export function CrmShell() {
                       ))}
                     </nav>
                   )}
-                  <Outlet />
+                  <OpenMenuContext.Provider value={openMenu}>
+                    <Outlet />
+                  </OpenMenuContext.Provider>
                 </div>
               </main>
             </div>

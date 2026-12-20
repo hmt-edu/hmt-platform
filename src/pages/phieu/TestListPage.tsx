@@ -15,6 +15,7 @@ import { formatDate, formatDateTime } from '../../lib/format';
 import { useAuth } from '../../lib/auth/authContext';
 import { useDebounced } from '../../lib/useDebounced';
 import { vnDayBounds } from '../../lib/vnDay';
+import { ViewBranchChip } from '../../layout/ViewBranchChip';
 import { useAccess } from '../../nav/AccessContext';
 import { withViewBranch } from '../../nav/viewBranch';
 import { Button, ButtonLink } from '../../ui/Button';
@@ -319,6 +320,7 @@ export function TestListPage() {
 
   return (
     <ListScreen
+      belowToolbar={<ViewBranchChip branchId={viewBranch} />}
       config={config}
       state={state}
       onStateChange={(next) => setState(upgradeTestGroups(next))}
