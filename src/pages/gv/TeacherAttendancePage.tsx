@@ -493,12 +493,12 @@ const OPS_TONE: Record<string, string> = {
   VANG_KHONG_PHEP: 'text-on-danger-subtle',
 };
 
-// Số đếm giữ màu trạng thái (artifact 18ef), nhãn và «/ n học sinh» xám.
+// Số đếm giữ màu trạng thái (artifact 18ef), nhãn và «/ n học sinh» xám; nền nhạt hơn nhãn trạng thái.
 const TILE_TONES = [
-  'bg-success-subtle [&_b]:text-on-success-subtle',
-  'bg-warning-subtle [&_b]:text-on-warning-subtle',
-  'bg-info-subtle [&_b]:text-on-info-subtle',
-  'bg-danger-subtle [&_b]:text-on-danger-subtle',
+  'bg-success-subtle/60 [&_svg]:text-on-success-subtle [&_b]:text-on-success-subtle',
+  'bg-warning-subtle/60 [&_svg]:text-on-warning-subtle [&_b]:text-on-warning-subtle',
+  'bg-info-subtle/60 [&_svg]:text-on-info-subtle [&_b]:text-on-info-subtle',
+  'bg-danger-subtle/60 [&_svg]:text-on-danger-subtle [&_b]:text-on-danger-subtle',
 ];
 
 /** Bốn ô đếm theo trạng thái (thứ tự danh mục máy chủ trả). */
