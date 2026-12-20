@@ -168,7 +168,7 @@ test('GV-07K: nhập điểm tổng (buổi cũ đặt 3 nhóm cũng vậy, mig 
   // Đổi em đang có điểm sang Kiểm tra bù: hỏi lại, đồng ý thì điểm bị xoá và em không còn tính vào mẫu số.
   const status = page.getByRole('group', { name: 'Tình trạng bài kiểm tra của Em giả E2E Bình' });
   await status.getByRole('button', { name: 'Kiểm tra bù' }).click();
-  const ask = page.getByRole('dialog', { name: 'Đổi sang «Kiểm tra bù»?' });
+  const ask = page.getByRole('alertdialog', { name: 'Đổi sang «Kiểm tra bù»?' });
   await expect(ask).toContainText('đang có điểm 9');
   await ask.getByRole('button', { name: 'Giữ nguyên' }).click();
   await expect(page.getByLabel('Điểm của Em giả E2E Bình')).toHaveValue('9');
