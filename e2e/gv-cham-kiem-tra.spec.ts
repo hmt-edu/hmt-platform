@@ -1,6 +1,6 @@
 // GV-07K: màn Chấm kiểm tra (cổng Giáo viên). Dữ liệu giả dựng bằng SQL trực tiếp rồi dọn sau bài: một buổi Kiểm tra Đã chốt, cấu hình 3 nhóm 3 + 4 + 3 = 10,
 // ba em giả (có mặt, đi muộn, vắng có phép). Luật R-V2-20: tổng tự cộng, ô trống ≠ 0; R-GV-04: em vắng không nhập điểm.
-import { expect, test } from '@playwright/test';
+import { expect, test, type Locator } from '@playwright/test';
 import pg from 'pg';
 import { PASSWORD, expectAccessible, isPhone, loginStaffUntil } from './helpers';
 import { donBuoiCuCuaBai, emailNguoiDayBai, nguoiDayBai } from './nguoi-day-bai';
@@ -212,6 +212,20 @@ test('Luồng buổi dạy: bước trước thiếu thì không nhảy tới đ
   await steps.getByRole('button', { name: 'Chấm điểm' }).click();
   const dialog = page.getByRole('dialog', { name: 'Chưa mở được bước Chấm điểm' });
   await expect(dialog).toContainText('Nội dung buổi');
+  // Ba nút (anh Trường 21:53 20/12): máy tính một hàng, nút cam ngoài cùng bên phải; điện thoại xếp dọc, rộng đều, nút cam trên cùng.
+  const box = async (nut: Locator) => (await nut.boundingBox())!;
+  const dong = await box(dialog.getByText('Đóng', { exact: true }));
+  const btvn = await box(dialog.getByRole('link', { name: 'Sang Chấm BTVN cũ' }));
+  const mo = await box(dialog.getByRole('link', { name: 'Mở bước Nội dung buổi' }));
+  if (isPhone(page)) {
+    expect(mo.y).toBeLessThan(btvn.y);
+    expect(btvn.y).toBeLessThan(dong.y);
+    expect(Math.abs(mo.width - btvn.width)).toBeLessThanOrEqual(1);
+  } else {
+    expect(Math.abs(mo.y - btvn.y)).toBeLessThanOrEqual(1);
+    expect(dong.x).toBeLessThan(btvn.x);
+    expect(btvn.x).toBeLessThan(mo.x);
+  }
   await expect(dialog.getByRole('link', { name: 'Mở bước Nội dung buổi' })).toHaveAttribute(
     'href',
     `/gv/buoi/${sessionId}/noi-dung`,

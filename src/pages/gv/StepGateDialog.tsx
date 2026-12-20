@@ -27,6 +27,7 @@ export function StepGateDialog({
     <Dialog
       open={open}
       onOpenChange={onOpenChange}
+      threeActions
       title={`Chưa mở được bước ${target}`}
       description="Các bước phía trước còn thiếu. Chấm BTVN cũ thì làm được bất kỳ lúc nào."
       footer={
