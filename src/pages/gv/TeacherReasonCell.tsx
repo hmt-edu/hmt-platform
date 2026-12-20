@@ -1,0 +1,116 @@
+// Cột «Ghi chú» của giáo viên ở bước Điểm danh (S05): chọn lý do cho em Đi muộn hoặc Vắng (R-DD-08, mig 904) và ghi chú từng em (R-DD-05, mig 872).
+// Chọn lý do là lưu ngay; ô chữ lưu khi rời ô. Lý do không bắt buộc; mục cần ghi chú («Khác») thì chờ có ghi chú mới gửi. Em Có mặt hoặc chưa
+// điểm danh chỉ có ô ghi chú như trước. Luật do máy chủ kiểm (app.set_attendance_teacher_note).
+import { useQueryClient } from '@tanstack/react-query';
+import { useId, useState } from 'react';
+import { errorOf, rpc, useDb } from '../../lib/db';
+import { INPUT_CLASS } from '../../ui/Field';
+import { OptionalSelect } from '../../ui/OptionalSelect';
+import { useToast } from '../../ui/toastContext';
+import { allowsReason, type AttendanceReason, type AttendanceStudent } from './attendanceLogic';
+import { refreshSession } from './sessionCache';
+
+export function TeacherReasonCell({
+  sessionId,
+  student,
+  status,
+  reasons,
+  disabled,
+  beforeSave,
+}: {
+  sessionId: string;
+  student: AttendanceStudent;
+  /** Trạng thái đang hiện (kể cả chưa lưu xong). */
+  status: string | null;
+  reasons: AttendanceReason[];
+  disabled: boolean;
+  /** Lưu xong trạng thái đang chờ rồi mới ghi lý do: máy chủ kiểm lý do theo trạng thái đã lưu. Trả false khi chưa lưu được. */
+  beforeSave: () => Promise<boolean>;
+}) {
+  const supabase = useDb();
+  const client = useQueryClient();
+  const toast = useToast();
+  const hintId = useId();
+  // Lý do vừa chọn mà máy chủ chưa giữ (đang lưu, hoặc «Khác» đang chờ ghi chú); undefined = theo bản máy chủ.
+  const [picked, setPicked] = useState<string | undefined>(undefined);
+  const [blankNote, setBlankNote] = useState(false);
+  const savedNote = student.teacher_note ?? '';
+  const savedReason = student.teacher_reason_code ?? '';
+  const open = reasons.length > 0 && allowsReason(status);
+  const reason = open ? (picked ?? savedReason) : '';
+  const needsNote = reasons.some((r) => r.code === reason && r.requires_note);
+  // Đang chờ ghi chú: chưa từng có, hoặc vừa xoá trắng ô trong khi mục này bắt buộc.
+  const waitingNote = needsNote && (savedNote === '' || blankNote);
+
+  async function save(entry: { note?: string; reason_code?: string }) {
+    try {
+      if (!(await beforeSave())) return;
+      await rpc<number>(supabase, 'set_attendance_teacher_note', {
+        p_session_id: sessionId,
+        p_entries: [{ student_id: student.student_id, ...entry }],
+      });
+      await refreshSession(client, sessionId);
+    } catch (e) {
+      toast({ tone: 'danger', title: errorOf(e).message });
+    } finally {
+      // Chỉ bỏ lựa chọn vừa gửi: trong lúc lưu có thể đã chọn mục khác («Khác» đang chờ ghi chú).
+      setPicked((now) => (now === entry.reason_code ? undefined : now));
+    }
+  }
+
+  function pick(code: string) {
+    if (code === reason) return;
+    setPicked(code);
+    const waits = reasons.some((r) => r.code === code && r.requires_note) && savedNote === '';
+    if (!waits) void save({ reason_code: code });
+  }
+
+  function leaveNote(value: string) {
+    const note = value.trim();
+    setBlankNote(note === '');
+    // Mục cần ghi chú mà ô trống: không gửi, câu nhắc dưới ô nói phải ghi gì.
+    if (needsNote && note === '') return;
+    if (note === savedNote.trim() && reason === savedReason) return;
+    void save(open ? { note, reason_code: reason } : { note });
+  }
+
+  // Mục đã Ngừng không còn trong danh sách chọn nhưng dòng cũ vẫn phải hiện đúng tên.
+  const options = reasons.map((r) => ({ value: r.code, label: r.name }));
+  if (savedReason !== '' && !reasons.some((r) => r.code === savedReason))
+    options.push({ value: savedReason, label: student.teacher_reason_name ?? savedReason });
+
+  return (
+    // Phím trong ô chọn và ô chữ không phải phím tắt 1–4, mũi tên của hàng (danh sách xổ xuống nổi bọt sự kiện lên hàng).
+    <div className="flex min-w-0 flex-col gap-1" onKeyDown={(e) => e.stopPropagation()}>
+      {open && (
+        <OptionalSelect
+          label={`Lý do của ${student.full_name}`}
+          value={reason}
+          onChange={pick}
+          options={options}
+          placeholder="Chọn lý do"
+          disabled={disabled}
+        />
+      )}
+      {(!open || reason !== '' || savedNote !== '') && (
+        <input
+          key={savedNote}
+          aria-label={`Ghi chú của ${student.full_name}`}
+          aria-describedby={waitingNote ? hintId : undefined}
+          aria-required={needsNote || undefined}
+          className={INPUT_CLASS}
+          defaultValue={savedNote}
+          maxLength={500} // allow-number: khớp giới hạn của hàm DB set_attendance_teacher_note
+          placeholder="Ghi chú"
+          disabled={disabled}
+          onBlur={(event) => leaveNote(event.target.value)}
+        />
+      )}
+      {waitingNote && (
+        <p id={hintId} className="text-caption text-on-warning-subtle">
+          Cần ghi chú để lưu lý do này
+        </p>
+      )}
+    </div>
+  );
+}

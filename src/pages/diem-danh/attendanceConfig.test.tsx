@@ -25,11 +25,15 @@ describe('cấu hình màn Điểm danh', () => {
       }),
     ).toEqual(COLUMN_KEYS);
   });
-  it('cột «Ghi chú GV» chỉ xem: rê chuột đọc đủ, không có ô gõ; trống thì hiện gạch (R-DD-05)', () => {
+  it('cột «Lý do (GV)» chỉ xem: lý do và ghi chú, rê chuột đọc đủ; trống thì hiện gạch (R-DD-05, R-DD-08)', () => {
     const column = config.columns.find((c) => c.key === 'teacher_note');
-    const html = (note: string | null) =>
-      renderToStaticMarkup(<>{column?.render({ teacher_note: note } as BoardRow)}</>);
-    expect(column?.label).toBe('Ghi chú GV');
+    const html = (note: string | null, reason: string | null = null) =>
+      renderToStaticMarkup(
+        <>{column?.render({ teacher_note: note, teacher_reason_name: reason } as BoardRow)}</>,
+      );
+    expect(column?.label).toBe('Lý do (GV)');
+    expect(html('Đi thi đấu', 'Khác')).toContain('title="Khác: Đi thi đấu"');
+    expect(html(null, 'Ốm')).toContain('title="Ốm"');
     expect(html('Đến muộn 10 phút')).toContain('title="Đến muộn 10 phút"');
     expect(html('Đến muộn 10 phút')).not.toMatch(/<(input|textarea|button)/);
     expect(html(null)).toBe('—');
