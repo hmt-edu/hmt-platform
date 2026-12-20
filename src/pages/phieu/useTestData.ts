@@ -147,8 +147,13 @@ export function useTestRooms(branchId: string | null, enabled: boolean) {
 export async function exportTests(
   supabase: SupabaseClient,
   filters: TestFilters,
+  sort: string | undefined,
 ): Promise<ExportResult> {
-  return rpc<ExportResult>(supabase, 'export_student_tests', { p_filters: filters });
+  // Cùng cách sắp xếp đang chọn trên bảng (mig 902); không chọn thì máy chủ dùng thứ tự mặc định.
+  return rpc<ExportResult>(supabase, 'export_student_tests', {
+    p_filters: filters,
+    ...(sort ? { p_sort: sort } : {}),
+  });
 }
 
 // ---- Thao tác ghi (mỗi thao tác một hàm DB, một giao dịch) ----

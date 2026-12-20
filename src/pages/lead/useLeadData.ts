@@ -207,8 +207,13 @@ export async function changeLeadStage(
 export async function exportLeads(
   supabase: SupabaseClient,
   filters: LeadFilters,
+  sort: string | undefined,
 ): Promise<ExportResult> {
-  return rpc<ExportResult>(supabase, 'export_leads', { p_filters: filters });
+  // Cùng cách sắp xếp đang chọn trên bảng (mig 902); không chọn thì máy chủ dùng thứ tự mặc định.
+  return rpc<ExportResult>(supabase, 'export_leads', {
+    p_filters: filters,
+    ...(sort ? { p_sort: sort } : {}),
+  });
 }
 
 /** Tải lại mọi dữ liệu màn Lead sau một thao tác ghi. */
