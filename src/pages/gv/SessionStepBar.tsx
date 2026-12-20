@@ -5,6 +5,7 @@ import { useState } from 'react';
 import { Link } from 'react-router';
 import { cn } from '../../ui/cn';
 import { Icon } from '../../ui/icons';
+import { PANEL } from './panelClass';
 import { stepGate, stepPathOf, type MissingItem } from './sessionCompletion';
 import type { SessionOverview } from './sessionContent';
 import { buildSteps, doneStepNumbers, STEP_NO, type SessionStepNo } from './sessionSteps';
@@ -86,7 +87,10 @@ function StepBarView({
       <ol
         aria-label="Các bước của buổi"
         // Artifact S03..S07: các bước có lề 60px hai bên, bước đầu sát lề trái, bước cuối sát lề phải, gạch nối giãn ở giữa (Ra soát 04:25).
-        className="flex items-stretch gap-1 rounded-[14px] bg-surface px-3 text-caption shadow-1 lg:px-[60px] lg:text-body"
+        className={cn(
+          PANEL,
+          'flex items-stretch gap-1 bg-surface px-3 text-caption lg:px-[60px] lg:text-body',
+        )}
       >
         {STEPS.map(({ title: usual, path, icon }, no) => {
           const title = exam && no === 3 ? 'Chấm điểm' : usual;
@@ -127,13 +131,16 @@ function StepBarView({
               key={title}
               aria-current={isCurrent ? 'step' : undefined}
               className={cn(
-                'flex min-w-0 flex-1 items-center justify-center gap-2 border-b-2',
+                'flex min-w-0 flex-1 items-stretch justify-center gap-2',
                 no === 0 && 'lg:flex-none',
-                isCurrent ? 'border-action font-bold text-fg' : 'border-transparent text-fg-muted',
+                isCurrent ? 'font-bold text-action' : 'text-fg-muted',
               )}
             >
               {no > 0 && (
-                <span aria-hidden="true" className="h-px w-4 grow bg-border max-lg:hidden" />
+                <span
+                  aria-hidden="true"
+                  className="h-px w-4 grow self-center bg-border max-lg:hidden"
+                />
               )}
               {sessionId && !isCurrent && blockers.length > 0 ? (
                 // Không gắn aria-disabled: bấm được để mở hộp báo thiếu gì (anh Trường 00:17 16/12).
@@ -153,7 +160,17 @@ function StepBarView({
                   {body}
                 </Link>
               ) : (
-                <span className={box}>{body}</span>
+                <span className={cn(box, 'relative')}>
+                  {body}
+                  {/* Gạch cam nằm dưới biểu tượng và chữ của đúng bước này, không tính đường nối trước bước (artifact 18ef). */}
+                  {isCurrent && (
+                    <span
+                      aria-hidden="true"
+                      data-step-underline
+                      className="absolute -inset-x-2 bottom-0 h-0.5 rounded-full bg-action lg:-inset-x-4"
+                    />
+                  )}
+                </span>
               )}
             </li>
           );

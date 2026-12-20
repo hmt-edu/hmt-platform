@@ -17,6 +17,18 @@ describe('Thanh sáu bước của buổi (canvas S03, S05; bước 6 «Gửi ph
     expect(items[5]?.textContent).toContain('Gửi phụ huynh');
   });
 
+  it('gạch cam chỉ nằm trong ô của bước đang mở, không gồm đường nối; chữ bước đó màu cam (6.10)', () => {
+    const { container } = render(<SessionStepBar current={2} />);
+    const lines = container.querySelectorAll('[data-step-underline]');
+    expect(lines).toHaveLength(1);
+    const box = lines[0]?.parentElement;
+    expect(box?.textContent).toContain('Nội dung buổi');
+    const item = screen.getAllByRole('listitem')[2];
+    expect(box).not.toBe(item);
+    expect(item?.className).toContain('text-action');
+    expect(item?.className).not.toContain('border-action');
+  });
+
   it('bước 6 dẫn sang màn Gửi phụ huynh của buổi', () => {
     render(
       <MemoryRouter>

@@ -1,4 +1,5 @@
 import { useQuery, useQueryClient } from '@tanstack/react-query';
+import { PANEL, STEP_FOOTER, TINTED_PANEL } from './panelClass';
 import { attendanceSheetQuery } from './sessionSheets';
 import type { AttendanceSheet } from './attendanceLogic';
 import { formatTime } from '../../lib/format';
@@ -110,6 +111,14 @@ function ContentForm({ overview, reload }: { overview: SessionOverview; reload: 
   const [resetOpen, setResetOpen] = useState(false);
   const navigate = useNavigate();
   const toast = useToast();
+  /** «Lưu nháp»: lưu ngay bằng cơ chế tự lưu đang có (không hàm DB mới). Nội dung còn bị chặn thì nói rõ là chưa lưu. */
+  async function saveDraft() {
+    if (content.dirty && blocker !== null) {
+      toast({ tone: 'warning', title: `Chưa lưu được. ${blocker}` });
+      return;
+    }
+    if (await auto.settle()) toast({ tone: 'success', title: 'Đã lưu nháp nội dung buổi.' });
+  }
   const client = useQueryClient();
   const [gate, setGate] = useState<MissingItem[] | null>(null);
   /** Lưu nốt, chốt buổi nếu đủ bước (tự lưu không chốt, mig 822), rồi sang bước chấm. */
@@ -159,7 +168,7 @@ function ContentForm({ overview, reload }: { overview: SessionOverview; reload: 
   const lmsNote = btvnLmsNote(lmsState, homework.trim() !== '');
   return (
     <div
-      className="flex w-full flex-1 flex-col gap-3 p-4 lg:pt-2 lg:pb-0 short:gap-2"
+      className="flex w-full flex-1 flex-col gap-3 p-4 lg:p-0 short:gap-2"
       onBlurCapture={() => void auto.flush()}
     >
       <UnsavedGuard
@@ -248,7 +257,7 @@ function ContentForm({ overview, reload }: { overview: SessionOverview; reload: 
               : 'Ghi lại ngắn gọn những nội dung chính của buổi học.'}
           </span>
         }
-        className="rounded-card border border-border bg-surface"
+        className={cn(PANEL, 'bg-surface')}
       >
         <ul className="flex flex-col gap-2">
           {lines.map((line, index) => (
@@ -299,7 +308,7 @@ function ContentForm({ overview, reload }: { overview: SessionOverview; reload: 
             {isExam ? 'Không bắt buộc' : 'Bắt buộc chọn'}
           </span>
         }
-        className="rounded-card border border-brand-200 bg-brand-50 short:[&_textarea]:min-h-10"
+        className={cn(TINTED_PANEL, 'border-brand-100 bg-brand-50 short:[&_textarea]:min-h-10')}
       >
         {/* R-V2-35 (14/12, anh chốt theo artifact): giáo viên chọn Giao hoặc Không giao; buổi thường bắt buộc chọn, buổi Kiểm tra không. */}
         <div role="radiogroup" aria-label="BTVN của buổi" className="flex flex-wrap gap-6">
@@ -347,32 +356,34 @@ function ContentForm({ overview, reload }: { overview: SessionOverview; reload: 
           ? 'Dòng nội dung và BTVN đều tuỳ giáo viên. Tự lưu khi rời ô hoặc ngừng gõ.'
           : 'Cần ít nhất một dòng nội dung và chọn Giao hoặc Không giao BTVN. Tự lưu khi rời ô hoặc ngừng gõ.'}
       </p>
-      {/* Artifact S06: «↺ Làm lại» bên trái (hộp xác nhận), «‹ Quay lại» bên phải cạnh «Tiếp theo». */}
-      <StickyActionBar>
-        {editable && (
-          <Button
-            variant="secondary"
-            icon="undo"
-            className="mr-auto"
-            disabled={!content.hasInput}
-            onClick={() => setResetOpen(true)}
-          >
-            Làm lại
-          </Button>
-        )}
-        <ButtonLink
-          to={`/gv/buoi/${overview.session_id}/diem-danh`}
-          variant="secondary"
-          className={cn(!editable && 'mr-auto')}
-        >
-          ‹ Quay lại
-        </ButtonLink>
+      {/* Chân S06 (Chat 02:42 20/12): «↺ Làm lại», «‹ Quay lại» bên trái; «Lưu nháp», «Tiếp theo» bên phải. */}
+      <StickyActionBar className={STEP_FOOTER}>
+        <div className="mr-auto flex flex-wrap items-center gap-2 lg:gap-3">
+          {editable && (
+            <Button
+              variant="secondary"
+              icon="undo"
+              disabled={!content.hasInput}
+              onClick={() => setResetOpen(true)}
+            >
+              Làm lại
+            </Button>
+          )}
+          <ButtonLink to={`/gv/buoi/${overview.session_id}/diem-danh`} variant="secondary">
+            ‹ Quay lại
+          </ButtonLink>
+        </div>
         <AutoSaveStatusView status={auto.status} onRetry={() => void auto.flush()} />
         {editable && (
-          <Button variant="primary" disabled={complete.isPending} onClick={() => void goNext()}>
-            Tiếp theo: {isExam ? 'Chấm điểm' : 'Nhận xét HS'}
-            <Icon name="arrowRight" size={16} />
-          </Button>
+          <div className="flex items-center justify-end gap-3 max-lg:w-full">
+            <Button variant="secondary" icon="save" onClick={() => void saveDraft()}>
+              Lưu nháp
+            </Button>
+            <Button variant="primary" disabled={complete.isPending} onClick={() => void goNext()}>
+              Tiếp theo: {isExam ? 'Chấm điểm' : 'Nhận xét HS'}
+              <Icon name="arrowRight" size={16} />
+            </Button>
+          </div>
         )}
       </StickyActionBar>
 

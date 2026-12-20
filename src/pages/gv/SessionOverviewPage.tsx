@@ -13,6 +13,7 @@ import { GvAvatar } from '../../ui/GvAvatar';
 import { GvStatusChip } from '../../ui/GvStatusChip';
 import { attendanceStatusTone } from '../../ui/gvStatusTone';
 import { Alert, Spinner, StateView } from '../../ui/Feedback';
+import { PANEL } from './panelClass';
 import { clockRefetchMs, isHeroState, type AttendanceClock } from './attendanceClock';
 import { AttendanceHero } from './AttendanceHero';
 import { opsExcusedText, type AttendanceSheet } from './attendanceLogic';
@@ -72,7 +73,7 @@ export function SessionOverviewPage() {
   }`;
 
   return (
-    <div className="flex w-full flex-col gap-3 p-4">
+    <div className="flex w-full flex-col gap-3 p-4 lg:p-0">
       <SessionHeader
         sessionId={sessionId}
         heading={title}
@@ -89,7 +90,7 @@ export function SessionOverviewPage() {
         }
       />
       <SessionStepBar sessionId={sessionId} current={0} exam={data?.review_form === 'DIEM'} />
-      <div className="grid gap-3 lg:h-[calc(100dvh-16rem)] lg:min-h-96 lg:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
+      <div className="grid gap-3 lg:h-[calc(100dvh-14rem)] lg:min-h-96 lg:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
         <div className="flex min-h-0 flex-col gap-3">
           <Overview data={data} students={sheet.data?.students.length} />
           <Students
@@ -125,7 +126,7 @@ function homeworkLine(data: SessionOverview, prevName: string): string {
   return `${text} · đã chấm ${data.homework_graded ?? data.homework_done}/${data.homework_present} em`;
 }
 
-const CARD = 'rounded-card border border-border bg-surface p-4';
+const CARD = `${PANEL} bg-surface p-4`;
 
 function Overview({ data, students }: { data: SessionOverview; students: number | undefined }) {
   const prevName = data.prev_session_no ? `Buổi ${data.prev_session_no}` : 'buổi trước';

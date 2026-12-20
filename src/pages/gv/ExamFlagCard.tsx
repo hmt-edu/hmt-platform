@@ -3,7 +3,9 @@
 import { useQueryClient } from '@tanstack/react-query';
 import { useState } from 'react';
 import { errorOf, rpc, useDb } from '../../lib/db';
+import { cn } from '../../ui/cn';
 import { Checkbox } from '../../ui/Field';
+import { TINTED_PANEL } from './panelClass';
 import { SessionBlock } from './SessionBlock';
 import { useToast } from '../../ui/toastContext';
 import { refreshSession } from './sessionCache';
@@ -52,7 +54,7 @@ export function ExamFlagCard({
           Chỉ cần tích chọn, phạm vi và điểm nhập ở bước Chấm điểm.
         </span>
       }
-      className="rounded-card border border-success-subtle bg-success-subtle/40"
+      className={cn(TINTED_PANEL, 'border-success-subtle bg-success-subtle/40')}
     >
       <Checkbox
         label="Đây là buổi Kiểm tra"

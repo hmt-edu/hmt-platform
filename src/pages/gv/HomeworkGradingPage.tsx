@@ -205,7 +205,7 @@ function GradingForm({
 
   // L16: laptop cao đúng bằng phần còn lại của cửa sổ (trừ thanh trên và đệm của khung); vùng danh sách em lấp chỗ trống và cuộn trong khung.
   return (
-    <div className="flex w-full flex-1 flex-col gap-3 p-4 lg:h-[calc(100dvh-var(--topbar-height)-2.5rem)] lg:flex-none lg:pb-0 short:gap-2">
+    <div className="flex w-full flex-1 flex-col gap-3 p-4 lg:p-0 lg:h-[calc(100dvh-var(--topbar-height)-2.5rem)] lg:flex-none short:gap-2">
       <UnsavedGuard
         when={dirty && !auto.onlySaving}
         title="Rời trang khi còn phần chưa lưu?"
@@ -270,7 +270,7 @@ function GradingForm({
         <>
           <section
             aria-label="BTVN buổi trước"
-            className="flex flex-wrap items-center gap-x-4 gap-y-2 rounded-card border border-brand-200 bg-brand-50 px-4 py-3"
+            className="flex flex-wrap items-center gap-x-4 gap-y-2 rounded-panel border border-brand-100 bg-brand-50 shadow-panel px-4 py-3"
           >
             <div className="min-w-0 flex-1">
               <p className="text-caption text-fg-muted">
@@ -341,7 +341,7 @@ function GradingForm({
               <div
                 aria-hidden="true"
                 className={cn(
-                  'hidden rounded-t-card border border-border bg-surface-subtle px-4 py-2 text-caption font-semibold text-fg-muted',
+                  'hidden rounded-t-panel border border-[var(--gv-cool-100)] bg-surface-subtle px-4 py-2 text-caption font-semibold text-fg-muted',
                   ROW,
                 )}
               >
@@ -361,7 +361,7 @@ function GradingForm({
                       onKeyDown={(event) => onKey(row, event)}
                       className={cn(
                         'flex flex-col gap-2 rounded-lg border border-border bg-surface p-3',
-                        'lg:rounded-none lg:border-t-0 lg:px-4 lg:py-2',
+                        'lg:rounded-none lg:border-t-0 lg:border-x-[var(--gv-cool-100)] lg:px-4 lg:py-2 lg:last:rounded-b-panel',
                         ROW,
                       )}
                     >

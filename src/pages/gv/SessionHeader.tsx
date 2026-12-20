@@ -2,7 +2,9 @@
 // phòng (biểu tượng cửa; có phòng thì «Cơ sở · Phòng x», không có thì chỉ cơ sở), nhãn bên phải. `heading` là tiêu đề màn cho trình đọc màn hình; chữ to trên thẻ là tên buổi.
 import type { ReactNode } from 'react';
 import { formatDate } from '../../lib/format';
+import { cn } from '../../ui/cn';
 import { Icon } from '../../ui/icons';
+import { PANEL } from './panelClass';
 import { formatDayHeading } from './todayLogic';
 import { useSessionOverview } from './useSessionContent';
 
@@ -31,7 +33,9 @@ export function SessionHeader({
     .filter(Boolean)
     .join(' · ');
   return (
-    <header className="flex flex-wrap items-center gap-x-4 gap-y-1 rounded-[14px] bg-surface px-4 py-3 shadow-1">
+    <header
+      className={cn(PANEL, 'flex flex-wrap items-center gap-x-4 gap-y-1 bg-surface px-4 py-3')}
+    >
       <h1 className="sr-only">{heading}</h1>
       <p className="text-h3">
         {/* Artifact S03: «Đại số 8 nâng cao A – Buổi 16» (gạch ngang, không dùng chấm giữa). */}

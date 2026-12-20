@@ -10,6 +10,7 @@ import { StickyActionBar } from '../../ui/StickyActionBar';
 import { AutoSaveStatusView } from './AutoSaveStatusView';
 import { BackToSessionButton } from './BackToSessionButton';
 import { CompleteDialog } from './CompleteDialog';
+import { STEP_FOOTER } from './panelClass';
 import { useSessionOverview } from './useSessionContent';
 import type { AutoSaveStatus } from './useAutoSave';
 
@@ -87,7 +88,7 @@ export function GvStepFooter({
     // Từ 1280px: chân luôn MỘT dòng, nút «Về buổi dạy» bám đáy (RS-511 L11). Sau thang chữ #1393, S07 có thêm «↺ Làm lại» và
     // «Xem mô tả tiêu chí» nên tràn 1440px; câu nhắc tự rút gọn (rê chuột đọc đủ). 1024–1279px (thanh trái 240px) vẫn xuống dòng,
     // không ép một dòng kẻo tràn ngang (Ra soát 05:30 15/12).
-    <StickyActionBar className="xl:flex-nowrap">
+    <StickyActionBar className={cn(STEP_FOOTER, 'xl:flex-nowrap')}>
       <div className="mr-auto flex shrink-0 flex-wrap items-center gap-3">
         {start}
         {prevPath && !prevAtEnd && prev}

@@ -8,10 +8,12 @@ import { errorOf, FORBIDDEN_CODE, rpc, useBoolSetting, useDb } from '../../lib/d
 import { Button, ButtonLink } from '../../ui/Button';
 import { Tag } from '../../ui/Data';
 import { Spinner, StateView } from '../../ui/Feedback';
+import { cn } from '../../ui/cn';
 import { Icon } from '../../ui/icons';
 import { Dialog } from '../../ui/Overlays';
 import { StickyActionBar } from '../../ui/StickyActionBar';
 import { useToast } from '../../ui/toastContext';
+import { PANEL, STEP_FOOTER } from './panelClass';
 import { PhieuEmView, BaoCaoLop } from './phieu/PhieuCards';
 import {
   buildClassCard,
@@ -258,7 +260,7 @@ function ParentReportView({ sessionId, data }: { sessionId: string; data: Parent
   const exportedCount = withCard.filter((r) => exported.has(r.studentId)).length;
 
   return (
-    <div className="flex w-full flex-1 flex-col gap-3 p-4">
+    <div className="flex w-full flex-1 flex-col gap-3 p-4 lg:p-0">
       <SessionHeader
         sessionId={sessionId}
         heading={`${data.session.session_no ? `Buổi ${data.session.session_no} · ` : ''}Gửi phụ huynh`}
@@ -300,7 +302,7 @@ function ParentReportView({ sessionId, data }: { sessionId: string; data: Parent
 
       <section
         aria-label="Báo cáo cả lớp"
-        className="flex flex-wrap items-center gap-3 rounded-card border border-border bg-surface px-4 py-3"
+        className={cn(PANEL, 'flex flex-wrap items-center gap-3 bg-surface px-4 py-3')}
       >
         <span
           aria-hidden="true"
@@ -323,10 +325,7 @@ function ParentReportView({ sessionId, data }: { sessionId: string; data: Parent
         </div>
       </section>
 
-      <section
-        aria-label="Phiếu từng em"
-        className="overflow-hidden rounded-card border border-border bg-surface"
-      >
+      <section aria-label="Phiếu từng em" className={cn(PANEL, 'overflow-hidden bg-surface')}>
         <div className="flex flex-wrap items-center gap-3 px-4 py-3">
           <div className="min-w-0 flex-1">
             <h2 className="text-body-lg font-semibold">Phiếu từng em</h2>
@@ -415,7 +414,7 @@ function ParentReportView({ sessionId, data }: { sessionId: string; data: Parent
         </div>
       </section>
 
-      <StickyActionBar>
+      <StickyActionBar className={STEP_FOOTER}>
         <ButtonLink to={`/gv/buoi/${sessionId}/cham-btvn`} variant="secondary" className="ml-auto">
           Về Chấm BTVN
         </ButtonLink>
@@ -478,8 +477,8 @@ function Band({
       role="status"
       className={
         ok
-          ? 'flex items-center gap-3 rounded-card border border-success/40 bg-success-subtle px-4 py-3'
-          : 'flex items-center gap-3 rounded-card border border-warning/40 bg-warning-subtle px-4 py-3'
+          ? 'flex items-center gap-3 rounded-panel border border-success/40 shadow-panel bg-success-subtle px-4 py-3'
+          : 'flex items-center gap-3 rounded-panel border border-warning/40 shadow-panel bg-warning-subtle px-4 py-3'
       }
     >
       <span
