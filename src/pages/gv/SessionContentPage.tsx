@@ -236,11 +236,7 @@ function ContentForm({ overview, reload }: { overview: SessionOverview; reload: 
           </h2>
           <p>{overview.exam.scope_text ?? 'Chưa nhập phạm vi kiến thức.'}</p>
           <p className="text-caption text-fg-muted">
-            Điểm tối đa {overview.exam.max_score}
-            {overview.exam.entry_mode === 'NHOM'
-              ? ` · Theo 3 nhóm: Nhớ ${overview.exam.max_memory} · Hiểu ${overview.exam.max_understand} · Vận dụng ${overview.exam.max_apply}`
-              : ' · Nhập tổng điểm'}
-            . Do người xếp lịch đặt, giáo viên chỉ xem.
+            Điểm tối đa {overview.exam.max_score}. Do người xếp lịch đặt, giáo viên chỉ xem.
           </p>
         </section>
       )}

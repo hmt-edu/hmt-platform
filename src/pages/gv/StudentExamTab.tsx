@@ -10,86 +10,67 @@ import {
   examNumber,
   examSummaryCard,
   noScoreText,
-  partText,
   type ExamRow,
   type StudentExams,
 } from './studentDashboardData';
 import { PHONE_TEXT, StatCard } from './StudentStatCard';
 import { ExamChart } from './StudentDashboardCharts';
 
-const PARTS = [
-  { key: 'memory', header: 'Nhận biết' },
-  { key: 'understand', header: 'Thông hiểu' },
-  { key: 'apply', header: 'Vận dụng' },
-] as const;
-
-function columns(rows: ExamRow[]): Column<ExamRow>[] {
-  // Ba cột nhóm chỉ hiện khi có ít nhất một bài chấm theo 3 nhóm (khung GV2-05).
-  const grouped = rows.some((r) => r.entry_mode === 'NHOM');
-  return [
-    {
-      key: 'name',
-      header: 'Bài kiểm tra',
-      primary: true,
-      cell: (r) => r.scope_text?.trim() || 'Bài kiểm tra',
+const COLUMNS: Column<ExamRow>[] = [
+  {
+    key: 'name',
+    header: 'Bài kiểm tra',
+    primary: true,
+    cell: (r) => r.scope_text?.trim() || 'Bài kiểm tra',
+  },
+  {
+    key: 'session',
+    header: 'Buổi',
+    cell: (r) =>
+      `${r.session_no === null ? 'Buổi' : `B${r.session_no}`} · ${shortDate(r.session_date)}`,
+  },
+  {
+    key: 'total',
+    header: 'Điểm',
+    numeric: true,
+    cell: (r) => (r.score ? `${examNumber(r.score.total)}/${r.max_score}` : noScoreText(r)),
+  },
+  { key: 'class', header: 'TB lớp', numeric: true, cell: (r) => examNumber(r.class_avg) },
+  {
+    key: 'diff',
+    header: 'So với lớp',
+    cell: (r) => {
+      const t = diffTag(r.diff);
+      return t ? <Tag tone={t.tone}>{t.text}</Tag> : '—';
     },
-    {
-      key: 'session',
-      header: 'Buổi',
-      cell: (r) =>
-        `${r.session_no === null ? 'Buổi' : `B${r.session_no}`} · ${shortDate(r.session_date)}`,
-    },
-    ...(grouped
-      ? PARTS.map((p) => ({
-          key: p.key,
-          header: p.header,
-          numeric: true,
-          cell: (r: ExamRow) => partText(r, p.key),
-        }))
-      : []),
-    {
-      key: 'total',
-      header: 'Điểm',
-      numeric: true,
-      cell: (r) => (r.score ? `${examNumber(r.score.total)}/${r.max_score}` : noScoreText(r)),
-    },
-    { key: 'class', header: 'TB lớp', numeric: true, cell: (r) => examNumber(r.class_avg) },
-    {
-      key: 'diff',
-      header: 'So với lớp',
-      cell: (r) => {
-        const t = diffTag(r.diff);
-        return t ? <Tag tone={t.tone}>{t.text}</Tag> : '—';
-      },
-    },
-    {
-      key: 'rank',
-      header: 'Xếp hạng',
-      numeric: true,
-      cell: (r) => (r.rank === null ? '—' : `${r.rank}/${r.graded_count}`),
-    },
-    {
-      key: 'comment',
-      header: 'Nhận xét',
-      // Bảng cuộn ngang theo khung («Kéo ngang»); giữ cột nhận xét đủ rộng, không gãy từng chữ.
-      className: 'sm:min-w-56',
-      cell: (r) => r.comment?.trim() || '—',
-    },
-    {
-      key: 'open',
-      header: 'Xem buổi',
-      cell: (r) => (
-        <ButtonLink
-          to={`/gv/buoi/${r.session_id}`}
-          className={`max-md:min-h-11 ${PHONE_TEXT}`}
-          aria-label={`Xem buổi kiểm tra ${shortDate(r.session_date)}`}
-        >
-          Xem buổi
-        </ButtonLink>
-      ),
-    },
-  ];
-}
+  },
+  {
+    key: 'rank',
+    header: 'Xếp hạng',
+    numeric: true,
+    cell: (r) => (r.rank === null ? '—' : `${r.rank}/${r.graded_count}`),
+  },
+  {
+    key: 'comment',
+    header: 'Nhận xét',
+    // Bảng cuộn ngang theo khung («Kéo ngang»); giữ cột nhận xét đủ rộng, không gãy từng chữ.
+    className: 'sm:min-w-56',
+    cell: (r) => r.comment?.trim() || '—',
+  },
+  {
+    key: 'open',
+    header: 'Xem buổi',
+    cell: (r) => (
+      <ButtonLink
+        to={`/gv/buoi/${r.session_id}`}
+        className={`max-md:min-h-11 ${PHONE_TEXT}`}
+        aria-label={`Xem buổi kiểm tra ${shortDate(r.session_date)}`}
+      >
+        Xem buổi
+      </ButtonLink>
+    ),
+  },
+];
 
 export function ExamTab({ exams }: { exams: StudentExams }) {
   if (exams.rows.length === 0)
@@ -149,15 +130,14 @@ export function ExamTab({ exams }: { exams: StudentExams }) {
       </div>
       <Table<ExamRow>
         caption="Danh sách bài kiểm tra"
-        columns={columns(exams.rows)}
+        columns={COLUMNS}
         rows={exams.rows}
         rowKey={(r) => r.session_id}
         rowLabel={(r) => r.scope_text ?? shortDate(r.session_date)}
         empty={null}
       />
       <p className={`text-caption text-fg-muted ${PHONE_TEXT}`}>
-        Ba cột Nhận biết, Thông hiểu, Vận dụng chỉ có khi chấm theo 3 nhóm. Em vắng buổi kiểm tra
-        thì bài đó không có điểm.
+        Em vắng buổi kiểm tra thì bài đó không có điểm.
       </p>
     </div>
   );

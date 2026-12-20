@@ -10,7 +10,7 @@ Cách đối chiếu: liệt kê mọi hàm `app.*`, `report.*` tạo ở migrat
 
 ## 303 (A25, loại kiểm tra trong yêu cầu buổi)
 - `app.session_deducts_hours(p_session app.class_session)`: buổi có trừ giờ không = loại buổi có trừ giờ **và** không đặt `no_charge` (kiểm tra bù không trừ giờ). Thay `app.session_type_deducts_hours(loại)` ở nơi tính giờ theo từng buổi cụ thể.
-- `app.set_request_exam(p_request_id, p_enabled, p_scope, p_max_score, p_mode, …)`: đặt hoặc bỏ loại Kiểm tra và cấu hình điểm (phạm vi, điểm tối đa, cách nhập, tối đa ba nhóm điểm) cho yêu cầu buổi **Nháp**. Ai gọi: người có Buổi học · Tạo ở cơ sở của yêu cầu (người tạo yêu cầu). `p_enabled = false` thì xoá cấu hình (về loại theo yêu cầu). Luật như `app.set_exam_config` (R-V2-20).
+- `app.set_request_exam(p_request_id, p_enabled, p_scope, p_max_score, p_mode, …)`: đặt hoặc bỏ loại Kiểm tra và cấu hình điểm (phạm vi, điểm tối đa, cách nhập, tối đa ba nhóm điểm) cho yêu cầu buổi **Nháp**. Ai gọi: người có Buổi học · Tạo ở cơ sở của yêu cầu (người tạo yêu cầu). `p_enabled = false` thì xoá cấu hình (về loại theo yêu cầu). Luật như `app.set_exam_config` (R-V2-20). Từ 20/12 (Q-58) giao diện CRM luôn gửi `TONG`, không còn chọn ba nhóm.
 
 ## 410, 414 (TT, phiếu tái tục)
 - `app.upsale_add_event(p_ticket_id, p_type, p_from, p_to, p_note)`: ghi một dòng nhật ký phiếu tái tục (`upsale_ticket_event`). Nội bộ.

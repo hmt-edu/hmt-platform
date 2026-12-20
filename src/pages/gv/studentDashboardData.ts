@@ -175,14 +175,6 @@ export function diffTag(diff: number | null): { text: string; tone: TagTone } | 
     : { text: `Thấp hơn ${examNumber(-diff)}`, tone: 'warning' };
 }
 
-/** Điểm của một phần khi chấm theo 3 nhóm: "2,5/3"; bài nhập điểm tổng thì không có phần:
- * chỉ cột đầu (Nhận biết) ghi «Nhập điểm tổng», hai cột kia «—» (UX HS-3, khung GV2-05_ho_so_tab_kiem_tra). */
-export function partText(row: ExamRow, part: 'memory' | 'understand' | 'apply'): string {
-  if (row.entry_mode !== 'NHOM') return part === 'memory' ? 'Nhập điểm tổng' : '—';
-  const value = row.score?.[part] ?? null;
-  return value === null ? '—' : `${examNumber(value)}/${row[`max_${part}`]}`;
-}
-
 /** Vì sao bài chưa có điểm: em vắng buổi kiểm tra (không tự nhận 0, R-GV-04) hoặc chưa chấm. */
 export function noScoreText(row: Pick<ExamRow, 'attendance_code'>): string {
   return row.attendance_code?.startsWith('VANG') ? 'Vắng, không có điểm' : 'Chưa chấm';
