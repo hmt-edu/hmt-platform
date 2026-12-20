@@ -10,6 +10,7 @@ import { TextAreaField } from '../../ui/Field';
 import { Popover } from '../../ui/Overlays';
 import {
   cellOf,
+  clearCell,
   criterionTip,
   GROUP_LABEL,
   GROUP_ORDER,
@@ -60,6 +61,8 @@ export function ReviewGrid({
   const head = 'border-b border-l border-border px-1 py-1.5 text-center align-bottom';
   // Hộp mở từ nút «Nhận xét»: giữ nút tới khi đóng hộp. Đổi sang ô điểm ngay sau mức đầu tiên thì hộp bị đóng giữa chừng.
   const [opened, setOpened] = useState<string | null>(null);
+  // Hộp mở từ ô điểm: giữ ô tới khi đóng hộp. Xoá điểm cuối cùng của nhóm mà đổi ngay sang nút «Nhận xét» thì hộp bị đóng giữa chừng.
+  const [scoring, setScoring] = useState<string | null>(null);
   // Artifact S07 (Ra soát 11:58 15/12): bảng chỉ có em đi học; em vắng ghi ở dòng «Vắng không chấm» dưới bảng.
   const rows = sheet.students.filter((s) => !isAbsentMarked(s));
   const presentCount = sheet.students.filter(isPresent).length;
@@ -156,7 +159,8 @@ export function ReviewGrid({
                       editable &&
                       on.length > 0 &&
                       (opened === key ||
-                        on.every((c) => !isRated(cellOf(draft, student, c.criterion_id))));
+                        (scoring !== key &&
+                          on.every((c) => !isRated(cellOf(draft, student, c.criterion_id)))));
                     if (untouched)
                       return [
                         <td
@@ -193,6 +197,7 @@ export function ReviewGrid({
                           draft={draft}
                           editable={editable}
                           onChange={onChange}
+                          onOpenChange={(open) => setScoring(open ? key : null)}
                         />
                       </td>
                     ));
@@ -278,6 +283,7 @@ function ScoreCell({
   draft,
   editable,
   onChange,
+  onOpenChange,
 }: {
   student: ReviewStudent;
   criterion: ReviewCriterion;
@@ -285,6 +291,7 @@ function ScoreCell({
   draft: ReviewDraft;
   editable: boolean;
   onChange: Change;
+  onOpenChange: (open: boolean) => void;
 }) {
   if (!isEnabled(draft, criterion)) {
     return (
@@ -302,6 +309,7 @@ function ScoreCell({
       draft={draft}
       editable={editable}
       onChange={onChange}
+      onOpenChange={onOpenChange}
       trigger={
         <button
           type="button"
@@ -401,7 +409,7 @@ function GroupPopover({
               <div
                 role="group"
                 aria-label={`${c.name} của ${student.full_name}`}
-                className="flex gap-1"
+                className="flex items-center gap-1"
               >
                 {[...LEVELS].reverse().map((level) => (
                   <LevelButton
@@ -418,6 +426,20 @@ function GroupPopover({
                     }}
                   />
                 ))}
+                {/* Chấm nhầm: đưa về «Chưa chọn» như kiểu thẻ điện thoại (Chat 20/12, thẻ 9.11). */}
+                {editable && on !== null && (
+                  <Button
+                    variant="text"
+                    className="ml-auto"
+                    aria-label={`Xoá điểm ${c.name} của ${student.full_name}`}
+                    onClick={() => {
+                      setLast(null);
+                      onChange(setCell(draft, student.student_id, c.criterion_id, clearCell()));
+                    }}
+                  >
+                    Xoá điểm
+                  </Button>
+                )}
               </div>
             </div>
           );

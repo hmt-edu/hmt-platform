@@ -53,3 +53,19 @@ it('hộp chấm có nút Đóng; mức đang chọn tô màu của mức, chưa
   fireEvent.click(screen.getByRole('button', { name: 'Đóng' }));
   expect(screen.queryByRole('group', { name: 'Tập trung của Em giả A' })).toBeNull();
 });
+
+it('«Xoá điểm» đưa tiêu chí về «Chưa chọn»; xoá điểm cuối cùng của nhóm thì hộp vẫn mở (thẻ 9.11)', () => {
+  render(<Harness />);
+  fireEvent.click(screen.getByRole('button', { name: 'Nhận xét Thái độ của Em giả A' }));
+  expect(screen.queryByText('Xoá điểm')).toBeNull();
+  fireEvent.click(screen.getAllByRole('button', { name: 'Mức 4' })[0]!);
+  fireEvent.click(screen.getByRole('button', { name: 'Đóng' }));
+  // Mở lại từ ô điểm rồi xoá điểm duy nhất của nhóm.
+  fireEvent.click(screen.getByRole('button', { name: '4, Tập trung của Em giả A' }));
+  fireEvent.click(screen.getByRole('button', { name: 'Xoá điểm Tập trung của Em giả A' }));
+  expect(screen.getAllByText('Chưa chọn')).toHaveLength(2);
+  expect(screen.queryByText('Xoá điểm')).toBeNull();
+  expect(screen.queryByText(/Điền mức/)).toBeNull();
+  fireEvent.click(screen.getByRole('button', { name: 'Đóng' }));
+  expect(screen.getByRole('button', { name: 'Nhận xét Thái độ của Em giả A' })).toBeTruthy();
+});
