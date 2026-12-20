@@ -78,7 +78,7 @@ export function useVisibleNotes(sessionIds: string[]) {
   return useQuery({
     queryKey: ['attendance-visible-notes', sessionIds],
     enabled: sessionIds.length > 0,
-    placeholderData: keepPreviousData,
+    // KHÔNG giữ dữ liệu của trang trước: em ở trang mới sẽ trông như chưa có ghi chú, gõ vào là đè mất chữ cũ.
     retry: false,
     queryFn: async () => {
       const { data, error } = await supabase

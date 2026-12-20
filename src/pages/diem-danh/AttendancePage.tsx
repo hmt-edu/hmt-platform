@@ -11,6 +11,7 @@ import type { ListState } from '../../list/types';
 import { useAccess } from '../../nav/AccessContext';
 import { Button } from '../../ui/Button';
 import { BulkActionBar } from '../../ui/Data';
+import { Alert } from '../../ui/Feedback';
 import { cn } from '../../ui/cn';
 import { useToast } from '../../ui/toastContext';
 import { useLeadCatalogs } from '../lead/useCatalogs';
@@ -133,6 +134,12 @@ export function AttendancePage() {
 
   const toolbar = (
     <div className="flex flex-col gap-2">
+      {notes.isError && (
+        <Alert
+          tone="danger"
+          title="Không tải được ghi chú gửi giáo viên. Bấm Làm mới để thử lại."
+        />
+      )}
       {data && (
         <div role="group" aria-label="Số đếm" className="flex flex-wrap gap-x-2 gap-y-1 text-body">
           {COUNTS.map(([label, field, code]) => {
@@ -182,7 +189,7 @@ export function AttendancePage() {
       error={board.isError ? errorOf(board.error).message : null}
       forbidden={listForbiddenOf(board.error, 'điểm danh', 'Đào tạo')}
       onRetry={() => void board.refetch()}
-      onRefresh={() => board.refetch()}
+      onRefresh={() => Promise.all([board.refetch(), notes.refetch()])}
       belowToolbar={toolbar}
       groupTree={
         state.group.length > 0
