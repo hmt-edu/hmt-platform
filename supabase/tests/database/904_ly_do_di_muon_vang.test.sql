@@ -94,7 +94,7 @@ grant execute on all functions in schema pg_temp to public;
 
 -- ---------- Danh mục ----------
 select is((select string_agg(name, ', ' order by sort_order) from app.catalog_item where catalog_code = 'ATTENDANCE_ABSENCE_REASON' and is_active),
-  'Tan học muộn, Tắc đường, Ốm, Việc gia đình, Thi ở trường, Khác', 'Danh mục lý do đi muộn, vắng: sáu mục (chờ Q-56)');
+  'Tan học muộn, Tắc đường, Ốm, Việc gia đình, Thi ở trường, Khác', 'Danh mục lý do đi muộn, vắng: sáu mục (Q-56)');
 select is((select string_agg(code, ',') from app.catalog_item where catalog_code = 'ATTENDANCE_ABSENCE_REASON' and requires_note), 'KHAC',
   'R-HT-04: chỉ «Khác» bắt buộc ghi chú');
 

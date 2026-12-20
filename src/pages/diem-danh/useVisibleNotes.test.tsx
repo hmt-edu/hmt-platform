@@ -17,7 +17,8 @@ const builder = {
   select: () => builder,
   in: (_: string, ids: string[]) => ({ eq: () => ({ not: () => read(ids) }) }),
 };
-const db = { from: () => builder };
+// Bảng nằm ở schema app: gọi thiếu .schema('app') thì không có `from` và bài kiểm trượt (lỗi 404 trên staging).
+const db = { schema: (name: string) => (name === 'app' ? { from: () => builder } : null) };
 
 vi.mock('../../lib/db', async (original) => ({
   ...(await original<typeof import('../../lib/db')>()),

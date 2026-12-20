@@ -1,7 +1,7 @@
--- Migration 904 (Code E, 20/12/2026; số Chat cấp 13:04). NHÁP: chờ anh Trường chốt danh sách lý do (Q-56), chưa được gộp.
+-- Migration 904 (Code E, 20/12/2026; số Chat cấp 13:04; danh sách lý do chốt ở Q-56, 17:31 20/12).
 -- Lý do đi muộn, vắng do giáo viên chọn ở bước Điểm danh. Luật: R-DD-08 (mới), R-DD-05 (mỗi bên chỉ sửa cột của mình, vận hành chỉ xem),
 -- R-HT-04 (mục «Khác» bắt buộc ghi chú), R-GV-08, R-GV-13, R-GV-23. Làm gì:
---   1. Danh mục Mở ATTENDANCE_ABSENCE_REASON, sáu mục. Anh đổi danh sách thì chỉ sửa phần nạp này; sau khi lên, Admin sửa ở màn Danh mục.
+--   1. Danh mục Mở ATTENDANCE_ABSENCE_REASON, sáu mục. Admin thêm, đổi tên, ngừng mục ở màn Danh mục.
 --      Không dùng chung ATTENDANCE_CONTACT_REASON: đó là kết quả gọi phụ huynh, giáo viên không được thấy (R-GV-13).
 --   2. Cột app.session_attendance.teacher_reason_code. Không điền ngược từ ghi chú cũ. Không hàm tính giờ, chuyên cần, báo cáo nào đọc cột này.
 --   3. Trigger: em không còn Đi muộn hoặc Vắng thì bỏ lý do, dù đổi bằng đường nào (giáo viên, nhập thay, sửa sau Done, Làm lại).
