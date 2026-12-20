@@ -22,7 +22,7 @@ import {
   rowKey,
   toggleQuick,
 } from './attendanceLogic';
-import { useBoard, useBulkOps } from './useAttendanceData';
+import { useBoard, useBulkOps, useVisibleNotes } from './useAttendanceData';
 
 const INITIAL: ListState = {
   search: '',
@@ -75,7 +75,12 @@ export function AttendancePage() {
   const statuses = catalogs.options('ATTENDANCE_STATUS');
   const reasons = catalogs.options('ATTENDANCE_CONTACT_REASON');
   const data = board.data;
-  const rows = data?.rows ?? [];
+  const boardRows = data?.rows ?? [];
+  const notes = useVisibleNotes([...new Set(boardRows.map((r) => r.session_id))].sort());
+  const rows = boardRows.map((r) => ({
+    ...r,
+    ops_visible_note: notes.data && (notes.data.get(rowKey(r)) ?? null),
+  }));
   const total = data?.total ?? 0;
   const branchOptions = access.viewableBranches.map((b) => ({
     value: b.id,

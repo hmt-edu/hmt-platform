@@ -5,7 +5,7 @@ import type { ListConfig } from '../../list/types';
 import { AttendanceStatusMark } from '../../ui/AttendanceStatus';
 import { Tag } from '../../ui/Data';
 import { isMismatch } from './attendanceLogic';
-import { NoteCell, OpsCell, ReasonCell, type Option } from './AttendanceCells';
+import { NoteCell, OpsCell, ReasonCell, VisibleNoteCell, type Option } from './AttendanceCells';
 import type { BoardRow } from './attendanceTypes';
 
 /** Đủ cột theo canvas: khung K03 mặc định chỉ hiện 8 cột nên màn đặt sẵn cả danh sách. */
@@ -19,6 +19,7 @@ export const COLUMN_KEYS = [
   'ops',
   'mismatch',
   'teacher_note',
+  'visible_note',
   'reason',
   'note',
   'cskh',
@@ -180,6 +181,11 @@ export function buildAttendanceConfig(options: {
           ) : (
             '—'
           ),
+      },
+      {
+        key: 'visible_note',
+        label: 'Ghi chú gửi GV',
+        render: (r) => <VisibleNoteCell row={r} canEdit={canEdit} />,
       },
       {
         key: 'reason',
