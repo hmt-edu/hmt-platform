@@ -62,6 +62,7 @@ function Body({
       title="Huỷ lead nhập nhầm"
       subtitle={summary}
       confirmLabel="Huỷ lead"
+      tone="danger"
       cancelLabel="Giữ lại"
       canSubmit={reason.trim() !== ''}
       busy={busy}

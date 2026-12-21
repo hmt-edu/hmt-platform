@@ -2,7 +2,7 @@
 // lead vướng luật thì bỏ qua, hộp nêu mã và lý do.
 import { useState } from 'react';
 import { errorOf, rpc, useDb } from '../../lib/db';
-import { ConfirmDialog, FormDialog } from '../../ui/Dialogs';
+import { ConfirmDialog, FormDialog, NoticeDialog } from '../../ui/Dialogs';
 import { TextAreaField } from '../../ui/Field';
 import { skippedLines } from './skippedLines';
 import type { BulkResult } from './useLeadData';
@@ -56,14 +56,11 @@ export function BulkCancelLeadDialog({
 
   if (result) {
     return (
-      <ConfirmDialog
+      <NoticeDialog
         open
         onOpenChange={(o) => !o && onClose()}
         title={`Đã huỷ ${result.done} lead, bỏ qua ${result.skipped.length}`}
-        description={<SkippedList result={result} />}
-        confirmLabel="Đã xem"
-        cancelLabel="Đóng"
-        onConfirm={onClose}
+        message={<SkippedList result={result} />}
       />
     );
   }
@@ -74,6 +71,7 @@ export function BulkCancelLeadDialog({
       title="Huỷ lead nhập nhầm"
       subtitle={`Đã chọn ${ids.length} lead${max === null ? '' : ` (tối đa ${max} mỗi lần)`}`}
       confirmLabel="Huỷ lead"
+      tone="danger"
       cancelLabel="Giữ lại"
       canSubmit={reason.trim() !== ''}
       busy={busy}
@@ -117,27 +115,26 @@ export function RestoreLeadDialog({ ids, onClose, onDone }: Props) {
     }
   }
 
+  if (result) {
+    return (
+      <NoticeDialog
+        open
+        onOpenChange={(o) => !o && onClose()}
+        title={`Đã khôi phục ${result.done} lead, bỏ qua ${result.skipped.length}`}
+        message={<SkippedList result={result} />}
+      />
+    );
+  }
   return (
     <ConfirmDialog
       open
       onOpenChange={(o) => !o && onClose()}
-      title={
-        result
-          ? `Đã khôi phục ${result.done} lead, bỏ qua ${result.skipped.length}`
-          : 'Khôi phục lead đã huỷ'
-      }
-      description={
-        result ? (
-          <SkippedList result={result} />
-        ) : (
-          `Đã chọn ${ids.length} lead. Lead trở lại «Đang dùng»; lý do huỷ cũ được giữ trong ghi chú.`
-        )
-      }
-      confirmLabel={result ? 'Đã xem' : 'Khôi phục'}
-      cancelLabel={result ? 'Đóng' : 'Huỷ'}
+      title="Khôi phục lead đã huỷ"
+      description={`Đã chọn ${ids.length} lead. Lead trở lại «Đang dùng»; lý do huỷ cũ được giữ trong ghi chú.`}
+      confirmLabel="Khôi phục"
       busy={busy}
       error={error}
-      onConfirm={() => (result ? onClose() : void submit())}
+      onConfirm={() => void submit()}
     />
   );
 }

@@ -180,6 +180,7 @@ export function SessionEditRequests({
         onOpenChange={(o) => !o && closeDialogs()}
         title="Từ chối yêu cầu sửa"
         confirmLabel="Từ chối"
+        tone="danger"
         cancelLabel="Đóng"
         canSubmit={note.trim() !== ''}
         busy={decide.isPending}

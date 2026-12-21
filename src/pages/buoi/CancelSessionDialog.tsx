@@ -82,6 +82,7 @@ function Body({
       onOpenChange={(o) => !o && onClose()}
       title="Huỷ buổi"
       confirmLabel="Xác nhận huỷ buổi"
+      tone="danger"
       cancelLabel="Đóng"
       canSubmit={canSubmit}
       busy={cancel.isPending}
