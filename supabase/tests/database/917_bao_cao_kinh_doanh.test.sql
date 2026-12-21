@@ -13,6 +13,8 @@ exception when others then
   get stacked diagnostics v_hint = pg_exception_hint, v_state = returned_sqlstate;
   return case when v_hint like 'HMT\_%' then v_hint else v_state end;
 end $$;
+-- Số cơ sở trong báo cáo KD (mig 926 bỏ cơ sở ở tham số bc_excluded_branches); hàm gốc không cấp cho người dùng nên gọi qua quyền chủ.
+create function pg_temp.n_report() returns int language sql security definer as $$ select cardinality(app.bckd_report_branches()) $$;
 create function pg_temp.msg(p_sql text) returns text language plpgsql as $$
 begin
   execute p_sql;
@@ -252,7 +254,7 @@ select pg_temp.claims(pg_temp.uid('admin'), 'aal2');
 select ok(pg_temp.rb('KET_QUA') ? 'meta' and pg_temp.rb('KET_QUA') ? 'metrics', 'Kết quả có meta và metrics');
 select is(pg_temp.err('select pg_temp.rb(''KET_QUA'', ''T2'', ''CS5'')'), null, 'Quyền Admin: Chi tiết cơ sở chọn được mọi cơ sở');
 select is((select count(*)::int from jsonb_array_elements(pg_temp.rb('KET_QUA', 'T1', null) -> 'meta' -> 'branches')),
-          (select count(*)::int from app.branch where is_active), 'Quyền Admin: Tổng quan công ty gồm mọi cơ sở đang hoạt động');
+          pg_temp.n_report(), 'Quyền Admin: Tổng quan công ty gồm mọi cơ sở trong báo cáo KD (mig 926 bỏ cơ sở ở tham số)');
 
 select pg_temp.claims(pg_temp.uid('sales1'), 'aal1');
 select is(pg_temp.err('select pg_temp.rb(''KET_QUA'')'), null, 'Quyền Tuyển sinh: xem Chi tiết cơ sở của mình');
@@ -268,7 +270,7 @@ select is(pg_temp.err('select pg_temp.rb(''KET_QUA'')'), 'HMT_KHONG_CO_QUYEN', '
 select pg_temp.claims(pg_temp.uid('bm1'), 'aal1');
 select is(pg_temp.err('select pg_temp.rb(''KET_QUA'', ''T1'', null)'), null, 'Quyền Trưởng cơ sở: xem Tổng quan công ty');
 select is((select count(*)::int from jsonb_array_elements(pg_temp.mt('KET_QUA', 'M01_DOANH_SO', 'T1') -> 'by_branch')),
-          (select count(*)::int from app.branch where is_active), 'Tổng quan công ty: mỗi cơ sở một dòng');
+          pg_temp.n_report(), 'Tổng quan công ty: mỗi cơ sở một dòng');
 select is(pg_temp.err('select pg_temp.rb(''KET_QUA'', ''T2'', ''CS5'')'), 'HMT_KHONG_CO_QUYEN', 'Chặn: Trưởng cơ sở xem Chi tiết cơ sở khác');
 select pg_temp.sudo($$insert into app.branch_member (user_id, branch_id) select pg_temp.uid('bm1'), id from app.branch where code = 'CS5'$$);
 select is(pg_temp.err('select pg_temp.rb(''KET_QUA'', ''T2'', ''CS5'')'), null, 'Quyền Trưởng cơ sở: thành viên cơ sở khác (my_branch_ids) xem được cơ sở đó');
@@ -395,7 +397,7 @@ select is((select string_agg(role_code || ':' || module_code || ':' || scope_cod
           'Quyền Marketing: Chi tiết cơ sở và Tổng quan công ty phạm vi tất cả cơ sở');
 select pg_temp.claims(pg_temp.uid('mk1'), 'aal1');
 select is((select count(*)::int from jsonb_array_elements(pg_temp.rb('KET_QUA', 'T1', null) -> 'meta' -> 'branches')),
-          (select count(*)::int from app.branch where is_active), 'Quyền Marketing: Tổng quan công ty gồm mọi cơ sở đang hoạt động');
+          pg_temp.n_report(), 'Quyền Marketing: Tổng quan công ty gồm mọi cơ sở trong báo cáo KD (mig 926)');
 select is(pg_temp.err('select pg_temp.rb(''KET_QUA'', ''T2'', ''CS5'')'), null, 'Quyền Marketing: Chi tiết cơ sở chọn được cơ sở khác cơ sở chính');
 
 select * from finish();

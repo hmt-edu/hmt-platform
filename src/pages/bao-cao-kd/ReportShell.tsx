@@ -30,6 +30,7 @@ import {
   IcTeacher,
   IcTheme,
 } from './icons';
+import { useExcludedBranches, withoutExcluded } from './excludedBranches';
 import { branchLabel, type ReportBranch, type ReportContext } from './reportContext';
 import {
   COMPARE_LABEL,
@@ -179,18 +180,27 @@ export function ReportShell() {
   const canT2 = checkRoute(CRM_MENU, TIER_SLUG.t2, access).status === 'ok';
 
   // Cơ sở: ô màu cố định theo mã cơ sở; Tầng 2 chọn trong số cơ sở người dùng được xem.
+  // Báo cáo KD bỏ các cơ sở ở tham số «Cơ sở không đưa vào báo cáo Khối Kinh doanh» (mig 926, mặc định Hội sở CS3).
+  // Chưa đọc xong tham số thì chưa có cơ sở nào để chọn; cơ sở mặc định rơi về cơ sở kinh doanh đầu tiên được xem.
+  const excluded = useExcludedBranches();
+  const reportBranches = useMemo(
+    () => (excluded ? withoutExcluded(access.teachingBranches, excluded) : []),
+    [access.teachingBranches, excluded],
+  );
   const allBranches: ReportBranch[] = useMemo(
     () =>
-      access.teachingBranches.map((b) => ({
+      reportBranches.map((b) => ({
         id: b.id,
         code: b.code,
         name: branchLabel(b),
         slot: branchSlot(b.code),
       })),
-    [access.teachingBranches],
+    [reportBranches],
   );
   const pickable: ReportBranch[] = useMemo(() => {
-    const own = access.seesAllBranches ? access.teachingBranches : access.pickableBranches;
+    const own = excluded
+      ? withoutExcluded(access.seesAllBranches ? reportBranches : access.pickableBranches, excluded)
+      : [];
     return own.map(
       (b) =>
         allBranches.find((a) => a.code === b.code) ?? {
@@ -200,7 +210,7 @@ export function ReportShell() {
           slot: branchSlot(b.code),
         },
     );
-  }, [access.seesAllBranches, access.teachingBranches, access.pickableBranches, allBranches]);
+  }, [access.seesAllBranches, access.pickableBranches, reportBranches, excluded, allBranches]);
   // Cơ sở mặc định khi URL không ghi cơ sở (sang Tổng quan công ty rồi quay lại, mở từ menu): cơ sở đã xem gần nhất trong phiên, rồi cơ sở của người dùng.
   // Đọc lại mỗi khi URL đổi (params trong phụ thuộc) vì cơ sở nhớ được ghi sau mỗi lần xem.
   const filters = useMemo(() => {

@@ -15,6 +15,11 @@ const who = vi.hoisted(() => ({ modules: new Set<string>(), all: false, own: 'b1
 vi.mock('../../layout/useProduct', () => ({ useProduct: () => undefined }));
 // Nội dung các phần của Chi tiết cơ sở (14.3) gọi dữ liệu riêng; bài này chỉ kiểm bộ lọc.
 vi.mock('./t2/BranchSections', () => ({ BranchSections: () => null }));
+// Tham số «không đưa vào báo cáo KD» (mig 926): bài này không bỏ cơ sở nào.
+vi.mock('./excludedBranches', async (orig) => ({
+  ...(await orig<typeof import('./excludedBranches')>()),
+  useExcludedBranches: () => new Set<string>(),
+}));
 // Màn Tổng quan công ty (14.2) gọi DB; bài này chỉ kiểm bộ lọc của khung.
 vi.mock('./tong-quan/CompanyOverview', () => ({
   CompanyOverview: () => <h1>Tổng quan công ty</h1>,
