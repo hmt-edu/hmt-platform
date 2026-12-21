@@ -37,7 +37,10 @@ export function ReportSection({
     <section className="sec" id={sectionId(tier, k)} data-sec={k}>
       <div className="sec-h">
         <h2>{label}</h2>
-        <p>{SECTION_NOTE[k]}</p>
+        <p>
+          {SECTION_NOTE[k]}
+          {tier === 't1' && k === 'lop' ? ' · danh sách lớp nằm ở Chi tiết cơ sở' : ''}
+        </p>
         {hint && <span className="hint">{hint}</span>}
       </div>
       {/* children undefined: phần chưa dựng; null: đang tải lần đầu (chỉ thanh tải của bản mẫu, 14.5). */}

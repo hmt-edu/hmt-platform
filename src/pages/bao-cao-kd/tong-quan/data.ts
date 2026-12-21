@@ -37,6 +37,10 @@ export const THRESHOLD_KEYS = [
   'bc_attend_good_pct',
   'bc_attend_bad_pct',
   'bc_min_sample',
+  'bc_fill_low_pct',
+  'bc_fill_high_pct',
+  'bc_avg_bad_pp',
+  'bc_avg_warn_pp',
 ] as const;
 export type Thresholds = Partial<Record<(typeof THRESHOLD_KEYS)[number], number>>;
 
