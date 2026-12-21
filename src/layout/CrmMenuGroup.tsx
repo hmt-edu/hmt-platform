@@ -54,6 +54,8 @@ function EntryLink({
       to={crmPath(entry.slug)}
       end
       onClick={onNavigate}
+      // Mục mở khung riêng (Báo cáo Khối Kinh doanh) ở tab mới, CRM vẫn giữ ở tab cũ (14.6).
+      {...(entry.newTab ? { target: '_blank', rel: 'noopener' } : {})}
       className={cn(
         'focus-ring tap flex min-h-8 items-center rounded-control border-l-[3px] py-1.5 pr-2.5 text-body',
         nested ? 'pl-[18px]' : 'pl-[37px]',

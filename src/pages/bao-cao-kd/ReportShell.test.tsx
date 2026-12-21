@@ -145,4 +145,12 @@ describe('Khung Báo cáo Kinh doanh (14.1)', () => {
     open('/crm/bao-cao-kd/tong-quan');
     expect(screen.getByTitle('Về CRM').getAttribute('href')).toBe('/crm');
   });
+
+  it('nút chữ «Về CRM» đầu sidebar mở /crm cùng tab (14.6)', () => {
+    who.modules = new Set(['BC_KD_CO_SO']);
+    open('/crm/bao-cao-kd/co-so');
+    const back = within(sidebar()).getByRole('link', { name: 'Về CRM' });
+    expect(back.getAttribute('href')).toBe('/crm');
+    expect(back.getAttribute('target')).toBeNull();
+  });
 });

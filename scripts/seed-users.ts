@@ -30,11 +30,15 @@ export const SEED_USERS: SeedUser[] = [
   { key: 'quantri.cs5', name: 'Quản trị CS5 (giả)', branch: 'CS5', roles: ['ADMIN'] },
   { key: 'truongcs.cs1', name: 'Trưởng CS1 (giả)', branch: 'CS1', roles: ['BRANCH_MANAGER'] },
   { key: 'truongcs.cs5', name: 'Trưởng CS5 (giả)', branch: 'CS5', roles: ['BRANCH_MANAGER'] },
+  // Trưởng cơ sở CS2 cho chạy thử nạp CS2 trên thử nghiệm (quản lý cơ sở của dữ liệu nạp, Migrate gom CS2).
+  { key: 'truongcs.cs2', name: 'Trưởng CS2 (giả)', branch: 'CS2', roles: ['BRANCH_MANAGER'] },
   { key: 'sale.cs1', name: 'Sale CS1 (giả)', branch: 'CS1', roles: ['SALES'] },
   { key: 'sale.cs5', name: 'Sale CS5 (giả)', branch: 'CS5', roles: ['SALES'] },
   { key: 'cskh.cs1', name: 'CSKH CS1 (giả)', branch: 'CS1', roles: ['CSKH'] },
   { key: 'cskh.cs5', name: 'CSKH CS5 (giả)', branch: 'CS5', roles: ['CSKH'] },
   { key: 'ketoan', name: 'Kế toán (giả)', branch: 'CS1', roles: ['ACCOUNTANT'] },
+  // Marketing ở Hội sở: bài Báo cáo Kinh doanh theo vai trò (14.5, R-V2-09 Marketing xem mọi cơ sở).
+  { key: 'mkt.cs3', name: 'Marketing (giả)', branch: 'CS3', roles: ['MARKETING'] },
   // Hai tài khoản riêng cho bài Kế toán duyệt phiếu thu (hai bước thiết lập ngay trong bài; không dùng chung với file bài khác để khỏi tranh thiết bị).
   { key: 'ketoan.cs5', name: 'Kế toán CS5 (giả)', branch: 'CS5', roles: ['ACCOUNTANT'] },
   // Kế toán thứ hai CS5 riêng cho bài đường học sinh mới (T4): hai file bài không dùng chung một tài khoản hai bước (tránh tranh thiết bị).
@@ -60,6 +64,26 @@ export const SEED_USERS: SeedUser[] = [
 ];
 
 export type PracticeBranch = { code: string; is_office: boolean };
+
+/** Cơ sở thử nghiệm trên staging (16.3, Chat duyệt 21:14 21/12/2026): CS5 staging nhận dữ liệu THẬT HMT5, tài khoản thử làm ở CS9. */
+export const TEST_BRANCH = 'CS9';
+const TWIN_SOURCE_BRANCH = 'CS5';
+
+/**
+ * Bộ tài khoản thử .cs9 gắn CS9, sao từ các tài khoản thử .cs5 (giữ nguyên .cs5; Chat chốt 21:14 21/12): gv.cs5 → gv.cs9, cùng vai trò,
+ * tên đổi CS5 → CS9. Bỏ học sinh (mã HS cấp theo cơ sở). Chỉ dùng khi DB có CS9 (staging), nên local và CI không đổi.
+ */
+export function buildTestBranchTwins(users: SeedUser[]): SeedUser[] {
+  const suffix = `.${TWIN_SOURCE_BRANCH.toLowerCase()}`;
+  return users
+    .filter((u) => !u.student && u.branch === TWIN_SOURCE_BRANCH && u.key.endsWith(suffix))
+    .map((u) => ({
+      ...u,
+      key: `${u.key.slice(0, -suffix.length)}.${TEST_BRANCH.toLowerCase()}`,
+      name: u.name.replaceAll(TWIN_SOURCE_BRANCH, TEST_BRANCH),
+      branch: TEST_BRANCH,
+    }));
+}
 
 /** Số tài khoản tập mỗi cơ sở dạy học: tư vấn tuyển sinh và CSKH (E-23-39). */
 const PRACTICE_PER_BRANCH = 3;
@@ -207,6 +231,12 @@ async function main() {
     process.env.SEED_E2E_TEACHERS === '0'
       ? SEED_USERS
       : [...SEED_USERS, ...taiKhoanNguoiDayRieng()];
+  // Có cơ sở thử nghiệm CS9 (chỉ staging) thì thêm bộ tài khoản thử .cs9.
+  const testBranch = await db.query<{ ok: boolean }>(
+    'select exists (select from app.branch where code = $1 and is_active) as ok',
+    [TEST_BRANCH],
+  );
+  if (testBranch.rows[0]?.ok) users = [...users, ...buildTestBranchTwins(SEED_USERS)];
   if (process.env.SEED_PRACTICE === '1') {
     const branches = await db.query<PracticeBranch>(
       'select code, is_office from app.branch where is_active order by sort_order, code',

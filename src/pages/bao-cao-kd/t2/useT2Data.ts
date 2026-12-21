@@ -1,5 +1,6 @@
 // Dữ liệu màn Chi tiết cơ sở (Tầng 2, việc 14.3): mỗi phần một lần gọi app.report_business (mig 917), cohort một lần gọi
 // app.report_cohort (mig 919) theo nút đang chọn. Số, trạng thái, ngưỡng đều do DB tính; màn chỉ vẽ.
+import { readIntSetting } from '../../../lib/auth/api';
 import { keepPreviousData, useQuery } from '@tanstack/react-query';
 import { rpc, useDb } from '../../../lib/db';
 import { useReport } from '../reportContext';
@@ -73,7 +74,10 @@ export type ReportMeta = { days_total: number; days_elapsed: number; as_of: stri
 export type Section<M> = { meta: ReportMeta; metrics: M };
 
 /** Một phần của Tầng 2 cho cơ sở đang chọn; đổi Kỳ, So với, cơ sở hay bấm Làm mới thì gọi lại. */
-export function useT2Section<M>(section: 'KET_QUA' | 'TUYEN_SINH', skipImported = false) {
+export function useT2Section<M>(
+  section: 'KET_QUA' | 'TUYEN_SINH' | 'TAI_TUC' | 'LOP',
+  skipImported = false,
+) {
   const supabase = useDb();
   const { period, cmp, branch, refreshKey } = useReport();
   return useQuery({
@@ -133,5 +137,148 @@ export function useT2Cohort(target: CohortTarget, grain: CohortGrain) {
         p_grain: grain,
         p_branch: branch?.id,
       }),
+  });
+}
+
+type Pack<V> = {
+  value: V;
+  cmp: V | null;
+  status: DbStatus;
+  n: number | null;
+  system_avg: number | null;
+  series: unknown;
+};
+export type DueCounts = {
+  chot: number;
+  lost: number;
+  stopped: number;
+  open_cnt: number;
+  no_ticket: number;
+};
+export type KeyRow = { key: string; name?: string; value: number | null; n?: number };
+
+export type TaiTuc = {
+  M09_PHIEU_DEN_LUOT: Pack<number> & {
+    month: string;
+    this_month: DueCounts | null;
+    next_month_start: string;
+    next_month: DueCounts | null;
+  };
+  M10_TAI_TUC: Pack<number | null> & {
+    by_dim: { reason?: KeyRow[]; grade?: KeyRow[]; attendance?: KeyRow[] };
+    series: { month: string; value: number | null; n: number }[] | null;
+  };
+  M11_DS_MOI_PHIEU: Pack<number | null> & {
+    series: { month: string; value: number | null; n: number }[] | null;
+  };
+  M12_TIEM_NANG: Pack<number> & {
+    target: number | null;
+    detail: {
+      secured: number;
+      due_open: number;
+      rate: number | null;
+      per_ticket: number | null;
+      note: string | null;
+    };
+  };
+};
+
+export type Lop = {
+  M13_DANG_HOC: Pack<number> & {
+    start: number;
+    flow: { in: Record<string, number>; out: Record<string, number> };
+    series: { month: string; value: number }[] | null;
+  };
+  M14_TI_LE_ROI: Pack<number | null> & {
+    by_dim: { reason?: KeyRow[]; grade?: KeyRow[]; tenure?: KeyRow[] };
+    dropout: number | null;
+  };
+  M15_CHUYEN_CAN: Pack<number | null> & {
+    by_dim: { class?: KeyRow[]; grade?: KeyRow[] } | null;
+    series: { week: string; value: number | null; n: number }[] | null;
+  };
+  M16_LAP_DAY: Pack<number | null> & {
+    as_of: string;
+    buckets: Record<string, number>;
+    by_dim: {
+      class?: {
+        key: string;
+        class_id: string;
+        value: number | null;
+        students: number;
+        max: number;
+        bucket: string;
+      }[];
+    } | null;
+  };
+  QUY_MO_LOP: Pack<number> & {
+    as_of: string;
+    group_classes: number;
+    private_classes: number;
+    students: number;
+    avg_size: number | null;
+    fill_pct: number | null;
+    by_dim: Record<
+      string,
+      {
+        key: string;
+        label: string;
+        classes: number;
+        students: number;
+        avg_size: number | null;
+        fill_pct: number | null;
+      }[]
+    >;
+  };
+};
+
+export type ClassRow = {
+  id: string;
+  code: string;
+  grade_code: string | null;
+  students: number;
+  max_students: number | null;
+  fill_pct: number | null;
+  bucket: string | null;
+  attend_pct: number | null;
+  homework_pct: number | null;
+  renew_pct: number | null;
+  attend_status: DbStatus;
+  renew_status: DbStatus;
+  bad_count: number;
+};
+
+/** Bảng lớp Tầng 2 (app.report_class_table, mig 918): lớp yếu nhất lên đầu, phân trang ở DB. */
+export function useClassTable(limit: number) {
+  const supabase = useDb();
+  const { branch, refreshKey } = useReport();
+  return useQuery({
+    queryKey: ['bc-kd', 'class-table', branch?.id, limit, refreshKey],
+    enabled: branch != null,
+    placeholderData: keepPreviousData,
+    queryFn: () =>
+      rpc<{ total: number; rows: ClassRow[] }>(supabase, 'report_class_table', {
+        p_branch: branch?.id,
+        p_limit: limit,
+        p_offset: 0,
+      }),
+  });
+}
+
+/** Ngưỡng lớp vắng, lớp đông của cơ sở (tham số bc_fill_low_pct, bc_fill_high_pct, có ghi đè theo cơ sở), cho vạch của dải lớp. */
+export function useFillThresholds() {
+  const supabase = useDb();
+  const { branch } = useReport();
+  return useQuery({
+    queryKey: ['bc-kd', 'fill-thresholds', branch?.id],
+    enabled: branch != null,
+    staleTime: Infinity,
+    queryFn: async () => {
+      const [low, high] = await Promise.all([
+        readIntSetting(supabase, 'bc_fill_low_pct', branch?.id),
+        readIntSetting(supabase, 'bc_fill_high_pct', branch?.id),
+      ]);
+      return { low, high };
+    },
   });
 }

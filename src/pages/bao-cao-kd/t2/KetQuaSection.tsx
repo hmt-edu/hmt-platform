@@ -6,8 +6,9 @@ import { ChartCard, DataChip, DeltaArrow, DeltaPill, KpiStrip, type Kpi } from '
 import { IcGrowth, IcMoney, IcRenew, IcStudent } from '../icons';
 import { useReport } from '../reportContext';
 import { COMPARE_LABEL } from '../reportNav';
-import { cumValues, dimRows, ratio } from './t2Logic';
+import { cumInput, cumValues, dimRows, ratio, TESTED_NOTE } from './t2Logic';
 import type { KetQua, Section, TuyenSinh } from './useT2Data';
+import { EmptyNote } from '../ReportState';
 
 export function KetQuaCards({
   kq,
@@ -72,6 +73,7 @@ export function KetQuaCards({
   const tested = ts?.metrics.M07_HS_DA_TEST;
   const closeRate = ratio(tested?.close_rate.value);
   const daily = cumValues(m1.series.daily);
+  const cum = cumInput(daily, m1.target ?? null, m1.forecast ?? m1.value);
   const months = m1.series.months12;
   const lag =
     period.partial && m1.target ? period.elapsed - (m1.value / m1.target) * kq.meta.days_total : 0;
@@ -119,7 +121,8 @@ export function KetQuaCards({
           </div>
         </div>
         <div className="ch-f" style={{ marginTop: 0 }}>
-          Mũi tên {soLab}, tô theo tốt / xấu · dòng doanh số tái tục có ở phần Tái tục &amp; quy mô
+          Mũi tên {soLab}, tô theo tốt / xấu · {TESTED_NOTE} · dòng doanh số tái tục có ở phần Tái
+          tục &amp; quy mô
         </div>
       </div>
       <ChartCard
@@ -139,9 +142,9 @@ export function KetQuaCards({
         }
       >
         <CumChart
-          cum={daily}
-          target={m1.target ?? 0}
-          forecast={m1.forecast ?? m1.value}
+          cum={cum.cum}
+          target={cum.target}
+          forecast={cum.forecast}
           daysInMonth={kq.meta.days_total}
           month={Number(month.slice(5, 7))}
           partial={period.partial}
@@ -165,7 +168,7 @@ export function KetQuaCards({
         </ChartCard>
         <ChartCard span="" h="hauto" sec="ketqua" eb="HS mới theo nguồn">
           {src.length === 0 ? (
-            <div className="ch-f">Chưa có học sinh mới trong kỳ.</div>
+            <EmptyNote />
           ) : (
             <div className="plot" style={{ marginTop: 8, height: Math.max(80, src.length * 28) }}>
               <HBarsChart

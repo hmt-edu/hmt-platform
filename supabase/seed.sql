@@ -18,24 +18,25 @@ $$;
 
 -- Phòng học: 5 phòng tạm mỗi cơ sở dạy học (CSx-T1-01 ...) do migration 071 tạo, không cần seed ở đây.
 
--- Ngày nghỉ giả để thử: một ngày chung, một ngày riêng CS5.
+-- Cơ sở thử của seed: CS9 «Thử nghiệm» khi có (chỉ staging, 16.3: CS5 staging là dữ liệu thật HMT5), không thì CS5 (local, CI).
+-- Ngày nghỉ giả để thử: một ngày chung, một ngày riêng cơ sở thử.
 insert into app.holiday (holiday_date, name, branch_id)
 values (date '2026-11-20', 'Ngày Nhà giáo (thử nghiệm)', null)
 on conflict (holiday_date, branch_id) do nothing;
 insert into app.holiday (holiday_date, name, branch_id)
 -- Ngày cách hôm nay rất xa (không cứng): ngày cứng 24/12/2026 từng trùng buổi khai giảng của lớp mẫu (hôm nay + 7)
 -- nên buổi đầu bị bỏ qua và dữ liệu mẫu báo HMT_NGAY_VAO_LOP_SAI từ 17/12/2026.
-select current_date + 1000, 'Nghỉ riêng CS5 (thử nghiệm)', id from app.branch where code = 'CS5'  -- allow-number: cách xa mọi ngày lớp mẫu sinh buổi
+select current_date + 1000, 'Nghỉ riêng cơ sở thử (thử nghiệm)', id from app.branch where code = (case when exists (select 1 from app.branch where code = 'CS9') then 'CS9' else 'CS5' end)  -- allow-number: cách xa mọi ngày lớp mẫu sinh buổi
 on conflict (holiday_date, branch_id) do nothing;
 
--- Bật thử phân hệ Bán hàng ở CS5 (cơ sở chạy trước) để thử công tắc.
+-- Bật thử phân hệ Bán hàng ở cơ sở thử để thử công tắc.
 insert into app.feature_flag (module_code, branch_id, enabled)
-select 'BAN_HANG', id, true from app.branch where code = 'CS5'
+select 'BAN_HANG', id, true from app.branch where code = (case when exists (select 1 from app.branch where code = 'CS9') then 'CS9' else 'CS5' end)
 on conflict (module_code, branch_id) do nothing;
 
--- Ghi đè thử một tham số cho CS5.
+-- Ghi đè thử một tham số cho cơ sở thử.
 insert into app.setting_branch (setting_key, branch_id, value)
-select 'quotation_validity_days', id, '7' from app.branch where code = 'CS5'
+select 'quotation_validity_days', id, '7' from app.branch where code = (case when exists (select 1 from app.branch where code = 'CS9') then 'CS9' else 'CS5' end)
 on conflict (setting_key, branch_id) do nothing;
 
 -- Ghi chú giả gắn vào phòng CS1-T1-01 của CS1.

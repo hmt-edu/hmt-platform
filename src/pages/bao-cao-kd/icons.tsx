@@ -132,3 +132,12 @@ export function IcSpark() {
     </svg>
   );
 }
+
+/** Mũi tên quay về (nút «Về CRM» đầu sidebar, 14.6). */
+export function IcBack() {
+  return (
+    <svg {...ic}>
+      <path d="M12 4l-6 6 6 6" />
+    </svg>
+  );
+}

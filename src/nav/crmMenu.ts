@@ -8,7 +8,9 @@ export type MenuRequirement =
   /** Có quyền (phân hệ, hành động) trong ma trận. */
   | { kind: 'permission'; module: string; action: string }
   /** Có ít nhất một quyền với hành động này ở bất kỳ phân hệ nào (vd hàng chờ duyệt). */
-  | { kind: 'any-action'; action: string };
+  | { kind: 'any-action'; action: string }
+  /** Có quyền (hành động) ở ít nhất một trong các phân hệ (vd mục Báo cáo: Tổng quan công ty hoặc Chi tiết cơ sở). */
+  | { kind: 'any-permission'; modules: string[]; action: string };
 
 export type MenuEntry = {
   /** Mã màn trong docs/design/ban-do-man-hinh.md. */
@@ -38,6 +40,8 @@ export type MenuEntry = {
   alias?: true | undefined;
   /** Không hiện trên thanh bên và thanh tab; vẫn mở được bằng đường dẫn (quyền, công tắc, đường dẫn trên đầu trang như thường). */
   hidden?: true | undefined;
+  /** Mục mở ở tab mới của trình duyệt (khung riêng ngoài CRM, vd Báo cáo Khối Kinh doanh). */
+  newTab?: true | undefined;
 };
 
 export type MenuGroup = {
@@ -316,20 +320,35 @@ export const CRM_MENU: MenuGroup[] = [
     icon: 'reports',
     feature: 'BAO_CAO',
     entries: [
+      // 14.6 (anh chốt 20:23 21/12): nhóm Báo cáo chỉ còn MỘT mục, mở khung Báo cáo Khối Kinh doanh ở tab mới;
+      // khung tự chuyển tới loại báo cáo người dùng được xem. Các mục cũ chỉ ẩn khỏi menu, đường dẫn vẫn mở được.
+      {
+        code: 'BC-KD',
+        label: 'Báo cáo',
+        slug: 'bao-cao-kd',
+        requires: {
+          kind: 'any-permission',
+          modules: ['BC_KD_TONG_QUAN', 'BC_KD_CO_SO'],
+          action: 'XEM',
+        },
+        stage: '',
+        newTab: true,
+      },
       {
         code: 'BC-01',
         label: 'Tổng quan Ban giám đốc',
         slug: 'bao-cao/tong-quan',
         requires: can('REPORT'),
         stage: GD5,
+        hidden: true,
       },
-      // Báo cáo Khối Kinh doanh (mig 917, 14.1): mở khung báo cáo riêng (/crm/bao-cao-kd).
       {
         code: 'BC-11',
         label: 'Kinh doanh · Tổng quan công ty',
         slug: 'bao-cao-kd/tong-quan',
         requires: can('BC_KD_TONG_QUAN'),
         stage: '',
+        hidden: true,
       },
       {
         code: 'BC-12',
@@ -337,6 +356,7 @@ export const CRM_MENU: MenuGroup[] = [
         slug: 'bao-cao-kd/co-so',
         requires: can('BC_KD_CO_SO'),
         stage: '',
+        hidden: true,
       },
       {
         code: 'BC-08',
@@ -344,6 +364,7 @@ export const CRM_MENU: MenuGroup[] = [
         slug: 'bao-cao/giao-vien-tre-han',
         requires: can('REPORT'),
         stage: GD3,
+        hidden: true,
       },
       {
         code: 'BC-09',
@@ -351,6 +372,7 @@ export const CRM_MENU: MenuGroup[] = [
         slug: 'bao-cao/gio-day',
         requires: can('REPORT'),
         stage: GD3,
+        hidden: true,
       },
     ],
   },
@@ -600,6 +622,10 @@ export function entryAllowed(entry: MenuEntry, access: MenuAccess): boolean {
       return access.can(entry.requires.module, entry.requires.action);
     case 'any-action':
       return access.canAnyModule(entry.requires.action);
+    case 'any-permission': {
+      const { modules, action } = entry.requires;
+      return modules.some((m) => access.can(m, action));
+    }
   }
 }
 
