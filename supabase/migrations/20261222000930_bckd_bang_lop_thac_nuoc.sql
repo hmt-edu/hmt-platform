@@ -1,8 +1,8 @@
 -- Mig 930 (Code E, CAO, Chat chốt 05:24 22/12 sau soi BC-12 dữ liệu thật, HOP-THU/SOI-T2-DU-LIEU-THAT.md):
 -- (5) app.report_class_table: bảng lớp CÙNG tập với thẻ «Lớp đang chạy» (Đã duyệt, không phải lớp mẫu, có em đang học hôm nay).
 --     Trước: mọi lớp Đã duyệt, nên bảng có nhiều lớp hơn thẻ (staging CS1 82 so 74, CS2 208 so 204). Chép bản mig 924, đổi chỗ ghi «Mig 930».
--- (6) app.bckd_e_flow (thác nước học sinh đang học, M13): ghi danh nạp không tính là «vào» trong kỳ (staging: +10..+21 «học sinh mới»
---     trong khi Kết quả có 0 HS mới). Chép bản mig 918, đổi chỗ ghi «mig 930». HS mới (Kết quả) KHÔNG đổi.
+-- (6) app.bckd_e_flow (thác nước học sinh đang học, M13): sự kiện «vào lớp» do lần nạp tạo (ghi danh nạp tạo trên máy sau ngày đầu kỳ)
+--     không tính là «vào» trong kỳ (staging: +10..+21 «học sinh mới» trong khi Kết quả có 0 HS mới). Chép bản mig 918, đổi chỗ ghi «mig 930». HS mới (Kết quả) KHÔNG đổi.
 --     Không thêm tham số: p_skip_imported của app.report_business là cờ bỏ CƠ HỘI nạp từ Sheet (mig 917), khác việc này; luật này luôn áp.
 -- (4) Lấp đầy > 100%: số thật, giữ nguyên (không đổi gì).
 -- Không đổi bảng, quyền (create or replace giữ quyền cũ), không thêm chỉ mục: enrollment(id) là khoá chính; enrollment_class(class_id) đã có chỉ mục.
@@ -74,13 +74,16 @@ set search_path = ''
 as $$
   with lim as (select p_from as d0, least(p_to, (now() at time zone 'Asia/Ho_Chi_Minh')::date) as d1),
   act as materialized (select a.* from lim, app.bckd_e_active(p_branches, array[lim.d0, lim.d1]) a),
-  -- Luật mig 930 (Chat 05:24 22/12): ghi danh NẠP từ dữ liệu cũ (enrollment.legacy_ref có giá trị) không tính là «vào» trong kỳ.
-  -- Em cuối kỳ chỉ học bằng ghi danh nạp mà đầu kỳ chưa có trên máy (ngày vào lớp ghi lúc nạp rơi vào kỳ) thì tính là đã học từ đầu kỳ,
-  -- để thác nước vẫn cân (đầu kỳ + vào − rời = cuối kỳ). Em có ghi danh mới thật (không nạp) vẫn tính vào như cũ.
+  -- Luật mig 930 (Chat 05:24, sửa 06:06 22/12 theo Tester 05:34): chỉ bỏ SỰ KIỆN «vào lớp» do LẦN NẠP tạo ra khỏi cột «vào».
+  -- Em cuối kỳ chỉ học bằng ghi danh nạp, và mọi ghi danh đó được tạo trên máy SAU ngày đầu kỳ (created_at giờ VN > d0: lúc đầu kỳ
+  -- hệ thống chưa có nó) thì tính là đã học từ đầu kỳ, để thác nước vẫn cân (đầu kỳ + vào − rời = cuối kỳ).
+  -- Ghi danh nạp đã có trên máy từ trước kỳ thì tính như mọi ghi danh: bảo lưu về, quay lại, dừng trong kỳ sau vẫn đủ.
+  -- Em có ghi danh mới thật (không nạp) vẫn tính vào như cũ.
   per0 as (
     select a.branch_id, a.student_id, min(a.grade_code) as grade_code, min(a.first_start) as first_start,
            bool_or(a.d = l.d0) as s, bool_or(a.d = l.d1) as e,
-           coalesce(bool_and(en.legacy_ref is not null) filter (where a.d = l.d1), false) as imported_only
+           coalesce(bool_and(en.legacy_ref is not null and (en.created_at at time zone 'Asia/Ho_Chi_Minh')::date > l.d0)
+                    filter (where a.d = l.d1), false) as imported_only
       from act a join app.enrollment en on en.id = a.enrollment_id, lim l group by a.branch_id, a.student_id),
   per as (
     select p.branch_id, p.student_id, p.grade_code, p.first_start, p.s or (p.e and p.imported_only) as s, p.e
