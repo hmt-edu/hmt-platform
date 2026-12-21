@@ -143,7 +143,8 @@ select is((select lead_id from app.opportunity where legacy_ref = '0900000002'),
 select is((select stage_code from app.opportunity where legacy_ref = '0900000002'), 'L2', 'Cơ hội nạp thẳng đúng giai đoạn trong file');
 select is((select stage_code from app.opportunity where legacy_ref = '0900000013'), 'L5', 'Cơ hội L5 nạp thẳng (bỏ qua luật chuyển giai đoạn)');
 select is((select legacy_created_at from app.opportunity where legacy_ref = '0900000002'), date '2026-09-15', 'Ngày tạo cũ ở cột riêng legacy_created_at');
-select is((select created_at::date from app.opportunity where legacy_ref = '0900000002'), current_date, 'created_at vẫn là lúc ghi thật, không bị ghi đè');
+select is((select (created_at at time zone 'Asia/Ho_Chi_Minh')::date from app.opportunity where legacy_ref = '0900000002'), date '2026-09-15', 'Q-60 (mig 909): created_at của cơ hội nạp là ngày gốc');
+select ok((select imported_at::date = current_date from app.opportunity where legacy_ref = '0900000002'), 'Q-60 (mig 909): imported_at giữ giờ nạp thật');
 select is((select count(*)::int from app.lead where legacy_ref = '0900000002'), 0, 'Không có lead mang mã cũ của cơ hội');
 select is((select skip_reason_code from app.opportunity where legacy_ref = '0900000018'), 'NAP_CU', 'Cơ hội L7 ghi lý do bỏ qua test "Nạp dữ liệu cũ"');
 select is((select skip_reason_code from app.opportunity where legacy_ref = '0900000002'), null, 'Cơ hội L2 không có lý do bỏ qua test');
