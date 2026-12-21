@@ -142,8 +142,10 @@ select is(pg_temp.err($$select app.set_exam_config(pg_temp.s('p', 3), 'Phương 
   'F4 chặn: đã có điểm chấm thì đổi điểm tối đa báo HMT_KIEM_TRA_DA_CO_DIEM');
 select is(pg_temp.err($$select app.set_exam_config(pg_temp.s('p', 3), 'Phương trình bậc nhất', 10, 'NHOM', 3, 4, 3)$$), 'HMT_KIEM_TRA_DA_CO_DIEM',
   'F4 chặn: đã có điểm chấm thì đổi cách nhập báo HMT_KIEM_TRA_DA_CO_DIEM');
-select is(pg_temp.err($$select app.set_exam_config(pg_temp.s('p', 3), 'Phạm vi khác', 10, 'TONG', 0, 0, 0)$$), 'HMT_KIEM_TRA_DA_CO_DIEM',
-  'F4 chặn: đã có điểm chấm thì đổi phạm vi kiến thức cũng bị chặn');
+select lives_ok($$select app.set_exam_config(pg_temp.s('p', 3), 'Phạm vi khác', 10, 'TONG', 0, 0, 0)$$,
+  '10.11: đã có điểm chấm thì vẫn sửa được phạm vi kiến thức');
+select is((select scope_text from app.session_exam where session_id = pg_temp.s('p', 3)), 'Phạm vi khác', '10.11: phạm vi mới đã lưu');
+select app.set_exam_config(pg_temp.s('p', 3), 'Phương trình bậc nhất', 10, 'TONG', 0, 0, 0);
 select is((select max_score from app.session_exam where session_id = pg_temp.s('p', 3)), 10::numeric, 'F4: cấu hình giữ nguyên sau khi bị chặn');
 select lives_ok($$select app.set_exam_config(pg_temp.s('p', 3), 'Phương trình bậc nhất', 10, 'TONG', 0, 0, 0)$$,
   'F4: gọi lại đúng cấu hình đang có thì vẫn cho qua (không đổi gì)');
