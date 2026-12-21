@@ -323,6 +323,21 @@ export const CRM_MENU: MenuGroup[] = [
         requires: can('REPORT'),
         stage: GD5,
       },
+      // Báo cáo Khối Kinh doanh (mig 917, 14.1): mở khung báo cáo riêng (/crm/bao-cao-kd).
+      {
+        code: 'BC-11',
+        label: 'Kinh doanh · Tổng quan công ty',
+        slug: 'bao-cao-kd/tong-quan',
+        requires: can('BC_KD_TONG_QUAN'),
+        stage: '',
+      },
+      {
+        code: 'BC-12',
+        label: 'Kinh doanh · Chi tiết cơ sở',
+        slug: 'bao-cao-kd/co-so',
+        requires: can('BC_KD_CO_SO'),
+        stage: '',
+      },
       {
         code: 'BC-08',
         label: 'Giáo viên trễ hạn',

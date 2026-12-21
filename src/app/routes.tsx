@@ -264,6 +264,16 @@ const TeachingHoursPage = lazyScreen(
   'TeachingHoursPage',
 );
 const OverviewPage = lazyScreen(() => import('../pages/bao-cao/OverviewPage'), 'OverviewPage');
+// Báo cáo Khối Kinh doanh (14.1): khung riêng theo bản mẫu thay khung CRM, hai màn Tầng 1 và Tầng 2.
+const ReportShell = lazyScreen(() => import('../pages/bao-cao-kd/ReportShell'), 'ReportShell');
+const CompanyOverviewPage = lazyScreen(
+  () => import('../pages/bao-cao-kd/ReportPages'),
+  'CompanyOverviewPage',
+);
+const BranchDetailPage = lazyScreen(
+  () => import('../pages/bao-cao-kd/ReportPages'),
+  'BranchDetailPage',
+);
 const PermissionMatrixPage = lazyScreen(
   () => import('../pages/ma-tran/PermissionMatrixPage'),
   'PermissionMatrixPage',
@@ -488,6 +498,34 @@ export const routes: RouteObject[] = [
         : []),
       // Trang kiểm tra kết nối (bước 1), không nằm trong menu.
       { path: 'trang-thai', element: <HomePage /> },
+      // Báo cáo Khối Kinh doanh: vẫn trong cổng CRM (cùng đăng nhập), khung riêng theo bản mẫu (Q-91).
+      // Quyền từng màn (BC_KD_TONG_QUAN, BC_KD_CO_SO) kiểm trong ReportShell và trong app.report_business.
+      {
+        path: 'crm/bao-cao-kd',
+        element: (
+          <RequirePortal portal="crm">
+            <ReportShell />
+          </RequirePortal>
+        ),
+        children: [
+          {
+            path: 'tong-quan',
+            element: (
+              <GatedCrmEntry slug="bao-cao-kd/tong-quan">
+                <CompanyOverviewPage />
+              </GatedCrmEntry>
+            ),
+          },
+          {
+            path: 'co-so',
+            element: (
+              <GatedCrmEntry slug="bao-cao-kd/co-so">
+                <BranchDetailPage />
+              </GatedCrmEntry>
+            ),
+          },
+        ],
+      },
       {
         path: 'crm',
         element: (

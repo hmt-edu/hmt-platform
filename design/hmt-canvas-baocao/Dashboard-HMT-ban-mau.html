@@ -1,0 +1,1370 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Báo cáo Khối Kinh doanh · Hòa Ma Toán</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400..700&display=swap" rel="stylesheet">
+<style>
+@property --halo{syntax:'<color>';inherits:true;initial-value:#4F46E5}
+:root{
+  --bg:#F3F5FB;--surface:#FFFFFF;--surface-2:#F8F9FD;--border:#E3E7F0;--grid:#EDF0F6;
+  --text:#0F172A;--text-2:#475569;--text-3:#64748B;--cmp:#94A3B8;
+  --good:#16A34A;--warn:#CA8A04;--bad:#DC2626;
+  --good-t:#15803D;--warn-t:#A16207;--bad-t:#B91C1C;
+  --cs1:#3B5BFD;--cs2:#0A96A8;--cs3:#9B5DE5;--cs4:#E0479E;--brand:#4F46E5;
+  --tipbg:#0F172A;--tipfg:#F8FAFC;--tip2:#A3AEC2;
+  --sh:0 1px 2px rgba(15,23,42,.04),0 12px 32px -12px rgba(15,23,42,.10);
+  --sh-h:0 1px 2px rgba(15,23,42,.05),0 16px 36px -12px rgba(15,23,42,.14);
+  --halo-a:5%;--on-strong:#fff;
+  --e:cubic-bezier(.2,0,0,1);--eo:cubic-bezier(.16,1,.3,1);
+  --halo:var(--brand);
+  color-scheme:light;
+}
+html.dark{
+  --bg:#0A0F1E;--surface:#121A2E;--surface-2:#18223A;--border:#24304A;--grid:#1E2840;
+  --text:#E6EAF2;--text-2:#A3AEC2;--text-3:#7C89A3;--cmp:#5B6780;
+  --good:#22C55E;--warn:#EAB308;--bad:#F87171;
+  --good-t:#4ADE80;--warn-t:#FACC15;--bad-t:#FCA5A5;
+  --cs1:#6B85FF;--cs2:#22C3D6;--cs3:#B98AF0;--cs4:#F06DB4;--brand:#818CF8;
+  --tipbg:#F8FAFC;--tipfg:#0F172A;--tip2:#475569;
+  --sh:none;--sh-h:none;--halo-a:10%;--on-strong:#0A0F1E;
+  color-scheme:dark;
+}
+html[data-hl="1"]{--halo:var(--cs1)} html[data-hl="2"]{--halo:var(--cs2)}
+html[data-hl="3"]{--halo:var(--cs3)} html[data-hl="4"]{--halo:var(--cs4)}
+html[data-view="t2"][data-cs="1"]{--halo:var(--cs1)} html[data-view="t2"][data-cs="2"]{--halo:var(--cs2)}
+html[data-view="t2"][data-cs="3"]{--halo:var(--cs3)} html[data-view="t2"][data-cs="4"]{--halo:var(--cs4)}
+html{transition:--halo .3s var(--e)}
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:Inter,"Segoe UI",system-ui,-apple-system,Roboto,"Helvetica Neue",Arial,sans-serif;font-size:14px;line-height:20px;color:var(--text);
+  background:radial-gradient(900px 560px at 120px -80px,color-mix(in srgb,var(--halo) var(--halo-a),transparent),transparent 72%) fixed,var(--bg);
+  -webkit-font-smoothing:antialiased;font-feature-settings:"cv11";}
+button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
+.num,svg text,.tv{font-variant-numeric:tabular-nums}
+.app{display:flex;min-height:100vh}
+
+/* ---------- Sidebar ---------- */
+.sbw{flex:none;background:var(--surface-2);border-right:1px solid var(--border);position:relative;z-index:40}
+.sb{position:sticky;top:0;height:100vh;width:248px;
+  display:flex;flex-direction:column;transition:width .2s var(--e);z-index:40}
+.app.collapsed .sb{width:64px}
+.sb-top{height:72px;display:flex;align-items:center;gap:12px;padding:0 16px;flex:none}
+.logo{width:32px;height:32px;border-radius:10px;flex:none;display:grid;place-items:center;color:#fff;font-weight:700;font-size:15px;
+  background:linear-gradient(135deg,#6366F1,#4F46E5 55%,#3730A3);box-shadow:0 6px 16px -6px rgba(79,70,229,.6)}
+.brand{display:flex;flex-direction:column;line-height:16px;white-space:nowrap;overflow:hidden}
+.brand b{font-size:14px;font-weight:650}
+.brand span{font-size:11px;letter-spacing:.08em;color:var(--text-3);font-weight:600}
+.nav{flex:1;overflow-y:auto;overflow-x:hidden;padding:8px 12px}
+.grp{margin-bottom:16px}
+.grp-h{display:flex;align-items:center;gap:6px;width:100%;height:32px;padding:0 8px;font-size:11px;font-weight:600;letter-spacing:.06em;color:var(--text-3);white-space:nowrap}
+.grp-h svg{transition:transform .2s var(--e)}
+.grp.closed .grp-h svg{transform:rotate(-90deg)}
+.grp.closed .grp-b{display:none}
+.it{display:flex;align-items:center;gap:10px;height:36px;padding:0 10px;border-radius:10px;font-size:14px;font-weight:500;color:var(--text-2);cursor:pointer;white-space:nowrap;position:relative;transition:background .15s var(--e),color .15s var(--e)}
+.it:hover{background:color-mix(in srgb,var(--text) 5%,transparent);color:var(--text)}
+.it.on{background:var(--surface);color:var(--text);box-shadow:0 1px 2px rgba(15,23,42,.06)}
+html.dark .it.on{background:color-mix(in srgb,var(--text) 7%,transparent);box-shadow:none}
+.it .ic{width:18px;height:18px;flex:none;color:var(--text-3)}
+.it.on .ic{color:var(--brand)}
+.it .lab{flex:1;overflow:hidden;text-overflow:ellipsis}
+.it .csd{width:8px;height:8px;border-radius:50%;flex:none}
+.subs{margin:2px 0 6px}
+.sub{display:flex;align-items:center;height:32px;padding-left:38px;margin-left:0;font-size:13px;color:var(--text-3);border-radius:8px;cursor:pointer;position:relative;white-space:nowrap;transition:all .15s var(--e)}
+.sub::before{content:"";position:absolute;left:24px;top:8px;bottom:8px;width:2px;border-radius:2px;background:transparent;transition:background .15s}
+.sub:hover{color:var(--text)}
+.sub.on{color:var(--text);font-weight:600;background:color-mix(in srgb,var(--acc,var(--brand)) 10%,transparent)}
+.sub.on::before{background:var(--acc,var(--brand))}
+.grp.dis{opacity:.5}
+.grp.dis .it{cursor:default}
+.chip-s{font-size:10px;letter-spacing:.02em;font-weight:600;padding:1px 6px;border-radius:99px;background:color-mix(in srgb,var(--text) 8%,transparent);color:var(--text-2);text-transform:none}
+.sb-foot{padding:12px;border-top:1px solid var(--border);flex:none}
+.app.collapsed .brand,.app.collapsed .lab,.app.collapsed .subs,.app.collapsed .grp-h span,.app.collapsed .chip-s,.app.collapsed .csd{display:none}
+.app.collapsed .grp-h{justify-content:center;padding:0}
+.app.collapsed .grp-h::after{content:"";width:16px;height:1px;background:var(--border)}
+.app.collapsed .grp-h svg{display:none}
+.app.collapsed .it{justify-content:center;padding:0}
+.app.collapsed .sb-top{padding:0 16px}
+.app.collapsed .it:hover::after{content:attr(data-label);position:absolute;left:52px;top:6px;background:var(--tipbg);color:var(--tipfg);font-size:12px;font-weight:500;padding:4px 10px;border-radius:8px;white-space:nowrap;z-index:60}
+.app.collapsed .colbtn svg{transform:rotate(180deg)}
+
+/* ---------- Main + filter bar ---------- */
+.main{flex:1;min-width:0}
+.fbar{position:sticky;top:0;z-index:30;height:56px;display:flex;align-items:center;gap:8px;padding:0 32px;
+  background:color-mix(in srgb,var(--bg) 80%,transparent);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);border-bottom:1px solid transparent;transition:border-color .15s}
+.fbar.scrolled{border-bottom-color:var(--border)}
+.fbar-in{max-width:1376px;margin:0 auto;width:100%;display:flex;align-items:center;gap:8px}
+.fchip{height:34px;display:inline-flex;align-items:center;gap:8px;padding:0 12px;border-radius:10px;background:var(--surface);border:1px solid var(--border);font-size:13px;color:var(--text-2);white-space:nowrap;transition:border-color .15s,background .15s}
+.fchip:hover{border-color:color-mix(in srgb,var(--text) 22%,var(--border))}
+.fchip b{color:var(--text);font-weight:600}
+.fchip.mod{border-color:color-mix(in srgb,var(--brand) 45%,var(--border));background:color-mix(in srgb,var(--brand) 7%,var(--surface))}
+.fchip .x{width:16px;height:16px;border-radius:5px;display:grid;place-items:center;color:var(--text-3);margin-right:-4px}
+.fchip .x:hover{background:color-mix(in srgb,var(--text) 8%,transparent)}
+.fchip .cd{width:8px;height:8px;border-radius:50%}
+.fsp{flex:1}
+.upd{font-size:12px;color:var(--text-3);white-space:nowrap}
+.ibtn{width:34px;height:34px;border-radius:10px;display:grid;place-items:center;color:var(--text-2);border:1px solid var(--border);background:var(--surface)}
+.ibtn:hover{color:var(--text)}
+.menu{position:fixed;z-index:80;min-width:200px;background:var(--surface);border:1px solid var(--border);border-radius:12px;padding:6px;box-shadow:0 16px 40px -12px rgba(15,23,42,.25);display:none}
+.menu.open{display:block}
+.menu .mi{display:flex;align-items:center;gap:10px;width:100%;height:34px;padding:0 10px;border-radius:8px;font-size:13px;color:var(--text-2);text-align:left}
+.menu .mi:hover{background:color-mix(in srgb,var(--text) 5%,transparent);color:var(--text)}
+.menu .mi.sel{color:var(--text);font-weight:600}
+.menu .mi .ck{margin-left:auto;color:var(--brand)}
+.loadbar{position:fixed;left:0;right:0;top:0;height:2px;z-index:90;pointer-events:none;overflow:hidden;opacity:0;transition:opacity .2s}
+.loadbar.on{opacity:1}
+.loadbar i{position:absolute;top:0;bottom:0;width:30%;background:var(--brand);animation:lb 1s var(--e) infinite}
+@keyframes lb{from{left:-30%}to{left:100%}}
+
+/* ---------- Content ---------- */
+.wrap{max-width:1440px;margin:0 auto;padding:20px 32px 72px}
+.view{display:none}
+.view.on{display:block}
+.view.busy .gd{opacity:.5;transition:opacity .15s}
+.ph{display:flex;align-items:flex-end;gap:24px;margin:8px 0 20px}
+.ph h1{font-size:24px;line-height:32px;font-weight:650;letter-spacing:-.01em}
+.ph .meta{font-size:13px;color:var(--text-3);margin-top:2px}
+.summary{display:flex;align-items:center;gap:12px;padding:14px 18px;border-radius:14px;background:color-mix(in srgb,var(--surface) 70%,transparent);border:1px solid var(--border);font-size:14px;color:var(--text-2);margin-bottom:28px}
+.summary b{color:var(--text);font-weight:600}
+.summary .sic{width:28px;height:28px;border-radius:8px;display:grid;place-items:center;flex:none;background:color-mix(in srgb,var(--acc,var(--brand)) 12%,transparent);color:var(--acc,var(--brand))}
+.sec{scroll-margin-top:76px}
+.sec+.sec{margin-top:48px}
+.sec-h{display:flex;align-items:baseline;gap:12px;margin-bottom:16px}
+.sec-h h2{font-size:18px;line-height:26px;font-weight:600}
+.sec-h p{font-size:13px;color:var(--text-3)}
+.sec-h .hint{margin-left:auto;font-size:12px;color:var(--text-3)}
+.gd{display:grid;grid-template-columns:repeat(12,minmax(0,1fr));gap:20px}
+.s3{grid-column:span 3}.s4{grid-column:span 4}.s5{grid-column:span 5}.s6{grid-column:span 6}.s7{grid-column:span 7}.s8{grid-column:span 8}.s12{grid-column:span 12}
+.stack{display:grid;grid-template-rows:1fr 1fr;gap:20px;min-width:0;height:360px}
+.stack>.card{min-height:0;padding-bottom:14px}
+
+.card{background:var(--surface);border-radius:16px;box-shadow:var(--sh);padding:20px 24px 16px;display:flex;flex-direction:column;min-width:0;position:relative;transition:box-shadow .15s var(--e)}
+.card:hover{box-shadow:var(--sh-h)}
+html.dark .card{border:1px solid var(--border);box-shadow:inset 0 1px 0 rgba(255,255,255,.06)}
+.card.bad::before{content:"";position:absolute;left:0;top:18px;bottom:18px;width:3px;border-radius:0 3px 3px 0;background:var(--bad)}
+.h320{height:320px}.h360{height:360px}.h300{height:300px}.h170{height:170px}
+.ch-top{display:flex;align-items:center;gap:8px;min-height:20px}
+.eb{font-size:13px;line-height:18px;font-weight:500;color:var(--text-2);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ch-tools{margin-left:auto;display:flex;align-items:center;gap:8px}
+.ch-t{font-size:15px;line-height:22px;font-weight:600;margin-top:2px;color:var(--text)}
+.ch-ctl{display:flex;gap:8px;margin-top:10px}
+.plot{flex:1;min-height:0;position:relative;margin-top:12px}
+.ch-f{font-size:12px;line-height:16px;color:var(--text-3);margin-top:8px;display:flex;gap:10px;align-items:center;white-space:nowrap;overflow:hidden}
+.ch-f .lk{margin-left:auto;color:var(--text-2);font-weight:500;cursor:pointer}
+.ch-f .lk:hover{color:var(--brand)}
+.datachip{display:inline-flex;align-items:center;gap:5px;height:20px;padding:0 8px;border-radius:99px;font-size:11px;font-weight:600;color:var(--warn-t);background:color-mix(in srgb,var(--warn) 13%,transparent);cursor:help}
+
+.seg{position:relative;display:inline-flex;background:color-mix(in srgb,var(--text) 5%,transparent);border-radius:9px;padding:2px}
+.seg button{position:relative;z-index:1;height:26px;padding:0 10px;font-size:12px;font-weight:500;color:var(--text-2);border-radius:7px;transition:color .2s}
+.seg button.on{color:var(--text);font-weight:600}
+.seg .th{position:absolute;z-index:0;top:2px;bottom:2px;border-radius:7px;background:var(--surface);box-shadow:0 1px 2px rgba(15,23,42,.1),0 0 0 1px rgba(15,23,42,.04);transition:transform .2s var(--e),width .2s var(--e)}
+html.dark .seg .th{background:#2A3654;box-shadow:none}
+
+/* dots + pills */
+.dot{display:inline-block;width:8px;height:8px;border-radius:50%;flex:none;vertical-align:middle}
+.dot.g{background:var(--good)}
+.dot.w{border:1.5px solid var(--warn);background:linear-gradient(90deg,var(--warn) 50%,transparent 50%)}
+.dot.b{border:2px solid var(--bad)}
+.pill{display:inline-flex;align-items:center;gap:3px;height:20px;padding:0 7px;border-radius:99px;font-size:12px;font-weight:600;white-space:nowrap;font-variant-numeric:tabular-nums}
+.pill.g{color:var(--good-t);background:color-mix(in srgb,var(--good) 12%,transparent)}
+.pill.b{color:var(--bad-t);background:color-mix(in srgb,var(--bad) 11%,transparent)}
+.pill.w{color:var(--warn-t);background:color-mix(in srgb,var(--warn) 13%,transparent)}
+.pill.n{color:var(--text-2);background:color-mix(in srgb,var(--text) 6%,transparent)}
+
+/* KPI strip */
+.kpis{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));padding:0;overflow:hidden}
+.kpis::after{content:"";position:absolute;left:0;top:0;bottom:0;width:3px;background:var(--acc,var(--brand))}
+.kpi{padding:20px 24px 18px;position:relative;min-width:0;cursor:pointer}
+.kpi+.kpi{border-left:1px solid var(--border)}
+.kpi.hero{background:linear-gradient(135deg,color-mix(in srgb,var(--acc,var(--brand)) 10%,transparent),transparent 62%)}
+.kpi.bad::before{content:"";position:absolute;left:0;top:0;bottom:0;width:3px;background:var(--bad);z-index:1}
+.kpi:first-child.bad::before{left:0}
+.k-top{display:flex;align-items:center;gap:8px;height:20px}
+.k-ic{margin-left:auto;width:28px;height:28px;border-radius:8px;display:grid;place-items:center;background:color-mix(in srgb,var(--acc,var(--brand)) 12%,transparent);color:var(--acc,var(--brand))}
+.k-v{font-size:32px;line-height:38px;font-weight:650;letter-spacing:-.02em;margin-top:8px;white-space:nowrap;font-variant-numeric:tabular-nums}
+.kpi.hero .k-v{font-size:40px;line-height:44px;margin-top:5px}
+.k-v small{font-size:.55em;font-weight:600;color:var(--text-2);letter-spacing:0;margin-left:2px}
+.k-c{display:flex;align-items:center;gap:8px;margin-top:6px;font-size:13px;color:var(--text-2);white-space:nowrap}
+.k-c .sep{color:var(--text-3)}
+.bul{position:relative;height:8px;border-radius:99px;background:var(--grid);margin-top:14px}
+.bul .f{position:absolute;left:0;top:0;bottom:0;border-radius:99px;background:linear-gradient(90deg,color-mix(in srgb,var(--acc,var(--brand)) 80%,var(--surface)),var(--acc,var(--brand)));transform-origin:left;transition:transform .8s var(--eo) var(--d,0ms)}
+.anim:not(.in) .bul .f{transform:scaleX(0)}
+.bul .tg{position:absolute;top:-4px;bottom:-4px;width:2px;border-radius:1px;background:var(--text);opacity:.75}
+.bul .pc{position:absolute;top:-5px;bottom:-5px;width:0;border-left:1.5px dashed var(--text-3)}
+.k-b{display:flex;justify-content:space-between;margin-top:8px;font-size:12px;color:var(--text-3);white-space:nowrap}
+.k-cs{display:flex;flex-wrap:wrap;gap:6px 12px;margin-top:10px;font-size:12px;color:var(--text-2)}.k-cs b{color:var(--text);font-weight:600}.k-cs-l{color:var(--text-3)}
+.k-cs span{display:inline-flex;align-items:center;gap:5px;cursor:pointer}
+.hauto{height:auto!important}
+.scg{display:grid;grid-template-columns:minmax(0,7fr) minmax(0,5fr);gap:20px}
+.scc{border:1px solid var(--grid);border-radius:12px;padding:14px 16px}
+.scc-h{display:flex;align-items:baseline;gap:10px;margin-bottom:10px}.scc-h b{font-size:13.5px;color:var(--text)}.scc-h span{font-size:11.5px;color:var(--text-3)}
+.kcols{display:flex;align-items:flex-end;gap:8px;height:190px}
+.kc{flex:1;display:flex;flex-direction:column;align-items:center;height:100%;min-width:0}
+.kc .kv{font-size:11.5px;font-weight:600;color:var(--text);font-variant-numeric:tabular-nums;margin-bottom:4px}
+.kbar{flex:1;width:70%;max-width:34px;display:flex;flex-direction:column-reverse;justify-content:flex-start;gap:2px}
+.kbar i{display:block;width:100%;border-radius:3px;min-height:1px;opacity:.85}.kc.top .kbar i{opacity:1}
+.kc:not(.top) .kv{color:var(--text-2);font-weight:500}
+.kc .kl{font-size:12px;color:var(--text);margin-top:6px;white-space:nowrap}.kc .ks{font-size:10.5px;color:var(--text-3);white-space:nowrap}
+.scleg{display:flex;gap:14px;margin-top:10px;font-size:11.5px;color:var(--text-2)}.scleg i{display:inline-block;width:9px;height:9px;border-radius:2px;margin-right:5px}
+.mrows{display:flex;flex-direction:column;gap:14px;padding-top:6px}
+.mr{display:grid;grid-template-columns:118px minmax(0,1fr);row-gap:2px;align-items:center}
+.mr .mn{font-size:13px;color:var(--text)}.mr .mb{display:flex;align-items:center;gap:2px;height:14px}.mr .mb i{display:block;height:100%;border-radius:3px}.mr .mb span{margin-left:8px;font-size:12px;font-weight:600;color:var(--text);font-variant-numeric:tabular-nums}
+.mr .ms{grid-column:2;font-size:11px;color:var(--text-3)}
+@media (max-width:900px){.scg{grid-template-columns:1fr}}
+.sck{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;margin:6px 0 14px}
+.sck>div{background:var(--surface-2);border-radius:12px;padding:12px 14px;display:flex;flex-direction:column;gap:2px}
+.sck span{font-size:12px;color:var(--text-2)}.sck b{font-size:24px;font-weight:650;color:var(--text);font-variant-numeric:tabular-nums;letter-spacing:-.01em}.sck small{font-size:11.5px;color:var(--text-3)}
+.sc-wrap{max-height:480px;overflow:auto}
+.sctbl{width:100%;border-collapse:collapse;font-size:13px}
+.sctbl th{position:sticky;top:0;background:var(--surface);font-weight:500;font-size:12px;color:var(--text-2);text-align:left;padding:8px 10px;border-bottom:1px solid var(--border)}
+.sctbl td{padding:8px 10px;border-bottom:1px solid var(--grid);color:var(--text)}
+.sctbl .num{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}.sctbl .mut{color:var(--text-3)}
+.sctbl td.bt{color:var(--bad-t);font-weight:600}.sctbl td.gt{color:var(--warn-t);font-weight:600}
+.scb{display:flex;align-items:center;gap:8px;min-width:200px}.scb i{display:block;height:10px;border-radius:5px;background:var(--brand)}.scb span{font-variant-numeric:tabular-nums;font-size:12.5px;color:var(--text)}
+@media (max-width:760px){.sck{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.steptbl{width:100%;border-collapse:separate;border-spacing:4px;font-size:13px;margin-top:4px}
+.steptbl th{font-weight:500;font-size:12px;color:var(--text-2);text-align:center;padding:4px 0}.steptbl th:first-child{text-align:left}
+.steptbl th .sw{display:inline-block;width:3px;height:11px;border-radius:2px;margin-right:5px;vertical-align:-1px}
+.steptbl td{text-align:center;padding:10px 6px;border-radius:8px;background:var(--surface-2);font-variant-numeric:tabular-nums;color:var(--text)}
+.steptbl td.st{text-align:left;background:none;color:var(--text-2);padding-left:0;white-space:nowrap}
+.steptbl td.avg,.steptbl th.avg{background:none;color:var(--text-3)}
+.steptbl td.w{background:color-mix(in srgb,var(--warn) 16%,transparent);color:var(--warn-t);font-weight:600}
+.steptbl td.b{background:color-mix(in srgb,var(--bad) 14%,transparent);color:var(--bad-t);font-weight:700}
+.losttbl td{padding:6px 6px}.losttbl td.st{white-space:normal;font-size:12.5px;line-height:1.3}.steptbl td.mn{box-shadow:inset 0 0 0 1.5px currentColor}
+.steplg{display:flex;gap:16px;margin-top:10px;font-size:12px;color:var(--text-3)}.steplg i{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:6px;vertical-align:-1px}
+.steplg i.w{background:color-mix(in srgb,var(--warn) 40%,transparent)}.steplg i.b{background:color-mix(in srgb,var(--bad) 40%,transparent)}
+.k-cs .sw{width:3px;height:12px;border-radius:2px}
+
+/* formula strip */
+.fx{padding:18px 24px;display:flex;flex-direction:column;gap:14px}
+.fx-row{display:flex;align-items:center;gap:14px;flex-wrap:nowrap}
+.fx-t{display:flex;flex-direction:column;gap:2px;min-width:0}
+.fx-t .l{font-size:12px;color:var(--text-3);white-space:nowrap}
+.fx-t .v{display:flex;align-items:center;gap:6px;font-size:18px;line-height:24px;font-weight:600;white-space:nowrap;font-variant-numeric:tabular-nums}
+.fx-t.res .v{font-size:20px}
+.fx-t.res{min-width:150px}
+.fx-op{font-size:18px;color:var(--text-3);font-weight:400;padding-top:16px}
+.fx-row+.fx-row{border-top:1px solid var(--border);padding-top:14px}
+.fx-arr{font-size:12px;font-weight:700}
+.fx-arr.g{color:var(--good)}.fx-arr.b{color:var(--bad)}.fx-arr.n{color:var(--text-3)}
+.fx-tot{margin-left:auto;text-align:right}
+
+/* svg defaults */
+svg{display:block;overflow:visible}
+svg text{font-size:12px;fill:var(--text-3);font-family:inherit;paint-order:stroke;stroke:var(--surface);stroke-width:3px;stroke-linejoin:round}
+svg .nohalo,svg text.nohalo{stroke:none}
+svg .tv{fill:var(--text);font-weight:600}
+svg .tl{fill:var(--text-2);font-weight:500}
+svg .tb{fill:var(--text);font-weight:650;font-size:22px}
+svg .gl{stroke:var(--grid);stroke-width:1;shape-rendering:crispEdges}
+svg .ax{stroke:var(--border);stroke-width:1;shape-rendering:crispEdges}
+svg .ref{stroke:var(--text-3);stroke-width:1.5;stroke-dasharray:4 3;fill:none}
+svg .tgt{stroke:var(--text-2);stroke-width:1.5;fill:none}
+svg .avg{stroke:var(--cmp);stroke-width:1.5;fill:none}
+svg .band{fill:var(--cmp);fill-opacity:.12}
+svg .hit{fill:transparent;cursor:pointer}
+svg .hit:hover{fill:color-mix(in srgb,var(--text) 3%,transparent)}
+svg [data-tip]{cursor:pointer}
+svg .bar{transition:filter .12s}
+svg .bar:hover{filter:brightness(1.08)}
+.xh{pointer-events:none}
+
+/* highlight across T1 */
+#t1 [data-cs]{transition:opacity .15s var(--e)}
+html[data-hl="1"] #t1 [data-cs]:not([data-cs="1"]),
+html[data-hl="2"] #t1 [data-cs]:not([data-cs="2"]),
+html[data-hl="3"] #t1 [data-cs]:not([data-cs="3"]),
+html[data-hl="4"] #t1 [data-cs]:not([data-cs="4"]){opacity:.25}
+
+/* tooltip */
+.tip{position:fixed;z-index:100;pointer-events:none;background:var(--tipbg);color:var(--tipfg);border-radius:8px;padding:8px 12px;min-width:160px;max-width:280px;font-size:12px;line-height:18px;box-shadow:0 10px 30px -8px rgba(15,23,42,.35);opacity:0;transform:translateY(3px);transition:opacity .12s,transform .12s}
+.tip.on{opacity:1;transform:none}
+.tip .t1{color:var(--tip2);font-weight:500;margin-bottom:2px}
+.tip .r{display:flex;align-items:center;gap:8px}
+.tip .r i{width:10px;height:2.5px;border-radius:2px;flex:none}
+.tip .r .n{color:var(--tip2)}
+.tip .r b{margin-left:auto;font-weight:650;font-variant-numeric:tabular-nums;padding-left:12px}
+.tip .ft{margin-top:4px;padding-top:4px;border-top:1px solid color-mix(in srgb,var(--tipfg) 14%,transparent);color:var(--tip2)}
+.tip .ft.g{color:#4ADE80}.tip .ft.b{color:#FCA5A5}.tip .ft.w{color:#FACC15}
+html.dark .tip .ft.g{color:#15803D}html.dark .tip .ft.b{color:#B91C1C}html.dark .tip .ft.w{color:#A16207}
+
+/* heatmap */
+.hm{display:grid;gap:3px;font-size:12px;font-variant-numeric:tabular-nums}
+.hm .hd{color:var(--text-3);text-align:center;height:20px;line-height:20px}
+.hm .rl{color:var(--text-2);white-space:nowrap;display:flex;align-items:center;padding-right:8px;font-weight:500}
+.hm .nn{color:var(--text-3);text-align:right;display:flex;align-items:center;justify-content:flex-end;gap:6px}
+.hm .c{border-radius:5px;display:flex;align-items:center;justify-content:center;font-weight:600;color:var(--text);transition:background-color .4s var(--e),color .4s;cursor:pointer;min-width:0}
+.hm .c.hi{color:#fff}
+html.dark .hm .c.hi{color:#0A0F1E}
+.hm .c.na{background:repeating-linear-gradient(135deg,color-mix(in srgb,var(--cmp) 14%,transparent) 0 3px,transparent 3px 7px)!important;cursor:default}
+.hm .c.e{background:transparent!important}
+.hm .small{opacity:.45}
+.hm .pre{grid-column:2 / -1;border:1px dashed var(--border);border-radius:6px;color:var(--text-3);display:flex;align-items:center;padding:0 12px;font-size:12px}
+.hm .sm{font-size:10px;font-weight:600;color:var(--warn-t)}
+.hm-leg{display:flex;align-items:center;gap:6px;font-size:12px;color:var(--text-3)}
+.hm-leg .ramp{display:flex;gap:2px}
+.hm-leg .ramp i{width:16px;height:10px;border-radius:2px}
+.hm-leg .na{width:16px;height:10px;border-radius:2px;background:repeating-linear-gradient(135deg,color-mix(in srgb,var(--cmp) 30%,transparent) 0 2px,transparent 2px 5px);border:1px solid var(--border)}
+
+/* table */
+.tw{overflow-x:auto;margin:12px -24px 0;padding:0 24px}
+table.tb{width:100%;border-collapse:collapse;font-size:13px;min-width:980px}
+.tb th{font-size:12px;font-weight:500;color:var(--text-3);text-align:left;padding:8px 12px;border-bottom:1px solid var(--border);white-space:nowrap;cursor:pointer;user-select:none}
+.tb th.r,.tb td.r{text-align:right}
+.tb th:hover{color:var(--text)}
+.tb th .so{color:var(--brand);margin-left:3px}
+.tb td{padding:10px 12px;border-bottom:1px solid var(--grid);white-space:nowrap;font-variant-numeric:tabular-nums;color:var(--text)}
+.tb tr:hover td{background:color-mix(in srgb,var(--acc,var(--brand)) 5%,transparent)}
+.tb td .cl{display:inline-flex;align-items:center;gap:8px}
+.tb .mb{display:inline-block;width:64px;height:6px;border-radius:99px;background:var(--grid);vertical-align:middle;margin-right:8px;position:relative;overflow:hidden}
+.tb .mb i{position:absolute;left:0;top:0;bottom:0;border-radius:99px;background:var(--acc)}
+.tb .mut{color:var(--text-3)}
+.tb-more{margin-top:12px;font-size:13px;color:var(--text-2);font-weight:500}
+.tb-more:hover{color:var(--acc)}
+
+/* big number cards */
+.big{display:flex;align-items:baseline;gap:10px;margin-top:6px}
+.big .v{font-size:30px;line-height:36px;font-weight:650;letter-spacing:-.02em;font-variant-numeric:tabular-nums}
+.leg{display:flex;gap:14px;font-size:12px;color:var(--text-2);flex-wrap:nowrap;white-space:nowrap}
+.leg span{display:inline-flex;align-items:center;gap:6px}
+.leg i{width:10px;height:10px;border-radius:3px;flex:none}
+.leg i.ln{height:2px;width:14px;border-radius:2px}
+.leg i.dsh{height:0;width:14px;border-top:1.5px dashed var(--text-3);border-radius:0}
+.panes{display:flex;gap:28px;height:100%}
+.panes>div{flex:1;min-width:0;position:relative;display:flex;flex-direction:column}
+.panes .pt{font-size:12px;color:var(--text-3);margin-bottom:4px;white-space:nowrap}
+.panes .pp{flex:1;min-height:0;position:relative}
+.vsep{border-left:1px solid var(--border)}
+
+/* animations */
+.anim .gx{transform-box:fill-box;transform-origin:left center;transition:transform .8s var(--eo) var(--d,0ms)}
+.anim:not(.in) .gx{transform:scaleX(0)}
+.anim .gy{transform-box:fill-box;transform-origin:center bottom;transition:transform .7s var(--eo) var(--d,0ms)}
+.anim:not(.in) .gy{transform:scaleY(0)}
+.anim .ln{stroke-dasharray:1;transition:stroke-dashoffset .9s var(--eo) var(--d,0ms)}
+.anim:not(.in) .ln{stroke-dashoffset:1}
+.anim .fd{transition:opacity .5s var(--eo) var(--d,0ms)}
+.anim:not(.in) .fd{opacity:0}
+.anim .dp{transform-box:fill-box;transition:transform .45s var(--eo) var(--d,0ms),opacity .45s var(--eo) var(--d,0ms)}
+.anim:not(.in) .dp{opacity:0;transform:translateY(-18px)}
+.anim .pop{transform-box:fill-box;transform-origin:center;transition:transform .5s var(--eo) var(--d,0ms),opacity .3s var(--d,0ms)}
+.anim:not(.in) .pop{opacity:0;transform:scale(.3)}
+.glow{transform-box:fill-box;transform-origin:center;opacity:0}
+.in .glow{animation:glow 1.1s var(--eo) var(--d,900ms) 1 both}
+@keyframes glow{0%{opacity:.55;transform:scale(1)}100%{opacity:0;transform:scale(3.2)}}
+@media (prefers-reduced-motion:reduce){
+  html{transition:none}
+  .anim .gx,.anim .gy,.anim .ln,.anim .fd,.anim .dp,.anim .pop,.bul .f{transition:none!important;transform:none!important;opacity:1!important;stroke-dashoffset:0!important}
+  .in .glow{animation:none}
+  .hm .c,.seg .th,#t1 [data-cs],.sb{transition:none!important}
+  .view.busy .gd{transition:opacity .15s}
+}
+@media (max-width:1279px){
+  .wrap{padding:20px 24px 64px}.fbar{padding:0 24px}
+  .kpis{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .kpi:nth-child(3){border-left:0}
+  .kpi:nth-child(n+3){border-top:1px solid var(--border)}
+  .s8,.s4.r84{grid-column:span 12}
+}
+</style>
+</head>
+<body>
+<div class="app" id="app">
+  <div class="sbw"><aside class="sb" aria-label="Điều hướng báo cáo">
+    <div class="sb-top"><div class="logo">H</div><div class="brand"><b>Hòa Ma Toán</b><span>BÁO CÁO</span></div></div>
+    <nav class="nav">
+      <div class="grp" id="g-kd">
+        <button class="grp-h" data-toggle="g-kd"><svg width="10" height="10" viewBox="0 0 10 10"><path d="M2 3.5l3 3 3-3" stroke="currentColor" stroke-width="1.5" fill="none" stroke-linecap="round"/></svg><span>KHỐI KINH DOANH</span></button>
+        <div class="grp-b">
+          <a class="it" data-nav="t1" data-label="Tổng quan công ty"><svg class="ic" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6"><rect x="3" y="3" width="6" height="6" rx="1.5"/><rect x="11" y="3" width="6" height="6" rx="1.5"/><rect x="3" y="11" width="6" height="6" rx="1.5"/><rect x="11" y="11" width="6" height="6" rx="1.5"/></svg><span class="lab">Tổng quan công ty</span></a>
+          <a class="it" data-nav="t2" data-label="Chi tiết cơ sở"><svg class="ic" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M3 17V8l7-5 7 5v9"/><path d="M8 17v-5h4v5"/></svg><span class="lab">Chi tiết cơ sở</span><i class="csd" id="sb-csd"></i></a>
+          <div class="subs">
+            <a class="sub" data-go="ketqua">Kết quả</a>
+            <a class="sub" data-go="tuyensinh">Tuyển sinh</a>
+            <a class="sub" data-go="taituc">Tái tục &amp; quy mô</a>
+            <a class="sub" data-go="lop">Lớp</a>
+          </div>
+        </div>
+      </div>
+      <div class="grp dis">
+        <div class="grp-h"><svg width="10" height="10" viewBox="0 0 10 10"><path d="M3.5 2l3 3-3 3" stroke="currentColor" stroke-width="1.5" fill="none" stroke-linecap="round"/></svg><span>KHỐI GIÁO VIÊN</span><i class="chip-s">sắp có</i></div>
+        <a class="it" data-label="Khối Giáo viên · sắp có" aria-disabled="true"><svg class="ic" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6"><circle cx="10" cy="7" r="3"/><path d="M4 17c.8-3 3.2-4.5 6-4.5s5.2 1.5 6 4.5"/></svg><span class="lab">Chất lượng giảng dạy</span></a>
+      </div>
+    </nav>
+    <div class="sb-foot"><a class="it colbtn" id="colbtn" data-label="Mở rộng"><svg class="ic" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6"><rect x="3" y="3.5" width="14" height="13" rx="2.5"/><path d="M8 3.5v13"/><path d="M13 8l-2 2 2 2" stroke-linecap="round"/></svg><span class="lab">Thu gọn</span></a></div>
+  </aside></div>
+
+  <main class="main">
+    <div class="fbar" id="fbar"><div class="fbar-in">
+      <button class="fchip" id="f-cs"></button>
+      <button class="fchip" id="f-ky"></button>
+      <button class="fchip" id="f-so"></button>
+      <span class="fsp"></span>
+      <span class="upd">Số liệu đến hết 20/12 · cập nhật 07:00 21/12</span>
+      <button class="ibtn" id="b-ref" title="Làm mới"><svg width="16" height="16" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><path d="M16 10a6 6 0 1 1-1.8-4.3"/><path d="M16 4v3.5h-3.5"/></svg></button>
+      <button class="ibtn" id="b-theme" title="Sáng / tối"><svg width="16" height="16" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><path d="M16.5 12.5A7 7 0 0 1 7.5 3.5a7 7 0 1 0 9 9z"/></svg></button>
+    </div></div>
+    <div class="wrap">
+      <div class="view" id="t1"></div>
+      <div class="view" id="t2"></div>
+    </div>
+  </main>
+</div>
+<div class="menu" id="menu"></div>
+<div class="tip" id="tip"></div>
+<div class="loadbar" id="loadbar"><i></i></div>
+
+<script>
+"use strict";
+/* ================= helpers ================= */
+const $=(s,r=document)=>r.querySelector(s), $$=(s,r=document)=>[...r.querySelectorAll(s)];
+const RM=matchMedia('(prefers-reduced-motion: reduce)');
+const sum=a=>a.reduce((x,y)=>x+y,0);
+function h01(str){let h=2166136261;for(const c of String(str)){h^=c.charCodeAt(0);h=Math.imul(h,16777619)}return((h>>>0)%100000)/100000}
+const nz=(k,a=1)=>(h01(k)*2-1)*a;
+const fD=(v,d=1)=>v.toLocaleString('vi-VN',{minimumFractionDigits:d,maximumFractionDigits:d});
+const fN=v=>Math.round(v).toLocaleString('vi-VN');
+const fTr=v=>{if(Math.abs(v)>=1000)return fD(v/1000,2)+' tỷ';const r=Math.round(v*10)/10;return(Number.isInteger(r)?fN(r):fD(r,1))+' tr'};
+const fTrAx=v=>v===0?'0':(v>=1000?fD(v/1000,v%1000?1:0)+' tỷ':fN(v)+' tr');
+const fP=(v,d=0)=>fD(v*100,d)+'%';
+const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const csv=cs=>`var(--cs${cs})`;
+const mix=(c,p,b='var(--surface)')=>`color-mix(in srgb, ${c} ${p}%, ${b})`;
+
+/* ================= data ================= */
+const DAY=20; // số liệu đến hết 20/12
+const SEAS=[.95,.72,1.0,.96,.92,1.12,1.18,1.22,1.08,1.0,.98,1.0];
+const MON={11:{lab:'Tháng 12/2026',sh:'T12',dim:31,dow1:2,key:'2026-12'},10:{lab:'Tháng 11/2026',sh:'T11',dim:30,dow1:0,key:'2026-11'},9:{lab:'Tháng 10/2026',sh:'T10',dim:31,dow1:4,key:'2026-10'}};
+const DIMS=[31,28,31,30,31,30,31,31,30,31,30,31];
+const CSL=[1,2,3,4];
+const CSN={1:'Cơ sở 1',2:'Cơ sở 2',3:'Cơ sở 3',4:'Cơ sở 4'};
+const mLab=m=>'T'+(((m%12)+12)%12+1);
+const B={
+ 1:{test:66,hs:42,dshs:8.8,phieu:92,chotP:64,dsp:7.6,ngoai:6.0,ck:7.2,tDS:1300,tHS:62,tMoi:560,tTT:740,start:412,inn:44,roi:[11,4,3,2,2],cc:.912,phieuNext:104,tTTn:540,mat:12,funnel:[310,186,88,66,42],nClass:52,fill:.75,
+    hl:[14,30,32,17,7],lost:[8,6,5,14,9,6,7],ttcc:[.80,.66,.41],months:[3,2,2,3,2,1],ccK:[.93,.92,.90,.89],src:[.34,.24,.16,.14,.12],
+    staff:['Nguyễn Thu Hà','Trần Minh Đức','Lê Phương Anh','Phạm Quốc Huy','Vũ Ngọc Lan']},
+ 2:{test:58,hs:35,dshs:8.5,phieu:80,chotP:52,dsp:7.4,ngoai:5.2,ck:8.1,tDS:1050,tHS:54,tMoi:450,tTT:600,start:352,inn:38,roi:[17,5,4,2,2],cc:.884,phieuNext:88,tTTn:450,mat:13,funnel:[268,150,74,58,35],nClass:44,fill:.70,
+    hl:[11,27,34,20,8],lost:[9,6,7,12,8,5,8],ttcc:[.78,.62,.38],months:[4,3,2,2,1,1],ccK:[.91,.89,.87,.86],src:[.31,.27,.18,.12,.12],
+    staff:['Đỗ Hải Yến','Bùi Văn Nam','Hoàng Mai Linh','Ngô Thanh Tùng']},
+ 3:{test:61,hs:25,dshs:7.9,phieu:74,chotP:43,dsp:7.1,ngoai:4.2,ck:11.4,tDS:900,tHS:52,tMoi:420,tTT:480,start:318,inn:26,roi:[14,6,9,5,2],cc:.832,phieuNext:70,tTTn:400,mat:20,funnel:[290,177,78,61,25],nClass:40,fill:.58,
+    hl:[8,22,34,24,12],lost:[21,12,14,16,10,6,9],ttcc:[.74,.55,.31],months:[7,6,3,3,2,1],ccK:[.87,.84,.82,.81],src:[.22,.36,.20,.10,.12],
+    staff:['Phan Thị Hồng Nhung','Đặng Quang Vinh','Lý Thu Trang','Mai Đức Anh']},
+ 4:{test:44,hs:24,dshs:8.3,phieu:60,chotP:40,dsp:7.3,ngoai:3.8,ck:6.5,tDS:800,tHS:38,tMoi:320,tTT:480,start:226,inn:25,roi:[10,3,2,1,2],cc:.893,phieuNext:60,tTTn:360,mat:9,funnel:[205,112,58,44,24],nClass:30,fill:.72,
+    hl:[12,28,33,19,8],lost:[5,4,3,9,6,5,5],ttcc:[.79,.64,.40],months:[3,2,1,1,0,1],ccK:[.91,.90,.89,.88],src:[.38,.20,.14,.16,.12],
+    staff:['Trịnh Bảo Ngọc','Cao Minh Khôi','Hà Thùy Dương']}
+};
+const HL=['Xuất sắc','Giỏi','Khá','Trung bình','Yếu'];
+const LOST=['Gọi lại chậm sau test','Không xếp được lịch phù hợp','Tư vấn chưa rõ lộ trình','Học phí cao so với kỳ vọng','Chọn trung tâm khác','Xa nhà, đi lại khó','Phụ huynh chưa quyết'];
+const ROIR=['Hết gói, không tái tục','Lịch học không hợp','Học phí','Kết quả chưa như kỳ vọng','Chuyển nhà, khác'];
+const SRC=['Giới thiệu','Facebook','Zalo OA','Đi ngang qua','Website'];
+const KHOI=['Lớp 1–5','Lớp 6–7','Lớp 8–9','Lớp 10–12'];
+
+function derive(o){
+  o.dsMoi=o.hs*o.dshs;o.dsTT=o.chotP*o.dsp+o.ngoai;o.ds=o.dsMoi+o.dsTT;
+  o.chot=o.test?o.hs/o.test:0;o.tt=o.phieu?o.chotP/o.phieu:0;
+  o.out=sum(o.roi);o.end=o.start+o.inn-o.out;o.roiRate=(o.out-o.roi[0])/o.start;
+  o.mo=Math.max(0,o.phieu-o.chotP-o.mat);
+  o.nextPot=o.phieuNext*o.ttNextRate*o.dsp;
+  return o;
+}
+const RAWC={};
+function raw(cs,m){
+  const key=cs+':'+m; if(RAWC[key])return RAWC[key];
+  const b=B[cs],mi=((m%12)+12)%12,yr=m<0?.88:1;
+  let o;
+  if(m===11){
+    o={cs,m,partial:true,days:DAY,dim:31,test:b.test,hs:b.hs,dshs:b.dshs,phieu:b.phieu,chotP:b.chotP,dsp:b.dsp,ngoai:b.ngoai,ck:b.ck,
+       tDS:b.tDS,tHS:b.tHS,tMoi:b.tMoi,tTT:b.tTT,start:b.start,inn:b.inn,roi:[...b.roi],cc:b.cc,mat:b.mat,phieuNext:b.phieuNext,tTTn:b.tTTn,
+       funnel:[...b.funnel],fill:b.fill};
+  }else{
+    const tr=(0.9+0.1*Math.max(0,m)/11)*yr;
+    const f=SEAS[mi]/SEAS[11]*tr*(31/DAY)*(1+nz(cs+'f'+m,.05));
+    const d3=cs===3?Math.max(0,11-m):0;
+    const chot=b.hs/b.test+(cs===3?d3*.011:nz(cs+'c'+m,.03));
+    const tt=b.chotP/b.phieu+(cs===3?d3*.008:nz(cs+'t'+m,.03));
+    const test=Math.round(b.test*f*(1+nz(cs+'te'+m,.04)));
+    const phieu=Math.round(b.phieu*f*(1+nz(cs+'p'+m,.05)));
+    const hs=Math.round(test*chot),chotP=Math.round(phieu*tt);
+    const kk=test/b.test,tg=SEAS[mi]/SEAS[11]*tr;
+    const inn0=hs+1+Math.round(h01(cs+'i'+m)*3),net=cs===3?(m>=8?-4-Math.round(h01('n3'+m)*4):3+Math.round(h01('n3'+m)*4)):Math.round(4+nz(cs+'net'+m,4));
+    const outT=Math.max(5,inn0-net),bs=sum(b.roi);let roi=b.roi.map((x,i)=>Math.max(0,Math.round(outT*x/bs*(1+nz(cs+'r'+i+m,.2)))));roi[0]+=outT-sum(roi);
+    const nxt=m<11?raw(cs,m+1):null;
+    o={cs,m,partial:false,days:DIMS[mi],dim:DIMS[mi],test,hs,dshs:b.dshs*(1+nz(cs+'d'+m,.04)),phieu,chotP,dsp:b.dsp*(1+nz(cs+'q'+m,.035)),ngoai:b.ngoai*f*(1+nz(cs+'n'+m,.2)),
+       ck:b.ck+nz(cs+'k'+m,.8),tDS:Math.round(b.tDS*tg),tHS:Math.round(b.tHS*tg),tMoi:Math.round(b.tMoi*tg),tTT:Math.round(b.tTT*tg),
+       inn:inn0,roi,cc:b.cc+(cs===3?d3*.004:nz(cs+'cc'+m,.012)),
+       mat:Math.max(0,phieu-chotP-Math.round(phieu*.03)),phieuNext:nxt?nxt.phieu:b.phieuNext,tTTn:nxt?nxt.tTT:b.tTTn,
+       funnel:[Math.round(b.funnel[0]*kk*(1+nz(cs+'l'+m,.04))),Math.round(b.funnel[1]*kk*(1+nz(cs+'o'+m,.04))),Math.round(b.funnel[2]*kk),test,hs],fill:b.fill+nz(cs+'fl'+m,.025)};
+    // students continuity: end(m) = start(m+1)
+    const endM=m<11?raw(cs,m+1).start:b.start;
+    o.start=endM-o.inn+sum(o.roi);
+  }
+  o.ttNextRate=b.chotP/b.phieu;
+  derive(o);RAWC[key]=o;return o;
+}
+function scaleFlow(o,k){
+  const s={...o,roi:o.roi.map(x=>x*k),funnel:o.funnel.map(x=>x*k)};
+  ['test','hs','phieu','chotP','ngoai','inn','mat','tDS','tHS','tMoi','tTT'].forEach(f=>s[f]=o[f]*k);
+  return derive(s);
+}
+function agg(list){
+  const s={cs:0,m:list[0].m,partial:list[0].partial,days:list[0].days,dim:list[0].dim,roi:[0,0,0,0,0],funnel:[0,0,0,0,0]};
+  ['test','hs','phieu','chotP','ngoai','tDS','tHS','tMoi','tTT','start','inn','mat','phieuNext','tTTn'].forEach(f=>s[f]=sum(list.map(o=>o[f])));
+  list.forEach(o=>{o.roi.forEach((v,i)=>s.roi[i]+=v);o.funnel.forEach((v,i)=>s.funnel[i]+=v)});
+  s.dshs=sum(list.map(o=>o.hs*o.dshs))/s.hs;s.dsp=sum(list.map(o=>o.chotP*o.dsp))/s.chotP;
+  s.ck=sum(list.map(o=>o.ck*o.dsMoi))/sum(list.map(o=>o.dsMoi));
+  s.cc=sum(list.map(o=>o.cc*o.start))/s.start;s.fill=sum(list.map(o=>o.fill*B[o.cs].nClass))/166;
+  s.ttNextRate=sum(list.map(o=>o.chotP))/sum(list.map(o=>o.phieu));
+  derive(s);s.nextPot=sum(list.map(o=>o.nextPot));return s;
+}
+function cmpRaw(cs,m,so){
+  const cur=raw(cs,m),cm=so==='prev'?m-1:m-12,c=raw(cs,cm);
+  if(cur.partial){const dim=DIMS[((cm%12)+12)%12];return scaleFlow(c,DAY/dim)}
+  return c;
+}
+/* derived detail data */
+function classes(cs){
+  const b=B[cs],out=[],gv=['Nguyễn Văn Hùng','Trần Thị Mai','Lê Đức Thắng','Phạm Thu Hương','Đinh Công Sơn','Võ Thị Lan','Bùi Quang Huy','Hồ Ngọc Ánh','Tạ Minh Châu','Lương Thế Vinh'];
+  const kh=[3,4,5,6,6,7,7,8,8,9,9,9,10,11,12,12];
+  for(let i=0;i<b.nClass;i++){
+    const k=kh[Math.floor(h01(cs+'kh'+i)*kh.length)],cap=h01(cs+'cap'+i)>.4?16:12;
+    let fill=Math.min(1.05,Math.max(.22,b.fill+nz(cs+'fi'+i,.32)));
+    const si=Math.max(2,Math.round(fill*cap));fill=si/cap;
+    const cc=Math.min(.99,Math.max(.68,b.cc+nz(cs+'cc'+i,.075)));
+    const bt=Math.min(.98,Math.max(.42,.74+(cc-.88)*1.6+nz(cs+'bt'+i,.12)));
+    const t3=Math.min(.96,Math.max(.28,b.chotP/b.phieu+(cc-.88)*2+nz(cs+'t3'+i,.14)));
+    const letter='ABCDE'[Math.floor(h01(cs+'lt'+i)*5)];
+    const nm=k===9&&h01(cs+'o'+i)>.5?`Toán 9 ôn vào 10 · ${letter}${1+i%3}`:(k===12&&h01(cs+'o'+i)>.5?`Toán 12 luyện thi · ${letter}${1+i%3}`:`Toán ${k}${letter}${1+i%4}`);
+    const mon=/ôn vào 10/.test(nm)?'Luyện thi vào 10':(/luyện thi/.test(nm)?'Luyện thi THPT':(h01(cs+'mn'+i)>.8?'Toán tư duy':'Toán'));const td=['Cơ bản','Cơ bản','Nâng cao','Nâng cao','Chuyên'][Math.floor(h01(cs+'td'+i)*5)];const ht=h01(cs+'ht'+i)>.86?'Trực tuyến':'Tại lớp';
+    out.push({nm,k,cap,si,fill,cc,bt,t3,mon,td,ht,loai:'Lớp nhóm',gv:gv[Math.floor(h01(cs+'gv'+i)*gv.length)]});
+  }
+  out.forEach(c=>{c.bad=(c.cc<.85)+(c.fill<.5)+(c.t3<.55);c.score=(c.cc-.88)*2+(c.t3-.62)+(c.fill-.6)*.5+(c.bt-.75)*.5});
+  return out;
+}
+const CLS={};CSL.forEach(c=>CLS[c]=classes(c));
+const KR={};CSL.forEach(c=>{KR[c]=Array.from({length:[0,14,11,9,7][c]},(_,i)=>{const k=[4,5,6,7,8,9,10,11,12][Math.floor(h01(c+'kr'+i)*9)];return{k,si:h01(c+'krs'+i)>.75?2:1,cap:2,mon:k===9&&h01(c+'krm'+i)>.5?'Luyện thi vào 10':'Toán',td:h01(c+'krt'+i)>.5?'Nâng cao':'Cơ bản',ht:h01(c+'krh'+i)>.6?'Trực tuyến':'Tại lớp',loai:'Kèm riêng'}})});
+const SCDIMS=[['k','Khối'],['mon','Môn'],['loai','Loại lớp'],['td','Trình độ'],['ht','Hình thức']];
+function scaleCard(scope){
+  const css=scope==='all'?CSL:[scope],all=[].concat(...css.map(c=>CLS[c].map(x=>({...x,cs:c})).concat(KR[c].map(x=>({...x,cs:c})))));
+  const grp=all.filter(x=>x.loai==='Lớp nhóm'),nL=all.length,nHS=sum(all.map(x=>x.si)),avgG=sum(grp.map(x=>x.si))/grp.length,fill=sum(grp.map(x=>x.si))/sum(grp.map(x=>x.cap));
+  const dims=scope==='all'?[['cs','Cơ sở'],...SCDIMS]:SCDIMS;const dk=dims.find(d=>d[0]===S.dim)?S.dim:'k';
+  const keyOf=x=>dk==='k'?'Lớp '+x.k:(dk==='cs'?CSN[x.cs]:x[dk]);
+  const g={};all.forEach(x=>{const kk=keyOf(x);(g[kk]=g[kk]||[]).push(x)});
+  let rows=Object.entries(g).map(([n,xs])=>{const gg=xs.filter(x=>x.loai==='Lớp nhóm');return{n,l:xs.length,hs:sum(xs.map(x=>x.si)),avg:gg.length?sum(gg.map(x=>x.si))/gg.length:null,fill:gg.length?sum(gg.map(x=>x.si))/sum(gg.map(x=>x.cap)):null,ord:dk==='k'?xs[0].k:0}});
+  rows.sort((a,b)=>dk==='k'?a.ord-b.ord:b.hs-a.hs);
+  const mx=Math.max(...rows.map(r=>r.hs)),big=rows.slice().sort((a,b)=>b.hs-a.hs)[0],lowF=rows.filter(r=>r.fill!=null).sort((a,b)=>a.fill-b.fill)[0];
+  const fc=f=>f==null?'<td class="num mut">—</td>':`<td class="num ${f<.5?'bt':f>.9?'gt':''}">${fP(f)}</td>`;
+  const tbl=`<div class="sc-wrap"><table class="sctbl"><thead><tr><th>${dims.find(d=>d[0]===dk)[1]}</th><th class="num">Số lớp</th><th>Số học sinh</th><th class="num">Sĩ số TB</th><th class="num">% lấp đầy</th></tr></thead><tbody>${rows.map(r=>`<tr><td>${r.n}</td><td class="num">${fN(r.l)}</td><td><div class="scb"><i style="width:${Math.max(2,r.hs/mx*100)}%"></i><span>${fN(r.hs)}</span></div></td><td class="num">${r.avg==null?'—':r.avg.toFixed(1).replace('.',',')}</td>${fc(r.fill)}</tr>`).join('')}</tbody></table></div>`;
+  const k4=`<div class="sck"><div><span>Lớp đang chạy</span><b>${fN(nL)}</b><small>${fN(grp.length)} lớp nhóm · ${fN(nL-grp.length)} kèm riêng</small></div><div><span>Học sinh trong lớp</span><b>${fN(nHS)}</b><small>một em học 2 lớp tính 2 lượt</small></div><div><span>Sĩ số TB lớp nhóm</span><b>${avgG.toFixed(1).replace('.',',')}</b><small>học sinh / lớp</small></div><div><span>% lấp đầy lớp nhóm</span><b>${fP(fill)}</b><small>sĩ số ÷ sĩ số tối đa</small></div></div>`;
+  const id=scope==='all'?'t1-scale':'t2-scale';
+  return card({id,span:'s12',h:'hauto',sec:'lop',eb:'Quy mô lớp · xem theo chiều',title:`${big.n} đông học sinh nhất (${fN(big.hs)} lượt)${lowF&&lowF.fill<.6?`; ${lowF.n} lấp đầy thấp nhất (${fP(lowF.fill)})`:''}`,tools:seg('dim',dims,dk),body:k4+tbl,foot:'Sĩ số TB và % lấp đầy chỉ tính lớp nhóm; kèm riêng hiện «—»'});
+}
+function cohort(cs,unit,tgt){
+  const f=B[cs].funnel,F={chot:f[4]/f[1],test:f[3]/f[1],hen:f[2]/f[1]}[tgt]*1.04;
+  const cfg={d:{rows:30,cols:31,k:.075,nb:f[1]/DAY},w:{rows:12,cols:9,k:.5,nb:f[1]/DAY*7},m:{rows:12,cols:7,k:1.25,nb:f[1]*31/DAY}}[unit];
+  const slow=cs===3?.62:(cs===4?.9:1),rows=[];
+  for(let i=0;i<cfg.rows;i++){
+    const age=cfg.rows-1-i;let lab;
+    if(unit==='d'){const d=new Date(2026,11,20-age);lab=String(d.getDate()).padStart(2,'0')+'/'+String(d.getMonth()+1).padStart(2,'0')}
+    else if(unit==='w'){const d=new Date(2026,11,14-7*age);lab='Tuần '+String(d.getDate()).padStart(2,'0')+'/'+String(d.getMonth()+1).padStart(2,'0')}
+    else lab='Tháng '+String(12-age).padStart(2,'0')+'/2026';
+    const pre=unit==='m'&&12-age<7;
+    const n=Math.max(3,Math.round(cfg.nb*(1+nz(cs+unit+'n'+i,unit==='d'?.55:.18))));
+    const rk=cfg.k*slow*(1+nz(cs+unit+'k'+i,.2))*(i>cfg.rows-4&&cs===3?.8:1);
+    const vals=[];let prev=0;
+    for(let c=0;c<cfg.cols;c++){
+      if(pre){vals.push(undefined);continue}
+      if(c>age){vals.push(null);continue}
+      let v=F*(1+nz(cs+unit+'F'+i,.12))*(1-Math.exp(-rk*(c+1)));
+      v=Math.max(prev,v);prev=v;vals.push(v);
+    }
+    rows.push({lab,n,vals,pre});
+  }
+  return{rows,cols:cfg.cols,pfx:{d:'N',w:'T',m:'Th'}[unit]};
+}
+function cohortAvg(cs,unit,tgt){
+  const c=cohort(cs,unit,tgt),out=[];
+  for(let j=0;j<c.cols;j++){let s=0,w=0;c.rows.forEach(r=>{const v=r.vals[j];if(v!=null){s+=v*r.n;w+=r.n}});out.push(w?s/w:null)}
+  return{vals:out,pfx:c.pfx,cols:c.cols};
+}
+function daily(cs,m){
+  const r=raw(cs,m),info=MON[m]||{dim:r.dim,dow1:0},n=r.partial?DAY:info.dim,w=[];
+  for(let d=1;d<=n;d++){const dw=(info.dow1+d-1)%7;w.push((dw===0||dw===6?1.65:1)*(1+nz(cs+'dy'+d+m,.3))*(d<=5?1.15:1))}
+  const tot=sum(w);let acc=0;return w.map(x=>acc+=x/tot*r.ds);
+}
+
+/* ================= status ================= */
+const st={
+  pace:(r,p)=>r/p>=1?'g':(r/p>=.9?'w':'b'),
+  hi:(v,g,w)=>v>=g?'g':(v>=w?'w':'b'),
+  lo:(v,g,w)=>v<=g?'g':(v<=w?'w':'b')
+};
+const SW={g:'tốt',w:'chú ý',b:'xấu'};
+const dot=s=>`<i class="dot ${s}" title="${SW[s]}"></i>`;
+function sdot(x,y,s,r=4){
+  if(s==='g')return`<circle cx="${x}" cy="${y}" r="${r}" style="fill:var(--good)"/>`;
+  if(s==='w'){const q=r-.75;return`<circle cx="${x}" cy="${y}" r="${q}" style="fill:none;stroke:var(--warn);stroke-width:1.5"/><path d="M${x},${y-q}a${q},${q} 0 0 0 0,${2*q}z" style="fill:var(--warn)"/>`}
+  return`<circle cx="${x}" cy="${y}" r="${r-1}" style="fill:none;stroke:var(--bad);stroke-width:2"/>`;
+}
+function dp(cur,prev,up=true,kind='rel'){
+  if(prev==null||!isFinite(prev)||(kind==='rel'&&!prev))return'';
+  const d=kind==='rel'?cur/prev-1:(cur-prev)*100;
+  if(Math.abs(d)<(kind==='rel'?.005:.05))return`<span class="pill n">= 0</span>`;
+  const cls=(d>0)===up?'g':'b';
+  return`<span class="pill ${cls}">${d>0?'▲':'▼'} ${kind==='rel'?fD(Math.abs(d)*100,0)+'%':fD(Math.abs(d),1)+' điểm'}</span>`;
+}
+function darr(cur,prev,up=true,kind='rel'){
+  const d=kind==='rel'?cur/prev-1:(cur-prev)*100;
+  if(Math.abs(d)<(kind==='rel'?.005:.05))return`<span class="fx-arr n">=</span>`;
+  return`<span class="fx-arr ${(d>0)===up?'g':'b'}">${d>0?'▲':'▼'}${kind==='rel'?fD(Math.abs(d)*100,0)+'%':fD(Math.abs(d),1)}</span>`;
+}
+
+/* ================= state ================= */
+const S={dim:'k',view:'t1',cs:2,m:11,so:'prev',unit:'w',tgt:'chot',showAll:false,sortK:'score',sortDir:1};
+(function initState(){
+  const q=new URLSearchParams((function(){try{return location.search}catch(e){return ''}})());
+  if(q.get('v')==='t2')S.view='t2';
+  if(+q.get('cs')>=1&&+q.get('cs')<=4)S.cs=+q.get('cs');
+  const k=q.get('ky');for(const m in MON)if(MON[m].key===k)S.m=+m;
+  if(q.get('so')==='cung-ky')S.so='yoy';
+  const th=q.get('theme')||(function(){try{return localStorage.getItem('hmt-theme')}catch(e){return null}})()||(matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light');
+  if(th==='dark')document.documentElement.classList.add('dark');
+  if((function(){try{return localStorage.getItem('hmt-sb')}catch(e){return null}})()==='1')$('#app').classList.add('collapsed');
+})();
+function syncURL(){
+  const q=new URLSearchParams();q.set('v',S.view);if(S.view==='t2')q.set('cs',S.cs);q.set('ky',MON[S.m].key);q.set('so',S.so==='prev'?'thang-truoc':'cung-ky');
+  try{history.replaceState(null,'','?'+q.toString()+location.hash);}catch(e){}
+}
+
+/* ================= tooltip ================= */
+let TIPS=[];
+const tipA=o=>{TIPS.push(o);return`data-tip="${TIPS.length-1}"`};
+const tipEl=$('#tip');let tipT=0;
+function showTip(o,x,y){
+  clearTimeout(tipT);tipEl.textContent='';
+  if(o.title){const d=document.createElement('div');d.className='t1';d.textContent=o.title;tipEl.appendChild(d)}
+  (o.rows||[]).forEach(r=>{const d=document.createElement('div');d.className='r';const i=document.createElement('i');i.style.background=r.c||'var(--tip2)';if(!r.c)i.style.opacity=0;const n=document.createElement('span');n.className='n';n.textContent=r.n;const b=document.createElement('b');b.textContent=r.v;d.append(i,n,b);tipEl.appendChild(d)});
+  if(o.foot){const d=document.createElement('div');d.className='ft '+(o.fc||'');d.textContent=o.foot;tipEl.appendChild(d)}
+  tipEl.classList.add('on');
+  const w=tipEl.offsetWidth,h=tipEl.offsetHeight;let tx=x+12,ty=y+12;
+  if(tx+w>innerWidth-8)tx=x-12-w;if(ty+h>innerHeight-8)ty=y-12-h;
+  tipEl.style.left=tx+'px';tipEl.style.top=ty+'px';
+}
+function hideTip(){clearTimeout(tipT);tipT=setTimeout(()=>tipEl.classList.remove('on'),120)}
+document.addEventListener('pointermove',e=>{
+  const t=e.target.closest&&e.target.closest('[data-tip]');
+  if(t&&!t.closest('.xhov')){const o=TIPS[+t.dataset.tip];if(o)showTip(o,e.clientX,e.clientY)}
+  else if(!e.target.closest('.xhov'))hideTip();
+  // cross-chart highlight (T1)
+  if(S.view==='t1'){const c=e.target.closest&&e.target.closest('#t1 [data-cs]');const cur=document.documentElement.dataset.hl;
+    if(c&&!e.target.closest('.xhov')){if(cur!==c.dataset.cs)document.documentElement.dataset.hl=c.dataset.cs}
+    else if(!e.target.closest('.xhov')&&cur)delete document.documentElement.dataset.hl}
+});
+document.addEventListener('click',e=>{
+  const c=e.target.closest('#t1 [data-cs]');
+  if(c){const sec=(c.closest('[data-sec]')||{}).dataset?.sec||'ketqua';delete document.documentElement.dataset.hl;S.cs=+c.dataset.cs;go('t2',sec);return}
+  const lk=e.target.closest('[data-goto]');if(lk){const[v,sec]=lk.dataset.goto.split(':');go(v,sec)}
+});
+
+/* ================= svg primitives ================= */
+const SV=(w,h,inner,cls='')=>`<svg class="${cls}" width="${w}" height="${h}" viewBox="0 0 ${w} ${h}" role="img">${inner}</svg>`;
+function barH(x,y,w,h,r=3){if(w<=.5)return'';r=Math.min(r,w,h/2);return`M${x},${y}h${w-r}a${r},${r} 0 0 1 ${r},${r}v${h-2*r}a${r},${r} 0 0 1 ${-r},${r}h${-(w-r)}z`}
+function barV(x,y,w,h,r=3){if(h<=.5)return'';r=Math.min(r,h,w/2);return`M${x},${y+h}v${-(h-r)}a${r},${r} 0 0 1 ${r},${-r}h${w-2*r}a${r},${r} 0 0 1 ${r},${r}v${h-r}z`}
+function nice(max,n=4,min=0){
+  const raw=(max-min)/n,p=10**Math.floor(Math.log10(raw)),s=[1,2,2.5,5,10].map(x=>x*p).find(x=>x>=raw-1e-12);
+  const lo=Math.floor(min/s+1e-9)*s,out=[];for(let v=lo;v<max+s-1e-9;v+=s)out.push(+v.toFixed(10));
+  if(out[out.length-1]<max)out.push(+(out[out.length-1]+s).toFixed(10));return out;
+}
+const dims=el=>({W:Math.max(40,el.clientWidth),H:Math.max(40,el.clientHeight)});
+function grads(){return`<defs>${CSL.map(c=>`<linearGradient id="pg${c}" x1="0" x2="1"><stop offset="0" style="stop-color:var(--cs${c});stop-opacity:.82"/><stop offset="1" style="stop-color:var(--cs${c})"/></linearGradient>`).join('')}
+<linearGradient id="pga" x1="0" x2="1"><stop offset="0" style="stop-color:var(--acc);stop-opacity:.82"/><stop offset="1" style="stop-color:var(--acc)"/></linearGradient>
+<pattern id="hatch" width="6" height="6" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width="6" height="6" style="fill:var(--acc,var(--brand));fill-opacity:.06"/><line x1="0" y1="0" x2="0" y2="6" style="stroke:var(--acc,var(--brand));stroke-opacity:.35;stroke-width:1.5"/></pattern>
+${CSL.map(c=>`<pattern id="hatch${c}" width="5" height="5" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><line x1="0" y1="0" x2="0" y2="5" style="stroke:var(--cs${c});stroke-opacity:.45;stroke-width:1.4"/></pattern>`).join('')}</defs>`}
+
+/* progress rows (bullet per cơ sở) */
+function drawProgress(el,o){
+  const{W,H}=dims(el),n=o.rows.length,LW=o.lw||92,RW=o.rw||118,top=26,bot=o.avg!=null?24:8;
+  const x0=LW,x1=W-RW,mx=Math.max(o.max||1.15,...o.rows.map(r=>r.v*1.02)),sx=v=>x0+(x1-x0)*Math.min(v,mx)/mx;
+  const rh=(H-top-bot)/n,bh=Math.min(12,rh*.4);let s=grads();
+  o.rows.forEach((r,i)=>{
+    const cy=top+rh*i+rh/2,fillc=r.cs?`url(#pg${r.cs})`:'url(#pga)';
+    s+=`<g data-cs="${r.cs||''}" ${tipA(r.tip)}><rect class="hit" x="0" y="${cy-rh/2+2}" width="${W}" height="${rh-4}" rx="8"/>
+      ${sdot(6,cy,r.st)}<text x="18" y="${cy+4}" class="tl">${esc(r.name)}</text>
+      <rect x="${x0}" y="${cy-bh/2}" width="${x1-x0}" height="${bh}" rx="${bh/2}" style="fill:var(--grid)"/>
+      <rect class="gx bar" style="--d:${i*40}ms;fill:${fillc}" x="${x0}" y="${cy-bh/2}" width="${Math.max(bh,sx(r.v)-x0)}" height="${bh}" rx="${bh/2}"/>
+      <text x="${x1+14}" y="${cy+4}" class="tv">${esc(r.val)}</text><text x="${W}" y="${cy+4}" text-anchor="end">${esc(r.pct)}</text></g>`;
+  });
+  s+=`<line class="tgt" x1="${sx(1)}" x2="${sx(1)}" y1="${top-6}" y2="${H-bot+2}"/><text x="${sx(1)}" y="${top-12}" text-anchor="middle" class="tl">Mục tiêu</text>`;
+  if(o.pace&&o.pace<1)s+=`<line class="ref" x1="${sx(o.pace)}" x2="${sx(o.pace)}" y1="${top-6}" y2="${H-bot+2}"/><text x="${sx(o.pace)-6}" y="${top-12}" text-anchor="end">Nhịp hôm nay ${fP(o.pace)}</text>`;
+  if(o.avg!=null)s+=`<line class="avg" x1="${sx(o.avg)}" x2="${sx(o.avg)}" y1="${top}" y2="${H-bot+4}"/><text x="${sx(o.avg)}" y="${H-4}" text-anchor="middle">${esc(o.avgLab||'TB hệ thống')} ${fP(o.avg)}</text>`;
+  el.innerHTML=SV(W,H,s);
+}
+/* horizontal bars */
+function drawHBars(el,o){
+  const{W,H}=dims(el),n=o.rows.length,LW=o.lw||92,RW=o.rw||56,top=o.refs&&o.refs.some(r=>!r.bottom)?24:4,bot=o.refs&&o.refs.some(r=>r.bottom)?22:4;
+  const vals=o.rows.map(r=>r.v),mn=o.min||0,mx=o.max||Math.max(...vals,...(o.refs||[]).map(r=>r.v))*1.08;
+  const x0=LW,x1=W-RW,sx=v=>x0+(x1-x0)*(v-mn)/(mx-mn);
+  const rh=(H-top-bot)/n,bh=Math.min(o.bh||20,rh*.56);let s='';
+  if(o.band)s+=`<rect class="band" x="${sx(o.band[0])}" y="${top-4}" width="${sx(o.band[1])-sx(o.band[0])}" height="${H-top-bot+8}"/>`;
+  s+=`<line class="ax" x1="${x0}" x2="${x0}" y1="${top-2}" y2="${H-bot+2}"/>`;
+  o.rows.forEach((r,i)=>{
+    const cy=top+rh*i+rh/2,c=r.color||(r.cs?csv(r.cs):'var(--acc)');
+    s+=`<g ${r.cs&&!o.noCs?`data-cs="${r.cs}"`:''} ${r.tip?tipA(r.tip):''}><rect class="hit" x="0" y="${cy-rh/2+1}" width="${W}" height="${rh-2}" rx="6"/>
+      ${r.st?sdot(6,cy,r.st):''}<text x="${r.st?18:0}" y="${cy+4}" class="tl">${esc(r.name)}</text>
+      <path class="gx bar" style="--d:${i*40}ms;fill:${c}" d="${barH(x0+1,cy-bh/2,Math.max(0,sx(r.v)-x0-1),bh,3)}"/>
+      <text x="${sx(r.v)+8}" y="${cy+4}" class="tv">${esc(r.lab)}</text></g>`;
+  });
+  (o.refs||[]).forEach(r=>{const x=sx(r.v);s+=`<line class="${r.cls||'ref'}" x1="${x}" x2="${x}" y1="${top-4}" y2="${H-bot+4}"/><text x="${x}" y="${r.bottom?H-5:top-10}" text-anchor="${r.anchor||'middle'}">${esc(r.label)}</text>`});
+  el.innerHTML=SV(W,H,s);
+}
+/* lines with crosshair */
+function drawLines(el,o){
+  const{W,H}=dims(el),L=o.lw??40,R=o.endLabels===false?8:(o.rw||74),T=10,Bt=22;
+  const all=o.series.flatMap(s=>s.values.filter(v=>v!=null));
+  let lo=o.yMin??Math.min(...all,...(o.band||[Infinity])),hi=o.yMax??Math.max(...all,...(o.band||[-Infinity]));
+  if(o.refs)o.refs.forEach(r=>{lo=Math.min(lo,r.v);hi=Math.max(hi,r.v)});
+  const tk=o.ticks||nice(hi,4,o.yMin!=null?o.yMin:(lo-(hi-lo)*.15));
+  const y0=tk[0],y1=tk[tk.length-1],n=o.labels.length;
+  const sx=i=>L+(W-L-R)*(n===1?.5:i/(n-1)),sy=v=>T+(H-T-Bt)*(1-(v-y0)/(y1-y0));
+  let s=grads();
+  tk.forEach(t=>{s+=`<line class="gl" x1="${L}" x2="${W-R+6}" y1="${sy(t)}" y2="${sy(t)}"/><text x="${L-8}" y="${sy(t)+4}" text-anchor="end">${esc(o.yFmt(t))}</text>`});
+  if(o.band)s+=`<rect class="band" x="${L}" y="${sy(o.band[1])}" width="${W-R-L}" height="${sy(o.band[0])-sy(o.band[1])}"/><text x="${L+6}" y="${sy(o.band[1])+14}">${esc(o.bandLab||'')}</text>`;
+  (o.refs||[]).forEach(r=>{s+=`<line class="ref" x1="${L}" x2="${W-R+6}" y1="${sy(r.v)}" y2="${sy(r.v)}"/><text x="${L+6}" y="${sy(r.v)-6}">${esc(r.label)}</text>`});
+  const every=o.xEvery||Math.ceil(n/7);
+  o.labels.forEach((l,i)=>{if((n-1-i)%every===0)s+=`<text x="${sx(i)}" y="${H-4}" text-anchor="middle">${esc(l)}</text>`});
+  const ends=[];
+  o.series.forEach((se,k)=>{
+    const c=se.color||csv(se.cs);let d='',pen=false,last=-1;
+    se.values.forEach((v,i)=>{if(v==null){pen=false;return}d+=(pen?'L':'M')+sx(i).toFixed(1)+','+sy(v).toFixed(1);pen=true;last=i});
+    if(se.area){const f=se.values.findIndex(v=>v!=null);s+=`<defs><linearGradient id="ag${el.id}${k}" x1="0" x2="0" y1="0" y2="1"><stop offset="0" style="stop-color:${c};stop-opacity:.28"/><stop offset="1" style="stop-color:${c};stop-opacity:0"/></linearGradient></defs><path class="fd" style="--d:300ms;fill:url(#ag${el.id}${k})" d="${d}L${sx(last)},${sy(y0)}L${sx(f)},${sy(y0)}z"/>`}
+    s+=`<g ${se.cs?`data-cs="${se.cs}"`:''}><path class="${se.dash?'':'ln'}" pathLength="1" style="--d:${k*60}ms;fill:none;stroke:${se.dash?'var(--cmp)':c};stroke-width:${se.dash?1.5:2};${se.dash?'stroke-dasharray:4 3;':''}stroke-linejoin:round;stroke-linecap:round" d="${d}"/>`;
+    if(last>=0&&!se.dash){s+=`<circle class="pop" style="--d:${800+k*60}ms;fill:${c};stroke:var(--surface);stroke-width:2" cx="${sx(last)}" cy="${sy(se.values[last])}" r="4.5"/>`;ends.push({y:sy(se.values[last]),x:sx(last),se,c,v:se.values[last]})}
+    s+=`</g>`;
+  });
+  if(o.endLabels!==false){
+    ends.sort((a,b)=>a.y-b.y);for(let i=1;i<ends.length;i++)if(ends[i].y-ends[i-1].y<15)ends[i].y=ends[i-1].y+15;
+    const ov=ends.length?ends[ends.length-1].y-(H-Bt):0;if(ov>0)ends.forEach(e=>e.y-=ov);
+    ends.forEach(e=>{s+=`<g ${e.se.cs?`data-cs="${e.se.cs}"`:''} class="fd" style="--d:850ms"><text x="${e.x+10}" y="${e.y+4}" class="tv">${esc(e.se.short||e.se.name)}</text><text x="${e.x+10+(e.se.short||e.se.name).length*7+6}" y="${e.y+4}">${esc(o.vFmt(e.v))}</text></g>`});
+  }
+  s+=`<g class="xh" style="display:none"><line x1="0" x2="0" y1="${T}" y2="${H-Bt}" style="stroke:var(--text-3);stroke-width:1"/>${o.series.map(se=>`<circle r="3.5" style="fill:${se.dash?'var(--cmp)':(se.color||csv(se.cs))};stroke:var(--surface);stroke-width:2"/>`).join('')}</g>
+  <rect class="xhov" x="${L}" y="${T}" width="${W-L-R}" height="${H-T-Bt}" style="fill:transparent"/>`;
+  el.innerHTML=SV(W,H,s);
+  const svg=el.firstChild,xh=$('.xh',svg),hv=$('.xhov',svg),cir=$$('circle',xh);
+  hv.addEventListener('pointermove',e=>{
+    const r=svg.getBoundingClientRect(),px=e.clientX-r.left,py=e.clientY-r.top,i=Math.max(0,Math.min(n-1,Math.round((px-L)/((W-L-R)/(n-1||1)))));
+    xh.style.display='';$('line',xh).setAttribute('x1',sx(i));$('line',xh).setAttribute('x2',sx(i));
+    let best=null,bd=1e9;
+    o.series.forEach((se,k)=>{const v=se.values[i];if(v==null){cir[k].style.display='none';return}cir[k].style.display='';cir[k].setAttribute('cx',sx(i));cir[k].setAttribute('cy',sy(v));const dd=Math.abs(sy(v)-py);if(se.cs&&!se.dash&&dd<bd){bd=dd;best=se.cs}});
+    const rows=o.series.filter(se=>se.values[i]!=null).map(se=>({c:se.dash?'var(--cmp)':(se.color||csv(se.cs)),n:se.name,v:o.vFmt(se.values[i])}));
+    showTip({title:o.tipTitle?o.tipTitle(i):o.labels[i],rows,foot:o.tipFoot?o.tipFoot(i):''},e.clientX,e.clientY);
+    if(S.view==='t1'&&el.closest('#t1')&&best)document.documentElement.dataset.hl=best;
+  });
+  hv.addEventListener('pointerleave',()=>{xh.style.display='none';hideTip();if(el.closest('#t1'))delete document.documentElement.dataset.hl});
+}
+/* sparkline */
+function drawSpark(el,vals,c,fmt,labels){
+  const{W,H}=dims(el),mn=Math.min(...vals),mx=Math.max(...vals),pad=(mx-mn)*.15||1,n=vals.length;
+  const sx=i=>3+(W-10)*i/(n-1),sy=v=>4+(H-8)*(1-(v-mn+pad)/(mx-mn+2*pad));
+  const d=vals.map((v,i)=>(i?'L':'M')+sx(i).toFixed(1)+','+sy(v).toFixed(1)).join('');
+  const id='sp'+Math.random().toString(36).slice(2,7);
+  let s=`<defs><linearGradient id="${id}" x1="0" x2="0" y1="0" y2="1"><stop offset="0" style="stop-color:${c};stop-opacity:.28"/><stop offset="1" style="stop-color:${c};stop-opacity:0"/></linearGradient></defs>
+  <path class="fd" style="fill:url(#${id})" d="${d}L${sx(n-1)},${H}L${sx(0)},${H}z"/><path class="ln" pathLength="1" style="fill:none;stroke:${c};stroke-width:2;stroke-linejoin:round" d="${d}"/>
+  <circle class="pop" style="--d:800ms;fill:${c};stroke:var(--surface);stroke-width:2" cx="${sx(n-1)}" cy="${sy(vals[n-1])}" r="4"/>`;
+  vals.forEach((v,i)=>{s+=`<rect x="${sx(i)-(W/n)/2}" y="0" width="${W/n}" height="${H}" style="fill:transparent" ${tipA({title:labels[i],rows:[{c,n:'Giá trị',v:fmt(v)}]})}/>`});
+  el.innerHTML=SV(W,H,s);
+}
+/* staircase funnel */
+function drawFunnel(el,o){
+  const{W,H}=dims(el),n=o.steps.length,top=o.compact?20:26,bot=o.compact?20:40,slot=W/n,cw=Math.min(o.compact?30:64,slot*(o.compact?.6:.5));
+  const mx=o.max,sy=v=>(H-top-bot)*v/mx;let s='';
+  const c=o.cs?csv(o.cs):'var(--acc)';
+  o.steps.forEach((st,i)=>{
+    const x=slot*i+(slot-cw)/2,h=sy(st.v),y=H-bot-h,shade=o.compact?40+15*i:32+17*i;
+    if(i<n-1){const nx=slot*(i+1)+(slot-cw)/2,nh=sy(o.steps[i+1].v);
+      s+=`<path class="fd" style="--d:${300+i*80}ms;fill:${c};fill-opacity:.08" d="M${x+cw},${y}L${nx},${H-bot-nh}L${nx},${H-bot}L${x+cw},${H-bot}z"/>`;
+      const rate=o.steps[i+1].v/st.v,mxp=(x+cw+nx)/2,ry=H-bot-Math.max(nh,0)/2-(o.compact?0:4);
+      if(!o.compact){const bad=o.avgRates&&rate<o.avgRates[i]-.04;s+=`<g class="fd" style="--d:${500+i*80}ms" ${tipA({title:`${st.name} → ${o.steps[i+1].name}`,rows:[{c,n:CSN[o.cs]||'Cơ sở',v:fP(rate)},...(o.avgRates?[{c:'var(--cmp)',n:'TB hệ thống',v:fP(o.avgRates[i])}]:[])],foot:bad?'Thấp hơn trung bình hệ thống':'',fc:'b'})}><rect x="${mxp-24}" y="${ry-11}" width="48" height="22" rx="11" style="fill:var(--surface);stroke:${bad?'var(--bad)':'var(--border)'};stroke-width:${bad?1.5:1}"/><text x="${mxp}" y="${ry+4}" text-anchor="middle" class="tv" style="${bad?'fill:var(--bad-t)':''}">${fP(rate)}</text></g>`}
+    }
+    s+=`<path class="gy bar" style="--d:${i*80}ms;fill:${mix(c,shade)}" d="${barV(x,y,cw,h,3)}" ${tipA({title:st.name,rows:[{c,n:CSN[o.cs]||'',v:fN(st.v)}],foot:i?`${fP(st.v/o.steps[0].v)} so với Lead`:''})}/>`;
+    s+=`<text x="${x+cw/2}" y="${y-7}" text-anchor="middle" class="tv" style="font-size:${o.compact?12:14}px">${fN(st.v)}</text>`;
+    s+=`<text x="${x+cw/2}" y="${H-bot+16}" text-anchor="middle" class="${o.compact?'':'tl'}">${esc(o.compact?st.sh:st.name)}</text>`;
+  });
+  s+=`<line class="ax" x1="0" x2="${W}" y1="${H-bot}" y2="${H-bot}"/>`;
+  el.innerHTML=SV(W,H,s);
+}
+/* dot plot */
+function drawDots(el,o){
+  const{W,H}=dims(el),LW=o.lw||132,R=12,top=8,bot=22,n=o.rows.length,tk=o.ticks;
+  const sx=v=>LW+(W-LW-R)*(v-tk[0])/(tk[tk.length-1]-tk[0]),rh=(H-top-bot)/n;let s='';
+  tk.forEach(t=>{s+=`<line class="gl" x1="${sx(t)}" x2="${sx(t)}" y1="${top}" y2="${H-bot}"/><text x="${sx(t)}" y="${H-4}" text-anchor="middle">${fP(t)}</text>`});
+  o.rows.forEach((r,i)=>{
+    const cy=top+rh*i+rh/2,vs=r.vals.map(v=>v.v);
+    s+=`<text x="0" y="${cy+4}" class="tl">${esc(r.name)}</text><line x1="${sx(Math.min(...vs))}" x2="${sx(Math.max(...vs))}" y1="${cy}" y2="${cy}" style="stroke:var(--grid);stroke-width:6;stroke-linecap:round"/>`;
+    s+=`<line x1="${sx(r.avg)}" x2="${sx(r.avg)}" y1="${cy-11}" y2="${cy+11}" style="stroke:var(--cmp);stroke-width:2"/>`;
+    r.vals.forEach((v,k)=>{s+=`<g data-cs="${v.cs}" ${tipA({title:r.name,rows:[{c:csv(v.cs),n:CSN[v.cs],v:fP(v.v)},{c:'var(--cmp)',n:'TB hệ thống',v:fP(r.avg)}],foot:v.v<r.avg-.04?'Thấp hơn TB hệ thống':'',fc:'b'})}><circle cx="${sx(v.v)}" cy="${cy}" r="12" style="fill:transparent"/><circle class="pop" style="--d:${i*60+k*40}ms;fill:${csv(v.cs)};stroke:var(--surface);stroke-width:2" cx="${sx(v.v)}" cy="${cy}" r="6.5"/></g>`});
+    if(r.flag){s+=`<text x="${sx(r.flag.v)}" y="${cy-12}" text-anchor="middle" class="tv" data-cs="${r.flag.cs}" style="fill:var(--bad-t)">${fP(r.flag.v)}</text>`}
+  });
+  el.innerHTML=SV(W,H,s);
+}
+/* 100% stacked horizontal */
+function drawStack100(el,o){
+  const{W,H}=dims(el),LW=o.lw||92,top=30,n=o.rows.length,rh=(H-top)/n,bh=Math.min(26,rh*.6);let s='';
+  let lx=0;o.defs.forEach((d,i)=>{s+=`<rect x="${lx}" y="2" width="10" height="10" rx="3" style="fill:${d.color(0)}"/><text x="${lx+15}" y="11" class="tl">${esc(d.name)}</text>`;lx+=d.name.length*6.6+34});
+  o.rows.forEach((r,i)=>{
+    const cy=top+rh*i+rh/2,tot=sum(r.parts),bw=W-LW;let x=LW;
+    s+=`<g ${r.cs?`data-cs="${r.cs}"`:''}><text x="0" y="${cy+4}" class="tl">${esc(r.name)}</text>`;
+    r.parts.forEach((p,k)=>{const w=bw*p/tot,last=k===r.parts.length-1,ww=Math.max(0,w-(last?0:2));if(ww<=0){x+=w;return}
+      const d=o.defs[k],col=d.color(r.cs||0);
+      s+=`<rect class="gx bar" style="--d:${i*50}ms;fill:${col}" x="${x}" y="${cy-bh/2}" width="${ww}" height="${bh}" rx="3" ${tipA({title:`${r.name} · ${d.name}`,rows:[{c:col,n:'Tỉ trọng',v:fP(p/tot)},...(r.abs?[{n:'Số lượng',v:fN(r.abs[k])}]:[])]})}/>`;
+      if(ww>36)s+=`<text x="${x+8}" y="${cy+4}" class="fd nohalo" style="--d:600ms;fill:${d.tc};font-weight:600;pointer-events:none">${fP(p/tot)}</text>`;
+      x+=w;});
+    s+=`</g>`;
+  });
+  el.innerHTML=SV(W,H,s);
+}
+/* stacked columns */
+function drawStackCols(el,o){
+  const{W,H}=dims(el),top=o.legend===false?18:40,bot=24,L=o.lw||34,n=o.groups.length,slot=(W-L)/n,cw=Math.min(o.cw||36,slot*.5);
+  const mx=nice(Math.max(...o.groups.map(g=>sum(g.parts))),3),y1=mx[mx.length-1],sy=v=>(H-top-bot)*v/y1;let s='';
+  if(o.legend!==false){let lx=0;o.defs.forEach(d=>{s+=`<rect x="${lx}" y="2" width="10" height="10" rx="3" style="fill:${d.color(o.legendCs||0)}"/><text x="${lx+15}" y="11" class="tl">${esc(d.name)}</text>`;lx+=d.name.length*6.6+34})}
+  mx.forEach(t=>{const y=H-bot-sy(t);s+=`<line class="gl" x1="${L}" x2="${W}" y1="${y}" y2="${y}"/><text x="${L-8}" y="${y+4}" text-anchor="end">${fN(t)}</text>`});
+  o.groups.forEach((g,i)=>{
+    const x=L+slot*i+(slot-cw)/2;let y=H-bot;const tot=sum(g.parts);
+    s+=`<g ${g.cs&&!o.noCs?`data-cs="${g.cs}"`:''} ${tipA({title:g.name,rows:o.defs.map((d,k)=>({c:d.color(g.cs||0),n:d.name,v:fN(g.parts[k])})),foot:g.foot||''})}>`;
+    g.parts.forEach((p,k)=>{const h=sy(p),last=k===g.parts.length-1||g.parts.slice(k+1).every(v=>!v);if(h<=0)return;const hh=Math.max(0,h-(k?2:0));
+      s+=`<path class="gy bar" style="--d:${i*60}ms;fill:${o.defs[k].color(g.cs||0)}" d="${last?barV(x,y-h,cw,hh,3):`M${x},${y-h}h${cw}v${hh}h${-cw}z`}"/>`;y-=h;});
+    s+=`<text x="${x+cw/2}" y="${H-bot-sy(tot)-7}" text-anchor="middle" class="tv">${fN(tot)}</text><text x="${x+cw/2}" y="${H-6}" text-anchor="middle" class="tl">${esc(g.name)}</text></g>`;
+  });
+  el.innerHTML=SV(W,H,s);
+}
+/* 12 month small multiples (Mới / Tái tục) */
+function drawSM12(el,list){
+  const{W,H}=dims(el),gap=28,pw=(W-gap*3-38)/4,top=30,bot=20;
+  const mxv=Math.max(...list.flatMap(p=>p.months.map(m=>Math.max(m.moi+m.tt,m.fc||0,m.tgt)))),tk=nice(mxv,3),y1=tk[tk.length-1],sy=v=>(H-top-bot)*v/y1;
+  let s=grads();
+  list.forEach((p,pi)=>{
+    const ox=38+pi*(pw+gap),n=p.months.length,slot=pw/n,cw=Math.min(14,slot*.62),c=csv(p.cs);
+    s+=`<g data-cs="${p.cs}">`;
+    tk.forEach(t=>{const y=H-bot-sy(t);s+=`<line class="gl" x1="${ox}" x2="${ox+pw}" y1="${y}" y2="${y}"/>`;if(pi===0)s+=`<text x="${ox-8}" y="${y+4}" text-anchor="end">${fTrAx(t)}</text>`});
+    s+=`<text x="${ox}" y="12" class="tv" style="font-size:13px">${CSN[p.cs]}</text><text x="${ox+pw}" y="12" text-anchor="end">${esc(p.sub)}</text>`;
+    let tg='';
+    p.months.forEach((m,i)=>{
+      const x=ox+slot*i+(slot-cw)/2,hm=sy(m.moi),ht=sy(m.tt),yb=H-bot;
+      if(m.fc){const hf=sy(m.fc);s+=`<rect class="fd" style="--d:700ms;fill:url(#hatch${p.cs})" x="${x}" y="${yb-hf}" width="${cw}" height="${hf-hm-ht}" rx="2"/>`}
+      s+=`<g ${tipA({title:`${CSN[p.cs]} · ${m.lab}${m.fc?' (đến 20/12)':''}`,rows:[{c,n:'Mới',v:fTr(m.moi)},{c:mix(c,45),n:'Tái tục',v:fTr(m.tt)},{c:'var(--text-2)',n:'Mục tiêu',v:fTr(m.tgt)},...(m.fc?[{n:'Dự báo cả tháng',v:fTr(m.fc)}]:[])],foot:`${fP((m.moi+m.tt)/m.tgt)} mục tiêu`})}>
+        <rect x="${x-2}" y="${top}" width="${cw+4}" height="${H-top-bot}" style="fill:transparent"/>
+        <path class="gy bar" style="--d:${i*30}ms;fill:${c}" d="M${x},${yb-hm}h${cw}v${hm}h${-cw}z"/>
+        <path class="gy bar" style="--d:${i*30+60}ms;fill:${mix(c,45)}" d="${barV(x,yb-hm-ht,cw,Math.max(0,ht-2),3)}"/></g>`;
+      const tx0=ox+slot*i+2,tx1=ox+slot*(i+1)-2,ty=yb-sy(m.tgt);tg+=(i?'L':'M')+tx0+','+ty+'L'+tx1+','+ty;
+      if(i===0||i===n-1||i===5)s+=`<text x="${x+cw/2}" y="${H-4}" text-anchor="middle">${m.lab}</text>`;
+    });
+    s+=`<path class="tgt fd" style="--d:500ms;stroke-width:1.5" d="${tg}"/></g>`;
+  });
+  el.innerHTML=SV(W,H,s);
+}
+/* waterfall */
+function drawWaterfall(el,o){
+  const{W,H}=dims(el),top=28,bot=44,L=36,n=o.steps.length,slot=(W-L)/n,cw=Math.min(46,slot*.56);
+  let lo=Infinity,hi=0,run=0;const pos=o.steps.map(st=>{let a,b;if(st.t==='s'||st.t==='e'){a=0;b=st.v;run=st.v}else if(st.t==='i'){a=run;b=run+st.v;run=b}else{a=run-st.v;b=run;run=a}lo=Math.min(lo,a||Infinity);hi=Math.max(hi,b);return{a,b}});
+  const base=Math.max(0,Math.floor((Math.min(...pos.filter((p,i)=>o.steps[i].t!=='s'&&o.steps[i].t!=='e').map(p=>p.a))-o.steps[0].v*.12)/50)*50);
+  const tk=nice(hi,4,base),y0=tk[0],y1=tk[tk.length-1],sy=v=>top+(H-top-bot)*(1-(v-y0)/(y1-y0));let s='';
+  tk.forEach(t=>{s+=`<line class="gl" x1="${L}" x2="${W}" y1="${sy(t)}" y2="${sy(t)}"/><text x="${L-8}" y="${sy(t)+4}" text-anchor="end">${fN(t)}</text>`});
+  const c='var(--acc)';
+  o.steps.forEach((st,i)=>{
+    const x=L+slot*i+(slot-cw)/2,p=pos[i],ya=sy(Math.max(p.a,y0)),yb=sy(p.b),col=st.t==='s'||st.t==='e'?c:(st.t==='i'?mix(c,70):mix(c,32)),cls=st.t==='o'?'dp':'gy',d=st.t==='s'?0:(st.t==='e'?120*(n-1)+200:120*i+150);
+    s+=`<g ${tipA({title:st.name,rows:[{c:col,n:st.t==='o'?'Rời':(st.t==='i'?'Vào':'Học sinh'),v:(st.t==='o'?'−':st.t==='i'?'+':'')+fN(st.v)}],foot:st.foot||''})}><path class="${cls} bar" style="--d:${d}ms;fill:${col}" d="${st.t==='o'?`M${x},${yb}h${cw}v${ya-yb}h${-cw}z`:barV(x,yb,cw,ya-yb,3)}"/>`;
+    s+=`<text class="fd ${st.t==='s'||st.t==='e'?'tv':''}" style="--d:${d+200}ms" x="${x+cw/2}" y="${(st.t==='o'?ya+15:yb-7)}" text-anchor="middle">${st.t==='o'?'−':st.t==='i'?'+':''}${fN(st.v)}</text>`;
+    const words=st.name.split(' '),half=Math.ceil(words.length/2),l1=words.length>2?words.slice(0,half).join(' '):st.name,l2=words.length>2?words.slice(half).join(' '):'';
+    s+=`<text x="${x+cw/2}" y="${H-bot+17}" text-anchor="middle" class="tl">${esc(l1)}</text>${l2?`<text x="${x+cw/2}" y="${H-bot+32}" text-anchor="middle" class="tl">${esc(l2)}</text>`:''}</g>`;
+    if(i<n-1){const nx=L+slot*(i+1)+(slot-cw)/2,lv=st.t==='o'?p.a:p.b;s+=`<line class="fd" style="--d:${d+100}ms;stroke:var(--cmp);stroke-width:1;stroke-dasharray:2 2" x1="${x+cw}" x2="${nx}" y1="${sy(lv)}" y2="${sy(lv)}"/>`}
+  });
+  // fix duplicate class attribute for start/end labels
+  el.innerHTML=SV(W,H,s);
+}
+/* strip plot of class fill */
+function drawStrip(el,o){
+  const{W,H}=dims(el),L=8,R=8,top=26,bot=22,sx=v=>L+(W-L-R)*Math.min(v,1.1)/1.1;let s='';
+  [0,.25,.5,.75,1].forEach(t=>{s+=`<text x="${sx(t)}" y="${H-4}" text-anchor="middle">${fP(t)}</text>`});
+  s+=`<line class="ax" x1="${L}" x2="${W-R}" y1="${H-bot}" y2="${H-bot}"/>`;
+  s+=`<rect class="band" x="${sx(0)}" y="${top}" width="${sx(.5)-sx(0)}" height="${H-top-bot}" style="fill:var(--warn);fill-opacity:.06"/>`;
+  [[.5,'Dưới 50%: cân nhắc gộp lớp'],[.9,'Trên 90%: mở thêm lớp']].forEach(([v,l],i)=>{s+=`<line class="ref" x1="${sx(v)}" x2="${sx(v)}" y1="${top-6}" y2="${H-bot}"/><text x="${sx(v)+(i?6:-6)}" y="${top-10}" text-anchor="${i?'start':'end'}">${l}</text>`});
+  const z=[o.cls.filter(c=>c.fill<.5).length,o.cls.filter(c=>c.fill>=.5&&c.fill<=.9).length,o.cls.filter(c=>c.fill>.9).length];
+  s+=`<text x="${sx(.25)}" y="${top+16}" text-anchor="middle" class="tv">${z[0]} lớp</text><text x="${sx(.7)}" y="${top+16}" text-anchor="middle" class="tv">${z[1]} lớp</text><text x="${sx(1.0)}" y="${top+16}" text-anchor="middle" class="tv">${z[2]} lớp</text>`;
+  const bandT=top+28,bandH=H-bot-bandT-8;
+  o.cls.forEach((c,i)=>{const y=bandT+bandH*h01('y'+c.nm+i),col=c.fill<.5?'var(--warn)':(c.fill>.9?mix('var(--acc)',100,'#000'):'var(--acc)');
+    s+=`<g ${tipA({title:c.nm,rows:[{c:col,n:'Lấp đầy',v:fP(c.fill)},{n:'Sĩ số',v:c.si+' / '+c.cap},{n:'Chuyên cần',v:fP(c.cc)}],foot:c.fill<.5?'Lớp vắng: cân nhắc gộp':(c.fill>.9?'Lớp đông: báo sale mở lớp':''),fc:c.fill<.5?'w':''})}><circle cx="${sx(c.fill)}" cy="${y}" r="12" style="fill:transparent"/><circle class="pop" style="--d:${(i%20)*25}ms;fill:${col};fill-opacity:${c.fill>.9?1:.85};stroke:${c.fill>.9?'var(--text)':'var(--surface)'};stroke-width:${c.fill>.9?1.5:2}" cx="${sx(c.fill)}" cy="${y}" r="6"/></g>`});
+  el.innerHTML=SV(W,H,s);
+}
+
+/* ================= card builders ================= */
+let DRAWS=[];
+const card=(o)=>`<div class="card anim ${o.span||'s6'} ${o.h||'h320'} ${o.bad?'bad':''} ${o.cls||''}" id="${o.id}" ${o.sec?`data-sec="${o.sec}"`:''}>
+  <div class="ch-top"><span class="eb">${o.eb}</span><span class="ch-tools">${o.tools||''}</span></div>
+  ${o.title?`<div class="ch-t">${o.title}</div>`:''}${o.ctl?`<div class="ch-ctl">${o.ctl}</div>`:''}
+  ${o.body!=null?o.body:`<div class="plot" id="${o.id}-p"></div>`}
+  ${o.foot?`<div class="ch-f">${o.foot}</div>`:''}</div>`;
+const draw=(id,fn)=>DRAWS.push({id,fn});
+function seg(name,opts,val){return`<div class="seg" data-seg="${name}">${opts.map(([k,l])=>`<button data-v="${k}" class="${k===val?'on':''}">${l}</button>`).join('')}<i class="th"></i></div>`}
+function placeSeg(root){$$('.seg',root).forEach(sg=>{const on=$('button.on',sg),th=$('.th',sg);if(!on)return;th.style.width=on.offsetWidth+'px';th.style.transform=`translateX(${on.offsetLeft-2}px)`;th.style.left='2px'})}
+const IC={
+  ds:'<svg width="16" height="16" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><path d="M10 3v14M13.5 6.5c0-1.4-1.6-2.5-3.5-2.5S6.5 5.1 6.5 6.5 8 9 10 9.5s3.5 1.2 3.5 2.8S11.9 15 10 15s-3.5-1.1-3.5-2.5"/></svg>',
+  moi:'<svg width="16" height="16" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><path d="M4 14l4-4 3 3 5-6"/><path d="M12 7h4v4"/></svg>',
+  tt:'<svg width="16" height="16" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><path d="M15.5 8A6 6 0 0 0 4.6 7M4.5 12a6 6 0 0 0 10.9 1"/><path d="M4.5 3.5V7H8M15.5 16.5V13H12"/></svg>',
+  hs:'<svg width="16" height="16" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><circle cx="8" cy="7" r="3"/><path d="M2.5 16c.7-2.6 2.8-4 5.5-4s4.8 1.4 5.5 4M15.5 6v5M13 8.5h5"/></svg>',
+  spark:'<svg width="16" height="16" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><path d="M10 2.5l1.8 4.7 4.7 1.8-4.7 1.8L10 15.5l-1.8-4.7L3.5 9l4.7-1.8z"/></svg>'
+};
+function kpiCell(o){
+  const r=o.v/o.tgt;
+  return`<div class="kpi ${o.hero?'hero':''} ${o.st==='b'?'bad':''}" data-goto="${o.goto||''}">
+    <div class="k-top">${dot(o.st)}<span class="eb">${o.lab}</span><span class="k-ic">${o.ic}</span></div>
+    <div class="k-v"><span data-cnt="${o.v}" data-f="${o.f}">${o.fmt(o.v)}</span></div>
+    <div class="k-c">${o.delta}<span>${o.dlab}</span></div>
+    <div class="bul"><i class="f" style="width:${Math.min(100,r/Math.max(1.1,r)*100)}%;--d:${o.i*40}ms"></i><i class="tg" style="left:calc(${100/Math.max(1.1,r)}% - 1px)"></i>${o.pace<1?`<i class="pc" style="left:${o.pace/Math.max(1.1,r)*100}%"></i>`:''}</div>
+    <div class="k-b"><span><b style="color:var(--text);font-weight:600">${fP(r)}</b> của ${o.fmt(o.tgt)}</span><span>${o.pace<1?'nhịp '+fP(o.pace):'cả tháng'}</span></div>
+    </div>`;
+}
+function runCounts(root){
+  $$('[data-cnt]',root).forEach(el=>{
+    const v=+el.dataset.cnt,f={tr:fTr,n:fN,p:x=>fP(x)}[el.dataset.f]||fN;
+    if(RM.matches){el.textContent=f(v);return}
+    const t0=performance.now(),dur=800;
+    const step=t=>{const k=Math.min(1,(t-t0)/dur),e=1-Math.pow(1-k,3);el.textContent=f(v*e);if(k<1)requestAnimationFrame(step)};requestAnimationFrame(step);
+  });
+}
+
+/* ================= TẦNG 1 ================= */
+function renderT1(){
+  TIPS=[];DRAWS=[];
+  const m=S.m,P=raw(1,m).partial?DAY/31:1,C={},K={};CSL.forEach(c=>{C[c]=raw(c,m);K[c]=cmpRaw(c,m,S.so)});
+  const A=agg(CSL.map(c=>C[c])),AK=agg(CSL.map(c=>K[c]));
+  const soLab=S.so==='prev'?(C[1].partial?'so cùng kỳ T11':'so '+mLab(m-1)):'so '+mLab(m)+'/2025';
+  const ds=c=>st.pace(C[c].ds/C[c].tDS,P);
+  const worst=CSL.slice().sort((a,b)=>C[a].ds/C[a].tDS-C[b].ds/C[b].tDS)[0];
+  const sysSt=st.pace(A.ds/A.tDS,P);
+  const csrow=(fn,rf)=>{const lag=CSL.filter(c=>fn(c)!=='g').sort((a,b)=>rf(a)-rf(b));return `<div class="k-cs">${lag.length?`<span class="k-cs-l">Chậm nhịp:</span>${lag.map(c=>`<span data-cs="${c}" title="${CSN[c]}">${dot(fn(c))}CS${c} <b>${fP(rf(c))}</b></span>`).join('')}`:`<span>${dot('g')}Cả 4 cơ sở đạt nhịp</span>`}</div>`};
+  let h=`<div class="ph"><div><h1>Tổng quan công ty</h1><div class="meta">${MON[m].lab}${C[1].partial?' · số liệu đến hết 20/12':''} · 4 cơ sở · ${fN(A.end)} học sinh đang học · 166 lớp</div></div></div>
+  <div class="summary"><span class="sic">${IC.spark}</span><span>${MON[m].sh}: đạt <b>${fP(A.ds/A.tDS)} mục tiêu doanh số</b>${P<1?` khi nhịp là ${fP(P)}`:''} ${dot(sysSt)}. <b>${CSN[worst]}</b> kéo số chung xuống: đạt ${fP(C[worst].ds/C[worst].tDS)} mục tiêu, tỉ lệ chốt sau test ${fP(C[worst].chot)}, tái tục ${fP(C[worst].tt)}.</span></div>`;
+
+  /* --- Kết quả --- */
+  h+=`<section class="sec" id="t1-ketqua" data-sec="ketqua"><div class="sec-h"><h2>Kết quả</h2><p>Doanh số = DS mới + DS tái tục</p><span class="hint">Rê chuột vào một cơ sở để làm nổi trên mọi biểu đồ · bấm để mở chi tiết</span></div><div class="gd">`;
+  h+=`<div class="card anim s12 kpis" id="t1-kpi" style="padding:0">${[
+    {lab:'Doanh số',v:A.ds,tgt:A.tDS,f:'tr',fmt:fTr,ic:IC.ds,hero:1,delta:dp(A.ds,AK.ds),st:sysSt,csrow:csrow(ds,c=>C[c].ds/C[c].tDS)},
+    {lab:'Doanh số mới',v:A.dsMoi,tgt:A.tMoi,f:'tr',fmt:fTr,ic:IC.moi,delta:dp(A.dsMoi,AK.dsMoi),st:st.pace(A.dsMoi/A.tMoi,P),csrow:csrow(c=>st.pace(C[c].dsMoi/C[c].tMoi,P),c=>C[c].dsMoi/C[c].tMoi)},
+    {lab:'Doanh số tái tục',v:A.dsTT,tgt:A.tTT,f:'tr',fmt:fTr,ic:IC.tt,delta:dp(A.dsTT,AK.dsTT),st:st.pace(A.dsTT/A.tTT,P),csrow:csrow(c=>st.pace(C[c].dsTT/C[c].tTT,P),c=>C[c].dsTT/C[c].tTT)},
+    {lab:'Học sinh mới',v:A.hs,tgt:A.tHS,f:'n',fmt:fN,ic:IC.hs,delta:dp(A.hs,AK.hs),st:st.pace(A.hs/A.tHS,P),csrow:csrow(c=>st.pace(C[c].hs/C[c].tHS,P),c=>C[c].hs/C[c].tHS)}
+  ].map((o,i)=>kpiCell({...o,i,pace:P,dlab:soLab})).join('')}</div>`;
+  const dsRows=CSL.map(c=>({cs:c,name:CSN[c],v:C[c].ds/C[c].tDS,st:ds(c),val:fTr(C[c].ds),pct:fP(C[c].ds/C[c].tDS),tip:{title:CSN[c],rows:[{c:csv(c),n:'Doanh số',v:fTr(C[c].ds)},{n:'Mục tiêu',v:fTr(C[c].tDS)},{n:'Đạt',v:fP(C[c].ds/C[c].tDS)}],foot:P<1?`${C[c].ds/C[c].tDS>=P?'Đi trước':'Chậm sau'} nhịp ${fD(Math.abs(C[c].ds/C[c].tDS-P)*100,1)} điểm`:'',fc:ds(c)}}));
+  h+=card({id:'t1-ds',span:'s8',sec:'ketqua',bad:ds(worst)==='b',eb:'Doanh số so mục tiêu · 4 cơ sở',title:`${CSN[worst]} chậm nhịp nhất: đạt ${fP(C[worst].ds/C[worst].tDS)} mục tiêu${P<1?` khi nhịp hôm nay là ${fP(P)}`:''}`,foot:`Vạch đứt: phần mục tiêu lẽ ra đạt đến hôm nay · Vạch xám: trung bình hệ thống`});
+  draw('t1-ds',el=>drawProgress(el,{rows:dsRows,pace:P,avg:A.ds/A.tDS,rw:124}));
+  const hsW=CSL.slice().sort((a,b)=>C[a].hs/C[a].tHS-C[b].hs/C[b].tHS)[0];
+  h+=card({id:'t1-hs',span:'s4',sec:'ketqua',eb:'Học sinh mới so mục tiêu',title:`${CSN[hsW]} mới đạt ${fP(C[hsW].hs/C[hsW].tHS)} mục tiêu HS mới`,foot:'Mục tiêu do trưởng cơ sở nhập'});
+  draw('t1-hs',el=>drawProgress(el,{rows:CSL.map(c=>({cs:c,name:'CS'+c,v:C[c].hs/C[c].tHS,st:st.pace(C[c].hs/C[c].tHS,P),val:fN(C[c].hs)+'/'+fN(C[c].tHS),pct:fP(C[c].hs/C[c].tHS),tip:{title:CSN[c],rows:[{c:csv(c),n:'HS mới',v:fN(C[c].hs)},{n:'Mục tiêu',v:fN(C[c].tHS)}]}})),pace:P,lw:52,rw:84}));
+  const ttShare=sum(CSL.map(c=>sum(Array.from({length:12},(_,i)=>raw(c,m-11+i).dsTT))))/sum(CSL.map(c=>sum(Array.from({length:12},(_,i)=>raw(c,m-11+i).ds))));
+  h+=card({id:'t1-12m',span:'s12',h:'h300',sec:'ketqua',eb:'Doanh số 12 tháng · Mới (đậm) và Tái tục (nhạt) · cùng thang',title:`Tái tục chiếm ${fP(ttShare)} doanh số 12 tháng; ${CSN[3]} hụt mục tiêu ${CSL.length&&Array.from({length:6},(_,i)=>raw(3,m-5+i)).filter(o=>o.ds<o.tDS*(o.partial?P:1)).length}/6 tháng gần nhất`,
+    tools:`<span class="leg"><span><i style="background:var(--text-3)"></i>Mới</span><span><i style="background:color-mix(in srgb,var(--text-3) 45%,var(--surface))"></i>Tái tục</span><span><i class="ln" style="background:var(--text-2)"></i>Mục tiêu</span><span><i style="background:repeating-linear-gradient(45deg,var(--text-3) 0 1.5px,transparent 1.5px 4px)"></i>Dự báo phần còn lại</span></span>`,
+    foot:'Đơn nạp từ Sheet trước 07/2026 chưa có giá <span class="datachip" title="Đơn nạp từ Sheet không có giá, doanh số tháng cũ bị thiếu (concept mục 5.4)">Dữ liệu chưa đủ</span>'});
+  draw('t1-12m',el=>drawSM12(el,CSL.map(c=>({cs:c,sub:fTr(C[c].ds),months:Array.from({length:12},(_,i)=>{const o=raw(c,m-11+i);return{lab:mLab(m-11+i),moi:o.dsMoi,tt:o.dsTT,tgt:o.tDS,fc:o.partial?o.ds*31/DAY:0}})}))));
+  const dshsAvg=A.dshs,dW=CSL.slice().sort((a,b)=>C[a].dshs-C[b].dshs)[0];
+  h+=card({id:'t1-dshs',span:'s6',sec:'ketqua',eb:'Doanh số trên mỗi HS mới',title:`${CSN[dW]} thu ${fTr(C[dW].dshs)} mỗi HS mới, thấp nhất hệ thống`,foot:'Giảm thì đang bán gói ngắn hoặc giảm giá sâu'});
+  draw('t1-dshs',el=>drawHBars(el,{rows:CSL.map(c=>({cs:c,name:CSN[c],v:C[c].dshs,lab:fTr(C[c].dshs),st:st.hi(C[c].dshs/dshsAvg,.97,.92),tip:{title:CSN[c],rows:[{c:csv(c),n:'DS / HS mới',v:fTr(C[c].dshs)},{n:'Kỳ so sánh',v:fTr(K[c].dshs)}]}})),min:0,max:10,refs:[{v:dshsAvg,label:'TB hệ thống '+fTr(dshsAvg),cls:'avg',bottom:1}]}));
+  const ckW=CSL.slice().sort((a,b)=>C[b].ck-C[a].ck)[0];
+  h+=card({id:'t1-ck',span:'s6',sec:'ketqua',bad:C[ckW].ck>A.ck+3,eb:'% chiết khấu trên doanh số mới',title:`${CSN[ckW]} chiết khấu ${fD(C[ckW].ck,1)}%, cao hơn trung bình ${fD(C[ckW].ck-A.ck,1)} điểm`,foot:'Cao hơn trung bình 3 điểm: kèm lại kịch bản tư vấn'});
+  draw('t1-ck',el=>drawHBars(el,{rows:CSL.map(c=>({cs:c,name:CSN[c],v:C[c].ck,lab:fD(C[c].ck,1)+'%',st:st.lo(C[c].ck-A.ck,1,3),tip:{title:CSN[c],rows:[{c:csv(c),n:'Chiết khấu',v:fD(C[c].ck,1)+'%'},{n:'TB hệ thống',v:fD(A.ck,1)+'%'}]}})),min:0,max:14,refs:[{v:A.ck,label:'TB '+fD(A.ck,1)+'%',cls:'avg',bottom:1},{v:A.ck+3,label:'Ngưỡng TB + 3 điểm',bottom:0}]}));
+  h+=`</div></section>`;
+
+  /* --- Tuyển sinh --- */
+  const steps=['Lead','Cơ hội','Hẹn test','Đã test','Chốt'],shs=['Lead','Cơ hội','Hẹn','Test','Chốt'];
+  const fmax=Math.max(...CSL.map(c=>C[c].funnel[0]));
+  const chW=CSL.slice().sort((a,b)=>C[a].chot-C[b].chot)[0];
+  h+=`<section class="sec" id="t1-tuyensinh" data-sec="tuyensinh"><div class="sec-h"><h2>Tuyển sinh</h2><p>HS mới = HS đã test × Tỉ lệ chốt sau test</p></div><div class="gd">`;
+  h+=card({id:'t1-fun',span:'s12',h:'h300',sec:'tuyensinh',eb:'Số đạt từng bước · Lead → Chốt · cùng thang',title:`${CSN[chW]} có ${fN(C[chW].funnel[0])} lead, nhiều thứ hai hệ thống, nhưng chỉ chốt được ${fN(C[chW].hs)} HS mới`,
+    body:`<div class="plot"><div class="panes">${CSL.map((c,i)=>`<div class="${i?'vsep':''}" style="${i?'padding-left:28px':''}" data-cs="${c}"><div class="pt"><b style="color:var(--text);font-weight:600">${CSN[c]}</b> · chốt ${fP(C[c].hs/C[c].funnel[0],1)} số lead</div><div class="pp" id="t1-fun-${c}"></div></div>`).join('')}</div></div>`,foot:'Lịch sử giai đoạn cơ hội chỉ có từ mig 910 <span class="datachip" title="Phễu và cohort cũ hơn mig 910 không đáng tin (concept mục 5.3)">Dữ liệu chưa đủ</span>'});
+  CSL.forEach(c=>draw('t1-fun-'+c,el=>drawFunnel(el,{cs:c,compact:1,max:fmax,steps:C[c].funnel.map((v,i)=>({name:steps[i],sh:shs[i],v}))})));
+  const tr=[['Lead → Cơ hội',0],['Cơ hội → Hẹn test',1],['Hẹn test → Đã test',2],['Đã test → Chốt',3]];
+  let worstStep=null;
+  const dotRows=tr.map(([nm,i])=>{const vals=CSL.map(c=>({cs:c,v:C[c].funnel[i+1]/C[c].funnel[i]})),avg=A.funnel[i+1]/A.funnel[i],mn=vals.slice().sort((a,b)=>a.v-b.v)[0];const gap=avg-mn.v;if(!worstStep||gap>worstStep.gap)worstStep={nm,gap,mn,avg};return{name:nm,vals,avg}});
+  dotRows.forEach(r=>{if(r.name===worstStep.nm)r.flag=worstStep.mn});
+  const cell=(v,avg,isMin)=>{const g=avg-v,k=g>=.10?'b':g>=.05?'w':'';return `<td class="hc ${k}${isMin&&k?' mn':''}">${fP(v)}</td>`};
+  const body=`<table class="steptbl"><thead><tr><th>Bước</th>${CSL.map(c=>`<th data-cs="${c}"><i class="sw" style="background:${csv(c)}"></i>CS${c}</th>`).join('')}<th class="avg">TB hệ thống</th></tr></thead><tbody>${dotRows.map(r=>{const mn=r.vals.slice().sort((a,b)=>a.v-b.v)[0].cs;return `<tr><td class="st">${r.name}</td>${r.vals.map(x=>cell(x.v,r.avg,x.cs===mn)).join('')}<td class="avg">${fP(r.avg)}</td></tr>`}).join('')}</tbody></table>`;
+  h+=card({id:'t1-dot',span:'s6',sec:'tuyensinh',bad:worstStep.gap>.08,eb:'Tỉ lệ qua từng bước · so với trung bình hệ thống',title:`Bước ${worstStep.nm} đang nghẽn ở ${CSN[worstStep.mn.cs]} (${fP(worstStep.mn.v)} so TB ${fP(worstStep.avg)})`,body,foot:'Ô đỏ: thấp hơn TB trên 10 điểm · ô vàng: thấp hơn 5–10 điểm'});
+  const cav={};CSL.forEach(c=>cav[c]=cohortAvg(c,S.unit,S.tgt));
+  const pk=Math.min(4,cav[1].cols-1),cvW=CSL.slice().sort((a,b)=>(cav[a].vals[pk]||0)-(cav[b].vals[pk]||0))[0],cvB=CSL.slice().sort((a,b)=>(cav[b].vals[pk]||0)-(cav[a].vals[pk]||0))[0];
+  const tgL={chot:'chốt',test:'đã test',hen:'hẹn test'}[S.tgt],uL={d:'ngày',w:'tuần',m:'tháng'}[S.unit];
+  h+=card({id:'t1-coh',span:'s6',sec:'tuyensinh',eb:`Cohort chuyển đổi · % ${tgL} luỹ kế`,title:`${CSN[cvW]} ${tgL} chậm nhất: sau ${pk} ${uL} đạt ${fP(cav[cvW].vals[pk]||0)}, ${CSN[cvB]} đạt ${fP(cav[cvB].vals[pk]||0)}`,ctl:seg('unit',[['d','Ngày'],['w','Tuần'],['m','Tháng']],S.unit)+seg('tgt',[['chot','Chốt'],['test','Đã test'],['hen','Hẹn test']],S.tgt),foot:`Nhóm = cơ hội tạo cùng ${uL} · đường là trung bình có trọng số theo cỡ nhóm`});
+  draw('t1-coh',el=>{const pf=cav[1].pfx;drawLines(el,{labels:Array.from({length:cav[1].cols},(_,i)=>pf+i),series:CSL.map(c=>({cs:c,name:CSN[c],short:'CS'+c,values:cav[c].vals})),yMin:0,yFmt:v=>fP(v),vFmt:v=>fP(v),xEvery:S.unit==='d'?5:1,rw:96,tipTitle:i=>`${pf}${i} · sau ${i} ${uL}`})});
+  h+=card({id:'t1-hl',span:'s6',sec:'tuyensinh',eb:'HS đã test theo học lực · cơ cấu 100%',title:`${CSN[3]} nhận nhiều học sinh yếu hơn: ${fP((B[3].hl[3]+B[3].hl[4])/100)} ở mức Trung bình–Yếu`,foot:'Học lực xếp theo kết quả phiếu test L6C → L6G'});
+  const ramp=[100,78,56,36,18],tcs=['var(--on-strong)','var(--on-strong)','var(--text)','var(--text)','var(--text)'];
+  draw('t1-hl',el=>drawStack100(el,{rows:CSL.map(c=>({cs:c,name:CSN[c],parts:B[c].hl,abs:B[c].hl.map(x=>Math.round(x*C[c].test/100))})),defs:HL.map((n,i)=>({name:n,color:()=>mix('var(--brand)',ramp[i]),tc:tcs[i]}))}));
+  const lostTot=LOST.map((n,k)=>({n,k,v:sum(CSL.map(c=>B[c].lost[k]))})).sort((a,b)=>b.v-a.v);
+  const top=lostTot.slice(0,4),restK=lostTot.slice(4).map(x=>x.k),allT=sum(lostTot.map(x=>x.v));
+  const shr=(c,k)=>B[c].lost[k]/sum(B[c].lost),shrR=c=>sum(restK.map(k=>B[c].lost[k]))/sum(B[c].lost);
+  const topCs={};CSL.forEach(c=>{let b=0;LOST.forEach((_,k)=>{if(B[c].lost[k]>B[c].lost[b])b=k});topCs[c]=b});
+  const odd=CSL.find(c=>topCs[c]!==top[0].k)||CSL[0];
+  const hc=v=>`<td class="lc" style="background:color-mix(in srgb,var(--brand) ${Math.round(6+v*150)}%,transparent);color:${v>.28?'var(--on-strong)':'var(--text)'}">${fP(v)}</td>`;
+  const lbody=`<table class="steptbl losttbl"><thead><tr><th>Lý do mất</th>${CSL.map(c=>`<th data-cs="${c}"><i class="sw" style="background:${csv(c)}"></i>CS${c}</th>`).join('')}<th class="avg">Hệ thống</th></tr></thead><tbody>${top.map(x=>`<tr><td class="st">${x.n}</td>${CSL.map(c=>hc(shr(c,x.k))).join('')}<td class="avg">${fP(x.v/allT)}</td></tr>`).join('')}<tr><td class="st">Lý do khác</td>${CSL.map(c=>hc(shrR(c))).join('')}<td class="avg">${fP(sum(lostTot.slice(4).map(x=>x.v))/allT)}</td></tr></tbody></table>`;
+  h+=card({id:'t1-lost',span:'s6',sec:'tuyensinh',eb:'Cơ hội đã mất theo lý do · % số cơ hội mất của từng cơ sở',title:`Mất nhiều nhất vì «${top[0].n.toLowerCase()}» (${fP(top[0].v/allT)}); riêng CS${odd} vì «${LOST[topCs[odd]].toLowerCase()}»`,body:lbody});
+  h+=`</div></section>`;
+
+  /* --- Tái tục & quy mô --- */
+  h+=`<section class="sec" id="t1-taituc" data-sec="taituc"><div class="sec-h"><h2>Tái tục &amp; quy mô</h2><p>DS tái tục = Phiếu đến lượt × Tỉ lệ tái tục × DS trên mỗi phiếu chốt</p></div><div class="gd">`;
+  const matW=CSL.slice().sort((a,b)=>C[b].mat-C[a].mat)[0];
+  h+=card({id:'t1-phieu',span:'s4',sec:'taituc',eb:'Phiếu đến lượt tháng này',title:`${CSN[matW]} đã mất ${fN(C[matW].mat)} phiếu, nhiều nhất hệ thống`});
+  draw('t1-phieu',el=>drawStackCols(el,{groups:CSL.map(c=>({cs:c,name:'CS'+c,parts:[C[c].chotP,C[c].mo,C[c].mat].map(Math.round)})),defs:[{name:'Đã chốt',color:c=>c?csv(c):'var(--text-3)'},{name:'Còn mở',color:c=>mix(c?csv(c):'var(--text-3)',40)},{name:'Mất',color:()=>'var(--cmp)'}],cw:34}));
+  const ttW=CSL.slice().sort((a,b)=>C[a].tt-C[b].tt)[0];
+  h+=card({id:'t1-tt',span:'s8',sec:'taituc',bad:C[ttW].tt<.6,eb:'Tỉ lệ tái tục · ngưỡng 65%',title:`${CSN[ttW]} tái tục ${fP(C[ttW].tt)}, dưới ngưỡng 65% và giảm ${fD((raw(ttW,m-3).tt-C[ttW].tt)*100,0)} điểm trong 3 tháng`,
+    body:`<div class="plot"><div class="panes"><div style="flex:.85"><div class="pt">${MON[m].sh} · 4 cơ sở</div><div class="pp" id="t1-tt-a"></div></div><div class="vsep" style="padding-left:28px;flex:1.15"><div class="pt">12 tháng</div><div class="pp" id="t1-tt-b"></div></div></div></div>`,foot:'Tỉ lệ tái tục đang đẹp hơn thật <span class="datachip" title="Phiếu quá hạn vẫn để mở; HS dừng giữa chừng bị tính hai lần (concept mục 5.1)">Dữ liệu chưa đủ</span>'});
+  draw('t1-tt-a',el=>drawHBars(el,{rows:CSL.map(c=>({cs:c,name:'CS'+c,v:C[c].tt,lab:fP(C[c].tt),st:st.hi(C[c].tt,.65,.6),tip:{title:CSN[c],rows:[{c:csv(c),n:'Tỉ lệ tái tục',v:fP(C[c].tt)},{n:'Phiếu chốt / đến lượt',v:`${fN(C[c].chotP)} / ${fN(C[c].phieu)}`}]}})),lw:52,rw:44,min:0,max:.85,refs:[{v:.65,label:'Ngưỡng 65%'}]}));
+  draw('t1-tt-b',el=>drawLines(el,{labels:Array.from({length:12},(_,i)=>mLab(m-11+i)),series:CSL.map(c=>({cs:c,name:CSN[c],short:'CS'+c,values:Array.from({length:12},(_,i)=>raw(c,m-11+i).tt)})),refs:[{v:.65,label:'Ngưỡng 65%'}],yFmt:v=>fP(v),vFmt:v=>fP(v),xEvery:2,rw:76,lw:36}));
+  const dspAvg=A.dsp,dspW=CSL.slice().sort((a,b)=>C[a].dsp-C[b].dsp)[0];
+  h+=card({id:'t1-dsp',span:'s4',sec:'taituc',eb:'Doanh số trên mỗi phiếu chốt',title:`${CSN[dspW]} bán gói tái tục nhỏ nhất: ${fTr(C[dspW].dsp)} mỗi phiếu`});
+  draw('t1-dsp',el=>drawHBars(el,{rows:CSL.map(c=>({cs:c,name:'CS'+c,v:C[c].dsp,lab:fTr(C[c].dsp),st:st.hi(C[c].dsp/dspAvg,.97,.93),tip:{title:CSN[c],rows:[{c:csv(c),n:'DS / phiếu chốt',v:fTr(C[c].dsp)},{n:'TB hệ thống',v:fTr(dspAvg)}]}})),lw:52,min:0,max:9,refs:[{v:dspAvg,label:'TB '+fTr(dspAvg),cls:'avg',bottom:1}]}));
+  const nx=c=>C[c].nextPot/C[c].tTTn,nxW=CSL.slice().sort((a,b)=>nx(a)-nx(b))[0];
+  h+=card({id:'t1-next',span:'s4',sec:'taituc',bad:nx(nxW)<.85,eb:`Tái tục tiềm năng ${mLab(m+1)} so mục tiêu`,title:`${CSN[nxW]} chỉ có ${fP(nx(nxW))} mục tiêu tái tục tháng sau`,foot:'Thiếu so mục tiêu thì bù bằng tuyển mới'});
+  draw('t1-next',el=>drawProgress(el,{rows:CSL.map(c=>({cs:c,name:'CS'+c,v:nx(c),st:st.hi(nx(c),1,.9),val:fTr(C[c].nextPot),pct:fP(nx(c)),tip:{title:CSN[c]+' · '+mLab(m+1),rows:[{c:csv(c),n:'Tiềm năng',v:fTr(C[c].nextPot)},{n:'Mục tiêu tái tục',v:fTr(C[c].tTTn)},{n:'Phiếu đến lượt',v:fN(C[c].phieuNext)}],foot:nx(c)<1?`Thiếu ${fTr(C[c].tTTn-C[c].nextPot)}`:'Đủ mục tiêu',fc:nx(c)<1?'b':'g'}})),lw:46,rw:112}));
+  const roiW=CSL.slice().sort((a,b)=>C[b].roiRate-C[a].roiRate)[0];
+  h+=card({id:'t1-roi',span:'s4',sec:'taituc',bad:C[roiW].roiRate>.04,eb:'Tỉ lệ dừng học giữa chừng · ngưỡng 3%',title:`${CSN[roiW]} có ${fP(C[roiW].roiRate,1)} học sinh dừng giữa chừng`,foot:'Không tính học sinh hết gói không tái tục'});
+  draw('t1-roi',el=>drawHBars(el,{rows:CSL.map(c=>({cs:c,name:'CS'+c,v:C[c].roiRate,lab:fP(C[c].roiRate,1),st:st.lo(C[c].roiRate,.03,.04),tip:{title:CSN[c],rows:[{c:csv(c),n:'Dừng giữa chừng',v:fP(C[c].roiRate,1)},{n:'Số học sinh',v:fN(C[c].out-C[c].roi[0])}]}})),lw:52,min:0,max:.08,refs:[{v:.03,label:'Ngưỡng 3%'}]}));
+  const net=c=>C[c].end-C[c].start,netW=CSL.slice().sort((a,b)=>net(a)-net(b))[0];
+  h+=card({id:'t1-hsdh',span:'s6',sec:'taituc',bad:net(netW)<0,eb:'Học sinh đang học cuối kỳ · tăng giảm ròng',title:`${CSN[netW]} giảm ròng ${fN(Math.abs(net(netW)))} học sinh, ba cơ sở còn lại đều tăng`,
+    body:`<div class="plot"><div class="panes"><div><div class="pt">Cuối kỳ · ròng trong kỳ</div><div class="pp" id="t1-hsdh-a"></div></div><div class="vsep" style="padding-left:28px"><div class="pt">12 tháng</div><div class="pp" id="t1-hsdh-b"></div></div></div></div>`});
+  draw('t1-hsdh-a',el=>drawHBars(el,{rows:CSL.map(c=>({cs:c,name:'CS'+c,v:C[c].end,lab:`${fN(C[c].end)}  ${net(c)>=0?'+':'−'}${Math.abs(net(c))}`,st:net(c)>=0?'g':'b',tip:{title:CSN[c],rows:[{c:csv(c),n:'Đầu kỳ',v:fN(C[c].start)},{n:'Vào lớp',v:'+'+fN(C[c].inn)},{n:'Rời lớp',v:'−'+fN(C[c].out)},{n:'Cuối kỳ',v:fN(C[c].end)}],foot:`Ròng ${net(c)>=0?'+':'−'}${Math.abs(net(c))}`,fc:net(c)>=0?'g':'b'}})),lw:52,rw:72,min:0,max:Math.max(...CSL.map(c=>C[c].end))*1.05}));
+  draw('t1-hsdh-b',el=>drawLines(el,{labels:Array.from({length:12},(_,i)=>mLab(m-11+i)),series:CSL.map(c=>({cs:c,name:CSN[c],short:'CS'+c,values:Array.from({length:12},(_,i)=>raw(c,m-11+i).end)})),yFmt:fN,vFmt:fN,xEvery:3,rw:70,lw:36}));
+  const ccS={};CSL.forEach(c=>ccS[c]=Array.from({length:12},(_,i)=>Math.min(.97,C[c].cc+(c===3?(11-i)*.0045:0)+nz(c+'w'+i+m,.008)+(i===11?0:0))));CSL.forEach(c=>ccS[c][11]=C[c].cc);
+  const ccW=CSL.slice().sort((a,b)=>C[a].cc-C[b].cc)[0];
+  const wl=Array.from({length:12},(_,i)=>{const d=new Date(2026,11,14-7*(11-i));return String(d.getDate()).padStart(2,'0')+'/'+String(d.getMonth()+1).padStart(2,'0')});
+  h+=card({id:'t1-cc',span:'s6',sec:'taituc',bad:C[ccW].cc<.85,eb:'Chuyên cần 30 ngày · theo tuần · dải 85–95%',title:`Chuyên cần ${CSN[ccW]} rơi ra khỏi dải an toàn, còn ${fP(C[ccW].cc,1)}`,foot:'Chuyên cần giảm thì 1–2 tháng sau tái tục giảm'});
+  draw('t1-cc',el=>drawLines(el,{labels:wl,series:CSL.map(c=>({cs:c,name:CSN[c],short:'CS'+c,values:ccS[c]})),band:[.85,.95],bandLab:'Dải an toàn 85–95%',yMin:.78,yMax:.97,ticks:[.78,.82,.86,.9,.94,.98],yFmt:v=>fP(v),vFmt:v=>fP(v,1),xEvery:2,rw:90,lw:36,tipTitle:i=>'Tuần '+wl[i]}));
+  h+=`</div></section>`;
+
+  /* --- Lớp --- */
+  h+=`<section class="sec" id="t1-lop" data-sec="lop"><div class="sec-h"><h2>Lớp</h2><p>Quy mô lớp và chất lượng lớp · danh sách lớp nằm ở Chi tiết cơ sở</p></div><div class="gd">`;
+  h+=scaleCard('all');
+  const fz=c=>[CLS[c].filter(x=>x.fill<.5).length,CLS[c].filter(x=>x.fill>=.5&&x.fill<=.9).length,CLS[c].filter(x=>x.fill>.9).length];
+  const fzW=CSL.slice().sort((a,b)=>fz(b)[0]/CLS[b].length-fz(a)[0]/CLS[a].length)[0];
+  h+=card({id:'t1-fill',span:'s6',sec:'lop',eb:'% lấp đầy lớp nhóm · số lớp theo mức',title:`${CSN[fzW]} có ${fz(fzW)[0]} lớp dưới 50% sĩ số, nên xem gộp lớp`});
+  draw('t1-fill',el=>drawStack100(el,{rows:CSL.map(c=>({cs:c,name:CSN[c],parts:fz(c),abs:fz(c)})),defs:[{name:'Dưới 50%',color:()=>'var(--warn)',tc:'#0F172A'},{name:'50–90%',color:()=>mix('var(--brand)',55),tc:'var(--text)'},{name:'Trên 90%',color:()=>'var(--brand)',tc:'var(--on-strong)'}]}));
+  const wk=c=>CLS[c].filter(x=>x.bad>0).length,wkW=CSL.slice().sort((a,b)=>wk(b)/CLS[b].length-wk(a)/CLS[a].length)[0];
+  h+=card({id:'t1-weak',span:'s6',sec:'lop',bad:wk(wkW)/CLS[wkW].length>.4,eb:'Số lớp cần chú ý',title:`${CSN[wkW]} có ${wk(wkW)}/${CLS[wkW].length} lớp chạm ít nhất một ngưỡng xấu`,foot:'Lớp xấu: chuyên cần dưới 85%, hoặc lấp đầy dưới 50%, hoặc tái tục 3 tháng dưới 55%'});
+  draw('t1-weak',el=>drawHBars(el,{rows:CSL.map(c=>({cs:c,name:CSN[c],v:wk(c),lab:`${wk(c)} lớp`,st:st.lo(wk(c)/CLS[c].length,.25,.4),tip:{title:CSN[c],rows:[{c:csv(c),n:'Lớp cần chú ý',v:`${wk(c)} / ${CLS[c].length}`},{n:'Chuyên cần < 85%',v:fN(CLS[c].filter(x=>x.cc<.85).length)},{n:'Lấp đầy < 50%',v:fN(CLS[c].filter(x=>x.fill<.5).length)},{n:'Tái tục 3T < 55%',v:fN(CLS[c].filter(x=>x.t3<.55).length)}]}})),rw:64,min:0}));
+  h+=`</div></section>`;
+  $('#t1').innerHTML=h;
+}
+
+/* ================= TẦNG 2 ================= */
+function renderT2(){
+  TIPS=[];DRAWS=[];
+  const m=S.m,cs=S.cs,o=raw(cs,m),k=cmpRaw(cs,m,S.so),P=o.partial?DAY/31:1,A=agg(CSL.map(c=>raw(c,m)));
+  const soLab=S.so==='prev'?(o.partial?'so cùng kỳ T11':'so '+mLab(m-1)):'so '+mLab(m)+'/2025';
+  $('#t2').style.setProperty('--acc',csv(cs));document.documentElement.style.setProperty('--acc',csv(cs));
+  const dsSt=st.pace(o.ds/o.tDS,P);
+  // lag days
+  const cum=daily(cs,m),lag=o.partial?DAY-(o.ds/o.tDS*31):0;
+  const moiR=o.dsMoi/o.tMoi,ttR=o.dsTT/o.tTT,branch=moiR<ttR?'tuyển mới':'tái tục';
+  const why=branch==='tuyển mới'?(o.chot<.55?`tỉ lệ chốt sau test ${fP(o.chot)} (ngưỡng 55%)`:`ít học sinh đi test (${fN(o.test)})`):(o.tt<.65?`tỉ lệ tái tục ${fP(o.tt)} (ngưỡng 65%)`:`ít phiếu đến lượt (${fN(o.phieu)})`);
+  let h=`<div class="ph"><div><h1>Chi tiết cơ sở · ${CSN[cs]}</h1><div class="meta">${MON[m].lab}${o.partial?' · số liệu đến hết 20/12':''} · ${fN(o.end)} học sinh đang học · ${B[cs].nClass} lớp · ${B[cs].staff.length} nhân viên tư vấn</div></div></div>
+  <div class="summary"><span class="sic">${IC.spark}</span><span>${CSN[cs]} đạt <b>${fP(o.ds/o.tDS)} mục tiêu doanh số</b>${o.partial?`, ${lag>0?'chậm':'nhanh'} <b>${fD(Math.abs(lag),1)} ngày</b> so với nhịp`:''} ${dot(dsSt)}. Hụt nhiều hơn ở nhánh <b>${branch}</b>: ${why}.</span></div>`;
+
+  /* Kết quả */
+  h+=`<section class="sec" id="t2-ketqua" data-sec="ketqua"><div class="sec-h"><h2>Kết quả</h2><p>Doanh số = DS mới + DS tái tục</p></div><div class="gd">`;
+  const fc=o.partial?o.ds/DAY*31:o.ds;
+  h+=`<div class="card anim s12 kpis" id="t2-kpi" style="padding:0">${[
+    {lab:'Doanh số',v:o.ds,tgt:o.tDS,f:'tr',fmt:fTr,ic:IC.ds,hero:1,delta:dp(o.ds,k.ds),st:dsSt,goto:'t2:ketqua'},
+    {lab:'Doanh số mới',v:o.dsMoi,tgt:o.tMoi,f:'tr',fmt:fTr,ic:IC.moi,delta:dp(o.dsMoi,k.dsMoi),st:st.pace(moiR,P),goto:'t2:tuyensinh'},
+    {lab:'Doanh số tái tục',v:o.dsTT,tgt:o.tTT,f:'tr',fmt:fTr,ic:IC.tt,delta:dp(o.dsTT,k.dsTT),st:st.pace(ttR,P),goto:'t2:taituc'},
+    {lab:'Học sinh mới',v:o.hs,tgt:o.tHS,f:'n',fmt:fN,ic:IC.hs,delta:dp(o.hs,k.hs),st:st.pace(o.hs/o.tHS,P),goto:'t2:tuyensinh'}
+  ].map((x,i)=>kpiCell({...x,i,pace:P,dlab:soLab})).join('')}</div>`;
+  const tok=(l,v,arr,cls='')=>`<div class="fx-t ${cls}"><span class="l">${l}</span><span class="v">${v}${arr}</span></div>`,op=s=>`<span class="fx-op">${s}</span>`;
+  h+=`<div class="card s12 fx" id="t2-fx" style="height:auto">
+    <div class="fx-row">${tok('DS mới',fTr(o.dsMoi),darr(o.dsMoi,k.dsMoi),'res')}${op('=')}${tok('HS đã test',fN(o.test),darr(o.test,k.test))}${op('×')}${tok('Tỉ lệ chốt sau test',fP(o.chot),darr(o.chot,k.chot,true,'pt'))}${op('×')}${tok('DS trên mỗi HS mới',fTr(o.dshs),darr(o.dshs,k.dshs))}
+      <span class="fx-t" style="margin-left:12px"><span class="l">&nbsp;</span><span class="v" style="font-size:13px;font-weight:500;color:var(--text-3)">(${fN(o.hs)} HS mới)</span></span>
+      <div class="fx-t fx-tot"><span class="l">Doanh số tháng</span><span class="v" style="font-size:22px;justify-content:flex-end">${fTr(o.ds)}${darr(o.ds,k.ds)}</span></div></div>
+    <div class="fx-row">${tok('DS tái tục',fTr(o.dsTT),darr(o.dsTT,k.dsTT),'res')}${op('=')}${tok('Phiếu đến lượt',fN(o.phieu),darr(o.phieu,k.phieu))}${op('×')}${tok('Tỉ lệ tái tục',fP(o.tt),darr(o.tt,k.tt,true,'pt'))}${op('×')}${tok('DS trên mỗi phiếu chốt',fTr(o.dsp),darr(o.dsp,k.dsp))}${op('+')}${tok('Ngoài phiếu',fTr(o.ngoai),'')}
+      <div class="fx-t fx-tot"><span class="l">Ngoài phiếu / tái tục</span><span class="v" style="justify-content:flex-end;font-size:16px">${fP(o.ngoai/o.dsTT,1)} ${o.ngoai/o.dsTT<=.05?dot('g'):dot('w')}</span></div></div>
+    <div class="ch-f" style="margin-top:0">Mũi tên ${soLab}, tô theo tốt / xấu · phép nhân ra đúng số cha</div></div>`;
+  const tgtL=cum.length?null:null;
+  h+=card({id:'t2-cum',span:'s8',h:'h360',sec:'ketqua',bad:dsSt==='b',eb:'Doanh số luỹ kế theo ngày',title:o.partial?(lag>0?`Doanh số đang chậm ${fD(lag,1)} ngày so với nhịp mục tiêu`:`Doanh số đang đi trước nhịp mục tiêu ${fD(-lag,1)} ngày`):`Cả tháng đạt ${fP(o.ds/o.tDS)} mục tiêu`,
+    tools:`<span class="leg"><span><i class="ln" style="background:var(--acc)"></i>Thực tế</span><span><i class="dsh"></i>Nhịp mục tiêu</span>${o.partial?`<span><i style="background:repeating-linear-gradient(45deg,var(--acc) 0 1.5px,transparent 1.5px 4px);opacity:.7"></i>Dự báo</span>`:''}</span>`,foot:`Dự báo theo tốc độ bình quân ${fTr(o.ds/DAY)} mỗi ngày`});
+  draw('t2-cum',el=>drawCum(el,{cum,o,fc}));
+  const sp=Array.from({length:12},(_,i)=>raw(cs,m-11+i).dshs);
+  h+=`<div class="s4 stack">`+card({id:'t2-dshs',span:'',h:'hauto',sec:'ketqua',eb:'Doanh số trên mỗi HS mới',title:'',body:`<div class="big"><span class="v">${fTr(o.dshs)}</span>${dp(o.dshs,k.dshs)}<span style="font-size:12px;color:var(--text-3)">TB hệ thống ${fTr(A.dshs)}</span></div><div class="plot" id="t2-dshs-p" style="margin-top:8px"></div>`,foot:o.dshs<A.dshs*.95?'Thấp hơn hệ thống: đang bán gói ngắn, nên đẩy gói dài':'Ngang hệ thống'})
+    +card({id:'t2-src',span:'',h:'hauto',sec:'ketqua',eb:'HS mới theo nguồn',title:'',body:`<div class="plot" id="t2-src-p" style="margin-top:8px"></div>`})+`</div>`;
+  draw('t2-dshs',el=>drawSpark(el,sp,'var(--acc)',fTr,Array.from({length:12},(_,i)=>mLab(m-11+i))));
+  const srcV=B[cs].src.map(x=>Math.round(x*o.hs));srcV[0]+=o.hs-sum(srcV);
+  draw('t2-src',el=>drawHBars(el,{rows:SRC.map((n,i)=>({name:n,v:srcV[i],lab:fN(srcV[i]),tip:{title:n,rows:[{c:'var(--acc)',n:'HS mới',v:fN(srcV[i])},{n:'Tỉ trọng',v:fP(srcV[i]/o.hs)}]}})).sort((a,b)=>b.v-a.v),lw:96,rw:36,bh:12}));
+  const staff=B[cs].staff.map((n,i)=>{const w=[1.25,1.05,.95,.85,.8][i],ws=sum(B[cs].staff.map((_,j)=>[1.25,1.05,.95,.85,.8][j]));return{n,ck:Math.max(2,o.ck+(i===1?3.6:nz(cs+'sk'+i,2.2))),hs:Math.round(o.hs*w/ws),tHS:Math.round(o.tHS*w/ws*(1+nz(cs+'th'+i,.15))),moi:o.dsMoi*w/ws*(1+nz(cs+'mm'+i,.12)),tMoi:o.tMoi*w/ws,tt:o.dsTT*w/ws*(1+nz(cs+'tt'+i,.12)),tTT:o.tTT*w/ws}});
+  const ckHi=staff.slice().sort((a,b)=>b.ck-a.ck)[0];
+  h+=card({id:'t2-ck',span:'s6',sec:'ketqua',bad:ckHi.ck>o.ck+3,eb:'% chiết khấu theo nhân viên',title:ckHi.ck>o.ck+3?`${ckHi.n} chiết khấu ${fD(ckHi.ck,1)}%, vượt TB cơ sở ${fD(ckHi.ck-o.ck,1)} điểm`:`Chiết khấu đều, không ai vượt TB cơ sở quá 3 điểm`,foot:'Cao hơn TB cơ sở 3 điểm: kèm lại kịch bản'});
+  draw('t2-ck',el=>drawHBars(el,{rows:staff.slice().sort((a,b)=>b.ck-a.ck).map(s=>({name:s.n,v:s.ck,lab:fD(s.ck,1)+'%',st:st.lo(s.ck-o.ck,1,3),tip:{title:s.n,rows:[{c:'var(--acc)',n:'Chiết khấu',v:fD(s.ck,1)+'%'},{n:'TB cơ sở',v:fD(o.ck,1)+'%'}]}})),lw:150,min:0,max:Math.max(16,ckHi.ck*1.15),refs:[{v:o.ck,label:'TB cơ sở '+fD(o.ck,1)+'%',cls:'avg',bottom:1},{v:o.ck+3,label:'TB + 3 điểm'}]}));
+  h+=card({id:'t2-staff',span:'s6',sec:'ketqua',eb:'Nhân viên × 3 mục tiêu',title:`${staff.filter(s=>s.hs/s.tHS<P*.9).length} / ${staff.length} nhân viên đang chậm nhịp HS mới`,body:`<div class="plot" id="t2-staff-p"></div>`,foot:'Mục tiêu nhân viên do trưởng cơ sở nhập theo tháng'});
+  draw('t2-staff',el=>drawStaff(el,staff,P));
+  h+=`</div></section>`;
+
+  /* Tuyển sinh */
+  const steps=['Lead','Cơ hội','Hẹn test','Đã test','Chốt'];
+  const avgR=[0,1,2,3].map(i=>A.funnel[i+1]/A.funnel[i]);
+  const rates=[0,1,2,3].map(i=>o.funnel[i+1]/o.funnel[i]),gapI=rates.map((r,i)=>r-avgR[i]).reduce((bi,g,i,a)=>g<a[bi]?i:bi,0);
+  h+=`<section class="sec" id="t2-tuyensinh" data-sec="tuyensinh"><div class="sec-h"><h2>Tuyển sinh</h2><p>HS mới = HS đã test × Tỉ lệ chốt sau test</p></div><div class="gd">`;
+  h+=card({id:'t2-fun',span:'s8',h:'h360',sec:'tuyensinh',bad:rates[gapI]<avgR[gapI]-.08,eb:'Số đạt từng bước · Lead → Chốt',title:`Bước ${steps[gapI]} → ${steps[gapI+1]} rơi nhiều nhất: ${fP(rates[gapI])} so TB hệ thống ${fP(avgR[gapI])}`,foot:'Viên giữa hai cột: tỉ lệ qua bước · viền đỏ khi thấp hơn hệ thống trên 4 điểm'});
+  draw('t2-fun',el=>drawFunnel(el,{cs,max:o.funnel[0]*1.08,steps:o.funnel.map((v,i)=>({name:steps[i],v})),avgRates:avgR}));
+  h+=card({id:'t2-steps',span:'s4',h:'h360',sec:'tuyensinh',eb:'Tỉ lệ qua từng bước',title:`Đổi kịch bản đúng bước ${steps[gapI+1].toLowerCase()}`,foot:'Vạch xám: trung bình hệ thống'});
+  draw('t2-steps',el=>drawStepRates(el,rates,avgR,steps));
+  h+=cohortCard(cs);
+  h+=card({id:'t2-hl',span:'s6',sec:'tuyensinh',eb:'HS đã test theo học lực',title:`${fP((B[cs].hl[3]+B[cs].hl[4])/100)} học sinh test ở mức Trung bình–Yếu, hệ thống ${fP(sum(CSL.map(c=>B[c].hl[3]+B[c].hl[4]))/400)}`,foot:'Học lực yếu là cơ cấu đầu vào, không phải lỗi'});
+  const ramp=[100,78,56,36,18],tcs=['var(--on-strong)','var(--on-strong)','var(--text)','var(--text)','var(--text)'];
+  const hlPrev=B[cs].hl.map((x,i)=>Math.max(1,x+Math.round(nz(cs+'hp'+i,3))));const hlSys=HL.map((_,i)=>Math.round(sum(CSL.map(c=>B[c].hl[i]))/4));
+  draw('t2-hl',el=>drawStack100(el,{lw:96,rows:[{name:MON[m].sh,parts:B[cs].hl},{name:mLab(m-1),parts:hlPrev},{name:'Hệ thống',parts:hlSys}],defs:HL.map((n,i)=>({name:n,color:()=>mix('var(--acc)',ramp[i]),tc:tcs[i]}))}));
+  const lostRows=LOST.map((n,i)=>({name:n,v:B[cs].lost[i]})).sort((a,b)=>b.v-a.v),lostAll=sum(B[cs].lost);
+  h+=card({id:'t2-lost',span:'s6',sec:'tuyensinh',eb:'Cơ hội đã mất theo lý do',title:`Mất nhiều nhất vì «${lostRows[0].name.toLowerCase()}»: ${fP(lostRows[0].v/lostAll)} số cơ hội mất`,foot:'Lý do «học phí» trên 30% thì xem lại gói'});
+  draw('t2-lost',el=>drawHBars(el,{rows:lostRows.map((r,k)=>({name:r.name,v:r.v,lab:fN(r.v)+' · '+fP(r.v/lostAll),color:k===0?'var(--acc)':'color-mix(in srgb,var(--acc) 45%,transparent)',tip:{title:r.name,rows:[{c:'var(--acc)',n:'Số cơ hội mất',v:fN(r.v)+' ('+fP(r.v/lostAll)+')'}]}})),lw:178,rw:70,bh:14}));
+  h+=`</div></section>`;
+
+  /* Tái tục & quy mô */
+  h+=`<section class="sec" id="t2-taituc" data-sec="taituc"><div class="sec-h"><h2>Tái tục &amp; quy mô</h2><p>DS tái tục = Phiếu đến lượt × Tỉ lệ tái tục × DS trên mỗi phiếu chốt</p></div><div class="gd">`;
+  const nChot=Math.round(o.phieuNext*.06+(cs===3?-2:1));
+  h+=card({id:'t2-phieu',span:'s4',sec:'taituc',eb:'Phiếu đến lượt · tháng này và tháng sau',title:`Còn ${fN(o.mo)} phiếu mở tháng này; ${mLab(m+1)} có ${fN(o.phieuNext)} phiếu đến lượt`,foot:'Biết khối lượng tháng sau để dồn người'});
+  draw('t2-phieu',el=>drawStackCols(el,{noCs:1,legendCs:cs,groups:[{name:MON[m].sh,parts:[Math.round(o.chotP),o.mo,o.mat]},{name:mLab(m+1),parts:[nChot,o.phieuNext-nChot,0]}],defs:[{name:'Đã chốt',color:()=>'var(--acc)'},{name:'Còn mở',color:()=>mix('var(--acc)',40)},{name:'Mất',color:()=>'var(--cmp)'}],cw:44}));
+  const ttS=Array.from({length:12},(_,i)=>raw(cs,m-11+i).tt);
+  h+=card({id:'t2-tt',span:'s4',sec:'taituc',bad:o.tt<.6,eb:'Tỉ lệ tái tục 12 tháng',title:o.tt<.65?`Tái tục ${fP(o.tt)}, dưới ngưỡng 65% ${ttS[11]<ttS[8]?'và đang giảm':''}`:`Tái tục ${fP(o.tt)}, trên ngưỡng 65%`});
+  draw('t2-tt',el=>drawLines(el,{labels:Array.from({length:12},(_,i)=>mLab(m-11+i)),series:[{name:CSN[cs],color:'var(--acc)',values:ttS,area:true},{name:'Hệ thống',dash:1,values:Array.from({length:12},(_,i)=>agg(CSL.map(c=>raw(c,m-11+i))).tt)}],band:[.65,.85],bandLab:'Đạt ngưỡng ≥ 65%',yMin:.5,yMax:.85,ticks:[.5,.6,.7,.8,.9],yFmt:v=>fP(v),vFmt:v=>fP(v),xEvery:3,endLabels:false,lw:36}));
+  const dspS=Array.from({length:12},(_,i)=>raw(cs,m-11+i).dsp);
+  h+=card({id:'t2-dsp',span:'s4',sec:'taituc',eb:'Doanh số trên mỗi phiếu chốt',title:'',body:`<div class="big"><span class="v">${fTr(o.dsp)}</span>${dp(o.dsp,k.dsp)}<span style="font-size:12px;color:var(--text-3)">TB hệ thống ${fTr(A.dsp)}</span></div><div class="plot" id="t2-dsp-p" style="margin-top:12px"></div>`,foot:'Gói ngắn lại: phụ huynh đang lưỡng lự'});
+  draw('t2-dsp',el=>drawSpark(el,dspS,'var(--acc)',fTr,Array.from({length:12},(_,i)=>mLab(m-11+i))));
+  const nr=o.nextPot/o.tTTn;
+  h+=card({id:'t2-next',span:'s4',sec:'taituc',bad:nr<.85,eb:`Tái tục tiềm năng ${mLab(m+1)}`,title:nr<1?`Tháng sau thiếu ${fTr(o.tTTn-o.nextPot)} tái tục, cần bù ${fN(Math.ceil((o.tTTn-o.nextPot)/o.dshs))} HS mới`:`Tháng sau đủ mục tiêu tái tục`,
+    body:`<div class="big"><span class="v">${fTr(o.nextPot)}</span><span style="font-size:13px;color:var(--text-2)">/ ${fTr(o.tTTn)} mục tiêu</span></div>
+    <div class="bul" style="margin-top:16px;height:10px"><i class="f" style="width:${Math.min(100,nr/Math.max(1.1,nr)*100)}%"></i><i class="tg" style="left:calc(${100/Math.max(1.1,nr)}% - 1px)"></i></div>
+    <div class="k-b" style="margin-top:10px"><span>${dot(st.hi(nr,1,.9))} ${fP(nr)} mục tiêu</span><span>${fN(o.phieuNext)} phiếu × ${fP(o.ttNextRate)} × ${fTr(o.dsp)}</span></div>
+    <div style="flex:1"></div><div class="ch-f" style="white-space:normal">Tiềm năng = phiếu đến lượt × tỉ lệ tái tục gần đây × DS mỗi phiếu. Thiếu thì bù bằng tuyển mới (${fTr(o.dshs)} mỗi HS mới).</div>`});
+  const ttcc=B[cs].ttcc;
+  h+=card({id:'t2-ttcc',span:'s4',sec:'taituc',eb:'Tỉ lệ tái tục theo nhóm chuyên cần',title:`Học sinh đi học dưới 80% chỉ tái tục ${fP(ttcc[2])}, bằng một nửa nhóm chăm`,foot:'Đây là chỗ nối chất lượng lớp với tiền'});
+  draw('t2-ttcc',el=>drawHBars(el,{rows:[['Chuyên cần ≥ 90%',0],['80–90%',1],['Dưới 80%',2]].map(([n,i])=>({name:n,v:ttcc[i],lab:fP(ttcc[i]),color:mix('var(--acc)',[100,70,40][i]),st:st.hi(ttcc[i],.65,.5),tip:{title:n,rows:[{c:'var(--acc)',n:'Tỉ lệ tái tục',v:fP(ttcc[i])}]}})),lw:128,min:0,max:1,refs:[{v:.65,label:'Ngưỡng 65%'}]}));
+  const nrr=['Kết quả chưa như kỳ vọng','Lịch học không còn hợp','Không hợp giáo viên','Học phí','Ôn thi, chuyển trường'],nrv=[.35,.17,.15,.18,.15].map((x,i)=>Math.max(1,Math.round(o.mat*x*(1+nz(cs+'nr'+i,.2)))));
+  h+=card({id:'t2-nrr',span:'s4',sec:'taituc',eb:'Lý do không tái tục',title:`${fP(sum(nrv.slice(0,3))/sum(nrv))} lý do nằm trong tầm kiểm soát của cơ sở`,tools:`<span class="leg"><span><i style="background:var(--acc)"></i>Kiểm soát được</span></span>`,foot:'Lý do kiểm soát được mới là việc của cơ sở'});
+  draw('t2-nrr',el=>drawHBars(el,{rows:nrr.map((n,i)=>({name:n,v:nrv[i],lab:fN(nrv[i]),color:i<3?'var(--acc)':'var(--cmp)',tip:{title:n,rows:[{c:i<3?'var(--acc)':'var(--cmp)',n:i<3?'Kiểm soát được':'Ngoài tầm',v:fN(nrv[i])+' phiếu'}]}})).sort((a,b)=>b.v-a.v),lw:168,rw:30,bh:14}));
+  const wf=[{name:'Đầu kỳ',v:o.start,t:'s'},{name:'Vào mới',v:o.inn,t:'i',foot:`${fN(o.hs)} HS mới, ${fN(o.inn-o.hs)} chuyển đến`},...ROIR.map((n,i)=>({name:n,v:o.roi[i],t:'o'})),{name:'Cuối kỳ',v:o.end,t:'e'}].filter(s=>s.v>0||s.t!=='o');
+  const topR=ROIR.map((n,i)=>({n,v:o.roi[i]})).slice(1).sort((a,b)=>b.v-a.v)[0],netv=o.end-o.start;
+  h+=card({id:'t2-wf',span:'s8',h:'h360',sec:'taituc',bad:o.roiRate>.04,eb:'Thác nước học sinh đang học',title:`${netv>=0?'Tăng':'Giảm'} ròng ${fN(Math.abs(netv))} học sinh; ngoài hết gói, rời nhiều nhất vì «${topR.n.toLowerCase()}» (${topR.v})`,tools:`<span class="pill ${netv>=0?'g':'b'}">${netv>=0?'▲ +':'▼ −'}${fN(Math.abs(netv))} ròng</span>`,foot:`Dừng giữa chừng ${fP(o.roiRate,1)} ${dot(st.lo(o.roiRate,.03,.04))} · ngưỡng 3%`});
+  draw('t2-wf',el=>drawWaterfall(el,{steps:wf}));
+  const mo=B[cs].months,moL=['1 tháng','2 tháng','3 tháng','4–6','7–12','> 12'];
+  h+=card({id:'t2-mo',span:'s4',h:'h360',sec:'taituc',bad:(mo[0]+mo[1])/sum(mo)>.45,eb:'Học sinh rời theo số tháng đã học',title:(mo[0]+mo[1])/sum(mo)>.4?`${fP((mo[0]+mo[1])/sum(mo))} học sinh rời ngay trong 2 tháng đầu: khâu đón học sinh mới có vấn đề`:`Học sinh rời rải đều, không dồn ở tháng đầu`,foot:'Không tính hết gói không tái tục'});
+  draw('t2-mo',el=>drawStackCols(el,{noCs:1,legend:false,lw:26,groups:moL.map((n,i)=>({name:n,parts:[mo[i]]})),defs:[{name:'Học sinh rời',color:()=>'var(--acc)'}],cw:26}));
+  const ccW=Array.from({length:12},(_,i)=>Math.min(.97,o.cc+(cs===3?(11-i)*.0045:0)+nz(cs+'w'+i+m,.008)));ccW[11]=o.cc;
+  const wl=Array.from({length:12},(_,i)=>{const d=new Date(2026,11,14-7*(11-i));return String(d.getDate()).padStart(2,'0')+'/'+String(d.getMonth()+1).padStart(2,'0')});
+  h+=card({id:'t2-cc',span:'s8',sec:'taituc',bad:o.cc<.85,eb:'Chuyên cần 30 ngày · theo tuần',title:o.cc<.85?`Chuyên cần rơi xuống ${fP(o.cc,1)}, ra khỏi dải an toàn 85–95%`:`Chuyên cần ${fP(o.cc,1)}, nằm trong dải an toàn`,foot:'Chỉ số dẫn dắt: giảm thì 1–2 tháng sau tái tục giảm'});
+  draw('t2-cc',el=>drawLines(el,{labels:wl,series:[{name:CSN[cs],color:'var(--acc)',values:ccW,area:true},{name:'Hệ thống',dash:1,values:ccW.map((v,i)=>.89+nz('sy'+i,.004))}],band:[.85,.95],bandLab:'Dải an toàn 85–95%',yMin:.78,yMax:.97,ticks:[.78,.82,.86,.9,.94,.98],yFmt:v=>fP(v),vFmt:v=>fP(v,1),xEvery:1,endLabels:false,lw:36,tipTitle:i=>'Tuần '+wl[i]}));
+  const ccK=B[cs].ccK,kW=ccK.indexOf(Math.min(...ccK));
+  h+=card({id:'t2-cck',span:'s4',sec:'taituc',eb:'Chuyên cần theo khối',title:`${KHOI[kW]} đi học ít nhất: ${fP(ccK[kW])}`,foot:'Lớp dưới 85%: họp với giáo viên'});
+  draw('t2-cck',el=>drawHBars(el,{rows:KHOI.map((n,i)=>({name:n,v:ccK[i],lab:fP(ccK[i]),st:st.hi(ccK[i],.88,.85),tip:{title:n,rows:[{c:'var(--acc)',n:'Chuyên cần',v:fP(ccK[i],1)}]}})),lw:86,min:.7,max:1,refs:[{v:.85,label:'Ngưỡng 85%'}]}));
+  h+=`</div></section>`;
+
+  /* Lớp */
+  const cl=CLS[cs];
+  h+=`<section class="sec" id="t2-lop" data-sec="lop"><div class="sec-h"><h2>Lớp</h2><p>Quy mô lớp · lớp yếu nhất lên đầu bảng</p></div><div class="gd">`;
+  h+=scaleCard(cs);
+  const lo50=cl.filter(c=>c.fill<.5).length,hi90=cl.filter(c=>c.fill>.9).length;
+  h+=card({id:'t2-strip',span:'s12',sec:'lop',eb:'% lấp đầy lớp nhóm · mỗi chấm một lớp',title:`${lo50} lớp dưới 50% sĩ số nên xem gộp; ${hi90} lớp trên 90% có thể mở thêm`,tools:`<span class="leg"><span><i style="background:var(--warn);border-radius:50%"></i>Dưới 50%</span><span><i style="background:var(--acc);border-radius:50%"></i>50–90%</span><span><i style="background:var(--acc);border-radius:50%;box-shadow:0 0 0 1.5px var(--text)"></i>Trên 90%</span></span>`});
+  draw('t2-strip',el=>drawStrip(el,{cls:cl}));
+  h+=`<div class="card anim s12" id="t2-table" data-sec="lop" style="height:auto"><div class="ch-top"><span class="eb">Bảng lớp</span><span class="ch-tools"><span class="leg"><span>${dot('b')} dưới ngưỡng</span><span>${dot('w')} sát ngưỡng</span></span></span></div><div class="ch-t">${cl.filter(c=>c.bad>0).length} lớp chạm ít nhất một ngưỡng xấu</div><div class="tw" id="t2-tw"></div></div>`;
+  h+=`</div></section>`;
+  $('#t2').innerHTML=h;
+  renderTable();
+}
+function renderTable(){
+  const cl=CLS[S.cs].slice(),K=S.sortK,dir=S.sortDir;
+  cl.sort((a,b)=>K==='nm'?a.nm.localeCompare(b.nm,'vi')*dir:(a[K]-b[K])*dir);
+  const rows=S.showAll?cl:cl.slice(0,10);
+  const th=(k,l,r)=>`<th class="${r?'r':''}" data-sort="${k}">${l}${S.sortK===k?`<span class="so">${dir>0?'↑':'↓'}</span>`:''}</th>`;
+  const c3=(v,g,w)=>v>=g?'':(v>=w?dot('w'):dot('b'));
+  $('#t2-tw').innerHTML=`<table class="tb"><thead><tr>${th('nm','Lớp')}${th('k','Khối',1)}<th>Giáo viên</th>${th('si','Sĩ số',1)}${th('fill','% lấp đầy')}${th('cc','Chuyên cần',1)}${th('bt','% BTVN',1)}${th('t3','Tái tục 3 tháng',1)}${th('score','Mức',1)}</tr></thead><tbody>
+  ${rows.map(c=>`<tr><td><b style="font-weight:600">${esc(c.nm)}</b></td><td class="r">${c.k}</td><td class="mut">${esc(c.gv)}</td><td class="r">${c.si}/${c.cap}</td>
+  <td><span class="mb"><i style="width:${Math.min(100,c.fill*100)}%;${c.fill<.5?'background:var(--warn)':''}"></i></span>${fP(c.fill)} ${c.fill<.5?dot('w'):''}</td>
+  <td class="r"><span class="cl">${c3(c.cc,.88,.85)}${fP(c.cc,1)}</span></td><td class="r"><span class="cl">${c3(c.bt,.7,.6)}${fP(c.bt)}</span></td><td class="r"><span class="cl">${c3(c.t3,.65,.55)}${fP(c.t3)}</span></td>
+  <td class="r">${dot(c.bad>=2?'b':(c.bad===1?'w':'g'))}</td></tr>`).join('')}</tbody></table>
+  <button class="tb-more" id="tb-more">${S.showAll?'Thu gọn':'Xem cả '+cl.length+' lớp'} →</button>`;
+}
+document.addEventListener('click',e=>{
+  const th=e.target.closest('th[data-sort]');if(th){const k=th.dataset.sort;if(S.sortK===k)S.sortDir*=-1;else{S.sortK=k;S.sortDir=k==='nm'||k==='k'?1:1}renderTable();return}
+  if(e.target.closest('#tb-more')){S.showAll=!S.showAll;renderTable()}
+});
+function drawCum(el,{cum,o,fc}){
+  const{W,H}=dims(el),L=48,R=150,T=16,Bt=22,dim=o.dim,n=cum.length;
+  const hi=Math.max(o.tDS,fc*1.06),tk=nice(hi,4),y1=tk[tk.length-1];
+  const sx=d=>L+(W-L-R)*(d-0)/dim,sy=v=>T+(H-T-Bt)*(1-v/y1);let s=grads();
+  tk.forEach(t=>{s+=`<line class="gl" x1="${L}" x2="${W-R+8}" y1="${sy(t)}" y2="${sy(t)}"/><text x="${L-8}" y="${sy(t)+4}" text-anchor="end">${fTrAx(t)}</text>`});
+  [1,8,15,22,29].forEach(d=>{if(d<=dim)s+=`<text x="${sx(d)}" y="${H-4}" text-anchor="middle">${String(d).padStart(2,'0')}/${String(o.m%12+1).padStart(2,'0')}</text>`});
+  s+=`<line class="ref" x1="${sx(0)}" y1="${sy(0)}" x2="${sx(dim)}" y2="${sy(o.tDS)}"/><text x="${sx(dim)+8}" y="${sy(o.tDS)+4}" class="tl">Mục tiêu ${fTr(o.tDS)}</text>`;
+  const pts=[[0,0],...cum.map((v,i)=>[i+1,v])],d=pts.map((p,i)=>(i?'L':'M')+sx(p[0]).toFixed(1)+','+sy(p[1]).toFixed(1)).join('');
+  s+=`<defs><linearGradient id="cumg" x1="0" x2="0" y1="0" y2="1"><stop offset="0" style="stop-color:var(--acc);stop-opacity:.28"/><stop offset="1" style="stop-color:var(--acc);stop-opacity:0"/></linearGradient><clipPath id="cumclip"><rect class="gx" x="${sx(0)}" y="0" width="${sx(n)-sx(0)+2}" height="${H}"/></clipPath></defs>`;
+  s+=`<path clip-path="url(#cumclip)" style="fill:url(#cumg)" d="${d}L${sx(n)},${sy(0)}L${sx(0)},${sy(0)}z"/>`;
+  const last=cum[n-1];
+  if(o.partial){
+    const lo=last+(fc-last)*.82,hiF=last+(fc-last)*1.18;
+    s+=`<path class="fd" style="--d:900ms;fill:url(#hatch);" d="M${sx(n)},${sy(last)}L${sx(dim)},${sy(hiF)}L${sx(dim)},${sy(lo)}z"/><line class="fd" style="--d:900ms;stroke:var(--acc);stroke-width:1.5;stroke-dasharray:2 3" x1="${sx(n)}" y1="${sy(last)}" x2="${sx(dim)}" y2="${sy(fc)}"/>`;
+    s+=`<circle class="pop" style="--d:1000ms;fill:var(--surface);stroke:var(--acc);stroke-width:2" cx="${sx(dim)}" cy="${sy(fc)}" r="4"/>`;
+    const fy=Math.min(Math.max(sy(fc),T+30),H-Bt-20),ty=Math.abs(fy-sy(o.tDS))<36?(fy<sy(o.tDS)?fy-14:fy+14):fy;
+    s+=`<g class="fd" style="--d:1050ms"><text x="${sx(dim)+8}" y="${ty-4}" class="tv" style="font-size:13px">Dự báo ${fTr(fc)}</text><text x="${sx(dim)+8}" y="${ty+12}">${fP(fc/o.tDS)} mục tiêu </text></g>`;
+    // fix label overlap with target label
+  }
+  s+=`<path class="ln" pathLength="1" style="fill:none;stroke:var(--acc);stroke-width:2.25;stroke-linejoin:round" d="${d}"/>`;
+  s+=`<circle class="glow" style="fill:var(--acc)" cx="${sx(n)}" cy="${sy(last)}" r="5"/><circle class="pop" style="--d:850ms;fill:var(--acc);stroke:var(--surface);stroke-width:2" cx="${sx(n)}" cy="${sy(last)}" r="5"/>`;
+  s+=`<g class="fd" style="--d:900ms"><rect x="${sx(n)+(o.partial?10:-134)}" y="${sy(last)+12}" width="124" height="26" rx="13" style="fill:var(--tipbg)"/><text x="${sx(n)+(o.partial?72:-72)}" y="${sy(last)+29}" text-anchor="middle" class="nohalo" style="fill:var(--tipfg);font-weight:650">${fTr(last)} · ${fP(last/o.tDS)}</text></g>`;
+  s+=`<g class="xh" style="display:none"><line y1="${T}" y2="${H-Bt}" style="stroke:var(--text-3)"/><circle r="4" style="fill:var(--acc);stroke:var(--surface);stroke-width:2"/><circle r="3" style="fill:var(--cmp);stroke:var(--surface);stroke-width:2"/></g><rect class="xhov" x="${L}" y="${T}" width="${W-L-R}" height="${H-T-Bt}" style="fill:transparent"/>`;
+  el.innerHTML=SV(W,H,s);
+  const svg=el.firstChild,xh=$('.xh',svg),hv=$('.xhov',svg),[c1,c2]=$$('circle',xh);
+  hv.addEventListener('pointermove',e=>{const r=svg.getBoundingClientRect(),dd=Math.max(1,Math.min(dim,Math.round((e.clientX-r.left-L)/((W-L-R)/dim))));xh.style.display='';
+    $('line',xh).setAttribute('x1',sx(dd));$('line',xh).setAttribute('x2',sx(dd));const tv=o.tDS*dd/dim;c2.setAttribute('cx',sx(dd));c2.setAttribute('cy',sy(tv));
+    const act=dd<=n?cum[dd-1]:null;if(act!=null){c1.style.display='';c1.setAttribute('cx',sx(dd));c1.setAttribute('cy',sy(act))}else c1.style.display='none';
+    const rows=[...(act!=null?[{c:'var(--acc)',n:'Thực tế luỹ kế',v:fTr(act)}]:[{c:'var(--acc)',n:'Dự báo',v:fTr(last+(fc-last)*(dd-n)/(dim-n))}]),{c:'var(--cmp)',n:'Nhịp mục tiêu',v:fTr(tv)}];
+    showTip({title:`Ngày ${String(dd).padStart(2,'0')}/${String(o.m%12+1).padStart(2,'0')}`,rows,foot:act!=null?`${act>=tv?'▲ Trước':'▼ Sau'} nhịp ${fTr(Math.abs(act-tv))}`:'Chưa tới ngày này',fc:act!=null?(act>=tv?'g':'b'):''},e.clientX,e.clientY)});
+  hv.addEventListener('pointerleave',()=>{xh.style.display='none';hideTip()});
+}
+function dot2(){return''}
+function drawStepRates(el,rates,avg,steps){
+  const{W,H}=dims(el),n=rates.length,LW=0,top=6,rh=(H-top)/n,bh=12;let s='';
+  const sx=v=>W*v;
+  rates.forEach((r,i)=>{const y=top+rh*i,bad=r<avg[i]-.04,stt=r>=avg[i]-.01?'g':(bad?'b':'w');
+    s+=`<g ${tipA({title:`${steps[i]} → ${steps[i+1]}`,rows:[{c:'var(--acc)',n:'Cơ sở',v:fP(r)},{c:'var(--cmp)',n:'TB hệ thống',v:fP(avg[i])}],foot:bad?`Thấp hơn hệ thống ${fD((avg[i]-r)*100,0)} điểm`:'',fc:'b'})}><rect class="hit" x="0" y="${y}" width="${W}" height="${rh-4}" rx="8"/>
+    ${sdot(5,y+14,stt)}<text x="16" y="${y+18}" class="tl">${steps[i]} → ${steps[i+1]}</text><text x="${W}" y="${y+18}" text-anchor="end" class="tv" style="font-size:14px">${fP(r)}</text>
+    <rect x="0" y="${y+30}" width="${W}" height="${bh}" rx="3" style="fill:var(--grid)"/><path class="gx bar" style="--d:${i*50}ms;fill:var(--acc)" d="${barH(0,y+30,sx(r),bh,3)}"/>
+    <line x1="${sx(avg[i])}" x2="${sx(avg[i])}" y1="${y+25}" y2="${y+30+bh+5}" style="stroke:var(--text-2);stroke-width:2"/><text x="${sx(avg[i])}" y="${y+30+bh+18}" text-anchor="middle">TB ${fP(avg[i])}</text></g>`});
+  el.innerHTML=SV(W,H,s);
+}
+function drawStaff(el,staff,P){
+  const{W,H}=dims(el),LW=150,cols=[['HS mới','hs','tHS',fN],['DS mới','moi','tMoi',fTr],['DS tái tục','tt','tTT',fTr]],cw=(W-LW)/3,top=22,rh=(H-top)/staff.length;let s='';
+  cols.forEach(([l],j)=>{s+=`<text x="${LW+cw*j}" y="12" class="tl">${l}</text>`});
+  staff.forEach((p,i)=>{const y=top+rh*i+rh/2;s+=`<line class="gl" x1="0" x2="${W}" y1="${top+rh*i}" y2="${top+rh*i}"/><text x="0" y="${y+4}" class="tl">${esc(p.n)}</text>`;
+    cols.forEach(([l,a,b,f],j)=>{const r=p[a]/p[b],x=LW+cw*j,bw=cw-70,stt=st.pace(r,P);
+      s+=`<g ${tipA({title:`${p.n} · ${l}`,rows:[{c:'var(--acc)',n:'Đạt',v:f(p[a])},{n:'Mục tiêu',v:f(p[b])}],foot:`${fP(r)} mục tiêu · nhịp ${fP(P)}`,fc:stt})}><rect x="${x}" y="${y-12}" width="${cw-8}" height="24" style="fill:transparent"/>
+      <rect x="${x}" y="${y-3}" width="${bw}" height="6" rx="3" style="fill:var(--grid)"/><rect class="gx" style="--d:${i*40}ms;fill:url(#pga)" x="${x}" y="${y-3}" width="${Math.max(6,bw*Math.min(1.1,r)/1.1)}" height="6" rx="3"/>
+      ${P<1?`<line x1="${x+bw*P/1.1}" x2="${x+bw*P/1.1}" y1="${y-7}" y2="${y+7}" style="stroke:var(--text-3);stroke-width:1.5;stroke-dasharray:2 2"/>`:''}
+      <text x="${x+bw+8}" y="${y+4}" class="tv">${fP(r)}</text>${sdot(x+bw+50,y,stt,3.5)}</g>`});});
+  el.innerHTML=SV(W,H,grads()+s);
+}
+/* cohort heatmap */
+let HMPREV=null;
+function cohortCard(cs){
+  const tgL={chot:'chốt',test:'đã test',hen:'hẹn test'}[S.tgt],uL={d:'ngày',w:'tuần',m:'tháng'}[S.unit];
+  const c=cohort(cs,S.unit,S.tgt),full=c.rows.filter(r=>!r.pre&&r.vals[Math.min(2,c.cols-1)]!=null),j=Math.min(2,c.cols-1);
+  const recent=full.slice(-2),old=full.slice(0,-2);
+  const a1=old.length?sum(old.map(r=>r.vals[j]))/old.length:0,a2=recent.length?sum(recent.map(r=>r.vals[j]))/recent.length:0;
+  const t=a2<a1*.9?`Các nhóm ${uL} gần nhất ${tgL} chậm hơn: sau ${j} ${uL} đạt ${fP(a2)}, trước đó ${fP(a1)}`:`Tốc độ ${tgL} ổn định: sau ${j} ${uL} đạt khoảng ${fP((a1+a2)/2)}`;
+  return card({id:'t2-coh',span:'s12',h:'hauto',sec:'tuyensinh',eb:`Cohort chuyển đổi · % ${tgL} luỹ kế theo ${uL} kể từ lúc tạo cơ hội`,title:t,
+    tools:seg('unit',[['d','Ngày'],['w','Tuần'],['m','Tháng']],S.unit)+seg('tgt',[['chot','Chốt'],['test','Đã test'],['hen','Hẹn test']],S.tgt),
+    body:`<div style="margin-top:14px" id="t2-coh-p"></div>`,
+    foot:`<span class="hm-leg">Thấp<span class="ramp">${[6,20,34,48,62,76,90,100].map(p=>`<i style="background:${mix('var(--acc)',p)}"></i>`).join('')}</span>Cao <span style="width:12px"></span><i class="na"></i> chưa đủ kỳ <span style="width:12px"></span>n = cỡ nhóm, mờ khi dưới 10</span><span class="lk">Lịch sử giai đoạn chỉ ghi từ mig 910</span>`});
+}
+function drawHeat(el){
+  const cs=S.cs,c=cohort(cs,S.unit,S.tgt),mx=Math.max(...c.rows.flatMap(r=>r.vals.filter(v=>v!=null&&v!==undefined)));
+  const day=S.unit==='d',ch=day?14:30;
+  const g=document.createElement('div');g.className='hm';g.style.gridTemplateColumns=`${day?64:110}px repeat(${c.cols},minmax(0,1fr)) 64px`;
+  let html=`<div></div>${Array.from({length:c.cols},(_,i)=>`<div class="hd">${day&&i%5?'':c.pfx+i}</div>`).join('')}<div class="hd" style="text-align:right">n</div>`;
+  const cur=[];
+  c.rows.forEach((r,ri)=>{
+    const small=r.n<10;
+    html+=`<div class="rl ${small?'small':''}" style="height:${ch}px;${day?'font-size:11px':''}">${esc(r.lab)}</div>`;
+    if(r.pre){html+=`<div class="pre" style="height:${ch}px">Chưa có dữ liệu: lịch sử giai đoạn cơ hội chỉ ghi từ mig 910 (07/2026)</div>`;cur.push(null);return}
+    const rowv=[];
+    r.vals.forEach((v,ci)=>{
+      if(v==null){html+=`<div class="c na" style="height:${ch}px"></div>`;rowv.push(null);return}
+      const p=Math.round(6+94*v/mx);rowv.push(p);
+      const pv=HMPREV&&HMPREV[ri]&&HMPREV[ri][ci]!=null?HMPREV[ri][ci]:p;
+      html+=`<div class="c ${p>=66?'hi':''} ${small?'small':''}" data-p="${p}" style="height:${ch}px;background:${mix('var(--acc)',pv)}" ${tipA({title:`${r.lab} · ${c.pfx}${ci}`,rows:[{c:'var(--acc)',n:'Đã '+({chot:'chốt',test:'test',hen:'hẹn test'}[S.tgt])+' luỹ kế',v:fP(v)},{n:'Cỡ nhóm',v:fN(r.n)+' cơ hội'}],foot:small?'Nhóm nhỏ: đọc thận trọng':'',fc:'w'})}>${day?'':fP(v)}</div>`;
+    });
+    cur.push(rowv);
+    html+=`<div class="nn ${small?'small':''}" style="height:${ch}px">${small&&!day?'<span class="sm">nhóm nhỏ</span>':''}<span data-n="${r.n}">${fN(r.n)}</span></div>`;
+  });
+  g.innerHTML=html;el.innerHTML='';el.appendChild(g);
+  // W4: chuyển màu mượt từ ma trận cũ sang mới
+  requestAnimationFrame(()=>requestAnimationFrame(()=>{$$('.c[data-p]',g).forEach(x=>x.style.background=mix('var(--acc)',+x.dataset.p))}));
+  if(HMPREV&&!RM.matches){$$('[data-n]',g).forEach(x=>{const v=+x.dataset.n,t0=performance.now();const f=t=>{const k=Math.min(1,(t-t0)/400);x.textContent=fN(v*(.6+.4*k));if(k<1)requestAnimationFrame(f)};requestAnimationFrame(f)})}
+  HMPREV=cur;
+}
+
+/* ================= render orchestration ================= */
+let IO=null;
+function runDraws(){
+  DRAWS.forEach(d=>{const el=document.getElementById(d.id+'-p')||document.getElementById(d.id);if(el&&el.offsetParent!==null)d.fn(el)});
+  if(S.view==='t2'){const hp=$('#t2-coh-p');if(hp)drawHeat(hp)}
+}
+function observe(root){
+  if(IO)IO.disconnect();
+  IO=new IntersectionObserver(es=>es.forEach(e=>{if(e.isIntersecting){e.target.classList.add('in');runCounts(e.target);IO.unobserve(e.target)}}),{threshold:.15});
+  $$('.anim',root).forEach(c=>IO.observe(c));
+}
+function render(animate=true){
+  const v=S.view,root=$('#'+v);
+  if(v==='t1'){renderT1();document.documentElement.style.removeProperty('--acc')}else renderT2();
+  $$('.view').forEach(x=>x.classList.toggle('on',x.id===v));
+  document.documentElement.dataset.view=v;document.documentElement.dataset.cs=S.cs;
+  runDraws();placeSeg(root);
+  if(animate)observe(root);else $$('.anim',root).forEach(c=>c.classList.add('in'));
+  updateChrome();syncURL();
+}
+function updateChrome(){
+  $$('[data-nav]').forEach(a=>a.classList.toggle('on',a.dataset.nav===S.view));
+  $('#sb-csd').style.background=S.view==='t2'?csv(S.cs):'transparent';
+  $('#f-cs').style.display=S.view==='t2'?'':'none';
+  $('#f-cs').innerHTML=`<i class="cd" style="background:${csv(S.cs)}"></i>Cơ sở <b>${CSN[S.cs]}</b><svg width="10" height="10" viewBox="0 0 10 10"><path d="M2 3.5l3 3 3-3" stroke="currentColor" stroke-width="1.5" fill="none"/></svg>`;
+  const kyMod=S.m!==11,soMod=S.so!=='prev';
+  $('#f-ky').className='fchip'+(kyMod?' mod':'');$('#f-ky').innerHTML=`Kỳ <b>${MON[S.m].lab}</b>${kyMod?'<span class="x" data-clear="ky">×</span>':'<svg width="10" height="10" viewBox="0 0 10 10"><path d="M2 3.5l3 3 3-3" stroke="currentColor" stroke-width="1.5" fill="none"/></svg>'}`;
+  $('#f-so').className='fchip'+(soMod?' mod':'');$('#f-so').innerHTML=`So với <b>${S.so==='prev'?'Kỳ trước':'Cùng kỳ năm trước'}</b>${soMod?'<span class="x" data-clear="so">×</span>':'<svg width="10" height="10" viewBox="0 0 10 10"><path d="M2 3.5l3 3 3-3" stroke="currentColor" stroke-width="1.5" fill="none"/></svg>'}`;
+  $('.app').style.setProperty('--acc',S.view==='t2'?csv(S.cs):'var(--brand)');
+  spy();
+}
+function refresh(){ // đổi lọc: giữ khung, mờ 50%, thanh chạy mảnh
+  const root=$('#'+S.view);root.classList.add('busy');$('#loadbar').classList.add('on');
+  setTimeout(()=>{render(true);root.classList.remove('busy');$('#loadbar').classList.remove('on')},RM.matches?150:380);
+}
+function go(v,sec){
+  const changed=S.view!==v;S.view=v;HMPREV=null;render(true);
+  if(sec){const t=document.getElementById(v+'-'+sec);if(t)t.scrollIntoView({behavior:changed||RM.matches?'auto':'smooth',block:'start'})}else if(changed)scrollTo(0,0);
+}
+/* scroll spy + sticky border */
+function spy(){
+  $('#fbar').classList.toggle('scrolled',scrollY>4);
+  let cur='ketqua';if(S.view==='t2'){['ketqua','tuyensinh','taituc','lop'].forEach(k=>{const el=document.getElementById('t2-'+k);if(el&&el.getBoundingClientRect().top<140)cur=k});
+    if(innerHeight+scrollY>=document.body.scrollHeight-4)cur='lop'}
+  $$('.sub').forEach(a=>a.classList.toggle('on',S.view==='t2'&&a.dataset.go===cur));
+}
+addEventListener('scroll',spy,{passive:true});
+let rzT;addEventListener('resize',()=>{clearTimeout(rzT);rzT=setTimeout(()=>{runDraws();placeSeg($('#'+S.view))},120)});
+
+/* sidebar */
+$$('[data-nav]').forEach(a=>a.addEventListener('click',()=>go(a.dataset.nav)));
+$$('.sub').forEach(a=>a.addEventListener('click',()=>go('t2',a.dataset.go)));
+$$('[data-toggle]').forEach(b=>b.addEventListener('click',()=>{if($('#app').classList.contains('collapsed'))return;document.getElementById(b.dataset.toggle).classList.toggle('closed')}));
+$('#colbtn').addEventListener('click',()=>{const c=$('#app').classList.toggle('collapsed');try{localStorage.setItem('hmt-sb',c?'1':'0')}catch(e){};$('#colbtn .lab').textContent=c?'Mở rộng':'Thu gọn';$('#colbtn').dataset.label=c?'Mở rộng':'Thu gọn';setTimeout(()=>{runDraws();placeSeg($('#'+S.view))},220)});
+/* theme */
+$('#b-theme').addEventListener('click',()=>{const d=document.documentElement.classList.toggle('dark');try{localStorage.setItem('hmt-theme',d?'dark':'light')}catch(e){};if(S.view==='t2'){const hp=$('#t2-coh-p');if(hp){HMPREV=null;drawHeat(hp)}}});
+$('#b-ref').addEventListener('click',refresh);
+/* segmented controls (cohort) */
+document.addEventListener('click',e=>{const b=e.target.closest('.seg button');if(!b)return;const sg=b.parentElement,name=sg.dataset.seg;S[name]=b.dataset.v;
+  $$('button',sg).forEach(x=>x.classList.toggle('on',x===b));placeSeg(sg.parentElement);
+  if(name==='dim'){const id=S.view==='t2'?'t2-scale':'t1-scale',old=$('#'+id),tmp=document.createElement('div');tmp.innerHTML=scaleCard(S.view==='t2'?S.cs:'all');const nw=tmp.firstElementChild;nw.classList.add('in');old.replaceWith(nw);placeSeg(nw);return}
+  // chỉ vẽ lại biểu đồ cohort, các ô chuyển mượt
+  if(S.view==='t2'){const old=$('#t2-coh'),tmp=document.createElement('div');tmp.innerHTML=cohortCard(S.cs);const nw=tmp.firstElementChild;nw.classList.add('in');old.replaceWith(nw);placeSeg(nw);drawHeat($('#t2-coh-p'))}
+  else{const keep=window.scrollY;renderT1();$$('.view').forEach(x=>x.classList.toggle('on',x.id==='t1'));runDraws();placeSeg($('#t1'));$$('#t1 .anim').forEach(c=>c.classList.add('in'));const coh=$('#t1-coh');coh.classList.remove('in');void coh.offsetWidth;coh.classList.add('in');scrollTo(0,keep)}
+});
+/* filter menus */
+const menu=$('#menu');
+function openMenu(btn,items,onPick){
+  menu.innerHTML=items.map(([v,l,sel,pre])=>`<button class="mi ${sel?'sel':''}" data-v="${v}">${pre||''}${l}${sel?'<span class="ck">✓</span>':''}</button>`).join('');
+  const r=btn.getBoundingClientRect();menu.style.left=r.left+'px';menu.style.top=(r.bottom+6)+'px';menu.classList.add('open');
+  menu.onclick=e=>{const b=e.target.closest('.mi');if(!b)return;menu.classList.remove('open');onPick(b.dataset.v)};
+}
+document.addEventListener('click',e=>{
+  const clr=e.target.closest('[data-clear]');if(clr){e.stopPropagation();if(clr.dataset.clear==='ky')S.m=11;else S.so='prev';refresh();return}
+  if(e.target.closest('#f-cs'))return openMenu($('#f-cs'),CSL.map(c=>[c,CSN[c],c===S.cs,`<i class="dot" style="background:${csv(c)}"></i>`]),v=>{S.cs=+v;HMPREV=null;refresh()});
+  if(e.target.closest('#f-ky'))return openMenu($('#f-ky'),[11,10,9].map(m=>[m,MON[m].lab+(m===11?' (đang chạy)':''),m===S.m]),v=>{S.m=+v;refresh()});
+  if(e.target.closest('#f-so'))return openMenu($('#f-so'),[['prev','Kỳ trước (cùng số ngày)',S.so==='prev'],['yoy','Cùng kỳ năm trước',S.so==='yoy']],v=>{S.so=v;refresh()});
+  if(!e.target.closest('#menu'))menu.classList.remove('open');
+},true);
+addEventListener('keydown',e=>{if(e.key==='Escape')menu.classList.remove('open')});
+if($('#app').classList.contains('collapsed')){$('#colbtn .lab').textContent='Mở rộng'}
+document.fonts&&document.fonts.ready.then(()=>{runDraws();placeSeg($('#'+S.view))});
+render(true);
+const hs=location.hash.replace('#','');if(hs&&S.view==='t2')setTimeout(()=>go('t2',hs),50);
+</script>
+</body>
+</html>

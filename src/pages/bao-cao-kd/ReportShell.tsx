@@ -1,0 +1,585 @@
+// Khung Báo cáo Kinh doanh (14.1), dựng theo bản mẫu anh OK 16:03 21/12 (Q-91, design/hmt-canvas-baocao/):
+// sidebar dọc 3 cấp Khối → Loại báo cáo → Phần (thu gọn được), dải lọc dính Cơ sở · Kỳ · So với (nằm trong URL),
+// sáng/tối, tooltip chung, làm nổi một cơ sở trên mọi biểu đồ của Tổng quan công ty. Nằm trong cổng CRM (/crm/bao-cao-kd),
+// thay khung CRM; logo bấm về CRM. Quyền: sidebar chỉ hiện loại báo cáo người dùng được xem; máy chủ vẫn kiểm (mig 917).
+import './bc.css';
+import {
+  useCallback,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+  type CSSProperties,
+  type MouseEvent as ReactMouseEvent,
+  type PointerEvent as ReactPointerEvent,
+} from 'react';
+import { Link, Navigate, Outlet, useLocation, useNavigate, useSearchParams } from 'react-router';
+import { useAccess } from '../../nav/AccessContext';
+import { CRM_MENU, checkRoute } from '../../nav/crmMenu';
+import { useProduct } from '../../layout/useProduct';
+import { TipProvider } from './charts/core';
+import { branchSlot, csColor } from './charts/format';
+import {
+  IcBranch,
+  IcChevron,
+  IcCollapse,
+  IcOverview,
+  IcRefresh,
+  IcTeacher,
+  IcTheme,
+} from './icons';
+import type { ReportBranch, ReportContext } from './reportContext';
+import {
+  COMPARE_LABEL,
+  COMPARE_MENU_LABEL,
+  SECTIONS,
+  TIER_PATH,
+  TIER_SLUG,
+  activeSection,
+  isSection,
+  monthChoices,
+  monthLabel,
+  monthOf,
+  periodOf,
+  readFilters,
+  reportHref,
+  sectionId,
+  vnToday,
+  type Compare,
+  type ReportFilters,
+  type SectionKey,
+  type Tier,
+} from './reportNav';
+
+/** Khoá lưu trên máy (không phải dữ liệu người dùng): kiểu sáng/tối và sidebar thu gọn của khung báo cáo. */
+const THEME_KEY = 'hmt.bc.theme';
+const SIDEBAR_KEY = 'hmt.bc.sidebar';
+/** Vạch đánh dấu phần đang xem (px từ đỉnh cửa sổ), dưới dải lọc dính, như bản mẫu. */
+const SPY_LINE = 140; // allow-number: hình học (px) chép từ bản mẫu
+/** Cuộn quá chừng này (px) thì dải lọc có viền dưới. */
+const SCROLLED_AT = 4;
+
+function readStored(key: string): string | null {
+  try {
+    return window.localStorage.getItem(key);
+  } catch {
+    return null;
+  }
+}
+function store(key: string, value: string) {
+  try {
+    window.localStorage.setItem(key, value);
+  } catch {
+    // Trình duyệt chặn lưu trữ: chỉ không nhớ được lựa chọn.
+  }
+}
+
+function initialDark(): boolean {
+  const saved = readStored(THEME_KEY);
+  if (saved) return saved === 'dark';
+  return (
+    typeof window.matchMedia === 'function' &&
+    window.matchMedia('(prefers-color-scheme: dark)').matches
+  );
+}
+
+/** Loại báo cáo của đường dẫn đang mở. */
+function tierOfPath(pathname: string): Tier | null {
+  if (pathname.startsWith(TIER_PATH.t1)) return 't1';
+  if (pathname.startsWith(TIER_PATH.t2)) return 't2';
+  return null;
+}
+
+type MenuItem = { value: string; label: string; selected: boolean; dot?: string };
+
+/** Hộp chọn nhỏ dưới một ô lọc, như #menu của bản mẫu. */
+function FilterMenu({
+  anchor,
+  items,
+  onPick,
+  onClose,
+}: {
+  anchor: DOMRect;
+  items: MenuItem[];
+  onPick: (v: string) => void;
+  onClose: () => void;
+}) {
+  const box = useRef<HTMLDivElement | null>(null);
+  useEffect(() => {
+    const onDown = (e: MouseEvent) => {
+      if (box.current && !box.current.contains(e.target as Node)) onClose();
+    };
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') onClose();
+    };
+    document.addEventListener('mousedown', onDown, true);
+    document.addEventListener('keydown', onKey);
+    box.current?.querySelector<HTMLButtonElement>('.mi.sel, .mi')?.focus();
+    return () => {
+      document.removeEventListener('mousedown', onDown, true);
+      document.removeEventListener('keydown', onKey);
+    };
+  }, [onClose]);
+  return (
+    <div
+      ref={box}
+      className="menu open"
+      role="listbox"
+      style={{ left: anchor.left, top: anchor.bottom + 6 }}
+    >
+      {items.map((it) => (
+        <button
+          key={it.value}
+          type="button"
+          role="option"
+          aria-selected={it.selected}
+          className={`mi${it.selected ? ' sel' : ''}`}
+          onClick={() => onPick(it.value)}
+        >
+          {it.dot && <i className="dot" style={{ background: it.dot }} />}
+          {it.label}
+          {it.selected && <span className="ck">✓</span>}
+        </button>
+      ))}
+    </div>
+  );
+}
+
+export function ReportShell() {
+  useProduct('crm');
+  const access = useAccess();
+  const location = useLocation();
+  const navigate = useNavigate();
+  const [params] = useSearchParams();
+  const tier = tierOfPath(location.pathname);
+  const today = useMemo(() => vnToday(), []);
+
+  // Mục sidebar theo đúng luật của menu CRM: quyền xem (BC_KD_*), công tắc Báo cáo của cơ sở, Admin xem được mọi mục.
+  const canT1 = checkRoute(CRM_MENU, TIER_SLUG.t1, access).status === 'ok';
+  const canT2 = checkRoute(CRM_MENU, TIER_SLUG.t2, access).status === 'ok';
+
+  // Cơ sở: ô màu theo thứ tự cố định của mọi cơ sở dạy học; Tầng 2 chọn trong số cơ sở người dùng được xem.
+  const allBranches: ReportBranch[] = useMemo(
+    () =>
+      access.teachingBranches.map((b, i) => ({
+        id: b.id,
+        code: b.code,
+        name: b.name,
+        slot: branchSlot(i),
+      })),
+    [access.teachingBranches],
+  );
+  const pickable: ReportBranch[] = useMemo(() => {
+    const own = access.seesAllBranches ? access.teachingBranches : access.pickableBranches;
+    return own.map(
+      (b) =>
+        allBranches.find((a) => a.code === b.code) ?? {
+          id: b.id,
+          code: b.code,
+          name: b.name,
+          slot: 1,
+        },
+    );
+  }, [access.seesAllBranches, access.teachingBranches, access.pickableBranches, allBranches]);
+  const defaultCode = useMemo(
+    () => pickable.find((b) => b.id === access.defaultBranchId)?.code ?? pickable[0]?.code ?? null,
+    [pickable, access.defaultBranchId],
+  );
+  const filters = useMemo(
+    () =>
+      readFilters(
+        params,
+        today,
+        pickable.map((b) => b.code),
+        defaultCode,
+      ),
+    [params, today, pickable, defaultCode],
+  );
+  const branch = tier === 't2' ? (pickable.find((b) => b.code === filters.branch) ?? null) : null;
+  const slotOf = useCallback(
+    (code: string) => allBranches.find((b) => b.code === code)?.slot ?? 1,
+    [allBranches],
+  );
+
+  // Sáng/tối và sidebar thu gọn: nhớ trên máy.
+  const [dark, setDark] = useState(initialDark);
+  const [collapsed, setCollapsed] = useState(() => readStored(SIDEBAR_KEY) === '1');
+  const [groupOpen, setGroupOpen] = useState(true);
+  const toggleDark = () => {
+    setDark((d) => {
+      store(THEME_KEY, d ? 'light' : 'dark');
+      return !d;
+    });
+  };
+  const toggleCollapsed = () => {
+    setCollapsed((c) => {
+      store(SIDEBAR_KEY, c ? '0' : '1');
+      return !c;
+    });
+  };
+
+  // Đang tải, làm mới, thời điểm số liệu.
+  const [busy, setBusy] = useState(false);
+  const [refreshKey, setRefreshKey] = useState(0);
+  const [updatedAt, setUpdatedAt] = useState<string | null>(null);
+
+  // Cuộn: viền dải lọc và phần đang xem.
+  const [scrolled, setScrolled] = useState(false);
+  const [current, setCurrent] = useState<SectionKey>('ketqua');
+  useEffect(() => {
+    const onScroll = () => {
+      setScrolled(window.scrollY > SCROLLED_AT);
+      if (!tier) return;
+      const tops = SECTIONS.flatMap((s) => {
+        const el = document.getElementById(sectionId(tier, s.key));
+        return el ? [{ key: s.key, top: el.getBoundingClientRect().top }] : [];
+      });
+      const atBottom =
+        window.innerHeight + window.scrollY >= document.body.scrollHeight - SCROLLED_AT;
+      setCurrent(activeSection(tops, SPY_LINE, atBottom));
+    };
+    onScroll();
+    window.addEventListener('scroll', onScroll, { passive: true });
+    return () => window.removeEventListener('scroll', onScroll);
+  }, [tier]);
+
+  // Mở với #phần (từ Tầng 1 hoặc liên kết): cuộn tới phần đó khi màn đã dựng.
+  const hash = location.hash.replace('#', '');
+  useEffect(() => {
+    if (!tier || !isSection(hash)) return;
+    const t = window.setTimeout(
+      () => document.getElementById(sectionId(tier, hash))?.scrollIntoView({ block: 'start' }),
+      0,
+    );
+    return () => window.clearTimeout(t);
+  }, [tier, hash, location.key]);
+
+  const setFilters = useCallback(
+    (next: Partial<ReportFilters>) => {
+      if (!tier) return;
+      void navigate(reportHref(tier, { ...filters, ...next }, today), { replace: true });
+    },
+    [navigate, tier, filters, today],
+  );
+  const goTo = useCallback(
+    (to: Tier, opts?: { section?: SectionKey; branch?: string }) => {
+      const f = { ...filters, ...(opts?.branch ? { branch: opts.branch } : {}) };
+      if (to === tier && opts?.section) {
+        document
+          .getElementById(sectionId(to, opts.section))
+          ?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        if (!opts.branch || opts.branch === filters.branch) return;
+      }
+      void navigate(reportHref(to, f, today, opts?.section));
+      if (!opts?.section) window.scrollTo(0, 0);
+    },
+    [filters, navigate, tier, today],
+  );
+
+  // Làm nổi một cơ sở khi rê chuột trên Tổng quan công ty; bấm thì mở Chi tiết cơ sở đó (đúng phần của thẻ).
+  const root = useRef<HTMLDivElement | null>(null);
+  const onPointerMove = (e: ReactPointerEvent<HTMLDivElement>) => {
+    const el = root.current;
+    if (!el || tier !== 't1') return;
+    const target = e.target as Element;
+    if (target.closest('.xhov')) return;
+    const c = target.closest('[data-tier="t1"] [data-cs]');
+    const cs = c?.getAttribute('data-cs');
+    if (cs) el.dataset.hl = cs;
+    else delete el.dataset.hl;
+  };
+  const onPointerLeave = () => {
+    if (root.current) delete root.current.dataset.hl;
+  };
+  const onClick = (e: ReactMouseEvent<HTMLDivElement>) => {
+    if (tier !== 't1' || !canT2) return;
+    const target = e.target as Element;
+    const c = target.closest('[data-tier="t1"] [data-cs]');
+    const slot = Number(c?.getAttribute('data-cs'));
+    if (!slot) return;
+    const b = pickable.find((x) => x.slot === slot);
+    if (!b) return;
+    const sec = c?.closest('[data-sec]')?.getAttribute('data-sec');
+    if (root.current) delete root.current.dataset.hl;
+    goTo('t2', { branch: b.code, ...(isSection(sec) ? { section: sec } : {}) });
+  };
+
+  // Ô lọc đang mở.
+  const [menu, setMenu] = useState<{ kind: 'cs' | 'ky' | 'so'; anchor: DOMRect } | null>(null);
+  const closeMenu = useCallback(() => setMenu(null), []);
+  const openMenu = (kind: 'cs' | 'ky' | 'so') => (e: ReactMouseEvent<HTMLButtonElement>) =>
+    setMenu({ kind, anchor: e.currentTarget.getBoundingClientRect() });
+  const months = useMemo(() => monthChoices(today), [today]);
+  const curMonth = monthOf(today);
+  const menuItems: MenuItem[] =
+    menu?.kind === 'cs'
+      ? pickable.map((b) => ({
+          value: b.code,
+          label: b.name,
+          selected: b.code === filters.branch,
+          dot: csColor(b.slot),
+        }))
+      : menu?.kind === 'ky'
+        ? months.map((m) => ({
+            value: m,
+            label: `${monthLabel(m)}${m === curMonth ? ' (đang chạy)' : ''}`,
+            selected: m === filters.month,
+          }))
+        : (['prev', 'yoy'] as const).map((c) => ({
+            value: c,
+            label: COMPARE_MENU_LABEL[c],
+            selected: c === filters.cmp,
+          }));
+  const pick = (v: string) => {
+    if (menu?.kind === 'cs') setFilters({ branch: v });
+    else if (menu?.kind === 'ky') setFilters({ month: v });
+    else setFilters({ cmp: v as Compare });
+    setMenu(null);
+  };
+
+  // Không vào đúng loại báo cáo (/crm/bao-cao-kd) thì mở loại đầu tiên được xem.
+  if (!tier) {
+    if (canT1) return <Navigate to={TIER_PATH.t1} replace />;
+    if (canT2) return <Navigate to={TIER_PATH.t2} replace />;
+    return <Navigate to="/crm" replace />;
+  }
+
+  const period = periodOf(filters.month, today);
+  const ctx: ReportContext = {
+    tier,
+    filters,
+    today,
+    period,
+    cmp: filters.cmp,
+    month: filters.month,
+    branches: tier === 't1' ? allBranches : pickable,
+    branch,
+    slotOf,
+    refreshKey,
+    setBusy,
+    setUpdatedAt,
+    goTo,
+  };
+  const acc = tier === 't2' && branch ? csColor(branch.slot) : 'var(--brand)';
+  const kyMod = filters.month !== curMonth;
+  const soMod = filters.cmp !== 'prev';
+  const caret = <IcChevron />;
+
+  return (
+    <div
+      ref={root}
+      className={`bc${dark ? ' dark' : ''}`}
+      data-view={tier}
+      data-cs={branch?.slot}
+      onPointerMove={onPointerMove}
+      onPointerLeave={onPointerLeave}
+      onClick={onClick}
+    >
+      <TipProvider>
+        <div
+          className={`app${collapsed ? ' collapsed' : ''}`}
+          style={{ '--acc': acc } as CSSProperties}
+        >
+          <div className="sbw">
+            <aside className="sb" aria-label="Điều hướng báo cáo">
+              <Link
+                to="/crm"
+                className="sb-top"
+                title="Về CRM"
+                style={{ color: 'inherit', textDecoration: 'none' }}
+              >
+                <div className="logo">H</div>
+                <div className="brand">
+                  <b>Hòa Ma Toán</b>
+                  <span>BÁO CÁO</span>
+                </div>
+              </Link>
+              <nav className="nav">
+                <div className={`grp${groupOpen ? '' : ' closed'}`}>
+                  <button
+                    type="button"
+                    className="grp-h"
+                    aria-expanded={groupOpen}
+                    onClick={() => !collapsed && setGroupOpen((o) => !o)}
+                  >
+                    <IcChevron />
+                    <span>KHỐI KINH DOANH</span>
+                  </button>
+                  <div className="grp-b">
+                    {canT1 && (
+                      <Link
+                        to={reportHref('t1', filters, today)}
+                        className={`it${tier === 't1' ? ' on' : ''}`}
+                        data-label="Tổng quan công ty"
+                        aria-current={tier === 't1' ? 'page' : undefined}
+                        onClick={() => window.scrollTo(0, 0)}
+                      >
+                        <IcOverview />
+                        <span className="lab">Tổng quan công ty</span>
+                      </Link>
+                    )}
+                    {canT2 && (
+                      <>
+                        <Link
+                          to={reportHref('t2', filters, today)}
+                          className={`it${tier === 't2' ? ' on' : ''}`}
+                          data-label="Chi tiết cơ sở"
+                          aria-current={tier === 't2' ? 'page' : undefined}
+                          onClick={() => window.scrollTo(0, 0)}
+                        >
+                          <IcBranch />
+                          <span className="lab">Chi tiết cơ sở</span>
+                          <i
+                            className="csd"
+                            style={{
+                              background:
+                                tier === 't2' && branch ? csColor(branch.slot) : 'transparent',
+                            }}
+                          />
+                        </Link>
+                        <div className="subs">
+                          {SECTIONS.map((s) => (
+                            <a
+                              key={s.key}
+                              href={reportHref('t2', filters, today, s.key)}
+                              className={`sub${tier === 't2' && current === s.key ? ' on' : ''}`}
+                              onClick={(e) => {
+                                e.preventDefault();
+                                goTo('t2', { section: s.key });
+                              }}
+                            >
+                              {s.label}
+                            </a>
+                          ))}
+                        </div>
+                      </>
+                    )}
+                  </div>
+                </div>
+                <div className="grp dis">
+                  <div className="grp-h">
+                    <IcChevron right />
+                    <span>KHỐI GIÁO VIÊN</span>
+                    <i className="chip-s">sắp có</i>
+                  </div>
+                  <span className="it" data-label="Khối Giáo viên · sắp có" aria-disabled="true">
+                    <IcTeacher />
+                    <span className="lab">Chất lượng giảng dạy</span>
+                  </span>
+                </div>
+              </nav>
+              <div className="sb-foot">
+                <button
+                  type="button"
+                  className="it colbtn"
+                  data-label={collapsed ? 'Mở rộng' : 'Thu gọn'}
+                  onClick={toggleCollapsed}
+                  style={{ width: '100%' }}
+                >
+                  <IcCollapse />
+                  <span className="lab">{collapsed ? 'Mở rộng' : 'Thu gọn'}</span>
+                </button>
+              </div>
+            </aside>
+          </div>
+          <main className="main">
+            <div className={`fbar${scrolled ? ' scrolled' : ''}`}>
+              <div className="fbar-in">
+                {tier === 't2' && branch && (
+                  <button
+                    type="button"
+                    className="fchip"
+                    onClick={openMenu('cs')}
+                    aria-haspopup="listbox"
+                  >
+                    <i className="cd" style={{ background: csColor(branch.slot) }} />
+                    Cơ sở <b>{branch.name}</b>
+                    {caret}
+                  </button>
+                )}
+                <button
+                  type="button"
+                  className={`fchip${kyMod ? ' mod' : ''}`}
+                  onClick={openMenu('ky')}
+                  aria-haspopup="listbox"
+                >
+                  Kỳ <b>{monthLabel(filters.month)}</b>
+                  {kyMod ? (
+                    <span
+                      className="x"
+                      role="button"
+                      aria-label="Về tháng đang chạy"
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        setFilters({ month: curMonth });
+                      }}
+                    >
+                      ×
+                    </span>
+                  ) : (
+                    caret
+                  )}
+                </button>
+                <button
+                  type="button"
+                  className={`fchip${soMod ? ' mod' : ''}`}
+                  onClick={openMenu('so')}
+                  aria-haspopup="listbox"
+                >
+                  So với <b>{COMPARE_LABEL[filters.cmp]}</b>
+                  {soMod ? (
+                    <span
+                      className="x"
+                      role="button"
+                      aria-label="Về so với kỳ trước"
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        setFilters({ cmp: 'prev' });
+                      }}
+                    >
+                      ×
+                    </span>
+                  ) : (
+                    caret
+                  )}
+                </button>
+                <span className="fsp" />
+                {updatedAt && <span className="upd">{updatedAt}</span>}
+                <button
+                  type="button"
+                  className="ibtn"
+                  title="Làm mới"
+                  aria-label="Làm mới"
+                  disabled={busy}
+                  onClick={() => setRefreshKey((k) => k + 1)}
+                >
+                  <IcRefresh />
+                </button>
+                <button
+                  type="button"
+                  className="ibtn"
+                  title="Sáng / tối"
+                  aria-label="Sáng / tối"
+                  onClick={toggleDark}
+                >
+                  <IcTheme />
+                </button>
+              </div>
+            </div>
+            <div className="wrap">
+              <div className={`view on${busy ? ' busy' : ''}`} data-tier={tier}>
+                <Outlet context={ctx} />
+              </div>
+            </div>
+          </main>
+        </div>
+        <div className={`loadbar${busy ? ' on' : ''}`}>
+          <i />
+        </div>
+        {menu && (
+          <FilterMenu anchor={menu.anchor} items={menuItems} onPick={pick} onClose={closeMenu} />
+        )}
+      </TipProvider>
+    </div>
+  );
+}
