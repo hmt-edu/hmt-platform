@@ -66,6 +66,7 @@ export function SalesTargetHistoryDialog({
       ) : (
         <div className="flex flex-col gap-3">
           <LineTable
+            wrap
             caption="Lịch sử thay đổi mục tiêu tháng"
             columns={columns}
             rows={rows}
