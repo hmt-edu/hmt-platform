@@ -365,6 +365,18 @@ jobs:
             exit 1
           fi
 
+      # Dữ liệu giả Báo cáo Kinh doanh 12 tháng CHỈ ở CS9 (Chat giao 23:14 21/12/2026): mục tiêu tháng, cơ hội theo tháng đi đủ L2…L8, phiếu test,
+      # đơn Đã duyệt, phiếu tái tục đã đóng. CHỈ hmt-staging (file tự kiểm khoá STAGING). Chạy một lần (đã có thì bỏ qua). Lỗi chỉ cảnh báo.
+      - name: Nạp dữ liệu giả Báo cáo Kinh doanh CS9 vào hmt-staging
+        continue-on-error: true
+        env:
+          STAGING_DB_URL: ${{ secrets.STAGING_DB_URL }}
+        run: |
+          if ! psql "$STAGING_DB_URL" -X -v ON_ERROR_STOP=1 -q -f supabase/seed-staging-bao-cao.sql; then
+            echo "::warning::seed-staging-bao-cao.sql lỗi: dữ liệu giả Báo cáo Kinh doanh CS9 chưa vào."
+            exit 1
+          fi
+
       - name: Build bản thử nghiệm
         env:
           VITE_SUPABASE_URL: ${{ vars.VITE_SUPABASE_URL }}
