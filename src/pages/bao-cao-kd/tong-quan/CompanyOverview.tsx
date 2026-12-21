@@ -1,7 +1,7 @@
 // Màn Tổng quan công ty (BC-11, Tầng 1, việc 14.2): bốn phần theo bản mẫu design/hmt-canvas-baocao/Dashboard-HMT-ban-mau.html (renderT1).
 // Số lấy từ app.report_business (917, 918) và app.report_cohort (919); màn chỉ chọn cơ sở yếu nhất để viết câu kết luận và vẽ.
 import { useState, type ReactNode } from 'react';
-import { errorOf } from '../../../lib/db';
+import { ErrorCard, EmptyNote, RetryButton } from '../ReportState';
 import { ProgressChart, HBarsChart, Stack100Chart, StackColsChart } from '../charts/bars';
 import { Dot } from '../charts/core';
 import { csColor, fD, fMoney, fN, fP, mix, toTrieu, type Status } from '../charts/format';
@@ -11,7 +11,8 @@ import { FunnelChart, SmallMultiples12 } from '../charts/shapes';
 import { IcGrowth, IcMoney, IcRenew, IcSpark, IcStudent } from '../icons';
 import { ReportSection } from '../ReportPages';
 import { useReport, type ReportBranch } from '../reportContext';
-import { monthLabel, monthShort, shiftMonth, type SectionKey } from '../reportNav';
+import { ERROR_TEXT } from '../stateText';
+import { cmpLabelOf, monthLabel, monthShort, shiftMonth, type SectionKey } from '../reportNav';
 import {
   joinBranches,
   mergeMetrics,
@@ -49,12 +50,7 @@ export function CompanyOverview() {
     branches,
     pace: period.pace,
     th,
-    cmpLabel:
-      cmp === 'prev'
-        ? period.partial
-          ? `so cùng kỳ ${monthShort(shiftMonth(month, -1))}`
-          : `so ${monthShort(shiftMonth(month, -1))}`
-        : `so ${monthShort(month)} năm trước`,
+    cmpLabel: cmpLabelOf(cmp, month, period.partial),
   };
   const kq = by.KET_QUA.data?.metrics;
   const active = num(by.LOP.data?.metrics.M13_DANG_HOC?.value);
@@ -66,9 +62,9 @@ export function CompanyOverview() {
     also?: ApiSection,
   ) => {
     const qs = [by[API_OF[k]], ...(also ? [by[also]] : [])];
-    if (qs.some((q) => q.isPending)) return <StateCard text="Đang tải số liệu…" />;
-    const bad = qs.find((q) => q.isError);
-    if (bad) return <StateCard text={errorOf(bad.error).message} onRetry={retry} />;
+    // Lỗi: thẻ chung «Chưa tải được số liệu.» + «Tải lại»; đang tải lần đầu: null, chỉ thanh tải (14.5).
+    if (qs.some((q) => q.isError)) return <ErrorCard onRetry={retry} />;
+    if (qs.some((q) => q.isPending)) return null;
     return render(mergeMetrics(qs.map((q) => q.data?.metrics)));
   };
   return (
@@ -120,30 +116,11 @@ export function CompanyOverview() {
   );
 }
 
-/** Thẻ trạng thái của một phần: đang tải, lỗi (kèm Thử lại). */
-function StateCard({ text, onRetry }: { text: string; onRetry?: () => void }) {
-  return (
-    <div className="card s12 hauto">
-      <div className="ch-f" style={{ marginTop: 0 }}>
-        {text}
-        {onRetry && (
-          <>
-            {' '}
-            <button type="button" className="btn-link" onClick={onRetry}>
-              Thử lại
-            </button>
-          </>
-        )}
-      </div>
-    </div>
-  );
-}
-
-/** Thẻ «Chưa có số liệu» khi chỉ số không có dòng nào. */
+/** Thẻ «Chưa có dữ liệu trong kỳ này.» (chữ chung 14.5) khi chỉ số không có dòng nào. */
 function Empty({ eb, span = 's6' }: { eb: string; span?: 's4' | 's6' | 's8' | 's12' }) {
   return (
     <ChartCard eb={eb} span={span} h="hauto">
-      <div className="ch-f">Chưa có số liệu trong kỳ này.</div>
+      <EmptyNote />
     </ChartCard>
   );
 }
@@ -808,7 +785,9 @@ function CohortCard({ ctx }: { ctx: Ctx }) {
       foot={`Nhóm = cơ hội tạo cùng ${uL} · đường là trung bình có trọng số theo cỡ nhóm`}
     >
       {q.isError ? (
-        <div className="ch-f">{errorOf(q.error).message}</div>
+        <div className="ch-f">
+          {ERROR_TEXT} <RetryButton onRetry={() => void q.refetch()} />
+        </div>
       ) : (
         cols > 0 && (
           <LinesChart
@@ -874,7 +853,7 @@ function TaiTuc({ m, ctx, month }: { m: SectionResult['metrics']; ctx: Ctx; mont
     v: reach(num(r.value), num(r.target)),
   }));
   const nextW = pick(next, (x) => x.v);
-  const nextMonth = shiftMonth(month, 1);
+  const nextMonth = shiftMonth(month, -1); // shiftMonth lùi n tháng: -1 là tháng sau
   const m14 = m.M14_TI_LE_ROI;
   const roi = joinBranches(m14?.by_branch, ctx.branches).map(({ b, r }) => ({
     b,

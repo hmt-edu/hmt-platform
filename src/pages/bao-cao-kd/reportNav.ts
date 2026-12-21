@@ -81,6 +81,13 @@ export function shiftMonth(month: MonthKey, n: number): MonthKey {
   return `${d.getUTCFullYear()}-${String(d.getUTCMonth() + 1).padStart(2, '0')}`;
 }
 
+/** Chữ kỳ so sánh dưới ô KPI. shiftMonth(m, n) LÙI n tháng: kỳ trước là shiftMonth(m, 1) (Ra soát 23:03 21/12: trước ghi nhầm tháng sau). */
+export function cmpLabelOf(cmp: Compare, month: MonthKey, partial: boolean): string {
+  if (cmp !== 'prev') return `so ${monthShort(month)} năm trước`;
+  const prev = monthShort(shiftMonth(month, 1));
+  return partial ? `so cùng kỳ ${prev}` : `so ${prev}`;
+}
+
 /** «Tháng 12/2026». */
 export function monthLabel(month: MonthKey): string {
   const m = MONTH_RE.exec(month);
