@@ -955,6 +955,26 @@ function gomCoHoiPhase1_(kq, cs, mkt, hen, ctx) {
       if (k && ctx.quyDoi.CO_HOI && ctx.quyDoi.CO_HOI[k]) gdDong = ds[i];
     }
     var dGd = gdDong || moi;
+    // Nạp bổ sung (11.5): chỉ giữ khách đã chốt (L8) hoặc khách thiếu nguồn; các dòng khác đã nạp từ lần trước, ghi TRUY_VET, không ghi CAN_NGUOI_XEM.
+    if (cs.boSung) {
+      var gdTho = quyDoi_(ctx.quyDoi, 'CO_HOI', dGd.s.tinh_trang, true);
+      var laChot = !gdTho.loi && gdTho.v.split('|')[0] === 'L8';
+      var thieuNguon = !ds.some(function (d) {
+        return chu_(d.s.nguon);
+      });
+      if (!laChot && !thieuNguon) {
+        ds.forEach(function (d) {
+          vet(
+            d.s,
+            d.file,
+            sdt,
+            'BO_QUA',
+            'ngoài nạp bổ sung (không phải khách chốt, không thiếu nguồn)',
+          );
+        });
+        return;
+      }
+    }
     // Không có quy đổi CO_HOI (ví dụ chỉ có dòng Hẹn test «Đã test»): để trống giai đoạn và ghi CAN_NGUOI_XEM, không đoán, không chép chữ thô.
     var rGd = quyDoi_(ctx.quyDoi, 'CO_HOI', dGd.s.tinh_trang, true);
     if (rGd.loi) ghiXem_(kq, cs.ma, T, dGd.s, 'giai_doan', rGd.v, 'Sửa', rGd.loi);
@@ -1043,6 +1063,9 @@ function gomCoHoiPhase1_(kq, cs, mkt, hen, ctx) {
     for (var q = ds.length - 1; q >= 0 && !nguonRow; q--) if (chu_(ds[q].s.nguon)) nguonRow = ds[q];
     // Nguồn chưa có quy đổi (ví dụ «Chuyển ngang»): để trống, ghi CAN_NGUOI_XEM mức Lưu ý (anh chốt 14/12), không chép chữ thô.
     var ng = [];
+    // Nguồn trống: QUY_DOI mục NGUON khoá «*» là nguồn mặc định (11.5: Telemarketing cho 5 khách thiếu nguồn, Q-17). Không có «*» thì giữ như cũ (nạp báo thiếu nguồn).
+    var nguonMacDinh = (ctx.quyDoi.NGUON || {})['*'];
+    if (!nguonRow && nguonMacDinh) ng = nguonMacDinh.moi.split('|');
     if (nguonRow) {
       var rNg = quyDoi_(ctx.quyDoi, 'NGUON', nguonRow.s.nguon, true);
       if (rNg.loi) ghiXem_(kq, cs.ma, T, nguonRow.s, 'nguon', rNg.v, 'Lưu ý', rNg.loi);
@@ -1118,6 +1141,10 @@ function gomCoHoiPhase1_(kq, cs, mkt, hen, ctx) {
     ctx.chTheoSdt[sdt] = { row: row, em: ems };
     ds.forEach(function (d) {
       var laMoi = d === moi;
+      if (d.file === 'HEN_TEST' && cs.boSung) {
+        vet(d.s, d.file, sdt, 'BO_QUA', 'nạp bổ sung không nạp phiếu test');
+        return;
+      }
       if (d.file === 'HEN_TEST') return; // dòng Hẹn test ghi ở bước phiếu test (XUAT_PHIEU_TEST)
       vet(
         d.s,
@@ -1170,7 +1197,7 @@ function gomTatCa_(coSoList, nguon, quyDoi) {
           });
       });
       gomCoHoiPhase1_(kq, cs, n.CO_HOI_MKT || [], n.PHIEU_TEST || [], ctx);
-      gomPhieuTest_(kq, cs, n.PHIEU_TEST || [], ctx);
+      if (!cs.boSung) gomPhieuTest_(kq, cs, n.PHIEU_TEST || [], ctx);
       return;
     }
     gomLop_(kq, cs, n.LOP || [], ctx);

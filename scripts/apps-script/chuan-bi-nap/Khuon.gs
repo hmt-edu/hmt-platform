@@ -194,6 +194,8 @@ var COT_CO_SO = [
   'phase',
   'tu_ngay',
   'quan_ly',
+  // Nạp bổ sung (11.5, 21/12): «Có» thì Phase 1 chỉ xuất khách đã chốt (L8) và khách thiếu nguồn, không xuất phiếu test.
+  'bo_sung',
 ];
 
 /** Cột của tab ánh xạ cột nguồn (dùng chung cho 5 cơ sở). */

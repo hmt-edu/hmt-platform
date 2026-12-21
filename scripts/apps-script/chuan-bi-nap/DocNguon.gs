@@ -65,6 +65,7 @@ function docCoSo_(ss) {
         phase: Number(r.phase) === 1 ? 1 : 2,
         tuNgay: ngay_(r.tu_ngay).v,
         quanLy: chu_(r.quan_ly).toLowerCase(),
+        boSung: co_(r.bo_sung),
         ngayChot: ngay_(r.ngay_chot).v,
         donVi: Number(r.don_vi_tien) > 0 ? Number(r.don_vi_tien) : 1000,
       };
