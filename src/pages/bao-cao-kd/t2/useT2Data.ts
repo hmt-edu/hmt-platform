@@ -1,0 +1,137 @@
+// Dữ liệu màn Chi tiết cơ sở (Tầng 2, việc 14.3): mỗi phần một lần gọi app.report_business (mig 917), cohort một lần gọi
+// app.report_cohort (mig 919) theo nút đang chọn. Số, trạng thái, ngưỡng đều do DB tính; màn chỉ vẽ.
+import { keepPreviousData, useQuery } from '@tanstack/react-query';
+import { rpc, useDb } from '../../../lib/db';
+import { useReport } from '../reportContext';
+
+export type DbStatus = 'TOT' | 'CHU_Y' | 'XAU' | null;
+export type DimRow = {
+  key: string | null;
+  name: string | null;
+  value: number;
+  n?: number;
+  status?: DbStatus;
+};
+export type StepKey = 'KHACH_MOI' | 'CO_HOI' | 'HEN_TEST' | 'DA_TEST' | 'CHOT';
+export type StepCount = { step: StepKey; count: number };
+export type StepRateRow = {
+  step: Exclude<StepKey, 'KHACH_MOI'>;
+  value: number | null;
+  n: number;
+  system_avg: number | null;
+  status: DbStatus;
+};
+
+type Metric<V> = {
+  value: V;
+  cmp: V | null;
+  target?: number | null;
+  pace_target?: number | null;
+  forecast?: number | null;
+  status: DbStatus;
+  n?: number | null;
+  system_avg?: number | null;
+  l8d_count?: number;
+};
+
+export type KetQua = {
+  notes: string[];
+  M01_DOANH_SO: Metric<number> & {
+    parts: { new: number; renew: number; renew_out: number; paid: number };
+    by_dim: { kind: DimRow[]; staff: DimRow[]; source: DimRow[]; grade: DimRow[] } | null;
+    series: {
+      daily: { day: string; value: number }[] | null;
+      months12: {
+        month: string;
+        new: number;
+        renew: number;
+        renew_out: number;
+        hs_new: number;
+        target: number | null;
+      }[];
+    };
+  };
+  M02_HS_MOI: Metric<number> & { by_dim: { source: DimRow[]; staff: DimRow[] } | null };
+  M03_DS_TREN_HS_MOI: Metric<number | null>;
+  M04_CHIET_KHAU: Metric<number | null> & { by_dim: { staff: DimRow[] } | null };
+};
+
+export type TuyenSinh = {
+  notes: string[];
+  M05_SO_DAT_BUOC: Metric<StepCount[]> & { imported_count: number };
+  M06_TI_LE_QUA_BUOC: Metric<StepRateRow[]>;
+  M07_HS_DA_TEST: Metric<number> & {
+    close_rate: { value: number | null; n: number; system_avg: number | null; status: DbStatus };
+    by_dim: { level: DimRow[] } | null;
+  };
+  M08_CO_HOI_MAT: Metric<number> & {
+    by_dim: { reason: (DimRow & { group: string; by_step: Record<string, number> })[] } | null;
+  };
+};
+
+export type ReportMeta = { days_total: number; days_elapsed: number; as_of: string };
+export type Section<M> = { meta: ReportMeta; metrics: M };
+
+/** Một phần của Tầng 2 cho cơ sở đang chọn; đổi Kỳ, So với, cơ sở hay bấm Làm mới thì gọi lại. */
+export function useT2Section<M>(section: 'KET_QUA' | 'TUYEN_SINH', skipImported = false) {
+  const supabase = useDb();
+  const { period, cmp, branch, refreshKey } = useReport();
+  return useQuery({
+    queryKey: [
+      'bc-kd',
+      'T2',
+      section,
+      branch?.id,
+      period.from,
+      period.to,
+      cmp,
+      skipImported,
+      refreshKey,
+    ],
+    enabled: branch != null,
+    placeholderData: keepPreviousData,
+    queryFn: () =>
+      rpc<Section<M>>(supabase, 'report_business', {
+        p_tier: 'T2',
+        p_section: section,
+        p_from: period.from,
+        p_to: period.to,
+        p_branch: branch?.id,
+        p_cmp: cmp,
+        p_skip_imported: skipImported,
+      }),
+  });
+}
+
+export type CohortTarget = 'HEN_TEST' | 'DA_TEST' | 'CHOT';
+export type CohortGrain = 'NGAY' | 'TUAN' | 'THANG';
+export type CohortGroup = {
+  start: string;
+  n: number;
+  pre: boolean;
+  small: boolean;
+  vals: (number | null)[];
+  external_l8d: number;
+};
+export type CohortData = {
+  meta: { groups: number; cols: number; as_of: string };
+  branches: { id: string; code: string; history_start: string | null; cohorts?: CohortGroup[] }[];
+};
+
+/** Cohort chuyển đổi của cơ sở đang chọn (mig 919), một lần gọi cho một lựa chọn nút. */
+export function useT2Cohort(target: CohortTarget, grain: CohortGrain) {
+  const supabase = useDb();
+  const { branch, refreshKey } = useReport();
+  return useQuery({
+    queryKey: ['bc-kd', 'cohort', 'T2', branch?.id, target, grain, refreshKey],
+    enabled: branch != null,
+    placeholderData: keepPreviousData,
+    queryFn: () =>
+      rpc<CohortData>(supabase, 'report_cohort', {
+        p_tier: 'T2',
+        p_target: target,
+        p_grain: grain,
+        p_branch: branch?.id,
+      }),
+  });
+}

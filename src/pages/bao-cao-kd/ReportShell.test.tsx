@@ -29,6 +29,8 @@ vi.mock('./tong-quan/CompanyOverview', async () => {
     },
   };
 });
+// Nội dung các phần của Chi tiết cơ sở (14.3) gọi dữ liệu riêng; bài này chỉ kiểm khung.
+vi.mock('./t2/BranchSections', () => ({ BranchSections: () => null }));
 vi.mock('../../nav/AccessContext', () => ({
   useAccess: () => ({
     can: (m: string, a: string) => a === 'XEM' && who.modules.has(m),

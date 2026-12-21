@@ -4,6 +4,7 @@
 import type { ReactNode } from 'react';
 import { useReport } from './reportContext';
 import { CompanyOverview } from './tong-quan/CompanyOverview';
+import { BranchSections } from './t2/BranchSections';
 import { SECTIONS, monthLabel, sectionId, type SectionKey, type Tier } from './reportNav';
 
 /** Công thức dưới tiêu đề mỗi phần, chép từ bản mẫu. */
@@ -74,9 +75,7 @@ export function BranchDetailPage() {
           </div>
         </div>
       </div>
-      {SECTIONS.map((s) => (
-        <ReportSection key={s.key} tier="t2" k={s.key} />
-      ))}
+      <BranchSections />
     </>
   );
 }
