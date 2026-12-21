@@ -1,5 +1,6 @@
 // Biểu đồ thanh của Báo cáo Kinh doanh, chép hình học từ drawProgress, drawHBars, drawStack100, drawStackCols,
 // drawStepRates, drawStaff của bản mẫu (design/hmt-canvas-baocao/Dashboard-HMT-ban-mau.html).
+import type { CSSProperties } from 'react';
 import { Grads, Plot, SDot, Svg } from './core';
 import { delay, useSvgId, useTipProps, type Tip } from './hooks';
 import { barH, barV, csColor, fN, fP, nice, sum, type Status } from './format';
@@ -588,15 +589,18 @@ export function StaffChart({
   cols,
   rows,
   pace,
+  style,
 }: {
   cols: StaffCol[];
   rows: StaffRow[];
   pace: number;
+  /** Cỡ ô vẽ (vd chiều cao theo số nhân viên). */
+  style?: CSSProperties;
 }) {
   const tipProps = useTipProps();
   const id = useSvgId('st');
   return (
-    <Plot>
+    <Plot style={style}>
       {({ W, H }) => {
         const lw = 150; // allow-number: hình học (px) chép từ bản mẫu
         const cw = (W - lw) / (cols.length || 1);

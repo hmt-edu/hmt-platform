@@ -13,9 +13,19 @@ import {
   monthShort,
   ratio,
   smallThreshold,
+  staffRows,
+  staffTitle,
   worstStep,
 } from './t2Logic';
-import type { CohortGroup, KetQua, Lop, Section, TaiTuc, TuyenSinh } from './useT2Data';
+import type {
+  CohortGroup,
+  KetQua,
+  Lop,
+  Section,
+  StaffTarget,
+  TaiTuc,
+  TuyenSinh,
+} from './useT2Data';
 
 // Tháng đang chạy: giao diện gửi kỳ tới hôm nay nên DB trả days_total = số ngày đã qua (21), không phải 31 ngày của tháng.
 const meta = { days_total: 21, days_elapsed: 21, as_of: '2026-12-21' };
@@ -429,6 +439,56 @@ describe('Phần thuần t2Logic', () => {
     expect(levelShort('Tên khác')).toBe('Tên khác');
     expect(levelShort(null)).toBe('Chưa xếp loại');
   });
+  it('nhân viên × 3 mục tiêu: tiền đổi sang triệu, trạng thái từ DB, câu đếm người chậm nhịp HS mới (mig 925)', () => {
+    const list: StaffTarget[] = [
+      {
+        key: 'a',
+        name: 'Nhân viên giả A',
+        hs: 2,
+        hs_target: 10,
+        hs_status: 'XAU',
+        new: 30_000_000,
+        new_target: 100_000_000,
+        new_status: 'CHU_Y',
+        renew: 0,
+        renew_target: null,
+        renew_status: null,
+      },
+      {
+        key: 'b',
+        name: 'Nhân viên giả B',
+        hs: 6,
+        hs_target: 8,
+        hs_status: 'TOT',
+        new: 0,
+        new_target: null,
+        new_status: null,
+        renew: 5_000_000,
+        renew_target: 10_000_000,
+        renew_status: 'TOT',
+      },
+      {
+        key: 'c',
+        name: null,
+        hs: 1,
+        hs_target: null,
+        hs_status: null,
+        new: 0,
+        new_target: null,
+        new_status: null,
+        renew: 0,
+        renew_target: null,
+        renew_status: null,
+      },
+    ];
+    expect(staffRows(list)[0]?.cells[1]).toEqual({ v: 30, target: 100, st: 'w' });
+    expect(staffRows(list)[0]?.cells[2]?.target).toBeNull();
+    expect(staffRows(list)[2]?.name).toBe('Chưa rõ tên');
+    expect(staffTitle(list)).toBe('1 / 2 nhân viên đang chậm nhịp HS mới');
+    expect(staffTitle([list[2] as StaffTarget])).toBe(
+      'Chưa có mục tiêu HS mới của nhân viên trong kỳ',
+    );
+  });
   it('câu kết luận cohort: nhóm gần chậm hơn thì báo', () => {
     expect(cohortTitle(cohort, 'ngày', 'chốt')).toBe(
       'Các nhóm ngày gần nhất chốt chậm hơn: sau 2 ngày đạt 20%, trước đó 50%',
@@ -448,6 +508,41 @@ describe('Chi tiết cơ sở · dải công thức theo phễu (Chat 01:27 22/1
       closed: null,
       gap: false,
     });
+  });
+});
+
+describe('Chi tiết cơ sở · Nhân viên × 3 mục tiêu (mig 925)', () => {
+  it('DB có STAFF_TARGETS thì thẻ có câu kết luận, chân thẻ, không còn nhãn «Dữ liệu chưa đủ» của thẻ này', () => {
+    kq.metrics.STAFF_TARGETS = [
+      {
+        key: 'a',
+        name: 'Nhân viên giả A',
+        hs: 2,
+        hs_target: 10,
+        hs_status: 'XAU',
+        new: 0,
+        new_target: null,
+        new_status: null,
+        renew: 0,
+        renew_target: null,
+        renew_status: null,
+      },
+    ];
+    try {
+      render(
+        <div className="bc">
+          <TipProvider>
+            <BranchSections />
+          </TipProvider>
+        </div>,
+      );
+      const card = screen.getByText('Nhân viên × 3 mục tiêu').closest('.card');
+      expect(card?.textContent).toContain('1 / 1 nhân viên đang chậm nhịp HS mới');
+      expect(card?.textContent).toContain('Mục tiêu nhân viên do trưởng cơ sở nhập theo tháng');
+      expect(card?.textContent).not.toContain('Dữ liệu chưa đủ');
+    } finally {
+      delete kq.metrics.STAFF_TARGETS;
+    }
   });
 });
 

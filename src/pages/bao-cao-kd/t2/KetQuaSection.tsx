@@ -1,14 +1,33 @@
 // Phần «Kết quả» của Chi tiết cơ sở (14.3), dựng theo renderT2 của bản mẫu; số từ app.report_business (T2, KET_QUA, TUYEN_SINH).
-import { HBarsChart } from '../charts/bars';
-import { fMoney, fN, fP, statusOf } from '../charts/format';
+import { HBarsChart, StaffChart, type StaffCol } from '../charts/bars';
+import { fN, fMoney, fP, fTr, statusOf } from '../charts/format';
 import { CumChart, SparkChart } from '../charts/lines';
 import { ChartCard, DataChip, DeltaArrow, DeltaPill, KpiStrip, type Kpi } from '../charts/parts';
 import { IcGrowth, IcMoney, IcRenew, IcStudent } from '../icons';
 import { useReport } from '../reportContext';
 import { cmpLabelOf } from '../tong-quan/data';
-import { CLOSE_GAP_NOTE, closeFormula, cumInput, cumValues, dimRows, ratio } from './t2Logic';
+import {
+  CLOSE_GAP_NOTE,
+  closeFormula,
+  cumInput,
+  cumValues,
+  dimRows,
+  ratio,
+  staffRows,
+  staffTitle,
+} from './t2Logic';
 import type { KetQua, Section, TuyenSinh } from './useT2Data';
 import { EmptyNote } from '../ReportState';
+
+/** Ba cột thẻ «Nhân viên × 3 mục tiêu» như bản mẫu; tiền đã đổi sang triệu trong staffRows. */
+const STAFF_COLS: StaffCol[] = [
+  { label: 'HS mới', fmt: fN },
+  { label: 'DS mới', fmt: fTr },
+  { label: 'DS tái tục', fmt: fTr },
+];
+/** Chiều cao bảng nhân viên: dòng tiêu đề cột và mỗi nhân viên một hàng (px, hình học bản mẫu). */
+const STAFF_TOP = 22; // allow-number: hình học (px) chép từ bản mẫu
+const STAFF_ROW = 44; // allow-number: hình học (px)
 
 export function KetQuaCards({
   kq,
@@ -24,6 +43,7 @@ export function KetQuaCards({
   const m4 = kq.metrics.M04_CHIET_KHAU;
   // Nhịp và số ngày lấy theo CẢ THÁNG (period): tháng đang chạy thì kỳ gửi DB tới hôm nay nên meta.days_total chỉ là số ngày đã qua.
   const pace = period.pace;
+  const staff = kq.metrics.STAFF_TARGETS;
   const soLab = cmpLabelOf(cmp, period.partial, month);
   const renew = m1.parts.renew + m1.parts.renew_out;
   const kpis: Kpi[] = [
@@ -232,14 +252,24 @@ export function KetQuaCards({
         h="hauto"
         sec="ketqua"
         eb="Nhân viên × 3 mục tiêu"
+        title={staff ? staffTitle(staff) : undefined}
         tools={
-          <DataChip why="Hàm báo cáo chưa trả mục tiêu và số đạt theo từng nhân viên (mục tiêu ở Cấu hình › Mục tiêu tháng)." />
+          staff ? undefined : (
+            <DataChip why="Hàm báo cáo chưa trả mục tiêu và số đạt theo từng nhân viên (mục tiêu ở Cấu hình › Mục tiêu tháng)." />
+          )
         }
+        foot="Mục tiêu nhân viên do trưởng cơ sở nhập theo tháng"
       >
-        <div className="ch-f" style={{ whiteSpace: 'normal' }}>
-          Thẻ này cần số đạt và mục tiêu của từng nhân viên trong kỳ; hàm báo cáo chưa trả nên chưa
-          vẽ.
-        </div>
+        {staff && staff.length > 0 ? (
+          <StaffChart
+            cols={STAFF_COLS}
+            rows={staffRows(staff)}
+            pace={pace}
+            style={{ height: STAFF_TOP + staff.length * STAFF_ROW }}
+          />
+        ) : (
+          <EmptyNote />
+        )}
       </ChartCard>
     </>
   );

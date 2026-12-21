@@ -55,6 +55,23 @@ export type KetQua = {
   M02_HS_MOI: Metric<number> & { by_dim: { source: DimRow[]; staff: DimRow[] } | null };
   M03_DS_TREN_HS_MOI: Metric<number | null>;
   M04_CHIET_KHAU: Metric<number | null> & { by_dim: { staff: DimRow[] } | null };
+  /** Mig 925: nhân viên × 3 mục tiêu; chưa có ở DB cũ thì không có khoá này. */
+  STAFF_TARGETS?: StaffTarget[];
+};
+
+/** Một nhân viên: số đạt, mục tiêu (null: chưa đặt) và trạng thái so nhịp của HS mới, DS mới, DS tái tục (mig 925). */
+export type StaffTarget = {
+  key: string;
+  name: string | null;
+  hs: number;
+  hs_target: number | null;
+  hs_status: string | null;
+  new: number;
+  new_target: number | null;
+  new_status: string | null;
+  renew: number;
+  renew_target: number | null;
+  renew_status: string | null;
 };
 
 export type TuyenSinh = {
