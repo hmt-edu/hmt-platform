@@ -174,6 +174,7 @@ function ClassTable() {
             <tr>
               <th>Lớp</th>
               <th className="r">Khối</th>
+              <th>Giáo viên</th>
               <th className="r">Sĩ số</th>
               <th>% lấp đầy</th>
               <th className="r">Chuyên cần</th>
@@ -191,6 +192,8 @@ function ClassTable() {
                     <b style={{ fontWeight: BOLD }}>{c.code}</b>
                   </td>
                   <td className="r">{gradeLabel(c.grade_code)}</td>
+                  {/* Cột Giáo viên theo bản mẫu (lệch soi staging 22/12: bảng thiếu cột này). */}
+                  <td className="mut">{c.teacher_name ?? '—'}</td>
                   <td className="r">
                     {fN(c.students)}
                     {c.max_students ? `/${fN(c.max_students)}` : ''}

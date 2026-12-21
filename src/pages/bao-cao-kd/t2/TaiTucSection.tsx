@@ -326,21 +326,26 @@ function QuyMoCards({ lop }: { lop: Section<Lop> }) {
         }
         foot="Chỉ số dẫn dắt: giảm thì 1–2 tháng sau tái tục giảm"
       >
-        <LinesChart
-          labels={weeks.map((w) => `${w.week.slice(8, 10)}/${w.week.slice(5, 7)}`)}
-          series={[
-            {
-              name: 'Chuyên cần',
-              values: weeks.map((w) => ratio(w.value)),
-              color: 'var(--acc)',
-              area: true,
-            },
-          ]}
-          refs={m15.system_avg == null ? [] : [{ v: pct01(m15.system_avg), label: 'TB hệ thống' }]}
-          yFmt={(v) => fP(v)}
-          vFmt={(v) => fP(v, 1)}
-          endLabels={false}
-        />
+        {/* Không có tuần nào có số: thân thẻ để trống (lỗi soi staging 22/12: chỉ có vạch TB hệ thống nên trục 93%–193%). */}
+        {weeks.every((w) => w.value == null) ? null : (
+          <LinesChart
+            labels={weeks.map((w) => `${w.week.slice(8, 10)}/${w.week.slice(5, 7)}`)}
+            series={[
+              {
+                name: 'Chuyên cần',
+                values: weeks.map((w) => ratio(w.value)),
+                color: 'var(--acc)',
+                area: true,
+              },
+            ]}
+            refs={
+              m15.system_avg == null ? [] : [{ v: pct01(m15.system_avg), label: 'TB hệ thống' }]
+            }
+            yFmt={(v) => fP(v)}
+            vFmt={(v) => fP(v, 1)}
+            endLabels={false}
+          />
+        )}
       </ChartCard>
       <ChartCard
         span="s4"

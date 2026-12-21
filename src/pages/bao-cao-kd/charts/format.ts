@@ -18,7 +18,11 @@ export function fTr(v: number): string {
 /** Nhãn trục tiền (triệu): gọn hơn fTr. */
 export function fTrAx(v: number): string {
   if (v === 0) return '0';
-  return v >= 1000 ? `${fD(v / 1000, v % 1000 ? 1 : 0)} tỷ` : `${fN(v)} tr`; // allow-number: đơn vị (triệu, tỷ, phần trăm)
+  if (v >= 1000) return `${fD(v / 1000, v % 1000 ? 1 : 0)} tỷ`; // allow-number: đơn vị (triệu, tỷ, phần trăm)
+  // Vạch lẻ dưới 1 triệu (trục nhỏ, ví dụ 0,25 tr) giữ số lẻ, không làm tròn thành «1 tr» lặp lại (lỗi soi staging 22/12).
+  return Number.isInteger(v)
+    ? `${fN(v)} tr`
+    : `${v.toLocaleString('vi-VN', { maximumFractionDigits: 2 })} tr`;
 }
 
 /** Đồng (bigint trong DB, số ở trình duyệt) sang triệu để dùng fTr, fTrAx. */
@@ -62,6 +66,14 @@ export function nice(max: number, n = 4, min = 0): number[] {
   const last = out[out.length - 1] ?? lo;
   if (last < max) out.push(+(last + s).toFixed(10));
   return out;
+}
+
+/** Vạch trục cho số đếm (phiếu, học sinh): bước ít nhất 1, không có vạch lẻ làm nhãn lặp «0, 1, 1». */
+export function niceCount(max: number, n = 4): number[] {
+  const tk = nice(max, n);
+  if (tk.length < 2 || (tk[1] ?? 0) - (tk[0] ?? 0) >= 1) return tk;
+  const top = Math.max(1, Math.ceil(max));
+  return Array.from({ length: top + 1 }, (_, i) => i);
 }
 
 /** Thanh ngang bo hai góc phải. */

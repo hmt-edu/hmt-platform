@@ -255,6 +255,8 @@ export type ClassRow = {
   grade_code: string | null;
   students: number;
   max_students: number | null;
+  /** Giáo viên các khung giờ đang dùng (mig 924), nhiều người cách nhau dấu phẩy. */
+  teacher_name: string | null;
   fill_pct: number | null;
   bucket: string | null;
   attend_pct: number | null;

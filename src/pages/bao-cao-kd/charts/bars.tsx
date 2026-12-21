@@ -3,7 +3,7 @@
 import type { CSSProperties } from 'react';
 import { Grads, Plot, SDot, Svg } from './core';
 import { delay, useSvgId, useTipProps, type Tip } from './hooks';
-import { barH, barV, csColor, fN, fP, nice, sum, type Status } from './format';
+import { barH, barV, csColor, fN, fP, niceCount, sum, type Status } from './format';
 
 // ---------------------------------------------------------------------------------------------------------------
 // Tiến độ theo từng cơ sở: thanh so với mục tiêu (vạch 100%), vạch nhịp hôm nay, vạch trung bình hệ thống.
@@ -393,7 +393,7 @@ export function StackColsChart({
         const n = groups.length || 1;
         const slot = (W - lw) / n;
         const cw = Math.min(cwMax, slot * 0.5);
-        const mx = nice(Math.max(1, ...groups.map((g) => sum(g.parts))), 3);
+        const mx = niceCount(Math.max(1, ...groups.map((g) => sum(g.parts))), 3);
         const y1 = mx[mx.length - 1] ?? 1;
         const sy = (v: number) => ((H - top - bot) * v) / y1;
         let lx = 0;
