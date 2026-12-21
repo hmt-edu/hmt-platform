@@ -103,3 +103,14 @@ test('chặn: Kế toán không vào được Báo cáo Kinh doanh', async ({ pa
   await page.goto(T2);
   await expect(forbidden(page)).toBeVisible();
 });
+
+// L-11 mục 7.1 (Code B soi 80%, 22/12): khung báo cáo không giới hạn bề ngang, màn rộng không thừa lề hai bên.
+test('Màn rộng 2200: vùng nội dung báo cáo trải hết bề ngang, không thừa lề', async ({ page }) => {
+  await enterAs(page, 'mkt.cs3');
+  await page.setViewportSize({ width: 2200, height: 900 });
+  await page.goto(T1);
+  await expect(page.getByRole('heading', { level: 1, name: 'Tổng quan công ty' })).toBeVisible();
+  const main = (await page.locator('.bc main.main').boundingBox())!;
+  const wrap = (await page.locator('.bc .wrap').boundingBox())!;
+  expect(Math.abs(wrap.width - main.width)).toBeLessThanOrEqual(1);
+});
