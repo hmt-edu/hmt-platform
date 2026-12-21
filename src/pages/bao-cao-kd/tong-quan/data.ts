@@ -235,3 +235,18 @@ export function cmpLabelOf(cmp: Compare, partial: boolean, month: MonthKey): str
   const prev = monthShort(shiftMonth(month, 1)); // shiftMonth lùi n tháng
   return partial ? `so cùng kỳ ${prev}` : `so ${prev}`;
 }
+
+/** Tỉ lệ chốt sau test (M06 bước CHOT) và tỉ lệ tái tục (M10_TAI_TUC) của một cơ sở, dạng 0..1, cho câu tóm tắt đầu trang. */
+export function branchRates(
+  m: SectionResult['metrics'],
+  id: string,
+): { close: number | null; renew: number | null } {
+  const steps = (m.M06_TI_LE_QUA_BUOC?.by_branch?.find((r) => r.branch_id === id)?.value ?? []) as {
+    step: string;
+    value: unknown;
+  }[];
+  return {
+    close: ratio(steps.find((x) => x.step === 'CHOT')?.value),
+    renew: ratio(m.M10_TAI_TUC?.by_branch?.find((r) => r.branch_id === id)?.value),
+  };
+}

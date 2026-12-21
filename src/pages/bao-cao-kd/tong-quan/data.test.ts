@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import type { ReportBranch } from '../reportContext';
 import {
+  branchRates,
   cmpLabelOf,
   joinBranches,
   lossTable,
@@ -85,5 +86,15 @@ describe('Tổng quan công ty: đổi khuôn số của report_business', () =>
     expect(cmpLabelOf('prev', true, '2026-12')).toBe('so cùng kỳ T11');
     expect(cmpLabelOf('prev', false, '2026-01')).toBe('so T12');
     expect(cmpLabelOf('yoy', true, '2026-12')).toBe('so T12 năm trước');
+  });
+  it('câu tóm tắt đọc tái tục ở M10_TAI_TUC (lỗi cũ: đọc khoá sai nên không bao giờ hiện «tái tục»)', () => {
+    const m = {
+      M06_TI_LE_QUA_BUOC: {
+        by_branch: [{ branch_id: 'b9', value: [{ step: 'CHOT', value: 58 }] }],
+      },
+      M10_TAI_TUC: { by_branch: [{ branch_id: 'b9', value: 33 }] },
+    };
+    expect(branchRates(m, 'b9')).toEqual({ close: 0.58, renew: 0.33 });
+    expect(branchRates(m, 'khac')).toEqual({ close: null, renew: null });
   });
 });
