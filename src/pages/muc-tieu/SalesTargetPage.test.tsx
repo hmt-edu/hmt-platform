@@ -5,7 +5,10 @@ import { ToastProvider } from '../../ui/Toast';
 import type { SalesTargetData } from './salesTargetLogic';
 import { SalesTargetPage } from './SalesTargetPage';
 
-const state = vi.hoisted(() => ({ data: null, saved: [] as unknown[] }));
+const state = vi.hoisted((): { data: SalesTargetData | null; saved: unknown[] } => ({
+  data: null,
+  saved: [],
+}));
 
 vi.mock('./useSalesTargets', () => ({
   useSalesTargets: () => ({ data: state.data, isError: false, refetch: vi.fn() }),
