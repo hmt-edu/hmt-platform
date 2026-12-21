@@ -31,7 +31,7 @@ declare
 begin
   -- Luật 922: ngày dừng bắt buộc, đúng dạng yyyy-mm-dd.
   v_date := app.import_date(p_row, 'ngay_dung', true);
-  -- Luật 922: ngày dừng không sau ngày vào lớp (nếu file có ngày vào lớp).
+  -- Luật 922: ngày dừng không trước ngày vào lớp (nếu file có ngày vào lớp).
   if app.import_date(p_row, 'ngay_vao_lop', false) > v_date then
     perform app.raise_error('HMT_NAP_NGAY_SAI', 'Cột ngay_dung không được trước ngày vào lớp.');
   end if;
