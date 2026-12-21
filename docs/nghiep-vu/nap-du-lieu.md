@@ -47,6 +47,11 @@ Thẻ 16.4 (PR A + D), Chat chốt 21/12 22:11. Kiểm thử: `922_nap_ghi_danh_
 - **Luật tiền:** ghi danh Dừng **không sinh đơn đầu kỳ**, giờ còn lại ghi sổ **0** (dòng đối chiếu `legacy_enrollment_check` giữ số của file). File còn giờ hoặc `hoc_phi_con_du_dong` > 0 cho dòng Dừng: dòng vẫn nạp, cảnh báo **«Cần xem: …»**, hệ thống không tự xử tiền.
 - Tab DOI_SOAT thêm `so_ghi_danh_dung`, `so_ghi_danh_bao_luu` (đơn vị `ban_ghi`): ghi danh có mã cũ ở tình trạng Dừng, Bảo lưu (`app.import_reconcile_value`).
 
+## Ghi danh «Dừng» không cần lớp (Code E, 22/12/2026, migration 928)
+Chat giao 03:15 22/12 sau lần nạp 16.2 staging (ghi danh Dừng ở lớp cũ đã đóng bị chuyển Chờ xếp lớp kèm giờ còn lại của file). Kiểm thử: `928_nap_dung_khong_can_lop.test.sql`.
+- `app.import_one_enrollment`: tình trạng Dừng thì **không cần lớp**. Lớp cũ đã đóng (không nạp) hay mã lớp không có trong tab Lớp đều nạp ghi danh **Dừng**, giờ còn lại 0, phiếu dừng Đã duyệt, không đơn đầu kỳ, không xếp lớp (luật 922 giữ nguyên, kể cả bắt buộc `ngay_dung`).
+- Tình trạng khác giữ luật cũ: lớp đã đóng → Chờ xếp lớp (mig 812); không tìm thấy lớp → `HMT_NAP_LOP_CHUA_CO`.
+
 ## Lớp nạp đánh số buổi nối tiếp (Code C, 08/12/2026, migration 817)
 Anh chốt 08/12 (câu 2), Chat chốt cách làm 17:20. Kiểm thử: `817_nap_lop_danh_so_buoi_noi_tiep.test.sql`.
 - Cột mới `app.class.legacy_sessions_done`: số buổi đã học ở hệ thống cũ (lớp tạo mới: 0). Chỉ nạp dữ liệu ghi, màn Lớp không sửa.
