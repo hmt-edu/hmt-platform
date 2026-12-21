@@ -1,6 +1,6 @@
 // Phần thuần của màn Chi tiết cơ sở (14.3): đổi số DB sang dạng bộ biểu đồ cần. DB trả tỉ lệ theo phần trăm (33.3), tiền theo đồng;
 // bộ biểu đồ nhận tỉ lệ 0..1. Không tính lại số nghiệp vụ: chỉ đổi đơn vị, sắp xếp, chọn câu kết luận từ số DB đã tính.
-import { statusOf, type Status } from '../charts/format';
+import { statusOf, toTrieu, type Status } from '../charts/format';
 import type { CohortGroup, DimRow, StepKey, StepRateRow } from './useT2Data';
 
 /** Phần trăm của DB (33.3) → tỉ lệ (0.333); null giữ null. */
@@ -78,7 +78,10 @@ export function smallThreshold(groups: CohortGroup[]): number {
 /** Câu kết luận cohort theo bản mẫu: so trung bình các nhóm gần nhất với các nhóm trước ở cột k (cột 2 hoặc cột cuối). */
 export function cohortTitle(groups: CohortGroup[], unit: string, target: string): string {
   const k = Math.min(2, Math.max(0, (groups[0]?.vals.length ?? 1) - 1));
-  const full = groups.filter((g) => !g.pre && g.vals[k] != null).map((g) => (g.vals[k] ?? 0) / 100); // allow-number: phần trăm sang tỉ lệ
+  // Nhóm không có cơ hội nào (n = 0) không có tỉ lệ: bỏ khỏi trung bình, kẻo kéo câu kết luận về 0%.
+  const full = groups
+    .filter((g) => !g.pre && g.n > 0 && g.vals[k] != null)
+    .map((g) => (g.vals[k] ?? 0) / 100); // allow-number: phần trăm sang tỉ lệ
   if (full.length < 3) return `Chưa đủ nhóm để so tốc độ ${target}`; // allow-number: cần ít nhất 1 nhóm cũ và 2 nhóm gần
   const recent = full.slice(-2);
   const old = full.slice(0, -2);
@@ -89,4 +92,18 @@ export function cohortTitle(groups: CohortGroup[], unit: string, target: string)
   return a2 < a1 * 0.9 // allow-number: chậm hơn 10% thì báo, như bản mẫu
     ? `Các nhóm ${unit} gần nhất ${target} chậm hơn: sau ${k} ${unit} đạt ${pct(a2)}, trước đó ${pct(a1)}`
     : `Tốc độ ${target} ổn định: sau ${k} ${unit} đạt khoảng ${pct((a1 + a2) / 2)}`;
+}
+
+/** Chú thích hai định nghĩa khác nhau (mig 917): phễu đếm theo nhóm cơ hội tạo trong kỳ (concept mục 6.1),
+ *  «HS đã test» đếm học sinh có phiếu test hoàn thành lần đầu trong kỳ; nên hai số không bằng nhau. */
+export const FUNNEL_NOTE = 'Phễu tính trên các cơ hội được tạo trong kỳ';
+export const TESTED_NOTE = 'HS đã test: học sinh có phiếu test hoàn thành lần đầu trong kỳ';
+
+/** Dữ liệu cho CumChart: DB trả tiền theo đồng, biểu đồ vẽ theo triệu (như bản mẫu). Không có mục tiêu thì 0. */
+export function cumInput(cumDong: number[], targetDong: number | null, forecastDong: number) {
+  return {
+    cum: cumDong.map(toTrieu),
+    target: targetDong == null ? 0 : toTrieu(targetDong),
+    forecast: toTrieu(forecastDong),
+  };
 }
