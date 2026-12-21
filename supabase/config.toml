@@ -439,6 +439,9 @@ verify_jwt = false
 [functions.file-cleanup]
 verify_jwt = false
 
+[functions.send-account-link]
+verify_jwt = false
+
 [functions.admin-users]
 verify_jwt = true
 
