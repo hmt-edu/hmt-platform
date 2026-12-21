@@ -544,8 +544,8 @@ declare
 begin
   select * into v_tot from app.bckd_e_renew(p_branches, p_from, p_to) r where r.branch_id is null;
   select * into v_cmp from app.bckd_e_renew(p_branches, p_cmp_from, p_cmp_to) r where r.branch_id is null;
-  -- T1 không có số chung hệ thống: gán bản ghi rỗng (where false, hàm không chạy) để câu return đọc được trường null.
-  select * into v_sys from app.bckd_e_renew(null, p_from, p_to) r where false;
+  -- T1 không có số chung hệ thống: gán bản ghi toàn null cùng tên cột (không gọi hàm) để câu return đọc được trường.
+  select null::uuid as branch_id, null::bigint as chot, null::bigint as lost, null::bigint as revenue into v_sys;
   if p_tier = 'T2' then
     select * into v_sys from app.bckd_e_renew(null, p_from, p_to) r where r.branch_id is null;
   end if;
@@ -606,8 +606,8 @@ declare
 begin
   select * into v_tot from app.bckd_e_renew(p_branches, p_from, p_to) r where r.branch_id is null;
   select * into v_cmp from app.bckd_e_renew(p_branches, p_cmp_from, p_cmp_to) r where r.branch_id is null;
-  -- T1 không có số chung hệ thống: gán bản ghi rỗng (where false, hàm không chạy) để câu return đọc được trường null.
-  select * into v_sys from app.bckd_e_renew(null, p_from, p_to) r where false;
+  -- T1 không có số chung hệ thống: gán bản ghi toàn null cùng tên cột (không gọi hàm) để câu return đọc được trường.
+  select null::uuid as branch_id, null::bigint as chot, null::bigint as lost, null::bigint as revenue into v_sys;
   if p_tier = 'T2' then
     select * into v_sys from app.bckd_e_renew(null, p_from, p_to) r where r.branch_id is null;
     select jsonb_build_object('grade', coalesce(jsonb_agg(jsonb_build_object('key', g.k, 'value', round(g.s::numeric / nullif(g.n, 0)), 'n', g.n) order by g.k), '[]'))
@@ -760,8 +760,8 @@ begin
                        app.get_setting_numeric('bc_dropout_bad_pct', b), false, b)))
     into v_by_branch
     from unnest(p_branches) b left join app.bckd_e_rates_out(p_branches, p_from, p_to) c on c.branch_id = b;
-  -- T1 không có số chung hệ thống: gán bản ghi rỗng (where false, hàm không chạy) để câu return đọc được trường null.
-  select * into v_sys from app.bckd_e_rates_out(null, p_from, p_to) r where false;
+  -- T1 không có số chung hệ thống: gán bản ghi toàn null cùng tên cột (không gọi hàm) để câu return đọc được trường.
+  select null::uuid as branch_id, null::bigint as start_n, null::bigint as out_n, null::bigint as stop_n into v_sys;
   if p_tier = 'T2' then
     select * into v_sys from app.bckd_e_rates_out(null, p_from, p_to) r where r.branch_id is null;
     with f as materialized (select * from app.bckd_e_flow(p_branches, p_from, p_to) f where f.out_kind is not null)
