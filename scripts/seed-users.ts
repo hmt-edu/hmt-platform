@@ -30,6 +30,8 @@ export const SEED_USERS: SeedUser[] = [
   { key: 'quantri.cs5', name: 'Quản trị CS5 (giả)', branch: 'CS5', roles: ['ADMIN'] },
   { key: 'truongcs.cs1', name: 'Trưởng CS1 (giả)', branch: 'CS1', roles: ['BRANCH_MANAGER'] },
   { key: 'truongcs.cs5', name: 'Trưởng CS5 (giả)', branch: 'CS5', roles: ['BRANCH_MANAGER'] },
+  // Trưởng cơ sở CS2 cho chạy thử nạp CS2 trên thử nghiệm (quản lý cơ sở của dữ liệu nạp, Migrate gom CS2).
+  { key: 'truongcs.cs2', name: 'Trưởng CS2 (giả)', branch: 'CS2', roles: ['BRANCH_MANAGER'] },
   { key: 'sale.cs1', name: 'Sale CS1 (giả)', branch: 'CS1', roles: ['SALES'] },
   { key: 'sale.cs5', name: 'Sale CS5 (giả)', branch: 'CS5', roles: ['SALES'] },
   { key: 'cskh.cs1', name: 'CSKH CS1 (giả)', branch: 'CS1', roles: ['CSKH'] },
