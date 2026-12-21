@@ -19,3 +19,13 @@ Chưa làm: BC-05 tái tục (chưa có bảng phiếu tái tục), BC-07 BTVN, 
 ## Bổ sung: BC-07 BTVN (migration 233)
 
 `report.homework_summary`: mỗi dòng gộp theo cơ sở, lớp, giáo viên của buổi giao bài, học sinh, tháng giao bài. Hai chỉ số **tách riêng** (R-GV-12): tỉ lệ làm bài = (Đã chấm + Làm chưa xong) ÷ (Đã chấm + Làm chưa xong + Không làm), không tính Không áp dụng, Nộp sau chưa tính tới khi cập nhật; điểm trung bình chỉ tính bài Đã chấm và Làm chưa xong (Không làm không thành điểm 0). Cột `completion_rate_percent`, `avg_score` để trống khi không có mẫu. Gộp tiếp theo lớp, giáo viên, cơ sở bằng cách **cộng các cột đếm** (`required_count`, `done_count`, `score_sum`, `score_count`), không lấy trung bình của tỉ lệ.
+
+## Bổ sung: lịch sử giai đoạn cơ hội (migration 910, việc 12.1)
+
+Nền cho Báo cáo Tuyển sinh. Chỉ dữ liệu, chưa có màn.
+
+- Bảng `app.opportunity_stage_history`: mỗi lần cơ hội đổi `stage_code` hoặc `substage_code` một dòng (`from_stage`, `to_stage`, `from_substage`, `to_substage`, `changed_at`, `changed_by`, `branch_id` = cơ sở lúc đổi), và một dòng tạo (`changed_at` = `created_at`; cơ hội nạp là ngày gốc). Cột `source`: `TAO`, `DOI`, `DO_LAI`. Chỉ thêm; sửa, xoá bị chặn (`HMT_LICH_SU_KHONG_SUA`). Đọc được khi đọc được cơ hội đó (RLS đi qua `opportunity_read`, chuyển cơ sở thì lịch sử theo cơ sở mới). Ghi chỉ qua trigger `opportunity_stage_history` trên `app.opportunity`.
+- `app.backfill_opportunity_stage_history()`: đổ lại từ `app.audit_log` cho cơ hội chưa có dòng lịch sử nào (chạy lại không nhân đôi). Giai đoạn lúc tạo = giá trị cũ của lần đổi đầu tiên trong nhật ký, không có thì giai đoạn hiện tại. Cơ sở mỗi dòng dựng lại từ các lần đổi `branch_id` trong nhật ký. Không cấp cho ai; migration 910 gọi một lần.
+- `report.opportunity_reached` (security_invoker): mỗi cơ hội đang dùng một dòng: `max_stage`, `current_stage`, `reached_l4_at` … `reached_l8_at` (lần đầu đạt). Đường chuẩn L1 → L4 → L5 → L6 → L7 → L8; L2, L3 là nhánh rơi. «Đã đạt Lk» = từng ở Lk hoặc giai đoạn sau Lk trên đường chuẩn (nhảy thẳng L4 → L6 thì ngày đạt L5 = ngày đạt L6); rơi về L2, L3 sau đó không mất mốc đã đạt.
+- Công cụ dọn dữ liệu cơ sở (staging, mig 852, 853): bảng phân loại XOA pha 1; khoá ngoại về cơ hội `on delete cascade` (ứng dụng không xoá cơ hội, chỉ công cụ dọn xoá, và hàm dọn tắt trigger chặn xoá trong lúc chạy).
+- Giới hạn: cơ hội nạp từ Sheet chỉ có giai đoạn lúc nạp, nên mọi mốc đã đạt của chúng tính ở ngày gốc (`created_at`); không có ngày chuyển thật trên Sheet.
