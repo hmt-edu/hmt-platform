@@ -39,15 +39,15 @@ grant execute on all functions in schema pg_temp to public;
 
 -- ---------- Người dùng giả ----------
 create temp table u (key text primary key, id uuid not null default gen_random_uuid());
-insert into u (key) values ('admin'), ('bm1'), ('bm1b'), ('sales1'), ('sales1b'), ('sales5'), ('ke');
+insert into u (key) values ('admin'), ('bm1'), ('bm1b'), ('sales1'), ('sales1b'), ('sales5'), ('ke'), ('mk1');
 grant select on u to authenticated;
 insert into auth.users (id, aud, role, email) select id, 'authenticated', 'authenticated', key || '@d917.hoamatoan.invalid' from u;
 insert into app.user_account (id, display_name, login_name, branch_id, must_change_password)
 select u.id, 'Giả ' || u.key, u.key || '@d917.hoamatoan.invalid', (select id from app.branch where code = v.cs), false
-  from u join (values ('admin', 'CS1'), ('bm1', 'CS1'), ('bm1b', 'CS1'), ('sales1', 'CS1'), ('sales1b', 'CS1'), ('sales5', 'CS5'), ('ke', 'CS1')) as v (key, cs) on v.key = u.key;
+  from u join (values ('admin', 'CS1'), ('bm1', 'CS1'), ('bm1b', 'CS1'), ('sales1', 'CS1'), ('sales1b', 'CS1'), ('sales5', 'CS5'), ('ke', 'CS1'), ('mk1', 'CS1')) as v (key, cs) on v.key = u.key;
 insert into app.user_role (user_id, role_code)
 select u.id, v.role from u join (values ('admin', 'ADMIN'), ('bm1', 'BRANCH_MANAGER'), ('bm1b', 'BRANCH_MANAGER'), ('sales1', 'SALES'), ('sales1b', 'SALES'),
-  ('sales5', 'SALES'), ('ke', 'ACCOUNTANT')) as v (key, role) on v.key = u.key;
+  ('sales5', 'SALES'), ('ke', 'ACCOUNTANT'), ('mk1', 'MARKETER')) as v (key, role) on v.key = u.key;
 update app.user_role set is_active = false where role_code = 'ADMIN' and is_active and user_id not in (select id from u);
 select pg_temp.sudo($$insert into app.feature_flag (module_code, branch_id, enabled) select m, id, true from app.branch, (values ('BAN_HANG'), ('VAN_HANH_LOP')) v (m) where code = 'CS1'
   on conflict (module_code, branch_id) do update set enabled = true$$);
@@ -382,6 +382,19 @@ select ok((select x ->> 'status' from jsonb_array_elements(pg_temp.mt('TUYEN_SIN
 
 -- Ma trận quyền đổi qua app.save_permission_matrix, có ghi chú.
 select ok(exists (select from app.permission_version where note like 'Mig 917%'), 'Quyền: đổi ma trận qua app.save_permission_matrix, có phiên bản và ghi chú');
+
+-- Luật R-V2-09 + anh chốt 16:32 21/12: ba vai Marketing xem mọi cơ sở, cả Chi tiết cơ sở lẫn Tổng quan công ty.
+select is((select string_agg(role_code || ':' || module_code || ':' || scope_code, ',' order by role_code, module_code) from app.permission
+            where module_code in ('BC_KD_CO_SO', 'BC_KD_TONG_QUAN') and action_code = 'XEM' and is_active
+              and role_code in ('MARKETER', 'MARKETING', 'MARKETING_MANAGER')),
+          'MARKETER:BC_KD_CO_SO:TOAN_HE_THONG,MARKETER:BC_KD_TONG_QUAN:TOAN_HE_THONG,'
+          || 'MARKETING:BC_KD_CO_SO:TOAN_HE_THONG,MARKETING:BC_KD_TONG_QUAN:TOAN_HE_THONG,'
+          || 'MARKETING_MANAGER:BC_KD_CO_SO:TOAN_HE_THONG,MARKETING_MANAGER:BC_KD_TONG_QUAN:TOAN_HE_THONG',
+          'Quyền Marketing: Chi tiết cơ sở và Tổng quan công ty phạm vi tất cả cơ sở');
+select pg_temp.claims(pg_temp.uid('mk1'), 'aal1');
+select is((select count(*)::int from jsonb_array_elements(pg_temp.rb('KET_QUA', 'T1', null) -> 'meta' -> 'branches')),
+          (select count(*)::int from app.branch where is_active), 'Quyền Marketing: Tổng quan công ty gồm mọi cơ sở đang hoạt động');
+select is(pg_temp.err('select pg_temp.rb(''KET_QUA'', ''T2'', ''CS5'')'), null, 'Quyền Marketing: Chi tiết cơ sở chọn được cơ sở khác cơ sở chính');
 
 select * from finish();
 rollback;
