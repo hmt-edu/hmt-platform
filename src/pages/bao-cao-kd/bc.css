@@ -420,7 +420,7 @@
   border-bottom-color: var(--border);
 }
 .bc .fbar-in {
-  max-width: 1376px;
+  /* Không giới hạn bề ngang: lề hai bên không thừa khi màn rộng hoặc thu phóng 80% (L-11 mục 7.1). */
   margin: 0 auto;
   width: 100%;
   display: flex;
@@ -564,7 +564,7 @@
 
 /* ---------- Content ---------- */
 .bc .wrap {
-  max-width: 1440px;
+  /* Không giới hạn bề ngang, như thanh lọc (L-11 mục 7.1). */
   margin: 0 auto;
   padding: 20px 32px 72px;
 }
