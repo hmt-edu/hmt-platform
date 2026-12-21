@@ -31,7 +31,7 @@ import {
   type Thresholds,
 } from './data';
 
-type Ctx = { branches: ReportBranch[]; pace: number; th: Thresholds; cmpLabel: string };
+export type Ctx = { branches: ReportBranch[]; pace: number; th: Thresholds; cmpLabel: string };
 
 const API_OF: Record<SectionKey, ApiSection> = {
   ketqua: 'KET_QUA',

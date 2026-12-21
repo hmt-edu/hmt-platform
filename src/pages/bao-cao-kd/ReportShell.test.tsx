@@ -14,7 +14,7 @@ const who = vi.hoisted(() => ({ modules: new Set<string>(), all: false, own: 'b1
 
 vi.mock('../../layout/useProduct', () => ({ useProduct: () => undefined }));
 // Bài này chỉ thử khung; màn Tổng quan (14.2) gọi DB nên thay bằng tiêu đề và dòng kỳ của khung.
-vi.mock('./t1/CompanyOverview', async () => {
+vi.mock('./tong-quan/CompanyOverview', async () => {
   const { useReport } = await import('./reportContext');
   const { monthLabel } = await import('./reportNav');
   return {
