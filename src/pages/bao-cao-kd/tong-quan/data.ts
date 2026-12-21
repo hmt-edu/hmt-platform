@@ -107,7 +107,7 @@ export const reach = (value: Num, target: Num): Num =>
 /** Tải bốn phần của Tầng 1, báo khung đang tải và thời điểm số liệu. */
 export function useT1Sections() {
   const supabase = useDb();
-  const { period, cmp, refreshKey, setBusy, setUpdatedAt } = useReport();
+  const { period, cmp, refreshKey, setBusy } = useReport();
   const results = useQueries({
     queries: API_SECTIONS.map((s) => ({
       queryKey: ['bckd', 'T1', s, period.from, period.to, cmp, refreshKey],
@@ -122,11 +122,7 @@ export function useT1Sections() {
     })),
   });
   const loading = results.some((r) => r.isPending);
-  const asOf = results.find((r) => r.data)?.data?.meta.as_of ?? null;
   useEffect(() => setBusy(loading), [loading, setBusy]);
-  useEffect(() => {
-    setUpdatedAt(asOf ? `Số liệu đến ${asOf.slice(8, 10)}/${asOf.slice(5, 7)}` : null);
-  }, [asOf, setUpdatedAt]);
   useEffect(() => () => setBusy(false), [setBusy]);
   const by = Object.fromEntries(API_SECTIONS.map((s, i) => [s, results[i]])) as Record<
     ApiSection,

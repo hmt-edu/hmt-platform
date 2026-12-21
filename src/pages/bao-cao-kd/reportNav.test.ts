@@ -8,6 +8,7 @@ import {
   readFilters,
   reportHref,
   shiftMonth,
+  updateLine,
   vnToday,
   writeFilters,
 } from './reportNav';
@@ -98,5 +99,16 @@ describe('Báo cáo Kinh doanh: phần đang xem khi cuộn', () => {
   });
   it('cuộn tới đáy trang thì phần cuối', () => {
     expect(activeSection(tops, 140, true)).toBe('lop');
+  });
+});
+
+describe('Báo cáo Kinh doanh: dòng đầu khung (Chat 00:44 22/12)', () => {
+  it('«Số liệu tới hh:mm dd/mm» theo giờ VN lúc tải số xong', () => {
+    // 02:15 UTC ngày 22 = 09:15 ngày 22 ở VN; 17:30 UTC ngày 31/12 = 00:30 ngày 01/01 ở VN.
+    expect(updateLine(new Date('2026-12-22T02:15:00Z'))).toBe('Số liệu tới 09:15 22/12');
+    expect(updateLine(new Date('2026-12-31T17:30:00Z'))).toBe('Số liệu tới 00:30 01/01');
+  });
+  it('chưa tải xong lần nào thì không có dòng', () => {
+    expect(updateLine(null)).toBeNull();
   });
 });
