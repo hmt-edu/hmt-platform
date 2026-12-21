@@ -74,3 +74,8 @@ Chỉ cấu hình và gom, **chưa chạy trên Sheet thật** (kiểm bằng d�
 
 ## Kiểm thử
 `scripts/apps-script/chuan-bi-nap/chuan-bi-nap.test.ts` và `chuan-bi-nap-phase1.test.ts` (Vitest, bảng tính giả, dữ liệu giả): từng hàm làm sạch và một lượt gom đủ 8 tab + `DOI_SOAT` + `CAN_NGUOI_XEM`. Chưa chạy trên Sheet thật: anh chạy Soát khuôn trước rồi báo lại chỗ thiếu tiêu đề.
+
+### Nạp bổ sung và nguồn trống mặc định (11.5, 21/12)
+- **`CAU_HINH_CO_SO` thêm cột `bo_sung`** (cuối hàng 1). «Có» (chỉ với `phase` = 1): chỉ xuất khách **đã chốt** (giai đoạn L8, thành L8D kèm ngày chốt) và khách **không có nguồn ở dòng nào**; mọi khách khác ghi TRUY_VET `BO_QUA` «ngoài nạp bổ sung» (không ghi CAN_NGUOI_XEM). Không xuất phiếu test (dòng Hẹn test ghi TRUY_VET «nạp bổ sung không nạp phiếu test»). Cách sinh `legacy_ref`, `ngay_tao` giữ nguyên Phase 1 nên khách đã nạp trước đó không bị nạp trùng (nếu lỡ có thì báo TRÙNG). Trống: Phase 1 như cũ. Ở bảng tính đã dùng, thêm tay tiêu đề `bo_sung` vào cuối hàng 1.
+- **QUY_DOI mục `NGUON` khoá `*`** (gia_tri_cu = `*`): nguồn mặc định khi khách không có nguồn ở dòng nào, cùng cách viết `loại|nguồn|medium` như các dòng khác (ví dụ `Telemarketing|Cold Call|Buy`). Không có dòng `*` thì để trống như cũ và nạp báo `HMT_THIEU_NGUON`. Dòng `*` áp cho MỌI khách không nguồn; vì vậy chỉ điền khi chạy chế độ bổ sung hoặc khi đã biết đúng những khách đó. Nguồn, kênh phải có thật trong danh mục QT-07 (nguồn có kênh con thì bắt buộc kênh).
+- Kiểm thử: `chuan-bi-nap-phase1.test.ts` mục «chế độ nạp bổ sung».

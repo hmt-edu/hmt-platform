@@ -796,3 +796,198 @@ describe('Phase 1 CS4: tra chéo tên con giữa Hẹn test và MKT (A-1314 vi�
     expect(String(c?.danh_sach_em)).toContain('Em Mẫu D');
   });
 });
+
+describe('Phase 1 CS4: chế độ nạp bổ sung (11.5) và nguồn trống mặc định «*»', () => {
+  const head = [
+    'Ngày',
+    'Họ và tên HS',
+    'Lớp',
+    'Trường',
+    'SĐT HS',
+    'Họ và tên PH',
+    'SĐT PH',
+    'Nhu cầu KH',
+    'Nguồn',
+    'Cơ sở',
+    'Người phụ trách',
+    'Tình trạng',
+    'Note Marketing',
+    'Valid',
+  ];
+  // Bốn khách: Chốt (nguồn có), thường (nguồn có), thường thiếu nguồn, Chốt thiếu nguồn.
+  const dong = (ngay: number, ten: string, sdt: string, nguon: string, tt: string) => [
+    'x',
+    ngay,
+    ten,
+    '7',
+    '',
+    '',
+    'PH ' + ten,
+    sdt,
+    '',
+    nguon,
+    'HMT4',
+    'Tư vấn Mẫu',
+    tt,
+    '',
+    'TRUE',
+  ];
+  const mk = () =>
+    book('MK', [
+      sheet('Lead MKT T1-2026', [
+        ['LƯU Ý'],
+        [''],
+        ['', ...head],
+        dong(5, 'Học sinh Mẫu 71', '0900000071', 'Page T9', 'Chốt'),
+        dong(6, 'Học sinh Mẫu 72', '0900000072', 'Page T9', 'Tiềm năng LV1'),
+        dong(7, 'Học sinh Mẫu 73', '0900000073', '', 'Tiềm năng LV1'),
+        dong(8, 'Học sinh Mẫu 74', '0900000074', '', 'Chốt'),
+      ]),
+    ]);
+  const trong = () => ({
+    cl: book('CL4', [
+      sheet('1. Thông tin HS', [
+        ['Họ tên', 'SDT(1) - Mã', 'SDT(2)'],
+        ['Hàm', 'Điền đủ', 'Điền đủ'],
+      ]),
+    ]),
+    hp: book('HP4', [
+      sheet('3. Đang học', [
+        ['Họ tên', 'SĐT(1)', 'SĐT(2)'],
+        ['x', 'x', 'x'],
+      ]),
+    ]),
+    ht: book('HT4', [
+      sheet('2026 - OFF', [
+        [
+          'Thứ',
+          'Ngày',
+          'Giờ',
+          'Họ và tên con',
+          'Lớp ',
+          'Trường ',
+          'Phụ huynh',
+          'SĐT ',
+          'Nguồn',
+          'Điểm test',
+          'Người tư vấn',
+          'Tình trạng',
+          'Note',
+          'GV trực chấm test',
+          'ID test',
+        ],
+        [],
+        [
+          'T2',
+          '09/01/2026',
+          '18h',
+          'Học sinh Mẫu 71',
+          '7',
+          '',
+          'PH',
+          '0900000071',
+          'Page T9',
+          '5',
+          'Tư vấn Mẫu',
+          'Đã test',
+          '',
+          '',
+          '',
+        ],
+      ]),
+    ]),
+  });
+  function chay(boSung: string, macDinh: boolean) {
+    const f = trong();
+    const prep = book('PREP', []);
+    const g = load({ MK: mk(), CL4: f.cl, HT4: f.ht, HP4: f.hp }, prep);
+    g.taoCauHinh?.();
+    const row = prep.getSheetByName('CAU_HINH_CO_SO')?.data[4] as unknown[];
+    Object.assign(row, [
+      'CS4',
+      'HMT4-NK; HMT4',
+      'Có',
+      'CL4',
+      'HT4',
+      'HP4',
+      '',
+      '2026-11-17',
+      1000,
+      'MK',
+      1,
+      '2026-01-01',
+      'qlmau',
+      boSung,
+    ]);
+    const qd = prep.getSheetByName('QUY_DOI');
+    qd?.data.push(['NHAN_VIEN', 'Tư vấn Mẫu', 'tuvanmau', '', '']);
+    qd?.data.push(['CO_HOI', 'Chốt', 'L8', '', '']);
+    qd?.data.push(['CO_HOI', 'Tiềm năng LV1', 'L2', '', '']);
+    if (macDinh) qd?.data.push(['NGUON', '*', 'Telemarketing|Cold Call|Buy', '', '']);
+    g.gomVaLamSach?.();
+    return (n: string): Record<string, unknown>[] => {
+      const s = prep.getSheetByName(n);
+      if (!s) return [];
+      const [h, ...rows] = s.data as string[][];
+      return rows.map((r) => Object.fromEntries((h ?? []).map((x, i) => [x, r[i]])));
+    };
+  }
+
+  it('bổ sung = Có: chỉ xuất khách chốt và khách thiếu nguồn; Chốt vẫn L8D kèm ngày chốt', () => {
+    const tab = chay('Có', true);
+    const c = tab('05_COHOI');
+    expect(c.map((x) => x.ma_cu)).toEqual(['0900000071', '0900000073', '0900000074']);
+    expect(c[0]).toMatchObject({
+      giai_doan: 'L8',
+      nhom_con: 'L8D',
+      ngay_chot_don_sheet: '2026-01-05',
+    });
+  });
+
+  it('bổ sung: khách thường đã có nguồn bị bỏ, TRUY_VET ghi lý do; tổng dòng nguồn vẫn khớp', () => {
+    const v = chay('Có', true)('TRUY_VET');
+    expect(v.find((r) => r.khoa === '0900000072' && r.tab === 'Lead MKT T1-2026')).toMatchObject({
+      ket_qua: 'BO_QUA',
+    });
+    expect(
+      String(v.find((r) => r.khoa === '0900000072' && r.tab === 'Lead MKT T1-2026')?.ly_do),
+    ).toContain('ngoài nạp bổ sung');
+    expect(v.filter((r) => r.tab === 'Lead MKT T1-2026')).toHaveLength(4);
+  });
+
+  it('bổ sung: không xuất phiếu test, dòng Hẹn test ghi TRUY_VET «không nạp phiếu test»', () => {
+    const tab = chay('Có', true);
+    expect(tab('06_PHIEUTEST')).toHaveLength(0);
+    const ht = tab('TRUY_VET').filter((r) => r.tab === '2026 - OFF');
+    expect(ht).toHaveLength(1);
+    expect(ht[0]).toMatchObject({ ket_qua: 'BO_QUA' });
+    expect(String(ht[0]?.ly_do)).toContain('không nạp phiếu test');
+  });
+
+  it('khoá «*» ở NGUON: nguồn trống lấy giá trị mặc định (chỉ 5 dòng thiếu nguồn trong chế độ bổ sung)', () => {
+    const c = chay('Có', true)('05_COHOI');
+    const thieu = c.find((x) => x.ma_cu === '0900000073');
+    expect(thieu).toMatchObject({ nguon_goc: 'Telemarketing', nguon: 'Cold Call', medium: 'Buy' });
+    expect(c.find((x) => x.ma_cu === '0900000071')).toMatchObject({ nguon_goc: 'Marketing' });
+  });
+
+  it('không có khoá «*»: nguồn trống giữ trống như cũ (nạp sẽ báo thiếu nguồn)', () => {
+    const c = chay('Có', false)('05_COHOI');
+    expect(c.find((x) => x.ma_cu === '0900000073')).toMatchObject({
+      nguon_goc: '',
+      nguon: '',
+      medium: '',
+    });
+  });
+
+  it('bổ sung trống (mặc định): Phase 1 như cũ, xuất cả bốn khách và phiếu test', () => {
+    const tab = chay('', false);
+    expect(tab('05_COHOI').map((x) => x.ma_cu)).toEqual([
+      '0900000071',
+      '0900000072',
+      '0900000073',
+      '0900000074',
+    ]);
+    expect(tab('06_PHIEUTEST')).toHaveLength(1);
+  });
+});
