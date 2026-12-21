@@ -21,7 +21,7 @@ select b.code as co_so,
 select b.code as co_so, to_char(o.created_at at time zone 'Asia/Ho_Chi_Minh', 'YYYY-MM') as thang_tao, count(*) as so_co_hoi
   from app.opportunity o
   join app.branch b on b.id = o.branch_id
- where b.code in ('CS4', 'CS5')
+ where b.code in ('CS1', 'CS2', 'CS4', 'CS5')
    and (o.imported_at at time zone 'Asia/Ho_Chi_Minh')::date = date '2026-12-21'
  group by 1, 2
  order by 1, 2;
