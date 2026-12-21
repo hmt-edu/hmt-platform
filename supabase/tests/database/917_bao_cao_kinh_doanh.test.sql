@@ -278,7 +278,7 @@ select is(pg_temp.err('select pg_temp.rb(''KET_QUA'', ''T2'', ''CS4'')'), 'HMT_K
 select is(pg_temp.err('select pg_temp.rb(''KET_QUA'', ''T2'', null)'), 'HMT_BAO_CAO_THIEU_CO_SO', 'Chặn: Chi tiết cơ sở không chọn cơ sở');
 select is(pg_temp.err('select pg_temp.rb(''KET_QUA'', ''T3'')'), 'HMT_BAO_CAO_TANG_SAI', 'Chặn: loại báo cáo lạ');
 select is(pg_temp.err('select pg_temp.rb(''LA'')'), 'HMT_BAO_CAO_PHAN_SAI', 'Chặn: phần báo cáo lạ');
-select is(pg_temp.err('select pg_temp.rb(''TAI_TUC'')'), 'HMT_BAO_CAO_PHAN_CHUA_CO', 'Phần Tái tục chưa có (mig 918) thì báo rõ');
+select is(pg_temp.err('select pg_temp.rb(''TAI_TUC'')'), null, 'Phần Tái tục (mig 918) gọi được qua hàm chung');
 select is(pg_temp.err(format('select app.report_business(''T2'', ''KET_QUA'', %L, %L, %L)', '2026-12-21', '2026-12-01', pg_temp.cs('CS1'))),
           'HMT_BAO_CAO_KHOANG_NGAY_SAI', 'Chặn: ngày đến trước ngày từ');
 select is(pg_temp.err(format('select app.report_business(''T2'', ''KET_QUA'', %L, %L, %L, ''week'')', '2026-12-01', '2026-12-21', pg_temp.cs('CS1'))),
