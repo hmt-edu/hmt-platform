@@ -39,9 +39,13 @@ function rest(total: number, names: string[] | undefined): number {
   return Math.max(0, total - (names?.length ?? 0));
 }
 
-/** Bước không chặn việc hoàn tất khi tham số session_done_requires_review tắt (Q-198, như máy chủ app.session_missing). */
-const isOptional = (key: SessionStep['key'], requiresReview: boolean | null) =>
-  requiresReview === false && (key === 'grading' || key === 'homework');
+/**
+ * Bước không chặn việc hoàn tất khi tham số session_done_requires_review tắt (Q-198, như máy chủ app.session_missing).
+ * Buổi Kiểm tra luôn đòi đủ điểm, không theo tham số (Q-59, mig 907).
+ */
+const isOptional = (o: SessionOverview, key: SessionStep['key'], requiresReview: boolean | null) =>
+  requiresReview === false &&
+  (key === 'homework' || (key === 'grading' && o.review_form !== EXAM_FORM));
 
 /** Bước đang cần làm (Chưa làm / Đang làm); bước Chờ hoặc Bỏ qua không tính. */
 function stepItems(o: SessionOverview, attendanceNames: string[] | null): MissingItem[] {
@@ -156,7 +160,7 @@ export function buildMissing(
   requiresReview: boolean | null = null,
 ): MissingItem[] {
   const items = stepItems(o, attendanceNames).filter(
-    (item) => item.key === 'other' || !isOptional(item.key, requiresReview),
+    (item) => item.key === 'other' || !isOptional(o, item.key, requiresReview),
   );
   // Máy chủ còn lý do khác mà các bước đều đủ: vẫn báo, không có nút Đi tới.
   if (items.length === 0 && o.pending_reason) {
@@ -176,7 +180,7 @@ export function buildMissing(
 export function buildOptional(o: SessionOverview, requiresReview: boolean | null): MissingItem[] {
   if (o.status_code === 'DONE') return [];
   return stepItems(o, null).filter(
-    (item) => item.key !== 'other' && isOptional(item.key, requiresReview),
+    (item) => item.key !== 'other' && isOptional(o, item.key, requiresReview),
   );
 }
 

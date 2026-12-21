@@ -94,6 +94,14 @@ describe('Các bước của buổi dạy (GV-04)', () => {
     expect(steps[2]?.title).toBe('Chấm điểm kiểm tra');
   });
 
+  it('buổi Kiểm tra: chưa có nội dung thì bỏ qua, không đòi (Q-231); cả lớp không làm bài thì không còn gì để chấm', () => {
+    const exam = { ...base, review_form: 'DIEM', has_content: false, homework_text: null };
+    expect(buildSteps(exam)[1]?.state).toBe('SKIP');
+    const marked = { ...exam, attendance_marked: exam.attendance_total };
+    expect(buildSteps({ ...marked, grading_present: 0, grading_done: 0 })[2]?.state).toBe('DONE');
+    expect(buildSteps({ ...marked, grading_present: 2, grading_done: 0 })[2]?.state).toBe('TODO');
+  });
+
   it('chưa điểm danh em nào thì chấm chờ điểm danh', () => {
     const steps = buildSteps({ ...base, attendance_marked: 0 });
     expect(steps[0]?.state).toBe('TODO');

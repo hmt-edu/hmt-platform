@@ -18,6 +18,19 @@ describe('AutoSaveStatusView', () => {
     expect(screen.queryByText('Đã lưu tự động')).toBeNull();
   });
 
+  it('còn ô sai chưa lưu thì không ghi «Đã lưu tự động»', () => {
+    render(
+      <AutoSaveStatusView
+        status={saved}
+        onRetry={() => undefined}
+        autoLabel
+        unsavedNote="Còn 1 ô chưa lưu"
+      />,
+    );
+    expect(screen.getByText('Còn 1 ô chưa lưu')).toBeTruthy();
+    expect(screen.queryByText('Đã lưu tự động')).toBeNull();
+  });
+
   it('màn khác giữ «Đã lưu hh:mm»', () => {
     render(<AutoSaveStatusView status={saved} onRetry={() => undefined} />);
     expect(screen.getByText('Đã lưu 12:30')).toBeTruthy();

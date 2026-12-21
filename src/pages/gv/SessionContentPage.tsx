@@ -121,7 +121,7 @@ function ContentForm({ overview, reload }: { overview: SessionOverview; reload: 
   }
   const client = useQueryClient();
   const [gate, setGate] = useState<MissingItem[] | null>(null);
-  /** Lưu nốt, chốt buổi nếu đủ bước (tự lưu không chốt, mig 822), rồi sang bước chấm. */
+  /** Lưu nốt, buổi thường thì chốt buổi nếu đủ bước (tự lưu không chốt, mig 822), rồi sang bước chấm. */
   async function goNext() {
     // Chưa chọn Giao hoặc Không giao BTVN: ra hộp báo như các bước khác (Chat 20:21 17/12, Ra soát mục 1), không chỉ thông báo nhỏ.
     if (content.modeBlocker) {
@@ -145,7 +145,8 @@ function ContentForm({ overview, reload }: { overview: SessionOverview; reload: 
       });
       return;
     }
-    if (overview.status_code === 'DA_CHOT') {
+    // Buổi Kiểm tra: chỉ chuyển bước, chấm điểm xong mới chốt (Q-59).
+    if (overview.status_code === 'DA_CHOT' && overview.review_form !== EXAM_FORM) {
       try {
         await complete.mutateAsync();
       } catch (error) {

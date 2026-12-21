@@ -14,11 +14,14 @@ export function AutoSaveStatusView({
   status,
   onRetry,
   autoLabel = false,
+  unsavedNote,
 }: {
   status: AutoSaveStatus;
   onRetry: () => void;
   /** Artifact S09 (Chat 12:18 15/12): không lỗi, không đang lưu thì ghi «Đã lưu tự động ✓» (rê chuột đọc giờ lưu). */
   autoLabel?: boolean;
+  /** Còn ô nhập sai nên chưa lưu («Còn 1 ô chưa lưu»): thay chữ đã lưu, để không hiểu nhầm là đã lưu hết. */
+  unsavedNote?: string | undefined;
 }) {
   // Luôn giữ chỗ cùng chiều cao và đủ rộng cho «Đã lưu hh:mm» (hàng xếp dòng trên điện thoại không nhảy dòng): dòng trạng thái hiện ra lúc bắt đầu lưu không được đẩy nội dung bên dưới (cú bấm vào ô điểm danh,
   // nút «Em kế» ngay lúc rời ô chữ từng rơi trật chỗ vì màn tụt xuống).
@@ -42,6 +45,11 @@ export function AutoSaveStatusView({
         >
           {status.state === 'saving' ? (
             'Đang lưu…'
+          ) : unsavedNote ? (
+            <span className="inline-flex items-center gap-1.5 text-on-warning-subtle">
+              {unsavedNote}
+              <Icon name="alert" size={16} />
+            </span>
           ) : autoLabel ? (
             <span className="inline-flex items-center gap-1.5 text-on-success-subtle">
               Đã lưu tự động

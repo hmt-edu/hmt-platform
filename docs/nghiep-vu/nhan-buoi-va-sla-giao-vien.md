@@ -61,7 +61,7 @@ Nhãn thành các TRƯỜNG riêng để Danh sách của Lịch dạy (/gv/lich
 
 | Hàm | Làm gì | Ai gọi |
 |---|---|---|
-| `app.session_missing_items(buổi, tiến độ)` | danh sách việc còn thiếu «Điểm danh x/y, Nội dung, Nhận xét x/y, BTVN x/y» (R-GIO-06, Q-198); tách từ `session_labels`, không đổi luật | nội bộ (`session_labels`, `session_fields`) |
+| `app.session_missing_items(buổi, tiến độ)` | danh sách việc còn thiếu «Điểm danh x/y, Nội dung, Nhận xét x/y, BTVN x/y» (R-GIO-06, Q-198; buổi Kiểm tra luôn nêu điểm, Q-59); tách từ `session_labels`, không đổi luật | nội bộ (`session_labels`, `session_fields`) |
 | `app.session_deadline_field(buổi)` | trường «Hạn hoàn tất»: `QUA_HAN` Quá hạn (qua hạn, chưa đóng dấu, cả buổi Nháp) · `SAP_QUA_HAN` Sắp quá hạn (đã kết thúc, hạn còn dưới `teacher_deadline_soon_hours`) · `CON_HAN` Còn hạn · `DUNG_HAN` / `TRE_HAN` theo dấu R-GV-05. Null: buổi Huỷ, Done chưa có dấu. «Trễ hạn» KHÔNG dùng cho buổi chưa xong (F2) | nội bộ (`session_fields`, `teacher_class_overview`) |
 | `app.session_fields(buổi, kết quả nhãn)` | `{work, deadline, class_report, attendance_match, substitute}`. Tiến độ việc: Chưa tới giờ · Chưa chốt danh sách · Đang diễn ra · Chưa điểm danh · Còn thiếu: … · Đã đủ · Thiếu nhận xét · BTVN treo n bài. Báo cáo lớp (Đã chốt, Done): Đã xuất · Chưa xuất · Chưa tới hạn. Điểm danh khớp vận hành (Đã chốt, đã tới giờ): Lệch n em · Không lệch. Dạy thay: true/false (R-LOP-11) | nội bộ (`teacher_my_sessions`) |
 | `app.teacher_my_sessions` (809) | thêm `fields` mỗi dòng; thêm `grid_first_hour`, `grid_last_hour` (khung giờ lưới, tham số chung). Không đổi chữ ký, quyền, phạm vi | /gv Lịch dạy |
