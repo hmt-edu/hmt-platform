@@ -225,12 +225,18 @@ function KetQua({ m, ctx }: { m: SectionResult['metrics']; ctx: Ctx }) {
     cs: b.slot,
     name: b.name,
     sub: fMoney(num(r.value) ?? 0),
-    months: ((r.months12 ?? []) as Record<string, unknown>[]).map((x) => ({
-      label: monthShort(String(x.month).slice(0, 7)),
-      moi: toTrieu(num(x.new) ?? 0),
-      tt: toTrieu((num(x.renew) ?? 0) + (num(x.renew_out) ?? 0)),
-      target: num(x.target) == null ? null : toTrieu(num(x.target) ?? 0),
-    })),
+    months: ((r.months12 ?? []) as Record<string, unknown>[]).map((x, i, all) => {
+      const sum = (num(x.new) ?? 0) + (num(x.renew) ?? 0) + (num(x.renew_out) ?? 0);
+      // Tháng đang chạy: dự báo cả tháng theo nhịp (bản mẫu «Dự báo phần còn lại»), chỉ để vẽ, không lưu.
+      const fc = i === all.length - 1 && ctx.pace > 0 && ctx.pace < 1 ? sum / ctx.pace : null;
+      return {
+        label: monthShort(String(x.month).slice(0, 7)),
+        moi: toTrieu(num(x.new) ?? 0),
+        tt: toTrieu((num(x.renew) ?? 0) + (num(x.renew_out) ?? 0)),
+        target: num(x.target) == null ? null : toTrieu(num(x.target) ?? 0),
+        forecast: fc == null ? null : toTrieu(fc),
+      };
+    }),
   }));
   const hsRows = joinBranches(hs?.by_branch, ctx.branches).map(({ b, r }) => ({
     b,
@@ -325,6 +331,23 @@ function KetQua({ m, ctx }: { m: SectionResult['metrics']; ctx: Ctx }) {
   const m4Avg = num(m4?.value);
   const gap = ctx.th.bc_discount_gap_pp;
   const m4W = pick(m4Rows, (x) => x.v, true);
+  // Vế «CSx hụt mục tiêu n/6 tháng gần nhất»: cơ sở kéo số xuống (worst), tháng đang chạy so với nhịp.
+  const missN = (() => {
+    if (!worst) return null;
+    const ms = (
+      (ds?.by_branch?.find((r) => r.branch_id === worst.b.id)?.months12 ?? []) as Record<
+        string,
+        unknown
+      >[]
+    ).slice(-MISS_WINDOW);
+    const rated = ms.filter((x) => num(x.target) != null);
+    if (rated.length < MISS_WINDOW) return null;
+    return rated.filter((x, i) => {
+      const sum = (num(x.new) ?? 0) + (num(x.renew) ?? 0) + (num(x.renew_out) ?? 0);
+      const k = i === rated.length - 1 ? ctx.pace : 1;
+      return sum < (num(x.target) ?? 0) * k;
+    }).length;
+  })();
   const ttShare = (() => {
     const tot = months.reduce(
       (a, x) => a + (num(x.new) ?? 0) + (num(x.renew) ?? 0) + (num(x.renew_out) ?? 0),
@@ -419,7 +442,7 @@ function KetQua({ m, ctx }: { m: SectionResult['metrics']; ctx: Ctx }) {
         eb="Doanh số 12 tháng · Mới (đậm) và Tái tục (nhạt) · cùng thang"
         title={
           ttShare != null
-            ? `Tái tục chiếm ${fP(ttShare)} doanh số 12 tháng`
+            ? `Tái tục chiếm ${fP(ttShare)} doanh số 12 tháng${worst && missN ? `; ${worst.b.name} hụt mục tiêu ${missN}/${MISS_WINDOW} tháng gần nhất` : ''}`
             : 'Chưa có doanh số 12 tháng'
         }
         tools={
@@ -428,6 +451,15 @@ function KetQua({ m, ctx }: { m: SectionResult['metrics']; ctx: Ctx }) {
               { label: 'Mới', color: 'var(--text-3)' },
               { label: 'Tái tục', color: 'color-mix(in srgb,var(--text-3) 45%,var(--surface))' },
               { label: 'Mục tiêu', color: 'var(--text-2)', kind: 'line' },
+              ...(ctx.pace < 1
+                ? [
+                    {
+                      label: 'Dự báo phần còn lại',
+                      color:
+                        'repeating-linear-gradient(45deg,var(--text-3) 0 1.5px,transparent 1.5px 4px)', // allow-number: vân chéo chép bản mẫu
+                    },
+                  ]
+                : []),
             ]}
           />
         }
@@ -557,7 +589,11 @@ const RATE_NAME: Record<string, string> = {
 /** Số lý do nhiều nhất hiện riêng trong bảng cơ hội mất, như bản mẫu; còn lại gộp «Lý do khác». */
 /** Mã nhóm học lực mig 917 trả khi phiếu chưa có nhóm con xếp loại (không có trong danh mục). */
 const NO_LEVEL = 'CHUA_PHAN_LOAI';
-const LOSS_TOP = 4; // allow-number: số dòng bảng chép từ bản mẫu
+/** Số tháng gần nhất xét «hụt mục tiêu n/6», như bản mẫu. */
+const MISS_WINDOW = 6; // allow-number: cửa sổ câu kết luận chép từ bản mẫu
+const LOSS_TOP = 4;
+/** «nhiều thứ hai/ba…» trong câu kể chuyện phễu. */
+const RANK: Record<number, string> = { 2: 'hai', 3: 'ba', 4: 'tư', 5: 'năm' }; // allow-number: số dòng bảng chép từ bản mẫu
 
 function TuyenSinh({ m, ctx }: { m: SectionResult['metrics']; ctx: Ctx }) {
   const names = useCatalogNames();
@@ -573,6 +609,10 @@ function TuyenSinh({ m, ctx }: { m: SectionResult['metrics']; ctx: Ctx }) {
   }));
   const fmax = Math.max(1, ...fun.map((x) => x.steps[0]?.v ?? 0));
   const lowClose = pick(fun, (x) => (x.steps[0]?.v ? (x.steps[4]?.v ?? 0) / x.steps[0].v : null));
+  // Thứ hạng số lead của cơ sở chốt kém nhất (1 = nhiều nhất), cho câu kể chuyện như bản mẫu.
+  const leadRank = lowClose
+    ? fun.filter((x) => (x.steps[0]?.v ?? 0) > (lowClose.steps[0]?.v ?? 0)).length + 1
+    : 0;
   const rates = joinBranches(m.M06_TI_LE_QUA_BUOC?.by_branch, ctx.branches).map(({ b, r }) => ({
     b,
     rates: (r.value ?? []) as { step: string; value: unknown; status: unknown }[],
@@ -592,6 +632,24 @@ function TuyenSinh({ m, ctx }: { m: SectionResult['metrics']; ctx: Ctx }) {
     levels: (r.levels ?? {}) as Record<string, unknown>,
   }));
   const levelCodes = Array.from(new Set(tested.flatMap((x) => Object.keys(x.levels)))).sort();
+  // Hai mức học lực thấp nhất (mã xếp loại theo thứ tự danh mục, bỏ «Chưa xếp loại»): cơ sở có tỉ lệ cao nhất, như bản mẫu.
+  const graded = levelCodes.filter((c) => c !== NO_LEVEL);
+  const low2 = graded.length >= 3 ? graded.slice(-2) : []; // allow-number: hai mức thấp nhất, bản mẫu «Trung bình–Yếu»
+  const weakLv = (() => {
+    if (!low2.length) return null;
+    const rows = tested
+      .map((x) => {
+        const all = graded.reduce((a, c) => a + (num(x.levels[c]) ?? 0), 0);
+        const low = low2.reduce((a, c) => a + (num(x.levels[c]) ?? 0), 0);
+        return { b: x.b, v: all ? low / all : null };
+      })
+      .filter((x) => x.v != null);
+    if (rows.length < 2) return null;
+    const w = pick(rows, (x) => x.v, true);
+    return w && w.v != null
+      ? { b: w.b, v: w.v, label: low2.map((c) => nameOf('OPP_SUBSTAGE', c)).join('–') }
+      : null;
+  })();
   const lost = joinBranches(m.M08_CO_HOI_MAT?.by_branch, ctx.branches).map(({ b, r }) => ({
     b,
     total: num(r.value) ?? 0,
@@ -614,9 +672,13 @@ function TuyenSinh({ m, ctx }: { m: SectionResult['metrics']; ctx: Ctx }) {
           sec="tuyensinh"
           eb="Số đạt từng bước · Lead → Chốt · cùng thang"
           title={
-            lowClose
-              ? `${lowClose.b.name} chốt ${fP((lowClose.steps[4]?.v ?? 0) / (lowClose.steps[0]?.v || 1), 1)} số lead, thấp nhất hệ thống`
-              : 'Chưa có cơ hội trong kỳ'
+            lowClose && leadRank > 1 && (lowClose.steps[0]?.v ?? 0) > 0
+              ? `${lowClose.b.name} có ${fN(lowClose.steps[0]?.v ?? 0)} lead, nhiều thứ ${RANK[leadRank] ?? leadRank} hệ thống, nhưng chỉ chốt được ${fN(lowClose.steps[4]?.v ?? 0)} HS mới`
+              : lowClose && leadRank === 1 && (lowClose.steps[0]?.v ?? 0) > 0
+                ? `${lowClose.b.name} có ${fN(lowClose.steps[0]?.v ?? 0)} lead, nhiều nhất hệ thống, nhưng chỉ chốt được ${fN(lowClose.steps[4]?.v ?? 0)} HS mới`
+                : lowClose
+                  ? `${lowClose.b.name} chốt ${fP((lowClose.steps[4]?.v ?? 0) / (lowClose.steps[0]?.v || 1), 1)} số lead, thấp nhất hệ thống`
+                  : 'Chưa có cơ hội trong kỳ'
           }
           foot={
             <>
@@ -711,7 +773,11 @@ function TuyenSinh({ m, ctx }: { m: SectionResult['metrics']; ctx: Ctx }) {
           span="s6"
           sec="tuyensinh"
           eb="HS đã test theo học lực · cơ cấu 100%"
-          title={`${fN(tested.reduce((a, x) => a + Object.values(x.levels).reduce<number>((s, v) => s + (num(v) ?? 0), 0), 0))} học sinh đã test trong kỳ`}
+          title={
+            weakLv
+              ? `${weakLv.b.name} nhận nhiều học sinh yếu hơn: ${fP(weakLv.v)} ở mức ${weakLv.label}`
+              : `${fN(tested.reduce((a, x) => a + Object.values(x.levels).reduce<number>((s, v) => s + (num(v) ?? 0), 0), 0))} học sinh đã test trong kỳ`
+          }
           foot="Học lực xếp theo kết quả phiếu test"
         >
           <Stack100Chart
@@ -1007,7 +1073,17 @@ function TaiTuc({ m, ctx, month }: { m: SectionResult['metrics']; ctx: Ctx; mont
             ? `${ttW.b.name} tái tục ${fP(ttW.v)}, thấp nhất hệ thống`
             : 'Chưa có phiếu chốt hay mất trong kỳ'
         }
-        foot="Không tính phiếu học sinh dừng học (lý do hệ thống «Học sinh dừng học»)"
+        foot={
+          <>
+            Không tính phiếu học sinh dừng học (lý do hệ thống «Học sinh dừng học»)
+            {tt.every((x) => x.v == null) && (
+              <>
+                {' '}
+                <DataChip why="Chưa có phiếu tái tục chốt hay mất trong kỳ để tính tỉ lệ" />
+              </>
+            )}
+          </>
+        }
       >
         <div className="plot">
           <div className="panes">
@@ -1239,31 +1315,7 @@ function TaiTuc({ m, ctx, month }: { m: SectionResult['metrics']; ctx: Ctx; mont
       >
         <div className="plot">
           <div className="panes">
-            <div style={{ flex: 0.85 }}>
-              <div className="pt">Trong kỳ · {cc.length} cơ sở</div>
-              <HBarsChart
-                rows={cc.map((x) => ({
-                  cs: x.b.slot,
-                  name: x.b.code,
-                  v: x.v ?? 0,
-                  lab: x.v == null ? '—' : fP(x.v, 1),
-                  st: x.s,
-                  tip: {
-                    title: x.b.name,
-                    rows: [tipRow(x.b, 'Chuyên cần', x.v == null ? '—' : fP(x.v, 1))],
-                  },
-                }))}
-                lw={52}
-                rw={52}
-                min={0}
-                max={1}
-                {...(good != null && bad != null
-                  ? { band: [ratio(bad) ?? 0, ratio(good) ?? 0] as [number, number] }
-                  : {})} // allow-number: đơn vị phần trăm
-              />
-            </div>
-            <div className="vsep" style={{ paddingLeft: 28, flex: 1.15 }}>
-              <div className="pt">Theo tuần</div>
+            <div style={{ flex: 1 }}>
               <LinesChart
                 labels={ccSeries.map((x) => x.label)}
                 series={branchLines(m15, ctx.branches, ratio)}
