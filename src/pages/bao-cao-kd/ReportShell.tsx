@@ -17,6 +17,7 @@ import { Link, Navigate, Outlet, useLocation, useNavigate, useSearchParams } fro
 import { useAccess } from '../../nav/AccessContext';
 import { CRM_MENU, checkRoute } from '../../nav/crmMenu';
 import { useProduct } from '../../layout/useProduct';
+import { USER_VIEW_PREFIX } from '../../lib/auth/userViewMemory';
 import { TipProvider } from './charts/core';
 import { branchSlot, csColor } from './charts/format';
 import {
@@ -54,6 +55,8 @@ import {
 /** Khoá lưu trên máy (không phải dữ liệu người dùng): kiểu sáng/tối và sidebar thu gọn của khung báo cáo. */
 const THEME_KEY = 'hmt.bc.theme';
 const SIDEBAR_KEY = 'hmt.bc.sidebar';
+/** Cơ sở đang xem ở Chi tiết cơ sở, nhớ trong phiên (cách 15.2; tiền tố USER_VIEW_PREFIX nên đăng xuất, đổi người thì xoá). */
+const BRANCH_MEMORY_KEY = `${USER_VIEW_PREFIX}bckd.cs`;
 /** Vạch đánh dấu phần đang xem (px từ đỉnh cửa sổ), dưới dải lọc dính, như bản mẫu. */
 const SPY_LINE = 140; // allow-number: hình học (px) chép từ bản mẫu
 /** Cuộn quá chừng này (px) thì dải lọc có viền dưới. */
@@ -71,6 +74,21 @@ function store(key: string, value: string) {
     window.localStorage.setItem(key, value);
   } catch {
     // Trình duyệt chặn lưu trữ: chỉ không nhớ được lựa chọn.
+  }
+}
+
+function readSession(key: string): string | null {
+  try {
+    return window.sessionStorage.getItem(key);
+  } catch {
+    return null;
+  }
+}
+function storeSession(key: string, value: string) {
+  try {
+    window.sessionStorage.setItem(key, value);
+  } catch {
+    // Trình duyệt chặn lưu trữ: chỉ không nhớ được cơ sở.
   }
 }
 
@@ -181,21 +199,27 @@ export function ReportShell() {
         },
     );
   }, [access.seesAllBranches, access.teachingBranches, access.pickableBranches, allBranches]);
-  const defaultCode = useMemo(
-    () => pickable.find((b) => b.id === access.defaultBranchId)?.code ?? pickable[0]?.code ?? null,
-    [pickable, access.defaultBranchId],
-  );
-  const filters = useMemo(
-    () =>
-      readFilters(
-        params,
-        today,
-        pickable.map((b) => b.code),
-        defaultCode,
-      ),
-    [params, today, pickable, defaultCode],
-  );
+  // Cơ sở mặc định khi URL không ghi cơ sở (sang Tổng quan công ty rồi quay lại, mở từ menu): cơ sở đã xem gần nhất trong phiên, rồi cơ sở của người dùng.
+  // Đọc lại mỗi khi URL đổi (params trong phụ thuộc) vì cơ sở nhớ được ghi sau mỗi lần xem.
+  const filters = useMemo(() => {
+    const remembered = readSession(BRANCH_MEMORY_KEY);
+    const defaultCode =
+      remembered && pickable.some((b) => b.code === remembered)
+        ? remembered
+        : (pickable.find((b) => b.id === access.defaultBranchId)?.code ??
+          pickable[0]?.code ??
+          null);
+    return readFilters(
+      params,
+      today,
+      pickable.map((b) => b.code),
+      defaultCode,
+    );
+  }, [params, today, pickable, access.defaultBranchId]);
   const branch = tier === 't2' ? (pickable.find((b) => b.code === filters.branch) ?? null) : null;
+  useEffect(() => {
+    if (branch) storeSession(BRANCH_MEMORY_KEY, branch.code);
+  }, [branch]);
   const slotOf = useCallback(
     (code: string) => allBranches.find((b) => b.code === code)?.slot ?? branchSlot(code),
     [allBranches],

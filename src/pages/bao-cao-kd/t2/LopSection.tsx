@@ -1,0 +1,237 @@
+// Phần «Lớp» của Chi tiết cơ sở (14.3), dựng theo renderT2 và scaleCard của bản mẫu; số từ app.report_business (T2, LOP)
+// và app.report_class_table (mig 918, lớp yếu nhất lên đầu, phân trang ở DB).
+import { useState } from 'react';
+import { Dot } from '../charts/core';
+import { fN, fP, statusOf, type Status } from '../charts/format';
+import { ChartCard, Seg } from '../charts/parts';
+import { StripChart } from '../charts/shapes';
+import { gradeLabel, pct01, pctCss, ratio } from './t2Logic';
+import { useClassTable, useFillThresholds, type Lop, type Section } from './useT2Data';
+
+const DIMS = [
+  ['grade', 'Khối'],
+  ['subject', 'Môn'],
+  ['ctype', 'Loại lớp'],
+  ['level', 'Trình độ'],
+  ['mode', 'Hình thức'],
+] as const;
+type Dim = (typeof DIMS)[number][0];
+
+/** Số dòng bảng lớp hiện lúc đầu, như bản mẫu; «Xem cả» lấy tới mức tối đa một trang của DB. */
+const TABLE_FIRST = 10; // allow-number: số dòng đầu chép từ bản mẫu
+const TABLE_MAX = 100; // allow-number: tối đa một trang (luật hiệu năng)
+
+/** Thanh ngắn nhất vẫn thấy được (2% bề rộng), độ đậm tên lớp: chép từ bản mẫu. */
+const MIN_BAR = 0.02; // allow-number: hình học chép từ bản mẫu
+const BOLD = 600; // allow-number: độ đậm chữ chép từ bản mẫu
+
+const f1 = (v: number | null) => (v == null ? '—' : v.toFixed(1).replace('.', ','));
+
+export function LopCards({ lop }: { lop: Section<Lop> }) {
+  const sc = lop.metrics.QUY_MO_LOP;
+  const m16 = lop.metrics.M16_LAP_DAY;
+  const [dim, setDim] = useState<Dim>('grade');
+  const rows = sc.by_dim[dim] ?? [];
+  const mx = Math.max(1, ...rows.map((r) => r.students));
+  const bigRow = rows.slice().sort((a, b) => b.students - a.students)[0];
+  const lowRow = rows
+    .filter((r) => r.fill_pct != null)
+    .sort((a, b) => (a.fill_pct ?? 0) - (b.fill_pct ?? 0))[0];
+  const th = useFillThresholds();
+  const low = ratio(th.data?.low ?? null);
+  const high = ratio(th.data?.high ?? null);
+  const classes = (m16.by_dim?.class ?? []).filter((c) => c.max > 0 && c.value != null);
+  const nLow = m16.buckets.VANG ?? 0;
+  const nHigh = m16.buckets.DAY ?? 0;
+  return (
+    <>
+      <ChartCard
+        span="s12"
+        h="hauto"
+        sec="lop"
+        eb="Quy mô lớp · xem theo chiều"
+        title={
+          bigRow
+            ? `${bigRow.label} đông học sinh nhất (${fN(bigRow.students)} lượt)${lowRow?.fill_pct != null ? `; ${lowRow.label} lấp đầy thấp nhất (${fP(pct01(lowRow.fill_pct))})` : ''}`
+            : 'Cơ sở chưa có lớp đang chạy'
+        }
+        tools={<Seg label="Xem theo" options={DIMS} value={dim} onChange={setDim} />}
+        foot="Sĩ số TB và % lấp đầy chỉ tính lớp nhóm; kèm riêng hiện «—»"
+      >
+        <div className="sck">
+          <div>
+            <span>Lớp đang chạy</span>
+            <b>{fN(sc.value)}</b>
+            <small>
+              {fN(sc.group_classes)} lớp nhóm · {fN(sc.private_classes)} kèm riêng
+            </small>
+          </div>
+          <div>
+            <span>Học sinh trong lớp</span>
+            <b>{fN(sc.students)}</b>
+            <small>một em học 2 lớp tính 2 lượt</small>
+          </div>
+          <div>
+            <span>Sĩ số TB lớp nhóm</span>
+            <b>{f1(sc.avg_size)}</b>
+            <small>học sinh / lớp</small>
+          </div>
+          <div>
+            <span>% lấp đầy lớp nhóm</span>
+            <b>{sc.fill_pct == null ? '—' : fP(pct01(sc.fill_pct))}</b>
+            <small>sĩ số ÷ sĩ số tối đa</small>
+          </div>
+        </div>
+        <div className="sc-wrap">
+          <table className="sctbl">
+            <thead>
+              <tr>
+                <th>{DIMS.find((d) => d[0] === dim)?.[1]}</th>
+                <th className="num">Số lớp</th>
+                <th>Số học sinh</th>
+                <th className="num">Sĩ số TB</th>
+                <th className="num">% lấp đầy</th>
+              </tr>
+            </thead>
+            <tbody>
+              {rows.map((r) => (
+                <tr key={r.key}>
+                  <td>{r.label}</td>
+                  <td className="num">{fN(r.classes)}</td>
+                  <td>
+                    <div className="scb">
+                      <i style={{ width: pctCss(Math.max(MIN_BAR, r.students / mx)) }} />
+                      <span>{fN(r.students)}</span>
+                    </div>
+                  </td>
+                  <td className="num">{f1(r.avg_size)}</td>
+                  <td className="num">{r.fill_pct == null ? '—' : fP(pct01(r.fill_pct))}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      </ChartCard>
+      <ChartCard
+        span="s12"
+        sec="lop"
+        eb="% lấp đầy lớp nhóm · mỗi chấm một lớp"
+        title={`${fN(nLow)} lớp vắng nên xem gộp; ${fN(nHigh)} lớp đông có thể mở thêm`}
+        foot="Ngưỡng vắng, đông lấy ở Cài đặt › Báo cáo"
+      >
+        {low != null && high != null && (
+          <StripChart
+            low={low}
+            high={high}
+            classes={classes.map((c) => ({
+              name: c.key,
+              fill: pct01(c.value ?? 0),
+              size: `${fN(c.students)} / ${fN(c.max)}`,
+              attendance: null,
+            }))}
+          />
+        )}
+      </ChartCard>
+      <ClassTable />
+    </>
+  );
+}
+
+const lvl = (bad: number): Status => (bad >= 2 ? 'b' : bad === 1 ? 'w' : 'g'); // allow-number: số chỉ số xấu, như bản mẫu
+
+function ClassTable() {
+  const [all, setAll] = useState(false);
+  const q = useClassTable(all ? TABLE_MAX : TABLE_FIRST);
+  const total = q.data?.total ?? 0;
+  const cell = (v: number | null, st: string | null) => {
+    const s = statusOf(st);
+    return (
+      <span className="cl">
+        {s && s !== 'g' && <Dot s={s} />}
+        {v == null ? '—' : fP(pct01(v))}
+      </span>
+    );
+  };
+  return (
+    <div className="card anim in s12 hauto" data-sec="lop">
+      <div className="ch-top">
+        <span className="eb">Bảng lớp</span>
+        <span className="ch-tools">
+          <span className="leg">
+            <span>
+              <Dot s="b" /> dưới ngưỡng
+            </span>
+            <span>
+              <Dot s="w" /> sát ngưỡng
+            </span>
+          </span>
+        </span>
+      </div>
+      <div className="ch-t">Lớp yếu nhất lên đầu: vắng, chuyên cần thấp, tái tục thấp</div>
+      <div>
+        <table className="tb">
+          <thead>
+            <tr>
+              <th>Lớp</th>
+              <th className="r">Khối</th>
+              <th className="r">Sĩ số</th>
+              <th>% lấp đầy</th>
+              <th className="r">Chuyên cần</th>
+              <th className="r">% BTVN</th>
+              <th className="r">Tái tục 3 tháng</th>
+              <th className="r">Mức</th>
+            </tr>
+          </thead>
+          <tbody>
+            {(q.data?.rows ?? []).map((c) => {
+              const fill = c.fill_pct == null ? null : pct01(c.fill_pct);
+              return (
+                <tr key={c.id}>
+                  <td>
+                    <b style={{ fontWeight: BOLD }}>{c.code}</b>
+                  </td>
+                  <td className="r">{gradeLabel(c.grade_code)}</td>
+                  <td className="r">
+                    {fN(c.students)}
+                    {c.max_students ? `/${fN(c.max_students)}` : ''}
+                  </td>
+                  <td>
+                    {fill == null ? (
+                      <span className="mut">—</span>
+                    ) : (
+                      <>
+                        <span className="mb">
+                          <i
+                            style={{
+                              width: pctCss(Math.min(1, fill)),
+                              ...(c.bucket === 'VANG' ? { background: 'var(--warn)' } : {}),
+                            }}
+                          />
+                        </span>
+                        {fP(fill)} {c.bucket === 'VANG' && <Dot s="w" />}
+                      </>
+                    )}
+                  </td>
+                  <td className="r">{cell(c.attend_pct, c.attend_status)}</td>
+                  <td className="r">{cell(c.homework_pct, null)}</td>
+                  <td className="r">{cell(c.renew_pct, c.renew_status)}</td>
+                  <td className="r">
+                    <Dot s={lvl(c.bad_count)} />
+                  </td>
+                </tr>
+              );
+            })}
+          </tbody>
+        </table>
+        {total > TABLE_FIRST && (
+          <button type="button" className="tb-more" onClick={() => setAll((x) => !x)}>
+            {all
+              ? 'Thu gọn'
+              : `Xem ${total > TABLE_MAX ? `${fN(TABLE_MAX)} / ${fN(total)}` : `cả ${fN(total)}`} lớp`}{' '}
+            →
+          </button>
+        )}
+      </div>
+    </div>
+  );
+}

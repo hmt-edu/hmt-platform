@@ -30,11 +30,15 @@ export const SEED_USERS: SeedUser[] = [
   { key: 'quantri.cs5', name: 'Quản trị CS5 (giả)', branch: 'CS5', roles: ['ADMIN'] },
   { key: 'truongcs.cs1', name: 'Trưởng CS1 (giả)', branch: 'CS1', roles: ['BRANCH_MANAGER'] },
   { key: 'truongcs.cs5', name: 'Trưởng CS5 (giả)', branch: 'CS5', roles: ['BRANCH_MANAGER'] },
+  // Trưởng cơ sở CS2 cho chạy thử nạp CS2 trên thử nghiệm (quản lý cơ sở của dữ liệu nạp, Migrate gom CS2).
+  { key: 'truongcs.cs2', name: 'Trưởng CS2 (giả)', branch: 'CS2', roles: ['BRANCH_MANAGER'] },
   { key: 'sale.cs1', name: 'Sale CS1 (giả)', branch: 'CS1', roles: ['SALES'] },
   { key: 'sale.cs5', name: 'Sale CS5 (giả)', branch: 'CS5', roles: ['SALES'] },
   { key: 'cskh.cs1', name: 'CSKH CS1 (giả)', branch: 'CS1', roles: ['CSKH'] },
   { key: 'cskh.cs5', name: 'CSKH CS5 (giả)', branch: 'CS5', roles: ['CSKH'] },
   { key: 'ketoan', name: 'Kế toán (giả)', branch: 'CS1', roles: ['ACCOUNTANT'] },
+  // Marketing ở Hội sở: bài Báo cáo Kinh doanh theo vai trò (14.5, R-V2-09 Marketing xem mọi cơ sở).
+  { key: 'mkt.cs3', name: 'Marketing (giả)', branch: 'CS3', roles: ['MARKETING'] },
   // Hai tài khoản riêng cho bài Kế toán duyệt phiếu thu (hai bước thiết lập ngay trong bài; không dùng chung với file bài khác để khỏi tranh thiết bị).
   { key: 'ketoan.cs5', name: 'Kế toán CS5 (giả)', branch: 'CS5', roles: ['ACCOUNTANT'] },
   // Kế toán thứ hai CS5 riêng cho bài đường học sinh mới (T4): hai file bài không dùng chung một tài khoản hai bước (tránh tranh thiết bị).

@@ -189,7 +189,48 @@ export type Kpi = {
   deltaLabel?: string;
   hero?: boolean;
   onClick?: () => void;
+  /** Dòng «Chậm nhịp» dưới ô (Tổng quan công ty): mỗi cơ sở một mục; bỏ trống thì không có dòng. */
+  lag?: PaceLagItem[];
 };
+
+/** Một cơ sở trong dòng «Chậm nhịp»: tỉ lệ đạt mục tiêu và trạng thái so nhịp (app.bckd_rate_status). */
+export type PaceLagItem = {
+  code: string;
+  name: string;
+  slot: number;
+  ratio: number;
+  status: Status | null;
+};
+
+/**
+ * Dòng «Chậm nhịp» dưới ô KPI, chép bản mẫu (kpiCell, csrow): các cơ sở chưa đạt nhịp, chậm nhất trước, mỗi mục chấm trạng thái,
+ * mã cơ sở và % đạt; mọi cơ sở đạt nhịp thì «Cả n cơ sở đạt nhịp». Cơ sở chưa đủ số để xét (trạng thái null) không tính.
+ */
+export function PaceLagRow({ items }: { items: PaceLagItem[] }) {
+  const rated = items.filter((x): x is PaceLagItem & { status: Status } => x.status != null);
+  if (rated.length === 0) return null;
+  const lag = rated.filter((x) => x.status !== 'g').sort((a, b) => a.ratio - b.ratio);
+  return (
+    <div className="k-cs">
+      {lag.length > 0 ? (
+        <>
+          <span className="k-cs-l">Chậm nhịp:</span>
+          {lag.map((x) => (
+            <span key={x.code} data-cs={x.slot} title={x.name}>
+              <Dot s={x.status} />
+              {x.code} <b>{fP(x.ratio)}</b>
+            </span>
+          ))}
+        </>
+      ) : (
+        <span>
+          <Dot s="g" />
+          Cả {rated.length} cơ sở đạt nhịp
+        </span>
+      )}
+    </div>
+  );
+}
 
 /** Một ô của dải KPI: số lớn, thay đổi, thanh tiến độ với vạch mục tiêu và vạch nhịp. */
 export function KpiCell({ k, i, run }: { k: Kpi; i: number; run: boolean }) {
@@ -230,6 +271,7 @@ export function KpiCell({ k, i, run }: { k: Kpi; i: number; run: boolean }) {
           </div>
         </>
       )}
+      {k.lag && <PaceLagRow items={k.lag} />}
     </>
   );
   return k.onClick ? (
