@@ -8,6 +8,8 @@ const BRANCHES = [
   { id: 'b1', code: 'CS1', name: 'Cơ sở Giả Một', is_office: false },
   { id: 'b2', code: 'CS2', name: 'Cơ sở Giả Hai', is_office: false },
   { id: 'b5', code: 'CS5', name: 'Cơ sở Giả Năm', is_office: false },
+  // Cơ sở dạy học nhưng nằm trong tham số «không đưa vào báo cáo KD» (mig 926, như Hội sở CS3).
+  { id: 'b3', code: 'CS3', name: 'Cơ sở Giả Ba', is_office: false },
 ];
 
 const who = vi.hoisted(() => ({ modules: new Set<string>(), all: false, own: 'b1' }));
@@ -39,6 +41,10 @@ vi.mock('./tong-quan/CompanyOverview', async () => {
 });
 // Nội dung các phần của Chi tiết cơ sở (14.3) gọi dữ liệu riêng; bài này chỉ kiểm khung.
 vi.mock('./t2/BranchSections', () => ({ BranchSections: () => null }));
+vi.mock('./excludedBranches', async (orig) => ({
+  ...(await orig<typeof import('./excludedBranches')>()),
+  useExcludedBranches: () => new Set(['CS3']),
+}));
 vi.mock('../../nav/AccessContext', () => ({
   useAccess: () => ({
     can: (m: string, a: string) => a === 'XEM' && who.modules.has(m),
@@ -133,6 +139,22 @@ describe('Khung Báo cáo Kinh doanh (14.1)', () => {
     fireEvent.click(screen.getByRole('option', { name: 'CS5' }));
     expect(router.state.location.search).toBe('?cs=CS5&so=cung-ky');
     expect(screen.getByRole('heading', { name: 'CS5' })).toBeTruthy();
+  });
+
+  it('mig 926: cơ sở trong tham số bỏ khỏi báo cáo KD; người ở cơ sở đó mặc định vào cơ sở kinh doanh đầu tiên', () => {
+    who.modules = new Set(['BC_KD_TONG_QUAN', 'BC_KD_CO_SO']);
+    who.all = true;
+    who.own = 'b3';
+    window.sessionStorage.clear(); // bỏ cơ sở đã xem gần nhất của bài trước
+    try {
+      open('/crm/bao-cao-kd/co-so');
+      expect(screen.getByRole('heading', { name: 'Cơ sở Giả Một' })).toBeTruthy();
+      fireEvent.click(screen.getByRole('button', { name: /^Cơ sở Cơ sở Giả Một/ }));
+      expect(screen.queryByRole('option', { name: 'Cơ sở Giả Ba' })).toBeNull();
+      expect(screen.getByRole('option', { name: 'Cơ sở Giả Năm' })).toBeTruthy();
+    } finally {
+      who.own = 'b1';
+    }
   });
 
   it('sáng/tối và thu gọn sidebar nhớ trên máy', () => {

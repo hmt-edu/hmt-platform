@@ -113,3 +113,14 @@ Việc 14.7 mục B (Chat 00:44 ngày 22/12), sau lượt soi Chi tiết cơ s�
 - **Bảng lớp (`app.report_class_table`):** thêm `group_name` (tên nhóm lớp), `teacher_name` (giáo viên các khung giờ đang dùng, nối theo tên); `max_students` lấy từ lớp khi bảng lấp đầy không có.
 - **Hàm con:** `bckd_t2_head`, `bckd_t2_levels`, `bckd_t2_enrich`. Security definer, không cấp cho ai.
 - **Kiểm thử:** `924_bckd_t2_bo_sung_ban_mau.test.sql`; bài 917 đổi mẫu số «mục tiêu đến hôm nay» theo số ngày cả tháng.
+
+## Bổ sung: báo cáo Khối Kinh doanh bỏ cơ sở theo tham số (migration 926)
+
+Anh Trường chốt 00:49 ngày 22/12: báo cáo KD không có Hội sở CS3. CS3 là cơ sở dạy học thường (R-V2-10), nên không lọc theo `is_office`; dùng tham số `bc_excluded_branches` (TEXT, mã cơ sở cách nhau bằng dấu phẩy, mặc định `CS3`; không bỏ cơ sở nào thì ghi `KHONG`).
+
+- **`app.bckd_report_branches()`:** cơ sở đang dùng, mã không nằm trong tham số, theo thứ tự cơ sở. Security definer, không cấp cho ai.
+- **`app.bckd_scope`:** cả phạm vi Toàn hệ thống và Cơ sở đều bỏ các cơ sở này. Tổng quan công ty không có cột; Chi tiết cơ sở, bảng lớp, cohort của cơ sở bị bỏ trả `HMT_KHONG_CO_QUYEN`. Quyền gốc giữ nguyên: người thuộc Hội sở có phạm vi Toàn hệ thống vẫn xem đủ cơ sở kinh doanh.
+- **`app.report_business`:** TB hệ thống (`v_all`) = `app.bckd_report_branches()`.
+- **Giao diện:** bộ lọc Cơ sở đọc tham số qua `app.get_setting` và bỏ các mã này; cơ sở mặc định rơi về cơ sở kinh doanh đầu tiên được xem.
+- **Chưa đổi:** các số «hệ thống» của phần Tái tục, Lớp (mig 918, gọi hàm con với `p_branches` null) vẫn tính mọi cơ sở.
+- **Kiểm thử:** `926_bckd_bo_co_so_khoi_bao_cao.test.sql`; bài 917 đếm cơ sở Tổng quan theo `bckd_report_branches`.
