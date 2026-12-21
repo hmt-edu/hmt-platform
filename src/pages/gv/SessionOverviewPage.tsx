@@ -315,12 +315,14 @@ function Side({
       title={done ? 'Buổi đã Hoàn thành.' : 'Buổi đã huỷ'}
       actions={
         done ? (
-          <ButtonLink to={`/gv/buoi/${sessionId}/cham-nhan-xet`}>Xem nhận xét</ButtonLink>
+          <ButtonLink to={`/gv/buoi/${sessionId}/${exam ? 'cham-kiem-tra' : 'cham-nhan-xet'}`}>
+            {exam ? 'Xem điểm kiểm tra' : 'Xem nhận xét'}
+          </ButtonLink>
         ) : undefined
       }
     >
       {done
-        ? 'Muốn sửa điểm danh hoặc nhận xét thì gửi ticket ở màn của bước đó.'
+        ? `Muốn sửa điểm danh hoặc ${exam ? 'điểm kiểm tra' : 'nhận xét'} thì gửi ticket ở màn của bước đó.`
         : 'Buổi huỷ không điểm danh.'}
     </StateView>
   );
