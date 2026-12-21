@@ -229,6 +229,18 @@ test('S03: buổi Kiểm tra đã điểm danh đủ thì nút kế tiếp ở t
   await expect(page.getByRole('link', { name: 'Tiếp theo: Ghi nội dung buổi' })).toHaveCount(0);
 });
 
+test('S05: buổi Kiểm tra điểm danh đủ thì nút cuối bước Điểm danh là «Tiếp theo: Chấm điểm» (Chat 10:13 21/12)', async ({
+  page,
+}) => {
+  await loginStaffUntil(page, nguoiDayBai('gv'), /\/gv$/);
+  await page.goto(`/gv/buoi/${sessionId}/diem-danh`);
+  const next = page.getByRole('link', { name: 'Tiếp theo: Chấm điểm' });
+  await expect(next).toHaveAttribute('href', `/gv/buoi/${sessionId}/cham-kiem-tra`);
+  await expect(page.getByRole('link', { name: 'Tiếp theo: Ghi nội dung buổi' })).toHaveCount(0);
+  await next.click();
+  await expect(page).toHaveURL(new RegExp(`/gv/buoi/${sessionId}/cham-kiem-tra$`));
+});
+
 test('S03: buổi Kiểm tra, đang ở Chấm BTVN cũ mà bước trước còn thiếu thì bấm lùi «Chấm điểm» vẫn bị chặn (không đi vòng; Chat 20:21 17/12)', async ({
   page,
 }) => {
