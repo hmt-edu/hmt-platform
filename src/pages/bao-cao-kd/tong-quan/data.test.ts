@@ -1,6 +1,16 @@
 import { describe, expect, it } from 'vitest';
 import type { ReportBranch } from '../reportContext';
-import { joinBranches, mergeMetrics, num, pick, ratio, reach, st } from './data';
+import {
+  cmpLabelOf,
+  joinBranches,
+  lossTable,
+  mergeMetrics,
+  num,
+  pick,
+  ratio,
+  reach,
+  st,
+} from './data';
 
 const b = (id: string, code: string, slot: number): ReportBranch => ({
   id,
@@ -55,5 +65,25 @@ describe('Tổng quan công ty: đổi khuôn số của report_business', () =>
     expect(m.M10_TAI_TUC?.value).toBe(70);
     expect(m.M13_DANG_HOC?.value).toBe(120);
     expect(m.M15_CHUYEN_CAN?.value).toBe(91);
+  });
+  it('bảng lý do mất: top lý do toàn hệ thống, còn lại và lý do không có tên gộp «Lý do khác»', () => {
+    const t = lossTable(
+      [
+        { total: 6, reasons: { A: 3, B: 2, Z: 1 } },
+        { total: 4, reasons: { B: 3, C: 1 } },
+      ],
+      { A: 'Học phí', B: 'Xa nhà', C: 'Lịch học' },
+      2,
+    );
+    expect(t.all).toBe(10);
+    expect(t.lines.map((l) => l.label)).toEqual(['Xa nhà', 'Học phí', 'Lý do khác']);
+    expect(t.lines[0]?.sys).toBe(0.5);
+    expect(t.lines[2]?.by).toEqual([1 / 6, 1 / 4]);
+    expect(t.topOf).toEqual(['A', 'B']);
+  });
+  it('câu so sánh ở ô KPI nói đúng tháng trước (lỗi cũ: tháng 12 ghi «so cùng kỳ T1»)', () => {
+    expect(cmpLabelOf('prev', true, '2026-12')).toBe('so cùng kỳ T11');
+    expect(cmpLabelOf('prev', false, '2026-01')).toBe('so T12');
+    expect(cmpLabelOf('yoy', true, '2026-12')).toBe('so T12 năm trước');
   });
 });

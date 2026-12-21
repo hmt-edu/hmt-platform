@@ -6,6 +6,7 @@ import { rpc, useDb } from '../../../lib/db';
 import { statusOf, type Status } from '../charts/format';
 import type { ReportBranch } from '../reportContext';
 import { useReport } from '../reportContext';
+import { monthShort, shiftMonth, type Compare, type MonthKey } from '../reportNav';
 
 export type Num = number | null;
 /** Một dòng theo cơ sở của một chỉ số (khuôn chung mig 917). */
@@ -180,4 +181,57 @@ export function useCatalogNames() {
       return data ?? [];
     },
   });
+}
+
+/** Một hàng của bảng lý do mất: tỉ lệ trên số mất của từng cơ sở (cùng thứ tự `rows`) và của hệ thống. */
+export type LossLine = { key: string; label: string; sys: number; by: number[] };
+
+/**
+ * Bảng cơ hội mất theo lý do như bản mẫu: `top` lý do nhiều nhất toàn hệ thống, phần còn lại (kể cả lý do không có tên trong danh mục)
+ * gộp vào «Lý do khác». `topOf[i]`: lý do nhiều nhất của cơ sở thứ i (để viết câu «riêng CSx vì …»).
+ */
+export function lossTable(
+  rows: { total: number; reasons: Record<string, unknown> }[],
+  names: Record<string, string>,
+  top: number,
+): { all: number; lines: LossLine[]; topOf: (string | null)[] } {
+  const tot = new Map<string, number>();
+  for (const r of rows)
+    for (const [k, v] of Object.entries(r.reasons)) tot.set(k, (tot.get(k) ?? 0) + (num(v) ?? 0));
+  const all = [...tot.values()].reduce((a, v) => a + v, 0);
+  const named = [...tot.entries()].filter(([k]) => names[k]).sort((a, b) => b[1] - a[1]);
+  const keep = named.slice(0, top).map(([k]) => k);
+  const share = (r: (typeof rows)[number], keys: (k: string) => boolean) =>
+    r.total
+      ? Object.entries(r.reasons).reduce((a, [k, v]) => a + (keys(k) ? (num(v) ?? 0) : 0), 0) /
+        r.total
+      : 0;
+  const lines: LossLine[] = keep.map((k) => ({
+    key: k,
+    label: names[k] ?? k,
+    sys: all ? (tot.get(k) ?? 0) / all : 0,
+    by: rows.map((r) => share(r, (x) => x === k)),
+  }));
+  const rest = all - keep.reduce((a, k) => a + (tot.get(k) ?? 0), 0);
+  if (rest > 0)
+    lines.push({
+      key: '',
+      label: 'Lý do khác',
+      sys: all ? rest / all : 0,
+      by: rows.map((r) => share(r, (x) => !keep.includes(x))),
+    });
+  const topOf = rows.map((r) => {
+    const best = Object.entries(r.reasons)
+      .filter(([k]) => names[k])
+      .sort((a, b) => (num(b[1]) ?? 0) - (num(a[1]) ?? 0))[0];
+    return best ? best[0] : null;
+  });
+  return { all, lines, topOf };
+}
+
+/** Chữ sau pill thay đổi ở ô KPI: so tháng trước (cùng kỳ nếu tháng chưa hết) hoặc cùng tháng năm trước. */
+export function cmpLabelOf(cmp: Compare, partial: boolean, month: MonthKey): string {
+  if (cmp === 'yoy') return `so ${monthShort(month)} năm trước`;
+  const prev = monthShort(shiftMonth(month, 1)); // shiftMonth lùi n tháng
+  return partial ? `so cùng kỳ ${prev}` : `so ${prev}`;
 }
