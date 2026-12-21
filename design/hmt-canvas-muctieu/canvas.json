@@ -1,0 +1,43 @@
+{
+ "v": 3,
+ "createdOnFiles": {
+  "v": 1,
+  "at": "2026-12-21T08:10:00Z"
+ },
+ "title": "HMT Mục tiêu tháng",
+ "launch": {
+  "view": "canvas"
+ },
+ "pages": [],
+ "boards": {
+  "MT01_nhap.dc.html": {
+   "x": 0,
+   "y": 0,
+   "w": 1440,
+   "h": 1000,
+   "title": "MT01 · Mục tiêu tháng · nhập và sửa"
+  },
+  "MT02_chua_nhap.dc.html": {
+   "x": 1540,
+   "y": 0,
+   "w": 1440,
+   "h": 1000,
+   "title": "MT02 · Mục tiêu tháng · tháng chưa nhập"
+  }
+ },
+ "order": [
+  "MT01_nhap.dc.html",
+  "MT02_chua_nhap.dc.html"
+ ],
+ "notes": {
+  "ghichu": {
+   "x": 0,
+   "y": -320,
+   "w": 1200,
+   "fill": "orange",
+   "size": "m",
+   "text": "Cấu hình › Mục tiêu tháng (Q-66, Q-89; anh OK ĐĂNG 21/12 15:06). Trưởng cơ sở nhập mục tiêu từng nhân viên Tuyển sinh/CSKH × 3 loại (HS mới, DS mới, DS tái tục); tổng cơ sở tự cộng; cột tháng trước đã đạt chỉ tham khảo. Lưu bằng app.save_sales_targets (mig 911). Kịch bản: HOP-THU/KICH-BAN-MT.md. Số trong khung là minh hoạ."
+  }
+ },
+ "designSystems": []
+}

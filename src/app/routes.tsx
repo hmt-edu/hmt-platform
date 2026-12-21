@@ -292,6 +292,10 @@ const FeatureFlagsPage = lazyScreen(
   'FeatureFlagsPage',
 );
 const SettingsPage = lazyScreen(() => import('../pages/tham-so/SettingsPage'), 'SettingsPage');
+const SalesTargetPage = lazyScreen(
+  () => import('../pages/muc-tieu/SalesTargetPage'),
+  'SalesTargetPage',
+);
 const PackageRecordPage = lazyScreen(
   () => import('../pages/goi-ban/PackageRecordPage'),
   'PackageRecordPage',
@@ -1074,6 +1078,14 @@ export const routes: RouteObject[] = [
             element: (
               <GatedCrmEntry slug="quan-tri/cong-tac">
                 <FeatureFlagsPage />
+              </GatedCrmEntry>
+            ),
+          },
+          {
+            path: 'cau-hinh/muc-tieu-thang',
+            element: (
+              <GatedCrmEntry slug="cau-hinh/muc-tieu-thang">
+                <SalesTargetPage />
               </GatedCrmEntry>
             ),
           },
