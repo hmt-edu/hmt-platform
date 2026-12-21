@@ -81,3 +81,20 @@ Thiết kế dữ liệu mục E (Code E), Q-84, Q-87, E1..E4 (Chat 15:26 ngày 
 - **Lý do hệ thống** `RENEWAL_LOST_REASON.DUNG_HOC` «Học sinh dừng học» (`extra.system`, không chọn tay). Lịch đối soát `app.generate_upsale_tickets` ghi mã này khi tự đóng phiếu của em đã dừng học (trước là `KHAC` kèm ghi chú); phiếu cũ đóng theo cách cũ được đổi mã một lần trong migration. Đổi giai đoạn bằng tay (`app.change_upsale_stage`) chặn mọi lý do có `extra.system`: lỗi `HMT_LY_DO_HE_THONG`.
 - **Tham số** (nhóm «Báo cáo»): `bc_renew_good_pct` 75, `bc_renew_bad_pct` 65, `bc_attend_good_pct` 90, `bc_attend_bad_pct` 85, `bc_dropout_good_pct` 2, `bc_dropout_bad_pct` 3, `bc_fill_low_pct` 50, `bc_fill_high_pct` 90, `bc_hours_out_idle_days` 14, `bc_potential_months` 3, `bc_attend_window_days` 30, `bc_tenure_buckets` «1,3,6»; nhóm «Bán hàng»: `upsale_overdue_days` 14.
 - Chỉ mục: `enrollment_class (class_id, start_date)`, `enrollment_hold (enrollment_id, start_date)`, `upsale_ticket (branch_id, closed_at)`, `upsale_ticket (branch_id, expected_end_date)`, `sales_order (renewal_ticket_id)`, `session_attendance (enrollment_id)`. Kiểm thử: `918_bckd_tai_tuc_quy_mo_lop.test.sql`.
+
+## Bổ sung: Báo cáo Khối Kinh doanh, Tầng 1 theo cơ sở (migration 921)
+
+Luật anh Trường (Chat 20:32 ngày 21/12): ở Tổng quan công ty mỗi chỉ số phải so được giữa các cơ sở. `app.report_business('T1', …)` (chép bản mig 917) gọi thêm `app.bckd_t1_enrich` sau khi có kết quả của 917/918. Bước này chỉ thêm trường, không đổi trường cũ; Tầng 2 giữ nguyên.
+
+- **KET_QUA · M01_DOANH_SO:**
+  - `by_branch[]` thêm `months12` (doanh số 12 tháng của cơ sở: new, renew, renew_out, target), `target_new`, `target_renew` (mục tiêu DS mới, DS tái tục, Q-70), `new_cmp`, `renew_cmp`;
+  - chỉ số thêm `parts_target {new, renew}`, `parts_cmp {new, renew}` cho dải KPI. DS tái tục = TAI_TUC + TAI_TUC_NGOAI.
+- **TUYEN_SINH · M08_CO_HOI_MAT:** `by_branch[].reasons {mã lý do: số}` trên cùng tập cơ hội mất của M08, cùng `reason_names {mã: tên trong danh mục}`. Lý do không có mã thì dùng khoá rỗng.
+- **TAI_TUC · M10_TAI_TUC:** `by_branch[].series` là tỉ lệ tái tục 12 tháng của cơ sở.
+- **LOP:**
+  - `M13_DANG_HOC.by_branch[].series`: học sinh đang học cuối mỗi tháng, 12 tháng;
+  - `M15_CHUYEN_CAN.by_branch[].series`: chuyên cần 12 tuần;
+  - chỉ số mới `M17_LOP_CAN_CHU_Y`: value = số lớp chạm ít nhất một ngưỡng xấu, n = tổng lớp, `by_branch[] {value, total, fill_bad, attend_bad, renew_bad}`. Cùng luật bảng lớp Tầng 2 (`report_class_table`): lấp đầy VANG; chuyên cần trong `bc_attend_window_days` ở mức XAU; tái tục `bc_potential_months` tháng ở mức XAU. Ngưỡng đọc theo từng cơ sở; không tính lớp mẫu.
+- **Hàm con:** `bckd_t1_attach`, `bckd_t1_ket_qua`, `bckd_t1_losses`, `bckd_t1_renew_series`, `bckd_t1_lop_series`, `bckd_t1_m17`, `bckd_t1_enrich`. Tất cả là security definer, không cấp cho ai.
+- **Cách tính:** mỗi phần gom theo cơ sở trong một lần tính. Riêng chuyên cần gần đây của M17 gọi `bckd_e_attend` một lần mỗi cơ sở, vì cửa sổ ngày ghi đè được theo cơ sở.
+- **Kiểm thử:** `921_bckd_t1_ket_qua_tuyen_sinh.test.sql`, `921_bckd_t1_tai_tuc_lop.test.sql`.
