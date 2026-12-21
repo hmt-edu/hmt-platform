@@ -297,6 +297,21 @@ select is((pg_temp.mt('KET_QUA', 'M01_DOANH_SO') -> 'parts' ->> 'paid')::bigint,
 select is((pg_temp.mt('KET_QUA', 'M02_HS_MOI') ->> 'value')::int, 3, 'HS mới = dòng ghi danh của đơn Mới (không tính Tái tục ngoài phiếu)');
 select is((pg_temp.mt('KET_QUA', 'M01_DOANH_SO') ->> 'target')::bigint, 7000000::bigint, 'Mục tiêu doanh số = DS_MOI + DS_TAI_TUC của tháng');
 select is((pg_temp.mt('KET_QUA', 'M02_HS_MOI') ->> 'target')::int, 10, 'Mục tiêu HS mới = HS_MOI của tháng');
+-- Mig 925: Nhân viên × 3 mục tiêu (Chi tiết cơ sở).
+create temp table st as
+  select x from jsonb_array_elements(pg_temp.mt('KET_QUA', 'STAFF_TARGETS')) x where x ->> 'key' = pg_temp.uid('sales1')::text;
+select is((select (x ->> 'hs')::int from st), 3, 'Mig 925: HS mới của nhân viên = dòng ghi danh đơn Mới nhân viên phụ trách');
+select is((select (x ->> 'new')::bigint from st), pg_temp.amt(array['d1', 'd2']), 'Mig 925: DS mới của nhân viên = tổng đơn Mới');
+select is((select (x ->> 'renew')::bigint from st), pg_temp.amt(array['d3', 'd4']), 'Mig 925: DS tái tục của nhân viên = Tái tục + Tái tục ngoài phiếu');
+select is((select array[(x ->> 'hs_target')::bigint, (x ->> 'new_target')::bigint, (x ->> 'renew_target')::bigint] from st),
+          array[10, 5000000, 2000000]::bigint[], 'Mig 925: mục tiêu nhân viên lấy từ sales_target theo user_id');
+-- Bị chặn: kỳ tháng trước không có mục tiêu, không có đơn → nhân viên không vào bảng.
+select is((select count(*)::int from jsonb_array_elements(
+             app.report_business('T2', 'KET_QUA', (pg_temp.m0() - interval '1 month')::date, pg_temp.m0() - 1, pg_temp.cs('CS1'))
+               -> 'metrics' -> 'STAFF_TARGETS') x where x ->> 'key' = pg_temp.uid('sales1')::text), 0,
+          'Mig 925 chặn: tháng không có mục tiêu, không có đơn thì nhân viên không vào bảng');
+select ok(not has_function_privilege('authenticated', 'app.bckd_t2_staff_targets(date, date, uuid[])', 'execute'),
+          'Mig 925 chặn: hàm nhân viên × mục tiêu không cấp cho người dùng');
 select is((pg_temp.mt('KET_QUA', 'M01_DOANH_SO') ->> 'pace_target')::bigint,
           -- Mig 924 (B1): kỳ là tháng đang chạy (từ ngày 1 tới hôm nay) thì mẫu số là số ngày CẢ THÁNG, không phải số ngày của kỳ.
           round(7000000 * ((select d from today) - pg_temp.m0() + 1)::numeric

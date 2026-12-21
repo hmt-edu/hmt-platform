@@ -124,3 +124,9 @@ Anh Trường chốt 00:49 ngày 22/12: báo cáo KD không có Hội sở CS3. 
 - **Giao diện:** bộ lọc Cơ sở đọc tham số qua `app.get_setting` và bỏ các mã này; cơ sở mặc định rơi về cơ sở kinh doanh đầu tiên được xem.
 - **Chưa đổi:** các số «hệ thống» của phần Tái tục, Lớp (mig 918, gọi hàm con với `p_branches` null) vẫn tính mọi cơ sở.
 - **Kiểm thử:** `926_bckd_bo_co_so_khoi_bao_cao.test.sql`; bài 917 đếm cơ sở Tổng quan theo `bckd_report_branches`.
+
+## Bổ sung: Chi tiết cơ sở, Nhân viên × 3 mục tiêu (migration 925)
+
+- **`app.bckd_t2_staff_targets(từ, đến, cơ sở)`:** mỗi nhân viên có mục tiêu hoặc có đơn trong kỳ: `hs`, `new`, `renew` (số đạt, từ `app.bckd_orders`, cùng luật thẻ Doanh số, HS mới) và `hs_target`, `new_target`, `renew_target` (tổng `app.sales_target` theo `user_id` ở cơ sở, các tháng chạm kỳ; chưa đặt thì null). Đơn không có nhân viên phụ trách không vào bảng. Security definer, không cấp cho ai.
+- **`app.bckd_t2_enrich`** (chép mig 924): phần Kết quả thêm `STAFF_TARGETS`.
+- **Kiểm thử:** bài 917 (số đạt, mục tiêu của nhân viên giả; tháng không có gì thì không có dòng; hàm không cấp cho người dùng).
