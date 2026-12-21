@@ -46,6 +46,7 @@ import {
   readFilters,
   reportHref,
   sectionId,
+  updateLine,
   vnToday,
   type Compare,
   type ReportFilters,
@@ -246,7 +247,13 @@ export function ReportShell() {
   // Đang tải, làm mới, thời điểm số liệu.
   const [busy, setBusy] = useState(false);
   const [refreshKey, setRefreshKey] = useState(0);
-  const [updatedAt, setUpdatedAt] = useState<string | null>(null);
+  // Lúc tải số xong gần nhất (busy từ true về false): giờ «cập nhật» của dòng đầu khung.
+  const [loadedAt, setLoadedAt] = useState<Date | null>(null);
+  const wasBusy = useRef(false);
+  useEffect(() => {
+    if (wasBusy.current && !busy) setLoadedAt(new Date());
+    wasBusy.current = busy;
+  }, [busy]);
 
   // Cuộn: viền dải lọc và phần đang xem.
   const [scrolled, setScrolled] = useState(false);
@@ -382,7 +389,6 @@ export function ReportShell() {
     slotOf,
     refreshKey,
     setBusy,
-    setUpdatedAt,
     goTo,
   };
   const acc = tier === 't2' && branch ? csColor(branch.slot) : 'var(--brand)';
@@ -574,7 +580,7 @@ export function ReportShell() {
                   )}
                 </button>
                 <span className="fsp" />
-                {updatedAt && <span className="upd">{updatedAt}</span>}
+                <span className="upd">{updateLine(today, loadedAt)}</span>
                 <button
                   type="button"
                   className="ibtn"

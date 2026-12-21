@@ -81,6 +81,40 @@ export function shiftMonth(month: MonthKey, n: number): MonthKey {
   return `${d.getUTCFullYear()}-${String(d.getUTCMonth() + 1).padStart(2, '0')}`;
 }
 
+/** Ngày trước `day` (yyyy-mm-dd). */
+export function dayBefore(day: string): string {
+  const d = new Date(`${day}T00:00:00Z`);
+  d.setUTCDate(d.getUTCDate() - 1);
+  return d.toISOString().slice(0, 10);
+}
+
+/** «hh:mm dd/mm» theo giờ Việt Nam. */
+function vnTimeDay(at: Date): string {
+  const p = Object.fromEntries(
+    new Intl.DateTimeFormat('en-GB', {
+      timeZone: 'Asia/Ho_Chi_Minh',
+      hour: '2-digit',
+      minute: '2-digit',
+      day: '2-digit',
+      month: '2-digit',
+      hourCycle: 'h23',
+    })
+      .formatToParts(at)
+      .map((x) => [x.type, x.value]),
+  );
+  return `${p.hour}:${p.minute} ${p.day}/${p.month}`;
+}
+
+/**
+ * Dòng đầu khung theo bản mẫu: «Số liệu đến hết dd/mm · cập nhật hh:mm dd/mm» (Chat 00:04 22/12).
+ * Ngày chốt = hôm qua giờ VN; giờ cập nhật = lúc tải số xong (chưa tải xong lần nào thì bỏ phần này).
+ */
+export function updateLine(today: string, loadedAt: Date | null): string {
+  const until = dayBefore(today);
+  const head = `Số liệu đến hết ${until.slice(8, 10)}/${until.slice(5, 7)}`;
+  return loadedAt ? `${head} · cập nhật ${vnTimeDay(loadedAt)}` : head;
+}
+
 /** «Tháng 12/2026». */
 export function monthLabel(month: MonthKey): string {
   const m = MONTH_RE.exec(month);
