@@ -35,6 +35,8 @@ export const SEED_USERS: SeedUser[] = [
   { key: 'cskh.cs1', name: 'CSKH CS1 (giả)', branch: 'CS1', roles: ['CSKH'] },
   { key: 'cskh.cs5', name: 'CSKH CS5 (giả)', branch: 'CS5', roles: ['CSKH'] },
   { key: 'ketoan', name: 'Kế toán (giả)', branch: 'CS1', roles: ['ACCOUNTANT'] },
+  // Marketing ở Hội sở: bài Báo cáo Kinh doanh theo vai trò (14.5, R-V2-09 Marketing xem mọi cơ sở).
+  { key: 'mkt.cs3', name: 'Marketing (giả)', branch: 'CS3', roles: ['MARKETING'] },
   // Hai tài khoản riêng cho bài Kế toán duyệt phiếu thu (hai bước thiết lập ngay trong bài; không dùng chung với file bài khác để khỏi tranh thiết bị).
   { key: 'ketoan.cs5', name: 'Kế toán CS5 (giả)', branch: 'CS5', roles: ['ACCOUNTANT'] },
   // Kế toán thứ hai CS5 riêng cho bài đường học sinh mới (T4): hai file bài không dùng chung một tài khoản hai bước (tránh tranh thiết bị).
