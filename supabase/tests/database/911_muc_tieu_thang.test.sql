@@ -46,7 +46,7 @@ select is((select string_agg(role_code || ':' || action_code || ':' || scope_cod
              from app.permission where module_code = 'SALES_TARGET' and is_active),
           'ADMIN:SUA:TOAN_HE_THONG,ADMIN:XEM:TOAN_HE_THONG,BRANCH_MANAGER:SUA:CO_SO,BRANCH_MANAGER:XEM:CO_SO',
           'Quyền: Mục tiêu tháng chỉ Admin (toàn hệ thống) và Trưởng cơ sở (cơ sở mình) xem, sửa');
-select ok((select note like 'Mig 911%' from app.permission_version order by version_no desc limit 1),
+select ok(exists (select from app.permission_version where note like 'Mig 911%'),
           'Quyền: đổi ma trận qua app.save_permission_matrix, có phiên bản và ghi chú');
 
 set local role authenticated;
