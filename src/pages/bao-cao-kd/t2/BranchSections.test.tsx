@@ -8,6 +8,7 @@ import {
   cumInput,
   gradeLabel,
   heatRows,
+  levelShort,
   monthShort,
   ratio,
   smallThreshold,
@@ -15,7 +16,8 @@ import {
 } from './t2Logic';
 import type { CohortGroup, KetQua, Lop, Section, TaiTuc, TuyenSinh } from './useT2Data';
 
-const meta = { days_total: 31, days_elapsed: 21, as_of: '2026-12-21' };
+// Tháng đang chạy: giao diện gửi kỳ tới hôm nay nên DB trả days_total = số ngày đã qua (21), không phải 31 ngày của tháng.
+const meta = { days_total: 21, days_elapsed: 21, as_of: '2026-12-21' };
 const kq: Section<KetQua> = {
   meta,
   metrics: {
@@ -325,8 +327,12 @@ describe('Chi tiết cơ sở · Kết quả, Tuyển sinh (14.3)', () => {
     ).toBeTruthy();
     expect(screen.getByText(/Mất nhiều nhất vì «lý do giả lớn»: 67%/)).toBeTruthy();
     expect(
-      screen.getByText(/Tốc độ chốt ổn định|Các nhóm ngày gần nhất chốt chậm hơn/),
+      screen.getByText(/Tốc độ chốt ổn định|Các nhóm tuần gần nhất chốt chậm hơn/),
     ).toBeTruthy();
+    // Lỗi soi staging 22/12: số ngày chậm nhịp phải tính theo 31 ngày của tháng (21 − 60% × 31 = 2,4), không theo days_total của kỳ.
+    expect(screen.getByText('Doanh số đang chậm 2,4 ngày so với nhịp mục tiêu')).toBeTruthy();
+    // Nhãn so sánh như bản mẫu: tháng đang chạy so cùng kỳ tháng trước.
+    expect(screen.getAllByText(/so cùng kỳ/).length).toBeGreaterThan(0);
     // Thẻ chưa có dữ liệu thì có nhãn, không vẽ số giả.
     expect(screen.getAllByText('Dữ liệu chưa đủ').length).toBe(2);
     // «HS đã test» và phễu khác định nghĩa: có chú thích dưới mỗi khối.
@@ -408,6 +414,12 @@ describe('Phần thuần t2Logic', () => {
     expect(cohortTitle([empty, empty, ...cohort], 'ngày', 'chốt')).toBe(
       cohortTitle(cohort, 'ngày', 'chốt'),
     );
+  });
+  it('học lực: nhãn ngắn từ tên nhóm con (chú giải không tràn, như bản mẫu)', () => {
+    expect(levelShort('Đã tham gia test, học xuất sắc')).toBe('Xuất sắc');
+    expect(levelShort('Đã tham gia test, học trung bình')).toBe('Trung bình');
+    expect(levelShort('Tên khác')).toBe('Tên khác');
+    expect(levelShort(null)).toBe('Chưa xếp loại');
   });
   it('câu kết luận cohort: nhóm gần chậm hơn thì báo', () => {
     expect(cohortTitle(cohort, 'ngày', 'chốt')).toBe(

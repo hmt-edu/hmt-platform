@@ -5,6 +5,7 @@ import { fMoney, fN, fP, mix, statusOf, sum } from '../charts/format';
 import { LinesChart, SparkChart } from '../charts/lines';
 import { ChartCard, DeltaPill } from '../charts/parts';
 import { WaterfallChart, type WaterStep } from '../charts/shapes';
+import { EmptyNote } from '../ReportState';
 import {
   FLOW_IN,
   FLOW_OUT,
@@ -148,7 +149,7 @@ export function TaiTucCards({ tt, lop }: { tt: Section<TaiTuc>; lop: Section<Lop
         }
         foot={
           d12.note === 'DUNG_TI_LE_HE_THONG'
-            ? 'Cơ sở chưa đủ phiếu mấy tháng gần đây: dùng tỉ lệ tái tục của hệ thống'
+            ? 'Chưa đủ phiếu gần đây: dùng tỉ lệ tái tục hệ thống'
             : 'Đã chốt trước + phiếu còn mở × tỉ lệ tái tục × DS mỗi phiếu chốt'
         }
       >
@@ -217,7 +218,7 @@ export function TaiTucCards({ tt, lop }: { tt: Section<TaiTuc>; lop: Section<Lop
       >
         <HBarsChart
           noCs
-          lw={130} // allow-number: bề rộng cột tên (px)
+          lw={180} // allow-number: bề rộng cột tên (px), đủ tên lý do dài như bản mẫu
           rows={reasons.map((r) => ({
             name: r.name ?? r.key,
             v: r.value ?? 0,
@@ -300,14 +301,18 @@ function QuyMoCards({ lop }: { lop: Section<Lop> }) {
         }
         foot="Tính mọi lý do rời trong kỳ"
       >
-        <StackColsChart
-          noCs
-          legend={false}
-          lw={26} // allow-number: hình học (px) chép từ bản mẫu
-          cw={26} // allow-number: hình học (px) chép từ bản mẫu
-          defs={ONE_DEF}
-          groups={tenure.map((r) => ({ name: r.key, parts: [r.value ?? 0] }))}
-        />
+        {tenureAll === 0 ? (
+          <EmptyNote />
+        ) : (
+          <StackColsChart
+            noCs
+            legend={false}
+            lw={26} // allow-number: hình học (px) chép từ bản mẫu
+            cw={26} // allow-number: hình học (px) chép từ bản mẫu
+            defs={ONE_DEF}
+            groups={tenure.map((r) => ({ name: r.key, parts: [r.value ?? 0] }))}
+          />
+        )}
       </ChartCard>
       <ChartCard
         span="s8"
