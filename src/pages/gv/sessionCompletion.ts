@@ -225,12 +225,18 @@ const DONE_TITLE: Record<ItemDeadlines['items'][number]['code'], string> = {
 
 /**
  * Mục ĐÃ XONG kèm dấu Đúng hạn / Trễ hạn của riêng mục (canvas GV09). Chỉ mục áp dụng và đã xong; mục không rõ hạn (on_time null)
- * không có dấu. Dấu CẢ BUỔI vẫn là dấu chính thức (R-GV-05), dấu từng mục chỉ để tham khảo.
+ * không có dấu. Buổi Kiểm tra ghi «Điểm kiểm tra» thay «Nhận xét». Dấu CẢ BUỔI vẫn là dấu chính thức (R-GV-05), dấu từng mục chỉ để tham khảo.
  */
 export function doneItems(
   deadlines: ItemDeadlines | undefined,
+  exam = false,
 ): { code: string; title: string; onTime: boolean | null }[] {
   return (deadlines?.items ?? [])
     .filter((i) => i.applicable && i.done)
-    .map((i) => ({ code: i.code, title: DONE_TITLE[i.code], onTime: i.on_time }));
+    .map((i) => ({
+      code: i.code,
+      // Buổi Kiểm tra: việc chấm là điểm kiểm tra, không phải nhận xét (Ra soát 09:20 21/12).
+      title: exam && i.code === 'NHAN_XET' ? 'Điểm kiểm tra' : DONE_TITLE[i.code],
+      onTime: i.on_time,
+    }));
 }

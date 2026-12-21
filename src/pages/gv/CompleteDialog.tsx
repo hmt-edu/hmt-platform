@@ -5,7 +5,7 @@ import { Alert } from '../../ui/Feedback';
 import { Icon } from '../../ui/icons';
 import { Dialog } from '../../ui/Overlays';
 import { cn } from '../../ui/cn';
-import type { SessionOverview } from './sessionContent';
+import { EXAM_FORM, type SessionOverview } from './sessionContent';
 import {
   buildMissing,
   buildOptional,
@@ -43,7 +43,7 @@ export function CompleteDialog({
     queryFn: () =>
       rpc<ItemDeadlines>(supabase, 'session_item_deadlines', { p_session_id: overview.session_id }),
   });
-  const done = doneItems(deadlines.data);
+  const done = doneItems(deadlines.data, overview.review_form === EXAM_FORM);
   const missing = buildMissing(overview, null, requiresReview);
   const optional = buildOptional(overview, requiresReview);
   const complete = missing.length === 0;

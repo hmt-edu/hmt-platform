@@ -18,7 +18,7 @@ import { clockRefetchMs, isHeroState, type AttendanceClock } from './attendanceC
 import { AttendanceHero } from './AttendanceHero';
 import { opsExcusedText, type AttendanceSheet } from './attendanceLogic';
 import { SessionHeader } from './SessionHeader';
-import { shownStamp, type SessionOverview } from './sessionContent';
+import { EXAM_FORM, shownStamp, type SessionOverview } from './sessionContent';
 import { attendanceSheetQuery } from './sessionSheets';
 import { SessionStepBar } from './SessionStepBar';
 import { useSessionOverview } from './useSessionContent';
@@ -102,6 +102,7 @@ export function SessionOverviewPage() {
           error={clock.isError ? errorOf(clock.error).message : null}
           receivedAt={clock.dataUpdatedAt}
           status={data.status_code}
+          exam={data.review_form === EXAM_FORM}
           sessionId={sessionId}
           reload={() => void clock.refetch()}
         />
@@ -223,6 +224,7 @@ function Side({
   error,
   receivedAt,
   status,
+  exam,
   sessionId,
   reload,
 }: {
@@ -230,6 +232,8 @@ function Side({
   error: string | null;
   receivedAt: number;
   status: string;
+  /** Buổi Kiểm tra: bước nội dung không bắt buộc nên nút kế tiếp sang Chấm điểm (Q-231). */
+  exam: boolean;
   sessionId: string;
   reload: () => void;
 }) {
@@ -289,8 +293,11 @@ function Side({
         title={`Đã điểm danh ${clock.attendance_done}/${clock.attendance_total}`}
         actions={
           <>
-            <ButtonLink to={`/gv/buoi/${sessionId}/noi-dung`} variant="primary">
-              Tiếp theo: Ghi nội dung buổi
+            <ButtonLink
+              to={`/gv/buoi/${sessionId}/${exam ? 'cham-kiem-tra' : 'noi-dung'}`}
+              variant="primary"
+            >
+              {exam ? 'Tiếp theo: Chấm điểm' : 'Tiếp theo: Ghi nội dung buổi'}
               <Icon name="arrowRight" size={16} />
             </ButtonLink>
             <ButtonLink to={attendance}>Xem điểm danh</ButtonLink>
