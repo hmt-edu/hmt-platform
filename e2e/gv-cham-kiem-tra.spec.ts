@@ -237,6 +237,9 @@ test('S05: buổi Kiểm tra điểm danh đủ thì nút cuối bước Điểm
   const next = page.getByRole('link', { name: 'Tiếp theo: Chấm điểm' });
   await expect(next).toHaveAttribute('href', `/gv/buoi/${sessionId}/cham-kiem-tra`);
   await expect(page.getByRole('link', { name: 'Tiếp theo: Ghi nội dung buổi' })).toHaveCount(0);
+  // 10.16: em đã có điểm ghi «Đã chấm điểm ở bước 3», không ghi «nhận xét» (Ra soát 11:49 21/12).
+  await expect(page.getByText(/^Đã chấm điểm ở bước 3\./).first()).toBeVisible();
+  await expect(page.getByText(/Đã chấm nhận xét ở bước 3/)).toHaveCount(0);
   await next.click();
   await expect(page).toHaveURL(new RegExp(`/gv/buoi/${sessionId}/cham-kiem-tra$`));
 });

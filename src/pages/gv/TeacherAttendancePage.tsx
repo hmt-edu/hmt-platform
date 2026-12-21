@@ -306,7 +306,8 @@ export function TeacherAttendancePage() {
                       </p>
                       {s.has_review && (
                         <p className="text-caption text-fg-muted">
-                          Đã chấm nhận xét ở bước 3. Đổi sang Vắng thì điểm không được tính.
+                          {exam ? 'Đã chấm điểm' : 'Đã chấm nhận xét'} ở bước 3. Đổi sang Vắng thì
+                          điểm không được tính.
                         </p>
                       )}
                     </div>
