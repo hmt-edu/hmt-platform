@@ -13,15 +13,15 @@ select b.code as co_so,
         union all
         select 'opportunity', branch_id, created_at, legacy_created_at from app.opportunity) t
   join app.branch b on b.id = t.branch_id
- where b.code in ('CS1', 'CS2', 'CS4')
+ where b.code in ('CS1', 'CS2', 'CS4', 'CS5')
  group by b.code, t.bang
  order by b.code, t.bang;
 
-\echo === 2. Cơ hội CS4 nạp hôm nay 21/12/2026 (imported_at, giờ VN), theo tháng ngày tạo (giờ VN)
-select to_char(o.created_at at time zone 'Asia/Ho_Chi_Minh', 'YYYY-MM') as thang_tao, count(*) as so_co_hoi
+\echo === 2. Cơ hội nạp hôm nay 21/12/2026 (imported_at, giờ VN) theo cơ sở và tháng ngày tạo (giờ VN)
+select b.code as co_so, to_char(o.created_at at time zone 'Asia/Ho_Chi_Minh', 'YYYY-MM') as thang_tao, count(*) as so_co_hoi
   from app.opportunity o
   join app.branch b on b.id = o.branch_id
- where b.code = 'CS4'
+ where b.code in ('CS4', 'CS5')
    and (o.imported_at at time zone 'Asia/Ho_Chi_Minh')::date = date '2026-12-21'
- group by 1
- order by 1;
+ group by 1, 2
+ order by 1, 2;
