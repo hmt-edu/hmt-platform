@@ -244,3 +244,20 @@ describe('Ô màu cơ sở cố định theo mã (Chat 17:27 21/12)', () => {
     expect(branchSlot('VP')).toBe(1);
   });
 });
+
+describe('Đường số đếm (học sinh đang học 12 tháng)', () => {
+  it('đặt đáy 0 thì trục không lùi xuống số âm (staging 22/12 hiện -200)', () => {
+    const { container } = inBc(
+      <LinesChart
+        series={[{ name: 'CS2', cs: 2, values: [0, 50, 200, 396] }]}
+        labels={['T9', 'T10', 'T11', 'T12']}
+        yMin={0}
+        yFmt={String}
+        vFmt={String}
+      />,
+    );
+    const ticks = [...container.querySelectorAll('text')].map((t) => t.textContent ?? '');
+    expect(ticks.some((t) => t.startsWith('-') || t.startsWith('−'))).toBe(false);
+    expect(ticks).toContain('0');
+  });
+});
