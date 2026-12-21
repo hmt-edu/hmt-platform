@@ -111,11 +111,12 @@ begin
     end if;
     v_value := coalesce(nullif(v_row ->> 'value', '')::bigint, 0);
 
-    -- Luật Q-66: mục tiêu của nhân sự đang hoạt động thuộc cơ sở này (cơ sở chính hoặc thành viên cơ sở).
+    -- Luật Q-66: mục tiêu của nhân sự đang hoạt động thuộc cơ sở này (cơ sở chính hoặc thành viên cơ sở);
+    -- tài khoản học sinh, phụ huynh không phải nhân sự.
     v_user := nullif(v_row ->> 'user_id', '')::uuid;
     if v_user is null or not exists (
          select from app.user_account u
-          where u.id = v_user and not u.is_locked and u.student_code is null
+          where u.id = v_user and not u.is_locked and u.student_code is null and u.parent_code is null
             and (u.branch_id = p_branch_id
                  or exists (select from app.branch_member m where m.user_id = u.id and m.branch_id = p_branch_id and m.is_active))) then
       perform app.raise_error('HMT_MUC_TIEU_NGOAI_CO_SO', 'Mục tiêu chỉ đặt cho nhân sự đang hoạt động của cơ sở này.');

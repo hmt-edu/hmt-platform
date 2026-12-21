@@ -24,18 +24,20 @@ begin execute p_sql; end $$;
 create function pg_temp.cs(p_code text) returns uuid language sql stable as $$ select id from app.branch where code = p_code $$;
 
 create temp table u (key text primary key, id uuid not null default gen_random_uuid());
-insert into u (key) values ('admin'), ('ql5'), ('ql4'), ('sale5'), ('sale5b'), ('sale4'), ('khoa5');
+insert into u (key) values ('admin'), ('ql5'), ('ql4'), ('sale5'), ('sale5b'), ('sale4'), ('khoa5'), ('ph5');
 grant select on u to authenticated;
 create function pg_temp.uid(p_key text) returns uuid language sql stable as $$ select id from u where key = p_key $$;
 create function pg_temp.row(p_key text, p_kind text, p_value text) returns jsonb language sql stable as
   $$ select jsonb_build_object('user_id', pg_temp.uid(p_key), 'kind', p_kind, 'value', p_value) $$;
 grant execute on all functions in schema pg_temp to public;
 insert into auth.users (id, aud, role, email) select id, 'authenticated', 'authenticated', key || '@mt911.hoamatoan.invalid' from u;
-insert into app.user_account (id, display_name, login_name, branch_id, must_change_password)
+-- ph5: tài khoản phụ huynh ở CS5 (có mã phụ huynh), không phải nhân sự.
+insert into app.user_account (id, display_name, login_name, branch_id, parent_code, must_change_password)
 select u.id, 'Giả ' || u.key, u.key || '@mt911.hoamatoan.invalid',
-       pg_temp.cs(case when u.key in ('ql4', 'sale4') then 'CS4' else 'CS5' end), false from u;
+       pg_temp.cs(case when u.key in ('ql4', 'sale4') then 'CS4' else 'CS5' end),
+       case when u.key = 'ph5' then 'PH911001' end, false from u;
 insert into app.user_role (user_id, role_code)
-select id, case key when 'admin' then 'ADMIN' when 'ql5' then 'BRANCH_MANAGER' when 'ql4' then 'BRANCH_MANAGER' else 'SALES' end from u;
+select id, case key when 'admin' then 'ADMIN' when 'ql5' then 'BRANCH_MANAGER' when 'ql4' then 'BRANCH_MANAGER' when 'ph5' then 'PARENT' else 'SALES' end from u;
 update app.user_role set is_active = false where role_code = 'ADMIN' and is_active and user_id not in (select id from u);
 select pg_temp.sudo($$update app.user_account set is_locked = true where id = (select id from pg_temp.u where key = 'khoa5')$$);
 
@@ -77,6 +79,8 @@ select is(pg_temp.err($$select app.save_sales_targets('2027-01-01', pg_temp.cs('
           'HMT_MUC_TIEU_NGOAI_CO_SO', 'Chặn: Q-66 nhân sự cơ sở khác');
 select is(pg_temp.err($$select app.save_sales_targets('2027-01-01', pg_temp.cs('CS5'), jsonb_build_array(pg_temp.row('khoa5', 'HS_MOI', '3')))$$),
           'HMT_MUC_TIEU_NGOAI_CO_SO', 'Chặn: nhân sự đã khoá tài khoản');
+select is(pg_temp.err($$select app.save_sales_targets('2027-01-01', pg_temp.cs('CS5'), jsonb_build_array(pg_temp.row('ph5', 'HS_MOI', '3')))$$),
+          'HMT_MUC_TIEU_NGOAI_CO_SO', 'Chặn: tài khoản phụ huynh không phải nhân sự (Ra soát 12:12)');
 select is(pg_temp.err($$select app.save_sales_targets('2027-01-01', pg_temp.cs('CS5'), '[]'::jsonb)$$),
           'HMT_KHONG_CO_THAY_DOI', 'Chặn: không có ô nào');
 select is(pg_temp.err($$select app.save_sales_targets('2027-01-01', pg_temp.cs('CS4'), jsonb_build_array(pg_temp.row('sale4', 'HS_MOI', '3')))$$),
