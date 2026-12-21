@@ -94,7 +94,13 @@ export function CompanyOverview() {
           </div>
         </div>
       </div>
-      {kq && <Summary m={kq} ctx={ctx} month={month} />}
+      {kq && (
+        <Summary
+          m={mergeMetrics([kq, by.TUYEN_SINH.data?.metrics, by.TAI_TUC.data?.metrics])}
+          ctx={ctx}
+          month={month}
+        />
+      )}
       <ReportSection
         tier="t1"
         k="ketqua"
@@ -164,6 +170,18 @@ function Summary({ m, ctx, month }: { m: SectionResult['metrics']; ctx: Ctx; mon
     v: reach(num(x.r.value), num(x.r.target)),
   }));
   const worst = pick(rows, (x) => x.v);
+  // Như bản mẫu: cơ sở kéo số xuống kèm tỉ lệ chốt sau test (M06 bước CHOT) và tỉ lệ tái tục (M10).
+  const closeOf = (id: string) =>
+    ratio(
+      (
+        (m.M06_TI_LE_QUA_BUOC?.by_branch?.find((r) => r.branch_id === id)?.value ?? []) as {
+          step: string;
+          value: unknown;
+        }[]
+      ).find((x) => x.step === 'CHOT')?.value,
+    );
+  const renewOf = (id: string) =>
+    ratio(m.M10_TI_LE_TAI_TUC?.by_branch?.find((r) => r.branch_id === id)?.value);
   if (total == null) return null;
   return (
     <div className="summary">
@@ -175,7 +193,11 @@ function Summary({ m, ctx, month }: { m: SectionResult['metrics']; ctx: Ctx; mon
         {ctx.pace < 1 ? ` khi nhịp là ${fP(ctx.pace)}` : ''} <Dot s={st(ds?.status) ?? 'w'} />
         {worst && worst.v != null ? (
           <>
-            . <b>{worst.b.name}</b> thấp nhất: đạt {fP(worst.v)} mục tiêu.
+            . <b>{worst.b.name}</b> kéo số chung xuống: đạt {fP(worst.v)} mục tiêu
+            {closeOf(worst.b.id) != null
+              ? `, tỉ lệ chốt sau test ${fP(closeOf(worst.b.id) ?? 0)}`
+              : ''}
+            {renewOf(worst.b.id) != null ? `, tái tục ${fP(renewOf(worst.b.id) ?? 0)}` : ''}.
           </>
         ) : (
           '.'
@@ -645,7 +667,11 @@ function TuyenSinh({ m, ctx }: { m: SectionResult['metrics']; ctx: Ctx }) {
             ? `Bước ${RATE_NAME[worst.step]} đang nghẽn ở ${worst.b.name} (${fP(worst.v)} so TB ${fP(worst.avg)})`
             : 'Chưa đủ số để so từng bước'
         }
-        foot="Ô đỏ, ô vàng: trạng thái so với trung bình hệ thống (ngưỡng ở Tham số)"
+        foot={
+          ctx.th.bc_avg_bad_pp != null && ctx.th.bc_avg_warn_pp != null
+            ? `Ô đỏ: thấp hơn TB trên ${fN(ctx.th.bc_avg_bad_pp)} điểm · ô vàng: thấp hơn ${fN(ctx.th.bc_avg_warn_pp)}–${fN(ctx.th.bc_avg_bad_pp)} điểm`
+            : 'Ô đỏ, ô vàng: thấp hơn trung bình hệ thống'
+        }
       >
         <table className="steptbl">
           <thead>
@@ -1315,6 +1341,9 @@ function Lop({ m, ctx }: { m: SectionResult['metrics']; ctx: Ctx }) {
     attend: num(r.attend_bad) ?? 0,
     renew: num(r.renew_bad) ?? 0,
   }));
+  // Ngưỡng lấp đầy (bc_fill_low_pct, bc_fill_high_pct) cho chữ chú thích như bản mẫu.
+  const lo = ctx.th.bc_fill_low_pct;
+  const hi = ctx.th.bc_fill_high_pct;
   const weakW = pick(weak, (x) => (x.total ? (x.value ?? 0) / x.total : null), true);
   const dec = (v: number) => fD(v, 1);
   return (
@@ -1403,17 +1432,28 @@ function Lop({ m, ctx }: { m: SectionResult['metrics']; ctx: Ctx }) {
           eb="% lấp đầy lớp nhóm · số lớp theo mức"
           title={
             fzW
-              ? `${fzW.b.name} có ${fN(fzW.parts[0] ?? 0)} lớp sĩ số vắng, nên xem gộp lớp`
+              ? `${fzW.b.name} có ${fN(fzW.parts[0] ?? 0)} lớp ${lo != null ? `dưới ${fN(lo)}% sĩ số` : 'sĩ số vắng'}, nên xem gộp lớp`
               : 'Chưa có lớp nhóm'
           }
-          foot="Mức lấp đầy theo tham số ngưỡng gộp và mở lớp"
         >
           <Stack100Chart
             rows={fz.map((x) => ({ cs: x.b.slot, name: x.b.name, parts: x.parts, abs: x.parts }))}
             defs={[
-              { name: 'Vắng', color: () => 'var(--warn)', tc: '#0F172A' },
-              { name: 'Vừa', color: () => mix('var(--brand)', 55), tc: 'var(--text)' },
-              { name: 'Đầy', color: () => 'var(--brand)', tc: 'var(--on-strong)' },
+              {
+                name: lo != null ? `Dưới ${fN(lo)}%` : 'Vắng',
+                color: () => 'var(--warn)',
+                tc: '#0F172A',
+              },
+              {
+                name: lo != null && hi != null ? `${fN(lo)}–${fN(hi)}%` : 'Vừa',
+                color: () => mix('var(--brand)', 55),
+                tc: 'var(--text)',
+              },
+              {
+                name: hi != null ? `Trên ${fN(hi)}%` : 'Đầy',
+                color: () => 'var(--brand)',
+                tc: 'var(--on-strong)',
+              },
             ]}
           />
         </ChartCard>
@@ -1430,7 +1470,11 @@ function Lop({ m, ctx }: { m: SectionResult['metrics']; ctx: Ctx }) {
               ? `${weakW.b.name} có ${fN(weakW.value ?? 0)}/${fN(weakW.total)} lớp chạm ít nhất một ngưỡng xấu`
               : 'Không lớp nào chạm ngưỡng xấu'
           }
-          foot="Lớp xấu: lấp đầy ở mức vắng, hoặc chuyên cần, tái tục dưới ngưỡng (Tham số nhóm Báo cáo)"
+          foot={
+            lo != null && ctx.th.bc_attend_bad_pct != null && ctx.th.bc_renew_bad_pct != null
+              ? `Lớp xấu: chuyên cần dưới ${fN(ctx.th.bc_attend_bad_pct)}%, hoặc lấp đầy dưới ${fN(lo)}%, hoặc tái tục dưới ${fN(ctx.th.bc_renew_bad_pct)}%`
+              : 'Lớp xấu: chuyên cần, lấp đầy hoặc tái tục dưới ngưỡng'
+          }
         >
           <HBarsChart
             rows={weak.map((x) => ({
