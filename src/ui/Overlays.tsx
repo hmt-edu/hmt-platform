@@ -11,6 +11,7 @@ import {
 import { Link } from 'react-router';
 import { IconButton } from './Button';
 import { cn } from './cn';
+import { DialogActions } from './DialogActions';
 import { INPUT_BUTTON_CLASS } from './Field';
 import { Icon, type IconName } from './icons';
 import { useMedia } from './useMedia';
@@ -49,7 +50,6 @@ export function Dialog({
   dismissible = true,
   onDismissRequest,
   wide = false,
-  threeActions = false,
   headerActions,
 }: {
   open: boolean;
@@ -63,11 +63,6 @@ export function Dialog({
   onDismissRequest?: (() => boolean) | undefined;
   /** Hộp rộng 720px (nhiều bước, xem trước); mặc định 440px. */
   wide?: boolean | undefined;
-  /**
-   * Chân có ba nút (anh Trường 21:53 20/12): máy tính rộng 560px để ba nút nằm một hàng; điện thoại xếp dọc, rộng đều,
-   * nút chính (đứng cuối) lên trên cùng.
-   */
-  threeActions?: boolean | undefined;
   /** Nút đứng trên đầu hộp, bên trái nút Đóng (hộp xem phiếu PH00: PNG, PDF). */
   headerActions?: ReactNode | undefined;
 }) {
@@ -91,8 +86,9 @@ export function Dialog({
             sheet
               ? 'inset-x-0 bottom-0 max-h-[90dvh] w-full rounded-t-box'
               : cn(
-                  'top-1/2 left-1/2 max-h-[90dvh] w-[calc(100vw-2rem)] -translate-x-1/2 -translate-y-1/2 rounded-box',
-                  wide ? 'max-w-[720px]' : threeActions ? 'max-w-[560px]' : 'max-w-[440px]',
+                  // Rộng 440 (hộp lớn 720); chân hộp có nhãn dài hơn thì hộp nới theo, không cắt chữ, không xuống dòng.
+                  'top-1/2 left-1/2 max-h-[90dvh] max-w-[calc(100vw-2rem)] min-w-min -translate-x-1/2 -translate-y-1/2 rounded-box',
+                  wide ? 'w-[720px]' : 'w-[440px]',
                 ),
           )}
         >
@@ -117,7 +113,7 @@ export function Dialog({
               </RadixDialog.Close>
             )}
           </div>
-          <div className="flex min-h-0 flex-col gap-2.5 overflow-y-auto px-4 pt-1 pb-3 text-body-lg">
+          <div className="flex min-h-0 w-0 min-w-full flex-col gap-2.5 overflow-y-auto px-4 pt-1 pb-3 text-body-lg">
             {description ? (
               <RadixDialog.Description className="text-fg-muted">
                 {description}
@@ -127,16 +123,7 @@ export function Dialog({
             )}
             {children}
           </div>
-          {footer && (
-            <div
-              className={cn(
-                'flex justify-end gap-2 border-t border-border px-4 py-3',
-                threeActions && sheet ? 'flex-col-reverse *:w-full' : 'flex-wrap',
-              )}
-            >
-              {footer}
-            </div>
-          )}
+          {footer && <DialogActions sheet={sheet}>{footer}</DialogActions>}
         </RadixDialog.Content>
       </RadixDialog.Portal>
     </RadixDialog.Root>
@@ -165,6 +152,7 @@ export function Drawer({
   wide?: boolean | undefined;
 }) {
   const focus = useReturnFocus();
+  const sheet = useMedia('(max-width: 639px)');
   return (
     <RadixDialog.Root open={open} onOpenChange={onOpenChange}>
       <RadixDialog.Portal>
@@ -188,11 +176,7 @@ export function Drawer({
           </div>
           <RadixDialog.Description className="sr-only">{title}</RadixDialog.Description>
           <div className="min-h-0 flex-1 overflow-y-auto">{children}</div>
-          {footer && (
-            <div className="flex flex-wrap justify-end gap-2 border-t border-border px-4 py-3">
-              {footer}
-            </div>
-          )}
+          {footer && <DialogActions sheet={sheet}>{footer}</DialogActions>}
         </RadixDialog.Content>
       </RadixDialog.Portal>
     </RadixDialog.Root>
