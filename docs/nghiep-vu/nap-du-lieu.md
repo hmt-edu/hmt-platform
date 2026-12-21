@@ -51,6 +51,7 @@ Thẻ 16.4 (PR A + D), Chat chốt 21/12 22:11. Kiểm thử: `922_nap_ghi_danh_
 Chat giao 03:15 22/12 sau lần nạp 16.2 staging (ghi danh Dừng ở lớp cũ đã đóng bị chuyển Chờ xếp lớp kèm giờ còn lại của file). Kiểm thử: `928_nap_dung_khong_can_lop.test.sql`.
 - `app.import_one_enrollment`: tình trạng Dừng thì **không cần lớp**. Lớp cũ đã đóng (không nạp) hay mã lớp không có trong tab Lớp đều nạp ghi danh **Dừng**, giờ còn lại 0, phiếu dừng Đã duyệt, không đơn đầu kỳ, không xếp lớp (luật 922 giữ nguyên, kể cả bắt buộc `ngay_dung`).
 - Tình trạng khác giữ luật cũ: lớp đã đóng → Chờ xếp lớp (mig 812); không tìm thấy lớp → `HMT_NAP_LOP_CHUA_CO`.
+- **Sửa dữ liệu đã nạp (Chat chốt phương án A 03:36 22/12):** nạp lại file Ghi danh; dòng **trùng** mã cũ mà file là Dừng, ghi danh trên máy đang Chờ xếp lớp thì `app.import_enrollment_fix_stop` chuyển Dừng: giờ còn lại về 0 (dòng điều chỉnh `CHUYEN_DU_LIEU_CU`), huỷ đơn đầu kỳ (lý do Khác), phiếu dừng Đã duyệt. Chỉ khi `app.import_enrollment_fix_stop_block` trả rỗng: chỉ staging; chưa xếp lớp; không điểm danh, sổ giờ chỉ có dòng đầu kỳ; không bảo lưu, dừng, chuyển lớp, hoàn phí, số dư khách; đơn chỉ là đơn đầu kỳ 0đ chưa thu tiền; dòng file đủ ngày dừng. Thiếu điều kiện: cảnh báo «Cần xem: … chưa sửa (lý do)». Dòng sửa vẫn đếm Trùng, cảnh báo «Đã sửa: …» để đếm ở xem trước.
 
 ## Lớp nạp đánh số buổi nối tiếp (Code C, 08/12/2026, migration 817)
 Anh chốt 08/12 (câu 2), Chat chốt cách làm 17:20. Kiểm thử: `817_nap_lop_danh_so_buoi_noi_tiep.test.sql`.
