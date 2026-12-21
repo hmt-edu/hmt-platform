@@ -325,6 +325,7 @@ function RejectBody({ row, onClose }: { row: RequestRow; onClose: () => void }) 
       title="Từ chối yêu cầu buổi"
       subtitle={row.code}
       confirmLabel="Từ chối"
+      tone="danger"
       cancelLabel="Đóng"
       canSubmit={reason !== '' && (!needsNote || note.trim() !== '')}
       busy={reject.isPending}

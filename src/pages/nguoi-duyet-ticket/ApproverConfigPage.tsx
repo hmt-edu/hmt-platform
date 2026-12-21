@@ -7,7 +7,7 @@ import { vnDayBounds } from '../../lib/vnDay';
 import { useAccess } from '../../nav/AccessContext';
 import { Button } from '../../ui/Button';
 import { Table } from '../../ui/Data';
-import { FormDialog } from '../../ui/Dialogs';
+import { FormDialog, NoticeDialog } from '../../ui/Dialogs';
 import { Alert, Spinner, StateView } from '../../ui/Feedback';
 import { Checkbox, TextField } from '../../ui/Field';
 import { useToast } from '../../ui/toastContext';
@@ -105,25 +105,23 @@ export function ApproverConfigPage() {
       )}
       {editing && <EditDialog rule={editing} onClose={() => setEditing(null)} />}
       {history && (
-        <FormDialog
+        <NoticeDialog
           open
           onOpenChange={(open) => {
             if (!open) setHistory(null);
           }}
           title={`Lịch sử: ${TASK_TYPE_LABEL[history.task_type] ?? history.task_type}`}
-          confirmLabel="Đóng"
-          canSubmit
-          onSubmit={() => setHistory(null)}
-        >
-          <ul className="flex flex-col gap-1 text-body">
-            {history.history.map((h) => (
-              <li key={h.valid_from}>
-                Từ {formatDate(h.valid_from)}: {levelsText(h.levels)}
-                {h.created_by_name ? ` · ${h.created_by_name}` : ''}
-              </li>
-            ))}
-          </ul>
-        </FormDialog>
+          message={
+            <ul className="flex flex-col gap-1 text-body">
+              {history.history.map((h) => (
+                <li key={h.valid_from}>
+                  Từ {formatDate(h.valid_from)}: {levelsText(h.levels)}
+                  {h.created_by_name ? ` · ${h.created_by_name}` : ''}
+                </li>
+              ))}
+            </ul>
+          }
+        />
       )}
     </PageFrame>
   );

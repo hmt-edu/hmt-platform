@@ -491,9 +491,7 @@ export function NoticeDialog({
         </AlertDialog.Cancel>
       }
     >
-      <Describe>
-        <p>{message}</p>
-      </Describe>
+      <Describe>{typeof message === 'string' ? <p>{message}</p> : message}</Describe>
     </AlertShell>
   );
 }

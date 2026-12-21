@@ -457,6 +457,7 @@ export function TaskRecordPage() {
               ? 'Từ chối'
               : 'Huỷ phiếu'
         }
+        tone={asking?.action === 'approve' ? 'primary' : 'danger'}
         canSubmit={!needsNote || note.trim() !== ''}
         busy={busy}
         error={error}

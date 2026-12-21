@@ -62,6 +62,7 @@ function StopCareForm({ onOpenChange, subtitle, care, catalogs, onSubmit }: Prop
       title="Dừng chăm sóc"
       subtitle={subtitle}
       confirmLabel="Dừng chăm sóc"
+      tone="danger"
       canSubmit={canSubmit}
       busy={busy}
       error={error}
