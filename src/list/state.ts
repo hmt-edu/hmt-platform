@@ -59,6 +59,16 @@ export function groupDateLevelsParam(
   return out;
 }
 
+const LABEL_COLLATOR = new Intl.Collator('vi', { sensitivity: 'base', numeric: true });
+
+/**
+ * Danh sách trường ở bảng Group By và ô chọn trường của Lọc nâng cao, sắp theo bảng chữ cái tiếng Việt, không phân biệt hoa thường
+ * (nhãn tiếng Anh như Campaign, Source, Stage xếp lẫn theo chữ cái đầu). Anh Trường 21/12 (việc 11.1). Không đổi mảng gốc.
+ */
+export function sortByLabel<T extends { label: string }>(fields: readonly T[]): T[] {
+  return [...fields].sort((a, b) => LABEL_COLLATOR.compare(a.label, b.label));
+}
+
 export const DATE_PRESETS = [
   { key: '', label: 'Tất cả thời gian' },
   { key: 'today', label: 'Hôm nay' },
