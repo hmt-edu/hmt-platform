@@ -53,6 +53,7 @@ export const GROUP_LABEL: Record<string, string> = {
   SLA_GIAO_VIEN: 'SLA giáo viên',
   CSKH: 'CSKH',
   ADMIN: 'Đăng nhập, bảo mật',
+  BAO_CAO: 'Báo cáo',
   CHUNG: 'Chung',
 };
 const GROUP_ORDER = [
@@ -62,6 +63,7 @@ const GROUP_ORDER = [
   'SLA_GIAO_VIEN',
   'CSKH',
   'ADMIN',
+  'BAO_CAO',
   'CHUNG',
 ];
 
