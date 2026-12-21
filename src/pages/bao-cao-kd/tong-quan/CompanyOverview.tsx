@@ -14,6 +14,7 @@ import { useReport, type ReportBranch } from '../reportContext';
 import { monthLabel, monthShort, shiftMonth, type SectionKey } from '../reportNav';
 import {
   joinBranches,
+  lossTable,
   mergeMetrics,
   num,
   pick,
@@ -194,6 +195,20 @@ function KetQua({ m, ctx }: { m: SectionResult['metrics']; ctx: Ctx }) {
     s: st(r.status),
     parts: (r.parts ?? {}) as Record<string, unknown>,
   }));
+  // Mục tiêu và kỳ so sánh của DS mới, DS tái tục (mig 921, Q-70).
+  const ptgt = (ds?.parts_target ?? {}) as Record<string, unknown>;
+  const pcmp = (ds?.parts_cmp ?? {}) as Record<string, unknown>;
+  const panels = joinBranches(ds?.by_branch, ctx.branches).map(({ b, r }) => ({
+    cs: b.slot,
+    name: b.name,
+    sub: fMoney(num(r.value) ?? 0),
+    months: ((r.months12 ?? []) as Record<string, unknown>[]).map((x) => ({
+      label: monthShort(String(x.month).slice(0, 7)),
+      moi: toTrieu(num(x.new) ?? 0),
+      tt: toTrieu((num(x.renew) ?? 0) + (num(x.renew_out) ?? 0)),
+      target: num(x.target) == null ? null : toTrieu(num(x.target) ?? 0),
+    })),
+  }));
   const hsRows = joinBranches(hs?.by_branch, ctx.branches).map(({ b, r }) => ({
     b,
     value: num(r.value),
@@ -235,13 +250,21 @@ function KetQua({ m, ctx }: { m: SectionResult['metrics']; ctx: Ctx }) {
         hero: true,
       },
     ),
-    kpi('Doanh số mới', <IcGrowth />, num(parts.new) ?? 0, null, null, null, fMoney),
+    kpi(
+      'Doanh số mới',
+      <IcGrowth />,
+      num(parts.new) ?? 0,
+      num(pcmp.new),
+      num(ptgt.new),
+      null,
+      fMoney,
+    ),
     kpi(
       'Doanh số tái tục',
       <IcRenew />,
       (num(parts.renew) ?? 0) + (num(parts.renew_out) ?? 0),
-      null,
-      null,
+      num(pcmp.renew),
+      num(ptgt.renew),
       null,
       fMoney,
     ),
@@ -368,7 +391,7 @@ function KetQua({ m, ctx }: { m: SectionResult['metrics']; ctx: Ctx }) {
         span="s12"
         h="h300"
         sec="ketqua"
-        eb="Doanh số 12 tháng · Mới (đậm) và Tái tục (nhạt) · toàn công ty"
+        eb="Doanh số 12 tháng · Mới (đậm) và Tái tục (nhạt) · cùng thang"
         title={
           ttShare != null
             ? `Tái tục chiếm ${fP(ttShare)} doanh số 12 tháng`
@@ -390,21 +413,7 @@ function KetQua({ m, ctx }: { m: SectionResult['metrics']; ctx: Ctx }) {
           </>
         }
       >
-        <SmallMultiples12
-          panels={[
-            {
-              cs: 0,
-              name: 'Toàn công ty',
-              sub: fMoney(num(ds?.value) ?? 0),
-              months: months.map((x) => ({
-                label: monthShort(String(x.month).slice(0, 7)),
-                moi: toTrieu(num(x.new) ?? 0),
-                tt: toTrieu((num(x.renew) ?? 0) + (num(x.renew_out) ?? 0)),
-                target: num(x.target) == null ? null : toTrieu(num(x.target) ?? 0),
-              })),
-            },
-          ]}
-        />
+        <SmallMultiples12 panels={panels} />
       </ChartCard>
       {m3Rows.length ? (
         <ChartCard
@@ -520,11 +529,8 @@ const RATE_NAME: Record<string, string> = {
   DA_TEST: 'Hẹn test → Đã test',
   CHOT: 'Đã test → Chốt',
 };
-const LOSS_GROUP: Record<string, string | null> = {
-  KHONG_LIEN_LAC: 'L2',
-  KHONG_NHU_CAU: 'L3',
-  DO_DU: null,
-};
+/** Số lý do nhiều nhất hiện riêng trong bảng cơ hội mất, như bản mẫu; còn lại gộp «Lý do khác». */
+const LOSS_TOP = 4; // allow-number: số dòng bảng chép từ bản mẫu
 
 function TuyenSinh({ m, ctx }: { m: SectionResult['metrics']; ctx: Ctx }) {
   const names = useCatalogNames();
@@ -562,13 +568,15 @@ function TuyenSinh({ m, ctx }: { m: SectionResult['metrics']; ctx: Ctx }) {
   const lost = joinBranches(m.M08_CO_HOI_MAT?.by_branch, ctx.branches).map(({ b, r }) => ({
     b,
     total: num(r.value) ?? 0,
-    groups: (r.groups ?? {}) as Record<string, unknown>,
+    reasons: (r.reasons ?? {}) as Record<string, unknown>,
   }));
-  const lostAll = lost.reduce((a, x) => a + x.total, 0);
-  const groupLabel = (g: string) => {
-    const stage = LOSS_GROUP[g];
-    return stage ? nameOf('OPP_STAGE', stage) : g === 'DO_DU' ? 'Không đăng ký sau tư vấn' : g;
-  };
+  const reasonNames = (m.M08_CO_HOI_MAT?.reason_names ?? {}) as Record<string, string>;
+  const lt = lossTable(lost, reasonNames, LOSS_TOP);
+  const lostAll = lt.all;
+  const topLine = lt.lines[0];
+  const oddIdx = lt.topOf.findIndex((k) => k != null && topLine != null && k !== topLine.key);
+  const odd = oddIdx >= 0 ? lost[oddIdx] : undefined;
+  const oddReason = oddIdx >= 0 ? lt.topOf[oddIdx] : null;
   const ramp = [100, 78, 56, 36, 18]; // allow-number: độ đậm màu (%) chép từ bản mẫu
   return (
     <>
@@ -696,13 +704,17 @@ function TuyenSinh({ m, ctx }: { m: SectionResult['metrics']; ctx: Ctx }) {
         <ChartCard
           span="s6"
           sec="tuyensinh"
-          eb="Cơ hội đã mất theo nhóm lý do · % số cơ hội mất của từng cơ sở"
-          title={`${fN(lostAll)} cơ hội đã mất trong kỳ`}
+          eb="Cơ hội đã mất theo lý do · % số cơ hội mất của từng cơ sở"
+          title={
+            topLine && topLine.key
+              ? `Mất nhiều nhất vì «${topLine.label.toLowerCase()}» (${fP(topLine.sys)})${odd && oddReason ? `; riêng ${odd.b.code} vì «${(reasonNames[oddReason] ?? '').toLowerCase()}»` : ''}`
+              : `${fN(lostAll)} cơ hội đã mất trong kỳ`
+          }
         >
           <table className="steptbl losttbl">
             <thead>
               <tr>
-                <th>Nhóm lý do</th>
+                <th>Lý do mất</th>
                 {lost.map((x) => (
                   <th key={x.b.id} data-cs={x.b.slot}>
                     <i className="sw" style={{ background: csColor(x.b.slot) }} />
@@ -713,35 +725,29 @@ function TuyenSinh({ m, ctx }: { m: SectionResult['metrics']; ctx: Ctx }) {
               </tr>
             </thead>
             <tbody>
-              {Object.keys(LOSS_GROUP).map((g) => {
-                const all = lost.reduce((a, x) => a + (num(x.groups[g]) ?? 0), 0);
-                return (
-                  <tr key={g}>
-                    <td className="st">{groupLabel(g)}</td>
-                    {lost.map((x) => {
-                      const v = x.total ? (num(x.groups[g]) ?? 0) / x.total : 0;
-                      return (
-                        <td
-                          key={x.b.id}
-                          className="lc"
-                          style={{
-                            background: `color-mix(in srgb,var(--brand) ${Math.round(6 + v * 150)}%,transparent)`, // allow-number: độ đậm màu chép từ bản mẫu
-                            color: v > 0.28 ? 'var(--on-strong)' : 'var(--text)', // allow-number: ngưỡng đổi màu chữ chép từ bản mẫu
-                          }}
-                        >
-                          {fP(v)}
-                        </td>
-                      );
-                    })}
-                    <td className="avg">{fP(all / lostAll)}</td>
-                  </tr>
-                );
-              })}
+              {lt.lines.map((l) => (
+                <tr key={l.key || 'khac'}>
+                  <td className="st">{l.label}</td>
+                  {l.by.map((v, k) => (
+                    <td
+                      key={lost[k]?.b.id ?? k}
+                      className="lc"
+                      style={{
+                        background: `color-mix(in srgb,var(--brand) ${Math.round(6 + v * 150)}%,transparent)`, // allow-number: độ đậm màu chép từ bản mẫu
+                        color: v > 0.28 ? 'var(--on-strong)' : 'var(--text)', // allow-number: ngưỡng đổi màu chữ chép từ bản mẫu
+                      }}
+                    >
+                      {fP(v)}
+                    </td>
+                  ))}
+                  <td className="avg">{fP(l.sys)}</td>
+                </tr>
+              ))}
             </tbody>
           </table>
         </ChartCard>
       ) : (
-        <Empty eb="Cơ hội đã mất theo nhóm lý do" />
+        <Empty eb="Cơ hội đã mất theo lý do" />
       )}
     </>
   );
@@ -829,12 +835,26 @@ function CohortCard({ ctx }: { ctx: Ctx }) {
 
 /* ------------------------------ Tái tục & quy mô ------------------------------ */
 
-function monthSeries(mt: Metric | undefined) {
+function monthSeries(mt: Record<string, unknown> | undefined) {
   return ((mt?.series ?? []) as { month?: string; week?: string; value: unknown }[]).map((x) => ({
     label: x.month
       ? monthShort(x.month.slice(0, 7))
       : `${String(x.week).slice(8, 10)}/${String(x.week).slice(5, 7)}`,
     v: x.value,
+  }));
+}
+
+/** Đường theo từng cơ sở (mig 921: by_branch[].series), giá trị đổi bằng `conv`. */
+function branchLines(
+  mt: Metric | undefined,
+  branches: ReportBranch[],
+  conv: (v: unknown) => number | null,
+) {
+  return joinBranches(mt?.by_branch, branches).map(({ b, r }) => ({
+    cs: b.slot,
+    name: b.name,
+    short: b.code,
+    values: monthSeries(r).map((x) => conv(x.v)),
   }));
 }
 
@@ -988,12 +1008,10 @@ function TaiTuc({ m, ctx, month }: { m: SectionResult['metrics']; ctx: Ctx; mont
               />
             </div>
             <div className="vsep" style={{ paddingLeft: 28, flex: 1.15 }}>
-              <div className="pt">12 tháng · toàn công ty</div>
+              <div className="pt">12 tháng</div>
               <LinesChart
                 labels={ttSeries.map((x) => x.label)}
-                series={[
-                  { name: 'Toàn công ty', short: 'Cty', values: ttSeries.map((x) => ratio(x.v)) },
-                ]}
+                series={branchLines(m10, ctx.branches, ratio)}
                 {...(renewBad != null
                   ? { refs: [{ v: ratio(renewBad) ?? 0, label: `Ngưỡng ${fD(renewBad, 0)}%` }] }
                   : {})} // allow-number: đơn vị phần trăm
@@ -1157,12 +1175,10 @@ function TaiTuc({ m, ctx, month }: { m: SectionResult['metrics']; ctx: Ctx; mont
               />
             </div>
             <div className="vsep" style={{ paddingLeft: 28 }}>
-              <div className="pt">12 tháng · toàn công ty</div>
+              <div className="pt">12 tháng</div>
               <LinesChart
                 labels={actSeries.map((x) => x.label)}
-                series={[
-                  { name: 'Toàn công ty', short: 'Cty', values: actSeries.map((x) => num(x.v)) },
-                ]}
+                series={branchLines(m13, ctx.branches, num)}
                 yFmt={fN}
                 vFmt={fN}
                 xEvery={3}
@@ -1211,12 +1227,10 @@ function TaiTuc({ m, ctx, month }: { m: SectionResult['metrics']; ctx: Ctx; mont
               />
             </div>
             <div className="vsep" style={{ paddingLeft: 28, flex: 1.15 }}>
-              <div className="pt">Theo tuần · toàn công ty</div>
+              <div className="pt">Theo tuần</div>
               <LinesChart
                 labels={ccSeries.map((x) => x.label)}
-                series={[
-                  { name: 'Toàn công ty', short: 'Cty', values: ccSeries.map((x) => ratio(x.v)) },
-                ]}
+                series={branchLines(m15, ctx.branches, ratio)}
                 {...(good != null && bad != null
                   ? {
                       band: [ratio(bad) ?? 0, ratio(good) ?? 0] as [number, number],
@@ -1279,6 +1293,16 @@ function Lop({ m, ctx }: { m: SectionResult['metrics']; ctx: Ctx }) {
     },
     true,
   );
+  // M17 (mig 921): lớp chạm ít nhất một ngưỡng xấu, cùng luật bảng lớp Tầng 2.
+  const weak = joinBranches(m.M17_LOP_CAN_CHU_Y?.by_branch, ctx.branches).map(({ b, r }) => ({
+    b,
+    value: num(r.value),
+    total: num(r.total) ?? 0,
+    fill: num(r.fill_bad) ?? 0,
+    attend: num(r.attend_bad) ?? 0,
+    renew: num(r.renew_bad) ?? 0,
+  }));
+  const weakW = pick(weak, (x) => (x.total ? (x.value ?? 0) / x.total : null), true);
   const dec = (v: number) => fD(v, 1);
   return (
     <>
@@ -1361,7 +1385,7 @@ function Lop({ m, ctx }: { m: SectionResult['metrics']; ctx: Ctx }) {
       </ChartCard>
       {fz.length ? (
         <ChartCard
-          span="s12"
+          span="s6"
           sec="lop"
           eb="% lấp đầy lớp nhóm · số lớp theo mức"
           title={
@@ -1381,7 +1405,42 @@ function Lop({ m, ctx }: { m: SectionResult['metrics']; ctx: Ctx }) {
           />
         </ChartCard>
       ) : (
-        <Empty eb="% lấp đầy lớp nhóm" span="s12" />
+        <Empty eb="% lấp đầy lớp nhóm" />
+      )}
+      {weak.length ? (
+        <ChartCard
+          span="s6"
+          sec="lop"
+          eb="Số lớp cần chú ý"
+          title={
+            weakW && (weakW.value ?? 0) > 0
+              ? `${weakW.b.name} có ${fN(weakW.value ?? 0)}/${fN(weakW.total)} lớp chạm ít nhất một ngưỡng xấu`
+              : 'Không lớp nào chạm ngưỡng xấu'
+          }
+          foot="Lớp xấu: lấp đầy ở mức vắng, hoặc chuyên cần, tái tục dưới ngưỡng (Tham số nhóm Báo cáo)"
+        >
+          <HBarsChart
+            rows={weak.map((x) => ({
+              cs: x.b.slot,
+              name: x.b.name,
+              v: x.value ?? 0,
+              lab: `${fN(x.value ?? 0)} lớp`,
+              tip: {
+                title: x.b.name,
+                rows: [
+                  tipRow(x.b, 'Lớp cần chú ý', `${fN(x.value ?? 0)} / ${fN(x.total)}`),
+                  { n: 'Lấp đầy mức vắng', v: fN(x.fill) },
+                  { n: 'Chuyên cần dưới ngưỡng', v: fN(x.attend) },
+                  { n: 'Tái tục dưới ngưỡng', v: fN(x.renew) },
+                ],
+              },
+            }))}
+            rw={64}
+            min={0}
+          />
+        </ChartCard>
+      ) : (
+        <Empty eb="Số lớp cần chú ý" />
       )}
     </>
   );
