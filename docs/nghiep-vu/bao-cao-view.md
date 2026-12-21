@@ -61,6 +61,15 @@ Thiết kế đã duyệt (thiết kế dữ liệu mục A, Chat 15:05 và 15:2
 - Hàm chấm chung `app.bckd_rate_status(giá trị, mẫu, ngưỡng tốt, ngưỡng xấu, cao là tốt, cơ sở)` dùng chung cho mig 918. Hàm phạm vi `app.bckd_scope(tầng, cơ sở)`.
 - Chỉ mục: `sales_order (branch_id, approved_at)`, `sales_order (branch_id, cancelled_at)`, `student_test (completed_at, branch_id, student_id)` (phiếu Hoàn thành), `opportunity_stage_history (opportunity_id, to_substage, changed_at)`. Kiểm thử: `917_bao_cao_kinh_doanh.test.sql`.
 
+## Bổ sung: Báo cáo Khối Kinh doanh, cohort chuyển đổi (migration 919, việc 13.3)
+
+`app.report_cohort(p_tier, p_target, p_grain, p_branch)`: khối «Cohort chuyển đổi» của bản mẫu (T1 đường trung bình mỗi cơ sở, T2 bản đồ nhiệt). Quyền như `app.report_business` (`app.bckd_scope`: T1 phân hệ Tổng quan công ty, T2 Chi tiết cơ sở ở cơ sở đó, Q-88). Một lần gọi cho một lựa chọn nút, gọi lại khi đổi nút.
+- `p_target`: `HEN_TEST` (lần đầu vào L5 hoặc sau trên đường chuẩn), `DA_TEST` (sớm hơn của lần đầu vào L6 trở lên và phiếu test Hoàn thành đầu tiên), `CHOT` (đơn đầu tiên từ cơ hội đang Đã duyệt; bỏ đơn đầu kỳ, đơn mẫu, đơn đã huỷ). L8D không vào tử số, đếm riêng `external_l8d` (Q-85).
+- `p_grain`: `NGAY`, `TUAN` (thứ Hai đầu tuần), `THANG`. Số nhóm, số cột: tham số `bc_cohort_{day,week,month}_{groups,cols}` (mặc định 30 × 31, 12 × 9, 12 × 7).
+- Gốc nhóm: cơ hội đang dùng, ngày tạo giờ Việt Nam; bỏ cơ hội mẫu và cơ hội nạp từ Sheet. Ô (nhóm, k) = % luỹ kế đã đạt trong ≤ k kỳ; kỳ chưa trôi qua là null. Nhóm vào trước ngày bắt đầu lịch sử của cơ sở (dòng `DOI` đầu tiên trong `opportunity_stage_history`) là `pre`, không có số. Nhóm có n < `bc_min_sample` có `small = true`.
+- Kết quả: `meta {tier, target, grain, as_of, groups, cols}`, `branches[] {id, code, name, history_start, average[k], average_n[k], cohorts[] (chỉ T2): {start, n, pre, small, counts[k], vals[k], external_l8d}}`. Trung bình có trọng số theo cỡ nhóm, chỉ các nhóm đủ kỳ k.
+- Lỗi: `HMT_BAO_CAO_COHORT_SAI` (bước đích, kiểu kỳ sai) và các lỗi quyền của 917. Kiểm thử: `919_bao_cao_cohort.test.sql`.
+
 ## Bổ sung: Báo cáo Khối Kinh doanh, Tái tục, Lớp và Quy mô lớp (chỉ số 9–16, migration 918)
 
 Thiết kế dữ liệu mục E (Code E), Q-84, Q-87, E1..E4 (Chat 15:26 ngày 21/12), chỗ nối với mig 917 (Chat 15:46), khối Quy mô lớp (Chat 15:52). Chỉ dữ liệu, chưa giao diện. Thay Dashboard Vận hành cũ (#1539 đã đóng).
