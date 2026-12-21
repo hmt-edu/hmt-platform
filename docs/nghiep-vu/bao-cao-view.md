@@ -143,3 +143,9 @@ Anh Trường chốt 00:49 ngày 22/12: báo cáo KD không có Hội sở CS3. 
   - M13: một lần gọi `app.bckd_e_active` cho ngày so sánh và 12 ngày cuối tháng.
 - Không thêm chỉ mục: các cột lọc đã có chỉ mục.
 - pgTAP `929_bckd_hieu_nang_tai_tuc_lop`: so từng hàm với bản mig 918 (chép trong bài) trên cùng dữ liệu giả.
+
+## Bổ sung: Bảng lớp cùng tập «Lớp đang chạy»; thác nước không tính ghi danh nạp là «vào» (migration 930)
+Chat chốt 05:24 22/12 sau soi BC-12 với dữ liệu thật (staging). Kiểm thử: `930_bckd_bang_lop_thac_nuoc.test.sql`.
+- `app.report_class_table`: chỉ lớp Đã duyệt, không phải lớp mẫu, có ít nhất một em đang học hôm nay (cùng luật thẻ «Lớp đang chạy» của `app.bckd_t2_head` và M17 mig 923). Số «Xem cả N lớp» bằng số lớp đang chạy. Em đang học tính một lần cho cả bảng.
+- `app.bckd_e_flow` (thác nước học sinh đang học, M13): em cuối kỳ chỉ học bằng ghi danh nạp (`enrollment.legacy_ref` có giá trị) mà đầu kỳ chưa có trên máy thì tính là đã học từ đầu kỳ, không tính «vào». Em có ghi danh mới thật vẫn tính vào. Thác nước vẫn cân (đầu kỳ + vào − rời = cuối kỳ). «Học sinh mới» ở Kết quả không đổi.
+- Lấp đầy trên 100% (sĩ số vượt tối đa) là số thật, giữ nguyên.
