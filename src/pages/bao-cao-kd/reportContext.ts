@@ -39,8 +39,6 @@ export type ReportContext = {
   refreshKey: number;
   /** Màn báo đang tải (thanh chạy mảnh + làm mờ lưới), như bản mẫu. */
   setBusy: (busy: boolean) => void;
-  /** Màn báo thời điểm số liệu (chữ ở dải lọc). */
-  setUpdatedAt: (text: string | null) => void;
   /** Mở một loại báo cáo (và cơ sở, phần) giữ nguyên Kỳ, So với. */
   goTo: (tier: Tier, opts?: { section?: SectionKey; branch?: string }) => void;
 };

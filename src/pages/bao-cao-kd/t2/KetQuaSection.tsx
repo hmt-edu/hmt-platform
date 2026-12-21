@@ -5,7 +5,7 @@ import { CumChart, SparkChart } from '../charts/lines';
 import { ChartCard, DataChip, DeltaArrow, DeltaPill, KpiStrip, type Kpi } from '../charts/parts';
 import { IcGrowth, IcMoney, IcRenew, IcStudent } from '../icons';
 import { useReport } from '../reportContext';
-import { COMPARE_LABEL } from '../reportNav';
+import { cmpLabelOf } from '../tong-quan/data';
 import { cumInput, cumValues, dimRows, ratio, TESTED_NOTE } from './t2Logic';
 import type { KetQua, Section, TuyenSinh } from './useT2Data';
 import { EmptyNote } from '../ReportState';
@@ -22,8 +22,9 @@ export function KetQuaCards({
   const m2 = kq.metrics.M02_HS_MOI;
   const m3 = kq.metrics.M03_DS_TREN_HS_MOI;
   const m4 = kq.metrics.M04_CHIET_KHAU;
-  const pace = kq.meta.days_total ? kq.meta.days_elapsed / kq.meta.days_total : 1;
-  const soLab = `so với ${COMPARE_LABEL[cmp].toLowerCase()}`;
+  // Nhịp và số ngày lấy theo CẢ THÁNG (period): tháng đang chạy thì kỳ gửi DB tới hôm nay nên meta.days_total chỉ là số ngày đã qua.
+  const pace = period.pace;
+  const soLab = cmpLabelOf(cmp, period.partial, month);
   const renew = m1.parts.renew + m1.parts.renew_out;
   const kpis: Kpi[] = [
     {
@@ -76,7 +77,7 @@ export function KetQuaCards({
   const cum = cumInput(daily, m1.target ?? null, m1.forecast ?? m1.value);
   const months = m1.series.months12;
   const lag =
-    period.partial && m1.target ? period.elapsed - (m1.value / m1.target) * kq.meta.days_total : 0;
+    period.partial && m1.target ? period.elapsed - (m1.value / m1.target) * period.days : 0;
   const src = dimRows(m2.by_dim?.source);
   const srcAll = src.reduce((a, r) => a + r.v, 0);
   const staffDisc = dimRows(m4.by_dim?.staff).filter((r) => r.v != null);
@@ -145,7 +146,7 @@ export function KetQuaCards({
           cum={cum.cum}
           target={cum.target}
           forecast={cum.forecast}
-          daysInMonth={kq.meta.days_total}
+          daysInMonth={period.days}
           month={Number(month.slice(5, 7))}
           partial={period.partial}
         />

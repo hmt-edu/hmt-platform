@@ -146,3 +146,14 @@ export function cumInput(cumDong: number[], targetDong: number | null, forecastD
     forecast: toTrieu(forecastDong),
   };
 }
+
+/**
+ * Nhãn ngắn của mức học lực (bản mẫu: Xuất sắc, Giỏi, Khá…): tên nhóm con L6C–L6G trong danh mục có tiền tố chung
+ * «Đã tham gia test, học …»; bỏ tiền tố, viết hoa chữ đầu. Tên không theo mẫu thì giữ nguyên; không có tên: «Chưa xếp loại».
+ */
+export function levelShort(name: string | null | undefined): string {
+  if (!name) return 'Chưa xếp loại';
+  const m = /^Đã tham gia test, học (.+)$/u.exec(name);
+  const t = m?.[1] ?? name;
+  return t.charAt(0).toUpperCase() + t.slice(1);
+}

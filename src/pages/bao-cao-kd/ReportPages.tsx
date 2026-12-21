@@ -12,13 +12,8 @@ const SECTION_NOTE: Record<SectionKey, string> = {
   ketqua: 'Doanh số = DS mới + DS tái tục',
   tuyensinh: 'HS mới = HS đã test × Tỉ lệ chốt sau test',
   taituc: 'DS tái tục = Phiếu đến lượt × Tỉ lệ tái tục × DS trên mỗi phiếu chốt',
-  lop: 'Quy mô lớp và chất lượng lớp',
+  lop: 'Quy mô lớp · lớp yếu nhất lên đầu bảng',
 };
-
-/** «Số liệu đến hết 21/12» khi tháng đang chạy. */
-function dataUntil(to: string): string {
-  return `số liệu đến hết ${to.slice(8, 10)}/${to.slice(5, 7)}`;
-}
 
 /** Một phần của báo cáo: tiêu đề, công thức, lưới 12 cột cho các thẻ. */
 export function ReportSection({
@@ -67,16 +62,13 @@ export function CompanyOverviewPage() {
 }
 
 export function BranchDetailPage() {
-  const { period, month, branch } = useReport();
+  const { month, branch } = useReport();
   return (
     <>
       <div className="ph">
         <div>
           <h1>{branch?.name ?? 'Chi tiết cơ sở'}</h1>
-          <div className="meta">
-            {monthLabel(month)}
-            {period.partial ? ` · ${dataUntil(period.to)}` : ''}
-          </div>
+          <div className="meta">{monthLabel(month)}</div>
         </div>
       </div>
       <BranchSections />

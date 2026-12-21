@@ -557,3 +557,90 @@ describe('gom và làm sạch cả bộ (một cơ sở giả)', () => {
     });
   });
 });
+
+// 16.4-B: tab «Bảo lưu», «Dừng học» (cùng khuôn tab 1) điền ngày vào khuôn Ghi danh. Dữ liệu giả.
+describe('16.4-B tab Bảo lưu, Dừng học → khuôn Ghi danh', () => {
+  type Row = Record<string, unknown>;
+  type Kq = { tab: Record<string, Row[]>; xem: unknown[][] };
+  let g: Record<string, (...a: unknown[]) => unknown>;
+  beforeAll(() => {
+    g = load({}, book('A', []));
+  });
+  const qd = {
+    HOC_SINH: {
+      'dang hoc': { moi: 'Đang học' },
+      'bao luu': { moi: 'Bảo lưu' },
+      nghi: { moi: 'Dừng' },
+    },
+  };
+  const hs = (ma: string, lop: string, tt: string, i: number): Row => ({
+    _tab: '1. Thông tin HS',
+    _dong: i,
+    ma_hs: ma,
+    ten_hs: 'Mẫu ' + ma,
+    sdt1: '090000000' + i,
+    ma_lop: lop,
+    tinh_trang: tt,
+    du_kien: 10,
+    da_hoc: 4,
+    con_lai: 6,
+    thoi_luong: 2,
+    ngay_vao_lop: '01/09/2026',
+  });
+  const phu = (tab: string, ma: string, lop: string, chiTiet: unknown, i: number): Row => ({
+    _tab: tab,
+    _dong: i,
+    ma_hs: ma,
+    ma_lop: lop,
+    chi_tiet: chiTiet,
+  });
+  function chay(bl: Row[], dh: Row[]) {
+    const nguon = {
+      CS9: {
+        HOC_SINH: [
+          hs('HS1', 'L1', 'Bảo lưu', 1),
+          hs('HS2', 'L1', 'Nghỉ', 2),
+          hs('HS3', 'L1', 'Bảo lưu', 3),
+          hs('HS4', 'L1', 'Nghỉ', 4),
+        ],
+        BAO_LUU: bl,
+        DUNG_HOC: dh,
+      },
+    };
+    const kq = g.gomTatCa_?.([{ ma: 'CS9', phase: 2 }], nguon, qd) as Kq;
+    const gd = (ma: string) => kq.tab['04_GHIDANH']?.find((r) => r.ho_ten_hs === 'Mẫu ' + ma);
+    const xem = kq.xem.map((r) => r.join('|'));
+    return { gd, xem };
+  }
+  it('Bảo lưu: «Chi tiết» có hai ngày → từ ngày đầu đến ngày cuối; Dừng học: ngày cuối là ngày dừng', () => {
+    const { gd } = chay(
+      [phu('Bảo lưu', 'HS1', 'L1', 'BL từ 05/10/2026 đến 30/11/2026, PH xin', 1)],
+      [phu('Dừng học', 'HS2', 'L1', 'Báo 01/12/2026, nghỉ từ 03/12/2026', 1)],
+    );
+    expect(gd('HS1')?.bao_luu_tu).toBe('2026-10-05');
+    expect(gd('HS1')?.bao_luu_den).toBe('2026-11-30');
+    expect(gd('HS2')?.ngay_dung).toBe('2026-12-03');
+    expect(gd('HS2')?.ly_do_dung).toBe('');
+  });
+  it('Bị chặn: một ngày ở Bảo lưu, Dừng không có ngày, dòng không thấy ở tab 1 → để trống, ghi Cần người xem', () => {
+    const { gd, xem } = chay(
+      [phu('Bảo lưu', 'HS3', 'L1', 'Bảo lưu 05/10/2026', 1), phu('Bảo lưu', 'HS9', 'L1', '', 2)],
+      [phu('Dừng học', 'HS4', 'L1', 'chuyển trường', 1)],
+    );
+    expect(gd('HS3')?.bao_luu_tu).toBe('');
+    expect(gd('HS3')?.bao_luu_den).toBe('');
+    expect(gd('HS4')?.ngay_dung).toBe('');
+    expect(xem.some((x) => x.includes('bao_luu_den') && x.includes('không đủ hai ngày'))).toBe(
+      true,
+    );
+    expect(xem.some((x) => x.includes('ngay_dung') && x.includes('Dừng học cần ngày dừng'))).toBe(
+      true,
+    );
+    expect(xem.some((x) => x.includes('không thấy ở tab 1'))).toBe(true);
+  });
+  it('ngày trong chữ: bỏ ngày không có thật, nhận ô kiểu ngày', () => {
+    expect(g.ngayTrongChu_?.('31/02/2026 rồi 02/03/2026')).toEqual(['2026-03-02']);
+    expect(g.ngayTrongChu_?.(new Date(2026, 11, 3))).toEqual(['2026-12-03']);
+    expect(g.ngayTrongChu_?.('')).toEqual([]);
+  });
+});

@@ -8,6 +8,7 @@ import { ChartCard, DataChip, Seg } from '../charts/parts';
 import { FunnelChart } from '../charts/shapes';
 import {
   cohortTitle,
+  levelShort,
   FUNNEL_NOTE,
   TESTED_NOTE,
   heatRows,
@@ -48,7 +49,7 @@ const TARGET_LABEL: Record<CohortTarget, string> = {
 const LEVEL_RAMP = [100, 78, 56, 36, 18]; // allow-number: độ đậm (%) chép từ bản mẫu
 
 function CohortCard() {
-  const [grain, setGrain] = useState<CohortGrain>('NGAY');
+  const [grain, setGrain] = useState<CohortGrain>('TUAN');
   const [target, setTarget] = useState<CohortTarget>('CHOT');
   const q = useT2Cohort(target, grain);
   const groups = q.data?.branches[0]?.cohorts ?? [];
@@ -173,7 +174,7 @@ export function TuyenSinhCards({ ts }: { ts: Section<TuyenSinh> }) {
             lw={96}
             rows={[{ name: 'Kỳ này', parts: levels.map((l) => l.value) }]}
             defs={levels.map((l, i) => ({
-              name: l.name ?? 'Chưa phân loại',
+              name: levelShort(l.name),
               color: () =>
                 mix('var(--acc)', LEVEL_RAMP[i] ?? LEVEL_RAMP[LEVEL_RAMP.length - 1] ?? 0),
               tc: i < 2 ? 'var(--on-strong)' : 'var(--text)', // allow-number: hai mức đậm nhất in chữ sáng

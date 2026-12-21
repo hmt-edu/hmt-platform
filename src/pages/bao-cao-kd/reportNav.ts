@@ -81,6 +81,31 @@ export function shiftMonth(month: MonthKey, n: number): MonthKey {
   return `${d.getUTCFullYear()}-${String(d.getUTCMonth() + 1).padStart(2, '0')}`;
 }
 
+/** «hh:mm dd/mm» theo giờ Việt Nam. */
+function vnTimeDay(at: Date): string {
+  const p = Object.fromEntries(
+    new Intl.DateTimeFormat('en-GB', {
+      timeZone: 'Asia/Ho_Chi_Minh',
+      hour: '2-digit',
+      minute: '2-digit',
+      day: '2-digit',
+      month: '2-digit',
+      hourCycle: 'h23',
+    })
+      .formatToParts(at)
+      .map((x) => [x.type, x.value]),
+  );
+  return `${p.hour}:${p.minute} ${p.day}/${p.month}`;
+}
+
+/**
+ * Dòng đầu khung: «Số liệu tới hh:mm dd/mm» = lúc tải số xong (số liệu lấy tới hôm nay). MỘT mốc duy nhất cả màn,
+ * phụ đề các màn không ghi ngày nữa (Chat 00:44 22/12, sau Tester #1571). Chưa tải xong lần nào thì không có dòng.
+ */
+export function updateLine(loadedAt: Date | null): string | null {
+  return loadedAt ? `Số liệu tới ${vnTimeDay(loadedAt)}` : null;
+}
+
 /** «Tháng 12/2026». */
 export function monthLabel(month: MonthKey): string {
   const m = MONTH_RE.exec(month);

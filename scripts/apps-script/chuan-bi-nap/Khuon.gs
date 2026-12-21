@@ -95,6 +95,8 @@ var KHUON_NAP = [
       'hoc_phi_con_du_dong*',
       'bao_luu_tu',
       'bao_luu_den',
+      'ngay_dung',
+      'ly_do_dung',
       'ngay_chot',
       'nguon_tab',
       'nguon_dong',
@@ -224,6 +226,8 @@ var DONG_DU_LIEU_MAU = {
   HOC_SINH: 3,
   SDT_HOC_SINH: 3,
   SDT_HOC_SINH_DANG_HOC: 3,
+  BAO_LUU: 3,
+  DUNG_HOC: 3,
 };
 
 /** Cột của tab TRUY_VET (đối soát gốc ↔ gom, mỗi dòng nguồn một dòng). */
@@ -321,6 +325,13 @@ var COT_NGUON_MAU = [
   ['HOC_SINH', 'con_lai', 'CAC_LOP', '1. Thông tin HS', 1, 'Còn lại', '', ''],
   ['HOC_SINH', 'bao_luu_tu', 'CAC_LOP', '1. Thông tin HS', 1, 'Bảo lưu từ', '', ''],
   ['HOC_SINH', 'bao_luu_den', 'CAC_LOP', '1. Thông tin HS', 1, 'Bảo lưu đến', '', ''],
+  // 16.4-B: tab «Bảo lưu», «Dừng học» cùng khuôn cột tab 1 (Chat 23:41 21/12), không có cột ngày riêng: ngày đọc từ «Chi tiết».
+  ['BAO_LUU', 'ma_hs', 'CAC_LOP', 'Bảo lưu', 1, 'Mã HS chốt (02);Mã HS (01);Mã HS', '', ''],
+  ['BAO_LUU', 'ma_lop', 'CAC_LOP', 'Bảo lưu', 1, 'Mã lớp', '', ''],
+  ['BAO_LUU', 'chi_tiet', 'CAC_LOP', 'Bảo lưu', 1, 'Chi tiết', '', ''],
+  ['DUNG_HOC', 'ma_hs', 'CAC_LOP', 'Dừng học', 1, 'Mã HS chốt (02);Mã HS (01);Mã HS', '', ''],
+  ['DUNG_HOC', 'ma_lop', 'CAC_LOP', 'Dừng học', 1, 'Mã lớp', '', ''],
+  ['DUNG_HOC', 'chi_tiet', 'CAC_LOP', 'Dừng học', 1, 'Chi tiết', '', ''],
   // Học phí: HỌC PHÍ › Thông tin HS (một dòng một học sinh)
   ['HOC_PHI', 'sdt', 'HOC_PHI', 'Thông tin HS', 1, 'SDT;SĐT', '', ''],
   ['HOC_PHI', 'ten_hs', 'HOC_PHI', 'Thông tin HS', 1, 'Họ và tên HS;Họ và tên', '', ''],
