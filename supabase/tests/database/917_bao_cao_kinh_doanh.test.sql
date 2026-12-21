@@ -296,8 +296,10 @@ select is((pg_temp.mt('KET_QUA', 'M02_HS_MOI') ->> 'value')::int, 3, 'HS mới =
 select is((pg_temp.mt('KET_QUA', 'M01_DOANH_SO') ->> 'target')::bigint, 7000000::bigint, 'Mục tiêu doanh số = DS_MOI + DS_TAI_TUC của tháng');
 select is((pg_temp.mt('KET_QUA', 'M02_HS_MOI') ->> 'target')::int, 10, 'Mục tiêu HS mới = HS_MOI của tháng');
 select is((pg_temp.mt('KET_QUA', 'M01_DOANH_SO') ->> 'pace_target')::bigint,
-          round(7000000 * ((select d from today) - pg_temp.m0() + 1)::numeric / ((select d from today) - pg_temp.m0() + 1))::bigint,
-          'Mục tiêu đến hôm nay = mục tiêu × ngày đã qua ÷ số ngày của kỳ (Q-86)');
+          -- Mig 924 (B1): kỳ là tháng đang chạy (từ ngày 1 tới hôm nay) thì mẫu số là số ngày CẢ THÁNG, không phải số ngày của kỳ.
+          round(7000000 * ((select d from today) - pg_temp.m0() + 1)::numeric
+                / ((date_trunc('month', pg_temp.m0()) + interval '1 month')::date - pg_temp.m0()))::bigint,
+          'Mục tiêu đến hôm nay = mục tiêu × ngày đã qua ÷ số ngày của tháng (Q-86, mig 924)');
 select ok(pg_temp.mt('KET_QUA', 'M01_DOANH_SO') ->> 'status' in ('TOT', 'CHU_Y', 'XAU'), 'Có mục tiêu thì có chấm trạng thái');
 select is((pg_temp.mt('KET_QUA', 'M03_DS_TREN_HS_MOI') ->> 'value')::bigint, round(pg_temp.amt(array['d1', 'd2']) / 3.0)::bigint, 'DS trên mỗi HS mới = DS Mới ÷ HS mới');
 select is(pg_temp.mt('KET_QUA', 'M04_CHIET_KHAU') ->> 'value', '0.0', '% chiết khấu = Σ chiết khấu ÷ Σ giá gốc (đơn không ưu đãi: 0)');
