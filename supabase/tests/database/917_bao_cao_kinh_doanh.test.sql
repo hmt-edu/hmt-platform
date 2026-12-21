@@ -305,6 +305,9 @@ select is((select (x ->> 'new')::bigint from st), pg_temp.amt(array['d1', 'd2'])
 select is((select (x ->> 'renew')::bigint from st), pg_temp.amt(array['d3', 'd4']), 'Mig 925: DS tái tục của nhân viên = Tái tục + Tái tục ngoài phiếu');
 select is((select array[(x ->> 'hs_target')::bigint, (x ->> 'new_target')::bigint, (x ->> 'renew_target')::bigint] from st),
           array[10, 5000000, 2000000]::bigint[], 'Mig 925: mục tiêu nhân viên lấy từ sales_target theo user_id');
+select is((select x ->> 'hs_status' from st), pg_temp.mt('KET_QUA', 'M02_HS_MOI') ->> 'status',
+          -- sales1 là nhân viên duy nhất của CS1 có đơn, mục tiêu HS mới của cơ sở = của sales1 nên trạng thái phải trùng thẻ HS mới.
+          'Mig 925: trạng thái HS mới của nhân viên so nhịp tháng, cùng luật thẻ HS mới');
 -- Bị chặn: kỳ tháng trước không có mục tiêu, không có đơn → nhân viên không vào bảng.
 select is((select count(*)::int from jsonb_array_elements(
              app.report_business('T2', 'KET_QUA', (pg_temp.m0() - interval '1 month')::date, pg_temp.m0() - 1, pg_temp.cs('CS1'))

@@ -10,7 +10,7 @@ select set_config('hmt.migration', 'on', false);
 
 -- ---------------------------------------------------------------------------
 -- (1) Nhân viên × 3 mục tiêu của một cơ sở trong kỳ.
--- Ai gọi: app.bckd_t2_enrich. Đầu vào: kỳ (từ, đến), mảng một cơ sở. Kết quả: [{key, name, hs, hs_target, new, new_target, renew, renew_target}].
+-- Ai gọi: app.bckd_t2_enrich. Đầu vào: kỳ (từ, đến), mảng một cơ sở. Kết quả: [{key, name, hs, hs_target, new, new_target, renew, renew_target, hs_status, new_status, renew_status}].
 -- Luật:
 --   - HS mới = số dòng ghi danh của đơn Mới (MOI) nhân viên phụ trách; DS mới = tổng đơn Mới; DS tái tục = đơn Tái tục + Tái tục ngoài phiếu
 --     (cùng cách tách DS mới, DS tái tục của thẻ Doanh số, mig 917, 921);
@@ -38,14 +38,21 @@ as $$
               where s.branch_id = any (p_branches)
                 and s.target_month between date_trunc('month', p_from)::date and date_trunc('month', p_to)::date
               group by s.user_id),
-       k as (select o.staff_id as id from o union select t.user_id from t)
+       k as (select o.staff_id as id from o union select t.user_id from t),
+       -- Nhịp (Q-86, mig 924): mục tiêu tới hôm nay = mục tiêu × ngày đã qua ÷ số ngày của kỳ (tháng đang chạy: cả tháng).
+       dy as (select d.days_elapsed::numeric / nullif(d.days_total, 0) as k from app.bckd_days(p_from, p_to) d)
   select coalesce(jsonb_agg(jsonb_build_object(
            'key', k.id, 'name', u.display_name,
            'hs', coalesce(o.hs, 0), 'hs_target', nullif(t.hs_t, 0),
            'new', coalesce(o.nw, 0), 'new_target', nullif(t.nw_t, 0),
-           'renew', coalesce(o.rn, 0), 'renew_target', nullif(t.rn_t, 0))
+           'renew', coalesce(o.rn, 0), 'renew_target', nullif(t.rn_t, 0),
+           -- Luật: trạng thái so nhịp cùng ngưỡng thẻ Doanh số, HS mới (app.bckd_status_pace, tham số bc_pace_* của cơ sở); chưa đặt mục tiêu thì null.
+           'hs_status', app.bckd_status_pace(coalesce(o.hs, 0), nullif(t.hs_t, 0) * dy.k, p_branches[1]),
+           'new_status', app.bckd_status_pace(coalesce(o.nw, 0), nullif(t.nw_t, 0) * dy.k, p_branches[1]),
+           'renew_status', app.bckd_status_pace(coalesce(o.rn, 0), nullif(t.rn_t, 0) * dy.k, p_branches[1]))
          order by u.display_name, k.id), '[]'::jsonb)
     from k
+    cross join dy
     join app.user_account u on u.id = k.id
     left join o on o.staff_id = k.id
     left join t on t.user_id = k.id;
