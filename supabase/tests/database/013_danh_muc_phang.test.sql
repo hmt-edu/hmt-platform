@@ -43,7 +43,8 @@ select is(pg_temp.names('HOURS_ADJUST_REASON'),
           'Spec 06 #25: Lý do điều chỉnh giờ');
 select is(pg_temp.names('PAYMENT_METHOD'), array['Tiền mặt', 'Chuyển khoản', 'Quẹt thẻ'], 'Spec 06 #26: Hình thức thu tiền');
 select is(pg_temp.names('RENEWAL_LOST_REASON'),
-          array['Học phí', 'Chất lượng', 'Lịch học', 'Chuyển nhà', 'Học nơi khác', 'Đủ mục tiêu', 'Khác'], 'Spec 06 #28: Lý do không tái tục');
+          -- Mig 918: thêm lý do hệ thống «Học sinh dừng học» (extra.system, không chọn tay) cho lịch đối soát tái tục.
+          array['Học phí', 'Chất lượng', 'Lịch học', 'Chuyển nhà', 'Học nơi khác', 'Đủ mục tiêu', 'Khác', 'Học sinh dừng học'], 'Spec 06 #28: Lý do không tái tục');
 select is(pg_temp.names('REVERSAL_REASON'),
           array['Nhập sai số tiền', 'Trùng phiếu', 'Sai đơn hoặc sai khách', 'Khác'], 'Spec 06 #31: Lý do đảo khoản tiền');
 select is(pg_temp.names('ACCOUNT_LOCK_REASON'),
