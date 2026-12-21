@@ -320,6 +320,14 @@ select ok((select (x ->> 'l1')::int >= 6 from jsonb_array_elements(app.report_en
             where x ->> 'key' = pg_temp.uid('sales1')::text), 'Quyền Trưởng cơ sở: thấy cơ hội của cơ sở mình');
 select is(pg_temp.err(format('select app.report_enrollment_dashboard(%L, %L, %L)', (select d from today), (select d from today), (select id from app.branch where code = 'CS5'))),
           'HMT_KHONG_CO_QUYEN', 'Chặn: Trưởng cơ sở chọn cơ sở khác');
+-- Thành viên cơ sở (mig 861): bm1 được thêm vào CS5 thì xem được CS5; cơ sở ngoài danh sách (CS4) vẫn bị chặn.
+select pg_temp.sudo($$insert into app.branch_member (user_id, branch_id) select pg_temp.uid('bm1'), id from app.branch where code = 'CS5'$$);
+select is(pg_temp.err(format('select app.report_enrollment_dashboard(%L, %L, %L)', (select d from today), (select d from today), (select id from app.branch where code = 'CS5'))),
+          null, 'Quyền Trưởng cơ sở: thành viên cơ sở khác (my_branch_ids) xem được cơ sở đó');
+select is(pg_temp.err(format('select app.report_enrollment_dashboard(%L, %L, %L)', (select d from today), (select d from today), (select id from app.branch where code = 'CS4'))),
+          'HMT_KHONG_CO_QUYEN', 'Chặn: Trưởng cơ sở chọn cơ sở ngoài danh sách cơ sở của mình');
+select ok((select (x ->> 'l1')::int >= 6 from jsonb_array_elements(app.report_enrollment_dashboard((select d from today), (select d from today)) -> 'detail' -> 'owner') x
+            where x ->> 'key' = pg_temp.uid('sales1')::text), 'Trưởng cơ sở để trống cơ sở: gộp mọi cơ sở của mình, vẫn có cơ sở chính');
 select pg_temp.claims(pg_temp.uid('admin'), 'aal2');
 select is(pg_temp.err(format('select app.report_enrollment_dashboard(%L, %L, %L)', (select d from today), (select d from today), (select id from app.branch where code = 'CS5'))),
           null, 'Quyền Admin: chọn được mọi cơ sở');
@@ -328,8 +336,8 @@ select is(pg_temp.err('select app.report_enrollment_dashboard(''2026-12-01'', ''
 select pg_temp.claims(pg_temp.uid('ke'), 'aal2');
 select is(pg_temp.err('select app.report_enrollment_dashboard(''2026-12-01'', ''2026-12-21'')'), 'HMT_KHONG_CO_QUYEN', 'Chặn: vai trò không có quyền Dashboard (Kế toán)');
 reset role;
-select ok(not has_function_privilege('authenticated', 'app.dash_ts_cohort(date, date, uuid, uuid, text)', 'execute')
-          and not has_function_privilege('authenticated', 'app.dash_ts_kpis(date, date, uuid, uuid, text)', 'execute'),
+select ok(not has_function_privilege('authenticated', 'app.dash_ts_cohort(date, date, uuid[], uuid, text)', 'execute')
+          and not has_function_privilege('authenticated', 'app.dash_ts_kpis(date, date, uuid[], uuid, text)', 'execute'),
           'Chặn: hàm con không cấp cho người dùng (chỉ gọi qua hàm chính)');
 
 select * from finish();

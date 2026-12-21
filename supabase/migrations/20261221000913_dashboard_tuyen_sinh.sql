@@ -53,12 +53,13 @@ select app.save_permission_matrix(
 
 -- ---------------------------------------------------------------------------
 -- (2) Phạm vi người xem. Ai gọi: hàm dashboard (không cấp cho ai).
--- Đầu vào: cơ sở người xem chọn (trống = mọi cơ sở được xem). Kết quả: (branch_id lọc, owner_id lọc); trống = không lọc.
+-- Đầu vào: cơ sở người xem chọn (trống = mọi cơ sở được xem). Kết quả: (branch_ids lọc, owner_id lọc); trống = không lọc.
 -- Luật: không có quyền DASHBOARD_TS · Xem → HMT_KHONG_CO_QUYEN.
--- Luật: phạm vi Cơ sở chỉ xem cơ sở mình; chọn cơ sở khác → HMT_KHONG_CO_QUYEN.
+-- Luật: phạm vi Cơ sở = các cơ sở của mình (cơ sở chính + thành viên cơ sở, app.my_branch_ids(), mig 861–865): chọn cơ sở ngoài danh sách
+--   → HMT_KHONG_CO_QUYEN; để trống thì gộp mọi cơ sở của mình (không có cơ sở nào thì mảng rỗng, không thấy gì).
 -- Luật: phạm vi Của tôi chỉ xem dòng mình phụ trách (cơ hội owner, đơn staff_id); cơ sở chọn thêm vẫn lọc.
 -- ---------------------------------------------------------------------------
-create or replace function app.dash_ts_scope(p_branch uuid, out branch_id uuid, out owner_id uuid)
+create or replace function app.dash_ts_scope(p_branch uuid, out branch_ids uuid[], out owner_id uuid)
 language plpgsql
 stable
 security definer
@@ -66,16 +67,18 @@ set search_path = ''
 as $$
 declare
   v_scope text := app.permission_scope('DASHBOARD_TS', 'XEM');
+  v_mine uuid[];
 begin
   if v_scope is null then
     perform app.raise_error('HMT_KHONG_CO_QUYEN', 'Bạn không có quyền xem Dashboard Tuyển sinh.');
   end if;
-  branch_id := p_branch;
+  branch_ids := case when p_branch is not null then array[p_branch] end;
   if v_scope = 'CO_SO' then
-    if p_branch is not null and p_branch <> (select app.current_branch_id()) then
+    v_mine := (select app.my_branch_ids());
+    if p_branch is not null and not (p_branch = any (v_mine)) then
       perform app.raise_error('HMT_KHONG_CO_QUYEN', 'Bạn chỉ xem được số liệu của cơ sở mình.');
     end if;
-    branch_id := (select app.current_branch_id());
+    branch_ids := coalesce(branch_ids, v_mine);
   elsif v_scope <> 'TOAN_HE_THONG' then
     owner_id := auth.uid();
   end if;
@@ -116,7 +119,7 @@ revoke execute on function app.dash_ts_compare_range(date, date, text) from publ
 --   Cột: đã đạt L4…L8 (luật đường chuẩn mig 910), giai đoạn và nhóm con hiện tại, bỏ qua test, khối (phiếu test đầu tiên), hình thức, ngày im lặng.
 -- app.dash_ts_orders: đơn duyệt trong kỳ (report.sales_revenue), lọc cơ sở/người/nguồn (lọc nguồn thì đơn Tái tục không có nguồn nên rơi ra).
 -- ---------------------------------------------------------------------------
-create or replace function app.dash_ts_cohort(p_from date, p_to date, p_branch uuid, p_owner uuid, p_source text)
+create or replace function app.dash_ts_cohort(p_from date, p_to date, p_branches uuid[], p_owner uuid, p_source text)
 returns table (opportunity_id uuid, branch_id uuid, owner_id uuid, source_code text, campaign_id uuid, study_mode_code text,
                grade_code text, created_on date, stage_code text, substage_code text, skipped_test boolean,
                reached_l4 boolean, reached_l5 boolean, reached_l6 boolean, reached_l7 boolean, reached_l8 boolean)
@@ -142,13 +145,13 @@ as $$
      and o.created_at >= (p_from::timestamp at time zone 'Asia/Ho_Chi_Minh')
      and o.created_at < ((p_to + 1)::timestamp at time zone 'Asia/Ho_Chi_Minh')
      and not o.is_demo
-     and (p_branch is null or o.branch_id = p_branch)
+     and (p_branches is null or o.branch_id = any (p_branches))
      and (p_owner is null or o.owner_id = p_owner)
      and (p_source is null or o.source_code = p_source);
 $$;
-revoke execute on function app.dash_ts_cohort(date, date, uuid, uuid, text) from public, anon, authenticated;
+revoke execute on function app.dash_ts_cohort(date, date, uuid[], uuid, text) from public, anon, authenticated;
 
-create or replace function app.dash_ts_orders(p_from date, p_to date, p_branch uuid, p_owner uuid, p_source text)
+create or replace function app.dash_ts_orders(p_from date, p_to date, p_branches uuid[], p_owner uuid, p_source text)
 returns setof report.sales_revenue
 language sql
 stable
@@ -158,14 +161,14 @@ as $$
   select s.*
     from report.sales_revenue s
    where s.approved_on between p_from and p_to
-     and (p_branch is null or s.branch_id = p_branch)
+     and (p_branches is null or s.branch_id = any (p_branches))
      and (p_owner is null or s.staff_id = p_owner)
      and (p_source is null or s.source_code = p_source);
 $$;
-revoke execute on function app.dash_ts_orders(date, date, uuid, uuid, text) from public, anon, authenticated;
+revoke execute on function app.dash_ts_orders(date, date, uuid[], uuid, text) from public, anon, authenticated;
 
 -- Mục tiêu (mig 911) của các tháng chạm kỳ, theo loại. Không chia theo nguồn: lọc nguồn thì trả trống (giao diện ẩn vạch mục tiêu).
-create or replace function app.dash_ts_target(p_from date, p_to date, p_branch uuid, p_owner uuid, p_source text, p_kind text)
+create or replace function app.dash_ts_target(p_from date, p_to date, p_branches uuid[], p_owner uuid, p_source text, p_kind text)
 returns bigint
 language sql
 stable
@@ -176,10 +179,10 @@ as $$
     from app.sales_target t
    where t.target_month between date_trunc('month', p_from)::date and p_to
      and t.kind = p_kind
-     and (p_branch is null or t.branch_id = p_branch)
+     and (p_branches is null or t.branch_id = any (p_branches))
      and (p_owner is null or t.user_id = p_owner);
 $$;
-revoke execute on function app.dash_ts_target(date, date, uuid, uuid, text, text) from public, anon, authenticated;
+revoke execute on function app.dash_ts_target(date, date, uuid[], uuid, text, text) from public, anon, authenticated;
 
 -- ---------------------------------------------------------------------------
 -- (5) Thẻ kết quả của MỘT kỳ. Kết quả: {hs_new, hs_target, revenue, revenue_new, revenue_renew, revenue_target, paid,
@@ -189,24 +192,24 @@ revoke execute on function app.dash_ts_target(date, date, uuid, uuid, text, text
 -- Luật: L8/L1 = trong nhóm tạo trong kỳ, số đã đạt L8 trên số cơ hội.
 -- Luật: số ngày chốt = ngày duyệt đơn Mới trừ ngày tạo cơ hội của đơn, trung bình một chữ số lẻ.
 -- ---------------------------------------------------------------------------
-create or replace function app.dash_ts_kpis(p_from date, p_to date, p_branch uuid, p_owner uuid, p_source text)
+create or replace function app.dash_ts_kpis(p_from date, p_to date, p_branches uuid[], p_owner uuid, p_source text)
 returns jsonb
 language sql
 stable
 security definer
 set search_path = ''
 as $$
-  with ord as (select * from app.dash_ts_orders(p_from, p_to, p_branch, p_owner, p_source)),
-       coh as (select * from app.dash_ts_cohort(p_from, p_to, p_branch, p_owner, p_source))
+  with ord as (select * from app.dash_ts_orders(p_from, p_to, p_branches, p_owner, p_source)),
+       coh as (select * from app.dash_ts_cohort(p_from, p_to, p_branches, p_owner, p_source))
   select jsonb_build_object(
     'hs_new', (select coalesce(sum(line_count), 0) from ord where sale_kind = 'MOI'),
-    'hs_target', app.dash_ts_target(p_from, p_to, p_branch, p_owner, p_source, 'HS_MOI'),
+    'hs_target', app.dash_ts_target(p_from, p_to, p_branches, p_owner, p_source, 'HS_MOI'),
     'revenue', (select coalesce(sum(total_amount), 0) from ord),
     'revenue_new', (select coalesce(sum(total_amount), 0) from ord where sale_kind = 'MOI'),
     'revenue_renew', (select coalesce(sum(total_amount), 0) from ord where sale_kind = 'TAI_TUC'),
     'revenue_target', case when p_source is null then
-        app.dash_ts_target(p_from, p_to, p_branch, p_owner, p_source, 'DS_MOI')
-      + app.dash_ts_target(p_from, p_to, p_branch, p_owner, p_source, 'DS_TAI_TUC') end,
+        app.dash_ts_target(p_from, p_to, p_branches, p_owner, p_source, 'DS_MOI')
+      + app.dash_ts_target(p_from, p_to, p_branches, p_owner, p_source, 'DS_TAI_TUC') end,
     'paid', (select coalesce(sum(paid_amount), 0) from ord),
     'opp_new', (select count(*) from coh),
     'opp_l8', (select count(*) from coh where reached_l8),
@@ -215,10 +218,10 @@ as $$
                          join app.opportunity op on op.id = so.opportunity_id
                         where d.sale_kind = 'MOI'));
 $$;
-revoke execute on function app.dash_ts_kpis(date, date, uuid, uuid, text) from public, anon, authenticated;
+revoke execute on function app.dash_ts_kpis(date, date, uuid[], uuid, text) from public, anon, authenticated;
 
 -- Số cơ hội mới 6 tháng tới tháng của p_to (đường nhỏ ở thẻ «Cơ hội mới»). Kết quả: [{month, count}] cũ trước.
-create or replace function app.dash_ts_opp_6m(p_to date, p_branch uuid, p_owner uuid, p_source text)
+create or replace function app.dash_ts_opp_6m(p_to date, p_branches uuid[], p_owner uuid, p_source text)
 returns jsonb
 language sql
 stable
@@ -226,18 +229,18 @@ security definer
 set search_path = ''
 as $$
   select jsonb_agg(jsonb_build_object('month', m.d, 'count',
-           (select count(*) from app.dash_ts_cohort(m.d, (m.d + interval '1 month' - interval '1 day')::date, p_branch, p_owner, p_source)))
+           (select count(*) from app.dash_ts_cohort(m.d, (m.d + interval '1 month' - interval '1 day')::date, p_branches, p_owner, p_source)))
            order by m.d)
     from generate_series(date_trunc('month', p_to) - interval '5 months', date_trunc('month', p_to), interval '1 month') as g(t)
     cross join lateral (select g.t::date as d) m;
 $$;
-revoke execute on function app.dash_ts_opp_6m(date, uuid, uuid, text) from public, anon, authenticated;
+revoke execute on function app.dash_ts_opp_6m(date, uuid[], uuid, text) from public, anon, authenticated;
 
 -- ---------------------------------------------------------------------------
 -- (6) Nhịp tháng: tháng chứa p_to. Kết quả: {month, days_in_month, as_of_day, target, current: [lũy kế ngày 1..as_of], previous: [lũy kế cả tháng trước]}.
 -- Luật: học sinh mới cộng dồn theo ngày duyệt đơn Mới; mục tiêu HS_MOI của tháng (giao diện chia đều theo ngày).
 -- ---------------------------------------------------------------------------
-create or replace function app.dash_ts_pace(p_to date, p_branch uuid, p_owner uuid, p_source text)
+create or replace function app.dash_ts_pace(p_to date, p_branches uuid[], p_owner uuid, p_source text)
 returns jsonb
 language sql
 stable
@@ -245,25 +248,25 @@ security definer
 set search_path = ''
 as $$
   with mo as (select date_trunc('month', p_to)::date as m0, (date_trunc('month', p_to) - interval '1 month')::date as m1),
-       cur as (select d.approved_on, d.line_count from mo, app.dash_ts_orders(mo.m0, p_to, p_branch, p_owner, p_source) d where d.sale_kind = 'MOI'),
-       prv as (select d.approved_on, d.line_count from mo, app.dash_ts_orders(mo.m1, mo.m0 - 1, p_branch, p_owner, p_source) d where d.sale_kind = 'MOI')
+       cur as (select d.approved_on, d.line_count from mo, app.dash_ts_orders(mo.m0, p_to, p_branches, p_owner, p_source) d where d.sale_kind = 'MOI'),
+       prv as (select d.approved_on, d.line_count from mo, app.dash_ts_orders(mo.m1, mo.m0 - 1, p_branches, p_owner, p_source) d where d.sale_kind = 'MOI')
   select jsonb_build_object(
     'month', mo.m0,
     'days_in_month', ((mo.m0 + interval '1 month')::date - mo.m0),
     'as_of_day', extract(day from p_to)::int,
-    'target', app.dash_ts_target(mo.m0, p_to, p_branch, p_owner, p_source, 'HS_MOI'),
+    'target', app.dash_ts_target(mo.m0, p_to, p_branches, p_owner, p_source, 'HS_MOI'),
     'current', (select jsonb_agg((select coalesce(sum(c.line_count), 0) from cur c where c.approved_on <= day) order by day)
                   from generate_series(mo.m0, p_to, interval '1 day') as g(t), lateral (select g.t::date as day) x),
     'previous', (select jsonb_agg((select coalesce(sum(c.line_count), 0) from prv c where c.approved_on <= day) order by day)
                    from generate_series(mo.m1, mo.m0 - 1, interval '1 day') as g(t), lateral (select g.t::date as day) x))
     from mo;
 $$;
-revoke execute on function app.dash_ts_pace(date, uuid, uuid, text) from public, anon, authenticated;
+revoke execute on function app.dash_ts_pace(date, uuid[], uuid, text) from public, anon, authenticated;
 
 -- ---------------------------------------------------------------------------
 -- (7) Doanh số 12 tháng tới tháng của p_to. Kết quả: [{month, new, renew, target}] cũ trước; target = DS_MOI + DS_TAI_TUC của tháng.
 -- ---------------------------------------------------------------------------
-create or replace function app.dash_ts_revenue_12m(p_to date, p_branch uuid, p_owner uuid, p_source text)
+create or replace function app.dash_ts_revenue_12m(p_to date, p_branches uuid[], p_owner uuid, p_source text)
 returns jsonb
 language sql
 stable
@@ -272,24 +275,24 @@ set search_path = ''
 as $$
   with mo as (select g.t::date as m0 from generate_series(date_trunc('month', p_to) - interval '11 months', date_trunc('month', p_to), interval '1 month') as g(t)),
        ord as (select * from app.dash_ts_orders((date_trunc('month', p_to) - interval '11 months')::date, (date_trunc('month', p_to) + interval '1 month' - interval '1 day')::date,
-                                                p_branch, p_owner, p_source))
+                                                p_branches, p_owner, p_source))
   select jsonb_agg(jsonb_build_object(
            'month', mo.m0,
            'new', (select coalesce(sum(o.total_amount), 0) from ord o where o.sale_kind = 'MOI' and date_trunc('month', o.approved_on) = mo.m0),
            'renew', (select coalesce(sum(o.total_amount), 0) from ord o where o.sale_kind = 'TAI_TUC' and date_trunc('month', o.approved_on) = mo.m0),
            'target', case when p_source is null then
-               app.dash_ts_target(mo.m0, mo.m0, p_branch, p_owner, p_source, 'DS_MOI')
-             + app.dash_ts_target(mo.m0, mo.m0, p_branch, p_owner, p_source, 'DS_TAI_TUC') end)
+               app.dash_ts_target(mo.m0, mo.m0, p_branches, p_owner, p_source, 'DS_MOI')
+             + app.dash_ts_target(mo.m0, mo.m0, p_branches, p_owner, p_source, 'DS_TAI_TUC') end)
          order by mo.m0)
     from mo;
 $$;
-revoke execute on function app.dash_ts_revenue_12m(date, uuid, uuid, text) from public, anon, authenticated;
+revoke execute on function app.dash_ts_revenue_12m(date, uuid[], uuid, text) from public, anon, authenticated;
 
 -- ---------------------------------------------------------------------------
 -- (8) Phễu của MỘT kỳ (nhóm tạo trong kỳ). Kết quả: {l1, l4, l5, l6, l7, l8, skipped_test}.
 -- Luật đường chuẩn mig 910: đã đạt Lk = từng ở Lk hoặc sau Lk; L2, L3 là nhánh rơi. Bỏ qua test = đạt L7 có lý do bỏ qua test.
 -- ---------------------------------------------------------------------------
-create or replace function app.dash_ts_funnel(p_from date, p_to date, p_branch uuid, p_owner uuid, p_source text)
+create or replace function app.dash_ts_funnel(p_from date, p_to date, p_branches uuid[], p_owner uuid, p_source text)
 returns jsonb
 language sql
 stable
@@ -299,15 +302,15 @@ as $$
   select jsonb_build_object('l1', count(*), 'l4', count(*) filter (where reached_l4), 'l5', count(*) filter (where reached_l5),
                             'l6', count(*) filter (where reached_l6), 'l7', count(*) filter (where reached_l7),
                             'l8', count(*) filter (where reached_l8), 'skipped_test', count(*) filter (where skipped_test))
-    from app.dash_ts_cohort(p_from, p_to, p_branch, p_owner, p_source);
+    from app.dash_ts_cohort(p_from, p_to, p_branches, p_owner, p_source);
 $$;
-revoke execute on function app.dash_ts_funnel(date, date, uuid, uuid, text) from public, anon, authenticated;
+revoke execute on function app.dash_ts_funnel(date, date, uuid[], uuid, text) from public, anon, authenticated;
 
 -- ---------------------------------------------------------------------------
 -- (9) Học lực khi test: nhóm tạo trong kỳ đã đạt L6, theo nhóm con xếp loại học lực GẦN NHẤT trong lịch sử giai đoạn (mig 910).
 -- Luật: chỉ các nhóm con xếp loại L6C–L6G (L6A chưa có kết quả, L6B chưa phân loại thì không tính). Kết quả: [{code, name, count}] theo thứ tự danh mục.
 -- ---------------------------------------------------------------------------
-create or replace function app.dash_ts_test_levels(p_from date, p_to date, p_branch uuid, p_owner uuid, p_source text)
+create or replace function app.dash_ts_test_levels(p_from date, p_to date, p_branches uuid[], p_owner uuid, p_source text)
 returns jsonb
 language sql
 stable
@@ -318,7 +321,7 @@ as $$
     select (select h.to_substage from app.opportunity_stage_history h
              where h.opportunity_id = c.opportunity_id and h.to_substage ~ '^L6[C-G]$'
              order by h.changed_at desc, h.id desc limit 1) as code
-      from app.dash_ts_cohort(p_from, p_to, p_branch, p_owner, p_source) c
+      from app.dash_ts_cohort(p_from, p_to, p_branches, p_owner, p_source) c
      where c.reached_l6)
   select coalesce(jsonb_agg(jsonb_build_object('code', i.code, 'name', i.name,
                                                'count', (select count(*) from lv where lv.code = i.code))
@@ -326,7 +329,7 @@ as $$
     from app.catalog_item i
    where i.catalog_code = 'OPP_SUBSTAGE' and i.code ~ '^L6[C-G]$';
 $$;
-revoke execute on function app.dash_ts_test_levels(date, date, uuid, uuid, text) from public, anon, authenticated;
+revoke execute on function app.dash_ts_test_levels(date, date, uuid[], uuid, text) from public, anon, authenticated;
 
 -- ---------------------------------------------------------------------------
 -- (10) Lý do mất khách, ba nhóm (nhóm tạo trong kỳ). Kết quả: {no_need, test_cancel, hesitate}: mỗi nhóm [{code, name, count}] nhiều trước.
@@ -334,14 +337,14 @@ revoke execute on function app.dash_ts_test_levels(date, date, uuid, uuid, text)
 -- Luật «Huỷ buổi test»: đếm LƯỢT phiếu test Đã huỷ của nhóm, theo lý do huỷ (danh mục Lý do huỷ test) (Q4 chờ Chat).
 -- Luật «Do dự sau tư vấn»: cơ hội đang dừng ở L7, nhóm con L7D–L7L (cân nhắc, cần trao đổi) (Q3 chờ Chat).
 -- ---------------------------------------------------------------------------
-create or replace function app.dash_ts_loss(p_from date, p_to date, p_branch uuid, p_owner uuid, p_source text)
+create or replace function app.dash_ts_loss(p_from date, p_to date, p_branches uuid[], p_owner uuid, p_source text)
 returns jsonb
 language sql
 stable
 security definer
 set search_path = ''
 as $$
-  with coh as (select * from app.dash_ts_cohort(p_from, p_to, p_branch, p_owner, p_source)),
+  with coh as (select * from app.dash_ts_cohort(p_from, p_to, p_branches, p_owner, p_source)),
        grp as (
          select 'no_need' as g, 'OPP_SUBSTAGE' as cat, c.substage_code as code from coh c where c.stage_code = 'L3' and c.substage_code is not null
          union all
@@ -359,7 +362,7 @@ as $$
     'hesitate', coalesce((select jsonb_agg(jsonb_build_object('code', c.code, 'name', i.name, 'count', c.n) order by c.n desc, i.sort_order)
                             from cnt c join app.catalog_item i on i.catalog_code = c.cat and i.code = c.code where c.g = 'hesitate'), '[]'::jsonb));
 $$;
-revoke execute on function app.dash_ts_loss(date, date, uuid, uuid, text) from public, anon, authenticated;
+revoke execute on function app.dash_ts_loss(date, date, uuid[], uuid, text) from public, anon, authenticated;
 
 -- ---------------------------------------------------------------------------
 -- (11) Cơ hội đang mở (không theo kỳ, Q2 chờ Chat): HIỆN ở L1, L2, L4, L5, L6, L7, lọc cơ sở/người/nguồn.
@@ -367,7 +370,7 @@ revoke execute on function app.dash_ts_loss(date, date, uuid, uuid, text) from p
 --   opp_silent_days_l<k> của cơ sở của cơ hội.
 -- Kết quả: {stages: [{stage, name, open, silent}], l4_waiting: [{code, name, count}]}.
 -- ---------------------------------------------------------------------------
-create or replace function app.dash_ts_open(p_branch uuid, p_owner uuid, p_source text)
+create or replace function app.dash_ts_open(p_branches uuid[], p_owner uuid, p_source text)
 returns jsonb
 language sql
 stable
@@ -383,7 +386,7 @@ as $$
       from app.opportunity o
       join th on th.branch_id = o.branch_id and th.stage = o.stage_code
      where o.record_status = 'DANG_DUNG' and not o.is_demo
-       and (p_branch is null or o.branch_id = p_branch)
+       and (p_branches is null or o.branch_id = any (p_branches))
        and (p_owner is null or o.owner_id = p_owner)
        and (p_source is null or o.source_code = p_source))
   select jsonb_build_object(
@@ -397,7 +400,7 @@ as $$
                                              order by i.sort_order), '[]'::jsonb)
                      from app.catalog_item i where i.catalog_code = 'OPP_SUBSTAGE' and i.is_active and i.code ~ '^L4[A-Z]$'));
 $$;
-revoke execute on function app.dash_ts_open(uuid, uuid, text) from public, anon, authenticated;
+revoke execute on function app.dash_ts_open(uuid[], uuid, text) from public, anon, authenticated;
 
 -- ---------------------------------------------------------------------------
 -- (12) Bảng chi tiết theo MỘT chiều: 'owner' (tư vấn viên), 'source', 'campaign', 'branch', 'grade', 'mode'.
@@ -406,7 +409,7 @@ revoke execute on function app.dash_ts_open(uuid, uuid, text) from public, anon,
 -- Luật: chiều Chiến dịch không có doanh số tái tục (đơn tái tục không có chiến dịch). Mục tiêu HS chỉ ở chiều tư vấn viên.
 -- Kết quả: [{key, name, ...số}] theo tên.
 -- ---------------------------------------------------------------------------
-create or replace function app.dash_ts_detail(p_from date, p_to date, p_branch uuid, p_owner uuid, p_source text, p_dim text)
+create or replace function app.dash_ts_detail(p_from date, p_to date, p_branches uuid[], p_owner uuid, p_source text, p_dim text)
 returns jsonb
 language sql
 stable
@@ -416,11 +419,11 @@ as $$
   with c as (
     select case p_dim when 'owner' then x.owner_id::text when 'source' then x.source_code when 'campaign' then x.campaign_id::text
                       when 'branch' then x.branch_id::text when 'grade' then x.grade_code when 'mode' then x.study_mode_code end as k, x.*
-      from app.dash_ts_cohort(p_from, p_to, p_branch, p_owner, p_source) x),
+      from app.dash_ts_cohort(p_from, p_to, p_branches, p_owner, p_source) x),
        d as (
     select case p_dim when 'owner' then x.staff_id::text when 'source' then x.source_code when 'campaign' then x.campaign_id::text
                       when 'branch' then x.branch_id::text when 'grade' then x.grade_code when 'mode' then x.delivery_mode_code end as k, x.*
-      from app.dash_ts_orders(p_from, p_to, p_branch, p_owner, p_source) x),
+      from app.dash_ts_orders(p_from, p_to, p_branches, p_owner, p_source) x),
        ca as (select k, count(*) as l1, count(*) filter (where reached_l4) as l4, count(*) filter (where reached_l5) as l5,
                      count(*) filter (where reached_l6) as l6, count(*) filter (where reached_l7) as l7, count(*) filter (where reached_l8) as l8
                 from c group by k),
@@ -434,7 +437,7 @@ as $$
                 from app.sales_target t
                where p_dim = 'owner' and p_source is null and t.kind = 'HS_MOI'
                  and t.target_month between date_trunc('month', p_from)::date and p_to
-                 and (p_branch is null or t.branch_id = p_branch)
+                 and (p_branches is null or t.branch_id = any (p_branches))
                  and (p_owner is null or t.user_id = p_owner)
                group by t.user_id)
   select coalesce(jsonb_agg(r order by r ->> 'name'), '[]'::jsonb)
@@ -459,7 +462,7 @@ as $$
         left join da on da.k is not distinct from x.k
         left join ta on ta.k = x.k) s;
 $$;
-revoke execute on function app.dash_ts_detail(date, date, uuid, uuid, text, text) from public, anon, authenticated;
+revoke execute on function app.dash_ts_detail(date, date, uuid[], uuid, text, text) from public, anon, authenticated;
 
 -- ---------------------------------------------------------------------------
 -- (13) app.report_enrollment_dashboard(từ, đến, cơ sở, nguồn, kiểu so sánh) -> jsonb. Hàm giao diện gọi.
@@ -479,14 +482,14 @@ security definer
 set search_path = ''
 as $$
 declare
-  v_branch uuid;
+  v_branches uuid[];
   v_owner uuid;
   v_cf date;
   v_ct date;
   v_src text := nullif(p_source, '');
   v_open jsonb;
 begin
-  select s.branch_id, s.owner_id into v_branch, v_owner from app.dash_ts_scope(p_branch) s;
+  select s.branch_ids, s.owner_id into v_branches, v_owner from app.dash_ts_scope(p_branch) s;
   -- Luật: khoảng ngày bắt buộc, ngày đến không trước ngày từ.
   if p_from is null or p_to is null or p_to < p_from then
     perform app.raise_error('HMT_BAO_CAO_KHOANG_NGAY_SAI', 'Khoảng ngày không hợp lệ: ngày đến phải sau hoặc bằng ngày từ.');
@@ -496,22 +499,22 @@ begin
     perform app.raise_error('HMT_DASHBOARD_SO_SANH_SAI', 'Kiểu so sánh không hợp lệ: chọn kỳ trước hoặc cùng kỳ năm trước.');
   end if;
   select r.cmp_from, r.cmp_to into v_cf, v_ct from app.dash_ts_compare_range(p_from, p_to, coalesce(p_cmp, 'prev')) r;
-  v_open := app.dash_ts_open(v_branch, v_owner, v_src);
+  v_open := app.dash_ts_open(v_branches, v_owner, v_src);
 
   return jsonb_build_object(
     'period', jsonb_build_object('from', p_from, 'to', p_to, 'cmp_from', v_cf, 'cmp_to', v_ct),
-    'kpis', jsonb_build_object('current', app.dash_ts_kpis(p_from, p_to, v_branch, v_owner, v_src),
-                               'compare', app.dash_ts_kpis(v_cf, v_ct, v_branch, v_owner, v_src),
-                               'opp_6m', app.dash_ts_opp_6m(p_to, v_branch, v_owner, v_src)),
-    'pace', app.dash_ts_pace(p_to, v_branch, v_owner, v_src),
-    'revenue_12m', app.dash_ts_revenue_12m(p_to, v_branch, v_owner, v_src),
-    'funnel', jsonb_build_object('current', app.dash_ts_funnel(p_from, p_to, v_branch, v_owner, v_src),
-                                 'compare', app.dash_ts_funnel(v_cf, v_ct, v_branch, v_owner, v_src)),
-    'test_levels', app.dash_ts_test_levels(p_from, p_to, v_branch, v_owner, v_src),
-    'loss', app.dash_ts_loss(p_from, p_to, v_branch, v_owner, v_src),
+    'kpis', jsonb_build_object('current', app.dash_ts_kpis(p_from, p_to, v_branches, v_owner, v_src),
+                               'compare', app.dash_ts_kpis(v_cf, v_ct, v_branches, v_owner, v_src),
+                               'opp_6m', app.dash_ts_opp_6m(p_to, v_branches, v_owner, v_src)),
+    'pace', app.dash_ts_pace(p_to, v_branches, v_owner, v_src),
+    'revenue_12m', app.dash_ts_revenue_12m(p_to, v_branches, v_owner, v_src),
+    'funnel', jsonb_build_object('current', app.dash_ts_funnel(p_from, p_to, v_branches, v_owner, v_src),
+                                 'compare', app.dash_ts_funnel(v_cf, v_ct, v_branches, v_owner, v_src)),
+    'test_levels', app.dash_ts_test_levels(p_from, p_to, v_branches, v_owner, v_src),
+    'loss', app.dash_ts_loss(p_from, p_to, v_branches, v_owner, v_src),
     'open_stages', v_open -> 'stages',
     'l4_waiting', v_open -> 'l4_waiting',
-    'detail', (select jsonb_object_agg(dim, app.dash_ts_detail(p_from, p_to, v_branch, v_owner, v_src, dim))
+    'detail', (select jsonb_object_agg(dim, app.dash_ts_detail(p_from, p_to, v_branches, v_owner, v_src, dim))
                  from unnest(array['owner', 'source', 'campaign', 'branch', 'grade', 'mode']) as dim));
 end;
 $$;
