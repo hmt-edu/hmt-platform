@@ -8,6 +8,8 @@ import { ChartCard, DataChip, Seg } from '../charts/parts';
 import { FunnelChart } from '../charts/shapes';
 import {
   cohortTitle,
+  FUNNEL_NOTE,
+  TESTED_NOTE,
   heatRows,
   ratio,
   smallThreshold,
@@ -112,11 +114,11 @@ export function TuyenSinhCards({ ts }: { ts: Section<TuyenSinh> }) {
             ? `Bước ${STEP_LABEL[STEP_ORDER[STEP_ORDER.indexOf(worst.step) - 1] ?? 'KHACH_MOI']} → ${STEP_LABEL[worst.step]} thấp nhất so TB hệ thống: ${fP(worst.value / 100)} so ${fP(worst.system_avg / 100)}` // allow-number: phần trăm sang tỉ lệ
             : 'Phễu của nhóm cơ hội tạo trong kỳ'
         }
-        foot={
+        foot={`${FUNNEL_NOTE}${
           m5.imported_count > 0
-            ? `Có ${fN(m5.imported_count)} cơ hội nạp từ Sheet trong nhóm`
-            : undefined
-        }
+            ? ` · có ${fN(m5.imported_count)} cơ hội nạp từ Sheet trong nhóm`
+            : ''
+        }`}
       >
         <FunnelChart
           max={Math.max(1, counts[0] ?? 0) * 1.08} // allow-number: chừa chỗ trên đỉnh phễu như bản mẫu
@@ -155,6 +157,7 @@ export function TuyenSinhCards({ ts }: { ts: Section<TuyenSinh> }) {
         sec="tuyensinh"
         eb="HS đã test theo học lực"
         title={`${fN(m7.value)} học sinh đã test trong kỳ`}
+        foot={TESTED_NOTE}
         tools={
           <DataChip why="Hàm báo cáo chỉ trả học lực của kỳ này; chưa có tháng trước và số hệ thống để so." />
         }

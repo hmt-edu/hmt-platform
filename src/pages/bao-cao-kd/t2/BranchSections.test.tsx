@@ -5,6 +5,7 @@ import { TipProvider } from '../charts/core';
 import {
   cohortLabel,
   cohortTitle,
+  cumInput,
   gradeLabel,
   heatRows,
   monthShort,
@@ -324,6 +325,11 @@ describe('Chi tiết cơ sở · Kết quả, Tuyển sinh (14.3)', () => {
     ).toBeTruthy();
     // Thẻ chưa có dữ liệu thì có nhãn, không vẽ số giả.
     expect(screen.getAllByText('Dữ liệu chưa đủ').length).toBe(2);
+    // «HS đã test» và phễu khác định nghĩa: có chú thích dưới mỗi khối.
+    expect(screen.getByText(/Phễu tính trên các cơ hội được tạo trong kỳ/)).toBeTruthy();
+    expect(
+      screen.getAllByText(/HS đã test: học sinh có phiếu test hoàn thành lần đầu trong kỳ/).length,
+    ).toBe(2);
   });
 
   it('Tái tục & quy mô, Lớp: số DB vào câu kết luận và bảng lớp', () => {
@@ -378,6 +384,26 @@ describe('Phần thuần t2Logic', () => {
     expect(smallThreshold(cohort.slice(0, 2))).toBe(0);
     expect(heatRows([{ ...cohort[0]!, pre: true }], 'NGAY')[0]?.pre).toBeTruthy();
     expect(heatRows(cohort, 'NGAY')[0]?.vals[2]).toBeCloseTo(0.5);
+  });
+  it('luỹ kế doanh số: đồng đổi sang triệu trước khi vẽ (lỗi Tester soi #1552: trục ×1.000.000)', () => {
+    const c = cumInput([10_000_000, 30_000_000], 500_000_000, 442_857_143);
+    expect(c.cum).toEqual([10, 30]);
+    expect(c.target).toBe(500);
+    expect(c.forecast).toBeCloseTo(442.857, 2);
+    expect(cumInput([], null, 0).target).toBe(0);
+  });
+  it('cohort: nhóm n = 0 không vào trung bình của câu kết luận', () => {
+    const empty = {
+      start: '2026-11-29',
+      n: 0,
+      pre: false,
+      small: true,
+      vals: [0, 0, 0],
+      external_l8d: 0,
+    };
+    expect(cohortTitle([empty, empty, ...cohort], 'ngày', 'chốt')).toBe(
+      cohortTitle(cohort, 'ngày', 'chốt'),
+    );
   });
   it('câu kết luận cohort: nhóm gần chậm hơn thì báo', () => {
     expect(cohortTitle(cohort, 'ngày', 'chốt')).toBe(
