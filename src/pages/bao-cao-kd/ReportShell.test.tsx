@@ -148,10 +148,10 @@ describe('Khung Báo cáo Kinh doanh (14.1)', () => {
     window.sessionStorage.clear(); // bỏ cơ sở đã xem gần nhất của bài trước
     try {
       open('/crm/bao-cao-kd/co-so');
-      expect(screen.getByRole('heading', { name: 'Cơ sở Giả Một' })).toBeTruthy();
-      fireEvent.click(screen.getByRole('button', { name: /^Cơ sở Cơ sở Giả Một/ }));
-      expect(screen.queryByRole('option', { name: 'Cơ sở Giả Ba' })).toBeNull();
-      expect(screen.getByRole('option', { name: 'Cơ sở Giả Năm' })).toBeTruthy();
+      expect(screen.getByRole('heading', { name: 'CS1' })).toBeTruthy();
+      fireEvent.click(screen.getByRole('button', { name: /^Cơ sở CS1/ }));
+      expect(screen.queryByRole('option', { name: 'CS3' })).toBeNull();
+      expect(screen.getByRole('option', { name: 'CS5' })).toBeTruthy();
     } finally {
       who.own = 'b1';
     }
