@@ -1,0 +1,242 @@
+// Phần «Kết quả» của Chi tiết cơ sở (14.3), dựng theo renderT2 của bản mẫu; số từ app.report_business (T2, KET_QUA, TUYEN_SINH).
+import { HBarsChart } from '../charts/bars';
+import { fMoney, fN, fP, statusOf } from '../charts/format';
+import { CumChart, SparkChart } from '../charts/lines';
+import { ChartCard, DataChip, DeltaArrow, DeltaPill, KpiStrip, type Kpi } from '../charts/parts';
+import { IcGrowth, IcMoney, IcRenew, IcStudent } from '../icons';
+import { useReport } from '../reportContext';
+import { COMPARE_LABEL } from '../reportNav';
+import { cumValues, dimRows, ratio } from './t2Logic';
+import type { KetQua, Section, TuyenSinh } from './useT2Data';
+
+export function KetQuaCards({
+  kq,
+  ts,
+}: {
+  kq: Section<KetQua>;
+  ts: Section<TuyenSinh> | undefined;
+}) {
+  const { period, cmp, month, goTo } = useReport();
+  const m1 = kq.metrics.M01_DOANH_SO;
+  const m2 = kq.metrics.M02_HS_MOI;
+  const m3 = kq.metrics.M03_DS_TREN_HS_MOI;
+  const m4 = kq.metrics.M04_CHIET_KHAU;
+  const pace = kq.meta.days_total ? kq.meta.days_elapsed / kq.meta.days_total : 1;
+  const soLab = `so với ${COMPARE_LABEL[cmp].toLowerCase()}`;
+  const renew = m1.parts.renew + m1.parts.renew_out;
+  const kpis: Kpi[] = [
+    {
+      label: 'Doanh số',
+      icon: <IcMoney />,
+      value: m1.value,
+      target: m1.target ?? null,
+      pace,
+      status: statusOf(m1.status),
+      fmt: fMoney,
+      delta: <DeltaPill cur={m1.value} prev={m1.cmp} />,
+      deltaLabel: soLab,
+      hero: true,
+    },
+    {
+      label: 'Doanh số mới',
+      icon: <IcGrowth />,
+      value: m1.parts.new,
+      target: null,
+      pace,
+      status: null,
+      fmt: fMoney,
+      onClick: () => goTo('t2', { section: 'tuyensinh' }),
+    },
+    {
+      label: 'Doanh số tái tục',
+      icon: <IcRenew />,
+      value: renew,
+      target: null,
+      pace,
+      status: null,
+      fmt: fMoney,
+      onClick: () => goTo('t2', { section: 'taituc' }),
+    },
+    {
+      label: 'Học sinh mới',
+      icon: <IcStudent />,
+      value: m2.value,
+      target: m2.target ?? null,
+      pace,
+      status: statusOf(m2.status),
+      fmt: fN,
+      delta: <DeltaPill cur={m2.value} prev={m2.cmp} />,
+      deltaLabel: soLab,
+    },
+  ];
+  const tested = ts?.metrics.M07_HS_DA_TEST;
+  const closeRate = ratio(tested?.close_rate.value);
+  const daily = cumValues(m1.series.daily);
+  const months = m1.series.months12;
+  const lag =
+    period.partial && m1.target ? period.elapsed - (m1.value / m1.target) * kq.meta.days_total : 0;
+  const src = dimRows(m2.by_dim?.source);
+  const srcAll = src.reduce((a, r) => a + r.v, 0);
+  const staffDisc = dimRows(m4.by_dim?.staff).filter((r) => r.v != null);
+  const discHi = staffDisc.find((r) => r.st === 'b');
+  const discAvg = ratio(m4.value);
+  return (
+    <>
+      <KpiStrip items={kpis} />
+      <div className="card s12 fx" style={{ height: 'auto' }}>
+        <div className="fx-row">
+          <div className="fx-t res">
+            <span className="l">DS mới</span>
+            <span className="v">{fMoney(m1.parts.new)}</span>
+          </div>
+          <span className="fx-op">=</span>
+          <div className="fx-t">
+            <span className="l">HS đã test</span>
+            <span className="v">
+              {tested ? fN(tested.value) : '—'}
+              {tested && <DeltaArrow cur={tested.value} prev={tested.cmp} />}
+            </span>
+          </div>
+          <span className="fx-op">×</span>
+          <div className="fx-t">
+            <span className="l">Tỉ lệ chốt sau test</span>
+            <span className="v">{closeRate == null ? '—' : fP(closeRate)}</span>
+          </div>
+          <span className="fx-op">×</span>
+          <div className="fx-t">
+            <span className="l">DS trên mỗi HS mới</span>
+            <span className="v">
+              {m3.value == null ? '—' : fMoney(m3.value)}
+              {m3.value != null && <DeltaArrow cur={m3.value} prev={m3.cmp} />}
+            </span>
+          </div>
+          <div className="fx-t fx-tot">
+            <span className="l">Doanh số tháng</span>
+            <span className="v" style={{ justifyContent: 'flex-end' }}>
+              {fMoney(m1.value)}
+              <DeltaArrow cur={m1.value} prev={m1.cmp} />
+            </span>
+          </div>
+        </div>
+        <div className="ch-f" style={{ marginTop: 0 }}>
+          Mũi tên {soLab}, tô theo tốt / xấu · dòng doanh số tái tục có ở phần Tái tục &amp; quy mô
+        </div>
+      </div>
+      <ChartCard
+        span="s8"
+        h="h360"
+        sec="ketqua"
+        bad={statusOf(m1.status) === 'b'}
+        eb="Doanh số luỹ kế theo ngày"
+        title={
+          !m1.target
+            ? 'Cơ sở chưa có mục tiêu doanh số tháng này'
+            : period.partial
+              ? lag > 0
+                ? `Doanh số đang chậm ${lag.toFixed(1).replace('.', ',')} ngày so với nhịp mục tiêu`
+                : 'Doanh số đang đi trước nhịp mục tiêu'
+              : `Cả tháng đạt ${fP(m1.value / m1.target)} mục tiêu`
+        }
+      >
+        <CumChart
+          cum={daily}
+          target={m1.target ?? 0}
+          forecast={m1.forecast ?? m1.value}
+          daysInMonth={kq.meta.days_total}
+          month={Number(month.slice(5, 7))}
+          partial={period.partial}
+        />
+      </ChartCard>
+      <div className="s4 stack">
+        <ChartCard span="" h="hauto" sec="ketqua" eb="Doanh số trên mỗi HS mới">
+          <div className="big">
+            <span className="v">{m3.value == null ? '—' : fMoney(m3.value)}</span>
+            {m3.value != null && <DeltaPill cur={m3.value} prev={m3.cmp} />}
+          </div>
+          <div className="ch-f">
+            TB hệ thống {m3.system_avg == null ? '—' : fMoney(m3.system_avg)} · DS mới ÷ HS mới
+          </div>
+          <SparkChart
+            values={months.map((x) => (x.hs_new ? x.new / x.hs_new : 0))}
+            color="var(--acc)"
+            fmt={fMoney}
+            labels={months.map((x) => `${x.month.slice(5, 7)}/${x.month.slice(2, 4)}`)}
+          />
+        </ChartCard>
+        <ChartCard span="" h="hauto" sec="ketqua" eb="HS mới theo nguồn">
+          {src.length === 0 ? (
+            <div className="ch-f">Chưa có học sinh mới trong kỳ.</div>
+          ) : (
+            <div className="plot" style={{ marginTop: 8, height: Math.max(80, src.length * 28) }}>
+              <HBarsChart
+                noCs
+                lw={96}
+                rows={src.map((r) => ({
+                  name: r.name,
+                  v: r.v,
+                  lab: fN(r.v),
+                  color: 'var(--acc)',
+                  tip: {
+                    title: r.name,
+                    rows: [
+                      { c: 'var(--acc)', n: 'HS mới', v: fN(r.v) },
+                      { n: 'Tỉ trọng', v: fP(srcAll ? r.v / srcAll : 0) },
+                    ],
+                  },
+                }))}
+              />
+            </div>
+          )}
+        </ChartCard>
+      </div>
+      <ChartCard
+        span="s6"
+        sec="ketqua"
+        bad={discHi != null}
+        eb="% chiết khấu theo nhân viên"
+        title={
+          discHi
+            ? `${discHi.name} chiết khấu ${fP(ratio(discHi.v) ?? 0, 1)}, cao hơn TB cơ sở`
+            : 'Chiết khấu đều, không ai vượt TB cơ sở quá ngưỡng'
+        }
+        foot="Ngưỡng vượt TB cơ sở đặt ở Cài đặt › Báo cáo"
+      >
+        <HBarsChart
+          noCs
+          lw={110} // allow-number: bề rộng cột tên (px)
+          rows={staffDisc.map((r) => ({
+            name: r.name,
+            v: ratio(r.v) ?? 0,
+            lab: fP(ratio(r.v) ?? 0, 1),
+            st: r.st,
+            color: 'var(--acc)',
+            tip: {
+              title: r.name,
+              rows: [
+                { c: 'var(--acc)', n: 'Chiết khấu', v: fP(ratio(r.v) ?? 0, 1) },
+                { n: 'Số dòng', v: fN(r.n ?? 0) },
+              ],
+            },
+          }))}
+          refs={
+            discAvg == null ? [] : [{ v: discAvg, label: `TB cơ sở ${fP(discAvg, 1)}`, cls: 'avg' }]
+          }
+        />
+      </ChartCard>
+      <ChartCard
+        span="s6"
+        h="hauto"
+        sec="ketqua"
+        eb="Nhân viên × 3 mục tiêu"
+        tools={
+          <DataChip why="Hàm báo cáo chưa trả mục tiêu và số đạt theo từng nhân viên (mục tiêu ở Cấu hình › Mục tiêu tháng)." />
+        }
+      >
+        <div className="ch-f" style={{ whiteSpace: 'normal' }}>
+          Thẻ này cần số đạt và mục tiêu của từng nhân viên trong kỳ; hàm báo cáo chưa trả nên chưa
+          vẽ.
+        </div>
+      </ChartCard>
+    </>
+  );
+}
