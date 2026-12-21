@@ -54,15 +54,15 @@ select app.save_permission_matrix(
        ('BRANCH_MANAGER', 'BC_KD_CO_SO', 'CO_SO'),
        ('SALES', 'BC_KD_CO_SO', 'CO_SO'),
        ('CSKH', 'BC_KD_CO_SO', 'CO_SO'),
-       -- Ba vai trò Marketing giữ cùng bộ quyền với Tuyển sinh (T1, mig 056).
-       ('MARKETER', 'BC_KD_CO_SO', 'CO_SO'),
-       ('MARKETING', 'BC_KD_CO_SO', 'CO_SO'),
-       ('MARKETING_MANAGER', 'BC_KD_CO_SO', 'CO_SO'),
+       -- Luật R-V2-09: ba vai trò Marketing quyền như Tuyển sinh, phạm vi tất cả cơ sở (Cơ sở của Tuyển sinh đổi thành Toàn hệ thống).
+       ('MARKETER', 'BC_KD_CO_SO', 'TOAN_HE_THONG'),
+       ('MARKETING', 'BC_KD_CO_SO', 'TOAN_HE_THONG'),
+       ('MARKETING_MANAGER', 'BC_KD_CO_SO', 'TOAN_HE_THONG'),
        ('ADMIN', 'BC_KD_TONG_QUAN', 'TOAN_HE_THONG'),
        -- Concept mục 7: Trưởng cơ sở thấy cả Tổng quan công ty.
        ('BRANCH_MANAGER', 'BC_KD_TONG_QUAN', 'TOAN_HE_THONG')
      ) as v(role, module, scope)),
-  'Mig 917: Báo cáo Khối Kinh doanh. Chi tiết cơ sở: Admin toàn hệ thống, nhân viên khối kinh doanh cơ sở mình (Q-88); Tổng quan công ty: Admin, Trưởng cơ sở.');
+  'Mig 917: Báo cáo Khối Kinh doanh. Chi tiết cơ sở: Admin toàn hệ thống, nhân viên khối kinh doanh cơ sở mình (Q-88), ba vai Marketing tất cả cơ sở (R-V2-09); Tổng quan công ty: Admin, Trưởng cơ sở.');
 
 -- ---------------------------------------------------------------------------
 -- (3a) Phạm vi người xem. Ai gọi: app.report_business (không cấp cho ai).

@@ -383,5 +383,14 @@ select ok((select x ->> 'status' from jsonb_array_elements(pg_temp.mt('TUYEN_SIN
 -- Ma trận quyền đổi qua app.save_permission_matrix, có ghi chú.
 select ok(exists (select from app.permission_version where note like 'Mig 917%'), 'Quyền: đổi ma trận qua app.save_permission_matrix, có phiên bản và ghi chú');
 
+-- Luật R-V2-09: ba vai Marketing quyền như Tuyển sinh, phạm vi tất cả cơ sở; không có Tổng quan công ty.
+select is((select string_agg(role_code || ':' || scope_code, ',' order by role_code) from app.permission
+            where module_code = 'BC_KD_CO_SO' and action_code = 'XEM' and is_active and role_code in ('MARKETER', 'MARKETING', 'MARKETING_MANAGER')),
+          'MARKETER:TOAN_HE_THONG,MARKETING:TOAN_HE_THONG,MARKETING_MANAGER:TOAN_HE_THONG',
+          'Quyền Marketing (R-V2-09): Chi tiết cơ sở phạm vi tất cả cơ sở');
+select is((select count(*)::int from app.permission
+            where module_code = 'BC_KD_TONG_QUAN' and is_active and role_code in ('MARKETER', 'MARKETING', 'MARKETING_MANAGER')), 0,
+          'Chặn: Marketing không có Tổng quan công ty (như Tuyển sinh)');
+
 select * from finish();
 rollback;
