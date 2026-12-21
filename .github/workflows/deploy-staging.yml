@@ -327,7 +327,7 @@ jobs:
             exit 1
           fi
 
-      # Lớp, buổi, học sinh giả cho giáo viên tập gvtap1.cs5 (E-27-16): hôm qua đã Done, hôm nay chưa điểm danh, các ngày sau.
+      # Lớp, buổi, học sinh giả cho giáo viên tập gvtap1.cs9 (E-27-16): hôm qua đã Done, hôm nay chưa điểm danh, các ngày sau.
       # CHỈ hmt-staging (hmt-deploy không có bước này; file còn tự kiểm khoá môi trường STAGING). Chạy lại được: còn buổi sắp tới thì bỏ qua.
       # Lỗi ở đây không chặn lượt triển khai: chỉ cảnh báo.
       - name: Nạp dữ liệu giả cổng Giáo viên vào hmt-staging
@@ -336,7 +336,7 @@ jobs:
           STAGING_DB_URL: ${{ secrets.STAGING_DB_URL }}
         run: |
           if ! psql "$STAGING_DB_URL" -X -v ON_ERROR_STOP=1 -q -f supabase/seed-staging-gv.sql; then
-            echo "::warning::seed-staging-gv.sql lỗi: tài khoản gvtap1.cs5 có thể chưa có lớp, buổi."
+            echo "::warning::seed-staging-gv.sql lỗi: tài khoản gvtap1.cs9 có thể chưa có lớp, buổi."
             exit 1
           fi
 
@@ -352,16 +352,16 @@ jobs:
             exit 1
           fi
 
-      # 12 kịch bản dữ liệu giả CS5 cho gv.cs5 (thẻ C-1412-SEED): buổi theo đồng hồ (Đến giờ, Sắp hết hạn, Chưa đến giờ, Đang diễn ra), buổi chặn,
+      # 12 kịch bản dữ liệu giả CS9 cho gv.cs9 (thẻ C-1412-SEED): buổi theo đồng hồ (Đến giờ, Sắp hết hạn, Chưa đến giờ, Đang diễn ra), buổi chặn,
       # nhận xét đủ, BTVN, kiểm tra, lớp đã đóng, ticket Đã xử lý, giờ dạy tháng. Tạo bộ MỘT lần; mỗi lượt deploy chỉ LÀM MỚI giờ các buổi theo đồng hồ.
       # CHỈ hmt-staging (file tự kiểm khoá STAGING). Lỗi chỉ cảnh báo.
-      - name: Nạp 12 kịch bản dữ liệu giả gv.cs5 vào hmt-staging
+      - name: Nạp 12 kịch bản dữ liệu giả gv.cs9 vào hmt-staging
         continue-on-error: true
         env:
           STAGING_DB_URL: ${{ secrets.STAGING_DB_URL }}
         run: |
           if ! psql "$STAGING_DB_URL" -X -v ON_ERROR_STOP=1 -q -f supabase/seed-staging-gv-kich-ban.sql; then
-            echo "::warning::seed-staging-gv-kich-ban.sql lỗi: bộ kịch bản gv.cs5 chưa đủ."
+            echo "::warning::seed-staging-gv-kich-ban.sql lỗi: bộ kịch bản gv.cs9 chưa đủ."
             exit 1
           fi
 
