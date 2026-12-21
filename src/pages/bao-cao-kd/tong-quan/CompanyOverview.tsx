@@ -20,9 +20,11 @@ import { EmptyNote, ErrorCard } from '../ReportState';
 import { FunnelChart, SmallMultiples12 } from '../charts/shapes';
 import { IcGrowth, IcMoney, IcRenew, IcSpark, IcStudent } from '../icons';
 import { ReportSection } from '../ReportPages';
+import { levelShort } from '../t2/t2Logic';
 import { branchLabel, useReport, type ReportBranch } from '../reportContext';
 import { monthLabel, monthShort, shiftMonth, type SectionKey } from '../reportNav';
 import {
+  branchRates,
   cmpLabelOf,
   joinBranches,
   lossTable,
@@ -93,7 +95,12 @@ export function CompanyOverview() {
       </div>
       {kq && (
         <Summary
-          m={mergeMetrics([kq, by.TUYEN_SINH.data?.metrics, by.TAI_TUC.data?.metrics])}
+          m={mergeMetrics([
+            kq,
+            by.TUYEN_SINH.data?.metrics,
+            by.TAI_TUC.data?.metrics,
+            by.LOP.data?.metrics,
+          ])}
           ctx={ctx}
           month={month}
         />
@@ -168,17 +175,8 @@ function Summary({ m, ctx, month }: { m: SectionResult['metrics']; ctx: Ctx; mon
   }));
   const worst = pick(rows, (x) => x.v);
   // Như bản mẫu: cơ sở kéo số xuống kèm tỉ lệ chốt sau test (M06 bước CHOT) và tỉ lệ tái tục (M10).
-  const closeOf = (id: string) =>
-    ratio(
-      (
-        (m.M06_TI_LE_QUA_BUOC?.by_branch?.find((r) => r.branch_id === id)?.value ?? []) as {
-          step: string;
-          value: unknown;
-        }[]
-      ).find((x) => x.step === 'CHOT')?.value,
-    );
-  const renewOf = (id: string) =>
-    ratio(m.M10_TI_LE_TAI_TUC?.by_branch?.find((r) => r.branch_id === id)?.value);
+  const closeOf = (id: string) => branchRates(m, id).close;
+  const renewOf = (id: string) => branchRates(m, id).renew;
   if (total == null) return null;
   return (
     <div className="summary">
@@ -524,7 +522,9 @@ function KetQua({ m, ctx }: { m: SectionResult['metrics']; ctx: Ctx }) {
           eb="% chiết khấu trên doanh số mới"
           title={
             m4W?.v != null && m4Avg != null
-              ? `${m4W.b.name} chiết khấu ${fD(m4W.v, 1)}%, cao hơn trung bình ${fD(m4W.v - m4Avg, 1)} điểm`
+              ? m4W.v > m4Avg
+                ? `${m4W.b.name} chiết khấu ${fD(m4W.v, 1)}%, cao hơn trung bình ${fD(m4W.v - m4Avg, 1)} điểm`
+                : `Không cơ sở nào chiết khấu cao hơn trung bình ${fD(m4Avg, 1)}%`
               : 'Chưa có đơn mới'
           }
           {...(gap != null
@@ -647,7 +647,7 @@ function TuyenSinh({ m, ctx }: { m: SectionResult['metrics']; ctx: Ctx }) {
     if (rows.length < 2) return null;
     const w = pick(rows, (x) => x.v, true);
     return w && w.v != null
-      ? { b: w.b, v: w.v, label: low2.map((c) => nameOf('OPP_SUBSTAGE', c)).join('–') }
+      ? { b: w.b, v: w.v, label: low2.map((c) => levelShort(nameOf('OPP_SUBSTAGE', c))).join('–') }
       : null;
   })();
   const lost = joinBranches(m.M08_CO_HOI_MAT?.by_branch, ctx.branches).map(({ b, r }) => ({
@@ -788,7 +788,7 @@ function TuyenSinh({ m, ctx }: { m: SectionResult['metrics']; ctx: Ctx }) {
               abs: levelCodes.map((c) => num(x.levels[c]) ?? 0),
             }))}
             defs={levelCodes.map((c, i) => ({
-              name: c === NO_LEVEL ? 'Chưa xếp loại' : nameOf('OPP_SUBSTAGE', c),
+              name: c === NO_LEVEL ? 'Chưa xếp loại' : levelShort(nameOf('OPP_SUBSTAGE', c)),
               color: () => mix('var(--brand)', ramp[i % ramp.length] ?? 100), // allow-number: độ đậm màu (%) chép từ bản mẫu
               tc: i < 2 ? 'var(--on-strong)' : 'var(--text)',
             }))}
@@ -1487,7 +1487,7 @@ function Lop({ m, ctx }: { m: SectionResult['metrics']; ctx: Ctx }) {
           title={
             fzW
               ? `${fzW.b.name} có ${fN(fzW.parts[0] ?? 0)} lớp ${lo != null ? `dưới ${fN(lo)}% sĩ số` : 'sĩ số vắng'}, nên xem gộp lớp`
-              : 'Chưa có lớp nhóm'
+              : 'Chưa có lớp nhóm đặt sĩ số tối đa'
           }
         >
           <Stack100Chart

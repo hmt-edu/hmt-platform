@@ -15,6 +15,9 @@ const SECTION_NOTE: Record<SectionKey, string> = {
   lop: 'Quy mô lớp · lớp yếu nhất lên đầu bảng',
 };
 
+/** Phần Lớp ở Tổng quan công ty: chữ riêng của bản mẫu (Tầng 2 có bảng lớp nên dùng chữ «lớp yếu nhất lên đầu bảng»). */
+const T1_LOP_NOTE = 'Quy mô lớp và chất lượng lớp · danh sách lớp nằm ở Chi tiết cơ sở';
+
 /** Một phần của báo cáo: tiêu đề, công thức, lưới 12 cột cho các thẻ. */
 export function ReportSection({
   tier,
@@ -32,10 +35,7 @@ export function ReportSection({
     <section className="sec" id={sectionId(tier, k)} data-sec={k}>
       <div className="sec-h">
         <h2>{label}</h2>
-        <p>
-          {SECTION_NOTE[k]}
-          {tier === 't1' && k === 'lop' ? ' · danh sách lớp nằm ở Chi tiết cơ sở' : ''}
-        </p>
+        <p>{tier === 't1' && k === 'lop' ? T1_LOP_NOTE : SECTION_NOTE[k]}</p>
         {hint && <span className="hint">{hint}</span>}
       </div>
       {/* children undefined: phần chưa dựng; null: đang tải lần đầu (chỉ thanh tải của bản mẫu, 14.5). */}
