@@ -6,7 +6,17 @@ import { ProgressChart, HBarsChart, Stack100Chart, StackColsChart } from '../cha
 import { Dot } from '../charts/core';
 import { csColor, fD, fMoney, fN, fP, mix, toTrieu, type Status } from '../charts/format';
 import { LinesChart } from '../charts/lines';
-import { DataChip, DeltaPill, KpiStrip, Legend, Seg, ChartCard, type Kpi } from '../charts/parts';
+import {
+  DataChip,
+  DeltaPill,
+  KpiStrip,
+  Legend,
+  Seg,
+  ChartCard,
+  type Kpi,
+  type PaceLagItem,
+} from '../charts/parts';
+import { EmptyNote, ErrorCard } from '../ReportState';
 import { FunnelChart, SmallMultiples12 } from '../charts/shapes';
 import { IcGrowth, IcMoney, IcRenew, IcSpark, IcStudent } from '../icons';
 import { ReportSection } from '../ReportPages';
@@ -69,7 +79,7 @@ export function CompanyOverview() {
     const qs = [by[API_OF[k]], ...(also ? [by[also]] : [])];
     if (qs.some((q) => q.isPending)) return <StateCard text="Đang tải số liệu…" />;
     const bad = qs.find((q) => q.isError);
-    if (bad) return <StateCard text={errorOf(bad.error).message} onRetry={retry} />;
+    if (bad) return <ErrorCard onRetry={retry} />;
     return render(mergeMetrics(qs.map((q) => q.data?.metrics)));
   };
   return (
@@ -121,20 +131,12 @@ export function CompanyOverview() {
   );
 }
 
-/** Thẻ trạng thái của một phần: đang tải, lỗi (kèm Thử lại). */
-function StateCard({ text, onRetry }: { text: string; onRetry?: () => void }) {
+/** Thẻ đang tải của một phần (lỗi dùng ErrorCard chung, 14.5). */
+function StateCard({ text }: { text: string }) {
   return (
     <div className="card s12 hauto">
       <div className="ch-f" style={{ marginTop: 0 }}>
         {text}
-        {onRetry && (
-          <>
-            {' '}
-            <button type="button" className="btn-link" onClick={onRetry}>
-              Thử lại
-            </button>
-          </>
-        )}
       </div>
     </div>
   );
@@ -144,10 +146,16 @@ function StateCard({ text, onRetry }: { text: string; onRetry?: () => void }) {
 function Empty({ eb, span = 's6' }: { eb: string; span?: 's4' | 's6' | 's8' | 's12' }) {
   return (
     <ChartCard eb={eb} span={span} h="hauto">
-      <div className="ch-f">Chưa có số liệu trong kỳ này.</div>
+      <EmptyNote />
     </ChartCard>
   );
 }
+
+/** Dòng «Chậm nhịp» dưới ô KPI (14.5, PaceLagRow): mỗi cơ sở có mục tiêu một mục. */
+const lagOf = (rows: { b: ReportBranch; v: number | null; s: Status | null }[]): PaceLagItem[] =>
+  rows
+    .filter((x) => x.v != null)
+    .map((x) => ({ code: x.b.code, name: x.b.name, slot: x.b.slot, ratio: x.v ?? 0, status: x.s }));
 
 const tipRow = (b: ReportBranch, n: string, v: string) => ({ c: csColor(b.slot), n, v });
 
@@ -248,6 +256,7 @@ function KetQua({ m, ctx }: { m: SectionResult['metrics']; ctx: Ctx }) {
       fMoney,
       {
         hero: true,
+        lag: lagOf(dsRows),
       },
     ),
     kpi(
@@ -276,6 +285,7 @@ function KetQua({ m, ctx }: { m: SectionResult['metrics']; ctx: Ctx }) {
       num(hs?.target),
       st(hs?.status),
       fN,
+      { lag: lagOf(hsRows) },
     ),
   ];
   const worst = pick(dsRows, (x) => x.v);
