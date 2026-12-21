@@ -8,6 +8,7 @@ import { useReport } from '../reportContext';
 import { COMPARE_LABEL } from '../reportNav';
 import { cumInput, cumValues, dimRows, ratio, TESTED_NOTE } from './t2Logic';
 import type { KetQua, Section, TuyenSinh } from './useT2Data';
+import { EmptyNote } from '../ReportState';
 
 export function KetQuaCards({
   kq,
@@ -167,7 +168,7 @@ export function KetQuaCards({
         </ChartCard>
         <ChartCard span="" h="hauto" sec="ketqua" eb="HS mới theo nguồn">
           {src.length === 0 ? (
-            <div className="ch-f">Chưa có học sinh mới trong kỳ.</div>
+            <EmptyNote />
           ) : (
             <div className="plot" style={{ marginTop: 8, height: Math.max(80, src.length * 28) }}>
               <HBarsChart

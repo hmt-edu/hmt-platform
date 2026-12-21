@@ -24,6 +24,8 @@ import {
   type Section,
   type TuyenSinh,
 } from './useT2Data';
+import { EmptyNote, RetryButton } from '../ReportState';
+import { EMPTY_TEXT, ERROR_TEXT } from '../stateText';
 
 const GRAIN_OPTS = [
   ['NGAY', 'Ngày'],
@@ -58,11 +60,7 @@ function CohortCard() {
       h="hauto"
       sec="tuyensinh"
       eb={`Cohort chuyển đổi · % ${TARGET_LABEL[target]} luỹ kế theo ${unit} kể từ lúc tạo cơ hội`}
-      title={
-        q.isError
-          ? 'Chưa tải được cohort, bấm Làm mới để thử lại'
-          : cohortTitle(groups, unit, TARGET_LABEL[target])
-      }
+      title={q.isError ? ERROR_TEXT : cohortTitle(groups, unit, TARGET_LABEL[target])}
       tools={
         <>
           <Seg label="Kiểu kỳ" options={GRAIN_OPTS} value={grain} onChange={setGrain} />
@@ -71,16 +69,22 @@ function CohortCard() {
       }
       foot="n = cỡ nhóm; nhóm mờ là nhóm nhỏ hơn mẫu tối thiểu ở Cài đặt › Báo cáo · ô trống: chưa đủ kỳ"
     >
-      <div style={{ marginTop: 14 }}>
-        <HeatGrid
-          rows={heatRows(groups, grain)}
-          cols={q.data?.meta.cols ?? 0}
-          colPrefix={GRAIN_PREFIX[grain]}
-          daily={grain === 'NGAY'}
-          smallBelow={small}
-          valueLabel={`${TARGET_LABEL[target][0]?.toUpperCase() ?? ''}${TARGET_LABEL[target].slice(1)} luỹ kế`}
-        />
-      </div>
+      {q.isError ? (
+        <div className="ch-f">
+          <RetryButton onRetry={() => void q.refetch()} />
+        </div>
+      ) : (
+        <div style={{ marginTop: 14 }}>
+          <HeatGrid
+            rows={heatRows(groups, grain)}
+            cols={q.data?.meta.cols ?? 0}
+            colPrefix={GRAIN_PREFIX[grain]}
+            daily={grain === 'NGAY'}
+            smallBelow={small}
+            valueLabel={`${TARGET_LABEL[target][0]?.toUpperCase() ?? ''}${TARGET_LABEL[target].slice(1)} luỹ kế`}
+          />
+        </div>
+      )}
     </ChartCard>
   );
 }
@@ -163,7 +167,7 @@ export function TuyenSinhCards({ ts }: { ts: Section<TuyenSinh> }) {
         }
       >
         {levelAll === 0 ? (
-          <div className="ch-f">Chưa có học sinh test trong kỳ.</div>
+          <EmptyNote />
         ) : (
           <Stack100Chart
             lw={96}
@@ -184,7 +188,7 @@ export function TuyenSinhCards({ ts }: { ts: Section<TuyenSinh> }) {
         title={
           top && lostAll
             ? `Mất nhiều nhất vì «${(top.name ?? 'Chưa ghi').toLowerCase()}»: ${fP(top.value / lostAll)} số cơ hội mất`
-            : 'Chưa có cơ hội mất trong nhóm'
+            : EMPTY_TEXT
         }
       >
         <HBarsChart

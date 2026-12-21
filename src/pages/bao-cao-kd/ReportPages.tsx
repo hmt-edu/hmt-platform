@@ -39,7 +39,8 @@ export function ReportSection({
         <p>{SECTION_NOTE[k]}</p>
         {hint && <span className="hint">{hint}</span>}
       </div>
-      <div className="gd">{children ?? <PendingCard />}</div>
+      {/* children undefined: phần chưa dựng; null: đang tải lần đầu (chỉ thanh tải của bản mẫu, 14.5). */}
+      <div className="gd">{children === undefined ? <PendingCard /> : children}</div>
     </section>
   );
 }
