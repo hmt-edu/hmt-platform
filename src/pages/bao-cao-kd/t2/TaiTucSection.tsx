@@ -5,7 +5,6 @@ import { fMoney, fN, fP, mix, statusOf, sum } from '../charts/format';
 import { LinesChart, SparkChart } from '../charts/lines';
 import { ChartCard, DeltaPill } from '../charts/parts';
 import { WaterfallChart, type WaterStep } from '../charts/shapes';
-import { EmptyNote } from '../ReportState';
 import {
   FLOW_IN,
   FLOW_OUT,
@@ -301,9 +300,8 @@ function QuyMoCards({ lop }: { lop: Section<Lop> }) {
         }
         foot="Tính mọi lý do rời trong kỳ"
       >
-        {tenureAll === 0 ? (
-          <EmptyNote />
-        ) : (
+        {/* Không có em rời: câu «chưa có dữ liệu» đã ở dòng tiêu đề, thân thẻ để trống (lỗi soi staging 22/12: câu hiện hai lần). */}
+        {tenureAll === 0 ? null : (
           <StackColsChart
             noCs
             legend={false}
