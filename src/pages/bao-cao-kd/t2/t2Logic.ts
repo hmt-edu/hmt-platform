@@ -1,0 +1,92 @@
+// Phần thuần của màn Chi tiết cơ sở (14.3): đổi số DB sang dạng bộ biểu đồ cần. DB trả tỉ lệ theo phần trăm (33.3), tiền theo đồng;
+// bộ biểu đồ nhận tỉ lệ 0..1. Không tính lại số nghiệp vụ: chỉ đổi đơn vị, sắp xếp, chọn câu kết luận từ số DB đã tính.
+import { statusOf, type Status } from '../charts/format';
+import type { CohortGroup, DimRow, StepKey, StepRateRow } from './useT2Data';
+
+/** Phần trăm của DB (33.3) → tỉ lệ (0.333); null giữ null. */
+export const ratio = (pct: number | null | undefined): number | null =>
+  pct == null ? null : pct / 100; // allow-number: đổi phần trăm sang tỉ lệ
+
+/** Tên bước phễu, đúng chữ bản mẫu. */
+export const STEP_LABEL: Record<StepKey, string> = {
+  KHACH_MOI: 'Khách mới',
+  CO_HOI: 'Cơ hội',
+  HEN_TEST: 'Hẹn test',
+  DA_TEST: 'Đã test',
+  CHOT: 'Chốt',
+};
+export const STEP_ORDER: StepKey[] = ['KHACH_MOI', 'CO_HOI', 'HEN_TEST', 'DA_TEST', 'CHOT'];
+
+/** Bước có tỉ lệ qua thấp nhất so trung bình hệ thống (để viết câu kết luận); thiếu số thì null. */
+export function worstStep(rates: StepRateRow[]): StepRateRow | null {
+  let worst: StepRateRow | null = null;
+  let gap = Infinity;
+  for (const r of rates) {
+    if (r.value == null || r.system_avg == null) continue;
+    const g = r.value - r.system_avg;
+    if (g < gap) {
+      gap = g;
+      worst = r;
+    }
+  }
+  return worst;
+}
+
+/** Hàng chiều (nhân viên, nguồn…) đã sắp số lớn trước; tên trống thì «Chưa ghi». */
+export function dimRows(
+  rows: DimRow[] | null | undefined,
+): { name: string; v: number; st: Status | null; n: number | null }[] {
+  return (rows ?? []).map((r) => ({
+    name: r.name ?? 'Chưa ghi',
+    v: r.value,
+    st: statusOf(r.status ?? null),
+    n: r.n ?? null,
+  }));
+}
+
+/** Luỹ kế theo ngày từ chuỗi DB [{day, value}] (đã luỹ kế ở DB). */
+export const cumValues = (daily: { value: number }[] | null | undefined): number[] =>
+  (daily ?? []).map((d) => d.value);
+
+/** Nhãn nhóm cohort theo kiểu kỳ: ngày «21/12», tuần «T 14/12», tháng «12/2026». */
+export function cohortLabel(start: string, grain: 'NGAY' | 'TUAN' | 'THANG'): string {
+  const [y, m, d] = start.split('-');
+  if (grain === 'THANG') return `${m}/${y}`;
+  if (grain === 'TUAN') return `Tuần ${d}/${m}`;
+  return `${d}/${m}`;
+}
+
+/** Hàng bản đồ nhiệt: tỉ lệ 0..1; nhóm trước ngày có lịch sử giai đoạn thì ghi chú thay ô. */
+export function heatRows(groups: CohortGroup[], grain: 'NGAY' | 'TUAN' | 'THANG') {
+  return groups.map((g) => ({
+    label: cohortLabel(g.start, grain),
+    n: g.n,
+    vals: g.vals.map((v) => ratio(v)),
+    ...(g.pre ? { pre: 'Trước khi hệ thống ghi lịch sử giai đoạn' } : {}),
+  }));
+}
+
+/**
+ * Ngưỡng «nhóm nhỏ» cho HeatGrid suy từ cờ small của DB (DB so với tham số bc_min_sample): lớn hơn cỡ nhóm nhỏ lớn nhất,
+ * không vượt cỡ nhóm đủ nhỏ nhất. Màn không đọc trực tiếp tham số nên không in con số ngưỡng.
+ */
+export function smallThreshold(groups: CohortGroup[]): number {
+  const small = groups.filter((g) => !g.pre && g.small).map((g) => g.n);
+  return small.length ? Math.max(...small) + 1 : 0;
+}
+
+/** Câu kết luận cohort theo bản mẫu: so trung bình các nhóm gần nhất với các nhóm trước ở cột k (cột 2 hoặc cột cuối). */
+export function cohortTitle(groups: CohortGroup[], unit: string, target: string): string {
+  const k = Math.min(2, Math.max(0, (groups[0]?.vals.length ?? 1) - 1));
+  const full = groups.filter((g) => !g.pre && g.vals[k] != null).map((g) => (g.vals[k] ?? 0) / 100); // allow-number: phần trăm sang tỉ lệ
+  if (full.length < 3) return `Chưa đủ nhóm để so tốc độ ${target}`; // allow-number: cần ít nhất 1 nhóm cũ và 2 nhóm gần
+  const recent = full.slice(-2);
+  const old = full.slice(0, -2);
+  const avg = (a: number[]) => a.reduce((x, y) => x + y, 0) / a.length;
+  const a1 = avg(old);
+  const a2 = avg(recent);
+  const pct = (v: number) => `${Math.round(v * 100)}%`; // allow-number: in phần trăm
+  return a2 < a1 * 0.9 // allow-number: chậm hơn 10% thì báo, như bản mẫu
+    ? `Các nhóm ${unit} gần nhất ${target} chậm hơn: sau ${k} ${unit} đạt ${pct(a2)}, trước đó ${pct(a1)}`
+    : `Tốc độ ${target} ổn định: sau ${k} ${unit} đạt khoảng ${pct((a1 + a2) / 2)}`;
+}
