@@ -10,7 +10,7 @@ import {
   StepRatesChart,
 } from './bars';
 import { TipProvider } from './core';
-import { branchSlot, deltaOf, fMoney, fP, fTr, fTrAx, nice, statusOf } from './format';
+import { branchSlot, deltaOf, fMoney, fP, fTr, fTrAx, nice, niceCount, statusOf } from './format';
 import { HeatGrid } from './heat';
 import { CumChart, LinesChart, SparkChart } from './lines';
 import { DeltaPill, KpiStrip, Seg } from './parts';
@@ -39,6 +39,15 @@ describe('Định dạng số của báo cáo', () => {
     expect(nice(93)).toEqual([0, 25, 50, 75, 100]);
     const t = nice(1234, 4);
     expect(t[t.length - 1]).toBeGreaterThanOrEqual(1234);
+  });
+
+  it('nhãn trục không lặp khi số nhỏ (lỗi soi staging 22/12: «1 tr, 1 tr, 1 tr», «0, 1, 1»)', () => {
+    const money = nice(1, 4).map(fTrAx);
+    expect(new Set(money).size).toBe(money.length);
+    expect(fTrAx(0.25)).toBe('0,25 tr');
+    expect(niceCount(1, 3)).toEqual([0, 1]);
+    expect(niceCount(2, 3)).toEqual([0, 1, 2]);
+    expect(niceCount(20, 3)).toEqual(nice(20, 3));
   });
 
   it('trạng thái từ app.bckd_rate_status; chưa đủ mẫu thì không chấm', () => {

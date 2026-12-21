@@ -294,6 +294,7 @@ vi.mock('./useT2Data', () => ({
           grade_code: 'K06',
           students: 4,
           max_students: 12,
+          teacher_name: 'Giáo viên giả',
           fill_pct: 33.3,
           bucket: 'VANG',
           attend_pct: 70,
@@ -383,6 +384,9 @@ describe('Chi tiết cơ sở · Kết quả, Tuyển sinh (14.3)', () => {
     ).toBeTruthy();
     expect(screen.getByText('2 lớp vắng nên xem gộp; 1 lớp đông có thể mở thêm')).toBeTruthy();
     expect(screen.getByText('LOP-GIA-1')).toBeTruthy();
+    // Cột Giáo viên theo bản mẫu (lỗi soi staging 22/12).
+    expect(screen.getByRole('columnheader', { name: 'Giáo viên' })).toBeTruthy();
+    expect(screen.getByText('Giáo viên giả')).toBeTruthy();
   });
 });
 
@@ -583,6 +587,28 @@ describe('Chi tiết cơ sở · trạng thái lỗi dùng bộ chữ chung (14.
       expect(n - 1).toBe(1);
     } finally {
       lop.metrics.M14_TI_LE_ROI.by_dim.tenure = keep;
+    }
+  });
+
+  it('chuyên cần theo tuần không có tuần nào có số: không vẽ trục 93%–193% (lỗi soi staging 22/12)', () => {
+    const m15 = lop.metrics.M15_CHUYEN_CAN;
+    const keep = { value: m15.value, series: m15.series };
+    m15.value = null;
+    m15.series = [{ week: '2026-12-14', value: null, n: 0 }];
+    try {
+      render(
+        <div className="bc">
+          <TipProvider>
+            <BranchSections />
+          </TipProvider>
+        </div>,
+      );
+      const card = screen.getByText('Chuyên cần theo tuần').closest('.card');
+      expect(card?.textContent).not.toMatch(/193%/);
+      expect(card?.querySelector('svg')).toBeNull();
+    } finally {
+      m15.value = keep.value;
+      m15.series = keep.series;
     }
   });
 });
