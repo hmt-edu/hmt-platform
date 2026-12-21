@@ -95,7 +95,10 @@ select is(app.enrollment_hours_balance((select id from app.enrollment where lega
 
 -- Xếp lịch tay sau: lưu thời khoá biểu ở lớp Đã duyệt thì sinh buổi.
 select ok((select (app.save_class_timetable((select id from app.class where legacy_ref = 'L927-RIENG'),
-          '[{"weekday":1,"start_time":"18:00","end_time":"19:30"}]'::jsonb, current_date + 1) ->> 'replaced') is not null),
+          jsonb_build_array(jsonb_build_object('weekday', 1, 'start_time', '18:00', 'end_time', '19:30', 'repeat_weeks', 1,
+            -- ngày buổi đầu: thứ Hai đầu tiên từ ngày mai (R-LOP-13 bắt đúng thứ của khung)
+            'first_date', (current_date + 1) + ((8 - extract(isodow from current_date + 1)::int) % 7))),
+          current_date + 1) ->> 'replaced') is not null),
           'Xếp lịch tay cho lớp riêng không lịch lưu được');
 select ok((select count(*) from app.class_session s join app.class c on c.id = s.class_id where c.legacy_ref = 'L927-RIENG') > 0,
           'Xếp lịch tay xong thì lớp có buổi');
