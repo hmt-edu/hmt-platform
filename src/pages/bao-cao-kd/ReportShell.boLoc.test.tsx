@@ -13,6 +13,8 @@ const BRANCHES = [
 const who = vi.hoisted(() => ({ modules: new Set<string>(), all: false, own: 'b1' }));
 
 vi.mock('../../layout/useProduct', () => ({ useProduct: () => undefined }));
+// Nội dung các phần của Chi tiết cơ sở (14.3) gọi dữ liệu riêng; bài này chỉ kiểm bộ lọc.
+vi.mock('./t2/BranchSections', () => ({ BranchSections: () => null }));
 vi.mock('../../nav/AccessContext', () => ({
   useAccess: () => ({
     can: (m: string, a: string) => a === 'XEM' && who.modules.has(m),
