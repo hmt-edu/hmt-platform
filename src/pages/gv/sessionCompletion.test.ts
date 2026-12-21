@@ -237,6 +237,15 @@ describe('GV09: mục đã xong kèm Đúng/Trễ từng mục', () => {
     ]);
     expect(doneItems(undefined)).toEqual([]);
   });
+
+  it('buổi Kiểm tra: mục chấm ghi «Điểm kiểm tra», không ghi «Nhận xét» (Ra soát 09:20 21/12)', () => {
+    const d = {
+      deadline_at: null,
+      items: [{ code: 'NHAN_XET' as const, applicable: true, done: true, on_time: true, ...base }],
+    };
+    expect(doneItems(d, true)[0]?.title).toBe('Điểm kiểm tra');
+    expect(doneItems(d)[0]?.title).toBe('Nhận xét');
+  });
 });
 
 describe('Chặn xuất phiếu gửi phụ huynh (anh Trường 00:34 16/12)', () => {

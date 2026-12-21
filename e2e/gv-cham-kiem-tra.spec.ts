@@ -217,6 +217,18 @@ test('Nội dung buổi của buổi Kiểm tra: không đòi nội dung; «Ti�
   expect(chot).toEqual([]);
 });
 
+test('S03: buổi Kiểm tra đã điểm danh đủ thì nút kế tiếp ở trang Buổi dạy là «Tiếp theo: Chấm điểm» (Ra soát 09:20 21/12)', async ({
+  page,
+}) => {
+  await loginStaffUntil(page, nguoiDayBai('gv'), /\/gv$/);
+  await page.goto(`/gv/buoi/${sessionId}`);
+  await expect(page.getByRole('link', { name: 'Tiếp theo: Chấm điểm' })).toHaveAttribute(
+    'href',
+    `/gv/buoi/${sessionId}/cham-kiem-tra`,
+  );
+  await expect(page.getByRole('link', { name: 'Tiếp theo: Ghi nội dung buổi' })).toHaveCount(0);
+});
+
 test('S03: buổi Kiểm tra, đang ở Chấm BTVN cũ mà bước trước còn thiếu thì bấm lùi «Chấm điểm» vẫn bị chặn (không đi vòng; Chat 20:21 17/12)', async ({
   page,
 }) => {
