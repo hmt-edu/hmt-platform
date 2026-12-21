@@ -1,7 +1,15 @@
 // Phần thuần của màn Chi tiết cơ sở (14.3): đổi số DB sang dạng bộ biểu đồ cần. DB trả tỉ lệ theo phần trăm (33.3), tiền theo đồng;
 // bộ biểu đồ nhận tỉ lệ 0..1. Không tính lại số nghiệp vụ: chỉ đổi đơn vị, sắp xếp, chọn câu kết luận từ số DB đã tính.
 import { statusOf, toTrieu, type Status } from '../charts/format';
-import type { CohortGroup, DimRow, Section, StepKey, StepRateRow, TuyenSinh } from './useT2Data';
+import type {
+  CohortGroup,
+  DimRow,
+  Section,
+  StaffTarget,
+  StepKey,
+  StepRateRow,
+  TuyenSinh,
+} from './useT2Data';
 
 /** Phần trăm của DB (33.3) → tỉ lệ (0.333); null giữ null. */
 export const ratio = (pct: number | null | undefined): number | null =>
@@ -171,4 +179,34 @@ export function closeFormula(
   const closed = m5 ? (count('CHOT') ?? 0) : null;
   const rate = ratio(ts?.metrics.M06_TI_LE_QUA_BUOC.value.find((r) => r.step === 'CHOT')?.value);
   return { tested, rate, closed, gap: closed != null && hsNew != null && closed !== hsNew };
+}
+
+/** Hàng của thẻ «Nhân viên × 3 mục tiêu»: ba ô HS mới, DS mới, DS tái tục; tiền đổi sang triệu như các thẻ khác. Trạng thái lấy từ DB. */
+export function staffRows(
+  list: StaffTarget[],
+): { name: string; cells: { v: number; target: number | null; st: Status | null }[] }[] {
+  return list.map((p) => ({
+    name: p.name ?? 'Chưa rõ tên',
+    cells: [
+      { v: p.hs, target: p.hs_target, st: statusOf(p.hs_status) },
+      {
+        v: toTrieu(p.new),
+        target: p.new_target == null ? null : toTrieu(p.new_target),
+        st: statusOf(p.new_status),
+      },
+      {
+        v: toTrieu(p.renew),
+        target: p.renew_target == null ? null : toTrieu(p.renew_target),
+        st: statusOf(p.renew_status),
+      },
+    ],
+  }));
+}
+
+/** Câu kết luận: số nhân viên chậm nhịp HS mới (trạng thái Chú ý hoặc Xấu) trên số nhân viên có mục tiêu HS mới. */
+export function staffTitle(list: StaffTarget[]): string {
+  const withTarget = list.filter((p) => p.hs_target != null);
+  if (withTarget.length === 0) return 'Chưa có mục tiêu HS mới của nhân viên trong kỳ';
+  const lag = withTarget.filter((p) => p.hs_status === 'CHU_Y' || p.hs_status === 'XAU').length;
+  return `${lag} / ${withTarget.length} nhân viên đang chậm nhịp HS mới`;
 }
