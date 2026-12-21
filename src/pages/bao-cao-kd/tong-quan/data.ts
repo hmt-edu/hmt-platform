@@ -88,6 +88,13 @@ export function pick<T>(items: T[], f: (x: T) => Num, highest = false): T | null
   return best;
 }
 
+/** Gộp chỉ số của nhiều phần API cho một phần màn (Tái tục & quy mô vẽ M13–M15, mà 918 trả trong phần LOP). */
+export function mergeMetrics(
+  list: (SectionResult['metrics'] | undefined)[],
+): SectionResult['metrics'] {
+  return Object.assign({}, ...list) as SectionResult['metrics'];
+}
+
 /** Tỉ lệ đạt mục tiêu: không có mục tiêu thì null. */
 export const reach = (value: Num, target: Num): Num =>
   value == null || !target ? null : value / target;

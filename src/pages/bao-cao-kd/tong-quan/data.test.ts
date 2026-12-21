@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { ReportBranch } from '../reportContext';
-import { joinBranches, num, pick, ratio, reach, st } from './data';
+import { joinBranches, mergeMetrics, num, pick, ratio, reach, st } from './data';
 
 const b = (id: string, code: string, slot: number): ReportBranch => ({
   id,
@@ -47,5 +47,13 @@ describe('Tổng quan công ty: đổi khuôn số của report_business', () =>
     expect(reach(50, 100)).toBe(0.5);
     expect(reach(50, null)).toBeNull();
     expect(reach(50, 0)).toBeNull();
+  });
+  it('lỗi «Tái tục & quy mô rỗng»: phần màn lấy được M13–M15 trả trong phần LOP', () => {
+    const taiTuc = { M10_TAI_TUC: { value: 70 } };
+    const lop = { M13_DANG_HOC: { value: 120 }, M15_CHUYEN_CAN: { value: 91 } };
+    const m = mergeMetrics([taiTuc, lop]);
+    expect(m.M10_TAI_TUC?.value).toBe(70);
+    expect(m.M13_DANG_HOC?.value).toBe(120);
+    expect(m.M15_CHUYEN_CAN?.value).toBe(91);
   });
 });

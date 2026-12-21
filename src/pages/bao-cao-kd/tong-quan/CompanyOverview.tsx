@@ -14,6 +14,7 @@ import { useReport, type ReportBranch } from '../reportContext';
 import { monthLabel, monthShort, shiftMonth, type SectionKey } from '../reportNav';
 import {
   joinBranches,
+  mergeMetrics,
   num,
   pick,
   ratio,
@@ -58,11 +59,17 @@ export function CompanyOverview() {
   const kq = by.KET_QUA.data?.metrics;
   const active = num(by.LOP.data?.metrics.M13_DANG_HOC?.value);
   const classes = num(by.LOP.data?.metrics.QUY_MO_LOP?.value);
-  const body = (k: SectionKey, render: (m: SectionResult['metrics']) => ReactNode) => {
-    const q = by[API_OF[k]];
-    if (q.isPending) return <StateCard text="Đang tải số liệu…" />;
-    if (q.isError) return <StateCard text={errorOf(q.error).message} onRetry={retry} />;
-    return render(q.data.metrics);
+  /** Thân một phần; `also`: phần API khác cần thêm (Tái tục & quy mô vẽ M13–M15, mà 918 trả trong phần LOP). */
+  const body = (
+    k: SectionKey,
+    render: (m: SectionResult['metrics']) => ReactNode,
+    also?: ApiSection,
+  ) => {
+    const qs = [by[API_OF[k]], ...(also ? [by[also]] : [])];
+    if (qs.some((q) => q.isPending)) return <StateCard text="Đang tải số liệu…" />;
+    const bad = qs.find((q) => q.isError);
+    if (bad) return <StateCard text={errorOf(bad.error).message} onRetry={retry} />;
+    return render(mergeMetrics(qs.map((q) => q.data?.metrics)));
   };
   return (
     <>
@@ -96,9 +103,13 @@ export function CompanyOverview() {
         ))}
       </ReportSection>
       <ReportSection tier="t1" k="taituc">
-        {body('taituc', (m) => (
-          <TaiTuc m={m} ctx={ctx} month={month} />
-        ))}
+        {body(
+          'taituc',
+          (m) => (
+            <TaiTuc m={m} ctx={ctx} month={month} />
+          ),
+          'LOP',
+        )}
       </ReportSection>
       <ReportSection tier="t1" k="lop">
         {body('lop', (m) => (
