@@ -6,12 +6,14 @@ import {
   cohortLabel,
   cohortTitle,
   cumInput,
+  gradeLabel,
   heatRows,
+  monthShort,
   ratio,
   smallThreshold,
   worstStep,
 } from './t2Logic';
-import type { CohortGroup, KetQua, Section, TuyenSinh } from './useT2Data';
+import type { CohortGroup, KetQua, Lop, Section, TaiTuc, TuyenSinh } from './useT2Data';
 
 const meta = { days_total: 31, days_elapsed: 21, as_of: '2026-12-21' };
 const kq: Section<KetQua> = {
@@ -122,6 +124,116 @@ const ts: Section<TuyenSinh> = {
     },
   },
 };
+const pk = { cmp: null, status: null, n: null, system_avg: null, series: null };
+const tt: Section<TaiTuc> = {
+  meta,
+  metrics: {
+    M09_PHIEU_DEN_LUOT: {
+      ...pk,
+      value: 20,
+      month: '2026-12-01',
+      this_month: { chot: 8, lost: 3, stopped: 1, open_cnt: 5, no_ticket: 3 },
+      next_month_start: '2027-01-01',
+      next_month: { chot: 1, lost: 0, stopped: 0, open_cnt: 12, no_ticket: 4 },
+    },
+    M10_TAI_TUC: {
+      ...pk,
+      value: 60,
+      status: 'XAU',
+      by_dim: {
+        reason: [
+          { key: 'L5A', name: 'Lý do giả lớn', value: 3 },
+          { key: 'QUA_HAN', name: 'Quá hạn chưa chốt', value: 1 },
+        ],
+        attendance: [
+          { key: 'TOT', value: 80, n: 10 },
+          { key: 'XAU', value: 30, n: 5 },
+        ],
+      },
+      series: [
+        { month: '2026-09-01', value: 75, n: 8 },
+        { month: '2026-10-01', value: 70, n: 8 },
+        { month: '2026-11-01', value: 65, n: 8 },
+        { month: '2026-12-01', value: 60, n: 8 },
+      ],
+    },
+    M11_DS_MOI_PHIEU: {
+      ...pk,
+      value: 12_000_000,
+      cmp: 11_000_000,
+      series: [{ month: '2026-12-01', value: 12_000_000, n: 8 }],
+    },
+    M12_TIEM_NANG: {
+      ...pk,
+      value: 150_000_000,
+      target: 200_000_000,
+      detail: { secured: 12_000_000, due_open: 16, rate: 60, per_ticket: 12_000_000, note: null },
+    },
+  },
+};
+const lop: Section<Lop> = {
+  meta,
+  metrics: {
+    M13_DANG_HOC: {
+      ...pk,
+      value: 105,
+      start: 100,
+      flow: { in: { MOI: 12, QUAY_LAI: 1 }, out: { HET_GIO: 4, DUNG: 3, CHUYEN_DI: 1 } },
+    },
+    M14_TI_LE_ROI: {
+      ...pk,
+      value: 8,
+      dropout: 3,
+      by_dim: {
+        tenure: [
+          { key: '0–1', value: 4 },
+          { key: '2–3', value: 4 },
+        ],
+      },
+    },
+    M15_CHUYEN_CAN: {
+      ...pk,
+      value: 88.5,
+      by_dim: {
+        grade: [
+          { key: 'K06', value: 80, n: 40 },
+          { key: 'K07', value: 92, n: 50 },
+        ],
+      },
+      series: [{ week: '2026-12-14', value: 88, n: 90 }],
+    },
+    M16_LAP_DAY: {
+      ...pk,
+      value: 70,
+      as_of: '2026-12-21',
+      buckets: { VANG: 2, DAY: 1, VUA: 5 },
+      by_dim: { class: [] },
+    },
+    QUY_MO_LOP: {
+      ...pk,
+      value: 12,
+      as_of: '2026-12-21',
+      group_classes: 10,
+      private_classes: 2,
+      students: 110,
+      avg_size: 10.5,
+      fill_pct: 70,
+      by_dim: {
+        grade: [
+          { key: 'K06', label: 'Khối giả 6', classes: 5, students: 60, avg_size: 12, fill_pct: 75 },
+          {
+            key: 'K07',
+            label: 'Khối giả 7',
+            classes: 7,
+            students: 50,
+            avg_size: 8.3,
+            fill_pct: 45,
+          },
+        ],
+      },
+    },
+  },
+};
 const cohort: CohortGroup[] = [
   { start: '2026-11-30', n: 30, pre: false, small: false, vals: [10, 30, 50], external_l8d: 0 },
   { start: '2026-12-01', n: 25, pre: false, small: false, vals: [10, 30, 50], external_l8d: 0 },
@@ -149,10 +261,33 @@ vi.mock('../reportContext', () => ({
 }));
 vi.mock('./useT2Data', () => ({
   useT2Section: (section: string) => ({
-    data: section === 'KET_QUA' ? kq : ts,
+    data: { KET_QUA: kq, TUYEN_SINH: ts, TAI_TUC: tt, LOP: lop }[section],
     isError: false,
     isFetching: false,
     refetch: () => undefined,
+  }),
+  useFillThresholds: () => ({ data: { low: 50, high: 90 } }),
+  useClassTable: () => ({
+    data: {
+      total: 1,
+      rows: [
+        {
+          id: 'c1',
+          code: 'LOP-GIA-1',
+          grade_code: 'K06',
+          students: 4,
+          max_students: 12,
+          fill_pct: 33.3,
+          bucket: 'VANG',
+          attend_pct: 70,
+          homework_pct: null,
+          renew_pct: null,
+          attend_status: 'XAU',
+          renew_status: null,
+          bad_count: 2,
+        },
+      ],
+    },
   }),
   useT2Cohort: () => ({
     data: {
@@ -196,6 +331,31 @@ describe('Chi tiết cơ sở · Kết quả, Tuyển sinh (14.3)', () => {
       screen.getAllByText(/HS đã test: học sinh có phiếu test hoàn thành lần đầu trong kỳ/).length,
     ).toBe(2);
   });
+
+  it('Tái tục & quy mô, Lớp: số DB vào câu kết luận và bảng lớp', () => {
+    render(
+      <div className="bc">
+        <TipProvider>
+          <BranchSections />
+        </TipProvider>
+      </div>,
+    );
+    expect(screen.getByText(/Tái tục 60%, dưới ngưỡng và đang giảm/)).toBeTruthy();
+    expect(screen.getByText(/Tháng sau thiếu 50 tr tái tục so mục tiêu/)).toBeTruthy();
+    expect(
+      screen.getByText(
+        /Tăng ròng 5 học sinh; ngoài hết giờ, rời nhiều nhất vì «dừng giữa chừng» \(3\)/,
+      ),
+    ).toBeTruthy();
+    expect(screen.getByText(/Khối 6 đi học ít nhất: 80%/)).toBeTruthy();
+    expect(
+      screen.getByText(
+        /Khối giả 6 đông học sinh nhất \(60 lượt\); Khối giả 7 lấp đầy thấp nhất \(45%\)/,
+      ),
+    ).toBeTruthy();
+    expect(screen.getByText('2 lớp vắng nên xem gộp; 1 lớp đông có thể mở thêm')).toBeTruthy();
+    expect(screen.getByText('LOP-GIA-1')).toBeTruthy();
+  });
 });
 
 describe('Phần thuần t2Logic', () => {
@@ -208,6 +368,11 @@ describe('Phần thuần t2Logic', () => {
     expect(
       worstStep([{ step: 'CHOT', value: null, n: 0, system_avg: 50, status: null }]),
     ).toBeNull();
+  });
+  it('nhãn khối và tháng ngắn', () => {
+    expect(gradeLabel('K06')).toBe('Khối 6');
+    expect(gradeLabel('')).toBe('Chưa có khối');
+    expect(monthShort('2027-01-01')).toBe('01/27');
   });
   it('nhãn nhóm cohort theo kiểu kỳ', () => {
     expect(cohortLabel('2026-12-07', 'NGAY')).toBe('07/12');
