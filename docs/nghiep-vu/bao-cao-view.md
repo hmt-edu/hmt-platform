@@ -29,3 +29,12 @@ Nền cho Báo cáo Tuyển sinh. Chỉ dữ liệu, chưa có màn.
 - `report.opportunity_reached` (security_invoker): mỗi cơ hội đang dùng một dòng: `max_stage`, `current_stage`, `reached_l4_at` … `reached_l8_at` (lần đầu đạt). Đường chuẩn L1 → L4 → L5 → L6 → L7 → L8; L2, L3 là nhánh rơi. «Đã đạt Lk» = từng ở Lk hoặc giai đoạn sau Lk trên đường chuẩn (nhảy thẳng L4 → L6 thì ngày đạt L5 = ngày đạt L6); rơi về L2, L3 sau đó không mất mốc đã đạt.
 - Công cụ dọn dữ liệu cơ sở (staging, mig 852, 853): bảng phân loại XOA pha 1; khoá ngoại về cơ hội `on delete cascade` (ứng dụng không xoá cơ hội, chỉ công cụ dọn xoá, và hàm dọn tắt trigger chặn xoá trong lúc chạy).
 - Giới hạn: cơ hội nạp từ Sheet chỉ có giai đoạn lúc nạp, nên mọi mốc đã đạt của chúng tính ở ngày gốc (`created_at`); không có ngày chuyển thật trên Sheet.
+
+## Bổ sung: mục tiêu tháng (migration 911, việc 12.3)
+
+Nền cho Dashboard Tuyển sinh và Doanh số (Q-66, Q-70, Q-71). Chỉ dữ liệu, chưa có màn Cài đặt.
+
+- Phân hệ quyền mới `SALES_TARGET` «Mục tiêu tháng» (thêm qua `app.save_permission_matrix`, có phiên bản): Admin xem, sửa toàn hệ thống; Trưởng cơ sở xem, sửa cơ sở mình. Vai trò khác không xem.
+- Bảng `app.sales_target`: tháng (`target_month`, ngày 1), cơ sở, nhân sự (`user_id`), loại (`kind`), giá trị (`value` bigint ≥ 0). Mỗi (cơ sở, tháng, nhân sự, loại) một dòng. Loại là luật lõi, chỉ ba: `HS_MOI` số học sinh tuyển mới, `DS_MOI` doanh số tuyển mới (đồng), `DS_TAI_TUC` doanh số tái tục (đồng). Khung chung: nhật ký, không xoá cứng. Đọc qua RLS theo phân hệ; ghi chỉ qua hàm. Công cụ dọn dữ liệu cơ sở: XOA pha 1.
+- `app.save_sales_targets(p_month, p_branch_id, p_rows)`: lưu nhiều ô một lần, `p_rows` = `[{user_id, kind, value}]`. Ai gọi: có quyền Mục tiêu tháng · Sửa ở cơ sở đó. Ngày bất kỳ trong tháng đưa về ngày 1. Ô giữ nguyên giá trị không ghi lại; để trống = 0 (bỏ mục tiêu). Trả số ô đã thêm hoặc đổi. Lỗi: `HMT_KHONG_CO_QUYEN`, `HMT_THIEU_THONG_TIN`, `HMT_KHONG_CO_THAY_DOI`, `HMT_MUC_TIEU_SAI_LOAI`, `HMT_MUC_TIEU_SAI_SO`, `HMT_MUC_TIEU_NGOAI_CO_SO` (nhân sự không đang hoạt động ở cơ sở này: cơ sở chính hoặc thành viên cơ sở).
+- `report.sales_target_branch` (security_invoker): tổng theo tháng, cơ sở, loại (`total_value`, `staff_count` = số nhân sự có mục tiêu > 0), tự cộng từ mục tiêu từng nhân sự (Q-66).
