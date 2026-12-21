@@ -11,7 +11,10 @@ import { TextAreaField, TextField } from '../../ui/Field';
 import { useToast } from '../../ui/toastContext';
 import { EMPTY_EXAM, examRpcArgs, validateExam } from '../yeu-cau-buoi/examFields';
 
-type ExamConfig = { scope_text: string | null; max_score: number | null };
+/** has_scores: buổi đã có em được chấm điểm → khoá ô Điểm tối đa (10.14; máy chủ cũng chặn, mig 908). */
+type ExamConfig = { scope_text: string | null; max_score: number | null; has_scores: boolean };
+
+const LOCKED_MAX_HINT = 'Đã có điểm chấm, không đổi được điểm tối đa.';
 
 /** null = buổi không phải Kiểm tra (không hiện khối). */
 function useExamConfig(sessionId: string) {
@@ -28,13 +31,24 @@ function useExamConfig(sessionId: string) {
         .single();
       if (session.error) throw session.error;
       if (session.data.review_form !== 'DIEM') return null;
-      const exam = await app
-        .from('session_exam')
-        .select('scope_text, max_score')
-        .eq('session_id', sessionId)
-        .maybeSingle();
+      const [exam, scored] = await Promise.all([
+        app
+          .from('session_exam')
+          .select('scope_text, max_score')
+          .eq('session_id', sessionId)
+          .maybeSingle(),
+        app
+          .from('exam_score')
+          .select('session_id', { count: 'exact', head: true })
+          .eq('session_id', sessionId)
+          .eq('graded', true),
+      ]);
       if (exam.error) throw exam.error;
-      return exam.data ?? { scope_text: null, max_score: null };
+      if (scored.error) throw scored.error;
+      return {
+        ...(exam.data ?? { scope_text: null, max_score: null }),
+        has_scores: (scored.count ?? 0) > 0,
+      };
     },
   });
 }
@@ -72,7 +86,7 @@ export function ExamConfigSection({ sessionId, canEdit }: { sessionId: string; c
     );
   const exam = query.data;
   if (!exam) return null;
-  const errors = draft ? validateExam({ ...EMPTY_EXAM, ...draft }) : {};
+  const errors = draft && !exam.has_scores ? validateExam({ ...EMPTY_EXAM, ...draft }) : {};
   const max = exam.max_score === null ? '' : formatNumber(Number(exam.max_score));
 
   return (
@@ -117,7 +131,8 @@ export function ExamConfigSection({ sessionId, canEdit }: { sessionId: string; c
           <TextField
             label="Điểm tối đa"
             inputMode="decimal"
-            help="Mặc định 10"
+            help={exam.has_scores ? LOCKED_MAX_HINT : 'Mặc định 10'}
+            disabled={exam.has_scores}
             value={draft.maxScore}
             error={errors.maxScore ?? null}
             onChange={(e) => setDraft({ ...draft, maxScore: e.target.value })}
