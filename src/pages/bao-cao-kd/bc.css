@@ -1867,6 +1867,14 @@
 .bc .vsep {
   border-left: 1px solid var(--border);
 }
+/* Bộ biểu đồ React vẽ trong .plot riêng: trong ô đôi, .plot đó lấp đầy ô (bản mẫu vẽ thẳng vào .pp). */
+.bc .panes .pp {
+  display: flex;
+  flex-direction: column;
+}
+.bc .panes .pp > .plot {
+  margin-top: 0;
+}
 
 /* animations */
 .bc .anim .gx {
