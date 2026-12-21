@@ -40,10 +40,12 @@ select is((select string_agg(code, ',' order by code) from app.role where code l
           'MARKETER,MARKETING,MARKETING_MANAGER', 'Có ba vai trò MARKETER, MARKETING, MARKETING_MANAGER');
 select is((select string_agg(distinct default_scope, ',') from app.role where code like 'MARKETING%' or code = 'MARKETER'),
           'TOAN_HE_THONG', 'Ba vai trò Marketing có phạm vi tất cả cơ sở');
-select is((select count(*)::int from app.permission where role_code = 'MARKETER' and is_active),
+-- Ngoại lệ duy nhất (anh chốt 16:32 21/12, mig 917): ba vai Marketing có thêm «Báo cáo Kinh doanh · Tổng quan công ty»
+-- (BC_KD_TONG_QUAN) mà Tuyển sinh không có; đếm ô quyền bỏ riêng phân hệ này.
+select is((select count(*)::int from app.permission where role_code = 'MARKETER' and is_active and module_code <> 'BC_KD_TONG_QUAN'),
           (select count(*)::int from app.permission where role_code = 'SALES' and is_active),
           'MARKETER có số ô quyền bằng SALES');
-select is((select count(*)::int from app.permission where role_code in ('MARKETING', 'MARKETING_MANAGER') and is_active),
+select is((select count(*)::int from app.permission where role_code in ('MARKETING', 'MARKETING_MANAGER') and is_active and module_code <> 'BC_KD_TONG_QUAN'),
           2 * (select count(*)::int from app.permission where role_code = 'SALES' and is_active),
           'MARKETING và MARKETING_MANAGER cũng có số ô quyền bằng SALES');
 select is((select count(*)::int
