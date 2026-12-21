@@ -45,6 +45,7 @@ export function LineTable<Row>({
   scrollFocusable = false,
   wrap = false,
   empty,
+  foot,
 }: {
   caption: string;
   columns: LineColumn<Row>[];
@@ -64,6 +65,8 @@ export function LineTable<Row>({
   /** Màn cấu hình/quản trị (F-24-16, G2): bảng chạy theo bề rộng khung, chữ dài xuống dòng; chỉ cuộn ngang khi thật cần. */
   wrap?: boolean | undefined;
   empty?: ReactNode | undefined;
+  /** Hàng tổng cuối bảng (khung MT01 «Tổng cơ sở»): ô theo khoá cột, cột không có khoá để trống. */
+  foot?: Partial<Record<string, ReactNode>> | undefined;
 }) {
   // Q-82: vệt mờ ở mép phải khi còn cột bị che; mất khi đã cuộn tới cuối (hoặc bảng vừa khung).
   const scroller = useRef<HTMLDivElement>(null);
@@ -159,6 +162,25 @@ export function LineTable<Row>({
               </tbody>
             );
           })}
+          {foot && (
+            <tfoot className="border-t border-border bg-surface-subtle font-semibold">
+              <tr>
+                {columns.map((c) => (
+                  <td
+                    key={c.key}
+                    className={cn(
+                      'px-2.5 py-2 align-middle first:pl-4 last:pr-4',
+                      wrap ? 'break-words' : 'whitespace-nowrap',
+                      ALIGN[c.align ?? 'left'],
+                      c.width,
+                    )}
+                  >
+                    {foot[c.key]}
+                  </td>
+                ))}
+              </tr>
+            </tfoot>
+          )}
         </table>
       </div>
       {hasMore && (

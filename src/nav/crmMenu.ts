@@ -377,6 +377,14 @@ export const CRM_MENU: MenuGroup[] = [
         sub: 'Bán hàng',
       },
       {
+        code: 'CH-10',
+        label: 'Mục tiêu tháng',
+        slug: 'cau-hinh/muc-tieu-thang',
+        requires: can('SALES_TARGET'),
+        stage: GD1,
+        sub: 'Bán hàng',
+      },
+      {
         code: 'CH-08',
         label: 'Chiến dịch marketing',
         slug: 'cau-hinh/chien-dich',
