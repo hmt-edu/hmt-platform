@@ -1,0 +1,299 @@
+// Mảnh khung dùng chung của Báo cáo Kinh doanh: thẻ biểu đồ, ô chuyển (seg), pill thay đổi, ô KPI.
+// Chép từ `card`, `seg`, `dp`, `darr`, `kpiCell`, `runCounts` của bản mẫu (design/hmt-canvas-baocao/).
+import {
+  useEffect,
+  useLayoutEffect,
+  useRef,
+  useState,
+  type CSSProperties,
+  type ReactNode,
+} from 'react';
+import { Dot } from './core';
+import { delay, prefersReducedMotion, useInView } from './hooks';
+import { deltaOf, fP, type DeltaKind, type Status } from './format';
+
+export type Span = 's3' | 's4' | 's5' | 's6' | 's7' | 's8' | 's12' | '';
+export type CardHeight = 'h170' | 'h300' | 'h320' | 'h360' | 'hauto';
+
+/** Thẻ biểu đồ: tiêu đề nhỏ (eb), câu kết luận (title), công cụ, thân, chú thích chân. */
+export function ChartCard({
+  eb,
+  title,
+  tools,
+  ctl,
+  foot,
+  span = 's6',
+  h = 'h320',
+  bad = false,
+  sec,
+  className = '',
+  style,
+  children,
+}: {
+  eb: ReactNode;
+  title?: ReactNode;
+  tools?: ReactNode;
+  ctl?: ReactNode;
+  foot?: ReactNode;
+  span?: Span;
+  h?: CardHeight;
+  bad?: boolean;
+  /** Phần báo cáo chứa thẻ (ketqua, tuyensinh…), để bấm cơ sở trên Tầng 1 mở đúng phần ở Tầng 2. */
+  sec?: string;
+  className?: string;
+  style?: CSSProperties;
+  children: ReactNode;
+}) {
+  const [ref, inView] = useInView<HTMLDivElement>();
+  const cls = ['card', 'anim', span, h, bad ? 'bad' : '', inView ? 'in' : '', className]
+    .filter(Boolean)
+    .join(' ');
+  return (
+    <div ref={ref} className={cls} data-sec={sec} style={style}>
+      <div className="ch-top">
+        <span className="eb">{eb}</span>
+        {tools != null && <span className="ch-tools">{tools}</span>}
+      </div>
+      {title != null && <div className="ch-t">{title}</div>}
+      {ctl != null && <div className="ch-ctl">{ctl}</div>}
+      {children}
+      {foot != null && <div className="ch-f">{foot}</div>}
+    </div>
+  );
+}
+
+/** Ô chuyển nhiều lựa chọn, có nền trượt dưới lựa chọn đang chọn. */
+export function Seg<K extends string>({
+  label,
+  options,
+  value,
+  onChange,
+}: {
+  label: string;
+  options: readonly (readonly [K, string])[];
+  value: K;
+  onChange: (v: K) => void;
+}) {
+  const box = useRef<HTMLDivElement | null>(null);
+  const [thumb, setThumb] = useState<CSSProperties>({ width: 0 });
+  useLayoutEffect(() => {
+    const on = box.current?.querySelector<HTMLButtonElement>('button.on');
+    if (!on) return;
+    setThumb({ width: on.offsetWidth, left: 2, transform: `translateX(${on.offsetLeft - 2}px)` });
+  }, [value, options]);
+  return (
+    <div ref={box} className="seg" role="radiogroup" aria-label={label}>
+      {options.map(([k, l]) => (
+        <button
+          key={k}
+          type="button"
+          role="radio"
+          aria-checked={k === value}
+          className={k === value ? 'on' : ''}
+          onClick={() => onChange(k)}
+        >
+          {l}
+        </button>
+      ))}
+      <i className="th" style={thumb} />
+    </div>
+  );
+}
+
+/** Pill thay đổi so với kỳ so sánh (▲ 12% xanh, ▼ 3 điểm đỏ…), như `dp`. Không có kỳ so sánh thì không hiện. */
+export function DeltaPill({
+  cur,
+  prev,
+  up = true,
+  kind = 'rel',
+}: {
+  cur: number;
+  prev: number | null | undefined;
+  up?: boolean;
+  kind?: DeltaKind;
+}) {
+  const d = deltaOf(cur, prev, up, kind);
+  if (!d) return null;
+  if (d.cls === 'n') return <span className="pill n">= 0</span>;
+  return (
+    <span className={`pill ${d.cls}`}>
+      {d.arrow} {d.text}
+    </span>
+  );
+}
+
+/** Mũi tên thay đổi gọn dùng trong dải công thức, như `darr`. */
+export function DeltaArrow({
+  cur,
+  prev,
+  up = true,
+  kind = 'rel',
+}: {
+  cur: number;
+  prev: number | null | undefined;
+  up?: boolean;
+  kind?: DeltaKind;
+}) {
+  const d = deltaOf(cur, prev, up, kind);
+  if (!d) return null;
+  if (d.cls === 'n') return <span className="fx-arr n">=</span>;
+  return (
+    <span className={`fx-arr ${d.cls}`}>
+      {d.arrow}
+      {d.text.replace(' điểm', '')}
+    </span>
+  );
+}
+
+/** Thời gian đếm số khi thẻ KPI vào khung, như bản mẫu. */
+const COUNT_MS = 800; // allow-number: hiệu ứng (ms) chép từ bản mẫu
+
+/** Số đếm lên từ 0 khi `run` bật (một lần); giảm chuyển động thì hiện ngay. */
+export function CountUp({ v, fmt, run }: { v: number; fmt: (x: number) => string; run: boolean }) {
+  const [reduced] = useState(prefersReducedMotion);
+  const [shown, setShown] = useState(0);
+  useEffect(() => {
+    if (!run || reduced) return;
+    let raf = 0;
+    const t0 = performance.now();
+    const step = (t: number) => {
+      const k = Math.min(1, (t - t0) / COUNT_MS);
+      setShown(v * (1 - (1 - k) ** 3));
+      if (k < 1) raf = requestAnimationFrame(step);
+    };
+    raf = requestAnimationFrame(step);
+    return () => cancelAnimationFrame(raf);
+  }, [v, run, reduced]);
+  return <>{fmt(run && !reduced ? shown : v)}</>;
+}
+
+/** Phần trăm cho CSS (0..1 → «42%»). */
+const pctCss = (x: number): string => `${x * 100}%`; // allow-number: đổi tỉ lệ ra phần trăm
+/** Độ đậm của số phần trăm dưới thanh tiến độ. */
+const STRONG_WEIGHT = 600; // allow-number: độ đậm chữ chép từ bản mẫu
+
+/** Thang của thanh tiến độ: luôn chừa chỗ tới 110% mục tiêu. */
+const BULLET_HEADROOM = 1.1;
+
+export type Kpi = {
+  label: string;
+  icon: ReactNode;
+  value: number;
+  target: number | null;
+  /** Nhịp hôm nay (0..1): phần tháng đã qua; 1 là cả tháng. */
+  pace: number;
+  status: Status | null;
+  fmt: (v: number) => string;
+  /** Pill thay đổi và chữ sau nó (ví dụ «so với kỳ trước»). */
+  delta?: ReactNode;
+  deltaLabel?: string;
+  hero?: boolean;
+  onClick?: () => void;
+};
+
+/** Một ô của dải KPI: số lớn, thay đổi, thanh tiến độ với vạch mục tiêu và vạch nhịp. */
+export function KpiCell({ k, i, run }: { k: Kpi; i: number; run: boolean }) {
+  const r = k.target ? k.value / k.target : null;
+  const scale = r == null ? BULLET_HEADROOM : Math.max(BULLET_HEADROOM, r);
+  const cls = ['kpi', k.hero ? 'hero' : '', k.status === 'b' ? 'bad' : '']
+    .filter(Boolean)
+    .join(' ');
+  const body = (
+    <>
+      <div className="k-top">
+        {k.status && <Dot s={k.status} />}
+        <span className="eb">{k.label}</span>
+        <span className="k-ic">{k.icon}</span>
+      </div>
+      <div className="k-v">
+        <span>
+          <CountUp v={k.value} fmt={k.fmt} run={run} />
+        </span>
+      </div>
+      <div className="k-c">
+        {k.delta}
+        {k.deltaLabel && <span>{k.deltaLabel}</span>}
+      </div>
+      {r != null && k.target != null && (
+        <>
+          <div className="bul">
+            <i className="f" style={delay(i * 40, { width: pctCss(Math.min(1, r / scale)) })} />
+            <i className="tg" style={{ left: `calc(${pctCss(1 / scale)} - 1px)` }} />
+            {k.pace < 1 && <i className="pc" style={{ left: pctCss(k.pace / scale) }} />}
+          </div>
+          <div className="k-b">
+            <span>
+              <b style={{ color: 'var(--text)', fontWeight: STRONG_WEIGHT }}>{fP(r)}</b> của{' '}
+              {k.fmt(k.target)}
+            </span>
+            <span>{k.pace < 1 ? `nhịp ${fP(k.pace)}` : 'cả tháng'}</span>
+          </div>
+        </>
+      )}
+    </>
+  );
+  return k.onClick ? (
+    <div
+      className={cls}
+      role="button"
+      tabIndex={0}
+      onClick={k.onClick}
+      onKeyDown={(e) => {
+        if (e.key === 'Enter' || e.key === ' ') {
+          e.preventDefault();
+          k.onClick?.();
+        }
+      }}
+    >
+      {body}
+    </div>
+  ) : (
+    <div className={cls}>{body}</div>
+  );
+}
+
+/** Dải KPI 4 ô ở đầu phần Kết quả. */
+export function KpiStrip({ items }: { items: Kpi[] }) {
+  const [ref, inView] = useInView<HTMLDivElement>();
+  return (
+    <div
+      ref={ref}
+      className={`card anim s12 kpis${inView ? ' in' : ''}`}
+      style={{ padding: 0, height: 'auto' }}
+    >
+      {items.map((k, i) => (
+        <KpiCell key={k.label} k={k} i={i} run={inView} />
+      ))}
+    </div>
+  );
+}
+
+/** Chú giải nhỏ (ô màu hoặc nét) ở góc thẻ. */
+export function Legend({
+  items,
+}: {
+  items: { label: string; color?: string; kind?: 'box' | 'line' | 'dash' }[];
+}) {
+  return (
+    <span className="leg">
+      {items.map((it) => (
+        <span key={it.label}>
+          <i
+            className={it.kind === 'line' ? 'ln' : it.kind === 'dash' ? 'dsh' : undefined}
+            style={it.kind === 'dash' ? undefined : { background: it.color }}
+          />
+          {it.label}
+        </span>
+      ))}
+    </span>
+  );
+}
+
+/** Nhãn vàng «Dữ liệu chưa đủ» kèm giải thích khi rê chuột. */
+export function DataChip({ why }: { why: string }) {
+  return (
+    <span className="datachip" title={why}>
+      Dữ liệu chưa đủ
+    </span>
+  );
+}

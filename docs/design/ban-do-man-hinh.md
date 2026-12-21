@@ -421,6 +421,8 @@ Nguồn: `docs/de-xuat/ba-cong-giao-vien-29-11.md` mục 4; luật R-GV-15 đế
 | BC-06 | Sĩ số, lấp đầy lớp, chuyên cần | Báo cáo · K09 | Looker (không vẽ) | Máy tính | AD, BM, CS | Sĩ số so với tối đa, tỉ lệ có mặt, vắng theo lớp, em | Lọc; Xuất | — | R-DD-01 |
 | BC-07 | BTVN (tỉ lệ làm bài, điểm TB) | Báo cáo · K09 | Looker (không vẽ) | Máy tính | AD, BM, CS | Hai chỉ số tách riêng theo lớp, em, GV | Lọc; Xuất | — | R-GV-12 |
 | BC-10 | Báo cáo ticket | Báo cáo · K09 | Looker (không vẽ) | Máy tính | AD, BM, CS | Theo loại, nhóm, cơ sở; đúng hạn; thời gian xử lý; khiếu nại theo người; lý do chuyển, bảo lưu, hoàn | Lọc; Xuất | — | R-CS-12 |
+| BC-11 | Báo cáo Kinh doanh · Tổng quan công ty (Tầng 1) | Báo cáo · khung riêng theo bản mẫu `design/hmt-canvas-baocao/` | Bản mẫu (Q-91) | Máy tính | AD, BM, 3 vai Marketing | 16 chỉ số × cơ sở; bấm một cơ sở mở BC-12 | Kỳ, So với; Làm mới | BC-12 | mig 917–919 |
+| BC-12 | Báo cáo Kinh doanh · Chi tiết cơ sở (Tầng 2) | Báo cáo · khung riêng theo bản mẫu `design/hmt-canvas-baocao/` | Bản mẫu (Q-91) | Máy tính | AD, BM, SA, CS, 3 vai Marketing | 4 phần Kết quả, Tuyển sinh, Tái tục & quy mô, Lớp của một cơ sở | Cơ sở, Kỳ, So với; Làm mới | — | mig 917–919, Q-88 |
 
 ## Luồng phải đi liền mạch (dùng ở đợt 5.1 và kiểm ở P6)
 

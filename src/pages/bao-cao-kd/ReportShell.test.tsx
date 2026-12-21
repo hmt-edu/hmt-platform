@@ -1,0 +1,130 @@
+import { act, fireEvent, render, screen, within } from '@testing-library/react';
+import { createMemoryRouter, RouterProvider } from 'react-router';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { BranchDetailPage, CompanyOverviewPage } from './ReportPages';
+import { ReportShell } from './ReportShell';
+
+const BRANCHES = [
+  { id: 'b1', code: 'CS1', name: 'Cơ sở Giả Một', is_office: false },
+  { id: 'b2', code: 'CS2', name: 'Cơ sở Giả Hai', is_office: false },
+  { id: 'b5', code: 'CS5', name: 'Cơ sở Giả Năm', is_office: false },
+];
+
+const who = vi.hoisted(() => ({ modules: new Set<string>(), all: false, own: 'b1' }));
+
+vi.mock('../../layout/useProduct', () => ({ useProduct: () => undefined }));
+vi.mock('../../nav/AccessContext', () => ({
+  useAccess: () => ({
+    can: (m: string, a: string) => a === 'XEM' && who.modules.has(m),
+    canAnyModule: () => true,
+    featureOn: () => true,
+    isAdmin: false,
+    seesAllBranches: who.all,
+    teachingBranches: BRANCHES,
+    pickableBranches: who.all ? BRANCHES : BRANCHES.filter((b) => b.id === who.own),
+    defaultBranchId: who.own,
+  }),
+}));
+
+function open(path: string) {
+  const router = createMemoryRouter(
+    [
+      {
+        path: '/crm/bao-cao-kd',
+        element: <ReportShell />,
+        children: [
+          { path: 'tong-quan', element: <CompanyOverviewPage /> },
+          { path: 'co-so', element: <BranchDetailPage /> },
+        ],
+      },
+      { path: '/crm', element: <p>Trang CRM</p> },
+    ],
+    { initialEntries: [path] },
+  );
+  render(<RouterProvider router={router} />);
+  return router;
+}
+
+const sidebar = () => screen.getByRole('complementary', { name: 'Điều hướng báo cáo' });
+
+beforeEach(() => {
+  vi.useFakeTimers({ toFake: ['Date'] });
+  vi.setSystemTime(new Date('2026-12-21T03:00:00Z'));
+  window.localStorage.clear();
+});
+afterEach(() => vi.useRealTimers());
+
+describe('Khung Báo cáo Kinh doanh (14.1)', () => {
+  it('Trưởng cơ sở: mở /crm/bao-cao-kd về Tổng quan công ty, sidebar có cả hai loại và bốn phần', () => {
+    who.modules = new Set(['BC_KD_TONG_QUAN', 'BC_KD_CO_SO']);
+    who.all = false;
+    const router = open('/crm/bao-cao-kd');
+    expect(router.state.location.pathname).toBe('/crm/bao-cao-kd/tong-quan');
+    expect(screen.getByRole('heading', { name: 'Tổng quan công ty' })).toBeTruthy();
+    const sb = within(sidebar());
+    expect(sb.getByRole('link', { name: 'Tổng quan công ty' }).getAttribute('aria-current')).toBe(
+      'page',
+    );
+    expect(sb.getByRole('link', { name: 'Chi tiết cơ sở' })).toBeTruthy();
+    for (const s of ['Kết quả', 'Tuyển sinh', 'Tái tục & quy mô', 'Lớp'])
+      expect(sb.getByText(s)).toBeTruthy();
+    expect(sb.getByText('sắp có')).toBeTruthy();
+    // Tổng quan công ty không có ô chọn cơ sở (concept mục 7).
+    expect(screen.queryByRole('button', { name: /^Cơ sở/ })).toBeNull();
+  });
+
+  it('chặn: nhân viên không có Tổng quan công ty, mở /crm/bao-cao-kd vào thẳng Chi tiết cơ sở của mình', () => {
+    who.modules = new Set(['BC_KD_CO_SO']);
+    who.all = false;
+    who.own = 'b2';
+    const router = open('/crm/bao-cao-kd');
+    expect(router.state.location.pathname).toBe('/crm/bao-cao-kd/co-so');
+    expect(within(sidebar()).queryByRole('link', { name: 'Tổng quan công ty' })).toBeNull();
+    expect(screen.getByRole('heading', { name: 'Cơ sở Giả Hai' })).toBeTruthy();
+    // Chỉ chọn được cơ sở của mình: cơ sở lạ trên URL về cơ sở mặc định.
+    act(() => void router.navigate('/crm/bao-cao-kd/co-so?cs=CS5'));
+    expect(screen.getByRole('heading', { name: 'Cơ sở Giả Hai' })).toBeTruthy();
+  });
+
+  it('đổi Kỳ ghi vào URL, ô Kỳ có dấu × để về tháng đang chạy', () => {
+    who.modules = new Set(['BC_KD_TONG_QUAN', 'BC_KD_CO_SO']);
+    who.all = true;
+    const router = open('/crm/bao-cao-kd/tong-quan');
+    fireEvent.click(screen.getByRole('button', { name: /^Kỳ Tháng 12\/2026/ }));
+    fireEvent.click(screen.getByRole('option', { name: 'Tháng 11/2026' }));
+    expect(router.state.location.search).toBe('?ky=2026-11');
+    expect(screen.getByText(/^Tháng 11\/2026 · 3 cơ sở$/)).toBeTruthy();
+    fireEvent.click(screen.getByRole('button', { name: 'Về tháng đang chạy' }));
+    expect(router.state.location.search).toBe('');
+  });
+
+  it('Chi tiết cơ sở: chọn cơ sở khác giữ Kỳ, So với', () => {
+    who.modules = new Set(['BC_KD_TONG_QUAN', 'BC_KD_CO_SO']);
+    who.all = true;
+    const router = open('/crm/bao-cao-kd/co-so?cs=CS1&so=cung-ky');
+    expect(screen.getByRole('button', { name: /So với Cùng kỳ năm trước/ })).toBeTruthy();
+    fireEvent.click(screen.getByRole('button', { name: /^Cơ sở Cơ sở Giả Một/ }));
+    fireEvent.click(screen.getByRole('option', { name: 'Cơ sở Giả Năm' }));
+    expect(router.state.location.search).toBe('?cs=CS5&so=cung-ky');
+    expect(screen.getByRole('heading', { name: 'Cơ sở Giả Năm' })).toBeTruthy();
+  });
+
+  it('sáng/tối và thu gọn sidebar nhớ trên máy', () => {
+    who.modules = new Set(['BC_KD_TONG_QUAN']);
+    open('/crm/bao-cao-kd/tong-quan');
+    const root = document.querySelector('.bc');
+    const wasDark = root?.classList.contains('dark') ?? false;
+    fireEvent.click(screen.getByRole('button', { name: 'Sáng / tối' }));
+    expect(root?.classList.contains('dark')).toBe(!wasDark);
+    expect(window.localStorage.getItem('hmt.bc.theme')).toBe(wasDark ? 'light' : 'dark');
+    fireEvent.click(screen.getByRole('button', { name: 'Thu gọn' }));
+    expect(document.querySelector('.app')?.classList.contains('collapsed')).toBe(true);
+    expect(window.localStorage.getItem('hmt.bc.sidebar')).toBe('1');
+  });
+
+  it('logo bấm về CRM', () => {
+    who.modules = new Set(['BC_KD_TONG_QUAN']);
+    open('/crm/bao-cao-kd/tong-quan');
+    expect(screen.getByTitle('Về CRM').getAttribute('href')).toBe('/crm');
+  });
+});
