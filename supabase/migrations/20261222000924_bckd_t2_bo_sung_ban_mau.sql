@@ -38,9 +38,10 @@ as $$
 $$;
 revoke execute on function app.bckd_days(date, date) from public, anon, authenticated;
 
+
 -- ---------------------------------------------------------------------------
 -- B4. Số đầu trang một cơ sở (Tầng 2). Không cấp cho ai.
--- Học sinh đang học: em đang học hôm nay (app.bckd_e_active, mig 918). Lớp đang chạy: lớp Đã duyệt, không phải lớp mẫu.
+-- Học sinh đang học: em đang học hôm nay (app.bckd_e_active, mig 918). Lớp đang chạy: lớp Đã duyệt có em đang học, không phải lớp mẫu.
 -- Nhân viên tư vấn: tài khoản không khoá, có vai trò SALES đang dùng, thuộc cơ sở (cơ sở chính hoặc thành viên cơ sở đang dùng).
 -- ---------------------------------------------------------------------------
 create or replace function app.bckd_t2_head(p_branches uuid[])
@@ -53,8 +54,12 @@ as $$
   select jsonb_build_object(
     'students', (select count(distinct a.student_id)
                    from app.bckd_e_active(p_branches, array[(now() at time zone 'Asia/Ho_Chi_Minh')::date]) a),
-    'classes', (select count(*) from app.class c
-                 where c.branch_id = any (p_branches) and c.status_code = 'DA_DUYET' and not c.is_demo),
+    -- Lớp đang chạy: cùng luật «Lớp đang chạy» của QUY_MO_LOP (mig 918) và M17 (mig 923): Đã duyệt, có ít nhất một em đang học hôm nay,
+    -- không phải lớp mẫu (Ra soát #1575: không đếm lớp chưa có học sinh).
+    'classes', (select count(distinct c.id)
+                  from app.bckd_e_active(p_branches, array[(now() at time zone 'Asia/Ho_Chi_Minh')::date]) a
+                  join app.class c on c.id = a.class_id
+                 where c.status_code = 'DA_DUYET' and not c.is_demo),
     'staff', (select count(*) from app.user_account u
                where not u.is_locked
                  and exists (select from app.user_role r where r.user_id = u.id and r.role_code = 'SALES' and r.is_active)

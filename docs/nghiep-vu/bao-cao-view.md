@@ -107,7 +107,7 @@ Luật anh Trường (Chat 20:32 ngày 21/12): ở Tổng quan công ty mỗi ch
 Việc 14.7 mục B (Chat 00:44 ngày 22/12), sau lượt soi Chi tiết cơ sở CS9 trên staging. `app.report_business` (chép bản mig 921) gọi thêm `app.bckd_t2_enrich` cho Tầng 2. Bước này chỉ thêm trường; phạm vi đọc giữ `app.bckd_scope`.
 
 - **Số ngày của kỳ (`app.bckd_days`, ảnh hưởng cả Tầng 1):** kỳ bắt đầu ngày 1, kết thúc trong cùng tháng, hôm nay nằm trong tháng đó thì `days_total` = số ngày cả tháng, ngày đã qua tính tới hôm nay. Giao diện gửi kỳ tới hôm nay (để so cùng kỳ tháng trước), nên trước đây mục tiêu tới hôm nay bằng cả mục tiêu, dự báo bằng thực tế. Kỳ khác giữ luật Q-86.
-- **Kết quả:** `M01_DOANH_SO.parts_target {new, renew}`, `parts_cmp {new, renew}` như Tầng 1; `HEAD {students, classes, staff}`: học sinh đang học hôm nay, lớp đang chạy (Đã duyệt, không lớp mẫu), nhân viên tư vấn (tài khoản không khoá, vai trò SALES, cơ sở chính hoặc thành viên cơ sở).
+- **Kết quả:** `M01_DOANH_SO.parts_target {new, renew}`, `parts_cmp {new, renew}` như Tầng 1; `HEAD {students, classes, staff}`: học sinh đang học hôm nay, lớp đang chạy (Đã duyệt, có em đang học, không lớp mẫu; cùng luật mig 918, 923), nhân viên tư vấn (tài khoản không khoá, vai trò SALES, cơ sở chính hoặc thành viên cơ sở).
 - **Tuyển sinh:** `M07_HS_DA_TEST.by_dim.level_cmp` (kỳ so sánh), `level_sys` (mọi cơ sở đang dùng trong kỳ), cùng luật `app.bckd_tested`.
 - **Tái tục:** `M10_TAI_TUC.threshold` = tham số `bc_renew_good_pct` của cơ sở.
 - **Bảng lớp (`app.report_class_table`):** thêm `group_name` (tên nhóm lớp), `teacher_name` (giáo viên các khung giờ đang dùng, nối theo tên); `max_students` lấy từ lớp khi bảng lấp đầy không có.

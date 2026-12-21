@@ -16,7 +16,7 @@ exception when others then
 end $$;
 
 create temp table k (key text primary key, id uuid not null default gen_random_uuid());
-insert into k (key) values ('X'), ('Y'), ('G'), ('L1'), ('L2'), ('LD'), ('LY'), ('gv1'), ('gv2'), ('sa1'), ('sa2'), ('sa3'), ('sy'), ('bm');
+insert into k (key) values ('X'), ('Y'), ('G'), ('L1'), ('L2'), ('LD'), ('LY'), ('gv1'), ('gv2'), ('sa1'), ('sa2'), ('sa3'), ('sy'), ('bm'), ('p1'), ('s1'), ('e1');
 create function pg_temp.id(p_key text) returns uuid language sql stable as $$ select id from pg_temp.k where key = p_key $$;
 create function pg_temp.t() returns date language sql stable as $$ select (now() at time zone 'Asia/Ho_Chi_Minh')::date $$;
 create function pg_temp.m0() returns date language sql stable as $$ select date_trunc('month', pg_temp.t())::date $$;
@@ -75,15 +75,23 @@ select pg_temp.id('L1'), pg_temp.id('X'), v.wd, v.st, v.en, pg_temp.id(v.gv),
        (date_trunc('week', pg_temp.t())::date - 7 + v.wd - 1), v.act
   from (values (2::smallint, '18:00'::time, '19:30'::time, 'gv2', true), (5::smallint, '18:00'::time, '19:30'::time, 'gv1', true),
                (7::smallint, '08:00'::time, '09:30'::time, 'sy', false)) as v (wd, st, en, gv, act);
+-- Một em đang học ở L1 (X): L1 là lớp đang chạy; L2 chưa có em nào (Ra soát #1575: không đếm lớp chưa có học sinh).
+insert into app.parent (id, code, full_name, phone, branch_id) values (pg_temp.id('p1'), 'PH924-1', 'Phụ huynh giả', '0900000924', pg_temp.id('X'));
+insert into app.student (id, code, parent_id, full_name, birth_year, branch_id)
+values (pg_temp.id('s1'), 'HS9241', pg_temp.id('p1'), 'Em giả', 2015, pg_temp.id('X'));
+insert into app.enrollment (id, code, student_id, parent_id, branch_id, status_code, delivery_mode_code, is_demo)
+values (pg_temp.id('e1'), 'GD9241', pg_temp.id('s1'), pg_temp.id('p1'), pg_temp.id('X'), 'DANG_HOC', 'OFF', false);
+insert into app.enrollment_class (enrollment_id, class_id, branch_id, start_date, end_date, end_reason)
+values (pg_temp.id('e1'), pg_temp.id('L1'), pg_temp.id('X'), pg_temp.t() - 60, null, null);
 set local session_replication_role = origin;
 
 -- ================= B4. Số đầu trang =================
-select is((app.bckd_t2_head(array[pg_temp.id('X')]) ->> 'classes')::int, 2, 'B4: lớp đang chạy của X: L1, L2');
+select is((app.bckd_t2_head(array[pg_temp.id('X')]) ->> 'classes')::int, 1, 'B4: lớp đang chạy của X: L1 (có em đang học), cùng luật mig 923');
 select is((app.bckd_t2_head(array[pg_temp.id('X')]) ->> 'staff')::int, 2, 'B4: nhân viên tư vấn của X: cơ sở chính hoặc thành viên cơ sở');
-select is((app.bckd_t2_head(array[pg_temp.id('X')]) ->> 'students')::int, 0, 'B4: học sinh đang học hôm nay (X chưa có em nào)');
+select is((app.bckd_t2_head(array[pg_temp.id('X')]) ->> 'students')::int, 1, 'B4: học sinh đang học hôm nay ở X');
 -- Bị chặn
 select is((app.bckd_t2_head(array[pg_temp.id('Y')]) ->> 'staff')::int, 2, 'B4 chặn: nhân viên của Y không lẫn người khoá hay giáo viên (sa2, sy)');
-select is((app.bckd_t2_head(array[pg_temp.id('Y')]) ->> 'classes')::int, 1, 'B4 chặn: lớp mẫu và lớp cơ sở khác không đếm');
+select is((app.bckd_t2_head(array[pg_temp.id('Y')]) ->> 'classes')::int, 0, 'B4 chặn: lớp chưa có học sinh (LY) không đếm là lớp đang chạy');
 select ok(not has_function_privilege('authenticated', 'app.bckd_t2_head(uuid[])', 'execute'), 'B4 chặn: hàm số đầu trang không cấp cho người dùng');
 
 -- ================= B7. Học lực =================
@@ -113,7 +121,7 @@ select is((select (j -> 'meta' ->> 'days_total')::int from kq), pg_temp.mdays(pg
 select ok((select j #> '{metrics,M01_DOANH_SO}' ? 'parts_target' and j #> '{metrics,M01_DOANH_SO}' ? 'parts_cmp' from kq),
           'B2: Tầng 2 có mục tiêu và số kỳ so sánh của DS mới, DS tái tục');
 select ok((select (j #> '{metrics,M01_DOANH_SO,parts_target}') ?& array['new', 'renew'] from kq), 'B2: mục tiêu tách DS mới và DS tái tục');
-select is((select (j #>> '{metrics,HEAD,classes}')::int from kq), 2, 'B4: dòng tiêu đề có số lớp của cơ sở');
+select is((select (j #>> '{metrics,HEAD,classes}')::int from kq), 1, 'B4: dòng tiêu đề có số lớp đang chạy của cơ sở (bỏ L2 chưa có em, lớp mẫu)');
 select is((select (j #>> '{metrics,HEAD,staff}')::int from kq), 2, 'B4: dòng tiêu đề có số nhân viên tư vấn');
 select ok((select (pg_temp.rb('T2', 'TUYEN_SINH', pg_temp.id('X')) #> '{metrics,M07_HS_DA_TEST,by_dim}') ?& array['level', 'level_cmp', 'level_sys']),
           'B7: học lực có kỳ này, kỳ so sánh và hệ thống');
