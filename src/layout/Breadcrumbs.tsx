@@ -1,5 +1,6 @@
 import { Link } from 'react-router';
 import { cn } from '../ui/cn';
+import { RESTORE_LIST_STATE } from '../list/listMemory';
 import { Icon } from '../ui/icons';
 import type { Crumb } from './crumbTrail';
 
@@ -24,6 +25,7 @@ export function Breadcrumbs({ crumbs }: { crumbs: Crumb[] }) {
               {crumb.to && !last ? (
                 <Link
                   to={crumb.to}
+                  state={RESTORE_LIST_STATE}
                   className="focus-ring truncate text-link hover:underline max-lg:py-3"
                 >
                   {crumb.label}

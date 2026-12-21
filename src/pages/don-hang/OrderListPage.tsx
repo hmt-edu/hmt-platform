@@ -2,17 +2,22 @@
 // Không có nút Tạo (đơn sinh từ báo giá, cơ hội, phiếu tái tục; R-CRM-19, R-TIEN-02); có nút Xuất cho vai có quyền Xuất (Trưởng cơ sở, Kế toán, Admin, Đ105).
 // Giao diện không tính tiền: tổng tiền do hàm cơ sở dữ liệu trả. Chưa có màn bản ghi đơn (BH-05) nên dòng chưa mở được.
 import { useNavigateFrom } from '../../layout/crumbTrail';
+import {
+  isPlainObject,
+  useListMemory,
+  useRememberedListState,
+  useRememberedSort,
+  useRememberedView,
+} from '../../list/listMemory';
 import { useMemo, useState } from 'react';
 import { useSearchParams } from 'react-router';
 import { listForbiddenOf } from '../../list/forbiddenSpec';
 import { ListScreen } from '../../list/ListScreen';
-import type { ListState, ViewMode } from '../../list/types';
 import { errorOf, useDb, useIntSetting } from '../../lib/db';
 import { formatDateTime } from '../../lib/format';
 import { useDebounced } from '../../lib/useDebounced';
 import { vnDayBounds } from '../../lib/vnDay';
 import { useAccess } from '../../nav/AccessContext';
-import type { SortState } from '../../ui/Data';
 import { useToast } from '../../ui/toastContext';
 import { downloadText, toCsv } from '../lead/csv';
 import { useLeadCatalogs } from '../lead/useCatalogs';
@@ -55,10 +60,10 @@ export function OrderListPage() {
   const config = useMemo(() => buildOrderConfig(catalogs, access), [catalogs, access]);
   const pageSize = useIntSetting('list_page_size_default');
 
-  const [state, setState] = useState<ListState>(EMPTY_ORDER_STATE);
-  const [view, setView] = useState<ViewMode>('list');
-  const [sort, setSort] = useState<SortState>(null);
-  const [paging, setPaging] = useState({ key: '', page: 0 });
+  const [state, setState] = useRememberedListState(EMPTY_ORDER_STATE);
+  const [view, setView] = useRememberedView('list');
+  const [sort, setSort] = useRememberedSort();
+  const [paging, setPaging] = useListMemory('paging', { key: '', page: 0 }, isPlainObject);
   const [exporting, setExporting] = useState(false);
 
   const [params, setParams] = useSearchParams();

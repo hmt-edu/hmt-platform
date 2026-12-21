@@ -1,7 +1,12 @@
 // TC-14 Số dư khách hàng (danh sách): khuôn K03 nối list_customer_balances. Lọc, phân trang làm ở máy chủ. Chỉ xem.
-import { useMemo, useState } from 'react';
+import { useMemo } from 'react';
+import {
+  isPlainObject,
+  useListMemory,
+  useRememberedListState,
+  useRememberedView,
+} from '../../list/listMemory';
 import { ListScreen } from '../../list/ListScreen';
-import type { ListState, ViewMode } from '../../list/types';
 import { errorOf, useIntSetting } from '../../lib/db';
 import { useDebounced } from '../../lib/useDebounced';
 import { useAccess } from '../../nav/AccessContext';
@@ -15,9 +20,9 @@ export function BalanceListPage() {
   const refreshData = useRefreshBalances();
   const config = useMemo(() => buildBalanceConfig(access), [access]);
   const pageSize = useIntSetting('list_page_size_default');
-  const [state, setState] = useState<ListState>(EMPTY_BALANCE_STATE);
-  const [view, setView] = useState<ViewMode>('list');
-  const [paging, setPaging] = useState({ key: '', page: 0 });
+  const [state, setState] = useRememberedListState(EMPTY_BALANCE_STATE);
+  const [view, setView] = useRememberedView('list');
+  const [paging, setPaging] = useListMemory('paging', { key: '', page: 0 }, isPlainObject);
   const debouncedSearch = useDebounced(state.search);
   const filters = useMemo(
     () => buildBalanceFilters({ ...state, search: debouncedSearch }),

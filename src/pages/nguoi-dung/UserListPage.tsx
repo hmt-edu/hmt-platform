@@ -2,15 +2,19 @@
 // xếp, phân trang ở máy chủ. Xuất (chỉ Admin, Đ45) tải CSV. Khoá, Mở khoá ngay ở dòng. Nút Tạo mở ngăn kéo QT-03; tạo xong hiện
 // mật khẩu tạm một lần (K4g).
 import { useMemo, useState } from 'react';
+import {
+  isPlainObject,
+  useListMemory,
+  useRememberedListState,
+  useRememberedSort,
+} from '../../list/listMemory';
 import { useNavigate } from 'react-router';
 import { Button } from '../../ui/Button';
 import { ListScreen } from '../../list/ListScreen';
-import type { ListState } from '../../list/types';
 import { errorOf, useDb, useIntSetting } from '../../lib/db';
 import { useDebounced } from '../../lib/useDebounced';
 import { vnDayBounds } from '../../lib/vnDay';
 import { useAccess } from '../../nav/AccessContext';
-import type { SortState } from '../../ui/Data';
 import { useToast } from '../../ui/toastContext';
 import { downloadText, toCsv } from '../lead/csv';
 import { ActionConfirmDialog, LockDialog, TempPasswordDialog } from './UserDialogs';
@@ -37,9 +41,9 @@ export function UserListPage() {
   const refreshData = useRefreshUsers();
   const pageSize = useIntSetting('list_page_size_default');
 
-  const [state, setState] = useState<ListState>(EMPTY_USER_STATE);
-  const [sort, setSort] = useState<SortState>(null);
-  const [paging, setPaging] = useState({ key: '', page: 0 });
+  const [state, setState] = useRememberedListState(EMPTY_USER_STATE);
+  const [sort, setSort] = useRememberedSort();
+  const [paging, setPaging] = useListMemory('paging', { key: '', page: 0 }, isPlainObject);
   const [exporting, setExporting] = useState(false);
   const [locking, setLocking] = useState<UserRow | null>(null);
   const [unlocking, setUnlocking] = useState<UserRow | null>(null);

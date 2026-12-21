@@ -3,6 +3,7 @@
 // tình trạng gợi ý. Không sinh phiếu tái tục (R-V2-25), không có nút tạo tay (R-TIEN-02). Phân hệ SAP_HET_GIO tắt mặc định (cờ theo cơ sở).
 // Máy chủ quyết quyền, cờ và tính toán (app.list_expiring_enrollments); phân trang ở máy chủ. Cột «Phiếu tái tục» (canvas GD07, F51) lấy mã phiếu đang mở do máy chủ trả (migration 561).
 import { useMemo, useState } from 'react';
+import { isPlainObject, useListMemory, useRememberedListState } from '../../list/listMemory';
 import { ListScreen } from '../../list/ListScreen';
 import type { ListConfig, ListState } from '../../list/types';
 import { errorOf, useIntSetting } from '../../lib/db';
@@ -113,8 +114,8 @@ export function ExpiringListPage() {
   const pageSize = useIntSetting('list_page_size_default');
   const hoursThreshold = useIntSetting('upsale_hours_left_threshold');
   const daysThreshold = useIntSetting('upsale_days_left_threshold');
-  const [state, setState] = useState<ListState>(EMPTY_STATE);
-  const [paging, setPaging] = useState({ key: '', page: 0 });
+  const [state, setState] = useRememberedListState(EMPTY_STATE);
+  const [paging, setPaging] = useListMemory('paging', { key: '', page: 0 }, isPlainObject);
   const search = useDebounced(state.search).trim();
   const status = state.quick.status ?? [];
   const statusKey = status.join(',');

@@ -1,14 +1,18 @@
 // TC-15 Đối soát thu tiền (khuôn K09, canvas 9933 khung TC15, TC15_trong, TC15_tai, TC15_khong_quyen): phiếu thu Đã duyệt theo ngày, tài khoản nhận, hình thức,
 // mã giao dịch; Kế toán, Admin tích chọn phiếu đã thấy trên sao kê rồi «Đánh dấu đã khớp» (có thể gán tài khoản nhận). Quyền kiểm ở máy chủ (app.assert_reconcile_access).
 import { useMemo, useState } from 'react';
+import {
+  isPlainObject,
+  useListMemory,
+  useRememberedListState,
+  useRememberedSort,
+} from '../../list/listMemory';
 import { ListScreen } from '../../list/ListScreen';
-import type { ListState } from '../../list/types';
 import { errorOf, useDb, useIntSetting } from '../../lib/db';
 import { formatNumber } from '../../lib/format';
 import { useDebounced } from '../../lib/useDebounced';
 import { useAccess } from '../../nav/AccessContext';
 import { Button } from '../../ui/Button';
-import type { SortState } from '../../ui/Data';
 import { FormDialog } from '../../ui/Dialogs';
 import { StateView } from '../../ui/Feedback';
 import { Field } from '../../ui/Field';
@@ -36,9 +40,9 @@ export function ReceiptReconcilePage() {
   const pageSize = useIntSetting('list_page_size_default');
   const size = pageSize ?? 0;
 
-  const [state, setState] = useState<ListState>(emptyReconcileState);
-  const [sort, setSort] = useState<SortState>(null);
-  const [paging, setPaging] = useState({ key: '', page: 0 });
+  const [state, setState] = useRememberedListState(emptyReconcileState);
+  const [sort, setSort] = useRememberedSort();
+  const [paging, setPaging] = useListMemory('paging', { key: '', page: 0 }, isPlainObject);
   const [selected, setSelected] = useState<Set<string>>(new Set());
   const [markDialog, setMarkDialog] = useState<{ matched: boolean } | null>(null);
   const [account, setAccount] = useState(KEEP_ACCOUNT);

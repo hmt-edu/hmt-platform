@@ -3,6 +3,13 @@
 // Nút Tạo mở trang tạo cơ hội trực tiếp (R-CRM-01; tạo từ lead là TS-06). Chưa có Nhập (P3f). Kéo thẻ Kanban chỉ đi tới (R-CRM-02), L6 do hệ thống
 // chuyển (R-CRM-13); thả vào cột hợp lệ mở hộp TS-09.
 import { useNavigateFrom } from '../../layout/crumbTrail';
+import {
+  isPlainObject,
+  useListMemory,
+  useRememberedListState,
+  useRememberedSort,
+  useRememberedView,
+} from '../../list/listMemory';
 import { useMemo, useState } from 'react';
 import { useSearchParams } from 'react-router';
 import { AssignDialog } from '../../features/assign/AssignDialog';
@@ -13,7 +20,7 @@ import { forwardOnlyRule } from '../../list/kanbanLogic';
 import { ListScreen } from '../../list/ListScreen';
 import { useStaffFilterOptions } from '../../features/assign/useRecordStaff';
 import { groupDateLevelsParam } from '../../list/state';
-import type { ListState, ViewMode } from '../../list/types';
+import type { ListState } from '../../list/types';
 import { errorOf, useDb, useIntSetting } from '../../lib/db';
 import { useDebounced } from '../../lib/useDebounced';
 import { vnDayBounds } from '../../lib/vnDay';
@@ -101,18 +108,18 @@ export function OpportunityListPage() {
   const parentLead = params.get('lead');
   const parentCode = params.get('ma') ?? '';
   const careDefault = parentLead ? 'all' : 'active';
-  const [state, setRawState] = useState<ListState>(() =>
+  const [state, setRawState] = useRememberedListState(() =>
     withCare(parentLead ? EMPTY_OPP_STATE : INITIAL_OPP_STATE, careDefault),
   );
   const setState = (next: ListState) => setRawState(withCare(next, careDefault));
-  const [view, setView] = useState<ViewMode>('list');
-  const [sort, setSort] = useState<SortState>(null);
+  const [view, setView] = useRememberedView('list');
+  const [sort, setSort] = useRememberedSort();
   // Đổi ô «Cơ sở đang xem» thì bỏ chọn hết.
   const { selected, setSelected, selectedInfo, setSelectedInfo } = useBranchSelection<{
     code: string;
     branch: string;
   }>(access.branchFilter);
-  const [paging, setPaging] = useState({ key: '', page: 0, more: 0 });
+  const [paging, setPaging] = useListMemory('paging', { key: '', page: 0, more: 0 }, isPlainObject);
   const [assignOpen, setAssignOpen] = useState(false);
   const [renewOpen, setRenewOpen] = useState(false);
   const [exporting, setExporting] = useState(false);

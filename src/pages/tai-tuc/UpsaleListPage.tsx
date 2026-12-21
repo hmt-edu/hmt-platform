@@ -2,9 +2,14 @@
 // Lọc, phân trang làm ở máy chủ; chỉ giữ trang đang xem. Nút Tạo (TT-03) cho người có quyền Tạo; cột Xử lý có Giao (quyền Giao việc).
 // Bấm một dòng mở bản ghi phiếu (TT-02).
 import { useMemo, useState } from 'react';
+import {
+  isPlainObject,
+  useListMemory,
+  useRememberedListState,
+  useRememberedView,
+} from '../../list/listMemory';
 import { KanbanBoard } from '../../list/Kanban';
 import { ListScreen } from '../../list/ListScreen';
-import type { ListState, ViewMode } from '../../list/types';
 import { errorOf, useIntSetting } from '../../lib/db';
 import { useDebounced } from '../../lib/useDebounced';
 import { useAccess } from '../../nav/AccessContext';
@@ -45,9 +50,9 @@ export function UpsaleListPage() {
     [catalogs, access],
   );
   const pageSize = useIntSetting('list_page_size_default');
-  const [state, setState] = useState<ListState>(EMPTY_UPSALE_STATE);
-  const [view, setView] = useState<ViewMode>('list');
-  const [paging, setPaging] = useState({ key: '', page: 0 });
+  const [state, setState] = useRememberedListState(EMPTY_UPSALE_STATE);
+  const [view, setView] = useRememberedView('list');
+  const [paging, setPaging] = useListMemory('paging', { key: '', page: 0 }, isPlainObject);
 
   const debouncedSearch = useDebounced(state.search);
   const filters = useMemo(

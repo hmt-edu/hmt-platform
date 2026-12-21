@@ -1,8 +1,8 @@
 // CS-05 Phiếu nghiệp vụ (danh sách, khuôn K03, canvas CSN05): nối với list_ticket_tasks. Lọc, phân trang làm ở máy chủ; chỉ giữ trang đang xem.
-import { useMemo, useState } from 'react';
+import { useMemo } from 'react';
+import { isPlainObject, useListMemory, useRememberedListState } from '../../list/listMemory';
 
 import { ListScreen } from '../../list/ListScreen';
-import type { ListState } from '../../list/types';
 import { errorOf, useIntSetting } from '../../lib/db';
 import { useDebounced } from '../../lib/useDebounced';
 import { useAccess } from '../../nav/AccessContext';
@@ -21,8 +21,8 @@ export function TaskListPage() {
   const refreshData = useRefreshTasks();
   const config = useMemo(() => buildTaskConfig(access), [access]);
   const pageSize = useIntSetting('list_page_size_default');
-  const [state, setState] = useState<ListState>(EMPTY_TASK_STATE);
-  const [paging, setPaging] = useState({ key: '', page: 0 });
+  const [state, setState] = useRememberedListState(EMPTY_TASK_STATE);
+  const [paging, setPaging] = useListMemory('paging', { key: '', page: 0 }, isPlainObject);
   const debouncedSearch = useDebounced(state.search);
   const filters = useMemo(
     () => buildTaskFilters({ ...state, search: debouncedSearch }, TYPE_CODES, STATUS_CODES),

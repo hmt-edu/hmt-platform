@@ -3,9 +3,9 @@
 // Đặt lại mật khẩu, Khoá, Mở khoá. Mật khẩu tạm hiện MỘT lần (một em: hộp K4g; nhiều em: tải file một lần), không lưu ở đâu, không bao
 // giờ mang mật khẩu hệ thống cũ sang. Lọc, tìm, phân trang ở máy chủ.
 import { useMemo, useState } from 'react';
+import { isPlainObject, useListMemory, useRememberedListState } from '../../list/listMemory';
 import { Button } from '../../ui/Button';
 import { ListScreen } from '../../list/ListScreen';
-import type { ListState } from '../../list/types';
 import { errorOf, useDb, useIntSetting } from '../../lib/db';
 import { useDebounced } from '../../lib/useDebounced';
 import { vnDayBounds } from '../../lib/vnDay';
@@ -40,8 +40,8 @@ export function StudentAccountPage() {
   const refreshData = useRefreshStudentAccounts();
   const pageSize = useIntSetting('list_page_size_default');
 
-  const [state, setState] = useState<ListState>(EMPTY_STUDENT_ACCOUNT_STATE);
-  const [paging, setPaging] = useState({ key: '', page: 0 });
+  const [state, setState] = useRememberedListState(EMPTY_STUDENT_ACCOUNT_STATE);
+  const [paging, setPaging] = useListMemory('paging', { key: '', page: 0 }, isPlainObject);
   const [selected, setSelected] = useState<Set<string>>(new Set());
   const [busyKey, setBusyKey] = useState<string | null>(null);
   const [issuing, setIssuing] = useState<StudentAccountRow | null>(null);
