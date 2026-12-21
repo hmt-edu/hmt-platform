@@ -42,3 +42,19 @@ Nền cho Dashboard Tuyển sinh và Doanh số (Q-66, Q-70, Q-71). Chỉ dữ l
 ## Bổ sung: doanh số cho Dashboard (migration 912, Q-69)
 
 `report.sales_revenue`: mỗi đơn **Đã duyệt** một dòng (bỏ đơn đầu kỳ `is_opening` và đơn mẫu `is_demo`). Cột: `approved_on` (ngày duyệt, giờ Việt Nam), `branch_id`, `sale_kind` (`MOI` đơn từ cơ hội, `TAI_TUC` đơn từ phiếu tái tục), `staff_id` (người phụ trách cơ hội hoặc phiếu tái tục), `source_type_code`, `source_code`, `channel_code`, `campaign_id` (từ cơ hội; đơn Tái tục để trống), `grade_code`, `delivery_mode_code` (của dòng ghi danh đầu tiên), `line_count` (số dòng ghi danh), `total_amount`, `discount_amount` (tổng ưu đãi các dòng còn hiệu lực), `paid_amount` (tổng phiếu thu kế toán đã duyệt, không tính thu nợ đầu kỳ). Q-69: doanh số = đơn đã duyệt; thực thu tách riêng ở `paid_amount`. Kiểm thử: `912_bao_cao_doanh_so.test.sql`.
+
+## Bổ sung: Dashboard Vận hành, khối Quy mô (migration 915, việc 12.8)
+
+Hai hàm cho giao diện (chưa có màn). Quyền như `app.report_overview`: Báo cáo · Xem; Toàn hệ thống chọn cơ sở tuỳ ý, phạm vi hẹp chỉ các cơ sở của mình (`HMT_KHONG_CO_QUYEN`).
+
+- `app.ops_scale(p_branch_id, p_month)`: 4 thẻ Quy mô. Trả `students_active`, `students_on_hold` (R-BC-02), `new`, `out`, `net`, `classes_running`, `avg_class_size`, `seats`, `max_seats`, `fill_percent`, `months[12]`, `trend[12]`.
+- `app.ops_pivot(p_row, p_col, p_branch_id, p_month)`: bảng «Học sinh theo chiều». Chiều chỉ nhận 9 giá trị cố định: `branch`, `subject`, `grade`, `ctype`, `level`, `year`, `mode`, `teacher`, `cskh` (sai thì `HMT_CHIEU_BAO_CAO_SAI`, không SQL động). Trả `columns`, `rows` (mỗi hàng: nhãn, học sinh, lớp, chỗ học, % lấp đầy, vào, nghỉ, ròng, xu hướng 12 tháng, `cells` theo cột), `total`. Nhãn lấy từ danh mục, chi nhánh, tên người; khoá rỗng = «Chưa có».
+- Định nghĩa:
+  - Chỗ học = một dòng xếp lớp; dòng xếp nhầm và dữ liệu mẫu bỏ.
+  - Đang học = dòng đang mở, ghi danh Đang học, lớp Đã duyệt; học sinh đếm không trùng trong từng ô.
+  - Lớp đang chạy = lớp Đã duyệt có học sinh đang học.
+  - % lấp đầy chỉ tính lớp có đặt sĩ số tối đa. Ô chia theo Hình thức (thuộc ghi danh) không có % lấp đầy.
+  - Vào = dòng lớp đầu tiên của ghi danh bắt đầu trong tháng. Nghỉ = dòng kết thúc trong tháng lý do Dừng hoặc Kết thúc. Chuyển lớp không tính.
+  - Xu hướng = học sinh có chỗ học mở tại cuối mỗi tháng (tháng này: hôm nay), trừ em đang bảo lưu.
+  - Giáo viên chính = người dạy nhiều buổi Done nhất trong `ops_main_teacher_days` ngày (tham số mới, mặc định 30); bằng nhau lấy người dạy buổi gần nhất.
+- Giới hạn: % lấp đầy quá khứ chưa có (sĩ số tối đa không có lịch sử); xu hướng theo chiều Giáo viên dùng giáo viên chính hiện tại.
