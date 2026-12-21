@@ -11,7 +11,7 @@ import { Button, IconButton } from '../../ui/Button';
 import { Tag } from '../../ui/Data';
 import { UnsavedGuard } from '../../ui/Dialogs';
 import { Alert, Spinner, StateView } from '../../ui/Feedback';
-import { INPUT_CLASS } from '../../ui/Field';
+import { INPUT_CELL_CLASS } from '../../ui/Field';
 import { LineTable, type LineColumn } from '../../ui/LineTable';
 import { PageFrame, PageHeader } from '../../ui/PageHeader';
 import { cn } from '../../ui/cn';
@@ -219,7 +219,7 @@ function TargetBoard({
       aria-label={`${label} của ${row.name}`}
       inputMode="numeric"
       autoComplete="off"
-      className={cn(INPUT_CLASS, 'tabular w-36 text-right')}
+      className={cn(INPUT_CELL_CLASS, 'tabular w-32 text-right')}
       value={draft[row.user_id]?.[kind] == null ? '' : formatNumber(draft[row.user_id]![kind]!)}
       onChange={(e) => setCell(row.user_id, kind, parseMoney(e.target.value))}
     />
@@ -245,7 +245,7 @@ function TargetBoard({
           aria-label={`HS mới của ${r.name}`}
           inputMode="numeric"
           autoComplete="off"
-          className={cn(INPUT_CLASS, 'tabular w-20 text-right')}
+          className={cn(INPUT_CELL_CLASS, 'tabular w-20 text-right')}
           value={draft[r.user_id]?.HS_MOI ?? ''}
           onChange={(e) => setCell(r.user_id, 'HS_MOI', parseCount(e.target.value))}
         />
@@ -334,10 +334,12 @@ function TargetBoard({
             Ô để trống tính là 0. Mục tiêu dùng cho Báo cáo Khối Kinh doanh (% đạt, vạch tiến độ).
           </span>
           <Button
-            disabled={!dirty || busy}
+            disabled={(!dirty && data.has_targets) || busy}
             onClick={() => {
               setDraft(saved);
               setError(null);
+              // Tháng chưa từng lưu: huỷ thì về màn trống (MT02).
+              if (!data.has_targets) setEditing(false);
             }}
           >
             Huỷ thay đổi

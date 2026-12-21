@@ -133,6 +133,19 @@ describe('CH-10 Mục tiêu tháng (MT02, tháng chưa nhập)', () => {
     expect(screen.getByText('Có thay đổi chưa lưu')).toBeTruthy();
   });
 
+  it('tháng chưa từng lưu: Huỷ thay đổi về lại màn trống', () => {
+    state.data = {
+      ...base,
+      has_targets: false,
+      last_saved_at: null,
+      rows: base.rows.map((r) => ({ ...r, targets: null })),
+    };
+    open();
+    fireEvent.click(screen.getByRole('button', { name: 'Nhập từ đầu' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Huỷ thay đổi' }));
+    expect(screen.getByText('Tháng 01/2027 chưa có mục tiêu')).toBeTruthy();
+  });
+
   it('tháng trước cũng chưa có thì chỉ có Nhập từ đầu', () => {
     state.data = {
       ...base,
