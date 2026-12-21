@@ -16,6 +16,7 @@ import {
   pruneDependent,
   defaultColumnKeys,
   setGroupDateLevel,
+  sortByLabel,
   toggleGroupKey,
   visibleColumnKeys,
 } from './state';
@@ -191,7 +192,7 @@ export function GroupPanel<Row>({
         )}
       </p>
       <ul className="flex flex-col px-2 pb-1">
-        {config.groupFields.map((field) => {
+        {sortByLabel(config.groupFields).map((field) => {
           const level = state.group.indexOf(field.key);
           const picked = level >= 0;
           const dim = full && !picked;
@@ -473,7 +474,10 @@ function AdvancedBody<Row>({
                   const next = config.filterFields.find((f) => f.key === key);
                   if (next) update(row.id, { ...blankCondition(next), id: row.id });
                 }}
-                options={config.filterFields.map((f) => ({ value: f.key, label: f.label }))}
+                options={sortByLabel(config.filterFields).map((f) => ({
+                  value: f.key,
+                  label: f.label,
+                }))}
               />
               <Select
                 label={`Phép so sánh, điều kiện ${index + 1}`}
