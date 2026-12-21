@@ -410,14 +410,100 @@ function gomGhiDanh_(kq, cs, s, hs, ctx) {
     hoc_phi_con_du_dong: '',
     bao_luu_tu: sach_(kq, cs.ma, T, s, 'bao_luu_tu', ngay_(s.bao_luu_tu)),
     bao_luu_den: baoLuuDen,
+    ngay_dung: '',
+    ly_do_dung: '',
     ngay_chot: '',
     nguon_tab: s._tab,
     nguon_dong: s._dong,
     _src: s,
+    _cs: cs.ma,
   };
   ctx.gdTheoKhoa[khoaGd] = row;
+  // Khoá ghép tab «Bảo lưu», «Dừng học» (16.4-B): Mã HS nguồn + Mã lớp, theo cơ sở.
+  if (chu_(s.ma_hs) && maLop) ctx.gdTheoNguon[cs.ma + '|' + chu_(s.ma_hs) + '|' + maLop] = row;
   hs.ghiDanh.push(row);
   kq.tab[T].push(row);
+}
+
+/** Mọi ngày (yyyy-mm-dd) đọc được trong một ô: ô kiểu ngày, hoặc chữ có «dd/mm/yyyy» (cột «Chi tiết» là chữ tự do). */
+function ngayTrongChu_(x) {
+  if (Object.prototype.toString.call(x) === '[object Date]') {
+    var d = ngay_(x);
+    return d.loi || !d.v ? [] : [d.v];
+  }
+  var out = [];
+  var re = /(\d{1,2})[/.-](\d{1,2})[/.-](\d{4})/g;
+  var m;
+  while ((m = re.exec(chu_(x)))) {
+    var v = ngay_(m[1] + '/' + m[2] + '/' + m[3]);
+    if (!v.loi && v.v) out.push(v.v);
+  }
+  return out;
+}
+
+/**
+ * 16.4-B: tab «Bảo lưu», «Dừng học» của file CÁC LỚP (cùng khuôn tab 1). Ghép vào dòng Ghi danh theo Mã HS + Mã lớp; ngày lấy từ
+ * «Chi tiết» nếu đọc được, không thì để trống và ghi tab Cần người xem (mig 922: Dừng cần ngay_dung).
+ * Bảo lưu: hai ngày trở lên → từ ngày đầu đến ngày cuối; một ngày → không đoán là ngày bắt đầu hay hạn, để người xem.
+ * Dừng học: ngày cuối cùng trong «Chi tiết» là ngày dừng. Lý do dừng để trống (hệ thống ghi «Lý do khác» kèm cảnh báo).
+ */
+function gomTabPhu_(kq, cs, baoLuu, dungHoc, ctx) {
+  var T = '04_GHIDANH';
+  function ghep(r, tab) {
+    var row = ctx.gdTheoNguon[cs.ma + '|' + chu_(r.ma_hs) + '|' + chu_(r.ma_lop)];
+    if (!row)
+      ghiXem_(
+        kq,
+        cs.ma,
+        T,
+        r,
+        'ma_lop_cu',
+        chu_(r.ma_lop),
+        'Sửa',
+        'Dòng tab ' + tab + ' không thấy ở tab 1. Thông tin HS (Mã HS + Mã lớp)',
+      );
+    return row;
+  }
+  baoLuu.forEach(function (r) {
+    if (!chu_(r.ma_hs)) return;
+    var row = ghep(r, 'Bảo lưu');
+    if (!row) return;
+    var ds = ngayTrongChu_(r.chi_tiet);
+    if (ds.length >= 2) {
+      if (!row.bao_luu_tu) row.bao_luu_tu = ds[0];
+      if (!row.bao_luu_den) row.bao_luu_den = ds[ds.length - 1];
+    } else if (!row.bao_luu_den)
+      ghiXem_(
+        kq,
+        cs.ma,
+        T,
+        r,
+        'bao_luu_den',
+        chu_(r.chi_tiet),
+        'Lưu ý',
+        'Tab Bảo lưu: «Chi tiết» không đủ hai ngày (từ, đến), điền tay bao_luu_tu, bao_luu_den',
+      );
+  });
+  dungHoc.forEach(function (r) {
+    if (!chu_(r.ma_hs)) return;
+    var row = ghep(r, 'Dừng học');
+    if (!row) return;
+    var ds = ngayTrongChu_(r.chi_tiet);
+    if (!row.ngay_dung && ds.length) row.ngay_dung = ds[ds.length - 1];
+  });
+  kq.tab[T].forEach(function (row) {
+    if (row.tinh_trang_moi === 'Dừng' && !row.ngay_dung && row._cs === cs.ma)
+      ghiXem_(
+        kq,
+        cs.ma,
+        T,
+        row._src,
+        'ngay_dung',
+        '',
+        'Sửa',
+        'Dừng học cần ngày dừng (hệ thống báo lỗi nếu trống): ghi ngày vào «Chi tiết» ở tab Dừng học hoặc điền cột ngay_dung',
+      );
+  });
 }
 
 /**
@@ -1178,6 +1264,7 @@ function gomTatCa_(coSoList, nguon, quyDoi) {
     hsTheoKhoa: {},
     hsTheoMa: {},
     gdTheoKhoa: {},
+    gdTheoNguon: {},
     chTheoSdt: {},
     ptTheoMa: {},
     sdtHocSinh: {},
@@ -1202,6 +1289,7 @@ function gomTatCa_(coSoList, nguon, quyDoi) {
     }
     gomLop_(kq, cs, n.LOP || [], ctx);
     gomHocSinh_(kq, cs, n.HOC_SINH || [], ctx);
+    gomTabPhu_(kq, cs, n.BAO_LUU || [], n.DUNG_HOC || [], ctx);
     gomHocPhi_(kq, cs, n.HOC_PHI || [], ctx);
     gomCoHoi_(kq, cs, n.CO_HOI || [], ctx);
     gomPhieuTest_(kq, cs, n.PHIEU_TEST || [], ctx);

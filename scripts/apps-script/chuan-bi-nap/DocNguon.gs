@@ -12,6 +12,8 @@ var KHOA_BAT_BUOC = {
   CO_HOI_MKT: ['ngay', 'sdt_ph', 'nguon', 'nguoi_phu_trach', 'tinh_trang'],
   SDT_HOC_SINH: ['sdt1'],
   SDT_HOC_SINH_DANG_HOC: ['sdt1'],
+  BAO_LUU: ['ma_hs', 'ma_lop'],
+  DUNG_HOC: ['ma_hs', 'ma_lop'],
   PHIEU_TEST: ['ngay', 'sdt', 'ten_con', 'tinh_trang'],
 };
 
@@ -227,7 +229,8 @@ function docNhom_(coSo, g) {
   var boQua =
     (g.nhom === 'CO_HOI_MKT' && (coSo.phase !== 1 || !coSo.file.MKT)) ||
     ((g.nhom === 'SDT_HOC_SINH' || g.nhom === 'SDT_HOC_SINH_DANG_HOC') && coSo.phase !== 1) ||
-    (coSo.phase === 1 && ['CO_HOI', 'LOP', 'HOC_SINH', 'HOC_PHI'].indexOf(g.nhom) >= 0);
+    (coSo.phase === 1 &&
+      ['CO_HOI', 'LOP', 'HOC_SINH', 'HOC_PHI', 'BAO_LUU', 'DUNG_HOC'].indexOf(g.nhom) >= 0);
   if (boQua) return { rows: rows, soat: soat };
   var id = idFile_(coSo.file[g.file]);
   if (!id) {
