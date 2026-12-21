@@ -1,8 +1,9 @@
 // Hai màn của Báo cáo Kinh doanh trong khung 14.1: Tổng quan công ty (Tầng 1) và Chi tiết cơ sở (Tầng 2).
-// 14.1 chỉ dựng đầu trang và bốn phần có neo cuộn; nội dung từng phần dựng ở 14.2 (Tầng 1) và 14.3 (Tầng 2)
+// Tầng 1 dựng ở t1/CompanyOverview.tsx (14.2); Tầng 2 dựng ở 14.3
 // bằng bộ biểu đồ trong charts/, số lấy từ app.report_business (mig 917–919).
 import type { ReactNode } from 'react';
 import { useReport } from './reportContext';
+import { CompanyOverview } from './t1/CompanyOverview';
 import { SECTIONS, monthLabel, sectionId, type SectionKey, type Tier } from './reportNav';
 
 /** Công thức dưới tiêu đề mỗi phần, chép từ bản mẫu. */
@@ -55,31 +56,9 @@ function PendingCard() {
   );
 }
 
+/** Tầng 1 (14.2): màn Tổng quan công ty dựng ở t1/CompanyOverview.tsx. */
 export function CompanyOverviewPage() {
-  const { period, month, branches } = useReport();
-  return (
-    <>
-      <div className="ph">
-        <div>
-          <h1>Tổng quan công ty</h1>
-          <div className="meta">
-            {monthLabel(month)}
-            {period.partial ? ` · ${dataUntil(period.to)}` : ''} · {branches.length} cơ sở
-          </div>
-        </div>
-      </div>
-      {SECTIONS.map((s) => (
-        <ReportSection
-          key={s.key}
-          tier="t1"
-          k={s.key}
-          {...(s.key === 'ketqua'
-            ? { hint: 'Rê chuột vào một cơ sở để làm nổi trên mọi biểu đồ · bấm để mở chi tiết' }
-            : {})}
-        />
-      ))}
-    </>
-  );
+  return <CompanyOverview />;
 }
 
 export function BranchDetailPage() {

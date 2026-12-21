@@ -1,0 +1,176 @@
+// Số liệu màn Tổng quan công ty (BC-11, Tầng 1): bốn lần gọi app.report_business (mig 917, 918), một lần app.report_cohort (mig 919),
+// tham số ngưỡng (app.get_setting_numeric) và tên danh mục. Hàm ở đây chỉ đọc và đổi khuôn; mọi tỉ lệ, trạng thái tính ở DB.
+import { useQueries, useQuery } from '@tanstack/react-query';
+import { useEffect } from 'react';
+import { rpc, useDb } from '../../../lib/db';
+import { statusOf, type Status } from '../charts/format';
+import type { ReportBranch } from '../reportContext';
+import { useReport } from '../reportContext';
+
+export type Num = number | null;
+/** Một dòng theo cơ sở của một chỉ số (khuôn chung mig 917). */
+export type BranchRow = { branch_id: string } & Record<string, unknown>;
+export type Metric = {
+  value?: unknown;
+  cmp?: Num;
+  target?: Num;
+  pace_target?: Num;
+  status?: string | null;
+  n?: Num;
+  by_branch?: BranchRow[] | null;
+  series?: unknown;
+} & Record<string, unknown>;
+export type SectionResult = {
+  meta: { as_of: string; days_total: number; days_elapsed: number; notes: string[] };
+  metrics: Record<string, Metric | undefined>;
+};
+
+export const API_SECTIONS = ['KET_QUA', 'TUYEN_SINH', 'TAI_TUC', 'LOP'] as const;
+export type ApiSection = (typeof API_SECTIONS)[number];
+
+/** Tham số ngưỡng của báo cáo (nhóm «Báo cáo»), chỉ để vẽ vạch và chữ; trạng thái tốt/xấu vẫn do DB tính. */
+export const THRESHOLD_KEYS = [
+  'bc_discount_gap_pp',
+  'bc_renew_bad_pct',
+  'bc_dropout_bad_pct',
+  'bc_attend_good_pct',
+  'bc_attend_bad_pct',
+  'bc_min_sample',
+] as const;
+export type Thresholds = Partial<Record<(typeof THRESHOLD_KEYS)[number], number>>;
+
+export type CohortGrain = 'NGAY' | 'TUAN' | 'THANG';
+export type CohortTarget = 'CHOT' | 'DA_TEST' | 'HEN_TEST';
+export type CohortResult = {
+  meta: { cols: number; groups: number };
+  branches: { id: string; code: string; average: Num[] | null }[];
+};
+
+/** Số kiểu numeric của Postgres có thể về dạng chuỗi; null và chữ không phải số thành null. */
+export function num(v: unknown): Num {
+  if (v == null || v === '') return null;
+  const n = typeof v === 'number' ? v : Number(v);
+  return Number.isFinite(n) ? n : null;
+}
+
+/** Phần trăm của DB (một chữ số lẻ, 0..100) sang tỉ lệ 0..1 cho bộ định dạng. */
+export const ratio = (pct: unknown): Num => {
+  const n = num(pct);
+  return n == null ? null : n / 100; // allow-number: đơn vị phần trăm
+};
+
+export const st = (s: unknown): Status | null => statusOf(typeof s === 'string' ? s : null);
+
+/** Dòng theo cơ sở ghép với cơ sở của khung (màu, mã, tên), đúng thứ tự cơ sở của khung; cơ sở không có dòng thì bỏ. */
+export function joinBranches(
+  rows: BranchRow[] | null | undefined,
+  branches: ReportBranch[],
+): { b: ReportBranch; r: BranchRow }[] {
+  const by = new Map((rows ?? []).map((r) => [r.branch_id, r]));
+  return branches.flatMap((b) => {
+    const r = by.get(b.id);
+    return r ? [{ b, r }] : [];
+  });
+}
+
+/** Cơ sở có giá trị nhỏ nhất (hoặc lớn nhất khi `highest`) trong số dòng có số; không có thì null. */
+export function pick<T>(items: T[], f: (x: T) => Num, highest = false): T | null {
+  let best: T | null = null;
+  let bv = 0;
+  for (const x of items) {
+    const v = f(x);
+    if (v == null) continue;
+    if (best == null || (highest ? v > bv : v < bv)) {
+      best = x;
+      bv = v;
+    }
+  }
+  return best;
+}
+
+/** Tỉ lệ đạt mục tiêu: không có mục tiêu thì null. */
+export const reach = (value: Num, target: Num): Num =>
+  value == null || !target ? null : value / target;
+
+/** Tải bốn phần của Tầng 1, báo khung đang tải và thời điểm số liệu. */
+export function useT1Sections() {
+  const supabase = useDb();
+  const { period, cmp, refreshKey, setBusy, setUpdatedAt } = useReport();
+  const results = useQueries({
+    queries: API_SECTIONS.map((s) => ({
+      queryKey: ['bckd', 'T1', s, period.from, period.to, cmp, refreshKey],
+      queryFn: () =>
+        rpc<SectionResult>(supabase, 'report_business', {
+          p_tier: 'T1',
+          p_section: s,
+          p_from: period.from,
+          p_to: period.to,
+          p_cmp: cmp,
+        }),
+    })),
+  });
+  const loading = results.some((r) => r.isPending);
+  const asOf = results.find((r) => r.data)?.data?.meta.as_of ?? null;
+  useEffect(() => setBusy(loading), [loading, setBusy]);
+  useEffect(() => {
+    setUpdatedAt(asOf ? `Số liệu đến ${asOf.slice(8, 10)}/${asOf.slice(5, 7)}` : null);
+  }, [asOf, setUpdatedAt]);
+  useEffect(() => () => setBusy(false), [setBusy]);
+  const by = Object.fromEntries(API_SECTIONS.map((s, i) => [s, results[i]])) as Record<
+    ApiSection,
+    (typeof results)[number]
+  >;
+  return { by, loading, retry: () => results.forEach((r) => void r.refetch()) };
+}
+
+/** Tham số ngưỡng (giá trị chung), một lần gọi mỗi khoá; lỗi thì bỏ vạch, không chặn màn. */
+export function useThresholds(): Thresholds {
+  const supabase = useDb();
+  const qs = useQueries({
+    queries: THRESHOLD_KEYS.map((k) => ({
+      queryKey: ['setting-num', k],
+      staleTime: 300_000, // allow-number: thời gian giữ bộ nhớ đệm giao diện, không phải số nghiệp vụ
+      queryFn: () => rpc<number | null>(supabase, 'get_setting_numeric', { p_key: k }),
+    })),
+  });
+  const out: Thresholds = {};
+  THRESHOLD_KEYS.forEach((k, i) => {
+    const v = num(qs[i]?.data);
+    if (v != null) out[k] = v;
+  });
+  return out;
+}
+
+/** Đường trung bình cohort theo cơ sở (Tầng 1). */
+export function useCohort(target: CohortTarget, grain: CohortGrain) {
+  const supabase = useDb();
+  const { refreshKey } = useReport();
+  return useQuery({
+    queryKey: ['bckd-cohort', 'T1', target, grain, refreshKey],
+    queryFn: () =>
+      rpc<CohortResult>(supabase, 'report_cohort', {
+        p_tier: 'T1',
+        p_target: target,
+        p_grain: grain,
+      }),
+  });
+}
+
+/** Tên mục danh mục (giai đoạn, giai đoạn con) để ghi nhãn học lực và nhóm lý do mất. */
+export function useCatalogNames() {
+  const supabase = useDb();
+  return useQuery({
+    queryKey: ['bckd-catalog-names'],
+    staleTime: 300_000, // allow-number: thời gian giữ bộ nhớ đệm giao diện, không phải số nghiệp vụ
+    queryFn: async (): Promise<{ catalog_code: string; code: string; name: string }[]> => {
+      const { data, error } = await supabase
+        .schema('app')
+        .from('catalog_item')
+        .select('catalog_code, code, name, sort_order')
+        .in('catalog_code', ['OPP_STAGE', 'OPP_SUBSTAGE'])
+        .order('sort_order');
+      if (error) throw error;
+      return data ?? [];
+    },
+  });
+}

@@ -13,6 +13,22 @@ const BRANCHES = [
 const who = vi.hoisted(() => ({ modules: new Set<string>(), all: false, own: 'b1' }));
 
 vi.mock('../../layout/useProduct', () => ({ useProduct: () => undefined }));
+// Bài này chỉ thử khung; màn Tổng quan (14.2) gọi DB nên thay bằng tiêu đề và dòng kỳ của khung.
+vi.mock('./t1/CompanyOverview', async () => {
+  const { useReport } = await import('./reportContext');
+  const { monthLabel } = await import('./reportNav');
+  return {
+    CompanyOverview: () => {
+      const r = useReport();
+      return (
+        <>
+          <h1>Tổng quan công ty</h1>
+          <div>{`${monthLabel(r.month)} · ${r.branches.length} cơ sở`}</div>
+        </>
+      );
+    },
+  };
+});
 vi.mock('../../nav/AccessContext', () => ({
   useAccess: () => ({
     can: (m: string, a: string) => a === 'XEM' && who.modules.has(m),
