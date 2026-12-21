@@ -1291,6 +1291,7 @@ function TaiTuc({ m, ctx, month }: { m: SectionResult['metrics']; ctx: Ctx; mont
               <LinesChart
                 labels={actSeries.map((x) => x.label)}
                 series={branchLines(m13, ctx.branches, num)}
+                yMin={0}
                 yFmt={fN}
                 vFmt={fN}
                 xEvery={3}
