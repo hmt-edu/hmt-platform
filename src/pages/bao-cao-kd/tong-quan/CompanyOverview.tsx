@@ -1,0 +1,1388 @@
+// Màn Tổng quan công ty (BC-11, Tầng 1, việc 14.2): bốn phần theo bản mẫu design/hmt-canvas-baocao/Dashboard-HMT-ban-mau.html (renderT1).
+// Số lấy từ app.report_business (917, 918) và app.report_cohort (919); màn chỉ chọn cơ sở yếu nhất để viết câu kết luận và vẽ.
+import { useState, type ReactNode } from 'react';
+import { errorOf } from '../../../lib/db';
+import { ProgressChart, HBarsChart, Stack100Chart, StackColsChart } from '../charts/bars';
+import { Dot } from '../charts/core';
+import { csColor, fD, fMoney, fN, fP, mix, toTrieu, type Status } from '../charts/format';
+import { LinesChart } from '../charts/lines';
+import { DataChip, DeltaPill, KpiStrip, Legend, Seg, ChartCard, type Kpi } from '../charts/parts';
+import { FunnelChart, SmallMultiples12 } from '../charts/shapes';
+import { IcGrowth, IcMoney, IcRenew, IcSpark, IcStudent } from '../icons';
+import { ReportSection } from '../ReportPages';
+import { useReport, type ReportBranch } from '../reportContext';
+import { monthLabel, monthShort, shiftMonth, type SectionKey } from '../reportNav';
+import {
+  joinBranches,
+  mergeMetrics,
+  num,
+  pick,
+  ratio,
+  reach,
+  st,
+  useCatalogNames,
+  useCohort,
+  useT1Sections,
+  useThresholds,
+  type ApiSection,
+  type CohortGrain,
+  type CohortTarget,
+  type Metric,
+  type SectionResult,
+  type Thresholds,
+} from './data';
+
+export type Ctx = { branches: ReportBranch[]; pace: number; th: Thresholds; cmpLabel: string };
+
+const API_OF: Record<SectionKey, ApiSection> = {
+  ketqua: 'KET_QUA',
+  tuyensinh: 'TUYEN_SINH',
+  taituc: 'TAI_TUC',
+  lop: 'LOP',
+};
+
+export function CompanyOverview() {
+  const { period, month, branches, cmp } = useReport();
+  const { by, retry } = useT1Sections();
+  const th = useThresholds();
+  const ctx: Ctx = {
+    branches,
+    pace: period.pace,
+    th,
+    cmpLabel:
+      cmp === 'prev'
+        ? period.partial
+          ? `so cùng kỳ ${monthShort(shiftMonth(month, -1))}`
+          : `so ${monthShort(shiftMonth(month, -1))}`
+        : `so ${monthShort(month)} năm trước`,
+  };
+  const kq = by.KET_QUA.data?.metrics;
+  const active = num(by.LOP.data?.metrics.M13_DANG_HOC?.value);
+  const classes = num(by.LOP.data?.metrics.QUY_MO_LOP?.value);
+  /** Thân một phần; `also`: phần API khác cần thêm (Tái tục & quy mô vẽ M13–M15, mà 918 trả trong phần LOP). */
+  const body = (
+    k: SectionKey,
+    render: (m: SectionResult['metrics']) => ReactNode,
+    also?: ApiSection,
+  ) => {
+    const qs = [by[API_OF[k]], ...(also ? [by[also]] : [])];
+    if (qs.some((q) => q.isPending)) return <StateCard text="Đang tải số liệu…" />;
+    const bad = qs.find((q) => q.isError);
+    if (bad) return <StateCard text={errorOf(bad.error).message} onRetry={retry} />;
+    return render(mergeMetrics(qs.map((q) => q.data?.metrics)));
+  };
+  return (
+    <>
+      <div className="ph">
+        <div>
+          <h1>Tổng quan công ty</h1>
+          <div className="meta">
+            {monthLabel(month)}
+            {period.partial
+              ? ` · số liệu đến hết ${period.to.slice(8, 10)}/${period.to.slice(5, 7)}`
+              : ''}
+            {` · ${branches.length} cơ sở`}
+            {active != null ? ` · ${fN(active)} học sinh đang học` : ''}
+            {classes != null ? ` · ${fN(classes)} lớp` : ''}
+          </div>
+        </div>
+      </div>
+      {kq && <Summary m={kq} ctx={ctx} month={month} />}
+      <ReportSection
+        tier="t1"
+        k="ketqua"
+        hint="Rê chuột vào một cơ sở để làm nổi trên mọi biểu đồ · bấm để mở chi tiết"
+      >
+        {body('ketqua', (m) => (
+          <KetQua m={m} ctx={ctx} />
+        ))}
+      </ReportSection>
+      <ReportSection tier="t1" k="tuyensinh">
+        {body('tuyensinh', (m) => (
+          <TuyenSinh m={m} ctx={ctx} />
+        ))}
+      </ReportSection>
+      <ReportSection tier="t1" k="taituc">
+        {body(
+          'taituc',
+          (m) => (
+            <TaiTuc m={m} ctx={ctx} month={month} />
+          ),
+          'LOP',
+        )}
+      </ReportSection>
+      <ReportSection tier="t1" k="lop">
+        {body('lop', (m) => (
+          <Lop m={m} ctx={ctx} />
+        ))}
+      </ReportSection>
+    </>
+  );
+}
+
+/** Thẻ trạng thái của một phần: đang tải, lỗi (kèm Thử lại). */
+function StateCard({ text, onRetry }: { text: string; onRetry?: () => void }) {
+  return (
+    <div className="card s12 hauto">
+      <div className="ch-f" style={{ marginTop: 0 }}>
+        {text}
+        {onRetry && (
+          <>
+            {' '}
+            <button type="button" className="btn-link" onClick={onRetry}>
+              Thử lại
+            </button>
+          </>
+        )}
+      </div>
+    </div>
+  );
+}
+
+/** Thẻ «Chưa có số liệu» khi chỉ số không có dòng nào. */
+function Empty({ eb, span = 's6' }: { eb: string; span?: 's4' | 's6' | 's8' | 's12' }) {
+  return (
+    <ChartCard eb={eb} span={span} h="hauto">
+      <div className="ch-f">Chưa có số liệu trong kỳ này.</div>
+    </ChartCard>
+  );
+}
+
+const tipRow = (b: ReportBranch, n: string, v: string) => ({ c: csColor(b.slot), n, v });
+
+/** Dòng tóm tắt đầu trang: % mục tiêu doanh số toàn công ty và cơ sở kéo số xuống. */
+function Summary({ m, ctx, month }: { m: SectionResult['metrics']; ctx: Ctx; month: string }) {
+  const ds = m.M01_DOANH_SO;
+  const total = reach(num(ds?.value), num(ds?.target));
+  const rows = joinBranches(ds?.by_branch, ctx.branches).map((x) => ({
+    ...x,
+    v: reach(num(x.r.value), num(x.r.target)),
+  }));
+  const worst = pick(rows, (x) => x.v);
+  if (total == null) return null;
+  return (
+    <div className="summary">
+      <span className="sic">
+        <IcSpark />
+      </span>
+      <span>
+        {monthShort(month)}: đạt <b>{fP(total)} mục tiêu doanh số</b>
+        {ctx.pace < 1 ? ` khi nhịp là ${fP(ctx.pace)}` : ''} <Dot s={st(ds?.status) ?? 'w'} />
+        {worst && worst.v != null ? (
+          <>
+            . <b>{worst.b.name}</b> thấp nhất: đạt {fP(worst.v)} mục tiêu.
+          </>
+        ) : (
+          '.'
+        )}
+      </span>
+    </div>
+  );
+}
+
+/* ------------------------------ Kết quả ------------------------------ */
+
+function KetQua({ m, ctx }: { m: SectionResult['metrics']; ctx: Ctx }) {
+  const ds = m.M01_DOANH_SO;
+  const hs = m.M02_HS_MOI;
+  const parts = (ds?.parts ?? {}) as Record<string, unknown>;
+  const dsRows = joinBranches(ds?.by_branch, ctx.branches).map(({ b, r }) => ({
+    b,
+    value: num(r.value),
+    target: num(r.target),
+    v: reach(num(r.value), num(r.target)),
+    s: st(r.status),
+    parts: (r.parts ?? {}) as Record<string, unknown>,
+  }));
+  const hsRows = joinBranches(hs?.by_branch, ctx.branches).map(({ b, r }) => ({
+    b,
+    value: num(r.value),
+    target: num(r.target),
+    v: reach(num(r.value), num(r.target)),
+    s: st(r.status),
+  }));
+  const kpi = (
+    label: string,
+    icon: ReactNode,
+    value: number,
+    cmp: number | null,
+    target: number | null,
+    status: Status | null,
+    fmt: (v: number) => string,
+    extra?: Partial<Kpi>,
+  ): Kpi => ({
+    label,
+    icon,
+    value,
+    target,
+    pace: ctx.pace,
+    status,
+    fmt,
+    delta: <DeltaPill cur={value} prev={cmp} />,
+    deltaLabel: ctx.cmpLabel,
+    ...extra,
+  });
+  const items: Kpi[] = [
+    kpi(
+      'Doanh số',
+      <IcMoney />,
+      num(ds?.value) ?? 0,
+      num(ds?.cmp),
+      num(ds?.target),
+      st(ds?.status),
+      fMoney,
+      {
+        hero: true,
+      },
+    ),
+    kpi('Doanh số mới', <IcGrowth />, num(parts.new) ?? 0, null, null, null, fMoney),
+    kpi(
+      'Doanh số tái tục',
+      <IcRenew />,
+      (num(parts.renew) ?? 0) + (num(parts.renew_out) ?? 0),
+      null,
+      null,
+      null,
+      fMoney,
+    ),
+    kpi(
+      'Học sinh mới',
+      <IcStudent />,
+      num(hs?.value) ?? 0,
+      num(hs?.cmp),
+      num(hs?.target),
+      st(hs?.status),
+      fN,
+    ),
+  ];
+  const worst = pick(dsRows, (x) => x.v);
+  const hsW = pick(hsRows, (x) => x.v);
+  const months = ((ds?.series as { months12?: unknown } | undefined)?.months12 ?? []) as Record<
+    string,
+    unknown
+  >[];
+  const m3 = m.M03_DS_TREN_HS_MOI;
+  const m3Rows = joinBranches(m3?.by_branch, ctx.branches).map(({ b, r }) => ({
+    b,
+    v: num(r.value),
+    cmp: num(r.cmp),
+  }));
+  const m3Avg = num(m3?.value);
+  const m3W = pick(m3Rows, (x) => x.v);
+  const m4 = m.M04_CHIET_KHAU;
+  const m4Rows = joinBranches(m4?.by_branch, ctx.branches).map(({ b, r }) => ({
+    b,
+    v: num(r.value),
+  }));
+  const m4Avg = num(m4?.value);
+  const gap = ctx.th.bc_discount_gap_pp;
+  const m4W = pick(m4Rows, (x) => x.v, true);
+  const ttShare = (() => {
+    const tot = months.reduce(
+      (a, x) => a + (num(x.new) ?? 0) + (num(x.renew) ?? 0) + (num(x.renew_out) ?? 0),
+      0,
+    );
+    const tt = months.reduce((a, x) => a + (num(x.renew) ?? 0) + (num(x.renew_out) ?? 0), 0);
+    return tot ? tt / tot : null;
+  })();
+  return (
+    <>
+      <KpiStrip items={items} />
+      {dsRows.length ? (
+        <ChartCard
+          span="s8"
+          sec="ketqua"
+          bad={worst?.s === 'b'}
+          eb={`Doanh số so mục tiêu · ${dsRows.length} cơ sở`}
+          title={
+            worst?.v != null
+              ? `${worst.b.name} chậm nhịp nhất: đạt ${fP(worst.v)} mục tiêu${ctx.pace < 1 ? ` khi nhịp hôm nay là ${fP(ctx.pace)}` : ''}`
+              : 'Chưa có mục tiêu doanh số tháng này'
+          }
+          foot="Vạch đứt: phần mục tiêu lẽ ra đạt đến hôm nay · Vạch xám: trung bình hệ thống"
+        >
+          <ProgressChart
+            rows={dsRows.map((x) => ({
+              cs: x.b.slot,
+              name: x.b.name,
+              v: x.v ?? 0,
+              st: x.s,
+              val: fMoney(x.value ?? 0),
+              pct: x.v == null ? '—' : fP(x.v),
+              tip: {
+                title: x.b.name,
+                rows: [
+                  tipRow(x.b, 'Doanh số', fMoney(x.value ?? 0)),
+                  { n: 'Mục tiêu', v: x.target == null ? 'Chưa có' : fMoney(x.target) },
+                  { n: 'Đạt', v: x.v == null ? '—' : fP(x.v) },
+                ],
+              },
+            }))}
+            pace={ctx.pace}
+            {...(reach(num(ds?.value), num(ds?.target)) != null
+              ? { avg: reach(num(ds?.value), num(ds?.target)) ?? 0 }
+              : {})}
+            rw={124} // allow-number: hình học (px) chép từ bản mẫu
+          />
+        </ChartCard>
+      ) : (
+        <Empty eb="Doanh số so mục tiêu" span="s8" />
+      )}
+      {hsRows.length ? (
+        <ChartCard
+          span="s4"
+          sec="ketqua"
+          eb="Học sinh mới so mục tiêu"
+          title={
+            hsW?.v != null
+              ? `${hsW.b.name} mới đạt ${fP(hsW.v)} mục tiêu HS mới`
+              : 'Chưa có mục tiêu HS mới'
+          }
+          foot="Mục tiêu do trưởng cơ sở nhập"
+        >
+          <ProgressChart
+            rows={hsRows.map((x) => ({
+              cs: x.b.slot,
+              name: x.b.code,
+              v: x.v ?? 0,
+              st: x.s,
+              val: `${fN(x.value ?? 0)}/${x.target == null ? '—' : fN(x.target)}`,
+              pct: x.v == null ? '—' : fP(x.v),
+              tip: {
+                title: x.b.name,
+                rows: [
+                  tipRow(x.b, 'HS mới', fN(x.value ?? 0)),
+                  { n: 'Mục tiêu', v: x.target == null ? 'Chưa có' : fN(x.target) },
+                ],
+              },
+            }))}
+            pace={ctx.pace}
+            lw={52}
+            rw={84}
+          />
+        </ChartCard>
+      ) : (
+        <Empty eb="Học sinh mới so mục tiêu" span="s4" />
+      )}
+      <ChartCard
+        span="s12"
+        h="h300"
+        sec="ketqua"
+        eb="Doanh số 12 tháng · Mới (đậm) và Tái tục (nhạt) · toàn công ty"
+        title={
+          ttShare != null
+            ? `Tái tục chiếm ${fP(ttShare)} doanh số 12 tháng`
+            : 'Chưa có doanh số 12 tháng'
+        }
+        tools={
+          <Legend
+            items={[
+              { label: 'Mới', color: 'var(--text-3)' },
+              { label: 'Tái tục', color: 'color-mix(in srgb,var(--text-3) 45%,var(--surface))' },
+              { label: 'Mục tiêu', color: 'var(--text-2)', kind: 'line' },
+            ]}
+          />
+        }
+        foot={
+          <>
+            Đơn nạp từ Sheet trước 07/2026 chưa có giá{' '}
+            <DataChip why="Đơn nạp từ Sheet không có giá, doanh số tháng cũ bị thiếu (concept mục 5.4)" />
+          </>
+        }
+      >
+        <SmallMultiples12
+          panels={[
+            {
+              cs: 0,
+              name: 'Toàn công ty',
+              sub: fMoney(num(ds?.value) ?? 0),
+              months: months.map((x) => ({
+                label: monthShort(String(x.month).slice(0, 7)),
+                moi: toTrieu(num(x.new) ?? 0),
+                tt: toTrieu((num(x.renew) ?? 0) + (num(x.renew_out) ?? 0)),
+                target: num(x.target) == null ? null : toTrieu(num(x.target) ?? 0),
+              })),
+            },
+          ]}
+        />
+      </ChartCard>
+      {m3Rows.length ? (
+        <ChartCard
+          span="s6"
+          sec="ketqua"
+          eb="Doanh số trên mỗi HS mới"
+          title={
+            m3W?.v != null
+              ? `${m3W.b.name} thu ${fMoney(m3W.v)} mỗi HS mới, thấp nhất hệ thống`
+              : 'Chưa có HS mới'
+          }
+          foot="Giảm thì đang bán gói ngắn hoặc giảm giá sâu"
+        >
+          <HBarsChart
+            rows={m3Rows.map((x) => ({
+              cs: x.b.slot,
+              name: x.b.name,
+              v: toTrieu(x.v ?? 0),
+              lab: x.v == null ? '—' : fMoney(x.v),
+              tip: {
+                title: x.b.name,
+                rows: [
+                  tipRow(x.b, 'DS / HS mới', x.v == null ? '—' : fMoney(x.v)),
+                  { n: 'Kỳ so sánh', v: x.cmp == null ? '—' : fMoney(x.cmp) },
+                ],
+              },
+            }))}
+            min={0}
+            refs={
+              m3Avg != null
+                ? [
+                    {
+                      v: toTrieu(m3Avg),
+                      label: `TB hệ thống ${fMoney(m3Avg)}`,
+                      cls: 'avg',
+                      bottom: true,
+                    },
+                  ]
+                : []
+            }
+          />
+        </ChartCard>
+      ) : (
+        <Empty eb="Doanh số trên mỗi HS mới" />
+      )}
+      {m4Rows.length ? (
+        <ChartCard
+          span="s6"
+          sec="ketqua"
+          bad={gap != null && m4W?.v != null && m4Avg != null && m4W.v > m4Avg + gap}
+          eb="% chiết khấu trên doanh số mới"
+          title={
+            m4W?.v != null && m4Avg != null
+              ? `${m4W.b.name} chiết khấu ${fD(m4W.v, 1)}%, cao hơn trung bình ${fD(m4W.v - m4Avg, 1)} điểm`
+              : 'Chưa có đơn mới'
+          }
+          {...(gap != null
+            ? { foot: `Cao hơn trung bình ${fD(gap, 0)} điểm: kèm lại kịch bản tư vấn` }
+            : {})}
+        >
+          <HBarsChart
+            rows={m4Rows.map((x) => ({
+              cs: x.b.slot,
+              name: x.b.name,
+              v: x.v ?? 0,
+              lab: x.v == null ? '—' : `${fD(x.v, 1)}%`,
+              st:
+                x.v == null || m4Avg == null || gap == null
+                  ? null
+                  : x.v > m4Avg + gap
+                    ? 'b'
+                    : x.v > m4Avg
+                      ? 'w'
+                      : 'g',
+              tip: {
+                title: x.b.name,
+                rows: [
+                  tipRow(x.b, 'Chiết khấu', x.v == null ? '—' : `${fD(x.v, 1)}%`),
+                  { n: 'TB hệ thống', v: m4Avg == null ? '—' : `${fD(m4Avg, 1)}%` },
+                ],
+              },
+            }))}
+            min={0}
+            refs={[
+              ...(m4Avg != null
+                ? [{ v: m4Avg, label: `TB ${fD(m4Avg, 1)}%`, cls: 'avg' as const, bottom: true }]
+                : []),
+              ...(m4Avg != null && gap != null
+                ? [{ v: m4Avg + gap, label: `Ngưỡng TB + ${fD(gap, 0)} điểm` }]
+                : []),
+            ]}
+          />
+        </ChartCard>
+      ) : (
+        <Empty eb="% chiết khấu trên doanh số mới" />
+      )}
+    </>
+  );
+}
+
+/* ------------------------------ Tuyển sinh ------------------------------ */
+
+const STEP_NAME: Record<string, [string, string]> = {
+  KHACH_MOI: ['Lead', 'Lead'],
+  CO_HOI: ['Cơ hội', 'Cơ hội'],
+  HEN_TEST: ['Hẹn test', 'Hẹn'],
+  DA_TEST: ['Đã test', 'Test'],
+  CHOT: ['Chốt', 'Chốt'],
+};
+const RATE_NAME: Record<string, string> = {
+  CO_HOI: 'Lead → Cơ hội',
+  HEN_TEST: 'Cơ hội → Hẹn test',
+  DA_TEST: 'Hẹn test → Đã test',
+  CHOT: 'Đã test → Chốt',
+};
+const LOSS_GROUP: Record<string, string | null> = {
+  KHONG_LIEN_LAC: 'L2',
+  KHONG_NHU_CAU: 'L3',
+  DO_DU: null,
+};
+
+function TuyenSinh({ m, ctx }: { m: SectionResult['metrics']; ctx: Ctx }) {
+  const names = useCatalogNames();
+  const nameOf = (cat: string, code: string) =>
+    names.data?.find((i) => i.catalog_code === cat && i.code === code)?.name ?? code;
+  const fun = joinBranches(m.M05_SO_DAT_BUOC?.by_branch, ctx.branches).map(({ b, r }) => ({
+    b,
+    steps: ((r.value ?? []) as { step: string; count: unknown }[]).map((s) => ({
+      name: STEP_NAME[s.step]?.[0] ?? s.step,
+      short: STEP_NAME[s.step]?.[1] ?? s.step,
+      v: num(s.count) ?? 0,
+    })),
+  }));
+  const fmax = Math.max(1, ...fun.map((x) => x.steps[0]?.v ?? 0));
+  const lowClose = pick(fun, (x) => (x.steps[0]?.v ? (x.steps[4]?.v ?? 0) / x.steps[0].v : null));
+  const rates = joinBranches(m.M06_TI_LE_QUA_BUOC?.by_branch, ctx.branches).map(({ b, r }) => ({
+    b,
+    rates: (r.value ?? []) as { step: string; value: unknown; status: unknown }[],
+  }));
+  const sys = (m.M06_TI_LE_QUA_BUOC?.system_avg ?? {}) as Record<string, unknown>;
+  let worst: { step: string; b: ReportBranch; v: number; avg: number } | null = null;
+  for (const step of Object.keys(RATE_NAME)) {
+    const avg = ratio(sys[step]);
+    if (avg == null) continue;
+    for (const x of rates) {
+      const v = ratio(x.rates.find((r) => r.step === step)?.value);
+      if (v != null && (!worst || avg - v > worst.avg - worst.v)) worst = { step, b: x.b, v, avg };
+    }
+  }
+  const tested = joinBranches(m.M07_HS_DA_TEST?.by_branch, ctx.branches).map(({ b, r }) => ({
+    b,
+    levels: (r.levels ?? {}) as Record<string, unknown>,
+  }));
+  const levelCodes = Array.from(new Set(tested.flatMap((x) => Object.keys(x.levels)))).sort();
+  const lost = joinBranches(m.M08_CO_HOI_MAT?.by_branch, ctx.branches).map(({ b, r }) => ({
+    b,
+    total: num(r.value) ?? 0,
+    groups: (r.groups ?? {}) as Record<string, unknown>,
+  }));
+  const lostAll = lost.reduce((a, x) => a + x.total, 0);
+  const groupLabel = (g: string) => {
+    const stage = LOSS_GROUP[g];
+    return stage ? nameOf('OPP_STAGE', stage) : g === 'DO_DU' ? 'Không đăng ký sau tư vấn' : g;
+  };
+  const ramp = [100, 78, 56, 36, 18]; // allow-number: độ đậm màu (%) chép từ bản mẫu
+  return (
+    <>
+      {fun.length ? (
+        <ChartCard
+          span="s12"
+          h="h300"
+          sec="tuyensinh"
+          eb="Số đạt từng bước · Lead → Chốt · cùng thang"
+          title={
+            lowClose
+              ? `${lowClose.b.name} chốt ${fP((lowClose.steps[4]?.v ?? 0) / (lowClose.steps[0]?.v || 1), 1)} số lead, thấp nhất hệ thống`
+              : 'Chưa có cơ hội trong kỳ'
+          }
+          foot={
+            <>
+              Lịch sử giai đoạn cơ hội chỉ có từ mig 910{' '}
+              <DataChip why="Phễu và cohort cũ hơn mig 910 không đáng tin (concept mục 5.3)" />
+            </>
+          }
+        >
+          <div className="plot">
+            <div className="panes">
+              {fun.map((x, i) => (
+                <div
+                  key={x.b.id}
+                  className={i ? 'vsep' : ''}
+                  style={i ? { paddingLeft: 28 } : undefined}
+                  data-cs={x.b.slot}
+                >
+                  <div className="pt">
+                    <b
+                      style={{
+                        color: 'var(--text)',
+                        fontWeight: 600, // allow-number: độ đậm chữ chép từ bản mẫu
+                      }}
+                    >
+                      {x.b.name}
+                    </b>{' '}
+                    · chốt {fP((x.steps[4]?.v ?? 0) / (x.steps[0]?.v || 1), 1)} số lead
+                  </div>
+                  <FunnelChart className="pp" cs={x.b.slot} compact max={fmax} steps={x.steps} />
+                </div>
+              ))}
+            </div>
+          </div>
+        </ChartCard>
+      ) : (
+        <Empty eb="Số đạt từng bước" span="s12" />
+      )}
+      <ChartCard
+        span="s6"
+        sec="tuyensinh"
+        bad={worst != null && worst.avg - worst.v >= 0.1}
+        eb="Tỉ lệ qua từng bước · so với trung bình hệ thống"
+        title={
+          worst
+            ? `Bước ${RATE_NAME[worst.step]} đang nghẽn ở ${worst.b.name} (${fP(worst.v)} so TB ${fP(worst.avg)})`
+            : 'Chưa đủ số để so từng bước'
+        }
+        foot="Ô đỏ, ô vàng: trạng thái so với trung bình hệ thống (ngưỡng ở Tham số)"
+      >
+        <table className="steptbl">
+          <thead>
+            <tr>
+              <th>Bước</th>
+              {rates.map((x) => (
+                <th key={x.b.id} data-cs={x.b.slot}>
+                  <i className="sw" style={{ background: csColor(x.b.slot) }} />
+                  {x.b.code}
+                </th>
+              ))}
+              <th className="avg">TB hệ thống</th>
+            </tr>
+          </thead>
+          <tbody>
+            {Object.entries(RATE_NAME).map(([step, label]) => (
+              <tr key={step}>
+                <td className="st">{label}</td>
+                {rates.map((x) => {
+                  const r = x.rates.find((y) => y.step === step);
+                  const v = ratio(r?.value);
+                  const s = st(r?.status);
+                  return (
+                    <td key={x.b.id} className={`hc ${s === 'b' ? 'b' : s === 'w' ? 'w' : ''}`}>
+                      {v == null ? '—' : fP(v)}
+                    </td>
+                  );
+                })}
+                <td className="avg">
+                  {ratio(sys[step]) == null ? '—' : fP(ratio(sys[step]) ?? 0)}
+                </td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </ChartCard>
+      <CohortCard ctx={ctx} />
+      {tested.length && levelCodes.length ? (
+        <ChartCard
+          span="s6"
+          sec="tuyensinh"
+          eb="HS đã test theo học lực · cơ cấu 100%"
+          title={`${fN(tested.reduce((a, x) => a + Object.values(x.levels).reduce<number>((s, v) => s + (num(v) ?? 0), 0), 0))} học sinh đã test trong kỳ`}
+          foot="Học lực xếp theo kết quả phiếu test"
+        >
+          <Stack100Chart
+            rows={tested.map((x) => ({
+              cs: x.b.slot,
+              name: x.b.name,
+              parts: levelCodes.map((c) => num(x.levels[c]) ?? 0),
+              abs: levelCodes.map((c) => num(x.levels[c]) ?? 0),
+            }))}
+            defs={levelCodes.map((c, i) => ({
+              name: nameOf('OPP_SUBSTAGE', c),
+              color: () => mix('var(--brand)', ramp[i % ramp.length] ?? 100), // allow-number: độ đậm màu (%) chép từ bản mẫu
+              tc: i < 2 ? 'var(--on-strong)' : 'var(--text)',
+            }))}
+          />
+        </ChartCard>
+      ) : (
+        <Empty eb="HS đã test theo học lực" />
+      )}
+      {lostAll ? (
+        <ChartCard
+          span="s6"
+          sec="tuyensinh"
+          eb="Cơ hội đã mất theo nhóm lý do · % số cơ hội mất của từng cơ sở"
+          title={`${fN(lostAll)} cơ hội đã mất trong kỳ`}
+        >
+          <table className="steptbl losttbl">
+            <thead>
+              <tr>
+                <th>Nhóm lý do</th>
+                {lost.map((x) => (
+                  <th key={x.b.id} data-cs={x.b.slot}>
+                    <i className="sw" style={{ background: csColor(x.b.slot) }} />
+                    {x.b.code}
+                  </th>
+                ))}
+                <th className="avg">Hệ thống</th>
+              </tr>
+            </thead>
+            <tbody>
+              {Object.keys(LOSS_GROUP).map((g) => {
+                const all = lost.reduce((a, x) => a + (num(x.groups[g]) ?? 0), 0);
+                return (
+                  <tr key={g}>
+                    <td className="st">{groupLabel(g)}</td>
+                    {lost.map((x) => {
+                      const v = x.total ? (num(x.groups[g]) ?? 0) / x.total : 0;
+                      return (
+                        <td
+                          key={x.b.id}
+                          className="lc"
+                          style={{
+                            background: `color-mix(in srgb,var(--brand) ${Math.round(6 + v * 150)}%,transparent)`, // allow-number: độ đậm màu chép từ bản mẫu
+                            color: v > 0.28 ? 'var(--on-strong)' : 'var(--text)', // allow-number: ngưỡng đổi màu chữ chép từ bản mẫu
+                          }}
+                        >
+                          {fP(v)}
+                        </td>
+                      );
+                    })}
+                    <td className="avg">{fP(all / lostAll)}</td>
+                  </tr>
+                );
+              })}
+            </tbody>
+          </table>
+        </ChartCard>
+      ) : (
+        <Empty eb="Cơ hội đã mất theo nhóm lý do" />
+      )}
+    </>
+  );
+}
+
+const GRAINS: readonly (readonly [CohortGrain, string])[] = [
+  ['NGAY', 'Ngày'],
+  ['TUAN', 'Tuần'],
+  ['THANG', 'Tháng'],
+];
+const TARGETS: readonly (readonly [CohortTarget, string])[] = [
+  ['CHOT', 'Chốt'],
+  ['DA_TEST', 'Đã test'],
+  ['HEN_TEST', 'Hẹn test'],
+];
+const GRAIN_UNIT: Record<CohortGrain, [string, string]> = {
+  NGAY: ['ngày', 'N'],
+  TUAN: ['tuần', 'T'],
+  THANG: ['tháng', 'Th'],
+};
+
+function CohortCard({ ctx }: { ctx: Ctx }) {
+  const [grain, setGrain] = useState<CohortGrain>('TUAN');
+  const [target, setTarget] = useState<CohortTarget>('CHOT');
+  const q = useCohort(target, grain);
+  const tgL = TARGETS.find((t) => t[0] === target)?.[1].toLowerCase() ?? '';
+  const [uL, pf] = GRAIN_UNIT[grain];
+  const cols = q.data?.meta.cols ?? 0;
+  const series = (q.data?.branches ?? []).flatMap((r) => {
+    const b = ctx.branches.find((x) => x.id === r.id);
+    return b
+      ? [
+          {
+            cs: b.slot,
+            name: b.name,
+            short: b.code,
+            values: (r.average ?? []).map((v) => ratio(v)),
+          },
+        ]
+      : [];
+  });
+  const k = Math.min(4, cols - 1); // allow-number: kỳ đọc câu kết luận, như bản mẫu
+  const at = (s: (typeof series)[number]) => s.values[k] ?? null;
+  const lo = pick(series, at);
+  const hi = pick(series, at, true);
+  return (
+    <ChartCard
+      span="s6"
+      sec="tuyensinh"
+      eb={`Cohort chuyển đổi · % ${tgL} luỹ kế`}
+      title={
+        lo && hi && k >= 0
+          ? `${lo.name} ${tgL} chậm nhất: sau ${k} ${uL} đạt ${fP(at(lo) ?? 0)}, ${hi.name} đạt ${fP(at(hi) ?? 0)}`
+          : q.isPending
+            ? 'Đang tải…'
+            : 'Chưa đủ nhóm cơ hội để so'
+      }
+      ctl={
+        <>
+          <Seg label="Kỳ" options={GRAINS} value={grain} onChange={setGrain} />
+          <Seg label="Bước" options={TARGETS} value={target} onChange={setTarget} />
+        </>
+      }
+      foot={`Nhóm = cơ hội tạo cùng ${uL} · đường là trung bình có trọng số theo cỡ nhóm`}
+    >
+      {q.isError ? (
+        <div className="ch-f">{errorOf(q.error).message}</div>
+      ) : (
+        cols > 0 && (
+          <LinesChart
+            labels={Array.from({ length: cols }, (_, i) => `${pf}${i}`)}
+            series={series}
+            yMin={0}
+            yFmt={(v) => fP(v)}
+            vFmt={(v) => fP(v)}
+            xEvery={grain === 'NGAY' ? 5 : 1} // allow-number: thưa nhãn trục theo ngày, chép từ bản mẫu
+            rw={96}
+            tipTitle={(i) => `${pf}${i} · sau ${i} ${uL}`}
+          />
+        )
+      )}
+    </ChartCard>
+  );
+}
+
+/* ------------------------------ Tái tục & quy mô ------------------------------ */
+
+function monthSeries(mt: Metric | undefined) {
+  return ((mt?.series ?? []) as { month?: string; week?: string; value: unknown }[]).map((x) => ({
+    label: x.month
+      ? monthShort(x.month.slice(0, 7))
+      : `${String(x.week).slice(8, 10)}/${String(x.week).slice(5, 7)}`,
+    v: x.value,
+  }));
+}
+
+function TaiTuc({ m, ctx, month }: { m: SectionResult['metrics']; ctx: Ctx; month: string }) {
+  const due = joinBranches(m.M09_PHIEU_DEN_LUOT?.by_branch, ctx.branches).map(({ b, r }) => {
+    const t = (r.this_month ?? {}) as Record<string, unknown>;
+    return {
+      b,
+      chot: num(t.chot) ?? 0,
+      open: (num(t.open_cnt) ?? 0) + (num(t.no_ticket) ?? 0),
+      lost: num(t.lost) ?? 0,
+      stop: num(t.stopped) ?? 0,
+    };
+  });
+  const lostW = pick(due, (x) => x.lost, true);
+  const m10 = m.M10_TAI_TUC;
+  const tt = joinBranches(m10?.by_branch, ctx.branches).map(({ b, r }) => ({
+    b,
+    v: ratio(r.value),
+    n: num(r.n),
+    s: st(r.status),
+  }));
+  const ttW = pick(tt, (x) => x.v);
+  const renewBad = ctx.th.bc_renew_bad_pct;
+  const ttSeries = monthSeries(m10);
+  const m11 = m.M11_DS_MOI_PHIEU;
+  const dsp = joinBranches(m11?.by_branch, ctx.branches).map(({ b, r }) => ({
+    b,
+    v: num(r.value),
+  }));
+  const dspAvg = num(m11?.value);
+  const dspW = pick(dsp, (x) => x.v);
+  const next = joinBranches(m.M12_TIEM_NANG?.by_branch, ctx.branches).map(({ b, r }) => ({
+    b,
+    value: num(r.value),
+    target: num(r.target),
+    v: reach(num(r.value), num(r.target)),
+  }));
+  const nextW = pick(next, (x) => x.v);
+  const nextMonth = shiftMonth(month, 1);
+  const m14 = m.M14_TI_LE_ROI;
+  const roi = joinBranches(m14?.by_branch, ctx.branches).map(({ b, r }) => ({
+    b,
+    v: ratio(r.dropout),
+    s: st(r.status),
+  }));
+  const roiW = pick(roi, (x) => x.v, true);
+  const dropBad = ctx.th.bc_dropout_bad_pct;
+  const m13 = m.M13_DANG_HOC;
+  const act = joinBranches(m13?.by_branch, ctx.branches).map(({ b, r }) => ({
+    b,
+    end: num(r.value) ?? 0,
+    start: num(r.start) ?? 0,
+    inn: num(r.in) ?? 0,
+    out: num(r.out) ?? 0,
+  }));
+  const net = (x: (typeof act)[number]) => x.end - x.start;
+  const netW = pick(act, net);
+  const actSeries = monthSeries(m13);
+  const m15 = m.M15_CHUYEN_CAN;
+  const cc = joinBranches(m15?.by_branch, ctx.branches).map(({ b, r }) => ({
+    b,
+    v: ratio(r.value),
+    s: st(r.status),
+  }));
+  const ccW = pick(cc, (x) => x.v);
+  const ccSeries = monthSeries(m15);
+  const good = ctx.th.bc_attend_good_pct;
+  const bad = ctx.th.bc_attend_bad_pct;
+  return (
+    <>
+      {due.length ? (
+        <ChartCard
+          span="s4"
+          sec="taituc"
+          eb="Phiếu đến lượt tháng này"
+          title={
+            lostW && lostW.lost
+              ? `${lostW.b.name} đã mất ${fN(lostW.lost)} phiếu, nhiều nhất hệ thống`
+              : 'Chưa có phiếu mất'
+          }
+        >
+          <StackColsChart
+            cw={34}
+            groups={due.map((x) => ({
+              cs: x.b.slot,
+              name: x.b.code,
+              parts: [x.chot, x.open, x.lost, x.stop],
+            }))}
+            defs={[
+              {
+                name: 'Đã chốt',
+                color: (c) => (c ? csColor(c) : 'var(--text-3)'),
+                tc: 'var(--on-strong)',
+              },
+              {
+                name: 'Còn mở',
+                color: (c) => mix(c ? csColor(c) : 'var(--text-3)', 40),
+                tc: 'var(--text)',
+              },
+              { name: 'Mất', color: () => 'var(--cmp)', tc: 'var(--text)' },
+              { name: 'Dừng học', color: () => mix('var(--cmp)', 45), tc: 'var(--text)' },
+            ]}
+          />
+        </ChartCard>
+      ) : (
+        <Empty eb="Phiếu đến lượt tháng này" span="s4" />
+      )}
+      <ChartCard
+        span="s8"
+        sec="taituc"
+        bad={ttW?.s === 'b'}
+        eb={`Tỉ lệ tái tục${renewBad != null ? ` · ngưỡng ${fD(renewBad, 0)}%` : ''}`}
+        title={
+          ttW?.v != null
+            ? `${ttW.b.name} tái tục ${fP(ttW.v)}, thấp nhất hệ thống`
+            : 'Chưa có phiếu chốt hay mất trong kỳ'
+        }
+        foot="Không tính phiếu học sinh dừng học (lý do hệ thống «Học sinh dừng học»)"
+      >
+        <div className="plot">
+          <div className="panes">
+            <div style={{ flex: 0.85 }}>
+              <div className="pt">
+                {monthShort(month)} · {tt.length} cơ sở
+              </div>
+              <HBarsChart
+                rows={tt.map((x) => ({
+                  cs: x.b.slot,
+                  name: x.b.code,
+                  v: x.v ?? 0,
+                  lab: x.v == null ? '—' : fP(x.v),
+                  st: x.s,
+                  tip: {
+                    title: x.b.name,
+                    rows: [
+                      tipRow(x.b, 'Tỉ lệ tái tục', x.v == null ? '—' : fP(x.v)),
+                      { n: 'Phiếu chốt + mất', v: fN(x.n ?? 0) },
+                    ],
+                  },
+                }))}
+                lw={52}
+                rw={44}
+                min={0}
+                max={1}
+                refs={
+                  renewBad != null
+                    ? [{ v: ratio(renewBad) ?? 0, label: `Ngưỡng ${fD(renewBad, 0)}%` }]
+                    : []
+                } // allow-number: đơn vị phần trăm
+              />
+            </div>
+            <div className="vsep" style={{ paddingLeft: 28, flex: 1.15 }}>
+              <div className="pt">12 tháng · toàn công ty</div>
+              <LinesChart
+                labels={ttSeries.map((x) => x.label)}
+                series={[
+                  { name: 'Toàn công ty', short: 'Cty', values: ttSeries.map((x) => ratio(x.v)) },
+                ]}
+                {...(renewBad != null
+                  ? { refs: [{ v: ratio(renewBad) ?? 0, label: `Ngưỡng ${fD(renewBad, 0)}%` }] }
+                  : {})} // allow-number: đơn vị phần trăm
+                yFmt={(v) => fP(v)}
+                vFmt={(v) => fP(v)}
+                xEvery={2}
+                rw={76}
+                lw={36}
+              />
+            </div>
+          </div>
+        </div>
+      </ChartCard>
+      {dsp.length ? (
+        <ChartCard
+          span="s4"
+          sec="taituc"
+          eb="Doanh số trên mỗi phiếu chốt"
+          title={
+            dspW?.v != null
+              ? `${dspW.b.name} bán gói tái tục nhỏ nhất: ${fMoney(dspW.v)} mỗi phiếu`
+              : 'Chưa có phiếu chốt'
+          }
+        >
+          <HBarsChart
+            rows={dsp.map((x) => ({
+              cs: x.b.slot,
+              name: x.b.code,
+              v: toTrieu(x.v ?? 0),
+              lab: x.v == null ? '—' : fMoney(x.v),
+              tip: {
+                title: x.b.name,
+                rows: [
+                  tipRow(x.b, 'DS / phiếu chốt', x.v == null ? '—' : fMoney(x.v)),
+                  { n: 'TB hệ thống', v: dspAvg == null ? '—' : fMoney(dspAvg) },
+                ],
+              },
+            }))}
+            lw={52}
+            min={0}
+            refs={
+              dspAvg != null
+                ? [{ v: toTrieu(dspAvg), label: `TB ${fMoney(dspAvg)}`, cls: 'avg', bottom: true }]
+                : []
+            }
+          />
+        </ChartCard>
+      ) : (
+        <Empty eb="Doanh số trên mỗi phiếu chốt" span="s4" />
+      )}
+      {next.length ? (
+        <ChartCard
+          span="s4"
+          sec="taituc"
+          bad={nextW?.v != null && nextW.v < 1}
+          eb={`Tái tục tiềm năng ${monthShort(nextMonth)} so mục tiêu`}
+          title={
+            nextW?.v != null
+              ? `${nextW.b.name} chỉ có ${fP(nextW.v)} mục tiêu tái tục tháng sau`
+              : 'Chưa có mục tiêu tái tục tháng sau'
+          }
+          foot="Thiếu so mục tiêu thì bù bằng tuyển mới"
+        >
+          <ProgressChart
+            rows={next.map((x) => ({
+              cs: x.b.slot,
+              name: x.b.code,
+              v: x.v ?? 0,
+              st: x.v == null ? null : x.v >= 1 ? 'g' : 'b',
+              val: fMoney(x.value ?? 0),
+              pct: x.v == null ? '—' : fP(x.v),
+              tip: {
+                title: `${x.b.name} · ${monthShort(nextMonth)}`,
+                rows: [
+                  tipRow(x.b, 'Tiềm năng', fMoney(x.value ?? 0)),
+                  { n: 'Mục tiêu tái tục', v: x.target == null ? 'Chưa có' : fMoney(x.target) },
+                ],
+              },
+            }))}
+            lw={46}
+            rw={112} // allow-number: hình học (px) chép từ bản mẫu
+          />
+        </ChartCard>
+      ) : (
+        <Empty eb={`Tái tục tiềm năng ${monthShort(nextMonth)} so mục tiêu`} span="s4" />
+      )}
+      {roi.length ? (
+        <ChartCard
+          span="s4"
+          sec="taituc"
+          bad={roiW?.s === 'b'}
+          eb={`Tỉ lệ dừng học giữa chừng${dropBad != null ? ` · ngưỡng ${fD(dropBad, 0)}%` : ''}`}
+          title={
+            roiW?.v != null
+              ? `${roiW.b.name} có ${fP(roiW.v, 1)} học sinh dừng giữa chừng`
+              : 'Chưa có học sinh đang học đầu kỳ'
+          }
+          foot="Không tính học sinh hết gói không tái tục"
+        >
+          <HBarsChart
+            rows={roi.map((x) => ({
+              cs: x.b.slot,
+              name: x.b.code,
+              v: x.v ?? 0,
+              lab: x.v == null ? '—' : fP(x.v, 1),
+              st: x.s,
+              tip: {
+                title: x.b.name,
+                rows: [tipRow(x.b, 'Dừng giữa chừng', x.v == null ? '—' : fP(x.v, 1))],
+              },
+            }))}
+            lw={52}
+            min={0}
+            refs={
+              dropBad != null
+                ? [{ v: ratio(dropBad) ?? 0, label: `Ngưỡng ${fD(dropBad, 0)}%` }]
+                : []
+            } // allow-number: đơn vị phần trăm
+          />
+        </ChartCard>
+      ) : (
+        <Empty eb="Tỉ lệ dừng học giữa chừng" span="s4" />
+      )}
+      <ChartCard
+        span="s6"
+        sec="taituc"
+        bad={netW != null && net(netW) < 0}
+        eb="Học sinh đang học cuối kỳ · tăng giảm ròng"
+        title={
+          netW && net(netW) < 0
+            ? `${netW.b.name} giảm ròng ${fN(Math.abs(net(netW)))} học sinh`
+            : 'Mọi cơ sở giữ hoặc tăng số học sinh đang học'
+        }
+      >
+        <div className="plot">
+          <div className="panes">
+            <div>
+              <div className="pt">Cuối kỳ · ròng trong kỳ</div>
+              <HBarsChart
+                rows={act.map((x) => ({
+                  cs: x.b.slot,
+                  name: x.b.code,
+                  v: x.end,
+                  lab: `${fN(x.end)}  ${net(x) >= 0 ? '+' : '−'}${fN(Math.abs(net(x)))}`,
+                  st: net(x) >= 0 ? 'g' : 'b',
+                  tip: {
+                    title: x.b.name,
+                    rows: [
+                      tipRow(x.b, 'Đầu kỳ', fN(x.start)),
+                      { n: 'Vào lớp', v: `+${fN(x.inn)}` },
+                      { n: 'Rời lớp', v: `−${fN(x.out)}` },
+                      { n: 'Cuối kỳ', v: fN(x.end) },
+                    ],
+                    foot: `Ròng ${net(x) >= 0 ? '+' : '−'}${fN(Math.abs(net(x)))}`,
+                    fc: net(x) >= 0 ? 'g' : 'b',
+                  },
+                }))}
+                lw={52}
+                rw={72}
+                min={0}
+              />
+            </div>
+            <div className="vsep" style={{ paddingLeft: 28 }}>
+              <div className="pt">12 tháng · toàn công ty</div>
+              <LinesChart
+                labels={actSeries.map((x) => x.label)}
+                series={[
+                  { name: 'Toàn công ty', short: 'Cty', values: actSeries.map((x) => num(x.v)) },
+                ]}
+                yFmt={fN}
+                vFmt={fN}
+                xEvery={3}
+                rw={70}
+                lw={36}
+              />
+            </div>
+          </div>
+        </div>
+      </ChartCard>
+      <ChartCard
+        span="s6"
+        sec="taituc"
+        bad={ccW?.s === 'b'}
+        eb={`Chuyên cần 30 ngày · theo tuần${good != null && bad != null ? ` · dải ${fD(bad, 0)}–${fD(good, 0)}%` : ''}`}
+        title={
+          ccW?.v != null
+            ? `${ccW.b.name} chuyên cần thấp nhất, còn ${fP(ccW.v, 1)}`
+            : 'Chưa có buổi điểm danh trong kỳ'
+        }
+        foot="Chuyên cần giảm thì 1–2 tháng sau tái tục giảm"
+      >
+        <div className="plot">
+          <div className="panes">
+            <div style={{ flex: 0.85 }}>
+              <div className="pt">Trong kỳ · {cc.length} cơ sở</div>
+              <HBarsChart
+                rows={cc.map((x) => ({
+                  cs: x.b.slot,
+                  name: x.b.code,
+                  v: x.v ?? 0,
+                  lab: x.v == null ? '—' : fP(x.v, 1),
+                  st: x.s,
+                  tip: {
+                    title: x.b.name,
+                    rows: [tipRow(x.b, 'Chuyên cần', x.v == null ? '—' : fP(x.v, 1))],
+                  },
+                }))}
+                lw={52}
+                rw={52}
+                min={0}
+                max={1}
+                {...(good != null && bad != null
+                  ? { band: [ratio(bad) ?? 0, ratio(good) ?? 0] as [number, number] }
+                  : {})} // allow-number: đơn vị phần trăm
+              />
+            </div>
+            <div className="vsep" style={{ paddingLeft: 28, flex: 1.15 }}>
+              <div className="pt">Theo tuần · toàn công ty</div>
+              <LinesChart
+                labels={ccSeries.map((x) => x.label)}
+                series={[
+                  { name: 'Toàn công ty', short: 'Cty', values: ccSeries.map((x) => ratio(x.v)) },
+                ]}
+                {...(good != null && bad != null
+                  ? {
+                      band: [ratio(bad) ?? 0, ratio(good) ?? 0] as [number, number],
+                      bandLabel: `Dải an toàn ${fD(bad, 0)}–${fD(good, 0)}%`,
+                    } // allow-number: đơn vị phần trăm
+                  : {})}
+                yFmt={(v) => fP(v)}
+                vFmt={(v) => fP(v, 1)}
+                xEvery={2}
+                rw={76}
+                lw={36}
+              />
+            </div>
+          </div>
+        </div>
+      </ChartCard>
+    </>
+  );
+}
+
+/* ------------------------------ Lớp ------------------------------ */
+
+type DimKey = 'branch' | 'grade' | 'subject' | 'ctype' | 'level' | 'mode';
+const DIMS: readonly (readonly [DimKey, string])[] = [
+  ['branch', 'Cơ sở'],
+  ['grade', 'Khối'],
+  ['subject', 'Môn'],
+  ['ctype', 'Loại lớp'],
+  ['level', 'Trình độ'],
+  ['mode', 'Hình thức'],
+];
+type ScaleRow = {
+  key: string;
+  label: string;
+  classes: unknown;
+  students: unknown;
+  avg_size: unknown;
+  fill_pct: unknown;
+};
+
+function Lop({ m, ctx }: { m: SectionResult['metrics']; ctx: Ctx }) {
+  const [dim, setDim] = useState<DimKey>('branch');
+  const sc = m.QUY_MO_LOP;
+  const byDim = (sc?.by_dim ?? {}) as Partial<Record<DimKey, ScaleRow[]>>;
+  const rows = byDim[dim] ?? [];
+  const mx = Math.max(1, ...rows.map((r) => num(r.students) ?? 0));
+  const big = pick(rows, (r) => num(r.students), true);
+  const lowF = pick(rows, (r) => ratio(r.fill_pct));
+  const avg = num(sc?.avg_size);
+  const fill = ratio(sc?.fill_pct);
+  const fz = joinBranches(m.M16_LAP_DAY?.by_branch, ctx.branches).map(({ b, r }) => ({
+    b,
+    parts: [num(r.VANG) ?? 0, num(r.VUA) ?? 0, num(r.DAY) ?? 0],
+  }));
+  const fzW = pick(
+    fz,
+    (x) => {
+      const t = x.parts[0]! + x.parts[1]! + x.parts[2]!;
+      return t ? x.parts[0]! / t : null;
+    },
+    true,
+  );
+  const dec = (v: number) => fD(v, 1);
+  return (
+    <>
+      <ChartCard
+        span="s12"
+        h="hauto"
+        sec="lop"
+        eb="Quy mô lớp · xem theo chiều"
+        title={
+          big
+            ? `${big.label} đông học sinh nhất (${fN(num(big.students) ?? 0)} lượt)${lowF && ratio(lowF.fill_pct) != null ? `; ${lowF.label} lấp đầy thấp nhất (${fP(ratio(lowF.fill_pct) ?? 0)})` : ''}`
+            : 'Chưa có lớp đang chạy'
+        }
+        tools={<Seg label="Chiều" options={DIMS} value={dim} onChange={setDim} />}
+        foot="Sĩ số TB và % lấp đầy chỉ tính lớp nhóm; kèm riêng hiện «—»"
+      >
+        <div className="sck">
+          <div>
+            <span>Lớp đang chạy</span>
+            <b>{fN(num(sc?.value) ?? 0)}</b>
+            <small>
+              {fN(num(sc?.group_classes) ?? 0)} lớp nhóm · {fN(num(sc?.private_classes) ?? 0)} kèm
+              riêng
+            </small>
+          </div>
+          <div>
+            <span>Học sinh trong lớp</span>
+            <b>{fN(num(sc?.students) ?? 0)}</b>
+            <small>một em học 2 lớp tính 2 lượt</small>
+          </div>
+          <div>
+            <span>Sĩ số TB lớp nhóm</span>
+            <b>{avg == null ? '—' : dec(avg)}</b>
+            <small>học sinh / lớp</small>
+          </div>
+          <div>
+            <span>% lấp đầy lớp nhóm</span>
+            <b>{fill == null ? '—' : fP(fill)}</b>
+            <small>sĩ số ÷ sĩ số tối đa</small>
+          </div>
+        </div>
+        <div className="sc-wrap">
+          <table className="sctbl">
+            <thead>
+              <tr>
+                <th>{DIMS.find((d) => d[0] === dim)?.[1]}</th>
+                <th className="num">Số lớp</th>
+                <th>Số học sinh</th>
+                <th className="num">Sĩ số TB</th>
+                <th className="num">% lấp đầy</th>
+              </tr>
+            </thead>
+            <tbody>
+              {rows.map((r) => {
+                const f = ratio(r.fill_pct);
+                const a = num(r.avg_size);
+                const s = num(r.students) ?? 0;
+                return (
+                  <tr key={r.key || r.label}>
+                    <td>{r.label}</td>
+                    <td className="num">{fN(num(r.classes) ?? 0)}</td>
+                    <td>
+                      <div className="scb">
+                        <i style={{ width: fP(Math.max(0.02, s / mx)) }} />
+                        <span>{fN(s)}</span>
+                      </div>
+                    </td>
+                    <td className="num">{a == null ? '—' : dec(a)}</td>
+                    <td
+                      className={`num${f == null ? ' mut' : f < 0.5 ? ' bt' : f > 0.9 ? ' gt' : ''}`}
+                    >
+                      {f == null ? '—' : fP(f)}
+                    </td>
+                  </tr>
+                );
+              })}
+            </tbody>
+          </table>
+        </div>
+      </ChartCard>
+      {fz.length ? (
+        <ChartCard
+          span="s12"
+          sec="lop"
+          eb="% lấp đầy lớp nhóm · số lớp theo mức"
+          title={
+            fzW
+              ? `${fzW.b.name} có ${fN(fzW.parts[0] ?? 0)} lớp sĩ số vắng, nên xem gộp lớp`
+              : 'Chưa có lớp nhóm'
+          }
+          foot="Mức lấp đầy theo tham số ngưỡng gộp và mở lớp"
+        >
+          <Stack100Chart
+            rows={fz.map((x) => ({ cs: x.b.slot, name: x.b.name, parts: x.parts, abs: x.parts }))}
+            defs={[
+              { name: 'Vắng', color: () => 'var(--warn)', tc: '#0F172A' },
+              { name: 'Vừa', color: () => mix('var(--brand)', 55), tc: 'var(--text)' },
+              { name: 'Đầy', color: () => 'var(--brand)', tc: 'var(--on-strong)' },
+            ]}
+          />
+        </ChartCard>
+      ) : (
+        <Empty eb="% lấp đầy lớp nhóm" span="s12" />
+      )}
+    </>
+  );
+}
