@@ -20,7 +20,7 @@ import { EmptyNote, ErrorCard } from '../ReportState';
 import { FunnelChart, SmallMultiples12 } from '../charts/shapes';
 import { IcGrowth, IcMoney, IcRenew, IcSpark, IcStudent } from '../icons';
 import { ReportSection } from '../ReportPages';
-import { useReport, type ReportBranch } from '../reportContext';
+import { branchLabel, useReport, type ReportBranch } from '../reportContext';
 import { monthLabel, monthShort, shiftMonth, type SectionKey } from '../reportNav';
 import {
   cmpLabelOf,
@@ -1366,7 +1366,12 @@ function Lop({ m, ctx }: { m: SectionResult['metrics']; ctx: Ctx }) {
   const [dim, setDim] = useState<DimKey>('branch');
   const sc = m.QUY_MO_LOP;
   const byDim = (sc?.by_dim ?? {}) as Partial<Record<DimKey, ScaleRow[]>>;
-  const rows = byDim[dim] ?? [];
+  // Chiều Cơ sở: nhãn là mã cơ sở (anh chốt 00:49 22/12), chỉ cơ sở có trên báo cáo (bỏ Hội sở nếu DB trả về).
+  const rows = (byDim[dim] ?? []).flatMap((r) => {
+    if (dim !== 'branch') return [r];
+    const b = ctx.branches.find((x) => x.id === r.key);
+    return b ? [{ ...r, label: branchLabel(b) }] : [];
+  });
   const mx = Math.max(1, ...rows.map((r) => num(r.students) ?? 0));
   const big = pick(rows, (r) => num(r.students), true);
   const lowF = pick(rows, (r) => ratio(r.fill_pct));

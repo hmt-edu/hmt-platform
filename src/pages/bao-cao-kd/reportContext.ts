@@ -5,6 +5,14 @@ import type { Compare, MonthKey, ReportFilters, SectionKey, Tier } from './repor
 /** Một cơ sở trong báo cáo: mã, tên, ô màu (1..8) theo thứ tự cố định của hệ thống. */
 export type ReportBranch = { id: string; code: string; name: string; slot: number };
 
+/**
+ * Nhãn cơ sở trên Báo cáo Kinh doanh: MÃ cơ sở (CS1, CS2…) ở mọi chỗ, kể cả tiêu đề kể chuyện, nhãn hàng biểu đồ, bảng,
+ * chú giải, bộ lọc (anh Trường chốt 00:49 22/12). Một hàm dùng chung để đổi cách hiện ở một chỗ.
+ */
+export function branchLabel(b: { code: string }): string {
+  return b.code;
+}
+
 export type ReportContext = {
   tier: Tier;
   filters: ReportFilters;
