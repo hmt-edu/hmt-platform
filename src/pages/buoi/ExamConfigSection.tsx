@@ -1,5 +1,5 @@
 // BUOI-02 khối «Bài kiểm tra» (thẻ 10.5, anh chốt qua Chat 20/12): vận hành nhập Phạm vi kiến thức và Điểm tối đa cho buổi Kiểm tra, kể cả buổi
-// giáo viên tự đánh dấu. Ghi bằng app.set_exam_config (quyền Buổi học · Sửa; buổi Nháp hoặc Đã chốt; đã có điểm thì máy chủ chặn). Giáo viên chỉ xem ở S08.
+// giáo viên tự đánh dấu. Ghi bằng app.set_exam_config (quyền Buổi học · Sửa; buổi Nháp hoặc Đã chốt; đã có điểm thì máy chủ chỉ khoá Điểm tối đa, Phạm vi vẫn sửa được). Giáo viên chỉ xem ở S08.
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useState } from 'react';
 import { errorOf, rpc, useDb } from '../../lib/db';

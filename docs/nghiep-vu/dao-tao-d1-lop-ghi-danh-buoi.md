@@ -82,7 +82,7 @@ Luật: R-V2-18 (Q-176), R-V2-19, R-V2-20, R-V2-38, R-V2-39; R-GV-01, R-GV-04 đ
 | `set_review_all_class(buổi, tiêu chí, mức)` | như trên | Nút "Cả lớp"; mức mặc định `review_all_class_level` |
 | `set_student_review_note(buổi, em, nhận xét, định hướng)` | như trên | Không bắt buộc; giáo viên sửa tới khi Hoàn thành |
 | `set_review_exported(buổi, em, đã xuất)` | Điểm danh · Xem | Cờ Đã xuất (R-V2-38), đặt được cả sau Hoàn thành |
-| `set_exam_config(buổi, phạm vi, tối đa, cách nhập, tối đa 3 nhóm)` | Buổi học · Sửa (không phải giáo viên) | Cấu hình buổi Kiểm tra |
+| `set_exam_config(buổi, phạm vi, tối đa, cách nhập, tối đa 3 nhóm)` | Buổi học · Sửa (không phải giáo viên) | Cấu hình buổi Kiểm tra. Đã có điểm chấm: chỉ khoá Điểm tối đa (và cách nhập cũ), Phạm vi kiến thức vẫn sửa được (mig 908, Chat chốt 21/12) |
 | `set_exam_scores(buổi, [{student_id, total?, status_code?}])` | giáo viên được phân công | Nhập điểm tổng và tình trạng bài kiểm tra (mig 905; bỏ nhập 3 nhóm) |
 | `correct_exam_score_after_done(...)` | Điểm danh · Duyệt | Sửa điểm sau Hoàn thành, bắt buộc lý do |
 | `review_average(dòng điểm danh)`, `parent_message_hint(buổi, em)` | đọc | Trung bình chưa làm tròn; mức 1 đến 4 và 3 câu mẫu |
