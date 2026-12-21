@@ -796,9 +796,9 @@ begin
   select app.bckd_pct(sum(a.present), sum(a.marked)), coalesce(sum(a.marked), 0),
          (select jsonb_agg(y.j) from (select jsonb_build_object('branch_id', b, 'value', app.bckd_pct(x.p, x.m), 'n', coalesce(x.m, 0),
                    'status', app.bckd_rate_status(app.bckd_pct(x.p, x.m), x.m::integer, app.get_setting_int('bc_attend_good_pct', b),
-                                 app.get_setting_int('bc_attend_bad_pct', b), true, b)))
+                                 app.get_setting_int('bc_attend_bad_pct', b), true, b)) as j
             from unnest(p_branches) b
-            left join (select a2.branch_id, sum(a2.present) as p, sum(a2.marked) as m from a a2 group by 1) x on x.branch_id = b),
+            left join (select a2.branch_id, sum(a2.present) as p, sum(a2.marked) as m from a a2 group by 1) x on x.branch_id = b) y),
          jsonb_build_object(
            'class', (select coalesce(jsonb_agg(jsonb_build_object('key', x.code, 'class_id', x.class_id, 'value', app.bckd_pct(x.p, x.m), 'n', x.m)
                                                order by app.bckd_pct(x.p, x.m) nulls last), '[]')
