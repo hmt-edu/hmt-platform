@@ -109,6 +109,7 @@ Menu ba bậc: nhóm (biểu tượng, đậm, mũi tên) → nhóm con đóng/m
 | CH-04 | Chính sách chiết khấu | Cấu hình · K10 | B | Máy tính | AD | % hoặc giờ tặng; hiệu lực từ/đến; mức tối đa; cần duyệt; áp dụng nhóm gói, cơ sở. **(26/10, Đ164)** Hai tab: Chiết khấu và Chính sách quà tặng (quà tặng chưa có mã màn riêng) | Tạo; Ngừng | — | R-TIEN-29, S03-10, R-TIEN-30 |
 | CH-08 | Chiến dịch marketing | Danh sách · K10 | C | Máy tính | AD, SA | Chiến dịch gắn nguồn lead, thời gian chạy | Tạo; Ngừng | — | R-CRM-11 |
 | CH-09 | Điều khoản thanh toán (các đợt, hạn đóng) | Cấu hình · K10 | C | Máy tính | AD | Mẫu chia đợt: số đợt, % hoặc số tiền mỗi đợt, số ngày đến hạn; chọn trên đơn để sinh lịch đóng. **(26/10, Đ164)** Đã vẽ ở canvas v117 (mức C, một khung chính, một khung lỗi) | Tạo; Ngừng | — | S03-10, R-TIEN-07 |
+| CH-10 | Mục tiêu tháng theo nhân viên | Cấu hình · K10 | B | Máy tính | AD, BM | Mục tiêu HS mới, DS mới, DS tái tục của từng nhân viên Tuyển sinh, CSKH; tổng cơ sở tự cộng; tháng trước đã đạt để tham khảo. **(21/12, Q-66, Q-89)** Canvas «HMT Mục tiêu tháng» MT01, MT02 (`design/hmt-canvas-muctieu/`) | Chép từ tháng trước; Lưu; Lịch sử thay đổi | — | Q-66, Q-89 |
 
 ### Tuyển sinh
 
