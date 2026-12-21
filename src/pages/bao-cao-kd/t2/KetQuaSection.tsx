@@ -6,7 +6,7 @@ import { ChartCard, DataChip, DeltaArrow, DeltaPill, KpiStrip, type Kpi } from '
 import { IcGrowth, IcMoney, IcRenew, IcStudent } from '../icons';
 import { useReport } from '../reportContext';
 import { cmpLabelOf } from '../tong-quan/data';
-import { cumInput, cumValues, dimRows, ratio, TESTED_NOTE } from './t2Logic';
+import { CLOSE_GAP_NOTE, closeFormula, cumInput, cumValues, dimRows, ratio } from './t2Logic';
 import type { KetQua, Section, TuyenSinh } from './useT2Data';
 import { EmptyNote } from '../ReportState';
 
@@ -71,8 +71,7 @@ export function KetQuaCards({
       deltaLabel: soLab,
     },
   ];
-  const tested = ts?.metrics.M07_HS_DA_TEST;
-  const closeRate = ratio(tested?.close_rate.value);
+  const fx = closeFormula(ts, m2.value);
   const daily = cumValues(m1.series.daily);
   const cum = cumInput(daily, m1.target ?? null, m1.forecast ?? m1.value);
   const months = m1.series.months12;
@@ -92,18 +91,17 @@ export function KetQuaCards({
             <span className="l">DS mới</span>
             <span className="v">{fMoney(m1.parts.new)}</span>
           </div>
-          <span className="fx-op">=</span>
+          <span className="fx-op">≈</span>
           <div className="fx-t">
-            <span className="l">HS đã test</span>
-            <span className="v">
-              {tested ? fN(tested.value) : '—'}
-              {tested && <DeltaArrow cur={tested.value} prev={tested.cmp} />}
-            </span>
+            <span className="l">Đã test</span>
+            <span className="v">{fx.tested == null ? '—' : fN(fx.tested)}</span>
           </div>
           <span className="fx-op">×</span>
           <div className="fx-t">
-            <span className="l">Tỉ lệ chốt sau test</span>
-            <span className="v">{closeRate == null ? '—' : fP(closeRate)}</span>
+            <span className="l">
+              Tỉ lệ chốt{fx.closed == null ? '' : ` (≈ ${fN(fx.closed)} chốt)`}
+            </span>
+            <span className="v">{fx.rate == null ? '—' : fP(fx.rate)}</span>
           </div>
           <span className="fx-op">×</span>
           <div className="fx-t">
@@ -122,8 +120,10 @@ export function KetQuaCards({
           </div>
         </div>
         <div className="ch-f" style={{ marginTop: 0 }}>
-          Mũi tên {soLab}, tô theo tốt / xấu · {TESTED_NOTE} · dòng doanh số tái tục có ở phần Tái
-          tục &amp; quy mô
+          Mũi tên {soLab}, tô theo tốt / xấu · Đã test, Chốt: cơ hội tạo trong kỳ, như phễu Tuyển
+          sinh
+          {fx.gap ? ` · ${CLOSE_GAP_NOTE}` : ''} · dòng doanh số tái tục có ở phần Tái tục &amp; quy
+          mô
         </div>
       </div>
       <ChartCard
