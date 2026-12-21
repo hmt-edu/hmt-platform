@@ -16,7 +16,9 @@
 -- ---------------------------------------------------------------------------
 create table app.opportunity_stage_history (
   id bigint generated always as identity primary key,
-  opportunity_id uuid not null references app.opportunity (id),
+  -- on delete cascade: ứng dụng không bao giờ xoá cơ hội (tg_block_delete); chỉ công cụ dọn dữ liệu cơ sở trên staging (mig 853) xoá, khi đó lịch sử
+  -- đi theo cơ hội, kể cả dòng ghi theo cơ sở cũ của cơ hội đã chuyển cơ sở.
+  opportunity_id uuid not null references app.opportunity (id) on delete cascade,
   -- Cơ sở của cơ hội LÚC đổi (để báo cáo theo cơ sở tại thời điểm); quyền đọc đi theo cơ hội hiện tại.
   branch_id uuid not null references app.branch (id),
   from_stage text,
@@ -62,11 +64,15 @@ create policy opportunity_stage_history_read on app.opportunity_stage_history fo
   using (exists (select from app.opportunity o where o.id = opportunity_id));
 grant select on app.opportunity_stage_history to authenticated;
 
+-- Công cụ dọn dữ liệu một cơ sở (staging, mig 852, 853): bảng có branch_id phải được phân loại. Lịch sử là dữ liệu nghiệp vụ của cơ sở → XOA, pha 1.
+insert into app.purge_scope (table_name, action, phase) values ('app.opportunity_stage_history'::regclass, 'XOA', 1);
+
 -- ---------------------------------------------------------------------------
 -- (3) Đổ lại từ app.audit_log. Ai gọi: chỉ migration này (và bài kiểm thử); không cấp cho ai.
 -- Đầu vào: không. Kết quả: số dòng lịch sử đã thêm.
 -- Luật: chỉ cơ hội CHƯA có dòng lịch sử nào (chạy lại không nhân đôi).
 -- Luật: giai đoạn lúc tạo = giá trị CŨ của lần đổi stage đầu tiên trong nhật ký; không có lần đổi nào thì là giai đoạn hiện tại (nhóm con cũng vậy).
+-- Luật: cơ sở của từng dòng = cơ sở của cơ hội lúc đó, dựng lại từ các lần đổi branch_id trong nhật ký (cơ sở lúc tạo = giá trị cũ của lần đổi đầu tiên).
 -- Luật: dòng tạo lấy created_at, created_by của cơ hội; mỗi dòng nhật ký có đổi stage_code hoặc substage_code thành một dòng, giữ thời điểm và người làm.
 -- Luật cơ hội nạp: hàm nạp tạo ở L1 rồi nâng lên giai đoạn trong file NGAY trong giao dịch nạp (nhật ký ghi at = imported_at); lần đổi đó tính tại ngày gốc
 --  (created_at), không tính ngày nạp, để mốc «đã đạt» của dữ liệu cũ không dồn về ngày nạp.
@@ -85,6 +91,7 @@ declare
   v_sub text;
   v_new_stage text;
   v_new_sub text;
+  v_branch uuid;
   v_count integer := 0;
 begin
   select id into v_table from app.audited_table where table_name = 'app.opportunity';
@@ -105,24 +112,32 @@ begin
                        order by a.at, a.id limit 1)
                 else v_opp.substage_code end
       into v_stage, v_sub;
+    v_branch := coalesce((select (a.changes -> 'branch_id' ->> 0)::uuid from app.audit_log a
+                           where a.table_id = v_table and a.record_id = v_opp.id and a.action = 'U' and a.changes ? 'branch_id'
+                           order by a.at, a.id limit 1), v_opp.branch_id);
 
     insert into app.opportunity_stage_history
       (opportunity_id, branch_id, from_stage, to_stage, from_substage, to_substage, changed_at, changed_by, source)
-    values (v_opp.id, v_opp.branch_id, null, v_stage, null, v_sub, v_opp.created_at, v_opp.created_by, 'DO_LAI');
+    values (v_opp.id, v_branch, null, v_stage, null, v_sub, v_opp.created_at, v_opp.created_by, 'DO_LAI');
     v_count := v_count + 1;
 
     -- Mỗi lần đổi stage/substage trong nhật ký, theo thứ tự thời gian; cột không đổi ở dòng đó giữ giá trị đang có.
+    -- Lần đổi cơ sở chỉ cập nhật cơ sở đang có, không thành dòng lịch sử.
     for v_ev in
       select a.id, a.at, a.actor, a.changes from app.audit_log a
        where a.table_id = v_table and a.record_id = v_opp.id and a.action = 'U'
-         and (a.changes ? 'stage_code' or a.changes ? 'substage_code')
+         and (a.changes ? 'stage_code' or a.changes ? 'substage_code' or a.changes ? 'branch_id')
        order by a.at, a.id
     loop
+      if v_ev.changes ? 'branch_id' then
+        v_branch := (v_ev.changes -> 'branch_id' ->> 1)::uuid;
+      end if;
+      continue when not (v_ev.changes ? 'stage_code' or v_ev.changes ? 'substage_code');
       v_new_stage := case when v_ev.changes ? 'stage_code' then v_ev.changes -> 'stage_code' ->> 1 else v_stage end;
       v_new_sub := case when v_ev.changes ? 'substage_code' then v_ev.changes -> 'substage_code' ->> 1 else v_sub end;
       insert into app.opportunity_stage_history
         (opportunity_id, branch_id, from_stage, to_stage, from_substage, to_substage, changed_at, changed_by, source, audit_log_id)
-      values (v_opp.id, v_opp.branch_id, v_stage, v_new_stage, v_sub, v_new_sub,
+      values (v_opp.id, v_branch, v_stage, v_new_stage, v_sub, v_new_sub,
               case when v_ev.at = v_opp.imported_at then v_opp.created_at else v_ev.at end, v_ev.actor, 'DO_LAI', v_ev.id);
       v_count := v_count + 1;
       v_stage := v_new_stage;

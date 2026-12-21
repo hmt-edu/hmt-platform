@@ -111,6 +111,7 @@ select pg_temp.sudo($$alter table app.opportunity disable trigger opportunity_st
 select pg_temp.sudo($$insert into app.opportunity (code, parent_id, branch_id, owner_id, source_type_code, source_code)
   values ('CO910C', (select id from app.parent where code = 'PH910A'), pg_temp.cs('CS5'), pg_temp.uid('sale5'), 'MARKETING', 'FACEBOOK_ADS')$$);
 select pg_temp.move('CO910C', 'L4', 'L4A');
+select pg_temp.sudo($$update app.opportunity set branch_id = pg_temp.cs('CS4') where code = 'CO910C'$$);
 select pg_temp.move('CO910C', 'L5');
 select pg_temp.import_like('CO910M');
 select pg_temp.sudo($$alter table app.opportunity enable trigger opportunity_stage_history$$);
@@ -129,9 +130,21 @@ select ok((select h.from_stage = 'L4' and h.to_stage = 'L5' and h.from_substage 
 select ok((select bool_and(h.changed_at = timestamptz '2026-09-15 00:00:00+07') and count(*) = 2
              from app.opportunity_stage_history h join app.opportunity o on o.id = h.opportunity_id where o.code = 'CO910M'),
           'Đổ lại: cơ hội nạp, lần nâng giai đoạn lúc nạp tính tại ngày gốc');
+select ok((select array_agg(b.code order by h.changed_at, h.id) = array['CS5', 'CS5', 'CS4']
+             from app.opportunity_stage_history h join app.opportunity o on o.id = h.opportunity_id join app.branch b on b.id = h.branch_id
+            where o.code = 'CO910C'),
+          'Đổ lại: cơ sở mỗi dòng là cơ sở lúc đó (chuyển CS5 sang CS4 trước khi lên L5)');
 select is(pg_temp.hcount('CO910A'), 5, 'Đổ lại: cơ hội đã có lịch sử không bị thêm');
 select is(pg_temp.backfill(), 0, 'Đổ lại: chạy lần hai không thêm dòng nào (không nhân đôi)');
 select is(pg_temp.hcount('CO910C'), 3, 'Đổ lại: chạy lần hai số dòng giữ nguyên');
+
+-- ================= Công cụ dọn dữ liệu cơ sở (staging) =================
+select is((select action || '/' || phase from app.purge_scope where table_name = 'app.opportunity_stage_history'::regclass), 'XOA/1',
+          'Dọn cơ sở: bảng lịch sử đã phân loại XOA (không làm hỏng xem trước của công cụ dọn)');
+select is((select confdeltype::text from pg_constraint where conname = 'opportunity_stage_history_opportunity_id_fkey'), 'c',
+          'Dọn cơ sở: xoá cơ hội (chỉ công cụ dọn) kéo theo lịch sử của nó');
+select is(pg_temp.err($$select pg_temp.sudo('delete from app.opportunity_stage_history where true')$$), 'HMT_LICH_SU_KHONG_SUA',
+          'Dọn cơ sở: ngoài công cụ dọn, xoá lịch sử vẫn bị chặn');
 
 -- ================= RLS theo cơ sở =================
 set local role authenticated;
