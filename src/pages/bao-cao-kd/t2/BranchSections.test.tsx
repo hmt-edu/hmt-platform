@@ -450,4 +450,22 @@ describe('Chi tiết cơ sở · trạng thái lỗi dùng bộ chữ chung (14.
       failing.clear();
     }
   });
+  it('rời theo số tháng không có em nào: câu trống hiện một lần (lỗi soi staging 22/12)', () => {
+    const keep = lop.metrics.M14_TI_LE_ROI.by_dim.tenure ?? [];
+    lop.metrics.M14_TI_LE_ROI.by_dim.tenure = [];
+    try {
+      render(
+        <div className="bc">
+          <TipProvider>
+            <BranchSections />
+          </TipProvider>
+        </div>,
+      );
+      const card = screen.getByText('Học sinh rời theo số tháng đã học').closest('.card');
+      const n = card?.textContent?.split('Chưa có dữ liệu trong kỳ này.').length ?? 0;
+      expect(n - 1).toBe(1);
+    } finally {
+      lop.metrics.M14_TI_LE_ROI.by_dim.tenure = keep;
+    }
+  });
 });
