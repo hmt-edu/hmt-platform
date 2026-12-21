@@ -7,6 +7,7 @@ import {
   CRM_MENU,
   routeModes,
   routeTabs,
+  sidebarEntries,
   visibleMenu,
   type MenuEntry,
   type MenuGroup,
@@ -113,6 +114,8 @@ export function CrmShell() {
   const [drawerOpen, setDrawerOpen] = useState(false);
   const openMenu = useCallback(() => setDrawerOpen(true), []);
   const menu = useMemo(() => visibleMenu(CRM_MENU, access), [access]);
+  // Thanh bên: bỏ nhóm mà mọi mục người dùng thấy đều đã ẩn khỏi menu (vd chỉ có quyền các báo cáo cũ, 14.6).
+  const sideMenu = useMemo(() => menu.filter((g) => sidebarEntries(g).length > 0), [menu]);
   const [tail, setTail] = useState<string | null>(null);
   const crumbs = useBreadcrumb(menu, tail);
   const location = useLocation();
@@ -134,7 +137,7 @@ export function CrmShell() {
 
   const menuList = (onNavigate?: () => void) => (
     <ul className="flex flex-col gap-0.5">
-      {menu.map((group) => (
+      {sideMenu.map((group) => (
         <CrmMenuGroup key={group.id} group={group} onNavigate={onNavigate} />
       ))}
     </ul>
@@ -153,7 +156,7 @@ export function CrmShell() {
             >
               {collapsed ? (
                 <ul className="flex flex-col items-center gap-0.5">
-                  {menu.map((group) => (
+                  {sideMenu.map((group) => (
                     <li key={group.id}>
                       <button
                         type="button"

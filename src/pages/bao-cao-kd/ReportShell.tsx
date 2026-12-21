@@ -21,6 +21,7 @@ import { USER_VIEW_PREFIX } from '../../lib/auth/userViewMemory';
 import { TipProvider } from './charts/core';
 import { branchSlot, csColor } from './charts/format';
 import {
+  IcBack,
   IcBranch,
   IcChevron,
   IcCollapse,
@@ -417,6 +418,11 @@ export function ReportShell() {
                   <b>Hòa Ma Toán</b>
                   <span>BÁO CÁO</span>
                 </div>
+              </Link>
+              {/* 14.6: nút chữ rõ ràng để quay về CRM (ngoài logo), mở cùng tab. */}
+              <Link to="/crm" className="it" data-label="Về CRM">
+                <IcBack />
+                <span className="lab">Về CRM</span>
               </Link>
               <nav className="nav">
                 <div className={`grp${groupOpen ? '' : ' closed'}`}>
