@@ -267,6 +267,11 @@ select is(pg_temp.err(format('select app.bckd_section_e(''T2'', current_date - 2
           '42501', 'Chặn: người đăng nhập gọi thẳng hàm phần E để né kiểm quyền');
 select pg_temp.claims(pg_temp.id('bm'));
 select ok(pg_temp.rb('T1', 'LOP', null) -> 'metrics' -> 'QUY_MO_LOP' -> 'by_dim' ? 'branch', 'Quyền Trưởng cơ sở: Tổng quan công ty phần Lớp có chiều cơ sở');
+-- Lý do hệ thống không chọn tay (Tester 17:03): đưa phiếu về L5 với DUNG_HOC bị chặn kể cả khi gọi thẳng rpc; lý do thường vẫn được.
+select is(pg_temp.err(format('select app.change_upsale_stage(%L, ''L5'', ''DUNG_HOC'', null, ''L5G'')', pg_temp.id('tk5'))), 'HMT_LY_DO_HE_THONG',
+          'Chặn: chọn tay lý do hệ thống «Học sinh dừng học» khi đóng phiếu tái tục');
+select is(app.change_upsale_stage(pg_temp.id('tk5'), 'L5', 'HOC_PHI', null, 'L5A') ->> 'stage_code', 'L5',
+          'Đóng phiếu tay với lý do thường (Học phí) vẫn được');
 select pg_temp.claims(pg_temp.id('ke'));
 select is(pg_temp.err(format('select pg_temp.rb(''T2'', ''LOP'', %L)', pg_temp.id('X'))), 'HMT_KHONG_CO_QUYEN', 'Chặn: Kế toán không có quyền Báo cáo Kinh doanh');
 reset role;

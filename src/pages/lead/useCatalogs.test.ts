@@ -233,3 +233,16 @@ describe('Mục hệ thống không hiện ở ô chọn tay (V4-LOI-01: nhóm l
     expect(values(filterOptions(groups, 'OPP_STOP_REASON_GROUP'))).toContain('HE_THONG');
   });
 });
+
+describe('Lý do hệ thống của tái tục không chọn tay (mig 918, Tester 17:03 21/12)', () => {
+  const reasons: CatalogItem[] = [
+    item('r1', 'RENEWAL_LOST_REASON', 'HOC_PHI', null),
+    { ...item('r2', 'RENEWAL_LOST_REASON', 'DUNG_HOC', null), extra: { system: true } },
+  ];
+  it('ô chọn lý do không tái tục không có «Học sinh dừng học»', () => {
+    expect(values(activeOptions(reasons, 'RENEWAL_LOST_REASON'))).toEqual(['HOC_PHI']);
+  });
+  it('bộ lọc vẫn có mục hệ thống để xem phiếu cũ', () => {
+    expect(values(filterOptions(reasons, 'RENEWAL_LOST_REASON'))).toContain('DUNG_HOC');
+  });
+});
