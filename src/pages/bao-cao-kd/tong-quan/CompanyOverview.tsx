@@ -23,6 +23,7 @@ import { ReportSection } from '../ReportPages';
 import { useReport, type ReportBranch } from '../reportContext';
 import { monthLabel, monthShort, shiftMonth, type SectionKey } from '../reportNav';
 import {
+  cmpLabelOf,
   joinBranches,
   lossTable,
   mergeMetrics,
@@ -60,12 +61,7 @@ export function CompanyOverview() {
     branches,
     pace: period.pace,
     th,
-    cmpLabel:
-      cmp === 'prev'
-        ? period.partial
-          ? `so cùng kỳ ${monthShort(shiftMonth(month, -1))}`
-          : `so ${monthShort(shiftMonth(month, -1))}`
-        : `so ${monthShort(month)} năm trước`,
+    cmpLabel: cmpLabelOf(cmp, period.partial, month),
   };
   const kq = by.KET_QUA.data?.metrics;
   const active = num(by.LOP.data?.metrics.M13_DANG_HOC?.value);
@@ -540,6 +536,8 @@ const RATE_NAME: Record<string, string> = {
   CHOT: 'Đã test → Chốt',
 };
 /** Số lý do nhiều nhất hiện riêng trong bảng cơ hội mất, như bản mẫu; còn lại gộp «Lý do khác». */
+/** Mã nhóm học lực mig 917 trả khi phiếu chưa có nhóm con xếp loại (không có trong danh mục). */
+const NO_LEVEL = 'CHUA_PHAN_LOAI';
 const LOSS_TOP = 4; // allow-number: số dòng bảng chép từ bản mẫu
 
 function TuyenSinh({ m, ctx }: { m: SectionResult['metrics']; ctx: Ctx }) {
@@ -701,7 +699,7 @@ function TuyenSinh({ m, ctx }: { m: SectionResult['metrics']; ctx: Ctx }) {
               abs: levelCodes.map((c) => num(x.levels[c]) ?? 0),
             }))}
             defs={levelCodes.map((c, i) => ({
-              name: nameOf('OPP_SUBSTAGE', c),
+              name: c === NO_LEVEL ? 'Chưa xếp loại' : nameOf('OPP_SUBSTAGE', c),
               color: () => mix('var(--brand)', ramp[i % ramp.length] ?? 100), // allow-number: độ đậm màu (%) chép từ bản mẫu
               tc: i < 2 ? 'var(--on-strong)' : 'var(--text)',
             }))}
@@ -810,7 +808,9 @@ function CohortCard({ ctx }: { ctx: Ctx }) {
       eb={`Cohort chuyển đổi · % ${tgL} luỹ kế`}
       title={
         lo && hi && k >= 0
-          ? `${lo.name} ${tgL} chậm nhất: sau ${k} ${uL} đạt ${fP(at(lo) ?? 0)}, ${hi.name} đạt ${fP(at(hi) ?? 0)}`
+          ? lo.name === hi.name
+            ? `${lo.name}: sau ${k} ${uL} ${tgL} ${fP(at(lo) ?? 0)}`
+            : `${lo.name} ${tgL} chậm nhất: sau ${k} ${uL} đạt ${fP(at(lo) ?? 0)}, ${hi.name} đạt ${fP(at(hi) ?? 0)}`
           : q.isPending
             ? 'Đang tải…'
             : 'Chưa đủ nhóm cơ hội để so'
@@ -904,7 +904,8 @@ function TaiTuc({ m, ctx, month }: { m: SectionResult['metrics']; ctx: Ctx; mont
     v: reach(num(r.value), num(r.target)),
   }));
   const nextW = pick(next, (x) => x.v);
-  const nextMonth = shiftMonth(month, 1);
+  // shiftMonth lùi n tháng: tháng sau là -1.
+  const nextMonth = shiftMonth(month, -1);
   const m14 = m.M14_TI_LE_ROI;
   const roi = joinBranches(m14?.by_branch, ctx.branches).map(({ b, r }) => ({
     b,
@@ -1022,6 +1023,8 @@ function TaiTuc({ m, ctx, month }: { m: SectionResult['metrics']; ctx: Ctx; mont
               <LinesChart
                 labels={ttSeries.map((x) => x.label)}
                 series={branchLines(m10, ctx.branches, ratio)}
+                yMin={0}
+                yMax={1}
                 {...(renewBad != null
                   ? { refs: [{ v: ratio(renewBad) ?? 0, label: `Ngưỡng ${fD(renewBad, 0)}%` }] }
                   : {})} // allow-number: đơn vị phần trăm

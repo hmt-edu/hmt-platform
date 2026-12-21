@@ -6,6 +6,7 @@ import { rpc, useDb } from '../../../lib/db';
 import { statusOf, type Status } from '../charts/format';
 import type { ReportBranch } from '../reportContext';
 import { useReport } from '../reportContext';
+import { monthShort, shiftMonth, type Compare, type MonthKey } from '../reportNav';
 
 export type Num = number | null;
 /** Một dòng theo cơ sở của một chỉ số (khuôn chung mig 917). */
@@ -226,4 +227,11 @@ export function lossTable(
     return best ? best[0] : null;
   });
   return { all, lines, topOf };
+}
+
+/** Chữ sau pill thay đổi ở ô KPI: so tháng trước (cùng kỳ nếu tháng chưa hết) hoặc cùng tháng năm trước. */
+export function cmpLabelOf(cmp: Compare, partial: boolean, month: MonthKey): string {
+  if (cmp === 'yoy') return `so ${monthShort(month)} năm trước`;
+  const prev = monthShort(shiftMonth(month, 1)); // shiftMonth lùi n tháng
+  return partial ? `so cùng kỳ ${prev}` : `so ${prev}`;
 }

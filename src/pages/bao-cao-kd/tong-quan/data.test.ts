@@ -1,6 +1,16 @@
 import { describe, expect, it } from 'vitest';
 import type { ReportBranch } from '../reportContext';
-import { joinBranches, lossTable, mergeMetrics, num, pick, ratio, reach, st } from './data';
+import {
+  cmpLabelOf,
+  joinBranches,
+  lossTable,
+  mergeMetrics,
+  num,
+  pick,
+  ratio,
+  reach,
+  st,
+} from './data';
 
 const b = (id: string, code: string, slot: number): ReportBranch => ({
   id,
@@ -70,5 +80,10 @@ describe('Tổng quan công ty: đổi khuôn số của report_business', () =>
     expect(t.lines[0]?.sys).toBe(0.5);
     expect(t.lines[2]?.by).toEqual([1 / 6, 1 / 4]);
     expect(t.topOf).toEqual(['A', 'B']);
+  });
+  it('câu so sánh ở ô KPI nói đúng tháng trước (lỗi cũ: tháng 12 ghi «so cùng kỳ T1»)', () => {
+    expect(cmpLabelOf('prev', true, '2026-12')).toBe('so cùng kỳ T11');
+    expect(cmpLabelOf('prev', false, '2026-01')).toBe('so T12');
+    expect(cmpLabelOf('yoy', true, '2026-12')).toBe('so T12 năm trước');
   });
 });
