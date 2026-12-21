@@ -2,13 +2,19 @@
 // Lọc, sắp xếp, phân trang, Group By, số đếm Kanban đều tính ở máy chủ. Phiếu chỉ tạo từ trang Cơ hội (TS-15, R-CRM-05) nên không
 // có nút Tạo; đổi trạng thái bằng nút trên thẻ (Bắt đầu test, Nộp bài) hoặc ở trang phiếu, không kéo thả.
 import { useNavigateFrom } from '../../layout/crumbTrail';
+import {
+  isPlainObject,
+  useListMemory,
+  useRememberedListState,
+  useRememberedSort,
+  useRememberedView,
+} from '../../list/listMemory';
 import { useMemo, useState } from 'react';
 import { useSearchParams } from 'react-router';
 import { CalendarView, type CalendarKind, type CalendarMode } from '../../list/Calendar';
 import { calendarWindowVn, vnToday, type CalendarEvent } from '../../list/calendarLogic';
 import { KanbanBoard } from '../../list/Kanban';
 import { ListScreen } from '../../list/ListScreen';
-import type { ListState, ViewMode } from '../../list/types';
 import { useAssignableStaff } from '../../features/assign/useAssignableStaff';
 import { errorOf, useDb, useIntSetting } from '../../lib/db';
 import { formatDate, formatDateTime } from '../../lib/format';
@@ -107,12 +113,12 @@ export function TestListPage() {
   const [params, setParams] = useSearchParams();
   const parentOpp = params.get('co-hoi');
   const parentCode = params.get('ma') ?? '';
-  const [state, setState] = useState<ListState>(() =>
+  const [state, setState] = useRememberedListState(() =>
     parentOpp ? { ...EMPTY_TEST_STATE, datePreset: '' } : EMPTY_TEST_STATE,
   );
-  const [view, setView] = useState<ViewMode>('list');
-  const [sort, setSort] = useState<SortState>(null);
-  const [paging, setPaging] = useState({ key: '', page: 0, more: 0 });
+  const [view, setView] = useRememberedView('list');
+  const [sort, setSort] = useRememberedSort();
+  const [paging, setPaging] = useListMemory('paging', { key: '', page: 0, more: 0 }, isPlainObject);
   const [calMode, setCalMode] = useState<CalendarMode>('week');
   const [anchor, setAnchor] = useState(() => vnToday());
   const [busyId, setBusyId] = useState<string | null>(null);

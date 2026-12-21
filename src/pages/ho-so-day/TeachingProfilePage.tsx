@@ -1,8 +1,9 @@
 // QT-16 Hồ sơ giáo viên, trợ giảng (khuôn K03 danh sách + hộp thoại K08 Tạo, Sửa; không có khung canvas, theo khuôn chung). Admin tạo, sửa môn, khối, cơ sở thường dạy, ghi chú,
 // Ngừng hoặc Dùng lại (không xoá). Trưởng cơ sở, CSKH chỉ xem. Hồ sơ chỉ tham khảo khi xếp lịch (R-LOP-08, R-LOP-10), không chặn chọn giáo viên khi tạo lớp.
 import { useMemo, useState } from 'react';
+import { isPlainObject, useListMemory, useRememberedListState } from '../../list/listMemory';
 import { ListScreen } from '../../list/ListScreen';
-import type { ListConfig, ListState } from '../../list/types';
+import type { ListConfig } from '../../list/types';
 import { errorOf, useDb, useIntSetting } from '../../lib/db';
 import { useDebounced } from '../../lib/useDebounced';
 import { useAccess } from '../../nav/AccessContext';
@@ -133,8 +134,8 @@ export function TeachingProfilePage() {
   const catalogs = useClassCatalogs();
   const pageSize = useIntSetting('list_page_size_default');
   const canEdit = access.can('ADMIN', 'SUA');
-  const [state, setState] = useState<ListState>(EMPTY_TEACHING_STATE);
-  const [paging, setPaging] = useState({ key: '', page: 0 });
+  const [state, setState] = useRememberedListState(EMPTY_TEACHING_STATE);
+  const [paging, setPaging] = useListMemory('paging', { key: '', page: 0 }, isPlainObject);
   const [busyId, setBusyId] = useState<string | null>(null);
   const [editing, setEditing] = useState<TeachingProfile | 'new' | null>(null);
 

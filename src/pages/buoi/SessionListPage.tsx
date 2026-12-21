@@ -1,13 +1,19 @@
 // BUOI-01 Buổi học (danh sách, khuôn K03): nối với session_list. Mặc định lọc hôm nay. Lọc, sắp xếp, phân trang làm ở máy chủ. Bấm dòng mở BUOI-02.
 // Chưa có bộ lọc theo giáo viên, lớp riêng (chỉ tìm theo mã lớp): thêm khi có ô chọn giáo viên dùng chung.
-import { useMemo, useState } from 'react';
+import { useMemo } from 'react';
+import {
+  isPlainObject,
+  useListMemory,
+  useRememberedListState,
+  useRememberedSort,
+  useRememberedView,
+} from '../../list/listMemory';
 import { useSearchParams } from 'react-router';
 import { ListScreen } from '../../list/ListScreen';
-import type { ListState, ViewMode } from '../../list/types';
+import type { ListState } from '../../list/types';
 import { errorOf, useIntSetting } from '../../lib/db';
 import { useDebounced } from '../../lib/useDebounced';
 import { useAccess } from '../../nav/AccessContext';
-import type { SortState } from '../../ui/Data';
 import { buildLeadGroupTree } from '../lead/leadGroups';
 import { useLeadCatalogs } from '../lead/useCatalogs';
 import { useLeafRows } from '../lead/useLeadData';
@@ -56,15 +62,15 @@ function SessionList({ classId, startPending }: { classId: string | null; startP
   const pageSize = useIntSetting('list_page_size_default');
   // Từ nút «Buổi học» ở trang Lớp (LOP-02): ?lop=<id> lọc theo lớp đó, bỏ mốc «hôm nay», có nút quay lại lớp.
   const classRecord = useClassRecord(classId ?? undefined).data;
-  const [state, setStateRaw] = useState<ListState>(() => {
+  const [state, setStateRaw] = useRememberedListState(() => {
     const base = classId ? { ...EMPTY_SESSION_STATE, datePreset: '' } : EMPTY_SESSION_STATE;
     return startPending ? withPendingFilter(base) : base;
   });
   const setState = (next: ListState) => setStateRaw((prev) => adjustPendingMode(prev, next));
   const pending = isPendingMode(state);
-  const [view, setView] = useState<ViewMode>('list');
-  const [sort, setSort] = useState<SortState>(null);
-  const [paging, setPaging] = useState({ key: '', page: 0 });
+  const [view, setView] = useRememberedView('list');
+  const [sort, setSort] = useRememberedSort();
+  const [paging, setPaging] = useListMemory('paging', { key: '', page: 0 }, isPlainObject);
 
   const debouncedSearch = useDebounced(state.search);
   const filters = useMemo(

@@ -1,16 +1,20 @@
 // KH-01 Phụ huynh và KH-04 Học sinh (danh sách, khuôn K03). Không có Tạo tay: phụ huynh, học sinh sinh từ cơ hội, phiếu kiểm tra (R-CRM-27).
 // Xuất CSV chỉ Admin (R-CRM-29): để sau 17/11. Lọc, tìm, sắp xếp, phân trang ở máy chủ.
 import { useMemo, useState } from 'react';
+import {
+  isPlainObject,
+  useListMemory,
+  useRememberedListState,
+  useRememberedSort,
+} from '../../list/listMemory';
 import { useNavigate } from 'react-router';
 import { ListScreen } from '../../list/ListScreen';
-import type { ListState } from '../../list/types';
 import { errorOf, useIntSetting } from '../../lib/db';
 import { useDebounced } from '../../lib/useDebounced';
 import { useAccess } from '../../nav/AccessContext';
 import { useToast } from '../../ui/toastContext';
 import { buildLeadGroupTree } from '../lead/leadGroups';
 import { useLeafRows } from '../lead/useLeadData';
-import type { SortState } from '../../ui/Data';
 import {
   buildParentConfig,
   buildStudentConfig,
@@ -38,7 +42,7 @@ import {
 
 function usePaging(filters: object, sortValue: string) {
   const key = `${JSON.stringify(filters)}|${sortValue}`;
-  const [paging, setPaging] = useState({ key: '', page: 0 });
+  const [paging, setPaging] = useListMemory('paging', { key: '', page: 0 }, isPlainObject);
   return {
     page: paging.key === key ? paging.page : 0,
     setPage: (page: number) => setPaging({ key, page }),
@@ -51,8 +55,8 @@ export function ParentListPage() {
   const navigate = useNavigate();
   const refresh = useRefreshCustomers();
   const pageSize = useIntSetting('list_page_size_default');
-  const [state, setState] = useState<ListState>(EMPTY_CUST_STATE);
-  const [sort, setSort] = useState<SortState>(null);
+  const [state, setState] = useRememberedListState(EMPTY_CUST_STATE);
+  const [sort, setSort] = useRememberedSort();
   const debounced = useDebounced(state.search);
   const filters = useMemo(
     () => buildParentFilters({ ...state, search: debounced }),
@@ -152,8 +156,8 @@ export function StudentListPage() {
   const navigate = useNavigate();
   const refresh = useRefreshCustomers();
   const pageSize = useIntSetting('list_page_size_default');
-  const [state, setState] = useState<ListState>(EMPTY_CUST_STATE);
-  const [sort, setSort] = useState<SortState>(null);
+  const [state, setState] = useRememberedListState(EMPTY_CUST_STATE);
+  const [sort, setSort] = useRememberedSort();
   const debounced = useDebounced(state.search);
   const filters = useMemo(
     () => buildStudentFilters({ ...state, search: debounced }),

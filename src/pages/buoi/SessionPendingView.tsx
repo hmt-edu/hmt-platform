@@ -2,6 +2,7 @@
 // (R-GIO-06). "Nhắc GV" ghi một thông báo cho giáo viên của buổi (app.remind_teacher_session); cổng giáo viên CHƯA có chỗ đọc thông báo nên nút "Nhắc GV" tạm mờ
 // kèm chữ giải thích (Chat 11/11, làm sau 17/11). Hàm DB và hook useRemindTeacher giữ nguyên để bật lại khi có hộp thông báo. "Mở" sang BUOI-02.
 import { useMemo, useState } from 'react';
+import { isPlainObject, isViewMode, useListMemory } from '../../list/listMemory';
 import { ListScreen } from '../../list/ListScreen';
 import { useBulkDone } from './bulkDone';
 import { buildLeadGroupTree } from '../lead/leadGroups';
@@ -24,8 +25,8 @@ export function SessionPendingView({ state, onStateChange }: Props) {
   const refreshData = useRefreshSessions();
   const openFrom = useNavigateFrom();
   const pageSize = useIntSetting('list_page_size_default');
-  const [view, setView] = useState<ViewMode>('list');
-  const [paging, setPaging] = useState({ key: '', page: 0 });
+  const [view, setView] = useListMemory<ViewMode>('pendingView', 'list', isViewMode);
+  const [paging, setPaging] = useListMemory('pendingPaging', { key: '', page: 0 }, isPlainObject);
   const debouncedSearch = useDebounced(state.search);
   const filters = useMemo(
     () => buildPendingFilters({ ...state, search: debouncedSearch }),

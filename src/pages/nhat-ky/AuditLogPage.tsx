@@ -1,8 +1,8 @@
 // QT-11 Nhật ký thao tác (khuôn K03 danh sách, chỉ đọc, chỉ Admin): ai, lúc nào, bảng nào, trường nào đổi từ gì sang gì.
 // Lọc, phân trang ở máy chủ (app.list_audit_log, mới nhất trước). Không có khung canvas riêng: dựng từ khuôn K03.
-import { useMemo, useState } from 'react';
+import { useMemo } from 'react';
+import { isPlainObject, useListMemory, useRememberedListState } from '../../list/listMemory';
 import { ListScreen } from '../../list/ListScreen';
-import type { ListState } from '../../list/types';
 import { errorOf, useIntSetting } from '../../lib/db';
 import { useDebounced } from '../../lib/useDebounced';
 import { buildAuditConfig, EMPTY_AUDIT_STATE } from './auditConfig';
@@ -12,8 +12,8 @@ import { useAuditedTables, useAuditPage } from './useAuditData';
 export function AuditLogPage() {
   const pageSize = useIntSetting('list_page_size_default');
   const tables = useAuditedTables();
-  const [state, setState] = useState<ListState>(EMPTY_AUDIT_STATE);
-  const [paging, setPaging] = useState({ key: '', page: 0 });
+  const [state, setState] = useRememberedListState(EMPTY_AUDIT_STATE);
+  const [paging, setPaging] = useListMemory('paging', { key: '', page: 0 }, isPlainObject);
 
   const debounced = useDebounced(state.search);
   const filters = useMemo(

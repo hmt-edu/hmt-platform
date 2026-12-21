@@ -2,7 +2,7 @@
 // và tìm ở máy chủ (bảng app.notification, RLS notification_read_own chỉ cho đọc của mình), lọc Chưa đọc, bấm một dòng để đọc và mở bản ghi,
 // «Đánh dấu tất cả đã đọc». Dựng bằng khuôn danh sách chung K03. Chỉ mở đích thuộc cổng /gv, đích khác thì chỉ đánh dấu đã đọc.
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { useState } from 'react';
+import { isPlainObject, useListMemory, useRememberedListState } from '../../list/listMemory';
 import { useNavigate } from 'react-router';
 import { ListScreen } from '../../list/ListScreen';
 import type { ColumnDef, ListConfig, ListState } from '../../list/types';
@@ -53,8 +53,8 @@ export function TeacherNotificationsPage() {
   const navigate = useNavigate();
   const toast = useToast();
   const size = useIntSetting('list_page_size_default');
-  const [state, setState] = useState<ListState>(EMPTY);
-  const [page, setPage] = useState({ key: '', n: 0 });
+  const [state, setState] = useRememberedListState(EMPTY);
+  const [page, setPage] = useListMemory('paging', { key: '', n: 0 }, isPlainObject);
   const search = useDebounced(state.search);
   const unreadOnly = (state.quick.read ?? []).includes(UNREAD);
   const key = JSON.stringify([search, unreadOnly]);

@@ -1,6 +1,7 @@
 // QT-12 Nhật ký đăng nhập và xuất file (khuôn K03, chỉ Admin): hai tab. Đăng nhập thành công/thất bại, tạm khoá; nút Mở khoá tạm ở dòng
 // đang khoá. Xuất file: ai, phân hệ, số dòng, bộ lọc. Không có khung canvas riêng: dựng từ khuôn K03 và Tabs dùng chung.
 import { useMemo, useState } from 'react';
+import { useRememberedListState } from '../../list/listMemory';
 import { ListScreen } from '../../list/ListScreen';
 import type { ListConfig, ListState } from '../../list/types';
 import { errorOf, useDb, useIntSetting } from '../../lib/db';
@@ -86,7 +87,7 @@ export function LoginLogPage() {
   const modules = useModuleNames();
   const canEdit = access.can('ADMIN', 'SUA');
   const [tab, setTab] = useState('login');
-  const [loginState, setLoginState] = useState<ListState>(EMPTY_LOG_STATE);
+  const [loginState, setLoginState] = useRememberedListState(EMPTY_LOG_STATE);
   const [exportState, setExportState] = useState<ListState>(EMPTY_LOG_STATE);
   const [paging, setPaging] = useState({
     login: { key: '', page: 0 },

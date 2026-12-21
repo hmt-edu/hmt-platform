@@ -1,4 +1,5 @@
 import { Link } from 'react-router';
+import { RESTORE_LIST_STATE } from '../list/listMemory';
 import { Icon } from '../ui/icons';
 import type { Crumb } from './crumbTrail';
 
@@ -17,7 +18,9 @@ export function GvBackTitle({ crumbs }: { crumbs: Crumb[] }) {
         {crumbs.slice(0, Math.max(parentIndex, 0)).map((crumb, index) =>
           crumb.to ? (
             <li key={`${index}-${crumb.label}`} className="sr-only">
-              <Link to={crumb.to}>{crumb.label}</Link>
+              <Link to={crumb.to} state={RESTORE_LIST_STATE}>
+                {crumb.label}
+              </Link>
             </li>
           ) : null,
         )}
@@ -25,6 +28,7 @@ export function GvBackTitle({ crumbs }: { crumbs: Crumb[] }) {
           <li className="flex shrink-0 items-center gap-3">
             <Link
               to={parent.to}
+              state={RESTORE_LIST_STATE}
               title={parent.label}
               className="focus-ring flex items-center gap-1 rounded-control font-semibold text-link hover:underline max-lg:py-3"
             >

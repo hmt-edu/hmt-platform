@@ -1,14 +1,19 @@
 // GD-01 Ghi danh (danh sách, khuôn K03): nối với enrollment_list. Lọc, sắp xếp, phân trang làm ở máy chủ; chỉ giữ trang đang xem. Không có nút Tạo (ghi danh sinh từ dòng
 // đơn khi tiền vào đủ cọc, R-GD-01). Bấm mã hoặc dòng để mở GD-02; dòng Chờ xếp lớp có nút «Xếp lớp» mở GD-03.
 import { useMemo, useState } from 'react';
+import {
+  isPlainObject,
+  useListMemory,
+  useRememberedListState,
+  useRememberedSort,
+  useRememberedView,
+} from '../../list/listMemory';
 import { useSearchParams } from 'react-router';
 
 import { ListScreen } from '../../list/ListScreen';
-import type { ListState, ViewMode } from '../../list/types';
 import { errorOf, useIntSetting } from '../../lib/db';
 import { useDebounced } from '../../lib/useDebounced';
 import { useAccess } from '../../nav/AccessContext';
-import type { SortState } from '../../ui/Data';
 import { buildLeadGroupTree } from '../lead/leadGroups';
 import { useLeadCatalogs } from '../lead/useCatalogs';
 import { useLeafRows } from '../lead/useLeadData';
@@ -56,10 +61,12 @@ export function EnrollmentListPage() {
   const [searchParams, setSearchParams] = useSearchParams();
   const parentOrder = searchParams.get('don');
   const parentCode = searchParams.get('ma') ?? '';
-  const [state, setState] = useState<ListState>(() => initialEnrollState(searchParams.get('loc')));
-  const [view, setView] = useState<ViewMode>('list');
-  const [sort, setSort] = useState<SortState>(null);
-  const [paging, setPaging] = useState({ key: '', page: 0 });
+  const [state, setState] = useRememberedListState(() =>
+    initialEnrollState(searchParams.get('loc')),
+  );
+  const [view, setView] = useRememberedView('list');
+  const [sort, setSort] = useRememberedSort();
+  const [paging, setPaging] = useListMemory('paging', { key: '', page: 0 }, isPlainObject);
 
   const debouncedSearch = useDebounced(state.search);
   const filters = useMemo(

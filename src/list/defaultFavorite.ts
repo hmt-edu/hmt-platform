@@ -4,6 +4,7 @@
 // người dùng chưa kịp đổi gì trong lúc chờ tải; danh sách mở từ nút liên kết của bản ghi cha thì không áp.
 import { useContext, useEffect, useRef } from 'react';
 import { AuthContext } from '../lib/auth/authContext';
+import { useListRestored } from './listMemory';
 import { useSavedFilters, type SavedFilterRow } from './savedFilters';
 import type { ListState } from './types';
 
@@ -42,6 +43,8 @@ export function useDefaultFavorite(
 ): void {
   const userId = useContext(AuthContext)?.session?.user.id ?? null;
   const saved = useSavedFilters(screenCode);
+  // Quay về danh sách đã nhớ (đường dẫn, Back): giữ đúng bộ lọc lúc rời đi, không áp lại bộ lọc mặc định.
+  const restored = useListRestored();
   const initial = useRef(filterPart(state));
   const done = useRef(false);
   const latest = useRef({ state, onStateChange, empty });
@@ -52,10 +55,10 @@ export function useDefaultFavorite(
   useEffect(() => {
     if (done.current || saved.data === undefined) return;
     done.current = true;
-    if (disabled) return;
+    if (disabled || restored) return;
     const row = ownDefaultFilter(saved.data, userId);
     const now = latest.current;
     if (!row || filterPart(now.state) !== initial.current) return;
     now.onStateChange(applyDefaultFilter(now.empty, now.state, row.filters));
-  }, [saved.data, userId, disabled]);
+  }, [saved.data, userId, disabled, restored]);
 }

@@ -1,9 +1,9 @@
 // CHUNG-15 Việc chờ tôi duyệt (khuôn K03; canvas 1aab CHUNG15_*): gộp việc ĐẾN LƯỢT vai của người đăng nhập. Một lần gọi app.list_my_approvals,
 // phân trang và lọc loại việc, cơ sở ở máy chủ. Bấm dòng mở bản ghi; Duyệt, Từ chối nằm trong màn từng loại (không duyệt hàng loạt).
-import { useMemo, useState } from 'react';
+import { useMemo } from 'react';
+import { isPlainObject, useListMemory, useRememberedListState } from '../../list/listMemory';
 import { useNavigate } from 'react-router';
 import { ListScreen } from '../../list/ListScreen';
-import type { ListState } from '../../list/types';
 import { errorOf, useIntSetting } from '../../lib/db';
 import { useAccess } from '../../nav/AccessContext';
 import { buildApprovalsConfig } from './approvalsConfig';
@@ -16,8 +16,8 @@ export function ApprovalsPage() {
   const navigate = useNavigate();
   const refreshData = useRefreshApprovals();
   const pageSize = useIntSetting('list_page_size_default');
-  const [state, setState] = useState<ListState>(EMPTY_APPROVAL_STATE);
-  const [paging, setPaging] = useState({ key: '', page: 0 });
+  const [state, setState] = useRememberedListState(EMPTY_APPROVAL_STATE);
+  const [paging, setPaging] = useListMemory('paging', { key: '', page: 0 }, isPlainObject);
 
   const filters = useMemo(() => approvalFilters(state), [state]);
   const pagingKey = JSON.stringify(filters);

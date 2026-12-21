@@ -1,18 +1,22 @@
 // LOP-09 Học sinh của lớp (danh sách, khuôn K03; canvas 9933 khung LOP09): mọi dòng xếp lớp của một lớp, đang học và đã rời. Lọc, tìm, sắp xếp, phân trang ở máy chủ
 // (app.list_class_students). «Xếp thêm» dẫn tới danh sách Ghi danh lọc Chờ xếp lớp. «Xuất» chưa làm: ma trận quyền chưa có quyền Xuất cho phân hệ Lớp (chờ anh chốt).
 import { useCrumbTail } from '../../layout/CrumbTail';
+import {
+  isPlainObject,
+  useListMemory,
+  useRememberedListState,
+  useRememberedSort,
+} from '../../list/listMemory';
 import { useMemo, useState } from 'react';
 import { useParams } from 'react-router';
 import { ListScreen } from '../../list/ListScreen';
 import { buildLeadGroupTree } from '../lead/leadGroups';
 import { useLeafRows } from '../lead/useLeadData';
 import { useToast } from '../../ui/toastContext';
-import type { ListState } from '../../list/types';
 import { errorOf, useIntSetting } from '../../lib/db';
 import { useDebounced } from '../../lib/useDebounced';
 import { useClassRecord } from './useClassData';
 import { useAccess } from '../../nav/AccessContext';
-import type { SortState } from '../../ui/Data';
 import { useLeadCatalogs } from '../lead/useCatalogs';
 import {
   CLASS_STUDENT_GROUP_FIELD_OF,
@@ -37,9 +41,9 @@ export function ClassStudentsPage() {
   useCrumbTail(classRecord ? `${classRecord.code} · Học sinh` : null);
   const pageSize = useIntSetting('list_page_size_default');
 
-  const [state, setState] = useState<ListState>(EMPTY_CLASS_STUDENT_STATE);
-  const [sort, setSort] = useState<SortState>(null);
-  const [paging, setPaging] = useState({ key: '', page: 0 });
+  const [state, setState] = useRememberedListState(EMPTY_CLASS_STUDENT_STATE);
+  const [sort, setSort] = useRememberedSort();
+  const [paging, setPaging] = useListMemory('paging', { key: '', page: 0 }, isPlainObject);
 
   const debounced = useDebounced(state.search);
   const filters = useMemo(

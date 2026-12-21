@@ -1,8 +1,8 @@
 // TT-04 Đối chiếu tái tục theo tháng (khuôn K03 + thẻ tổng; canvas 9933 TT04, TT04_trong, TT04_tai, TT04_khong_quyen): học sinh + lớp hết giờ trong tháng,
 // đã có phiếu, còn thiếu, theo cơ sở. Nút Tạo phiếu ở dòng thiếu dùng hàm tạo tay TT-03. Chỉ xem số liệu; lọc, phân trang ở máy chủ.
 import { useMemo, useState } from 'react';
+import { isPlainObject, useListMemory, useRememberedListState } from '../../list/listMemory';
 import { ListScreen } from '../../list/ListScreen';
-import type { ListState } from '../../list/types';
 import { errorOf, useDb, useIntSetting } from '../../lib/db';
 import { formatNumber } from '../../lib/format';
 import { useDebounced } from '../../lib/useDebounced';
@@ -45,8 +45,8 @@ export function ReconcilePage() {
   const refreshData = useRefreshReconcile();
   const [busyKey, setBusyKey] = useState<string | null>(null);
   const pageSize = useIntSetting('list_page_size_default');
-  const [state, setState] = useState<ListState>(EMPTY_RECONCILE_STATE);
-  const [paging, setPaging] = useState({ key: '', page: 0 });
+  const [state, setState] = useRememberedListState(EMPTY_RECONCILE_STATE);
+  const [paging, setPaging] = useListMemory('paging', { key: '', page: 0 }, isPlainObject);
 
   const debouncedSearch = useDebounced(state.search);
   const query = useMemo(

@@ -1,10 +1,10 @@
 // CS-07 «Phiếu chuyển cơ sở đến»: danh sách phiếu chờ quản lý cơ sở ĐÍCH (đến lượt) chọn lớp và duyệt. Chưa có khung riêng: dựng từ khuôn danh sách K03 (chờ Design xác nhận).
 
 import { ListScreen } from '../../list/ListScreen';
+import { useRememberedListState } from '../../list/listMemory';
 import type { ListConfig, ListState } from '../../list/types';
 import { errorOf } from '../../lib/db';
 import { formatDateTime } from '../../lib/format';
-import { useState } from 'react';
 import type { DestinationRow } from './destinationTypes';
 import { useDestinationList } from './useDestination';
 import { useNavigateFrom } from '../../layout/crumbTrail';
@@ -45,7 +45,7 @@ const EMPTY: ListState = {
 
 export function TaskDestinationListPage() {
   const openFrom = useNavigateFrom();
-  const [state, setState] = useState<ListState>(EMPTY);
+  const [state, setState] = useRememberedListState(EMPTY);
   const list = useDestinationList();
   const q = state.search.trim().toLowerCase();
   // Danh sách do máy chủ giới hạn số dòng (tối đa một trang); tìm nhanh trên các dòng đã tải.

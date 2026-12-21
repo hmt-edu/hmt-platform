@@ -3,9 +3,9 @@
 // Đã khoá: Đặt lại mật khẩu + Mở khoá (anh Trường chốt 24/11 23:52: Quản trị mở lại được phụ huynh bị khoá; Đặt lại mật khẩu KHÔNG gỡ khoá). Khoá không bắt lý do. Mật khẩu tạm hiện MỘT lần ở hộp K4g, không lưu,
 // không gửi email. Chỉ Admin đã xác thực hai bước (như QT-13). Lọc, tìm, phân trang ở máy chủ.
 import { useMemo, useState } from 'react';
+import { isPlainObject, useListMemory, useRememberedListState } from '../../list/listMemory';
 import { Button } from '../../ui/Button';
 import { ListScreen } from '../../list/ListScreen';
-import type { ListState } from '../../list/types';
 import { errorOf, useDb, useIntSetting } from '../../lib/db';
 import { useDebounced } from '../../lib/useDebounced';
 import { useAccess } from '../../nav/AccessContext';
@@ -29,8 +29,8 @@ export function ParentAccountPage() {
   const refreshData = useRefreshParentAccounts();
   const pageSize = useIntSetting('list_page_size_default');
 
-  const [state, setState] = useState<ListState>(EMPTY_PARENT_ACCOUNT_STATE);
-  const [paging, setPaging] = useState({ key: '', page: 0 });
+  const [state, setState] = useRememberedListState(EMPTY_PARENT_ACCOUNT_STATE);
+  const [paging, setPaging] = useListMemory('paging', { key: '', page: 0 }, isPlainObject);
   const [issuing, setIssuing] = useState<ParentAccountRow | null>(null);
   const [resetting, setResetting] = useState<ParentAccountRow | null>(null);
   const [locking, setLocking] = useState<ParentAccountRow | null>(null);
