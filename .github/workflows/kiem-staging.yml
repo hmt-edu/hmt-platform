@@ -1,6 +1,7 @@
 # KIỂM hmt-staging bằng tay (phiếu dieu-phoi-kit#274): chỉ chạy khi bấm "Run workflow" (workflow_dispatch), KHÔNG chạy theo push hay PR.
 # Hai bước dùng secret STAGING_DB_URL (chỉ staging, không bao giờ hmt-prod):
 #   1. scripts/staging/kiem-chi-doc.sql: CHỈ ĐỌC. Migration cuối, lịch pg_cron, 10 lần chạy gần nhất.
+#   1b. scripts/staging/dem-ngay-tao.sql: CHỈ ĐỌC. Đếm ngày tạo bản ghi nạp theo cơ sở (Q-60), chỉ số đếm.
 #   2. scripts/staging/thu-tru-gio.sql: thử trừ giờ trên dữ liệu GIẢ dựng ngay trong một giao dịch rồi HOÀN TÁC (không để lại gì).
 # Log Actions của repo PUBLIC là công khai: chỉ in số, mã, tên job, trạng thái, dữ liệu giả. Không `set -x`, không in chuỗi kết nối.
 # Chạy: gh workflow run kiem-staging.yml
@@ -49,6 +50,16 @@ jobs:
           [ -z "$host" ] || echo "::add-mask::$host"
           [ -z "$user" ] || echo "::add-mask::$user"
           psql "$STAGING_DB_URL" -X -v ON_ERROR_STOP=1 -f scripts/staging/kiem-chi-doc.sql
+
+      - name: Đếm ngày tạo bản ghi nạp (chỉ đọc, chỉ số đếm)
+        env:
+          STAGING_DB_URL: ${{ secrets.STAGING_DB_URL }}
+        run: |
+          host="$(printf '%s' "$STAGING_DB_URL" | sed -E 's#^[a-z]+://[^@]*@([^:/?]+).*#\1#')"
+          user="$(printf '%s' "$STAGING_DB_URL" | sed -E 's#^[a-z]+://([^:@]*).*#\1#')"
+          [ -z "$host" ] || echo "::add-mask::$host"
+          [ -z "$user" ] || echo "::add-mask::$user"
+          psql "$STAGING_DB_URL" -X -v ON_ERROR_STOP=1 -f scripts/staging/dem-ngay-tao.sql
 
       - name: Thử trừ giờ trên dữ liệu giả (giao dịch hoàn tác)
         env:
