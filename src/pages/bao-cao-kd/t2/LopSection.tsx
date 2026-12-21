@@ -216,7 +216,15 @@ function ClassTable() {
                   <td className="r">{cell(c.homework_pct, null)}</td>
                   <td className="r">{cell(c.renew_pct, c.renew_status)}</td>
                   <td className="r">
-                    <Dot s={lvl(c.bad_count)} />
+                    {/* Lớp chưa có số nào để xét (chưa học buổi nào, chưa có phiếu) thì không chấm mức. */}
+                    {c.fill_pct == null &&
+                    c.attend_pct == null &&
+                    c.homework_pct == null &&
+                    c.renew_pct == null ? (
+                      <span className="mut">—</span>
+                    ) : (
+                      <Dot s={lvl(c.bad_count)} />
+                    )}
                   </td>
                 </tr>
               );

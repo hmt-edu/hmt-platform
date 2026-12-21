@@ -12,7 +12,7 @@ const SECTION_NOTE: Record<SectionKey, string> = {
   ketqua: 'Doanh số = DS mới + DS tái tục',
   tuyensinh: 'HS mới = HS đã test × Tỉ lệ chốt sau test',
   taituc: 'DS tái tục = Phiếu đến lượt × Tỉ lệ tái tục × DS trên mỗi phiếu chốt',
-  lop: 'Quy mô lớp và chất lượng lớp',
+  lop: 'Quy mô lớp · lớp yếu nhất lên đầu bảng',
 };
 
 /** «Số liệu đến hết 21/12» khi tháng đang chạy. */
