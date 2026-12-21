@@ -2,6 +2,7 @@
 // đợt trong số ngày cho phép; bên dưới là các đợt đã chạy. Luật anh Trường chốt 19/11 23:17: chỉ em đang học và đã có khối; lớp 12 tốt nghiệp; em
 // bảo lưu, đã dừng học, tiềm năng bỏ qua; nhật ký từng em. Danh sách xem trước phân trang ở máy chủ (khuôn K03); hộp xác nhận K08.
 import { useMemo, useState } from 'react';
+import { isPlainObject, useListMemory, useRememberedListState } from '../../list/listMemory';
 import { Button } from '../../ui/Button';
 import { ListScreen } from '../../list/ListScreen';
 import type { ListConfig, ListState } from '../../list/types';
@@ -41,8 +42,8 @@ export function GradePromotionPage() {
   const pageSize = useIntSetting('list_page_size_default');
   const canRun = access.can('ADMIN', 'SUA');
 
-  const [state, setState] = useState<ListState>(EMPTY_STATE);
-  const [paging, setPaging] = useState({ key: '', page: 0 });
+  const [state, setState] = useRememberedListState(EMPTY_STATE);
+  const [paging, setPaging] = useListMemory('paging', { key: '', page: 0 }, isPlainObject);
   const [selected, setSelected] = useState<Set<string>>(new Set());
   // Em loại trừ khỏi đợt: id → em đó có tốt nghiệp không (để tính lại số em sau khi loại trừ).
   const [excluded, setExcluded] = useState<Map<string, boolean>>(new Map());

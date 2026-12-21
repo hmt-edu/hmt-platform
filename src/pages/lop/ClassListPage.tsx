@@ -2,14 +2,19 @@
 // Trưởng cơ sở, CSKH, Sale chỉ thấy lớp cơ sở mình, Admin xem toàn hệ thống: phạm vi do máy chủ quyết định (app.list_classes).
 // Lọc, tìm, sắp xếp, phân trang ở máy chủ. Nút Tạo lớp dẫn tới LOP-03.
 import { useMemo, useState } from 'react';
+import {
+  isPlainObject,
+  useListMemory,
+  useRememberedListState,
+  useRememberedSort,
+  useRememberedView,
+} from '../../list/listMemory';
 import { useNavigate } from 'react-router';
 import { KanbanBoard } from '../../list/Kanban';
 import { ListScreen } from '../../list/ListScreen';
-import type { ListState, ViewMode } from '../../list/types';
 import { errorOf, useIntSetting } from '../../lib/db';
 import { useDebounced } from '../../lib/useDebounced';
 import { useAccess } from '../../nav/AccessContext';
-import type { SortState } from '../../ui/Data';
 import { Spinner } from '../../ui/Feedback';
 import { useToast } from '../../ui/toastContext';
 import { buildLeadGroupTree } from '../lead/leadGroups';
@@ -42,10 +47,10 @@ export function ClassListPage() {
   const pageSize = useIntSetting('list_page_size_default');
   const catalogs = useClassCatalogs();
 
-  const [state, setState] = useState<ListState>(EMPTY_CLASS_STATE);
-  const [view, setView] = useState<ViewMode>('list');
-  const [sort, setSort] = useState<SortState>(null);
-  const [paging, setPaging] = useState({ key: '', page: 0 });
+  const [state, setState] = useRememberedListState(EMPTY_CLASS_STATE);
+  const [view, setView] = useRememberedView('list');
+  const [sort, setSort] = useRememberedSort();
+  const [paging, setPaging] = useListMemory('paging', { key: '', page: 0 }, isPlainObject);
 
   const canCreate = access.can('CLASS', 'TAO');
   const debounced = useDebounced(state.search);

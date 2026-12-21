@@ -439,6 +439,10 @@ verify_jwt = false
 [functions.file-cleanup]
 verify_jwt = false
 
+# Việc 15.4: Apps Script của Sheet Lead MKT gọi bằng khoá riêng x-sheet-export-token (secret SHEET_EXPORT_TOKEN), không có phiên đăng nhập.
+[functions.sheet-export]
+verify_jwt = false
+
 [functions.admin-users]
 verify_jwt = true
 

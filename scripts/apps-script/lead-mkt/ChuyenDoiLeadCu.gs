@@ -1,0 +1,474 @@
+/**
+ * HMT · Chuyển đổi Lead MKT cũ (Q-94 anh OK 21/12/2026, việc 15.5). Gắn vào file chuyển đổi riêng; cách cài ở README.md cùng thư mục.
+ * CHỈ ĐỌC các tab «Lead MKT Tx» kiểu cũ (cột lệch nhau giữa các tháng, Tình trạng gõ tay, Nguồn một tầng, tên gọi người phụ trách)
+ * và ghi ra khuôn 2027 (26 cột như «MẪU Lead MKT (chuẩn)» của LeadMkt.gs) + 3 cột truy vết.
+ * Không sửa tab nguồn. Kết quả ghi đè các tab KET_QUA_CHUYEN_DOI, CAN_NGUOI_XEM, TONG_KET của chính file chuyển đổi.
+ *
+ * Tab cấu hình (sửa được):
+ *  - CAU_HINH: khoa | gia_tri. tab_nguon (mẫu tên tab, dấu * , nhiều mẫu cách «;»), file_nguon (id/đường dẫn file cũ; trống = chính file này),
+ *    dong_tieu_de (dòng tiêu đề của tab cũ).
+ *  - COT_NGUON: khoa | tieu_de (các tên cột có thể có, cách «;») | gop (Có: nối mọi cột khớp).
+ *  - QUY_DOI: muc | gia_tri_cu | gia_tri_moi. Mục: CO_SO, NGUON («Source|Channel|Medium»), TINH_TRANG («Giai đoạn|Nhóm con», đúng chữ DANH_MUC),
+ *    NHAN_VIEN (tên gọi → tên đăng nhập).
+ *  - DA_CO_TREN_HE_THONG: cột A danh sách SĐT đã có cơ hội trên hệ thống (CS4). Dòng trùng SĐT được đánh dấu, không bỏ.
+ *
+ * Hàm làm sạch chép nguyên văn từ scripts/apps-script/chuan-bi-nap/LamSach.gs và DocNguon.gs: mỗi file Apps Script dán vào một Sheet
+ * riêng nên không gọi chung được; bài kiểm thử chuyen-doi-lead-cu.test.ts bắt bản chép phải giống hệt bản gốc. Sửa ở bản gốc rồi chép lại.
+ * Luật: không alert/confirm/prompt (chỉ toast). Không viết cứng danh mục: mọi quy đổi đọc từ tab.
+ */
+
+// ---------- Hàm làm sạch: chép NGUYÊN VĂN từ chuan-bi-nap/LamSach.gs, DocNguon.gs (bài kiểm thử so từng ký tự) ----------
+function ok_(v) {
+  return { v: v, loi: '' };
+}
+
+function hong_(v, loi) {
+  return { v: v, loi: loi };
+}
+
+function chu_(x) {
+  if (x === null || x === undefined) return '';
+  return String(x).normalize('NFC').replace(/\s+/g, ' ').trim();
+}
+
+function khongDau_(x) {
+  return chu_(x)
+    .normalize('NFD')
+    .replace(/[̀-ͯ]/g, '')
+    .replace(/đ/g, 'd')
+    .replace(/Đ/g, 'd')
+    .toLowerCase();
+}
+
+var pad2_ = function (n) {
+  return (n < 10 ? '0' : '') + n;
+};
+
+function sdt_(x) {
+  var s = chu_(x);
+  if (!s) return ok_('');
+  var d = s.replace(/\D/g, '');
+  if (d.length === 11 && d.indexOf('84') === 0) d = '0' + d.slice(2);
+  if (d.length === 9 && d.charAt(0) !== '0') d = '0' + d;
+  if (!/^0\d{9}$/.test(d)) return hong_(d, 'SĐT không đúng 10 số');
+  return ok_(d);
+}
+
+function ngay_(x, namMacDinh) {
+  if (x === null || x === undefined || x === '') return ok_('');
+  if (Object.prototype.toString.call(x) === '[object Date]') {
+    if (isNaN(x.getTime())) return hong_('', 'Ngày không đọc được');
+    return ok_(x.getFullYear() + '-' + pad2_(x.getMonth() + 1) + '-' + pad2_(x.getDate()));
+  }
+  var s = chu_(x);
+  var m = /^(\d{4})-(\d{1,2})-(\d{1,2})$/.exec(s);
+  var y, mo, d;
+  if (m) {
+    y = +m[1];
+    mo = +m[2];
+    d = +m[3];
+  } else if ((m = /^(\d{1,2})[/.-](\d{1,2})[/.-](\d{2}|\d{4})$/.exec(s))) {
+    d = +m[1];
+    mo = +m[2];
+    y = +m[3];
+    if (y < 100) y += 2000;
+  } else if ((m = /^(\d{1,2})[/.-](\d{1,2})$/.exec(s)) && namMacDinh) {
+    d = +m[1];
+    mo = +m[2];
+    y = namMacDinh;
+  } else return hong_(s, 'Ngày sai dạng (cần ngày/tháng/năm)');
+  var t = new Date(y, mo - 1, d);
+  if (t.getFullYear() !== y || t.getMonth() !== mo - 1 || t.getDate() !== d)
+    return hong_(s, 'Ngày không có thật');
+  return ok_(y + '-' + pad2_(mo) + '-' + pad2_(d));
+}
+
+function quyDoi_(quyDoi, muc, x, batBuoc) {
+  var s = chu_(x);
+  if (!s) return ok_('');
+  var bang = quyDoi[muc] || {};
+  var k = khongDau_(s);
+  if (Object.prototype.hasOwnProperty.call(bang, k)) return ok_(bang[k].moi);
+  return batBuoc ? hong_(s, 'Chưa có quy đổi mục ' + muc + ' cho «' + s + '»') : ok_(s);
+}
+
+function mauTab_(mau) {
+  var k = khongDau_(mau)
+    .replace(/[.+?^${}()|[\]\\]/g, '\\$&')
+    .replace(/\*/g, '.*');
+  return new RegExp('^' + k + '$');
+}
+
+function timCot_(head, tieuDe) {
+  var norm = head.map(function (h) {
+    return khongDau_(h).replace(/\s/g, '');
+  });
+  var out = [];
+  tieuDe.forEach(function (t) {
+    var i = norm.indexOf(khongDau_(t).replace(/\s/g, ''));
+    if (i >= 0 && out.indexOf(i) < 0) out.push(i);
+  });
+  return out;
+}
+
+// ---------- Khuôn 2027 ----------
+var KHUON_2027 = [
+  'Mã lead',
+  'Ngày giờ nhận',
+  'Cơ sở',
+  'Source',
+  'Channel',
+  'Medium',
+  'Campaign',
+  'Họ tên PH',
+  'SĐT PH',
+  'Họ tên HS',
+  'Khối',
+  'Năm sinh HS',
+  'Trường',
+  'Phường/xã',
+  'Nhu cầu',
+  'Người phụ trách',
+  'Giai đoạn',
+  'Nhóm con / Lý do',
+  'Liên hệ lần 1',
+  'Liên hệ lần 2',
+  'Liên hệ lần 3',
+  'Ngày hẹn test',
+  'Ngày test',
+  'Ngày chốt',
+  'Ghi chú',
+  'Cảnh báo',
+];
+var TRUY_VET = ['Tab cũ', 'Dòng cũ', 'Đã có trên hệ thống'];
+var TAB_CD = {
+  CAU_HINH: 'CAU_HINH',
+  COT: 'COT_NGUON',
+  QUY_DOI: 'QUY_DOI',
+  DA_CO: 'DA_CO_TREN_HE_THONG',
+  KET_QUA: 'KET_QUA_CHUYEN_DOI',
+  XEM: 'CAN_NGUOI_XEM',
+  TONG: 'TONG_KET',
+};
+
+/** Số giai đoạn từ chữ «L5 · …» (0 nếu không đọc được). */
+function soGiaiDoan_(gd) {
+  var m = /^L(\d)/.exec(chu_(gd));
+  return m ? Number(m[1]) : 0;
+}
+
+/** Khối từ ô Lớp cũ («Lớp 6», «lớp 9», «10») → «6». Ngoài 1–12 thì trống + báo. */
+function khoi_(x) {
+  var s = chu_(x);
+  if (!s) return ok_('');
+  var m = /(\d{1,2})/.exec(s);
+  var n = m ? Number(m[1]) : 0;
+  return n >= 1 && n <= 12 ? ok_(String(n)) : hong_('', 'Không đọc được khối từ «' + s + '»');
+}
+
+/** Ô có chữ «false/0/không/no» (cột Valid) → true nghĩa là bỏ dòng. */
+function validSai_(x) {
+  return ['false', '0', 'khong', 'no'].indexOf(khongDau_(x)) >= 0;
+}
+
+/**
+ * Hàm thuần: chuyển các tab cũ sang khuôn 2027.
+ * tabs: [{ ten, dong: [[ô…]…] (cả bảng, gồm dòng tiêu đề) }]; cauHinh: { dong_tieu_de }; cot: { khoa: { tieuDe: [..], gop } };
+ * quyDoi: như docQuyDoi_; daCo: { sdt: true }.
+ * Trả { ket: [[29 ô]], can: [[mức, tab, dòng, cột, giá trị, lý do]], dem: {…} }.
+ */
+function chuyenDoi_(tabs, cauHinh, cot, quyDoi, daCo) {
+  var hd = Number(cauHinh.dong_tieu_de) || 1;
+  var ket = [];
+  var can = [];
+  var dem = {
+    dong_nguon: 0,
+    dong_trong: 0,
+    bo_valid: 0,
+    xuat: 0,
+    da_co: 0,
+    trung_sdt: 0,
+    can_sua: 0,
+    can_luu_y: 0,
+  };
+  var sdtDaGap = {};
+  tabs.forEach(function (tab) {
+    var mt = /T(\d{1,2})-(\d{4})/.exec(tab.ten);
+    var nam = mt ? Number(mt[2]) : null;
+    var head = tab.dong[hd - 1] || [];
+    var viTri = {};
+    Object.keys(cot).forEach(function (k) {
+      viTri[k] = timCot_(head, cot[k].tieuDe);
+      if (viTri[k].length === 0 && cot[k].batBuoc)
+        can.push(['Sửa', tab.ten, hd, k, '', 'Tab thiếu cột bắt buộc «' + k + '»']);
+    });
+    function lay(r, k) {
+      var cs = viTri[k] || [];
+      if (cot[k] && cot[k].gop)
+        return cs
+          .map(function (i) {
+            return chu_(r[i]);
+          })
+          .filter(function (x) {
+            return x;
+          })
+          .join(' · ');
+      return cs.length ? r[cs[0]] : '';
+    }
+    for (var i = hd; i < tab.dong.length; i++) {
+      var r = tab.dong[i];
+      var soDong = i + 1;
+      var coDuLieu = r.some(function (x) {
+        return chu_(x) !== '';
+      });
+      if (!coDuLieu) continue;
+      dem.dong_nguon++;
+      if (!chu_(lay(r, 'sdt_ph')) && !chu_(lay(r, 'ho_ten_ph'))) {
+        dem.dong_trong++;
+        continue;
+      }
+      if (validSai_(lay(r, 'valid'))) {
+        dem.bo_valid++;
+        can.push([
+          'Lưu ý',
+          tab.ten,
+          soDong,
+          'valid',
+          chu_(lay(r, 'valid')),
+          'Valid = FALSE: không chuyển',
+        ]);
+        continue;
+      }
+      var canhBao = [];
+      function bao(muc, k, gt, loi) {
+        can.push([muc, tab.ten, soDong, k, chu_(gt), loi]);
+        canhBao.push(loi);
+      }
+      var ng = ngay_(lay(r, 'ngay'), nam);
+      if (ng.loi) bao('Sửa', 'ngay', lay(r, 'ngay'), ng.loi);
+      var cs = quyDoi_(quyDoi, 'CO_SO', lay(r, 'co_so'), true);
+      if (cs.loi) bao('Sửa', 'co_so', lay(r, 'co_so'), cs.loi);
+      var ngGoc = quyDoi_(quyDoi, 'NGUON', lay(r, 'nguon'), true);
+      if (ngGoc.loi) bao('Sửa', 'nguon', lay(r, 'nguon'), ngGoc.loi);
+      var ba = ngGoc.loi || !ngGoc.v ? ['', '', ''] : (ngGoc.v + '||').split('|');
+      var sd = sdt_(lay(r, 'sdt_ph'));
+      if (sd.loi) bao('Sửa', 'sdt_ph', lay(r, 'sdt_ph'), sd.loi);
+      var kh = khoi_(lay(r, 'lop'));
+      if (kh.loi) bao('Lưu ý', 'lop', lay(r, 'lop'), kh.loi);
+      var nv = quyDoi_(quyDoi, 'NHAN_VIEN', lay(r, 'nguoi_phu_trach'), true);
+      if (nv.loi) bao('Sửa', 'nguoi_phu_trach', lay(r, 'nguoi_phu_trach'), nv.loi);
+      var tt = quyDoi_(quyDoi, 'TINH_TRANG', lay(r, 'tinh_trang'), true);
+      if (tt.loi) bao('Sửa', 'tinh_trang', lay(r, 'tinh_trang'), tt.loi);
+      var gdNc = tt.loi || !tt.v ? ['', ''] : (tt.v + '|').split('|');
+      var so = soGiaiDoan_(gdNc[0]);
+      var tenHs = chu_(lay(r, 'ten_hs'));
+      if (so >= 5 && !tenHs) bao('Lưu ý', 'ten_hs', '', 'Từ L5 cần tên học sinh');
+      if (so >= 5)
+        bao('Lưu ý', 'nam_sinh', '', 'Từ L5 cần năm sinh học sinh (file cũ không có cột này)');
+      var chot = ngay_(lay(r, 'ngay_chot'), nam);
+      if (chot.loi) bao('Sửa', 'ngay_chot', lay(r, 'ngay_chot'), chot.loi);
+      if (so === 8 && !chot.v) bao('Sửa', 'ngay_chot', '', 'L8 thiếu ngày chốt');
+      var test = ngay_(lay(r, 'ngay_test'), nam);
+      if (test.loi) bao('Lưu ý', 'ngay_test', lay(r, 'ngay_test'), test.loi);
+      var daCoHt = sd.v && !sd.loi && daCo[sd.v] ? 'Có' : '';
+      if (daCoHt) dem.da_co++;
+      if (sd.v && !sd.loi) {
+        if (sdtDaGap[sd.v]) {
+          dem.trung_sdt++;
+          bao('Lưu ý', 'sdt_ph', sd.v, 'Trùng SĐT với ' + sdtDaGap[sd.v]);
+        } else sdtDaGap[sd.v] = tab.ten + ' dòng ' + soDong;
+      }
+      var ghiChu = [
+        lay(r, 'ghi_chu'),
+        chu_(lay(r, 'sdt_hs')) ? 'SĐT HS ' + chu_(lay(r, 'sdt_hs')) : '',
+      ]
+        .filter(function (x) {
+          return x;
+        })
+        .join(' · ');
+      ket.push([
+        'CU-' +
+          (mt ? 'T' + pad2_(Number(mt[1])) + '-' + mt[2] : khongDau_(tab.ten)) +
+          '-' +
+          ('000' + soDong).slice(-4),
+        ng.v,
+        cs.loi ? '' : cs.v,
+        ba[0],
+        ba[1],
+        ba[2],
+        '',
+        chu_(lay(r, 'ho_ten_ph')),
+        sd.v,
+        tenHs,
+        kh.v,
+        '',
+        chu_(lay(r, 'truong')),
+        '',
+        chu_(lay(r, 'nhu_cau')),
+        nv.loi ? '' : nv.v,
+        gdNc[0],
+        gdNc[1],
+        chu_(lay(r, 'lh1')),
+        chu_(lay(r, 'lh2')),
+        chu_(lay(r, 'lh3')),
+        '',
+        test.v,
+        chot.v,
+        ghiChu,
+        canhBao.join(' · '),
+        tab.ten,
+        soDong,
+        daCoHt,
+      ]);
+      dem.xuat++;
+    }
+  });
+  can.forEach(function (c) {
+    if (c[0] === 'Sửa') dem.can_sua++;
+    else dem.can_luu_y++;
+  });
+  return { ket: ket, can: can, dem: dem };
+}
+
+// ---------- Phần đọc / ghi bảng tính ----------
+function onOpen() {
+  SpreadsheetApp.getUi()
+    .createMenu('HMT')
+    .addItem('Chuyển đổi tab cũ sang khuôn 2027', 'chuyenDoiTabCu')
+    .addToUi();
+}
+
+function bang_(ss, ten) {
+  var sh = ss.getSheetByName(ten);
+  if (!sh || sh.getLastRow() < 2) return [];
+  var v = sh.getDataRange().getValues();
+  var h = v[0].map(chu_);
+  return v.slice(1).map(function (r) {
+    var o = {};
+    h.forEach(function (k, i) {
+      if (k) o[k] = r[i];
+    });
+    return o;
+  });
+}
+
+function docCauHinhCd_(ss) {
+  var out = {};
+  bang_(ss, TAB_CD.CAU_HINH).forEach(function (r) {
+    if (chu_(r.khoa)) out[chu_(r.khoa)] = chu_(r.gia_tri);
+  });
+  return out;
+}
+
+function docCot_(ss) {
+  var out = {};
+  bang_(ss, TAB_CD.COT).forEach(function (r) {
+    var k = chu_(r.khoa);
+    if (!k) return;
+    out[k] = {
+      tieuDe: String(r.tieu_de)
+        .split(';')
+        .map(chu_)
+        .filter(function (x) {
+          return x;
+        }),
+      gop: khongDau_(r.gop) === 'co',
+      batBuoc: khongDau_(r.bat_buoc) === 'co',
+    };
+  });
+  return out;
+}
+
+function docQuyDoiCd_(ss) {
+  var out = {};
+  bang_(ss, TAB_CD.QUY_DOI).forEach(function (r) {
+    var muc = chu_(r.muc).toUpperCase();
+    var cu = chu_(r.gia_tri_cu);
+    if (!muc || !cu) return;
+    if (!out[muc]) out[muc] = {};
+    out[muc][khongDau_(cu)] = { cu: cu, moi: chu_(r.gia_tri_moi) };
+  });
+  return out;
+}
+
+function docDaCo_(ss) {
+  var out = {};
+  var sh = ss.getSheetByName(TAB_CD.DA_CO);
+  if (!sh || sh.getLastRow() < 2) return out;
+  sh.getRange(2, 1, sh.getLastRow() - 1, 1)
+    .getValues()
+    .forEach(function (r) {
+      var s = sdt_(r[0]);
+      if (s.v && !s.loi) out[s.v] = true;
+    });
+  return out;
+}
+
+function ghiTab_(ss, ten, dau, dong) {
+  var sh = ss.getSheetByName(ten) || ss.insertSheet(ten);
+  sh.clearContents();
+  sh.getRange(1, 1, 1, dau.length).setValues([dau]).setFontWeight('bold');
+  if (dong.length) {
+    sh.getRange(2, 1, dong.length, dau.length).setNumberFormat('@').setValues(dong);
+  }
+  sh.setFrozenRows(1);
+  return sh;
+}
+
+/** Menu: đọc tab cũ (chỉ đọc), ghi đè 3 tab kết quả. */
+function chuyenDoiTabCu() {
+  var ss = SpreadsheetApp.getActive();
+  var ch = docCauHinhCd_(ss);
+  var nguon = ch.file_nguon
+    ? SpreadsheetApp.openById(
+        /\/d\/([A-Za-z0-9_-]{20,})/.test(ch.file_nguon)
+          ? /\/d\/([A-Za-z0-9_-]{20,})/.exec(ch.file_nguon)[1]
+          : ch.file_nguon,
+      )
+    : ss;
+  var mau = String(ch.tab_nguon || 'Lead MKT T*')
+    .split(';')
+    .map(chu_)
+    .filter(function (x) {
+      return x;
+    })
+    .map(mauTab_);
+  var tabs = nguon
+    .getSheets()
+    .filter(function (sh) {
+      var t = khongDau_(sh.getName());
+      return mau.some(function (re) {
+        return re.test(t);
+      });
+    })
+    .map(function (sh) {
+      return { ten: sh.getName(), dong: sh.getDataRange().getDisplayValues() };
+    });
+  var kq = chuyenDoi_(tabs, ch, docCot_(ss), docQuyDoiCd_(ss), docDaCo_(ss));
+  ghiTab_(ss, TAB_CD.KET_QUA, KHUON_2027.concat(TRUY_VET), kq.ket);
+  ghiTab_(ss, TAB_CD.XEM, ['Mức', 'Tab cũ', 'Dòng cũ', 'Cột', 'Giá trị cũ', 'Lý do'], kq.can);
+  var tong = [['Số tab cũ đã đọc', tabs.length]].concat(
+    Object.keys(kq.dem).map(function (k) {
+      return [k, kq.dem[k]];
+    }),
+  );
+  ghiTab_(
+    ss,
+    TAB_CD.TONG,
+    ['Chỉ số', 'Giá trị'],
+    tong.map(function (r) {
+      return [String(r[0]), String(r[1])];
+    }),
+  );
+  ss.toast(
+    'Đã chuyển ' +
+      kq.dem.xuat +
+      ' dòng; cần xem: Sửa ' +
+      kq.dem.can_sua +
+      ', Lưu ý ' +
+      kq.dem.can_luu_y +
+      '.',
+    'HMT',
+    10,
+  );
+}

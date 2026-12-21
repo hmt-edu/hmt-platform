@@ -1,11 +1,17 @@
 // GV10 Lớp của tôi (cổng giáo viên, ưu tiên laptop; dưới 640px bảng tự thành thẻ): lớp của mình với buổi, sĩ số, chuyên cần, vai, trạng thái.
 // Máy chủ quyết lớp nào hiện và tính mọi số (app.teacher_my_classes, R-GV-08, R-GV-26). Mặc định ẩn lớp đã kết thúc. Bấm lớp → Chi tiết lớp.
 // Khuôn danh sách chung K03 (tìm, Filters, Group By, Favorites; Danh sách và Dạng thẻ, điện thoại chỉ Danh sách). Ba thẻ số đầu trang theo canvas 13/12.
-import { useMemo, useState } from 'react';
+import { useMemo } from 'react';
+import {
+  isPlainObject,
+  useListMemory,
+  useRememberedListState,
+  useRememberedView,
+} from '../../list/listMemory';
 import { keepPreviousData, useQuery } from '@tanstack/react-query';
 import { Link, useNavigate } from 'react-router';
 import { ListScreen } from '../../list/ListScreen';
-import type { ColumnDef, ListState, ViewMode } from '../../list/types';
+import type { ColumnDef, ListState } from '../../list/types';
 import { errorOf, rpc, useDb, useIntSetting } from '../../lib/db';
 import { useDebounced } from '../../lib/useDebounced';
 import { Tag } from '../../ui/Data';
@@ -216,9 +222,9 @@ export function TeacherClassesPage() {
   const pageSize = useIntSetting('list_page_size_default');
   const subjects = useCatalogOptions('SUBJECT');
   const grades = useCatalogOptions('GRADE');
-  const [state, setState] = useState<ListState>(EMPTY_STATE);
-  const [chosen, setView] = useState<ViewMode>('list');
-  const [paging, setPaging] = useState({ key: '', page: 0 });
+  const [state, setState] = useRememberedListState(EMPTY_STATE);
+  const [chosen, setView] = useRememberedView('list');
+  const [paging, setPaging] = useListMemory('paging', { key: '', page: 0 }, isPlainObject);
   // Dạng thẻ (kiểu «kanban» của khuôn) không có trên điện thoại: ở đó danh sách đã là thẻ.
   const cardView = chosen === 'kanban' && !narrow;
   const search = useDebounced(state.search);

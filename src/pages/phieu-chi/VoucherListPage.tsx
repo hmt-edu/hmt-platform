@@ -1,9 +1,14 @@
 // TC-10 Phiếu chi (danh sách): khuôn K03 nối list_payment_vouchers. Lọc, phân trang làm ở máy chủ. Không có nút Tạo (R-TIEN-34).
-import { useMemo, useState } from 'react';
+import { useMemo } from 'react';
+import {
+  isPlainObject,
+  useListMemory,
+  useRememberedListState,
+  useRememberedView,
+} from '../../list/listMemory';
 import { useNavigateFrom } from '../../layout/crumbTrail';
 import { listForbiddenOf } from '../../list/forbiddenSpec';
 import { ListScreen } from '../../list/ListScreen';
-import type { ListState, ViewMode } from '../../list/types';
 import { errorOf, useIntSetting } from '../../lib/db';
 import { useDebounced } from '../../lib/useDebounced';
 import { useAccess } from '../../nav/AccessContext';
@@ -21,9 +26,9 @@ export function VoucherListPage() {
   const refreshData = useRefreshVouchers();
   const config = useMemo(() => buildVoucherConfig(access), [access]);
   const pageSize = useIntSetting('list_page_size_default');
-  const [state, setState] = useState<ListState>(EMPTY_VOUCHER_STATE);
-  const [view, setView] = useState<ViewMode>('list');
-  const [paging, setPaging] = useState({ key: '', page: 0 });
+  const [state, setState] = useRememberedListState(EMPTY_VOUCHER_STATE);
+  const [view, setView] = useRememberedView('list');
+  const [paging, setPaging] = useListMemory('paging', { key: '', page: 0 }, isPlainObject);
   const debouncedSearch = useDebounced(state.search);
   const filters = useMemo(
     () => buildVoucherFilters({ ...state, search: debouncedSearch }),

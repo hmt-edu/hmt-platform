@@ -4,12 +4,18 @@
 // migration 762). Khuôn danh sách chung K03.
 // Ghi chú nội bộ (R-GV-25) không có trong dữ liệu danh sách. Bấm mã mở trang chi tiết (TeacherTicketDetailPage) khi mở được.
 import { GvStatusChip } from '../../ui/GvStatusChip';
+import {
+  isPlainObject,
+  useListMemory,
+  useRememberedListState,
+  useRememberedView,
+} from '../../list/listMemory';
 import { ticketStatusTone } from '../../ui/gvStatusTone';
 import { keepPreviousData, useQuery } from '@tanstack/react-query';
 import { useCallback, useMemo, useState, type ReactNode } from 'react';
 import { useSearchParams } from 'react-router';
 import { ListScreen } from '../../list/ListScreen';
-import type { ColumnDef, ListState, ViewMode } from '../../list/types';
+import type { ColumnDef, ListState } from '../../list/types';
 import { errorOf, rpc, useDb, useIntSetting } from '../../lib/db';
 import { useDebounced } from '../../lib/useDebounced';
 import { useMedia } from '../../ui/useMedia';
@@ -228,13 +234,13 @@ export function TeacherTicketsPage() {
   // Mở từ «Xem yêu cầu của lớp» ở Chi tiết lớp: ?lop=<id> điền sẵn ô lọc Lớp (chip bỏ được).
   const [urlParams] = useSearchParams();
   const presetClass = urlParams.get('lop');
-  const [state, setState] = useState<ListState>(
+  const [state, setState] = useRememberedListState(
     presetClass ? { ...EMPTY_STATE, quick: { class: [presetClass] } } : EMPTY_STATE,
   );
-  const [chosen, setView] = useState<ViewMode>('list');
+  const [chosen, setView] = useRememberedView('list');
   // Máy tính (GV14a): không có hàng chip, Filters lọc trạng thái. Điện thoại (GV2-06): giữ chip trạng thái.
   const [chipPicked, setChip] = useState<TicketFilter | null>(null);
-  const [paging, setPaging] = useState({ key: '', page: 0 });
+  const [paging, setPaging] = useListMemory('paging', { key: '', page: 0 }, isPlainObject);
   // Điện thoại: chip trạng thái thay Kanban (khung GV2-06).
   const kanban = chosen === 'kanban' && !phone;
   const chip = phone ? chipPicked : null;

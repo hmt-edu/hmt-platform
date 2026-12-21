@@ -1,6 +1,7 @@
 // Màn «Điểm danh» (BUOI-11, R-DD-07, anh Trường 28/11): MỘT bảng khuôn K03, mỗi dòng một học sinh trong một buổi. Xem cần Buổi học · Xem,
 // ghi cần Điểm danh · Sửa. Không theo công tắc DIEM_DANH_TRONG_NGAY. Lọc, nhóm, phân trang ở máy chủ.
 import { useMemo, useState } from 'react';
+import { isPlainObject, useListMemory, useRememberedListState } from '../../list/listMemory';
 import { errorOf, useIntSetting } from '../../lib/db';
 import { formatDate } from '../../lib/format';
 import { useDebounced } from '../../lib/useDebounced';
@@ -53,7 +54,7 @@ export function AttendancePage() {
   const canEdit = access.can('ATTENDANCE', 'SUA');
   const today = vnDayBounds().dateKey;
   // Mặc định lọc theo cơ sở đang chọn ở thanh trên (như trước).
-  const [state, setState] = useState<ListState>(() =>
+  const [state, setState] = useRememberedListState(() =>
     access.selectedBranch !== 'all'
       ? {
           ...INITIAL,
@@ -61,7 +62,7 @@ export function AttendancePage() {
         }
       : INITIAL,
   );
-  const [paging, setPaging] = useState({ key: '', page: 0 });
+  const [paging, setPaging] = useListMemory('paging', { key: '', page: 0 }, isPlainObject);
   const [selected, setSelected] = useState<Set<string>>(new Set());
   const bulk = useBulkOps();
 

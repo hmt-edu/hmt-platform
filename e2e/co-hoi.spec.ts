@@ -138,6 +138,60 @@ test('Group By 3 tầng: mở từng tầng, số mỗi tầng bằng tổng cá
   await expect(page.getByText('Cấp 3')).toBeVisible();
 });
 
+test('15.2: lọc + Group By, mở cơ hội, quay về bằng đường dẫn «Cơ hội» (điện thoại: nút Back) thì còn bộ lọc; bấm menu thì về mặc định', async ({
+  page,
+}, testInfo) => {
+  const setup = setupOf(testInfo.project.name);
+  await login(page, setup.account);
+  await page.goto('/crm/co-hoi');
+  await expect(page.getByRole('heading', { level: 1, name: 'Cơ hội' })).toBeVisible();
+  const searchBox = page.getByPlaceholder(/Tìm tên, SĐT, mã/);
+  await searchBox.fill(setup.mark);
+  await page.getByRole('button', { name: 'Group By', exact: true }).click();
+  await page
+    .getByRole('button', { name: /^Stage/ })
+    .last()
+    .click();
+  if (isPhone(page)) await page.getByRole('button', { name: 'Áp dụng', exact: true }).click();
+  else await page.keyboard.press('Escape');
+  const groupChip = page.getByRole('button', { name: /Bỏ điều kiện: Group By/ });
+  await expect(groupChip).toBeVisible();
+  // Mở mọi nhóm đang đóng để thấy dòng cơ hội.
+  const closed = page.locator('button[aria-expanded="false"]').filter({ hasText: /\(\d+\)/ });
+  await expect(
+    page
+      .locator('button[aria-expanded]')
+      .filter({ hasText: /\(\d+\)/ })
+      .first(),
+  ).toBeVisible();
+  while ((await closed.count()) > 0) await closed.first().click();
+  await page.getByRole('link', { name: 'Em Mới' }).first().click();
+  await expect(page).toHaveURL(new RegExp(`/crm/co-hoi/${seeded.opportunity.fresh.id}$`));
+
+  if (isPhone(page)) await page.goBack();
+  else
+    await page
+      .getByRole('navigation', { name: 'Đường dẫn' })
+      .getByRole('link', { name: 'Cơ hội', exact: true })
+      .click();
+  await expect(page).toHaveURL(/\/crm\/co-hoi$/);
+  await expect(searchBox).toHaveValue(setup.mark);
+  await expect(groupChip).toBeVisible();
+
+  // Từ trang cơ hội bấm mục «Cơ hội» trên thanh bên (máy tính): về mặc định, như Odoo.
+  if (isPhone(page)) return;
+  // Nhóm đang mở không được nhớ: mở lại để thấy dòng.
+  while ((await closed.count()) > 0) await closed.first().click();
+  await page.getByRole('link', { name: 'Em Mới' }).first().click();
+  await expect(page).toHaveURL(new RegExp(`/crm/co-hoi/${seeded.opportunity.fresh.id}$`));
+  await page
+    .getByRole('navigation', { name: 'Menu CRM' })
+    .getByRole('link', { name: 'Cơ hội', exact: true })
+    .click();
+  await expect(searchBox).toHaveValue('');
+  await expect(groupChip).toHaveCount(0);
+});
+
 test('Tạo cơ hội trực tiếp: chặn ô trống; lưu xong mở cơ hội L1 không có lead gốc', async ({
   page,
 }, testInfo) => {

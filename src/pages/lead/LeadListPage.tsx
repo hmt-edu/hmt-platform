@@ -2,6 +2,13 @@
 // Lọc, sắp xếp, phân trang, Group By, số đếm Kanban đều tính ở máy chủ; trình duyệt chỉ giữ trang đang xem.
 // Nút Tạo, Nhập và dấu "+" ở cột C1 hiện cho ai có quyền Lead · Tạo (Tạo mở màn Tạo, P3c-2; Nhập mở hộp TS-04, P3f; CSKH nhập được).
 import { useMemo, useRef, useState } from 'react';
+import {
+  isPlainObject,
+  useListMemory,
+  useRememberedListState,
+  useRememberedSort,
+  useRememberedView,
+} from '../../list/listMemory';
 import { AssignDialog } from '../../features/assign/AssignDialog';
 import { assignRecords } from '../../features/assign/assignApi';
 import { assignSummary } from '../../features/assign/assignStage';
@@ -9,7 +16,6 @@ import { KanbanBoard } from '../../list/Kanban';
 import { freeMoveRule } from '../../list/kanbanLogic';
 import { ListScreen } from '../../list/ListScreen';
 import { groupDateLevelsParam } from '../../list/state';
-import type { ListState, ViewMode } from '../../list/types';
 import { errorOf, useDb, useIntSetting } from '../../lib/db';
 import { formatDateTime } from '../../lib/format';
 import { useDebounced } from '../../lib/useDebounced';
@@ -19,7 +25,7 @@ import { useAccess } from '../../nav/AccessContext';
 import { useBranchSelection } from '../../nav/useBranchSelection';
 import { withViewBranch } from '../../nav/viewBranch';
 import { Button } from '../../ui/Button';
-import { BulkActionBar, Code, Tag, type SortState } from '../../ui/Data';
+import { BulkActionBar, Code, Tag } from '../../ui/Data';
 import { Avatar, Spinner } from '../../ui/Feedback';
 import { useToast } from '../../ui/toastContext';
 import { ImportLeadsDialog } from './ImportLeadsDialog';
@@ -82,7 +88,7 @@ export function LeadListPage() {
   const cardsPerColumn = useIntSetting('kanban_cards_per_column');
   const groupMaxLevels = useIntSetting('list_group_by_max_levels');
 
-  const [state, setState] = useState<ListState>(EMPTY_LEAD_STATE);
+  const [state, setState] = useRememberedListState(EMPTY_LEAD_STATE);
   const trash = (state.quick.status ?? []).includes('trash');
   const batches = useLeadImportBatches().data;
   const importBatches = useMemo(() => batches?.map(importBatchOption), [batches]);
@@ -96,8 +102,8 @@ export function LeadListPage() {
   );
   const cancelOptions = useLeadCancelOptions().data;
   const [bulkAction, setBulkAction] = useState<'cancel' | 'restore' | null>(null);
-  const [view, setView] = useState<ViewMode>('list');
-  const [sort, setSort] = useState<SortState>(null);
+  const [view, setView] = useRememberedView('list');
+  const [sort, setSort] = useRememberedSort();
   // Đổi ô «Cơ sở đang xem» thì bỏ chọn hết.
   // Mã và cơ sở của các dòng đã chọn (hộp Giao nêu mã dù đổi trang hay nhóm); cập nhật khi chọn.
   const { selected, setSelected, selectedInfo, setSelectedInfo } = useBranchSelection<{
@@ -105,7 +111,7 @@ export function LeadListPage() {
     branch: string;
   }>(access.branchFilter);
   // Trang và số thẻ Kanban đã tải thêm gắn với bộ lọc: đổi bộ lọc hay sắp xếp thì về trang đầu (không cần effect).
-  const [paging, setPaging] = useState({ key: '', page: 0, more: 0 });
+  const [paging, setPaging] = useListMemory('paging', { key: '', page: 0, more: 0 }, isPlainObject);
   const [assignOpen, setAssignOpen] = useState(false);
   const [importOpen, setImportOpen] = useState(false);
   const [exporting, setExporting] = useState(false);
