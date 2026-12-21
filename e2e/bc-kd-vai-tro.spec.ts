@@ -60,15 +60,15 @@ test('Marketing: thấy Tổng quan công ty và chọn được mọi cơ sở 
   await page.goto(T2);
   await branchChip(page).click();
   const options = page.getByRole('option');
-  await expect(options.filter({ hasText: 'Mỹ Đình' })).toHaveCount(1);
-  await expect(options.filter({ hasText: 'Hà Đông' })).toHaveCount(1);
+  await expect(options.filter({ hasText: 'CS5' })).toHaveCount(1);
+  await expect(options.filter({ hasText: 'CS4' })).toHaveCount(1);
   expect(await options.count()).toBeGreaterThan(1);
 });
 
 test('Marketing: link chia sẻ mở đúng Cơ sở và So với ghi trên link', async ({ page }) => {
   await enterAs(page, 'mkt.cs3');
   await page.goto(`${T2}?cs=CS4&so=cung-ky`);
-  await expect(branchChip(page)).toContainText('Hà Đông');
+  await expect(branchChip(page)).toContainText('CS4');
   await expect(page.getByRole('button', { name: /So với Cùng kỳ năm trước/ })).toBeVisible();
 });
 
@@ -78,7 +78,7 @@ test('Trưởng cơ sở: thấy Tổng quan công ty, Chi tiết cơ sở chỉ
   await expect(page.getByRole('heading', { level: 1, name: 'Tổng quan công ty' })).toBeVisible();
   // Link chia sẻ ghi cơ sở khác: vẫn về cơ sở mình.
   await page.goto(`${T2}?cs=CS4`);
-  await expect(branchChip(page)).toContainText('Mỹ Đình');
+  await expect(branchChip(page)).toContainText('CS5');
   await branchChip(page).click();
   await expect(page.getByRole('option')).toHaveCount(1);
 });
@@ -89,7 +89,7 @@ test('chặn: nhân viên không có Tổng quan công ty, chỉ thấy Chi ti�
   await enterAs(page, 'sale.cs5');
   await page.goto('/crm/bao-cao-kd');
   await expect(page).toHaveURL(/\/crm\/bao-cao-kd\/co-so/);
-  await expect(branchChip(page)).toContainText('Mỹ Đình');
+  await expect(branchChip(page)).toContainText('CS5');
   await branchChip(page).click();
   await expect(page.getByRole('option')).toHaveCount(1);
   await page.goto(T1);

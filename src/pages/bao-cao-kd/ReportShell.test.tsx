@@ -106,10 +106,10 @@ describe('Khung Báo cáo Kinh doanh (14.1)', () => {
     const router = open('/crm/bao-cao-kd');
     expect(router.state.location.pathname).toBe('/crm/bao-cao-kd/co-so');
     expect(within(sidebar()).queryByRole('link', { name: 'Tổng quan công ty' })).toBeNull();
-    expect(screen.getByRole('heading', { name: 'Cơ sở Giả Hai' })).toBeTruthy();
+    expect(screen.getByRole('heading', { name: 'CS2' })).toBeTruthy();
     // Chỉ chọn được cơ sở của mình: cơ sở lạ trên URL về cơ sở mặc định.
     act(() => void router.navigate('/crm/bao-cao-kd/co-so?cs=CS5'));
-    expect(screen.getByRole('heading', { name: 'Cơ sở Giả Hai' })).toBeTruthy();
+    expect(screen.getByRole('heading', { name: 'CS2' })).toBeTruthy();
   });
 
   it('đổi Kỳ ghi vào URL, ô Kỳ có dấu × để về tháng đang chạy', () => {
@@ -129,10 +129,10 @@ describe('Khung Báo cáo Kinh doanh (14.1)', () => {
     who.all = true;
     const router = open('/crm/bao-cao-kd/co-so?cs=CS1&so=cung-ky');
     expect(screen.getByRole('button', { name: /So với Cùng kỳ năm trước/ })).toBeTruthy();
-    fireEvent.click(screen.getByRole('button', { name: /^Cơ sở Cơ sở Giả Một/ }));
-    fireEvent.click(screen.getByRole('option', { name: 'Cơ sở Giả Năm' }));
+    fireEvent.click(screen.getByRole('button', { name: /^Cơ sở CS1/ }));
+    fireEvent.click(screen.getByRole('option', { name: 'CS5' }));
     expect(router.state.location.search).toBe('?cs=CS5&so=cung-ky');
-    expect(screen.getByRole('heading', { name: 'Cơ sở Giả Năm' })).toBeTruthy();
+    expect(screen.getByRole('heading', { name: 'CS5' })).toBeTruthy();
   });
 
   it('sáng/tối và thu gọn sidebar nhớ trên máy', () => {

@@ -30,7 +30,7 @@ import {
   IcTeacher,
   IcTheme,
 } from './icons';
-import type { ReportBranch, ReportContext } from './reportContext';
+import { branchLabel, type ReportBranch, type ReportContext } from './reportContext';
 import {
   COMPARE_LABEL,
   COMPARE_MENU_LABEL,
@@ -184,7 +184,7 @@ export function ReportShell() {
       access.teachingBranches.map((b) => ({
         id: b.id,
         code: b.code,
-        name: b.name,
+        name: branchLabel(b),
         slot: branchSlot(b.code),
       })),
     [access.teachingBranches],
@@ -196,7 +196,7 @@ export function ReportShell() {
         allBranches.find((a) => a.code === b.code) ?? {
           id: b.id,
           code: b.code,
-          name: b.name,
+          name: branchLabel(b),
           slot: branchSlot(b.code),
         },
     );

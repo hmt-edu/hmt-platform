@@ -64,7 +64,7 @@ describe('Báo cáo Kinh doanh: giữ bộ lọc (14.5)', () => {
     who.modules = new Set(['BC_KD_TONG_QUAN', 'BC_KD_CO_SO']);
     who.all = true;
     open('/crm/bao-cao-kd/co-so?cs=CS2&ky=2026-11&so=cung-ky');
-    expect(screen.getByRole('heading', { name: 'Cơ sở Giả Hai' })).toBeTruthy();
+    expect(screen.getByRole('heading', { name: 'CS2' })).toBeTruthy();
     expect(screen.getByRole('button', { name: /So với Cùng kỳ năm trước/ })).toBeTruthy();
     expect(screen.getByRole('button', { name: /Kỳ Tháng 11\/2026/ })).toBeTruthy();
   });
@@ -78,7 +78,7 @@ describe('Báo cáo Kinh doanh: giữ bộ lọc (14.5)', () => {
     expect(router.state.location.search).toBe('?ky=2026-11');
     fireEvent.click(screen.getByRole('link', { name: /^Chi tiết cơ sở/ }));
     expect(router.state.location.search).toBe('?cs=CS5&ky=2026-11');
-    expect(screen.getByRole('heading', { name: 'Cơ sở Giả Năm' })).toBeTruthy();
+    expect(screen.getByRole('heading', { name: 'CS5' })).toBeTruthy();
   });
 
   it('mở Chi tiết cơ sở không ghi cơ sở (từ menu CRM): về cơ sở đã xem gần nhất trong phiên', () => {
@@ -86,7 +86,7 @@ describe('Báo cáo Kinh doanh: giữ bộ lọc (14.5)', () => {
     who.all = true;
     window.sessionStorage.setItem('hmt.view.bckd.cs', 'CS2');
     open('/crm/bao-cao-kd/co-so');
-    expect(screen.getByRole('heading', { name: 'Cơ sở Giả Hai' })).toBeTruthy();
+    expect(screen.getByRole('heading', { name: 'CS2' })).toBeTruthy();
   });
 
   it('chặn: cơ sở nhớ hay ghi trên link ngoài phạm vi người xem thì về cơ sở của mình', () => {
@@ -95,6 +95,6 @@ describe('Báo cáo Kinh doanh: giữ bộ lọc (14.5)', () => {
     who.own = 'b1';
     window.sessionStorage.setItem('hmt.view.bckd.cs', 'CS5');
     open('/crm/bao-cao-kd/co-so?cs=CS2');
-    expect(screen.getByRole('heading', { name: 'Cơ sở Giả Một' })).toBeTruthy();
+    expect(screen.getByRole('heading', { name: 'CS1' })).toBeTruthy();
   });
 });

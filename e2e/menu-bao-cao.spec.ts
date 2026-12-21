@@ -74,7 +74,7 @@ test('nhân viên: mục Báo cáo mở thẳng Chi tiết cơ sở của mình'
   const rows = await reportRows(page);
   const [tab] = await Promise.all([page.context().waitForEvent('page'), rows.click()]);
   await expect(tab).toHaveURL(/\/crm\/bao-cao-kd\/co-so/);
-  await expect(tab.getByRole('button', { name: /^Cơ sở / })).toContainText('Mỹ Đình');
+  await expect(tab.getByRole('button', { name: /^Cơ sở / })).toContainText('CS5');
   await tab.close();
 });
 
