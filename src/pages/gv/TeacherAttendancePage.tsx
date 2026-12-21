@@ -29,6 +29,7 @@ import { TeacherReasonCell } from './TeacherReasonCell';
 import { EditTicketDialog, OpsReportDialog } from './SessionTicketDialogs';
 import { needsOpsReport } from './sessionTicket';
 import { useSessionOverview } from './useSessionContent';
+import { EXAM_FORM } from './sessionContent';
 import { formatWhen } from '../../lib/format';
 import {
   countMarked,
@@ -57,6 +58,11 @@ export function TeacherAttendancePage() {
   const attendance = useAttendanceDraft(id, query.data);
   // «Báo vận hành» và «Gửi ticket sửa» (5.3: chuyển dần từ màn Buổi dạy) cần thông tin đầu buổi.
   const overview = useSessionOverview(id).data;
+  // Buổi Kiểm tra không đòi nội dung (Q-59, Chat 10:13 21/12): bước kế tiếp là Chấm điểm.
+  const exam = overview?.review_form === EXAM_FORM;
+  const nextStep = exam
+    ? { label: 'Tiếp theo: Chấm điểm', path: 'cham-kiem-tra', step: 'Chấm điểm' }
+    : { label: 'Tiếp theo: Ghi nội dung buổi', path: 'noi-dung', step: 'Nội dung buổi' };
   const [dialog, setDialog] = useState<'ops' | 'ticket' | 'tick' | 'reset' | null>(null);
   const [resetting, setResetting] = useState(false);
   const [gateOpen, setGateOpen] = useState(false);
@@ -202,7 +208,7 @@ export function TeacherAttendancePage() {
         sessionId={id}
         current={1}
         done={allMarked && !dirty ? [1] : []}
-        exam={overview?.review_form === 'DIEM'}
+        exam={exam}
         lock={done || allMarked ? undefined : { from: 2, reason: lockReason }}
       />
       <UnsavedGuard
@@ -366,8 +372,12 @@ export function TeacherAttendancePage() {
           </Button>
           {/* Artifact S05 (Ra soát 03:48 15/12): chưa đủ cả lớp thì «Tiếp theo» mờ, không đi được, rê chuột hiện lý do. */}
           {!dirty && allMarked && (
-            <ButtonLink to={`/gv/buoi/${id}/noi-dung`} variant="primary" className="max-lg:w-full">
-              Tiếp theo: Ghi nội dung buổi
+            <ButtonLink
+              to={`/gv/buoi/${id}/${nextStep.path}`}
+              variant="primary"
+              className="max-lg:w-full"
+            >
+              {nextStep.label}
               <Icon name="arrowRight" size={16} />
             </ButtonLink>
           )}
@@ -379,7 +389,7 @@ export function TeacherAttendancePage() {
               className="cursor-not-allowed opacity-45 max-lg:w-full"
               onClick={() => setGateOpen(true)}
             >
-              Tiếp theo: Ghi nội dung buổi
+              {nextStep.label}
               <Icon name="arrowRight" size={16} />
             </Button>
           )}
@@ -391,7 +401,7 @@ export function TeacherAttendancePage() {
       {/* Luồng buổi dạy (anh Trường 00:17 16/12): «Tiếp theo» khi chưa đủ thì hộp báo nêu thiếu gì, kèm «Sang Chấm BTVN cũ». */}
       <StepGateDialog
         sessionId={id}
-        target="Nội dung buổi"
+        target={nextStep.step}
         items={[
           {
             key: 'attendance',
