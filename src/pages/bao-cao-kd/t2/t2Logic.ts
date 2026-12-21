@@ -90,3 +90,42 @@ export function cohortTitle(groups: CohortGroup[], unit: string, target: string)
     ? `Các nhóm ${unit} gần nhất ${target} chậm hơn: sau ${k} ${unit} đạt ${pct(a2)}, trước đó ${pct(a1)}`
     : `Tốc độ ${target} ổn định: sau ${k} ${unit} đạt khoảng ${pct((a1 + a2) / 2)}`;
 }
+
+/** Phần trăm DB (khác null) → tỉ lệ 0..1. */
+export const pct01 = (pct: number): number => pct / 100; // allow-number: đổi phần trăm sang tỉ lệ
+
+/** Tỉ lệ 0..1 → bề rộng CSS «x%». */
+export const pctCss = (r: number): string => `${r * 100}%`; // allow-number: đổi tỉ lệ sang phần trăm CSS
+
+/** Tháng «YYYY-MM-DD» → «MM/YY» như trục 12 tháng của bản mẫu. */
+export const monthShort = (d: string): string => `${d.slice(5, 7)}/${d.slice(2, 4)}`;
+
+/** Mã khối (K06) → «Khối 6»; thiếu khối thì «Chưa có khối». Chỉ đổi chữ hiển thị. */
+export function gradeLabel(code: string | null | undefined): string {
+  if (!code) return 'Chưa có khối';
+  const m = /^K0*(\d+)$/.exec(code);
+  return m ? `Khối ${m[1]}` : code;
+}
+
+/** Học sinh vào trong kỳ (mã của app.bckd_e_flow, mig 918), đúng thứ tự thác nước. */
+export const FLOW_IN: [string, string][] = [
+  ['MOI', 'Học sinh mới'],
+  ['CHUYEN_DEN', 'Chuyển đến'],
+  ['BAO_LUU_VE', 'Hết bảo lưu'],
+  ['QUAY_LAI', 'Quay lại học'],
+];
+/** Học sinh rời trong kỳ. */
+export const FLOW_OUT: [string, string][] = [
+  ['HET_GIO', 'Hết giờ, không tái tục'],
+  ['DUNG', 'Dừng giữa chừng'],
+  ['BAO_LUU', 'Bảo lưu'],
+  ['CHUYEN_DI', 'Chuyển cơ sở'],
+  ['KHAC', 'Khác'],
+];
+/** Nhóm chuyên cần của phiếu tái tục (trạng thái DB chấm theo ngưỡng chuyên cần). */
+export const RENEW_ATTEND: [string, string][] = [
+  ['TOT', 'Chuyên cần tốt'],
+  ['CHU_Y', 'Chuyên cần chú ý'],
+  ['XAU', 'Chuyên cần thấp'],
+  ['CHUA_CO', 'Chưa có điểm danh'],
+];
