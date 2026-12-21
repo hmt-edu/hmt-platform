@@ -158,14 +158,14 @@ export function ReportShell() {
   const canT1 = checkRoute(CRM_MENU, TIER_SLUG.t1, access).status === 'ok';
   const canT2 = checkRoute(CRM_MENU, TIER_SLUG.t2, access).status === 'ok';
 
-  // Cơ sở: ô màu theo thứ tự cố định của mọi cơ sở dạy học; Tầng 2 chọn trong số cơ sở người dùng được xem.
+  // Cơ sở: ô màu cố định theo mã cơ sở; Tầng 2 chọn trong số cơ sở người dùng được xem.
   const allBranches: ReportBranch[] = useMemo(
     () =>
-      access.teachingBranches.map((b, i) => ({
+      access.teachingBranches.map((b) => ({
         id: b.id,
         code: b.code,
         name: b.name,
-        slot: branchSlot(i),
+        slot: branchSlot(b.code),
       })),
     [access.teachingBranches],
   );
@@ -177,7 +177,7 @@ export function ReportShell() {
           id: b.id,
           code: b.code,
           name: b.name,
-          slot: 1,
+          slot: branchSlot(b.code),
         },
     );
   }, [access.seesAllBranches, access.teachingBranches, access.pickableBranches, allBranches]);
@@ -197,7 +197,7 @@ export function ReportShell() {
   );
   const branch = tier === 't2' ? (pickable.find((b) => b.code === filters.branch) ?? null) : null;
   const slotOf = useCallback(
-    (code: string) => allBranches.find((b) => b.code === code)?.slot ?? 1,
+    (code: string) => allBranches.find((b) => b.code === code)?.slot ?? branchSlot(code),
     [allBranches],
   );
 

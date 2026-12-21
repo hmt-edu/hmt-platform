@@ -26,6 +26,10 @@
   --cs2: #0a96a8;
   --cs3: #9b5de5;
   --cs4: #e0479e;
+  /* cs5, cs6 thêm ngoài bản mẫu (Chat 17:27 21/12): xanh thép, mận; tránh đỏ, cam, hổ phách, xanh lá của trạng thái.
+     Ô màu cố định theo số trong mã cơ sở (CS5 → cs5). Đã kiểm bằng công cụ kiểm bảng màu (ghi ở PR). */
+  --cs5: #16558c;
+  --cs6: #842d5c;
   --brand: #4f46e5;
   --tipbg: #0f172a;
   --tipfg: #f8fafc;
@@ -59,6 +63,8 @@
   --cs2: #22c3d6;
   --cs3: #b98af0;
   --cs4: #f06db4;
+  --cs5: #01729f;
+  --cs6: #c90084;
   --brand: #818cf8;
   --tipbg: #f8fafc;
   --tipfg: #0f172a;
@@ -68,13 +74,6 @@
   --halo-a: 10%;
   --on-strong: #0a0f1e;
   color-scheme: dark;
-}
-/* Bản mẫu có 4 màu cơ sở; cơ sở thứ 5 trở đi tạm xoay vòng 4 màu đó (chờ Design, ghi ở PR). Ô màu = thứ tự cơ sở 1..8. */
-.bc {
-  --cs5: var(--cs1);
-  --cs6: var(--cs2);
-  --cs7: var(--cs3);
-  --cs8: var(--cs4);
 }
 .bc[data-hl='1'],
 .bc[data-view='t2'][data-cs='1'] {
@@ -99,14 +98,6 @@
 .bc[data-hl='6'],
 .bc[data-view='t2'][data-cs='6'] {
   --halo: var(--cs6);
-}
-.bc[data-hl='7'],
-.bc[data-view='t2'][data-cs='7'] {
-  --halo: var(--cs7);
-}
-.bc[data-hl='8'],
-.bc[data-view='t2'][data-cs='8'] {
-  --halo: var(--cs8);
 }
 .bc {
   transition: --halo 0.3s var(--e);
@@ -1542,9 +1533,7 @@
 .bc[data-hl='3'] [data-tier='t1'] [data-cs]:not([data-cs='3']),
 .bc[data-hl='4'] [data-tier='t1'] [data-cs]:not([data-cs='4']),
 .bc[data-hl='5'] [data-tier='t1'] [data-cs]:not([data-cs='5']),
-.bc[data-hl='6'] [data-tier='t1'] [data-cs]:not([data-cs='6']),
-.bc[data-hl='7'] [data-tier='t1'] [data-cs]:not([data-cs='7']),
-.bc[data-hl='8'] [data-tier='t1'] [data-cs]:not([data-cs='8']) {
+.bc[data-hl='6'] [data-tier='t1'] [data-cs]:not([data-cs='6']) {
   opacity: 0.25;
 }
 

@@ -10,7 +10,7 @@ import {
   StepRatesChart,
 } from './bars';
 import { TipProvider } from './core';
-import { deltaOf, fMoney, fP, fTr, fTrAx, nice, statusOf } from './format';
+import { branchSlot, deltaOf, fMoney, fP, fTr, fTrAx, nice, statusOf } from './format';
 import { HeatGrid } from './heat';
 import { CumChart, LinesChart, SparkChart } from './lines';
 import { DeltaPill, KpiStrip, Seg } from './parts';
@@ -230,5 +230,17 @@ describe('Bộ biểu đồ dùng chung: dựng được và có tooltip', () =>
     expect(screen.getByText('▼ 3,0 điểm')).toBeTruthy();
     fireEvent.click(screen.getByRole('radio', { name: 'Tuần' }));
     expect(picked).toBe('w');
+  });
+});
+
+describe('Ô màu cơ sở cố định theo mã (Chat 17:27 21/12)', () => {
+  it('màu đi theo số trong mã, không theo thứ tự hiện', () => {
+    expect(branchSlot('CS1')).toBe(1);
+    expect(branchSlot('CS5')).toBe(5);
+    expect(branchSlot('CS6')).toBe(6);
+  });
+  it('mã quá số ô thì quay vòng theo số mã; mã không có số thì ô 1', () => {
+    expect(branchSlot('CS7')).toBe(1);
+    expect(branchSlot('VP')).toBe(1);
   });
 });

@@ -30,7 +30,7 @@
 - Màn 14.2 (Tầng 1) và 14.3 (Tầng 2) đổ thẻ vào `ReportSection` của `ReportPages.tsx`, đọc bộ lọc qua `useReport()`.
 
 ## Chỗ khác bản mẫu (có chủ đích)
-- **Màu cơ sở:** bản mẫu có 4 màu (`--cs1..4`). Hệ thống có thể nhiều hơn 4 cơ sở dạy học: cơ sở thứ 5 trở đi tạm xoay vòng 4 màu đó (`--cs5..8`). Chờ Design thêm màu thì sửa ở `bc.css`.
+- **Màu cơ sở:** bản mẫu có 4 màu (`--cs1..4`); code thêm `--cs5` (xanh thép) và `--cs6` (mận) theo Chat 17:27 21/12, tránh đỏ, cam, hổ phách, xanh lá của trạng thái. Màu cố định theo số trong mã cơ sở (CS5 → `--cs5`), không xoay theo thứ tự hiện. Mã quá 6 thì quay vòng theo số mã. Sửa màu ở `bc.css`.
 - **Màu chàm `#4F46E5`** của bản mẫu chỉ dùng trong khung báo cáo, khác cam HMT của CRM (anh OK bản mẫu).
 - **Font:** dùng Inter có sẵn trong bản build, không gọi Google Fonts như bản mẫu.
 - **Ô Kỳ:** chọn được tháng đang chạy và 11 tháng trước (bản mẫu minh hoạ 3 tháng).

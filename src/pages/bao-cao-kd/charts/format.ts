@@ -34,11 +34,18 @@ export const fP = (v: number, d = 0): string => `${fD(v * 100, d)}%`; // allow-n
 export const mix = (c: string, p: number, b = 'var(--surface)'): string =>
   `color-mix(in srgb, ${c} ${p}%, ${b})`;
 
-/** Số ô màu cơ sở trong CSS (--cs1..--cs8); cơ sở xếp sau nữa quay lại ô đầu. */
-export const BRANCH_SLOTS = 8;
+/** Số ô màu cơ sở trong CSS (--cs1..--cs6). */
+export const BRANCH_SLOTS = 6;
 
-/** Ô màu (1..8) của cơ sở theo thứ tự (0 là cơ sở đầu tiên). */
-export const branchSlot = (index: number): number => (index % BRANCH_SLOTS) + 1;
+/**
+ * Ô màu (1..6) của cơ sở, cố định theo số trong mã cơ sở (CS1 → 1, CS5 → 5): màu đi theo cơ sở, không theo thứ tự hiện
+ * (Chat 17:27 21/12). Mã quá số ô thì quay vòng theo số mã; mã không có số thì dùng ô 1.
+ */
+export function branchSlot(code: string): number {
+  const digits = /(\d+)\s*$/.exec(code)?.[1];
+  const n = digits === undefined ? 0 : Number(digits);
+  return n > 0 ? ((n - 1) % BRANCH_SLOTS) + 1 : 1;
+}
 
 /** Màu CSS của một ô cơ sở. */
 export const csColor = (slot: number): string => `var(--cs${slot})`;
