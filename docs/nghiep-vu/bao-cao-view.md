@@ -130,3 +130,16 @@ Anh Trường chốt 00:49 ngày 22/12: báo cáo KD không có Hội sở CS3. 
 - **`app.bckd_t2_staff_targets(từ, đến, cơ sở)`:** mỗi nhân viên có mục tiêu hoặc có đơn trong kỳ: `hs`, `new`, `renew` (số đạt, từ `app.bckd_orders`, cùng luật thẻ Doanh số, HS mới) và `hs_target`, `new_target`, `renew_target` (tổng `app.sales_target` theo `user_id` ở cơ sở, các tháng chạm kỳ; chưa đặt thì null), `hs_status`, `new_status`, `renew_status` (so nhịp bằng `app.bckd_status_pace`, cùng luật thẻ Doanh số, HS mới). Đơn không có nhân viên phụ trách không vào bảng. Security definer, không cấp cho ai.
 - **`app.bckd_t2_enrich`** (chép mig 924): phần Kết quả thêm `STAFF_TARGETS`.
 - **Kiểm thử:** bài 917 (số đạt, mục tiêu của nhân viên giả; tháng không có gì thì không có dòng; hàm không cấp cho người dùng).
+
+## Bổ sung: hiệu năng phần Tái tục và Lớp, kết quả không đổi (migration 929)
+- Lỗi: trên staging có dữ liệu thật, `app.report_business` Tầng 1 phần `TAI_TUC` và `LOP` chạy quá 8 giây (giới hạn của vai trò đăng nhập) nên trả 500.
+- Viết lại cách tính, giữ chữ ký và kết quả:
+  - `app.bckd_e_exits` chỉ dựng cửa sổ cộng dồn cho ghi danh có tổng giờ ≤ 0. Số dư cuối bằng tổng giờ, nên các ghi danh khác không vào kết quả.
+  - `app.bckd_e_active` tính ngày rời một lần, và ngày bắt đầu đầu tiên gom một lần theo (em, cơ sở), thay truy vấn con cho từng dòng.
+  - `app.bckd_e_tickets` đọc tham số quá hạn một lần cho mỗi cơ sở, và cộng tiền đơn một lần theo phiếu.
+- Hàm mới:
+  - `app.bckd_e_cands(p_branches)`: ứng viên tái tục như `app.upsale_candidates()`, nhưng chỉ có các cột báo cáo dùng, lọc theo cơ sở, và tính lịch lớp một lần. `app.bckd_e_due` dùng hàm này. `app.upsale_candidates()` (đợt quét sinh phiếu) không đổi.
+  - `app.bckd_e_renew_months(p_branches, p_to)`: tái tục 12 tháng trong một lần quét. Chuỗi của M10, M11 và `app.bckd_t1_renew_series` dùng hàm này thay 12 lần gọi `app.bckd_e_renew`.
+  - M13: một lần gọi `app.bckd_e_active` cho ngày so sánh và 12 ngày cuối tháng.
+- Không thêm chỉ mục: các cột lọc đã có chỉ mục.
+- pgTAP `929_bckd_hieu_nang_tai_tuc_lop`: so từng hàm với bản mig 918 (chép trong bài) trên cùng dữ liệu giả.
