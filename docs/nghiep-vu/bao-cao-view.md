@@ -98,3 +98,6 @@ Luật anh Trường (Chat 20:32 ngày 21/12): ở Tổng quan công ty mỗi ch
 - **Hàm con:** `bckd_t1_attach`, `bckd_t1_ket_qua`, `bckd_t1_losses`, `bckd_t1_renew_series`, `bckd_t1_lop_series`, `bckd_t1_m17`, `bckd_t1_enrich`. Tất cả là security definer, không cấp cho ai.
 - **Cách tính:** mỗi phần gom theo cơ sở trong một lần tính. Riêng chuyên cần gần đây của M17 gọi `bckd_e_attend` một lần mỗi cơ sở, vì cửa sổ ngày ghi đè được theo cơ sở.
 - **Kiểm thử:** `921_bckd_t1_ket_qua_tuyen_sinh.test.sql`, `921_bckd_t1_tai_tuc_lop.test.sql`.
+
+## Bổ sung: «Số lớp cần chú ý» chỉ đếm lớp đang chạy (migration 923)
+- `app.bckd_t1_m17(p_branches)` (mig 921) đổi tập lớp: chỉ lớp Đã duyệt có ít nhất một em đang học ngày chốt (`app.bckd_e_active`), không phải lớp mẫu. Cùng luật «Lớp đang chạy» của `QUY_MO_LOP` (mig 918), nên mẫu số của thẻ «Số lớp cần chú ý» bằng số lớp đang chạy trên cùng màn Tổng quan. Ngưỡng lấp đầy, chuyên cần, tái tục giữ như 921. pgTAP `923_bckd_t1_m17_lop_dang_chay`.
