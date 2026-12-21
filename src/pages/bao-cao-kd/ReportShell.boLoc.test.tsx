@@ -15,6 +15,10 @@ const who = vi.hoisted(() => ({ modules: new Set<string>(), all: false, own: 'b1
 vi.mock('../../layout/useProduct', () => ({ useProduct: () => undefined }));
 // Nội dung các phần của Chi tiết cơ sở (14.3) gọi dữ liệu riêng; bài này chỉ kiểm bộ lọc.
 vi.mock('./t2/BranchSections', () => ({ BranchSections: () => null }));
+// Màn Tổng quan công ty (14.2) gọi DB; bài này chỉ kiểm bộ lọc của khung.
+vi.mock('./tong-quan/CompanyOverview', () => ({
+  CompanyOverview: () => <h1>Tổng quan công ty</h1>,
+}));
 vi.mock('../../nav/AccessContext', () => ({
   useAccess: () => ({
     can: (m: string, a: string) => a === 'XEM' && who.modules.has(m),
