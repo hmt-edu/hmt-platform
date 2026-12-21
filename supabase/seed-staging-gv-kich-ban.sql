@@ -82,20 +82,21 @@ begin
   reset role;
   return v;
 end $$;
+-- Mã có số 9 (PHKB9A1…): bộ cũ ở CS5 đã giữ PHKBA1…, trùng mã thì không tạo được ở CS9 (#1562).
 -- Phụ huynh, học sinh, ghi danh giả (lùi ngày tạo 60 ngày để vào danh sách buổi cũ, R-GIO-02), giờ đầu kỳ, xếp lớp (CSKH). Trả id học sinh.
 create function pg_temp.mkstudent(p_tag text, p_seq integer, p_name text, p_subject text, p_grade text, p_class uuid, p_first date)
 returns uuid language plpgsql as $$
 declare v_branch uuid := (select id from app.branch where code = 'CS9'); v_parent uuid; v_student uuid; v_enrollment uuid;
 begin
   insert into app.parent (code, full_name, phone, branch_id)
-  values ('PHKB' || p_tag || p_seq, 'Phụ huynh kịch bản ' || p_seq || ' (giả)',
+  values ('PHKB9' || p_tag || p_seq, 'Phụ huynh kịch bản ' || p_seq || ' (giả)',
           '09955' || lpad(((select count(*) from app.parent where code like 'PHKB%') + 1)::text, 5, '0'), v_branch)
   returning id into v_parent;
   insert into app.student (code, parent_id, full_name, birth_year, branch_id, grade)
-  values ('HSKB' || p_tag || p_seq, v_parent, p_name || ' (giả)', 2013, v_branch, substring(p_grade from 2)::int)
+  values ('HSKB9' || p_tag || p_seq, v_parent, p_name || ' (giả)', 2013, v_branch, substring(p_grade from 2)::int)
   returning id into v_student;
   insert into app.enrollment (code, student_id, parent_id, branch_id, subject_code)
-  values ('GDKB' || p_tag || p_seq, v_student, v_parent, v_branch, p_subject) returning id into v_enrollment;
+  values ('GDKB9' || p_tag || p_seq, v_student, v_parent, v_branch, p_subject) returning id into v_enrollment;
   alter table app.enrollment disable trigger enrollment_fill_standard;
   update app.enrollment set created_at = now() - interval '60 days' where id = v_enrollment;
   alter table app.enrollment enable trigger enrollment_fill_standard;
