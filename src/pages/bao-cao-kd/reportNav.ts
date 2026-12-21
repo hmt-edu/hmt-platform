@@ -81,13 +81,6 @@ export function shiftMonth(month: MonthKey, n: number): MonthKey {
   return `${d.getUTCFullYear()}-${String(d.getUTCMonth() + 1).padStart(2, '0')}`;
 }
 
-/** Ngày trước `day` (yyyy-mm-dd). */
-export function dayBefore(day: string): string {
-  const d = new Date(`${day}T00:00:00Z`);
-  d.setUTCDate(d.getUTCDate() - 1);
-  return d.toISOString().slice(0, 10);
-}
-
 /** «hh:mm dd/mm» theo giờ Việt Nam. */
 function vnTimeDay(at: Date): string {
   const p = Object.fromEntries(
@@ -106,13 +99,11 @@ function vnTimeDay(at: Date): string {
 }
 
 /**
- * Dòng đầu khung theo bản mẫu: «Số liệu đến hết dd/mm · cập nhật hh:mm dd/mm» (Chat 00:04 22/12).
- * Ngày chốt = hôm qua giờ VN; giờ cập nhật = lúc tải số xong (chưa tải xong lần nào thì bỏ phần này).
+ * Dòng đầu khung: «Số liệu tới hh:mm dd/mm» = lúc tải số xong (số liệu lấy tới hôm nay). MỘT mốc duy nhất cả màn,
+ * phụ đề các màn không ghi ngày nữa (Chat 00:44 22/12, sau Tester #1571). Chưa tải xong lần nào thì không có dòng.
  */
-export function updateLine(today: string, loadedAt: Date | null): string {
-  const until = dayBefore(today);
-  const head = `Số liệu đến hết ${until.slice(8, 10)}/${until.slice(5, 7)}`;
-  return loadedAt ? `${head} · cập nhật ${vnTimeDay(loadedAt)}` : head;
+export function updateLine(loadedAt: Date | null): string | null {
+  return loadedAt ? `Số liệu tới ${vnTimeDay(loadedAt)}` : null;
 }
 
 /** «Tháng 12/2026». */

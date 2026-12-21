@@ -102,15 +102,13 @@ describe('Báo cáo Kinh doanh: phần đang xem khi cuộn', () => {
   });
 });
 
-describe('Báo cáo Kinh doanh: dòng đầu khung (Chat 00:04 22/12)', () => {
-  it('ngày chốt là hôm qua giờ VN; giờ cập nhật theo giờ VN lúc tải xong', () => {
-    // 02:15 UTC ngày 22 = 09:15 ngày 22 ở VN.
-    expect(updateLine('2026-12-22', new Date('2026-12-22T02:15:00Z'))).toBe(
-      'Số liệu đến hết 21/12 · cập nhật 09:15 22/12',
-    );
+describe('Báo cáo Kinh doanh: dòng đầu khung (Chat 00:44 22/12)', () => {
+  it('«Số liệu tới hh:mm dd/mm» theo giờ VN lúc tải số xong', () => {
+    // 02:15 UTC ngày 22 = 09:15 ngày 22 ở VN; 17:30 UTC ngày 31/12 = 00:30 ngày 01/01 ở VN.
+    expect(updateLine(new Date('2026-12-22T02:15:00Z'))).toBe('Số liệu tới 09:15 22/12');
+    expect(updateLine(new Date('2026-12-31T17:30:00Z'))).toBe('Số liệu tới 00:30 01/01');
   });
-  it('đầu tháng và đầu năm lùi đúng ngày', () => {
-    expect(updateLine('2026-12-01', null)).toBe('Số liệu đến hết 30/11');
-    expect(updateLine('2027-01-01', null)).toBe('Số liệu đến hết 31/12');
+  it('chưa tải xong lần nào thì không có dòng', () => {
+    expect(updateLine(null)).toBeNull();
   });
 });

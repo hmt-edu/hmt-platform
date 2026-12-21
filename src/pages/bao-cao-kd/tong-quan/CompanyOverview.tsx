@@ -85,9 +85,6 @@ export function CompanyOverview() {
           <h1>Tổng quan công ty</h1>
           <div className="meta">
             {monthLabel(month)}
-            {period.partial
-              ? ` · số liệu đến hết ${period.to.slice(8, 10)}/${period.to.slice(5, 7)}`
-              : ''}
             {` · ${branches.length} cơ sở`}
             {active != null ? ` · ${fN(active)} học sinh đang học` : ''}
             {classes != null ? ` · ${fN(classes)} lớp` : ''}

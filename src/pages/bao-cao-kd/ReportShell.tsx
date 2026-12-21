@@ -580,7 +580,7 @@ export function ReportShell() {
                   )}
                 </button>
                 <span className="fsp" />
-                <span className="upd">{updateLine(today, loadedAt)}</span>
+                {loadedAt && <span className="upd">{updateLine(loadedAt)}</span>}
                 <button
                   type="button"
                   className="ibtn"

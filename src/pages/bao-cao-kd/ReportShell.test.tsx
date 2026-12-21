@@ -148,12 +148,14 @@ describe('Khung Báo cáo Kinh doanh (14.1)', () => {
     expect(window.localStorage.getItem('hmt.bc.sidebar')).toBe('1');
   });
 
-  it('dòng đầu khung: «Số liệu đến hết» hôm qua, «cập nhật» lúc tải số xong (Chat 00:04 22/12)', async () => {
+  it('dòng đầu khung: một mốc «Số liệu tới hh:mm dd/mm» lúc tải số xong, phụ đề không ghi ngày (Chat 00:44 22/12)', async () => {
     who.modules = new Set(['BC_KD_TONG_QUAN', 'BC_KD_CO_SO']);
     who.all = true;
     open('/crm/bao-cao-kd/tong-quan');
     // Giờ máy giả: 03:00 UTC ngày 21 = 10:00 ngày 21 ở VN.
-    expect(await screen.findByText('Số liệu đến hết 20/12 · cập nhật 10:00 21/12')).toBeTruthy();
+    expect(await screen.findByText('Số liệu tới 10:00 21/12')).toBeTruthy();
+    // Cả màn chỉ một mốc ngày: không còn chữ «đến hết».
+    expect(document.body.textContent).not.toContain('đến hết');
   });
 
   it('logo bấm về CRM', () => {
