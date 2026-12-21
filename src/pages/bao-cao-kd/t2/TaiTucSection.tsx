@@ -16,6 +16,7 @@ import {
   RENEW_ATTEND,
 } from './t2Logic';
 import type { Lop, Section, TaiTuc } from './useT2Data';
+import { EMPTY_TEXT } from '../stateText';
 
 const DUE_DEFS: StackDef[] = [
   { name: 'Đã chốt', color: () => 'var(--acc)', tc: '#fff' },
@@ -91,7 +92,7 @@ export function TaiTucCards({ tt, lop }: { tt: Section<TaiTuc>; lop: Section<Lop
         eb="Tỉ lệ tái tục 12 tháng"
         title={
           ttNow == null
-            ? 'Chưa có phiếu đến hạn trong kỳ để tính tái tục'
+            ? EMPTY_TEXT
             : ttSt === 'b'
               ? `Tái tục ${fP(ttNow)}, dưới ngưỡng${falling ? ' và đang giảm' : ''}`
               : `Tái tục ${fP(ttNow)}${falling ? ', đang giảm' : ''}`
@@ -210,7 +211,7 @@ export function TaiTucCards({ tt, lop }: { tt: Section<TaiTuc>; lop: Section<Lop
         title={
           reasons[0] && lostAll
             ? `Mất nhiều nhất vì «${(reasons[0].name ?? reasons[0].key).toLowerCase()}»: ${fP((reasons[0].value ?? 0) / lostAll)} phiếu mất`
-            : 'Chưa có phiếu mất trong kỳ'
+            : EMPTY_TEXT
         }
         foot="Phiếu quá hạn chưa chốt tính là mất"
       >
@@ -295,7 +296,7 @@ function QuyMoCards({ lop }: { lop: Section<Lop> }) {
         title={
           first && firstShare != null
             ? `${fP(firstShare)} học sinh rời khi mới học ${first.key} tháng`
-            : 'Chưa có học sinh rời trong kỳ'
+            : EMPTY_TEXT
         }
         foot="Tính mọi lý do rời trong kỳ"
       >
@@ -315,7 +316,7 @@ function QuyMoCards({ lop }: { lop: Section<Lop> }) {
         eb="Chuyên cần theo tuần"
         title={
           cc == null
-            ? 'Chưa có buổi điểm danh trong kỳ'
+            ? EMPTY_TEXT
             : ccSt === 'b'
               ? `Chuyên cần ${fP(cc, 1)}, dưới ngưỡng cơ sở`
               : `Chuyên cần ${fP(cc, 1)}`
@@ -345,7 +346,7 @@ function QuyMoCards({ lop }: { lop: Section<Lop> }) {
         title={
           worstGrade?.value != null
             ? `${gradeLabel(worstGrade.key)} đi học ít nhất: ${fP(pct01(worstGrade.value))}`
-            : 'Chưa có buổi điểm danh trong kỳ'
+            : EMPTY_TEXT
         }
         foot="Khối chuyên cần thấp: họp với giáo viên"
       >

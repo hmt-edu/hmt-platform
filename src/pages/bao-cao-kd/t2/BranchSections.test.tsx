@@ -258,10 +258,14 @@ vi.mock('../reportContext', () => ({
     goTo: () => undefined,
   }),
 }));
+/** Phần gọi số lỗi trong bài (14.5); mặc định không phần nào lỗi. */
+const failing = vi.hoisted(() => new Set<string>());
 vi.mock('./useT2Data', () => ({
   useT2Section: (section: string) => ({
-    data: { KET_QUA: kq, TUYEN_SINH: ts, TAI_TUC: tt, LOP: lop }[section],
-    isError: false,
+    data: failing.has(section)
+      ? undefined
+      : { KET_QUA: kq, TUYEN_SINH: ts, TAI_TUC: tt, LOP: lop }[section],
+    isError: failing.has(section),
     isFetching: false,
     refetch: () => undefined,
   }),
@@ -384,5 +388,28 @@ describe('Phần thuần t2Logic', () => {
       'Các nhóm ngày gần nhất chốt chậm hơn: sau 2 ngày đạt 20%, trước đó 50%',
     );
     expect(cohortTitle(cohort.slice(0, 2), 'ngày', 'chốt')).toBe('Chưa đủ nhóm để so tốc độ chốt');
+  });
+});
+
+describe('Chi tiết cơ sở · trạng thái lỗi dùng bộ chữ chung (14.5)', () => {
+  it('một phần lỗi: thẻ «Chưa tải được số liệu.» với nút «Tải lại», các phần khác vẫn hiện', () => {
+    failing.add('LOP');
+    try {
+      render(
+        <div className="bc">
+          <TipProvider>
+            <BranchSections />
+          </TipProvider>
+        </div>,
+      );
+      const lopSec = document.querySelector('[data-sec="lop"]');
+      expect(lopSec?.textContent).toContain('Chưa tải được số liệu.');
+      expect(lopSec?.querySelector('button')?.textContent).toBe('Tải lại');
+      expect(document.querySelector('[data-sec="ketqua"]')?.textContent).not.toContain(
+        'Chưa tải được số liệu.',
+      );
+    } finally {
+      failing.clear();
+    }
   });
 });
