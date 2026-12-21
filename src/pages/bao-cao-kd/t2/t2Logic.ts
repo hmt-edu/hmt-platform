@@ -1,7 +1,7 @@
 // Phần thuần của màn Chi tiết cơ sở (14.3): đổi số DB sang dạng bộ biểu đồ cần. DB trả tỉ lệ theo phần trăm (33.3), tiền theo đồng;
 // bộ biểu đồ nhận tỉ lệ 0..1. Không tính lại số nghiệp vụ: chỉ đổi đơn vị, sắp xếp, chọn câu kết luận từ số DB đã tính.
 import { statusOf, toTrieu, type Status } from '../charts/format';
-import type { CohortGroup, DimRow, StepKey, StepRateRow } from './useT2Data';
+import type { CohortGroup, DimRow, Section, StepKey, StepRateRow, TuyenSinh } from './useT2Data';
 
 /** Phần trăm của DB (33.3) → tỉ lệ (0.333); null giữ null. */
 export const ratio = (pct: number | null | undefined): number | null =>
@@ -156,4 +156,19 @@ export function levelShort(name: string | null | undefined): string {
   const m = /^Đã tham gia test, học (.+)$/u.exec(name);
   const t = m?.[1] ?? name;
   return t.charAt(0).toUpperCase() + t.slice(1);
+}
+
+/** Dải công thức Kết quả dùng CÙNG định nghĩa với phễu (Chat 01:27 22/12, sau Ra soát «183%»): cơ hội tạo trong kỳ đạt
+ *  bước Đã test (M05) × tỉ lệ qua bước Chốt (M06) ≈ số chốt (M05). KPI «HS mới» giữ nguyên; khác số chốt thì có một dòng chú thích. */
+export const CLOSE_GAP_NOTE = 'HS mới gồm cả chốt không qua test trong kỳ';
+export function closeFormula(
+  ts: Section<TuyenSinh> | undefined,
+  hsNew: number | null | undefined,
+): { tested: number | null; rate: number | null; closed: number | null; gap: boolean } {
+  const m5 = ts?.metrics.M05_SO_DAT_BUOC;
+  const count = (step: string) => m5?.value.find((x) => x.step === step)?.count ?? null;
+  const tested = m5 ? (count('DA_TEST') ?? 0) : null;
+  const closed = m5 ? (count('CHOT') ?? 0) : null;
+  const rate = ratio(ts?.metrics.M06_TI_LE_QUA_BUOC.value.find((r) => r.step === 'CHOT')?.value);
+  return { tested, rate, closed, gap: closed != null && hsNew != null && closed !== hsNew };
 }

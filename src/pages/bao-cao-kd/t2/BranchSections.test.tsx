@@ -3,6 +3,7 @@ import { render, screen } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
 import { TipProvider } from '../charts/core';
 import {
+  closeFormula,
   cohortLabel,
   cohortTitle,
   cumInput,
@@ -335,11 +336,18 @@ describe('Chi tiết cơ sở · Kết quả, Tuyển sinh (14.3)', () => {
     expect(screen.getAllByText(/so cùng kỳ/).length).toBeGreaterThan(0);
     // Thẻ chưa có dữ liệu thì có nhãn, không vẽ số giả.
     expect(screen.getAllByText('Dữ liệu chưa đủ').length).toBe(2);
-    // «HS đã test» và phễu khác định nghĩa: có chú thích dưới mỗi khối.
+    // «HS đã test» (theo học lực) và phễu khác định nghĩa: có chú thích dưới khối.
     expect(screen.getByText(/Phễu tính trên các cơ hội được tạo trong kỳ/)).toBeTruthy();
     expect(
       screen.getAllByText(/HS đã test: học sinh có phiếu test hoàn thành lần đầu trong kỳ/).length,
-    ).toBe(2);
+    ).toBe(1);
+    // Chat 01:27 22/12 (Ra soát «183%»): dải công thức dùng định nghĩa của phễu: Đã test 30 × 40% ≈ 12 chốt.
+    const fx = document.querySelector('.fx') as HTMLElement;
+    expect(fx.textContent).toContain('Đã test30');
+    expect(fx.textContent).toContain('Tỉ lệ chốt (≈ 12 chốt)40%');
+    expect(fx.textContent).not.toContain('chốt sau test');
+    // HS mới (10) khác số chốt (12): có chú thích một dòng.
+    expect(fx.textContent).toContain('HS mới gồm cả chốt không qua test trong kỳ');
   });
 
   it('Tái tục & quy mô, Lớp: số DB vào câu kết luận và bảng lớp', () => {
@@ -426,6 +434,20 @@ describe('Phần thuần t2Logic', () => {
       'Các nhóm ngày gần nhất chốt chậm hơn: sau 2 ngày đạt 20%, trước đó 50%',
     );
     expect(cohortTitle(cohort.slice(0, 2), 'ngày', 'chốt')).toBe('Chưa đủ nhóm để so tốc độ chốt');
+  });
+});
+
+describe('Chi tiết cơ sở · dải công thức theo phễu (Chat 01:27 22/12)', () => {
+  it('số chốt bằng HS mới thì không có chú thích; tỉ lệ không vượt 100% như cách cũ', () => {
+    const r = closeFormula(ts, 12);
+    expect(r).toEqual({ tested: 30, rate: 0.4, closed: 12, gap: false });
+    expect(closeFormula(ts, 10).gap).toBe(true);
+    expect(closeFormula(undefined, 10)).toEqual({
+      tested: null,
+      rate: null,
+      closed: null,
+      gap: false,
+    });
   });
 });
 
