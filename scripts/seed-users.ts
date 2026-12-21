@@ -65,6 +65,26 @@ export const SEED_USERS: SeedUser[] = [
 
 export type PracticeBranch = { code: string; is_office: boolean };
 
+/** Cơ sở thử nghiệm trên staging (16.3, Chat duyệt 21:14 21/12/2026): CS5 staging nhận dữ liệu THẬT HMT5, tài khoản thử làm ở CS9. */
+export const TEST_BRANCH = 'CS9';
+const TWIN_SOURCE_BRANCH = 'CS5';
+
+/**
+ * Bộ tài khoản thử .cs9 gắn CS9, sao từ các tài khoản thử .cs5 (giữ nguyên .cs5; Chat chốt 21:14 21/12): gv.cs5 → gv.cs9, cùng vai trò,
+ * tên đổi CS5 → CS9. Bỏ học sinh (mã HS cấp theo cơ sở). Chỉ dùng khi DB có CS9 (staging), nên local và CI không đổi.
+ */
+export function buildTestBranchTwins(users: SeedUser[]): SeedUser[] {
+  const suffix = `.${TWIN_SOURCE_BRANCH.toLowerCase()}`;
+  return users
+    .filter((u) => !u.student && u.branch === TWIN_SOURCE_BRANCH && u.key.endsWith(suffix))
+    .map((u) => ({
+      ...u,
+      key: `${u.key.slice(0, -suffix.length)}.${TEST_BRANCH.toLowerCase()}`,
+      name: u.name.replaceAll(TWIN_SOURCE_BRANCH, TEST_BRANCH),
+      branch: TEST_BRANCH,
+    }));
+}
+
 /** Số tài khoản tập mỗi cơ sở dạy học: tư vấn tuyển sinh và CSKH (E-23-39). */
 const PRACTICE_PER_BRANCH = 3;
 
@@ -211,6 +231,12 @@ async function main() {
     process.env.SEED_E2E_TEACHERS === '0'
       ? SEED_USERS
       : [...SEED_USERS, ...taiKhoanNguoiDayRieng()];
+  // Có cơ sở thử nghiệm CS9 (chỉ staging) thì thêm bộ tài khoản thử .cs9.
+  const testBranch = await db.query<{ ok: boolean }>(
+    'select exists (select from app.branch where code = $1 and is_active) as ok',
+    [TEST_BRANCH],
+  );
+  if (testBranch.rows[0]?.ok) users = [...users, ...buildTestBranchTwins(SEED_USERS)];
   if (process.env.SEED_PRACTICE === '1') {
     const branches = await db.query<PracticeBranch>(
       'select code, is_office from app.branch where is_active order by sort_order, code',

@@ -1,6 +1,6 @@
 // E-23-39: tài khoản tập theo cơ sở lấy từ danh sách cơ sở, không viết cứng.
 import { describe, expect, it } from 'vitest';
-import { SEED_USERS, buildPracticeUsers } from './seed-users';
+import { SEED_USERS, buildPracticeUsers, buildTestBranchTwins } from './seed-users';
 
 const branches = [
   { code: 'CS1', is_office: false },
@@ -48,5 +48,29 @@ describe('buildPracticeUsers', () => {
   it('không đụng tên đăng nhập của tài khoản e2e hiện có', () => {
     const existing = new Set(SEED_USERS.map((u) => u.key));
     expect(users.some((u) => existing.has(u.key))).toBe(false);
+  });
+});
+
+describe('buildTestBranchTwins (16.3: tài khoản thử .cs9 ở cơ sở thử nghiệm CS9)', () => {
+  const twins = buildTestBranchTwins(SEED_USERS);
+
+  it('mỗi tài khoản thử .cs5 có một bản .cs9 gắn CS9, cùng vai trò', () => {
+    const gv = twins.find((u) => u.key === 'gv.cs9');
+    expect(gv).toMatchObject({ branch: 'CS9', roles: ['TEACHER'], name: 'Giáo viên CS9 (giả)' });
+    expect(twins.find((u) => u.key === 'truongcs.cs9')?.roles).toEqual(['BRANCH_MANAGER']);
+    expect(twins.find((u) => u.key === 'sale.cs9')?.roles).toEqual(['SALES']);
+    expect(twins.every((u) => u.branch === 'CS9' && u.key.endsWith('.cs9'))).toBe(true);
+  });
+
+  it('giữ nguyên tài khoản .cs5; không sao học sinh hay tài khoản cơ sở khác', () => {
+    expect(SEED_USERS.find((u) => u.key === 'gv.cs5')?.branch).toBe('CS5');
+    expect(twins.some((u) => u.student)).toBe(false);
+    expect(twins.some((u) => u.key.startsWith('truongcs.cs1') || u.key === 'mkt.cs3')).toBe(false);
+  });
+
+  it('tên đăng nhập không trùng với tài khoản có sẵn', () => {
+    const existing = new Set(SEED_USERS.map((u) => u.key));
+    expect(twins.some((u) => existing.has(u.key))).toBe(false);
+    expect(new Set(twins.map((u) => u.key)).size).toBe(twins.length);
   });
 });

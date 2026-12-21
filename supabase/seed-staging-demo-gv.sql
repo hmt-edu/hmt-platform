@@ -1,6 +1,6 @@
 -- Dữ liệu GIẢ để DEMO các màn mới (B-30-09, B-30-13; demo 01/12/2026) CHỈ trên hmt-staging: cổng Giáo viên (Buổi dạy, Báo cáo, Lớp học,
 -- hồ sơ học sinh, Hỗ trợ) và CRM Buổi học có nhãn. Mỗi CƠ SỞ một bộ, theo bảng cấu hình `cfg` ngay dưới (không viết cứng ngoài bảng):
---   CS5 Mỹ Đình: giáo viên gvtap2.cs5, dạy thay gvtap3.cs5, trợ giảng tg.cs5, quản lý truongcs.cs5, CSKH cskh.cs5; lớp A Toán K08 CB.
+--   CS9 Thử nghiệm: giáo viên gvtap2.cs9, dạy thay gvtap3.cs9, trợ giảng tg.cs9, quản lý truongcs.cs9, CSKH cskh.cs9; lớp A Toán K08 CB.
 --   CS2 Đỗ Quang: giáo viên gvtap1.cs2, dạy thay gvtap3.cs2, quản lý ql.cs2, CSKH cskh1.cs2 (không trợ giảng); lớp A Toán K09 NC 30 buổi,
 --     19 buổi đã qua (đếm lùi bỏ ngày nghỉ lễ) nên buổi hôm nay là «Buổi 20/30» như canvas GV2.
 -- Từ 14/12/2026 (C-1412-DEMO-CS4) bộ CS4 chuyển sang CS2 Đỗ Quang: CS4 Hà Đông dành cho thử nạp dữ liệu thật, không để dữ liệu giả mọc lại.
@@ -38,7 +38,7 @@ create temp table cfg (
 ) on commit drop;
 -- past_sessions: số buổi đã qua tính tới hôm qua (đếm lùi, bỏ ngày nghỉ lễ của cơ sở); CS2 19 buổi → hôm nay là «Buổi 20/30» như canvas GV2.
 insert into cfg (branch, gv, gv_sub, ta, ql, cskh, subject, grade, class_type, past_sessions, total) values
-  ('CS5', 'gvtap2.cs5', 'gvtap3.cs5', 'tg.cs5', 'truongcs.cs5', 'cskh.cs5', 'TOAN', 'K08', 'CB', 22, 40),
+  ('CS9', 'gvtap2.cs9', 'gvtap3.cs9', 'tg.cs9', 'truongcs.cs9', 'cskh.cs9', 'TOAN', 'K08', 'CB', 22, 40),
   ('CS2', 'gvtap1.cs2', 'gvtap3.cs2', null, 'ql.cs2', 'cskh1.cs2', 'TOAN', 'K09', 'NC', 19, 30);
 grant all on cfg to public;
 
