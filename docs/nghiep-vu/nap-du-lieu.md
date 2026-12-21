@@ -40,6 +40,13 @@ Anh chốt 08/12 (QUYET-DINH-ANH 16:43). Kiểm thử: `813_nap_phhs_ghi_danh_so
 - **Ngày chốt theo cơ sở:** `add_opening_hours` (dòng Số dư đầu kỳ) và `import_one_balance` (cột `ngay_chot` trống) đọc `opening_balance_date` theo cơ sở. Số dư tính bằng **đồng** (script gom đổi từ nghìn đồng).
 - **Chưa làm (mig 814, chờ anh chốt):** «đơn đầu kỳ» cho ghi danh nạp, để Dừng học, Chuyển phí, Hoàn phí chạy theo luật thường.
 
+## Ghi danh «Dừng» kèm phiếu dừng học; đối soát Dừng, Bảo lưu (Code E, 21/12/2026, migration 922)
+Thẻ 16.4 (PR A + D), Chat chốt 21/12 22:11. Kiểm thử: `922_nap_ghi_danh_dung_hoc.test.sql`.
+- Dòng Ghi danh `tinh_trang_moi` = Dừng nhận hai cột mới: `ngay_dung` (yyyy-mm-dd, **bắt buộc**; không trước `ngay_vao_lop`; sai: `HMT_NAP_THIEU_COT`, `HMT_NAP_NGAY_SAI`) và `ly_do_dung` (danh mục Lý do dừng học `STOP_REASON`; trống: «Lý do khác» kèm cảnh báo; không có trong danh mục: `HMT_NAP_LY_DO_DUNG_SAI`). Hai cột bỏ qua ở tình trạng khác.
+- Tạo **phiếu dừng đã duyệt** (`app.enrollment_stop`, `DA_DUYET`, ghi chú «Nạp dữ liệu cũ», không người duyệt, số liệu tiền và giờ bằng 0); ngày dừng cũ lưu ở cột mới `enrollment_stop.legacy_stop_date`. Hàm nội bộ `app.import_enrollment_stop_check`, `app.import_enrollment_stop_create`.
+- **Luật tiền:** ghi danh Dừng **không sinh đơn đầu kỳ**, giờ còn lại ghi sổ **0** (dòng đối chiếu `legacy_enrollment_check` giữ số của file). File còn giờ hoặc `hoc_phi_con_du_dong` > 0 cho dòng Dừng: dòng vẫn nạp, cảnh báo **«Cần xem: …»**, hệ thống không tự xử tiền.
+- Tab DOI_SOAT thêm `so_ghi_danh_dung`, `so_ghi_danh_bao_luu` (đơn vị `ban_ghi`): ghi danh có mã cũ ở tình trạng Dừng, Bảo lưu (`app.import_reconcile_value`).
+
 ## Lớp nạp đánh số buổi nối tiếp (Code C, 08/12/2026, migration 817)
 Anh chốt 08/12 (câu 2), Chat chốt cách làm 17:20. Kiểm thử: `817_nap_lop_danh_so_buoi_noi_tiep.test.sql`.
 - Cột mới `app.class.legacy_sessions_done`: số buổi đã học ở hệ thống cũ (lớp tạo mới: 0). Chỉ nạp dữ liệu ghi, màn Lớp không sửa.
@@ -70,6 +77,8 @@ Phần DB. Màn «Nạp cả bộ» (3.6c) chờ khung Design; luồng nạp t�
 | so_co_hoi | ban_ghi | cơ hội có mã cũ |
 | so_co_hoi_L1 … so_co_hoi_L8 | ban_ghi | cơ hội có mã cũ theo giai đoạn |
 | so_phieu_test | ban_ghi | phiếu test có mã cũ |
+| so_ghi_danh_dung | ban_ghi | ghi danh có mã cũ ở Dừng (mig 922) |
+| so_ghi_danh_bao_luu | ban_ghi | ghi danh có mã cũ ở Bảo lưu (mig 922) |
 
 - `app.import_reconcile(các dòng DOI_SOAT, lần nạp)`: mỗi dòng ra KHOP, LECH (kèm chênh = hệ thống trừ file) hoặc SAI (cơ sở không có, chỉ số không có, đơn vị sai, giá trị không phải số); có lần nạp thì lưu kết quả vào lần nạp. Số hệ thống lấy từ `import_reconciliation_report` (mig 153, 218) và đếm phiếu test có mã cũ. DOI_SOAT_GIO (theo từng em) để sau.
 
