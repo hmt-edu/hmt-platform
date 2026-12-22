@@ -240,7 +240,7 @@ Lệch Thấp ghi vào kết quả nhưng không đổi điểm.
 
 - **Hình mẫu công khai, chỉ để mô tả ĐÚNG/SAI, không làm thước chấm** (mở được không cần tài khoản): GOV.UK Design System, Atlassian Design System, Fluent 2, ảnh trong tài liệu Odoo 18.
 
-Ghi dạng `Đúng 4 · Dễ 3 · Nhất quán 4 · Thẩm mỹ 3 (Dễ: UX-L01 Vừa; Nhất quán: UX-C03 Thấp; Thẩm mỹ: UX-B02 Vừa)`.
+Ghi dạng `Đúng 4 · Dễ 3 · Nhất quán 5 · Thẩm mỹ 4 (Đúng: UX-J04 Vừa ×2; Dễ: UX-L01 Cao, UX-D04 Vừa; Nhất quán: UX-C03 Thấp; Thẩm mỹ: UX-B02 Vừa ×2)`.
 
 ## 4. Checklist theo kiểu màn
 
@@ -302,7 +302,7 @@ Kết luận: LỆCH
 Lệch:
 - UX-I06 · Vừa · biểu đồ «Học sinh đang học 12 tháng» trục xuống −200 · ảnh … · đề xuất đặt đáy 0
 - PA-02 · Cao · …
-Điểm: Đúng 3 · Dễ 2 · Nhất quán 5 · Thẩm mỹ 5 (Đúng: UX-I06 Vừa; Dễ: PA-02 Cao)
+Điểm: Đúng 5 · Dễ 3 · Nhất quán 5 · Thẩm mỹ 5 (Đúng: UX-I06 Vừa; Dễ: PA-02 Cao)
 ```
 
 ## Phụ lục A. Luật anh Trường đã chốt
