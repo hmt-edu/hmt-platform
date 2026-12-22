@@ -109,10 +109,14 @@ select pg_temp.sudo($$insert into app.student (code, parent_id, full_name, birth
 select pg_temp.sudo($$insert into app.enrollment (code, student_id, parent_id, branch_id, package_id, subject_code, delivery_mode_code, status_code, purchased_hours, legacy_ref)
   select v.code, pg_temp.st(v.n), (select parent_id from app.student where id = pg_temp.st(v.n)), pg_temp.cs('CS1'), null, 'DAI', 'OFF', v.status, 24, v.ref
     from (values ('GD933C2', 2, 'HOAN_THANH', null), ('GD933D2', 2, 'HOAN_THANH', null),
+                 ('GD933X2', 2, 'HOAN_THANH', null),
                  ('GD933N4', 4, 'CHO_XEP_LOP', 'GD933-CU-4'), ('GD933N5', 5, 'CHO_XEP_LOP', null)) v (code, n, status, ref)$$);
 select pg_temp.sudo($$insert into app.enrollment_class (enrollment_id, class_id, branch_id, start_date, end_date) values
   (pg_temp.en('GD933C2'), pg_temp.c('a'), pg_temp.cs('CS1'), current_date - 120, current_date - 61),
   (pg_temp.en('GD933D2'), pg_temp.c('k'), pg_temp.cs('CS1'), current_date - 60, current_date - 1)$$);
+-- Dòng xếp NHẦM mới nhất (lớp D, K08): không tính là lớp gần nhất.
+select pg_temp.sudo($$insert into app.enrollment_class (enrollment_id, class_id, branch_id, start_date, end_date, end_reason) values
+  (pg_temp.en('GD933X2'), pg_temp.c('d'), pg_temp.cs('CS1'), current_date - 5, current_date - 4, 'NHAP_NHAM')$$);
 select pg_temp.sudo($$insert into app.legacy_enrollment_check (enrollment_id, branch_id, class_id, student_id, student_legacy_ref, class_legacy_ref,
     session_hours, planned_hours, studied_hours, remaining_hours)
   values (pg_temp.en('GD933N4'), pg_temp.cs('CS1'), pg_temp.c('d'), pg_temp.st(4), 'HS-CU-4', 'LOP-CU-D', 1.5, 24, 0, 24)$$);
@@ -122,7 +126,7 @@ select pg_temp.claims(pg_temp.uid('cskh1'), 'aal1');
 set local role authenticated;
 select is(app.enrollment_assign_options(pg_temp.en('GD931N1')) -> 'enrollment' ->> 'student_grade_code', 'K08', 'Học sinh có khối: giữ khối của học sinh');
 select is(app.enrollment_assign_options(pg_temp.en('GD931N2')) -> 'enrollment' ->> 'student_grade_code', 'K05',
-  'Học sinh chưa có khối: lấy khối lớp xếp GẦN NHẤT (lớp K05 vào sau lớp K08)');
+  'Học sinh chưa có khối: lấy khối lớp xếp GẦN NHẤT (lớp K05 vào sau lớp K08), bỏ dòng xếp nhầm');
 select is(app.enrollment_assign_options(pg_temp.en('GD933N4')) -> 'enrollment' ->> 'student_grade_code', 'K08',
   'Chưa có khối, chưa xếp lớp nào: lấy khối lớp cũ ghi khi nạp');
 select is(app.enrollment_assign_options(pg_temp.en('GD933N5')) -> 'enrollment' -> 'student_grade_code', 'null'::jsonb,

@@ -15,9 +15,10 @@ security definer
 set search_path = ''
 as $$
   select coalesce(
-    -- Lớp xếp gần nhất (kể cả dòng xếp lớp đã đóng).
+    -- Lớp xếp gần nhất (kể cả dòng xếp lớp đã đóng; bỏ dòng xếp nhầm NHAP_NHAM như báo cáo KD mig 918).
     (select c.grade_code from app.enrollment x join app.enrollment_class ec on ec.enrollment_id = x.id join app.class c on c.id = ec.class_id
-      where x.student_id = p_student_id order by ec.start_date desc, ec.created_at desc limit 1),
+      where x.student_id = p_student_id and ec.end_reason is distinct from 'NHAP_NHAM'
+      order by ec.start_date desc, ec.created_at desc limit 1),
     -- Lớp cũ ghi khi nạp dữ liệu.
     (select c.grade_code from app.enrollment x join app.legacy_enrollment_check lc on lc.enrollment_id = x.id join app.class c on c.id = lc.class_id
       where x.student_id = p_student_id order by x.created_at desc limit 1));
