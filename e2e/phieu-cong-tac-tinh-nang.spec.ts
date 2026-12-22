@@ -1,7 +1,9 @@
 // C-23-09: công tắc tính năng của phiếu nghiệp vụ (CLAUDE.md: kiểm cả ở giao diện và hàm DB) và lỗi hiện trong hộp «Thực hiện phiếu?».
-// 1) Phân hệ Bảo lưu TẮT ở CS5: ticket không cho «Tạo phiếu», có câu «Tính năng … chưa bật ở cơ sở này».
+// 1) Phân hệ Bảo lưu TẮT ở CS1: ticket không cho «Tạo phiếu», có câu «Tính năng … chưa bật ở cơ sở này».
 // 2) BẬT: tạo, gửi duyệt, duyệt được; rồi tắt trong DB khi trang đang mở: bấm Thực hiện thì hộp hiện lỗi từ DB (không nuốt lỗi), hộp không đóng.
 // 3) Tải lại trang khi vẫn tắt: nút Thực hiện bị khoá kèm câu rõ ràng.
+// Chạy ở CS1, không ở CS5: các bài phiếu Bảo lưu khác dùng CS5 và cần công tắc bật; bài này tắt công tắc nên đứng riêng một cơ sở
+// để hai file chạy song song không dẫm nhau (Tester 12:57 22/12).
 // Dữ liệu giả dựng bằng SQL và hàm nghiệp vụ với quyền Admin; mã có dấu riêng mỗi lần chạy; cuối bài trả công tắc về bật.
 import { expect, test, type Page } from '@playwright/test';
 import pg from 'pg';
@@ -29,7 +31,7 @@ async function withDb<T>(run: (db: pg.Client) => Promise<T>): Promise<T> {
 const setFlag = (module: string, enabled: boolean) =>
   withDb((db) =>
     db.query(
-      `insert into app.feature_flag (module_code, branch_id, enabled) select $1, id, $2 from app.branch where code = 'CS5'
+      `insert into app.feature_flag (module_code, branch_id, enabled) select $1, id, $2 from app.branch where code = 'CS1'
        on conflict (module_code, branch_id) do update set enabled = excluded.enabled`,
       [module, enabled],
     ),
@@ -50,7 +52,7 @@ test.beforeAll(async ({}, testInfo) => {
   await setFlag('BAO_LUU', false);
   await withDb(async (db) => {
     await db.query('begin');
-    const branch = "(select id from app.branch where code = 'CS5')";
+    const branch = "(select id from app.branch where code = 'CS1')";
     await db.query(
       `insert into app.parent (code, full_name, phone, branch_id) values ($1, $2, $3, ${branch})`,
       [`PHE2ECT${tag}`, `Phụ huynh E2E CT ${tag}`, `09${tag.slice(-6)}91`],
@@ -73,7 +75,7 @@ test.beforeAll(async ({}, testInfo) => {
     const admin =
       (
         await db.query<{ id: string }>('select id from auth.users where email = $1', [
-          `quantri.cs5@${DOMAIN}`,
+          `admin.cs1@${DOMAIN}`,
         ])
       ).rows[0]?.id ?? '';
     await db.query(
@@ -83,7 +85,7 @@ test.beforeAll(async ({}, testInfo) => {
     );
     await db.query('set local role authenticated');
     await db.query(
-      `select app.create_ticket(jsonb_build_object('ticket_type', 'DN', 'branch_id', (select id from app.branch where code = 'CS5'),
+      `select app.create_ticket(jsonb_build_object('ticket_type', 'DN', 'branch_id', (select id from app.branch where code = 'CS1'),
          'title', $1::text, 'description', 'Mô tả giả', 'channel_code', 'GOI_DIEN', 'category_code', 'DN_01_01',
          'parent_id', (select id from app.parent where code = $2), 'student_id', (select id from app.student where code = $3)))`,
       [title, `PHE2ECT${tag}`, `HSE2ECT${tag}`],
@@ -99,7 +101,7 @@ test.afterAll(async () => {
 test('Phân hệ Bảo lưu tắt: ticket không cho Tạo phiếu, có câu «chưa bật ở cơ sở này»', async ({
   page,
 }) => {
-  await enterAs(page, 'cskh.cs5');
+  await enterAs(page, 'cskh.cs1');
   await openTicket(page);
   await expect(page.getByRole('button', { name: 'Tạo phiếu' })).toBeDisabled();
   await expect(
@@ -113,7 +115,7 @@ test('Bật lại: tạo, gửi duyệt, duyệt; tắt giữa chừng thì hộ
 }) => {
   test.setTimeout(150_000);
   await setFlag('BAO_LUU', true);
-  await enterAs(page, 'cskh.cs5');
+  await enterAs(page, 'cskh.cs1');
   await openTicket(page);
   await page.getByRole('button', { name: 'Tạo phiếu' }).click();
   const dialog = page.getByRole('dialog', { name: 'Tạo phiếu Bảo lưu, tiếp tục học' });
@@ -135,7 +137,7 @@ test('Bật lại: tạo, gửi duyệt, duyệt; tắt giữa chừng thì hộ
   const context = await browser.newContext();
   try {
     const manager = await context.newPage();
-    await enterAs(manager, 'truongcs.cs5');
+    await enterAs(manager, 'truongcs.cs1');
     await manager.goto(taskUrl);
     await manager.getByRole('button', { name: 'Duyệt', exact: true }).click();
     const approve = manager.getByRole('dialog', { name: 'Duyệt phiếu' });
@@ -158,7 +160,7 @@ test('Bật lại: tạo, gửi duyệt, duyệt; tắt giữa chừng thì hộ
 });
 
 test('Tải lại khi vẫn tắt: nút Thực hiện bị khoá, có câu rõ ràng', async ({ page }) => {
-  await enterAs(page, 'cskh.cs5');
+  await enterAs(page, 'cskh.cs1');
   await page.goto(taskUrl);
   await expect(
     page.getByText('Tính năng Bảo lưu, tiếp tục học chưa bật ở cơ sở này.'),
