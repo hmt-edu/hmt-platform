@@ -300,6 +300,9 @@ jobs:
           SEED_PRACTICE_PASSWORD: ${{ secrets.STAGING_PRACTICE_PASSWORD }}
           # Đặt biến repo STAGING_PRACTICE_RESET = 1 cho MỘT lần chạy để đặt lại mật khẩu tài khoản tập đã có; xong thì xoá biến.
           SEED_PRACTICE_RESET: ${{ vars.STAGING_PRACTICE_RESET }}
+          # Tài khoản đã có KHÔNG đặt lại mật khẩu mỗi lần deploy (đặt lại làm thoát mọi phiên đang mở, 23/12/2026). Đổi STAGING_SEED_PASSWORD
+          # thì đặt biến repo STAGING_SEED_PASSWORD_RESET = 1 cho MỘT lần chạy để đặt lại tài khoản thử, học sinh; xong thì xoá biến.
+          SEED_PASSWORD_RESET: ${{ vars.STAGING_SEED_PASSWORD_RESET }}
         run: |
           if [ -z "$SECRET_KEY" ] || [ -z "$SEED_PASSWORD" ]; then
             echo "::warning::Chưa có STAGING_SUPABASE_SECRET_KEY hoặc STAGING_SEED_PASSWORD: chưa tạo tài khoản giả."
