@@ -194,7 +194,11 @@ test('Group By Stage ở máy chủ: số đếm theo nhóm, mở nhóm mới t�
   const setup = setupOf(testInfo.project.name);
   await openLeads(page, setup.sale, setup.mark);
   await page.getByRole('button', { name: 'Group By', exact: true }).click();
-  await page.getByRole('button', { name: /^Stage/ }).click();
+  // Tiêu đề cột Stage cũng là nút (sắp xếp được, mig 956): lấy nút trong bảng Group By (vẽ sau cùng), như co-hoi.spec.
+  await page
+    .getByRole('button', { name: /^Stage/ })
+    .last()
+    .click();
   if (isPhone(page)) await page.getByRole('button', { name: 'Áp dụng' }).click();
   else await page.keyboard.press('Escape');
   const group = page.getByRole('button', { name: /^C1 Data mới \(\d+\)$/ });
