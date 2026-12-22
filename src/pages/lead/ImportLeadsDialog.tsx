@@ -17,6 +17,7 @@ import { OptionalSelect } from '../../ui/OptionalSelect';
 import { Select } from '../../ui/Overlays';
 import { cn } from '../../ui/cn';
 import { downloadText } from './csv';
+import { failedRowsCsv } from './importFailedRows';
 import { tooLarge } from './importFileSize';
 import { parseCsv, type CsvTable } from './importCsv';
 import { SAMPLE_MARK, dropSampleRows, leadTemplateCsv } from './importTemplate';
@@ -407,6 +408,16 @@ function ImportForm({
             <legend className="px-1 text-caption font-semibold text-fg-label">
               Giá trị mặc định (ô nào trong file để trống thì lấy ở đây)
             </legend>
+            {/* Soi UX 22/12 (TS-L10 dòng 57): file đã có cột Channel, Medium thì người nhập không rõ có cần chọn ở đây không. */}
+            {(mapping.includes('source') || mapping.includes('channel')) && (
+              <p className="text-caption text-fg-muted">
+                File đã có cột{' '}
+                {[mapping.includes('source') && 'Channel', mapping.includes('channel') && 'Medium']
+                  .filter(Boolean)
+                  .join(', ')}
+                : lấy từ file, không cần chọn. Chỉ dòng để trống ô đó mới lấy giá trị ở đây.
+              </p>
+            )}
             <div className="grid gap-3 md:grid-cols-2">
               <Field label="Source">
                 {() => (
@@ -577,6 +588,21 @@ function ImportForm({
                   </tbody>
                 </table>
               </div>
+              {file && result.duplicates + result.errors > 0 && (
+                <div>
+                  <Button
+                    variant="secondary"
+                    size="sm"
+                    icon="download"
+                    onClick={() => {
+                      const csv = failedRowsCsv(file.table, result.rows);
+                      if (csv) downloadText('dong-loi-nhap-lead.csv', csv);
+                    }}
+                  >
+                    Tải các dòng trùng, lỗi ({result.duplicates + result.errors})
+                  </Button>
+                </div>
+              )}
               <p className="text-caption text-fg-muted">
                 Bấm ô đếm để lọc bảng. Dòng trùng SĐT sẽ bị bỏ qua khi nhập, dòng lỗi không nhập.
                 {result.imported === 0 && ' Chưa có dòng hợp lệ nào để nhập.'}

@@ -66,7 +66,13 @@ export function buildLeadConfig(
     title: 'Lead',
     searchPlaceholder: 'Tìm tên, SĐT, mã (cả mã cũ)…',
     columns: [
-      { key: 'code', label: 'Mã', locked: true, render: (r) => <Code>{r.code}</Code> },
+      {
+        key: 'code',
+        label: 'Mã',
+        locked: true,
+        sortable: true,
+        render: (r) => <Code>{r.code}</Code>,
+      },
       {
         key: 'parent',
         label: 'Phụ huynh',
@@ -121,6 +127,7 @@ export function buildLeadConfig(
       {
         key: 'stage',
         label: 'Stage',
+        sortable: true,
         render: (r) =>
           r.record_status === 'DA_GOP' ? (
             <Tag>Đã gộp</Tag>
@@ -217,6 +224,8 @@ export function buildLeadConfig(
     ],
     quickGroups: [
       { key: 'mine', label: 'Của tôi', options: [{ value: 'owner', label: 'Tôi phụ trách' }] },
+      // Soi UX 22/12 (TS-L5 dòng 7): «lead C1 của tôi» từ 8 bấm qua Lọc nâng cao còn 2 bấm.
+      { key: 'stage', label: 'Stage', options: withCode('LEAD_STAGE') },
       {
         key: 'appt',
         label: 'Lịch hẹn',

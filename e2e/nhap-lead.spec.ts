@@ -105,6 +105,10 @@ test('Nhập CSV: tải file, ghép cột (báo cột thừa), xem trước đ�
   await expect(table.getByText('Nhập họ tên phụ huynh.')).toBeVisible();
   await dialog.getByRole('button', { name: /dòng lỗi/ }).click();
   await expect(table.getByRole('row')).toHaveCount(6);
+  // Soi UX 22/12 (TS-L10 dòng 55): tải được file các dòng trùng, lỗi kèm lý do để sửa rồi nhập lại.
+  const failedFile = page.waitForEvent('download');
+  await dialog.getByRole('button', { name: 'Tải các dòng trùng, lỗi (3)' }).click();
+  expect((await failedFile).suggestedFilename()).toBe('dong-loi-nhap-lead.csv');
   // Nhập: chỉ hai dòng hợp lệ được tạo.
   await dialog.getByRole('button', { name: 'Nhập', exact: true }).click();
   await expect(
