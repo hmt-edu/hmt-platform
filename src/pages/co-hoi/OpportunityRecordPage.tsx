@@ -735,8 +735,8 @@ function OpportunityView({ record }: { record: OppRecord }) {
             firstFields={
               <>
                 {text('student_name', 'Tên học sinh', {
-                  hint: 'bắt buộc từ L5',
-                  placeholder: 'Tên (bắt buộc từ L5)',
+                  hint: 'cần trước khi hẹn test',
+                  placeholder: 'Tên học sinh',
                 })}
                 <DetailField
                   label="Ngày sinh"
@@ -757,7 +757,7 @@ function OpportunityView({ record }: { record: OppRecord }) {
                 />
                 <DetailField
                   label="Năm sinh"
-                  hint="bắt buộc từ L5"
+                  hint="cần trước khi hẹn test"
                   mode={mode}
                   value={view.student_birth_year}
                   error={errors.student_birth_year ?? null}
@@ -766,7 +766,7 @@ function OpportunityView({ record }: { record: OppRecord }) {
                       aria-label="Năm sinh"
                       inputMode="numeric"
                       value={draft.student_birth_year}
-                      placeholder="VD 2012 (bắt buộc từ L5)"
+                      placeholder="VD 2012"
                       onChange={(e) => set('student_birth_year', e.target.value)}
                       aria-invalid={errors.student_birth_year ? true : undefined}
                       className={INPUT_CLASS}
