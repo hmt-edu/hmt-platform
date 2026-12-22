@@ -5,7 +5,7 @@
 -- thêm cờ class_session.cancelled_with_class:
 --   (1) cột cờ + dữ liệu cũ: buổi HUY_KHONG_PHI của lớp đang Huỷ;
 --   (2) app.transition_class (bản mig 689): huỷ lớp bật cờ; huỷ lớp bắt buộc lý do (HMT_LOP_CAN_LY_DO);
---   (3) app.session_status_display_name: tên hiện «Huỷ · Theo lớp» khi có cờ; app.session_list, app.session_record (bản mig 751) dùng tên này
+--   (3) app.session_status_display_name: tên hiện «Huỷ · Theo lớp» khi có cờ; app.session_list (bản mig 865), app.session_record (bản mig 751) dùng tên này
 --       và trả thêm cancelled_with_class;
 --   (4) app.class_cancel_preview(lớp): số buổi sắp huỷ, số học sinh đang xếp lớp, để hộp Huỷ lớp nêu hậu quả.
 -- Không đổi: Group By theo tình trạng (app.session_group_counts) vẫn gom theo mã; cổng Giáo viên chỉ hiện «Huỷ» (bỏ sub-stage, Chat 08/12).
@@ -148,18 +148,17 @@ begin
 end;
 $$;
 
--- (3) Danh sách buổi BUOI-01 (bản mig 751), chỉ đổi tên tình trạng và thêm cờ.
-create or replace function app.session_list(
-  p_filters jsonb default '{}'::jsonb, p_sort text default 'time_asc', p_limit integer default null, p_offset integer default 0)
-returns jsonb
-language plpgsql
-stable
-security definer
-set search_path = ''
-as $$
+-- (3) Danh sách buổi BUOI-01 (bản mig 865, thành viên nhiều cơ sở), chỉ đổi tên tình trạng và thêm cờ.
+CREATE OR REPLACE FUNCTION app.session_list(p_filters jsonb DEFAULT '{}'::jsonb, p_sort text DEFAULT 'time_asc'::text, p_limit integer DEFAULT NULL::integer, p_offset integer DEFAULT 0)
+ RETURNS jsonb
+ LANGUAGE plpgsql
+ STABLE SECURITY DEFINER
+ SET search_path TO ''
+AS $function$
 declare
   v_scope text := app.session_read_scope();
   v_my_branch uuid := app.current_branch_id();
+  v_my_branches uuid[] := (select app.my_branch_ids());
   v_limit integer := least(greatest(coalesce(p_limit, app.get_setting_int('list_page_size_default')), 1), app.get_setting_int('list_page_size_max'));
   v_offset integer := greatest(coalesce(p_offset, 0), 0);
   v_from date := nullif(p_filters ->> 'date_from', '')::date;
@@ -183,7 +182,7 @@ begin
       join app.class c on c.id = s.class_id
      where s.status_code <> 'DA_THAY'
        -- Luật phạm vi: không phải toàn hệ thống thì chỉ thấy cơ sở của mình.
-       and (v_scope = 'TOAN_HE_THONG' or s.branch_id = v_my_branch)
+       and (v_scope = 'TOAN_HE_THONG' or (cardinality(v_my_branches) = 1 and s.branch_id = v_my_branches[1] or cardinality(v_my_branches) > 1 and s.branch_id = any (v_my_branches)))
        and (v_branch is null or s.branch_id = v_branch)
        and (v_from is null or s.session_date >= v_from)
        and (v_to is null or s.session_date <= v_to)
@@ -234,7 +233,7 @@ begin
     into v_result;
   return v_result;
 end;
-$$;
+$function$;
 
 -- (3) Bản ghi buổi BUOI-02 (bản mig 751), chỉ đổi tên tình trạng và thêm cờ.
 create or replace function app.session_record(p_id uuid)
