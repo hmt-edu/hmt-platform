@@ -5,7 +5,7 @@ import { useState } from 'react';
 import { errorOf } from '../../lib/db';
 import { formatNumber } from '../../lib/format';
 import { FormDialog } from '../../ui/Dialogs';
-import { TextAreaField, TextField } from '../../ui/Field';
+import { Field, TextAreaField, TextField } from '../../ui/Field';
 import { OptionalSelect } from '../../ui/OptionalSelect';
 import { useToast } from '../../ui/toastContext';
 import { useLeadCatalogs } from '../lead/useCatalogs';
@@ -93,7 +93,12 @@ function Body({
       open
       onOpenChange={(o) => !o && onClose()}
       title="Điều chỉnh giờ"
-      confirmLabel="Xác nhận"
+      // Nút nói rõ việc sẽ làm (Soi UX GD-02 dòng 36): «Cộng 5 giờ», «Trừ 2,5 giờ».
+      confirmLabel={
+        amount !== null && amount > 0
+          ? `${subtract ? 'Trừ' : 'Cộng'} ${formatNumber(amount)} giờ`
+          : 'Xác nhận'
+      }
       cancelLabel="Đóng"
       canSubmit={canSubmit}
       busy={adjust.isPending}
@@ -130,13 +135,19 @@ function Body({
           error={amountError}
           onChange={(e) => setHoursText(e.target.value)}
         />
-        <OptionalSelect
-          label="Lý do"
-          value={reason}
-          onChange={setReason}
-          options={catalogs.options('HOURS_ADJUST_REASON')}
-          placeholder="Chọn lý do"
-        />
+        {/* Soi UX GD-02 dòng 36: nhãn «Lý do» nhìn thấy, có dấu bắt buộc. */}
+        <Field label="Lý do" required>
+          {(f) => (
+            <OptionalSelect
+              label="Lý do"
+              value={reason}
+              onChange={setReason}
+              options={catalogs.options('HOURS_ADJUST_REASON')}
+              placeholder="Chọn lý do"
+              {...f}
+            />
+          )}
+        </Field>
         <TextAreaField
           label="Ghi chú"
           required={needsNote}

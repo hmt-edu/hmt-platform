@@ -252,8 +252,7 @@ function Composer({
               refreshPeople(next, next.length);
             }}
           />
-          {/* Đính kèm (CHUNG-21): chưa có nơi lưu tệp nên nút tắt, nói rõ lý do. */}
-          <IconButton icon="attach" label="Đính kèm tệp (chưa bật)" disabled />
+          {/* Đính kèm (CHUNG-21): chưa có nơi lưu tệp nên chưa hiện nút (Soi UX GD-02 dòng 37: không hiện nút tắt). */}
         </div>
         <Button
           icon="send"
