@@ -63,6 +63,10 @@ export function EnrollmentListPage() {
   const [searchParams, setSearchParams] = useSearchParams();
   const parentOrder = searchParams.get('don');
   const parentCode = searchParams.get('ma') ?? '';
+  // «Xếp thêm» từ Học sinh của lớp (Soi UX LOP-03): lớp đích và cơ sở của lớp đi theo đường dẫn.
+  const targetClass = parentOrder ? null : searchParams.get('lop');
+  const targetClassCode = searchParams.get('ma-lop') ?? '';
+  const targetBranch = targetClass ? searchParams.get('co-so') : null;
   const [state, setState] = useRememberedListState(() =>
     initialEnrollState(searchParams.get('loc')),
   );
@@ -72,7 +76,8 @@ export function EnrollmentListPage() {
 
   const debouncedSearch = useDebounced(state.search);
   // UX-K02: ô «Cơ sở đang xem» ở thanh trên là phạm vi của danh sách; mở từ một đơn thì theo đơn đó, không thu hẹp thêm.
-  const viewBranch = parentOrder ? null : access.branchFilter;
+  // Mở từ «Xếp thêm» của một lớp thì phạm vi là cơ sở của lớp đó.
+  const viewBranch = parentOrder ? null : (targetBranch ?? access.branchFilter);
   const filters = useMemo(
     () =>
       withViewBranch(
@@ -138,15 +143,23 @@ export function EnrollmentListPage() {
       <ListScreen
         belowToolbar={<ViewBranchChip branchId={viewBranch} />}
         parent={
-          parentOrder
+          targetClass
             ? {
-                entityLabel: 'Đơn hàng',
-                code: parentCode,
-                childLabel: 'Ghi danh',
-                onOpenParent: () => openFrom(`/crm/don-hang/${parentOrder}`),
+                entityLabel: 'Lớp',
+                code: targetClassCode,
+                childLabel: 'Xếp thêm',
+                onOpenParent: () => openFrom(`/crm/lop/${targetClass}/hoc-sinh`),
                 onClear: () => setSearchParams({}),
               }
-            : undefined
+            : parentOrder
+              ? {
+                  entityLabel: 'Đơn hàng',
+                  code: parentCode,
+                  childLabel: 'Ghi danh',
+                  onOpenParent: () => openFrom(`/crm/don-hang/${parentOrder}`),
+                  onClear: () => setSearchParams({}),
+                }
+              : undefined
         }
         config={config}
         state={state}
@@ -182,7 +195,11 @@ export function EnrollmentListPage() {
           hint: 'Ghi danh sinh từ dòng đơn khi tiền đã vào đủ cọc tối thiểu (mỗi dòng đơn một ghi danh). Danh sách này không có nút Tạo.',
         }}
       />
-      <AssignClassDialog enrollmentId={assigning} onClose={() => setAssigning(null)} />
+      <AssignClassDialog
+        enrollmentId={assigning}
+        targetClassId={targetClass}
+        onClose={() => setAssigning(null)}
+      />
     </>
   );
 }
