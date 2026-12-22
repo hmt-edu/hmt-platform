@@ -48,3 +48,12 @@ Thay `current_date` bằng `app.vn_today()` ngay trên thân hàm đang chạy (
 - `app.import_one_opportunity`: chặn ngày tạo, ngày chốt L8D ở tương lai.
 
 Kiểm thử: `1006_ngay_vn_tien_va_nap.test.sql`.
+
+## Phần current_date còn lại (migration 1009, 23/12)
+Cùng cách sửa trên thân hàm đang chạy, cho các hàm:
+- `app.apply_fee_transfer`, `app.finish_enrollment_stop`, `app.finish_refund_request`: ngày kết thúc lớp.
+- `app.class_clash_warnings`, `app.save_class_timetable`: mốc buổi từ hôm nay, «áp dụng từ».
+- `app.import_one_student`: chặn ngày sinh tương lai.
+- `app.report_overview`: «tính đến».
+
+Bài `1009_ngay_vn_lop_nap_bao_cao.test.sql` còn kiểm không hàm `app.*` nào đang chạy dùng `current_date`. Bài 063 có ca nạp cơ hội với ngày tạo là hôm nay theo ngày VN.
