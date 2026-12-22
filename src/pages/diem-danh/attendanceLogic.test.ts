@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import type { ListState } from '../../list/types';
 import {
+  nextOpsStatus,
   attendanceFilters,
   boardGroups,
   classGroupLabel,
@@ -151,5 +152,13 @@ describe('Lệch (R-DD-06), cùng định nghĩa với nhãn buổi ở máy ch�
     expect(
       isMismatch({ ...row('a', 'x'), teacher_status_code: 'CO_MAT', ops_status_code: 'CO_MAT' }),
     ).toBe(false);
+  });
+});
+
+describe('Ô Vận hành bỏ chọn (dòng 106, Chat chốt 22/12)', () => {
+  it('bấm lại ô đang chọn thì xoá về trống; bấm ô khác thì đổi', () => {
+    expect(nextOpsStatus('CO_MAT', 'CO_MAT')).toBe('');
+    expect(nextOpsStatus('CO_MAT', 'VANG')).toBe('VANG');
+    expect(nextOpsStatus(null, 'CO_MAT')).toBe('CO_MAT');
   });
 });

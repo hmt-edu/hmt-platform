@@ -27,7 +27,8 @@ const STATUS_TONE: Record<string, TagTone> = {
 };
 export const statusTone = (code: string): TagTone => STATUS_TONE[code] ?? 'neutral';
 
-const hours = (n: number) => formatNumber(n);
+import { hourMinutesTitle } from './hourMinutes';
+const hours = (n: number) => <span title={hourMinutesTitle(n)}>{formatNumber(n)}</span>;
 
 export function buildEnrollConfig(
   catalogs: LeadCatalogs,
@@ -110,6 +111,14 @@ export function buildEnrollConfig(
         render: (r) => r.grade_name ?? MUTED,
       },
       { key: 'granted', label: 'Giờ cấp', numeric: true, render: (r) => hours(r.granted_hours) },
+      // Mig 980 (Soi UX GD-01 dòng 40): bật ở «Cột».
+      {
+        key: 'gifted',
+        defaultVisible: false,
+        label: 'Giờ tặng',
+        numeric: true,
+        render: (r) => hours(r.gifted_hours ?? 0),
+      },
       { key: 'used', label: 'Đã học', numeric: true, render: (r) => hours(r.used_hours) },
       {
         key: 'remaining',
@@ -117,6 +126,23 @@ export function buildEnrollConfig(
         numeric: true,
         sortable: true,
         render: (r) => hours(r.remaining_hours),
+      },
+      {
+        key: 'class_start',
+        defaultVisible: false,
+        label: 'Ngày vào lớp',
+        render: (r) => (r.class_start_date ? formatDate(r.class_start_date) : MUTED),
+      },
+      {
+        key: 'expected_end',
+        defaultVisible: false,
+        label: 'Hết giờ dự kiến',
+        render: (r) =>
+          r.expected_end
+            ? formatDate(r.expected_end)
+            : r.remaining_hours > 0 && r.class_id
+              ? 'Chưa có lịch'
+              : MUTED,
       },
       {
         key: 'status',

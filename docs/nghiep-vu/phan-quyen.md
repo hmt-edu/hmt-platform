@@ -365,3 +365,9 @@ Tài khoản **mới** của học sinh, phụ huynh: tên đăng nhập `HS` ho
 | `app.resolve_external_login(mã)` | Edge `login` (service_role) | Mã HS/PH cũ → `login_name` thật của tài khoản |
 
 Đặt lại mật khẩu học sinh, phụ huynh cũng về `default_password` (bắt đổi lần đầu). Nhân viên không đổi.
+
+## Ghi chú lý do khi đổi tham số (migration 974, QT-L3, 22/12)
+- `app.set_setting(key, value, branch, note)` và `app.clear_setting_override(key, branch, note)` nhận ghi chú không bắt buộc, tối đa 500 ký tự (`HMT_GHI_CHU_QUA_DAI`).
+- Ghi chú lưu ở `app.setting_change_note`, gắn đúng dòng `audit_log` của lần đổi (`audit_id`). Giá trị không đổi thì không có dòng nhật ký mới và không lưu ghi chú. Bảng không đọc thẳng được.
+- `app.list_setting_history` trả thêm `note`. Hộp Sửa tham số có ô «Ghi chú lý do»; hộp xác nhận hiện lại ghi chú; lịch sử có cột Ghi chú.
+- Kiểm thử: `supabase/tests/database/974_ghi_chu_doi_tham_so.test.sql`.

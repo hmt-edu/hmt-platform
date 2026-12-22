@@ -121,7 +121,7 @@ export function TuyenSinhCards({ ts }: { ts: Section<TuyenSinh> }) {
         }
         foot={`${FUNNEL_NOTE}${
           m5.imported_count > 0
-            ? ` · có ${fN(m5.imported_count)} cơ hội nạp từ Sheet trong nhóm`
+            ? ` · có ${fN(m5.imported_count)} cơ hội nạp từ dữ liệu cũ trong nhóm`
             : ''
         }${
           // Q-117 (mig 936): số cơ hội ONLINE ở bước Khách mới, đã tính trong cơ sở này (cơ sở của nhân sự phụ trách).
@@ -163,8 +163,8 @@ export function TuyenSinhCards({ ts }: { ts: Section<TuyenSinh> }) {
       <ChartCard
         span="s6"
         sec="tuyensinh"
-        eb="HS đã test theo học lực"
-        title={`${fN(m7.value)} học sinh đã test trong kỳ`}
+        eb="Phiếu test hoàn thành theo học lực"
+        title={`${fN(m7.value)} học sinh hoàn thành phiếu test trong kỳ`}
         foot={TESTED_NOTE}
         tools={
           <DataChip why="Hàm báo cáo chỉ trả học lực của kỳ này; chưa có tháng trước và số hệ thống để so." />

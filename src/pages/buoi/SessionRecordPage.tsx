@@ -46,6 +46,7 @@ import {
   useFinishSession,
   useSessionEditRequests,
   useSessionRecord,
+  useSessionReplacement,
 } from './useSessionData';
 import { FromLink } from '../../layout/FromLink';
 
@@ -359,6 +360,7 @@ export function SessionRecordPage() {
             <Alert tone="info">
               <b>{s.status_name}.</b> Lý do: {s.cancel_reason_name ?? 'không ghi'}
               {s.cancel_note ? ` · ${s.cancel_note}` : ''}. Các dòng điểm danh đã bị vô hiệu.
+              <ReplacementLine sessionId={s.id} />
             </Alert>
           </div>
         )}
@@ -554,5 +556,21 @@ export function SessionRecordPage() {
         onConfirm={() => void doClose()}
       />
     </>
+  );
+}
+
+/** Dòng 117 (mig 973): buổi đã huỷ có buổi thêm vào cuối lịch thì hiện liên kết «Buổi thay thế». */
+function ReplacementLine({ sessionId }: { sessionId: string }) {
+  const q = useSessionReplacement(sessionId, true);
+  if (!q.data) return null;
+  const r = q.data;
+  return (
+    <span className="mt-1 block">
+      Buổi thay thế:{' '}
+      <FromLink to={`/crm/buoi-hoc/${r.id}`}>
+        {r.session_no !== null ? `Buổi ${r.session_no} · ` : ''}
+        {formatDate(r.session_date)}
+      </FromLink>
+    </span>
   );
 }

@@ -1,7 +1,7 @@
 // Dữ liệu màn Chi tiết cơ sở (Tầng 2, việc 14.3): mỗi phần một lần gọi app.report_business (mig 917), cohort một lần gọi
 // app.report_cohort (mig 919) theo nút đang chọn. Số, trạng thái, ngưỡng đều do DB tính; màn chỉ vẽ.
 import { readIntSetting } from '../../../lib/auth/api';
-import { keepPreviousData, useQuery } from '@tanstack/react-query';
+import { useQuery } from '@tanstack/react-query';
 import { rpc, useDb } from '../../../lib/db';
 import { useReport } from '../reportContext';
 
@@ -88,6 +88,22 @@ export type TuyenSinh = {
   };
 };
 
+/**
+ * Soi UX báo cáo Lô 1 (Chat 16:02 22/12): đổi cơ sở, kỳ, So với hay «Bỏ dữ liệu nạp» thì KHÔNG hiện số của lựa chọn cũ trong lúc chờ
+ * (trước đây CS4 hiện số của CS1 khoảng 5 giây). Chỉ giữ số đang xem khi khoá khác ở phần ngoài `scope` (Làm mới, Xem thêm, nút loại lớp).
+ * `scope`: vị trí trong queryKey phải trùng thì mới giữ.
+ */
+export function keepWithin(key: readonly unknown[], scope: readonly number[]) {
+  return function keep<T>(
+    prev: T | undefined,
+    prevQuery?: { queryKey: readonly unknown[] },
+  ): T | undefined {
+    return prevQuery && scope.every((i) => Object.is(prevQuery.queryKey[i], key[i]))
+      ? prev
+      : undefined;
+  };
+}
+
 export type ReportMeta = { days_total: number; days_elapsed: number; as_of: string };
 export type Section<M> = { meta: ReportMeta; metrics: M };
 
@@ -98,20 +114,22 @@ export function useT2Section<M>(
 ) {
   const supabase = useDb();
   const { period, cmp, branch, refreshKey } = useReport();
+  const queryKey = [
+    'bc-kd',
+    'T2',
+    section,
+    branch?.id,
+    period.from,
+    period.to,
+    cmp,
+    skipImported,
+    refreshKey,
+  ] as const;
   return useQuery({
-    queryKey: [
-      'bc-kd',
-      'T2',
-      section,
-      branch?.id,
-      period.from,
-      period.to,
-      cmp,
-      skipImported,
-      refreshKey,
-    ],
+    queryKey,
     enabled: branch != null,
-    placeholderData: keepPreviousData,
+    // Giữ số cũ chỉ khi bấm Làm mới (refreshKey, vị trí 8); mọi khoá khác đổi thì chờ số mới.
+    placeholderData: keepWithin(queryKey, [2, 3, 4, 5, 6, 7]), // allow-number: vị trí trong queryKey
     queryFn: () =>
       rpc<Section<M>>(supabase, 'report_business', {
         p_tier: 'T2',
@@ -144,10 +162,12 @@ export type CohortData = {
 export function useT2Cohort(target: CohortTarget, grain: CohortGrain) {
   const supabase = useDb();
   const { branch, refreshKey } = useReport();
+  const queryKey = ['bc-kd', 'cohort', 'T2', branch?.id, target, grain, refreshKey] as const;
   return useQuery({
-    queryKey: ['bc-kd', 'cohort', 'T2', branch?.id, target, grain, refreshKey],
+    queryKey,
     enabled: branch != null,
-    placeholderData: keepPreviousData,
+    // Đổi cơ sở thì chờ số mới; đổi nút Hẹn test / Đã test / Chốt, Ngày / Tuần / Tháng hay Làm mới thì giữ hình đang xem.
+    placeholderData: keepWithin(queryKey, [3]), // allow-number: vị trí cơ sở trong queryKey
     queryFn: () =>
       rpc<CohortData>(supabase, 'report_cohort', {
         p_tier: 'T2',
@@ -279,10 +299,12 @@ export type ClassKind = 'NHOM' | 'RIENG' | null;
 export function useClassTable(limit: number, kind: ClassKind = null) {
   const supabase = useDb();
   const { branch, refreshKey } = useReport();
+  const queryKey = ['bc-kd', 'class-table', branch?.id, limit, kind, refreshKey] as const;
   return useQuery({
-    queryKey: ['bc-kd', 'class-table', branch?.id, limit, kind, refreshKey],
+    queryKey,
     enabled: branch != null,
-    placeholderData: keepPreviousData,
+    // Đổi cơ sở thì chờ số mới; Xem thêm, nút loại lớp hay Làm mới thì giữ bảng đang xem.
+    placeholderData: keepWithin(queryKey, [2]), // allow-number: vị trí cơ sở trong queryKey
     queryFn: () =>
       rpc<{ total: number; row_total?: number; rows: ClassRow[] }>(supabase, 'report_class_table', {
         p_branch: branch?.id,
