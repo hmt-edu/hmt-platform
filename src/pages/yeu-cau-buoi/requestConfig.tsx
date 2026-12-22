@@ -22,51 +22,54 @@ export function buildRequestConfig(
   access: AccessView,
   actions: (r: RequestRow) => ReactNode,
 ): ListConfig<RequestRow> {
+  const columns: ListConfig<RequestRow>['columns'] = [
+    {
+      key: 'code',
+      label: 'Mã',
+      locked: true,
+      primary: true,
+      sortable: true,
+      render: (r) => <span className="font-medium whitespace-nowrap">{r.code}</span>,
+    },
+    { key: 'kind', label: 'Loại', render: (r) => kindName(r.kind) },
+    { key: 'target', label: 'Học sinh', render: (r) => targetText(r) },
+    {
+      key: 'class',
+      label: 'Lớp',
+      render: (r) => <span className="whitespace-nowrap">{r.class_code}</span>,
+    },
+    {
+      key: 'when',
+      label: 'Ngày giờ',
+      sortable: true,
+      render: (r) => <span className="whitespace-nowrap">{whenText(r)}</span>,
+    },
+    { key: 'created', label: 'Ngày đề nghị', render: (r) => formatDate(r.created_at) },
+    { key: 'creator', label: 'Người tạo', render: (r) => r.created_by_name ?? MUTED },
+    ...(access.seesAllBranches
+      ? [{ key: 'branch', label: 'Cơ sở', render: (r: RequestRow) => r.branch_code ?? MUTED }]
+      : []),
+    {
+      key: 'status',
+      label: 'Tình trạng',
+      render: (r) => (
+        <span>
+          <Tag tone={statusTone(r.status_code)}>{statusName(r.status_code)}</Tag>
+          {r.status_code === 'TU_CHOI' && r.reject_note && (
+            <span className="block text-caption text-fg-muted">{r.reject_note}</span>
+          )}
+        </span>
+      ),
+    },
+    { key: 'actions', label: 'Xử lý', render: (r) => actions(r) },
+  ];
   return {
     screenCode: REQUEST_SCREEN_CODE,
     title: 'Yêu cầu buổi',
     searchPlaceholder: 'Tìm mã yêu cầu hoặc mã lớp…',
-    columns: [
-      {
-        key: 'code',
-        label: 'Mã',
-        locked: true,
-        primary: true,
-        sortable: true,
-        render: (r) => <span className="font-medium whitespace-nowrap">{r.code}</span>,
-      },
-      { key: 'kind', label: 'Loại', render: (r) => kindName(r.kind) },
-      { key: 'target', label: 'Học sinh', render: (r) => targetText(r) },
-      {
-        key: 'class',
-        label: 'Lớp',
-        render: (r) => <span className="whitespace-nowrap">{r.class_code}</span>,
-      },
-      {
-        key: 'when',
-        label: 'Ngày giờ',
-        sortable: true,
-        render: (r) => <span className="whitespace-nowrap">{whenText(r)}</span>,
-      },
-      { key: 'created', label: 'Ngày đề nghị', render: (r) => formatDate(r.created_at) },
-      { key: 'creator', label: 'Người tạo', render: (r) => r.created_by_name ?? MUTED },
-      ...(access.seesAllBranches
-        ? [{ key: 'branch', label: 'Cơ sở', render: (r: RequestRow) => r.branch_code ?? MUTED }]
-        : []),
-      {
-        key: 'status',
-        label: 'Tình trạng',
-        render: (r) => (
-          <span>
-            <Tag tone={statusTone(r.status_code)}>{statusName(r.status_code)}</Tag>
-            {r.status_code === 'TU_CHOI' && r.reject_note && (
-              <span className="block text-caption text-fg-muted">{r.reject_note}</span>
-            )}
-          </span>
-        ),
-      },
-      { key: 'actions', label: 'Xử lý', render: (r) => actions(r) },
-    ],
+    columns,
+    // Mặc định hiện đủ cột như bảng cũ, nhất là «Tình trạng» và «Xử lý» (nút Duyệt, Từ chối, Huỷ); ẩn bớt ở nút «Cột».
+    defaultMaxColumns: columns.length,
     quickGroups: [
       {
         key: 'status',
