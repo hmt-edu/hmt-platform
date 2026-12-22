@@ -51,7 +51,7 @@ Việc 15.5 (Q-94 anh Trường chốt 21/12/2026). Script gắn vào **một fi
 
 1. Tạo file Sheet chuyển đổi, mở Tiện ích mở rộng → Apps Script, dán nguyên `ChuyenDoiLeadCu.gs`, lưu, tải lại file. Menu **HMT → Chuyển đổi tab cũ sang khuôn 2027**.
 2. Điền các tab cấu hình (dòng 1 là tiêu đề):
-   - `CAU_HINH` (`khoa`, `gia_tri`): `tab_nguon` (mẫu tên tab, `*` thay mọi chữ, nhiều mẫu cách `;`, mặc định `Lead MKT T*`), `file_nguon` (đường dẫn hay id file cũ; trống thì đọc chính file này), `dong_tieu_de`.
+   - `CAU_HINH` (`khoa`, `gia_tri`): `tab_nguon` (mẫu tên tab, `*` thay mọi chữ, nhiều mẫu cách `;`, mặc định `Lead MKT T*`), `file_nguon` (đường dẫn hay id file cũ; trống thì đọc chính file này), `dong_tieu_de` (chỉ là **gợi ý**: script tự dò dòng tiêu đề, xem dưới).
    - `COT_NGUON` (`khoa`, `tieu_de`, `gop`, `bat_buoc`): các tên cột có thể gặp, cách `;`. `gop = Có` thì nối mọi cột khớp.
    - `QUY_DOI` (`muc`, `gia_tri_cu`, `gia_tri_moi`): `CO_SO`, `NGUON` (`Source|Channel|Medium`), `TINH_TRANG` (`Giai đoạn|Nhóm con`, đúng chữ `DANH_MUC`), `NHAN_VIEN` (tên gọi → tên đăng nhập).
    - `DA_CO_TREN_HE_THONG`: cột A là SĐT đã có cơ hội trên hệ thống.
@@ -59,11 +59,14 @@ Việc 15.5 (Q-94 anh Trường chốt 21/12/2026). Script gắn vào **một fi
 
 ## Kết quả
 
-Mỗi lần chạy ghi đè ba tab của file chuyển đổi: `KET_QUA_CHUYEN_DOI` (dòng đã chuyển), `CAN_NGUOI_XEM` (mức `Sửa` hay `Lưu ý`, tab, dòng, cột, giá trị cũ, lý do), `TONG_KET` (số dòng đọc, bỏ, xuất, trùng, đã có).
+Mỗi lần chạy ghi đè ba tab của file chuyển đổi: `KET_QUA_CHUYEN_DOI` (dòng đã chuyển), `CAN_NGUOI_XEM` (mức `Sửa` hay `Lưu ý`, tab, dòng, cột, giá trị cũ, lý do), `TONG_KET` (số dòng đọc, bỏ, xuất, trùng, đã có; tab không dò ra dòng tiêu đề; bảng **dòng tiêu đề, dòng đọc, dòng xuất theo từng tab** và **dòng xuất theo từng cơ sở** để đối soát từng dòng).
+
+- **Dòng tiêu đề:** dùng dòng `dong_tieu_de` nếu dòng đó có đủ cột bắt buộc; không thì lấy dòng đầu tiên trong 10 dòng đầu tab có đủ cột bắt buộc. Không dò ra thì bỏ cả tab, ghi `Sửa` từng cột thiếu và ghi tên tab ở `TONG_KET`.
+- **Ô «Ngày» chỉ có số ngày** (ví dụ `1`, `22`): ghép tháng, năm theo tên tab `Tmm-yyyy`. Số ngày lớn hơn số ngày của tháng thì ghi `Sửa`, giữ chữ gốc.
 
 - Bỏ dòng trống và dòng `Valid = FALSE` (ghi Lưu ý). Giá trị chưa có quy đổi thì để trống và ghi `Sửa`.
 - Trùng SĐT giữa các tháng, hay đã có trên hệ thống, chỉ đánh dấu, không bỏ.
-- L8 thiếu ngày chốt ghi `Sửa`; từ L5 nhắc tên và năm sinh học sinh.
+- L8 thiếu ngày chốt ghi `Lưu ý` (file cũ không có cột này); từ L5 nhắc tên và năm sinh học sinh.
 - Chỉ báo bằng toast. Danh mục và quy đổi đọc từ tab, không viết cứng.
 
 ## Đổ vào file 2027 (Q-115)
