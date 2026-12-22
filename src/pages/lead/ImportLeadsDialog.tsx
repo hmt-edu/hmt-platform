@@ -30,6 +30,7 @@ import {
   unmappedColumns,
   type CatalogLookup,
   type ImportField,
+  channelColumnNote,
   sourceHints,
   type Mapping,
 } from './importMapping';
@@ -440,8 +441,7 @@ function ImportForm({
             )}
             {mapping.includes('source') && sourceNames.length > 0 && (
               <p className="text-caption text-fg-muted">
-                Cột Channel trong file ghi tên như {sourceNames.slice(0, 3).join(', ')}; Source
-                {typeNames.length > 0 ? `(${typeNames.join(', ')}…) ` : ''}tự suy ra từ Channel.
+                {channelColumnNote(sourceNames, typeNames)}
               </p>
             )}
             <div className="grid gap-3 md:grid-cols-2">

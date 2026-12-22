@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { parseCsv } from './importCsv';
 import {
+  channelColumnNote,
   autoMap,
   buildImportRows,
   importSummary,
@@ -118,5 +119,21 @@ describe('sourceHints: câu lỗi gọi đúng tên cột, kê giá trị hợp 
     const hints = sourceHints(table, ['source', 'channel'], lookup, names);
     expect([hints.has(4), hints.has(5)]).toEqual([false, false]);
     expect(mapping.length).toBe(2);
+  });
+});
+
+// Tester 03:46: «Source(…)» dính chữ, danh sách loại nguồn trống thì ra «Sourcetự suy ra».
+describe('channelColumnNote', () => {
+  it('có dấu cách quanh phần loại nguồn', () => {
+    expect(
+      channelColumnNote(['Facebook', 'Zalo', 'Website', 'Tiktok'], ['Marketing', 'Sale']),
+    ).toBe(
+      'Cột Channel trong file ghi tên như Facebook, Zalo, Website; Source (Marketing, Sale…) tự suy ra từ Channel.',
+    );
+  });
+  it('không có loại nguồn thì không dính chữ', () => {
+    expect(channelColumnNote(['Facebook'], [])).toBe(
+      'Cột Channel trong file ghi tên như Facebook; Source tự suy ra từ Channel.',
+    );
   });
 });
