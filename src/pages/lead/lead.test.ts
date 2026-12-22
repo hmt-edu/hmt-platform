@@ -36,6 +36,14 @@ describe('bộ lọc gửi máy chủ (R-CRM-07: cùng nhóm HOẶC, khác nhóm
     });
   });
 
+  // Soi UX 22/12 (TS-L5 dòng 7, 30): lọc nhanh Stage gửi như điều kiện Stage của Lọc nâng cao.
+  it('lọc nhanh Stage: các giai đoạn đã chọn thành một danh sách', () => {
+    expect(buildLeadFilters(state({ quick: { stage: ['C1', 'C4'], mine: ['owner'] } }))).toEqual({
+      stage: ['C1', 'C4'],
+      mine_roles: ['OWNER'],
+    });
+  });
+
   it('khoá lọc lạ bị bỏ, không gửi lên máy chủ', () => {
     expect(buildLeadFilters(state({ quick: { appt: ['lạ'], khac: ['x'] } }))).toEqual({});
   });
