@@ -2,7 +2,7 @@
 
 > Bản nháp lượt nghiên cứu 22/12/2026 (Code B, theo thư Chat 09:50, 09:55, 10:01; kế hoạch `bao-cao/2026-12-22-ke-hoach-ra-soat-ui-ux.md` mục 3). **Chờ Ra soát phản biện, Chat chốt rồi mới gộp.**
 >
-> **Độc lập với tư duy thiết kế của đội (anh 09:55).** Mọi luật `UX-xx` ở mục 2 lấy **chỉ từ nguồn bên ngoài** đã đọc trực tiếp (mục 1), ghi nguồn cạnh từng luật. Tài liệu thiết kế của đội (`luat-cho-thiet-ke.md`, `quyet-dinh-thiet-ke-*`, khuôn trong `ban-do-man-hinh.md`, canvas) là **thứ được chấm**, không làm nguồn luật. Luật anh Trường chốt ở **Phụ lục A**; vênh thì Phụ lục A thắng. Màn HMT chỉ là ví dụ ĐÚNG/SAI.
+> **Độc lập với tư duy thiết kế của đội (anh 09:55).** Mọi luật `UX-xx` ở mục 2 lấy **chỉ từ nguồn bên ngoài** đã đọc trực tiếp (mục 1), ghi nguồn cạnh từng luật. Tài liệu thiết kế của đội (`luat-cho-thiet-ke.md`, `quyet-dinh-thiet-ke-*`, khuôn trong `ban-do-man-hinh.md`, canvas) là **thứ được chấm**, không làm nguồn luật. Luật anh Trường chốt ở **Phụ lục A** (vênh thì Phụ lục A thắng); luật nghiệp vụ HMT Ra soát đề xuất ở **Phụ lục B** (Chat chọn). Màn HMT chỉ là ví dụ ĐÚNG/SAI.
 
 ## 0. Cách dùng
 
@@ -328,7 +328,7 @@ Nguồn: `luat-cho-thiet-ke.md`, `docs/spec/04`, CLAUDE.md. Đây là luật **n
 
 - **HMT-01 · Cao** · §3, R-TIEN-02: danh sách Báo giá, Đơn hàng, Phiếu thu, Phiếu tái tục, Ghi danh **không có nút Tạo** (sinh từ luồng).
 - **HMT-02 · Cao** · §4, R-CRM-02: thanh trạng thái đầu bản ghi đúng thứ tự bước của spec; bước chỉ đi tới thì không có nút lùi (Cơ hội L1→L8).
-- **HMT-03 · Cao** · §2: mã nghiệp vụ hiện đủ, **không cắt «…» giữa mã** (ví dụ `CS2-2627-TOAN-K09-LR-014`); cột mã đủ rộng hoặc xuống dòng tại dấu «-». Thắng UX-E06 với cột mã.
+- **HMT-03 · Cao** · §2: mã nghiệp vụ hiện đủ, **không cắt «…» giữa mã** (ví dụ `CS2-2627-TOAN-K09-LR-014`); cột mã đủ rộng hoặc xuống dòng tại dấu «-»; thắng mọi luật cắt chữ «…».
 - **HMT-04 · Vừa** · §2: mã cũ hiện nhỏ dưới mã mới và tìm được bằng ô tìm kiếm.
 - **HMT-05 · Cao** · §5 Quỹ giờ: nơi hiện quỹ giờ thì hiện đủ Đã cấp, Đã dùng, Còn lại, Giờ tặng, Ngày hết giờ dự kiến, cùng đơn vị «giờ»; không chỉ hiện Còn lại.
 - **HMT-06 · Cao** · R-TIEN: màn tiền (phiếu thu, duyệt đơn, hoàn tiền, công nợ) hiện **đủ số đồng** (`9.504.000 đ`), không rút «tr»; căn phải, chữ số đều cột; khoản đảo có dấu trừ kèm chữ «Đảo», không chỉ đổi màu. Thắng UX-C04 ở màn tiền.
