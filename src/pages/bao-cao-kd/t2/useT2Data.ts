@@ -284,7 +284,7 @@ export function useClassTable(limit: number, kind: ClassKind = null) {
     enabled: branch != null,
     placeholderData: keepPreviousData,
     queryFn: () =>
-      rpc<{ total: number; rows: ClassRow[] }>(supabase, 'report_class_table', {
+      rpc<{ total: number; row_total?: number; rows: ClassRow[] }>(supabase, 'report_class_table', {
         p_branch: branch?.id,
         p_limit: limit,
         p_offset: 0,

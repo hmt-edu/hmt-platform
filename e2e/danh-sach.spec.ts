@@ -153,9 +153,7 @@ test('ô ngày luôn dd/mm/yyyy; ô "là một trong" là ô chọn có tìm', a
   await expect(
     page.getByRole('button', { name: /Bỏ điều kiện: Ngày tạo từ ngày 01\/10\/2026/ }),
   ).toHaveCount(0);
-  await expect(
-    page.getByRole('button', { name: /Bỏ điều kiện: Stage là một trong/ }),
-  ).toBeVisible();
+  await expect(page.getByRole('button', { name: /Bỏ điều kiện: Stage: / })).toBeVisible();
 });
 
 test('K5 Calendar: tuần, tháng, ngày; bấm sự kiện mở thao tác', async ({ page }) => {

@@ -23,6 +23,10 @@ describe('Chuyển tình trạng lớp (LOP-05, LOP-06, R-LOP-01)', () => {
     expect(transitionsFrom('DA_DUYET').every((t) => t.danger)).toBe(true);
   });
 
+  it('Huỷ lớp bắt buộc lý do (mig 943, Soi UX 22/12)', () => {
+    expect(transitionsFrom('DA_DUYET').find((t) => t.to === 'HUY')?.noteRequired).toBe(true);
+  });
+
   it('kiểu sửa theo tình trạng', () => {
     expect(editKind('NHAP')).toBe('FULL');
     expect(editKind('TU_CHOI')).toBe('FULL');

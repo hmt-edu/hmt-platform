@@ -198,3 +198,26 @@ const SCHEDULE_OFF_REASON_TEXT: Record<string, string> = {
 export function scheduleOffReasonText(reason: string | null): string {
   return (reason && SCHEDULE_OFF_REASON_TEXT[reason]) ?? 'lịch lớp đã đổi';
 }
+
+/**
+ * Lớp đích mang từ «Xếp thêm» (Soi UX LOP-03): chọn sẵn khi lớp có trong danh sách lớp hợp với ghi danh và không bị khoá (trùng buổi);
+ * không thì trả câu báo để người xếp chọn lớp khác. Không có lớp đích thì không chọn, không báo.
+ */
+export function targetClassChoice(
+  classes: MatchingClass[],
+  targetId: string | null | undefined,
+): { target: MatchingClass | null; note: string | null } {
+  if (!targetId) return { target: null, note: null };
+  const found = classes.find((c) => c.id === targetId);
+  if (!found) {
+    return {
+      target: null,
+      note: 'Lớp đang mở không hợp với ghi danh này (khác gói, môn, khối hoặc lớp đã đủ chỗ). Chọn lớp khác.',
+    };
+  }
+  const blocked = disabledReason(found);
+  if (blocked) {
+    return { target: null, note: `Không xếp được vào lớp đang mở: ${blocked}. Chọn lớp khác.` };
+  }
+  return { target: found, note: null };
+}
