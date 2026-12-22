@@ -76,7 +76,7 @@ export function buildClassConfig(opts: {
 }): ListConfig<ClassRow> {
   return {
     screenCode: CLASS_SCREEN_CODE,
-    title: 'Lớp',
+    title: 'Lớp học', // Soi UX LOP-01 dòng 17: cùng tên mục menu
     searchPlaceholder: 'Tìm mã lớp hoặc mã cũ…',
     columns: [
       {
@@ -138,7 +138,13 @@ export function buildClassConfig(opts: {
         key: 'size',
         label: 'Sĩ số',
         numeric: true,
-        render: (r) => (r.max_students > 0 ? `${r.enrolled}/${r.max_students}` : `${r.enrolled}`),
+        // Soi UX LOP-01 dòng 10: luôn «hiện có/tối đa»; lớp chưa đặt sĩ số tối đa ghi «—» và có chú thích.
+        render: (r) =>
+          r.max_students > 0 ? (
+            `${r.enrolled}/${r.max_students}`
+          ) : (
+            <span title="Lớp chưa đặt sĩ số tối đa">{`${r.enrolled}/—`}</span>
+          ),
       },
       {
         key: 'off',
@@ -195,7 +201,12 @@ export function buildClassConfig(opts: {
         options: [
           {
             value: OFF_QUICK_VALUE,
-            label: opts.offCount === undefined ? 'Lệch lịch' : `Lệch lịch ${opts.offCount}`,
+            // Soi UX LOP-01 dòng 7: nói rõ lệch gì.
+            label:
+              opts.offCount === undefined
+                ? 'Có em lệch ngày vào lớp'
+                : `Có em lệch ngày vào lớp ${opts.offCount}`,
+            hint: 'Ngày vào lớp của em không trùng buổi nào của lớp (lịch lớp đổi sau khi xếp)',
           },
         ],
       },

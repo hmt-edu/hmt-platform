@@ -50,7 +50,7 @@ export function FavoritesList({
 
   return (
     <div className="flex flex-col">
-      <p className="px-4 pt-3 pb-1 font-display text-h4">Bộ lọc của tôi</p>
+      <p className="px-4 pt-3 pb-1 font-display text-h4">Favorites</p>
       {saved.isError && (
         <div className="px-4 pb-2">
           <Alert tone="danger">Không tải được bộ lọc đã lưu. Kiểm tra mạng rồi mở lại.</Alert>
@@ -58,7 +58,7 @@ export function FavoritesList({
       )}
       {!saved.isError && rows.length === 0 && builtIn.length === 0 && !saved.isPending && (
         <StateView kind="empty" title="Chưa có bộ lọc nào được lưu" headingLevel={2}>
-          Chọn lọc rồi bấm “Lưu bộ lọc hiện tại”.
+          Chọn lọc rồi bấm “Save to Favorites”.
         </StateView>
       )}
       <ul className="flex flex-col px-2">
@@ -101,7 +101,7 @@ export function FavoritesList({
       </ul>
       <div className={cn('border-t border-border px-4 py-3', rows.length === 0 && 'mt-2')}>
         <Button icon="plus" onClick={onSaveCurrent}>
-          Lưu bộ lọc hiện tại
+          Save to Favorites
         </Button>
       </div>
     </div>
@@ -162,7 +162,7 @@ export function SaveFilterForm({
 
   return (
     <div className="flex flex-col gap-3 p-4">
-      <p className="font-display text-h4">Lưu bộ lọc hiện tại</p>
+      <p className="font-display text-h4">Save to Favorites</p>
       <div className="rounded-control bg-surface-subtle px-3 py-2">
         <p className="text-caption text-fg-muted">Điều kiện đang áp dụng</p>
         <p className="text-body">{summary}</p>
