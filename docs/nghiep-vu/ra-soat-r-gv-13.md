@@ -23,3 +23,9 @@ Migration 763 cấp quyền đọc bảng điểm danh cho `authenticated` theo 
 **Khi thêm cột mới vào `app.session_attendance`:** cấp quyền đọc cột đó cho `authenticated` nếu được phép đọc.
 
 Bài 685, 702 trước đây đọc thẳng các cột vận hành bằng vai `authenticated`; nay đọc qua hàm `pg_temp` tạo bằng chủ DB.
+
+## 5. «Lớp của tôi» tìm theo mã cũ (migration 1014, 23/12/2026)
+
+- `app.teacher_my_classes` (cổng Giáo viên) tìm theo `search_text` của lớp. Lớp riêng có mã cũ «LR-SĐT|họ tên|ngày sinh-môn», nên giáo viên gõ SĐT phụ huynh là ra lớp. Nay tìm theo mã lớp và tên lớp (môn + khối), không theo `search_text`.
+- `session_list`, `session_group_counts`, `session_pending_list`, `session_pending_group_counts`, `attendance_board` mở đầu bằng `app.session_read_scope()`. Hàm này chặn phạm vi khác TOAN_HE_THONG, CO_SO, nên giáo viên, trợ giảng (mặc định DUOC_PHAN_CONG) không gọi được. Không sửa các hàm đó.
+- Bài kiểm: `supabase/tests/database/1014_gv_lop_cua_toi_khong_do_ma_cu.test.sql` (vai giáo viên và Sale).
