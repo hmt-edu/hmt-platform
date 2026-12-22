@@ -12,6 +12,8 @@ export type NoteRow = {
   /** Tên kênh và kết quả khi ghi chú là một lần liên hệ (migration 694). */
   contact_channel?: string | null;
   contact_result?: string | null;
+  /** Ghi chú do hệ thống ghi (mig 978: Dừng chăm sóc, Hoàn thành lịch hẹn…); dòng cũ là false. */
+  is_system?: boolean;
 };
 export type HistoryRow = {
   id: number;
@@ -44,6 +46,7 @@ function sameAction(a: string, b: string): boolean {
 }
 
 const ROLE_PREFIX = 'role:';
+const SYSTEM_AUTHOR = 'Hệ thống';
 const EMPTY = 'trống';
 
 function plain(value: unknown): string {
@@ -90,19 +93,32 @@ export function buildEntries(
   const events = extra.map((e): ChatterEntry => {
     if (e.kind !== 'system' || e.author !== '') return e;
     const row = history.find((h) => sameAction(h.at, e.at));
-    return { ...e, author: row ? row.actor_name : 'Hệ thống' };
+    return { ...e, author: row ? row.actor_name : SYSTEM_AUTHOR };
   });
   const entries: ChatterEntry[] = [
-    ...notes.map<ChatterEntry>((n) => ({
-      kind: 'note',
-      id: n.id,
-      at: n.at,
-      author: n.author_name,
-      body: n.body,
-      mentions: n.mention_names,
-      ...(n.source_label ? { source: n.source_label } : {}),
-      ...(n.contact_channel ? { contact: `${n.contact_channel} · ${n.contact_result ?? ''}` } : {}),
-    })),
+    // Soi UX lô C6 (mig 978): ghi chú hệ thống vào nhóm «Hệ thống», tác giả «Hệ thống · người bấm», không lẫn với ghi chú người viết.
+    ...notes.map<ChatterEntry>((n) =>
+      n.is_system
+        ? {
+            kind: 'system',
+            id: n.id,
+            at: n.at,
+            author: `${SYSTEM_AUTHOR} · ${n.author_name}`,
+            text: n.source_label ? `${n.body} (${n.source_label})` : n.body,
+          }
+        : {
+            kind: 'note',
+            id: n.id,
+            at: n.at,
+            author: n.author_name,
+            body: n.body,
+            mentions: n.mention_names,
+            ...(n.source_label ? { source: n.source_label } : {}),
+            ...(n.contact_channel
+              ? { contact: `${n.contact_channel} · ${n.contact_result ?? ''}` }
+              : {}),
+          },
+    ),
     ...history.flatMap<ChatterEntry>((h) => {
       if (h.action === 'I') {
         // Màn có sự kiện riêng (Đơn hàng, Phiếu thu) đã có mục "Tạo" từ sự kiện: bỏ dòng "Tạo …" của nhật ký thay đổi để không lặp.

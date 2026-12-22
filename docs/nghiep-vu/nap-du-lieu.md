@@ -71,6 +71,7 @@ Q-127 (anh nói 15:44 22/12): «Đóng» trên Sheet là **ngừng tuyển, lớ
 - Anh yêu cầu đối từng dòng: lớp RIÊNG «Kết thúc», «Đã kết thúc», «Đã đóng» nay nạp (trước đó `HMT_NAP_LOP_DONG`). `app.import_one_class` đặt thẳng Đã đóng (sự kiện Đóng có lý do), không sinh buổi, không cần `lich_hoc`, `so_buoi` được 0 nhưng `so_buoi_da_hoc` phải lớn hơn 0; cột `ngay_ket_thuc` (không bắt buộc) vào ngày kết thúc dự kiến; cảnh báo `[LOP_KET_THUC]`. Lớp chung đã đóng / kết thúc và mọi lớp Huỷ vẫn không nạp.
 - `app.import_one_enrollment_one`: lớp Đã đóng chỉ nhận Dừng, Hoàn thành (`HMT_NAP_LOP_DA_DONG`). Sổ giờ 0, không đơn đầu kỳ; số giờ, tiền của file ở dòng đối chiếu; còn giờ hoặc tiền thì «Cần xem». Dòng xếp lớp đã đóng: Dừng ra lớp ngày dừng (DUNG); Hoàn thành ra lớp ngày dừng hoặc ngày kết thúc lớp (KET_THUC). Thiếu ngày thì không tạo dòng xếp lớp, không lấy ngày chốt: `[DUNG_THIEU_NGAY]` hoặc `[HOAN_THANH_THIEU_NGAY]`. Ngày ra trước ngày vào: `HMT_NAP_NGAY_SAI`.
 - `app.import_enrollment_reattach` (961) đặt lại môn của ghi danh theo lớp được gắn.
+- Mig 971: `app.import_enrollment_reattach_block` chặn gắn lại vào lớp Đã đóng («Cần xem … lớp đã kết thúc»), vì lớp riêng đã kết thúc từng báo `HMT_NAP_LOP_DONG` nên lọt điều kiện nhánh gắn lại của mig 961.
 - Bộ gom (`Gom.gs`): lớp riêng đã kết thúc tính vào `so_lop`, lịch để trống, `so_buoi` trống thì 0. Đối soát từng dòng (`tung-dong.ts`): lịch của lớp riêng đã kết thúc so như ô trống.
 
 ## Lớp Toán hai buổi thành lớp Đại số + Hình học trong nhóm lớp (Code A, 22/12/2026, migration 959)
@@ -288,3 +289,10 @@ Chỉ giao diện, không migration (dùng `app.import_export_check` mig 870, `a
 - Chỉ người có quyền nạp dữ liệu (ADMIN TAO) gọi được; người khác lỗi `HMT_KHONG_CO_QUYEN`. Chỉ đọc, dùng chỉ mục `import_log_kind_idx`.
 - Màn Nhập dữ liệu thêm cột «Lần nạp gần nhất»: ngày giờ, «đã nạp/tổng dòng · người nạp», hoặc «Chưa nạp»; đang tải hiện «Đang tải…», lỗi hiện «Không tải được».
 - Kiểm thử: `supabase/tests/database/979_nhap_du_lieu_lan_nap_gan_nhat.test.sql`.
+
+## Nạp học sinh không lưu khối (migration 952, Q-124)
+- `app.import_one_student` (bản mig 946): cột `khoi` không bắt buộc và không lưu (khối tính từ năm sinh, mig 950). Có ghi thì vẫn kiểm số 1..12 (`HMT_KHOI_SAI`); khác khối tính từ năm sinh thì cảnh báo dòng, vẫn nạp. Năm sinh vẫn bắt buộc.
+- `app.legacy_fp_hoc_sinh` (bản mig 935): trường `khoi` của mã băm đối soát lấy khối tính từ năm sinh; lệch nghĩa là khối trong file khác khối tính.
+- `app.import_legacy_revenue_one` (bản mig 942): dòng doanh số lịch sử không có cột `khoi` thì chụp khối tính từ năm sinh của em (trước đọc cột `student.grade`, nay không còn ghi). Có cột `khoi` thì vẫn lấy theo file.
+- Màn Nhập: mẫu Học sinh bỏ `khoi` khỏi cột bắt buộc.
+- Kiểm thử: `supabase/tests/database/952_nap_khong_ghi_khoi.test.sql`.

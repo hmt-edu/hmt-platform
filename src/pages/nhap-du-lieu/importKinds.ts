@@ -112,7 +112,7 @@ export const IMPORT_KINDS: ImportKindConfig[] = [
       'ghi_chu',
       'co_so',
     ],
-    required: ['ma_cu', 'ho_ten', 'ngay_sinh', 'khoi', 'sdt_ph', 'co_so'],
+    required: ['ma_cu', 'ho_ten', 'ngay_sinh', 'sdt_ph', 'co_so'],
     viaFunction: false,
     subject: 'Học sinh',
   },
