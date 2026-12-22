@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
+  slaDaysText,
   EMPTY_SLA_EDITS,
   changedOverrides,
   changedRules,
@@ -43,5 +44,17 @@ describe('CSN-09: thay đổi chưa lưu', () => {
     expect(slaFieldError('abc')).not.toBeNull();
     expect(slaFieldError('12')).toBeNull();
     expect(slaFieldError('')).toBeNull();
+  });
+});
+
+describe('slaDaysText (QT-L5: quy đổi ngày dễ đọc)', () => {
+  it('dưới 1 ngày thì không quy đổi', () => {
+    expect(slaDaysText(2)).toBeNull();
+    expect(slaDaysText(23)).toBeNull();
+  });
+  it('từ 1 ngày dùng phẩy thập phân, làm tròn một chữ số', () => {
+    expect(slaDaysText(24)).toBe('= 1 ngày');
+    expect(slaDaysText(36)).toBe('= 1,5 ngày');
+    expect(slaDaysText(50)).toBe('= 2,1 ngày');
   });
 });

@@ -50,3 +50,7 @@ Phiếu Bảo lưu chọn **Ngày bắt đầu** và **Ngày học lại** thay 
 - Ghi danh rời Đã xếp lớp/Đang học (Dừng, Hoàn phí toàn bộ…), chuyển lớp xong, hoặc hoàn phí đã lập phiếu chi: bản Chờ bắt đầu bị huỷ (`HUY`) kèm lý do trong ghi chú (`app.cancel_pending_holds`, ba trigger). Lịch hằng ngày gặp bản tới ngày mà ghi danh không còn học cũng huỷ (đếm `cancelled`), không để kẹt.
 - Bảo lưu bắt đầu (ngay hoặc qua lịch): gỡ em khỏi các buổi Đã chốt chưa Done trong khoảng (`app.release_hold_sessions`, dòng điểm danh sang không hoạt động, lý do Bảo lưu) nên giờ giữ chỗ được trả; buổi Done và dòng đã ghi có mặt không đụng.
 - Chưa làm (PR sau, mig 972, thêm tham số ở PR đó): báo trước 3 ngày cho CSKH phụ trách ở «Việc của tôi» (điểm 4 thư Chat 18:10).
+
+## Báo trước cho CSKH (migration 972)
+
+Việc của tôi có việc `HOLD_DUE` cho CSKH của lớp đang học: «Sắp hết bảo lưu» khi còn ≤ `hold_return_notice_days` ngày tới ngày học lại (mặc định 3, ghi đè theo cơ sở), và «Bảo lưu tới hạn, cần xác nhận» cho bản nạp dữ liệu cũ đã qua ngày hết hạn (CSKH hỏi phụ huynh rồi Tiếp tục học, Gia hạn hoặc Dừng học). Xem `docs/nghiep-vu/viec-cua-toi.md`.

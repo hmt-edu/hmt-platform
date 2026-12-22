@@ -82,7 +82,7 @@ select is(pg_temp.err($$select app.catalog_add_item('COMPLAINT_GROUP', 'NHOM_MOI
 -- #23: "áp dụng cho" ở cột, không đọc tiền tố mã.
 select is((select array_agg(code order by sort_order) from app.catalog_item
            where catalog_code = 'SESSION_CANCEL_REASON' and applies_to = array['TRUNG_TAM']),
-          array['TT_NGHI_LE_DOT_XUAT', 'TT_GIAO_VIEN_NGHI', 'TT_SU_CO_CO_SO_VAT_CHAT', 'TT_THOI_TIET'], '#23: bốn lý do của trung tâm có applies_to TRUNG_TAM');
+          array['TT_NGHI_LE_DOT_XUAT', 'TT_GIAO_VIEN_NGHI', 'TT_SU_CO_CO_SO_VAT_CHAT', 'TT_THOI_TIET', 'TT_KHAC'], '#23: năm lý do của trung tâm có applies_to TRUNG_TAM («Khác» thêm ở mig 973)');
 select is((select array_agg(code order by sort_order) from app.catalog_item
            where catalog_code = 'SESSION_CANCEL_REASON' and applies_to = array['HOC_SINH']),
           array['HS_OM', 'HS_VIEC_GIA_DINH', 'HS_THI_O_TRUONG', 'HS_KHAC'], '#23: bốn lý do của học sinh có applies_to HOC_SINH');

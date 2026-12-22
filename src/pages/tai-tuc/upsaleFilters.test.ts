@@ -32,6 +32,11 @@ describe('Phiếu tái tục: bộ lọc danh sách (TT-01)', () => {
       risk: true,
     });
   });
+  it('983: lọc nhanh Đang mở gửi open', () => {
+    expect(buildUpsaleFilters({ ...EMPTY_UPSALE_STATE, quick: { open: ['open'] } })).toEqual({
+      open: true,
+    });
+  });
   it('điều kiện cơ sở và tháng (chỉ nhận YYYY-MM)', () => {
     const state = {
       ...EMPTY_UPSALE_STATE,
