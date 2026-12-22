@@ -24,7 +24,7 @@ export function BranchSections() {
         {kq.isError ? (
           <ErrorCard onRetry={() => void kq.refetch()} />
         ) : kq.data ? (
-          <KetQuaCards kq={kq.data} ts={ts.data} />
+          <KetQuaCards kq={kq.data} />
         ) : null}
       </ReportSection>
       <ReportSection tier="t2" k="tuyensinh">

@@ -19,6 +19,10 @@ export type UpsaleRow = {
   risk_flag: boolean;
   origin_code: 'HE_THONG' | 'TAY';
   created_at: string;
+  /** Mig 710 (app.upsale_row_extra): phụ huynh, môn của lớp, lần liên hệ gần nhất (không kèm nội dung). */
+  parent_name?: string | null;
+  subject_code?: string | null;
+  last_contact?: { at: string; channel_code: string | null; by_name: string | null } | null;
 };
 
 export type UpsalePage = { total: number; rows: UpsaleRow[] };

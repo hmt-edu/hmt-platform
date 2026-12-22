@@ -152,6 +152,24 @@ export function useCancelPreview(sessionId: string, enabled: boolean) {
   });
 }
 
+/** Buổi thay thế của buổi đã huỷ (buổi thêm vào cuối lịch, app.session_replacement, mig 973); null khi không có. */
+export type SessionReplacement = {
+  id: string;
+  session_date: string;
+  session_no: number | null;
+  start_time: string;
+} | null;
+
+export function useSessionReplacement(sessionId: string, enabled: boolean) {
+  const supabase = useDb();
+  return useQuery({
+    queryKey: ['session-replacement', sessionId],
+    enabled,
+    queryFn: () =>
+      rpc<SessionReplacement>(supabase, 'session_replacement', { p_session_id: sessionId }),
+  });
+}
+
 export type CancelArgs = { kind: string | null; reason: string; note: string | null };
 /** Huỷ buổi (app.cancel_session, R-BUOI-06, R-BUOI-07, R-BUOI-09). Luật do máy chủ quyết. */
 export function useCancelSession(sessionId: string) {

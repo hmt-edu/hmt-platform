@@ -40,6 +40,10 @@ describe('Việc của tôi', () => {
     expect(itemLink(item({ signal: 'TEST' })).to).toBe('/crm/phieu-kiem-tra/x');
     expect(itemLink(item({ signal: 'APPROVAL' })).to).toBe('/crm/viec-cho-duyet');
     expect(itemLink(item({ signal: 'RENEWAL' })).to).toBe('/crm/tai-tuc/x');
+    expect(itemLink(item({ signal: 'HOLD_DUE' }))).toEqual({
+      to: '/crm/ghi-danh/x',
+      label: 'Mở ghi danh',
+    });
   });
 
   it('buổi chưa điểm danh: có quyền sửa điểm danh thì mở màn điểm danh vận hành, không thì mở buổi', () => {
@@ -52,6 +56,7 @@ describe('Việc của tôi', () => {
     expect(dueText(item({}), now)).toBe('Hẹn 16:00');
     expect(dueText(item({ due_at: '2026-11-24T07:00:00Z' }), now)).toContain('24/11/2026');
     expect(dueText(item({ signal: 'RENEWAL' }), now)).toBeNull();
+    expect(dueText(item({ signal: 'HOLD_DUE' }), now)).toBeNull();
   });
 
   it('việc chờ duyệt không bị gắn Quá hạn dù mốc ở quá khứ', () => {

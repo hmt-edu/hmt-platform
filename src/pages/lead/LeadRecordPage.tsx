@@ -1082,7 +1082,7 @@ function LeadRecordView({ record }: { record: LeadRecord | null }) {
                               setDraft((d) => ({ ...d, source_code: '', channel_code: '' }));
                             }}
                             options={sourceTypeOptions}
-                            placeholder="Chọn source type"
+                            placeholder="Chọn Source"
                             invalid={Boolean(errors.source_type_code)}
                             requiredEmpty={emptyRequired('source_type_code')}
                           />
@@ -1103,7 +1103,7 @@ function LeadRecordView({ record }: { record: LeadRecord | null }) {
                             }
                             options={sourceOptions}
                             placeholder={
-                              draft.source_type_code === '' ? 'Chọn source trước' : 'Chọn channel'
+                              draft.source_type_code === '' ? 'Chọn Source trước' : 'Chọn Channel'
                             }
                             disabled={draft.source_type_code === ''}
                             invalid={Boolean(errors.source_code)}
@@ -1124,7 +1124,7 @@ function LeadRecordView({ record }: { record: LeadRecord | null }) {
                             onChange={(v) => set('channel_code', v)}
                             options={channelOptions}
                             placeholder={
-                              draft.source_code === '' ? 'Chọn channel trước' : 'Chọn medium'
+                              draft.source_code === '' ? 'Chọn Channel trước' : 'Chọn Medium'
                             }
                             disabled={channelOptions.length === 0}
                             invalid={Boolean(errors.channel_code)}

@@ -32,6 +32,7 @@ import {
 } from './classStudents';
 import { buildClassStudentsConfig } from './classStudentsConfig';
 import { useNavigateFrom } from '../../layout/crumbTrail';
+import { useLegacyHoldFrom } from '../ghi-danh/useLegacyHoldFrom';
 
 export function ClassStudentsPage() {
   const { id } = useParams();
@@ -98,6 +99,12 @@ export function ClassStudentsPage() {
     [grouped, counts.data, state.group, leaves.leaves, leaves.more],
   );
   const rows = list.data?.rows ?? [];
+  // Mig 990: một lần gọi cho các em Bảo lưu đang hiện, lấy ngày bảo lưu theo dữ liệu cũ.
+  const legacyHold = useLegacyHoldFrom(
+    rows
+      .filter((r) => r.enrollment_status === 'BAO_LUU' && !r.end_date)
+      .map((r) => r.enrollment_id),
+  );
   const total = grouped ? (counts.data?.total ?? 0) : (list.data?.total ?? 0);
   const activeQuery = grouped ? counts : list;
   const errorText = activeQuery.isError ? errorOf(activeQuery.error).message : null;
@@ -109,8 +116,9 @@ export function ClassStudentsPage() {
         modes: catalogs.options('STUDY_MODE'),
         modeName: (code) => (code ? (catalogs.name('STUDY_MODE', code) ?? code) : '—'),
         statusName: (code) => catalogs.name('ENROLLMENT_STATUS', code),
+        legacyHoldFrom: (enrollmentId) => legacyHold.data?.get(enrollmentId),
       }),
-    [catalogs, classRecord],
+    [catalogs, classRecord, legacyHold.data],
   );
   const canAssign = access.can('ENROLLMENT', 'SUA');
 
