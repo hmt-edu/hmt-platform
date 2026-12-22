@@ -621,3 +621,35 @@ test('Thanh giai đoạn L1–L8 co vừa khung, thấy đủ tám bước khôn
     expect((step?.x ?? 0) + (step?.width ?? 0) <= (box?.x ?? 0) + (box?.width ?? 0) + 1).toBe(true);
   }
 });
+
+// Soi UX 22/12 (TS-L6 dòng 38): «Chăm sóc lại» hiện đúng chỗ nút «Dừng chăm sóc» vừa bấm và chạy luôn không hỏi.
+test('Chăm sóc lại hỏi lại trước khi mở: Quay lại thì vẫn dừng, xác nhận thì mở lại', async ({
+  page,
+}, testInfo) => {
+  const setup = setupOf(testInfo.project.name);
+  await openRecord(page, setup.account, seeded.opportunity.skip.id);
+  await page.getByRole('button', { name: 'Dừng chăm sóc', exact: true }).click();
+  const stop = dialogOf(page, 'Dừng chăm sóc');
+  for (const label of ['Nhóm lý do', 'Lý do dừng chăm sóc']) {
+    await stop.getByRole('combobox', { name: label }).first().click();
+    await page.getByRole('option').first().click();
+  }
+  await stop.getByRole('button', { name: 'Dừng chăm sóc', exact: true }).click();
+  const resume = page.getByRole('button', { name: 'Chăm sóc lại', exact: true });
+  await expect(resume).toBeVisible();
+
+  await resume.click();
+  const ask = page.getByRole('alertdialog', { name: 'Chăm sóc lại cơ hội?' });
+  await expect(ask.getByText(/Khác Tái khai thác/)).toBeVisible();
+  await ask
+    .getByRole('button', { name: /Quay lại|Huỷ/ })
+    .first()
+    .click();
+  await expect(ask).toHaveCount(0);
+  await expect(resume).toBeVisible();
+
+  await resume.click();
+  await ask.getByRole('button', { name: 'Chăm sóc lại', exact: true }).click();
+  await expect(toastText(page, /^Đã chăm sóc lại /)).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Dừng chăm sóc', exact: true })).toBeVisible();
+});
