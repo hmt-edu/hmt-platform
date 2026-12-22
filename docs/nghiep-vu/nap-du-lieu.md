@@ -114,13 +114,14 @@ Chat giao 09/12 01:44 (bản đối chiếu file giả của Code A). Kiểm th�
 ## Phụ huynh (tab `01_PHUHUYNH`)
 Cột: `ma_cu`, `ho_ten`, `sdt`, `sdt_2`, `ho_ten_2` (người thân), `dia_chi`, `co_so`. Cột `nguon_tab`, `nguon_dong` bỏ qua.
 - Bắt buộc: mã cũ, họ tên, SĐT (10 số), cơ sở là mã có thật (CS1 đến CS5). SĐT thứ hai nếu có cũng 10 số; trùng số chính thì coi như không có.
-- **Trùng mã cũ → TRUNG.** **Trùng SĐT hoặc SĐT thứ hai** với hồ sơ có sẵn (số chính hoặc số thứ hai) hoặc dòng trước trong file → TRUNG, bỏ qua, không tự gộp (gộp làm ở màn Gộp trùng).
+- **Trùng mã cũ → TRUNG.** **SĐT 1 của dòng** trùng hồ sơ có sẵn (số chính hoặc số thứ hai của hồ sơ đó) hoặc dòng trước trong file → TRUNG, bỏ qua, không tự gộp (gộp làm ở màn Gộp trùng).
+- **Mig 946 (22/12):** chỉ **SĐT 2 của dòng** trùng hồ sơ khác thì VẪN tạo phụ huynh, cảnh báo `[SDT_2_TRUNG_HO_SO_KHAC]` kèm mã hồ sơ có sẵn để gộp sau (trước đây coi là trùng, mất phụ huynh SĐT 1, học sinh Hoãn). Kiểm thử: `supabase/tests/database/946_nap_ph_hs_trung_sdt2_noi_ma_cu.test.sql`.
 
 ## Học sinh (tab `02_HOCSINH`)
 Cột: `ma_cu`, `ho_ten`, `ngay_sinh` (yyyy-mm-dd), `gioi_tinh` (Nam/Nữ), `sdt_ph`, `truong`, `loai_truong`, `khoi` (1 đến 12), `ghi_chu` (mục tiêu), `co_so`.
 - Bắt buộc: mã cũ, họ tên, ngày sinh (có năm sinh), khối 1 đến 12, SĐT phụ huynh, cơ sở có thật. Giới tính Nam/Nữ nếu có.
-- `sdt_ph` khớp phụ huynh theo SĐT chính hoặc thứ hai. **Không khớp → LOI**, không tự tạo phụ huynh (nạp Phụ huynh trước).
-- **Trùng mã cũ → TRUNG.** Cùng phụ huynh, tên chuẩn hoá và năm sinh với học sinh có sẵn → TRUNG (R-CRM-27).
+- `sdt_ph` khớp phụ huynh theo SĐT chính hoặc thứ hai; có cả hai thì ưu tiên hồ sơ có số chính đúng SĐT (mig 946). **Không khớp → LOI**, không tự tạo phụ huynh (nạp Phụ huynh trước).
+- **Trùng mã cũ → TRUNG.** Cùng phụ huynh, tên chuẩn hoá và năm sinh với học sinh có sẵn (R-CRM-27, sửa mig 946): hồ sơ đó **chưa có mã cũ** → gắn mã cũ của dòng vào, TRUNG kèm cảnh báo `[NOI_HO_SO]` (ghi danh, doanh số sau tìm ra em); hồ sơ **đã có mã cũ khác** → LỖI `HMT_NAP_HS_TRUNG_MA_CU_KHAC`, không trùng êm.
 - Không có cột SĐT học sinh (anh chốt 04/11).
 
 ## Kiểm thử
