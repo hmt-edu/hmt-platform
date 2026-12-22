@@ -32,3 +32,9 @@ Chỉ Admin đã xác thực hai bước (Quản trị · Sửa để chạy và
 - Em có dòng đợt chưa hoàn tác của một đợt «Đã chạy» tạo từ ngày đó thì bị bỏ qua ở xem trước và khi chạy (theo cơ sở hay mọi cơ sở đều vậy). Hoàn tác đợt (7 ngày) thì em chạy lại được.
 - Hàm: `app.school_year_start(branch)`, `app.grade_promotion_done_this_year(branch)` (nội bộ); `app.grade_promotion_candidates` loại em đã lên khối năm nay; xem trước thêm `skipped.da_len_khoi_nam_nay`, `last_run_at`; chạy báo `HMT_DA_LEN_KHOI_NAM_NAY` (kèm ngày chạy lần trước) khi không còn em nào mà có em đã lên khối năm nay.
 - pgTAP: `635_kh08_chan_len_khoi_lan_hai.test.sql`.
+
+## Ngừng ghi khối bằng tay, ẩn Lên khối (migration 951, Q-124 PR b)
+- `app.update_student` (bản mig 570) không ghi cột `grade`; KH-05 hiện «Khối» chỉ xem, ghi chú «tự tính từ năm sinh».
+- Phiếu Cập nhật hồ sơ: trường «Khối» Ngừng trong `app.ticket_task_field`; tạo phiếu đổi khối bị chặn `HMT_PHIEU_TRUONG_SAI`. Phiếu cũ đã tạo vẫn thực hiện được.
+- Màn Lên khối đầu năm (KH-08): ẩn khỏi menu (`hidden`), vẫn mở được bằng đường dẫn; giữ bảng đợt và hàm để tra lịch sử.
+- Chưa làm: nạp dữ liệu thôi ghi cột `khoi` (chờ PR #1618 cùng hàm `app.import_one_student`).
