@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
+  importLastText,
   columnRows,
   IMPORT_KIND_ROWS,
   IMPORT_KINDS,
@@ -70,5 +71,19 @@ describe('Tải file mẫu', () => {
         expect(r.required).toBe(config.required.includes(r.name));
       }
     }
+  });
+});
+
+describe('importLastText (QT-L5: lần nạp gần nhất)', () => {
+  it('chưa nạp lần nào', () => {
+    expect(importLastText(undefined)).toBe('Chưa nạp');
+  });
+  it('số dòng đã nạp trên tổng và người nạp', () => {
+    expect(importLastText({ rows_total: 20, imported_count: 18, importer_name: 'Giả A' })).toBe(
+      '18/20 dòng · Giả A',
+    );
+    expect(importLastText({ rows_total: 5, imported_count: 5, importer_name: null })).toBe(
+      '5/5 dòng',
+    );
   });
 });

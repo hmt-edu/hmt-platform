@@ -84,3 +84,13 @@ select t.id, v.seq, v.pct, v.amt, v.due
                ('THANH_TOAN_MOT_LAN', 1, 100::numeric, null::bigint, 0)) v(code, seq, pct, amt, due)
   join app.payment_term t on t.code = v.code and t.version = 1
 on conflict (term_id, seq) do nothing;
+
+-- Mig 973 (dòng 119, Chat chọn B 22/12): CHỈ local và CI (biến hmt.cho_phep_seed_local, không có trên staging) cho người trình tự duyệt lớp,
+-- để các bài kiểm thử cũ dựng lớp bằng một tài khoản chạy được. Staging, chạy thật theo mặc định: chặn.
+do $$
+begin
+  if coalesce(current_setting('hmt.cho_phep_seed_local', true), '') = 'on' then
+    update app.setting_def set value = 'true' where key = 'class_self_approval_allowed';
+  end if;
+end
+$$;

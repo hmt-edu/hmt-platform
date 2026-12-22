@@ -1,6 +1,6 @@
 // Thẻ phiếu tái tục của Kanban TT-01 (khuôn K04): mã, học sinh, lớp, giờ còn, hết giờ dự kiến, nhóm con, phụ trách.
 import { Tag } from '../../ui/Data';
-import { formatDate } from '../../lib/format';
+import { formatDate, formatNumber } from '../../lib/format';
 import type { UpsaleRow } from './upsaleTypes';
 
 export function UpsaleCard({ row }: { row: UpsaleRow }) {
@@ -15,7 +15,7 @@ export function UpsaleCard({ row }: { row: UpsaleRow }) {
       </span>
       <span className="text-caption text-fg-muted">
         {[
-          row.hours_left === null ? null : `Giờ còn ${row.hours_left}`,
+          row.hours_left === null ? null : `Giờ còn ${formatNumber(row.hours_left)}`,
           row.campaign_label,
           row.expected_end_date ? `hết giờ ${formatDate(row.expected_end_date)}` : null,
           row.substage_code,

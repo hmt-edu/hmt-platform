@@ -248,6 +248,13 @@ Báo cáo đối soát (migration 218) thêm hai khoá `debt_total_vnd` (tổng 
 - **Khuyến nghị khi nạp thật:** mỗi lần nạp tối đa 300 dòng; nạp Phụ huynh xong chờ vài phút (hoặc để hệ thống cập nhật thống kê) rồi mới nạp Học sinh. Loại có luật «một dòng lỗi chặn cả loại» (Lớp, Ghi danh, Số dư) cũng bị giới hạn 300 dòng mỗi lần: chia file theo cơ sở.
 - **Chưa làm:** nạp nặng bằng Edge Function (không bị hạn 8 giây của vai trò) hoặc cắt lô tự động ở giao diện; cần Chat/anh quyết. Chưa đo trên staging: nhờ Tester chạy khối đo trên staging.
 
+### Số đo nạp Cơ hội (PR đo #1710, 23/12/2026; Chat chọn chỉ chia lô nhỏ)
+- Staging vòng nạp 1: lô Cơ hội 50 dòng mất khoảng 9 giây, quá hạn 8 giây của vai trò `authenticated` (CS2, dòng 600). Các tab khác 1 đến 2 giây mỗi lô. Lô 10 chạy ổn.
+- CI (dữ liệu giả, 12 lô 50 liền nhau): 433 đến 473 ms mỗi lô, khoảng 9 ms một dòng, đều nhau. Không chậm dần theo số cơ hội đã có.
+- Phần nặng nhất mỗi dòng: trigger tính lại `search_text` khi chèn em (`prospect_student_refresh_search`), bỏ đi bớt khoảng 29%; `search_text` của cơ hội khoảng 13%; nhật ký cơ hội khoảng 9%. Mọi câu tra cứu (trùng mã cũ, phụ huynh theo SĐT, người phụ trách) dưới 1 ms nhờ chỉ mục.
+- Staging chậm khoảng 20 lần CI (gói Free, CPU chia sẻ, lịch tự chốt chạy cùng lúc). Một dòng Cơ hội nặng khoảng 10 lần dòng tab khác.
+- **Cách làm:** nạp Cơ hội bằng lô nhỏ (10 đến 20 dòng; ước 2 đến 4 giây mỗi lô trên staging). Không sửa hàm nạp (Chat chọn 00:36 23/12, không làm phương án bớt trigger).
+
 ## Đơn đầu kỳ cho ghi danh nạp (migration 814, anh chốt 08/12 23:49)
 - **Cột bắt buộc mới ở tab Ghi danh:** `hoc_phi_con_du_dong` (học phí còn dư của ghi danh, đồng; không còn thì ghi 0). Thiếu giá trị: dòng Lỗi `HMT_NAP_THIEU_COT`; âm: `HMT_NAP_TIEN_AM`; còn tiền mà giờ còn lại bằng 0: `HMT_NAP_TIEN_KHONG_GIO`. Không có đường kế toán nhập tay. Tiền này **không** gộp vào `tien_thu_thua_dong` của tab Số dư.
 - **Đơn đầu kỳ** (`app.create_opening_order`, chỉ hàm nạp gọi): mỗi ghi danh còn giờ sinh một đơn `is_opening`, Đã duyệt, mã chung dãy DH của cơ sở, ngày tính giá là ngày chốt số dư của cơ sở. Đơn thu 0 đồng, không có đợt đóng tiền. Một dòng: số giờ = giờ còn lại, `opening_amount` = học phí còn dư; đơn giá, thành tiền của dòng là 0 nên mọi công thức công nợ không thấy nợ. Ghi danh gắn vào dòng này (`order_id`, `order_line_id`). Giờ vẫn chỉ đến từ dòng Số dư đầu kỳ của sổ giờ. Hết giờ và hết tiền thì không sinh đơn.
@@ -283,6 +290,12 @@ Chỉ giao diện, không migration (dùng `app.import_export_check` mig 870, `a
 - Lấy dữ liệu: nút «Xuất kiểm tra đối soát» ở QT-18 tải thêm phần `TUNG_DONG` (năm loại, mọi trang; `doanh_so` từ mig 941); môi trường chưa bật thì ghi `TUNG_DONG_LOI` (mã lỗi), phần mig 870 vẫn chạy.
 - So: `HMT_DOI_SOAT_SALT=<muối> node scripts/doi-soat/tung-dong-cli.ts --nap NAP_*.xlsx --db <file xuất>.json --co-so CS5 [--co-hoi <file cơ hội>] [--ra <thư mục>]` → `TUNG_DONG_<cơ sở>.csv` (`ma_cu_bam, loai, ket_qua` KHỚP / LỆCH / CHƯA SO ĐƯỢC / THIẾU TRÊN STAGING / THỪA TRÊN STAGING, `truong_lech`, `truong_chua_so`, `truong_khong_so` chỉ tên trường; màn hình in số dòng theo từng trường). Tên phụ huynh của học sinh ghép từ tab 01_PHUHUYNH theo SĐT.
 - Kiểm thử: pgTAP `935_doi_soat_tung_dong_ma_bam` và Vitest `scripts/doi-soat/tung-dong.test.ts` dùng CÙNG bộ ví dụ chuẩn hoá và mã băm.
+
+## Lần nạp gần nhất theo loại (migration 979, QT-L5, 22/12)
+- `app.list_import_last()`: lần nạp gần nhất của mỗi loại từ `app.import_log` (cả nạp từng loại lẫn nạp cả bộ; nạp cả bộ ghi một dòng mỗi lô nên cộng mọi lô cùng `run_id` và loại thành một lần): thời điểm, số dòng tổng, đã nạp, trùng, lỗi, tên người nạp. Không trả tên tệp (tên tệp có thể chứa tên học sinh).
+- Chỉ người có quyền nạp dữ liệu (ADMIN TAO) gọi được; người khác lỗi `HMT_KHONG_CO_QUYEN`. Chỉ đọc, dùng chỉ mục `import_log_kind_idx`.
+- Màn Nhập dữ liệu thêm cột «Lần nạp gần nhất»: ngày giờ, «đã nạp/tổng dòng · người nạp», hoặc «Chưa nạp»; đang tải hiện «Đang tải…», lỗi hiện «Không tải được».
+- Kiểm thử: `supabase/tests/database/979_nhap_du_lieu_lan_nap_gan_nhat.test.sql`.
 
 ## Nạp học sinh không lưu khối (migration 952, Q-124)
 - `app.import_one_student` (bản mig 946): cột `khoi` không bắt buộc và không lưu (khối tính từ năm sinh, mig 950). Có ghi thì vẫn kiểm số 1..12 (`HMT_KHOI_SAI`); khác khối tính từ năm sinh thì cảnh báo dòng, vẫn nạp. Năm sinh vẫn bắt buộc.
