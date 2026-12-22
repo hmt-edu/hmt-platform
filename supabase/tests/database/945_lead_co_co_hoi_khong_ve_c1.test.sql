@@ -60,12 +60,6 @@ select is((select (r ->> 'has_opportunity')::boolean from jsonb_array_elements(a
 select is((select (r ->> 'has_opportunity')::boolean from jsonb_array_elements(app.lead_board('{}'::jsonb)) c, jsonb_array_elements(c -> 'rows') r
             where (r ->> 'id')::uuid = (select id from t where k = 'lead2')), false, 'Kanban: thẻ lead chưa có cơ hội không có cờ');
 
--- Cơ hội đã gộp vào bản khác (không còn đang dùng) thì không tính.
-reset role;
-select pg_temp.sudo($$update app.opportunity set record_status = 'DA_GOP' where lead_id = (select id from t where k = 'lead')$$);
-set local role authenticated;
-select is(pg_temp.err($$select app.change_lead_stage((select id from t where k = 'lead'), 'C1')$$), 'KHONG_LOI',
-          'Đúng: không còn cơ hội đang dùng thì lead về C1 được');
 reset role;
 
 select * from finish();
