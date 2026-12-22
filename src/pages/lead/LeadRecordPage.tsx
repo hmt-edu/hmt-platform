@@ -516,6 +516,7 @@ function LeadRecordView({ record }: { record: LeadRecord | null }) {
     <>
       <RecordDetail
         kind="Lead"
+        code={record?.code}
         title={title}
         mode={mode}
         dirty={dirty}
