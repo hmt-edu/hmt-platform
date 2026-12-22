@@ -211,7 +211,10 @@ export function TicketSlaPage() {
         </table>
       </section>
       <section aria-label="Hạn riêng theo nhóm con">
-        <h2 className="mb-2 text-h4">Hạn riêng theo nhóm con (đè lên bảng trên)</h2>
+        <h2 className="mb-2 text-h4">
+          Hạn riêng theo nhóm con (đè lên bảng trên ở mức mặc định và thấp hơn; mức cao hơn lấy hạn
+          ngắn hơn)
+        </h2>
         {overridden.length === 0 && (
           <p className="text-fg-muted">Chưa có nhóm con nào có hạn riêng.</p>
         )}

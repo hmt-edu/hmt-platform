@@ -63,3 +63,9 @@ Luật: R-GD-10 (giữ nguyên số giờ), R-CS-07 / R-V2-24 (người duyệt 
 ## A-1205-03 phần 3: bảng tính Chuyển phí và nội dung Đổi lịch trên màn phiếu (migration 791)
 - `app.preview_fee_transfer_task(p_task_id)`: bảng tính Chuyển phí từ dữ liệu chụp trong phiếu (ghi danh, phụ huynh nhận, đơn nhận); chỉ đọc. Gọi: người xem được phiếu ở cơ sở của phiếu (Ticket · Xem), trừ người chỉ là giáo viên (R-GV-25). Khác `preview_fee_transfer` (đòi Sửa ticket, dùng ở hộp thoại tạo phiếu) để Quản lý cơ sở và Kế toán duyệt xem được. Luật nghiệp vụ chặn (vd đơn nhận nhỏ hơn giá trị chuyển) trả `{error: mã}`; lỗi: `HMT_KHONG_TIM_THAY`, `HMT_KHONG_CO_QUYEN`, `HMT_PHIEU_DU_LIEU_SAI`.
 - Màn phiếu: khối «Chuyển phí» (kiểu chuyển + bảng tính khi phiếu còn mở) và khối «Nội dung đổi lịch» (hành động, buổi cần dời hoặc lớp học bù, ngày giờ mới; dữ liệu buổi, lớp lấy từ `get_task_form_options` nên chỉ người có quyền Sửa ticket thấy tên buổi/lớp, người khác vẫn thấy hành động và ngày giờ mới).
+
+## Hạn riêng nhóm con theo mức độ; Kế toán toàn công ty (migration 955, Chat 15:47 22/12)
+- `app.ticket_resolve_hours(loại, mức độ, nhóm con)`: nhóm con có hạn riêng thì hạn riêng áp cho mức mặc định của nhóm con và các mức thấp hơn; mức cao hơn lấy số nhỏ hơn giữa hạn riêng và hạn theo bảng loại × mức độ. «Cao hơn» so theo thứ tự danh mục `TICKET_PRIORITY` (Khẩn, Cao, Thường, Thấp), không so số giờ. Ticket đang mở giữ hạn đã chụp.
+- Cấp duyệt Kế toán không chia theo cơ sở (giữ quyền như cũ): giao diện ghi «Kế toán (toàn công ty)» ở bảng cấp duyệt của phiếu, câu đường duyệt khi tạo phiếu và màn Người duyệt ticket.
+- Màn Cấu hình SLA: tiêu đề phần hạn riêng nêu luật mới.
+- Kiểm thử: `supabase/tests/database/955_ticket_han_rieng_theo_muc_do.test.sql`, `routeNote.test.ts`, `approverConfig.test.ts`.
