@@ -3,7 +3,7 @@
 import { expect, test, type Page } from '@playwright/test';
 import pg from 'pg';
 import { DB_URL } from './bao-gia-seed';
-import { DOMAIN, PASSWORD, enterAs, expectAccessible, pickOption } from './helpers';
+import { DOMAIN, PASSWORD, enterAs, expectAccessible, isPhone, pickOption } from './helpers';
 import { donBuoiCuCuaBai, emailNguoiDayBai } from './nguoi-day-bai';
 
 // G21 (R-LOP-08 08/12/2026): trùng giờ giáo viên thì không duyệt được; chỉ trùng phòng thì hộp «Trùng phòng, vẫn duyệt?» hiện trước khi duyệt: bấm «Vẫn duyệt» để đi tiếp.
@@ -131,6 +131,14 @@ async function createRequest(page: import('@playwright/test').Page, day: number)
   await page.getByLabel('Giờ kết thúc').fill('21:30');
 }
 
+// YC-01 khuôn K03 (mig 994): mặc định lọc nhanh «Chờ duyệt»; bỏ chọn trong Filters thì hiện mọi tình trạng (thay nút «Tất cả» cũ).
+async function showAllStatuses(page: Page) {
+  await page.getByRole('button', { name: 'Filters', exact: true }).click();
+  await page.getByLabel('Chờ duyệt', { exact: true }).uncheck();
+  if (isPhone(page)) await page.getByRole('button', { name: 'Áp dụng' }).click();
+  else await page.keyboard.press('Escape');
+}
+
 test('BUOI-08: form trắng báo lỗi tại ô; CSKH gửi duyệt thì về danh sách, yêu cầu Chờ duyệt (không có nút Duyệt)', async ({
   page,
 }) => {
@@ -165,7 +173,7 @@ test('BUOI-10: Trưởng cơ sở Duyệt thì buổi củng cố được chèn
   await page.getByRole('button', { name: 'Duyệt', exact: true }).first().click();
   await acceptClashIfAny(page);
   await expect(page.getByText(/^Đã duyệt YB-CS5-/).first()).toBeVisible();
-  await page.getByRole('button', { name: 'Tất cả' }).click();
+  await showAllStatuses(page);
   await expect(page.getByRole('row').filter({ hasText: 'Đã duyệt' }).first()).toBeVisible();
   await page.getByRole('link', { name: 'Mở buổi' }).first().click();
   await expect(page).toHaveURL(/\/crm\/buoi-hoc\/[0-9a-f-]{36}$/);
@@ -191,7 +199,7 @@ test('BUOI-10: Từ chối chọn lý do từ danh mục; yêu cầu thành Từ
   await dialog.getByLabel('Ghi chú').fill('Phòng kín lịch tối đó');
   await dialog.getByRole('button', { name: 'Từ chối' }).click();
   await expect(page.getByText(/^Đã từ chối YB-CS5-/).first()).toBeVisible();
-  await page.getByRole('button', { name: 'Tất cả' }).click();
+  await showAllStatuses(page);
   await expect(page.getByRole('row').filter({ hasText: 'Từ chối' }).first()).toContainText(
     'Phòng kín lịch tối đó',
   );
@@ -242,7 +250,7 @@ test('BUOI-09: Trưởng cơ sở duyệt thì buổi Bổ trợ được chèn,
     .click();
   await acceptClashIfAny(page);
   await expect(page.getByText(/^Đã duyệt YB-CS5-/).first()).toBeVisible();
-  await page.getByRole('button', { name: 'Tất cả' }).click();
+  await showAllStatuses(page);
   await page
     .getByRole('row')
     .filter({ hasText: 'Bổ trợ' })
@@ -290,7 +298,7 @@ test('BUOI-07: Trưởng cơ sở duyệt yêu cầu học bù thì buổi Học
     .click();
   await acceptClashIfAny(page);
   await expect(page.getByText(/^Đã duyệt YB-CS5-/).first()).toBeVisible();
-  await page.getByRole('button', { name: 'Tất cả' }).click();
+  await showAllStatuses(page);
   await page
     .getByRole('row')
     .filter({ hasText: 'Học bù' })
@@ -350,7 +358,7 @@ test('A25: Trưởng cơ sở duyệt yêu cầu học bù loại Kiểm tra th�
     .click();
   await acceptClashIfAny(page);
   await expect(page.getByText(/^Đã duyệt YB-CS5-/).first()).toBeVisible();
-  await page.getByRole('button', { name: 'Tất cả' }).click();
+  await showAllStatuses(page);
   await page
     .getByRole('row')
     .filter({ hasText: 'Học bù' })

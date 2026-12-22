@@ -6,6 +6,7 @@ import { useQuery } from '@tanstack/react-query';
 import { useState } from 'react';
 import { useDb, useIntSetting } from '../../lib/db';
 import { Button } from '../../ui/Button';
+import { Tag } from '../../ui/Data';
 import { Alert } from '../../ui/Feedback';
 import { BundleImportDialog } from './BundleImportDialog';
 import { ExportCheckDialog } from './exportCheckUi';
@@ -16,6 +17,7 @@ import { ImportDataDialog } from './ImportDataDialog';
 import {
   IMPORT_KIND_ROWS,
   importLastText,
+  missingPrerequisites,
   kindConfig,
   sampleCsvText,
   type ImportKindConfig,
@@ -45,6 +47,7 @@ export function ImportDataPage() {
     queryFn: () => listImportLast(supabase),
   });
   const lastByKind = new Map((last.data ?? []).map((l) => [l.kind, l]));
+  const loadedKinds = last.isSuccess ? new Set(lastByKind.keys()) : null;
   return (
     <PageFrame>
       <PageHeader
@@ -108,7 +111,17 @@ export function ImportDataPage() {
                   <td className="px-3 py-3 text-fg-muted">{index + 1}</td>
                   <td className="px-3 py-3 font-semibold whitespace-nowrap">{row.title}</td>
                   <td className="px-3 py-3 text-fg-muted">{row.description}</td>
-                  <td className="px-3 py-3 text-fg-muted">{row.needs}</td>
+                  <td className="px-3 py-3 text-fg-muted">
+                    {row.needs}
+                    {/* QT-L5: loại cần nạp trước mà chưa nạp lần nào thì nêu ra (đang tải, lỗi: không kết luận). */}
+                    {missingPrerequisites(row, loadedKinds).length > 0 && (
+                      <span className="mt-1 block">
+                        <Tag tone="warning">
+                          Chưa nạp: {missingPrerequisites(row, loadedKinds).join(', ')}
+                        </Tag>
+                      </span>
+                    )}
+                  </td>
                   <td className="px-3 py-3 whitespace-nowrap">
                     {config ? 'Sẵn sàng' : <span className="text-fg-muted">Sắp có</span>}
                   </td>
