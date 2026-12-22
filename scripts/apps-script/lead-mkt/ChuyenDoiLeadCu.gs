@@ -213,6 +213,94 @@ function ngayTab_(x, mt) {
 }
 
 /**
+ * Ô «SĐT» của tab cũ (Chat 15:41 22/12): nhiều ô ghi 2 số, chỉ ghi chữ («add zalo»), dán nhầm ghi chú, gõ thiếu/thừa chữ số.
+ * Ô đọc được bằng sdt_ (một số) thì giữ như cũ. Không thì:
+ *  1. Tách mọi số trong ô (dấu cách, dấu chấm trong số được; đúng 9 chữ số thì thêm số 0 đầu; 84 đầu đổi 0). Có số đúng:
+ *     SĐT PH = số ĐẦU TIÊN không gắn nhãn «con», «zalo», «bố»; không có thì lần lượt «bố», «zalo», «con».
+ *     Nhãn là chữ ngay trước số, hoặc chữ trong ngoặc ngay sau số. Cả ô vào Ghi chú «SĐT khác: …» (một số kèm chữ: «SĐT cũ: …»). Mức Lưu ý.
+ *  2. Không có số nào (kể cả chỉ có nhóm chữ số ngắn): SĐT trống, cả ô vào Ghi chú «SĐT cũ: …». Mức Lưu ý.
+ *  3. Có số mà không số nào đúng (thiếu/thừa chữ số): SĐT trống, cả ô vào Ghi chú, mức Sửa. Không đoán.
+ * Nhóm chữ số ngắn (giờ, số buổi trong ghi chú dán nhầm) không tính là số điện thoại.
+ * Trả { v: SĐT PH, phu: [số khác], ghiChu, muc: '' | 'Lưu ý' | 'Sửa', loi }.
+ */
+function sdtO_(x) {
+  var s = chu_(x);
+  var mot = sdt_(x);
+  if (!s || !mot.loi) return { v: mot.v, phu: [], ghiChu: '', muc: '', loi: '' };
+  var re = /\d[\d .]*\d|\d/g;
+  var m;
+  var cuoi = 0;
+  var so = [];
+  var coSoSai = false;
+  while ((m = re.exec(s))) {
+    var d = m[0].replace(/\D/g, '');
+    var truoc = s.slice(cuoi, m.index);
+    cuoi = m.index + m[0].length;
+    var sau = /^\s*\(([^)]*)\)/.exec(s.slice(cuoi));
+    if (sau) cuoi += sau[0].length;
+    // Nhóm ngắn hơn 7 chữ số: chữ thường (giờ, số buổi), không phải số điện thoại.
+    if (d.length < 7) continue; // allow-number: độ dài tối thiểu coi là một lần gõ số điện thoại
+    var nhan = khongDau_(truoc + ' ' + (sau ? sau[1] : ''));
+    var cacSo = [];
+    if (d.length === 11 && d.indexOf('84') === 0) d = '0' + d.slice(2);
+    if (d.length === 9 && d.charAt(0) !== '0') d = '0' + d;
+    // Hai số dính nhau bằng dấu cách (20 chữ số, mỗi nửa bắt đầu bằng 0): tách đôi.
+    if (d.length % 10 === 0 && d.length > 10) {
+      for (var i = 0; i < d.length; i += 10) cacSo.push(d.slice(i, i + 10));
+    } else cacSo.push(d);
+    cacSo.forEach(function (c, j) {
+      if (/^0\d{9}$/.test(c)) so.push({ v: c, nhan: j === 0 ? nhan : '' });
+      else coSoSai = true;
+    });
+  }
+  if (!so.length) {
+    if (!coSoSai)
+      return {
+        v: '',
+        phu: [],
+        ghiChu: 'SĐT cũ: ' + s,
+        muc: 'Lưu ý',
+        loi: 'Ô SĐT không có số, chép vào Ghi chú',
+      };
+    return {
+      v: '',
+      phu: [],
+      ghiChu: 'SĐT cũ: ' + s,
+      muc: 'Sửa',
+      loi: 'SĐT không đúng 10 số, chép vào Ghi chú',
+    };
+  }
+  var coNhan = function (o, tu) {
+    return new RegExp('(^|[^a-z])' + tu + '([^a-z]|$)').test(o.nhan);
+  };
+  var chon = null;
+  for (var k = 0; k < so.length && !chon; k++) {
+    if (!coNhan(so[k], 'con') && !coNhan(so[k], 'zalo') && !coNhan(so[k], 'bo')) chon = so[k];
+  }
+  ['bo', 'zalo', 'con'].forEach(function (tu) {
+    for (var q = 0; q < so.length && !chon; q++) if (coNhan(so[q], tu)) chon = so[q];
+  });
+  if (!chon) chon = so[0];
+  var phu = so
+    .filter(function (o) {
+      return o !== chon && o.v !== chon.v;
+    })
+    .map(function (o) {
+      return o.v;
+    });
+  return {
+    v: chon.v,
+    phu: phu,
+    ghiChu: (so.length > 1 ? 'SĐT khác: ' : 'SĐT cũ: ') + s,
+    muc: 'Lưu ý',
+    loi:
+      so.length > 1
+        ? 'Ô SĐT có ' + so.length + ' số: lấy một số, ô gốc chép vào Ghi chú'
+        : 'Ô SĐT có chữ kèm số: lấy số, ô gốc chép vào Ghi chú',
+  };
+}
+
+/**
  * Hàm thuần: chuyển các tab cũ sang khuôn 2027.
  * tabs: [{ ten, dong: [[ô…]…] (cả bảng, gồm dòng tiêu đề) }]; cauHinh: { dong_tieu_de }; cot: { khoa: { tieuDe: [..], gop } };
  * quyDoi: như docQuyDoi_; daCo: { sdt: true }.
@@ -306,8 +394,9 @@ function chuyenDoi_(tabs, cauHinh, cot, quyDoi, daCo) {
       var ngGoc = quyDoi_(quyDoi, 'NGUON', lay(r, 'nguon'), true);
       if (ngGoc.loi) bao('Sửa', 'nguon', lay(r, 'nguon'), ngGoc.loi);
       var ba = ngGoc.loi || !ngGoc.v ? ['', '', ''] : (ngGoc.v + '||').split('|');
-      var sd = sdt_(lay(r, 'sdt_ph'));
-      if (sd.loi) bao('Sửa', 'sdt_ph', lay(r, 'sdt_ph'), sd.loi);
+      // Ô SĐT nhiều số, chỉ chữ, sai số chữ số: sdtO_ (Chat 15:41 22/12).
+      var sd = sdtO_(lay(r, 'sdt_ph'));
+      if (sd.muc) bao(sd.muc, 'sdt_ph', lay(r, 'sdt_ph'), sd.loi);
       var kh = khoi_(lay(r, 'lop'));
       if (kh.loi) bao('Lưu ý', 'lop', lay(r, 'lop'), kh.loi);
       var nv = quyDoi_(quyDoi, 'NHAN_VIEN', lay(r, 'nguoi_phu_trach'), true);
@@ -327,16 +416,32 @@ function chuyenDoi_(tabs, cauHinh, cot, quyDoi, daCo) {
         bao('Lưu ý', 'ngay_chot', '', 'L8 thiếu ngày chốt (file cũ không có cột này)');
       var test = ngay_(lay(r, 'ngay_test'), nam);
       if (test.loi) bao('Lưu ý', 'ngay_test', lay(r, 'ngay_test'), test.loi);
-      var daCoHt = sd.v && !sd.loi && daCo[sd.v] ? 'Có' : '';
+      // Trùng SĐT, đã có trên hệ thống: so cả số chính và số phụ của ô (Chat 15:41 22/12).
+      var moiSo = sd.v ? [sd.v].concat(sd.phu) : [];
+      var daCoHt = moiSo.some(function (x) {
+        return daCo[x];
+      })
+        ? 'Có'
+        : '';
       if (daCoHt) dem.da_co++;
-      if (sd.v && !sd.loi) {
-        if (sdtDaGap[sd.v]) {
-          dem.trung_sdt++;
-          bao('Lưu ý', 'sdt_ph', sd.v, 'Trùng SĐT với ' + sdtDaGap[sd.v]);
-        } else sdtDaGap[sd.v] = tab.ten + ' dòng ' + soDong;
+      var trungVoi = '';
+      var soTrung = '';
+      moiSo.forEach(function (x) {
+        if (!trungVoi && sdtDaGap[x]) {
+          trungVoi = sdtDaGap[x];
+          soTrung = x;
+        }
+      });
+      if (trungVoi) {
+        dem.trung_sdt++;
+        bao('Lưu ý', 'sdt_ph', soTrung, 'Trùng SĐT với ' + trungVoi);
       }
+      moiSo.forEach(function (x) {
+        if (!sdtDaGap[x]) sdtDaGap[x] = tab.ten + ' dòng ' + soDong;
+      });
       var ghiChu = [
         lay(r, 'ghi_chu'),
+        sd.ghiChu,
         chu_(lay(r, 'sdt_hs')) ? 'SĐT HS ' + chu_(lay(r, 'sdt_hs')) : '',
       ]
         .filter(function (x) {
