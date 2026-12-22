@@ -63,7 +63,10 @@ select ok(not app.upsale_has_math_line(pg_temp.id('t1')), 'Chặn: dòng gói K�
 select is((select outcome from app.bckd_e_tickets(array[pg_temp.id('X')]) where ticket_id = pg_temp.id('t1')), 'MAT',
           'Phiếu Toán chỉ có dòng kèm riêng là Mất (không làm tỉ lệ tái tục cao giả)');
 select ok(not app.upsale_class_renewed(pg_temp.id('t1'), pg_temp.id('LD')), 'Chặn: dòng kèm riêng không phủ lớp Đại lớp chung');
+-- Đơn giả đã trình: trigger khoá dòng chặn sửa, nên đổi loại gói khi tắt trigger (chỉ dựng dữ liệu thử).
+set local session_replication_role = replica;
 update app.sales_order_line set package_type_code = 'LC' where order_id = pg_temp.id('t1');
+set local session_replication_role = origin;
 select ok(app.upsale_has_math_line(pg_temp.id('t1')), 'Đúng: dòng gói Lớp chung môn Toán chốt Toán lớp chung');
 select ok(app.upsale_class_renewed(pg_temp.id('t1'), pg_temp.id('LH')), 'Đúng: gói Lớp chung môn Toán phủ cả lớp Hình');
 
