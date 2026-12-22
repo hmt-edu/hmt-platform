@@ -8,6 +8,8 @@ Việc 15.3 (Q-92, Q-94 anh Trường chốt 21/12/2026). **Q-115 (anh chốt 22
 - Một tab mỗi cơ sở nhập tay, tên đúng tên cơ sở ở cột M «Cơ sở» của `DANH_MUC` (ví dụ `CS1`, `CS2`, `CS5`, `ONLINE`). Chứa cả lead cũ đã chuyển đổi (`Nguồn dòng` = `chuyển đổi`) và lead nhân sự nhập mới (`Nguồn dòng` trống). Có sẵn bộ lọc theo Tháng.
 - `CS4 (tự động)`: CS4 không nhập tay. Tab bị khoá; `DongBoCs4.gs` ghi đè **toàn bộ** lead CS4 từ hệ thống (mọi tháng, kể cả lead cũ đã nạp), `Nguồn dòng` = `hệ thống`.
 - `Báo cáo`: ô C3 là Tháng (yyyy-mm, trống = mọi tháng), ô C4 là Cơ sở (`Tất cả` hoặc một cơ sở). Tab ẩn `_GOP` gộp mọi tab cơ sở theo hai ô này; thẻ số, bảng, biểu đồ đọc `_GOP`.
+- `_GOP`: script chỉ ghi công thức ô A1 (tràn ra A:AC, 29 cột). Cột **AD** (số giai đoạn), **AE** (nguồn), **AF** (người phụ trách) ngay sau đó là công thức của tab Báo cáo: `Cập nhật báo cáo` **không xoá, không chèn, không xoá cột** ở `_GOP`.
+- Cột **Z «Cảnh báo»**: công thức mảng ở ô Z3 của tab mẫu, Sheet tự tính. Không script nào ghi hay xoá cột Z (tạo tab, đổ chuyển đổi, đồng bộ CS4); tạo tab mới giữ nguyên công thức ở dòng 3.
 - `DANH_MUC`: bảng gốc cột A–E (`loai`, `ten`, `cha`, `ma`, `dang_dung`) và cột danh sách H–O (công thức FILTER từ hàng 2): H Source, I Channel, J Medium, K Giai đoạn, L Nhóm con, M Cơ sở, N Người phụ trách, O Khối.
 
 ## Cài (chủ file, trên trình duyệt, đúng tài khoản Google sở hữu file)
@@ -21,7 +23,7 @@ Việc 15.3 (Q-92, Q-94 anh Trường chốt 21/12/2026). **Q-115 (anh chốt 22
 
 ## Menu HMT
 
-- **Tạo tab cơ sở**: tạo đủ các tab còn thiếu (mỗi cơ sở nhập tay một tab + `CS4 (tự động)`) từ tab mẫu, cột Tháng dạng chữ, bộ lọc theo Tháng. Tab đã có thì không tạo lại, không ghi đè. Xong thì gắn lại báo cáo.
+- **Tạo tab cơ sở**: tab mẫu còn 26 cột thì tự thêm cột cho đủ 29. Tạo đủ các tab còn thiếu (mỗi cơ sở nhập tay một tab + `CS4 (tự động)`) từ tab mẫu, cột Tháng dạng chữ, bộ lọc theo Tháng. Tab đã có thì không tạo lại, không ghi đè. Xong thì gắn lại báo cáo.
 - **Cập nhật danh mục**: gắn lại danh sách chọn cho mọi tab nhập tay theo các cột danh sách của `DANH_MUC`. Chạy sau khi sửa bảng gốc.
 - **Cập nhật báo cáo**: gắn lại `_GOP` theo các tab cơ sở hiện có và danh sách chọn ô Cơ sở. Chạy sau khi thêm cơ sở.
 - **Đồng bộ tab CS4**: chạy `dongBoCs4` ngay (không chờ lịch).
@@ -35,6 +37,7 @@ Việc 15.3 (Q-92, Q-94 anh Trường chốt 21/12/2026). **Q-115 (anh chốt 22
 - **Đồng bộ CS4:** hệ thống trả mỗi lần một tháng, nên script gọi từng tháng từ `SHEET_EXPORT_TU_THANG` đến tháng hiện tại (giờ Việt Nam), gộp rồi ghi đè. Một tháng lỗi thì không ghi gì, giữ dữ liệu cũ.
 - Chỉ báo bằng toast, không dùng hộp thoại `alert`, `confirm`, `prompt`. Danh mục không viết cứng trong mã: đọc từ tab `DANH_MUC`.
 - Script chưa chuẩn hoá số điện thoại: giữ nguyên chữ người nhập.
+- **Kiểm dữ liệu chặn** (SĐT 10 số, ngày, danh sách chọn) chỉ chặn người nhập tay. Khi script ghi (đổ chuyển đổi, đồng bộ CS4) thì cất luật kiểm của vùng, gỡ, ghi, rồi gắn lại đúng luật cũ: dòng có giá trị sai vẫn ghi được, ô sai hiện dấu đỏ của Sheet, lý do ở cột `Cần xem`. Không cần thêm quyền Google nào.
 
 ## Kiểm thử
 
@@ -69,6 +72,7 @@ Menu **HMT → Đổ vào file 2027** chạy lại chuyển đổi rồi ghi dò
 
 - File đích: khoá `file_2027` của `CAU_HINH` (id hay đường dẫn; chỉ điền ở file thật). Khoá `co_so_tu_dong` (trống = CS4): cơ sở có tab tự động.
 - Mỗi dòng vào đúng tab cơ sở theo cột `Cơ sở` (lead ONLINE vào tab `ONLINE`). Dòng của cơ sở tự động **không** đổ (tab đó lấy từ hệ thống). Dòng thiếu cơ sở bỏ qua (đã có mục `Sửa` ở `CAN_NGUOI_XEM`). File đích chưa có tab của cơ sở thì báo, không tự tạo.
+- Không ghi, không xoá cột Z `Cảnh báo` (công thức của tab); nội dung cảnh báo của dòng cũ nằm ở `Cần xem`. Cột ngày (`Ngày giờ nhận`, `Ngày hẹn test`, `Ngày test`, `Ngày chốt`) ghi là **ô ngày thật** (dd/mm/yyyy) để lọc, sắp xếp; cột khác dạng chữ (giữ số 0 đầu SĐT). Tab đích còn 26 cột thì tự thêm cột. Dòng cuối của tab tính theo các cột khác Z (công thức Cảnh báo tràn xuống không làm dòng mới bị nối xa).
 - Thêm 3 cột: `Tháng` theo ngày nhận, `Cần xem` gộp các mục `CAN_NGUOI_XEM` của dòng cũ đó (mức: cột · lý do), `Nguồn dòng` = `chuyển đổi`.
 - Chạy lại: chỉ thay các dòng `chuyển đổi` đã đổ lần trước, dùng lại đúng chỗ cũ; ít hơn thì xoá chữ chỗ thừa, nhiều hơn thì nối sau dòng cuối. Dòng nhân sự nhập (`Nguồn dòng` trống) không bị dời, không bị sửa.
 
