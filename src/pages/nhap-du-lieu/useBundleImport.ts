@@ -1,7 +1,7 @@
 // Gọi máy chủ cho «Nạp cả bộ» (mig 816 của Code C): mở/tiếp tục lần nạp, nạp từng lô, đối soát, đóng lần nạp, danh sách dòng sai.
 // Xem trước dùng đúng hàm nạp từng loại (p_commit = false) nên kết quả khớp với lúc nạp thật.
 import type { SupabaseClient } from '@supabase/supabase-js';
-import { callFunction, rpc } from '../../lib/db';
+import { callFunction, HmtError, rpc } from '../../lib/db';
 import type { ProblemRow, ReconcileRow, RunProgress, TabProgress } from './bundleLogic';
 import type { ImportResult } from './importFile';
 import { kindConfig, type ImportKind } from './importKinds';
@@ -145,6 +145,30 @@ export function newExportSalt(): string {
 
 type CheckPage = { rows?: unknown[]; next_after?: string | null; con_nua?: boolean };
 
+/** Bốn loại đối soát từng dòng (mig 935, app.legacy_row_fingerprints). */
+const FINGERPRINT_KINDS = ['hoc_sinh', 'lop', 'ghi_danh', 'co_hoi'] as const;
+
+async function fingerprintPages(
+  supabase: SupabaseClient,
+  branch: string,
+  kind: string,
+  salt: string,
+): Promise<unknown[]> {
+  const rows: unknown[] = [];
+  let after: string | null = null;
+  for (;;) {
+    const page: CheckPage = await rpc<CheckPage>(supabase, 'legacy_row_fingerprints', {
+      p_kind: kind,
+      p_branch_code: branch,
+      p_salt: salt,
+      p_after: after,
+    });
+    rows.push(...(page.rows ?? []));
+    if (!page.con_nua || !page.next_after) return rows;
+    after = page.next_after;
+  }
+}
+
 /** Lấy hết các trang COHOI, PHIEUTEST và TONG_KIEM của từng cơ sở (mỗi trang tối đa theo máy chủ). */
 export async function importExportCheckAll(
   supabase: SupabaseClient,
@@ -180,6 +204,18 @@ export async function importExportCheckAll(
       p_kind: 'TONG_KIEM',
       p_salt: salt,
     });
+    // Mig 935 (16.7): mã băm từng trường của từng bản ghi nạp, để scripts/doi-soat/tung-dong-cli.ts so từng dòng với file nạp.
+    // Môi trường chưa bật (bản chính, tham số tắt) thì chỉ ghi mã lỗi, phần xuất mig 870 vẫn chạy.
+    try {
+      const tungDong: Record<string, unknown[]> = {};
+      for (const kind of FINGERPRINT_KINDS) {
+        tungDong[kind] = await fingerprintPages(supabase, branch, kind, salt);
+        out.rowCount += tungDong[kind].length;
+      }
+      part.TUNG_DONG = tungDong;
+    } catch (e) {
+      part.TUNG_DONG_LOI = e instanceof HmtError ? e.code : 'HMT_LOI';
+    }
     out.branches[branch] = part;
   }
   return out;
