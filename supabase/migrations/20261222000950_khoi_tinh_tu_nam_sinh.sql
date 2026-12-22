@@ -6,6 +6,7 @@
 --   (1) tham số school_entry_age; chỉ mục student(birth_year) cho lọc khối;
 --   (2) app.student_grade(năm sinh, cơ sở); app.student_birth_year_for_grade(khối, cơ sở) (ngược lại, cho nạp dữ liệu ở PR b);
 --       app.grade_birth_years(khối): các năm sinh ra khối đó ở mọi cơ sở, để lọc bằng chỉ mục;
+--       app.grade_base_map() + app.grade_of(năm gốc, năm sinh): cho hàm trả nhiều dòng (danh sách, Group By), tính một lần mỗi cơ sở;
 --   (3) các hàm đọc thay student.grade bằng khối tính (chép bản mới nhất, so bằng grep không phân biệt hoa thường; chỉ đổi chỗ khối;
 --       tên khoá JSON giữ nguyên nên giao diện không đổi).
 -- Không đổi ở PR này: cột student.grade còn đó (PR b ngừng ghi); khối của lớp, phiếu Test, dòng đơn, gói bán không phụ thuộc khối của em.
@@ -31,6 +32,31 @@ as $$
   select case when x.g between 1 and 12 then x.g::smallint end -- allow-number: khối 1..12 như ràng buộc cột student.grade
     from (select extract(year from app.school_year_start(p_branch))::int - p_birth_year
                  - app.get_setting_int('school_entry_age', p_branch)::int + 1 as g) x
+$$;
+
+-- Tester 16:07 (đo 10.000 em): gọi app.student_grade cho từng dòng mất 2–5 ms một lần (đọc tham số hai lần), lọc và Group By khối
+-- chậm tới hàng chục giây. Hàm trả nhiều dòng dùng hai hàm dưới: tính «năm gốc» MỘT lần mỗi cơ sở, rồi khối = năm gốc − năm sinh.
+-- app.grade_base_map(): {id cơ sở: năm gốc}, năm gốc = năm bắt đầu năm học − tuổi vào lớp 1 + 1 (cùng công thức app.student_grade).
+create or replace function app.grade_base_map()
+returns jsonb
+language sql
+stable
+security definer
+set search_path = ''
+as $$
+  select coalesce(jsonb_object_agg(b.id::text, extract(year from app.school_year_start(b.id))::int
+                                               - app.get_setting_int('school_entry_age', b.id)::int + 1), '{}'::jsonb)
+    from app.branch b
+$$;
+
+-- app.grade_of(năm gốc, năm sinh): khối 1..12 hoặc trống. Hàm sql thuần, không đặt search_path, không security definer để Postgres
+-- gộp thẳng vào câu truy vấn (không tốn lời gọi hàm cho từng dòng).
+create or replace function app.grade_of(p_base integer, p_birth_year integer)
+returns smallint
+language sql
+immutable
+as $$
+  select case when p_base - p_birth_year between 1 and 12 then (p_base - p_birth_year)::smallint end -- allow-number: khối 1..12 như ràng buộc cột student.grade
 $$;
 
 -- Năm sinh ứng với một khối ở một cơ sở (ngược của app.student_grade).
@@ -276,6 +302,8 @@ declare
   v_grade smallint := nullif(p_filters ->> 'grade', '')::smallint;
   -- Mig 950: lọc khối bằng năm sinh (chỉ mục student_birth_year_idx), rồi kiểm lại đúng khối theo cơ sở.
   v_grade_years integer[] := app.grade_birth_years(nullif(p_filters ->> 'grade', '')::smallint);
+  -- Tester 16:07: năm gốc khối tính một lần cho mọi cơ sở, không gọi app.student_grade cho từng dòng.
+  v_base jsonb := app.grade_base_map();
   v_search text := nullif(app.fold_text(btrim(coalesce(p_filters ->> 'search', ''))), '');
   v_result jsonb;
 begin
@@ -292,7 +320,7 @@ begin
                                                         where e2.student_id = s.id and ec2.end_date is null and app.is_assigned_to_class(ec2.class_id)))
             or (v_scope not in ('TOAN_HE_THONG', 'DUOC_PHAN_CONG') and (cardinality(v_my_branches) = 1 and s.branch_id = v_my_branches[1] or cardinality(v_my_branches) > 1 and s.branch_id = any (v_my_branches))))
        and (v_branch is null or s.branch_id = v_branch)
-       and (v_grade is null or (s.birth_year = any (v_grade_years) and app.student_grade(s.birth_year, s.branch_id) = v_grade))
+       and (v_grade is null or (s.birth_year = any (v_grade_years) and app.grade_of((v_base ->> s.branch_id::text)::int, s.birth_year) = v_grade))
        and (v_search is null or s.search_text like '%' || v_search || '%')
   ), g as (
     select * from f where cardinality(v_status) = 0 or f.status_calc = any (v_status)
@@ -306,7 +334,7 @@ begin
   select jsonb_build_object(
            'total', (select count(*) from g),
            'rows', coalesce(jsonb_agg(jsonb_build_object(
-             'id', s.id, 'code', s.code, 'legacy_ref', s.legacy_ref, 'full_name', s.full_name, 'grade', app.student_grade(s.birth_year, s.branch_id),
+             'id', s.id, 'code', s.code, 'legacy_ref', s.legacy_ref, 'full_name', s.full_name, 'grade', app.grade_of((v_base ->> s.branch_id::text)::int, s.birth_year),
              'status', s.status_calc, 'branch_code', b.code,
              'parent_id', par.id, 'parent_name', par.full_name, 'parent_phone', case when v_scope = 'DUOC_PHAN_CONG' then null else par.phone end,
              'studying_at', coalesce((select jsonb_agg(distinct eb.code order by eb.code) from app.enrollment e join app.branch eb on eb.id = e.branch_id
@@ -336,6 +364,8 @@ declare
   v_grade smallint := nullif(p_filters ->> 'grade', '')::smallint;
   -- Mig 950: lọc khối bằng năm sinh (chỉ mục student_birth_year_idx), rồi kiểm lại đúng khối theo cơ sở.
   v_grade_years integer[] := app.grade_birth_years(nullif(p_filters ->> 'grade', '')::smallint);
+  -- Tester 16:07: năm gốc khối tính một lần cho mọi cơ sở, không gọi app.student_grade cho từng dòng.
+  v_base jsonb := app.grade_base_map();
   v_search text := nullif(app.fold_text(btrim(coalesce(p_filters ->> 'search', ''))), '');
   v_f1 text := p_fields[1];
   v_f2 text := p_fields[2]; -- allow-number: luật Group By tối đa hai cấp (K1_nhom), không phải số nghiệp vụ cấu hình
@@ -351,7 +381,7 @@ begin
     perform app.raise_error('HMT_NHOM_SAI', 'Chọn một hoặc hai trường nhóm khác nhau (tình trạng, khối, cơ sở tiếp nhận).');
   end if;
   with f as not materialized (
-    select app.student_grade(s.birth_year, s.branch_id) as grade, s.branch_id, app.student_status(s.id) as status_calc
+    select app.grade_of((v_base ->> s.branch_id::text)::int, s.birth_year) as grade, s.branch_id, app.student_status(s.id) as status_calc
       from app.student s
      where s.record_status = 'DANG_DUNG'
        and (v_scope = 'TOAN_HE_THONG'
@@ -359,7 +389,7 @@ begin
                                                         where e2.student_id = s.id and ec2.end_date is null and app.is_assigned_to_class(ec2.class_id)))
             or (v_scope not in ('TOAN_HE_THONG', 'DUOC_PHAN_CONG') and (cardinality(v_my_branches) = 1 and s.branch_id = v_my_branches[1] or cardinality(v_my_branches) > 1 and s.branch_id = any (v_my_branches))))
        and (v_branch is null or s.branch_id = v_branch)
-       and (v_grade is null or (s.birth_year = any (v_grade_years) and app.student_grade(s.birth_year, s.branch_id) = v_grade))
+       and (v_grade is null or (s.birth_year = any (v_grade_years) and app.grade_of((v_base ->> s.branch_id::text)::int, s.birth_year) = v_grade))
        and (v_search is null or s.search_text like '%' || v_search || '%')
   ), g as (
     select * from f where cardinality(v_status) = 0 or f.status_calc = any (v_status)
@@ -494,7 +524,7 @@ as $$
   end;
 $$;
 
-revoke execute on function app.student_grade(integer, uuid), app.student_birth_year_for_grade(smallint, uuid), app.grade_birth_years(smallint)
+revoke execute on function app.grade_base_map(), app.grade_of(integer, integer), app.student_grade(integer, uuid), app.student_birth_year_for_grade(smallint, uuid), app.grade_birth_years(smallint)
   from public, anon, authenticated;
 
 select set_config('hmt.migration', '', false);

@@ -82,5 +82,17 @@ select is((select (c ->> 'grade')::int from jsonb_array_elements(app.get_parent_
             where c ->> 'code' = 'HS9501'), 8, 'Hồ sơ phụ huynh: danh sách con có khối tính');
 reset role;
 
+-- Tester 16:07: hàm trả nhiều dòng tính khối bằng năm gốc mỗi cơ sở (app.grade_base_map, app.grade_of); phải ra cùng khối với
+-- app.student_grade ở mọi cơ sở, mọi năm sinh quanh khoảng 1..12 (cả hai mép ngoài).
+select is((select count(*)::int
+             from app.branch b, generate_series(0, 20) d -- allow-number: dải năm sinh thử, phủ cả ngoài 1..12
+            where app.grade_of((app.grade_base_map() ->> b.id::text)::int,
+                               app.student_birth_year_for_grade(1::smallint, b.id) - d + 1)
+                  is distinct from app.student_grade(app.student_birth_year_for_grade(1::smallint, b.id) - d + 1, b.id)),
+          0, 'Năm gốc khối (tính một lần mỗi cơ sở) ra cùng khối với app.student_grade');
+select ok(not has_function_privilege('authenticated', 'app.grade_base_map()', 'execute')
+          and not has_function_privilege('authenticated', 'app.grade_of(integer, integer)', 'execute'),
+          'Chặn: người dùng không gọi thẳng hàm năm gốc khối');
+
 select * from finish();
 rollback;

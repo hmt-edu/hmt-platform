@@ -41,3 +41,4 @@ Chỉ Admin đã xác thực hai bước (Quản trị · Sửa để chạy và
 - `app.student_birth_year_for_grade(khối, cơ sở)`: ngược lại, dùng khi nạp dữ liệu thiếu năm sinh (PR sau).
 - PR sau (mig 951): ngừng ghi cột `student.grade` (sửa học sinh, phiếu Cập nhật hồ sơ, nạp), ẩn màn Lên khối khỏi menu, giữ bảng đợt cũ.
 - Kiểm thử: `supabase/tests/database/950_khoi_tinh_tu_nam_sinh.test.sql`.
+- Tốc độ (Tester 16:07 22/12): `app.list_students` và `app.student_group_counts` không gọi `app.student_grade` cho từng dòng. Đầu hàm đọc `app.grade_base_map()` (năm gốc mỗi cơ sở, tính một lần), rồi khối = `app.grade_of(năm gốc, năm sinh)`, một hàm sql thuần mà Postgres gộp vào câu truy vấn. Hai hàm này đã thu quyền gọi thẳng.
