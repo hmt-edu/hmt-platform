@@ -491,9 +491,82 @@ var DO_2027 = {
   DONG_DAU: 3, // trùng HMT.DONG_DAU của LeadMkt.gs
   SO_COT: 29, // 26 cột khuôn + Tháng + Cần xem + Nguồn dòng
   COT_NGUON_DONG: 29,
+  // Cột «Cảnh báo» (Z) của tab đích là công thức mảng ở Z3 (Sheet tự tính): không ghi, không xoá. Nội dung cảnh báo của dòng
+  // chuyển đổi đã có ở cột «Cần xem».
+  COT_CANH_BAO: 26,
+  // Cột ngày (Ngày giờ nhận, Ngày hẹn test, Ngày test, Ngày chốt): ghi ô ngày thật để lọc, sắp xếp được.
+  COT_NGAY: [2, 22, 23, 24],
+  DINH_DANG_NGAY: 'dd/mm/yyyy',
   NGUON: 'chuyển đổi',
   TU_DONG_MAC_DINH: 'CS4',
 };
+
+/** Các đoạn cột liên tiếp [cột đầu, số cột] của 1..soCot, bỏ cột boQua. Ví dụ (29, 26) → [[1, 25], [27, 3]]. */
+function doanCotCd_(soCot, boQua) {
+  var out = [];
+  var dau = 1;
+  for (var c = 1; c <= soCot + 1; c++) {
+    if (c === boQua || c === soCot + 1) {
+      if (c > dau) out.push([dau, c - dau]);
+      dau = c + 1;
+    }
+  }
+  return out;
+}
+
+/** Ô ngày thật từ ngày đã chuẩn hoá «yyyy-mm-dd»; chữ khác (trống, sai dạng) giữ nguyên. */
+function oNgayCd_(v) {
+  var m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(chu_(v));
+  return m ? new Date(+m[1], +m[2] - 1, +m[3]) : v;
+}
+
+/** Dòng 29 ô → giá trị ghi (cột ngày thành ô ngày) và định dạng từng ô (ngày: dd/mm/yyyy, còn lại chữ để giữ số 0 đầu SĐT). */
+function giaTriGhiCd_(dong) {
+  return {
+    v: dong.map(function (r) {
+      return r.map(function (x, i) {
+        return DO_2027.COT_NGAY.indexOf(i + 1) >= 0 ? oNgayCd_(x) : x;
+      });
+    }),
+    f: dong.map(function (r) {
+      return r.map(function (_x, i) {
+        return DO_2027.COT_NGAY.indexOf(i + 1) >= 0 ? DO_2027.DINH_DANG_NGAY : '@';
+      });
+    }),
+  };
+}
+
+/**
+ * Số dòng dữ liệu thật của tab đích (từ dòng đầu): dòng cuối có chữ ở một cột khác cột Cảnh báo. Không dùng getLastRow thẳng:
+ * công thức mảng Cảnh báo ở Z3 có thể làm getLastRow tính quá dòng cuối thật, dòng mới sẽ bị nối xa phía dưới.
+ */
+function soDongDuLieuCd_(bang) {
+  for (var i = bang.length - 1; i >= 0; i--) {
+    for (var j = 0; j < bang[i].length; j++) {
+      if (j !== DO_2027.COT_CANH_BAO - 1 && chu_(bang[i][j]) !== '') return i + 1;
+    }
+  }
+  return 0;
+}
+
+/** Tab đích thiếu cột (khuôn cũ 26 cột) thì thêm cột ở cuối cho đủ DO_2027.SO_COT. */
+function damBaoCotCd_(sh) {
+  var co = sh.getMaxColumns();
+  if (co < DO_2027.SO_COT) sh.insertColumnsAfter(co, DO_2027.SO_COT - co);
+}
+
+/**
+ * Ghi một khối ô, KHÔNG bị kiểm dữ liệu chặn: tab mẫu có kiểm dữ liệu CHẶN (SĐT 10 số, ngày, danh sách chọn), ghi giá trị sai
+ * sẽ ném lỗi và dừng giữa chừng. Cất luật kiểm của khối, gỡ, ghi, rồi gắn lại đúng luật cũ: ô sai hiện dấu đỏ của Sheet,
+ * lý do đã có ở cột «Cần xem».
+ */
+function ghiVungCd_(o, v, f) {
+  var kiem = o.getDataValidations();
+  o.clearDataValidations();
+  o.setNumberFormats(f);
+  o.setValues(v);
+  o.setDataValidations(kiem);
+}
 
 /** Tháng yyyy-mm của ngày đã chuẩn hoá «yyyy-mm-dd» (trống nếu không có ngày). */
 function thangDo_(ngay) {
@@ -545,17 +618,31 @@ function xepChoDo_(nguon, soMoi) {
   return { ghi: ghi, xoa: cu.slice(soMoi) };
 }
 
-/** Ghi dòng vào các chỗ đã xếp: mỗi khoảng liên tiếp một lần setValues. */
+/** Ghi dòng vào các chỗ đã xếp: mỗi khoảng dòng liên tiếp, mỗi đoạn cột (bỏ cột Cảnh báo) một lần ghi. */
 function ghiTheoCho_(sh, cho, dong) {
+  var doan = doanCotCd_(DO_2027.SO_COT, DO_2027.COT_CANH_BAO);
   var i = 0;
   while (i < cho.length) {
     var j = i;
     while (j + 1 < cho.length && cho[j + 1] === cho[j] + 1) j++;
-    var o = sh.getRange(DO_2027.DONG_DAU + cho[i], 1, j - i + 1, DO_2027.SO_COT);
-    o.setNumberFormat('@');
-    o.setValues(dong.slice(i, j + 1));
+    var g = giaTriGhiCd_(dong.slice(i, j + 1));
+    doan.forEach(function (d) {
+      var cat = function (m) {
+        return m.map(function (r) {
+          return r.slice(d[0] - 1, d[0] - 1 + d[1]);
+        });
+      };
+      ghiVungCd_(sh.getRange(DO_2027.DONG_DAU + cho[i], d[0], j - i + 1, d[1]), cat(g.v), cat(g.f));
+    });
     i = j + 1;
   }
+}
+
+/** Xoá chữ một dòng dữ liệu (chỉ số từ dòng đầu), giữ cột Cảnh báo. */
+function xoaDongCd_(sh, i) {
+  doanCotCd_(DO_2027.SO_COT, DO_2027.COT_CANH_BAO).forEach(function (d) {
+    sh.getRange(DO_2027.DONG_DAU + i, d[0], 1, d[1]).clearContent();
+  });
 }
 
 /** Menu: chuyển đổi lại rồi đổ vào các tab cơ sở của file 2027. */
@@ -581,19 +668,15 @@ function doVaoFile2027() {
       thieuTab.push(ten);
       return;
     }
-    var n = Math.max(sh.getLastRow() - DO_2027.DONG_DAU + 1, 0);
-    var nguon =
-      n > 0
-        ? sh
-            .getRange(DO_2027.DONG_DAU, DO_2027.COT_NGUON_DONG, n, 1)
-            .getValues()
-            .map(function (r) {
-              return r[0];
-            })
-        : [];
+    damBaoCotCd_(sh);
+    var het = Math.max(sh.getLastRow() - DO_2027.DONG_DAU + 1, 0);
+    var bang = het > 0 ? sh.getRange(DO_2027.DONG_DAU, 1, het, DO_2027.SO_COT).getValues() : [];
+    var nguon = bang.slice(0, soDongDuLieuCd_(bang)).map(function (r) {
+      return r[DO_2027.COT_NGUON_DONG - 1];
+    });
     var cho = xepChoDo_(nguon, nhom.theoTab[ten].length);
     cho.xoa.forEach(function (i) {
-      sh.getRange(DO_2027.DONG_DAU + i, 1, 1, DO_2027.SO_COT).clearContent();
+      xoaDongCd_(sh, i);
     });
     ghiTheoCho_(sh, cho.ghi, nhom.theoTab[ten]);
     daDo += nhom.theoTab[ten].length;

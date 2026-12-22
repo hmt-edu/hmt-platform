@@ -20,7 +20,34 @@ var DONG_BO = {
   HAU_TO: ' (tự động)',
   NGUON_DONG: 'hệ thống',
   MUI_GIO: 'Asia/Ho_Chi_Minh',
+  SO_COT_TAB: 29, // 26 cột hệ thống + Tháng + Cần xem + Nguồn dòng
+  // Cột «Cảnh báo» (Z): hệ thống trả trống (Sheet tự tính), tab có công thức mảng ở Z3. Không ghi, không xoá cột này.
+  COT_CANH_BAO: 26,
 };
+
+/** Các đoạn cột liên tiếp [cột đầu, số cột] của 1..soCot, bỏ cột boQua. Ví dụ (29, 26) → [[1, 25], [27, 3]]. */
+function doanCotDb_(soCot, boQua) {
+  var out = [];
+  var dau = 1;
+  for (var c = 1; c <= soCot + 1; c++) {
+    if (c === boQua || c === soCot + 1) {
+      if (c > dau) out.push([dau, c - dau]);
+      dau = c + 1;
+    }
+  }
+  return out;
+}
+
+/**
+ * Ghi một khối ô không bị kiểm dữ liệu chặn (tab nhân bản từ tab mẫu có kiểm dữ liệu CHẶN: ghi giá trị sai sẽ ném lỗi, dừng giữa chừng):
+ * cất luật kiểm, gỡ, ghi, gắn lại đúng luật cũ.
+ */
+function ghiVungDb_(o, v) {
+  var kiem = o.getDataValidations();
+  o.clearDataValidations();
+  o.setValues(v);
+  o.setDataValidations(kiem);
+}
 
 /** Tháng hiện tại giờ Việt Nam: 'yyyy-MM'. */
 function thangNay_(hom) {
@@ -128,13 +155,27 @@ function dongBoCs4() {
       dong.push(r.concat([thang[i], '', DONG_BO.NGUON_DONG]));
     });
   }
-  var soCot = DONG_BO.SO_COT + 3;
-  // Ghi đè: xoá chữ phần dữ liệu cũ (giữ định dạng), rồi ghi dòng mới từ dòng đầu. Cột Tháng giữ dạng chữ.
+  // Tab thiếu cột (nhân bản từ tab mẫu cũ 26 cột) thì thêm cột cho đủ.
+  var co = sh.getMaxColumns();
+  if (co < DONG_BO.SO_COT_TAB) sh.insertColumnsAfter(co, DONG_BO.SO_COT_TAB - co);
+  var doan = doanCotDb_(DONG_BO.SO_COT_TAB, DONG_BO.COT_CANH_BAO);
+  // Ghi đè: xoá chữ phần dữ liệu cũ (giữ định dạng, giữ cột Cảnh báo), rồi ghi dòng mới từ dòng đầu. Cột Tháng giữ dạng chữ.
   var cu = Math.max(sh.getLastRow() - DONG_BO.DONG_DAU + 1, 0);
-  if (cu > 0) sh.getRange(DONG_BO.DONG_DAU, 1, cu, soCot).clearContent();
+  if (cu > 0) {
+    doan.forEach(function (d) {
+      sh.getRange(DONG_BO.DONG_DAU, d[0], cu, d[1]).clearContent();
+    });
+  }
   if (dong.length > 0) {
     sh.getRange(DONG_BO.DONG_DAU, DONG_BO.SO_COT + 1, dong.length, 1).setNumberFormat('@');
-    sh.getRange(DONG_BO.DONG_DAU, 1, dong.length, soCot).setValues(dong);
+    doan.forEach(function (d) {
+      ghiVungDb_(
+        sh.getRange(DONG_BO.DONG_DAU, d[0], dong.length, d[1]),
+        dong.map(function (r) {
+          return r.slice(d[0] - 1, d[0] - 1 + d[1]);
+        }),
+      );
+    });
   }
   ss.toast(
     'Đã đồng bộ ' +

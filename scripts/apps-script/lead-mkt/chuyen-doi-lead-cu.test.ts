@@ -330,3 +330,125 @@ describe('Đổ dòng đã chuyển vào file 2027 theo tab cơ sở', () => {
     expect(doCtx.xepChoDo_([], 2)).toEqual({ ghi: [0, 1], xoa: [] });
   });
 });
+
+type GhiCtx = {
+  doanCotCd_: (soCot: number, boQua: number) => number[][];
+  soDongDuLieuCd_: (bang: unknown[][]) => number;
+  ghiTheoCho_: (sh: unknown, cho: number[], dong: unknown[][]) => void;
+  xoaDongCd_: (sh: unknown, i: number) => void;
+  damBaoCotCd_: (sh: unknown) => void;
+};
+const ghiCtx = ctx as unknown as GhiCtx;
+
+/** Tab đích giả: ghi lại từng lần ghi; ô có kiểm dữ liệu CHẶN thì setValues ném lỗi như Sheet thật. */
+function tabDich(maxCols = 29) {
+  const ops: string[] = [];
+  const ghi: { c: number; v: unknown[][]; f: string[][] }[] = [];
+  let cols = maxCols;
+  const sh = {
+    getMaxColumns: () => cols,
+    insertColumnsAfter: (after: number, n: number) => {
+      ops.push(`insert ${after},${n}`);
+      cols += n;
+    },
+    getRange: (r: number, c: number, n: number, m: number) => {
+      let kiem = true;
+      let f: string[][] = [];
+      return {
+        clearContent: () => ops.push(`clear ${r},${c},${n},${m}`),
+        getDataValidations: () => 'luat-cu',
+        clearDataValidations: () => (kiem = false),
+        setDataValidations: (v: unknown) => ops.push(`validations ${r},${c} ${String(v)}`),
+        setNumberFormats: (x: string[][]) => (f = x),
+        setValues: (v: unknown[][]) => {
+          if (kiem) throw new Error('vi phạm kiểm dữ liệu');
+          if (c + m - 1 > cols) throw new Error('quá số cột của tab');
+          ops.push(`set ${r},${c},${n},${m}`);
+          ghi.push({ c, v, f });
+        },
+      };
+    },
+  };
+  return { sh, ops, ghi };
+}
+
+describe('Đổ vào file 2027: không vỡ công thức Cảnh báo, không bị kiểm dữ liệu chặn', () => {
+  it('đoạn cột bỏ cột Cảnh báo (Z = 26)', () => {
+    expect(ghiCtx.doanCotCd_(29, 26)).toEqual([
+      [1, 25],
+      [27, 3],
+    ]);
+    expect(ghiCtx.doanCotCd_(29, 1)).toEqual([[2, 28]]);
+  });
+
+  it('ghi bỏ cột Z, gỡ kiểm dữ liệu rồi gắn lại; giá trị sai (SĐT 9 số) vẫn ghi được', () => {
+    const t = tabDich();
+    const r = dongKq('CU-T01-2026-0003', '2026-01-05', 'CS1', 'Lead MKT T1', 3).slice(0, 26);
+    r[8] = '090000001';
+    r[23] = '2026-01-20';
+    r[25] = 'cảnh báo cũ';
+    ghiCtx.ghiTheoCho_(
+      t.sh,
+      [0, 1],
+      [
+        [...r, '2026-01', 'Sửa: sdt_ph · SĐT không đúng 10 số', 'chuyển đổi'],
+        [...r, '2026-01', '', 'chuyển đổi'],
+      ],
+    );
+    expect(t.ops).toEqual([
+      'set 3,1,2,25',
+      'validations 3,1 luat-cu',
+      'set 3,27,2,3',
+      'validations 3,27 luat-cu',
+    ]);
+    const dau = t.ghi[0]!;
+    expect(dau.v[0]).toHaveLength(25);
+    expect(dau.v[0]).not.toContain('cảnh báo cũ');
+    expect(dau.v[0]?.[8]).toBe('090000001');
+    expect(t.ghi[1]?.v[0]).toEqual(['2026-01', 'Sửa: sdt_ph · SĐT không đúng 10 số', 'chuyển đổi']);
+  });
+
+  it('cột ngày ghi ô ngày thật (lọc, sắp xếp được); cột khác dạng chữ', () => {
+    const t = tabDich();
+    const r = dongKq('CU-T01-2026-0003', '2026-01-05', 'CS1', 'Lead MKT T1', 3).slice(0, 26);
+    r[23] = '2026-01-20';
+    ghiCtx.ghiTheoCho_(t.sh, [0], [[...r, '2026-01', '', 'chuyển đổi']]);
+    const { v, f } = t.ghi[0]!;
+    const ngay = v[0]?.[1] as Date;
+    expect(Object.prototype.toString.call(ngay)).toBe('[object Date]');
+    expect([ngay.getFullYear(), ngay.getMonth() + 1, ngay.getDate()]).toEqual([2026, 1, 5]);
+    expect((v[0]?.[23] as Date).getDate()).toBe(20);
+    expect(v[0]?.[21]).toBe('');
+    expect(f[0]?.[1]).toBe('dd/mm/yyyy');
+    expect(f[0]?.[8]).toBe('@');
+    expect(t.ghi[1]?.f[0]).toEqual(['@', '@', '@']);
+  });
+
+  it('xoá chữ dòng thừa nhưng giữ cột Cảnh báo', () => {
+    const t = tabDich();
+    ghiCtx.xoaDongCd_(t.sh, 4);
+    expect(t.ops).toEqual(['clear 7,1,1,25', 'clear 7,27,1,3']);
+  });
+
+  it('tab đích 26 cột: tự thêm 3 cột; đủ cột thì không thêm', () => {
+    const t = tabDich(26);
+    ghiCtx.damBaoCotCd_(t.sh);
+    expect(t.ops).toEqual(['insert 26,3']);
+    const du = tabDich();
+    ghiCtx.damBaoCotCd_(du.sh);
+    expect(du.ops).toEqual([]);
+  });
+
+  it('số dòng dữ liệu không tính phần công thức Cảnh báo tràn xuống', () => {
+    const dong = (ma: string, canhBao: string) => {
+      const r: unknown[] = Array.from({ length: 29 }, () => '');
+      r[0] = ma;
+      r[25] = canhBao;
+      return r;
+    };
+    expect(
+      ghiCtx.soDongDuLieuCd_([dong('A', 'x'), dong('B', ''), dong('', 'x'), dong('', 'y')]),
+    ).toBe(2);
+    expect(ghiCtx.soDongDuLieuCd_([dong('', 'x')])).toBe(0);
+  });
+});
