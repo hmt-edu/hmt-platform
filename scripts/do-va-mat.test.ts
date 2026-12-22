@@ -1,0 +1,37 @@
+import { describe, expect, it } from 'vitest';
+import { findLostPatches } from './do-va-mat';
+
+const fn = (name: string, body: string) =>
+  `create or replace function app.${name}() returns void language sql as $$ ${body} $$;`;
+
+describe('Dò bản vá động bị mất', () => {
+  it('hàm chép lại SAU mig 616 mà thiếu «parent_code is null» thì báo; trước 616 thì không', () => {
+    const found = findLostPatches([
+      ['20261101000100_a.sql', fn('cu', 'select 1 where student_code is null')],
+      ['20261121000616_va.sql', ''],
+      [
+        '20261223000999_b.sql',
+        fn(
+          'moi',
+          'select 1 where u.student_code is null and u.parent_code is null or student_code is null',
+        ),
+      ],
+    ]);
+    expect(found.map((x) => x.fn)).toEqual(['moi']);
+  });
+
+  it('bản cuối mất cơ sở thành viên thì báo; đổi tên hàm thì thân đi theo tên mới', () => {
+    const found = findLostPatches([
+      [
+        '20261213000863_a.sql',
+        fn('ds', 'select app.in_my_branches(null)') + fn('nap', 'select app.my_branch_ids()'),
+      ],
+      [
+        '20261222000959_b.sql',
+        'alter function app.nap() rename to nap_mot;' + fn('nap', 'select app.nap_mot()'),
+      ],
+      ['20261223000990_c.sql', fn('ds', 'select 1')],
+    ]);
+    expect(found.map((x) => x.fn)).toEqual(['ds']);
+  });
+});
