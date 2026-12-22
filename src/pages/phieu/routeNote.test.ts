@@ -13,7 +13,7 @@ describe('Câu đường duyệt trong hộp thoại tạo phiếu', () => {
         ]),
       ),
     ).toBe(
-      'Sau khi gửi: ① Chị Lan (Trưởng cơ sở Cơ sở A) → ② Anh Minh (Kế toán) → bạn bấm Thực hiện.',
+      'Sau khi gửi: ① Chị Lan (Trưởng cơ sở Cơ sở A) → ② Anh Minh (Kế toán (toàn công ty)) → bạn bấm Thực hiện.',
     );
   });
   it('một cấp thì không có phần ②', () => {
@@ -31,7 +31,7 @@ describe('Câu đường duyệt trong hộp thoại tạo phiếu', () => {
           { level: 2, role: 'KE_TOAN', branch_name: null, approver: null },
         ]),
       ),
-    ).toBe('Sau khi gửi: ① Trưởng cơ sở Cơ sở A → ② Kế toán → bạn bấm Thực hiện.');
+    ).toBe('Sau khi gửi: ① Trưởng cơ sở Cơ sở A → ② Kế toán (toàn công ty) → bạn bấm Thực hiện.');
   });
   it('Chuyển cơ sở: cấp hai là quản lý cơ sở đến, ghi đúng tên cơ sở đến', () => {
     expect(
