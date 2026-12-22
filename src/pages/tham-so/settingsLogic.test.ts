@@ -6,6 +6,7 @@ import {
   formatSettingValue,
   formatHistoryValue,
   fromInputText,
+  generalScopeText,
   historyActor,
   historyScope,
   inputError,
@@ -122,5 +123,24 @@ describe('QT-09 nhóm «SLA giáo viên»', () => {
       def({ key: 'review_all_class_level', module: 'CONG_GIAO_VIEN' }),
     ];
     expect(buildGroups(defs, '').map((g) => g.label)).toEqual(['Cổng giáo viên', 'SLA giáo viên']);
+  });
+});
+
+describe('generalScopeText (QT-L3)', () => {
+  const branches = [
+    { id: 'a', code: 'CS1' },
+    { id: 'b', code: 'CS4' },
+    { id: 'c', code: 'CS5' },
+  ];
+  it('nêu số cơ sở được áp và cơ sở đang ghi đè (bỏ ghi đè đã tắt)', () => {
+    expect(
+      generalScopeText(branches, [
+        { branch_id: 'a', is_active: true },
+        { branch_id: 'c', is_active: false },
+      ]),
+    ).toBe('Áp cho 2 cơ sở. CS1 đang ghi đè nên giữ giá trị riêng.');
+  });
+  it('không cơ sở nào ghi đè', () => {
+    expect(generalScopeText(branches, [])).toBe('Áp cho 3 cơ sở. Chưa cơ sở nào ghi đè.');
   });
 });

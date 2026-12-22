@@ -168,3 +168,20 @@ export function inputError(def: SettingDef, text: string): string | null {
   }
   return null;
 }
+
+/**
+ * QT-L3 (soi UX 22/12): hộp «Sửa giá trị chung» nói rõ phạm vi: giá trị chung áp cho mọi cơ sở chưa ghi đè.
+ * Ví dụ «Áp cho 8 cơ sở. CS1, CS4 đang ghi đè nên giữ giá trị riêng.»
+ */
+export function generalScopeText(
+  branches: { id: string; code: string }[],
+  overrides: Pick<SettingOverride, 'branch_id' | 'is_active'>[],
+): string {
+  const over = new Set(overrides.filter((o) => o.is_active).map((o) => o.branch_id));
+  const codes = branches.filter((b) => over.has(b.id)).map((b) => b.code);
+  const applied = branches.length - codes.length;
+  const head = `Áp cho ${applied} cơ sở.`;
+  return codes.length === 0
+    ? `${head} Chưa cơ sở nào ghi đè.`
+    : `${head} ${codes.join(', ')} đang ghi đè nên giữ giá trị riêng.`;
+}

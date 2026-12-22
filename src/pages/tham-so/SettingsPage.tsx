@@ -20,6 +20,7 @@ import {
   formatSetting,
   formatSettingValue,
   fromInputText,
+  generalScopeText,
   inputError,
   rangeLabel,
   toInputText,
@@ -405,6 +406,9 @@ function EditDialog({
       }}
     >
       <div className="flex flex-col gap-3">
+        {!isOverride && (
+          <p className="text-caption text-fg-muted">{generalScopeText(branches, overrides)}</p>
+        )}
         {isOverride && (
           <Field label="Cơ sở" required>
             {(field) => (
