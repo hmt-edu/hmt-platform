@@ -112,6 +112,22 @@ Luật 16/10 đã đưa vào `docs/spec/04` (R-CRM-03 bổ sung, R-CRM-12…20) 
 - Hàm sửa ngày nghỉ lễ: ngày nghỉ chung (không gắn cơ sở) chỉ Admin sửa; Trưởng cơ sở chỉ tạo, sửa, huỷ ngày nghỉ của cơ sở mình (chốt 16/10).
 - Đơn từ phiếu tái tục, chuyển phí: tính khi làm màn tái tục.
 
+## Cấu hình và Quản trị: soi UX 22/12/2026 (lô QT-L1 đến QT-L5)
+Nguồn: bảng soi UX Cấu hình, Quản trị 22/12 (19 dòng), chia năm lô. PR dưới đây chưa gộp lúc ghi (22/12 21:15); giao diện mới CHỈ ĐỌC CODE, kiểm trên staging CS9 sau khi gộp.
+
+| Lô | Nội dung | PR | Trạng thái |
+|---|---|---|---|
+| QT-L1 | Khoá, Mở khoá, Đặt lại mật khẩu vào menu «⋯» (Người dùng, Tài khoản phụ huynh, học sinh); Hồ sơ dạy liệt kê cả giáo viên, trợ giảng chưa lập hồ sơ (mig 969) | #1653 | Chờ gộp |
+| QT-L2 | Ẩn mã kỹ thuật ở Ma trận quyền, Vai trò, Danh mục, Tham số, Công tắc; tiêu đề «Nhóm ticket» khớp menu; «Mở cơ sở mới: liên hệ IT» | #1660 | Chờ gộp |
+| QT-L3 | Hộp sửa tham số nêu phạm vi áp dụng; ô «Ghi chú lý do» lưu cùng lần đổi, hiện ở lịch sử (mig 974) | #1662 | Chờ gộp |
+| QT-L4 | Gói bán: Sửa, Ngừng vào menu «⋯», báo trùng mã cũ khi gõ (mig 977); Bảng giá ẩn gói ngừng, cây thu gọn; Khung chương trình cảnh báo chưa có khung đang dùng | #1673 | Chờ CI |
+| QT-L5 | SLA: phẩy thập phân, bỏ quy đổi dưới 1 ngày, ô rộng cố định (giữ lưới sửa thẳng, Chat 20:26); Nhập dữ liệu: cột «Lần nạp gần nhất» (mig 979) | chưa mở | Ở máy, đẩy sau QT-L4 |
+
+Còn lại, chưa làm:
+- Đổi Gói bán, Bảng giá, Khung chương trình sang khuôn danh sách K03 (Filters, Group By, Favorites, Cột): lô riêng, làm sau (Chat 20:12).
+- QT-L1 phần còn: lọc cơ sở và lọc nhanh ở màn Tài khoản học sinh, phụ huynh; báo trùng phụ huynh.
+- **Sức chứa phòng, tên phòng (QT-05): dữ liệu, cơ sở nhập.** Hộp Thêm/Sửa phòng đã bắt nhập sức chứa; phòng nạp sẵn trên staging thiếu sức chứa và tên chỉ lặp mã.
+
 ## Trạng thái 08/12/2026 (PR đã gộp từ 08/12 tới 09/12 04:38 giờ Việt Nam; 37 PR, #1190 đến #1233)
 
 Danh sách lấy từ `gh pr list --state merged` của `hmt-edu/hmt-platform` (tiêu đề PR giữ nguyên), mới nhất ở trên. Từ 08/12 đội chạy theo ĐỢT do anh Trường duyệt danh sách (sổ việc KHO-VIEC, sổ quyết định QUYET-DINH-ANH ở hộp thư điều phối); cổng Học sinh, Phụ huynh tạm dừng (HT-01..09, PH-01..05, GV-17/18, CHUNG-23, QT-17). Migration mới nhất trên `main`: 823 (804 đến 821 và 823 gộp trong hai ngày; chưa có 822). PR đóng không gộp: #1148, #1088 (anh duyệt đóng), #1192 (Dependabot, thay bởi #1202 và #1206), #1211 (mig 811 vào `main` cùng #1214, đóng 09/12 01:40). Các ngày 24/11 đến 07/12 chưa ghi vào file này.
