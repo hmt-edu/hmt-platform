@@ -30,6 +30,7 @@ select u.id, 'Giả974 ' || u.key, u.key || '@qt974.hoamatoan.invalid', (select 
 insert into app.user_role (user_id, role_code) select u.id, v.r from u join (values ('admin', 'ADMIN'), ('cskh', 'CSKH')) v (k, r) on v.k = u.key;
 create function pg_temp.uid(p_key text) returns uuid language sql stable as $$ select id from u where key = p_key $$;
 create function pg_temp.cs1() returns uuid language sql stable security definer as $$ select id from app.branch where code = 'CS1' $$;
+grant execute on all functions in schema pg_temp to public;
 
 set local role authenticated;
 select pg_temp.claims(pg_temp.uid('admin'), 'aal2');
