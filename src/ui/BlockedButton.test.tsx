@@ -14,7 +14,8 @@ it('nút bị chặn không khoá cứng, không giấu lý do trong title, bàn
   );
   const button = screen.getByRole('button', { name: 'Tạo cơ hội' });
   expect(button).not.toHaveProperty('disabled', true);
-  expect(button.getAttribute('aria-disabled')).toBe('true');
+  expect(button.getAttribute('aria-disabled')).toBeNull();
+  expect(button.getAttribute('data-blocked')).toBe('true');
   expect(button.getAttribute('title')).toBeNull();
   button.focus();
   expect(document.activeElement).toBe(button);

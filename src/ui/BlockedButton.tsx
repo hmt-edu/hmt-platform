@@ -1,5 +1,6 @@
 // Nút bị chặn theo trạng thái (HMT-13, UX-G02; lô C4 Soi UX 22/12): người dùng có quyền nhưng bản ghi chưa đủ điều kiện.
-// Nút vẫn bấm được và bàn phím tới được (không dùng thuộc tính disabled, không giấu lý do trong title); trông mờ để báo chưa làm được.
+// Nút vẫn bấm được và bàn phím tới được (không dùng disabled hay aria-disabled vì cả hai làm nút không bấm được với công cụ
+// hỗ trợ; không giấu lý do trong title); trông mờ để báo chưa làm được, đánh dấu data-blocked.
 // Bấm thì hộp ④ (BlockingDialog) liệt kê từng lý do, lý do nào sửa được thì có nút đi tới chỗ sửa.
 // Không có quyền thì nơi dùng không hiện nút (UX-G02), không dùng thành phần này.
 import { useState, type ReactNode } from 'react';
@@ -30,7 +31,7 @@ export function BlockedButton({
     <>
       <button
         type="button"
-        aria-disabled="true"
+        data-blocked="true"
         aria-haspopup="dialog"
         onClick={() => setOpen(true)}
         // Dáng mờ của nút khoá nhưng con trỏ là bàn tay: bấm được để xem lý do.

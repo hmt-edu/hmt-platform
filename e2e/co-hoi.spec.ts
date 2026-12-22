@@ -463,7 +463,7 @@ test('Luật 26/10: nút "Tạo cơ hội" ở trang Lead mờ (kèm lý do) khi
   await expect(page.getByRole('heading', { level: 1, name: 'Lead' })).toBeVisible();
   // HMT-13 (lô C4 Soi UX 22/12): nút bị chặn vẫn bấm được, bấm thì hộp nêu lý do và nút đi tới C4C.
   const create = page.getByRole('button', { name: 'Tạo cơ hội' });
-  await expect(create).toHaveAttribute('aria-disabled', 'true');
+  await expect(create).toHaveAttribute('data-blocked', 'true');
   await create.click();
   const blocked = page.getByRole('alertdialog', { name: 'Chưa tạo được cơ hội' });
   await expect(blocked.getByText(/C4C.*Đủ điều kiện tạo cơ hội/)).toBeVisible();
@@ -472,13 +472,13 @@ test('Luật 26/10: nút "Tạo cơ hội" ở trang Lead mờ (kèm lý do) khi
   await setStage('C4', 'C4B');
   await page.reload();
   await expect(page.getByRole('button', { name: 'Tạo cơ hội' })).toHaveAttribute(
-    'aria-disabled',
+    'data-blocked',
     'true',
   );
   await setStage('C4', 'C4C');
   await page.reload();
   await expect(page.getByRole('button', { name: 'Tạo cơ hội' })).not.toHaveAttribute(
-    'aria-disabled',
+    'data-blocked',
   );
 });
 

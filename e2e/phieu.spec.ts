@@ -159,7 +159,7 @@ test('Trang phiếu Chờ giáo viên chấm: thanh trạng thái chỉ đọc, 
   await expect(page.getByRole('button', { name: 'Cơ hội gốc 1' })).toBeEnabled();
   await expect(page.getByRole('button', { name: 'Lead gốc 1' })).toBeEnabled();
   // HMT-13: chưa có điểm thì nút Hoàn thành báo lý do khi bấm, không khoá cứng (lô C4).
-  await expect(completeButton(page)).toHaveAttribute('aria-disabled', 'true');
+  await expect(completeButton(page)).toHaveAttribute('data-blocked', 'true');
   await expect(page.getByRole('button', { name: 'Gợi ý lớp' })).toHaveCount(0);
   await page.getByRole('button', { name: 'Nhập kết quả' }).click();
   const dialog = dialogOf(page, 'Nhập kết quả');
