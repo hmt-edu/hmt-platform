@@ -33,3 +33,10 @@ Vì các hàm cũ chuyển sang nhánh nợ đầu kỳ, giao diện dùng chung
 ## N1 (migration 421): người lập hoặc người gửi không tự duyệt
 
 Phiếu thu nợ đầu kỳ không có bước quản lý (R-V2-15), nên Kế toán (có cả quyền Tạo lẫn Duyệt) từng có thể tự lập, tự gửi, tự duyệt (Soát S14, N1). `approve_opening_debt_receipt` nay chặn người duyệt trùng người LẬP hoặc người GỬI bằng `HMT_CUNG_NGUOI_DUYET_HAI_BUOC`; đường hàm cũ `approve_receipt_accounting` chuyển phiếu nợ đầu kỳ sang hàm này nên cũng bị chặn. Phiếu bị chặn vẫn ở Chờ kế toán cho Kế toán khác duyệt. pgTAP `421_n1_ke_toan_khong_tu_duyet_no_dau_ky.test.sql`.
+
+## Ngày thu theo ngày Việt Nam (migration 999, 23/12)
+- `app.vn_today(thời điểm, mặc định bây giờ)`: ngày theo giờ Việt Nam. Ai đã đăng nhập cũng gọi được, không lộ dữ liệu.
+- `app.create_opening_debt_receipt`, `app.save_opening_debt_receipt`: thay `current_date` (ngày UTC) bằng `app.vn_today()` ngay trên thân hàm đang chạy (`pg_get_functiondef`), giữ mọi bản vá regexp của các mig sau (616…).
+  - Ngày thu mặc định và luật «Ngày thu không được ở tương lai» (HMT_NGAY_THU_SAI) theo ngày VN.
+  - Trước đây, từ 00:00 tới 07:00 giờ VN, chọn ngày hôm nay bị chặn sai, và phiếu tạo không nhập ngày thì ghi ngày hôm qua.
+- Kiểm thử: `999_ngay_vn_thu_no_dau_ky.test.sql` (giờ cố định); bài 718 so ngày mai theo ngày VN.

@@ -11,7 +11,12 @@ import { combineVn } from '../appointments/appointmentTime';
 import { contactErrors, type ContactDraft } from './contactForm';
 
 const CATALOGS = ['CONTACT_CHANNEL', 'CONTACT_RESULT'];
-type CatalogOption = { catalog_code: string; code: string; name: string };
+type CatalogOption = {
+  catalog_code: string;
+  code: string;
+  name: string;
+  extra: { requires_next?: boolean } | null;
+};
 
 function useContactOptions() {
   const supabase = useDb();
@@ -21,7 +26,7 @@ function useContactOptions() {
       const { data, error } = await supabase
         .schema('app')
         .from('catalog_item')
-        .select('catalog_code, code, name')
+        .select('catalog_code, code, name, extra')
         .in('catalog_code', CATALOGS)
         .eq('is_active', true)
         .order('sort_order');
@@ -59,7 +64,11 @@ export function LogContactDialog({
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const nextAt = combineVn(draft.nextDate, draft.nextTime);
-  const errors = contactErrors(draft, nextAt, new Date());
+  // Mig 981: kết quả có cờ «bắt buộc hẹn lại» (danh mục) thì Hẹn lần sau bắt buộc; lưu xong máy chủ tự tạo lịch hẹn.
+  const requiresNext =
+    options.data?.find((o) => o.catalog_code === 'CONTACT_RESULT' && o.code === draft.result)?.extra
+      ?.requires_next === true;
+  const errors = contactErrors(draft, nextAt, new Date(), requiresNext);
   const list = (catalog: string) =>
     (options.data ?? [])
       .filter((o) => o.catalog_code === catalog)
@@ -127,7 +136,7 @@ export function LogContactDialog({
       {problem(errors.body)}
       <div className="grid grid-cols-2 gap-3">
         <DateInput
-          label="Hẹn lần sau (không bắt buộc)"
+          label={requiresNext ? 'Hẹn lần sau *' : 'Hẹn lần sau (không bắt buộc)'}
           value={draft.nextDate}
           onChange={(d) => setDraft((s) => ({ ...s, nextDate: d }))}
         />
