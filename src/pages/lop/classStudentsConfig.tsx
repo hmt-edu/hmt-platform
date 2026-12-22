@@ -1,4 +1,5 @@
 // Cấu hình màn Học sinh của lớp (LOP-09, khuôn K03 danh sách): cột theo canvas 9933 khung LOP09. Tìm, lọc, sắp xếp, phân trang ở máy chủ.
+import { FromLink } from '../../layout/FromLink';
 import { formatDate, formatNumber } from '../../lib/format';
 import type { ListConfig } from '../../list/types';
 import { Tag } from '../../ui/Data';
@@ -33,16 +34,39 @@ export function buildClassStudentsConfig(opts: {
         key: 'code',
         label: 'Mã học sinh',
         locked: true,
-        render: (r) => <span className="tabular">{r.student_code}</span>,
+        // Soi UX LOP-03 (dòng 26): mã, tên học sinh mở hồ sơ học sinh; ghi danh mở ghi danh (thẻ a, mở tab mới được).
+        render: (r) => (
+          <FromLink
+            className="tabular text-link hover:underline"
+            to={`/crm/hoc-sinh/${r.student_id}`}
+          >
+            {r.student_code}
+          </FromLink>
+        ),
       },
       {
         key: 'name',
         label: 'Học sinh',
         locked: true,
         primary: true,
-        render: (r) => <span className="font-medium">{r.full_name}</span>,
+        render: (r) => (
+          <FromLink
+            className="font-medium text-link hover:underline"
+            to={`/crm/hoc-sinh/${r.student_id}`}
+          >
+            {r.full_name}
+          </FromLink>
+        ),
       },
-      { key: 'enrollment', label: 'Ghi danh', render: (r) => r.enrollment_code },
+      {
+        key: 'enrollment',
+        label: 'Ghi danh',
+        render: (r) => (
+          <FromLink className="text-link hover:underline" to={`/crm/ghi-danh/${r.enrollment_id}`}>
+            {r.enrollment_code}
+          </FromLink>
+        ),
+      },
       { key: 'branch', label: 'Cơ sở phụ trách', render: (r) => r.branch_code ?? '—' },
       {
         key: 'mode',

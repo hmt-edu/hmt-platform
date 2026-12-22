@@ -165,10 +165,11 @@ export function EnrollmentRecordPage() {
       >
         <div className="flex flex-col gap-5">
           <InfoBlock title="Học sinh và phụ huynh">
-            {field('Học sinh', e.student_name)}
-            {field('Mã học sinh', e.student_code)}
-            {field('Phụ huynh', e.parent_name)}
-            {field('Mã phụ huynh', e.parent_code)}
+            {/* Soi UX GD-02 (dòng 33): học sinh, phụ huynh là liên kết sang hồ sơ (thẻ a, mở tab mới được). */}
+            {field('Học sinh', recordLink(`/crm/hoc-sinh/${e.student_id}`, e.student_name))}
+            {field('Mã học sinh', recordLink(`/crm/hoc-sinh/${e.student_id}`, e.student_code))}
+            {field('Phụ huynh', recordLink(`/crm/phu-huynh/${e.parent_id}`, e.parent_name))}
+            {field('Mã phụ huynh', recordLink(`/crm/phu-huynh/${e.parent_id}`, e.parent_code))}
           </InfoBlock>
           <InfoBlock title="Đăng ký">
             {field('Gói', e.package_code)}
@@ -258,7 +259,9 @@ export function EnrollmentRecordPage() {
                   <tbody>
                     {classes.map((c) => (
                       <tr key={`${c.class_id}-${c.start_date}`} className="border-t border-border">
-                        <td className="px-3 py-2">{c.class_code}</td>
+                        <td className="px-3 py-2">
+                          {recordLink(`/crm/lop/${c.class_id}`, c.class_code)}
+                        </td>
                         <td className="px-3 py-2">{formatDate(c.start_date)}</td>
                         <td className="px-3 py-2">{c.end_date ? formatDate(c.end_date) : '—'}</td>
                         <td className="px-3 py-2 text-right tabular">
@@ -383,5 +386,14 @@ function RecentLedger({ enrollmentId }: { enrollmentId: string }) {
         },
       ]}
     />
+  );
+}
+
+/** Liên kết tới một bản ghi trong trang ghi danh (cùng kiểu với liên kết Đơn hàng). */
+function recordLink(to: string, label: string) {
+  return (
+    <FromLink to={to} className="text-link hover:underline">
+      {label}
+    </FromLink>
   );
 }

@@ -3,8 +3,11 @@ import { useQuery } from '@tanstack/react-query';
 import { rpc, useDb } from '../../lib/db';
 import type { ParentSummary, StudentSummary } from './summaryLogic';
 
+/** Gốc khoá của mọi thẻ tóm tắt hồ sơ: làm mới gốc này là làm mới thẻ của mọi hồ sơ đang mở. */
+export const RECORD_SUMMARY_ROOT = 'record-summary';
+
 export const recordSummaryKey = (entityType: 'PARENT' | 'STUDENT', entityId: string) => [
-  'record-summary',
+  RECORD_SUMMARY_ROOT,
   entityType,
   entityId,
 ];
