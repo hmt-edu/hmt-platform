@@ -39,6 +39,7 @@ select u.id, 'Giả ' || u.key, u.key || '@p995.hoamatoan.invalid', (select id f
 insert into app.user_role (user_id, role_code)
 select u.id, v.role from u join (values ('admin', 'ADMIN'), ('cskh1', 'CSKH'), ('cskh5', 'CSKH'), ('bm1', 'BRANCH_MANAGER'), ('ke1', 'ACCOUNTANT')) as v (key, role) on v.key = u.key;
 select pg_temp.sudo($$insert into app.feature_flag (module_code, branch_id, enabled) select 'BAN_HANG', id, true from app.branch where code in ('CS1', 'CS5')
+  on conflict (module_code, branch_id) do update set enabled = true$$);
 
 -- Dữ liệu: lớp Toán LOP995 (Offline, mặc định của lớp) có em A (ghi danh không ghi hình thức) và em B (ghi danh Online); lớp LOP995M (OMO) có em C không ghi hình thức.
 select pg_temp.sudo($$insert into app.parent (code, full_name, phone, branch_id) values ('PH995', 'Phụ huynh giả 995', '0900995001', (select id from app.branch where code = 'CS1'))$$);
