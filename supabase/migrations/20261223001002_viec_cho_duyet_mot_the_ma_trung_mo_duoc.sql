@@ -7,6 +7,11 @@
 --    đã trả id null (E67), nên không lộ gì thêm.
 -- 3) app.list_student_tests (chép mig 773): TS 42. Thêm 'parent_phone' cho cột SĐT ở danh sách Phiếu Test
 --    (export_student_tests đã có từ mig 902). Không thêm join: app.parent pa đã join sẵn.
+--    Phạm vi DUOC_PHAN_CONG (giáo viên, trợ giảng chấm) không ra tên, SĐT phụ huynh (R-GV-13, Ra soát và Chat 03:40).
+-- 5) app.student_test_filtered (chép mig 863): lỗi đang có trên main. search_text có tên, SĐT phụ huynh, nên giáo viên gõ SĐT là dò
+--    được. Phạm vi DUOC_PHAN_CONG nay chỉ tìm theo mã phiếu và tên học sinh. Phạm vi khác giữ nguyên.
+-- 6) app.export_student_tests (chép mig 902): phạm vi DUOC_PHAN_CONG không ra tên, SĐT phụ huynh (ma trận mặc định giáo viên
+--    không có Xuất; che phòng khi Admin bật).
 -- 4) app.test_grade_suggestion (mới): TS 34, gợi ý Khối ở hộp Tạo phiếu Test từ năm sinh. Dùng lại luật khối mig 950
 --    (app.student_grade, đã thu quyền gọi thẳng), không viết luật mới; chỉ đổi số khối ra mã danh mục GRADE (K02..K12).
 
@@ -225,9 +230,11 @@ begin
              'id', p.id, 'code', p.code, 'opportunity_id', p.opportunity_id, 'opportunity_code', o.code,
              'opportunity_stage_code', o.stage_code, 'opportunity_substage_code', o.substage_code,
              'student_id', p.student_id, 'student_code', s.code, 'student_name', s.full_name,
-             'student_birth_year', s.birth_year, 'parent_name', pa.full_name,
-             -- Luật 1002 (Soi UX TS 42): SĐT phụ huynh để sale gọi nhắc test ngay từ danh sách.
-             'parent_phone', pa.phone,
+             'student_birth_year', s.birth_year,
+             -- Luật 1002 (Soi UX TS 42; R-GV-13, thư Chat 03:40): SĐT phụ huynh để sale gọi nhắc test ngay từ danh sách.
+             -- Phạm vi DUOC_PHAN_CONG (giáo viên, trợ giảng chấm) không thấy tên, SĐT phụ huynh.
+             'parent_name', case when v_scope = 'DUOC_PHAN_CONG' then null else pa.full_name end,
+             'parent_phone', case when v_scope = 'DUOC_PHAN_CONG' then null else pa.phone end,
              'subject_code', p.subject_code, 'grade_code', p.grade_code, 'mode_code', p.mode_code, 'level_code', p.level_code,
              'exam_name', p.exam_name, 'scheduled_at', p.scheduled_at, 'status_code', p.status_code,
              'branch_code', b.code, 'test_branch_code', tb.code, 'created_branch_code', cb.code,
@@ -287,5 +294,199 @@ revoke execute on function app.test_grade_suggestion(integer, uuid) from public,
 grant execute on function app.test_grade_suggestion(integer, uuid) to authenticated;
 comment on function app.test_grade_suggestion(integer, uuid) is 'Gợi ý mã Khối từ năm sinh cho hộp Tạo phiếu Test (luật mig 950).';
 
+
+create or replace function app.student_test_filtered(p_filters jsonb, p_scope text, p_with_status boolean DEFAULT true)
+ RETURNS SETOF app.student_test
+ LANGUAGE plpgsql
+ STABLE SECURITY DEFINER
+ SET search_path TO ''
+AS $function$
+declare
+  v_my_branch uuid := app.current_branch_id();
+  v_my_branches uuid[] := (select app.my_branch_ids());
+  v_me uuid := auth.uid();
+  v_q text := app.fold_text(nullif(btrim(coalesce(p_filters ->> 'q', '')), ''));
+  v_status text[] := array(select jsonb_array_elements_text(p_filters -> 'status'));
+  v_subject text[] := array(select jsonb_array_elements_text(p_filters -> 'subject'));
+  v_mode text[] := array(select jsonb_array_elements_text(p_filters -> 'mode'));
+  v_level text[] := array(select jsonb_array_elements_text(p_filters -> 'level'));
+  v_branch uuid := nullif(p_filters ->> 'branch_id', '')::uuid;
+  v_test_branch uuid := nullif(p_filters ->> 'test_branch_id', '')::uuid;
+  v_room uuid := nullif(p_filters ->> 'room_id', '')::uuid;
+  v_owner uuid := nullif(p_filters ->> 'owner_id', '')::uuid;
+  v_grader uuid := nullif(p_filters ->> 'grader_id', '')::uuid;
+  v_mine boolean := coalesce((p_filters ->> 'mine')::boolean, false);
+  v_created_by_me boolean := coalesce((p_filters ->> 'created_by_me')::boolean, false);
+  v_grader_mine boolean := coalesce((p_filters ->> 'grader_mine')::boolean, false);
+  v_mine_roles text[] := array(select jsonb_array_elements_text(p_filters -> 'mine_roles'));
+  v_when text[] := array(select jsonb_array_elements_text(p_filters -> 'when'));
+  v_opp uuid := nullif(p_filters ->> 'opportunity_id', '')::uuid;
+  v_student uuid := nullif(p_filters ->> 'student_id', '')::uuid;
+  v_from timestamptz := nullif(p_filters ->> 'from', '')::timestamptz;
+  v_to timestamptz := nullif(p_filters ->> 'to', '')::timestamptz;
+  v_late timestamptz := nullif(p_filters ->> 'late_before', '')::timestamptz;
+  -- Khoá mới (mig 773).
+  v_grade text[] := array(select jsonb_array_elements_text(p_filters -> 'grade'));
+  v_created_branch uuid := nullif(p_filters ->> 'created_branch_id', '')::uuid;
+  v_created_by uuid := nullif(p_filters ->> 'created_by_id', '')::uuid;
+  v_exam_name text := nullif(p_filters ->> 'exam_name', '');
+  v_exam_q text := app.fold_text(nullif(btrim(coalesce(p_filters ->> 'exam_q', '')), ''));
+  v_suggested_level text[] := array(select jsonb_array_elements_text(p_filters -> 'suggested_level'));
+  v_suggested_framework text[] := array(select jsonb_array_elements_text(p_filters -> 'suggested_framework'));
+  v_cancel_reason text[] := array(select jsonb_array_elements_text(p_filters -> 'cancel_reason'));
+  v_opp_stage text[] := array(select jsonb_array_elements_text(p_filters -> 'opp_stage'));
+  v_opp_substage text[] := array(select jsonb_array_elements_text(p_filters -> 'opp_substage'));
+  v_created_from timestamptz := nullif(p_filters ->> 'created_from', '')::timestamptz;
+  v_created_to timestamptz := nullif(p_filters ->> 'created_to', '')::timestamptz;
+  -- Khoá «để trống» (mig 774): mở nhóm «Chưa có». Mỗi trường một khoá riêng để nhóm hai cấp ghép được.
+  v_grader_empty boolean := coalesce((p_filters ->> 'grader_empty')::boolean, false);
+  v_room_empty boolean := coalesce((p_filters ->> 'room_empty')::boolean, false);
+  v_creator_empty boolean := coalesce((p_filters ->> 'creator_empty')::boolean, false);
+  v_exam_empty boolean := coalesce((p_filters ->> 'exam_empty')::boolean, false);
+  v_suggested_level_empty boolean := coalesce((p_filters ->> 'suggested_level_empty')::boolean, false);
+  v_suggested_framework_empty boolean := coalesce((p_filters ->> 'suggested_framework_empty')::boolean, false);
+  v_cancel_reason_empty boolean := coalesce((p_filters ->> 'cancel_reason_empty')::boolean, false);
+  v_opp_substage_empty boolean := coalesce((p_filters ->> 'opp_substage_empty')::boolean, false);
+  v_day_start timestamptz := date_trunc('day', now() at time zone 'Asia/Ho_Chi_Minh') at time zone 'Asia/Ho_Chi_Minh';
+  v_day_end timestamptz := (date_trunc('day', now() at time zone 'Asia/Ho_Chi_Minh') + interval '1 day') at time zone 'Asia/Ho_Chi_Minh';
+begin
+  if p_scope is null then
+    return;
+  end if;
+  return query
+    select t.*
+      from app.student_test t
+     where (p_scope = 'TOAN_HE_THONG'
+            or (p_scope = 'CO_SO' and (cardinality(v_my_branches) = 1 and t.branch_id = v_my_branches[1] or cardinality(v_my_branches) > 1 and t.branch_id = any (v_my_branches)))
+            or (p_scope = 'DUOC_PHAN_CONG' and (t.grader_id = v_me or t.owner_id = v_me)))
+       -- Luật 1002 (R-GV-13, thư Chat 03:40): phạm vi DUOC_PHAN_CONG (giáo viên, trợ giảng chấm) chỉ tìm theo mã phiếu, tên
+       -- học sinh, tên đề, mã cũ (như search_text, bỏ tên và SĐT phụ huynh). search_text có tên, SĐT phụ huynh nên tìm theo nó sẽ cho dò SĐT. Tập phiếu của người được phân công nhỏ.
+       and (v_q is null
+            or (p_scope <> 'DUOC_PHAN_CONG' and t.search_text like '%' || v_q || '%')
+            or (p_scope = 'DUOC_PHAN_CONG'
+                and app.fold_text(t.code || ' ' || coalesce((select s.full_name from app.student s where s.id = t.student_id), '')
+                                  || ' ' || coalesce(t.exam_name, '') || ' ' || coalesce(t.legacy_ref, ''))
+                    like '%' || v_q || '%'))
+       and (not p_with_status or cardinality(v_status) = 0 or t.status_code = any (v_status))
+       and (cardinality(v_subject) = 0 or t.subject_code = any (v_subject))
+       and (cardinality(v_mode) = 0 or t.mode_code = any (v_mode))
+       and (cardinality(v_level) = 0 or t.level_code = any (v_level))
+       and (v_branch is null or t.branch_id = v_branch)
+       and (v_test_branch is null or t.test_branch_id = v_test_branch)
+       and (v_room is null or t.room_id = v_room)
+       and (v_owner is null or t.owner_id = v_owner)
+       and (v_grader is null or t.grader_id = v_grader)
+       and (not v_mine or t.owner_id = v_me)
+       and (not v_created_by_me or t.created_by = v_me)
+       and (not v_grader_mine or t.grader_id = v_me)
+       and (cardinality(v_mine_roles) = 0
+        or ('OWNER' = any (v_mine_roles) and t.owner_id = v_me)
+        or ('CREATOR' = any (v_mine_roles) and t.created_by = v_me)
+        or ('GRADER' = any (v_mine_roles) and t.grader_id = v_me))
+       and (cardinality(v_when) = 0
+        or ('OVERDUE' = any (v_when) and t.status_code = 'DRAFT' and t.scheduled_at < v_day_start)
+        or ('TODAY' = any (v_when) and t.scheduled_at >= v_day_start and t.scheduled_at < v_day_end)
+        or ('UPCOMING' = any (v_when) and t.scheduled_at >= v_day_end))
+       and (v_opp is null or t.opportunity_id = v_opp)
+       and (v_student is null or t.student_id = v_student)
+       and (v_from is null or t.scheduled_at >= v_from)
+       and (v_to is null or t.scheduled_at < v_to)
+       and (v_late is null or (t.status_code = 'DRAFT' and t.scheduled_at < v_late))
+       and (cardinality(v_grade) = 0 or t.grade_code = any (v_grade))
+       and (v_created_branch is null or t.created_branch_id = v_created_branch)
+       and (v_created_by is null or t.created_by = v_created_by)
+       and (v_exam_name is null or t.exam_name = v_exam_name)
+       and (v_exam_q is null or app.fold_text(coalesce(t.exam_name, '')) like '%' || v_exam_q || '%')
+       and (cardinality(v_suggested_level) = 0 or t.suggested_level_code = any (v_suggested_level))
+       and (cardinality(v_suggested_framework) = 0 or t.suggested_framework_code = any (v_suggested_framework))
+       and (cardinality(v_cancel_reason) = 0 or t.cancel_reason_code = any (v_cancel_reason))
+       and ((cardinality(v_opp_stage) = 0 and cardinality(v_opp_substage) = 0)
+        or exists (select from app.opportunity o
+                    where o.id = t.opportunity_id
+                      and (cardinality(v_opp_stage) = 0 or o.stage_code = any (v_opp_stage))
+                      and (cardinality(v_opp_substage) = 0 or o.substage_code = any (v_opp_substage))))
+       and (v_created_from is null or t.created_at >= v_created_from)
+       and (v_created_to is null or t.created_at < v_created_to)
+       and (not v_grader_empty or t.grader_id is null)
+       and (not v_room_empty or t.room_id is null)
+       and (not v_creator_empty or t.created_by is null)
+       and (not v_exam_empty or coalesce(t.exam_name, '') = '')
+       and (not v_suggested_level_empty or t.suggested_level_code is null)
+       and (not v_suggested_framework_empty or t.suggested_framework_code is null)
+       and (not v_cancel_reason_empty or t.cancel_reason_code is null)
+       and (not v_opp_substage_empty
+        or exists (select from app.opportunity o where o.id = t.opportunity_id and o.substage_code is null));
+end;
+$function$;
+
+create or replace function app.export_student_tests(p_filters jsonb DEFAULT '{}'::jsonb, p_sort text DEFAULT 'time_desc'::text)
+ RETURNS jsonb
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO ''
+AS $function$
+declare
+  v_scope text;
+  v_max integer := app.get_setting_int('export_max_rows');
+  v_total bigint;
+  v_rows jsonb;
+  v_count integer;
+begin
+  -- Phạm vi dòng lấy từ quyền Xuất (không phải Xem).
+  v_scope := app.permission_scope('STUDENT_TEST', 'XUAT');
+  if v_scope is null then
+    perform app.raise_error('HMT_KHONG_CO_QUYEN', 'Bạn không có quyền xuất danh sách phiếu kiểm tra.');
+  end if;
+  with a as materialized (
+    select * from app.student_test_filtered(p_filters, v_scope)
+  ),
+  f as (
+    select a.* from a
+     order by case when p_sort = 'time_desc' then a.scheduled_at end desc,
+              case when p_sort = 'created_desc' then a.created_at end desc,
+              a.scheduled_at asc, a.id
+     limit v_max
+  )
+  select (select count(*) from a),
+         coalesce(jsonb_agg(jsonb_build_object(
+           'code', f.code, 'opportunity', o.code, 'student_name', s.full_name, 'student_birth_year', s.birth_year,
+           -- Luật 1002 (R-GV-13): phạm vi DUOC_PHAN_CONG không ra tên, SĐT phụ huynh (phòng khi Admin bật Xuất cho giáo viên).
+           'parent_name', case when v_scope = 'DUOC_PHAN_CONG' then null else pa.full_name end,
+           'parent_phone', case when v_scope = 'DUOC_PHAN_CONG' then null else pa.phone end,
+           'subject', su.name, 'grade', gr.name, 'mode', mo.name, 'level', le.name, 'exam_name', f.exam_name,
+           'scheduled_at', f.scheduled_at, 'status', st.name,
+           'branch', b.code, 'test_branch', tb.code, 'created_branch', cb.code, 'room', r.name,
+           'grader', app.staff_display_name(f.grader_id), 'owner', app.staff_display_name(f.owner_id),
+           'created_by', app.staff_display_name(f.created_by),
+           'score', f.score, 'suggested_level', sl.name, 'suggested_framework', sf.name,
+           'cancel_reason', cr.name, 'created_at', f.created_at,
+           'opp_stage', os.name, 'opp_substage', ob.name) order by case when p_sort = 'time_desc' then f.scheduled_at end desc,
+              case when p_sort = 'created_desc' then f.created_at end desc,
+              f.scheduled_at asc, f.id), '[]'::jsonb),
+         count(*)::integer
+    into v_total, v_rows, v_count
+    from f
+    join app.opportunity o on o.id = f.opportunity_id
+    join app.student s on s.id = f.student_id
+    join app.parent pa on pa.id = s.parent_id
+    join app.branch b on b.id = f.branch_id
+    join app.branch tb on tb.id = f.test_branch_id
+    join app.branch cb on cb.id = f.created_branch_id
+    left join app.room r on r.id = f.room_id
+    left join app.catalog_item st on st.catalog_code = 'TEST_STATUS' and st.code = f.status_code
+    left join app.catalog_item su on su.catalog_code = 'SUBJECT' and su.code = f.subject_code
+    left join app.catalog_item gr on gr.catalog_code = 'GRADE' and gr.code = f.grade_code
+    left join app.catalog_item mo on mo.catalog_code = 'TEST_MODE' and mo.code = f.mode_code
+    left join app.catalog_item le on le.catalog_code = 'TEST_LEVEL' and le.code = f.level_code
+    left join app.catalog_item sl on sl.catalog_code = 'LEVEL' and sl.code = f.suggested_level_code
+    left join app.catalog_item sf on sf.catalog_code = 'FRAMEWORK_LEVEL' and sf.code = f.suggested_framework_code
+    left join app.catalog_item cr on cr.catalog_code = 'TEST_CANCEL_REASON' and cr.code = f.cancel_reason_code
+    left join app.catalog_item os on os.catalog_code = 'OPP_STAGE' and os.code = o.stage_code
+    left join app.catalog_item ob on ob.catalog_code = 'OPP_SUBSTAGE' and ob.code = o.substage_code;
+  -- Ghi nhật ký xuất TRƯỚC khi trả dữ liệu (cùng giao dịch): lỗi ở đây thì không có file.
+  perform app.log_export('STUDENT_TEST', p_filters, v_count);
+  return jsonb_build_object('total', v_total, 'exported', v_count, 'truncated', v_total > v_count, 'rows', v_rows);
+end;
+$function$;
 
 select set_config('hmt.migration', '', false);

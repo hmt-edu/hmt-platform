@@ -538,3 +538,7 @@ Mig 1002 (Soi UX Tuyển sinh 23/12, TS 34, 42, 48, 56):
 - `app.list_student_tests` (chép mig 773): trả thêm `parent_phone`; danh sách Phiếu Test hiện SĐT dưới tên phụ huynh.
 - `app.test_grade_suggestion(năm sinh, cơ sở)` (mới, người đã đăng nhập gọi được): mã Khối gợi ý theo luật khối mig 950 (`app.student_grade`), chỉ trả mã có trong danh mục GRADE đang dùng. Hộp Tạo phiếu Test điền sẵn Khối, người dùng đổi được.
 - Kiểm thử: `supabase/tests/database/1002_viec_cho_duyet_mot_the_ma_trung_mo_duoc.test.sql`, Vitest `importMapping.test.ts` (`dupHref`).
+
+- **R-GV-13 (Ra soát, Chat 03:40):** phạm vi DUOC_PHAN_CONG (giáo viên, trợ giảng chấm test) không thấy tên, SĐT phụ huynh.
+  - `list_student_tests`, `export_student_tests` (chép 902) trả null cho hai cột này.
+  - `student_test_filtered` (chép 863) với phạm vi này chỉ tìm theo mã phiếu, tên học sinh, tên đề, mã cũ. Trước đây tìm cả `search_text` (có SĐT phụ huynh) nên giáo viên gõ SĐT là dò được: lỗi có từ mig 030, sửa ở đây.

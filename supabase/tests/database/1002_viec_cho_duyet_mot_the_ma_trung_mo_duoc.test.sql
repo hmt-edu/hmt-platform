@@ -2,7 +2,7 @@
 -- trùng khi xem được (TS 56), danh sách Phiếu Test có SĐT phụ huynh (TS 42). Dữ liệu giả.
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(12);
+select plan(18);
 
 create function pg_temp.claims(p_user uuid) returns void language plpgsql security definer as $$
 declare v_result jsonb;
@@ -16,13 +16,13 @@ create function pg_temp.res(p_result jsonb, p_row integer) returns jsonb languag
 grant execute on all functions in schema pg_temp to public;
 
 create temp table u (key text primary key, id uuid not null default gen_random_uuid());
-insert into u (key) values ('sales1'), ('bm1'), ('admin');
+insert into u (key) values ('sales1'), ('bm1'), ('admin'), ('gv1');
 grant select on u to authenticated;
 insert into auth.users (id, aud, role, email) select id, 'authenticated', 'authenticated', key || '@t1002.hoamatoan.invalid' from u;
 insert into app.user_account (id, display_name, login_name, branch_id, must_change_password)
 select id, 'Giả ' || key, key || '@t1002.hoamatoan.invalid', (select id from app.branch where code = 'CS1'), false from u;
 insert into app.user_role (user_id, role_code)
-select u.id, v.role from u join (values ('sales1', 'SALES'), ('bm1', 'BRANCH_MANAGER'), ('admin', 'ADMIN')) v (key, role) on v.key = u.key;
+select u.id, v.role from u join (values ('sales1', 'SALES'), ('bm1', 'BRANCH_MANAGER'), ('admin', 'ADMIN'), ('gv1', 'TEACHER')) v (key, role) on v.key = u.key;
 create function pg_temp.uid(p_key text) returns uuid language sql stable as $$ select id from u where key = p_key $$;
 create function pg_temp.cs(p_code text) returns uuid language sql stable security definer as $$ select id from app.branch where code = p_code $$;
 grant execute on function pg_temp.uid(text), pg_temp.cs(text) to public;
@@ -47,9 +47,11 @@ values (pg_temp.i('l5'), 'LDT1002', 'Chị CS5 giả', '0900010025', pg_temp.cs(
 -- Phiếu Test của phụ huynh có SĐT.
 insert into app.parent (id, code, full_name, phone, branch_id) values (pg_temp.i('p1'), 'PHT1002', 'Phụ huynh giả 1002', '0900010021', pg_temp.cs('CS1'));
 insert into app.student (id, code, parent_id, full_name, birth_year, branch_id) values (pg_temp.i('s1'), 'HST1002', pg_temp.i('p1'), 'Em Toán 1002', 2013, pg_temp.cs('CS1'));
-insert into app.student_test (id, code, opportunity_id, prospect_student_id, student_id, branch_id, test_branch_id, created_branch_id, subject_code, grade_code, mode_code, level_code, scheduled_at, owner_id)
+-- Giáo viên gv1 chấm phiếu này (phạm vi DUOC_PHAN_CONG). search_text ghi tay như trigger (trigger tắt khi dựng).
+insert into app.student_test (id, code, opportunity_id, prospect_student_id, student_id, branch_id, test_branch_id, created_branch_id, subject_code, grade_code, mode_code, level_code, scheduled_at, owner_id, grader_id, search_text)
 values (pg_temp.i('t1'), 'PKT1002', gen_random_uuid(), gen_random_uuid(), pg_temp.i('s1'), pg_temp.cs('CS1'), pg_temp.cs('CS1'), pg_temp.cs('CS1'),
-        'TOAN', 'K08', 'OFFLINE', 'CB', now() + interval '1 day', pg_temp.uid('bm1'));
+        'TOAN', 'K08', 'OFFLINE', 'CB', now() + interval '1 day', pg_temp.uid('bm1'), pg_temp.uid('gv1'),
+        app.fold_text('PKT1002 Em Toán 1002 Phụ huynh giả 1002 0900010021'));
 set local session_replication_role = origin;
 -- Khối mong đợi tính bằng chính hàm mig 950 (vai chủ DB, vì hàm đã thu quyền gọi thẳng).
 create temp table g as select 'K' || lpad(app.student_grade(2013, (select id from app.branch where code = 'CS1'))::text, 2, '0') as code;
@@ -92,6 +94,21 @@ create temp table t as select r from jsonb_array_elements(
   app.list_student_tests(jsonb_build_object('owner_id', pg_temp.uid('bm1')), 'time_asc', 100, 0) -> 'rows') r;
 select is((select r ->> 'parent_phone' from t where r ->> 'code' = 'PKT1002'), '0900010021', 'Danh sách Phiếu Test trả SĐT phụ huynh');
 select is((select r ->> 'parent_name' from t where r ->> 'code' = 'PKT1002'), 'Phụ huynh giả 1002', 'Danh sách Phiếu Test vẫn trả tên phụ huynh như cũ');
+select is((select count(*)::int from jsonb_array_elements(
+             app.list_student_tests(jsonb_build_object('q', '0900010021'), 'time_asc', 100, 0) -> 'rows') r
+            where r ->> 'code' = 'PKT1002'), 1, 'Phạm vi cơ sở trở lên vẫn tìm phiếu bằng SĐT phụ huynh');
+
+-- ===== R-GV-13 (thư Chat 03:40): giáo viên chấm không thấy, không dò được SĐT phụ huynh =====
+select pg_temp.claims(pg_temp.uid('gv1'));
+create temp table tg as select r from jsonb_array_elements(app.list_student_tests('{}'::jsonb, 'time_asc', 100, 0) -> 'rows') r;
+select is((select count(*)::int from tg where r ->> 'code' = 'PKT1002'), 1, 'Giáo viên chấm thấy phiếu mình được phân công');
+select is((select r ->> 'parent_phone' from tg where r ->> 'code' = 'PKT1002'), null, 'Chặn: giáo viên chấm không thấy SĐT phụ huynh');
+select is((select r ->> 'parent_name' from tg where r ->> 'code' = 'PKT1002'), null, 'Chặn: giáo viên chấm không thấy tên phụ huynh');
+select is((app.list_student_tests(jsonb_build_object('q', '0900010021'), 'time_asc', 100, 0) ->> 'total')::int, 0,
+          'Chặn: giáo viên chấm gõ SĐT phụ huynh không dò ra phiếu');
+select is((select count(*)::int from jsonb_array_elements(
+             app.list_student_tests(jsonb_build_object('q', 'em toan 1002'), 'time_asc', 100, 0) -> 'rows') r
+            where r ->> 'code' = 'PKT1002'), 1, 'Giáo viên chấm vẫn tìm phiếu theo tên học sinh');
 
 -- ===== TS 34: gợi ý Khối từ năm sinh, dùng luật mig 950 =====
 select pg_temp.claims(pg_temp.uid('sales1'));
