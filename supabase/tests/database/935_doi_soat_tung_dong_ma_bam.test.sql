@@ -38,6 +38,10 @@ select is(app.legacy_canon('nam', '2014-01-01'), '2014', 'Chuẩn hoá năm: 4 c
 select is(app.legacy_canon('chu', 'Toán'), 'toan', 'Chuẩn hoá chữ: tên môn');
 select is(app.legacy_canon('so', 'abc'), 'abc', 'Chuẩn hoá số: không đọc được số thì như chữ');
 select is(app.legacy_canon('chu', '   '), null, 'Chuẩn hoá: ô trống là trống');
+select is(app.legacy_canon('ten', '  Nguyễn   Văn ĐỨC '), 'nguyễn văn đức', 'Chuẩn hoá họ tên: GIỮ DẤU, chữ thường, gộp khoảng trắng');
+select isnt(app.legacy_canon('ten', 'Nguyen Van Duc'), app.legacy_canon('ten', 'Nguyễn Văn Đức'), 'Chặn khớp sai: họ tên sai dấu không trùng');
+select is(app.legacy_hash('muoi-thu-0935-abcdef', 'ho_ten', 'nguyễn văn đức'),
+          'd8893fd2655bdc9ac78b864c71fbe0c7e5329c24b78304b3b2d682b483dcc8da', 'Mã băm họ tên có dấu trùng mã băm của script TS');
 select is(app.legacy_hash('muoi-thu-0935-abcdef', 'ho_ten', 'nguyen van duc'),
           '00f9025c9dd6cf44066b6aa1e7e2e4bdfa2f28637fea9ef6d0f3128c6dd3b762', 'Mã băm trường trùng mã băm của script TS');
 select is(app.legacy_hash('muoi-thu-0935-abcdef', 'ref', 'HS935-1'),
@@ -45,7 +49,7 @@ select is(app.legacy_hash('muoi-thu-0935-abcdef', 'ref', 'HS935-1'),
 
 -- ================= Nền: tài khoản, dữ liệu nạp giả =================
 create temp table u (key text primary key, id uuid not null default gen_random_uuid());
-insert into u (key) values ('admin'), ('sale5');
+insert into u (key) values ('admin'), ('sale5'), ('qtcs4');
 grant select on u to authenticated;
 create function pg_temp.uid(p_key text) returns uuid language sql stable as $$ select id from u where key = p_key $$;
 grant execute on all functions in schema pg_temp to public;
@@ -53,7 +57,8 @@ insert into auth.users (id, aud, role, email) select id, 'authenticated', 'authe
 insert into app.user_account (id, display_name, login_name, branch_id, must_change_password, legacy_ref)
 select u.id, 'Giả ' || u.key, u.key || '@nap935.hoamatoan.invalid', (select id from app.branch where code = 'CS5'), false,
        case u.key when 'sale5' then 'sale.cs5.n935' end from u;
-insert into app.user_role (user_id, role_code) select id, case key when 'admin' then 'ADMIN' else 'SALES' end from u;
+update app.user_account set branch_id = (select id from app.branch where code = 'CS4') where id = (select id from u where key = 'qtcs4');
+insert into app.user_role (user_id, role_code) select id, case key when 'sale5' then 'SALES' else 'ADMIN' end from u;
 update app.user_role set is_active = false where role_code = 'ADMIN' and is_active and user_id not in (select id from u);
 select pg_temp.sudo($$insert into app.feature_flag (module_code, branch_id, enabled) select 'VAN_HANH_LOP', id, true from app.branch where code = 'CS5'
   on conflict (module_code, branch_id) do update set enabled = true$$);
@@ -98,11 +103,12 @@ select is((select count(*) from fp, jsonb_array_elements(fp.j -> 'rows') r
             where fp.kind = 'hoc_sinh' and r ->> 'ref' in (app.legacy_hash('muoi-thu-0935-abcdef', 'ref', 'HS935-1'),
                                                         app.legacy_hash('muoi-thu-0935-abcdef', 'ref', 'HS935-2'))), 2::bigint,
           'Đúng: mỗi học sinh nạp một dòng, khoá là mã băm mã cũ');
-select ok(pg_temp.h('hoc_sinh', 'HS935-1', 'ho_ten', 'em gia mot'), 'Học sinh: mã băm họ tên khớp tên đã chuẩn hoá');
+select ok(pg_temp.h('hoc_sinh', 'HS935-1', 'ho_ten', 'em giả một'), 'Học sinh: mã băm họ tên giữ dấu');
+select ok(not pg_temp.h('hoc_sinh', 'HS935-1', 'ho_ten', 'em gia mot'), 'Chặn khớp sai: họ tên bỏ dấu không khớp');
 select ok(pg_temp.h('hoc_sinh', 'HS935-1', 'nam_sinh', '2014'), 'Học sinh: mã băm năm sinh');
 select ok(pg_temp.h('hoc_sinh', 'HS935-1', 'khoi', '6'), 'Học sinh: mã băm khối');
 select ok(pg_temp.h('hoc_sinh', 'HS935-1', 'sdt_ph', '0900935001'), 'Học sinh: mã băm SĐT phụ huynh');
-select ok(pg_temp.h('hoc_sinh', 'HS935-1', 'ten_ph', 'phu huynh gia'), 'Học sinh: mã băm tên phụ huynh');
+select ok(pg_temp.h('hoc_sinh', 'HS935-1', 'ten_ph', 'phụ huynh giả'), 'Học sinh: mã băm tên phụ huynh giữ dấu');
 select ok(pg_temp.h('hoc_sinh', 'HS935-1', 'co_so', 'cs5'), 'Học sinh: cơ sở khớp theo mã cơ sở');
 select ok(pg_temp.h('lop', 'L935-A', 'mon', 'toan'), 'Lớp: môn khớp theo tên danh mục');
 select ok(pg_temp.h('lop', 'L935-A', 'khoi', '6'), 'Lớp: khối là số (K06 → 6)');
@@ -112,6 +118,7 @@ select ok(pg_temp.h('lop', 'L935-A', 'trang_thai', 'mo'), 'Lớp: trạng thái 
 select ok(pg_temp.h('lop', 'L935-A', 'si_so_toi_da', '12'), 'Lớp: sĩ số tối đa');
 select ok(pg_temp.h('lop', 'L935-A', 'so_buoi_da_hoc', '4'), 'Lớp: số buổi đã học ở hệ thống cũ');
 select ok(pg_temp.h('lop', 'L935-A', 'ngay_khai_giang', '2026-07-18'), 'Lớp: ngày khai giảng');
+select ok(pg_temp.h('lop', 'L935-A', 'lich_hoc', '1 18:00-19:30'), 'Lớp: lịch học dạng chuẩn «thứ HH:MM-HH:MM» từ khung giờ');
 select ok(pg_temp.h('ghi_danh', 'GD935-1', 'ma_hs_cu', 'hs935-1'), 'Ghi danh: mã học sinh cũ');
 select ok(pg_temp.h('ghi_danh', 'GD935-1', 'ma_lop_cu', 'l935-a'), 'Ghi danh: mã lớp cũ');
 select ok(pg_temp.h('ghi_danh', 'GD935-1', 'trang_thai', 'dang hoc'), 'Ghi danh: trạng thái khớp theo tên danh mục');
@@ -123,7 +130,7 @@ select ok(pg_temp.h('co_hoi', '0900935002', 'nguon', 'facebook ads'), 'Cơ hội
 select ok(pg_temp.h('co_hoi', '0900935002', 'giai_doan', 'l2'), 'Cơ hội: giai đoạn');
 select ok(pg_temp.h('co_hoi', '0900935002', 'nguoi_phu_trach', 'sale.cs5.n935'), 'Cơ hội: người phụ trách theo tên đăng nhập cũ');
 select ok(pg_temp.h('co_hoi', '0900935002', 'sdt_ph', '0900935002'), 'Cơ hội: SĐT phụ huynh');
-select ok(pg_temp.h('co_hoi', '0900935002', 'ten_hs', 'em ba;em bon'), 'Cơ hội: danh sách em nối «;» theo vị trí');
+select ok(pg_temp.h('co_hoi', '0900935002', 'ten_hs', 'em ba;em bốn'), 'Cơ hội: danh sách em giữ dấu, nối «;» theo vị trí');
 select ok(pg_temp.h('co_hoi', '0900935002', 'nam_sinh', '2013;2015'), 'Cơ hội: năm sinh các em nối «;»');
 select is((select (r -> 'h' -> 'nhom_con') from fp, jsonb_array_elements(fp.j -> 'rows') r
             where fp.kind = 'co_hoi' and r ->> 'ref' = app.legacy_hash('muoi-thu-0935-abcdef', 'ref', '0900935002')), '[]'::jsonb,
@@ -150,7 +157,20 @@ select is(pg_temp.err($$select app.legacy_row_fingerprints('hoc_sinh', 'CS5', 'm
           'Chặn: người không phải Admin không xuất mã băm');
 select pg_temp.claims(pg_temp.uid('admin'), 'aal2');
 
--- Luật môi trường: bản chính (không có dòng STAGING) bị chặn khi tham số tắt; bật tham số thì chạy.
+-- Luật phạm vi: quản trị phạm vi cơ sở chỉ lấy cơ sở mình.
+-- Giả lập: hạ phạm vi ADMIN·XEM về Cơ sở mình. Dữ liệu thật không có trường hợp này (trigger permission_admin_keeps_admin giữ
+-- ADMIN·Quản trị toàn hệ thống); hàm vẫn kiểm để phòng khi luật đổi. Tắt trigger CHỈ trong giao dịch thử, hoàn tác cuối bài.
+select pg_temp.sudo($$alter table app.permission disable trigger permission_admin_keeps_admin$$);
+select pg_temp.sudo($$update app.permission set scope_code = 'CO_SO' where role_code = 'ADMIN' and module_code = 'ADMIN' and action_code = 'XEM'$$);
+select pg_temp.claims(pg_temp.uid('qtcs4'), 'aal2');
+select is(pg_temp.err($$select app.legacy_row_fingerprints('hoc_sinh', 'CS5', 'muoi-thu-0935-abcdef')$$), 'HMT_KHONG_CO_QUYEN',
+          'Chặn: quản trị phạm vi cơ sở không lấy mã băm cơ sở khác');
+select is(pg_temp.err($$select app.legacy_row_fingerprints('hoc_sinh', 'CS4', 'muoi-thu-0935-abcdef')$$), 'KHONG_LOI',
+          'Đúng: quản trị phạm vi cơ sở lấy được cơ sở mình');
+select pg_temp.sudo($$update app.permission set scope_code = 'TOAN_HE_THONG' where role_code = 'ADMIN' and module_code = 'ADMIN' and action_code = 'XEM'$$);
+select pg_temp.sudo($$alter table app.permission enable trigger permission_admin_keeps_admin$$);
+select pg_temp.claims(pg_temp.uid('admin'), 'aal2');
+: bản chính (không có dòng STAGING) bị chặn khi tham số tắt; bật tham số thì chạy.
 select pg_temp.sudo($$delete from app.deployment_env$$);
 select is(pg_temp.err($$select app.legacy_row_fingerprints('hoc_sinh', 'CS5', 'muoi-thu-0935-abcdef')$$), 'HMT_DOI_SOAT_CHUA_BAT',
           'Chặn: ngoài staging khi tham số legacy_fingerprint_enabled tắt');

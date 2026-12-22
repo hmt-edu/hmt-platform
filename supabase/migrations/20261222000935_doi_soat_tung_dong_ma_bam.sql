@@ -4,7 +4,8 @@
 -- Script scripts/doi-soat/tung-dong.ts đọc file nạp NAP_*.xlsx, chuẩn hoá + băm Y HỆT (cùng luật app.legacy_canon), so từng trường.
 --
 -- Luật chung:
---   (1) Chỉ Admin (ADMIN XEM), như app.import_export_check (mig 870).
+--   (1) Chỉ Admin (ADMIN XEM), như app.import_export_check (mig 870); phạm vi CO_SO chỉ cơ sở của mình (Chat 12:18: tránh lấy mã băm
+--       SĐT cơ sở khác bằng muối tự chọn rồi dò ngược).
 --   (2) Chỉ chạy khi app.deployment_env ghi STAGING, hoặc tham số legacy_fingerprint_enabled bật (để dùng trên bản chính khi nạp thật;
 --       mặc định tắt). Không có dòng deployment_env = bản chính.
 --   (3) Bắt buộc muối ≥ 16 ký tự: SĐT, năm sinh ít giá trị, không muối thì băm đoán ngược được.
@@ -13,13 +14,15 @@
 --       Trường trống ở hệ thống: mảng rỗng.
 --   (5) Phân trang theo mã băm mã cũ (≤ 500 dòng/lần), như mig 870.
 -- Chuẩn hoá (app.legacy_canon), kiểu:
---   chu  : bỏ dấu, chữ thường, gộp khoảng trắng (app.normalize_person_name; giống cách hàm nạp so tên và danh mục).
+--   chu  : bỏ dấu, chữ thường, gộp khoảng trắng (app.normalize_person_name; giống cách hàm nạp so danh mục). Dùng cho danh mục, mã.
+--   ten  : GIỮ DẤU (Unicode NFC), chữ thường, gộp khoảng trắng. Dùng cho họ tên: sai dấu phải ra LỆCH (Chat 12:18).
+--   lich : lịch học dạng chuẩn «thứ HH:MM-HH:MM» (thứ ISO 1..7), sắp theo thứ rồi giờ, nối «;». DB dựng từ khung giờ đang dùng
+--          (app.class_slot); script đọc chữ ở file theo cùng dạng app.import_parse_schedule; đọc không được thì CHƯA SO ĐƯỢC.
 --   sdt  : chỉ chữ số; 84xxxxxxxxx → 0xxxxxxxxx; 9 số → thêm 0 đầu.
 --   ngay : yyyy-mm-dd (10 ký tự đầu).
 --   so   : số thập phân dấu chấm, không dấu phân nghìn, bỏ số 0 thừa (làm tròn 6 chữ số lẻ). Không đọc được số thì như chữ.
 --   nam  : 4 chữ số đầu tiên.
--- Chưa so (ghi rõ trong tài liệu): lịch học của lớp (chữ tự do ở file, phải viết lại bộ đọc lịch), đơn giá ghi danh (file không có cột),
--- doanh_so (chờ mig 934 có bảng doanh số nạp).
+-- Không so: đơn giá ghi danh (file nạp không có cột; script ghi rõ trong kết quả); doanh_so làm ở mig sau (chờ #1598).
 
 select set_config('hmt.migration', 'on', false);
 
@@ -43,7 +46,9 @@ begin
   if v is null then
     return null;
   end if;
-  if p_type = 'sdt' then
+  if p_type = 'ten' then
+    return nullif(btrim(regexp_replace(lower(normalize(v, NFC) collate "und-x-icu"), '\s+', ' ', 'g')), '');
+  elsif p_type = 'sdt' then
     d := regexp_replace(v, '[^0-9]', '', 'g');
     if d ~ '^84[0-9]{9}$' then
       return '0' || substr(d, 3); -- allow-number: 84 mã nước, 9 chữ số thuê bao
@@ -106,11 +111,11 @@ stable
 set search_path = ''
 as $$
   select s.k, jsonb_build_object(
-           'ho_ten', app.legacy_hset(p_salt, 'ho_ten', 'chu', array[s.full_name]),
+           'ho_ten', app.legacy_hset(p_salt, 'ho_ten', 'ten', array[s.full_name]),
            'nam_sinh', app.legacy_hset(p_salt, 'nam_sinh', 'nam', array[s.birth_year::text]),
            'khoi', app.legacy_hset(p_salt, 'khoi', 'so', array[s.grade::text]),
            'sdt_ph', app.legacy_hset(p_salt, 'sdt_ph', 'sdt', array[p.phone, p.phone_2]),
-           'ten_ph', app.legacy_hset(p_salt, 'ten_ph', 'chu', array[p.full_name]),
+           'ten_ph', app.legacy_hset(p_salt, 'ten_ph', 'ten', array[p.full_name]),
            'co_so', app.legacy_hset(p_salt, 'co_so', 'chu', array[b.code, b.name]))
     from (select x.*, app.legacy_hash(p_salt, 'ref', x.legacy_ref) k from app.student x
            where x.branch_id = p_branch and x.legacy_ref is not null
@@ -121,7 +126,7 @@ as $$
    order by s.k
 $$;
 
--- Loại lop: môn, khối, loại (nhóm/kèm riêng), phân loại, sĩ số tối đa, trạng thái (mở/đóng), số buổi đã học, ngày khai giảng.
+-- Loại lop: môn, khối, loại (nhóm/kèm riêng), phân loại, sĩ số tối đa, trạng thái (mở/đóng), số buổi đã học, ngày khai giảng, lịch học.
 -- Trạng thái so theo NHÓM như hàm nạp (mig 927): file chỉ nhận chữ lớp mở/đóng; hệ thống NHAP, DA_DUYET = mở; DA_DONG, HUY = đóng.
 create or replace function app.legacy_fp_lop(p_branch uuid, p_salt text, p_after text, p_limit integer)
 returns table (ref text, h jsonb)
@@ -139,7 +144,11 @@ as $$
            'trang_thai', app.legacy_hset(p_salt, 'trang_thai', 'chu',
                            array[case when c.status_code in ('DA_DONG', 'HUY') then 'dong' else 'mo' end]),
            'so_buoi_da_hoc', app.legacy_hset(p_salt, 'so_buoi_da_hoc', 'so', array[c.legacy_sessions_done::text]),
-           'ngay_khai_giang', app.legacy_hset(p_salt, 'ngay_khai_giang', 'ngay', array[c.start_date::text]))
+           'ngay_khai_giang', app.legacy_hset(p_salt, 'ngay_khai_giang', 'ngay', array[c.start_date::text]),
+           'lich_hoc', app.legacy_hset(p_salt, 'lich_hoc', 'chu',
+                         array[(select string_agg(format('%s %s-%s', sl.weekday, to_char(sl.start_time, 'HH24:MI'), to_char(sl.end_time, 'HH24:MI')),
+                                                  ';' order by sl.weekday, sl.start_time, sl.end_time)
+                                  from app.class_slot sl where sl.class_id = c.id and sl.is_active)]))
     from (select x.*, app.legacy_hash(p_salt, 'ref', x.legacy_ref) k from app.class x
            where x.branch_id = p_branch and x.legacy_ref is not null
              and (p_after is null or app.legacy_hash(p_salt, 'ref', x.legacy_ref) > p_after)
@@ -194,7 +203,7 @@ as $$
            'nhom_con', app.legacy_hset(p_salt, 'nhom_con', 'chu', array[o.substage_code]),
            'nguoi_phu_trach', app.legacy_hset(p_salt, 'nguoi_phu_trach', 'chu', array[ua.username, ua.legacy_ref]),
            'sdt_ph', app.legacy_hset(p_salt, 'sdt_ph', 'sdt', array[p.phone, p.phone_2]),
-           'ten_hs', app.legacy_hset(p_salt, 'ten_hs', 'chu', array[em.ten]),
+           'ten_hs', app.legacy_hset(p_salt, 'ten_hs', 'ten', array[em.ten]),
            'nam_sinh', app.legacy_hset(p_salt, 'nam_sinh', 'chu', array[em.nam]),
            'ngay_chot', app.legacy_hset(p_salt, 'ngay_chot', 'ngay', array[o.external_order_closed_on::text]))
     from (select x.*, app.legacy_hash(p_salt, 'ref', x.legacy_ref) k from app.opportunity x
@@ -204,7 +213,7 @@ as $$
     join app.branch b on b.id = o.branch_id
     left join app.parent p on p.id = o.parent_id
     left join app.user_account ua on ua.id = o.owner_id
-    left join lateral (select string_agg(coalesce(app.legacy_canon('chu', ps.full_name), ''), ';' order by ps.position) ten,
+    left join lateral (select string_agg(coalesce(app.legacy_canon('ten', ps.full_name), ''), ';' order by ps.position) ten,
                               string_agg(coalesce(ps.birth_year::text, ''), ';' order by ps.position) nam
                          from app.prospect_student ps where ps.opportunity_id = o.id) em on true
    order by o.k
@@ -231,6 +240,14 @@ begin
   if not app.has_permission('ADMIN', 'XEM') then
     perform app.raise_error('HMT_KHONG_CO_QUYEN', 'Chỉ quản trị viên xuất mã băm đối soát.');
   end if;
+  select id into v_branch from app.branch where code = upper(btrim(coalesce(p_branch_code, '')));
+  if v_branch is null then
+    perform app.raise_error('HMT_KHONG_TIM_THAY', 'Không tìm thấy cơ sở.');
+  end if;
+  -- Luật phạm vi: quản trị phạm vi cơ sở chỉ lấy mã băm của cơ sở mình.
+  if not app.can_see_branch('ADMIN', 'XEM', v_branch) then
+    perform app.raise_error('HMT_KHONG_CO_QUYEN', 'Bạn chỉ xuất mã băm đối soát của cơ sở mình.');
+  end if;
   -- Luật môi trường: staging, hoặc tham số cho phép bật.
   if not coalesce((select e.env_code = 'STAGING' from app.deployment_env e), false)
      and not coalesce(app.get_setting('legacy_fingerprint_enabled', null)::boolean, false) then
@@ -238,15 +255,11 @@ begin
   end if;
   -- Luật loại.
   if v_kind not in ('hoc_sinh', 'lop', 'ghi_danh', 'co_hoi') then
-    perform app.raise_error('HMT_NAP_LOAI_SAI', 'Loại phải là hoc_sinh, lop, ghi_danh hoặc co_hoi (doanh_so làm sau mig 934).');
+    perform app.raise_error('HMT_NAP_LOAI_SAI', 'Loại phải là hoc_sinh, lop, ghi_danh hoặc co_hoi (doanh_so làm ở mig sau).');
   end if;
   -- Luật muối.
   if p_salt is null or char_length(p_salt) < 16 then -- allow-number: độ dài tối thiểu của muối
     perform app.raise_error('HMT_NAP_SO_SAI', 'Cần chuỗi muối từ 16 ký tự để băm.');
-  end if;
-  select id into v_branch from app.branch where code = upper(btrim(coalesce(p_branch_code, '')));
-  if v_branch is null then
-    perform app.raise_error('HMT_KHONG_TIM_THAY', 'Không tìm thấy cơ sở.');
   end if;
 
   -- Trang theo mã băm mã cũ: mỗi hàm con chỉ băm từng trường cho đúng các dòng của trang (tránh băm cả cơ sở mỗi lần gọi).
@@ -272,5 +285,7 @@ revoke execute on function app.legacy_canon(text, text), app.legacy_hash(text, t
   app.legacy_fp_ghi_danh(uuid, text, text, integer), app.legacy_fp_co_hoi(uuid, text, text, integer),
   app.legacy_row_fingerprints(text, text, text, text, integer) from public, anon, authenticated;
 grant execute on function app.legacy_row_fingerprints(text, text, text, text, integer) to authenticated;
+-- Chuẩn hoá và băm là hàm thuần (không đọc bảng nào): cho gọi để người kiểm và pgTAP tự tính mã băm một giá trị.
+grant execute on function app.legacy_canon(text, text), app.legacy_hash(text, text, text) to authenticated;
 
 select set_config('hmt.migration', '', false);

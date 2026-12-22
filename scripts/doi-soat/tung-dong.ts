@@ -3,7 +3,7 @@
 import { createHash } from 'node:crypto';
 import type { Dong } from './doc-bang.ts';
 
-export type KieuChuan = 'chu' | 'sdt' | 'ngay' | 'so' | 'nam';
+export type KieuChuan = 'chu' | 'ten' | 'sdt' | 'ngay' | 'so' | 'nam';
 export type LoaiDoiSoat = 'hoc_sinh' | 'lop' | 'ghi_danh' | 'co_hoi';
 export const LOAI_DOI_SOAT: LoaiDoiSoat[] = ['hoc_sinh', 'lop', 'ghi_danh', 'co_hoi'];
 
@@ -52,6 +52,11 @@ function chuanSo(v: string): string {
 export function chuanHoa(kieu: KieuChuan, giaTri: string | null | undefined): string | null {
   const v = (giaTri ?? '').trim();
   if (v === '') return null;
+  // Họ tên GIỮ DẤU (Chat 12:18): sai dấu phải ra LỆCH.
+  if (kieu === 'ten') {
+    const t = v.normalize('NFC').toLowerCase().replace(/\s+/g, ' ').trim();
+    return t === '' ? null : t;
+  }
   if (kieu === 'sdt') {
     const d = v.replace(/[^0-9]/g, '');
     if (/^84[0-9]{9}$/.test(d)) return `0${d.slice(2)}`;
@@ -81,6 +86,8 @@ type Truong = {
   kieu: KieuChuan;
   lay: (d: Dong) => string | null;
   boQuaKhiTrong?: boolean;
+  // false khi bộ đọc không hiểu ô file (lịch học sai dạng): trường đó CHƯA SO ĐƯỢC, không tính KHỚP.
+  docDuoc?: (d: Dong) => boolean;
 };
 
 const o = (cot: string) => (d: Dong) => d[cot] ?? null;
@@ -94,6 +101,38 @@ function nhomTrangThaiLop(v: string | undefined): string | null {
 }
 const laLopRieng = (d: Dong) => gapChu(d.loai_lop ?? '').includes('rieng');
 
+const LICH_MOT_KHUNG =
+  /^(?:th[ứu]\s*([2-7])|(?:ch[ủu]\s*nh[ậa]t|cn))\s*\(\s*([0-9]{1,2})h([0-9]{2})\s*-\s*([0-9]{1,2})h([0-9]{2})\s*\)$/i;
+const GIO_TOI_DA = 23; // allow-number: giờ lớn nhất của một ngày, như app.import_parse_schedule
+const PHUT_TOI_DA = 59; // allow-number: phút lớn nhất
+const CHU_NHAT = 7; // allow-number: Chủ nhật là thứ 7 theo ISO
+const hai = (n: string) => n.padStart(2, '0'); // allow-number: độ rộng 2 chữ số của giờ
+
+/**
+ * Lịch học dạng chuẩn «thứ HH:MM-HH:MM» (thứ ISO), sắp theo thứ rồi giờ, nối «;»; cùng dạng DB dựng từ app.class_slot.
+ * Đọc theo đúng mẫu app.import_parse_schedule (mig 105). Ô trống: '' (lớp riêng không lịch). Không đọc được: null.
+ */
+export function docLich(v: string | undefined): string | null {
+  const t = (v ?? '').trim();
+  if (t === '') return '';
+  const khung: [number, string, string][] = [];
+  for (const phan of t.split(';')) {
+    const m = LICH_MOT_KHUNG.exec(phan.trim());
+    if (!m) return null;
+    const [, thu, h1 = '', p1 = '', h2 = '', p2 = ''] = m;
+    if (
+      Number(h1) > GIO_TOI_DA ||
+      Number(h2) > GIO_TOI_DA ||
+      Number(p1) > PHUT_TOI_DA ||
+      Number(p2) > PHUT_TOI_DA
+    )
+      return null;
+    khung.push([thu ? Number(thu) - 1 : CHU_NHAT, `${hai(h1)}:${p1}`, `${hai(h2)}:${p2}`]);
+  }
+  khung.sort((a, b) => a[0] - b[0] || a[1].localeCompare(b[1]) || a[2].localeCompare(b[2]));
+  return khung.map(([w, a, b]) => `${w} ${a}-${b}`).join(';');
+}
+
 /** Danh sách em và năm sinh: tách «;», bỏ tên trống như mig 909, nối lại theo vị trí. */
 function emCuaCoHoi(d: Dong): { ten: string | null; nam: string | null } {
   const ten = (d.danh_sach_em ?? '')
@@ -103,7 +142,7 @@ function emCuaCoHoi(d: Dong): { ten: string | null; nam: string | null } {
   if (ten.length === 0) return { ten: null, nam: null };
   const nam = (d.nam_sinh ?? '').split(';').map((x) => x.trim());
   return {
-    ten: ten.map((x) => chuanHoa('chu', x) ?? '').join(';'),
+    ten: ten.map((x) => chuanHoa('ten', x) ?? '').join(';'),
     nam: ten.map((_, i) => nam[i] ?? '').join(';'),
   };
 }
@@ -111,11 +150,11 @@ function emCuaCoHoi(d: Dong): { ten: string | null; nam: string | null } {
 /** Trường so của từng loại; tên trường TRÙNG khoá jsonb của DB. */
 export const TRUONG: Record<LoaiDoiSoat, Truong[]> = {
   hoc_sinh: [
-    { ten: 'ho_ten', kieu: 'chu', lay: o('ho_ten') },
+    { ten: 'ho_ten', kieu: 'ten', lay: o('ho_ten') },
     { ten: 'nam_sinh', kieu: 'nam', lay: o('ngay_sinh') },
     { ten: 'khoi', kieu: 'so', lay: o('khoi') },
     { ten: 'sdt_ph', kieu: 'sdt', lay: o('sdt_ph') },
-    { ten: 'ten_ph', kieu: 'chu', lay: o('ho_ten_ph') },
+    { ten: 'ten_ph', kieu: 'ten', lay: o('ho_ten_ph') },
     { ten: 'co_so', kieu: 'chu', lay: o('co_so') },
   ],
   lop: [
@@ -131,6 +170,12 @@ export const TRUONG: Record<LoaiDoiSoat, Truong[]> = {
     { ten: 'trang_thai', kieu: 'chu', lay: (d) => nhomTrangThaiLop(d.tinh_trang) },
     { ten: 'so_buoi_da_hoc', kieu: 'so', lay: (d) => d.so_buoi_da_hoc?.trim() || '0' },
     { ten: 'ngay_khai_giang', kieu: 'ngay', lay: o('ngay_khai_giang'), boQuaKhiTrong: true },
+    {
+      ten: 'lich_hoc',
+      kieu: 'chu',
+      lay: (d) => docLich(d.lich_hoc),
+      docDuoc: (d) => docLich(d.lich_hoc) !== null,
+    },
   ],
   ghi_danh: [
     { ten: 'ma_hs_cu', kieu: 'chu', lay: o('hoc_sinh_ma_cu') },
@@ -150,7 +195,7 @@ export const TRUONG: Record<LoaiDoiSoat, Truong[]> = {
     { ten: 'nhom_con', kieu: 'chu', lay: o('nhom_con') },
     { ten: 'nguoi_phu_trach', kieu: 'chu', lay: o('nguoi_phu_trach') },
     { ten: 'sdt_ph', kieu: 'sdt', lay: o('sdt_ph') },
-    { ten: 'ten_hs', kieu: 'chu', lay: (d) => emCuaCoHoi(d).ten },
+    { ten: 'ten_hs', kieu: 'ten', lay: (d) => emCuaCoHoi(d).ten },
     { ten: 'nam_sinh', kieu: 'chu', lay: (d) => emCuaCoHoi(d).nam },
     { ten: 'ngay_chot', kieu: 'ngay', lay: o('ngay_chot_don_sheet') },
   ],
@@ -181,12 +226,21 @@ export function maCuCuaDong(loai: LoaiDoiSoat, d: Dong): string | null {
 }
 
 export type DongDb = { ref: string; h: Record<string, string[]> };
-export type KetQua = 'KHỚP' | 'THIẾU TRÊN STAGING' | 'THỪA TRÊN STAGING' | 'LỆCH';
+export type KetQua = 'KHỚP' | 'THIẾU TRÊN STAGING' | 'THỪA TRÊN STAGING' | 'LỆCH' | 'CHƯA SO ĐƯỢC';
+
+/** Trường không so, ghi rõ trong kết quả (Chat 12:18). */
+export const KHONG_SO: Record<LoaiDoiSoat, string[]> = {
+  hoc_sinh: [],
+  lop: [],
+  ghi_danh: ['don_gia'], // file nạp không có cột đơn giá
+  co_hoi: [],
+};
 export type DongKetQua = {
   ref: string; // mã băm mã cũ (không phải mã cũ)
   loai: LoaiDoiSoat;
   ket_qua: KetQua;
   truong_lech: string[];
+  truong_chua_so: string[];
 };
 
 /** So file với DB: mỗi mã cũ một dòng kết quả. File khớp một trường khi mã băm của nó nằm trong mảng chấp nhận của DB. */
@@ -210,33 +264,51 @@ export function soTungDong(
     daGap.add(ref);
     const h = db.get(ref);
     if (!h) {
-      out.push({ ref, loai, ket_qua: 'THIẾU TRÊN STAGING', truong_lech: [] });
+      out.push({ ref, loai, ket_qua: 'THIẾU TRÊN STAGING', truong_lech: [], truong_chua_so: [] });
       continue;
     }
     const lech: string[] = [];
+    const chuaSo: string[] = [];
     for (const t of TRUONG[loai]) {
       const chuan = chuanHoa(t.kieu, t.lay(d));
+      if (t.docDuoc && !t.docDuoc(d)) {
+        chuaSo.push(t.ten);
+        continue;
+      }
       if (chuan === null && t.boQuaKhiTrong) continue;
       const giaTri = bam(muoi, t.ten, chuan);
       const chapNhan = h[t.ten] ?? [];
       const khop = giaTri === null ? chapNhan.length === 0 : chapNhan.includes(giaTri);
       if (!khop) lech.push(t.ten);
     }
-    out.push({ ref, loai, ket_qua: lech.length ? 'LỆCH' : 'KHỚP', truong_lech: lech });
+    const ketQua: KetQua = lech.length ? 'LỆCH' : chuaSo.length ? 'CHƯA SO ĐƯỢC' : 'KHỚP';
+    out.push({ ref, loai, ket_qua: ketQua, truong_lech: lech, truong_chua_so: chuaSo });
   }
   for (const r of dongDb) {
     if (!daGap.has(r.ref))
-      out.push({ ref: r.ref, loai, ket_qua: 'THỪA TRÊN STAGING', truong_lech: [] });
+      out.push({
+        ref: r.ref,
+        loai,
+        ket_qua: 'THỪA TRÊN STAGING',
+        truong_lech: [],
+        truong_chua_so: [],
+      });
   }
   return out;
 }
 
 /** CSV kết quả: ref (băm), loại, kết quả, tên trường lệch. Không có giá trị gốc. */
 export function thanhCsv(dong: DongKetQua[]): string {
-  const dau = 'ma_cu_bam,loai,ket_qua,truong_lech';
-  return (
-    [dau, ...dong.map((r) => `${r.ref},${r.loai},${r.ket_qua},${r.truong_lech.join(';')}`)].join(
-      '\n',
-    ) + '\n'
+  const dau = 'ma_cu_bam,loai,ket_qua,truong_lech,truong_chua_so,truong_khong_so';
+  const dongCsv = dong.map((r) =>
+    [
+      r.ref,
+      r.loai,
+      r.ket_qua,
+      r.truong_lech.join(';'),
+      r.truong_chua_so.join(';'),
+      KHONG_SO[r.loai].join(';'),
+    ].join(','),
   );
+  return [dau, ...dongCsv].join('\n') + '\n';
 }

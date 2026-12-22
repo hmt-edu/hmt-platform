@@ -3,13 +3,14 @@
 //     [--loai hoc_sinh,lop,ghi_danh,co_hoi] [--co-hoi <xlsx|csv cơ hội>] [--ra <thư mục>]
 //   --db là file «Xuất kiểm tra đối soát» tải ở màn Nhập dữ liệu (có phần TUNG_DONG).
 //   Muối đọc từ biến môi trường HMT_DOI_SOAT_SALT (chuỗi hiện một lần khi xuất; không nhận qua dòng lệnh).
-// Ghi TUNG_DONG_<co_so>.csv (ma_cu_bam, loai, ket_qua, truong_lech) vào --ra; in số đếm theo loại.
+// Ghi TUNG_DONG_<co_so>.csv (ma_cu_bam, loai, ket_qua, truong_lech, truong_chua_so, truong_khong_so) vào --ra; in số đếm theo loại.
 // Không in, không ghi giá trị gốc hay mã cũ. Thoát 0 khi khớp hết, 1 khi có lệch/thiếu/thừa, 2 khi thiếu tham số.
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { docBangFile } from './doc-bang.ts';
 import {
   ghepTenPhuHuynh,
+  KHONG_SO,
   LOAI_DOI_SOAT,
   soTungDong,
   TAB_NAP,
@@ -58,11 +59,21 @@ for (const loai of loaiChon) {
   const kq = soTungDong(loai, dong, phan.TUNG_DONG[loai] ?? [], muoi, coSo);
   tatCa.push(...kq);
   const dem = (k: string) => kq.filter((r) => r.ket_qua === k).length;
-  const truong = new Map<string, number>();
-  for (const r of kq) for (const t of r.truong_lech) truong.set(t, (truong.get(t) ?? 0) + 1);
+  const demTruong = (lay: (r: DongKetQua) => string[]) => {
+    const m = new Map<string, number>();
+    for (const r of kq) for (const t of lay(r)) m.set(t, (m.get(t) ?? 0) + 1);
+    return [...m].map(([t, n]) => `${t} ${n}`).join(', ');
+  };
+  const lech = demTruong((r) => r.truong_lech);
+  const chuaSo = demTruong((r) => r.truong_chua_so);
   console.log(
-    `${coSo} ${loai}: KHỚP ${dem('KHỚP')} · LỆCH ${dem('LỆCH')} · THIẾU ${dem('THIẾU TRÊN STAGING')} · THỪA ${dem('THỪA TRÊN STAGING')}` +
-      (truong.size ? ` · trường lệch: ${[...truong].map(([t, n]) => `${t} ${n}`).join(', ')}` : ''),
+    `${coSo} ${loai}: KHỚP ${dem('KHỚP')} · LỆCH ${dem('LỆCH')} · CHƯA SO ĐƯỢC ${dem('CHƯA SO ĐƯỢC')}` +
+      ` · THIẾU ${dem('THIẾU TRÊN STAGING')} · THỪA ${dem('THỪA TRÊN STAGING')}` +
+      (lech ? ` · trường lệch: ${lech}` : '') +
+      (chuaSo ? ` · chưa so được: ${chuaSo}` : '') +
+      (KHONG_SO[loai].length
+        ? ` · không so: ${KHONG_SO[loai].join(', ')} (file nạp không có cột)`
+        : ''),
   );
 }
 mkdirSync(ra, { recursive: true });

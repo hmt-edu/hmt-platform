@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import {
   bam,
   chuanHoa,
+  docLich,
   ghepTenPhuHuynh,
   maCuCuaDong,
   soTungDong,
@@ -26,6 +27,7 @@ describe('Chuẩn hoá và băm giống DB (mig 935, cùng bộ ví dụ với p
     ['chu', 'Toán', 'toan'],
     ['so', 'abc', 'abc'],
     ['chu', '   ', null],
+    ['ten', '  Nguyễn   Văn ĐỨC ', 'nguyễn văn đức'],
   ] as const)('%s «%s» → %s', (kieu, vao, ra) => {
     expect(chuanHoa(kieu, vao)).toBe(ra);
   });
@@ -37,7 +39,24 @@ describe('Chuẩn hoá và băm giống DB (mig 935, cùng bộ ví dụ với p
     expect(bam(MUOI, 'ref', 'HS935-1')).toBe(
       'ac7b280440482add045cc5bdd1b53a0b50eee87652cf9db88c1cf0752fccbdf8',
     );
+    expect(bam(MUOI, 'ho_ten', 'nguyễn văn đức')).toBe(
+      'd8893fd2655bdc9ac78b864c71fbe0c7e5329c24b78304b3b2d682b483dcc8da',
+    );
     expect(bam(MUOI, 'ho_ten', null)).toBeNull();
+  });
+
+  it('họ tên sai dấu không trùng (giữ dấu)', () => {
+    expect(chuanHoa('ten', 'Nguyen Van Duc')).not.toBe(chuanHoa('ten', 'Nguyễn Văn Đức'));
+    // Dạng tổ hợp (NFD) và dựng sẵn (NFC) của cùng một chữ thì trùng.
+    expect(chuanHoa('ten', 'Đức'.normalize('NFD'))).toBe(chuanHoa('ten', 'Đức'));
+  });
+
+  it('lịch học: dạng chuẩn thứ ISO, sắp thứ tự; sai dạng thì không đọc được', () => {
+    expect(docLich('Thứ 7 (18h30-20h30); Thứ 2 (8h00-9h30)')).toBe('1 08:00-09:30;6 18:30-20:30');
+    expect(docLich('Chủ nhật (9h00-10h30)')).toBe('7 09:00-10:30');
+    expect(docLich('')).toBe('');
+    expect(docLich('Thứ 9 sáng')).toBeNull();
+    expect(docLich('Thứ 2 (25h00-26h00)')).toBeNull();
   });
 });
 
@@ -87,6 +106,28 @@ describe('So từng dòng', () => {
     expect(csv).not.toMatch(/L935|Toán|15/);
   });
 
+  it('lịch học sai dạng: CHƯA SO ĐƯỢC, không tính KHỚP', () => {
+    const [r] = soTungDong('lop', [{ ...dongLop, lich_hoc: 'Thứ 9 sáng' }], [dbLop], MUOI);
+    expect(r).toMatchObject({
+      ket_qua: 'CHƯA SO ĐƯỢC',
+      truong_lech: [],
+      truong_chua_so: ['lich_hoc'],
+    });
+  });
+
+  it('lịch học khớp khung giờ của DB', () => {
+    const db = { ...dbLop, h: { ...dbLop.h, lich_hoc: h('lich_hoc', '1 18:00-19:30') } };
+    const [r] = soTungDong('lop', [{ ...dongLop, lich_hoc: 'Thứ 2 (18h00-19h30)' }], [db], MUOI);
+    expect(r?.ket_qua).toBe('KHỚP');
+  });
+
+  it('ghi danh: CSV ghi rõ đơn giá không so', () => {
+    const csv = thanhCsv([
+      { ref: 'x', loai: 'ghi_danh', ket_qua: 'KHỚP', truong_lech: [], truong_chua_so: [] },
+    ]);
+    expect(csv.split('\n')[1]).toBe('x,ghi_danh,KHỚP,,,don_gia');
+  });
+
   it('thiếu trên staging và thừa trên staging', () => {
     const kq = soTungDong('lop', [{ ...dongLop, ma_lop_cu: 'L935-KHAC' }], [dbLop], MUOI);
     expect(kq.map((r) => r.ket_qua).sort()).toEqual(['THIẾU TRÊN STAGING', 'THỪA TRÊN STAGING']);
@@ -121,7 +162,7 @@ describe('So từng dòng', () => {
   it('cơ hội: danh sách em tách «;», bỏ trống, nối lại như DB', () => {
     const db: DongDb = {
       ref: bam(MUOI, 'ref', '0900935002') as string,
-      h: { ten_hs: h('ten_hs', 'em ba;em bon'), nam_sinh: h('nam_sinh', '2013;2015') },
+      h: { ten_hs: h('ten_hs', 'em ba;em bốn'), nam_sinh: h('nam_sinh', '2013;2015') },
     };
     const [r] = soTungDong(
       'co_hoi',
