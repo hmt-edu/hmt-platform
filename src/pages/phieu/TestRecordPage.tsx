@@ -359,7 +359,7 @@ function TestView({ record }: { record: TestRecord }) {
             label: 'Báo giá',
             icon: 'payment',
             count: 0,
-            unavailable: 'Có ở phần Bán hàng (giai đoạn sau)',
+            unavailable: 'Chưa mở được từ đây',
             onOpen: () => undefined,
           },
           {
@@ -367,7 +367,7 @@ function TestView({ record }: { record: TestRecord }) {
             label: 'Đơn hàng',
             icon: 'file',
             count: 0,
-            unavailable: 'Có ở phần Bán hàng (giai đoạn sau)',
+            unavailable: 'Chưa mở được từ đây',
             onOpen: () => undefined,
           },
           {
@@ -375,7 +375,7 @@ function TestView({ record }: { record: TestRecord }) {
             label: 'Học sinh',
             icon: 'training',
             count: 1,
-            unavailable: 'Có khi làm màn Khách hàng',
+            unavailable: 'Chưa mở được từ đây',
             onOpen: () => undefined,
           },
           {
@@ -518,7 +518,8 @@ function TestView({ record }: { record: TestRecord }) {
                 <DetailField
                   label="Môn"
                   mode="view"
-                  value={[record.subject_code, record.subject].filter(Boolean).join(' · ')}
+                  // Soi UX 22/12 (lô C7, TS dòng 35): «TOAN · Toán» lộ mã kỹ thuật; chỉ hiện tên môn.
+                  value={record.subject ?? record.subject_code}
                 />
                 <DetailField label="Khối test" mode="view" value={record.grade ?? ''} />
                 <DetailField label="Hình thức test" mode="view" value={record.mode ?? ''} />

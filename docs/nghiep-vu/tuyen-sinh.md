@@ -529,3 +529,5 @@ Hình thức học (migration 851, anh chốt 13/12/2026): cột `study_mode_cod
 - `app.change_lead_stage`: lead có cơ hội đang dùng (`opportunity.record_status = 'DANG_DUNG'`) không chuyển về C1 «Data mới» (`HMT_LEAD_CO_CO_HOI_VE_C1`). Áp cho mọi đường đổi giai đoạn: kéo thả Kanban, chọn ở bản ghi, giao kèm giai đoạn. Lead đang ở C1 sẵn thì không chặn.
 - `app.lead_board`: mỗi thẻ thêm `has_opportunity`; giao diện Kanban và thanh giai đoạn ở bản ghi lead báo lỗi ngay, không gọi máy chủ.
 - Kiểm thử: `supabase/tests/database/945_lead_co_co_hoi_khong_ve_c1.test.sql`, Vitest `leadStage.test.ts`.
+
+Sắp xếp hai chiều ở danh sách Lead (migration 956, Soi UX 22/12 lô TS-L4): `app.list_leads` và `app.export_leads` nhận thêm `p_sort` = `name_desc`, `next_appointment_desc`, `code_asc`, `code_desc`, `stage_asc`, `stage_desc` (giá trị cũ giữ nghĩa; giá trị lạ về mặc định mới nhất trước; thứ tự phụ luôn mới nhất trước rồi `id`). Màn Lead: bấm tiêu đề cột Phụ huynh, Mã, Stage, Lịch hẹn kế tiếp đi tăng → giảm → bỏ. Chưa sắp theo Sale phụ trách.

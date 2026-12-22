@@ -94,11 +94,13 @@ type Truong = {
 
 const o = (cot: string) => (d: Dong) => d[cot] ?? null;
 
-/** Mở hay đóng, như mig 927 đọc cột tinh_trang. */
+/**
+ * Mở hay đóng theo cột tinh_trang. Q-127 (anh 15:44 22/12): «Đóng» trên Sheet là ngừng tuyển, lớp vẫn chạy → nhóm mở.
+ * Chỉ «Đã đóng», «Kết thúc», «Huỷ» (lớp hết thật) là đóng. Mig 966: lớp riêng đã kết thúc nạp ở Đã đóng (DB cũng ra «dong»), không lịch.
+ */
 function nhomTrangThaiLop(v: string | undefined): string | null {
   const g = gapChu(v ?? '');
-  if (['da dong', 'dong', 'dong lop', 'ket thuc', 'da ket thuc', 'huy', 'da huy'].includes(g))
-    return 'dong';
+  if (['da dong', 'ket thuc', 'da ket thuc', 'huy', 'da huy'].includes(g)) return 'dong';
   return g === '' ? null : 'mo';
 }
 const laLopRieng = (d: Dong) => gapChu(d.loai_lop ?? '').includes('rieng');
@@ -175,7 +177,9 @@ export const TRUONG: Record<LoaiDoiSoat, Truong[]> = {
     {
       ten: 'lich_hoc',
       kieu: 'chu',
-      lay: (d) => docLich(d.lich_hoc),
+      // Mig 966: lớp riêng đã kết thúc nạp không lịch (không sinh buổi): so như ô trống.
+      lay: (d) =>
+        laLopRieng(d) && nhomTrangThaiLop(d.tinh_trang) === 'dong' ? '' : docLich(d.lich_hoc),
       docDuoc: (d) => docLich(d.lich_hoc) !== null,
     },
   ],

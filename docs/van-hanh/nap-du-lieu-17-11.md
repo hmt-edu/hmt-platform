@@ -40,7 +40,7 @@ Mỗi tab: bấm **Xem trước** trước. Xem trước không ghi gì; chỉ k
 | lich_hoc | Đúng dạng `Thứ 5 (19h00-21h00); Thứ 7 (18h30-20h30)`. Nhiều khung ngăn bằng dấu `;`. Chủ nhật viết `Chủ nhật` | Có |
 | so_buoi | **Số buổi CÒN LẠI kể từ 17/11/2026**, không phải tổng số buổi cả khoá | Có |
 | ma_gv | Số nhân sự của giáo viên, ví dụ 2001 (hệ thống ghép với mã GV2001) | Nên có |
-| ngay_khai_giang, si_so_toi_da, tinh_trang, co_so | Ngày khai giảng gốc, sĩ số, "Đang chạy" hoặc "Đã đóng", mã cơ sở (CS1...) | Có |
+| ngay_khai_giang, si_so_toi_da, tinh_trang, co_so | Ngày khai giảng gốc, sĩ số, "Đang chạy" hoặc "Đã đóng" (lớp hết thật, không nạp; lớp «Đóng» trên Sheet là ngừng tuyển, ghi "Đang chạy", Q-127), mã cơ sở (CS1...) | Có |
 
 Hệ thống chỉ sinh buổi từ 17/11/2026 trở đi. Buổi trước ngày đó không được sinh, nên không bị trừ giờ lần hai.
 

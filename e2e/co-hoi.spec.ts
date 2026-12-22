@@ -630,3 +630,52 @@ test('Cơ hội hiện ghi chú của lead gốc kèm nhãn "Từ Lead LD…"; g
   await expect(chatter.getByText(`Tư vấn ${setup.mark}`)).toBeVisible();
   await expect(chatter.getByText(/Từ Lead LD\d+/)).toHaveCount(1);
 });
+
+// Soi UX 22/12 (TS-L6 dòng 33): thanh L1–L8 không vừa 1568px, phải cuộn ngang mới thấy L6–L8.
+test('Thanh giai đoạn L1–L8 co vừa khung, thấy đủ tám bước không cuộn ngang', async ({
+  page,
+}, testInfo) => {
+  test.skip(isPhone(page), 'Điện thoại: thanh giai đoạn theo khuôn điện thoại.');
+  const setup = setupOf(testInfo.project.name);
+  await openRecord(page, setup.account, seeded.opportunity.fresh.id);
+  const bar = stageBar(page);
+  const box = await bar.boundingBox();
+  for (const code of ['L1', 'L8']) {
+    const step = await bar.getByRole('button', { name: new RegExp(`^${code}`) }).boundingBox();
+    expect(step).not.toBeNull();
+    expect((step?.x ?? 0) >= (box?.x ?? 0) - 1).toBe(true);
+    expect((step?.x ?? 0) + (step?.width ?? 0) <= (box?.x ?? 0) + (box?.width ?? 0) + 1).toBe(true);
+  }
+});
+
+// Soi UX 22/12 (TS-L6 dòng 38): «Chăm sóc lại» hiện đúng chỗ nút «Dừng chăm sóc» vừa bấm và chạy luôn không hỏi.
+test('Chăm sóc lại hỏi lại trước khi mở: Quay lại thì vẫn dừng, xác nhận thì mở lại', async ({
+  page,
+}, testInfo) => {
+  const setup = setupOf(testInfo.project.name);
+  await openRecord(page, setup.account, seeded.opportunity.skip.id);
+  await page.getByRole('button', { name: 'Dừng chăm sóc', exact: true }).click();
+  const stop = dialogOf(page, 'Dừng chăm sóc');
+  for (const label of ['Nhóm lý do', 'Lý do dừng chăm sóc']) {
+    await stop.getByRole('combobox', { name: label }).first().click();
+    await page.getByRole('option').first().click();
+  }
+  await stop.getByRole('button', { name: 'Dừng chăm sóc', exact: true }).click();
+  const resume = page.getByRole('button', { name: 'Chăm sóc lại', exact: true });
+  await expect(resume).toBeVisible();
+
+  await resume.click();
+  const ask = page.getByRole('alertdialog', { name: 'Chăm sóc lại cơ hội?' });
+  await expect(ask.getByText(/Khác Tái khai thác/)).toBeVisible();
+  await ask
+    .getByRole('button', { name: /Quay lại|Huỷ/ })
+    .first()
+    .click();
+  await expect(ask).toHaveCount(0);
+  await expect(resume).toBeVisible();
+
+  await resume.click();
+  await ask.getByRole('button', { name: 'Chăm sóc lại', exact: true }).click();
+  await expect(toastText(page, /^Đã chăm sóc lại /)).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Dừng chăm sóc', exact: true })).toBeVisible();
+});

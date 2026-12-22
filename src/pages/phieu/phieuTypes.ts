@@ -42,6 +42,7 @@ export type TaskDetail = {
     changes?: Record<string, string>;
     months?: number;
     start_date?: string;
+    return_date?: string;
     kind_code?: string;
     dest_branch_id?: string;
     enrollment_id?: string;

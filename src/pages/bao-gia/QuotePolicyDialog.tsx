@@ -88,7 +88,7 @@ function PolicyBody({
       open
       onOpenChange={onOpenChange}
       title="Chọn chính sách ưu đãi"
-      description="Chọn nhiều chính sách thì cộng dồn, nhưng tối đa một chính sách tặng giờ (Đ174). Tổng quá trần chỉ cảnh báo."
+      description="Chọn nhiều chính sách thì cộng dồn, nhưng tối đa một chính sách tặng giờ. Tổng quá trần chỉ cảnh báo."
       wide
       footer={
         <>

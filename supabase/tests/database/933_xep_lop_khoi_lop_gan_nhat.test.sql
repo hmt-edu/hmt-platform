@@ -87,8 +87,9 @@ select pg_temp.sudo($$update app.class set group_id = (select (app.create_class_
 -- Hồ sơ giả: em 1 khối 8 (hai ghi danh: N1 Đại NẠP không gói, P1 Hình có gói); em 2 chưa biết khối (N2 Đại không gói); em 3 Đang học lớp F (làm F đầy).
 select pg_temp.sudo($$insert into app.parent (code, full_name, phone, branch_id) values ('PHG931A', 'Phụ huynh giả 931', '0900931001', pg_temp.cs('CS1'))$$);
 select pg_temp.sudo($$insert into app.student (code, parent_id, full_name, birth_year, grade, branch_id)
-  select 'HSG931' || n, (select id from app.parent where code = 'PHG931A'), 'Em giả 931 ' || chr(64 + n), 2012,
-         case when n = 2 then null else 8 end, pg_temp.cs('CS1') from generate_series(1, 3) n$$);
+  select 'HSG931' || n, (select id from app.parent where code = 'PHG931A'), 'Em giả 931 ' || chr(64 + n),
+         -- Mig 950: khối tính từ năm sinh; em 2 «chưa có khối» = năm sinh ngoài khối 1..12.
+         case when n = 2 then 1990 else app.student_birth_year_for_grade(8::smallint, pg_temp.cs('CS1')) end, null, pg_temp.cs('CS1') from generate_series(1, 3) n$$);
 create function pg_temp.st(p_n integer) returns uuid language sql stable security definer as $$ select id from app.student where code = 'HSG931' || p_n $$;
 grant execute on all functions in schema pg_temp to public;
 select pg_temp.sudo($$insert into app.enrollment (code, student_id, parent_id, branch_id, package_id, subject_code, delivery_mode_code, status_code, purchased_hours)
@@ -105,7 +106,7 @@ select pg_temp.sudo($$insert into app.enrollment_class (enrollment_id, class_id,
 -- Thêm cho 933: em 2 (chưa có khối) từng học lớp A (K08, cũ hơn) rồi lớp K (K05, gần nhất), cả hai đã kết thúc; em 4 chưa có khối,
 -- chỉ có lớp cũ ghi khi nạp là lớp D (K08); em 5 chưa có khối, chưa từng có lớp.
 select pg_temp.sudo($$insert into app.student (code, parent_id, full_name, birth_year, grade, branch_id)
-  select 'HSG931' || n, (select id from app.parent where code = 'PHG931A'), 'Em giả 933 ' || chr(64 + n), 2012, null, pg_temp.cs('CS1') from generate_series(4, 5) n$$);
+  select 'HSG931' || n, (select id from app.parent where code = 'PHG931A'), 'Em giả 933 ' || chr(64 + n), 1990, null, pg_temp.cs('CS1') from generate_series(4, 5) n$$); -- Mig 950: năm sinh ngoài khối 1..12 = chưa có khối
 select pg_temp.sudo($$insert into app.enrollment (code, student_id, parent_id, branch_id, package_id, subject_code, delivery_mode_code, status_code, purchased_hours, legacy_ref)
   select v.code, pg_temp.st(v.n), (select parent_id from app.student where id = pg_temp.st(v.n)), pg_temp.cs('CS1'), null, 'DAI', 'OFF', v.status, 24, v.ref
     from (values ('GD933C2', 2, 'HOAN_THANH', null), ('GD933D2', 2, 'HOAN_THANH', null),
