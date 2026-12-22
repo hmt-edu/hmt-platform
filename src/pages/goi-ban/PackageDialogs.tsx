@@ -5,7 +5,18 @@ import { errorOf, useDb } from '../../lib/db';
 import { ConfirmDialog, FormDialog } from '../../ui/Dialogs';
 import { Field, TextField } from '../../ui/Field';
 import { Select } from '../../ui/Overlays';
-import { createPackage, editPackage, setPackageActive, type PackageRow } from './usePackageData';
+import { useDebounced } from '../../lib/useDebounced';
+import {
+  createPackage,
+  editPackage,
+  setPackageActive,
+  useLegacyRefTaken,
+  type PackageRow,
+} from './usePackageData';
+
+/** Câu dưới ô Mã cũ: báo trùng (QT-L4) nếu gói khác đang dùng mã này, ngược lại câu hướng dẫn thường. */
+const legacyHelp = (taken: { code: string } | null | undefined, normal: string) =>
+  taken ? packageDialogText.legacyTaken(taken.code) : normal;
 import { buildPackageCode, gradeRangeError, isHourType, packageDialogText } from './packageLogic';
 
 type Option = { value: string; label: string };
@@ -51,6 +62,7 @@ function CreateForm({ open, onOpenChange, types, subjects, grades, onDone }: Cre
   const [suffix, setSuffix] = useState('');
   const [name, setName] = useState('');
   const [legacy, setLegacy] = useState('');
+  const takenCreate = useLegacyRefTaken(useDebounced(legacy), null);
   const { busy, error, run } = useRun(onOpenChange, onDone);
   const hour = type !== '' && isHourType(type);
   const code = buildPackageCode({ type, subject, gradeFrom, gradeTo, suffix });
@@ -163,7 +175,7 @@ function CreateForm({ open, onOpenChange, types, subjects, grades, onDone }: Cre
           label="Mã cũ (Sheet)"
           value={legacy}
           onChange={(e) => setLegacy(e.target.value)}
-          help={packageDialogText.legacyCreateHelp}
+          help={legacyHelp(takenCreate.data, packageDialogText.legacyCreateHelp)}
         />
         <TextField
           label="Tên gói"
@@ -195,6 +207,7 @@ function EditForm({ row, onOpenChange, onDone }: EditProps & { row: PackageRow }
   const supabase = useDb();
   const [name, setName] = useState(row.name);
   const [legacy, setLegacy] = useState(row.legacy_ref ?? '');
+  const takenEdit = useLegacyRefTaken(useDebounced(legacy), row.id);
   const { busy, error, run } = useRun(onOpenChange, onDone);
   const changed = name.trim() !== row.name || legacy.trim() !== (row.legacy_ref ?? '');
   return (
@@ -219,7 +232,7 @@ function EditForm({ row, onOpenChange, onDone }: EditProps & { row: PackageRow }
           label="Mã cũ (Sheet)"
           value={legacy}
           onChange={(e) => setLegacy(e.target.value)}
-          help={packageDialogText.legacyHelp}
+          help={legacyHelp(takenEdit.data, packageDialogText.legacyHelp)}
         />
         <TextField
           label="Tên gói"
