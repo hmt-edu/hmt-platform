@@ -61,6 +61,16 @@ Chat giao 15:06, OK phân tích 15:25 22/12 sau lần nạp staging (~26 em họ
 - Báo cáo: M13 (luồng ghi danh) đếm theo cơ sở ghi danh, nên em học khác cơ sở tính cho cơ sở lớp; không báo cáo nào đọc `legacy_stop_date`, ngày dừng trống không đổi số.
 - Chưa làm: nạp lớp nguồn Đã đóng (chờ Chat chốt); phiếu tái tục của em học khác cơ sở vẫn chặn `HMT_HOC_SINH_KHAC_CO_SO` (mig 713).
 
+## Lớp Toán hai buổi thành lớp Đại số + Hình học trong nhóm lớp (Code A, 22/12/2026, migration 959)
+Q-130 anh OK, Chat giao 16:08 22/12; mã trung gian theo thư Chat 16:06 (migrate.md). Luật R-LOP-14, R-GD-14. Kiểm thử: `959_nap_dai_hinh_nhom_lop.test.sql`.
+- Mã trung gian: `ma_lop_cu` = mã Excel + «-Đ» / «-H» (8A1-Đ, 8A1-H), duy nhất nên không đụng khoá `legacy_ref` của lớp. Lớp không tách giữ mã cũ. Ô tìm lớp so `search_text` (mã + mã cũ) kiểu «chứa», nên gõ mã Excel gốc (8A1) ra cả hai lớp.
+- Tab Lớp, cột `ten_nhom` (không bắt buộc; = mã Excel gốc): `app.import_class_group` tìm hoặc tạo nhóm lớp (cơ sở + khối + tên), `app.create_class` gắn lớp và kiểm R-LOP-14 (`HMT_LOP_NHOM_SAI`, `HMT_LOP_NHOM_TRUNG_MON`). Có `ten_nhom` mà môn không phải Đại số / Hình học: `HMT_NAP_NHOM_SAI`.
+- Tab Ghi danh, cột `ma_lop_cu_2` (không bắt buộc): `ma_lop_cu` là lớp Đại, `ma_lop_cu_2` là lớp Hình (em Mix: hai lớp khác nhóm). `app.import_one_enrollment` rẽ nhánh sang `app.import_one_enrollment_pair`: hai ghi danh, `legacy_ref` = mã ghi danh cũ + `#DAI` / `#HINH`, mỗi ghi danh một quỹ giờ, một dòng sổ giờ đầu kỳ, một đơn đầu kỳ, một dòng đối chiếu (cùng `nguon_dong`). Sai lớp (không phải một Đại, một Hình): `HMT_NAP_DAI_HINH_SAI`, cả dòng không ghi.
+- Chia số: theo thời lượng buổi của hai lớp (`app.import_class_session_hours`, trung bình khung giờ đang dùng; thiếu khung thì chia đều). Phần Hình = tổng × tỉ lệ, cắt bớt (giờ 0,01, tiền đồng); phần Đại = tổng trừ phần Hình (phần lẻ dồn Đại, tổng đúng bằng file). Chia giờ đã học và giờ còn lại; giờ dự kiến Hình = đã học + còn lại của Hình (R-V2-32 đúng ở từng nửa). Nửa nào hết giờ thì học phí dồn nửa kia. `thoi_luong_buoi` mỗi nửa theo khung giờ của lớp đó.
+- Trống `ma_lop_cu_2` (em chỉ học một nửa): một ghi danh, giữ trọn số như cũ (`app.import_one_enrollment_one`, bản mig 947 đổi tên).
+- Nạp lại: Trùng khi cả hai nửa đã có; có một nửa thì nạp nốt nửa kia.
+- Lưu ý cho tab khác: dòng tra ghi danh theo mã ghi danh cũ (Số dư, sửa ngày vào lớp mig 939, cập nhật số dư mig 932) phải dùng mã có `#DAI` / `#HINH`.
+
 ## Lớp nạp đánh số buổi nối tiếp (Code C, 08/12/2026, migration 817)
 Anh chốt 08/12 (câu 2), Chat chốt cách làm 17:20. Kiểm thử: `817_nap_lop_danh_so_buoi_noi_tiep.test.sql`.
 - Cột mới `app.class.legacy_sessions_done`: số buổi đã học ở hệ thống cũ (lớp tạo mới: 0). Chỉ nạp dữ liệu ghi, màn Lớp không sửa.
