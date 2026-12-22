@@ -135,6 +135,15 @@ describe('Gia hạn bảo lưu (CSN-06b, R-GD-09)', () => {
     expect(holdEnrollmentChoices(options, 'GIA_HAN').map((x) => x.id)).toEqual(['b']);
     expect(holdEnrollmentChoices(options, 'MOI').map((x) => x.id)).toEqual(['a']);
   });
+  it('Mig 990: ghi danh Bảo lưu theo dữ liệu cũ, chưa có bảo lưu nào, được Bảo lưu mới; có bảo lưu đang chạy thì không', () => {
+    const withLegacy = { ...options, enrollments: [...options.enrollments, enr('c', 'BAO_LUU')] };
+    const legacy = new Map<string, string | null>([
+      ['c', null],
+      ['b', '2026-10-01'],
+    ]);
+    expect(holdEnrollmentChoices(withLegacy, 'MOI', legacy).map((x) => x.id)).toEqual(['a', 'c']);
+    expect(holdEnrollmentChoices(withLegacy, 'MOI').map((x) => x.id)).toEqual(['a']);
+  });
   it('Gia hạn gửi extends_hold_id của bản đang chạy; bảo lưu mới thì không', () => {
     expect(runningHold(options, 'b')?.id).toBe('h1');
     const payload = buildBusinessPayload('BAO_LUU', full, 'h1');

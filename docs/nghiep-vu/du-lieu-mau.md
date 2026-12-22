@@ -122,3 +122,9 @@ Dùng trước khi nạp dữ liệu thật của một cơ sở (ví dụ CS4) 
 - `app.demo_make_teaching_today` (668) chỉ gán giáo viên cho buổi không trùng giờ.
 - Thông báo [MẪU] chỉ tạo cho buổi đã đặt xong; nhắc tên ở lớp, học sinh chỉ khi người nhận đang dạy ít nhất một buổi của lớp.
 - Ghi chú của bộ (`notice`) ghi mã lỗi: `HMT_TRUNG_GIO_NGUOI_DAY` khi bỏ buổi vì trùng giờ; mã của lỗi bị nuốt ở mảnh buổi dạy hôm nay và mảnh cổng Giáo viên.
+
+## Buổi «đến giờ điểm danh» sát nửa đêm (migration 998, 23/12)
+- `app.demo_attendance_window(bây giờ, mốc nhắc, độ dài)`: khung giờ hôm nay của buổi mẫu (a), bắt đầu cách đây nửa mốc nhắc, dài một buổi, gọn trong ngày. Nội bộ, immutable.
+- Luật: giờ bắt đầu lùi sang hôm qua (tạo bộ từ 00:00 tới nửa mốc nhắc sau nửa đêm) thì khung là 00:00 tới 00:00 + độ dài buổi. Trước đây khung bị cắt thành cả ngày 00:00–23:59, luôn trùng buổi khác của người dạy, nên buổi (a) bị bỏ (giáo viên chỉ nhận 2 buổi Đã chốt). Sát cuối ngày vẫn cắt ở 23:59.
+- `app.demo_make_teacher_portal`: bản mig 835, chỉ thay phép tính khung bằng hàm trên.
+- Kiểm thử: `supabase/tests/database/998_du_lieu_mau_buoi_sat_nua_dem.test.sql` (giờ cố định 00:03, 12:00, 23:50).

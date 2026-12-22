@@ -14,7 +14,7 @@ Phạm vi: vai trò CRM có Học sinh · Xem toàn hệ thống; giáo viên v�
 Tình trạng học sinh (**quy tắc hiển thị tạm, chưa vào luật**): 1) có ghi danh Chờ xếp lớp, Đã xếp lớp hoặc Đang học → Đang học; 2) không thuộc (1) và có ghi danh Bảo lưu → Bảo lưu; 3) không thuộc (1), (2) và có ghi danh bất kỳ (Hoàn thành, Chuyển lớp, Dừng, Hoàn phí) → Dừng học; 4) chưa có ghi danh → Tiềm năng. "Có con đang học" của phụ huynh dùng cùng nhóm (1).
 
 ## Mig 981: ô đếm Cơ hội, Điểm gần nhất (Soi UX Khách hàng dòng 11, Chat 21:20 22/12)
-- `app.get_student_record` (chép bản 950): `counts.opportunities` = số cơ hội gắn em (`opportunity.student_id`) mà người xem thấy được (`app.can_see_note_target`); `last_opportunity_id` để ô đếm «Cơ hội» mở thẳng cơ hội gần nhất.
+- `app.get_student_record` (chép bản 950): `counts.opportunities` = số cơ hội gắn em (qua `prospect_student`) mà người xem thấy được (`app.can_see_note_target`); `last_opportunity_id` để ô đếm «Cơ hội» mở thẳng cơ hội gần nhất.
 - `app.student_summary_base` (chép bản 906): `last_score` lấy điểm mới nhất trong bài kiểm tra trong lớp (chỉ bài Đã làm, R-GV-04) và điểm phiếu test; thêm `source` (`EXAM`, `TEST`), giao diện ghi «Bài kiểm tra» hoặc «Bài test».
 - Cột Khối của danh sách Học sinh (dòng 10) đã do mig 950 tính từ năm sinh (Q-124).
 
