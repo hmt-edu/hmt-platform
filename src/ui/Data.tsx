@@ -216,6 +216,8 @@ export function BulkActionBar({
 
 // Theo .hmt-table của gói: đầu cột 32px nền xám nhạt, hàng 36px, lề ô 10px (ô đầu, ô cuối 16px).
 const CELL = 'px-2.5 align-middle first:pl-4 last:pr-4';
+/** Bề rộng tối thiểu mỗi cột của bảng danh sách (rem): đủ cho SĐT, mã, ngày một dòng. */
+const LIST_COLUMN_MIN_REM = 9; // allow-number: kích thước giao diện, không phải số nghiệp vụ
 const CHECKBOX = 'size-4 accent-[var(--action-primary-bg)]';
 
 /**
@@ -242,6 +244,7 @@ export function Table<Row>({
   rowMuted,
   onRowClick,
   keepHeader = false,
+  fitViewport = false,
 }: {
   /** Tên bảng cho trình đọc màn hình. */
   caption: string;
@@ -273,6 +276,12 @@ export function Table<Row>({
   onRowClick?: ((row: Row) => void) | undefined;
   /** Không có dòng nào vẫn hiện đủ đầu cột, `empty` nằm trong thân bảng (hồ sơ 360°: tab trống vẫn thấy cột). */
   keepHeader?: boolean | undefined;
+  /**
+   * Bảng của màn danh sách (Soi UX 22/12, lô TS-L4): khung bảng cao tối đa vừa màn và tự cuộn cả hai chiều,
+   * nên hàng tiêu đề dính trên khi cuộn dọc; mỗi cột có bề rộng tối thiểu nên bật thêm cột thì bảng cuộn ngang
+   * trong khung thay vì ép chữ gãy nhiều dòng.
+   */
+  fitViewport?: boolean | undefined;
 }) {
   const [toggled, setToggled] = useState<ReadonlySet<string>>(new Set());
   const items: DisplayItem<Row>[] = groups
@@ -432,14 +441,23 @@ export function Table<Row>({
 
   return (
     <div
-      className="overflow-x-auto rounded-box border border-border bg-surface"
-      {...(scrollFocusable ? { tabIndex: 0, role: 'region', 'aria-label': caption } : {})}
+      className={cn(
+        'overflow-x-auto rounded-box border border-border bg-surface',
+        fitViewport && 'max-h-[calc(100dvh-14rem)] overflow-y-auto',
+      )}
+      {...(scrollFocusable || fitViewport
+        ? { tabIndex: 0, role: 'region', 'aria-label': caption }
+        : {})}
     >
-      <table className="w-full border-collapse text-body" aria-busy={loading || undefined}>
+      <table
+        className="w-full border-collapse text-body"
+        style={fitViewport ? { minWidth: `${columns.length * LIST_COLUMN_MIN_REM}rem` } : undefined}
+        aria-busy={loading || undefined}
+      >
         <caption id={headingId} className="sr-only">
           {caption}
         </caption>
-        <thead className="sticky top-0 bg-surface-subtle text-caption font-semibold text-fg-label">
+        <thead className="sticky top-0 z-10 bg-surface-subtle text-caption font-semibold text-fg-label">
           <tr className="h-table-head">
             {selectable && (
               <th scope="col" className="w-11 px-3 text-left">

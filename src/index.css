@@ -21,6 +21,10 @@
   #root {
     min-height: 100dvh;
   }
+  /* Giữ chỗ thanh cuộn: lọc ra 0 dòng (trang ngắn) thì đầu trang không dịch ngang (Soi UX 22/12, lô TS-L4). */
+  html {
+    scrollbar-gutter: stable;
+  }
   a {
     color: inherit;
   }
