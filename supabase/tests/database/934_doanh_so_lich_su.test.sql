@@ -157,12 +157,15 @@ select throws_ok($$insert into app.legacy_revenue (legacy_ref, branch_id, studen
 select pg_temp.claims(pg_temp.uid('cskh'), 'aal1');
 select is((select count(*)::int from app.legacy_revenue), 0, 'RLS: vai khác không đọc được bảng');
 select pg_temp.claims(pg_temp.uid('admin'), 'aal2');
--- Phạm vi cơ sở: vai ADMIN luôn toàn hệ thống (không sửa được), nên thử bằng vai CSKH (tài khoản thuộc CS5) được cấp ADMIN · Xem, Tạo phạm vi
--- CO_SO trong giao dịch thử: chỉ đọc, chỉ nạp được dòng CS5.
+-- Phạm vi cơ sở: hiện phân hệ Quản trị chỉ cấp cho vai ADMIN và vai này luôn toàn hệ thống (trigger bảng quyền giữ), nên nhánh phạm vi
+-- cơ sở chưa xảy ra thật; hàm vẫn chặn để ma trận quyền đổi sau này không mở rộng dữ liệu. Thử bằng vai CSKH (tài khoản thuộc CS5) được cấp
+-- ADMIN · Xem, Tạo phạm vi CO_SO, tắt trigger bảng quyền trong giao dịch thử (bài rollback).
 reset role;
+select pg_temp.sudo($$alter table app.permission disable trigger user$$);
 select pg_temp.sudo($$insert into app.permission (role_code, module_code, action_code, scope_code, is_active)
   values ('CSKH', 'ADMIN', 'XEM', 'CO_SO', true), ('CSKH', 'ADMIN', 'TAO', 'CO_SO', true)
   on conflict (role_code, module_code, action_code) do update set scope_code = 'CO_SO', is_active = true$$);
+select pg_temp.sudo($$alter table app.permission enable trigger user$$);
 set local role authenticated;
 select pg_temp.claims(pg_temp.uid('cskh'), 'aal2');
 select is((select count(*)::int from app.legacy_revenue where legacy_ref like 'LT934-%'), 4, 'RLS: Quản trị phạm vi cơ sở không đọc dòng cơ sở khác');
