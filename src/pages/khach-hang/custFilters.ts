@@ -17,8 +17,22 @@ export function buildParentFilters(state: ListState): CustFilters {
     const v = valuesOf(c);
     if (v.length > 0 && c.op === 'eq' && c.field === 'branch') f.branch_id = v[0];
     if (v.length > 0 && c.op === 'eq' && c.field === 'studying') f.studying_branch_id = v[0];
+    // Mig 996 (soi UX Khách hàng dòng 3): Còn nợ / Thu thừa; lần liên hệ cuối «đến ngày X» = chưa liên hệ từ ngày X+1.
+    if (v.length > 0 && c.op === 'eq' && c.field === 'balance') f.balance_sign = v[0];
+    if (v.length > 0 && c.op === 'to' && c.field === 'last_contact') {
+      const next = nextDay(v[0] ?? '');
+      if (next) f.last_contact_before = next;
+    }
   }
   return f;
+}
+
+/** Ngày kế tiếp của chuỗi YYYY-MM-DD (lịch, không theo múi giờ); chuỗi sai thì null. */
+export function nextDay(day: string): string | null {
+  const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(day);
+  if (!m) return null;
+  const d = new Date(Date.UTC(Number(m[1]), Number(m[2]) - 1, Number(m[3]) + 1));
+  return d.toISOString().slice(0, 10);
 }
 
 /** Học sinh: tìm theo tên, mã, mã cũ; nhóm lọc nhanh Tình trạng; điều kiện cơ sở, khối. */

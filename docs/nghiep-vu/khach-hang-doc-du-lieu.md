@@ -16,3 +16,5 @@ Tình trạng học sinh (**quy tắc hiển thị tạm, chưa vào luật**): 
 ## Cờ «Chờ xếp lớp» ở danh sách (migration 975, Soi UX 22/12 KH-L1)
 - `app.list_students`, `app.list_parents` trả thêm `waiting_class` (có ghi danh Chờ xếp lớp, R-GD-05). Giao diện ghi «Chờ xếp lớp» ở ô «Đang học tại», «Lớp» khi chưa có lớp, thay «—». Tình trạng học sinh (`app.student_status`) chưa đổi.
 - Kiểm thử: `supabase/tests/database/975_kh_cho_xep_lop.test.sql`, Vitest `choXepLop.test.tsx`.
+
+- Mig 996 (soi UX Khách hàng dòng 3, KH-01): `list_parents`, `parent_group_counts` thêm khoá lọc `balance_sign` (NO còn nợ, THUA thu thừa; tổng sổ số dư khách hàng; cần quyền Phiếu thu · Xem, không có thì HMT_KHONG_CO_QUYEN) và `last_contact_before` (ngày: không có lần liên hệ chưa huỷ trên hồ sơ phụ huynh hay hồ sơ con từ ngày đó, giờ Hà Nội; gồm cả chưa liên hệ lần nào). Điều kiện chung ở `app.parent_extra_match` (không cấp cho người dùng). Giao diện: lọc nâng cao «Số dư» (chỉ hiện khi xem được Phiếu thu), «Lần liên hệ cuối» đến ngày.
