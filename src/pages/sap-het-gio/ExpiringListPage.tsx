@@ -8,7 +8,7 @@ import { ListScreen } from '../../list/ListScreen';
 import type { ListConfig, ListState } from '../../list/types';
 import { errorOf, useIntSetting } from '../../lib/db';
 import { useDebounced } from '../../lib/useDebounced';
-import { Tag } from '../../ui/Data';
+import { Tag, type SortState } from '../../ui/Data';
 import { StateView } from '../../ui/Feedback';
 import {
   dateText,
@@ -76,7 +76,13 @@ const CONFIG: ListConfig<ExpiringRow> = {
       label: 'Ghi danh',
       render: (r) => r.enrollment_codes.join(', '),
     },
-    { key: 'hours', label: 'Giờ còn', numeric: true, render: (r) => hoursText(r.hours_left) },
+    {
+      key: 'hours',
+      label: 'Giờ còn',
+      numeric: true,
+      sortable: true,
+      render: (r) => hoursText(r.hours_left),
+    },
     {
       key: 'end',
       label: 'Hết giờ dự kiến',
@@ -123,7 +129,10 @@ export function ExpiringListPage() {
   const search = useDebounced(state.search).trim();
   const status = state.quick.status ?? [];
   const statusKey = status.join(',');
-  const pagingKey = `${search}|${statusKey}|${branchFilter ?? ''}`;
+  // Mig 980 (Soi UX GD-07 dòng 72): sắp theo Giờ còn ở máy chủ, mặc định tăng dần.
+  const [sort, setSort] = useState<SortState>({ key: 'hours', direction: 'asc' });
+  const sortParam = sort?.direction === 'desc' ? 'hours_desc' : 'hours_asc';
+  const pagingKey = `${search}|${statusKey}|${branchFilter ?? ''}|${sortParam}`;
   const page = paging.key === pagingKey ? paging.page : 0;
   const setPage = (next: number) => setPaging({ key: pagingKey, page: next });
   // Group By ở máy chủ: số đếm từ expiring_group_counts, dòng tải khi mở nhóm lá (list_expiring_enrollments).
@@ -135,10 +144,14 @@ export function ExpiringListPage() {
   const [tick, setTick] = useState(0);
   // UX-K02 (mig 940): ô «Cơ sở đang xem» ở thanh trên là phạm vi của danh sách (như Lead, Lớp, Ghi danh).
   const filters = useMemo(
-    () => withViewBranch({ status: status.length > 0 ? status : null, search }, branchFilter),
+    () =>
+      withViewBranch(
+        { status: status.length > 0 ? status : null, search, sort: sortParam },
+        branchFilter,
+      ),
     // statusKey đổi khi bộ lọc nhanh đổi.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [statusKey, search, branchFilter],
+    [statusKey, search, branchFilter, sortParam],
   );
   const list = useExpiringPage(filters, page * (pageSize ?? 0), pageSize, !grouped);
   const counts = useExpiringGroupCounts(filters, groupFields);
@@ -223,8 +236,8 @@ export function ExpiringListPage() {
           </p>
         </>
       }
-      sort={null}
-      onSortChange={() => undefined}
+      sort={sort}
+      onSortChange={(next) => setSort(next?.key === 'hours' ? next : null)}
       emptyMessage={{
         title: 'Chưa có học sinh sắp hết giờ',
         hint: 'Dự báo theo từng ghi danh (từng lớp). Hạn gói chỉ để dự báo: quá hạn gói mà còn giờ vẫn học.',
