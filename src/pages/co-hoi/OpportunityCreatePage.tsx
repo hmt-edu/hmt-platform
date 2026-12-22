@@ -334,8 +334,8 @@ export function OpportunityCreatePage() {
             firstFields={
               <>
                 {text('student_name', 'Tên học sinh', {
-                  hint: 'bắt buộc từ L5',
-                  placeholder: 'Tên (bắt buộc từ L5)',
+                  hint: 'cần trước khi hẹn test',
+                  placeholder: 'Tên học sinh',
                 })}
                 <DetailField
                   label="Ngày sinh"
@@ -352,7 +352,7 @@ export function OpportunityCreatePage() {
                 />
                 <DetailField
                   label="Năm sinh"
-                  hint="bắt buộc từ L5"
+                  hint="cần trước khi hẹn test"
                   mode="create"
                   value=""
                   error={errors.student_birth_year ?? null}
@@ -361,7 +361,7 @@ export function OpportunityCreatePage() {
                       aria-label="Năm sinh"
                       inputMode="numeric"
                       value={draft.student_birth_year}
-                      placeholder="Nhập 4 chữ số (bắt buộc từ L5)"
+                      placeholder="Nhập 4 chữ số"
                       onChange={(e) => set('student_birth_year', e.target.value)}
                       aria-invalid={errors.student_birth_year ? true : undefined}
                       className={INPUT_CLASS}

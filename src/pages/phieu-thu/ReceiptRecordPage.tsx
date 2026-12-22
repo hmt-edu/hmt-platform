@@ -641,15 +641,17 @@ function ReceiptView({ record }: { record: ReceiptRecord }) {
             label: 'Phụ huynh',
             icon: 'user',
             count: record.parent ? 1 : 0,
-            unavailable: 'Có khi làm màn Khách hàng',
-            onOpen: () => undefined,
+            // Soi UX 22/12 (lô C7): mở thẳng hồ sơ phụ huynh thay câu nội bộ «Có khi làm màn Khách hàng».
+            ...(record.parent
+              ? { onOpen: () => openFrom(`/crm/phu-huynh/${record.parent?.id ?? ''}`) }
+              : { unavailable: 'Phiếu thu này không gắn phụ huynh', onOpen: () => undefined }),
           },
           {
             key: 'tien-vao',
             label: 'Khoản tiền vào',
             icon: 'payment',
             count: record.money_in ? 1 : 0,
-            unavailable: 'Có khi làm màn Khoản tiền vào',
+            unavailable: 'Chưa mở được từ đây',
             onOpen: () => undefined,
           },
           orderEnrollmentSmartItem({
