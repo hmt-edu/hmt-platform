@@ -116,7 +116,15 @@ export function buildTaskConfig(access: AccessView): ListConfig<TaskRow> {
           },
         ]
       : [],
-    groupFields: [],
+    // Mig 964: nhóm đếm ở máy chủ (ticket_task_group_counts); `value` chỉ để khuôn chung biết khoá của dòng.
+    groupFields: [
+      { key: 'type', label: 'Loại phiếu', value: (r) => r.task_type },
+      { key: 'status', label: 'Trạng thái', value: (r) => r.status_code },
+      ...(access.seesAllBranches
+        ? [{ key: 'branch', label: 'Cơ sở', value: (r: TaskRow) => r.branch_code }]
+        : []),
+      { key: 'creator', label: 'Người tạo', value: () => '' },
+    ],
     dateFields: [],
     views: ['list'],
   };
