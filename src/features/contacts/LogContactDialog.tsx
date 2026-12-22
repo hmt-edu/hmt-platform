@@ -109,23 +109,34 @@ export function LogContactDialog({
       error={error ?? (options.isError ? errorOf(options.error).message : null)}
       onSubmit={submit}
     >
-      <OptionalSelect
-        label="Kênh *"
-        value={draft.channel}
-        onChange={(v) => setDraft((d) => ({ ...d, channel: v }))}
-        options={list('CONTACT_CHANNEL')}
-        placeholder="Chọn kênh"
-        invalid={show && errors.channel !== undefined}
-      />
+      {/* Kiểm staging 22/12: ô chọn không có nhãn nhìn thấy, chỉ chữ mờ; nhãn hiện như ô «Nội dung *». */}
+      <Field label="Kênh" required>
+        {(field) => (
+          <OptionalSelect
+            id={field.id}
+            label="Kênh *"
+            value={draft.channel}
+            onChange={(v) => setDraft((d) => ({ ...d, channel: v }))}
+            options={list('CONTACT_CHANNEL')}
+            placeholder="Chọn kênh"
+            invalid={show && errors.channel !== undefined}
+          />
+        )}
+      </Field>
       {problem(errors.channel)}
-      <OptionalSelect
-        label="Kết quả *"
-        value={draft.result}
-        onChange={(v) => setDraft((d) => ({ ...d, result: v }))}
-        options={list('CONTACT_RESULT')}
-        placeholder="Chọn kết quả"
-        invalid={show && errors.result !== undefined}
-      />
+      <Field label="Kết quả" required>
+        {(field) => (
+          <OptionalSelect
+            id={field.id}
+            label="Kết quả *"
+            value={draft.result}
+            onChange={(v) => setDraft((d) => ({ ...d, result: v }))}
+            options={list('CONTACT_RESULT')}
+            placeholder="Chọn kết quả"
+            invalid={show && errors.result !== undefined}
+          />
+        )}
+      </Field>
       {problem(errors.result)}
       <TextAreaField
         label="Nội dung *"
