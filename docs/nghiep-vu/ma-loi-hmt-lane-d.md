@@ -52,7 +52,7 @@ Thẻ D21, 18/11/2026. Quét `raise_error` trong các migration 212, 231, 232, 2
 ## TC-15 Đối soát thu tiền (migration 478)
 
 - Danh mục mới `RECEIVING_ACCOUNT` «Tài khoản nhận tiền» (Admin sửa ở QT-07). Cột mới của `app.receipt`: `receiving_account_code`, `bank_matched_at`, `bank_matched_by`.
-- `app.list_receipt_reconciliation(bộ lọc, sắp xếp, số dòng, bỏ qua)`: phiếu thu Đã duyệt + tổng (tổng thu, đã khớp, chưa khớp, số phiếu chưa khớp). `app.mark_receipts_bank_matched(ids, đã khớp, tài khoản)`: đánh dấu, bỏ đánh dấu, gán tài khoản nhận. Chỉ Kế toán và Admin (Xem Kế toán và Sửa phiếu thu cùng phạm vi toàn hệ thống). Lỗi: `HMT_KHONG_CO_QUYEN`, `HMT_DOI_SOAT_CHUA_CHON`, `HMT_DOI_SOAT_QUA_NHIEU`, `HMT_TAI_KHOAN_NHAN_KHONG_CO`, `HMT_DOI_SOAT_PHIEU_CHUA_DUYET`. Lịch sử thay đổi do trigger audit chuẩn của bảng phiếu thu.
+- `app.list_receipt_reconciliation(bộ lọc, sắp xếp, số dòng, bỏ qua)`: phiếu thu Đã duyệt + tổng (tổng thu, đã khớp, chưa khớp, số phiếu chưa khớp); mỗi dòng có `matched_by_name` người đánh dấu khớp (mig 987). `app.mark_receipts_bank_matched(ids, đã khớp, tài khoản)`: đánh dấu, bỏ đánh dấu, gán tài khoản nhận. Chỉ Kế toán và Admin (Xem Kế toán và Sửa phiếu thu cùng phạm vi toàn hệ thống). Lỗi: `HMT_KHONG_CO_QUYEN`, `HMT_DOI_SOAT_CHUA_CHON`, `HMT_DOI_SOAT_QUA_NHIEU`, `HMT_TAI_KHOAN_NHAN_KHONG_CO`, `HMT_DOI_SOAT_PHIEU_CHUA_DUYET`. Lịch sử thay đổi do trigger audit chuẩn của bảng phiếu thu.
 
 ## QT-15 Người duyệt ticket theo loại phiếu, có ngày hiệu lực (migration 479)
 

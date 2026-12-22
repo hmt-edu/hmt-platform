@@ -359,7 +359,12 @@ export function TestListPage() {
       onRefresh={refresh}
       pager={
         view === 'kanban'
-          ? { from: shownCards === 0 ? 0 : 1, to: shownCards, total: boardTotal }
+          ? {
+              from: shownCards === 0 ? 0 : 1,
+              to: shownCards,
+              total: boardTotal,
+              cards: true as const,
+            }
           : view === 'calendar' || grouped
             ? undefined
             : {

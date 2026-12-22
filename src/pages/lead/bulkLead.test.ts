@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { skippedLines } from './skippedLines';
-import { EMPTY_LEAD_STATE } from './leadConfig';
+import { EMPTY_LEAD_STATE, buildLeadConfig } from './leadConfig';
 import { buildLeadFilters } from './leadFilters';
 import { importBatchOption } from './importBatch';
 
@@ -9,6 +9,20 @@ describe('Huỷ lead hàng loạt, «Thùng rác»', () => {
     const of = (status: string[]) => buildLeadFilters({ ...EMPTY_LEAD_STATE, quick: { status } });
     expect(of(['trash'])).toEqual({ trash: true });
     expect(of(['merged'])).toEqual({ include_merged: true });
+    expect(of(['active'])).toEqual({});
+  });
+
+  // Soi UX TS dòng 10: tick cả «Thùng rác» và «Hiện cả lead đã gộp» thì không rõ kết quả.
+  it('nhóm Trạng thái bản ghi chỉ chọn một trong ba nấc: Đang dùng, Gồm cả đã gộp, Chỉ Thùng rác', () => {
+    // Khai báo giả tối thiểu (như xuat-theo-cot.test): chỉ dựng cấu hình, không gọi DB.
+    const catalogs = new Proxy({}, { get: () => () => [] }) as never;
+    const access = new Proxy(
+      {},
+      { get: (_t, k) => (k === 'teachingBranches' || k === 'branches' ? [] : () => true) },
+    ) as never;
+    const group = buildLeadConfig(catalogs, access).quickGroups.find((g) => g.key === 'status');
+    expect(group?.single).toBe(true);
+    expect(group?.options.map((o) => o.value)).toEqual(['active', 'merged', 'trash']);
   });
 
   it('dòng bỏ qua nêu mã và lý do; lead không xem được thì không nêu mã', () => {

@@ -1,7 +1,7 @@
 -- Dữ liệu GIẢ cho bản THỬ NGHIỆM (staging) để anh Trường kiểm tay các màn: Lead, Cơ hội, Đơn, Phiếu thu, Khoản tiền vào, Công nợ, Lớp, Buổi, Ghi danh, Tái tục, Ticket, Phiếu nghiệp vụ.
--- Tạo bằng HÀM NGHIỆP VỤ với claims giả của tài khoản seed-users (đi đúng luật, cấp mã, nhật ký), trải CS1 và cơ sở thử. Tên ghép giả, SĐT 0996xxxxxx giả. KHÔNG DỮ LIỆU THẬT.
+-- Tạo bằng HÀM NGHIỆP VỤ với claims giả của tài khoản seed-users (đi đúng luật, cấp mã, nhật ký), chỉ cơ sở thử (trước 23/12/2026 có cả CS1). Tên ghép giả, SĐT 0996xxxxxx giả. KHÔNG DỮ LIỆU THẬT.
 -- Cần: DB đã dựng (db:reset hoặc migration) VÀ tài khoản giả (npm run db:seed-users). KHÔNG chạy ở bản chạy thật.
--- Chạy lại KHÔNG nhân đôi: nạp theo TỪNG cơ sở (CS1 và cơ sở thử), cơ sở đã có phụ huynh giả PHST<mã>1 thì bỏ qua; đủ cả thì thoát ngay.
+-- Chạy lại KHÔNG nhân đôi: nạp theo cơ sở thử, cơ sở đã có phụ huynh giả PHST<mã>1 thì bỏ qua; đủ cả thì thoát ngay.
 -- Cơ sở thử (16.3): CS9 «Thử nghiệm» khi có (staging, vì CS5 staging là dữ liệu thật HMT5), không thì CS5 (local, CI). Chạy local: npm run db:seed-staging. Cuối file có câu đếm số dòng mỗi bảng.
 -- Chốt chặn môi trường (15/12/2026, Chat giao 03:12, trước mốc deploy bản chạy thật CS4): chỉ chạy khi DB mang khoá STAGING
 -- (app.deployment_env, cùng cách seed-staging-gv.sql), hoặc ở máy local / CI khi lệnh chạy truyền -v cho_phep_local=1
@@ -16,7 +16,7 @@ select not exists (select from app.deployment_env where env_code = 'STAGING') as
 \endif
 \endif
 select not exists (
-  select from (values ('CS1'), (case when exists (select from app.branch where code = 'CS9') then 'CS9' else 'CS5' end)) v(code)
+  select from (values (case when exists (select from app.branch where code = 'CS9') then 'CS9' else 'CS5' end)) v(code)
    where not exists (select from app.parent p where p.code = 'PHST' || v.code || '1')
 ) as seeded \gset
 \if :seeded
@@ -25,9 +25,10 @@ select not exists (
 \endif
 
 begin;
--- Cơ sở cần nạp lượt này (chưa có dữ liệu giả).
+-- Cơ sở cần nạp lượt này (chưa có dữ liệu giả). Chỉ cơ sở thử (23/12/2026, Chat): trước đây có cả CS1, nên mỗi lần dọn CS1 trên staging
+-- để tập nạp dữ liệu thật, lần deploy sau lại nạp bộ giả vào CS1 và lẫn vào bảng đối từng dòng.
 create temp table sd_br as
-select v.code from (values ('CS1'), (case when exists (select from app.branch where code = 'CS9') then 'CS9' else 'CS5' end)) v(code)
+select v.code from (values (case when exists (select from app.branch where code = 'CS9') then 'CS9' else 'CS5' end)) v(code)
  where not exists (select from app.parent p where p.code = 'PHST' || v.code || '1');
 grant select on sd_br to public;
 do $$ begin

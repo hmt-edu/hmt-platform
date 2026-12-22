@@ -1,12 +1,14 @@
 // QT-18 Nhập dữ liệu cũ (chỉ Admin): chọn loại nạp, tải file CSV, xem trước từng dòng, nạp thật, tải dòng lỗi.
 // Dựng theo khung QT18_chon_loai (canvas dc47, Q-209): bảng đủ 8 loại theo thứ tự nạp; loại chưa có hàm nạp là "Sắp có", nút Nhập khoá.
 // «Nạp cả bộ (file xlsx)» (KHO 3.6c, mig 816): nút ở đầu màn; lần nạp chưa xong hiện thẻ «Tiếp tục».
+// «Xuất kiểm tra đối soát» đứng riêng (Chat 00:10 23/12): chọn cơ sở rồi xuất, không cần vừa nạp xong.
 import { useQuery } from '@tanstack/react-query';
 import { useState } from 'react';
 import { useDb, useIntSetting } from '../../lib/db';
 import { Button } from '../../ui/Button';
 import { Alert } from '../../ui/Feedback';
 import { BundleImportDialog } from './BundleImportDialog';
+import { ExportCheckDialog } from './exportCheckUi';
 import { kindTitle, stoppedAt } from './bundleLogic';
 import { importRunOrder, importRunsOpen, type OpenRun } from './useBundleImport';
 import { downloadText } from '../lead/csv';
@@ -25,6 +27,7 @@ import { PageFrame, PageHeader } from '../../ui/PageHeader';
 export function ImportDataPage() {
   const [open, setOpen] = useState<ImportKindConfig | null>(null);
   const [bundle, setBundle] = useState<{ resume: OpenRun | null } | null>(null);
+  const [exporting, setExporting] = useState(false);
   const supabase = useDb();
   const maxRows = useIntSetting('import_max_rows');
   const runs = useQuery({
@@ -55,9 +58,14 @@ export function ImportDataPage() {
           </>
         }
         actions={
-          <Button variant="primary" icon="upload" onClick={() => setBundle({ resume: null })}>
-            Nạp cả bộ (file xlsx)
-          </Button>
+          <>
+            <Button icon="download" onClick={() => setExporting(true)}>
+              Xuất kiểm tra đối soát
+            </Button>
+            <Button variant="primary" icon="upload" onClick={() => setBundle({ resume: null })}>
+              Nạp cả bộ (file xlsx)
+            </Button>
+          </>
         }
       />
       {(runs.data ?? []).map((run) => {
@@ -177,6 +185,7 @@ export function ImportDataPage() {
           }}
         />
       )}
+      <ExportCheckDialog open={exporting} onOpenChange={setExporting} />
       {open && (
         <ImportDataDialog config={open} open onOpenChange={(next) => !next && setOpen(null)} />
       )}
