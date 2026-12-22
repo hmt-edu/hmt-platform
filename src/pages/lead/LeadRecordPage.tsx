@@ -38,6 +38,7 @@ import { ProspectStudents } from '../../features/prospect/ProspectStudents';
 import { emSaveFailedText, unsavedEmText } from '../../features/prospect/prospectLogic';
 import { saveEm, useEmEditing } from '../../features/prospect/useEmEditing';
 import { DetailField, DetailSection, RecordDetail, type DetailMode } from '../../record/Detail';
+import { BlockedButton } from '../../ui/BlockedButton';
 import { Button } from '../../ui/Button';
 import { Chatter } from '../../ui/Chatter';
 import { Tag } from '../../ui/Data';
@@ -636,9 +637,19 @@ function LeadRecordView({ record }: { record: LeadRecord | null }) {
                 Tạo cơ hội
               </Button>
             ) : (
-              <Button disabled title={CREATE_OPP_BLOCKED_REASON}>
+              // HMT-13: bấm được, hộp nêu lý do và đưa tới chọn nhóm con C4C.
+              <BlockedButton
+                dialogTitle="Chưa tạo được cơ hội"
+                reasons={[
+                  {
+                    text: CREATE_OPP_BLOCKED_REASON,
+                    goLabel: 'Chuyển sang C4C',
+                    onGo: () => requestStage('C4'),
+                  },
+                ]}
+              >
                 Tạo cơ hội
-              </Button>
+              </BlockedButton>
             )
           ) : undefined
         }
