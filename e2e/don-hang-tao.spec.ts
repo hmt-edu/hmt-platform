@@ -106,6 +106,10 @@ test('Báo giá Đã gửi: Chuyển thành đơn mở form trắng, bỏ dòng 
   await expect(page.getByText(seeded.code.sent).first()).toBeVisible();
   await expectAccessible(page);
   const rows = page.getByRole('table', { name: 'Dòng đơn' }).getByRole('row');
+  // Soi UX Bán hàng BH-L3 (dòng 12): ưu đãi của báo giá thấy ngay khi tạo, không phải Lưu mới biết.
+  const linesTable = page.getByRole('table', { name: 'Dòng đơn' });
+  await expect(linesTable.getByRole('columnheader', { name: 'Ưu đãi %' })).toBeVisible();
+  await expect(linesTable.getByRole('columnheader', { name: 'Giảm', exact: true })).toBeVisible();
   const before = (await rows.count()) - 1;
   expect(before).toBeGreaterThan(0);
   await page.getByRole('button', { name: 'Bỏ dòng 1 khỏi đơn' }).click();
