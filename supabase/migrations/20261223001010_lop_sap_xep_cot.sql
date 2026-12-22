@@ -63,16 +63,17 @@ begin
                where ec.class_id = g.id and ec.end_date is null and e.status_code in ('DA_XEP_LOP', 'DANG_HOC', 'BAO_LUU')) end as sort_size
       from g
   ), page as (
+    -- Code F 03:59: giá trị trống luôn xuống cuối, cả khi sắp giảm (start_date của lớp là not null; còn tên môn có thể trống).
     select s.*, row_number() over (
-             order by case when p_sort = 'code_desc' then s.code end desc,
-                      case when p_sort = 'start_desc' then s.start_date end desc,
-                      case when p_sort = 'start_asc' then s.start_date end asc,
-                      case when p_sort = 'subject_asc' then s.sort_subject end asc,
-                      case when p_sort = 'subject_desc' then s.sort_subject end desc,
-                      case when p_sort = 'branch_asc' then s.sort_branch end asc,
-                      case when p_sort = 'branch_desc' then s.sort_branch end desc,
-                      case when p_sort = 'size_asc' then s.sort_size end asc,
-                      case when p_sort = 'size_desc' then s.sort_size end desc,
+             order by case when p_sort = 'code_desc' then s.code end desc nulls last,
+                      case when p_sort = 'start_desc' then s.start_date end desc nulls last,
+                      case when p_sort = 'start_asc' then s.start_date end asc nulls last,
+                      case when p_sort = 'subject_asc' then s.sort_subject end asc nulls last,
+                      case when p_sort = 'subject_desc' then s.sort_subject end desc nulls last,
+                      case when p_sort = 'branch_asc' then s.sort_branch end asc nulls last,
+                      case when p_sort = 'branch_desc' then s.sort_branch end desc nulls last,
+                      case when p_sort = 'size_asc' then s.sort_size end asc nulls last,
+                      case when p_sort = 'size_desc' then s.sort_size end desc nulls last,
                       s.code) as ord
       from s
      order by ord
