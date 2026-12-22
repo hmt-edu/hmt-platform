@@ -2,6 +2,7 @@
 import { useNavigate } from 'react-router';
 import { useAccess } from '../../nav/AccessContext';
 import { Button } from '../../ui/Button';
+import { BlockedButton } from '../../ui/BlockedButton';
 import { cn } from '../../ui/cn';
 import {
   hasHiddenMoney,
@@ -33,8 +34,9 @@ export function RecordSummary(props: Props) {
   const query = useRecordSummary(entityType, entityId);
   const data = query.data;
   const view = data ? toView(data) : null;
-  const upsalePath =
-    data?.upsale_id && access.can('UPSALE', 'XEM') ? `/crm/tai-tuc/${data.upsale_id}` : null;
+  // Không có quyền xem tái tục thì không hiện nút (UX-G02); có quyền mà chưa có phiếu thì nút báo lý do khi bấm (HMT-13).
+  const canSeeUpsale = access.can('UPSALE', 'XEM');
+  const upsalePath = data?.upsale_id && canSeeUpsale ? `/crm/tai-tuc/${data.upsale_id}` : null;
 
   const flag = (target: FlagTarget) => {
     if (target === 'contacts') props.onChatter('contacts');
@@ -43,16 +45,21 @@ export function RecordSummary(props: Props) {
 
   return (
     <div className="flex flex-col gap-3">
-      {entityType === 'PARENT' && !readOnly && (
+      {entityType === 'PARENT' && !readOnly && canSeeUpsale && data && (
         <div role="group" aria-label="Làm nhanh" className="flex flex-wrap items-center gap-2">
-          <Button
-            size="sm"
-            disabled={!upsalePath}
-            title={upsalePath ? undefined : 'Chưa có phiếu tái tục'}
-            onClick={() => upsalePath && void navigate(upsalePath)}
-          >
-            Báo giá tái tục
-          </Button>
+          {upsalePath ? (
+            <Button size="sm" onClick={() => void navigate(upsalePath)}>
+              Báo giá tái tục
+            </Button>
+          ) : (
+            <BlockedButton
+              size="sm"
+              dialogTitle="Chưa làm được báo giá tái tục"
+              reasons={[{ text: 'Phụ huynh này chưa có phiếu tái tục.' }]}
+            >
+              Báo giá tái tục
+            </BlockedButton>
+          )}
         </div>
       )}
       {query.isError && (
