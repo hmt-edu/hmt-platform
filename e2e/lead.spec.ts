@@ -298,7 +298,7 @@ test('Trưởng cơ sở xuất file: có nút Xuất, file CSV có BOM và lead
   const confirm = page.getByRole('alertdialog', { name: 'Xuất danh sách Lead?' });
   await expect(confirm.getByText(/\d+ cột đang hiện/)).toBeVisible();
   const download = page.waitForEvent('download');
-  await confirm.getByRole('button', { name: /^Xuất \d+ dòng$/ }).click();
+  await confirm.getByRole('button', { name: /^Xuất [\d.]+ dòng$/ }).click();
   const file = await download;
   expect(file.suggestedFilename()).toMatch(/^lead-\d{4}-\d{2}-\d{2}\.csv$/);
   const path = await file.path();

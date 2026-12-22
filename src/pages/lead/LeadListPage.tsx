@@ -48,6 +48,7 @@ import { useLeadCatalogs } from './useCatalogs';
 import { importBatchOption } from './importBatch';
 import { LeadStageDialog } from './LeadStageDialog';
 import { ConfirmDialog } from '../../ui/Dialogs';
+import { exportCount } from './exportCount';
 import { BulkCancelLeadDialog, RestoreLeadDialog } from './BulkLeadDialogs';
 import { CancelLeadDialog } from './CancelLeadDialog';
 import { canRestore, selectableSubstages } from './leadStage';
@@ -211,8 +212,11 @@ export function LeadListPage() {
   const errorText = activeQuery.isError ? errorOf(activeQuery.error).message : null;
 
   // Số dòng sẽ xuất: tổng theo bộ lọc của kiểu xem đang mở; số cột: các cột đang hiện có trong file.
-  const exportTotal =
+  const matchTotal =
     view === 'kanban' ? (board.data ?? []).reduce((sum, c) => sum + (c.total ?? 0), 0) : total;
+  // Hàm xuất cắt theo tham số export_max_rows (mig 902): hộp nói đúng số dòng sẽ có trong file (Tester 19:08).
+  const exportMax = useIntSetting('export_max_rows');
+  const { rows: exportTotal, capped: exportCapped } = exportCount(matchTotal, exportMax);
   const exportColumns = visibleCsvColumns(config, state, LEAD_EXPORT_KEYS).length;
 
   const refresh = () => {
@@ -591,7 +595,11 @@ export function LeadListPage() {
           { label: 'Số dòng', value: `${formatNumber(exportTotal)} dòng` },
           { label: 'Cột', value: `${formatNumber(exportColumns)} cột đang hiện` },
         ]}
-        note="File có số điện thoại phụ huynh: chỉ lưu ở máy công việc, không gửi ra ngoài."
+        note={`${
+          exportCapped
+            ? `Khớp ${formatNumber(matchTotal)} lead; mỗi lần chỉ xuất tối đa ${formatNumber(exportTotal)} dòng đầu theo thứ tự đang sắp. `
+            : ''
+        }File có số điện thoại phụ huynh: chỉ lưu ở máy công việc, không gửi ra ngoài.`}
         confirmLabel={`Xuất ${formatNumber(exportTotal)} dòng`}
         confirmIcon="download"
         busy={exporting}
