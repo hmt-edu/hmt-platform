@@ -27,8 +27,8 @@ const STATUS_TONE: Record<string, TagTone> = {
 };
 export const statusTone = (code: string): TagTone => STATUS_TONE[code] ?? 'neutral';
 
-import { hourMinutesTitle } from './hourMinutes';
-const hours = (n: number) => <span title={hourMinutesTitle(n)}>{formatNumber(n)}</span>;
+import { hourMinutesTitle, hourText } from './hourMinutes';
+const hours = (n: number) => <span title={hourMinutesTitle(n)}>{hourText(n)}</span>;
 
 export function buildEnrollConfig(
   catalogs: LeadCatalogs,
