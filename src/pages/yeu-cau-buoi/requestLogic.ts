@@ -10,6 +10,8 @@ export type RequestRow = {
   status_code: RequestStatus;
   class_id: string;
   class_code: string;
+  /** Mig 994. */
+  branch_code?: string | null;
   subject_name: string | null;
   student_count: number;
   /** Tên các em được chọn (yêu cầu bổ trợ); rỗng với củng cố (cả lớp). */

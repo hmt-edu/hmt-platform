@@ -1,51 +1,101 @@
-// BUOI-10 Yêu cầu buổi (danh sách và duyệt, khuôn K03 giản lược): mỗi dòng một yêu cầu; Trưởng cơ sở (Admin duyệt thay) Duyệt hoặc Từ chối ở dòng Chờ duyệt;
-// người tạo Huỷ yêu cầu Nháp hoặc Chờ duyệt. Máy chủ quyết quyền và trạng thái (app.list_session_requests, can_approve); phân trang ở máy chủ (50 dòng).
-// Loại Củng cố (BUOI-08) và Bổ trợ (BUOI-09; tạo từ bản ghi lớp). Chưa có khung chỉ riêng cho bản lọc giản lược này: dựng theo K03, ghi vào PR. Điện thoại: thẻ từng yêu cầu (R-HT-05).
-import { useState } from 'react';
+// YC-01 Yêu cầu buổi (danh sách và duyệt, khuôn K03 danh sách chung; mig 994, Soi UX Đào tạo dòng 122, 81): tìm, lọc nhanh, Filters, Group By,
+// sắp xếp, phân trang ở máy chủ (app.list_session_requests, app.session_request_group_counts). Trưởng cơ sở (Admin duyệt thay) Duyệt hoặc
+// Từ chối ở dòng Chờ duyệt; người tạo Huỷ yêu cầu Nháp hoặc Chờ duyệt. Máy chủ quyết quyền và trạng thái (can_approve).
+import { useMemo, useState } from 'react';
 
-import { errorOf } from '../../lib/db';
+import { ViewBranchChip } from '../../layout/ViewBranchChip';
+import { FromLink } from '../../layout/FromLink';
+import { useNavigateFrom } from '../../layout/crumbTrail';
+import { errorOf, useIntSetting } from '../../lib/db';
+import { useDebounced } from '../../lib/useDebounced';
+import {
+  isPlainObject,
+  useListMemory,
+  useRememberedListState,
+  useRememberedSort,
+} from '../../list/listMemory';
+import { ListScreen } from '../../list/ListScreen';
 import { useAccess } from '../../nav/AccessContext';
-import { Button, ButtonLink } from '../../ui/Button';
-import { Tag } from '../../ui/Data';
+import { withViewBranch } from '../../nav/viewBranch';
+import { Button } from '../../ui/Button';
 import { ConfirmDialog, FormDialog } from '../../ui/Dialogs';
 import { TextAreaField } from '../../ui/Field';
-import { Alert, Spinner, StateView } from '../../ui/Feedback';
+import { Alert } from '../../ui/Feedback';
 import { OptionalSelect } from '../../ui/OptionalSelect';
 import { useToast } from '../../ui/toastContext';
-import { NARROW_TABLE, useMedia } from '../../ui/useMedia';
-import { formatDate } from '../../lib/format';
+import { buildLeadGroupTree } from '../lead/leadGroups';
 import { useLeadCatalogs } from '../lead/useCatalogs';
+import { useLeafRows } from '../lead/useLeadData';
+import { buildRequestConfig } from './requestConfig';
 import {
-  kindName,
-  statusName,
-  statusTone,
-  targetText,
-  whenText,
-  type RequestRow,
-} from './requestLogic';
+  EMPTY_REQUEST_STATE,
+  REQUEST_GROUP_FIELD_OF,
+  buildRequestFilters,
+  requestGroupFilter,
+} from './requestFilters';
+import type { RequestRow } from './requestLogic';
 import {
   useApproveRequest,
   useRequestClashCheck,
   useCancelRequest,
   useRejectRequest,
+  useRequestGroupCounts,
   useRequestPage,
 } from './useRequestData';
-import { FromLink } from '../../layout/FromLink';
-
-const PAGE_SIZE = 50; // allow-number: mặc định phân trang danh sách (quy ước hiệu năng, tối đa 100)
-const FILTERS: { key: string; label: string; status: string[] | null }[] = [
-  { key: 'cho', label: 'Chờ duyệt', status: ['CHO_DUYET'] },
-  { key: 'tat-ca', label: 'Tất cả', status: null },
-];
 
 export function SessionRequestListPage() {
   const access = useAccess();
-  const narrow = useMedia(NARROW_TABLE);
   const toast = useToast();
-  const [filter, setFilter] = useState('cho');
-  const [page, setPage] = useState(0);
-  const status = FILTERS.find((f) => f.key === filter)?.status ?? null;
-  const query = useRequestPage(status, page * PAGE_SIZE, PAGE_SIZE);
+  const openFrom = useNavigateFrom();
+  const pageSize = useIntSetting('list_page_size_default');
+  const [state, setState] = useRememberedListState(EMPTY_REQUEST_STATE);
+  const [sort, setSort] = useRememberedSort();
+  const [paging, setPaging] = useListMemory('paging', { key: '', page: 0 }, isPlainObject);
+  const debouncedSearch = useDebounced(state.search);
+  // UX-K02: «Cơ sở đang xem» ở thanh trên là phạm vi của danh sách (như các danh sách khác).
+  const viewBranch = access.branchFilter;
+  const filters = useMemo(
+    () =>
+      withViewBranch(buildRequestFilters({ ...state, search: debouncedSearch }, sort), viewBranch),
+    [state, debouncedSearch, sort, viewBranch],
+  );
+  const pagingKey = JSON.stringify(filters);
+  const page = paging.key === pagingKey ? paging.page : 0;
+  const setPage = (next: number) => setPaging({ key: pagingKey, page: next });
+  const groupFields = state.group.flatMap((k) =>
+    REQUEST_GROUP_FIELD_OF[k] ? [REQUEST_GROUP_FIELD_OF[k]] : [],
+  );
+  const grouped = groupFields.length > 0;
+  const [tick, setTick] = useState(0);
+  const list = useRequestPage(filters, page * (pageSize ?? 0), grouped ? null : (pageSize ?? null));
+  const counts = useRequestGroupCounts(filters, groupFields, grouped);
+  const leaves = useLeafRows<RequestRow>(
+    filters,
+    null,
+    pageSize,
+    `${JSON.stringify(filters)}|${tick}`,
+    (message) => toast({ tone: 'danger', title: message }),
+    'list_session_requests',
+  );
+  const grouping = useMemo(
+    () =>
+      grouped && counts.data
+        ? buildLeadGroupTree<RequestRow>(
+            counts.data,
+            groupFields,
+            leaves.leaves,
+            (key, spec) => leaves.more(key, spec.filters),
+            requestGroupFilter,
+          )
+        : null,
+    // groupFields suy ra từ state.group; leaves.more đổi theo bộ lọc.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [grouped, counts.data, state.group, leaves.leaves, leaves.more],
+  );
+  const rows: RequestRow[] = list.data?.rows ?? [];
+  const total = grouped ? (counts.data?.total ?? 0) : (list.data?.total ?? 0);
+  const activeQuery = grouped ? counts : list;
+
   const approve = useApproveRequest();
   const clashCheck = useRequestClashCheck();
   const [clashing, setClashing] = useState<{ row: RequestRow; lines: string[] } | null>(null);
@@ -138,119 +188,72 @@ export function SessionRequestListPage() {
       )}
     </span>
   );
+  // Cột «Xử lý» dựng lại khi trạng thái nút đổi (đang duyệt, quyền tạo); hàm thao tác chỉ gọi setter và mutation ổn định.
+  /* eslint-disable react-hooks/exhaustive-deps */
+  const config = useMemo(
+    () => buildRequestConfig(access, actions),
+    [access, approve.isPending, clashCheck.isPending, canCreate],
+  );
+  /* eslint-enable react-hooks/exhaustive-deps */
 
   return (
-    <div className="mx-auto flex max-w-6xl flex-col gap-4">
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        <h1 className="text-h2">Yêu cầu buổi</h1>
-        {canCreate && (
-          <ButtonLink to="/crm/yeu-cau-buoi/tao-cung-co" variant="primary">
-            Tạo yêu cầu buổi củng cố
-          </ButtonLink>
-        )}
-      </div>
-      <div role="group" aria-label="Tình trạng" className="flex gap-2">
-        {FILTERS.map((f) => (
-          <Button
-            key={f.key}
-            variant={filter === f.key ? 'primary' : 'secondary'}
-            aria-pressed={filter === f.key}
-            onClick={() => {
-              setFilter(f.key);
-              setPage(0);
-            }}
-          >
-            {f.label}
-          </Button>
-        ))}
-      </div>
-      {error !== null && <Alert tone="danger">{error}</Alert>}
-      {query.isPending ? (
-        <Spinner />
-      ) : query.isError ? (
-        <Alert tone="danger">{errorOf(query.error).message}</Alert>
-      ) : query.data.rows.length === 0 ? (
-        <StateView
-          kind="empty"
-          title={filter === 'cho' ? 'Không có yêu cầu buổi nào chờ duyệt' : 'Chưa có yêu cầu buổi'}
-          headingLevel={2}
-        >
-          Yêu cầu học bù, củng cố, bổ trợ do CSKH gửi sẽ hiện ở đây.
-        </StateView>
-      ) : narrow ? (
-        <ul className="flex flex-col gap-2">
-          {query.data.rows.map((r) => (
-            <li key={r.id} className="rounded-control border border-border bg-surface p-3">
-              <p className="font-semibold">{r.code}</p>
-              <p className="text-body">
-                {kindName(r.kind)} · {targetText(r)}
-              </p>
-              <p className="text-caption text-fg-muted">
-                {r.class_code} · {whenText(r)} · đề nghị {formatDate(r.created_at)}
-              </p>
-              <p className="py-1">
-                <Tag tone={statusTone(r.status_code)}>{statusName(r.status_code)}</Tag>
-              </p>
-              {actions(r)}
-            </li>
-          ))}
-        </ul>
-      ) : (
-        <div className="overflow-x-auto rounded-control border border-border">
-          <table aria-label="Yêu cầu buổi" className="w-full text-body">
-            <thead className="bg-surface-subtle text-left text-caption text-fg-muted">
-              <tr>
-                <th className="px-3 py-2">Mã</th>
-                <th className="px-3 py-2">Loại</th>
-                <th className="px-3 py-2">Học sinh</th>
-                <th className="px-3 py-2">Lớp</th>
-                <th className="px-3 py-2">Ngày giờ</th>
-                <th className="px-3 py-2">Ngày đề nghị</th>
-                <th className="px-3 py-2">Người tạo</th>
-                <th className="px-3 py-2">Tình trạng</th>
-                <th className="px-3 py-2">Xử lý</th>
-              </tr>
-            </thead>
-            <tbody>
-              {query.data.rows.map((r) => (
-                <tr key={r.id} className="border-t border-border">
-                  <td className="px-3 py-2">{r.code}</td>
-                  <td className="px-3 py-2">{kindName(r.kind)}</td>
-                  <td className="px-3 py-2">{targetText(r)}</td>
-                  <td className="px-3 py-2">{r.class_code}</td>
-                  <td className="px-3 py-2">{whenText(r)}</td>
-                  <td className="px-3 py-2">{formatDate(r.created_at)}</td>
-                  <td className="px-3 py-2">{r.created_by_name ?? '—'}</td>
-                  <td className="px-3 py-2">
-                    <Tag tone={statusTone(r.status_code)}>{statusName(r.status_code)}</Tag>
-                    {r.status_code === 'TU_CHOI' && r.reject_note && (
-                      <span className="block text-caption text-fg-muted">{r.reject_note}</span>
-                    )}
-                  </td>
-                  <td className="px-3 py-2">{actions(r)}</td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
+    <>
+      {error !== null && (
+        <Alert tone="danger" className="mb-3">
+          {error}
+        </Alert>
       )}
-      {query.data && query.data.total > PAGE_SIZE && (
-        <div className="flex items-center gap-2">
-          <Button disabled={page === 0} onClick={() => setPage(page - 1)}>
-            Trang trước
-          </Button>
-          <span className="text-caption text-fg-muted">
-            {page * PAGE_SIZE + 1}–{Math.min((page + 1) * PAGE_SIZE, query.data.total)} /{' '}
-            {query.data.total}
-          </span>
-          <Button
-            disabled={(page + 1) * PAGE_SIZE >= query.data.total}
-            onClick={() => setPage(page + 1)}
-          >
-            Trang sau
-          </Button>
-        </div>
-      )}
+      <ListScreen
+        belowToolbar={<ViewBranchChip branchId={viewBranch} />}
+        config={config}
+        state={state}
+        onStateChange={setState}
+        view="list"
+        onViewChange={() => undefined}
+        actions={
+          canCreate
+            ? [
+                {
+                  label: 'Tạo yêu cầu buổi củng cố',
+                  icon: 'plus',
+                  primary: true,
+                  onClick: () => openFrom('/crm/yeu-cau-buoi/tao-cung-co'),
+                },
+              ]
+            : undefined
+        }
+        rows={rows}
+        rowKey={(r) => r.id}
+        rowLabel={(r) => `${r.code} ${r.class_code}`}
+        sort={sort}
+        onSortChange={setSort}
+        loading={activeQuery.isPending || activeQuery.isPlaceholderData}
+        error={activeQuery.isError ? errorOf(activeQuery.error).message : null}
+        onRetry={() => void activeQuery.refetch()}
+        onRefresh={() => setTick((t) => t + 1)}
+        groupTree={grouping?.tree}
+        onGroupToggle={(key, open) => {
+          const spec = grouping?.specs.get(key);
+          if (spec) leaves.toggle(key, spec.filters, open);
+        }}
+        pager={
+          grouped
+            ? undefined
+            : {
+                from: total === 0 ? 0 : page * (pageSize ?? 0) + 1,
+                to: page * (pageSize ?? 0) + rows.length,
+                total,
+                ...(page > 0 ? { onPrev: () => setPage(page - 1) } : {}),
+                ...(page * (pageSize ?? 0) + rows.length < total
+                  ? { onNext: () => setPage(page + 1) }
+                  : {}),
+              }
+        }
+        emptyMessage={{
+          title: 'Chưa có yêu cầu buổi',
+          hint: 'Yêu cầu học bù, củng cố, bổ trợ do CSKH gửi sẽ hiện ở đây.',
+        }}
+      />
       <RejectDialog row={rejecting} onClose={() => setRejecting(null)} />
       <ConfirmDialog
         open={clashing !== null}
@@ -287,7 +290,7 @@ export function SessionRequestListPage() {
         busy={cancel.isPending}
         onConfirm={() => void doCancel()}
       />
-    </div>
+    </>
   );
 }
 

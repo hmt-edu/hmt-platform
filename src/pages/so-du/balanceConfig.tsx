@@ -67,7 +67,11 @@ export function buildBalanceConfig(access: AccessView): ListConfig<BalanceRow> {
       {
         key: 'balance',
         label: 'Số dư',
-        options: [{ value: 'positive', label: 'Còn tiền dư' }],
+        // KT-04 (soi UX 22/12, mig 987): lọc theo một phía; số âm là khách còn nợ, dương là thu thừa.
+        options: [
+          { value: 'NO', label: 'Khách còn nợ' },
+          { value: 'THUA', label: 'Thu thừa' },
+        ],
       },
     ],
     filterFields: access.seesAllBranches
