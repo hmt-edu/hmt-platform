@@ -56,7 +56,9 @@ select is((select min_value::int || '-' || max_value::int || '-' || value from a
 -- ===== Lần đầu: chạy riêng CS1 =====
 select pg_temp.claims(pg_temp.uid('admin'), 'aal2');
 set local role authenticated;
-select is(app.run_grade_promotion(jsonb_build_object('branch_id', (select id from app.branch where code = 'CS1'))) ->> 'promoted' is not null, true, 'Lần đầu trong năm học: chạy CS1 được');
+select is(app.run_grade_promotion(jsonb_build_object('branch_id', (select id from app.branch where code = 'CS1')), '{}',
+            (app.preview_grade_promotion(jsonb_build_object('branch_id', (select id from app.branch where code = 'CS1'))) ->> 'eligible')::int)
+          ->> 'promoted' is not null, true, 'Lần đầu trong năm học: chạy CS1 được');
 reset role;
 select is((select grade::int from app.student where code = 'HS990001'), 9, 'Em A lên khối 9');
 select is((select graduated_on is not null from app.student where code = 'HS990002'), true, 'Em B lớp 12 tốt nghiệp');
@@ -82,7 +84,9 @@ select pg_temp.claims(pg_temp.uid('admin'), 'aal2');
 set local role authenticated;
 select is(app.undo_grade_promotion((select id from app.grade_promotion_batch order by created_at desc limit 1)) ->> 'restored' is not null, true, 'Hoàn tác đợt CS1');
 select is(app.preview_grade_promotion('{"q":"HS99000"}'::jsonb) ->> 'total', '3', 'Hoàn tác đợt xong: em A, B, C đủ điều kiện lại');
-select is(app.run_grade_promotion('{"q":"x"}'::jsonb) ->> 'promoted' is not null, true, 'Hoàn tác xong chạy lại được');
+select is(app.run_grade_promotion(jsonb_build_object('branch_id', (select id from app.branch where code = 'CS1')), '{}',
+            (app.preview_grade_promotion(jsonb_build_object('branch_id', (select id from app.branch where code = 'CS1'))) ->> 'eligible')::int)
+          ->> 'promoted' is not null, true, 'Hoàn tác xong chạy lại được');
 reset role;
 
 -- ===== Đổi tháng bắt đầu năm học: đợt chạy trước mốc thì không chặn =====

@@ -1,6 +1,6 @@
 // Hộp chạy đợt Lên khối (KH-08), sửa lỗi CHẶN Soi UX 22/12 (Chat 12:48): BẮT chọn một cơ sở (mặc định theo bộ lọc cơ sở đang xem),
 // số em tính lại theo đúng cơ sở chọn, xác nhận bằng cách gõ lại số học sinh. Máy chủ kiểm phạm vi và số em (mig run_grade_promotion).
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
 import { FormDialog, Summary } from '../../ui/Dialogs';
 import { TextField } from '../../ui/Field';
 import { Combobox } from '../../ui/Inputs';
@@ -29,14 +29,9 @@ export function RunPromotionDialog({
   error: string | null;
   onConfirm: (branchId: string, expectedCount: number) => void;
 }) {
-  const [branchId, setBranchId] = useState('');
+  // Mỗi lần mở hộp, trang cha đổi key nên hộp dựng lại: cơ sở lấy lại theo bộ lọc, ô số trống.
+  const [branchId, setBranchId] = useState(defaultBranchId ?? '');
   const [typed, setTyped] = useState('');
-  useEffect(() => {
-    if (open) {
-      setBranchId(defaultBranchId ?? '');
-      setTyped('');
-    }
-  }, [open, defaultBranchId]);
 
   const branch = branches.find((b) => b.id === branchId);
   const preview = usePromotionPreview(

@@ -294,6 +294,7 @@ export function GradePromotionPage() {
         )}
       </section>
       <RunPromotionDialog
+        key={confirming ? 'mo' : 'dong'}
         open={confirming}
         onOpenChange={setConfirming}
         branches={access.teachingBranches}

@@ -73,7 +73,9 @@ select ok((app.preview_grade_promotion('{}'::jsonb) -> 'skipped' ->> 'chua_co_kh
 select is(jsonb_array_length(app.preview_grade_promotion('{"q":"HS98000"}'::jsonb, 2, 0) -> 'rows'), 2, 'Xem trước phân trang ở máy chủ');
 
 -- ===== Chạy đợt, loại trừ em F =====
-select is(app.run_grade_promotion('{}'::jsonb, array[pg_temp.sid('HS980006')]) ->> 'excluded', '1', 'Chạy: loại trừ em F');
+select is(app.run_grade_promotion(jsonb_build_object('branch_id', (select id from app.branch where code = 'CS1')), array[pg_temp.sid('HS980006')],
+            (app.preview_grade_promotion(jsonb_build_object('branch_id', (select id from app.branch where code = 'CS1'))) ->> 'eligible')::int - 1)
+          ->> 'excluded', '1', 'Chạy CS1: loại trừ em F');
 reset role;
 select is((select grade::int from app.student where code = 'HS980001'), 9, 'Luật 3: em A lên khối 9');
 select is((select grade::int from app.student where code = 'HS980002'), 12, 'Lớp 12 giữ khối 12');
