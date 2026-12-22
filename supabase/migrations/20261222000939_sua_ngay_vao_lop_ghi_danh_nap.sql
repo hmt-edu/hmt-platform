@@ -15,11 +15,14 @@
 -- Luật:
 --   R1 chỉ ghi danh nạp (có legacy_ref), tìm theo ma_ghi_danh_cu.
 --   R2 ghi danh đã có điểm danh (dòng session_attendance gắn ghi danh) thì từ chối.
---   R3 lớp có buổi đã chốt hoặc Done nằm giữa ngày cũ và ngày mới thì từ chối (danh sách buổi đó đã dựng theo ngày cũ).
---   R4 dòng xếp lớp đầu tiên đang chép ngày vào lớp (start_date bằng ngày cũ) thì đổi theo; dòng đã rời lớp thì ngày mới không sau ngày rời.
+--   R3 lớp có buổi đã chốt, Done hoặc Huỷ có tính phí nằm giữa ngày cũ và ngày mới thì từ chối (danh sách và trừ giờ của buổi đó
+--      đã dựng theo ngày cũ; buổi Huỷ có tính phí cũng dựng danh sách và trừ giờ, mig 102).
+--   R4 MỌI dòng xếp lớp đang chép ngày vào lớp (start_date bằng ngày cũ; ví dụ Toán 7+ có hai dòng Đại, Hình) thì đổi theo, mỗi dòng
+--      kiểm R3 theo lớp của nó; dòng đã rời lớp thì ngày mới không sau ngày rời. Một dòng bị chặn thì cả ghi danh không đổi.
 --   R5 cùng ngày thì GIU, không ghi gì. Mỗi lần đổi, nhật ký chung ghi trường đổi (enrollment, enrollment_class: apply_standard).
 --   R6 p_dry = true (mặc định): chỉ báo, không ghi. Mỗi dòng một giao dịch con.
--- Kết quả: {dry, total, doi, giu, loi, rows: [{row, code, status DOI|GIU|LOI, old_date, new_date, class_date_changed, error_code, message}]}.
+-- Kết quả: {dry, total, doi, giu, loi, rows: [{row, code, status DOI|GIU|LOI, old_date, new_date, class_date_changed, class_rows_changed,
+--   error_code, message}]}. class_rows_changed: số dòng xếp lớp đổi theo.
 --   Không trả mã cũ, tên, SĐT.
 -- Chỉ mục: không thêm. enrollment(legacy_ref) (apply_standard), session_attendance(enrollment_id), class_session(class_id, session_date),
 --   enrollment_class(enrollment_id, start_date) đã có.
@@ -28,7 +31,8 @@
 -- 1. Một dòng
 -- ---------------------------------------------------------------------------
 -- Làm gì: kiểm và (khi không chạy thử) sửa ngày vào lớp của một ghi danh nạp. Ai gọi: app.update_enrollment_start_dates (nội bộ).
--- Đầu vào: dòng {ma_ghi_danh_cu, ngay_vao_lop}. Kết quả: {code, status DOI|GIU, old_date, new_date, class_date_changed}. Lỗi có mã.
+-- Đầu vào: dòng {ma_ghi_danh_cu, ngay_vao_lop}. Kết quả: {code, status DOI|GIU, old_date, new_date, class_date_changed, class_rows_changed}.
+-- Lỗi có mã.
 create or replace function app.update_enrollment_start_date_one(p_row jsonb, p_dry boolean)
 returns jsonb
 language plpgsql
@@ -40,7 +44,7 @@ declare
   v_new date;
   e app.enrollment;
   ec app.enrollment_class;
-  v_class_follow boolean := false;
+  v_n integer := 0;
 begin
   -- R1: chỉ ghi danh nạp, tìm theo mã cũ.
   if v_legacy is null then
@@ -55,39 +59,43 @@ begin
   if app.permission_scope('ADMIN', 'TAO') = 'CO_SO' and not (e.branch_id = any (app.my_branch_ids()::uuid[])) then
     perform app.raise_error('HMT_NAP_NGOAI_CO_SO', 'Chỉ sửa được ghi danh của cơ sở mình.');
   end if;
-  -- Dòng xếp lớp đầu tiên (dòng nạp tạo). R4: chỉ đổi theo khi đang chép ngày vào lớp của ghi danh.
-  select * into ec from app.enrollment_class where enrollment_id = e.id order by created_at, start_date, id limit 1;
-  v_class_follow := ec.id is not null and e.start_date is not null and ec.start_date = e.start_date;
   -- R5: cùng ngày thì không đổi.
   if e.start_date is not distinct from v_new then
-    return jsonb_build_object('code', e.code, 'status', 'GIU', 'old_date', e.start_date, 'new_date', v_new, 'class_date_changed', false);
+    return jsonb_build_object('code', e.code, 'status', 'GIU', 'old_date', e.start_date, 'new_date', v_new,
+      'class_date_changed', false, 'class_rows_changed', 0);
   end if;
   -- R2: đã có điểm danh sau khi nạp.
   if exists (select from app.session_attendance a where a.enrollment_id = e.id) then
     perform app.raise_error('HMT_NGAY_VAO_LOP_DA_DIEM_DANH', 'Ghi danh đã có điểm danh sau khi nạp: không sửa ngày vào lớp ở đây.');
   end if;
-  if v_class_follow then
-    -- R3: buổi đã chốt hoặc Done giữa ngày cũ và ngày mới đã dựng danh sách theo ngày cũ.
+  -- R4: mọi dòng xếp lớp đang chép ngày vào lớp của ghi danh đổi theo; kiểm hết trước khi ghi, một dòng bị chặn thì không ghi gì.
+  for ec in select * from app.enrollment_class
+             where enrollment_id = e.id and e.start_date is not null and start_date = e.start_date
+             order by created_at, id loop
+    -- R3: buổi đã chốt, Done hoặc Huỷ có tính phí giữa ngày cũ và ngày mới đã dựng danh sách, trừ giờ theo ngày cũ.
     if exists (select from app.class_session s
-                where s.class_id = ec.class_id and s.status_code in ('DA_CHOT', 'DONE')
+                where s.class_id = ec.class_id and s.status_code in ('DA_CHOT', 'DONE', 'HUY_CO_PHI')
                   and s.session_date >= least(ec.start_date, v_new) and s.session_date < greatest(ec.start_date, v_new)) then
       perform app.raise_error('HMT_NGAY_VAO_LOP_QUA_BUOI_CHOT',
-        'Lớp đã có buổi chốt hoặc Done giữa ngày vào lớp cũ và ngày mới: danh sách buổi đó đã dựng theo ngày cũ, không sửa ở đây.');
+        'Lớp đã có buổi chốt, Done hoặc Huỷ có tính phí giữa ngày vào lớp cũ và ngày mới: danh sách buổi đó đã dựng theo ngày cũ, không sửa ở đây.');
     end if;
     -- R4: dòng đã rời lớp thì ngày vào không sau ngày rời.
     if ec.end_date is not null and v_new > ec.end_date then
       perform app.raise_error('HMT_NGAY_VAO_SAU_NGAY_ROI', format('Ngày vào lớp mới sau ngày rời lớp (%s).', to_char(ec.end_date, 'DD/MM/YYYY')));
     end if;
-  end if;
+    v_n := v_n + 1;
+  end loop;
   if not p_dry then
-    update app.enrollment set start_date = v_new where id = e.id;
-    if v_class_follow then
-      update app.enrollment_class set start_date = v_new where id = ec.id;
-      -- Cờ «Lệch lịch» (mig 781) tính lại theo ngày mới.
-      perform app.refresh_schedule_flags(ec.class_id);
+    if v_n > 0 then
+      update app.enrollment_class set start_date = v_new where enrollment_id = e.id and start_date = e.start_date;
+      -- Cờ «Lệch lịch» (mig 781) tính lại theo ngày mới, cho từng lớp có dòng đổi.
+      perform app.refresh_schedule_flags(x.class_id)
+         from (select distinct class_id from app.enrollment_class where enrollment_id = e.id and start_date = v_new) x;
     end if;
+    update app.enrollment set start_date = v_new where id = e.id;
   end if;
-  return jsonb_build_object('code', e.code, 'status', 'DOI', 'old_date', e.start_date, 'new_date', v_new, 'class_date_changed', v_class_follow);
+  return jsonb_build_object('code', e.code, 'status', 'DOI', 'old_date', e.start_date, 'new_date', v_new,
+    'class_date_changed', v_n > 0, 'class_rows_changed', v_n);
 end;
 $$;
 revoke execute on function app.update_enrollment_start_date_one(jsonb, boolean) from public, anon, authenticated;
