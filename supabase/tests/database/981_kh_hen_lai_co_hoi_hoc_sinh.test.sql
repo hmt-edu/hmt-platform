@@ -69,7 +69,7 @@ create temp table ids as
          (select id from app.student where code = 'HSD9811') as s;
 grant select on ids to authenticated;
 
--- Cơ hội giả gắn em (dựng bằng quyền chủ: tạo lead → cơ hội → gắn student_id), phiếu test có điểm.
+-- Cơ hội giả gắn em (dựng bằng quyền chủ: tạo lead → cơ hội → gắn em vào prospect_student của cơ hội), phiếu test có điểm.
 set local role authenticated;
 select pg_temp.claims(pg_temp.uid('sales1'), 'aal1');
 select app.create_lead(pg_temp.lead_data('0991298105', '{"parent_name": "Chị Cơ Hội 981", "student_name": "Học sinh Giả Liên Hệ", "student_birth_year": 2012}'));
@@ -83,8 +83,8 @@ select app.create_student_test((select o.id from app.opportunity o join app.lead
   jsonb_build_object('subject_code', 'TOAN', 'grade_code', (select code from app.catalog_item where catalog_code = 'GRADE' order by sort_order limit 1),
                      'mode_code', 'OFFLINE', 'level_code', 'CO_BAN', 'scheduled_at', now() + interval '1 day'));
 reset role;
-update app.opportunity set student_id = (select s from ids)
- where lead_id = (select id from app.lead where parent_phone = '0991298105');
+update app.prospect_student set student_id = (select s from ids)
+ where opportunity_id = (select o.id from app.opportunity o join app.lead l on l.id = o.lead_id where l.parent_phone = '0991298105');
 update app.student_test set student_id = (select s from ids), score = 7.5, scheduled_at = now() - interval '1 day'
  where opportunity_id = (select o.id from app.opportunity o join app.lead l on l.id = o.lead_id where l.parent_phone = '0991298105');
 
@@ -107,7 +107,7 @@ select is(pg_temp.err($$select app.log_contact('PARENT', (select p from ids), 'G
 select pg_temp.claims(pg_temp.uid('admin'), 'aal2');
 select is((app.get_student_record((select s from ids)) -> 'counts' ->> 'opportunities')::int, 1, 'Hồ sơ học sinh đếm cơ hội gắn em');
 select is(app.get_student_record((select s from ids)) ->> 'last_opportunity_id',
-          (select o.id::text from app.opportunity o where o.student_id = (select s from ids)), 'Trả id cơ hội gần nhất để ô đếm mở thẳng');
+          (select ps.opportunity_id::text from app.prospect_student ps where ps.student_id = (select s from ids) and ps.opportunity_id is not null limit 1), 'Trả id cơ hội gần nhất để ô đếm mở thẳng');
 -- student_summary_base là hàm nội bộ của tóm tắt hồ sơ: gọi bằng quyền chủ, vẫn mang danh tính Admin.
 reset role;
 select is(app.student_summary_base((select s from ids)) -> 'last_score' ->> 'source', 'TEST', 'Điểm gần nhất lấy cả điểm phiếu test, nguồn TEST');
