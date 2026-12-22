@@ -25,6 +25,8 @@ import { useNavigateFrom } from '../../layout/crumbTrail';
 import {
   toEnrollmentOption,
   toPersonOption as toOption,
+  toSenderOption,
+  useSenderOptions,
   useParentChildren,
   usePeople,
   useStudentEnrollments,
@@ -61,7 +63,7 @@ export function TicketCreatePage() {
   const [studentQuery, setStudentQuery] = useState('');
   const parentQ = useDebounced(parentQuery).trim();
   const studentQ = useDebounced(studentQuery).trim();
-  const parents = usePeople('list_parents', parentQ, true);
+  const parents = useSenderOptions(parentQ);
   // Đã chọn phụ huynh thì ô Học sinh chỉ gợi ý con của phụ huynh đó; chưa chọn thì tìm mọi học sinh (soi UX CSKH 22/12, dòng 12).
   const children = useParentChildren(draft.parentId);
   const students = usePeople('list_students', studentQ, draft.parentId === '');
@@ -87,7 +89,10 @@ export function TicketCreatePage() {
   const set = <K extends keyof TicketDraft>(key: K, value: TicketDraft[K]) =>
     setDraft((d) => ({ ...d, [key]: value }));
 
-  const parentOptions = useMemo(() => (parents.data?.rows ?? []).map(toOption), [parents.data]);
+  const parentOptions = useMemo(
+    () => (parents.data?.rows ?? []).map(toSenderOption),
+    [parents.data],
+  );
   const studentOptions = useMemo(
     () =>
       draft.parentId !== ''
@@ -306,7 +311,7 @@ export function TicketCreatePage() {
             />
             <DetailField
               label="Học sinh"
-              required={category?.requires_student === true || needsEnrollment(category)}
+              required={category?.requires_student === true}
               mode="create"
               value=""
               error={errors.studentId}
@@ -326,8 +331,13 @@ export function TicketCreatePage() {
             />
             <DetailField
               label="Ghi danh"
-              required={needsEnrollment(category)}
-              hint={studentId === '' ? 'Chọn học sinh trước.' : undefined}
+              hint={
+                studentId === ''
+                  ? 'Chọn học sinh trước.'
+                  : needsEnrollment(category) && !draft.enrollmentId
+                    ? 'Nên chọn: phiếu nghiệp vụ của nhóm con này cần ghi danh.'
+                    : undefined
+              }
               mode="create"
               value=""
               error={errors.enrollmentId}

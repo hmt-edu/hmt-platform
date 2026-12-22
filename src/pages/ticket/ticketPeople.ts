@@ -82,3 +82,41 @@ export const toEnrollmentOption = (e: StudentEnrollment): ComboOption => ({
   hint: [e.class_code ?? 'chưa xếp lớp', e.status_name].filter(Boolean).join(' · '),
   keywords: [e.code, e.class_code].filter(Boolean).join(' '),
 });
+
+type Sender = {
+  id: string;
+  code: string;
+  full_name: string;
+  phone?: string | null;
+  branch_code?: string | null;
+  children?: string[];
+};
+
+/** Gợi ý phụ huynh cho ô Người gửi (app.ticket_sender_options, mig 989): kèm cơ sở và tên con để phân biệt trùng tên (soi UX CSKH dòng 12). */
+export function useSenderOptions(query: string) {
+  const supabase = useDb();
+  const limit = useIntSetting('list_page_size_default');
+  return useQuery({
+    queryKey: ['ticket-senders', query, limit],
+    enabled: limit !== null,
+    queryFn: () =>
+      rpc<{ rows: Sender[] }>(supabase, 'ticket_sender_options', {
+        p_search: query === '' ? null : query,
+        p_limit: limit,
+      }),
+  });
+}
+
+/** Nhãn phụ huynh ở ô Người gửi: tên; dòng phụ «mã · cơ sở · con: …». */
+export const toSenderOption = (p: Sender): ComboOption => ({
+  value: p.id,
+  label: p.full_name,
+  hint: [
+    p.code,
+    p.branch_code,
+    p.children && p.children.length > 0 ? `con: ${p.children.join(', ')}` : null,
+  ]
+    .filter(Boolean)
+    .join(' · '),
+  keywords: [p.code, p.phone].filter(Boolean).join(' '),
+});

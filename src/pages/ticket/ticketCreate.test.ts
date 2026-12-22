@@ -3,6 +3,7 @@ import {
   EMPTY_TICKET_DRAFT,
   buildCreatePayload,
   groupsOf,
+  needsEnrollment,
   subgroupsOf,
   validateTicketDraft,
 } from './ticketCreate';
@@ -61,7 +62,7 @@ describe('Tạo ticket: kiểm biểu mẫu (AS-02, AS-10)', () => {
   });
 });
 
-describe('Tạo ticket: nhóm con có nghiệp vụ trên ghi danh phải gắn ghi danh (soi UX CSKH 22/12, R-CS-09)', () => {
+describe('Tạo ticket: ghi danh nhắc, không chặn (soi UX CSKH 22/12, Chat 23:18 phương án b)', () => {
   const full = {
     ...EMPTY_TICKET_DRAFT,
     title: 'T',
@@ -69,26 +70,22 @@ describe('Tạo ticket: nhóm con có nghiệp vụ trên ghi danh phải gắn 
     parentId: 'p',
     categoryCode: 'C',
     description: 'M',
+    studentId: 's',
   };
-  it('Chuyển lớp, Bảo lưu: thiếu học sinh và ghi danh thì chặn', () => {
-    for (const business_type of ['CHUYEN_LOP', 'BAO_LUU']) {
-      const e = validateTicketDraft(full, cat({ business_type }));
-      expect(e.studentId).toBeDefined();
-      expect(e.enrollmentId).toBe('Nhóm con có nghiệp vụ bắt buộc chọn ghi danh.');
-    }
+  it('nhóm con Chuyển lớp, Bảo lưu: thiếu ghi danh vẫn qua kiểm form', () => {
+    expect(validateTicketDraft(full, cat({ business_type: 'CHUYEN_LOP' }))).toEqual({});
+    expect(validateTicketDraft(full, cat({ business_type: 'BAO_LUU' }))).toEqual({});
   });
-  it('đủ học sinh và ghi danh thì qua; payload gửi enrollment_id, class_id', () => {
-    const draft = { ...full, studentId: 's', enrollmentId: 'e', classId: 'l' };
-    expect(validateTicketDraft(draft, cat({ business_type: 'BAO_LUU' }))).toEqual({});
-    expect(buildCreatePayload(draft)).toMatchObject({
-      student_id: 's',
+  it('nhắc ghi danh chỉ với nghiệp vụ trên ghi danh', () => {
+    expect(needsEnrollment(cat({ business_type: 'HOAN_PHI' }))).toBe(true);
+    expect(needsEnrollment(cat({ business_type: 'CAP_NHAT_HO_SO' }))).toBe(false);
+    expect(needsEnrollment(cat({}))).toBe(false);
+  });
+  it('có ghi danh thì payload gửi enrollment_id, class_id; không có thì không gửi', () => {
+    expect(buildCreatePayload({ ...full, enrollmentId: 'e', classId: 'l' })).toMatchObject({
       enrollment_id: 'e',
       class_id: 'l',
     });
-  });
-  it('Cập nhật hồ sơ, nhóm con thường: không bắt ghi danh; payload không có khoá ghi danh', () => {
-    expect(validateTicketDraft(full, cat({ business_type: 'CAP_NHAT_HO_SO' }))).toEqual({});
-    expect(validateTicketDraft(full, cat({}))).toEqual({});
     expect(buildCreatePayload(full)).not.toHaveProperty('enrollment_id');
   });
 });

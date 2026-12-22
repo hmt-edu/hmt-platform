@@ -49,3 +49,18 @@ describe('Liên kết mở bản ghi', () => {
     expect(link.className).toContain('whitespace-nowrap');
   });
 });
+
+describe('Ô Người gửi (soi UX CSKH dòng 12, mig 989)', () => {
+  it('dòng phụ có mã, cơ sở và tên con để phân biệt phụ huynh trùng tên', async () => {
+    const { toSenderOption } = await import('./ticketPeople');
+    const o = toSenderOption({
+      id: 'p1',
+      code: 'PH000001',
+      full_name: 'Phụ huynh giả',
+      branch_code: 'CS9',
+      children: ['Em An', 'Em Bình'],
+    });
+    expect(o.label).toBe('Phụ huynh giả');
+    expect(o.hint).toBe('PH000001 · CS9 · con: Em An, Em Bình');
+  });
+});

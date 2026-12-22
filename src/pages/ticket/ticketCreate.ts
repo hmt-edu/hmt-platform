@@ -43,16 +43,15 @@ export function validateTicketDraft(
   if (draft.parentId === '') errors.parentId = 'Chọn phụ huynh (người gửi).';
   if (draft.categoryCode === '') errors.categoryCode = 'Chọn nhóm con.';
   if (draft.description.trim() === '') errors.description = 'Nhập mô tả.';
-  if ((category?.requires_student || needsEnrollment(category)) && draft.studentId === '')
+  if (category?.requires_student && draft.studentId === '')
     errors.studentId = 'Nhóm con này bắt buộc chọn học sinh.';
-  if (needsEnrollment(category) && !draft.enrollmentId)
-    errors.enrollmentId = 'Nhóm con có nghiệp vụ bắt buộc chọn ghi danh.';
+  // Ghi danh KHÔNG chặn khi tạo ticket (Chat chốt 23:18 22/12, phương án b): luật bắt buộc ghi danh nằm ở bước tạo phiếu nghiệp vụ.
   return errors;
 }
 
 /**
- * Nghiệp vụ làm trên MỘT ghi danh (chuyển lớp, bảo lưu, dừng học, hoàn phí, chuyển phí): phiếu nghiệp vụ cần biết ghi danh nào,
- * nên ticket phải gắn ghi danh ngay lúc tạo (R-CS-09, R-V2-24; soi UX CSKH 22/12 dòng 8, 13). Cập nhật hồ sơ, đổi lịch không cần.
+ * Nghiệp vụ làm trên MỘT ghi danh (chuyển lớp, bảo lưu, dừng học, hoàn phí, chuyển phí): phiếu nghiệp vụ sẽ cần ghi danh, nên form
+ * nhắc chọn ngay lúc tạo ticket (R-CS-09; soi UX CSKH 22/12 dòng 8, 13), không chặn (Chat 23:18). Cập nhật hồ sơ, đổi lịch không nhắc.
  */
 export const ENROLLMENT_BUSINESS_TYPES: readonly string[] = [
   'CHUYEN_LOP',
