@@ -19,9 +19,16 @@ describe('buildBalanceFilters', () => {
   it('tìm kiếm cắt khoảng trắng', () => {
     expect(buildBalanceFilters({ ...base, search: ' PH0001 ' })).toEqual({ q: 'PH0001' });
   });
-  it('lọc nhanh còn tiền dư', () => {
+  it('lọc nhanh Khách còn nợ / Thu thừa (KT-04, mig 987)', () => {
+    expect(buildBalanceFilters({ ...base, quick: { balance: ['NO'] } })).toEqual({ sign: 'NO' });
+    expect(buildBalanceFilters({ ...base, quick: { balance: ['THUA'] } })).toEqual({
+      sign: 'THUA',
+    });
+    expect(buildBalanceFilters({ ...base, quick: { balance: ['NO', 'THUA'] } })).toEqual({});
+  });
+  it('giá trị cũ «positive» đã nhớ hiểu là Thu thừa', () => {
     expect(buildBalanceFilters({ ...base, quick: { balance: ['positive'] } })).toEqual({
-      only_positive: true,
+      sign: 'THUA',
     });
   });
   it('điều kiện cơ sở vào bộ lọc', () => {

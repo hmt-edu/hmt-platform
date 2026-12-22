@@ -26,3 +26,9 @@ Quyền: phân hệ `CONFIG_TRAINING` có sẵn (migration 22): Admin đủ quy�
 - Màn CH-05 `/crm/cau-hinh/khung-chuong-trinh` (danh sách, lọc, Tạo bản mới, Ngừng) và CH-06 `/crm/cau-hinh/khung-chuong-trinh/:id` (danh sách bài, Thêm bài, Sửa tại dòng, Lên/Xuống). Đổi thứ tự bằng nút Lên, Xuống thay cho kéo thả; «Nhập từ file» chỉ là nút mờ (khung chưa có hộp thoại).
 - pgTAP: `supabase/tests/database/300_ch05_khung_chuong_trinh.test.sql` (31 bài). e2e: `e2e/khung-chuong-trinh.spec.ts` (4 bài, Admin giả `quantri2.cs5`).
 - Chỉ mục: `curriculum_frame_list_idx` (trạng thái, môn, khối), `curriculum_frame_prev_idx`, khoá duy nhất (khung, vị trí). EXPLAIN trên 1.920 dòng giả: 0,08–0,13 ms.
+
+## Khung Ngừng chỉ xem (migration 992, Soi UX Đào tạo dòng 87, 23/12/2026)
+- `app.save_curriculum_lesson` (thêm, sửa bài) và `app.reorder_curriculum_lessons` (đổi thứ tự) chặn khung Ngừng: `HMT_KHUNG_NGUNG` «Khung chương trình đang Ngừng. Bấm Dùng lại rồi mới thêm, sửa bài hoặc đổi thứ tự.» Thân hai hàm chép bản 300.
+- Không đổi: Dùng lại (`app.set_curriculum_frame_active(id, true)`), Tạo bản mới từ khung Ngừng, quyền.
+- Giao diện CH-06: khung Ngừng ẩn Thêm bài, Nhập từ file, Sửa, Lên, Xuống; có nút Dùng lại. «Nhập từ file» bấm được, hộp chặn nói lý do (HMT-13).
+- Kiểm thử: `supabase/tests/database/992_khung_ngung_chan_sua_bai.test.sql`, `src/pages/khung-chuong-trinh/khungNgungChiDoc.test.tsx`.

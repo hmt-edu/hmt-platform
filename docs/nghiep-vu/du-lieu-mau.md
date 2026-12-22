@@ -74,11 +74,11 @@ Không phải migration, không phải «bộ dữ liệu mẫu»: chỉ `deploy
 ## Dữ liệu demo các màn mới trên staging (B-30-09, B-30-13, `supabase/seed-staging-demo-gv.sql`)
 Như mục trên: không phải migration, chỉ `deploy-staging.yml` chạy (bước sau `seed-staging-gv.sql`, lỗi chỉ cảnh báo), file tự kiểm dòng `STAGING`; bản chạy thật không có. Mỗi cơ sở một bộ theo bảng `cfg` đầu file (thêm cơ sở = thêm một dòng):
 
-Bộ CS4 chuyển sang CS2 vì CS4 Hà Đông dành cho thử nạp dữ liệu thật, không để dữ liệu giả mọc lại sau mỗi lượt deploy; dữ liệu giả cũ đã có ở CS4 không bị file này xoá (dọn bằng workflow dọn cơ sở).
+Bộ CS4 chuyển sang CS2 (14/12) rồi **bỏ hẳn từ 23/12/2026**: CS1, CS2, CS4, CS5 trên staging dành cho tập nạp dữ liệu thật, bộ giả chỉ còn ở CS9; `seed-staging.sql` cũng thôi nạp CS1. Lý do cũ: CS4 Hà Đông dành cho thử nạp dữ liệu thật, không để dữ liệu giả mọc lại sau mỗi lượt deploy; dữ liệu giả cũ đã có ở CS4 không bị file này xoá (dọn bằng workflow dọn cơ sở).
 
 | Cơ sở | Giáo viên | Dạy thay | Trợ giảng | Quản lý (CRM) | CSKH | Lớp A |
 | --- | --- | --- | --- | --- | --- | --- |
-| CS2 Đỗ Quang (từ 14/12/2026; trước đó CS4) | `gvtap1.cs2` | `gvtap3.cs2` | không | `ql.cs2` | `cskh1.cs2` | Toán K09 NC, 30 buổi; hôm nay «Buổi 20/30» |
+| ~~CS2 Đỗ Quang~~ (14/12 đến 23/12/2026; bỏ, xem dưới) | `gvtap1.cs2` | `gvtap3.cs2` | không | `ql.cs2` | `cskh1.cs2` | Toán K09 NC, 30 buổi; hôm nay «Buổi 20/30» |
 | CS5 Mỹ Đình | `gvtap2.cs5` | `gvtap3.cs5` | `tg.cs5` | `truongcs.cs5` | `cskh.cs5` | Toán K08 CB, 40 buổi; 22 buổi đã qua |
 
 - Lớp A (16:00–17:30 hằng ngày, 6 em giả): mọi buổi đã qua trừ 2 buổi gần nhất Hoàn thành đủ bước bằng hàm nghiệp vụ (điểm danh có vắng, đi muộn; 9 tiêu chí; nội dung, BTVN; chấm BTVN buổi trước có Không làm, Làm chưa xong, một bài Nộp sau để nhãn «BTVN treo»); buổi thứ 10 là buổi Kiểm tra có điểm; các buổi Hoàn thành trừ 2 buổi sau cùng đã xuất báo cáo lớp; buổi 7, 15 Trễ hạn, còn lại Đúng hạn. Hai buổi gần nhất để dở: «Quá hạn», «Lệch điểm danh», «Chưa điểm danh». Một em vắng hai buổi liên tiếp, một em điểm nhận xét giảm. Số buổi đã qua đếm lùi bỏ ngày nghỉ lễ.
