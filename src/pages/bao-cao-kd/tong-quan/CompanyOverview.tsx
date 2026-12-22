@@ -677,7 +677,7 @@ function TuyenSinh({ m, ctx }: { m: SectionResult['metrics']; ctx: Ctx }) {
           span="s12"
           h="h300"
           sec="tuyensinh"
-          eb="Số đạt từng bước · Lead → Chốt · cùng thang"
+          eb="Số đạt từng bước · cơ hội tạo trong kỳ · Lead → Chốt"
           title={
             lowClose && leadRank > 1 && (lowClose.steps[0]?.v ?? 0) > 0
               ? `${lowClose.b.name} có ${fN(lowClose.steps[0]?.v ?? 0)} lead, nhiều thứ ${RANK[leadRank] ?? leadRank} hệ thống, nhưng chỉ chốt được ${fN(lowClose.steps[4]?.v ?? 0)} HS mới`
@@ -782,11 +782,11 @@ function TuyenSinh({ m, ctx }: { m: SectionResult['metrics']; ctx: Ctx }) {
         <ChartCard
           span="s6"
           sec="tuyensinh"
-          eb="HS đã test theo học lực · cơ cấu 100%"
+          eb="Phiếu test hoàn thành theo học lực · cơ cấu 100%"
           title={
             weakLv
               ? `${weakLv.b.name} nhận nhiều học sinh yếu hơn: ${fP(weakLv.v)} ở mức ${weakLv.label}`
-              : `${fN(tested.reduce((a, x) => a + Object.values(x.levels).reduce<number>((s, v) => s + (num(v) ?? 0), 0), 0))} học sinh đã test trong kỳ`
+              : `${fN(tested.reduce((a, x) => a + Object.values(x.levels).reduce<number>((s, v) => s + (num(v) ?? 0), 0), 0))} học sinh hoàn thành phiếu test trong kỳ`
           }
           foot="Học lực xếp theo kết quả phiếu test"
         >
@@ -805,7 +805,7 @@ function TuyenSinh({ m, ctx }: { m: SectionResult['metrics']; ctx: Ctx }) {
           />
         </ChartCard>
       ) : (
-        <Empty eb="HS đã test theo học lực" />
+        <Empty eb="Phiếu test hoàn thành theo học lực" />
       )}
       {lostAll ? (
         <ChartCard

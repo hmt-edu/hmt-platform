@@ -162,6 +162,21 @@ export const SEED_MANAGERS: Record<string, string> = {
   'cskh.cs5': 'truongcs.cs5',
 };
 
+/**
+ * Có đặt mật khẩu cho tài khoản này ở lượt chạy này không.
+ * Tài khoản đã có thì KHÔNG đặt lại (23/12/2026, Chat): đặt mật khẩu qua API quản trị làm Supabase Auth thu hồi mọi phiên của tài khoản,
+ * nên mỗi lần deploy staging, ai đang đăng nhập tài khoản thử đều bị thoát (Migrate mất phiên 3 lần đêm 22/12).
+ * Đặt lại khi chạy tay: SEED_PASSWORD_RESET=1 (tài khoản thử, học sinh) hoặc SEED_PRACTICE_RESET=1 (tài khoản tập).
+ */
+export function shouldSetPassword(
+  user: SeedUser,
+  exists: boolean,
+  opts: { resetSeed: boolean; resetPractice: boolean },
+): boolean {
+  if (!exists) return true;
+  return user.practice === true ? opts.resetPractice : opts.resetSeed;
+}
+
 export function seedEmail(user: SeedUser): string {
   return user.student
     ? `${user.key.toLowerCase()}@hocsinh.hoamatoan.edu.vn`
@@ -257,13 +272,14 @@ async function main() {
     }
   }
   const resetPractice = process.env.SEED_PRACTICE_RESET === '1';
+  const resetSeed = process.env.SEED_PASSWORD_RESET === '1';
 
   for (const user of users) {
     const email = seedEmail(user);
     let id = byEmail.get(email);
     const password = user.practice ? (PRACTICE_PASSWORD ?? '') : SEED_PASSWORD;
-    // Tài khoản tập đã có: KHÔNG đặt lại mật khẩu mỗi lần deploy (người học đổi rồi sẽ bị trả về mật khẩu cũ), trừ khi chạy tay với SEED_PRACTICE_RESET=1.
-    const keepPassword = Boolean(id) && user.practice === true && !resetPractice;
+    // Tài khoản đã có: KHÔNG đặt lại mật khẩu mỗi lần deploy (làm thoát mọi phiên; tài khoản tập: người học đổi rồi bị trả mật khẩu cũ).
+    const keepPassword = !shouldSetPassword(user, Boolean(id), { resetSeed, resetPractice });
     if (id) {
       if (!keepPassword) {
         await authAdmin(API_URL, SECRET_KEY, `/users/${id}`, {
@@ -294,13 +310,14 @@ async function main() {
         user.student ? user.key : null,
         Boolean(user.locked),
         user.locked ? 'Tài khoản giả để thử khoá' : null,
-        // Tài khoản tập: tạo mới hoặc đặt lại thì buộc đổi mật khẩu lần đầu (tập bài CH1); còn lại giữ nguyên trạng thái.
+        // Học sinh, tài khoản tập: tạo mới hoặc đặt lại thì buộc đổi mật khẩu lần đầu (tập bài CH1); giữ mật khẩu thì giữ nguyên trạng thái.
         Boolean(user.student) || Boolean(user.practice),
         keepPassword,
       ],
     );
     // Học sinh, tài khoản tập vừa tạo/đặt lại: chụp mã băm mật khẩu tạm để buộc đổi mật khẩu lần đầu.
-    if (user.student || (user.practice && !keepPassword)) {
+    // Giữ mật khẩu thì không chụp lại (em đã đổi mật khẩu sẽ không bị coi là mật khẩu tạm).
+    if ((user.student || user.practice) && !keepPassword) {
       await db.query('select app.remember_temp_password($1)', [id]);
     }
     await db.query(

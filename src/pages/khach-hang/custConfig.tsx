@@ -1,4 +1,5 @@
 // Cấu hình hai danh sách Khách hàng (khuôn K03): KH-01 Phụ huynh, KH-04 Học sinh. Tìm, lọc, sắp xếp, phân trang ở máy chủ.
+import type { ReactNode } from 'react';
 import { Link } from 'react-router';
 import type { ListConfig, ListState } from '../../list/types';
 import { Tag } from '../../ui/Data';
@@ -9,6 +10,19 @@ import {
   type StudentStatus,
 } from './custTypes';
 import { maCuHienThi } from '../../lib/maCu';
+import { formatPhone } from '../lead/leadFormat';
+
+/**
+ * Ô «Đang học tại», «Lớp» khi chưa có lớp: em (hoặc con) có ghi danh Chờ xếp lớp thì ghi rõ, không để «—» trông như lỗi
+ * (Soi UX 22/12, KH-L1 dòng 2; mig 975).
+ */
+export function emptyPlace(row: { waiting_class?: boolean | undefined }): ReactNode {
+  return row.waiting_class ? (
+    <span className="text-on-warning-subtle">Chờ xếp lớp</span>
+  ) : (
+    <span className="text-fg-muted">—</span>
+  );
+}
 
 export const EMPTY_CUST_STATE: ListState = {
   search: '',
@@ -32,7 +46,8 @@ const STATUS_TONE: Record<StudentStatus, 'success' | 'warning' | 'neutral' | 'in
   TIEM_NANG: 'info',
 };
 
-export function buildParentConfig(branches: Option[]): ListConfig<ParentRow> {
+/** canMoney: người xem được Phiếu thu mới có bộ lọc Số dư (máy chủ cũng chặn, mig 996). */
+export function buildParentConfig(branches: Option[], canMoney = false): ListConfig<ParentRow> {
   return {
     screenCode: 'KH-01',
     title: 'Phụ huynh',
@@ -69,9 +84,13 @@ export function buildParentConfig(branches: Option[]): ListConfig<ParentRow> {
       {
         key: 'studying',
         label: 'Đang học tại',
-        render: (r) => (r.studying_at.length > 0 ? r.studying_at.join(', ') : '—'),
+        render: (r) => (r.studying_at.length > 0 ? r.studying_at.join(', ') : emptyPlace(r)),
       },
-      { key: 'phone', label: 'SĐT', render: (r) => <span className="tabular">{r.phone}</span> },
+      {
+        key: 'phone',
+        label: 'SĐT',
+        render: (r) => <span className="tabular">{formatPhone(r.phone)}</span>,
+      },
       { key: 'children', label: 'Số con', numeric: true, render: (r) => r.children_count },
     ],
     quickGroups: [
@@ -87,6 +106,22 @@ export function buildParentConfig(branches: Option[]): ListConfig<ParentRow> {
     filterFields: [
       { key: 'branch', label: 'Cơ sở tiếp nhận', type: 'select', ops: ['eq'], options: branches },
       { key: 'studying', label: 'Đang học tại', type: 'select', ops: ['eq'], options: branches },
+      // Soi UX Khách hàng 22/12 dòng 3 (mig 996): việc CSKH hằng ngày.
+      ...(canMoney
+        ? [
+            {
+              key: 'balance',
+              label: 'Số dư',
+              type: 'select' as const,
+              ops: ['eq' as const],
+              options: [
+                { value: 'NO', label: 'Còn nợ' },
+                { value: 'THUA', label: 'Thu thừa' },
+              ],
+            },
+          ]
+        : []),
+      { key: 'last_contact', label: 'Lần liên hệ cuối', type: 'date', ops: ['to'] },
     ],
     groupFields: [
       {
@@ -142,18 +177,20 @@ export function buildStudentConfig(branches: Option[], grades: Option[]): ListCo
       {
         key: 'studying',
         label: 'Đang học tại',
-        render: (r) => (r.studying_at.length > 0 ? r.studying_at.join(', ') : '—'),
+        render: (r) => (r.studying_at.length > 0 ? r.studying_at.join(', ') : emptyPlace(r)),
       },
       {
         key: 'classes',
         label: 'Lớp',
-        render: (r) => (r.classes.length > 0 ? r.classes.join(', ') : '—'),
+        render: (r) => (r.classes.length > 0 ? r.classes.join(', ') : emptyPlace(r)),
       },
       { key: 'parent', label: 'Phụ huynh', defaultVisible: false, render: (r) => r.parent_name },
       {
         key: 'phone',
         label: 'SĐT phụ huynh',
-        render: (r) => <span className="tabular">{r.parent_phone ?? '—'}</span>,
+        render: (r) => (
+          <span className="tabular">{r.parent_phone ? formatPhone(r.parent_phone) : '—'}</span>
+        ),
       },
     ],
     quickGroups: [

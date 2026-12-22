@@ -5,6 +5,7 @@ import { formatNumber } from '../../lib/format';
 import { discountLines, giftValueText, quantityText } from './quoteRecord';
 import { hoursText } from './quotePrint';
 import type { QuotationLine } from './quoteTypes';
+import { PRINT_COLUMNS } from './printColumns';
 
 /** Phần dòng cả báo giá lẫn đơn hàng đều có (hai kiểu khác nhau ở cột nối với bản ghi cha). */
 export type PrintLine = Pick<
@@ -28,20 +29,6 @@ export type PrintLine = Pick<
 > & {
   discounts?: { policy_name: string; kind: 'PERCENT' | 'GIFT_HOURS'; applied_value: number }[];
 };
-
-/** Độ rộng cột (tổng 100%): cột chữ có chỗ để xuống dòng, cột số đủ rộng để canh phải thẳng hàng. */
-const PRINT_COLUMNS = {
-  no: 3,
-  student: 13,
-  package: 19,
-  mode: 8,
-  bought: 7,
-  gifted: 7,
-  price: 10,
-  discount: 13,
-  reduce: 9,
-  total: 11,
-} as const;
 
 const width = (key: keyof typeof PRINT_COLUMNS) => ({ width: `${PRINT_COLUMNS[key]}%` });
 

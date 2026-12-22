@@ -6,6 +6,7 @@ import type { ProblemRow, ReconcileRow, RunProgress, TabProgress } from './bundl
 import type { ImportResult } from './importFile';
 import { kindConfig, type ImportKind } from './importKinds';
 import { runImport } from './useImportData';
+import { downloadText } from '../lead/csv';
 
 export type OpenRun = {
   id: string;
@@ -145,8 +146,16 @@ export function newExportSalt(): string {
 
 type CheckPage = { rows?: unknown[]; next_after?: string | null; con_nua?: boolean };
 
-/** Năm loại đối soát từng dòng (mig 935; doanh_so mig 941; app.legacy_row_fingerprints). */
-const FINGERPRINT_KINDS = ['hoc_sinh', 'lop', 'ghi_danh', 'co_hoi', 'doanh_so'] as const;
+/** Các loại đối soát từng dòng (mig 935; doanh_so mig 941; phu_huynh, so_du mig 985; app.legacy_row_fingerprints). */
+const FINGERPRINT_KINDS = [
+  'phu_huynh',
+  'hoc_sinh',
+  'lop',
+  'ghi_danh',
+  'so_du',
+  'co_hoi',
+  'doanh_so',
+] as const;
 
 async function fingerprintPages(
   supabase: SupabaseClient,
@@ -213,6 +222,8 @@ export async function importExportCheckAll(
         out.rowCount += tungDong[kind].length;
       }
       part.TUNG_DONG = tungDong;
+      // Mig 985: số bản ghi không có mã cũ theo bảng (chiều ngược của đối từng dòng; chỉ số đếm).
+      part.KHONG_MA_CU = await rpc(supabase, 'legacy_rows_without_ref', { p_branch_code: branch });
     } catch (e) {
       part.TUNG_DONG_LOI = e instanceof HmtError ? e.code : 'HMT_LOI';
     }
@@ -232,3 +243,18 @@ export const logExportCheck = (
     p_filters: { loai: 'XUAT_KIEM_TRA_DOI_SOAT', co_so: branches },
     p_row_count: rowCount,
   });
+
+/** Xuất kiểm tra đối soát cho các cơ sở, ghi nhật ký xuất (không có muối), tải file JSON về máy. */
+export async function downloadExportCheck(
+  supabase: SupabaseClient,
+  branches: string[],
+  salt: string,
+): Promise<void> {
+  const result = await importExportCheckAll(supabase, branches, salt);
+  await logExportCheck(supabase, branches, result.rowCount);
+  downloadText(
+    `kiem-tra-doi-soat-${branches.join('-').toLowerCase()}.json`,
+    JSON.stringify(result, null, 2),
+    'application/json;charset=utf-8',
+  );
+}

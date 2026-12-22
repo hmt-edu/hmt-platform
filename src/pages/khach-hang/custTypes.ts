@@ -29,6 +29,8 @@ export type ParentRow = {
   is_studying: boolean;
   children_count: number;
   studying_at: string[];
+  /** Mig 975: có con chỉ có ghi danh Chờ xếp lớp (máy chủ cũ chưa trả thì coi như không). */
+  waiting_class?: boolean;
 };
 export type ParentPage = { total: number; rows: ParentRow[] };
 
@@ -45,6 +47,8 @@ export type StudentRow = {
   parent_phone: string | null;
   studying_at: string[];
   classes: string[];
+  /** Mig 975: có ghi danh Chờ xếp lớp (chưa có lớp). */
+  waiting_class?: boolean;
 };
 export type StudentPage = { total: number; rows: StudentRow[] };
 
@@ -148,7 +152,10 @@ export type StudentRecord = {
     scheduled_at: string | null;
     score: number | null;
   }[];
-  counts: { enrollments: number; classes: number; tests: number };
+  /** Mig 981: opportunities = số cơ hội gắn em mà người xem thấy được. */
+  counts: { enrollments: number; classes: number; tests: number; opportunities?: number };
+  /** Mig 981: cơ hội gần nhất người xem thấy được (ô đếm «Cơ hội» mở thẳng). */
+  last_opportunity_id?: string | null;
 };
 
 export const ATTENDANCE_LABEL: Record<string, string> = {

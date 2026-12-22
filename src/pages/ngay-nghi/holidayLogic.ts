@@ -31,6 +31,14 @@ export function fromIso(iso: string): Date {
 export const scopeLabel = (h: Holiday, branchCode: (id: string) => string): string =>
   h.branch_id ? branchCode(h.branch_id) : 'Mọi cơ sở';
 
+/** Ô chọn cơ sở (Soi UX Đào tạo dòng 98, UX-C02): viết «CS1 Nguyễn Chí Thanh» như ô cơ sở ở thanh trên, xếp theo mã (CS2 trước CS10). */
+export const branchOptions = (
+  branches: readonly { id: string; code: string; name: string }[],
+): { value: string; label: string }[] =>
+  [...branches]
+    .sort((a, b) => a.code.localeCompare(b.code, 'vi', { numeric: true }))
+    .map((b) => ({ value: b.id, label: `${b.code} ${b.name}` }));
+
 /** Khoảng ngày của một năm dương lịch để lọc ở máy chủ. */
 export const yearRange = (year: number): { from: string; to: string } => ({
   from: `${year}-01-01`,

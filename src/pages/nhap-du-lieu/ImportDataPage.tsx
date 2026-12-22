@@ -1,22 +1,33 @@
 // QT-18 Nhập dữ liệu cũ (chỉ Admin): chọn loại nạp, tải file CSV, xem trước từng dòng, nạp thật, tải dòng lỗi.
 // Dựng theo khung QT18_chon_loai (canvas dc47, Q-209): bảng đủ 8 loại theo thứ tự nạp; loại chưa có hàm nạp là "Sắp có", nút Nhập khoá.
 // «Nạp cả bộ (file xlsx)» (KHO 3.6c, mig 816): nút ở đầu màn; lần nạp chưa xong hiện thẻ «Tiếp tục».
+// «Xuất kiểm tra đối soát» đứng riêng (Chat 00:10 23/12): chọn cơ sở rồi xuất, không cần vừa nạp xong.
 import { useQuery } from '@tanstack/react-query';
 import { useState } from 'react';
 import { useDb, useIntSetting } from '../../lib/db';
 import { Button } from '../../ui/Button';
 import { Alert } from '../../ui/Feedback';
 import { BundleImportDialog } from './BundleImportDialog';
+import { ExportCheckDialog } from './exportCheckUi';
 import { kindTitle, stoppedAt } from './bundleLogic';
 import { importRunOrder, importRunsOpen, type OpenRun } from './useBundleImport';
 import { downloadText } from '../lead/csv';
 import { ImportDataDialog } from './ImportDataDialog';
-import { IMPORT_KIND_ROWS, kindConfig, sampleCsvText, type ImportKindConfig } from './importKinds';
+import {
+  IMPORT_KIND_ROWS,
+  importLastText,
+  kindConfig,
+  sampleCsvText,
+  type ImportKindConfig,
+} from './importKinds';
+import { listImportLast } from './useImportData';
+import { formatDateTime } from '../../lib/format';
 import { PageFrame, PageHeader } from '../../ui/PageHeader';
 
 export function ImportDataPage() {
   const [open, setOpen] = useState<ImportKindConfig | null>(null);
   const [bundle, setBundle] = useState<{ resume: OpenRun | null } | null>(null);
+  const [exporting, setExporting] = useState(false);
   const supabase = useDb();
   const maxRows = useIntSetting('import_max_rows');
   const runs = useQuery({
@@ -28,6 +39,12 @@ export function ImportDataPage() {
     queryFn: () => importRunOrder(supabase),
     staleTime: Infinity,
   });
+  // QT-L5: lần nạp gần nhất của mỗi loại (một lần gọi).
+  const last = useQuery({
+    queryKey: ['import-last'],
+    queryFn: () => listImportLast(supabase),
+  });
+  const lastByKind = new Map((last.data ?? []).map((l) => [l.kind, l]));
   return (
     <PageFrame>
       <PageHeader
@@ -41,9 +58,14 @@ export function ImportDataPage() {
           </>
         }
         actions={
-          <Button variant="primary" icon="upload" onClick={() => setBundle({ resume: null })}>
-            Nạp cả bộ (file xlsx)
-          </Button>
+          <>
+            <Button icon="download" onClick={() => setExporting(true)}>
+              Xuất kiểm tra đối soát
+            </Button>
+            <Button variant="primary" icon="upload" onClick={() => setBundle({ resume: null })}>
+              Nạp cả bộ (file xlsx)
+            </Button>
+          </>
         }
       />
       {(runs.data ?? []).map((run) => {
@@ -72,6 +94,7 @@ export function ImportDataPage() {
               <th className="px-3 py-2 font-semibold">Mô tả</th>
               <th className="px-3 py-2 font-semibold">Cần có trước</th>
               <th className="px-3 py-2 font-semibold">Trạng thái</th>
+              <th className="px-3 py-2 font-semibold">Lần nạp gần nhất</th>
               <th className="px-3 py-2 font-semibold">
                 <span className="sr-only">Thao tác</span>
               </th>
@@ -88,6 +111,29 @@ export function ImportDataPage() {
                   <td className="px-3 py-3 text-fg-muted">{row.needs}</td>
                   <td className="px-3 py-3 whitespace-nowrap">
                     {config ? 'Sẵn sàng' : <span className="text-fg-muted">Sắp có</span>}
+                  </td>
+                  <td className="px-3 py-3 whitespace-nowrap">
+                    {row.kind && lastByKind.get(row.kind) ? (
+                      <span className="flex flex-col">
+                        <span className="tabular">
+                          {formatDateTime(lastByKind.get(row.kind)?.at)}
+                        </span>
+                        <span className="text-caption text-fg-muted">
+                          {importLastText(lastByKind.get(row.kind))}
+                        </span>
+                      </span>
+                    ) : (
+                      // Đang tải hoặc lỗi thì không ghi «Chưa nạp» (sai sự thật, Tester 21:47).
+                      <span className="text-fg-muted">
+                        {!row.kind
+                          ? '—'
+                          : last.isPending
+                            ? 'Đang tải…'
+                            : last.isError
+                              ? 'Không tải được'
+                              : importLastText(undefined)}
+                      </span>
+                    )}
                   </td>
                   <td className="px-3 py-3">
                     {/* Hai cột nút bề rộng cố định, căn mép trái: nhìn dọc xuống các dòng thẳng hàng. */}
@@ -139,6 +185,7 @@ export function ImportDataPage() {
           }}
         />
       )}
+      <ExportCheckDialog open={exporting} onOpenChange={setExporting} />
       {open && (
         <ImportDataDialog config={open} open onOpenChange={(next) => !next && setOpen(null)} />
       )}
