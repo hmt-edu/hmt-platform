@@ -21,6 +21,7 @@ select u.id, 'Giả969 ' || u.key, lower(u.key) || '@qt969.hoamatoan.invalid', (
 insert into app.user_role (user_id, role_code)
 select u.id, v.role from u join (values ('admin', 'ADMIN'), ('gvA', 'TEACHER'), ('gvB', 'TEACHER'), ('taC', 'TA'), ('gvKhoa', 'TEACHER'), ('sale', 'SALES')) v (key, role) on v.key = u.key;
 create function pg_temp.uid(p_key text) returns uuid language sql stable as $$ select id from u where key = p_key $$;
+grant execute on all functions in schema pg_temp to public;
 
 set local role authenticated;
 select pg_temp.claims(pg_temp.uid('admin'), 'aal2');
