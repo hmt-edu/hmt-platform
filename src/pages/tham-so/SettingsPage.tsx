@@ -21,6 +21,7 @@ import {
   formatSettingValue,
   fromInputText,
   inputError,
+  plainDescription,
   rangeLabel,
   toInputText,
   unitLabel,
@@ -85,7 +86,7 @@ export function SettingsPage() {
       cell: (d) => (
         <div className="flex flex-col">
           <span className="font-semibold">{d.name}</span>
-          <span className="text-caption text-fg-muted">{d.description}</span>
+          <span className="text-caption text-fg-muted">{plainDescription(d.description)}</span>
         </div>
       ),
     },
@@ -449,7 +450,7 @@ function EditDialog({
             inputMode={def.value_type === 'TEXT' ? 'text' : 'decimal'}
           />
         )}
-        <Alert tone="info">{def.description}</Alert>
+        <Alert tone="info">{plainDescription(def.description)}</Alert>
       </div>
     </FormDialog>
   );
