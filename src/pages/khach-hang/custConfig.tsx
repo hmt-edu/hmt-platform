@@ -9,6 +9,7 @@ import {
   type StudentStatus,
 } from './custTypes';
 import { maCuHienThi } from '../../lib/maCu';
+import { formatPhone } from '../lead/leadFormat';
 
 export const EMPTY_CUST_STATE: ListState = {
   search: '',
@@ -71,7 +72,11 @@ export function buildParentConfig(branches: Option[]): ListConfig<ParentRow> {
         label: 'Đang học tại',
         render: (r) => (r.studying_at.length > 0 ? r.studying_at.join(', ') : '—'),
       },
-      { key: 'phone', label: 'SĐT', render: (r) => <span className="tabular">{r.phone}</span> },
+      {
+        key: 'phone',
+        label: 'SĐT',
+        render: (r) => <span className="tabular">{formatPhone(r.phone)}</span>,
+      },
       { key: 'children', label: 'Số con', numeric: true, render: (r) => r.children_count },
     ],
     quickGroups: [
@@ -153,7 +158,9 @@ export function buildStudentConfig(branches: Option[], grades: Option[]): ListCo
       {
         key: 'phone',
         label: 'SĐT phụ huynh',
-        render: (r) => <span className="tabular">{r.parent_phone ?? '—'}</span>,
+        render: (r) => (
+          <span className="tabular">{r.parent_phone ? formatPhone(r.parent_phone) : '—'}</span>
+        ),
       },
     ],
     quickGroups: [
