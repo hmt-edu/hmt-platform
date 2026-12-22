@@ -18,7 +18,7 @@ Khuôn cột theo hàm nạp sau migration 811–817 (xem `docs/nghiep-vu/nap-du
 4. Bản bẩn chứa nguyên bản sạch: nạp bản bẩn trên cơ sở/lần CHƯA nạp bản sạch. Muốn diễn tập lại trên cùng staging thì sinh lần khác: `node scripts/nap-du-lieu/sinh-file-gia.ts --lan 2` (đổi tiền tố `HD2`, dải SĐT `09002…`, không đụng lần 1). Đổi cơ sở: `--co-so CS4`. Ghi ra thư mục khác: `--ra <thư mục>`.
 
 ## Lưu ý khi đọc kết quả bản bẩn
-- Dòng ghi danh vào lớp **đã đóng** chỉ ra Hợp lệ (Chờ xếp lớp) khi tab Lớp đã nạp THẬT trước đó (hệ thống tra lần nạp Lớp gần nhất).
+- (Q-127: «Đóng» trên Sheet là ngừng tuyển, file nạp ghi «Đang chạy»; «đã đóng» dưới đây là lớp hết thật.) Dòng ghi danh vào lớp **đã đóng** chỉ ra Hợp lệ (Chờ xếp lớp) khi tab Lớp đã nạp THẬT trước đó (hệ thống tra lần nạp Lớp gần nhất).
 - Lý do Hoãn trỏ dòng gốc chỉ có khi tab gốc đã nạp thật (xem trước không ghi kết quả dòng).
 - Dòng bẩn `03_LOP` trùng giờ giáo viên (`HMT_TRUNG_GIO_NGUOI_DAY`) chỉ ra Lỗi khi nạp thật (Xem trước không sinh buổi của lớp trước). Dòng năm học 2526 ra `HMT_DANH_MUC_KHONG_CO` nếu staging chưa ai thêm năm học này.
 - Cần gộp đủ #1220 (cột `hoc_phi_con_du_dong`), #1215 (`so_buoi_da_hoc`, `tong_so_buoi`), #1216 (`hinh_thuc_test`, `cap_de`, `gv_cham`) trước khi diễn tập; thiếu PR nào thì cột đó bị màn Nhập bỏ qua.
