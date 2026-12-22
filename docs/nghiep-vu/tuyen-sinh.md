@@ -541,4 +541,4 @@ Mig 1002 (Soi UX Tuyển sinh 23/12, TS 34, 42, 48, 56):
 
 - **R-GV-13 (Ra soát, Chat 03:40):** phạm vi DUOC_PHAN_CONG (giáo viên, trợ giảng chấm test) không thấy tên, SĐT phụ huynh.
   - `list_student_tests`, `export_student_tests` (chép 902) trả null cho hai cột này.
-  - `student_test_filtered` (chép 863) với phạm vi này chỉ tìm theo mã phiếu, tên học sinh, tên đề, mã cũ. Trước đây tìm cả `search_text` (có SĐT phụ huynh) nên giáo viên gõ SĐT là dò được: lỗi có từ mig 030, sửa ở đây.
+  - `student_test_filtered` (chép 863) với phạm vi này chỉ tìm theo mã phiếu, tên học sinh, tên đề (không theo mã cũ: mã cũ dữ liệu nạp có dạng «SĐT|tên|ngày sinh»). Trước đây tìm cả `search_text` (có SĐT phụ huynh) nên giáo viên gõ SĐT là dò được: lỗi có từ mig 030, sửa ở đây.

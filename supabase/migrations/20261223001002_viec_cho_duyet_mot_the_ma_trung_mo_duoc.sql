@@ -360,12 +360,12 @@ begin
             or (p_scope = 'CO_SO' and (cardinality(v_my_branches) = 1 and t.branch_id = v_my_branches[1] or cardinality(v_my_branches) > 1 and t.branch_id = any (v_my_branches)))
             or (p_scope = 'DUOC_PHAN_CONG' and (t.grader_id = v_me or t.owner_id = v_me)))
        -- Luật 1002 (R-GV-13, thư Chat 03:40): phạm vi DUOC_PHAN_CONG (giáo viên, trợ giảng chấm) chỉ tìm theo mã phiếu, tên
-       -- học sinh, tên đề, mã cũ (như search_text, bỏ tên và SĐT phụ huynh). search_text có tên, SĐT phụ huynh nên tìm theo nó sẽ cho dò SĐT. Tập phiếu của người được phân công nhỏ.
+       -- học sinh, tên đề. Bỏ tên, SĐT phụ huynh và mã cũ (mã cũ dữ liệu nạp có dạng «SĐT|tên|ngày sinh», Chat 03:53). search_text có tên, SĐT phụ huynh nên tìm theo nó sẽ cho dò SĐT. Tập phiếu của người được phân công nhỏ.
        and (v_q is null
             or (p_scope <> 'DUOC_PHAN_CONG' and t.search_text like '%' || v_q || '%')
             or (p_scope = 'DUOC_PHAN_CONG'
                 and app.fold_text(t.code || ' ' || coalesce((select s.full_name from app.student s where s.id = t.student_id), '')
-                                  || ' ' || coalesce(t.exam_name, '') || ' ' || coalesce(t.legacy_ref, ''))
+                                  || ' ' || coalesce(t.exam_name, ''))
                     like '%' || v_q || '%'))
        and (not p_with_status or cardinality(v_status) = 0 or t.status_code = any (v_status))
        and (cardinality(v_subject) = 0 or t.subject_code = any (v_subject))
