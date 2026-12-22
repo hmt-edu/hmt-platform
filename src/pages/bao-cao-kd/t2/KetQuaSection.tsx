@@ -6,17 +6,8 @@ import { ChartCard, DataChip, DeltaArrow, DeltaPill, KpiStrip, type Kpi } from '
 import { IcGrowth, IcMoney, IcRenew, IcStudent } from '../icons';
 import { useReport } from '../reportContext';
 import { cmpLabelOf } from '../tong-quan/data';
-import {
-  CLOSE_GAP_NOTE,
-  closeFormula,
-  cumInput,
-  cumValues,
-  dimRows,
-  ratio,
-  staffRows,
-  staffTitle,
-} from './t2Logic';
-import type { KetQua, Section, TuyenSinh } from './useT2Data';
+import { cumInput, cumValues, dimRows, ratio, staffRows, staffTitle } from './t2Logic';
+import type { KetQua, Section } from './useT2Data';
 import { EmptyNote } from '../ReportState';
 
 /** Ba cột thẻ «Nhân viên × 3 mục tiêu» như bản mẫu; tiền đã đổi sang triệu trong staffRows. */
@@ -29,13 +20,7 @@ const STAFF_COLS: StaffCol[] = [
 const STAFF_TOP = 22; // allow-number: hình học (px) chép từ bản mẫu
 const STAFF_ROW = 44; // allow-number: hình học (px)
 
-export function KetQuaCards({
-  kq,
-  ts,
-}: {
-  kq: Section<KetQua>;
-  ts: Section<TuyenSinh> | undefined;
-}) {
+export function KetQuaCards({ kq }: { kq: Section<KetQua> }) {
   const { period, cmp, month, goTo } = useReport();
   const m1 = kq.metrics.M01_DOANH_SO;
   const m2 = kq.metrics.M02_HS_MOI;
@@ -91,7 +76,6 @@ export function KetQuaCards({
       deltaLabel: soLab,
     },
   ];
-  const fx = closeFormula(ts, m2.value);
   const daily = cumValues(m1.series.daily);
   const cum = cumInput(daily, m1.target ?? null, m1.forecast ?? m1.value);
   const months = m1.series.months12;
@@ -111,17 +95,12 @@ export function KetQuaCards({
             <span className="l">DS mới</span>
             <span className="v">{fMoney(m1.parts.new)}</span>
           </div>
-          <span className="fx-op">≈</span>
+          {/* Soi UX báo cáo Lô 2 (dòng 11): công thức phải ra đúng số. DS trên mỗi HS mới = DS mới ÷ HS mới nên vế phải bằng vế trái;
+              Đã test, Chốt của phễu (cơ hội tạo trong kỳ) khác nguồn với HS mới, xem ở phần Tuyển sinh. */}
+          <span className="fx-op">=</span>
           <div className="fx-t">
-            <span className="l">Đã test</span>
-            <span className="v">{fx.tested == null ? '—' : fN(fx.tested)}</span>
-          </div>
-          <span className="fx-op">×</span>
-          <div className="fx-t">
-            <span className="l">
-              Tỉ lệ chốt{fx.closed == null ? '' : ` (≈ ${fN(fx.closed)} chốt)`}
-            </span>
-            <span className="v">{fx.rate == null ? '—' : fP(fx.rate)}</span>
+            <span className="l">HS mới</span>
+            <span className="v">{m2.value == null ? '—' : fN(m2.value)}</span>
           </div>
           <span className="fx-op">×</span>
           <div className="fx-t">
@@ -140,10 +119,9 @@ export function KetQuaCards({
           </div>
         </div>
         <div className="ch-f" style={{ marginTop: 0 }}>
-          Mũi tên {soLab}, tô theo tốt / xấu · Đã test, Chốt: cơ hội tạo trong kỳ, như phễu Tuyển
-          sinh
-          {fx.gap ? ` · ${CLOSE_GAP_NOTE}` : ''} · dòng doanh số tái tục có ở phần Tái tục &amp; quy
-          mô
+          Mũi tên {soLab}, tô theo tốt / xấu · HS mới: học sinh của đơn Mới duyệt trong kỳ · phễu Đã
+          test → Chốt (cơ hội tạo trong kỳ) ở phần Tuyển sinh · dòng doanh số tái tục có ở phần Tái
+          tục &amp; quy mô
         </div>
       </div>
       <ChartCard

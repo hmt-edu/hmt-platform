@@ -143,8 +143,11 @@ export const RENEW_ATTEND: [string, string][] = [
 
 /** Chú thích hai định nghĩa khác nhau (mig 917): phễu đếm theo nhóm cơ hội tạo trong kỳ (concept mục 6.1),
  *  «HS đã test» đếm học sinh có phiếu test hoàn thành lần đầu trong kỳ; nên hai số không bằng nhau. */
-export const FUNNEL_NOTE = 'Phễu tính trên các cơ hội được tạo trong kỳ';
-export const TESTED_NOTE = 'HS đã test: học sinh có phiếu test hoàn thành lần đầu trong kỳ';
+// Soi UX báo cáo Lô 2: «Đã test», «Chốt» của phễu và «Học sinh mới», «Phiếu test hoàn thành» khác nguồn nên ghi rõ ngay dưới số.
+export const FUNNEL_NOTE =
+  'Phễu tính trên các cơ hội được tạo trong kỳ: Đã test = cơ hội đã qua bước test, Chốt = cơ hội đó đã có đơn duyệt (Học sinh mới đếm mọi đơn Mới duyệt trong kỳ)';
+export const TESTED_NOTE =
+  'Học sinh có phiếu test hoàn thành lần đầu trong kỳ (khác «Đã test» của phễu: cơ hội đã qua bước test)';
 
 /** Dữ liệu cho CumChart: DB trả tiền theo đồng, biểu đồ vẽ theo triệu (như bản mẫu). Không có mục tiêu thì 0. */
 export function cumInput(cumDong: number[], targetDong: number | null, forecastDong: number) {
