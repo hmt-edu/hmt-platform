@@ -21,7 +21,7 @@
 -- Chưa so (ghi rõ trong tài liệu): lịch học của lớp (chữ tự do ở file, phải viết lại bộ đọc lịch), đơn giá ghi danh (file không có cột),
 -- doanh_so (chờ mig 934 có bảng doanh số nạp).
 
-select set_config('hmt.migration', '935', false);
+select set_config('hmt.migration', 'on', false);
 
 insert into app.setting_def
   (key, name, value_type, unit, min_value, max_value, value, allow_branch_override, module, legacy_ref, description)
