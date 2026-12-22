@@ -2,10 +2,10 @@
 // sắp xếp, phân trang ở máy chủ (app.list_session_requests, app.session_request_group_counts). Trưởng cơ sở (Admin duyệt thay) Duyệt hoặc
 // Từ chối ở dòng Chờ duyệt; người tạo Huỷ yêu cầu Nháp hoặc Chờ duyệt. Máy chủ quyết quyền và trạng thái (can_approve).
 import { useMemo, useState } from 'react';
-import { useNavigate } from 'react-router';
 
 import { ViewBranchChip } from '../../layout/ViewBranchChip';
 import { FromLink } from '../../layout/FromLink';
+import { useNavigateFrom } from '../../layout/crumbTrail';
 import { errorOf, useIntSetting } from '../../lib/db';
 import { useDebounced } from '../../lib/useDebounced';
 import {
@@ -46,7 +46,7 @@ import {
 export function SessionRequestListPage() {
   const access = useAccess();
   const toast = useToast();
-  const navigate = useNavigate();
+  const openFrom = useNavigateFrom();
   const pageSize = useIntSetting('list_page_size_default');
   const [state, setState] = useRememberedListState(EMPTY_REQUEST_STATE);
   const [sort, setSort] = useRememberedSort();
@@ -217,7 +217,7 @@ export function SessionRequestListPage() {
                   label: 'Tạo yêu cầu buổi củng cố',
                   icon: 'plus',
                   primary: true,
-                  onClick: () => void navigate('/crm/yeu-cau-buoi/tao-cung-co'),
+                  onClick: () => openFrom('/crm/yeu-cau-buoi/tao-cung-co'),
                 },
               ]
             : undefined
