@@ -21,7 +21,9 @@ import { useLeadCatalogs } from '../lead/useCatalogs';
 import {
   LEVEL_OPTIONS,
   STATUS_NAME,
+  FRAME_GROUP_FIELDS,
   buildFrameFilters,
+  frameGroupFilter,
   frameCodePreview,
   nextVersion,
   yearLabel,
@@ -33,13 +35,17 @@ import {
   createFrame,
   createVersion,
   setFrameActive,
+  useFrameGroupCounts,
   useFrames,
   useRefreshFrames,
 } from './useFrameData';
 import { FromLink } from '../../layout/FromLink';
 import { PageFrame } from '../../ui/PageHeader';
+import { useDebounced } from '../../lib/useDebounced';
+import { buildLeadGroupTree } from '../lead/leadGroups';
+import { useLeafRows } from '../lead/useLeadData';
 
-// Khuôn danh sách chung (Soi UX Đào tạo dòng 85, UX-F01, UX-J01): Filters thay 5 ô thả; máy chủ chưa có ô tìm, chưa đếm nhóm nên không có ô tìm, Group By.
+// Khuôn danh sách chung (Soi UX Đào tạo dòng 85, UX-F01, UX-J01): Filters thay 5 ô thả; ô tìm và Group By ở máy chủ (mig 1005).
 const EMPTY_STATE: ListState = {
   search: '',
   quick: {},
@@ -66,11 +72,46 @@ export function CurriculumFramePage() {
   const canView = access.can('CONFIG_TRAINING', 'XEM');
   const canCreate = access.can('CONFIG_TRAINING', 'TAO');
   const canStop = access.can('CONFIG_TRAINING', 'HUY');
-  const filters = useMemo(() => buildFrameFilters(state), [state]);
+  const debounced = useDebounced(state.search);
+  const filters = useMemo(
+    () => buildFrameFilters({ ...state, search: debounced }),
+    [state, debounced],
+  );
   const pagingKey = JSON.stringify(filters);
   const page = paging.key === pagingKey ? paging.page : 0;
   const setPage = (next: number) => setPaging({ key: pagingKey, page: next });
-  const frames = useFrames(filters, page, canView);
+  // Group By ở máy chủ (mig 1005): số đếm từ curriculum_frame_group_counts, dòng tải khi mở nhóm lá (list_curriculum_frames).
+  const groupFields = state.group.filter((k) =>
+    (FRAME_GROUP_FIELDS as readonly string[]).includes(k),
+  );
+  const grouped = groupFields.length > 0;
+  const [tick, setTick] = useState(0);
+  const frames = useFrames(filters, page, canView && !grouped);
+  const counts = useFrameGroupCounts(filters, groupFields, canView);
+  const leaves = useLeafRows<FrameRow>(
+    filters,
+    null,
+    FRAME_PAGE_SIZE,
+    `${pagingKey}|${tick}`,
+    (message) => toast({ tone: 'danger', title: message }),
+    'list_curriculum_frames',
+  );
+  const grouping = useMemo(
+    () =>
+      grouped && counts.data
+        ? buildLeadGroupTree<FrameRow>(
+            counts.data,
+            groupFields,
+            leaves.leaves,
+            (key, spec) => leaves.more(key, spec.filters),
+            frameGroupFilter,
+          )
+        : null,
+    // groupFields suy ra từ state.group; leaves.more đổi theo bộ lọc.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [grouped, counts.data, state.group, leaves.leaves, leaves.more],
+  );
+  const query = grouped ? counts : frames;
 
   async function confirmStop() {
     if (!stopping) return;
@@ -91,7 +132,7 @@ export function CurriculumFramePage() {
   const config: ListConfig<FrameRow> = {
     screenCode: 'CH-05',
     title: 'Khung chương trình',
-    searchPlaceholder: '',
+    searchPlaceholder: 'Tìm mã khung, môn, khối…',
     columns: [
       {
         key: 'code',
@@ -166,7 +207,13 @@ export function CurriculumFramePage() {
         options: yearOptions(thisYear),
       },
     ],
-    groupFields: [],
+    groupFields: [
+      { key: 'subject', label: 'Môn', value: (f) => f.subject_code },
+      { key: 'grade', label: 'Khối', value: (f) => f.grade_code },
+      { key: 'level', label: 'Cấp độ', value: (f) => f.level_code },
+      { key: 'year', label: 'Năm học', value: (f) => f.year_code },
+      { key: 'status', label: 'Trạng thái', value: (f) => f.status_code },
+    ],
     dateFields: [],
     views: ['list'],
   };
@@ -190,7 +237,7 @@ export function CurriculumFramePage() {
     );
   }
 
-  const total = frames.data?.total ?? 0;
+  const total = grouped ? (counts.data?.total ?? 0) : (frames.data?.total ?? 0);
   const rows = frames.data?.rows ?? [];
   return (
     <PageFrame>
@@ -203,24 +250,36 @@ export function CurriculumFramePage() {
         rows={rows}
         rowKey={(f) => f.id}
         rowLabel={(f) => f.code}
-        loading={frames.isPending || frames.isPlaceholderData}
-        error={frames.isError ? errorOf(frames.error).message : null}
-        onRetry={() => void frames.refetch()}
+        loading={query.isPending || query.isPlaceholderData}
+        error={query.isError ? errorOf(query.error).message : null}
+        onRetry={() => void query.refetch()}
+        groupTree={grouping?.tree}
+        onGroupToggle={(key, open) => {
+          const spec = grouping?.specs.get(key);
+          if (spec) leaves.toggle(key, spec.filters, open);
+        }}
         actions={
           canCreate
             ? [{ label: 'Tạo bản mới', icon: 'plus' as const, onClick: () => setCreating(true) }]
             : []
         }
-        onRefresh={() => refresh()}
-        pager={{
-          from: total === 0 ? 0 : page * FRAME_PAGE_SIZE + 1,
-          to: page * FRAME_PAGE_SIZE + rows.length,
-          total,
-          ...(page > 0 ? { onPrev: () => setPage(page - 1) } : {}),
-          ...(page * FRAME_PAGE_SIZE + rows.length < total
-            ? { onNext: () => setPage(page + 1) }
-            : {}),
+        onRefresh={() => {
+          setTick((t) => t + 1);
+          void refresh();
         }}
+        pager={
+          grouped
+            ? undefined
+            : {
+                from: total === 0 ? 0 : page * FRAME_PAGE_SIZE + 1,
+                to: page * FRAME_PAGE_SIZE + rows.length,
+                total,
+                ...(page > 0 ? { onPrev: () => setPage(page - 1) } : {}),
+                ...(page * FRAME_PAGE_SIZE + rows.length < total
+                  ? { onNext: () => setPage(page + 1) }
+                  : {}),
+              }
+        }
         sort={null}
         onSortChange={() => undefined}
         emptyMessage={{

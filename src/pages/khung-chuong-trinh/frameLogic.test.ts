@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import {
   buildFrameFilters,
   frameCodePreview,
+  frameGroupFilter,
   nextVersion,
   yearLabel,
   yearOptions,
@@ -56,5 +57,20 @@ describe('bộ lọc khuôn danh sách chung → máy chủ (Soi UX Đào tạo 
         ],
       }),
     ).toEqual({});
+  });
+});
+
+describe('ô tìm và Group By khung (mig 1005)', () => {
+  it('ô tìm gửi chữ đã cắt khoảng trắng; rỗng thì không gửi', () => {
+    expect(buildFrameFilters({ search: '  K03 ', quick: {}, conditions: [] })).toEqual({
+      search: 'K03',
+    });
+    expect(buildFrameFilters({ search: '   ', quick: {}, conditions: [] })).toEqual({});
+  });
+  it('bộ lọc của một nhóm', () => {
+    expect(frameGroupFilter('status', 'NGUNG')).toEqual({ status: ['NGUNG'] });
+    expect(frameGroupFilter('grade', 'K03')).toEqual({ grade: 'K03' });
+    expect(frameGroupFilter('grade', '')).toEqual({});
+    expect(frameGroupFilter('code', 'X')).toEqual({});
   });
 });
