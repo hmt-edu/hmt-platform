@@ -2,7 +2,7 @@
 -- (1) app.change_lead_stage (bản mig 938): chặn về C1 khi lead có cơ hội đang dùng (HMT_LEAD_CO_CO_HOI_VE_C1). Mọi đường đổi giai đoạn lead
 --     đi qua hàm này (kéo thả Kanban, chọn ở bản ghi, giao kèm giai đoạn mig 894) nên chặn một chỗ. Lead đang ở C1 sẵn thì không chặn
 --     (đổi nhóm con trong C1, hoàn tác về đúng chỗ cũ).
--- (2) app.lead_board (bản mig 034): mỗi thẻ thêm has_opportunity để giao diện không cho thả thẻ đó vào cột C1. Chỉ thêm khoá đó.
+-- (2) app.lead_board (bản mig 900, lọc nhiều Sale): mỗi thẻ thêm has_opportunity để giao diện không cho thả thẻ đó vào cột C1. Chỉ thêm khoá đó.
 -- Chỉ mục: không thêm; dùng opportunity_lead_idx (opportunity.lead_id), chỉ tính cho thẻ đang hiện (đã giới hạn số thẻ mỗi cột).
 -- Chữ ký và GRANT giữ nguyên (create or replace).
 
@@ -59,25 +59,36 @@ end;
 $$;
 
 -- (2)
-create or replace function app.lead_board(p_filters jsonb default '{}'::jsonb, p_per_column integer default null)
-returns jsonb
-language plpgsql
-stable
-security definer
-set search_path = ''
-as $$
+CREATE OR REPLACE FUNCTION app.lead_board(p_filters jsonb DEFAULT '{}'::jsonb, p_per_column integer DEFAULT NULL::integer)
+ RETURNS jsonb
+ LANGUAGE plpgsql
+ STABLE SECURITY DEFINER
+ SET search_path TO ''
+AS $function$
 declare
   v_scope text := app.permission_scope('LEAD', 'XEM');
   v_my_branch uuid := app.current_branch_id();
+  v_my_branches uuid[] := (select app.my_branch_ids());
   v_q text := app.fold_text(nullif(btrim(coalesce(p_filters ->> 'q', '')), ''));
   v_stage text[] := array(select jsonb_array_elements_text(p_filters -> 'stage'));
   v_substage text[] := array(select jsonb_array_elements_text(p_filters -> 'substage'));
   v_type text[] := array(select jsonb_array_elements_text(p_filters -> 'source_type'));
   v_source text[] := array(select jsonb_array_elements_text(p_filters -> 'source'));
   v_channel text[] := array(select jsonb_array_elements_text(p_filters -> 'channel'));
+  v_study_mode text[] := array(select jsonb_array_elements_text(p_filters -> 'study_mode'));
   v_campaign uuid := nullif(p_filters ->> 'campaign_id', '')::uuid;
+  v_batch uuid := nullif(p_filters ->> 'import_batch_id', '')::uuid;
   v_branch uuid := nullif(p_filters ->> 'branch_id', '')::uuid;
   v_owner uuid := nullif(p_filters ->> 'owner_id', '')::uuid;
+  v_owner_ids uuid[] := array(select jsonb_array_elements_text(p_filters -> 'owner_ids')::uuid);
+  v_supporter_ids uuid[] := array(select jsonb_array_elements_text(p_filters -> 'supporter_ids')::uuid);
+  v_supporter_none boolean := coalesce((p_filters ->> 'supporter_none')::boolean, false);
+  v_supporter uuid := nullif(p_filters ->> 'supporter_id', '')::uuid;
+  v_record_status text[] := array(select jsonb_array_elements_text(p_filters -> 'record_status'));
+  v_school text := nullif(btrim(coalesce(p_filters ->> 'school', '')), '');
+  v_need text := nullif(btrim(coalesce(p_filters ->> 'need', '')), '');
+  v_birth_year integer := nullif(p_filters ->> 'student_birth_year', '')::integer;
+  v_empty text[] := array(select jsonb_array_elements_text(p_filters -> 'empty_fields'));
   v_mine boolean := coalesce((p_filters ->> 'mine')::boolean, false);
   v_support_mine boolean := coalesce((p_filters ->> 'supporter_mine')::boolean, false);
   v_from timestamptz := nullif(p_filters ->> 'created_from', '')::timestamptz;
@@ -102,15 +113,35 @@ begin
   with base as not materialized (
     select l.*
       from app.lead l
-     where (v_scope = 'TOAN_HE_THONG' or l.branch_id = v_my_branch)
+     where (v_scope = 'TOAN_HE_THONG' or (v_scope = 'CO_SO' and (cardinality(v_my_branches) = 1 and l.branch_id = v_my_branches[1] or cardinality(v_my_branches) > 1 and l.branch_id = any (v_my_branches))))
        and l.record_status = 'DANG_DUNG'
        and (v_q is null or l.search_text like '%' || v_q || '%')
        and (cardinality(v_type) = 0 or l.source_type_code = any (v_type))
        and (cardinality(v_source) = 0 or l.source_code = any (v_source))
        and (cardinality(v_channel) = 0 or l.channel_code = any (v_channel))
+       and (cardinality(v_study_mode) = 0 or l.study_mode_code = any (v_study_mode))
        and (v_campaign is null or l.campaign_id = v_campaign)
+       and (v_batch is null or l.import_batch_id = v_batch)
        and (v_branch is null or l.branch_id = v_branch)
        and (v_owner is null or l.owner_id = v_owner)
+       -- Luật lọc theo Sale (mig 900): nhiều người là HOẶC; «Chưa giao» (hỗ trợ trống) cũng là một lựa chọn trong cùng ô.
+       and (cardinality(v_owner_ids) = 0 or l.owner_id = any (v_owner_ids))
+       and ((cardinality(v_supporter_ids) = 0 and not v_supporter_none) or l.supporter_id = any (v_supporter_ids)
+            or (v_supporter_none and l.supporter_id is null))
+       -- Bộ lọc Group By nhiều cấp (mig 891): người hỗ trợ, trạng thái bản ghi, trường học và năm sinh (của em đầu, như cột danh sách), nhu cầu, và giá trị trống.
+       and (v_supporter is null or l.supporter_id = v_supporter)
+       and (cardinality(v_record_status) = 0 or l.record_status = any (v_record_status))
+       and (v_school is null or btrim((app.lead_first(l.id)).school) = v_school)
+       and (v_need is null or btrim(l.need) = v_need)
+       and (v_birth_year is null or (app.lead_first(l.id)).birth_year = v_birth_year)
+       and ('substage' <> all (v_empty) or coalesce(l.substage_code, '') = '')
+       and ('channel' <> all (v_empty) or coalesce(l.channel_code, '') = '')
+       and ('study_mode' <> all (v_empty) or coalesce(l.study_mode_code, '') = '')
+       and ('campaign' <> all (v_empty) or l.campaign_id is null)
+       and ('supporter' <> all (v_empty) or l.supporter_id is null)
+       and ('school' <> all (v_empty) or coalesce(btrim((app.lead_first(l.id)).school), '') = '')
+       and ('need' <> all (v_empty) or coalesce(btrim(l.need), '') = '')
+       and ('student_birth_year' <> all (v_empty) or (app.lead_first(l.id)).birth_year is null)
        and (not v_mine or l.owner_id = auth.uid())
        and (not v_support_mine or l.supporter_id = auth.uid())
        and (cardinality(v_mine_roles) = 0
@@ -147,8 +178,8 @@ begin
     cross join lateral (
       select coalesce(jsonb_agg(jsonb_build_object(
                'id', t.id, 'code', t.code, 'parent_name', t.parent_name, 'parent_phone', t.parent_phone,
-               'student_name', t.student_name, 'source_type_code', t.source_type_code, 'source_code', t.source_code,
-               'channel_code', t.channel_code, 'substage_code', t.substage_code, 'owner_id', t.owner_id,
+               'student_name', (app.lead_first(t.id)).full_name, 'source_type_code', t.source_type_code, 'source_code', t.source_code,
+               'channel_code', t.channel_code, 'study_mode_code', t.study_mode_code, 'substage_code', t.substage_code, 'owner_id', t.owner_id,
                'owner_name', app.staff_display_name(t.owner_id), 'branch_code', br.code,
                'next_appointment_at', t.next_appointment_at, 'created_at', t.created_at,
                -- Mig 945: thẻ có cơ hội đang dùng thì không kéo về C1 (chỉ thẻ đang hiện, chỉ mục opportunity_lead_idx).
@@ -170,6 +201,6 @@ begin
    where s.catalog_code = 'LEAD_STAGE' and s.is_active;
   return v_result;
 end;
-$$;
+$function$;
 
 select set_config('hmt.migration', '', false);
