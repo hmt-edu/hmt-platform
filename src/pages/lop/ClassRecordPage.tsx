@@ -17,6 +17,7 @@ import { Alert, Spinner, StateView } from '../../ui/Feedback';
 import type { MenuItem } from '../../ui/Overlays';
 import { useToast } from '../../ui/toastContext';
 import { editKind, transitionsFrom, type Transition } from './classTransitions';
+import { CloseClassDialog } from './CloseClassDialog';
 import { NO_GROUP_TEXT, classNotes, recordSlotSummary, timeText } from './classLabels';
 import { editClassPath } from './classConfig';
 import { PRIVATE_TYPE, organizationText, remainingClassPath } from './classForm';
@@ -356,7 +357,19 @@ function ClassView({ record }: { record: ClassRecord }) {
         </div>
       </RecordDetail>
 
-      {pending?.dialog === 'confirm' && (
+      {pending?.to === 'DA_DONG' && (
+        <CloseClassDialog
+          classId={record.id}
+          title={pending.title}
+          description={pending.description}
+          confirmLabel={pending.label}
+          busy={busy}
+          error={error}
+          onClose={() => setPending(null)}
+          onConfirm={() => void run()}
+        />
+      )}
+      {pending?.dialog === 'confirm' && pending.to !== 'DA_DONG' && (
         <ConfirmDialog
           open
           onOpenChange={(open) => !open && !busy && setPending(null)}

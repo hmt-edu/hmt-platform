@@ -328,3 +328,9 @@ Luật R-GIO-06, 07, 09, 11, 12; R-GV-05. Sổ giờ (`deduct_session_hours`) kh
 - Không đổi: phiếu Đổi lịch đã duyệt (`app.apply_session_move`, mig 429) không chặn ngày đã qua.
 - Hộp Dời buổi: khoá Xác nhận khi ngày đã qua hoặc không đổi gì (`canSubmitMove`), hiện cảnh báo trước khai giảng.
 - Kiểm thử: `supabase/tests/database/944_doi_buoi_chan_ngay_da_qua.test.sql`, `src/pages/buoi/sessionLogic.test.ts`.
+
+## Đào tạo Lô 3 phần máy chủ (migration 973, Code D 22/12/2026)
+
+- Huỷ buổi: lý do của trung tâm thêm «Khác» (`TT_KHAC`, cần ghi chú). `app.cancel_session` (chép bản 808) xét trung tâm/học sinh theo cột `applies_to` (anh chốt 16/10), không theo tiền tố mã; giao diện cũng lọc lý do theo cột này. Buổi huỷ nhớ buổi thêm vào cuối lịch (`class_session.replacement_session_id`); `app.session_replacement(buổi)` (Buổi · Xem) trả buổi đó để trang buổi hiện «Buổi thay thế».
+- Đóng lớp: `app.class_close_check(lớp)` (Lớp · Xem ở cơ sở lớp) liệt kê em còn giờ (ghi danh, số giờ) để hộp Đóng lớp báo trước và khoá nút; luật chặn vẫn ở `app.transition_class` (R-LOP-04).
+- Bảng Điểm danh: bấm lại ô «Vận hành» đang chọn thì xoá về trống khi buổi chưa Done (Chat chốt 22/12, dòng 106); buổi Done khoá như cũ.
