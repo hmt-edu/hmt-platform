@@ -139,11 +139,11 @@ select is((select array[pg_temp.st(r, 2), pg_temp.st(r, 3), pg_temp.st(r, 4), pg
                         pg_temp.st(r, 8), pg_temp.st(r, 9), pg_temp.st(r, 10), pg_temp.st(r, 11), pg_temp.st(r, 12), pg_temp.st(r, 13),
                         pg_temp.st(r, 14), pg_temp.st(r, 15)] from res4),
           array['HOP_LE', 'HOP_LE', 'HOAN', 'LOI', 'LOI', 'LOI', 'LOI', 'LOI', 'LOI', 'LOI', 'LOI', 'LOI', 'LOI', 'HOP_LE'], 'Học sinh: khối 1–12, ngày sinh, giới tính, cơ sở, SĐT phụ huynh được kiểm từng dòng');
-select is((select array[s.full_name is not null, s.grade::text, s.gender, s.school_type, s.school, s.goal, s.birth_year::text, s.birth_date::text, s.legacy_ref,
+select is((select array[s.full_name is not null, coalesce(s.grade::text, 'trống'), s.gender, s.school_type, s.school, s.goal, s.birth_year::text, s.birth_date::text, s.legacy_ref,
                         (select code from app.branch where id = s.branch_id), (p.legacy_ref)]::text[]
              from app.student s join app.parent p on p.id = s.parent_id where s.legacy_ref = 'M-HS-1'),
-          array['true', '4', 'NAM', 'Công lập', 'Trường Mẫu 1', 'Mục tiêu mẫu', '2016', '2016-05-10', 'M-HS-1', 'CS5', 'PH-CU-1']::text[],
-          'Học sinh nạp đủ khối, giới tính, loại trường, trường, mục mục tiêu, năm sinh, mã cũ, gắn đúng phụ huynh');
+          array['true', 'trống', 'NAM', 'Công lập', 'Trường Mẫu 1', 'Mục tiêu mẫu', '2016', '2016-05-10', 'M-HS-1', 'CS5', 'PH-CU-1']::text[],
+          'Học sinh nạp đủ giới tính (khối không lưu, tính từ năm sinh: mig 952), loại trường, trường, mục mục tiêu, năm sinh, mã cũ, gắn đúng phụ huynh');
 select is((select gender from app.student where legacy_ref = 'M-HS-2'), 'NU', 'Giới tính Nữ lưu NU');
 select is((select p.legacy_ref from app.student s join app.parent p on p.id = s.parent_id where s.legacy_ref = 'M-HS-2'), 'PH-CU-1', 'Phụ huynh khớp theo SĐT thứ hai');
 select is((select grade::int from app.student where legacy_ref = 'M-HS-14'), 12, 'Khối 12 được nhận');

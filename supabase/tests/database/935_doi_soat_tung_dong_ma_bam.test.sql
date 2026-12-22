@@ -106,7 +106,11 @@ select is((select count(*) from fp, jsonb_array_elements(fp.j -> 'rows') r
 select ok(pg_temp.h('hoc_sinh', 'HS935-1', 'ho_ten', 'em giả một'), 'Học sinh: mã băm họ tên giữ dấu');
 select ok(not pg_temp.h('hoc_sinh', 'HS935-1', 'ho_ten', 'em gia mot'), 'Chặn khớp sai: họ tên bỏ dấu không khớp');
 select ok(pg_temp.h('hoc_sinh', 'HS935-1', 'nam_sinh', '2014'), 'Học sinh: mã băm năm sinh');
-select ok(pg_temp.h('hoc_sinh', 'HS935-1', 'khoi', '6'), 'Học sinh: mã băm khối');
+-- Mig 952: khối của mã băm học sinh là khối tính từ năm sinh (app.student_grade), không phải cột khoi của file.
+create function pg_temp.g(p_year integer) returns text language sql stable security definer as $$
+  select app.student_grade(p_year, (select id from app.branch where code = 'CS5'))::text $$;
+grant execute on function pg_temp.g(integer) to public;
+select ok(pg_temp.h('hoc_sinh', 'HS935-1', 'khoi', pg_temp.g(2014)), 'Học sinh: mã băm khối lấy khối tính từ năm sinh');
 select ok(pg_temp.h('hoc_sinh', 'HS935-1', 'sdt_ph', '0900935001'), 'Học sinh: mã băm SĐT phụ huynh');
 select ok(pg_temp.h('hoc_sinh', 'HS935-1', 'ten_ph', 'phụ huynh giả'), 'Học sinh: mã băm tên phụ huynh giữ dấu');
 select ok(pg_temp.h('hoc_sinh', 'HS935-1', 'co_so', 'cs5'), 'Học sinh: cơ sở khớp theo mã cơ sở');
