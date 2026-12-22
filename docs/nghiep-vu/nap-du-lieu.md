@@ -42,16 +42,24 @@ Anh chốt 08/12 (QUYET-DINH-ANH 16:43). Kiểm thử: `813_nap_phhs_ghi_danh_so
 
 ## Ghi danh «Dừng» kèm phiếu dừng học; đối soát Dừng, Bảo lưu (Code E, 21/12/2026, migration 922)
 Thẻ 16.4 (PR A + D), Chat chốt 21/12 22:11. Kiểm thử: `922_nap_ghi_danh_dung_hoc.test.sql`.
-- Dòng Ghi danh `tinh_trang_moi` = Dừng nhận hai cột mới: `ngay_dung` (yyyy-mm-dd, **bắt buộc**; không trước `ngay_vao_lop`; sai: `HMT_NAP_THIEU_COT`, `HMT_NAP_NGAY_SAI`) và `ly_do_dung` (danh mục Lý do dừng học `STOP_REASON`; trống: «Lý do khác» kèm cảnh báo; không có trong danh mục: `HMT_NAP_LY_DO_DUNG_SAI`). Hai cột bỏ qua ở tình trạng khác.
+- Dòng Ghi danh `tinh_trang_moi` = Dừng nhận hai cột mới: `ngay_dung` (yyyy-mm-dd, bắt buộc đến mig 947; từ mig 947 để trống được, cảnh báo `[DUNG_THIEU_NGAY]`; không trước `ngay_vao_lop`; sai: `HMT_NAP_THIEU_COT`, `HMT_NAP_NGAY_SAI`) và `ly_do_dung` (danh mục Lý do dừng học `STOP_REASON`; trống: «Lý do khác» kèm cảnh báo; không có trong danh mục: `HMT_NAP_LY_DO_DUNG_SAI`). Hai cột bỏ qua ở tình trạng khác.
 - Tạo **phiếu dừng đã duyệt** (`app.enrollment_stop`, `DA_DUYET`, ghi chú «Nạp dữ liệu cũ», không người duyệt, số liệu tiền và giờ bằng 0); ngày dừng cũ lưu ở cột mới `enrollment_stop.legacy_stop_date`. Hàm nội bộ `app.import_enrollment_stop_check`, `app.import_enrollment_stop_create`.
 - **Luật tiền:** ghi danh Dừng **không sinh đơn đầu kỳ**, giờ còn lại ghi sổ **0** (dòng đối chiếu `legacy_enrollment_check` giữ số của file). File còn giờ hoặc `hoc_phi_con_du_dong` > 0 cho dòng Dừng: dòng vẫn nạp, cảnh báo **«Cần xem: …»**, hệ thống không tự xử tiền.
 - Tab DOI_SOAT thêm `so_ghi_danh_dung`, `so_ghi_danh_bao_luu` (đơn vị `ban_ghi`): ghi danh có mã cũ ở tình trạng Dừng, Bảo lưu (`app.import_reconcile_value`).
 
 ## Ghi danh «Dừng» không cần lớp (Code E, 22/12/2026, migration 928)
 Chat giao 03:15 22/12 sau lần nạp 16.2 staging (ghi danh Dừng ở lớp cũ đã đóng bị chuyển Chờ xếp lớp kèm giờ còn lại của file). Kiểm thử: `928_nap_dung_khong_can_lop.test.sql`.
-- `app.import_one_enrollment`: tình trạng Dừng thì **không cần lớp**. Lớp cũ đã đóng (không nạp) hay mã lớp không có trong tab Lớp đều nạp ghi danh **Dừng**, giờ còn lại 0, phiếu dừng Đã duyệt, không đơn đầu kỳ, không xếp lớp (luật 922 giữ nguyên, kể cả bắt buộc `ngay_dung`).
+- `app.import_one_enrollment`: tình trạng Dừng thì **không cần lớp**. Lớp cũ đã đóng (không nạp) hay mã lớp không có trong tab Lớp đều nạp ghi danh **Dừng**, giờ còn lại 0, phiếu dừng Đã duyệt, không đơn đầu kỳ, không xếp lớp (luật 922 giữ nguyên; `ngay_dung` không còn bắt buộc từ mig 947).
 - Tình trạng khác giữ luật cũ: lớp đã đóng → Chờ xếp lớp (mig 812); không tìm thấy lớp → `HMT_NAP_LOP_CHUA_CO`.
 - **Sửa dữ liệu đã nạp (Chat chốt phương án A 03:36 22/12):** nạp lại file Ghi danh; dòng **trùng** mã cũ mà file là Dừng, ghi danh trên máy đang Chờ xếp lớp thì `app.import_enrollment_fix_stop` chuyển Dừng: giờ còn lại về 0 (dòng điều chỉnh `CHUYEN_DU_LIEU_CU`), huỷ đơn đầu kỳ (lý do Khác), phiếu dừng Đã duyệt. Chỉ khi `app.import_enrollment_fix_stop_block` trả rỗng: chỉ staging; chưa xếp lớp; không điểm danh, sổ giờ chỉ có dòng đầu kỳ; không bảo lưu, dừng, chuyển lớp, hoàn phí, số dư khách; đơn chỉ là đơn đầu kỳ 0đ chưa thu tiền; dòng file đủ ngày dừng. Thiếu điều kiện: cảnh báo «Cần xem: … chưa sửa (lý do)». Dòng sửa vẫn đếm Trùng, cảnh báo «Đã sửa: …» để đếm ở xem trước.
+
+## Ghi danh học sinh khác cơ sở lớp; Dừng thiếu ngày dừng (Code A, 22/12/2026, migration 947)
+Chat giao 15:06, OK phân tích 15:25 22/12 sau lần nạp staging (~26 em học ở cơ sở khác cơ sở hồ sơ bị chặn; 231 ghi danh Dừng không có ngày dừng trong nguồn). Kiểm thử: `947_nap_ghi_danh_khac_co_so.test.sql`.
+- `app.import_one_enrollment` bỏ chặn `HMT_NAP_KHAC_CO_SO`: học sinh hồ sơ cơ sở A học lớp cơ sở B vẫn nạp. **Ghi danh theo cơ sở lớp** (`enrollment.branch_id` = cơ sở lớp, như `app.move_enrollment_class` khi chuyển cơ sở, R-GD-10); hồ sơ học sinh giữ cơ sở tiếp nhận (R-CRM-28). Dòng xếp lớp, sổ giờ, đơn đầu kỳ, phiếu dừng, dòng đối chiếu `legacy_enrollment_check` theo cơ sở ghi danh. Cảnh báo `[HS_KHAC_CO_SO_LOP]`. Không có lớp (Dừng, lớp đóng không nạp): theo cơ sở học sinh như cũ.
+- Quản trị phạm vi cơ sở (`ADMIN · Tạo` phạm vi `CO_SO`) chỉ nạp ghi danh vào cơ sở mình (cơ sở của ghi danh): `HMT_NAP_NGOAI_CO_SO`.
+- `app.import_enrollment_stop_check`: `ngay_dung` **không còn bắt buộc** (thay luật 922). Trống: phiếu dừng `legacy_stop_date` để trống, cảnh báo `[DUNG_THIEU_NGAY]` (cơ sở điền sau). Có ghi mà sai dạng vẫn `HMT_NAP_NGAY_SAI`. Nhánh sửa Chờ xếp lớp → Dừng (mig 928) theo cùng luật: dòng file thiếu ngày dừng nay được sửa.
+- Báo cáo: M13 (luồng ghi danh) đếm theo cơ sở ghi danh, nên em học khác cơ sở tính cho cơ sở lớp; không báo cáo nào đọc `legacy_stop_date`, ngày dừng trống không đổi số.
+- Chưa làm: nạp lớp nguồn Đã đóng (chờ Chat chốt); phiếu tái tục của em học khác cơ sở vẫn chặn `HMT_HOC_SINH_KHAC_CO_SO` (mig 713).
 
 ## Lớp nạp đánh số buổi nối tiếp (Code C, 08/12/2026, migration 817)
 Anh chốt 08/12 (câu 2), Chat chốt cách làm 17:20. Kiểm thử: `817_nap_lop_danh_so_buoi_noi_tiep.test.sql`.
