@@ -242,3 +242,12 @@ export function dupHref(
   if (kind === 'PARENT') return `/crm/phu-huynh/${id}`;
   return null;
 }
+
+/**
+ * Câu nhắc dưới bước ghép cột khi file có cột Channel (Tester 03:46: JSX nối dòng làm dính chữ «Source(…)», «Sourcetự suy ra»).
+ * Ví dụ: «Cột Channel trong file ghi tên như Facebook, Zalo; Source (Marketing, …) tự suy ra từ Channel.»
+ */
+export function channelColumnNote(sourceNames: string[], typeNames: string[]): string {
+  const types = typeNames.length > 0 ? ` (${typeNames.join(', ')}…)` : '';
+  return `Cột Channel trong file ghi tên như ${sourceNames.slice(0, 3).join(', ')}; Source${types} tự suy ra từ Channel.`; // allow-number: tối đa 3 tên ví dụ
+}
