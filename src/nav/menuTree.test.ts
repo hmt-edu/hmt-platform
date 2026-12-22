@@ -12,14 +12,8 @@ const rows = (id: string) =>
   menuTree(group(id)).map((n) => (n.kind === 'sub' ? `[${n.label}]` : n.entry.slug));
 
 describe('cây menu ba bậc', () => {
-  it('nhóm con một mục thì hiện thẳng mục, Nhật ký và Lên khối đứng riêng cuối Quản trị', () => {
-    expect(rows('quan-tri')).toEqual([
-      '[Tài khoản]',
-      '[Quyền]',
-      '[Hệ thống]',
-      'quan-tri/nhat-ky',
-      'len-khoi-dau-nam',
-    ]);
+  it('nhóm con một mục thì hiện thẳng mục, Nhật ký đứng riêng cuối Quản trị; Lên khối ẩn (Q-124)', () => {
+    expect(rows('quan-tri')).toEqual(['[Tài khoản]', '[Quyền]', '[Hệ thống]', 'quan-tri/nhat-ky']);
   });
 
   it('màn đang xem: trang con của mục và tab đều tính về dòng menu của mục', () => {
