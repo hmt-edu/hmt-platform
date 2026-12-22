@@ -5,6 +5,7 @@ import {
   holdEnrollmentChoices,
   runningHold,
   classChoices,
+  classOptionLabel,
   EMPTY_BUSINESS_DRAFT,
   validateBusinessDraft,
   type TaskOptions,
@@ -282,5 +283,32 @@ describe('D-23-50, D-23-51: ghi danh Chờ xếp lớp chỉ chọn được ở
       expect(enrollmentSelectableFor(t, 'CHO_XEP_LOP')).toBe(false);
       expect(enrollmentSelectableFor(t, 'DANG_HOC')).toBe(true);
     }
+  });
+});
+
+describe('Nhãn lớp mới (mig 988, Soi UX CSKH)', () => {
+  it('ghép mã, lịch, giáo viên, số chỗ còn', () => {
+    expect(
+      classOptionLabel({
+        id: 'c1',
+        code: 'CS9-TOAN-K08-A',
+        subject_code: 'TOAN',
+        seats_left: 3,
+        upcoming: [],
+        schedule_text: 'Thứ 4 18:00–19:30',
+        teacher_names: 'Giáo viên giả',
+      }),
+    ).toBe('CS9-TOAN-K08-A · Thứ 4 18:00–19:30 · Giáo viên giả · còn 3 chỗ');
+  });
+  it('thiếu lịch, giáo viên, sĩ số tối đa thì bỏ phần đó', () => {
+    expect(
+      classOptionLabel({
+        id: 'c1',
+        code: 'A',
+        subject_code: 'TOAN',
+        seats_left: null,
+        upcoming: [],
+      }),
+    ).toBe('A');
   });
 });

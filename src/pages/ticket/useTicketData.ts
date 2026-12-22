@@ -107,10 +107,49 @@ export function useTicketAssignees(branchId: string | null, enabled: boolean) {
     queryKey: ['ticket-assignees', branchId],
     enabled,
     queryFn: () =>
-      rpc<{ id: string; display_name: string; role_names: string[] }[]>(
+      rpc<{ id: string; display_name: string; role_names: string[]; role_codes: string[] }[]>(
         supabase,
         'list_ticket_assignees',
         { p_branch_id: branchId },
+      ),
+  });
+}
+
+/** Hạn mới nếu lưu Phân loại lại (app.preview_ticket_reclass_due, mig 988): cùng công thức với lúc lưu; lựa chọn chưa hợp lệ thì null. */
+export function useReclassDuePreview(
+  ticketId: string | null,
+  choice: { type: string; category: string; priority: string },
+  enabled: boolean,
+) {
+  const supabase = useDb();
+  return useQuery({
+    queryKey: ['ticket-reclass-due', ticketId, choice.type, choice.category, choice.priority],
+    enabled: enabled && ticketId !== null && choice.category !== '' && choice.priority !== '',
+    queryFn: () =>
+      rpc<{ resolve_due_at: string; response_due_at: string } | null>(
+        supabase,
+        'preview_ticket_reclass_due',
+        {
+          p_id: ticketId,
+          p_type: choice.type,
+          p_category: choice.category,
+          p_priority: choice.priority,
+        },
+      ),
+  });
+}
+
+/** Người bị khiếu nại chọn được (app.list_complaint_subjects, mig 988): mọi nhân sự của cơ sở ticket, giáo viên của lớp học sinh xếp trước. */
+export function useComplaintSubjects(ticketId: string | null, enabled: boolean) {
+  const supabase = useDb();
+  return useQuery({
+    queryKey: ['complaint-subjects', ticketId],
+    enabled: enabled && ticketId !== null,
+    queryFn: () =>
+      rpc<{ id: string; display_name: string; role_names: string[]; teaches_student: boolean }[]>(
+        supabase,
+        'list_complaint_subjects',
+        { p_ticket_id: ticketId },
       ),
   });
 }

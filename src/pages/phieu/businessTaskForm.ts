@@ -30,8 +30,23 @@ export type TaskOptions = {
     subject_code: string;
     seats_left: number | null;
     upcoming: { date: string; session_no: number }[];
+    /** Mig 988: lịch, giáo viên của lớp. */
+    schedule_text?: string | null;
+    teacher_names?: string | null;
   }[];
 };
+
+/** Nhãn lớp mới (Soi UX CSKH dòng 26): «Mã · lịch · giáo viên · còn N chỗ», để chọn mà không phải mở màn Lớp. */
+export function classOptionLabel(c: TaskOptions['classes'][number]): string {
+  return [
+    c.code,
+    c.schedule_text,
+    c.teacher_names,
+    c.seats_left === null ? null : `còn ${c.seats_left} chỗ`,
+  ]
+    .filter((x) => x !== null && x !== undefined && x !== '')
+    .join(' · ');
+}
 
 /** Loại phiếu nghiệp vụ tạo bằng hộp thoại chung: Bảo lưu (kèm gia hạn, tiếp tục học), Chuyển lớp, Dừng học, Chuyển phí, Hoàn học phí. */
 export type BusinessType = 'BAO_LUU' | 'CHUYEN_LOP' | 'DUNG_HOC' | 'CHUYEN_PHI' | 'HOAN_PHI';
