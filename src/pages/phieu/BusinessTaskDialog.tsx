@@ -300,14 +300,31 @@ export function BusinessTaskDialog({
           lại. CSKH xếp lớp như thường; học sinh vào danh sách buổi sau khi được xếp lớp.
         </p>
       ) : type === 'BAO_LUU' ? (
-        <TextField
-          label={draft.holdMode === 'GIA_HAN' ? 'Số tháng gia hạn' : 'Số tháng bảo lưu'}
-          required
-          inputMode="numeric"
-          value={draft.months}
-          error={errors.months ?? null}
-          onChange={(e) => set({ months: e.target.value })}
-        />
+        <>
+          {draft.holdMode === 'MOI' && (
+            <TextField
+              label="Ngày bắt đầu"
+              required
+              type="date"
+              value={draft.holdStart}
+              error={errors.holdStart ?? null}
+              onChange={(e) => set({ holdStart: e.target.value })}
+            />
+          )}
+          <TextField
+            label={draft.holdMode === 'GIA_HAN' ? 'Ngày học lại mới' : 'Ngày học lại'}
+            required
+            type="date"
+            value={draft.holdReturn}
+            error={errors.holdReturn ?? null}
+            onChange={(e) => set({ holdReturn: e.target.value })}
+          />
+          <p className="text-caption text-fg-muted">
+            Bảo lưu từ ngày bắt đầu tới trước ngày học lại; ngày bắt đầu lùi được về trước hôm nay
+            nhưng không trước buổi gần nhất em có mặt. Giờ đã trừ trong khoảng lùi không tự hoàn,
+            người duyệt xem và xử lý.
+          </p>
+        </>
       ) : (
         <>
           <Field label="Loại chuyển" required>

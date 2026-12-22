@@ -178,3 +178,17 @@ Chat cấp số và chốt luật lúc 15:06 22/12. Kiểm thử: `949_bckd_chot
   - L8D nạp đã vào bước Chốt nên `is_l8d` của chúng là sai; ghi chú «chốt ngoài hệ thống» (L8D) không còn hiện cho các cơ hội này.
   - «Bỏ dữ liệu nạp» vẫn bỏ hẳn các cơ hội nạp.
 - Thẻ «Lớp đang chạy» (Tổng quan, Chi tiết cơ sở) hiện lại dòng «N lớp nhóm · M kèm riêng» từ `group_classes`, `private_classes` (mig 936). Q-118 chỉ bỏ kèm riêng khỏi số lớn, không bỏ khỏi màn. Dòng «Kèm riêng: N học sinh đang học kèm» giữ nguyên.
+## Đếm lớp theo nhóm Đại + Hình (migration 960, Q-130, anh OK 22/12)
+- Lớp Toán tách hai lớp Đại + Hình cùng nhóm lớp (`app.class_group`) là MỘT lớp khi đếm số lớp, như Sheet (10A1 = 1 lớp). Lớp không có nhóm đếm như cũ.
+- `app.bckd_e_scale_dims` (QUY_MO_LOP, «Lớp đang chạy», số lớp và sĩ số trung bình theo chiều): số lớp theo đơn vị `coalesce(group_id, id)`; học sinh của một nhóm đếm em khác nhau. Lấp đầy vẫn tính trên từng lớp Đại, Hình.
+- Chiều môn của `app.bckd_e_scale_dims`: Đại số và Hình học gộp thành Toán, như Sheet (Chat 16:55 22/12).
+- `app.bckd_t2_head`: thẻ «Lớp đang chạy» T2 đếm theo nhóm.
+- `app.bckd_t1_m17`: tổng lớp và lớp cần chú ý theo nhóm; nhóm cần chú ý khi một lớp trong nhóm có vấn đề.
+- `app.bckd_e_m16`: số lớp n và các ô VANG/VUA/DAY/CHUA_DAT đếm theo nhóm. Ô của nhóm là ô xấu nhất của các lớp trong nhóm (VANG, rồi DAY, rồi VUA, còn lại CHUA_DAT). Phần trăm và danh sách từng lớp giữ theo lớp.
+- `app.report_class_table`: `total` đếm theo nhóm; thêm `row_total` (số dòng, mỗi lớp Đại, Hình một dòng); nút «Xem cả N lớp» của giao diện dùng số dòng.
+- Không đổi: M13 (đã đếm em khác nhau), M14, M15.
+- Kiểm thử: `supabase/tests/database/960_bckd_dem_lop_theo_nhom.test.sql`.
+
+### Mig 970: «Số lớp cần chú ý» tách lớp nhóm và kèm riêng (Soi UX báo cáo Lô 2 dòng 3)
+- `app.bckd_t1_m17` (bản mig 963): `by_branch[]` thêm `group_total`, `group_bad`, `private_total`, `private_bad`. Lớp kèm riêng là loại `LR`, đơn vị lớp như `QUY_MO_LOP` (nhóm Đại + Hình là một lớp, mig 960). `value`, `total` giữ nghĩa cũ (cả hai loại).
+- Giao diện Tổng quan ghi «x/12 lớp nhóm · y/z kèm riêng», cùng mẫu số với «Quy mô lớp». Kiểm thử: `970_bckd_m17_tach_lop_nhom_kem_rieng.test.sql`.
