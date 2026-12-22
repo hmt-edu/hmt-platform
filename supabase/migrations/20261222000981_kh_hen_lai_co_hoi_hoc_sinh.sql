@@ -4,7 +4,8 @@
 --     Không viết cứng mã kết quả trong hàm: đọc cờ ở danh mục, Admin bật/tắt cho kết quả khác được.
 -- (2) app.get_student_record: thêm số cơ hội gắn em (người xem thấy được) và id cơ hội gần nhất, cho ô đếm «Cơ hội» trên hồ sơ học sinh.
 --     «Điểm gần nhất» lấy cả điểm phiếu test: giao diện dùng mảng tests đã có sẵn trong bản ghi, không đổi hàm tóm tắt.
--- Không thêm chỉ mục: opportunity(student_id) đã có chỉ mục (mig khởi tạo cơ hội); catalog_item tra theo khoá chính.
+-- Không thêm chỉ mục: cơ hội nối em qua prospect_student (mig 043 bỏ cột opportunity.student_id); prospect_student(student_id) đã có chỉ mục
+-- prospect_student_student_idx; catalog_item tra theo khoá chính.
 
 select set_config('hmt.migration', 'on', false);
 update app.catalog_item set extra = extra || '{"requires_next": true}'::jsonb
@@ -125,9 +126,12 @@ begin
       'classes', (select count(*) from app.enrollment_class ec join app.enrollment e on e.id = ec.enrollment_id where e.student_id = s.id and ec.end_date is null),
       'tests', (select count(*) from app.student_test t where t.student_id = s.id),
       -- Mig 981 (Soi UX KH dòng 11): số cơ hội gắn em mà người xem thấy được.
-      'opportunities', (select count(*) from app.opportunity o where o.student_id = s.id and app.can_see_note_target('OPPORTUNITY', o.id))),
+      -- Cơ hội gắn em qua danh sách em của cơ hội (app.prospect_student).
+      'opportunities', (select count(distinct o.id) from app.prospect_student ps join app.opportunity o on o.id = ps.opportunity_id
+                         where ps.student_id = s.id and app.can_see_note_target('OPPORTUNITY', o.id))),
     -- Mig 981: cơ hội gần nhất người xem thấy được, để ô đếm «Cơ hội» mở thẳng.
-    'last_opportunity_id', (select o.id from app.opportunity o where o.student_id = s.id and app.can_see_note_target('OPPORTUNITY', o.id)
+    'last_opportunity_id', (select o.id from app.prospect_student ps join app.opportunity o on o.id = ps.opportunity_id
+                             where ps.student_id = s.id and app.can_see_note_target('OPPORTUNITY', o.id)
                              order by o.created_at desc limit 1));
 end;
 $function$;
