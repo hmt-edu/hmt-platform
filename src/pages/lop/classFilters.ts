@@ -56,7 +56,7 @@ export function classTypeGroupKey(r: {
   return r.private_type_code ?? r.class_type_code;
 }
 
-/** Cột sắp được ở máy chủ (mig 1010, Soi UX Đào tạo dòng 11): Mã lớp, Môn, Cơ sở, Sĩ số, Khai giảng. */
+/** Cột sắp được ở máy chủ (mig 1015, Soi UX Đào tạo dòng 11): Mã lớp, Môn, Cơ sở, Sĩ số, Khai giảng. */
 const SORTABLE_CLASS_KEYS = ['code', 'subject', 'branch', 'size', 'start'];
 
 export function classSortParam(key: string | null, direction: 'asc' | 'desc' | null): string {

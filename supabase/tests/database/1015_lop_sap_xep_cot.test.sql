@@ -1,4 +1,4 @@
--- Mig 1010 (Soi UX Đào tạo dòng 11): danh sách Lớp sắp theo Môn, Cơ sở, Sĩ số, Khai giảng ở máy chủ. Dựng theo test 614b; dữ liệu giả.
+-- Mig 1015 (Soi UX Đào tạo dòng 11): danh sách Lớp sắp theo Môn, Cơ sở, Sĩ số, Khai giảng ở máy chủ. Dựng theo test 614b; dữ liệu giả.
 begin;
 create extension if not exists pgtap with schema extensions;
 select no_plan();
@@ -30,14 +30,14 @@ create function pg_temp.evs(p_code text) returns text language sql stable securi
 grant execute on all functions in schema pg_temp to public;
 
 create temp table u (key text primary key, id uuid not null default gen_random_uuid());
-insert into u (key) values ('admin'), ('cskh1'), ('cskh5'), ('bm1'), ('ke1');
+insert into u (key) values ('admin'), ('cskh1'), ('cskh5'), ('bm1'), ('ke1'), ('gv1');
 grant select on u to authenticated;
 insert into auth.users (id, aud, role, email) select id, 'authenticated', 'authenticated', key || '@p999.hoamatoan.invalid' from u;
 insert into app.user_account (id, display_name, login_name, branch_id, must_change_password)
 select u.id, 'Giả ' || u.key, u.key || '@p999.hoamatoan.invalid', (select id from app.branch where code = v.cs), false
-  from u join (values ('admin', 'CS1'), ('cskh1', 'CS1'), ('cskh5', 'CS5'), ('bm1', 'CS1'), ('ke1', 'CS1')) as v (key, cs) on v.key = u.key;
+  from u join (values ('admin', 'CS1'), ('cskh1', 'CS1'), ('cskh5', 'CS5'), ('bm1', 'CS1'), ('ke1', 'CS1'), ('gv1', 'CS1')) as v (key, cs) on v.key = u.key;
 insert into app.user_role (user_id, role_code)
-select u.id, v.role from u join (values ('admin', 'ADMIN'), ('cskh1', 'CSKH'), ('cskh5', 'CSKH'), ('bm1', 'BRANCH_MANAGER'), ('ke1', 'ACCOUNTANT')) as v (key, role) on v.key = u.key;
+select u.id, v.role from u join (values ('admin', 'ADMIN'), ('cskh1', 'CSKH'), ('cskh5', 'CSKH'), ('bm1', 'BRANCH_MANAGER'), ('ke1', 'ACCOUNTANT'), ('gv1', 'TEACHER')) as v (key, role) on v.key = u.key;
 select pg_temp.sudo($$insert into app.feature_flag (module_code, branch_id, enabled) select 'BAN_HANG', id, true from app.branch where code in ('CS1', 'CS5')
   on conflict (module_code, branch_id) do update set enabled = true$$);
 
@@ -59,22 +59,34 @@ grant execute on all functions in schema pg_temp to public;
 
 set local role authenticated;
 select pg_temp.claims(pg_temp.uid('bm1'), 'aal1');
-select is((app.list_classes('{"search": "x999"}'::jsonb) ->> 'total')::int, 3, '1010: ba lớp mẫu');
-select is(pg_temp.first('code_asc'), 'X999A', '1010: mặc định theo mã tăng');
-select is(pg_temp.first('code_desc'), 'X999C', '1010: mã giảm dần');
-select is(pg_temp.first('subject_asc'), 'X999B', '1010: Môn tăng dần theo tên (Đại số trước)');
-select is(pg_temp.first('subject_desc'), 'X999A', '1010: Môn giảm dần (Toán trước)');
-select is(pg_temp.first('size_desc'), 'X999A', '1010: Sĩ số giảm dần (2 em trước)');
-select is(pg_temp.first('size_asc'), 'X999B', '1010: Sĩ số tăng dần (0 em trước)');
-select is(pg_temp.first('start_asc'), 'X999B', '1010: Khai giảng tăng dần');
-select is(pg_temp.first('start_desc'), 'X999C', '1010: Khai giảng giảm dần');
-select is(app.list_classes('{"search": "x999"}'::jsonb, 'size_desc') -> 'rows' -> 1 ->> 'code', 'X999C', '1010: thứ tự dòng trong trang đúng thứ tự sắp');
-select is(app.list_classes('{"search": "x999"}'::jsonb, 'size_desc', 1, 1) -> 'rows' -> 0 ->> 'code', 'X999C', '1010: phân trang sau khi sắp (trang 2)');
-select is(pg_temp.first('la_qua'), 'X999A', '1010: giá trị sắp lạ về mặc định theo mã');
+select is((app.list_classes('{"search": "x999"}'::jsonb) ->> 'total')::int, 3, '1015: ba lớp mẫu');
+select is(pg_temp.first('code_asc'), 'X999A', '1015: mặc định theo mã tăng');
+select is(pg_temp.first('code_desc'), 'X999C', '1015: mã giảm dần');
+select is(pg_temp.first('subject_asc'), 'X999B', '1015: Môn tăng dần theo tên (Đại số trước)');
+select is(pg_temp.first('subject_desc'), 'X999A', '1015: Môn giảm dần (Toán trước)');
+select is(pg_temp.first('size_desc'), 'X999A', '1015: Sĩ số giảm dần (2 em trước)');
+select is(pg_temp.first('size_asc'), 'X999B', '1015: Sĩ số tăng dần (0 em trước)');
+select is(pg_temp.first('start_asc'), 'X999B', '1015: Khai giảng tăng dần');
+select is(pg_temp.first('start_desc'), 'X999C', '1015: Khai giảng giảm dần');
+select is(app.list_classes('{"search": "x999"}'::jsonb, 'size_desc') -> 'rows' -> 1 ->> 'code', 'X999C', '1015: thứ tự dòng trong trang đúng thứ tự sắp');
+select is(app.list_classes('{"search": "x999"}'::jsonb, 'size_desc', 1, 1) -> 'rows' -> 0 ->> 'code', 'X999C', '1015: phân trang sau khi sắp (trang 2)');
+select is(pg_temp.first('la_qua'), 'X999A', '1015: giá trị sắp lạ về mặc định theo mã');
 -- Quyền giữ nguyên bản 865.
 select pg_temp.claims(pg_temp.uid('cskh5'), 'aal1');
-select is((app.list_classes('{"search": "x999"}'::jsonb, 'size_desc') ->> 'total')::int, 0, '1010 chặn: cơ sở khác không thấy lớp CS1');
+select is((app.list_classes('{"search": "x999"}'::jsonb, 'size_desc') ->> 'total')::int, 0, '1015 chặn: cơ sở khác không thấy lớp CS1');
 reset role;
 
+-- Chat 04:58: 1015 chạy sau 1011 nhưng không đè chỗ che mã cũ: giáo viên sắp theo cột mới vẫn nhận mã cũ đã cắt.
+reset role;
+select pg_temp.sudo($$insert into app.class_slot (class_id, branch_id, weekday, start_time, end_time, repeat_weeks, first_date, teacher_id)
+  select c.id, c.branch_id, extract(isodow from current_date + 7)::int, '18:00', '19:30', 1, current_date + 7, (select id from pg_temp.u where key = 'gv1')
+    from app.class c where c.code = 'X999A'$$);
+select pg_temp.sudo($$update app.class set legacy_ref = 'LR-0900101101|Em giả 1015|2014-01-02-TOAN' where code = 'X999A'$$);
+set local role authenticated;
+select pg_temp.claims(pg_temp.uid('gv1'), 'aal1');
+select is((select r ->> 'legacy_ref' from jsonb_array_elements(app.list_classes('{}'::jsonb, 'subject_asc') -> 'rows') r where r ->> 'code' = 'X999A'),
+          'LR', '1015 chặn: giáo viên sắp theo Môn vẫn chỉ nhận tiền tố LR của mã cũ (giữ bản vá 1011)');
+select is((app.list_classes('{"search": "0900101101"}'::jsonb, 'size_desc') ->> 'total')::int, 0,
+          '1015 chặn: giáo viên gõ SĐT trong mã cũ không ra lớp (giữ bản vá 1011)');
 select * from finish();
 rollback;
