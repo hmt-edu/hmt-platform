@@ -57,12 +57,14 @@ values (pg_temp.id('ss1'), pg_temp.id('LD'), pg_temp.id('X'), pg_temp.t() - 3, '
 insert into app.session_attendance (session_id, class_id, branch_id, student_id, teacher_status_code)
 values (pg_temp.id('ss1'), pg_temp.id('LD'), pg_temp.id('X'), pg_temp.id('s2'), 'CO_MAT'),
        (pg_temp.id('ss2'), pg_temp.id('LH'), pg_temp.id('X'), pg_temp.id('s2'), 'VANG_KHONG_PHEP');
--- s2 đang học cả hai lớp Toán của phiếu t2 (đơn từ phiếu đòi em đang học lớp của phiếu).
+-- s2 đang học cả hai lớp Toán của phiếu t2 (đơn từ phiếu đòi em đang học lớp của phiếu). Mỗi ghi danh chỉ một lớp đang mở
+-- (chỉ mục enrollment_class_open_uq) nên hai ghi danh: Đại và Hình.
 insert into app.enrollment (id, code, student_id, parent_id, branch_id, status_code)
-values (gen_random_uuid(), 'GD967-2', pg_temp.id('s2'), pg_temp.id('p'), pg_temp.id('X'), 'DANG_HOC');
+values (gen_random_uuid(), 'GD967-2D', pg_temp.id('s2'), pg_temp.id('p'), pg_temp.id('X'), 'DANG_HOC'),
+       (gen_random_uuid(), 'GD967-2H', pg_temp.id('s2'), pg_temp.id('p'), pg_temp.id('X'), 'DANG_HOC');
 insert into app.enrollment_class (enrollment_id, class_id, branch_id, start_date)
-select e.id, c.cid, pg_temp.id('X'), pg_temp.t() - 60
-  from app.enrollment e, (values (pg_temp.id('LD')), (pg_temp.id('LH'))) c (cid) where e.code = 'GD967-2';
+select e.id, case e.code when 'GD967-2D' then pg_temp.id('LD') else pg_temp.id('LH') end, pg_temp.id('X'), pg_temp.t() - 60
+  from app.enrollment e where e.code in ('GD967-2D', 'GD967-2H');
 set local session_replication_role = origin;
 
 select ok(not app.upsale_has_math_line(pg_temp.id('t1')), 'Chặn: dòng gói Kèm riêng môn Toán không gắn lớp không chốt Toán lớp chung');
