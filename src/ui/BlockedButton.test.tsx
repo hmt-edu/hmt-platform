@@ -38,3 +38,15 @@ it('bấm thì hộp nêu từng lý do; nút đi tới chỗ sửa đóng hộp
   expect(onGo).toHaveBeenCalledTimes(1);
   expect(screen.queryByText('Lead cần ở C4C.')).toBeNull();
 });
+
+// Lỗi CI #1634: axe báo tương phản 3,31 (chữ màu nút khoá trên nền xám) vì nút bấm được không được miễn như nút khoá.
+it('chữ nút bị chặn dùng màu xám đậm đủ tương phản, không dùng màu chữ nút khoá', () => {
+  render(
+    <BlockedButton dialogTitle="Chưa làm được" reasons={[{ text: 'Lý do.' }]}>
+      Báo giá tái tục
+    </BlockedButton>,
+  );
+  const cls = screen.getByRole('button', { name: 'Báo giá tái tục' }).className;
+  expect(cls).toContain('text-fg-muted');
+  expect(cls).not.toContain('text-fg-disabled');
+});

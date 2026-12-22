@@ -34,11 +34,11 @@ export function BlockedButton({
         data-blocked="true"
         aria-haspopup="dialog"
         onClick={() => setOpen(true)}
-        // Dáng mờ của nút khoá nhưng con trỏ là bàn tay: bấm được để xem lý do.
-        className={buttonClass({ size, disabled: true, className }).replace(
-          'cursor-not-allowed',
-          'cursor-pointer',
-        )}
+        // Dáng nền xám của nút khoá nhưng con trỏ bàn tay (bấm được để xem lý do) và chữ xám đậm đủ tương phản 4,5:1
+        // (nút bấm được không được miễn kiểm tương phản như nút khoá thật).
+        className={buttonClass({ size, disabled: true, className })
+          .replace('cursor-not-allowed', 'cursor-pointer')
+          .replace('text-fg-disabled', 'text-fg-muted')}
       >
         {icon && <Icon name={icon} size={16} />}
         {children}
