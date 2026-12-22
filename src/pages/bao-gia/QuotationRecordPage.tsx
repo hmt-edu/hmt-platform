@@ -47,6 +47,7 @@ import {
 } from './useQuoteData';
 import { useUpsaleRecord } from '../tai-tuc/useUpsaleData';
 import { FromLink } from '../../layout/FromLink';
+import { maCuHienThi } from '../../lib/maCu';
 
 const STATUS_TONE: Record<string, TagTone> = {
   NHAP: 'neutral',
@@ -559,9 +560,9 @@ function QuotationView({ record }: { record: QuotationRecord }) {
                   value={
                     <>
                       {record.code}
-                      {record.legacy_ref && (
+                      {maCuHienThi(record.legacy_ref) && (
                         <span className="ml-2 text-caption text-fg-muted">
-                          mã cũ {record.legacy_ref}
+                          mã cũ {maCuHienThi(record.legacy_ref)}
                         </span>
                       )}
                     </>

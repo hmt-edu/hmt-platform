@@ -28,6 +28,7 @@ import {
   useSameClassPeers,
 } from './useEnrollmentData';
 import { FromLink } from '../../layout/FromLink';
+import { maCuHienThi } from '../../lib/maCu';
 
 const END_REASON: Record<string, string> = {
   CHUYEN_LOP: 'Đã chuyển lớp',
@@ -182,7 +183,7 @@ export function EnrollmentRecordPage() {
             )}
             {field('Tình trạng', e.status_name)}
             {field('Cơ sở', `${e.branch_code} ${e.branch_name}`)}
-            {e.legacy_ref && field('Mã cũ', e.legacy_ref)}
+            {maCuHienThi(e.legacy_ref) && field('Mã cũ', maCuHienThi(e.legacy_ref))}
           </InfoBlock>
           <div className="flex flex-col gap-1">
             <InfoBlock title="Thời gian">

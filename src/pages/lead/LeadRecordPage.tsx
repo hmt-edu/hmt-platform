@@ -74,6 +74,7 @@ import { SYSTEM_SUBSTAGE, canRestore, selectableSubstages } from './leadStage';
 import { useLeadCatalogs } from './useCatalogs';
 import { duplicateGroups, type Duplicate } from './duplicates';
 import { FromLink } from '../../layout/FromLink';
+import { maCuHienThi } from '../../lib/maCu';
 
 /** Giai đoạn con do hệ thống gắn (R-CRM-09): ô khoá, không đặt lại bằng tay nên rời khỏi thì không có Hoàn tác. */
 const CREATE_OPP_BLOCKED_REASON =
@@ -1145,8 +1146,12 @@ function LeadRecordView({ record }: { record: LeadRecord | null }) {
                       mode="view"
                       value={<NextAppointment at={record.next_appointment_at} />}
                     />
-                    {record.legacy_ref && (
-                      <DetailField label="Mã cũ (Sheet)" mode="view" value={record.legacy_ref} />
+                    {maCuHienThi(record.legacy_ref) && (
+                      <DetailField
+                        label="Mã cũ (Sheet)"
+                        mode="view"
+                        value={maCuHienThi(record.legacy_ref)}
+                      />
                     )}
                   </dl>
                 ) : (

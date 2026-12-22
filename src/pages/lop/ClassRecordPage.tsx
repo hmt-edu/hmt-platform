@@ -26,6 +26,7 @@ import { defaultDayTab } from './classForm';
 import { transitionClass, useClassRecord, useRefreshClasses } from './useClassData';
 import { FromLink } from '../../layout/FromLink';
 import { useNavigateFrom } from '../../layout/crumbTrail';
+import { maCuHienThi } from '../../lib/maCu';
 
 export function ClassRecordPage() {
   const { id } = useParams();
@@ -201,7 +202,11 @@ function ClassView({ record }: { record: ClassRecord }) {
         <div className="grid gap-x-8 gap-y-4 md:grid-cols-2">
           <DetailSection title="Thông tin chung">
             <DetailField mode="view" label="Mã lớp" value={record.code} />
-            <DetailField mode="view" label="Mã cũ (Sheet)" value={record.legacy_ref ?? ''} />
+            <DetailField
+              mode="view"
+              label="Mã cũ (Sheet)"
+              value={maCuHienThi(record.legacy_ref) ?? ''}
+            />
             <DetailField
               mode="view"
               label="Tình trạng duyệt"

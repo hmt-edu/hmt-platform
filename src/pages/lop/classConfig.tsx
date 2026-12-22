@@ -7,6 +7,7 @@ import { ORG_OPTIONS, organizationText } from './classForm';
 import { classTypeGroupKey, OFF_QUICK_VALUE } from './classFilters';
 import { WEEKDAY_LABEL, timeText } from './classLabels';
 import { OPERATING_LABEL, type ClassRow } from './classTypes';
+import { maCuHienThi } from '../../lib/maCu';
 
 /**
  * Lịch học ở danh sách Lớp (LOP-01, T13 «một ô một thông tin»): mỗi khung là một dòng, ba cột riêng Thứ, Giờ học, Phòng cùng thứ tự để các dòng thẳng hàng.
@@ -89,11 +90,11 @@ export function buildClassConfig(opts: {
             <Link to={classPath(r.id)} className="font-medium text-link hover:underline">
               {r.code}
             </Link>
-            {(r.group_name || r.legacy_ref) && (
+            {(r.group_name || maCuHienThi(r.legacy_ref)) && (
               <span className="text-caption text-fg-muted">
                 {[
                   r.group_name && `tên chung ${r.group_name}`,
-                  r.legacy_ref && `mã cũ ${r.legacy_ref}`,
+                  maCuHienThi(r.legacy_ref) && `mã cũ ${maCuHienThi(r.legacy_ref)}`,
                 ]
                   .filter(Boolean)
                   .join(' · ')}
@@ -166,7 +167,12 @@ export function buildClassConfig(opts: {
         label: 'Vận hành',
         render: (r) => (r.operating_status ? OPERATING_LABEL[r.operating_status] : '—'),
       },
-      { key: 'legacy', label: 'Mã cũ', defaultVisible: false, render: (r) => r.legacy_ref ?? '' },
+      {
+        key: 'legacy',
+        label: 'Mã cũ',
+        defaultVisible: false,
+        render: (r) => maCuHienThi(r.legacy_ref) ?? '',
+      },
       {
         key: 'seats',
         label: 'Còn chỗ',

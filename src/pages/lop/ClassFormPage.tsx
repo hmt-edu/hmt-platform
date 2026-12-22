@@ -62,6 +62,7 @@ import {
 } from './useClassData';
 import { FromLink } from '../../layout/FromLink';
 import { useNavigateFrom } from '../../layout/crumbTrail';
+import { maCuBiAn, maCuHienThi } from '../../lib/maCu';
 
 type Warnings = { message?: string }[];
 
@@ -480,12 +481,15 @@ function FormView({ record }: { record: ClassRecord | null }) {
         <div className="grid grid-cols-1 gap-x-10 gap-y-6 lg:grid-cols-2">
           <DetailSection title="Thông tin chung">
             {readOnly('Mã lớp', record?.code ?? 'Tự cấp khi lưu')}
-            {input({
-              label: 'Mã lớp cũ (Sheet)',
-              value: form.legacyRef,
-              locked: !infoOpen,
-              onChange: (v) => set('legacyRef', v),
-            })}
+            {/* Mã cũ có phần cá nhân (lớp riêng): chỉ hiện phần mã, khoá ô; giá trị gốc giữ nguyên khi lưu (khoá nạp lại). */}
+            {maCuBiAn(form.legacyRef)
+              ? readOnly('Mã lớp cũ (Sheet)', maCuHienThi(form.legacyRef) ?? '')
+              : input({
+                  label: 'Mã lớp cũ (Sheet)',
+                  value: form.legacyRef,
+                  locked: !infoOpen,
+                  onChange: (v) => set('legacyRef', v),
+                })}
             {select({
               label: 'Cơ sở',
               required: true,
