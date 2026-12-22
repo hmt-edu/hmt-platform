@@ -110,7 +110,7 @@ export function TaskRecordPage() {
     try {
       await runTaskAction(supabase, action, task.id, text);
       close();
-      toast({ tone: 'success', title: 'Đã cập nhật phiếu.' });
+      toast({ tone: 'success', title: `${TASK_ACTION_DONE[action]} ${task.code}.` });
       await refresh();
     } catch (cause) {
       setError(errorOf(cause).message);
@@ -517,3 +517,12 @@ export function TaskRecordPage() {
     </>
   );
 }
+
+/** Thông báo sau thao tác nói đúng việc vừa làm (Soi UX CS-06), không chung chung «Đã cập nhật phiếu». */
+const TASK_ACTION_DONE: Record<TaskAction, string> = {
+  submit: 'Đã gửi duyệt',
+  approve: 'Đã duyệt',
+  reject: 'Đã từ chối',
+  execute: 'Đã thực hiện',
+  cancel: 'Đã huỷ',
+};

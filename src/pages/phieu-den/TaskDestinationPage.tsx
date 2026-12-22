@@ -199,7 +199,7 @@ export function TaskDestinationPage() {
                 task.id,
                 note.trim(),
               ),
-            'Đã cập nhật phiếu.',
+            `${asking === 'reject' ? 'Đã từ chối' : 'Đã duyệt'} ${task.code}.`,
           )
         }
       >

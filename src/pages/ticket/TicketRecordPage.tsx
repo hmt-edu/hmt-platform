@@ -15,7 +15,7 @@ import { FormDialog } from '../../ui/Dialogs';
 import { Alert, Spinner } from '../../ui/Feedback';
 import { QueryErrorView } from '../../ui/QueryErrorView';
 import { Button } from '../../ui/Button';
-import { INPUT_CLASS, TEXTAREA_CLASS, TextAreaField } from '../../ui/Field';
+import { Field, INPUT_CLASS, TEXTAREA_CLASS, TextAreaField } from '../../ui/Field';
 import { Combobox } from '../../ui/Inputs';
 import type { DetailMode } from '../../record/Detail';
 import { useDebounced } from '../../lib/useDebounced';
@@ -955,18 +955,23 @@ export function TicketRecordPage() {
         error={error}
         onSubmit={() => void submitTask(true)}
       >
-        <OptionalSelect
-          label="Hồ sơ cần sửa"
-          value={taskDraft.entity}
-          onChange={(v) =>
-            setTaskDraft((d) => ({ ...d, entity: v === 'PARENT' ? 'PARENT' : 'STUDENT' }))
-          }
-          options={[
-            { value: 'STUDENT', label: 'Học sinh' },
-            { value: 'PARENT', label: 'Phụ huynh' },
-          ]}
-          placeholder="Chọn hồ sơ"
-        />
+        <Field label="Hồ sơ cần sửa">
+          {(f) => (
+            <OptionalSelect
+              label="Hồ sơ cần sửa"
+              value={taskDraft.entity}
+              onChange={(v) =>
+                setTaskDraft((d) => ({ ...d, entity: v === 'PARENT' ? 'PARENT' : 'STUDENT' }))
+              }
+              options={[
+                { value: 'STUDENT', label: 'Học sinh' },
+                { value: 'PARENT', label: 'Phụ huynh' },
+              ]}
+              placeholder="Chọn hồ sơ"
+              {...f}
+            />
+          )}
+        </Field>
         {(taskFields.data ?? [])
           .filter((f) => f.entity === taskDraft.entity)
           .map((f) => (
@@ -1067,49 +1072,69 @@ export function TicketRecordPage() {
         error={error}
         onSubmit={() => void submitReclass()}
       >
-        <OptionalSelect
-          label="Loại"
-          value={reclass.type}
-          onChange={(v) => setReclass((r) => ({ ...r, type: v, group: '', category: '' }))}
-          options={
-            ['DN', 'KN'].includes(ticket.ticket_type) &&
-            ['MOI', 'DA_GIAO'].includes(ticket.status_code)
-              ? [
-                  { value: 'DN', label: 'Đề nghị' },
-                  { value: 'KN', label: 'Khiếu nại' },
-                ]
-              : [{ value: ticket.ticket_type, label: TYPE_NAME[ticket.ticket_type] }]
-          }
-          placeholder="Chọn loại"
-        />
-        <OptionalSelect
-          label="Nhóm"
-          value={reclass.group}
-          onChange={(v) => setReclass((r) => ({ ...r, group: v, category: '' }))}
-          options={groupsOf(categories.data ?? [], reclass.type).map((c) => ({
-            value: c.code,
-            label: c.name,
-          }))}
-          placeholder="Chọn nhóm"
-        />
-        <OptionalSelect
-          label="Nhóm con"
-          value={reclass.category}
-          onChange={(v) => setReclass((r) => ({ ...r, category: v }))}
-          options={subgroupsOf(categories.data ?? [], reclass.group).map((c) => ({
-            value: c.code,
-            label: c.name,
-          }))}
-          placeholder="Chọn nhóm con"
-          disabled={reclass.group === ''}
-        />
-        <OptionalSelect
-          label="Mức độ"
-          value={reclass.priority}
-          onChange={(v) => setReclass((r) => ({ ...r, priority: v }))}
-          options={catalogs.options('TICKET_PRIORITY', ticket.priority_code)}
-          placeholder="Chọn mức độ"
-        />
+        <Field label="Loại">
+          {(f) => (
+            <OptionalSelect
+              label="Loại"
+              value={reclass.type}
+              onChange={(v) => setReclass((r) => ({ ...r, type: v, group: '', category: '' }))}
+              options={
+                ['DN', 'KN'].includes(ticket.ticket_type) &&
+                ['MOI', 'DA_GIAO'].includes(ticket.status_code)
+                  ? [
+                      { value: 'DN', label: 'Đề nghị' },
+                      { value: 'KN', label: 'Khiếu nại' },
+                    ]
+                  : [{ value: ticket.ticket_type, label: TYPE_NAME[ticket.ticket_type] }]
+              }
+              placeholder="Chọn loại"
+              {...f}
+            />
+          )}
+        </Field>
+        <Field label="Nhóm">
+          {(f) => (
+            <OptionalSelect
+              label="Nhóm"
+              value={reclass.group}
+              onChange={(v) => setReclass((r) => ({ ...r, group: v, category: '' }))}
+              options={groupsOf(categories.data ?? [], reclass.type).map((c) => ({
+                value: c.code,
+                label: c.name,
+              }))}
+              placeholder="Chọn nhóm"
+              {...f}
+            />
+          )}
+        </Field>
+        <Field label="Nhóm con">
+          {(f) => (
+            <OptionalSelect
+              label="Nhóm con"
+              value={reclass.category}
+              onChange={(v) => setReclass((r) => ({ ...r, category: v }))}
+              options={subgroupsOf(categories.data ?? [], reclass.group).map((c) => ({
+                value: c.code,
+                label: c.name,
+              }))}
+              placeholder="Chọn nhóm con"
+              disabled={reclass.group === ''}
+              {...f}
+            />
+          )}
+        </Field>
+        <Field label="Mức độ">
+          {(f) => (
+            <OptionalSelect
+              label="Mức độ"
+              value={reclass.priority}
+              onChange={(v) => setReclass((r) => ({ ...r, priority: v }))}
+              options={catalogs.options('TICKET_PRIORITY', ticket.priority_code)}
+              placeholder="Chọn mức độ"
+              {...f}
+            />
+          )}
+        </Field>
         {reclass.type !== ticket.ticket_type && (
           <TextAreaField
             label="Lý do"
@@ -1143,16 +1168,21 @@ export function TicketRecordPage() {
         error={error}
         onSubmit={() => void submitSubgroup()}
       >
-        <OptionalSelect
-          label="Nhóm con mới"
-          value={subgroup}
-          onChange={setSubgroup}
-          options={gvSubgroups.map((c) => ({
-            value: c.code,
-            label: `${groupName(c.parent_code)} · ${c.name}`,
-          }))}
-          placeholder="Chọn nhóm con"
-        />
+        <Field label="Nhóm con mới">
+          {(f) => (
+            <OptionalSelect
+              label="Nhóm con mới"
+              value={subgroup}
+              onChange={setSubgroup}
+              options={gvSubgroups.map((c) => ({
+                value: c.code,
+                label: `${groupName(c.parent_code)} · ${c.name}`,
+              }))}
+              placeholder="Chọn nhóm con"
+              {...f}
+            />
+          )}
+        </Field>
         {subgroup !== '' && (
           <p className="text-body">
             Tính chất: {natureName(ticket.nature_code)} →{' '}
@@ -1175,13 +1205,18 @@ export function TicketRecordPage() {
         error={error}
         onSubmit={() => void submitComplaint()}
       >
-        <OptionalSelect
-          label="Người bị khiếu nại"
-          value={complaint.accused}
-          onChange={(v) => setComplaint((c) => ({ ...c, accused: v }))}
-          options={(assignees.data ?? []).map((p) => ({ value: p.id, label: p.display_name }))}
-          placeholder={assignees.isPending ? 'Đang tải…' : 'Chưa chọn'}
-        />
+        <Field label="Người bị khiếu nại">
+          {(f) => (
+            <OptionalSelect
+              label="Người bị khiếu nại"
+              value={complaint.accused}
+              onChange={(v) => setComplaint((c) => ({ ...c, accused: v }))}
+              options={(assignees.data ?? []).map(assigneeOption)}
+              placeholder={assignees.isPending ? 'Đang tải…' : 'Chưa chọn'}
+              {...f}
+            />
+          )}
+        </Field>
         <label className="flex flex-col gap-1">
           <span className="text-caption font-semibold text-fg-label">Ngày xảy ra</span>
           <input
@@ -1219,20 +1254,30 @@ export function TicketRecordPage() {
         error={error}
         onSubmit={() => void submitAssign()}
       >
-        <OptionalSelect
-          label="Đội"
-          value={team}
-          onChange={setTeam}
-          options={catalogs.options('TICKET_TEAM', ticket.team_code)}
-          placeholder="Chưa chọn"
-        />
-        <OptionalSelect
-          label="Người phụ trách"
-          value={assignee}
-          onChange={setAssignee}
-          options={(assignees.data ?? []).map((p) => ({ value: p.id, label: p.display_name }))}
-          placeholder={assignees.isPending ? 'Đang tải…' : 'Chưa giao'}
-        />
+        <Field label="Đội">
+          {(f) => (
+            <OptionalSelect
+              label="Đội"
+              value={team}
+              onChange={setTeam}
+              options={catalogs.options('TICKET_TEAM', ticket.team_code)}
+              placeholder="Chưa chọn"
+              {...f}
+            />
+          )}
+        </Field>
+        <Field label="Người phụ trách">
+          {(f) => (
+            <OptionalSelect
+              label="Người phụ trách"
+              value={assignee}
+              onChange={setAssignee}
+              options={(assignees.data ?? []).map(assigneeOption)}
+              placeholder={assignees.isPending ? 'Đang tải…' : 'Chưa giao'}
+              {...f}
+            />
+          )}
+        </Field>
       </FormDialog>
       <FormDialog
         open={target !== null}
@@ -1326,5 +1371,14 @@ function editPayload(before: EditDraft, after: EditDraft) {
     // Đổi học sinh thì bỏ ghi danh cũ (ghi danh phải của học sinh đã chọn; form chưa có ô ghi danh).
     ...(after.studentId !== before.studentId && { student_id: after.studentId, enrollment_id: '' }),
     ...(after.plan.trim() !== before.plan && { solution_plan: after.plan.trim() }),
+  };
+}
+
+/** Người phụ trách hiện kèm vai trò («Tên · CSKH»), để chọn đúng người khi danh sách lẫn nhiều bộ phận (Soi UX CS-02). */
+function assigneeOption(p: { id: string; display_name: string; role_names: string[] }) {
+  return {
+    value: p.id,
+    label:
+      p.role_names.length > 0 ? `${p.display_name} · ${p.role_names.join(', ')}` : p.display_name,
   };
 }
