@@ -14,7 +14,8 @@
   --grid: #edf0f6;
   --text: #0f172a;
   --text-2: #475569;
-  --text-3: #64748b;
+  /* Soi UX báo cáo Lô 3 (dòng 9): chữ phụ #64748b trên nền #f3f5fb chỉ 4,37:1; nay ≥ 5:1 trên mọi nền sáng. */
+  --text-3: #5b6779;
   --cmp: #94a3b8;
   --good: #16a34a;
   --warn: #ca8a04;
@@ -51,7 +52,8 @@
   --grid: #1e2840;
   --text: #e6eaf2;
   --text-2: #a3aec2;
-  --text-3: #7c89a3;
+  /* Như trên cho nền tối: #7c89a3 trên --surface-2 chỉ 4,49:1; nay ≥ 5:1. */
+  --text-3: #8794ad;
   --cmp: #5b6780;
   --good: #22c55e;
   --warn: #eab308;
