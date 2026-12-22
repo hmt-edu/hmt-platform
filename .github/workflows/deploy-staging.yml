@@ -433,6 +433,23 @@ jobs:
           fi
           npx wrangler pages deploy dist --project-name=hmt-staging --branch=main
 
+      # Ra soát 15:39 22/12: tệp /assets/ không có là 404 (không phải index.html 200 kèm immutable); đường dẫn sâu vẫn 200.
+      - name: Kiểm sau deploy (tệp assets thiếu là 404, đường dẫn sâu 200)
+        run: |
+          base=https://hmt-staging.pages.dev
+          code() { curl -s -o /dev/null -w '%{http_code}' "$base$1"; }
+          fail=0
+          for i in 1 2 3 4 5 6; do [ "$(code /assets/khong-co-tep-nay-0000.js)" = 404 ] && break; sleep 10; done
+          for path in /assets/khong-co-tep-nay-0000.js /assets/khong-co-tep-nay-0000.css; do
+            c="$(code "$path")"; echo "$path → $c"
+            [ "$c" = 404 ] || { echo "::error::$path phải trả 404, đang trả $c"; fail=1; }
+          done
+          for path in /crm /crm/lead /gv /hoc; do
+            c="$(code "$path")"; echo "$path → $c"
+            [ "$c" = 200 ] || { echo "::error::$path phải trả 200, đang trả $c"; fail=1; }
+          done
+          exit "$fail"
+
       - name: Gắn tag staging
         env:
           GH_TOKEN: ${{ github.token }}

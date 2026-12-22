@@ -548,6 +548,7 @@ function LeadRecordView({ record }: { record: LeadRecord | null }) {
     <>
       <RecordDetail
         kind="Lead"
+        code={record?.code}
         title={title}
         mode={mode}
         // Soi UX 22/12 (TS-L2, dòng 18): form dài, ghim hàng Lưu/Huỷ khi đang sửa hoặc tạo.
