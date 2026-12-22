@@ -1,4 +1,4 @@
-// Ô «Cơ sở đang xem» ở thanh trên lọc danh sách Lead, Cơ hội, Phiếu Test (danh sách, Kanban, đếm nhóm, Xuất).
+// Ô «Cơ sở đang xem» ở thanh trên lọc danh sách Lead, Cơ hội, Phiếu Test, Lớp, Ghi danh, Buổi học (danh sách, Kanban, đếm nhóm, Xuất).
 
 /** Mã không trùng cơ sở nào: dùng khi ô trên và bộ lọc Cơ sở chọn hai cơ sở khác nhau. */
 const NO_BRANCH = '00000000-0000-0000-0000-000000000000';
