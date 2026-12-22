@@ -34,4 +34,16 @@ describe('Dò bản vá động bị mất', () => {
     ]);
     expect(found.map((x) => x.fn)).toEqual(['ds']);
   });
+
+  it('hàm học sinh, lớp chép lại SAU mig 1011 mà mất legacy_ref_safe thì báo', () => {
+    const found = findLostPatches([
+      ['20261223001011_va.sql', ''],
+      ['20261223001020_a.sql', fn('get_class_record', 'select c.legacy_ref')],
+      [
+        '20261223001021_b.sql',
+        fn('get_student_record', 'select app.legacy_ref_safe(s.legacy_ref)'),
+      ],
+    ]);
+    expect(found.map((x) => x.fn)).toEqual(['get_class_record']);
+  });
 });
