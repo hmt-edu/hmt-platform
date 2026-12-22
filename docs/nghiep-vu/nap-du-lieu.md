@@ -71,6 +71,7 @@ Q-127 (anh nói 15:44 22/12): «Đóng» trên Sheet là **ngừng tuyển, lớ
 - Anh yêu cầu đối từng dòng: lớp RIÊNG «Kết thúc», «Đã kết thúc», «Đã đóng» nay nạp (trước đó `HMT_NAP_LOP_DONG`). `app.import_one_class` đặt thẳng Đã đóng (sự kiện Đóng có lý do), không sinh buổi, không cần `lich_hoc`, `so_buoi` được 0 nhưng `so_buoi_da_hoc` phải lớn hơn 0; cột `ngay_ket_thuc` (không bắt buộc) vào ngày kết thúc dự kiến; cảnh báo `[LOP_KET_THUC]`. Lớp chung đã đóng / kết thúc và mọi lớp Huỷ vẫn không nạp.
 - `app.import_one_enrollment_one`: lớp Đã đóng chỉ nhận Dừng, Hoàn thành (`HMT_NAP_LOP_DA_DONG`). Sổ giờ 0, không đơn đầu kỳ; số giờ, tiền của file ở dòng đối chiếu; còn giờ hoặc tiền thì «Cần xem». Dòng xếp lớp đã đóng: Dừng ra lớp ngày dừng (DUNG); Hoàn thành ra lớp ngày dừng hoặc ngày kết thúc lớp (KET_THUC). Thiếu ngày thì không tạo dòng xếp lớp, không lấy ngày chốt: `[DUNG_THIEU_NGAY]` hoặc `[HOAN_THANH_THIEU_NGAY]`. Ngày ra trước ngày vào: `HMT_NAP_NGAY_SAI`.
 - `app.import_enrollment_reattach` (961) đặt lại môn của ghi danh theo lớp được gắn.
+- Mig 971: `app.import_enrollment_reattach_block` chặn gắn lại vào lớp Đã đóng («Cần xem … lớp đã kết thúc»), vì lớp riêng đã kết thúc từng báo `HMT_NAP_LOP_DONG` nên lọt điều kiện nhánh gắn lại của mig 961.
 - Bộ gom (`Gom.gs`): lớp riêng đã kết thúc tính vào `so_lop`, lịch để trống, `so_buoi` trống thì 0. Đối soát từng dòng (`tung-dong.ts`): lịch của lớp riêng đã kết thúc so như ô trống.
 
 ## Lớp Toán hai buổi thành lớp Đại số + Hình học trong nhóm lớp (Code A, 22/12/2026, migration 959)
