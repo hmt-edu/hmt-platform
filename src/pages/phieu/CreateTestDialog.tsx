@@ -21,6 +21,8 @@ import { Select } from '../../ui/Overlays';
 import type { LeadCatalogs } from '../lead/useCatalogs';
 import { studentLabel, type ProspectStudent } from '../../features/prospect/prospectLogic';
 import { createTestText, defaultReminder } from './testLogic';
+
+const CHIP_CHOICES_MAX = 3; // allow-number: quá ba lựa chọn thì dùng ô chọn cho gọn (cách trình bày, không phải số nghiệp vụ)
 import { createTest } from './useTestData';
 
 export type TestSource = {
@@ -168,21 +170,30 @@ function CreateForm({ onOpenChange, opportunity, catalogs, onCreated }: Props) {
     onChange: (v: string) => void,
     options: { value: string; label: string }[],
     required = true,
-  ) => (
-    <Field label={label} required={required}>
-      {(field) => (
-        <Select
-          id={field.id}
-          label={label}
-          value={value}
-          onChange={onChange}
-          options={options}
-          placeholder={`Chọn ${label.toLowerCase()}`}
-          className="w-full"
-        />
-      )}
-    </Field>
-  );
+  ) =>
+    // Soi UX TS dòng 34: ít lựa chọn (Hình thức, Cấp độ) thì bấm một chạm như chọn nhanh ngày, giờ; nhiều thì ô chọn.
+    options.length <= CHIP_CHOICES_MAX ? (
+      <Chips
+        label={label}
+        items={options.map((o) => ({ key: o.value, label: o.label }))}
+        selected={value === '' ? null : value}
+        onPick={onChange}
+      />
+    ) : (
+      <Field label={label} required={required}>
+        {(field) => (
+          <Select
+            id={field.id}
+            label={label}
+            value={value}
+            onChange={onChange}
+            options={options}
+            placeholder={`Chọn ${label.toLowerCase()}`}
+            className="w-full"
+          />
+        )}
+      </Field>
+    );
 
   return (
     <FormDialog
