@@ -11,7 +11,6 @@ import { HmtError, errorOf, rpc, useDb } from '../../lib/db';
 import { useAccess } from '../../nav/AccessContext';
 import { INPUT_CLASS, TextAreaField } from '../../ui/Field';
 import { DateInput } from '../../ui/Inputs';
-import { OptionalSelect } from '../../ui/OptionalSelect';
 import { useToast } from '../../ui/toastContext';
 import { dateToIso, isoToDate } from '../lead/leadRecord';
 import { formatDate, formatDateTime } from '../../lib/format';
@@ -50,7 +49,6 @@ const FORMAT = {
     birth_year: 'Năm sinh',
     school: 'Trường học',
     goal: 'Mục tiêu',
-    grade: 'Khối',
   },
 };
 
@@ -58,7 +56,6 @@ type StudentDraft = {
   full_name: string;
   birth_date: string;
   birth_year: string;
-  grade: string;
   school: string;
   goal: string;
 };
@@ -68,18 +65,10 @@ function toStudentDraft(r: StudentRecord): StudentDraft {
     full_name: r.full_name,
     birth_date: r.birth_date ?? '',
     birth_year: r.birth_year === null ? '' : String(r.birth_year),
-    grade: r.grade === null ? '' : String(r.grade),
     school: r.school ?? '',
     goal: r.goal ?? '',
   };
 }
-
-// Khối 1 đến 12 theo ràng buộc của cột student.grade (R-V2-31), không phải danh sách nghiệp vụ.
-const GRADE_OPTIONS = Array.from({ length: 12 }, (_, i) => ({
-  // allow-number: ràng buộc cột khối 1..12
-  value: String(i + 1),
-  label: `Lớp ${i + 1}`,
-}));
 
 export function StudentRecordPage() {
   const { id } = useParams();
@@ -194,7 +183,6 @@ function StudentView({ record }: { record: StudentRecord }) {
           full_name: draft.full_name,
           birth_date: draft.birth_date === '' ? null : draft.birth_date,
           birth_year: draft.birth_year.trim() === '' ? null : Number(draft.birth_year),
-          grade: draft.grade === '' ? null : Number(draft.grade),
           school: draft.school,
           goal: draft.goal,
         },
@@ -527,19 +515,12 @@ function StudentView({ record }: { record: StudentRecord }) {
                     hint="tự tính từ các lớp"
                     value={record.studying_at.join(', ')}
                   />
+                  {/* Q-124 (mig 950, 951): khối tính từ năm sinh, chỉ xem. */}
                   <DetailField
-                    mode={mode}
+                    mode="view"
                     label="Khối"
+                    hint="tự tính từ năm sinh"
                     value={record.grade ? `Lớp ${record.grade}` : ''}
-                    editor={
-                      <OptionalSelect
-                        label="Khối"
-                        value={draft.grade}
-                        onChange={(v) => set('grade', v)}
-                        options={GRADE_OPTIONS}
-                        placeholder="Chọn khối"
-                      />
-                    }
                   />
                   <DetailField
                     mode={mode}

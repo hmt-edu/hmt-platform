@@ -1,6 +1,6 @@
 // TS-17 Trang Phiếu kiểm tra (xem, Sửa): khuôn K3 nối cơ sở dữ liệu. Đọc bằng get_student_test (một lần gọi); thanh trạng thái chỉ đọc,
 // đổi trạng thái bằng các nút (Bắt đầu test, Nộp bài, Nhập kết quả, Hoàn thành, Đổi lịch, Lùi bước, Huỷ, Mở lại), mỗi nút một hàm DB
-// (R-CRM-05, 06, 10, 11, 15, 21). Kết quả nhập thay giáo viên thì lịch sử ghi "nhập thay" (R-CRM-11). "Gợi ý lớp" chờ màn Lớp học.
+// (R-CRM-05, 06, 10, 11, 15, 21). Kết quả nhập thay giáo viên thì lịch sử ghi "nhập thay" (R-CRM-11). "Gợi ý lớp" chưa có tính năng nên chưa hiện nút.
 import { useMemo, useState } from 'react';
 import { Link, useParams } from 'react-router';
 import { useAssignableStaff } from '../../features/assign/useAssignableStaff';
@@ -11,10 +11,11 @@ import { RecordChatter } from '../../features/chatter/RecordChatter';
 import { useCrumbTail } from '../../layout/CrumbTail';
 import { useOpportunity } from '../co-hoi/useOppData';
 import { HmtError, errorOf, useDb } from '../../lib/db';
-import { formatDateTime } from '../../lib/format';
+import { formatDateTime, formatDateTimeWeekday } from '../../lib/format';
 import { useAccess } from '../../nav/AccessContext';
 import { DetailField, RecordDetail, type DetailMode } from '../../record/Detail';
 import { Button } from '../../ui/Button';
+import { BlockedButton } from '../../ui/BlockedButton';
 import { Tag } from '../../ui/Data';
 import { ReasonDialog } from '../../ui/Dialogs';
 import { Spinner, StateView } from '../../ui/Feedback';
@@ -229,6 +230,7 @@ function TestView({ record }: { record: TestRecord }) {
     <>
       <RecordDetail
         kind="Phiếu Test"
+        code={record.code}
         title={title}
         mode={mode}
         dirty={dirty}
@@ -283,12 +285,26 @@ function TestView({ record }: { record: TestRecord }) {
                 {record.score === null ? 'Nhập kết quả' : 'Sửa kết quả'}
               </Button>
             )}
-            {canEdit && status === 'TEACHER_REVIEW' && (
+            {canEdit && status === 'TEACHER_REVIEW' && !readyToComplete && (
+              // HMT-13: lý do trong hộp khi bấm, có nút đi tới Nhập kết quả.
+              <BlockedButton
+                dialogTitle="Chưa hoàn thành được phiếu"
+                reasons={[
+                  {
+                    text: 'Cần có điểm trước khi Hoàn thành.',
+                    ...(can('enter-result')
+                      ? { goLabel: 'Nhập kết quả', onGo: () => setResultOpen(true) }
+                      : {}),
+                  },
+                ]}
+              >
+                Hoàn thành
+              </BlockedButton>
+            )}
+            {canEdit && status === 'TEACHER_REVIEW' && readyToComplete && (
               <Button
                 variant="primary"
                 loading={busy}
-                disabled={!readyToComplete}
-                title={readyToComplete ? undefined : 'Cần có điểm trước khi Hoàn thành'}
                 onClick={() =>
                   void run(() => completeTest(supabase, record.id), 'Đã hoàn thành phiếu.')
                 }
@@ -296,11 +312,7 @@ function TestView({ record }: { record: TestRecord }) {
                 Hoàn thành
               </Button>
             )}
-            {status === 'COMPLETED' && (
-              <Button disabled title="Có khi làm màn Lớp học">
-                Gợi ý lớp
-              </Button>
-            )}
+            {/* «Gợi ý lớp» chưa có tính năng: không hiện nút (Soi UX 22/12 dòng TS 37, lô C4). */}
             {canEdit && can('reopen') && (
               <Button variant="primary" onClick={() => setReopenOpen(true)}>
                 Mở lại
@@ -531,7 +543,7 @@ function TestView({ record }: { record: TestRecord }) {
                 <DetailField
                   label="Ngày giờ test"
                   mode="view"
-                  value={formatDateTime(record.scheduled_at)}
+                  value={formatDateTimeWeekday(record.scheduled_at)}
                 />
                 <DetailField
                   label="Cơ sở test"

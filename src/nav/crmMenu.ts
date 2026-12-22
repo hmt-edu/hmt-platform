@@ -596,6 +596,8 @@ export const CRM_MENU: MenuGroup[] = [
         slug: 'len-khoi-dau-nam',
         requires: can('ADMIN'),
         stage: '',
+        // Q-124 (mig 950, 951): khối tính từ năm sinh, không cần chạy Lên khối; ẩn khỏi menu, giữ màn và lịch sử đợt cũ.
+        hidden: true,
       },
     ],
   },

@@ -3,7 +3,7 @@
 // "Ghi chú & hoạt động". Ba chế độ: xem, sửa, tạo mới. Theo quyết định 13/10: mọi nút "Tạo" mở thẳng khuôn
 // này ở trạng thái trống; giai đoạn, nút liên kết, ghi chú mờ cho đến khi lưu (khác gói v4: không có ngăn
 // kéo "Tạo nhanh").
-import type { ReactNode } from 'react';
+import { useState, type ReactNode } from 'react';
 import { Button, IconButton } from '../ui/Button';
 import { cn } from '../ui/cn';
 import { Icon, type IconName } from '../ui/icons';
@@ -142,7 +142,10 @@ export function DetailField({
   // Quyết định anh Trường 26/11/2026 (thay Mẫu B6): trường trống vẫn hiện nhãn, giá trị để trống (không «—»).
   // Trường chỉ áp dụng theo trạng thái, loại hay vai thì màn tự không dựng.
   return (
-    <div className="grid min-h-8 grid-cols-1 items-center gap-1 py-1 sm:grid-cols-[150px_minmax(0,1fr)] sm:gap-2">
+    <div
+      data-field-error={editing && error ? true : undefined}
+      className="grid min-h-8 grid-cols-1 items-center gap-1 py-1 sm:grid-cols-[150px_minmax(0,1fr)] sm:gap-2"
+    >
       <dt className="text-body font-semibold">
         {label}
         {required && editing && <span className="text-on-danger-subtle"> *</span>}
@@ -198,8 +201,11 @@ export type DetailPager = {
   onNext?: (() => void) | undefined;
 };
 
+const COPIED_MS = 1_500; // allow-number: thời gian hiện dấu tích sau khi chép, không phải số nghiệp vụ
+
 export function RecordDetail({
   kind,
+  code,
   title,
   mode,
   dirty = false,
@@ -234,6 +240,11 @@ export function RecordDetail({
 }: {
   /** Tên loại bản ghi ở thanh trên ("Cơ hội"). */
   kind: string;
+  /**
+   * Mã nghiệp vụ (LD000424, CO003856, PKT000130) cạnh chữ loại bản ghi, có nút chép (Soi UX 22/12, lô TS-L3):
+   * khách gọi đọc mã là đối chiếu được ngay trên màn. Bỏ trống khi Tạo mới.
+   */
+  code?: string | undefined;
   /** Tên bản ghi to ở đầu thân (rỗng khi Tạo mới). */
   title: string;
   mode: DetailMode;
@@ -304,6 +315,7 @@ export function RecordDetail({
         )}
       >
         <h1 className="mr-1 font-display text-h2">{kind}</h1>
+        {code && !creating && <RecordCode code={code} />}
         {editing ? (
           <>
             <Button
@@ -450,5 +462,29 @@ export function RecordDetail({
         )}
       </div>
     </div>
+  );
+}
+
+/** Mã bản ghi ở thanh tiêu đề: chữ đều cột, nút chép đổi thành dấu tích trong chốc lát khi đã chép. */
+function RecordCode({ code }: { code: string }) {
+  const [copied, setCopied] = useState(false);
+  async function copy() {
+    try {
+      await navigator.clipboard.writeText(code);
+      setCopied(true);
+      window.setTimeout(() => setCopied(false), COPIED_MS);
+    } catch {
+      setCopied(false);
+    }
+  }
+  return (
+    <span className="mr-1 inline-flex items-center gap-0.5 font-mono text-body text-fg-muted">
+      {code}
+      <IconButton
+        icon={copied ? 'checkMark' : 'copy'}
+        label={copied ? `Đã chép mã ${code}` : `Chép mã ${code}`}
+        onClick={() => void copy()}
+      />
+    </span>
   );
 }

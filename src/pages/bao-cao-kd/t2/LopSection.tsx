@@ -74,9 +74,12 @@ export function LopCards({ lop }: { lop: Section<Lop> }) {
       >
         <div className="sck">
           <div>
-            {/* Q-118 (mig 936): số lớn chỉ đếm lớp nhóm; kèm riêng là dòng phụ theo số học sinh đang học kèm. */}
+            {/* Q-118 (mig 936): số lớn chỉ đếm lớp nhóm. Chat 15:06 22/12: vẫn hiện số lớp kèm riêng (bỏ khỏi tổng, không bỏ khỏi màn). */}
             <span>Lớp đang chạy</span>
             <b>{fN(sc.value)}</b>
+            <small>
+              {fN(sc.group_classes)} lớp nhóm · {fN(sc.private_classes)} kèm riêng
+            </small>
             <small>Kèm riêng: {fN(sc.private_students ?? 0)} học sinh đang học kèm</small>
           </div>
           <div>
