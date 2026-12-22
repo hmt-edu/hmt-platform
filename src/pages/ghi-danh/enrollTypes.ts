@@ -14,6 +14,10 @@ export type EnrollmentRow = {
   class_code: string | null;
   granted_hours: number;
   used_hours: number;
+  /** Mig 980 (GD-01 dòng 40): giờ tặng, ngày vào lớp hiện tại, hết giờ dự kiến (lịch buổi thật, thiếu thì Time Table). */
+  gifted_hours?: number;
+  class_start_date?: string | null;
+  expected_end?: string | null;
   remaining_hours: number;
   status_code: string;
   status_name: string;
@@ -56,6 +60,8 @@ export type EnrollmentRecord = {
     granted: number;
     gifted: number;
     used: number;
+    /** Mig 980: giờ điều chỉnh và chuyển phí (± ), để Cấp + Tặng − Học ± Điều chỉnh = Còn lại. */
+    adjusted?: number;
     remaining: number;
     negative_limit_sessions?: number | null;
     negative_limit_hours?: number | null;
