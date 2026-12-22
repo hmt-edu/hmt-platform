@@ -46,14 +46,11 @@ export function quickDays(now: Date = new Date()): QuickDay[] {
     { label: 'Ngày mai', date: addDays(today, 1) },
     { label: 'Ngày kia', date: addDays(today, AFTER_TOMORROW) },
   ];
-  const next = (weekday: number) => {
-    let offset = AFTER_TOMORROW + 1;
-    while (addDays(today, offset).getDay() !== weekday) offset += 1;
-    return addDays(today, offset);
-  };
-  for (const weekday of [6, 0, 1]) {
-    const date = next(weekday);
-    days.push({ label: `${WEEKDAY[weekday] ?? ''} ${dayMonth(date)}`, date });
+  // Soi UX 22/12 (lô C8, TS-L dòng 59): dãy cũ chỉ T7, CN, T2 nên bỏ ngày (hôm nay T3 thì thiếu T6 25/12). Nay đủ mọi ngày
+  // liên tiếp tới trước «Tuần sau» (vênh bản vẽ TS-13, ghi trong PR).
+  for (let offset = AFTER_TOMORROW + 1; offset < WEEK; offset += 1) {
+    const date = addDays(today, offset);
+    days.push({ label: `${WEEKDAY[date.getDay()] ?? ''} ${dayMonth(date)}`, date });
   }
   days.push({ label: 'Tuần sau', date: addDays(today, WEEK) });
   return days.sort((a, b) => a.date.getTime() - b.date.getTime());
