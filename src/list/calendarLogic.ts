@@ -117,16 +117,23 @@ export function layoutDay(
 ): Placed[] {
   const origin = startOfDay(day).getTime() + startHour * MS_PER_HOUR;
   const limit = startOfDay(day).getTime() + endHour * MS_PER_HOUR;
+  const totalPx = (endHour - startHour) * hourHeight;
   const items = events
     .filter((e) => sameDay(e.start, day))
     .sort((a, b) => a.start.getTime() - b.start.getTime() || a.end.getTime() - b.end.getTime())
     .map((e) => {
       const s = Math.max(origin, Math.min(limit, e.start.getTime()));
       const t = Math.max(s, Math.min(limit, e.end.getTime()));
+      const height = Math.max(minHeight, ((t - s) / MS_PER_HOUR) * hourHeight);
+      // Kiểm staging 22/12 (#1650): phiếu 23:54 được nâng lên chiều cao tối thiểu nên tràn khỏi đáy lưới; đẩy lên cho nằm gọn trong lưới.
+      const top = Math.max(
+        0,
+        Math.min(((s - origin) / MS_PER_HOUR) * hourHeight, totalPx - height),
+      );
       return {
         ...e,
-        top: ((s - origin) / MS_PER_HOUR) * hourHeight,
-        height: Math.max(minHeight, ((t - s) / MS_PER_HOUR) * hourHeight),
+        top,
+        height,
         lane: 0,
         lanes: 1,
       };

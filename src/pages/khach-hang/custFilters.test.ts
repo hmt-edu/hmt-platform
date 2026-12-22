@@ -1,7 +1,9 @@
 import { describe, expect, it } from 'vitest';
 import type { ListState } from '../../list/types';
+import { buildParentConfig } from './custConfig';
 import {
   buildParentFilters,
+  nextDay,
   buildStudentFilters,
   custSortParam,
   newTicketForParentPath,
@@ -94,5 +96,30 @@ describe('Bộ lọc «Đang học tại» của KH-01 (migration 603)', () => {
       branch_id: 'cs5-id',
       studying_branch_id: 'cs1-id',
     });
+  });
+});
+
+describe('KH-01 lọc Còn nợ, Thu thừa, Lần liên hệ cuối (soi UX Khách hàng dòng 3, mig 996)', () => {
+  it('Số dư Còn nợ gửi balance_sign NO', () => {
+    const state: ListState = {
+      ...empty,
+      conditions: [{ id: 'c1', field: 'balance', op: 'eq', value: 'NO' }],
+    };
+    expect(buildParentFilters(state)).toEqual({ balance_sign: 'NO' });
+  });
+  it('Lần liên hệ cuối đến ngày X gửi mốc ngày X+1 (qua tháng, qua năm)', () => {
+    const state: ListState = {
+      ...empty,
+      conditions: [{ id: 'c1', field: 'last_contact', op: 'to', value: '2026-12-31' }],
+    };
+    expect(buildParentFilters(state)).toEqual({ last_contact_before: '2027-01-01' });
+    expect(nextDay('2026-02-28')).toBe('2026-03-01');
+    expect(nextDay('sai')).toBeNull();
+  });
+  it('bộ lọc Số dư chỉ có khi xem được Phiếu thu', () => {
+    const keys = (c: ReturnType<typeof buildParentConfig>) => c.filterFields.map((f) => f.key);
+    expect(keys(buildParentConfig([], false))).not.toContain('balance');
+    expect(keys(buildParentConfig([], true))).toContain('balance');
+    expect(keys(buildParentConfig([], false))).toContain('last_contact');
   });
 });

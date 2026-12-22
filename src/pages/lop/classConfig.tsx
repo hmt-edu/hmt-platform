@@ -103,7 +103,12 @@ export function buildClassConfig(opts: {
           </span>
         ),
       },
-      { key: 'subject', label: 'Môn', render: (r) => r.subject_name ?? r.subject_code },
+      {
+        key: 'subject',
+        label: 'Môn',
+        sortable: true,
+        render: (r) => r.subject_name ?? r.subject_code,
+      },
       {
         key: 'grade',
         defaultVisible: false,
@@ -124,7 +129,7 @@ export function buildClassConfig(opts: {
         render: (r) => organizationText(r.class_type_code),
       },
       { key: 'level', defaultVisible: false, label: 'Trình độ', render: (r) => r.level_name ?? '' },
-      { key: 'branch', label: 'Cơ sở', render: (r) => r.branch_code },
+      { key: 'branch', label: 'Cơ sở', sortable: true, render: (r) => r.branch_code },
       { key: 'weekday', label: 'Thứ', render: (r) => slotLines(r.schedule, (s) => s.day) },
       { key: 'time', label: 'Giờ học', render: (r) => slotLines(r.schedule, (s) => s.time) },
       {
@@ -138,6 +143,7 @@ export function buildClassConfig(opts: {
         key: 'size',
         label: 'Sĩ số',
         numeric: true,
+        sortable: true,
         render: (r) => (r.max_students > 0 ? `${r.enrolled}/${r.max_students}` : `${r.enrolled}`),
       },
       {
