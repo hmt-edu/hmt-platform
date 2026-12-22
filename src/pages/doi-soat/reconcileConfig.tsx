@@ -54,13 +54,13 @@ export function buildReconcileConfig(opts: {
     {
       key: 'matched',
       label: 'Sao kê',
-      // KT-05 (soi UX 22/12): dòng đã khớp ghi kèm ngày đánh dấu, để không khớp hai lần.
+      // KT-05 (soi UX 22/12): dòng đã khớp ghi kèm ngày và người đánh dấu (mig 987), để không khớp hai lần.
       render: (r) => (
         <span className="inline-flex flex-wrap items-center gap-1">
           <Tag tone={r.matched ? 'success' : 'warning'}>{r.matched ? 'Đã khớp' : 'Chưa khớp'}</Tag>
           {r.matched && r.bank_matched_at ? (
             <span className="text-caption text-fg-muted tabular">
-              {formatDate(r.bank_matched_at)}
+              {[formatDate(r.bank_matched_at), r.matched_by_name].filter(Boolean).join(' · ')}
             </span>
           ) : null}
         </span>

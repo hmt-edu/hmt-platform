@@ -34,7 +34,13 @@ export type StudentSummary = CommonSummary & {
   hours_left: number | null;
   expiring: boolean;
   attendance: { rate: number | null; window_days: number; absent_streak: number };
-  last_score: { score: number; max_score: number | null; session_date: string } | null;
+  /** Mig 981: source EXAM (bài kiểm tra trong lớp) hoặc TEST (phiếu test đầu vào). */
+  last_score: {
+    score: number;
+    max_score: number | null;
+    session_date: string;
+    source?: 'EXAM' | 'TEST';
+  } | null;
   care_staff: { name: string; branch_code: string } | null;
   absence_limit: number;
   /** Số ngày nợ quá hạn của đơn có em này; null khi không nợ hoặc không được xem. */
@@ -42,6 +48,8 @@ export type StudentSummary = CommonSummary & {
   /** R-CRM-44: máy chủ tính; null khi em không Đang học hoặc người xem không đủ phạm vi. */
   engagement: Engagement | null;
 };
+
+const SCORE_SOURCE = { EXAM: 'Bài kiểm tra', TEST: 'Bài test' } as const;
 
 export type Engagement = {
   level: 'KHOE' | 'CAN_CHU_Y' | 'NGUY_CO';
@@ -180,7 +188,10 @@ export function studentCards(s: StudentSummary): SummaryCard[] {
       key: 'score',
       label: 'Điểm gần nhất',
       value: s.last_score ? formatNumber(s.last_score.score) : NONE,
-      note: s.last_score ? formatDate(s.last_score.session_date) : undefined,
+      // Soi UX 22/12 (KH dòng 11): ghi nguồn điểm.
+      note: s.last_score
+        ? `${SCORE_SOURCE[s.last_score.source ?? 'EXAM']} · ${formatDate(s.last_score.session_date)}`
+        : undefined,
     },
     ...(s.care_staff
       ? [
