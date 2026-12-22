@@ -88,9 +88,10 @@ select is(app.import_legacy_revenue(jsonb_build_array(pg_temp.r(2))) ->> 'dry', 
 select is(pg_temp.imp(jsonb_build_array(
   pg_temp.r(2),
   pg_temp.r(3, '{"loai":"TAI_TUC","ngay":"2025-09-20","so_tien_dong":"4000000"}'),
-  pg_temp.r(4, '{"hoc_sinh_ma_cu":"HS934-2","so_tien_dong":"3000000","khoi":"7","mon":null}')), false) ->> 'tao', '3',
-  'Nạp thật: 3 dòng hợp lệ được tạo');
-select is(pg_temp.n_lr(), 3, 'Nạp thật: có 3 dòng doanh số lịch sử');
+  pg_temp.r(4, '{"hoc_sinh_ma_cu":"HS934-2","so_tien_dong":"3000000","khoi":"7","mon":null}'),
+  pg_temp.r(7, '{"mon":"HINH","so_tien_dong":"2000000","ngay":"2025-09-11"}')), false) ->> 'tao', '4',
+  'Nạp thật: 4 dòng hợp lệ được tạo (em 1 có hai dòng Mới: Lộ trình hai môn)');
+select is(pg_temp.n_lr(), 4, 'Nạp thật: có 4 dòng doanh số lịch sử');
 select is(pg_temp.lr('LT934-2', 'grade_code'), 'K06', 'Khối chụp từ học sinh khi file không có cột khoi');
 select is(pg_temp.lr('LT934-4', 'grade_code'), 'K07', 'Khối lấy cột khoi của file khi có (học sinh khối 8, file ghi 7)');
 select is(pg_temp.lr('LT934-3', 'sale_kind'), 'TAI_TUC', 'Loại Tái tục ghi đúng');
@@ -99,11 +100,11 @@ select ok(not pg_temp.dem_doi(), 'Không sinh ghi danh, giờ, đơn, phiếu th
 -- ================= Chạy lại =================
 select is(pg_temp.imp(jsonb_build_array(pg_temp.r(2), pg_temp.r(3, '{"loai":"TAI_TUC","ngay":"2025-09-20","so_tien_dong":"4000000"}')), false) ->> 'giu', '2',
   'Chạy lại cùng số: GIU, không nhân đôi');
-select is(pg_temp.n_lr(), 3, 'Chạy lại: vẫn 3 dòng');
+select is(pg_temp.n_lr(), 4, 'Chạy lại: vẫn 4 dòng');
 select is(pg_temp.line(pg_temp.imp(jsonb_build_array(pg_temp.r(2, '{"so_tien_dong":"6500000"}')), false), 2, 'status'), 'DOI',
   'Chạy lại với số đã sửa ở file: DOI');
 select is(pg_temp.lr('LT934-2', 'amount'), '6500000', 'Chạy lại với số đã sửa: số tiền mới được ghi, không thêm dòng');
-select is(pg_temp.n_lr(), 3, 'Sửa số: vẫn 3 dòng');
+select is(pg_temp.n_lr(), 4, 'Sửa số: vẫn 4 dòng');
 
 -- ================= Lỗi từng dòng =================
 create function pg_temp.loi(p_over jsonb) returns text language sql as $$
@@ -120,38 +121,73 @@ select is(pg_temp.loi('{"ngay":"10/09/2025"}'), 'HMT_NAP_NGAY_SAI', 'Chặn: ng�
 select is(pg_temp.loi('{"loai":"CU"}'), 'HMT_NAP_LOAI_SAI', 'Chặn: loại không phải MOI/TAI_TUC');
 select is(pg_temp.loi('{"mon":"MON-KHONG"}'), 'HMT_NAP_MON_SAI', 'Chặn: môn không có trong danh mục');
 select is(pg_temp.loi('{"ma_dong_cu":null}'), 'HMT_NAP_THIEU_COT', 'Chặn: thiếu mã dòng cũ');
-select is(pg_temp.n_lr(), 3, 'Dòng lỗi không ghi gì');
+select is(pg_temp.n_lr(), 4, 'Dòng lỗi không ghi gì');
+
+-- ================= Ngày cắt (tham số bc_legacy_cutoff, mặc định 2026-12-22) =================
+select is(pg_temp.loi('{"ngay":"2026-12-22"}'), 'HMT_NAP_SAU_NGAY_CAT', 'Chặn: dòng có ngày bằng ngày cắt (chỉ nhận trước ngày cắt)');
+select is(pg_temp.loi('{"ngay":"2027-01-05"}'), 'HMT_NAP_SAU_NGAY_CAT', 'Chặn: dòng có ngày sau ngày cắt');
+select is(pg_temp.line(pg_temp.imp(jsonb_build_array(pg_temp.r(9, '{"ngay":"2026-12-21"}')), true), 9, 'status'), 'TAO',
+  'Ngày cắt − 1 ngày: nhận');
+reset role;
+select pg_temp.sudo($$insert into app.setting_branch (setting_key, branch_id, value, is_active)
+  select 'bc_legacy_cutoff', id, '2025-09-15', true from app.branch where code = 'CS5'
+  on conflict (setting_key, branch_id) do update set value = excluded.value, is_active = true$$);
+set local role authenticated;
+select is(pg_temp.loi('{"ngay":"2025-09-15"}'), 'HMT_NAP_SAU_NGAY_CAT', 'Ngày cắt theo cơ sở: cơ sở ghi đè ngày cắt sớm hơn thì chặn từ ngày đó');
+select is(pg_temp.line(pg_temp.imp(jsonb_build_array(pg_temp.r(9, '{"ngay":"2025-09-14"}')), true), 9, 'status'), 'TAO',
+  'Ngày cắt theo cơ sở: trước ngày ghi đè vẫn nhận');
+reset role;
+select pg_temp.sudo($$update app.setting_branch set is_active = false where setting_key = 'bc_legacy_cutoff'$$);
+set local role authenticated;
 select is(pg_temp.imp(jsonb_build_array(pg_temp.r(5, '{"ma_dong_cu":"LT934-5"}'), pg_temp.r(6, '{"hoc_sinh_ma_cu":"HS934-KHONG"}')), true)
           -> 'loi', '1'::jsonb, 'Dòng lỗi không làm hỏng dòng khác (đếm lỗi riêng)');
 
 -- ================= RLS =================
-select is((select count(*)::int from app.legacy_revenue where legacy_ref like 'LT934-%'), 3, 'RLS: Quản trị đọc được bảng');
-select is(pg_temp.err($$insert into app.legacy_revenue (legacy_ref, branch_id, student_id, revenue_on, amount, sale_kind)
-  values ('LT934-X', (select id from app.branch where code = 'CS5'), (select id from app.student where legacy_ref = 'HS934-1'), '2025-09-01', 1, 'MOI')$$),
-  '42501', 'Chặn: Quản trị cũng không ghi thẳng bảng (chỉ qua hàm nạp)');
+-- Một dòng CS4 để thử phạm vi cơ sở.
+select is(pg_temp.imp(jsonb_build_array(pg_temp.r(8, '{"co_so":"CS4","hoc_sinh_ma_cu":"HS934-4"}')), false) ->> 'tao', '1', 'Nạp dòng CS4');
+select is((select count(*)::int from app.legacy_revenue where legacy_ref like 'LT934-%'), 5, 'RLS: Quản trị toàn hệ thống đọc được mọi cơ sở');
+select throws_ok($$insert into app.legacy_revenue (legacy_ref, branch_id, student_id, revenue_on, amount, sale_kind)
+  values ('LT934-X', (select id from app.branch where code = 'CS5'), (select id from app.student where legacy_ref = 'HS934-1'), '2025-09-01', 1, 'MOI')$$,
+  '42501', null, 'Chặn: Quản trị cũng không ghi thẳng bảng (chỉ qua hàm nạp)');
 select pg_temp.claims(pg_temp.uid('cskh'), 'aal1');
 select is((select count(*)::int from app.legacy_revenue), 0, 'RLS: vai khác không đọc được bảng');
 select pg_temp.claims(pg_temp.uid('admin'), 'aal2');
+-- Quản trị phạm vi cơ sở (tài khoản thuộc CS5): chỉ đọc, chỉ nạp được dòng CS5.
+reset role;
+select pg_temp.sudo($$update app.permission set scope_code = 'CO_SO' where role_code = 'ADMIN' and module_code = 'ADMIN' and action_code in ('XEM', 'TAO')$$);
+set local role authenticated;
+select is((select count(*)::int from app.legacy_revenue where legacy_ref like 'LT934-%'), 4, 'RLS: Quản trị phạm vi cơ sở không đọc dòng cơ sở khác');
+select is(pg_temp.line(pg_temp.imp(jsonb_build_array(pg_temp.r(8, '{"co_so":"CS4","hoc_sinh_ma_cu":"HS934-4"}')), true), 8, 'error_code'),
+  'HMT_NAP_NGOAI_CO_SO', 'Chặn: Quản trị phạm vi cơ sở nạp dòng của cơ sở khác');
+select is(pg_temp.line(pg_temp.imp(jsonb_build_array(pg_temp.r(2, '{"so_tien_dong":"6500000"}')), true), 2, 'status'), 'GIU', 'Quản trị phạm vi cơ sở nạp được dòng cơ sở mình');
+reset role;
+select pg_temp.sudo($$update app.permission set scope_code = 'TOAN_HE_THONG' where role_code = 'ADMIN' and module_code = 'ADMIN' and action_code in ('XEM', 'TAO')$$);
+set local role authenticated;
 
 -- ================= Báo cáo KD =================
--- Tháng 09/2025 (CS5): chỉ có 3 dòng lịch sử. Mới: 6.500.000 + 3.000.000 (2 HS mới); Tái tục: 4.000.000.
+-- Tháng 09/2025 (CS5): chỉ có 4 dòng lịch sử. Mới: em 1 6.500.000 + 2.000.000, em 2 3.000.000 (2 HS mới khác nhau); Tái tục: 4.000.000.
 create function pg_temp.kq(p_code text) returns jsonb language sql as $$
   select app.report_business('T2', 'KET_QUA', '2025-09-01', '2025-09-30', (select id from app.branch where code = 'CS5'), 'prev', false) -> 'metrics' -> p_code $$;
 grant execute on all functions in schema pg_temp to public;
-select is((pg_temp.kq('M01_DOANH_SO') ->> 'value')::bigint, 13500000::bigint, 'Báo cáo M01: doanh số cộng đủ dòng lịch sử (Mới + Tái tục)');
-select ok(pg_temp.kq('M01_DOANH_SO') -> 'by_dim' -> 'kind' @> '[{"key":"MOI","value":9500000},{"key":"TAI_TUC","value":4000000}]'::jsonb,
+select is((pg_temp.kq('M01_DOANH_SO') ->> 'value')::bigint, 15500000::bigint, 'Báo cáo M01: doanh số cộng đủ dòng lịch sử (Mới + Tái tục)');
+select ok(pg_temp.kq('M01_DOANH_SO') -> 'by_dim' -> 'kind' @> '[{"key":"MOI","value":11500000},{"key":"TAI_TUC","value":4000000}]'::jsonb,
   'Báo cáo M01: tách Mới / Tái tục theo cột loại của file');
 select ok(pg_temp.kq('M01_DOANH_SO') -> 'by_dim' -> 'grade' @> '[{"key":"K07","value":3000000}]'::jsonb, 'Báo cáo M01: chiều khối theo khối chụp lúc nạp');
-select is((pg_temp.kq('M02_HS_MOI') ->> 'value')::int, 2, 'Báo cáo M02: mỗi dòng lịch sử Mới là một học sinh mới');
-select is((pg_temp.kq('M03_DS_TREN_HS_MOI') ->> 'value')::bigint, 4750000::bigint, 'Báo cáo M03: doanh số Mới ÷ HS mới');
+select is((pg_temp.kq('M02_HS_MOI') ->> 'value')::int, 2, 'Báo cáo M02: đếm học sinh khác nhau (em có hai dòng Mới tính một)');
+select is((pg_temp.kq('M03_DS_TREN_HS_MOI') ->> 'value')::bigint, 5750000::bigint, 'Báo cáo M03: doanh số Mới ÷ HS mới');
+select is((select (m ->> 'hs_new')::int from jsonb_array_elements(pg_temp.kq('M01_DOANH_SO') -> 'series' -> 'months12') m where m ->> 'month' = '2025-09-01'),
+  2, 'Báo cáo 12 tháng: HS mới của tháng đếm học sinh khác nhau');
 reset role;
+create function pg_temp.hs_test() returns bigint language sql stable security definer as $$
+  select hs from app.bckd_hs_new('2025-09-01', '2025-09-30', array[(select id from app.branch where code = 'CS5')]) $$;
 create function pg_temp.n_gross() returns integer language sql stable security definer as $$
   select count(*)::int from app.bckd_lines('2025-09-01', '2025-09-30', array[(select id from app.branch where code = 'CS5')]) where gross_amount > 0 $$;
 grant execute on all functions in schema pg_temp to public;
 set local role authenticated;
+select is(pg_temp.hs_test(), 0::bigint, 'Tỉ lệ chốt sau test: HS mới không cộng doanh số lịch sử');
 select is(pg_temp.n_gross(), 0,
   'Báo cáo M04: dòng lịch sử không có giá gốc nên không vào chiết khấu');
-select is((pg_temp.kq('M01_DOANH_SO') ->> 'value')::bigint, 13500000::bigint, 'Báo cáo chạy lại sau khi nạp lại vẫn không nhân đôi');
+select is((pg_temp.kq('M01_DOANH_SO') ->> 'value')::bigint, 15500000::bigint, 'Báo cáo chạy lại sau khi nạp lại vẫn không nhân đôi');
 select is((select (app.report_business('T2', 'KET_QUA', '2025-10-01', '2025-10-31', (select id from app.branch where code = 'CS5'), 'prev', false)
                    -> 'metrics' -> 'M01_DOANH_SO' ->> 'value')::bigint), 0::bigint, 'Báo cáo: tháng khác không có dòng lịch sử thì không cộng');
 

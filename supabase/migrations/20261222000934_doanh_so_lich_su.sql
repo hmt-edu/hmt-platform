@@ -9,11 +9,14 @@
 -- Làm gì:
 --   (1) Bảng app.legacy_revenue: mỗi dòng file cũ một dòng (mã dòng cũ duy nhất), có số tiền thật, ngày doanh số, cơ sở, học sinh, loại Mới/Tái tục.
 --   (2) app.import_legacy_revenue(dòng, chạy thử?): chỉ Quản trị nạp; chạy thử không ghi; chạy lại không nhân đôi (theo mã dòng cũ).
---   (3) app.bckd_orders, app.bckd_lines (mig 917): cộng dòng lịch sử như một đơn bán đã duyệt một dòng ghi danh. Mọi chỉ số đi qua hai hàm này
---       tính luôn doanh số lịch sử: M01 doanh số (theo loại, khối; nhân viên và nguồn: trống), M02 HS mới, M03 DS trên HS mới (AOV), chuỗi
---       12 tháng, luỹ kế theo ngày, T1 theo cơ sở (mig 921), «Tỉ lệ chốt sau test» (app.bckd_hs_new). M04 chiết khấu không đổi (dòng lịch sử
---       không có giá gốc). Không áp: cohort (mig 919, theo cơ hội), tái tục theo phiếu (mig 918, 929), nhân viên (mig 925; dòng lịch sử
---       không có nhân viên), view doanh số mig 912.
+--   (3) app.bckd_orders, app.bckd_lines (mig 917): cộng dòng lịch sử như một đơn bán đã duyệt một dòng ghi danh: M01 doanh số (theo loại,
+--       khối; nhân viên và nguồn: trống), M03 DS trên HS mới (AOV), chuỗi 12 tháng, luỹ kế theo ngày, T1 theo cơ sở (mig 921). M04 chiết khấu
+--       không đổi (dòng lịch sử không có giá gốc).
+--   (4) Chat chốt 12:04: M02 HS mới đếm HỌC SINH KHÁC NHAU trong kỳ trên cả hai nguồn (app.bckd_new_students; app.bckd_kq_raw,
+--       app.bckd_revenue_12m); «Tỉ lệ chốt sau test» (app.bckd_hs_new) KHÔNG cộng dòng lịch sử; «đã thu» chỉ đơn hệ thống (dòng lịch sử
+--       đã thu 0); ngày cắt theo cơ sở (tham số bc_legacy_cutoff): chỉ nhận dòng có ngày TRƯỚC ngày cắt.
+--   Không áp: cohort (mig 919, theo cơ hội), tái tục theo phiếu (mig 918, 929), nhân viên (mig 925; dòng lịch sử không có nhân viên),
+--   chiều nguồn / nhân viên của M02 (vẫn đếm dòng đơn hệ thống như cũ), view doanh số mig 912.
 -- Chỉ mục: legacy_revenue (branch_id, revenue_on) cho báo cáo lọc cơ sở + kỳ; legacy_ref (apply_standard) cho chạy lại; student_id (khoá ngoại).
 
 -- ---------------------------------------------------------------------------
@@ -45,12 +48,27 @@ create index legacy_revenue_branch_day_idx on app.legacy_revenue (branch_id, rev
 create index legacy_revenue_student_idx on app.legacy_revenue (student_id);
 select app.apply_standard('app.legacy_revenue');
 
--- RLS: chỉ Quản trị đọc thẳng (xem lại dữ liệu đã nạp); báo cáo đọc qua hàm security definer. Không ai ghi thẳng.
+-- RLS: chỉ Quản trị đọc thẳng (xem lại dữ liệu đã nạp), theo phạm vi quyền ADMIN · Xem (toàn hệ thống, hoặc cơ sở của mình);
+-- báo cáo đọc qua hàm security definer. Không ai ghi thẳng.
 alter table app.legacy_revenue enable row level security;
 revoke all on app.legacy_revenue from public, anon, authenticated;
 create policy legacy_revenue_read on app.legacy_revenue for select to authenticated
-  using ((select app.has_permission('ADMIN', 'XEM')));
+  using (((select app.permission_scope('ADMIN', 'XEM')) = 'TOAN_HE_THONG')
+         or ((select app.permission_scope('ADMIN', 'XEM')) = 'CO_SO' and branch_id = any ((select app.my_branch_ids())::uuid[])));
 grant select on app.legacy_revenue to authenticated;
+
+-- «Dọn dữ liệu một cơ sở» (mig 852, 854): doanh số lịch sử thuộc cơ sở, xoá cùng học sinh của cơ sở.
+insert into app.purge_scope (table_name, action, phase) values ('app.legacy_revenue'::regclass, 'XOA', 1);
+
+-- Tham số ngày cắt (Chat 12:04): dòng lịch sử chỉ nhận ngày TRƯỚC ngày này; sau đó doanh số đã có ở đơn hệ thống (tránh cộng hai lần).
+-- Mặc định 2026-12-22 (sau ngày chốt nạp 21/12, CS1, CS2, CS5); cơ sở bán trên hệ thống sớm hơn (CS4) ghi đè bằng ngày đơn bán đầu tiên.
+select set_config('hmt.migration', 'on', false);
+insert into app.setting_def
+  (key, name, value_type, unit, min_value, max_value, value, allow_branch_override, module, legacy_ref, description)
+values
+  ('bc_legacy_cutoff', 'Báo cáo: ngày cắt doanh số lịch sử', 'TEXT', null, null, null, '2026-12-22', true, 'BAO_CAO', null,
+   'Dạng yyyy-mm-dd. Nạp doanh số lịch sử (file HỌC PHÍ cũ) chỉ nhận dòng có ngày trước ngày này; từ ngày này doanh số lấy từ đơn trên hệ thống. Cơ sở bắt đầu bán trên hệ thống sớm hơn thì đặt bằng ngày đơn bán đầu tiên.');
+select set_config('hmt.migration', '', false);
 
 -- ---------------------------------------------------------------------------
 -- 2. Nạp một dòng
@@ -72,6 +90,7 @@ declare
   v_subject text := app.import_txt(p_row, 'mon');
   v_grade text := app.import_txt(p_row, 'khoi');
   v_day date;
+  v_cutoff date;
   v_money numeric;
   v_branch uuid;
   st app.student;
@@ -97,13 +116,24 @@ begin
   if v_branch is null then
     perform app.raise_error('HMT_NAP_CO_SO_SAI', 'Không có cơ sở theo cột co_so.');
   end if;
-  -- Luật học sinh: khớp mã cũ đã nạp, cùng cơ sở với dòng.
-  select * into st from app.student where legacy_ref = v_student_ref order by created_at, id limit 1;
-  if st.id is null then
-    perform app.raise_error('HMT_NAP_HOC_SINH_CHUA_CO', 'Không tìm thấy học sinh theo hoc_sinh_ma_cu. Nạp tab Học sinh trước.');
+  -- Luật phạm vi: quản trị chỉ có quyền ở cơ sở của mình thì chỉ nạp cho cơ sở đó.
+  if app.permission_scope('ADMIN', 'TAO') = 'CO_SO' and not (v_branch = any (app.my_branch_ids()::uuid[])) then
+    perform app.raise_error('HMT_NAP_NGOAI_CO_SO', 'Chỉ nạp được doanh số lịch sử của cơ sở mình.');
   end if;
-  if st.branch_id is distinct from v_branch then
-    perform app.raise_error('HMT_NAP_KHAC_CO_SO', 'Học sinh thuộc cơ sở khác với cột co_so.');
+  -- Luật ngày cắt (Chat 12:04): chỉ nhận ngày trước ngày cắt của cơ sở (tham số bc_legacy_cutoff).
+  v_cutoff := app.get_setting('bc_legacy_cutoff', v_branch)::date;
+  if v_day >= v_cutoff then
+    perform app.raise_error('HMT_NAP_SAU_NGAY_CAT',
+      format('Ngày %s không trước ngày cắt doanh số lịch sử của cơ sở (%s): doanh số từ ngày cắt lấy từ đơn trên hệ thống.',
+             to_char(v_day, 'DD/MM/YYYY'), to_char(v_cutoff, 'DD/MM/YYYY')));
+  end if;
+  -- Luật học sinh: khớp mã cũ đã nạp ở đúng cơ sở của dòng (mã cũ có thể trùng giữa các cơ sở).
+  select * into st from app.student where legacy_ref = v_student_ref and branch_id = v_branch order by created_at, id limit 1;
+  if st.id is null then
+    if exists (select from app.student where legacy_ref = v_student_ref) then
+      perform app.raise_error('HMT_NAP_KHAC_CO_SO', 'Học sinh theo hoc_sinh_ma_cu thuộc cơ sở khác với cột co_so.');
+    end if;
+    perform app.raise_error('HMT_NAP_HOC_SINH_CHUA_CO', 'Không tìm thấy học sinh theo hoc_sinh_ma_cu. Nạp tab Học sinh trước.');
   end if;
   -- Luật môn (tuỳ chọn): mã môn trong danh mục.
   if v_subject is not null and not exists (select from app.catalog_item i where i.catalog_code = 'SUBJECT' and i.code = v_subject) then
@@ -282,3 +312,114 @@ as $$
    where lr.revenue_on between p_from and p_to and lr.branch_id = any (p_branches);
 $$;
 revoke execute on function app.bckd_lines(date, date, uuid[]) from public, anon, authenticated;
+
+-- ---------------------------------------------------------------------------
+-- 5. HS mới = học sinh khác nhau (Chat 12:04 điểm 3)
+-- ---------------------------------------------------------------------------
+-- Làm gì: mỗi lượt học sinh mới của kỳ: dòng ghi danh của đơn Mới (dấu +1 lúc duyệt, −1 lúc huỷ sau duyệt) và, khi p_with_legacy, dòng doanh số
+--   lịch sử loại Mới. Không cấp cho ai. Người gọi gộp theo học sinh: em có tổng dấu > 0 trong kỳ (hoặc tháng) là một HS mới.
+create or replace function app.bckd_new_students(p_from date, p_to date, p_branches uuid[], p_with_legacy boolean)
+returns table (branch_id uuid, student_id uuid, event_on date, sign integer)
+language sql
+stable
+security definer
+set search_path = ''
+as $$
+  select o.branch_id, l.student_id, o.event_on, o.sign
+    from app.bckd_orders(p_from, p_to, p_branches) o
+    join app.sales_order so on so.id = o.order_id
+    join app.sales_order_line l on l.order_id = o.order_id
+   where o.sale_kind = 'MOI' and l.line_kind = 'ENROL' and l.student_id is not null and (l.is_live or so.status_code = 'HUY')
+  union all
+  select lr.branch_id, lr.student_id, lr.revenue_on, 1
+    from app.legacy_revenue lr
+   where p_with_legacy and lr.sale_kind = 'MOI' and lr.revenue_on between p_from and p_to and lr.branch_id = any (p_branches);
+$$;
+revoke execute on function app.bckd_new_students(date, date, uuid[], boolean) from public, anon, authenticated;
+
+-- Số kết quả theo cơ sở. Thân giữ nguyên mig 917, chỉ đổi cột hs_new (chỗ ghi «Mig 934»).
+create or replace function app.bckd_kq_raw(p_from date, p_to date, p_branches uuid[])
+returns table (branch_id uuid, rev_new bigint, rev_renew bigint, rev_out bigint, paid bigint, hs_new bigint, gross bigint, discount bigint, l8d bigint)
+language sql
+stable
+security definer
+set search_path = ''
+as $$
+  with o as (select * from app.bckd_orders(p_from, p_to, p_branches)),
+       l as (select * from app.bckd_lines(p_from, p_to, p_branches) where gross_amount > 0),
+       -- Mig 934: học sinh mới khác nhau (cả đơn hệ thống và doanh số lịch sử).
+       hs as (select x.branch_id, count(*) as n
+                from (select n.branch_id, n.student_id from app.bckd_new_students(p_from, p_to, p_branches, true) n
+                       group by n.branch_id, n.student_id having sum(n.sign) > 0) x
+               group by x.branch_id),
+       d as (select o2.branch_id, count(*) as n
+               from app.opportunity o2
+              where o2.branch_id = any (p_branches) and o2.record_status = 'DANG_DUNG' and not o2.is_demo
+                and (select min(h.changed_at) from app.opportunity_stage_history h
+                      where h.opportunity_id = o2.id and h.to_substage = 'L8D') >= app.bckd_ts(p_from)
+                and (select min(h.changed_at) from app.opportunity_stage_history h
+                      where h.opportunity_id = o2.id and h.to_substage = 'L8D') < app.bckd_ts(p_to + 1)
+                and not exists (select from app.sales_order so where so.opportunity_id = o2.id and so.status_code = 'DA_DUYET'
+                                  and not so.is_opening and not so.is_demo)
+              group by o2.branch_id)
+  select b.id,
+         coalesce((select sum(o.sign * o.total_amount) from o where o.branch_id = b.id and o.sale_kind = 'MOI'), 0)::bigint,
+         coalesce((select sum(o.sign * o.total_amount) from o where o.branch_id = b.id and o.sale_kind = 'TAI_TUC'), 0)::bigint,
+         coalesce((select sum(o.sign * o.total_amount) from o where o.branch_id = b.id and o.sale_kind = 'TAI_TUC_NGOAI'), 0)::bigint,
+         coalesce((select sum(o.paid_amount) from o where o.branch_id = b.id), 0)::bigint,
+         coalesce((select hs.n from hs where hs.branch_id = b.id), 0)::bigint,
+         coalesce((select sum(l.sign * l.gross_amount) from l where l.branch_id = b.id), 0)::bigint,
+         coalesce((select sum(l.sign * l.discount_amount) from l where l.branch_id = b.id), 0)::bigint,
+         coalesce((select d.n from d where d.branch_id = b.id), 0)::bigint
+    from unnest(p_branches) as b(id);
+$$;
+revoke execute on function app.bckd_kq_raw(date, date, uuid[]) from public, anon, authenticated;
+
+-- Doanh số 12 tháng. Thân giữ nguyên mig 917, chỉ đổi khoá hs_new: học sinh mới khác nhau của từng tháng (Mig 934).
+create or replace function app.bckd_revenue_12m(p_to date, p_branches uuid[])
+returns jsonb
+language sql
+stable
+security definer
+set search_path = ''
+as $$
+  with mo as (select g.t::date as m0
+                from generate_series(date_trunc('month', p_to) - interval '11 months', date_trunc('month', p_to), interval '1 month') as g(t)),
+       o as (select * from app.bckd_orders((date_trunc('month', p_to) - interval '11 months')::date,
+                                           (date_trunc('month', p_to) + interval '1 month' - interval '1 day')::date, p_branches)),
+       hs as (select x.m0, count(*) as n
+                from (select date_trunc('month', n.event_on)::date as m0, n.branch_id, n.student_id
+                        from app.bckd_new_students((date_trunc('month', p_to) - interval '11 months')::date,
+                                                   (date_trunc('month', p_to) + interval '1 month' - interval '1 day')::date, p_branches, true) n
+                       group by date_trunc('month', n.event_on), n.branch_id, n.student_id having sum(n.sign) > 0) x
+               group by x.m0),
+       t as (select t.target_month, sum(t.value) filter (where t.kind in ('DS_MOI', 'DS_TAI_TUC')) as v
+               from app.sales_target t
+              where t.branch_id = any (p_branches) and t.target_month >= (date_trunc('month', p_to) - interval '11 months')::date
+              group by t.target_month)
+  select jsonb_agg(jsonb_build_object(
+           'month', mo.m0,
+           'new', coalesce((select sum(o.sign * o.total_amount) from o where o.sale_kind = 'MOI' and date_trunc('month', o.event_on) = mo.m0), 0),
+           'renew', coalesce((select sum(o.sign * o.total_amount) from o where o.sale_kind = 'TAI_TUC' and date_trunc('month', o.event_on) = mo.m0), 0),
+           'renew_out', coalesce((select sum(o.sign * o.total_amount) from o where o.sale_kind = 'TAI_TUC_NGOAI' and date_trunc('month', o.event_on) = mo.m0), 0),
+           'hs_new', coalesce((select hs.n from hs where hs.m0 = mo.m0), 0),
+           'target', nullif(coalesce((select t.v from t where t.target_month = mo.m0), 0), 0))
+         order by mo.m0)
+    from mo;
+$$;
+revoke execute on function app.bckd_revenue_12m(date, uuid[]) from public, anon, authenticated;
+
+-- Số HS mới theo cơ sở cho «Tỉ lệ chốt sau test» (= HS mới ÷ HS đã test). Mig 934 (Chat 12:04 điểm 4): KHÔNG cộng doanh số lịch sử
+--   (mẫu số chỉ có phiếu test); học sinh khác nhau như M02.
+create or replace function app.bckd_hs_new(p_from date, p_to date, p_branches uuid[])
+returns table (branch_id uuid, hs bigint)
+language sql
+stable
+security definer
+set search_path = ''
+as $$
+  select b.id, coalesce((select count(*) from (select n.student_id from app.bckd_new_students(p_from, p_to, p_branches, false) n
+                                                where n.branch_id = b.id group by n.student_id having sum(n.sign) > 0) x), 0)::bigint
+    from unnest(p_branches) as b(id);
+$$;
+revoke execute on function app.bckd_hs_new(date, date, uuid[]) from public, anon, authenticated;
