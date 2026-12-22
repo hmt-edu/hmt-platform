@@ -27,6 +27,14 @@ describe('buildTeachingFilters', () => {
       }),
     ).toEqual({ active: false });
   });
+  it('Tình trạng «Chưa lập» (mig 969): chỉ tài khoản chưa có hồ sơ, không gửi active', () => {
+    expect(
+      buildTeachingFilters({ ...EMPTY_TEACHING_STATE, quick: { active: ['CHUA_LAP'] } }),
+    ).toEqual({ missing: true });
+    expect(
+      buildTeachingFilters({ ...EMPTY_TEACHING_STATE, quick: { active: ['CHUA_LAP', 'NGUNG'] } }),
+    ).toEqual({});
+  });
   it('điều kiện nâng cao: môn, khối, cơ sở', () => {
     expect(
       buildTeachingFilters({

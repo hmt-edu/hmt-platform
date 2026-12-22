@@ -72,7 +72,13 @@ function buildConfig(opts: {
         key: 'status',
         label: 'Tình trạng',
         render: (r) =>
-          r.is_active ? <Tag tone="success">Đang dạy</Tag> : <Tag tone="neutral">Ngừng</Tag>,
+          r.has_profile === false ? (
+            <Tag tone="warning">Chưa lập</Tag>
+          ) : r.is_active ? (
+            <Tag tone="success">Đang dạy</Tag>
+          ) : (
+            <Tag tone="neutral">Ngừng</Tag>
+          ),
       },
       ...(opts.canEdit
         ? [
@@ -81,12 +87,25 @@ function buildConfig(opts: {
               label: '',
               render: (r: TeachingProfile) => (
                 <span className="flex flex-nowrap justify-end gap-1.5 whitespace-nowrap">
-                  <Button size="sm" onClick={() => opts.onEdit(r)}>
-                    Sửa
-                  </Button>
-                  <Button size="sm" loading={opts.busyId === r.id} onClick={() => opts.onToggle(r)}>
-                    {r.is_active ? 'Ngừng' : 'Dùng lại'}
-                  </Button>
+                  {/* Mig 969: dòng «Chưa lập» chỉ có Lập hồ sơ (mở hộp Tạo, chọn sẵn người này). */}
+                  {r.has_profile === false ? (
+                    <Button size="sm" onClick={() => opts.onEdit(r)}>
+                      Lập hồ sơ
+                    </Button>
+                  ) : (
+                    <>
+                      <Button size="sm" onClick={() => opts.onEdit(r)}>
+                        Sửa
+                      </Button>
+                      <Button
+                        size="sm"
+                        loading={opts.busyId === r.id}
+                        onClick={() => opts.onToggle(r)}
+                      >
+                        {r.is_active ? 'Ngừng' : 'Dùng lại'}
+                      </Button>
+                    </>
+                  )}
                 </span>
               ),
             },
@@ -108,6 +127,7 @@ function buildConfig(opts: {
         options: [
           { value: 'DANG_DAY', label: 'Đang dạy' },
           { value: 'NGUNG', label: 'Ngừng' },
+          { value: 'CHUA_LAP', label: 'Chưa lập' },
         ],
       },
     ],
@@ -160,9 +180,11 @@ export function TeachingProfilePage() {
   const branches = access.allBranches.map((b) => ({ value: b.id, label: `${b.code} ${b.name}` }));
 
   async function toggle(row: TeachingProfile) {
-    setBusyId(row.id);
+    if (row.id === null) return;
+    const id = row.id;
+    setBusyId(id);
     try {
-      await setTeachingActive(supabase, row.id, !row.is_active);
+      await setTeachingActive(supabase, id, !row.is_active);
       await refresh();
       toast({
         tone: 'success',
@@ -201,7 +223,7 @@ export function TeachingProfilePage() {
         view="list"
         onViewChange={() => undefined}
         rows={rows}
-        rowKey={(r) => r.id}
+        rowKey={(r) => r.id ?? `chua-lap-${r.user_id}`}
         rowLabel={(r) => r.name}
         loading={list.isPending || list.isPlaceholderData}
         error={list.isError ? errorOf(list.error).message : null}
@@ -232,7 +254,7 @@ export function TeachingProfilePage() {
       />
       {editing !== null && (
         <ProfileDialog
-          key={editing === 'new' ? 'new' : editing.id}
+          key={editing === 'new' ? 'new' : (editing.id ?? `lap-${editing.user_id}`)}
           profile={editing === 'new' ? null : editing}
           subjects={subjects}
           grades={grades}
@@ -293,9 +315,12 @@ function ProfileDialog({
   onSaved: (message: string) => void;
 }) {
   const supabase = useDb();
-  const creating = profile === null;
+  // Mig 969: «Lập hồ sơ» ở dòng «Chưa lập» là hộp Tạo, chọn sẵn người của dòng.
+  const creating = profile === null || profile.has_profile === false;
   const candidates = useTeachingCandidates(creating);
-  const [userId, setUserId] = useState('');
+  const [userId, setUserId] = useState(
+    profile && profile.has_profile === false ? profile.user_id : '',
+  );
   const [subs, setSubs] = useState<string[]>(profile?.subject_codes ?? []);
   const [grs, setGrs] = useState<string[]>(profile?.grade_codes ?? []);
   const [brs, setBrs] = useState<string[]>(profile?.branch_ids ?? []);
@@ -311,7 +336,7 @@ function ProfileDialog({
       await saveTeachingProfile(
         supabase,
         profilePayload({
-          ...(profile ? { id: profile.id } : { userId }),
+          ...(profile?.id ? { id: profile.id } : { userId }),
           subjects: subs,
           grades: grs,
           branchIds: brs,
