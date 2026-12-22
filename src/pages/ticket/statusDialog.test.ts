@@ -90,3 +90,23 @@ describe('dải câu trạng thái hồ sơ ticket (CSN03_cho_dong, CSN03_da_don
     ).toBeNull();
   });
 });
+
+describe('Huỷ ticket nêu số phiếu huỷ theo (mig 953)', () => {
+  const base = {
+    from: 'DANG_XU_LY',
+    to: 'DA_HUY',
+    ticketType: 'DN' as const,
+    businessType: 'HOAN_PHI',
+  };
+  it('còn phiếu chưa thực hiện thì câu giới thiệu nêu số phiếu', () => {
+    expect(statusDialogSpec({ ...base, openTasks: 2 }).intro).toContain(
+      '2 phiếu nghiệp vụ chưa thực hiện của ticket sẽ huỷ theo.',
+    );
+    expect(statusDialogSpec({ ...base, customerCancel: true, openTasks: 1 }).intro).toContain(
+      '1 phiếu nghiệp vụ',
+    );
+  });
+  it('không còn phiếu mở thì không thêm câu', () => {
+    expect(statusDialogSpec({ ...base, openTasks: 0 }).intro).not.toContain('phiếu nghiệp vụ');
+  });
+});
