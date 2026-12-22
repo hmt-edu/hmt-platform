@@ -12,6 +12,7 @@ import { TextField } from '../../ui/Field';
 import { OptionalSelect } from '../../ui/OptionalSelect';
 import { useToast } from '../../ui/toastContext';
 import type { BoardRow } from './attendanceTypes';
+import { opsSavedToast } from './opsSavedToast';
 import { changedEntry, clearDraft, draftKey, setDraftField, useOpsDraft } from './opsDraft';
 import { nextOpsStatus } from './attendanceLogic';
 import { useSaveOpsEntry, useSaveVisibleNote } from './useAttendanceData';
@@ -37,16 +38,28 @@ export function OpsCell({
         value={row.ops_status_code}
         disabled={!canEdit || row.locked || save.isPending}
         onSelect={(code) => {
-          save.mutate(
-            {
-              sessionId: row.session_id,
-              entry: {
-                student_id: row.student_id,
-                status_code: nextOpsStatus(row.ops_status_code, code),
+          const scope = `diem-danh-${row.session_id}-${row.student_id}`;
+          const send = (next: string, previous: string | null) =>
+            save.mutate(
+              {
+                sessionId: row.session_id,
+                entry: { student_id: row.student_id, status_code: next },
               },
-            },
-            { onError: (e) => toast({ tone: 'danger', title: errorOf(e).message }) },
-          );
+              {
+                // Soi UX Đào tạo dòng 64: lưu xong báo ngắn, có Hoàn tác (đặt lại trạng thái cũ). Lỗi thì toast đỏ
+                // không tự tắt (Toast giữ tone danger), nút vẫn theo trạng thái máy chủ.
+                onSuccess: () => {
+                  const saved = opsSavedToast(row.student_name, next, previous, statuses);
+                  toast({
+                    scope,
+                    title: saved.title,
+                    action: { label: 'Hoàn tác', onClick: () => send(saved.undoCode, next) },
+                  });
+                },
+                onError: (e) => toast({ scope, tone: 'danger', title: errorOf(e).message }),
+              },
+            );
+          send(nextOpsStatus(row.ops_status_code, code), row.ops_status_code);
         }}
       />
       {row.locked && (
