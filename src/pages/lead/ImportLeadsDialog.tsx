@@ -68,6 +68,23 @@ const EMPTY_DEFAULTS: Defaults = {
   owner: '',
 };
 
+/**
+ * Đọc file chọn: .xlsx thì đọc tab đầu tiên bằng bộ đọc sẵn có của màn Nhập dữ liệu (`xlsxRead`, không thêm thư viện,
+ * tải lười khi chọn file); còn lại đọc như CSV. Soi UX 22/12 (TS-L10 dòng 29), Chat 19:28.
+ */
+async function readTable(picked: File): Promise<CsvTable> {
+  if (!/\.xlsx$/i.test(picked.name)) return parseCsv(await picked.text());
+  const { readXlsx } = await import('../nhap-du-lieu/xlsxRead');
+  const sheets = await readXlsx(await picked.arrayBuffer()).catch(() => {
+    throw new Error(
+      'File Excel không đọc được. Mở file trong Excel, lưu lại dạng .xlsx rồi chọn lại.',
+    );
+  });
+  const first = sheets[0];
+  if (!first) throw new Error('File Excel không có tab nào.');
+  return first.table;
+}
+
 export function ImportLeadsDialog(props: {
   open: boolean;
   onOpenChange: (open: boolean) => void;
@@ -190,7 +207,7 @@ function ImportForm({
     if (!picked) return;
     setFileError(null);
     try {
-      const table = dropSampleRows(parseCsv(await picked.text()));
+      const table = dropSampleRows(await readTable(picked));
       if (table.rows.length === 0)
         throw new Error('File chưa có dòng dữ liệu nào (chỉ có dòng tên cột).');
       setFile({ name: picked.name, table });
@@ -283,8 +300,8 @@ function ImportForm({
             ref={input}
             id="import-file"
             type="file"
-            accept=".csv,text/csv"
-            aria-label="Chọn file CSV"
+            accept=".csv,text/csv,.xlsx,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
+            aria-label="Chọn file CSV hoặc Excel"
             className="sr-only"
             onChange={(e) => {
               void readFile(e.target.files?.[0]);
@@ -292,7 +309,7 @@ function ImportForm({
             }}
           />
           <p className="text-caption text-fg-muted">
-            Nhận file CSV (.csv), dòng đầu là tên cột. Từ Excel, lưu bằng “CSV UTF-8” rồi tải lên.
+            Nhận file Excel (.xlsx, đọc tab đầu tiên) hoặc CSV (.csv); dòng đầu là tên cột.
             {maxRows !== null && ` Tối đa ${maxRows} dòng mỗi lần.`}
           </p>
           <div className="flex flex-wrap items-center gap-2">
