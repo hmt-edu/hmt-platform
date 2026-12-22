@@ -547,8 +547,11 @@ as $$
     -- Mig 963 (Q-133): em có lớp Toán lớp chung đến hạn (lớp hết sớm hơn rơi vào tháng) mà chưa có phiếu: MỘT dòng mỗi em, cơ sở tiếp nhận.
     select s.branch_id, 'CHUA_CO'
       from (select c.student_id, min(c.expected_end_date) as d, array_agg(c.class_id) as classes
-              -- Tốc độ (Chat 19:38): bckd_e_cands lọc theo cơ sở ghi danh (cơ sở tiếp nhận), không tính cả hệ thống.
-              from app.bckd_e_cands(p_branches) c
+              -- Tốc độ (Chat 19:38) và ca chéo cơ sở (Tester 19:42): lấy học sinh có cơ sở TIẾP NHẬN thuộc p_branches trước, rồi tính
+              -- lớp của các em ở mọi cơ sở (cơ sở của các ghi danh đang học của các em), không tính cả hệ thống.
+              from app.bckd_e_cands(case when p_branches is null then null::uuid[] else array(
+                     select distinct e.branch_id from app.student st join app.enrollment e on e.student_id = st.id
+                      where st.branch_id = any (p_branches) and e.status_code in ('DA_XEP_LOP', 'DANG_HOC')) end) c
               join app.class k on k.id = c.class_id and not k.is_demo
              where app.is_math_group_class(k.subject_code, k.class_type_code)
              group by c.student_id) m
