@@ -14,7 +14,9 @@ import { donBuoiCuCuaBai } from './nguoi-day-bai';
 const THU_MUC_ANH = process.env.ANH_SOI_UX ?? 'anh-soi-ux';
 
 test.skip(!PASSWORD, 'Cần SEED_PASSWORD.');
-test.skip(({ isMobile }) => !isMobile, 'Chỉ chụp cỡ điện thoại 390.');
+// CI trên PR chỉ chạy dự án máy tính: bài chạy ở dự án máy tính với khung 390 × 844, bỏ ở dự án điện thoại để ảnh không chụp hai lần.
+test.skip(({ isMobile }) => isMobile, 'Ảnh 390 chụp ở dự án máy tính với khung điện thoại.');
+test.use({ viewport: { width: 390, height: 844 }, hasTouch: true });
 test.describe.configure({ mode: 'serial' });
 
 let seed: AttendanceSeed;
