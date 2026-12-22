@@ -23,6 +23,32 @@ export type FrameFilters = {
   year?: string;
 };
 
+/**
+ * Trạng thái khuôn danh sách chung (Filters, lọc nhanh) → bộ lọc của app.list_curriculum_frames (Soi UX Đào tạo dòng 85).
+ * Máy chủ hiểu: status[] (lọc nhanh Trạng thái), subject, grade, level, year (một giá trị, phép «là»).
+ */
+export function buildFrameFilters(state: {
+  quick: Record<string, string[]>;
+  conditions: { field: string; op: string; value: string | string[] }[];
+}): FrameFilters {
+  const filters: FrameFilters = {};
+  const status = state.quick.status ?? [];
+  if (status.length > 0) filters.status = [...status];
+  for (const cond of state.conditions) {
+    if (cond.op !== 'eq') continue;
+    const value = (Array.isArray(cond.value) ? cond.value[0] : cond.value)?.trim() ?? '';
+    if (value === '') continue;
+    if (
+      cond.field === 'subject' ||
+      cond.field === 'grade' ||
+      cond.field === 'level' ||
+      cond.field === 'year'
+    )
+      filters[cond.field] = value;
+  }
+  return filters;
+}
+
 export const STATUS_NAME: Record<FrameRow['status_code'], string> = {
   DANG_DUNG: 'Đang dùng',
   NGUNG: 'Ngừng',

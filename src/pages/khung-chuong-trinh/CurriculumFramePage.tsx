@@ -2,7 +2,7 @@
 // Luật R-LOP-07 (18/11/2026): mã Môn-Khối-Cấpđộ-Năm, bản kế thêm -v2, -v3; Tạo bản mới sao chép TOÀN BỘ bài từ bản trước; trạng thái chỉ Đang dùng, Ngừng; không xoá khung.
 // Máy chủ quyết quyền và mã (app.list_curriculum_frames, create_curriculum_frame, create_curriculum_version, set_curriculum_frame_active); trang chỉ hiện và gọi.
 // Mã khung dẫn tới danh sách bài (CH-06); thanh chuyển «Rubric nhận xét, Ngày nghỉ» đã có ở menu trái nên không lặp lại ở đây.
-import { useState } from 'react';
+import { useMemo, useState } from 'react';
 import { Link } from 'react-router';
 import { errorOf, useDb } from '../../lib/db';
 import { useAccess } from '../../nav/AccessContext';
@@ -10,20 +10,22 @@ import { Button } from '../../ui/Button';
 import { Tag } from '../../ui/Data';
 import { ConfirmDialog, FormDialog } from '../../ui/Dialogs';
 import { Field } from '../../ui/Field';
-import { Spinner, StateView } from '../../ui/Feedback';
+import { StateView } from '../../ui/Feedback';
 import { OptionalSelect } from '../../ui/OptionalSelect';
-import { LineTable, type LineColumn } from '../../ui/LineTable';
+import { ListScreen } from '../../list/ListScreen';
+import { isPlainObject, useListMemory, useRememberedListState } from '../../list/listMemory';
+import type { ListConfig, ListState } from '../../list/types';
 import { Select } from '../../ui/Overlays';
 import { useToast } from '../../ui/toastContext';
 import { useLeadCatalogs } from '../lead/useCatalogs';
 import {
   LEVEL_OPTIONS,
   STATUS_NAME,
+  buildFrameFilters,
   frameCodePreview,
   nextVersion,
   yearLabel,
   yearOptions,
-  type FrameFilters,
   type FrameRow,
 } from './frameLogic';
 import {
@@ -34,13 +36,19 @@ import {
   useFrames,
   useRefreshFrames,
 } from './useFrameData';
-import { PageFrame, PageHeader } from '../../ui/PageHeader';
 import { FromLink } from '../../layout/FromLink';
+import { PageFrame } from '../../ui/PageHeader';
 
-const STATUS_FILTER = [
-  { value: 'DANG_DUNG', label: 'Đang dùng' },
-  { value: 'NGUNG', label: 'Ngừng' },
-];
+// Khuôn danh sách chung (Soi UX Đào tạo dòng 85, UX-F01, UX-J01): Filters thay 5 ô thả; máy chủ chưa có ô tìm, chưa đếm nhóm nên không có ô tìm, Group By.
+const EMPTY_STATE: ListState = {
+  search: '',
+  quick: {},
+  conditions: [],
+  group: [],
+  columns: [],
+  dateField: '',
+  datePreset: '',
+};
 
 export function CurriculumFramePage() {
   const access = useAccess();
@@ -49,8 +57,8 @@ export function CurriculumFramePage() {
   const refresh = useRefreshFrames();
   const catalogs = useLeadCatalogs();
   const thisYear = new Date().getFullYear();
-  const [filters, setFilters] = useState<FrameFilters>({});
-  const [page, setPage] = useState(0);
+  const [state, setState] = useRememberedListState(EMPTY_STATE);
+  const [paging, setPaging] = useListMemory('paging', { key: '', page: 0 }, isPlainObject);
   const [creating, setCreating] = useState(false);
   const [stopping, setStopping] = useState<FrameRow | null>(null);
   const [stopBusy, setStopBusy] = useState(false);
@@ -58,18 +66,11 @@ export function CurriculumFramePage() {
   const canView = access.can('CONFIG_TRAINING', 'XEM');
   const canCreate = access.can('CONFIG_TRAINING', 'TAO');
   const canStop = access.can('CONFIG_TRAINING', 'HUY');
+  const filters = useMemo(() => buildFrameFilters(state), [state]);
+  const pagingKey = JSON.stringify(filters);
+  const page = paging.key === pagingKey ? paging.page : 0;
+  const setPage = (next: number) => setPaging({ key: pagingKey, page: next });
   const frames = useFrames(filters, page, canView);
-
-  const setFilter = (key: keyof FrameFilters, value: string) => {
-    setPage(0);
-    setFilters((cur) => {
-      const next = { ...cur };
-      if (value === '') delete next[key];
-      else if (key === 'status') next.status = [value];
-      else next[key] = value;
-      return next;
-    });
-  };
 
   async function confirmStop() {
     if (!stopping) return;
@@ -87,45 +88,88 @@ export function CurriculumFramePage() {
     }
   }
 
-  const columns: LineColumn<FrameRow>[] = [
-    {
-      key: 'code',
-      header: 'Mã khung',
-      cell: (f) => (
-        <FromLink
-          className="tabular font-semibold text-link underline"
-          to={`/crm/cau-hinh/khung-chuong-trinh/${f.id}`}
-        >
-          {f.code}
-        </FromLink>
-      ),
-    },
-    { key: 'subject', header: 'Môn', cell: (f) => f.subject_name },
-    { key: 'grade', header: 'Khối', cell: (f) => f.grade_name },
-    { key: 'level', header: 'Cấp độ', cell: (f) => f.level_name },
-    { key: 'year', header: 'Năm học', cell: (f) => yearLabel(f.year_code) },
-    {
-      key: 'status',
-      header: 'Trạng thái',
-      cell: (f) => (
-        <Tag tone={f.status_code === 'DANG_DUNG' ? 'success' : 'neutral'}>
-          {STATUS_NAME[f.status_code]}
-        </Tag>
-      ),
-    },
-    {
-      key: 'actions',
-      header: 'Thao tác',
-      headerSrOnly: 'Thao tác',
-      width: 'w-28',
-      cell: (f) =>
-        canStop && f.status_code === 'DANG_DUNG' ? (
-          <Button variant="text" onClick={() => setStopping(f)}>
-            Ngừng
-          </Button>
-        ) : null,
-    },
-  ];
+  const config: ListConfig<FrameRow> = {
+    screenCode: 'CH-05',
+    title: 'Khung chương trình',
+    searchPlaceholder: '',
+    columns: [
+      {
+        key: 'code',
+        label: 'Mã khung',
+        locked: true,
+        primary: true,
+        render: (f) => (
+          <FromLink
+            className="tabular font-semibold text-link underline"
+            to={`/crm/cau-hinh/khung-chuong-trinh/${f.id}`}
+          >
+            {f.code}
+          </FromLink>
+        ),
+      },
+      { key: 'subject', label: 'Môn', render: (f) => f.subject_name },
+      { key: 'grade', label: 'Khối', render: (f) => f.grade_name },
+      { key: 'level', label: 'Cấp độ', render: (f) => f.level_name },
+      { key: 'year', label: 'Năm học', render: (f) => yearLabel(f.year_code) },
+      {
+        key: 'status',
+        label: 'Trạng thái',
+        render: (f) => (
+          <Tag tone={f.status_code === 'DANG_DUNG' ? 'success' : 'neutral'}>
+            {STATUS_NAME[f.status_code]}
+          </Tag>
+        ),
+      },
+      {
+        key: 'actions',
+        label: 'Thao tác',
+        locked: true,
+        render: (f) =>
+          canStop && f.status_code === 'DANG_DUNG' ? (
+            <Button variant="text" onClick={() => setStopping(f)}>
+              Ngừng
+            </Button>
+          ) : null,
+      },
+    ],
+    quickGroups: [
+      {
+        key: 'status',
+        label: 'Trạng thái',
+        options: (['DANG_DUNG', 'NGUNG'] as const).map((value) => ({
+          value,
+          label: STATUS_NAME[value],
+        })),
+      },
+    ],
+    filterFields: [
+      {
+        key: 'subject',
+        label: 'Môn',
+        type: 'select',
+        ops: ['eq'],
+        options: catalogs.options('SUBJECT'),
+      },
+      {
+        key: 'grade',
+        label: 'Khối',
+        type: 'select',
+        ops: ['eq'],
+        options: catalogs.options('GRADE'),
+      },
+      { key: 'level', label: 'Cấp độ', type: 'select', ops: ['eq'], options: LEVEL_OPTIONS },
+      {
+        key: 'year',
+        label: 'Năm học',
+        type: 'select',
+        ops: ['eq'],
+        options: yearOptions(thisYear),
+      },
+    ],
+    groupFields: [],
+    dateFields: [],
+    views: ['list'],
+  };
 
   if (!canView) {
     return (
@@ -147,107 +191,43 @@ export function CurriculumFramePage() {
   }
 
   const total = frames.data?.total ?? 0;
+  const rows = frames.data?.rows ?? [];
   return (
     <PageFrame>
-      <PageHeader
-        title="Khung chương trình"
+      <ListScreen
+        config={config}
+        state={state}
+        onStateChange={setState}
+        view="list"
+        onViewChange={() => undefined}
+        rows={rows}
+        rowKey={(f) => f.id}
+        rowLabel={(f) => f.code}
+        loading={frames.isPending || frames.isPlaceholderData}
+        error={frames.isError ? errorOf(frames.error).message : null}
+        onRetry={() => void frames.refetch()}
         actions={
-          canCreate && (
-            <Button variant="primary" icon="plus" onClick={() => setCreating(true)}>
-              Tạo bản mới
-            </Button>
-          )
+          canCreate
+            ? [{ label: 'Tạo bản mới', icon: 'plus' as const, onClick: () => setCreating(true) }]
+            : []
         }
+        onRefresh={() => refresh()}
+        pager={{
+          from: total === 0 ? 0 : page * FRAME_PAGE_SIZE + 1,
+          to: page * FRAME_PAGE_SIZE + rows.length,
+          total,
+          ...(page > 0 ? { onPrev: () => setPage(page - 1) } : {}),
+          ...(page * FRAME_PAGE_SIZE + rows.length < total
+            ? { onNext: () => setPage(page + 1) }
+            : {}),
+        }}
+        sort={null}
+        onSortChange={() => undefined}
+        emptyMessage={{
+          title: 'Chưa có khung chương trình nào',
+          hint: 'Lớp chung cần khung chương trình. Tạo bản đầu tiên để bắt đầu.',
+        }}
       />
-      <div className="grid grid-cols-2 gap-2 md:grid-cols-5" role="group" aria-label="Bộ lọc">
-        <OptionalSelect
-          label="Môn"
-          placeholder="Môn"
-          value={filters.subject ?? ''}
-          onChange={(v) => setFilter('subject', v)}
-          options={catalogs.options('SUBJECT')}
-        />
-        <OptionalSelect
-          label="Khối"
-          placeholder="Khối"
-          value={filters.grade ?? ''}
-          onChange={(v) => setFilter('grade', v)}
-          options={catalogs.options('GRADE')}
-        />
-        <OptionalSelect
-          label="Cấp độ"
-          placeholder="Cấp độ"
-          value={filters.level ?? ''}
-          onChange={(v) => setFilter('level', v)}
-          options={LEVEL_OPTIONS}
-        />
-        <OptionalSelect
-          label="Năm học"
-          placeholder="Năm học"
-          value={filters.year ?? ''}
-          onChange={(v) => setFilter('year', v)}
-          options={yearOptions(thisYear)}
-        />
-        <OptionalSelect
-          label="Trạng thái"
-          placeholder="Trạng thái"
-          value={filters.status?.[0] ?? ''}
-          onChange={(v) => setFilter('status', v)}
-          options={STATUS_FILTER}
-        />
-      </div>
-      <section
-        aria-label="Danh sách khung chương trình"
-        className="min-w-0 rounded-box border border-border bg-surface"
-      >
-        {frames.isError ? (
-          <div className="p-4">
-            <StateView
-              kind="error"
-              title="Không tải được khung chương trình"
-              actions={<Button onClick={() => void frames.refetch()}>Thử lại</Button>}
-            >
-              {errorOf(frames.error).message}
-            </StateView>
-          </div>
-        ) : frames.data ? (
-          <LineTable
-            wrap
-            caption="Khung chương trình"
-            columns={columns}
-            rows={frames.data.rows}
-            rowKey={(f) => f.id}
-            rowLabel={(f) => f.code}
-            empty={
-              <div className="p-4">
-                <StateView kind="empty" title="Chưa có khung chương trình nào" headingLevel={2}>
-                  Lớp chung cần khung chương trình. Tạo bản đầu tiên để bắt đầu.
-                </StateView>
-              </div>
-            }
-          />
-        ) : (
-          <div className="p-4">
-            <Spinner label="Đang tải khung chương trình…" />
-          </div>
-        )}
-      </section>
-      {frames.data && total > 0 && (
-        <div className="flex items-center gap-2">
-          <Button disabled={page === 0} onClick={() => setPage(page - 1)}>
-            Trang trước
-          </Button>
-          <span className="text-caption text-fg-muted">
-            {page * FRAME_PAGE_SIZE + 1}–{Math.min((page + 1) * FRAME_PAGE_SIZE, total)} / {total}
-          </span>
-          <Button
-            disabled={(page + 1) * FRAME_PAGE_SIZE >= total}
-            onClick={() => setPage(page + 1)}
-          >
-            Trang sau
-          </Button>
-        </div>
-      )}
       <p className="text-caption text-fg-muted">
         Sửa khung thì tạo bản mới (mã thêm -v2, -v3); lớp cũ giữ khung cũ. Ngừng một khung thì không
         hiện ở chỗ chọn khi tạo lớp mới.
