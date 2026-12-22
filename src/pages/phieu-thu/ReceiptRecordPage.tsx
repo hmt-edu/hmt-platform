@@ -37,6 +37,7 @@ import {
   inputOf,
   lastRejection,
   reasonText,
+  receiptPrintLabels,
   receiptSteps,
   rejectedByAccountant,
   type ReceiptDraft,
@@ -540,7 +541,7 @@ function ReceiptView({ record }: { record: ReceiptRecord }) {
         }}
         headerActions={
           <Button icon="printer" onClick={() => openFrom(`/crm/phieu-thu/${record.id}/in`)}>
-            In biên nhận
+            {receiptPrintLabels(record.status_code).button}
           </Button>
         }
         stageShowCode={false}
