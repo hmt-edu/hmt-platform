@@ -9,10 +9,10 @@ export function useUndoAppointment(refresh: () => Promise<void>) {
   const supabase = useDb();
   const toast = useToast();
   return useCallback(
-    (id: string) => ({
+    (id: string, expectStatus: 'HOAN_THANH' | 'HUY') => ({
       label: 'Hoàn tác',
       onClick: () => {
-        void reopenAppointment(supabase, id)
+        void reopenAppointment(supabase, id, expectStatus)
           .then(refresh)
           .then(() => toast({ title: 'Đã hoàn tác, lịch hẹn về Chưa làm.' }))
           .catch((e: unknown) => toast({ tone: 'danger', title: errorOf(e).message }));

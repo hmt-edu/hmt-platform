@@ -49,7 +49,7 @@ export function useAppointmentActions(catalogs: ReturnType<typeof useLeadCatalog
   async function completeWith(id: string, args: CompleteArgs) {
     await completeAppointment(supabase, id, args);
     await refreshData();
-    toast({ title: 'Đã hoàn thành lịch hẹn.', action: undoAppointment(id) });
+    toast({ title: 'Đã hoàn thành lịch hẹn.', action: undoAppointment(id, 'HOAN_THANH') });
   }
 
   const actions: RowActions = {
@@ -173,7 +173,7 @@ export function useAppointmentActions(catalogs: ReturnType<typeof useLeadCatalog
             .then(refreshData)
             .then(() => {
               setCanceling(null);
-              toast({ title: 'Đã huỷ lịch hẹn.', action: undoAppointment(canceling.id) });
+              toast({ title: 'Đã huỷ lịch hẹn.', action: undoAppointment(canceling.id, 'HUY') });
             })
             .catch((e: unknown) => setCancelError(errorOf(e).message))
             .finally(() => setCancelBusy(false));

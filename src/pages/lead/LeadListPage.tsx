@@ -282,7 +282,10 @@ export function LeadListPage() {
               action: {
                 label: 'Hoàn tác',
                 onClick: () => {
-                  void changeLeadStage(supabase, card.id, from, previousSubstage)
+                  void changeLeadStage(supabase, card.id, from, previousSubstage, {
+                    stage: to,
+                    substage,
+                  })
                     .then(() => {
                       refresh();
                       toast({ title: `Đã hoàn tác, ${card.code} về ${fromName}.` });

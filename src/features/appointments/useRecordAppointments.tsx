@@ -81,7 +81,7 @@ export function useOpportunityAppointments({
   async function complete(id: string, args: CompleteArgs) {
     await completeAppointment(supabase, id, args);
     await refreshAll();
-    toast({ title: 'Đã hoàn thành lịch hẹn.', action: undo(id) });
+    toast({ title: 'Đã hoàn thành lịch hẹn.', action: undo(id, 'HOAN_THANH') });
   }
 
   const upcoming = (
@@ -192,7 +192,7 @@ export function useOpportunityAppointments({
             .then(refreshAll)
             .then(() => {
               setCanceling(null);
-              toast({ title: 'Đã huỷ lịch hẹn.', action: undo(canceling.id) });
+              toast({ title: 'Đã huỷ lịch hẹn.', action: undo(canceling.id, 'HUY') });
             })
             .catch((e: unknown) => setCancelError(errorOf(e).message))
             .finally(() => setCancelBusy(false));
