@@ -36,7 +36,7 @@ Phiếu thu nợ đầu kỳ không có bước quản lý (R-V2-15), nên Kế 
 
 ## Ngày thu theo ngày Việt Nam (migration 999, 23/12)
 - `app.vn_today(thời điểm, mặc định bây giờ)`: ngày theo giờ Việt Nam. Ai đã đăng nhập cũng gọi được, không lộ dữ liệu.
-- `app.create_opening_debt_receipt`, `app.save_opening_debt_receipt`: chép bản 251, 252, chỉ thay `current_date` (ngày UTC) bằng `app.vn_today()`.
+- `app.create_opening_debt_receipt`, `app.save_opening_debt_receipt`: thay `current_date` (ngày UTC) bằng `app.vn_today()` ngay trên thân hàm đang chạy (`pg_get_functiondef`), giữ mọi bản vá regexp của các mig sau (616…).
   - Ngày thu mặc định và luật «Ngày thu không được ở tương lai» (HMT_NGAY_THU_SAI) theo ngày VN.
   - Trước đây, từ 00:00 tới 07:00 giờ VN, chọn ngày hôm nay bị chặn sai, và phiếu tạo không nhập ngày thì ghi ngày hôm qua.
 - Kiểm thử: `999_ngay_vn_thu_no_dau_ky.test.sql` (giờ cố định); bài 718 so ngày mai theo ngày VN.
