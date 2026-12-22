@@ -164,10 +164,10 @@ function gomLop_(kq, cs, rows, ctx) {
       ),
       co_so: cs.ma,
     };
-    var dong =
-      khongDau_(tinhTrang).indexOf('dong') >= 0 ||
-      khongDau_(tinhTrang).indexOf('ket thuc') >= 0 ||
-      khongDau_(tinhTrang).indexOf('huy') >= 0;
+    // Q-127 (anh 15:44 22/12): «Đóng» trên Sheet là ngừng tuyển, lớp vẫn chạy (quy đổi sang «Đang chạy»). Chỉ «Đã đóng», «Kết thúc», «Huỷ»
+    // (lớp hết thật) là lớp không nạp, như hàm nạp mig 927 đọc.
+    var ttGap = khongDau_(tinhTrang);
+    var dong = ttGap === 'da dong' || ttGap.indexOf('ket thuc') >= 0 || ttGap.indexOf('huy') >= 0;
     if (!dong) {
       ['nam_hoc', 'so_buoi'].forEach(function (c) {
         if (row[c] === '') ghiXem_(kq, cs.ma, T, s, c, '', 'Sửa', 'Thiếu ' + c);
@@ -1301,7 +1301,8 @@ function gomTatCa_(coSoList, nguon, quyDoi) {
 
 /**
  * Tab DOI_SOAT theo khuôn hệ thống (mig 816): mỗi dòng một chỉ số của một cơ sở. Số tính như hệ thống đếm sau khi nạp:
- * lớp đóng không nạp; ghi danh của lớp đóng vào Chờ xếp lớp (không tính Đang học).
+ * lớp đã kết thúc (Đã đóng, Kết thúc, Huỷ) không nạp; ghi danh của lớp đó vào Chờ xếp lớp (không tính Đang học).
+ * «Đóng» trên Sheet (ngừng tuyển, Q-127) quy đổi «Đang chạy» nên vẫn tính.
  */
 function doiSoat_(kq) {
   var out = [];

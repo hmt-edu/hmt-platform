@@ -65,7 +65,8 @@ Mỗi lần chạy ghi đè ba tab của file chuyển đổi: `KET_QUA_CHUYEN_D
 - **Ô «Ngày» chỉ có số ngày** (ví dụ `1`, `22`): ghép tháng, năm theo tên tab `Tmm-yyyy`. Số ngày lớn hơn số ngày của tháng thì ghi `Sửa`, giữ chữ gốc.
 
 - Bỏ dòng trống và dòng `Valid = FALSE` (ghi Lưu ý). Giá trị chưa có quy đổi thì để trống và ghi `Sửa`.
-- Trùng SĐT giữa các tháng, hay đã có trên hệ thống, chỉ đánh dấu, không bỏ.
+- Trùng SĐT giữa các tháng, hay đã có trên hệ thống, chỉ đánh dấu, không bỏ So cả số phụ của ô nhiều số.
+- Ô SĐT nhiều số: lấy số đầu không gắn nhãn «con», «zalo», «bố» (không có thì «bố», «zalo», «con»), cả ô vào Ghi chú «SĐT khác: …», mức Lưu ý. Ô chỉ có chữ («add zalo»): SĐT trống, chữ vào Ghi chú, Lưu ý. Số thiếu/thừa chữ số: SĐT trống, chữ vào Ghi chú, Sửa (không đoán).
 - L8 thiếu ngày chốt ghi `Lưu ý` (file cũ không có cột này); từ L5 nhắc tên và năm sinh học sinh.
 - Chỉ báo bằng toast. Danh mục và quy đổi đọc từ tab, không viết cứng.
 
