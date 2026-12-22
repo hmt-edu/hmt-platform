@@ -171,5 +171,16 @@ set local role authenticated;
 select lives_ok($$select app.transition_class(pg_temp.c9('y'), 'DA_XAC_NHAN')$$, '973: cơ sở bật tham số thì người trình tự xác nhận được');
 reset role;
 
+-- Tái hiện lỗi Chat rút ký 22:14: bản 973 chép từ bản cũ làm mất luật 943. Hàm 973 phải giữ «Huỷ lớp cần lý do» và đánh dấu buổi huỷ theo lớp.
+insert into app.class_session (class_id, branch_id, session_no, session_date, start_time, end_time, teacher_id, status_code)
+values (pg_temp.c9('y'), (select id from app.branch where code = 'CS1'), 1, current_date + 7, '18:00', '19:30', pg_temp.uid('gv1'), 'NHAP');
+select pg_temp.claims(pg_temp.uid('admin'), 'aal2');
+set local role authenticated;
+select is(pg_temp.err($$select app.transition_class(pg_temp.c9('y'), 'HUY')$$), 'HMT_LOP_CAN_LY_DO', '973 giữ luật 943: huỷ lớp không ghi lý do bị chặn');
+select lives_ok($$select app.transition_class(pg_temp.c9('y'), 'HUY', 'Lý do giả')$$, '973 giữ luật 943: huỷ lớp có lý do thì được');
+reset role;
+select is((select array_agg(status_code || ':' || cancelled_with_class::text) from app.class_session where class_id = pg_temp.c9('y')),
+          array['HUY_KHONG_PHI:true'], '973 giữ luật 943: buổi chưa Done của lớp huỷ thành Huỷ không phí, đánh dấu huỷ theo lớp');
+
 select * from finish();
 rollback;

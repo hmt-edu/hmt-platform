@@ -6,7 +6,7 @@
 --     (luật chặn vẫn ở transition_class, R-LOP-04).
 -- (3) Dòng 119 (Chat chọn B 19:52): người trình không tự Xác nhận, Duyệt lớp của mình, trừ Admin. Tham số class_self_approval_allowed
 --     (mặc định Không, ghi đè theo cơ sở); seed chỉ bật Có ở local và CI để các bài cũ (một người dựng lớp tới Đã duyệt) chạy.
--- Thân cancel_session chép bản 808, transition_class chép bản 689, chỉ sửa đoạn ghi «973». SQL động: không.
+-- Thân cancel_session chép bản 808, transition_class chép bản 943, chỉ sửa đoạn ghi «973». SQL động: không.
 -- Chỉ mục: class_session_replacement_idx (tìm buổi huỷ trỏ tới một buổi, ít dòng; khoá ngoại cần chỉ mục).
 
 select set_config('hmt.migration', 'on', false);
@@ -185,7 +185,8 @@ values ('class_self_approval_allowed', 'Người trình được tự duyệt l�
         'Có: người trình lớp tự bấm Xác nhận, Duyệt được (cơ sở chỉ có một người duyệt). Không: phải người khác duyệt; Admin luôn được.')
 on conflict (key) do nothing;
 
--- app.transition_class (bản 689): chặn người trình tự xác nhận, duyệt.
+-- app.transition_class (bản 943): chặn người trình tự xác nhận, duyệt.
+-- Chép từ bản mới nhất mig 943 (giữ luật Huỷ lớp cần lý do, cancelled_with_class), thêm HMT_LOP_TU_DUYET.
 create or replace function app.transition_class(p_id uuid, p_to text, p_note text default null)
 returns jsonb
 language plpgsql
@@ -248,6 +249,10 @@ begin
   if p_to = 'TU_CHOI' and btrim(coalesce(p_note, '')) = '' then
     perform app.raise_error('HMT_LOP_CAN_LY_DO', 'Từ chối lớp cần ghi lý do.');
   end if;
+  -- Luật mig 943 (Soi UX 22/12): huỷ lớp không hoàn tác được, bắt buộc nêu lý do.
+  if p_to = 'HUY' and btrim(coalesce(p_note, '')) = '' then
+    perform app.raise_error('HMT_LOP_CAN_LY_DO', 'Huỷ lớp cần ghi lý do.');
+  end if;
   -- Luật R-LOP-04: đóng lớp bị chặn nếu còn học sinh còn giờ (liệt kê tên).
   if p_to = 'DA_DONG' then
     v_names := app.class_students_with_hours(p_id);
@@ -268,9 +273,10 @@ begin
   if p_to = 'DA_DUYET' then
     v_created := app.generate_class_sessions(p_id, c.start_date);
   end if;
-  -- Huỷ lớp: các buổi chưa Done chuyển Huỷ không tính phí.
+  -- Huỷ lớp: các buổi chưa Done chuyển Huỷ không tính phí, đánh dấu «huỷ theo lớp» (mig 943: không tạo lại, nhãn «Huỷ · Theo lớp»).
   if p_to = 'HUY' then
-    update app.class_session set status_code = 'HUY_KHONG_PHI' where class_id = p_id and status_code in ('NHAP', 'DA_CHOT');
+    update app.class_session set status_code = 'HUY_KHONG_PHI', cancelled_with_class = true
+     where class_id = p_id and status_code in ('NHAP', 'DA_CHOT');
   end if;
 
   v_event := case p_to when 'DA_TRINH' then 'TRINH' when 'DA_XAC_NHAN' then 'XAC_NHAN' when 'DA_DUYET' then 'DUYET'
