@@ -81,7 +81,7 @@ test('Phiếu Test: danh sách, Kanban, Lịch, bản ghi, hộp tạo (máy tí
     await save(browser, page, 'TS17_pc', 'TS17');
 
     await page.goto(`/crm/co-hoi/${seeded.opportunity.fresh.id}`);
-    await page.getByRole('button', { name: 'Tạo lịch Test' }).click();
+    await page.getByRole('button', { name: 'Tạo phiếu Test' }).click();
     await expect(page.getByRole('dialog', { name: 'Tạo phiếu Test' })).toBeVisible();
     await save(browser, page, 'TS15_pc', 'TS15');
   } finally {
@@ -122,7 +122,7 @@ test('Phiếu Test: danh sách, Kanban, Lịch, bản ghi, hộp tạo (điện 
     await save(browser, page, 'TS17_mb', 'TS17');
 
     await page.goto(`/crm/co-hoi/${seeded.opportunity.fresh.id}`);
-    await page.getByRole('button', { name: 'Tạo lịch Test' }).click();
+    await page.getByRole('button', { name: 'Tạo phiếu Test' }).click();
     await expect(page.getByRole('dialog', { name: 'Tạo phiếu Test' })).toBeVisible();
     await save(browser, page, 'TS15_mb', 'TS15');
   } finally {

@@ -26,7 +26,7 @@ test('Điểm danh: bấm một nút là lưu; chọn hai em gán cùng lúc', a
   const rows = table
     .getByRole('row')
     .filter({ has: page.locator(`a[href="/crm/buoi-hoc/${seed.chot}"]`) });
-  const next = page.getByRole('button', { name: 'Trang sau' });
+  const next = page.getByRole('button', { name: 'Trang sau' }).first();
   await expect(table).toBeVisible();
   while ((await rows.count()) === 0 && (await next.isEnabled())) await next.click();
   const row = (name: string) => rows.filter({ hasText: name });
@@ -63,7 +63,7 @@ test('Điểm danh: lý do «Khác» lưu cùng ghi chú vừa gõ ở ô bên c
   const rows = table
     .getByRole('row')
     .filter({ has: page.locator(`a[href="/crm/buoi-hoc/${seed.chot}"]`) });
-  const next = page.getByRole('button', { name: 'Trang sau' });
+  const next = page.getByRole('button', { name: 'Trang sau' }).first();
   await expect(table).toBeVisible();
   while ((await rows.count()) === 0 && (await next.isEnabled())) await next.click();
   const name = seed.names[1];
@@ -92,7 +92,7 @@ test('Điểm danh: cột «Lý do (GV)» hiện ghi chú giáo viên gõ, vận
   const rows = table
     .getByRole('row')
     .filter({ has: page.locator(`a[href="/crm/buoi-hoc/${seed.chot}"]`) });
-  const next = page.getByRole('button', { name: 'Trang sau' });
+  const next = page.getByRole('button', { name: 'Trang sau' }).first();
   await expect(table).toBeVisible();
   while ((await rows.count()) === 0 && (await next.isEnabled())) await next.click();
   await expect(table.getByRole('columnheader', { name: 'Lý do (GV)' })).toBeVisible();

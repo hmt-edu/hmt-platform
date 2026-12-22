@@ -126,3 +126,17 @@ export function classTitleLabel(c: {
   const kind = [c.class_type_name?.toLowerCase(), c.level_name].filter(Boolean).join(' ');
   return [`${c.subject_name ?? c.subject_code} ${grade}`, kind].filter((x) => x.trim()).join(' · ');
 }
+
+/** Đường dẫn «Xếp thêm»: Chờ xếp lớp của cơ sở lớp này, lớp đích đi theo để hộp Xếp lớp chọn sẵn (Soi UX LOP-03). */
+export function addMoreHref(
+  classId: string | undefined,
+  cls: { code: string; branch_id: string } | undefined,
+): string {
+  const params = new URLSearchParams({ loc: 'cho-xep-lop' });
+  if (classId && cls) {
+    params.set('lop', classId);
+    params.set('ma-lop', cls.code);
+    params.set('co-so', cls.branch_id);
+  }
+  return `/crm/ghi-danh?${params.toString()}`;
+}

@@ -163,3 +163,30 @@ export function layoutDay(
 export function daysBetween(a: Date, b: Date): number {
   return Math.round((startOfDay(b).getTime() - startOfDay(a).getTime()) / DAY_MS);
 }
+
+const LAST_HOUR = 23; // allow-number: giờ cuối cùng trong ngày
+
+/**
+ * Khung giờ của lưới Ngày/Tuần: mở rộng khung mặc định của màn cho vừa sự kiện sớm nhất và muộn nhất (giờ treo tường,
+ * đã đổi sang giờ Việt Nam). Sự kiện qua nửa đêm thì kéo tới hết 23 giờ.
+ */
+export function hourRange(
+  events: { start: Date; end: Date }[],
+  baseStart: number,
+  baseEnd: number,
+): { startHour: number; endHour: number } {
+  let startHour = baseStart;
+  let endHour = baseEnd;
+  for (const e of events) {
+    startHour = Math.min(startHour, e.start.getHours());
+    const sameDay = e.end.toDateString() === e.start.toDateString();
+    // Kết thúc đúng đầu giờ (09:00) thì giờ cuối là 8; qua ngày hôm sau thì tới 23.
+    const last = !sameDay
+      ? LAST_HOUR
+      : e.end.getMinutes() === 0 && e.end.getHours() > e.start.getHours()
+        ? e.end.getHours() - 1
+        : e.end.getHours();
+    endHour = Math.max(endHour, last);
+  }
+  return { startHour, endHour: Math.min(endHour, LAST_HOUR) };
+}

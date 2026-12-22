@@ -11,7 +11,7 @@ import { RecordChatter } from '../../features/chatter/RecordChatter';
 import { useCrumbTail } from '../../layout/CrumbTail';
 import { useOpportunity } from '../co-hoi/useOppData';
 import { HmtError, errorOf, useDb } from '../../lib/db';
-import { formatDateTime } from '../../lib/format';
+import { formatDateTime, formatDateTimeWeekday } from '../../lib/format';
 import { useAccess } from '../../nav/AccessContext';
 import { DetailField, RecordDetail, type DetailMode } from '../../record/Detail';
 import { Button } from '../../ui/Button';
@@ -230,6 +230,7 @@ function TestView({ record }: { record: TestRecord }) {
     <>
       <RecordDetail
         kind="Phiếu Test"
+        code={record.code}
         title={title}
         mode={mode}
         dirty={dirty}
@@ -542,7 +543,7 @@ function TestView({ record }: { record: TestRecord }) {
                 <DetailField
                   label="Ngày giờ test"
                   mode="view"
-                  value={formatDateTime(record.scheduled_at)}
+                  value={formatDateTimeWeekday(record.scheduled_at)}
                 />
                 <DetailField
                   label="Cơ sở test"
