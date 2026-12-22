@@ -27,6 +27,7 @@ export const BAI_CO_BUOI: Record<string, VaiDay[]> = {
   'gv-lich-day': DU_BA_VAI,
   'gv-lop-cua-toi': DU_BA_VAI,
   'gv-chi-tiet-lop': DU_BA_VAI,
+  'soi-ux-dien-thoai': DU_BA_VAI,
   // Dựng lớp, buổi riêng trong bài, chỉ một giáo viên.
   'buoi-g1-giu-cho-gio': CHI_GV,
   'buoi-hoc-thu': CHI_GV,
