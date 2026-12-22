@@ -13,6 +13,8 @@ export type TestRow = {
   student_name: string;
   student_birth_year: number | null;
   parent_name: string;
+  /** Mig 1002 (Soi UX TS 42): SĐT phụ huynh để gọi nhắc test. */
+  parent_phone: string | null;
   subject_code: string;
   grade_code: string;
   mode_code: string;

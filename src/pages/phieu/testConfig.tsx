@@ -7,6 +7,7 @@ import { Code, Tag, type TagTone } from '../../ui/Data';
 import type { LeadCatalogs } from '../lead/useCatalogs';
 import { STATUS_LABEL, TEST_STATUSES, type TestRow, type TestStatus } from './testTypes';
 import { FromLink } from '../../layout/FromLink';
+import { formatPhone } from '../lead/leadFormat';
 
 export const TEST_SCREEN_CODE = 'TS-16';
 
@@ -101,7 +102,20 @@ export function buildTestConfig(
         ),
       },
       // Soi UX TS dòng 42: sale gọi nhắc test cần biết phụ huynh mà không phải mở từng phiếu.
-      { key: 'parent', label: 'Phụ huynh', render: (r) => r.parent_name },
+      {
+        key: 'parent',
+        label: 'Phụ huynh',
+        render: (r) => (
+          <span className="flex flex-col">
+            <span>{r.parent_name}</span>
+            {r.parent_phone && (
+              <span className="tabular text-caption text-fg-muted">
+                {formatPhone(r.parent_phone)}
+              </span>
+            )}
+          </span>
+        ),
+      },
       {
         key: 'status',
         label: 'Trạng thái',

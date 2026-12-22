@@ -2,7 +2,7 @@
 -- trùng khi xem được (TS 56), danh sách Phiếu Test có SĐT phụ huynh (TS 42). Dữ liệu giả.
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(9);
+select plan(12);
 
 create function pg_temp.claims(p_user uuid) returns void language plpgsql security definer as $$
 declare v_result jsonb;
@@ -51,6 +51,9 @@ insert into app.student_test (id, code, opportunity_id, prospect_student_id, stu
 values (pg_temp.i('t1'), 'PKT1002', gen_random_uuid(), gen_random_uuid(), pg_temp.i('s1'), pg_temp.cs('CS1'), pg_temp.cs('CS1'), pg_temp.cs('CS1'),
         'TOAN', 'K08', 'OFFLINE', 'CB', now() + interval '1 day', pg_temp.uid('bm1'));
 set local session_replication_role = origin;
+-- Khối mong đợi tính bằng chính hàm mig 950 (vai chủ DB, vì hàm đã thu quyền gọi thẳng).
+create temp table g as select 'K' || lpad(app.student_grade(2013, (select id from app.branch where code = 'CS1'))::text, 2, '0') as code;
+grant select on g to authenticated;
 
 set local role authenticated;
 
@@ -89,6 +92,13 @@ create temp table t as select r from jsonb_array_elements(
   app.list_student_tests(jsonb_build_object('owner_id', pg_temp.uid('bm1')), 'time_asc', 100, 0) -> 'rows') r;
 select is((select r ->> 'parent_phone' from t where r ->> 'code' = 'PKT1002'), '0900010021', 'Danh sách Phiếu Test trả SĐT phụ huynh');
 select is((select r ->> 'parent_name' from t where r ->> 'code' = 'PKT1002'), 'Phụ huynh giả 1002', 'Danh sách Phiếu Test vẫn trả tên phụ huynh như cũ');
+
+-- ===== TS 34: gợi ý Khối từ năm sinh, dùng luật mig 950 =====
+select pg_temp.claims(pg_temp.uid('sales1'));
+select is(app.test_grade_suggestion(2013, pg_temp.cs('CS1')), (select code from g),
+          'Gợi ý Khối khớp luật khối mig 950 (app.student_grade)');
+select is(app.test_grade_suggestion(null, pg_temp.cs('CS1')), null, 'Không có năm sinh thì không gợi ý');
+select is(app.test_grade_suggestion(1900, pg_temp.cs('CS1')), null, 'Năm sinh ra khối ngoài 1..12 thì không gợi ý');
 
 select * from finish();
 rollback;

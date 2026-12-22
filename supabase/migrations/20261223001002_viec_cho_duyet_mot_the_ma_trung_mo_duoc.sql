@@ -7,6 +7,8 @@
 --    đã trả id null (E67), nên không lộ gì thêm.
 -- 3) app.list_student_tests (chép mig 773): TS 42. Thêm 'parent_phone' cho cột SĐT ở danh sách Phiếu Test
 --    (export_student_tests đã có từ mig 902). Không thêm join: app.parent pa đã join sẵn.
+-- 4) app.test_grade_suggestion (mới): TS 34, gợi ý Khối ở hộp Tạo phiếu Test từ năm sinh. Dùng lại luật khối mig 950
+--    (app.student_grade, đã thu quyền gọi thẳng), không viết luật mới; chỉ đổi số khối ra mã danh mục GRADE (K02..K12).
 
 select set_config('hmt.migration', 'on', false);
 
@@ -251,5 +253,39 @@ begin
   return v_result;
 end;
 $$;
+
+-- app.test_grade_suggestion: gợi ý mã Khối (danh mục GRADE) cho em có năm sinh p_birth_year ở cơ sở p_branch.
+-- Ai gọi: người đã đăng nhập (chỉ tính toán, không đọc bản ghi nào). Luật: mig 950 (khối = năm học − năm sinh − tuổi vào lớp 1 + 1).
+-- Kết quả: 'K08'…; null khi không có năm sinh, khối ngoài 1..12, hoặc mã khối không có trong danh mục đang dùng.
+create or replace function app.test_grade_suggestion(p_birth_year integer, p_branch uuid)
+returns text
+language plpgsql
+stable
+security definer
+set search_path = ''
+as $$
+declare
+  v_grade smallint;
+  v_code text;
+begin
+  if auth.uid() is null or not app.current_user_ready() then
+    perform app.raise_error('HMT_KHONG_CO_QUYEN', 'Bạn không có quyền xem gợi ý khối.');
+  end if;
+  if p_birth_year is null or p_branch is null then
+    return null;
+  end if;
+  v_grade := app.student_grade(p_birth_year, p_branch);
+  if v_grade is null then
+    return null;
+  end if;
+  -- Mã khối hai chữ số như mig 920, 950; chỉ trả mã có trong danh mục đang dùng.
+  v_code := 'K' || lpad(v_grade::text, 2, '0'); -- allow-number: mã khối hai chữ số
+  return (select c.code from app.catalog_item c where c.catalog_code = 'GRADE' and c.code = v_code and c.is_active);
+end;
+$$;
+revoke execute on function app.test_grade_suggestion(integer, uuid) from public, anon;
+grant execute on function app.test_grade_suggestion(integer, uuid) to authenticated;
+comment on function app.test_grade_suggestion(integer, uuid) is 'Gợi ý mã Khối từ năm sinh cho hộp Tạo phiếu Test (luật mig 950).';
+
 
 select set_config('hmt.migration', '', false);
