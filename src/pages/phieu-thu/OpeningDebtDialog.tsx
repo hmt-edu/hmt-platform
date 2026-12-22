@@ -110,23 +110,21 @@ function OpeningDebtForm({ open, onOpenChange }: Props) {
       onSubmit={() => void submit()}
     >
       <div className="flex flex-col gap-3">
-        <Field label="Phụ huynh" required>
-          {() => (
-            <Combobox
-              label="Phụ huynh"
-              options={parentOptions}
-              value={parentId ? [parentId] : []}
-              onChange={(v) => {
-                setParentId(v[0] ?? '');
-                setStudentId('');
-                setAmount(null);
-              }}
-              onSearch={setParentQuery}
-              loading={parents.isFetching}
-              placeholder="Tìm phụ huynh theo tên, số điện thoại, mã"
-            />
-          )}
-        </Field>
+        {/* KT-06 (soi UX 22/12): Combobox tự vẽ nhãn; bọc thêm Field làm nhãn «Phụ huynh *» hiện hai lần. */}
+        <Combobox
+          label="Phụ huynh"
+          required
+          options={parentOptions}
+          value={parentId ? [parentId] : []}
+          onChange={(v) => {
+            setParentId(v[0] ?? '');
+            setStudentId('');
+            setAmount(null);
+          }}
+          onSearch={setParentQuery}
+          loading={parents.isFetching}
+          placeholder="Tìm phụ huynh theo tên, số điện thoại, mã"
+        />
         <Field
           label="Học sinh"
           required

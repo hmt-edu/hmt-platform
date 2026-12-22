@@ -17,8 +17,10 @@ import {
   type PolicyFilters,
   type PolicyKindFilter,
 } from './policyPickerLogic';
-import { percentText } from './quotePreview';
+import type { EditRow } from './quoteEdit';
+import { percentText, quoteCapText } from './quotePreview';
 import type { DiscountPolicy } from './useQuoteData';
+import { usePolicyDraftTotal, type DraftTotal } from './usePolicyDraftTotal';
 
 export type PolicyChoice = { policyId: string; value: string };
 
@@ -29,7 +31,9 @@ export function QuotePolicyDialog({
   onOpenChange,
   policies,
   selected,
-  totalText,
+  opportunityId,
+  row,
+  cap,
   onApply,
 }: {
   open: boolean;
@@ -37,8 +41,11 @@ export function QuotePolicyDialog({
   policies: DiscountPolicy[];
   /** Chính sách đang có trên dòng và mức đã điền (chuỗi, rỗng khi chưa điền). */
   selected: PolicyChoice[];
-  /** "Tổng chiết khấu" hiện tại của dòng (số do máy chủ trả ở lần xem thử gần nhất); "—" khi chưa có. */
-  totalText: string;
+  /** Cơ hội của báo giá và dòng đang mở: tổng ưu đãi trong hộp do máy chủ xem thử ngay khi tích. */
+  opportunityId: string;
+  row: EditRow | undefined;
+  /** Trần ưu đãi mỗi dòng (%), để nói trong câu cảnh báo. */
+  cap: number | null;
   onApply: (choices: PolicyChoice[]) => void;
 }) {
   if (!open) return null;
@@ -47,26 +54,42 @@ export function QuotePolicyDialog({
       onOpenChange={onOpenChange}
       policies={policies}
       selected={selected}
-      totalText={totalText}
+      opportunityId={opportunityId}
+      row={row}
+      cap={cap}
       onApply={onApply}
     />
   );
+}
+
+/** Chữ «Tổng ưu đãi» ở chân hộp theo kết quả xem thử. */
+function totalLabel(t: DraftTotal): string {
+  if (t.status === 'ok') return `${percentText(t.percent)}%`;
+  if (t.status === 'pending') return 'đang tính…';
+  return '—';
 }
 
 function PolicyBody({
   onOpenChange,
   policies,
   selected,
-  totalText,
+  opportunityId,
+  row,
+  cap,
   onApply,
 }: {
   onOpenChange: (open: boolean) => void;
   policies: DiscountPolicy[];
   selected: PolicyChoice[];
-  totalText: string;
+  opportunityId: string;
+  row: EditRow | undefined;
+  cap: number | null;
   onApply: (choices: PolicyChoice[]) => void;
 }) {
   const [chosen, setChosen] = useState<PolicyChoice[]>(selected);
+  // Soi UX Bán hàng BH-L3 (dòng 4): tổng đổi ngay khi tích, báo vượt trần trước khi Áp dụng.
+  const draft = usePolicyDraftTotal(opportunityId, row, chosen);
+  const overCap = draft.status === 'ok' && draft.overCap;
   const [text, setText] = useState('');
   const [filters, setFilters] = useState<PolicyFilters>(NO_POLICY_FILTERS);
   const chosenIds = chosen.map((c) => c.policyId);
@@ -92,8 +115,20 @@ function PolicyBody({
       wide
       footer={
         <>
-          <span className="mr-auto self-center text-body text-fg-muted">
-            Tổng ưu đãi: <b className="text-fg tabular">{totalText}</b>
+          <span
+            // Đọc lại tổng khi đổi, không dùng role status: hộp đã có dòng trạng thái «N ưu đãi» của ô tìm.
+            aria-live="polite"
+            className={cn(
+              'mr-auto self-center text-body',
+              overCap ? 'text-on-warning-subtle' : 'text-fg-muted',
+            )}
+          >
+            Tổng ưu đãi:{' '}
+            <b className={cn('tabular', overCap ? 'text-on-warning-subtle' : 'text-fg')}>
+              {totalLabel(draft)}
+            </b>
+            {overCap && <> · {quoteCapText(cap)}</>}
+            {draft.status === 'error' && <> · {draft.message}</>}
           </span>
           <Button onClick={() => onOpenChange(false)}>Huỷ</Button>
           <Button
@@ -210,6 +245,12 @@ function PolicyBody({
                             )}
                           </span>
                           <span className="text-caption text-fg-muted">{kindText(p)}</span>
+                          {/* Soi UX Bán hàng BH-L3 (dòng 7, mig 984): điều kiện áp dụng Admin ghi, chỉ để nhắc. */}
+                          {p.condition_note && (
+                            <span className="text-caption text-fg-muted">
+                              Điều kiện: {p.condition_note}
+                            </span>
+                          )}
                         </span>
                       }
                       checked={choice !== undefined}

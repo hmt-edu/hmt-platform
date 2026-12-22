@@ -1,4 +1,5 @@
-// Các ô ghi trên dòng của màn «Điểm danh»: «Vận hành» (bấm là tự lưu, không xoá về trống, R-DD-05), «Lý do liên hệ» và «Ghi chú»
+// Các ô ghi trên dòng của màn «Điểm danh»: «Vận hành» (bấm là tự lưu; bấm lại ô đang chọn thì xoá về trống khi buổi chưa Done, Chat chốt 22/12
+// dòng 106; buổi Done khoá), «Lý do liên hệ» và «Ghi chú»
 // (R-DD-03, hai cột riêng; nút Lưu chỉ hiện khi đã sửa). Buổi đã Done thì khoá. Quyền và khoá do máy chủ quyết; ô chỉ hiện lỗi của hàm.
 // app.set_attendance_ops chỉ đổi khoá được gửi. Hai ô Lý do, Ghi chú dùng chung nháp theo dòng: bấm Lưu ở ô nào cũng gửi mọi ô đang sửa của dòng
 // (lý do «Khác» cần ghi chú lưu được cùng lúc, Ra soát RS-30-06).
@@ -12,6 +13,7 @@ import { OptionalSelect } from '../../ui/OptionalSelect';
 import { useToast } from '../../ui/toastContext';
 import type { BoardRow } from './attendanceTypes';
 import { changedEntry, clearDraft, draftKey, setDraftField, useOpsDraft } from './opsDraft';
+import { nextOpsStatus } from './attendanceLogic';
 import { useSaveOpsEntry, useSaveVisibleNote } from './useAttendanceData';
 
 export type Option = AttendanceStatusOption;
@@ -35,9 +37,14 @@ export function OpsCell({
         value={row.ops_status_code}
         disabled={!canEdit || row.locked || save.isPending}
         onSelect={(code) => {
-          if (row.ops_status_code === code) return;
           save.mutate(
-            { sessionId: row.session_id, entry: { student_id: row.student_id, status_code: code } },
+            {
+              sessionId: row.session_id,
+              entry: {
+                student_id: row.student_id,
+                status_code: nextOpsStatus(row.ops_status_code, code),
+              },
+            },
             { onError: (e) => toast({ tone: 'danger', title: errorOf(e).message }) },
           );
         }}
