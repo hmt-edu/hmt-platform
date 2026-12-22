@@ -34,4 +34,4 @@ Quyền xem: RECEIPT · XEM theo phạm vi (cơ sở mình hoặc toàn hệ th�
 
 ## Đọc số dư khách hàng cho TC-14 (migration 453)
 
-Hàm `list_customer_balances(bộ lọc, số dòng, bỏ qua)` (mỗi phụ huynh một dòng, số dư = tổng sổ; lọc `q`, `branch_id`, `only_positive`) và `get_customer_balance_history(phụ huynh)` (số dư và các dòng sổ, mới nhất trước). Quyền xem: RECEIPT · XEM theo phạm vi (R-TIEN-33); ngoài phạm vi báo `HMT_KHONG_TIM_THAY`. «Cấn vào đơn mới» (TC-16) làm sau cùng Code C.
+Hàm `list_customer_balances(bộ lọc, số dòng, bỏ qua)` (mỗi phụ huynh một dòng, số dư = tổng sổ; lọc `q`, `branch_id`, `only_positive`, `sign` (`NO` khách còn nợ, `THUA` thu thừa; mig 987); trả thêm `sum_debt`, `sum_credit` là tổng nợ, tổng thừa trên bộ lọc) và `get_customer_balance_history(phụ huynh)` (số dư và các dòng sổ, mới nhất trước). Quyền xem: RECEIPT · XEM theo phạm vi (R-TIEN-33); ngoài phạm vi báo `HMT_KHONG_TIM_THAY`. «Cấn vào đơn mới» (TC-16) làm sau cùng Code C.

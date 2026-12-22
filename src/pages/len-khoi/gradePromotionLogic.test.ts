@@ -1,6 +1,11 @@
 import { describe, expect, it } from 'vitest';
 import type { ListState } from '../../list/types';
-import { afterExclusion, buildPromotionFilters, newGradeText } from './gradePromotionLogic';
+import {
+  afterExclusion,
+  buildPromotionFilters,
+  newGradeText,
+  promotionGroupFilter,
+} from './gradePromotionLogic';
 
 const EMPTY: ListState = {
   search: '',
@@ -36,5 +41,14 @@ describe('Lên khối đầu năm (KH-08)', () => {
     expect(afterExclusion({ eligible: 3, graduating: 0 }, { count: 9, graduating: 0 }).total).toBe(
       0,
     );
+  });
+});
+
+describe('Group By Lên khối (Soi UX Đào tạo dòng 78)', () => {
+  it('bộ lọc của một nhóm: cơ sở theo id, khối hiện tại theo số; khoá rỗng hoặc trường lạ thì không lọc', () => {
+    expect(promotionGroupFilter('branch', 'b1')).toEqual({ branch_id: 'b1' });
+    expect(promotionGroupFilter('old_grade', '8')).toEqual({ old_grade: '8' });
+    expect(promotionGroupFilter('old_grade', '')).toEqual({});
+    expect(promotionGroupFilter('full_name', 'x')).toEqual({});
   });
 });

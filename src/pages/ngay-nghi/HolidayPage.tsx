@@ -16,7 +16,14 @@ import { DateInput } from '../../ui/Inputs';
 import { LineTable, type LineColumn } from '../../ui/LineTable';
 import { Select } from '../../ui/Overlays';
 import { useToast } from '../../ui/toastContext';
-import { fromIso, scopeLabel, SESSION_STATUS_LABEL, toIso, type Holiday } from './holidayLogic';
+import {
+  branchOptions,
+  fromIso,
+  scopeLabel,
+  SESSION_STATUS_LABEL,
+  toIso,
+  type Holiday,
+} from './holidayLogic';
 import {
   saveHoliday,
   setHolidayActive,
@@ -241,10 +248,7 @@ function HolidayForm({
               value={branchId}
               disabled={holiday !== null}
               onChange={setBranchId}
-              options={[
-                { value: '', label: 'Mọi cơ sở' },
-                ...branches.map((b) => ({ value: b.id, label: `${b.code} · ${b.name}` })),
-              ]}
+              options={[{ value: '', label: 'Mọi cơ sở' }, ...branchOptions(branches)]}
             />
           )}
         </Field>

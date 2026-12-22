@@ -233,3 +233,34 @@ describe('Dòng nhóm trong bảng theo khuôn K1_nhom_bang', () => {
     for (const b of [top, sub]) expect(b.closest('tr')?.className).toContain('border-b');
   });
 });
+
+// Soi UX TS dòng 12: Kanban có hai kiểu phân trang cùng lúc («1–30 / 182 ‹ ›» và «Xem thêm» từng cột).
+describe('Kanban: thanh trên chỉ đếm thẻ đang hiện, không có mũi tên trang', () => {
+  const screenOf = (view: 'list' | 'kanban', cards = true) => (
+    <ListScreen<never>
+      config={{ ...configOf(3), views: ['list', 'kanban'] }}
+      state={BLANK}
+      onStateChange={() => undefined}
+      view={view}
+      onViewChange={() => undefined}
+      rows={[]}
+      rowKey={() => ''}
+      rowLabel={() => ''}
+      kanban={<p>Cột theo Stage</p>}
+      pager={cards ? { from: 1, to: 30, total: 182, cards: true } : { from: 1, to: 50, total: 182 }}
+    />
+  );
+  it('Kanban: «Đang hiện 30 / 182 thẻ», không có nút Trang sau; Danh sách vẫn có', () => {
+    const { rerender } = render(screenOf('kanban'));
+    expect(screen.getByText('Đang hiện 30 / 182 thẻ')).toBeTruthy();
+    expect(screen.queryByRole('button', { name: 'Trang sau' })).toBeNull();
+    rerender(screenOf('list'));
+    expect(screen.getAllByRole('button', { name: 'Trang sau' }).length).toBeGreaterThan(0);
+  });
+  // Thư Chat 02:50 (#1709): Kanban Ticket, Tái tục truyền số trang danh sách; số đó sai với bảng nên không hiện.
+  it('Kanban mà màn không truyền số đếm thẻ: không hiện số trang danh sách', () => {
+    render(screenOf('kanban', false));
+    expect(screen.queryByText(/Đang hiện/)).toBeNull();
+    expect(screen.queryByText('1–50 / 182')).toBeNull();
+  });
+});
