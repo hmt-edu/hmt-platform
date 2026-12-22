@@ -2,6 +2,7 @@
 // Số lấy từ app.report_business (917, 918) và app.report_cohort (919); màn chỉ chọn cơ sở yếu nhất để viết câu kết luận và vẽ.
 import { useState, type ReactNode } from 'react';
 import { errorOf } from '../../../lib/db';
+import { formatDate } from '../../../lib/format';
 import { ProgressChart, HBarsChart, Stack100Chart, StackColsChart } from '../charts/bars';
 import { Dot } from '../charts/core';
 import { csColor, fD, fMoney, fN, fP, mix, toTrieu, type Status } from '../charts/format';
@@ -26,6 +27,7 @@ import { monthLabel, monthShort, shiftMonth, type SectionKey } from '../reportNa
 import {
   branchRates,
   cmpLabelOf,
+  earliestHistory,
   weakClassText,
   joinBranches,
   lossTable,
@@ -464,8 +466,8 @@ function KetQua({ m, ctx }: { m: SectionResult['metrics']; ctx: Ctx }) {
         }
         foot={
           <>
-            Đơn nạp từ Sheet trước 07/2026 chưa có giá{' '}
-            <DataChip why="Đơn nạp từ Sheet không có giá, doanh số tháng cũ bị thiếu (concept mục 5.4)" />
+            Đơn nạp từ dữ liệu cũ trước 07/2026 chưa có giá{' '}
+            <DataChip why="Đơn nạp từ dữ liệu cũ không có giá, nên doanh số các tháng đó bị thiếu" />
           </>
         }
       >
@@ -598,6 +600,8 @@ const RANK: Record<number, string> = { 2: 'hai', 3: 'ba', 4: 'tư', 5: 'năm' };
 
 function TuyenSinh({ m, ctx }: { m: SectionResult['metrics']; ctx: Ctx }) {
   const names = useCatalogNames();
+  // Lô 1 (Soi UX báo cáo): ghi ngày bắt đầu lịch sử giai đoạn. Cùng khoá với thẻ Cohort mặc định (Chốt, Tuần) nên không gọi thêm máy chủ.
+  const historyStart = earliestHistory(useCohort('CHOT', 'TUAN').data?.branches);
   const nameOf = (cat: string, code: string) =>
     names.data?.find((i) => i.catalog_code === cat && i.code === code)?.name ?? code;
   const fun = joinBranches(m.M05_SO_DAT_BUOC?.by_branch, ctx.branches).map(({ b, r }) => ({
@@ -685,8 +689,10 @@ function TuyenSinh({ m, ctx }: { m: SectionResult['metrics']; ctx: Ctx }) {
           }
           foot={
             <>
-              Lịch sử giai đoạn cơ hội chỉ có từ mig 910{' '}
-              <DataChip why="Phễu và cohort cũ hơn mig 910 không đáng tin (concept mục 5.3)" />
+              {historyStart
+                ? `Lịch sử giai đoạn cơ hội có từ ${formatDate(historyStart)}`
+                : 'Lịch sử giai đoạn cơ hội chỉ có từ khi dùng hệ thống mới'}{' '}
+              <DataChip why="Phễu và cohort của những tháng trước khi có lịch sử giai đoạn chưa đáng tin" />
             </>
           }
         >

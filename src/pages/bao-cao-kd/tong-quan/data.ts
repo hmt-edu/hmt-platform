@@ -48,8 +48,14 @@ export type CohortGrain = 'NGAY' | 'TUAN' | 'THANG';
 export type CohortTarget = 'CHOT' | 'DA_TEST' | 'HEN_TEST';
 export type CohortResult = {
   meta: { cols: number; groups: number };
-  branches: { id: string; code: string; average: Num[] | null }[];
+  branches: { id: string; code: string; history_start?: string | null; average: Num[] | null }[];
 };
+
+/** Ngày sớm nhất có lịch sử giai đoạn (đổi giai đoạn trên hệ thống) trong các cơ sở; chưa cơ sở nào có thì null. Ngày dạng yyyy-mm-dd so sánh được bằng chữ. */
+export function earliestHistory(branches: CohortResult['branches'] | undefined): string | null {
+  const days = (branches ?? []).flatMap((b) => (b.history_start ? [b.history_start] : []));
+  return days.length > 0 ? days.reduce((a, c) => (c < a ? c : a)) : null;
+}
 
 /** Số kiểu numeric của Postgres có thể về dạng chuỗi; null và chữ không phải số thành null. */
 export function num(v: unknown): Num {
