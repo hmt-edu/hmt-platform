@@ -5,7 +5,8 @@
 --   * enrollment_group_label: nhãn cho ba trường nhóm mới.
 -- Khối của một ghi danh = khối của lớp đang xếp (Chat chọn (a) 23:44 22/12): ghi danh không có cột khối, gói có khoảng khối;
 -- chưa có lớp thì khối trống (nhóm «Chưa có», lọc Khối không khớp).
--- Thân hai hàm chép nguyên bản đang chạy (mig 957), chỉ thêm các dòng ghi «991». Quyền, phạm vi cơ sở không đổi.
+-- Thân hàm chép nguyên bản đang chạy, chỉ thêm các dòng ghi «991»: enrollment_list chép bản 980 (#1677: giờ tặng, ngày vào lớp,
+-- hết giờ dự kiến; Ra soát 02:18 23/12, để không mất ba cột của 980), enrollment_group_counts chép bản 957. Quyền, phạm vi cơ sở không đổi.
 -- Chỉ mục: không thêm. Khối đọc một dòng app.enrollment_class đang mở theo chỉ mục sẵn có (enrollment_id, như cur_class_id) rồi
 -- app.class theo khoá chính; môn so trên app.enrollment đã lọc phạm vi; nhãn đọc app.catalog_item, app.branch theo khoá.
 
@@ -88,6 +89,10 @@ begin
              'class_id', p.cur_class_id, 'class_code', cl.code,
              'granted_hours', (select coalesce(sum(l.hours), 0) from app.hour_ledger l where l.enrollment_id = p.id and l.entry_type in ('CAP_MUA', 'CAP_TANG', 'DAU_KY')),
              'used_hours', (select coalesce(-sum(l.hours), 0) from app.hour_ledger l where l.enrollment_id = p.id and l.entry_type = 'TRU_BUOI'),
+             -- 980 (Soi UX GD-01 dòng 40): giờ tặng, ngày vào lớp hiện tại, hết giờ dự kiến; chỉ tính cho dòng của trang.
+             'gifted_hours', (select coalesce(sum(l.hours), 0) from app.hour_ledger l where l.enrollment_id = p.id and l.entry_type = 'CAP_TANG'),
+             'class_start_date', (select ec.start_date from app.enrollment_class ec where ec.enrollment_id = p.id and ec.end_date is null order by ec.start_date desc limit 1),
+             'expected_end', app.enrollment_projected_end(p.id),
              'remaining_hours', p.remaining_hours, 'status_code', p.status_code, 'status_name', sn.name,
              'schedule_off', p.off_reason is not null, 'schedule_off_reason', p.off_reason,
              -- 991: cột Cơ sở, Môn, Khối (khối của lớp đang xếp).
