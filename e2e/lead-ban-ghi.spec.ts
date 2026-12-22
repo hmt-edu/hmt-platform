@@ -9,6 +9,7 @@ import {
   expectAccessible,
   isPhone,
   pickOption,
+  showAllTimeline,
 } from './helpers';
 
 const DB_URL = process.env.DB_URL ?? '';
@@ -420,6 +421,8 @@ test('Lịch hẹn: tạo, dời (Tuyển sinh không đổi được người p
   await move.getByLabel('Ghi chú').fill('PH bận E2E');
   await move.getByRole('button', { name: 'Dời lịch' }).click();
   await expect(toastText(page, 'Đã dời lịch hẹn.')).toBeVisible();
+  // Mig 978 (lô C6): dòng «Dời lịch hẹn…» là ghi chú hệ thống, nằm ở «Hệ thống»/«Tất cả», không ở «Ghi chú» mặc định.
+  await showAllTimeline(page);
   await expect(
     page.getByText(/Dời lịch hẹn "Gọi lại E2E một" từ .* Ghi chú: PH bận E2E/),
   ).toBeVisible();
