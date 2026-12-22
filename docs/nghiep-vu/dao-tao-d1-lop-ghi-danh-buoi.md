@@ -361,3 +361,10 @@ Luật R-GIO-06, 07, 09, 11, 12; R-GV-05. Sổ giờ (`deduct_session_hours`) kh
 - Luật: ghi danh không ghi riêng hình thức học thì lấy theo lớp, chỉ khi hình thức của lớp có trong danh mục STUDY_MODE (Offline, Online); lớp OMO nhận cả hai nên để trống, không đoán. Không ghi đè dữ liệu ghi danh.
 - `app.class_study_mode(mã lớp)` (hàm trong); `app.list_class_students` chép bản 980, `app.class_student_group_counts` chép bản 865, mỗi hàm chỉ đổi dòng chọn và dòng lọc hình thức học, nên hiện, lọc, Group By ra cùng một giá trị.
 - Kiểm thử: `995_lop_hoc_sinh_hinh_thuc_theo_lop`; bài 614b đổi lớp mẫu sang OMO để giữ nghĩa nhóm «Chưa có».
+
+## Kết thúc dự kiến của lớp chưa sinh buổi (migration 1013, Code D 23/12/2026)
+
+- Soi UX Đào tạo dòng 109: lớp Nháp, Đã trình… (chưa có buổi) xem trước có «Kết thúc dự kiến» nhưng hồ sơ lớp ghi «chưa tính», vì `class.expected_end_date` chỉ ghi khi sinh buổi.
+- `app.class_projected_end_date(lớp)` (hàm trong): lớp chưa có buổi nào thì tính từ Time Table đang dùng bằng `app.compute_class_schedule` (cùng cách `app.preview_class_end_date`, bỏ ngày nghỉ lễ); đã có buổi thì null.
+- `app.get_class_record` (sửa thẳng trên thân đang chạy bằng `pg_get_functiondef`, giữ bản vá của migration khác như 1011) trả `expected_end_date` = ngày đã lưu, không có thì (1). Chỉ đọc, không ghi bảng.
+- Kiểm thử: `1013_lop_ket_thuc_du_kien_truoc_duyet`.
