@@ -2,14 +2,14 @@
 
 > Bản nháp lượt nghiên cứu 22/12/2026 (Code B, theo thư Chat 09:50, 09:55, 10:01; kế hoạch `bao-cao/2026-12-22-ke-hoach-ra-soat-ui-ux.md` mục 3). **Chờ Ra soát phản biện, Chat chốt rồi mới gộp.**
 >
-> **Độc lập với tư duy thiết kế của đội (anh 09:55).** Mọi luật `UX-xx` ở mục 2 lấy **chỉ từ nguồn bên ngoài** đã đọc trực tiếp (mục 1), ghi nguồn cạnh từng luật. Tài liệu thiết kế của đội (`luat-cho-thiet-ke.md`, `quyet-dinh-thiet-ke-*`, khuôn trong `ban-do-man-hinh.md`, canvas) là **thứ được chấm**, không làm nguồn luật. Luật anh Trường chốt ở **Phụ lục A** (vênh thì Phụ lục A thắng); luật nghiệp vụ HMT Ra soát đề xuất ở **Phụ lục B** (Chat chọn). Màn HMT chỉ là ví dụ ĐÚNG/SAI.
+> **Độc lập với tư duy thiết kế của đội (anh 09:55).** Mọi luật `UX-xx` ở mục 2 lấy **chỉ từ nguồn bên ngoài** đã đọc trực tiếp (mục 1), ghi nguồn cạnh từng luật. Tài liệu thiết kế của đội (`luat-cho-thiet-ke.md`, `quyet-dinh-thiet-ke-*`, khuôn trong `ban-do-man-hinh.md`, canvas) là **thứ được chấm**, không làm nguồn luật. Luật anh Trường chốt ở **Phụ lục A** (vênh thì Phụ lục A thắng); luật nghiệp vụ / tham khảo từ tài liệu đội ở **Phụ lục B** (Chat chọn; chỉ tính vào Đúng nghiệp vụ). Màn HMT chỉ là ví dụ ĐÚNG/SAI.
 
 ## 0. Cách dùng
 
 - Rà một màn = đi checklist kiểu màn (mục 4); mỗi dòng trỏ về `UX-xx` hoặc `PA-xx`. Gặp lệch ghi: mã luật, mức, ảnh, chỗ lệch, đề xuất sửa.
 - Kết luận một màn: chỉ **ĐÚNG / LỆCH / CHƯA KIỂM ĐƯỢC** (L-11). Một lệch mức nào cũng là LỆCH; mức chỉ để xếp thứ tự sửa.
 - Mở màn thật trên trình duyệt; đọc code không thay được. Kiểm ở thu phóng 80% và 100%; kiểm bề rộng 390px chỉ với màn có bản điện thoại (PA-03).
-- Chấm 1–5 bốn mặt theo thang có neo (mục 3) để so giữa các vòng và với sản phẩm hàng đầu; điểm không thay kết luận.
+- Chấm 1–5 bốn mặt theo thang đếm được (mục 3) để so giữa các vòng; điểm không thay kết luận.
 
 ### Mức lệch
 
@@ -84,7 +84,7 @@ Mỗi luật: **mã · mức · nguồn** · nội dung · ĐÚNG / SAI bằng m
 - **UX-C03 · Vừa · NN-10 H2, H4.** Ngày, giờ theo quy ước Việt Nam: `dd/mm/yyyy`, giờ 24h `hh:mm`, múi giờ Việt Nam; một cách viết toàn hệ thống.
   SAI: danh sách hiện `2026-12-22`, bản ghi hiện `22/12/2026`.
 - **UX-C04 · Vừa · NN-10 H2, H4.** Tiền: dấu chấm phân nghìn, đơn vị «đ» (`5.300.000 đ`); rút gọn («5,3 tr») chỉ ở thẻ/biểu đồ, một cách trên một màn.
-- **UX-C05 · Vừa · NN-10 H4, PA-08.** Phần trăm dấu phẩy thập phân (`90,5%`), cùng số chữ số lẻ trong một khối; giờ học viết `1,5 giờ` (PA-08), bỏ số 0 thừa.
+- **UX-C05 · Vừa · NN-10 H4.** Phần trăm dấu phẩy thập phân (`90,5%`), cùng số chữ số lẻ trong một khối, bỏ số 0 thừa. (Cách viết giờ học: HMT-14, Phụ lục B.)
 - **UX-C06 · Thấp · F2-DLG, F2-TOAST, CB-NOTI.** Nút là động từ (+ danh từ), một đến hai chữ: «Lưu», «Duyệt phiếu», «Huỷ ghi danh»; không «OK», «Xác nhận» chung chung. Tiêu đề hộp thoại là câu rõ việc, không chỉ «Lỗi».
 - **UX-C07 · Vừa · NN-10 H4.** Một khái niệm một từ (Học sinh, không lẫn «Học viên»; Ghi danh, không lẫn «Đăng ký học»).
 - **UX-C08 · Vừa · WCAG 1.4.4, 1.4.12; CB-DT.** Phóng chữ 200% hay giãn dòng (1,5×), giãn chữ không mất nội dung; tiêu đề cột một–hai chữ, dài thì xuống hai dòng rồi cắt «…» kèm chú thích khi rê.
@@ -95,7 +95,7 @@ Mỗi luật: **mã · mức · nguồn** · nội dung · ĐÚNG / SAI bằng m
   - Kết quả thao tác không quan trọng (đã lưu, đã gửi) → **toast**, tự tắt, đọc được bằng trình đọc màn hình mà không chuyển focus (WCAG 4.1.3). Tham khảo, không chấm: Fluent đặt toast tự tắt 7 giây, rê chuột thì dừng đếm, tối đa 4 toast, thân ~60 ký tự.
   - Lỗi nhập → **ngay tại ô** (validation), ở lại tới khi sửa (NN-IVN).
   - Việc nguy hiểm, có thể mất dữ liệu → **hộp thoại** (F2-DLG).
-  - Trạng thái quan trọng của cả trang → thanh thông báo đầu vùng nội dung (F2-MB, CB-NOTI banner) — **HMT: bị PA-02 chặn chèn giữa giao diện**, chỉ dùng hộp thoại/toast/gợi ý tại ô.
+  - Trạng thái quan trọng của cả trang → thanh thông báo đầu vùng nội dung (F2-MB, CB-NOTI banner) — **HMT: bị PA-02 chặn chèn giữa giao diện**; dùng toast không tự tắt, có nút Đóng (PA-02).
   ĐÚNG: lưu phiếu xong toast «Đã lưu phiếu TT000123». SAI: dòng «Đã lưu thành công» chèn trên biểu mẫu và ở đó mãi.
 - **UX-D02 · Cao · NN-IVN, CB-NOTI.** **Không báo lỗi bằng toast tự tắt** (NN-IVN: toast chỉ cho thông báo thụ động, người dùng bỏ lỡ toast lỗi). Toast có nút hành động thì ở lại tới khi người dùng đóng (CB-NOTI).
   SAI: lưu thất bại chỉ hiện toast đỏ 4 giây rồi biến mất, ô vẫn như đã lưu.
@@ -135,7 +135,7 @@ Mỗi luật: **mã · mức · nguồn** · nội dung · ĐÚNG / SAI bằng m
 ### G. Thao tác
 
 - **UX-G01 · Cao · CB-ES, F2-DLG.** Một vùng một nút chính; vùng có nhiều trạng thái rỗng thì nút gọi hành động dùng kiểu phụ để không có hai nút chính (CB-ES); chân hộp thoại tối đa 3 nút (F2-DLG).
-- **UX-G02 · Chặn · NN-10 H5, PA-07.** Không có quyền thì **không hiện** nút. Có quyền nhưng trạng thái chặn: theo PA-07 (nút vẫn bấm được, bấm thì hộp thoại liệt kê lý do), không chỉ làm mờ nút.
+- **UX-G02 · Chặn · NN-10 H5, H9.** Không có quyền thì **không hiện** nút. Có quyền nhưng trạng thái chặn: phải nói được lý do cho người dùng, không chỉ làm mờ nút. (Cách hiện lý do ở HMT: HMT-13, Phụ lục B.)
   SAI: Trưởng cơ sở thấy nút «Duyệt phiếu thu» khi vai trò không duyệt tiền. SAI: nút «Chốt buổi» xám, không nói vì sao.
 - **UX-G03 · Cao · NN-PI, NN-10 H1.** Phản hồi ngay khi bấm (nút đổi trạng thái), khoá nút khi đang lưu; không thay bằng chữ «đừng bấm lại».
 - **UX-G04 · Cao · WCAG 3.3.4, NN-10 H5.** Thao tác đổi/xoá dữ liệu, tạo cam kết tiền: ít nhất một trong ba — hoàn tác được, kiểm và cho sửa trước, hoặc xem lại và xác nhận.
@@ -215,29 +215,30 @@ Từ ODOO, ghi để Chat/anh cân nhắc giao việc; **không** chấm LỆCH 
 - Favorites đặt làm mặc định của màn, chia sẻ cho mọi người (của riêng xếp trước, chia sẻ ở mục riêng).
 - Group By theo trường tự chọn.
 
-## 3. Thang chấm có neo (đếm được)
+## 3. Thang chấm đếm được
 
-Điểm của một màn tính từ **số lệch đã ghi bằng mã luật trên chính màn đó** (theo Ra soát 11:07). Mỗi mặt gom một số nhóm luật; lấy dòng thấp nhất mà màn chạm tới.
+Điểm của một màn tính từ **số vi phạm đã ghi bằng mã luật trên chính màn đó**, riêng cho từng mặt theo nhóm luật của mặt đó (Chat chốt 11:42). Không dùng ảnh hay khung nào làm thước: chỉ đếm.
 
 | Mặt | Nhóm luật tính vào |
 |---|---|
-| Đúng nghiệp vụ | mọi lệch làm sai số, sai luật, sai quyền (K, J04, I05, I06, Phụ lục B) |
+| Đúng nghiệp vụ | mọi vi phạm làm sai số, sai luật, sai quyền (K, J04, I05, I06, Phụ lục B) |
 | Dễ dùng | D, E, F, G, H, I, L, M |
 | Nhất quán | C, J |
 | Thẩm mỹ | A, B, N |
 
-Luật Phụ lục A tính vào mặt của luật UX gần nhất (PA-01 → E, PA-02 → D, PA-03 → M, PA-04 → C, PA-05 → C, PA-06 → A/B, PA-07 → G, PA-08 → C); Phụ lục B tính vào Đúng nghiệp vụ.
+Luật Phụ lục A tính vào mặt của luật UX gần nhất (PA-01 → E, PA-02 → D, PA-03 → M, PA-04 → C, PA-05 → C, PA-06 → A/B). Phụ lục B chỉ tính vào Đúng nghiệp vụ, không tính vào Dễ dùng, Thẩm mỹ.
 
-| Điểm | Đúng nghiệp vụ | Dễ dùng | Nhất quán | Thẩm mỹ |
-|---|---|---|---|---|
-| **5** | 0 lệch | 0 lệch; việc chính ≤ 3 bước, đếm từ lúc vào màn | 0 lệch | 0 lệch |
-| **4** | chỉ lệch Thấp | chỉ lệch Thấp | chỉ lệch Thấp | chỉ lệch Thấp |
-| **3** | có lệch Vừa, không có Cao | có lệch Vừa, không có Cao | ≤ 3 lệch Vừa, không có Cao | ≤ 3 lệch Vừa, không có Cao |
-| **2** | ≥ 1 lệch Cao | ≥ 1 lệch Cao, hoặc chờ > 1 giây không có chỉ báo | ≥ 4 lệch Vừa, hoặc ≥ 1 Cao | ≥ 4 lệch Vừa, hoặc ≥ 1 Cao |
-| **1** | ≥ 1 lệch Chặn | không làm được việc chính, hoặc lỗi 500 | cùng một việc làm khác cách ở 2 màn | chồng chữ, hoặc tương phản < 3:1 |
+| Điểm | Số vi phạm của mặt đó trên một màn |
+|---|---|
+| **5** | 0 Chặn, 0 Cao, ≤ 1 Vừa |
+| **4** | 0 Chặn, 0 Cao, ≤ 3 Vừa |
+| **3** | 0 Chặn, ≤ 2 Cao |
+| **2** | 0 Chặn, 3–4 Cao |
+| **1** | có Chặn, hoặc ≥ 5 Cao |
 
-- **Ảnh neo 5 của HMT:** khung canvas anh đã chốt (`design/hmt-canvas-9933`, `-abea`, `-9189` và các gói trong CLAUDE.md), có trong repo, ai cũng mở được. Màn đạt 5 phải khớp khung đó và không có lệch.
-- **Sản phẩm ngoài chỉ để tham khảo, không làm thước chấm** (cần tài khoản, agent không mở được): danh sách Odoo 18; trang khách hàng, Home của Stripe Dashboard; danh sách issue của Linear; GA4 Reports snapshot; Metabase dashboard.
+Lệch Thấp ghi vào kết quả nhưng không đổi điểm.
+
+- **Hình mẫu công khai, chỉ để mô tả ĐÚNG/SAI, không làm thước chấm** (mở được không cần tài khoản): GOV.UK Design System, Atlassian Design System, Fluent 2, ảnh trong tài liệu Odoo 18.
 
 Ghi dạng `Đúng 4 · Dễ 3 · Nhất quán 4 · Thẩm mỹ 3 (Dễ: UX-L01 Vừa; Nhất quán: UX-C03 Thấp; Thẩm mỹ: UX-B02 Vừa)`.
 
@@ -306,25 +307,19 @@ Lệch:
 
 ## Phụ lục A. Luật anh Trường đã chốt
 
-Mức **Cao** trừ khi ghi khác; thắng mọi luật UX-xx khi vênh. Không suy rộng ra ngoài chữ anh chốt. PA-01..06 anh chốt trực tiếp cho bộ quy tắc này; PA-07, PA-08 là luật anh đã ghi trong `luat-cho-thiet-ke.md` mà bản nháp vênh (Ra soát 11:07).
+Mức **Cao** trừ khi ghi khác; thắng mọi luật UX-xx khi vênh. Không suy rộng ra ngoài chữ anh chốt. Chỉ gồm PA-01..PA-06 anh chốt trực tiếp cho bộ quy tắc này.
 
 - **PA-01 · Bảng nhiều cột dùng thanh cuộn ngang, không gộp cột.** Không ghép hai trường vào một ô để «vừa màn». Phù hợp WCAG 1.4.10 (bảng được miễn reflow) và NN-DT (cố định tiêu đề, cột đầu). **Ngoại lệ duy nhất:** mã cũ hiện nhỏ dưới mã mới (`luat-cho-thiet-ke.md` §2); không mở rộng sang trường khác.
-- **PA-02 · Không chèn dòng chữ thông báo vào giữa giao diện.** Dùng toast, hộp thoại hoặc gợi ý tại ô. Chặt hơn chuẩn ngoài (Fluent MessageBar, Carbon inline/banner vẫn cho băng thông báo). **Được:** chữ cố định trong chân thẻ giải thích chỉ số (không đổi theo sự kiện). **Không được:** câu báo kết quả, trạng thái, lưu ý chen giữa các khối.
+- **PA-02 · Không chèn dòng chữ thông báo vào giữa giao diện.** Dùng toast, hộp thoại hoặc gợi ý tại ô. Trạng thái cả trang (mất mạng, phiên sắp hết): toast không tự tắt, có nút Đóng (Chat chốt 11:42). Chặt hơn chuẩn ngoài (Fluent MessageBar, Carbon inline/banner vẫn cho băng thông báo). **Được:** chữ cố định trong chân thẻ giải thích chỉ số (không đổi theo sự kiện). **Không được:** câu báo kết quả, trạng thái, lưu ý chen giữa các khối.
   SAI: đoạn «Lưu ý: số liệu tính đến…» chèn giữa hai khối báo cáo. ĐÚNG: «Không tính học sinh hết gói không tái tục» ở chân thẻ Tỉ lệ dừng học.
 - **PA-03 · Bản 390px đúng nội dung bản máy tính** — cùng khối, trường, nút, số; chỉ đổi cách xếp; không ẩn cho gọn. **Phạm vi chấm 390px:** toàn cổng Học tập và Phụ huynh; cổng Giáo viên (ưu tiên laptop, vẫn có bản điện thoại); ở CRM chỉ các màn duyệt (hàng chờ duyệt, duyệt đơn, duyệt yêu cầu buổi, duyệt ticket) và điểm danh vận hành (`luat-cho-thiet-ke.md` §8). Màn CRM khác ghi «không có bản điện thoại», không chấm LỆCH.
 - **PA-04 · Ví dụ, chữ gợi ý, dữ liệu minh hoạ dùng môn Toán** (lớp kiểu `TOAN-K08-CB-A-001`); không tên, SĐT người thật.
 - **PA-05 · Nhãn tiếng Anh giữ nguyên, không dịch:** Filters, Group By, Favorites, Save to Favorites; Stage, Sub-stage, Source, Sub-source, Source type, Medium, Assign, Campaign, Time Table, Done (danh sách chính thức `config/nhan-tieng-anh-giu-nguyen.json`). Thêm nhãn cần anh chốt.
   SAI: «Bộ lọc / Nhóm theo / Yêu thích» trên thanh danh sách.
 - **PA-06 · Bố cục ở thu phóng 80% và 100% (L-11 mục 7):** không lề thừa hai bên; thẻ, ô số, biểu đồ cùng hàng cao bằng nhau; nền trắng kéo tới đáy màn.
-- **PA-07 · Hành động bị chặn: hộp thoại liệt kê lý do, không chỉ làm mờ nút** (`luat-cho-thiet-ke.md` §4). Không có quyền → không hiện nút (UX-G02). Có quyền nhưng trạng thái chặn → nút bấm được, bấm thì hộp thoại liệt kê từng lý do.
-  SAI: nút «Duyệt đơn» xám khi thiếu thông tin. ĐÚNG: bấm «Duyệt đơn» → hộp thoại «Chưa duyệt được: thiếu năm sinh em; chưa chọn lớp».
-- **PA-08 · Giờ học viết số thập phân kèm chữ «giờ»:** `1,5 giờ` (`luat-cho-thiet-ke.md` §2), không `1,5 h`.
-
-Ghi chú (không phải luật, Chat chốt): `luat-cho-thiet-ke.md` §8 còn câu «Báo cáo tổng hợp làm trên Looker Studio», nay đã có BC-11, BC-12 trong ứng dụng.
-
 ## Phụ lục B. Luật nghiệp vụ HMT (Ra soát đề xuất 11:07, Chat chọn)
 
-Nguồn: `luat-cho-thiet-ke.md`, `docs/spec/04`, CLAUDE.md. Đây là luật **nghiệp vụ** của trung tâm dạy Toán, không phải luật thiết kế; tính vào mặt Đúng nghiệp vụ. Chat chọn luật nào giữ.
+Nguồn: `luat-cho-thiet-ke.md`, `docs/spec/04`, CLAUDE.md. Đây là luật **nghiệp vụ / tham khảo** lấy từ tài liệu của đội, không phải luật thiết kế độc lập; chỉ tính vào mặt Đúng nghiệp vụ, không tính vào Dễ dùng, Thẩm mỹ. Chat chọn luật nào giữ.
 
 - **HMT-01 · Cao** · §3, R-TIEN-02: danh sách Báo giá, Đơn hàng, Phiếu thu, Phiếu tái tục, Ghi danh **không có nút Tạo** (sinh từ luồng).
 - **HMT-02 · Cao** · §4, R-CRM-02: thanh trạng thái đầu bản ghi đúng thứ tự bước của spec; bước chỉ đi tới thì không có nút lùi (Cơ hội L1→L8).
@@ -338,13 +333,6 @@ Nguồn: `luat-cho-thiet-ke.md`, `docs/spec/04`, CLAUDE.md. Đây là luật **n
 - **HMT-10 · Cao** · CLAUDE.md: không `alert`, `confirm`, `prompt` của trình duyệt (luật cứng; xem UX-D05).
 - **HMT-11 · Vừa** · lịch học, buổi: ngày kèm thứ (`T2 22/12`) ở mọi màn lịch, buổi; giờ dạng `18:00–19:30`.
 - **HMT-12 · Cao** · báo cáo: mỗi chỉ số có định nghĩa ở chú thích hoặc khi rê (tử số / mẫu số, kỳ tính); số chụp tại một ngày ghi rõ «tính tới hôm nay» hoặc ngày cụ thể.
-
-## Câu hỏi mở (đã có ý Ra soát 11:07, chờ Chat/anh chốt)
-
-1. **Toast cho lỗi:** giữ UX-D02. Lỗi không gắn được vào ô → toast không tự tắt, có nút Đóng. (Ra soát đồng ý.)
-2. **PA-02 với trạng thái cả trang** (mất mạng, phiên sắp hết): đề xuất toast không tự tắt. **Cần anh chốt.**
-3. **Chú thích trong thẻ:** được, nếu là chữ cố định giải thích chỉ số ở chân thẻ — đã ghi vào PA-02.
-4. **Material 3:** bỏ (Fluent 2 và WCAG đủ nguồn). Bản này không dẫn M3.
-5. **Sản phẩm neo:** thay bằng khung canvas đã chốt; sản phẩm ngoài chỉ tham khảo (mục 3).
-6. **Phụ lục B:** Chat chọn luật HMT-xx nào giữ. Lưu ý anh 09:55 muốn luật thiết kế độc lập với tài liệu đội; Phụ lục B là luật nghiệp vụ (spec), PA-07, PA-08 là luật anh đã ghi — tách riêng để không lẫn vào luật UX-xx.
-7. **`luat-cho-thiet-ke.md` §8 «Looker Studio»:** câu cũ, có sửa luật không.
+- **HMT-13 · Cao** · `luat-cho-thiet-ke.md` §4 (trước là PA-07): hành động bị chặn thì hộp thoại liệt kê lý do, không chỉ làm mờ nút. Không có quyền → không hiện nút (UX-G02). Có quyền nhưng trạng thái chặn → nút bấm được, bấm thì hộp thoại liệt kê từng lý do.
+  SAI: nút «Duyệt đơn» xám khi thiếu thông tin. ĐÚNG: bấm «Duyệt đơn» → hộp thoại «Chưa duyệt được: thiếu năm sinh em; chưa chọn lớp».
+- **HMT-14 · Vừa** · `luat-cho-thiet-ke.md` §2 (trước là PA-08): giờ học viết số thập phân kèm chữ «giờ»: `1,5 giờ`, không `1,5 h`.
