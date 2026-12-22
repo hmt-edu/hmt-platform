@@ -25,3 +25,16 @@ export function runImport(
     },
   );
 }
+
+/** QT-L5 (mig 979): lần nạp gần nhất của mỗi loại (không có tên tệp). */
+export type ImportLast = {
+  kind: string;
+  at: string;
+  rows_total: number;
+  imported_count: number;
+  duplicate_count: number;
+  error_count: number;
+  importer_name: string | null;
+};
+export const listImportLast = (supabase: SupabaseClient) =>
+  rpc<ImportLast[]>(supabase, 'list_import_last', {});

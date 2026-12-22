@@ -10,7 +10,7 @@ import { SECTIONS, monthLabel, sectionId, type SectionKey, type Tier } from './r
 /** Công thức dưới tiêu đề mỗi phần, chép từ bản mẫu. */
 const SECTION_NOTE: Record<SectionKey, string> = {
   ketqua: 'Doanh số = DS mới + DS tái tục',
-  tuyensinh: 'HS mới = HS đã test × Tỉ lệ chốt sau test',
+  tuyensinh: 'HS mới = HS hoàn thành phiếu test × Tỉ lệ chốt sau test',
   taituc: 'DS tái tục = Phiếu đến lượt × Tỉ lệ tái tục × DS trên mỗi phiếu chốt',
   lop: 'Quy mô lớp · lớp yếu nhất lên đầu bảng',
 };

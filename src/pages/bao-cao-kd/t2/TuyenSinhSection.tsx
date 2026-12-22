@@ -163,8 +163,8 @@ export function TuyenSinhCards({ ts }: { ts: Section<TuyenSinh> }) {
       <ChartCard
         span="s6"
         sec="tuyensinh"
-        eb="HS đã test theo học lực"
-        title={`${fN(m7.value)} học sinh đã test trong kỳ`}
+        eb="Phiếu test hoàn thành theo học lực"
+        title={`${fN(m7.value)} học sinh hoàn thành phiếu test trong kỳ`}
         foot={TESTED_NOTE}
         tools={
           <DataChip why="Hàm báo cáo chỉ trả học lực của kỳ này; chưa có tháng trước và số hệ thống để so." />
