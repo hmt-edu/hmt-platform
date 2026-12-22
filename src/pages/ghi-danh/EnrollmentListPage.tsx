@@ -13,7 +13,9 @@ import { useSearchParams } from 'react-router';
 import { ListScreen } from '../../list/ListScreen';
 import { errorOf, useIntSetting } from '../../lib/db';
 import { useDebounced } from '../../lib/useDebounced';
+import { ViewBranchChip } from '../../layout/ViewBranchChip';
 import { useAccess } from '../../nav/AccessContext';
+import { withViewBranch } from '../../nav/viewBranch';
 import { buildLeadGroupTree } from '../lead/leadGroups';
 import { useLeadCatalogs } from '../lead/useCatalogs';
 import { useLeafRows } from '../lead/useLeadData';
@@ -69,13 +71,19 @@ export function EnrollmentListPage() {
   const [paging, setPaging] = useListMemory('paging', { key: '', page: 0 }, isPlainObject);
 
   const debouncedSearch = useDebounced(state.search);
+  // UX-K02: ô «Cơ sở đang xem» ở thanh trên là phạm vi của danh sách; mở từ một đơn thì theo đơn đó, không thu hẹp thêm.
+  const viewBranch = parentOrder ? null : access.branchFilter;
   const filters = useMemo(
-    () => ({
-      ...buildEnrollFilters({ ...state, search: debouncedSearch }, statusCodes),
-      // Mở từ nút số đếm «Ghi danh» của đơn hoặc phiếu thu: chỉ ghi danh của đơn đó; bỏ chip thì về danh sách chung.
-      ...(parentOrder ? { order_id: parentOrder } : {}),
-    }),
-    [state, debouncedSearch, statusCodes, parentOrder],
+    () =>
+      withViewBranch(
+        {
+          ...buildEnrollFilters({ ...state, search: debouncedSearch }, statusCodes),
+          // Mở từ nút số đếm «Ghi danh» của đơn hoặc phiếu thu: chỉ ghi danh của đơn đó; bỏ chip thì về danh sách chung.
+          ...(parentOrder ? { order_id: parentOrder } : {}),
+        },
+        viewBranch,
+      ),
+    [state, debouncedSearch, statusCodes, parentOrder, viewBranch],
   );
   const sortValue = enrollSortParam(sort);
   const pagingKey = `${JSON.stringify(filters)}|${sortValue}`;
@@ -128,6 +136,7 @@ export function EnrollmentListPage() {
   return (
     <>
       <ListScreen
+        belowToolbar={<ViewBranchChip branchId={viewBranch} />}
         parent={
           parentOrder
             ? {

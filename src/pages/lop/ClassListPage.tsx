@@ -14,7 +14,9 @@ import { KanbanBoard } from '../../list/Kanban';
 import { ListScreen } from '../../list/ListScreen';
 import { errorOf, useIntSetting } from '../../lib/db';
 import { useDebounced } from '../../lib/useDebounced';
+import { ViewBranchChip } from '../../layout/ViewBranchChip';
 import { useAccess } from '../../nav/AccessContext';
+import { withViewBranch } from '../../nav/viewBranch';
 import { Spinner } from '../../ui/Feedback';
 import { useToast } from '../../ui/toastContext';
 import { buildLeadGroupTree } from '../lead/leadGroups';
@@ -54,9 +56,11 @@ export function ClassListPage() {
 
   const canCreate = access.can('CLASS', 'TAO');
   const debounced = useDebounced(state.search);
+  // UX-K02: ô «Cơ sở đang xem» ở thanh trên là phạm vi của danh sách (như Lead, Cơ hội, Phiếu Test).
+  const { branchFilter } = access;
   const filters = useMemo(
-    () => buildClassFilters({ ...state, search: debounced }),
-    [state, debounced],
+    () => withViewBranch(buildClassFilters({ ...state, search: debounced }), branchFilter),
+    [state, debounced, branchFilter],
   );
   const sortValue = classSortParam(sort?.key ?? null, sort?.direction ?? null);
   const pagingKey = `${JSON.stringify(filters)}|${sortValue}`;
@@ -123,6 +127,7 @@ export function ClassListPage() {
 
   return (
     <ListScreen
+      belowToolbar={<ViewBranchChip branchId={branchFilter} />}
       config={config}
       state={state}
       onStateChange={setState}

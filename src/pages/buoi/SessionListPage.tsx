@@ -13,7 +13,9 @@ import { ListScreen } from '../../list/ListScreen';
 import type { ListState } from '../../list/types';
 import { errorOf, useIntSetting } from '../../lib/db';
 import { useDebounced } from '../../lib/useDebounced';
+import { ViewBranchChip } from '../../layout/ViewBranchChip';
 import { useAccess } from '../../nav/AccessContext';
+import { withViewBranch } from '../../nav/viewBranch';
 import { buildLeadGroupTree } from '../lead/leadGroups';
 import { useLeadCatalogs } from '../lead/useCatalogs';
 import { useLeafRows } from '../lead/useLeadData';
@@ -73,12 +75,18 @@ function SessionList({ classId, startPending }: { classId: string | null; startP
   const [paging, setPaging] = useListMemory('paging', { key: '', page: 0 }, isPlainObject);
 
   const debouncedSearch = useDebounced(state.search);
+  // UX-K02: ô «Cơ sở đang xem» ở thanh trên là phạm vi của danh sách; mở buổi của một lớp thì theo lớp đó, không thu hẹp thêm.
+  const viewBranch = classId ? null : access.branchFilter;
   const filters = useMemo(
-    () => ({
-      ...buildSessionFilters({ ...state, search: debouncedSearch }, statusCodes),
-      ...(classId ? { class_id: classId } : {}),
-    }),
-    [state, debouncedSearch, statusCodes, classId],
+    () =>
+      withViewBranch(
+        {
+          ...buildSessionFilters({ ...state, search: debouncedSearch }, statusCodes),
+          ...(classId ? { class_id: classId } : {}),
+        },
+        viewBranch,
+      ),
+    [state, debouncedSearch, statusCodes, classId, viewBranch],
   );
   const sortValue = sessionSortParam(sort);
   const pagingKey = `${JSON.stringify(filters)}|${sortValue}`;
@@ -141,6 +149,7 @@ function SessionList({ classId, startPending }: { classId: string | null; startP
     <>
       <ListScreen
         {...bulkDone.listProps}
+        belowToolbar={<ViewBranchChip branchId={viewBranch} />}
         config={config}
         state={state}
         onStateChange={setState}
