@@ -53,5 +53,42 @@ select is((select (j ->> 'classes')::int from hd), 2, 'Q-130: thẻ «Lớp đan
 select is((select (j -> 'by_branch' -> 0 ->> 'total')::int from m17), 2, 'Q-130: M17 tổng lớp đếm theo nhóm');
 select is((select (j ->> 'n')::int from m17), (select (j ->> 'value')::int from sc), 'M17: mẫu số bằng «Lớp đang chạy»');
 
+-- (4) M16: lấp đầy LD 2/10, LH 1/10, LA 1/10 đều dưới ngưỡng thấp mặc định nên đều VANG; nhóm G là MỘT ô VANG.
+create temp table m16 as select app.bckd_e_m16('T1', pg_temp.t(), array[pg_temp.id('X')]) as j;
+select is((select (j ->> 'n')::int from m16), 2, 'Q-130: M16 số lớp đếm theo nhóm');
+select is((select (j #>> '{buckets,VANG}')::int from m16),
+          (select count(distinct coalesce(c.group_id, c.id))::int from app.bckd_e_fill(array[pg_temp.id('X')], pg_temp.t()) f
+             join app.class c on c.id = f.class_id where f.bucket = 'VANG'),
+          'Q-130: ô lấp đầy đếm theo nhóm (nhóm lấy ô xấu nhất)');
+select is((select (j -> 'by_branch' -> 0 ->> 'VANG')::int + (j -> 'by_branch' -> 0 ->> 'VUA')::int + (j -> 'by_branch' -> 0 ->> 'DAY')::int
+                  + (j -> 'by_branch' -> 0 ->> 'CHUA_DAT')::int from m16), 2, 'Q-130: các ô của cơ sở cộng lại bằng số nhóm, không đếm trùng');
+select is((select (j ->> 'value')::numeric from m16), app.bckd_pct(4, 30), 'Q-130: phần trăm lấp đầy M16 vẫn theo từng lớp');
+
+-- (5) Bảng lớp: total theo nhóm, vẫn mỗi lớp một dòng.
+create temp table u (key text primary key, id uuid not null default gen_random_uuid());
+insert into u (key) values ('bm');
+insert into auth.users (id, aud, role, email) select id, 'authenticated', 'authenticated', key || '@bc960.hoamatoan.invalid' from u;
+insert into app.user_account (id, display_name, login_name, branch_id, must_change_password)
+select id, 'Giả bm', key || '@bc960.hoamatoan.invalid', pg_temp.id('X'), false from u;
+insert into app.user_role (user_id, role_code) select id, 'BRANCH_MANAGER' from u;
+create function pg_temp.claims(p_user uuid, p_aal text) returns void language plpgsql security definer as $$
+declare v_result jsonb;
+begin
+  v_result := app.custom_access_token_hook(jsonb_build_object('user_id', p_user,
+                'claims', jsonb_build_object('sub', p_user, 'role', 'authenticated', 'aal', p_aal)));
+  perform set_config('request.jwt.claims', (v_result -> 'claims')::text, true);
+end $$;
+grant execute on all functions in schema pg_temp to public;
+grant select on k, u to authenticated;
+create temp table ct (j jsonb);
+grant all on ct to authenticated;
+set local role authenticated;
+select pg_temp.claims((select id from u where key = 'bm'), 'aal1');
+insert into ct select app.report_class_table(pg_temp.id('X'));
+reset role;
+select is((select (j ->> 'total')::int from ct), 2, 'Q-130: bảng lớp total đếm theo nhóm');
+select is((select (j ->> 'row_total')::int || '/' || jsonb_array_length(j -> 'rows') from ct), '3/3',
+          'Q-130: bảng lớp vẫn mỗi lớp một dòng (Đại, Hình riêng), row_total là số dòng');
+
 select * from finish();
 rollback;
