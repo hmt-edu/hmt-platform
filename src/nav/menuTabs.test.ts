@@ -8,6 +8,7 @@ import {
   visibleMenu,
   type MenuAccess,
 } from './crmMenu';
+import { activeSlug } from './menuTree';
 
 const admin: MenuAccess = { can: () => true, canAnyModule: () => true, featureOn: () => true };
 const group = (access: MenuAccess, id: string) => {
@@ -93,14 +94,19 @@ describe('menu đợt 1 (A-26-11)', () => {
     expect(checkRoute(CRM_MENU, 'sap-het-gio', off).status).toBe('feature-off');
   });
 
-  it('Cấu hình và Quản trị chia nhóm con liền nhau; Lên khối ở Quản trị', () => {
+  it('Soi UX GD-07: đang ở Sắp hết giờ thì chỉ nhóm gốc (Chăm sóc khách hàng) sáng, lối tắt ở Đào tạo không sáng', () => {
+    expect(activeSlug(group(admin, 'cham-soc'), '/crm/sap-het-gio')).toBe('sap-het-gio');
+    expect(activeSlug(group(admin, 'dao-tao'), '/crm/sap-het-gio')).toBeNull();
+  });
+
+  it('Cấu hình và Quản trị chia nhóm con liền nhau; Lên khối ẩn khỏi menu (Q-124)', () => {
     const subs = (id: string) =>
       group(admin, id)
         .entries.map((e) => e.sub)
         .filter((s, i, all) => s !== all[i - 1]);
     expect(subs('cau-hinh')).toEqual(['Bán hàng', 'Đào tạo', 'Chăm sóc']);
     expect(subs('quan-tri')).toEqual(['Tài khoản', 'Quyền', 'Hệ thống', 'Nhật ký', undefined]);
-    expect(sidebar('quan-tri')).toContain('len-khoi-dau-nam');
+    expect(sidebar('quan-tri')).not.toContain('len-khoi-dau-nam');
     expect(sidebar('khach-hang')).toEqual(['phu-huynh', 'hoc-sinh']);
   });
 });

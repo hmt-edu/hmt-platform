@@ -176,7 +176,7 @@ select is((select count(*)::int from app.class_slot where class_id = pg_temp.c('
 -- ================= Huỷ, đóng (R-LOP-04) =================
 select pg_temp.sudo($$update app.class_session set status_code = 'DONE' where class_id = pg_temp.c('a') and session_no = 1$$);
 select is(pg_temp.op_status(pg_temp.c('a')), 'DANG_HOC', 'Tình trạng vận hành: Đang học khi có buổi Done (R-LOP-05)');
-select is(pg_temp.err($$select app.transition_class(pg_temp.c('a'), 'HUY')$$), 'HMT_LOP_DA_CO_BUOI_DONE', 'Chặn: huỷ lớp đã có buổi Done (R-LOP-04)');
+select is(pg_temp.err($$select app.transition_class(pg_temp.c('a'), 'HUY', 'Lý do giả')$$), 'HMT_LOP_DA_CO_BUOI_DONE', 'Chặn: huỷ lớp đã có buổi Done (R-LOP-04)');
 select is((app.transition_class(pg_temp.c('a'), 'DA_DONG')) ->> 'to', 'DA_DONG', 'Đúng: đóng lớp khi không còn học sinh còn giờ (R-LOP-04)');
 select is(pg_temp.op_status(pg_temp.c('a')), 'DA_KET_THUC', 'Tình trạng vận hành: Đã kết thúc khi lớp Đã đóng (R-LOP-05)');
 select is(pg_temp.err($$select app.save_class_timetable(pg_temp.c('a'), '[]'::jsonb)$$), 'HMT_LOP_DA_KHOA', 'Chặn: lớp đã đóng không sửa Time Table');
@@ -184,14 +184,14 @@ select is(pg_temp.err($$select app.save_class_timetable(pg_temp.c('a'), '[]'::js
 -- Huỷ lớp chưa có buổi Done: các buổi chưa Done chuyển Huỷ không tính phí.
 select pg_temp.claims(pg_temp.uid('cskh1'), 'aal1');
 select pg_temp.mk('h', pg_temp.data());
-select is((app.transition_class(pg_temp.c('h'), 'HUY')) ->> 'to', 'HUY', 'Đúng: Nháp huỷ được, người có quyền Sửa bấm được');
+select is((app.transition_class(pg_temp.c('h'), 'HUY', 'Lý do giả')) ->> 'to', 'HUY', 'Đúng: Nháp huỷ được, người có quyền Sửa bấm được');
 select pg_temp.mk('h2', pg_temp.data('{}'::jsonb, 'gv2'));  -- (808: tránh trùng giờ giáo viên)
 select app.transition_class(pg_temp.c('h2'), 'DA_TRINH');
-select is(pg_temp.err($$select app.transition_class(pg_temp.c('h2'), 'HUY')$$), 'HMT_KHONG_CO_QUYEN', 'Chặn: CSKH không huỷ lớp đã trình (cần quyền Huỷ)');
+select is(pg_temp.err($$select app.transition_class(pg_temp.c('h2'), 'HUY', 'Lý do giả')$$), 'HMT_KHONG_CO_QUYEN', 'Chặn: CSKH không huỷ lớp đã trình (cần quyền Huỷ)');
 select pg_temp.claims(pg_temp.uid('bm1'), 'aal1');
 select app.transition_class(pg_temp.c('h2'), 'DA_XAC_NHAN');
 select app.transition_class(pg_temp.c('h2'), 'DA_DUYET');
-select is((app.transition_class(pg_temp.c('h2'), 'HUY')) ->> 'to', 'HUY', 'Đúng: quản lý cơ sở huỷ lớp đã duyệt chưa có buổi Done (R-LOP-04)');
+select is((app.transition_class(pg_temp.c('h2'), 'HUY', 'Lý do giả')) ->> 'to', 'HUY', 'Đúng: quản lý cơ sở huỷ lớp đã duyệt chưa có buổi Done (R-LOP-04)');
 select is((select count(*)::int from app.class_session where class_id = pg_temp.c('h2') and status_code <> 'HUY_KHONG_PHI'), 0, 'Huỷ lớp: các buổi chưa Done thành Huỷ không tính phí');
 
 -- ================= Nhóm lớp (R-LOP-14) và lặp 2 tuần (R-LOP-13) =================

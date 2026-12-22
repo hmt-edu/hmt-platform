@@ -36,9 +36,11 @@ const entryPath = (slug: string) => (slug ? `/crm/${slug}` : '/crm');
  * null nếu trang không thuộc nhóm.
  */
 export function activeSlug(group: MenuGroup, pathname: string): string | null {
+  // Lối tắt (alias) không làm nhóm của nó sáng: chỉ mục gốc sáng (Soi UX GD-07, dòng 74).
+  const own = group.entries.filter((e) => !e.alias);
   const entry =
-    group.entries.find((e) => entryPath(e.slug) === pathname) ??
-    group.entries.find((e) => e.slug !== '' && pathname.startsWith(`${entryPath(e.slug)}/`));
+    own.find((e) => entryPath(e.slug) === pathname) ??
+    own.find((e) => e.slug !== '' && pathname.startsWith(`${entryPath(e.slug)}/`));
   if (!entry) return null;
   const rows = sidebarEntries(group);
   return rows.some((r) => r.slug === entry.tabOf) ? (entry.tabOf ?? entry.slug) : entry.slug;

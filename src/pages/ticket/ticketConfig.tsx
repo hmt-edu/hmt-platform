@@ -116,7 +116,13 @@ export function buildTicketConfig(
         defaultVisible: false,
         render: (r) => r.sender_name ?? MUTED,
       },
-      { key: 'branch', label: 'Cơ sở', defaultVisible: false, render: (r) => r.branch_code },
+      // Soi UX CS-01: người xem nhiều cơ sở cần biết ticket của cơ sở nào nên cột hiện mặc định; người một cơ sở thì ẩn.
+      {
+        key: 'branch',
+        label: 'Cơ sở',
+        defaultVisible: access.seesAllBranches,
+        render: (r) => r.branch_code,
+      },
       { key: 'created', label: 'Tạo lúc', render: (r) => formatDateTime(r.created_at) },
     ],
     quickGroups: [

@@ -306,7 +306,7 @@ export function useClassTable(limit: number, kind: ClassKind = null) {
     // Đổi cơ sở thì chờ số mới; Xem thêm, nút loại lớp hay Làm mới thì giữ bảng đang xem.
     placeholderData: keepWithin(queryKey, [2]), // allow-number: vị trí cơ sở trong queryKey
     queryFn: () =>
-      rpc<{ total: number; rows: ClassRow[] }>(supabase, 'report_class_table', {
+      rpc<{ total: number; row_total?: number; rows: ClassRow[] }>(supabase, 'report_class_table', {
         p_branch: branch?.id,
         p_limit: limit,
         p_offset: 0,

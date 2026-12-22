@@ -23,7 +23,12 @@ import { PRIVATE_TYPE, organizationText, remainingClassPath } from './classForm'
 import { OPERATING_LABEL, type ClassRecord } from './classTypes';
 import { ClassTimeTable } from './ClassTimeTable';
 import { defaultDayTab } from './classForm';
-import { transitionClass, useClassRecord, useRefreshClasses } from './useClassData';
+import {
+  transitionClass,
+  useClassCancelPreview,
+  useClassRecord,
+  useRefreshClasses,
+} from './useClassData';
 import { FromLink } from '../../layout/FromLink';
 import { useNavigateFrom } from '../../layout/crumbTrail';
 import { maCuHienThi } from '../../lib/maCu';
@@ -72,6 +77,8 @@ function ClassView({ record }: { record: ClassRecord }) {
   const [note, setNote] = useState('');
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  // Mig 943: hộp Huỷ lớp nêu hậu quả (số buổi sẽ huỷ, số học sinh đang xếp trong lớp).
+  const cancelPreview = useClassCancelPreview(record.id, pending?.to === 'HUY');
   useCrumbTail(record.code);
 
   const edit = editKind(record.status_code);
@@ -384,11 +391,18 @@ function ClassView({ record }: { record: ClassRecord }) {
           title={pending.title}
           subtitle={pending.description}
           confirmLabel={pending.label}
+          tone={pending.danger ? 'danger' : 'primary'}
+          cancelLabel={pending.to === 'HUY' ? 'Quay lại' : undefined}
           canSubmit={!pending.noteRequired || note.trim() !== ''}
           busy={busy}
           error={error}
           onSubmit={() => void run()}
         >
+          {pending.to === 'HUY' && cancelPreview.data && (
+            <Alert tone="warning">
+              {`Sẽ huỷ ${cancelPreview.data.sessions} buổi chưa Hoàn thành (giáo viên mất lịch các buổi này, không tạo buổi bù). ${cancelPreview.data.students} học sinh đang xếp trong lớp cần được xếp lớp khác.`}
+            </Alert>
+          )}
           <TextAreaField
             label={pending.noteRequired ? 'Lý do' : 'Ghi chú'}
             required={pending.noteRequired}

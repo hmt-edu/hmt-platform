@@ -81,6 +81,8 @@ test('CSKH mở hộp thoại tạo phiếu Bảo lưu và thấy lỗi từng �
   await dialog.getByRole('button', { name: 'Tạo và gửi duyệt', exact: true }).click();
   await expect(dialog.getByText('Chọn ghi danh.')).toBeVisible();
   await expect(dialog.getByText('Chọn lý do.')).toBeVisible();
-  await expect(dialog.getByText('Nhập số tháng bảo lưu (từ 1).')).toBeVisible();
+  // Mig 968 (Q-135): phiếu Bảo lưu nhập ngày bắt đầu và ngày học lại thay số tháng.
+  await expect(dialog.getByText('Chọn ngày bắt đầu.')).toBeVisible();
+  await expect(dialog.getByText('Chọn ngày học lại.')).toBeVisible();
   await expect(dialog.getByText('Nhập lý do của phiếu.')).toBeVisible();
 });
