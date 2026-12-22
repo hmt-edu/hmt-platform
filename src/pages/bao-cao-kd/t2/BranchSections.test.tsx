@@ -284,6 +284,7 @@ vi.mock('./useT2Data', () => ({
     refetch: () => undefined,
   }),
   useFillThresholds: () => ({ data: { low: 50, high: 90 } }),
+  useAttendWindowDays: () => ({ data: 30 }), // allow-number: giá trị tham số giả trong bài
   useClassTable: () => ({
     data: {
       total: 1,
@@ -387,6 +388,12 @@ describe('Chi tiết cơ sở · Kết quả, Tuyển sinh (14.3)', () => {
     // Cột Giáo viên theo bản mẫu (lỗi soi staging 22/12).
     expect(screen.getByRole('columnheader', { name: 'Giáo viên' })).toBeTruthy();
     expect(screen.getByText('Giáo viên giả')).toBeTruthy();
+    // Chat chốt 16.6: bảng lớp lấy lớp HÔM NAY, tiêu đề ghi rõ (không theo kỳ đã chọn); chuyên cần ở tiêu đề thẻ là cả kỳ.
+    expect(
+      screen.getByText('Bảng lớp · Lớp đang chạy hôm nay · chuyên cần 30 ngày gần nhất'),
+    ).toBeTruthy();
+    expect(screen.getByText(/^Chuyên cần cả kỳ /)).toBeTruthy();
+    expect(screen.getByText(/điểm cuối đường là tuần cuối/)).toBeTruthy();
   });
 });
 

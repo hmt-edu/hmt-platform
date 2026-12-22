@@ -6,7 +6,13 @@ import { fN, fP, statusOf, type Status } from '../charts/format';
 import { ChartCard, Seg } from '../charts/parts';
 import { StripChart } from '../charts/shapes';
 import { gradeLabel, pct01, pctCss, ratio } from './t2Logic';
-import { useClassTable, useFillThresholds, type Lop, type Section } from './useT2Data';
+import {
+  useAttendWindowDays,
+  useClassTable,
+  useFillThresholds,
+  type Lop,
+  type Section,
+} from './useT2Data';
 
 const DIMS = [
   ['grade', 'Khối'],
@@ -142,6 +148,7 @@ const lvl = (bad: number): Status => (bad >= 2 ? 'b' : bad === 1 ? 'w' : 'g'); /
 function ClassTable() {
   const [all, setAll] = useState(false);
   const q = useClassTable(all ? TABLE_MAX : TABLE_FIRST);
+  const win = useAttendWindowDays().data;
   const total = q.data?.total ?? 0;
   const cell = (v: number | null, st: string | null) => {
     const s = statusOf(st);
@@ -155,7 +162,11 @@ function ClassTable() {
   return (
     <div className="card anim in s12 hauto" data-sec="lop">
       <div className="ch-top">
-        <span className="eb">Bảng lớp</span>
+        {/* Chat chốt 16.6: bảng lấy lớp đang chạy HÔM NAY, không theo kỳ đã chọn; tiêu đề ghi rõ để khỏi hiểu nhầm. */}
+        <span className="eb">
+          Bảng lớp · Lớp đang chạy hôm nay
+          {win != null ? ` · chuyên cần ${fN(win)} ngày gần nhất` : ''}
+        </span>
         <span className="ch-tools">
           <span className="leg">
             <span>
