@@ -158,7 +158,8 @@ test('Trang phiếu Chờ giáo viên chấm: thanh trạng thái chỉ đọc, 
   await expect(page.getByRole('button', { name: 'Học sinh 1' })).toBeDisabled();
   await expect(page.getByRole('button', { name: 'Cơ hội gốc 1' })).toBeEnabled();
   await expect(page.getByRole('button', { name: 'Lead gốc 1' })).toBeEnabled();
-  await expect(completeButton(page)).toBeDisabled();
+  // HMT-13: chưa có điểm thì nút Hoàn thành báo lý do khi bấm, không khoá cứng (lô C4).
+  await expect(completeButton(page)).toHaveAttribute('data-blocked', 'true');
   await expect(page.getByRole('button', { name: 'Gợi ý lớp' })).toHaveCount(0);
   await page.getByRole('button', { name: 'Nhập kết quả' }).click();
   const dialog = dialogOf(page, 'Nhập kết quả');
@@ -189,7 +190,8 @@ test('Nhập kết quả thay giáo viên rồi Hoàn thành; sau đó lùi về
     'aria-current',
     'step',
   );
-  await expect(page.getByRole('button', { name: 'Gợi ý lớp' })).toBeDisabled();
+  // «Gợi ý lớp» chưa có tính năng nên không hiện (lô C4 Soi UX 22/12).
+  await expect(page.getByRole('button', { name: 'Gợi ý lớp' })).toHaveCount(0);
   // Lùi từ Hoàn thành về Nháp: bắt lý do.
   await page.getByRole('button', { name: 'Lùi về Nháp', exact: true }).click();
   const back = dialogOf(page, 'Đưa về Nháp');

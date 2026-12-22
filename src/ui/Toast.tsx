@@ -35,7 +35,10 @@ export function ToastProvider({
   );
   const show = useCallback((toast: ToastInput) => {
     setItems((current) =>
-      [...current, { ...toast, id: Date.now() + Math.random() }].slice(-MAX_VISIBLE),
+      [
+        ...(toast.scope ? current.filter((t) => t.scope !== toast.scope) : current),
+        { ...toast, id: Date.now() + Math.random() },
+      ].slice(-MAX_VISIBLE),
     );
   }, []);
   const remove = (id: number) => setItems((current) => current.filter((t) => t.id !== id));

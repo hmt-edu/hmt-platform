@@ -142,7 +142,10 @@ export function DetailField({
   // Quyết định anh Trường 26/11/2026 (thay Mẫu B6): trường trống vẫn hiện nhãn, giá trị để trống (không «—»).
   // Trường chỉ áp dụng theo trạng thái, loại hay vai thì màn tự không dựng.
   return (
-    <div className="grid min-h-8 grid-cols-1 items-center gap-1 py-1 sm:grid-cols-[150px_minmax(0,1fr)] sm:gap-2">
+    <div
+      data-field-error={editing && error ? true : undefined}
+      className="grid min-h-8 grid-cols-1 items-center gap-1 py-1 sm:grid-cols-[150px_minmax(0,1fr)] sm:gap-2"
+    >
       <dt className="text-body font-semibold">
         {label}
         {required && editing && <span className="text-on-danger-subtle"> *</span>}
