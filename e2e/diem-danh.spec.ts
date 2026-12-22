@@ -37,7 +37,9 @@ test('Điểm danh: bấm một nút là lưu; chọn hai em gán cùng lúc', a
     'true',
   );
   // Soi UX Đào tạo dòng 64: lưu xong có toast ghi tên em và trạng thái, kèm Hoàn tác.
-  await expect(page.getByText(`Đã lưu điểm danh ${seed.names[1]}: Đi muộn`)).toBeVisible();
+  await expect(
+    page.getByText(`Đã lưu điểm danh ${seed.names[1]}: Đi muộn`, { exact: true }),
+  ).toBeVisible();
   await expect(page.getByRole('button', { name: 'Hoàn tác' }).first()).toBeVisible();
 
   for (const name of [seed.names[0], seed.names[2]]) {
