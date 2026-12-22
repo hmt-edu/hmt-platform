@@ -3,6 +3,7 @@ import type { SupabaseClient } from '@supabase/supabase-js';
 import { keepPreviousData, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useCallback } from 'react';
 import { rpc, useDb } from '../../lib/db';
+import type { GroupCounts } from '../lead/leadTypes';
 import type { PromotionBatches, PromotionPreview, RunResult } from './gradePromotionTypes';
 
 export function usePromotionPreview(
@@ -32,6 +33,22 @@ export function usePromotionBatches() {
   });
 }
 
+/** Số em theo trường nhóm (Group By ở máy chủ, tối đa hai cấp): app.grade_promotion_group_counts, bộ lọc như preview_grade_promotion. */
+export function usePromotionGroupCounts(filters: Record<string, unknown>, fields: string[]) {
+  const supabase = useDb();
+  return useQuery({
+    queryKey: ['grade-promotion-groups', filters, fields],
+    retry: false,
+    enabled: fields.length > 0,
+    placeholderData: keepPreviousData,
+    queryFn: () =>
+      rpc<GroupCounts>(supabase, 'grade_promotion_group_counts', {
+        p_filters: filters,
+        p_fields: fields,
+      }),
+  });
+}
+
 export function useRefreshPromotion() {
   const client = useQueryClient();
   return useCallback(
@@ -39,6 +56,7 @@ export function useRefreshPromotion() {
       Promise.all([
         client.invalidateQueries({ queryKey: ['grade-promotion-preview'] }),
         client.invalidateQueries({ queryKey: ['grade-promotion-batches'] }),
+        client.invalidateQueries({ queryKey: ['grade-promotion-groups'] }),
       ]),
     [client],
   );
