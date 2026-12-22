@@ -65,6 +65,10 @@ values (gen_random_uuid(), 'GD967-2D', pg_temp.id('s2'), pg_temp.id('p'), pg_tem
 insert into app.enrollment_class (enrollment_id, class_id, branch_id, start_date)
 select e.id, case e.code when 'GD967-2D' then pg_temp.id('LD') else pg_temp.id('LH') end, pg_temp.id('X'), pg_temp.t() - 60
   from app.enrollment e where e.code in ('GD967-2D', 'GD967-2H');
+-- Buổi sắp tới (Nháp) của hai lớp Toán: đơn từ phiếu lấy ngày vào lớp là buổi sắp tới (HMT_NGAY_VAO_LOP_SAI nếu không có).
+insert into app.class_session (class_id, branch_id, session_date, start_time, end_time, status_code)
+select c.cid, pg_temp.id('X'), pg_temp.t() + 7, '18:00', '19:30', 'NHAP'
+  from (values (pg_temp.id('LD')), (pg_temp.id('LH'))) c (cid);
 set local session_replication_role = origin;
 
 select ok(not app.upsale_has_math_line(pg_temp.id('t1')), 'Chặn: dòng gói Kèm riêng môn Toán không gắn lớp không chốt Toán lớp chung');
