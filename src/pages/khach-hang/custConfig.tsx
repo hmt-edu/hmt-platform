@@ -46,7 +46,8 @@ const STATUS_TONE: Record<StudentStatus, 'success' | 'warning' | 'neutral' | 'in
   TIEM_NANG: 'info',
 };
 
-export function buildParentConfig(branches: Option[]): ListConfig<ParentRow> {
+/** canMoney: người xem được Phiếu thu mới có bộ lọc Số dư (máy chủ cũng chặn, mig 996). */
+export function buildParentConfig(branches: Option[], canMoney = false): ListConfig<ParentRow> {
   return {
     screenCode: 'KH-01',
     title: 'Phụ huynh',
@@ -105,6 +106,22 @@ export function buildParentConfig(branches: Option[]): ListConfig<ParentRow> {
     filterFields: [
       { key: 'branch', label: 'Cơ sở tiếp nhận', type: 'select', ops: ['eq'], options: branches },
       { key: 'studying', label: 'Đang học tại', type: 'select', ops: ['eq'], options: branches },
+      // Soi UX Khách hàng 22/12 dòng 3 (mig 996): việc CSKH hằng ngày.
+      ...(canMoney
+        ? [
+            {
+              key: 'balance',
+              label: 'Số dư',
+              type: 'select' as const,
+              ops: ['eq' as const],
+              options: [
+                { value: 'NO', label: 'Còn nợ' },
+                { value: 'THUA', label: 'Thu thừa' },
+              ],
+            },
+          ]
+        : []),
+      { key: 'last_contact', label: 'Lần liên hệ cuối', type: 'date', ops: ['to'] },
     ],
     groupFields: [
       {
