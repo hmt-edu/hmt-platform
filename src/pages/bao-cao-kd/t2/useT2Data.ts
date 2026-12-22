@@ -76,7 +76,8 @@ export type StaffTarget = {
 
 export type TuyenSinh = {
   notes: string[];
-  M05_SO_DAT_BUOC: Metric<StepCount[]> & { imported_count: number };
+  /** online_count (mig 936, Q-117): số cơ hội ONLINE ở bước đầu phễu, trong cùng nhóm (không phải bước riêng). */
+  M05_SO_DAT_BUOC: Metric<StepCount[]> & { imported_count: number; online_count?: number };
   M06_TI_LE_QUA_BUOC: Metric<StepRateRow[]>;
   M07_HS_DA_TEST: Metric<number> & {
     close_rate: { value: number | null; n: number; system_avg: number | null; status: DbStatus };
@@ -232,6 +233,8 @@ export type Lop = {
     as_of: string;
     group_classes: number;
     private_classes: number;
+    /** Học sinh đang học kèm riêng (mig 936, Q-118): em khác nhau đang học ít nhất một lớp kèm riêng. */
+    private_students?: number;
     students: number;
     avg_size: number | null;
     fill_pct: number | null;
@@ -240,7 +243,9 @@ export type Lop = {
       {
         key: string;
         label: string;
+        /** Số lớp nhóm (mig 936, Q-118); lớp kèm riêng ở private_classes. */
         classes: number;
+        private_classes?: number;
         students: number;
         avg_size: number | null;
         fill_pct: number | null;
@@ -267,12 +272,15 @@ export type ClassRow = {
   bad_count: number;
 };
 
-/** Bảng lớp Tầng 2 (app.report_class_table, mig 918): lớp yếu nhất lên đầu, phân trang ở DB. */
-export function useClassTable(limit: number) {
+/** Lọc Bảng lớp theo loại lớp (mig 936, Q-118): trống là mọi lớp; NHOM lớp nhóm; RIENG kèm riêng. */
+export type ClassKind = 'NHOM' | 'RIENG' | null;
+
+/** Bảng lớp Tầng 2 (app.report_class_table, mig 918, lọc loại lớp mig 936): lớp yếu nhất lên đầu, phân trang ở DB. */
+export function useClassTable(limit: number, kind: ClassKind = null) {
   const supabase = useDb();
   const { branch, refreshKey } = useReport();
   return useQuery({
-    queryKey: ['bc-kd', 'class-table', branch?.id, limit, refreshKey],
+    queryKey: ['bc-kd', 'class-table', branch?.id, limit, kind, refreshKey],
     enabled: branch != null,
     placeholderData: keepPreviousData,
     queryFn: () =>
@@ -280,6 +288,7 @@ export function useClassTable(limit: number) {
         p_branch: branch?.id,
         p_limit: limit,
         p_offset: 0,
+        p_class_kind: kind,
       }),
   });
 }
