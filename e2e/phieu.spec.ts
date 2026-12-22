@@ -297,8 +297,9 @@ test('Tạo phiếu từ cơ hội: chọn đủ ô, giờ nhắc tự điền, 
   await expect(dialog.getByRole('button', { name: 'Tạo phiếu' })).toBeDisabled();
   await pickFirst(page, dialog.getByRole('combobox', { name: 'Khối' }));
   await pickFirst(page, dialog.getByRole('combobox', { name: 'Môn' }));
-  await pickFirst(page, dialog.getByRole('combobox', { name: 'Hình thức test' }));
-  await pickFirst(page, dialog.getByRole('combobox', { name: 'Cấp độ đề' }));
+  // Soi UX TS dòng 34: Hình thức, Cấp độ ít lựa chọn nên bấm một chạm.
+  await dialog.getByRole('group', { name: 'Hình thức test' }).getByRole('button').first().click();
+  await dialog.getByRole('group', { name: 'Cấp độ đề' }).getByRole('button').first().click();
   await dialog.getByLabel('Đề test').fill('Toán cơ bản – đề 1');
   await pickChip(dialog, 'Ngày kia');
   await pickChip(dialog, '17:00');

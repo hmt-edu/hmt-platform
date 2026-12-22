@@ -187,3 +187,34 @@ test('KH-05: Admin thấy khối tài khoản app và mở hộp cấp tài kho�
   await expect(page.getByText(/CHỈ HIỆN MỘT LẦN/)).toBeVisible();
   await page.getByRole('button', { name: 'Huỷ' }).click();
 });
+
+// Kiểm staging 22/12: hộp Ghi nhận liên hệ có nhãn nhìn thấy cho Kênh, Kết quả; lưu xong dòng thời gian chuyển sang «Liên hệ» để thấy ngay dòng vừa lưu.
+test('KH-02: Ghi nhận liên hệ có nhãn Kênh, Kết quả; lưu xong mở bộ lọc Liên hệ', async ({
+  page,
+}, testInfo) => {
+  const sfx = suffix(testInfo.project.name);
+  await enterAs(page, 'sale.cs5');
+  await page.goto('/crm/phu-huynh');
+  await page.getByPlaceholder('Tìm tên, số điện thoại, mã…').fill(phone(testInfo.project.name));
+  await page
+    .getByRole('link', { name: `Phụ huynh E2EKH ${sfx}` })
+    .first()
+    .click();
+  await page.getByRole('button', { name: 'Ghi nhận liên hệ' }).click();
+  const dialog = page.getByRole('dialog', { name: 'Ghi nhận liên hệ' });
+  await expect(dialog.getByText('Kênh', { exact: true })).toBeVisible();
+  await expect(dialog.getByText('Kết quả', { exact: true })).toBeVisible();
+  await dialog.getByLabel('Kênh', { exact: true }).click();
+  await page.getByRole('option', { name: 'Zalo' }).click();
+  await dialog.getByLabel('Kết quả', { exact: true }).click();
+  await page.getByRole('option').nth(1).click();
+  const body = `Nhắc lịch học Toán E2E ${sfx} ${Date.now()}`;
+  await dialog.getByLabel('Nội dung').fill(body);
+  await dialog.getByRole('button', { name: 'Lưu liên hệ' }).click();
+  await expect(dialog).toBeHidden();
+  await expect(page.getByRole('button', { name: 'Liên hệ', exact: true })).toHaveAttribute(
+    'aria-pressed',
+    'true',
+  );
+  await expect(page.getByText(body)).toBeVisible();
+});

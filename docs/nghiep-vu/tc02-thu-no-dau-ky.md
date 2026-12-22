@@ -40,3 +40,11 @@ Phiếu thu nợ đầu kỳ không có bước quản lý (R-V2-15), nên Kế 
   - Ngày thu mặc định và luật «Ngày thu không được ở tương lai» (HMT_NGAY_THU_SAI) theo ngày VN.
   - Trước đây, từ 00:00 tới 07:00 giờ VN, chọn ngày hôm nay bị chặn sai, và phiếu tạo không nhập ngày thì ghi ngày hôm qua.
 - Kiểm thử: `999_ngay_vn_thu_no_dau_ky.test.sql` (giờ cố định); bài 718 so ngày mai theo ngày VN.
+
+## Sửa nốt ngày UTC ở hàm tiền và nạp (migration 1006, 23/12)
+Thay `current_date` bằng `app.vn_today()` ngay trên thân hàm đang chạy (`pg_get_functiondef`), giữ mọi bản vá regexp:
+- `app.receipt_normalize`: ngày thu phiếu theo đơn, mặc định và chặn tương lai.
+- `app.approve_opening_debt_receipt`, `app.reverse_money_in`: ngày ghi sổ số dư.
+- `app.import_one_opportunity`: chặn ngày tạo, ngày chốt L8D ở tương lai.
+
+Kiểm thử: `1006_ngay_vn_tien_va_nap.test.sql`.

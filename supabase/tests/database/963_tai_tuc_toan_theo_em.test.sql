@@ -59,7 +59,7 @@ select t.id, 'DH963' || substr(t.key, 2), pg_temp.id('X'), pg_temp.id('p'), pg_t
   from k t where t.key ~ '^t(0[1-8]|11)$';
 insert into app.sales_order_line (order_id, branch_id, line_no, student_id, package_code, package_name, package_type_code, quantity, unit_code,
                                   unit_price, gross_amount, line_total, subject_code, opening_amount)
-select t.id, pg_temp.id('X'), m.n, pg_temp.id('s' || substr(t.key, 2)), 'GOI', 'Gói giả', 'KHOA', 1, 'GIO', 0, 0, 0, m.subj, 0
+select t.id, pg_temp.id('X'), m.n, pg_temp.id('s' || substr(t.key, 2)), 'GOI', 'Gói giả', 'LC', 1, 'GIO', 0, 0, 0, m.subj, 0
   from k t
   join (values (1, 'DAI'), (2, 'HINH')) m (n, subj) on true
  where (t.key ~ '^t0[1-7]$') or (t.key = 't08' and m.subj = 'DAI');

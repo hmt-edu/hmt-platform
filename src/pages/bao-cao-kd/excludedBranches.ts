@@ -37,3 +37,19 @@ export function useExcludedBranches(): Set<string> | null {
   });
   return query.data == null ? null : parseBranchCodes(query.data);
 }
+
+/**
+ * Soi UX Báo cáo dòng 14: ghi dưới ô chọn Cơ sở vì sao thiếu cơ sở (ví dụ Hội sở CS3).
+ * Chỉ nêu cơ sở người dùng được xem mà tham số bỏ khỏi báo cáo; không có thì null (không hiện dòng ghi).
+ */
+export function excludedNote<T extends { code: string }>(
+  visible: T[],
+  excluded: Set<string> | null,
+  label: (b: T) => string,
+): string | null {
+  if (!excluded) return null;
+  const names = visible.filter((b) => excluded.has(b.code.toUpperCase())).map(label);
+  return names.length === 0
+    ? null
+    : `Không gồm ${names.join(', ')}: không đưa vào báo cáo Kinh doanh theo Tham số.`;
+}

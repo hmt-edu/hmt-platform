@@ -24,6 +24,22 @@ Migration 763 cấp quyền đọc bảng điểm danh cho `authenticated` theo 
 
 Bài 685, 702 trước đây đọc thẳng các cột vận hành bằng vai `authenticated`; nay đọc qua hàm `pg_temp` tạo bằng chủ DB.
 
+## 4. Mã cũ chứa SĐT phụ huynh (migration 1011, 23/12/2026)
+
+Mã cũ (`legacy_ref`) nạp từ Sheet có dữ liệu cá nhân: học sinh «SĐT|họ tên|ngày sinh», lớp riêng «LR-SĐT|họ tên|ngày sinh-môn», ghi danh ghép mã học sinh và mã lớp. Mục 1 ở trên vì thế chưa đủ: cột mã cũ của bảng học sinh, lớp, ghi danh cũng lộ SĐT.
+
+- `app.legacy_ref_safe(text)`: cắt mã cũ theo đúng luật `maCuHienThi` (`src/lib/maCu.ts`). Mã thật (một từ ngắn, không «|», không dãy 8 số liền, không ngày) giữ nguyên; lớp riêng chỉ giữ «LR»; còn lại null. Hàm nội bộ, không cấp cho người dùng.
+- Phạm vi `DUOC_PHAN_CONG` (giáo viên, trợ giảng):
+  - `list_students`, `get_student_record`, `list_classes`, `get_class_record` trả mã cũ đã cắt;
+  - `list_students`, `student_group_counts` tìm theo mã, tên, trường của học sinh, không theo `search_text` (có mã cũ);
+  - `list_classes`, `class_group_counts` tìm theo mã lớp.
+  - Phạm vi khác không đổi.
+- `absent_today_list`, `absent_today_group_counts`, `enrollment_queue` không mở cho `DUOC_PHAN_CONG` nên không sửa.
+- Tìm chung `search_records` chạy bằng quyền người gọi. Nhánh học sinh nối bảng phụ huynh (giáo viên bị RLS chặn) nên không ra; nhánh lớp có thể khớp lớp riêng của mình theo SĐT nhưng chỉ trả mã lớp.
+- **Còn hở, chưa sửa:** đọc thẳng `app.student`, `app.class`, `app.enrollment` qua API vẫn ra `legacy_ref`, `search_text` của em, lớp được phân công. Không thu quyền cột được vì `search_records`, `legacy_hours_reconciliation` và nhiều hàm chạy bằng quyền người gọi đọc các cột này; cần PR riêng (chuyển các hàm đó sang `security definer` rồi mới thu quyền cột).
+- Bài kiểm: `supabase/tests/database/1011_giao_vien_khong_thay_ma_cu.test.sql`.
+- Cách sửa: migration sửa thẳng trên thân hàm đang chạy (`pg_get_functiondef`). Mỗi chỗ thay phải khớp đúng một lần, không thì dừng. Như vậy giữ được bản của migration khác (981, 1010).
+
 ## 5. «Lớp của tôi» tìm theo mã cũ (migration 1014, 23/12/2026)
 
 - `app.teacher_my_classes` (cổng Giáo viên) tìm theo `search_text` của lớp. Lớp riêng có mã cũ «LR-SĐT|họ tên|ngày sinh-môn», nên giáo viên gõ SĐT phụ huynh là ra lớp. Nay tìm theo mã lớp và tên lớp (môn + khối), không theo `search_text`.

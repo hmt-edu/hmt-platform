@@ -13,6 +13,7 @@ import {
   type MouseEvent as ReactMouseEvent,
   type PointerEvent as ReactPointerEvent,
 } from 'react';
+import { NotificationBell } from '../../layout/NotificationBell';
 import { Link, Navigate, Outlet, useLocation, useNavigate, useSearchParams } from 'react-router';
 import { useAccess } from '../../nav/AccessContext';
 import { CRM_MENU, checkRoute } from '../../nav/crmMenu';
@@ -30,7 +31,7 @@ import {
   IcTeacher,
   IcTheme,
 } from './icons';
-import { useExcludedBranches, withoutExcluded } from './excludedBranches';
+import { excludedNote, useExcludedBranches, withoutExcluded } from './excludedBranches';
 import { branchLabel, type ReportBranch, type ReportContext } from './reportContext';
 import {
   COMPARE_LABEL,
@@ -114,16 +115,22 @@ function tierOfPath(pathname: string): Tier | null {
 type MenuItem = { value: string; label: string; selected: boolean; dot?: string };
 
 /** Hộp chọn nhỏ dưới một ô lọc, như #menu của bản mẫu. */
+/** Soi UX Báo cáo dòng 15: khối Giáo viên chưa có, nói rõ thay vì để mục xám bấm không phản hồi. */
+const TEACHER_BLOCK_HINT =
+  'Khối này chưa có báo cáo. Mục sẽ bật khi báo cáo chất lượng giảng dạy sẵn sàng.';
+
 function FilterMenu({
   anchor,
   items,
   onPick,
   onClose,
+  note,
 }: {
   anchor: DOMRect;
   items: MenuItem[];
   onPick: (v: string) => void;
   onClose: () => void;
+  note?: string | null;
 }) {
   const box = useRef<HTMLDivElement | null>(null);
   useEffect(() => {
@@ -162,6 +169,7 @@ function FilterMenu({
           {it.selected && <span className="ck">✓</span>}
         </button>
       ))}
+      {note && <p className="mnote">{note}</p>}
     </div>
   );
 }
@@ -211,6 +219,16 @@ export function ReportShell() {
         },
     );
   }, [access.seesAllBranches, access.pickableBranches, reportBranches, excluded, allBranches]);
+  // Soi UX dòng 14: nói vì sao thiếu cơ sở (tham số bỏ khỏi báo cáo KD), chỉ với cơ sở người dùng được xem.
+  const branchNote = useMemo(
+    () =>
+      excludedNote(
+        access.seesAllBranches ? access.teachingBranches : access.pickableBranches,
+        excluded,
+        branchLabel,
+      ),
+    [access.seesAllBranches, access.teachingBranches, access.pickableBranches, excluded],
+  );
   // Cơ sở mặc định khi URL không ghi cơ sở (sang Tổng quan công ty rồi quay lại, mở từ menu): cơ sở đã xem gần nhất trong phiên, rồi cơ sở của người dùng.
   // Đọc lại mỗi khi URL đổi (params trong phụ thuộc) vì cơ sở nhớ được ghi sau mỗi lần xem.
   const filters = useMemo(() => {
@@ -508,10 +526,17 @@ export function ReportShell() {
                     <span>KHỐI GIÁO VIÊN</span>
                     <i className="chip-s">sắp có</i>
                   </div>
-                  <span className="it" data-label="Khối Giáo viên · sắp có" aria-disabled="true">
+                  <span
+                    className="it"
+                    data-label="Khối Giáo viên · sắp có"
+                    aria-disabled="true"
+                    title={TEACHER_BLOCK_HINT}
+                  >
                     <IcTeacher />
                     <span className="lab">Chất lượng giảng dạy</span>
                   </span>
+                  {/* Soi UX dòng 15: nói rõ khối chưa có, thay vì mục xám bấm không phản hồi. */}
+                  <p className="grp-note">{TEACHER_BLOCK_HINT}</p>
                 </div>
               </nav>
               <div className="sb-foot">
@@ -610,6 +635,13 @@ export function ReportShell() {
                 >
                   <IcTheme />
                 </button>
+                {/* Q-136 (anh chốt 22/12): giữ khung Báo cáo; thêm đường về CRM rõ ở thanh trên và chuông thông báo như cổng CRM.
+                    Không truyền within: within là chế độ cổng Giáo viên (đích /gv); chuông ở đây mở đích CRM như CrmShell (Tester #1639). */}
+                <NotificationBell />
+                <Link to="/crm" className="fchip" data-label="Về CRM">
+                  <IcBack />
+                  Về CRM
+                </Link>
               </div>
             </div>
             <div className="wrap">
@@ -623,7 +655,13 @@ export function ReportShell() {
           <i />
         </div>
         {menu && (
-          <FilterMenu anchor={menu.anchor} items={menuItems} onPick={pick} onClose={closeMenu} />
+          <FilterMenu
+            anchor={menu.anchor}
+            items={menuItems}
+            onPick={pick}
+            onClose={closeMenu}
+            note={menu.kind === 'cs' ? branchNote : null}
+          />
         )}
       </TipProvider>
     </div>
