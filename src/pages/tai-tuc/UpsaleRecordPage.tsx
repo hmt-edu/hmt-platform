@@ -315,7 +315,28 @@ function UpsaleView({ record }: { record: UpsaleRecord }) {
             {field('Phụ huynh', record.parent?.name ?? '')}
             {field('Số điện thoại', record.parent ? formatPhone(record.parent.phone) : '')}
             {field('Email', record.parent?.email || <span className="text-fg-muted">Chưa có</span>)}
-            {field('Lớp', record.class.code)}
+            {field(
+              'Lớp',
+              // Q-133 (mig 967): phiếu Toán theo em liệt kê từng lớp đang học: giờ còn, ngày hết dự kiến.
+              (record.classes ?? []).some((c) => c.is_active) ? (
+                <ul className="flex flex-col gap-1">
+                  {(record.classes ?? [])
+                    .filter((c) => c.is_active)
+                    .map((c) => (
+                      <li key={c.class_id}>
+                        <Link to={`/crm/lop/${c.class_id}`} className="text-link hover:underline">
+                          {c.code}
+                        </Link>
+                        {c.branch_code !== t.branch_code && ` (${c.branch_code})`}
+                        {c.hours_left !== null && ` · còn ${hoursText(c.hours_left)}`}
+                        {c.expected_end_date && ` · hết ${formatDate(c.expected_end_date)}`}
+                      </li>
+                    ))}
+                </ul>
+              ) : (
+                record.class.code
+              ),
+            )}
             {field('Môn', subjects)}
             {field('Giáo viên', record.class.teacher_name ?? '')}
             {field('Cơ sở', t.branch_code)}
