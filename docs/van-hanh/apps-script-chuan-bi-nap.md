@@ -24,7 +24,7 @@ Công cụ chạy trong **một file cố định**, không gắn vào từng fi
 - **`COT_NGUON`** (dùng chung 5 cơ sở): mỗi dòng một khoá mã cần đọc: `nhom`, `khoa`, `file` (CAC_LOP, HEN_TEST, HOC_PHI, NGUOI_DUNG), `tab_nguon` (dấu `*` khớp mọi chữ, ví dụ `Lead MKT T*`), `dong_tieu_de`, `dong_du_lieu` (dòng dữ liệu đầu; trống = ngay dưới dòng tiêu đề; file thật Hẹn test, LỊCH LỚP, Thông tin HS có dòng trống hoặc ghi chú dưới tiêu đề nên khai 3; tab COT_NGUON bản cũ chưa có cột này vẫn chạy như trước), `tieu_de` (các tên cột có thể có, cách «;»), `dien_tiep` (Có: ô trống lấy ô trên, cho ô gộp, nhãn nhóm), `gop` (Có: nối mọi cột khớp thành một ô, dùng cho ghi chú). **Sửa `tieu_de` cho đúng Sheet thật**, không đổi `nhom`, `khoa`.
 - **`QUY_DOI`**: `muc`, `gia_tri_cu`, `gia_tri_moi`, `nhap_tron`. Mục:
   - `HOC_SINH` tình trạng cũ → một trong 8 tình trạng ghi danh (bắt buộc có).
-  - `LOP_TINH_TRANG` (Mở → Đang chạy, Đóng → Đã đóng), `MON`, `HINH_THUC`, `VAI_TRO` (tên vai trò → mã).
+  - `LOP_TINH_TRANG` (Mở → Đang chạy; **Đóng → Đang chạy**: «Đóng» trên Sheet là ngừng tuyển, lớp vẫn chạy, Q-127 anh nói 15:44 22/12; Kết thúc → Kết thúc, không nạp), `MON`, `HINH_THUC`, `VAI_TRO` (tên vai trò → mã).
   - `NGUON` chữ cũ → `loại nguồn|nguồn|medium` (ví dụ `Marketing|Facebook Ads|Facebook Ads: Inbox`).
   - `CO_HOI` tình trạng cũ → `giai đoạn|nhóm con` (mã L1…L8; L5, L6, L8 hệ thống tự đặt nhóm con).
   - `TEST` tình trạng phiếu → `trạng thái|mã lý do huỷ` (Huỷ cần lý do, ví dụ `Huỷ|L5M`).
@@ -45,7 +45,7 @@ SĐT (bỏ ký tự lạ, +84/84 → 0, 9 số thêm 0, ô hai số tách thành
 
 ## Luật gom (theo hàm nạp sau 811–817 và quyết định 08/12)
 - Người dùng: **không xuất Admin** (16:43 câu 8); nhiều cơ sở: Lưu ý (cơ sở đầu là chính).
-- Lớp: lớp hai buổi (ô Lớp gộp hai dòng) nối hai lịch; lớp đóng **vẫn xuất** để hệ thống ghi nhận lớp đóng (không nạp lớp, ghi danh còn giờ vào Chờ xếp lớp); mã lớp cũ trùng giữa hai cơ sở: Sửa.
+- Lớp: lớp hai buổi (ô Lớp gộp hai dòng) nối hai lịch; lớp đã kết thúc (Đã đóng, Kết thúc, Huỷ) **vẫn xuất** để hệ thống ghi nhận (không nạp lớp, ghi danh còn giờ vào Chờ xếp lớp); lớp «Đóng» trên Sheet (ngừng tuyển) xuất **Đang chạy**, nạp như lớp mở; mã lớp cũ trùng giữa hai cơ sở: Sửa.
 - Phụ huynh: một SĐT một phụ huynh; tên trống → «PH của <tên học sinh>».
 - Học sinh: cùng SĐT + tên không dấu + ngày sinh là một em; mã cũ `M-Tên-1234`, thiếu số đuôi → `SĐT|tên không dấu|ngày sinh`.
 - Ghi danh: mỗi dòng thông tin học sinh là một ghi danh; giờ còn lại phải bằng dự kiến − đã học; Đang học, Bảo lưu cần ngày vào lớp; hai ghi danh cùng em cùng lớp cần cột mã ghi danh cũ (`khoa` ma_ghi_danh).
@@ -54,7 +54,7 @@ SĐT (bỏ ký tự lạ, +84/84 → 0, 9 số thêm 0, ô hai số tách thành
 - Số dư: «Còn phải TT» dương là công nợ, âm là tiền thu thừa (đồng); dòng 0 không xuất.
 - Cơ hội: một SĐT một cơ hội; cùng SĐT nhiều tháng giữ dòng mới nhất, gộp danh sách em (tối đa 5); ngày chỉ có số ngày lấy tháng-năm từ tên tab «Lead MKT T9-2026».
 - Phiếu test: mã cũ `SĐT|ngày|tên không dấu`; Hoàn thành không điểm → Chờ GV chấm; không có cơ hội hoặc hồ sơ học sinh cùng SĐT và tên: Lưu ý (hệ thống Hoãn).
-- `DOI_SOAT` theo khuôn hệ thống (mig 816), đếm như hệ thống sau khi nạp: lớp đóng không tính; ghi danh của lớp đóng không tính Đang học; phiếu test tính khi có cơ hội.
+- `DOI_SOAT` theo khuôn hệ thống (mig 816), đếm như hệ thống sau khi nạp: lớp đã kết thúc không tính; ghi danh của lớp đó không tính Đang học (lớp «Đóng» ngừng tuyển vẫn tính); phiếu test tính khi có cơ hội.
 
 ## Phase 1 CS4 (chỉ tuyển sinh tới báo giá; thẻ A-1313)
 Chỉ cấu hình và gom, **chưa chạy trên Sheet thật** (kiểm bằng dữ liệu giả). Cơ sở không đặt `phase` (hoặc khác 1) chạy Phase 2 như cũ, không đổi cách sinh mã cũ.

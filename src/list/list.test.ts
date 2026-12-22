@@ -139,7 +139,7 @@ describe('chip, tóm tắt, xoá', () => {
     expect(chipsOf(s, CONFIG).map((c) => c.label)).toEqual([
       'Của tôi: Tôi là Hà hoặc Tôi là Long',
       'Tìm: Toán',
-      'Stage là một trong L4 Tiềm năng',
+      'Stage: L4 Tiềm năng',
       'Group By: Stage › Source',
     ]);
   });

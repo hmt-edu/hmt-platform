@@ -75,6 +75,18 @@ export function useClassRecord(id: string | undefined) {
   });
 }
 
+/** Hậu quả huỷ lớp (mig 943, app.class_cancel_preview): số buổi chưa Hoàn thành sẽ huỷ, số học sinh đang xếp trong lớp. */
+export function useClassCancelPreview(id: string, enabled: boolean) {
+  const supabase = useDb();
+  return useQuery({
+    queryKey: ['class-cancel-preview', id],
+    enabled,
+    retry: false,
+    queryFn: () =>
+      rpc<{ sessions: number; students: number }>(supabase, 'class_cancel_preview', { p_id: id }),
+  });
+}
+
 export function useWeekSessions(branchId: string | undefined, from: string, to: string) {
   const supabase = useDb();
   return useQuery({

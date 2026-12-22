@@ -4,6 +4,7 @@ import { useCallback } from 'react';
 import { rpc, useDb } from '../../lib/db';
 import type { GroupCounts } from '../lead/leadTypes';
 import type {
+  BulkFinishPreview,
   BulkFinishResult,
   DoneInfo,
   FinishResult,
@@ -351,6 +352,21 @@ export function useBulkFinish() {
         p_reason: a.reason,
       }),
     onSuccess: () => refresh(),
+  });
+}
+
+/** Xem trước Done hàng loạt (mig 965, Soi UX BUOI-01): chạy luật loại buổi ở máy chủ rồi hoàn lại; gọi khi mở hộp. */
+export function useBulkFinishPreview(sessionIds: string[]) {
+  const supabase = useDb();
+  return useQuery({
+    queryKey: ['session-bulk-preview', [...sessionIds].sort()],
+    queryFn: () =>
+      rpc<BulkFinishPreview>(supabase, 'bulk_finish_sessions_preview', {
+        p_session_ids: sessionIds,
+      }),
+    enabled: sessionIds.length > 0,
+    staleTime: 0,
+    gcTime: 0,
   });
 }
 

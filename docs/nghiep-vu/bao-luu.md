@@ -27,3 +27,26 @@ Chưa làm: dừng sinh phiếu tái tục khi bảo lưu (R-GD-13: chưa có b�
 
 `get_task_form_options` trả thêm ghi danh đang Bảo lưu và khoá `holds` (bảo lưu đang chạy: id, ghi danh, từ ngày, đến ngày). Hộp thoại tạo phiếu Bảo lưu có ô «Hình thức»: Bảo lưu mới (ghi danh chưa bảo lưu) hoặc Gia hạn bảo lưu (ghi danh có bản đang chạy, gửi `extends_hold_id`). Hàm áp dụng (234) kiểm lại. Chỗ vênh canvas: canvas ghi «ngày quay lại mới», luật và hàm dùng **số tháng** (R-GD-09, tối đa `reservation_max_months` mỗi lần), nên giao diện hỏi số tháng gia hạn.
 Chưa làm (chờ Chat): phiếu **Tiếp tục học** (quay lại sớm, chọn lớp quay lại), nâng cấp ticket lên Quản lý cơ sở/Ban giám đốc (CS-13), khung `GD02_bao_luu` (không có trong canvas 9189).
+
+## Bảo lưu theo ngày (migration 968, Q-135, Chat chốt 22/12/2026 «Cách A»)
+
+Phiếu Bảo lưu chọn **Ngày bắt đầu** và **Ngày học lại** thay «Số tháng» (gia hạn chỉ chọn ngày học lại mới; ngày bắt đầu nối tiếp bản đang chạy). Bản ghi: `end_date` = ngày học lại, `months` để trống; bản cũ giữ nguyên, phiếu cũ chỉ có số tháng vẫn tạo và thực hiện theo đường cũ. Tình trạng mới `CHO_BAT_DAU` (đã duyệt, chưa tới ngày bắt đầu).
+
+| Hàm | Ai | Luật |
+| --- | --- | --- |
+| `enrollment_hold_check_dates(ghi danh, bắt đầu, học lại, bản gia hạn)` | Nội bộ (lúc tạo phiếu và lúc thực hiện) | R-GD-09, Q-135 |
+| `apply_enrollment_hold_dates(...)` | Nội bộ, gọi từ `execute_ticket_task` | R-GD-09, Q-135 |
+| `start_enrollment_hold(id)`, `run_enrollment_hold_schedule()` | Nội bộ; lịch pg_cron `hmt-enrollment-hold-daily` 00:05 giờ Việt Nam | R-GD-09 |
+| `enrollment_on_hold_at(ghi danh, ngày)` | Nội bộ, dùng trong `build_session_roster` | R-GIO-03 |
+| `hold_task_backdate_sessions(phiếu)` | Ticket · Xem ở cơ sở phiếu | Q-135 |
+
+- Luật ngày: ngày học lại sau ngày bắt đầu và sau hôm nay; khoảng không quá `reservation_max_months`; ngày bắt đầu lùi tối đa `reservation_backdate_max_days` (tham số mới, mặc định 30) và không trước buổi gần nhất em có mặt (Có mặt, Đi muộn). Mã lỗi `HMT_BAO_LUU_NGAY_SAI`, `HMT_BAO_LUU_QUA_THOI_GIAN`, `HMT_BAO_LUU_LUI_QUA_XA`, `HMT_BAO_LUU_TRUOC_BUOI_CO_MAT`, `HMT_BAO_LUU_DANG_MO`.
+- Ngày bắt đầu hôm nay hoặc đã qua: Đang bảo lưu ngay. Ngày sau: Chờ bắt đầu, ghi danh giữ tình trạng tới ngày đó.
+- Lịch hằng ngày: bắt đầu bản Chờ bắt đầu tới ngày, kết thúc bản Đang bảo lưu tới ngày học lại (`HET_HAN`). Chạy lại không đổi kết quả; lịch trễ thì lượt sau làm bù; mỗi dòng một giao dịch con, dòng lỗi bỏ qua; nhật ký mỗi lượt ở `app.enrollment_hold_run` (Admin đọc).
+- Danh sách buổi loại ghi danh có bảo lưu đã duyệt phủ ngày buổi (từ ngày bắt đầu tới trước ngày học lại), kể cả khi lịch chưa kịp đổi tình trạng.
+- Lùi ngày: hộp Duyệt phiếu liệt kê buổi từ ngày bắt đầu tới hôm nay (có ghi đã trừ giờ); **không tự hoàn giờ**, người duyệt xử lý.
+- Tiếp tục học với bảo lưu Chờ bắt đầu: huỷ trước khi bắt đầu (`QUAY_LAI_SOM`), ghi danh và lớp không đổi.
+- Bản nạp từ dữ liệu cũ (cột `is_legacy_import`, hàm nạp 813 ghi thẳng; dữ liệu đã nạp đánh dấu một lần lúc chạy 968): lịch hằng ngày **không tự kết thúc**; tới hạn thì CSKH xác nhận (việc ở mig 972).
+- Ghi danh rời Đã xếp lớp/Đang học (Dừng, Hoàn phí toàn bộ…), chuyển lớp xong, hoặc hoàn phí đã lập phiếu chi: bản Chờ bắt đầu bị huỷ (`HUY`) kèm lý do trong ghi chú (`app.cancel_pending_holds`, ba trigger). Lịch hằng ngày gặp bản tới ngày mà ghi danh không còn học cũng huỷ (đếm `cancelled`), không để kẹt.
+- Bảo lưu bắt đầu (ngay hoặc qua lịch): gỡ em khỏi các buổi Đã chốt chưa Done trong khoảng (`app.release_hold_sessions`, dòng điểm danh sang không hoạt động, lý do Bảo lưu) nên giờ giữ chỗ được trả; buổi Done và dòng đã ghi có mặt không đụng.
+- Chưa làm (PR sau, mig 972, thêm tham số ở PR đó): báo trước 3 ngày cho CSKH phụ trách ở «Việc của tôi» (điểm 4 thư Chat 18:10).

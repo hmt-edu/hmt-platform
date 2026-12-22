@@ -126,7 +126,11 @@ test('Bật lại: tạo, gửi duyệt, duyệt; tắt giữa chừng thì hộ
     new RegExp(`GDE2ECT${tag}`),
   );
   await pickOption(page, dialog.getByRole('combobox', { name: /Lý do \(danh mục\)/ }), /thi|bận/i);
-  await dialog.getByLabel(/Số tháng/).fill('2');
+  // 968 (Q-135): ngày bắt đầu hôm nay, học lại sau 60 ngày (giờ Việt Nam).
+  const vnDay = (n: number) =>
+    new Date(Date.now() + 7 * 3600 * 1000 + n * 86400 * 1000).toISOString().slice(0, 10);
+  await dialog.getByLabel('Ngày bắt đầu').fill(vnDay(0));
+  await dialog.getByLabel(/^Ngày học lại/).fill(vnDay(60));
   await dialog.getByLabel('Lý do', { exact: true }).fill('Lý do E2E công tắc');
   await dialog.getByRole('button', { name: 'Lưu nháp', exact: true }).click();
   await expect(page).toHaveURL(/\/crm\/phieu-nghiep-vu\/[0-9a-f-]{36}$/);

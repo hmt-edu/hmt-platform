@@ -390,6 +390,8 @@ export function buildOppConfig(
           { value: 'support', label: 'Tôi hỗ trợ' },
         ],
       },
+      // Soi UX 22/12 (TS-L5 dòng 30): «cơ hội L5 của tôi» không phải vào Lọc nâng cao.
+      { key: 'stage', label: 'Stage', options: withCode('OPP_STAGE') },
       {
         key: 'origin',
         label: 'Cách tạo',

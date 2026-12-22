@@ -248,10 +248,11 @@ select set_eq('select * from app.bckd_e_active(null, array[pg_temp.t()])', 'sele
               'Em đang học hôm nay, mọi cơ sở: như mig 918');
 
 -- ================= Phiếu tái tục =================
+-- Mig 963 thêm cột partial: so các cột cũ (dữ liệu thử không có phiếu Toán theo em nên kết quả cũ giữ nguyên).
 select ok((select count(*) from app.bckd_e_tickets(pg_temp.br())) > 0, 'Dữ liệu thử có phiếu tái tục');
-select set_eq('select * from app.bckd_e_tickets(pg_temp.br())', 'select * from pg_temp.old_bckd_e_tickets(pg_temp.br())',
+select set_eq('select ticket_id, branch_id, class_id, student_id, grade_code, substage_code, due_month, expected_end_date, outcome, end_date, revenue from app.bckd_e_tickets(pg_temp.br())', 'select * from pg_temp.old_bckd_e_tickets(pg_temp.br())',
               'Phiếu kèm kết cục và tiền: tham số quá hạn đọc một lần mỗi cơ sở, kết quả như mig 918');
-select set_eq('select * from app.bckd_e_tickets(null)', 'select * from pg_temp.old_bckd_e_tickets(null)',
+select set_eq('select ticket_id, branch_id, class_id, student_id, grade_code, substage_code, due_month, expected_end_date, outcome, end_date, revenue from app.bckd_e_tickets(null)', 'select * from pg_temp.old_bckd_e_tickets(null)',
               'Phiếu kèm kết cục và tiền, mọi cơ sở: như mig 918');
 
 -- ================= Ứng viên tái tục =================

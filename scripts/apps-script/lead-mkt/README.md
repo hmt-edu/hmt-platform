@@ -8,7 +8,7 @@ Việc 15.3 (Q-92, Q-94 anh Trường chốt 21/12/2026). **Q-115 (anh chốt 22
 - Một tab mỗi cơ sở nhập tay, tên đúng tên cơ sở ở cột M «Cơ sở» của `DANH_MUC` (ví dụ `CS1`, `CS2`, `CS5`, `ONLINE`). Chứa cả lead cũ đã chuyển đổi (`Nguồn dòng` = `chuyển đổi`) và lead nhân sự nhập mới (`Nguồn dòng` trống). Có sẵn bộ lọc theo Tháng.
 - `CS4 (tự động)`: CS4 không nhập tay. Tab bị khoá; `DongBoCs4.gs` ghi đè **toàn bộ** lead CS4 từ hệ thống (mọi tháng, kể cả lead cũ đã nạp), `Nguồn dòng` = `hệ thống`.
 - `Báo cáo`: ô C3 là Tháng (yyyy-mm, trống = mọi tháng), ô C4 là Cơ sở (`Tất cả` hoặc một cơ sở). Tab ẩn `_GOP` gộp mọi tab cơ sở theo hai ô này; thẻ số, bảng, biểu đồ đọc `_GOP`.
-- `_GOP`: script chỉ ghi công thức ô A1 (tràn ra A:AC, 29 cột). Cột **AD** (số giai đoạn), **AE** (nguồn), **AF** (người phụ trách) ngay sau đó là công thức của tab Báo cáo: `Cập nhật báo cáo` **không xoá, không chèn, không xoá cột** ở `_GOP`.
+- `_GOP`: script chỉ ghi công thức ô A1 (tràn ra A:AC, 29 cột). Giữ dòng có SĐT (cột I) **hoặc** có mã lead (cột A), nên lead không có SĐT vẫn được đếm; cột AD, AE, AF đếm theo mã **hoặc** SĐT. Cột **AD** (số giai đoạn), **AE** (nguồn), **AF** (người phụ trách) ngay sau đó là công thức của tab Báo cáo: `Cập nhật báo cáo` **không xoá, không chèn, không xoá cột** ở `_GOP`.
 - Cột **Z «Cảnh báo»**: công thức mảng ở ô Z3 của tab mẫu, Sheet tự tính. Không script nào ghi hay xoá cột Z (tạo tab, đổ chuyển đổi, đồng bộ CS4); tạo tab mới giữ nguyên công thức ở dòng 3.
 - `DANH_MUC`: bảng gốc cột A–E (`loai`, `ten`, `cha`, `ma`, `dang_dung`) và cột danh sách H–O (công thức FILTER từ hàng 2): H Source, I Channel, J Medium, K Giai đoạn, L Nhóm con, M Cơ sở, N Người phụ trách, O Khối.
 
@@ -65,7 +65,8 @@ Mỗi lần chạy ghi đè ba tab của file chuyển đổi: `KET_QUA_CHUYEN_D
 - **Ô «Ngày» chỉ có số ngày** (ví dụ `1`, `22`): ghép tháng, năm theo tên tab `Tmm-yyyy`. Số ngày lớn hơn số ngày của tháng thì ghi `Sửa`, giữ chữ gốc.
 
 - Bỏ dòng trống và dòng `Valid = FALSE` (ghi Lưu ý). Giá trị chưa có quy đổi thì để trống và ghi `Sửa`.
-- Trùng SĐT giữa các tháng, hay đã có trên hệ thống, chỉ đánh dấu, không bỏ.
+- Trùng SĐT giữa các tháng, hay đã có trên hệ thống, chỉ đánh dấu, không bỏ So cả số phụ của ô nhiều số.
+- Ô SĐT nhiều số: lấy số đầu không gắn nhãn «con», «zalo», «bố» (không có thì «bố», «zalo», «con»), cả ô vào Ghi chú «SĐT khác: …», mức Lưu ý. Ô chỉ có chữ («add zalo»): SĐT trống, chữ vào Ghi chú, Lưu ý. Số thiếu/thừa chữ số: SĐT trống, chữ vào Ghi chú, Sửa (không đoán).
 - L8 thiếu ngày chốt ghi `Lưu ý` (file cũ không có cột này); từ L5 nhắc tên và năm sinh học sinh.
 - Chỉ báo bằng toast. Danh mục và quy đổi đọc từ tab, không viết cứng.
 
