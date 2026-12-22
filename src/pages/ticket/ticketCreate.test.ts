@@ -60,3 +60,35 @@ describe('Tạo ticket: kiểm biểu mẫu (AS-02, AS-10)', () => {
     expect(p).not.toHaveProperty('priority_code');
   });
 });
+
+describe('Tạo ticket: nhóm con có nghiệp vụ trên ghi danh phải gắn ghi danh (soi UX CSKH 22/12, R-CS-09)', () => {
+  const full = {
+    ...EMPTY_TICKET_DRAFT,
+    title: 'T',
+    channel: 'GOI',
+    parentId: 'p',
+    categoryCode: 'C',
+    description: 'M',
+  };
+  it('Chuyển lớp, Bảo lưu: thiếu học sinh và ghi danh thì chặn', () => {
+    for (const business_type of ['CHUYEN_LOP', 'BAO_LUU']) {
+      const e = validateTicketDraft(full, cat({ business_type }));
+      expect(e.studentId).toBeDefined();
+      expect(e.enrollmentId).toBe('Nhóm con có nghiệp vụ bắt buộc chọn ghi danh.');
+    }
+  });
+  it('đủ học sinh và ghi danh thì qua; payload gửi enrollment_id, class_id', () => {
+    const draft = { ...full, studentId: 's', enrollmentId: 'e', classId: 'l' };
+    expect(validateTicketDraft(draft, cat({ business_type: 'BAO_LUU' }))).toEqual({});
+    expect(buildCreatePayload(draft)).toMatchObject({
+      student_id: 's',
+      enrollment_id: 'e',
+      class_id: 'l',
+    });
+  });
+  it('Cập nhật hồ sơ, nhóm con thường: không bắt ghi danh; payload không có khoá ghi danh', () => {
+    expect(validateTicketDraft(full, cat({ business_type: 'CAP_NHAT_HO_SO' }))).toEqual({});
+    expect(validateTicketDraft(full, cat({}))).toEqual({});
+    expect(buildCreatePayload(full)).not.toHaveProperty('enrollment_id');
+  });
+});
