@@ -56,3 +56,17 @@ describe('classTitleLabel (tiêu đề LOP-09)', () => {
     expect(classTitleLabel({ ...base, subject_name: null })).toBe('DAI 9 · cơ bản A');
   });
 });
+
+describe('Tình trạng Bảo lưu theo dữ liệu cũ (mig 990)', () => {
+  const name = () => 'Bảo lưu';
+  it('có ngày dữ liệu cũ: «Bảo lưu từ … · chưa có hạn»', () => {
+    expect(
+      studentStateLabel({ end_date: null, enrollment_status: 'BAO_LUU' }, name, '2026-11-02'),
+    ).toBe('Bảo lưu từ 02/11/2026 · chưa có hạn');
+  });
+  it('không có ngày: tên tình trạng như cũ', () => {
+    expect(studentStateLabel({ end_date: null, enrollment_status: 'BAO_LUU' }, name)).toBe(
+      'Bảo lưu',
+    );
+  });
+});

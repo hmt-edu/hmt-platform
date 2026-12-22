@@ -290,3 +290,10 @@ Chỉ giao diện, không migration (dùng `app.import_export_check` mig 870, `a
 - `app.import_legacy_revenue_one` (bản mig 942): dòng doanh số lịch sử không có cột `khoi` thì chụp khối tính từ năm sinh của em (trước đọc cột `student.grade`, nay không còn ghi). Có cột `khoi` thì vẫn lấy theo file.
 - Màn Nhập: mẫu Học sinh bỏ `khoi` khỏi cột bắt buộc.
 - Kiểm thử: `supabase/tests/database/952_nap_khong_ghi_khoi.test.sql`.
+
+## Mig 990: Bảo lưu có ngày bắt đầu, không có hạn (22/12/2026, vòng nạp 2)
+- Cột `app.enrollment.legacy_hold_from` (date): «bảo lưu từ ngày» theo dữ liệu cũ (cột `bao_luu_tu`), chỉ ghi khi file không có `bao_luu_den`. Không tạo bảo lưu giả, không đoán hạn; không có Tiếp tục học, Gia hạn, tự hết hạn cho tới khi lập phiếu bảo lưu.
+- `app.import_enrollment_hold` (chép bản 968): thiếu hạn thì ghi cột trên và vẫn cảnh báo lập phiếu tay; có hạn thì tạo bảo lưu thật như cũ và xoá cột trên.
+- Màn Ghi danh và Học sinh của lớp đọc cột thẳng từ bảng (RLS `enrollment_read`), một lần gọi mỗi màn: «Bảo lưu từ dd/mm/yyyy · chưa có hạn». Có bảo lưu thật thì dùng ngày của bảo lưu thật.
+- Công cụ đối từng dòng (#1694) so `bao_luu_tu` với `legacy_hold_from` khi không có bảo lưu thật.
+- Kiểm thử: `990_nap_bao_luu_tu_ngay`.

@@ -198,3 +198,21 @@ describe('«Lệch lịch» (D2b)', () => {
     expect(scheduleOffReasonText('KHAC')).toBe('lịch lớp đã đổi');
   });
 });
+
+describe('Bảo lưu theo dữ liệu cũ, chưa có hạn (mig 990)', () => {
+  const hours = { granted: 30, gifted: 0, remaining: 18 };
+  it('không có bảo lưu thật: hiện ngày bắt đầu của dữ liệu cũ, nói rõ chưa có hạn', () => {
+    expect(enrollmentNotice('BAO_LUU', hours, { legacyHoldFrom: '2026-11-02' })?.title).toBe(
+      'Bảo lưu từ 02/11/2026 · chưa có hạn.',
+    );
+  });
+  it('có bảo lưu thật: dùng ngày của bảo lưu thật', () => {
+    expect(
+      enrollmentNotice('BAO_LUU', hours, {
+        holdStart: '2026-12-01',
+        holdEnd: '2027-03-01',
+        legacyHoldFrom: '2026-11-02',
+      })?.title,
+    ).toBe('Đang bảo lưu 01/12/2026 đến 01/03/2027.');
+  });
+});

@@ -3,6 +3,7 @@ import { FromLink } from '../../layout/FromLink';
 import { formatDate } from '../../lib/format';
 import type { ListConfig } from '../../list/types';
 import { Tag } from '../../ui/Data';
+import { legacyHoldLabel } from '../ghi-danh/useLegacyHoldFrom';
 import type { ClassStudentRow } from './classStudents';
 
 export const CLASS_STUDENTS_SCREEN_CODE = 'LOP-09';
@@ -13,8 +14,12 @@ type Option = { value: string; label: string };
 export function studentStateLabel(
   r: Pick<ClassStudentRow, 'end_date' | 'enrollment_status'>,
   statusName: (code: string) => string | undefined,
+  legacyHoldFrom?: string,
 ): string {
   if (r.end_date) return 'Đã rời';
+  // Mig 990: Bảo lưu nạp từ dữ liệu cũ, có ngày bắt đầu nhưng không có hạn.
+  if (r.enrollment_status === 'BAO_LUU' && legacyHoldFrom)
+    return legacyHoldLabel(legacyHoldFrom, formatDate);
   return statusName(r.enrollment_status) ?? r.enrollment_status;
 }
 
@@ -24,6 +29,8 @@ export function buildClassStudentsConfig(opts: {
   modes: Option[];
   modeName: (code: string | null) => string;
   statusName: (code: string) => string | undefined;
+  /** Mig 990: «bảo lưu từ ngày» theo dữ liệu cũ của ghi danh (theo id ghi danh). */
+  legacyHoldFrom?: (enrollmentId: string) => string | undefined;
 }): ListConfig<ClassStudentRow> {
   return {
     screenCode: CLASS_STUDENTS_SCREEN_CODE,
@@ -89,7 +96,7 @@ export function buildClassStudentsConfig(opts: {
         label: 'Tình trạng',
         render: (r) => (
           <Tag tone={r.end_date ? 'neutral' : 'success'}>
-            {studentStateLabel(r, opts.statusName)}
+            {studentStateLabel(r, opts.statusName, opts.legacyHoldFrom?.(r.enrollment_id))}
           </Tag>
         ),
       },

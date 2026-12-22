@@ -2,6 +2,7 @@
 // do máy chủ quyết (app.assert_enrol_start_date, app.assert_no_time_clash); giao diện chỉ gợi ý và hiện lý do báo trước.
 import { formatDate } from '../../lib/format';
 import type { MatchingClass } from './enrollTypes';
+import { legacyHoldLabel } from './useLegacyHoldFrom';
 
 export function weekdayLabel(isodow: number): string {
   return isodow === 7 ? 'Chủ nhật' : `Thứ ${isodow + 1}`;
@@ -98,6 +99,8 @@ export function enrollmentNotice(
   extra: {
     holdStart?: string | null | undefined;
     holdEnd?: string | null | undefined;
+    /** Mig 990: ngày bắt đầu bảo lưu theo dữ liệu cũ khi không có bảo lưu thật (không có hạn). */
+    legacyHoldFrom?: string | null | undefined;
     refundVoucher?: string | null | undefined;
   } = {},
 ): EnrollmentNotice | null {
@@ -115,6 +118,13 @@ export function enrollmentNotice(
       extra.holdStart && extra.holdEnd
         ? ` ${formatDate(extra.holdStart)} đến ${formatDate(extra.holdEnd)}`
         : '';
+    if (!range && extra.legacyHoldFrom) {
+      return {
+        tone: 'info',
+        title: `${legacyHoldLabel(extra.legacyHoldFrom, formatDate)}.`,
+        text: 'Ngày bắt đầu lấy từ dữ liệu cũ, chưa có hạn bảo lưu. Lập phiếu bảo lưu để có hạn, Tiếp tục học, Gia hạn.',
+      };
+    }
     return {
       tone: 'info',
       title: range ? `Đang bảo lưu${range}.` : 'Đang bảo lưu.',
