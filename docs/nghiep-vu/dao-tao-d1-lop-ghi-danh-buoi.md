@@ -362,6 +362,12 @@ Luật R-GIO-06, 07, 09, 11, 12; R-GV-05. Sổ giờ (`deduct_session_hours`) kh
 - `app.class_study_mode(mã lớp)` (hàm trong); `app.list_class_students` chép bản 980, `app.class_student_group_counts` chép bản 865, mỗi hàm chỉ đổi dòng chọn và dòng lọc hình thức học, nên hiện, lọc, Group By ra cùng một giá trị.
 - Kiểm thử: `995_lop_hoc_sinh_hinh_thuc_theo_lop`; bài 614b đổi lớp mẫu sang OMO để giữ nghĩa nhóm «Chưa có».
 
+## Danh sách Lớp sắp xếp nhiều cột (migration 1015, Code D 23/12/2026; trước đánh số 1010)
+
+- Soi UX Đào tạo dòng 11: `app.list_classes` nhận thêm `p_sort` = `subject_asc|desc` (theo tên môn), `branch_asc|desc` (mã cơ sở), `size_asc|desc` (sĩ số đang xếp), `start_asc` (ngoài `code_asc|desc`, `start_desc`). Sắp ở máy chủ trên toàn bộ dòng đã lọc rồi mới phân trang; giá trị lạ về theo mã.
+- Sửa thẳng trên thân đang chạy (`pg_get_functiondef`, hai chỗ thay), giữ bản vá che mã cũ của 1011.
+- Kiểm thử: `1015_lop_sap_xep_cot`.
+
 ## Kết thúc dự kiến của lớp chưa sinh buổi (migration 1013, Code D 23/12/2026)
 
 - Soi UX Đào tạo dòng 109: lớp Nháp, Đã trình… (chưa có buổi) xem trước có «Kết thúc dự kiến» nhưng hồ sơ lớp ghi «chưa tính», vì `class.expected_end_date` chỉ ghi khi sinh buổi.
