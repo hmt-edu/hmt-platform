@@ -111,9 +111,9 @@ select pg_temp.sudo($$insert into app.enrollment (code, student_id, parent_id, b
     from (values ('GD933C2', 2, 'HOAN_THANH', null), ('GD933D2', 2, 'HOAN_THANH', null),
                  ('GD933X2', 2, 'HOAN_THANH', null),
                  ('GD933N4', 4, 'CHO_XEP_LOP', 'GD933-CU-4'), ('GD933N5', 5, 'CHO_XEP_LOP', null)) v (code, n, status, ref)$$);
-select pg_temp.sudo($$insert into app.enrollment_class (enrollment_id, class_id, branch_id, start_date, end_date) values
-  (pg_temp.en('GD933C2'), pg_temp.c('a'), pg_temp.cs('CS1'), current_date - 120, current_date - 61),
-  (pg_temp.en('GD933D2'), pg_temp.c('k'), pg_temp.cs('CS1'), current_date - 60, current_date - 1)$$);
+select pg_temp.sudo($$insert into app.enrollment_class (enrollment_id, class_id, branch_id, start_date, end_date, end_reason) values
+  (pg_temp.en('GD933C2'), pg_temp.c('a'), pg_temp.cs('CS1'), current_date - 120, current_date - 61, 'KET_THUC'),
+  (pg_temp.en('GD933D2'), pg_temp.c('k'), pg_temp.cs('CS1'), current_date - 60, current_date - 1, 'KET_THUC')$$);
 -- Dòng xếp NHẦM mới nhất (lớp D, K08): không tính là lớp gần nhất.
 select pg_temp.sudo($$insert into app.enrollment_class (enrollment_id, class_id, branch_id, start_date, end_date, end_reason) values
   (pg_temp.en('GD933X2'), pg_temp.c('d'), pg_temp.cs('CS1'), current_date - 5, current_date - 4, 'NHAP_NHAM')$$);
