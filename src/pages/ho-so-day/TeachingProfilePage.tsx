@@ -7,6 +7,7 @@ import { isPlainObject, useListMemory, useRememberedListState } from '../../list
 import { ListScreen } from '../../list/ListScreen';
 import type { ListConfig } from '../../list/types';
 import { errorOf, useDb, useIntSetting } from '../../lib/db';
+import { formatNumber } from '../../lib/format';
 import { useDebounced } from '../../lib/useDebounced';
 import { useAccess } from '../../nav/AccessContext';
 import { Button } from '../../ui/Button';
@@ -154,6 +155,9 @@ export function TeachingProfilePage() {
   const list = useTeachingPage(filters, page * (pageSize ?? 0), pageSize);
   const rows = list.data?.rows ?? [];
   const total = list.data?.total ?? 0;
+  // QT-L1 (soi UX 22/12, QT-09): danh sách trống mà vẫn có tài khoản giáo viên, trợ giảng chưa lập hồ sơ thì nói rõ, kẻo tưởng mất dữ liệu.
+  const pending = useTeachingCandidates(list.isSuccess && total === 0);
+  const pendingCount = pending.data?.length ?? 0;
 
   const subjects = catalogs.options('SUBJECT');
   const grades = catalogs.options('GRADE');
@@ -225,9 +229,13 @@ export function TeachingProfilePage() {
         onSortChange={() => undefined}
         emptyMessage={{
           title: 'Chưa có hồ sơ dạy',
-          hint: canEdit
-            ? 'Bấm Tạo hồ sơ để lập hồ sơ cho giáo viên, trợ giảng (môn, khối, cơ sở thường dạy).'
-            : 'Chưa có hồ sơ nào trong bộ lọc này.',
+          hint:
+            (pendingCount > 0
+              ? `Có ${formatNumber(pendingCount)} tài khoản giáo viên, trợ giảng chưa lập hồ sơ dạy; tài khoản vẫn còn, xem ở Người dùng. `
+              : '') +
+            (canEdit
+              ? 'Bấm Tạo hồ sơ để lập hồ sơ cho giáo viên, trợ giảng (môn, khối, cơ sở thường dạy).'
+              : 'Chưa có hồ sơ nào trong bộ lọc này.'),
         }}
       />
       {editing !== null && (

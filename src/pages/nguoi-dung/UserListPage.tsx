@@ -1,5 +1,5 @@
 // QT-01 Người dùng (danh sách, khuôn K03): tài khoản nhân viên, giáo viên, trợ giảng. Chỉ Admin đã xác thực hai bước. Lọc, tìm, sắp
-// xếp, phân trang ở máy chủ. Xuất (chỉ Admin, Đ45) tải CSV. Khoá, Mở khoá ngay ở dòng. Nút Tạo mở ngăn kéo QT-03; tạo xong hiện
+// xếp, phân trang ở máy chủ. Xuất (chỉ Admin, Đ45) tải CSV. Khoá, Mở khoá trong menu «⋯» ở cột Thao tác (QT-L1). Nút Tạo mở ngăn kéo QT-03; tạo xong hiện
 // mật khẩu tạm một lần (K4g).
 import { useMemo, useState } from 'react';
 import {
@@ -9,7 +9,8 @@ import {
   useRememberedSort,
 } from '../../list/listMemory';
 import { useNavigate } from 'react-router';
-import { Button } from '../../ui/Button';
+import { IconButton } from '../../ui/Button';
+import { DropdownMenu } from '../../ui/Overlays';
 import { ListScreen } from '../../list/ListScreen';
 import { errorOf, useDb, useIntSetting } from '../../lib/db';
 import { useDebounced } from '../../lib/useDebounced';
@@ -74,12 +75,17 @@ export function UserListPage() {
         access.allRoles,
         access.allBranches.map((b) => ({ id: b.id, label: `${b.code} ${b.name}` })),
         (row) =>
+          // QT-L1 (soi UX 22/12): Khoá, Mở khoá vào menu «⋯» ở cột Thao tác cuối, không để nút trên dòng (bấm nhầm khi định mở hồ sơ).
+          // Chọn xong vẫn qua hộp xác nhận nêu tên tài khoản.
           canEdit ? (
-            row.is_locked ? (
-              <Button onClick={() => setUnlocking(row)}>Mở khoá</Button>
-            ) : (
-              <Button onClick={() => setLocking(row)}>Khoá</Button>
-            )
+            <DropdownMenu
+              trigger={<IconButton icon="more" label={`Thao tác: ${row.display_name}`} />}
+              items={[
+                row.is_locked
+                  ? { kind: 'action', label: 'Mở khoá', onSelect: () => setUnlocking(row) }
+                  : { kind: 'action', label: 'Khoá', onSelect: () => setLocking(row) },
+              ]}
+            />
           ) : null,
       ),
     [access, canEdit],
