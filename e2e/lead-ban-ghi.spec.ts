@@ -322,7 +322,13 @@ test('Tạo lead: ô bắt buộc báo tại ô; tạo xong về trang Lead; SĐ
   );
   // Chưa chọn Source thì ô Channel khoá (Source → Channel → Medium phụ thuộc nhau).
   await expect(page.getByRole('combobox', { name: 'Channel', exact: true })).toBeDisabled();
+  // Soi UX 22/12 (TS-L2 dòng 17): đang mở tab khác mà bấm Lưu thì tự mở tab «Nguồn và phụ trách» có ô lỗi.
+  await page.getByRole('tab', { name: 'Mốc thời gian' }).click();
   await page.getByRole('button', { name: 'Lưu', exact: true }).click();
+  await expect(page.getByRole('tab', { name: 'Nguồn và phụ trách' })).toHaveAttribute(
+    'aria-selected',
+    'true',
+  );
   await expect(page.getByText('Nhập họ tên phụ huynh.')).toBeVisible();
   await expect(page.getByText('Chọn channel.')).toBeVisible();
   await expect(page.getByLabel('Họ tên', { exact: true })).toHaveAttribute('aria-invalid', 'true');

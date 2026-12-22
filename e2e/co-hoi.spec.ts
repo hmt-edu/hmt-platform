@@ -30,6 +30,22 @@ async function openRecord(page: Page, account: string, id: string) {
   await expect(page.getByRole('heading', { level: 1, name: 'Cơ hội' })).toBeVisible();
 }
 
+/**
+ * Gõ dấu của dự án vào ô tìm và CHỜ máy chủ nhận điều kiện tìm (ô tìm chờ người dùng gõ xong mới gửi).
+ * Lỗi 15.2 trên CI (22/12): bật Group By ngay sau khi gõ thì lần đếm nhóm đầu chưa có điều kiện tìm, đếm cả cơ hội «Của tôi» do bài khác
+ * tạo (ví dụ một cơ hội L8); bài bấm mở nhóm đó, rồi nhóm biến mất khi điều kiện tìm có hiệu lực, Playwright chờ nút đã mất tới hết giờ.
+ */
+async function searchMark(page: Page, mark: string) {
+  const applied = page.waitForResponse(
+    (r) =>
+      r.url().includes('/rpc/') &&
+      r.request().method() === 'POST' &&
+      (r.request().postData() ?? '').includes(`"q":"${mark}"`),
+  );
+  await page.getByPlaceholder(/Tìm tên, SĐT, mã/).fill(mark);
+  await applied;
+}
+
 const stageBar = (page: Page) => page.getByRole('navigation', { name: 'Giai đoạn' });
 const toastText = (page: Page, text: string | RegExp) => page.getByText(text).first();
 const dialogOf = (page: Page, name: string | RegExp) => page.getByRole('dialog', { name });
@@ -41,7 +57,7 @@ test('Danh sách: có Tạo, không Nhập; có Group By, Kanban; bấm dòng m�
   await login(page, setup.account);
   await page.goto('/crm/co-hoi');
   await expect(page.getByRole('heading', { level: 1, name: 'Cơ hội' })).toBeVisible();
-  await page.getByPlaceholder(/Tìm tên, SĐT, mã/).fill(setup.mark);
+  await searchMark(page, setup.mark);
   const list = isPhone(page)
     ? page.getByRole('list', { name: 'Cơ hội' })
     : page.getByRole('table', { name: 'Cơ hội' });
@@ -89,7 +105,7 @@ test('Group By 3 tầng: mở từng tầng, số mỗi tầng bằng tổng cá
   await login(page, setup.account);
   await page.goto('/crm/co-hoi');
   await expect(page.getByRole('heading', { level: 1, name: 'Cơ hội' })).toBeVisible();
-  await page.getByPlaceholder(/Tìm tên, SĐT, mã/).fill(setup.mark);
+  await searchMark(page, setup.mark);
   await page.getByRole('button', { name: 'Group By', exact: true }).click();
   const pick = (name: RegExp) => page.getByRole('button', { name }).last();
   await pick(/^Stage/).click();
@@ -146,7 +162,7 @@ test('15.2: lọc + Group By, mở cơ hội, quay về bằng đường dẫn �
   await page.goto('/crm/co-hoi');
   await expect(page.getByRole('heading', { level: 1, name: 'Cơ hội' })).toBeVisible();
   const searchBox = page.getByPlaceholder(/Tìm tên, SĐT, mã/);
-  await searchBox.fill(setup.mark);
+  await searchMark(page, setup.mark);
   await page.getByRole('button', { name: 'Group By', exact: true }).click();
   await page
     .getByRole('button', { name: /^Stage/ })
@@ -234,7 +250,7 @@ test('Tạo cơ hội trực tiếp: chặn ô trống; lưu xong mở cơ hội
 
   // Lọc nhanh «Tạo trực tiếp» (E-27-14): số đếm là tổng của danh sách; tick vào thì chỉ còn cơ hội không qua lead.
   await page.goto('/crm/co-hoi');
-  await page.getByPlaceholder(/Tìm tên, SĐT, mã/).fill(setup.mark);
+  await searchMark(page, setup.mark);
   const list = isPhone(page)
     ? page.getByRole('list', { name: 'Cơ hội' })
     : page.getByRole('table', { name: 'Cơ hội' });
@@ -253,7 +269,7 @@ test('Kanban: đủ tám cột L1 đến L8, cơ hội đúng cột', async ({ p
   const setup = setupOf(testInfo.project.name);
   await login(page, setup.account);
   await page.goto('/crm/co-hoi');
-  await page.getByPlaceholder(/Tìm tên, SĐT, mã/).fill(setup.mark);
+  await searchMark(page, setup.mark);
   await page.getByRole('button', { name: 'Kanban', exact: true }).click();
   for (const stage of ['L1', 'L5', 'L6', 'L8']) {
     await expect(page.getByRole('heading', { name: new RegExp(`^${stage} `) })).toBeVisible();
