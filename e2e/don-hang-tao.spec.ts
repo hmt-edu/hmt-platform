@@ -78,10 +78,13 @@ test('Báo giá Đã gửi: Chuyển thành đơn mở form trắng, bỏ dòng 
   test.skip(isPhone(page), 'Đ248: điện thoại ẩn nút Chuyển thành đơn.');
   await enterAs(page, setupOf(testInfo.project.name).sale);
   await page.goto(`/crm/bao-gia/${sentQuoteId}`);
-  // Cơ hội chưa ở L8 (R-CRM-16): nút mờ kèm lý do ngay trên báo giá (T2-03), không đợi tới lúc Lưu mới báo.
+  // Cơ hội chưa ở L8 (R-CRM-16): nút mờ, bấm thì hộp nêu lý do ngay trên báo giá (T2-03, HMT-13 lô C4), không đợi tới lúc Lưu.
   const convert = page.getByRole('button', { name: 'Chuyển thành đơn' });
-  await expect(convert).toBeDisabled();
-  await expect(convert).toHaveAttribute('title', /L8/);
+  await expect(convert).toHaveAttribute('data-blocked', 'true');
+  await convert.click();
+  const blocked = page.getByRole('alertdialog', { name: 'Chưa chuyển được thành đơn' });
+  await expect(blocked.getByText(/L8/)).toBeVisible();
+  await blocked.getByRole('button', { name: 'Đã hiểu' }).click();
   const db = new pg.Client({ connectionString: DB_URL });
   await db.connect();
   try {
@@ -93,7 +96,7 @@ test('Báo giá Đã gửi: Chuyển thành đơn mở form trắng, bỏ dòng 
     await db.end();
   }
   await page.reload();
-  await expect(convert).toBeEnabled();
+  await expect(convert).not.toHaveAttribute('data-blocked');
   await convert.click();
   await expect(page).toHaveURL(new RegExp(`/crm/don-hang/tao\\?bao-gia=${sentQuoteId}$`));
   // Form trắng: chưa có bản ghi, chưa cấp mã.
