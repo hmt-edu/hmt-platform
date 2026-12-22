@@ -463,8 +463,8 @@ function KetQua({ m, ctx }: { m: SectionResult['metrics']; ctx: Ctx }) {
         }
         foot={
           <>
-            Đơn nạp từ Sheet trước 07/2026 chưa có giá{' '}
-            <DataChip why="Đơn nạp từ Sheet không có giá, doanh số tháng cũ bị thiếu (concept mục 5.4)" />
+            Đơn nạp từ dữ liệu cũ trước 07/2026 chưa có giá{' '}
+            <DataChip why="Đơn nạp từ dữ liệu cũ không có giá, nên doanh số các tháng đó bị thiếu" />
           </>
         }
       >
@@ -684,8 +684,8 @@ function TuyenSinh({ m, ctx }: { m: SectionResult['metrics']; ctx: Ctx }) {
           }
           foot={
             <>
-              Lịch sử giai đoạn cơ hội chỉ có từ mig 910{' '}
-              <DataChip why="Phễu và cohort cũ hơn mig 910 không đáng tin (concept mục 5.3)" />
+              Lịch sử giai đoạn cơ hội chỉ có từ khi dùng hệ thống mới{' '}
+              <DataChip why="Phễu và cohort của những tháng trước khi có lịch sử giai đoạn chưa đáng tin" />
             </>
           }
         >
