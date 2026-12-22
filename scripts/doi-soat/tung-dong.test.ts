@@ -158,8 +158,14 @@ describe('So từng dòng', () => {
     expect(kq.map((r) => r.ket_qua).sort()).toEqual(['THIẾU TRÊN STAGING', 'THỪA TRÊN STAGING']);
   });
 
-  it('ngày khai giảng trống ở file (hệ thống điền ngày chốt) thì không so', () => {
+  it('ngày khai giảng trống ở file mà DB có ngày (hệ thống điền ngày chốt): CHƯA SO ĐƯỢC, không tính KHỚP', () => {
     const [r] = soTungDong('lop', [{ ...dongLop, ngay_khai_giang: '' }], [dbLop], MUOI);
+    expect(r).toMatchObject({ ket_qua: 'CHƯA SO ĐƯỢC', truong_chua_so: ['ngay_khai_giang'] });
+  });
+
+  it('ô trống ở file và DB cũng trống: khớp thật', () => {
+    const db = { ...dbLop, h: { ...dbLop.h, ngay_khai_giang: [] } };
+    const [r] = soTungDong('lop', [{ ...dongLop, ngay_khai_giang: '' }], [db], MUOI);
     expect(r?.ket_qua).toBe('KHỚP');
   });
 
@@ -225,6 +231,8 @@ describe('Mig 985: bổ sung loại và trường đối từng dòng', () => {
       trang_thai: h('trang_thai', 'dang_hoc'),
       gio_con_lai: h('gio_con_lai', '30'),
       ngay_vao_lop: h('ngay_vao_lop', '2026-09-01'),
+      trang_thai_2: h('trang_thai_2', 'dang_hoc'),
+      ngay_vao_lop_2: h('ngay_vao_lop_2', '2026-09-01'),
       so_du: h('so_du', '3000000'),
       gio_du_kien: h('gio_du_kien', '40'),
       gio_da_hoc: h('gio_da_hoc', '10'),
@@ -237,9 +245,53 @@ describe('Mig 985: bổ sung loại và trường đối từng dòng', () => {
     },
   };
 
-  it('ghi danh cặp Đại/Hình: một dòng theo mã gốc, giờ và tiền cộng hai nửa; môn không so', () => {
+  it('ghi danh cặp Đại/Hình: một dòng theo mã gốc, giờ và tiền cộng hai nửa; môn và giờ cũ trống ghi CHƯA SO', () => {
     const [r] = soTungDong('ghi_danh', [dongGd], [dbGd], MUOI);
-    expect(r).toMatchObject({ ket_qua: 'KHỚP', truong_lech: [] });
+    expect(r).toMatchObject({
+      ket_qua: 'CHƯA SO ĐƯỢC',
+      truong_lech: [],
+      truong_chua_so: ['gio_da_hoc_cu', 'mon'],
+    });
+    const [du] = soTungDong(
+      'ghi_danh',
+      [{ ...dongGd, gio_da_hoc_cu: '0' }],
+      [{ ...dbGd, h: { ...dbGd.h, mon: [] } }],
+      MUOI,
+    );
+    expect(du).toMatchObject({ ket_qua: 'KHỚP', truong_chua_so: [] });
+  });
+
+  it('ghi danh cặp Đại/Hình: nửa Hình khác tình trạng hoặc ngày vào lớp thì LỆCH', () => {
+    const db = {
+      ...dbGd,
+      h: {
+        ...dbGd.h,
+        trang_thai_2: h('trang_thai_2', 'bao_luu'),
+        ngay_vao_lop_2: h('ngay_vao_lop_2', '2026-09-08'),
+      },
+    };
+    const [r] = soTungDong('ghi_danh', [dongGd], [db], MUOI);
+    expect(r).toMatchObject({ ket_qua: 'LỆCH', truong_lech: ['trang_thai_2', 'ngay_vao_lop_2'] });
+  });
+
+  it('ghi danh một lớp: DB không có nửa Hình thì không lệch trường nửa Hình', () => {
+    const db = {
+      ...dbGd,
+      h: {
+        ...dbGd.h,
+        ma_lop_cu_2: [],
+        trang_thai_2: [],
+        ngay_vao_lop_2: [],
+        mon: h('mon', 'toan'),
+      },
+    };
+    const [r] = soTungDong(
+      'ghi_danh',
+      [{ ...dongGd, ma_lop_cu_2: '', gio_da_hoc_cu: '0' }],
+      [db],
+      MUOI,
+    );
+    expect(r).toMatchObject({ ket_qua: 'KHỚP', truong_lech: [], truong_chua_so: [] });
   });
 
   it('ghi danh: cộng hai nửa khác file thì LỆCH đúng trường giờ', () => {
@@ -252,29 +304,66 @@ describe('Mig 985: bổ sung loại và trường đối từng dòng', () => {
     expect(r).toMatchObject({ ket_qua: 'LỆCH', truong_lech: ['gio_con_lai', 'gio_du_kien'] });
   });
 
-  it('ghi danh: bảo lưu đến lệch thì LỆCH; bảo lưu từ trống (hệ thống điền ngày chốt) thì không so', () => {
+  it('ghi danh: bảo lưu đến lệch thì LỆCH; bảo lưu từ trống (hệ thống điền ngày chốt) thì CHƯA SO', () => {
     const db = { ...dbGd, h: { ...dbGd.h, bao_luu_tu: h('bao_luu_tu', '2026-11-01') } };
-    expect(soTungDong('ghi_danh', [dongGd], [db], MUOI)[0]?.ket_qua).toBe('KHỚP');
+    expect(soTungDong('ghi_danh', [dongGd], [db], MUOI)[0]?.truong_chua_so).toContain('bao_luu_tu');
     const [r] = soTungDong('ghi_danh', [{ ...dongGd, bao_luu_den: '2027-01-31' }], [db], MUOI);
     expect(r?.truong_lech).toEqual(['bao_luu_den']);
   });
 
-  it('ghi danh Dừng thiếu lý do: so với «Lý do khác» (KHAC) như hàm nạp', () => {
+  it('ghi danh Dừng thiếu lý do: DB «Lý do khác» thì CHƯA SO (không tính KHỚP); lý do khác KHAC thì LỆCH', () => {
     const db = {
       ...dbGd,
-      h: { ...dbGd.h, trang_thai: h('trang_thai', 'dung'), ly_do_dung: h('ly_do_dung', 'khac') },
+      h: {
+        ...dbGd.h,
+        trang_thai: h('trang_thai', 'dung'),
+        trang_thai_2: h('trang_thai_2', 'dung'),
+        ly_do_dung: h('ly_do_dung', 'khac'),
+        gio_con_lai_dung: h('gio_con_lai_dung', '30'),
+      },
     };
-    const [r] = soTungDong(
-      'ghi_danh',
-      [{ ...dongGd, tinh_trang_moi: 'DUNG', ly_do_dung: '' }],
-      [db],
-      MUOI,
-    );
-    expect(r?.ket_qua).toBe('KHỚP');
+    const dong = { ...dongGd, tinh_trang_moi: 'DUNG', ly_do_dung: '' };
+    const [r] = soTungDong('ghi_danh', [dong], [db], MUOI);
+    expect(r).toMatchObject({ ket_qua: 'CHƯA SO ĐƯỢC', truong_lech: [] });
+    expect(r?.truong_chua_so).toContain('ly_do_dung');
+    const dbKhac = { ...db, h: { ...db.h, ly_do_dung: h('ly_do_dung', 'chuyen_truong') } };
+    expect(soTungDong('ghi_danh', [dong], [dbKhac], MUOI)[0]?.truong_lech).toEqual(['ly_do_dung']);
+  });
+
+  it('ghi danh Dừng còn giờ: sổ giờ 0 thì LỆCH gio_con_lai; giờ ở dòng đối chiếu so cột riêng gio_con_lai_dung', () => {
+    const db = {
+      ...dbGd,
+      h: {
+        ...dbGd.h,
+        trang_thai: h('trang_thai', 'dung'),
+        trang_thai_2: h('trang_thai_2', 'dung'),
+        ly_do_dung: h('ly_do_dung', 'chuyen_truong'),
+        gio_con_lai: h('gio_con_lai', '0'),
+        gio_con_lai_dung: h('gio_con_lai_dung', '30'),
+      },
+    };
+    const dong = { ...dongGd, tinh_trang_moi: 'DUNG', ly_do_dung: 'chuyen_truong' };
+    expect(soTungDong('ghi_danh', [dong], [db], MUOI)[0]?.truong_lech).toEqual(['gio_con_lai']);
+    const dbSai = { ...db, h: { ...db.h, gio_con_lai_dung: h('gio_con_lai_dung', '2') } };
+    expect(soTungDong('ghi_danh', [dong], [dbSai], MUOI)[0]?.truong_lech).toEqual([
+      'gio_con_lai',
+      'gio_con_lai_dung',
+    ]);
+    // Không Dừng: DB không có gio_con_lai_dung thì không lệch trường này.
+    expect(soTungDong('ghi_danh', [dongGd], [dbGd], MUOI)[0]?.truong_lech).toEqual([]);
   });
 
   it('ghi danh một lớp: môn có ghi thì so', () => {
-    const db = { ...dbGd, h: { ...dbGd.h, ma_lop_cu_2: [], mon: h('mon', 'van') } };
+    const db = {
+      ...dbGd,
+      h: {
+        ...dbGd.h,
+        ma_lop_cu_2: [],
+        trang_thai_2: [],
+        ngay_vao_lop_2: [],
+        mon: h('mon', 'van'),
+      },
+    };
     const [r] = soTungDong('ghi_danh', [{ ...dongGd, ma_lop_cu_2: '', mon: 'Toán' }], [db], MUOI);
     expect(r?.truong_lech).toEqual(['mon']);
   });
@@ -349,7 +438,14 @@ describe('Mig 985: bổ sung loại và trường đối từng dòng', () => {
         ngay_chot: h('ngay_chot', '2026-10-31'),
       },
     };
-    expect(soTungDong('so_du', [dong], [db], MUOI)[0]?.ket_qua).toBe('KHỚP');
+    // Ngày chốt trống ở file, DB có ngày chốt của cơ sở: CHƯA SO ĐƯỢC.
+    expect(soTungDong('so_du', [dong], [db], MUOI)[0]).toMatchObject({
+      ket_qua: 'CHƯA SO ĐƯỢC',
+      truong_chua_so: ['ngay_chot'],
+    });
+    expect(
+      soTungDong('so_du', [{ ...dong, ngay_chot: '2026-10-31' }], [db], MUOI)[0]?.ket_qua,
+    ).toBe('KHỚP');
     const khong = { hoc_sinh_ma_cu: 'HS985-2', cong_no_phai_thu_dong: '0', tien_thu_thua_dong: '' };
     expect(boQuaDong('so_du', khong)).toBe(true);
     expect(soTungDong('so_du', [khong], [], MUOI)).toEqual([]);

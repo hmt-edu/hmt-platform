@@ -118,6 +118,20 @@ select ok(pg_temp.h('ghi_danh', 'GD985-2', 'mon', 'dai'), 'Ghi danh: môn theo d
 select ok(pg_temp.h('ghi_danh', 'GD985-3', 'bao_luu_tu', '2026-11-01'), 'Ghi danh Bảo lưu: ngày bắt đầu bảo lưu');
 select ok(pg_temp.h('ghi_danh', 'GD985-3', 'bao_luu_den', '2027-01-31'), 'Ghi danh Bảo lưu: ngày hết bảo lưu');
 select ok(pg_temp.trong('ghi_danh', 'GD985-2', 'bao_luu_den'), 'Ghi danh không bảo lưu: ngày bảo lưu rỗng');
+-- Chat 23:18: ghi danh Dừng có cột giờ riêng lấy từ dòng đối chiếu; ghi danh không Dừng thì rỗng.
+select ok(pg_temp.h('ghi_danh', 'GD985-2', 'gio_con_lai_dung', '0'), 'Ghi danh Dừng: giờ còn lại theo dòng đối chiếu');
+select ok(pg_temp.trong('ghi_danh', 'GD985-1', 'gio_con_lai_dung'), 'Ghi danh không Dừng: cột giờ Dừng rỗng');
+-- Chat 22:51: nửa Hình so riêng tình trạng và ngày vào lớp.
+select ok(pg_temp.h('ghi_danh', 'GD985-1', 'trang_thai_2', 'dang_hoc'), 'Ghi danh cặp: tình trạng nửa Hình');
+select ok(pg_temp.h('ghi_danh', 'GD985-1', 'ngay_vao_lop_2', '2026-08-01'), 'Ghi danh cặp: ngày vào lớp nửa Hình');
+select ok(pg_temp.trong('ghi_danh', 'GD985-2', 'trang_thai_2') and pg_temp.trong('ghi_danh', 'GD985-2', 'ngay_vao_lop_2'),
+          'Ghi danh một lớp: trường nửa Hình rỗng');
+select pg_temp.sudo($s$update app.enrollment set start_date = date '2026-08-08' where legacy_ref = 'GD985-1#HINH'$s$);
+insert into fp select 'ghi_danh_sau', app.legacy_row_fingerprints('ghi_danh', 'CS5', 'muoi-thu-0985-abcdef');
+select ok(pg_temp.h('ghi_danh_sau', 'GD985-1', 'ngay_vao_lop', '2026-08-01')
+          and pg_temp.h('ghi_danh_sau', 'GD985-1', 'ngay_vao_lop_2', '2026-08-08')
+          and not pg_temp.h('ghi_danh_sau', 'GD985-1', 'ngay_vao_lop_2', '2026-08-01'),
+          'Chặn khớp sai: nửa Hình khác ngày vào lớp thì chỉ ngay_vao_lop_2 đổi, script ra LỆCH');
 
 -- ================= Luật (3): phụ huynh =================
 select ok(pg_temp.h('phu_huynh', 'PH985-1', 'ho_ten', 'phụ huynh giả'), 'Phụ huynh: họ tên giữ dấu');

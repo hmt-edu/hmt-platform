@@ -63,8 +63,10 @@ as $$
            s.legacy_ref hs_ref, coalesce(cl.legacy_ref, ck.class_legacy_ref) lop_ref,
            coalesce((select sum(l.hours) from app.hour_ledger l where l.enrollment_id = e.id and l.entry_type = 'DAU_KY'), 0) gio_con_lai,
            coalesce((select ol.opening_amount from app.sales_order_line ol where ol.id = e.order_line_id), 0) so_du,
-           ck.planned_hours, ck.studied_hours, ck.studied_before_hours,
-           hd.start_date hold_from, hd.end_date hold_to, st.reason_code, st.legacy_stop_date, ra.end_date ra_lop
+           ck.planned_hours, ck.studied_hours, ck.studied_before_hours, ck.remaining_hours,
+           -- Bảo lưu từ: bảo lưu thật (enrollment_hold); không có thì ngày «bảo lưu từ» lưu ở ghi danh (mig 990, cột
+           -- legacy_hold_from). Đọc qua to_jsonb để hàm chạy được cả khi mig 990 chưa có (khoá không có thì null).
+           coalesce(hd.start_date, (to_jsonb(e) ->> 'legacy_hold_from')::date) hold_from, hd.end_date hold_to, st.reason_code, st.legacy_stop_date, ra.end_date ra_lop
       from trang t
       join app.enrollment e on e.branch_id = p_branch and e.legacy_ref in (t.base, t.base || '#DAI', t.base || '#HINH')
       join app.student s on s.id = e.student_id
@@ -84,6 +86,9 @@ as $$
            (array_agg(d.lop_ref) filter (where d.la_hinh))[1] lop_ref_2,
            (array_agg(d.status_code order by d.la_hinh))[1] status_code,
            (array_agg(d.start_date order by d.la_hinh))[1] start_date,
+           -- Chat 22:51: nửa Hình so riêng tình trạng và ngày vào lớp, để hai nửa khác nhau thì ra LỆCH.
+           (array_agg(d.status_code) filter (where d.la_hinh))[1] status_code_2,
+           (array_agg(d.start_date) filter (where d.la_hinh))[1] start_date_2,
            (array_agg(d.subject_code order by d.la_hinh))[1] subject_code,
            (array_agg(d.hold_from order by d.la_hinh))[1] hold_from,
            (array_agg(d.hold_to order by d.la_hinh))[1] hold_to,
@@ -92,7 +97,9 @@ as $$
            (array_agg(d.ra_lop order by d.la_hinh))[1] ra_lop,
            -- Luật Chat 22:26: giờ và tiền của cặp Đại/Hình cộng hai nửa phải bằng file.
            sum(d.gio_con_lai) gio_con_lai, sum(d.so_du) so_du,
-           sum(d.planned_hours) gio_du_kien, sum(d.studied_hours) gio_da_hoc, sum(d.studied_before_hours) gio_da_hoc_cu
+           sum(d.planned_hours) gio_du_kien, sum(d.studied_hours) gio_da_hoc, sum(d.studied_before_hours) gio_da_hoc_cu,
+           -- Chat 23:18: ghi danh Dừng so giờ còn lại ở dòng đối chiếu (cột riêng); giờ trên sổ vẫn so ở gio_con_lai.
+           sum(d.remaining_hours) filter (where d.status_code = 'DUNG') gio_con_lai_dung
       from dong d group by d.k)
   select g.k, jsonb_build_object(
            'ma_hs_cu', app.legacy_hset(p_salt, 'ma_hs_cu', 'chu', array[g.hs_ref]),
@@ -101,6 +108,10 @@ as $$
            'trang_thai', app.legacy_hset(p_salt, 'trang_thai', 'chu', app.legacy_catalog_values('ENROLLMENT_STATUS', g.status_code)),
            'gio_con_lai', app.legacy_hset(p_salt, 'gio_con_lai', 'so', array[g.gio_con_lai::text]),
            'ngay_vao_lop', app.legacy_hset(p_salt, 'ngay_vao_lop', 'ngay', array[g.start_date::text]),
+           'trang_thai_2', app.legacy_hset(p_salt, 'trang_thai_2', 'chu',
+                             case when g.status_code_2 is not null then app.legacy_catalog_values('ENROLLMENT_STATUS', g.status_code_2) end),
+           'ngay_vao_lop_2', app.legacy_hset(p_salt, 'ngay_vao_lop_2', 'ngay', array[g.start_date_2::text]),
+           'gio_con_lai_dung', app.legacy_hset(p_salt, 'gio_con_lai_dung', 'so', array[g.gio_con_lai_dung::text]),
            'so_du', app.legacy_hset(p_salt, 'so_du', 'so', array[g.so_du::text]),
            'gio_du_kien', app.legacy_hset(p_salt, 'gio_du_kien', 'so', array[g.gio_du_kien::text]),
            'gio_da_hoc', app.legacy_hset(p_salt, 'gio_da_hoc', 'so', array[g.gio_da_hoc::text]),
