@@ -307,9 +307,9 @@ function ClassView({ record }: { record: ClassRecord }) {
             <DetailField
               mode="view"
               label="Khung chương trình"
-              value={record.curriculum_ref ?? '—'}
+              value={record.curriculum_ref ?? ''}
             />
-            <DetailField mode="view" label="Bài bắt đầu" value={record.start_lesson ?? '—'} />
+            <DetailField mode="view" label="Bài bắt đầu" value={record.start_lesson ?? ''} />
           </DetailSection>
         </div>
 

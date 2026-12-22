@@ -125,9 +125,10 @@ export function recordSlotSummary(
             )
             .join(' · ')
         : 'Chưa có lịch học (chưa có Time Table)',
-    rooms: join(uniq(sorted.map((x) => x.room_name)), '—'),
+    // Soi UX Đào tạo dòng 18: ô trống thống nhất theo quyết định anh Trường 26/11/2026 (DetailField):
+    // trường trống để trắng, không «—», không «Không có».
+    rooms: join(uniq(sorted.map((x) => x.room_name)), ''),
     teachers: join(uniq(sorted.map((x) => x.teacher_name)), 'Chưa phân công'),
-    // Soi UX Đào tạo dòng 18: ô trống thống nhất «—» như Phòng học.
-    assistants: join(uniq(sorted.map((x) => x.assistant_name)), '—'),
+    assistants: join(uniq(sorted.map((x) => x.assistant_name)), ''),
   };
 }
