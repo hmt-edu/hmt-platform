@@ -40,10 +40,11 @@ import {
 import {
   runTaskAction,
   useRefreshTasks,
-  useTaskEnrollmentCode,
+  useTaskContext,
   useTaskRecord,
   type TaskAction,
 } from './usePhieuData';
+import { TASK_ACTION_DONE, waitingApprovalText } from './taskText';
 import { FromLink } from '../../layout/FromLink';
 
 const STEPS: StageStep[] = ['NHAP', 'CHO_DUYET', 'DA_DUYET', 'DA_THUC_HIEN'].map((code) => ({
@@ -76,7 +77,11 @@ export function TaskRecordPage() {
   const destBranches = useDestBranches(
     record.data?.task.payload.kind_code === TRANSFER_BRANCH_KIND,
   );
-  const enrollmentCode = useTaskEnrollmentCode(record.data?.task.payload.enrollment_id);
+  const context = useTaskContext(
+    record.data?.task.payload,
+    record.data?.task.task_type,
+    record.data?.task.status_code === 'DA_THUC_HIEN',
+  );
   const [asking, setAsking] = useState<Asking>(null);
   const [note, setNote] = useState('');
   const [busy, setBusy] = useState(false);
@@ -194,6 +199,14 @@ export function TaskRecordPage() {
             <Alert tone="warning">{featureOff}</Alert>
           </div>
         )}
+        {task.status_code === 'CHO_DUYET' && !task.can_approve && (
+          // Soi UX CS-06: không có nút Duyệt thì nói lý do, để người tạo không tưởng là lỗi quyền.
+          <div className="mb-4">
+            <Alert tone="info">
+              {waitingApprovalText(task.level, task.levels, task.next_approver)}
+            </Alert>
+          </div>
+        )}
         {/* CSN06a «Lỗi lưu»: lỗi khi Gửi duyệt (không có hộp thoại) hiện ngay trên phiếu, giữ nguyên nội dung, có nút Thử lại. */}
         {error && asking === null && (
           <div className="mb-4">
@@ -239,7 +252,11 @@ export function TaskRecordPage() {
               />
               <DetailField label="Học sinh" mode="view" value={ticket.student_name ?? ''} />
               {task.payload.enrollment_id && (
-                <DetailField label="Ghi danh" mode="view" value={enrollmentCode.data ?? ''} />
+                <DetailField
+                  label="Ghi danh"
+                  mode="view"
+                  value={context.data?.enrollmentCode ?? ''}
+                />
               )}
               <DetailField
                 label="Cơ sở"
@@ -313,6 +330,19 @@ export function TaskRecordPage() {
             <DetailSection
               title={`Nội dung ${task.task_type === 'BAO_LUU' ? 'bảo lưu' : 'chuyển lớp'}`}
             >
+              {/* Soi UX CS-06: người duyệt thấy lớp nào → lớp nào và lý do đã chọn, không phải mở ghi danh. */}
+              <DetailField
+                label={task.task_type === 'CHUYEN_LOP' ? 'Lớp hiện tại → Lớp mới' : 'Lớp'}
+                mode="view"
+                value={
+                  task.task_type === 'CHUYEN_LOP' && task.payload.to_class_id
+                    ? `${context.data?.fromClass ?? 'Chưa xếp lớp'} → ${context.data?.toClass ?? ''}`
+                    : (context.data?.fromClass ?? 'Chưa xếp lớp')
+                }
+              />
+              {context.data?.reasonName && (
+                <DetailField label="Nhóm lý do" mode="view" value={context.data.reasonName} />
+              )}
               {task.task_type === 'BAO_LUU' ? (
                 <DetailField
                   label="Số tháng bảo lưu"
@@ -517,12 +547,3 @@ export function TaskRecordPage() {
     </>
   );
 }
-
-/** Thông báo sau thao tác nói đúng việc vừa làm (Soi UX CS-06), không chung chung «Đã cập nhật phiếu». */
-const TASK_ACTION_DONE: Record<TaskAction, string> = {
-  submit: 'Đã gửi duyệt',
-  approve: 'Đã duyệt',
-  reject: 'Đã từ chối',
-  execute: 'Đã thực hiện',
-  cancel: 'Đã huỷ',
-};

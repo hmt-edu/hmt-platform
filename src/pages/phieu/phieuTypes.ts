@@ -45,6 +45,9 @@ export type TaskDetail = {
     kind_code?: string;
     dest_branch_id?: string;
     enrollment_id?: string;
+    /** Phiếu Chuyển lớp: lớp mới; mọi phiếu có lý do danh mục: mã lý do. */
+    to_class_id?: string;
+    reason_code?: string;
     note?: string;
     stop_date?: string;
     money_mode?: string;
