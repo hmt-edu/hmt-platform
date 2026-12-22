@@ -100,7 +100,8 @@ select is((select full_name from app.parent where legacy_ref = 'PH-CU-1'), 'Khú
 select is((select count(*)::int from app.parent where legacy_ref like 'PH-CU-%'), 3, 'Nạp lại không nhân đôi hồ sơ');
 select is(pg_temp.hs((select r from res2), 2, 'code'), (select code from app.parent where legacy_ref = 'PH-CU-1'), 'Dòng TRUNG nêu mã hồ sơ có sẵn');
 
--- Trùng SĐT (kể cả SĐT thứ hai): TRUNG, không tự gộp.
+-- Trùng SĐT 1 của dòng với số chính hoặc số thứ hai của hồ sơ có sẵn: TRUNG, không tự gộp.
+-- Mig 946: SĐT 2 của dòng trùng hồ sơ khác KHÔNG còn là trùng: vẫn tạo phụ huynh, kèm cảnh báo (bài đủ ở 946).
 create temp table res3 (r jsonb);
 insert into res3 select pg_temp.imp('PHU_HUYNH', '[
  {"row":2,"ma_cu":"PH-CU-20","ho_ten":"Zeta số chính","sdt":"0911111103","co_so":"CS5"},
@@ -109,8 +110,9 @@ insert into res3 select pg_temp.imp('PHU_HUYNH', '[
  {"row":5,"ma_cu":"PH-CU-23","ho_ten":"Zeta dòng mới","sdt":"0911112222","sdt_2":"0911113333","co_so":"CS5"},
  {"row":6,"ma_cu":"PH-CU-24","ho_ten":"Zeta dòng trước trong file","sdt":"0911113333","co_so":"CS5"}]', true);
 select is((select array[pg_temp.st(r, 2), pg_temp.st(r, 3), pg_temp.st(r, 4), pg_temp.st(r, 5), pg_temp.st(r, 6)] from res3),
-          array['TRUNG', 'TRUNG', 'TRUNG', 'HOP_LE', 'TRUNG'], 'R-V2-04: trùng SĐT chính, SĐT thứ hai, hoặc dòng trước trong file thì TRUNG');
-select is((select count(*)::int from app.parent where legacy_ref in ('PH-CU-20', 'PH-CU-21', 'PH-CU-22', 'PH-CU-24')), 0, 'Dòng TRUNG không tạo hồ sơ, không tự gộp');
+          array['TRUNG', 'TRUNG', 'HOP_LE', 'HOP_LE', 'TRUNG'],
+          'R-V2-04 (mig 946): SĐT 1 trùng số chính, số thứ hai của hồ sơ, hoặc dòng trước trong file thì TRUNG; chỉ SĐT 2 trùng thì vẫn tạo');
+select is((select count(*)::int from app.parent where legacy_ref in ('PH-CU-20', 'PH-CU-21', 'PH-CU-24')), 0, 'Dòng TRUNG không tạo hồ sơ, không tự gộp');
 select is((select count(*)::int from app.parent where merged_into_id is not null and legacy_ref like 'PH-CU-%'), 0, 'Không có hồ sơ nào bị gộp');
 
 -- ================= Học sinh =================
@@ -160,15 +162,16 @@ select is((select array[pg_temp.st(r, 2), pg_temp.st(r, 3), pg_temp.st(r, 15)] f
 select is((select count(*)::int from app.student where legacy_ref like 'M-HS-%'), 3, 'Nạp lại cùng file không tạo học sinh trùng');
 select is((select school from app.student where legacy_ref = 'M-HS-1'), 'Trường đã sửa tay lần một', 'Nạp lại cùng file không ghi đè học sinh có sẵn');
 
--- Nạp lại: trùng mã cũ thì bỏ qua, không ghi đè; cùng phụ huynh + tên + năm sinh với mã cũ khác cũng TRUNG.
+-- Nạp lại: trùng mã cũ thì bỏ qua, không ghi đè. Mig 946: cùng phụ huynh + tên + năm sinh với hồ sơ mang mã cũ KHÁC là LỖI rõ ràng.
 update app.student set school = 'Trường đã sửa tay' where legacy_ref = 'M-HS-1';
 create temp table res5 (r jsonb);
 insert into res5 select pg_temp.imp('HOC_SINH', '[
  {"row":2,"ma_cu":"M-HS-1","ho_ten":"Tên khác hẳn","ngay_sinh":"2015-01-01","sdt_ph":"0911111101","truong":"Trường mới","khoi":"5","co_so":"CS5"},
  {"row":3,"ma_cu":"M-HS-99","ho_ten":"Đoàn Bảo Châu","ngay_sinh":"2012-12-12","sdt_ph":"0911111101","khoi":"8","co_so":"CS5"},
  {"row":4,"ma_cu":"M-HS-98","ho_ten":"Đoàn Thêm Mới","ngay_sinh":"2013-03-03","sdt_ph":"0911111101","khoi":"7","co_so":"CS5"}]', true);
-select is((select array[pg_temp.st(r, 2), pg_temp.st(r, 3), pg_temp.st(r, 4)] from res5), array['TRUNG', 'TRUNG', 'HOP_LE'],
-          'Học sinh: trùng mã cũ và trùng (phụ huynh, tên, năm sinh) là TRUNG; học sinh mới vẫn nạp');
+select is((select array[pg_temp.st(r, 2), pg_temp.st(r, 3), pg_temp.st(r, 4)] from res5), array['TRUNG', 'LOI', 'HOP_LE'],
+          'Học sinh: trùng mã cũ là TRUNG; trùng (phụ huynh, tên, năm sinh) với hồ sơ mã cũ khác là LỖI (mig 946); học sinh mới vẫn nạp');
+select is((select pg_temp.hs(r, 3, 'error_code') from res5), 'HMT_NAP_HS_TRUNG_MA_CU_KHAC', 'Lỗi có mã riêng, không trùng êm');
 select is((select school from app.student where legacy_ref = 'M-HS-1'), 'Trường đã sửa tay', 'Nạp lại không ghi đè học sinh có sẵn');
 select is((select count(*)::int from app.student where legacy_ref in ('M-HS-99')), 0, 'Dòng trùng không tạo hồ sơ');
 

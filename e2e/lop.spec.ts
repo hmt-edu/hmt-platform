@@ -47,7 +47,7 @@ test('LOP-03 tạo lớp, LOP-01 tìm, LOP-02 hồ sơ, LOP-05 Trình, LOP-06 Hu
   await expectAccessible(page);
 
   // Nút Lưu nháp khi còn thiếu: báo từng trường.
-  await page.getByRole('button', { name: 'Lưu nháp' }).click();
+  await page.getByRole('button', { name: 'Lưu nháp', exact: true }).click();
   await expect(page.getByText('Chọn môn học.')).toBeVisible();
 
   const year = new Date().getFullYear();
@@ -83,9 +83,10 @@ test('LOP-03 tạo lớp, LOP-01 tìm, LOP-02 hồ sơ, LOP-05 Trình, LOP-06 Hu
   await expect(page.getByLabel('Phân loại', { exact: true })).toHaveValue('NC');
   await page.getByLabel('Phân loại', { exact: true }).selectOption({ label: 'Cơ bản' });
   await page.getByLabel('Trình độ', { exact: true }).selectOption({ index: 1 });
-  // A50: Khung chương trình và Bài bắt đầu là ô chọn (lấy từ khung ở CH-05). R-LOP-07: lớp chung bắt buộc có khung.
-  await page.getByRole('button', { name: 'Lưu nháp' }).click();
-  await expect(page.getByText('Lớp chung bắt buộc có khung chương trình.')).toBeVisible();
+  // A50: Khung chương trình và Bài bắt đầu là ô chọn (lấy từ khung ở CH-05). R-LOP-07: lớp chung cần khung khi Trình (máy chủ kiểm);
+  // Lưu nháp không đòi khung (Soi UX 22/12), nên không có lỗi ở ô khung.
+  await page.getByRole('button', { name: 'Lưu nháp', exact: true }).click();
+  await expect(page.getByText('Lớp chung bắt buộc có khung chương trình.')).toHaveCount(0);
   await expect(page.getByText(/^Còn \d+ chỗ chưa hợp lệ/)).toBeVisible();
   await expect(page.getByLabel('Bài bắt đầu')).toBeDisabled();
   await page.getByRole('combobox', { name: 'Khung chương trình' }).selectOption({ index: 1 });
@@ -105,7 +106,7 @@ test('LOP-03 tạo lớp, LOP-01 tìm, LOP-02 hồ sơ, LOP-05 Trình, LOP-06 Hu
   await expect(page.locator('dt', { hasText: 'Kết thúc dự kiến' }).locator('+ dd')).toHaveText(
     /^\d{2}\/\d{2}\/\d{4}$/,
   );
-  await page.getByRole('button', { name: 'Lưu nháp' }).click();
+  await page.getByRole('button', { name: 'Lưu nháp', exact: true }).click();
   await expect(page).toHaveURL(/\/crm\/lop\/[0-9a-f-]{36}$/);
   const recordUrl = page.url();
   await expect(page.getByText(/CS5-\d{4}-/).first()).toBeVisible();

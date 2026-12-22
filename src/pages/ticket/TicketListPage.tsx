@@ -1,5 +1,7 @@
 // CS-01 Ticket (danh sách, khuôn K03, canvas CSN-01): nối với list_tickets. Lọc, phân trang làm ở máy chủ; chỉ giữ trang đang xem.
 // Phân hệ Aftersale tắt ở cơ sở thì hiện câu trung tính (công tắc kiểm cả ở giao diện và trong hàm DB, AS-13).
+import { withViewBranch } from '../../nav/viewBranch';
+import { ViewBranchChip } from '../../layout/ViewBranchChip';
 import { useMemo, useState } from 'react';
 import {
   isPlainObject,
@@ -54,9 +56,15 @@ export function TicketListPage() {
   const [paging, setPaging] = useListMemory('paging', { key: '', page: 0 }, isPlainObject);
 
   const debouncedSearch = useDebounced(state.search);
+  // UX-K02: ô «Cơ sở đang xem» ở thanh trên là phạm vi của danh sách (như Lead, Lớp, Ghi danh).
+  const viewBranch = access.branchFilter;
   const filters = useMemo(
-    () => buildTicketFilters({ ...state, search: debouncedSearch }, statusCodes),
-    [state, debouncedSearch, statusCodes],
+    () =>
+      withViewBranch(
+        buildTicketFilters({ ...state, search: debouncedSearch }, statusCodes),
+        viewBranch,
+      ),
+    [state, debouncedSearch, statusCodes, viewBranch],
   );
   const pagingKey = JSON.stringify(filters);
   const page = paging.key === pagingKey ? paging.page : 0;
@@ -100,6 +108,7 @@ export function TicketListPage() {
 
   return (
     <ListScreen
+      belowToolbar={<ViewBranchChip branchId={viewBranch} />}
       config={config}
       state={state}
       onStateChange={setState}

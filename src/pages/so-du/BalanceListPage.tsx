@@ -1,4 +1,6 @@
 // TC-14 Số dư khách hàng (danh sách): khuôn K03 nối list_customer_balances. Lọc, phân trang làm ở máy chủ. Chỉ xem.
+import { withViewBranch } from '../../nav/viewBranch';
+import { ViewBranchChip } from '../../layout/ViewBranchChip';
 import { useMemo } from 'react';
 import {
   isPlainObject,
@@ -24,9 +26,11 @@ export function BalanceListPage() {
   const [view, setView] = useRememberedView('list');
   const [paging, setPaging] = useListMemory('paging', { key: '', page: 0 }, isPlainObject);
   const debouncedSearch = useDebounced(state.search);
+  // UX-K02: ô «Cơ sở đang xem» ở thanh trên là phạm vi của danh sách (như Lead, Lớp, Ghi danh).
+  const viewBranch = access.branchFilter;
   const filters = useMemo(
-    () => buildBalanceFilters({ ...state, search: debouncedSearch }),
-    [state, debouncedSearch],
+    () => withViewBranch(buildBalanceFilters({ ...state, search: debouncedSearch }), viewBranch),
+    [state, debouncedSearch, viewBranch],
   );
   const pagingKey = JSON.stringify(filters);
   const page = paging.key === pagingKey ? paging.page : 0;
@@ -37,6 +41,7 @@ export function BalanceListPage() {
   const errorText = list.isError ? errorOf(list.error).message : null;
   return (
     <ListScreen
+      belowToolbar={<ViewBranchChip branchId={viewBranch} />}
       config={config}
       state={state}
       onStateChange={setState}

@@ -1,5 +1,7 @@
 // QT-16 Hồ sơ giáo viên, trợ giảng (khuôn K03 danh sách + hộp thoại K08 Tạo, Sửa; không có khung canvas, theo khuôn chung). Admin tạo, sửa môn, khối, cơ sở thường dạy, ghi chú,
 // Ngừng hoặc Dùng lại (không xoá). Trưởng cơ sở, CSKH chỉ xem. Hồ sơ chỉ tham khảo khi xếp lịch (R-LOP-08, R-LOP-10), không chặn chọn giáo viên khi tạo lớp.
+import { withViewBranch } from '../../nav/viewBranch';
+import { ViewBranchChip } from '../../layout/ViewBranchChip';
 import { useMemo, useState } from 'react';
 import { isPlainObject, useListMemory, useRememberedListState } from '../../list/listMemory';
 import { ListScreen } from '../../list/ListScreen';
@@ -140,9 +142,11 @@ export function TeachingProfilePage() {
   const [editing, setEditing] = useState<TeachingProfile | 'new' | null>(null);
 
   const debounced = useDebounced(state.search);
+  // UX-K02: ô «Cơ sở đang xem» ở thanh trên là phạm vi của danh sách (như Lead, Lớp, Ghi danh).
+  const viewBranch = access.branchFilter;
   const filters = useMemo(
-    () => buildTeachingFilters({ ...state, search: debounced }),
-    [state, debounced],
+    () => withViewBranch(buildTeachingFilters({ ...state, search: debounced }), viewBranch),
+    [state, debounced, viewBranch],
   );
   const pagingKey = JSON.stringify(filters);
   const page = paging.key === pagingKey ? paging.page : 0;
@@ -190,6 +194,7 @@ export function TeachingProfilePage() {
   return (
     <>
       <ListScreen
+        belowToolbar={<ViewBranchChip branchId={viewBranch} />}
         config={config}
         state={state}
         onStateChange={setState}
