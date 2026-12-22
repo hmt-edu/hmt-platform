@@ -181,3 +181,53 @@ export function importSummary(result: {
     ? `${head} Bỏ qua ${result.duplicates} dòng trùng SĐT, ${result.errors} dòng lỗi.`
     : head;
 }
+
+/** Tên Channel, Medium đang dùng, để kê giá trị hợp lệ trong câu lỗi. */
+export type CatalogNames = {
+  sources: string[];
+  channelsOf: (sourceCode: string) => string[];
+};
+
+/** Số giá trị hợp lệ kê tối đa trong một câu lỗi (dài hơn thì thêm «…»). */
+const MAX_LISTED = 6; // allow-number: độ dài câu gợi ý, không phải số nghiệp vụ
+
+function listed(names: string[]): string {
+  const head = names.slice(0, MAX_LISTED).join(', ');
+  return names.length > MAX_LISTED ? `${head}…` : head;
+}
+
+/**
+ * Kiểm staging 22/12: file ghi Channel sai cấp (vd «Marketing» là Source) thì hàm kiểm chỉ báo «Chọn loại nguồn và nguồn của lead»,
+ * không nói cột nào sai. Trả câu gợi ý theo đúng tên cột trên màn, kèm giá trị hợp lệ, theo số dòng trong file.
+ */
+export function sourceHints(
+  table: CsvTable,
+  mapping: Mapping,
+  lookup: CatalogLookup,
+  names: CatalogNames,
+): Map<number, string> {
+  const out = new Map<number, string>();
+  const sourceCol = mapping.indexOf('source');
+  const channelCol = mapping.indexOf('channel');
+  table.rows.forEach((cells, i) => {
+    const line = table.lineNumbers[i] ?? i + 2;
+    const source = sourceCol >= 0 ? (cells[sourceCol] ?? '').trim() : '';
+    if (source === '') return;
+    const hit = lookup.findSource(source);
+    if (!hit) {
+      out.set(line, `Channel «${source}» không có. Channel hợp lệ: ${listed(names.sources)}.`);
+      return;
+    }
+    const channel = channelCol >= 0 ? (cells[channelCol] ?? '').trim() : '';
+    if (channel !== '' && lookup.findChannel(hit.code, channel) === undefined) {
+      const valid = names.channelsOf(hit.code);
+      out.set(
+        line,
+        valid.length > 0
+          ? `Medium «${channel}» không thuộc Channel «${source}». Medium hợp lệ: ${listed(valid)}.`
+          : `Channel «${source}» không có Medium; để trống ô Medium.`,
+      );
+    }
+  });
+  return out;
+}

@@ -6,6 +6,7 @@ import {
   importSummary,
   missingRequired,
   setColumnField,
+  sourceHints,
   unmappedColumns,
   type CatalogLookup,
 } from './importMapping';
@@ -96,5 +97,26 @@ describe('importSummary', () => {
     expect(importSummary({ imported: 2, duplicates: 1, errors: 2 })).toBe(
       'Đã nhập 2 lead. Bỏ qua 1 dòng trùng SĐT, 2 dòng lỗi.',
     );
+  });
+});
+
+// Kiểm staging 22/12: ghi «Marketing» (Source) vào cột Channel thì chỉ nhận câu «Chọn loại nguồn và nguồn của lead».
+describe('sourceHints: câu lỗi gọi đúng tên cột, kê giá trị hợp lệ', () => {
+  const names = { sources: ['Website', 'Hotline'], channelsOf: () => ['Form'] };
+  const table = parseCsv('Channel,Medium\nMarketing,\nWebsite,Zalo\nWebsite,Form\n,');
+  const mapping = autoMap(table.header);
+
+  it('Channel không có: nêu giá trị và kê Channel hợp lệ', () => {
+    const hints = sourceHints(table, ['source', 'channel'], lookup, names);
+    expect(hints.get(2)).toBe('Channel «Marketing» không có. Channel hợp lệ: Website, Hotline.');
+  });
+  it('Medium không thuộc Channel: kê Medium hợp lệ', () => {
+    const hints = sourceHints(table, ['source', 'channel'], lookup, names);
+    expect(hints.get(3)).toBe('Medium «Zalo» không thuộc Channel «Website». Medium hợp lệ: Form.');
+  });
+  it('dòng đúng và dòng trống không có gợi ý', () => {
+    const hints = sourceHints(table, ['source', 'channel'], lookup, names);
+    expect([hints.has(4), hints.has(5)]).toEqual([false, false]);
+    expect(mapping.length).toBe(2);
   });
 });
