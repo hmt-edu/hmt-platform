@@ -1,5 +1,7 @@
 // TT-04 Đối chiếu tái tục theo tháng (khuôn K03 + thẻ tổng; canvas 9933 TT04, TT04_trong, TT04_tai, TT04_khong_quyen): học sinh + lớp hết giờ trong tháng,
 // đã có phiếu, còn thiếu, theo cơ sở. Nút Tạo phiếu ở dòng thiếu dùng hàm tạo tay TT-03. Chỉ xem số liệu; lọc, phân trang ở máy chủ.
+import { withViewBranch } from '../../nav/viewBranch';
+import { ViewBranchChip } from '../../layout/ViewBranchChip';
 import { useMemo, useState } from 'react';
 import { isPlainObject, useListMemory, useRememberedListState } from '../../list/listMemory';
 import { ListScreen } from '../../list/ListScreen';
@@ -49,10 +51,12 @@ export function ReconcilePage() {
   const [paging, setPaging] = useListMemory('paging', { key: '', page: 0 }, isPlainObject);
 
   const debouncedSearch = useDebounced(state.search);
-  const query = useMemo(
-    () => buildReconcileQuery({ ...state, search: debouncedSearch }),
-    [state, debouncedSearch],
-  );
+  // UX-K02: ô «Cơ sở đang xem» ở thanh trên là phạm vi của danh sách (như Lead, Lớp, Ghi danh).
+  const viewBranch = access.branchFilter;
+  const query = useMemo(() => {
+    const q = buildReconcileQuery({ ...state, search: debouncedSearch });
+    return { ...q, filters: withViewBranch(q.filters, viewBranch) };
+  }, [state, debouncedSearch, viewBranch]);
   const pagingKey = JSON.stringify(query);
   const page = paging.key === pagingKey ? paging.page : 0;
   const setPage = (next: number) => setPaging({ key: pagingKey, page: next });
@@ -132,6 +136,7 @@ export function ReconcilePage() {
       onViewChange={() => undefined}
       belowToolbar={
         <div className="flex flex-col gap-3 p-4 pt-0">
+          <ViewBranchChip branchId={viewBranch} />
           <p className="text-body text-fg-muted">
             Campaign: {query.month.slice(5)}/{query.month.slice(0, 4)}. Đổi tháng bằng bộ lọc
             Campaign.
