@@ -1,31 +1,53 @@
 /**
- * HMT · Lead MKT 2027: đồng bộ tab «Lead MKT Tmm-yyyy · CS4 (tự động)» từ hệ thống (việc 15.4, Q-92).
- * Đặt cạnh LeadMkt.gs (15.3) trong cùng dự án Apps Script của file Sheet. File này định nghĩa dongBoCs4();
- * bản giữ chỗ dongBoCs4() trong LeadMkt.gs phải bỏ khi dán file này (Apps Script lấy hàm khai báo sau cùng).
+ * HMT · Lead MKT 2027: đồng bộ tab «CS4 (tự động)» từ hệ thống (việc 15.4, Q-92; Q-115 22/12/2026: MỘT tab cho mọi tháng).
+ * Đặt cạnh LeadMkt.gs trong cùng dự án Apps Script của file Sheet. File này định nghĩa dongBoCs4() (LeadMkt.gs chỉ gọi tên trong menu).
  *
- * Cách chạy: mỗi giờ (caiLichDongBoCs4() tạo lịch một lần) gọi Function sheet-export của hệ thống, nhận đúng 26 cột của khuôn,
- * xoá phần dữ liệu cũ của tab tháng này (giữ dòng tiêu đề, danh sách chọn, định dạng) rồi ghi đè.
+ * Cách chạy: mỗi giờ (caiLichDongBoCs4() tạo lịch một lần) gọi Function sheet-export của hệ thống cho TỪNG tháng, từ tháng bắt đầu
+ * đến tháng hiện tại (hệ thống trả mỗi lần một tháng, đúng 26 cột của khuôn), gộp lại, thêm 3 cột Tháng · Cần xem · Nguồn dòng,
+ * xoá phần dữ liệu cũ của tab (giữ dòng tiêu đề, định dạng) rồi ghi đè. Một tháng lỗi thì không ghi gì, giữ dữ liệu cũ.
  * Khoá: Script Properties của file thật (Tiện ích mở rộng › Apps Script › Cài đặt dự án › Thuộc tính tập lệnh), do anh Trường dán:
- *   SHEET_EXPORT_URL   địa chỉ Function sheet-export của môi trường
- *   SHEET_EXPORT_TOKEN khoá riêng, trùng secret SHEET_EXPORT_TOKEN của Function (không nằm trong mã, không gửi qua thư)
- *   SHEET_EXPORT_CO_SO mã cơ sở (bỏ trống = CS4; hệ thống chỉ cho các cơ sở trong tham số sheet_export_branches)
+ *   SHEET_EXPORT_URL      địa chỉ Function sheet-export của môi trường
+ *   SHEET_EXPORT_TOKEN    khoá riêng, trùng secret SHEET_EXPORT_TOKEN của Function (không nằm trong mã, không gửi qua thư)
+ *   SHEET_EXPORT_CO_SO    mã cơ sở (bỏ trống = CS4; hệ thống chỉ cho các cơ sở trong tham số sheet_export_branches)
+ *   SHEET_EXPORT_TU_THANG tháng lead sớm nhất cần lấy (yyyy-mm, ví dụ tháng của lead cũ sớm nhất đã nạp). Bắt buộc.
  * Không dùng alert/confirm/prompt: chỉ toast.
  */
 
 var DONG_BO = {
   HEADER: 'x-sheet-export-token',
-  SO_COT: 26, // khuôn «MẪU Lead MKT (chuẩn)» có 26 cột
+  SO_COT: 26, // hệ thống trả 26 cột của khuôn
   DONG_DAU: 3, // dòng dữ liệu đầu (dòng 1 nhóm cột, dòng 2 tiêu đề), trùng HMT.DONG_DAU
-  TIEN_TO: 'Lead MKT ',
-  HAU_TO: ' · CS4 (tự động)',
+  HAU_TO: ' (tự động)',
+  NGUON_DONG: 'hệ thống',
   MUI_GIO: 'Asia/Ho_Chi_Minh',
 };
 
-/** Tháng hiện tại giờ Việt Nam: { thang: 'yyyy-MM', tab: 'Lead MKT Tmm-yyyy · CS4 (tự động)' }. */
-function thangDongBo_(hom) {
-  var y = Utilities.formatDate(hom, DONG_BO.MUI_GIO, 'yyyy');
-  var m = Utilities.formatDate(hom, DONG_BO.MUI_GIO, 'MM');
-  return { thang: y + '-' + m, tab: DONG_BO.TIEN_TO + 'T' + m + '-' + y + DONG_BO.HAU_TO };
+/** Tháng hiện tại giờ Việt Nam: 'yyyy-MM'. */
+function thangNay_(hom) {
+  return (
+    Utilities.formatDate(hom, DONG_BO.MUI_GIO, 'yyyy') +
+    '-' +
+    Utilities.formatDate(hom, DONG_BO.MUI_GIO, 'MM')
+  );
+}
+
+/** Các tháng 'yyyy-mm' từ tuThang đến denThang (gồm cả hai). Sai dạng hoặc tuThang sau denThang thì trả []. */
+function dsThang_(tuThang, denThang) {
+  var a = /^(\d{4})-(\d{2})$/.exec(String(tuThang || '').trim());
+  var b = /^(\d{4})-(\d{2})$/.exec(denThang);
+  if (!a || !b || +a[2] < 1 || +a[2] > 12) return [];
+  var out = [];
+  var y = +a[1];
+  var m = +a[2];
+  while (y * 12 + m <= +b[1] * 12 + +b[2]) {
+    out.push(y + '-' + ('0' + m).slice(-2));
+    m++;
+    if (m > 12) {
+      m = 1;
+      y++;
+    }
+  }
+  return out;
 }
 
 /** Dòng nhận về → mảng đủ 26 ô, ô trống là ''. Dòng sai số cột thì báo lỗi (khuôn hệ thống và Sheet lệch nhau). */
@@ -46,6 +68,22 @@ function chuanHoaDong_(rows) {
   });
 }
 
+/** Đọc một phản hồi; lỗi thì trả { loi }. */
+function docPhanHoi_(res) {
+  var body = {};
+  try {
+    body = JSON.parse(res.getContentText());
+  } catch (e) {
+    body = {};
+  }
+  if (res.getResponseCode() !== 200 || body.error || !Array.isArray(body.rows)) {
+    return {
+      loi: body.error && body.error.message ? body.error.message : 'Hệ thống chưa trả dữ liệu.',
+    };
+  }
+  return { rows: body.rows };
+}
+
 function dongBoCs4() {
   var ss = SpreadsheetApp.getActive();
   var props = PropertiesService.getScriptProperties();
@@ -56,37 +94,61 @@ function dongBoCs4() {
     ss.toast('Chưa cài địa chỉ hoặc khoá đồng bộ (Thuộc tính tập lệnh). Chưa đồng bộ.', 'HMT', 8);
     return;
   }
-  var t = thangDongBo_(new Date());
-  var sh = ss.getSheetByName(t.tab);
+  var thang = dsThang_(props.getProperty('SHEET_EXPORT_TU_THANG'), thangNay_(new Date()));
+  if (thang.length === 0) {
+    ss.toast('Chưa cài tháng bắt đầu SHEET_EXPORT_TU_THANG (yyyy-mm). Chưa đồng bộ.', 'HMT', 8);
+    return;
+  }
+  var tab = coSo + DONG_BO.HAU_TO;
+  var sh = ss.getSheetByName(tab);
   if (!sh) {
-    ss.toast('Chưa có tab «' + t.tab + '». Chạy HMT › Tạo tab tháng mới trước.', 'HMT', 8);
+    ss.toast('Chưa có tab «' + tab + '». Chạy HMT › Tạo tab cơ sở trước.', 'HMT', 8);
     return;
   }
-  var res = UrlFetchApp.fetch(url, {
-    method: 'post',
-    contentType: 'application/json',
-    headers: { 'x-sheet-export-token': khoa },
-    payload: JSON.stringify({ co_so: coSo, thang: t.thang }),
-    muteHttpExceptions: true,
-  });
-  var body = {};
-  try {
-    body = JSON.parse(res.getContentText());
-  } catch (e) {
-    body = {};
+  var res = UrlFetchApp.fetchAll(
+    thang.map(function (t) {
+      return {
+        url: url,
+        method: 'post',
+        contentType: 'application/json',
+        headers: { 'x-sheet-export-token': khoa },
+        payload: JSON.stringify({ co_so: coSo, thang: t }),
+        muteHttpExceptions: true,
+      };
+    }),
+  );
+  var dong = [];
+  for (var i = 0; i < res.length; i++) {
+    var p = docPhanHoi_(res[i]);
+    if (p.loi) {
+      ss.toast('Chưa đồng bộ được (tháng ' + thang[i] + '): ' + p.loi, 'HMT', 10);
+      return;
+    }
+    chuanHoaDong_(p.rows).forEach(function (r) {
+      dong.push(r.concat([thang[i], '', DONG_BO.NGUON_DONG]));
+    });
   }
-  if (res.getResponseCode() !== 200 || body.error || !Array.isArray(body.rows)) {
-    var loi = body.error && body.error.message ? body.error.message : 'Hệ thống chưa trả dữ liệu.';
-    ss.toast('Chưa đồng bộ được: ' + loi, 'HMT', 10);
-    return;
-  }
-  var dong = chuanHoaDong_(body.rows);
-  // Ghi đè: xoá chữ phần dữ liệu cũ (giữ danh sách chọn, định dạng), rồi ghi dòng mới từ dòng đầu.
+  var soCot = DONG_BO.SO_COT + 3;
+  // Ghi đè: xoá chữ phần dữ liệu cũ (giữ định dạng), rồi ghi dòng mới từ dòng đầu. Cột Tháng giữ dạng chữ.
   var cu = Math.max(sh.getLastRow() - DONG_BO.DONG_DAU + 1, 0);
-  if (cu > 0) sh.getRange(DONG_BO.DONG_DAU, 1, cu, DONG_BO.SO_COT).clearContent();
-  if (dong.length > 0)
-    sh.getRange(DONG_BO.DONG_DAU, 1, dong.length, DONG_BO.SO_COT).setValues(dong);
-  ss.toast('Đã đồng bộ ' + dong.length + ' lead ' + coSo + ' tháng ' + t.thang + '.', 'HMT', 6);
+  if (cu > 0) sh.getRange(DONG_BO.DONG_DAU, 1, cu, soCot).clearContent();
+  if (dong.length > 0) {
+    sh.getRange(DONG_BO.DONG_DAU, DONG_BO.SO_COT + 1, dong.length, 1).setNumberFormat('@');
+    sh.getRange(DONG_BO.DONG_DAU, 1, dong.length, soCot).setValues(dong);
+  }
+  ss.toast(
+    'Đã đồng bộ ' +
+      dong.length +
+      ' lead ' +
+      coSo +
+      ' (' +
+      thang[0] +
+      ' đến ' +
+      thang[thang.length - 1] +
+      ').',
+    'HMT',
+    6,
+  );
 }
 
 /** Tạo lịch chạy dongBoCs4 mỗi giờ (chạy tay một lần; đã có lịch thì không tạo thêm). */

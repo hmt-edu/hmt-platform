@@ -1,19 +1,18 @@
-// Kiểm script Apps Script «Lead MKT 2027» (việc 15.3, Q-92) bằng SpreadsheetApp giả trong vm. Dữ liệu giả, không id file hay khoá.
+// Kiểm script Apps Script «Lead MKT 2027» (việc 15.3, Q-92; Q-115 tab theo cơ sở) bằng SpreadsheetApp giả trong vm. Dữ liệu giả, không id file hay khoá.
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { runInNewContext } from 'node:vm';
 import { describe, expect, it } from 'vitest';
 
-type Cell = { value: unknown; list: string[] | null };
+type Cell = { value: unknown; list: string[] | null; format: string | null };
 type Ctx = Record<string, unknown> & {
-  docThang_: (ten: string) => { thang: number; nam: number } | null;
-  laTabLead_: (ten: string) => boolean;
-  thangKe_: (
-    moiNhat: { thang: number; nam: number } | null,
-    hom: Date,
-  ) => { thang: number; nam: number };
-  maThang_: (t: { thang: number; nam: number }) => string;
-  maTiepTheo_: (ten: string, daCo: unknown[]) => string;
+  thangCuaNgay_: (v: unknown) => string;
+  maTiepTheo_: (thang: string, daCo: unknown[]) => string;
+  locCoSo_: (dong: unknown[][]) => string[];
+  dsTabLead_: (coSo: string[]) => string[];
+  laTabTay_: (ten: string, coSo: string[]) => boolean;
+  chuCot_: (n: number) => string;
+  congThucGop_: (tabs: string[]) => string;
   locDsCon_: (dong: unknown[][], loai: string, cha: string) => string[];
   onEdit: (e: unknown) => void;
 };
@@ -28,13 +27,15 @@ const DANH_MUC: unknown[][] = [
   ['MEDIUM', 'Page T1', 'Inbox', 'T1', 'Có'],
   ['NHOM_CON', 'Hẹn gọi lại', 'Đang chăm sóc', 'HEN', 'Có'],
 ];
+// Cột danh sách «Cơ sở» (M) của DANH_MUC giả: giá trị công thức FILTER, có ô trống ở cuối.
+const CO_SO: unknown[][] = [['CS1'], ['CS2'], ['CS4'], ['CS5'], ['ONLINE'], [''], ['']];
 
-/** Sheet giả: ô theo (dòng, cột), danh sách chọn theo ô. */
+/** Sheet giả: ô theo (dòng, cột), danh sách chọn và định dạng theo ô. */
 function fakeSheet(name: string, rows = 20) {
   const cells = new Map<string, Cell>();
   const cell = (r: number, c: number) => {
     const k = `${r}:${c}`;
-    if (!cells.has(k)) cells.set(k, { value: '', list: null });
+    if (!cells.has(k)) cells.set(k, { value: '', list: null, format: null });
     return cells.get(k)!;
   };
   const sheet = {
@@ -67,6 +68,7 @@ function fakeSheet(name: string, rows = 20) {
       setValue: (v: unknown) => {
         cell(r, c).value = v;
       },
+      setNumberFormat: (f: string) => each((x) => (x.format = f)),
       clearContent: () => each((x) => (x.value = '')),
       clearDataValidations: () => each((x) => (x.list = null)),
       setDataValidation: (rule: { list: string[] }) => each((x) => (x.list = rule.list)),
@@ -75,10 +77,13 @@ function fakeSheet(name: string, rows = 20) {
   return { sheet, cell };
 }
 
+/** Các tab lead giả của file đang mở (cho mã lead toàn file). */
+const TABS = new Map<string, ReturnType<typeof fakeSheet>['sheet']>();
+
 function load(): Ctx {
   const dm = {
-    getLastRow: () => DANH_MUC.length + 1,
-    getRange: () => ({ getValues: () => DANH_MUC }),
+    getLastRow: () => CO_SO.length + 1,
+    getRange: (_r: number, c: number) => ({ getValues: () => (c === 13 ? CO_SO : DANH_MUC) }),
   };
   const builder = () => {
     let list: string[] = [];
@@ -93,7 +98,7 @@ function load(): Ctx {
   const ctx: Record<string, unknown> = {
     SpreadsheetApp: {
       getActive: () => ({
-        getSheetByName: (n: string) => (n === 'DANH_MUC' ? dm : null),
+        getSheetByName: (n: string) => (n === 'DANH_MUC' ? dm : (TABS.get(n) ?? null)),
         toast: () => undefined,
       }),
       newDataValidation: builder,
@@ -108,41 +113,109 @@ const edit = (sh: ReturnType<typeof fakeSheet>['sheet'], r: number, c: number, v
   return { range: sh.getRange(r, c) };
 };
 
-const ctx = load();
-const COT = { MA: 1, SOURCE: 4, CHANNEL: 5, MEDIUM: 6, SDT: 9, GIAI_DOAN: 17, NHOM_CON: 18 };
+/** Tab cơ sở giả, đăng ký vào file. */
+function tab(name: string) {
+  const t = fakeSheet(name);
+  TABS.set(name, t.sheet);
+  return t;
+}
 
-describe('Lead MKT: tên tab và tháng', () => {
-  it('đọc tháng từ tên tab tháng, tab khác trả null', () => {
-    expect(ctx.docThang_('Lead MKT T03-2027')).toEqual({ thang: 3, nam: 2027 });
-    expect(ctx.docThang_('Lead MKT T03-2027 · CS4 (tự động)')).toBeNull();
-    expect(ctx.docThang_('Báo cáo tháng')).toBeNull();
+const ctx = load();
+const COT = {
+  MA: 1,
+  NGAY: 2,
+  CO_SO: 3,
+  SOURCE: 4,
+  CHANNEL: 5,
+  MEDIUM: 6,
+  SDT: 9,
+  GIAI_DOAN: 17,
+  NHOM_CON: 18,
+  THANG: 27,
+};
+
+describe('Lead MKT: tab theo cơ sở (Q-115)', () => {
+  it('cơ sở đọc từ cột M của DANH_MUC, bỏ ô trống và trùng', () => {
+    expect(ctx.locCoSo_(CO_SO)).toEqual(['CS1', 'CS2', 'CS4', 'CS5', 'ONLINE']);
+    expect(ctx.locCoSo_([['CS1'], [' CS1 '], [null]])).toEqual(['CS1']);
   });
-  it('nhận đúng tab lead: tab mẫu, tab tháng, tab CS4 tự động', () => {
-    expect(ctx.laTabLead_('MẪU Lead MKT (chuẩn)')).toBe(true);
-    expect(ctx.laTabLead_('Lead MKT T12-2026')).toBe(true);
-    expect(ctx.laTabLead_('Lead MKT T12-2026 · CS4 (tự động)')).toBe(true);
-    expect(ctx.laTabLead_('DANH_MUC')).toBe(false);
-  });
-  it('tháng kế tiếp: tháng 12 sang tháng 1 năm sau; chưa có tháng nào thì lấy tháng hiện tại', () => {
-    expect(ctx.maThang_(ctx.thangKe_({ thang: 12, nam: 2026 }, new Date(2026, 5, 1)))).toBe(
-      'T01-2027',
-    );
-    expect(ctx.maThang_(ctx.thangKe_({ thang: 3, nam: 2027 }, new Date(2026, 5, 1)))).toBe(
-      'T04-2027',
-    );
-    expect(ctx.maThang_(ctx.thangKe_(null, new Date(2026, 8, 15)))).toBe('T09-2026');
+  it('tab lead: mỗi cơ sở nhập tay một tab, cơ sở tự động thành «CS4 (tự động)»', () => {
+    const cs = ['CS1', 'CS2', 'CS4', 'CS5', 'ONLINE'];
+    expect(ctx.dsTabLead_(cs)).toEqual(['CS1', 'CS2', 'CS5', 'ONLINE', 'CS4 (tự động)']);
+    expect(ctx.laTabTay_('ONLINE', cs)).toBe(true);
+    expect(ctx.laTabTay_('MẪU Lead MKT (chuẩn)', cs)).toBe(true);
+    expect(ctx.laTabTay_('CS4 (tự động)', cs)).toBe(false);
+    expect(ctx.laTabTay_('CS4', cs)).toBe(false);
+    expect(ctx.laTabTay_('DANH_MUC', cs)).toBe(false);
   });
 });
 
-describe('Lead MKT: mã lead', () => {
-  it('số lớn nhất cùng tiền tố tháng cộng 1, bốn chữ số; bỏ mã của tháng khác', () => {
-    expect(
-      ctx.maTiepTheo_('Lead MKT T01-2027', ['MKT2701-0001', 'MKT2701-0007', 'MKT2612-0099', '']),
-    ).toBe('MKT2701-0008');
+describe('Lead MKT: cột Tháng', () => {
+  it('đọc tháng từ ô ngày, chữ dd/mm/yyyy (kèm giờ) và yyyy-mm-dd', () => {
+    expect(ctx.thangCuaNgay_(new Date(2027, 0, 15))).toBe('2027-01');
+    expect(ctx.thangCuaNgay_('05/03/2027 09:30')).toBe('2027-03');
+    expect(ctx.thangCuaNgay_('2026-12-31')).toBe('2026-12');
   });
-  it('tab chưa có mã nào bắt đầu từ 0001; tab mẫu dùng tiền tố MAU', () => {
-    expect(ctx.maTiepTheo_('Lead MKT T02-2027', [])).toBe('MKT2702-0001');
-    expect(ctx.maTiepTheo_('MẪU Lead MKT (chuẩn)', ['MKTMAU-0002'])).toBe('MKTMAU-0003');
+  it('ô trống hoặc sai dạng thì để trống', () => {
+    expect(ctx.thangCuaNgay_('')).toBe('');
+    expect(ctx.thangCuaNgay_('hôm qua')).toBe('');
+    expect(ctx.thangCuaNgay_('05/13/2027')).toBe('');
+  });
+  it('sửa Ngày giờ nhận thì điền Tháng dạng chữ', () => {
+    const { sheet, cell } = tab('CS1');
+    ctx.onEdit(edit(sheet, 3, COT.NGAY, '20/02/2027 08:00'));
+    expect(cell(3, COT.THANG).value).toBe('2027-02');
+    expect(cell(3, COT.THANG).format).toBe('@');
+  });
+});
+
+describe('Lead MKT: mã lead theo tháng của dòng, trên toàn file', () => {
+  it('số lớn nhất cùng tiền tố tháng cộng 1, bốn chữ số; bỏ mã của tháng khác', () => {
+    expect(ctx.maTiepTheo_('2027-01', ['MKT2701-0001', 'MKT2701-0007', 'MKT2612-0099', ''])).toBe(
+      'MKT2701-0008',
+    );
+    expect(ctx.maTiepTheo_('2027-02', [])).toBe('MKT2702-0001');
+  });
+  it('nhập SĐT: mã theo tháng của Ngày giờ nhận, đếm cả mã ở tab cơ sở khác', () => {
+    TABS.clear();
+    const cs2 = tab('CS2');
+    cs2.cell(3, COT.MA).value = 'MKT2701-0004';
+    const online = tab('ONLINE');
+    online.cell(3, COT.MA).value = 'MKT2702-0009';
+    const cs1 = tab('CS1');
+    cs1.cell(3, COT.NGAY).value = '15/01/2027';
+    ctx.onEdit(edit(cs1.sheet, 3, COT.SDT, '0900000001'));
+    expect(cs1.cell(3, COT.MA).value).toBe('MKT2701-0005');
+    expect(cs1.cell(3, COT.THANG).value).toBe('2027-01');
+  });
+  it('nhập SĐT: cột Cơ sở trống thì điền tên tab, đã có thì giữ', () => {
+    TABS.clear();
+    const t = tab('CS5');
+    ctx.onEdit(edit(t.sheet, 3, COT.SDT, '0900000002'));
+    expect(t.cell(3, COT.CO_SO).value).toBe('CS5');
+    t.cell(4, COT.CO_SO).value = 'CS1';
+    ctx.onEdit(edit(t.sheet, 4, COT.SDT, '0900000003'));
+    expect(t.cell(4, COT.CO_SO).value).toBe('CS1');
+  });
+  it('chặn: dòng đã có mã thì không ghi đè', () => {
+    TABS.clear();
+    const { sheet, cell } = tab('CS1');
+    cell(3, COT.MA).value = 'MKT2701-0005';
+    ctx.onEdit(edit(sheet, 3, COT.SDT, '0900000002'));
+    expect(cell(3, COT.MA).value).toBe('MKT2701-0005');
+  });
+  it('chặn: tab tự động, tab không phải cơ sở, dòng tiêu đề và sửa nhiều ô cùng lúc thì không làm gì', () => {
+    const tuDong = fakeSheet('CS4 (tự động)');
+    ctx.onEdit(edit(tuDong.sheet, 3, COT.SDT, '0900000003'));
+    expect(tuDong.cell(3, COT.MA).value).toBe('');
+    const la = fakeSheet('Lead MKT T01-2027');
+    ctx.onEdit(edit(la.sheet, 3, COT.SDT, '0900000004'));
+    expect(la.cell(3, COT.MA).value).toBe('');
+    const tay = fakeSheet('CS1');
+    ctx.onEdit(edit(tay.sheet, 2, COT.SDT, 'SĐT'));
+    expect(tay.cell(2, COT.MA).value).toBe('');
+    ctx.onEdit({ range: tay.sheet.getRange(3, COT.SOURCE, 2, 1) });
+    expect(tay.cell(3, COT.CHANNEL).list).toBeNull();
   });
 });
 
@@ -152,48 +225,38 @@ describe('Lead MKT: danh sách phụ thuộc', () => {
     expect(ctx.locDsCon_(DANH_MUC, 'CHANNEL', 'Hotline')).toEqual([]);
   });
   it('chọn Source thì xoá Channel, Medium cũ và gắn danh sách Channel theo Source', () => {
-    const { sheet, cell } = fakeSheet('Lead MKT T01-2027');
+    const { sheet, cell } = fakeSheet('CS1');
     cell(3, COT.CHANNEL).value = 'Cũ';
     cell(3, COT.MEDIUM).value = 'Cũ';
     cell(3, COT.MEDIUM).list = ['Cũ'];
     ctx.onEdit(edit(sheet, 3, COT.SOURCE, 'Facebook Ads'));
-    expect(cell(3, COT.CHANNEL)).toEqual({ value: '', list: ['Inbox', 'Lead form'] });
-    expect(cell(3, COT.MEDIUM)).toEqual({ value: '', list: null });
+    expect(cell(3, COT.CHANNEL)).toEqual({ value: '', list: ['Inbox', 'Lead form'], format: null });
+    expect(cell(3, COT.MEDIUM)).toEqual({ value: '', list: null, format: null });
   });
   it('mục cha không có tầng dưới (Hotline) thì bỏ danh sách chọn', () => {
-    const { sheet, cell } = fakeSheet('Lead MKT T01-2027');
+    const { sheet, cell } = fakeSheet('ONLINE');
     cell(4, COT.CHANNEL).list = ['Inbox'];
     ctx.onEdit(edit(sheet, 4, COT.SOURCE, 'Hotline'));
     expect(cell(4, COT.CHANNEL).list).toBeNull();
   });
   it('chọn Giai đoạn thì gắn danh sách Nhóm con', () => {
-    const { sheet, cell } = fakeSheet('Lead MKT T01-2027');
+    const { sheet, cell } = fakeSheet('CS2');
     ctx.onEdit(edit(sheet, 5, COT.GIAI_DOAN, 'Đang chăm sóc'));
     expect(cell(5, COT.NHOM_CON).list).toEqual(['Hẹn gọi lại']);
   });
 });
 
-describe('Lead MKT: tự điền mã khi nhập SĐT', () => {
-  it('nhập SĐT ở dòng chưa có mã thì điền mã kế tiếp', () => {
-    const { sheet, cell } = fakeSheet('Lead MKT T01-2027');
-    cell(3, COT.MA).value = 'MKT2701-0001';
-    ctx.onEdit(edit(sheet, 4, COT.SDT, '0900000001'));
-    expect(cell(4, COT.MA).value).toBe('MKT2701-0002');
+describe('Lead MKT: báo cáo theo Tháng + Cơ sở', () => {
+  it('chữ cột: 29 → AC', () => {
+    expect(ctx.chuCot_(13)).toBe('M');
+    expect(ctx.chuCot_(29)).toBe('AC');
   });
-  it('chặn: dòng đã có mã thì không ghi đè', () => {
-    const { sheet, cell } = fakeSheet('Lead MKT T01-2027');
-    cell(3, COT.MA).value = 'MKT2701-0005';
-    ctx.onEdit(edit(sheet, 3, COT.SDT, '0900000002'));
-    expect(cell(3, COT.MA).value).toBe('MKT2701-0005');
-  });
-  it('chặn: tab CS4 tự động, dòng tiêu đề và sửa nhiều ô cùng lúc thì không làm gì', () => {
-    const cs4 = fakeSheet('Lead MKT T01-2027 · CS4 (tự động)');
-    ctx.onEdit(edit(cs4.sheet, 3, COT.SDT, '0900000003'));
-    expect(cs4.cell(3, COT.MA).value).toBe('');
-    const tay = fakeSheet('Lead MKT T01-2027');
-    ctx.onEdit(edit(tay.sheet, 2, COT.SDT, 'SĐT'));
-    expect(tay.cell(2, COT.MA).value).toBe('');
-    ctx.onEdit({ range: tay.sheet.getRange(3, COT.SOURCE, 2, 1) });
-    expect(tay.cell(3, COT.CHANNEL).list).toBeNull();
+  it('_GOP gộp mọi tab cơ sở, lọc theo ô Tháng (C3) và Cơ sở (C4, Tất cả = mọi cơ sở)', () => {
+    const f = ctx.congThucGop_(['CS1', 'CS4 (tự động)']);
+    expect(f).toBe(
+      "=IFERROR(QUERY({'CS1'!A3:AC;'CS4 (tự động)'!A3:AC},\"select * where Col9 is not null\"" +
+        '&IF(\'Báo cáo\'!C3="",""," and Col27 = \'"&SUBSTITUTE(\'Báo cáo\'!C3,"\'","\'\'")&"\'")' +
+        '&IF(OR(\'Báo cáo\'!C4="",\'Báo cáo\'!C4="Tất cả"),""," and Col3 = \'"&SUBSTITUTE(\'Báo cáo\'!C4,"\'","\'\'")&"\'"),0),"")',
+    );
   });
 });
