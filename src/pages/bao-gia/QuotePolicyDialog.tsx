@@ -116,7 +116,8 @@ function PolicyBody({
       footer={
         <>
           <span
-            role="status"
+            // Đọc lại tổng khi đổi, không dùng role status: hộp đã có dòng trạng thái «N ưu đãi» của ô tìm.
+            aria-live="polite"
             className={cn(
               'mr-auto self-center text-body',
               overCap ? 'text-on-warning-subtle' : 'text-fg-muted',
