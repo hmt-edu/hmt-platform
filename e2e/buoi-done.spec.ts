@@ -54,7 +54,8 @@ test('BUOI-01: Trưởng cơ sở chọn dòng thì có Hoàn thành hàng loạ
   await page.getByRole('button', { name: 'Hoàn thành hàng loạt' }).click();
   const dialog = page.getByRole('dialog');
   await expect(dialog.getByText(/^Sẽ hoàn thành \d+ buổi/)).toBeVisible();
-  await dialog.getByRole('button', { name: 'Đóng', exact: true }).click();
+  // Hộp có nút X «Đóng» và nút «Đóng» ở chân: bấm nút ở chân.
+  await dialog.getByRole('button', { name: 'Đóng', exact: true }).last().click();
 });
 
 test('BUOI-01: CSKH không có ô chọn dòng', async ({ page }) => {
