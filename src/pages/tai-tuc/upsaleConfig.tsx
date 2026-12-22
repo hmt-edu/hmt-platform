@@ -1,6 +1,6 @@
 // Cấu hình danh sách phiếu tái tục cho khuôn K03: TT-01. Cột (anh Trường chốt 27/11): Phiếu, Học sinh, Phụ huynh, Môn, Lớp, Giờ còn, Hết giờ dự kiến, Phụ trách,
 // Liên hệ gần nhất, Giai đoạn, Xử lý; Ghi danh (n), Campaign, Sub-stage ẩn sẵn. Phụ huynh, Môn, Liên hệ gần nhất: máy chủ chưa trả. Lọc, sắp xếp, phân trang ở máy chủ.
-import { formatDate } from '../../lib/format';
+import { formatDate, formatNumber } from '../../lib/format';
 import type { AccessView } from '../../nav/access';
 import { Tag, type TagTone } from '../../ui/Data';
 import { Button } from '../../ui/Button';
@@ -59,7 +59,8 @@ export function buildUpsaleConfig(
       {
         key: 'hours',
         label: 'Giờ còn',
-        render: (r) => (r.hours_left === null ? MUTED : r.hours_left),
+        // Soi UX TT-01: số giờ kiểu Việt («35,85»), như mọi ô giờ khác.
+        render: (r) => (r.hours_left === null ? MUTED : formatNumber(r.hours_left)),
       },
       {
         key: 'end',
