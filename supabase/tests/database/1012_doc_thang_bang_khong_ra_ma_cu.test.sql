@@ -46,6 +46,7 @@ set local check_function_bodies = off;
 create function pg_temp.class_code() returns text language sql security definer as $$ select c.code from app.class c where c.id = (select id from cl) $$;
 create function pg_temp.class_hits(p_q text) returns int language sql as $$
   select count(*)::int from app.search_records(p_q) where entity_type = 'CLASS' and entity_id = (select id from cl) $$;
+create function pg_temp.e_id() returns uuid language sql stable security definer as $$ select id from app.enrollment where code = 'GDT1012A' $$;
 reset check_function_bodies;
 grant execute on all functions in schema pg_temp to public;
 
@@ -112,6 +113,31 @@ select pg_temp.claims(pg_temp.uid('bm1'), 'aal1');
 select is(pg_temp.hits('0900101201'), 'PARENT:PHT1012A,STUDENT:HST1012A', 'Đúng: Trưởng cơ sở tìm chung bằng SĐT ra phụ huynh, em như cũ');
 select is(pg_temp.class_hits('0900101201'), 1, 'Đúng: Trưởng cơ sở tìm chung theo mã cũ lớp ra lớp');
 select is(pg_temp.err($$select legacy_ref from app.class limit 1$$), '42501', 'Chặn: mọi vai trò đọc thẳng cột mã cũ đều bị từ chối (đọc qua hàm)');
+
+-- (4) Bảo lưu theo dữ liệu cũ (Tester 06:13): giao diện hỏi qua hàm, không lọc thẳng mã cũ.
+reset role;
+update app.enrollment set status_code = 'BAO_LUU', legacy_hold_from = date '2026-11-02' where code = 'GDT1012A';
+set local role authenticated;
+select pg_temp.claims(pg_temp.uid('gv1'), 'aal1');
+select is((select legacy_hold_from from app.enrollment_legacy_hold_from(array[(select id from app.enrollment where code = 'GDT1012A')])),
+          date '2026-11-02', 'Đúng: giáo viên lớp mình nhận ngày bắt đầu của ghi danh Bảo lưu dữ liệu cũ qua hàm');
+select pg_temp.claims(pg_temp.uid('sale2'), 'aal1');
+select is((select count(*)::int from app.enrollment_legacy_hold_from(array[(select pg_temp.e_id())])), 0,
+          'Chặn: người ngoài phạm vi ghi danh không nhận dòng nào');
+select pg_temp.claims(pg_temp.uid('bm1'), 'aal1');
+select is((select count(*)::int from app.enrollment_legacy_hold_from(array[(select id from app.enrollment where code = 'GDT1012A')])), 1,
+          'Đúng: Trưởng cơ sở nhận ghi danh Bảo lưu dữ liệu cũ của cơ sở');
+reset role;
+insert into app.enrollment_hold (enrollment_id, student_id, branch_id, kind_code, start_date, end_date, reason_code, status_code)
+select e.id, e.student_id, e.branch_id, 'MOI', date '2026-11-02', date '2027-01-02',
+       (select code from app.catalog_item where catalog_code = 'HOLD_REASON' and is_active order by sort_order limit 1), 'DANG_BAO_LUU'
+  from app.enrollment e where e.code = 'GDT1012A';
+set local role authenticated;
+select pg_temp.claims(pg_temp.uid('bm1'), 'aal1');
+select is((select count(*)::int from app.enrollment_legacy_hold_from(array[(select id from app.enrollment where code = 'GDT1012A')])), 0,
+          'Đúng: đã có bản ghi bảo lưu thì không còn là Bảo lưu dữ liệu cũ');
+select is(pg_temp.err($$select * from app.enrollment_legacy_hold_from(array(select gen_random_uuid() from generate_series(1, 1000)))$$),
+          'HMT_QUA_NHIEU_DONG', 'Chặn: danh sách dài hơn một trang');
 
 -- Canh quyền cột (Code F 04:35): mỗi cột của ba bảng người dùng đọc thẳng được, trừ legacy_ref, search_text.
 -- Thêm cột mới vào app.student, app.class, app.enrollment mà quên cấp quyền đọc cho authenticated thì bài này đỏ.

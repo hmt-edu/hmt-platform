@@ -8,7 +8,8 @@
 --   (2) app.search_records (tìm chung, chạy bằng quyền người gọi, RLS các bảng vẫn lo phạm vi): hai nhánh học sinh, lớp dùng (1)
 --       thay cho đọc thẳng search_text. Sửa thẳng trên thân đang chạy, mỗi chỗ thay khớp đúng một lần.
 --   (3) Thu quyền đọc cột legacy_ref, search_text của ba bảng khỏi authenticated; cấp lại quyền đọc các cột khác (cách của mig 763).
--- Đã dò (thư Code E 04:2x gửi Code F): hàm không definer duy nhất đọc hai cột này mà người dùng gọi được là search_records.
+-- (4) app.enrollment_legacy_hold_from: thay chỗ giao diện lọc thẳng legacy_ref (useLegacyHoldFrom.ts, Tester 06:13).
+-- Đã dò (thư Code E 04:2x gửi Code F; dò lại 06:2x cả lọc .eq/.not/.or/.order, nhúng, Edge Function): hàm không definer duy nhất đọc hai cột này mà người dùng gọi được là search_records.
 -- legacy_fp_*, *_search_text chỉ chạy trong hàm definer hoặc trigger. authenticated không có quyền ghi thẳng bảng app nào, nên trigger
 -- luôn chạy trong RPC definer. Không chính sách, view nào đọc hai cột. Giao diện chỉ đọc thẳng enrollment ở 3 chỗ, không lấy hai cột này.
 -- LƯU Ý khi sửa sau: thêm cột mới vào app.student, app.class, app.enrollment thì cấp quyền đọc cột đó cho authenticated (nếu được đọc).
@@ -82,6 +83,36 @@ begin
   execute v_def;
 end
 $do$;
+
+-- (4) Tester 06:13, Chat 06:16: useLegacyHoldFrom.ts lọc thẳng `legacy_ref is not null` trên app.enrollment; sau (3) mọi vai mở hồ sơ ghi danh,
+-- danh sách học sinh của lớp, hộp phiếu nghiệp vụ có ghi danh Bảo lưu sẽ lỗi. Thay bằng hàm này.
+-- Ghi danh Bảo lưu theo dữ liệu cũ (app.enrollment_is_legacy_hold, mig 990) trong danh sách id của trang, kèm ngày bắt đầu cũ (legacy_hold_from).
+-- Ai gọi: người dùng đăng nhập; phạm vi y chính sách enrollment_read. Đầu vào: id ghi danh của trang (tối đa list_page_size_max).
+create or replace function app.enrollment_legacy_hold_from(p_ids uuid[])
+returns table (enrollment_id uuid, legacy_hold_from date)
+language plpgsql
+stable
+security definer
+set search_path = ''
+as $$
+begin
+  -- Một lần gọi cho một trang, không nhận danh sách dài hơn một trang.
+  if cardinality(p_ids) > app.get_setting_int('list_page_size_max') then
+    perform app.raise_error('HMT_QUA_NHIEU_DONG', 'Danh sách quá dài, chỉ gửi các dòng của một trang.');
+  end if;
+  return query
+  select e.id, e.legacy_hold_from
+    from app.enrollment e
+   where e.id = any (p_ids)
+     -- Phạm vi: y chính sách enrollment_read.
+     and ((select app.permission_scope('ENROLLMENT', 'XEM')) = 'TOAN_HE_THONG'
+          or ((select app.permission_scope('ENROLLMENT', 'XEM')) = 'CO_SO' and e.branch_id = any ((select app.my_branch_ids())::uuid[]))
+          or ((select app.permission_scope('ENROLLMENT', 'XEM')) = 'DUOC_PHAN_CONG' and app.is_assigned_to_enrollment(e.id)))
+     and app.enrollment_is_legacy_hold(e);
+end;
+$$;
+revoke execute on function app.enrollment_legacy_hold_from(uuid[]) from public, anon;
+grant execute on function app.enrollment_legacy_hold_from(uuid[]) to authenticated;
 
 -- (3) Quyền đọc theo cột: bỏ legacy_ref, search_text.
 revoke select on app.student from authenticated;
