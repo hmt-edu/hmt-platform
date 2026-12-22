@@ -47,8 +47,15 @@ export function saveSetting(
   key: string,
   value: string,
   branchId: string | null,
+  note: string | null = null,
 ): Promise<void> {
-  return rpc<void>(supabase, 'set_setting', { p_key: key, p_value: value, p_branch_id: branchId });
+  // Mig 974: ghi chú lý do (không bắt buộc) lưu kèm nhật ký lần đổi.
+  return rpc<void>(supabase, 'set_setting', {
+    p_key: key,
+    p_value: value,
+    p_branch_id: branchId,
+    p_note: note,
+  });
 }
 
 export function clearOverride(
