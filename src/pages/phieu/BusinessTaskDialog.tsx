@@ -35,6 +35,7 @@ import {
   useRefundReasons,
   useTaskOptions,
 } from './useTaskCreate';
+import { useLegacyHoldFrom } from '../ghi-danh/useLegacyHoldFrom';
 
 export function BusinessTaskDialog({
   type,
@@ -78,11 +79,18 @@ export function BusinessTaskDialog({
           ? refundReasons.data
           : data?.transfer_reasons) ?? [];
   const enrollment = data?.enrollments.find((x) => x.id === draft.enrollmentId);
+  // Mig 990 (phương án b): một lần gọi lấy ngày bảo lưu theo dữ liệu cũ của các ghi danh Bảo lưu.
+  const legacyHold = useLegacyHoldFrom(
+    type === 'BAO_LUU' && draft.holdMode === 'MOI'
+      ? (data?.enrollments ?? []).filter((x) => x.status_code === 'BAO_LUU').map((x) => x.id)
+      : [],
+  );
+  const legacyStart = legacyHold.data?.get(draft.enrollmentId);
   const classes = data ? classChoices(data, draft.enrollmentId) : [];
   const enrollmentChoices = !data
     ? []
     : type === 'BAO_LUU'
-      ? holdEnrollmentChoices(data, draft.holdMode)
+      ? holdEnrollmentChoices(data, draft.holdMode, legacyHold.data)
       : (type === 'DUNG_HOC' || type === 'CHUYEN_PHI' || type === 'HOAN_PHI'
           ? data.enrollments
           : data.enrollments.filter((x) => x.status_code !== 'BAO_LUU')
@@ -135,7 +143,15 @@ export function BusinessTaskDialog({
       <OptionalSelect
         label="Ghi danh"
         value={draft.enrollmentId}
-        onChange={(v) => set({ enrollmentId: v, toClassId: '', startDate: '' })}
+        onChange={(v) =>
+          set({
+            enrollmentId: v,
+            toClassId: '',
+            startDate: '',
+            // Mig 990: bảo lưu theo dữ liệu cũ thì điền sẵn ngày bắt đầu cũ.
+            ...(legacyHold.data?.get(v) && { holdStart: legacyHold.data.get(v) ?? '' }),
+          })
+        }
         options={enrollmentChoices.map((x) => ({
           value: x.id,
           label: `${x.code}${x.class_code ? ` · ${x.class_code}` : ''}`,
@@ -285,6 +301,13 @@ export function BusinessTaskDialog({
             error={errors.holdReturn ?? null}
             onChange={(e) => set({ holdReturn: e.target.value })}
           />
+          {draft.holdMode === 'MOI' && legacyStart !== undefined && (
+            <p className="text-caption text-fg-muted">
+              {legacyStart
+                ? `Em đang bảo lưu theo dữ liệu cũ từ ${formatDate(legacyStart)}: ngày bắt đầu đã điền sẵn ngày này, nhập ngày học lại.`
+                : 'Em đang bảo lưu theo dữ liệu cũ, chưa có ngày: nhập ngày bắt đầu (không sau hôm nay) và ngày học lại.'}
+            </p>
+          )}
           <p className="text-caption text-fg-muted">
             Bảo lưu từ ngày bắt đầu tới trước ngày học lại; ngày bắt đầu lùi được về trước hôm nay
             nhưng không trước buổi gần nhất em có mặt. Giờ đã trừ trong khoảng lùi không tự hoàn,
