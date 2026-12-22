@@ -74,3 +74,12 @@ export function expiringGroupFilter(field: string, key: string): Record<string, 
   if (field === 'status' && key !== '') return { status: [key] };
   return {};
 }
+
+/**
+ * Ô «Hết giờ dự kiến» (Soi UX GD-07 dòng 69): còn giờ mà máy chủ không tính được ngày (lớp chưa có Time Table) thì ghi «Chưa có lịch»,
+ * không để «—» như ô bỏ trống.
+ */
+export function projectedEndText(iso: string | null, hoursLeft: number): string {
+  if (iso === null) return hoursLeft > 0 ? 'Chưa có lịch' : '—';
+  return dateText(iso);
+}

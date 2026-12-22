@@ -12,6 +12,7 @@ import { Tag } from '../../ui/Data';
 import { StateView } from '../../ui/Feedback';
 import {
   dateText,
+  projectedEndText,
   hoursText,
   statusName,
   statusTone,
@@ -80,7 +81,9 @@ const CONFIG: ListConfig<ExpiringRow> = {
     {
       key: 'end',
       label: 'Hết giờ dự kiến',
-      render: (r) => <span className="tabular">{dateText(r.projected_end)}</span>,
+      render: (r) => (
+        <span className="tabular">{projectedEndText(r.projected_end, r.hours_left)}</span>
+      ),
     },
     {
       key: 'validity',

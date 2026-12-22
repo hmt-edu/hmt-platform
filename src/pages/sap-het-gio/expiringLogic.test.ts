@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import {
   dateText,
+  projectedEndText,
   expiringIntro,
   hoursText,
   noUpsaleText,
@@ -45,5 +46,13 @@ describe('GD-07 câu theo canvas', () => {
     expect(expiringIntro(null, 30, 'x')).toBe(
       'Mỗi dòng là một học sinh trong một lớp; giờ còn là tổng các ghi danh còn hiệu lực.',
     );
+  });
+});
+
+describe('Hết giờ dự kiến (Soi UX GD-07 dòng 69)', () => {
+  it('còn giờ mà chưa tính được ngày thì «Chưa có lịch»', () => {
+    expect(projectedEndText(null, 8)).toBe('Chưa có lịch');
+    expect(projectedEndText(null, 0)).toBe('—');
+    expect(projectedEndText('2027-01-05', 8)).toBe('05/01/2027');
   });
 });

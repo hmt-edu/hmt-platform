@@ -197,7 +197,10 @@ export function EnrollmentRecordPage() {
                 ? 'Chưa có lớp'
                 : e.expected_end_date
                   ? formatDate(e.expected_end_date)
-                  : '—'}{' '}
+                  : // Soi UX GD-02 dòng 34: còn giờ mà lịch buổi hiện có chưa đủ để tính thì nói rõ, không để «—».
+                    hours.remaining > 0
+                    ? 'chưa tính được (lịch buổi hiện có chưa đủ giờ)'
+                    : '—'}{' '}
               · hạn gói {e.package_deadline ? formatDate(e.package_deadline) : '—'}
             </p>
           </div>
@@ -220,9 +223,9 @@ export function EnrollmentRecordPage() {
               Quỹ giờ
             </h3>
             <dl className="grid grid-cols-2 gap-3 lg:grid-cols-4">
-              <HourTile label="Giờ cấp" value={formatNumber(hours.granted)} />
-              <HourTile label="Giờ tặng" value={formatNumber(hours.gifted)} />
-              <HourTile label="Đã học" value={formatNumber(hours.used)} />
+              <HourTile label="Giờ cấp" value={`${formatNumber(hours.granted)} giờ`} />
+              <HourTile label="Giờ tặng" value={`${formatNumber(hours.gifted)} giờ`} />
+              <HourTile label="Đã học" value={`${formatNumber(hours.used)} giờ`} />
               <HourTile label="Còn lại" value={`${formatNumber(hours.remaining)} giờ`} highlight />
             </dl>
           </section>
@@ -260,7 +263,11 @@ export function EnrollmentRecordPage() {
                           {formatNumber(c.studied_hours)}
                         </td>
                         <td className="px-3 py-2">
-                          {c.end_reason ? (END_REASON[c.end_reason] ?? c.end_reason) : 'Đang học'}
+                          {/* Soi UX GD-02 dòng 30: dòng xếp lớp chưa đóng là «Còn trong lớp» (như LOP-03), không trùng chữ
+                              với tình trạng ghi danh «Đang học» / «Đã xếp lớp» ở đầu trang. */}
+                          {c.end_reason
+                            ? (END_REASON[c.end_reason] ?? c.end_reason)
+                            : 'Còn trong lớp'}
                         </td>
                       </tr>
                     ))}
