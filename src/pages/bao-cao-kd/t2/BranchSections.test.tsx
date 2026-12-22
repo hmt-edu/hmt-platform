@@ -412,10 +412,10 @@ describe('Chi tiết cơ sở · Kết quả, Tuyển sinh (14.3)', () => {
     ).toBeTruthy();
     expect(screen.getByText(/^Chuyên cần cả kỳ /)).toBeTruthy();
     expect(screen.getByText(/điểm cuối đường là tuần cuối/)).toBeTruthy();
-    // Q-118 (mig 936): thẻ Lớp đang chạy có dòng phụ kèm riêng; hàng chỉ có kèm riêng hiện «—» ở cột Số lớp.
+    // Q-118 (mig 936): thẻ Lớp đang chạy có dòng phụ kèm riêng; hàng chỉ có kèm riêng hiện 0 ở cột Số lớp (UX-I05, Ra soát 13:09).
     expect(screen.getByText('Kèm riêng: 2 học sinh đang học kèm')).toBeTruthy();
     const k9 = screen.getByText('Khối giả 9').closest('tr');
-    expect(k9?.querySelectorAll('td')[1]?.textContent).toBe('—');
+    expect(k9?.querySelectorAll('td')[1]?.textContent).toBe('0');
     // Q-118: Bảng lớp lọc Lớp nhóm / Kèm riêng, gửi loại lớp xuống DB.
     expect(kinds.at(-1)).toBeNull();
     fireEvent.click(screen.getByRole('radio', { name: 'Kèm riêng' }));

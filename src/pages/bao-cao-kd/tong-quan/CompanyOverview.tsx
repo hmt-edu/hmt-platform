@@ -1461,8 +1461,8 @@ function Lop({ m, ctx }: { m: SectionResult['metrics']; ctx: Ctx }) {
                 return (
                   <tr key={r.key || r.label}>
                     <td>{r.label}</td>
-                    {/* Q-118: Số lớp chỉ đếm lớp nhóm; hàng không có lớp nhóm (chỉ kèm riêng) hiện «—». */}
-                    <td className="num">{num(r.classes) ? fN(num(r.classes) ?? 0) : '—'}</td>
+                    {/* Q-118: Số lớp chỉ đếm lớp nhóm; hàng chỉ có kèm riêng hiện 0 (có số liệu, không phải «—», UX-I05). */}
+                    <td className="num">{fN(num(r.classes) ?? 0)}</td>
                     <td>
                       <div className="scb">
                         <i style={{ width: fP(Math.max(0.02, s / mx)) }} />

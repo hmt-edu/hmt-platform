@@ -163,5 +163,46 @@ select is((select (j ->> 'total')::int from ct where k = 'nhom'), 1, 'Q-118: l�
 select is((select string_agg(r ->> 'code', ',' order by r ->> 'code') from ct, jsonb_array_elements(j -> 'rows') r where k = 'rieng'),
           'L936-R1,L936-R2', 'Q-118: lọc Kèm riêng chỉ còn lớp LR');
 
+-- ================= (8a) Đánh dấu mẫu cơ hội thử và các bản ghi nối với nó (Ra soát 13:09 22/12) =================
+-- t1: cơ hội tạo tay (không mã cũ) ở CS5, có báo giá, đơn, phiếu thu, ghi danh. Cơ hội nạp 0900936003 (có mã cũ) cũng có đơn: không đổi.
+select pg_temp.sudo($$insert into app.opportunity (code, parent_id, branch_id, owner_id, source_type_code, source_code, channel_code)
+  select 'CO-THU-936', parent_id, branch_id, owner_id, source_type_code, source_code, channel_code from app.opportunity where legacy_ref = '0900936001'$$);
+insert into k (key) values ('q1'), ('o1'), ('o2'), ('l1'), ('r1'), ('e9'), ('e10'), ('s9');
+set local session_replication_role = replica;
+insert into app.quotation (id, code, branch_id, parent_id, opportunity_id, priced_on)
+select pg_temp.id('q1'), 'BG-THU-936', o.branch_id, o.parent_id, o.id, current_date from app.opportunity o where o.code = 'CO-THU-936';
+insert into app.sales_order (id, code, branch_id, parent_id, opportunity_id, priced_on)
+select pg_temp.id('o1'), 'DH-THU-936', o.branch_id, o.parent_id, o.id, current_date from app.opportunity o where o.code = 'CO-THU-936';
+insert into app.sales_order (id, code, branch_id, parent_id, opportunity_id, priced_on)
+select pg_temp.id('o2'), 'DH-NAP-936', o.branch_id, o.parent_id, o.id, current_date from app.opportunity o where o.legacy_ref = '0900936003';
+insert into app.student (id, code, parent_id, full_name, birth_year, branch_id)
+select pg_temp.id('s9'), 'HS936-9', parent_id, 'Em giả', 2014, branch_id from app.sales_order where id = pg_temp.id('o1');
+insert into app.sales_order_line (id, order_id, branch_id, line_no, student_id, package_code, package_name, package_type_code, quantity, unit_code,
+                                  unit_price, gross_amount, line_total, opening_amount)
+select pg_temp.id('l1'), pg_temp.id('o1'), branch_id, 1, pg_temp.id('s9'), 'GOI', 'Gói giả', 'KHOA', 1, 'GIO', 0, 0, 0, 1000
+  from app.sales_order where id = pg_temp.id('o1');
+insert into app.receipt (id, code, branch_id, collect_branch_id, parent_id, order_id, amount, payment_method_code)
+select pg_temp.id('r1'), 'PT-THU-936', branch_id, branch_id, parent_id, id, 1000, 'TIEN_MAT' from app.sales_order where id = pg_temp.id('o1');
+insert into app.enrollment (id, code, student_id, parent_id, branch_id, status_code, delivery_mode_code, is_demo, order_line_id)
+select pg_temp.id('e9'), 'GD936-9', pg_temp.id('s9'), parent_id, branch_id, 'DANG_HOC', 'OFF', false, pg_temp.id('l1') from app.sales_order where id = pg_temp.id('o1');
+insert into app.enrollment (id, code, student_id, parent_id, branch_id, status_code, delivery_mode_code, is_demo, order_id)
+select pg_temp.id('e10'), 'GD936-10', pg_temp.id('s9'), parent_id, branch_id, 'DANG_HOC', 'OFF', false, pg_temp.id('o2') from app.sales_order where id = pg_temp.id('o2');
+set local session_replication_role = origin;
+
+select is(app.bckd_mark_demo_opportunities('CS2', array['CO-THU-936']), '{"opportunities": 0, "orders": 0}'::jsonb,
+          '(8a) chặn: sai cơ sở thì không đánh dấu gì');
+select is(app.bckd_mark_demo_opportunities('CS5', array['CO-THU-936', (select code from app.opportunity where legacy_ref = '0900936003')]),
+          '{"opportunities": 1, "orders": 1}'::jsonb, '(8a): chỉ cơ hội không có mã cũ được đánh dấu (cơ hội nạp bỏ qua)');
+select ok((select is_demo from app.opportunity where code = 'CO-THU-936'), '(8a): cơ hội thử có dấu mẫu');
+select ok((select is_demo from app.quotation where id = pg_temp.id('q1')), '(8a): báo giá của cơ hội thử có dấu mẫu');
+select ok((select is_demo from app.sales_order where id = pg_temp.id('o1')), '(8a): đơn của cơ hội thử có dấu mẫu (doanh số lọc theo dấu của đơn)');
+select ok((select is_demo from app.receipt where id = pg_temp.id('r1')), '(8a): phiếu thu của đơn đó có dấu mẫu');
+select ok((select is_demo from app.enrollment where id = pg_temp.id('e9')), '(8a): ghi danh nối dòng đơn đó có dấu mẫu');
+select ok(not (select is_demo from app.sales_order where id = pg_temp.id('o2')), '(8a) chặn: đơn của cơ hội nạp không đổi');
+select ok(not (select is_demo from app.enrollment where id = pg_temp.id('e10')), '(8a) chặn: ghi danh của đơn nạp không đổi');
+select is(app.bckd_mark_demo_opportunities('CS5', array['CO-THU-936']), '{"opportunities": 1, "orders": 1}'::jsonb, '(8a): chạy lại không lỗi, không đổi gì');
+select ok(not has_function_privilege('authenticated', 'app.bckd_mark_demo_opportunities(text, text[])', 'execute'),
+          '(8a): hàm đánh dấu mẫu không cấp cho người đăng nhập');
+
 select * from finish();
 rollback;

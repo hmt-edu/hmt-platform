@@ -14,7 +14,8 @@
 --   (6) app.report_class_table: chép bản mig 930, thêm p_class_kind (NHOM | RIENG | trống = mọi lớp). Đổi chữ ký nên xoá bản 3 tham số.
 --   (7) app.report_business: chép bản mig 926, thêm bước (3) cho phần TUYEN_SINH.
 -- (8) Chat 11:50/12:18 22/12: 33 cơ hội do tài khoản thử tạo trên cơ sở THẬT CS1 của staging (Migrate 11:48: mã CO000001–CO000020,
---     CO000113–CO000120, CO000146–CO000150, legacy_ref trống) đánh dấu is_demo để báo cáo không đếm. CHỈ chạy khi môi trường là STAGING.
+--     CO000113–CO000120, CO000146–CO000150, legacy_ref trống) đánh dấu is_demo, cùng báo giá, đơn, phiếu thu, ghi danh của chúng
+--     (Ra soát 13:09: doanh số lọc theo dấu của đơn), để báo cáo không đếm. Đánh dấu CHỈ chạy khi môi trường là STAGING.
 -- Chỉ mục: legacy_branch_code chỉ đọc theo từng cơ hội trong tập phễu (đã lọc bằng chỉ mục created_at, branch_id), không lọc, không sắp xếp
 -- ở danh sách nên không thêm chỉ mục. Quyền: hàm con mới revoke hết; report_business, report_class_table chỉ cho authenticated (như cũ).
 
@@ -570,17 +571,46 @@ begin
 end;
 $$;
 
--- (8) Chỉ STAGING: 33 cơ hội tài khoản thử tạo trên CS1 thật (Migrate 11:48 22/12) đánh dấu dữ liệu mẫu. Chạy lại không đổi gì.
--- Điều kiện hẹp: đúng mã, cơ sở CS1, không có mã cũ (không phải dòng nạp), chưa đánh dấu.
+-- (8a) Đánh dấu dữ liệu mẫu cho cơ hội do tài khoản thử tạo trên cơ sở thật. Ai gọi: khối (8b) của migration này (chỉ STAGING), pgTAP.
+-- Đầu vào: mã cơ sở, danh sách mã cơ hội. Kết quả: {opportunities, orders} số cơ hội, số đơn đã nhận dấu (tính cả đã có dấu).
+-- Luật (Ra soát 13:09 22/12): báo cáo doanh số lọc theo dấu của ĐƠN (bckd_orders), học sinh đang học theo dấu của GHI DANH, nên dấu phải
+-- đặt cả trên các bản ghi nối với cơ hội: báo giá (opportunity_id), đơn (opportunity_id), phiếu thu (order_id), ghi danh (đơn hoặc dòng đơn).
+-- Chỉ cơ hội đúng mã, đúng cơ sở, KHÔNG có mã cũ (không phải dòng nạp). Chạy lại không đổi gì.
+create or replace function app.bckd_mark_demo_opportunities(p_branch_code text, p_codes text[])
+returns jsonb
+language plpgsql
+security definer
+set search_path = ''
+as $$
+declare
+  v_opp uuid[];
+  v_ord uuid[];
+begin
+  select coalesce(array_agg(o.id), '{}') into v_opp
+    from app.opportunity o
+    join app.branch b on b.id = o.branch_id
+   where b.code = p_branch_code and o.legacy_ref is null and o.code = any (p_codes);
+  select coalesce(array_agg(so.id), '{}') into v_ord from app.sales_order so where so.opportunity_id = any (v_opp);
+
+  update app.opportunity set is_demo = true where id = any (v_opp) and not is_demo;
+  update app.quotation set is_demo = true where opportunity_id = any (v_opp) and not is_demo;
+  update app.sales_order set is_demo = true where id = any (v_ord) and not is_demo;
+  update app.receipt set is_demo = true where order_id = any (v_ord) and not is_demo;
+  update app.enrollment e set is_demo = true
+   where not e.is_demo
+     and (e.order_id = any (v_ord)
+          or e.order_line_id in (select l.id from app.sales_order_line l where l.order_id = any (v_ord)));
+  return jsonb_build_object('opportunities', cardinality(v_opp), 'orders', cardinality(v_ord));
+end;
+$$;
+revoke execute on function app.bckd_mark_demo_opportunities(text, text[]) from public, anon, authenticated;
+
+-- (8b) Chỉ STAGING: 33 cơ hội tài khoản thử tạo trên CS1 thật (Migrate 11:48 22/12) và đơn, phiếu thu, ghi danh của chúng.
 do $$
 begin
   if exists (select from app.deployment_env where env_code = 'STAGING') then
-    update app.opportunity o
-       set is_demo = true
-      from app.branch b
-     where b.id = o.branch_id and b.code = 'CS1' and o.legacy_ref is null and not o.is_demo
-       -- Mã do Migrate liệt kê 11:48 22/12: CO000001–CO000020, CO000113–CO000120, CO000146–CO000150.
-       and o.code in (select 'CO' || lpad(g::text, 6, '0') from (select generate_series(1, 20) union all select generate_series(113, 120) union all select generate_series(146, 150)) s(g)); -- allow-number: mã cơ hội thử do Migrate liệt kê
+    -- Mã do Migrate liệt kê 11:48 22/12: CO000001–CO000020, CO000113–CO000120, CO000146–CO000150.
+    perform app.bckd_mark_demo_opportunities('CS1', array(select 'CO' || lpad(g::text, 6, '0') from (select generate_series(1, 20) union all select generate_series(113, 120) union all select generate_series(146, 150)) s(g))); -- allow-number: mã cơ hội thử do Migrate liệt kê
   end if;
 end;
 $$;

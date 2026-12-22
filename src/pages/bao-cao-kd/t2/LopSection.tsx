@@ -110,8 +110,8 @@ export function LopCards({ lop }: { lop: Section<Lop> }) {
               {rows.map((r) => (
                 <tr key={r.key}>
                   <td>{r.label}</td>
-                  {/* Q-118: Số lớp chỉ đếm lớp nhóm; hàng không có lớp nhóm (chỉ kèm riêng) hiện «—». */}
-                  <td className="num">{r.classes > 0 ? fN(r.classes) : '—'}</td>
+                  {/* Q-118: Số lớp chỉ đếm lớp nhóm; hàng chỉ có kèm riêng hiện 0 (có số liệu, không phải «—», UX-I05). */}
+                  <td className="num">{fN(r.classes)}</td>
                   <td>
                     <div className="scb">
                       <i style={{ width: pctCss(Math.max(MIN_BAR, r.students / mx)) }} />
