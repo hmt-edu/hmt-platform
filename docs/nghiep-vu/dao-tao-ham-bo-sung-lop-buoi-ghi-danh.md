@@ -62,3 +62,8 @@ Bảng `app.teaching_profile`: mỗi người dùng có vai Giáo viên (TEACHER
 ## Chưa liệt kê (cố ý)
 
 Hàm nhập dữ liệu cũ (`import_one_*`), trigger (`tg_*`), hàm đọc phạm vi (`enrollment_read_scope`, `session_read_scope`, `session_visible`, `is_assigned_to_*`) và hàm khoá dòng (`enrollment_hold_for_update`, `enrollment_stop_for_update`, `refund_request_for_update`, `finish_enrollment_hold`) thuộc tài liệu nạp dữ liệu và quyền; không mô tả lại ở đây.
+
+## Liệt kê tài khoản chưa lập hồ sơ (migration 969, QT-L1, 22/12)
+- `app.list_teaching_profiles` trả thêm tài khoản Giáo viên, Trợ giảng đang mở mà chưa có hồ sơ dạy: dòng «Chưa lập» (`has_profile = false`, `id` null). Admin bấm «Lập hồ sơ» để mở hộp Tạo, người được chọn sẵn.
+- Dòng «Chưa lập» chỉ hiện khi không lọc Môn, Khối, Cơ sở thường dạy, Tình trạng. Lọc nhanh «Chưa lập» (`missing = true`) chỉ hiện các dòng này. Tìm và lọc Loại áp cho cả hai loại dòng.
+- Kiểm thử: `supabase/tests/database/969_ho_so_day_liet_ke_chua_lap.test.sql`. Bài 313 đếm hồ sơ bằng tổng trừ số «Chưa lập».

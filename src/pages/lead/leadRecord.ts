@@ -141,10 +141,10 @@ export function validateDraft(
   if (draft.student_birth_year.trim() !== '' && !YEAR.test(draft.student_birth_year.trim())) {
     errors.student_birth_year = 'Năm sinh gồm 4 chữ số.';
   }
-  if (draft.source_type_code === '') errors.source_type_code = 'Chọn source.';
-  if (draft.source_code === '') errors.source_code = 'Chọn channel.';
+  if (draft.source_type_code === '') errors.source_type_code = 'Chọn Source.';
+  if (draft.source_code === '') errors.source_code = 'Chọn Channel.';
   else if (options.channelRequired && draft.channel_code === '') {
-    errors.channel_code = 'Chọn medium.';
+    errors.channel_code = 'Chọn Medium.';
   }
   if (options.creating) {
     if (draft.owner_id === '') errors.owner_id = 'Chọn nhân sự phụ trách.';

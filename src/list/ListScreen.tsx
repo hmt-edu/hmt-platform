@@ -381,6 +381,7 @@ export function ListScreen<Row>({
               close();
             }}
             onSaveCurrent={() => setOpen('save')}
+            canSaveCurrent={chipsOf(state, config).length > 0}
             builtIn={defaultFavorites ?? []}
           />
         )}
@@ -619,6 +620,7 @@ export function ListScreen<Row>({
                             close();
                           }}
                           onSaveCurrent={() => setOpen('save')}
+                          canSaveCurrent={chipsOf(state, config).length > 0}
                           builtIn={defaultFavorites ?? []}
                         />
                       )}
@@ -800,7 +802,8 @@ export function ListScreen<Row>({
             <Button variant="text" onClick={() => onStateChange(clearFilters(state))}>
               Xoá tất cả
             </Button>
-            <Button variant="text" onClick={() => openPanel('fav')}>
+            {/* Soi UX TS dòng 8: chip «Save to Favorites» mở thẳng hộp lưu, không bắt bấm thêm một lần trong menu. */}
+            <Button variant="text" onClick={() => openPanel('save')}>
               Save to Favorites
             </Button>
           </span>
