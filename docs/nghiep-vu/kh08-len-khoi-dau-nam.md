@@ -42,3 +42,9 @@ Chỉ Admin đã xác thực hai bước (Quản trị · Sửa để chạy và
 - PR sau (mig 951): ngừng ghi cột `student.grade` (sửa học sinh, phiếu Cập nhật hồ sơ, nạp), ẩn màn Lên khối khỏi menu, giữ bảng đợt cũ.
 - Kiểm thử: `supabase/tests/database/950_khoi_tinh_tu_nam_sinh.test.sql`.
 - Tốc độ (Tester 16:07 22/12): `app.list_students` và `app.student_group_counts` không gọi `app.student_grade` cho từng dòng. Đầu hàm đọc `app.grade_base_map()` (năm gốc mỗi cơ sở, tính một lần), rồi khối = `app.grade_of(năm gốc, năm sinh)`, một hàm sql thuần mà Postgres gộp vào câu truy vấn. Hai hàm này đã thu quyền gọi thẳng.
+
+## Ngừng ghi khối bằng tay, ẩn Lên khối (migration 951, Q-124 PR b)
+- `app.update_student` (bản mig 570) không ghi cột `grade`; KH-05 hiện «Khối» chỉ xem, ghi chú «tự tính từ năm sinh».
+- Phiếu Cập nhật hồ sơ: trường «Khối» Ngừng trong `app.ticket_task_field`; tạo phiếu đổi khối bị chặn `HMT_PHIEU_TRUONG_SAI`. Phiếu cũ đã tạo vẫn thực hiện được.
+- Màn Lên khối đầu năm (KH-08): ẩn khỏi menu (`hidden`), vẫn mở được bằng đường dẫn; giữ bảng đợt và hàm để tra lịch sử.
+- Chưa làm: nạp dữ liệu thôi ghi cột `khoi` (chờ PR #1618 cùng hàm `app.import_one_student`).

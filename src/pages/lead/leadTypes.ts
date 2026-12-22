@@ -53,7 +53,10 @@ export type BoardCard = Pick<
   | 'branch_code'
   | 'next_appointment_at'
   | 'created_at'
->;
+> & {
+  /** Mig 945: lead có cơ hội đang dùng (không thả vào cột C1). */
+  has_opportunity?: boolean;
+};
 
 export type BoardBar = { ok: number; today: number; overdue: number; none: number };
 

@@ -43,3 +43,38 @@ it('đổi màn thì tắt toast có nút Hoàn tác, toast thường giữ', ()
   expect(screen.queryByRole('button', { name: 'Hoàn tác' })).toBeNull();
   expect(screen.getByText('Đã lưu.')).toBeTruthy();
 });
+
+// Soi UX 22/12 (TS-L2 dòng 19): tạo lead xong vẫn còn toast đỏ «Chưa lưu được…» nằm cạnh toast «Đã tạo lead».
+it('toast cùng nhóm thay toast cũ của nhóm: lưu được thì toast lỗi của form tự gỡ', () => {
+  function Form() {
+    const toast = useToast();
+    return (
+      <>
+        <button
+          type="button"
+          onClick={() => toast({ tone: 'danger', scope: 'form', title: 'Chưa lưu được.' })}
+        >
+          lỗi
+        </button>
+        <button type="button" onClick={() => toast({ scope: 'form', title: 'Đã tạo lead.' })}>
+          lưu
+        </button>
+        <button type="button" onClick={() => toast({ title: 'Khác.' })}>
+          khác
+        </button>
+      </>
+    );
+  }
+  render(
+    <ToastProvider>
+      <Form />
+    </ToastProvider>,
+  );
+  act(() => screen.getByText('khác').click());
+  act(() => screen.getByText('lỗi').click());
+  expect(screen.queryByText('Chưa lưu được.')).not.toBeNull();
+  act(() => screen.getByText('lưu').click());
+  expect(screen.queryByText('Chưa lưu được.')).toBeNull();
+  expect(screen.queryByText('Đã tạo lead.')).not.toBeNull();
+  expect(screen.queryByText('Khác.')).not.toBeNull();
+});

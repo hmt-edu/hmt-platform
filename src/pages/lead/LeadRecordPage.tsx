@@ -38,6 +38,7 @@ import { ProspectStudents } from '../../features/prospect/ProspectStudents';
 import { emSaveFailedText, unsavedEmText } from '../../features/prospect/prospectLogic';
 import { saveEm, useEmEditing } from '../../features/prospect/useEmEditing';
 import { DetailField, DetailSection, RecordDetail, type DetailMode } from '../../record/Detail';
+import { BlockedButton } from '../../ui/BlockedButton';
 import { Button } from '../../ui/Button';
 import { Chatter } from '../../ui/Chatter';
 import { Tag } from '../../ui/Data';
@@ -70,7 +71,13 @@ import { changeLeadStage, useLeadCancelOptions } from './useLeadData';
 import { LeadStageDialog } from './LeadStageDialog';
 import { RestoreLeadDialog } from './BulkLeadDialogs';
 import { CancelLeadDialog } from './CancelLeadDialog';
-import { SYSTEM_SUBSTAGE, canRestore, selectableSubstages } from './leadStage';
+import {
+  BACK_TO_FIRST_BLOCKED,
+  SYSTEM_SUBSTAGE,
+  blocksBackToFirst,
+  canRestore,
+  selectableSubstages,
+} from './leadStage';
 import { useLeadCatalogs } from './useCatalogs';
 import { duplicateGroups, type Duplicate } from './duplicates';
 import { FromLink } from '../../layout/FromLink';
@@ -79,6 +86,16 @@ import { maCuHienThi } from '../../lib/maCu';
 /** Giai đoạn con do hệ thống gắn (R-CRM-09): ô khoá, không đặt lại bằng tay nên rời khỏi thì không có Hoàn tác. */
 const CREATE_OPP_BLOCKED_REASON =
   'Lead cần ở nhóm con C4C "Đủ điều kiện tạo cơ hội" mới tạo được cơ hội. Đổi giai đoạn của lead trước.';
+/** Nhóm toast của form lead: lưu được thì toast lỗi cũ của form tự gỡ. */
+const FORM_TOAST_SCOPE = 'lead-form';
+/** Trường nằm trong tab «Nguồn và phụ trách» (không nằm ở khối thông tin chính). */
+const SOURCE_TAB_FIELDS = [
+  'branch_id',
+  'owner_id',
+  'source_type_code',
+  'source_code',
+  'channel_code',
+] as const;
 /** Lead tạo cơ hội được khi ở C4C, hoặc C4D (đã có cơ hội, tạo thêm có xác nhận lần hai, R-CRM-01). */
 const canOpenOpp = (substage: string | null) => substage === 'C4C' || substage === SYSTEM_SUBSTAGE;
 
@@ -244,16 +261,27 @@ function LeadRecordView({ record }: { record: LeadRecord | null }) {
     if (Object.keys(found).length > 0) {
       // Ô lỗi của em đầu nằm ở thẻ em đầu: mở thẻ đó trước khi đưa con trỏ tới.
       if (found.student_name || found.student_birth_year) ems.select(null);
+      // Soi UX 22/12 (TS-L2, dòng 17): ô lỗi nằm trong tab «Nguồn và phụ trách» mà đang mở tab khác thì mở tab đó trước.
+      if (SOURCE_TAB_FIELDS.some((key) => found[key])) setTab('source');
       // T2-01: báo ngay ở đầu trang và đưa con trỏ tới ô lỗi đầu tiên, không để lỗi nằm im dưới màn hình.
       toast({
         tone: 'danger',
+        scope: FORM_TOAST_SCOPE,
         title: `Chưa lưu được: còn ${Object.keys(found).length} ô cần điền hoặc sửa (báo đỏ).`,
       });
-      requestAnimationFrame(() => {
-        const first = document.querySelector<HTMLElement>('[aria-invalid="true"]');
-        first?.scrollIntoView({ block: 'center' });
-        first?.focus();
-      });
+      // Chờ tab vừa mở vẽ xong; ô chọn tự dựng không có aria-invalid nên tìm theo dòng báo lỗi của trường.
+      requestAnimationFrame(() =>
+        requestAnimationFrame(() => {
+          const first = document.querySelector<HTMLElement>(
+            '[aria-invalid="true"], [data-field-error]',
+          );
+          first?.scrollIntoView({ block: 'center' });
+          const target = first?.matches('[aria-invalid="true"]')
+            ? first
+            : first?.querySelector<HTMLElement>('input, select, textarea, button');
+          target?.focus();
+        }),
+      );
       return;
     }
     const em = ems.pending(false);
@@ -272,7 +300,7 @@ function LeadRecordView({ record }: { record: LeadRecord | null }) {
         });
         await queryClient.invalidateQueries({ queryKey: ['lead-list'] });
         await queryClient.invalidateQueries({ queryKey: ['lead-board'] });
-        toast({ title: `Đã tạo lead ${created.code}.` });
+        toast({ scope: FORM_TOAST_SCOPE, title: `Đã tạo lead ${created.code}.` });
         setExitTo(`/crm/lead/${created.id}`);
       } else if (record) {
         await rpc<null>(supabase, 'update_lead', {
@@ -297,12 +325,12 @@ function LeadRecordView({ record }: { record: LeadRecord | null }) {
         if (em) ems.discard(em.id);
         if (others.length === 0) {
           setMode('view');
-          toast({ title: 'Đã lưu.' });
+          toast({ scope: FORM_TOAST_SCOPE, title: 'Đã lưu.' });
         } else {
           // Còn em khác chưa lưu: ở lại chế độ sửa, bản nháp của trang lấy theo dữ liệu vừa lưu.
           const fresh = queryClient.getQueryData<LeadRecord>(['lead-record', record.id]);
           if (fresh) setDraft(toDraft(fresh));
-          toast({ title: `Đã lưu. ${unsavedEmText(others)}` });
+          toast({ scope: FORM_TOAST_SCOPE, title: `Đã lưu. ${unsavedEmText(others)}` });
         }
       }
     } catch (e) {
@@ -372,6 +400,10 @@ function LeadRecordView({ record }: { record: LeadRecord | null }) {
 
   // Chọn giai đoạn: có nhóm con chọn tay thì hỏi nhóm con trước (R-CRM-41), không thì đổi luôn.
   function requestStage(stage: string) {
+    if (record && blocksBackToFirst(record.stage_code, stage, record.opportunities_total > 0)) {
+      toast({ tone: 'danger', title: BACK_TO_FIRST_BLOCKED });
+      return;
+    }
     if (selectableSubstages(catalogs, stage).length > 0) setStagePick(stage);
     else void moveStage(stage, null);
   }
@@ -518,6 +550,8 @@ function LeadRecordView({ record }: { record: LeadRecord | null }) {
         kind="Lead"
         title={title}
         mode={mode}
+        // Soi UX 22/12 (TS-L2, dòng 18): form dài, ghim hàng Lưu/Huỷ khi đang sửa hoặc tạo.
+        stickyHeader={mode !== 'view'}
         dirty={dirty}
         saving={saving}
         readOnly={!canEdit}
@@ -613,9 +647,19 @@ function LeadRecordView({ record }: { record: LeadRecord | null }) {
                 Tạo cơ hội
               </Button>
             ) : (
-              <Button disabled title={CREATE_OPP_BLOCKED_REASON}>
+              // HMT-13: bấm được, hộp nêu lý do và đưa tới chọn nhóm con C4C.
+              <BlockedButton
+                dialogTitle="Chưa tạo được cơ hội"
+                reasons={[
+                  {
+                    text: CREATE_OPP_BLOCKED_REASON,
+                    goLabel: 'Chuyển sang C4C',
+                    onGo: () => requestStage('C4'),
+                  },
+                ]}
+              >
                 Tạo cơ hội
-              </Button>
+              </BlockedButton>
             )
           ) : undefined
         }
