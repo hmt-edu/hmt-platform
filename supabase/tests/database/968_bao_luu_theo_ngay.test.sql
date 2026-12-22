@@ -40,7 +40,7 @@ select pg_temp.sudo($$insert into app.feature_flag (module_code, branch_id, enab
   on conflict (module_code, branch_id) do update set enabled = true$$);
 create function pg_temp.uid(p_key text) returns uuid language sql stable as $$ select id from u where key = p_key $$;
 create function pg_temp.cs(p_code text) returns uuid language sql stable security definer as $$ select id from app.branch where code = p_code $$;
-create function pg_temp.mon() returns date language sql stable as $$ select (date_trunc('week', current_date) + interval '14 days')::date $$;
+create function pg_temp.mon() returns date language sql stable as $$ select (date_trunc('week', (now() at time zone 'Asia/Ho_Chi_Minh')::date) + interval '14 days')::date $$;
 create temp table cl (key text primary key, id uuid);
 grant all on cl to public;
 create function pg_temp.c(p_key text) returns uuid language sql stable as $$ select id from cl where key = p_key $$;
@@ -164,7 +164,8 @@ select pg_temp.sudo($$create function pg_temp.hset(p_id uuid, p_start date, p_en
   as 'update app.enrollment_hold set start_date = p_start, end_date = p_end where id = p_id'$$);
 select pg_temp.sudo($$create function pg_temp.jobs() returns integer language sql security definer as 'select count(*)::int from cron.job where jobname = ''hmt-enrollment-hold-daily'''$$);
 select pg_temp.sudo($$create function pg_temp.lastrun() returns text language sql security definer
-  as 'select concat_ws(''|'', count(*) filter (where finished_at is not null), count(*) filter (where jsonb_array_length(errors) > 0)) from app.enrollment_hold_run'$$);
+  as 'select concat_ws(''|'', count(*) filter (where finished_at is not null), count(*) filter (where jsonb_array_length(errors) > 0)) from app.enrollment_hold_run where started_at = now()'$$);
+-- Chat 00:10 23/12: chỉ đếm lượt của chính bài này (started_at = thời điểm giao dịch của bài), không lẫn lượt lịch 00:05 thật đã ghi trong DB.
 select pg_temp.sudo($$grant execute on all functions in schema pg_temp to public$$);
 create temp table hd (key text primary key, id uuid);
 grant all on hd to public;
