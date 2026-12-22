@@ -40,9 +40,15 @@ select is((select app.import_records('PHU_HUYNH', '[{"row":2,"ma_cu":"PH942-5","
 select is((select app.import_records('HOC_SINH', '[
  {"row":2,"ma_cu":"HS942-1","ho_ten":"Em Giả Một","ngay_sinh":"2014-01-01","sdt_ph":"0900942005","khoi":"6","co_so":"CS5"},
  {"row":3,"ma_cu":"HS942-4","ho_ten":"Em Giả Bốn","ngay_sinh":"2013-01-01","sdt_ph":"0900942004","khoi":"7","co_so":"CS4"},
- {"row":4,"ma_cu":"HS942-T","ho_ten":"Em Giả Trùng","ngay_sinh":"2013-01-01","sdt_ph":"0900942004","khoi":"7","co_so":"CS4"},
- {"row":5,"ma_cu":"HS942-T","ho_ten":"Em Giả Trùng Hai","ngay_sinh":"2013-01-01","sdt_ph":"0900942001","khoi":"7","co_so":"CS1"}]'::jsonb, true, 'hs.csv')
-          ->> 'imported'), '4', 'Học sinh nền nạp được');
+ {"row":4,"ma_cu":"HS942-T","ho_ten":"Em Giả Trùng","ngay_sinh":"2013-01-01","sdt_ph":"0900942004","khoi":"7","co_so":"CS4"}]'::jsonb, true, 'hs.csv')
+          ->> 'imported'), '3', 'Học sinh nền nạp được');
+-- Hàm nạp bỏ qua mã cũ đã có (R-V2-30), nên em trùng mã ở CS1 dựng thẳng bằng giao dịch thử (dữ liệu hệ thống cũ có thể đã có sẵn).
+reset role;
+select pg_temp.sudo($$insert into app.student (code, parent_id, full_name, birth_year, branch_id, legacy_ref)
+  select s.code || '-CS1', p.id, 'Em Giả Trùng Hai', s.birth_year, p.branch_id, s.legacy_ref
+    from app.student s, app.parent p where s.legacy_ref = 'HS942-T' and p.legacy_ref = 'PH942-1'$$);
+set local role authenticated;
+select pg_temp.claims(pg_temp.uid('admin'), 'aal2');
 
 create function pg_temp.r(p_n integer, p_over jsonb default '{}'::jsonb) returns jsonb language sql as $$
   select jsonb_build_object('row', p_n, 'ma_dong_cu', 'LT942-' || p_n, 'co_so', 'CS5', 'hoc_sinh_ma_cu', 'HS942-4', 'ngay', '2025-09-10',
