@@ -31,7 +31,7 @@ describe('Xuất kiểm tra đối soát đứng riêng', () => {
     render(<ExportCheckDialog open onOpenChange={() => undefined} />);
     expect(screen.queryByLabelText(/Hội sở/)).toBeNull();
     expect(screen.getByLabelText('CS1 · Cơ sở một')).toBeTruthy();
-    expect((screen.getByRole('button', { name: 'Xuất' }) as HTMLButtonElement).disabled).toBe(true);
+    expect(screen.getByRole<HTMLButtonElement>('button', { name: 'Xuất' }).disabled).toBe(true);
   });
 
   it('xuất đúng các cơ sở đã chọn theo thứ tự danh sách, rồi hiện muối một lần', async () => {
@@ -43,7 +43,7 @@ describe('Xuất kiểm tra đối soát đứng riêng', () => {
     await waitFor(() => expect(screen.getByText('muoi-gia-0123456789abcdef')).toBeTruthy());
     expect(goi.calls[0]?.slice(1)).toEqual([['CS1', 'CS9'], 'muoi-gia-0123456789abcdef']);
     // Đã xuất thì khoá nút Xuất (muốn xuất lại thì mở hộp lần nữa, muối mới).
-    expect((screen.getByRole('button', { name: 'Xuất' }) as HTMLButtonElement).disabled).toBe(true);
+    expect(screen.getByRole<HTMLButtonElement>('button', { name: 'Xuất' }).disabled).toBe(true);
     fireEvent.click(screen.getByRole('button', { name: 'Đã ghi lại, ẩn muối' }));
     expect(onOpenChange).toHaveBeenCalledWith(false);
   });
