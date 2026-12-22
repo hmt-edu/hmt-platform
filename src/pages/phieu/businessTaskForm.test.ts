@@ -18,20 +18,26 @@ const full = {
 };
 
 describe('phiếu Bảo lưu', () => {
-  it('thiếu số tháng thì báo lỗi, đủ thì qua', () => {
-    expect(validateBusinessDraft('BAO_LUU', full, true).months).toBeDefined();
-    expect(validateBusinessDraft('BAO_LUU', { ...full, months: '0' }, true).months).toBeDefined();
-    expect(validateBusinessDraft('BAO_LUU', { ...full, months: '2' }, true)).toEqual({});
+  const dated = { ...full, holdStart: '2027-01-04', holdReturn: '2027-02-01' };
+  it('968: thiếu ngày bắt đầu, ngày học lại thì báo lỗi, đủ thì qua', () => {
+    const e = validateBusinessDraft('BAO_LUU', full, true);
+    expect(e.holdStart).toBe('Chọn ngày bắt đầu.');
+    expect(e.holdReturn).toBe('Chọn ngày học lại.');
+    expect(validateBusinessDraft('BAO_LUU', dated, true)).toEqual({});
+  });
+  it('968: ngày học lại không sau ngày bắt đầu thì báo lỗi', () => {
+    expect(
+      validateBusinessDraft('BAO_LUU', { ...dated, holdReturn: '2027-01-04' }, true).holdReturn,
+    ).toBe('Ngày học lại phải sau ngày bắt đầu.');
   });
   it('ticket chưa gắn học sinh thì chặn', () => {
-    expect(
-      validateBusinessDraft('BAO_LUU', { ...full, months: '2' }, false).enrollmentId,
-    ).toBeDefined();
+    expect(validateBusinessDraft('BAO_LUU', dated, false).enrollmentId).toBeDefined();
   });
-  it('payload đúng khoá của migration 262', () => {
-    expect(buildBusinessPayload('BAO_LUU', { ...full, months: '2' })).toEqual({
+  it('payload đúng khoá của migration 262, 968 (ngày, không còn số tháng)', () => {
+    expect(buildBusinessPayload('BAO_LUU', dated)).toEqual({
       enrollment_id: 'e1',
-      months: 2,
+      start_date: '2027-01-04',
+      return_date: '2027-02-01',
       reason_code: 'BAN_THI',
       note: 'Em tham gia đội tuyển.',
     });
@@ -122,7 +128,7 @@ describe('Gia hạn bảo lưu (CSN-06b, R-GD-09)', () => {
     enrollmentId: 'b',
     reasonCode: 'THI',
     reason: 'Chưa thi xong',
-    months: '1',
+    holdReturn: '2027-02-01',
     holdMode: 'GIA_HAN' as const,
   };
   it('Gia hạn chỉ cho ghi danh có bảo lưu đang chạy, Bảo lưu mới loại ghi danh đang bảo lưu', () => {
@@ -131,22 +137,23 @@ describe('Gia hạn bảo lưu (CSN-06b, R-GD-09)', () => {
   });
   it('Gia hạn gửi extends_hold_id của bản đang chạy; bảo lưu mới thì không', () => {
     expect(runningHold(options, 'b')?.id).toBe('h1');
-    expect(buildBusinessPayload('BAO_LUU', full, 'h1')).toMatchObject({
-      extends_hold_id: 'h1',
-      months: 1,
-    });
+    const payload = buildBusinessPayload('BAO_LUU', full, 'h1');
+    expect(payload).toMatchObject({ extends_hold_id: 'h1', return_date: '2027-02-01' });
+    // Gia hạn: ngày bắt đầu nối tiếp bản đang chạy, không gửi.
+    expect(payload).not.toHaveProperty('start_date');
     expect(buildBusinessPayload('BAO_LUU', { ...full, holdMode: 'MOI' }, 'h1')).not.toHaveProperty(
       'extends_hold_id',
     );
   });
-  it('Gia hạn báo thiếu số tháng gia hạn', () => {
-    expect(validateBusinessDraft('BAO_LUU', { ...full, months: '' }, true).months).toBe(
-      'Nhập số tháng gia hạn (từ 1).',
+  it('Gia hạn chỉ đòi ngày học lại mới, không đòi ngày bắt đầu', () => {
+    expect(validateBusinessDraft('BAO_LUU', full, true)).toEqual({});
+    expect(validateBusinessDraft('BAO_LUU', { ...full, holdReturn: '' }, true).holdReturn).toBe(
+      'Chọn ngày học lại.',
     );
   });
-  it('Tiếp tục học: gửi resume, không đòi số tháng, chỉ ghi danh có bảo lưu đang chạy', () => {
-    const draft = { ...full, holdMode: 'TIEP_TUC' as const, months: '' };
-    expect(validateBusinessDraft('BAO_LUU', draft, true).months).toBeUndefined();
+  it('Tiếp tục học: gửi resume, không đòi ngày, chỉ ghi danh có bảo lưu đang chạy', () => {
+    const draft = { ...full, holdMode: 'TIEP_TUC' as const, holdReturn: '' };
+    expect(validateBusinessDraft('BAO_LUU', draft, true)).toEqual({});
     expect(buildBusinessPayload('BAO_LUU', draft, 'h1')).toEqual({
       enrollment_id: 'b',
       reason_code: 'THI',
