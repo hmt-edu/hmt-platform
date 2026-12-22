@@ -285,7 +285,7 @@ test('Trang Cơ hội: thanh giai đoạn, sáu nút liên kết, nút chưa dù
   // Tạo đơn hàng (UI-O4, R-CRM-16): cơ hội L5 chưa tạo được nên nút mờ; có cả trên điện thoại (B-27-09).
   await expect(page.getByRole('button', { name: 'Tạo đơn hàng' })).toBeDisabled();
   // Cơ hội ở L5 và người dùng có quyền tạo phiếu: nút dùng được (P3e-2).
-  await expect(page.getByRole('button', { name: 'Tạo lịch Test' })).toBeEnabled();
+  await expect(page.getByRole('button', { name: 'Tạo phiếu Test' })).toBeEnabled();
   await expect(page.getByRole('button', { name: /^Đính kèm \(\d+\)$/ })).toHaveCount(0);
   // Nhóm con L5 do hệ thống gắn: ô khoá.
   await expect(page.getByLabel('Sub-stage')).toHaveAttribute('readonly', '');

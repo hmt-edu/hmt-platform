@@ -1,6 +1,6 @@
 // Cấu hình màn Phiếu kiểm tra cho khuôn danh sách K1 (TS-16): cột, lọc nhanh, trường lọc nâng cao, trường nhóm.
 // Mọi lọc, nhóm làm ở máy chủ nên cấu hình không có hàm `test`/`value` chạy ở trình duyệt.
-import { formatDateTime, formatNumber } from '../../lib/format';
+import { formatDateTime, formatDateTimeWeekday, formatNumber } from '../../lib/format';
 import type { AccessView } from '../../nav/access';
 import type { ListConfig, ListState } from '../../list/types';
 import { Code, Tag, type TagTone } from '../../ui/Data';
@@ -98,7 +98,7 @@ export function buildTestConfig(
         key: 'time',
         label: 'Ngày giờ test',
         sortable: true,
-        render: (r) => <span className="tabular">{formatDateTime(r.scheduled_at)}</span>,
+        render: (r) => <span className="tabular">{formatDateTimeWeekday(r.scheduled_at)}</span>,
       },
       { key: 'subject', label: 'Môn', render: (r) => name('SUBJECT', r.subject_code) },
       { key: 'mode', label: 'Hình thức', render: (r) => name('TEST_MODE', r.mode_code) },

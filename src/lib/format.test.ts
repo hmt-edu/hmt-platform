@@ -64,3 +64,14 @@ describe('ngày dd/mm/yyyy nhập tay', () => {
     expect(formatDmy(fromIsoDate('2026-10-05'))).toBe('05/10/2026');
   });
 });
+
+// Soi UX 22/12 (TS-L7 dòng 36, 42): «Ngày giờ test 23/12/2026 18:30» không có thứ.
+describe('ngày giờ có thứ', () => {
+  it('ghi thứ viết tắt theo giờ Việt Nam', async () => {
+    const { formatDateTimeWeekday } = await import('./format');
+    expect(formatDateTimeWeekday('2026-12-23T11:30:00Z')).toBe('T4 23/12/2026 18:30');
+    // 17:30 UTC Chủ nhật 27/12 là 00:30 thứ Hai 28/12 ở Việt Nam.
+    expect(formatDateTimeWeekday('2026-12-27T17:30:00Z')).toBe('T2 28/12/2026 00:30');
+    expect(formatDateTimeWeekday(null)).toBe('');
+  });
+});
