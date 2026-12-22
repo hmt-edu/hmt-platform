@@ -35,6 +35,7 @@ import type { QuotationLine } from '../bao-gia/quoteTypes';
 import { useDiscountPolicies, useOpportunityStudents, useQuotation } from '../bao-gia/useQuoteData';
 import { useOpportunity, useRefreshOppRecord } from '../co-hoi/useOppData';
 import { ChooseClassDialog, type ChooseClassTarget } from '../ghi-danh/ChooseClassDialog';
+import { percentText } from '../bao-gia/quotePreview';
 import { pickDateLabel, quotationLineClasses, type LinePick } from './createLineClass';
 import { formatPhone } from '../lead/leadFormat';
 import { useLeadCatalogs } from '../lead/useCatalogs';
@@ -516,6 +517,8 @@ function FromQuotation({
       // Đơn từ báo giá của phiếu tái tục xếp đúng lớp của phiếu (R-GD-13): không chọn lớp ở đây.
       canPickClass={q.upsale_ticket_id === null}
       lines={open}
+      // Tổng báo giá do máy chủ tính chỉ đúng là tổng đơn khi mọi dòng báo giá đều chưa lên đơn.
+      quoteTotal={open.length === q.lines.length ? q.total_amount : null}
     />
   );
 }
@@ -528,6 +531,7 @@ function QuotationForm({
   branchId,
   canPickClass,
   lines,
+  quoteTotal,
 }: {
   quotationId: string;
   quotationCode: string;
@@ -536,6 +540,8 @@ function QuotationForm({
   branchId: string;
   canPickClass: boolean;
   lines: QuotationLine[];
+  /** Tổng tiền báo giá (máy chủ tính); null khi một phần báo giá đã lên đơn khác. */
+  quoteTotal: number | null;
 }) {
   const navigate = useNavigate();
   const openFrom = useNavigateFrom();
@@ -638,6 +644,9 @@ function QuotationForm({
                   {canPickClass && <th className="px-3 py-2">Lớp</th>}
                   {canPickClass && <th className="px-3 py-2">Ngày vào lớp</th>}
                   <th className="px-3 py-2 text-right">Đơn giá</th>
+                  {/* Soi UX Bán hàng BH-L3 (dòng 12): ưu đãi của báo giá thấy ngay khi tạo, không phải Lưu mới biết. */}
+                  <th className="px-3 py-2 text-right">Ưu đãi %</th>
+                  <th className="px-3 py-2 text-right">Giảm</th>
                   <th className="px-3 py-2 text-right">Thành tiền</th>
                   <th className="px-3 py-2">
                     <span className="sr-only">Bỏ dòng</span>
@@ -648,7 +657,8 @@ function QuotationForm({
                 {kept.map((l, i) => (
                   <tr key={l.line_no} className="border-t border-border">
                     <td className="px-3 py-2">{i + 1}</td>
-                    <td className="px-3 py-2">{l.student_name ?? '—'}</td>
+                    {/* Soi UX BH-L3 (dòng 12): tên học sinh, lớp không gãy giữa chữ. */}
+                    <td className="px-3 py-2 whitespace-nowrap">{l.student_name ?? '—'}</td>
                     <td className="px-3 py-2">{l.package_name}</td>
                     <td className="px-3 py-2">
                       {catalogs.name('STUDY_MODE', l.delivery_mode_code) ?? l.delivery_mode_code}
@@ -661,7 +671,7 @@ function QuotationForm({
                             type="button"
                             disabled={saving}
                             aria-label={`${picks[l.line_no]?.classCode ?? 'Chọn lớp…'} (lớp dòng ${String(i + 1)})`}
-                            className="focus-ring tap min-h-9 text-left text-link hover:underline"
+                            className="focus-ring tap min-h-9 text-left whitespace-nowrap text-link hover:underline"
                             onClick={() =>
                               setClassFor({
                                 orderId: '',
@@ -721,6 +731,12 @@ function QuotationForm({
                       </td>
                     )}
                     <td className="tabular px-3 py-2 text-right">{formatMoney(l.unit_price)}</td>
+                    <td className="tabular px-3 py-2 text-right">
+                      {l.discount_percent > 0 ? `${percentText(l.discount_percent)}%` : '—'}
+                    </td>
+                    <td className="tabular px-3 py-2 text-right">
+                      {l.discount_amount > 0 ? formatMoney(l.discount_amount) : '—'}
+                    </td>
                     <td className="tabular px-3 py-2 text-right">{formatMoney(l.line_total)}</td>
                     <td className="px-3 py-2">
                       <Button
@@ -743,8 +759,17 @@ function QuotationForm({
             {canPickClass
               ? 'Lớp và ngày vào lớp chọn được ngay ở hai cột «Lớp» và «Ngày vào lớp», hoặc để trống và xếp sau khi tạo đơn. '
               : 'Đơn tái tục xếp đúng lớp của phiếu. '}
-            Tổng tiền do hệ thống tính khi Lưu.
+            {removed.size === 0 && quoteTotal !== null
+              ? 'Tổng như báo giá; hệ thống tính lại khi Lưu.'
+              : 'Bỏ bớt dòng hoặc báo giá đã lên đơn một phần: tổng tiền do hệ thống tính khi Lưu.'}
           </p>
+          {removed.size === 0 && quoteTotal !== null && (
+            <p className="flex flex-wrap items-baseline justify-end gap-2 text-body">
+              <span>Tổng cộng đơn hàng</span>
+              <span className="text-caption text-fg-muted">(hệ thống tính)</span>
+              <b className="tabular">{formatMoney(quoteTotal)}</b>
+            </p>
+          )}
           {kept.length === 0 && (
             <Alert tone="warning">Đơn cần ít nhất một dòng: bỏ hết thì không lưu được.</Alert>
           )}

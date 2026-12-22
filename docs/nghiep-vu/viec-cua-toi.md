@@ -19,6 +19,7 @@
 | `TICKET_OVERDUE` (703) | Ticket chưa xử lý xong, đã quá hạn xử lý (như `QUA_HAN` ở danh sách ticket) | Ticket · Xem (kể cả phạm vi Được phân công) | người phụ trách | Làm ngay |
 | `DEBT_OVERDUE` (703) | Đơn Đã duyệt còn đợt quá hạn chưa thu đủ, một việc mỗi đơn; chưa tính nợ đầu kỳ | Đơn hàng · Xem | người lập đơn | Làm ngay |
 | `TASK_EXECUTE` (804) | Phiếu nghiệp vụ Đã duyệt, chưa Thực hiện (`app.work_tasks_to_execute`); mở thẳng phiếu | Ticket · Thực hiện phiếu | người tạo phiếu; người tạo không có quyền thì mọi người có quyền ở cơ sở | Hôm nay |
+| `HOLD_DUE` (972) | Bảo lưu Đang bảo lưu còn ≤ `hold_return_notice_days` ngày (mặc định 3, ghi đè theo cơ sở) tới ngày học lại: «Sắp hết bảo lưu»; bản nạp dữ liệu cũ (`is_legacy_import`) đã qua ngày hết hạn: «Bảo lưu tới hạn, cần xác nhận» (lịch đêm không tự kết thúc bản này). `app.work_holds_due`; mở trang ghi danh | Ghi danh · Xem | CSKH của lớp đang học | Gấp khi còn ≤ 1 ngày hoặc bản nạp cũ; còn lại Sắp tới |
 
 Tham số mới (ghi đè được theo cơ sở): `work_now_window_hours` (mặc định 2), `work_soon_days` (mặc định 3). Hai tham số này đọc theo **cơ sở của người xem**.
 

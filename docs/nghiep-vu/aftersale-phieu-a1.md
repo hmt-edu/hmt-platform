@@ -39,3 +39,9 @@ Luật: `docs/spec/de-xuat-luat-aftersale.md` AS-03, AS-10, AS-13; R-V2-24, R-CS
 - `app.list_complaint_subjects(ticket)`: người bị khiếu nại = mọi nhân sự đang hoạt động của cơ sở ticket (đúng điều kiện `assert_staff_in_branch` khi lưu), kèm vai trò; giáo viên dạy lớp của học sinh xếp trước (`teaches_student`).
 - `app.list_ticket_assignees` (chép bản 865) thêm `role_codes`. Danh mục TICKET_TEAM có `extra.roles` (sửa ở Danh mục): CSKH, Đào tạo → CSKH; Kế toán → ACCOUNTANT; Quản lý cơ sở → BRANCH_MANAGER. Hộp Giao ticket lọc người theo vai trò của đội; đội chưa khai thì không lọc.
 - Kiểm thử: `988_cskh_hop_thoai_ticket_phieu`.
+
+## Mig 982: phiếu Cập nhật hồ sơ chụp giá trị cũ lúc tạo (Soi UX CSKH, 22/12/2026)
+- Trigger `ticket_task_chup_ho_so_cu` (before insert / update of payload trên `app.ticket_task`) gọi `app.ticket_task_snapshot_profile()` (hàm trong, thu quyền gọi thẳng): phiếu `CAP_NHAT_HO_SO` còn Nháp hoặc Chờ duyệt được ghi `payload.before` = giá trị hiện tại của ĐÚNG các khoá trong `payload.changes` (cùng danh sách trường với hàm thực hiện).
+- Chạy sau `ticket_task_check_scope` (thứ tự tên trigger) nên không đọc hồ sơ ngoài phạm vi.
+- Thực hiện phiếu không đổi: vẫn ghi `result.before` thật lúc áp. Trang phiếu hiện `result.before` nếu đã thực hiện, chưa thì `payload.before`; phiếu tạo trước 982 ghi «Không ghi lại».
+- Kiểm thử: `982_phieu_cap_nhat_ho_so_chup_gia_tri_cu`.

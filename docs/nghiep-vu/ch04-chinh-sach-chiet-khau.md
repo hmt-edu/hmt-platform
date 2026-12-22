@@ -12,3 +12,11 @@ Chính sách «Ưu đãi linh hoạt» (hệ thống, R-V2-45) hiện nhãn Hệ
 - Khung bắt «Chọn ít nhất một nhóm gói»; DB cho để trống là mọi nhóm. Màn theo khung (bắt chọn).
 - Số trong khung (tên, giá trị, nhóm gói) là số mẫu, không dùng.
 **Chưa làm:** nút «Lịch sử thay đổi» (Nhật ký QT-11 chưa dựng): không hiện nút. Bài e2e chưa phủ hộp Thêm quà tặng (bài đã phủ hộp Thêm chiết khấu và các hàm DB đã có pgTAP từ P5a).
+
+## Bổ sung: «Điều kiện áp dụng» bằng chữ (migration 984, Chat 22:14 22/12, Soi UX Bán hàng BH-L3 dòng 7)
+- `app.discount_policy.condition_note`: chữ tự do, tối đa 300 ký tự, null là không có.
+- `app.save_discount_policy` (bản 676): nhận khoá `condition_note`. Chữ rỗng lưu null, không gửi khoá thì giữ chữ cũ, quá 300 ký tự báo `HMT_MO_TA_DIEU_KIEN_DAI`.
+- `app.list_applicable_discount_policies` (bản 476): trả thêm `condition_note`.
+- Màn CH-04: hộp Thêm, Sửa chiết khấu có ô «Điều kiện áp dụng». Hộp chọn ưu đãi ở Báo giá, Đơn hiện «Điều kiện: …» dưới tên chính sách.
+- Không kiểm tự động, không chặn chọn; cách tính giá không đổi.
+- Kiểm thử: `supabase/tests/database/984_uu_dai_mo_ta_dieu_kien.test.sql`.

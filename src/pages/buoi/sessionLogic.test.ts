@@ -1,10 +1,11 @@
 import { describe, expect, it } from 'vitest';
+import { optionsAppliesTo, type CatalogItem } from '../lead/useCatalogs';
 import {
+  CANCEL_APPLIES_TO,
   EMPTY_ABSENT_STATE,
   EMPTY_SESSION_STATE,
   buildAbsentFilters,
   buildSessionFilters,
-  cancelReasonOptions,
   classLabel,
   deadlineLabel,
   moveArgsOf,
@@ -94,10 +95,27 @@ describe('BUOI-12, BUOI-04, BUOI-05', () => {
     expect(deadlineLabel(-30)).toBe('Quá hạn 30 phút');
     expect(deadlineLabel(59)).toBe('Còn 59 phút');
   });
-  it('lý do huỷ chia theo bên huỷ', () => {
-    const all = [{ value: 'TT_THOI_TIET' }, { value: 'HS_OM' }, { value: 'HS_KHAC' }];
-    expect(cancelReasonOptions(all, 'TT')).toEqual([{ value: 'TT_THOI_TIET' }]);
-    expect(cancelReasonOptions(all, 'HS').map((o) => o.value)).toEqual(['HS_OM', 'HS_KHAC']);
+  it('973: lý do huỷ chia theo cột applies_to, không theo tiền tố mã', () => {
+    const item = (code: string, applies: string[]): CatalogItem => ({
+      id: code,
+      catalog_code: 'SESSION_CANCEL_REASON',
+      code,
+      name: code,
+      is_active: true,
+      parent_id: null,
+      requires_note: false,
+      applies_to: applies,
+    });
+    const all = [
+      item('TT_THOI_TIET', ['TRUNG_TAM']),
+      item('TT_KHAC', ['TRUNG_TAM']),
+      item('MAT_NUOC', ['TRUNG_TAM']),
+      item('HS_OM', ['HOC_SINH']),
+    ];
+    const codes = (who: 'TT' | 'HS') =>
+      optionsAppliesTo(all, 'SESSION_CANCEL_REASON', CANCEL_APPLIES_TO[who]).map((o) => o.value);
+    expect(codes('TT')).toEqual(['TT_THOI_TIET', 'TT_KHAC', 'MAT_NUOC']);
+    expect(codes('HS')).toEqual(['HS_OM']);
   });
   it('đối số dời buổi cần giờ kết thúc sau giờ bắt đầu', () => {
     expect(moveArgsOf('2026-10-20', '18:00', '19:30', null)).toEqual({
