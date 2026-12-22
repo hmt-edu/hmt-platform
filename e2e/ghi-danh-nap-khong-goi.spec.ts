@@ -30,6 +30,8 @@ test('GD-03: ghi danh nạp không gói có danh sách lớp theo môn, Khối �
     .click();
   const dialog = page.getByRole('dialog', { name: 'Xếp lớp cho ghi danh' });
   await expect(dialog.getByRole('radio', { name: 'Theo nhóm lớp' })).toBeChecked();
+  // DB CI dùng chung: bài khác dựng thêm nhóm lớp Đại + Hình khối 8 ở CS5, nhóm mặc định (nhóm đầu) chưa chắc là nhóm của bài này.
+  await dialog.getByRole('radio', { name: new RegExp(seed.groupName) }).check();
   const pairs = dialog.getByRole('table', { name: 'Xếp vào' });
   await expect(pairs.getByRole('row', { name: new RegExp(seed.daiEnrollment) })).toContainText(
     seed.daiClass,
