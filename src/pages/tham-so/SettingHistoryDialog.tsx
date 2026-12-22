@@ -67,6 +67,8 @@ export function SettingHistoryDialog({
       header: 'Giá trị mới',
       cell: (r) => formatHistoryValue(byKey.get(r.setting_key), r.new_value),
     },
+    // Mig 974: ghi chú lý do của lần đổi.
+    { key: 'note', header: 'Ghi chú', cell: (r) => r.note ?? '' },
   ];
 
   return (

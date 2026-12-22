@@ -5,13 +5,16 @@ import type { ListState } from '../../list/types';
 export type TeachingKind = 'GV' | 'TG';
 
 export type TeachingProfile = {
-  id: string;
+  /** Mig 969: null ở dòng «Chưa lập» (tài khoản giáo viên, trợ giảng chưa có hồ sơ dạy). */
+  id: string | null;
   user_id: string;
   name: string;
   staff_code: string | null;
   login_name: string;
   kind: TeachingKind;
-  is_active: boolean;
+  is_active: boolean | null;
+  /** Mig 969: false ở dòng «Chưa lập». */
+  has_profile?: boolean;
   note: string | null;
   subject_codes: string[];
   grade_codes: string[];
@@ -49,7 +52,9 @@ export function buildTeachingFilters(state: ListState): TeachingFilters {
   const kind = state.quick.kind ?? [];
   if (kind.length === 1) filters.kind = kind[0];
   const active = state.quick.active ?? [];
-  if (active.length === 1) filters.active = active[0] === 'DANG_DAY';
+  // Mig 969: «Chưa lập» lọc riêng các tài khoản chưa có hồ sơ; chọn nhiều tình trạng cùng lúc thì không lọc.
+  if (active.length === 1 && active[0] === 'CHUA_LAP') filters.missing = true;
+  else if (active.length === 1) filters.active = active[0] === 'DANG_DAY';
   for (const cond of state.conditions) {
     const value = (Array.isArray(cond.value) ? cond.value[0] : cond.value)?.trim() ?? '';
     if (value === '' || cond.op !== 'eq') continue;
