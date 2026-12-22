@@ -28,4 +28,25 @@ describe('lọc lớp khi xếp', () => {
     expect(initialClassFilter([cls('onl', { delivery_mode_code: 'ONL' })], 'OFF').mode).toBe('');
     expect(initialClassFilter(list, null).mode).toBe('');
   });
+  it('ghi danh nạp không gói (mig 931): điền sẵn khối của học sinh, trừ khi không lớp nào khối đó', () => {
+    const withK08 = [...list, cls('k08', { grade_code: 'K08', delivery_mode_code: 'OFF' })];
+    expect(initialClassFilter(withK08, 'OFF', 'K08')).toEqual({
+      ...ALL,
+      mode: 'OFF',
+      grade: 'K08',
+    });
+    expect(initialClassFilter(list, 'OFF', 'K08')).toEqual({ ...ALL, mode: 'OFF' });
+    expect(initialClassFilter(list, null, null)).toEqual(ALL);
+    // Lớp khối của em chỉ có hình thức khác: giữ hình thức, bỏ khối (không mở hộp ra danh sách trống).
+    expect(
+      initialClassFilter(
+        [cls('onl8', { grade_code: 'K08', delivery_mode_code: 'ONL' }), ...list],
+        'OFF',
+        'K08',
+      ),
+    ).toEqual({
+      ...ALL,
+      mode: 'OFF',
+    });
+  });
 });

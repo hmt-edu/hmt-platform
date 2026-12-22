@@ -122,6 +122,10 @@ export type AssignOptions = {
     student_name: string;
     package_id: string | null;
     delivery_mode_code: string | null;
+    /** Môn của ghi danh (migration 931). */
+    subject_code?: string | null;
+    /** Khối hiện tại của học sinh (mã K02..K12, migration 931); null khi chưa biết. */
+    student_grade_code?: string | null;
   };
   /** Nhắc mềm thiếu môn Đại hoặc Hình (migration 591), không chặn. */
   sibling_hint?: {
