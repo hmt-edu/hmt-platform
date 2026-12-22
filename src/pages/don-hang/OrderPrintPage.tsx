@@ -18,6 +18,7 @@ import { PrintLinesTable } from '../bao-gia/PrintLinesTable';
 import { orderStamp } from './orderPrint';
 import type { OrderRecord } from './orderTypes';
 import { useOrder } from './useOrderData';
+import { maCuHienThi } from '../../lib/maCu';
 
 export function OrderPrintPage() {
   const { id } = useParams<{ id: string }>();
@@ -101,7 +102,7 @@ function OrderPrint({ record }: { record: OrderRecord }) {
           title="ĐƠN HÀNG"
           subtitle="Dành cho phụ huynh và học sinh"
           code={record.code}
-          legacyRef={record.legacy_ref}
+          legacyRef={maCuHienThi(record.legacy_ref)}
           stamp={orderStamp(record.status_code)}
           printedOn={formatDate(new Date())}
           words={amountInWords(record.total_amount)}

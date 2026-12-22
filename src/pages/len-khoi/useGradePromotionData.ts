@@ -44,14 +44,17 @@ export function useRefreshPromotion() {
   );
 }
 
+/** Chạy đợt cho MỘT cơ sở; máy chủ từ chối khi số em sẽ đổi khác số người dùng đã gõ lại (expectedCount). */
 export function runPromotion(
   supabase: SupabaseClient,
-  filters: Record<string, unknown>,
+  branchId: string,
   excluded: string[],
+  expectedCount: number,
 ): Promise<RunResult> {
   return rpc<RunResult>(supabase, 'run_grade_promotion', {
-    p_filters: filters,
+    p_filters: { branch_id: branchId },
     p_excluded: excluded,
+    p_expected_count: expectedCount,
   });
 }
 

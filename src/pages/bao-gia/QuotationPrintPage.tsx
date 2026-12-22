@@ -18,6 +18,7 @@ import { PrintLinesTable } from './PrintLinesTable';
 import type { QuotationRecord } from './quoteTypes';
 import { useQuotation } from './useQuoteData';
 import { FromLink } from '../../layout/FromLink';
+import { maCuHienThi } from '../../lib/maCu';
 
 export function QuotationPrintPage() {
   const { id } = useParams<{ id: string }>();
@@ -102,7 +103,7 @@ function QuotationPrint({ record }: { record: QuotationRecord }) {
           title="BẢNG HỌC PHÍ"
           subtitle="Dành cho phụ huynh và học sinh"
           code={record.code}
-          legacyRef={record.legacy_ref}
+          legacyRef={maCuHienThi(record.legacy_ref)}
           stamp={printStamp(record.status_code)}
           printedOn={formatDate(new Date())}
           words={amountInWords(record.total_amount)}

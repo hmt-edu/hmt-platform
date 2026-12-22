@@ -15,6 +15,7 @@ import { ConfirmDialog } from '../../ui/Dialogs';
 import { StateView } from '../../ui/Feedback';
 import { useToast } from '../../ui/toastContext';
 import { afterExclusion, buildPromotionFilters, newGradeText } from './gradePromotionLogic';
+import { RunPromotionDialog, type ExcludedStudent } from './RunPromotionDialog';
 import type { PromotionBatch, PromotionRow } from './gradePromotionTypes';
 import {
   runPromotion,
@@ -46,7 +47,7 @@ export function GradePromotionPage() {
   const [paging, setPaging] = useListMemory('paging', { key: '', page: 0 }, isPlainObject);
   const [selected, setSelected] = useState<Set<string>>(new Set());
   // Em loại trừ khỏi đợt: id → em đó có tốt nghiệp không (để tính lại số em sau khi loại trừ).
-  const [excluded, setExcluded] = useState<Map<string, boolean>>(new Map());
+  const [excluded, setExcluded] = useState<Map<string, ExcludedStudent>>(new Map());
   const [confirming, setConfirming] = useState(false);
   const [undoing, setUndoing] = useState<PromotionBatch | null>(null);
   const [busy, setBusy] = useState(false);
@@ -77,7 +78,7 @@ export function GradePromotionPage() {
     1,
   );
   const summary = scope.data;
-  const excludedGraduating = [...excluded.values()].filter(Boolean).length;
+  const excludedGraduating = [...excluded.values()].filter((e) => e.graduating).length;
   const after = summary
     ? afterExclusion(summary, { count: excluded.size, graduating: excludedGraduating })
     : null;
@@ -131,19 +132,19 @@ export function GradePromotionPage() {
     const next = new Map(excluded);
     for (const r of rows) {
       if (!selected.has(r.student_id)) continue;
-      if (on) next.set(r.student_id, r.new_grade === null);
+      if (on)
+        next.set(r.student_id, { graduating: r.new_grade === null, branchCode: r.branch_code });
       else next.delete(r.student_id);
     }
     setExcluded(next);
     setSelected(new Set());
   }
 
-  async function run() {
+  async function run(branchId: string, expectedCount: number) {
     setBusy(true);
     setError(null);
     try {
-      const scopeFilters = branchFilter.branch_id ? { branch_id: branchFilter.branch_id } : {};
-      const result = await runPromotion(supabase, scopeFilters, [...excluded.keys()]);
+      const result = await runPromotion(supabase, branchId, [...excluded.keys()], expectedCount);
       setConfirming(false);
       setExcluded(new Map());
       setSelected(new Set());
@@ -292,21 +293,16 @@ export function GradePromotionPage() {
           />
         )}
       </section>
-      <ConfirmDialog
+      <RunPromotionDialog
+        key={confirming ? 'mo' : 'dong'}
         open={confirming}
         onOpenChange={setConfirming}
-        title="Xác nhận lên khối đầu năm học"
-        summary={[
-          { label: 'Phạm vi', value: branchFilter.branch_id ? 'Cơ sở đã lọc' : 'Mọi cơ sở' },
-          { label: 'Lên một khối', value: String(after?.promoting ?? 0) },
-          { label: 'Tốt nghiệp (lớp 12)', value: String(after?.graduating ?? 0) },
-          { label: 'Loại trừ', value: String(excluded.size) },
-        ]}
-        description="Mỗi học sinh lên một khối; lớp 12 chuyển sang tốt nghiệp. Hoàn tác cả đợt được trong số ngày cho phép."
-        confirmLabel="Lên khối"
+        branches={access.teachingBranches}
+        defaultBranchId={branchFilter.branch_id}
+        excluded={excluded}
         busy={busy}
         error={error}
-        onConfirm={() => void run()}
+        onConfirm={(branchId, expectedCount) => void run(branchId, expectedCount)}
       />
       <ConfirmDialog
         open={undoing !== null}

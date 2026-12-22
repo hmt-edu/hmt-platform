@@ -11,7 +11,7 @@ Luật anh Trường chốt 19/11/2026 23:17 (bản đồ màn hình KH-08, trư
 | Hàm | Làm gì | Lỗi |
 |---|---|---|
 | `app.preview_grade_promotion(p_filters, p_limit, p_offset)` | số em đủ điều kiện, tốt nghiệp, số em bỏ qua theo lý do; danh sách từng em phân trang máy chủ | `HMT_KHONG_CO_QUYEN` |
-| `app.run_grade_promotion(p_filters, p_excluded)` | chạy một đợt trong một giao dịch; trả `batch_id`, số lên khối, tốt nghiệp, loại trừ | `HMT_KHONG_CO_QUYEN`, `HMT_KHONG_CO_EM_LEN_KHOI` |
+| `app.run_grade_promotion(p_filters, p_excluded, p_expected_count)` | chạy một đợt trong một giao dịch cho MỘT cơ sở (`p_filters.branch_id` bắt buộc, trong phạm vi ADMIN·SUA của người gọi; mig 937); `p_expected_count` là số em người dùng gõ lại ở hộp xác nhận, phải bằng số em sẽ đổi; trả `batch_id`, số lên khối, tốt nghiệp, loại trừ | `HMT_KHONG_CO_QUYEN`, `HMT_LEN_KHOI_CHON_CO_SO`, `HMT_LEN_KHOI_SO_LECH`, `HMT_KHONG_CO_EM_LEN_KHOI`, `HMT_DA_LEN_KHOI_NAM_NAY` |
 | `app.undo_grade_promotion(p_batch_id)` | hoàn tác cả đợt trong hạn | `HMT_DOT_DA_HOAN_TAC`, `HMT_QUA_HAN_HOAN_TAC`, `HMT_KHONG_TIM_THAY` |
 | `app.list_grade_promotion_batches()` | các đợt đã chạy kèm hạn hoàn tác | `HMT_KHONG_CO_QUYEN` |
 
