@@ -17,7 +17,7 @@ import { KanbanBoard } from '../../list/Kanban';
 import { ListScreen } from '../../list/ListScreen';
 import { useAssignableStaff } from '../../features/assign/useAssignableStaff';
 import { errorOf, useDb, useIntSetting } from '../../lib/db';
-import { formatDate, formatDateTime } from '../../lib/format';
+import { formatDate, formatDateTime, formatDateTimeWeekday } from '../../lib/format';
 import { useAuth } from '../../lib/auth/authContext';
 import { useDebounced } from '../../lib/useDebounced';
 import { vnDayBounds } from '../../lib/vnDay';
@@ -512,7 +512,7 @@ function TestCard({
         }
       >
         <Icon name="calendar" size={16} className="mr-1 inline-block align-text-bottom" />
-        {formatDateTime(card.scheduled_at)}
+        {formatDateTimeWeekday(card.scheduled_at)}
         {overdue ? ' · Quá giờ' : ''}
       </p>
       <p className="text-caption text-fg-muted">
@@ -550,7 +550,7 @@ function TestDetail({ row, subtitle }: { row: TestRow; subtitle: string }) {
         <Code>{row.code}</Code> {subtitle}
       </p>
       <p className="text-caption text-fg-muted">
-        {formatDateTime(row.scheduled_at)} · {row.test_branch_code}
+        {formatDateTimeWeekday(row.scheduled_at)} · {row.test_branch_code}
         {row.room_name ? ` · ${row.room_name}` : ''}
         {row.owner_name ? ` · ${row.owner_name}` : ''}
       </p>

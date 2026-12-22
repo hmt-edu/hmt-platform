@@ -2,7 +2,7 @@
 // _diem_kiem_tra, _cham_soc, canvas 9933). Cột chưa có trong app.get_student_record để gạch, không điền chữ thay thế.
 import { useState } from 'react';
 
-import { formatDate, formatDateTime, formatNumber } from '../../lib/format';
+import { formatDate, formatDateTimeWeekday, formatNumber } from '../../lib/format';
 import { useAccess } from '../../nav/AccessContext';
 import { Tag, type Column } from '../../ui/Data';
 import { OptionalSelect } from '../../ui/OptionalSelect';
@@ -252,7 +252,7 @@ const TEST_COLUMNS: Column<TestRow>[] = [
     ),
   },
   { key: 'subject', header: 'Môn', cell: (t) => <SubjectName code={t.subject_code} /> },
-  { key: 'time', header: 'Ngày giờ test', cell: (t) => formatDateTime(t.scheduled_at) },
+  { key: 'time', header: 'Ngày giờ test', cell: (t) => formatDateTimeWeekday(t.scheduled_at) },
   { key: 'branch', header: 'Cơ sở test', cell: (t) => t.test_branch_code },
   { key: 'grader', header: 'GV chấm', cell: (t) => t.grader_name ?? NO_VALUE },
   {

@@ -66,3 +66,16 @@ describe('pickActivity', () => {
     expect(pickActivity('KHONG_CO', options)).toBe('GOI_DIEN');
   });
 });
+
+// Soi UX 22/12 (TS-L8 dòng 23, 47): «Gọi điện · Gọi điện» khi lịch không có tiêu đề riêng.
+describe('tiêu đề lịch hẹn', () => {
+  it('không lặp tên loại khi tiêu đề trùng hoặc trống', async () => {
+    const { appointmentHeading } = await import('./appointmentTime');
+    expect(appointmentHeading('Gọi điện', 'Gọi điện')).toBe('Gọi điện');
+    expect(appointmentHeading('Gọi điện', '')).toBe('Gọi điện');
+    expect(appointmentHeading('Gọi điện', null)).toBe('Gọi điện');
+    expect(appointmentHeading('Gọi điện', 'Hỏi lịch học Toán')).toBe(
+      'Gọi điện · Hỏi lịch học Toán',
+    );
+  });
+});
