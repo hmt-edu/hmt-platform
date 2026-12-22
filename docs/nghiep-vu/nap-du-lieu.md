@@ -293,6 +293,12 @@ Chỉ giao diện, không migration (dùng `app.import_export_check` mig 870, `a
 - Cách làm cho người rà (mỗi người tự xuất, tự chạy; muối hiện một lần, file tải về máy mình, không đưa lên artifact hay thư): QT-18 «Xuất kiểm tra đối soát» → `HMT_DOI_SOAT_SALT=<muối> node scripts/doi-soat/tung-dong-cli.ts --nap NAP_CSx.xlsx --db <file xuất>.json --co-so CSx --ra DU-LIEU-MIGRATE/DOI-TUNG-DONG-<vòng>` (thêm `--doanh-so <tệp>` khi đối doanh số).
 - Kiểm thử: pgTAP `985_doi_tung_dong_bo_sung`, Vitest `scripts/doi-soat/tung-dong.test.ts` (khối «Mig 985»).
 
+## Lần nạp gần nhất theo loại (migration 979, QT-L5, 22/12)
+- `app.list_import_last()`: lần nạp gần nhất của mỗi loại từ `app.import_log` (cả nạp từng loại lẫn nạp cả bộ; nạp cả bộ ghi một dòng mỗi lô nên cộng mọi lô cùng `run_id` và loại thành một lần): thời điểm, số dòng tổng, đã nạp, trùng, lỗi, tên người nạp. Không trả tên tệp (tên tệp có thể chứa tên học sinh).
+- Chỉ người có quyền nạp dữ liệu (ADMIN TAO) gọi được; người khác lỗi `HMT_KHONG_CO_QUYEN`. Chỉ đọc, dùng chỉ mục `import_log_kind_idx`.
+- Màn Nhập dữ liệu thêm cột «Lần nạp gần nhất»: ngày giờ, «đã nạp/tổng dòng · người nạp», hoặc «Chưa nạp»; đang tải hiện «Đang tải…», lỗi hiện «Không tải được».
+- Kiểm thử: `supabase/tests/database/979_nhap_du_lieu_lan_nap_gan_nhat.test.sql`.
+
 ## Nạp học sinh không lưu khối (migration 952, Q-124)
 - `app.import_one_student` (bản mig 946): cột `khoi` không bắt buộc và không lưu (khối tính từ năm sinh, mig 950). Có ghi thì vẫn kiểm số 1..12 (`HMT_KHOI_SAI`); khác khối tính từ năm sinh thì cảnh báo dòng, vẫn nạp. Năm sinh vẫn bắt buộc.
 - `app.legacy_fp_hoc_sinh` (bản mig 935): trường `khoi` của mã băm đối soát lấy khối tính từ năm sinh; lệch nghĩa là khối trong file khác khối tính.
