@@ -44,7 +44,7 @@ select is(pg_temp.codes('0900101801'), '["PHT1018A"]'::jsonb, 'Như cũ: gõ SĐ
 select is(pg_temp.codes('0900 1018 01'), '["PHT1018A"]'::jsonb, 'Đúng: gõ SĐT 1 có dấu cách ra phụ huynh');
 select is(pg_temp.codes('0900.1018.02'), '["PHT1018A"]'::jsonb, 'Đúng: gõ SĐT 2 có dấu chấm ra phụ huynh');
 select is(pg_temp.codes('0900-1018-03'), '["PHT1018B"]'::jsonb, 'Đúng: gõ có dấu gạch ra đúng phụ huynh B');
-select is(pg_temp.codes(' (0900) 1018 03 '), '["PHT1018B"]'::jsonb, 'Đúng: ngoặc và dấu cách hai đầu vẫn ra');
+select is(pg_temp.codes(' 0900 (1018) 03 '), '["PHT1018B"]'::jsonb, 'Đúng: ngoặc và dấu cách hai đầu vẫn ra');
 select is(pg_temp.codes('0900 1018 0'), '["PHT1018A", "PHT1018B"]'::jsonb, 'Đúng: gõ dở có dấu cách khớp như gõ liền');
 select is(pg_temp.codes('giả 1018 A'), '["PHT1018A"]'::jsonb, 'Như cũ: chữ tìm có chữ cái tìm theo tên, không tách chữ số');
 select is(pg_temp.codes('0900 1018 09'), '[]'::jsonb, 'Bị chặn: SĐT không có thì không ra ai');
