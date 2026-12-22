@@ -1,4 +1,5 @@
 -- Migration 973: Huỷ buổi lý do «Khác» của trung tâm, applies_to, buổi thay thế; kiểm trước Đóng lớp. Luật R-BUOI-06, R-LOP-04. Dữ liệu giả, phần dựng chép bài 123.
+-- Ngày dựng dữ liệu dùng ngày Việt Nam (mig 998, Chat 00:36 23/12): trộn current_date (UTC) với ngày VN làm bài đỏ từ 00:00 tới 07:00.
 -- Luật: R-BUOI-06, R-BUOI-07, R-BUOI-09, R-LOP-08, R-GIO-06, R-GV-05, R-GV-08, R-HT-07. Dữ liệu giả.
 begin;
 create extension if not exists pgtap with schema extensions;
@@ -46,9 +47,9 @@ select pg_temp.claims(pg_temp.uid('admin'), 'aal2');
 set local role authenticated;
 insert into cl select (app.create_class(jsonb_build_object('branch_id', (select id from app.branch where code = 'CS1'), 'year_code', '2627',
   'subject_code', 'TOAN', 'grade_code', 'K08', 'class_type_code', 'CB', 'level_code', 'A', 'max_students', 0,
-  'start_date', (date_trunc('week', current_date) + interval '14 days')::date, 'total_sessions', 5,
+  'start_date', (date_trunc('week', (now() at time zone 'Asia/Ho_Chi_Minh')::date) + interval '14 days')::date, 'total_sessions', 5,
   'slots', jsonb_build_array(jsonb_build_object('weekday', 1, 'start_time', '18:00', 'end_time', '19:30', 'repeat_weeks', 1,
-     'first_date', (date_trunc('week', current_date) + interval '14 days')::date, 'teacher_id', pg_temp.uid('gv1'))))) ->> 'id')::uuid;
+     'first_date', (date_trunc('week', (now() at time zone 'Asia/Ho_Chi_Minh')::date) + interval '14 days')::date, 'teacher_id', pg_temp.uid('gv1'))))) ->> 'id')::uuid;
 reset role;
 select pg_temp.sudo($$insert into app.parent (code, full_name, phone, branch_id) values ('PHBB1', 'Phụ huynh giả BB', '0900106001', (select id from app.branch where code = 'CS1'))$$);
 select pg_temp.sudo($$insert into app.student (code, parent_id, full_name, birth_year, branch_id)
@@ -109,7 +110,7 @@ select pg_temp.sudo($$insert into app.enrollment (code, student_id, parent_id, b
   select 'GDD973' || n, s.id, s.parent_id, s.branch_id, 'TOAN', 'DANG_HOC' from app.student s cross join generate_series(1, 2) n
    where s.code = 'HSBB' || n$$);
 select pg_temp.sudo($$insert into app.enrollment_class (enrollment_id, class_id, branch_id, start_date)
-  select e.id, (select id from cl), e.branch_id, current_date from app.enrollment e where e.code like 'GDD973%'$$);
+  select e.id, (select id from cl), e.branch_id, (now() at time zone 'Asia/Ho_Chi_Minh')::date from app.enrollment e where e.code like 'GDD973%'$$);
 select pg_temp.sudo($$insert into app.hour_ledger (enrollment_id, branch_id, entry_type, hours)
   select e.id, e.branch_id, 'DAU_KY', 6 from app.enrollment e where e.code = 'GDD9731'$$);
 select pg_temp.claims(pg_temp.uid('cskh1'), 'aal1');
@@ -139,9 +140,9 @@ create function pg_temp.mkc(p_key text, p_wd integer) returns void language plpg
 begin
   insert into c9 select p_key, (app.create_class(jsonb_build_object('branch_id', (select id from app.branch where code = 'CS1'), 'year_code', '2627',
     'subject_code', 'TOAN', 'grade_code', 'K08', 'class_type_code', 'CB', 'level_code', 'A', 'max_students', 0,
-    'start_date', (date_trunc('week', current_date) + interval '21 days')::date, 'total_sessions', 2,
+    'start_date', (date_trunc('week', (now() at time zone 'Asia/Ho_Chi_Minh')::date) + interval '21 days')::date, 'total_sessions', 2,
     'slots', jsonb_build_array(jsonb_build_object('weekday', p_wd, 'start_time', '08:00', 'end_time', '09:30', 'repeat_weeks', 1,
-       'first_date', (date_trunc('week', current_date) + interval '21 days')::date + (p_wd - 1), 'teacher_id', pg_temp.uid('gv1'))))) ->> 'id')::uuid;
+       'first_date', (date_trunc('week', (now() at time zone 'Asia/Ho_Chi_Minh')::date) + interval '21 days')::date + (p_wd - 1), 'teacher_id', pg_temp.uid('gv1'))))) ->> 'id')::uuid;
 end $$;
 grant execute on all functions in schema pg_temp to public;
 select pg_temp.claims(pg_temp.uid('bm1'), 'aal1');
@@ -173,7 +174,7 @@ reset role;
 
 -- Tái hiện lỗi Chat rút ký 22:14: bản 973 chép từ bản cũ làm mất luật 943. Hàm 973 phải giữ «Huỷ lớp cần lý do» và đánh dấu buổi huỷ theo lớp.
 insert into app.class_session (class_id, branch_id, session_no, session_date, start_time, end_time, teacher_id, status_code)
-values (pg_temp.c9('y'), (select id from app.branch where code = 'CS1'), 1, current_date + 7, '18:00', '19:30', pg_temp.uid('gv1'), 'NHAP');
+values (pg_temp.c9('y'), (select id from app.branch where code = 'CS1'), 1, (now() at time zone 'Asia/Ho_Chi_Minh')::date + 7, '18:00', '19:30', pg_temp.uid('gv1'), 'NHAP');
 select pg_temp.claims(pg_temp.uid('admin'), 'aal2');
 set local role authenticated;
 select is(pg_temp.err($$select app.transition_class(pg_temp.c9('y'), 'HUY')$$), 'HMT_LOP_CAN_LY_DO', '973 giữ luật 943: huỷ lớp không ghi lý do bị chặn');

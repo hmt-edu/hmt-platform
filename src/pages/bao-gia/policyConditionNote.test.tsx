@@ -34,7 +34,10 @@ describe('điều kiện áp dụng ở hộp chọn ưu đãi', () => {
           policy('p2', 'Ưu đãi giả khác', null),
         ]}
         selected={[]}
-        totalText="—"
+        // Props hộp ưu đãi theo #1688 (tổng xem trước từ máy chủ); row undefined nên không gọi xem trước.
+        opportunityId="co-hoi-gia"
+        row={undefined}
+        cap={null}
         onApply={() => undefined}
       />,
     );
