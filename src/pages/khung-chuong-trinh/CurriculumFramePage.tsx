@@ -249,8 +249,10 @@ export function CurriculumFramePage() {
         </div>
       )}
       <p className="text-caption text-fg-muted">
-        Sửa khung thì tạo bản mới (mã thêm -v2, -v3); lớp cũ giữ khung cũ. Ngừng một khung thì không
-        hiện ở chỗ chọn khi tạo lớp mới.
+        {/* Soi UX Đào tạo dòng 88: câu cũ nói «sửa khung thì tạo bản mới» trong khi trang khung sửa thẳng từng bài. */}
+        Tên, gợi ý, thứ tự bài sửa ngay trong khung. Muốn lớp cũ giữ nguyên bài cũ thì bấm Tạo bản
+        mới (mã thêm -v2, -v3) rồi sửa ở bản mới. Khung Ngừng thì không hiện ở chỗ chọn khi tạo lớp
+        mới và chỉ xem được.
       </p>
       {creating && (
         <CreateDialog

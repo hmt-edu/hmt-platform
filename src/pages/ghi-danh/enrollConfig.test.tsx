@@ -5,7 +5,7 @@ import { describe, expect, it, vi } from 'vitest';
 import { defaultColumnKeys } from '../../list/state';
 import type { AccessView } from '../../nav/access';
 import type { LeadCatalogs } from '../lead/useCatalogs';
-import { buildEnrollConfig } from './enrollConfig';
+import { buildEnrollConfig, hoursInMinutesText } from './enrollConfig';
 import type { EnrollmentRow } from './enrollTypes';
 
 const catalogs = { filterOptions: () => [] } as unknown as LeadCatalogs;
@@ -34,5 +34,14 @@ describe('buildEnrollConfig: nút Xếp lớp', () => {
     const column = buildEnrollConfig(catalogs, access).columns.find((c) => c.key === 'class');
     render(<>{column?.render(waiting)}</>);
     expect(screen.queryByRole('button', { name: 'Xếp lớp' })).toBeNull();
+  });
+});
+
+describe('Giờ lẻ ra giờ phút (Soi UX Đào tạo dòng 41)', () => {
+  it('1,66 giờ ≈ 1 giờ 40 phút; giờ chẵn, dưới 1 giờ, giờ âm', () => {
+    expect(hoursInMinutesText(1.66)).toBe('1 giờ 40 phút');
+    expect(hoursInMinutesText(25)).toBe('25 giờ');
+    expect(hoursInMinutesText(0.5)).toBe('30 phút');
+    expect(hoursInMinutesText(-1.5)).toBe('âm 1 giờ 30 phút');
   });
 });

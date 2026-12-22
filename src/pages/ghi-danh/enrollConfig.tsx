@@ -27,7 +27,17 @@ const STATUS_TONE: Record<string, TagTone> = {
 };
 export const statusTone = (code: string): TagTone => STATUS_TONE[code] ?? 'neutral';
 
-const hours = (n: number) => formatNumber(n);
+/** «1 giờ 40 phút»: giờ lẻ đổi ra phút để người vận hành đọc nhanh (Soi UX Đào tạo dòng 41). */
+export function hoursInMinutesText(n: number): string {
+  const total = Math.round(Math.abs(n) * 60); // allow-number: 60 phút một giờ
+  const h = Math.floor(total / 60); // allow-number: 60 phút một giờ
+  const m = total % 60; // allow-number: 60 phút một giờ
+  const text = m === 0 ? `${h} giờ` : h === 0 ? `${m} phút` : `${h} giờ ${m} phút`;
+  return n < 0 ? `âm ${text}` : text;
+}
+
+// Số giờ như cũ (tối đa 2 chữ số lẻ); rê chuột hiện giờ phút.
+const hours = (n: number) => <span title={hoursInMinutesText(n)}>{formatNumber(n)}</span>;
 
 export function buildEnrollConfig(
   catalogs: LeadCatalogs,

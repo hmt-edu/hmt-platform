@@ -73,6 +73,8 @@ export function LessonListPage() {
     );
   }
   const { frame, lessons } = detail.data;
+  // Soi UX Đào tạo dòng 87: khung Ngừng chỉ đọc (không thêm, sửa, đổi thứ tự bài). Nút «Dùng lại» Soi đề xuất chưa có trong thiết kế: chờ Design.
+  const editable = canEdit && frame.status_code === 'DANG_DUNG';
 
   async function move(index: number, delta: -1 | 1) {
     if (!id) return;
@@ -142,7 +144,7 @@ export function LessonListPage() {
       headerSrOnly: 'Thao tác',
       width: 'w-64',
       cell: (l, index) =>
-        !canEdit ? null : editing?.id === l.id ? (
+        !editable ? null : editing?.id === l.id ? (
           <div className="flex gap-1">
             <Button variant="text" disabled={busy} onClick={() => setEditing(null)}>
               Huỷ
@@ -204,7 +206,7 @@ export function LessonListPage() {
             {STATUS_NAME[frame.status_code]}
           </Tag>
         </div>
-        {canEdit && (
+        {editable && (
           <div className="flex gap-2">
             <Button disabled aria-describedby="nhap-file-ghi-chu">
               Nhập từ file
@@ -219,9 +221,16 @@ export function LessonListPage() {
         {frame.subject_name} · {frame.grade_name} · {frame.level_name} · Năm học{' '}
         {yearLabel(frame.year_code)} · {lessons.length} bài
       </p>
-      {canEdit && (
-        <p id="nhap-file-ghi-chu" className="sr-only">
-          Nhập từ file chưa dùng được.
+      {editable && (
+        // Soi UX Đào tạo dòng 87: nói rõ vì sao nút mờ (trước đây chỉ có ở trình đọc màn hình).
+        <p id="nhap-file-ghi-chu" className="text-caption text-fg-muted">
+          Nhập từ file chưa dùng được: thêm bài bằng nút Thêm bài.
+        </p>
+      )}
+      {canEdit && !editable && (
+        <p className="text-body text-fg-muted">
+          Khung đang Ngừng nên chỉ xem được. Muốn sửa bài, bấm Tạo bản mới ở danh sách Khung chương
+          trình.
         </p>
       )}
       {!canEdit && (

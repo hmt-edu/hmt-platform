@@ -4,7 +4,7 @@
 // Quyền: module HOLIDAY; ngày nghỉ chung chỉ Admin (DB kiểm, giao diện hiện lỗi của DB).
 import { useState } from 'react';
 import { errorOf, useDb } from '../../lib/db';
-import { formatDate } from '../../lib/format';
+import { formatDate, formatDateWeekday } from '../../lib/format';
 import { useAccess } from '../../nav/AccessContext';
 import { Button } from '../../ui/Button';
 import { Tag } from '../../ui/Data';
@@ -62,7 +62,8 @@ export function HolidayPage() {
       key: 'date',
       header: 'Ngày',
       width: 'w-32',
-      cell: (h) => <b>{formatDate(h.holiday_date)}</b>,
+      // Soi UX Đào tạo dòng 92: ngày có thứ (HMT-11).
+      cell: (h) => <b className="whitespace-nowrap">{formatDateWeekday(h.holiday_date)}</b>,
     },
     { key: 'name', header: 'Tên ngày nghỉ', width: 'min-w-48', cell: (h) => h.name },
     {
