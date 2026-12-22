@@ -191,6 +191,13 @@ export function SaveFilterForm({
         value={name}
         error={missing ? 'Hãy đặt tên cho bộ lọc.' : null}
         onChange={(e) => setName(e.target.value)}
+        // Soi UX TS dòng 8: gõ tên xong nhấn Enter là lưu.
+        onKeyDown={(e) => {
+          if (e.key === 'Enter' && !busy) {
+            e.preventDefault();
+            void save();
+          }
+        }}
       />
       <Checkbox
         label="Dùng làm mặc định"
