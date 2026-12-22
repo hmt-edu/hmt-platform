@@ -140,7 +140,7 @@ export function SessionOpsPage() {
                   <p className="text-caption text-fg-muted">{st.student_code}</p>
                 </div>
                 <OptionalSelect
-                  label={`Trung tâm điểm danh · ${st.full_name}`}
+                  label={`Vận hành · ${st.full_name}`}
                   value={c.status ?? ''}
                   onChange={(v) =>
                     setDraft((d) => patchDraft(d, st, { status: v === '' ? null : v }))

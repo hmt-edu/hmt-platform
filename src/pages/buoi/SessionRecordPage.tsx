@@ -313,7 +313,7 @@ export function SessionRecordPage() {
             <DetailField label="Cơ sở" mode={view} value={`${s.branch_code} ${s.branch_name}`} />
             <DetailField label="Phòng" mode={view} value={s.room_name ?? ''} />
             <DetailField label="Giáo viên" mode={view} value={s.teacher_name ?? ''} />
-            <DetailField label="Trợ giảng" mode={view} value={s.assistant_name ?? 'không có'} />
+            <DetailField label="Trợ giảng" mode={view} value={s.assistant_name ?? ''} />
             <DetailField label="Loại buổi" mode={view} value={s.type_name} />
             <DetailField label="Bài bắt đầu của lớp" mode={view} value={s.start_lesson ?? ''} />
             {complete_due_at && (
@@ -418,7 +418,7 @@ export function SessionRecordPage() {
                       <tr>
                         <th className="px-3 py-2">Học sinh</th>
                         <th className="px-3 py-2">Ghi danh</th>
-                        <th className="px-3 py-2">Trung tâm điểm danh</th>
+                        <th className="px-3 py-2">Vận hành</th>
                         <th className="px-3 py-2">Điểm danh giáo viên (chính thức)</th>
                         <th className="px-3 py-2 text-right">Giờ trừ</th>
                       </tr>
