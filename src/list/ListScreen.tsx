@@ -129,7 +129,15 @@ export function ListScreen<Row>({
   searchHint?: string | undefined;
   /** Phân trang kiểu "1–8 / 8" ở thanh trên; không truyền thì ẩn. */
   pager?:
-    | { from: number; to: number; total: number; onPrev?: () => void; onNext?: () => void }
+    | {
+        from: number;
+        to: number;
+        total: number;
+        onPrev?: () => void;
+        onNext?: () => void;
+        /** Số đếm thẻ Kanban của chính bảng (không phải trang danh sách): ở Kanban ghi «Đang hiện X / Y thẻ». */
+        cards?: true;
+      }
     | undefined;
   sort?: SortState | undefined;
   onSortChange?: ((sort: SortState) => void) | undefined;
@@ -381,14 +389,18 @@ export function ListScreen<Row>({
   );
 
   // Phân trang ở thanh trên và lặp lại ở chân bảng (Soi UX 22/12, lô TS-L4): cuối trang 50 dòng không phải cuộn ngược lên.
+  // Thư Chat 02:50 (#1709): ở Kanban chỉ hiện số khi màn truyền số đếm của bảng (cards); số trang danh sách
+  // không đúng với bảng (Ticket, Tái tục, Lớp) nên không hiện.
+  const kanbanView = visibleView === 'kanban' && Boolean(kanban);
   const renderPager = (live: boolean) =>
-    pager && (
+    pager &&
+    (!kanbanView || pager.cards) && (
       <div
         className="tabular flex items-center gap-1 text-body text-fg-label"
         aria-live={live ? 'polite' : undefined}
       >
         {/* Soi UX TS dòng 12: Kanban tải thêm bằng «Xem thêm» từng cột; thanh trên chỉ đếm thẻ đang hiện, không vẽ mũi tên trang. */}
-        {visibleView === 'kanban' && kanban ? (
+        {kanbanView ? (
           <span>
             Đang hiện {pager.to} / {pager.total} thẻ
           </span>
