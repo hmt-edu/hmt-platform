@@ -49,7 +49,7 @@ function sdt_(x) {
   if (!s) return ok_('');
   var d = s.replace(/\D/g, '');
   if (d.length === 11 && d.indexOf('84') === 0) d = '0' + d.slice(2);
-  if (d.length === 9 && d.charAt(0) !== '0') d = '0' + d;
+  if (/^[35789]\d{8}$/.test(d)) d = '0' + d;
   if (!/^0\d{9}$/.test(d)) return hong_(d, 'SĐT không đúng 10 số');
   return ok_(d);
 }
@@ -215,7 +215,7 @@ function ngayTab_(x, mt) {
 /**
  * Ô «SĐT» của tab cũ (Chat 15:41 22/12): nhiều ô ghi 2 số, chỉ ghi chữ («add zalo»), dán nhầm ghi chú, gõ thiếu/thừa chữ số.
  * Ô đọc được bằng sdt_ (một số) thì giữ như cũ. Không thì:
- *  1. Tách mọi số trong ô (dấu cách, dấu chấm trong số được; đúng 9 chữ số thì thêm số 0 đầu; 84 đầu đổi 0). Có số đúng:
+ *  1. Tách mọi số trong ô (dấu cách, dấu chấm trong số được; đúng 9 chữ số bắt đầu 3, 5, 7, 8, 9 thì thêm số 0 đầu, 9 chữ số đầu khác là số sai; 84 đầu đổi 0). Có số đúng:
  *     SĐT PH = số ĐẦU TIÊN không gắn nhãn «con», «zalo», «bố»; không có thì lần lượt «bố», «zalo», «con».
  *     Nhãn là chữ ngay trước số, hoặc chữ trong ngoặc ngay sau số. Cả ô vào Ghi chú «SĐT khác: …» (một số kèm chữ: «SĐT cũ: …»). Mức Lưu ý.
  *  2. Không có số nào (kể cả chỉ có nhóm chữ số ngắn): SĐT trống, cả ô vào Ghi chú «SĐT cũ: …». Mức Lưu ý.
@@ -243,7 +243,7 @@ function sdtO_(x) {
     var nhan = khongDau_(truoc + ' ' + (sau ? sau[1] : ''));
     var cacSo = [];
     if (d.length === 11 && d.indexOf('84') === 0) d = '0' + d.slice(2);
-    if (d.length === 9 && d.charAt(0) !== '0') d = '0' + d;
+    if (/^[35789]\d{8}$/.test(d)) d = '0' + d; // như sdt_: chỉ đầu số di động 3, 5, 7, 8, 9
     // Hai số dính nhau bằng dấu cách (20 chữ số, mỗi nửa bắt đầu bằng 0): tách đôi.
     if (d.length % 10 === 0 && d.length > 10) {
       for (var i = 0; i < d.length; i += 10) cacSo.push(d.slice(i, i + 10));
