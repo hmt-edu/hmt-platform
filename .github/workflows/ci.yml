@@ -250,6 +250,16 @@ jobs:
             echo '```'
           } >> "$GITHUB_STEP_SUMMARY"
 
+      # Ảnh cỡ iPhone 390 cho Soi UX chấm (e2e/soi-ux-dien-thoai.spec.ts): tải lên cả khi xanh; phần không có bài này thì bỏ qua.
+      - name: Lưu ảnh Soi UX cỡ điện thoại
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: anh-soi-ux-${{ matrix.group }}-${{ matrix.shard }}
+          path: anh-soi-ux/
+          retention-days: 7
+          if-no-files-found: ignore
+
       - name: Lưu báo cáo Playwright khi trượt
         if: failure() || steps.pw.outcome == 'failure'
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
