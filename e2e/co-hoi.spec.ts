@@ -604,3 +604,20 @@ test('Cơ hội hiện ghi chú của lead gốc kèm nhãn "Từ Lead LD…"; g
   await expect(chatter.getByText(`Tư vấn ${setup.mark}`)).toBeVisible();
   await expect(chatter.getByText(/Từ Lead LD\d+/)).toHaveCount(1);
 });
+
+// Soi UX 22/12 (TS-L6 dòng 33): thanh L1–L8 không vừa 1568px, phải cuộn ngang mới thấy L6–L8.
+test('Thanh giai đoạn L1–L8 co vừa khung, thấy đủ tám bước không cuộn ngang', async ({
+  page,
+}, testInfo) => {
+  test.skip(isPhone(page), 'Điện thoại: thanh giai đoạn theo khuôn điện thoại.');
+  const setup = setupOf(testInfo.project.name);
+  await openRecord(page, setup.account, seeded.opportunity.fresh.id);
+  const bar = stageBar(page);
+  const box = await bar.boundingBox();
+  for (const code of ['L1', 'L8']) {
+    const step = await bar.getByRole('button', { name: new RegExp(`^${code}`) }).boundingBox();
+    expect(step).not.toBeNull();
+    expect((step?.x ?? 0) >= (box?.x ?? 0) - 1).toBe(true);
+    expect((step?.x ?? 0) + (step?.width ?? 0) <= (box?.x ?? 0) + (box?.width ?? 0) + 1).toBe(true);
+  }
+});
