@@ -91,7 +91,7 @@ set local role authenticated;
 -- ---------- Hồ sơ giả ----------
 select pg_temp.sudo($$insert into app.parent (code, full_name, phone, branch_id) values ('PHD1C01', 'Phụ huynh giả D2', '0900101002', pg_temp.cs('CS1'))$$);
 select pg_temp.sudo($$insert into app.student (code, parent_id, full_name, birth_year, branch_id)
-  select 'HSD1C0' || n, (select id from app.parent where code = 'PHD1C01'), 'Em giả D2 ' || n, 2012, pg_temp.cs('CS1') from generate_series(1, 6) n$$);
+  select 'HSD1C0' || n, (select id from app.parent where code = 'PHD1C01'), 'Em giả D2 ' || n, 1990, pg_temp.cs('CS1') from generate_series(1, 6) n$$); -- Mig 950: năm sinh ngoài khối 1..12 = chưa có khối
 select pg_temp.claims(pg_temp.uid('bm1'), 'aal1');
 select pg_temp.mkclass('p', 'CB', pg_temp.past(), 3);
 select pg_temp.sudo($$select pg_temp.mke('a', 1, true, 10)$$);
@@ -194,7 +194,7 @@ select is((select (g ->> 'count')::int from jsonb_array_elements(app.student_gro
 select is((select g ->> 'l1' from jsonb_array_elements(app.student_group_counts('{}'::jsonb, array['status']) -> 'groups') g where g ->> 'k1' = 'DANG_HOC'), 'Đang học', 'Nhãn nhóm là tên tình trạng');
 select is((app.student_group_counts('{"status": ["DANG_HOC"]}'::jsonb, array['branch']) ->> 'total')::int, (app.list_students('{"status": ["DANG_HOC"]}'::jsonb) ->> 'total')::int, 'Số đếm khớp danh sách khi cùng bộ lọc tình trạng');
 select is((select g ->> 'l1' from jsonb_array_elements(app.student_group_counts('{}'::jsonb, array['branch']) -> 'groups') g limit 1) like 'CS1 %', true, 'Nhóm Cơ sở tiếp nhận có nhãn «mã tên»');
-select is((select g ->> 'l1' from jsonb_array_elements(app.student_group_counts('{}'::jsonb, array['grade']) -> 'groups') g limit 1), 'Chưa có', 'Học sinh chưa ghi khối vào nhóm «Chưa có»');
+select is((select g ->> 'l1' from jsonb_array_elements(app.student_group_counts('{}'::jsonb, array['grade']) -> 'groups') g limit 1), 'Chưa có', 'Học sinh không có khối (năm sinh ngoài khối 1..12) vào nhóm «Chưa có»');
 select is(jsonb_array_length(app.student_group_counts('{}'::jsonb, array['status', 'branch']) -> 'groups'), 2, 'Hai cấp tình trạng, cơ sở: hai nhóm lá');
 select is((app.student_group_counts('{"search": "em gia d2 3"}'::jsonb, array['status']) ->> 'total')::int, 1, 'Bộ lọc tìm kiếm áp dụng cho số đếm');
 select is(pg_temp.err($$select app.student_group_counts('{}'::jsonb, array['creator'])$$), 'HMT_NHOM_SAI', 'Chặn: trường nhóm không cho phép');

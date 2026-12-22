@@ -123,8 +123,8 @@ function StopCareForm({ onOpenChange, subtitle, care, catalogs, onSubmit }: Prop
           onChange={(e) => setNote(e.target.value)}
         />
         <p className="text-caption text-fg-muted">
-          Giai đoạn giữ nguyên. Bấm «Chăm sóc lại» để mở lại cơ hội; những gì đã huỷ kèm không tự mở
-          lại.
+          Giai đoạn giữ nguyên. Sau khi dừng, trang cơ hội có nút «Chăm sóc lại» để mở lại; những gì
+          đã huỷ kèm không tự mở lại.
         </p>
       </div>
     </FormDialog>

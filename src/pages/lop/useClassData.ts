@@ -46,6 +46,25 @@ export function useClassOffCount() {
   });
 }
 
+/** Dòng 20 (mig 973): em đang ở lớp còn giờ, để hộp Đóng lớp báo trước khi bấm (luật chặn vẫn ở transition_class, R-LOP-04). */
+export type CloseBlocker = {
+  enrollment_id: string;
+  enrollment_code: string;
+  student_id: string;
+  student_name: string;
+  hours: number;
+};
+
+export function useClassCloseCheck(classId: string, enabled: boolean) {
+  const supabase = useDb();
+  return useQuery({
+    queryKey: ['class-close-check', classId],
+    enabled,
+    staleTime: 0,
+    queryFn: () => rpc<CloseBlocker[]>(supabase, 'class_close_check', { p_class_id: classId }),
+  });
+}
+
 export function useClassRecord(id: string | undefined) {
   const supabase = useDb();
   return useQuery({
@@ -53,6 +72,18 @@ export function useClassRecord(id: string | undefined) {
     enabled: id !== undefined,
     retry: false,
     queryFn: () => rpc<ClassRecord>(supabase, 'get_class_record', { p_class_id: id }),
+  });
+}
+
+/** Hậu quả huỷ lớp (mig 943, app.class_cancel_preview): số buổi chưa Hoàn thành sẽ huỷ, số học sinh đang xếp trong lớp. */
+export function useClassCancelPreview(id: string, enabled: boolean) {
+  const supabase = useDb();
+  return useQuery({
+    queryKey: ['class-cancel-preview', id],
+    enabled,
+    retry: false,
+    queryFn: () =>
+      rpc<{ sessions: number; students: number }>(supabase, 'class_cancel_preview', { p_id: id }),
   });
 }
 

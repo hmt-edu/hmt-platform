@@ -34,8 +34,8 @@ select is(pg_temp.names('ATTENDANCE_CONTACT_REASON'),
 select is(pg_temp.names('COMPLAINT_SEVERITY'), array['Thấp', 'Trung bình', 'Cao', 'Nghiêm trọng'], 'Spec 06 #21: Mức độ khiếu nại');
 select is(pg_temp.names('TICKET_CHANNEL'), array['Gọi điện', 'Zalo', 'Trực tiếp', 'Email', 'Giáo viên báo', 'Khác', 'Phụ huynh không đồng ý', 'Cổng phụ huynh'], 'Spec 06 #22: Kênh tiếp nhận ticket');
 select is(pg_temp.names('SESSION_CANCEL_REASON'),
-          array['Nghỉ lễ đột xuất', 'Giáo viên nghỉ', 'Sự cố cơ sở vật chất', 'Thời tiết', 'Ốm', 'Việc gia đình', 'Thi ở trường', 'Khác'],
-          'Spec 06 #23: Lý do huỷ buổi (trung tâm rồi học sinh)');
+          array['Nghỉ lễ đột xuất', 'Giáo viên nghỉ', 'Sự cố cơ sở vật chất', 'Thời tiết', 'Khác', 'Ốm', 'Việc gia đình', 'Thi ở trường', 'Khác'],
+          'Spec 06 #23: Lý do huỷ buổi (trung tâm rồi học sinh; «Khác» của trung tâm thêm ở mig 973)');
 select is(pg_temp.names('REJECT_REASON'),
           array['Thiếu thông tin', 'Sai số tiền', 'Sai chứng từ', 'Không đúng chính sách', 'Khác', 'Không xếp được lịch'], 'Spec 06 #24: Lý do từ chối (thêm Không xếp được lịch cho yêu cầu buổi, migration 139)');
 select is(pg_temp.names('HOURS_ADJUST_REASON'),

@@ -373,6 +373,7 @@ export function ListScreen<Row>({
               close();
             }}
             onSaveCurrent={() => setOpen('save')}
+            canSaveCurrent={chipsOf(state, config).length > 0}
             builtIn={defaultFavorites ?? []}
           />
         )}
@@ -380,25 +381,38 @@ export function ListScreen<Row>({
     </>
   );
 
-  const pagerNode = pager && (
-    <div className="tabular flex items-center gap-1 text-body text-fg-label" aria-live="polite">
-      <span>
-        {pager.from}–{pager.to} / {pager.total}
-      </span>
-      <IconButton
-        icon="chevronLeft"
-        label="Trang trước"
-        disabled={!pager.onPrev}
-        onClick={pager.onPrev}
-      />
-      <IconButton
-        icon="chevronRight"
-        label="Trang sau"
-        disabled={!pager.onNext}
-        onClick={pager.onNext}
-      />
-    </div>
-  );
+  // Phân trang ở thanh trên và lặp lại ở chân bảng (Soi UX 22/12, lô TS-L4): cuối trang 50 dòng không phải cuộn ngược lên.
+  const renderPager = (live: boolean) =>
+    pager && (
+      <div
+        className="tabular flex items-center gap-1 text-body text-fg-label"
+        aria-live={live ? 'polite' : undefined}
+      >
+        <span>
+          {pager.from}–{pager.to} / {pager.total}
+        </span>
+        <IconButton
+          icon="chevronLeft"
+          label="Trang trước"
+          disabled={!pager.onPrev}
+          onClick={pager.onPrev}
+        />
+        <IconButton
+          icon="chevronRight"
+          label="Trang sau"
+          disabled={!pager.onNext}
+          onClick={pager.onNext}
+        />
+      </div>
+    );
+  const pagerNode = renderPager(true);
+  // Bảng đang hiện (không lỗi, không Kanban/Lịch/thẻ): chỉ khi đó mới lặp phân trang ở chân bảng.
+  const showsTable =
+    !forbidden &&
+    !error &&
+    !(visibleView === 'kanban' && kanban) &&
+    !(visibleView === 'calendar' && calendar) &&
+    !cards;
 
   return (
     <div className="flex flex-col gap-3">
@@ -585,6 +599,7 @@ export function ListScreen<Row>({
                             close();
                           }}
                           onSaveCurrent={() => setOpen('save')}
+                          canSaveCurrent={chipsOf(state, config).length > 0}
                           builtIn={defaultFavorites ?? []}
                         />
                       )}
@@ -766,7 +781,8 @@ export function ListScreen<Row>({
             <Button variant="text" onClick={() => onStateChange(clearFilters(state))}>
               Xoá tất cả
             </Button>
-            <Button variant="text" onClick={() => openPanel('fav')}>
+            {/* Soi UX TS dòng 8: chip «Save to Favorites» mở thẳng hộp lưu, không bắt bấm thêm một lần trong menu. */}
+            <Button variant="text" onClick={() => openPanel('save')}>
               Save to Favorites
             </Button>
           </span>
@@ -821,6 +837,7 @@ export function ListScreen<Row>({
           onSortChange={onSortChange}
           selected={selected}
           onSelectedChange={onSelectedChange}
+          fitViewport
           empty={
             <StateView
               kind="empty"
@@ -850,6 +867,9 @@ export function ListScreen<Row>({
             </StateView>
           }
         />
+      )}
+      {showsTable && rows.length > 0 && pager && (pager.onPrev || pager.onNext) && (
+        <div className="flex justify-end">{renderPager(false)}</div>
       )}
 
       <AdvancedDialog

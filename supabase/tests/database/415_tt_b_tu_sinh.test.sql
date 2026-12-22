@@ -49,7 +49,7 @@ select pg_temp.sudo($$insert into app.student (code, parent_id, full_name, birth
   select s.code, p.id, s.name, 2012, p.branch_id from app.parent p,
     (values ('HS411A', 'Em A'), ('HS411B', 'Em B'), ('HS411C', 'Em C'), ('HS411D', 'Em D'), ('HS411E', 'Em E'), ('HS411F', 'Em F')) s (code, name) where p.code = 'PH411'$$);
 select pg_temp.sudo($$insert into app.class (code, branch_id, year_code, subject_code, grade_code, class_type_code, level_code, start_date, total_sessions)
-  select c.code, b.id, '2627', 'TOAN', 'K09', 'CB', 'A', current_date, 10 from app.branch b, (values ('LOP411'), ('LOP411B')) c (code) where b.code = 'CS1'$$);
+  select c.code, b.id, '2627', 'VAN', 'K09', 'CB', 'A', current_date, 10 from app.branch b, (values ('LOP411'), ('LOP411B')) c (code) where b.code = 'CS1'$$); -- Mig 963: môn Văn để giữ luật phiếu theo (em, lớp); Toán lớp chung thử ở bài 963
 select pg_temp.sudo($$insert into app.class_slot (class_id, branch_id, weekday, start_time, end_time, first_date)
   select c.id, c.branch_id, 1, '18:00', '19:30', date_trunc('week', current_date)::date from app.class c where c.code in ('LOP411', 'LOP411B')$$);
 -- Ngày dự kiến hết giờ theo lịch buổi thật (R-GD-13, 28/11): mỗi tuần một buổi 1,5 giờ.

@@ -60,7 +60,15 @@ const CONFIG: ListConfig<ExpiringRow> = {
       label: 'Học sinh',
       locked: true,
       primary: true,
-      render: (r) => <span className="font-medium">{r.student_name}</span>,
+      // Soi UX GD-07 (dòng 73): tên học sinh mở hồ sơ học sinh.
+      render: (r) => (
+        <FromLink
+          className="font-medium text-link hover:underline"
+          to={`/crm/hoc-sinh/${r.student_id}`}
+        >
+          {r.student_name}
+        </FromLink>
+      ),
     },
     {
       key: 'class',

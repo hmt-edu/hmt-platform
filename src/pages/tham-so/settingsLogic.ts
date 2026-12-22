@@ -30,6 +30,8 @@ export type SettingHistoryRow = {
   old_value: string | null;
   new_value: string | null;
   actor_name: string | null;
+  /** Mig 974: ghi chú lý do của lần đổi. */
+  note?: string | null;
 };
 export type SettingHistoryPage = { total: number; rows: SettingHistoryRow[] };
 
@@ -181,3 +183,25 @@ export function plainDescription(text: string | null | undefined): string {
     .replace(/\s*\((?:[A-Z]+(?:-[A-Z0-9]+)+[a-z]?(?:\s*(?:,|và)\s*)?)+\)/g, '')
     .trim();
 }
+
+/**
+ * QT-L3 (soi UX 22/12): hộp «Sửa giá trị chung» nói rõ phạm vi: giá trị chung áp cho mọi cơ sở chưa ghi đè.
+ * Ví dụ «Áp cho 8 cơ sở. CS1, CS4 đang ghi đè nên giữ giá trị riêng.»
+ */
+export function generalScopeText(
+  branches: { id: string; code: string }[],
+  overrides: Pick<SettingOverride, 'branch_id' | 'is_active'>[],
+): string {
+  const over = new Set(overrides.filter((o) => o.is_active).map((o) => o.branch_id));
+  const codes = branches.filter((b) => over.has(b.id)).map((b) => b.code);
+  const applied = branches.length - codes.length;
+  const head = `Áp cho ${applied} cơ sở.`;
+  return codes.length === 0
+    ? `${head} Chưa cơ sở nào ghi đè.`
+    : `${head} ${codes.join(', ')} đang ghi đè nên giữ giá trị riêng.`;
+}
+
+/** QT-L3: ghi chú lý do khi đổi tham số, tối đa 500 ký tự (trùng ràng buộc ở máy chủ, mig 974). */
+export const SETTING_NOTE_MAX = 500; // allow-number: độ dài tối đa ghi chú, trùng ràng buộc cột
+export const settingNoteError = (note: string): string | null =>
+  note.trim().length > SETTING_NOTE_MAX ? `Ghi chú tối đa ${SETTING_NOTE_MAX} ký tự.` : null;

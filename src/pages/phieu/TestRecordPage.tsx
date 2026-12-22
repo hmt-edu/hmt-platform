@@ -11,7 +11,7 @@ import { RecordChatter } from '../../features/chatter/RecordChatter';
 import { useCrumbTail } from '../../layout/CrumbTail';
 import { useOpportunity } from '../co-hoi/useOppData';
 import { HmtError, errorOf, useDb } from '../../lib/db';
-import { formatDateTime } from '../../lib/format';
+import { formatDateTime, formatDateTimeWeekday } from '../../lib/format';
 import { useAccess } from '../../nav/AccessContext';
 import { DetailField, RecordDetail, type DetailMode } from '../../record/Detail';
 import { Button } from '../../ui/Button';
@@ -230,6 +230,7 @@ function TestView({ record }: { record: TestRecord }) {
     <>
       <RecordDetail
         kind="Phiếu Test"
+        code={record.code}
         title={title}
         mode={mode}
         dirty={dirty}
@@ -358,7 +359,7 @@ function TestView({ record }: { record: TestRecord }) {
             label: 'Báo giá',
             icon: 'payment',
             count: 0,
-            unavailable: 'Có ở phần Bán hàng (giai đoạn sau)',
+            unavailable: 'Chưa mở được từ đây',
             onOpen: () => undefined,
           },
           {
@@ -366,7 +367,7 @@ function TestView({ record }: { record: TestRecord }) {
             label: 'Đơn hàng',
             icon: 'file',
             count: 0,
-            unavailable: 'Có ở phần Bán hàng (giai đoạn sau)',
+            unavailable: 'Chưa mở được từ đây',
             onOpen: () => undefined,
           },
           {
@@ -374,7 +375,7 @@ function TestView({ record }: { record: TestRecord }) {
             label: 'Học sinh',
             icon: 'training',
             count: 1,
-            unavailable: 'Có khi làm màn Khách hàng',
+            unavailable: 'Chưa mở được từ đây',
             onOpen: () => undefined,
           },
           {
@@ -517,7 +518,8 @@ function TestView({ record }: { record: TestRecord }) {
                 <DetailField
                   label="Môn"
                   mode="view"
-                  value={[record.subject_code, record.subject].filter(Boolean).join(' · ')}
+                  // Soi UX 22/12 (lô C7, TS dòng 35): «TOAN · Toán» lộ mã kỹ thuật; chỉ hiện tên môn.
+                  value={record.subject ?? record.subject_code}
                 />
                 <DetailField label="Khối test" mode="view" value={record.grade ?? ''} />
                 <DetailField label="Hình thức test" mode="view" value={record.mode ?? ''} />
@@ -542,7 +544,7 @@ function TestView({ record }: { record: TestRecord }) {
                 <DetailField
                   label="Ngày giờ test"
                   mode="view"
-                  value={formatDateTime(record.scheduled_at)}
+                  value={formatDateTimeWeekday(record.scheduled_at)}
                 />
                 <DetailField
                   label="Cơ sở test"

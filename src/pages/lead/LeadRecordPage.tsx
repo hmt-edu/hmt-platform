@@ -548,6 +548,7 @@ function LeadRecordView({ record }: { record: LeadRecord | null }) {
     <>
       <RecordDetail
         kind="Lead"
+        code={record?.code}
         title={title}
         mode={mode}
         // Soi UX 22/12 (TS-L2, dòng 18): form dài, ghim hàng Lưu/Huỷ khi đang sửa hoặc tạo.
@@ -582,19 +583,11 @@ function LeadRecordView({ record }: { record: LeadRecord | null }) {
           </>
         }
         menu={
-          (canAssign || canMerge || canCancelLead || canRestoreLead) && record
+          (canMerge || canCancelLead || canRestoreLead) && record
             ? {
                 label: 'Hành động',
                 items: [
-                  ...(canAssign
-                    ? [
-                        {
-                          kind: 'action' as const,
-                          label: 'Giao người phụ trách',
-                          onSelect: () => setAssignOpen(true),
-                        },
-                      ]
-                    : []),
+                  // Soi UX 22/12 (TS-L9 dòng 21): giao người phụ trách chỉ một lối là nút «Assign» đầu trang.
                   ...(canMerge
                     ? [
                         {
@@ -913,8 +906,8 @@ function LeadRecordView({ record }: { record: LeadRecord | null }) {
             firstFields={
               <>
                 {text('student_name', 'Tên học sinh', {
-                  hint: 'bắt buộc từ L5',
-                  placeholder: 'Tên (bắt buộc từ L5)',
+                  hint: 'cần trước khi hẹn test',
+                  placeholder: 'Tên học sinh',
                 })}
                 <DetailField
                   label="Ngày sinh"
@@ -935,7 +928,7 @@ function LeadRecordView({ record }: { record: LeadRecord | null }) {
                 />
                 <DetailField
                   label="Năm sinh"
-                  hint="bắt buộc từ L5"
+                  hint="cần trước khi hẹn test"
                   mode={mode}
                   value={view.student_birth_year}
                   error={errors.student_birth_year ?? null}
@@ -944,7 +937,7 @@ function LeadRecordView({ record }: { record: LeadRecord | null }) {
                       aria-label="Năm sinh"
                       inputMode="numeric"
                       value={draft.student_birth_year}
-                      placeholder="Nhập 4 chữ số (bắt buộc từ L5)"
+                      placeholder="Nhập 4 chữ số"
                       onChange={(e) => set('student_birth_year', e.target.value)}
                       aria-invalid={errors.student_birth_year ? true : undefined}
                       className={INPUT_CLASS}
@@ -1089,7 +1082,7 @@ function LeadRecordView({ record }: { record: LeadRecord | null }) {
                               setDraft((d) => ({ ...d, source_code: '', channel_code: '' }));
                             }}
                             options={sourceTypeOptions}
-                            placeholder="Chọn source type"
+                            placeholder="Chọn Source"
                             invalid={Boolean(errors.source_type_code)}
                             requiredEmpty={emptyRequired('source_type_code')}
                           />
@@ -1110,7 +1103,7 @@ function LeadRecordView({ record }: { record: LeadRecord | null }) {
                             }
                             options={sourceOptions}
                             placeholder={
-                              draft.source_type_code === '' ? 'Chọn source trước' : 'Chọn channel'
+                              draft.source_type_code === '' ? 'Chọn Source trước' : 'Chọn Channel'
                             }
                             disabled={draft.source_type_code === ''}
                             invalid={Boolean(errors.source_code)}
@@ -1131,7 +1124,7 @@ function LeadRecordView({ record }: { record: LeadRecord | null }) {
                             onChange={(v) => set('channel_code', v)}
                             options={channelOptions}
                             placeholder={
-                              draft.source_code === '' ? 'Chọn channel trước' : 'Chọn medium'
+                              draft.source_code === '' ? 'Chọn Channel trước' : 'Chọn Medium'
                             }
                             disabled={channelOptions.length === 0}
                             invalid={Boolean(errors.channel_code)}
@@ -1262,6 +1255,7 @@ function LeadRecordView({ record }: { record: LeadRecord | null }) {
           noun="lead"
           codes={[record.code]}
           branchCodes={[record.branch_code]}
+          currentOwnerId={record.owner_id}
           onAssign={async (ownerId, ownerName, stage) => {
             await assignRecords(supabase, 'LEAD', [record.id], ownerId, stage);
             await refreshRecord();
