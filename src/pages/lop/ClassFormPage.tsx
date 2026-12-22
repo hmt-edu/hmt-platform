@@ -169,7 +169,16 @@ function FormView({ record }: { record: ClassRecord | null }) {
     const badSlots = form.slots.filter((x) => errors[`slot-${x.key}`] !== undefined);
     if (badSlots.length > 0 && !badSlots.some((x) => String(x.weekday) === dayTab))
       setDayTab(defaultDayTab(badSlots));
-    if (Object.keys(errors).length > 0 || busy) return;
+    if (Object.keys(errors).length > 0) {
+      // Soi UX 22/12 (UX-G03): lỗi nằm phía trên khi đang ở giữa biểu mẫu thì cuộn tới và đặt con trỏ vào ô lỗi đầu tiên.
+      requestAnimationFrame(() => {
+        const first = document.querySelector<HTMLElement>('[aria-invalid="true"]');
+        first?.scrollIntoView({ block: 'center' });
+        first?.focus();
+      });
+      return;
+    }
+    if (busy) return;
     setBusy(true);
     setSaveError(null);
     try {
@@ -591,12 +600,11 @@ function FormView({ record }: { record: ClassRecord | null }) {
             <DetailSection title="Thời gian và địa điểm">
               {select({
                 label: 'Khung chương trình',
-                required: form.typeCode !== '' && form.typeCode !== PRIVATE_TYPE,
                 errorKey: 'curriculumRef',
                 locked: !infoOpen,
                 value: form.curriculumRef,
                 options: frameOptions,
-                hint: 'Chọn môn, khối, phân loại, năm học trước; khung lấy ở Cấu hình, Khung chương trình.',
+                hint: 'Lớp chung cần khung khi Trình, lưu nháp thì chưa cần. Chọn môn, khối, phân loại, năm học trước; khung lấy ở Cấu hình, Khung chương trình.',
                 onChange: (v) => setForm({ ...form, curriculumRef: v, startLesson: '' }),
               })}
               {select({
