@@ -179,6 +179,11 @@
   white-space: nowrap;
   font-variant-numeric: tabular-nums;
 }
+/* Soi UX BH-L1: hai cột số cạnh nhau (Giảm, Thành tiền) có khoảng cách rõ, không đọc liền thành một số. */
+.k13-tb td.r,
+.k13-tb th.r {
+  padding-left: 10px;
+}
 .k13-sm {
   display: block;
   margin-top: 2px;
