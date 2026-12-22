@@ -40,6 +40,8 @@ type ImportLine = {
   status: 'HOP_LE' | 'TRUNG' | 'LOI';
   code: string | null;
   message: string | null;
+  /** Mig 986: dòng lỗi mà SĐT cũng trùng hồ sơ có sẵn. */
+  duplicate?: boolean;
 };
 type ImportResult = {
   mode: 'XEM_TRUOC' | 'NHAP';
@@ -577,6 +579,11 @@ function ImportForm({
                                     ? 'Trùng SĐT'
                                     : 'Lỗi'}
                               </Tag>
+                              {r.status === 'LOI' && r.duplicate && (
+                                <span className="ml-1">
+                                  <Tag tone="warning">Trùng SĐT</Tag>
+                                </span>
+                              )}
                               {r.status !== 'HOP_LE' && hints.has(r.row) && (
                                 <div className="text-caption text-on-danger-subtle">
                                   {hints.get(r.row)}
