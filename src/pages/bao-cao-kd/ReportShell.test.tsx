@@ -204,7 +204,8 @@ describe('Khung Báo cáo Kinh doanh (14.1)', () => {
   it('Q-136: thanh trên có chuông thông báo (mở đích trong CRM) và nút «Về CRM»', () => {
     who.modules = new Set(['BC_KD_TONG_QUAN']);
     open('/crm/bao-cao-kd/tong-quan');
-    expect(screen.getByTestId('chuong').getAttribute('data-within')).toBe('/crm');
+    // Không within (chế độ cổng Giáo viên): chuông mở đích CRM như CrmShell (Tester #1639).
+    expect(screen.getByTestId('chuong').getAttribute('data-within')).toBeNull();
     const links = screen.getAllByRole('link', { name: 'Về CRM' });
     const top = links.filter((l) => !sidebar().contains(l));
     expect(top).toHaveLength(1);
