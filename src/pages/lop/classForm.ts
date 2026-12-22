@@ -146,9 +146,8 @@ export function validateForm(
       e.typeCode = 'Chọn phân loại.';
     if (!f.deliveryModeCode) e.deliveryModeCode = 'Chọn hình thức học.';
     if (f.typeCode && f.typeCode !== PRIVATE_TYPE && !f.levelCode) e.levelCode = 'Chọn trình độ.';
-    // R-LOP-07: khung chương trình bắt buộc với lớp chung, tuỳ chọn với lớp riêng.
-    if (f.typeCode && f.typeCode !== PRIVATE_TYPE && !f.curriculumRef.trim())
-      e.curriculumRef = 'Lớp chung bắt buộc có khung chương trình.';
+    // R-LOP-07: lớp chung cần khung chương trình khi TRÌNH (máy chủ kiểm ở app.assert_class_curriculum, theo tham số
+    // class_curriculum_required_enabled của cơ sở). Lưu nháp không đòi khung (Soi UX 22/12: cơ sở chưa có khung nào thì không tạo được lớp chung).
     if (!(Number(f.totalSessions) > 0)) e.totalSessions = 'Nhập tổng số buổi lớn hơn 0.';
     if (!f.startDate) e.startDate = 'Chọn ngày bắt đầu.';
     if (f.maxStudents !== '' && !(Number(f.maxStudents) >= 0))

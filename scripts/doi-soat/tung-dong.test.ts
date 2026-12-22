@@ -88,6 +88,30 @@ describe('So từng dòng', () => {
     },
   };
 
+  it('doanh_so (mig 941): khớp theo mã dòng cũ; số tiền khác ra LỆCH', () => {
+    const dong = {
+      ma_dong_cu: 'LT941-1',
+      co_so: 'CS5',
+      ngay: '2025-09-15',
+      so_tien_dong: '4500000',
+      loai: 'MOI',
+    };
+    const db: DongDb = {
+      ref: bam(MUOI, 'ref', 'LT941-1') as string,
+      h: {
+        so_tien: h('so_tien', '4500000'),
+        ngay: h('ngay', '2025-09-15'),
+        loai: [...h('loai', 'moi')],
+      },
+    };
+    expect(soTungDong('doanh_so', [dong], [db], MUOI, 'CS5')[0]).toMatchObject({ ket_qua: 'KHỚP' });
+    expect(soTungDong('doanh_so', [{ ...dong, loai: 'Mới' }], [db], MUOI, 'CS5')[0]?.ket_qua).toBe(
+      'KHỚP',
+    );
+    const [r] = soTungDong('doanh_so', [{ ...dong, so_tien_dong: '4000000' }], [db], MUOI, 'CS5');
+    expect(r).toMatchObject({ ket_qua: 'LỆCH', truong_lech: ['so_tien'] });
+  });
+
   it('khớp khi mã băm file nằm trong mảng chấp nhận của DB', () => {
     const [r] = soTungDong('lop', [dongLop], [dbLop], MUOI, 'CS5');
     expect(r).toMatchObject({ ket_qua: 'KHỚP', truong_lech: [] });

@@ -34,6 +34,8 @@ var HMT = {
     SDT: 9,
     GIAI_DOAN: 17,
     NHOM_CON: 18,
+    // Cảnh báo: công thức mảng ở ô Z3 của tab mẫu (Sheet tự tính). Script không ghi, không xoá cột này.
+    CANH_BAO: 26,
     THANG: 27,
     CAN_XEM: 28,
     NGUON_DONG: 29,
@@ -185,8 +187,27 @@ function maToanFile_(ss, coSo) {
   return out;
 }
 
-/** Ghi tiêu đề ba cột thêm (Tháng, Cần xem, Nguồn dòng) ở dòng 2 nếu tab chưa có. */
+/** Tab thiếu cột (tab mẫu cũ 26 cột) thì thêm cột ở cuối cho đủ HMT.SO_COT, để ghi được cột 27–29. */
+function damBaoSoCot_(sh) {
+  var co = sh.getMaxColumns();
+  if (co < HMT.SO_COT) sh.insertColumnsAfter(co, HMT.SO_COT - co);
+}
+
+/**
+ * Công thức cần giữ ở dòng dữ liệu đầu khi làm trống tab mới (ví dụ công thức mảng Cảnh báo ở Z3).
+ * dong: kết quả getFormulas() của dòng đó. Trả [[số cột, công thức]].
+ */
+function congThucGiu_(dong) {
+  var out = [];
+  dong.forEach(function (f, i) {
+    if (f) out.push([i + 1, f]);
+  });
+  return out;
+}
+
+/** Ghi tiêu đề ba cột thêm (Tháng, Cần xem, Nguồn dòng) ở dòng 2 nếu tab chưa có. Tab thiếu cột thì thêm cột trước. */
 function ganTieuDeThem_(sh) {
+  damBaoSoCot_(sh);
   sh.getRange(HMT.DONG_DAU - 1, HMT.COT.THANG, 1, HMT.TIEU_DE_THEM.length).setValues([
     HMT.TIEU_DE_THEM,
   ]);
@@ -240,12 +261,18 @@ function taoTabCoSo() {
   dsTabLead_(coSo).forEach(function (ten) {
     if (ss.getSheetByName(ten)) return;
     var sh = mau.copyTo(ss).setName(ten);
+    damBaoSoCot_(sh);
+    // Làm trống phần dữ liệu nhưng giữ công thức ở dòng dữ liệu đầu (công thức mảng Cảnh báo Z3 của tab mẫu).
+    var giu = congThucGiu_(sh.getRange(HMT.DONG_DAU, 1, 1, HMT.SO_COT).getFormulas()[0]);
     sh.getRange(
       HMT.DONG_DAU,
       1,
       Math.max(sh.getMaxRows() - HMT.DONG_DAU + 1, 1),
       HMT.SO_COT,
     ).clearContent();
+    giu.forEach(function (g) {
+      sh.getRange(HMT.DONG_DAU, g[0]).setFormula(g[1]);
+    });
     if (ten === tenTabTuDong_()) {
       sh.getRange('A1').setValue('TỰ ĐỘNG');
       var p = sh
@@ -343,7 +370,11 @@ function congThucGop_(tabs) {
   );
 }
 
-/** Gắn lại _GOP theo các tab cơ sở hiện có và danh sách chọn ô Cơ sở (C4) của tab Báo cáo. */
+/**
+ * Gắn lại _GOP theo các tab cơ sở hiện có và danh sách chọn ô Cơ sở (C4) của tab Báo cáo.
+ * Chỉ ghi công thức ô _GOP!A1 (tràn ra A:AC). Cột AD, AE, AF của _GOP là công thức của tab Báo cáo (số giai đoạn, nguồn,
+ * người phụ trách): không xoá, không chèn, không xoá cột ở _GOP.
+ */
 function capNhatBaoCao() {
   var ss = SpreadsheetApp.getActive();
   var bc = ss.getSheetByName(HMT.BAO_CAO);

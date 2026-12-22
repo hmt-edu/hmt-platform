@@ -189,24 +189,25 @@ select is((select j -> 'M16_LAP_DAY' -> 'buckets' from r2), '{"VANG": 1, "CHUA_D
           'Lấp đầy: L1 dưới 50% là vắng; L2 chưa đặt sĩ số tối đa đếm riêng; lớp mẫu và lớp riêng bỏ');
 
 -- Quy mô lớp theo chiều (thư Chat 15:52)
-select is((select j -> 'QUY_MO_LOP' -> 'value' from r2), '3'::jsonb, 'Quy mô: lớp đang chạy ở X = L1, L2, LR1 (bỏ lớp mẫu)');
+-- Mig 936 (Q-118): «Lớp đang chạy» chỉ đếm lớp nhóm; cột Số lớp của từng chiều cũng vậy (kèm riêng ở private_classes).
+select is((select j -> 'QUY_MO_LOP' -> 'value' from r2), '2'::jsonb, 'Quy mô: lớp đang chạy ở X = L1, L2 (lớp nhóm; bỏ kèm riêng LR1 và lớp mẫu)');
 select is((select jsonb_build_object('g', j -> 'QUY_MO_LOP' -> 'group_classes', 'p', j -> 'QUY_MO_LOP' -> 'private_classes',
                                      's', j -> 'QUY_MO_LOP' -> 'students') from r2), '{"g": 2, "p": 1, "s": 4}'::jsonb,
           'Quy mô: 2 lớp nhóm, 1 kèm riêng, 4 lượt học sinh');
 select is((select (j -> 'QUY_MO_LOP' ->> 'avg_size')::numeric from r2), 1.5, 'Sĩ số TB chỉ tính lớp nhóm: 3 lượt ÷ 2 lớp (kèm riêng không vào)');
 select is((select (j -> 'QUY_MO_LOP' ->> 'fill_pct')::numeric from r2), 20.0,
           '% lấp đầy chỉ lớp nhóm đã đặt sĩ số tối đa: L1 2 ÷ 10 (L2 chưa đặt, kèm riêng không vào)');
-select ok((select j -> 'QUY_MO_LOP' -> 'by_dim' -> 'ctype' @> '[{"key": "LR", "classes": 1, "students": 1, "avg_size": null, "fill_pct": null}]' from r2),
-          'Theo loại lớp: hàng kèm riêng có số lớp, số lượt, không có sĩ số TB và % lấp đầy');
-select ok((select j -> 'QUY_MO_LOP' -> 'by_dim' -> 'grade' @> '[{"key": "K02", "classes": 2, "students": 3}, {"key": "K03", "classes": 1, "students": 1}]' from r2),
-          'Theo khối: K02 gồm L1 và LR1, K03 là L2');
+select ok((select j -> 'QUY_MO_LOP' -> 'by_dim' -> 'ctype' @> '[{"key": "LR", "classes": 0, "private_classes": 1, "students": 1, "avg_size": null, "fill_pct": null}]' from r2),
+          'Theo loại lớp: hàng kèm riêng có 0 lớp nhóm, 1 lớp kèm riêng, số lượt, không có sĩ số TB và % lấp đầy');
+select ok((select j -> 'QUY_MO_LOP' -> 'by_dim' -> 'grade' @> '[{"key": "K02", "classes": 1, "private_classes": 1, "students": 3}, {"key": "K03", "classes": 1, "students": 1}]' from r2),
+          'Theo khối: K02 gồm L1 (lớp nhóm) và LR1 (kèm riêng), K03 là L2');
 select ok((select j -> 'QUY_MO_LOP' -> 'by_dim' -> 'mode' @> '[{"key": "OFF", "students": 4, "avg_size": null, "fill_pct": null}]' from r2),
           'Theo hình thức (lấy từ ghi danh): không có sĩ số TB và % lấp đầy');
 select ok((select (j -> 'QUY_MO_LOP' -> 'by_dim') ?& array['grade', 'subject', 'ctype', 'level', 'mode'] and not (j -> 'QUY_MO_LOP' -> 'by_dim' ? 'branch') from r2),
           'T2: đủ năm chiều cố định, không có chiều cơ sở');
 select ok((select j -> 'QUY_MO_LOP' -> 'by_dim' -> 'branch' @> jsonb_build_array(jsonb_build_object('key', pg_temp.id('Y')::text, 'label', 'Cơ sở Y918', 'classes', 1)) from r1),
           'T1: thêm chiều cơ sở, nhãn là tên cơ sở');
-select is((select j -> 'QUY_MO_LOP' -> 'value' from r1), '4'::jsonb, 'T1: lớp đang chạy cộng các cơ sở được xem (X 3 + Y 1)');
+select is((select j -> 'QUY_MO_LOP' -> 'value' from r1), '3'::jsonb, 'T1: lớp đang chạy (lớp nhóm) cộng các cơ sở được xem (X 2 + Y 1)');
 
 -- ================= Lịch đối soát đóng phiếu do dừng học (mục 1b) =================
 -- tk6: phiếu mở của s4 ở L1; s4 đã Dừng ở L1 và không còn học lớp nào → hệ thống đóng L5 với lý do DUNG_HOC.
@@ -231,9 +232,9 @@ select is(pg_temp.err($$select app.bckd_section_e('T3', current_date - 20, curre
 select ok(not has_function_privilege('authenticated', 'app.bckd_section_e(text, date, date, date, date, uuid[], uuid, text[])', 'execute'),
           'Phần E là hàm nội bộ: người đăng nhập không gọi thẳng được (chỉ qua hàm chung kiểm quyền)');
 select ok(not has_function_privilege('authenticated', 'app.bckd_e_tickets(uuid[])', 'execute'), 'Hàm con phiếu tái tục không cấp cho ai');
-select ok(has_function_privilege('authenticated', 'app.report_class_table(uuid, integer, integer)', 'execute'),
+select ok(has_function_privilege('authenticated', 'app.report_class_table(uuid, integer, integer, text)', 'execute'),
           'Bảng lớp Tầng 2 cấp cho người đăng nhập (hàm tự kiểm quyền)');
-select ok(not has_function_privilege('anon', 'app.report_class_table(uuid, integer, integer)', 'execute'), 'Khách chưa đăng nhập không gọi được bảng lớp');
+select ok(not has_function_privilege('anon', 'app.report_class_table(uuid, integer, integer, text)', 'execute'), 'Khách chưa đăng nhập không gọi được bảng lớp');
 
 -- ---------- Quyền qua hàm chung (mig 917): tài khoản giả ở cơ sở X ----------
 create function pg_temp.claims(p_user uuid) returns void language plpgsql security definer as $$

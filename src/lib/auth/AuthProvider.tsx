@@ -31,8 +31,11 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     return () => data.subscription.unsubscribe();
   }, [supabase, track]);
 
+  // Đăng xuất (nút Đăng xuất, tự thoát khi không thao tác, phiên bị thu hồi) chỉ thu hồi PHIÊN NÀY. auth-js mặc định scope «global»
+  // thu hồi mọi phiên của tài khoản: thoát ở điện thoại hay một thẻ bị bỏ quên tự thoát thì máy khác, thẻ khác cùng tài khoản văng theo.
+  // Thu hồi mọi phiên khi khoá, đặt lại mật khẩu, đổi email… vẫn do cơ sở dữ liệu làm (app.revoke_user_sessions, useSessionGuard bắt).
   const signOut = useCallback(async () => {
-    await supabase?.auth.signOut();
+    await supabase?.auth.signOut({ scope: 'local' });
   }, [supabase]);
 
   const refresh = useCallback(async () => {

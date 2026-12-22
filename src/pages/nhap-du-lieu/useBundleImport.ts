@@ -145,8 +145,8 @@ export function newExportSalt(): string {
 
 type CheckPage = { rows?: unknown[]; next_after?: string | null; con_nua?: boolean };
 
-/** Bốn loại đối soát từng dòng (mig 935, app.legacy_row_fingerprints). */
-const FINGERPRINT_KINDS = ['hoc_sinh', 'lop', 'ghi_danh', 'co_hoi'] as const;
+/** Năm loại đối soát từng dòng (mig 935; doanh_so mig 941; app.legacy_row_fingerprints). */
+const FINGERPRINT_KINDS = ['hoc_sinh', 'lop', 'ghi_danh', 'co_hoi', 'doanh_so'] as const;
 
 async function fingerprintPages(
   supabase: SupabaseClient,

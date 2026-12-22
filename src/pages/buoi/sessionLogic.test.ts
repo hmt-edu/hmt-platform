@@ -8,6 +8,7 @@ import {
   classLabel,
   deadlineLabel,
   moveArgsOf,
+  canSubmitMove,
   sessionNoLabel,
   sessionSortParam,
   ymd,
@@ -160,5 +161,22 @@ describe('BUOI-01 lọc nhanh «Chưa hoàn tất»', () => {
   it('không đổi chế độ thì giữ nguyên trạng thái', () => {
     const next = { ...EMPTY_SESSION_STATE, search: 'T9' };
     expect(adjustPendingMode(EMPTY_SESSION_STATE, next)).toBe(next);
+  });
+});
+
+describe('BUOI-05 nút Xác nhận của hộp Dời buổi (mig 944, Soi UX 22/12)', () => {
+  const ok = { validArgs: true, teacherClashes: 0, pastDate: false, unchanged: false };
+  it('bấm được khi có thay đổi hợp lệ', () => {
+    expect(canSubmitMove(ok)).toBe(true);
+  });
+  it('khoá khi ngày đã qua', () => {
+    expect(canSubmitMove({ ...ok, pastDate: true })).toBe(false);
+  });
+  it('khoá khi không đổi gì', () => {
+    expect(canSubmitMove({ ...ok, unchanged: true })).toBe(false);
+  });
+  it('khoá khi trùng giờ người dạy hoặc giờ chưa hợp lệ', () => {
+    expect(canSubmitMove({ ...ok, teacherClashes: 1 })).toBe(false);
+    expect(canSubmitMove({ ...ok, validArgs: false })).toBe(false);
   });
 });

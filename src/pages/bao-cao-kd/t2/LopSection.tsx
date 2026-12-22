@@ -23,6 +23,14 @@ const DIMS = [
 ] as const;
 type Dim = (typeof DIMS)[number][0];
 
+/** Lọc Bảng lớp theo loại lớp (Q-118, mig 936). */
+const KINDS = [
+  ['ALL', 'Tất cả'],
+  ['NHOM', 'Lớp nhóm'],
+  ['RIENG', 'Kèm riêng'],
+] as const;
+type KindKey = (typeof KINDS)[number][0];
+
 /** Số dòng bảng lớp hiện lúc đầu, như bản mẫu; «Xem cả» lấy tới mức tối đa một trang của DB. */
 const TABLE_FIRST = 10; // allow-number: số dòng đầu chép từ bản mẫu
 const TABLE_MAX = 100; // allow-number: tối đa một trang (luật hiệu năng)
@@ -66,11 +74,10 @@ export function LopCards({ lop }: { lop: Section<Lop> }) {
       >
         <div className="sck">
           <div>
+            {/* Q-118 (mig 936): số lớn chỉ đếm lớp nhóm; kèm riêng là dòng phụ theo số học sinh đang học kèm. */}
             <span>Lớp đang chạy</span>
             <b>{fN(sc.value)}</b>
-            <small>
-              {fN(sc.group_classes)} lớp nhóm · {fN(sc.private_classes)} kèm riêng
-            </small>
+            <small>Kèm riêng: {fN(sc.private_students ?? 0)} học sinh đang học kèm</small>
           </div>
           <div>
             <span>Học sinh trong lớp</span>
@@ -103,6 +110,7 @@ export function LopCards({ lop }: { lop: Section<Lop> }) {
               {rows.map((r) => (
                 <tr key={r.key}>
                   <td>{r.label}</td>
+                  {/* Q-118: Số lớp chỉ đếm lớp nhóm; hàng chỉ có kèm riêng hiện 0 (có số liệu, không phải «—», UX-I05). */}
                   <td className="num">{fN(r.classes)}</td>
                   <td>
                     <div className="scb">
@@ -147,7 +155,8 @@ const lvl = (bad: number): Status => (bad >= 2 ? 'b' : bad === 1 ? 'w' : 'g'); /
 
 function ClassTable() {
   const [all, setAll] = useState(false);
-  const q = useClassTable(all ? TABLE_MAX : TABLE_FIRST);
+  const [kind, setKind] = useState<KindKey>('ALL');
+  const q = useClassTable(all ? TABLE_MAX : TABLE_FIRST, kind === 'ALL' ? null : kind);
   const win = useAttendWindowDays().data;
   const total = q.data?.total ?? 0;
   const cell = (v: number | null, st: string | null) => {
@@ -168,6 +177,7 @@ function ClassTable() {
           {win != null ? ` · chuyên cần ${fN(win)} ngày gần nhất` : ''}
         </span>
         <span className="ch-tools">
+          <Seg label="Loại lớp" options={KINDS} value={kind} onChange={setKind} />
           <span className="leg">
             <span>
               <Dot s="b" /> dưới ngưỡng

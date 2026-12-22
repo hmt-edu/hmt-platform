@@ -2,6 +2,8 @@
 // Phụ huynh đăng nhập bằng MÃ PH + mật khẩu trung tâm cấp (CHUNG-23). Chưa cấp: Cấp tài khoản. Đang dùng: Đặt lại mật khẩu, Khoá.
 // Đã khoá: Đặt lại mật khẩu + Mở khoá (anh Trường chốt 24/11 23:52: Quản trị mở lại được phụ huynh bị khoá; Đặt lại mật khẩu KHÔNG gỡ khoá). Khoá không bắt lý do. Mật khẩu tạm hiện MỘT lần ở hộp K4g, không lưu,
 // không gửi email. Chỉ Admin đã xác thực hai bước (như QT-13). Lọc, tìm, phân trang ở máy chủ.
+import { withViewBranch } from '../../nav/viewBranch';
+import { ViewBranchChip } from '../../layout/ViewBranchChip';
 import { useMemo, useState } from 'react';
 import { isPlainObject, useListMemory, useRememberedListState } from '../../list/listMemory';
 import { Button } from '../../ui/Button';
@@ -44,9 +46,11 @@ export function ParentAccountPage() {
   const canEdit = access.can('ADMIN', 'SUA');
 
   const debounced = useDebounced(state.search);
+  // UX-K02: ô «Cơ sở đang xem» ở thanh trên là phạm vi của danh sách (như Lead, Lớp, Ghi danh).
+  const viewBranch = access.branchFilter;
   const filters = useMemo(
-    () => buildParentAccountFilters({ ...state, search: debounced }),
-    [state, debounced],
+    () => withViewBranch(buildParentAccountFilters({ ...state, search: debounced }), viewBranch),
+    [state, debounced, viewBranch],
   );
   const pagingKey = JSON.stringify(filters);
   const page = paging.key === pagingKey ? paging.page : 0;
@@ -87,6 +91,7 @@ export function ParentAccountPage() {
   return (
     <>
       <ListScreen
+        belowToolbar={<ViewBranchChip branchId={viewBranch} />}
         config={config}
         state={state}
         onStateChange={setState}

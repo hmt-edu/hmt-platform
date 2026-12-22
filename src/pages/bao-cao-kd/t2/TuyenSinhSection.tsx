@@ -123,6 +123,9 @@ export function TuyenSinhCards({ ts }: { ts: Section<TuyenSinh> }) {
           m5.imported_count > 0
             ? ` · có ${fN(m5.imported_count)} cơ hội nạp từ Sheet trong nhóm`
             : ''
+        }${
+          // Q-117 (mig 936): số cơ hội ONLINE ở bước Khách mới, đã tính trong cơ sở này (cơ sở của nhân sự phụ trách).
+          (m5.online_count ?? 0) > 0 ? ` · trong đó ONLINE: ${fN(m5.online_count ?? 0)}` : ''
         }`}
       >
         <FunnelChart

@@ -11,6 +11,8 @@ interface Env {
   props?: Record<string, string>;
   tabs?: string[];
   lastRow?: number;
+  /** Số cột của tab (mặc định 29; tab mẫu cũ 26). */
+  maxCols?: number;
   /** Phản hồi theo tháng 'yyyy-mm' (mặc định 200, rows rỗng). */
   thang?: Record<string, { status?: number; body?: unknown }>;
   hom?: Date;
@@ -25,16 +27,31 @@ function chay(env: Env) {
   }[] = [];
   const ops: string[] = [];
   const written: unknown[][][] = [];
+  let maxCols = env.maxCols ?? 29;
   const sheet = {
     getLastRow: () => env.lastRow ?? 2,
-    getRange: (r: number, c: number, n: number, m: number) => ({
-      clearContent: () => ops.push(`clear ${r},${c},${n},${m}`),
-      setNumberFormat: (f: string) => ops.push(`format ${r},${c},${n},${m} ${f}`),
-      setValues: (v: unknown[][]) => {
-        ops.push(`set ${r},${c},${n},${m}`);
-        written.push(v);
-      },
-    }),
+    getMaxColumns: () => maxCols,
+    insertColumnsAfter: (after: number, n: number) => {
+      ops.push(`insert ${after},${n}`);
+      maxCols += n;
+    },
+    getRange: (r: number, c: number, n: number, m: number) => {
+      // Kiểm dữ liệu CHẶN giả: ô có luật thì setValues ném lỗi như Sheet thật.
+      let kiem = true;
+      return {
+        clearContent: () => ops.push(`clear ${r},${c},${n},${m}`),
+        setNumberFormat: (f: string) => ops.push(`format ${r},${c},${n},${m} ${f}`),
+        getDataValidations: () => 'luat-cu',
+        clearDataValidations: () => (kiem = false),
+        setDataValidations: (v: unknown) => ops.push(`validations ${r},${c} ${String(v)}`),
+        setValues: (v: unknown[][]) => {
+          if (kiem) throw new Error('vi phạm kiểm dữ liệu');
+          if (c + m - 1 > maxCols) throw new Error('quá số cột của tab');
+          ops.push(`set ${r},${c},${n},${m}`);
+          written.push(v);
+        },
+      };
+    },
   };
   const ctx: Record<string, unknown> = {
     SpreadsheetApp: {
@@ -129,15 +146,39 @@ describe('dongBoCs4: một tab CS4 cho mọi tháng (Q-115)', () => {
       { co_so: 'CS4', thang: '2027-01' },
     ]);
     expect(r.calls[0]?.headers['x-sheet-export-token']).toBe('khoa-gia');
-    expect(r.ops).toEqual([`clear 3,1,8,29`, `format 3,27,3,1 @`, `set 3,1,3,29`]);
-    const rows = r.written[0] ?? [];
-    expect(rows.map((x) => [x[0], x[26], x[27], x[28]])).toEqual([
-      ['CO-1', '2026-11', '', 'hệ thống'],
-      ['CO-2', '2027-01', '', 'hệ thống'],
-      ['CO-3', '2027-01', '', 'hệ thống'],
+    // Bỏ cột Cảnh báo (Z = 26) cả khi xoá lẫn khi ghi; gỡ kiểm dữ liệu rồi gắn lại luật cũ.
+    expect(r.ops).toEqual([
+      `clear 3,1,8,25`,
+      `clear 3,27,8,3`,
+      `format 3,27,3,1 @`,
+      `set 3,1,3,25`,
+      `validations 3,1 luat-cu`,
+      `set 3,27,3,3`,
+      `validations 3,27 luat-cu`,
     ]);
+    const rows = r.written[0] ?? [];
+    expect(rows.map((x) => x[0])).toEqual(['CO-1', 'CO-2', 'CO-3']);
+    expect(rows[0]).toHaveLength(25);
     expect(rows[0]?.[1]).toBe('');
+    expect(r.written[1]).toEqual([
+      ['2026-11', '', 'hệ thống'],
+      ['2027-01', '', 'hệ thống'],
+      ['2027-01', '', 'hệ thống'],
+    ]);
     expect(r.toasts.at(-1)).toContain('3 lead CS4');
+  });
+
+  it('tab mẫu cũ 26 cột: tự thêm 3 cột rồi ghi được Tháng, Cần xem, Nguồn dòng', () => {
+    const r = chay({
+      props: KHOA,
+      tabs: [TAB],
+      maxCols: 26,
+      hom: HOM,
+      thang: { '2027-01': { body: { rows: [dong('CO-9')] } } },
+    });
+    expect(r.ops[0]).toBe('insert 26,3');
+    expect(r.ops).toContain('set 3,27,1,3');
+    expect(r.toasts.at(-1)).toContain('1 lead CS4');
   });
 
   it('một tháng bị từ chối thì giữ nguyên dữ liệu cũ, báo câu của hệ thống và tháng lỗi', () => {

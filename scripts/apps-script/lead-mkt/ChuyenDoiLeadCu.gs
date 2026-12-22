@@ -171,6 +171,47 @@ function validSai_(x) {
   return ['false', '0', 'khong', 'no'].indexOf(khongDau_(x)) >= 0;
 }
 
+/** Số dòng tối đa ở đầu tab để dò dòng tiêu đề (dòng tiêu đề file cũ không cố định, ví dụ T3–T7-2025). */
+var SO_DONG_DO_TIEU_DE = 10;
+
+/**
+ * Dò dòng tiêu đề (chỉ số 0): dòng gợi ý dong_tieu_de nếu có đủ cột bắt buộc, không thì dòng đầu tiên trong SO_DONG_DO_TIEU_DE dòng
+ * đầu có đủ cột bắt buộc. Không cột nào bắt buộc thì lấy dòng gợi ý. Không dò ra thì trả -1.
+ */
+function timDongTieuDe_(dong, cot, goiY) {
+  var batBuoc = Object.keys(cot).filter(function (k) {
+    return cot[k].batBuoc;
+  });
+  if (batBuoc.length === 0) return goiY - 1;
+  var du = function (i) {
+    var head = dong[i] || [];
+    return batBuoc.every(function (k) {
+      return timCot_(head, cot[k].tieuDe).length > 0;
+    });
+  };
+  if (goiY >= 1 && du(goiY - 1)) return goiY - 1;
+  for (var i = 0; i < Math.min(SO_DONG_DO_TIEU_DE, dong.length); i++) if (du(i)) return i;
+  return -1;
+}
+
+/**
+ * Ô «Ngày» của tab cũ: file cũ nhiều tháng chỉ ghi SỐ NGÀY (1, 22): ghép tháng, năm theo tên tab «Tmm-yyyy».
+ * Ngày lớn hơn số ngày của tháng thì hỏng (Sửa). Dạng khác đọc như ngay_ (năm mặc định theo tên tab).
+ */
+function ngayTab_(x, mt) {
+  var s = chu_(x);
+  if (mt && /^\d{1,2}$/.test(s)) {
+    var d = Number(s);
+    var mo = Number(mt[1]);
+    var y = Number(mt[2]);
+    var cuoi = new Date(y, mo, 0).getDate();
+    if (mo < 1 || mo > 12 || d < 1 || d > cuoi)
+      return hong_(s, 'Ngày ' + s + ' không có trong tháng ' + mo + '/' + y + ' (theo tên tab)');
+    return ok_(y + '-' + pad2_(mo) + '-' + pad2_(d));
+  }
+  return ngay_(x, mt ? Number(mt[2]) : null);
+}
+
 /**
  * Hàm thuần: chuyển các tab cũ sang khuôn 2027.
  * tabs: [{ ten, dong: [[ô…]…] (cả bảng, gồm dòng tiêu đề) }]; cauHinh: { dong_tieu_de }; cot: { khoa: { tieuDe: [..], gop } };
@@ -191,17 +232,30 @@ function chuyenDoi_(tabs, cauHinh, cot, quyDoi, daCo) {
     can_sua: 0,
     can_luu_y: 0,
   };
+  dem.tab_khong_do = 0;
+  var theoTab = [];
+  var theoCoSo = {};
+  var tabKhongDo = [];
   var sdtDaGap = {};
   tabs.forEach(function (tab) {
     var mt = /T(\d{1,2})-(\d{4})/.exec(tab.ten);
     var nam = mt ? Number(mt[2]) : null;
-    var head = tab.dong[hd - 1] || [];
+    // Dò dòng tiêu đề; dong_tieu_de chỉ là gợi ý. Không dò ra: ghi Sửa từng cột bắt buộc thiếu ở dòng gợi ý, bỏ cả tab, ghi tên ở TONG_KET.
+    var iTd = timDongTieuDe_(tab.dong, cot, hd);
+    var thongKe = { ten: tab.ten, dong_tieu_de: iTd >= 0 ? iTd + 1 : '', doc: 0, xuat: 0 };
+    theoTab.push(thongKe);
+    var head = tab.dong[iTd >= 0 ? iTd : hd - 1] || [];
     var viTri = {};
     Object.keys(cot).forEach(function (k) {
       viTri[k] = timCot_(head, cot[k].tieuDe);
       if (viTri[k].length === 0 && cot[k].batBuoc)
         can.push(['Sửa', tab.ten, hd, k, '', 'Tab thiếu cột bắt buộc «' + k + '»']);
     });
+    if (iTd < 0) {
+      dem.tab_khong_do++;
+      tabKhongDo.push(tab.ten);
+      return;
+    }
     function lay(r, k) {
       var cs = viTri[k] || [];
       if (cot[k] && cot[k].gop)
@@ -215,7 +269,7 @@ function chuyenDoi_(tabs, cauHinh, cot, quyDoi, daCo) {
           .join(' · ');
       return cs.length ? r[cs[0]] : '';
     }
-    for (var i = hd; i < tab.dong.length; i++) {
+    for (var i = iTd + 1; i < tab.dong.length; i++) {
       var r = tab.dong[i];
       var soDong = i + 1;
       var coDuLieu = r.some(function (x) {
@@ -223,6 +277,7 @@ function chuyenDoi_(tabs, cauHinh, cot, quyDoi, daCo) {
       });
       if (!coDuLieu) continue;
       dem.dong_nguon++;
+      thongKe.doc++;
       if (!chu_(lay(r, 'sdt_ph')) && !chu_(lay(r, 'ho_ten_ph'))) {
         dem.dong_trong++;
         continue;
@@ -244,7 +299,7 @@ function chuyenDoi_(tabs, cauHinh, cot, quyDoi, daCo) {
         can.push([muc, tab.ten, soDong, k, chu_(gt), loi]);
         canhBao.push(loi);
       }
-      var ng = ngay_(lay(r, 'ngay'), nam);
+      var ng = ngayTab_(lay(r, 'ngay'), mt);
       if (ng.loi) bao('Sửa', 'ngay', lay(r, 'ngay'), ng.loi);
       var cs = quyDoi_(quyDoi, 'CO_SO', lay(r, 'co_so'), true);
       if (cs.loi) bao('Sửa', 'co_so', lay(r, 'co_so'), cs.loi);
@@ -267,7 +322,9 @@ function chuyenDoi_(tabs, cauHinh, cot, quyDoi, daCo) {
         bao('Lưu ý', 'nam_sinh', '', 'Từ L5 cần năm sinh học sinh (file cũ không có cột này)');
       var chot = ngay_(lay(r, 'ngay_chot'), nam);
       if (chot.loi) bao('Sửa', 'ngay_chot', lay(r, 'ngay_chot'), chot.loi);
-      if (so === 8 && !chot.v) bao('Sửa', 'ngay_chot', '', 'L8 thiếu ngày chốt');
+      // File cũ không có cột ngày chốt: L8 thiếu ngày chốt là Lưu ý, không phải Sửa (Chat 14:34 22/12).
+      if (so === 8 && !chot.v)
+        bao('Lưu ý', 'ngay_chot', '', 'L8 thiếu ngày chốt (file cũ không có cột này)');
       var test = ngay_(lay(r, 'ngay_test'), nam);
       if (test.loi) bao('Lưu ý', 'ngay_test', lay(r, 'ngay_test'), test.loi);
       var daCoHt = sd.v && !sd.loi && daCo[sd.v] ? 'Có' : '';
@@ -321,13 +378,45 @@ function chuyenDoi_(tabs, cauHinh, cot, quyDoi, daCo) {
         daCoHt,
       ]);
       dem.xuat++;
+      thongKe.xuat++;
+      var csKey = cs.loi || !cs.v ? '(thiếu cơ sở)' : cs.v;
+      theoCoSo[csKey] = (theoCoSo[csKey] || 0) + 1;
     }
   });
   can.forEach(function (c) {
     if (c[0] === 'Sửa') dem.can_sua++;
     else dem.can_luu_y++;
   });
-  return { ket: ket, can: can, dem: dem };
+  return {
+    ket: ket,
+    can: can,
+    dem: dem,
+    theoTab: theoTab,
+    theoCoSo: theoCoSo,
+    tabKhongDo: tabKhongDo,
+  };
+}
+
+/**
+ * Bảng TONG_KET (4 cột) để đối soát từng dòng: chỉ số chung, tab không dò ra dòng tiêu đề, rồi số dòng đọc / xuất theo từng tab
+ * và số dòng xuất theo từng cơ sở. Trả { dau, dong } (mọi ô là chữ).
+ */
+function bangTongKet_(soTab, kq) {
+  var trong = ['', '', '', ''];
+  var dong = [['Số tab cũ đã đọc', String(soTab), '', '']];
+  Object.keys(kq.dem).forEach(function (k) {
+    dong.push([k, String(kq.dem[k]), '', '']);
+  });
+  dong.push(['Tab không dò ra dòng tiêu đề', kq.tabKhongDo.join(', ') || '(không có)', '', '']);
+  dong.push(trong, ['Tab cũ', 'Dòng tiêu đề', 'Dòng đọc', 'Dòng xuất']);
+  kq.theoTab.forEach(function (t) {
+    dong.push([t.ten, String(t.dong_tieu_de || 'không dò ra'), String(t.doc), String(t.xuat)]);
+  });
+  dong.push(trong, ['Cơ sở', 'Dòng xuất', '', '']);
+  Object.keys(kq.theoCoSo).forEach(function (c) {
+    dong.push([c, String(kq.theoCoSo[c]), '', '']);
+  });
+  return { dau: ['Chỉ số', 'Giá trị', '', ''], dong: dong };
 }
 
 // ---------- Phần đọc / ghi bảng tính ----------
@@ -455,19 +544,8 @@ function chuyenDoiTabCu() {
   var kq = chay.kq;
   ghiTab_(ss, TAB_CD.KET_QUA, KHUON_2027.concat(TRUY_VET), kq.ket);
   ghiTab_(ss, TAB_CD.XEM, ['Mức', 'Tab cũ', 'Dòng cũ', 'Cột', 'Giá trị cũ', 'Lý do'], kq.can);
-  var tong = [['Số tab cũ đã đọc', tabs.length]].concat(
-    Object.keys(kq.dem).map(function (k) {
-      return [k, kq.dem[k]];
-    }),
-  );
-  ghiTab_(
-    ss,
-    TAB_CD.TONG,
-    ['Chỉ số', 'Giá trị'],
-    tong.map(function (r) {
-      return [String(r[0]), String(r[1])];
-    }),
-  );
+  var tong = bangTongKet_(tabs.length, kq);
+  ghiTab_(ss, TAB_CD.TONG, tong.dau, tong.dong);
   ss.toast(
     'Đã chuyển ' +
       kq.dem.xuat +
@@ -475,6 +553,9 @@ function chuyenDoiTabCu() {
       kq.dem.can_sua +
       ', Lưu ý ' +
       kq.dem.can_luu_y +
+      (kq.tabKhongDo.length
+        ? '; không dò ra dòng tiêu đề: ' + kq.tabKhongDo.join(', ') + ' (xem TONG_KET)'
+        : '') +
       '.',
     'HMT',
     10,
@@ -491,9 +572,82 @@ var DO_2027 = {
   DONG_DAU: 3, // trùng HMT.DONG_DAU của LeadMkt.gs
   SO_COT: 29, // 26 cột khuôn + Tháng + Cần xem + Nguồn dòng
   COT_NGUON_DONG: 29,
+  // Cột «Cảnh báo» (Z) của tab đích là công thức mảng ở Z3 (Sheet tự tính): không ghi, không xoá. Nội dung cảnh báo của dòng
+  // chuyển đổi đã có ở cột «Cần xem».
+  COT_CANH_BAO: 26,
+  // Cột ngày (Ngày giờ nhận, Ngày hẹn test, Ngày test, Ngày chốt): ghi ô ngày thật để lọc, sắp xếp được.
+  COT_NGAY: [2, 22, 23, 24],
+  DINH_DANG_NGAY: 'dd/mm/yyyy',
   NGUON: 'chuyển đổi',
   TU_DONG_MAC_DINH: 'CS4',
 };
+
+/** Các đoạn cột liên tiếp [cột đầu, số cột] của 1..soCot, bỏ cột boQua. Ví dụ (29, 26) → [[1, 25], [27, 3]]. */
+function doanCotCd_(soCot, boQua) {
+  var out = [];
+  var dau = 1;
+  for (var c = 1; c <= soCot + 1; c++) {
+    if (c === boQua || c === soCot + 1) {
+      if (c > dau) out.push([dau, c - dau]);
+      dau = c + 1;
+    }
+  }
+  return out;
+}
+
+/** Ô ngày thật từ ngày đã chuẩn hoá «yyyy-mm-dd»; chữ khác (trống, sai dạng) giữ nguyên. */
+function oNgayCd_(v) {
+  var m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(chu_(v));
+  return m ? new Date(+m[1], +m[2] - 1, +m[3]) : v;
+}
+
+/** Dòng 29 ô → giá trị ghi (cột ngày thành ô ngày) và định dạng từng ô (ngày: dd/mm/yyyy, còn lại chữ để giữ số 0 đầu SĐT). */
+function giaTriGhiCd_(dong) {
+  return {
+    v: dong.map(function (r) {
+      return r.map(function (x, i) {
+        return DO_2027.COT_NGAY.indexOf(i + 1) >= 0 ? oNgayCd_(x) : x;
+      });
+    }),
+    f: dong.map(function (r) {
+      return r.map(function (_x, i) {
+        return DO_2027.COT_NGAY.indexOf(i + 1) >= 0 ? DO_2027.DINH_DANG_NGAY : '@';
+      });
+    }),
+  };
+}
+
+/**
+ * Số dòng dữ liệu thật của tab đích (từ dòng đầu): dòng cuối có chữ ở một cột khác cột Cảnh báo. Không dùng getLastRow thẳng:
+ * công thức mảng Cảnh báo ở Z3 có thể làm getLastRow tính quá dòng cuối thật, dòng mới sẽ bị nối xa phía dưới.
+ */
+function soDongDuLieuCd_(bang) {
+  for (var i = bang.length - 1; i >= 0; i--) {
+    for (var j = 0; j < bang[i].length; j++) {
+      if (j !== DO_2027.COT_CANH_BAO - 1 && chu_(bang[i][j]) !== '') return i + 1;
+    }
+  }
+  return 0;
+}
+
+/** Tab đích thiếu cột (khuôn cũ 26 cột) thì thêm cột ở cuối cho đủ DO_2027.SO_COT. */
+function damBaoCotCd_(sh) {
+  var co = sh.getMaxColumns();
+  if (co < DO_2027.SO_COT) sh.insertColumnsAfter(co, DO_2027.SO_COT - co);
+}
+
+/**
+ * Ghi một khối ô, KHÔNG bị kiểm dữ liệu chặn: tab mẫu có kiểm dữ liệu CHẶN (SĐT 10 số, ngày, danh sách chọn), ghi giá trị sai
+ * sẽ ném lỗi và dừng giữa chừng. Cất luật kiểm của khối, gỡ, ghi, rồi gắn lại đúng luật cũ: ô sai hiện dấu đỏ của Sheet,
+ * lý do đã có ở cột «Cần xem».
+ */
+function ghiVungCd_(o, v, f) {
+  var kiem = o.getDataValidations();
+  o.clearDataValidations();
+  o.setNumberFormats(f);
+  o.setValues(v);
+  o.setDataValidations(kiem);
+}
 
 /** Tháng yyyy-mm của ngày đã chuẩn hoá «yyyy-mm-dd» (trống nếu không có ngày). */
 function thangDo_(ngay) {
@@ -545,17 +699,31 @@ function xepChoDo_(nguon, soMoi) {
   return { ghi: ghi, xoa: cu.slice(soMoi) };
 }
 
-/** Ghi dòng vào các chỗ đã xếp: mỗi khoảng liên tiếp một lần setValues. */
+/** Ghi dòng vào các chỗ đã xếp: mỗi khoảng dòng liên tiếp, mỗi đoạn cột (bỏ cột Cảnh báo) một lần ghi. */
 function ghiTheoCho_(sh, cho, dong) {
+  var doan = doanCotCd_(DO_2027.SO_COT, DO_2027.COT_CANH_BAO);
   var i = 0;
   while (i < cho.length) {
     var j = i;
     while (j + 1 < cho.length && cho[j + 1] === cho[j] + 1) j++;
-    var o = sh.getRange(DO_2027.DONG_DAU + cho[i], 1, j - i + 1, DO_2027.SO_COT);
-    o.setNumberFormat('@');
-    o.setValues(dong.slice(i, j + 1));
+    var g = giaTriGhiCd_(dong.slice(i, j + 1));
+    doan.forEach(function (d) {
+      var cat = function (m) {
+        return m.map(function (r) {
+          return r.slice(d[0] - 1, d[0] - 1 + d[1]);
+        });
+      };
+      ghiVungCd_(sh.getRange(DO_2027.DONG_DAU + cho[i], d[0], j - i + 1, d[1]), cat(g.v), cat(g.f));
+    });
     i = j + 1;
   }
+}
+
+/** Xoá chữ một dòng dữ liệu (chỉ số từ dòng đầu), giữ cột Cảnh báo. */
+function xoaDongCd_(sh, i) {
+  doanCotCd_(DO_2027.SO_COT, DO_2027.COT_CANH_BAO).forEach(function (d) {
+    sh.getRange(DO_2027.DONG_DAU + i, d[0], 1, d[1]).clearContent();
+  });
 }
 
 /** Menu: chuyển đổi lại rồi đổ vào các tab cơ sở của file 2027. */
@@ -581,19 +749,15 @@ function doVaoFile2027() {
       thieuTab.push(ten);
       return;
     }
-    var n = Math.max(sh.getLastRow() - DO_2027.DONG_DAU + 1, 0);
-    var nguon =
-      n > 0
-        ? sh
-            .getRange(DO_2027.DONG_DAU, DO_2027.COT_NGUON_DONG, n, 1)
-            .getValues()
-            .map(function (r) {
-              return r[0];
-            })
-        : [];
+    damBaoCotCd_(sh);
+    var het = Math.max(sh.getLastRow() - DO_2027.DONG_DAU + 1, 0);
+    var bang = het > 0 ? sh.getRange(DO_2027.DONG_DAU, 1, het, DO_2027.SO_COT).getValues() : [];
+    var nguon = bang.slice(0, soDongDuLieuCd_(bang)).map(function (r) {
+      return r[DO_2027.COT_NGUON_DONG - 1];
+    });
     var cho = xepChoDo_(nguon, nhom.theoTab[ten].length);
     cho.xoa.forEach(function (i) {
-      sh.getRange(DO_2027.DONG_DAU + i, 1, 1, DO_2027.SO_COT).clearContent();
+      xoaDongCd_(sh, i);
     });
     ghiTheoCho_(sh, cho.ghi, nhom.theoTab[ten]);
     daDo += nhom.theoTab[ten].length;

@@ -260,3 +260,118 @@ describe('Lead MKT: báo cáo theo Tháng + Cơ sở', () => {
     );
   });
 });
+
+/** File giả cho taoTabCoSo + capNhatBaoCao: ghi lại thao tác theo tab; ô có công thức ở dòng 3 của tab mẫu. */
+function fileGia(mauCols: number) {
+  const ops: string[] = [];
+  const tabs = new Map<string, ReturnType<typeof tabGia>>();
+  function tabGia(ten: string, cols: number, congThuc: Record<number, string>) {
+    let maxCols = cols;
+    const ct = { ...congThuc };
+    const t = {
+      ct,
+      getName: () => ten,
+      getMaxRows: () => 100,
+      getMaxColumns: () => maxCols,
+      getSheetId: () => 1,
+      insertColumnsAfter: (after: number, n: number) => {
+        ops.push(`${ten}: insert ${after},${n}`);
+        maxCols += n;
+      },
+      setName: (n: string) => {
+        const moi = tabGia(n, maxCols, ct);
+        tabs.set(n, moi);
+        return moi;
+      },
+      copyTo: () => t,
+      getFilter: () => null,
+      hideSheet: () => ops.push(`${ten}: hide`),
+      protect: () => {
+        const p = { setDescription: () => p, removeEditors: () => p, getEditors: () => [] };
+        return p;
+      },
+      getRange: (a: number | string, c = 1, n = 1, m = 1) => {
+        const r = typeof a === 'string' ? a : `${a},${c},${n},${m}`;
+        return {
+          getFormulas: () => [
+            Array.from({ length: m }, (_, j) => (a === 3 ? (ct[c + j] ?? '') : '')),
+          ],
+          clearContent: () => {
+            ops.push(`${ten}: clear ${r}`);
+            if (typeof a === 'number' && a <= 3 && a + n > 3)
+              for (let j = c; j < c + m; j++) delete ct[j];
+          },
+          setFormula: (f: string) => {
+            ops.push(`${ten}: formula ${r}`);
+            if (a === 3) ct[c] = f;
+          },
+          setValues: () => {
+            if (typeof a === 'number' && c + m - 1 > maxCols) throw new Error('quá số cột của tab');
+            ops.push(`${ten}: values ${r}`);
+          },
+          setValue: () => ops.push(`${ten}: value ${r}`),
+          getValue: () => '',
+          setNumberFormat: () => undefined,
+          setDataValidation: () => undefined,
+          createFilter: () => undefined,
+        };
+      },
+    };
+    return t;
+  }
+  tabs.set(
+    'MẪU Lead MKT (chuẩn)',
+    tabGia('MẪU Lead MKT (chuẩn)', mauCols, { 26: '=ARRAYFORMULA(canh_bao)' }),
+  );
+  tabs.set('Báo cáo', tabGia('Báo cáo', 10, {}));
+  tabs.set('_GOP', tabGia('_GOP', 32, {}));
+  const dm = {
+    getLastRow: () => CO_SO.length + 1,
+    getRange: () => ({ getValues: () => [['CS1'], ['CS4']] }),
+  };
+  const b = {
+    requireValueInList: () => b,
+    setAllowInvalid: () => b,
+    build: () => ({}),
+  };
+  const ss = {
+    getSheetByName: (n: string) => (n === 'DANH_MUC' ? dm : (tabs.get(n) ?? null)),
+    insertSheet: () => {
+      throw new Error('không được tạo _GOP mới');
+    },
+    toast: () => undefined,
+  };
+  const c: Record<string, unknown> = {
+    SpreadsheetApp: { getActive: () => ss, newDataValidation: () => b },
+  };
+  runInNewContext(SRC, c);
+  return { ctx: c as Record<string, () => void>, ops, tabs };
+}
+
+describe('Lead MKT: tạo tab cơ sở không mất công thức Cảnh báo, tab mẫu 26 cột', () => {
+  it('tab mới giữ công thức mảng Cảnh báo ở Z3 sau khi làm trống dữ liệu', () => {
+    const f = fileGia(29);
+    f.ctx.taoTabCoSo!();
+    for (const ten of ['CS1', 'CS4 (tự động)']) {
+      expect(f.tabs.get(ten)?.ct[26]).toBe('=ARRAYFORMULA(canh_bao)');
+      expect(f.ops).toContain(`${ten}: formula 3,26,1,1`);
+    }
+  });
+  it('tab mẫu 26 cột: tự thêm 3 cột trước khi ghi tiêu đề Tháng, Cần xem, Nguồn dòng', () => {
+    const f = fileGia(26);
+    f.ctx.taoTabCoSo!();
+    expect(f.ops[0]).toBe('MẪU Lead MKT (chuẩn): insert 26,3');
+    expect(f.ops).toContain('MẪU Lead MKT (chuẩn): values 2,27,1,3');
+  });
+  it('Cập nhật báo cáo chỉ ghi công thức _GOP!A1: không xoá, không chèn cột (giữ AD, AE, AF)', () => {
+    const f = fileGia(29);
+    f.ctx.taoTabCoSo!(); // tạo tab rồi tự gọi capNhatBaoCao
+    f.ctx.capNhatBaoCao!();
+    expect(f.ops.filter((o) => o.startsWith('_GOP:'))).toEqual([
+      '_GOP: formula A1',
+      '_GOP: hide',
+      '_GOP: formula A1',
+      '_GOP: hide',
+    ]);
+  });
+});

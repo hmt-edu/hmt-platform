@@ -1,6 +1,8 @@
 // BH-01 Báo giá (danh sách): khuôn K03 nối với list_quotations. Lọc, sắp xếp, phân trang làm ở máy chủ; trình duyệt chỉ giữ trang đang xem.
 // Không có nút Tạo (báo giá sinh từ cơ hội, R-TIEN-02); có nút Xuất cho vai có quyền Xuất (Trưởng cơ sở, Kế toán, Admin, Đ105).
 // Giao diện không tính tiền: tổng tiền, quá hạn đều do hàm cơ sở dữ liệu trả.
+import { withViewBranch } from '../../nav/viewBranch';
+import { ViewBranchChip } from '../../layout/ViewBranchChip';
 import { useNavigateFrom } from '../../layout/crumbTrail';
 import {
   isPlainObject,
@@ -75,14 +77,20 @@ export function QuotationListPage() {
   const parentTicket = params.get('phieu');
   const parentCode = params.get('ma') ?? '';
   const debouncedSearch = useDebounced(state.search);
+  // UX-K02: ô «Cơ sở đang xem» ở thanh trên là phạm vi của danh sách; mở từ bản ghi gốc (chip) thì theo gốc đó, không thu hẹp thêm.
+  const viewBranch = parentOpp || parentTicket ? null : access.branchFilter;
   const filters = useMemo(
-    () => ({
-      ...buildQuoteFilters({ ...state, search: debouncedSearch }),
-      // Mở từ nút số đếm của trang Cơ hội hoặc Phiếu tái tục (K3): chỉ bản ghi của gốc đó; bỏ chip thì về danh sách chung.
-      ...(parentOpp ? { opportunity_id: parentOpp } : {}),
-      ...(parentTicket ? { upsale_ticket_id: parentTicket } : {}),
-    }),
-    [state, debouncedSearch, parentOpp, parentTicket],
+    () =>
+      withViewBranch(
+        {
+          ...buildQuoteFilters({ ...state, search: debouncedSearch }),
+          // Mở từ nút số đếm của trang Cơ hội hoặc Phiếu tái tục (K3): chỉ bản ghi của gốc đó; bỏ chip thì về danh sách chung.
+          ...(parentOpp ? { opportunity_id: parentOpp } : {}),
+          ...(parentTicket ? { upsale_ticket_id: parentTicket } : {}),
+        },
+        viewBranch,
+      ),
+    [state, debouncedSearch, parentOpp, parentTicket, viewBranch],
   );
   const sortValue = quoteSortParam(sort);
   const pagingKey = `${JSON.stringify(filters)}|${sortValue}`;
@@ -166,6 +174,7 @@ export function QuotationListPage() {
 
   return (
     <ListScreen
+      belowToolbar={<ViewBranchChip branchId={viewBranch} />}
       parent={
         parentOpp || parentTicket
           ? {
