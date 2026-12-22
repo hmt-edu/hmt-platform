@@ -76,7 +76,7 @@ insert into gd select app.import_training_records('GHI_DANH', jsonb_build_array(
   pg_temp.gd(9, '{"ma_ghi_danh_cu":"GD922-BL","tinh_trang_moi":"Bảo lưu","gio_da_hoc":"12","gio_con_lai":"18","hoc_phi_con_du_dong":"1800000","ngay_dung":"","ly_do_dung":"","bao_luu_den":"2027-03-01"}')),
   true, 'gd.csv');
 
-select is((select (j ->> 'imported') || '/' || (j ->> 'errors') from gd), '4/4', 'Ghi danh: 4 nạp (2 Dừng, 1 Đang học, 1 Bảo lưu), 4 lỗi cột dừng học');
+select is((select (j ->> 'imported') || '/' || (j ->> 'errors') from gd), '5/3', 'Ghi danh: 5 nạp (3 Dừng gồm 1 thiếu ngày dừng (mig 947), 1 Đang học, 1 Bảo lưu), 3 lỗi cột dừng học');
 
 -- ================= Luật 922: ghi danh Dừng có phiếu dừng đã duyệt =================
 select is((select s.status_code || '|' || s.reason_code || '|' || s.note || '|' || s.legacy_stop_date::text from app.enrollment_stop s
