@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { substageShort } from './oppConfig';
 import {
   lockedStageReason,
   planStageChange,
@@ -129,5 +130,20 @@ describe('giai đoạn', () => {
   it('thứ tự L1 đến L8', () => {
     expect(stageIndex('L1')).toBe(0);
     expect(stageIndex('L8')).toBe(7);
+  });
+});
+
+// Soi UX TS dòng 31: cột Sub-stage không lặp lại tên Stage.
+describe('substageShort', () => {
+  it('bỏ phần lặp tên Stage, trùng hẳn thì chỉ ghi mã, khác thì ghi đủ', () => {
+    const stage = 'Đồng ý tham gia test';
+    expect(substageShort('L5B', 'Đồng ý tham gia test, đã xếp lớp thành công', stage)).toBe(
+      'L5B · đã xếp lớp thành công',
+    );
+    expect(substageShort('L5A', 'Đồng ý tham gia test', stage)).toBe('L5A');
+    expect(substageShort('L5C', 'Huỷ test, không liên hệ được', stage)).toBe(
+      'L5C · Huỷ test, không liên hệ được',
+    );
+    expect(substageShort('L5Z', undefined, stage)).toBe('L5Z');
   });
 });
