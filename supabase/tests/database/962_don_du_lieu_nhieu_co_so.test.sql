@@ -37,6 +37,8 @@ select is(pg_temp.err($$select app.purge_branches_preview('', 'test')$$), 'HMT_D
 select is(pg_temp.err($$select app.purge_branches_preview('CS4,KHONG_CO', 'test')$$), 'HMT_DON_DU_LIEU_CO_SO_SAI', 'Có mã cơ sở không tồn tại: chặn cả lượt');
 select is(pg_temp.err($$select app.purge_branches_preview('CS4,CS9', 'test')$$), 'HMT_DON_DU_LIEU_CO_SO_CAM', 'CS9 nằm trong danh sách: từ chối xem trước');
 select is(pg_temp.err($$select app.purge_branches_run('CS9', 'DON-CS9-x', 'test')$$), 'HMT_DON_DU_LIEU_CO_SO_CAM', 'CS9: từ chối chạy thật');
+select is(pg_temp.err($$select app.purge_branch_preview('CS9', 'test')$$), 'HMT_DON_DU_LIEU_CO_SO_CAM', 'Hàm một cơ sở cũ (mig 853) cũng từ chối CS9: xem trước');
+select is(pg_temp.err($$select app.purge_branch_run('CS9', 'DON-CS9-x', 'test')$$), 'HMT_DON_DU_LIEU_CO_SO_CAM', 'Hàm một cơ sở cũ cũng từ chối CS9: chạy thật');
 select is(pg_temp.err($$select app.purge_branches_preview('CS4,CS5', ' ')$$), 'HMT_THIEU_THONG_TIN', 'Thiếu người yêu cầu: chặn');
 select is(has_function_privilege('authenticated', 'app.purge_branches_run(text, text, text)', 'execute'), false, 'Giao diện không gọi được hàm chạy thật nhiều cơ sở');
 select is(has_function_privilege('anon', 'app.purge_branches_preview(text, text)', 'execute'), false, 'Khách không gọi được hàm xem trước nhiều cơ sở');

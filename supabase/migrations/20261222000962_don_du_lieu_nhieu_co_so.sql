@@ -334,3 +334,14 @@ begin
 end;
 $$;
 revoke all on function app.purge_branches_run(text, text, text) from public, anon, authenticated, service_role;
+
+-- Ra soát 17:37 (TB): hàm một cơ sở cũ của mig 853 nay đi qua bản danh sách, nên cũng chặn cơ sở cấm dọn (CS9) dù ai gọi thẳng bằng chuỗi DB.
+-- Chữ ký giữ nguyên; mã xác nhận một cơ sở vẫn là DON-<mã>-<yyyymmdd>.
+create or replace function app.purge_branch_preview(p_branch_code text, p_by text)
+returns jsonb language sql security definer set search_path = ''
+as $$ select app.purge_branches_preview(p_branch_code, p_by); $$;
+revoke all on function app.purge_branch_preview(text, text) from public, anon, authenticated, service_role;
+create or replace function app.purge_branch_run(p_branch_code text, p_confirm text, p_by text)
+returns jsonb language sql security definer set search_path = ''
+as $$ select app.purge_branches_run(p_branch_code, p_confirm, p_by); $$;
+revoke all on function app.purge_branch_run(text, text, text) from public, anon, authenticated, service_role;
