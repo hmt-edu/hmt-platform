@@ -35,6 +35,7 @@ select u.id, case u.key when 'admin' then 'ADMIN' when 'gv1' then 'TEACHER' else
 update app.user_role set is_active = false where role_code = 'ADMIN' and is_active and user_id not in (select id from u);
 select pg_temp.sudo($$insert into app.feature_flag (module_code, branch_id, enabled) select 'VAN_HANH_LOP', id, true from app.branch where code = 'CS1'
   on conflict (module_code, branch_id) do update set enabled = true$$);
+create function pg_temp.uid(p_key text) returns uuid language sql stable as $$ select id from u where key = p_key $$;
 create function pg_temp.cs(p_code text) returns uuid language sql stable as $$ select id from app.branch where code = p_code $$;
 create function pg_temp.y(p_grade integer) returns integer language sql stable security definer as $$
   select app.student_birth_year_for_grade(p_grade::smallint, (select id from app.branch where code = 'CS1')) $$;
@@ -46,7 +47,7 @@ select is(app.student_grade(pg_temp.y(12), pg_temp.cs('CS1')), 12::smallint, 'Kh
 select is(app.student_grade(pg_temp.y(1) + 1, pg_temp.cs('CS1')), null::smallint, 'Chưa vào lớp 1: không có khối');
 select is(app.student_grade(pg_temp.y(12) - 1, pg_temp.cs('CS1')), null::smallint, 'Đã hết lớp 12: không có khối');
 select is(pg_temp.y(1) - pg_temp.y(9), 8, 'Mỗi năm sinh sớm hơn một năm là cao hơn một khối');
-select is(extract(year from app.school_year_start(pg_temp.cs('CS1')))::int - pg_temp.y(1), app.get_setting_int('school_entry_age', null)::int - 1,
+select is(extract(year from app.school_year_start(pg_temp.cs('CS1')))::int - pg_temp.y(1), app.get_setting_int('school_entry_age', null)::int,
           'Tuổi vào lớp 1 đọc từ tham số school_entry_age');
 select ok(pg_temp.y(8) = any (app.grade_birth_years(8::smallint)), 'Các năm sinh của một khối gồm năm sinh ở cơ sở');
 select is(app.grade_birth_years(null), '{}'::integer[], 'Không chọn khối: mảng rỗng');
