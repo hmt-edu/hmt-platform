@@ -38,6 +38,8 @@ export function buildEnrollConfig(
   offCount?: number,
 ): ListConfig<EnrollmentRow> {
   const statusOptions = catalogs.filterOptions('ENROLLMENT_STATUS');
+  const subjectOptions = catalogs.filterOptions('SUBJECT');
+  const gradeOptions = catalogs.filterOptions('GRADE');
   return {
     screenCode: ENROLL_SCREEN_CODE,
     title: 'Ghi danh',
@@ -88,6 +90,25 @@ export function buildEnrollConfig(
             </span>
           ),
       },
+      // Soi UX Đào tạo dòng 39 (mig 991): Cơ sở, Môn, Khối (khối của lớp đang xếp). Khung GD01 không vẽ nên ẩn mặc định, bật ở «Cột».
+      {
+        key: 'branch',
+        label: 'Cơ sở',
+        defaultVisible: false,
+        render: (r) => r.branch_code ?? MUTED,
+      },
+      {
+        key: 'subject',
+        label: 'Môn',
+        defaultVisible: false,
+        render: (r) => r.subject_name ?? MUTED,
+      },
+      {
+        key: 'grade',
+        label: 'Khối',
+        defaultVisible: false,
+        render: (r) => r.grade_name ?? MUTED,
+      },
       { key: 'granted', label: 'Giờ cấp', numeric: true, render: (r) => hours(r.granted_hours) },
       { key: 'used', label: 'Đã học', numeric: true, render: (r) => hours(r.used_hours) },
       {
@@ -122,6 +143,8 @@ export function buildEnrollConfig(
     ],
     filterFields: [
       { key: 'status', label: 'Tình trạng', type: 'multi', options: statusOptions },
+      { key: 'subject', label: 'Môn', type: 'multi', options: subjectOptions },
+      { key: 'grade', label: 'Khối', type: 'multi', options: gradeOptions },
       ...(access.seesAllBranches
         ? [
             {
@@ -142,6 +165,9 @@ export function buildEnrollConfig(
       { key: 'mode', label: 'Hình thức học', value: (r) => r.delivery_mode_code ?? '' },
       { key: 'class', label: 'Lớp', value: (r) => r.class_id ?? '' },
       { key: 'status', label: 'Tình trạng', value: (r) => r.status_code },
+      { key: 'branch', label: 'Cơ sở', value: (r) => r.branch_id ?? '' },
+      { key: 'subject', label: 'Môn', value: (r) => r.subject_code ?? '' },
+      { key: 'grade', label: 'Khối', value: (r) => r.grade_code ?? '' },
     ],
     dateFields: [],
     views: ['list'],

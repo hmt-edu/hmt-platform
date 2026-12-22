@@ -338,3 +338,11 @@ Luật R-GIO-06, 07, 09, 11, 12; R-GV-05. Sổ giờ (`deduct_session_hours`) kh
 - Không đổi: phiếu Đổi lịch đã duyệt (`app.apply_session_move`, mig 429) không chặn ngày đã qua.
 - Hộp Dời buổi: khoá Xác nhận khi ngày đã qua hoặc không đổi gì (`canSubmitMove`), hiện cảnh báo trước khai giảng.
 - Kiểm thử: `supabase/tests/database/944_doi_buoi_chan_ngay_da_qua.test.sql`, `src/pages/buoi/sessionLogic.test.ts`.
+
+## Ghi danh: Cơ sở, Môn, Khối ở danh sách (migration 991, Soi UX Đào tạo dòng 39, 22/12)
+- `app.enrollment_list` trả thêm `branch_id`, `branch_code`, `subject_code`, `subject_name`, `grade_code`, `grade_name`. `p_filters` nhận `subject_code[]` (môn của ghi danh) và `grade_code[]`.
+- Khối của ghi danh = khối của lớp đang xếp (Chat chọn (a) 23:44 22/12). Ghi danh không có cột khối, gói có khoảng khối. Chưa có lớp thì khối trống: nhóm «Chưa có», không khớp lọc Khối.
+- `app.enrollment_group_counts` nhóm thêm theo `branch`, `subject`, `grade`. `app.enrollment_group_label` có nhãn cho ba trường này (Cơ sở bằng mã).
+- Thân hai hàm chép bản 957. Quyền, phạm vi cơ sở không đổi.
+- Giao diện GD-01: Filters Môn, Khối; Group By Cơ sở, Môn, Khối; cột Cơ sở, Môn, Khối ẩn mặc định (khung GD01 không vẽ), bật ở «Cột».
+- Kiểm thử: `supabase/tests/database/991_ghi_danh_co_so_mon_khoi.test.sql`, `src/pages/ghi-danh/enrollGroup.test.ts`.
