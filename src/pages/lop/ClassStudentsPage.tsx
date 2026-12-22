@@ -1,5 +1,5 @@
 // LOP-09 Học sinh của lớp (danh sách, khuôn K03; canvas 9933 khung LOP09): mọi dòng xếp lớp của một lớp, đang học và đã rời. Lọc, tìm, sắp xếp, phân trang ở máy chủ
-// (app.list_class_students). «Xếp thêm» dẫn tới danh sách Ghi danh lọc Chờ xếp lớp. «Xuất» chưa làm: ma trận quyền chưa có quyền Xuất cho phân hệ Lớp (chờ anh chốt).
+// (app.list_class_students). «Xếp thêm» dẫn tới danh sách Ghi danh lọc Chờ xếp lớp, đúng cơ sở của lớp, mang lớp đích theo (Soi UX LOP-03). «Xuất» chưa làm: ma trận quyền chưa có quyền Xuất cho phân hệ Lớp (chờ anh chốt).
 import { useCrumbTail } from '../../layout/CrumbTail';
 import {
   isPlainObject,
@@ -24,6 +24,7 @@ import {
   buildClassStudentFilters,
   classStudentGroupFilter,
   classStudentSortParam,
+  addMoreHref,
   classTitleLabel,
   useClassStudentGroupCounts,
   useClassStudentPage,
@@ -31,6 +32,7 @@ import {
 } from './classStudents';
 import { buildClassStudentsConfig } from './classStudentsConfig';
 import { useNavigateFrom } from '../../layout/crumbTrail';
+import { useLegacyHoldFrom } from '../ghi-danh/useLegacyHoldFrom';
 
 export function ClassStudentsPage() {
   const { id } = useParams();
@@ -97,6 +99,12 @@ export function ClassStudentsPage() {
     [grouped, counts.data, state.group, leaves.leaves, leaves.more],
   );
   const rows = list.data?.rows ?? [];
+  // Mig 990: một lần gọi cho các em Bảo lưu đang hiện, lấy ngày bảo lưu theo dữ liệu cũ.
+  const legacyHold = useLegacyHoldFrom(
+    rows
+      .filter((r) => r.enrollment_status === 'BAO_LUU' && !r.end_date)
+      .map((r) => r.enrollment_id),
+  );
   const total = grouped ? (counts.data?.total ?? 0) : (list.data?.total ?? 0);
   const activeQuery = grouped ? counts : list;
   const errorText = activeQuery.isError ? errorOf(activeQuery.error).message : null;
@@ -108,8 +116,9 @@ export function ClassStudentsPage() {
         modes: catalogs.options('STUDY_MODE'),
         modeName: (code) => (code ? (catalogs.name('STUDY_MODE', code) ?? code) : '—'),
         statusName: (code) => catalogs.name('ENROLLMENT_STATUS', code),
+        legacyHoldFrom: (enrollmentId) => legacyHold.data?.get(enrollmentId),
       }),
-    [catalogs, classRecord],
+    [catalogs, classRecord, legacyHold.data],
   );
   const canAssign = access.can('ENROLLMENT', 'SUA');
 
@@ -142,7 +151,7 @@ export function ClassStudentsPage() {
               {
                 label: 'Xếp thêm',
                 icon: 'plus' as const,
-                onClick: () => openFrom('/crm/ghi-danh?loc=cho-xep-lop'),
+                onClick: () => openFrom(addMoreHref(id, classRecord)),
               },
             ]
           : []),

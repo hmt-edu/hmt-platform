@@ -52,7 +52,7 @@ screens: [K03]
 
 ## Favorites và Save to Favorites (lưu bộ lọc)
 1. Đặt các bộ lọc như trên.
-2. Ở hàng chip bấm **Save to Favorites** (hộp «Lưu bộ lọc hiện tại»), nhập «Tên bộ lọc». Người có quyền còn thấy ô «Dùng cho mọi người» để chia sẻ (bộ đã chia sẻ hiện nhãn «Dùng chung»).
+2. Ở hàng chip bấm **Save to Favorites** (trong menu Favorites cũng có nút cùng tên; chưa có điều kiện nào thì nút mờ), nhập «Tên bộ lọc». Người có quyền còn thấy ô «Dùng cho mọi người» để chia sẻ (bộ đã chia sẻ hiện nhãn «Dùng chung»).
    [ẢNH: danh-sach-luu-bo-loc]
 3. Dùng lại: bấm **Favorites**, hộp «Bộ lọc của tôi» liệt kê bộ đã lưu; bấm tên để áp dụng.
    [ẢNH: danh-sach-favorites]

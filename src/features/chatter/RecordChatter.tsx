@@ -1,5 +1,6 @@
 // Nối Chatter (CHUNG-22) với cơ sở dữ liệu: ghi chú (app.record_notes), lịch sử (app.record_history),
 // gửi ghi chú có nhắc tên (app.add_note_mentioning), gợi ý đồng nghiệp (app.mention_candidates).
+import { RECORD_SUMMARY_ROOT } from '../record360/useRecordSummary';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useMemo, useState, type ReactNode } from 'react';
 import { FORBIDDEN_CODE, HmtError, rpc, useDb } from '../../lib/db';
@@ -53,6 +54,14 @@ export function RecordChatter({
   const toast = useToast();
   const contacts = CONTACT_ENTITIES.includes(entityType);
   const [logging, setLogging] = useState(false);
+  // Lưu liên hệ xong chuyển sang bộ lọc «Liên hệ» để thấy ngay dòng vừa lưu (kiểm staging 22/12).
+  // Số âm để không trùng số `seq` của nút ngoài; bấm nút ngoài sau đó thì nút ngoài thắng.
+  const [savedFocus, setSavedFocus] = useState<ChatterFocus | undefined>(undefined);
+  const [extSeq, setExtSeq] = useState(focus?.seq ?? 0);
+  if ((focus?.seq ?? 0) !== extSeq) {
+    setExtSeq(focus?.seq ?? 0);
+    setSavedFocus(undefined);
+  }
   const query = useQuery({
     queryKey,
     queryFn: async () => {
@@ -84,7 +93,7 @@ export function RecordChatter({
     <>
       <Chatter
         contacts={contacts}
-        focus={focus}
+        focus={savedFocus ?? focus}
         entries={entries}
         status={
           query.isPending ? 'loading' : forbidden ? 'forbidden' : query.isError ? 'error' : 'ready'
@@ -127,8 +136,13 @@ export function RecordChatter({
           entityId={entityId}
           onClose={() => setLogging(false)}
           onSaved={async () => {
-            await queryClient.invalidateQueries({ queryKey });
+            // Soi UX 22/12 (KH-L1 dòng 5): ô «Lần liên hệ cuối» ở đầu hồ sơ đổi ngay sau khi lưu liên hệ.
+            await Promise.all([
+              queryClient.invalidateQueries({ queryKey }),
+              queryClient.invalidateQueries({ queryKey: [RECORD_SUMMARY_ROOT] }),
+            ]);
             toast({ title: 'Đã lưu liên hệ.' });
+            setSavedFocus((f) => ({ target: 'contacts', seq: (f?.seq ?? 0) - 1 }));
           }}
         />
       )}

@@ -9,13 +9,21 @@ export type ContactDraft = {
 
 export type ContactErrors = { channel?: string; result?: string; body?: string; next?: string };
 
-export function contactErrors(draft: ContactDraft, nextAt: Date | null, now: Date): ContactErrors {
+/** requiresNext: kết quả đang chọn có cờ «bắt buộc hẹn lại» ở danh mục (mig 981, vd Hẹn gọi lại). */
+export function contactErrors(
+  draft: ContactDraft,
+  nextAt: Date | null,
+  now: Date,
+  requiresNext = false,
+): ContactErrors {
   const errors: ContactErrors = {};
   if (draft.channel === '') errors.channel = 'Chọn kênh liên hệ.';
   if (draft.result === '') errors.result = 'Chọn kết quả liên hệ.';
   if (draft.body.trim() === '') errors.body = 'Nhập nội dung trao đổi.';
   const wantsNext = draft.nextDate !== null || draft.nextTime !== '';
-  if (wantsNext && nextAt === null) errors.next = 'Hẹn lần sau cần cả ngày và giờ.';
+  if (requiresNext && !wantsNext)
+    errors.next = 'Kết quả này cần hẹn lần sau: chọn ngày và giờ gọi lại.';
+  else if (wantsNext && nextAt === null) errors.next = 'Hẹn lần sau cần cả ngày và giờ.';
   else if (nextAt !== null && nextAt.getTime() <= now.getTime())
     errors.next = 'Hẹn lần sau phải sau thời điểm hiện tại.';
   return errors;

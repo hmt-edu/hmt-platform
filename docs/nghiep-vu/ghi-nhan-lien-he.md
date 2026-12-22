@@ -9,3 +9,8 @@
 | Hàm `app.record_notes` | Trả thêm `contact_channel`, `contact_result` (tên) |
 | Hàm `app.create_appointment` | Thêm `p_parent_id`, `p_student_id` |
 | Các hàm lịch hẹn | Danh sách, Group By, xuất, dời, giao, hoàn thành, «Việc của tôi» hiểu lịch gắn PH/HS; lọc thêm `parent_id`, `student_id`, loại `PARENT`, `STUDENT` |
+
+## Mig 981: kết quả «bắt buộc hẹn lại» (Soi UX Khách hàng dòng 6, Chat 21:20 22/12)
+- Danh mục `CONTACT_RESULT` có thuộc tính `extra.requires_next`; bật sẵn cho «Hẹn gọi lại» (`HEN_GOI_LAI`). Admin bật/tắt cho kết quả khác, không viết cứng mã trong hàm.
+- `app.log_contact` (chép bản 694): kết quả có cờ mà không có giờ hẹn lần sau thì chặn `HMT_CAN_HEN_LAN_SAU`; có giờ thì tự tạo lịch hẹn như R-CRM-42.
+- Hộp «Ghi nhận liên hệ»: chọn kết quả có cờ thì nhãn đổi thành «Hẹn lần sau *» và kiểm sớm.

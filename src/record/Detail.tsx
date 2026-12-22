@@ -3,7 +3,7 @@
 // "Ghi chú & hoạt động". Ba chế độ: xem, sửa, tạo mới. Theo quyết định 13/10: mọi nút "Tạo" mở thẳng khuôn
 // này ở trạng thái trống; giai đoạn, nút liên kết, ghi chú mờ cho đến khi lưu (khác gói v4: không có ngăn
 // kéo "Tạo nhanh").
-import type { ReactNode } from 'react';
+import { useState, type ReactNode } from 'react';
 import { Button, IconButton } from '../ui/Button';
 import { cn } from '../ui/cn';
 import { Icon, type IconName } from '../ui/icons';
@@ -79,7 +79,10 @@ export function SmartButtons({
               {/* Tên đọc lấy từ chính chữ trong nút («Nhãn số», luật axe label-content-name-mismatch); chữ trong DOM là nhãn rồi số, hiển thị số trên nhãn dưới nhờ flex-col-reverse. */}
               <span className="flex min-w-0 flex-col">
                 <span className="flex min-w-0 flex-col-reverse">
-                  <span className="block truncate text-caption text-fg-muted">{item.label}</span>
+                  {/* Soi UX Đào tạo dòng 53 (UX-C08): nhãn dài xuống dòng (tối đa hai dòng), không cắt «Nhận xét buổi (…». */}
+                  <span className="line-clamp-2 text-caption break-words text-fg-muted">
+                    {item.label}
+                  </span>
                   <b className="tabular block text-h3 font-semibold">
                     {item.countText ?? item.count}
                   </b>
@@ -87,7 +90,7 @@ export function SmartButtons({
                 {item.note && (
                   <span
                     className={cn(
-                      'block truncate text-caption',
+                      'line-clamp-2 text-caption break-words',
                       item.tone === 'danger' ? 'text-danger' : 'text-fg-muted',
                     )}
                   >
@@ -201,8 +204,11 @@ export type DetailPager = {
   onNext?: (() => void) | undefined;
 };
 
+const COPIED_MS = 1_500; // allow-number: thời gian hiện dấu tích sau khi chép, không phải số nghiệp vụ
+
 export function RecordDetail({
   kind,
+  code,
   title,
   mode,
   dirty = false,
@@ -237,6 +243,11 @@ export function RecordDetail({
 }: {
   /** Tên loại bản ghi ở thanh trên ("Cơ hội"). */
   kind: string;
+  /**
+   * Mã nghiệp vụ (LD000424, CO003856, PKT000130) cạnh chữ loại bản ghi, có nút chép (Soi UX 22/12, lô TS-L3):
+   * khách gọi đọc mã là đối chiếu được ngay trên màn. Bỏ trống khi Tạo mới.
+   */
+  code?: string | undefined;
   /** Tên bản ghi to ở đầu thân (rỗng khi Tạo mới). */
   title: string;
   mode: DetailMode;
@@ -307,6 +318,7 @@ export function RecordDetail({
         )}
       >
         <h1 className="mr-1 font-display text-h2">{kind}</h1>
+        {code && !creating && <RecordCode code={code} />}
         {editing ? (
           <>
             <Button
@@ -453,5 +465,29 @@ export function RecordDetail({
         )}
       </div>
     </div>
+  );
+}
+
+/** Mã bản ghi ở thanh tiêu đề: chữ đều cột, nút chép đổi thành dấu tích trong chốc lát khi đã chép. */
+function RecordCode({ code }: { code: string }) {
+  const [copied, setCopied] = useState(false);
+  async function copy() {
+    try {
+      await navigator.clipboard.writeText(code);
+      setCopied(true);
+      window.setTimeout(() => setCopied(false), COPIED_MS);
+    } catch {
+      setCopied(false);
+    }
+  }
+  return (
+    <span className="mr-1 inline-flex items-center gap-0.5 font-mono text-body text-fg-muted">
+      {code}
+      <IconButton
+        icon={copied ? 'checkMark' : 'copy'}
+        label={copied ? `Đã chép mã ${code}` : `Chép mã ${code}`}
+        onClick={() => void copy()}
+      />
+    </span>
   );
 }

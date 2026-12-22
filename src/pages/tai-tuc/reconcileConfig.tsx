@@ -1,6 +1,6 @@
 // Cấu hình bảng TT-04 Đối chiếu tái tục theo tháng (canvas 9933 TT04) cho khuôn K03. Cột: Học sinh, Lớp, Ghi danh (n), Cơ sở, Giờ còn, Hết giờ dự kiến,
 // Campaign, Lý do chưa có phiếu, Xử lý. Lọc, tìm kiếm, phân trang làm ở máy chủ; tháng đổi bằng bộ lọc Campaign. Ghi danh (n): số đếm, bấm mở danh sách mã.
-import { formatDate } from '../../lib/format';
+import { formatDate, formatNumber } from '../../lib/format';
 import type { AccessView } from '../../nav/access';
 import { Button } from '../../ui/Button';
 import { Tag } from '../../ui/Data';
@@ -46,7 +46,7 @@ export function buildReconcileConfig(
       {
         key: 'hours',
         label: 'Giờ còn',
-        render: (r) => (r.hours_left === null ? MUTED : r.hours_left),
+        render: (r) => (r.hours_left === null ? MUTED : formatNumber(r.hours_left)),
       },
       {
         key: 'end',

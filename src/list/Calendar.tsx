@@ -7,6 +7,7 @@ import { Icon, type IconName } from '../ui/icons';
 import { Popover } from '../ui/Overlays';
 import {
   addDays,
+  hourRange,
   layoutDay,
   monthGrid,
   sameDay,
@@ -66,8 +67,8 @@ export function CalendarView({
   anchor,
   onAnchorChange,
   today = vnToday(),
-  startHour,
-  endHour,
+  startHour: baseStartHour,
+  endHour: baseEndHour,
   resources,
   resourceMode = 'all',
   onResourceModeChange,
@@ -106,6 +107,12 @@ export function CalendarView({
   );
   const nowWall = useMemo(() => (now ? vnWall(now) : undefined), [now]);
   const kindOf = (key: string) => kinds.find((k) => k.key === key);
+  // Soi UX 22/12 (TS-L7 dòng 43): phiếu 23:15 bị nhét dưới đáy lưới 07–21. Lưới tự mở rộng tới giờ sớm nhất và
+  // muộn nhất có sự kiện; không có sự kiện ngoài khung thì giữ khung mặc định của màn.
+  const { startHour, endHour } = useMemo(
+    () => hourRange(events, baseStartHour, baseEndHour),
+    [events, baseStartHour, baseEndHour],
+  );
   const hours = Array.from({ length: endHour - startHour + 1 }, (_, i) => startHour + i);
   const step = mode === 'day' ? 1 : mode === 'week' ? 7 : 0;
   const shift = (n: number) =>
@@ -143,7 +150,8 @@ export function CalendarView({
         toneClass={done || cancelled ? TONE.neutral : TONE[kind?.tone ?? 'neutral']}
         cancelled={cancelled}
         done={done}
-        kindLabel={kind?.label ?? e.kind}
+        // Kiểm staging 22/12: loại không khai báo (vd phiếu Hoàn thành) thì không đọc mã thô «COMPLETED:»; trạng thái đã đọc ở cuối.
+        kindLabel={kind?.label ?? ''}
         renderDetail={renderDetail}
       />
     );
@@ -452,11 +460,12 @@ function EventButton({
           )}
         >
           {/* Tên đọc lấy từ chính chữ trong thẻ (luật axe label-content-name-mismatch): loại sự kiện ở đầu, trạng thái ở cuối chỉ cho trình đọc màn hình. */}
-          <span className="sr-only">{kindLabel}: </span>
+          {kindLabel !== '' && <span className="sr-only">{kindLabel}: </span>}
           <b
             className={cn(
               'flex items-center gap-1 truncate font-semibold whitespace-nowrap',
-              (done || cancelled) && 'line-through',
+              // Chỉ Huỷ gạch ngang; Hoàn thành gạch ngang trông như đã huỷ (Soi UX 22/12, TS-L7 dòng 43).
+              cancelled && 'line-through',
             )}
           >
             <Icon name={icon} size={16} className="shrink-0" />

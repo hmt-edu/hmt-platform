@@ -45,6 +45,8 @@ Mig 771 (anh Trường 01/12): lớp riêng cũng chia Cơ bản/Nâng cao. `cre
 
 Mig 787 (D1(b), 02/12): `create_order_from_quotation` thêm bản 4 tham số `(báo giá, số dòng, điều khoản, p_line_classes jsonb)`: chọn lớp và ngày vào lớp ngay khi tạo đơn từ báo giá, `p_line_classes = [{line_no (dòng báo giá), class_id, enrol_start_date}]`, kiểm bằng `check_order_line_class` và `assert_enrol_start_date` như đường cơ hội (mig 778); đơn tái tục xếp lớp theo phiếu nên không nhận. Chữ ký 3 tham số cũ giữ làm lớp mỏng gọi bản mới, không truyền lớp.
 
+Mig 957 (22/12, Soi UX LOP-03): `enrollment_list` và `enrollment_group_counts` thêm bộ lọc `fits_class_id`, dùng hàm con nội bộ `enrollment_fits_class(gói, môn, lớp)` (cùng luật môn, khối với `enrollment_matching_classes`, mig 931; không gọi thẳng được). Màn «Xếp thêm» của lớp truyền lớp đích.
+
 Mig 784 (D2 phần đọc, 02/12): cờ «Lệch lịch» (mig 781) ra màn đọc. `enrollment_list` và `enrollment_group_counts` thêm bộ lọc `schedule_off` (true: đang lệch, false: không) và mỗi dòng trả `schedule_off`, `schedule_off_reason`; `list_classes` và `class_group_counts` thêm bộ lọc `schedule_off` (lớp có em đang lệch) và `list_classes` trả `schedule_off_count`. Quyền và phạm vi như cũ.
 
 Mig 775 (Gói 2, 01/12): các màn ĐỌC lớp theo cấp thật. `list_classes` trả `private_type_code`, `private_type_name`; bộ lọc `class_type_code` CB/NC khớp cả lớp riêng cùng cấp (giá trị cũ LR vẫn lọc mọi lớp riêng để Favorites đã lưu không gãy); thêm bộ lọc `org_code` (CHUNG/RIENG, giá trị lạ báo HMT_THAM_SO_SAI). `class_group_counts` cùng bộ lọc, nhóm «Phân loại» theo `coalesce(private_type_code, class_type_code)`. `teacher_class_overview` trả `private_type_name` để tên lớp cổng GV ghi «Lớp riêng · Nâng cao».
@@ -109,7 +111,7 @@ Luật: R-GD-05 (hàng chờ CHỈ ghi danh Chờ xếp lớp), R-GD-04 (sổ gi
 
 | Hàm | Ai | Việc |
 | --- | --- | --- |
-| `enrollment_list(bộ lọc, sắp xếp, số dòng, bỏ qua)` | Ghi danh · Xem (toàn hệ thống, cơ sở) | GD-01. Lọc q, status[], branch_id, class_id, student_id, parent_id, order_id (ghi danh của một đơn, migration 772; `enrollment_group_counts` cùng bộ lọc); sắp code_desc, code_asc, student_asc, student_desc, remaining_asc, remaining_desc; kết quả {total, rows} kèm giờ cấp, đã học, còn lại. |
+| `enrollment_list(bộ lọc, sắp xếp, số dòng, bỏ qua)` | Ghi danh · Xem (toàn hệ thống, cơ sở) | GD-01. Lọc q, status[], branch_id, class_id, student_id, parent_id, order_id (ghi danh của một đơn, migration 772; `enrollment_group_counts` cùng bộ lọc), fits_class_id (chỉ ghi danh xếp được vào lớp đó theo môn, khối của gói, ghi danh không gói theo môn; «Xếp thêm», migration 957, cả hai hàm); sắp code_desc, code_asc, student_asc, student_desc, remaining_asc, remaining_desc; kết quả {total, rows} kèm giờ cấp, đã học, còn lại. |
 | `enrollment_group_counts(bộ lọc, trường nhóm[])` | Ghi danh · Xem | Group By ở máy chủ (E65, migration 512): số đếm theo một đến hai trường (hình thức học, lớp hiện tại, tình trạng); cùng phạm vi và bộ lọc với `enrollment_list`, mở nhóm bằng `delivery_mode_code`, `class_id`, `status`, `no_class`. Lỗi `HMT_NHOM_SAI` khi trường lạ, trùng hoặc quá hai cấp. |
 | `enrollment_queue(bộ lọc, số dòng, bỏ qua)` | Ghi danh · Sửa | GD-06. Chỉ ghi danh Chờ xếp lớp, cũ nhất trước. |
 | `enrollment_record(id)` | Ghi danh · Xem | GD-02. Thông tin, quỹ giờ, dòng xếp lớp kèm giờ đã học tại lớp. Ngày hết giờ dự kiến và hạn gói chưa tính (null). |
@@ -286,6 +288,7 @@ Luật R-GIO-06, 07, 09, 11, 12; R-GV-05. Sổ giờ (`deduct_session_hours`) kh
 |---|---|---|
 | `finish_session(buổi)` | Điểm danh · Sửa theo phạm vi (giáo viên, trợ giảng của buổi; vận hành, quản lý cơ sở, Admin) | Hoàn thành tay. Đủ điều kiện thì Hoàn thành; chưa đủ thì trả `{done:false, missing:[…]}` |
 | `bulk_finish_sessions(buổi[], lý do)` | Điểm danh · Duyệt ở cơ sở của từng buổi | Hoàn thành hàng loạt; trả `{done, skipped:[{session_id, class_code, session_no, reason}]}`. Số buổi tối đa: tham số `session_bulk_done_max` |
+| `bulk_finish_sessions_preview(buổi[])` | Như Done hàng loạt | Mig 965: xem trước, chạy đúng luật loại buổi trong giao dịch con rồi hoàn lại (không ghi gì); trả `{ready:[{session_id, class_code, session_no}], skipped:[…, reason]}`. Hộp Hoàn thành hàng loạt gọi khi mở. |
 | `enter_for_teacher(buổi, loại, dữ liệu, lý do)` | Điểm danh · Duyệt | Nhập thay `DIEM_DANH`, `NHAN_XET`, `DIEM`, `BTVN` khi buổi chưa Hoàn thành; ghi `session_proxy_entry` |
 | `session_done_info(buổi)` | Buổi · Xem phía vận hành (như `session_record`) | Cho BUOI-02 (mig 692): cách hoàn tất, người bấm, lý do, cờ Thiếu nhận xét, điều còn thiếu, các lượt nhập thay (mig 698: chỉ người có Điểm danh · Duyệt thấy) |
 
@@ -322,9 +325,45 @@ Luật R-GIO-06, 07, 09, 11, 12; R-GV-05. Sổ giờ (`deduct_session_hours`) kh
 | `app.refresh_staff_note()` | Trigger `class_session_refresh_staff_note` (BEFORE UPDATE OF teacher_id, assistant_id, khi có staff_note) | Tính lại nhãn theo vai còn thiếu: gán giáo viên thì nhãn còn «Cần xếp trợ giảng» (nếu thiếu), gán đủ thì nhãn về NULL. Mọi đường gán người (đổi người dạy, dạy thay) đều qua. |
 - Giao diện: bộ lọc Nhãn của danh sách buổi có «Cần xếp giáo viên» (`filters.labels = ['CAN_XEP_GV']`); tab Buổi học của lớp mở danh sách buổi lọc theo lớp nên cũng hiện nhãn.
 
+## Huỷ lớp: buổi «Huỷ · Theo lớp» (migration 943, Soi UX 22/12)
+- Cột `class_session.cancelled_with_class` (mặc định false). `app.transition_class` khi huỷ lớp: buổi Nháp, Chốt lịch chuyển `HUY_KHONG_PHI` như cũ (không tính phí, đếm là buổi huỷ) và bật cờ; huỷ lớp bắt buộc lý do (`HMT_LOP_CAN_LY_DO`). Dữ liệu cũ: buổi `HUY_KHONG_PHI` của lớp đang Huỷ được bật cờ.
+- `app.session_status_display_name(tên danh mục, cờ)`: có cờ thì «Huỷ · Theo lớp». `app.session_list`, `app.session_record` dùng tên này ở `status_name` và trả thêm `cancelled_with_class`.
+- `app.class_cancel_preview(lớp)` (Lớp · Xem): `{sessions, students}` cho hộp Huỷ lớp nêu hậu quả.
+- Chưa đổi: Group By theo tình trạng vẫn gom theo mã; cổng Giáo viên chỉ hiện «Huỷ»; màn Ngày nghỉ dùng nhãn theo mã.
+- Kiểm thử: `supabase/tests/database/943_huy_lop_buoi_theo_lop.test.sql`.
+
 ## Dời buổi: chặn ngày đã qua (migration 944, Soi UX 22/12)
 - `app.move_session`: dời sang ngày trước hôm nay (giờ Việt Nam) bị chặn `HMT_BUOI_NGAY_DA_QUA`. Giữ nguyên ngày cũ (buổi đã qua chưa Done, chỉ đổi giờ, phòng) vẫn được. Ngày trước ngày khai giảng của lớp: CHỈ cảnh báo, thêm câu vào `warnings` của kết quả.
 - `app.session_move_check` trả thêm `past_date` (ngày bị chặn) và `before_start` (câu cảnh báo trước khai giảng hoặc null). Hàm con nội bộ: `app.session_move_is_past`, `app.session_move_before_start_warning` (không cấp cho giao diện).
 - Không đổi: phiếu Đổi lịch đã duyệt (`app.apply_session_move`, mig 429) không chặn ngày đã qua.
 - Hộp Dời buổi: khoá Xác nhận khi ngày đã qua hoặc không đổi gì (`canSubmitMove`), hiện cảnh báo trước khai giảng.
 - Kiểm thử: `supabase/tests/database/944_doi_buoi_chan_ngay_da_qua.test.sql`, `src/pages/buoi/sessionLogic.test.ts`.
+
+## Hết giờ dự kiến một cách cho mọi màn (migration 980, Code D 22/12/2026)
+
+- Cách tính (Chat chốt 22/12 20:52): lịch buổi thật trước (`app.enrollment_expected_end`, mig 712); lịch hiện có chưa đủ giờ thì ước tính theo Time Table (giờ còn / giờ mỗi tuần × 7 ngày, `app.class_timetable_end`); không có cả hai thì trống, giao diện ghi «Chưa có lịch».
+- `app.enrollment_projected_end(ghi danh)` cho GD-01, GD-02; `app.class_member_projected_end(học sinh, lớp)` cho GD-07, LOP-03 (gom mọi ghi danh còn hiệu lực của em ở lớp). Hai hàm trong, chỉ gọi từ hàm đọc; pgTAP 980 so bốn màn ra cùng một ngày.
+- `app.enrollment_record`: `hours.adjusted` (Điều chỉnh + Chuyển phí), để Cấp + Tặng − Học ± Điều chỉnh = Còn lại.
+- `app.enrollment_list`: `gifted_hours`, `class_start_date`, `expected_end` (chỉ dòng của trang).
+- `app.list_expiring_enrollments`: sắp theo Giờ còn (`p_filters.sort` = `hours_asc` mặc định | `hours_desc`); ngày hiện ra tính như trên chỉ cho dòng của trang. Cờ tình trạng (Sắp hết giờ…) vẫn theo ước tính Time Table của `app.expiring_enrollment_rows` (tính cho mọi dòng). Không sắp theo Hết giờ dự kiến (phải tính cho mọi dòng).
+- `app.list_class_students`: `expected_end`, `below_threshold` (giờ còn ≤ `upsale_hours_left_threshold` của cơ sở lớp).
+
+## Đào tạo Lô 3 phần máy chủ (migration 973, Code D 22/12/2026)
+
+- Huỷ buổi: lý do của trung tâm thêm «Khác» (`TT_KHAC`, cần ghi chú). `app.cancel_session` (chép bản 808) xét trung tâm/học sinh theo cột `applies_to` (anh chốt 16/10), không theo tiền tố mã; giao diện cũng lọc lý do theo cột này. Buổi huỷ nhớ buổi thêm vào cuối lịch (`class_session.replacement_session_id`); `app.session_replacement(buổi)` (Buổi · Xem) trả buổi đó để trang buổi hiện «Buổi thay thế».
+- Đóng lớp: `app.class_close_check(lớp)` (Lớp · Xem ở cơ sở lớp) liệt kê em còn giờ (ghi danh, số giờ) để hộp Đóng lớp báo trước và khoá nút; luật chặn vẫn ở `app.transition_class` (R-LOP-04).
+- Bảng Điểm danh: bấm lại ô «Vận hành» đang chọn thì xoá về trống khi buổi chưa Done (Chat chốt 22/12, dòng 106); buổi Done khoá như cũ.
+- Người trình không tự Xác nhận, Duyệt lớp của mình (Soi UX dòng 119, Chat chọn B 22/12): `app.transition_class` (chép bản 689) báo `HMT_LOP_TU_DUYET`, trừ Admin. Tham số `class_self_approval_allowed` (BOOL, mặc định Không, ghi đè theo cơ sở) cho cơ sở chỉ có một người duyệt. `supabase/seed.sql` chỉ bật Có ở local và CI (biến `hmt.cho_phep_seed_local`), staging và chạy thật theo mặc định.
+
+## Danh sách Lớp sắp xếp nhiều cột (migration 1015, Code D 23/12/2026; trước đánh số 1010)
+
+- Soi UX Đào tạo dòng 11: `app.list_classes` nhận thêm `p_sort` = `subject_asc|desc` (theo tên môn), `branch_asc|desc` (mã cơ sở), `size_asc|desc` (sĩ số đang xếp), `start_asc` (ngoài `code_asc|desc`, `start_desc`). Sắp ở máy chủ trên toàn bộ dòng đã lọc rồi mới phân trang; giá trị lạ về theo mã.
+- Sửa thẳng trên thân đang chạy (`pg_get_functiondef`, hai chỗ thay), giữ bản vá che mã cũ của 1011.
+- Kiểm thử: `1015_lop_sap_xep_cot`.
+
+## Kết thúc dự kiến của lớp chưa sinh buổi (migration 1013, Code D 23/12/2026)
+
+- Soi UX Đào tạo dòng 109: lớp Nháp, Đã trình… (chưa có buổi) xem trước có «Kết thúc dự kiến» nhưng hồ sơ lớp ghi «chưa tính», vì `class.expected_end_date` chỉ ghi khi sinh buổi.
+- `app.class_projected_end_date(lớp)` (hàm trong): lớp chưa có buổi nào thì tính từ Time Table đang dùng bằng `app.compute_class_schedule` (cùng cách `app.preview_class_end_date`, bỏ ngày nghỉ lễ); đã có buổi thì null.
+- `app.get_class_record` (sửa thẳng trên thân đang chạy bằng `pg_get_functiondef`, giữ bản vá của migration khác như 1011) trả `expected_end_date` = ngày đã lưu, không có thì (1). Chỉ đọc, không ghi bảng.
+- Kiểm thử: `1013_lop_ket_thuc_du_kien_truoc_duyet`.

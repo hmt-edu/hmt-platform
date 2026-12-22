@@ -172,6 +172,8 @@ function OpportunityView({ record }: { record: OppRecord }) {
   const [l8dOpen, setL8dOpen] = useState(false);
   const [testOpen, setTestOpen] = useState(false);
   const [stopOpen, setStopOpen] = useState(false);
+  // Soi UX 22/12 (TS-L6 dòng 38): «Chăm sóc lại» hiện đúng chỗ nút «Dừng chăm sóc» vừa bấm, nên hỏi lại trước khi mở.
+  const [resumeOpen, setResumeOpen] = useState(false);
   const [renewOpen, setRenewOpen] = useState(false);
   const [careBusy, setCareBusy] = useState(false);
   const [careError, setCareError] = useState<string | null>(null);
@@ -282,6 +284,7 @@ function OpportunityView({ record }: { record: OppRecord }) {
     try {
       await resumeOpportunityCare(supabase, record.id);
       await refreshRecord();
+      setResumeOpen(false);
       toast({ title: `Đã chăm sóc lại ${record.code}.` });
     } catch (e) {
       setCareError(errorOf(e).message);
@@ -405,6 +408,7 @@ function OpportunityView({ record }: { record: OppRecord }) {
     <>
       <RecordDetail
         kind="Cơ hội"
+        code={record.code}
         title={title}
         mode={mode}
         dirty={dirty}
@@ -426,19 +430,11 @@ function OpportunityView({ record }: { record: OppRecord }) {
           ) : undefined
         }
         menu={
-          canAssign || canMerge
+          canMerge
             ? {
                 label: 'Hành động',
                 items: [
-                  ...(canAssign
-                    ? [
-                        {
-                          kind: 'action' as const,
-                          label: 'Giao người phụ trách',
-                          onSelect: () => setAssignOpen(true),
-                        },
-                      ]
-                    : []),
+                  // Soi UX 22/12 (TS-L9 dòng 21): giao người phụ trách chỉ một lối là nút «Assign» đầu trang.
                   ...(canMerge
                     ? [
                         {
@@ -459,6 +455,8 @@ function OpportunityView({ record }: { record: OppRecord }) {
                 steps: stageSteps,
                 current: record.stage_code,
                 forwardOnly: true,
+                // Soi UX 22/12 (TS-L6 dòng 33): tám bước L1–L8 co vừa khung, không phải cuộn ngang.
+                fit: true,
                 onSelect: (step) => {
                   if (merged) return;
                   if (lost) {
@@ -505,12 +503,18 @@ function OpportunityView({ record }: { record: OppRecord }) {
             )}
             {/* Q-46: Dừng chăm sóc / Chăm sóc lại; Q-48: Tái khai thác (cơ hội đang dừng). Canvas chưa có khung, dựng theo khuôn TS-09. */}
             {canEdit && care.data && !lost && (
-              <Button variant="secondary" onClick={() => setStopOpen(true)}>
+              // Kiểm staging 22/12: có đơn đã duyệt thì khoá nút kèm lý do, không mở hộp đủ ô rồi mới báo đỏ.
+              <Button
+                variant="secondary"
+                disabled={care.data.blocker !== null}
+                title={care.data.blocker?.message}
+                onClick={() => setStopOpen(true)}
+              >
                 Dừng chăm sóc
               </Button>
             )}
             {canEdit && lost && (
-              <Button variant="secondary" loading={careBusy} onClick={() => void resume()}>
+              <Button variant="secondary" onClick={() => setResumeOpen(true)}>
                 Chăm sóc lại
               </Button>
             )}
@@ -660,7 +664,7 @@ function OpportunityView({ record }: { record: OppRecord }) {
                     }
                     onClick={() => setTestOpen(true)}
                   >
-                    Tạo lịch Test
+                    Tạo phiếu Test
                   </Button>
                 )}
               </>
@@ -734,8 +738,8 @@ function OpportunityView({ record }: { record: OppRecord }) {
             firstFields={
               <>
                 {text('student_name', 'Tên học sinh', {
-                  hint: 'bắt buộc từ L5',
-                  placeholder: 'Tên (bắt buộc từ L5)',
+                  hint: 'cần trước khi hẹn test',
+                  placeholder: 'Tên học sinh',
                 })}
                 <DetailField
                   label="Ngày sinh"
@@ -756,7 +760,7 @@ function OpportunityView({ record }: { record: OppRecord }) {
                 />
                 <DetailField
                   label="Năm sinh"
-                  hint="bắt buộc từ L5"
+                  hint="cần trước khi hẹn test"
                   mode={mode}
                   value={view.student_birth_year}
                   error={errors.student_birth_year ?? null}
@@ -765,7 +769,7 @@ function OpportunityView({ record }: { record: OppRecord }) {
                       aria-label="Năm sinh"
                       inputMode="numeric"
                       value={draft.student_birth_year}
-                      placeholder="VD 2012 (bắt buộc từ L5)"
+                      placeholder="VD 2012"
                       onChange={(e) => set('student_birth_year', e.target.value)}
                       aria-invalid={errors.student_birth_year ? true : undefined}
                       className={INPUT_CLASS}
@@ -936,6 +940,7 @@ function OpportunityView({ record }: { record: OppRecord }) {
         noun="cơ hội"
         codes={[record.code]}
         branchCodes={[record.branch_code]}
+        currentOwnerId={record.owner_id}
         onAssign={async (ownerId, ownerName, stage) => {
           await assignRecords(supabase, 'OPPORTUNITY', [record.id], ownerId, stage);
           await refreshRecord();
@@ -976,6 +981,21 @@ function OpportunityView({ record }: { record: OppRecord }) {
           }}
         />
       )}
+      <ConfirmDialog
+        open={resumeOpen}
+        onOpenChange={(open) => {
+          setResumeOpen(open);
+          if (!open) setCareError(null);
+        }}
+        title="Chăm sóc lại cơ hội?"
+        description="Mở lại chính cơ hội này ở giai đoạn đang dừng. Khác Tái khai thác (tạo cơ hội mới từ L1)."
+        summary={[{ label: 'Cơ hội', value: `${record.code} · ${oppTitle(record)}` }]}
+        note="Lịch hẹn, phiếu test, báo giá đã huỷ kèm khi dừng không tự mở lại."
+        confirmLabel="Chăm sóc lại"
+        busy={careBusy}
+        error={careError}
+        onConfirm={() => void resume()}
+      />
       <ConfirmDialog
         open={renewOpen}
         onOpenChange={(open) => {

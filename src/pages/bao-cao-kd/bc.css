@@ -1994,3 +1994,22 @@
   text-decoration: none;
   color: inherit;
 }
+/* Soi UX Báo cáo dòng 14, 15: dòng ghi chú nhỏ (vì sao thiếu cơ sở; khối chưa có). */
+.bc .menu .mnote {
+  margin: 4px 0 0;
+  padding: 8px 10px 4px;
+  border-top: 1px solid var(--border);
+  font-size: 12px;
+  line-height: 1.4;
+  color: var(--text-2);
+  max-width: 260px;
+}
+.bc .grp-note {
+  margin: 2px 12px 8px 40px;
+  font-size: 11px;
+  line-height: 1.4;
+  color: var(--text-2);
+}
+.bc .app.collapsed .grp-note {
+  display: none;
+}

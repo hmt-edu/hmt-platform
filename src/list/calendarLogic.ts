@@ -117,16 +117,23 @@ export function layoutDay(
 ): Placed[] {
   const origin = startOfDay(day).getTime() + startHour * MS_PER_HOUR;
   const limit = startOfDay(day).getTime() + endHour * MS_PER_HOUR;
+  const totalPx = (endHour - startHour) * hourHeight;
   const items = events
     .filter((e) => sameDay(e.start, day))
     .sort((a, b) => a.start.getTime() - b.start.getTime() || a.end.getTime() - b.end.getTime())
     .map((e) => {
       const s = Math.max(origin, Math.min(limit, e.start.getTime()));
       const t = Math.max(s, Math.min(limit, e.end.getTime()));
+      const height = Math.max(minHeight, ((t - s) / MS_PER_HOUR) * hourHeight);
+      // Kiểm staging 22/12 (#1650): phiếu 23:54 được nâng lên chiều cao tối thiểu nên tràn khỏi đáy lưới; đẩy lên cho nằm gọn trong lưới.
+      const top = Math.max(
+        0,
+        Math.min(((s - origin) / MS_PER_HOUR) * hourHeight, totalPx - height),
+      );
       return {
         ...e,
-        top: ((s - origin) / MS_PER_HOUR) * hourHeight,
-        height: Math.max(minHeight, ((t - s) / MS_PER_HOUR) * hourHeight),
+        top,
+        height,
         lane: 0,
         lanes: 1,
       };
@@ -162,4 +169,31 @@ export function layoutDay(
 /** Số mili giây giữa hai ngày theo lịch (dùng để tính "đang ở tuần nào"). */
 export function daysBetween(a: Date, b: Date): number {
   return Math.round((startOfDay(b).getTime() - startOfDay(a).getTime()) / DAY_MS);
+}
+
+const LAST_HOUR = 23; // allow-number: giờ cuối cùng trong ngày
+
+/**
+ * Khung giờ của lưới Ngày/Tuần: mở rộng khung mặc định của màn cho vừa sự kiện sớm nhất và muộn nhất (giờ treo tường,
+ * đã đổi sang giờ Việt Nam). Sự kiện qua nửa đêm thì kéo tới hết 23 giờ.
+ */
+export function hourRange(
+  events: { start: Date; end: Date }[],
+  baseStart: number,
+  baseEnd: number,
+): { startHour: number; endHour: number } {
+  let startHour = baseStart;
+  let endHour = baseEnd;
+  for (const e of events) {
+    startHour = Math.min(startHour, e.start.getHours());
+    const sameDay = e.end.toDateString() === e.start.toDateString();
+    // Kết thúc đúng đầu giờ (09:00) thì giờ cuối là 8; qua ngày hôm sau thì tới 23.
+    const last = !sameDay
+      ? LAST_HOUR
+      : e.end.getMinutes() === 0 && e.end.getHours() > e.start.getHours()
+        ? e.end.getHours() - 1
+        : e.end.getHours();
+    endHour = Math.max(endHour, last);
+  }
+  return { startHour, endHour: Math.min(endHour, LAST_HOUR) };
 }

@@ -74,9 +74,12 @@ export function LopCards({ lop }: { lop: Section<Lop> }) {
       >
         <div className="sck">
           <div>
-            {/* Q-118 (mig 936): số lớn chỉ đếm lớp nhóm; kèm riêng là dòng phụ theo số học sinh đang học kèm. */}
+            {/* Q-118 (mig 936): số lớn chỉ đếm lớp nhóm. Chat 15:06 22/12: vẫn hiện số lớp kèm riêng (bỏ khỏi tổng, không bỏ khỏi màn). */}
             <span>Lớp đang chạy</span>
             <b>{fN(sc.value)}</b>
+            <small>
+              {fN(sc.group_classes)} lớp nhóm · {fN(sc.private_classes)} kèm riêng
+            </small>
             <small>Kèm riêng: {fN(sc.private_students ?? 0)} học sinh đang học kèm</small>
           </div>
           <div>
@@ -158,7 +161,9 @@ function ClassTable() {
   const [kind, setKind] = useState<KindKey>('ALL');
   const q = useClassTable(all ? TABLE_MAX : TABLE_FIRST, kind === 'ALL' ? null : kind);
   const win = useAttendWindowDays().data;
+  // Mig 960 (Q-130): total đếm lớp theo nhóm (Đại + Hình là một lớp); row_total là số dòng của bảng, dùng cho nút Xem thêm và chữ «Xem cả N» (Chat 16:55).
   const total = q.data?.total ?? 0;
+  const rowTotal = q.data?.row_total ?? total;
   const cell = (v: number | null, st: string | null) => {
     const s = statusOf(st);
     return (
@@ -255,11 +260,11 @@ function ClassTable() {
             })}
           </tbody>
         </table>
-        {total > TABLE_FIRST && (
+        {rowTotal > TABLE_FIRST && (
           <button type="button" className="tb-more" onClick={() => setAll((x) => !x)}>
             {all
               ? 'Thu gọn'
-              : `Xem ${total > TABLE_MAX ? `${fN(TABLE_MAX)} / ${fN(total)}` : `cả ${fN(total)}`} lớp`}{' '}
+              : `Xem ${rowTotal > TABLE_MAX ? `${fN(TABLE_MAX)} / ${fN(rowTotal)}` : `cả ${fN(rowTotal)}`} lớp`}{' '}
             →
           </button>
         )}

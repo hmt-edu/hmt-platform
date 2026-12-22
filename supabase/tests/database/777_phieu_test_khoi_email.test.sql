@@ -67,10 +67,13 @@ select app.create_student_test((select id from co), jsonb_build_object('subject_
   'grade_code', (select code from app.catalog_item where catalog_code = 'GRADE' order by sort_order limit 1),
   'mode_code', 'OFFLINE', 'level_code', 'CO_BAN', 'exam_name', 'Toán cơ bản', 'scheduled_at', now() + interval '3 days'));
 
+-- Mig 950: khối tính từ năm sinh; cho hồ sơ năm sinh ngoài khối 1..12 để thấy «Khối đang học» không lấy «Khối test».
+select pg_temp.sudo($$update app.student set birth_year = 1990 where id = (select student_id from app.prospect_student
+  where opportunity_id = (select id from co) and position = 1)$$);
 select is(app.get_opportunity((select id from co)) -> 'students' -> 0 ->> 'grade', null,
           '«Khối đang học» không lấy «Khối test»: đã có phiếu nhưng hồ sơ chưa ghi khối thì vẫn trống');
 
-select pg_temp.sudo($$update app.student set grade = 9 where id = (select student_id from app.prospect_student
+select pg_temp.sudo($$update app.student set birth_year = app.student_birth_year_for_grade(9::smallint, branch_id) where id = (select student_id from app.prospect_student
   where opportunity_id = (select id from co) and position = 1)$$);
 select pg_temp.sudo($$update app.parent set email = 'ph777@example.invalid' where id = (select parent_id from co)$$);
 select app.add_prospect_student('OPPORTUNITY', (select id from co), '{"full_name": "Em Chưa Hồ Sơ", "birth_year": 2014}');

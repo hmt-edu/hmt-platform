@@ -593,9 +593,16 @@ var QUY_DOI_MAU = [
   [
     'LOP_TINH_TRANG',
     'Đóng',
-    'Đã đóng',
+    'Đang chạy',
     '',
-    'lớp đóng: hệ thống không nạp, ghi danh còn giờ vào Chờ xếp lớp',
+    'Q-127: «Đóng» trên Sheet là ngừng tuyển, lớp vẫn chạy',
+  ],
+  [
+    'LOP_TINH_TRANG',
+    'Kết thúc',
+    'Kết thúc',
+    '',
+    'lớp đã kết thúc: lớp riêng nạp ở Đã đóng (mig 966), lớp chung không nạp',
   ],
   ['MON', 'TOÁN', 'Toán', '', 'khối từ 7 nên ghi Đại số / Hình học'],
   ['MON', 'VĂN', 'Ngữ văn', '', ''],

@@ -18,6 +18,9 @@ export type ClassStudentRow = {
   end_date: string | null;
   end_reason: string | null;
   hours_left: number;
+  /** Mig 980 (LOP-03 dòng 25): hết giờ dự kiến (như GD-07) và cờ giờ còn ≤ ngưỡng upsale của cơ sở lớp. */
+  expected_end?: string | null;
+  below_threshold?: boolean;
 };
 export type ClassStudentPage = { total: number; rows: ClassStudentRow[] };
 export type ClassStudentFilters = Record<string, unknown>;
@@ -125,4 +128,18 @@ export function classTitleLabel(c: {
   const grade = c.grade_code.replace(/^K0?/, '');
   const kind = [c.class_type_name?.toLowerCase(), c.level_name].filter(Boolean).join(' ');
   return [`${c.subject_name ?? c.subject_code} ${grade}`, kind].filter((x) => x.trim()).join(' · ');
+}
+
+/** Đường dẫn «Xếp thêm»: Chờ xếp lớp của cơ sở lớp này, lớp đích đi theo để hộp Xếp lớp chọn sẵn (Soi UX LOP-03). */
+export function addMoreHref(
+  classId: string | undefined,
+  cls: { code: string; branch_id: string } | undefined,
+): string {
+  const params = new URLSearchParams({ loc: 'cho-xep-lop' });
+  if (classId && cls) {
+    params.set('lop', classId);
+    params.set('ma-lop', cls.code);
+    params.set('co-so', cls.branch_id);
+  }
+  return `/crm/ghi-danh?${params.toString()}`;
 }

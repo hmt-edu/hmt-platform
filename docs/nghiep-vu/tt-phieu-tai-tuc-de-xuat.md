@@ -20,3 +20,38 @@ Hiện chưa có bảng nào cho phiếu tái tục (chỉ có quyền, tham s�
 
 ## Không làm trong đợt này
 Tab Tình hình học tập (hiện mờ, chưa dùng); phiếu chuyển phí (xem BH, theo R-V2-25 vẫn qua ticket Đề nghị).
+
+## Tái tục Toán lớp chung theo em (migration 963, Q-133, anh chốt 22/12)
+- **Đơn vị phiếu:**
+  - Toán lớp chung (lớp môn DAI, HINH, TOAN, không phải kèm riêng; `app.is_math_group_class`) có MỘT phiếu đang mở mỗi em (`upsale_ticket.unit_code = 'TOAN_CHUNG'`, chỉ mục `upsale_ticket_math_open_uq`), kể cả em Mix hai nhóm, kể cả lớp ở cơ sở khác.
+  - Môn khác và lớp kèm riêng giữ phiếu theo (em, lớp).
+  - Phiếu cũ giữ đơn vị LOP. Em còn phiếu theo lớp đang mở ở một lớp Toán chung thì chưa sinh phiếu theo em.
+- **Bảng `app.upsale_ticket_class`:** các lớp của phiếu Toán (giờ còn, ngày hết từng lớp; `is_active = false` khi em rời lớp).
+  - `upsale_ticket.class_id` là lớp đại diện (lớp hết sớm hơn).
+  - Giờ, ngày của phiếu là tổng giờ (cộng theo ghi danh, không cộng trùng) và ngày hết sớm nhất.
+  - Phiếu thuộc cơ sở tiếp nhận học sinh.
+- **Hàm:**
+  - `app.upsale_math_agg` (số theo em);
+  - `app.upsale_math_refresh` (đóng khi dừng học; đồng bộ lớp, gồm chuyển lớp);
+  - `app.upsale_math_generate` (sinh khi TỔNG giờ ≤ ngưỡng giờ, hoặc lớp hết sớm hơn còn ≤ ngưỡng ngày);
+  - `app.create_upsale_math_ticket` (tạo tay qua `app.create_upsale_ticket`).
+  - `app.generate_upsale_tickets` gọi refresh và generate; phần theo lớp bỏ qua lớp Toán chung.
+- **Kết quả:**
+  - Theo em (`app.bckd_e_tickets`): L8 là Chốt khi đơn đã duyệt có ít nhất một dòng Toán lớp chung (`app.upsale_has_math_line`); đơn chỉ có môn khác thì Mất.
+  - Cột `partial` («Một phần») khi còn lớp đang học chưa được đơn phủ (`app.upsale_class_renewed`: dòng đúng lớp, cùng môn, hoặc môn Toán).
+  - Chiều khối của phiếu Toán theo khối học sinh (mig 950).
+- **Báo cáo:**
+  - M09, M11, M12, đến hạn: đếm theo phiếu (= em). Em chưa có phiếu đến hạn đếm một dòng mỗi em (`app.bckd_e_due`).
+  - M10: thêm `partial` (trong đó N em một phần).
+  - Theo lớp (M17, bảng lớp): `app.bckd_e_ticket_classes`, kết quả từng lớp, lọc theo cơ sở của lớp.
+- **Chưa làm (PR b):** giao diện hồ sơ phiếu (bảng Các lớp), danh sách CSKH, Sắp hết giờ (cột lớp «8A1-Đ, 8A1-H»); đối chiếu tái tục theo tháng (`app.upsale_reconcile_base`) và đơn từ phiếu (`app.create_order_from_upsale_ticket`) vẫn dùng lớp đại diện.
+- **Kiểm thử:** `supabase/tests/database/963_tai_tuc_toan_theo_em.test.sql`; bài 415 đổi lớp thử sang môn Văn để giữ luật phiếu theo lớp.
+
+### Phần b (migration 967, Chat 17:26 và 17:42 22/12)
+- `app.upsale_has_math_line`, `app.upsale_class_renewed`: chỉ dòng gắn lớp Toán lớp chung, hoặc dòng gói Lớp chung (LC) môn Toán không gắn lớp, mới tính là gia hạn. Dòng gói kèm riêng (KR, VIP, VNN) không tính (tránh tỉ lệ tái tục cao giả).
+- M10 theo chuyên cần: `app.bckd_e_ticket_attend` gộp chuyên cần mọi lớp đang học của phiếu Toán (Đại + Hình); phiếu theo lớp như cũ.
+- `app.upsale_ticket_row`: cột Lớp của phiếu Toán là mọi lớp đang học («8A1-Đ, 8A1-H»), thêm `unit_code`. Danh sách CSKH và Sắp hết giờ dùng hàm này.
+- `app.get_upsale_ticket`: thêm `classes` (từng lớp: mã, môn, cơ sở, giờ còn, ngày hết). Hồ sơ phiếu hiện từng lớp ở ô Lớp.
+- `app.create_order_from_upsale_ticket`: dòng ghi danh nhận `class_id` là một lớp đang học của phiếu; lớp ngoài phiếu bị chặn `HMT_LOP_KHONG_THUOC_PHIEU`. Không gửi `class_id` thì dùng lớp đại diện như cũ.
+- `app.upsale_reconcile_base`: Toán lớp chung đối chiếu một dòng mỗi em (lớp đại diện, tổng giờ, ngày sớm nhất, phiếu Toán theo em).
+- Kiểm thử: `supabase/tests/database/967_tai_tuc_toan_theo_em_b.test.sql`.

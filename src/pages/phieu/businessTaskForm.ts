@@ -126,7 +126,9 @@ export type BusinessDraft = {
   enrollmentId: string;
   reasonCode: string;
   reason: string;
-  months: string;
+  /** Bảo lưu (968, Q-135): ngày bắt đầu (gia hạn thì nối tiếp, không chọn) và ngày học lại. */
+  holdStart: string;
+  holdReturn: string;
   toClassId: string;
   startDate: string;
   kindCode: string;
@@ -146,7 +148,8 @@ export const EMPTY_BUSINESS_DRAFT: BusinessDraft = {
   enrollmentId: '',
   reasonCode: '',
   reason: '',
-  months: '',
+  holdStart: '',
+  holdReturn: '',
   toClassId: '',
   startDate: '',
   kindCode: '',
@@ -176,12 +179,17 @@ export function validateBusinessDraft(
     // Chuyển phí (CSN06d): thêm Kiểu chuyển; đơn nhận tuỳ chọn; luật chặn ở hàm DB (R-GD-10, HMT_CHUYEN_PHI_AM).
     if (draft.kindCode === '') e.kindCode = 'Chọn kiểu chuyển.';
   } else if (type === 'BAO_LUU') {
-    const m = Number(draft.months);
-    if (draft.holdMode !== 'TIEP_TUC' && (!Number.isInteger(m) || m < 1))
-      e.months =
-        draft.holdMode === 'GIA_HAN'
-          ? 'Nhập số tháng gia hạn (từ 1).'
-          : 'Nhập số tháng bảo lưu (từ 1).';
+    // Bảo lưu theo ngày (968, Q-135); luật tối đa, lùi ngày, buổi có mặt chặn thật ở hàm DB (HMT_BAO_LUU_*).
+    if (draft.holdMode === 'MOI' && draft.holdStart === '') e.holdStart = 'Chọn ngày bắt đầu.';
+    if (draft.holdMode !== 'TIEP_TUC') {
+      if (draft.holdReturn === '') e.holdReturn = 'Chọn ngày học lại.';
+      else if (
+        draft.holdMode === 'MOI' &&
+        draft.holdStart !== '' &&
+        draft.holdReturn <= draft.holdStart
+      )
+        e.holdReturn = 'Ngày học lại phải sau ngày bắt đầu.';
+    }
   } else {
     if (draft.kindCode === '') e.kindCode = 'Chọn loại chuyển.';
     if (draft.kindCode === TRANSFER_BRANCH_KIND) {
@@ -195,7 +203,7 @@ export function validateBusinessDraft(
   return e;
 }
 
-/** Khoá payload đúng theo migration 262: BAO_LUU {enrollment_id, months, reason_code}; CHUYEN_LOP {enrollment_id, to_class_id, start_date, kind_code, reason_code}. */
+/** Khoá payload đúng theo migration 262, 968: BAO_LUU {enrollment_id, start_date, return_date, reason_code}; CHUYEN_LOP {enrollment_id, to_class_id, start_date, kind_code, reason_code}. */
 export function buildBusinessPayload(
   type: BusinessType,
   draft: BusinessDraft,
@@ -238,7 +246,9 @@ export function buildBusinessPayload(
   if (type === 'BAO_LUU')
     return {
       enrollment_id: draft.enrollmentId,
-      months: Number(draft.months),
+      // Gia hạn: ngày bắt đầu nối tiếp bản đang chạy (hàm DB tự lấy), chỉ gửi ngày học lại mới.
+      ...(draft.holdMode === 'GIA_HAN' ? {} : { start_date: draft.holdStart }),
+      return_date: draft.holdReturn,
       reason_code: draft.reasonCode,
       note: draft.reason.trim(),
       // Gia hạn: nối tiếp bản đang chạy của ghi danh (hàm áp dụng kiểm lại, migration 234).
@@ -275,12 +285,19 @@ export function classChoices(options: TaskOptions, enrollmentId: string) {
 }
 
 /** Ghi danh chọn được theo hình thức: Gia hạn và Tiếp tục học chỉ cho ghi danh có bảo lưu đang chạy; Bảo lưu mới chỉ cho ghi danh chưa bảo lưu. */
-export function holdEnrollmentChoices(options: TaskOptions, mode: HoldMode) {
+export function holdEnrollmentChoices(
+  options: TaskOptions,
+  mode: HoldMode,
+  /** Mig 990: ghi danh Bảo lưu theo dữ liệu cũ (id → ngày bắt đầu cũ hoặc null), chưa có bảo lưu nào: được Bảo lưu mới. */
+  legacyHoldFrom?: ReadonlyMap<string, string | null>,
+) {
   const running = new Set((options.holds ?? []).map((h) => h.enrollment_id));
   return options.enrollments.filter((x) =>
     mode !== 'MOI'
       ? running.has(x.id)
-      : x.status_code !== 'BAO_LUU' && x.status_code !== WAITING_CLASS,
+      : x.status_code === 'BAO_LUU'
+        ? !running.has(x.id) && legacyHoldFrom?.has(x.id) === true
+        : x.status_code !== WAITING_CLASS,
   );
 }
 
