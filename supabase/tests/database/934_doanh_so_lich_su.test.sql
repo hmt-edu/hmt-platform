@@ -188,7 +188,14 @@ grant execute on all functions in schema pg_temp to public;
 select is((pg_temp.kq('M01_DOANH_SO') ->> 'value')::bigint, 15500000::bigint, 'Báo cáo M01: doanh số cộng đủ dòng lịch sử (Mới + Tái tục)');
 select ok(pg_temp.kq('M01_DOANH_SO') -> 'by_dim' -> 'kind' @> '[{"key":"MOI","value":11500000},{"key":"TAI_TUC","value":4000000}]'::jsonb,
   'Báo cáo M01: tách Mới / Tái tục theo cột loại của file');
-select ok(pg_temp.kq('M01_DOANH_SO') -> 'by_dim' -> 'grade' @> '[{"key":"K07","value":3000000}]'::jsonb, 'Báo cáo M01: chiều khối theo khối chụp lúc nạp');
+-- Mig 952: khối của dòng không có cột khoi là khối tính từ năm sinh (đổi theo năm học), nên số mong đợi cộng từ khối đã chụp ở từng dòng.
+select ok(pg_temp.kq('M01_DOANH_SO') -> 'by_dim' -> 'grade' @>
+            (select jsonb_agg(jsonb_build_object('key', x.grade_code, 'value', x.s))
+               from (select lr.grade_code, sum(lr.amount)::bigint s from app.legacy_revenue lr
+                      where lr.legacy_ref like 'LT934-%' and lr.branch_id = (select id from app.branch where code = 'CS5')
+                        and lr.revenue_on between '2025-09-01' and '2025-09-30' group by lr.grade_code) x),
+          'Báo cáo M01: chiều khối theo khối chụp lúc nạp');
+select ok(pg_temp.kq('M01_DOANH_SO') -> 'by_dim' -> 'grade' @> '[{"key":"K07"}]'::jsonb, 'Báo cáo M01: có khối K07 lấy từ cột khoi của file');
 select is((pg_temp.kq('M02_HS_MOI') ->> 'value')::int, 2, 'Báo cáo M02: đếm học sinh khác nhau (em có hai dòng Mới tính một)');
 select is((pg_temp.kq('M03_DS_TREN_HS_MOI') ->> 'value')::bigint, 5750000::bigint, 'Báo cáo M03: doanh số Mới ÷ HS mới');
 select is((select (m ->> 'hs_new')::int from jsonb_array_elements(pg_temp.kq('M01_DOANH_SO') -> 'series' -> 'months12') m where m ->> 'month' = '2025-09-01'),
