@@ -46,4 +46,7 @@ Phiếu Bảo lưu chọn **Ngày bắt đầu** và **Ngày học lại** thay 
 - Danh sách buổi loại ghi danh có bảo lưu đã duyệt phủ ngày buổi (từ ngày bắt đầu tới trước ngày học lại), kể cả khi lịch chưa kịp đổi tình trạng.
 - Lùi ngày: hộp Duyệt phiếu liệt kê buổi từ ngày bắt đầu tới hôm nay (có ghi đã trừ giờ); **không tự hoàn giờ**, người duyệt xử lý.
 - Tiếp tục học với bảo lưu Chờ bắt đầu: huỷ trước khi bắt đầu (`QUAY_LAI_SOM`), ghi danh và lớp không đổi.
-- Chưa làm (PR sau, thêm tham số ở PR đó): báo trước 3 ngày cho CSKH phụ trách ở «Việc của tôi» (điểm 4 thư Chat 18:10).
+- Bản nạp từ dữ liệu cũ (cột `is_legacy_import`, hàm nạp 813 ghi thẳng; dữ liệu đã nạp đánh dấu một lần lúc chạy 968): lịch hằng ngày **không tự kết thúc**; tới hạn thì CSKH xác nhận (việc ở mig 972).
+- Ghi danh rời Đã xếp lớp/Đang học (Dừng, Hoàn phí toàn bộ…), chuyển lớp xong, hoặc hoàn phí đã lập phiếu chi: bản Chờ bắt đầu bị huỷ (`HUY`) kèm lý do trong ghi chú (`app.cancel_pending_holds`, ba trigger). Lịch hằng ngày gặp bản tới ngày mà ghi danh không còn học cũng huỷ (đếm `cancelled`), không để kẹt.
+- Bảo lưu bắt đầu (ngay hoặc qua lịch): gỡ em khỏi các buổi Đã chốt chưa Done trong khoảng (`app.release_hold_sessions`, dòng điểm danh sang không hoạt động, lý do Bảo lưu) nên giờ giữ chỗ được trả; buổi Done và dòng đã ghi có mặt không đụng.
+- Chưa làm (PR sau, mig 972, thêm tham số ở PR đó): báo trước 3 ngày cho CSKH phụ trách ở «Việc của tôi» (điểm 4 thư Chat 18:10).

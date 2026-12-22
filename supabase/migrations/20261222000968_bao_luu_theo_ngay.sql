@@ -13,6 +13,10 @@
 --       app.enrollment_hold_run (nhật ký mỗi lượt). Lịch trễ thì lượt sau làm bù (bắt đầu rồi kết thúc trong cùng lượt nếu đã qua cả hai ngày).
 --   (5) Danh sách buổi (app.build_session_roster) loại ghi danh có bảo lưu đã duyệt phủ ngày buổi, kể cả khi lịch chưa kịp đổi tình trạng.
 --   (6) «Tiếp tục học» với bảo lưu chưa bắt đầu: huỷ trước khi bắt đầu (ghi danh không đổi).
+--   (7) Chat 19:28: bản NẠP dữ liệu cũ (cột is_legacy_import) lịch đêm KHÔNG tự kết thúc (thực tế nhiều em vẫn nghỉ); việc «Bảo lưu tới hạn,
+--       cần xác nhận» cho CSKH ở mig 972. Ghi danh Dừng, Hoàn phí, Chuyển lớp thì huỷ bản Chờ bắt đầu kèm lý do (trigger); lịch đêm gặp
+--       ghi danh không còn học cũng huỷ, không để kẹt. Bảo lưu bắt đầu thì gỡ em khỏi buổi Đã chốt chưa Done trong khoảng (trả giờ giữ chỗ);
+--       buổi đã Done không đụng.
 -- Chưa làm ở đây (PR sau, Chat cấp số): báo trước reservation_return_notice_days ngày cho CSKH ở «Việc của tôi» (điểm 4 của thư 18:10).
 -- Thân create_ticket_task (663), execute_ticket_task (626), build_session_roster (304), apply_enrollment_resume (424) chép nguyên, chỉ sửa đoạn ghi «968».
 -- SQL động: không. Chỉ mục: thêm enrollment_hold_start_due_idx (quét bản «Chờ bắt đầu» tới ngày), enrollment_hold_cover_idx (danh sách buổi tìm
@@ -37,8 +41,16 @@ alter table app.enrollment_hold drop constraint enrollment_hold_status_code_chec
 alter table app.enrollment_hold add constraint enrollment_hold_status_code_check
   check (status_code in ('NHAP', 'CHO_DUYET', 'CHO_BAT_DAU', 'DANG_BAO_LUU', 'KET_THUC', 'TU_CHOI', 'HUY'));
 alter table app.enrollment_hold drop constraint enrollment_hold_check;
+-- Đã duyệt (Chờ bắt đầu, Đang bảo lưu, Kết thúc) phải có ngày bắt đầu; chưa duyệt thì chưa có. Huỷ thì giữ nguyên (huỷ bản Chờ bắt đầu giữ ngày).
 alter table app.enrollment_hold add constraint enrollment_hold_check
-  check ((status_code in ('CHO_BAT_DAU', 'DANG_BAO_LUU', 'KET_THUC')) = (start_date is not null));
+  check ((status_code not in ('CHO_BAT_DAU', 'DANG_BAO_LUU', 'KET_THUC') or start_date is not null)
+     and (status_code not in ('NHAP', 'CHO_DUYET', 'TU_CHOI') or start_date is null));
+-- Bản nạp từ dữ liệu cũ (mig 813): lịch đêm không tự kết thúc. Dữ liệu đã nạp nhận diện MỘT LẦN theo dấu của hàm nạp (lý do KHAC, ghi chú
+-- «Nạp dữ liệu cũ», không có mã phiếu); từ nay hàm nạp ghi thẳng cột này.
+alter table app.enrollment_hold add column is_legacy_import boolean not null default false;
+update app.enrollment_hold set is_legacy_import = true
+ where note = 'Nạp dữ liệu cũ' and reason_code = 'KHAC' and ticket_ref is null and kind_code = 'MOI';
+comment on column app.enrollment_hold.is_legacy_import is 'Bản nạp từ dữ liệu cũ (968): lịch hằng ngày không tự kết thúc; CSKH xác nhận khi tới hạn.';
 -- Bản tạo từ 968 có ngày học lại (end_date) sau ngày bắt đầu.
 alter table app.enrollment_hold add constraint enrollment_hold_dates_check check (end_date is null or start_date is null or end_date > start_date);
 comment on column app.enrollment_hold.end_date is 'Ngày hết hạn = ngày học lại (968). Bảo lưu phủ các ngày từ start_date tới trước end_date.';
@@ -163,6 +175,97 @@ begin
 end;
 $$;
 
+-- Gỡ em khỏi các buổi Đã chốt CHƯA Done trong khoảng bảo lưu (trả giờ giữ chỗ, R-GIO-03; Chat 19:28 điểm 3).
+-- Buổi Done không đụng; dòng em đã được ghi có mặt cũng giữ. Kết quả: số dòng gỡ.
+create or replace function app.release_hold_sessions(p_hold_id uuid)
+returns integer
+language plpgsql
+security definer
+set search_path = ''
+as $$
+declare
+  h app.enrollment_hold;
+  v_n integer;
+begin
+  select * into h from app.enrollment_hold where id = p_hold_id;
+  update app.session_attendance sa set is_active = false, excluded_reason = 'BAO_LUU'
+    from app.class_session s
+   where s.id = sa.session_id and sa.enrollment_id = h.enrollment_id and sa.is_active
+     and s.status_code = 'DA_CHOT' and s.session_date >= h.start_date and (h.end_date is null or s.session_date < h.end_date)
+     and coalesce(sa.teacher_status_code, '') not in ('CO_MAT', 'DI_MUON');
+  get diagnostics v_n = row_count;
+  return v_n;
+end;
+$$;
+
+-- Huỷ bảo lưu Chờ bắt đầu của một ghi danh kèm lý do (Chat 19:28 điểm 2). Kết quả: số bản huỷ.
+create or replace function app.cancel_pending_holds(p_enrollment_id uuid, p_reason text)
+returns integer
+language plpgsql
+security definer
+set search_path = ''
+as $$
+declare
+  v_n integer;
+begin
+  update app.enrollment_hold set status_code = 'HUY', ended_at = now(), ended_by = (select auth.uid()),
+         note = concat_ws(' · ', nullif(note, ''), 'Huỷ: ' || p_reason)
+   where enrollment_id = p_enrollment_id and status_code = 'CHO_BAT_DAU';
+  get diagnostics v_n = row_count;
+  return v_n;
+end;
+$$;
+
+-- Trigger: ghi danh rời Đã xếp lớp/Đang học (Dừng, Hoàn phí toàn bộ, về chờ xếp lớp…) thì huỷ bản Chờ bắt đầu. Bắt đầu bảo lưu (sang Bảo lưu) không huỷ.
+create or replace function app.enrollment_cancel_pending_holds_trg()
+returns trigger
+language plpgsql
+security definer
+set search_path = ''
+as $$
+begin
+  if new.status_code is distinct from old.status_code and new.status_code not in ('DA_XEP_LOP', 'DANG_HOC', 'BAO_LUU') then
+    perform app.cancel_pending_holds(new.id, 'ghi danh sang ' || coalesce((select ci.name from app.catalog_item ci
+                                      where ci.catalog_code = 'ENROLLMENT_STATUS' and ci.code = new.status_code), new.status_code));
+  end if;
+  return null;
+end;
+$$;
+create trigger enrollment_cancel_pending_holds after update of status_code on app.enrollment
+  for each row execute function app.enrollment_cancel_pending_holds_trg();
+
+-- Trigger: chuyển lớp xong (Đã chuyển) thì huỷ bản Chờ bắt đầu (lịch lớp mới khác, cần phiếu bảo lưu mới).
+create or replace function app.class_transfer_cancel_pending_holds_trg()
+returns trigger
+language plpgsql
+security definer
+set search_path = ''
+as $$
+begin
+  if new.status_code = 'DA_CHUYEN' and (tg_op = 'INSERT' or old.status_code is distinct from 'DA_CHUYEN') then
+    perform app.cancel_pending_holds(new.enrollment_id, 'chuyển lớp');
+  end if;
+  return null;
+end;
+$$;
+create trigger class_transfer_cancel_pending_holds after insert or update of status_code on app.class_transfer
+  for each row execute function app.class_transfer_cancel_pending_holds_trg();
+
+-- Trigger: hoàn phí (cả một phần) đã lập phiếu chi thì huỷ bản Chờ bắt đầu (số giờ đổi, cần xem lại bảo lưu).
+create or replace function app.payment_voucher_cancel_pending_holds_trg()
+returns trigger
+language plpgsql
+security definer
+set search_path = ''
+as $$
+begin
+  perform app.cancel_pending_holds(r.enrollment_id, 'hoàn phí') from app.refund_request r where r.id = new.refund_request_id;
+  return null;
+end;
+$$;
+create trigger payment_voucher_cancel_pending_holds after insert on app.payment_voucher
+  for each row execute function app.payment_voucher_cancel_pending_holds_trg();
+
 -- ---------------------------------------------------------------------------
 -- 4. Áp dụng bảo lưu theo ngày (gọi từ execute_ticket_task). Kết quả: id bản ghi.
 -- ---------------------------------------------------------------------------
@@ -214,6 +317,9 @@ begin
           case when p_extends_hold_id is not null then prev.return_status_code when v_now then e.status_code end,
           case when v_now then 'DANG_BAO_LUU' else 'CHO_BAT_DAU' end, v_start, p_return, (select auth.uid()), now())
   returning id into v_id;
+  if v_now then
+    perform app.release_hold_sessions(v_id);
+  end if;
   return v_id;
 end;
 $$;
@@ -223,7 +329,7 @@ $$;
 -- ---------------------------------------------------------------------------
 -- Bắt đầu một bảo lưu «Chờ bắt đầu» đã tới ngày: ghi danh còn Đã xếp lớp/Đang học thì chuyển Bảo lưu; không thì báo lỗi (dòng giữ nguyên).
 create or replace function app.start_enrollment_hold(p_hold_id uuid)
-returns void
+returns text
 language plpgsql
 security definer
 set search_path = ''
@@ -234,14 +340,18 @@ declare
 begin
   select * into h from app.enrollment_hold where id = p_hold_id and status_code = 'CHO_BAT_DAU' for update;
   if h.id is null then
-    return; -- Lượt khác đã làm: không đổi gì.
+    return null; -- Lượt khác đã làm: không đổi gì.
   end if;
   select * into e from app.enrollment where id = h.enrollment_id for update;
+  -- Chat 19:28 điểm 2: ghi danh không còn học thì huỷ bản này (không để kẹt ở Chờ bắt đầu).
   if e.status_code not in ('DA_XEP_LOP', 'DANG_HOC') then
-    perform app.raise_error('HMT_BAO_LUU_GHI_DANH_SAI', 'Ghi danh không còn Đã xếp lớp hoặc Đang học nên chưa bắt đầu bảo lưu được.');
+    perform app.cancel_pending_holds(e.id, 'tới ngày bắt đầu nhưng ghi danh không còn Đã xếp lớp hoặc Đang học');
+    return 'HUY';
   end if;
   update app.enrollment set status_code = 'BAO_LUU' where id = e.id;
   update app.enrollment_hold set status_code = 'DANG_BAO_LUU', return_status_code = e.status_code where id = h.id;
+  perform app.release_hold_sessions(h.id);
+  return 'BAT_DAU';
 end;
 $$;
 
@@ -258,6 +368,8 @@ declare
   r record;
   v_started integer := 0;
   v_ended integer := 0;
+  v_cancelled integer := 0;
+  v_step text;
   v_errors jsonb := '[]'::jsonb;
   v_msg text;
 begin
@@ -265,15 +377,20 @@ begin
   -- Bước 1: bắt đầu các bảo lưu tới ngày (cả khi lịch trễ nhiều ngày).
   for r in select id from app.enrollment_hold where status_code = 'CHO_BAT_DAU' and start_date <= v_today order by start_date, id loop
     begin
-      perform app.start_enrollment_hold(r.id);
-      v_started := v_started + 1;
+      v_step := app.start_enrollment_hold(r.id);
+      if v_step = 'BAT_DAU' then
+        v_started := v_started + 1;
+      elsif v_step = 'HUY' then
+        v_cancelled := v_cancelled + 1;
+      end if;
     exception when others then
       get stacked diagnostics v_msg = message_text;
       v_errors := v_errors || jsonb_build_object('hold_id', r.id, 'step', 'BAT_DAU', 'message', v_msg);
     end;
   end loop;
   -- Bước 2: kết thúc các bảo lưu tới ngày học lại (trả tình trạng ghi danh trước bảo lưu).
-  for r in select id from app.enrollment_hold where status_code = 'DANG_BAO_LUU' and end_date <= v_today order by end_date, id loop
+  -- Bản nạp dữ liệu cũ không tự kết thúc (Chat 19:28 điểm 1): CSKH xác nhận (mig 972).
+  for r in select id from app.enrollment_hold where status_code = 'DANG_BAO_LUU' and end_date <= v_today and not is_legacy_import order by end_date, id loop
     begin
       perform app.finish_enrollment_hold(r.id, 'HET_HAN');
       v_ended := v_ended + 1;
@@ -283,7 +400,7 @@ begin
     end;
   end loop;
   update app.enrollment_hold_run set finished_at = now(), started_count = v_started, ended_count = v_ended, errors = v_errors where id = v_run;
-  return jsonb_build_object('started', v_started, 'ended', v_ended, 'errors', v_errors);
+  return jsonb_build_object('started', v_started, 'ended', v_ended, 'cancelled', v_cancelled, 'errors', v_errors);
 end;
 $$;
 
@@ -786,9 +903,44 @@ $$;
 revoke execute on function app.enrollment_hold_payload_date(jsonb, text), app.enrollment_on_hold_at(uuid, date),
   app.enrollment_last_attended_date(uuid), app.enrollment_hold_check_dates(app.enrollment, date, date, uuid),
   app.apply_enrollment_hold_dates(uuid, date, date, text, text, text, uuid), app.start_enrollment_hold(uuid),
-  app.run_enrollment_hold_schedule() from public, anon, authenticated;
+  app.run_enrollment_hold_schedule(), app.release_hold_sessions(uuid), app.cancel_pending_holds(uuid, text),
+  app.enrollment_cancel_pending_holds_trg(), app.class_transfer_cancel_pending_holds_trg(), app.payment_voucher_cancel_pending_holds_trg()
+  from public, anon, authenticated;
 revoke execute on function app.hold_task_backdate_sessions(uuid) from public, anon;
 grant execute on function app.hold_task_backdate_sessions(uuid) to authenticated;
+
+-- app.import_enrollment_hold (bản 813): đánh dấu bản nạp bằng cột is_legacy_import (968).
+create or replace function app.import_enrollment_hold(p_enrollment_id uuid, p_row jsonb)
+returns jsonb
+language plpgsql
+security definer
+set search_path = ''
+as $$
+declare
+  e app.enrollment;
+  v_end date := app.import_date(p_row, 'bao_luu_den', false);
+  v_from date;
+  v_months integer;
+begin
+  select * into e from app.enrollment where id = p_enrollment_id;
+  if v_end is null then
+    return jsonb_build_array('Bảo lưu chưa có hạn (cột bao_luu_den): lập phiếu bảo lưu tay để có hạn, Tiếp tục học, Gia hạn.');
+  end if;
+  v_from := coalesce(app.import_date(p_row, 'bao_luu_tu', false), app.get_setting('opening_balance_date', e.branch_id)::date);
+  if v_end <= v_from then
+    perform app.raise_error('HMT_NAP_NGAY_SAI', 'Cột bao_luu_den phải sau ngày bắt đầu bảo lưu.');
+  end if;
+  -- Số tháng (làm tròn lên, ít nhất 1) chỉ để hiển thị; hạn thật là end_date.
+  v_months := greatest(1, (extract(year from age(v_end, v_from)) * 12 + extract(month from age(v_end, v_from)) -- allow-number: 12 tháng một năm
+                          + case when extract(day from age(v_end, v_from)) > 0 then 1 else 0 end)::integer);
+  insert into app.enrollment_hold (enrollment_id, student_id, branch_id, kind_code, months, start_date, end_date, return_status_code,
+                                   reason_code, note, status_code, approved_by, approved_at, is_legacy_import)
+  values (e.id, e.student_id, e.branch_id, 'MOI', v_months, v_from, v_end, 'DANG_HOC', 'KHAC', 'Nạp dữ liệu cũ', 'DANG_BAO_LUU', auth.uid(), now(), true);
+  return '[]'::jsonb;
+end;
+$$;
+
+revoke execute on function app.import_enrollment_hold(uuid, jsonb) from public, anon, authenticated;
 
 select set_config('hmt.migration', '', false);
 

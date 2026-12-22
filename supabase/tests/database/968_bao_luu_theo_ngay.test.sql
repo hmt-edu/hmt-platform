@@ -164,7 +164,7 @@ select pg_temp.sudo($$create function pg_temp.hset(p_id uuid, p_start date, p_en
   as 'update app.enrollment_hold set start_date = p_start, end_date = p_end where id = p_id'$$);
 select pg_temp.sudo($$create function pg_temp.jobs() returns integer language sql security definer as 'select count(*)::int from cron.job where jobname = ''hmt-enrollment-hold-daily'''$$);
 select pg_temp.sudo($$create function pg_temp.lastrun() returns text language sql security definer
-  as 'select concat_ws(''|'', count(*) filter (where finished_at is not null), count(*) filter (where jsonb_array_length(errors) = 1)) from app.enrollment_hold_run'$$);
+  as 'select concat_ws(''|'', count(*) filter (where finished_at is not null), count(*) filter (where jsonb_array_length(errors) > 0)) from app.enrollment_hold_run'$$);
 select pg_temp.sudo($$grant execute on all functions in schema pg_temp to public$$);
 create temp table hd (key text primary key, id uuid);
 grant all on hd to public;
@@ -213,7 +213,7 @@ select is((pg_temp.run() ->> 'started')::int, 0, '968: chưa tới ngày thì l�
 select pg_temp.hset(pg_temp.h('f1'), pg_temp.today() - 2, pg_temp.today() + 14);
 select is((pg_temp.run() ->> 'started')::int, 1, '968: lịch trễ vẫn bắt đầu bảo lưu ở lượt sau');
 select is(pg_temp.hs(pg_temp.h('f1')) || ' ' || pg_temp.est(pg_temp.e('1')), 'DANG_BAO_LUU//DA_XEP_LOP BAO_LUU', '968: bắt đầu thì ghi danh Bảo lưu, nhớ tình trạng cũ');
-select is(pg_temp.run() - 'errors', '{"ended": 0, "started": 0}'::jsonb, '968: chạy hai lần không đổi kết quả');
+select is(pg_temp.run() - 'errors', '{"ended": 0, "started": 0, "cancelled": 0}'::jsonb, '968: chạy hai lần không đổi kết quả');
 -- Tới ngày học lại.
 select pg_temp.hset(pg_temp.h('f1'), pg_temp.today() - 3, pg_temp.today());
 select is((pg_temp.run() ->> 'ended')::int, 1, '968: tới ngày học lại thì lịch kết thúc bảo lưu');
@@ -221,15 +221,57 @@ select is(pg_temp.hs(pg_temp.h('f1')) || ' ' || pg_temp.est(pg_temp.e('1')), 'KE
 -- Lịch trễ qua cả hai ngày: bắt đầu rồi kết thúc trong cùng lượt.
 select lives_ok($$insert into hd select 'f2', pg_temp.ahd(pg_temp.e('3'), pg_temp.mon() + 1, pg_temp.mon() + 15)$$, '968: bảo lưu tương lai cho em 3');
 select pg_temp.hset(pg_temp.h('f2'), pg_temp.today() - 5, pg_temp.today() - 1);
-select is(pg_temp.run() - 'errors', '{"ended": 1, "started": 1}'::jsonb, '968: lịch trễ qua cả ngày học lại thì bắt đầu rồi kết thúc trong một lượt');
+select is(pg_temp.run() - 'errors', '{"ended": 1, "started": 1, "cancelled": 0}'::jsonb, '968: lịch trễ qua cả ngày học lại thì bắt đầu rồi kết thúc trong một lượt');
 select is(pg_temp.hs(pg_temp.h('f2')) || ' ' || pg_temp.est(pg_temp.e('3')), 'KET_THUC/HET_HAN/DA_XEP_LOP DA_XEP_LOP', '968: ghi danh em 3 về như cũ');
--- Dòng lỗi bỏ qua và ghi nhật ký: ghi danh đổi tình trạng trước ngày bắt đầu.
+-- Chat 19:28 điểm 2: ghi danh rời Đang học/Đã xếp lớp thì bản Chờ bắt đầu bị huỷ ngay (trigger), kèm lý do.
 select lives_ok($$insert into hd select 'f3', pg_temp.ahd(pg_temp.e('3'), pg_temp.mon() + 1, pg_temp.mon() + 15)$$, '968: bảo lưu tương lai thứ hai cho em 3');
+select pg_temp.sudo($$update app.enrollment set status_code = 'DUNG' where id = pg_temp.e('3')$$);
+select is(pg_temp.hs(pg_temp.h('f3')), 'HUY//', '968: ghi danh Dừng thì huỷ bản Chờ bắt đầu');
+select ok((select note like '%Huỷ: ghi danh sang%' from app.enrollment_hold where id = pg_temp.h('f3')), '968: bản huỷ ghi lý do');
+-- Lịch đêm gặp ghi danh không còn học (trigger không chạy, ví dụ dữ liệu sửa tay): huỷ, không kẹt.
+select pg_temp.sudo($$update app.enrollment set status_code = 'DA_XEP_LOP' where id = pg_temp.e('3')$$);
+select lives_ok($$insert into hd select 'f5', pg_temp.ahd(pg_temp.e('3'), pg_temp.mon() + 1, pg_temp.mon() + 15)$$, '968: bảo lưu tương lai thứ ba cho em 3');
+select pg_temp.sudo($$alter table app.enrollment disable trigger enrollment_cancel_pending_holds$$);
 select pg_temp.sudo($$update app.enrollment set status_code = 'CHO_XEP_LOP' where id = pg_temp.e('3')$$);
-select pg_temp.hset(pg_temp.h('f3'), pg_temp.today(), pg_temp.today() + 14);
-select is(jsonb_array_length(pg_temp.run() -> 'errors'), 1, '968: dòng lỗi được báo, lượt chạy không dừng');
-select is(pg_temp.hs(pg_temp.h('f3')), 'CHO_BAT_DAU//', '968: dòng lỗi giữ nguyên để xử lý');
-select is(pg_temp.lastrun(), '6|1', '968: mỗi lượt (6 lượt) có nhật ký, lượt có dòng lỗi ghi dòng đó');
+select pg_temp.sudo($$alter table app.enrollment enable trigger enrollment_cancel_pending_holds$$);
+select pg_temp.hset(pg_temp.h('f5'), pg_temp.today(), pg_temp.today() + 14);
+select is((pg_temp.run() ->> 'cancelled')::int, 1, '968: lịch đêm huỷ bản tới ngày mà ghi danh không còn học');
+select is(pg_temp.hs(pg_temp.h('f5')), 'HUY//', '968: bản đó ở Huỷ, không kẹt Chờ bắt đầu');
+select is(pg_temp.lastrun(), '6|0', '968: mỗi lượt (6 lượt) có nhật ký, không dòng lỗi');
+-- Chuyển lớp xong thì huỷ bản Chờ bắt đầu.
+select pg_temp.sudo($$select pg_temp.mke('6', 5)$$);
+select pg_temp.claims(pg_temp.uid('cskh1'), 'aal1');
+select app.assign_enrollment_class(pg_temp.e('6'), pg_temp.c('c'), pg_temp.mon() + 8);
+select pg_temp.sudo($$insert into app.hour_ledger (enrollment_id, branch_id, entry_type, hours) values (pg_temp.e('6'), pg_temp.cs('CS1'), 'DAU_KY', 5)$$);
+select lives_ok($$insert into hd select 'f6', pg_temp.ahd(pg_temp.e('6'), pg_temp.mon() + 20, pg_temp.mon() + 40)$$, '968: bảo lưu tương lai cho em 6');
+select pg_temp.sudo($$select app.apply_class_transfer(pg_temp.e('6'), pg_temp.c('b'), pg_temp.mon() + 7, 'DOI_GIO', 'KHAC', null, 'PNV-968')$$);
+select is(pg_temp.hs(pg_temp.h('f6')), 'HUY//', '968: chuyển lớp thì huỷ bản Chờ bắt đầu');
+
+-- Chat 19:28 điểm 1: bản nạp dữ liệu cũ tới hạn thì lịch đêm KHÔNG tự kết thúc.
+select pg_temp.sudo($$select pg_temp.mke('7', 1)$$);
+select pg_temp.sudo($$update app.enrollment set status_code = 'BAO_LUU' where id = pg_temp.e('7')$$);
+select pg_temp.sudo($$with x as (insert into app.enrollment_hold (enrollment_id, student_id, branch_id, kind_code, months, start_date, end_date,
+  return_status_code, reason_code, note, status_code, approved_at, is_legacy_import)
+  select id, student_id, branch_id, 'MOI', 3, pg_temp.today() - 100, pg_temp.today() - 1, 'DANG_HOC', 'KHAC', 'Nạp dữ liệu cũ', 'DANG_BAO_LUU', now(), true
+    from app.enrollment where id = pg_temp.e('7') returning id) insert into hd select 'L7', id from x$$);
+select is((pg_temp.run() ->> 'ended')::int, 0, '968: lịch đêm không tự kết thúc bản nạp dữ liệu cũ');
+select is(pg_temp.hs(pg_temp.h('L7')) || ' ' || pg_temp.est(pg_temp.e('7')), 'DANG_BAO_LUU//DANG_HOC BAO_LUU', '968: bản nạp cũ và ghi danh giữ nguyên chờ CSKH xác nhận');
+
+-- Chat 19:28 điểm 3: bảo lưu bắt đầu thì gỡ em khỏi buổi Đã chốt chưa Done trong khoảng (trả giờ giữ chỗ); buổi Done không đụng.
+select pg_temp.sudo($$select pg_temp.mke('8', 2)$$);
+select pg_temp.claims(pg_temp.uid('cskh1'), 'aal1');
+select app.assign_enrollment_class(pg_temp.e('8'), pg_temp.c('c'), pg_temp.mon() + 8);
+select pg_temp.sudo($$create temp table ss as select id, row_number() over (order by session_date) n from app.class_session where class_id = pg_temp.c('c') and session_date > pg_temp.today() order by session_date limit 2$$);
+select pg_temp.sudo($$update app.class_session set session_date = pg_temp.today() + 2, status_code = 'DA_CHOT' where id = (select id from ss where n = 1)$$);
+select pg_temp.sudo($$update app.class_session set session_date = pg_temp.today() + 3, status_code = 'DONE' where id = (select id from ss where n = 2)$$);
+select pg_temp.sudo($$insert into app.session_attendance (session_id, class_id, branch_id, student_id, enrollment_id)
+  select s.id, s.class_id, s.branch_id, pg_temp.st(2), pg_temp.e('8') from app.class_session s where s.id in (select id from ss)$$);
+select pg_temp.sudo($$create function pg_temp.act(p_n integer) returns text language sql stable security definer
+  as 'select concat_ws(''|'', is_active::text, excluded_reason) from app.session_attendance where enrollment_id = pg_temp.e(''8'') and session_id = (select id from ss where n = p_n)'$$);
+select pg_temp.sudo($$grant execute on function pg_temp.act(integer) to public$$);
+select lives_ok($$insert into hd select 'b8', pg_temp.ahd(pg_temp.e('8'), pg_temp.today(), pg_temp.today() + 20)$$, '968: bảo lưu bắt đầu hôm nay cho em 8');
+select is(pg_temp.act(1), 'false|BAO_LUU', '968: gỡ em khỏi buổi Đã chốt chưa Done trong khoảng (trả giờ giữ chỗ)');
+select is(pg_temp.act(2), 'true', '968: buổi Done không đụng');
 
 -- ---------- Tiếp tục học khi chưa bắt đầu ----------
 select lives_ok($$insert into hd select 'f4', pg_temp.ahd(pg_temp.e('1'), pg_temp.mon(), pg_temp.mon() + 14)$$, '968: bảo lưu tương lai cho em 1');
