@@ -446,7 +446,12 @@ export function Table<Row>({
         fitViewport && 'max-h-[calc(100dvh-14rem)] overflow-y-auto',
       )}
       {...(scrollFocusable || fitViewport
-        ? { tabIndex: 0, role: 'region', 'aria-label': caption }
+        ? {
+            tabIndex: 0,
+            role: 'region',
+            // Khung cuộn của danh sách ghi «Bảng …» để không trùng nhãn với ô lọc cùng chữ (e2e Sắp hết giờ, CI #1637).
+            'aria-label': scrollFocusable ? caption : `Bảng ${caption}`,
+          }
         : {})}
     >
       <table
