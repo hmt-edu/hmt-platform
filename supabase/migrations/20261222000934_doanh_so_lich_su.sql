@@ -321,7 +321,8 @@ revoke execute on function app.bckd_lines(date, date, uuid[]) from public, anon,
 -- 5. HS mới = học sinh khác nhau (Chat 12:04 điểm 3)
 -- ---------------------------------------------------------------------------
 -- Làm gì: mỗi lượt học sinh mới của kỳ: dòng ghi danh của đơn Mới (dấu +1 lúc duyệt, −1 lúc huỷ sau duyệt) và, khi p_with_legacy, dòng doanh số
---   lịch sử loại Mới. Không cấp cho ai. Người gọi gộp theo học sinh: em có tổng dấu > 0 trong kỳ (hoặc tháng) là một HS mới.
+--   lịch sử loại Mới. Không cấp cho ai. Người gọi gộp theo học sinh, mỗi em góp DẤU của tổng: tổng > 0 → +1 (nhiều dòng Mới vẫn một em),
+--   tổng < 0 → −1 (đơn duyệt kỳ trước, huỷ kỳ này: trừ ở kỳ huỷ, A6.5), tổng 0 → 0 (duyệt rồi huỷ trong cùng kỳ).
 create or replace function app.bckd_new_students(p_from date, p_to date, p_branches uuid[], p_with_legacy boolean)
 returns table (branch_id uuid, student_id uuid, event_on date, sign integer)
 language sql
@@ -352,9 +353,9 @@ as $$
   with o as (select * from app.bckd_orders(p_from, p_to, p_branches)),
        l as (select * from app.bckd_lines(p_from, p_to, p_branches) where gross_amount > 0),
        -- Mig 934: học sinh mới khác nhau (cả đơn hệ thống và doanh số lịch sử).
-       hs as (select x.branch_id, count(*) as n
-                from (select n.branch_id, n.student_id from app.bckd_new_students(p_from, p_to, p_branches, true) n
-                       group by n.branch_id, n.student_id having sum(n.sign) > 0) x
+       hs as (select x.branch_id, sum(x.k) as n
+                from (select n.branch_id, sign(sum(n.sign)) as k from app.bckd_new_students(p_from, p_to, p_branches, true) n
+                       group by n.branch_id, n.student_id) x
                group by x.branch_id),
        d as (select o2.branch_id, count(*) as n
                from app.opportunity o2
@@ -391,11 +392,11 @@ as $$
                 from generate_series(date_trunc('month', p_to) - interval '11 months', date_trunc('month', p_to), interval '1 month') as g(t)),
        o as (select * from app.bckd_orders((date_trunc('month', p_to) - interval '11 months')::date,
                                            (date_trunc('month', p_to) + interval '1 month' - interval '1 day')::date, p_branches)),
-       hs as (select x.m0, count(*) as n
-                from (select date_trunc('month', n.event_on)::date as m0, n.branch_id, n.student_id
+       hs as (select x.m0, sum(x.k) as n
+                from (select date_trunc('month', n.event_on)::date as m0, sign(sum(n.sign)) as k
                         from app.bckd_new_students((date_trunc('month', p_to) - interval '11 months')::date,
                                                    (date_trunc('month', p_to) + interval '1 month' - interval '1 day')::date, p_branches, true) n
-                       group by date_trunc('month', n.event_on), n.branch_id, n.student_id having sum(n.sign) > 0) x
+                       group by date_trunc('month', n.event_on), n.branch_id, n.student_id) x
                group by x.m0),
        t as (select t.target_month, sum(t.value) filter (where t.kind in ('DS_MOI', 'DS_TAI_TUC')) as v
                from app.sales_target t
@@ -422,8 +423,8 @@ stable
 security definer
 set search_path = ''
 as $$
-  select b.id, coalesce((select count(*) from (select n.student_id from app.bckd_new_students(p_from, p_to, p_branches, false) n
-                                                where n.branch_id = b.id group by n.student_id having sum(n.sign) > 0) x), 0)::bigint
+  select b.id, coalesce((select sum(x.k) from (select sign(sum(n.sign)) as k from app.bckd_new_students(p_from, p_to, p_branches, false) n
+                                                where n.branch_id = b.id group by n.student_id) x), 0)::bigint
     from unnest(p_branches) as b(id);
 $$;
 revoke execute on function app.bckd_hs_new(date, date, uuid[]) from public, anon, authenticated;

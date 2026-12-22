@@ -157,17 +157,19 @@ select throws_ok($$insert into app.legacy_revenue (legacy_ref, branch_id, studen
 select pg_temp.claims(pg_temp.uid('cskh'), 'aal1');
 select is((select count(*)::int from app.legacy_revenue), 0, 'RLS: vai khác không đọc được bảng');
 select pg_temp.claims(pg_temp.uid('admin'), 'aal2');
--- Quản trị phạm vi cơ sở (tài khoản thuộc CS5): chỉ đọc, chỉ nạp được dòng CS5.
+-- Phạm vi cơ sở: vai ADMIN luôn toàn hệ thống (không sửa được), nên thử bằng vai CSKH (tài khoản thuộc CS5) được cấp ADMIN · Xem, Tạo phạm vi
+-- CO_SO trong giao dịch thử: chỉ đọc, chỉ nạp được dòng CS5.
 reset role;
-select pg_temp.sudo($$update app.permission set scope_code = 'CO_SO' where role_code = 'ADMIN' and module_code = 'ADMIN' and action_code in ('XEM', 'TAO')$$);
+select pg_temp.sudo($$insert into app.permission (role_code, module_code, action_code, scope_code, is_active)
+  values ('CSKH', 'ADMIN', 'XEM', 'CO_SO', true), ('CSKH', 'ADMIN', 'TAO', 'CO_SO', true)
+  on conflict (role_code, module_code, action_code) do update set scope_code = 'CO_SO', is_active = true$$);
 set local role authenticated;
+select pg_temp.claims(pg_temp.uid('cskh'), 'aal2');
 select is((select count(*)::int from app.legacy_revenue where legacy_ref like 'LT934-%'), 4, 'RLS: Quản trị phạm vi cơ sở không đọc dòng cơ sở khác');
 select is(pg_temp.line(pg_temp.imp(jsonb_build_array(pg_temp.r(8, '{"co_so":"CS4","hoc_sinh_ma_cu":"HS934-4"}')), true), 8, 'error_code'),
   'HMT_NAP_NGOAI_CO_SO', 'Chặn: Quản trị phạm vi cơ sở nạp dòng của cơ sở khác');
 select is(pg_temp.line(pg_temp.imp(jsonb_build_array(pg_temp.r(2, '{"so_tien_dong":"6500000"}')), true), 2, 'status'), 'GIU', 'Quản trị phạm vi cơ sở nạp được dòng cơ sở mình');
-reset role;
-select pg_temp.sudo($$update app.permission set scope_code = 'TOAN_HE_THONG' where role_code = 'ADMIN' and module_code = 'ADMIN' and action_code in ('XEM', 'TAO')$$);
-set local role authenticated;
+select pg_temp.claims(pg_temp.uid('admin'), 'aal2');
 
 -- ================= Báo cáo KD =================
 -- Tháng 09/2025 (CS5): chỉ có 4 dòng lịch sử. Mới: em 1 6.500.000 + 2.000.000, em 2 3.000.000 (2 HS mới khác nhau); Tái tục: 4.000.000.
