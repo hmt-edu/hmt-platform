@@ -1,5 +1,6 @@
 -- Mig 933 (Chat 10:21 22/12): hộp Xếp lớp điền sẵn khối cho học sinh chưa có khối = khối lớp gần nhất (lớp xếp gần nhất, không có thì lớp cũ khi nạp).
--- Luật: R-GD-08, R-GD-06 (dữ liệu hộp Xếp lớp), phạm vi cơ sở. Dữ liệu giả. Nền dựng như bài 931.begin;
+-- Luật: R-GD-08, R-GD-06 (dữ liệu hộp Xếp lớp), phạm vi cơ sở. Dữ liệu giả. Nền dựng như bài 931.
+begin;
 create extension if not exists pgtap with schema extensions;
 select no_plan();
 
