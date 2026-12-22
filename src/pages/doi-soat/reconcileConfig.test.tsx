@@ -22,6 +22,7 @@ const row: ReconcileRow = {
   receiving_account_code: null,
   matched: true,
   bank_matched_at: '2026-12-22T03:00:00Z',
+  matched_by_name: 'Kế toán giả',
   collect_branch_code: 'CS9',
   receiver_name: null,
   parent_name: null,
@@ -44,10 +45,10 @@ describe('TC-15 cột đối soát (KT-05 soi UX 22/12)', () => {
     expect(keys).toContain('matched');
     expect(keys).toHaveLength(config.columns.length);
   });
-  it('phiếu đã khớp ghi «Đã khớp» kèm ngày đánh dấu', () => {
+  it('phiếu đã khớp ghi «Đã khớp» kèm ngày và người đánh dấu', () => {
     const cell = config.columns.find((c) => c.key === 'matched')?.render(row);
     expect(textOf(cell)).toContain('Đã khớp');
-    expect(textOf(cell)).toContain('22/12/2026');
+    expect(textOf(cell)).toContain('22/12/2026 · Kế toán giả');
   });
   it('phiếu chưa khớp chỉ ghi «Chưa khớp»', () => {
     const cell = config.columns

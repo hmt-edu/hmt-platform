@@ -27,3 +27,17 @@ export function afterExclusion(
   const graduating = Math.max(preview.graduating - excluded.graduating, 0);
   return { total, graduating, promoting: Math.max(total - graduating, 0) };
 }
+
+/** Group By ở máy chủ (Soi UX Đào tạo dòng 78, mig 1004): khoá trường nhóm của màn → trường của app.grade_promotion_group_counts. */
+export const PROMOTION_GROUP_FIELD_OF: Record<string, string> = {
+  branch: 'branch',
+  old_grade: 'old_grade',
+};
+
+/** Bộ lọc của MỘT nhóm (mở nhóm tải dòng bằng preview_grade_promotion). */
+export function promotionGroupFilter(field: string, key: string): Record<string, unknown> {
+  if (key === '') return {};
+  if (field === 'branch') return { branch_id: key };
+  if (field === 'old_grade') return { old_grade: key };
+  return {};
+}

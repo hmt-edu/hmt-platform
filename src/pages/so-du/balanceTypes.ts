@@ -9,7 +9,13 @@ export type BalanceRow = {
   entries: number;
 };
 
-export type BalancePage = { total: number; rows: BalanceRow[] };
+export type BalancePage = {
+  total: number;
+  /** Tổng tiền khách còn nợ (số dương) và tổng thu thừa trên bộ lọc (mig 987). */
+  sum_debt?: number;
+  sum_credit?: number;
+  rows: BalanceRow[];
+};
 
 export type BalanceEntryType =
   'DAU_KY_THU_THUA' | 'DAU_KY_CONG_NO' | 'TU_DUNG_HOC' | 'DUNG_CHO_DON' | 'DIEU_CHINH';

@@ -32,15 +32,15 @@ import {
   type PreviewFilter,
 } from './BundleImportParts';
 import { passwordsCsv, type ImportResult } from './importFile';
+import { ExportSaltNotice } from './exportCheckUi';
 import {
   importBatch,
-  importExportCheckAll,
   importReconcile,
   importRunFinish,
   importRunOpen,
   importRunOrder,
   importRunProblems,
-  logExportCheck,
+  downloadExportCheck,
   newExportSalt,
   previewBatch,
   type OpenRun,
@@ -420,15 +420,7 @@ function BundleForm({
                 'application/json;charset=utf-8',
               )
             }
-            onExport={async (salt) => {
-              const result = await importExportCheckAll(supabase, plan?.branches ?? [], salt);
-              await logExportCheck(supabase, plan?.branches ?? [], result.rowCount);
-              downloadText(
-                `kiem-tra-doi-soat-${(plan?.branches ?? []).join('-').toLowerCase()}.json`,
-                JSON.stringify(result, null, 2),
-                'application/json;charset=utf-8',
-              );
-            }}
+            onExport={(salt) => downloadExportCheck(supabase, plan?.branches ?? [], salt)}
           />
           {error && <Alert tone="danger">{error}</Alert>}
         </div>
@@ -493,15 +485,7 @@ function ReconcileTools({
         </span>
       )}
       {err && <Alert tone="danger">{err}</Alert>}
-      {salt && (
-        <Alert tone="warning">
-          Muối của lần xuất này (chỉ hiện <b>một lần</b>, không lưu ở đâu, không nằm trong file):{' '}
-          <code className="font-mono">{salt}</code>. Ghi lại ngay để người kiểm dùng khi đối chiếu.
-          <div className="mt-2">
-            <Button onClick={() => setSalt(null)}>Đã ghi lại, ẩn muối</Button>
-          </div>
-        </Alert>
-      )}
+      {salt && <ExportSaltNotice salt={salt} onHide={() => setSalt(null)} />}
     </section>
   );
 }

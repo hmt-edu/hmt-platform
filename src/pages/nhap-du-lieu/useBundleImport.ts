@@ -6,6 +6,7 @@ import type { ProblemRow, ReconcileRow, RunProgress, TabProgress } from './bundl
 import type { ImportResult } from './importFile';
 import { kindConfig, type ImportKind } from './importKinds';
 import { runImport } from './useImportData';
+import { downloadText } from '../lead/csv';
 
 export type OpenRun = {
   id: string;
@@ -242,3 +243,18 @@ export const logExportCheck = (
     p_filters: { loai: 'XUAT_KIEM_TRA_DOI_SOAT', co_so: branches },
     p_row_count: rowCount,
   });
+
+/** Xuất kiểm tra đối soát cho các cơ sở, ghi nhật ký xuất (không có muối), tải file JSON về máy. */
+export async function downloadExportCheck(
+  supabase: SupabaseClient,
+  branches: string[],
+  salt: string,
+): Promise<void> {
+  const result = await importExportCheckAll(supabase, branches, salt);
+  await logExportCheck(supabase, branches, result.rowCount);
+  downloadText(
+    `kiem-tra-doi-soat-${branches.join('-').toLowerCase()}.json`,
+    JSON.stringify(result, null, 2),
+    'application/json;charset=utf-8',
+  );
+}
