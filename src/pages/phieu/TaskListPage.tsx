@@ -1,4 +1,6 @@
 // CS-05 Phiếu nghiệp vụ (danh sách, khuôn K03, canvas CSN05): nối với list_ticket_tasks. Lọc, phân trang làm ở máy chủ; chỉ giữ trang đang xem.
+import { withViewBranch } from '../../nav/viewBranch';
+import { ViewBranchChip } from '../../layout/ViewBranchChip';
 import { useMemo } from 'react';
 import { isPlainObject, useListMemory, useRememberedListState } from '../../list/listMemory';
 
@@ -24,9 +26,15 @@ export function TaskListPage() {
   const [state, setState] = useRememberedListState(EMPTY_TASK_STATE);
   const [paging, setPaging] = useListMemory('paging', { key: '', page: 0 }, isPlainObject);
   const debouncedSearch = useDebounced(state.search);
+  // UX-K02: ô «Cơ sở đang xem» ở thanh trên là phạm vi của danh sách (như Lead, Lớp, Ghi danh).
+  const viewBranch = access.branchFilter;
   const filters = useMemo(
-    () => buildTaskFilters({ ...state, search: debouncedSearch }, TYPE_CODES, STATUS_CODES),
-    [state, debouncedSearch],
+    () =>
+      withViewBranch(
+        buildTaskFilters({ ...state, search: debouncedSearch }, TYPE_CODES, STATUS_CODES),
+        viewBranch,
+      ),
+    [state, debouncedSearch, viewBranch],
   );
   const pagingKey = JSON.stringify(filters);
   const page = paging.key === pagingKey ? paging.page : 0;
@@ -37,6 +45,7 @@ export function TaskListPage() {
 
   return (
     <ListScreen
+      belowToolbar={<ViewBranchChip branchId={viewBranch} />}
       config={config}
       state={state}
       onStateChange={setState}
