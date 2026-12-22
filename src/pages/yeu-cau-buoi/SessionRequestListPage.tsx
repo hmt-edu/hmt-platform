@@ -140,7 +140,7 @@ export function SessionRequestListPage() {
   );
 
   return (
-    <div className="mx-auto flex max-w-6xl flex-col gap-4">
+    <div className="flex flex-col gap-4">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <h1 className="text-h2">Yêu cầu buổi</h1>
         {canCreate && (

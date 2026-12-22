@@ -176,7 +176,16 @@ export function useClassFormOptions(branchId: string) {
 }
 
 /** Năm cột Kanban của LOP-01 theo bước duyệt (khung LOP01_kanban); Đã đóng và Huỷ không có cột, xem ở danh sách. */
-export const KANBAN_STATUSES = ['NHAP', 'DA_TRINH', 'DA_XAC_NHAN', 'DA_DUYET', 'TU_CHOI'] as const;
+// Soi UX Đào tạo dòng 5: đủ mọi tình trạng (thứ tự danh mục CLASS_STATUS) để tổng thẻ khớp số đếm; thiếu Đã đóng, Huỷ thì lớp biến mất khỏi Kanban.
+export const KANBAN_STATUSES = [
+  'NHAP',
+  'DA_TRINH',
+  'DA_XAC_NHAN',
+  'DA_DUYET',
+  'DA_DONG',
+  'TU_CHOI',
+  'HUY',
+] as const;
 
 /** Mỗi cột một lần gọi list_classes, chỉ vài thẻ đầu (phân trang ở máy chủ); cột đã là một tình trạng nên bỏ bộ lọc tình trạng duyệt của người dùng. */
 export function useClassBoard(filters: ClassFilters, perColumn: number | null, enabled: boolean) {

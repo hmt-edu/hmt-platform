@@ -58,6 +58,6 @@ describe('recordSlotSummary (bốn ô tự sinh từ Time Table, LOP-02)', () =>
     const r = recordSlotSummary([]);
     expect(r.schedule).toBe('Chưa có lịch học (chưa có Time Table)');
     expect(r.teachers).toBe('Chưa phân công');
-    expect(r.assistants).toBe('Không có');
+    expect(r.assistants).toBe('—');
   });
 });
