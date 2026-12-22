@@ -38,6 +38,7 @@ import { ProspectStudents } from '../../features/prospect/ProspectStudents';
 import { emSaveFailedText, unsavedEmText } from '../../features/prospect/prospectLogic';
 import { saveEm, useEmEditing } from '../../features/prospect/useEmEditing';
 import { DetailField, DetailSection, RecordDetail, type DetailMode } from '../../record/Detail';
+import { BlockedButton } from '../../ui/BlockedButton';
 import { Button } from '../../ui/Button';
 import { Chatter } from '../../ui/Chatter';
 import { Tag } from '../../ui/Data';
@@ -70,7 +71,13 @@ import { changeLeadStage, useLeadCancelOptions } from './useLeadData';
 import { LeadStageDialog } from './LeadStageDialog';
 import { RestoreLeadDialog } from './BulkLeadDialogs';
 import { CancelLeadDialog } from './CancelLeadDialog';
-import { SYSTEM_SUBSTAGE, canRestore, selectableSubstages } from './leadStage';
+import {
+  BACK_TO_FIRST_BLOCKED,
+  SYSTEM_SUBSTAGE,
+  blocksBackToFirst,
+  canRestore,
+  selectableSubstages,
+} from './leadStage';
 import { useLeadCatalogs } from './useCatalogs';
 import { duplicateGroups, type Duplicate } from './duplicates';
 import { FromLink } from '../../layout/FromLink';
@@ -393,6 +400,10 @@ function LeadRecordView({ record }: { record: LeadRecord | null }) {
 
   // Chọn giai đoạn: có nhóm con chọn tay thì hỏi nhóm con trước (R-CRM-41), không thì đổi luôn.
   function requestStage(stage: string) {
+    if (record && blocksBackToFirst(record.stage_code, stage, record.opportunities_total > 0)) {
+      toast({ tone: 'danger', title: BACK_TO_FIRST_BLOCKED });
+      return;
+    }
     if (selectableSubstages(catalogs, stage).length > 0) setStagePick(stage);
     else void moveStage(stage, null);
   }
@@ -537,6 +548,7 @@ function LeadRecordView({ record }: { record: LeadRecord | null }) {
     <>
       <RecordDetail
         kind="Lead"
+        code={record?.code}
         title={title}
         mode={mode}
         // Soi UX 22/12 (TS-L2, dòng 18): form dài, ghim hàng Lưu/Huỷ khi đang sửa hoặc tạo.
@@ -636,9 +648,19 @@ function LeadRecordView({ record }: { record: LeadRecord | null }) {
                 Tạo cơ hội
               </Button>
             ) : (
-              <Button disabled title={CREATE_OPP_BLOCKED_REASON}>
+              // HMT-13: bấm được, hộp nêu lý do và đưa tới chọn nhóm con C4C.
+              <BlockedButton
+                dialogTitle="Chưa tạo được cơ hội"
+                reasons={[
+                  {
+                    text: CREATE_OPP_BLOCKED_REASON,
+                    goLabel: 'Chuyển sang C4C',
+                    onGo: () => requestStage('C4'),
+                  },
+                ]}
+              >
                 Tạo cơ hội
-              </Button>
+              </BlockedButton>
             )
           ) : undefined
         }

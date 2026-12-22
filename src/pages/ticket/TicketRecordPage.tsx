@@ -36,7 +36,7 @@ import { TaskRouteNote } from '../phieu/TaskRouteNote';
 import { createTicketTask, submitTicketTask, useTaskFields } from '../phieu/useTaskCreate';
 import { TASK_STATUS_LABEL, TASK_TYPE_LABEL } from '../phieu/taskLabels';
 import { groupsOf, subgroupsOf } from './ticketCreate';
-import { statusBanner, statusDialogSpec } from './statusDialog';
+import { OPEN_TASK_STATUSES, statusBanner, statusDialogSpec } from './statusDialog';
 import { taskFeatureOffMessage } from '../phieu/taskFeature';
 import { ticketTimeline } from './ticketTimeline';
 import {
@@ -150,6 +150,8 @@ export function TicketRecordPage() {
     customerCancel,
     closedAt: ticket.closed_at,
     reopenDays: reopenDays ?? null,
+    openTasks: (record.data?.tasks ?? []).filter((k) => OPEN_TASK_STATUSES.includes(k.status_code))
+      .length,
   });
   const needNote = dialogSpec.noteRequired;
   const satisfactionValue = Number(satisfaction);

@@ -14,7 +14,18 @@ export type StatusDialogInput = {
   /** Mở lại (CSN04_mo_lai): lúc đóng và số ngày cho phép mở lại (tham số complaint_reopen_max_days). */
   closedAt?: string | null | undefined;
   reopenDays?: number | null | undefined;
+  /** Huỷ ticket: số phiếu nghiệp vụ chưa thực hiện sẽ huỷ theo (mig 953). */
+  openTasks?: number | undefined;
 };
+
+/** Phiếu nghiệp vụ chưa thực hiện (khớp app.cancel_ticket_open_tasks, mig 953). */
+export const OPEN_TASK_STATUSES = ['NHAP', 'CHO_DUYET', 'DA_DUYET'];
+
+/** Câu nêu hậu quả khi huỷ ticket còn phiếu nghiệp vụ chưa thực hiện (mig 953); không còn phiếu mở thì rỗng. */
+export function cancelTasksNote(openTasks: number | undefined): string {
+  if (!openTasks) return '';
+  return ` ${openTasks} phiếu nghiệp vụ chưa thực hiện của ticket sẽ huỷ theo.`;
+}
 
 /** Câu giải thích mở lại theo canvas: «Ticket đóng dd/mm, còn mở lại được đến hết dd/mm (N ngày).» */
 export function reopenIntro(closedAt: string | null | undefined, days: number | null | undefined) {
@@ -44,7 +55,8 @@ export function statusDialogSpec(i: StatusDialogInput): StatusDialogSpec {
       noteRequired: true,
       hint: 'Bắt buộc. Ghi vào nhật ký ticket.',
       intro:
-        'Dùng khi khách (phụ huynh hoặc học sinh) rút lại đề nghị. Ticket chuyển sang Huỷ, không mở lại được.',
+        'Dùng khi khách (phụ huynh hoặc học sinh) rút lại đề nghị. Ticket chuyển sang Huỷ, không mở lại được.' +
+        cancelTasksNote(i.openTasks),
     };
   if (i.to === 'DA_HUY')
     return {
@@ -53,7 +65,9 @@ export function statusDialogSpec(i: StatusDialogInput): StatusDialogSpec {
       noteLabel: 'Lý do huỷ',
       noteRequired: true,
       hint: 'Bắt buộc. Ghi vào nhật ký ticket.',
-      intro: 'Ticket không xoá được, chỉ chuyển sang Huỷ. Không mở lại được sau khi Huỷ.',
+      intro:
+        'Ticket không xoá được, chỉ chuyển sang Huỷ. Không mở lại được sau khi Huỷ.' +
+        cancelTasksNote(i.openTasks),
     };
   if (i.from === 'DA_DONG' && i.to === 'DANG_XU_LY')
     return {

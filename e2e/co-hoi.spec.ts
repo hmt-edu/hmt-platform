@@ -301,7 +301,7 @@ test('Trang Cơ hội: thanh giai đoạn, sáu nút liên kết, nút chưa dù
   // Tạo đơn hàng (UI-O4, R-CRM-16): cơ hội L5 chưa tạo được nên nút mờ; có cả trên điện thoại (B-27-09).
   await expect(page.getByRole('button', { name: 'Tạo đơn hàng' })).toBeDisabled();
   // Cơ hội ở L5 và người dùng có quyền tạo phiếu: nút dùng được (P3e-2).
-  await expect(page.getByRole('button', { name: 'Tạo lịch Test' })).toBeEnabled();
+  await expect(page.getByRole('button', { name: 'Tạo phiếu Test' })).toBeEnabled();
   await expect(page.getByRole('button', { name: /^Đính kèm \(\d+\)$/ })).toHaveCount(0);
   // Nhóm con L5 do hệ thống gắn: ô khoá.
   await expect(page.getByLabel('Sub-stage')).toHaveAttribute('readonly', '');
@@ -477,15 +477,25 @@ test('Luật 26/10: nút "Tạo cơ hội" ở trang Lead mờ (kèm lý do) khi
   await login(page, setup.account);
   await page.goto(`/crm/lead/${seeded.lonelyLeadId}`);
   await expect(page.getByRole('heading', { level: 1, name: 'Lead' })).toBeVisible();
+  // HMT-13 (lô C4 Soi UX 22/12): nút bị chặn vẫn bấm được, bấm thì hộp nêu lý do và nút đi tới C4C.
   const create = page.getByRole('button', { name: 'Tạo cơ hội' });
-  await expect(create).toBeDisabled();
-  await expect(create).toHaveAttribute('title', /C4C.*Đủ điều kiện tạo cơ hội/);
+  await expect(create).toHaveAttribute('data-blocked', 'true');
+  await create.click();
+  const blocked = page.getByRole('alertdialog', { name: 'Chưa tạo được cơ hội' });
+  await expect(blocked.getByText(/C4C.*Đủ điều kiện tạo cơ hội/)).toBeVisible();
+  await expect(blocked.getByRole('button', { name: 'Chuyển sang C4C' })).toBeVisible();
+  await blocked.getByRole('button', { name: 'Đã hiểu' }).click();
   await setStage('C4', 'C4B');
   await page.reload();
-  await expect(page.getByRole('button', { name: 'Tạo cơ hội' })).toBeDisabled();
+  await expect(page.getByRole('button', { name: 'Tạo cơ hội' })).toHaveAttribute(
+    'data-blocked',
+    'true',
+  );
   await setStage('C4', 'C4C');
   await page.reload();
-  await expect(page.getByRole('button', { name: 'Tạo cơ hội' })).toBeEnabled();
+  await expect(page.getByRole('button', { name: 'Tạo cơ hội' })).not.toHaveAttribute(
+    'data-blocked',
+  );
 });
 
 test('Tạo cơ hội từ lead: hộp xác nhận; tạo xong mở cơ hội L1; tạo lần hai có cảnh báo và mở cơ hội cũ', async ({

@@ -25,3 +25,10 @@ Luật: `docs/spec/de-xuat-luat-aftersale.md` AS-03, AS-10, AS-13; R-V2-24, R-CS
 2. Cập nhật hồ sơ: duyệt một cấp, quản lý cơ sở.
 3. Danh sách trường sửa được là cấu hình (bảng), mặc định như trên; không có SĐT.
 4. Chưa có: phiếu Chuyển cơ sở (cả hai quản lý), giao diện CSN-05/06, các loại phiếu khác (chờ luật và bản ghi của cụm Ghi danh: PR chuyển lớp, bảo lưu của Code D).
+
+## Huỷ ticket thì phiếu nghiệp vụ huỷ theo (migration 953, Soi UX CSKH 22/12)
+- `app.change_ticket_status` (bản mig 157) sang Đã huỷ thì gọi `app.cancel_ticket_open_tasks(ticket, lý do)`: mọi phiếu Nháp, Chờ duyệt, Đã duyệt của ticket chuyển Đã huỷ, lý do «Huỷ theo ticket: …», ghi nhật ký phiếu. Cùng giao dịch với huỷ ticket.
+- Phiếu đã huỷ thì duyệt, thực hiện bị chặn bởi luật có sẵn (`HMT_PHIEU_TRANG_THAI_SAI`).
+- Dữ liệu cũ: ticket đã huỷ còn phiếu mở thì phiếu được huỷ theo trong migration.
+- Hộp «Huỷ ticket» (và «Khách huỷ ticket») nêu số phiếu nghiệp vụ chưa thực hiện sẽ huỷ theo.
+- Kiểm thử: `supabase/tests/database/953_huy_ticket_huy_phieu.test.sql`, Vitest `statusDialog.test.ts`.
