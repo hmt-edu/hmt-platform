@@ -232,3 +232,15 @@ Chỉ giao diện, không migration (dùng `app.import_export_check` mig 870, `a
 - **Xuất kiểm tra đối soát:** muối ngẫu nhiên 32 ký tự hex (`crypto.getRandomValues`) mỗi lần bấm; với từng cơ sở trong cột `co_so` của file gọi `import_export_check` loại `COHOI`, `PHIEUTEST` (lấy hết các trang theo `next_after`) và `TONG_KIEM`; tải một file JSON. **Muối hiện MỘT lần trên màn** để người kiểm dùng khi đối chiếu; không lưu, không nằm trong file tải, không vào nhật ký. Ẩn bằng nút «Đã ghi lại, ẩn muối» hoặc khi đóng hộp.
 - **Nhật ký:** mỗi lần xuất ghi `app.export_log` (ai, lúc nào, phân hệ `ADMIN`, `{loai: XUAT_KIEM_TRA_DOI_SOAT, co_so: […]}`, số dòng); không có muối.
 - Kiểm thử: `src/pages/nhap-du-lieu/exportCheck.test.ts` (muối ngẫu nhiên, phân trang, muối không lọt vào kết quả và nhật ký).
+
+## Đối soát từng dòng bằng mã băm (mig 935, việc 16.7)
+
+`app.legacy_row_fingerprints(p_kind, p_branch_code, p_salt, p_after, p_limit)`: chỉ Admin (`ADMIN·XEM`); chỉ chạy khi `app.deployment_env` ghi STAGING hoặc tham số `legacy_fingerprint_enabled` bật (mặc định tắt, để dùng trên bản chính khi nạp thật); muối ≥ 16 ký tự. Mỗi bản ghi nạp (có `legacy_ref`) của cơ sở một dòng `{ref: băm mã cũ, h: {trường: [mã băm chấp nhận]}}`, trang theo `ref` ≤ 500 dòng (`next_after`, `con_nua`). **Không trả giá trị gốc, không trả mã cũ.**
+
+- Mã băm = sha256(`muối|tên trường|giá trị chuẩn hoá`). Chuẩn hoá `app.legacy_canon`: chữ (bỏ dấu, chữ thường, gộp khoảng trắng), SĐT (0xxxxxxxxx), ngày (yyyy-mm-dd), số (dấu chấm, bỏ số 0 thừa, 6 chữ số lẻ), năm (4 chữ số).
+- Một trường nhiều mã băm chấp nhận: SĐT chính và thứ hai; mục danh mục theo tên, mã, mã cũ; người phụ trách theo tên đăng nhập hoặc mã cũ; cơ sở theo mã hoặc tên. Trống ở hệ thống: mảng rỗng.
+- `hoc_sinh`: ho_ten, nam_sinh, khoi, sdt_ph, ten_ph, co_so. `lop`: mon, khoi, loai (nhom/rieng), phan_loai, si_so_toi_da, trang_thai (mo/dong), so_buoi_da_hoc, ngay_khai_giang. `ghi_danh`: ma_hs_cu, ma_lop_cu (lớp đang xếp, không có thì mã lớp ở dòng đối chiếu lúc nạp), trang_thai, gio_con_lai (dòng sổ giờ Đầu kỳ), ngay_vao_lop, so_du (đơn đầu kỳ). `co_hoi`: ngay_tao, co_so, nguon_goc, nguon, medium, giai_doan, nhom_con, nguoi_phu_trach, sdt_ph, ten_hs, nam_sinh (các em nối «;»), ngay_chot.
+- Chưa so: lịch học (chữ tự do), đơn giá ghi danh (file không có cột), `doanh_so` (chờ mig 934). Lệch có chủ đích sẽ hiện LỆCH: ghi danh Dừng ghi 0 giờ; ghi danh của lớp đóng thành Chờ xếp lớp; nhóm con bị bỏ khi nạp.
+- Lấy dữ liệu: nút «Xuất kiểm tra đối soát» ở QT-18 tải thêm phần `TUNG_DONG` (bốn loại, mọi trang); môi trường chưa bật thì ghi `TUNG_DONG_LOI` (mã lỗi), phần mig 870 vẫn chạy.
+- So: `HMT_DOI_SOAT_SALT=<muối> node scripts/doi-soat/tung-dong-cli.ts --nap NAP_*.xlsx --db <file xuất>.json --co-so CS5 [--co-hoi <file cơ hội>] [--ra <thư mục>]` → `TUNG_DONG_<cơ sở>.csv` (`ma_cu_bam, loai, ket_qua` KHỚP / THIẾU TRÊN STAGING / THỪA TRÊN STAGING / LỆCH, `truong_lech` chỉ tên trường). Tên phụ huynh của học sinh ghép từ tab 01_PHUHUYNH theo SĐT.
+- Kiểm thử: pgTAP `935_doi_soat_tung_dong_ma_bam` và Vitest `scripts/doi-soat/tung-dong.test.ts` dùng CÙNG bộ ví dụ chuẩn hoá và mã băm.

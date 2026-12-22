@@ -1,0 +1,70 @@
+// Đối soát TỪNG DÒNG (16.7, mig 935). Chạy trên máy người kiểm sau khi nạp lên staging:
+//   node scripts/doi-soat/tung-dong-cli.ts --nap <NAP_*.xlsx> --db <file xuất kiểm tra .json> --co-so CS5
+//     [--loai hoc_sinh,lop,ghi_danh,co_hoi] [--co-hoi <xlsx|csv cơ hội>] [--ra <thư mục>]
+//   --db là file «Xuất kiểm tra đối soát» tải ở màn Nhập dữ liệu (có phần TUNG_DONG).
+//   Muối đọc từ biến môi trường HMT_DOI_SOAT_SALT (chuỗi hiện một lần khi xuất; không nhận qua dòng lệnh).
+// Ghi TUNG_DONG_<co_so>.csv (ma_cu_bam, loai, ket_qua, truong_lech) vào --ra; in số đếm theo loại.
+// Không in, không ghi giá trị gốc hay mã cũ. Thoát 0 khi khớp hết, 1 khi có lệch/thiếu/thừa, 2 khi thiếu tham số.
+import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { join } from 'node:path';
+import { docBangFile } from './doc-bang.ts';
+import {
+  ghepTenPhuHuynh,
+  LOAI_DOI_SOAT,
+  soTungDong,
+  TAB_NAP,
+  thanhCsv,
+  type DongDb,
+  type DongKetQua,
+  type LoaiDoiSoat,
+} from './tung-dong.ts';
+
+function arg(name: string): string | undefined {
+  const i = process.argv.indexOf(name);
+  return i >= 0 ? process.argv[i + 1] : undefined;
+}
+
+const muoi = process.env.HMT_DOI_SOAT_SALT;
+const nap = arg('--nap');
+const dbPath = arg('--db');
+const coSo = arg('--co-so')?.toUpperCase();
+const ra = arg('--ra') ?? '.';
+const loaiChon = (arg('--loai')?.split(',') ?? LOAI_DOI_SOAT) as LoaiDoiSoat[];
+
+if (!muoi || !dbPath || !coSo || (!nap && !arg('--co-hoi'))) {
+  console.error('Thiếu tham số: --nap, --db, --co-so và biến HMT_DOI_SOAT_SALT.');
+  process.exit(2);
+}
+
+type FileXuat = {
+  branches?: Record<string, { TUNG_DONG?: Record<string, DongDb[]>; TUNG_DONG_LOI?: string }>;
+};
+const xuat = JSON.parse(readFileSync(dbPath, 'utf8')) as FileXuat;
+const phan = xuat.branches?.[coSo];
+if (!phan?.TUNG_DONG) {
+  console.error(
+    `File xuất không có phần TUNG_DONG của ${coSo}${phan?.TUNG_DONG_LOI ? ` (lỗi ${phan.TUNG_DONG_LOI})` : ''}.`,
+  );
+  process.exit(2);
+}
+
+const tatCa: DongKetQua[] = [];
+for (const loai of loaiChon) {
+  if (!LOAI_DOI_SOAT.includes(loai)) continue;
+  const nguon = loai === 'co_hoi' ? (arg('--co-hoi') ?? nap) : nap;
+  if (!nguon) continue;
+  let dong = docBangFile(nguon, loai === 'co_hoi' && arg('--co-hoi') ? undefined : TAB_NAP[loai]);
+  if (loai === 'hoc_sinh' && nap) dong = ghepTenPhuHuynh(dong, docBangFile(nap, '01_PHUHUYNH'));
+  const kq = soTungDong(loai, dong, phan.TUNG_DONG[loai] ?? [], muoi, coSo);
+  tatCa.push(...kq);
+  const dem = (k: string) => kq.filter((r) => r.ket_qua === k).length;
+  const truong = new Map<string, number>();
+  for (const r of kq) for (const t of r.truong_lech) truong.set(t, (truong.get(t) ?? 0) + 1);
+  console.log(
+    `${coSo} ${loai}: KHỚP ${dem('KHỚP')} · LỆCH ${dem('LỆCH')} · THIẾU ${dem('THIẾU TRÊN STAGING')} · THỪA ${dem('THỪA TRÊN STAGING')}` +
+      (truong.size ? ` · trường lệch: ${[...truong].map(([t, n]) => `${t} ${n}`).join(', ')}` : ''),
+  );
+}
+mkdirSync(ra, { recursive: true });
+writeFileSync(join(ra, `TUNG_DONG_${coSo}.csv`), thanhCsv(tatCa));
+process.exit(tatCa.every((r) => r.ket_qua === 'KHỚP') ? 0 : 1);
