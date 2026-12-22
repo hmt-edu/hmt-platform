@@ -30,6 +30,7 @@ import {
   unmappedColumns,
   type CatalogLookup,
   type ImportField,
+  dupHref,
   channelColumnNote,
   sourceHints,
   type Mapping,
@@ -44,6 +45,9 @@ type ImportLine = {
   message: string | null;
   /** Mig 986: dòng lỗi mà SĐT cũng trùng hồ sơ có sẵn. */
   duplicate?: boolean;
+  /** Mig 1002: hồ sơ trùng người nhập xem được (ngoài phạm vi thì null, E67). */
+  dup_id?: string | null;
+  dup_kind?: 'LEAD' | 'PARENT' | null;
 };
 type ImportResult = {
   mode: 'XEM_TRUOC' | 'NHAP';
@@ -614,8 +618,23 @@ function ImportForm({
                                   {hints.get(r.row)}
                                 </div>
                               )}
-                              {r.message && (
-                                <div className="text-caption text-fg-muted">{r.message}</div>
+                              {/* Soi UX TS dòng 56: mã hồ sơ trùng bấm được, mở tab mới để không mất bước nhập đang làm. */}
+                              {r.status === 'TRUNG' && r.code && dupHref(r.dup_kind, r.dup_id) ? (
+                                <div className="text-caption text-fg-muted">
+                                  Trùng với{' '}
+                                  <a
+                                    href={dupHref(r.dup_kind, r.dup_id)!}
+                                    target="_blank"
+                                    rel="noopener noreferrer"
+                                    className="text-link hover:underline"
+                                  >
+                                    {r.code}
+                                  </a>
+                                </div>
+                              ) : (
+                                r.message && (
+                                  <div className="text-caption text-fg-muted">{r.message}</div>
+                                )
                               )}
                             </td>
                           </tr>
