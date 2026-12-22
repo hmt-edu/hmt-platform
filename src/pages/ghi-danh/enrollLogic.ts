@@ -122,7 +122,8 @@ export function enrollmentNotice(
       return {
         tone: 'info',
         title: `${legacyHoldLabel(extra.legacyHoldFrom, formatDate)}.`,
-        text: 'Ngày bắt đầu lấy từ dữ liệu cũ, chưa có hạn bảo lưu. Lập phiếu bảo lưu để có hạn, Tiếp tục học, Gia hạn.',
+        // Mig 990 phương án b: chữ đúng thao tác làm được (phiếu Bảo lưu mới chọn được ghi danh này, ngày bắt đầu điền sẵn).
+        text: 'Ngày bắt đầu lấy từ dữ liệu cũ, chưa có hạn. Tạo phiếu Bảo lưu, hình thức Bảo lưu mới, chọn ghi danh này: ngày bắt đầu điền sẵn, nhập ngày học lại. Sau đó Gia hạn, Tiếp tục học như thường.',
       };
     }
     return {

@@ -285,12 +285,19 @@ export function classChoices(options: TaskOptions, enrollmentId: string) {
 }
 
 /** Ghi danh chọn được theo hình thức: Gia hạn và Tiếp tục học chỉ cho ghi danh có bảo lưu đang chạy; Bảo lưu mới chỉ cho ghi danh chưa bảo lưu. */
-export function holdEnrollmentChoices(options: TaskOptions, mode: HoldMode) {
+export function holdEnrollmentChoices(
+  options: TaskOptions,
+  mode: HoldMode,
+  /** Mig 990 (phương án b): ghi danh Bảo lưu theo dữ liệu cũ (id → ngày bắt đầu cũ), chưa có bảo lưu nào: được Bảo lưu mới. */
+  legacyHoldFrom?: ReadonlyMap<string, string>,
+) {
   const running = new Set((options.holds ?? []).map((h) => h.enrollment_id));
   return options.enrollments.filter((x) =>
     mode !== 'MOI'
       ? running.has(x.id)
-      : x.status_code !== 'BAO_LUU' && x.status_code !== WAITING_CLASS,
+      : x.status_code === 'BAO_LUU'
+        ? !running.has(x.id) && legacyHoldFrom?.has(x.id) === true
+        : x.status_code !== WAITING_CLASS,
   );
 }
 
