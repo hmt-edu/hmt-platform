@@ -28,7 +28,7 @@ create function pg_temp.cs(p_code text) returns uuid language sql stable securit
 grant execute on function pg_temp.uid(text), pg_temp.cs(text) to public;
 
 create temp table id (key text primary key, id uuid not null default gen_random_uuid());
-insert into id (key) values ('en'), ('h1'), ('h2'), ('l5'), ('p1'), ('s1'), ('t1');
+insert into id (key) values ('en'), ('h1'), ('h2'), ('l5'), ('o1'), ('p1'), ('s1'), ('t1');
 grant select on id to authenticated;
 create function pg_temp.i(p_key text) returns uuid language sql stable as $$ select id from id where key = p_key $$;
 grant execute on function pg_temp.i(text) to public;
@@ -49,9 +49,12 @@ values (pg_temp.i('l5'), 'LDT1002', 'Chị CS5 giả', '0900010025', pg_temp.cs(
 -- Phiếu Test của phụ huynh có SĐT.
 insert into app.parent (id, code, full_name, phone, branch_id) values (pg_temp.i('p1'), 'PHT1002', 'Phụ huynh giả 1002', '0900010021', pg_temp.cs('CS1'));
 insert into app.student (id, code, parent_id, full_name, birth_year, branch_id) values (pg_temp.i('s1'), 'HST1002', pg_temp.i('p1'), 'Em Toán 1002', 2013, pg_temp.cs('CS1'));
+-- Danh sách Phiếu Test nối bắt buộc với cơ hội gốc: dựng một cơ hội giả.
+insert into app.opportunity (id, code, parent_id, branch_id, owner_id, source_type_code, source_code)
+values (pg_temp.i('o1'), 'COT1002', pg_temp.i('p1'), pg_temp.cs('CS1'), pg_temp.uid('bm1'), 'MARKETING', 'FACEBOOK_ADS');
 -- Giáo viên gv1 chấm phiếu này (phạm vi DUOC_PHAN_CONG). search_text ghi tay như trigger (trigger tắt khi dựng).
 insert into app.student_test (id, code, opportunity_id, prospect_student_id, student_id, branch_id, test_branch_id, created_branch_id, subject_code, grade_code, mode_code, level_code, scheduled_at, owner_id, grader_id, legacy_ref, search_text)
-values (pg_temp.i('t1'), 'PKT1002', gen_random_uuid(), gen_random_uuid(), pg_temp.i('s1'), pg_temp.cs('CS1'), pg_temp.cs('CS1'), pg_temp.cs('CS1'),
+values (pg_temp.i('t1'), 'PKT1002', pg_temp.i('o1'), gen_random_uuid(), pg_temp.i('s1'), pg_temp.cs('CS1'), pg_temp.cs('CS1'), pg_temp.cs('CS1'),
         'TOAN', 'K08', 'OFFLINE', 'CB', now() + interval '1 day', pg_temp.uid('bm1'), pg_temp.uid('gv1'),
         -- Mã cũ dữ liệu nạp có dạng «SĐT|tên|ngày sinh» (Chat 03:53): giáo viên cũng không được dò qua đây.
         '0900010029|Em Toán 1002|2013', app.fold_text('PKT1002 Em Toán 1002 Phụ huynh giả 1002 0900010021 0900010029|Em Toán 1002|2013'));
