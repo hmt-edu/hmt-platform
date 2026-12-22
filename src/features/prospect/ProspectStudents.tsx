@@ -432,7 +432,7 @@ function EmDialog({
                 <input
                   {...f}
                   value={draft.selfRating}
-                  placeholder="VD Khá, yếu phần Hình"
+                  placeholder="Ví dụ: Khá, yếu phần Hình"
                   onChange={(e) => set({ selfRating: e.target.value })}
                   className="w-full rounded-control border border-border px-3 py-2"
                 />
