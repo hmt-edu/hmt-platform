@@ -4,6 +4,8 @@ import type { SupabaseClient } from '@supabase/supabase-js';
 import { keepPreviousData, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useCallback } from 'react';
 import { errorOf, rpc, useDb } from '../../lib/db';
+import type { GroupCounts } from '../lead/leadTypes';
+import { labelTaskGroups } from './phieuFilters';
 import type { TaskFilters, TaskPage, TaskRecord } from './phieuTypes';
 
 export function useTaskPage(filters: TaskFilters, offset: number, limit: number | null) {
@@ -18,6 +20,24 @@ export function useTaskPage(filters: TaskFilters, offset: number, limit: number 
         p_limit: limit,
         p_offset: offset,
       }),
+  });
+}
+
+/** Số phiếu theo trường nhóm (Group By ở máy chủ, tối đa hai cấp): app.ticket_task_group_counts, bộ lọc giống list_ticket_tasks (mig 964). */
+export function useTaskGroupCounts(filters: TaskFilters, fields: string[], enabled: boolean) {
+  const supabase = useDb();
+  return useQuery({
+    queryKey: ['task-groups', filters, fields],
+    enabled: enabled && fields.length > 0,
+    placeholderData: keepPreviousData,
+    queryFn: async () =>
+      labelTaskGroups(
+        await rpc<GroupCounts>(supabase, 'ticket_task_group_counts', {
+          p_filters: filters,
+          p_fields: fields,
+        }),
+        fields,
+      ),
   });
 }
 
@@ -55,7 +75,7 @@ export function useRefreshTasks() {
   return useCallback(
     () =>
       Promise.all(
-        ['task-list', 'task-record'].map((key) =>
+        ['task-list', 'task-record', 'task-groups'].map((key) =>
           queryClient.invalidateQueries({ queryKey: [key] }),
         ),
       ),
