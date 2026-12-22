@@ -146,7 +146,8 @@ select is((select array[s.full_name is not null, coalesce(s.grade::text, 'trốn
           'Học sinh nạp đủ giới tính (khối không lưu, tính từ năm sinh: mig 952), loại trường, trường, mục mục tiêu, năm sinh, mã cũ, gắn đúng phụ huynh');
 select is((select gender from app.student where legacy_ref = 'M-HS-2'), 'NU', 'Giới tính Nữ lưu NU');
 select is((select p.legacy_ref from app.student s join app.parent p on p.id = s.parent_id where s.legacy_ref = 'M-HS-2'), 'PH-CU-1', 'Phụ huynh khớp theo SĐT thứ hai');
-select is((select grade::int from app.student where legacy_ref = 'M-HS-14'), 12, 'Khối 12 được nhận');
+select is((select coalesce(grade::text, 'trống') from app.student where legacy_ref = 'M-HS-14'), 'trống',
+          'Khối 12 trong file được nhận (dòng hợp lệ) nhưng không lưu: khối tính từ năm sinh (mig 952)');
 select is(pg_temp.hs((select r from res4), 4, 'message'), 'Hoãn: chưa có Phụ huynh khớp theo số điện thoại. Nạp tab Phụ huynh trước (dòng lỗi của tab đó xem ở danh sách sai) rồi nạp lại dòng này.', 'sdt_ph không khớp: Hoãn (mig 811), câu lý do không in số');
 select is((select count(*)::int from app.parent where phone = '0988877766'), 0, 'Không tự tạo phụ huynh khi sdt_ph không khớp');
 select is(pg_temp.hs((select r from res4), 5, 'message'), 'Khối cần là số từ 1 đến 12.', 'Khối 0 bị chặn');

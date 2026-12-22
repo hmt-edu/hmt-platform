@@ -264,5 +264,6 @@ Chỉ giao diện, không migration (dùng `app.import_export_check` mig 870, `a
 ## Nạp học sinh không lưu khối (migration 952, Q-124)
 - `app.import_one_student` (bản mig 946): cột `khoi` không bắt buộc và không lưu (khối tính từ năm sinh, mig 950). Có ghi thì vẫn kiểm số 1..12 (`HMT_KHOI_SAI`); khác khối tính từ năm sinh thì cảnh báo dòng, vẫn nạp. Năm sinh vẫn bắt buộc.
 - `app.legacy_fp_hoc_sinh` (bản mig 935): trường `khoi` của mã băm đối soát lấy khối tính từ năm sinh; lệch nghĩa là khối trong file khác khối tính.
+- `app.import_legacy_revenue_one` (bản mig 942): dòng doanh số lịch sử không có cột `khoi` thì chụp khối tính từ năm sinh của em (trước đọc cột `student.grade`, nay không còn ghi). Có cột `khoi` thì vẫn lấy theo file.
 - Màn Nhập: mẫu Học sinh bỏ `khoi` khỏi cột bắt buộc.
 - Kiểm thử: `supabase/tests/database/952_nap_khong_ghi_khoi.test.sql`.

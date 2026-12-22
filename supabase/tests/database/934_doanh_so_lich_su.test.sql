@@ -70,6 +70,10 @@ create function pg_temp.n_lr() returns integer language sql stable security defi
 create function pg_temp.lr(p_ref text, p_col text) returns text language plpgsql stable security definer as $$
 declare v text; begin execute format('select %I::text from app.legacy_revenue where legacy_ref = %L', p_col, p_ref) into v; return v; end $$;
 grant execute on all functions in schema pg_temp to public;
+-- Mig 952: khối mong đợi tính từ năm sinh em HS934-1 (2014) theo năm học hiện tại, không viết cứng.
+create temp table khoi_tinh as
+  select 'K' || lpad(app.student_grade(2014, (select id from app.branch where code = 'CS5'))::text, 2, '0') as v; -- allow-number: năm sinh dữ liệu giả, độ rộng mã khối
+grant select on khoi_tinh to public;
 set local role authenticated;
 
 -- ================= Quyền =================
@@ -92,7 +96,7 @@ select is(pg_temp.imp(jsonb_build_array(
   pg_temp.r(7, '{"mon":"HINH","so_tien_dong":"2000000","ngay":"2025-09-11"}')), false) ->> 'tao', '4',
   'Nạp thật: 4 dòng hợp lệ được tạo (em 1 có hai dòng Mới: Lộ trình hai môn)');
 select is(pg_temp.n_lr(), 4, 'Nạp thật: có 4 dòng doanh số lịch sử');
-select is(pg_temp.lr('LT934-2', 'grade_code'), 'K06', 'Khối chụp từ học sinh khi file không có cột khoi');
+select is(pg_temp.lr('LT934-2', 'grade_code'), (select v from khoi_tinh), 'Khối chụp từ năm sinh của học sinh khi file không có cột khoi (mig 952)');
 select is(pg_temp.lr('LT934-4', 'grade_code'), 'K07', 'Khối lấy cột khoi của file khi có (học sinh khối 8, file ghi 7)');
 select is(pg_temp.lr('LT934-3', 'sale_kind'), 'TAI_TUC', 'Loại Tái tục ghi đúng');
 select ok(not pg_temp.dem_doi(), 'Không sinh ghi danh, giờ, đơn, phiếu thu, khoản tiền vào');
