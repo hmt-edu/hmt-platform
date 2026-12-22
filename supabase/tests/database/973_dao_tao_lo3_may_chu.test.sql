@@ -124,5 +124,52 @@ select is(pg_temp.err($$select app.class_close_check((select id from cl))$$), 'H
 reset role;
 select is(has_function_privilege('anon', 'app.class_close_check(uuid)', 'execute'), false, '973 chặn: anon không gọi được');
 
+-- ================= Dòng 119: người trình không tự duyệt lớp =================
+insert into u (key) values ('bm1'), ('bm1b');
+insert into auth.users (id, aud, role, email) select id, 'authenticated', 'authenticated', key || '@d973.hoamatoan.invalid' from u where key in ('bm1', 'bm1b');
+insert into app.user_account (id, display_name, login_name, branch_id, must_change_password)
+select u.id, 'Giả ' || u.key, u.key || '@d973.hoamatoan.invalid', (select id from app.branch where code = 'CS1'), false from u where key in ('bm1', 'bm1b');
+insert into app.user_role (user_id, role_code) select id, 'BRANCH_MANAGER' from u where key in ('bm1', 'bm1b');
+-- Tham số mặc định Không (seed local/CI bật Có cho bài cũ): bài này đặt lại Không để thử luật.
+update app.setting_def set value = 'false' where key = 'class_self_approval_allowed';
+create temp table c9 (key text primary key, id uuid);
+grant all on c9 to public;
+create function pg_temp.c9(p_key text) returns uuid language sql stable as $$ select id from c9 where key = p_key $$;
+create function pg_temp.mkc(p_key text, p_wd integer) returns void language plpgsql as $$
+begin
+  insert into c9 select p_key, (app.create_class(jsonb_build_object('branch_id', (select id from app.branch where code = 'CS1'), 'year_code', '2627',
+    'subject_code', 'TOAN', 'grade_code', 'K08', 'class_type_code', 'CB', 'level_code', 'A', 'max_students', 0,
+    'start_date', (date_trunc('week', current_date) + interval '21 days')::date, 'total_sessions', 2,
+    'slots', jsonb_build_array(jsonb_build_object('weekday', p_wd, 'start_time', '08:00', 'end_time', '09:30', 'repeat_weeks', 1,
+       'first_date', (date_trunc('week', current_date) + interval '21 days')::date + (p_wd - 1), 'teacher_id', pg_temp.uid('gv1'))))) ->> 'id')::uuid;
+end $$;
+grant execute on all functions in schema pg_temp to public;
+select pg_temp.claims(pg_temp.uid('bm1'), 'aal1');
+set local role authenticated;
+select pg_temp.mkc('x', 2);
+select pg_temp.mkc('y', 3);
+select app.transition_class(pg_temp.c9('x'), 'DA_TRINH');
+select app.transition_class(pg_temp.c9('y'), 'DA_TRINH');
+select is(pg_temp.err($$select app.transition_class(pg_temp.c9('x'), 'DA_XAC_NHAN')$$), 'HMT_LOP_TU_DUYET', '973 chặn: người trình không tự xác nhận lớp của mình');
+reset role;
+select pg_temp.claims(pg_temp.uid('bm1b'), 'aal1');
+set local role authenticated;
+select lives_ok($$select app.transition_class(pg_temp.c9('x'), 'DA_XAC_NHAN')$$, '973: người duyệt khác của cơ sở xác nhận được');
+reset role;
+select pg_temp.claims(pg_temp.uid('bm1'), 'aal1');
+set local role authenticated;
+select is(pg_temp.err($$select app.transition_class(pg_temp.c9('x'), 'DA_DUYET')$$), 'HMT_LOP_TU_DUYET', '973 chặn: người trình không tự duyệt lớp của mình');
+reset role;
+select pg_temp.claims(pg_temp.uid('admin'), 'aal2');
+set local role authenticated;
+select lives_ok($$select app.transition_class(pg_temp.c9('x'), 'DA_DUYET')$$, '973: Admin duyệt được');
+reset role;
+insert into app.setting_branch (setting_key, branch_id, value) select 'class_self_approval_allowed', id, 'true' from app.branch where code = 'CS1'
+  on conflict (setting_key, branch_id) do update set value = 'true';
+select pg_temp.claims(pg_temp.uid('bm1'), 'aal1');
+set local role authenticated;
+select lives_ok($$select app.transition_class(pg_temp.c9('y'), 'DA_XAC_NHAN')$$, '973: cơ sở bật tham số thì người trình tự xác nhận được');
+reset role;
+
 select * from finish();
 rollback;

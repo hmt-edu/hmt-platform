@@ -4,7 +4,9 @@
 --     app.session_replacement(buổi) trả buổi đó để màn buổi hiện liên kết «Buổi thay thế».
 -- (2) Dòng 20 Đóng lớp: app.class_close_check(lớp) liệt kê em còn giờ (ghi danh, số giờ) để hộp Đóng lớp báo TRƯỚC khi bấm
 --     (luật chặn vẫn ở transition_class, R-LOP-04).
--- Thân cancel_session chép bản 808, chỉ sửa đoạn ghi «973». SQL động: không.
+-- (3) Dòng 119 (Chat chọn B 19:52): người trình không tự Xác nhận, Duyệt lớp của mình, trừ Admin. Tham số class_self_approval_allowed
+--     (mặc định Không, ghi đè theo cơ sở); seed chỉ bật Có ở local và CI để các bài cũ (một người dựng lớp tới Đã duyệt) chạy.
+-- Thân cancel_session chép bản 808, transition_class chép bản 689, chỉ sửa đoạn ghi «973». SQL động: không.
 -- Chỉ mục: class_session_replacement_idx (tìm buổi huỷ trỏ tới một buổi, ít dòng; khoá ngoại cần chỉ mục).
 
 select set_config('hmt.migration', 'on', false);
@@ -174,5 +176,110 @@ end;
 $$;
 revoke execute on function app.class_close_check(uuid) from public, anon;
 grant execute on function app.class_close_check(uuid) to authenticated;
+
+-- ---------------------------------------------------------------------------
+-- 4. Người trình không tự duyệt lớp (dòng 119)
+-- ---------------------------------------------------------------------------
+insert into app.setting_def (key, name, value_type, unit, min_value, max_value, value, allow_branch_override, module, legacy_ref, description)
+values ('class_self_approval_allowed', 'Người trình được tự duyệt lớp', 'BOOL', null, null, null, 'false', true, 'VAN_HANH_LOP', null,
+        'Có: người trình lớp tự bấm Xác nhận, Duyệt được (cơ sở chỉ có một người duyệt). Không: phải người khác duyệt; Admin luôn được.')
+on conflict (key) do nothing;
+
+-- app.transition_class (bản 689): chặn người trình tự xác nhận, duyệt.
+create or replace function app.transition_class(p_id uuid, p_to text, p_note text default null)
+returns jsonb
+language plpgsql
+security definer
+set search_path = ''
+as $$
+declare
+  c app.class;
+  v_event text;
+  v_created integer := 0;
+  v_names text[];
+begin
+  select * into c from app.class where id = p_id for update;
+  if c.id is null then
+    perform app.raise_error('HMT_KHONG_TIM_THAY', 'Không tìm thấy lớp.');
+  end if;
+  -- Luật R-LOP-01: đường đi hợp lệ.
+  if not ((c.status_code = 'NHAP' and p_to in ('DA_TRINH', 'HUY'))
+       or (c.status_code = 'DA_TRINH' and p_to in ('DA_XAC_NHAN', 'TU_CHOI', 'NHAP', 'HUY'))
+       or (c.status_code = 'DA_XAC_NHAN' and p_to in ('DA_DUYET', 'TU_CHOI', 'NHAP', 'HUY'))
+       or (c.status_code = 'DA_DUYET' and p_to in ('DA_DONG', 'HUY'))
+       or (c.status_code = 'TU_CHOI' and p_to in ('NHAP', 'HUY'))) then
+    perform app.raise_error('HMT_LOP_CHUYEN_SAI', format('Lớp đang ở "%s" không chuyển được sang "%s".',
+      (select name from app.catalog_item where catalog_code = 'CLASS_STATUS' and code = c.status_code),
+      (select name from app.catalog_item where catalog_code = 'CLASS_STATUS' and code = p_to)));
+  end if;
+
+  -- Quyền theo từng đường đi (R-LOP-02).
+  if p_to = 'DA_TRINH' or (c.status_code = 'TU_CHOI' and p_to = 'NHAP') or (c.status_code = 'NHAP' and p_to = 'HUY') then
+    perform app.assert_can('CLASS', 'SUA', c.branch_id);
+  elsif p_to = 'NHAP' then
+    -- Đưa về Nháp từ Đã trình, Đã xác nhận: người trình hoặc quản lý cơ sở đều bấm được.
+    if c.submitted_by is distinct from auth.uid() then
+      perform app.assert_can('CLASS', 'DUYET', c.branch_id);
+    else
+      perform app.assert_can('CLASS', 'SUA', c.branch_id);
+    end if;
+  elsif p_to = 'HUY' then
+    perform app.assert_can('CLASS', 'HUY', c.branch_id);
+  else
+    perform app.assert_can('CLASS', 'DUYET', c.branch_id);
+  end if;
+  -- 973 (Soi UX dòng 119, Chat chọn B 19:52): người trình không tự Xác nhận, Duyệt lớp của mình (như phiếu nghiệp vụ), trừ Admin;
+  -- tham số class_self_approval_allowed (mặc định Không, ghi đè theo cơ sở) cho phép khi cơ sở chỉ có một người duyệt.
+  if p_to in ('DA_XAC_NHAN', 'DA_DUYET') and c.submitted_by = auth.uid()
+     and not ('ADMIN' = any (app.current_roles()))
+     and not app.get_setting_bool('class_self_approval_allowed', c.branch_id) then
+    perform app.raise_error('HMT_LOP_TU_DUYET', 'Người trình lớp không tự xác nhận hoặc duyệt lớp của mình. Nhờ người duyệt khác của cơ sở.');
+  end if;
+
+  -- Luật R-LOP-03: trình lớp bắt buộc có thời khoá biểu.
+  if p_to = 'DA_TRINH' and not exists (select from app.class_slot where class_id = p_id and is_active) then
+    perform app.raise_error('HMT_LOP_THIEU_THOI_KHOA_BIEU', 'Trình lớp cần có thời khoá biểu (ít nhất một khung giờ).');
+  end if;
+  -- Luật R-LOP-07: trình lớp chung phải có khung chương trình (sau tham số, xem app.assert_class_curriculum).
+  if p_to = 'DA_TRINH' then
+    perform app.assert_class_curriculum(p_id);
+  end if;
+  -- Từ chối bắt buộc nêu lý do.
+  if p_to = 'TU_CHOI' and btrim(coalesce(p_note, '')) = '' then
+    perform app.raise_error('HMT_LOP_CAN_LY_DO', 'Từ chối lớp cần ghi lý do.');
+  end if;
+  -- Luật R-LOP-04: đóng lớp bị chặn nếu còn học sinh còn giờ (liệt kê tên).
+  if p_to = 'DA_DONG' then
+    v_names := app.class_students_with_hours(p_id);
+    if coalesce(array_length(v_names, 1), 0) > 0 then
+      perform app.raise_error('HMT_LOP_CON_HOC_SINH_CON_GIO', 'Không đóng được lớp, còn học sinh còn giờ: ' || array_to_string(v_names, ', ') || '.');
+    end if;
+  end if;
+  -- Luật R-LOP-04: huỷ lớp bị chặn nếu đã có buổi Done.
+  if p_to = 'HUY' and exists (select from app.class_session where class_id = p_id and status_code = 'DONE') then
+    perform app.raise_error('HMT_LOP_DA_CO_BUOI_DONE', 'Không huỷ được lớp đã có buổi Done.');
+  end if;
+
+  update app.class set status_code = p_to,
+         submitted_by = case when p_to = 'DA_TRINH' then auth.uid() when p_to = 'NHAP' then null else submitted_by end
+   where id = p_id;
+
+  -- Luật R-LOP-03: duyệt xong thì tự sinh buổi từ thời khoá biểu.
+  if p_to = 'DA_DUYET' then
+    v_created := app.generate_class_sessions(p_id, c.start_date);
+  end if;
+  -- Huỷ lớp: các buổi chưa Done chuyển Huỷ không tính phí.
+  if p_to = 'HUY' then
+    update app.class_session set status_code = 'HUY_KHONG_PHI' where class_id = p_id and status_code in ('NHAP', 'DA_CHOT');
+  end if;
+
+  v_event := case p_to when 'DA_TRINH' then 'TRINH' when 'DA_XAC_NHAN' then 'XAC_NHAN' when 'DA_DUYET' then 'DUYET'
+                       when 'TU_CHOI' then 'TU_CHOI' when 'NHAP' then 'VE_NHAP' when 'DA_DONG' then 'DONG' else 'HUY' end;
+  perform app.class_add_event(p_id, v_event, c.status_code, p_to, p_note);
+  return jsonb_build_object('to', p_to, 'sessions_created', v_created,
+                            'warnings', case when p_to = 'DA_DUYET' then app.class_clash_warnings(p_id) else '[]'::jsonb end);
+end;
+$$;
+
 
 select set_config('hmt.migration', '', false);
