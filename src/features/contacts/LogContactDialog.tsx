@@ -114,7 +114,7 @@ export function LogContactDialog({
         {(field) => (
           <OptionalSelect
             id={field.id}
-            label="Kênh *"
+            label="Kênh"
             value={draft.channel}
             onChange={(v) => setDraft((d) => ({ ...d, channel: v }))}
             options={list('CONTACT_CHANNEL')}
@@ -128,7 +128,7 @@ export function LogContactDialog({
         {(field) => (
           <OptionalSelect
             id={field.id}
-            label="Kết quả *"
+            label="Kết quả"
             value={draft.result}
             onChange={(v) => setDraft((d) => ({ ...d, result: v }))}
             options={list('CONTACT_RESULT')}
