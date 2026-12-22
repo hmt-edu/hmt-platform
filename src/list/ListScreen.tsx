@@ -405,8 +405,12 @@ export function ListScreen<Row>({
           <span>{loading ? '…' : `Đang hiện ${pager.to} / ${pager.total} thẻ`}</span>
         ) : (
           <>
-            {/* Soi UX KH dòng 9: đang tải thì chưa biết số, ghi «…» thay vì «0–0 / 0» (trông như không có dòng nào). */}
-            <span>{loading ? '…' : `${pager.from}–${pager.to} / ${pager.total}`}</span>
+            {/* Soi UX KH dòng 9, GD-07 dòng 70 (cùng cách #1676): lần tải đầu chưa có số thì ghi «Đang tải…», không hiện «0–0 / 0». */}
+            <span>
+              {loading && pager.total === 0
+                ? 'Đang tải…'
+                : `${pager.from}–${pager.to} / ${pager.total}`}
+            </span>
             <IconButton
               icon="chevronLeft"
               label="Trang trước"

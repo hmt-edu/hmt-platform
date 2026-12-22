@@ -97,7 +97,7 @@ describe('phân trang ở chân bảng', () => {
     expect(screen.getAllByRole('button', { name: 'Trang sau' })).toHaveLength(1);
   });
 
-  it('Soi UX KH dòng 9: đang tải thì ô đếm ghi «…», không ghi «0–0 / 0»', () => {
+  it('Soi UX KH dòng 9: lần tải đầu ô đếm ghi «Đang tải…», không ghi «0–0 / 0»', () => {
     render(
       <ListScreen<Row>
         config={CONFIG}
@@ -113,6 +113,6 @@ describe('phân trang ở chân bảng', () => {
       />,
     );
     expect(screen.queryByText('0–0 / 0')).toBeNull();
-    expect(screen.getAllByText('…').length).toBeGreaterThan(0);
+    expect(screen.getAllByText('Đang tải…').length).toBeGreaterThan(0);
   });
 });
