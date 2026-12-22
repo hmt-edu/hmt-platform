@@ -166,7 +166,14 @@ export type MoveOptions = {
   current_room_id: string | null;
   rooms: { id: string; code: string; name: string }[];
 };
-export type MoveCheck = { room_clash: string[]; teacher_clash: string[] };
+export type MoveCheck = {
+  room_clash: string[];
+  teacher_clash: string[];
+  /** Mig 944: ngày chọn đã qua (khác ngày cũ, trước hôm nay giờ Việt Nam): máy chủ chặn khi lưu. */
+  past_date?: boolean;
+  /** Mig 944: câu cảnh báo khi ngày chọn trước ngày khai giảng của lớp (chỉ cảnh báo); không thì null. */
+  before_start?: string | null;
+};
 export type PendingRow = {
   id: string;
   class_code: string;
