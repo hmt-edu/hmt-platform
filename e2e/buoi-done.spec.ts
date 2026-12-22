@@ -50,6 +50,11 @@ test('BUOI-01: Trưởng cơ sở chọn dòng thì có Hoàn thành hàng loạ
   await page.goto('/crm/buoi-hoc');
   await page.getByRole('row').nth(1).getByRole('checkbox').check();
   await expect(page.getByRole('button', { name: 'Hoàn thành hàng loạt' })).toBeEnabled();
+  // Mig 965 (Soi UX BUOI-01): mở hộp thì xem trước số buổi sẽ hoàn thành; Đóng không ghi gì.
+  await page.getByRole('button', { name: 'Hoàn thành hàng loạt' }).click();
+  const dialog = page.getByRole('dialog');
+  await expect(dialog.getByText(/^Sẽ hoàn thành \d+ buổi/)).toBeVisible();
+  await dialog.getByRole('button', { name: 'Đóng', exact: true }).click();
 });
 
 test('BUOI-01: CSKH không có ô chọn dòng', async ({ page }) => {
