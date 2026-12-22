@@ -373,6 +373,7 @@ export function ListScreen<Row>({
               close();
             }}
             onSaveCurrent={() => setOpen('save')}
+            canSaveCurrent={chipsOf(state, config).length > 0}
             builtIn={defaultFavorites ?? []}
           />
         )}
@@ -598,6 +599,7 @@ export function ListScreen<Row>({
                             close();
                           }}
                           onSaveCurrent={() => setOpen('save')}
+                          canSaveCurrent={chipsOf(state, config).length > 0}
                           builtIn={defaultFavorites ?? []}
                         />
                       )}
