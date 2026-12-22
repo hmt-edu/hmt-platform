@@ -15,7 +15,14 @@ import { useLeadCatalogs } from '../lead/useCatalogs';
 import { useRefreshReceipts } from './useReceiptData';
 import { useNavigateFrom } from '../../layout/crumbTrail';
 
-type ParentHit = { id: string; code: string; full_name: string; phone?: string | null };
+type ParentHit = {
+  id: string;
+  code: string;
+  full_name: string;
+  phone?: string | null;
+  branch_code?: string | null;
+  remaining: number;
+};
 type DebtByStudent = {
   students: { id: string; code: string; name: string; remaining: number; credit: number }[];
   parent_remaining: number;
@@ -49,10 +56,10 @@ function OpeningDebtForm({ open, onOpenChange }: Props) {
     queryKey: ['opening-debt-parents', q, limit],
     enabled: limit !== null,
     queryFn: () =>
-      rpc<{ rows: ParentHit[] }>(supabase, 'list_parents', {
-        p_filters: q === '' ? {} : { search: q },
+      // KT-06 (soi UX 22/12, mig 987): chỉ gợi ý phụ huynh CÒN nợ đầu kỳ, kèm số nợ còn lại.
+      rpc<{ rows: ParentHit[] }>(supabase, 'list_opening_debt_parents', {
+        p_search: q === '' ? null : q,
         p_limit: limit,
-        p_offset: 0,
       }),
   });
   const debts = useQuery({
@@ -65,7 +72,7 @@ function OpeningDebtForm({ open, onOpenChange }: Props) {
   const parentOptions: ComboOption[] = (parents.data?.rows ?? []).map((p) => ({
     value: p.id,
     label: p.full_name,
-    hint: [p.code, p.phone].filter(Boolean).join(' · '),
+    hint: [p.code, p.branch_code, `nợ còn ${formatMoney(p.remaining)}`].filter(Boolean).join(' · '),
     keywords: p.code,
   }));
   const students = debts.data?.students ?? [];
