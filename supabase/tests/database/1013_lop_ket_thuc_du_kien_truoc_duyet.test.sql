@@ -73,7 +73,7 @@ select app.transition_class(pg_temp.c('n'), 'DA_DUYET');
 select is((app.get_class_record(pg_temp.c('n')) ->> 'expected_end_date')::date, (select expected_end_date from app.class where id = pg_temp.c('n')),
           '1013: lớp đã có buổi dùng ngày kết thúc đã lưu');
 -- Hàm trong không gọi thẳng được.
-select is(pg_temp.err($$select app.class_projected_end_date(null::app.class)$$), '42501', '1013 chặn: không gọi thẳng hàm trong');
+select ok(not has_function_privilege('authenticated', 'app.class_projected_end_date(app.class)', 'execute'), '1013 chặn: người dùng không gọi thẳng hàm trong');
 
 select * from finish();
 rollback;
