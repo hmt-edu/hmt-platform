@@ -33,7 +33,7 @@ import {
   useUpsaleQuotes,
   useUpsaleRecord,
 } from './useUpsaleData';
-import { useNavigateFrom } from '../../layout/crumbTrail';
+import { useFromState, useNavigateFrom } from '../../layout/crumbTrail';
 
 /** Ô máy chủ chưa trả số liệu: nói rõ, để không hiểu nhầm là «chưa có» thật. */
 const NO_DATA = <span className="text-fg-muted">chưa có dữ liệu</span>;
@@ -85,6 +85,7 @@ function UpsaleView({ record }: { record: UpsaleRecord }) {
   useCrumbTail(t.code);
   const refresh = useRefreshUpsaleRecord(t.id);
   const openFrom = useNavigateFrom();
+  const fromState = useFromState();
   const [moveTo, setMoveTo] = useState<string | null>(null);
   const [dialog, setDialog] = useState<'assign' | 'order' | null>(null);
   const can = (a: UpsaleRecord['actions'][number]) => record.actions.includes(a) && !phone;
@@ -324,7 +325,11 @@ function UpsaleView({ record }: { record: UpsaleRecord }) {
                     .filter((c) => c.is_active)
                     .map((c) => (
                       <li key={c.class_id}>
-                        <Link to={`/crm/lop/${c.class_id}`} className="text-link hover:underline">
+                        <Link
+                          to={`/crm/lop/${c.class_id}`}
+                          state={fromState}
+                          className="text-link hover:underline"
+                        >
                           {c.code}
                         </Link>
                         {c.branch_code !== t.branch_code && ` (${c.branch_code})`}
