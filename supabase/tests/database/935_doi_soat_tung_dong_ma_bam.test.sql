@@ -170,7 +170,7 @@ select is(pg_temp.err($$select app.legacy_row_fingerprints('hoc_sinh', 'CS4', 'm
 select pg_temp.sudo($$update app.permission set scope_code = 'TOAN_HE_THONG' where role_code = 'ADMIN' and module_code = 'ADMIN' and action_code = 'XEM'$$);
 select pg_temp.sudo($$alter table app.permission enable trigger permission_admin_keeps_admin$$);
 select pg_temp.claims(pg_temp.uid('admin'), 'aal2');
-: bản chính (không có dòng STAGING) bị chặn khi tham số tắt; bật tham số thì chạy.
+-- Luật môi trường: bản chính (không có dòng STAGING) bị chặn khi tham số tắt; bật tham số thì chạy.
 select pg_temp.sudo($$delete from app.deployment_env$$);
 select is(pg_temp.err($$select app.legacy_row_fingerprints('hoc_sinh', 'CS5', 'muoi-thu-0935-abcdef')$$), 'HMT_DOI_SOAT_CHUA_BAT',
           'Chặn: ngoài staging khi tham số legacy_fingerprint_enabled tắt');

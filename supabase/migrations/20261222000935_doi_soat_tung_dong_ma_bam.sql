@@ -157,7 +157,7 @@ as $$
 $$;
 
 -- Loại ghi_danh: mã HS cũ, mã lớp cũ (lớp đang xếp; chưa xếp, ví dụ lớp đã đóng, thì mã lớp ghi ở dòng đối chiếu lúc nạp), trạng thái, giờ còn lại lúc nạp (dòng sổ giờ Đầu kỳ),
--- ngày vào lớp, học phí còn dư (tổng đơn đầu kỳ; không có đơn thì 0).
+-- ngày vào lớp, học phí còn dư (opening_amount dòng đơn đầu kỳ; không có đơn thì 0).
 create or replace function app.legacy_fp_ghi_danh(p_branch uuid, p_salt text, p_after text, p_limit integer)
 returns table (ref text, h jsonb)
 language sql
@@ -172,7 +172,7 @@ as $$
                             array[coalesce((select sum(l.hours) from app.hour_ledger l where l.enrollment_id = e.id and l.entry_type = 'DAU_KY'), 0)::text]),
            'ngay_vao_lop', app.legacy_hset(p_salt, 'ngay_vao_lop', 'ngay', array[e.start_date::text]),
            'so_du', app.legacy_hset(p_salt, 'so_du', 'so',
-                      array[coalesce((select o.total_amount from app.sales_order o where o.id = e.order_id and o.is_opening), 0)::text]))
+                      array[coalesce((select l.opening_amount from app.sales_order_line l where l.id = e.order_line_id), 0)::text]))
     from (select x.*, app.legacy_hash(p_salt, 'ref', x.legacy_ref) k from app.enrollment x
            where x.branch_id = p_branch and x.legacy_ref is not null
              and (p_after is null or app.legacy_hash(p_salt, 'ref', x.legacy_ref) > p_after)
