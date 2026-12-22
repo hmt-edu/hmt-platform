@@ -27,7 +27,8 @@ describe('Lưới Lịch', () => {
 
   // Soi UX TS dòng 49: lịch 30 phút cao 36px, dòng mã bị cắt nửa. Ô thấp thì dòng phụ chỉ còn cho trình đọc màn hình và chú thích rê chuột.
   it('ô 30 phút ẩn dòng phụ (rê chuột thấy đủ); ô 2 giờ vẫn hiện dòng phụ', () => {
-    const day = (h: number, m = 0) => new Date(2026, 11, 22, h, m);
+    // Giờ Việt Nam (UTC+7) cố định, không phụ thuộc múi giờ máy chạy kiểm thử (CI chạy UTC).
+    const day = (h: number, m = 0) => new Date(Date.UTC(2026, 11, 22, h - 7, m)); // allow-number: lệch múi giờ Việt Nam
     render(
       <CalendarView
         events={[
