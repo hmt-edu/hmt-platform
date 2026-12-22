@@ -321,3 +321,10 @@ Luật R-GIO-06, 07, 09, 11, 12; R-GV-05. Sổ giờ (`deduct_session_hours`) kh
 | `app.session_labels(buổi)` | Nội bộ (danh sách, bản ghi buổi, cổng GV) | Thêm nhãn `CAN_XEP_GV` (warning, chữ = `class_session.staff_note`) khi buổi còn sống có nhãn vận hành của mig 808. |
 | `app.refresh_staff_note()` | Trigger `class_session_refresh_staff_note` (BEFORE UPDATE OF teacher_id, assistant_id, khi có staff_note) | Tính lại nhãn theo vai còn thiếu: gán giáo viên thì nhãn còn «Cần xếp trợ giảng» (nếu thiếu), gán đủ thì nhãn về NULL. Mọi đường gán người (đổi người dạy, dạy thay) đều qua. |
 - Giao diện: bộ lọc Nhãn của danh sách buổi có «Cần xếp giáo viên» (`filters.labels = ['CAN_XEP_GV']`); tab Buổi học của lớp mở danh sách buổi lọc theo lớp nên cũng hiện nhãn.
+
+## Dời buổi: chặn ngày đã qua (migration 944, Soi UX 22/12)
+- `app.move_session`: dời sang ngày trước hôm nay (giờ Việt Nam) bị chặn `HMT_BUOI_NGAY_DA_QUA`. Giữ nguyên ngày cũ (buổi đã qua chưa Done, chỉ đổi giờ, phòng) vẫn được. Ngày trước ngày khai giảng của lớp: CHỈ cảnh báo, thêm câu vào `warnings` của kết quả.
+- `app.session_move_check` trả thêm `past_date` (ngày bị chặn) và `before_start` (câu cảnh báo trước khai giảng hoặc null). Hàm con nội bộ: `app.session_move_is_past`, `app.session_move_before_start_warning` (không cấp cho giao diện).
+- Không đổi: phiếu Đổi lịch đã duyệt (`app.apply_session_move`, mig 429) không chặn ngày đã qua.
+- Hộp Dời buổi: khoá Xác nhận khi ngày đã qua hoặc không đổi gì (`canSubmitMove`), hiện cảnh báo trước khai giảng.
+- Kiểm thử: `supabase/tests/database/944_doi_buoi_chan_ngay_da_qua.test.sql`, `src/pages/buoi/sessionLogic.test.ts`.
