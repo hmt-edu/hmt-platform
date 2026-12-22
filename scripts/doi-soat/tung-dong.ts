@@ -1,11 +1,11 @@
-// Đối soát TỪNG DÒNG dữ liệu nạp (16.7, mig 935): chuẩn hoá + băm Y HỆT app.legacy_canon, app.legacy_hash ở DB,
+// Đối soát TỪNG DÒNG dữ liệu nạp (16.7, mig 935; doanh_so mig 941): chuẩn hoá + băm Y HỆT app.legacy_canon, app.legacy_hash ở DB,
 // rồi so từng mã cũ, từng trường với kết quả app.legacy_row_fingerprints. Chỉ có mã băm và TÊN trường; không in giá trị gốc.
 import { createHash } from 'node:crypto';
 import type { Dong } from './doc-bang.ts';
 
 export type KieuChuan = 'chu' | 'ten' | 'sdt' | 'ngay' | 'so' | 'nam';
-export type LoaiDoiSoat = 'hoc_sinh' | 'lop' | 'ghi_danh' | 'co_hoi';
-export const LOAI_DOI_SOAT: LoaiDoiSoat[] = ['hoc_sinh', 'lop', 'ghi_danh', 'co_hoi'];
+export type LoaiDoiSoat = 'hoc_sinh' | 'lop' | 'ghi_danh' | 'co_hoi' | 'doanh_so';
+export const LOAI_DOI_SOAT: LoaiDoiSoat[] = ['hoc_sinh', 'lop', 'ghi_danh', 'co_hoi', 'doanh_so'];
 
 /** Tab của file nạp NAP_*.xlsx cho từng loại. */
 export const TAB_NAP: Record<LoaiDoiSoat, string> = {
@@ -13,6 +13,8 @@ export const TAB_NAP: Record<LoaiDoiSoat, string> = {
   lop: '03_LOP',
   ghi_danh: '04_GHIDANH',
   co_hoi: 'CO_HOI',
+  // Doanh số lịch sử (mig 934, 941): tệp riêng truyền bằng --doanh-so (cột như app.import_legacy_revenue); nằm chung file nạp thì tab này.
+  doanh_so: 'DOANH_SO',
 };
 
 const SO_LE_TOI_DA = 6; // allow-number: 6 chữ số lẻ, cùng app.legacy_canon
@@ -199,6 +201,11 @@ export const TRUONG: Record<LoaiDoiSoat, Truong[]> = {
     { ten: 'nam_sinh', kieu: 'chu', lay: (d) => emCuaCoHoi(d).nam },
     { ten: 'ngay_chot', kieu: 'ngay', lay: o('ngay_chot_don_sheet') },
   ],
+  doanh_so: [
+    { ten: 'so_tien', kieu: 'so', lay: o('so_tien_dong') },
+    { ten: 'ngay', kieu: 'ngay', lay: o('ngay') },
+    { ten: 'loai', kieu: 'chu', lay: o('loai') },
+  ],
 };
 
 /** Tab 02_HOCSINH không có tên phụ huynh: ghép từ 01_PHUHUYNH theo SĐT (chính hoặc thứ hai), như hàm nạp nối phụ huynh. */
@@ -217,6 +224,7 @@ export function ghepTenPhuHuynh(hocSinh: Dong[], phuHuynh: Dong[]): Dong[] {
 export function maCuCuaDong(loai: LoaiDoiSoat, d: Dong): string | null {
   const t = (k: string) => (d[k] ?? '').trim().replace(/\s+/g, ' ') || null;
   if (loai === 'lop') return t('ma_lop_cu');
+  if (loai === 'doanh_so') return t('ma_dong_cu');
   if (loai === 'ghi_danh') {
     const hs = t('hoc_sinh_ma_cu');
     const lop = t('ma_lop_cu');
@@ -234,6 +242,7 @@ export const KHONG_SO: Record<LoaiDoiSoat, string[]> = {
   lop: [],
   ghi_danh: ['don_gia'], // file nạp không có cột đơn giá
   co_hoi: [],
+  doanh_so: [],
 };
 export type DongKetQua = {
   ref: string; // mã băm mã cũ (không phải mã cũ)

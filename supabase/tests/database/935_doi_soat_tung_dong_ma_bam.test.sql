@@ -149,7 +149,7 @@ select is((select jsonb_array_length(j -> 'rows')
 
 -- ================= Luật chặn =================
 select is(pg_temp.err($$select app.legacy_row_fingerprints('hoc_sinh', 'CS5', 'ngan')$$), 'HMT_NAP_SO_SAI', 'Chặn: muối dưới 16 ký tự');
-select is(pg_temp.err($$select app.legacy_row_fingerprints('doanh_so', 'CS5', 'muoi-thu-0935-abcdef')$$), 'HMT_NAP_LOAI_SAI', 'Chặn: loại chưa hỗ trợ');
+select is(pg_temp.err($$select app.legacy_row_fingerprints('khong_co', 'CS5', 'muoi-thu-0935-abcdef')$$), 'HMT_NAP_LOAI_SAI', 'Chặn: loại không có');
 select is(pg_temp.err($$select app.legacy_row_fingerprints('lop', 'CS99', 'muoi-thu-0935-abcdef')$$), 'HMT_KHONG_TIM_THAY', 'Chặn: cơ sở không có');
 
 select pg_temp.claims(pg_temp.uid('sale5'), 'aal1');
