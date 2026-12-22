@@ -544,4 +544,82 @@ describe('Chuyển đổi file cũ thật (Chat 14:34 22/12): ngày chỉ số, 
     expect(bang.dong).toContainEqual(['CS1', '2', '', '']);
     bang.dong.forEach((r) => expect(r).toHaveLength(4));
   });
+  // Ô SĐT nhiều số, chỉ chữ, sai chữ số (Chat 15:41 22/12). Số giả 0912000xxx.
+  const sdtKq = (o: string[]) =>
+    chay(
+      [{ ten: 'Lead MKT T05-2026', dong: [HEAD, ...o.map((x, i) => dongCu(String(i + 1), x))] }],
+      '1',
+    );
+  const canSdt = (kq: KqDu) => kq.can.filter((c) => c[3] === 'sdt_ph');
+  it('(SĐT 1) ô có 2 số: lấy số đầu không nhãn con/zalo/bố, cả ô vào Ghi chú «SĐT khác», mức Lưu ý', () => {
+    const kq = sdtKq([
+      '0912000021 - 0912000022',
+      'con 0912000023, mẹ 0912 000 024',
+      '0912000025 (zalo) / bố 0912000026',
+      'zalo 0912000027 con 0912000028',
+    ]);
+    expect(kq.ket.map((r) => r[8])).toEqual([
+      '0912000021',
+      '0912000024',
+      '0912000026',
+      '0912000027',
+    ]);
+    expect(kq.ket[0]?.[24]).toContain('SĐT khác: 0912000021 - 0912000022');
+    expect(canSdt(kq).map((c) => c[0])).toEqual(['Lưu ý', 'Lưu ý', 'Lưu ý', 'Lưu ý']);
+  });
+  it('(SĐT 1) hai số dính nhau bằng dấu cách, thiếu số 0 đầu khi đúng 9 chữ số: tách được', () => {
+    const kq = sdtKq(['0912 000 031 0912 000 032', 'bố 912000033 mẹ 912000034']);
+    expect(kq.ket.map((r) => r[8])).toEqual(['0912000031', '0912000034']);
+  });
+  it('(SĐT 1) một số kèm ghi chú dán nhầm (có giờ): lấy số, ô gốc vào Ghi chú «SĐT cũ», Lưu ý', () => {
+    const kq = sdtKq(['0912000041 gọi sau 5h chiều']);
+    expect(kq.ket[0]?.[8]).toBe('0912000041');
+    expect(kq.ket[0]?.[24]).toContain('SĐT cũ: 0912000041 gọi sau 5h chiều');
+    expect(canSdt(kq)[0]?.[0]).toBe('Lưu ý');
+  });
+  it('(SĐT 2) ô không có số («add zalo»): SĐT trống, chữ vào Ghi chú, Lưu ý', () => {
+    const kq = sdtKq(['add zalo']);
+    expect(kq.ket[0]?.[8]).toBe('');
+    expect(kq.ket[0]?.[24]).toContain('SĐT cũ: add zalo');
+    expect(canSdt(kq)[0]?.[0]).toBe('Lưu ý');
+  });
+  it('(SĐT 3) chặn: thiếu/thừa chữ số thì SĐT trống, chữ vào Ghi chú, giữ mức Sửa, không đoán', () => {
+    const kq = sdtKq(['09120000', '091200005111']);
+    expect(kq.ket.map((r) => r[8])).toEqual(['', '']);
+    expect(kq.ket[1]?.[24]).toContain('SĐT cũ: 091200005111');
+    expect(canSdt(kq).map((c) => c[0])).toEqual(['Sửa', 'Sửa']);
+  });
+  it('(SĐT 5) 9 chữ số: chỉ đầu 3, 5, 7, 8, 9 mới thêm 0; đầu khác là số sai, mức Sửa', () => {
+    const kq = sdtKq([
+      '912000053',
+      '312000054',
+      '212000055',
+      '112000056',
+      '412000057',
+      '612000058',
+    ]);
+    expect(kq.ket.map((r) => r[8])).toEqual(['0912000053', '0312000054', '', '', '', '']);
+    expect(kq.ket[2]?.[24]).toContain('212000055');
+    expect(canSdt(kq).map((c) => c[0])).toEqual(['Sửa', 'Sửa', 'Sửa', 'Sửa']);
+  });
+  it('(SĐT 4) trùng SĐT so cả số phụ; ô một số bình thường không đổi', () => {
+    const kq = sdtKq(['0912000051', 'mẹ 0912000052 bố 0912000051', '0912000052']);
+    expect(kq.ket[0]?.[8]).toBe('0912000051');
+    expect(kq.ket[0]?.[24]).toBe('');
+    expect(kq.dem.trung_sdt).toBe(2);
+    expect(
+      canSdt(kq).filter((c) => c[5] === 'Trùng SĐT với Lead MKT T05-2026 dòng 2'),
+    ).toHaveLength(1);
+    expect(
+      canSdt(kq).filter((c) => c[5] === 'Trùng SĐT với Lead MKT T05-2026 dòng 3'),
+    ).toHaveLength(1);
+    const daCo = ctx.chuyenDoi_(
+      [{ ten: 'Lead MKT T05-2026', dong: [HEAD, dongCu('1', 'mẹ 0912000061 bố 0912000062')] }],
+      { dong_tieu_de: '1' },
+      COT,
+      QUY,
+      { '0912000062': true },
+    );
+    expect(daCo.ket[0]?.[28]).toBe('Có');
+  });
 });

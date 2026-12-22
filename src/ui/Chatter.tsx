@@ -378,7 +378,7 @@ export function Chatter({
   canWrite?: boolean | undefined;
   /** Bản ghi chưa lưu (đang Tạo): cả cột mờ, chưa dùng được cho tới khi lưu. */
   disabled?: boolean | undefined;
-  /** Hàng nút nghiệp vụ trên ô ghi chú (Lên lịch hẹn, Tạo lịch Test). */
+  /** Hàng nút nghiệp vụ trên ô ghi chú (Lên lịch hẹn, Tạo phiếu Test). */
   actions?: ReactNode | undefined;
   /** Khối "Hoạt động sắp tới" do màn truyền vào. */
   upcoming?: ReactNode | undefined;
