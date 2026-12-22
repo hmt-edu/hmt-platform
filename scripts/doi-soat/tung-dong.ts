@@ -94,11 +94,13 @@ type Truong = {
 
 const o = (cot: string) => (d: Dong) => d[cot] ?? null;
 
-/** Mở hay đóng, như mig 927 đọc cột tinh_trang. */
+/**
+ * Mở hay đóng theo cột tinh_trang. Q-127 (anh 15:44 22/12): «Đóng» trên Sheet là ngừng tuyển, lớp vẫn chạy → nhóm mở.
+ * Chỉ «Đã đóng», «Kết thúc», «Huỷ» (lớp hết thật, hàm nạp không nạp) là đóng.
+ */
 function nhomTrangThaiLop(v: string | undefined): string | null {
   const g = gapChu(v ?? '');
-  if (['da dong', 'dong', 'dong lop', 'ket thuc', 'da ket thuc', 'huy', 'da huy'].includes(g))
-    return 'dong';
+  if (['da dong', 'ket thuc', 'da ket thuc', 'huy', 'da huy'].includes(g)) return 'dong';
   return g === '' ? null : 'mo';
 }
 const laLopRieng = (d: Dong) => gapChu(d.loai_lop ?? '').includes('rieng');
