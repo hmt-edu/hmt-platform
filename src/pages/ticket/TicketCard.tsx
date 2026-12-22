@@ -1,4 +1,5 @@
 // Thẻ ticket của Kanban CSN-02 (khuôn K04), theo canvas 9189: dòng mã + người xử lý (chữ cái đầu, «?» khi chưa giao), «Loại · Nhóm con», «Học sinh · Mức: …», nhãn hạn (không có dòng tiêu đề).
+import { FromLink } from '../../layout/FromLink';
 import { Tag } from '../../ui/Data';
 import { TYPE_LABEL } from './ticketConfig';
 import { assigneeInitials } from './ticketInitials';
@@ -14,7 +15,13 @@ export function TicketCard({
   return (
     <div className="flex flex-col gap-1">
       <span className="flex items-center justify-between gap-2">
-        <span className="font-medium">{row.code}</span>
+        {/* Soi UX CSKH 22/12 dòng 5: thẻ Kanban mở ticket (bấm, Tab + Enter), như thẻ Cơ hội, Lớp. */}
+        <FromLink
+          to={`/crm/ticket/${row.id}`}
+          className="font-medium whitespace-nowrap text-link hover:underline"
+        >
+          {row.code}
+        </FromLink>
         <span
           className="rounded-full bg-surface-subtle px-1.5 text-caption text-fg-muted"
           title={row.assignee_name ?? 'Chưa giao'}

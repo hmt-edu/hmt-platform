@@ -135,6 +135,8 @@ export type TicketCategory = {
   ticket_type: 'DN' | 'KN' | 'GV';
   default_priority: string | null;
   requires_student: boolean;
+  /** Nghiệp vụ của nhóm con (NV): CHUYEN_LOP, BAO_LUU… ; null nếu không có. */
+  business_type?: string | null;
   /** Tính chất (chỉ nhóm con ticket giáo viên): Cần hỗ trợ hoặc Phản ánh. */
   nature_code?: 'HO_TRO' | 'PHAN_ANH' | null;
 };
@@ -150,7 +152,7 @@ export function useTicketCategories() {
         .schema('app')
         .from('ticket_category')
         .select(
-          'code, name, kind, parent_code, ticket_type, default_priority, requires_student, nature_code',
+          'code, name, kind, parent_code, ticket_type, default_priority, requires_student, nature_code, business_type',
         )
         .eq('is_active', true)
         .order('sort_order')
