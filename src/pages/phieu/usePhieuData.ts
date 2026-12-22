@@ -50,6 +50,26 @@ export function useTaskEnrollmentCode(enrollmentId: string | undefined) {
   });
 }
 
+/** Buổi trong khoảng lùi ngày bắt đầu của phiếu Bảo lưu (968, Q-135): chỉ nêu cho người duyệt, không tự hoàn giờ. */
+export type HoldBackdateSession = {
+  session_id: string;
+  session_date: string;
+  class_code: string;
+  session_no: number | null;
+  deducted: boolean;
+  teacher_status_name: string | null;
+};
+
+export function useHoldBackdateSessions(taskId: string | undefined, enabled: boolean) {
+  const supabase = useDb();
+  return useQuery({
+    queryKey: ['hold-backdate-sessions', taskId],
+    enabled: enabled && taskId !== undefined,
+    queryFn: () =>
+      rpc<HoldBackdateSession[]>(supabase, 'hold_task_backdate_sessions', { p_task_id: taskId }),
+  });
+}
+
 export function useRefreshTasks() {
   const queryClient = useQueryClient();
   return useCallback(
