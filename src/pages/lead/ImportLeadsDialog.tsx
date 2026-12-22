@@ -17,6 +17,7 @@ import { OptionalSelect } from '../../ui/OptionalSelect';
 import { Select } from '../../ui/Overlays';
 import { cn } from '../../ui/cn';
 import { downloadText } from './csv';
+import { tooLarge } from './importFileSize';
 import { parseCsv, type CsvTable } from './importCsv';
 import { SAMPLE_MARK, dropSampleRows, leadTemplateCsv } from './importTemplate';
 import {
@@ -108,6 +109,8 @@ function ImportForm({
   const access = useAccess();
   const catalogs = useLeadCatalogs();
   const maxRows = useIntSetting('lead_import_max_rows');
+  // Mig 976: chặn file quá dung lượng TRƯỚC khi đọc (giới hạn số dòng chỉ biết sau khi đã đọc cả file).
+  const maxMb = useIntSetting('lead_import_max_mb');
   const [step, setStep] = useState(0);
   const [file, setFile] = useState<{ name: string; table: CsvTable } | null>(null);
   const [fileError, setFileError] = useState<string | null>(null);
@@ -207,6 +210,10 @@ function ImportForm({
     if (!picked) return;
     setFileError(null);
     try {
+      if (tooLarge(picked.size, maxMb))
+        throw new Error(
+          `File lớn hơn ${maxMb} MB. Tách file hoặc bỏ cột, tab không cần rồi chọn lại.`,
+        );
       const table = dropSampleRows(await readTable(picked));
       if (table.rows.length === 0)
         throw new Error('File chưa có dòng dữ liệu nào (chỉ có dòng tên cột).');
@@ -311,6 +318,7 @@ function ImportForm({
           <p className="text-caption text-fg-muted">
             Nhận file Excel (.xlsx, đọc tab đầu tiên) hoặc CSV (.csv); dòng đầu là tên cột.
             {maxRows !== null && ` Tối đa ${maxRows} dòng mỗi lần.`}
+            {maxMb !== null && ` File tối đa ${maxMb} MB.`}
           </p>
           <div className="flex flex-wrap items-center gap-2">
             <Button
