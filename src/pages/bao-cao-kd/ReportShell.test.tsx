@@ -4,6 +4,13 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { BranchDetailPage, CompanyOverviewPage } from './ReportPages';
 import { ReportShell } from './ReportShell';
 
+// Chuông thông báo (Q-136) có bài riêng ở src/layout/NotificationBell.test.tsx; ở đây chỉ thử khung Báo cáo.
+vi.mock('../../layout/NotificationBell', () => ({
+  NotificationBell: ({ within }: { within?: string }) => (
+    <span data-testid="chuong" data-within={within} />
+  ),
+}));
+
 const BRANCHES = [
   { id: 'b1', code: 'CS1', name: 'Cơ sở Giả Một', is_office: false },
   { id: 'b2', code: 'CS2', name: 'Cơ sở Giả Hai', is_office: false },
@@ -192,5 +199,15 @@ describe('Khung Báo cáo Kinh doanh (14.1)', () => {
     const back = within(sidebar()).getByRole('link', { name: 'Về CRM' });
     expect(back.getAttribute('href')).toBe('/crm');
     expect(back.getAttribute('target')).toBeNull();
+  });
+
+  it('Q-136: thanh trên có chuông thông báo (mở đích trong CRM) và nút «Về CRM»', () => {
+    who.modules = new Set(['BC_KD_TONG_QUAN']);
+    open('/crm/bao-cao-kd/tong-quan');
+    expect(screen.getByTestId('chuong').getAttribute('data-within')).toBe('/crm');
+    const links = screen.getAllByRole('link', { name: 'Về CRM' });
+    const top = links.filter((l) => !sidebar().contains(l));
+    expect(top).toHaveLength(1);
+    expect(top[0]?.getAttribute('href')).toBe('/crm');
   });
 });

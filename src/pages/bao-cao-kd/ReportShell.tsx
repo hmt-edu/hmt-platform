@@ -13,6 +13,7 @@ import {
   type MouseEvent as ReactMouseEvent,
   type PointerEvent as ReactPointerEvent,
 } from 'react';
+import { NotificationBell } from '../../layout/NotificationBell';
 import { Link, Navigate, Outlet, useLocation, useNavigate, useSearchParams } from 'react-router';
 import { useAccess } from '../../nav/AccessContext';
 import { CRM_MENU, checkRoute } from '../../nav/crmMenu';
@@ -610,6 +611,12 @@ export function ReportShell() {
                 >
                   <IcTheme />
                 </button>
+                {/* Q-136 (anh chốt 22/12): giữ khung Báo cáo; thêm đường về CRM rõ ở thanh trên và chuông thông báo như cổng CRM. */}
+                <NotificationBell within="/crm" />
+                <Link to="/crm" className="fchip" data-label="Về CRM">
+                  <IcBack />
+                  Về CRM
+                </Link>
               </div>
             </div>
             <div className="wrap">
