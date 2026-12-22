@@ -249,3 +249,20 @@ export function useConfirmScheduleOff(enrollmentId: string) {
     onSuccess: () => refresh(),
   });
 }
+
+/** Trần giờ mỗi lần điều chỉnh của cơ sở (tham số hours_adjust_max_per_call, app.get_setting theo cơ sở) để hộp Điều chỉnh giờ báo trước; máy chủ vẫn chặn. */
+export function useAdjustMaxHours(branchId: string | undefined) {
+  const supabase = useDb();
+  return useQuery({
+    queryKey: ['setting', 'hours_adjust_max_per_call', branchId ?? null],
+    staleTime: Infinity,
+    queryFn: async () => {
+      const v = await rpc<string | null>(supabase, 'get_setting', {
+        p_key: 'hours_adjust_max_per_call',
+        p_branch_id: branchId ?? null,
+      });
+      const n = v === null ? NaN : Number(v);
+      return Number.isFinite(n) ? n : null;
+    },
+  });
+}

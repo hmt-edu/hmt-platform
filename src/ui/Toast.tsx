@@ -54,7 +54,7 @@ export function ToastProvider({
               key={item.id}
               type={tone === 'danger' ? 'foreground' : 'background'}
               duration={
-                tone === 'danger'
+                tone === 'danger' || item.sticky
                   ? STAY_OPEN_MS
                   : item.action
                     ? DURATION_WITH_ACTION_MS

@@ -88,7 +88,6 @@ export function SessionOpsPage() {
             Đã ghi {countOpsMarked(sheet.students, draft)}/{total} học sinh
           </Tag>
         )}
-        {dirty && <Tag tone="warning">Chưa lưu</Tag>}
         {!done && sheet.listed && (
           <Button
             variant="primary"
@@ -99,6 +98,8 @@ export function SessionOpsPage() {
             Lưu
           </Button>
         )}
+        {/* Soi UX BUOI-11 dòng 58: nhãn «Chưa lưu» đứng SAU nút Lưu để nút không bị đẩy khi nhãn hiện ra. */}
+        {dirty && <Tag tone="warning">Chưa lưu</Tag>}
         <FromLink to={`/crm/buoi-hoc/${sess.id}`} className="focus-ring text-link hover:underline">
           Về bản ghi buổi
         </FromLink>

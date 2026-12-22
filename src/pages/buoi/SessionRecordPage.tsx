@@ -271,16 +271,6 @@ export function SessionRecordPage() {
         ]}
       >
         {actionError && <Alert tone="danger">{actionError}</Alert>}
-        {missing.length > 0 && (
-          <Alert tone="warning">
-            <b>Chưa chuyển Hoàn thành được. Còn thiếu:</b>
-            <ul className="list-disc pl-5">
-              {missing.map((m) => (
-                <li key={m}>{m}</li>
-              ))}
-            </ul>
-          </Alert>
-        )}
         <div className="grid gap-6 md:grid-cols-2">
           <DetailSection title="Thông tin buổi">
             <DetailField
@@ -552,6 +542,29 @@ export function SessionRecordPage() {
         cancelLabel="Để sau"
         busy={close.isPending}
         onConfirm={() => void doClose()}
+      />
+      {/* Soi UX BUOI-02 dòng 51: «Hoàn thành tay» chưa đủ điều kiện thì hộp thoại liệt kê điều còn thiếu, không chèn khối vàng thứ hai
+          trùng khối «Chưa hoàn thành» của trang; nút chính mở Điểm danh vận hành để làm tiếp. */}
+      <ConfirmDialog
+        open={missing.length > 0}
+        onOpenChange={(open) => !open && setMissing([])}
+        title="Chưa hoàn thành được buổi này"
+        description={
+          <>
+            <p>Còn thiếu:</p>
+            <ul className="list-disc pl-5">
+              {missing.map((m) => (
+                <li key={m}>{m}</li>
+              ))}
+            </ul>
+          </>
+        }
+        confirmLabel="Điểm danh vận hành"
+        cancelLabel="Đóng"
+        onConfirm={() => {
+          setMissing([]);
+          openFrom(`/crm/diem-danh/buoi/${s.id}`);
+        }}
       />
     </>
   );

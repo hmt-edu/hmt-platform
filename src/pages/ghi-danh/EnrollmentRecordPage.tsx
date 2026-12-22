@@ -296,6 +296,7 @@ export function EnrollmentRecordPage() {
       </RecordDetail>
       <AdjustHoursDialog
         enrollmentId={e.id}
+        branchCode={e.branch_code}
         remaining={hours.remaining}
         open={adjusting}
         onClose={() => setAdjusting(false)}

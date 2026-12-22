@@ -9,6 +9,8 @@ export type ToastInput = {
    * thì toast lỗi «Chưa lưu được…» tự gỡ (Soi UX 22/12, TS-L2 dòng 19).
    */
   scope?: string | undefined;
+  /** Không tự tắt, người dùng bấm Đóng (kết quả có việc cần đọc, ví dụ buổi bị bỏ qua khi Done hàng loạt). Toast lỗi luôn như vậy. */
+  sticky?: boolean;
   /** Thao tác kèm theo (Hoàn tác, Thử lại). */
   action?: { label: string; onClick: () => void };
 };
