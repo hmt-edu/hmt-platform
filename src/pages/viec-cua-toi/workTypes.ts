@@ -11,7 +11,9 @@ export type WorkSignal =
   | 'RENEWAL'
   | 'TICKET_OVERDUE'
   | 'DEBT_OVERDUE'
-  | 'TASK_EXECUTE';
+  | 'TASK_EXECUTE'
+  /** Bảo lưu sắp hết hoặc bản nạp cũ tới hạn (mig 972, CSKH). */
+  | 'HOLD_DUE';
 
 export type WorkItem = {
   signal: WorkSignal;

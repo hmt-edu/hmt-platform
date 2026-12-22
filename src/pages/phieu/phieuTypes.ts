@@ -40,6 +40,8 @@ export type TaskDetail = {
   payload: {
     entity?: string;
     changes?: Record<string, string>;
+    /** Mig 982: giá trị hồ sơ lúc tạo phiếu Cập nhật hồ sơ, đúng các khoá của changes. */
+    before?: Record<string, unknown>;
     months?: number;
     start_date?: string;
     return_date?: string;
