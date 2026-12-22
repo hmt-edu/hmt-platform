@@ -159,3 +159,11 @@ Anh OK Q-117, Q-118 lúc 11:38 22/12; Chat cấp số 936 lúc 12:18. Kiểm th�
 - **Q-118:** `QUY_MO_LOP.value` = số **lớp nhóm** đang chạy (cũng là số «N lớp» ở dòng đầu Tổng quan). Thêm `private_students` (em khác nhau đang học ít nhất một lớp kèm riêng LR). `by_dim[].classes` chỉ lớp nhóm, thêm `private_classes`; hàng chỉ có kèm riêng hiện 0. «Học sinh trong lớp» giữ cả lượt kèm riêng; sĩ số TB, % lấp đầy chỉ lớp nhóm (như cũ). Thẻ «Lớp đang chạy» có dòng phụ «Kèm riêng: N học sinh đang học kèm».
 - `app.report_class_table(p_branch, p_limit, p_offset, p_class_kind)`: thêm lọc loại lớp `NHOM` / `RIENG` (trống: mọi lớp; giá trị khác lỗi `HMT_BAO_CAO_LOAI_LOP_SAI`). Bản 3 tham số đã xoá. Bảng lớp có nút [Tất cả · Lớp nhóm · Kèm riêng].
 - `app.bckd_mark_demo_opportunities(mã cơ sở, mã cơ hội[])` (hàm con, không cấp cho ai): đánh dấu `is_demo` cho cơ hội không có mã cũ cùng báo giá, đơn, phiếu thu, ghi danh nối với chúng (doanh số lọc theo dấu của đơn, học sinh đang học theo dấu của ghi danh). Chỉ staging: gọi cho 33 cơ hội tài khoản thử tạo ở CS1 (danh sách mã Migrate gửi 11:48 22/12).
+
+## Đếm lớp theo nhóm Đại + Hình (migration 960, Q-130, anh OK 22/12)
+- Lớp Toán tách hai lớp Đại + Hình cùng nhóm lớp (`app.class_group`) là MỘT lớp khi đếm số lớp, như Sheet (10A1 = 1 lớp). Lớp không có nhóm đếm như cũ.
+- `app.bckd_e_scale_dims` (QUY_MO_LOP, «Lớp đang chạy», số lớp và sĩ số trung bình theo chiều): số lớp theo đơn vị `coalesce(group_id, id)`; học sinh của một nhóm đếm em khác nhau. Lấp đầy vẫn tính trên từng lớp Đại, Hình.
+- `app.bckd_t2_head`: thẻ «Lớp đang chạy» T2 đếm theo nhóm.
+- `app.bckd_t1_m17`: tổng lớp và lớp cần chú ý theo nhóm; nhóm cần chú ý khi một lớp trong nhóm có vấn đề.
+- Không đổi: M13 (đã đếm em khác nhau), M14, M15, M16 và bảng lớp (từng dòng lớp như Sheet; bảng có cột tên nhóm).
+- Kiểm thử: `supabase/tests/database/960_bckd_dem_lop_theo_nhom.test.sql`.
