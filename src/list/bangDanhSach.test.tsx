@@ -96,23 +96,4 @@ describe('phân trang ở chân bảng', () => {
     render(screenWith({ from: 1, to: 1, total: 1 }));
     expect(screen.getAllByRole('button', { name: 'Trang sau' })).toHaveLength(1);
   });
-  // Soi UX 22/12 (KH dòng 9): đang tải lần đầu không hiện «0–0 / 0» như thể không có dòng nào.
-  it('đang tải lần đầu: ô đếm ghi «Đang tải…», không ghi 0–0 / 0', () => {
-    render(
-      <ListScreen<Row>
-        config={CONFIG}
-        state={BLANK}
-        onStateChange={() => undefined}
-        view="list"
-        onViewChange={() => undefined}
-        rows={[]}
-        rowKey={(r) => r.id}
-        rowLabel={(r) => r.id}
-        loading
-        pager={{ from: 0, to: 0, total: 0 }}
-      />,
-    );
-    expect(screen.getByText('Đang tải…')).toBeTruthy();
-    expect(screen.queryByText('0–0 / 0')).toBeNull();
-  });
 });

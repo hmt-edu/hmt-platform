@@ -387,11 +387,8 @@ export function ListScreen<Row>({
         className="tabular flex items-center gap-1 text-body text-fg-label"
         aria-live={live ? 'polite' : undefined}
       >
-        {/* Soi UX 22/12 (KH dòng 9): đang tải lần đầu thì «0–0 / 0» trông như không có dòng nào; ghi «Đang tải». */}
         <span>
-          {loading && pager.total === 0
-            ? 'Đang tải…'
-            : `${pager.from}–${pager.to} / ${pager.total}`}
+          {pager.from}–{pager.to} / {pager.total}
         </span>
         <IconButton
           icon="chevronLeft"
