@@ -130,14 +130,15 @@ select is(pg_temp.err(format($$select app.enrollment_assign_options('%s')$$, pg_
 reset role;
 
 -- ================= Xếp lớp ghi danh không gói: luật giữ nguyên =================
+-- Lớp Nháp chưa có buổi, lớp CS5 người CS1 không đọc được buổi: dùng ngày cố định (luật lớp kiểm trước ngày vào lớp).
 select pg_temp.claims(pg_temp.uid('cskh1'), 'aal1');
 set local role authenticated;
 select is(pg_temp.err(format($$select app.assign_enrollments_to_classes('[{"enrollment_id": "%s", "class_id": "%s", "start_date": "%s"}]')$$,
-  pg_temp.en('GD931N1'), pg_temp.c('n'), (select min(session_date) from app.class_session where class_id = pg_temp.c('n')))), 'HMT_LOP_CHUA_DUYET', 'Chặn: lớp Nháp');
+  pg_temp.en('GD931N1'), pg_temp.c('n'), pg_temp.w(2))), 'HMT_LOP_CHUA_DUYET', 'Chặn: lớp Nháp');
 select is(pg_temp.err(format($$select app.assign_enrollments_to_classes('[{"enrollment_id": "%s", "class_id": "%s", "start_date": "%s"}]')$$,
   pg_temp.en('GD931N1'), pg_temp.c('f'), (select min(session_date) from app.class_session where class_id = pg_temp.c('f')))), 'HMT_LOP_HET_CHO', 'Chặn: lớp đã đủ sĩ số');
 select is(pg_temp.err(format($$select app.assign_enrollments_to_classes('[{"enrollment_id": "%s", "class_id": "%s", "start_date": "%s"}]')$$,
-  pg_temp.en('GD931N1'), pg_temp.c('x'), (select min(session_date) from app.class_session where class_id = pg_temp.c('x')))), 'HMT_LOP_SAI_CO_SO', 'Chặn: lớp cơ sở khác');
+  pg_temp.en('GD931N1'), pg_temp.c('x'), pg_temp.w(2))), 'HMT_LOP_SAI_CO_SO', 'Chặn: lớp cơ sở khác');
 select is(pg_temp.err(format($$select app.assign_enrollments_to_classes('[{"enrollment_id": "%s", "class_id": "%s", "start_date": "%s"}]')$$,
   pg_temp.en('GD931N1'), pg_temp.c('a'), current_date - 100)), 'HMT_NGAY_VAO_LOP_SAI', 'Chặn: ngày vào lớp sai');
 select is(app.assign_enrollments_to_classes(format('[{"enrollment_id": "%s", "class_id": "%s", "start_date": "%s"}]',
