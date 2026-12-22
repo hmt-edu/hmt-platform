@@ -29,6 +29,7 @@ import {
 } from './useEnrollmentData';
 import { FromLink } from '../../layout/FromLink';
 import { maCuHienThi } from '../../lib/maCu';
+import { useLegacyHoldFrom } from './useLegacyHoldFrom';
 
 const END_REASON: Record<string, string> = {
   CHUYEN_LOP: 'Đã chuyển lớp',
@@ -63,6 +64,11 @@ export function EnrollmentRecordPage() {
   const [adjusting, setAdjusting] = useState(false);
   useCrumbTail(query.data ? query.data.enrollment.code : null);
   const off = useEnrollmentOff(id, query.data?.enrollment.student_id);
+  // Mig 990: Bảo lưu nạp từ dữ liệu cũ không có bảo lưu thật (không có hạn) thì hiện ngày bắt đầu theo dữ liệu cũ.
+  const rec = query.data?.enrollment;
+  const legacyHold = useLegacyHoldFrom(
+    rec && rec.status_code === 'BAO_LUU' && !rec.hold_start ? [rec.id] : [],
+  );
 
   if (query.isPending) return <Spinner />;
   if (query.isError) {
@@ -97,6 +103,7 @@ export function EnrollmentRecordPage() {
   const notice = enrollmentNotice(e.status_code, hours, {
     holdStart: e.hold_start,
     holdEnd: e.hold_end,
+    legacyHoldFrom: legacyHold.data?.get(e.id),
     refundVoucher: e.refund_voucher_code,
   });
   return (
