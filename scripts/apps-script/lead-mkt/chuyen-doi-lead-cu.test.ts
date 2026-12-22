@@ -590,7 +590,14 @@ describe('Chuyển đổi file cũ thật (Chat 14:34 22/12): ngày chỉ số, 
     expect(canSdt(kq).map((c) => c[0])).toEqual(['Sửa', 'Sửa']);
   });
   it('(SĐT 5) 9 chữ số: chỉ đầu 3, 5, 7, 8, 9 mới thêm 0; đầu khác là số sai, mức Sửa', () => {
-    const kq = sdtKq(['912000053', '312000054', '212000055', '112000056', '412000057', '612000058']);
+    const kq = sdtKq([
+      '912000053',
+      '312000054',
+      '212000055',
+      '112000056',
+      '412000057',
+      '612000058',
+    ]);
     expect(kq.ket.map((r) => r[8])).toEqual(['0912000053', '0312000054', '', '', '', '']);
     expect(kq.ket[2]?.[24]).toContain('212000055');
     expect(canSdt(kq).map((c) => c[0])).toEqual(['Sửa', 'Sửa', 'Sửa', 'Sửa']);
