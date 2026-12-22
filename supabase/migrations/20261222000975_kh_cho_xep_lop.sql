@@ -1,7 +1,7 @@
 -- Mig 975 (Soi UX 22/12, KH-L1 dòng 2; Chat chọn (a) 19:38): danh sách Phụ huynh, Học sinh trả thêm cờ `waiting_class`.
 -- Lý do: «Tình trạng: Đang học» (app.student_status) tính cả ghi danh Chờ xếp lớp, còn «Đang học tại», «Lớp» tính từ lớp đang học
 -- (R-CRM-28), nên em chờ xếp lớp hiện «—» trông như lỗi. Cờ mới để giao diện ghi «Chờ xếp lớp». KHÔNG đổi Tình trạng (chờ Chat/anh).
---   app.list_students  chép nguyên bản mới nhất mig 865, CHỈ thêm khoá 'waiting_class'.
+--   app.list_students  chép nguyên bản mới nhất mig 950 (khối tính từ năm sinh; trước đó em chép nhầm 865, đè 950), CHỈ thêm khoá 'waiting_class'.
 --   app.list_parents   chép nguyên bản mới nhất mig 603, CHỈ thêm khoá 'waiting_class'.
 -- Không thêm chỉ mục: enrollment đã có chỉ mục (student_id), (parent_id); điều kiện chạy trên tối đa một trang (50–100 dòng).
 CREATE OR REPLACE FUNCTION app.list_students(p_filters jsonb DEFAULT '{}'::jsonb, p_sort text DEFAULT 'code_asc'::text, p_limit integer DEFAULT NULL::integer, p_offset integer DEFAULT 0)
@@ -19,6 +19,10 @@ declare
   v_status text[] := array(select jsonb_array_elements_text(p_filters -> 'status'));
   v_branch uuid := nullif(p_filters ->> 'branch_id', '')::uuid;
   v_grade smallint := nullif(p_filters ->> 'grade', '')::smallint;
+  -- Mig 950: lọc khối bằng năm sinh (chỉ mục student_birth_year_idx), rồi kiểm lại đúng khối theo cơ sở.
+  v_grade_years integer[] := app.grade_birth_years(nullif(p_filters ->> 'grade', '')::smallint);
+  -- Tester 16:07: năm gốc khối tính một lần cho mọi cơ sở, không gọi app.student_grade cho từng dòng.
+  v_base jsonb := app.grade_base_map();
   v_search text := nullif(app.fold_text(btrim(coalesce(p_filters ->> 'search', ''))), '');
   v_result jsonb;
 begin
@@ -35,7 +39,7 @@ begin
                                                         where e2.student_id = s.id and ec2.end_date is null and app.is_assigned_to_class(ec2.class_id)))
             or (v_scope not in ('TOAN_HE_THONG', 'DUOC_PHAN_CONG') and (cardinality(v_my_branches) = 1 and s.branch_id = v_my_branches[1] or cardinality(v_my_branches) > 1 and s.branch_id = any (v_my_branches))))
        and (v_branch is null or s.branch_id = v_branch)
-       and (v_grade is null or s.grade = v_grade)
+       and (v_grade is null or (s.birth_year = any (v_grade_years) and app.grade_of((v_base ->> s.branch_id::text)::int, s.birth_year) = v_grade))
        and (v_search is null or s.search_text like '%' || v_search || '%')
   ), g as (
     select * from f where cardinality(v_status) = 0 or f.status_calc = any (v_status)
@@ -49,7 +53,7 @@ begin
   select jsonb_build_object(
            'total', (select count(*) from g),
            'rows', coalesce(jsonb_agg(jsonb_build_object(
-             'id', s.id, 'code', s.code, 'legacy_ref', s.legacy_ref, 'full_name', s.full_name, 'grade', s.grade,
+             'id', s.id, 'code', s.code, 'legacy_ref', s.legacy_ref, 'full_name', s.full_name, 'grade', app.grade_of((v_base ->> s.branch_id::text)::int, s.birth_year),
              'status', s.status_calc, 'branch_code', b.code,
              'parent_id', par.id, 'parent_name', par.full_name, 'parent_phone', case when v_scope = 'DUOC_PHAN_CONG' then null else par.phone end,
              'studying_at', coalesce((select jsonb_agg(distinct eb.code order by eb.code) from app.enrollment e join app.branch eb on eb.id = e.branch_id
