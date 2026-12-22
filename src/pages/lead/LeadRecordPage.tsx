@@ -571,19 +571,11 @@ function LeadRecordView({ record }: { record: LeadRecord | null }) {
           </>
         }
         menu={
-          (canAssign || canMerge || canCancelLead || canRestoreLead) && record
+          (canMerge || canCancelLead || canRestoreLead) && record
             ? {
                 label: 'Hành động',
                 items: [
-                  ...(canAssign
-                    ? [
-                        {
-                          kind: 'action' as const,
-                          label: 'Giao người phụ trách',
-                          onSelect: () => setAssignOpen(true),
-                        },
-                      ]
-                    : []),
+                  // Soi UX 22/12 (TS-L9 dòng 21): giao người phụ trách chỉ một lối là nút «Assign» đầu trang.
                   ...(canMerge
                     ? [
                         {
@@ -1241,6 +1233,7 @@ function LeadRecordView({ record }: { record: LeadRecord | null }) {
           noun="lead"
           codes={[record.code]}
           branchCodes={[record.branch_code]}
+          currentOwnerId={record.owner_id}
           onAssign={async (ownerId, ownerName, stage) => {
             await assignRecords(supabase, 'LEAD', [record.id], ownerId, stage);
             await refreshRecord();

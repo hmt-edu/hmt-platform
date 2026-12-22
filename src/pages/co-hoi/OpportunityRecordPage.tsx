@@ -426,19 +426,11 @@ function OpportunityView({ record }: { record: OppRecord }) {
           ) : undefined
         }
         menu={
-          canAssign || canMerge
+          canMerge
             ? {
                 label: 'Hành động',
                 items: [
-                  ...(canAssign
-                    ? [
-                        {
-                          kind: 'action' as const,
-                          label: 'Giao người phụ trách',
-                          onSelect: () => setAssignOpen(true),
-                        },
-                      ]
-                    : []),
+                  // Soi UX 22/12 (TS-L9 dòng 21): giao người phụ trách chỉ một lối là nút «Assign» đầu trang.
                   ...(canMerge
                     ? [
                         {
@@ -936,6 +928,7 @@ function OpportunityView({ record }: { record: OppRecord }) {
         noun="cơ hội"
         codes={[record.code]}
         branchCodes={[record.branch_code]}
+        currentOwnerId={record.owner_id}
         onAssign={async (ownerId, ownerName, stage) => {
           await assignRecords(supabase, 'OPPORTUNITY', [record.id], ownerId, stage);
           await refreshRecord();
