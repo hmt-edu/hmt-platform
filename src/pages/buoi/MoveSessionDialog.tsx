@@ -7,7 +7,7 @@ import { Alert } from '../../ui/Feedback';
 import { TextField } from '../../ui/Field';
 import { OptionalSelect } from '../../ui/OptionalSelect';
 import { useToast } from '../../ui/toastContext';
-import { moveArgsOf } from './sessionLogic';
+import { canSubmitMove, moveArgsOf } from './sessionLogic';
 import type { SessionRecord } from './sessionTypes';
 import { useMoveCheck, useMoveOptions, useMoveSession } from './useSessionData';
 
@@ -38,6 +38,15 @@ function Body({ session, onClose }: { session: SessionRecord['session']; onClose
   // R-LOP-08 (08/12/2026): trùng giờ giáo viên, trợ giảng bị CHẶN (máy chủ chặn, ở đây khoá nút sớm); trùng phòng vẫn chỉ cảnh báo.
   const roomClashes = check.data?.room_clash ?? [];
   const teacherClashes = check.data?.teacher_clash ?? [];
+  // Mig 944: ngày đã qua bị chặn (khoá nút sớm); trước ngày khai giảng chỉ cảnh báo.
+  const pastDate = check.data?.past_date === true;
+  const beforeStart = check.data?.before_start ?? null;
+  // Không đổi gì thì không cho Xác nhận (Soi UX BUOI-05: trước đây vẫn báo «Đã dời buổi»).
+  const unchanged =
+    date === session.session_date &&
+    start === session.start_time &&
+    end === session.end_time &&
+    room === null;
 
   async function submit() {
     if (!args) return;
@@ -59,7 +68,12 @@ function Body({ session, onClose }: { session: SessionRecord['session']; onClose
       subtitle={`${session.class_code} · Buổi ${session.session_no ?? '—'}`}
       confirmLabel="Xác nhận"
       cancelLabel="Đóng"
-      canSubmit={args !== null && teacherClashes.length === 0}
+      canSubmit={canSubmitMove({
+        validArgs: args !== null,
+        teacherClashes: teacherClashes.length,
+        pastDate,
+        unchanged,
+      })}
       busy={move.isPending}
       error={error}
       onSubmit={() => void submit()}
@@ -101,6 +115,12 @@ function Body({ session, onClose }: { session: SessionRecord['session']; onClose
               {c}. Không dời được vào giờ này: chọn ngày hoặc giờ khác.
             </Alert>
           ))}
+          {pastDate && (
+            <Alert tone="danger">
+              Không dời buổi sang ngày đã qua. Chọn ngày từ hôm nay trở đi.
+            </Alert>
+          )}
+          {beforeStart && <Alert tone="warning">{beforeStart}</Alert>}
           {roomClashes.map((c) => (
             <Alert key={c} tone="warning">
               {c}. Chỉ cảnh báo, vẫn lưu được.

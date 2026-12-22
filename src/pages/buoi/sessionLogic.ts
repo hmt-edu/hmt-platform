@@ -195,6 +195,19 @@ export function moveArgsOf(
   return { date, start, end, roomId };
 }
 
+/**
+ * BUOI-05: nút Xác nhận của hộp Dời buổi bấm được khi nào. Khoá khi giờ chưa hợp lệ, trùng giờ người dạy (R-LOP-08),
+ * ngày đã qua (mig 944, máy chủ chặn) hoặc không đổi gì so với buổi hiện tại (Soi UX 22/12). Trước khai giảng chỉ cảnh báo, không khoá.
+ */
+export function canSubmitMove(m: {
+  validArgs: boolean;
+  teacherClashes: number;
+  pastDate: boolean;
+  unchanged: boolean;
+}): boolean {
+  return m.validArgs && m.teacherClashes === 0 && !m.pastDate && !m.unchanged;
+}
+
 /** BUOI-12: tìm theo mã lớp; lọc nhanh Quá hạn / Còn hạn (chọn cả hai = không lọc); cơ sở. */
 export function buildPendingFilters(state: ListState): SessionFilters {
   const filters: SessionFilters = {};

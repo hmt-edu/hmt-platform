@@ -601,6 +601,8 @@ function TuyenSinh({ m, ctx }: { m: SectionResult['metrics']; ctx: Ctx }) {
     names.data?.find((i) => i.catalog_code === cat && i.code === code)?.name ?? code;
   const fun = joinBranches(m.M05_SO_DAT_BUOC?.by_branch, ctx.branches).map(({ b, r }) => ({
     b,
+    // Q-117 (mig 936): số cơ hội ONLINE ở bước đầu, tính trong cơ sở của nhân sự phụ trách (Q-98).
+    online: num(r.online_count),
     steps: ((r.value ?? []) as { step: string; count: unknown }[]).map((s) => ({
       name: STEP_NAME[s.step]?.[0] ?? s.step,
       short: STEP_NAME[s.step]?.[1] ?? s.step,
@@ -706,6 +708,7 @@ function TuyenSinh({ m, ctx }: { m: SectionResult['metrics']; ctx: Ctx }) {
                       {x.b.name}
                     </b>{' '}
                     · chốt {fP((x.steps[4]?.v ?? 0) / (x.steps[0]?.v || 1), 1)} số lead
+                    {x.online ? ` · trong đó ONLINE: ${fN(x.online)}` : ''}
                   </div>
                   <FunnelChart className="pp" cs={x.b.slot} compact max={fmax} steps={x.steps} />
                 </div>
@@ -1418,12 +1421,10 @@ function Lop({ m, ctx }: { m: SectionResult['metrics']; ctx: Ctx }) {
       >
         <div className="sck">
           <div>
+            {/* Q-118 (mig 936): số lớn chỉ đếm lớp nhóm; kèm riêng là dòng phụ theo số học sinh đang học kèm. */}
             <span>Lớp đang chạy</span>
             <b>{fN(num(sc?.value) ?? 0)}</b>
-            <small>
-              {fN(num(sc?.group_classes) ?? 0)} lớp nhóm · {fN(num(sc?.private_classes) ?? 0)} kèm
-              riêng
-            </small>
+            <small>Kèm riêng: {fN(num(sc?.private_students) ?? 0)} học sinh đang học kèm</small>
           </div>
           <div>
             <span>Học sinh trong lớp</span>
@@ -1460,6 +1461,7 @@ function Lop({ m, ctx }: { m: SectionResult['metrics']; ctx: Ctx }) {
                 return (
                   <tr key={r.key || r.label}>
                     <td>{r.label}</td>
+                    {/* Q-118: Số lớp chỉ đếm lớp nhóm; hàng chỉ có kèm riêng hiện 0 (có số liệu, không phải «—», UX-I05). */}
                     <td className="num">{fN(num(r.classes) ?? 0)}</td>
                     <td>
                       <div className="scb">
