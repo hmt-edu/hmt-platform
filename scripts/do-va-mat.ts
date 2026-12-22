@@ -1,4 +1,4 @@
-// Dò bản vá động bị mất (Chat giao 23/12/2026): mig 616, 697, 759, 999, 1006, 1009, 1011, 1013 sửa thân hàm ngay trên DB bằng pg_get_functiondef + replace,
+// Dò bản vá động bị mất (Chat giao 23/12/2026): mig 616, 697, 759, 999, 1006, 1009, 1011, 1012, 1013 sửa thân hàm ngay trên DB bằng pg_get_functiondef + replace,
 // nên thân trong file migration cũ không có vá; mig 862–865 ghi phạm vi cơ sở thành viên. Chép lại hàm từ file cũ là mất vá.
 // Script phát lại các file migration theo thứ tự tên, lấy thân CUỐI của mỗi hàm app.*, rồi kiểm từng vá.
 // Chạy: node scripts/do-va-mat.ts [thư mục migration], hoặc trên nhánh PR: node scripts/do-va-mat.ts --so-voi origin/main
@@ -148,6 +148,16 @@ export function findLostPatches(files: [string, string][]): Finding[] {
           file,
           issue: `${mig}: lại so ngày bằng current_date (ngày UTC), không theo giờ Việt Nam`,
         });
+    if (
+      isAfter(1012) &&
+      fn === 'search_records' &&
+      !(body.includes('search_match_student_ids') && body.includes('search_match_class_ids'))
+    )
+      found.push({
+        fn,
+        file,
+        issue: '1012: tìm chung lại đọc search_text (giáo viên dò được mã cũ có SĐT)',
+      });
     if (isAfter(1013) && fn === 'get_class_record' && !body.includes('class_projected_end_date'))
       found.push({ fn, file, issue: '1013: mất «Kết thúc dự kiến» tính từ Time Table' });
     if (hadMember.has(fn) && !MEMBER.test(body))
