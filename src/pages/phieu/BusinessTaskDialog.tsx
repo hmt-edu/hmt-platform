@@ -148,7 +148,7 @@ export function BusinessTaskDialog({
             toClassId: '',
             startDate: '',
             // Mig 990: bảo lưu theo dữ liệu cũ thì điền sẵn ngày bắt đầu cũ.
-            ...(legacyHold.data?.has(v) && { holdStart: legacyHold.data.get(v) ?? '' }),
+            ...(legacyHold.data?.get(v) && { holdStart: legacyHold.data.get(v) ?? '' }),
           })
         }
         options={enrollmentChoices.map((x) => ({
@@ -300,10 +300,11 @@ export function BusinessTaskDialog({
             error={errors.holdReturn ?? null}
             onChange={(e) => set({ holdReturn: e.target.value })}
           />
-          {draft.holdMode === 'MOI' && legacyStart && (
+          {draft.holdMode === 'MOI' && legacyStart !== undefined && (
             <p className="text-caption text-fg-muted">
-              Em đang bảo lưu theo dữ liệu cũ từ {formatDate(legacyStart)}, chưa có hạn: ngày bắt
-              đầu đã điền sẵn ngày này, nhập ngày học lại để có hạn.
+              {legacyStart
+                ? `Em đang bảo lưu theo dữ liệu cũ từ ${formatDate(legacyStart)}: ngày bắt đầu đã điền sẵn ngày này, nhập ngày học lại.`
+                : 'Em đang bảo lưu theo dữ liệu cũ, chưa có ngày: nhập ngày bắt đầu (không sau hôm nay) và ngày học lại.'}
             </p>
           )}
           <p className="text-caption text-fg-muted">

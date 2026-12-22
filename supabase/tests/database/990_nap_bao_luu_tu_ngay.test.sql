@@ -115,29 +115,31 @@ select is((select status_code from app.enrollment where id = pg_temp.e('GD990-TU
 select is(app.enrollment_is_legacy_hold((select e from app.enrollment e where id = pg_temp.e('GD990-TU'))), false,
           '990: đã có bảo lưu thật thì không còn là trường hợp dữ liệu cũ');
 
--- Bị chặn: các phía khác vẫn như 968.
+-- Bị chặn trước (Chat 00:23): TU3 còn là dữ liệu cũ khi thử các phía bị chặn.
+select is(pg_temp.err($$select pg_temp.ahd(pg_temp.e('GD990-TU3'), current_date + 5, current_date + 30)$$), 'HMT_BAO_LUU_NGAY_SAI',
+          '990 chặn: đang bảo lưu theo dữ liệu cũ thì ngày bắt đầu không được sau hôm nay');
+select is(pg_temp.err($$select pg_temp.ahd(pg_temp.e('GD990-TU3'), current_date - 20, (current_date + interval '7 months')::date)$$),
+          'HMT_BAO_LUU_QUA_THOI_GIAN', '990 chặn: dữ liệu cũ vẫn tối đa 6 tháng, tính từ hôm nay');
+select is(pg_temp.legacy('GD990-TU3'), current_date - 10, '990: lần bị chặn không đổi ngày dữ liệu cũ');
+-- Lúc tạo phiếu kiểm sớm cùng luật ngày: ngày bắt đầu bất kỳ (lùi 90 ngày) qua được ở hàm kiểm.
+select is(app.enrollment_hold_check_dates((select e from app.enrollment e where id = pg_temp.e('GD990-TU3')), current_date - 90, current_date + 30, null),
+          current_date - 90, '990 được: kiểm ngày lúc tạo phiếu nhận ngày bắt đầu cũ');
 select is(pg_temp.err($$select pg_temp.ahd(pg_temp.e('GD990-TU'), current_date - 5, current_date + 30)$$), 'HMT_BAO_LUU_GHI_DANH_SAI',
           '990 chặn: ghi danh đã có bảo lưu (từ lần lập trên) không lập bảo lưu mới');
 select is(pg_temp.err($$select pg_temp.ahd(pg_temp.e('GD990-DU'), current_date - 5, current_date + 30)$$), 'HMT_BAO_LUU_GHI_DANH_SAI',
           '990 chặn: ghi danh Bảo lưu có bảo lưu thật (nạp có hạn) không lập bảo lưu mới');
-select is(pg_temp.err($$select pg_temp.ahd(pg_temp.e('GD990-TRONG'), current_date - 5, current_date + 30)$$), 'HMT_BAO_LUU_GHI_DANH_SAI',
-          '990 chặn: ghi danh Bảo lưu không có ngày dữ liệu cũ vẫn bị chặn như 968');
-select is(pg_temp.err($$select pg_temp.ahd(pg_temp.e('GD990-TU2'), current_date - 50, current_date + 30)$$), 'HMT_BAO_LUU_LUI_QUA_XA',
-          '990 chặn: ngày bắt đầu khác ngày dữ liệu cũ thì vẫn áp giới hạn lùi ngày');
-select is(pg_temp.err($$select pg_temp.ahd(pg_temp.e('GD990-TU3'), current_date + 5, current_date + 30)$$), 'HMT_BAO_LUU_NGAY_SAI',
-          '990 chặn: đang bảo lưu theo dữ liệu cũ thì ngày bắt đầu không được sau hôm nay');
-select is(pg_temp.legacy('GD990-TU2'), current_date - 60, '990: lần bị chặn không đổi ngày dữ liệu cũ');
--- Chat 00:10: bảo lưu cũ quá số tháng tối đa: tính từ hôm nay.
+
+-- Được (Chat 00:23): dữ liệu thật không có ngày bắt đầu: người lập tự nhập, không áp giới hạn lùi ngày.
+select lives_ok($$select pg_temp.ahd(pg_temp.e('GD990-TRONG'), current_date - 45, current_date + 30)$$,
+                '990 được: ghi danh Bảo lưu từ dữ liệu cũ KHÔNG có ngày bắt đầu, người lập nhập ngày (lùi 45 ngày)');
+select is((select h.start_date from app.enrollment_hold h where h.enrollment_id = pg_temp.e('GD990-TRONG')), current_date - 45,
+          '990: bảo lưu bắt đầu đúng ngày người lập nhập');
+select lives_ok($$select pg_temp.ahd(pg_temp.e('GD990-TU2'), current_date - 50, current_date + 30)$$,
+                '990 được: ngày bắt đầu khác ngày dữ liệu cũ cũng không áp giới hạn lùi ngày');
 select is(pg_temp.err($$select pg_temp.ahd(pg_temp.e('GD990-CU'), pg_temp.legacy('GD990-CU'), (current_date + interval '7 months')::date)$$),
-          'HMT_BAO_LUU_QUA_THOI_GIAN', '990 chặn: dữ liệu cũ vẫn tối đa 6 tháng, tính từ hôm nay');
+          'HMT_BAO_LUU_QUA_THOI_GIAN', '990 chặn: bảo lưu cũ từ 8 tháng trước, ngày học lại quá 6 tháng tính từ hôm nay');
 select lives_ok($$select pg_temp.ahd(pg_temp.e('GD990-CU'), pg_temp.legacy('GD990-CU'), current_date + 30)$$,
                 '990 được: bảo lưu cũ từ 8 tháng trước vẫn lập được, số tháng tính từ hôm nay');
-select is(pg_temp.err($$select pg_temp.ahd(pg_temp.e('GD990-TU2'), current_date - 20, (current_date - 20 + interval '7 months')::date)$$),
-          'HMT_BAO_LUU_QUA_THOI_GIAN', '990 chặn: ngày bắt đầu khác ngày cũ thì số tháng tính từ ngày bắt đầu như 968');
-
--- Lúc tạo phiếu kiểm sớm cùng luật ngày: ngày dữ liệu cũ qua được ở hàm kiểm.
-select is(app.enrollment_hold_check_dates((select e from app.enrollment e where id = pg_temp.e('GD990-TU2')), current_date - 60, current_date + 30, null),
-          current_date - 60, '990 được: kiểm ngày lúc tạo phiếu nhận ngày bắt đầu cũ');
 
 set local role authenticated;
 select pg_temp.claims(pg_temp.uid('admin'), 'aal2');

@@ -99,7 +99,7 @@ export function enrollmentNotice(
   extra: {
     holdStart?: string | null | undefined;
     holdEnd?: string | null | undefined;
-    /** Mig 990: ngày bắt đầu bảo lưu theo dữ liệu cũ khi không có bảo lưu thật (không có hạn). */
+    /** Mig 990: ghi danh Bảo lưu theo dữ liệu cũ: ngày bắt đầu cũ, null khi không có ngày; undefined khi không phải trường hợp này. */
     legacyHoldFrom?: string | null | undefined;
     refundVoucher?: string | null | undefined;
   } = {},
@@ -118,12 +118,12 @@ export function enrollmentNotice(
       extra.holdStart && extra.holdEnd
         ? ` ${formatDate(extra.holdStart)} đến ${formatDate(extra.holdEnd)}`
         : '';
-    if (!range && extra.legacyHoldFrom) {
+    if (!range && extra.legacyHoldFrom !== undefined) {
       return {
         tone: 'info',
-        title: `${legacyHoldLabel(extra.legacyHoldFrom, formatDate)}.`,
-        // Mig 990 phương án b: chữ đúng thao tác làm được (phiếu Bảo lưu mới chọn được ghi danh này, ngày bắt đầu điền sẵn).
-        text: 'Ngày bắt đầu lấy từ dữ liệu cũ, chưa có hạn. Tạo phiếu Bảo lưu, hình thức Bảo lưu mới, chọn ghi danh này: ngày bắt đầu điền sẵn, nhập ngày học lại. Sau đó Gia hạn, Tiếp tục học như thường.',
+        title: `${legacyHoldLabel(extra.legacyHoldFrom, formatDate)}. Lập phiếu bảo lưu để bổ sung.`,
+        // Mig 990 (Chat 00:23): chữ đúng thao tác làm được (phiếu Bảo lưu mới chọn được ghi danh này).
+        text: 'Tạo phiếu Bảo lưu, hình thức Bảo lưu mới, chọn ghi danh này, nhập ngày bắt đầu (có ngày cũ thì đã điền sẵn) và ngày học lại. Sau đó Gia hạn, Tiếp tục học như thường.',
       };
     }
     return {

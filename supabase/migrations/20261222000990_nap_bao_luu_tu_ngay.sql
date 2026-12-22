@@ -4,8 +4,9 @@
 --       KHÔNG tạo bản ghi bảo lưu giả, KHÔNG đoán hạn: không có enrollment_hold thì không có Tiếp tục học, Gia hạn, tự hết hạn.
 --       Có bảo lưu thật (phiếu, hoặc nạp có hạn) thì màn hình dùng ngày của bảo lưu thật; cột này giữ nguyên như legacy_ref.
 --   (2) app.import_enrollment_hold (chép bản 968, mới nhất trên main): thiếu hạn thì ghi bao_luu_tu vào cột trên, vẫn trả cảnh báo.
---   (3)–(5) Phương án b (Chat 23:31): ghi danh Bảo lưu theo dữ liệu cũ (có legacy_hold_from, chưa có bảo lưu nào) được lập phiếu Bảo lưu:
---       ngày bắt đầu điền sẵn legacy_hold_from (không áp giới hạn lùi ngày cho đúng ngày đó), người lập nhập ngày học lại; từ đó Gia hạn,
+--   (3)–(5) Phương án b (Chat 23:31, nới 00:23 23/12 vì dữ liệu thật KHÔNG có ngày bắt đầu): ghi danh Bảo lưu nạp từ dữ liệu cũ
+--       (có legacy_ref), chưa có bảo lưu nào, được lập phiếu Bảo lưu: có legacy_hold_from thì điền sẵn, không thì người lập tự nhập ngày
+--       bắt đầu (không sau hôm nay, không áp giới hạn lùi ngày), nhập ngày học lại; số tháng tối đa tính từ hôm nay; từ đó Gia hạn,
 --       Tiếp tục học chạy như thường; học lại về Đang học; lập xong thì bỏ legacy_hold_from. Mọi ghi danh Bảo lưu khác vẫn bị chặn như 968.
 --       enrollment_hold_check_dates, apply_enrollment_hold_dates chép bản 968 (mới nhất trên main).
 -- Màn Ghi danh và Học sinh của lớp đọc cột này thẳng từ bảng (RLS enrollment_read có sẵn), không chép lại enrollment_record,
@@ -54,7 +55,7 @@ $$;
 
 revoke execute on function app.import_enrollment_hold(uuid, jsonb) from public, anon, authenticated;
 
--- (3) 990 (Chat 23:31, phương án b): ghi danh Bảo lưu theo dữ liệu cũ: đang Bảo lưu, có legacy_hold_from, chưa có bản ghi bảo lưu nào.
+-- (3) 990 (Chat 00:23 23/12): ghi danh Bảo lưu theo dữ liệu cũ: đang Bảo lưu, nạp từ dữ liệu cũ (có legacy_ref), chưa có bản ghi bảo lưu nào.
 -- Hàm trong, chỉ hai hàm dưới gọi. Kết quả: đúng / sai.
 create or replace function app.enrollment_is_legacy_hold(e app.enrollment)
 returns boolean
@@ -63,7 +64,7 @@ stable
 security definer
 set search_path = ''
 as $$
-  select e.status_code = 'BAO_LUU' and e.legacy_hold_from is not null
+  select e.status_code = 'BAO_LUU' and e.legacy_ref is not null
      and not exists (select from app.enrollment_hold h where h.enrollment_id = e.id);
 $$;
 
@@ -102,17 +103,17 @@ begin
     perform app.raise_error('HMT_BAO_LUU_NGAY_SAI', 'Ngày học lại phải sau hôm nay.');
   end if;
   -- Luật R-GD-09: một lần không quá reservation_max_months tháng.
-  -- 990 (Chat 00:10 23/12): ghi danh Bảo lưu theo dữ liệu cũ bắt đầu đúng ngày cũ thì tính số tháng từ HÔM NAY
-  -- (ngày cũ có thể đã quá số tháng, nếu tính từ ngày cũ thì cơ sở không lập được phiếu).
-  if p_return > (case when p_extends_hold_id is null and app.enrollment_is_legacy_hold(e) and v_start = e.legacy_hold_from
+  -- 990 (Chat 00:10, 00:23 23/12): ghi danh Bảo lưu theo dữ liệu cũ thì tính số tháng từ HÔM NAY
+  -- (ngày bắt đầu cũ có thể đã quá số tháng, nếu tính từ ngày đó thì cơ sở không lập được phiếu).
+  if p_return > (case when p_extends_hold_id is null and app.enrollment_is_legacy_hold(e)
                       then v_today else v_start end + make_interval(months => v_max))::date then
     perform app.raise_error('HMT_BAO_LUU_QUA_THOI_GIAN', format('Bảo lưu mỗi lần tối đa %s tháng.', v_max));
   end if;
   if p_extends_hold_id is null then
     -- Luật Q-135: lùi ngày bắt đầu tối đa reservation_backdate_max_days ngày.
-    -- 990 (Chat 23:31, phương án b): ghi danh Bảo lưu từ dữ liệu cũ, chưa có bảo lưu nào, bắt đầu ĐÚNG ngày legacy_hold_from
-    -- thì không áp giới hạn lùi ngày (ngày đó là sự thật của dữ liệu cũ, không phải người lập chọn lùi).
-    if v_start < v_today - v_back and not (app.enrollment_is_legacy_hold(e) and v_start = e.legacy_hold_from) then
+    -- 990 (Chat 00:23 23/12): ghi danh Bảo lưu từ dữ liệu cũ, chưa có bảo lưu nào, thì không áp giới hạn lùi ngày
+    -- (em đã bảo lưu từ trước; ngày bắt đầu là sự thật của dữ liệu cũ, người lập bổ sung, không phải chọn lùi).
+    if v_start < v_today - v_back and not app.enrollment_is_legacy_hold(e) then
       perform app.raise_error('HMT_BAO_LUU_LUI_QUA_XA', format('Ngày bắt đầu lùi tối đa %s ngày so với hôm nay.', v_back));
     end if;
     -- Luật Q-135: không trước buổi gần nhất em đã có mặt.
@@ -158,7 +159,7 @@ begin
   v_start := app.enrollment_hold_check_dates(e, p_start, p_return, p_extends_hold_id);
   if p_extends_hold_id is null then
     v_legacy := app.enrollment_is_legacy_hold(e);
-    -- 990 (phương án b): thêm đúng một trường hợp được lập bảo lưu mới khi ghi danh đã Bảo lưu: dữ liệu cũ có ngày bắt đầu,
+    -- 990 (Chat 00:23): thêm đúng một trường hợp được lập bảo lưu mới khi ghi danh đã Bảo lưu: nạp từ dữ liệu cũ,
     -- chưa có bản ghi bảo lưu nào. Mọi ghi danh Bảo lưu khác vẫn bị chặn như 968.
     if e.status_code not in ('DA_XEP_LOP', 'DANG_HOC') and not v_legacy then
       perform app.raise_error('HMT_BAO_LUU_GHI_DANH_SAI', 'Chỉ ghi danh Đã xếp lớp hoặc Đang học mới bảo lưu được.');

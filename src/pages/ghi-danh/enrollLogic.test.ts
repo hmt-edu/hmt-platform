@@ -201,9 +201,14 @@ describe('«Lệch lịch» (D2b)', () => {
 
 describe('Bảo lưu theo dữ liệu cũ, chưa có hạn (mig 990)', () => {
   const hours = { granted: 30, gifted: 0, remaining: 18 };
-  it('không có bảo lưu thật: hiện ngày bắt đầu của dữ liệu cũ, nói rõ chưa có hạn', () => {
+  it('không có bảo lưu thật: hiện ngày bắt đầu của dữ liệu cũ, nói rõ chưa có ngày học lại', () => {
     expect(enrollmentNotice('BAO_LUU', hours, { legacyHoldFrom: '2026-11-02' })?.title).toBe(
-      'Bảo lưu từ 02/11/2026 · chưa có hạn.',
+      'Bảo lưu (dữ liệu cũ) từ 02/11/2026 · chưa có ngày học lại. Lập phiếu bảo lưu để bổ sung.',
+    );
+  });
+  it('dữ liệu cũ không có ngày (Chat 00:23): chữ chốt', () => {
+    expect(enrollmentNotice('BAO_LUU', hours, { legacyHoldFrom: null })?.title).toBe(
+      'Bảo lưu (dữ liệu cũ) · chưa có ngày bắt đầu và ngày học lại. Lập phiếu bảo lưu để bổ sung.',
     );
   });
   it('có bảo lưu thật: dùng ngày của bảo lưu thật', () => {

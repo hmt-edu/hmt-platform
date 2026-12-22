@@ -137,8 +137,8 @@ describe('Gia hạn bảo lưu (CSN-06b, R-GD-09)', () => {
   });
   it('Mig 990: ghi danh Bảo lưu theo dữ liệu cũ, chưa có bảo lưu nào, được Bảo lưu mới; có bảo lưu đang chạy thì không', () => {
     const withLegacy = { ...options, enrollments: [...options.enrollments, enr('c', 'BAO_LUU')] };
-    const legacy = new Map([
-      ['c', '2026-10-24'],
+    const legacy = new Map<string, string | null>([
+      ['c', null],
       ['b', '2026-10-01'],
     ]);
     expect(holdEnrollmentChoices(withLegacy, 'MOI', legacy).map((x) => x.id)).toEqual(['a', 'c']);

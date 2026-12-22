@@ -14,11 +14,11 @@ type Option = { value: string; label: string };
 export function studentStateLabel(
   r: Pick<ClassStudentRow, 'end_date' | 'enrollment_status'>,
   statusName: (code: string) => string | undefined,
-  legacyHoldFrom?: string,
+  legacyHoldFrom?: string | null,
 ): string {
   if (r.end_date) return 'Đã rời';
-  // Mig 990: Bảo lưu nạp từ dữ liệu cũ, có ngày bắt đầu nhưng không có hạn.
-  if (r.enrollment_status === 'BAO_LUU' && legacyHoldFrom)
+  // Mig 990: Bảo lưu nạp từ dữ liệu cũ, chưa có bảo lưu thật (thường không có ngày).
+  if (r.enrollment_status === 'BAO_LUU' && legacyHoldFrom !== undefined)
     return legacyHoldLabel(legacyHoldFrom, formatDate);
   return statusName(r.enrollment_status) ?? r.enrollment_status;
 }
@@ -30,7 +30,7 @@ export function buildClassStudentsConfig(opts: {
   modeName: (code: string | null) => string;
   statusName: (code: string) => string | undefined;
   /** Mig 990: «bảo lưu từ ngày» theo dữ liệu cũ của ghi danh (theo id ghi danh). */
-  legacyHoldFrom?: (enrollmentId: string) => string | undefined;
+  legacyHoldFrom?: (enrollmentId: string) => string | null | undefined;
 }): ListConfig<ClassStudentRow> {
   return {
     screenCode: CLASS_STUDENTS_SCREEN_CODE,

@@ -288,8 +288,8 @@ export function classChoices(options: TaskOptions, enrollmentId: string) {
 export function holdEnrollmentChoices(
   options: TaskOptions,
   mode: HoldMode,
-  /** Mig 990 (phương án b): ghi danh Bảo lưu theo dữ liệu cũ (id → ngày bắt đầu cũ), chưa có bảo lưu nào: được Bảo lưu mới. */
-  legacyHoldFrom?: ReadonlyMap<string, string>,
+  /** Mig 990: ghi danh Bảo lưu theo dữ liệu cũ (id → ngày bắt đầu cũ hoặc null), chưa có bảo lưu nào: được Bảo lưu mới. */
+  legacyHoldFrom?: ReadonlyMap<string, string | null>,
 ) {
   const running = new Set((options.holds ?? []).map((h) => h.enrollment_id));
   return options.enrollments.filter((x) =>
