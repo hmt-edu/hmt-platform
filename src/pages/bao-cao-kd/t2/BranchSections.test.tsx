@@ -368,16 +368,15 @@ describe('Chi tiết cơ sở · Kết quả, Tuyển sinh (14.3)', () => {
     expect(screen.getByText(/Phễu tính trên các cơ hội được tạo trong kỳ/)).toBeTruthy();
     // Q-117 (mig 936): phễu ghi «trong đó ONLINE» trong cùng thẻ.
     expect(screen.getByText(/trong đó ONLINE: 3/)).toBeTruthy();
-    expect(
-      screen.getAllByText(/HS đã test: học sinh có phiếu test hoàn thành lần đầu trong kỳ/).length,
-    ).toBe(1);
-    // Chat 01:27 22/12 (Ra soát «183%»): dải công thức dùng định nghĩa của phễu: Đã test 30 × 40% ≈ 12 chốt.
+    // Soi UX báo cáo Lô 2: khối học lực đổi tên «Phiếu test hoàn thành», chú thích nói rõ khác «Đã test» của phễu.
+    expect(screen.getByText('Phiếu test hoàn thành theo học lực')).toBeTruthy();
+    expect(screen.getAllByText(/khác «Đã test» của phễu: cơ hội đã qua bước test/).length).toBe(1);
+    // Lô 2 (dòng 11, thay cách Chat 01:27 22/12): dải công thức ra đúng số: DS mới = HS mới × DS trên mỗi HS mới.
     const fx = document.querySelector('.fx') as HTMLElement;
-    expect(fx.textContent).toContain('Đã test30');
-    expect(fx.textContent).toContain('Tỉ lệ chốt (≈ 12 chốt)40%');
-    expect(fx.textContent).not.toContain('chốt sau test');
-    // HS mới (10) khác số chốt (12): có chú thích một dòng.
-    expect(fx.textContent).toContain('HS mới gồm cả chốt không qua test trong kỳ');
+    expect(fx.textContent).toContain('=HS mới10');
+    expect(fx.textContent).not.toContain('Tỉ lệ chốt');
+    expect(fx.textContent).not.toContain('≈');
+    expect(fx.textContent).toContain('phễu Đã test → Chốt (cơ hội tạo trong kỳ) ở phần Tuyển sinh');
   });
 
   it('Tái tục & quy mô, Lớp: số DB vào câu kết luận và bảng lớp', () => {
