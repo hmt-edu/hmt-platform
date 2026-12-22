@@ -83,6 +83,9 @@ export function buildLeadFilters(state: ListState, today: Date = new Date()): Le
   if ((state.quick.status ?? []).includes('merged')) filters.include_merged = true;
   // «Thùng rác»: chỉ lead Đã gộp và Đã huỷ (R-CRM-45).
   if ((state.quick.status ?? []).includes('trash')) filters.trash = true;
+  // Lọc nhanh «Stage» (Soi UX 22/12, TS-L5 dòng 7, 30): như điều kiện Stage của Lọc nâng cao (cùng trường là HOẶC).
+  const quickStages = (state.quick.stage ?? []).filter(Boolean);
+  if (quickStages.length > 0) filters.stage = [...new Set(quickStages)];
 
   for (const cond of state.conditions) {
     const values = valuesOf(cond);
