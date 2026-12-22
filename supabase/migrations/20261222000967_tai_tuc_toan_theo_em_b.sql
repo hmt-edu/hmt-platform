@@ -371,7 +371,7 @@ begin
               else 'CHO_QUET_DEM' end,
          codes.codes
     from inm j
-    left join lateral (select string_agg(distinct e.code, ', ') as codes
+    left join lateral (select string_agg(distinct e.code, ', ' order by e.code) as codes
                          from app.enrollment e join app.enrollment_class ec on ec.enrollment_id = e.id and ec.end_date is null
                         where e.student_id = j.student_id and ec.class_id = any (j.classes) and e.status_code in ('DA_XEP_LOP', 'DANG_HOC')) codes on true;
 end;

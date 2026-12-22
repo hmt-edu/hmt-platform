@@ -57,6 +57,12 @@ values (pg_temp.id('ss1'), pg_temp.id('LD'), pg_temp.id('X'), pg_temp.t() - 3, '
 insert into app.session_attendance (session_id, class_id, branch_id, student_id, teacher_status_code)
 values (pg_temp.id('ss1'), pg_temp.id('LD'), pg_temp.id('X'), pg_temp.id('s2'), 'CO_MAT'),
        (pg_temp.id('ss2'), pg_temp.id('LH'), pg_temp.id('X'), pg_temp.id('s2'), 'VANG_KHONG_PHEP');
+-- s2 đang học cả hai lớp Toán của phiếu t2 (đơn từ phiếu đòi em đang học lớp của phiếu).
+insert into app.enrollment (id, code, student_id, parent_id, branch_id, status_code)
+values (gen_random_uuid(), 'GD967-2', pg_temp.id('s2'), pg_temp.id('p'), pg_temp.id('X'), 'DANG_HOC');
+insert into app.enrollment_class (enrollment_id, class_id, branch_id, start_date)
+select e.id, c.cid, pg_temp.id('X'), pg_temp.t() - 60
+  from app.enrollment e, (values (pg_temp.id('LD')), (pg_temp.id('LH'))) c (cid) where e.code = 'GD967-2';
 set local session_replication_role = origin;
 
 select ok(not app.upsale_has_math_line(pg_temp.id('t1')), 'Chặn: dòng gói Kèm riêng môn Toán không gắn lớp không chốt Toán lớp chung');
@@ -75,8 +81,6 @@ select is(app.bckd_e_ticket_attend(pg_temp.id('t2'), pg_temp.id('s2'), pg_temp.i
 select is(app.bckd_e_student_attend(pg_temp.id('s2'), pg_temp.id('LD'), pg_temp.t() - 30, pg_temp.t()), app.bckd_pct(1, 1),
           'Đối chứng: riêng lớp đại diện là 100%');
 
-select is((select app.upsale_ticket_row(t) ->> 'class_code' from app.upsale_ticket t where t.id = pg_temp.id('t2')), 'L967-D, L967-H',
-          'Cột Lớp của phiếu Toán hiện hai mã lớp');
 
 insert into auth.users (id, aud, role, email) values (pg_temp.id('admin'), 'authenticated', 'authenticated', 'admin@tt967.hoamatoan.invalid');
 insert into app.user_account (id, display_name, login_name, branch_id, must_change_password)
@@ -86,6 +90,9 @@ create temp table g (j jsonb);
 grant all on g to authenticated;
 set local role authenticated;
 select pg_temp.claims(pg_temp.id('admin'), 'aal2');
+-- Cột Lớp đọc qua upsale_row_extra (lọc can_see_branch) nên chạy khi đã có phiên Admin.
+select is((select app.upsale_ticket_row(t) ->> 'class_code' from app.upsale_ticket t where t.id = pg_temp.id('t2')), 'L967-D, L967-H',
+          'Cột Lớp của phiếu Toán hiện hai mã lớp');
 insert into g select app.get_upsale_ticket(pg_temp.id('t2'));
 select is(pg_temp.err($$select app.create_order_from_upsale_ticket(pg_temp.id('t2'),
             jsonb_build_array(jsonb_build_object('kind', 'ENROL', 'class_id', pg_temp.id('LV'))))$$),
