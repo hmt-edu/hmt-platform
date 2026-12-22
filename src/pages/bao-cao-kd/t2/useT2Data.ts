@@ -284,6 +284,18 @@ export function useClassTable(limit: number) {
   });
 }
 
+/** Số ngày chuyên cần của Bảng lớp (tham số bc_attend_window_days, có ghi đè theo cơ sở), để tiêu đề bảng ghi đúng «N ngày gần nhất». */
+export function useAttendWindowDays() {
+  const supabase = useDb();
+  const { branch } = useReport();
+  return useQuery({
+    queryKey: ['bc-kd', 'attend-window', branch?.id],
+    enabled: branch != null,
+    staleTime: Infinity,
+    queryFn: () => readIntSetting(supabase, 'bc_attend_window_days', branch?.id),
+  });
+}
+
 /** Ngưỡng lớp vắng, lớp đông của cơ sở (tham số bc_fill_low_pct, bc_fill_high_pct, có ghi đè theo cơ sở), cho vạch của dải lớp. */
 export function useFillThresholds() {
   const supabase = useDb();

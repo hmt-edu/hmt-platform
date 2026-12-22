@@ -321,10 +321,10 @@ function QuyMoCards({ lop }: { lop: Section<Lop> }) {
           cc == null
             ? EMPTY_TEXT
             : ccSt === 'b'
-              ? `Chuyên cần ${fP(cc, 1)}, dưới ngưỡng cơ sở`
-              : `Chuyên cần ${fP(cc, 1)}`
+              ? `Chuyên cần cả kỳ ${fP(cc, 1)}, dưới ngưỡng cơ sở`
+              : `Chuyên cần cả kỳ ${fP(cc, 1)}`
         }
-        foot="Chỉ số dẫn dắt: giảm thì 1–2 tháng sau tái tục giảm"
+        foot="Số ở tiêu đề tính cả kỳ · điểm cuối đường là tuần cuối · giảm thì 1–2 tháng sau tái tục giảm"
       >
         {/* Không có tuần nào có số: thân thẻ để trống (lỗi soi staging 22/12: chỉ có vạch TB hệ thống nên trục 93%–193%). */}
         {weeks.every((w) => w.value == null) ? null : (

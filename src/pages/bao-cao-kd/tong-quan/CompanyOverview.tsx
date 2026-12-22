@@ -1306,13 +1306,13 @@ function TaiTuc({ m, ctx, month }: { m: SectionResult['metrics']; ctx: Ctx; mont
         span="s6"
         sec="taituc"
         bad={ccW?.s === 'b'}
-        eb={`Chuyên cần 30 ngày · theo tuần${good != null && bad != null ? ` · dải ${fD(bad, 0)}–${fD(good, 0)}%` : ''}`}
+        eb={`Chuyên cần · theo tuần${good != null && bad != null ? ` · dải ${fD(bad, 0)}–${fD(good, 0)}%` : ''}`}
         title={
           ccW?.v != null
-            ? `${ccW.b.name} chuyên cần thấp nhất, còn ${fP(ccW.v, 1)}`
+            ? `${ccW.b.name} chuyên cần cả kỳ thấp nhất, còn ${fP(ccW.v, 1)}`
             : 'Chưa có buổi điểm danh trong kỳ'
         }
-        foot="Chuyên cần giảm thì 1–2 tháng sau tái tục giảm"
+        foot="Số ở tiêu đề tính cả kỳ · điểm cuối đường là tuần cuối · chuyên cần giảm thì 1–2 tháng sau tái tục giảm"
       >
         <div className="plot">
           <div className="panes">
