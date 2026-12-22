@@ -166,15 +166,25 @@ export function filterClasses(classes: MatchingClass[], f: ClassFilter): Matchin
   );
 }
 
-/** Điền sẵn hình thức học của ghi danh, chỉ khi có lớp hợp hình thức đó (không mở hộp ra danh sách trống). */
+/**
+ * Điền sẵn hình thức học của ghi danh và khối của học sinh (ghi danh nạp không gói, migration 931), mỗi ô chỉ khi còn lớp hợp
+ * (không mở hộp ra danh sách trống). Người xếp đổi ô Khối về «Tất cả» được.
+ */
 export function initialClassFilter(
   classes: MatchingClass[],
   enrollMode: string | null | undefined,
+  studentGrade?: string | null,
 ): ClassFilter {
-  const all = { subject: '', grade: '', level: '', mode: '' };
-  if (!enrollMode) return all;
-  const preset = { ...all, mode: enrollMode };
-  return filterClasses(classes, preset).length > 0 ? preset : all;
+  let f: ClassFilter = { subject: '', grade: '', level: '', mode: '' };
+  for (const [key, v] of [
+    ['mode', enrollMode],
+    ['grade', studentGrade],
+  ] as const) {
+    if (!v) continue;
+    const next = { ...f, [key]: v };
+    if (filterClasses(classes, next).length > 0) f = next;
+  }
+  return f;
 }
 
 /** Lý do lệch lịch (schedule_off_reason, mig 781) bằng chữ vận hành đọc được. */

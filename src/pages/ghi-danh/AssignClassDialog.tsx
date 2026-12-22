@@ -1,5 +1,6 @@
 // GD-03 Xếp lớp cho ghi danh (hộp thoại, mở từ GD-01 danh sách và GD-02 Ghi danh): hai cách: "Theo nhóm lớp" (ghi danh Đại vào lớp Đại, ghi danh Hình
 // vào lớp Hình của cùng học sinh, một giao dịch) hoặc "Một lớp lẻ". Chỉ lớp đã duyệt, còn chỗ, đúng gói; lớp trùng buổi hiện mờ kèm lý do (R-GD-14, R-GD-15).
+// Ghi danh nạp đầu kỳ không có gói (mig 931): lớp đúng cơ sở, đúng môn của ghi danh, mọi khối; ô Khối điền sẵn khối của học sinh.
 // Mọi luật kiểm cuối cùng ở máy chủ (app.assign_enrollment_class); trùng giờ thật vẫn báo lỗi có mã ở đó.
 import { useMemo, useState } from 'react';
 import { errorOf, useDb } from '../../lib/db';
@@ -66,7 +67,12 @@ function AssignBody({ data, onClose }: { data: AssignOptions; onClose: () => voi
   const [error, setError] = useState<string | null>(null);
   const catalogs = useLeadCatalogs();
   const [filter, setFilter] = useState<ClassFilter>(() =>
-    initialClassFilter(data.classes, data.enrollment.delivery_mode_code),
+    initialClassFilter(
+      data.classes,
+      data.enrollment.delivery_mode_code,
+      // Ghi danh nạp không gói (mig 931): máy chủ trả lớp mọi khối của môn, điền sẵn khối của học sinh.
+      data.enrollment.package_id === null ? data.enrollment.student_grade_code : null,
+    ),
   );
   const shown = filterClasses(data.classes, filter);
 
@@ -219,10 +225,10 @@ function AssignBody({ data, onClose }: { data: AssignOptions; onClose: () => voi
             name="lop-le"
             enrollMode={data.enrollment.delivery_mode_code}
             emptyText={
-              data.enrollment.package_id === null
-                ? 'Ghi danh chưa có gói: hệ thống chưa đưa ra được danh sách lớp để lọc cho trường hợp này.'
-                : data.classes.length > 0
-                  ? 'Không có lớp phù hợp với bộ lọc.'
+              data.classes.length > 0
+                ? 'Không có lớp phù hợp với bộ lọc.'
+                : data.enrollment.package_id === null
+                  ? 'Không có lớp phù hợp: chưa có lớp đã duyệt còn chỗ đúng môn, cơ sở của ghi danh này.'
                   : undefined
             }
           />

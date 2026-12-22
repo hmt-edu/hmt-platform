@@ -1,5 +1,5 @@
 // Dựng dữ liệu giả cho bài "xếp lớp theo nhóm lớp" (GD-03): hai lớp cùng một nhóm lớp ở CS5 (Đại số khối 8, Hình học khối 8; duyệt luôn để có buổi), một học sinh có hai ghi danh
-// Chờ xếp lớp (gói Đại, gói Hình). Gói giả được thêm nếu chưa có. Mã có dấu riêng từng lần dựng để không trùng khi thử lại. Ngày dùng giờ Việt Nam hoặc tính theo tuần, không phụ thuộc ngày máy chủ.
+// Chờ xếp lớp (gói Đại, gói Hình; hoặc ghi danh NẠP không gói khi `noPackage`, học sinh khối 8: mig 931). Gói giả được thêm nếu chưa có. Mã có dấu riêng từng lần dựng để không trùng khi thử lại. Ngày dùng giờ Việt Nam hoặc tính theo tuần, không phụ thuộc ngày máy chủ.
 import pg from 'pg';
 import { DOMAIN } from './helpers';
 import { DB_URL } from './bao-gia-seed';
@@ -14,8 +14,8 @@ export type GroupSeed = {
   hinhEnrollment: string;
 };
 
-export async function seedGroup(project: string): Promise<GroupSeed> {
-  const tag = `${project === 'dien-thoai' ? 'DT' : 'MT'}${Date.now().toString().slice(-6)}`;
+export async function seedGroup(project: string, noPackage = false): Promise<GroupSeed> {
+  const tag = `${project === 'dien-thoai' ? 'DT' : 'MT'}${noPackage ? 'N' : ''}${Date.now().toString().slice(-6)}`;
   const db = new pg.Client({ connectionString: DB_URL });
   await db.connect();
   try {
@@ -74,22 +74,22 @@ export async function seedGroup(project: string): Promise<GroupSeed> {
       [
         `PHE2EGN${tag}`,
         `Phụ huynh E2E GN ${tag}`,
-        `09${tag.slice(-6)}${project === 'dien-thoai' ? '2' : '1'}3`,
+        `09${tag.slice(-6)}${project === 'dien-thoai' ? '2' : '1'}${noPackage ? '4' : '3'}`,
       ],
     );
     const student = `Em E2E ${tag} Nhóm`;
     const st = await db.query<{ id: string }>(
-      `insert into app.student (code, parent_id, full_name, birth_year, branch_id)
-       values ($1, (select id from app.parent where code = $2), $3, 2013, ${branch}) returning id`,
-      [`HSE2EGN${tag}`, `PHE2EGN${tag}`, student],
+      `insert into app.student (code, parent_id, full_name, birth_year, grade, branch_id)
+       values ($1, (select id from app.parent where code = $2), $3, 2013, $4, ${branch}) returning id`,
+      [`HSE2EGN${tag}`, `PHE2EGN${tag}`, student, noPackage ? 8 : null],
     );
     const enroll = async (n: number, pkg: string, subject: string) =>
       (
         await db.query<{ code: string }>(
           `insert into app.enrollment (code, student_id, parent_id, branch_id, package_id, subject_code, delivery_mode_code, status_code, purchased_hours)
-           values ($1, $2, (select id from app.parent where code = $3), ${branch}, (select id from app.sales_package where code = $4), $5, 'OFF', 'CHO_XEP_LOP', 12)
+           values ($1, $2, (select id from app.parent where code = $3), ${branch}, (select id from app.sales_package where code = $4 and not $6), $5, 'OFF', 'CHO_XEP_LOP', 12)
            returning code`,
-          [`GNE2E${tag}${n}`, st.rows[0]?.id, `PHE2EGN${tag}`, pkg, subject],
+          [`GNE2E${tag}${n}`, st.rows[0]?.id, `PHE2EGN${tag}`, pkg, subject, noPackage],
         )
       ).rows[0]?.code ?? '';
     const daiEnrollment = await enroll(1, 'LC-DAI-K08', 'DAI');
