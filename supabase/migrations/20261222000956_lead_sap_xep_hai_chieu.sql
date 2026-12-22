@@ -3,12 +3,12 @@
 -- Thêm giá trị p_sort: name_desc, next_appointment_desc, code_asc, code_desc, stage_asc, stage_desc. Giá trị cũ giữ nguyên nghĩa;
 -- giá trị lạ vẫn về mặc định (mới nhất trước). Thứ tự phụ luôn là created_at desc, id nên phân trang ổn định.
 -- Hai hàm (ai gọi: như cũ, mỗi hàm tự kiểm quyền; phạm vi dòng, nhật ký xuất không đổi):
---   app.list_leads   chép nguyên bản mig 900, CHỈ thêm dòng order by.
+--   app.list_leads   chép nguyên bản mig 901, CHỈ thêm dòng order by.
 --   app.export_leads chép nguyên bản mig 902, CHỈ thêm dòng order by (file xuất cùng thứ tự với màn).
 -- Không thêm chỉ mục: sắp xếp chạy trên tập đã lọc theo phạm vi (cùng cách với name_asc có từ mig 034), trả 50 dòng một trang.
 -- Chưa sắp theo Sale phụ trách: cần tên hiển thị từng dòng trên cả tập đã lọc, để lô sau cùng đo EXPLAIN.
 
--- app.list_leads: bản trước 20261219000900. Chỉ thêm cách sắp xếp.
+-- app.list_leads: bản trước 20261219000901. Chỉ thêm cách sắp xếp.
 CREATE OR REPLACE FUNCTION app.list_leads(p_filters jsonb DEFAULT '{}'::jsonb, p_sort text DEFAULT 'created_desc'::text, p_limit integer DEFAULT NULL::integer, p_offset integer DEFAULT 0)
  RETURNS jsonb
  LANGUAGE plpgsql
@@ -137,6 +137,7 @@ begin
            'rows', coalesce(jsonb_agg(jsonb_build_object(
              'id', p.id, 'code', p.code, 'parent_name', p.parent_name, 'parent_phone', p.parent_phone,
              'student_name', (app.lead_first(p.id)).full_name, 'student_birth_year', (app.lead_first(p.id)).birth_year,
+             'school', (app.lead_first(p.id)).school, 'need', p.need,
              'stage_code', p.stage_code, 'substage_code', p.substage_code,
              'source_type_code', p.source_type_code, 'source_code', p.source_code, 'channel_code', p.channel_code, 'study_mode_code', p.study_mode_code,
              'campaign_id', p.campaign_id, 'campaign_name', c.name,

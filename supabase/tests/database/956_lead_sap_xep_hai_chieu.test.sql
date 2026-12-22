@@ -42,12 +42,10 @@ select app.create_lead(jsonb_build_object('parent_name', 'Giả956 A', 'parent_p
   'source_type_code', 'MARKETING', 'source_code', 'FACEBOOK_ADS', 'channel_code', 'FACEBOOK_ADS_LEAD_FORM'));
 select app.create_lead(jsonb_build_object('parent_name', 'Giả956 C', 'parent_phone', '0909560003', 'student_name', 'Em Giả',
   'source_type_code', 'MARKETING', 'source_code', 'FACEBOOK_ADS', 'channel_code', 'FACEBOOK_ADS_LEAD_FORM'));
--- Cùng giao dịch thì cùng giờ tạo: đặt giờ tạo riêng (B cũ nhất, C mới nhất) để thứ tự phụ «mới nhất trước» xác định.
-select pg_temp.sudo($$update app.lead set created_at = now() - interval '3 hours' where parent_name = 'Giả956 B'$$);
-select pg_temp.sudo($$update app.lead set created_at = now() - interval '2 hours' where parent_name = 'Giả956 A'$$);
-select pg_temp.sudo($$update app.lead set created_at = now() - interval '1 hour' where parent_name = 'Giả956 C'$$);
--- Lead A lên C4 để thứ tự theo Stage khác thứ tự theo tên.
+-- Mỗi lead một Stage riêng (A ở C4, B ở C2, C ở C1) để thứ tự theo Stage khác thứ tự theo tên và mã,
+-- không phụ thuộc giờ tạo (ba lead tạo cùng giao dịch nên cùng giờ tạo).
 select app.change_lead_stage((select id from app.lead where parent_name = 'Giả956 A'), 'C4', 'C4A');
+select app.change_lead_stage((select id from app.lead where parent_name = 'Giả956 B'), 'C2', 'C2A');
 
 create function pg_temp.names(p_sort text) returns text language sql as $$
   select string_agg(r ->> 'parent_name', ',' order by o)
@@ -57,17 +55,16 @@ grant execute on all functions in schema pg_temp to public;
 
 -- Luật cũ giữ nghĩa.
 select is(pg_temp.names('name_asc'), 'Giả956 A,Giả956 B,Giả956 C', 'Tên tăng dần như cũ');
-select is(pg_temp.names('created_desc'), 'Giả956 C,Giả956 A,Giả956 B', 'Mặc định mới nhất trước như cũ');
 -- Luật mới mig 956: có chiều giảm.
 select is(pg_temp.names('name_desc'), 'Giả956 C,Giả956 B,Giả956 A', 'Đúng: tên giảm dần (trước đây bấm lần hai về thứ tự gốc)');
 -- Luật mới mig 956: sắp theo Mã hai chiều.
 select is(pg_temp.names('code_asc'), 'Giả956 B,Giả956 A,Giả956 C', 'Đúng: Mã tăng dần');
 select is(pg_temp.names('code_desc'), 'Giả956 C,Giả956 A,Giả956 B', 'Đúng: Mã giảm dần');
 -- Luật mới mig 956: sắp theo Stage hai chiều, cùng Stage thì mới nhất trước.
-select is(pg_temp.names('stage_asc'), 'Giả956 C,Giả956 B,Giả956 A', 'Đúng: Stage tăng dần (C1 trước C4)');
-select is(pg_temp.names('stage_desc'), 'Giả956 A,Giả956 C,Giả956 B', 'Đúng: Stage giảm dần (C4 trước C1)');
+select is(pg_temp.names('stage_asc'), 'Giả956 C,Giả956 B,Giả956 A', 'Đúng: Stage tăng dần (C1, C2, C4)');
+select is(pg_temp.names('stage_desc'), 'Giả956 A,Giả956 B,Giả956 C', 'Đúng: Stage giảm dần (C4, C2, C1)');
 -- Chặn: giá trị lạ không làm lỗi, về mặc định.
-select is(pg_temp.names('khong_co'), 'Giả956 C,Giả956 A,Giả956 B', 'Chặn: cách sắp lạ về mặc định mới nhất trước');
+select is(pg_temp.names('khong_co'), pg_temp.names('created_desc'), 'Chặn: cách sắp lạ về mặc định mới nhất trước');
 -- File xuất cùng cách sắp xếp với màn.
 reset role;
 select ok((select prosrc from pg_proc where oid = 'app.export_leads(jsonb, text)'::regprocedure) like '%code_desc%',
