@@ -102,6 +102,20 @@ select ok(not exists (select from app.list_complaint_subjects(pg_temp.kn()) wher
 select lives_ok($$select app.update_ticket_complaint(pg_temp.kn(), jsonb_build_object('accused_user_id', pg_temp.uid('gv5')))$$,
                 '988: lưu được giáo viên đã chọn làm người bị khiếu nại');
 
+-- Tái hiện lỗi Tester bắt 23:05: hàm phải theo bản 863, 865 (thành viên cơ sở app.user_in_branch), không chỉ cơ sở chính.
+reset role;
+insert into app.branch_member (user_id, branch_id) select pg_temp.uid('cskh1'), id from app.branch where code = 'CS5';
+set local role authenticated;
+select pg_temp.claims(pg_temp.uid('cskh5'), 'aal1');
+select ok(exists (select from app.list_complaint_subjects(pg_temp.kn()) where id = pg_temp.uid('cskh1')),
+          '988: thành viên cơ sở (cơ sở chính khác) có trong danh sách người bị khiếu nại');
+select ok(exists (select from app.list_ticket_assignees((select id from app.branch where code = 'CS5')) where id = pg_temp.uid('cskh1')),
+          '988: thành viên cơ sở có trong danh sách người phụ trách (giữ luật bản 865)');
+reset role;
+update app.branch_member set is_active = false where user_id = pg_temp.uid('cskh1');
+set local role authenticated;
+select pg_temp.claims(pg_temp.uid('cskh5'), 'aal1');
+
 -- (4) Người phụ trách kèm mã vai trò; danh mục đội có vai trò.
 select is((select role_codes from app.list_ticket_assignees((select id from app.branch where code = 'CS5')) where id = pg_temp.uid('cskh5')), array['CSKH'],
           '988: người phụ trách kèm mã vai trò');

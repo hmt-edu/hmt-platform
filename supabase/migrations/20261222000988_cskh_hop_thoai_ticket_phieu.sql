@@ -3,8 +3,8 @@
 -- (2) ticket_reclass_due (mới, hàm trong): công thức hạn khi đổi loại, nhóm con, mức độ (AS-07), tách từ reclassify_ticket (chép bản 765, chỉ thay
 --     đoạn tính hạn bằng lời gọi hàm này). preview_ticket_reclass_due (mới): hộp Phân loại lại xem trước hạn mới (dòng 39), cùng một công thức.
 -- (3) list_complaint_subjects (mới): người bị khiếu nại chọn được là MỌI nhân sự đang hoạt động của cơ sở ticket, kể cả giáo viên, trợ giảng
---     (đúng điều kiện app.assert_staff_in_branch mà update_ticket_complaint kiểm khi lưu); giáo viên của lớp học sinh xếp trước (dòng 32).
--- (4) list_ticket_assignees (chép bản 220) thêm role_codes; danh mục TICKET_TEAM thêm extra.roles (vai trò thuộc đội, sửa được ở Danh mục)
+--     (đúng điều kiện app.assert_staff_in_branch bản 863 mà update_ticket_complaint kiểm khi lưu); giáo viên của lớp học sinh xếp trước (dòng 32).
+-- (4) list_ticket_assignees (chép bản 865, mới nhất trên main) thêm role_codes; danh mục TICKET_TEAM thêm extra.roles (vai trò thuộc đội, sửa được ở Danh mục)
 --     để hộp Giao ticket lọc người theo đội (dòng 10). Đội chưa khai vai trò thì không lọc.
 select set_config('hmt.migration', 'on', false);
 
@@ -238,7 +238,8 @@ begin
                      join app.enrollment e on e.id = ec.enrollment_id
                     where sl.teacher_id = u.id and sl.is_active and t.student_id is not null and e.student_id = t.student_id) as teaches
       from app.user_account u
-     where u.branch_id = t.branch_id and not u.is_locked and u.student_code is null
+     -- Cùng điều kiện app.assert_staff_in_branch bản 863 (thành viên cơ sở theo app.user_in_branch).
+     where app.user_in_branch(u.id, t.branch_id) and not u.is_locked and u.student_code is null and u.parent_code is null
        and exists (select from app.user_role ur where ur.user_id = u.id and ur.is_active and ur.role_code not in ('PARENT', 'STUDENT'))
      order by teaches desc, u.display_name, u.id
      limit app.get_setting_int('list_page_size_max');
@@ -270,7 +271,8 @@ begin
            array(select ur.role_code from app.user_role ur join app.role r on r.code = ur.role_code
                   where ur.user_id = u.id and ur.is_active and 'crm' = any (r.portals) order by r.sort_order)
       from app.user_account u
-     where u.branch_id = v_branch and not u.is_locked and u.student_code is null
+     -- Bản 865 (Thành viên cơ sở): người thuộc cơ sở theo app.user_in_branch, không phải tài khoản phụ huynh.
+     where app.user_in_branch(u.id, v_branch) and not u.is_locked and u.student_code is null and u.parent_code is null
        and exists (select from app.user_role ur join app.role r on r.code = ur.role_code
                     where ur.user_id = u.id and ur.is_active and 'crm' = any (r.portals))
      order by u.display_name, u.id
