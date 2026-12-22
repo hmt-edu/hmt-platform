@@ -115,8 +115,15 @@ export function ImportDataPage() {
                         </span>
                       </span>
                     ) : (
+                      // Đang tải hoặc lỗi thì không ghi «Chưa nạp» (sai sự thật, Tester 21:47).
                       <span className="text-fg-muted">
-                        {row.kind ? importLastText(undefined) : '—'}
+                        {!row.kind
+                          ? '—'
+                          : last.isPending
+                            ? 'Đang tải…'
+                            : last.isError
+                              ? 'Không tải được'
+                              : importLastText(undefined)}
                       </span>
                     )}
                   </td>
