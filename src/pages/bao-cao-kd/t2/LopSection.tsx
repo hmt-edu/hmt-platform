@@ -158,7 +158,7 @@ function ClassTable() {
   const [kind, setKind] = useState<KindKey>('ALL');
   const q = useClassTable(all ? TABLE_MAX : TABLE_FIRST, kind === 'ALL' ? null : kind);
   const win = useAttendWindowDays().data;
-  // Mig 960 (Q-130): total đếm lớp theo nhóm (Đại + Hình là một lớp); row_total là số dòng của bảng, dùng cho nút Xem thêm.
+  // Mig 960 (Q-130): total đếm lớp theo nhóm (Đại + Hình là một lớp); row_total là số dòng của bảng, dùng cho nút Xem thêm và chữ «Xem cả N» (Chat 16:55).
   const total = q.data?.total ?? 0;
   const rowTotal = q.data?.row_total ?? total;
   const cell = (v: number | null, st: string | null) => {
@@ -261,7 +261,7 @@ function ClassTable() {
           <button type="button" className="tb-more" onClick={() => setAll((x) => !x)}>
             {all
               ? 'Thu gọn'
-              : `Xem ${rowTotal > TABLE_MAX ? `${fN(TABLE_MAX)} / ${fN(rowTotal)}` : `cả ${fN(total)}`} lớp`}{' '}
+              : `Xem ${rowTotal > TABLE_MAX ? `${fN(TABLE_MAX)} / ${fN(rowTotal)}` : `cả ${fN(rowTotal)}`} lớp`}{' '}
             →
           </button>
         )}

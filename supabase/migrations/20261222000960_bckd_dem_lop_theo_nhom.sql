@@ -2,7 +2,7 @@
 -- kinh doanh đếm SỐ LỚP theo nhóm (10A1 = 1 lớp, như Sheet), đếm HỌC SINH không trùng trong nhóm, LẤP ĐẦY vẫn tính trên từng lớp
 -- Đại, Hình. Lớp không có nhóm giữ nguyên cách đếm.
 --   (1) app.bckd_e_scale_dims (bản 20261221000918_bckd_tai_tuc_quy_mo_lop.sql): «Lớp đang chạy», quy mô lớp theo chiều (cơ sở, khối, môn, loại lớp, trình độ, hình
---       thức), sĩ số trung bình. Lấp đầy giữ từng lớp.
+--       thức), sĩ số trung bình. Lấp đầy giữ từng lớp. Chiều môn gộp Đại số + Hình học thành Toán.
 --   (2) app.bckd_t2_head (bản 20261222000924_bckd_t2_bo_sung_ban_mau.sql): thẻ «Lớp đang chạy» T2.
 --   (3) app.bckd_t1_m17 (bản 20261222000923_bckd_t1_m17_lop_dang_chay.sql): M17 lớp cần chú ý: tổng lớp và lớp có vấn đề theo nhóm (nhóm có vấn đề nếu một lớp có).
 --   (4) app.bckd_e_m16 (bản 20261221000918_bckd_tai_tuc_quy_mo_lop.sql): số lớp n và ô VANG/VUA/DAY/CHUA_DAT theo nhóm (ô xấu nhất của nhóm); phần trăm và danh sách
@@ -26,7 +26,10 @@ as $$
   with seat as materialized (
     -- Mig 960 (Q-130): «đơn vị lớp» = nhóm lớp nếu có (Toán tách Đại + Hình là MỘT lớp), không thì chính lớp đó.
     select a.class_id, coalesce(c.group_id, c.id) as unit_id, e.student_id, c.class_type_code = 'LR' as is_private, c.max_students,
-           jsonb_build_object('branch', c.branch_id::text, 'grade', c.grade_code, 'subject', c.subject_code, 'ctype', c.class_type_code,
+           jsonb_build_object('branch', c.branch_id::text, 'grade', c.grade_code, 'subject',
+                              -- Mig 960 (Chat 16:55 22/12): chiều MÔN gộp Đại số + Hình học thành Toán như Sheet (cùng luật gói Toán học lớp
+                              -- Đại, Hình ở mig 101); nhóm 10A1 nên là một lớp Toán.
+                              case when c.subject_code in ('DAI', 'HINH') then 'TOAN' else c.subject_code end, 'ctype', c.class_type_code,
                               'level', coalesce(c.level_code, ''), 'mode', coalesce(e.delivery_mode_code, '')) as dims
       from (select distinct x.class_id, x.enrollment_id from app.bckd_e_active(p_branches, array[p_day]) x) a
       join app.class c on c.id = a.class_id and c.status_code = 'DA_DUYET'

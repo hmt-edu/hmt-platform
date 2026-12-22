@@ -45,8 +45,10 @@ select is((select (j ->> 'students')::int from sc), 3, 'Q-130: học sinh không
 select is((select (j ->> 'avg_size')::numeric from sc), 1.5, 'Q-130: sĩ số trung bình chia theo số lớp đã gộp nhóm');
 select is((select (j ->> 'fill_pct')::numeric from sc), app.bckd_pct(4, 30),
           'Q-130: lấp đầy vẫn theo từng lớp Đại, Hình như Sheet (4 chỗ trên 3 lớp × 10)');
-select is((select (r ->> 'classes')::int from sc, jsonb_array_elements(j #> '{by_dim,subject}') r where r ->> 'key' = 'DAI'), 1,
-          'Theo môn: Đại một lớp (nhóm có mặt ở cả môn Đại và Hình)');
+select is((select string_agg((r ->> 'key') || '=' || (r ->> 'classes'), ',' order by r ->> 'key') from sc, jsonb_array_elements(j #> '{by_dim,subject}') r),
+          'TOAN=2', 'Chiều môn: Đại số + Hình học gộp thành Toán; nhóm 10A1 là một lớp Toán, cộng lớp Toán LA');
+select is((select (r ->> 'students')::int from sc, jsonb_array_elements(j #> '{by_dim,subject}') r where r ->> 'key' = 'TOAN'), 3,
+          'Chiều môn Toán: học sinh của nhóm không trùng');
 select is((select (r ->> 'classes')::int from sc, jsonb_array_elements(j #> '{by_dim,grade}') r where r ->> 'key' = 'K06'), 1,
           'Lớp không có nhóm đếm như cũ');
 select is((select (j ->> 'classes')::int from hd), 2, 'Q-130: thẻ «Lớp đang chạy» T2 đếm theo nhóm');
