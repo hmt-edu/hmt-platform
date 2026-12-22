@@ -141,6 +141,33 @@ select is((select count(*)::int from app.upsale_ticket t join app.upsale_ticket_
           'Phiếu tạo tay gồm mọi lớp Toán chung em đang học');
 select ok(not has_function_privilege('authenticated', 'app.upsale_math_generate()', 'execute'), 'Chặn: người dùng không gọi thẳng hàm sinh phiếu Toán');
 
+-- Ca chéo cơ sở (Tester 19:42): em hồ sơ ở X, lớp Toán chung ở cơ sở Y, ghi danh ở Y, sắp hết giờ, chưa có phiếu: đếm vào X.
+reset role;
+set local session_replication_role = replica;
+insert into k (key) values ('Y'), ('LY'), ('s30');
+insert into app.branch (id, code, name, sort_order, is_office) values (pg_temp.id('Y'), 'CS9632', 'Cơ sở Y963', 97, false);
+insert into app.class (id, code, branch_id, year_code, subject_code, grade_code, class_type_code, level_code, status_code,
+                       max_students, start_date, total_sessions, is_demo)
+values (pg_temp.id('LY'), 'L963-Y', pg_temp.id('Y'), '2627', 'DAI', 'K08', 'CB', 'S', 'DA_DUYET', 20, pg_temp.t() - 200, 40, false);
+insert into app.student (id, code, parent_id, full_name, birth_year, branch_id)
+values (pg_temp.id('s30'), 'HS96330', pg_temp.id('p'), 'Em s30', 2013, pg_temp.id('X'));
+insert into app.enrollment (id, code, student_id, parent_id, branch_id, status_code)
+values (gen_random_uuid(), 'GD963-Y30', pg_temp.id('s30'), pg_temp.id('p'), pg_temp.id('Y'), 'DANG_HOC');
+insert into app.enrollment_class (enrollment_id, class_id, branch_id, start_date)
+select e.id, pg_temp.id('LY'), pg_temp.id('Y'), pg_temp.t() - 30 from app.enrollment e where e.code = 'GD963-Y30';
+insert into app.hour_ledger (enrollment_id, branch_id, entry_type, hours)
+select e.id, pg_temp.id('Y'), 'CAP_MUA', 1.5 from app.enrollment e where e.code = 'GD963-Y30';
+insert into app.class_session (class_id, branch_id, session_date, start_time, end_time)
+select pg_temp.id('LY'), pg_temp.id('Y'), pg_temp.t() + n, '18:00', '19:30' from generate_series(1, 3) n;
+set local session_replication_role = origin;
+select ok((select no_ticket from app.bckd_e_due(array[pg_temp.id('X')], date_trunc('month', pg_temp.t() + 1)::date) where branch_id = pg_temp.id('X')) >= 1,
+          'Ca chéo cơ sở: em hồ sơ X học lớp Toán ở Y, chưa có phiếu, đếm vào đến hạn của X');
+select is((select no_ticket from app.bckd_e_due(array[pg_temp.id('Y')], date_trunc('month', pg_temp.t() + 1)::date) where branch_id = pg_temp.id('Y')), null,
+          'Ca chéo cơ sở: không đếm vào cơ sở của lớp (Y)');
+select set_eq($$select * from app.bckd_e_due(array[pg_temp.id('X')], date_trunc('month', pg_temp.t() + 1)::date) where branch_id = pg_temp.id('X')$$,
+              $$select * from app.bckd_e_due(null, date_trunc('month', pg_temp.t() + 1)::date) where branch_id = pg_temp.id('X')$$,
+              'Ca chéo cơ sở: lọc cơ sở như tính cả hệ thống');
+
 -- Tốc độ (Chat 19:38): đến hạn theo cơ sở như tính cả hệ thống rồi lấy dòng của cơ sở đó.
 select set_eq($$select * from app.bckd_e_due(array[pg_temp.id('X')], date_trunc('month', pg_temp.t())::date) where branch_id = pg_temp.id('X')$$,
               $$select * from app.bckd_e_due(null, date_trunc('month', pg_temp.t())::date) where branch_id = pg_temp.id('X')$$,
