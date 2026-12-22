@@ -183,6 +183,10 @@ test('LOP-03 tạo lớp, LOP-01 tìm, LOP-02 hồ sơ, LOP-05 Trình, LOP-06 Hu
 
   await page.getByRole('button', { name: 'Hành động' }).click();
   await page.getByRole('menuitem', { name: 'Huỷ lớp' }).click();
+  // Mig 943: huỷ lớp bắt buộc lý do; chưa ghi thì nút Huỷ lớp khoá; hộp nêu số buổi sẽ huỷ.
+  await expect(page.getByRole('button', { name: 'Huỷ lớp' }).last()).toBeDisabled();
+  await expect(page.getByText(/^Sẽ huỷ \d+ buổi chưa Hoàn thành/)).toBeVisible();
+  await page.getByLabel('Lý do').fill('Lớp thử e2e, không mở nữa.');
   await page.getByRole('button', { name: 'Huỷ lớp' }).last().click();
   await expect(page.getByText('Huỷ lớp xong.').first()).toBeVisible();
 });

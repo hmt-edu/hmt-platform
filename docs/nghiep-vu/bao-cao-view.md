@@ -178,6 +178,9 @@ Chat cấp số và chốt luật lúc 15:06 22/12. Kiểm thử: `949_bckd_chot
   - L8D nạp đã vào bước Chốt nên `is_l8d` của chúng là sai; ghi chú «chốt ngoài hệ thống» (L8D) không còn hiện cho các cơ hội này.
   - «Bỏ dữ liệu nạp» vẫn bỏ hẳn các cơ hội nạp.
 - Thẻ «Lớp đang chạy» (Tổng quan, Chi tiết cơ sở) hiện lại dòng «N lớp nhóm · M kèm riêng» từ `group_classes`, `private_classes` (mig 936). Q-118 chỉ bỏ kèm riêng khỏi số lớn, không bỏ khỏi màn. Dòng «Kèm riêng: N học sinh đang học kèm» giữ nguyên.
+## Bổ sung: «Số lớp cần chú ý» tách lớp nhóm và kèm riêng (migration 970, Soi UX báo cáo Lô 2 dòng 3)
+- `app.bckd_t1_m17` (bản mig 963): `by_branch[]` thêm `group_total`, `group_bad`, `private_total`, `private_bad`. Lớp kèm riêng là loại `LR`, đơn vị lớp như `QUY_MO_LOP` (nhóm Đại + Hình là một lớp, mig 960). `value`, `total` giữ nghĩa cũ (cả hai loại).
+- Giao diện Tổng quan ghi «x/12 lớp nhóm · y/z kèm riêng», cùng mẫu số với «Quy mô lớp». Kiểm thử: `970_bckd_m17_tach_lop_nhom_kem_rieng.test.sql`.
 
 ## Bổ sung: đánh dấu mẫu 14 học sinh thử trên cơ sở thật của staging (migration 954)
 Chat giao lúc 15:47 22/12 (thư Migrate 15:32). Kiểm thử: `954_danh_dau_hoc_sinh_thu.test.sql`.
