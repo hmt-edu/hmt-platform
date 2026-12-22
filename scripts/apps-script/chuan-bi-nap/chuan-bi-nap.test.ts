@@ -446,7 +446,7 @@ describe('gom và làm sạch cả bộ (một cơ sở giả)', () => {
     expect(u[0]).toMatchObject({ vai_tro: 'TEACHER', ma_nv: '2001' });
   });
 
-  it('lớp: nối lịch hai dòng, phân loại chữ → mã, khối từ mã lớp, lớp đóng vẫn xuất', () => {
+  it('lớp: nối lịch hai dòng, phân loại chữ → mã, khối từ mã lớp; «Đóng» (ngừng tuyển, Q-127) xuất Đang chạy', () => {
     const l = tab('03_LOP');
     expect(l.map((x) => x.ma_lop_cu)).toEqual(['4M1', '8M1', '5M9']);
     expect(l[0]).toMatchObject({
@@ -458,7 +458,7 @@ describe('gom và làm sạch cả bộ (một cơ sở giả)', () => {
       ma_gv: '2001',
     });
     expect(l[1]?.lich_hoc).toBe('Thứ 5 (19h00-21h00); Thứ 7 (18h30-20h30)');
-    expect(l[2]?.tinh_trang).toBe('Đã đóng');
+    expect(l[2]?.tinh_trang).toBe('Đang chạy');
   });
 
   it('phụ huynh gộp theo SĐT, phụ huynh trống tên thành «PH của …»', () => {
@@ -539,15 +539,15 @@ describe('gom và làm sạch cả bộ (một cơ sở giả)', () => {
     expect(vanDe.some((v) => v.includes('Giờ còn lại khác'))).toBe(true);
   });
 
-  it('DOI_SOAT: lớp đóng không tính, ghi danh lớp đóng không tính Đang học', () => {
+  it('DOI_SOAT: lớp «Đóng» trên Sheet (ngừng tuyển, Q-127) vẫn tính lớp và ghi danh Đang học', () => {
     const d: Record<string, unknown> = Object.fromEntries(
       tab('DOI_SOAT').map((r): [string, unknown] => [String(r.chi_so), r.gia_tri]),
     );
     expect(d).toMatchObject({
       so_phu_huynh: 2,
       so_hoc_sinh: 3,
-      so_lop: 2,
-      so_ghi_danh_dang_hoc: 2,
+      so_lop: 3,
+      so_ghi_danh_dang_hoc: 3,
       tong_gio_con_lai: 79.5,
       tong_cong_no_dong: 1500000,
       tong_thu_thua_dong: 660000,

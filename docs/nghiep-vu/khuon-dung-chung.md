@@ -23,7 +23,8 @@ Phần giao diện: thành phần ở `src/ui/`, nối dữ liệu ở `src/feat
 |---|---|---|
 | `app.mention_candidates(chữ)` | Gợi ý đồng nghiệp khi gõ @: chỉ tên, vai trò, mã cơ sở; không có tài khoản khoá, học sinh, chính mình | Nhân viên, giáo viên |
 | `app.add_note_mentioning(loại, id, nội dung, id[] người được nhắc)` | Thêm ghi chú (quyền như `app.add_note`), lưu người được nhắc, tạo thông báo cho từng người | Người thấy được bản ghi |
-| `app.record_notes(loại, id)` | Ghi chú chưa huỷ của bản ghi, kèm tên người viết và tên người được nhắc | Người thấy được bản ghi |
+| `app.record_notes(loại, id)` | Ghi chú chưa huỷ của bản ghi, kèm tên người viết và tên người được nhắc; từ mig 978 trả thêm `is_system` (ghi chú do hệ thống ghi, dòng thời gian xếp vào «Hệ thống», tác giả «Hệ thống · người bấm») | Người thấy được bản ghi |
+| `app.add_system_note(loại, id, nội dung)` | Ghi chú sự kiện nghiệp vụ (Dừng chăm sóc, Chăm sóc lại, Hoàn thành/Dời/Huỷ lịch hẹn, Gộp, L8C/L8D, Tái khai thác…), đặt `is_system = true`; dòng trước mig 978 không đoán lại | Hàm nội bộ: chỉ hàm nghiệp vụ gọi; mig 978 thu quyền gọi thẳng của người đăng nhập |
 | `app.mark_notifications_read(id, tất_cả)` | Đánh dấu đã đọc một thông báo, hoặc mọi thông báo của mình khi `tất_cả = true` | Chính người nhận |
 
 Luật: chỉ nhắc được nhân viên, giáo viên đang hoạt động (`HMT_NHAC_TEN_KHONG_HOP_LE`); số người nhắc trong một ghi chú

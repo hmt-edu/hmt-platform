@@ -79,9 +79,11 @@ export async function seedGroup(project: string, noPackage = false): Promise<Gro
     );
     const student = `Em E2E ${tag} Nhóm`;
     const st = await db.query<{ id: string }>(
-      `insert into app.student (code, parent_id, full_name, birth_year, grade, branch_id)
-       values ($1, (select id from app.parent where code = $2), $3, 2013, $4, ${branch}) returning id`,
-      [`HSE2EGN${tag}`, `PHE2EGN${tag}`, student, noPackage ? 8 : null],
+      // Mig 950: khối tính từ năm sinh; khối 8 = năm sinh của khối 8 năm học này, «chưa có khối» = năm sinh ngoài khối 1..12.
+      `insert into app.student (code, parent_id, full_name, birth_year, branch_id)
+       values ($1, (select id from app.parent where code = $2), $3,
+               case when $4 then app.student_birth_year_for_grade(8::smallint, ${branch}) else 1990 end, ${branch}) returning id`,
+      [`HSE2EGN${tag}`, `PHE2EGN${tag}`, student, noPackage],
     );
     const enroll = async (n: number, pkg: string, subject: string) =>
       (

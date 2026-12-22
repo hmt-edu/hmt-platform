@@ -85,10 +85,12 @@ export function EnrollmentListPage() {
           ...buildEnrollFilters({ ...state, search: debouncedSearch }, statusCodes),
           // Mở từ nút số đếm «Ghi danh» của đơn hoặc phiếu thu: chỉ ghi danh của đơn đó; bỏ chip thì về danh sách chung.
           ...(parentOrder ? { order_id: parentOrder } : {}),
+          // «Xếp thêm» (mig 957): chỉ ghi danh xếp được vào lớp đó theo môn, khối (cùng luật hộp Xếp lớp).
+          ...(targetClass ? { fits_class_id: targetClass } : {}),
         },
         viewBranch,
       ),
-    [state, debouncedSearch, statusCodes, parentOrder, viewBranch],
+    [state, debouncedSearch, statusCodes, parentOrder, targetClass, viewBranch],
   );
   const sortValue = enrollSortParam(sort);
   const pagingKey = `${JSON.stringify(filters)}|${sortValue}`;
