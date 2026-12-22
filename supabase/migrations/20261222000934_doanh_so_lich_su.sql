@@ -149,6 +149,10 @@ begin
   -- Luật chạy lại: cùng mã dòng cũ thì không thêm dòng; số giống hệt → GIU, khác → DOI (sửa file nguồn rồi nạp lại).
   select * into r from app.legacy_revenue where legacy_ref = v_ref;
   if r.id is not null then
+    -- Luật (Chat 12:26): mã dòng cũ đã có ở cơ sở khác thì không cập nhật (không kéo dòng của cơ sở khác về cơ sở của dòng mới).
+    if r.branch_id <> v_branch then
+      perform app.raise_error('HMT_NAP_TRUNG_MA_CO_SO_KHAC', 'Mã dòng cũ (ma_dong_cu) đã nạp cho cơ sở khác: không sửa được từ dòng này.');
+    end if;
     if r.branch_id = v_branch and r.student_id = st.id and r.revenue_on = v_day and r.amount = v_money::bigint
        and r.sale_kind = v_kind and r.subject_code is not distinct from v_subject and r.grade_code is not distinct from v_grade then
       return jsonb_build_object('status', 'GIU', 'amount', r.amount);

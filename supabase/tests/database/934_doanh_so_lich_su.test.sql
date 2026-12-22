@@ -146,6 +146,11 @@ select is(pg_temp.imp(jsonb_build_array(pg_temp.r(5, '{"ma_dong_cu":"LT934-5"}')
 -- Một dòng CS4 để thử phạm vi cơ sở.
 select is(pg_temp.imp(jsonb_build_array(pg_temp.r(8, '{"co_so":"CS4","hoc_sinh_ma_cu":"HS934-4"}')), false) ->> 'tao', '1', 'Nạp dòng CS4');
 select is((select count(*)::int from app.legacy_revenue where legacy_ref like 'LT934-%'), 5, 'RLS: Quản trị toàn hệ thống đọc được mọi cơ sở');
+select is(pg_temp.line(pg_temp.imp(jsonb_build_array(pg_temp.r(8)), false), 8, 'error_code'), 'HMT_NAP_TRUNG_MA_CO_SO_KHAC',
+  'Chặn: chạy lại mã dòng cũ đang thuộc cơ sở khác (CS4) bằng dòng CS5');
+select is(pg_temp.lr('LT934-8', 'amount'), '6000000', 'Dòng của cơ sở khác giữ nguyên sau khi bị chặn');
+select is((select b.code from app.legacy_revenue lr join app.branch b on b.id = lr.branch_id where lr.legacy_ref = 'LT934-8'), 'CS4',
+  'Dòng của cơ sở khác vẫn ở cơ sở cũ');
 select throws_ok($$insert into app.legacy_revenue (legacy_ref, branch_id, student_id, revenue_on, amount, sale_kind)
   values ('LT934-X', (select id from app.branch where code = 'CS5'), (select id from app.student where legacy_ref = 'HS934-1'), '2025-09-01', 1, 'MOI')$$,
   '42501', null, 'Chặn: Quản trị cũng không ghi thẳng bảng (chỉ qua hàm nạp)');
