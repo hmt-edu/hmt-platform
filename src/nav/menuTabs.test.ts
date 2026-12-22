@@ -8,6 +8,7 @@ import {
   visibleMenu,
   type MenuAccess,
 } from './crmMenu';
+import { activeSlug } from './menuTree';
 
 const admin: MenuAccess = { can: () => true, canAnyModule: () => true, featureOn: () => true };
 const group = (access: MenuAccess, id: string) => {
@@ -91,6 +92,11 @@ describe('menu đợt 1 (A-26-11)', () => {
     expect(sidebar('dao-tao')).toContain('sap-het-gio');
     const off: MenuAccess = { ...admin, featureOn: (f) => f !== 'VAN_HANH_LOP' };
     expect(checkRoute(CRM_MENU, 'sap-het-gio', off).status).toBe('feature-off');
+  });
+
+  it('Soi UX GD-07: đang ở Sắp hết giờ thì chỉ nhóm gốc (Chăm sóc khách hàng) sáng, lối tắt ở Đào tạo không sáng', () => {
+    expect(activeSlug(group(admin, 'cham-soc'), '/crm/sap-het-gio')).toBe('sap-het-gio');
+    expect(activeSlug(group(admin, 'dao-tao'), '/crm/sap-het-gio')).toBeNull();
   });
 
   it('Cấu hình và Quản trị chia nhóm con liền nhau; Lên khối ở Quản trị', () => {
