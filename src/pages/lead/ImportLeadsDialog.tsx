@@ -30,6 +30,8 @@ import {
   unmappedColumns,
   type CatalogLookup,
   type ImportField,
+  channelColumnNote,
+  sourceHints,
   type Mapping,
 } from './importMapping';
 import { formatPhone } from './leadFormat';
@@ -40,6 +42,8 @@ type ImportLine = {
   status: 'HOP_LE' | 'TRUNG' | 'LOI';
   code: string | null;
   message: string | null;
+  /** Mig 986: dòng lỗi mà SĐT cũng trùng hồ sơ có sẵn. */
+  duplicate?: boolean;
 };
 type ImportResult = {
   mode: 'XEM_TRUOC' | 'NHAP';
@@ -162,6 +166,23 @@ function ImportForm({
   const rows = useMemo(
     () => (file ? buildImportRows(file.table, mapping, lookup) : []),
     [file, mapping, lookup],
+  );
+  // Kiểm staging 22/12: câu lỗi gọi đúng tên cột Channel/Medium trên màn, kê giá trị hợp lệ.
+  const sourceNames = useMemo(() => usableSources(catalogs).map((o) => o.label), [catalogs]);
+  const typeNames = catalogs
+    .options('SOURCE_TYPE')
+    .slice(0, 2)
+    .map((o) => o.label);
+  const hints = useMemo(
+    () =>
+      file
+        ? sourceHints(file.table, mapping, lookup, {
+            sources: sourceNames,
+            channelsOf: (code) =>
+              catalogs.childrenOf('SOURCE_CHANNEL', 'SOURCE', code).map((o) => o.label),
+          })
+        : new Map<number, string>(),
+    [file, mapping, lookup, sourceNames, catalogs],
   );
   const overLimit = maxRows !== null && file !== null && file.table.rows.length > maxRows;
   const missing = missingRequired(mapping);
@@ -418,6 +439,11 @@ function ImportForm({
                 : lấy từ file, không cần chọn. Chỉ dòng để trống ô đó mới lấy giá trị ở đây.
               </p>
             )}
+            {mapping.includes('source') && sourceNames.length > 0 && (
+              <p className="text-caption text-fg-muted">
+                {channelColumnNote(sourceNames, typeNames)}
+              </p>
+            )}
             <div className="grid gap-3 md:grid-cols-2">
               <Field label="Source">
                 {() => (
@@ -578,6 +604,16 @@ function ImportForm({
                                     ? 'Trùng SĐT'
                                     : 'Lỗi'}
                               </Tag>
+                              {r.status === 'LOI' && r.duplicate && (
+                                <span className="ml-1">
+                                  <Tag tone="warning">Trùng SĐT</Tag>
+                                </span>
+                              )}
+                              {r.status !== 'HOP_LE' && hints.has(r.row) && (
+                                <div className="text-caption text-on-danger-subtle">
+                                  {hints.get(r.row)}
+                                </div>
+                              )}
                               {r.message && (
                                 <div className="text-caption text-fg-muted">{r.message}</div>
                               )}
