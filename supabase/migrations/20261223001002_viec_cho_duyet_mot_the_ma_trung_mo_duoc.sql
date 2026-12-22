@@ -156,6 +156,11 @@ begin
           -- Dòng trùng SĐT: nêu mã bản có sẵn (lead hoặc phụ huynh, kể cả dòng trước trong file).
           select d.code, d.id, d.kind into v_exist, v_dup_id, v_dup_kind
             from app.find_duplicate_contacts(v_row ->> 'parent_phone') d order by d.kind, d.code limit 1;
+          -- Luật 1002: trùng với lead vừa tạo từ dòng trước trong cùng file thì không trả id. Lúc xem trước, lead đó bị hoàn tác
+          -- nên đường mở sẽ hỏng; bỏ ở cả hai chế độ để xem trước và nhập thật y hệt nhau (bài 024). Mã vẫn hiện.
+          if v_dup_id = any (v_ids) then
+            v_dup_id := null;
+          end if;
           v_dup := v_dup + 1;
           -- Luật 1002 (Soi UX TS 56): trả id và loại hồ sơ trùng để giao diện mở được. Ngoài phạm vi thì id null (E67), không lộ.
           v_result := v_result || jsonb_build_object('row', v_rown, 'status', 'TRUNG',

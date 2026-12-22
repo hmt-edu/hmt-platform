@@ -2,7 +2,7 @@
 -- trùng khi xem được (TS 56), danh sách Phiếu Test có SĐT phụ huynh (TS 42). Dữ liệu giả.
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(19);
+select plan(22);
 
 create function pg_temp.claims(p_user uuid) returns void language plpgsql security definer as $$
 declare v_result jsonb;
@@ -35,11 +35,13 @@ grant execute on function pg_temp.i(text) to public;
 
 -- Dữ liệu dựng thẳng (tắt trigger, khoá ngoại trong giao dịch của bài): chỉ để thử hàm đọc.
 set local session_replication_role = replica;
--- Ghi danh không gắn phụ huynh, hai phiếu bảo lưu chờ duyệt: hai việc chờ duyệt không phụ huynh.
-insert into app.enrollment (id, code, student_id, parent_id, branch_id, subject_code)
-values (pg_temp.i('en'), 'GDT1002', gen_random_uuid(), null, pg_temp.cs('CS1'), 'TOAN');
-insert into app.enrollment_hold (id, enrollment_id, student_id, branch_id, kind_code, months, reason_code, status_code, created_by)
-select pg_temp.i(k), pg_temp.i('en'), gen_random_uuid(), pg_temp.cs('CS1'), 'MOI', 1, 'KHAC', 'CHO_DUYET', pg_temp.uid('sales1')
+-- Hai yêu cầu buổi chờ duyệt (loại duyệt không gắn phụ huynh): hai việc chờ duyệt không phụ huynh.
+-- (Bảo lưu, hoàn phí… luôn có phụ huynh qua ghi danh nên gom theo phụ huynh, không dùng ở đây.)
+insert into app.class (id, code, branch_id, year_code, subject_code, grade_code, class_type_code, level_code, start_date, total_sessions, status_code)
+values (pg_temp.i('en'), 'LOP1002', pg_temp.cs('CS1'), '2627', 'TOAN', 'K09', 'CB', 'A', current_date, 10, 'DA_DUYET');
+insert into app.session_request (id, code, branch_id, kind, class_id, session_date, start_time, end_time, status_code, created_by, submitted_at)
+select pg_temp.i(k), 'YC1002' || k, pg_temp.cs('CS1'), 'CUNG_CO', pg_temp.i('en'), current_date + 3, '18:00', '19:30', 'CHO_DUYET',
+       pg_temp.uid('sales1'), now() - interval '5 hours'
   from unnest(array['h1', 'h2']) k;
 -- Lead ở CS5 (ngoài phạm vi của sale CS1) mang SĐT 0900010025.
 insert into app.lead (id, code, parent_name, parent_phone, branch_id, owner_id, source_type_code, source_code)
@@ -80,6 +82,11 @@ create temp table prev as select app.import_leads(jsonb_build_array(
   jsonb_build_object('row', 2, 'parent_name', 'Chị Hai', 'parent_phone', '0900010020', 'source_type_code', 'MARKETING',
                      'source_code', 'FACEBOOK_ADS', 'channel_code', 'FACEBOOK_ADS_LEAD_FORM'),
   jsonb_build_object('row', 3, 'parent_name', 'Chị Ba', 'parent_phone', '0900010025', 'source_type_code', 'MARKETING',
+                     'source_code', 'FACEBOOK_ADS', 'channel_code', 'FACEBOOK_ADS_LEAD_FORM'),
+  -- Dòng 4 tạo lead mới, dòng 5 trùng chính dòng 4 trong cùng file.
+  jsonb_build_object('row', 4, 'parent_name', 'Chị Bốn', 'parent_phone', '0900010024', 'source_type_code', 'MARKETING',
+                     'source_code', 'FACEBOOK_ADS', 'channel_code', 'FACEBOOK_ADS_LEAD_FORM'),
+  jsonb_build_object('row', 5, 'parent_name', 'Chị Năm', 'parent_phone', '0900010024', 'source_type_code', 'MARKETING',
                      'source_code', 'FACEBOOK_ADS', 'channel_code', 'FACEBOOK_ADS_LEAD_FORM')
 ), false, '{}'::jsonb) as p;
 select is((select pg_temp.res(p, 2) ->> 'dup_id' from prev),
@@ -88,6 +95,8 @@ select is((select pg_temp.res(p, 2) ->> 'dup_id' from prev),
 select is((select pg_temp.res(p, 2) ->> 'dup_kind' from prev), 'LEAD', 'Trùng hồ sơ xem được: trả loại hồ sơ LEAD');
 select is((select pg_temp.res(p, 3) ->> 'dup_id' from prev), null, 'Chặn: trùng hồ sơ ngoài phạm vi không lộ id (E67)');
 select is((select pg_temp.res(p, 3) ->> 'dup_kind' from prev), null, 'Chặn: trùng hồ sơ ngoài phạm vi không lộ loại hồ sơ');
+select is((select pg_temp.res(p, 5) ->> 'status' || ' ' || coalesce(pg_temp.res(p, 5) ->> 'dup_id', 'không id') from prev), 'TRUNG không id',
+          'Trùng lead vừa tạo từ dòng trước trong file: báo Trùng, không trả id (xem trước lead đó bị hoàn tác)');
 
 -- ===== TS 42: danh sách Phiếu Test có SĐT phụ huynh =====
 select pg_temp.claims(pg_temp.uid('admin'));
@@ -112,6 +121,16 @@ select is((app.list_student_tests(jsonb_build_object('q', '0900010029'), 'time_a
 select is((select count(*)::int from jsonb_array_elements(
              app.list_student_tests(jsonb_build_object('q', 'em toan 1002'), 'time_asc', 100, 0) -> 'rows') r
             where r ->> 'code' = 'PKT1002'), 1, 'Giáo viên chấm vẫn tìm phiếu theo tên học sinh');
+
+-- Xuất (góp ý Code B): ma trận mặc định giáo viên không có Xuất; bật tạm trong giao dịch bài kiểm để thử nhánh che.
+reset role;
+insert into app.permission (role_code, module_code, action_code, scope_code) values ('TEACHER', 'STUDENT_TEST', 'XUAT', 'DUOC_PHAN_CONG');
+set local role authenticated;
+select pg_temp.claims(pg_temp.uid('gv1'));
+create temp table xg as select r from jsonb_array_elements(app.export_student_tests('{}'::jsonb) -> 'rows') r;
+select is((select count(*)::int from xg where r ->> 'code' = 'PKT1002'), 1, 'Giáo viên được bật Xuất: file có phiếu mình chấm');
+select is((select coalesce(r ->> 'parent_phone', '') || coalesce(r ->> 'parent_name', '') from xg where r ->> 'code' = 'PKT1002'), '',
+          'Chặn: file xuất của giáo viên chấm không có tên, SĐT phụ huynh');
 
 -- ===== TS 34: gợi ý Khối từ năm sinh, dùng luật mig 950 =====
 select pg_temp.claims(pg_temp.uid('sales1'));
