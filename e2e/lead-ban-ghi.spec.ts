@@ -466,6 +466,8 @@ test('Trưởng cơ sở đổi người phụ trách khi dời lịch hẹn', a
   await move.getByRole('button', { name: 'Dời lịch' }).click();
   await expect(toastText(page, 'Đã dời lịch hẹn.')).toBeVisible();
   await expect(upcoming.getByText(/· Sale CS5 \(giả\)/)).toBeVisible();
+  // Mig 978: dòng «Dời lịch hẹn…» là ghi chú hệ thống, xem ở «Tất cả».
+  await showAllTimeline(page);
   await expect(page.getByText(/Người phụ trách mới: Sale CS5 \(giả\)\./)).toBeVisible();
 });
 
