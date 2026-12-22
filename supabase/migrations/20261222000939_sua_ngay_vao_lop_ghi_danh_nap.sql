@@ -19,6 +19,9 @@
 --      đã dựng theo ngày cũ; buổi Huỷ có tính phí cũng dựng danh sách và trừ giờ, mig 102).
 --   R4 MỌI dòng xếp lớp đang chép ngày vào lớp (start_date bằng ngày cũ; ví dụ Toán 7+ có hai dòng Đại, Hình) thì đổi theo, mỗi dòng
 --      kiểm R3 theo lớp của nó; dòng đã rời lớp thì ngày mới không sau ngày rời. Một dòng bị chặn thì cả ghi danh không đổi.
+--   R4b ghi danh đang TRỐNG ngày vào lớp (ví dụ Đã xếp lớp không có ngày): hàm nạp (mig 928) đã đặt dòng xếp lớp = ngày chốt số dư
+--      (opening_balance_date) của cơ sở dòng đó → dòng xếp lớp mang đúng ngày đó coi là đang chép, đổi theo, vẫn kiểm R3, R4.
+--      Ghi danh không có dòng xếp lớp (ví dụ Dừng) thì chỉ đổi ngày của ghi danh.
 --   R5 cùng ngày thì GIU, không ghi gì. Mỗi lần đổi, nhật ký chung ghi trường đổi (enrollment, enrollment_class: apply_standard).
 --   R6 p_dry = true (mặc định): chỉ báo, không ghi. Mỗi dòng một giao dịch con.
 -- Kết quả: {dry, total, doi, giu, loi, rows: [{row, code, status DOI|GIU|LOI, old_date, new_date, class_date_changed, class_rows_changed,
@@ -45,6 +48,7 @@ declare
   e app.enrollment;
   ec app.enrollment_class;
   v_n integer := 0;
+  v_ids uuid[] := '{}';
 begin
   -- R1: chỉ ghi danh nạp, tìm theo mã cũ.
   if v_legacy is null then
@@ -69,9 +73,11 @@ begin
     perform app.raise_error('HMT_NGAY_VAO_LOP_DA_DIEM_DANH', 'Ghi danh đã có điểm danh sau khi nạp: không sửa ngày vào lớp ở đây.');
   end if;
   -- R4: mọi dòng xếp lớp đang chép ngày vào lớp của ghi danh đổi theo; kiểm hết trước khi ghi, một dòng bị chặn thì không ghi gì.
-  for ec in select * from app.enrollment_class
-             where enrollment_id = e.id and e.start_date is not null and start_date = e.start_date
-             order by created_at, id loop
+  -- R4b: ghi danh trống ngày vào lớp thì dòng đang chép là dòng mang ngày chốt số dư của cơ sở dòng đó (mig 928).
+  for ec in select x.* from app.enrollment_class x
+             where x.enrollment_id = e.id
+               and x.start_date = coalesce(e.start_date, nullif(app.get_setting('opening_balance_date', x.branch_id), '')::date)
+             order by x.created_at, x.id loop
     -- R3: buổi đã chốt, Done hoặc Huỷ có tính phí giữa ngày cũ và ngày mới đã dựng danh sách, trừ giờ theo ngày cũ.
     if exists (select from app.class_session s
                 where s.class_id = ec.class_id and s.status_code in ('DA_CHOT', 'DONE', 'HUY_CO_PHI')
@@ -84,13 +90,14 @@ begin
       perform app.raise_error('HMT_NGAY_VAO_SAU_NGAY_ROI', format('Ngày vào lớp mới sau ngày rời lớp (%s).', to_char(ec.end_date, 'DD/MM/YYYY')));
     end if;
     v_n := v_n + 1;
+    v_ids := v_ids || ec.id;
   end loop;
   if not p_dry then
     if v_n > 0 then
-      update app.enrollment_class set start_date = v_new where enrollment_id = e.id and start_date = e.start_date;
+      update app.enrollment_class set start_date = v_new where id = any (v_ids);
       -- Cờ «Lệch lịch» (mig 781) tính lại theo ngày mới, cho từng lớp có dòng đổi.
       perform app.refresh_schedule_flags(x.class_id)
-         from (select distinct class_id from app.enrollment_class where enrollment_id = e.id and start_date = v_new) x;
+         from (select distinct class_id from app.enrollment_class where id = any (v_ids)) x;
     end if;
     update app.enrollment set start_date = v_new where id = e.id;
   end if;

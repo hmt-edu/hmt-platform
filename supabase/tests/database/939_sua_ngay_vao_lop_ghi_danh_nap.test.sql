@@ -60,13 +60,17 @@ create function pg_temp.gd(p_n integer, p_over jsonb default '{}'::jsonb) return
     'thoi_luong_buoi', '1.5', 'gio_du_kien', '30', 'gio_da_hoc', '12', 'gio_con_lai', '18', 'hoc_phi_con_du_dong', '0') || p_over $$;
 grant execute on function pg_temp.gd(integer, jsonb) to public;
 -- 1 sửa, 2 xem trước, DD đã điểm danh, CHOT lớp B có buổi đã chốt, ROI đã rời lớp,
--- HCP lớp B vào 06/01/2027 (sau buổi chốt) có buổi Huỷ có tính phí 12/01, HAI có thêm dòng xếp lớp đã đóng ở lớp B cùng ngày vào.
+-- HCP lớp B vào 06/01/2027 (sau buổi chốt) có buổi Huỷ có tính phí 12/01, HAI có thêm dòng xếp lớp đã đóng ở lớp B cùng ngày vào,
+-- XEP Đã xếp lớp trống ngày (dòng xếp lớp = ngày chốt 04/01/2027), DUNG Dừng trống ngày (không có dòng xếp lớp).
 select is((select app.import_training_records('GHI_DANH', jsonb_build_array(
   pg_temp.gd(2, '{"ma_ghi_danh_cu":"GD939-1"}'), pg_temp.gd(3, '{"ma_ghi_danh_cu":"GD939-2"}'),
   pg_temp.gd(4, '{"ma_ghi_danh_cu":"GD939-DD"}'), pg_temp.gd(5, '{"ma_ghi_danh_cu":"GD939-CHOT","ma_lop_cu":"L939-B"}'),
   pg_temp.gd(6, '{"ma_ghi_danh_cu":"GD939-ROI"}'),
   pg_temp.gd(7, '{"ma_ghi_danh_cu":"GD939-HCP","ma_lop_cu":"L939-B","ngay_vao_lop":"2027-01-06"}'),
-  pg_temp.gd(8, '{"ma_ghi_danh_cu":"GD939-HAI"}')), true, 'gd.csv') ->> 'imported'), '7', 'Nền: 7 ghi danh nạp');
+  pg_temp.gd(8, '{"ma_ghi_danh_cu":"GD939-HAI"}'),
+  pg_temp.gd(9, '{"ma_ghi_danh_cu":"GD939-XEP","tinh_trang_moi":"Đã xếp lớp","ngay_vao_lop":""}'),
+  pg_temp.gd(10, '{"ma_ghi_danh_cu":"GD939-DUNG","tinh_trang_moi":"Dừng","ngay_vao_lop":"","ngay_dung":"2026-11-20","ly_do_dung":"Khó khăn tài chính",
+    "gio_da_hoc":"30","gio_con_lai":"0"}')), true, 'gd.csv') ->> 'imported'), '9', 'Nền: 9 ghi danh nạp');
 reset role;
 create function pg_temp.ed(p_ref text) returns date language sql stable security definer as $$
   select start_date from app.enrollment where legacy_ref = p_ref $$;
@@ -166,6 +170,24 @@ reset role;
 select is((select pg_temp.line(j, 2, 'class_rows_changed') from r where k = 'HAI'), '2', 'Kết quả báo hai dòng xếp lớp đổi theo');
 select is((select count(*)::integer from app.enrollment_class ec join app.enrollment e on e.id = ec.enrollment_id
             where e.legacy_ref = 'GD939-HAI' and ec.start_date = '2026-09-01'), 2, 'Mọi dòng xếp lớp đang chép ngày vào lớp đổi theo');
+
+-- ================= Ghi danh trống ngày vào lớp =================
+reset role;
+select is(pg_temp.ed('GD939-XEP'), null::date, 'Nền: Đã xếp lớp trống ngày vào lớp');
+select is(pg_temp.cd('GD939-XEP'), '2027-01-04'::date, 'Nền: dòng xếp lớp mang ngày chốt số dư của cơ sở');
+select ok(not exists (select from app.enrollment_class ec join app.enrollment e on e.id = ec.enrollment_id where e.legacy_ref = 'GD939-DUNG'),
+  'Nền: Dừng không có dòng xếp lớp');
+select pg_temp.claims(pg_temp.uid('admin'), 'aal2');
+set local role authenticated;
+insert into r select 'XEP', pg_temp.upd(pg_temp.r1('GD939-XEP', '2026-09-01'), false);
+insert into r select 'DUNG', pg_temp.upd(pg_temp.r1('GD939-DUNG', '2026-09-01'), false);
+reset role;
+select is((select pg_temp.line(j, 2, 'class_rows_changed') from r where k = 'XEP'), '1', 'Trống ngày: báo dòng xếp lớp mang ngày chốt đổi theo');
+select is(pg_temp.ed('GD939-XEP'), '2026-09-01'::date, 'Trống ngày: ghi danh có ngày vào lớp');
+select is(pg_temp.cd('GD939-XEP'), '2026-09-01'::date, 'Trống ngày: dòng xếp lớp đang mang ngày chốt số dư đổi theo');
+select is((select pg_temp.line(j, 2, 'status') from r where k = 'DUNG'), 'DOI', 'Dừng không có dòng xếp lớp: vẫn đổi được');
+select is((select pg_temp.line(j, 2, 'class_rows_changed') from r where k = 'DUNG'), '0', 'Dừng không có dòng xếp lớp: không đổi dòng xếp lớp nào');
+select is(pg_temp.ed('GD939-DUNG'), '2026-09-01'::date, 'Dừng: ngày vào lớp của ghi danh đổi');
 
 select * from finish();
 rollback;
