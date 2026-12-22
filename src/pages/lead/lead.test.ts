@@ -96,15 +96,29 @@ describe('nhóm và sắp xếp', () => {
     expect(groupFilter('stage', '')).toEqual({});
   });
 
-  it('sắp xếp: chỉ các kiểu máy chủ hỗ trợ; chiều không hỗ trợ thì bỏ sắp xếp, không hiện mũi tên sai', () => {
+  it('sắp xếp: chỉ các kiểu máy chủ hỗ trợ; cột không hỗ trợ thì bỏ sắp xếp, không hiện mũi tên sai', () => {
     expect(sortParam(null)).toBeUndefined();
     expect(sortParam({ key: 'created', direction: 'asc' })).toBe('created_asc');
     expect(sortParam({ key: 'created', direction: 'desc' })).toBe('created_desc');
     expect(sortParam({ key: 'next', direction: 'asc' })).toBe('next_appointment_asc');
-    expect(sortParam({ key: 'next', direction: 'desc' })).toBeUndefined();
     expect(sortParam({ key: 'parent', direction: 'asc' })).toBe('name_asc');
-    expect(nextSort({ key: 'next', direction: 'desc' })).toBeNull();
+    expect(sortParam({ key: 'owner', direction: 'asc' })).toBeUndefined();
+    expect(nextSort({ key: 'owner', direction: 'asc' })).toBeNull();
     expect(nextSort({ key: 'next', direction: 'asc' })).toEqual({ key: 'next', direction: 'asc' });
+  });
+
+  // Soi UX 22/12 (TS-L4 dòng 5): bấm «Phụ huynh» lần hai về thứ tự gốc, không có giảm dần; Mã, Stage không sắp được.
+  it('sắp xếp ba trạng thái: có chiều giảm; sắp được Mã, Stage (mig 956)', () => {
+    expect(sortParam({ key: 'parent', direction: 'desc' })).toBe('name_desc');
+    expect(sortParam({ key: 'next', direction: 'desc' })).toBe('next_appointment_desc');
+    expect(sortParam({ key: 'code', direction: 'asc' })).toBe('code_asc');
+    expect(sortParam({ key: 'code', direction: 'desc' })).toBe('code_desc');
+    expect(sortParam({ key: 'stage', direction: 'asc' })).toBe('stage_asc');
+    expect(sortParam({ key: 'stage', direction: 'desc' })).toBe('stage_desc');
+    expect(nextSort({ key: 'parent', direction: 'desc' })).toEqual({
+      key: 'parent',
+      direction: 'desc',
+    });
   });
 });
 

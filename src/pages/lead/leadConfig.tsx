@@ -66,7 +66,13 @@ export function buildLeadConfig(
     title: 'Lead',
     searchPlaceholder: 'Tìm tên, SĐT, mã (cả mã cũ)…',
     columns: [
-      { key: 'code', label: 'Mã', locked: true, render: (r) => <Code>{r.code}</Code> },
+      {
+        key: 'code',
+        label: 'Mã',
+        locked: true,
+        sortable: true,
+        render: (r) => <Code>{r.code}</Code>,
+      },
       {
         key: 'parent',
         label: 'Phụ huynh',
@@ -121,6 +127,7 @@ export function buildLeadConfig(
       {
         key: 'stage',
         label: 'Stage',
+        sortable: true,
         render: (r) =>
           r.record_status === 'DA_GOP' ? (
             <Tag>Đã gộp</Tag>

@@ -357,8 +357,12 @@ export const GROUP_FIELD_OF: Record<string, string> = {
 export function sortParam(sort: SortState): string | undefined {
   if (!sort) return undefined;
   if (sort.key === 'created') return sort.direction === 'asc' ? 'created_asc' : 'created_desc';
-  if (sort.key === 'next' && sort.direction === 'asc') return 'next_appointment_asc';
-  if (sort.key === 'parent' && sort.direction === 'asc') return 'name_asc';
+  // Mig 956 (Soi UX 22/12, TS-L4 dòng 5): máy chủ sắp được hai chiều, thêm Mã và Stage.
+  const dir = sort.direction === 'asc' ? 'asc' : 'desc';
+  if (sort.key === 'next') return `next_appointment_${dir}`;
+  if (sort.key === 'parent') return `name_${dir}`;
+  if (sort.key === 'code') return `code_${dir}`;
+  if (sort.key === 'stage') return `stage_${dir}`;
   return undefined;
 }
 
