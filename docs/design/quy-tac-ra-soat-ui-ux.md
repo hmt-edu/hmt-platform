@@ -8,7 +8,7 @@
 
 - Rà một màn = đi checklist kiểu màn (mục 4); mỗi dòng trỏ về `UX-xx` hoặc `PA-xx`. Gặp lệch ghi: mã luật, mức, ảnh, chỗ lệch, đề xuất sửa.
 - Kết luận một màn: chỉ **ĐÚNG / LỆCH / CHƯA KIỂM ĐƯỢC** (L-11). Một lệch mức nào cũng là LỆCH; mức chỉ để xếp thứ tự sửa.
-- Mở màn thật trên trình duyệt; đọc code không thay được. Kiểm ở thu phóng 80% và 100%, và bề rộng 390px.
+- Mở màn thật trên trình duyệt; đọc code không thay được. Kiểm ở thu phóng 80% và 100%; kiểm bề rộng 390px chỉ với màn có bản điện thoại (PA-03).
 - Chấm 1–5 bốn mặt theo thang có neo (mục 3) để so giữa các vòng và với sản phẩm hàng đầu; điểm không thay kết luận.
 
 ### Mức lệch
@@ -54,7 +54,7 @@ Mỗi luật: **mã · mức · nguồn** · nội dung · ĐÚNG / SAI bằng m
 
 - **UX-A01 · Cao · NN-10 H8, NN-DT.** Thứ tự khối và cột theo mức quan trọng với việc người dùng làm; thứ liên quan đứng cạnh nhau. NN-DT: sắp cột theo độ quan trọng, cột liên quan để kề nhau.
   ĐÚNG: Tổng quan công ty đi Kết quả → Tuyển sinh → Tái tục & quy mô → Lớp (từ kết quả tới nguyên nhân). SAI: bảng chi tiết lớp nằm trên các thẻ số tổng.
-- **UX-A02 · Vừa · NN-10 H8.** Mỗi khối một ý, bỏ thông tin ít dùng; tiêu đề khối nói kết luận.
+- **UX-A02 · Vừa · NN-10 H8 · chỉ áp cho báo cáo.** Tiêu đề khối báo cáo nói kết luận, không chỉ tên chỉ số (không suy ra «bỏ thông tin» — xem PA-03).
   ĐÚNG: «CS2 đông học sinh nhất (494 lượt); CS5 lấp đầy thấp nhất (51%)». SAI: tiêu đề «Quy mô lớp» rồi để người đọc tự so 5 cột.
 - **UX-A03 · Vừa · WCAG 1.3.1, 2.4.6.** Nhóm và quan hệ thấy được bằng mắt cũng phải có trong cấu trúc (tiêu đề nhóm, nhãn); tiêu đề và nhãn nói đúng chủ đề.
   ĐÚNG: bản ghi Cơ hội có nhóm «Phụ huynh» chứa tên, SĐT, email. SAI: SĐT phụ huynh nằm trong nhóm «Nguồn» không tiêu đề.
@@ -70,8 +70,8 @@ Mỗi luật: **mã · mức · nguồn** · nội dung · ĐÚNG / SAI bằng m
 - **UX-B01 · Vừa · F2-LAY.** Khoảng cách theo thang gốc 4px (2, 4, 6, 8, 10, 12, 16, 20, 24, 28, 32, 36, 40, 48…). Không số tự đặt (13px, 18px).
 - **UX-B02 · Vừa · F2-LAY, PA-06.** Phần tử cùng hàng trong lưới thẳng mép, thẻ cùng hàng cao bằng nhau.
   SAI: thẻ «Tỉ lệ dừng học» thấp hơn hai thẻ bên cạnh 20px.
-- **UX-B03 · Vừa · CB-DT.** Mật độ dòng bảng chọn một trong 24 / 32 / 40 (mặc định) / 48 / 64px; tiêu đề, thanh công cụ, thanh thao tác hàng loạt, phân trang cao theo dòng.
-  SAI: dòng bảng 37px, tiêu đề 52px.
+- **UX-B03 · Vừa · NN-10 H4.** Bảng dùng khuôn bảng chung của HMT (`src/list/`), không đặt chiều cao dòng, tiêu đề, phân trang bằng tay trong từng màn. Tham khảo (không chấm): Carbon chia mật độ dòng 24 / 32 / 40 / 48 / 64px, tiêu đề và thanh công cụ cao theo dòng.
+  SAI: một màn tự đặt dòng 37px khác mọi danh sách khác.
 - **UX-B04 · Thấp · NN-DT.** Bảng dễ dò dòng: kẻ dòng hoặc sọc, nổi dòng khi rê chuột.
 - **UX-B05 · Vừa · NN-10 H4.** Một cách xếp nhãn trên cả biểu mẫu (trên ô hoặc trái ô), cùng bề rộng nhãn; một hoặc hai cột trường, không trộn.
 
@@ -84,7 +84,7 @@ Mỗi luật: **mã · mức · nguồn** · nội dung · ĐÚNG / SAI bằng m
 - **UX-C03 · Vừa · NN-10 H2, H4.** Ngày, giờ theo quy ước Việt Nam: `dd/mm/yyyy`, giờ 24h `hh:mm`, múi giờ Việt Nam; một cách viết toàn hệ thống.
   SAI: danh sách hiện `2026-12-22`, bản ghi hiện `22/12/2026`.
 - **UX-C04 · Vừa · NN-10 H2, H4.** Tiền: dấu chấm phân nghìn, đơn vị «đ» (`5.300.000 đ`); rút gọn («5,3 tr») chỉ ở thẻ/biểu đồ, một cách trên một màn.
-- **UX-C05 · Vừa · NN-10 H4.** Phần trăm dấu phẩy thập phân (`90,5%`), cùng số chữ số lẻ trong một khối; bỏ số 0 thừa ở giờ (`1,5 h`).
+- **UX-C05 · Vừa · NN-10 H4, PA-08.** Phần trăm dấu phẩy thập phân (`90,5%`), cùng số chữ số lẻ trong một khối; giờ học viết `1,5 giờ` (PA-08), bỏ số 0 thừa.
 - **UX-C06 · Thấp · F2-DLG, F2-TOAST, CB-NOTI.** Nút là động từ (+ danh từ), một đến hai chữ: «Lưu», «Duyệt phiếu», «Huỷ ghi danh»; không «OK», «Xác nhận» chung chung. Tiêu đề hộp thoại là câu rõ việc, không chỉ «Lỗi».
 - **UX-C07 · Vừa · NN-10 H4.** Một khái niệm một từ (Học sinh, không lẫn «Học viên»; Ghi danh, không lẫn «Đăng ký học»).
 - **UX-C08 · Vừa · WCAG 1.4.4, 1.4.12; CB-DT.** Phóng chữ 200% hay giãn dòng (1,5×), giãn chữ không mất nội dung; tiêu đề cột một–hai chữ, dài thì xuống hai dòng rồi cắt «…» kèm chú thích khi rê.
@@ -92,7 +92,7 @@ Mỗi luật: **mã · mức · nguồn** · nội dung · ĐÚNG / SAI bằng m
 ### D. Thông báo và phản hồi
 
 - **UX-D01 · Cao · NN-IVN, F2-TOAST, CB-NOTI, WCAG 4.1.3.** Chọn đúng loại thông báo:
-  - Kết quả thao tác không quan trọng (đã lưu, đã gửi) → **toast**, tự tắt, đọc được bằng trình đọc màn hình mà không chuyển focus (WCAG 4.1.3). Fluent: tự tắt sau 7 giây nếu không có nút, rê chuột thì dừng đếm; tối đa 4 toast; thân ≤ ~60 ký tự.
+  - Kết quả thao tác không quan trọng (đã lưu, đã gửi) → **toast**, tự tắt, đọc được bằng trình đọc màn hình mà không chuyển focus (WCAG 4.1.3). Tham khảo, không chấm: Fluent đặt toast tự tắt 7 giây, rê chuột thì dừng đếm, tối đa 4 toast, thân ~60 ký tự.
   - Lỗi nhập → **ngay tại ô** (validation), ở lại tới khi sửa (NN-IVN).
   - Việc nguy hiểm, có thể mất dữ liệu → **hộp thoại** (F2-DLG).
   - Trạng thái quan trọng của cả trang → thanh thông báo đầu vùng nội dung (F2-MB, CB-NOTI banner) — **HMT: bị PA-02 chặn chèn giữa giao diện**, chỉ dùng hộp thoại/toast/gợi ý tại ô.
@@ -113,7 +113,7 @@ Mỗi luật: **mã · mức · nguồn** · nội dung · ĐÚNG / SAI bằng m
   SAI: danh sách Ghi danh gộp «Lớp / Giờ còn lại» thành một ô hai dòng. ĐÚNG: hai cột riêng kề nhau, bảng cuộn ngang, cột Mã đứng yên.
 - **UX-E02 · Cao · NN-DT.** Cột đầu là định danh người đọc được (mã nghiệp vụ, tên), không phải id sinh tự động.
   SAI: cột đầu là uuid. ĐÚNG: cột đầu «GD001656».
-- **UX-E03 · Chặn · AT-DT, CB-DT.** Danh sách lớn phân trang ở chân bảng (hoặc tải dần), có tổng số dòng, có chọn số dòng/trang; lọc, sắp xếp, tìm áp trên toàn bộ dữ liệu.
+- **UX-E03 · Cao · AT-DT, CB-DT, CLAUDE.md (hiệu năng).** Danh sách lớn phân trang ở chân bảng (hoặc tải dần), có tổng số dòng; lọc, sắp xếp, tìm áp trên toàn bộ dữ liệu. **Chặn** khi tải cả bảng về trình duyệt (CLAUDE.md: phân trang máy chủ, mặc định 50, tối đa 100). Thiếu ô chọn số dòng/trang: Vừa.
 - **UX-E04 · Vừa · CB-DT.** Sắp xếp ba trạng thái (chưa sắp, tăng, giảm); chỉ cột đang sắp hiện mũi tên; cột khác hiện mũi tên khi rê.
 - **UX-E05 · Vừa · NN-DT.** Ẩn/hiện, sắp lại cột dễ tìm, và thấy được trạng thái («Đang ẩn 3 cột»).
 - **UX-E06 · Vừa · NN-DT, CB-DT.** Chọn nhiều bằng ô chọn đầu dòng + «Chọn tất cả» ba trạng thái; chọn xong thanh thao tác hàng loạt hiện ở đầu bảng, có nút thoát; thao tác từng dòng tắt khi đang chọn nhiều.
@@ -125,24 +125,24 @@ Mỗi luật: **mã · mức · nguồn** · nội dung · ĐÚNG / SAI bằng m
 
 - **UX-F01 · Cao · ODOO, NN-DT.** Danh sách có Filters / Group By / Favorites (nhãn: PA-05); bộ lọc đang áp hiện trong ô tìm kiếm, bỏ từng cái được; luôn thấy đang lọc gì (NN-DT: bộ lọc dễ thấy, có dấu khi đang lọc).
   SAI: đang lọc «Cơ sở: CS1» nhưng ô tìm kiếm trống, số dòng giảm không rõ vì sao.
-- **UX-F02 · Cao · ODOO.** Luật kết hợp: chọn nhiều bộ lọc cùng nhóm là HOẶC, khác nhóm là VÀ. Có bộ lọc tự tạo (trường · toán tử · giá trị, khớp tất cả/bất kỳ).
+- **UX-F02 · Cao · ODOO.** Chọn nhiều bộ lọc cùng nhóm là HOẶC, khác nhóm là VÀ.
   SAI: chọn «Đang học» và «Bảo lưu» ra 0 dòng (đang tính VÀ).
 - **UX-F03 · Cao · ODOO.** Group By nhiều cấp: cấp đầu là nhóm chính, cấp sau chia nhỏ; có nhóm theo trường tự chọn; mỗi nhóm hiện số dòng; kết hợp được với bộ lọc.
   SAI: màn Ghi danh không có Cơ sở trong Filters/Group By nên không tách được theo cơ sở (đối soát 16.5).
-- **UX-F04 · Vừa · ODOO.** Favorites lưu tìm kiếm có tên, đặt làm mặc định của màn, chia sẻ cho mọi người; của riêng xếp trước, chia sẻ ở mục riêng; xoá được.
+- **UX-F04 · Vừa · ODOO.** Favorites lưu tìm kiếm có tên (bộ lọc + Group By) và áp lại được, theo đúng phần khuôn danh sách HMT đã có. Bộ lọc tự tạo, Favorites chia sẻ/đặt mặc định: xem «Đề xuất, không chấm» cuối mục 2.
 - **UX-F05 · Vừa · NN-10 H3, H7.** Đổi bộ lọc chỉ tải lại phần danh sách, giữ cột và vị trí cuộn ngang; địa chỉ trang giữ trạng thái lọc để chia sẻ (không chứa dữ liệu cá nhân).
 
 ### G. Thao tác
 
 - **UX-G01 · Cao · CB-ES, F2-DLG.** Một vùng một nút chính; vùng có nhiều trạng thái rỗng thì nút gọi hành động dùng kiểu phụ để không có hai nút chính (CB-ES); chân hộp thoại tối đa 3 nút (F2-DLG).
-- **UX-G02 · Chặn · NN-10 H5.** Phòng lỗi: nút chỉ hiện/bật khi có quyền và trạng thái cho phép; nút tắt nói lý do khi rê/focus.
-  SAI: Trưởng cơ sở thấy nút «Duyệt phiếu thu» khi vai trò không duyệt tiền.
+- **UX-G02 · Chặn · NN-10 H5, PA-07.** Không có quyền thì **không hiện** nút. Có quyền nhưng trạng thái chặn: theo PA-07 (nút vẫn bấm được, bấm thì hộp thoại liệt kê lý do), không chỉ làm mờ nút.
+  SAI: Trưởng cơ sở thấy nút «Duyệt phiếu thu» khi vai trò không duyệt tiền. SAI: nút «Chốt buổi» xám, không nói vì sao.
 - **UX-G03 · Cao · NN-PI, NN-10 H1.** Phản hồi ngay khi bấm (nút đổi trạng thái), khoá nút khi đang lưu; không thay bằng chữ «đừng bấm lại».
 - **UX-G04 · Cao · WCAG 3.3.4, NN-10 H5.** Thao tác đổi/xoá dữ liệu, tạo cam kết tiền: ít nhất một trong ba — hoàn tác được, kiểm và cho sửa trước, hoặc xem lại và xác nhận.
   ĐÚNG: Duyệt phiếu thu mở hộp thoại tóm tắt số tiền, người nộp, nút «Duyệt phiếu».
 - **UX-G05 · Vừa · NN-10 H3.** Có lối thoát rõ (Huỷ, Quay lại) và hoàn tác khi được; ưu tiên «Hoàn tác» trên toast hơn hỏi xác nhận cho việc hoàn tác được.
 - **UX-G06 · Cao · WCAG 2.1.1, 2.4.3, 2.4.7.** Mọi việc làm được bằng bàn phím; Tab theo thứ tự đọc; focus luôn thấy được.
-- **UX-G07 · Vừa · NN-10 H7.** Màn nhập nhiều có phím tắt cho người quen (ví dụ phím số khi điểm danh), không bắt buộc người mới dùng.
+- **UX-G07 · Thấp · NN-10 H7 · chỉ màn có khuôn phím tắt.** Màn điểm danh/chấm dạng bảng có phím tắt theo khuôn (phím số, Tab); không bắt buộc người mới dùng. Màn khác không chấm luật này.
 - **UX-G08 · Vừa · WCAG 3.3.7.** Không bắt nhập lại thông tin đã nhập trong cùng quy trình (tự điền hoặc cho chọn).
   SAI: tạo báo giá từ cơ hội bắt gõ lại SĐT phụ huynh.
 
@@ -171,7 +171,7 @@ Mỗi luật: **mã · mức · nguồn** · nội dung · ĐÚNG / SAI bằng m
 ### J. Nhất quán
 
 - **UX-J01 · Cao · NN-10 H4, WCAG 3.2.4.** Cùng loại thành phần (bảng, thẻ, hộp thoại, chip) trông và chạy giống nhau trên mọi màn.
-- **UX-J02 · Vừa · F2-LAY, NN-10 H4.** Khoảng cách, màu, cỡ chữ lấy từ bảng giá trị chung (token); không giá trị đặt tay trong từng màn.
+- **UX-J02 · Vừa · F2-LAY, NN-10 H4.** Khoảng cách, màu, cỡ chữ lấy từ bảng giá trị chung (token); không giá trị đặt tay trong từng màn. Cách đo: tìm mã màu hex, số px đặt tay trong `src/pages/**` ngoài tệp chủ đề chung.
 - **UX-J03 · Vừa · CB-NOTI, NN-10 H4.** Bốn trạng thái thông báo (thông tin, thành công, cảnh báo, lỗi) mỗi loại một màu + một biểu tượng cố định; cùng trạng thái nghiệp vụ cùng màu chip; cùng cơ sở cùng màu trên mọi biểu đồ.
 - **UX-J04 · Cao · NN-10 H4.** Cùng một số ở hai nơi phải bằng nhau, cùng làm tròn.
   ĐÚNG: tiêu đề «877 học sinh đang học» = 244 + 396 + 146 + 82 + 9 của cột theo cơ sở.
@@ -187,7 +187,7 @@ Mỗi luật: **mã · mức · nguồn** · nội dung · ĐÚNG / SAI bằng m
 ### L. Hiệu năng cảm nhận
 
 - **UX-L01 · Cao · NN-RT.** 0,1 giây: chọn, sắp xếp cột phải thấy như tức thì. 1 giây: mở danh sách, lưu một thao tác không làm đứt mạch; quá 1 giây phải có chỉ báo bận. 10 giây: giới hạn giữ chú ý; quá thì phần trăm hoàn thành và cho ngắt.
-- **UX-L02 · Chặn · NN-10 H9.** Không lỗi 400/500 khi mở màn và làm việc chính; hết thời gian 8 giây của DB là Chặn.
+- **UX-L02 · Chặn · NN-10 H9; hạ tầng HMT (Supabase).** Không lỗi 400/500 khi mở màn và làm việc chính. Câu hỏi DB quá giới hạn 8 giây của Supabase (vai trò đăng nhập) là Chặn.
 - **UX-L03 · Vừa · NN-10 H1, NN-PI.** Khối tải độc lập, khối nhanh hiện trước; không bắt cả màn chờ khối chậm nhất.
 - **UX-L04 · Vừa · WCAG 3.3.7, NN-ERR.** Lưu xong chỉ tải lại phần đổi; lỗi mạng có Thử lại và giữ dữ liệu đã gõ.
 
@@ -195,7 +195,7 @@ Mỗi luật: **mã · mức · nguồn** · nội dung · ĐÚNG / SAI bằng m
 
 - **UX-M01 · Cao · WCAG 1.4.10, PA-03.** Ở bề rộng 320px trở lên nội dung xếp lại không mất thông tin và không cuộn ngang cả trang; riêng bảng dữ liệu được cuộn hai chiều trong khung bảng (ngoại lệ của 1.4.10).
   SAI: bản điện thoại danh sách Ghi danh bỏ cột «Giờ còn lại» (vi phạm PA-03). SAI: cả trang trượt ngang vì thanh bộ lọc rộng 600px.
-- **UX-M02 · Vừa · WCAG 2.5.8, F2-LAY.** Vùng bấm tối thiểu 24×24px (WCAG AA, có ngoại lệ khoảng cách, chữ trong câu); trên điện thoại chừa đủ 44×44px (iOS/Web) theo F2-LAY.
+- **UX-M02 · Vừa · WCAG 2.5.8.** Vùng bấm tối thiểu 24×24px (WCAG AA; ngoại lệ: đủ khoảng cách, chữ trong câu, có nút tương đương). Tham khảo, không chấm: Fluent Layout ghi chừa chỗ cho vùng bấm tối thiểu «iOS & Web [44 x 44]», «Android [48 x 48]».
 - **UX-M03 · Vừa · WCAG 1.4.4.** Phóng chữ 200% không mất nội dung; ô nhập chữ ≥ 16px để iPhone không tự phóng.
 - **UX-M04 · Vừa · ODOO.** Lọc, nhóm, tìm, Favorites vẫn dùng được trên điện thoại (gom trong một nút mở ngăn).
 - **UX-M05 · Vừa · WCAG 2.4.11.** Phần tử đang focus không bị che hết bởi bàn phím ảo, thanh dính, toast.
@@ -204,45 +204,42 @@ Mỗi luật: **mã · mức · nguồn** · nội dung · ĐÚNG / SAI bằng m
 
 - **UX-N01 · Vừa · WCAG 1.4.3, 1.4.11.** Chữ tương phản ≥ 4,5:1 (chữ lớn 3:1); viền ô nhập, biểu tượng có nghĩa, đường biểu đồ ≥ 3:1 với nền.
 - **UX-N02 · Vừa · WCAG 1.4.1, NN-ERR.** Không chỉ dùng màu để truyền nghĩa: chip có chữ, đường biểu đồ có nhãn, lỗi có câu và biểu tượng.
-- **UX-N03 · Thấp · NN-10 H8.** Tối giản: bỏ trang trí không mang thông tin (bóng đậm, viền kép, biểu tượng vô nghĩa, 3D).
+- **UX-N03 · Thấp · NN-10 H8.** Không trang trí ngoài token: bóng đổ không có trong bảng token, viền kép, biểu tượng không kèm nhãn hay chú thích, hiệu ứng 3D trên biểu đồ.
 - **UX-N04 · Thấp · CB-ES.** Hình minh hoạ chỉ để trang trí (ẩn với trình đọc màn hình), không thay chữ.
 - **UX-N05 · Vừa · WCAG 1.4.13.** Nội dung hiện khi rê/focus (chú thích, gợi ý) đóng được không cần dời chuột, rê vào được, không tự biến mất khi đang đọc.
 
-## 3. Thang chấm có neo
+### Đề xuất, không chấm (chưa có trong khuôn HMT)
 
-Chấm bốn mặt, mỗi mặt 1–5. Mô tả **1, 3, 5 là neo**; 2 và 4 nằm giữa. **Neo 5 so với sản phẩm hàng đầu cùng loại**, không so với bản trước của HMT. Mỗi điểm dưới 5 ghi kèm mã luật.
+Từ ODOO, ghi để Chat/anh cân nhắc giao việc; **không** chấm LỆCH khi màn chưa có:
+- Bộ lọc tự tạo (trường · toán tử · giá trị, khớp tất cả/bất kỳ).
+- Favorites đặt làm mặc định của màn, chia sẻ cho mọi người (của riêng xếp trước, chia sẻ ở mục riêng).
+- Group By theo trường tự chọn.
 
-Sản phẩm neo (người chấm mở song song khi chấm): danh sách — **Odoo 18** list view (CRM, Sales), **Linear** (danh sách issue), **Airtable**; bản ghi/biểu mẫu — **Odoo 18** form view, **Stripe Dashboard** (trang khách hàng); báo cáo — **Stripe Dashboard** Home, **Google Analytics 4** Reports snapshot, **Metabase** dashboard; điện thoại — ứng dụng **Odoo** trên điện thoại.
+## 3. Thang chấm có neo (đếm được)
 
-### Đúng nghiệp vụ
-| Điểm | Neo |
+Điểm của một màn tính từ **số lệch đã ghi bằng mã luật trên chính màn đó** (theo Ra soát 11:07). Mỗi mặt gom một số nhóm luật; lấy dòng thấp nhất mà màn chạm tới.
+
+| Mặt | Nhóm luật tính vào |
 |---|---|
-| **5** | Mọi số, luật, quyền khớp spec và dữ liệu nguồn; số khớp chéo giữa khối và màn; biên (rỗng, âm, huỷ, bảo lưu) đúng. Như Stripe: số ở Home bằng tổng danh sách thanh toán cùng kỳ, bấm vào ra đúng các dòng tạo nên số. |
-| **3** | Việc chính đúng; còn lệch ở việc phụ hoặc biên (một ô rỗng hiện 0, một nhãn sai nghĩa) nhưng không làm người dùng quyết sai. |
-| **1** | Có lệch Chặn: số chính sai, lộ dữ liệu ngoài quyền, cho làm việc luật cấm, mất dữ liệu. |
+| Đúng nghiệp vụ | mọi lệch làm sai số, sai luật, sai quyền (K, J04, I05, I06, Phụ lục B) |
+| Dễ dùng | D, E, F, G, H, I, L, M |
+| Nhất quán | C, J |
+| Thẩm mỹ | A, B, N |
 
-### Dễ dùng
-| Điểm | Neo |
-|---|---|
-| **5** | Người mới làm xong việc chính không hỏi ai, ≤ 3 bước; phản hồi ≤ 0,1 giây cho chọn/sắp, ≤ 1 giây cho mở/lưu; lỗi tại chỗ, nói cách sửa; đủ bàn phím. Như Linear: tạo, lọc, đổi trạng thái không rời danh sách, có phím tắt. |
-| **3** | Làm được một mình nhưng 1–2 chỗ phải đoán hoặc thử lại; có thao tác thiếu phản hồi hoặc phải tải lại trang; vài lỗi chỉ báo chung chung. |
-| **1** | Không làm được việc chính nếu không có người chỉ; thao tác dễ nhầm không hoàn tác; lỗi không nói làm gì tiếp; chờ > 10 giây không chỉ báo. |
+Luật Phụ lục A tính vào mặt của luật UX gần nhất (PA-01 → E, PA-02 → D, PA-03 → M, PA-04 → C, PA-05 → C, PA-06 → A/B, PA-07 → G, PA-08 → C); Phụ lục B tính vào Đúng nghiệp vụ.
 
-### Nhất quán
-| Điểm | Neo |
-|---|---|
-| **5** | Mọi thành phần cùng loại giống nhau trên mọi màn; ngày, tiền, %, nhãn thống nhất; màu theo token. Như Odoo: mọi danh sách cùng thanh Filters/Group By/Favorites, cùng cách chọn nhiều, cùng vị trí nút. |
-| **3** | Nhận ra mẫu chung nhưng vài lệch Vừa (một bảng căn số trái, hai cách viết ngày, một hộp thoại tự chế). |
-| **1** | Mỗi màn một kiểu; cùng việc làm khác cách ở hai màn; nhiều màu, cỡ chữ đặt tay. |
+| Điểm | Đúng nghiệp vụ | Dễ dùng | Nhất quán | Thẩm mỹ |
+|---|---|---|---|---|
+| **5** | 0 lệch | 0 lệch; việc chính ≤ 3 bước, đếm từ lúc vào màn | 0 lệch | 0 lệch |
+| **4** | chỉ lệch Thấp | chỉ lệch Thấp | chỉ lệch Thấp | chỉ lệch Thấp |
+| **3** | có lệch Vừa, không có Cao | có lệch Vừa, không có Cao | ≤ 3 lệch Vừa, không có Cao | ≤ 3 lệch Vừa, không có Cao |
+| **2** | ≥ 1 lệch Cao | ≥ 1 lệch Cao, hoặc chờ > 1 giây không có chỉ báo | ≥ 4 lệch Vừa, hoặc ≥ 1 Cao | ≥ 4 lệch Vừa, hoặc ≥ 1 Cao |
+| **1** | ≥ 1 lệch Chặn | không làm được việc chính, hoặc lỗi 500 | cùng một việc làm khác cách ở 2 màn | chồng chữ, hoặc tương phản < 3:1 |
 
-### Thẩm mỹ
-| Điểm | Neo |
-|---|---|
-| **5** | Gọn, thứ bậc chữ rõ, khoảng cách theo thang 4px, thẳng hàng, thẻ cùng hàng cao bằng nhau, tương phản đạt AA; trình chiếu được ngay. Như Stripe Dashboard, Linear. |
-| **3** | Sạch, đọc được, nhưng lệch khoảng cách/cỡ chữ thấy bằng mắt, thẻ thụt thò, lề thừa ở màn rộng. |
-| **1** | Lộn xộn, chồng chữ, lệch hàng, tương phản kém; không trình bày được. |
+- **Ảnh neo 5 của HMT:** khung canvas anh đã chốt (`design/hmt-canvas-9933`, `-abea`, `-9189` và các gói trong CLAUDE.md), có trong repo, ai cũng mở được. Màn đạt 5 phải khớp khung đó và không có lệch.
+- **Sản phẩm ngoài chỉ để tham khảo, không làm thước chấm** (cần tài khoản, agent không mở được): danh sách Odoo 18; trang khách hàng, Home của Stripe Dashboard; danh sách issue của Linear; GA4 Reports snapshot; Metabase dashboard.
 
-Ghi dạng `Đúng 4 · Dễ 3 · Nhất quán 4 · Thẩm mỹ 3 (Dễ: UX-L01; Nhất quán: UX-C03; Thẩm mỹ: UX-B02, UX-I06)`.
+Ghi dạng `Đúng 4 · Dễ 3 · Nhất quán 4 · Thẩm mỹ 3 (Dễ: UX-L01 Vừa; Nhất quán: UX-C03 Thấp; Thẩm mỹ: UX-B02 Vừa)`.
 
 ## 4. Checklist theo kiểu màn
 
@@ -288,6 +285,7 @@ Ghi dạng `Đúng 4 · Dễ 3 · Nhất quán 4 · Thẩm mỹ 3 (Dễ: UX-L01;
 - [ ] «—» khác 0; thời điểm số liệu (I05, I07)
 
 ### 4.5 Điện thoại 390px
+- [ ] Màn này có bản điện thoại theo PA-03? Không có thì ghi «không có bản điện thoại», bỏ mục 4.5
 - [ ] Đủ khối, trường, nút, số như bản máy tính (PA-03)
 - [ ] Không cuộn ngang cả trang; bảng cuộn trong khung (M01)
 - [ ] Vùng bấm ≥ 24px (AA), chừa 44px (M02)
@@ -303,26 +301,50 @@ Kết luận: LỆCH
 Lệch:
 - UX-I06 · Vừa · biểu đồ «Học sinh đang học 12 tháng» trục xuống −200 · ảnh … · đề xuất đặt đáy 0
 - PA-02 · Cao · …
-Điểm: Đúng 5 · Dễ 4 · Nhất quán 4 · Thẩm mỹ 3 (Dễ: UX-L01; Nhất quán: UX-C04; Thẩm mỹ: UX-B02, UX-I06)
+Điểm: Đúng 3 · Dễ 2 · Nhất quán 5 · Thẩm mỹ 5 (Đúng: UX-I06 Vừa; Dễ: PA-02 Cao)
 ```
 
 ## Phụ lục A. Luật anh Trường đã chốt
 
-Mức **Cao** trừ khi ghi khác; thắng mọi luật UX-xx khi vênh. Không suy rộng ra ngoài chữ anh chốt.
+Mức **Cao** trừ khi ghi khác; thắng mọi luật UX-xx khi vênh. Không suy rộng ra ngoài chữ anh chốt. PA-01..06 anh chốt trực tiếp cho bộ quy tắc này; PA-07, PA-08 là luật anh đã ghi trong `luat-cho-thiet-ke.md` mà bản nháp vênh (Ra soát 11:07).
 
-- **PA-01 · Bảng nhiều cột dùng thanh cuộn ngang, không gộp cột.** Không ghép hai trường vào một ô để «vừa màn». Phù hợp WCAG 1.4.10 (bảng được miễn reflow) và NN-DT (cố định tiêu đề, cột đầu).
-- **PA-02 · Không chèn dòng chữ thông báo vào giữa giao diện.** Dùng toast, hộp thoại hoặc gợi ý tại ô. Chặt hơn chuẩn ngoài (Fluent MessageBar, Carbon inline/banner vẫn cho băng thông báo): ở HMT không dùng băng chữ chèn giữa các khối.
-  SAI: đoạn «Lưu ý: số liệu tính đến…» chèn giữa hai khối báo cáo.
-- **PA-03 · Bản 390px đúng nội dung bản máy tính.** Cùng khối, trường, nút, số; chỉ đổi cách xếp. Không ẩn khối, cột hay nút cho gọn.
+- **PA-01 · Bảng nhiều cột dùng thanh cuộn ngang, không gộp cột.** Không ghép hai trường vào một ô để «vừa màn». Phù hợp WCAG 1.4.10 (bảng được miễn reflow) và NN-DT (cố định tiêu đề, cột đầu). **Ngoại lệ duy nhất:** mã cũ hiện nhỏ dưới mã mới (`luat-cho-thiet-ke.md` §2); không mở rộng sang trường khác.
+- **PA-02 · Không chèn dòng chữ thông báo vào giữa giao diện.** Dùng toast, hộp thoại hoặc gợi ý tại ô. Chặt hơn chuẩn ngoài (Fluent MessageBar, Carbon inline/banner vẫn cho băng thông báo). **Được:** chữ cố định trong chân thẻ giải thích chỉ số (không đổi theo sự kiện). **Không được:** câu báo kết quả, trạng thái, lưu ý chen giữa các khối.
+  SAI: đoạn «Lưu ý: số liệu tính đến…» chèn giữa hai khối báo cáo. ĐÚNG: «Không tính học sinh hết gói không tái tục» ở chân thẻ Tỉ lệ dừng học.
+- **PA-03 · Bản 390px đúng nội dung bản máy tính** — cùng khối, trường, nút, số; chỉ đổi cách xếp; không ẩn cho gọn. **Phạm vi chấm 390px:** toàn cổng Học tập và Phụ huynh; cổng Giáo viên (ưu tiên laptop, vẫn có bản điện thoại); ở CRM chỉ các màn duyệt (hàng chờ duyệt, duyệt đơn, duyệt yêu cầu buổi, duyệt ticket) và điểm danh vận hành (`luat-cho-thiet-ke.md` §8). Màn CRM khác ghi «không có bản điện thoại», không chấm LỆCH.
 - **PA-04 · Ví dụ, chữ gợi ý, dữ liệu minh hoạ dùng môn Toán** (lớp kiểu `TOAN-K08-CB-A-001`); không tên, SĐT người thật.
 - **PA-05 · Nhãn tiếng Anh giữ nguyên, không dịch:** Filters, Group By, Favorites, Save to Favorites; Stage, Sub-stage, Source, Sub-source, Source type, Medium, Assign, Campaign, Time Table, Done (danh sách chính thức `config/nhan-tieng-anh-giu-nguyen.json`). Thêm nhãn cần anh chốt.
   SAI: «Bộ lọc / Nhóm theo / Yêu thích» trên thanh danh sách.
 - **PA-06 · Bố cục ở thu phóng 80% và 100% (L-11 mục 7):** không lề thừa hai bên; thẻ, ô số, biểu đồ cùng hàng cao bằng nhau; nền trắng kéo tới đáy màn.
+- **PA-07 · Hành động bị chặn: hộp thoại liệt kê lý do, không chỉ làm mờ nút** (`luat-cho-thiet-ke.md` §4). Không có quyền → không hiện nút (UX-G02). Có quyền nhưng trạng thái chặn → nút bấm được, bấm thì hộp thoại liệt kê từng lý do.
+  SAI: nút «Duyệt đơn» xám khi thiếu thông tin. ĐÚNG: bấm «Duyệt đơn» → hộp thoại «Chưa duyệt được: thiếu năm sinh em; chưa chọn lớp».
+- **PA-08 · Giờ học viết số thập phân kèm chữ «giờ»:** `1,5 giờ` (`luat-cho-thiet-ke.md` §2), không `1,5 h`.
 
-## Câu hỏi mở cho Ra soát / Chat
+Ghi chú (không phải luật, Chat chốt): `luat-cho-thiet-ke.md` §8 còn câu «Báo cáo tổng hợp làm trên Looker Studio», nay đã có BC-11, BC-12 trong ứng dụng.
 
-1. **Toast cho lỗi:** NN-IVN nói không dùng toast cho lỗi; NN-ERR cho phép toast/banner với lỗi nhỏ. Bản này theo NN-IVN (UX-D02: không toast tự tắt cho lỗi; lỗi nhỏ không gắn ô thì toast KHÔNG tự tắt). Ra soát xem có chặt quá không.
-2. **PA-02 và trạng thái quan trọng của cả trang** (mất kết nối, phiên sắp hết): chuẩn ngoài dùng banner đầu trang; PA-02 cấm chèn chữ. Đề xuất: dùng toast không tự tắt. Cần Chat/anh chốt.
-3. **Chú thích cố định trong thẻ** (ví dụ «Không tính học sinh hết gói không tái tục» dưới biểu đồ) có tính là dòng chữ chèn (PA-02) không? Bản này coi chú thích TRONG thẻ là được.
-4. **Material 3** chưa đọc được bằng công cụ; Ra soát đọc trên trình duyệt thì bổ sung nguồn cho A05, B01, M02.
-5. Sản phẩm neo ở mục 3: anh/Chat có muốn thay bằng sản phẩm đội dùng hằng ngày không.
+## Phụ lục B. Luật nghiệp vụ HMT (Ra soát đề xuất 11:07, Chat chọn)
+
+Nguồn: `luat-cho-thiet-ke.md`, `docs/spec/04`, CLAUDE.md. Đây là luật **nghiệp vụ** của trung tâm dạy Toán, không phải luật thiết kế; tính vào mặt Đúng nghiệp vụ. Chat chọn luật nào giữ.
+
+- **HMT-01 · Cao** · §3, R-TIEN-02: danh sách Báo giá, Đơn hàng, Phiếu thu, Phiếu tái tục, Ghi danh **không có nút Tạo** (sinh từ luồng).
+- **HMT-02 · Cao** · §4, R-CRM-02: thanh trạng thái đầu bản ghi đúng thứ tự bước của spec; bước chỉ đi tới thì không có nút lùi (Cơ hội L1→L8).
+- **HMT-03 · Cao** · §2: mã nghiệp vụ hiện đủ, **không cắt «…» giữa mã** (ví dụ `CS2-2627-TOAN-K09-LR-014`); cột mã đủ rộng hoặc xuống dòng tại dấu «-». Thắng UX-E06 với cột mã.
+- **HMT-04 · Vừa** · §2: mã cũ hiện nhỏ dưới mã mới và tìm được bằng ô tìm kiếm.
+- **HMT-05 · Cao** · §5 Quỹ giờ: nơi hiện quỹ giờ thì hiện đủ Đã cấp, Đã dùng, Còn lại, Giờ tặng, Ngày hết giờ dự kiến, cùng đơn vị «giờ»; không chỉ hiện Còn lại.
+- **HMT-06 · Cao** · R-TIEN: màn tiền (phiếu thu, duyệt đơn, hoàn tiền, công nợ) hiện **đủ số đồng** (`9.504.000 đ`), không rút «tr»; căn phải, chữ số đều cột; khoản đảo có dấu trừ kèm chữ «Đảo», không chỉ đổi màu. Thắng UX-C04 ở màn tiền.
+- **HMT-07 · Vừa** · Toán khối 7 trở lên: ghi danh Toán có hai dòng xếp lớp (Đại, Hình), hiện cả hai lớp.
+- **HMT-08 · Vừa** · §5 Điểm danh: mặc định để trống, có nút «Còn lại: Có mặt»; màu Có mặt / Đi muộn / Vắng kèm chữ.
+- **HMT-09 · Vừa** · trùng tên học sinh: ô chọn học sinh và danh sách hiện thêm khối, năm sinh hoặc mã để phân biệt.
+- **HMT-10 · Cao** · CLAUDE.md: không `alert`, `confirm`, `prompt` của trình duyệt (luật cứng; xem UX-D05).
+- **HMT-11 · Vừa** · lịch học, buổi: ngày kèm thứ (`T2 22/12`) ở mọi màn lịch, buổi; giờ dạng `18:00–19:30`.
+- **HMT-12 · Cao** · báo cáo: mỗi chỉ số có định nghĩa ở chú thích hoặc khi rê (tử số / mẫu số, kỳ tính); số chụp tại một ngày ghi rõ «tính tới hôm nay» hoặc ngày cụ thể.
+
+## Câu hỏi mở (đã có ý Ra soát 11:07, chờ Chat/anh chốt)
+
+1. **Toast cho lỗi:** giữ UX-D02. Lỗi không gắn được vào ô → toast không tự tắt, có nút Đóng. (Ra soát đồng ý.)
+2. **PA-02 với trạng thái cả trang** (mất mạng, phiên sắp hết): đề xuất toast không tự tắt. **Cần anh chốt.**
+3. **Chú thích trong thẻ:** được, nếu là chữ cố định giải thích chỉ số ở chân thẻ — đã ghi vào PA-02.
+4. **Material 3:** bỏ (Fluent 2 và WCAG đủ nguồn). Bản này không dẫn M3.
+5. **Sản phẩm neo:** thay bằng khung canvas đã chốt; sản phẩm ngoài chỉ tham khảo (mục 3).
+6. **Phụ lục B:** Chat chọn luật HMT-xx nào giữ. Lưu ý anh 09:55 muốn luật thiết kế độc lập với tài liệu đội; Phụ lục B là luật nghiệp vụ (spec), PA-07, PA-08 là luật anh đã ghi — tách riêng để không lẫn vào luật UX-xx.
+7. **`luat-cho-thiet-ke.md` §8 «Looker Studio»:** câu cũ, có sửa luật không.
