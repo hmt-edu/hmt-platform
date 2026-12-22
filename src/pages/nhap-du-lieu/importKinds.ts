@@ -61,6 +61,7 @@ export const IMPORT_KINDS: ImportKindConfig[] = [
       'nguon',
       'medium',
       'co_so',
+      'co_so_goc',
       'nguoi_phu_trach',
       'nguoi_phu_trach_goc',
       'tinh_trang_cu',
@@ -371,6 +372,7 @@ const SAMPLE_VALUES: Record<string, string> = {
 /** Ý nghĩa ngắn của từng cột nhận (bảng «Cột nhận của loại» ở bước Tải file, khung QT18_tai_file). Chỉ là mô tả, luật kiểm dòng nằm ở máy chủ. */
 const COLUMN_MEANING: Record<string, string> = {
   co_so: 'Mã cơ sở (CS1 đến CS5)',
+  co_so_goc: 'Cơ sở gốc trên Sheet (ví dụ ONLINE; trống nếu như cột Cơ sở)',
   co_so_truy_cap: 'Các cơ sở người dùng được vào, cách nhau dấu chấm phẩy',
   cong_no_phai_thu_dong: 'Công nợ phải thu, tính bằng đồng',
   danh_sach_em: 'Tên các học sinh, cách nhau dấu chấm phẩy',

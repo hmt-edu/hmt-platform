@@ -1,5 +1,5 @@
 // Kiểm màn Chi tiết cơ sở (14.3) phần Kết quả, Tuyển sinh: dữ liệu giả theo khuôn app.report_business / app.report_cohort.
-import { render, screen } from '@testing-library/react';
+import { fireEvent, render, screen } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
 import { TipProvider } from '../charts/core';
 import {
@@ -101,6 +101,7 @@ const ts: Section<TuyenSinh> = {
       cmp: null,
       status: null,
       imported_count: 0,
+      online_count: 3,
     },
     M06_TI_LE_QUA_BUOC: {
       value: [
@@ -224,10 +225,11 @@ const lop: Section<Lop> = {
     },
     QUY_MO_LOP: {
       ...pk,
-      value: 12,
+      value: 10,
       as_of: '2026-12-21',
       group_classes: 10,
       private_classes: 2,
+      private_students: 2,
       students: 110,
       avg_size: 10.5,
       fill_pct: 70,
@@ -241,6 +243,15 @@ const lop: Section<Lop> = {
             students: 50,
             avg_size: 8.3,
             fill_pct: 45,
+          },
+          {
+            key: 'K09',
+            label: 'Khối giả 9',
+            classes: 0,
+            private_classes: 2,
+            students: 2,
+            avg_size: null,
+            fill_pct: null,
           },
         ],
       },
@@ -274,6 +285,8 @@ vi.mock('../reportContext', () => ({
 }));
 /** Phần gọi số lỗi trong bài (14.5); mặc định không phần nào lỗi. */
 const failing = vi.hoisted(() => new Set<string>());
+/** Loại lớp Bảng lớp gọi DB (Q-118), ghi lại để kiểm nút lọc. */
+const kinds = vi.hoisted(() => [] as (string | null)[]);
 vi.mock('./useT2Data', () => ({
   useT2Section: (section: string) => ({
     data: failing.has(section)
@@ -285,29 +298,32 @@ vi.mock('./useT2Data', () => ({
   }),
   useFillThresholds: () => ({ data: { low: 50, high: 90 } }),
   useAttendWindowDays: () => ({ data: 30 }), // allow-number: giá trị tham số giả trong bài
-  useClassTable: () => ({
-    data: {
-      total: 1,
-      rows: [
-        {
-          id: 'c1',
-          code: 'LOP-GIA-1',
-          grade_code: 'K06',
-          students: 4,
-          max_students: 12,
-          teacher_name: 'Giáo viên giả',
-          fill_pct: 33.3,
-          bucket: 'VANG',
-          attend_pct: 70,
-          homework_pct: null,
-          renew_pct: null,
-          attend_status: 'XAU',
-          renew_status: null,
-          bad_count: 2,
-        },
-      ],
-    },
-  }),
+  useClassTable: (_limit: number, kind: string | null = null) => {
+    kinds.push(kind);
+    return {
+      data: {
+        total: 1,
+        rows: [
+          {
+            id: 'c1',
+            code: 'LOP-GIA-1',
+            grade_code: 'K06',
+            students: 4,
+            max_students: 12,
+            teacher_name: 'Giáo viên giả',
+            fill_pct: 33.3,
+            bucket: 'VANG',
+            attend_pct: 70,
+            homework_pct: null,
+            renew_pct: null,
+            attend_status: 'XAU',
+            renew_status: null,
+            bad_count: 2,
+          },
+        ],
+      },
+    };
+  },
   useT2Cohort: () => ({
     data: {
       meta: { groups: 4, cols: 3, as_of: '2026-12-21' },
@@ -350,6 +366,8 @@ describe('Chi tiết cơ sở · Kết quả, Tuyển sinh (14.3)', () => {
     expect(screen.getAllByText('Dữ liệu chưa đủ').length).toBe(2);
     // «HS đã test» (theo học lực) và phễu khác định nghĩa: có chú thích dưới khối.
     expect(screen.getByText(/Phễu tính trên các cơ hội được tạo trong kỳ/)).toBeTruthy();
+    // Q-117 (mig 936): phễu ghi «trong đó ONLINE» trong cùng thẻ.
+    expect(screen.getByText(/trong đó ONLINE: 3/)).toBeTruthy();
     expect(
       screen.getAllByText(/HS đã test: học sinh có phiếu test hoàn thành lần đầu trong kỳ/).length,
     ).toBe(1);
@@ -394,6 +412,16 @@ describe('Chi tiết cơ sở · Kết quả, Tuyển sinh (14.3)', () => {
     ).toBeTruthy();
     expect(screen.getByText(/^Chuyên cần cả kỳ /)).toBeTruthy();
     expect(screen.getByText(/điểm cuối đường là tuần cuối/)).toBeTruthy();
+    // Q-118 (mig 936): thẻ Lớp đang chạy có dòng phụ kèm riêng; hàng chỉ có kèm riêng hiện «—» ở cột Số lớp.
+    expect(screen.getByText('Kèm riêng: 2 học sinh đang học kèm')).toBeTruthy();
+    const k9 = screen.getByText('Khối giả 9').closest('tr');
+    expect(k9?.querySelectorAll('td')[1]?.textContent).toBe('—');
+    // Q-118: Bảng lớp lọc Lớp nhóm / Kèm riêng, gửi loại lớp xuống DB.
+    expect(kinds.at(-1)).toBeNull();
+    fireEvent.click(screen.getByRole('radio', { name: 'Kèm riêng' }));
+    expect(kinds.at(-1)).toBe('RIENG');
+    fireEvent.click(screen.getByRole('radio', { name: 'Lớp nhóm' }));
+    expect(kinds.at(-1)).toBe('NHOM');
   });
 });
 
