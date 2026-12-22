@@ -286,6 +286,7 @@ Luật R-GIO-06, 07, 09, 11, 12; R-GV-05. Sổ giờ (`deduct_session_hours`) kh
 |---|---|---|
 | `finish_session(buổi)` | Điểm danh · Sửa theo phạm vi (giáo viên, trợ giảng của buổi; vận hành, quản lý cơ sở, Admin) | Hoàn thành tay. Đủ điều kiện thì Hoàn thành; chưa đủ thì trả `{done:false, missing:[…]}` |
 | `bulk_finish_sessions(buổi[], lý do)` | Điểm danh · Duyệt ở cơ sở của từng buổi | Hoàn thành hàng loạt; trả `{done, skipped:[{session_id, class_code, session_no, reason}]}`. Số buổi tối đa: tham số `session_bulk_done_max` |
+| `bulk_finish_sessions_preview(buổi[])` | Như Done hàng loạt | Mig 965: xem trước, chạy đúng luật loại buổi trong giao dịch con rồi hoàn lại (không ghi gì); trả `{ready:[{session_id, class_code, session_no}], skipped:[…, reason]}`. Hộp Hoàn thành hàng loạt gọi khi mở. |
 | `enter_for_teacher(buổi, loại, dữ liệu, lý do)` | Điểm danh · Duyệt | Nhập thay `DIEM_DANH`, `NHAN_XET`, `DIEM`, `BTVN` khi buổi chưa Hoàn thành; ghi `session_proxy_entry` |
 | `session_done_info(buổi)` | Buổi · Xem phía vận hành (như `session_record`) | Cho BUOI-02 (mig 692): cách hoàn tất, người bấm, lý do, cờ Thiếu nhận xét, điều còn thiếu, các lượt nhập thay (mig 698: chỉ người có Điểm danh · Duyệt thấy) |
 
