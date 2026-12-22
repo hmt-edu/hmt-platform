@@ -34,7 +34,7 @@ Chính sách dùng `(select app.permission_scope(...))` để tính một lần.
 | `app.find_duplicate_contacts(SĐT)` | Lead và phụ huynh trùng số; hồ sơ ngoài phạm vi chỉ lộ mã và cơ sở | Lead · Tạo | TS-03, TS-14 |
 | `app.create_lead(dữ liệu, xác nhận trùng, phụ huynh)` | Tạo lead C1, cấp mã LD; trùng SĐT cần xác nhận lần hai, hoặc gắn vào phụ huynh có sẵn | Lead · Tạo (cơ sở); giao người khác cần Giao việc | R-CRM-01, 19 |
 | `app.update_lead(id, dữ liệu, xác nhận trùng)` | Sửa các ô thông tin; bản "Đã gộp" chỉ đọc | Lead · Sửa | R-CRM-22 |
-| `app.change_lead_stage(id, giai đoạn, nhóm con)` | Đổi giai đoạn lead tự do hai chiều; C4D chỉ hệ thống; sang C2, C3, C4 bắt buộc chọn nhóm con, thiếu thì `HMT_THIEU_NHOM_CON` (migration 049, bài kiểm 041) | Lead · Sửa | R-CRM-09, R-CRM-41 |
+| `app.change_lead_stage(id, giai đoạn, nhóm con, giai đoạn mong đợi, nhóm con mong đợi)` | Đổi giai đoạn lead tự do hai chiều; C4D chỉ hệ thống; sang C2, C3, C4 bắt buộc chọn nhóm con, thiếu thì `HMT_THIEU_NHOM_CON` (migration 049, bài kiểm 041) | Lead · Sửa | R-CRM-09, R-CRM-41. Mig 938: hai tham số mong đợi (tuỳ chọn) dùng cho nút Hoàn tác trên toast; lead đã khác trạng thái thao tác vừa đặt thì `HMT_HOAN_TAC_DA_DOI` |
 | `app.assign_owner('LEAD', ids, người)` | Giao người phụ trách (tối đa `list_page_size_max` bản ghi), cùng cơ sở | Lead · Giao việc | TS-05 |
 | `app.create_appointment(...)` | Tạo lịch hẹn gắn lead; không có lịch mồ côi | Lịch hẹn · Tạo | R-CRM-04 |
 | `app.reschedule_appointment`, `complete_appointment`, `cancel_appointment`, `reopen_appointment` | Dời (chỉ Chưa làm); Hoàn thành bấm một lần; Huỷ bắt buộc lý do danh mục 34 ("Khác" bắt ghi chú); Mở lại về Chưa làm. Không đổi giai đoạn, không tạo việc, không gửi thông báo | Sửa (dời, hoàn thành, mở lại), Huỷ (huỷ) | R-CRM-04, R-HT-04 |
@@ -316,7 +316,7 @@ Kiểm thử: `supabase/tests/database/038_lich_hen_ghi_chu_he_thong.test.sql` (
 | Hàm | Dòng ghi lên hồ sơ gắn (lead, cơ hội hoặc phiếu kiểm tra) |
 |---|---|
 | `app.complete_appointment(id)` | `Hoàn thành lịch hẹn "<tiêu đề>" (hẹn lúc dd/mm/yyyy hh:mm).` |
-| `app.reopen_appointment(id)` | `Mở lại lịch hẹn "<tiêu đề>" (hẹn lúc …), trước đó đã hoàn thành` hoặc `đã huỷ` |
+| `app.reopen_appointment(id, trạng thái mong đợi)` (mig 938: Hoàn tác trên toast gửi HOAN_THANH hoặc HUY; lịch đã khác thì `HMT_HOAN_TAC_DA_DOI`) | `Mở lại lịch hẹn "<tiêu đề>" (hẹn lúc …), trước đó đã hoàn thành` hoặc `đã huỷ` |
 | `app.cancel_appointment(id, lý do, ghi chú)` | `Huỷ lịch hẹn "<tiêu đề>" (hẹn lúc …). Lý do: <tên lý do>. Ghi chú: <ghi chú>` |
 | `app.add_appointment_note(lịch hẹn, chữ)` | Hàm nội bộ ghi dòng hệ thống lên hồ sơ gắn |
 
