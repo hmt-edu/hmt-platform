@@ -48,8 +48,8 @@ select t.id, pg_temp.id('X'), c.id, 3, pg_temp.t() from k t, k c where t.key in 
 insert into app.sales_order (id, code, branch_id, parent_id, priced_on, status_code, renewal_ticket_id, total_amount)
 values (pg_temp.id('t1'), 'DH9671', pg_temp.id('X'), pg_temp.id('p'), pg_temp.t(), 'DA_DUYET', pg_temp.id('t1'), 1000000);
 insert into app.sales_order_line (order_id, branch_id, line_no, student_id, package_code, package_name, package_type_code, quantity, unit_code,
-                                  unit_price, gross_amount, line_total, subject_code)
-values (pg_temp.id('t1'), pg_temp.id('X'), 1, pg_temp.id('s1'), 'GOI', 'Gói giả', 'KR', 1, 'GIO', 0, 0, 0, 'TOAN');
+                                  unit_price, gross_amount, line_total, subject_code, opening_amount)
+values (pg_temp.id('t1'), pg_temp.id('X'), 1, pg_temp.id('s1'), 'GOI', 'Gói giả', 'KR', 1, 'GIO', 0, 0, 0, 'TOAN', 0);
 -- Chuyên cần s2: Đại có mặt 1 buổi, Hình vắng 1 buổi → gộp 50%.
 insert into app.class_session (id, class_id, branch_id, session_date, start_time, end_time, status_code)
 values (pg_temp.id('ss1'), pg_temp.id('LD'), pg_temp.id('X'), pg_temp.t() - 3, '18:00', '19:30', 'DONE'),

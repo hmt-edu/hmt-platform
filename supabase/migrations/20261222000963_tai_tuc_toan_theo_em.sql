@@ -24,9 +24,9 @@ comment on column app.upsale_ticket.unit_code is 'Q-133: LOP = phiếu theo (em,
 -- Luật R-GD-13 sửa theo Q-133: tối đa một phiếu đang mở mỗi (em, lớp) với phiếu LOP; mỗi em với phiếu TOAN_CHUNG.
 drop index app.upsale_ticket_open_uq;
 create unique index upsale_ticket_open_uq on app.upsale_ticket (student_id, class_id)
-  where unit_code = 'LOP' and stage_code not in ('L5', 'L8');
+  where unit_code = 'LOP' and closed_at is null;
 create unique index upsale_ticket_math_open_uq on app.upsale_ticket (student_id)
-  where unit_code = 'TOAN_CHUNG' and stage_code not in ('L5', 'L8');
+  where unit_code = 'TOAN_CHUNG' and closed_at is null;
 
 create table app.upsale_ticket_class (
   id uuid primary key default gen_random_uuid(),
@@ -753,5 +753,8 @@ revoke all on function app.bckd_e_tickets(uuid[]), app.bckd_e_ticket_classes(uui
   app.upsale_class_renewed(uuid, uuid), app.upsale_math_agg(), app.upsale_math_refresh(), app.upsale_math_generate(),
   app.create_upsale_math_ticket(app.student, app.class, text), app.is_math_group_class(text, text)
   from public, anon, authenticated;
+
+-- Dọn dữ liệu theo cơ sở (mig 852): bảng mới có branch_id phải được phân loại; xoá cùng phiếu tái tục (pha 1).
+insert into app.purge_scope (table_name, action, phase) values ('app.upsale_ticket_class'::regclass, 'XOA', 1);
 
 select set_config('hmt.migration', '', false);
