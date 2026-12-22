@@ -1,5 +1,6 @@
 // Nối Chatter (CHUNG-22) với cơ sở dữ liệu: ghi chú (app.record_notes), lịch sử (app.record_history),
 // gửi ghi chú có nhắc tên (app.add_note_mentioning), gợi ý đồng nghiệp (app.mention_candidates).
+import { RECORD_SUMMARY_ROOT } from '../record360/useRecordSummary';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useMemo, useState, type ReactNode } from 'react';
 import { FORBIDDEN_CODE, HmtError, rpc, useDb } from '../../lib/db';
@@ -135,7 +136,11 @@ export function RecordChatter({
           entityId={entityId}
           onClose={() => setLogging(false)}
           onSaved={async () => {
-            await queryClient.invalidateQueries({ queryKey });
+            // Soi UX 22/12 (KH-L1 dòng 5): ô «Lần liên hệ cuối» ở đầu hồ sơ đổi ngay sau khi lưu liên hệ.
+            await Promise.all([
+              queryClient.invalidateQueries({ queryKey }),
+              queryClient.invalidateQueries({ queryKey: [RECORD_SUMMARY_ROOT] }),
+            ]);
             toast({ title: 'Đã lưu liên hệ.' });
             setSavedFocus((f) => ({ target: 'contacts', seq: (f?.seq ?? 0) - 1 }));
           }}

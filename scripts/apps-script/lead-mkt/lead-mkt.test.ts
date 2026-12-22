@@ -247,6 +247,11 @@ describe('Lead MKT: danh sách phụ thuộc', () => {
 });
 
 describe('Lead MKT: báo cáo theo Tháng + Cơ sở', () => {
+  it('_GOP giữ lead không có SĐT nếu có mã lead (Col9 hoặc Col1), không chỉ lọc theo SĐT', () => {
+    const f = ctx.congThucGop_(['CS1']);
+    expect(f).toContain('where (Col9 is not null or Col1 is not null)');
+    expect(f).not.toContain('where Col9 is not null"');
+  });
   it('chữ cột: 29 → AC', () => {
     expect(ctx.chuCot_(13)).toBe('M');
     expect(ctx.chuCot_(29)).toBe('AC');
@@ -254,7 +259,7 @@ describe('Lead MKT: báo cáo theo Tháng + Cơ sở', () => {
   it('_GOP gộp mọi tab cơ sở, lọc theo ô Tháng (C3) và Cơ sở (C4, Tất cả = mọi cơ sở)', () => {
     const f = ctx.congThucGop_(['CS1', 'CS4 (tự động)']);
     expect(f).toBe(
-      "=IFERROR(QUERY({'CS1'!A3:AC;'CS4 (tự động)'!A3:AC},\"select * where Col9 is not null\"" +
+      "=IFERROR(QUERY({'CS1'!A3:AC;'CS4 (tự động)'!A3:AC},\"select * where (Col9 is not null or Col1 is not null)\"" +
         '&IF(\'Báo cáo\'!C3="",""," and Col27 = \'"&SUBSTITUTE(\'Báo cáo\'!C3,"\'","\'\'")&"\'")' +
         '&IF(OR(\'Báo cáo\'!C4="",\'Báo cáo\'!C4="Tất cả"),""," and Col3 = \'"&SUBSTITUTE(\'Báo cáo\'!C4,"\'","\'\'")&"\'"),0),"")',
     );

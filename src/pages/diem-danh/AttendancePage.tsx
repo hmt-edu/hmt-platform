@@ -1,5 +1,7 @@
 // Màn «Điểm danh» (BUOI-11, R-DD-07, anh Trường 28/11): MỘT bảng khuôn K03, mỗi dòng một học sinh trong một buổi. Xem cần Buổi học · Xem,
 // ghi cần Điểm danh · Sửa. Không theo công tắc DIEM_DANH_TRONG_NGAY. Lọc, nhóm, phân trang ở máy chủ.
+import { withViewBranch } from '../../nav/viewBranch';
+import { ViewBranchChip } from '../../layout/ViewBranchChip';
 import { useMemo, useState } from 'react';
 import { isPlainObject, useListMemory, useRememberedListState } from '../../list/listMemory';
 import { errorOf, useIntSetting } from '../../lib/db';
@@ -53,22 +55,17 @@ export function AttendancePage() {
   const pageSize = useIntSetting('list_page_size_default');
   const canEdit = access.can('ATTENDANCE', 'SUA');
   const today = vnDayBounds().dateKey;
-  // Mặc định lọc theo cơ sở đang chọn ở thanh trên (như trước).
-  const [state, setState] = useRememberedListState(() =>
-    access.selectedBranch !== 'all'
-      ? {
-          ...INITIAL,
-          conditions: [{ id: 'branch', field: 'branch', op: 'eq', value: access.selectedBranch }],
-        }
-      : INITIAL,
-  );
+  const [state, setState] = useRememberedListState(INITIAL);
   const [paging, setPaging] = useListMemory('paging', { key: '', page: 0 }, isPlainObject);
   const [selected, setSelected] = useState<Set<string>>(new Set());
   const bulk = useBulkOps();
 
   // Ô tìm chờ người dùng gõ xong mới gửi máy chủ.
   const search = useDebounced(state.search);
-  const filters = attendanceFilters({ ...state, search }, today);
+  // UX-K02: ô «Cơ sở đang xem» ở thanh trên là phạm vi của bảng (đổi ô thì bảng đổi theo), như Lead, Lớp, Ghi danh.
+  // Trước đây ô trên chỉ được chép một lần vào bộ lọc lúc mở màn, đổi ô sau đó bảng không theo.
+  const viewBranch = access.branchFilter;
+  const filters = withViewBranch(attendanceFilters({ ...state, search }, today), viewBranch);
   // Đổi bộ lọc thì về trang đầu.
   const pagingKey = JSON.stringify(filters);
   const page = paging.key === pagingKey ? paging.page : 0;
@@ -135,6 +132,7 @@ export function AttendancePage() {
 
   const toolbar = (
     <div className="flex flex-col gap-2">
+      <ViewBranchChip branchId={viewBranch} />
       {notes.isError && (
         <Alert tone="danger">Không tải được ghi chú gửi giáo viên. Bấm Làm mới để thử lại.</Alert>
       )}
