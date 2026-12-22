@@ -1,4 +1,5 @@
 // Gọi dữ liệu cụm Khách hàng: danh sách phân trang và bản ghi. Lọc, tìm, sắp xếp, phân trang ở máy chủ (CLAUDE.md, Hiệu năng).
+import { RECORD_SUMMARY_ROOT } from '../../features/record360/useRecordSummary';
 import { keepPreviousData, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useCallback } from 'react';
 import { rpc, useDb } from '../../lib/db';
@@ -96,6 +97,8 @@ export function useRefreshCustomers() {
           'student-groups',
           'parent-record',
           'student-record',
+          // Thẻ tóm tắt đầu hồ sơ (Lần liên hệ cuối, Mức gắn bó…): Soi UX 22/12 KH-L1 dòng 5, bấm làm mới vẫn số cũ.
+          RECORD_SUMMARY_ROOT,
         ].map((k) => client.invalidateQueries({ queryKey: [k] })),
       ),
     [client],
