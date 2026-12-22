@@ -11,7 +11,15 @@ import { kindTitle, stoppedAt } from './bundleLogic';
 import { importRunOrder, importRunsOpen, type OpenRun } from './useBundleImport';
 import { downloadText } from '../lead/csv';
 import { ImportDataDialog } from './ImportDataDialog';
-import { IMPORT_KIND_ROWS, kindConfig, sampleCsvText, type ImportKindConfig } from './importKinds';
+import {
+  IMPORT_KIND_ROWS,
+  importLastText,
+  kindConfig,
+  sampleCsvText,
+  type ImportKindConfig,
+} from './importKinds';
+import { listImportLast } from './useImportData';
+import { formatDateTime } from '../../lib/format';
 import { PageFrame, PageHeader } from '../../ui/PageHeader';
 
 export function ImportDataPage() {
@@ -28,6 +36,12 @@ export function ImportDataPage() {
     queryFn: () => importRunOrder(supabase),
     staleTime: Infinity,
   });
+  // QT-L5: lần nạp gần nhất của mỗi loại (một lần gọi).
+  const last = useQuery({
+    queryKey: ['import-last'],
+    queryFn: () => listImportLast(supabase),
+  });
+  const lastByKind = new Map((last.data ?? []).map((l) => [l.kind, l]));
   return (
     <PageFrame>
       <PageHeader
@@ -72,6 +86,7 @@ export function ImportDataPage() {
               <th className="px-3 py-2 font-semibold">Mô tả</th>
               <th className="px-3 py-2 font-semibold">Cần có trước</th>
               <th className="px-3 py-2 font-semibold">Trạng thái</th>
+              <th className="px-3 py-2 font-semibold">Lần nạp gần nhất</th>
               <th className="px-3 py-2 font-semibold">
                 <span className="sr-only">Thao tác</span>
               </th>
@@ -88,6 +103,22 @@ export function ImportDataPage() {
                   <td className="px-3 py-3 text-fg-muted">{row.needs}</td>
                   <td className="px-3 py-3 whitespace-nowrap">
                     {config ? 'Sẵn sàng' : <span className="text-fg-muted">Sắp có</span>}
+                  </td>
+                  <td className="px-3 py-3 whitespace-nowrap">
+                    {row.kind && lastByKind.get(row.kind) ? (
+                      <span className="flex flex-col">
+                        <span className="tabular">
+                          {formatDateTime(lastByKind.get(row.kind)?.at)}
+                        </span>
+                        <span className="text-caption text-fg-muted">
+                          {importLastText(lastByKind.get(row.kind))}
+                        </span>
+                      </span>
+                    ) : (
+                      <span className="text-fg-muted">
+                        {row.kind ? importLastText(undefined) : '—'}
+                      </span>
+                    )}
                   </td>
                   <td className="px-3 py-3">
                     {/* Hai cột nút bề rộng cố định, căn mép trái: nhìn dọc xuống các dòng thẳng hàng. */}
