@@ -155,6 +155,7 @@ function ReceiptView({ record }: { record: ReceiptRecord }) {
       : record.status_code === 'CHO_KE_TOAN'
         ? 'Chờ Kế toán duyệt.'
         : null;
+  const hasBusinessAction = hasAction || waitingCaption !== null;
   // Dòng chặn trình (canvas TC02_nhap_xem_ql_khoa, _ql_thieu_quyen, _chua_ql; GHI_CHU mục 9): người duyệt dự kiến theo đúng hàm mà lúc Trình dùng.
   const expected = useReceiptExpectedApprover(
     record.id,
@@ -551,79 +552,84 @@ function ReceiptView({ record }: { record: ReceiptRecord }) {
             : 'Stage chỉ đọc, đổi bằng nút bên dưới.'
         }
         menu={menu.length > 0 ? { label: 'Hành động', items: menu } : undefined}
+        // Soi UX Bán hàng BH-L5 (dòng 18): phiếu Đã duyệt không còn nút nào thì không vẽ dải nút trắng rỗng.
         businessActions={
-          <span className="flex flex-wrap items-center gap-2">
-            {can('gui') && (
-              <Button
-                variant={editing ? 'secondary' : 'primary'}
-                loading={busy === 'gui'}
-                disabled={editing || submitBlocked}
-                onClick={requestSubmit}
-              >
-                {rejection
-                  ? 'Trình lại'
-                  : record.is_opening_debt
-                    ? 'Gửi kế toán duyệt'
-                    : 'Trình quản lý'}
-              </Button>
-            )}
-            {can('gui') && !editing && approverText && (
-              <span className="text-caption text-fg-label">{approverText}</span>
-            )}
-            {can('gui') && editing && (
-              <span className="text-caption text-fg-label">
-                Lưu hoặc Huỷ rồi mới trình quản lý.
-              </span>
-            )}
-            {can('duyet_quan_ly') && (
-              <Button
-                variant="primary"
-                loading={busy === 'ql'}
-                onClick={() => {
-                  setDialogError(null);
-                  setChecked(false);
-                  setDialog('approve_ql');
-                }}
-              >
-                Duyệt (chuyển Kế toán)
-              </Button>
-            )}
-            {can('duyet_ke_toan') && (
-              <Button
-                variant="primary"
-                loading={busy === 'kt'}
-                onClick={() => {
-                  setDialogError(null);
-                  setChecked(false);
-                  setDialog('approve_kt');
-                }}
-              >
-                Duyệt phiếu thu
-              </Button>
-            )}
-            {reassign.data?.can && !phone && (
-              <Button
-                onClick={() => {
-                  setDialogError(null);
-                  setDialog('reassign');
-                }}
-              >
-                Chuyển người duyệt
-              </Button>
-            )}
-            {can('tu_choi') && (
-              <Button
-                onClick={() => {
-                  setDialogError(null);
-                  setDialog('reject');
-                }}
-              >
-                Từ chối
-              </Button>
-            )}
-            {/* Không có việc nào cho người đang xem (đang chờ người khác duyệt): ghi rõ chờ ai thay vì để thanh nút trống (T2-04). */}
-            {waitingCaption && <span className="text-caption text-fg-label">{waitingCaption}</span>}
-          </span>
+          hasBusinessAction ? (
+            <span className="flex flex-wrap items-center gap-2">
+              {can('gui') && (
+                <Button
+                  variant={editing ? 'secondary' : 'primary'}
+                  loading={busy === 'gui'}
+                  disabled={editing || submitBlocked}
+                  onClick={requestSubmit}
+                >
+                  {rejection
+                    ? 'Trình lại'
+                    : record.is_opening_debt
+                      ? 'Gửi kế toán duyệt'
+                      : 'Trình quản lý'}
+                </Button>
+              )}
+              {can('gui') && !editing && approverText && (
+                <span className="text-caption text-fg-label">{approverText}</span>
+              )}
+              {can('gui') && editing && (
+                <span className="text-caption text-fg-label">
+                  Lưu hoặc Huỷ rồi mới trình quản lý.
+                </span>
+              )}
+              {can('duyet_quan_ly') && (
+                <Button
+                  variant="primary"
+                  loading={busy === 'ql'}
+                  onClick={() => {
+                    setDialogError(null);
+                    setChecked(false);
+                    setDialog('approve_ql');
+                  }}
+                >
+                  Duyệt (chuyển Kế toán)
+                </Button>
+              )}
+              {can('duyet_ke_toan') && (
+                <Button
+                  variant="primary"
+                  loading={busy === 'kt'}
+                  onClick={() => {
+                    setDialogError(null);
+                    setChecked(false);
+                    setDialog('approve_kt');
+                  }}
+                >
+                  Duyệt phiếu thu
+                </Button>
+              )}
+              {reassign.data?.can && !phone && (
+                <Button
+                  onClick={() => {
+                    setDialogError(null);
+                    setDialog('reassign');
+                  }}
+                >
+                  Chuyển người duyệt
+                </Button>
+              )}
+              {can('tu_choi') && (
+                <Button
+                  onClick={() => {
+                    setDialogError(null);
+                    setDialog('reject');
+                  }}
+                >
+                  Từ chối
+                </Button>
+              )}
+              {/* Không có việc nào cho người đang xem (đang chờ người khác duyệt): ghi rõ chờ ai thay vì để thanh nút trống (T2-04). */}
+              {waitingCaption && (
+                <span className="text-caption text-fg-label">{waitingCaption}</span>
+              )}
+            </span>
+          ) : undefined
         }
         smart={[
           {
