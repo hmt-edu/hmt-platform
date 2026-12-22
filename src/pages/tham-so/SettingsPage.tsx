@@ -10,7 +10,7 @@ import { Tag } from '../../ui/Data';
 import { cn } from '../../ui/cn';
 import { Alert, Spinner, StateView } from '../../ui/Feedback';
 import { ConfirmDialog, FormDialog } from '../../ui/Dialogs';
-import { Field, TextField } from '../../ui/Field';
+import { Field, TextAreaField, TextField } from '../../ui/Field';
 import { LineTable, type LineColumn } from '../../ui/LineTable';
 import { Select } from '../../ui/Overlays';
 import { useToast } from '../../ui/toastContext';
@@ -22,6 +22,7 @@ import {
   fromInputText,
   generalScopeText,
   inputError,
+  settingNoteError,
   rangeLabel,
   toInputText,
   unitLabel,
@@ -51,7 +52,9 @@ export function SettingsPage() {
   const [editing, setEditing] = useState<Target | null>(null);
   // Hộp lịch sử: một tham số, 'all' = mọi tham số, null = đóng.
   const [history, setHistory] = useState<SettingDef | 'all' | null>(null);
-  const [confirming, setConfirming] = useState<(Target & { next: string }) | null>(null);
+  const [confirming, setConfirming] = useState<(Target & { next: string; note: string }) | null>(
+    null,
+  );
   const [busy, setBusy] = useState(false);
   const [saveError, setSaveError] = useState<string | null>(null);
   const canEdit = access.can('ADMIN', 'SUA');
@@ -274,10 +277,10 @@ export function SettingsPage() {
           branches={branches}
           overrides={overridesOf(editing.def.key)}
           onClose={() => setEditing(null)}
-          onNext={(t, next) => {
+          onNext={(t, next, note) => {
             setEditing(null);
             setSaveError(null);
-            setConfirming({ ...t, next });
+            setConfirming({ ...t, next, note });
           }}
         />
       )}
@@ -302,6 +305,9 @@ export function SettingsPage() {
                   value: formatSetting(confirming.def, currentOf(confirming, overrides.data ?? [])),
                 },
                 { label: 'Giá trị mới', value: formatSetting(confirming.def, confirming.next) },
+                ...(confirming.note.trim() !== ''
+                  ? [{ label: 'Ghi chú', value: confirming.note.trim() }]
+                  : []),
               ]
             : undefined
         }
@@ -312,7 +318,14 @@ export function SettingsPage() {
         onConfirm={() => {
           if (!confirming) return;
           void run(
-            () => saveSetting(supabase, confirming.def.key, confirming.next, confirming.branchId),
+            () =>
+              saveSetting(
+                supabase,
+                confirming.def.key,
+                confirming.next,
+                confirming.branchId,
+                confirming.note.trim() || null,
+              ),
             'Đã lưu tham số.',
             () => setConfirming(null),
           );
@@ -378,9 +391,12 @@ function EditDialog({
   branches: { id: string; code: string; name: string }[];
   overrides: SettingOverride[];
   onClose: () => void;
-  onNext: (target: Target, next: string) => void;
+  onNext: (target: Target, next: string, note: string) => void;
 }) {
   const { def } = target;
+  // QT-L3 (mig 974): ô Ghi chú lý do, không bắt buộc.
+  const [note, setNote] = useState('');
+  const noteError = settingNoteError(note);
   const isOverride = target.branchId !== null;
   const [branchId, setBranchId] = useState(target.branchId ?? '');
   const startValue =
@@ -400,9 +416,11 @@ function EditDialog({
       title={isOverride ? 'Ghi đè theo cơ sở' : 'Sửa giá trị chung'}
       subtitle={def.name}
       confirmLabel="Lưu"
-      canSubmit={error === null && changed && (!isOverride || branchId !== '')}
+      canSubmit={
+        error === null && noteError === null && changed && (!isOverride || branchId !== '')
+      }
       onSubmit={() => {
-        if (stored !== null) onNext({ def, branchId: isOverride ? branchId : null }, stored);
+        if (stored !== null) onNext({ def, branchId: isOverride ? branchId : null }, stored, note);
       }}
     >
       <div className="flex flex-col gap-3">
@@ -453,6 +471,14 @@ function EditDialog({
             inputMode={def.value_type === 'TEXT' ? 'text' : 'decimal'}
           />
         )}
+        <TextAreaField
+          label="Ghi chú lý do"
+          value={note}
+          onChange={(e) => setNote(e.target.value)}
+          error={noteError}
+          help="Không bắt buộc; lưu vào lịch sử thay đổi."
+          rows={2}
+        />
         <Alert tone="info">{def.description}</Alert>
       </div>
     </FormDialog>

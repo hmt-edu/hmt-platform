@@ -30,6 +30,8 @@ export type SettingHistoryRow = {
   old_value: string | null;
   new_value: string | null;
   actor_name: string | null;
+  /** Mig 974: ghi chú lý do của lần đổi. */
+  note?: string | null;
 };
 export type SettingHistoryPage = { total: number; rows: SettingHistoryRow[] };
 
@@ -185,3 +187,8 @@ export function generalScopeText(
     ? `${head} Chưa cơ sở nào ghi đè.`
     : `${head} ${codes.join(', ')} đang ghi đè nên giữ giá trị riêng.`;
 }
+
+/** QT-L3: ghi chú lý do khi đổi tham số, tối đa 500 ký tự (trùng ràng buộc ở máy chủ, mig 974). */
+export const SETTING_NOTE_MAX = 500; // allow-number: độ dài tối đa ghi chú, trùng ràng buộc cột
+export const settingNoteError = (note: string): string | null =>
+  note.trim().length > SETTING_NOTE_MAX ? `Ghi chú tối đa ${SETTING_NOTE_MAX} ký tự.` : null;

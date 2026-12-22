@@ -10,6 +10,7 @@ import {
   historyActor,
   historyScope,
   inputError,
+  settingNoteError,
   rangeLabel,
   toInputText,
   type SettingDef,
@@ -142,5 +143,13 @@ describe('generalScopeText (QT-L3)', () => {
   });
   it('không cơ sở nào ghi đè', () => {
     expect(generalScopeText(branches, [])).toBe('Áp cho 3 cơ sở. Chưa cơ sở nào ghi đè.');
+  });
+});
+
+describe('settingNoteError (QT-L3, mig 974)', () => {
+  it('ghi chú không bắt buộc, quá dài thì báo', () => {
+    expect(settingNoteError('')).toBeNull();
+    expect(settingNoteError('Theo chính sách mới')).toBeNull();
+    expect(settingNoteError('a'.repeat(501))).toBe('Ghi chú tối đa 500 ký tự.');
   });
 });
