@@ -90,6 +90,13 @@ describe('Bộ lọc danh sách lớp (LOP-01)', () => {
     expect(classSortParam('code', 'desc')).toBe('code_desc');
     expect(classSortParam('start', 'desc')).toBe('start_desc');
   });
+  it('sắp xếp theo Môn, Cơ sở, Sĩ số, Khai giảng hai chiều (mig 1010); cột khác về mặc định', () => {
+    expect(classSortParam('subject', 'asc')).toBe('subject_asc');
+    expect(classSortParam('branch', 'desc')).toBe('branch_desc');
+    expect(classSortParam('size', 'desc')).toBe('size_desc');
+    expect(classSortParam('start', 'asc')).toBe('start_asc');
+    expect(classSortParam('teacher', 'asc')).toBe('code_asc');
+  });
 });
 
 describe('scheduleSlots (lịch học ở danh sách Lớp, T13 một ô một thông tin)', () => {

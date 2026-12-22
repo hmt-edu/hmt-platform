@@ -345,3 +345,8 @@ Luật R-GIO-06, 07, 09, 11, 12; R-GV-05. Sổ giờ (`deduct_session_hours`) kh
 - Đóng lớp: `app.class_close_check(lớp)` (Lớp · Xem ở cơ sở lớp) liệt kê em còn giờ (ghi danh, số giờ) để hộp Đóng lớp báo trước và khoá nút; luật chặn vẫn ở `app.transition_class` (R-LOP-04).
 - Bảng Điểm danh: bấm lại ô «Vận hành» đang chọn thì xoá về trống khi buổi chưa Done (Chat chốt 22/12, dòng 106); buổi Done khoá như cũ.
 - Người trình không tự Xác nhận, Duyệt lớp của mình (Soi UX dòng 119, Chat chọn B 22/12): `app.transition_class` (chép bản 689) báo `HMT_LOP_TU_DUYET`, trừ Admin. Tham số `class_self_approval_allowed` (BOOL, mặc định Không, ghi đè theo cơ sở) cho cơ sở chỉ có một người duyệt. `supabase/seed.sql` chỉ bật Có ở local và CI (biến `hmt.cho_phep_seed_local`), staging và chạy thật theo mặc định.
+
+## Danh sách Lớp sắp xếp nhiều cột (migration 1010, Code D 23/12/2026)
+
+- Soi UX Đào tạo dòng 11: `app.list_classes` (chép bản 865) nhận thêm `p_sort` = `subject_asc|desc` (theo tên môn), `branch_asc|desc` (mã cơ sở), `size_asc|desc` (sĩ số đang xếp), `start_asc` (ngoài `code_asc|desc`, `start_desc`). Sắp ở máy chủ trên toàn bộ dòng đã lọc rồi mới phân trang; giá trị lạ về theo mã.
+- Kiểm thử: `1010_lop_sap_xep_cot`.

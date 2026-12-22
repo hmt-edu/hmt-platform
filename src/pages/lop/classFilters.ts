@@ -56,10 +56,12 @@ export function classTypeGroupKey(r: {
   return r.private_type_code ?? r.class_type_code;
 }
 
+/** Cột sắp được ở máy chủ (mig 1010, Soi UX Đào tạo dòng 11): Mã lớp, Môn, Cơ sở, Sĩ số, Khai giảng. */
+const SORTABLE_CLASS_KEYS = ['code', 'subject', 'branch', 'size', 'start'];
+
 export function classSortParam(key: string | null, direction: 'asc' | 'desc' | null): string {
-  if (key === 'code' && direction === 'desc') return 'code_desc';
-  if (key === 'start' && direction === 'desc') return 'start_desc';
-  return 'code_asc';
+  if (key === null || direction === null || !SORTABLE_CLASS_KEYS.includes(key)) return 'code_asc';
+  return `${key}_${direction}`;
 }
 
 /** Trường nhóm của giao diện Lớp (khoá cấu hình) → tên trường của app.class_group_counts. */
