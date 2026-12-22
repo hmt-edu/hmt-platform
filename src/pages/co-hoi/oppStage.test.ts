@@ -3,6 +3,7 @@ import { substageShort } from './oppConfig';
 import {
   lockedStageReason,
   planStageChange,
+  stageFootnote,
   stageIndex,
   substageChoicesForMove,
   substageDisplayCodes,
@@ -145,5 +146,16 @@ describe('substageShort', () => {
       'L5C · Huỷ test, không liên hệ được',
     );
     expect(substageShort('L5Z', undefined, stage)).toBe('L5Z');
+  });
+});
+
+// Soi UX TS dòng 32: hộp kéo sang L2 không kể chuyện L6, L8, L8D.
+describe('stageFootnote', () => {
+  it('chuyển sang L2 chỉ còn câu «chỉ đi tới»; sang L8 mới nói nhóm con L8', () => {
+    expect(stageFootnote('L2')).toBe(
+      'Giai đoạn đã qua bị khoá, cơ hội chỉ đi tới, không có Hoàn tác.',
+    );
+    expect(stageFootnote('L2')).not.toMatch(/L6|L8/);
+    expect(stageFootnote('L8')).toMatch(/Nhóm con L8/);
   });
 });
