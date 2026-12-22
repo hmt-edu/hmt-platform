@@ -210,6 +210,12 @@ function PolicyBody({
                             )}
                           </span>
                           <span className="text-caption text-fg-muted">{kindText(p)}</span>
+                          {/* Soi UX Bán hàng BH-L3 (dòng 7, mig 984): điều kiện áp dụng Admin ghi, chỉ để nhắc. */}
+                          {p.condition_note && (
+                            <span className="text-caption text-fg-muted">
+                              Điều kiện: {p.condition_note}
+                            </span>
+                          )}
                         </span>
                       }
                       checked={choice !== undefined}
