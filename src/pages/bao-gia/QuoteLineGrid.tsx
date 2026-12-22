@@ -129,10 +129,6 @@ export function QuoteLineGrid({
         p.package_type_codes.length === 0 ||
         p.package_type_codes.includes(row.packageType),
     );
-  const totalTextOf = (row: EditRow | undefined) => {
-    const c = row ? calcs[row.key] : undefined;
-    return c?.status === 'ok' ? `${percentText(c.totalPercent)}%` : '—';
-  };
 
   function pickPackage(row: EditRow, pkg: SellablePackage) {
     const modes = modesOfPrices(pkg.prices);
@@ -678,7 +674,9 @@ export function QuoteLineGrid({
             .find((r) => r.key === policyFor)
             ?.discounts.map((d) => ({ policyId: d.policyId, value: d.value })) ?? []
         }
-        totalText={totalTextOf(rows.find((r) => r.key === policyFor))}
+        opportunityId={opportunityId}
+        row={rows.find((r) => r.key === policyFor)}
+        cap={cap}
         onApply={(choices) => {
           const row = rows.find((r) => r.key === policyFor);
           if (!row) return;
