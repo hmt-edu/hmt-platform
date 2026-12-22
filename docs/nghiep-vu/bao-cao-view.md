@@ -159,3 +159,11 @@ Anh OK Q-117, Q-118 lúc 11:38 22/12; Chat cấp số 936 lúc 12:18. Kiểm th�
 - **Q-118:** `QUY_MO_LOP.value` = số **lớp nhóm** đang chạy (cũng là số «N lớp» ở dòng đầu Tổng quan). Thêm `private_students` (em khác nhau đang học ít nhất một lớp kèm riêng LR). `by_dim[].classes` chỉ lớp nhóm, thêm `private_classes`; hàng chỉ có kèm riêng hiện 0. «Học sinh trong lớp» giữ cả lượt kèm riêng; sĩ số TB, % lấp đầy chỉ lớp nhóm (như cũ). Thẻ «Lớp đang chạy» có dòng phụ «Kèm riêng: N học sinh đang học kèm».
 - `app.report_class_table(p_branch, p_limit, p_offset, p_class_kind)`: thêm lọc loại lớp `NHOM` / `RIENG` (trống: mọi lớp; giá trị khác lỗi `HMT_BAO_CAO_LOAI_LOP_SAI`). Bản 3 tham số đã xoá. Bảng lớp có nút [Tất cả · Lớp nhóm · Kèm riêng].
 - `app.bckd_mark_demo_opportunities(mã cơ sở, mã cơ hội[])` (hàm con, không cấp cho ai): đánh dấu `is_demo` cho cơ hội không có mã cũ cùng báo giá, đơn, phiếu thu, ghi danh nối với chúng (doanh số lọc theo dấu của đơn, học sinh đang học theo dấu của ghi danh). Chỉ staging: gọi cho 33 cơ hội tài khoản thử tạo ở CS1 (danh sách mã Migrate gửi 11:48 22/12).
+
+## Bổ sung: bước Chốt của phễu đếm cơ hội nạp ở L8; thẻ Lớp đang chạy hiện lại số lớp kèm riêng (migration 949)
+Chat cấp số và chốt luật lúc 15:06 22/12. Kiểm thử: `949_bckd_chot_co_hoi_nap_l8.test.sql`.
+- `app.bckd_cohort` (chép bản mig 917, chỉ đổi cột `closed`): cơ hội **nạp từ dữ liệu cũ** (`imported_at` có giá trị) đang ở giai đoạn L8, kể cả nhóm con L8D, là Chốt. Chốt tính theo ngày tạo như các bước khác; ngày tạo của cơ hội nạp là ngày gốc trong file (Q-60, mig 909). Cơ hội tạo trên hệ thống giữ luật cũ: có đơn Đã duyệt không phải đơn đầu kỳ.
+  - Áp cho mọi chỗ dùng tập cơ hội của phễu: M05, M06, phễu theo nguồn, phễu theo nhân sự.
+  - L8D nạp đã vào bước Chốt nên `is_l8d` của chúng là sai; ghi chú «chốt ngoài hệ thống» (L8D) không còn hiện cho các cơ hội này.
+  - «Bỏ dữ liệu nạp» vẫn bỏ hẳn các cơ hội nạp.
+- Thẻ «Lớp đang chạy» (Tổng quan, Chi tiết cơ sở) hiện lại dòng «N lớp nhóm · M kèm riêng» từ `group_classes`, `private_classes` (mig 936). Q-118 chỉ bỏ kèm riêng khỏi số lớn, không bỏ khỏi màn. Dòng «Kèm riêng: N học sinh đang học kèm» giữ nguyên.
