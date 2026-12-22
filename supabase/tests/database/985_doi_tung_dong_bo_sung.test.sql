@@ -175,7 +175,9 @@ select is(pg_temp.err($$select app.legacy_rows_without_ref('CS5')$$), 'HMT_KHONG
 select pg_temp.claims(pg_temp.uid('admin'), 'aal2');
 select pg_temp.sudo($$delete from app.deployment_env$$);
 select is(pg_temp.err($$select app.legacy_rows_without_ref('CS5')$$), 'HMT_DOI_SOAT_CHUA_BAT', 'Chặn: đếm không mã cũ ngoài staging khi tham số tắt');
-select is(pg_temp.err($$select app.legacy_fp_so_du(null, 'muoi-thu-0985-abcdef', null, 1)$$), '42501', 'Chặn: hàm con không gọi thẳng được');
+-- throws_ok chạy bằng vai hiện tại (authenticated); pg_temp.err là security definer nên không dùng ở đây.
+select throws_ok($$select app.legacy_fp_so_du(null, 'muoi-thu-0985-abcdef', null, 1)$$, '42501', null,
+                 'Chặn: hàm con không gọi thẳng được');
 
 select * from finish();
 rollback;
