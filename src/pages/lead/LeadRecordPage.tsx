@@ -71,7 +71,13 @@ import { changeLeadStage, useLeadCancelOptions } from './useLeadData';
 import { LeadStageDialog } from './LeadStageDialog';
 import { RestoreLeadDialog } from './BulkLeadDialogs';
 import { CancelLeadDialog } from './CancelLeadDialog';
-import { SYSTEM_SUBSTAGE, canRestore, selectableSubstages } from './leadStage';
+import {
+  BACK_TO_FIRST_BLOCKED,
+  SYSTEM_SUBSTAGE,
+  blocksBackToFirst,
+  canRestore,
+  selectableSubstages,
+} from './leadStage';
 import { useLeadCatalogs } from './useCatalogs';
 import { duplicateGroups, type Duplicate } from './duplicates';
 import { FromLink } from '../../layout/FromLink';
@@ -394,6 +400,10 @@ function LeadRecordView({ record }: { record: LeadRecord | null }) {
 
   // Chọn giai đoạn: có nhóm con chọn tay thì hỏi nhóm con trước (R-CRM-41), không thì đổi luôn.
   function requestStage(stage: string) {
+    if (record && blocksBackToFirst(record.stage_code, stage, record.opportunities_total > 0)) {
+      toast({ tone: 'danger', title: BACK_TO_FIRST_BLOCKED });
+      return;
+    }
     if (selectableSubstages(catalogs, stage).length > 0) setStagePick(stage);
     else void moveStage(stage, null);
   }

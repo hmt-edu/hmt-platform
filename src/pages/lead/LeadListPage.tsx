@@ -49,7 +49,12 @@ import { importBatchOption } from './importBatch';
 import { LeadStageDialog } from './LeadStageDialog';
 import { BulkCancelLeadDialog, RestoreLeadDialog } from './BulkLeadDialogs';
 import { CancelLeadDialog } from './CancelLeadDialog';
-import { canRestore, selectableSubstages } from './leadStage';
+import {
+  BACK_TO_FIRST_BLOCKED,
+  blocksBackToFirst,
+  canRestore,
+  selectableSubstages,
+} from './leadStage';
 import {
   changeLeadStage,
   exportLeads,
@@ -255,6 +260,10 @@ export function LeadListPage() {
   function requestMove(card: BoardCard, from: string, to: string, fromName: string) {
     if (moving.current) return;
     if (from === to) return;
+    if (blocksBackToFirst(from, to, card.has_opportunity === true)) {
+      toast({ tone: 'danger', title: BACK_TO_FIRST_BLOCKED });
+      return;
+    }
     if (selectableSubstages(catalogs, to).length > 0) setStageMove({ card, from, to, fromName });
     else void moveCard(card, from, to, fromName, null);
   }
