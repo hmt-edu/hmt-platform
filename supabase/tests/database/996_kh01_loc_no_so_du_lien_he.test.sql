@@ -70,7 +70,10 @@ select pg_temp.claims(pg_temp.uid('cskh'), 'aal1');
 select is(pg_temp.err($$select app.list_parents('{"balance_sign": "NO"}')$$), 'HMT_KHONG_CO_QUYEN', 'KH-01 (996) chặn: không có quyền Phiếu thu thì không lọc Còn nợ');
 select is(pg_temp.err($$select app.parent_group_counts('{"balance_sign": "THUA"}', array['branch'])$$), 'HMT_KHONG_CO_QUYEN', 'KH-01 (996) chặn: Group By cũng chặn lọc số dư');
 select is(pg_temp.err($$select app.list_parents(jsonb_build_object('last_contact_before', current_date))$$), null, 'KH-01 (996): lọc Lần liên hệ cuối không cần quyền tiền');
+-- Gọi bằng vai authenticated (bài chạy bằng chủ sở hữu thì không thấy quyền bị thu).
+set local role authenticated;
 select is(pg_temp.err($$select app.parent_extra_match(gen_random_uuid(), null, null)$$), '42501', 'KH-01 (996) chặn: người dùng không gọi thẳng hàm điều kiện');
+reset role;
 
 select * from finish();
 rollback;
