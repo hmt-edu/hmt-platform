@@ -1,6 +1,6 @@
 // Đối soát TỪNG DÒNG (16.7, mig 935). Chạy trên máy người kiểm sau khi nạp lên staging:
 //   node scripts/doi-soat/tung-dong-cli.ts --nap <NAP_*.xlsx> --db <file xuất kiểm tra .json> --co-so CS5
-//     [--loai hoc_sinh,lop,ghi_danh,co_hoi] [--co-hoi <xlsx|csv cơ hội>] [--ra <thư mục>]
+//     [--loai hoc_sinh,lop,ghi_danh,co_hoi,doanh_so] [--co-hoi <xlsx|csv cơ hội>] [--doanh-so <xlsx|csv doanh số lịch sử>] [--ra <thư mục>]
 //   --db là file «Xuất kiểm tra đối soát» tải ở màn Nhập dữ liệu (có phần TUNG_DONG).
 //   Muối đọc từ biến môi trường HMT_DOI_SOAT_SALT (chuỗi hiện một lần khi xuất; không nhận qua dòng lệnh).
 // Ghi TUNG_DONG_<co_so>.csv (ma_cu_bam, loai, ket_qua, truong_lech, truong_chua_so, truong_khong_so) vào --ra; in số đếm theo loại.
@@ -32,7 +32,7 @@ const coSo = arg('--co-so')?.toUpperCase();
 const ra = arg('--ra') ?? '.';
 const loaiChon = (arg('--loai')?.split(',') ?? LOAI_DOI_SOAT) as LoaiDoiSoat[];
 
-if (!muoi || !dbPath || !coSo || (!nap && !arg('--co-hoi'))) {
+if (!muoi || !dbPath || !coSo || (!nap && !arg('--co-hoi') && !arg('--doanh-so'))) {
   console.error('Thiếu tham số: --nap, --db, --co-so và biến HMT_DOI_SOAT_SALT.');
   process.exit(2);
 }
@@ -52,9 +52,14 @@ if (!phan?.TUNG_DONG) {
 const tatCa: DongKetQua[] = [];
 for (const loai of loaiChon) {
   if (!LOAI_DOI_SOAT.includes(loai)) continue;
-  const nguon = loai === 'co_hoi' ? (arg('--co-hoi') ?? nap) : nap;
+  // Cơ hội và doanh số lịch sử có thể là tệp riêng (đọc tab đầu); không có thì lấy tab trong file nạp.
+  const tepRieng =
+    loai === 'co_hoi' ? arg('--co-hoi') : loai === 'doanh_so' ? arg('--doanh-so') : undefined;
+  // Doanh số lịch sử thường là tệp riêng: không truyền --doanh-so và không chọn rõ trong --loai thì bỏ qua (file nạp thường không có tab).
+  if (loai === 'doanh_so' && !tepRieng && !arg('--loai')?.split(',').includes('doanh_so')) continue;
+  const nguon = tepRieng ?? nap;
   if (!nguon) continue;
-  let dong = docBangFile(nguon, loai === 'co_hoi' && arg('--co-hoi') ? undefined : TAB_NAP[loai]);
+  let dong = docBangFile(nguon, tepRieng ? undefined : TAB_NAP[loai]);
   if (loai === 'hoc_sinh' && nap) dong = ghepTenPhuHuynh(dong, docBangFile(nap, '01_PHUHUYNH'));
   const kq = soTungDong(loai, dong, phan.TUNG_DONG[loai] ?? [], muoi, coSo);
   tatCa.push(...kq);

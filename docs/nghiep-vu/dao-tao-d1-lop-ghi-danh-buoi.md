@@ -328,3 +328,10 @@ Luật R-GIO-06, 07, 09, 11, 12; R-GV-05. Sổ giờ (`deduct_session_hours`) kh
 - `app.class_cancel_preview(lớp)` (Lớp · Xem): `{sessions, students}` cho hộp Huỷ lớp nêu hậu quả.
 - Chưa đổi: Group By theo tình trạng vẫn gom theo mã; cổng Giáo viên chỉ hiện «Huỷ»; màn Ngày nghỉ dùng nhãn theo mã.
 - Kiểm thử: `supabase/tests/database/943_huy_lop_buoi_theo_lop.test.sql`.
+
+## Dời buổi: chặn ngày đã qua (migration 944, Soi UX 22/12)
+- `app.move_session`: dời sang ngày trước hôm nay (giờ Việt Nam) bị chặn `HMT_BUOI_NGAY_DA_QUA`. Giữ nguyên ngày cũ (buổi đã qua chưa Done, chỉ đổi giờ, phòng) vẫn được. Ngày trước ngày khai giảng của lớp: CHỈ cảnh báo, thêm câu vào `warnings` của kết quả.
+- `app.session_move_check` trả thêm `past_date` (ngày bị chặn) và `before_start` (câu cảnh báo trước khai giảng hoặc null). Hàm con nội bộ: `app.session_move_is_past`, `app.session_move_before_start_warning` (không cấp cho giao diện).
+- Không đổi: phiếu Đổi lịch đã duyệt (`app.apply_session_move`, mig 429) không chặn ngày đã qua.
+- Hộp Dời buổi: khoá Xác nhận khi ngày đã qua hoặc không đổi gì (`canSubmitMove`), hiện cảnh báo trước khai giảng.
+- Kiểm thử: `supabase/tests/database/944_doi_buoi_chan_ngay_da_qua.test.sql`, `src/pages/buoi/sessionLogic.test.ts`.

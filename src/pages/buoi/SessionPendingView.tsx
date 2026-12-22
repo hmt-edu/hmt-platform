@@ -11,7 +11,9 @@ import { useToast } from '../../ui/toastContext';
 import type { ListState, ViewMode } from '../../list/types';
 import { errorOf, useIntSetting } from '../../lib/db';
 import { useDebounced } from '../../lib/useDebounced';
+import { ViewBranchChip } from '../../layout/ViewBranchChip';
 import { useAccess } from '../../nav/AccessContext';
+import { withViewBranch } from '../../nav/viewBranch';
 import { buildPendingConfig } from './sessionConfig';
 import { PENDING_GROUP_FIELD_OF, buildPendingFilters, pendingGroupFilter } from './sessionLogic';
 import type { PendingRow } from './sessionTypes';
@@ -28,9 +30,11 @@ export function SessionPendingView({ state, onStateChange }: Props) {
   const [view, setView] = useListMemory<ViewMode>('pendingView', 'list', isViewMode);
   const [paging, setPaging] = useListMemory('pendingPaging', { key: '', page: 0 }, isPlainObject);
   const debouncedSearch = useDebounced(state.search);
+  // UX-K02: ô «Cơ sở đang xem» ở thanh trên là phạm vi của danh sách, cả khi lọc nhanh «Chưa hoàn tất».
+  const { branchFilter } = access;
   const filters = useMemo(
-    () => buildPendingFilters({ ...state, search: debouncedSearch }),
-    [state, debouncedSearch],
+    () => withViewBranch(buildPendingFilters({ ...state, search: debouncedSearch }), branchFilter),
+    [state, debouncedSearch, branchFilter],
   );
   const pagingKey = JSON.stringify(filters);
   const page = paging.key === pagingKey ? paging.page : 0;
@@ -77,6 +81,7 @@ export function SessionPendingView({ state, onStateChange }: Props) {
     <>
       <ListScreen
         {...bulkDone.listProps}
+        belowToolbar={<ViewBranchChip branchId={branchFilter} />}
         config={config}
         state={state}
         onStateChange={onStateChange}
