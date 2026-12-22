@@ -102,7 +102,10 @@ begin
     perform app.raise_error('HMT_BAO_LUU_NGAY_SAI', 'Ngày học lại phải sau hôm nay.');
   end if;
   -- Luật R-GD-09: một lần không quá reservation_max_months tháng.
-  if p_return > (v_start + make_interval(months => v_max))::date then
+  -- 990 (Chat 00:10 23/12): ghi danh Bảo lưu theo dữ liệu cũ bắt đầu đúng ngày cũ thì tính số tháng từ HÔM NAY
+  -- (ngày cũ có thể đã quá số tháng, nếu tính từ ngày cũ thì cơ sở không lập được phiếu).
+  if p_return > (case when p_extends_hold_id is null and app.enrollment_is_legacy_hold(e) and v_start = e.legacy_hold_from
+                      then v_today else v_start end + make_interval(months => v_max))::date then
     perform app.raise_error('HMT_BAO_LUU_QUA_THOI_GIAN', format('Bảo lưu mỗi lần tối đa %s tháng.', v_max));
   end if;
   if p_extends_hold_id is null then

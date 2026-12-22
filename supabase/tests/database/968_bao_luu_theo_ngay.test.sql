@@ -164,7 +164,8 @@ select pg_temp.sudo($$create function pg_temp.hset(p_id uuid, p_start date, p_en
   as 'update app.enrollment_hold set start_date = p_start, end_date = p_end where id = p_id'$$);
 select pg_temp.sudo($$create function pg_temp.jobs() returns integer language sql security definer as 'select count(*)::int from cron.job where jobname = ''hmt-enrollment-hold-daily'''$$);
 select pg_temp.sudo($$create function pg_temp.lastrun() returns text language sql security definer
-  as 'select concat_ws(''|'', count(*) filter (where finished_at is not null), count(*) filter (where jsonb_array_length(errors) > 0)) from app.enrollment_hold_run'$$);
+  as 'select concat_ws(''|'', count(*) filter (where finished_at is not null), count(*) filter (where jsonb_array_length(errors) > 0)) from app.enrollment_hold_run where started_at = now()'$$);
+-- Chat 00:10 23/12: chỉ đếm lượt của chính bài này (started_at = thời điểm giao dịch của bài), không lẫn lượt lịch 00:05 thật đã ghi trong DB.
 select pg_temp.sudo($$grant execute on all functions in schema pg_temp to public$$);
 create temp table hd (key text primary key, id uuid);
 grant all on hd to public;

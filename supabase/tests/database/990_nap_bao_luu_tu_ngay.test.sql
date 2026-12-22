@@ -67,9 +67,11 @@ insert into gd select app.import_training_records('GHI_DANH', jsonb_build_array(
   pg_temp.gd(2, jsonb_build_object('ma_ghi_danh_cu', 'GD990-TU', 'bao_luu_tu', to_char(current_date - 60, 'YYYY-MM-DD'))),
   pg_temp.gd(5, jsonb_build_object('ma_ghi_danh_cu', 'GD990-TU2', 'bao_luu_tu', to_char(current_date - 60, 'YYYY-MM-DD'))),
   pg_temp.gd(6, jsonb_build_object('ma_ghi_danh_cu', 'GD990-TU3', 'bao_luu_tu', to_char(current_date - 10, 'YYYY-MM-DD'))),
+  -- Bảo lưu cũ từ 8 tháng trước (quá 6 tháng tối đa): số tháng tính từ hôm nay (Chat 00:10).
+  pg_temp.gd(7, jsonb_build_object('ma_ghi_danh_cu', 'GD990-CU', 'bao_luu_tu', to_char(current_date - interval '8 months', 'YYYY-MM-DD'))),
   pg_temp.gd(3, '{"ma_ghi_danh_cu":"GD990-DU","bao_luu_tu":"2026-11-02","bao_luu_den":"2027-06-30"}'),
   pg_temp.gd(4, '{"ma_ghi_danh_cu":"GD990-TRONG"}')), true, 'gd.csv');
-select is((select (j ->> 'imported') || '/' || (j ->> 'errors') from gd), '5/0', 'Năm ghi danh Bảo lưu nạp được');
+select is((select (j ->> 'imported') || '/' || (j ->> 'errors') from gd), '6/0', 'Sáu ghi danh Bảo lưu nạp được');
 
 -- Luật 990: có ngày bắt đầu, không có hạn → giữ ngày bắt đầu, không tạo bảo lưu giả, vẫn cảnh báo lập phiếu tay.
 select is((select legacy_hold_from from app.enrollment where legacy_ref = 'GD990-TU'), current_date - 60,
@@ -125,6 +127,13 @@ select is(pg_temp.err($$select pg_temp.ahd(pg_temp.e('GD990-TU2'), current_date 
 select is(pg_temp.err($$select pg_temp.ahd(pg_temp.e('GD990-TU3'), current_date + 5, current_date + 30)$$), 'HMT_BAO_LUU_NGAY_SAI',
           '990 chặn: đang bảo lưu theo dữ liệu cũ thì ngày bắt đầu không được sau hôm nay');
 select is(pg_temp.legacy('GD990-TU2'), current_date - 60, '990: lần bị chặn không đổi ngày dữ liệu cũ');
+-- Chat 00:10: bảo lưu cũ quá số tháng tối đa: tính từ hôm nay.
+select is(pg_temp.err($$select pg_temp.ahd(pg_temp.e('GD990-CU'), pg_temp.legacy('GD990-CU'), (current_date + interval '7 months')::date)$$),
+          'HMT_BAO_LUU_QUA_THOI_GIAN', '990 chặn: dữ liệu cũ vẫn tối đa 6 tháng, tính từ hôm nay');
+select lives_ok($$select pg_temp.ahd(pg_temp.e('GD990-CU'), pg_temp.legacy('GD990-CU'), current_date + 30)$$,
+                '990 được: bảo lưu cũ từ 8 tháng trước vẫn lập được, số tháng tính từ hôm nay');
+select is(pg_temp.err($$select pg_temp.ahd(pg_temp.e('GD990-TU2'), current_date - 20, (current_date - 20 + interval '7 months')::date)$$),
+          'HMT_BAO_LUU_QUA_THOI_GIAN', '990 chặn: ngày bắt đầu khác ngày cũ thì số tháng tính từ ngày bắt đầu như 968');
 
 -- Lúc tạo phiếu kiểm sớm cùng luật ngày: ngày dữ liệu cũ qua được ở hàm kiểm.
 select is(app.enrollment_hold_check_dates((select e from app.enrollment e where id = pg_temp.e('GD990-TU2')), current_date - 60, current_date + 30, null),
