@@ -347,7 +347,10 @@ function LeadRecordView({ record }: { record: LeadRecord | null }) {
               action: {
                 label: 'Hoàn tác',
                 onClick: () => {
-                  void changeLeadStage(supabase, record.id, previous.stage, previous.substage)
+                  void changeLeadStage(supabase, record.id, previous.stage, previous.substage, {
+                    stage,
+                    substage,
+                  })
                     .then(refreshRecord)
                     .then(() => toast({ title: 'Đã hoàn tác.' }))
                     .catch((e: unknown) =>
@@ -384,7 +387,10 @@ function LeadRecordView({ record }: { record: LeadRecord | null }) {
         action: {
           label: 'Hoàn tác',
           onClick: () => {
-            void changeLeadStage(supabase, record.id, record.stage_code, previous)
+            void changeLeadStage(supabase, record.id, record.stage_code, previous, {
+              stage: record.stage_code,
+              substage: next === '' ? null : next,
+            })
               .then(refreshRecord)
               .then(() => toast({ title: 'Đã hoàn tác.' }))
               .catch((e: unknown) => toast({ tone: 'danger', title: errorOf(e).message }));
@@ -401,7 +407,7 @@ function LeadRecordView({ record }: { record: LeadRecord | null }) {
   async function completeWith(id: string, args: CompleteArgs) {
     await completeAppointment(supabase, id, args);
     await refreshRecord();
-    toast({ title: 'Đã hoàn thành lịch hẹn.', action: undoAppointment(id) });
+    toast({ title: 'Đã hoàn thành lịch hẹn.', action: undoAppointment(id, 'HOAN_THANH') });
   }
 
   /** Nút "Cơ hội": một cơ hội thì mở thẳng bản ghi, nhiều thì mở danh sách đã lọc theo lead (K3, smart button). */
@@ -1309,7 +1315,7 @@ function LeadRecordView({ record }: { record: LeadRecord | null }) {
             .then(refreshRecord)
             .then(() => {
               setCanceling(null);
-              toast({ title: 'Đã huỷ lịch hẹn.', action: undoAppointment(canceling.id) });
+              toast({ title: 'Đã huỷ lịch hẹn.', action: undoAppointment(canceling.id, 'HUY') });
             })
             .catch((e: unknown) => setCancelError(errorOf(e).message))
             .finally(() => setCancelBusy(false));

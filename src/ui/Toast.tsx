@@ -1,6 +1,7 @@
 // Thông báo nổi sau một thao tác (.hmt-toast của gói): nền tối, chữ trắng, có thể kèm nút (Hoàn tác, Thử lại).
 // 5 giây, 8 giây khi có nút, lỗi không tự ẩn; tối đa ba cái, cái mới đẩy cái cũ.
-import { useCallback, useState, type ReactNode } from 'react';
+// Toast có nút (Hoàn tác…) tắt khi rời màn: nút chỉ đúng cho bản ghi vừa thao tác trên màn đó (Soi UX 22/12, Chat 12:48).
+import { useCallback, useEffect, useState, type ReactNode } from 'react';
 import { Toast as RadixToast } from 'radix-ui';
 import { Icon, type IconName } from './icons';
 import { ToastContext, type ToastInput, type ToastTone } from './toastContext';
@@ -19,8 +20,19 @@ const TONE_ICON: Record<ToastTone, { icon: IconName; className: string }> = {
 
 type ToastItem = ToastInput & { id: number };
 
-export function ToastProvider({ children }: { children: ReactNode }) {
+export function ToastProvider({
+  children,
+  subscribeNavigation,
+}: {
+  children: ReactNode;
+  /** Đăng ký nghe đổi màn (đường dẫn); trả hàm huỷ đăng ký. Đổi màn thì tắt mọi toast có nút. */
+  subscribeNavigation?: ((onChange: () => void) => () => void) | undefined;
+}) {
   const [items, setItems] = useState<ToastItem[]>([]);
+  useEffect(
+    () => subscribeNavigation?.(() => setItems((current) => current.filter((t) => !t.action))),
+    [subscribeNavigation],
+  );
   const show = useCallback((toast: ToastInput) => {
     setItems((current) =>
       [...current, { ...toast, id: Date.now() + Math.random() }].slice(-MAX_VISIBLE),

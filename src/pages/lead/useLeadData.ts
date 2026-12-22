@@ -190,17 +190,22 @@ export function useLeafRows<Row = LeadRow>(
   return { leaves, toggle, more };
 }
 
-/** Đổi giai đoạn lead (kéo thả Kanban, Hoàn tác). Hàm trong cơ sở dữ liệu kiểm quyền và luật C4D. */
+/**
+ * Đổi giai đoạn lead (kéo thả Kanban, Hoàn tác). Hàm trong cơ sở dữ liệu kiểm quyền và luật C4D.
+ * expect (Hoàn tác trên toast): giai đoạn, nhóm con mà thao tác vừa đặt; lead đã đổi tiếp (kể cả đã tạo cơ hội) thì máy chủ từ chối.
+ */
 export async function changeLeadStage(
   supabase: SupabaseClient,
   id: string,
   stage: string,
   substage: string | null,
+  expect?: { stage: string; substage: string | null },
 ): Promise<void> {
   await rpc<null>(supabase, 'change_lead_stage', {
     p_id: id,
     p_stage_code: stage,
     p_substage_code: substage,
+    ...(expect ? { p_expect_stage: expect.stage, p_expect_substage: expect.substage } : {}),
   });
 }
 
