@@ -174,7 +174,9 @@ export function QuoteLineGrid({
         return (
           <span
             key={d.policyId}
-            className="flex items-center gap-1.5 rounded-tag bg-surface-subtle px-2 py-0.5 text-caption whitespace-nowrap"
+            // Soi UX Bán hàng BH-L3 (dòng 6): chip dài («Ưu đãi lộ trình 10% · tối đa 10%») bị cắt trong ô rộng cố định; nay
+            // chữ trong chip gập dòng, không cắt.
+            className="flex max-w-full flex-wrap items-center gap-1.5 rounded-tag bg-surface-subtle px-2 py-0.5 text-caption"
           >
             {d.name}
             {policy?.kind === 'PERCENT' && !policy.fixed_value && (
@@ -268,7 +270,8 @@ export function QuoteLineGrid({
   const discountCell = (row: EditRow, index: number) => {
     const limit = limitIssues.find((i) => i.rowKey === row.key);
     return (
-      <span className="flex w-[280px] flex-col gap-1 whitespace-normal">
+      // BH-L3 (dòng 6): chip đã gập dòng được nên ô hẹp lại (280 → 240px) để bảng gói gần vừa khung hơn.
+      <span className="flex w-[240px] flex-col gap-1 whitespace-normal">
         <span className="flex flex-wrap items-center gap-1.5">{discountChips(row, index)}</span>
         {limit && (
           <span role="alert" className="text-caption text-on-danger-subtle">
