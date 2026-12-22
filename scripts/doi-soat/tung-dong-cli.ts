@@ -1,6 +1,6 @@
 // Đối soát TỪNG DÒNG (16.7, mig 935). Chạy trên máy người kiểm sau khi nạp lên staging:
 //   node scripts/doi-soat/tung-dong-cli.ts --nap <NAP_*.xlsx> --db <file xuất kiểm tra .json> --co-so CS5
-//     [--loai hoc_sinh,lop,ghi_danh,co_hoi,doanh_so] [--co-hoi <xlsx|csv cơ hội>] [--doanh-so <xlsx|csv doanh số lịch sử>] [--ra <thư mục>]
+//     [--loai phu_huynh,hoc_sinh,lop,ghi_danh,so_du,co_hoi,doanh_so] [--co-hoi <xlsx|csv cơ hội>] [--doanh-so <xlsx|csv doanh số lịch sử>] [--ra <thư mục>]
 //   --db là file «Xuất kiểm tra đối soát» tải ở màn Nhập dữ liệu (có phần TUNG_DONG).
 //   Muối đọc từ biến môi trường HMT_DOI_SOAT_SALT (chuỗi hiện một lần khi xuất; không nhận qua dòng lệnh).
 // Ghi TUNG_DONG_<co_so>.csv (ma_cu_bam, loai, ket_qua, truong_lech, truong_chua_so, truong_khong_so) vào --ra; in số đếm theo loại.
@@ -38,7 +38,15 @@ if (!muoi || !dbPath || !coSo || (!nap && !arg('--co-hoi') && !arg('--doanh-so')
 }
 
 type FileXuat = {
-  branches?: Record<string, { TUNG_DONG?: Record<string, DongDb[]>; TUNG_DONG_LOI?: string }>;
+  branches?: Record<
+    string,
+    {
+      TUNG_DONG?: Record<string, DongDb[]>;
+      TUNG_DONG_LOI?: string;
+      // Mig 985: số bản ghi KHÔNG có mã cũ theo bảng (app.legacy_rows_without_ref); sau dọn + nạp phải bằng 0.
+      KHONG_MA_CU?: Record<string, number>;
+    }
+  >;
 };
 const xuat = JSON.parse(readFileSync(dbPath, 'utf8')) as FileXuat;
 const phan = xuat.branches?.[coSo];
@@ -81,6 +89,15 @@ for (const loai of loaiChon) {
         : ''),
   );
 }
+// Chiều ngược ngoài mã cũ (mig 985): bản ghi trên staging không thuộc file nạp nào.
+const khongMa = Object.entries(phan.KHONG_MA_CU ?? {});
+const conKhongMa = khongMa.filter(([, n]) => n > 0);
+console.log(
+  phan.KHONG_MA_CU
+    ? `${coSo} không có mã cũ: ${khongMa.map(([b, n]) => `${b} ${n}`).join(', ')}` +
+        (conKhongMa.length ? ' · CÓ BẢN GHI NGOÀI FILE NẠP' : ' · đủ 0')
+    : `${coSo} không có mã cũ: file xuất chưa có phần KHONG_MA_CU (xuất lại sau mig 985)`,
+);
 mkdirSync(ra, { recursive: true });
 writeFileSync(join(ra, `TUNG_DONG_${coSo}.csv`), thanhCsv(tatCa));
-process.exit(tatCa.every((r) => r.ket_qua === 'KHỚP') ? 0 : 1);
+process.exit(tatCa.every((r) => r.ket_qua === 'KHỚP') && conKhongMa.length === 0 ? 0 : 1);
