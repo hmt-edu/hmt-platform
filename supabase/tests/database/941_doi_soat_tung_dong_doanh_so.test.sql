@@ -74,8 +74,9 @@ select pg_temp.claims(pg_temp.uid('sale5'), 'aal2');
 set local role authenticated;
 select is(pg_temp.err($$select app.legacy_row_fingerprints('doanh_so', 'CS5', 'muoi-thu-0941-abcdef')$$), 'HMT_KHONG_CO_QUYEN',
           'Chặn: nhân viên Sale không lấy mã băm doanh số');
-select is(pg_temp.err($$select app.legacy_fp_doanh_so((select id from app.branch where code = 'CS5'), 'muoi-thu-0941-abcdef', null, 10)$$), '42501',
-          'Chặn: hàm con không gọi thẳng được');
+-- Hàm pg_temp.err chạy quyền chủ (security definer) nên không thử gọi thẳng được: kiểm quyền gọi của vai authenticated.
+select is(has_function_privilege('authenticated', 'app.legacy_fp_doanh_so(uuid, text, text, integer)', 'execute'), false,
+          'Chặn: hàm con không gọi thẳng được (vai authenticated không có quyền gọi)');
 reset role;
 select pg_temp.claims(pg_temp.uid('admin'), 'aal2');
 set local role authenticated;
