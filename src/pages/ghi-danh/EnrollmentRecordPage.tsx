@@ -227,10 +227,15 @@ export function EnrollmentRecordPage() {
             <h3 className="text-caption font-semibold tracking-wide text-fg-muted uppercase">
               Quỹ giờ
             </h3>
-            <dl className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+            <dl className="grid grid-cols-2 gap-3 lg:grid-cols-5">
               <HourTile label="Giờ cấp" value={formatNumber(hours.granted)} />
               <HourTile label="Giờ tặng" value={formatNumber(hours.gifted)} />
               <HourTile label="Đã học" value={formatNumber(hours.used)} />
+              {/* Mig 980 (Soi UX GD-02 dòng 29): Cấp + Tặng − Học ± Điều chỉnh = Còn lại. */}
+              <HourTile
+                label="Điều chỉnh"
+                value={`${(hours.adjusted ?? 0) > 0 ? '+' : ''}${formatNumber(hours.adjusted ?? 0)}`}
+              />
               <HourTile label="Còn lại" value={`${formatNumber(hours.remaining)} giờ`} highlight />
             </dl>
           </section>

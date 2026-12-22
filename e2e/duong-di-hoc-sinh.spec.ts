@@ -225,7 +225,10 @@ test('Đường đi trọn: ghi danh 3 giờ, chốt lịch, điểm danh, nhậ
     await showAllColumns(page);
     const row = page.getByRole('row').filter({ hasText: STUDENT });
     await expect(row).toBeVisible();
-    await expect(row.getByText(String(START_HOURS - SESSION_HOURS), { exact: true })).toBeVisible();
+    // Mig 980: cột Giờ còn viết số kiểu Việt («1,5») như mọi ô giờ khác.
+    await expect(
+      row.getByText((START_HOURS - SESSION_HOURS).toLocaleString('vi-VN'), { exact: true }),
+    ).toBeVisible();
   });
 
   await test.step('Màn buổi hiện tình trạng Hoàn thành', async () => {

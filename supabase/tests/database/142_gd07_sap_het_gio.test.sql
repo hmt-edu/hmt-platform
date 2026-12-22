@@ -117,8 +117,12 @@ select pg_temp.sudo($$insert into app.upsale_ticket (code, branch_id, student_id
 select is((select r ->> 'upsale_code' from jsonb_array_elements(app.list_expiring_enrollments('{}'::jsonb) -> 'rows') r where r ->> 'student_id' = pg_temp.st(1)::text), 'TT142001', 'Có phiếu tái tục đang mở: hiện mã ở cột Phiếu tái tục');
 
 select is((select r ->> 'student_id' from jsonb_array_elements(app.list_expiring_enrollments('{}'::jsonb) -> 'rows') r where r ->> 'student_id' = pg_temp.st(2)::text), null, 'Còn 40 giờ, xa ngưỡng: không hiện');
+-- Mig 980 (Chat 20:52): hết giờ dự kiến tính như GD-02 (lịch buổi thật trước, thiếu thì Time Table): so với bản ghi ghi danh.
+select pg_temp.sudo($$create function pg_temp.rec142(p_student uuid) returns date language sql security definer as
+  'select (app.enrollment_record(e.id) -> ''enrollment'' ->> ''expected_end_date'')::date from app.enrollment e where e.student_id = p_student order by e.created_at limit 1'$$);
+select pg_temp.sudo($$grant execute on function pg_temp.rec142(uuid) to public$$);
 select is((select (r ->> 'projected_end')::date from jsonb_array_elements(app.list_expiring_enrollments('{}'::jsonb) -> 'rows') r where r ->> 'student_id' = pg_temp.st(1)::text),
-          (now() at time zone 'Asia/Ho_Chi_Minh')::date + 14, 'Hết giờ dự kiến = hôm nay + 3 giờ / 1,5 giờ mỗi tuần x 7 ngày');
+          pg_temp.rec142(pg_temp.st(1)), '980: Hết giờ dự kiến ở GD-07 cùng ngày với bản ghi ghi danh (lịch buổi thật)');
 select is((select r ->> 'projected_end' from jsonb_array_elements(app.list_expiring_enrollments('{}'::jsonb) -> 'rows') r where r ->> 'student_id' = pg_temp.st(3)::text), null, 'Hết giờ rồi: không có ngày dự kiến');
 select is((app.list_expiring_enrollments('{"status": ["HET_GIO"]}'::jsonb) ->> 'total')::int, 1, 'Lọc theo tình trạng Hết giờ');
 select is((app.list_expiring_enrollments('{"search": "GD7 1"}'::jsonb) ->> 'total')::int, 1, 'Tìm theo tên em');
