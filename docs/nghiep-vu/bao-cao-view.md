@@ -170,3 +170,7 @@ Anh OK Q-117, Q-118 lúc 11:38 22/12; Chat cấp số 936 lúc 12:18. Kiểm th�
 - `app.report_class_table`: `total` đếm theo nhóm; thêm `row_total` (số dòng, mỗi lớp Đại, Hình một dòng); nút «Xem cả N lớp» của giao diện dùng số dòng.
 - Không đổi: M13 (đã đếm em khác nhau), M14, M15.
 - Kiểm thử: `supabase/tests/database/960_bckd_dem_lop_theo_nhom.test.sql`.
+
+### Mig 970: «Số lớp cần chú ý» tách lớp nhóm và kèm riêng (Soi UX báo cáo Lô 2 dòng 3)
+- `app.bckd_t1_m17` (bản mig 963): `by_branch[]` thêm `group_total`, `group_bad`, `private_total`, `private_bad`. Lớp kèm riêng là loại `LR`, đơn vị lớp như `QUY_MO_LOP` (nhóm Đại + Hình là một lớp, mig 960). `value`, `total` giữ nghĩa cũ (cả hai loại).
+- Giao diện Tổng quan ghi «x/12 lớp nhóm · y/z kèm riêng», cùng mẫu số với «Quy mô lớp». Kiểm thử: `970_bckd_m17_tach_lop_nhom_kem_rieng.test.sql`.

@@ -26,6 +26,7 @@ import { monthLabel, monthShort, shiftMonth, type SectionKey } from '../reportNa
 import {
   branchRates,
   cmpLabelOf,
+  weakClassText,
   joinBranches,
   lossTable,
   mergeMetrics,
@@ -1398,7 +1399,13 @@ function Lop({ m, ctx }: { m: SectionResult['metrics']; ctx: Ctx }) {
     fill: num(r.fill_bad) ?? 0,
     attend: num(r.attend_bad) ?? 0,
     renew: num(r.renew_bad) ?? 0,
+    // Mig 970 (Soi UX báo cáo Lô 2 dòng 3): tách lớp nhóm và kèm riêng, cùng mẫu số với «Quy mô lớp». DB cũ chưa có thì coi như toàn lớp nhóm.
+    groupBad: num(r.group_bad) ?? num(r.value) ?? 0,
+    groupTotal: num(r.group_total) ?? num(r.total) ?? 0,
+    privateBad: num(r.private_bad) ?? 0,
+    privateTotal: num(r.private_total) ?? 0,
   }));
+  const weakText = weakClassText;
   // Ngưỡng lấp đầy (bc_fill_low_pct, bc_fill_high_pct) cho chữ chú thích như bản mẫu.
   const lo = ctx.th.bc_fill_low_pct;
   const hi = ctx.th.bc_fill_high_pct;
@@ -1525,7 +1532,7 @@ function Lop({ m, ctx }: { m: SectionResult['metrics']; ctx: Ctx }) {
           eb="Số lớp cần chú ý · lớp đang chạy hôm nay"
           title={
             weakW && (weakW.value ?? 0) > 0
-              ? `${weakW.b.name} có ${fN(weakW.value ?? 0)}/${fN(weakW.total)} lớp chạm ít nhất một ngưỡng xấu`
+              ? `${weakW.b.name} có ${weakText(weakW)} chạm ít nhất một ngưỡng xấu`
               : 'Không lớp nào chạm ngưỡng xấu'
           }
           foot={
@@ -1543,7 +1550,7 @@ function Lop({ m, ctx }: { m: SectionResult['metrics']; ctx: Ctx }) {
               tip: {
                 title: x.b.name,
                 rows: [
-                  tipRow(x.b, 'Lớp cần chú ý', `${fN(x.value ?? 0)} / ${fN(x.total)}`),
+                  tipRow(x.b, 'Lớp cần chú ý', weakText(x)),
                   { n: 'Lấp đầy mức vắng', v: fN(x.fill) },
                   { n: 'Chuyên cần dưới ngưỡng', v: fN(x.attend) },
                   { n: 'Tái tục dưới ngưỡng', v: fN(x.renew) },
