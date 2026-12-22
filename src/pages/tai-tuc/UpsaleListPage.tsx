@@ -1,6 +1,8 @@
 // TT-01 Phiếu tái tục (danh sách và Kanban, khuôn K03, K04; canvas 9933 TT01, TT01_kanban): nối với list_upsale_tickets, upsale_board.
 // Lọc, phân trang làm ở máy chủ; chỉ giữ trang đang xem. Nút Tạo (TT-03) cho người có quyền Tạo; cột Xử lý có Giao (quyền Giao việc).
 // Bấm một dòng mở bản ghi phiếu (TT-02).
+import { withViewBranch } from '../../nav/viewBranch';
+import { ViewBranchChip } from '../../layout/ViewBranchChip';
 import { useMemo, useState } from 'react';
 import {
   isPlainObject,
@@ -55,9 +57,11 @@ export function UpsaleListPage() {
   const [paging, setPaging] = useListMemory('paging', { key: '', page: 0 }, isPlainObject);
 
   const debouncedSearch = useDebounced(state.search);
+  // UX-K02: ô «Cơ sở đang xem» ở thanh trên là phạm vi của danh sách (như Lead, Lớp, Ghi danh).
+  const viewBranch = access.branchFilter;
   const filters = useMemo(
-    () => buildUpsaleFilters({ ...state, search: debouncedSearch }),
-    [state, debouncedSearch],
+    () => withViewBranch(buildUpsaleFilters({ ...state, search: debouncedSearch }), viewBranch),
+    [state, debouncedSearch, viewBranch],
   );
   const pagingKey = JSON.stringify(filters);
   const page = paging.key === pagingKey ? paging.page : 0;
@@ -112,6 +116,7 @@ export function UpsaleListPage() {
   return (
     <>
       <ListScreen
+        belowToolbar={<ViewBranchChip branchId={viewBranch} />}
         config={config}
         state={state}
         onStateChange={setState}

@@ -29,6 +29,9 @@ import { useToast } from '../../ui/toastContext';
 import { formatDate } from '../../lib/format';
 import { vnToday } from '../../list/calendarLogic';
 import { FromLink } from '../../layout/FromLink';
+import { ViewBranchChip } from '../../layout/ViewBranchChip';
+import { useAccess } from '../../nav/AccessContext';
+import { withViewBranch } from '../../nav/viewBranch';
 
 const STATUS_OPTIONS: { value: ExpiringStatus; label: string }[] = [
   { value: 'SAP_HET_GIO', label: statusName('SAP_HET_GIO') },
@@ -111,6 +114,7 @@ const CONFIG: ListConfig<ExpiringRow> = {
 };
 
 export function ExpiringListPage() {
+  const { branchFilter } = useAccess();
   const pageSize = useIntSetting('list_page_size_default');
   const hoursThreshold = useIntSetting('upsale_hours_left_threshold');
   const daysThreshold = useIntSetting('upsale_days_left_threshold');
@@ -119,7 +123,7 @@ export function ExpiringListPage() {
   const search = useDebounced(state.search).trim();
   const status = state.quick.status ?? [];
   const statusKey = status.join(',');
-  const pagingKey = `${search}|${statusKey}`;
+  const pagingKey = `${search}|${statusKey}|${branchFilter ?? ''}`;
   const page = paging.key === pagingKey ? paging.page : 0;
   const setPage = (next: number) => setPaging({ key: pagingKey, page: next });
   // Group By ở máy chủ: số đếm từ expiring_group_counts, dòng tải khi mở nhóm lá (list_expiring_enrollments).
@@ -129,13 +133,14 @@ export function ExpiringListPage() {
   );
   const grouped = groupFields.length > 0;
   const [tick, setTick] = useState(0);
+  // UX-K02 (mig 940): ô «Cơ sở đang xem» ở thanh trên là phạm vi của danh sách (như Lead, Lớp, Ghi danh).
   const filters = useMemo(
-    () => ({ status: status.length > 0 ? status : null, search }),
+    () => withViewBranch({ status: status.length > 0 ? status : null, search }, branchFilter),
     // statusKey đổi khi bộ lọc nhanh đổi.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [statusKey, search],
+    [statusKey, search, branchFilter],
   );
-  const list = useExpiringPage(filters.status, search, page * (pageSize ?? 0), pageSize, !grouped);
+  const list = useExpiringPage(filters, page * (pageSize ?? 0), pageSize, !grouped);
   const counts = useExpiringGroupCounts(filters, groupFields);
   const leaves = useLeafRows<ExpiringRow>(
     filters,
@@ -211,9 +216,12 @@ export function ExpiringListPage() {
             }
       }
       belowToolbar={
-        <p className="px-4 pt-2 text-caption text-fg-muted">
-          {expiringIntro(hoursThreshold, daysThreshold, formatDate(vnToday()))}
-        </p>
+        <>
+          <ViewBranchChip branchId={branchFilter} />
+          <p className="px-4 pt-2 text-caption text-fg-muted">
+            {expiringIntro(hoursThreshold, daysThreshold, formatDate(vnToday()))}
+          </p>
+        </>
       }
       sort={null}
       onSortChange={() => undefined}

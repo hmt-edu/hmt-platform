@@ -447,9 +447,9 @@ describe('errorSummary (câu tóm tắt lỗi, LOP-03)', () => {
 });
 
 describe('R-LOP-07: khung chương trình theo phân loại', () => {
-  it('lớp chung bắt buộc có khung, lớp riêng thì không', () => {
+  it('lưu nháp lớp chung chưa có khung vẫn được (khung chỉ bắt buộc khi Trình, máy chủ kiểm; Soi UX 22/12)', () => {
     const common = validateForm({ ...EMPTY_FORM, typeCode: 'CB' }, true, false);
-    expect(common.curriculumRef).toBe('Lớp chung bắt buộc có khung chương trình.');
+    expect(common.curriculumRef).toBeUndefined();
     const own = validateForm({ ...EMPTY_FORM, typeCode: 'LR' }, true, false);
     expect(own.curriculumRef).toBeUndefined();
   });

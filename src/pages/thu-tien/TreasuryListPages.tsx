@@ -1,5 +1,7 @@
 // TC-08 Khoản tiền vào và TC-13 Công nợ: khuôn K03 nối list_money_in và list_receivables. Chỉ đọc; không có nút Tạo.
 // TC-09 Đảo khoản tiền (lý do): hành động «Hoàn tác khoản tiền» ở từng dòng TC-08, hộp thoại lý do K08 (danh mục REVERSAL_REASON), gọi reverse_money_in.
+import { withViewBranch } from '../../nav/viewBranch';
+import { ViewBranchChip } from '../../layout/ViewBranchChip';
 import { useMemo, useState } from 'react';
 import {
   isPlainObject,
@@ -62,9 +64,11 @@ export function MoneyInListPage() {
   const [paging, setPaging] = useListMemory('paging', { key: '', page: 0 }, isPlainObject);
   const size = pageSize ?? 0;
   const debouncedSearch = useDebounced(state.search);
+  // UX-K02: ô «Cơ sở đang xem» ở thanh trên là phạm vi của danh sách (như Lead, Lớp, Ghi danh).
+  const viewBranch = access.branchFilter;
   const filters = useMemo(
-    () => buildMoneyInFilters({ ...state, search: debouncedSearch }),
-    [state, debouncedSearch],
+    () => withViewBranch(buildMoneyInFilters({ ...state, search: debouncedSearch }), viewBranch),
+    [state, debouncedSearch, viewBranch],
   );
   const sortValue = moneyInSortParam(sort);
   const pagingKey = `${JSON.stringify(filters)}|${sortValue}`;
@@ -122,6 +126,7 @@ export function MoneyInListPage() {
   return (
     <>
       <ListScreen
+        belowToolbar={<ViewBranchChip branchId={viewBranch} />}
         config={config}
         state={state}
         onStateChange={setState}
@@ -217,9 +222,11 @@ export function ReceivableListPage() {
   const [paging, setPaging] = useListMemory('paging', { key: '', page: 0 }, isPlainObject);
   const size = pageSize ?? 0;
   const debouncedSearch = useDebounced(state.search);
+  // UX-K02: ô «Cơ sở đang xem» ở thanh trên là phạm vi của danh sách (như Lead, Lớp, Ghi danh).
+  const viewBranch = access.branchFilter;
   const filters = useMemo(
-    () => buildReceivableFilters({ ...state, search: debouncedSearch }),
-    [state, debouncedSearch],
+    () => withViewBranch(buildReceivableFilters({ ...state, search: debouncedSearch }), viewBranch),
+    [state, debouncedSearch, viewBranch],
   );
   const sortValue = receivableSortParam(sort);
   const pagingKey = `${JSON.stringify(filters)}|${sortValue}`;
@@ -277,6 +284,7 @@ export function ReceivableListPage() {
   return (
     <>
       <ListScreen
+        belowToolbar={<ViewBranchChip branchId={viewBranch} />}
         config={config}
         state={state}
         onStateChange={setState}
