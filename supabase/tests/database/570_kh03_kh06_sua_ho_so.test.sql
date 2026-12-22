@@ -105,8 +105,10 @@ update app.parent set branch_id = (select id from app.branch where code = 'CS1')
 select pg_temp.claims(pg_temp.uid('sales1'), 'aal1');
 set local role authenticated;
 select lives_ok($$select app.update_student((select s1 from ids), '{"full_name":"Em Kamột Sửa","grade":7,"school":"THCS Mẫu","gender":"NAM","goal":"Vào lớp chọn"}'::jsonb)$$, 'Sale đúng cơ sở sửa được học sinh');
-select is((select full_name || '|' || grade || '|' || school || '|' || gender || '|' || goal from app.student where code = 'HSKH361'),
-          'Em Kamột Sửa|7|THCS Mẫu|NAM|Vào lớp chọn', 'Sửa học sinh: các ô đổi đúng');
+select is((select full_name || '|' || school || '|' || gender || '|' || goal from app.student where code = 'HSKH361'),
+          'Em Kamột Sửa|THCS Mẫu|NAM|Vào lớp chọn', 'Sửa học sinh: các ô đổi đúng');
+-- Mig 951 (Q-124): khối tính từ năm sinh, sửa học sinh không ghi cột khối.
+select is((select grade from app.student where code = 'HSKH361'), null::smallint, 'Sửa học sinh: khoá grade gửi lên bị bỏ qua (khối tính từ năm sinh)');
 select is((select birth_year from app.student where code = 'HSKH361'), 2012, 'Năm sinh giữ nguyên khi không gửi');
 select lives_ok($$select app.update_student((select s1 from ids), '{"birth_date":"2012-05-06"}'::jsonb)$$, 'Gửi ngày sinh mà không gửi năm: lấy năm từ ngày sinh');
 select is((select birth_year from app.student where code = 'HSKH361'), 2012, 'Năm sinh lấy từ ngày sinh');
