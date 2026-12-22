@@ -41,6 +41,24 @@ export function formatDayMonth(value: string | Date | null | undefined): string 
   return `${pick('day')}/${pick('month')}`;
 }
 
+const WEEKDAY = new Intl.DateTimeFormat('en-US', { timeZone: TIME_ZONE, weekday: 'short' });
+const WEEKDAY_VI: Record<string, string> = {
+  Sun: 'CN',
+  Mon: 'T2',
+  Tue: 'T3',
+  Wed: 'T4',
+  Thu: 'T5',
+  Fri: 'T6',
+  Sat: 'T7',
+};
+
+/** «T4 23/12/2026 18:30»: ngày giờ có thứ (HMT-11; Soi UX 22/12, TS-L7 dòng 36, 42). */
+export function formatDateTimeWeekday(value: string | Date | null | undefined): string {
+  const date = value ? toDate(value) : null;
+  if (!date) return '';
+  return `${WEEKDAY_VI[WEEKDAY.format(date)] ?? ''} ${formatDateTime(date)}`.trim();
+}
+
 /** 05/2026 */
 export function formatMonth(value: string | Date | null | undefined): string {
   const date = value ? toDate(value) : null;

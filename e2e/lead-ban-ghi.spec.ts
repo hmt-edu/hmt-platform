@@ -139,7 +139,8 @@ test('Trang Lead: thông tin, thanh giai đoạn, nút liên kết, ghi chú và
   await expect(page.getByRole('button', { name: /^Đính kèm \(\d+\)$/ })).toHaveCount(0);
   await expect(page.getByText(/^Hoạt động sắp tới \(0\)/)).toBeVisible();
   await page.getByRole('button', { name: 'Hành động' }).click();
-  await expect(page.getByRole('menuitem', { name: 'Giao người phụ trách' })).toBeVisible();
+  // Giao người phụ trách chỉ còn nút «Assign» đầu trang (Soi UX 22/12, TS-L9 dòng 21).
+  await expect(page.getByRole('menuitem', { name: 'Giao người phụ trách' })).toHaveCount(0);
   await expect(page.getByRole('menuitem', { name: 'Gộp trùng' })).toBeVisible();
   await page.keyboard.press('Escape');
   await expectAccessible(page);

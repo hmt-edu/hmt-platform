@@ -4,6 +4,17 @@ import type { LeadCatalogs } from './useCatalogs';
 
 export const SYSTEM_SUBSTAGE = 'C4D';
 
+/** Giai đoạn đầu «Data mới» (R-CRM-39). */
+export const FIRST_STAGE = 'C1';
+
+/** Câu báo khi chặn lead có cơ hội về C1 (cùng ý câu lỗi HMT_LEAD_CO_CO_HOI_VE_C1 của máy chủ, mig 945). */
+export const BACK_TO_FIRST_BLOCKED = 'Lead đã có cơ hội nên không chuyển về «Data mới» được.';
+
+/** Lead đã có cơ hội đang dùng thì không đổi tay về C1 (Q-123, mig 945). Máy chủ chặn lại; đây chỉ để không gọi thừa. */
+export function blocksBackToFirst(from: string, to: string, hasOpportunity: boolean): boolean {
+  return hasOpportunity && to === FIRST_STAGE && from !== FIRST_STAGE;
+}
+
 type Children = Pick<LeadCatalogs, 'childrenOf'>;
 
 /** Nhóm con người dùng chọn được của một giai đoạn (rỗng = giai đoạn không có nhóm con, như C1). */

@@ -158,7 +158,8 @@ test('Trang phiếu Chờ giáo viên chấm: thanh trạng thái chỉ đọc, 
   await expect(page.getByRole('button', { name: 'Học sinh 1' })).toBeDisabled();
   await expect(page.getByRole('button', { name: 'Cơ hội gốc 1' })).toBeEnabled();
   await expect(page.getByRole('button', { name: 'Lead gốc 1' })).toBeEnabled();
-  await expect(completeButton(page)).toBeDisabled();
+  // HMT-13: chưa có điểm thì nút Hoàn thành báo lý do khi bấm, không khoá cứng (lô C4).
+  await expect(completeButton(page)).toHaveAttribute('data-blocked', 'true');
   await expect(page.getByRole('button', { name: 'Gợi ý lớp' })).toHaveCount(0);
   await page.getByRole('button', { name: 'Nhập kết quả' }).click();
   const dialog = dialogOf(page, 'Nhập kết quả');
@@ -189,7 +190,8 @@ test('Nhập kết quả thay giáo viên rồi Hoàn thành; sau đó lùi về
     'aria-current',
     'step',
   );
-  await expect(page.getByRole('button', { name: 'Gợi ý lớp' })).toBeDisabled();
+  // «Gợi ý lớp» chưa có tính năng nên không hiện (lô C4 Soi UX 22/12).
+  await expect(page.getByRole('button', { name: 'Gợi ý lớp' })).toHaveCount(0);
   // Lùi từ Hoàn thành về Nháp: bắt lý do.
   await page.getByRole('button', { name: 'Lùi về Nháp', exact: true }).click();
   const back = dialogOf(page, 'Đưa về Nháp');
@@ -266,7 +268,7 @@ test('Trang Cơ hội: mã phiếu bấm được, nút "Kiểm tra" mở thẳn
   await login(page, setup.account);
   await page.goto(`/crm/co-hoi/${seeded.opportunity.kanban.id}`);
   await expect(page.getByRole('heading', { level: 1, name: 'Cơ hội' })).toBeVisible();
-  await expect(page.getByRole('button', { name: 'Tạo lịch Test' })).toBeEnabled();
+  await expect(page.getByRole('button', { name: 'Tạo phiếu Test' })).toBeEnabled();
   // Còn phiếu dang dở: chặn L7, nút Mở phiếu mở trang phiếu.
   await page
     .getByRole('navigation', { name: 'Giai đoạn' })
@@ -287,13 +289,13 @@ test('Tạo phiếu từ cơ hội: chọn đủ ô, giờ nhắc tự điền, 
   const setup = setupOf(testInfo.project.name);
   await login(page, setup.account);
   await page.goto(`/crm/co-hoi/${seeded.opportunity.fresh.id}`);
-  await page.getByRole('button', { name: 'Tạo lịch Test' }).click();
+  await page.getByRole('button', { name: 'Tạo phiếu Test' }).click();
   const dialog = dialogOf(page, 'Tạo phiếu Test');
   await expect(dialog.getByRole('combobox', { name: 'Học sinh' })).toContainText(
     seeded.student.fresh,
   );
   await expect(dialog.getByRole('button', { name: 'Tạo phiếu' })).toBeDisabled();
-  await pickFirst(page, dialog.getByRole('combobox', { name: 'Lớp' }));
+  await pickFirst(page, dialog.getByRole('combobox', { name: 'Khối' }));
   await pickFirst(page, dialog.getByRole('combobox', { name: 'Môn' }));
   await pickFirst(page, dialog.getByRole('combobox', { name: 'Hình thức test' }));
   await pickFirst(page, dialog.getByRole('combobox', { name: 'Cấp độ đề' }));
