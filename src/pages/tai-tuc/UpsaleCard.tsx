@@ -1,4 +1,5 @@
 // Thẻ phiếu tái tục của Kanban TT-01 (khuôn K04): mã, học sinh, lớp, giờ còn, hết giờ dự kiến, nhóm con, phụ trách.
+import { FromLink } from '../../layout/FromLink';
 import { Tag } from '../../ui/Data';
 import { formatDate } from '../../lib/format';
 import type { UpsaleRow } from './upsaleTypes';
@@ -6,7 +7,13 @@ import type { UpsaleRow } from './upsaleTypes';
 export function UpsaleCard({ row }: { row: UpsaleRow }) {
   return (
     <div className="flex flex-col gap-1">
-      <span className="font-medium">{row.code}</span>
+      {/* Soi UX CSKH 22/12 dòng 21: thẻ Kanban mở phiếu tái tục. */}
+      <FromLink
+        to={`/crm/tai-tuc/${row.id}`}
+        className="font-medium whitespace-nowrap text-link hover:underline"
+      >
+        {row.code}
+      </FromLink>
       <span>{row.student_name}</span>
       <span className="text-caption text-fg-muted">
         {[row.class_code, row.enrollment_count > 1 ? `${row.enrollment_count} ghi danh` : null]
