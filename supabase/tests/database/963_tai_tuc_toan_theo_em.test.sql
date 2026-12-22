@@ -58,15 +58,15 @@ insert into app.sales_order (id, code, branch_id, parent_id, priced_on, status_c
 select t.id, 'DH963' || substr(t.key, 2), pg_temp.id('X'), pg_temp.id('p'), pg_temp.t(), 'DA_DUYET', t.id, 1000000
   from k t where t.key ~ '^t(0[1-8]|11)$';
 insert into app.sales_order_line (order_id, branch_id, line_no, student_id, package_code, package_name, package_type_code, quantity, unit_code,
-                                  unit_price, gross_amount, line_total, subject_code)
-select t.id, pg_temp.id('X'), m.n, pg_temp.id('s' || substr(t.key, 2)), 'GOI', 'Gói giả', 'KHOA', 1, 'GIO', 0, 0, 0, m.subj
+                                  unit_price, gross_amount, line_total, subject_code, opening_amount)
+select t.id, pg_temp.id('X'), m.n, pg_temp.id('s' || substr(t.key, 2)), 'GOI', 'Gói giả', 'KHOA', 1, 'GIO', 0, 0, 0, m.subj, 0
   from k t
   join (values (1, 'DAI'), (2, 'HINH')) m (n, subj) on true
  where (t.key ~ '^t0[1-7]$') or (t.key = 't08' and m.subj = 'DAI');
 -- s11: phiếu Toán L8 nhưng đơn chỉ có dòng Văn (Chat 17:09: không chốt phiếu Toán).
 insert into app.sales_order_line (order_id, branch_id, line_no, student_id, package_code, package_name, package_type_code, quantity, unit_code,
-                                  unit_price, gross_amount, line_total, subject_code)
-values (pg_temp.id('t11'), pg_temp.id('X'), 1, pg_temp.id('s11'), 'GOI', 'Gói giả', 'KHOA', 1, 'GIO', 0, 0, 0, 'VAN');
+                                  unit_price, gross_amount, line_total, subject_code, opening_amount)
+values (pg_temp.id('t11'), pg_temp.id('X'), 1, pg_temp.id('s11'), 'GOI', 'Gói giả', 'KHOA', 1, 'GIO', 0, 0, 0, 'VAN', 0);
 set local session_replication_role = origin;
 
 create temp table tk as select * from app.bckd_e_tickets(array[pg_temp.id('X')]);
