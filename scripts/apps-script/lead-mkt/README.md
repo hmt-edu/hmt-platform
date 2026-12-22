@@ -1,39 +1,44 @@
 # Khuôn file Lead MKT 2027 (Apps Script)
 
-Việc 15.3 (Q-92, Q-94 anh Trường chốt 21/12/2026). Script gắn vào file Google Sheet theo dõi lead marketing: tạo tab tháng mới, gắn danh sách chọn theo tab `DANH_MUC`, danh sách phụ thuộc và tự điền mã lead. File trong repo là nguồn chính: sửa ở đây, rồi dán lại vào file.
+Việc 15.3 (Q-92, Q-94 anh Trường chốt 21/12/2026). **Q-115 (anh chốt 22/12/2026): file chia TAB THEO CƠ SỞ, không còn tab theo tháng.** Script gắn vào file Google Sheet theo dõi lead marketing: tạo tab cơ sở, gắn danh sách chọn theo tab `DANH_MUC`, danh sách phụ thuộc, tự điền Tháng và mã lead, gộp báo cáo. File trong repo là nguồn chính: sửa ở đây, rồi dán lại vào file.
 
 ## Tab của file
 
-- `MẪU Lead MKT (chuẩn)`: khuôn 26 cột (dòng 1 nhóm cột, dòng 2 tiêu đề, dữ liệu từ dòng 3). Mọi tab tháng nhân bản từ tab này.
-- `Lead MKT Tmm-yyyy`: các cơ sở nhập tay.
-- `Lead MKT Tmm-yyyy · CS4 (tự động)`: CS4 không nhập tay. Tab bị khoá; script đồng bộ từ hệ thống **chưa nối** (việc 15.4).
-- `Báo cáo tháng`: ô C3 là tháng đang xem.
+- `MẪU Lead MKT (chuẩn)`: khuôn 29 cột (dòng 1 nhóm cột, dòng 2 tiêu đề, dữ liệu từ dòng 3): 26 cột cũ + `Tháng` (yyyy-mm) + `Cần xem` + `Nguồn dòng`. Mọi tab cơ sở nhân bản từ tab này.
+- Một tab mỗi cơ sở nhập tay, tên đúng tên cơ sở ở cột M «Cơ sở» của `DANH_MUC` (ví dụ `CS1`, `CS2`, `CS5`, `ONLINE`). Chứa cả lead cũ đã chuyển đổi (`Nguồn dòng` = `chuyển đổi`) và lead nhân sự nhập mới (`Nguồn dòng` trống). Có sẵn bộ lọc theo Tháng.
+- `CS4 (tự động)`: CS4 không nhập tay. Tab bị khoá; `DongBoCs4.gs` ghi đè **toàn bộ** lead CS4 từ hệ thống (mọi tháng, kể cả lead cũ đã nạp), `Nguồn dòng` = `hệ thống`.
+- `Báo cáo`: ô C3 là Tháng (yyyy-mm, trống = mọi tháng), ô C4 là Cơ sở (`Tất cả` hoặc một cơ sở). Tab ẩn `_GOP` gộp mọi tab cơ sở theo hai ô này; thẻ số, bảng, biểu đồ đọc `_GOP`.
 - `DANH_MUC`: bảng gốc cột A–E (`loai`, `ten`, `cha`, `ma`, `dang_dung`) và cột danh sách H–O (công thức FILTER từ hàng 2): H Source, I Channel, J Medium, K Giai đoạn, L Nhóm con, M Cơ sở, N Người phụ trách, O Khối.
 
 ## Cài (chủ file, trên trình duyệt, đúng tài khoản Google sở hữu file)
 
-1. Mở file Sheet → Tiện ích mở rộng → Apps Script. Xoá mã mẫu, dán nguyên `LeadMkt.gs`, lưu.
-2. Tải lại file Sheet. Menu **HMT** hiện ra (do `onOpen`).
-3. Bấm một mục trong menu HMT lần đầu: Google hỏi cấp quyền cho chính file này, chủ file đồng ý một lần. Danh sách phụ thuộc và tự điền mã (`onEdit`) chạy được ngay, không cần cấp quyền.
-4. Không có khoá, mật khẩu hay id file nào trong mã. Khi nối đồng bộ CS4 (15.4), khoá đặt ở Script Properties của file thật, không dán vào mã.
+1. Mở file Sheet → Tiện ích mở rộng → Apps Script. Xoá mã mẫu, dán `LeadMkt.gs` và `DongBoCs4.gs` (hai file trong cùng dự án), lưu.
+2. (Nên làm) Dịch vụ → thêm **Google Sheets API** (dịch vụ nâng cao) để `Tạo tab cơ sở` tạo filter view «Theo Tháng». Không thêm thì script dùng bộ lọc thường của tab.
+3. Tải lại file Sheet. Menu **HMT** hiện ra (do `onOpen`).
+4. Bấm một mục trong menu HMT lần đầu: Google hỏi cấp quyền cho chính file này, chủ file đồng ý một lần. Danh sách phụ thuộc, tự điền Tháng và mã (`onEdit`) chạy được ngay, không cần cấp quyền.
+5. Thuộc tính tập lệnh cho đồng bộ CS4 (anh Trường dán, không nằm trong mã): `SHEET_EXPORT_URL`, `SHEET_EXPORT_TOKEN`, `SHEET_EXPORT_CO_SO` (trống = CS4), `SHEET_EXPORT_TU_THANG` (tháng lead sớm nhất cần lấy, yyyy-mm, bắt buộc). Rồi chạy `caiLichDongBoCs4` một lần để đặt lịch mỗi giờ.
+6. Không có khoá, mật khẩu hay id file nào trong mã.
 
 ## Menu HMT
 
-- **Tạo tab tháng mới**: tạo cặp tab (nhập tay, CS4 tự động) cho tháng kế tiếp tháng mới nhất đang có. Chưa có tab tháng nào thì lấy tháng hiện tại. Tab đã có thì không tạo lại, không ghi đè. Ô C3 của `Báo cáo tháng` chuyển sang tháng mới.
+- **Tạo tab cơ sở**: tạo đủ các tab còn thiếu (mỗi cơ sở nhập tay một tab + `CS4 (tự động)`) từ tab mẫu, cột Tháng dạng chữ, bộ lọc theo Tháng. Tab đã có thì không tạo lại, không ghi đè. Xong thì gắn lại báo cáo.
 - **Cập nhật danh mục**: gắn lại danh sách chọn cho mọi tab nhập tay theo các cột danh sách của `DANH_MUC`. Chạy sau khi sửa bảng gốc.
-- **Đồng bộ tab CS4**: chưa nối hệ thống, chỉ báo một dòng.
+- **Cập nhật báo cáo**: gắn lại `_GOP` theo các tab cơ sở hiện có và danh sách chọn ô Cơ sở. Chạy sau khi thêm cơ sở.
+- **Đồng bộ tab CS4**: chạy `dongBoCs4` ngay (không chờ lịch).
 
 ## Luật trong mã
 
 - **Danh sách phụ thuộc:** chọn Source thì xoá Channel, Medium và gắn danh sách Channel theo Source. Chọn Channel thì gắn Medium. Chọn Giai đoạn thì gắn Nhóm con. Mục cha không có tầng dưới (ví dụ Hotline) thì bỏ danh sách chọn. Chỉ lấy mục có `dang_dung = Có`.
-- **Mã lead:** nhập số điện thoại ở dòng chưa có mã thì điền `MKT<yymm>-<4 chữ số>` theo tháng của tab. Số lấy bằng số lớn nhất đang có cộng 1, không lấp lỗ hổng. Dòng đã có mã thì không ghi đè.
-- **Bỏ qua:** tab CS4 tự động, dòng tiêu đề, và sửa nhiều ô cùng lúc (dán khối).
+- **Tháng:** sửa `Ngày giờ nhận` thì điền `Tháng` (yyyy-mm, dạng chữ). Đọc được ô ngày của Sheet, `dd/mm/yyyy[ hh:mm]` và `yyyy-mm-dd`.
+- **Mã lead:** nhập số điện thoại ở dòng chưa có mã thì điền `MKT<yymm>-<4 chữ số>` theo **tháng của dòng** (`Ngày giờ nhận`; trống thì tháng hiện tại), không theo tab. Số lấy bằng số lớn nhất của tháng đó **trên toàn file** cộng 1, không lấp lỗ hổng. Dòng đã có mã thì không ghi đè. Cột `Cơ sở` trống thì điền tên tab.
+- **Bỏ qua:** tab tự động, tab không phải tab cơ sở, dòng tiêu đề, và sửa nhiều ô cùng lúc (dán khối).
+- **Đồng bộ CS4:** hệ thống trả mỗi lần một tháng, nên script gọi từng tháng từ `SHEET_EXPORT_TU_THANG` đến tháng hiện tại (giờ Việt Nam), gộp rồi ghi đè. Một tháng lỗi thì không ghi gì, giữ dữ liệu cũ.
 - Chỉ báo bằng toast, không dùng hộp thoại `alert`, `confirm`, `prompt`. Danh mục không viết cứng trong mã: đọc từ tab `DANH_MUC`.
 - Script chưa chuẩn hoá số điện thoại: giữ nguyên chữ người nhập.
 
 ## Kiểm thử
 
-`npx vitest run scripts/apps-script/lead-mkt` dùng SpreadsheetApp giả, dữ liệu giả. Bài kiểm có tên tab, tháng kế tiếp, mã lead, danh sách phụ thuộc và các ca bỏ qua.
+`npx vitest run scripts/apps-script/lead-mkt` dùng SpreadsheetApp, UrlFetchApp giả, dữ liệu giả: tab cơ sở, cột Tháng, mã lead toàn file, danh sách phụ thuộc, công thức `_GOP`, đồng bộ CS4 nhiều tháng, đổ vào file 2027.
 
 # Chuyển đổi Lead MKT cũ (`ChuyenDoiLeadCu.gs`)
 
@@ -57,5 +62,14 @@ Mỗi lần chạy ghi đè ba tab của file chuyển đổi: `KET_QUA_CHUYEN_D
 - Trùng SĐT giữa các tháng, hay đã có trên hệ thống, chỉ đánh dấu, không bỏ.
 - L8 thiếu ngày chốt ghi `Sửa`; từ L5 nhắc tên và năm sinh học sinh.
 - Chỉ báo bằng toast. Danh mục và quy đổi đọc từ tab, không viết cứng.
+
+## Đổ vào file 2027 (Q-115)
+
+Menu **HMT → Đổ vào file 2027** chạy lại chuyển đổi rồi ghi dòng đã chuyển vào file «HMT · Lead MKT 2027»:
+
+- File đích: khoá `file_2027` của `CAU_HINH` (id hay đường dẫn; chỉ điền ở file thật). Khoá `co_so_tu_dong` (trống = CS4): cơ sở có tab tự động.
+- Mỗi dòng vào đúng tab cơ sở theo cột `Cơ sở` (lead ONLINE vào tab `ONLINE`). Dòng của cơ sở tự động **không** đổ (tab đó lấy từ hệ thống). Dòng thiếu cơ sở bỏ qua (đã có mục `Sửa` ở `CAN_NGUOI_XEM`). File đích chưa có tab của cơ sở thì báo, không tự tạo.
+- Thêm 3 cột: `Tháng` theo ngày nhận, `Cần xem` gộp các mục `CAN_NGUOI_XEM` của dòng cũ đó (mức: cột · lý do), `Nguồn dòng` = `chuyển đổi`.
+- Chạy lại: chỉ thay các dòng `chuyển đổi` đã đổ lần trước, dùng lại đúng chỗ cũ; ít hơn thì xoá chữ chỗ thừa, nhiều hơn thì nối sau dòng cuối. Dòng nhân sự nhập (`Nguồn dòng` trống) không bị dời, không bị sửa.
 
 Hàm làm sạch chép nguyên văn từ `../chuan-bi-nap/LamSach.gs` và `DocNguon.gs` (mỗi Sheet một dự án Apps Script nên không gọi chung được). `chuyen-doi-lead-cu.test.ts` bắt bản chép giống hệt bản gốc: sửa ở bản gốc rồi chép lại.

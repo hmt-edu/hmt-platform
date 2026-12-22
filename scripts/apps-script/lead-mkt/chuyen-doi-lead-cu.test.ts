@@ -270,3 +270,63 @@ describe('Chuyển đổi Lead MKT cũ sang khuôn 2027', () => {
     expect(SRC).not.toMatch(/\.(alert|confirm|prompt)\(|\b(alert|confirm|prompt)\(/);
   });
 });
+
+// ---------- Đổ vào file 2027 (Q-115) ----------
+type DoCtx = {
+  nhomDongDo_: (
+    ket: unknown[][],
+    can: unknown[][],
+    tuDong: string,
+  ) => { theoTab: Record<string, unknown[][]>; dem: { tu_dong: number; thieu_co_so: number } };
+  xepChoDo_: (nguon: unknown[], soMoi: number) => { ghi: number[]; xoa: number[] };
+};
+const doCtx = ctx as unknown as DoCtx;
+
+/** Dòng KET_QUA giả: 26 cột khuôn + Tab cũ, Dòng cũ, Đã có. */
+function dongKq(ma: string, ngay: string, coSo: string, tab: string, dongCu: number) {
+  const r: unknown[] = Array.from({ length: 26 }, () => '');
+  r[0] = ma;
+  r[1] = ngay;
+  r[2] = coSo;
+  return [...r, tab, dongCu, ''];
+}
+
+describe('Đổ dòng đã chuyển vào file 2027 theo tab cơ sở', () => {
+  it('nhóm theo cột Cơ sở (ONLINE vào tab ONLINE); bỏ cơ sở tự động và dòng thiếu cơ sở; thêm Tháng, Cần xem, Nguồn dòng', () => {
+    const ket = [
+      dongKq('CU-T01-2026-0003', '2026-01-05', 'CS1', 'Lead MKT T1', 3),
+      dongKq('CU-T01-2026-0004', '2026-01-06', 'ONLINE', 'Lead MKT T1', 4),
+      dongKq('CU-T01-2026-0005', '2026-01-07', 'CS4', 'Lead MKT T1', 5),
+      dongKq('CU-T01-2026-0006', '', '', 'Lead MKT T1', 6),
+    ];
+    const can = [
+      ['Sửa', 'Lead MKT T1', 3, 'tinh_trang', 'x', 'Chưa có quy đổi'],
+      ['Lưu ý', 'Lead MKT T1', 3, 'ten_hs', '', 'Từ L5 cần tên học sinh'],
+      ['Sửa', 'Lead MKT T1', 9, 'sdt_ph', '', 'khác dòng'],
+    ];
+    const n = doCtx.nhomDongDo_(ket, can, 'CS4');
+    expect(Object.keys(n.theoTab)).toEqual(['CS1', 'ONLINE']);
+    expect(n.dem).toEqual({ tu_dong: 1, thieu_co_so: 1 });
+    const cs1 = n.theoTab.CS1?.[0] ?? [];
+    expect(cs1).toHaveLength(29);
+    expect(cs1[0]).toBe('CU-T01-2026-0003');
+    expect(cs1.slice(26)).toEqual([
+      '2026-01',
+      'Sửa: tinh_trang · Chưa có quy đổi · Lưu ý: ten_hs · Từ L5 cần tên học sinh',
+      'chuyển đổi',
+    ]);
+    expect(n.theoTab.ONLINE?.[0]?.slice(26)).toEqual(['2026-01', '', 'chuyển đổi']);
+  });
+
+  it('chạy lại: dùng lại đúng chỗ các dòng «chuyển đổi» cũ, không đụng dòng nhân sự nhập (Nguồn dòng trống)', () => {
+    // Dòng 0, 1, 3 là chuyển đổi lần trước; dòng 2, 4 nhân sự nhập.
+    const nguon = ['chuyển đổi', 'chuyển đổi', '', 'chuyển đổi', ''];
+    expect(doCtx.xepChoDo_(nguon, 3)).toEqual({ ghi: [0, 1, 3], xoa: [] });
+    // Ít dòng hơn lần trước: xoá chữ chỗ thừa.
+    expect(doCtx.xepChoDo_(nguon, 1)).toEqual({ ghi: [0], xoa: [1, 3] });
+    // Nhiều hơn: nối sau dòng cuối.
+    expect(doCtx.xepChoDo_(nguon, 5)).toEqual({ ghi: [0, 1, 3, 5, 6], xoa: [] });
+    // Tab trống.
+    expect(doCtx.xepChoDo_([], 2)).toEqual({ ghi: [0, 1], xoa: [] });
+  });
+});

@@ -1,27 +1,45 @@
 /**
- * HMT · Lead MKT 2027 (khuôn file theo dõi lead marketing, Q-92 / Q-94 anh chốt 21/12/2026).
- * Bản dựng thử trên file «THU_TEMPLATE_LEAD_MKT» (dữ liệu GIẢ). Nguồn chính: scripts/apps-script/lead-mkt/LeadMkt.gs (việc 15.3),
- * cách cài ở README.md cùng thư mục. Sửa ở repo rồi dán lại vào file, không sửa thẳng trên file.
+ * HMT · Lead MKT 2027 (khuôn file theo dõi lead marketing, Q-92 / Q-94 anh chốt 21/12/2026; Q-115 anh chốt 22/12/2026: TAB THEO CƠ SỞ).
+ * Nguồn chính: scripts/apps-script/lead-mkt/LeadMkt.gs, cách cài ở README.md cùng thư mục. Sửa ở repo rồi dán lại vào file, không sửa thẳng trên file.
  *
  * Tab trong file:
- *  - «MẪU Lead MKT (chuẩn)»: khuôn 26 cột, mọi tab tháng nhân bản từ đây.
- *  - «Lead MKT Tmm-yyyy»: CS1, CS2, ONLINE, CS5 nhập tay.
- *  - «Lead MKT Tmm-yyyy · CS4 (tự động)»: CS4 không nhập tay; script đọc hệ thống mỗi giờ và ghi đè (CHƯA NỐI, xem dongBoCs4).
- *  - «Báo cáo tháng»: gộp 2 tab của tháng ở ô C3 (qua tab ẩn _GOP), thẻ số, bảng, biểu đồ.
+ *  - «MẪU Lead MKT (chuẩn)»: khuôn cột (26 cột cũ + Tháng + Cần xem + Nguồn dòng), mọi tab cơ sở nhân bản từ đây.
+ *  - Một tab mỗi cơ sở nhập tay, tên đúng tên cơ sở trong DANH_MUC (cột M «Cơ sở»), ví dụ «CS1», «ONLINE». Chứa cả lead cũ đã chuyển đổi
+ *    (cột «Nguồn dòng» = «chuyển đổi», do ChuyenDoiLeadCu.gs đổ vào) và lead mới. Cột «Tháng» (yyyy-mm) tự điền theo «Ngày giờ nhận».
+ *  - «CS4 (tự động)»: cơ sở tự động không nhập tay; DongBoCs4.gs ghi đè toàn bộ lead của cơ sở đó từ hệ thống, tab bị khoá.
+ *  - «Báo cáo»: chọn Tháng (C3, yyyy-mm, trống = mọi tháng) và Cơ sở (C4, «Tất cả» hoặc một cơ sở); tab ẩn _GOP gộp các tab cơ sở theo hai ô này.
  *  - «DANH_MUC»: bảng gốc (loai, ten, cha, ma, dang_dung) + cột danh sách H:O (công thức FILTER).
  *
- * Luật: không dùng alert/confirm/prompt (chỉ toast). Không ghi số nghiệp vụ cứng: danh mục đọc từ tab DANH_MUC.
+ * Luật: không dùng alert/confirm/prompt (chỉ toast). Không ghi danh mục cứng: cơ sở, nguồn, giai đoạn đọc từ tab DANH_MUC.
  * Simple trigger onOpen/onEdit chạy KHÔNG cần cấp quyền; các mục menu cần chủ file cấp quyền một lần.
  */
 
 var HMT = {
   MAU: 'MẪU Lead MKT (chuẩn)',
   DM: 'DANH_MUC',
-  BAO_CAO: 'Báo cáo tháng',
-  TIEN_TO: 'Lead MKT ',
-  HAU_TO_CS4: ' · CS4 (tự động)',
+  BAO_CAO: 'Báo cáo',
+  GOP: '_GOP',
+  // Cơ sở có tab tự động (đồng bộ từ hệ thống, không nhập tay); trùng mặc định SHEET_EXPORT_CO_SO của DongBoCs4.gs.
+  TU_DONG: 'CS4',
+  HAU_TO_TU_DONG: ' (tự động)',
   DONG_DAU: 3, // dòng dữ liệu đầu (dòng 1 nhóm cột, dòng 2 tiêu đề)
-  COT: { MA: 1, SOURCE: 4, CHANNEL: 5, MEDIUM: 6, SDT: 9, GIAI_DOAN: 17, NHOM_CON: 18 },
+  SO_COT: 29,
+  COT: {
+    MA: 1,
+    NGAY: 2,
+    CO_SO: 3,
+    SOURCE: 4,
+    CHANNEL: 5,
+    MEDIUM: 6,
+    SDT: 9,
+    GIAI_DOAN: 17,
+    NHOM_CON: 18,
+    THANG: 27,
+    CAN_XEM: 28,
+    NGUON_DONG: 29,
+  },
+  // Tiêu đề (dòng 2) của ba cột thêm sau 26 cột cũ.
+  TIEU_DE_THEM: ['Tháng', 'Cần xem', 'Nguồn dòng'],
   // Cột danh sách trong DANH_MUC (công thức FILTER ở hàng 2).
   DS: {
     SOURCE: 'H',
@@ -33,92 +51,226 @@ var HMT = {
     NGUOI: 'N',
     KHOI: 'O',
   },
+  TAT_CA: 'Tất cả',
 };
 
 function onOpen() {
   SpreadsheetApp.getUi()
     .createMenu('HMT')
-    .addItem('Tạo tab tháng mới', 'taoTabThangMoi')
+    .addItem('Tạo tab cơ sở', 'taoTabCoSo')
     .addItem('Cập nhật danh mục', 'capNhatDanhMuc')
+    .addItem('Cập nhật báo cáo', 'capNhatBaoCao')
     .addSeparator()
-    .addItem('Đồng bộ tab CS4 (chưa nối hệ thống)', 'dongBoCs4')
+    .addItem('Đồng bộ tab CS4', 'dongBoCs4')
     .addToUi();
 }
 
-/** Tên tab tháng: «Lead MKT T01-2027». Trả {thang, nam} hoặc null. */
-function docThang_(ten) {
-  var m = /^Lead MKT T(\d{2})-(\d{4})$/.exec(ten);
-  return m ? { thang: Number(m[1]), nam: Number(m[2]) } : null;
+/** Tên tab tự động: «CS4 (tự động)». */
+function tenTabTuDong_() {
+  return HMT.TU_DONG + HMT.HAU_TO_TU_DONG;
 }
 
-/** Tháng kế tiếp tháng mới nhất đang có; chưa có tháng nào thì lấy tháng của ngày hom. Trả {thang, nam}. */
-function thangKe_(moiNhat, hom) {
-  if (!moiNhat) return { thang: hom.getMonth() + 1, nam: hom.getFullYear() };
-  return {
-    thang: (moiNhat.thang % 12) + 1,
-    nam: moiNhat.thang === 12 ? moiNhat.nam + 1 : moiNhat.nam,
-  };
+/** Số thứ tự cột từ chữ cột một ký tự («M» → 13). */
+function soCot_(chu) {
+  return chu.charCodeAt(0) - 64;
 }
 
-/** Mã tháng trong tên tab: «T01-2027». */
-function maThang_(t) {
-  return 'T' + ('0' + t.thang).slice(-2) + '-' + t.nam;
+/** Chữ cột từ số thứ tự (13 → «M», 29 → «AC»). */
+function chuCot_(n) {
+  var s = '';
+  while (n > 0) {
+    var d = (n - 1) % 26;
+    s = String.fromCharCode(65 + d) + s;
+    n = Math.floor((n - 1) / 26);
+  }
+  return s;
 }
 
-function laTabLead_(ten) {
-  return ten === HMT.MAU || /^Lead MKT T\d{2}-\d{4}( · CS4 \(tự động\))?$/.test(ten);
+/** Ghi tháng dạng chữ (Sheets không tự đổi «2027-01» thành ngày). */
+function ghiThang_(o, thang) {
+  o.setNumberFormat('@');
+  o.setValue(thang);
 }
 
-/** Tạo cặp tab cho tháng kế tiếp tháng mới nhất đang có (không hỏi, không ghi đè tab đã có). */
-function taoTabThangMoi() {
-  var ss = SpreadsheetApp.getActive();
-  var moiNhat = null;
-  ss.getSheets().forEach(function (sh) {
-    var t = docThang_(sh.getName());
-    if (t && (!moiNhat || t.nam * 12 + t.thang > moiNhat.nam * 12 + moiNhat.thang)) moiNhat = t;
+/** Cơ sở đang dùng, theo cột danh sách «Cơ sở» của DANH_MUC (đọc giá trị công thức FILTER, bỏ ô trống, bỏ trùng). */
+function dsCoSo_() {
+  var dm = SpreadsheetApp.getActive().getSheetByName(HMT.DM);
+  if (!dm) return [];
+  var n = Math.max(dm.getLastRow() - 1, 1);
+  return locCoSo_(dm.getRange(2, soCot_(HMT.DS.CO_SO), n, 1).getValues());
+}
+
+function locCoSo_(dong) {
+  var out = [];
+  dong.forEach(function (r) {
+    var v = String(r[0] === null || r[0] === undefined ? '' : r[0]).trim();
+    if (v && out.indexOf(v) < 0) out.push(v);
   });
-  var ma = maThang_(thangKe_(moiNhat, new Date()));
-  var tenTay = HMT.TIEN_TO + ma;
-  var tenCs4 = tenTay + HMT.HAU_TO_CS4;
-  if (ss.getSheetByName(tenTay) || ss.getSheetByName(tenCs4)) {
-    ss.toast('Tab của tháng ' + ma + ' đã có, không tạo lại.', 'HMT', 6);
+  return out;
+}
+
+/** Tab cơ sở nhập tay: cơ sở trong DANH_MUC, trừ cơ sở tự động. */
+function dsTabTay_(coSo) {
+  return coSo.filter(function (c) {
+    return c !== HMT.TU_DONG;
+  });
+}
+
+/** Tab nhận sửa tay (danh sách phụ thuộc, mã lead): tab mẫu và tab cơ sở nhập tay. */
+function laTabTay_(ten, coSo) {
+  return ten === HMT.MAU || dsTabTay_(coSo).indexOf(ten) >= 0;
+}
+
+/** Mọi tab chứa lead: tab cơ sở nhập tay và tab tự động (dùng cho báo cáo, mã lead toàn file). */
+function dsTabLead_(coSo) {
+  var out = dsTabTay_(coSo);
+  if (coSo.indexOf(HMT.TU_DONG) >= 0) out.push(tenTabTuDong_());
+  return out;
+}
+
+var pad2_ = function (n) {
+  return ('0' + n).slice(-2);
+};
+
+/**
+ * Tháng (yyyy-mm) của ô «Ngày giờ nhận»: ô ngày của Sheet, chữ «dd/mm/yyyy[ hh:mm]» (khuôn hệ thống) hoặc «yyyy-mm-dd» (file chuyển đổi).
+ * Không đọc được thì trả chuỗi rỗng.
+ */
+function thangCuaNgay_(v) {
+  if (v === null || v === undefined || v === '') return '';
+  if (Object.prototype.toString.call(v) === '[object Date]') {
+    return isNaN(v.getTime()) ? '' : v.getFullYear() + '-' + pad2_(v.getMonth() + 1);
+  }
+  var s = String(v).trim();
+  var m = /^(\d{4})-(\d{1,2})(-\d{1,2})?/.exec(s);
+  if (m && +m[2] >= 1 && +m[2] <= 12) return m[1] + '-' + pad2_(+m[2]);
+  m = /^(\d{1,2})[/.-](\d{1,2})[/.-](\d{4})/.exec(s);
+  if (m && +m[2] >= 1 && +m[2] <= 12) return m[3] + '-' + pad2_(+m[2]);
+  return '';
+}
+
+/** Tháng hiện tại yyyy-mm theo ngày hom. */
+function thangHienTai_(hom) {
+  return hom.getFullYear() + '-' + pad2_(hom.getMonth() + 1);
+}
+
+/**
+ * Mã lead kế tiếp cho tháng yyyy-mm, biết mọi mã đang có trong file: MKT<yymm>-<4 số>, số lớn nhất cùng tiền tố cộng 1
+ * (trên toàn file, không theo tab; lỗ hổng không lấp lại).
+ */
+function maTiepTheo_(thang, daCo) {
+  var tien = 'MKT' + thang.slice(2, 4) + thang.slice(5, 7) + '-';
+  var lon = 0;
+  daCo.forEach(function (x) {
+    var s = String(x);
+    if (s.indexOf(tien) === 0) lon = Math.max(lon, Number(s.slice(tien.length)) || 0);
+  });
+  return tien + ('000' + (lon + 1)).slice(-4);
+}
+
+/** Mọi mã lead đang có ở các tab lead của file. */
+function maToanFile_(ss, coSo) {
+  var out = [];
+  dsTabLead_(coSo).forEach(function (ten) {
+    var sh = ss.getSheetByName(ten);
+    if (!sh) return;
+    var n = sh.getLastRow() - HMT.DONG_DAU + 1;
+    if (n < 1) return;
+    sh.getRange(HMT.DONG_DAU, HMT.COT.MA, n, 1)
+      .getValues()
+      .forEach(function (x) {
+        out.push(x[0]);
+      });
+  });
+  return out;
+}
+
+/** Ghi tiêu đề ba cột thêm (Tháng, Cần xem, Nguồn dòng) ở dòng 2 nếu tab chưa có. */
+function ganTieuDeThem_(sh) {
+  sh.getRange(HMT.DONG_DAU - 1, HMT.COT.THANG, 1, HMT.TIEU_DE_THEM.length).setValues([
+    HMT.TIEU_DE_THEM,
+  ]);
+}
+
+/** Bộ lọc theo Tháng: filter view (cần bật dịch vụ nâng cao Google Sheets API); chưa bật thì dùng bộ lọc thường của tab. */
+function ganBoLoc_(ss, sh) {
+  var vung = sh.getRange(HMT.DONG_DAU - 1, 1, Math.max(sh.getMaxRows() - 1, 2), HMT.SO_COT);
+  if (typeof Sheets !== 'undefined' && Sheets.Spreadsheets) {
+    Sheets.Spreadsheets.batchUpdate(
+      {
+        requests: [
+          {
+            addFilterView: {
+              filter: {
+                title: 'Theo Tháng',
+                range: {
+                  sheetId: sh.getSheetId(),
+                  startRowIndex: HMT.DONG_DAU - 2,
+                  startColumnIndex: 0,
+                  endColumnIndex: HMT.SO_COT,
+                },
+                sortSpecs: [{ dimensionIndex: HMT.COT.THANG - 1, sortOrder: 'DESCENDING' }],
+              },
+            },
+          },
+        ],
+      },
+      ss.getId(),
+    );
     return;
   }
+  if (!sh.getFilter()) vung.createFilter();
+}
+
+/** Tạo đủ tab cơ sở còn thiếu (nhập tay + tab tự động) từ tab mẫu; tab đã có thì không ghi đè. */
+function taoTabCoSo() {
+  var ss = SpreadsheetApp.getActive();
   var mau = ss.getSheetByName(HMT.MAU);
   if (!mau) {
     ss.toast('Không thấy tab «' + HMT.MAU + '».', 'HMT', 8);
     return;
   }
-  var tay = mau.copyTo(ss).setName(tenTay);
-  var cs4 = mau.copyTo(ss).setName(tenCs4);
-  [tay, cs4].forEach(function (sh) {
+  var coSo = dsCoSo_();
+  if (coSo.length === 0) {
+    ss.toast('DANH_MUC chưa có cơ sở nào (cột M).', 'HMT', 8);
+    return;
+  }
+  ganTieuDeThem_(mau);
+  var moi = [];
+  dsTabLead_(coSo).forEach(function (ten) {
+    if (ss.getSheetByName(ten)) return;
+    var sh = mau.copyTo(ss).setName(ten);
     sh.getRange(
       HMT.DONG_DAU,
       1,
       Math.max(sh.getMaxRows() - HMT.DONG_DAU + 1, 1),
-      25,
+      HMT.SO_COT,
     ).clearContent();
+    if (ten === tenTabTuDong_()) {
+      sh.getRange('A1').setValue('TỰ ĐỘNG');
+      var p = sh
+        .protect()
+        .setDescription('Tab tự động: script ghi đè từ hệ thống mỗi giờ. Không sửa tay.');
+      p.removeEditors(p.getEditors());
+    }
+    sh.getRange(
+      HMT.DONG_DAU,
+      HMT.COT.THANG,
+      Math.max(sh.getMaxRows() - HMT.DONG_DAU + 1, 1),
+      1,
+    ).setNumberFormat('@');
+    ganBoLoc_(ss, sh);
+    moi.push(ten);
   });
-  cs4.getRange('A1').setValue('TỰ ĐỘNG');
-  var p = cs4
-    .protect()
-    .setDescription('Tab CS4 tự động: script đọc hệ thống mỗi giờ và ghi đè. Không sửa tay.');
-  p.removeEditors(p.getEditors());
-  // Thứ tự: ngay sau tab Báo cáo và tab mẫu.
-  ss.setActiveSheet(cs4);
-  ss.moveActiveSheet(3);
-  ss.setActiveSheet(tay);
-  ss.moveActiveSheet(3);
-  var bc = ss.getSheetByName(HMT.BAO_CAO);
-  if (bc) bc.getRange('C3').setValue(ma);
+  capNhatBaoCao();
   ss.toast(
-    'Đã tạo «' + tenTay + '» và «' + tenCs4 + '». Báo cáo chuyển sang tháng ' + ma + '.',
+    moi.length ? 'Đã tạo tab: ' + moi.join(', ') + '.' : 'Đủ tab cơ sở, không tạo thêm.',
     'HMT',
     8,
   );
 }
 
-/** Gắn lại danh sách chọn cho mọi tab lead theo cột danh sách của DANH_MUC (sau khi sửa bảng gốc). */
+/** Gắn lại danh sách chọn cho mọi tab nhập tay theo cột danh sách của DANH_MUC (sau khi sửa bảng gốc). */
 function capNhatDanhMuc() {
   var ss = SpreadsheetApp.getActive();
   var dm = ss.getSheetByName(HMT.DM);
@@ -127,7 +279,7 @@ function capNhatDanhMuc() {
     return;
   }
   var gan = [
-    [3, HMT.DS.CO_SO],
+    [HMT.COT.CO_SO, HMT.DS.CO_SO],
     [HMT.COT.SOURCE, HMT.DS.SOURCE],
     [HMT.COT.CHANNEL, HMT.DS.CHANNEL],
     [HMT.COT.MEDIUM, HMT.DS.MEDIUM],
@@ -136,9 +288,10 @@ function capNhatDanhMuc() {
     [HMT.COT.GIAI_DOAN, HMT.DS.GIAI_DOAN],
     [HMT.COT.NHOM_CON, HMT.DS.NHOM_CON],
   ];
+  var coSo = dsCoSo_();
   var dem = 0;
   ss.getSheets().forEach(function (sh) {
-    if (!laTabLead_(sh.getName()) || /CS4 \(tự động\)$/.test(sh.getName())) return;
+    if (!laTabTay_(sh.getName(), coSo)) return;
     var n = Math.max(sh.getMaxRows() - HMT.DONG_DAU + 1, 1);
     gan.forEach(function (g) {
       var rule = SpreadsheetApp.newDataValidation()
@@ -150,6 +303,76 @@ function capNhatDanhMuc() {
     dem++;
   });
   ss.toast('Đã gắn lại danh sách chọn cho ' + dem + ' tab.', 'HMT', 6);
+}
+
+/** Chuỗi chọn cột trong QUERY: «Col27 = '2027-01'». Dấu nháy đơn trong giá trị được nhân đôi. */
+function dieuKienQuery_(cot, o) {
+  return 'Col' + cot + ' = \'"&SUBSTITUTE(' + o + ',"\'","\'\'")&"\'';
+}
+
+/**
+ * Công thức của _GOP!A1: gộp các tab lead (dữ liệu từ dòng 3, đủ cột), lọc theo Tháng (Báo cáo!C3, trống = mọi tháng)
+ * và Cơ sở (Báo cáo!C4, «Tất cả» hoặc trống = mọi cơ sở). Thẻ số, bảng, biểu đồ của tab Báo cáo đọc từ _GOP như trước.
+ */
+function congThucGop_(tabs) {
+  var cuoi = chuCot_(HMT.SO_COT);
+  var mang = tabs
+    .map(function (t) {
+      return "'" + t.replace(/'/g, "''") + "'!A" + HMT.DONG_DAU + ':' + cuoi;
+    })
+    .join(';');
+  var bc = "'" + HMT.BAO_CAO + "'!";
+  return (
+    '=IFERROR(QUERY({' +
+    mang +
+    '},"select * where Col' +
+    HMT.COT.SDT +
+    ' is not null"&IF(' +
+    bc +
+    'C3="",""," and ' +
+    dieuKienQuery_(HMT.COT.THANG, bc + 'C3') +
+    '")&IF(OR(' +
+    bc +
+    'C4="",' +
+    bc +
+    'C4="' +
+    HMT.TAT_CA +
+    '"),""," and ' +
+    dieuKienQuery_(HMT.COT.CO_SO, bc + 'C4') +
+    '"),0),"")'
+  );
+}
+
+/** Gắn lại _GOP theo các tab cơ sở hiện có và danh sách chọn ô Cơ sở (C4) của tab Báo cáo. */
+function capNhatBaoCao() {
+  var ss = SpreadsheetApp.getActive();
+  var bc = ss.getSheetByName(HMT.BAO_CAO);
+  if (!bc) {
+    ss.toast('Không thấy tab «' + HMT.BAO_CAO + '».', 'HMT', 8);
+    return;
+  }
+  var coSo = dsCoSo_();
+  var tabs = dsTabLead_(coSo).filter(function (t) {
+    return ss.getSheetByName(t);
+  });
+  if (tabs.length === 0) {
+    ss.toast('Chưa có tab cơ sở nào. Chạy HMT › Tạo tab cơ sở trước.', 'HMT', 8);
+    return;
+  }
+  var gop = ss.getSheetByName(HMT.GOP) || ss.insertSheet(HMT.GOP);
+  gop.getRange('A1').setFormula(congThucGop_(tabs));
+  gop.hideSheet();
+  bc.getRange('B3').setValue('Tháng (yyyy-mm, trống = mọi tháng)');
+  bc.getRange('C3').setNumberFormat('@');
+  bc.getRange('B4').setValue('Cơ sở');
+  bc.getRange('C4').setDataValidation(
+    SpreadsheetApp.newDataValidation()
+      .requireValueInList([HMT.TAT_CA].concat(coSo), true)
+      .setAllowInvalid(false)
+      .build(),
+  );
+  if (bc.getRange('C4').getValue() === '') bc.getRange('C4').setValue(HMT.TAT_CA);
+  ss.toast('Báo cáo đọc từ ' + tabs.length + ' tab cơ sở.', 'HMT', 6);
 }
 
 /** Danh sách con theo mục cha, lấy từ bảng gốc DANH_MUC (A loai, B ten, C cha, E dang_dung). */
@@ -184,12 +407,15 @@ function ganDsCon_(o, loai, cha) {
   );
 }
 
-/** Simple trigger: danh sách phụ thuộc (Source › Channel › Medium, Giai đoạn › Nhóm con) và mã lead tự điền. */
+/**
+ * Simple trigger: danh sách phụ thuộc (Source › Channel › Medium, Giai đoạn › Nhóm con), cột Tháng theo Ngày giờ nhận,
+ * và khi nhập SĐT ở dòng chưa có mã: điền Cơ sở (tên tab) nếu trống, Tháng, mã lead theo tháng của DÒNG.
+ */
 function onEdit(e) {
   if (!e || !e.range) return;
   var sh = e.range.getSheet();
-  var ten = sh.getName();
-  if (!laTabLead_(ten) || /CS4 \(tự động\)$/.test(ten)) return;
+  var coSo = dsCoSo_();
+  if (!laTabTay_(sh.getName(), coSo)) return;
   if (e.range.getRow() < HMT.DONG_DAU || e.range.getNumRows() > 1 || e.range.getNumColumns() > 1)
     return;
   var r = e.range.getRow();
@@ -205,44 +431,16 @@ function onEdit(e) {
   } else if (c === HMT.COT.GIAI_DOAN) {
     sh.getRange(r, HMT.COT.NHOM_CON).clearContent();
     ganDsCon_(sh.getRange(r, HMT.COT.NHOM_CON), 'NHOM_CON', v);
+  } else if (c === HMT.COT.NGAY) {
+    ghiThang_(sh.getRange(r, HMT.COT.THANG), thangCuaNgay_(v));
   } else if (c === HMT.COT.SDT && v !== '' && sh.getRange(r, HMT.COT.MA).getValue() === '') {
-    sh.getRange(r, HMT.COT.MA).setValue(maLeadMoi_(sh));
+    var thang = thangCuaNgay_(sh.getRange(r, HMT.COT.NGAY).getValue()) || thangHienTai_(new Date());
+    ghiThang_(sh.getRange(r, HMT.COT.THANG), thang);
+    if (sh.getName() !== HMT.MAU && sh.getRange(r, HMT.COT.CO_SO).getValue() === '') {
+      sh.getRange(r, HMT.COT.CO_SO).setValue(sh.getName());
+    }
+    sh.getRange(r, HMT.COT.MA).setValue(
+      maTiepTheo_(thang, maToanFile_(SpreadsheetApp.getActive(), coSo)),
+    );
   }
-}
-
-/** Mã lead: MKT<yymm>-<số thứ tự 4 chữ số> theo tháng của tab, không trùng trong tab. */
-function maLeadMoi_(sh) {
-  var n = Math.max(sh.getLastRow() - HMT.DONG_DAU + 1, 1);
-  var daCo = sh
-    .getRange(HMT.DONG_DAU, HMT.COT.MA, n, 1)
-    .getValues()
-    .map(function (x) {
-      return x[0];
-    });
-  return maTiepTheo_(sh.getName(), daCo);
-}
-
-/** Mã lead kế tiếp cho tab tên ten, biết các mã đã có trong cột Mã: số lớn nhất cùng tiền tố cộng 1 (lỗ hổng không lấp lại). */
-function maTiepTheo_(ten, daCo) {
-  var t = docThang_(ten);
-  var tien = 'MKT' + (t ? String(t.nam).slice(-2) + ('0' + t.thang).slice(-2) : 'MAU') + '-';
-  var lon = 0;
-  daCo.forEach(function (x) {
-    var s = String(x);
-    if (s.indexOf(tien) === 0) lon = Math.max(lon, Number(s.slice(tien.length)) || 0);
-  });
-  return tien + ('000' + (lon + 1)).slice(-4);
-}
-
-/**
- * Tab CS4 tự động (Q-92): mỗi giờ đọc cơ hội CS4 của tháng từ hệ thống và ghi đè tab «Lead MKT Tmm-yyyy · CS4 (tự động)».
- * CHƯA NỐI: việc 15.4 (Code E). Cần chốt cách đọc (đề xuất: Edge Function chỉ đọc, trả đúng 25 cột khuôn này; khoá đặt ở Script Properties
- * của file thật do anh dán, không nằm trong mã; trigger giờ tạo bằng ScriptApp.newTrigger('dongBoCs4').timeBased().everyHours(1)).
- */
-function dongBoCs4() {
-  SpreadsheetApp.getActive().toast(
-    'Đồng bộ CS4 chưa nối hệ thống. Tab CS4 trong file thử là dữ liệu giả.',
-    'HMT',
-    8,
-  );
 }

@@ -335,6 +335,7 @@ function onOpen() {
   SpreadsheetApp.getUi()
     .createMenu('HMT')
     .addItem('Chuyển đổi tab cũ sang khuôn 2027', 'chuyenDoiTabCu')
+    .addItem('Đổ vào file 2027', 'doVaoFile2027')
     .addToUi();
 }
 
@@ -415,9 +416,8 @@ function ghiTab_(ss, ten, dau, dong) {
   return sh;
 }
 
-/** Menu: đọc tab cũ (chỉ đọc), ghi đè 3 tab kết quả. */
-function chuyenDoiTabCu() {
-  var ss = SpreadsheetApp.getActive();
+/** Đọc tab cũ (chỉ đọc) theo cấu hình, trả { tabs, kq }. */
+function chayChuyenDoi_(ss) {
   var ch = docCauHinhCd_(ss);
   var nguon = ch.file_nguon
     ? SpreadsheetApp.openById(
@@ -444,7 +444,15 @@ function chuyenDoiTabCu() {
     .map(function (sh) {
       return { ten: sh.getName(), dong: sh.getDataRange().getDisplayValues() };
     });
-  var kq = chuyenDoi_(tabs, ch, docCot_(ss), docQuyDoiCd_(ss), docDaCo_(ss));
+  return { tabs: tabs, kq: chuyenDoi_(tabs, ch, docCot_(ss), docQuyDoiCd_(ss), docDaCo_(ss)) };
+}
+
+/** Menu: đọc tab cũ (chỉ đọc), ghi đè 3 tab kết quả. */
+function chuyenDoiTabCu() {
+  var ss = SpreadsheetApp.getActive();
+  var chay = chayChuyenDoi_(ss);
+  var tabs = chay.tabs;
+  var kq = chay.kq;
   ghiTab_(ss, TAB_CD.KET_QUA, KHUON_2027.concat(TRUY_VET), kq.ket);
   ghiTab_(ss, TAB_CD.XEM, ['Mức', 'Tab cũ', 'Dòng cũ', 'Cột', 'Giá trị cũ', 'Lý do'], kq.can);
   var tong = [['Số tab cũ đã đọc', tabs.length]].concat(
@@ -467,6 +475,138 @@ function chuyenDoiTabCu() {
       kq.dem.can_sua +
       ', Lưu ý ' +
       kq.dem.can_luu_y +
+      '.',
+    'HMT',
+    10,
+  );
+}
+
+// ---------- Đổ vào file 2027 (Q-115, 22/12/2026) ----------
+// File «HMT · Lead MKT 2027» chia tab theo cơ sở (LeadMkt.gs). Bước này ghi dòng đã chuyển vào đúng tab cơ sở theo cột «Cơ sở»
+// (ONLINE vào tab ONLINE). Cơ sở tự động (mặc định CS4, khoá co_so_tu_dong của CAU_HINH) KHÔNG đổ: tab đó lấy từ hệ thống.
+// Dòng đổ vào mang «Nguồn dòng» = «chuyển đổi». Chạy lại: chỉ thay các dòng «chuyển đổi» đã đổ lần trước, đúng chỗ cũ; dòng nhân sự
+// nhập mới (Nguồn dòng trống) không bị dời, không bị sửa. Cột «Cần xem» gộp các mục CAN_NGUOI_XEM của dòng cũ đó.
+// File đích: khoá file_2027 của CAU_HINH (id hay đường dẫn; chỉ điền ở file thật, không đưa vào repo).
+var DO_2027 = {
+  DONG_DAU: 3, // trùng HMT.DONG_DAU của LeadMkt.gs
+  SO_COT: 29, // 26 cột khuôn + Tháng + Cần xem + Nguồn dòng
+  COT_NGUON_DONG: 29,
+  NGUON: 'chuyển đổi',
+  TU_DONG_MAC_DINH: 'CS4',
+};
+
+/** Tháng yyyy-mm của ngày đã chuẩn hoá «yyyy-mm-dd» (trống nếu không có ngày). */
+function thangDo_(ngay) {
+  var m = /^(\d{4})-(\d{2})/.exec(chu_(ngay));
+  return m ? m[1] + '-' + m[2] : '';
+}
+
+/**
+ * Nhóm dòng kết quả theo tab cơ sở đích. ket: dòng KET_QUA (26 cột + Tab cũ, Dòng cũ, Đã có); can: dòng CAN_NGUOI_XEM.
+ * Trả { theoTab: {tên tab: [dòng 29 cột]}, dem: {tu_dong, thieu_co_so} }.
+ */
+function nhomDongDo_(ket, can, tuDong) {
+  var xem = {};
+  can.forEach(function (c) {
+    var k = c[1] + '|' + c[2];
+    (xem[k] = xem[k] || []).push(c[0] + ': ' + (c[3] ? c[3] + ' · ' : '') + c[5]);
+  });
+  var theoTab = {};
+  var dem = { tu_dong: 0, thieu_co_so: 0 };
+  ket.forEach(function (r) {
+    var coSo = chu_(r[2]);
+    if (!coSo) {
+      dem.thieu_co_so++;
+      return;
+    }
+    if (coSo === tuDong) {
+      dem.tu_dong++;
+      return;
+    }
+    var dong = r.slice(0, KHUON_2027.length);
+    dong.push(thangDo_(r[1]), (xem[r[26] + '|' + r[27]] || []).join(' · '), DO_2027.NGUON);
+    (theoTab[coSo] = theoTab[coSo] || []).push(dong);
+  });
+  return { theoTab: theoTab, dem: dem };
+}
+
+/**
+ * Chỗ ghi trong tab đích. nguon: giá trị cột «Nguồn dòng» của các dòng dữ liệu hiện có (từ dòng đầu); soMoi: số dòng sẽ đổ.
+ * Dòng «chuyển đổi» cũ được dùng lại theo thứ tự; thiếu thì nối sau dòng cuối; thừa thì xoá chữ.
+ * Trả { ghi: [chỉ số dòng dữ liệu, 0 = dòng đầu], xoa: [chỉ số] }.
+ */
+function xepChoDo_(nguon, soMoi) {
+  var cu = [];
+  nguon.forEach(function (v, i) {
+    if (chu_(v) === DO_2027.NGUON) cu.push(i);
+  });
+  var ghi = cu.slice(0, soMoi);
+  for (var i = 0; ghi.length < soMoi; i++) ghi.push(nguon.length + i);
+  return { ghi: ghi, xoa: cu.slice(soMoi) };
+}
+
+/** Ghi dòng vào các chỗ đã xếp: mỗi khoảng liên tiếp một lần setValues. */
+function ghiTheoCho_(sh, cho, dong) {
+  var i = 0;
+  while (i < cho.length) {
+    var j = i;
+    while (j + 1 < cho.length && cho[j + 1] === cho[j] + 1) j++;
+    var o = sh.getRange(DO_2027.DONG_DAU + cho[i], 1, j - i + 1, DO_2027.SO_COT);
+    o.setNumberFormat('@');
+    o.setValues(dong.slice(i, j + 1));
+    i = j + 1;
+  }
+}
+
+/** Menu: chuyển đổi lại rồi đổ vào các tab cơ sở của file 2027. */
+function doVaoFile2027() {
+  var ss = SpreadsheetApp.getActive();
+  var ch = docCauHinhCd_(ss);
+  if (!ch.file_2027) {
+    ss.toast('Chưa điền file_2027 trong CAU_HINH. Chưa đổ.', 'HMT', 8);
+    return;
+  }
+  var dich = SpreadsheetApp.openById(
+    /\/d\/([A-Za-z0-9_-]{20,})/.test(ch.file_2027)
+      ? /\/d\/([A-Za-z0-9_-]{20,})/.exec(ch.file_2027)[1]
+      : ch.file_2027,
+  );
+  var kq = chayChuyenDoi_(ss).kq;
+  var nhom = nhomDongDo_(kq.ket, kq.can, ch.co_so_tu_dong || DO_2027.TU_DONG_MAC_DINH);
+  var daDo = 0;
+  var thieuTab = [];
+  Object.keys(nhom.theoTab).forEach(function (ten) {
+    var sh = dich.getSheetByName(ten);
+    if (!sh) {
+      thieuTab.push(ten);
+      return;
+    }
+    var n = Math.max(sh.getLastRow() - DO_2027.DONG_DAU + 1, 0);
+    var nguon =
+      n > 0
+        ? sh
+            .getRange(DO_2027.DONG_DAU, DO_2027.COT_NGUON_DONG, n, 1)
+            .getValues()
+            .map(function (r) {
+              return r[0];
+            })
+        : [];
+    var cho = xepChoDo_(nguon, nhom.theoTab[ten].length);
+    cho.xoa.forEach(function (i) {
+      sh.getRange(DO_2027.DONG_DAU + i, 1, 1, DO_2027.SO_COT).clearContent();
+    });
+    ghiTheoCho_(sh, cho.ghi, nhom.theoTab[ten]);
+    daDo += nhom.theoTab[ten].length;
+  });
+  ss.toast(
+    'Đã đổ ' +
+      daDo +
+      ' dòng. Bỏ: ' +
+      nhom.dem.tu_dong +
+      ' dòng cơ sở tự động, ' +
+      nhom.dem.thieu_co_so +
+      ' dòng thiếu cơ sở' +
+      (thieuTab.length ? '; file 2027 chưa có tab ' + thieuTab.join(', ') : '') +
       '.',
     'HMT',
     10,
