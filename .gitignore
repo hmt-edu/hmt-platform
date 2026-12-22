@@ -44,3 +44,6 @@ rclone.conf
 *.csv
 !docs/seed/*.csv
 !docs/van-hanh/mau/*.xlsx
+
+# Ảnh Soi UX do e2e chụp (tải lên CI, không commit)
+anh-soi-ux/

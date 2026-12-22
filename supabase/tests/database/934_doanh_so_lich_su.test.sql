@@ -111,7 +111,9 @@ create function pg_temp.loi(p_over jsonb) returns text language sql as $$
   select pg_temp.line(pg_temp.imp(jsonb_build_array(pg_temp.r(9, p_over)), false), 9, 'error_code') $$;
 grant execute on all functions in schema pg_temp to public;
 select is(pg_temp.loi('{"hoc_sinh_ma_cu":"HS934-KHONG"}'), 'HMT_NAP_HOC_SINH_CHUA_CO', 'Chặn: học sinh chưa nạp');
-select is(pg_temp.loi('{"hoc_sinh_ma_cu":"HS934-4"}'), 'HMT_NAP_KHAC_CO_SO', 'Chặn: học sinh thuộc cơ sở khác cột co_so');
+-- Mig 942: học sinh thuộc cơ sở khác cột co_so nay được nhận kèm cảnh báo (bài đủ ở 942_doanh_so_lich_su_hs_khac_co_so); ở đây chỉ chạy thử.
+select is(pg_temp.line(pg_temp.imp(jsonb_build_array(pg_temp.r(9, '{"hoc_sinh_ma_cu":"HS934-4"}')), true), 9, 'status'), 'TAO',
+  'Học sinh thuộc cơ sở khác cột co_so: nhận (mig 942), chạy thử không ghi');
 select is(pg_temp.loi('{"co_so":"CS-KHONG"}'), 'HMT_NAP_CO_SO_SAI', 'Chặn: mã cơ sở không có');
 select is(pg_temp.loi('{"so_tien_dong":"0"}'), 'HMT_NAP_TIEN_SAI', 'Chặn: số tiền 0 đồng');
 select is(pg_temp.loi('{"so_tien_dong":"1500000.5"}'), 'HMT_NAP_TIEN_SAI', 'Chặn: số tiền lẻ đồng');

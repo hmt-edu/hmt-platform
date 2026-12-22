@@ -212,12 +212,13 @@ describe('Chuyển đổi Lead MKT cũ sang khuôn 2027', () => {
     ]);
   });
 
-  it('L8 thiếu ngày chốt thì ghi Sửa; từ L5 nhắc tên và năm sinh học sinh', () => {
+  it('L8 thiếu ngày chốt thì ghi Lưu ý (file cũ không có cột này); từ L5 nhắc tên và năm sinh học sinh', () => {
     const { can } = run();
     const dong4 = can.filter((c) => c[1] === 'Lead MKT T3-2025' && c[2] === 4);
+    expect(dong4.find((c) => c[3] === 'ngay_chot')?.[0]).toBe('Lưu ý');
     expect(dong4.map((c) => c[5])).toEqual(
       expect.arrayContaining([
-        'L8 thiếu ngày chốt',
+        'L8 thiếu ngày chốt (file cũ không có cột này)',
         'Từ L5 cần tên học sinh',
         'Từ L5 cần năm sinh học sinh (file cũ không có cột này)',
       ]),
@@ -450,5 +451,97 @@ describe('Đổ vào file 2027: không vỡ công thức Cảnh báo, không b�
       ghiCtx.soDongDuLieuCd_([dong('A', 'x'), dong('B', ''), dong('', 'x'), dong('', 'y')]),
     ).toBe(2);
     expect(ghiCtx.soDongDuLieuCd_([dong('', 'x')])).toBe(0);
+  });
+});
+
+type BoSungCtx = {
+  bangTongKet_: (soTab: number, kq: unknown) => { dau: string[]; dong: string[][] };
+};
+const bsCtx = ctx as unknown as BoSungCtx;
+type KqDu = Ket & {
+  theoTab: { ten: string; dong_tieu_de: number | ''; doc: number; xuat: number }[];
+  theoCoSo: Record<string, number>;
+  tabKhongDo: string[];
+};
+const chay = (tabs: { ten: string; dong: unknown[][] }[], hd = '3') =>
+  ctx.chuyenDoi_(tabs, { dong_tieu_de: hd }, COT, QUY, {}) as KqDu;
+const HEAD = ['Ngày', 'Cơ sở', 'Nguồn', 'Tên PH', 'SĐT', 'Tình trạng'];
+const dongCu = (ngay: string, sdt: string) => [ngay, 'Cơ sở A', 'Face', 'PH Giả', sdt, 'Đang gọi'];
+
+describe('Chuyển đổi file cũ thật (Chat 14:34 22/12): ngày chỉ số, dòng tiêu đề lệch, đối soát', () => {
+  it('(đ) ô Ngày chỉ ghi số ngày: ghép tháng, năm theo tên tab Tmm-yyyy', () => {
+    const kq = chay(
+      [
+        {
+          ten: 'Lead MKT T02-2026',
+          dong: [HEAD, dongCu('1', '0912000011'), dongCu('28', '0912000012')],
+        },
+      ],
+      '1',
+    );
+    expect(kq.ket.map((r) => r[1])).toEqual(['2026-02-01', '2026-02-28']);
+    expect(kq.can.filter((c) => c[3] === 'ngay')).toEqual([]);
+  });
+  it('(đ) chặn: số ngày lớn hơn số ngày của tháng thì Sửa, giữ chữ gốc (như ngày sai dạng)', () => {
+    const kq = chay([{ ten: 'Lead MKT T02-2026', dong: [HEAD, dongCu('30', '0912000013')] }], '1');
+    expect(kq.ket[0]?.[1]).toBe('30');
+    expect(kq.can).toContainEqual([
+      'Sửa',
+      'Lead MKT T02-2026',
+      2,
+      'ngay',
+      '30',
+      'Ngày 30 không có trong tháng 2/2026 (theo tên tab)',
+    ]);
+  });
+  it('(e) dòng tiêu đề không ở dòng gợi ý: tự dò trong 10 dòng đầu, dòng cũ tính đúng số dòng', () => {
+    const kq = chay([
+      {
+        ten: 'Lead MKT T3-2025',
+        dong: [['Bảng lead tháng 3'], [], [], [], HEAD, dongCu('5', '0912000014')],
+      },
+    ]);
+    expect(kq.theoTab[0]?.dong_tieu_de).toBe(5);
+    expect(kq.ket).toHaveLength(1);
+    expect(kq.ket[0]?.[27]).toBe(6);
+    expect(kq.can.filter((c) => String(c[5]).includes('thiếu cột bắt buộc'))).toEqual([]);
+  });
+  it('(e) chặn: không dò ra dòng tiêu đề thì bỏ tab, ghi tên tab', () => {
+    const kq = chay([
+      {
+        ten: 'Lead MKT T4-2025',
+        dong: [
+          ['Ngày', 'Tên PH'],
+          ['1', 'PH Giả'],
+        ],
+      },
+    ]);
+    expect(kq.ket).toHaveLength(0);
+    expect(kq.tabKhongDo).toEqual(['Lead MKT T4-2025']);
+    expect(kq.dem.tab_khong_do).toBe(1);
+  });
+  it('(h) TONG_KET: số dòng đọc, xuất theo từng tab và theo từng cơ sở', () => {
+    const kq = chay(
+      [
+        {
+          ten: 'Lead MKT T3-2025',
+          dong: [HEAD, dongCu('5', '0912000015'), dongCu('6', '0912000016')],
+        },
+        { ten: 'Lead MKT T4-2025', dong: [['không có tiêu đề']] },
+      ],
+      '1',
+    );
+    expect(kq.theoTab).toEqual([
+      { ten: 'Lead MKT T3-2025', dong_tieu_de: 1, doc: 2, xuat: 2 },
+      { ten: 'Lead MKT T4-2025', dong_tieu_de: '', doc: 0, xuat: 0 },
+    ]);
+    expect(kq.theoCoSo).toEqual({ CS1: 2 });
+    const bang = bsCtx.bangTongKet_(2, kq);
+    expect(bang.dau).toHaveLength(4);
+    expect(bang.dong).toContainEqual(['Tab không dò ra dòng tiêu đề', 'Lead MKT T4-2025', '', '']);
+    expect(bang.dong).toContainEqual(['Lead MKT T3-2025', '1', '2', '2']);
+    expect(bang.dong).toContainEqual(['Lead MKT T4-2025', 'không dò ra', '0', '0']);
+    expect(bang.dong).toContainEqual(['CS1', '2', '', '']);
+    bang.dong.forEach((r) => expect(r).toHaveLength(4));
   });
 });

@@ -2,6 +2,8 @@
 // Đã khoá). Chỉ Admin đã xác thực hai bước (R-CRM-32). Cấp tài khoản theo mã HS (một em ở dòng, nhiều em: chọn dòng rồi «Cấp tài khoản»),
 // Đặt lại mật khẩu, Khoá, Mở khoá. Mật khẩu tạm hiện MỘT lần (một em: hộp K4g; nhiều em: tải file một lần), không lưu ở đâu, không bao
 // giờ mang mật khẩu hệ thống cũ sang. Lọc, tìm, phân trang ở máy chủ.
+import { withViewBranch } from '../../nav/viewBranch';
+import { ViewBranchChip } from '../../layout/ViewBranchChip';
 import { useMemo, useState } from 'react';
 import { isPlainObject, useListMemory, useRememberedListState } from '../../list/listMemory';
 import { Button } from '../../ui/Button';
@@ -58,9 +60,11 @@ export function StudentAccountPage() {
   const canEdit = access.can('ADMIN', 'SUA');
 
   const debounced = useDebounced(state.search);
+  // UX-K02: ô «Cơ sở đang xem» ở thanh trên là phạm vi của danh sách (như Lead, Lớp, Ghi danh).
+  const viewBranch = access.branchFilter;
   const filters = useMemo(
-    () => buildStudentAccountFilters({ ...state, search: debounced }),
-    [state, debounced],
+    () => withViewBranch(buildStudentAccountFilters({ ...state, search: debounced }), viewBranch),
+    [state, debounced, viewBranch],
   );
   const pagingKey = JSON.stringify(filters);
   const page = paging.key === pagingKey ? paging.page : 0;
@@ -130,6 +134,7 @@ export function StudentAccountPage() {
   return (
     <>
       <ListScreen
+        belowToolbar={<ViewBranchChip branchId={viewBranch} />}
         config={config}
         state={state}
         onStateChange={setState}
