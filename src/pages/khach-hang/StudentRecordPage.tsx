@@ -41,6 +41,7 @@ import { parentPath, studentPath } from './custConfig';
 import { useStudentAccount } from './StudentAccount';
 import { useRefreshCustomers, useStudentRecord } from './useCustData';
 import { FromLink } from '../../layout/FromLink';
+import { maCuHienThi } from '../../lib/maCu';
 
 const FORMAT = {
   labels: {
@@ -495,7 +496,7 @@ function StudentView({ record }: { record: StudentRecord }) {
                     mode="view"
                     label="Mã cũ (Sheet)"
                     hint="chỉ xem, Admin sửa được"
-                    value={record.legacy_ref ?? ''}
+                    value={maCuHienThi(record.legacy_ref) ?? ''}
                   />
                   <DetailField
                     mode="view"

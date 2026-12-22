@@ -8,6 +8,7 @@ import {
   type StudentRow,
   type StudentStatus,
 } from './custTypes';
+import { maCuHienThi } from '../../lib/maCu';
 
 export const EMPTY_CUST_STATE: ListState = {
   search: '',
@@ -113,7 +114,9 @@ export function buildStudentConfig(branches: Option[], grades: Option[]): ListCo
         render: (r) => (
           <span className="flex flex-col">
             <span className="tabular">{r.code}</span>
-            {r.legacy_ref && <span className="text-caption text-fg-muted">{r.legacy_ref}</span>}
+            {maCuHienThi(r.legacy_ref) && (
+              <span className="text-caption text-fg-muted">{maCuHienThi(r.legacy_ref)}</span>
+            )}
           </span>
         ),
       },

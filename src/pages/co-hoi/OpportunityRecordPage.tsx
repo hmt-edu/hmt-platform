@@ -71,6 +71,7 @@ import {
   useOpportunity,
   useRefreshOppRecord,
 } from './useOppData';
+import { maCuHienThi } from '../../lib/maCu';
 
 export function OpportunityRecordPage() {
   const { id } = useParams<{ id: string }>();
@@ -894,8 +895,12 @@ function OpportunityView({ record }: { record: OppRecord }) {
                       mode="view"
                       value={record.lead_code ?? 'Không có (tạo trực tiếp)'}
                     />
-                    {record.legacy_ref && (
-                      <DetailField label="Mã cũ (Sheet)" mode="view" value={record.legacy_ref} />
+                    {maCuHienThi(record.legacy_ref) && (
+                      <DetailField
+                        label="Mã cũ (Sheet)"
+                        mode="view"
+                        value={maCuHienThi(record.legacy_ref)}
+                      />
                     )}
                   </dl>
                 ),
