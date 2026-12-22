@@ -10,7 +10,7 @@ import { Button } from '../../ui/Button';
 import { Tag } from '../../ui/Data';
 import { ConfirmDialog, FormDialog } from '../../ui/Dialogs';
 import { Field } from '../../ui/Field';
-import { Spinner, StateView } from '../../ui/Feedback';
+import { Alert, Spinner, StateView } from '../../ui/Feedback';
 import { OptionalSelect } from '../../ui/OptionalSelect';
 import { LineTable, type LineColumn } from '../../ui/LineTable';
 import { Select } from '../../ui/Overlays';
@@ -59,6 +59,16 @@ export function CurriculumFramePage() {
   const canCreate = access.can('CONFIG_TRAINING', 'TAO');
   const canStop = access.can('CONFIG_TRAINING', 'HUY');
   const frames = useFrames(filters, page, canView);
+  // QT-L4 (soi UX 22/12): chưa có khung Đang dùng (theo Môn, Khối, Cấp độ, Năm đang lọc) thì cảnh báo, vì tạo lớp mới không có khung để chọn.
+  const activeFilters = { ...filters, status: ['DANG_DUNG'] };
+  const active = useFrames(activeFilters, 0, canView);
+  const noActive = active.isSuccess && active.data.total === 0;
+  const scopeText = [
+    filters.subject ? catalogs.name('SUBJECT', filters.subject) : null,
+    filters.grade ? catalogs.name('GRADE', filters.grade) : null,
+  ]
+    .filter(Boolean)
+    .join(' ');
 
   const setFilter = (key: keyof FrameFilters, value: string) => {
     setPage(0);
@@ -196,6 +206,12 @@ export function CurriculumFramePage() {
           options={STATUS_FILTER}
         />
       </div>
+      {noActive && (
+        <Alert tone="warning">
+          Chưa có khung đang dùng{scopeText ? ` cho ${scopeText}` : ''}. Tạo lớp mới sẽ không có
+          khung để chọn.
+        </Alert>
+      )}
       <section
         aria-label="Danh sách khung chương trình"
         className="min-w-0 rounded-box border border-border bg-surface"
