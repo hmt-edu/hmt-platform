@@ -163,6 +163,7 @@ export function useCohort(target: CohortTarget, grain: CohortGrain) {
   const { refreshKey } = useReport();
   return useQuery({
     queryKey: ['bckd-cohort', 'T1', target, grain, refreshKey],
+    ...REPORT_QUERY_OPTIONS,
     queryFn: () =>
       rpc<CohortResult>(supabase, 'report_cohort', {
         p_tier: 'T1',
