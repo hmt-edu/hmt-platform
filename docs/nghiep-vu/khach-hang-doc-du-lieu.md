@@ -22,6 +22,8 @@ Tình trạng học sinh (**quy tắc hiển thị tạm, chưa vào luật**): 
 - `app.list_students`, `app.list_parents` trả thêm `waiting_class` (có ghi danh Chờ xếp lớp, R-GD-05). Giao diện ghi «Chờ xếp lớp» ở ô «Đang học tại», «Lớp» khi chưa có lớp, thay «—». Tình trạng học sinh (`app.student_status`) chưa đổi.
 - Kiểm thử: `supabase/tests/database/975_kh_cho_xep_lop.test.sql`, Vitest `choXepLop.test.tsx`.
 
+- Mig 996 (soi UX Khách hàng dòng 3, KH-01): `list_parents`, `parent_group_counts` thêm khoá lọc `balance_sign` (NO còn nợ, THUA thu thừa; tổng sổ số dư khách hàng; cần quyền Phiếu thu · Xem, không có thì HMT_KHONG_CO_QUYEN) và `last_contact_before` (ngày: không có lần liên hệ chưa huỷ trên hồ sơ phụ huynh hay hồ sơ con từ ngày đó, giờ Hà Nội; gồm cả chưa liên hệ lần nào). Điều kiện chung ở `app.parent_extra_match` (không cấp cho người dùng). Giao diện: lọc nâng cao «Số dư» (chỉ hiện khi xem được Phiếu thu), «Lần liên hệ cuối» đến ngày.
+
 ## Tìm học sinh bằng SĐT phụ huynh (migration 1007, Ra soát 23/12)
 - `app.list_students`, `app.student_group_counts`: ô tìm khớp thêm SĐT 1, SĐT 2 của phụ huynh gắn với em, qua `parent.search_text` (chỉ mục trigram có sẵn). Trước đây chỉ khớp `student.search_text` (mã, tên, trường, mã cũ), nên chỉ em có mã cũ chứa SĐT mới tìm ra.
 - `app.search_phone_digits(chữ tìm)`: chữ chỉ gồm chữ số và dấu cách, chấm, gạch, ngoặc thì trả riêng chữ số («0912 345 678» → «0912345678»), chữ khác trả null. Chỉ hàm danh sách gọi.
