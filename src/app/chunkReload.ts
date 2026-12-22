@@ -35,6 +35,61 @@ export async function hasNewVersion(
   }
 }
 
+const ASSET_PATH = /^\/assets\/[^?#]+\.(?:js|css)$/;
+const URL_IN_MESSAGE = /https?:\/\/[^\s'"]+|\/assets\/[^\s'"]+/g;
+
+/**
+ * Các tệp /assets/ (JS, CSS) cùng nguồn mà trang đã xin, kèm đường dẫn nêu trong câu lỗi (Chrome ghi tên tệp lỗi).
+ * Chỉ đọc danh sách tài nguyên của trình duyệt, không gọi mạng.
+ */
+export function assetUrls(
+  error?: unknown,
+  entries: readonly { name: string }[] = typeof performance === 'undefined'
+    ? []
+    : performance.getEntriesByType('resource'),
+  origin: string = window.location.origin,
+): string[] {
+  const names = entries.map((e) => e.name);
+  if (error instanceof Error) names.push(...(error.message.match(URL_IN_MESSAGE) ?? []));
+  const out = new Set<string>();
+  for (const name of names) {
+    try {
+      const u = new URL(name, origin);
+      if (u.origin === origin && ASSET_PATH.test(u.pathname)) out.add(u.origin + u.pathname);
+    } catch {
+      // Không phải đường dẫn: bỏ qua.
+    }
+  }
+  return [...out];
+}
+
+/**
+ * Ra soát 15:39 22/12: lúc bản mới đang lan, Cloudflare Pages có thể trả trang HTML (200) cho tệp /assets/ chưa có, kèm
+ * «immutable» một năm; trình duyệt giữ bản hỏng đó, tải lại trang hay Cmd+Shift+R không chữa. Tìm tệp đang giữ bản HTML trong bộ nhớ
+ * đệm và xin lại từ máy chủ (cache: 'reload' ghi đè bản hỏng). Trả số tệp đã chữa.
+ */
+export async function repairBrokenAssets(
+  urls: string[] = assetUrls(),
+  fetcher: typeof fetch = fetch,
+): Promise<number> {
+  // Hỏng: bản trong bộ nhớ đệm là trang HTML, hoặc là trang 404 lưu lúc bản mới chưa lan tới.
+  const isHtml = (r: Response) =>
+    !r.ok || (r.headers.get('content-type') ?? '').includes('text/html');
+  const broken = (
+    await Promise.all(
+      urls.map(async (url) => {
+        try {
+          return isHtml(await fetcher(url, { cache: 'force-cache' })) ? url : null;
+        } catch {
+          return null;
+        }
+      }),
+    )
+  ).filter((u): u is string => u !== null);
+  await Promise.all(broken.map((url) => fetcher(url, { cache: 'reload' }).catch(() => undefined)));
+  return broken.length;
+}
+
 /** Tự tải lại trang một lần khi lỗi do tệp của bản cũ; trả false nếu không phải (để hiện khung lỗi). */
 export async function reloadOnStaleChunk(
   error: unknown,
@@ -42,9 +97,17 @@ export async function reloadOnStaleChunk(
     reload = () => window.location.reload(),
     now = Date.now(),
     isNewVersion = () => hasNewVersion(),
-  }: { reload?: () => void; now?: number; isNewVersion?: () => Promise<boolean> } = {},
+    repair = () => repairBrokenAssets(assetUrls(error)),
+  }: {
+    reload?: () => void;
+    now?: number;
+    isNewVersion?: () => Promise<boolean>;
+    repair?: () => Promise<number>;
+  } = {},
 ): Promise<boolean> {
-  if (!isChunkLoadError(error) || !(await isNewVersion())) return false;
+  if (!isChunkLoadError(error)) return false;
+  // Tệp trong bộ nhớ đệm là trang HTML (cùng bản, Ra soát 15:39) thì chữa rồi tải lại; không thì chỉ tải lại khi máy chủ có bản mới.
+  if ((await repair()) === 0 && !(await isNewVersion())) return false;
   try {
     const last = Number(window.sessionStorage.getItem(KEY) ?? 0);
     if (now - last < MIN_GAP_MS) return false;
