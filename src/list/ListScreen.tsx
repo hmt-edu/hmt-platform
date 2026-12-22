@@ -387,21 +387,30 @@ export function ListScreen<Row>({
         className="tabular flex items-center gap-1 text-body text-fg-label"
         aria-live={live ? 'polite' : undefined}
       >
-        <span>
-          {pager.from}–{pager.to} / {pager.total}
-        </span>
-        <IconButton
-          icon="chevronLeft"
-          label="Trang trước"
-          disabled={!pager.onPrev}
-          onClick={pager.onPrev}
-        />
-        <IconButton
-          icon="chevronRight"
-          label="Trang sau"
-          disabled={!pager.onNext}
-          onClick={pager.onNext}
-        />
+        {/* Soi UX TS dòng 12: Kanban tải thêm bằng «Xem thêm» từng cột; thanh trên chỉ đếm thẻ đang hiện, không vẽ mũi tên trang. */}
+        {visibleView === 'kanban' && kanban ? (
+          <span>
+            Đang hiện {pager.to} / {pager.total} thẻ
+          </span>
+        ) : (
+          <>
+            <span>
+              {pager.from}–{pager.to} / {pager.total}
+            </span>
+            <IconButton
+              icon="chevronLeft"
+              label="Trang trước"
+              disabled={!pager.onPrev}
+              onClick={pager.onPrev}
+            />
+            <IconButton
+              icon="chevronRight"
+              label="Trang sau"
+              disabled={!pager.onNext}
+              onClick={pager.onNext}
+            />
+          </>
+        )}
       </div>
     );
   const pagerNode = renderPager(true);
