@@ -203,3 +203,9 @@ export type BulkFinishResult = {
   done: string[];
   skipped: { session_id: string; class_code: string; session_no: number | null; reason: string }[];
 };
+
+/** Xem trước Done hàng loạt (app.bulk_finish_sessions_preview, mig 965): buổi sẽ hoàn thành và buổi bị loại, không ghi gì. */
+export type BulkFinishPreview = {
+  ready: { session_id: string; class_code: string; session_no: number | null }[];
+  skipped: BulkFinishResult['skipped'];
+};

@@ -1428,9 +1428,13 @@ function Lop({ m, ctx }: { m: SectionResult['metrics']; ctx: Ctx }) {
       >
         <div className="sck">
           <div>
-            {/* Q-118 (mig 936): số lớn chỉ đếm lớp nhóm; kèm riêng là dòng phụ theo số học sinh đang học kèm. */}
+            {/* Q-118 (mig 936): số lớn chỉ đếm lớp nhóm. Chat 15:06 22/12: vẫn hiện số lớp kèm riêng (bỏ khỏi tổng, không bỏ khỏi màn). */}
             <span>Lớp đang chạy</span>
             <b>{fN(num(sc?.value) ?? 0)}</b>
+            <small>
+              {fN(num(sc?.group_classes) ?? 0)} lớp nhóm · {fN(num(sc?.private_classes) ?? 0)} kèm
+              riêng
+            </small>
             <small>Kèm riêng: {fN(num(sc?.private_students) ?? 0)} học sinh đang học kèm</small>
           </div>
           <div>

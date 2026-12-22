@@ -212,7 +212,7 @@ function CreateForm({ onOpenChange, opportunity, catalogs, onCreated }: Props) {
               />
             )}
           </Field>
-          {select('Lớp', grade, setGrade, catalogs.options('GRADE'))}
+          {select('Khối', grade, setGrade, catalogs.options('GRADE'))}
           {select('Môn', subject, setSubject, catalogs.options('SUBJECT'))}
           {select('Hình thức test', mode, setMode, catalogs.options('TEST_MODE'))}
           {select('Cấp độ đề', level, setLevel, catalogs.options('TEST_LEVEL'))}
