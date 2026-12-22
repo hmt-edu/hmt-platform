@@ -359,7 +359,15 @@ stable
 security definer
 set search_path = ''
 as $$
-  with t as materialized (select x.*, u.unit_code from app.bckd_e_tickets(null) x join app.upsale_ticket u on u.id = x.ticket_id)
+  -- Tốc độ (Chat 19:38): không tính phiếu cả hệ thống rồi mới lọc. Lấy cơ sở của phiếu có lớp (lớp đại diện hoặc lớp trong
+  -- upsale_ticket_class) thuộc các cơ sở đang xem, rồi chỉ tính phiếu của các cơ sở đó.
+  with tb as materialized (
+    select case when p_branches is null then null::uuid[] else array(
+             select u.branch_id from app.upsale_ticket u join app.class k on k.id = u.class_id where k.branch_id = any (p_branches)
+             union
+             select u.branch_id from app.upsale_ticket_class tc join app.upsale_ticket u on u.id = tc.ticket_id
+               join app.class k on k.id = tc.class_id where k.branch_id = any (p_branches)) end as ids),
+  t as materialized (select x.*, u.unit_code from tb, app.bckd_e_tickets(tb.ids) x join app.upsale_ticket u on u.id = x.ticket_id)
   select t.ticket_id, k.branch_id, t.class_id, t.student_id, t.outcome, t.end_date, t.expected_end_date
     from t join app.class k on k.id = t.class_id
    where t.unit_code = 'LOP' and (p_branches is null or k.branch_id = any (p_branches))
@@ -539,7 +547,11 @@ as $$
     -- Mig 963 (Q-133): em có lớp Toán lớp chung đến hạn (lớp hết sớm hơn rơi vào tháng) mà chưa có phiếu: MỘT dòng mỗi em, cơ sở tiếp nhận.
     select s.branch_id, 'CHUA_CO'
       from (select c.student_id, min(c.expected_end_date) as d, array_agg(c.class_id) as classes
-              from app.bckd_e_cands(null) c
+              -- Tốc độ (Chat 19:38) và ca chéo cơ sở (Tester 19:42): lấy học sinh có cơ sở TIẾP NHẬN thuộc p_branches trước, rồi tính
+              -- lớp của các em ở mọi cơ sở (cơ sở của các ghi danh đang học của các em), không tính cả hệ thống.
+              from app.bckd_e_cands(case when p_branches is null then null::uuid[] else array(
+                     select distinct e.branch_id from app.student st join app.enrollment e on e.student_id = st.id
+                      where st.branch_id = any (p_branches) and e.status_code in ('DA_XEP_LOP', 'DANG_HOC')) end) c
               join app.class k on k.id = c.class_id and not k.is_demo
              where app.is_math_group_class(k.subject_code, k.class_type_code)
              group by c.student_id) m
