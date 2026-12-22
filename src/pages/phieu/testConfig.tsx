@@ -33,6 +33,7 @@ export const TEST_TONE: Record<TestStatus, TagTone> = {
 export const TEST_EXPORT_KEYS: Record<string, string> = {
   code: 'code',
   student: 'student_name',
+  parent: 'parent_name',
   status: 'status',
   time: 'scheduled_at',
   subject: 'subject',
@@ -74,7 +75,17 @@ export function buildTestConfig(
     searchPlaceholder: 'Tìm tên, SĐT, mã (cả mã cũ)…',
     // Tám cột đầu hiện mặc định (F-26-05); các cột sau bật ở nút «Cột».
     columns: [
-      { key: 'code', label: 'Mã PKT', locked: true, render: (r) => <Code>{r.code}</Code> },
+      // Soi UX TS dòng 42: mã PKT bấm được như tên học sinh.
+      {
+        key: 'code',
+        label: 'Mã PKT',
+        locked: true,
+        render: (r) => (
+          <FromLink to={`/crm/phieu-kiem-tra/${r.id}`} className="text-link hover:underline">
+            <Code>{r.code}</Code>
+          </FromLink>
+        ),
+      },
       {
         key: 'student',
         label: 'Học sinh',
@@ -89,6 +100,8 @@ export function buildTestConfig(
           </FromLink>
         ),
       },
+      // Soi UX TS dòng 42: sale gọi nhắc test cần biết phụ huynh mà không phải mở từng phiếu.
+      { key: 'parent', label: 'Phụ huynh', render: (r) => r.parent_name },
       {
         key: 'status',
         label: 'Trạng thái',
@@ -101,7 +114,13 @@ export function buildTestConfig(
         render: (r) => <span className="tabular">{formatDateTimeWeekday(r.scheduled_at)}</span>,
       },
       { key: 'subject', label: 'Môn', render: (r) => name('SUBJECT', r.subject_code) },
-      { key: 'mode', label: 'Hình thức', render: (r) => name('TEST_MODE', r.mode_code) },
+      {
+        key: 'mode',
+        label: 'Hình thức',
+        // Soi UX TS dòng 42: nhường chỗ mặc định cho cột Phụ huynh (sale gọi nhắc test); bật lại ở nút Cột.
+        defaultVisible: false,
+        render: (r) => name('TEST_MODE', r.mode_code),
+      },
       { key: 'owner', label: 'Người phụ trách', render: (r) => r.owner_name ?? '' },
       {
         key: 'score',
