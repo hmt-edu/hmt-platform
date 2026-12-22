@@ -217,7 +217,7 @@ export function BulkActionBar({
 // Theo .hmt-table của gói: đầu cột 32px nền xám nhạt, hàng 36px, lề ô 10px (ô đầu, ô cuối 16px).
 const CELL = 'px-2.5 align-middle first:pl-4 last:pr-4';
 /** Bề rộng tối thiểu mỗi cột của bảng danh sách (rem): đủ cho SĐT, mã, ngày một dòng. */
-const LIST_COLUMN_MIN_REM = 9; // allow-number: kích thước giao diện, không phải số nghiệp vụ
+const LIST_COLUMN_MIN_REM = 7.5; // allow-number: kích thước giao diện; 9 cột ≈ 1080px vừa laptop 1366 có thanh bên (Ra soát 17:11)
 const CHECKBOX = 'size-4 accent-[var(--action-primary-bg)]';
 
 /**

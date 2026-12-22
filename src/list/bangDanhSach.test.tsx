@@ -50,7 +50,7 @@ describe('bảng danh sách vừa màn', () => {
       />,
     );
     const table = screen.getByRole('table');
-    expect(table.style.minWidth).toBe(`${14 * 9}rem`);
+    expect(table.style.minWidth).toBe(`${14 * 7.5}rem`);
     // Khung bảng tự cuộn hai chiều (nhận bàn phím) nên hàng tiêu đề dính trên khi cuộn dọc.
     const frame = screen.getByRole('region', { name: 'Lead' });
     expect(frame.className).toContain('overflow-y-auto');
