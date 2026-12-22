@@ -89,6 +89,11 @@ select is((select count(*) filter (where outcome = 'CHOT') || '/' || count(*) fr
 select is((select count(*) filter (where outcome = 'CHOT') || '/' || count(*) from tcl where class_id = pg_temp.id('LH')), '7/10',
           'Theo lớp: lớp Hình Chốt 7/10 (em bỏ Hình là Mất ở lớp Hình)');
 
+-- Tốc độ (Chat 19:38): truyền cơ sở thật thì kết quả như tính cả hệ thống rồi lọc theo cơ sở của lớp.
+select set_eq($$select * from app.bckd_e_ticket_classes(array[pg_temp.id('X')])$$,
+              $$select * from app.bckd_e_ticket_classes(null) where branch_id = pg_temp.id('X')$$,
+              'Theo lớp, lọc cơ sở: như tính cả hệ thống rồi lọc');
+
 -- Sinh phiếu theo em: s20 học Đại, Hình (mỗi lớp một ghi danh, 0 giờ còn) và Văn.
 set local session_replication_role = replica;
 insert into app.enrollment (id, code, student_id, parent_id, branch_id, status_code)
@@ -135,6 +140,11 @@ select is((select count(*)::int from app.upsale_ticket t join app.upsale_ticket_
             where t.student_id = pg_temp.id('s20') and t.unit_code = 'TOAN_CHUNG' and t.origin_code = 'TAY'), 2,
           'Phiếu tạo tay gồm mọi lớp Toán chung em đang học');
 select ok(not has_function_privilege('authenticated', 'app.upsale_math_generate()', 'execute'), 'Chặn: người dùng không gọi thẳng hàm sinh phiếu Toán');
+
+-- Tốc độ (Chat 19:38): đến hạn theo cơ sở như tính cả hệ thống rồi lấy dòng của cơ sở đó.
+select set_eq($$select * from app.bckd_e_due(array[pg_temp.id('X')], date_trunc('month', pg_temp.t())::date) where branch_id = pg_temp.id('X')$$,
+              $$select * from app.bckd_e_due(null, date_trunc('month', pg_temp.t())::date) where branch_id = pg_temp.id('X')$$,
+              'Đến hạn, lọc cơ sở: như tính cả hệ thống');
 
 select * from finish();
 rollback;
