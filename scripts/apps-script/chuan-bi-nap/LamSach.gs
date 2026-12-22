@@ -30,13 +30,13 @@ var pad2_ = function (n) {
   return (n < 10 ? '0' : '') + n;
 };
 
-/** Một SĐT: bỏ ký tự không phải số, +84/84 → 0, 9 số (Sheet làm mất số 0) → thêm 0. Phải 10 số bắt đầu 0. */
+/** Một SĐT: bỏ ký tự không phải số, +84/84 → 0, 9 số bắt đầu 3, 5, 7, 8, 9 (đầu số di động, Sheet làm mất số 0) → thêm 0; 9 số đầu khác là số sai. Phải 10 số bắt đầu 0. */
 function sdt_(x) {
   var s = chu_(x);
   if (!s) return ok_('');
   var d = s.replace(/\D/g, '');
   if (d.length === 11 && d.indexOf('84') === 0) d = '0' + d.slice(2);
-  if (d.length === 9 && d.charAt(0) !== '0') d = '0' + d;
+  if (/^[35789]\d{8}$/.test(d)) d = '0' + d;
   if (!/^0\d{9}$/.test(d)) return hong_(d, 'SĐT không đúng 10 số');
   return ok_(d);
 }
