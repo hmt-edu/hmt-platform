@@ -1,5 +1,5 @@
 // Cấu hình danh sách phiếu tái tục cho khuôn K03: TT-01. Cột (anh Trường chốt 27/11): Phiếu, Học sinh, Phụ huynh, Môn, Lớp, Giờ còn, Hết giờ dự kiến, Phụ trách,
-// Liên hệ gần nhất, Giai đoạn, Xử lý; Ghi danh (n), Campaign, Sub-stage ẩn sẵn. Phụ huynh, Môn, Liên hệ gần nhất: máy chủ chưa trả. Lọc, sắp xếp, phân trang ở máy chủ.
+// Liên hệ gần nhất, Giai đoạn, Xử lý; Ghi danh (n), Campaign, Sub-stage ẩn sẵn. Phụ huynh, Môn (của lớp), Liên hệ gần nhất: máy chủ trả từ mig 710. Lọc, sắp xếp, phân trang ở máy chủ.
 import { formatDate, formatNumber } from '../../lib/format';
 import type { AccessView } from '../../nav/access';
 import { Tag, type TagTone } from '../../ui/Data';
@@ -53,8 +53,13 @@ export function buildUpsaleConfig(
           </span>
         ),
       },
-      { key: 'parent', label: 'Phụ huynh', render: () => MUTED },
-      { key: 'subject', label: 'Môn', render: () => MUTED },
+      { key: 'parent', label: 'Phụ huynh', render: (r) => r.parent_name ?? MUTED },
+      {
+        key: 'subject',
+        label: 'Môn',
+        render: (r) =>
+          r.subject_code ? (catalogs.name('SUBJECT', r.subject_code) ?? r.subject_code) : MUTED,
+      },
       { key: 'class', label: 'Lớp', render: (r) => r.class_code },
       {
         key: 'hours',
@@ -68,7 +73,11 @@ export function buildUpsaleConfig(
         render: (r) => (r.expected_end_date ? formatDate(r.expected_end_date) : MUTED),
       },
       { key: 'owner', label: 'Phụ trách', render: (r) => r.owner_name ?? 'chưa giao' },
-      { key: 'last-contact', label: 'Liên hệ gần nhất', render: () => MUTED },
+      {
+        key: 'last-contact',
+        label: 'Liên hệ gần nhất',
+        render: (r) => (r.last_contact ? formatDate(r.last_contact.at) : MUTED),
+      },
       {
         key: 'stage',
         label: 'Giai đoạn',
@@ -128,6 +137,8 @@ export function buildUpsaleConfig(
         ],
       },
       { key: 'risk', label: 'Rủi ro', options: [{ value: 'risk', label: 'Rủi ro vắng nhiều' }] },
+      // 983 (Soi UX TT-01): phiếu chưa đóng (không ở Không tái tục, chưa đóng đủ ở L8).
+      { key: 'open', label: 'Tình trạng', options: [{ value: 'open', label: 'Đang mở' }] },
     ],
     filterFields: [
       {
