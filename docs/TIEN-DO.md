@@ -123,6 +123,19 @@ Nguồn: bảng soi UX Cấu hình, Quản trị 22/12 (19 dòng), chia năm lô
 | QT-L4 | Gói bán: Sửa, Ngừng vào menu «⋯», báo trùng mã cũ khi gõ (mig 977); Bảng giá ẩn gói ngừng, cây thu gọn; Khung chương trình cảnh báo chưa có khung đang dùng | #1673 | Chờ CI |
 | QT-L5 | SLA: phẩy thập phân, bỏ quy đổi dưới 1 ngày, ô rộng cố định (giữ lưới sửa thẳng, Chat 20:26); Nhập dữ liệu: cột «Lần nạp gần nhất» (mig 979) | chưa mở | Ở máy, đẩy sau QT-L4 |
 
+Đối chiếu 19 dòng soi UX (dòng ↔ PR, 22/12 23:40):
+
+| Dòng | Màn | PR |
+|---|---|---|
+| 2, 3, 4, 17 | Gói bán, Bảng giá, Khung chương trình | #1673 |
+| 5, 15, 16 | Người dùng, Giáo viên trợ giảng, Tài khoản học sinh phụ huynh | #1653 (dòng 16: lọc cơ sở và lọc nhanh đã có sẵn) |
+| 6, 8, 10, 11, 12, 13, 18 | Ma trận quyền, Tham số, Danh mục, Cơ sở, Vai trò, Công tắc, Nhóm ticket | #1660 |
+| 9 | Tham số: phạm vi, ghi chú | #1662 |
+| 14, 19 | Nhập dữ liệu, SLA | #1681 (dòng 14 phần «thiếu điều kiện trước»: PR sau) |
+| 7 | Ma trận quyền: chip màu | Design |
+
+Cột Mã ở Người dùng giữ (mã NV/GV/TG, Chat 23:44).
+
 Còn lại, chưa làm:
 - Đổi Gói bán, Bảng giá, Khung chương trình sang khuôn danh sách K03 (Filters, Group By, Favorites, Cột): lô riêng, làm sau (Chat 20:12).
 - QT-L1 phần còn: lọc cơ sở và lọc nhanh ở màn Tài khoản học sinh, phụ huynh; báo trùng phụ huynh.
