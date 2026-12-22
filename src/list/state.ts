@@ -187,7 +187,11 @@ export function chipsOf<Row>(state: ListState, config: ListConfig<Row>): Chip[] 
     chips.push({
       id: `cond:${cond.id}`,
       kind: 'condition',
-      label: `${field?.label ?? cond.field} ${operatorLabel(field?.type, cond)} ${valueLabel(field?.options, cond.value)}`,
+      // Soi UX 22/12 (TS-L5 dòng 9): «Stage là một trong C1 Data mới» là câu máy; chọn trong danh sách thì ghi «Stage: C1 Data mới».
+      label:
+        cond.op === 'in'
+          ? `${field?.label ?? cond.field}: ${valueLabel(field?.options, cond.value)}`
+          : `${field?.label ?? cond.field} ${operatorLabel(field?.type, cond)} ${valueLabel(field?.options, cond.value)}`,
     });
   }
   if (state.group.length > 0) {
