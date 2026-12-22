@@ -86,6 +86,16 @@ export type UpsaleRecord = {
     slots: { weekday: number; start_time: string; end_time: string }[];
     next_session: { date: string; start_time: string; end_time: string } | null;
   };
+  /** Từ migration 967 (Q-133): các lớp của phiếu Toán theo em; phiếu theo lớp là mảng rỗng. */
+  classes?: {
+    class_id: string;
+    code: string;
+    subject_code: string;
+    branch_code: string;
+    hours_left: number | null;
+    expected_end_date: string | null;
+    is_active: boolean;
+  }[];
   enrollments: {
     id: string;
     code: string;
