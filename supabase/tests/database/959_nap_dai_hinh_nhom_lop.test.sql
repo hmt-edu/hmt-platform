@@ -106,8 +106,8 @@ insert into gd select pg_temp.file();
 select is((select (j ->> 'imported') || '/' || (j ->> 'errors') from gd), '3/1', 'Ghi danh: 3 dòng nạp, 1 lỗi');
 select is((pg_temp.e('GD959-1#DAI')).subject_code || '/' || (pg_temp.e('GD959-1#HINH')).subject_code, 'DAI/HINH',
           'Mig 959 (R-GD-14): em học trọn lớp có hai ghi danh Đại, Hình');
-select is(pg_temp.t(format('select string_agg(c.legacy_ref, '','' order by c.legacy_ref) from app.enrollment_class ec join app.class c on c.id = ec.class_id
-                             join app.enrollment e on e.id = ec.enrollment_id where e.legacy_ref like %L', 'GD959-1#%')), '9Z59-H,9Z59-Đ',
+select is(pg_temp.t(format('select string_agg(c.legacy_ref, '','' order by c.subject_code) from app.enrollment_class ec join app.class c on c.id = ec.class_id
+                             join app.enrollment e on e.id = ec.enrollment_id where e.legacy_ref like %L', 'GD959-1#%')), '9Z59-Đ,9Z59-H',
           'Mig 959: mỗi ghi danh xếp đúng một lớp của nhóm');
 select is(pg_temp.bal('GD959-1#DAI') || '/' || pg_temp.bal('GD959-1#HINH'), '9.00/12.00', 'Mig 959: giờ còn lại chia theo thời lượng buổi (1,5 : 2)');
 select is(pg_temp.tien('GD959-1#DAI') + pg_temp.tien('GD959-1#HINH'), 2100001::bigint, 'Mig 959: tổng học phí còn dư hai đơn đầu kỳ đúng bằng file');
