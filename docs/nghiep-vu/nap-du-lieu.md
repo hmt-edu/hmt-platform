@@ -284,6 +284,15 @@ Chỉ giao diện, không migration (dùng `app.import_export_check` mig 870, `a
 - So: `HMT_DOI_SOAT_SALT=<muối> node scripts/doi-soat/tung-dong-cli.ts --nap NAP_*.xlsx --db <file xuất>.json --co-so CS5 [--co-hoi <file cơ hội>] [--ra <thư mục>]` → `TUNG_DONG_<cơ sở>.csv` (`ma_cu_bam, loai, ket_qua` KHỚP / LỆCH / CHƯA SO ĐƯỢC / THIẾU TRÊN STAGING / THỪA TRÊN STAGING, `truong_lech`, `truong_chua_so`, `truong_khong_so` chỉ tên trường; màn hình in số dòng theo từng trường). Tên phụ huynh của học sinh ghép từ tab 01_PHUHUYNH theo SĐT.
 - Kiểm thử: pgTAP `935_doi_soat_tung_dong_ma_bam` và Vitest `scripts/doi-soat/tung-dong.test.ts` dùng CÙNG bộ ví dụ chuẩn hoá và mã băm.
 
+### Bổ sung theo LUAT-DOI 1.6 (mig 985, Chat OK 22/12 22:26)
+- `hoc_sinh` thêm: ngay_sinh (đủ ngày), gioi_tinh (mã NAM/NU hoặc chữ Nam/Nữ), truong, ghi_chu (cột goal; thấy nhóm «Năm sinh ước theo khối»).
+- `ghi_danh`: **một dòng mỗi mã ghi danh cũ**; cặp Đại/Hình (mig 959, legacy_ref «…#DAI», «…#HINH») gộp về mã gốc, giờ và tiền **cộng hai nửa** phải bằng file. Thêm: ma_lop_cu_2 (lớp nửa Hình; ma_lop_cu là lớp nửa Đại), gio_du_kien, gio_da_hoc, gio_da_hoc_cu (số đã nạp ở `app.legacy_enrollment_check`), bao_luu_tu, bao_luu_den (`app.enrollment_hold` mới nhất), ngay_dung (ngày dừng, hoặc ngày ra lớp của lớp đã đóng), ly_do_dung (Dừng thiếu lý do so với «Lý do khác»), mon (cặp Đại/Hình không so môn). Ô trống mà hàm nạp tự điền thì không so: bao_luu_tu (ngày chốt), ngay_dung, mon, ngay_vao_lop.
+- Loại mới `phu_huynh` (tab 01_PHUHUYNH): ho_ten, sdt, sdt_2 (trùng SĐT 1 thì so như trống), ho_ten_2, dia_chi, email, co_so.
+- Loại mới `so_du` (tab 09_SODU), khoá = mã HS cũ: cong_no (số dương như file), thu_thua, ngay_chot (trống thì không so). Dòng công nợ và thu thừa đều 0 thì hàm nạp không ghi gì: script bỏ qua.
+- `app.legacy_rows_without_ref(p_branch_code)`: số bản ghi KHÔNG có mã cũ theo bảng (phu_huynh, hoc_sinh, lop, ghi_danh, co_hoi, so_du, doanh_so), cùng luật quyền, phạm vi, môi trường. Phần xuất ghi `KHONG_MA_CU`; script in và coi khác 0 là chưa sạch (chiều ngược: bản ghi trên staging không thuộc file nạp nào).
+- Cách làm cho người rà (mỗi người tự xuất, tự chạy; muối hiện một lần, file tải về máy mình, không đưa lên artifact hay thư): QT-18 «Xuất kiểm tra đối soát» → `HMT_DOI_SOAT_SALT=<muối> node scripts/doi-soat/tung-dong-cli.ts --nap NAP_CSx.xlsx --db <file xuất>.json --co-so CSx --ra DU-LIEU-MIGRATE/DOI-TUNG-DONG-<vòng>` (thêm `--doanh-so <tệp>` khi đối doanh số).
+- Kiểm thử: pgTAP `985_doi_tung_dong_bo_sung`, Vitest `scripts/doi-soat/tung-dong.test.ts` (khối «Mig 985»).
+
 ## Nạp học sinh không lưu khối (migration 952, Q-124)
 - `app.import_one_student` (bản mig 946): cột `khoi` không bắt buộc và không lưu (khối tính từ năm sinh, mig 950). Có ghi thì vẫn kiểm số 1..12 (`HMT_KHOI_SAI`); khác khối tính từ năm sinh thì cảnh báo dòng, vẫn nạp. Năm sinh vẫn bắt buộc.
 - `app.legacy_fp_hoc_sinh` (bản mig 935): trường `khoi` của mã băm đối soát lấy khối tính từ năm sinh; lệch nghĩa là khối trong file khác khối tính.
