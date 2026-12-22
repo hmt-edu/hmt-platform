@@ -33,6 +33,9 @@ insert into app.user_role (user_id, role_code)
 select u.id, v.role from u join (values ('admin', 'ADMIN'), ('sales1', 'SALES')) v(k, role) on v.k = u.key;
 update app.user_role set is_active = false where role_code = 'ADMIN' and is_active and user_id not in (select id from u);
 
+-- Khung chung (app.tg_fill_standard_columns) ép created_at = now() khi tạo: trong một giao dịch mọi dòng cùng giờ, lần «mới nhất» thành ngẫu nhiên.
+-- Tắt trigger khi dựng (replica) để giữ created_at đặt rõ ở dưới; thật thì mỗi lần nạp một giao dịch nên giờ khác nhau.
+set local session_replication_role = replica;
 -- Hai lần nạp Phụ huynh (lần sau mới hơn), một lần Lớp.
 insert into app.import_log (kind, importer_id, file_name, rows_total, imported_count, duplicate_count, error_count, created_at)
 values ('PHU_HUYNH', pg_temp.uid('admin'), 'cu.csv', 10, 8, 1, 1, now() - interval '2 days'),
@@ -45,6 +48,8 @@ insert into app.import_log (kind, importer_id, file_name, rows_total, imported_c
 values ('HOC_SINH', pg_temp.uid('admin'), 'bo.xlsx', 50, 48, 1, 1, now() - interval '20 minutes', '97900000-0000-4000-8000-000000000001'),
        ('HOC_SINH', pg_temp.uid('admin'), 'bo.xlsx', 30, 29, 0, 1, now() - interval '10 minutes', '97900000-0000-4000-8000-000000000001'),
        ('HOC_SINH', pg_temp.uid('admin'), 'cu.csv', 7, 7, 0, 0, now() - interval '5 days', null);
+
+set local session_replication_role = origin;
 
 set local role authenticated;
 select pg_temp.claims(pg_temp.uid('admin'), 'aal2');
