@@ -17,7 +17,7 @@ import { freeMoveRule } from '../../list/kanbanLogic';
 import { ListScreen } from '../../list/ListScreen';
 import { groupDateLevelsParam } from '../../list/state';
 import { errorOf, useDb, useIntSetting } from '../../lib/db';
-import { formatDateTime } from '../../lib/format';
+import { formatDateTime, formatNumber } from '../../lib/format';
 import { useDebounced } from '../../lib/useDebounced';
 import { vnDayBounds } from '../../lib/vnDay';
 import { ViewBranchChip } from '../../layout/ViewBranchChip';
@@ -47,6 +47,8 @@ import type { BoardCard, BoardColumn, LeadRow } from './leadTypes';
 import { useLeadCatalogs } from './useCatalogs';
 import { importBatchOption } from './importBatch';
 import { LeadStageDialog } from './LeadStageDialog';
+import { ConfirmDialog } from '../../ui/Dialogs';
+import { exportCount } from './exportCount';
 import { BulkCancelLeadDialog, RestoreLeadDialog } from './BulkLeadDialogs';
 import { CancelLeadDialog } from './CancelLeadDialog';
 import {
@@ -120,6 +122,8 @@ export function LeadListPage() {
   const [assignOpen, setAssignOpen] = useState(false);
   const [importOpen, setImportOpen] = useState(false);
   const [exporting, setExporting] = useState(false);
+  // Soi UX 22/12 (TS-L9 dòng 27): bấm «Xuất» là tải ngay cả kho SĐT; nay hỏi lại phạm vi, số dòng, số cột trước.
+  const [exportOpen, setExportOpen] = useState(false);
   const [tick, setTick] = useState(0);
   const moving = useRef(false);
   // Thẻ đang chờ chọn nhóm con của giai đoạn đích (R-CRM-41).
@@ -212,6 +216,14 @@ export function LeadListPage() {
   const activeQuery = view === 'kanban' ? board : grouped ? counts : list;
   const errorText = activeQuery.isError ? errorOf(activeQuery.error).message : null;
 
+  // Số dòng sẽ xuất: tổng theo bộ lọc của kiểu xem đang mở; số cột: các cột đang hiện có trong file.
+  const matchTotal =
+    view === 'kanban' ? (board.data ?? []).reduce((sum, c) => sum + (c.total ?? 0), 0) : total;
+  // Hàm xuất cắt theo tham số export_max_rows (mig 902): hộp nói đúng số dòng sẽ có trong file (Tester 19:08).
+  const exportMax = useIntSetting('export_max_rows');
+  const { rows: exportTotal, capped: exportCapped } = exportCount(matchTotal, exportMax);
+  const exportColumns = visibleCsvColumns(config, state, LEAD_EXPORT_KEYS).length;
+
   const refresh = () => {
     setTick((t) => t + 1);
     void refreshData();
@@ -253,6 +265,7 @@ export function LeadListPage() {
       toast({ tone: 'danger', title: errorOf(e).message });
     } finally {
       setExporting(false);
+      setExportOpen(false);
     }
   }
 
@@ -387,7 +400,7 @@ export function LeadListPage() {
                 {
                   label: 'Xuất',
                   icon: 'download' as const,
-                  onClick: () => void exportFile(),
+                  onClick: () => setExportOpen(true),
                   loading: exporting,
                 },
               ]
@@ -496,7 +509,15 @@ export function LeadListPage() {
         <LeadStageDialog
           open
           onOpenChange={(open) => !open && setStageMove(null)}
-          subtitle={`${stageMove.card.code} · đang ở ${stageMove.fromName}`}
+          // Soi UX 22/12 (TS-L9 dòng 13): có tên phụ huynh, học sinh để nhận ra thẻ kéo nhầm.
+          subtitle={[
+            stageMove.card.code,
+            stageMove.card.parent_name,
+            stageMove.card.student_name,
+            `đang ở ${stageMove.fromName}`,
+          ]
+            .filter(Boolean)
+            .join(' · ')}
           stageLabel={columns.find((c) => c.code === stageMove.to)?.label ?? stageMove.to}
           stageCode={stageMove.to}
           options={selectableSubstages(catalogs, stageMove.to)}
@@ -570,6 +591,28 @@ export function LeadListPage() {
           if (r.skipped.length === 0) toast({ title: assignSummary('lead', ownerName, r) });
           return r;
         }}
+      />
+      <ConfirmDialog
+        open={exportOpen}
+        onOpenChange={(o) => !exporting && setExportOpen(o)}
+        title="Xuất danh sách Lead?"
+        summary={[
+          {
+            label: 'Phạm vi',
+            value: 'Mọi lead khớp bộ lọc và ô tìm đang áp (không chỉ trang đang xem)',
+          },
+          { label: 'Số dòng', value: `${formatNumber(exportTotal)} dòng` },
+          { label: 'Cột', value: `${formatNumber(exportColumns)} cột đang hiện` },
+        ]}
+        note={`${
+          exportCapped
+            ? `Khớp ${formatNumber(matchTotal)} lead; mỗi lần chỉ xuất tối đa ${formatNumber(exportTotal)} dòng đầu theo thứ tự đang sắp. `
+            : ''
+        }File có số điện thoại phụ huynh: chỉ lưu ở máy công việc, không gửi ra ngoài.`}
+        confirmLabel={`Xuất ${formatNumber(exportTotal)} dòng`}
+        confirmIcon="download"
+        busy={exporting}
+        onConfirm={() => void exportFile()}
       />
     </>
   );

@@ -297,8 +297,12 @@ test('Trưởng cơ sở xuất file: có nút Xuất, file CSV có BOM và lead
   const setup = setupOf(testInfo.project.name);
   await openLeads(page, setup.manager, setup.mark);
   await expect(list(page).getByText(seeded.names.over)).toBeVisible();
-  const download = page.waitForEvent('download');
   await page.getByRole('button', { name: 'Xuất', exact: true }).click();
+  // Soi UX 22/12 (TS-L9 dòng 27): hỏi lại phạm vi, số dòng, số cột trước khi tải file có SĐT.
+  const confirm = page.getByRole('alertdialog', { name: 'Xuất danh sách Lead?' });
+  await expect(confirm.getByText(/\d+ cột đang hiện/)).toBeVisible();
+  const download = page.waitForEvent('download');
+  await confirm.getByRole('button', { name: /^Xuất [\d.]+ dòng$/ }).click();
   const file = await download;
   expect(file.suggestedFilename()).toMatch(/^lead-\d{4}-\d{2}-\d{2}\.csv$/);
   const path = await file.path();
