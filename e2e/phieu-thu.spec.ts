@@ -106,10 +106,11 @@ test('Sale tạo phiếu thu nháp từ đơn Đã duyệt, sửa ghi chú, trì
   await expect(timeline.getByText('Tạo phiếu thu', { exact: true })).toBeVisible();
   await expect(timeline.getByText('Trình quản lý duyệt', { exact: true })).toBeVisible();
   await expect(page.getByText('Lịch sử xử lý')).toHaveCount(0);
-  // Bản in biên nhận (TC-07): nhãn CHỜ DUYỆT, số tiền, số điện thoại chỉ che ở bản in.
-  await page.getByRole('button', { name: 'In biên nhận' }).click();
+  // Bản in (TC-07): phiếu chưa duyệt là «Phiếu đề nghị thu» (Soi UX BH-L1), nhãn CHỜ DUYỆT, số tiền, số điện thoại chỉ che ở bản in.
+  await expect(page.getByRole('button', { name: 'In biên nhận' })).toHaveCount(0);
+  await page.getByRole('button', { name: 'In phiếu đề nghị thu' }).click();
   await expect(page).toHaveURL(/\/crm\/phieu-thu\/[0-9a-f-]{36}\/in$/);
-  const sheet = page.getByRole('article', { name: 'BIÊN NHẬN' });
+  const sheet = page.getByRole('article', { name: 'PHIẾU ĐỀ NGHỊ THU' });
   await expect(sheet.getByText('CHỜ DUYỆT')).toBeVisible();
   await expect(sheet.getByText('1.000.000 đ')).toBeVisible();
   await expect(sheet.getByText(/\d{4} \*\*\* \d{3}/)).toBeVisible();

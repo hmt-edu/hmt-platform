@@ -332,7 +332,7 @@ test('Tạo lead: ô bắt buộc báo tại ô; tạo xong về trang Lead; SĐ
     'true',
   );
   await expect(page.getByText('Nhập họ tên phụ huynh.')).toBeVisible();
-  await expect(page.getByText('Chọn channel.')).toBeVisible();
+  await expect(page.getByText('Chọn Channel.')).toBeVisible();
   await expect(page.getByLabel('Họ tên', { exact: true })).toHaveAttribute('aria-invalid', 'true');
   await expect(page.getByRole('combobox', { name: 'Channel', exact: true })).toHaveAttribute(
     'aria-invalid',
