@@ -11,7 +11,9 @@ create table app.setting_change_note (
   id uuid primary key default gen_random_uuid(),
   setting_key text not null references app.setting_def (key),
   branch_id uuid references app.branch (id),
-  audit_id bigint not null unique references app.audit_log (id),
+  -- Không đặt khoá ngoại tới audit_log: khoá ngoại làm «truncate app.audit_log» báo lỗi 0A000 trước khi trigger chặn chạy
+  -- (bài 002 đòi HMT_NHAT_KY_CHI_THEM). Hàm add_setting_note chỉ ghi audit_id lấy từ audit_log nên luôn khớp.
+  audit_id bigint not null unique,
   note text not null check (char_length(btrim(note)) between 1 and 500), -- allow-number: độ dài tối đa ghi chú, trùng giới hạn ở giao diện
   created_at timestamptz not null default now(),
   created_by uuid,
