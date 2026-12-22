@@ -1519,7 +1519,8 @@ function Lop({ m, ctx }: { m: SectionResult['metrics']; ctx: Ctx }) {
         <ChartCard
           span="s6"
           sec="lop"
-          eb="Số lớp cần chú ý"
+          // Chat chốt 10:46 22/12: chỉ số đếm lớp đang chạy HÔM NAY (mig 923), không theo kỳ đã chọn; nhãn ghi rõ như Bảng lớp.
+          eb="Số lớp cần chú ý · lớp đang chạy hôm nay"
           title={
             weakW && (weakW.value ?? 0) > 0
               ? `${weakW.b.name} có ${fN(weakW.value ?? 0)}/${fN(weakW.total)} lớp chạm ít nhất một ngưỡng xấu`
@@ -1552,7 +1553,7 @@ function Lop({ m, ctx }: { m: SectionResult['metrics']; ctx: Ctx }) {
           />
         </ChartCard>
       ) : (
-        <Empty eb="Số lớp cần chú ý" />
+        <Empty eb="Số lớp cần chú ý · lớp đang chạy hôm nay" />
       )}
     </>
   );
