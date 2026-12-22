@@ -11,13 +11,14 @@ import { Button } from '../../ui/Button';
 import { Tag, type TagTone } from '../../ui/Data';
 import { Alert, Spinner, StateView } from '../../ui/Feedback';
 import { FormDialog } from '../../ui/Dialogs';
-import { Checkbox, Field, TextField } from '../../ui/Field';
+import { Checkbox, Field, TextAreaField, TextField } from '../../ui/Field';
 import { DateInput } from '../../ui/Inputs';
 import { LineTable, type LineColumn } from '../../ui/LineTable';
 import { Select, Tabs } from '../../ui/Overlays';
 import { useToast } from '../../ui/toastContext';
 import {
   branchesLabel,
+  CONDITION_NOTE_MAX,
   dateToIso,
   APPLIES_TO_OPTIONS,
   appliesToLabel,
@@ -390,6 +391,10 @@ function PolicyForm({
     branchIds: p?.branch_ids ?? [],
     appliesTo: editing.policy ? editing.policy.applies_to : APPLIES_TO_OPTIONS.map((o) => o.code),
   });
+  // Điều kiện áp dụng (mig 984, Chat 22:14 22/12): chữ tự do, chỉ để nhắc ở hộp chọn ưu đãi.
+  const [conditionNote, setConditionNote] = useState(
+    editing.kind === 'discount' ? (editing.policy?.condition_note ?? '') : '',
+  );
   const [giftPackageId, setGiftPackageId] = useState(
     editing.kind === 'gift' ? (editing.policy?.gift_package_id ?? '') : '',
   );
@@ -435,6 +440,7 @@ function PolicyForm({
           applies_to: v.appliesTo,
           max_value: Number(v.maxValue.replace(',', '.')),
           fixed_value: v.kind === 'PERCENT' && v.fixedValue,
+          condition_note: conditionNote.trim(),
         });
     void request
       .then(onSaved)
@@ -580,6 +586,15 @@ function PolicyForm({
             <p className="text-caption text-danger">Chọn ít nhất một nơi áp dụng.</p>
           )}
         </fieldset>
+        {!isGift && (
+          <TextAreaField
+            label="Điều kiện áp dụng"
+            value={conditionNote}
+            maxLength={CONDITION_NOTE_MAX}
+            onChange={(e) => setConditionNote(e.target.value)}
+            help="Hiện cạnh tên chính sách khi chọn ưu đãi ở Báo giá, Đơn (ví dụ: cơ hội có từ hai em cùng học). Hệ thống không tự kiểm. Để trống thì không hiện."
+          />
+        )}
         <Checkbox
           label="Cần duyệt (quản lý cơ sở duyệt)"
           checked={v.requiresApproval}

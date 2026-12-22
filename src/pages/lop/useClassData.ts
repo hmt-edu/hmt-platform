@@ -46,6 +46,25 @@ export function useClassOffCount() {
   });
 }
 
+/** Dòng 20 (mig 973): em đang ở lớp còn giờ, để hộp Đóng lớp báo trước khi bấm (luật chặn vẫn ở transition_class, R-LOP-04). */
+export type CloseBlocker = {
+  enrollment_id: string;
+  enrollment_code: string;
+  student_id: string;
+  student_name: string;
+  hours: number;
+};
+
+export function useClassCloseCheck(classId: string, enabled: boolean) {
+  const supabase = useDb();
+  return useQuery({
+    queryKey: ['class-close-check', classId],
+    enabled,
+    staleTime: 0,
+    queryFn: () => rpc<CloseBlocker[]>(supabase, 'class_close_check', { p_class_id: classId }),
+  });
+}
+
 export function useClassRecord(id: string | undefined) {
   const supabase = useDb();
   return useQuery({

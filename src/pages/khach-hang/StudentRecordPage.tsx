@@ -494,7 +494,7 @@ function StudentView({ record }: { record: StudentRecord }) {
                   <DetailField
                     mode="view"
                     label="SĐT phụ huynh"
-                    value={record.parent?.phone ?? ''}
+                    value={formatPhone(record.parent?.phone ?? '')}
                   />
                 </OverviewBlock>
                 <OverviewBlock title="Hệ thống" mode={mode} order="order-5">

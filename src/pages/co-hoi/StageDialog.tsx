@@ -252,9 +252,12 @@ function StageForm({
             disabled={blocked}
             onChange={(e) => setNote(e.target.value)}
             placeholder={
+              // Soi UX Bán hàng BH-L5 (dòng 14): ví dụ ghi chú theo bước; câu «đồng ý cho con test» không hợp bước L8 (thanh toán).
               needsSkip
                 ? 'Ví dụ: đã test ở trung tâm khác, điểm 8/10'
-                : 'Ví dụ: PH đồng ý cho con test tối thứ 5'
+                : needsL8
+                  ? 'Ví dụ: PH đã chuyển khoản đủ học phí'
+                  : 'Ví dụ: kết quả trao đổi với phụ huynh ở bước này'
             }
             help={noteRequired ? 'Bắt buộc khi chọn "Khác".' : undefined}
           />

@@ -76,6 +76,24 @@ export function approverHint(canApprove: boolean, canReject: boolean): string | 
 }
 
 /** Nhãn đóng khung theo tình trạng: chỉ phiếu đã duyệt in sạch. */
+/**
+ * Soi UX BH-L1 (dòng 16): chỉ phiếu Đã duyệt mới là «Biên nhận». Trước đó nút và bản in ghi «Phiếu đề nghị thu» (kèm dấu BẢN NHÁP,
+ * CHỜ DUYỆT, ĐÃ HUỶ), để nhân viên không đưa phụ huynh giấy như biên nhận khi Kế toán chưa xác nhận tiền vào.
+ */
+export function receiptPrintLabels(status: ReceiptStatus): {
+  button: string;
+  title: string;
+  subtitle: string;
+} {
+  return status === 'DA_DUYET'
+    ? { button: 'In biên nhận', title: 'BIÊN NHẬN', subtitle: 'Xác nhận đã nhận tiền học phí' }
+    : {
+        button: 'In phiếu đề nghị thu',
+        title: 'PHIẾU ĐỀ NGHỊ THU',
+        subtitle: 'Chưa xác nhận đã nhận tiền',
+      };
+}
+
 export function receiptStamp(status: ReceiptStatus): string | null {
   if (status === 'NHAP') return 'BẢN NHÁP';
   if (status === 'DA_GUI' || status === 'CHO_KE_TOAN') return 'CHỜ DUYỆT';

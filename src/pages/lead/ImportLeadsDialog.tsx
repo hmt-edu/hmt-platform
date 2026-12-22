@@ -18,6 +18,7 @@ import { Select } from '../../ui/Overlays';
 import { cn } from '../../ui/cn';
 import { downloadText } from './csv';
 import { failedRowsCsv } from './importFailedRows';
+import { tooLarge } from './importFileSize';
 import { parseCsv, type CsvTable } from './importCsv';
 import { SAMPLE_MARK, dropSampleRows, leadTemplateCsv } from './importTemplate';
 import {
@@ -72,6 +73,23 @@ const EMPTY_DEFAULTS: Defaults = {
   owner: '',
 };
 
+/**
+ * Đọc file chọn: .xlsx thì đọc tab đầu tiên bằng bộ đọc sẵn có của màn Nhập dữ liệu (`xlsxRead`, không thêm thư viện,
+ * tải lười khi chọn file); còn lại đọc như CSV. Soi UX 22/12 (TS-L10 dòng 29), Chat 19:28.
+ */
+async function readTable(picked: File): Promise<CsvTable> {
+  if (!/\.xlsx$/i.test(picked.name)) return parseCsv(await picked.text());
+  const { readXlsx } = await import('../nhap-du-lieu/xlsxRead');
+  const sheets = await readXlsx(await picked.arrayBuffer()).catch(() => {
+    throw new Error(
+      'File Excel không đọc được. Mở file trong Excel, lưu lại dạng .xlsx rồi chọn lại.',
+    );
+  });
+  const first = sheets[0];
+  if (!first) throw new Error('File Excel không có tab nào.');
+  return first.table;
+}
+
 export function ImportLeadsDialog(props: {
   open: boolean;
   onOpenChange: (open: boolean) => void;
@@ -95,6 +113,8 @@ function ImportForm({
   const access = useAccess();
   const catalogs = useLeadCatalogs();
   const maxRows = useIntSetting('lead_import_max_rows');
+  // Mig 976: chặn file quá dung lượng TRƯỚC khi đọc (giới hạn số dòng chỉ biết sau khi đã đọc cả file).
+  const maxMb = useIntSetting('lead_import_max_mb');
   const [step, setStep] = useState(0);
   const [file, setFile] = useState<{ name: string; table: CsvTable } | null>(null);
   const [fileError, setFileError] = useState<string | null>(null);
@@ -211,7 +231,11 @@ function ImportForm({
     if (!picked) return;
     setFileError(null);
     try {
-      const table = dropSampleRows(parseCsv(await picked.text()));
+      if (tooLarge(picked.size, maxMb))
+        throw new Error(
+          `File lớn hơn ${maxMb} MB. Tách file hoặc bỏ cột, tab không cần rồi chọn lại.`,
+        );
+      const table = dropSampleRows(await readTable(picked));
       if (table.rows.length === 0)
         throw new Error('File chưa có dòng dữ liệu nào (chỉ có dòng tên cột).');
       setFile({ name: picked.name, table });
@@ -304,8 +328,8 @@ function ImportForm({
             ref={input}
             id="import-file"
             type="file"
-            accept=".csv,text/csv"
-            aria-label="Chọn file CSV"
+            accept=".csv,text/csv,.xlsx,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
+            aria-label="Chọn file CSV hoặc Excel"
             className="sr-only"
             onChange={(e) => {
               void readFile(e.target.files?.[0]);
@@ -313,8 +337,9 @@ function ImportForm({
             }}
           />
           <p className="text-caption text-fg-muted">
-            Nhận file CSV (.csv), dòng đầu là tên cột. Từ Excel, lưu bằng “CSV UTF-8” rồi tải lên.
+            Nhận file Excel (.xlsx, đọc tab đầu tiên) hoặc CSV (.csv); dòng đầu là tên cột.
             {maxRows !== null && ` Tối đa ${maxRows} dòng mỗi lần.`}
+            {maxMb !== null && ` File tối đa ${maxMb} MB.`}
           </p>
           <div className="flex flex-wrap items-center gap-2">
             <Button
