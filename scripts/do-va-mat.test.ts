@@ -38,12 +38,24 @@ describe('Dò bản vá động bị mất', () => {
   it('hàm học sinh, lớp chép lại SAU mig 1011 mà mất legacy_ref_safe thì báo', () => {
     const found = findLostPatches([
       ['20261223001011_va.sql', ''],
-      ['20261223001020_a.sql', fn('get_class_record', 'select c.legacy_ref')],
+      [
+        '20261223001020_a.sql',
+        fn('get_class_record', 'select c.legacy_ref, app.class_projected_end_date(c)'),
+      ],
       [
         '20261223001021_b.sql',
         fn('get_student_record', 'select app.legacy_ref_safe(s.legacy_ref)'),
       ],
     ]);
     expect(found.map((x) => x.fn)).toEqual(['get_class_record']);
+  });
+
+  it('hàm tiền chép lại SAU mig 999 mà còn current_date thì báo', () => {
+    const found = findLostPatches([
+      ['20261223000999_va.sql', ''],
+      ['20261223001030_a.sql', fn('save_opening_debt_receipt', 'select current_date')],
+      ['20261223001031_b.sql', fn('create_opening_debt_receipt', 'select app.vn_today()')],
+    ]);
+    expect(found.map((x) => x.fn)).toEqual(['save_opening_debt_receipt']);
   });
 });

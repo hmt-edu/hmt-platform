@@ -1,10 +1,10 @@
 -- Bài canh chung: các bản vá ĐỘNG (pg_get_functiondef + replace) không bị mất khi có migration chép lại hàm (Chat giao 23/12/2026, Code F).
 -- Mig 616, 697, 759 sửa thân hàm ngay trên DB, nên thân trong file migration cũ KHÔNG có vá. Ai chép «bản mới nhất» từ file sẽ làm mất vá (#1733 dính).
--- Mig 1011 cũng vá động (R-GV-13). Mig 862–865 ghi nguyên thân hàm vào file; bài này vẫn canh để hàm chép lại không rơi mất phạm vi cơ sở thành viên.
+-- Mig 999, 1006, 1009 (ngày Việt Nam), 1011 (R-GV-13), 1013 (kết thúc dự kiến) cũng vá động. Mig 862–865 ghi nguyên thân hàm vào file; bài này vẫn canh để hàm chép lại không rơi mất phạm vi cơ sở thành viên.
 -- Luật: vá hàm bằng pg_get_functiondef/replace thì THÊM MỘT DÒNG canh vào đây. Dò trên file: node scripts/do-va-mat.ts.
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(8);
+select plan(10);
 
 -- Thân hàm bỏ chú thích «--», để chữ cũ nằm trong ghi chú không làm bài đỏ.
 create function pg_temp.body(p_oid oid) returns text language sql as
@@ -83,6 +83,30 @@ select is((select array_agg(f.proname::text order by f.proname) from pg_temp.app
               and regexp_count(pg_temp.body(f.oid), '\m[sc]\.search_text\s+like')
                   <> regexp_count(pg_temp.body(f.oid), 'v_scope\s*<>\s*''DUOC_PHAN_CONG''\s+and\s+[sc]\.search_text\s+like')),
           null, 'Vá 1011 còn: bốn hàm tìm học sinh, lớp không cho giáo viên tìm theo search_text (mã cũ có SĐT)');
+
+-- Migration đã chạy chưa (bài của vá còn ở PR mở chỉ canh sau khi gộp).
+create function pg_temp.applied(p_version text) returns boolean language sql as
+  $$ select to_regclass('supabase_migrations.schema_migrations') is not null
+        and exists (select from supabase_migrations.schema_migrations m where m.version = p_version) $$;
+
+-- (f) Mig 999, 1006, 1009: các hàm tiền, giờ, lớp đã đổi current_date (ngày UTC máy chủ) thành app.vn_today(); chép lại từ file cũ là quay về ngày UTC.
+create temp table canh_ngay_vn (version text, fn text);
+insert into canh_ngay_vn values
+  ('20261223000999', 'create_opening_debt_receipt'), ('20261223000999', 'save_opening_debt_receipt'),
+  ('20261223001006', 'approve_opening_debt_receipt'), ('20261223001006', 'import_one_opportunity'),
+  ('20261223001006', 'receipt_normalize'), ('20261223001006', 'reverse_money_in'),
+  ('20261223001009', 'apply_fee_transfer'), ('20261223001009', 'class_clash_warnings'), ('20261223001009', 'finish_enrollment_stop'),
+  ('20261223001009', 'finish_refund_request'), ('20261223001009', 'import_one_student'), ('20261223001009', 'report_overview'),
+  ('20261223001009', 'save_class_timetable');
+select is((select array_agg(distinct v.fn order by v.fn) from canh_ngay_vn v join pg_temp.app_funcs() f on f.proname = v.fn
+            where pg_temp.applied(v.version) and pg_temp.body(f.oid) ~* '\mcurrent_date\M'),
+          null, 'Vá 999, 1006, 1009 còn: hàm tiền, giờ, lớp so ngày theo giờ Việt Nam (không còn current_date)');
+
+-- (g) Mig 1013: hồ sơ lớp lấy «Kết thúc dự kiến» qua app.class_projected_end_date khi lớp chưa sinh buổi.
+select is((select count(*)::int from pg_temp.app_funcs() f
+            where pg_temp.applied('20261223001013') and f.proname = 'get_class_record'
+              and pg_temp.body(f.oid) !~ 'class_projected_end_date'),
+          0, 'Vá 1013 còn: hồ sơ lớp tính «Kết thúc dự kiến» từ Time Table khi chưa sinh buổi');
 
 select * from finish();
 rollback;
