@@ -11,6 +11,7 @@ import { formatDate, formatDateTime, formatMoney, formatNumber } from '../../lib
 import { useAccess } from '../../nav/AccessContext';
 import { DetailField, RecordDetail } from '../../record/Detail';
 import { Button } from '../../ui/Button';
+import { BlockedButton } from '../../ui/BlockedButton';
 import { Tag, type TagTone } from '../../ui/Data';
 import { LineTable, type LineColumn } from '../../ui/LineTable';
 import { Alert, Spinner, StateView } from '../../ui/Feedback';
@@ -458,15 +459,25 @@ function QuotationView({ record }: { record: QuotationRecord }) {
                 Từ chối
               </Button>
             )}
-            {!editing && canConvert && (
+            {!editing && canConvert && notL8 && (
+              // HMT-13: lý do chặn nằm trong hộp khi bấm, không giấu trong title.
+              <BlockedButton
+                dialogTitle="Chưa chuyển được thành đơn"
+                reasons={[
+                  {
+                    text: 'Cơ hội cần ở L8 (phụ huynh đã thanh toán) mới chuyển được thành đơn.',
+                    goLabel: 'Mở cơ hội',
+                    onGo: () => openFrom(sourceHref),
+                  },
+                ]}
+              >
+                Chuyển thành đơn
+              </BlockedButton>
+            )}
+            {!editing && canConvert && !notL8 && (
               <Button
                 variant="primary"
-                disabled={busy || notL8}
-                title={
-                  notL8
-                    ? 'Cơ hội cần ở L8 (phụ huynh đã thanh toán) mới chuyển được thành đơn.'
-                    : undefined
-                }
+                disabled={busy}
                 onClick={() => openFrom(`/crm/don-hang/tao?bao-gia=${record.id}`)}
               >
                 Chuyển thành đơn

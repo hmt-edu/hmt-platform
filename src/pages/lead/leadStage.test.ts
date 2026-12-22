@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { canRestore, selectableSubstages } from './leadStage';
+import { blocksBackToFirst, canRestore, selectableSubstages } from './leadStage';
 
 const catalogs = {
   childrenOf: (_c: string, _p: string, stage: string | null | undefined) =>
@@ -26,5 +26,16 @@ describe('nhóm con chọn tay của lead (R-CRM-41)', () => {
     expect(canRestore(catalogs, 'C2', null)).toBe(false);
     expect(canRestore(catalogs, 'C2', 'C2A')).toBe(true);
     expect(canRestore(catalogs, 'C1', null)).toBe(true);
+  });
+});
+
+describe('lead có cơ hội không về C1 (Q-123, mig 945)', () => {
+  it('chặn khi có cơ hội và đích là C1 từ giai đoạn khác', () => {
+    expect(blocksBackToFirst('C4', 'C1', true)).toBe(true);
+  });
+  it('không chặn khi chưa có cơ hội, đích khác C1, hoặc đang ở C1', () => {
+    expect(blocksBackToFirst('C4', 'C1', false)).toBe(false);
+    expect(blocksBackToFirst('C4', 'C3', true)).toBe(false);
+    expect(blocksBackToFirst('C1', 'C1', true)).toBe(false);
   });
 });

@@ -4,6 +4,11 @@ export type ToastTone = 'success' | 'info' | 'warning' | 'danger';
 export type ToastInput = {
   tone?: ToastTone;
   title: string;
+  /**
+   * Nhóm của toast (ví dụ form đang sửa): toast mới cùng nhóm thay các toast cũ của nhóm đó, nên lưu được rồi
+   * thì toast lỗi «Chưa lưu được…» tự gỡ (Soi UX 22/12, TS-L2 dòng 19).
+   */
+  scope?: string | undefined;
   /** Thao tác kèm theo (Hoàn tác, Thử lại). */
   action?: { label: string; onClick: () => void };
 };
