@@ -1,0 +1,94 @@
+-- Mig 1002 (Soi UX Tuyển sinh 23/12): việc chờ duyệt không phụ huynh gom một thẻ (TS 48), dòng nhập trùng SĐT trả id hồ sơ
+-- trùng khi xem được (TS 56), danh sách Phiếu Test có SĐT phụ huynh (TS 42). Dữ liệu giả.
+begin;
+create extension if not exists pgtap with schema extensions;
+select plan(9);
+
+create function pg_temp.claims(p_user uuid) returns void language plpgsql security definer as $$
+declare v_result jsonb;
+begin
+  v_result := app.custom_access_token_hook(jsonb_build_object('user_id', p_user,
+                'claims', jsonb_build_object('sub', p_user, 'role', 'authenticated', 'aal', 'aal1')));
+  perform set_config('request.jwt.claims', (v_result -> 'claims')::text, true);
+end $$;
+create function pg_temp.res(p_result jsonb, p_row integer) returns jsonb language sql immutable as
+  'select r from jsonb_array_elements($1 -> ''rows'') r where (r ->> ''row'')::integer = $2';
+grant execute on all functions in schema pg_temp to public;
+
+create temp table u (key text primary key, id uuid not null default gen_random_uuid());
+insert into u (key) values ('sales1'), ('bm1'), ('admin');
+grant select on u to authenticated;
+insert into auth.users (id, aud, role, email) select id, 'authenticated', 'authenticated', key || '@t1002.hoamatoan.invalid' from u;
+insert into app.user_account (id, display_name, login_name, branch_id, must_change_password)
+select id, 'Giả ' || key, key || '@t1002.hoamatoan.invalid', (select id from app.branch where code = 'CS1'), false from u;
+insert into app.user_role (user_id, role_code)
+select u.id, v.role from u join (values ('sales1', 'SALES'), ('bm1', 'BRANCH_MANAGER'), ('admin', 'ADMIN')) v (key, role) on v.key = u.key;
+create function pg_temp.uid(p_key text) returns uuid language sql stable as $$ select id from u where key = p_key $$;
+create function pg_temp.cs(p_code text) returns uuid language sql stable security definer as $$ select id from app.branch where code = p_code $$;
+grant execute on function pg_temp.uid(text), pg_temp.cs(text) to public;
+
+create temp table id (key text primary key, id uuid not null default gen_random_uuid());
+insert into id (key) values ('en'), ('h1'), ('h2'), ('l5'), ('p1'), ('s1'), ('t1');
+grant select on id to authenticated;
+create function pg_temp.i(p_key text) returns uuid language sql stable as $$ select id from id where key = p_key $$;
+grant execute on function pg_temp.i(text) to public;
+
+-- Dữ liệu dựng thẳng (tắt trigger, khoá ngoại trong giao dịch của bài): chỉ để thử hàm đọc.
+set local session_replication_role = replica;
+-- Ghi danh không gắn phụ huynh, hai phiếu bảo lưu chờ duyệt: hai việc chờ duyệt không phụ huynh.
+insert into app.enrollment (id, code, student_id, parent_id, branch_id, subject_code)
+values (pg_temp.i('en'), 'GDT1002', gen_random_uuid(), null, pg_temp.cs('CS1'), 'TOAN');
+insert into app.enrollment_hold (id, enrollment_id, student_id, branch_id, kind_code, months, reason_code, status_code, created_by)
+select pg_temp.i(k), pg_temp.i('en'), gen_random_uuid(), pg_temp.cs('CS1'), 'MOI', 1, 'KHAC', 'CHO_DUYET', pg_temp.uid('sales1')
+  from unnest(array['h1', 'h2']) k;
+-- Lead ở CS5 (ngoài phạm vi của sale CS1) mang SĐT 0900010025.
+insert into app.lead (id, code, parent_name, parent_phone, branch_id, owner_id, source_type_code, source_code)
+values (pg_temp.i('l5'), 'LDT1002', 'Chị CS5 giả', '0900010025', pg_temp.cs('CS5'), gen_random_uuid(), 'MARKETING', 'WEBSITE');
+-- Phiếu Test của phụ huynh có SĐT.
+insert into app.parent (id, code, full_name, phone, branch_id) values (pg_temp.i('p1'), 'PHT1002', 'Phụ huynh giả 1002', '0900010021', pg_temp.cs('CS1'));
+insert into app.student (id, code, parent_id, full_name, birth_year, branch_id) values (pg_temp.i('s1'), 'HST1002', pg_temp.i('p1'), 'Em Toán 1002', 2013, pg_temp.cs('CS1'));
+insert into app.student_test (id, code, opportunity_id, prospect_student_id, student_id, branch_id, test_branch_id, created_branch_id, subject_code, grade_code, mode_code, level_code, scheduled_at, owner_id)
+values (pg_temp.i('t1'), 'PKT1002', gen_random_uuid(), gen_random_uuid(), pg_temp.i('s1'), pg_temp.cs('CS1'), pg_temp.cs('CS1'), pg_temp.cs('CS1'),
+        'TOAN', 'K08', 'OFFLINE', 'CB', now() + interval '1 day', pg_temp.uid('bm1'));
+set local session_replication_role = origin;
+
+set local role authenticated;
+
+-- ===== TS 48: việc chờ duyệt không phụ huynh gom một thẻ =====
+select pg_temp.claims(pg_temp.uid('bm1'));
+create temp table w as select app.list_my_work('{}', 100) as r;
+select is((select count(*)::int from w, jsonb_array_elements(r -> 'cards') c
+            where c ->> 'group_key' like 'APPROVAL:%'), 0,
+          'Việc chờ duyệt không phụ huynh: không còn thẻ riêng cho từng việc');
+select is((select count(*)::int from w, jsonb_array_elements(r -> 'cards') c, jsonb_array_elements(c -> 'items') x
+            where c ->> 'group_key' = 'APPROVAL' and (x ->> 'entity_id')::uuid in (pg_temp.i('h1'), pg_temp.i('h2'))), 2,
+          'Việc chờ duyệt không phụ huynh: hai việc nằm chung một thẻ «Việc chờ duyệt»');
+select is((select count(*)::int from w, jsonb_array_elements(r -> 'cards') c where c ->> 'group_key' = 'APPROVAL'), 1,
+          'Việc chờ duyệt không phụ huynh: đúng một thẻ');
+
+-- ===== TS 56: dòng nhập trùng SĐT trả id hồ sơ trùng khi xem được =====
+select pg_temp.claims(pg_temp.uid('sales1'));
+select app.create_lead(jsonb_build_object('parent_name', 'Chị Có Sẵn 1002', 'parent_phone', '0900010020', 'student_name', 'Em Toán',
+                       'source_type_code', 'MARKETING', 'source_code', 'FACEBOOK_ADS', 'channel_code', 'FACEBOOK_ADS_LEAD_FORM'));
+create temp table prev as select app.import_leads(jsonb_build_array(
+  jsonb_build_object('row', 2, 'parent_name', 'Chị Hai', 'parent_phone', '0900010020', 'source_type_code', 'MARKETING',
+                     'source_code', 'FACEBOOK_ADS', 'channel_code', 'FACEBOOK_ADS_LEAD_FORM'),
+  jsonb_build_object('row', 3, 'parent_name', 'Chị Ba', 'parent_phone', '0900010025', 'source_type_code', 'MARKETING',
+                     'source_code', 'FACEBOOK_ADS', 'channel_code', 'FACEBOOK_ADS_LEAD_FORM')
+), false, '{}'::jsonb) as p;
+select is((select pg_temp.res(p, 2) ->> 'dup_id' from prev),
+          (select id::text from app.lead where parent_phone = '0900010020' and parent_name = 'Chị Có Sẵn 1002'),
+          'Trùng hồ sơ xem được: trả id lead trùng để mở');
+select is((select pg_temp.res(p, 2) ->> 'dup_kind' from prev), 'LEAD', 'Trùng hồ sơ xem được: trả loại hồ sơ LEAD');
+select is((select pg_temp.res(p, 3) ->> 'dup_id' from prev), null, 'Chặn: trùng hồ sơ ngoài phạm vi không lộ id (E67)');
+select is((select pg_temp.res(p, 3) ->> 'dup_kind' from prev), null, 'Chặn: trùng hồ sơ ngoài phạm vi không lộ loại hồ sơ');
+
+-- ===== TS 42: danh sách Phiếu Test có SĐT phụ huynh =====
+select pg_temp.claims(pg_temp.uid('admin'));
+create temp table t as select r from jsonb_array_elements(
+  app.list_student_tests(jsonb_build_object('owner_id', pg_temp.uid('bm1')), 'time_asc', 100, 0) -> 'rows') r;
+select is((select r ->> 'parent_phone' from t where r ->> 'code' = 'PKT1002'), '0900010021', 'Danh sách Phiếu Test trả SĐT phụ huynh');
+select is((select r ->> 'parent_name' from t where r ->> 'code' = 'PKT1002'), 'Phụ huynh giả 1002', 'Danh sách Phiếu Test vẫn trả tên phụ huynh như cũ');
+
+select * from finish();
+rollback;

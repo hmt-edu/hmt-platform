@@ -3,6 +3,7 @@ import { parseCsv } from './importCsv';
 import {
   autoMap,
   buildImportRows,
+  dupHref,
   importSummary,
   missingRequired,
   setColumnField,
@@ -118,5 +119,15 @@ describe('sourceHints: câu lỗi gọi đúng tên cột, kê giá trị hợp 
     const hints = sourceHints(table, ['source', 'channel'], lookup, names);
     expect([hints.has(4), hints.has(5)]).toEqual([false, false]);
     expect(mapping.length).toBe(2);
+  });
+});
+
+// Soi UX TS dòng 56 (mig 1002): mã hồ sơ trùng bấm mở được; ngoài phạm vi (không id) thì không có đường.
+describe('dupHref', () => {
+  it('lead, phụ huynh có đường; thiếu id hoặc loại lạ thì null', () => {
+    expect(dupHref('LEAD', 'a1')).toBe('/crm/lead/a1');
+    expect(dupHref('PARENT', 'p1')).toBe('/crm/phu-huynh/p1');
+    expect(dupHref('LEAD', null)).toBeNull();
+    expect(dupHref(null, 'a1')).toBeNull();
   });
 });
