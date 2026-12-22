@@ -10,6 +10,7 @@ import {
   type StudentStatus,
 } from './custTypes';
 import { maCuHienThi } from '../../lib/maCu';
+import { formatPhone } from '../lead/leadFormat';
 
 /**
  * Ô «Đang học tại», «Lớp» khi chưa có lớp: em (hoặc con) có ghi danh Chờ xếp lớp thì ghi rõ, không để «—» trông như lỗi
@@ -84,7 +85,11 @@ export function buildParentConfig(branches: Option[]): ListConfig<ParentRow> {
         label: 'Đang học tại',
         render: (r) => (r.studying_at.length > 0 ? r.studying_at.join(', ') : emptyPlace(r)),
       },
-      { key: 'phone', label: 'SĐT', render: (r) => <span className="tabular">{r.phone}</span> },
+      {
+        key: 'phone',
+        label: 'SĐT',
+        render: (r) => <span className="tabular">{formatPhone(r.phone)}</span>,
+      },
       { key: 'children', label: 'Số con', numeric: true, render: (r) => r.children_count },
     ],
     quickGroups: [
@@ -166,7 +171,9 @@ export function buildStudentConfig(branches: Option[], grades: Option[]): ListCo
       {
         key: 'phone',
         label: 'SĐT phụ huynh',
-        render: (r) => <span className="tabular">{r.parent_phone ?? '—'}</span>,
+        render: (r) => (
+          <span className="tabular">{r.parent_phone ? formatPhone(r.parent_phone) : '—'}</span>
+        ),
       },
     ],
     quickGroups: [
