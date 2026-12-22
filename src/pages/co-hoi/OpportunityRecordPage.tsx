@@ -405,6 +405,7 @@ function OpportunityView({ record }: { record: OppRecord }) {
     <>
       <RecordDetail
         kind="Cơ hội"
+        code={record.code}
         title={title}
         mode={mode}
         dirty={dirty}
@@ -652,7 +653,7 @@ function OpportunityView({ record }: { record: OppRecord }) {
                     }
                     onClick={() => setTestOpen(true)}
                   >
-                    Tạo lịch Test
+                    Tạo phiếu Test
                   </Button>
                 )}
               </>
