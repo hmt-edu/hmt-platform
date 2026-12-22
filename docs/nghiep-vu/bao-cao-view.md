@@ -159,3 +159,8 @@ Anh OK Q-117, Q-118 lúc 11:38 22/12; Chat cấp số 936 lúc 12:18. Kiểm th�
 - **Q-118:** `QUY_MO_LOP.value` = số **lớp nhóm** đang chạy (cũng là số «N lớp» ở dòng đầu Tổng quan). Thêm `private_students` (em khác nhau đang học ít nhất một lớp kèm riêng LR). `by_dim[].classes` chỉ lớp nhóm, thêm `private_classes`; hàng chỉ có kèm riêng hiện 0. «Học sinh trong lớp» giữ cả lượt kèm riêng; sĩ số TB, % lấp đầy chỉ lớp nhóm (như cũ). Thẻ «Lớp đang chạy» có dòng phụ «Kèm riêng: N học sinh đang học kèm».
 - `app.report_class_table(p_branch, p_limit, p_offset, p_class_kind)`: thêm lọc loại lớp `NHOM` / `RIENG` (trống: mọi lớp; giá trị khác lỗi `HMT_BAO_CAO_LOAI_LOP_SAI`). Bản 3 tham số đã xoá. Bảng lớp có nút [Tất cả · Lớp nhóm · Kèm riêng].
 - `app.bckd_mark_demo_opportunities(mã cơ sở, mã cơ hội[])` (hàm con, không cấp cho ai): đánh dấu `is_demo` cho cơ hội không có mã cũ cùng báo giá, đơn, phiếu thu, ghi danh nối với chúng (doanh số lọc theo dấu của đơn, học sinh đang học theo dấu của ghi danh). Chỉ staging: gọi cho 33 cơ hội tài khoản thử tạo ở CS1 (danh sách mã Migrate gửi 11:48 22/12).
+
+## Bổ sung: đánh dấu mẫu 14 học sinh thử trên cơ sở thật của staging (migration 954)
+Chat giao lúc 15:47 22/12 (thư Migrate 15:32). Kiểm thử: `954_danh_dau_hoc_sinh_thu.test.sql`.
+- `app.mark_demo_students(mã cơ sở, mã học sinh[])` (hàm con, không cấp cho ai): đặt `is_demo` cho học sinh đúng mã, đúng cơ sở, không có mã cũ; cho ghi danh của các em; cho đơn mà mọi dòng đều là của các em, và phiếu thu của các đơn đó. Đơn có dòng của em khác giữ nguyên. Chạy lại không đổi gì.
+- Khối DO chỉ chạy ở STAGING: CS1 HSSTCS11..18, CS4 HSDM261214CS4A1..A6. Nơi khác không làm gì.
