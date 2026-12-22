@@ -230,6 +230,7 @@ function TestView({ record }: { record: TestRecord }) {
     <>
       <RecordDetail
         kind="Phiếu Test"
+        code={record.code}
         title={title}
         mode={mode}
         dirty={dirty}
