@@ -69,7 +69,9 @@ select is(pg_temp.err($$select app.create_ticket_task(pg_temp.tid(), 'DOI_LICH',
 select is(pg_temp.err($$select app.create_ticket_task(pg_temp.tid(), 'CAP_NHAT_HO_SO', 'Lý do', '{}'::jsonb)$$), 'HMT_PHIEU_DU_LIEU_SAI', 'Chặn: phiếu Cập nhật hồ sơ không có hồ sơ và trường cần sửa');
 select is(pg_temp.err($$select app.create_ticket_task(pg_temp.tid(), 'CAP_NHAT_HO_SO', 'Lý do', '{"entity":"STUDENT","changes":{"full_name":"Tên mới"}}'::jsonb)$$), 'HMT_PHIEU_TRUONG_SAI', 'Chặn: trường không được sửa bằng phiếu (họ tên học sinh không nằm trong cấu hình)');
 select is(pg_temp.err($$select app.create_ticket_task(pg_temp.tid(), 'CAP_NHAT_HO_SO', 'Lý do', '{"entity":"PARENT","changes":{"phone":"0900000000"}}'::jsonb)$$), 'HMT_PHIEU_TRUONG_SAI', 'Chặn: không sửa SĐT bằng phiếu (danh tính hồ sơ)');
-insert into k1 select app.create_ticket_task(pg_temp.tid(), 'CAP_NHAT_HO_SO', 'Phụ huynh báo đổi trường', '{"entity":"STUDENT","changes":{"school":"Trường Thử A","grade":"9"}}'::jsonb);
+-- Mig 951 (Q-124): khối tính từ năm sinh nên trường «Khối» đã Ngừng trong cấu hình phiếu.
+select is(pg_temp.err($$select app.create_ticket_task(pg_temp.tid(), 'CAP_NHAT_HO_SO', 'Lý do', '{"entity":"STUDENT","changes":{"grade":"9"}}'::jsonb)$$), 'HMT_PHIEU_TRUONG_SAI', 'Chặn: không đổi khối bằng phiếu (khối tính từ năm sinh)');
+insert into k1 select app.create_ticket_task(pg_temp.tid(), 'CAP_NHAT_HO_SO', 'Phụ huynh báo đổi trường', '{"entity":"STUDENT","changes":{"school":"Trường Thử A"}}'::jsonb);
 select alike((select j ->> 'code' from k1), 'PNV-CS5-____-0001', 'Mã phiếu PNV-CS5-YYMM-0001');
 select is((select status_code from app.ticket_task where id = pg_temp.kid()), 'NHAP', 'Phiếu mới ở bước Nháp');
 select is(pg_temp.err($$select app.create_ticket_task(pg_temp.tid(), 'CAP_NHAT_HO_SO', 'Lý do khác', '{"entity":"STUDENT","changes":{"goal":"x"}}'::jsonb)$$), 'HMT_PHIEU_DA_CO', 'Chặn: ticket đã có một phiếu đang mở (AS-10)');
@@ -99,7 +101,7 @@ select app.execute_ticket_task(pg_temp.kid());
 select is((select status_code from app.ticket_task where id = pg_temp.kid()), 'DA_THUC_HIEN', 'Thực hiện: Đã thực hiện');
 select is(pg_temp.ntf(true), 0, 'D-1205-10: phiếu đã Thực hiện thì thông báo tự đánh dấu đã đọc');
 select is(pg_temp.ntf(false), 1, 'D-1205-10: thông báo vẫn còn trong lịch sử (chỉ đã đọc)');
-select is((select school || '/' || grade from app.student where code = 'HSAS501'), 'Trường Thử A/9', 'Thực hiện: hồ sơ học sinh đã cập nhật');
+select is((select school from app.student where code = 'HSAS501'), 'Trường Thử A', 'Thực hiện: hồ sơ học sinh đã cập nhật');
 select is((select result #>> '{before,school}' from app.ticket_task where id = pg_temp.kid()), null, 'Kết quả phiếu giữ giá trị trước (trường trước đó chưa có)');
 select is((select status_code from app.ticket where id = pg_temp.tid()), 'DA_XU_LY', 'Ticket có nghiệp vụ tự sang Đã xử lý khi phiếu xong (AS-03)');
 select ok((select resolution like 'Phiếu PNV-%' from app.ticket where id = pg_temp.tid()), 'Ticket ghi kết quả theo mã phiếu');
