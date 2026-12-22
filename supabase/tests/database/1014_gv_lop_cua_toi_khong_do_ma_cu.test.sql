@@ -56,7 +56,7 @@ reset role;
 update app.class set legacy_ref = 'LR-0900101401|Em giả 1014|2014-01-02-TOAN' where id = (select id from cl);
 create function pg_temp.code() returns text language sql stable security definer as $$ select code from app.class where id = (select id from cl) $$;
 create function pg_temp.mine(p_search text) returns integer language sql as $$
-  select count(*)::int from jsonb_array_elements(app.teacher_my_classes(p_search => p_search) -> 'rows') r where r ->> 'id' = (select id::text from cl) $$;
+  select count(*)::int from jsonb_array_elements(app.teacher_my_classes(p_search => p_search) -> 'rows') r where r ->> 'class_id' = (select id::text from cl) $$;
 grant execute on all functions in schema pg_temp to public;
 select ok((select search_text from app.class where id = (select id from cl)) like '%0900101401%', 'Dựng: search_text của lớp có SĐT trong mã cũ');
 
