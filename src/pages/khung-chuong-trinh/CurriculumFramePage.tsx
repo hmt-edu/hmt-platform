@@ -120,6 +120,8 @@ export function CurriculumFramePage() {
     try {
       await setFrameActive(supabase, stopping.id, false);
       await refresh();
+      // Đang nhóm: nạp lại dòng của các nhóm đã mở (Code F 02:50 23/12: Ngừng xong dòng lá vẫn hiện Đang dùng).
+      setTick((t) => t + 1);
       toast({ title: `Đã ngừng khung ${stopping.code}.` });
       setStopping(null);
     } catch (e) {
@@ -298,6 +300,7 @@ export function CurriculumFramePage() {
           onCreated={async (code) => {
             setCreating(false);
             await refresh();
+            setTick((t) => t + 1);
             toast({ title: `Đã tạo khung ${code}.` });
           }}
         />

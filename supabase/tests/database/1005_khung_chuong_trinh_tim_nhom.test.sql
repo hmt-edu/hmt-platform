@@ -44,6 +44,10 @@ select pg_temp.claims(pg_temp.uid('qlcs5'), 'aal1');
 create temp table base as select (app.list_curriculum_frames() ->> 'total')::int as n;
 select is((app.list_curriculum_frames('{"search":"k03-cb"}'::jsonb) -> 'rows' -> 0 ->> 'code'), 'TOAN-K03-CB-2627', '1005: tìm theo mã khung, không phân biệt hoa thường');
 select is((app.list_curriculum_frames('{"search":"K04","status":["DANG_DUNG"]}'::jsonb) ->> 'total')::int, 1, '1005: tìm kết hợp bộ lọc trạng thái');
+select is((app.list_curriculum_frames(jsonb_build_object('search', 'toan-k03-cb',
+             'subject', 'TOAN')) ->> 'total')::int, 1, '1005: tìm không phân biệt hoa thường');
+select is((app.list_curriculum_frames(jsonb_build_object('search', app.fold_text((select name from app.catalog_item where catalog_code = 'GRADE' and code = 'K04')),
+             'year', '2627')) ->> 'total')::int >= 1, true, '1005: tìm bỏ dấu: tên khối gõ không dấu vẫn khớp');
 select is((app.list_curriculum_frames(jsonb_build_object('search', (select name from app.catalog_item where catalog_code = 'GRADE' and code = 'K04'))) ->> 'total')::int >= 1,
           true, '1005: tìm theo tên khối');
 select is((app.list_curriculum_frames('{"grade":"K03","level":"CB","year":"2627"}'::jsonb) ->> 'total')::int, 1, '1005: bộ lọc cũ (khối, cấp độ, năm) giữ nguyên');

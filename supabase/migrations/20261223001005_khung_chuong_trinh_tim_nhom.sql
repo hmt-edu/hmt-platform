@@ -24,12 +24,12 @@ as $$
      and (nullif(p_filters ->> 'grade', '') is null or f.grade_code = p_filters ->> 'grade')
      and (nullif(p_filters ->> 'level', '') is null or f.level_code = p_filters ->> 'level')
      and (nullif(p_filters ->> 'year', '') is null or f.year_code = p_filters ->> 'year')
-     -- 1005: ô tìm theo mã khung, tên môn, tên khối.
-     and (nullif(btrim(coalesce(p_filters ->> 'search', '')), '') is null
-          or f.code ilike '%' || btrim(p_filters ->> 'search') || '%'
+     -- 1005: ô tìm theo mã khung, tên môn, tên khối; bỏ dấu và chữ hoa hai phía (app.fold_text, như các ô tìm khác: «toan» khớp «Toán»).
+     and (nullif(app.fold_text(btrim(coalesce(p_filters ->> 'search', ''))), '') is null
+          or app.fold_text(f.code) like '%' || app.fold_text(btrim(p_filters ->> 'search')) || '%'
           or exists (select from app.catalog_item ci
                       where ((ci.catalog_code = 'SUBJECT' and ci.code = f.subject_code) or (ci.catalog_code = 'GRADE' and ci.code = f.grade_code))
-                        and ci.name ilike '%' || btrim(p_filters ->> 'search') || '%'));
+                        and app.fold_text(ci.name) like '%' || app.fold_text(btrim(p_filters ->> 'search')) || '%'));
 $$;
 revoke execute on function app.curriculum_frame_filtered(jsonb) from public, anon, authenticated;
 
