@@ -30,6 +30,8 @@ export function buildUpsaleFilters(state: ListState): UpsaleFilters {
   const owner = only(state.quick.owner, OWNER_VALUES);
   if (owner) filters.owner = owner;
   if ((state.quick.risk ?? []).includes('risk')) filters.risk = true;
+  // 983: «Đang mở» = phiếu chưa kết thúc (máy chủ lọc closed_at rỗng, như mig 713).
+  if ((state.quick.open ?? []).includes('open')) filters.open = true;
   for (const cond of state.conditions) {
     const value = (Array.isArray(cond.value) ? cond.value[0] : cond.value)?.trim() ?? '';
     if (value === '') continue;

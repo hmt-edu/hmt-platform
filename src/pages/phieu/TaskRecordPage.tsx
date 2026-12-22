@@ -40,6 +40,7 @@ import {
 import {
   runTaskAction,
   useRefreshTasks,
+  useHoldBackdateSessions,
   useTaskEnrollmentCode,
   useTaskRecord,
   type TaskAction,
@@ -120,7 +121,8 @@ export function TaskRecordPage() {
   };
 
   const changes = task.payload.changes ?? {};
-  const before = task.result?.before ?? null;
+  // Giá trị cũ: lúc thực hiện (result.before) nếu đã thực hiện; chưa thì bản chụp lúc tạo phiếu (mig 982); phiếu cũ không có thì «Không ghi lại».
+  const before = task.result?.before ?? task.payload.before ?? null;
 
   return (
     <>
@@ -314,11 +316,31 @@ export function TaskRecordPage() {
               title={`Nội dung ${task.task_type === 'BAO_LUU' ? 'bảo lưu' : 'chuyển lớp'}`}
             >
               {task.task_type === 'BAO_LUU' ? (
-                <DetailField
-                  label="Số tháng bảo lưu"
-                  mode="view"
-                  value={task.payload.months !== undefined ? String(task.payload.months) : ''}
-                />
+                task.payload.return_date !== undefined ? (
+                  // 968 (Q-135): phiếu mới mang ngày; gia hạn không có ngày bắt đầu (nối tiếp bản đang chạy).
+                  <>
+                    <DetailField
+                      label="Ngày bắt đầu"
+                      mode="view"
+                      value={
+                        task.payload.start_date
+                          ? formatDate(task.payload.start_date)
+                          : 'Nối tiếp bảo lưu đang chạy'
+                      }
+                    />
+                    <DetailField
+                      label="Ngày học lại"
+                      mode="view"
+                      value={formatDate(task.payload.return_date)}
+                    />
+                  </>
+                ) : (
+                  <DetailField
+                    label="Số tháng bảo lưu"
+                    mode="view"
+                    value={task.payload.months !== undefined ? String(task.payload.months) : ''}
+                  />
+                )
               ) : (
                 <>
                   <DetailField
@@ -422,16 +444,18 @@ export function TaskRecordPage() {
                   label={TASK_FIELD_LABEL[field] ?? field}
                   mode="view"
                   value={
-                    before && field in before ? (
-                      <>
-                        <span className="text-fg-muted line-through">
-                          {beforeText(before[field])}
-                        </span>{' '}
-                        → {value}
-                      </>
-                    ) : (
-                      value
-                    )
+                    <>
+                      <span
+                        className={
+                          before && field in before
+                            ? 'text-fg-muted line-through'
+                            : 'text-fg-muted italic'
+                        }
+                      >
+                        {before && field in before ? beforeText(before[field]) : 'Không ghi lại'}
+                      </span>{' '}
+                      → {value}
+                    </>
                   }
                 />
               ))}
@@ -500,6 +524,9 @@ export function TaskRecordPage() {
             ]}
           />
         )}
+        {asking?.action === 'approve' && task.task_type === 'BAO_LUU' && (
+          <BackdateSessions taskId={task.id} />
+        )}
         {asking?.action === 'approve' && (
           <p className="text-caption text-fg-muted">{approveHint(task.level, task.levels)}</p>
         )}
@@ -515,5 +542,31 @@ export function TaskRecordPage() {
         onConfirm={() => void run('execute')}
       />
     </>
+  );
+}
+
+/** Hộp Duyệt phiếu Bảo lưu lùi ngày (968, Q-135): liệt kê buổi từ ngày bắt đầu tới hôm nay; giờ đã trừ không tự hoàn. */
+function BackdateSessions({ taskId }: { taskId: string }) {
+  const q = useHoldBackdateSessions(taskId, true);
+  if (q.isPending) return <Spinner />;
+  if (q.isError) return <Alert tone="danger">Chưa tải được buổi trong khoảng bảo lưu.</Alert>;
+  if (q.data.length === 0) return null;
+  return (
+    <Alert tone="warning">
+      <p>
+        Ngày bắt đầu lùi về trước hôm nay: {q.data.length} buổi nằm trong khoảng bảo lưu. Giờ đã trừ
+        không tự hoàn; xử lý riêng nếu cần.
+      </p>
+      <ul className="mt-1 list-disc pl-5">
+        {q.data.map((s) => (
+          <li key={s.session_id}>
+            {formatDate(s.session_date)} · {s.class_code}
+            {s.session_no !== null ? ` · buổi ${s.session_no}` : ''}
+            {s.teacher_status_name ? ` · ${s.teacher_status_name}` : ''}
+            {s.deducted ? ' · đã trừ giờ' : ''}
+          </li>
+        ))}
+      </ul>
+    </Alert>
   );
 }

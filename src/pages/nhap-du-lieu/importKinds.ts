@@ -112,7 +112,7 @@ export const IMPORT_KINDS: ImportKindConfig[] = [
       'ghi_chu',
       'co_so',
     ],
-    required: ['ma_cu', 'ho_ten', 'ngay_sinh', 'khoi', 'sdt_ph', 'co_so'],
+    required: ['ma_cu', 'ho_ten', 'ngay_sinh', 'sdt_ph', 'co_so'],
     viaFunction: false,
     subject: 'Học sinh',
   },
@@ -474,4 +474,13 @@ export function sampleCsvText(config: ImportKindConfig): string {
   const cols = Array.from(new Set(config.columns));
   const example = cols.map((c) => SAMPLE_VALUES[c] ?? 'ví dụ');
   return `${cols.join(',')}\n${example.join(',')}\n`;
+}
+
+/** QT-L5: chữ ô «Lần nạp gần nhất»: «18/20 dòng · Người nạp»; chưa nạp lần nào thì «Chưa nạp». */
+export function importLastText(
+  last: { rows_total: number; imported_count: number; importer_name: string | null } | undefined,
+): string {
+  if (!last) return 'Chưa nạp';
+  const who = last.importer_name ? ` · ${last.importer_name}` : '';
+  return `${last.imported_count}/${last.rows_total} dòng${who}`;
 }

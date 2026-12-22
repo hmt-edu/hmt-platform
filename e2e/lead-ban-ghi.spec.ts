@@ -9,6 +9,7 @@ import {
   expectAccessible,
   isPhone,
   pickOption,
+  showAllTimeline,
 } from './helpers';
 
 const DB_URL = process.env.DB_URL ?? '';
@@ -331,7 +332,7 @@ test('Tạo lead: ô bắt buộc báo tại ô; tạo xong về trang Lead; SĐ
     'true',
   );
   await expect(page.getByText('Nhập họ tên phụ huynh.')).toBeVisible();
-  await expect(page.getByText('Chọn channel.')).toBeVisible();
+  await expect(page.getByText('Chọn Channel.')).toBeVisible();
   await expect(page.getByLabel('Họ tên', { exact: true })).toHaveAttribute('aria-invalid', 'true');
   await expect(page.getByRole('combobox', { name: 'Channel', exact: true })).toHaveAttribute(
     'aria-invalid',
@@ -421,6 +422,8 @@ test('Lịch hẹn: tạo, dời (Tuyển sinh không đổi được người p
   await move.getByLabel('Ghi chú').fill('PH bận E2E');
   await move.getByRole('button', { name: 'Dời lịch' }).click();
   await expect(toastText(page, 'Đã dời lịch hẹn.')).toBeVisible();
+  // Mig 978 (lô C6): dòng «Dời lịch hẹn…» là ghi chú hệ thống, nằm ở «Hệ thống»/«Tất cả», không ở «Ghi chú» mặc định.
+  await showAllTimeline(page);
   await expect(
     page.getByText(/Dời lịch hẹn "Gọi lại E2E một" từ .* Ghi chú: PH bận E2E/),
   ).toBeVisible();
@@ -464,6 +467,8 @@ test('Trưởng cơ sở đổi người phụ trách khi dời lịch hẹn', a
   await move.getByRole('button', { name: 'Dời lịch' }).click();
   await expect(toastText(page, 'Đã dời lịch hẹn.')).toBeVisible();
   await expect(upcoming.getByText(/· Sale CS5 \(giả\)/)).toBeVisible();
+  // Mig 978: dòng «Dời lịch hẹn…» là ghi chú hệ thống, xem ở «Tất cả».
+  await showAllTimeline(page);
   await expect(page.getByText(/Người phụ trách mới: Sale CS5 \(giả\)\./)).toBeVisible();
 });
 

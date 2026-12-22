@@ -17,13 +17,19 @@ import { Alert, Spinner, StateView } from '../../ui/Feedback';
 import type { MenuItem } from '../../ui/Overlays';
 import { useToast } from '../../ui/toastContext';
 import { editKind, transitionsFrom, type Transition } from './classTransitions';
+import { CloseClassDialog } from './CloseClassDialog';
 import { NO_GROUP_TEXT, classNotes, recordSlotSummary, timeText } from './classLabels';
 import { editClassPath } from './classConfig';
 import { PRIVATE_TYPE, organizationText, remainingClassPath } from './classForm';
 import { OPERATING_LABEL, type ClassRecord } from './classTypes';
 import { ClassTimeTable } from './ClassTimeTable';
 import { defaultDayTab } from './classForm';
-import { transitionClass, useClassRecord, useRefreshClasses } from './useClassData';
+import {
+  transitionClass,
+  useClassCancelPreview,
+  useClassRecord,
+  useRefreshClasses,
+} from './useClassData';
 import { FromLink } from '../../layout/FromLink';
 import { useNavigateFrom } from '../../layout/crumbTrail';
 import { maCuHienThi } from '../../lib/maCu';
@@ -72,6 +78,8 @@ function ClassView({ record }: { record: ClassRecord }) {
   const [note, setNote] = useState('');
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  // Mig 943: hộp Huỷ lớp nêu hậu quả (số buổi sẽ huỷ, số học sinh đang xếp trong lớp).
+  const cancelPreview = useClassCancelPreview(record.id, pending?.to === 'HUY');
   useCrumbTail(record.code);
 
   const edit = editKind(record.status_code);
@@ -356,7 +364,19 @@ function ClassView({ record }: { record: ClassRecord }) {
         </div>
       </RecordDetail>
 
-      {pending?.dialog === 'confirm' && (
+      {pending?.to === 'DA_DONG' && (
+        <CloseClassDialog
+          classId={record.id}
+          title={pending.title}
+          description={pending.description}
+          confirmLabel={pending.label}
+          busy={busy}
+          error={error}
+          onClose={() => setPending(null)}
+          onConfirm={() => void run()}
+        />
+      )}
+      {pending?.dialog === 'confirm' && pending.to !== 'DA_DONG' && (
         <ConfirmDialog
           open
           onOpenChange={(open) => !open && !busy && setPending(null)}
@@ -384,11 +404,18 @@ function ClassView({ record }: { record: ClassRecord }) {
           title={pending.title}
           subtitle={pending.description}
           confirmLabel={pending.label}
+          tone={pending.danger ? 'danger' : 'primary'}
+          cancelLabel={pending.to === 'HUY' ? 'Quay lại' : undefined}
           canSubmit={!pending.noteRequired || note.trim() !== ''}
           busy={busy}
           error={error}
           onSubmit={() => void run()}
         >
+          {pending.to === 'HUY' && cancelPreview.data && (
+            <Alert tone="warning">
+              {`Sẽ huỷ ${cancelPreview.data.sessions} buổi chưa Hoàn thành (giáo viên mất lịch các buổi này, không tạo buổi bù). ${cancelPreview.data.students} học sinh đang xếp trong lớp cần được xếp lớp khác.`}
+            </Alert>
+          )}
           <TextAreaField
             label={pending.noteRequired ? 'Lý do' : 'Ghi chú'}
             required={pending.noteRequired}

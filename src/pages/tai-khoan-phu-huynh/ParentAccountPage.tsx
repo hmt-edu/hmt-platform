@@ -6,7 +6,8 @@ import { withViewBranch } from '../../nav/viewBranch';
 import { ViewBranchChip } from '../../layout/ViewBranchChip';
 import { useMemo, useState } from 'react';
 import { isPlainObject, useListMemory, useRememberedListState } from '../../list/listMemory';
-import { Button } from '../../ui/Button';
+import { Button, IconButton } from '../../ui/Button';
+import { DropdownMenu } from '../../ui/Overlays';
 import { ListScreen } from '../../list/ListScreen';
 import { errorOf, useDb, useIntSetting } from '../../lib/db';
 import { useDebounced } from '../../lib/useDebounced';
@@ -69,14 +70,26 @@ export function ParentAccountPage() {
           if (!canEdit) return null;
           if (row.state === 'CHUA_CAP')
             return <Button onClick={() => setIssuing(row)}>Cấp tài khoản</Button>;
+          // QT-L1 (soi UX 22/12): Đặt lại mật khẩu, Khoá, Mở khoá vào menu «⋯» ở cột Thao tác cuối (cùng bố cục Người dùng); chọn xong qua hộp xác nhận nêu tên.
           return (
-            <span className="flex flex-wrap gap-1.5">
-              <Button onClick={() => setResetting(row)}>Đặt lại mật khẩu</Button>
-              {row.state === 'HOAT_DONG' && <Button onClick={() => setLocking(row)}>Khoá</Button>}
-              {row.state === 'BI_KHOA' && (
-                <Button onClick={() => setUnlocking(row)}>Mở khoá</Button>
-              )}
-            </span>
+            <DropdownMenu
+              trigger={<IconButton icon="more" label={`Thao tác: ${row.full_name}`} />}
+              items={[
+                { kind: 'action', label: 'Đặt lại mật khẩu', onSelect: () => setResetting(row) },
+                ...(row.state === 'HOAT_DONG'
+                  ? [{ kind: 'action' as const, label: 'Khoá', onSelect: () => setLocking(row) }]
+                  : []),
+                ...(row.state === 'BI_KHOA'
+                  ? [
+                      {
+                        kind: 'action' as const,
+                        label: 'Mở khoá',
+                        onSelect: () => setUnlocking(row),
+                      },
+                    ]
+                  : []),
+              ]}
+            />
           );
         },
       ),

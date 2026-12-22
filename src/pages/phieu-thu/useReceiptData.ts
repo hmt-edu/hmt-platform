@@ -95,7 +95,14 @@ export function useRefreshReceipt(id: string, orderId?: string) {
       queryClient.invalidateQueries({ queryKey: ['receipt', id] }),
       queryClient.invalidateQueries({ queryKey: ['receipt-list'] }),
       queryClient.invalidateQueries({ queryKey: ['order-payment'] }),
-      ...(orderId ? [queryClient.invalidateQueries({ queryKey: ['order', orderId] })] : []),
+      ...(orderId
+        ? [
+            queryClient.invalidateQueries({ queryKey: ['order', orderId] }),
+            // Soi UX Bán hàng BH-L5 (dòng 18): duyệt kế toán sinh ghi danh của đơn; ô «Ghi danh» của phiếu từng còn «0»
+            // tới khi mở đơn. Làm mới ô đếm cùng lúc.
+            queryClient.invalidateQueries({ queryKey: ['order-enrollments', orderId] }),
+          ]
+        : []),
     ]);
   }, [queryClient, id, orderId]);
 }
