@@ -16,10 +16,10 @@ create temp table k (ky text, d0 date, d1 date);
 insert into k values ('K11', date '2026-11-01', date '2026-11-30'), ('KNAM', date '2026-01-01', date '2026-12-21');
 create temp table cs as select id, code from app.branch where code in ('CS1', 'CS2', 'CS4', 'CS5');
 
--- ===================================================================== 1. Doanh số, HS mới (M01, M01a, M01b, M02, M03, M04)
+-- ===================================================================== 1. HS mới (M02), tỉ lệ chiết khấu (M04). KHÔNG in số tiền (log Actions công khai, Tester 10:32): M01, M01a, M01b, M03 đối soát qua màn báo cáo.
 -- Đơn Đã duyệt (hoặc Huỷ sau duyệt) có ngày duyệt (giờ VN) trong kỳ: +; đơn Huỷ có ngày huỷ trong kỳ: −. Bỏ is_opening, is_demo.
 -- Loại: Tái tục = có renewal_ticket_id; Tái tục ngoài = học sinh của dòng ENROL đã có ghi danh khác tạo trước ngày duyệt; còn lại Mới.
-\echo === 1. Doanh số (đồng), HS mới (dòng ENROL), chiết khấu
+\echo === 1. HS mới (dòng ENROL), tỉ lệ chiết khấu (chỉ đếm, tỉ lệ; không in tiền)
 with ev as (
   select k.ky, o.id, o.branch_id, 1 as sg from k join app.sales_order o
       on (o.approved_at at time zone 'Asia/Ho_Chi_Minh')::date between k.d0 and k.d1
@@ -29,7 +29,7 @@ with ev as (
       on (o.cancelled_at at time zone 'Asia/Ho_Chi_Minh')::date between k.d0 and k.d1
    where o.status_code = 'HUY' and o.approved_at is not null and not o.is_opening and not o.is_demo),
 kind as (
-  select ev.*, o.total_amount,
+  select ev.*,
          case when o.renewal_ticket_id is not null then 'TT'
               when exists (select 1 from app.sales_order_line l join app.enrollment e2 on e2.student_id = l.student_id
                             where l.order_id = o.id and l.line_kind = 'ENROL' and e2.order_id is distinct from o.id
@@ -42,19 +42,16 @@ kind as (
     from ev join app.sales_order o on o.id = ev.id),
 agg as (
   select ky, coalesce(cs.code, 'TONG') as co_so,
-         sum(sg * total_amount) as m01_ds,
-         sum(sg * total_amount) filter (where loai = 'MOI') as m01a_ds_moi,
-         sum(sg * total_amount) filter (where loai <> 'MOI') as m01b_ds_tai_tuc,
          sum(sg * n_enrol) filter (where loai = 'MOI') as m02_hs_moi,
          sum(sg * disc) as disc, sum(sg * gross) as gross
     from kind join cs on cs.id = kind.branch_id
    group by grouping sets ((ky, cs.code), (ky)))
-select ky, co_so, coalesce(m01_ds, 0) m01_ds, coalesce(m01a_ds_moi, 0) m01a, coalesce(m01b_ds_tai_tuc, 0) m01b, coalesce(m02_hs_moi, 0) m02,
-       round(m01a_ds_moi::numeric / nullif(m02_hs_moi, 0)) m03, round(100.0 * disc / nullif(gross, 0), 1) m04_pct
+select ky, co_so, coalesce(m02_hs_moi, 0) m02,
+       round(100.0 * disc / nullif(gross, 0), 1) m04_pct
   from agg order by ky, co_so;
 
-\echo === 1b. Tham khảo: đơn ĐẦU KỲ (is_opening) đã duyệt theo ngày duyệt — báo cáo cố ý bỏ
-select k.ky, coalesce(cs.code, 'TONG') co_so, count(*) so_don, sum(o.total_amount) tien
+\echo === 1b. Tham khảo: SỐ đơn ĐẦU KỲ (is_opening) đã duyệt theo ngày duyệt — báo cáo cố ý bỏ (không in tiền)
+select k.ky, coalesce(cs.code, 'TONG') co_so, count(*) so_don
   from k join app.sales_order o on (o.approved_at at time zone 'Asia/Ho_Chi_Minh')::date between k.d0 and k.d1
   join cs on cs.id = o.branch_id
  where o.status_code = 'DA_DUYET' and o.is_opening and not o.is_demo
