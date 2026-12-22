@@ -94,8 +94,14 @@ export type TuyenSinh = {
  * `scope`: vị trí trong queryKey phải trùng thì mới giữ.
  */
 export function keepWithin(key: readonly unknown[], scope: readonly number[]) {
-  return <T>(prev: T | undefined, prevQuery?: { queryKey: readonly unknown[] }): T | undefined =>
-    prevQuery && scope.every((i) => Object.is(prevQuery.queryKey[i], key[i])) ? prev : undefined;
+  return function keep<T>(
+    prev: T | undefined,
+    prevQuery?: { queryKey: readonly unknown[] },
+  ): T | undefined {
+    return prevQuery && scope.every((i) => Object.is(prevQuery.queryKey[i], key[i]))
+      ? prev
+      : undefined;
+  };
 }
 
 export type ReportMeta = { days_total: number; days_elapsed: number; as_of: string };
