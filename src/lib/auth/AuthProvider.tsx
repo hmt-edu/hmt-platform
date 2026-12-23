@@ -4,7 +4,7 @@ import { queryClient } from '../query';
 import { getSupabase } from '../supabase';
 import { AuthContext, type AuthState } from './authContext';
 import { readClaims } from './claims';
-import { markSessionEnded } from './sessionEnd';
+import { markSessionEndedIfUnset } from './sessionEnd';
 import { clearUserViewMemory } from './userViewMemory';
 
 export function AuthProvider({ children }: { children: ReactNode }) {
@@ -22,7 +22,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     // Soi UX TS dòng 28: phiên mất ngoài ý người dùng (làm mới phiên bị từ chối vì phiên đã thu hồi, thẻ khác đăng xuất) thì trang
     // Đăng nhập hiện hộp «Phiên làm việc đã hết» (DN09), không lặng lẽ đẩy về màn Đăng nhập giữa lúc đang làm.
     if (event === 'SIGNED_OUT' && userRef.current && !selfSignOut.current)
-      markSessionEnded('ended');
+      markSessionEndedIfUnset();
     selfSignOut.current = false;
     if (userRef.current !== undefined && userRef.current !== id) {
       queryClient.clear();

@@ -26,7 +26,7 @@ vi.mock('../supabase', () => {
 });
 
 import { AuthProvider } from './AuthProvider';
-import { takeSessionEnded } from './sessionEnd';
+import { markSessionEnded, takeSessionEnded } from './sessionEnd';
 import { useAuth } from './authContext';
 
 const sessionOf = (id: string) => ({ user: { id }, access_token: 'x.e30.y' });
@@ -117,6 +117,16 @@ describe('AuthProvider: phiên mất ngoài ý người dùng thì báo hết ph
     });
     act(() => hooks.listener?.('SIGNED_OUT', null));
     expect(takeSessionEnded()).toBeNull();
+  });
+
+  it('đã ghi lý do «không thao tác» trước: giữ nguyên, không đè thành «kết thúc» (CHUNG-09)', async () => {
+    render(<AuthProvider>{null}</AuthProvider>);
+    await act(async () => {
+      await Promise.resolve();
+    });
+    markSessionEnded('idle', 60);
+    act(() => hooks.listener?.('SIGNED_OUT', null));
+    expect(takeSessionEnded()).toEqual({ reason: 'idle', minutes: 60 });
   });
 
   it('chưa đăng nhập mà nhận SIGNED_OUT: không hiện hộp', () => {
