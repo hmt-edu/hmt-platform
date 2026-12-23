@@ -184,6 +184,11 @@
 .k13-tb th.r {
   padding-left: 10px;
 }
+/* Code F 02:45 23/12: cột số hẹp (Giờ mua, Giờ tặng 6%) thì tiêu đề không vừa một dòng, tràn dính sang cột bên («Giờ muaGiờ tặng»).
+   Tiêu đề được xuống dòng như «Hình thức»; ô số vẫn một dòng (td.r giữ nowrap). */
+.k13-tb th.r {
+  white-space: normal;
+}
 .k13-sm {
   display: block;
   margin-top: 2px;
