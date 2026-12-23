@@ -45,3 +45,12 @@ Mã cũ (`legacy_ref`) nạp từ Sheet có dữ liệu cá nhân: học sinh «
 - `app.teacher_my_classes` (cổng Giáo viên) tìm theo `search_text` của lớp. Lớp riêng có mã cũ «LR-SĐT|họ tên|ngày sinh-môn», nên giáo viên gõ SĐT phụ huynh là ra lớp. Nay tìm theo mã lớp và tên lớp (môn + khối), không theo `search_text`.
 - `session_list`, `session_group_counts`, `session_pending_list`, `session_pending_group_counts`, `attendance_board` mở đầu bằng `app.session_read_scope()`. Hàm này chặn phạm vi khác TOAN_HE_THONG, CO_SO, nên giáo viên, trợ giảng (mặc định DUOC_PHAN_CONG) không gọi được. Không sửa các hàm đó.
 - Bài kiểm: `supabase/tests/database/1014_gv_lop_cua_toi_khong_do_ma_cu.test.sql` (vai giáo viên và Sale).
+
+## 6. Hồ sơ ghi danh trả nguyên mã cũ (migration 1030, 23/12/2026)
+- Lỗi: `app.enrollment_record` (bản 980) trả nguyên `legacy_ref` của ghi danh: mã cũ học sinh «SĐT|họ tên|ngày sinh» ghép mã lớp. Giao diện chỉ hiện phần mã (`maCuHienThi`), nhưng API vẫn trả nguyên chuỗi cho vai xem ghi danh.
+- Sửa: trả `app.legacy_ref_safe(e.legacy_ref)` cho mọi vai (giáo viên vốn không gọi được hàm này). Giao diện không đổi vì `maCuHienThi(legacy_ref_safe(x)) = maCuHienThi(x)`. Giá trị trong DB giữ nguyên (khoá nạp lại).
+- Dò mọi hàm `app.*` còn trả `legacy_ref` (dò tĩnh bản định nghĩa cuối của từng hàm, cộng các bản vá 1011):
+  - Đã che cho giáo viên ở mig 1011: `list_students`, `get_student_record`, `list_classes`, `get_class_record`. Vai nhân viên vẫn nhận nguyên chuỗi; ô sửa mã cũ của lớp cần chuỗi gốc.
+  - Trả cả dòng bằng `to_jsonb(...)` nên có `legacy_ref` (mã cũ là SĐT hoặc mã của Sheet): `get_lead`, `get_opportunity`, `get_order`, `get_quotation`, `get_student_test`. Chưa xác minh từng vai gọi được; ghi để Chat chọn có che như 1030 không.
+  - Hàm phụ trả cả dòng bảng có `legacy_ref` (kiểu `app.<bảng>` hoặc `setof`): `appointment_for_update`, `assert_quotation_helper_access`, `assert_review_writable`, `assert_session_access`, `assert_session_export_access`, `opp_latest_test`, `previous_session`, `student_test_filtered`, `test_for_update`. Cả chín hàm là security definer. Dò tĩnh không thấy lệnh thu quyền riêng (mặc định Supabase cấp cho `authenticated`), nhưng có migration thu quyền theo vòng lặp tên hàm nên cần kiểm trên DB đang chạy (`has_function_privilege('authenticated', …)`). Hàm nào người dùng gọi được mà không tự kiểm phạm vi thì lộ cả dòng, không chỉ `legacy_ref`.
+- Kiểm thử: `1030_ho_so_ghi_danh_khong_ra_ma_cu.test.sql`.
