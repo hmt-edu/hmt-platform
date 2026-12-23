@@ -162,7 +162,7 @@ Kiểm thử: `supabase/tests/database/024_nhap_lo_lead.test.sql` (53 bài). Lu�
 | Hàm, bảng | Làm gì | Quyền |
 |---|---|---|
 | `app.import_leads(hàng, nhập thật?, mặc định, tên file)` | Mỗi hàng chạy qua `create_lead` trong một khối con bắt lỗi: HOP_LE (kèm mã), TRUNG (kèm mã bản có sẵn, kể cả dòng trước trong file), LOI (câu tiếng Việt; mig 986: SĐT cũng trùng thì câu nối «Cũng trùng SĐT với <mã>.», trả `duplicate = true`). Xem trước chạy hết rồi hoàn tác nên khớp nhập thật, mã không nhảy số. Nhập thật: một giao dịch, bỏ dòng lỗi và trùng, ghi nhật ký. Tối đa `lead_import_max_rows` hàng, quá thì chặn cả lô | Lead · Tạo ở cơ sở nhập (CSKH nhập được) |
-| `app.import_one_lead` | Nội bộ: ghép hàng với giá trị mặc định rồi gọi `create_lead` | |
+| `app.import_one_lead` | Nội bộ: ghép hàng với giá trị mặc định rồi gọi `create_lead`. **Mig 1048 (Soi UX TS 56):** năm sinh không đủ 4 số hoặc nhỏ hơn 1900 thì báo `HMT_NAM_SINH_SAI` «Năm sinh ghi đủ 4 số, ví dụ 2012.» ngay sau khi đọc, trước bước kiểm trùng SĐT, nên dòng trùng báo cả hai | |
 | `app.lead_import_log` | Một dòng mỗi lần nhập thật: người nhập, cơ sở, tên file, số liệu | Người nhập, Admin đọc |
 
 Cột của hàng: `parent_name`, `parent_phone`, `student_name`, `student_birth_year`, `source_type_code`, `source_code`, `channel_code`, `need` (ô "ghi chú" của file), `owner_email` (chỉ có tác dụng khi người nhập có Giao việc, cùng cơ sở). Mặc định chọn một lần: nguồn, kênh, chiến dịch, cơ sở, người phụ trách. Hàng có nguồn riêng thì không thừa kế kênh mặc định.
