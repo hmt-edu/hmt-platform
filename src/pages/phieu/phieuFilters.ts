@@ -1,6 +1,7 @@
 // Đổi trạng thái màn danh sách phiếu (ListState) thành bộ lọc gửi app.list_ticket_tasks. Hàm thuần, có kiểm thử.
 import type { ListState } from '../../list/types';
-import type { TaskFilters } from './phieuTypes';
+import type { GroupCounts } from '../lead/leadTypes';
+import { TASK_STATUS_LABEL, TASK_TYPE_LABEL, type TaskFilters } from './phieuTypes';
 
 export const EMPTY_TASK_STATE: ListState = {
   search: '',
@@ -39,4 +40,40 @@ export function buildTaskFilters(
     if (value !== '' && cond.field === 'branch' && cond.op === 'eq') filters.branch_id = value;
   }
   return filters;
+}
+
+/** Trường nhóm của giao diện (khoá cấu hình) → tên trường của app.ticket_task_group_counts (mig 964). */
+export const TASK_GROUP_FIELD_OF: Record<string, string> = {
+  type: 'type',
+  status: 'status',
+  branch: 'branch',
+  creator: 'creator',
+};
+
+/** Bộ lọc của MỘT nhóm (mở nhóm thì tải dòng bằng list_ticket_tasks). Mọi trường nhóm luôn có giá trị nên không có nhóm «Chưa có». */
+export function taskGroupFilter(field: string, key: string): TaskFilters {
+  if (key === '') return {};
+  if (field === 'type') return { task_type: key };
+  if (field === 'status') return { status_code: key };
+  if (field === 'branch') return { branch_id: key };
+  if (field === 'creator') return { created_by: key };
+  return {};
+}
+
+/** Nhãn Loại phiếu, Trạng thái gắn ở giao diện (chữ chỉ nằm ở phieuTypes.ts); máy chủ gắn nhãn Cơ sở, Người tạo. */
+export function labelTaskGroups(counts: GroupCounts, fields: string[]): GroupCounts {
+  const name = (field: string | undefined, key: string | null, label: string | null) => {
+    if (key === null || key === '') return label;
+    if (field === 'type') return TASK_TYPE_LABEL[key] ?? key;
+    if (field === 'status') return TASK_STATUS_LABEL[key] ?? key;
+    return label ?? key;
+  };
+  return {
+    ...counts,
+    groups: counts.groups.map((g) => ({
+      ...g,
+      l1: name(fields[0], g.k1, g.l1) ?? '',
+      l2: g.k2 === null ? g.l2 : name(fields[1], g.k2, g.l2),
+    })),
+  };
 }

@@ -45,8 +45,9 @@ select pg_temp.sudo($$insert into app.feature_flag (module_code, branch_id, enab
 select pg_temp.sudo($$insert into app.parent (code, full_name, phone, branch_id) values ('PH410', 'Phụ huynh giả 410', '0900410001', (select id from app.branch where code = 'CS1'))$$);
 select pg_temp.sudo($$insert into app.student (code, parent_id, full_name, birth_year, branch_id)
   select s.code, p.id, s.name, 2012, p.branch_id from app.parent p, (values ('HS410A', 'Em A'), ('HS410B', 'Em B'), ('HS410C', 'Em C')) s (code, name) where p.code = 'PH410'$$);
-select pg_temp.sudo($$insert into app.class (code, branch_id, year_code, subject_code, grade_code, class_type_code, level_code, start_date, total_sessions)
-  select 'LOP410', id, '2627', 'TOAN', 'K09', 'CB', 'A', current_date, 10 from app.branch where code = 'CS1'$$);
+-- Mig 995: lớp OMO để ghi danh không ghi hình thức vẫn vào nhóm «Chưa có» (lớp Offline/Online thì lấy theo lớp).
+select pg_temp.sudo($$insert into app.class (code, branch_id, year_code, subject_code, grade_code, class_type_code, level_code, start_date, total_sessions, delivery_mode_code)
+  select 'LOP410', id, '2627', 'TOAN', 'K09', 'CB', 'A', current_date, 10, 'OMO' from app.branch where code = 'CS1'$$);
 select pg_temp.sudo($$insert into app.enrollment (code, student_id, parent_id, branch_id)
   select 'GD410' || right(s.code, 1), s.id, s.parent_id, s.branch_id from app.student s where s.code in ('HS410A', 'HS410B')$$);
 select pg_temp.sudo($$insert into app.enrollment_class (enrollment_id, class_id, branch_id, start_date)

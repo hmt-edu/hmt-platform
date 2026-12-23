@@ -340,6 +340,8 @@ function dieuKienQuery_(cot, o) {
 /**
  * Công thức của _GOP!A1: gộp các tab lead (dữ liệu từ dòng 3, đủ cột), lọc theo Tháng (Báo cáo!C3, trống = mọi tháng)
  * và Cơ sở (Báo cáo!C4, «Tất cả» hoặc trống = mọi cơ sở). Thẻ số, bảng, biểu đồ của tab Báo cáo đọc từ _GOP như trước.
+ * Giữ dòng có SĐT HOẶC có mã lead: lead không có SĐT vẫn vào báo cáo (trước chỉ lọc theo SĐT nên rơi mất các lead này).
+ * Chuỗi phải khớp công thức đang dùng trên file thật, để «Cập nhật báo cáo» không ghi đè lại bản cũ.
  */
 function congThucGop_(tabs) {
   var cuoi = chuCot_(HMT.SO_COT);
@@ -352,9 +354,11 @@ function congThucGop_(tabs) {
   return (
     '=IFERROR(QUERY({' +
     mang +
-    '},"select * where Col' +
+    '},"select * where (Col' +
     HMT.COT.SDT +
-    ' is not null"&IF(' +
+    ' is not null or Col' +
+    HMT.COT.MA +
+    ' is not null)"&IF(' +
     bc +
     'C3="",""," and ' +
     dieuKienQuery_(HMT.COT.THANG, bc + 'C3') +

@@ -207,7 +207,14 @@ export function ReceiptReconcilePage() {
         onSubmit={confirm}
       >
         {markDialog?.matched && (
-          <Field label="Tài khoản nhận (tuỳ chọn)">
+          <Field
+            label="Tài khoản nhận (tuỳ chọn)"
+            help={
+              catalogs.options('RECEIVING_ACCOUNT').length === 0
+                ? 'Chưa có tài khoản nhận nào. Admin khai ở Quản trị › Danh mục › Tài khoản nhận tiền.'
+                : undefined
+            }
+          >
             {(field) => (
               <Select
                 id={field.id}

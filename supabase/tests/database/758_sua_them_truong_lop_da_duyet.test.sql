@@ -58,6 +58,9 @@ end $$;
 create function pg_temp.c(p_key text) returns uuid language sql stable as $$ select id from cl where key = p_key $$;
 grant execute on all functions in schema pg_temp to public;
 
+-- Mig 1012 (R-GV-13): người dùng không còn đọc thẳng cột mã cũ, chữ tìm của học sinh, lớp, ghi danh. Bài này soát kết quả nạp
+-- bằng các cột đó nên cấp lại trong giao dịch của bài (rollback là mất). Quyền thật kiểm ở bài 1012.
+grant select (legacy_ref, search_text) on app.student, app.class, app.enrollment to authenticated;
 set local role authenticated;
 select pg_temp.claims(pg_temp.uid('bm1'), 'aal1');
 create function pg_temp.dai(p_extra jsonb default '{}'::jsonb) returns jsonb language sql stable as $$

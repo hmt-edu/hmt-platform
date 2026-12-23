@@ -178,7 +178,7 @@ test('Bản "Đã gộp" ẩn mặc định, hiện khi chọn Trạng thái b�
   await openLeads(page, setup.sale, setup.mark);
   await expect(list(page).getByText(seeded.names.over)).toBeVisible();
   await expect(list(page).getByText(seeded.names.merged)).toHaveCount(0);
-  await pickFilters(page, ['Hiện cả lead đã gộp (chỉ xem, không sửa được)']);
+  await pickFilters(page, ['Gồm cả lead đã gộp']);
   await showAllColumns(page);
   await expect(list(page).getByText(seeded.names.merged)).toBeVisible();
   await expect(list(page).getByText(/^vào LD/)).toBeVisible();
@@ -194,7 +194,11 @@ test('Group By Stage ở máy chủ: số đếm theo nhóm, mở nhóm mới t�
   const setup = setupOf(testInfo.project.name);
   await openLeads(page, setup.sale, setup.mark);
   await page.getByRole('button', { name: 'Group By', exact: true }).click();
-  await page.getByRole('button', { name: /^Stage/ }).click();
+  // Tiêu đề cột Stage cũng là nút (sắp xếp được, mig 956): lấy nút trong bảng Group By (vẽ sau cùng), như co-hoi.spec.
+  await page
+    .getByRole('button', { name: /^Stage/ })
+    .last()
+    .click();
   if (isPhone(page)) await page.getByRole('button', { name: 'Áp dụng' }).click();
   else await page.keyboard.press('Escape');
   const group = page.getByRole('button', { name: /^C1 Data mới \(\d+\)$/ });
@@ -293,8 +297,12 @@ test('Trưởng cơ sở xuất file: có nút Xuất, file CSV có BOM và lead
   const setup = setupOf(testInfo.project.name);
   await openLeads(page, setup.manager, setup.mark);
   await expect(list(page).getByText(seeded.names.over)).toBeVisible();
-  const download = page.waitForEvent('download');
   await page.getByRole('button', { name: 'Xuất', exact: true }).click();
+  // Soi UX 22/12 (TS-L9 dòng 27): hỏi lại phạm vi, số dòng, số cột trước khi tải file có SĐT.
+  const confirm = page.getByRole('alertdialog', { name: 'Xuất danh sách Lead?' });
+  await expect(confirm.getByText(/\d+ cột đang hiện/)).toBeVisible();
+  const download = page.waitForEvent('download');
+  await confirm.getByRole('button', { name: /^Xuất [\d.]+ dòng$/ }).click();
   const file = await download;
   expect(file.suggestedFilename()).toMatch(/^lead-\d{4}-\d{2}-\d{2}\.csv$/);
   const path = await file.path();
@@ -339,7 +347,7 @@ test('Huỷ lead hàng loạt có lý do, «Thùng rác» hiện lead đã huỷ
   await dialog.getByRole('button', { name: 'Huỷ lead', exact: true }).click();
   await expect(page.getByText('Đã huỷ 2 lead.').first()).toBeVisible();
   await expect(list(page).getByText(seeded.names.giaoA)).toHaveCount(0);
-  await pickFilters(page, ['Thùng rác']);
+  await pickFilters(page, ['Chỉ Thùng rác']);
   await showAllColumns(page);
   await expect(list(page).getByText(seeded.names.giaoA)).toBeVisible();
   await expect(list(page).getByText('Nhập thử hai lần').first()).toBeVisible();

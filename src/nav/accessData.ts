@@ -5,6 +5,11 @@ import { useEffect } from 'react';
 import type { SupabaseClient } from '@supabase/supabase-js';
 import { useAuth } from '../lib/auth/authContext';
 import { intSettingQuery, rpc, toHmtError } from '../lib/db';
+import { withTimeout } from '../lib/withTimeout';
+
+// Chờ tải quyền tối đa 20 giây rồi báo lỗi kèm nút Thử lại (Chat 21:25 22/12). Số kỹ thuật của giao diện, không phải tham số nghiệp vụ:
+// tham số nghiệp vụ đọc từ DB, mà lúc này chính DB đang không trả lời.
+const ACCESS_TIMEOUT_MS = 20_000; // allow-number: thời gian chờ kỹ thuật khi tải quyền
 
 export type PermissionRow = {
   role_code: string;
@@ -85,7 +90,9 @@ export function useAccessData() {
     enabled: Boolean(supabase && claims),
     queryFn: () => {
       if (!supabase || !claims) throw new Error('Chưa đăng nhập.');
-      return loadAccessData(supabase, claims.roles, claims.userId);
+      return withTimeout(loadAccessData(supabase, claims.roles, claims.userId), ACCESS_TIMEOUT_MS);
     },
+    // Quá hạn thì hiện lỗi ngay, không tự thử lại thêm một lượt chờ nữa; người dùng bấm Thử lại.
+    retry: false,
   });
 }

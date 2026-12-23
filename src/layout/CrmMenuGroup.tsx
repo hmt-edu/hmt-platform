@@ -65,6 +65,13 @@ function EntryLink({
       )}
     >
       <span className="truncate">{entry.label}</span>
+      {/* Soi UX GD-07 (dòng 74): lối tắt lặp mục ở nhóm khác thì có mũi tên và không sáng cùng mục gốc. */}
+      {entry.alias && (
+        <span className="ml-auto flex shrink-0 items-center text-sidebar-fg-muted">
+          <Icon name="arrowRight" size={16} />
+          <span className="sr-only">(lối tắt)</span>
+        </span>
+      )}
     </NavLink>
   );
 }
@@ -136,7 +143,7 @@ export function CrmMenuGroup({
     <li key={entry.code}>
       <EntryLink
         entry={entry}
-        active={entry.slug === highlighted}
+        active={entry.slug === highlighted && !entry.alias}
         nested={nested === true}
         onNavigate={onNavigate}
       />

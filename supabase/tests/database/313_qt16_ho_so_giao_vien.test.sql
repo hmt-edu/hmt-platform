@@ -59,7 +59,8 @@ select is((select (x ->> 'has_profile')::boolean from jsonb_array_elements(app.l
 
 -- ================= Danh sách, lọc =================
 select is((app.list_teaching_profiles('{"search": "gv1"}') ->> 'total')::int, 1, 'Danh sách: tìm theo tên');
-select is((app.list_teaching_profiles('{"kind": "TG"}') ->> 'total')::int, 1, 'Danh sách: lọc theo loại TG');
+-- Mig 969: danh sách có thêm dòng «Chưa lập» của tài khoản chưa có hồ sơ; số hồ sơ = tổng trừ số «Chưa lập».
+select is((app.list_teaching_profiles('{"kind": "TG"}') ->> 'total')::int - (app.list_teaching_profiles('{"kind": "TG", "missing": true}') ->> 'total')::int, 1, 'Danh sách: lọc theo loại TG');
 select is((app.list_teaching_profiles('{"subject": "TOAN"}') ->> 'total')::int, 1, 'Danh sách: lọc theo môn dạy');
 select is((app.list_teaching_profiles('{"grade": "K09"}') ->> 'total')::int, 0, 'Danh sách: lọc khối không có ai dạy thì 0');
 select is(app.list_teaching_profiles('{"search": "gv1"}') -> 'rows' -> 0 -> 'subject_names', '["Toán", "Tiếng Anh"]'::jsonb, 'Danh sách: tên môn lấy từ danh mục');
@@ -74,12 +75,12 @@ select is(pg_temp.err($$select app.set_teaching_profile_active(gen_random_uuid()
 
 -- ================= Người không phải Admin =================
 select pg_temp.claims(pg_temp.uid('bm1'), 'aal1');
-select is((app.list_teaching_profiles() ->> 'total')::int, 2, 'Trưởng cơ sở xem được danh sách hồ sơ dạy (Cấu hình đào tạo · Xem)');
+select is((app.list_teaching_profiles() ->> 'total')::int - (app.list_teaching_profiles('{"missing": true}') ->> 'total')::int, 2, 'Trưởng cơ sở xem được danh sách hồ sơ dạy (Cấu hình đào tạo · Xem)');
 select is(pg_temp.err(format($$select app.save_teaching_profile(jsonb_build_object('user_id', %L))$$, pg_temp.uid('gv2'))), 'HMT_KHONG_CO_QUYEN', 'Chặn: Trưởng cơ sở không lập hồ sơ dạy');
 select is(pg_temp.err($$select app.list_teaching_candidates()$$), 'HMT_KHONG_CO_QUYEN', 'Chặn: Trưởng cơ sở không xem danh sách ứng viên');
 select is(pg_temp.err(format($$select app.set_teaching_profile_active(%L, true)$$, (select id from app.teaching_profile limit 1))), 'HMT_KHONG_CO_QUYEN', 'Chặn: Trưởng cơ sở không Ngừng, Dùng lại hồ sơ');
 select pg_temp.claims(pg_temp.uid('cskh1'), 'aal1');
-select is((app.list_teaching_profiles() ->> 'total')::int, 2, 'CSKH xem được danh sách hồ sơ dạy');
+select is((app.list_teaching_profiles() ->> 'total')::int - (app.list_teaching_profiles('{"missing": true}') ->> 'total')::int, 2, 'CSKH xem được danh sách hồ sơ dạy');
 select pg_temp.claims(pg_temp.uid('sales1'), 'aal1');
 select is(pg_temp.err($$select app.list_teaching_profiles()$$), 'HMT_KHONG_CO_QUYEN', 'Chặn: Sale không có Cấu hình đào tạo · Xem');
 select is(has_function_privilege('anon', 'app.list_teaching_profiles(jsonb, text, integer, integer)', 'execute'), false, 'Người chưa đăng nhập không gọi được list_teaching_profiles');

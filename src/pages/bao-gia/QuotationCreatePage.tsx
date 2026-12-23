@@ -255,6 +255,8 @@ function CreateForm({
       onSave={() => void save()}
       // Huỷ: bỏ hết, chưa có bản ghi (R-CRM-19); về bản ghi cơ hội.
       onCancel={() => openFrom(source.href)}
+      // Soi UX Bán hàng BH-L3 (dòng 6): cuộn xuống điền gói vẫn thấy Lưu, Huỷ (khuôn RecordDetail, như Sửa lead).
+      stickyHeader
       stageShowCode={false}
       stage={{ steps, current: '', forwardOnly: true, onSelect: () => undefined }}
       stageNote="Chưa lưu: báo giá chưa có giai đoạn. Bấm Lưu để tạo ở giai đoạn Nháp."

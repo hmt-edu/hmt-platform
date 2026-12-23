@@ -24,6 +24,17 @@ describe('hộp thoại đổi trạng thái (CSN-04)', () => {
     expect(s.title).toBe('Đóng ticket làm tay');
     expect(s.noteRequired).toBe(true);
   });
+  it('đóng làm tay khi nghiệp vụ tắt ở cơ sở: câu nói đúng nguyên nhân (soi UX CSKH dòng 9)', () => {
+    const s = statusDialogSpec({
+      ...base,
+      from: 'DANG_XU_LY',
+      to: 'DA_DONG',
+      businessType: 'BAO_LUU',
+      featureOff: 'Tính năng Bảo lưu chưa bật ở cơ sở này.',
+    });
+    expect(s.intro).toMatch(/^Tính năng Bảo lưu chưa bật ở cơ sở này\. Ticket sẽ đóng/);
+    expect(s.intro).not.toContain('chưa làm trong hệ thống');
+  });
   it('đóng khiếu nại không bắt buộc ghi chú (bắt buộc mức hài lòng ở chỗ khác)', () => {
     const s = statusDialogSpec({ ...base, from: 'DA_XU_LY', to: 'DA_DONG', ticketType: 'KN' });
     expect(s.title).toBe('Đóng khiếu nại');

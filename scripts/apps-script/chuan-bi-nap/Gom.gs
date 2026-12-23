@@ -167,7 +167,17 @@ function gomLop_(kq, cs, rows, ctx) {
     // Q-127 (anh 15:44 22/12): «Đóng» trên Sheet là ngừng tuyển, lớp vẫn chạy (quy đổi sang «Đang chạy»). Chỉ «Đã đóng», «Kết thúc», «Huỷ»
     // (lớp hết thật) là lớp không nạp, như hàm nạp mig 927 đọc.
     var ttGap = khongDau_(tinhTrang);
-    var dong = ttGap === 'da dong' || ttGap.indexOf('ket thuc') >= 0 || ttGap.indexOf('huy') >= 0;
+    // Mig 966 (Chat 22/12): LỚP RIÊNG «Kết thúc», «Đã kết thúc», «Đã đóng» nay nạp ở Đã đóng (không lịch; so_buoi trống thì 0).
+    // dong = lớp KHÔNG nạp (lớp chung đã kết thúc, mọi lớp Huỷ).
+    var ketThucRieng =
+      rieng && (ttGap === 'da dong' || ttGap === 'ket thuc' || ttGap === 'da ket thuc');
+    var dong =
+      !ketThucRieng &&
+      (ttGap === 'da dong' || ttGap.indexOf('ket thuc') >= 0 || ttGap.indexOf('huy') >= 0);
+    if (ketThucRieng) {
+      if (row.so_buoi === '') row.so_buoi = 0;
+      row.lich_hoc = '';
+    }
     if (!dong) {
       ['nam_hoc', 'so_buoi'].forEach(function (c) {
         if (row[c] === '') ghiXem_(kq, cs.ma, T, s, c, '', 'Sửa', 'Thiếu ' + c);
@@ -1302,6 +1312,7 @@ function gomTatCa_(coSoList, nguon, quyDoi) {
 /**
  * Tab DOI_SOAT theo khuôn hệ thống (mig 816): mỗi dòng một chỉ số của một cơ sở. Số tính như hệ thống đếm sau khi nạp:
  * lớp đã kết thúc (Đã đóng, Kết thúc, Huỷ) không nạp; ghi danh của lớp đó vào Chờ xếp lớp (không tính Đang học).
+ * Mig 966: lớp RIÊNG đã kết thúc thì nạp (Đã đóng), nên tính vào so_lop.
  * «Đóng» trên Sheet (ngừng tuyển, Q-127) quy đổi «Đang chạy» nên vẫn tính.
  */
 function doiSoat_(kq) {

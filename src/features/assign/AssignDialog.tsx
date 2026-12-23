@@ -43,6 +43,8 @@ export type AssignDialogProps = {
   codes: string[];
   /** Mã cơ sở của các bản ghi đã chọn: cùng một cơ sở thì chọn sẵn cơ sở đó. */
   branchCodes: string[];
+  /** Một bản ghi: người đang phụ trách, chọn sẵn trong ô Nhân sự (Soi UX 22/12, TS-L9 dòng 21). */
+  currentOwnerId?: string | null | undefined;
   /** Giao thật. Ném lỗi (HmtError) thì hộp hiện câu lỗi; trả kết quả có bản ghi bỏ qua thì hộp nêu đủ lý do trước khi đóng. */
   onAssign: (
     ownerId: string,
@@ -104,6 +106,7 @@ function AssignForm({
   noun,
   codes,
   branchCodes,
+  currentOwnerId,
   onAssign,
 }: AssignDialogProps) {
   const { claims } = useAuth();
@@ -123,7 +126,7 @@ function AssignForm({
         : undefined;
     return byRows?.id ?? (branchOptions.length === 1 ? (branchOptions[0]?.value ?? '') : '');
   });
-  const [ownerId, setOwnerId] = useState('');
+  const [ownerId, setOwnerId] = useState(currentOwnerId ?? '');
   const catalogs = useLeadCatalogs();
   const [stage, setStage] = useState('');
   const [substage, setSubstage] = useState('');

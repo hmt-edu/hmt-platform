@@ -113,7 +113,7 @@ export function TuyenSinhCards({ ts }: { ts: Section<TuyenSinh> }) {
         h="h360"
         sec="tuyensinh"
         bad={statusOf(worst?.status ?? null) === 'b'}
-        eb="Số đạt từng bước · Khách mới → Chốt"
+        eb="Số đạt từng bước · Lead → Chốt"
         title={
           worst && worst.value != null && worst.system_avg != null
             ? `Bước ${STEP_LABEL[STEP_ORDER[STEP_ORDER.indexOf(worst.step) - 1] ?? 'KHACH_MOI']} → ${STEP_LABEL[worst.step]} thấp nhất so TB hệ thống: ${fP(worst.value / 100)} so ${fP(worst.system_avg / 100)}` // allow-number: phần trăm sang tỉ lệ
@@ -121,10 +121,10 @@ export function TuyenSinhCards({ ts }: { ts: Section<TuyenSinh> }) {
         }
         foot={`${FUNNEL_NOTE}${
           m5.imported_count > 0
-            ? ` · có ${fN(m5.imported_count)} cơ hội nạp từ Sheet trong nhóm`
+            ? ` · có ${fN(m5.imported_count)} cơ hội nạp từ dữ liệu cũ trong nhóm`
             : ''
         }${
-          // Q-117 (mig 936): số cơ hội ONLINE ở bước Khách mới, đã tính trong cơ sở này (cơ sở của nhân sự phụ trách).
+          // Q-117 (mig 936): số cơ hội ONLINE ở bước Lead, đã tính trong cơ sở này (cơ sở của nhân sự phụ trách).
           (m5.online_count ?? 0) > 0 ? ` · trong đó ONLINE: ${fN(m5.online_count ?? 0)}` : ''
         }`}
       >
@@ -163,8 +163,8 @@ export function TuyenSinhCards({ ts }: { ts: Section<TuyenSinh> }) {
       <ChartCard
         span="s6"
         sec="tuyensinh"
-        eb="HS đã test theo học lực"
-        title={`${fN(m7.value)} học sinh đã test trong kỳ`}
+        eb="Phiếu test hoàn thành theo học lực"
+        title={`${fN(m7.value)} học sinh hoàn thành phiếu test trong kỳ`}
         foot={TESTED_NOTE}
         tools={
           <DataChip why="Hàm báo cáo chỉ trả học lực của kỳ này; chưa có tháng trước và số hệ thống để so." />

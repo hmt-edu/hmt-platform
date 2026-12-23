@@ -29,6 +29,7 @@ import {
 } from './useEnrollmentData';
 import { FromLink } from '../../layout/FromLink';
 import { maCuHienThi } from '../../lib/maCu';
+import { useLegacyHoldFrom } from './useLegacyHoldFrom';
 
 const END_REASON: Record<string, string> = {
   CHUYEN_LOP: 'Đã chuyển lớp',
@@ -63,6 +64,11 @@ export function EnrollmentRecordPage() {
   const [adjusting, setAdjusting] = useState(false);
   useCrumbTail(query.data ? query.data.enrollment.code : null);
   const off = useEnrollmentOff(id, query.data?.enrollment.student_id);
+  // Mig 990: Bảo lưu nạp từ dữ liệu cũ không có bảo lưu thật (không có hạn) thì hiện ngày bắt đầu theo dữ liệu cũ.
+  const rec = query.data?.enrollment;
+  const legacyHold = useLegacyHoldFrom(
+    rec && rec.status_code === 'BAO_LUU' && !rec.hold_start ? [rec.id] : [],
+  );
 
   if (query.isPending) return <Spinner />;
   if (query.isError) {
@@ -97,6 +103,7 @@ export function EnrollmentRecordPage() {
   const notice = enrollmentNotice(e.status_code, hours, {
     holdStart: e.hold_start,
     holdEnd: e.hold_end,
+    legacyHoldFrom: legacyHold.data?.get(e.id),
     refundVoucher: e.refund_voucher_code,
   });
   return (
@@ -165,10 +172,11 @@ export function EnrollmentRecordPage() {
       >
         <div className="flex flex-col gap-5">
           <InfoBlock title="Học sinh và phụ huynh">
-            {field('Học sinh', e.student_name)}
-            {field('Mã học sinh', e.student_code)}
-            {field('Phụ huynh', e.parent_name)}
-            {field('Mã phụ huynh', e.parent_code)}
+            {/* Soi UX GD-02 (dòng 33): học sinh, phụ huynh là liên kết sang hồ sơ (thẻ a, mở tab mới được). */}
+            {field('Học sinh', recordLink(`/crm/hoc-sinh/${e.student_id}`, e.student_name))}
+            {field('Mã học sinh', recordLink(`/crm/hoc-sinh/${e.student_id}`, e.student_code))}
+            {field('Phụ huynh', recordLink(`/crm/phu-huynh/${e.parent_id}`, e.parent_name))}
+            {field('Mã phụ huynh', recordLink(`/crm/phu-huynh/${e.parent_id}`, e.parent_code))}
           </InfoBlock>
           <InfoBlock title="Đăng ký">
             {field('Gói', e.package_code)}
@@ -219,10 +227,15 @@ export function EnrollmentRecordPage() {
             <h3 className="text-caption font-semibold tracking-wide text-fg-muted uppercase">
               Quỹ giờ
             </h3>
-            <dl className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+            <dl className="grid grid-cols-2 gap-3 lg:grid-cols-5">
               <HourTile label="Giờ cấp" value={formatNumber(hours.granted)} />
               <HourTile label="Giờ tặng" value={formatNumber(hours.gifted)} />
               <HourTile label="Đã học" value={formatNumber(hours.used)} />
+              {/* Mig 980 (Soi UX GD-02 dòng 29): Cấp + Tặng − Học ± Điều chỉnh = Còn lại. */}
+              <HourTile
+                label="Điều chỉnh"
+                value={`${(hours.adjusted ?? 0) > 0 ? '+' : ''}${formatNumber(hours.adjusted ?? 0)}`}
+              />
               <HourTile label="Còn lại" value={`${formatNumber(hours.remaining)} giờ`} highlight />
             </dl>
           </section>
@@ -253,7 +266,9 @@ export function EnrollmentRecordPage() {
                   <tbody>
                     {classes.map((c) => (
                       <tr key={`${c.class_id}-${c.start_date}`} className="border-t border-border">
-                        <td className="px-3 py-2">{c.class_code}</td>
+                        <td className="px-3 py-2">
+                          {recordLink(`/crm/lop/${c.class_id}`, c.class_code)}
+                        </td>
                         <td className="px-3 py-2">{formatDate(c.start_date)}</td>
                         <td className="px-3 py-2">{c.end_date ? formatDate(c.end_date) : '—'}</td>
                         <td className="px-3 py-2 text-right tabular">
@@ -378,5 +393,14 @@ function RecentLedger({ enrollmentId }: { enrollmentId: string }) {
         },
       ]}
     />
+  );
+}
+
+/** Liên kết tới một bản ghi trong trang ghi danh (cùng kiểu với liên kết Đơn hàng). */
+function recordLink(to: string, label: string) {
+  return (
+    <FromLink to={to} className="text-link hover:underline">
+      {label}
+    </FromLink>
   );
 }
