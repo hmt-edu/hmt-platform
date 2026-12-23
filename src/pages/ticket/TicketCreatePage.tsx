@@ -31,7 +31,7 @@ import {
   usePeople,
   useStudentEnrollments,
 } from './ticketPeople';
-import { needsEnrollment } from './ticketCreate';
+import { needsEnrollment, priorityPlaceholder } from './ticketCreate';
 import { taskFeatureOffMessage } from '../phieu/taskFeature';
 import { useAccess } from '../../nav/AccessContext';
 import { useAuth } from '../../lib/auth/authContext';
@@ -368,7 +368,12 @@ export function TicketCreatePage() {
                   value={draft.priority}
                   onChange={(v) => set('priority', v)}
                   options={catalogs.options('TICKET_PRIORITY')}
-                  placeholder="Theo nhóm con"
+                  // Soi UX CS-03 dòng 15: «Theo nhóm con» không nói là mức gì; ghi luôn mức suy ra.
+                  placeholder={priorityPlaceholder(
+                    category?.default_priority
+                      ? catalogs.name('TICKET_PRIORITY', category.default_priority)
+                      : null,
+                  )}
                 />
               }
             />
