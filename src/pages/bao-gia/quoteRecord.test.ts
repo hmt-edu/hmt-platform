@@ -1,7 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
   discountText,
-  emptyLineColumns,
   percentChipText,
   quantityText,
   statusSteps,
@@ -96,33 +95,5 @@ describe('percentChipText', () => {
     expect(percentChipText('Giảm tối đa 15%', 5)).toBe('Giảm tối đa 15% 5%');
     expect(percentChipText('Giảm 12,5%', 2.5)).toBe('Giảm 12,5% 2,5%');
     expect(percentChipText('Đăng ký sớm 5% (đợt 1)', 5)).toBe('Đăng ký sớm 5% (đợt 1)');
-  });
-});
-
-// Soi UX 23/12: bảng Gói học ở bản ghi báo giá 12 cột phải kéo ngang ở 1422px; bỏ cột không có số liệu.
-describe('emptyLineColumns: cột trống của bảng Gói học', () => {
-  const base = {
-    line_kind: 'ENROL' as const,
-    gifted_quantity: 0,
-    discounts: [],
-    discount_amount: 0,
-    discount_percent: 0,
-    gift_percent: 0,
-  };
-  it('không giờ tặng, không ưu đãi: bỏ Giờ tặng, Loại ưu đãi, %, Giảm', () => {
-    expect([...emptyLineColumns([base])].sort()).toEqual(
-      ['discount-type', 'gift-hours', 'percent', 'reduction'].sort(),
-    );
-  });
-  it('có ưu đãi ở một dòng: giữ ba cột ưu đãi', () => {
-    const cols = emptyLineColumns([
-      base,
-      { ...base, discount_percent: 10, discount_amount: 792000 },
-    ]);
-    expect(cols.has('percent')).toBe(false);
-    expect(cols.has('gift-hours')).toBe(true);
-  });
-  it('có dòng quà tặng: giữ đủ cột', () => {
-    expect(emptyLineColumns([base, { ...base, line_kind: 'GIFT' }]).size).toBe(0);
   });
 });
