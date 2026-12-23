@@ -1,7 +1,7 @@
 // Soi UX CSKH dòng 34 (khung SOI2_CS07_sua): phần riêng khiếu nại sửa chung nút Sửa của trang. Gói gửi máy chủ chỉ gồm ô có đổi,
 // để nhật ký ghi đúng trường đổi; không đổi gì thì không gọi hàm.
 import { describe, expect, it } from 'vitest';
-import { complaintOf, complaintPatch } from './complaintEdit';
+import { complaintOf, complaintPatch, saveErrorMessage } from './complaintEdit';
 
 const base = complaintOf({
   accused_user_id: 'gv-1',
@@ -34,5 +34,13 @@ describe('phần riêng khiếu nại trong chế độ Sửa chung', () => {
       accused_user_id: null,
       complaint_date: null,
     });
+  });
+
+  // Tester 17:29: Lưu gọi hai hàm; hàm sau lỗi thì phần chung đã lưu. Câu lỗi nói rõ phần nào đã lưu.
+  it('lưu nửa chừng: câu lỗi nói phần chung đã lưu, phần riêng chưa', () => {
+    expect(saveErrorMessage(true, 'Mất kết nối.')).toBe(
+      'Đã lưu phần chung; phần riêng khiếu nại chưa lưu được. Mất kết nối.',
+    );
+    expect(saveErrorMessage(false, 'Mất kết nối.')).toBe('Mất kết nối.');
   });
 });

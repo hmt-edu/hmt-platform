@@ -40,3 +40,11 @@ export function complaintPatch(
   if (draft.compensation !== initial.compensation) patch.compensation_note = draft.compensation;
   return Object.keys(patch).length > 0 ? patch : null;
 }
+
+/**
+ * Câu lỗi khi Lưu: phần chung đã lưu mà phần riêng khiếu nại lỗi (hai hàm DB gọi lần lượt; Tester 17:29 23/12) thì nói rõ phần nào
+ * đã lưu, để người dùng biết chỉ cần Lưu lại phần riêng.
+ */
+export function saveErrorMessage(mainSaved: boolean, message: string): string {
+  return mainSaved ? `Đã lưu phần chung; phần riêng khiếu nại chưa lưu được. ${message}` : message;
+}

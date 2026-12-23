@@ -39,7 +39,12 @@ import { createTicketTask, submitTicketTask, useTaskFields } from '../phieu/useT
 import { TASK_STATUS_LABEL, TASK_TYPE_LABEL } from '../phieu/taskLabels';
 import { groupsOf, subgroupsOf } from './ticketCreate';
 import { ticketNextSteps } from './ticketTransitions';
-import { complaintOf, complaintPatch, type ComplaintDraft } from './complaintEdit';
+import {
+  complaintOf,
+  complaintPatch,
+  saveErrorMessage,
+  type ComplaintDraft,
+} from './complaintEdit';
 import { OPEN_TASK_STATUSES, statusBanner, statusDialogSpec } from './statusDialog';
 import { taskFeatureOffMessage } from '../phieu/taskFeature';
 import { ticketTimeline } from './ticketTimeline';
@@ -300,9 +305,13 @@ export function TicketRecordPage() {
     }
     setSaving(true);
     setSaveError(null);
+    let mainSaved = false;
     try {
       // Một nút Lưu cho cả trang: phần chung rồi phần riêng khiếu nại (hai hàm DB có sẵn, chỉ gọi phần nào có đổi).
-      if (mainDirty) await updateTicket(supabase, ticket.id, editPayload(initialDraft, draft));
+      if (mainDirty) {
+        await updateTicket(supabase, ticket.id, editPayload(initialDraft, draft));
+        mainSaved = true;
+      }
       const patch = isComplaint ? complaintPatch(initialComplaint, complaint) : null;
       if (patch) await updateTicketComplaint(supabase, ticket.id, patch);
       await refresh();
@@ -310,7 +319,10 @@ export function TicketRecordPage() {
       toast({ tone: 'success', title: 'Đã lưu ticket.' });
     } catch (cause) {
       // CSN03_loi_luu: giữ nguyên nội dung vừa nhập, báo lỗi trên trang.
-      setSaveError(errorOf(cause).message);
+      const message = errorOf(cause).message;
+      // Phần chung đã lưu mà phần riêng lỗi (Tester 17:29): tải lại để trang đúng với máy chủ; lần Lưu sau chỉ gửi phần riêng còn đổi.
+      setSaveError(saveErrorMessage(mainSaved, message));
+      if (mainSaved) await refresh();
     } finally {
       setSaving(false);
     }
