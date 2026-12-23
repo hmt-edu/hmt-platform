@@ -32,6 +32,14 @@ export function classReportNote(p: SessionProgress | null | undefined): string |
     : 'Báo cáo lớp: chưa xuất';
 }
 
+/** Soi UX Đào tạo dòng 156 (UX-C08): dòng phụ ngắn để ô hẹp không cắt hạn: «Hạn 24/12 08:00», «Đã xuất 30/11 22:10»,
+ * «Chưa xuất»; câu đủ (classReportNote) hiện khi rê chuột. */
+export function classReportShortNote(p: SessionProgress | null | undefined): string | null {
+  if (!p || !('class_report_exported_at' in p)) return null;
+  if (p.class_report_exported_at) return `Đã xuất ${shortDateTime(p.class_report_exported_at)}`;
+  return p.class_report_due_at ? `Hạn ${shortDateTime(p.class_report_due_at)}` : 'Chưa xuất';
+}
+
 /** Quá hạn (GHI_CHU v9 mục 5: nút trung tính, chỉ đổi màu khi quá hạn): đã qua hạn xuất mà báo cáo lớp chưa xuất hoặc còn phiếu chưa xuất. */
 export function slipsOverdue(p: SessionProgress | null | undefined, now: Date): boolean {
   if (!p?.class_report_due_at || new Date(p.class_report_due_at) >= now) return false;

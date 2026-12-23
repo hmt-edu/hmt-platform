@@ -29,6 +29,8 @@ export type SmartItem = {
   unavailable?: string | undefined;
   /** Dòng phụ dưới nhãn (khung GV2-08: «Báo cáo lớp: chưa xuất · hạn 01/12 09:15»). */
   note?: string | undefined;
+  /** Câu đủ của dòng phụ khi rê chuột (dòng phụ rút gọn, Soi UX Đào tạo dòng 156). */
+  noteTitle?: string | undefined;
   /** Đổi màu khi quá hạn (GV2-08: nút trung tính, chỉ đổi màu khi quá hạn). Không đặt = trung tính. */
   tone?: 'danger' | undefined;
   /** Gọi khi bấm: `target` cho biết mở danh sách (nhiều), mở thẳng bản ghi (một) hay danh sách rỗng (không có). */
@@ -89,6 +91,7 @@ export function SmartButtons({
                 </span>
                 {item.note && (
                   <span
+                    title={item.noteTitle}
                     className={cn(
                       'line-clamp-2 text-caption break-words',
                       item.tone === 'danger' ? 'text-danger' : 'text-fg-muted',

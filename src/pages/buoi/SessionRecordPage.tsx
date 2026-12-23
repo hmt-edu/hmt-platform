@@ -38,6 +38,7 @@ import { sessionTone } from './sessionConfig';
 import { reviewSmartItem } from './reviewSmart';
 import {
   classReportNote,
+  classReportShortNote,
   classReportText,
   slipsOverdue,
   studentSlipsLabel,
@@ -225,6 +226,8 @@ export function SessionRecordPage() {
           onSelect: () => undefined,
         }}
         stageNote="Tình trạng chỉ đọc, đổi bằng nút bên dưới."
+        // Soi UX Đào tạo dòng 153: nút (i) có chữ như Ghi danh (GD-02), không đứng lẻ.
+        stageNoteLabel="Giải thích tình trạng"
         aside={
           <RecordChatter
             entityType="CLASS_SESSION"
@@ -283,7 +286,8 @@ export function SessionRecordPage() {
                   label: slipsLabel,
                   icon: 'download' as const,
                   count: progress?.exported_done ?? 0,
-                  note: classReportNote(progress) ?? undefined,
+                  note: classReportShortNote(progress) ?? undefined,
+                  noteTitle: classReportNote(progress) ?? undefined,
                   tone: slipsOverdue(progress, new Date()) ? ('danger' as const) : undefined,
                   onOpen: () => setTab('review'),
                 },

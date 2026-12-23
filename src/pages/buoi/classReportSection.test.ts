@@ -5,6 +5,7 @@ import type { LeadCatalogs } from '../lead/useCatalogs';
 import type { AccessView } from '../../nav/access';
 import {
   classReportNote,
+  classReportShortNote,
   classReportText,
   shortDateTime,
   slipsOverdue,
@@ -76,5 +77,21 @@ describe('GV2-08 nút «Phiếu từng em»: dòng phụ Báo cáo lớp, đổi
     expect(slipsOverdue(reportDone, after)).toBe(true);
     expect(slipsOverdue({ ...reportDone, exported_done: 8 }, after)).toBe(false);
     expect(slipsOverdue({ exported_done: 0, exported_total: 8 }, after)).toBe(false);
+  });
+});
+
+describe('Dòng phụ ngắn ô Phiếu từng em (Soi UX Đào tạo dòng 156)', () => {
+  it('chỉ ghi hạn hoặc lúc xuất, không cắt chữ', () => {
+    expect(
+      classReportShortNote({
+        class_report_exported_at: null,
+        class_report_due_at: '2026-12-24T01:00:00Z',
+      }),
+    ).toBe('Hạn 24/12 08:00');
+    expect(classReportShortNote({ class_report_exported_at: '2026-11-30T15:10:00Z' })).toBe(
+      'Đã xuất 30/11 22:10',
+    );
+    expect(classReportShortNote({ class_report_exported_at: null })).toBe('Chưa xuất');
+    expect(classReportShortNote(null)).toBeNull();
   });
 });
