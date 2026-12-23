@@ -158,7 +158,8 @@ test('Trang phiếu Chờ giáo viên chấm: thanh trạng thái chỉ đọc, 
   await expect(page.getByRole('button', { name: 'Học sinh 1' })).toBeDisabled();
   await expect(page.getByRole('button', { name: 'Cơ hội gốc 1' })).toBeEnabled();
   await expect(page.getByRole('button', { name: 'Lead gốc 1' })).toBeEnabled();
-  await expect(completeButton(page)).toBeDisabled();
+  // HMT-13: chưa có điểm thì nút Hoàn thành báo lý do khi bấm, không khoá cứng (lô C4).
+  await expect(completeButton(page)).toHaveAttribute('data-blocked', 'true');
   await expect(page.getByRole('button', { name: 'Gợi ý lớp' })).toHaveCount(0);
   await page.getByRole('button', { name: 'Nhập kết quả' }).click();
   const dialog = dialogOf(page, 'Nhập kết quả');
@@ -189,7 +190,8 @@ test('Nhập kết quả thay giáo viên rồi Hoàn thành; sau đó lùi về
     'aria-current',
     'step',
   );
-  await expect(page.getByRole('button', { name: 'Gợi ý lớp' })).toBeDisabled();
+  // «Gợi ý lớp» chưa có tính năng nên không hiện (lô C4 Soi UX 22/12).
+  await expect(page.getByRole('button', { name: 'Gợi ý lớp' })).toHaveCount(0);
   // Lùi từ Hoàn thành về Nháp: bắt lý do.
   await page.getByRole('button', { name: 'Lùi về Nháp', exact: true }).click();
   const back = dialogOf(page, 'Đưa về Nháp');
@@ -295,8 +297,9 @@ test('Tạo phiếu từ cơ hội: chọn đủ ô, giờ nhắc tự điền, 
   await expect(dialog.getByRole('button', { name: 'Tạo phiếu' })).toBeDisabled();
   await pickFirst(page, dialog.getByRole('combobox', { name: 'Khối' }));
   await pickFirst(page, dialog.getByRole('combobox', { name: 'Môn' }));
-  await pickFirst(page, dialog.getByRole('combobox', { name: 'Hình thức test' }));
-  await pickFirst(page, dialog.getByRole('combobox', { name: 'Cấp độ đề' }));
+  // Soi UX TS dòng 34: Hình thức, Cấp độ ít lựa chọn nên bấm một chạm.
+  await dialog.getByRole('group', { name: 'Hình thức test' }).getByRole('button').first().click();
+  await dialog.getByRole('group', { name: 'Cấp độ đề' }).getByRole('button').first().click();
   await dialog.getByLabel('Đề test').fill('Toán cơ bản – đề 1');
   await pickChip(dialog, 'Ngày kia');
   await pickChip(dialog, '17:00');

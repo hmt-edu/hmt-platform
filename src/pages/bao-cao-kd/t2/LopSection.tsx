@@ -57,6 +57,9 @@ export function LopCards({ lop }: { lop: Section<Lop> }) {
   const classes = (m16.by_dim?.class ?? []).filter((c) => c.max > 0 && c.value != null);
   const nLow = m16.buckets.VANG ?? 0;
   const nHigh = m16.buckets.DAY ?? 0;
+  const nMid = m16.buckets.VUA ?? 0;
+  /** Lớp nhóm đã đặt sĩ số tối đa, đếm theo nhóm lớp (mig 960); lớp chưa đặt sĩ số (CHUA_DAT) không có chấm. */
+  const zoneTotal = nLow + nMid + nHigh;
   return (
     <>
       <ChartCard
@@ -74,9 +77,12 @@ export function LopCards({ lop }: { lop: Section<Lop> }) {
       >
         <div className="sck">
           <div>
-            {/* Q-118 (mig 936): số lớn chỉ đếm lớp nhóm; kèm riêng là dòng phụ theo số học sinh đang học kèm. */}
+            {/* Q-118 (mig 936): số lớn chỉ đếm lớp nhóm. Chat 15:06 22/12: vẫn hiện số lớp kèm riêng (bỏ khỏi tổng, không bỏ khỏi màn). */}
             <span>Lớp đang chạy</span>
             <b>{fN(sc.value)}</b>
+            <small>
+              {fN(sc.group_classes)} lớp nhóm · {fN(sc.private_classes)} kèm riêng
+            </small>
             <small>Kèm riêng: {fN(sc.private_students ?? 0)} học sinh đang học kèm</small>
           </div>
           <div>
@@ -131,12 +137,18 @@ export function LopCards({ lop }: { lop: Section<Lop> }) {
         sec="lop"
         eb="% lấp đầy lớp nhóm · mỗi chấm một lớp"
         title={`${fN(nLow)} lớp vắng nên xem gộp; ${fN(nHigh)} lớp đông có thể mở thêm`}
-        foot="Ngưỡng vắng, đông lấy ở Cài đặt › Báo cáo"
+        foot={
+          classes.length > zoneTotal
+            ? `Mỗi chấm một lớp; Đại, Hình cùng nhóm là một lớp ở số đếm (${fN(zoneTotal)} lớp, ${fN(classes.length)} chấm) · ngưỡng vắng, đông lấy ở Cài đặt › Báo cáo`
+            : 'Ngưỡng vắng, đông lấy ở Cài đặt › Báo cáo'
+        }
       >
         {low != null && high != null && (
           <StripChart
             low={low}
             high={high}
+            // Soi UX BC vòng hai (dòng 1): số trên ba vùng là số máy chủ đếm theo nhóm lớp, cộng lại bằng thẻ «Lớp đang chạy» (lớp nhóm).
+            counts={[nLow, nMid, nHigh]}
             classes={classes.map((c) => ({
               name: c.key,
               fill: pct01(c.value ?? 0),
@@ -158,7 +170,9 @@ function ClassTable() {
   const [kind, setKind] = useState<KindKey>('ALL');
   const q = useClassTable(all ? TABLE_MAX : TABLE_FIRST, kind === 'ALL' ? null : kind);
   const win = useAttendWindowDays().data;
+  // Mig 960 (Q-130): total đếm lớp theo nhóm (Đại + Hình là một lớp); row_total là số dòng của bảng, dùng cho nút Xem thêm và chữ «Xem cả N» (Chat 16:55).
   const total = q.data?.total ?? 0;
+  const rowTotal = q.data?.row_total ?? total;
   const cell = (v: number | null, st: string | null) => {
     const s = statusOf(st);
     return (
@@ -213,8 +227,9 @@ function ClassTable() {
                     <b style={{ fontWeight: BOLD }}>{c.code}</b>
                   </td>
                   <td className="r">{gradeLabel(c.grade_code)}</td>
-                  {/* Cột Giáo viên theo bản mẫu (lệch soi staging 22/12: bảng thiếu cột này). */}
-                  <td className="mut">{c.teacher_name ?? '—'}</td>
+                  {/* Cột Giáo viên theo bản mẫu (lệch soi staging 22/12: bảng thiếu cột này). Lớp chưa có giáo viên ở khung giờ đang dùng
+                      ghi «Chưa phân công», không để gạch (Soi UX BC vòng hai dòng 8, Chat 11:01). */}
+                  <td className="mut">{c.teacher_name ?? 'Chưa phân công'}</td>
                   <td className="r">
                     {fN(c.students)}
                     {c.max_students ? `/${fN(c.max_students)}` : ''}
@@ -255,11 +270,11 @@ function ClassTable() {
             })}
           </tbody>
         </table>
-        {total > TABLE_FIRST && (
+        {rowTotal > TABLE_FIRST && (
           <button type="button" className="tb-more" onClick={() => setAll((x) => !x)}>
             {all
               ? 'Thu gọn'
-              : `Xem ${total > TABLE_MAX ? `${fN(TABLE_MAX)} / ${fN(total)}` : `cả ${fN(total)}`} lớp`}{' '}
+              : `Xem ${rowTotal > TABLE_MAX ? `${fN(TABLE_MAX)} / ${fN(rowTotal)}` : `cả ${fN(rowTotal)}`} lớp`}{' '}
             →
           </button>
         )}

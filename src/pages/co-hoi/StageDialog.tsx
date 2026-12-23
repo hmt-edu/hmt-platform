@@ -11,6 +11,7 @@ import { Alert } from '../../ui/Feedback';
 import { Checkbox, Field, TextAreaField } from '../../ui/Field';
 import { Select } from '../../ui/Overlays';
 import { codeAndName } from '../lead/leadFormat';
+import { stageFootnote } from './oppStage';
 import type { LeadCatalogs } from '../lead/useCatalogs';
 import { substageChoicesForMove, type StagePlan } from './oppStage';
 import type { OppTest } from './oppTypes';
@@ -46,9 +47,6 @@ type Props = {
 export function StageDialog(props: Props) {
   return props.open ? <StageForm {...props} /> : null;
 }
-
-const FOOTNOTE =
-  'Giai đoạn đã qua bị khoá, cơ hội chỉ đi tới, không có Hoàn tác. L6 do hệ thống tự đổi. Nhóm con L8 do hệ thống đặt theo đơn hàng (trừ L8D «Đã chốt – đơn trên Sheet», sale chọn tay ở cơ sở bật).';
 
 function StageForm({
   onOpenChange,
@@ -214,7 +212,10 @@ function StageForm({
         )}
 
         {plan.kind !== 'blocked-tests' && substageOptions.length > 0 && (
-          <Field label="Sub-stage" help={`Chọn khi chuyển sang ${target}. Có thể để trống.`}>
+          <Field
+            label="Sub-stage"
+            help={`Không bắt buộc khi chuyển sang ${target}; chọn để ghi rõ tình trạng.`}
+          >
             {(field) => (
               <Select
                 id={field.id}
@@ -252,14 +253,17 @@ function StageForm({
             disabled={blocked}
             onChange={(e) => setNote(e.target.value)}
             placeholder={
+              // Soi UX Bán hàng BH-L5 (dòng 14): ví dụ ghi chú theo bước; câu «đồng ý cho con test» không hợp bước L8 (thanh toán).
               needsSkip
                 ? 'Ví dụ: đã test ở trung tâm khác, điểm 8/10'
-                : 'Ví dụ: PH đồng ý cho con test tối thứ 5'
+                : needsL8
+                  ? 'Ví dụ: PH đã chuyển khoản đủ học phí'
+                  : 'Ví dụ: kết quả trao đổi với phụ huynh ở bước này'
             }
             help={noteRequired ? 'Bắt buộc khi chọn "Khác".' : undefined}
           />
         )}
-        <p className="text-caption text-fg-muted">{FOOTNOTE}</p>
+        <p className="text-caption text-fg-muted">{stageFootnote(target)}</p>
       </div>
     </FormDialog>
   );

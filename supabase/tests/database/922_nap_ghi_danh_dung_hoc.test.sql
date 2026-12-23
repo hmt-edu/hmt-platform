@@ -43,6 +43,9 @@ select pg_temp.sudo($$insert into app.setting_branch (setting_key, branch_id, va
   select 'opening_balance_date', id, '2027-01-04', true from app.branch where code = 'CS5'
   on conflict (setting_key, branch_id) do update set value = excluded.value, is_active = true$$);
 
+-- Mig 1012 (R-GV-13): người dùng không còn đọc thẳng cột mã cũ, chữ tìm của học sinh, lớp, ghi danh. Bài này soát kết quả nạp
+-- bằng các cột đó nên cấp lại trong giao dịch của bài (rollback là mất). Quyền thật kiểm ở bài 1012.
+grant select (legacy_ref, search_text) on app.student, app.class, app.enrollment to authenticated;
 set local role authenticated;
 select pg_temp.claims(pg_temp.uid('admin'), 'aal2');
 
@@ -76,7 +79,7 @@ insert into gd select app.import_training_records('GHI_DANH', jsonb_build_array(
   pg_temp.gd(9, '{"ma_ghi_danh_cu":"GD922-BL","tinh_trang_moi":"Bảo lưu","gio_da_hoc":"12","gio_con_lai":"18","hoc_phi_con_du_dong":"1800000","ngay_dung":"","ly_do_dung":"","bao_luu_den":"2027-03-01"}')),
   true, 'gd.csv');
 
-select is((select (j ->> 'imported') || '/' || (j ->> 'errors') from gd), '4/4', 'Ghi danh: 4 nạp (2 Dừng, 1 Đang học, 1 Bảo lưu), 4 lỗi cột dừng học');
+select is((select (j ->> 'imported') || '/' || (j ->> 'errors') from gd), '5/3', 'Ghi danh: 5 nạp (3 Dừng gồm 1 thiếu ngày dừng (mig 947), 1 Đang học, 1 Bảo lưu), 3 lỗi cột dừng học');
 
 -- ================= Luật 922: ghi danh Dừng có phiếu dừng đã duyệt =================
 select is((select s.status_code || '|' || s.reason_code || '|' || s.note || '|' || s.legacy_stop_date::text from app.enrollment_stop s
@@ -87,8 +90,10 @@ select is((select s.hours_left + s.hours_paid_left + s.hours_cancelled + s.unit_
 select is((select manager_by::text || accountant_by::text from app.enrollment_stop s join app.enrollment e on e.id = s.enrollment_id where e.legacy_ref = 'GD922-DUNG'),
           null, 'Đúng: phiếu dừng nạp không ghi người duyệt (dữ liệu cũ)');
 select is((select status_code from app.enrollment where legacy_ref = 'GD922-DUNG'), 'DUNG', 'Đúng: ghi danh ở tình trạng Dừng');
-select is((select count(*)::int from app.enrollment_class ec join app.enrollment e on e.id = ec.enrollment_id where e.legacy_ref = 'GD922-DUNG'), 0,
-          'Đúng: ghi danh Dừng không có dòng xếp lớp');
+-- Mig 997: lớp còn chạy, Dừng đủ ngày vào và ngày dừng thì có MỘT dòng xếp lớp đã đóng (không có dòng đang mở).
+select is((select string_agg(ec.start_date::text || '..' || ec.end_date::text || '|' || ec.end_reason, ',') from app.enrollment_class ec
+             join app.enrollment e on e.id = ec.enrollment_id where e.legacy_ref = 'GD922-DUNG'), '2026-08-01..2026-11-20|DUNG',
+          'Đúng: ghi danh Dừng chỉ có dòng xếp lớp đã đóng tới ngày dừng (mig 997)');
 
 -- ================= Luật 922: ghi danh Dừng không giữ giờ, không đơn đầu kỳ =================
 select is(app.enrollment_hours_balance((select id from app.enrollment where legacy_ref = 'GD922-CON')), 0::numeric,
@@ -104,18 +109,19 @@ select is((select legacy_stop_date::text from app.enrollment_stop s join app.enr
 select ok((select order_line_id from app.enrollment where legacy_ref = 'GD922-HOC') is not null, 'Đúng: ghi danh Đang học vẫn sinh đơn đầu kỳ như cũ');
 
 -- ================= Luật 922: cột dừng học bị chặn =================
-select is(pg_temp.line((select j from gd), 4, 'error_code'), 'HMT_NAP_THIEU_COT', 'Chặn: Dừng thiếu ngay_dung');
+-- Mig 947 (Chat 15:25 22/12): ngày dừng không còn bắt buộc; thiếu thì vẫn nạp, cảnh báo [DUNG_THIEU_NGAY].
+select is(pg_temp.line((select j from gd), 4, 'status'), 'HOP_LE', 'Mig 947: Dừng thiếu ngay_dung vẫn nạp');
 select is(pg_temp.line((select j from gd), 5, 'error_code'), 'HMT_NAP_NGAY_SAI', 'Chặn: ngay_dung sai dạng');
 select is(pg_temp.line((select j from gd), 6, 'error_code'), 'HMT_NAP_LY_DO_DUNG_SAI', 'Chặn: ly_do_dung không có trong danh mục');
 select is(pg_temp.line((select j from gd), 7, 'error_code'), 'HMT_NAP_NGAY_SAI', 'Chặn: ngày dừng trước ngày vào lớp');
-select is((select count(*)::int from app.enrollment where legacy_ref like 'GD922-%' and legacy_ref in ('GD922-THIEU-NGAY', 'GD922-NGAY-SAI', 'GD922-LY-DO-SAI', 'GD922-TRUOC-VAO')),
+select is((select count(*)::int from app.enrollment where legacy_ref like 'GD922-%' and legacy_ref in ('GD922-NGAY-SAI', 'GD922-LY-DO-SAI', 'GD922-TRUOC-VAO')),
           0, 'Dòng Lỗi không tạo ghi danh, không tạo phiếu dừng');
 
 -- ================= Luật 922: đối soát hai chỉ số mới =================
 create temp table rc (j jsonb);
 grant all on rc to public;
 insert into rc select app.import_reconcile('[
- {"co_so":"CS5","chi_so":"so_ghi_danh_dung","don_vi":"ban_ghi","gia_tri":"2"},
+ {"co_so":"CS5","chi_so":"so_ghi_danh_dung","don_vi":"ban_ghi","gia_tri":"3"},
  {"co_so":"CS5","chi_so":"so_ghi_danh_bao_luu","don_vi":"ban_ghi","gia_tri":"2"},
  {"co_so":"CS5","chi_so":"so_ghi_danh_dung","don_vi":"gio","gia_tri":"2"}]'::jsonb);
 select is((select r ->> 'result' from rc, jsonb_array_elements(rc.j -> 'rows') with ordinality x(r, k) where k = 1), 'KHOP', 'Đúng: so_ghi_danh_dung khớp số ghi danh Dừng có mã cũ');

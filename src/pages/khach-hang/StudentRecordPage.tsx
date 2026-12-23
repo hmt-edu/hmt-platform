@@ -11,7 +11,6 @@ import { HmtError, errorOf, rpc, useDb } from '../../lib/db';
 import { useAccess } from '../../nav/AccessContext';
 import { INPUT_CLASS, TextAreaField } from '../../ui/Field';
 import { DateInput } from '../../ui/Inputs';
-import { OptionalSelect } from '../../ui/OptionalSelect';
 import { useToast } from '../../ui/toastContext';
 import { dateToIso, isoToDate } from '../lead/leadRecord';
 import { formatDate, formatDateTime } from '../../lib/format';
@@ -41,6 +40,7 @@ import { parentPath, studentPath } from './custConfig';
 import { useStudentAccount } from './StudentAccount';
 import { useRefreshCustomers, useStudentRecord } from './useCustData';
 import { FromLink } from '../../layout/FromLink';
+import { useFromState } from '../../layout/crumbTrail';
 import { maCuHienThi } from '../../lib/maCu';
 
 const FORMAT = {
@@ -50,7 +50,6 @@ const FORMAT = {
     birth_year: 'Năm sinh',
     school: 'Trường học',
     goal: 'Mục tiêu',
-    grade: 'Khối',
   },
 };
 
@@ -58,7 +57,6 @@ type StudentDraft = {
   full_name: string;
   birth_date: string;
   birth_year: string;
-  grade: string;
   school: string;
   goal: string;
 };
@@ -68,18 +66,10 @@ function toStudentDraft(r: StudentRecord): StudentDraft {
     full_name: r.full_name,
     birth_date: r.birth_date ?? '',
     birth_year: r.birth_year === null ? '' : String(r.birth_year),
-    grade: r.grade === null ? '' : String(r.grade),
     school: r.school ?? '',
     goal: r.goal ?? '',
   };
 }
-
-// Khối 1 đến 12 theo ràng buộc của cột student.grade (R-V2-31), không phải danh sách nghiệp vụ.
-const GRADE_OPTIONS = Array.from({ length: 12 }, (_, i) => ({
-  // allow-number: ràng buộc cột khối 1..12
-  value: String(i + 1),
-  label: `Lớp ${i + 1}`,
-}));
 
 export function StudentRecordPage() {
   const { id } = useParams();
@@ -129,6 +119,7 @@ export function StudentRecordPage() {
 function StudentView({ record }: { record: StudentRecord }) {
   const refresh = useRefreshCustomers();
   const navigate = useNavigate();
+  const fromState = useFromState();
   const [tab, setTab] = useState('overview');
   const [focus, setFocus] = useState<ChatterFocus | undefined>();
   useCrumbTail(`${record.full_name} · ${record.code}`);
@@ -194,7 +185,6 @@ function StudentView({ record }: { record: StudentRecord }) {
           full_name: draft.full_name,
           birth_date: draft.birth_date === '' ? null : draft.birth_date,
           birth_year: draft.birth_year.trim() === '' ? null : Number(draft.birth_year),
-          grade: draft.grade === '' ? null : Number(draft.grade),
           school: draft.school,
           goal: draft.goal,
         },
@@ -304,6 +294,22 @@ function StudentView({ record }: { record: StudentRecord }) {
             count: record.counts.classes,
             hidden: !access.can('CLASS', 'XEM'),
             onOpen: () => setTab('study'),
+          },
+          // Soi UX 22/12 (KH dòng 11, mig 981): lối sang cơ hội đang chăm sóc em; mở cơ hội gần nhất.
+          {
+            key: 'co-hoi',
+            label: 'Cơ hội',
+            icon: 'recruit',
+            count: record.counts.opportunities ?? 0,
+            hidden: !access.can('OPPORTUNITY', 'XEM'),
+            ...(record.last_opportunity_id
+              ? {
+                  onOpen: () =>
+                    void navigate(`/crm/co-hoi/${record.last_opportunity_id ?? ''}`, {
+                      state: fromState,
+                    }),
+                }
+              : { unavailable: 'Em chưa có cơ hội nào', onOpen: () => undefined }),
           },
           {
             key: 'phieu-test',
@@ -488,7 +494,7 @@ function StudentView({ record }: { record: StudentRecord }) {
                   <DetailField
                     mode="view"
                     label="SĐT phụ huynh"
-                    value={record.parent?.phone ?? ''}
+                    value={formatPhone(record.parent?.phone ?? '')}
                   />
                 </OverviewBlock>
                 <OverviewBlock title="Hệ thống" mode={mode} order="order-5">
@@ -527,19 +533,12 @@ function StudentView({ record }: { record: StudentRecord }) {
                     hint="tự tính từ các lớp"
                     value={record.studying_at.join(', ')}
                   />
+                  {/* Q-124 (mig 950, 951): khối tính từ năm sinh, chỉ xem. */}
                   <DetailField
-                    mode={mode}
+                    mode="view"
                     label="Khối"
+                    hint="tự tính từ năm sinh"
                     value={record.grade ? `Lớp ${record.grade}` : ''}
-                    editor={
-                      <OptionalSelect
-                        label="Khối"
-                        value={draft.grade}
-                        onChange={(v) => set('grade', v)}
-                        options={GRADE_OPTIONS}
-                        placeholder="Chọn khối"
-                      />
-                    }
                   />
                   <DetailField
                     mode={mode}

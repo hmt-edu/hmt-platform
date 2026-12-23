@@ -117,3 +117,8 @@ export function classGroupLabel(rows: BoardRow[], classCode: string): string {
   const name = r ? [r.subject_name, r.grade_code].filter(Boolean).join(' ') : '';
   return name ? `${name} · ${classCode}` : classCode;
 }
+
+/** Ô «Vận hành» bấm lại đúng giá trị đang chọn thì xoá về trống ('' = trống, app.write_attendance_ops nhận), khác thì đổi sang giá trị mới. */
+export function nextOpsStatus(current: string | null, clicked: string): string {
+  return current === clicked ? '' : clicked;
+}

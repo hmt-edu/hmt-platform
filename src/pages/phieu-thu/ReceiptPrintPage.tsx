@@ -14,7 +14,7 @@ import { NARROW_TABLE, useMedia } from '../../ui/useMedia';
 import { useBranchInfo } from '../common/useBranchInfo';
 import { maskPhone } from '../bao-gia/quotePrint';
 import { useLeadCatalogs } from '../lead/useCatalogs';
-import { receiptStamp } from './receiptRecord';
+import { receiptPrintLabels, receiptStamp } from './receiptRecord';
 import type { ReceiptRecord } from './receiptTypes';
 import { useReceipt } from './useReceiptData';
 import { FromLink } from '../../layout/FromLink';
@@ -95,8 +95,8 @@ function ReceiptPrint({ record }: { record: ReceiptRecord }) {
         <PrintSheet
           orgName={orgName}
           address={branch.data?.address ?? null}
-          title="BIÊN NHẬN"
-          subtitle="Xác nhận đã nhận tiền học phí"
+          title={receiptPrintLabels(record.status_code).title}
+          subtitle={receiptPrintLabels(record.status_code).subtitle}
           code={record.code}
           stamp={receiptStamp(record.status_code)}
           printedOn={formatDate(new Date())}

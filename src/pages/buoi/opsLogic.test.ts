@@ -1,5 +1,12 @@
 import { describe, expect, it } from 'vitest';
-import { buildOpsEntries, cellOf, countOpsMarked, missingNote, patchDraft } from './opsLogic';
+import {
+  buildOpsEntries,
+  cellOf,
+  countOpsMarked,
+  missingNote,
+  opsSavedText,
+  patchDraft,
+} from './opsLogic';
 import type { OpsSheet, OpsStudent } from './sessionTypes';
 
 const s1: OpsStudent = {
@@ -71,5 +78,11 @@ describe('bản nháp điểm danh vận hành', () => {
     const d = patchDraft({}, s2, { reason: 'KHAC' });
     expect(missingNote(sheet, d)).toEqual(['Bình']);
     expect(missingNote(sheet, patchDraft(d, s2, { note: 'Bận' }))).toEqual([]);
+  });
+});
+
+describe('Câu báo lưu điểm danh vận hành (Soi UX Đào tạo dòng 60)', () => {
+  it('kèm số em vừa lưu', () => {
+    expect(opsSavedText(3)).toBe('Đã lưu điểm danh vận hành 3 em');
   });
 });

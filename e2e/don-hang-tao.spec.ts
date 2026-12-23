@@ -78,10 +78,13 @@ test('Báo giá Đã gửi: Chuyển thành đơn mở form trắng, bỏ dòng 
   test.skip(isPhone(page), 'Đ248: điện thoại ẩn nút Chuyển thành đơn.');
   await enterAs(page, setupOf(testInfo.project.name).sale);
   await page.goto(`/crm/bao-gia/${sentQuoteId}`);
-  // Cơ hội chưa ở L8 (R-CRM-16): nút mờ kèm lý do ngay trên báo giá (T2-03), không đợi tới lúc Lưu mới báo.
+  // Cơ hội chưa ở L8 (R-CRM-16): nút mờ, bấm thì hộp nêu lý do ngay trên báo giá (T2-03, HMT-13 lô C4), không đợi tới lúc Lưu.
   const convert = page.getByRole('button', { name: 'Chuyển thành đơn' });
-  await expect(convert).toBeDisabled();
-  await expect(convert).toHaveAttribute('title', /L8/);
+  await expect(convert).toHaveAttribute('data-blocked', 'true');
+  await convert.click();
+  const blocked = page.getByRole('alertdialog', { name: 'Chưa chuyển được thành đơn' });
+  await expect(blocked.getByText(/L8/)).toBeVisible();
+  await blocked.getByRole('button', { name: 'Đã hiểu' }).click();
   const db = new pg.Client({ connectionString: DB_URL });
   await db.connect();
   try {
@@ -93,7 +96,7 @@ test('Báo giá Đã gửi: Chuyển thành đơn mở form trắng, bỏ dòng 
     await db.end();
   }
   await page.reload();
-  await expect(convert).toBeEnabled();
+  await expect(convert).not.toHaveAttribute('data-blocked');
   await convert.click();
   await expect(page).toHaveURL(new RegExp(`/crm/don-hang/tao\\?bao-gia=${sentQuoteId}$`));
   // Form trắng: chưa có bản ghi, chưa cấp mã.
@@ -103,6 +106,13 @@ test('Báo giá Đã gửi: Chuyển thành đơn mở form trắng, bỏ dòng 
   await expect(page.getByText(seeded.code.sent).first()).toBeVisible();
   await expectAccessible(page);
   const rows = page.getByRole('table', { name: 'Dòng đơn' }).getByRole('row');
+  // Soi UX Bán hàng BH-L3 (dòng 12): ưu đãi của báo giá thấy ngay khi tạo, không phải Lưu mới biết.
+  const linesTable = page.getByRole('table', { name: 'Dòng đơn' });
+  await expect(linesTable.getByRole('columnheader', { name: 'Ưu đãi %' })).toBeVisible();
+  await expect(linesTable.getByRole('columnheader', { name: 'Giảm', exact: true })).toBeVisible();
+  // Code F 10:11 23/12: «220.000 đ» gãy hai dòng. Ô tiền đầu tiên của dòng (Đơn giá) không gãy.
+  const price = rows.nth(1).getByRole('cell').filter({ hasText: /\d đ$/ }).first();
+  await expect(price).toHaveCSS('white-space', 'nowrap');
   const before = (await rows.count()) - 1;
   expect(before).toBeGreaterThan(0);
   await page.getByRole('button', { name: 'Bỏ dòng 1 khỏi đơn' }).click();
@@ -255,7 +265,7 @@ test('Tạo đơn: «Thêm quà tặng» nhóm Giờ học, sản phẩm thêm D
     const line = page.getByRole('rowgroup', { name: 'Dòng 2' });
     await expect(page.getByRole('button', { name: 'Gói dòng 2' })).toHaveText('Lớp chung Toán 9');
     await expect(line.getByText(`Tặng thử ${setup.mark}`)).toBeVisible();
-    await expect(line.getByText(/100% \(áp đúng mức\)/)).toBeVisible();
+    await expect(line.getByText(`Tặng thử ${setup.mark} 100%`)).toBeVisible();
   } finally {
     await db.query(`update app.discount_policy set is_active = false where code = $1`, [code]);
     await db.end();

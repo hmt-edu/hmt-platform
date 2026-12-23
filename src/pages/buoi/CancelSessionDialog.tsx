@@ -10,7 +10,7 @@ import { TextAreaField } from '../../ui/Field';
 import { OptionalSelect } from '../../ui/OptionalSelect';
 import { useToast } from '../../ui/toastContext';
 import { useLeadCatalogs } from '../lead/useCatalogs';
-import { cancelReasonOptions } from './sessionLogic';
+import { CANCEL_APPLIES_TO } from './sessionLogic';
 import { useCancelPreview, useCancelSession } from './useSessionData';
 
 type Who = 'TT' | 'HS';
@@ -51,7 +51,8 @@ function Body({
   const [note, setNote] = useState('');
   const [error, setError] = useState<string | null>(null);
   const preview = useCancelPreview(sessionId, who === 'TT');
-  const reasons = cancelReasonOptions(catalogs.options('SESSION_CANCEL_REASON'), who);
+  // Lý do theo bên huỷ đọc cột applies_to (mig 973), nên lý do Admin tự thêm cũng hiện đúng bên.
+  const reasons = catalogs.optionsFor('SESSION_CANCEL_REASON', CANCEL_APPLIES_TO[who]);
   const needsNote = reason !== '' && catalogs.requiresNote('SESSION_CANCEL_REASON', reason);
   const canSubmit =
     reason !== '' && (who === 'TT' || kind !== '') && (!needsNote || note.trim() !== '');

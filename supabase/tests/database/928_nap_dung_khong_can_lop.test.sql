@@ -44,6 +44,9 @@ select pg_temp.sudo($$insert into app.setting_branch (setting_key, branch_id, va
   select 'opening_balance_date', id, '2027-01-04', true from app.branch where code = 'CS5'
   on conflict (setting_key, branch_id) do update set value = excluded.value, is_active = true$$);
 
+-- Mig 1012 (R-GV-13): người dùng không còn đọc thẳng cột mã cũ, chữ tìm của học sinh, lớp, ghi danh. Bài này soát kết quả nạp
+-- bằng các cột đó nên cấp lại trong giao dịch của bài (rollback là mất). Quyền thật kiểm ở bài 1012.
+grant select (legacy_ref, search_text) on app.student, app.class, app.enrollment to authenticated;
 set local role authenticated;
 select pg_temp.claims(pg_temp.uid('admin'), 'aal2');
 
@@ -74,7 +77,7 @@ insert into gd select app.import_training_records('GHI_DANH', jsonb_build_array(
   -- Bị chặn: Đang học ở lớp đã đóng vẫn về Chờ xếp lớp (luật cũ), Đang học không có lớp vẫn lỗi.
   pg_temp.gd(4, '{"ma_ghi_danh_cu":"GD928-HOC-DONG","hoc_sinh_ma_cu":"HS928-2","ma_lop_cu":"L928-DONG","tinh_trang_moi":"Đang học","gio_da_hoc":"12","gio_con_lai":"18","hoc_phi_con_du_dong":"1800000","ngay_dung":"","ly_do_dung":""}'),
   pg_temp.gd(5, '{"ma_ghi_danh_cu":"GD928-HOC-KHONG-LOP","ma_lop_cu":"L928-KHONG-CO","tinh_trang_moi":"Đang học","gio_da_hoc":"12","gio_con_lai":"18","hoc_phi_con_du_dong":"1800000","ngay_dung":"","ly_do_dung":""}'),
-  -- Bị chặn: Dừng không lớp vẫn phải có ngày dừng (luật 922).
+  -- Mig 947: Dừng không lớp thiếu ngày dừng vẫn nạp (trước đây Lỗi theo luật 922).
   pg_temp.gd(6, '{"ma_ghi_danh_cu":"GD928-DUNG-THIEU-NGAY","ma_lop_cu":"L928-DONG","ngay_dung":""}')),
   true, 'gd.csv');
 
@@ -83,7 +86,7 @@ grant execute on function pg_temp.e(text) to public;
 create function pg_temp.n(p_sql text) returns bigint language plpgsql security definer as $$ declare v bigint; begin execute p_sql into v; return v; end $$;
 grant execute on all functions in schema pg_temp to public;
 
-select is((select j ->> 'imported' from gd), '3', 'Ghi danh: 3 nạp (2 Dừng không lớp, 1 Đang học lớp đóng)');
+select is((select j ->> 'imported' from gd), '4', 'Ghi danh: 4 nạp (3 Dừng không lớp, 1 Đang học lớp đóng)');
 select is((pg_temp.e('GD928-DUNG-DONG')).status_code, 'DUNG', 'Mig 928: Dừng ở lớp đã đóng giữ Dừng, không chuyển Chờ xếp lớp');
 select is((pg_temp.e('GD928-DUNG-KHONG-LOP')).status_code, 'DUNG', 'Mig 928: Dừng không có lớp vẫn nạp được, tình trạng Dừng');
 select is(pg_temp.n(format('select count(*) from app.enrollment_stop s join app.enrollment e on e.id = s.enrollment_id where e.legacy_ref in (%L, %L) and s.status_code = ''DA_DUYET''',
@@ -96,7 +99,7 @@ select ok(pg_temp.line((select j from gd), 2, 'warnings') like '%Cần xem: ghi 
 -- Bị chặn
 select is((pg_temp.e('GD928-HOC-DONG')).status_code, 'CHO_XEP_LOP', 'Mig 928 chặn: Đang học ở lớp đã đóng vẫn về Chờ xếp lớp (luật mig 812)');
 select is(pg_temp.line((select j from gd), 5, 'error_code'), 'HMT_NAP_LOP_CHUA_CO', 'Mig 928 chặn: Đang học không có lớp vẫn báo thiếu lớp');
-select is(pg_temp.line((select j from gd), 6, 'status'), 'LOI', 'Mig 928 chặn: Dừng không lớp thiếu ngày dừng vẫn lỗi (luật 922)');
+select is(pg_temp.line((select j from gd), 6, 'status'), 'HOP_LE', 'Mig 947: Dừng không lớp thiếu ngày dừng vẫn nạp');
 
 -- ================= Mig 928 nhánh dòng trùng: sửa ghi danh đã nạp nhầm Chờ xếp lớp =================
 -- Dựng trạng thái cũ (như nạp 16.2): ghi danh Chờ xếp lớp ở lớp đóng, còn 18 giờ, có đơn đầu kỳ.
@@ -139,11 +142,11 @@ select is(app.enrollment_hours_balance((pg_temp.e('GD928-CU-1')).id), 0::numeric
 select is((select status_code from app.sales_order where id = (pg_temp.e('GD928-CU-1')).order_id), 'HUY', 'Mig 928: đơn đầu kỳ của ghi danh bị huỷ');
 select is(pg_temp.n(format('select count(*) from app.enrollment_stop s join app.enrollment e on e.id = s.enrollment_id where e.legacy_ref = %L and s.status_code = ''DA_DUYET''', 'GD928-CU-1')),
           1::bigint, 'Mig 928: có phiếu dừng Đã duyệt');
--- Chặn: có giờ phát sinh; dòng file thiếu ngày dừng.
+-- Chặn: có giờ phát sinh. Dòng file thiếu ngày dừng: mig 947 nay được sửa.
 select ok(pg_temp.line((select j from lai2), 3, 'warnings') like '%Cần xem: file là Dừng%giờ phát sinh%', 'Mig 928 chặn: ghi danh có giờ phát sinh thì Cần xem');
 select is((pg_temp.e('GD928-CU-2')).status_code, 'CHO_XEP_LOP', 'Mig 928 chặn: ghi danh có giờ phát sinh không bị sửa');
-select ok(pg_temp.line((select j from lai2), 4, 'warnings') like '%Cần xem: file là Dừng%ngày dừng%', 'Mig 928 chặn: dòng file thiếu ngày dừng thì Cần xem');
-select is((select status_code from app.sales_order where id = (pg_temp.e('GD928-CU-3')).order_id), 'DA_DUYET', 'Mig 928 chặn: thiếu ngày dừng thì đơn đầu kỳ giữ nguyên');
+select ok(pg_temp.line((select j from lai2), 4, 'warnings') like '%Đã sửa: Chờ xếp lớp → Dừng%[DUNG_THIEU_NGAY]%', 'Mig 947: dòng file thiếu ngày dừng vẫn sửa, kèm cảnh báo thiếu ngày');
+select is((select status_code from app.sales_order where id = (pg_temp.e('GD928-CU-3')).order_id), 'HUY', 'Mig 947: thiếu ngày dừng vẫn huỷ đơn đầu kỳ khi sửa sang Dừng');
 -- Nạp lại lần nữa: ghi danh đã Dừng thì không đụng, không cảnh báo.
 create temp table lai3 (j jsonb);
 grant all on lai3 to public;

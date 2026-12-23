@@ -160,7 +160,8 @@ export const CRM_MENU: MenuGroup[] = [
       },
       {
         code: 'TC-13',
-        label: 'Công nợ',
+        // Soi UX KT vòng hai dòng 1: tên riêng để không lẫn với «Số dư khách hàng» (nợ đầu kỳ, dừng học, chuyển phí).
+        label: 'Công nợ đơn hàng',
         slug: 'cong-no',
         requires: can('SALES_ORDER'),
         stage: '',
@@ -596,6 +597,8 @@ export const CRM_MENU: MenuGroup[] = [
         slug: 'len-khoi-dau-nam',
         requires: can('ADMIN'),
         stage: '',
+        // Q-124 (mig 950, 951): khối tính từ năm sinh, không cần chạy Lên khối; ẩn khỏi menu, giữ màn và lịch sử đợt cũ.
+        hidden: true,
       },
     ],
   },

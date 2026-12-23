@@ -12,6 +12,13 @@ export const enabledCount = (flags: FeatureFlag[], moduleCode: string): number =
 /** Tên gọn của phân hệ (bỏ phần mô tả trong ngoặc): "Bán hàng (lead, cơ hội…)" → "Bán hàng". */
 export const shortName = (name: string): string => name.replace(/\s*\(.*\)\s*$/, '');
 
+/** QT-L2 (soi UX 22/12): dòng phụ dưới tên phân hệ chỉ là phần giải thích trong ngoặc; không lặp lại tên, không lộ mã màn (BUOI-08). */
+export function detailOf(name: string): string | null {
+  const inner = /\(([^()]*)\)\s*$/.exec(name)?.[1]?.trim() ?? '';
+  const words = inner.split(/[,;]\s*/).filter((w) => w !== '' && !/^[A-Z]+[-_][A-Z0-9-]+$/.test(w));
+  return words.length > 0 ? words.join(', ') : null;
+}
+
 /**
  * Phân hệ KHÔNG có công tắc ở QT-10 (anh chốt 23/11/2026, RA SOAT G13): «Cổng giáo viên» không có hàm hay màn nào kiểm công tắc này
  * (cổng giáo viên chạy theo vai trò, xem bài 125 pgTAP), nên bật tắt không có tác dụng. Danh mục MODULE giữ nguyên (tham số Cài đặt còn dùng nhóm này).

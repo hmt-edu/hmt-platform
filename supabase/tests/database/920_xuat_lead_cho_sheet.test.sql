@@ -65,7 +65,7 @@ select pg_temp.sudo($$update app.opportunity set record_status = 'DA_GOP', merge
 select pg_temp.sudo($$update app.opportunity set opportunity_kind = 'RENEW', renewed_from_id = pg_temp.opp('CH920A') where code = 'CH920G'$$);
 -- A: em đầu (học sinh khối 9), bốn lần ghi nhận liên hệ (lấy ba lần đầu), một lần đã huỷ, một ghi chú thường.
 select pg_temp.sudo($$insert into app.student (code, parent_id, full_name, birth_year, school, grade, branch_id)
-  values ('HS920', (select id from app.parent where code = 'PH920'), 'Em giả 920', 2012, 'Trường giả', 9, pg_temp.cs('CS4'))$$);
+  values ('HS920', (select id from app.parent where code = 'PH920'), 'Em giả 920', app.student_birth_year_for_grade(9::smallint, pg_temp.cs('CS4')), 'Trường giả', null, pg_temp.cs('CS4'))$$); -- Mig 950: khối 9 tính từ năm sinh
 select pg_temp.sudo($$insert into app.prospect_student (branch_id, opportunity_id, student_id)
   values (pg_temp.cs('CS4'), pg_temp.opp('CH920A'), (select id from app.student where code = 'HS920'))$$);
 select pg_temp.sudo($$insert into app.note (entity_type, entity_id, body, created_at, is_cancelled, contact_channel_code, contact_result_code)

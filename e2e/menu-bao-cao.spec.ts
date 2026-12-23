@@ -64,7 +64,13 @@ test('Trưởng cơ sở: nhóm Báo cáo chỉ một mục, mở Tổng quan c�
   await expect(tab.getByRole('heading', { level: 1, name: 'Tổng quan công ty' })).toBeVisible();
   // CRM vẫn ở tab cũ; nút «Về CRM» của khung báo cáo về CRM cùng tab.
   await expect(page).toHaveURL(/\/crm$/);
-  await tab.getByRole('link', { name: 'Về CRM' }).click();
+  // Hai lối «Về CRM»: thanh điều hướng trái (14.6) và thanh lọc đầu trang (Q-136, cạnh chuông thông báo).
+  await expect(
+    tab
+      .getByRole('complementary', { name: 'Điều hướng báo cáo' })
+      .getByRole('link', { name: 'Về CRM' }),
+  ).toBeVisible();
+  await tab.getByRole('main').getByRole('link', { name: 'Về CRM' }).click();
   await expect(tab).toHaveURL(/\/crm$/);
   await tab.close();
 });

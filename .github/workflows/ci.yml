@@ -92,6 +92,14 @@ jobs:
       - run: npm ci
         timeout-minutes: 5
 
+      # Bản vá động không bị mất, migration không chạy sai thứ tự (23/12, vụ #1739): staging chạy db push --include-all nên migration
+      # số nhỏ hơn main mà gộp sau vẫn chạy SAU; db reset dưới đây chạy theo số nên không thấy. Script phát lại main rồi tới migration mới.
+      - name: Dò vá động và thứ tự migration (so với main)
+        if: github.event_name == 'pull_request'
+        run: |
+          git fetch --no-tags --depth=1 origin +refs/heads/main:refs/remotes/origin/main
+          npm run check:va-mat
+
       - name: Khởi động Supabase local (chỉ dịch vụ cần)
         # Bình thường khoảng 1,5 đến 2 phút. Thử lại có chờ tăng dần khi kho ảnh báo «Rate exceeded» (scripts/supabase-start-retry.sh, D28).
         timeout-minutes: 15
@@ -482,6 +490,33 @@ jobs:
           deploy_url="$(printf '%s\n' "$out" | grep -oE 'https://[a-z0-9.-]+\.pages\.dev' | head -n 1)"
           echo "alias_url=$alias_url" >> "$GITHUB_OUTPUT"
           echo "deploy_url=$deploy_url" >> "$GITHUB_OUTPUT"
+
+      # Ra soát 15:39 22/12: tệp /assets/ không có phải là 404 (public/assets/404.html), không phải index.html 200 kèm immutable
+      # (trình duyệt giữ bản hỏng một năm, CRM trắng). Đường dẫn sâu của các cổng vẫn phải là 200 (trang ứng dụng một trang).
+      - name: Kiểm bản xem trước (tệp assets thiếu là 404, đường dẫn sâu 200)
+        if: steps.cfg.outputs.ready == 'true'
+        env:
+          DEPLOY_URL: ${{ steps.deploy.outputs.deploy_url }}
+        run: |
+          [ -n "$DEPLOY_URL" ] || { echo "::warning::Chưa đọc được link triển khai, bỏ qua bước kiểm."; exit 0; }
+          code() { curl -s -o /dev/null -w '%{http_code}' "$DEPLOY_URL$1"; }
+          ctype() { curl -s -o /dev/null -w '%{content_type}' "$DEPLOY_URL$1"; }
+          # Bản mới có thể chưa lan hết: thử lại vài lần trước khi kết luận.
+          for i in 1 2 3 4 5 6; do [ "$(code /crm)" = 200 ] && break; sleep 10; done
+          fail=0
+          for path in /assets/khong-co-tep-nay-0000.js /assets/khong-co-tep-nay-0000.css; do
+            c="$(code "$path")"; t="$(ctype "$path")"
+            echo "$path → $c ($t)"
+            [ "$c" = 404 ] || { echo "::error::$path phải trả 404, đang trả $c"; fail=1; }
+          done
+          for path in /crm /crm/lead /gv /hoc /dang-nhap; do
+            c="$(code "$path")"; echo "$path → $c"
+            [ "$c" = 200 ] || { echo "::error::$path phải trả 200, đang trả $c"; fail=1; }
+          done
+          entry="$(curl -s "$DEPLOY_URL/" | grep -oE '/assets/[^"]+\.js' | head -n 1)"
+          c="$(code "$entry")"; t="$(ctype "$entry")"; echo "$entry → $c ($t)"
+          [ "$c" = 200 ] && printf '%s' "$t" | grep -q javascript || { echo "::error::Tệp gốc $entry phải là JS 200"; fail=1; }
+          exit "$fail"
 
       - name: Ghi link xem trước vào PR
         if: steps.cfg.outputs.ready == 'true'

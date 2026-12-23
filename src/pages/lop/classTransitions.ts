@@ -65,17 +65,19 @@ const T = {
     dialog: 'confirm',
     danger: true,
     title: 'Đóng lớp',
-    description:
-      'Đóng lớp khi lớp kết thúc. Bị chặn nếu còn học sinh còn giờ (hệ thống liệt kê tên).',
+    description: 'Lớp kết thúc: không còn học sinh còn giờ. Đóng lớp xong không mở lại được.',
   },
   HUY: {
     to: 'HUY',
     label: 'Huỷ lớp',
     action: 'HUY',
     dialog: 'note',
+    // Mig 943 (Soi UX 22/12): huỷ lớp không hoàn tác được nên bắt buộc lý do (máy chủ kiểm lại).
+    noteRequired: true,
     danger: true,
     title: 'Huỷ lớp',
-    description: 'Huỷ lớp không dùng nữa. Bị chặn nếu lớp đã có buổi Hoàn thành.',
+    description:
+      'Huỷ lớp không dùng nữa, không hoàn tác được. Bị chặn nếu lớp đã có buổi Hoàn thành.',
   },
 } satisfies Record<string, Transition>;
 

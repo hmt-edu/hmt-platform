@@ -27,3 +27,16 @@ describe('Đơn hàng: cột Đã thu, Còn phải thu, Thu tiền (BH06)', () =
     });
   });
 });
+
+// Soi UX Bán hàng BH-L2 (dòng 15): đơn Đầu kỳ 0 đồng từng hiện «Chưa thu» với phải thu 0.
+describe('đơn Đầu kỳ', () => {
+  it('không «Chưa thu», không số phải thu: chỉ sang Số dư', () => {
+    expect(orderCollection('DA_DUYET', 0, 0, null, true)).toEqual({
+      receivable: null,
+      label: 'Đầu kỳ · xem Số dư',
+    });
+  });
+  it('đơn thường giữ nguyên', () => {
+    expect(orderCollection('DA_DUYET', 1000, 0, null, false).label).toBe('Chưa thu');
+  });
+});

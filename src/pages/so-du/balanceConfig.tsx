@@ -5,6 +5,7 @@ import type { AccessView } from '../../nav/access';
 import type { ListConfig, ListState } from '../../list/types';
 import type { BalanceRow } from './balanceTypes';
 import { FromLink } from '../../layout/FromLink';
+import { Tag } from '../../ui/Data';
 
 export const BALANCE_SCREEN_CODE = 'TC-14';
 
@@ -43,7 +44,16 @@ export function buildBalanceConfig(access: AccessView): ListConfig<BalanceRow> {
         key: 'balance',
         label: 'Số dư (đ)',
         numeric: true,
-        render: (r) => formatNumber(r.balance),
+        // KT-04 (soi UX 22/12): số âm là khách CÒN NỢ (nợ đầu kỳ), dương là thu thừa; ghi rõ nhãn và màu, số hiện không dấu.
+        render: (r) =>
+          r.balance === 0 ? (
+            formatNumber(0)
+          ) : (
+            <span className="inline-flex items-center justify-end gap-1 tabular">
+              <Tag tone={r.balance < 0 ? 'danger' : 'success'}>{r.balance < 0 ? 'Nợ' : 'Thừa'}</Tag>
+              {formatNumber(Math.abs(r.balance))}
+            </span>
+          ),
       },
       {
         key: 'last',
@@ -57,7 +67,11 @@ export function buildBalanceConfig(access: AccessView): ListConfig<BalanceRow> {
       {
         key: 'balance',
         label: 'Số dư',
-        options: [{ value: 'positive', label: 'Còn tiền dư' }],
+        // KT-04 (soi UX 22/12, mig 987): lọc theo một phía; số âm là khách còn nợ, dương là thu thừa.
+        options: [
+          { value: 'NO', label: 'Khách còn nợ' },
+          { value: 'THUA', label: 'Thu thừa' },
+        ],
       },
     ],
     filterFields: access.seesAllBranches

@@ -15,6 +15,8 @@ export type ReconcileRow = {
   receiving_account_code: string | null;
   matched: boolean;
   bank_matched_at: string | null;
+  /** Người đánh dấu khớp (mig 987); null khi chưa khớp. */
+  matched_by_name?: string | null;
   collect_branch_code: string;
   receiver_name: string | null;
   parent_name: string | null;
