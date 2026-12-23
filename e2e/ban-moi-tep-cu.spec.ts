@@ -36,7 +36,7 @@ test('tệp màn cũ: trang tự tải lại một lần rồi mở được mà
     // WebKit của Playwright giữ tệp giả trong bộ nhớ đệm qua lần tải lại (ngoài đời bản mới đổi tên tệp nên không gặp):
     // chỉ đòi trang lên được (đăng nhập hoặc khung lỗi) và không tải lại lần nữa.
     await expect(
-      page.getByText(/Mã lỗi: TypeError/).or(page.getByLabel('Mật khẩu', { exact: true })),
+      page.getByText('Hệ thống vừa cập nhật').or(page.getByLabel('Mật khẩu', { exact: true })),
     ).toBeVisible();
   } else {
     await expect(page).toHaveURL(/\/dang-nhap$/);
@@ -44,11 +44,13 @@ test('tệp màn cũ: trang tự tải lại một lần rồi mở được mà
   expect(documents).toBe(2);
 });
 
-test('tệp màn lỗi mà chưa có bản mới: hiện khung lỗi kèm mã lỗi thật, không tự tải lại', async ({
+// Soi UX Bán hàng 23/12: khung lỗi tải tệp màn nói «Hệ thống vừa cập nhật», nút Tải lại; không lộ câu lỗi kỹ thuật.
+test('tệp màn lỗi mãi: khung «Hệ thống vừa cập nhật» có nút Tải lại, không lộ câu lỗi kỹ thuật', async ({
   page,
 }) => {
   await page.route(CHUNK, (route) => route.fulfill(staleResponse));
   await page.goto('/xac-thuc-hai-buoc');
-  await expect(page.getByText(/Mã lỗi: TypeError/)).toBeVisible();
-  await expect(page.getByRole('button', { name: 'Thử lại' })).toBeVisible();
+  await expect(page.getByText('Hệ thống vừa cập nhật')).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Tải lại' })).toBeVisible();
+  await expect(page.getByText(/dynamically imported module|Mã lỗi/)).toHaveCount(0);
 });
