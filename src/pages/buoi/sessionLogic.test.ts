@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { optionsAppliesTo, type CatalogItem } from '../lead/useCatalogs';
 import {
+  moveBeforeStartNotice,
   CANCEL_APPLIES_TO,
   EMPTY_ABSENT_STATE,
   EMPTY_SESSION_STATE,
@@ -196,5 +197,17 @@ describe('BUOI-05 nút Xác nhận của hộp Dời buổi (mig 944, Soi UX 22/
   it('khoá khi trùng giờ người dạy hoặc giờ chưa hợp lệ', () => {
     expect(canSubmitMove({ ...ok, teacherClashes: 1 })).toBe(false);
     expect(canSubmitMove({ ...ok, validArgs: false })).toBe(false);
+  });
+});
+
+describe('Dời buổi: cảnh báo trước khai giảng (Soi UX dòng 149)', () => {
+  it('ngày đã qua: chỉ câu chặn, không kèm câu «vẫn lưu được»', () => {
+    expect(
+      moveBeforeStartNotice(true, 'Trước ngày khai giảng. Chỉ cảnh báo, vẫn lưu được.'),
+    ).toBeNull();
+  });
+  it('ngày hợp lệ trước khai giảng: vẫn cảnh báo', () => {
+    expect(moveBeforeStartNotice(false, 'Trước ngày khai giảng.')).toBe('Trước ngày khai giảng.');
+    expect(moveBeforeStartNotice(false, null)).toBeNull();
   });
 });

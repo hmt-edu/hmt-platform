@@ -283,3 +283,11 @@ export function doneModeLabel(info: {
     .filter(Boolean)
     .join(' · ');
 }
+
+/** BUOI-05 Dời buổi: câu cảnh báo «trước ngày khai giảng… vẫn lưu được» chỉ hiện khi ngày chưa bị chặn vì đã qua (Soi UX dòng 149). */
+export function moveBeforeStartNotice(
+  pastDate: boolean,
+  beforeStart: string | null,
+): string | null {
+  return pastDate ? null : beforeStart;
+}
