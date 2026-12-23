@@ -54,7 +54,7 @@ describe('cấu hình màn Điểm danh', () => {
   });
 });
 
-describe('Soi UX dòng 62, 65: ghim cột và nhóm không lặp chữ', () => {
+describe('Soi UX dòng 63, 65: ghim cột và nhóm không lặp chữ', () => {
   const base = {
     statuses: [],
     reasons: [],

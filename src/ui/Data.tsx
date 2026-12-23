@@ -198,7 +198,7 @@ export type Column<Row> = {
   primary?: boolean | undefined;
   className?: string | undefined;
   /**
-   * Ghim trái khi bảng cuộn ngang (Soi UX Đào tạo dòng 62): chỉ các cột ghim liền nhau từ cột đầu mới được ghim,
+   * Ghim trái khi bảng cuộn ngang (Soi UX Đào tạo dòng 63): chỉ các cột ghim liền nhau từ cột đầu mới được ghim,
    * kèm ô chọn nếu bảng chọn được. Tiêu đề nhóm (Group By) cũng dính trái để không thành dòng trống khi cuộn.
    */
   pinned?: boolean | undefined;

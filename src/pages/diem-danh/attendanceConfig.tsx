@@ -46,7 +46,7 @@ export function buildAttendanceConfig(options: {
   reasons: Option[];
   canEdit: boolean;
   filters: AttendanceFilterOptions;
-  /** Trường đang nhóm (Group By): nhóm theo Ngày thì dòng không lặp ngày, nhóm theo Lớp thì bỏ cột Lớp (Soi UX dòng 65). */
+  /** Trường đang nhóm (Group By): nhóm theo Ngày thì dòng không lặp ngày, nhóm theo Lớp thì bỏ cột Lớp (Soi UX dòng 66). */
   groupBy?: string[] | undefined;
 }): ListConfig<BoardRow> {
   const { statuses, reasons, canEdit, filters } = options;
@@ -107,7 +107,7 @@ export function buildAttendanceConfig(options: {
         key: 'time',
         label: 'Giờ',
         locked: true,
-        // Soi UX dòng 62: Giờ, Lớp, Học sinh ghim trái khi cuộn sang các cột bên phải.
+        // Soi UX dòng 63: Giờ, Lớp, Học sinh ghim trái khi cuộn sang các cột bên phải.
         pinned: true,
         render: (r) => {
           const time = (
