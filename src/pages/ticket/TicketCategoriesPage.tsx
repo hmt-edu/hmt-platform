@@ -1,4 +1,4 @@
-// CSN-08 Cấu hình ticket: nhóm và nhóm con theo loại (Đề nghị, Khiếu nại, Ticket giáo viên); thêm, sửa, ngừng. Không xoá, mã không đổi.
+// CSN-08 Nhóm ticket (tiêu đề khớp menu, QT-L2): nhóm và nhóm con theo loại (Đề nghị, Khiếu nại, Ticket giáo viên); thêm, sửa, ngừng. Không xoá, mã không đổi.
 // Chỉ Quản trị · Sửa lưu được; ghi qua app.save_ticket_category (AS-05, AS-08, AS-10).
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useState } from 'react';
@@ -124,9 +124,13 @@ export function TicketCategoriesPage() {
 
   const row = (c: CategoryRow) => (
     <li key={c.code} className="flex flex-wrap items-center gap-3 py-1">
+      {/* QT-L2 (soi UX 22/12): không hiện mã DN_01_01; «NV» có chú thích; nút Sửa luôn ở mép phải (cột thẳng). */}
       <span className="min-w-56 font-medium">{c.name}</span>
-      <span className="text-caption text-fg-muted">{c.code}</span>
-      {c.business_type && <Tag>NV</Tag>}
+      {c.business_type && (
+        <span title="Nhóm con này đi kèm phiếu nghiệp vụ (phiếu giao bộ phận xử lý)">
+          <Tag>NV</Tag>
+        </span>
+      )}
       {c.nature_code && <Tag>{c.nature_code === 'HO_TRO' ? 'Cần hỗ trợ' : 'Phản ánh'}</Tag>}
       <span className="text-caption">
         {catalogs.name('TICKET_PRIORITY', c.default_priority) ?? '—'}
@@ -135,6 +139,7 @@ export function TicketCategoriesPage() {
       {!c.is_active && <Tag>Ngừng</Tag>}
       {canEdit && (
         <Button
+          className="ml-auto"
           onClick={() =>
             open(
               {
@@ -209,7 +214,7 @@ export function TicketCategoriesPage() {
   return (
     <div className="flex flex-col gap-4 p-4">
       <header className="flex flex-wrap items-center justify-between gap-2">
-        <h1 className="text-h2">Cấu hình ticket</h1>
+        <h1 className="text-h2">Nhóm ticket</h1>
         {canEdit && (
           <Button
             variant="primary"

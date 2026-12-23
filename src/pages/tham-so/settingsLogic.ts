@@ -56,6 +56,9 @@ export const GROUP_LABEL: Record<string, string> = {
   CSKH: 'CSKH',
   ADMIN: 'Đăng nhập, bảo mật',
   BAO_CAO: 'Báo cáo',
+  // QT-L2 (soi UX 22/12): hai nhóm trước đây hiện mã kỹ thuật.
+  AFTERSALE: 'Sau bán hàng',
+  HOC_TAP: 'Học tập',
   CHUNG: 'Chung',
 };
 const GROUP_ORDER = [
@@ -66,6 +69,8 @@ const GROUP_ORDER = [
   'CSKH',
   'ADMIN',
   'BAO_CAO',
+  'AFTERSALE',
+  'HOC_TAP',
   'CHUNG',
 ];
 
@@ -89,7 +94,8 @@ export function buildGroups(defs: SettingDef[], search: string): SettingGroup[] 
     .sort((a, b) => GROUP_ORDER.indexOf(a) - GROUP_ORDER.indexOf(b))
     .map((code) => ({
       code,
-      label: GROUP_LABEL[code] ?? code,
+      // Nhóm chưa có tên: «Khác», không hiện mã kỹ thuật.
+      label: GROUP_LABEL[code] ?? 'Khác',
       items: (byGroup.get(code) ?? []).sort((a, b) => a.name.localeCompare(b.name, 'vi')),
     }));
 }
@@ -169,6 +175,13 @@ export function inputError(def: SettingDef, text: string): string | null {
     return `Giá trị phải trong khoảng ${rangeLabel(def)}.`;
   }
   return null;
+}
+
+/** QT-L2: mô tả tham số bỏ mã luật, mã màn nội bộ trong ngoặc («(AS-07)», «(R-GD-13, BUOI-08)»). */
+export function plainDescription(text: string | null | undefined): string {
+  return (text ?? '')
+    .replace(/\s*\((?:[A-Z]+(?:-[A-Z0-9]+)+[a-z]?(?:\s*(?:,|và)\s*)?)+\)/g, '')
+    .trim();
 }
 
 /**

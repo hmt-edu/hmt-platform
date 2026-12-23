@@ -22,6 +22,7 @@ import {
   fromInputText,
   generalScopeText,
   inputError,
+  plainDescription,
   settingNoteError,
   rangeLabel,
   toInputText,
@@ -89,7 +90,7 @@ export function SettingsPage() {
       cell: (d) => (
         <div className="flex flex-col">
           <span className="font-semibold">{d.name}</span>
-          <span className="text-caption text-fg-muted">{d.description}</span>
+          <span className="text-caption text-fg-muted">{plainDescription(d.description)}</span>
         </div>
       ),
     },
@@ -479,7 +480,7 @@ function EditDialog({
           help="Không bắt buộc; lưu vào lịch sử thay đổi."
           rows={2}
         />
-        <Alert tone="info">{def.description}</Alert>
+        <Alert tone="info">{plainDescription(def.description)}</Alert>
       </div>
     </FormDialog>
   );
