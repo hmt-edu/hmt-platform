@@ -409,3 +409,14 @@ Luật R-GIO-06, 07, 09, 11, 12; R-GV-05. Sổ giờ (`deduct_session_hours`) kh
 - `app.list_classes`, `app.class_group_counts` nhận khoá `missing` (mảng, chọn nhiều là HOẶC): `SCHEDULE` lớp không có khung giờ đang dùng; `TEACHER` lớp không có khung giờ đang dùng nào có giáo viên (gồm lớp chưa có lịch). Vá trên thân đang chạy, giữ 1011, 1015, 1016.
 - Giao diện: nhóm chip «Còn thiếu»; lớp Đã duyệt chưa có lịch hiện nhãn «Chưa có lịch» ở cột Thứ; ô Phòng, Vận hành trống để trắng (anh chốt 26/11); dòng phụ «mã cũ LR» (mã đã che chỉ còn tiền tố) không hiện.
 - Kiểm thử: `1021_lop_loc_chua_co_lich_giao_vien`, `classFilters.test.ts`, `maCu.test.ts`.
+
+## Migration 1056 (23/12/2026, Soi UX 2 khung SOI2_YC02_form, SOI2_YC02_xung_dot_gv): lịch lớp, gợi ý khung trống, trùng giờ khi tạo yêu cầu buổi
+
+| Hàm | Ai | Việc |
+| --- | --- | --- |
+| `session_request_planner(lớp, tháng, giáo viên, ngày, giờ bắt đầu, giờ kết thúc)` | SESSION · Tạo trong cơ sở của lớp | Chỉ đọc. Trả buổi của lớp trong tháng (lịch), câu trùng giờ giáo viên ở giờ đang chọn (dạy chính hoặc trợ giảng; chỉ báo, duyệt vẫn chặn theo R-LOP-08), và gợi ý khung trống. Giáo viên rỗng thì lấy theo Time Table của lớp. |
+| `request_planner_sessions`, `request_planner_clash`, `request_planner_suggestions`, `request_teacher_busy`, `request_free_room` | nội bộ | Các phần của hàm trên. |
+
+Luật gợi ý (Chat chốt 16:04): khung giờ lấy từ Time Table của chính lớp; ngày từ hôm nay tới hết tháng, bỏ ngày lớp đã có buổi và ngày nghỉ (`is_holiday`), hôm nay bỏ giờ đã qua; giáo viên rảnh và còn phòng của cơ sở rảnh (phòng của ca lớp ưu tiên); tối đa `request_slot_suggest_max` (mặc định 3). Yêu cầu đang Chờ duyệt chưa giữ phòng, giờ (chỉ buổi đã sinh mới tính).
+
+Giao diện: ba biểu mẫu Học bù, Củng cố, Bổ trợ có cột phải «Lịch lớp tháng M/YYYY» (bấm ngày để điền ngày) và «Gợi ý khung trống» (bấm Chọn thì điền ngày, giờ, phòng); cảnh báo trùng giờ giáo viên hiện dưới ô giờ.
