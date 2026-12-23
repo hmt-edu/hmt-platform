@@ -34,6 +34,8 @@ export function CloseClassDialog({
       onOpenChange={(open) => !open && !busy && onClose()}
       title={title}
       confirmLabel={confirmLabel}
+      // Soi UX Đào tạo dòng 21: nút đóng hộp không ghi «Huỷ» (dễ nhầm với «Huỷ lớp» trong cùng menu).
+      cancelLabel="Quay lại"
       tone="danger"
       canSubmit={check.isSuccess && blockers.length === 0}
       busy={busy}

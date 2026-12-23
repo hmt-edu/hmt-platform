@@ -23,3 +23,14 @@ export function useToast(): (toast: ToastInput) => void {
   if (!show) throw new Error('useToast phải nằm trong ToastProvider.');
   return show;
 }
+
+/**
+ * Gỡ mọi toast của một nhóm (scope). Soi UX TS dòng 19 (kiểm staging 23/12): bấm Huỷ sau khi Lưu lỗi thì toast đỏ
+ * «Chưa lưu được…» vẫn nằm lại. Mặc định không làm gì để màn chạy ngoài ToastProvider (bài kiểm) không lỗi.
+ */
+export const ToastDismissContext = createContext<(scope: string) => void>(() => undefined);
+
+/** const dismiss = useDismissToasts(); dismiss('lead-form'): gỡ toast của form khi Huỷ. */
+export function useDismissToasts(): (scope: string) => void {
+  return useContext(ToastDismissContext);
+}

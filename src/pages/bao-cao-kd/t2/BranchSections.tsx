@@ -38,7 +38,16 @@ export function BranchSections() {
         {tt.isError ? (
           <ErrorCard onRetry={() => void tt.refetch()} />
         ) : tt.data ? (
-          <TaiTucCards tt={tt.data} lop={lop.data} />
+          <TaiTucCards
+            tt={tt.data}
+            lop={lop.data}
+            renewRevenue={
+              kq.data
+                ? kq.data.metrics.M01_DOANH_SO.parts.renew +
+                  kq.data.metrics.M01_DOANH_SO.parts.renew_out
+                : undefined
+            }
+          />
         ) : null}
       </ReportSection>
       <ReportSection tier="t2" k="lop">

@@ -264,3 +264,29 @@ describe('Kanban: thanh trên chỉ đếm thẻ đang hiện, không có mũi t
     expect(screen.queryByText('1–50 / 182')).toBeNull();
   });
 });
+
+// Soi UX TS dòng 6 (kiểm staging 23/12): bật Group By thì màn bỏ phân trang, ô đếm mất và các nút trượt phải.
+describe('Group By ở máy chủ: ô đếm giữ chỗ', () => {
+  it('không truyền pager mà có cây nhóm: hiện «186 · 3 nhóm», mũi tên ẩn không bấm được', () => {
+    const tree = [
+      { key: 'C1', label: 'C1', count: 12, children: [], rows: [] },
+      { key: 'C2', label: 'C2', count: 1, children: [], rows: [] },
+      { key: 'C4', label: 'C4', count: 173, children: [], rows: [] },
+    ];
+    render(
+      <ListScreen<never>
+        config={configOf(3)}
+        state={{ ...BLANK, group: ['a'] }}
+        onStateChange={() => undefined}
+        view="list"
+        onViewChange={() => undefined}
+        rows={[]}
+        rowKey={() => ''}
+        rowLabel={() => ''}
+        groupTree={tree}
+      />,
+    );
+    expect(screen.getByText('186 · 3 nhóm')).toBeTruthy();
+    expect(screen.queryByRole('button', { name: 'Trang sau' })).toBeNull();
+  });
+});
