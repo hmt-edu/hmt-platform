@@ -74,7 +74,7 @@ export function buildClassStudentsConfig(opts: {
           </FromLink>
         ),
       },
-      { key: 'branch', label: 'Cơ sở phụ trách', render: (r) => r.branch_code ?? '—' },
+      { key: 'branch', label: 'Cơ sở phụ trách', render: (r) => r.branch_code ?? '' },
       {
         key: 'mode',
         label: 'Hình thức học',
@@ -89,7 +89,8 @@ export function buildClassStudentsConfig(opts: {
       {
         key: 'end',
         label: 'Ngày rời',
-        render: (r) => <span className="tabular">{r.end_date ? formatDate(r.end_date) : '—'}</span>,
+        // Soi UX Đào tạo dòng 151: ô trống để trắng (luật chung), không «—».
+        render: (r) => <span className="tabular">{r.end_date ? formatDate(r.end_date) : ''}</span>,
       },
       {
         key: 'state',
@@ -118,14 +119,10 @@ export function buildClassStudentsConfig(opts: {
         label: 'Hết giờ dự kiến',
         render: (r) =>
           r.end_date ? (
-            '—'
+            ''
           ) : (
             <span className="tabular">
-              {r.expected_end
-                ? formatDate(r.expected_end)
-                : r.hours_left > 0
-                  ? 'Chưa có lịch'
-                  : '—'}
+              {r.expected_end ? formatDate(r.expected_end) : r.hours_left > 0 ? 'Chưa có lịch' : ''}
             </span>
           ),
       },

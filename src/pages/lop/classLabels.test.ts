@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { classNotes, recordSlotSummary } from './classLabels';
+import { classNotes, classStageCodes, recordSlotSummary, sessionCountText } from './classLabels';
 
 describe('classNotes (câu theo tình trạng duyệt, LOP-02)', () => {
   it('Nháp chưa có khung giờ: báo chưa trình được và chỉ cách thêm', () => {
@@ -66,5 +66,20 @@ describe('recordSlotSummary (bốn ô tự sinh từ Time Table, LOP-02)', () =>
     expect(r.teachers).toBe('Chưa phân công');
     expect(r.assistants).toBe('Không có');
     expect(r.rooms).toBe('');
+  });
+});
+
+describe('Soi UX Đào tạo dòng 113: lớp đã huỷ', () => {
+  it('thanh tình trạng có bước Huỷ khi lớp đã huỷ, lớp khác không', () => {
+    expect(classStageCodes('HUY').at(-1)).toBe('HUY');
+    expect(classStageCodes('DA_DUYET')).not.toContain('HUY');
+  });
+  it('ô đếm buổi tách buổi huỷ: «10 + 1 huỷ», số lớn vẫn là mọi buổi', () => {
+    expect(sessionCountText({ DA_CHOT: 9, DONE: 1, HUY_KHONG_PHI: 1 })).toEqual({
+      total: 11,
+      text: '10 + 1 huỷ',
+    });
+    expect(sessionCountText({ HUY_CO_PHI: 11 })).toEqual({ total: 11, text: '0 + 11 huỷ' });
+    expect(sessionCountText({ DA_CHOT: 4 })).toEqual({ total: 4, text: undefined });
   });
 });

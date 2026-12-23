@@ -89,6 +89,8 @@ export function SmartButtons({
                 </span>
                 {item.note && (
                   <span
+                    // Dòng 156: dòng phụ dài bị cắt ở hai dòng thì rê chuột đọc đủ.
+                    title={item.note}
                     className={cn(
                       'line-clamp-2 text-caption break-words',
                       item.tone === 'danger' ? 'text-danger' : 'text-fg-muted',
