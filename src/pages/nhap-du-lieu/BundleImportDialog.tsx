@@ -14,6 +14,7 @@ import { downloadText } from '../lead/csv';
 import {
   batchCount,
   batchOffsets,
+  sendSplitting,
   bundleTotals,
   kindTitle,
   previewOfTab,
@@ -154,12 +155,9 @@ function BundleForm({
         const parts: ImportResult[] = [];
         for (const offset of batchOffsets(tab.rows.length, 0, maxRows))
           parts.push(
-            await previewBatch(
-              supabase,
-              tab.kind,
-              tab.rows.slice(offset, offset + maxRows),
-              file.name,
-            ),
+            ...(await sendSplitting(offset, tab.rows.slice(offset, offset + maxRows), (_at, rows) =>
+              previewBatch(supabase, tab.kind, rows, file.name),
+            )),
           );
         out.push(previewOfTab(file.plan, tab.kind, parts));
       }
@@ -186,11 +184,19 @@ function BundleForm({
       for (const tab of file.plan.tabs) {
         for (const offset of batchOffsets(tab.rows.length, doneNow[tab.kind] ?? 0, maxRows)) {
           setCurrent({ kind: tab.kind, batch: Math.floor(offset / maxRows) + 1 });
-          const rows = tab.rows.slice(offset, offset + maxRows);
-          const result = await importBatch(supabase, opened.id, tab.kind, offset, rows, file.name);
-          if (result.passwords?.length) setPasswords((p) => [...p, ...(result.passwords ?? [])]);
-          doneNow[tab.kind] = result.progress.done;
-          setDone({ ...doneNow });
+          // Hết giờ thì tự chia đôi lô rồi gửi lại (sendSplitting); tiến độ cập nhật sau từng phần đã vào.
+          await sendSplitting(
+            offset,
+            tab.rows.slice(offset, offset + maxRows),
+            async (at, rows) => {
+              const result = await importBatch(supabase, opened.id, tab.kind, at, rows, file.name);
+              if (result.passwords?.length)
+                setPasswords((p) => [...p, ...(result.passwords ?? [])]);
+              doneNow[tab.kind] = result.progress.done;
+              setDone({ ...doneNow });
+              return result;
+            },
+          );
         }
       }
       setCurrent(null);

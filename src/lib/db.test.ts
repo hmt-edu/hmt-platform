@@ -23,6 +23,12 @@ describe('errorOf: lỗi bắt trong catch thành câu tiếng Việt', () => {
     );
   });
 
+  it('máy chủ hết giờ (57014) có mã riêng HMT_HET_GIO để gọi lại, không lẫn vào lỗi chung', () => {
+    const e = errorOf({ message: 'canceling statement due to statement timeout', code: '57014' });
+    expect(e.code).toBe('HMT_HET_GIO');
+    expect(e.message).not.toContain('statement');
+  });
+
   it('lỗi lạ (không phải đối tượng lỗi) dùng câu chung, không lộ nội dung kỹ thuật', () => {
     expect(errorOf('hỏng').code).toBe('HMT_LOI');
     expect(errorOf(new Error('connection reset')).message).toBe(
