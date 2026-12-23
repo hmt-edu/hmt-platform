@@ -67,3 +67,9 @@ Mọi PR dưới đây là PR của Code D; cột «PR» ghi số PR. Cờ mặc
 - Không đổi tình trạng buổi, không đụng trừ giờ, dấu Đúng hạn/Trễ hạn, công giáo viên (Chat hỏi anh, Q-154).
 - Giao diện: CRM lọc nhãn «Không có em học»; Trang chủ cổng Giáo viên ghi «Không có em học» thay «Còn thiếu».
 - Kiểm thử: `1032_buoi_khong_co_em_hoc`, `homeDashboardLogic.test.ts`.
+
+## LOP-01 Lớp sắp theo Thứ, Giờ học, Giáo viên (migration 1040, Code D 23/12/2026)
+
+- Chat 13:33 (Soi UX Đào tạo dòng 11 phần còn lại). `app.list_classes` nhận thêm `p_sort` = `weekday_asc|desc` (thứ sớm nhất của khung giờ đang dùng, cùng thứ thì giờ sớm hơn trước), `time_asc|desc` (giờ bắt đầu sớm nhất), `teacher_asc|desc` (tên giáo viên đầu theo chữ cái). Lớp chưa có khung giờ, chưa có giáo viên luôn xuống cuối. Vá trên thân đang chạy.
+- Giao diện: cột Thứ, Giờ học, Giáo viên bấm sắp được.
+- Kiểm thử: `1040_lop_sap_thu_gio_giao_vien`, `classFilters.test.ts`.
