@@ -247,7 +247,8 @@ export function PermissionMatrixPage() {
                   <caption className="sr-only">Quyền của vai trò {role.name}</caption>
                   <thead>
                     <tr className="border-b border-border text-left">
-                      <th scope="col" className="sticky left-0 z-[1] bg-surface px-3 py-2">
+                      {/* Soi UX Cấu hình dòng 20: cột Phân hệ có bề rộng tối thiểu, vai trò nhiều quyền không bóp tên phân hệ thành 3–4 dòng. */}
+                      <th scope="col" className="sticky left-0 z-[1] min-w-44 bg-surface px-3 py-2">
                         Phân hệ
                       </th>
                       {actions.data.map((a) => (
