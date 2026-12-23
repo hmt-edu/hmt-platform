@@ -320,6 +320,22 @@ vi.mock('./useT2Data', () => ({
             renew_status: null,
             bad_count: 2,
           },
+          {
+            id: 'c2',
+            code: 'LOP-GIA-2',
+            grade_code: 'K06',
+            students: 6,
+            max_students: 12,
+            teacher_name: null,
+            fill_pct: 50,
+            bucket: 'VUA',
+            attend_pct: null,
+            homework_pct: null,
+            renew_pct: null,
+            attend_status: null,
+            renew_status: null,
+            bad_count: 0,
+          },
         ],
       },
     };
@@ -405,6 +421,8 @@ describe('Chi tiết cơ sở · Kết quả, Tuyển sinh (14.3)', () => {
     // Cột Giáo viên theo bản mẫu (lỗi soi staging 22/12).
     expect(screen.getByRole('columnheader', { name: 'Giáo viên' })).toBeTruthy();
     expect(screen.getByText('Giáo viên giả')).toBeTruthy();
+    // Soi UX BC vòng hai dòng 8: lớp chưa có giáo viên ghi «Chưa phân công», không để gạch.
+    expect(screen.getByText('Chưa phân công')).toBeTruthy();
     // Chat chốt 16.6: bảng lớp lấy lớp HÔM NAY, tiêu đề ghi rõ (không theo kỳ đã chọn); chuyên cần ở tiêu đề thẻ là cả kỳ.
     expect(
       screen.getByText('Bảng lớp · Lớp đang chạy hôm nay · chuyên cần 30 ngày gần nhất'),

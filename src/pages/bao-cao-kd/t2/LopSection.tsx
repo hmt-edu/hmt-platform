@@ -227,8 +227,9 @@ function ClassTable() {
                     <b style={{ fontWeight: BOLD }}>{c.code}</b>
                   </td>
                   <td className="r">{gradeLabel(c.grade_code)}</td>
-                  {/* Cột Giáo viên theo bản mẫu (lệch soi staging 22/12: bảng thiếu cột này). */}
-                  <td className="mut">{c.teacher_name ?? '—'}</td>
+                  {/* Cột Giáo viên theo bản mẫu (lệch soi staging 22/12: bảng thiếu cột này). Lớp chưa có giáo viên ở khung giờ đang dùng
+                      ghi «Chưa phân công», không để gạch (Soi UX BC vòng hai dòng 8, Chat 11:01). */}
+                  <td className="mut">{c.teacher_name ?? 'Chưa phân công'}</td>
                   <td className="r">
                     {fN(c.students)}
                     {c.max_students ? `/${fN(c.max_students)}` : ''}
