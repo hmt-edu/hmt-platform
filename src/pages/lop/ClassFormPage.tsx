@@ -336,10 +336,10 @@ function FormView({ record }: { record: ClassRecord | null }) {
       : undefined;
   const nameOf = (list: { value: string; label: string }[], value: string) =>
     list.find((o) => o.value === value)?.label ?? value;
-  const branchOptions = access.allBranches.map((b) => ({
-    value: b.id,
-    label: `${b.code} ${b.name}`,
-  }));
+  // Soi UX Đào tạo dòng 109 (phụ, Chat 12:22): ô Cơ sở xếp theo mã (CS2 trước CS10) như ô cơ sở ở Ngày nghỉ (#1728).
+  const branchOptions = [...access.allBranches]
+    .sort((a, b) => a.code.localeCompare(b.code, 'vi', { numeric: true }))
+    .map((b) => ({ value: b.id, label: `${b.code} ${b.name}` }));
   const select = (p: {
     label: string;
     value: string;

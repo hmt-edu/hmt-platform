@@ -163,7 +163,12 @@ export function buildClassConfig(opts: {
         label: 'Phòng',
         render: (r) => slotLines(r.schedule, (s) => s.room),
       },
-      { key: 'teacher', label: 'Giáo viên', render: (r) => r.teacher_names ?? '' },
+      {
+        key: 'teacher',
+        label: 'Giáo viên',
+        // Soi UX Đào tạo dòng 134: lớp chưa có giáo viên ghi chữ mờ «Chưa phân công» như hồ sơ lớp, không để trống.
+        render: (r) => r.teacher_names || <span className="text-fg-muted">Chưa phân công</span>,
+      },
       {
         key: 'size',
         label: 'Sĩ số',
