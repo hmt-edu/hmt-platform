@@ -7,7 +7,7 @@ import { Icon, type IconName } from '../ui/icons';
 import { Popover } from '../ui/Overlays';
 import {
   addDays,
-  firstEventScrollTop,
+  eventScrollTop,
   hourRange,
   layoutDay,
   monthGrid,
@@ -39,6 +39,7 @@ const TONE: Record<CalendarKind['tone'], string> = {
 };
 
 const WEEKDAY = ['CN', 'T2', 'T3', 'T4', 'T5', 'T6', 'T7'];
+const DAY_HEADER_PX = 48; // allow-number: hàng ngày h-12 ở đầu lưới
 const HOUR_PX = 48; // allow-number: chiều cao một giờ trên lưới (bằng .hmt-calv-col của gói)
 const PERCENT = 100; // allow-number: đổi tỉ lệ cột sang phần trăm
 const MIN_EVENT_PX = 36; // allow-number: chiều cao tối thiểu của một sự kiện để đủ hai dòng chữ (thiết kế K5)
@@ -104,8 +105,8 @@ export function CalendarView({
   /** Chú thích thay cho dải chú thích theo loại, Hoàn thành, Huỷ. */
   legend?: ReactNode;
   /**
-   * Chiều cao tối đa (px) của lưới Ngày, Tuần: có thì lưới cuộn dọc trong khung, hàng ngày ghim trên,
-   * và mở sẵn ở giờ của sự kiện sớm nhất (Soi UX 2, khung SOI2_TS05_lich_tuan). Không truyền thì như cũ.
+   * Chiều cao tối đa (px) của lưới Ngày, Tuần: có thì lưới cuộn dọc trong khung, hàng ngày ghim trên, và mở sẵn
+   * sao cho thấy sự kiện muộn nhất (cả sớm nhất nếu vừa khung) (Soi UX 2, khung SOI2_TS05_lich_tuan). Không truyền thì như cũ.
    */
   scrollHeight?: number | undefined;
 }) {
@@ -125,7 +126,10 @@ export function CalendarView({
   const hours = Array.from({ length: endHour - startHour + 1 }, (_, i) => startHour + i);
   const gridRef = useRef<HTMLDivElement>(null);
   const scrollBox = scrollHeight !== undefined && scrollHeight > 0;
-  const scrollTop = scrollBox ? firstEventScrollTop(events, startHour, HOUR_PX) : 0;
+  // Phần giờ nhìn thấy = khung trừ hàng ngày (h-12) ghim trên.
+  const scrollTop = scrollBox
+    ? eventScrollTop(events, startHour, HOUR_PX, (scrollHeight ?? 0) - DAY_HEADER_PX)
+    : 0;
   // Mở sẵn ở giờ phiếu sớm nhất mỗi khi đổi kỳ, đổi kiểu xem hoặc dữ liệu về.
   useEffect(() => {
     if (scrollBox && gridRef.current) gridRef.current.scrollTop = scrollTop;
