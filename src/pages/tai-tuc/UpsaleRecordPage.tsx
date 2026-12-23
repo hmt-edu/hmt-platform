@@ -24,7 +24,7 @@ import { AssignUpsaleDialog } from './AssignUpsaleDialog';
 import { ChangeUpsaleStageDialog } from './ChangeUpsaleStageDialog';
 import { CreateUpsaleOrderDialog } from './CreateUpsaleOrderDialog';
 import { upsaleEventEntries } from './upsaleEventEntries';
-import { lastAssignedAt, monthOf, NO_RENEW_STAGE } from './upsaleStages';
+import { lastAssignedAt, liveOrders, monthOf, NO_RENEW_STAGE } from './upsaleStages';
 import type { UpsaleRecord } from './upsaleTypes';
 import {
   changeUpsaleStage,
@@ -33,7 +33,7 @@ import {
   useUpsaleQuotes,
   useUpsaleRecord,
 } from './useUpsaleData';
-import { useNavigateFrom } from '../../layout/crumbTrail';
+import { useFromState, useNavigateFrom } from '../../layout/crumbTrail';
 
 /** Ô máy chủ chưa trả số liệu: nói rõ, để không hiểu nhầm là «chưa có» thật. */
 const NO_DATA = <span className="text-fg-muted">chưa có dữ liệu</span>;
@@ -85,6 +85,7 @@ function UpsaleView({ record }: { record: UpsaleRecord }) {
   useCrumbTail(t.code);
   const refresh = useRefreshUpsaleRecord(t.id);
   const openFrom = useNavigateFrom();
+  const fromState = useFromState();
   const [moveTo, setMoveTo] = useState<string | null>(null);
   const [dialog, setDialog] = useState<'assign' | 'order' | null>(null);
   const can = (a: UpsaleRecord['actions'][number]) => record.actions.includes(a) && !phone;
@@ -101,6 +102,8 @@ function UpsaleView({ record }: { record: UpsaleRecord }) {
   const orders = useUpsaleOrders(t.id);
   const quoteCount = quotes.data?.total ?? 0;
   const orderCount = orders.data?.length ?? 0;
+  // Phiếu đã có đơn còn sống: «Tạo đơn» lùi thành nút phụ (đơn thêm là việc hiếm), hộp tạo đơn nhắc đơn đã có.
+  const existingOrders = liveOrders(orders.data);
   const forbiddenAll = !access.can('UPSALE', 'XEM');
 
   const stageName = (code: string) => codeAndName(code, catalogs.name('UPSALE_STAGE', code));
@@ -268,7 +271,7 @@ function UpsaleView({ record }: { record: UpsaleRecord }) {
               )}
               {showOrderButton && (
                 <Button
-                  variant={canCreateOrder ? 'primary' : 'secondary'}
+                  variant={canCreateOrder && existingOrders.length === 0 ? 'primary' : 'secondary'}
                   disabled={!canCreateOrder}
                   title={canCreateOrder ? undefined : 'Chỉ tạo đơn khi phiếu ở L8'}
                   onClick={() => setDialog('order')}
@@ -315,7 +318,32 @@ function UpsaleView({ record }: { record: UpsaleRecord }) {
             {field('Phụ huynh', record.parent?.name ?? '')}
             {field('Số điện thoại', record.parent ? formatPhone(record.parent.phone) : '')}
             {field('Email', record.parent?.email || <span className="text-fg-muted">Chưa có</span>)}
-            {field('Lớp', record.class.code)}
+            {field(
+              'Lớp',
+              // Q-133 (mig 967): phiếu Toán theo em liệt kê từng lớp đang học: giờ còn, ngày hết dự kiến.
+              (record.classes ?? []).some((c) => c.is_active) ? (
+                <ul className="flex flex-col gap-1">
+                  {(record.classes ?? [])
+                    .filter((c) => c.is_active)
+                    .map((c) => (
+                      <li key={c.class_id}>
+                        <Link
+                          to={`/crm/lop/${c.class_id}`}
+                          state={fromState}
+                          className="text-link hover:underline"
+                        >
+                          {c.code}
+                        </Link>
+                        {c.branch_code !== t.branch_code && ` (${c.branch_code})`}
+                        {c.hours_left !== null && ` · còn ${hoursText(c.hours_left)}`}
+                        {c.expected_end_date && ` · hết ${formatDate(c.expected_end_date)}`}
+                      </li>
+                    ))}
+                </ul>
+              ) : (
+                record.class.code
+              ),
+            )}
             {field('Môn', subjects)}
             {field('Giáo viên', record.class.teacher_name ?? '')}
             {field('Cơ sở', t.branch_code)}
@@ -382,6 +410,7 @@ function UpsaleView({ record }: { record: UpsaleRecord }) {
         open={dialog === 'order'}
         onOpenChange={(o) => !o && setDialog(null)}
         ticket={t}
+        existingOrders={existingOrders}
         onDone={async () => {
           await refresh();
         }}

@@ -125,13 +125,19 @@ select pg_temp.sudo($$update app.session_attendance sa set teacher_status_code =
   teacher_marked_at = now()
   where sa.session_id in (pg_temp.s('p', 1), pg_temp.s('p', 2), pg_temp.s('p', 3))$$);
 create function pg_temp.ov() returns jsonb language sql stable as $$ select app.teacher_classes_overview() $$;
+-- Mig 1025: số mong đợi đọc bằng quyền chủ (hàm chung không cấp cho người dùng): tạo hàm khi đã trả vai.
+reset role;
+create function pg_temp.n_active() returns integer language sql stable security definer as $$
+  select count(*)::int from unnest(array[pg_temp.c('p'), pg_temp.c('q')]) k (id) where app.class_operating_status(k.id) = 'DANG_HOC' $$;
+grant execute on function pg_temp.n_active() to public;
+set local role authenticated;
 grant execute on function pg_temp.ov() to public;
 select pg_temp.claims(pg_temp.uid('gv1'), 'aal1');
 
 -- ================= Số lớp, học sinh =================
 select is((pg_temp.ov() ->> 'classes')::int, 2, '846: gv1 có 2 lớp chưa kết thúc (p giáo viên, q trợ giảng buổi)');
-select is((pg_temp.ov() ->> 'active')::int, (select count(*)::int from app.class where id in (pg_temp.c('p'), pg_temp.c('q')) and start_date <= (now() at time zone 'Asia/Ho_Chi_Minh')::date),
-          '846: lớp đang học = lớp đã khai giảng');
+select is((pg_temp.ov() ->> 'active')::int, pg_temp.n_active(),
+          '846, 1025: lớp đang học = lớp Đang học theo trạng thái vận hành chung với CRM');
 select is((pg_temp.ov() ->> 'students')::int, 3, '846: học sinh khác nhau đang xếp lớp: 3 em');
 select is(pg_temp.ov() -> 'attendance_rate', 'null'::jsonb, '846: buổi cũ hơn đầu tháng này không tính: chuyên cần null, không phải 0');
 select is((pg_temp.ov() ->> 'month_start')::date, date_trunc('month', (now() at time zone 'Asia/Ho_Chi_Minh')::date)::date, '846: có ngày đầu tháng của cửa sổ');

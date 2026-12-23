@@ -28,8 +28,9 @@ insert into u (key) values ('admin'), ('cskh1'), ('gv1');
 grant select on u to authenticated;
 create function pg_temp.uid(p_key text) returns uuid language sql stable as $$ select id from u where key = p_key $$;
 insert into auth.users (id, aud, role, email) select id, 'authenticated', 'authenticated', key || '@d1e.hoamatoan.invalid' from u;
-insert into app.user_account (id, display_name, login_name, branch_id, must_change_password, staff_code)
-select u.id, 'Giả ' || u.key, u.key || '@d1e.hoamatoan.invalid', (select id from app.branch where code = 'CS1'), false, case u.key when 'gv1' then 'GV2001' end from u;
+-- Mig 1022: nạp Lớp chỉ ghép giáo viên theo mã nhân viên cũ (legacy_staff_code, cột ma_nv khi nạp Người dùng), không đoán theo staff_code 'GV' + ma_gv.
+insert into app.user_account (id, display_name, login_name, branch_id, must_change_password, legacy_staff_code)
+select u.id, 'Giả ' || u.key, u.key || '@d1e.hoamatoan.invalid', (select id from app.branch where code = 'CS1'), false, case u.key when 'gv1' then '2001' end from u;
 insert into app.user_role (user_id, role_code) select id, case key when 'admin' then 'ADMIN' when 'cskh1' then 'CSKH' else 'TEACHER' end from u;
 update app.user_role set is_active = false where role_code = 'ADMIN' and is_active and user_id not in (select id from u);
 select pg_temp.sudo($$insert into app.feature_flag (module_code, branch_id, enabled) select 'VAN_HANH_LOP', id, true from app.branch where code = 'CS1'
@@ -42,6 +43,9 @@ create function pg_temp.sched(p_text text, p_from date) returns jsonb language s
 create function pg_temp.cutover() returns date language sql stable as $$ select app.get_setting('opening_balance_date')::date $$;
 grant execute on all functions in schema pg_temp to public;
 
+-- Mig 1012 (R-GV-13): người dùng không còn đọc thẳng cột mã cũ, chữ tìm của học sinh, lớp, ghi danh. Bài này soát kết quả nạp
+-- bằng các cột đó nên cấp lại trong giao dịch của bài (rollback là mất). Quyền thật kiểm ở bài 1012.
+grant select (legacy_ref, search_text) on app.student, app.class, app.enrollment to authenticated;
 set local role authenticated;
 
 -- ================= Tham số mốc nạp (Q-200) =================
@@ -98,7 +102,7 @@ select is((select count(*)::int from app.class_session s join app.class c on c.i
 select is((select count(*)::int from app.class_session s join app.class c on c.id = s.class_id
             where c.legacy_ref in ('T4M1', 'T8M1', 'T6M1') and s.session_date < pg_temp.cutover()), 0, 'Không sinh buổi nào trước ngày chốt (Q-199)');
 select is((select min(s.session_date) from app.class_session s join app.class c on c.id = s.class_id where c.legacy_ref = 'T4M1'), '2026-11-21'::date, 'T4M1 học thứ Bảy: buổi đầu là 21/11/2026, thứ Bảy đầu tiên sau ngày chốt (Q-199)');
-select is((select count(*)::int from app.class_slot sl join app.class c on c.id = sl.class_id where c.legacy_ref = 'T4M1' and sl.teacher_id = pg_temp.uid('gv1')), 1, 'Giáo viên ghép bằng GV + ma_gv (Q-187)');
+select is((select count(*)::int from app.class_slot sl join app.class c on c.id = sl.class_id where c.legacy_ref = 'T4M1' and sl.teacher_id = pg_temp.uid('gv1')), 1, 'Giáo viên ghép theo mã nhân viên cũ ma_gv = legacy_staff_code (Q-187, mig 1022)');
 select is((select code from app.class where legacy_ref = 'T4M1'), 'CS1-2627-TOAN-K04-CB-A-001', 'Mã lớp mới cấp theo cơ sở, năm, môn, khối, phân loại, trình độ');
 -- Chạy lại: trùng mã cũ thì bỏ qua (R-V2-30).
 select is((select app.import_training_records('LOP', (select j from rows_lop), true, 'lop.xlsx') ->> 'duplicates'), '2', 'Nạp lại: 2 lớp trùng mã cũ bị bỏ qua, không ghi đè (R-V2-30)');

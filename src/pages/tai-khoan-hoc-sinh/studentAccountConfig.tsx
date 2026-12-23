@@ -71,7 +71,7 @@ export function buildStudentAccountConfig(
           <span className="tabular">{r.last_login_at ? formatDateTime(r.last_login_at) : '—'}</span>
         ),
       },
-      { key: 'actions', label: '', locked: true, render: (r) => rowActions(r) },
+      { key: 'actions', label: 'Thao tác', locked: true, render: (r) => rowActions(r) },
     ],
     quickGroups: [
       {

@@ -79,7 +79,10 @@ export function SmartButtons({
               {/* Tên đọc lấy từ chính chữ trong nút («Nhãn số», luật axe label-content-name-mismatch); chữ trong DOM là nhãn rồi số, hiển thị số trên nhãn dưới nhờ flex-col-reverse. */}
               <span className="flex min-w-0 flex-col">
                 <span className="flex min-w-0 flex-col-reverse">
-                  <span className="block truncate text-caption text-fg-muted">{item.label}</span>
+                  {/* Soi UX Đào tạo dòng 53 (UX-C08): nhãn dài xuống dòng (tối đa hai dòng), không cắt «Nhận xét buổi (…». */}
+                  <span className="line-clamp-2 text-caption break-words text-fg-muted">
+                    {item.label}
+                  </span>
                   <b className="tabular block text-h3 font-semibold">
                     {item.countText ?? item.count}
                   </b>
@@ -87,7 +90,7 @@ export function SmartButtons({
                 {item.note && (
                   <span
                     className={cn(
-                      'block truncate text-caption',
+                      'line-clamp-2 text-caption break-words',
                       item.tone === 'danger' ? 'text-danger' : 'text-fg-muted',
                     )}
                   >

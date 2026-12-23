@@ -1,11 +1,12 @@
 // CH-06 Khung chương trình, danh sách bài học (khuôn K10, canvas 1aab CH06_*; Admin sửa, người khác chỉ xem, máy tính).
 // Luật R-LOP-07 (18/11/2026): chưa khoá sửa bài kể cả khi đã có lớp dùng; không xoá bài; mã bài cấp một lần, không đổi khi đổi thứ tự; tên bài dùng làm nhãn bài từng buổi.
-// Khác khung: khung vẽ «kéo tay nắm để đổi thứ tự»; bản này đổi bằng nút Lên, Xuống (dùng được bằng bàn phím, không thêm thư viện), ghi vào PR. Nút «Nhập từ file» chỉ là nút mờ: khung chưa có hộp thoại (thiếu khuôn T5).
+// Khác khung: khung vẽ «kéo tay nắm để đổi thứ tự»; bản này đổi bằng nút Lên, Xuống (dùng được bằng bàn phím, không thêm thư viện), ghi vào PR. Nút «Nhập từ file» chưa có hộp thoại (thiếu khuôn T5): bấm thì hộp chặn nói lý do (HMT-13). Khung Ngừng chỉ xem, có nút Dùng lại.
 import { useCrumbTail } from '../../layout/CrumbTail';
 import { useState } from 'react';
 import { Link, useParams } from 'react-router';
 import { errorOf, useDb } from '../../lib/db';
 import { useAccess } from '../../nav/AccessContext';
+import { BlockedButton } from '../../ui/BlockedButton';
 import { Button } from '../../ui/Button';
 import { Tag } from '../../ui/Data';
 import { FormDialog } from '../../ui/Dialogs';
@@ -15,7 +16,14 @@ import { LineTable, type LineColumn } from '../../ui/LineTable';
 import { useToast } from '../../ui/toastContext';
 import { STATUS_NAME, yearLabel } from './frameLogic';
 import { moveLesson, nextLessonCode, type Lesson } from './lessonLogic';
-import { reorderLessons, saveLesson, useFrameDetail, useRefreshFrame } from './useFrameData';
+import {
+  reorderLessons,
+  saveLesson,
+  setFrameActive,
+  useFrameDetail,
+  useRefreshFrame,
+  useRefreshFrames,
+} from './useFrameData';
 import { FromLink } from '../../layout/FromLink';
 
 export function LessonListPage() {
@@ -24,6 +32,7 @@ export function LessonListPage() {
   const supabase = useDb();
   const toast = useToast();
   const refresh = useRefreshFrame();
+  const refreshFrames = useRefreshFrames();
   const detail = useFrameDetail(id);
   useCrumbTail(detail.data?.frame.code ?? null);
   const [adding, setAdding] = useState(false);
@@ -33,6 +42,23 @@ export function LessonListPage() {
   const [rowError, setRowError] = useState<string | null>(null);
   const canView = access.can('CONFIG_TRAINING', 'XEM');
   const canEdit = access.can('CONFIG_TRAINING', 'SUA');
+  // Soi UX Đào tạo (dòng 87): khung Ngừng chỉ xem; muốn sửa bài thì Dùng lại khung trước.
+  const stopped = detail.data?.frame.status_code === 'NGUNG';
+  const editable = canEdit && !stopped;
+  async function reactivate() {
+    if (id === undefined) return;
+    setBusy(true);
+    setRowError(null);
+    try {
+      await setFrameActive(supabase, id, true);
+      await Promise.all([refresh(), refreshFrames()]);
+      toast({ title: 'Đã dùng lại khung chương trình.' });
+    } catch (e) {
+      setRowError(errorOf(e).message);
+    } finally {
+      setBusy(false);
+    }
+  }
 
   if (!canView) {
     return (
@@ -142,7 +168,7 @@ export function LessonListPage() {
       headerSrOnly: 'Thao tác',
       width: 'w-64',
       cell: (l, index) =>
-        !canEdit ? null : editing?.id === l.id ? (
+        !editable ? null : editing?.id === l.id ? (
           <div className="flex gap-1">
             <Button variant="text" disabled={busy} onClick={() => setEditing(null)}>
               Huỷ
@@ -204,24 +230,35 @@ export function LessonListPage() {
             {STATUS_NAME[frame.status_code]}
           </Tag>
         </div>
-        {canEdit && (
+        {editable && (
           <div className="flex gap-2">
-            <Button disabled aria-describedby="nhap-file-ghi-chu">
+            {/* HMT-13 (dòng 87): nút bấm được, bấm thì nói lý do; không để nút xám không lời. */}
+            <BlockedButton
+              dialogTitle="Chưa nhập từ file được"
+              reasons={[
+                { text: 'Nhập bài từ file chưa dùng được. Thêm từng bài bằng nút «Thêm bài».' },
+              ]}
+            >
               Nhập từ file
-            </Button>
+            </BlockedButton>
             <Button variant="primary" icon="plus" onClick={() => setAdding(true)}>
               Thêm bài
             </Button>
           </div>
+        )}
+        {canEdit && stopped && (
+          <Button variant="primary" loading={busy} onClick={() => void reactivate()}>
+            Dùng lại
+          </Button>
         )}
       </div>
       <p className="text-body text-fg-muted">
         {frame.subject_name} · {frame.grade_name} · {frame.level_name} · Năm học{' '}
         {yearLabel(frame.year_code)} · {lessons.length} bài
       </p>
-      {canEdit && (
-        <p id="nhap-file-ghi-chu" className="sr-only">
-          Nhập từ file chưa dùng được.
+      {canEdit && stopped && (
+        <p className="text-body text-fg-muted">
+          Khung đang Ngừng nên chỉ xem. Bấm «Dùng lại» để thêm, sửa bài hoặc đổi thứ tự.
         </p>
       )}
       {!canEdit && (

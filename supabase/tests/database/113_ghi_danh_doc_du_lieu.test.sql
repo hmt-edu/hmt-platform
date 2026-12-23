@@ -146,7 +146,8 @@ select is((app.enrollment_record(pg_temp.en('GD113B')) -> 'hours' ->> 'remaining
 select is((app.enrollment_record(pg_temp.en('GD113B')) -> 'hours' ->> 'used')::numeric, 2.00, 'Bản ghi: giờ đã học');
 select is(jsonb_array_length(app.enrollment_record(pg_temp.en('GD113B')) -> 'classes'), 1, 'Bản ghi: một dòng xếp lớp');
 select is((app.enrollment_record(pg_temp.en('GD113B')) -> 'classes' -> 0 ->> 'studied_hours')::numeric, 2.00, 'Bản ghi: giờ đã học tại lớp');
-select is(app.enrollment_record(pg_temp.en('GD113B')) -> 'enrollment' -> 'expected_end_date', 'null'::jsonb, 'Ngày hết giờ dự kiến chưa tính (null)');
+-- Mig 980: lịch buổi hiện có chưa đủ 44 giờ thì ước tính theo Time Table, không còn để trống.
+select isnt(app.enrollment_record(pg_temp.en('GD113B')) -> 'enrollment' -> 'expected_end_date', 'null'::jsonb, '980: lịch buổi chưa đủ giờ thì ước tính theo Time Table');
 select is((app.enrollment_record(pg_temp.en('GD113B')) ->> 'tickets')::int, 0, 'Chưa có ticket');
 select is(pg_temp.err(format($$select app.enrollment_record('%s')$$, pg_temp.en('GD113E'))), 'HMT_KHONG_TIM_THAY', 'Ghi danh cơ sở khác: như không tồn tại');
 select is(pg_temp.err(format($$select app.enrollment_record('%s')$$, gen_random_uuid())), 'HMT_KHONG_TIM_THAY', 'Không có ghi danh: báo không tìm thấy');

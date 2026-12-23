@@ -10,7 +10,7 @@ import { useAccess } from '../../nav/AccessContext';
 import { Button } from '../../ui/Button';
 import { Pagination, Table, Tag, type TableGroup } from '../../ui/Data';
 import { StateView } from '../../ui/Feedback';
-import { TextField } from '../../ui/Field';
+import { Checkbox, Field, TextField } from '../../ui/Field';
 import { DateInput } from '../../ui/Inputs';
 import { Select } from '../../ui/Overlays';
 import { useToast } from '../../ui/toastContext';
@@ -55,10 +55,18 @@ export function PriceListPage() {
   const [type, setType] = useState('');
   const [subject, setSubject] = useState('');
   const [grade, setGrade] = useState('');
+  // QT-L4 (soi UX 22/12): mặc định ẩn gói đã ngừng (lọc ở máy chủ), có ô tick để hiện.
+  const [showInactive, setShowInactive] = useState(false);
   const [paging, setPaging] = useState({ key: '', page: 0 });
   const [adding, setAdding] = useState(false);
   const q = useDebounced(search);
-  const filters: PriceFilters = { q, type, subject, grade };
+  const filters: PriceFilters = {
+    q,
+    type,
+    subject,
+    grade,
+    ...(showInactive ? {} : { status: 'active' }),
+  };
   const onKey = toDateKey(on);
   const pagingKey = `${onKey}|${JSON.stringify(filters)}`;
   const page = paging.key === pagingKey ? paging.page : 0;
@@ -145,23 +153,43 @@ export function PriceListPage() {
             placeholder="Tìm mã, tên, mã cũ…"
           />
         </div>
-        <Select
-          label="Loại gói"
-          value={type}
-          onChange={setType}
-          options={[{ value: '', label: 'Mọi loại gói' }, ...catalogs.options('PACKAGE_TYPE')]}
-        />
-        <Select
-          label="Môn"
-          value={subject}
-          onChange={setSubject}
-          options={[{ value: '', label: 'Mọi môn' }, ...catalogs.options('SUBJECT')]}
-        />
-        <Select
-          label="Khối"
-          value={grade}
-          onChange={setGrade}
-          options={[{ value: '', label: 'Mọi khối' }, ...catalogs.options('GRADE')]}
+        <Field label="Loại gói">
+          {(f) => (
+            <Select
+              id={f.id}
+              label="Loại gói"
+              value={type}
+              onChange={setType}
+              options={[{ value: '', label: 'Mọi loại gói' }, ...catalogs.options('PACKAGE_TYPE')]}
+            />
+          )}
+        </Field>
+        <Field label="Môn">
+          {(f) => (
+            <Select
+              id={f.id}
+              label="Môn"
+              value={subject}
+              onChange={setSubject}
+              options={[{ value: '', label: 'Mọi môn' }, ...catalogs.options('SUBJECT')]}
+            />
+          )}
+        </Field>
+        <Field label="Khối">
+          {(f) => (
+            <Select
+              id={f.id}
+              label="Khối"
+              value={grade}
+              onChange={setGrade}
+              options={[{ value: '', label: 'Mọi khối' }, ...catalogs.options('GRADE')]}
+            />
+          )}
+        </Field>
+        <Checkbox
+          label="Hiện gói đã ngừng"
+          checked={showInactive}
+          onChange={(e) => setShowInactive(e.target.checked)}
         />
       </div>
       {list.isError ? (
@@ -178,6 +206,8 @@ export function PriceListPage() {
           loading={list.isPending}
           rows={rows}
           groups={groups}
+          // QT-L4: chưa tìm, chưa lọc thì cây Loại gói › Môn › Khối thu gọn (bấm để mở); đã tìm hoặc lọc thì mở sẵn.
+          groupsDefaultOpen={q !== '' || type !== '' || subject !== '' || grade !== ''}
           rowKey={(r) => r.id}
           rowLabel={(r) => r.code}
           rowMuted={(r) => !r.is_active}

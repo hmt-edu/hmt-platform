@@ -5,11 +5,11 @@ import { useState } from 'react';
 import { errorOf, useIntSetting } from '../../lib/db';
 import { useDebounced } from '../../lib/useDebounced';
 import { useAccess } from '../../nav/AccessContext';
-import { Button } from '../../ui/Button';
+import { Button, IconButton } from '../../ui/Button';
 import { Table, Tag, Pagination } from '../../ui/Data';
 import { StateView } from '../../ui/Feedback';
-import { TextField } from '../../ui/Field';
-import { Select } from '../../ui/Overlays';
+import { Field, TextField } from '../../ui/Field';
+import { DropdownMenu, Select } from '../../ui/Overlays';
 import { useToast } from '../../ui/toastContext';
 import { useLeadCatalogs } from '../lead/useCatalogs';
 import { ActivePackageDialog, CreatePackageDialog, EditPackageDialog } from './PackageDialogs';
@@ -90,18 +90,28 @@ export function PackageListPage() {
             placeholder="Tìm mã, tên, mã cũ…"
           />
         </div>
-        <Select
-          label="Loại gói"
-          value={type}
-          onChange={setType}
-          options={[{ value: '', label: 'Mọi loại gói' }, ...typeOptions]}
-        />
-        <Select
-          label="Trạng thái"
-          value={status}
-          onChange={(v) => setStatus(v as PackageFilters['status'])}
-          options={STATUS_OPTIONS}
-        />
+        <Field label="Loại gói">
+          {(f) => (
+            <Select
+              id={f.id}
+              label="Loại gói"
+              value={type}
+              onChange={setType}
+              options={[{ value: '', label: 'Mọi loại gói' }, ...typeOptions]}
+            />
+          )}
+        </Field>
+        <Field label="Trạng thái">
+          {(f) => (
+            <Select
+              id={f.id}
+              label="Trạng thái"
+              value={status}
+              onChange={(v) => setStatus(v as PackageFilters['status'])}
+              options={STATUS_OPTIONS}
+            />
+          )}
+        </Field>
       </div>
       {list.isError ? (
         <StateView
@@ -160,15 +170,21 @@ export function PackageListPage() {
             },
             {
               key: 'actions',
-              header: '',
+              header: 'Thao tác',
+              // QT-L4 (soi UX 22/12): Sửa, Ngừng vào menu «⋯» (tránh bấm nhầm Ngừng); Ngừng vẫn qua hộp xác nhận.
               cell: (r) =>
                 canEdit ? (
-                  <span className="flex gap-2">
-                    <Button onClick={() => setEditing(r)}>Sửa</Button>
-                    <Button onClick={() => setToggling(r)}>
-                      {r.is_active ? 'Ngừng' : 'Dùng lại'}
-                    </Button>
-                  </span>
+                  <DropdownMenu
+                    trigger={<IconButton icon="more" label={`Thao tác: ${r.code}`} />}
+                    items={[
+                      { kind: 'action', label: 'Sửa', onSelect: () => setEditing(r) },
+                      {
+                        kind: 'action',
+                        label: r.is_active ? 'Ngừng' : 'Dùng lại',
+                        onSelect: () => setToggling(r),
+                      },
+                    ]}
+                  />
                 ) : null,
             },
           ]}

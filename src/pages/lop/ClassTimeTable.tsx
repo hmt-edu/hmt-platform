@@ -3,7 +3,7 @@
 import type { ReactNode } from 'react';
 import { LineTable, type LineColumn } from '../../ui/LineTable';
 import { Tabs } from '../../ui/Overlays';
-import { WEEKDAY_LABEL } from './classLabels';
+import { NO_TIME_TABLE_TEXT, WEEKDAY_LABEL } from './classLabels';
 
 const WEEKDAYS = [1, 2, 3, 4, 5, 6, 7];
 
@@ -53,6 +53,10 @@ export function ClassTimeTable<Row extends { weekday: number }>({
   }));
   if (action) columns.push({ key: 'action', header: '', headerSrOnly: 'Xoá', cell: action });
 
+  // Soi UX Đào tạo vòng 2 dòng 141: bảng chỉ đọc của lớp chưa có khung giờ nào: một câu chung, không «Thứ 2 không có khung giờ».
+  if (rows.length === 0 && !action && !footer) {
+    return <p className="py-2 text-fg-muted">{NO_TIME_TABLE_TEXT}</p>;
+  }
   return (
     <Tabs
       label="Time Table theo thứ"

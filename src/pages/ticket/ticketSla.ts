@@ -53,3 +53,12 @@ export function slaFieldError(typed: string | undefined): string | null {
   const n = Number(typed);
   return Number.isInteger(n) && n >= 1 ? null : 'Nhập số giờ nguyên từ 1 trở lên.';
 }
+
+const HOURS_PER_DAY = 24; // allow-number: số giờ một ngày, chỉ để đổi giờ sang ngày cho dễ đọc
+const DAY_FORMAT = new Intl.NumberFormat('vi-VN', { maximumFractionDigits: 1 });
+
+/** QT-L5 (soi UX 22/12): quy đổi «= 1,5 ngày» (phẩy thập phân kiểu Việt); dưới 1 ngày thì không quy đổi (trả null). */
+export function slaDaysText(hours: number): string | null {
+  if (!Number.isFinite(hours) || hours < HOURS_PER_DAY) return null;
+  return `= ${DAY_FORMAT.format(hours / HOURS_PER_DAY)} ngày`;
+}

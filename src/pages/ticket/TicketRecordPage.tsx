@@ -142,6 +142,12 @@ export function TicketRecordPage() {
   const refresh = () => queryClient.invalidateQueries({ queryKey: ['ticket-record', id] });
   const needResolution = target === 'DA_XU_LY' && !ticket.resolution;
   const needSatisfaction = target === 'DA_DONG' && ticket.ticket_type === 'KN';
+  // Công tắc tính năng theo cơ sở của ticket (hàm DB cũng chặn): tắt thì khoá «Tạo phiếu» kèm câu rõ ràng, không để đi tới bước cuối mới lỗi.
+  const taskFeatureOff = taskFeatureOffMessage(
+    ticket.business_type ?? '',
+    access.featureOnAt,
+    ticket.branch_code,
+  );
   const dialogSpec = statusDialogSpec({
     from: ticket.status_code,
     to: target ?? '',
@@ -152,6 +158,7 @@ export function TicketRecordPage() {
     reopenDays: reopenDays ?? null,
     openTasks: (record.data?.tasks ?? []).filter((k) => OPEN_TASK_STATUSES.includes(k.status_code))
       .length,
+    featureOff: taskFeatureOff,
   });
   const needNote = dialogSpec.noteRequired;
   const satisfactionValue = Number(satisfaction);
@@ -451,13 +458,6 @@ export function TicketRecordPage() {
     setTarget(step.code);
   };
 
-  // Công tắc tính năng theo cơ sở của ticket (hàm DB cũng chặn): tắt thì khoá «Tạo phiếu» kèm câu rõ ràng, không để đi tới bước cuối mới lỗi.
-  const taskFeatureOff = taskFeatureOffMessage(
-    ticket.business_type ?? '',
-    access.featureOnAt,
-    ticket.branch_code,
-  );
-
   return (
     <>
       <RecordDetail
@@ -551,6 +551,8 @@ export function TicketRecordPage() {
         aside={
           <Chatter
             entries={entries}
+            // Soi UX CSKH 22/12 dòng 35: ticket mở dòng thời gian ở «Tất cả» để thấy ngay sự kiện hệ thống (nâng cấp, cập nhật).
+            initialFilter="all"
             status="ready"
             canWrite={
               canEdit && ticket.status_code !== 'DA_HUY' && ticket.status_code !== 'DA_DONG'
@@ -680,7 +682,19 @@ export function TicketRecordPage() {
               <DetailField
                 label="Học sinh"
                 mode={mode}
-                value={ticket.student_name ?? ''}
+                // Soi UX CSKH 22/12 dòng 8: học sinh, ghi danh trong Liên kết bấm được.
+                value={
+                  ticket.student_id && ticket.student_name ? (
+                    <FromLink
+                      className="text-link underline"
+                      to={`/crm/hoc-sinh/${ticket.student_id}`}
+                    >
+                      {ticket.student_name}
+                    </FromLink>
+                  ) : (
+                    (ticket.student_name ?? '')
+                  )
+                }
                 editor={
                   <Combobox
                     label="Học sinh"
@@ -694,7 +708,22 @@ export function TicketRecordPage() {
                 }
               />
               <DetailField label="Lớp" mode="view" value={ticket.class_code ?? ''} />
-              <DetailField label="Ghi danh" mode="view" value={ticket.enrollment_code ?? ''} />
+              <DetailField
+                label="Ghi danh"
+                mode="view"
+                value={
+                  ticket.enrollment_id && ticket.enrollment_code ? (
+                    <FromLink
+                      className="text-link underline"
+                      to={`/crm/ghi-danh/${ticket.enrollment_id}`}
+                    >
+                      {ticket.enrollment_code}
+                    </FromLink>
+                  ) : (
+                    (ticket.enrollment_code ?? '')
+                  )
+                }
+              />
               {!(related && related.ticket_type === 'KN' && ticket.ticket_type === 'DN') && (
                 <DetailField
                   label="Ticket khác"
@@ -707,6 +736,29 @@ export function TicketRecordPage() {
                     ) : (
                       (ticket.related_ticket_code ?? '')
                     )
+                  }
+                />
+              )}
+              {/* Canvas CSN03 khối Liên kết có «Phiếu nghiệp vụ»; soi UX CSKH 22/12 dòng 19: trước nằm cuối trang, dễ bỏ sót. */}
+              {(record.data?.tasks.length ?? 0) > 0 && (
+                <DetailField
+                  label={`Phiếu nghiệp vụ (${record.data?.tasks.length ?? 0})`}
+                  mode="view"
+                  value={
+                    <ul className="flex flex-col gap-1">
+                      {record.data?.tasks.map((k) => (
+                        <li key={k.id}>
+                          <FromLink
+                            className="text-link underline"
+                            to={`/crm/phieu-nghiep-vu/${k.id}`}
+                          >
+                            {k.code}
+                          </FromLink>{' '}
+                          {TASK_TYPE_LABEL[k.task_type] ?? k.task_type} ·{' '}
+                          {TASK_STATUS_LABEL[k.status_code] ?? k.status_code}
+                        </li>
+                      ))}
+                    </ul>
                   }
                 />
               )}
@@ -850,23 +902,6 @@ export function TicketRecordPage() {
                 Sửa phần riêng
               </Button>
             )}
-          </div>
-        )}
-        {(record.data?.tasks.length ?? 0) > 0 && (
-          <div className="mt-6">
-            <DetailBlock title={`Phiếu nghiệp vụ (${record.data?.tasks.length ?? 0})`}>
-              <ul className="flex flex-col gap-1">
-                {record.data?.tasks.map((k) => (
-                  <li key={k.id}>
-                    <FromLink className="text-link underline" to={`/crm/phieu-nghiep-vu/${k.id}`}>
-                      {k.code}
-                    </FromLink>{' '}
-                    {TASK_TYPE_LABEL[k.task_type] ?? k.task_type} ·{' '}
-                    {TASK_STATUS_LABEL[k.status_code] ?? k.status_code}
-                  </li>
-                ))}
-              </ul>
-            </DetailBlock>
           </div>
         )}
         {/* CSN03_khieu_nai_co_con: khiếu nại luôn có mục ticket đề nghị liên quan (bảng 4 cột) và nút tạo đề nghị con. */}

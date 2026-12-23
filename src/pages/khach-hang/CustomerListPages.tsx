@@ -106,6 +106,7 @@ export function ParentListPage() {
     () =>
       buildParentConfig(
         access.allBranches.map((b) => ({ value: b.id, label: `${b.code} ${b.name}` })),
+        access.can('RECEIPT', 'XEM'),
       ),
     [access],
   );

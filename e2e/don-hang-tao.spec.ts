@@ -106,6 +106,13 @@ test('Báo giá Đã gửi: Chuyển thành đơn mở form trắng, bỏ dòng 
   await expect(page.getByText(seeded.code.sent).first()).toBeVisible();
   await expectAccessible(page);
   const rows = page.getByRole('table', { name: 'Dòng đơn' }).getByRole('row');
+  // Soi UX Bán hàng BH-L3 (dòng 12): ưu đãi của báo giá thấy ngay khi tạo, không phải Lưu mới biết.
+  const linesTable = page.getByRole('table', { name: 'Dòng đơn' });
+  await expect(linesTable.getByRole('columnheader', { name: 'Ưu đãi %' })).toBeVisible();
+  await expect(linesTable.getByRole('columnheader', { name: 'Giảm', exact: true })).toBeVisible();
+  // Code F 10:11 23/12: «220.000 đ» gãy hai dòng. Ô tiền đầu tiên của dòng (Đơn giá) không gãy.
+  const price = rows.nth(1).getByRole('cell').filter({ hasText: /\d đ$/ }).first();
+  await expect(price).toHaveCSS('white-space', 'nowrap');
   const before = (await rows.count()) - 1;
   expect(before).toBeGreaterThan(0);
   await page.getByRole('button', { name: 'Bỏ dòng 1 khỏi đơn' }).click();
@@ -258,7 +265,7 @@ test('Tạo đơn: «Thêm quà tặng» nhóm Giờ học, sản phẩm thêm D
     const line = page.getByRole('rowgroup', { name: 'Dòng 2' });
     await expect(page.getByRole('button', { name: 'Gói dòng 2' })).toHaveText('Lớp chung Toán 9');
     await expect(line.getByText(`Tặng thử ${setup.mark}`)).toBeVisible();
-    await expect(line.getByText(/100% \(áp đúng mức\)/)).toBeVisible();
+    await expect(line.getByText(`Tặng thử ${setup.mark} 100%`)).toBeVisible();
   } finally {
     await db.query(`update app.discount_policy set is_active = false where code = $1`, [code]);
     await db.end();

@@ -312,9 +312,10 @@ export function slotSummary(
   const assistants = uniq(sorted.map((x) => name(opt?.assistants, x.assistantId))).join(', ');
   return {
     schedule: schedule || 'Chưa có khung giờ',
-    rooms: rooms || '—',
-    teachers: teachers || '—',
-    assistants: assistants || '—',
+    // Soi UX Đào tạo vòng 2 dòng 137: trống để trắng (anh chốt 26/11).
+    rooms,
+    teachers,
+    assistants,
   };
 }
 

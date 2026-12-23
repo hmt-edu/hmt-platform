@@ -17,6 +17,8 @@ export type DiscountPolicy = {
   is_active: boolean;
   is_flexible: boolean;
   applies_to: string[];
+  /** Điều kiện áp dụng (chữ, mig 984): hiện cạnh tên ở hộp chọn ưu đãi, không kiểm tự động. */
+  condition_note: string | null;
 };
 
 export type GiftPolicy = {
@@ -77,6 +79,9 @@ export function policyCode(name: string): string {
 }
 
 const MAX_PERCENT = 100; // allow-number: phần trăm tối đa (cùng luật DB)
+
+/** Độ dài tối đa của «Điều kiện áp dụng», khớp ràng buộc cột discount_policy.condition_note (mig 984). */
+export const CONDITION_NOTE_MAX = 300; // allow-number: độ dài chữ, không phải số nghiệp vụ
 
 export type FormValues = {
   appliesTo: string[];

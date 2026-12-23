@@ -126,13 +126,15 @@ export function TaskRecordPage() {
   };
 
   const changes = task.payload.changes ?? {};
-  const before = task.result?.before ?? null;
+  // Giá trị cũ: lúc thực hiện (result.before) nếu đã thực hiện; chưa thì bản chụp lúc tạo phiếu (mig 982); phiếu cũ không có thì «Không ghi lại».
+  const before = task.result?.before ?? task.payload.before ?? null;
 
   return (
     <>
       <RecordDetail
-        kind="Phiếu"
-        title={`${TASK_TYPE_LABEL[task.task_type] ?? task.task_type} · ${ticket.code}`}
+        kind="Phiếu nghiệp vụ"
+        // Soi UX CSKH vòng hai dòng 5: tiêu đề là mã phiếu + loại; mã ticket gốc ở dòng «Ticket gốc», không lên tiêu đề (dễ nhầm phiếu với ticket).
+        title={`${task.code} · ${TASK_TYPE_LABEL[task.task_type] ?? task.task_type}`}
         mode="view"
         readOnly
         showEdit={false}
@@ -473,16 +475,18 @@ export function TaskRecordPage() {
                   label={TASK_FIELD_LABEL[field] ?? field}
                   mode="view"
                   value={
-                    before && field in before ? (
-                      <>
-                        <span className="text-fg-muted line-through">
-                          {beforeText(before[field])}
-                        </span>{' '}
-                        → {value}
-                      </>
-                    ) : (
-                      value
-                    )
+                    <>
+                      <span
+                        className={
+                          before && field in before
+                            ? 'text-fg-muted line-through'
+                            : 'text-fg-muted italic'
+                        }
+                      >
+                        {before && field in before ? beforeText(before[field]) : 'Không ghi lại'}
+                      </span>{' '}
+                      → {value}
+                    </>
                   }
                 />
               ))}

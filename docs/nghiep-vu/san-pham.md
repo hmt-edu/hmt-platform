@@ -22,3 +22,9 @@ Anh Trường chốt 26/11: giao diện gọi «Sản phẩm»; mã và tên ch�
 
 ## Còn lại
 Sản phẩm dải khối chưa bắt buộc chọn khối (giao diện cũ chưa gửi); bắt buộc khi giao diện mới có ô Khối.
+
+## Báo trùng mã cũ của gói bán (migration 977, QT-L4, 22/12)
+- `app.package_legacy_ref_taken(p_legacy_ref, p_exclude_id)`: gói KHÁC đang dùng mã cũ (Sheet) đang gõ, so không phân biệt hoa thường, bỏ khoảng trắng hai đầu; trả tối đa một gói (id, code, name). Chạy theo quyền người gọi: không có quyền xem Gói bán thì không thấy gì.
+- Hộp Tạo gói và Sửa gói gọi hàm này khi gõ ô «Mã cũ (Sheet)», thấy trùng thì đổi câu dưới ô thành lời báo. Chỉ báo, không chặn lưu.
+- Chỉ mục `sales_package_legacy_ref_idx` trên `lower(btrim(legacy_ref))`.
+- Kiểm thử: `supabase/tests/database/977_goi_ban_trung_ma_cu.test.sql`.
