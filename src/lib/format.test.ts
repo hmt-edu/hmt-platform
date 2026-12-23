@@ -75,3 +75,13 @@ describe('ngày giờ có thứ', () => {
     expect(formatDateTimeWeekday(null)).toBe('');
   });
 });
+
+// Soi UX Đào tạo 22/12 (dòng 22, 49): ngày không có thứ.
+describe('ngày có thứ', () => {
+  it('ghi thứ cho ngày học (date)', async () => {
+    const { formatDateWeekday } = await import('./format');
+    expect(formatDateWeekday('2026-12-21')).toBe('T2 21/12/2026');
+    expect(formatDateWeekday('2026-12-27')).toBe('CN 27/12/2026');
+    expect(formatDateWeekday(null)).toBe('');
+  });
+});

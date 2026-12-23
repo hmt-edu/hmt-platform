@@ -49,7 +49,11 @@ export function HolidayPage() {
   const canCreate = access.can('HOLIDAY', 'TAO');
   const canEdit = access.can('HOLIDAY', 'SUA');
   const branches = access.teachingBranches;
-  const branchCode = (id: string) => branches.find((b) => b.id === id)?.code ?? id;
+  // Soi UX Đào tạo dòng 98: bảng ghi tên cơ sở đầy đủ («CS5 …») như ô Áp dụng cho và thanh trên, không chỉ mã ngắn.
+  const branchCode = (id: string) => {
+    const b = branches.find((x) => x.id === id);
+    return b ? `${b.code} ${b.name}` : id;
+  };
 
   const toggle = async (h: Holiday) => {
     setBusyId(h.id);
@@ -75,7 +79,7 @@ export function HolidayPage() {
     {
       key: 'scope',
       header: 'Áp dụng cho',
-      width: 'w-36',
+      width: 'w-48',
       cell: (h) => scopeLabel(h, branchCode),
     },
     {
@@ -259,6 +263,7 @@ function HolidayForm({
 
 function SessionsDialog({ holiday, onClose }: { holiday: Holiday; onClose: () => void }) {
   const sessions = useHolidaySessions(holiday.id);
+  const access = useAccess();
   return (
     <Dialog
       open
@@ -290,7 +295,11 @@ function SessionsDialog({ holiday, onClose }: { holiday: Holiday; onClose: () =>
             caption="Buổi bị ảnh hưởng"
             columns={[
               { key: 'class', header: 'Lớp', cell: (s) => s.class_code },
-              { key: 'branch', header: 'Cơ sở', width: 'w-24', cell: (s) => s.branch_code },
+              {
+                key: 'branch',
+                header: 'Cơ sở',
+                cell: (s) => access.branchName(s.branch_code) ?? s.branch_code,
+              },
               {
                 key: 'time',
                 header: 'Giờ',
