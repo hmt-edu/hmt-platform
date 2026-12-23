@@ -8,10 +8,11 @@
 --       (lớp nạp chỉ có buổi sinh sau ngày chốt, hoặc chưa có buổi: lớp riêng nạp không lịch). Lớp tạo mới có buổi đầu đúng ngày khai giảng
 --       nên không đổi. Giới hạn: lớp mới mà ngày khai giảng không trùng thứ của khung giờ, đã qua ngày khai giảng nhưng chưa tới buổi
 --       đầu thì hiện «Đang học» sớm vài ngày (ghi PR).
---   (2) app.refresh_schedule_flags (chép bản 781, bản duy nhất): bỏ qua dòng xếp lớp có ngày vào lớp TRƯỚC buổi đầu tiên lớp có trên hệ
---       thống: không đặt cờ, cờ đang bật thì gỡ (TU_HET).
+--   (2) app.refresh_schedule_flags (chép bản 781, bản duy nhất): bỏ qua dòng xếp lớp có ngày vào lớp TRƯỚC ngày hệ thống sinh buổi đầu
+--       tiên cho lớp (ngày tạo buổi sớm nhất): không đặt cờ, cờ đang bật thì gỡ (TU_HET). Dùng ngày TẠO, không dùng ngày của buổi, để buổi
+--       đúng ngày vào lớp bị dời, huỷ vẫn báo lệch như cũ (bài 781).
 --   (3) Gỡ một lần các cờ đang bật thuộc trường hợp (2) (dữ liệu đã nạp), cùng cách (2).
--- Không đổi tiền, giờ, buổi, ngày vào lớp. Không SQL động. Chỉ mục dùng sẵn class_session_class_idx (class_id, session_date, …) cho min(),
+-- Không đổi tiền, giờ, buổi, ngày vào lớp. Không SQL động. Chỉ mục dùng sẵn class_session_class_idx (class_id, …) cho exists, min(),
 --   enrollment_class_schedule_off_idx cho (3).
 
 select set_config('hmt.migration', 'on', false);
@@ -56,8 +57,10 @@ begin
     return;
   end if;
   select exists (select from app.class_session s where s.class_id = p_class_id and s.status_code in ('NHAP', 'DA_CHOT', 'DONE')) into v_has;
-  -- Mig 1020: ngày buổi đầu tiên lớp có trên hệ thống (mọi tình trạng, kể cả đã huỷ, đã thay). Chưa có buổi thì null (không đặt cờ: v_has sai).
-  select min(s.session_date) into v_first from app.class_session s where s.class_id = p_class_id;
+  -- Mig 1020: ngày hệ thống sinh buổi đầu tiên cho lớp (ngày TẠO buổi sớm nhất, giờ Việt Nam; mọi tình trạng). Không dùng ngày của buổi:
+  -- buổi dời, huỷ đúng ngày vào lớp vẫn phải báo lệch (bài 781). Ngày vào lớp trước ngày đó = em vào lớp từ trước khi lớp có lịch trên
+  -- hệ thống (lớp nạp học dở), không có buổi nào bị dời. Chưa có buổi thì null (v_has sai, không đặt cờ).
+  select min((s.created_at at time zone 'Asia/Ho_Chi_Minh')::date) into v_first from app.class_session s where s.class_id = p_class_id;
 
   with st as (
     select ec.id, ec.schedule_off_at,
@@ -65,7 +68,7 @@ begin
                     where sa.enrollment_id = ec.enrollment_id and sa.class_id = ec.class_id and sa.is_active and sa.excluded_reason is null) as attended,
            exists (select from app.class_session s
                     where s.class_id = ec.class_id and s.session_date = ec.start_date and s.status_code in ('NHAP', 'DA_CHOT', 'DONE')) as on_date,
-           -- Mig 1020: ngày vào lớp trước buổi đầu tiên lớp có trên hệ thống (lớp nạp học dở) thì không lệch.
+           -- Mig 1020: ngày vào lớp trước ngày hệ thống sinh buổi đầu tiên cho lớp (lớp nạp học dở) thì không lệch.
            ec.start_date < v_first as before_first
       from app.enrollment_class ec
      where ec.class_id = p_class_id and ec.end_date is null
@@ -101,7 +104,7 @@ begin
            schedule_off_resolved_at = null, schedule_off_resolved_by = null, schedule_off_resolve_kind = null, schedule_off_resolve_note = null
       from st
      where st.id = ec.id and not st.attended and not st.on_date
-       -- Mig 1020: ngày vào lớp trước buổi đầu tiên lớp có trên hệ thống thì không đặt cờ (không có buổi nào bị huỷ, dời).
+       -- Mig 1020: ngày vào lớp trước ngày hệ thống sinh buổi đầu tiên cho lớp thì không đặt cờ (không có buổi nào bị huỷ, dời).
        and ec.start_date >= v_first;
   end if;
 end;
@@ -112,6 +115,6 @@ revoke execute on function app.refresh_schedule_flags(uuid) from public, anon, a
 update app.enrollment_class ec
    set schedule_off_resolved_at = now(), schedule_off_resolve_kind = 'TU_HET'
  where ec.schedule_off_at is not null and ec.schedule_off_resolved_at is null
-   and ec.start_date < (select min(s.session_date) from app.class_session s where s.class_id = ec.class_id);
+   and ec.start_date < (select min((s.created_at at time zone 'Asia/Ho_Chi_Minh')::date) from app.class_session s where s.class_id = ec.class_id);
 
 select set_config('hmt.migration', '', false);

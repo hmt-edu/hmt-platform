@@ -36,8 +36,8 @@ create function pg_temp.off(p_enr text) returns boolean language sql stable as $
   select ec.schedule_off_at is not null and ec.schedule_off_resolved_at is null
     from app.enrollment_class ec join app.enrollment e on e.id = ec.enrollment_id where e.code = p_enr $$;
 select app.refresh_schedule_flags(pg_temp.c('X1020C'));
-select is(pg_temp.off('GD1020A'), false, '1020: ngày vào lớp trước buổi đầu tiên của lớp (dữ liệu nạp): không lệch lịch');
-select is(pg_temp.off('GD1020B'), true, '1020 chặn: ngày vào lớp sau buổi đầu mà không có buổi đúng ngày: vẫn lệch lịch');
+select is(pg_temp.off('GD1020A'), false, '1020: ngày vào lớp trước ngày hệ thống sinh buổi cho lớp (dữ liệu nạp): không lệch lịch');
+select is(pg_temp.off('GD1020B'), true, '1020 chặn: ngày vào lớp từ khi lớp đã có lịch mà không có buổi đúng ngày: vẫn lệch lịch');
 
 -- Cờ cũ đang bật (đặt trước mig 1020) được gỡ: TU_HET.
 update app.enrollment_class set schedule_off_at = now(), schedule_off_reason = 'DOI_BUOI'
