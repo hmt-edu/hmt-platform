@@ -325,14 +325,8 @@ function ParentView({ record }: { record: ParentRecord }) {
             onChatter={(target) => setFocus((f) => ({ target, seq: (f?.seq ?? 0) + 1 }))}
           />
         }
+        // Khung SOI2_KH02_tong_quan: 4 nút liên kết; bỏ «Con» (trùng tab Các con), «Phiếu thu» (đã ở tab Tài chính).
         smart={[
-          {
-            key: 'con',
-            label: 'Con',
-            icon: 'training',
-            count: record.counts.children,
-            onOpen: () => setTab('children'),
-          },
           {
             key: 'co-hoi',
             label: 'Cơ hội',
@@ -366,14 +360,6 @@ function ParentView({ record }: { record: ParentRecord }) {
             count: openTickets ?? 0,
             hidden: openTickets === undefined,
             onOpen: () => setTab('tickets'),
-          },
-          {
-            key: 'phieu-thu',
-            label: 'Phiếu thu',
-            icon: 'results',
-            count: record.counts.receipts,
-            hidden: !access.can('RECEIPT', 'XEM'),
-            onOpen: () => setTab('finance'),
           },
         ]}
         aside={
