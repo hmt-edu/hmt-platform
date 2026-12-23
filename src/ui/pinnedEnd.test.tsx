@@ -33,4 +33,24 @@ describe('cột ghim phải', () => {
     expect(cell?.className).toContain('right-0');
     expect(screen.getByRole('columnheader', { name: 'Tên' }).className).not.toContain('right-0');
   });
+
+  it('dòng 171: cột ghim trái nằm trên cột ghim phải (z cao hơn) để cột ghim phải ở giữa bảng không đè tên', () => {
+    const cols: Column<Row>[] = [{ ...columns[0]!, pinned: true }, ...columns.slice(1)];
+    render(
+      <Table
+        caption="Thử"
+        columns={cols}
+        rows={[{ id: '1', name: 'Em Toán' }]}
+        rowKey={(r) => r.id}
+        rowLabel={(r) => r.name}
+        empty="Trống"
+      />,
+    );
+    expect(screen.getByRole('columnheader', { name: 'Tên' }).className).toContain('z-30');
+    expect(screen.getByRole('columnheader', { name: 'Xử lý' }).className).toContain('z-20');
+    expect(screen.getByText('Em Toán').closest('td,th')?.className).toContain('z-[2]');
+    expect(screen.getByRole('button', { name: 'Duyệt' }).closest('td')?.className).toContain(
+      'z-[1]',
+    );
+  });
 });
