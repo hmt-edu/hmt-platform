@@ -1,10 +1,10 @@
 -- Bài canh chung: các bản vá ĐỘNG (pg_get_functiondef + replace) không bị mất khi có migration chép lại hàm (Chat giao 23/12/2026, Code F).
 -- Mig 616, 697, 759 sửa thân hàm ngay trên DB, nên thân trong file migration cũ KHÔNG có vá. Ai chép «bản mới nhất» từ file sẽ làm mất vá (#1733 dính).
--- Mig 999, 1006, 1009 (ngày Việt Nam), 1011 (R-GV-13), 1012 (tìm chung), 1013 (kết thúc dự kiến) cũng vá động. Mig 862–865 ghi nguyên thân hàm vào file; bài này vẫn canh để hàm chép lại không rơi mất phạm vi cơ sở thành viên.
+-- Mig 999, 1006, 1009 (ngày Việt Nam), 1011 (R-GV-13), 1012 (tìm chung), 1013 (kết thúc dự kiến), 1014 (Lớp của tôi) cũng vá động. Mig 862–865 ghi nguyên thân hàm vào file; bài này vẫn canh để hàm chép lại không rơi mất phạm vi cơ sở thành viên.
 -- Luật: vá hàm bằng pg_get_functiondef/replace thì THÊM MỘT DÒNG canh vào đây. Dò trên file: node scripts/do-va-mat.ts.
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(11);
+select plan(12);
 
 -- Thân hàm bỏ chú thích «--», để chữ cũ nằm trong ghi chú không làm bài đỏ.
 create function pg_temp.body(p_oid oid) returns text language sql as
@@ -113,6 +113,12 @@ select is((select count(*)::int from pg_temp.app_funcs() f
             where pg_temp.applied('20261223001012') and f.proname = 'search_records'
               and not (pg_temp.body(f.oid) ~ 'search_match_student_ids' and pg_temp.body(f.oid) ~ 'search_match_class_ids')),
           0, 'Vá 1012 còn: tìm chung lấy học sinh, lớp qua hàm khớp đã lọc phạm vi (giáo viên không dò được mã cũ có SĐT)');
+
+-- (i) Mig 1014 (R-GV-13): «Lớp của tôi» của giáo viên tìm theo mã, tên lớp, không theo search_text (có mã cũ chứa SĐT).
+select is((select count(*)::int from pg_temp.app_funcs() f
+            where pg_temp.applied('20261223001014') and f.proname = 'teacher_my_classes'
+              and pg_temp.body(f.oid) ~ '\msearch_text\s+like'),
+          0, 'Vá 1014 còn: Lớp của tôi không tìm theo search_text');
 
 select * from finish();
 rollback;

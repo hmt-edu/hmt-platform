@@ -1,4 +1,4 @@
-// Dò bản vá động bị mất (Chat giao 23/12/2026): mig 616, 697, 759, 999, 1006, 1009, 1011, 1012, 1013 sửa thân hàm ngay trên DB bằng pg_get_functiondef + replace,
+// Dò bản vá động bị mất (Chat giao 23/12/2026): mig 616, 697, 759, 999, 1006, 1009, 1011, 1012, 1013, 1014 sửa thân hàm ngay trên DB bằng pg_get_functiondef + replace,
 // nên thân trong file migration cũ không có vá; mig 862–865 ghi phạm vi cơ sở thành viên. Chép lại hàm từ file cũ là mất vá.
 // Script phát lại các file migration theo thứ tự tên, lấy thân CUỐI của mỗi hàm app.*, rồi kiểm từng vá.
 // Chạy: node scripts/do-va-mat.ts [thư mục migration], hoặc trên nhánh PR: node scripts/do-va-mat.ts --so-voi origin/main
@@ -158,6 +158,12 @@ export function findLostPatches(files: [string, string][]): Finding[] {
         file,
         issue: '1012: tìm chung lại đọc search_text (giáo viên dò được mã cũ có SĐT)',
       });
+    if (isAfter(1014) && fn === 'teacher_my_classes' && /\bsearch_text\s+like/.test(body))
+      found.push({
+        fn,
+        file,
+        issue: '1014: Lớp của tôi lại tìm theo search_text (giáo viên dò được mã cũ có SĐT)',
+      });
     if (isAfter(1013) && fn === 'get_class_record' && !body.includes('class_projected_end_date'))
       found.push({ fn, file, issue: '1013: mất «Kết thúc dự kiến» tính từ Time Table' });
     if (hadMember.has(fn) && !MEMBER.test(body))
@@ -166,22 +172,34 @@ export function findLostPatches(files: [string, string][]): Finding[] {
   return found;
 }
 
-const TOUCH = [
+// Chép lại cả thân (create or replace) hoặc đổi tên: chạy muộn thì ĐÈ thân mới hơn.
+const REWRITE = [
   /create\s+(?:or\s+replace\s+)?function\s+app\.(\w+)\s*\(/gi,
   /alter\s+function\s+app\.(\w+)\s*\(/gi,
-  /'app\.(\w+)(?:\([^']*\))?'::regproc(?:edure)?/gi,
 ];
+// Vá tại chỗ (pg_get_functiondef trên thân đang chạy rồi replace): chạy muộn vẫn giữ thân mới, không đè.
+const PATCH = [/'app\.(\w+)(?:\([^']*\))?'::regproc(?:edure)?/gi, /proname\s*=\s*'(\w+)'/gi];
 
-/** Tên các hàm app.* một migration tạo, chép lại, đổi tên hay vá động (pg_get_functiondef trên 'app.x(...)'::regprocedure). */
-export function touchedFunctions(sql: string): Set<string> {
+function namesBy(res: RegExp[], sql: string): Set<string> {
   const out = new Set<string>();
-  for (const re of TOUCH) for (const m of sql.matchAll(re)) out.add((m[1] ?? '').toLowerCase());
+  for (const re of res) for (const m of sql.matchAll(re)) out.add((m[1] ?? '').toLowerCase());
   return out;
+}
+
+/** Tên các hàm app.* một migration tạo, chép lại, đổi tên hay vá tại chỗ. */
+export function touchedFunctions(sql: string): Set<string> {
+  return new Set([...namesBy(REWRITE, sql), ...namesBy(PATCH, sql)]);
+}
+
+/** Chỉ các hàm migration CHÉP LẠI cả thân hoặc đổi tên (không tính vá tại chỗ). */
+export function rewrittenFunctions(sql: string): Set<string> {
+  return namesBy(REWRITE, sql);
 }
 
 /**
  * Migration của PR mang số NHỎ hơn migration đã có trên main mà đụng cùng hàm: trên staging, bản chính (db push --include-all)
  * nó chạy SAU, nên đè thân mới hơn (vụ #1739 mig 1010 sau 1011). CI dựng DB theo số nên không thấy. Trả danh sách cảnh báo.
+ * Chỉ xét migration của PR CHÉP LẠI thân hoặc đổi tên hàm; vá tại chỗ chạy muộn không đè nên không báo (Tester 07:12).
  */
 export function outOfOrderTouches(main: [string, string][], added: [string, string][]): Finding[] {
   const maxMain = Math.max(0, ...main.map(([f]) => migNo(f)));
@@ -189,7 +207,7 @@ export function outOfOrderTouches(main: [string, string][], added: [string, stri
   for (const [file, sql] of added) {
     const no = migNo(file);
     if (no >= maxMain) continue;
-    const mine = touchedFunctions(sql);
+    const mine = rewrittenFunctions(sql);
     for (const [mf, msql] of main) {
       if (migNo(mf) <= no) continue;
       for (const fn of touchedFunctions(msql))

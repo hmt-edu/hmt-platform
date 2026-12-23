@@ -87,4 +87,10 @@ describe('Dò bản vá động bị mất', () => {
       outOfOrderTouches(main, [['20261223001010_c.sql', fn('list_classes', 'select 1')]]).length,
     ).toBe(1);
   });
+
+  it('Tester 07:12: migration số nhỏ chỉ VÁ TẠI CHỖ (pg_get_functiondef) hàm main đã đổi: không báo thứ tự', () => {
+    const main: [string, string][] = [['20261223001011_va.sql', fn('list_classes', 'select 1')]];
+    const patch = "select pg_get_functiondef('app.list_classes(jsonb)'::regprocedure)";
+    expect(outOfOrderTouches(main, [['20261223001010_va_tai_cho.sql', patch]])).toEqual([]);
+  });
 });
