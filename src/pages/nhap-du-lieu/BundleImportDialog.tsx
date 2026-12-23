@@ -14,6 +14,7 @@ import { downloadText } from '../lead/csv';
 import {
   batchCount,
   batchOffsets,
+  sendSplitting,
   bundleTotals,
   kindTitle,
   previewOfTab,
@@ -32,15 +33,15 @@ import {
   type PreviewFilter,
 } from './BundleImportParts';
 import { passwordsCsv, type ImportResult } from './importFile';
+import { ExportSaltNotice } from './exportCheckUi';
 import {
   importBatch,
-  importExportCheckAll,
   importReconcile,
   importRunFinish,
   importRunOpen,
   importRunOrder,
   importRunProblems,
-  logExportCheck,
+  downloadExportCheck,
   newExportSalt,
   previewBatch,
   type OpenRun,
@@ -154,12 +155,9 @@ function BundleForm({
         const parts: ImportResult[] = [];
         for (const offset of batchOffsets(tab.rows.length, 0, maxRows))
           parts.push(
-            await previewBatch(
-              supabase,
-              tab.kind,
-              tab.rows.slice(offset, offset + maxRows),
-              file.name,
-            ),
+            ...(await sendSplitting(offset, tab.rows.slice(offset, offset + maxRows), (_at, rows) =>
+              previewBatch(supabase, tab.kind, rows, file.name),
+            )),
           );
         out.push(previewOfTab(file.plan, tab.kind, parts));
       }
@@ -186,11 +184,19 @@ function BundleForm({
       for (const tab of file.plan.tabs) {
         for (const offset of batchOffsets(tab.rows.length, doneNow[tab.kind] ?? 0, maxRows)) {
           setCurrent({ kind: tab.kind, batch: Math.floor(offset / maxRows) + 1 });
-          const rows = tab.rows.slice(offset, offset + maxRows);
-          const result = await importBatch(supabase, opened.id, tab.kind, offset, rows, file.name);
-          if (result.passwords?.length) setPasswords((p) => [...p, ...(result.passwords ?? [])]);
-          doneNow[tab.kind] = result.progress.done;
-          setDone({ ...doneNow });
+          // Hết giờ thì tự chia đôi lô rồi gửi lại (sendSplitting); tiến độ cập nhật sau từng phần đã vào.
+          await sendSplitting(
+            offset,
+            tab.rows.slice(offset, offset + maxRows),
+            async (at, rows) => {
+              const result = await importBatch(supabase, opened.id, tab.kind, at, rows, file.name);
+              if (result.passwords?.length)
+                setPasswords((p) => [...p, ...(result.passwords ?? [])]);
+              doneNow[tab.kind] = result.progress.done;
+              setDone({ ...doneNow });
+              return result;
+            },
+          );
         }
       }
       setCurrent(null);
@@ -420,15 +426,7 @@ function BundleForm({
                 'application/json;charset=utf-8',
               )
             }
-            onExport={async (salt) => {
-              const result = await importExportCheckAll(supabase, plan?.branches ?? [], salt);
-              await logExportCheck(supabase, plan?.branches ?? [], result.rowCount);
-              downloadText(
-                `kiem-tra-doi-soat-${(plan?.branches ?? []).join('-').toLowerCase()}.json`,
-                JSON.stringify(result, null, 2),
-                'application/json;charset=utf-8',
-              );
-            }}
+            onExport={(salt) => downloadExportCheck(supabase, plan?.branches ?? [], salt)}
           />
           {error && <Alert tone="danger">{error}</Alert>}
         </div>
@@ -493,15 +491,7 @@ function ReconcileTools({
         </span>
       )}
       {err && <Alert tone="danger">{err}</Alert>}
-      {salt && (
-        <Alert tone="warning">
-          Muối của lần xuất này (chỉ hiện <b>một lần</b>, không lưu ở đâu, không nằm trong file):{' '}
-          <code className="font-mono">{salt}</code>. Ghi lại ngay để người kiểm dùng khi đối chiếu.
-          <div className="mt-2">
-            <Button onClick={() => setSalt(null)}>Đã ghi lại, ẩn muối</Button>
-          </div>
-        </Alert>
-      )}
+      {salt && <ExportSaltNotice salt={salt} onHide={() => setSalt(null)} />}
     </section>
   );
 }

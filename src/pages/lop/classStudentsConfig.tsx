@@ -1,8 +1,9 @@
 // Cấu hình màn Học sinh của lớp (LOP-09, khuôn K03 danh sách): cột theo canvas 9933 khung LOP09. Tìm, lọc, sắp xếp, phân trang ở máy chủ.
 import { FromLink } from '../../layout/FromLink';
-import { formatDate } from '../../lib/format';
+import { formatDate, formatNumber } from '../../lib/format';
 import type { ListConfig } from '../../list/types';
 import { Tag } from '../../ui/Data';
+import { legacyHoldLabel } from '../ghi-danh/useLegacyHoldFrom';
 import type { ClassStudentRow } from './classStudents';
 
 export const CLASS_STUDENTS_SCREEN_CODE = 'LOP-09';
@@ -13,8 +14,12 @@ type Option = { value: string; label: string };
 export function studentStateLabel(
   r: Pick<ClassStudentRow, 'end_date' | 'enrollment_status'>,
   statusName: (code: string) => string | undefined,
+  legacyHoldFrom?: string | null,
 ): string {
   if (r.end_date) return 'Đã rời';
+  // Mig 990: Bảo lưu nạp từ dữ liệu cũ, chưa có bảo lưu thật (thường không có ngày).
+  if (r.enrollment_status === 'BAO_LUU' && legacyHoldFrom !== undefined)
+    return legacyHoldLabel(legacyHoldFrom, formatDate);
   return statusName(r.enrollment_status) ?? r.enrollment_status;
 }
 
@@ -24,6 +29,8 @@ export function buildClassStudentsConfig(opts: {
   modes: Option[];
   modeName: (code: string | null) => string;
   statusName: (code: string) => string | undefined;
+  /** Mig 990: «bảo lưu từ ngày» theo dữ liệu cũ của ghi danh (theo id ghi danh). */
+  legacyHoldFrom?: (enrollmentId: string) => string | null | undefined;
 }): ListConfig<ClassStudentRow> {
   return {
     screenCode: CLASS_STUDENTS_SCREEN_CODE,
@@ -89,7 +96,7 @@ export function buildClassStudentsConfig(opts: {
         label: 'Tình trạng',
         render: (r) => (
           <Tag tone={r.end_date ? 'neutral' : 'success'}>
-            {studentStateLabel(r, opts.statusName)}
+            {studentStateLabel(r, opts.statusName, opts.legacyHoldFrom?.(r.enrollment_id))}
           </Tag>
         ),
       },
@@ -98,7 +105,29 @@ export function buildClassStudentsConfig(opts: {
         label: 'Giờ còn',
         numeric: true,
         sortable: true,
-        render: (r) => r.hours_left,
+        // Mig 980: giờ còn ≤ ngưỡng upsale thì tô cảnh báo.
+        render: (r) =>
+          r.below_threshold ? (
+            <Tag tone="warning">{formatNumber(r.hours_left)}</Tag>
+          ) : (
+            formatNumber(r.hours_left)
+          ),
+      },
+      {
+        key: 'expected_end',
+        label: 'Hết giờ dự kiến',
+        render: (r) =>
+          r.end_date ? (
+            '—'
+          ) : (
+            <span className="tabular">
+              {r.expected_end
+                ? formatDate(r.expected_end)
+                : r.hours_left > 0
+                  ? 'Chưa có lịch'
+                  : '—'}
+            </span>
+          ),
       },
     ],
     quickGroups: [

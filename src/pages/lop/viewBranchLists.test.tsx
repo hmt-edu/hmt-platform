@@ -69,6 +69,7 @@ vi.mock('./useClassData', () => ({
   useClassBoard: () => [],
   useClassOffCount: () => ({ data: 0 }),
   useClassCatalogs: () => ({ options: () => [] }),
+  useClassFormOptions: () => ({ data: undefined }),
   useClassGroupCounts: page,
   useClassPage: page,
   useRefreshClasses: () => () => undefined,

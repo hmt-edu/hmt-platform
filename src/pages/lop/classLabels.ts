@@ -81,12 +81,22 @@ export function classNotes(status: string, slotCount: number): ClassNotes {
   }
   if (status === 'DA_DUYET') {
     return {
+      // Soi UX Đào tạo vòng 2 dòng 140: lớp đã duyệt (thường là lớp riêng nạp) chưa có Time Table thì chưa có buổi để điểm danh, trừ giờ.
+      ...(slotCount === 0 && {
+        top: {
+          tone: 'warning' as const,
+          text: 'Lớp đã duyệt nhưng chưa có Time Table nên chưa sinh buổi: chưa điểm danh, chưa trừ giờ được. Bấm Sửa để thêm khung giờ.',
+        },
+      }),
       bottom:
         'Lớp đã duyệt: bấm Sửa để đổi Time Table (giáo viên, lịch học), CSKH phụ trách, sĩ số tối đa, mã lớp cũ, khung chương trình, bài bắt đầu, hình thức học, nhóm lớp. Thay đổi Time Table áp dụng từ ngày chọn, buổi đã diễn ra giữ nguyên.',
     };
   }
   return {};
 }
+
+/** Bảng Time Table chỉ đọc của lớp chưa có khung giờ nào (Soi UX Đào tạo vòng 2 dòng 141). */
+export const NO_TIME_TABLE_TEXT = 'Lớp chưa có Time Table.';
 
 /** Ô Nhóm lớp ở màn xem: chỉ tên nhóm hoặc câu này; hướng dẫn gắn nhóm chỉ ở màn tạo, sửa (A-30-24). */
 export const NO_GROUP_TEXT = 'Chưa thuộc nhóm nào';
@@ -125,10 +135,9 @@ export function recordSlotSummary(
             )
             .join(' · ')
         : 'Chưa có lịch học (chưa có Time Table)',
-    // Soi UX Đào tạo dòng 18: ô trống thống nhất theo quyết định anh Trường 26/11/2026 (DetailField):
-    // trường trống để trắng, không «—», không «Không có».
+    // Soi UX Đào tạo vòng 2 dòng 137: trống để trắng (anh chốt 26/11).
     rooms: join(uniq(sorted.map((x) => x.room_name)), ''),
     teachers: join(uniq(sorted.map((x) => x.teacher_name)), 'Chưa phân công'),
-    assistants: join(uniq(sorted.map((x) => x.assistant_name)), ''),
+    assistants: join(uniq(sorted.map((x) => x.assistant_name)), 'Không có'),
   };
 }

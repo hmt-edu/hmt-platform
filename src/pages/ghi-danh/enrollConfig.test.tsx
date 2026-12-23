@@ -36,3 +36,32 @@ describe('buildEnrollConfig: nút Xếp lớp', () => {
     expect(screen.queryByRole('button', { name: 'Xếp lớp' })).toBeNull();
   });
 });
+
+// Mig 1029 (Chat 11:27 23/12): Hoàn thành, Dừng không còn ở lớp nào thì cột Lớp hiện «Lớp đã học: …» thay «chưa có lớp», không có nút.
+describe('buildEnrollConfig: lớp đã học', () => {
+  const column = buildEnrollConfig(catalogs, access, vi.fn()).columns.find(
+    (c) => c.key === 'class',
+  );
+
+  it('Hoàn thành có lớp đã học: hiện «Lớp đã học: mã lớp», không «chưa có lớp», không nút Xếp lớp', () => {
+    const done = {
+      class_code: null,
+      status_code: 'HOAN_THANH',
+      past_class: { class_id: 'c1', class_code: 'CS9-LOP-GIA' },
+    } as unknown as EnrollmentRow;
+    render(<>{column?.render(done)}</>);
+    expect(screen.getByText('Lớp đã học: CS9-LOP-GIA')).toBeTruthy();
+    expect(screen.queryByText('chưa có lớp')).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Xếp lớp' })).toBeNull();
+  });
+
+  it('không biết lớp đã học thì vẫn «chưa có lớp»', () => {
+    const done = {
+      class_code: null,
+      status_code: 'DUNG',
+      past_class: null,
+    } as unknown as EnrollmentRow;
+    render(<>{column?.render(done)}</>);
+    expect(screen.getByText('chưa có lớp')).toBeTruthy();
+  });
+});

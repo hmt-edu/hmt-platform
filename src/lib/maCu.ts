@@ -23,3 +23,10 @@ export function maCuBiAn(ref: string | null | undefined): boolean {
   const v = (ref ?? '').trim();
   return v !== '' && maCuHienThi(v) !== v;
 }
+
+/** Mã cũ cho dòng phụ ở danh sách: chỉ hiện mã thật; mã đã che chỉ còn tiền tố loại lớp («LR») thì không hiện (không mang thông tin). */
+export function maCuDongPhu(ref: string | null | undefined): string | null {
+  const shown = maCuHienThi(ref);
+  if (shown === null || maCuBiAn(ref)) return null;
+  return /^LR$/i.test(shown) ? null : shown;
+}

@@ -32,7 +32,15 @@ export function buildTaskConfig(access: AccessView): ListConfig<TaskRow> {
         label: 'Mã phiếu',
         locked: true,
         primary: true,
-        render: (r) => <span className="font-medium">{r.code}</span>,
+        // Soi UX CSKH vòng hai dòng 4: mã là liên kết (Tab tới, Enter mở) và không gãy dòng, như danh sách ticket.
+        render: (r) => (
+          <FromLink
+            to={`/crm/phieu-nghiep-vu/${r.id}`}
+            className="font-medium whitespace-nowrap text-link hover:underline"
+          >
+            {r.code}
+          </FromLink>
+        ),
       },
       {
         key: 'type',

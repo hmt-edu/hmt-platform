@@ -97,3 +97,15 @@ describe('percentChipText', () => {
     expect(percentChipText('Đăng ký sớm 5% (đợt 1)', 5)).toBe('Đăng ký sớm 5% (đợt 1)');
   });
 });
+
+// Soi UX 23/12 (Bán hàng dòng 6): chip chính sách áp đúng mức ở màn tạo báo giá ghi «Anh chị em cùng học 5% · 5% (áp đúng mức)»,
+// gãy hai dòng. Nay chip chỉ ghi tên kèm mức một lần.
+describe('chip chính sách áp đúng mức', () => {
+  it('tên đã có mức: giữ nguyên tên, không thêm «· 5%»', () => {
+    expect(percentChipText('Anh chị em cùng học 5%', 5)).toBe('Anh chị em cùng học 5%');
+    expect(percentChipText('Ưu đãi lộ trình 10%', 10)).toBe('Ưu đãi lộ trình 10%');
+  });
+  it('tên chưa có mức: thêm mức một lần', () => {
+    expect(percentChipText('Đăng ký sớm', 5)).toBe('Đăng ký sớm 5%');
+  });
+});

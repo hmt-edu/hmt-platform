@@ -65,8 +65,7 @@ const T = {
     dialog: 'confirm',
     danger: true,
     title: 'Đóng lớp',
-    description:
-      'Đóng lớp khi lớp kết thúc. Bị chặn nếu còn học sinh còn giờ (hệ thống liệt kê tên).',
+    description: 'Lớp kết thúc: không còn học sinh còn giờ. Đóng lớp xong không mở lại được.',
   },
   HUY: {
     to: 'HUY',

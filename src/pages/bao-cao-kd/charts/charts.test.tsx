@@ -184,6 +184,25 @@ describe('Bộ biểu đồ dùng chung: dựng được và có tooltip', () =>
     expect(screen.getByText('Cuối kỳ')).toBeTruthy();
   });
 
+  it('Soi UX BC vòng hai (dòng 1): dải lấp đầy ghi số lớp máy chủ đếm theo nhóm, không đếm từng chấm', () => {
+    // Ba chấm (Đại, Hình của cùng nhóm và một lớp khác) nhưng máy chủ đếm 2 lớp: 1 vắng, 1 vừa.
+    inBc(
+      <StripChart
+        classes={[
+          { name: 'Lớp Giả Đại', fill: 0.3, size: '3 / 10', attendance: null },
+          { name: 'Lớp Giả Hình', fill: 0.4, size: '4 / 10', attendance: null },
+          { name: 'Lớp Giả 2', fill: 0.6, size: '6 / 10', attendance: null },
+        ]}
+        low={0.5}
+        high={0.9}
+        counts={[1, 1, 0]}
+      />,
+    );
+    expect(screen.getAllByText('1 lớp')).toHaveLength(2);
+    expect(screen.getByText('0 lớp')).toBeTruthy();
+    expect(screen.queryByText('2 lớp')).toBeNull();
+  });
+
   it('bản đồ nhiệt: ô chưa đủ kỳ có vân, nhóm nhỏ thì mờ và ghi «nhóm nhỏ»', () => {
     const { container } = inBc(
       <HeatGrid

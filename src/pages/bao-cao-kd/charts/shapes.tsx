@@ -452,8 +452,12 @@ export function StripChart({
   classes,
   low,
   high,
+  counts,
 }: {
   classes: StripClass[];
+  /** Số lớp ghi trên ba vùng (vắng, vừa, đông) do máy chủ đếm; thiếu thì đếm theo chấm. Mig 960 (Q-130): máy chủ đếm theo nhóm lớp
+   *  (Đại + Hình là một lớp) như thẻ «Lớp đang chạy», còn chấm vẫn là từng lớp. */
+  counts?: [number, number, number] | undefined;
   /** Ngưỡng lớp vắng (cân nhắc gộp) và lớp đông (mở thêm), từ tham số. */
   low: number;
   high: number;
@@ -467,7 +471,7 @@ export function StripChart({
         const top = 26;
         const bot = 22;
         const sx = (v: number) => L + ((W - L - R) * Math.min(v, STRIP_MAX)) / STRIP_MAX;
-        const z = [
+        const z = counts ?? [
           classes.filter((c) => c.fill < low).length,
           classes.filter((c) => c.fill >= low && c.fill <= high).length,
           classes.filter((c) => c.fill > high).length,

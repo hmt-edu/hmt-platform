@@ -20,6 +20,12 @@ describe('classNotes (câu theo tình trạng duyệt, LOP-02)', () => {
     expect(n.bottom).toMatch(/Lớp đã duyệt: bấm Sửa/);
     expect(n.top).toBeUndefined();
   });
+  it('Đã duyệt chưa có Time Table: cảnh báo đầu trang chưa sinh buổi (Soi UX vòng 2 dòng 140)', () => {
+    const n = classNotes('DA_DUYET', 0);
+    expect(n.top?.tone).toBe('warning');
+    expect(n.top?.text).toMatch(/chưa có Time Table nên chưa sinh buổi/);
+    expect(n.bottom).toMatch(/Lớp đã duyệt: bấm Sửa/);
+  });
   it('Đã đóng, Huỷ: chỉ còn xem', () => {
     expect(classNotes('DA_DONG', 3).top?.text).toBe('Lớp đã đóng, chỉ còn xem.');
     expect(classNotes('HUY', 0).top?.text).toBe('Lớp đã huỷ, chỉ còn xem.');
@@ -58,8 +64,7 @@ describe('recordSlotSummary (bốn ô tự sinh từ Time Table, LOP-02)', () =>
     const r = recordSlotSummary([]);
     expect(r.schedule).toBe('Chưa có lịch học (chưa có Time Table)');
     expect(r.teachers).toBe('Chưa phân công');
-    // Quyết định anh 26/11/2026: trường trống để trắng.
-    expect(r.assistants).toBe('');
+    expect(r.assistants).toBe('Không có');
     expect(r.rooms).toBe('');
   });
 });

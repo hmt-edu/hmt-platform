@@ -92,6 +92,14 @@ jobs:
       - run: npm ci
         timeout-minutes: 5
 
+      # Bản vá động không bị mất, migration không chạy sai thứ tự (23/12, vụ #1739): staging chạy db push --include-all nên migration
+      # số nhỏ hơn main mà gộp sau vẫn chạy SAU; db reset dưới đây chạy theo số nên không thấy. Script phát lại main rồi tới migration mới.
+      - name: Dò vá động và thứ tự migration (so với main)
+        if: github.event_name == 'pull_request'
+        run: |
+          git fetch --no-tags --depth=1 origin +refs/heads/main:refs/remotes/origin/main
+          npm run check:va-mat
+
       - name: Khởi động Supabase local (chỉ dịch vụ cần)
         # Bình thường khoảng 1,5 đến 2 phút. Thử lại có chờ tăng dần khi kho ảnh báo «Rate exceeded» (scripts/supabase-start-retry.sh, D28).
         timeout-minutes: 15

@@ -42,9 +42,14 @@ describe('Xuất kiểm tra đối soát (mig 870)', () => {
     expect(out.branches.CS4?.TONG_KIEM).toEqual({ kind: 'TONG_KIEM', tong: { co_hoi: 3 } });
     // Muối đi tới máy chủ ở mọi lời gọi nhưng KHÔNG nằm trong kết quả trả để tải về.
     expect(JSON.stringify(out)).not.toContain('muoi-thu-nghiem');
+    // Mig 985: legacy_rows_without_ref chỉ trả số đếm nên không cần muối.
+    const calls = rpcMock.mock.calls.filter((c) => c.length === 3);
+    const demKhongMa = calls.filter((c) => c[1] === 'legacy_rows_without_ref');
+    expect(demKhongMa.length).toBe(1);
+    expect(demKhongMa[0]?.[2]).toEqual({ p_branch_code: 'CS4' });
     expect(
-      rpcMock.mock.calls
-        .filter((c) => c.length === 3)
+      calls
+        .filter((c) => c[1] !== 'legacy_rows_without_ref')
         .every((c) => (c[2] as { p_salt: string }).p_salt === 'muoi-thu-nghiem'),
     ).toBe(true);
   });
