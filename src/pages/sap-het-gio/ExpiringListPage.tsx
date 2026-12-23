@@ -59,7 +59,7 @@ const EMPTY_STATE: ListState = {
  * Trạng thái khi mở màn (Soi UX Đào tạo dòng 162, Chat 23:23 23/12): mở sẵn chip Tình trạng «Hết giờ», «Sắp hết giờ» để không
  * hiện cả em còn nhiều giờ; bỏ được bằng dấu × hay «Xoá tất cả» (như chip «Tôi phụ trách» ở Cơ hội).
  */
-export const INITIAL_EXPIRING_STATE: ListState = {
+const INITIAL_EXPIRING_STATE: ListState = {
   ...EMPTY_STATE,
   quick: { status: ['HET_GIO', 'SAP_HET_GIO'] },
 };
