@@ -86,6 +86,9 @@ export function buildLeadFilters(state: ListState, today: Date = new Date()): Le
   // Lọc nhanh «Stage» (Soi UX 22/12, TS-L5 dòng 7, 30): như điều kiện Stage của Lọc nâng cao (cùng trường là HOẶC).
   const quickStages = (state.quick.stage ?? []).filter(Boolean);
   if (quickStages.length > 0) filters.stage = [...new Set(quickStages)];
+  // Lọc nhanh «Sale phụ trách» (Soi UX TS-01 dòng 7): như điều kiện Sale phụ trách của Lọc nâng cao (gộp HOẶC với điều kiện đó).
+  const quickOwners = (state.quick.owner ?? []).filter(Boolean);
+  if (quickOwners.length > 0) filters.owner_ids = [...new Set(quickOwners)];
 
   for (const cond of state.conditions) {
     const values = valuesOf(cond);

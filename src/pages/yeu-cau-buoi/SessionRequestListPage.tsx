@@ -27,13 +27,14 @@ import { buildLeadGroupTree } from '../lead/leadGroups';
 import { useLeadCatalogs } from '../lead/useCatalogs';
 import { useLeafRows } from '../lead/useLeadData';
 import { buildRequestConfig } from './requestConfig';
+import { CREATE_REQUEST_LABEL, requestCreateItems } from './createMenu';
 import {
   EMPTY_REQUEST_STATE,
   REQUEST_GROUP_FIELD_OF,
   buildRequestFilters,
   requestGroupFilter,
 } from './requestFilters';
-import type { RequestRow } from './requestLogic';
+import { kindName, targetText, whenText, type RequestRow } from './requestLogic';
 import {
   useApproveRequest,
   useRequestClashCheck,
@@ -42,6 +43,7 @@ import {
   useRequestGroupCounts,
   useRequestPage,
 } from './useRequestData';
+import { ShiftPreview } from './ShiftPreview';
 
 export function SessionRequestListPage() {
   const access = useAccess();
@@ -102,6 +104,8 @@ export function SessionRequestListPage() {
   const cancel = useCancelRequest();
   const [rejecting, setRejecting] = useState<RequestRow | null>(null);
   const [cancelling, setCancelling] = useState<RequestRow | null>(null);
+  // Soi UX YC-01 (dao-tao dòng 123): Duyệt mở hộp xác nhận nêu buổi sẽ tạo (củng cố: xem trước dời nhãn bài) trước khi gọi máy chủ.
+  const [confirming, setConfirming] = useState<RequestRow | null>(null);
   const [error, setError] = useState<string | null>(null);
   const canCreate = access.can('SESSION', 'TAO');
 
@@ -164,7 +168,7 @@ export function SessionRequestListPage() {
             size="sm"
             variant="primary"
             disabled={approve.isPending || clashCheck.isPending}
-            onClick={() => void startApprove(r)}
+            onClick={() => setConfirming(r)}
           >
             Duyệt
           </Button>
@@ -174,8 +178,13 @@ export function SessionRequestListPage() {
         </>
       )}
       {canCreate && (r.status_code === 'NHAP' || r.status_code === 'CHO_DUYET') && (
-        <Button size="sm" variant="text" onClick={() => setCancelling(r)}>
-          Huỷ
+        <Button
+          size="sm"
+          variant="text"
+          className={r.can_approve ? 'ml-4' : undefined}
+          onClick={() => setCancelling(r)}
+        >
+          Huỷ yêu cầu
         </Button>
       )}
       {r.status_code === 'CHO_DUYET' && !r.can_approve && (
@@ -214,10 +223,11 @@ export function SessionRequestListPage() {
           canCreate
             ? [
                 {
-                  label: 'Tạo yêu cầu buổi củng cố',
-                  icon: 'plus',
+                  // Soi UX 2 (SOI2_YC01_menu_mo): một nút mở menu Học bù, Củng cố, Bổ trợ.
+                  label: CREATE_REQUEST_LABEL,
                   primary: true,
-                  onClick: () => openFrom('/crm/yeu-cau-buoi/tao-cung-co'),
+                  onClick: () => undefined,
+                  menu: requestCreateItems(openFrom),
                 },
               ]
             : undefined
@@ -250,11 +260,25 @@ export function SessionRequestListPage() {
               }
         }
         emptyMessage={{
-          title: 'Chưa có yêu cầu buổi',
-          hint: 'Yêu cầu học bù, củng cố, bổ trợ do CSKH gửi sẽ hiện ở đây.',
+          title: 'Chưa có yêu cầu buổi nào',
+          hint: 'Bấm «Tạo yêu cầu» để xin học bù, củng cố hoặc bổ trợ cho một lớp.',
         }}
       />
       <RejectDialog row={rejecting} onClose={() => setRejecting(null)} />
+      <ConfirmDialog
+        open={confirming !== null}
+        onOpenChange={(o) => !o && setConfirming(null)}
+        title={confirming ? `Duyệt ${confirming.code}?` : 'Duyệt yêu cầu buổi?'}
+        description={confirming ? <ApprovePreview row={confirming} /> : undefined}
+        confirmLabel="Duyệt"
+        cancelLabel="Quay lại"
+        busy={approve.isPending || clashCheck.isPending}
+        onConfirm={() => {
+          const row = confirming;
+          setConfirming(null);
+          if (row) void startApprove(row);
+        }}
+      />
       <ConfirmDialog
         open={clashing !== null}
         onOpenChange={(o) => !o && setClashing(null)}
@@ -351,5 +375,25 @@ function RejectBody({ row, onClose }: { row: RequestRow; onClose: () => void }) 
         />
       </div>
     </FormDialog>
+  );
+}
+
+/** Nội dung hộp xác nhận Duyệt: buổi sẽ tạo; củng cố chèn vào lịch lớp nên kèm bảng dời nhãn bài (R-BUOI-04). */
+function ApprovePreview({ row }: { row: RequestRow }) {
+  return (
+    <span className="flex flex-col gap-2">
+      <span>
+        Tạo buổi {kindName(row.kind).toLowerCase()} cho lớp {row.class_code}: {whenText(row)}
+        {row.room_name ? ` · ${row.room_name}` : ''}
+        {row.teacher_name ? ` · ${row.teacher_name}` : ''}.
+      </span>
+      <span>Học sinh: {targetText(row)}.</span>
+      {row.kind === 'CUNG_CO' && (
+        <>
+          <span>Buổi củng cố chèn vào lịch lớp; các buổi sau lùi số buổi.</span>
+          <ShiftPreview classId={row.class_id} date={row.session_date} start={row.start_time} />
+        </>
+      )}
+    </span>
   );
 }

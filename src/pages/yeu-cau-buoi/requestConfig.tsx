@@ -32,12 +32,13 @@ export function buildRequestConfig(
       render: (r) => <span className="font-medium whitespace-nowrap">{r.code}</span>,
     },
     { key: 'kind', label: 'Loại', render: (r) => kindName(r.kind) },
-    { key: 'target', label: 'Học sinh', render: (r) => targetText(r) },
+    // Soi UX 2 (SOI2_YC01_co_yeu_cau): Lớp đứng trước Học sinh.
     {
       key: 'class',
       label: 'Lớp',
       render: (r) => <span className="whitespace-nowrap">{r.class_code}</span>,
     },
+    { key: 'target', label: 'Học sinh', render: (r) => targetText(r) },
     {
       key: 'when',
       label: 'Ngày giờ',
