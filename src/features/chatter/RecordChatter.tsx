@@ -1,6 +1,5 @@
 // Nối Chatter (CHUNG-22) với cơ sở dữ liệu: ghi chú (app.record_notes), lịch sử (app.record_history),
 // gửi ghi chú có nhắc tên (app.add_note_mentioning), gợi ý đồng nghiệp (app.mention_candidates).
-import { RECORD_SUMMARY_ROOT } from '../record360/useRecordSummary';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useMemo, useState, type ReactNode } from 'react';
 import { FORBIDDEN_CODE, HmtError, rpc, useDb } from '../../lib/db';
@@ -8,6 +7,7 @@ import { Button } from '../../ui/Button';
 import { Chatter, type ChatterEntry, type ChatterFocus, type Person } from '../../ui/Chatter';
 import { useToast } from '../../ui/toastContext';
 import { LogContactDialog } from '../contacts/LogContactDialog';
+import { useAfterContactSaved } from './useAfterContactSaved';
 import {
   buildEntries,
   type CandidateRow,
@@ -52,6 +52,7 @@ export function RecordChatter({
   const queryClient = useQueryClient();
   const queryKey = ['chatter', entityType, entityId];
   const toast = useToast();
+  const afterContactSaved = useAfterContactSaved(queryKey);
   const contacts = CONTACT_ENTITIES.includes(entityType);
   const [logging, setLogging] = useState(false);
   // Lưu liên hệ xong chuyển sang bộ lọc «Liên hệ» để thấy ngay dòng vừa lưu (kiểm staging 22/12).
@@ -137,10 +138,8 @@ export function RecordChatter({
           onClose={() => setLogging(false)}
           onSaved={async () => {
             // Soi UX 22/12 (KH-L1 dòng 5): ô «Lần liên hệ cuối» ở đầu hồ sơ đổi ngay sau khi lưu liên hệ.
-            await Promise.all([
-              queryClient.invalidateQueries({ queryKey }),
-              queryClient.invalidateQueries({ queryKey: [RECORD_SUMMARY_ROOT] }),
-            ]);
+            // Tester 23/12 L4: hẹn lần sau tạo lịch hẹn, nên khối «Hoạt động sắp tới» cũng làm mới.
+            await afterContactSaved();
             toast({ title: 'Đã lưu liên hệ.' });
             setSavedFocus((f) => ({ target: 'contacts', seq: (f?.seq ?? 0) - 1 }));
           }}
