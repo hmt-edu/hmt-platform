@@ -130,3 +130,27 @@ export function rejectedByAccountant(
 ): boolean {
   return lastRejection(record)?.event.from_status === 'CHO_KE_TOAN';
 }
+
+/** Soi UX BH dòng 13 (UX-G03, phần Phiếu thu): «Trình quản lý» → «Duyệt (chuyển Kế toán)» → «Duyệt phiếu thu» từng hiện cùng một chỗ,
+ *  bấm đúp là qua luôn bước sau. Người đang xem có nút duyệt thì chỗ đầu hàng là chữ trạng thái, nút duyệt lùi sang phải. Khác: null. */
+export function approveSpotNote(
+  record: Pick<ReceiptRecord, 'status_code' | 'approval_route' | 'is_opening_debt'>,
+  canApprove: boolean,
+): string | null {
+  if (!canApprove) return null;
+  if (record.status_code === 'DA_GUI')
+    return `Đã trình · chờ ${record.approval_route === 'TRUONG_CS' ? 'Trưởng cơ sở' : 'quản lý'} duyệt`;
+  if (record.status_code === 'CHO_KE_TOAN')
+    return record.is_opening_debt
+      ? 'Đã gửi · chờ Kế toán duyệt'
+      : 'Quản lý đã duyệt · chờ Kế toán duyệt';
+  return null;
+}
+
+/** Hộp duyệt: người duyệt cũng là người lập phiếu thì nói rõ (Soi UX BH dòng 13). */
+export function approvingOwnReceipt(
+  record: Pick<ReceiptRecord, 'created_by'>,
+  meId: string | null | undefined,
+): boolean {
+  return !!meId && record.created_by === meId;
+}

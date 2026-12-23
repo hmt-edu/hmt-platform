@@ -85,8 +85,47 @@ function errorDetail(error: unknown): string {
   return text.slice(0, DETAIL_MAX_LENGTH);
 }
 
+// Chờ vài giây rồi mới tự tải lại khi lỗi tải tệp màn: lúc bản mới đang lan trên Cloudflare, tải lại ngay thường gặp lại đúng lỗi đó
+// (Soi UX 23/12: mở Đơn hàng lúc staging đang lên bản, tự tải lại vẫn lỗi, bấm Thử lại vài giây sau mới vào được).
+const CHUNK_RELOAD_DELAY_MS = 3_000; // allow-number: thời gian chờ kỹ thuật trước khi tải lại, không phải số nghiệp vụ
+
+function reloadPage(error: unknown) {
+  // Lỗi tải tệp màn: chữa tệp hỏng trong bộ nhớ đệm trước, không thì tải lại vẫn lấy bản hỏng (Ra soát 15:39 22/12).
+  const repair = isChunkLoadError(error)
+    ? repairBrokenAssets(assetUrls(error))
+    : Promise.resolve(0);
+  void repair.finally(() => window.location.reload());
+}
+
+/**
+ * Lỗi tải tệp màn ngay sau khi đưa bản mới lên (bản chính sẽ gặp sau mỗi lần deploy): câu dễ hiểu và nút Tải lại, không hiện
+ * câu lỗi kỹ thuật «Failed to fetch dynamically imported module…» (vết lỗi vẫn ghi ở Console).
+ */
+function UpdatedVersionView({ error }: { error: unknown }) {
+  return (
+    <StateView
+      kind="error"
+      title="Hệ thống vừa cập nhật"
+      actions={
+        <>
+          <Button variant="primary" onClick={() => reloadPage(error)}>
+            Tải lại
+          </Button>
+          <ButtonLink to="/">Về trang chủ</ButtonLink>
+        </>
+      }
+    >
+      Trang đang mở là bản cũ hoặc bản mới chưa tải xong. Bấm Tải lại sau vài giây; nếu vẫn thấy
+      trang này, báo quản trị viên.
+    </StateView>
+  );
+}
+
 /** CHUNG-17 · Lỗi hệ thống: thông báo dễ hiểu, kèm mã lỗi để báo IT. */
-export function RouteErrorPage({ reload }: { reload?: () => void } = {}) {
+export function RouteErrorPage({
+  reload,
+  reloadDelayMs = CHUNK_RELOAD_DELAY_MS,
+}: { reload?: () => void; reloadDelayMs?: number } = {}) {
   const error = useRouteError();
   // Ghi ra Console để người hỗ trợ xem được cả vết lỗi (B-27-05).
   useEffect(() => {
@@ -96,12 +135,17 @@ export function RouteErrorPage({ reload }: { reload?: () => void } = {}) {
   // 60 giây), không cần kiểm index.html vì khung lỗi đã hiện nên không còn lần chuyển trang nào để chặn. Lần sau vẫn lỗi thì giữ
   // khung này với nút «Thử lại».
   useEffect(() => {
+    const doReload = reload ?? (() => window.location.reload());
+    // Không huỷ hẹn giờ khi hiệu ứng chạy lại: lần chạy sau bị dấu sessionStorage chặn, huỷ thì mất luôn lần tải lại duy nhất.
     void reloadOnStaleChunk(error, {
       isNewVersion: () => Promise.resolve(true),
-      ...(reload ? { reload } : {}),
+      reload: () => {
+        setTimeout(doReload, reloadDelayMs);
+      },
     });
-  }, [error, reload]);
+  }, [error, reload, reloadDelayMs]);
   if (isRouteErrorResponse(error) && error.status === HTTP_NOT_FOUND) return <NotFoundView />;
+  if (isChunkLoadError(error)) return <UpdatedVersionView error={error} />;
   const detail = errorDetail(error);
   return (
     <StateView
@@ -109,16 +153,7 @@ export function RouteErrorPage({ reload }: { reload?: () => void } = {}) {
       title="Có lỗi xảy ra"
       actions={
         <>
-          <Button
-            variant="primary"
-            onClick={() => {
-              // Lỗi tải tệp màn: chữa tệp hỏng trong bộ nhớ đệm trước, không thì Thử lại vẫn lấy bản hỏng (Ra soát 15:39 22/12).
-              const repair = isChunkLoadError(error)
-                ? repairBrokenAssets(assetUrls(error))
-                : Promise.resolve(0);
-              void repair.finally(() => window.location.reload());
-            }}
-          >
+          <Button variant="primary" onClick={() => reloadPage(error)}>
             Thử lại
           </Button>
           <ButtonLink to="/">Về trang chủ</ButtonLink>

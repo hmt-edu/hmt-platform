@@ -10,7 +10,7 @@ import { Button } from '../../ui/Button';
 import { Tag } from '../../ui/Data';
 import { ConfirmDialog, FormDialog } from '../../ui/Dialogs';
 import { Field } from '../../ui/Field';
-import { StateView } from '../../ui/Feedback';
+import { Alert, StateView } from '../../ui/Feedback';
 import { OptionalSelect } from '../../ui/OptionalSelect';
 import { ListScreen } from '../../list/ListScreen';
 import { isPlainObject, useListMemory, useRememberedListState } from '../../list/listMemory';
@@ -28,6 +28,7 @@ import {
   nextVersion,
   yearLabel,
   yearOptions,
+  type FrameFilters,
   type FrameRow,
 } from './frameLogic';
 import {
@@ -112,6 +113,17 @@ export function CurriculumFramePage() {
     [grouped, counts.data, state.group, leaves.leaves, leaves.more],
   );
   const query = grouped ? counts : frames;
+  // QT-L4 (soi UX 22/12): chưa có khung Đang dùng (theo Môn, Khối, Cấp độ, Năm đang lọc) thì cảnh báo, vì tạo lớp mới không có khung để chọn.
+  const activeFilters: FrameFilters = { ...filters, status: ['DANG_DUNG'] };
+  delete activeFilters.search;
+  const active = useFrames(activeFilters, 0, canView);
+  const noActive = active.isSuccess && active.data.total === 0;
+  const scopeText = [
+    filters.subject ? catalogs.name('SUBJECT', filters.subject) : null,
+    filters.grade ? catalogs.name('GRADE', filters.grade) : null,
+  ]
+    .filter(Boolean)
+    .join(' ');
 
   async function confirmStop() {
     if (!stopping) return;
@@ -243,6 +255,12 @@ export function CurriculumFramePage() {
   const rows = frames.data?.rows ?? [];
   return (
     <PageFrame>
+      {noActive && (
+        <Alert tone="warning">
+          Chưa có khung đang dùng{scopeText ? ` cho ${scopeText}` : ''}. Tạo lớp mới sẽ không có
+          khung để chọn.
+        </Alert>
+      )}
       <ListScreen
         config={config}
         state={state}

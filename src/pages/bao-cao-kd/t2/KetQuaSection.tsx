@@ -233,7 +233,7 @@ export function KetQuaCards({ kq }: { kq: Section<KetQua> }) {
         title={staff ? staffTitle(staff) : undefined}
         tools={
           staff ? undefined : (
-            <DataChip why="Hàm báo cáo chưa trả mục tiêu và số đạt theo từng nhân viên (mục tiêu ở Cấu hình › Mục tiêu tháng)." />
+            <DataChip why="Chưa có mục tiêu và số đạt theo từng nhân viên (mục tiêu nhập ở Cấu hình › Mục tiêu tháng)." />
           )
         }
         foot="Mục tiêu nhân viên do trưởng cơ sở nhập theo tháng"
