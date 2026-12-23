@@ -23,7 +23,7 @@ const columns: Column<Row>[] = [
   },
 ];
 
-function table(rows: Row[], loading: boolean) {
+function table(rows: Row[], loading: boolean, scopeKey?: string) {
   return (
     <Table<Row>
       caption="Gói bán"
@@ -32,6 +32,7 @@ function table(rows: Row[], loading: boolean) {
       rowKey={(r) => r.id}
       rowLabel={(r) => r.code}
       loading={loading}
+      scopeKey={scopeKey}
       empty="Trống"
     />
   );
@@ -53,5 +54,27 @@ describe('Bảng đang tải lại', () => {
     render(table([], true));
     expect(document.querySelector('.animate-pulse')).not.toBeNull();
     expect(screen.queryByText('Trống')).toBeNull();
+  });
+
+  it('dòng cũ đang mờ thì không bấm được (không chọn, không bấm nhầm sang bộ lọc mới)', () => {
+    const view = render(table(ROWS, false));
+    view.rerender(table(ROWS, true));
+    const body = screen.getByRole('table').querySelector('tbody');
+    expect(body?.className).toContain('pointer-events-none');
+    view.rerender(table(ROWS, false));
+    expect(screen.getByRole('table').querySelector('tbody')?.className).not.toContain(
+      'pointer-events-none',
+    );
+  });
+
+  it('đổi cơ sở mà đang tải thì hiện khung chờ, không giữ dòng của cơ sở cũ', () => {
+    const view = render(table(ROWS, false, 'CS1'));
+    view.rerender(table(ROWS, true, 'CS2'));
+    expect(screen.queryByText('LC-ANH-K05K06')).toBeNull();
+    expect(document.querySelector('.animate-pulse')).not.toBeNull();
+    view.rerender(table(ROWS, false, 'CS2'));
+    expect(screen.getByText('LC-ANH-K05K06')).toBeTruthy();
+    view.rerender(table(ROWS, true, 'CS2'));
+    expect(screen.getByText('LC-ANH-K05K06')).toBeTruthy();
   });
 });

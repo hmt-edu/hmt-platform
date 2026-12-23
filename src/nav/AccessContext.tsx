@@ -68,6 +68,12 @@ export function AccessProvider({ children }: { children: ReactNode }) {
   return <AccessContext.Provider value={value}>{children}</AccessContext.Provider>;
 }
 
+/** Cơ sở đang chọn ở thanh trên; ngoài AccessProvider (cổng GV, kiểm thử) thì null. Bảng chung dùng để biết khi nào đổi cơ sở. */
+// eslint-disable-next-line react-refresh/only-export-components -- hook đi cùng provider
+export function useSelectedBranchOrNull(): string | null {
+  return useContext(AccessContext)?.selectedBranch ?? null;
+}
+
 // eslint-disable-next-line react-refresh/only-export-components -- hook đi cùng provider
 export function useAccess(): AccessContextValue {
   const value = useContext(AccessContext);
