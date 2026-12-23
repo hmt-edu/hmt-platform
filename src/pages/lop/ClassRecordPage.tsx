@@ -7,7 +7,7 @@ import { useCrumbTail } from '../../layout/CrumbTail';
 import { ClassChatter } from './ClassChatter';
 import { Button } from '../../ui/Button';
 import { HmtError, errorOf, useDb } from '../../lib/db';
-import { formatDate } from '../../lib/format';
+import { formatDate, formatDateWeekday } from '../../lib/format';
 import { useAccess } from '../../nav/AccessContext';
 import { DetailField, DetailSection, RecordDetail } from '../../record/Detail';
 import { Tag } from '../../ui/Data';
@@ -269,13 +269,17 @@ function ClassView({ record }: { record: ClassRecord }) {
             />
           </DetailSection>
           <DetailSection title="Thời gian và địa điểm">
-            <DetailField mode="view" label="Khai giảng" value={formatDate(record.start_date)} />
+            <DetailField
+              mode="view"
+              label="Khai giảng"
+              value={formatDateWeekday(record.start_date)}
+            />
             <DetailField
               mode="view"
               label="Kết thúc dự kiến"
               value={
                 record.expected_end_date
-                  ? formatDate(record.expected_end_date)
+                  ? formatDateWeekday(record.expected_end_date)
                   : record.slots.length === 0
                     ? 'chưa tính (chưa có thời khoá biểu)'
                     : 'chưa tính'
@@ -285,7 +289,7 @@ function ClassView({ record }: { record: ClassRecord }) {
             <DetailField mode="view" label="Phòng học" value={summary.rooms} />
             <DetailField mode="view" label="Giáo viên" value={summary.teachers} />
             <DetailField mode="view" label="Trợ giảng" value={summary.assistants} />
-            <DetailField mode="view" label="Số buổi" value={record.total_sessions} />
+            <DetailField mode="view" label="Tổng số buổi" value={record.total_sessions} />
             <DetailField
               mode="view"
               label="Sĩ số tối đa"
@@ -358,7 +362,7 @@ function ClassView({ record }: { record: ClassRecord }) {
                 assistant: (x) => x.assistant_name ?? '',
                 room: (x) => x.room_name ?? '',
                 repeat: (x) => (x.repeat_weeks > 1 ? `Mỗi ${x.repeat_weeks} tuần` : 'Hàng tuần'),
-                first: (x) => formatDate(x.first_date),
+                first: (x) => formatDateWeekday(x.first_date),
               }}
             />
             {notes.bottom && <p className="text-caption text-fg-muted">{notes.bottom}</p>}
@@ -393,7 +397,7 @@ function ClassView({ record }: { record: ClassRecord }) {
               : pending.description
           }
           confirmLabel={pending.label}
-          // Soi UX LOP-06: nút đóng hộp là «Quay lại», không lẫn với «Huỷ lớp».
+          // Soi UX Đào tạo dòng 21: «Quay lại», không «Huỷ» cạnh hành động «Huỷ lớp».
           cancelLabel="Quay lại"
           tone={pending.danger ? 'danger' : 'primary'}
           busy={busy}

@@ -59,3 +59,11 @@ Mọi PR dưới đây là PR của Code D; cột «PR» ghi số PR. Cờ mặc
 - Chat 10:22 (Code B kiểm staging, Soi UX Đào tạo dòng 68). `app.expiring_group_counts` nhận thêm trường nhóm `branch` (cơ sở của lớp), `class` (lớp); vá trên thân đang chạy. `app.expiring_group_label` (chép bản 614) trả tên cơ sở, mã lớp.
 - Giao diện: Group By Tình trạng, Cơ sở, Lớp; lọc nâng cao Cơ sở (người xem nhiều cơ sở) gửi `branch_id` (mig 940 đã nhận). Lớp: tìm theo mã lớp và nhóm theo Lớp (chưa có ô chọn lớp riêng).
 - Kiểm thử: `1027_sap_het_gio_nhom_co_so_lop`, `expiringLogic.test.ts`.
+
+## Buổi «Không có em học» (migration 1032, Code D 23/12/2026)
+
+- Chat 11:41, 12:09 (Soi UX Đào tạo vòng 2 dòng 143). Buổi Chốt lịch / Hoàn thành có 0 dòng điểm danh đang hiệu lực (vd lớp riêng mà em duy nhất đang Bảo lưu, R-GD-09, R-GIO-03) mang nhãn `KHONG_CO_EM` «Không có em học» (tone neutral), thay mọi nhãn hạn và việc; giữ Dạy thay, Cần xếp giáo viên.
+- Vá trên thân đang chạy: `app.session_labels` (trả nhãn và dừng), `app.session_reminders` (không nhắc), `app.session_fields` (Tiến độ việc «Không có em học», không Hạn hoàn tất, không Báo cáo lớp).
+- Không đổi tình trạng buổi, không đụng trừ giờ, dấu Đúng hạn/Trễ hạn, công giáo viên (Chat hỏi anh, Q-154).
+- Giao diện: CRM lọc nhãn «Không có em học»; Trang chủ cổng Giáo viên ghi «Không có em học» thay «Còn thiếu».
+- Kiểm thử: `1032_buoi_khong_co_em_hoc`, `homeDashboardLogic.test.ts`.

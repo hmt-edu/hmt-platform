@@ -1,7 +1,7 @@
 // LOP-08 Lịch tuần cơ sở (khuôn K05): mọi buổi trong tuần theo phòng hoặc theo giáo viên; trùng phòng, trùng giáo viên chỉ cảnh báo, không chặn
 // (R-LOP-08); hai lớp cùng nhóm cùng màu viền (R-LOP-14). Dữ liệu một lần gọi app.week_sessions cho cả tuần.
 import { useMemo, useState } from 'react';
-import { Link } from 'react-router';
+import { FromLink } from '../../layout/FromLink';
 import { ListForbidden } from '../../list/ListForbidden';
 import { listForbiddenOf } from '../../list/forbiddenSpec';
 import { Button } from '../../ui/Button';
@@ -12,7 +12,6 @@ import { vnDayBounds } from '../../lib/vnDay';
 import { useAccess } from '../../nav/AccessContext';
 import { Tag } from '../../ui/Data';
 import { WEEKDAY_LABEL, timeText } from './classLabels';
-import { classPath } from './classConfig';
 import {
   addDays,
   buildRows,
@@ -24,15 +23,29 @@ import {
 } from './weekLogic';
 import { useWeekSessions } from './useClassData';
 
+/** Mã lớp dài: cho phép xuống dòng ngay sau mỗi dấu «-» thay vì giữa chữ. */
+function codeBreaks(code: string) {
+  return code.split('-').map((part, i, all) => (
+    <span key={i}>
+      {part}
+      {i < all.length - 1 && (
+        <>
+          -<wbr />
+        </>
+      )}
+    </span>
+  ));
+}
+
 export function WeekCalendarPage() {
   const access = useAccess();
   const today = vnDayBounds().dateKey;
   const [start, setStart] = useState(() => weekStart(today));
   const [by, setBy] = useState<GroupBy>('ROOM');
   const branches = access.viewableBranches;
-  const [chosen, setChosen] = useState<string | undefined>(undefined);
-  const branchId =
-    chosen ?? (access.selectedBranch !== 'all' ? access.selectedBranch : access.defaultBranchId);
+  // Soi UX Đào tạo vòng 2 dòng 146 (Chat 11:41): cơ sở của lịch theo ô «Cơ sở đang xem» ở thanh trên; thanh trên là Tất cả thì lấy cơ sở
+  // mặc định; chọn ở đây thì đổi luôn thanh trên (một nguồn, không lệch nhau).
+  const branchId = access.selectedBranch !== 'all' ? access.selectedBranch : access.defaultBranchId;
   const days = useMemo(() => weekDays(start), [start]);
   const query = useWeekSessions(branchId, days[0] ?? start, days[6] ?? start);
   const sessions = useMemo(() => query.data ?? [], [query.data]);
@@ -72,7 +85,7 @@ export function WeekCalendarPage() {
               aria-label="Cơ sở"
               className="h-control rounded-control border border-border bg-surface px-2"
               value={branchId ?? ''}
-              onChange={(e) => setChosen(e.target.value)}
+              onChange={(e) => access.setSelectedBranch(e.target.value)}
             >
               {branches.map((b) => (
                 <option key={b.id} value={b.id}>
@@ -154,12 +167,13 @@ export function WeekCalendarPage() {
                             className="rounded-control border border-border bg-surface p-1.5"
                             style={{ borderLeft: `4px solid ${groupColor(s.group_id)}` }}
                           >
-                            <Link
-                              to={classPath(s.class_id)}
+                            {/* Soi UX Đào tạo vòng 2 dòng 147: thẻ mở chi tiết buổi (từ buổi có lối sang lớp); mã lớp ngắt ở dấu «-». */}
+                            <FromLink
+                              to={`/crm/buoi-hoc/${s.session_id}`}
                               className="font-medium text-link hover:underline"
                             >
-                              {s.class_code}
-                            </Link>
+                              {codeBreaks(s.class_code)}
+                            </FromLink>
                             <div className="text-caption text-fg-muted">
                               {timeText(s.start_time)}–{timeText(s.end_time)}
                               {by === 'ROOM'

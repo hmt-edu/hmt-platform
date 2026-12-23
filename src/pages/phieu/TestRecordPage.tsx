@@ -25,7 +25,12 @@ import type { StageStep } from '../../ui/Stage';
 import { useToast } from '../../ui/toastContext';
 import { useLeadCatalogs } from '../lead/useCatalogs';
 import { TEST_FIELD_LABELS, testHistoryValue } from './testHistory';
-import { ACTIONS_BY_STATUS, STEP_BACK_TARGET, stepBackNeedsReason } from './testLogic';
+import {
+  ACTIONS_BY_STATUS,
+  STEP_BACK_TARGET,
+  stepBackNeedsReason,
+  testRecordTitle,
+} from './testLogic';
 import { RescheduleTestDialog, ResultDialog, TextReasonDialog } from './TestDialogs';
 import { OrNone, TestCard } from './TestCard';
 import { TestAttachments } from './TestAttachments';
@@ -148,9 +153,7 @@ function TestView({ record }: { record: TestRecord }) {
   const staff = useAssignableStaff('STUDENT_TEST', record.branch_id, editing && canAssign);
   const staffOptions = (staff.data ?? []).map((s) => ({ value: s.id, label: s.display_name }));
 
-  const title = [record.student_name, record.subject, record.mode, record.level]
-    .filter(Boolean)
-    .join(' · ');
+  const title = testRecordTitle(record);
   useCrumbTail(`${record.code} · ${record.student_name}`);
 
   const appointments = useOpportunityAppointments({
