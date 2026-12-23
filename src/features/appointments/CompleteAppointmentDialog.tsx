@@ -6,7 +6,8 @@ import { FormDialog } from '../../ui/Dialogs';
 import { Field, INPUT_CLASS, TextAreaField } from '../../ui/Field';
 import { DateInput } from '../../ui/Inputs';
 import { OptionalSelect } from '../../ui/OptionalSelect';
-import { combineVn } from './appointmentTime';
+import { Chips } from './Chips';
+import { QUICK_HOURS, combineVn, parseTime, quickDays } from './appointmentTime';
 import {
   CALL_ACTIVITY,
   RESULT_REQUIRED_SETTING,
@@ -78,6 +79,11 @@ function Body({
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const nextAt = combineVn(draft.nextDate, draft.nextTime);
+  // Soi UX TS dòng 23: «Hẹn lần sau» có chọn nhanh ngày, giờ như hộp Tạo lịch hẹn (dùng chung Chips, quickDays).
+  const days = quickDays();
+  const pickedDay =
+    days.find((d) => draft.nextDate && d.date.getTime() === draft.nextDate.getTime())?.label ??
+    null;
   const settingOn = useBoolSetting(RESULT_REQUIRED_SETTING);
   const required = resultRequired(target.activityCode, target.isAutoReminder, settingOn);
   const errors = completeErrors(required, draft, nextAt, new Date());
@@ -146,6 +152,20 @@ function Body({
           )}
         </Field>
       </div>
+      <Chips
+        label="Chọn nhanh ngày"
+        items={days.map((d) => ({ key: d.label, label: d.label }))}
+        selected={pickedDay}
+        onPick={(key) =>
+          setDraft((s) => ({ ...s, nextDate: days.find((d) => d.label === key)?.date ?? null }))
+        }
+      />
+      <Chips
+        label="Chọn nhanh giờ"
+        items={QUICK_HOURS.map((h) => ({ key: h, label: h }))}
+        selected={parseTime(draft.nextTime) !== null ? draft.nextTime : null}
+        onPick={(h) => setDraft((s) => ({ ...s, nextTime: h }))}
+      />
       {show && errors.next ? (
         <p className="text-caption text-on-danger-subtle">{errors.next}</p>
       ) : (
