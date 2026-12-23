@@ -295,7 +295,7 @@ describe('D-23-50, D-23-51: ghi danh Chờ xếp lớp chỉ chọn được ở
   });
 });
 
-describe('Nhãn lớp mới (mig 988, Soi UX CSKH)', () => {
+describe('Nhãn lớp mới (mig 1035, Soi UX CSKH)', () => {
   it('ghép mã, lịch, giáo viên, số chỗ còn', () => {
     expect(
       classOptionLabel({

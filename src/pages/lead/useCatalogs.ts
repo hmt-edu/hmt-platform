@@ -202,7 +202,7 @@ export type LeadCatalogs = {
   renewOf?: (code: string) => string | undefined;
   /** Mục này bắt buộc ghi chú khi chọn ("Khác" của lý do huỷ). */
   requiresNote: (catalog: string, code: string | null | undefined) => boolean;
-  /** Vai trò khai cho mục (extra.roles, mig 988: đội ticket); không khai thì undefined. */
+  /** Vai trò khai cho mục (extra.roles, mig 1035: đội ticket); không khai thì undefined. */
   rolesOf?: (catalog: string, code: string | null | undefined) => string[] | undefined;
   campaigns: { value: string; label: string }[];
   campaignName: (id: string | null | undefined) => string | undefined;

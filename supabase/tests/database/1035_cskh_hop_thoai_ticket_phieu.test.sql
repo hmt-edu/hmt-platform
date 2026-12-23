@@ -1,4 +1,4 @@
--- Mig 988 (Soi UX CSKH): lớp mới kèm lịch, giáo viên; xem trước hạn khi phân loại lại; người bị khiếu nại gồm giáo viên; người phụ trách theo đội. Dữ liệu giả. Phần dựng chép từ bài 226.
+-- Mig 1035 (thay 988) (Soi UX CSKH): lớp mới kèm lịch, giáo viên; xem trước hạn khi phân loại lại; người bị khiếu nại gồm giáo viên; người phụ trách theo đội. Dữ liệu giả. Phần dựng chép từ bài 226.
 begin;
 create extension if not exists pgtap with schema extensions;
 select no_plan();

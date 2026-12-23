@@ -111,10 +111,10 @@ export function TicketRecordPage() {
   const ticket = record.data?.ticket;
   const taskFields = useTaskFields(taskOpen && ticket?.business_type === 'CAP_NHAT_HO_SO');
   const assignees = useTicketAssignees(ticket?.branch_id ?? null, assignOpen);
-  // Mig 988: người bị khiếu nại gồm giáo viên, trợ giảng (giáo viên của lớp học sinh xếp trước).
+  // Mig 1035: người bị khiếu nại gồm giáo viên, trợ giảng (giáo viên của lớp học sinh xếp trước).
   const complaintSubjects = useComplaintSubjects(ticket?.id ?? null, complaintOpen);
   const reclassDue = useReclassDuePreview(ticket?.id ?? null, reclass, reclassOpen);
-  // Mig 988: đội đã chọn khai vai trò (TICKET_TEAM.extra.roles) thì chỉ hiện người có vai trò đó; chưa khai thì hiện mọi người.
+  // Mig 1035: đội đã chọn khai vai trò (TICKET_TEAM.extra.roles) thì chỉ hiện người có vai trò đó; chưa khai thì hiện mọi người.
   const teamRoles = catalogs.rolesOf?.('TICKET_TEAM', team);
   const assigneeChoices = (assignees.data ?? []).filter(
     (p) =>
@@ -1159,7 +1159,7 @@ export function TicketRecordPage() {
           placeholder="Chọn mức độ"
         />
         {reclassDue.data && (
-          // Mig 988 (Soi UX CSKH dòng 39): xem trước hạn mới trước khi lưu (cùng công thức với lúc lưu).
+          // Mig 1035 (Soi UX CSKH dòng 39): xem trước hạn mới trước khi lưu (cùng công thức với lúc lưu).
           <p className="text-caption text-fg-muted">
             Hạn phản hồi mới: {formatDateTime(reclassDue.data.response_due_at)} · Hạn xử lý mới:{' '}
             {formatDateTime(reclassDue.data.resolve_due_at)}

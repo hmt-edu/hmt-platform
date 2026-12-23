@@ -30,7 +30,7 @@ export type TaskOptions = {
     subject_code: string;
     seats_left: number | null;
     upcoming: { date: string; session_no: number }[];
-    /** Mig 988: lịch, giáo viên của lớp. */
+    /** Mig 1035: lịch, giáo viên của lớp. */
     schedule_text?: string | null;
     teacher_names?: string | null;
   }[];

@@ -115,7 +115,7 @@ export function useTicketAssignees(branchId: string | null, enabled: boolean) {
   });
 }
 
-/** Hạn mới nếu lưu Phân loại lại (app.preview_ticket_reclass_due, mig 988): cùng công thức với lúc lưu; lựa chọn chưa hợp lệ thì null. */
+/** Hạn mới nếu lưu Phân loại lại (app.preview_ticket_reclass_due, mig 1035): cùng công thức với lúc lưu; lựa chọn chưa hợp lệ thì null. */
 export function useReclassDuePreview(
   ticketId: string | null,
   choice: { type: string; category: string; priority: string },
@@ -139,7 +139,7 @@ export function useReclassDuePreview(
   });
 }
 
-/** Người bị khiếu nại chọn được (app.list_complaint_subjects, mig 988): mọi nhân sự của cơ sở ticket, giáo viên của lớp học sinh xếp trước. */
+/** Người bị khiếu nại chọn được (app.list_complaint_subjects, mig 1035): mọi nhân sự của cơ sở ticket, giáo viên của lớp học sinh xếp trước. */
 export function useComplaintSubjects(ticketId: string | null, enabled: boolean) {
   const supabase = useDb();
   return useQuery({
