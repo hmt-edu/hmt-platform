@@ -26,13 +26,9 @@ test('BUOI-02: CSKH có Đánh dấu Done, không có Nhập thay; chưa đủ t
   await page.getByRole('button', { name: 'Đánh dấu Done' }).click();
   const dialog = page.getByRole('alertdialog', { name: 'Chưa đánh dấu Done được' });
   await expect(dialog.getByText('Buổi này còn thiếu:')).toBeVisible();
-  // Mỗi điều còn thiếu có liên kết tới chỗ làm: thiếu điểm danh → nút «Mở Điểm danh», thiếu nhận xét → liên kết «Mở nhận xét».
-  await expect(
-    dialog
-      .getByRole('button', { name: 'Mở Điểm danh' })
-      .or(dialog.getByRole('link', { name: 'Mở nhận xét' }))
-      .first(),
-  ).toBeVisible();
+  // Hộp liệt kê từng điều còn thiếu (danh sách). Điều nào làm được ở Điểm danh, nhận xét thì kèm liên kết; chọn liên kết theo
+  // câu của máy chủ đã có bài riêng (doneMissing.test.ts), ở đây không giả định buổi mẫu thiếu điều gì.
+  await expect(dialog.getByRole('listitem').first()).toBeVisible();
 });
 
 test('BUOI-02: Trưởng cơ sở nhập thay điểm danh kèm lý do; bản ghi hiện lượt nhập thay', async ({
