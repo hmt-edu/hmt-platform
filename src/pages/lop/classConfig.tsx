@@ -4,14 +4,19 @@ import { formatDate } from '../../lib/format';
 import type { ListConfig, ListState } from '../../list/types';
 import { Tag } from '../../ui/Data';
 import { ORG_OPTIONS, organizationText } from './classForm';
-import { classTypeGroupKey, OFF_QUICK_VALUE } from './classFilters';
+import {
+  classTypeGroupKey,
+  MISSING_SCHEDULE,
+  MISSING_TEACHER,
+  OFF_QUICK_VALUE,
+} from './classFilters';
 import { WEEKDAY_LABEL, timeText } from './classLabels';
 import { OPERATING_LABEL, type ClassRow } from './classTypes';
-import { maCuHienThi } from '../../lib/maCu';
+import { maCuDongPhu, maCuHienThi } from '../../lib/maCu';
 
 /**
  * Lịch học ở danh sách Lớp (LOP-01, T13 «một ô một thông tin»): mỗi khung là một dòng, ba cột riêng Thứ, Giờ học, Phòng cùng thứ tự để các dòng thẳng hàng.
- * Giáo viên đã có cột riêng nên không ghép vào lịch. Khung chưa có phòng thì để «—».
+ * Giáo viên đã có cột riêng nên không ghép vào lịch. Khung chưa có phòng thì để trắng (anh chốt 26/11), giữ dòng để các cột thẳng hàng.
  */
 export type ScheduleSlot = { day: string; time: string; room: string };
 export function scheduleSlots(schedule: ClassRow['schedule']): ScheduleSlot[] {
@@ -20,7 +25,7 @@ export function scheduleSlots(schedule: ClassRow['schedule']): ScheduleSlot[] {
     .map((s) => ({
       day: WEEKDAY_LABEL[s.weekday] ?? String(s.weekday),
       time: `${timeText(s.start_time)}–${timeText(s.end_time)}`,
-      room: s.room_name ?? '—',
+      room: s.room_name ?? '\u00a0',
     }));
 }
 
@@ -99,11 +104,12 @@ export function buildClassConfig(opts: {
             <Link to={classPath(r.id)} className="font-medium text-link hover:underline">
               {r.code}
             </Link>
-            {(r.group_name || maCuHienThi(r.legacy_ref)) && (
+            {(r.group_name || maCuDongPhu(r.legacy_ref)) && (
               <span className="text-caption text-fg-muted">
                 {[
                   r.group_name && `tên chung ${r.group_name}`,
-                  maCuHienThi(r.legacy_ref) && `mã cũ ${maCuHienThi(r.legacy_ref)}`,
+                  // Soi UX Đào tạo vòng 2: mã cũ chỉ còn tiền tố «LR» thì không hiện (không mang thông tin).
+                  maCuDongPhu(r.legacy_ref) && `mã cũ ${maCuDongPhu(r.legacy_ref)}`,
                 ]
                   .filter(Boolean)
                   .join(' · ')}
@@ -139,7 +145,17 @@ export function buildClassConfig(opts: {
       },
       { key: 'level', defaultVisible: false, label: 'Trình độ', render: (r) => r.level_name ?? '' },
       { key: 'branch', label: 'Cơ sở', sortable: true, render: (r) => r.branch_code },
-      { key: 'weekday', label: 'Thứ', render: (r) => slotLines(r.schedule, (s) => s.day) },
+      {
+        key: 'weekday',
+        label: 'Thứ',
+        // Soi UX Đào tạo vòng 2 (Chat 08:37): lớp đã duyệt chưa có Time Table thì hiện nhãn, không để trống.
+        render: (r) =>
+          r.schedule.length === 0 && r.status_code === 'DA_DUYET' ? (
+            <Tag tone="warning">Chưa có lịch</Tag>
+          ) : (
+            slotLines(r.schedule, (s) => s.day)
+          ),
+      },
       { key: 'time', label: 'Giờ học', render: (r) => slotLines(r.schedule, (s) => s.time) },
       {
         key: 'room',
@@ -180,7 +196,7 @@ export function buildClassConfig(opts: {
         key: 'operating',
         defaultVisible: false,
         label: 'Vận hành',
-        render: (r) => (r.operating_status ? OPERATING_LABEL[r.operating_status] : '—'),
+        render: (r) => (r.operating_status ? OPERATING_LABEL[r.operating_status] : ''),
       },
       {
         key: 'legacy',
@@ -212,6 +228,15 @@ export function buildClassConfig(opts: {
             value: OFF_QUICK_VALUE,
             label: opts.offCount === undefined ? 'Lệch lịch' : `Lệch lịch ${opts.offCount}`,
           },
+        ],
+      },
+      // Soi UX Đào tạo vòng 2 (Chat 08:37): lớp còn thiếu lịch, thiếu giáo viên để cơ sở xếp dần (mig 1021).
+      {
+        key: 'missing',
+        label: 'Còn thiếu',
+        options: [
+          { value: MISSING_SCHEDULE, label: 'Chưa có lịch' },
+          { value: MISSING_TEACHER, label: 'Chưa có giáo viên' },
         ],
       },
     ],
