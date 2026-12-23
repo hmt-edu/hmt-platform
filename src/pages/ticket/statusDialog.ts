@@ -87,10 +87,12 @@ export function statusDialogSpec(i: StatusDialogInput): StatusDialogSpec {
       noteLabel: 'Ghi chú làm tay',
       noteRequired: true,
       hint: 'Bắt buộc. Ghi vào nhật ký ticket.',
-      // Soi UX CSKH 22/12 dòng 9: nghiệp vụ tắt ở cơ sở thì nói đúng nguyên nhân; còn lại giữ câu canvas CSN-04.
+      // Soi UX CSKH 22/12 dòng 9: nghiệp vụ tắt ở cơ sở thì nói đúng nguyên nhân.
+      // Kiểm staging 23/12: nghiệp vụ đang bật mà vẫn ghi «Phiếu nghiệp vụ chưa làm trong hệ thống» là sai; nói ticket chưa có
+      // phiếu và chỉ đường Tạo phiếu (đóng làm tay thì không sinh dòng tiền, giờ).
       intro: i.featureOff
         ? `${i.featureOff} Ticket sẽ đóng với ghi chú làm tay, không sinh dòng tiền hay giờ.`
-        : 'Phiếu nghiệp vụ chưa làm trong hệ thống. Ticket sẽ đóng với ghi chú làm tay, không sinh dòng tiền hay giờ.',
+        : 'Ticket này chưa có phiếu nghiệp vụ. Muốn hệ thống ghi giờ, tiền thì bấm Quay lại rồi «Tạo phiếu». Đóng làm tay thì không sinh dòng tiền hay giờ.',
     };
   if (i.to === 'DA_DONG' && i.ticketType === 'KN')
     return {

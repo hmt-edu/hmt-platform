@@ -107,6 +107,8 @@ export function OpportunityCreatePage() {
     if (Object.keys(found).length > 0) {
       toast({
         tone: 'danger',
+        // Soi UX TS dòng 19: có nhóm thì đổi màn (Huỷ, lưu xong) tự gỡ toast lỗi này.
+        scope: 'opp-create-form',
         title: `Chưa lưu được: còn ${Object.keys(found).length} ô cần điền hoặc sửa (báo đỏ).`,
       });
       requestAnimationFrame(() => {
