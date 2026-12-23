@@ -16,6 +16,7 @@ import { useSaveMakeup } from './useRequestData';
 import { ExamBlock } from './ExamBlock';
 import { InvalidSummary } from './InvalidSummary';
 import { RequestStage } from './RequestStage';
+import { RequestClassPicker } from './RequestClassPicker';
 import { EMPTY_EXAM, validateExam, type ExamError, type ExamInput } from './examFields';
 import { useNavigateFrom } from '../../layout/crumbTrail';
 import { FromLink } from '../../layout/FromLink';
@@ -32,9 +33,11 @@ export function SessionRequestMakeupPage() {
   );
   if (classId === undefined)
     return (
-      <StateView kind="not-found" title="Chưa chọn lớp" actions={back}>
-        Yêu cầu học bù tạo từ bản ghi lớp: mở lớp rồi chọn Yêu cầu học bù ở menu Hành động.
-      </StateView>
+      // Mở từ nút «Tạo yêu cầu» (Soi UX 2) thì chưa có lớp: chọn lớp trước, rồi biểu mẫu của lớp đó mở như từ hồ sơ lớp.
+      <RequestClassPicker
+        title="Tạo yêu cầu học bù"
+        hint="Chọn lớp đã duyệt cần học bù. Chọn xong, biểu mẫu của lớp đó mở ra."
+      />
     );
   if (record.isPending) return <Spinner />;
   if (record.isError)
