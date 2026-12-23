@@ -321,7 +321,8 @@ function ImportForm({
           >
             <Icon name="upload" size={24} />
             <span>
-              Kéo file CSV vào đây, hoặc <span className="text-link underline">chọn file</span>
+              Kéo file Excel hoặc CSV vào đây, hoặc{' '}
+              <span className="text-link underline">chọn file</span>
             </span>
             {file && (
               <span className="text-caption text-fg-muted">
