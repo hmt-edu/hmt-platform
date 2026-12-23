@@ -57,12 +57,12 @@ export function buildQuoteFilters(state: ListState, today: Date = new Date()): Q
 /** Sắp xếp mặc định (Soi UX BH dòng 2, canvas BH01): mã mới nhất lên đầu, mũi tên hiện trên cột Mã. */
 export const QUOTE_DEFAULT_SORT: NonNullable<SortState> = { key: 'code', direction: 'desc' };
 
-/** Sắp xếp: các kiểu máy chủ hỗ trợ (mới nhất, cũ nhất, tổng tiền giảm dần, hạn gần nhất); khác thì mặc định.
- *  Cột Mã sắp theo thời điểm tạo: mã cấp tăng dần theo lúc tạo (không nhảy số). */
+/** Sắp xếp: các kiểu máy chủ hỗ trợ (theo mã, mới nhất, cũ nhất, tổng tiền giảm dần, hạn gần nhất); khác thì mặc định.
+ *  Cột Mã sắp theo chính mã (mig 1026): báo giá nạp từ Sheet có thời điểm tạo là lúc nạp, không theo thứ tự mã. */
 export function quoteSortParam(sort: SortState): string | undefined {
   if (!sort) return undefined;
-  if (sort.key === 'code' || sort.key === 'created')
-    return sort.direction === 'asc' ? 'created_asc' : 'created_desc';
+  if (sort.key === 'code') return sort.direction === 'asc' ? 'code_asc' : 'code_desc';
+  if (sort.key === 'created') return sort.direction === 'asc' ? 'created_asc' : 'created_desc';
   if (sort.key === 'total' && sort.direction === 'desc') return 'total_desc';
   if (sort.key === 'valid' && sort.direction === 'asc') return 'valid_asc';
   return undefined;
