@@ -46,6 +46,8 @@ export function buildQuoteConfig(
         label: 'Mã',
         locked: true,
         primary: true,
+        // Soi UX BH dòng 2: sắp theo mã (mới nhất lên đầu là mặc định), có mũi tên.
+        sortable: true,
         render: (r) => (
           <FromLink to={`/crm/bao-gia/${r.id}`} className="font-medium text-link hover:underline">
             <Code>{r.code}</Code>

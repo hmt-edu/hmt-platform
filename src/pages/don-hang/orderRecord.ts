@@ -55,6 +55,33 @@ export function waitingApproverName(
   return record.approval_route === 'TRUONG_CS' ? 'Trưởng cơ sở' : record.approver_name;
 }
 
+/** Soi UX BH dòng 13 (UX-G03): đơn Đã trình mà người đang xem là người lập (Admin, Trưởng cơ sở duyệt thay đơn của mình).
+ *  Chỗ nút «Trình duyệt» cũ là chữ trạng thái này, để bấm đúp không rơi trúng nút «Duyệt». Khác: null (giữ hàng nút như cũ). */
+export function submittedNote(
+  record: Pick<
+    OrderRecord,
+    | 'status_code'
+    | 'created_by'
+    | 'approval_route'
+    | 'approver_name'
+    | 'expected_route'
+    | 'expected_approver_name'
+  >,
+  meId: string | null | undefined,
+): string | null {
+  if (record.status_code !== 'DA_TRINH' || !meId || record.created_by !== meId) return null;
+  const who = waitingApproverName(record);
+  return who ? `Đã trình · chờ ${who} duyệt` : 'Đã trình · chờ duyệt';
+}
+
+/** Hộp duyệt: người duyệt cũng là người lập đơn thì ghi rõ đang duyệt đơn chính mình lập (Soi UX BH dòng 13). */
+export function approvingOwnOrder(
+  record: Pick<OrderRecord, 'created_by'>,
+  meId: string | null | undefined,
+): boolean {
+  return !!meId && record.created_by === meId;
+}
+
 /** Dòng "Người duyệt" cạnh nút Trình của đơn Nháp, theo đường duyệt dự kiến (R-HT-06). */
 export function expectedApproverText(
   record: Pick<

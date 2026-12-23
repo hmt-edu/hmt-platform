@@ -167,7 +167,7 @@ export function TuyenSinhCards({ ts }: { ts: Section<TuyenSinh> }) {
         title={`${fN(m7.value)} học sinh hoàn thành phiếu test trong kỳ`}
         foot={TESTED_NOTE}
         tools={
-          <DataChip why="Hàm báo cáo chỉ trả học lực của kỳ này; chưa có tháng trước và số hệ thống để so." />
+          <DataChip why="Mới có học lực của kỳ này; chưa có số tháng trước và số toàn hệ thống để so." />
         }
       >
         {levelAll === 0 ? (
