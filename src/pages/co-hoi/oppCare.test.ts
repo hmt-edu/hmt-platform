@@ -1,5 +1,11 @@
 import { describe, expect, it } from 'vitest';
-import { renewBranchOptions, renewToast, stoppedLine, willCancelLines } from './oppCare';
+import {
+  careChoiceLine,
+  renewBranchOptions,
+  renewToast,
+  stoppedLine,
+  willCancelLines,
+} from './oppCare';
 
 describe('Dừng chăm sóc: những gì huỷ kèm', () => {
   it('chỉ liệt kê loại có số, mỗi loại một dòng', () => {
@@ -73,5 +79,16 @@ describe('Tái khai thác hàng loạt: cơ sở chọn người phụ trách ch
       { value: 'b2', label: 'CS2 Hai' },
     ]);
     expect(renewBranchOptions(branches, ['CS1', 'CS2'])).toHaveLength(2);
+  });
+});
+
+describe('Soi UX Tuyển sinh dòng 38: dải đang dừng nói rõ hai lối ra', () => {
+  it('có quyền tạo cơ hội: nói cả Chăm sóc lại và Tái khai thác', () => {
+    const line = careChoiceLine(true);
+    expect(line).toContain('mở lại chính cơ hội này');
+    expect(line).toContain('tạo cơ hội mới từ L1');
+  });
+  it('không có quyền tạo cơ hội: chỉ nói Chăm sóc lại', () => {
+    expect(careChoiceLine(false)).not.toContain('Tái khai thác');
   });
 });
