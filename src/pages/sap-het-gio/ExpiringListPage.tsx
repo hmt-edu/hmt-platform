@@ -55,6 +55,15 @@ const EMPTY_STATE: ListState = {
   datePreset: '',
 };
 
+/**
+ * Trạng thái khi mở màn (Soi UX Đào tạo dòng 162, Chat 23:23 23/12): mở sẵn chip Tình trạng «Hết giờ», «Sắp hết giờ» để không
+ * hiện cả em còn nhiều giờ; bỏ được bằng dấu × hay «Xoá tất cả» (như chip «Tôi phụ trách» ở Cơ hội).
+ */
+export const INITIAL_EXPIRING_STATE: ListState = {
+  ...EMPTY_STATE,
+  quick: { status: ['HET_GIO', 'SAP_HET_GIO'] },
+};
+
 const CONFIG: ListConfig<ExpiringRow> = {
   screenCode: 'GD-07',
   title: 'Sắp hết giờ',
@@ -145,7 +154,7 @@ export function ExpiringListPage() {
   const pageSize = useIntSetting('list_page_size_default');
   const hoursThreshold = useIntSetting('upsale_hours_left_threshold');
   const daysThreshold = useIntSetting('upsale_days_left_threshold');
-  const [state, setState] = useRememberedListState(EMPTY_STATE);
+  const [state, setState] = useRememberedListState(INITIAL_EXPIRING_STATE);
   const [paging, setPaging] = useListMemory('paging', { key: '', page: 0 }, isPlainObject);
   const search = useDebounced(state.search).trim();
   const status = state.quick.status ?? [];
