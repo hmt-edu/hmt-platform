@@ -102,16 +102,25 @@ describe('Hàm tạm pg_temp phải xoá trong cùng file (vụ #1767)', () => {
     const found = tempFunctionsWithoutDrop([['20261223001021_a.sql', mk]]);
     expect(found.map((x) => x.fn)).toEqual(['pg_temp.patch_fn']);
   });
-  it('có drop (kể cả drop if exists ở đầu) thì không báo', () => {
+  it('có drop sau lần tạo cuối (kèm hoặc không drop if exists ở đầu) thì không báo', () => {
     expect(
       tempFunctionsWithoutDrop([
         ['20261223001021_a.sql', `${mk}\ndrop function pg_temp.patch_fn(regprocedure, text[]);`],
         [
           '20261223001025_b.sql',
-          `drop function if exists pg_temp.patch_fn(regprocedure, text[]);\n${mk}`,
+          `drop function if exists pg_temp.patch_fn(regprocedure, text[]);\n${mk}\ndrop function pg_temp.patch_fn(regprocedure, text[]);`,
         ],
       ]),
     ).toEqual([]);
+  });
+  it('drop chỉ đứng trước create (không xoá sau khi dùng) thì báo', () => {
+    const found = tempFunctionsWithoutDrop([
+      [
+        '20261223001030_d.sql',
+        `drop function if exists pg_temp.patch_fn(regprocedure, text[]);\n${mk}`,
+      ],
+    ]);
+    expect(found.map((x) => x.fn)).toEqual(['pg_temp.patch_fn']);
   });
   it('migration đã chạy trước luật (1016) không xét', () => {
     expect(tempFunctionsWithoutDrop([['20261223001016_c.sql', mk]])).toEqual([]);

@@ -180,21 +180,27 @@ const TEMP_FROM = 1017;
 /**
  * Hàm tạm pg_temp.x tạo trong migration mà không xoá cùng file (vụ #1767, 23/12): các migration chạy chung một phiên, hàm tạm còn
  * sót làm migration sau tạo lại cùng chữ ký bị lỗi 42723 (supabase start hỏng). Luật: mỗi «create function pg_temp.x» có
- * «drop function [if exists] pg_temp.x» trong cùng file.
+ * «drop function [if exists] pg_temp.x» trong cùng file, đứng SAU lần tạo cuối.
  */
 export function tempFunctionsWithoutDrop(files: [string, string][]): Finding[] {
   const found: Finding[] = [];
+  const lastAt = (re: RegExp, sql: string) => {
+    const at = new Map<string, number>();
+    for (const m of sql.matchAll(re)) at.set((m[1] ?? '').toLowerCase(), m.index ?? 0);
+    return at;
+  };
   for (const [file, sql] of files) {
     if (migNo(file) < TEMP_FROM) continue;
-    const dropped = new Set([...sql.matchAll(TEMP_DROP)].map((m) => (m[1] ?? '').toLowerCase()));
-    const made = new Set([...sql.matchAll(TEMP_DEF)].map((m) => (m[1] ?? '').toLowerCase()));
-    for (const fn of [...made].sort())
-      if (!dropped.has(fn))
+    const made = lastAt(TEMP_DEF, sql);
+    const dropped = lastAt(TEMP_DROP, sql);
+    // Lần xoá CUỐI phải đứng sau lần tạo CUỐI (chỉ «drop if exists» đầu file thì hàm vẫn sót sau migration).
+    for (const [fn, at] of [...made].sort(([x], [y]) => x.localeCompare(y)))
+      if ((dropped.get(fn) ?? -1) < at)
         found.push({
           fn: `pg_temp.${fn}`,
           file,
           issue:
-            'hàm tạm không xoá trong cùng file (migration chạy chung phiên: migration sau tạo lại sẽ lỗi)',
+            'hàm tạm không xoá sau lần tạo cuối trong cùng file (migration chạy chung phiên: migration sau tạo lại sẽ lỗi)',
         });
   }
   return found;
