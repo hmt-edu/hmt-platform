@@ -49,6 +49,43 @@ export function groupHolidays(rows: readonly Holiday[]): HolidayGroup[] {
     .sort((a, b) => a.from.localeCompare(b.from) || a.name.localeCompare(b.name, 'vi'));
 }
 
+/** Một dòng của list_holidays (mig 1062): lần thêm đã gộp ở máy chủ. */
+export type HolidayListRow = {
+  key: string;
+  batch_id: string | null;
+  single_id: string | null;
+  from: string;
+  to: string;
+  name: string;
+  branch_ids: string[];
+  is_active: boolean;
+  days: number;
+};
+export type HolidayPage = { total: number; rows: HolidayListRow[] };
+
+/** Đổi dòng máy chủ thành nhóm của màn; dòng lẻ dựng lại bản ghi một ngày để Sửa, Ngừng như cũ. */
+export function groupOfRow(r: HolidayListRow): HolidayGroup {
+  return {
+    key: r.key,
+    batchId: r.batch_id,
+    single: r.single_id
+      ? {
+          id: r.single_id,
+          holiday_date: r.from,
+          name: r.name,
+          branch_id: r.branch_ids[0] ?? null,
+          is_active: r.is_active,
+          batch_id: null,
+        }
+      : null,
+    from: r.from,
+    to: r.to,
+    name: r.name,
+    branchIds: r.branch_ids,
+    isActive: r.is_active,
+  };
+}
+
 /** Nhãn ngày của một nhóm: một ngày, hoặc «từ–đến». */
 export const groupDateLabel = (g: HolidayGroup, format: (iso: string) => string): string =>
   g.from === g.to ? format(g.from) : `${format(g.from)}–${format(g.to)}`;

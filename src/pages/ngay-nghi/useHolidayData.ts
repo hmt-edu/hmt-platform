@@ -1,30 +1,11 @@
 // Gọi dữ liệu QT-14 Ngày nghỉ lễ: đọc bảng holiday theo năm (lọc ở máy chủ, vài chục dòng mỗi năm), xem buổi bị ảnh hưởng qua list_holiday_sessions,
 // ghi qua save_holiday và set_holiday_active (kiểm quyền và luật ở DB).
-import { useQuery, useQueryClient } from '@tanstack/react-query';
+import { keepPreviousData, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useCallback } from 'react';
 import type { SupabaseClient } from '@supabase/supabase-js';
-import { fetchRows, rpc, useDb } from '../../lib/db';
-import { yearRange, type Holiday, type HolidaySessions } from './holidayLogic';
-
-export function useHolidays(year: number) {
-  const supabase = useDb();
-  const { from, to } = yearRange(year);
-  return useQuery({
-    queryKey: ['holidays', year],
-    queryFn: async () =>
-      (
-        await fetchRows<Holiday>(
-          supabase
-            .schema('app')
-            .from('holiday')
-            .select('id, holiday_date, name, branch_id, is_active, batch_id')
-            .gte('holiday_date', from)
-            .lte('holiday_date', to)
-            .order('holiday_date'),
-        )
-      ).rows,
-  });
-}
+import { rpc, useDb } from '../../lib/db';
+import type { HolidayPage, HolidaySessions } from './holidayLogic';
+import type { HolidayFilters } from './holidayFilters';
 
 /** Buổi bị ảnh hưởng của một dòng (id) hoặc cả một lần thêm (batchId, mig 1054). */
 export function useHolidaySessions(target: { id: string } | { batchId: string } | null) {
@@ -91,4 +72,26 @@ export function useRefreshHolidays() {
     await client.invalidateQueries({ queryKey: ['holidays'] });
     await client.invalidateQueries({ queryKey: ['holiday-sessions'] });
   }, [client]);
+}
+
+/** Một trang danh sách ngày nghỉ đã gộp theo lần thêm (khuôn K03, mig 1062): lọc, sắp, phân trang ở máy chủ. */
+export function useHolidayPage(
+  filters: HolidayFilters,
+  sort: string | null,
+  offset: number,
+  limit: number | null,
+) {
+  const supabase = useDb();
+  return useQuery({
+    queryKey: ['holidays', 'page', filters, sort, offset, limit],
+    enabled: limit !== null,
+    placeholderData: keepPreviousData,
+    queryFn: () =>
+      rpc<HolidayPage>(supabase, 'list_holidays', {
+        p_filters: filters,
+        p_sort: sort,
+        p_limit: limit,
+        p_offset: offset,
+      }),
+  });
 }
