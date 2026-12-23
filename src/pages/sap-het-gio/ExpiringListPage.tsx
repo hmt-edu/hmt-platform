@@ -2,6 +2,7 @@
 // phân trang «1–n / tổng». ĐỀ XUẤT docs/spec/de-xuat-luat-a.md: mỗi dòng một (học sinh, lớp); giờ còn, hết giờ dự kiến, hạn gói (dự báo, R-GD-07: không chặn gì),
 // tình trạng gợi ý. Không sinh phiếu tái tục (R-V2-25), không có nút tạo tay (R-TIEN-02). Phân hệ SAP_HET_GIO tắt mặc định (cờ theo cơ sở).
 // Máy chủ quyết quyền, cờ và tính toán (app.list_expiring_enrollments); phân trang ở máy chủ. Cột «Phiếu tái tục» (canvas GD07, F51) lấy mã phiếu đang mở do máy chủ trả (migration 561).
+import { InfoTip } from '../../record/Detail';
 import { useMemo, useState } from 'react';
 import { isPlainObject, useListMemory, useRememberedListState } from '../../list/listMemory';
 import { ListScreen } from '../../list/ListScreen';
@@ -307,8 +308,12 @@ export function ExpiringListPage() {
       belowToolbar={
         <>
           <ViewBranchChip branchId={branchFilter} />
+          {/* Soi UX Đào tạo dòng 75: câu giải thích dài không chèn trên bảng; thu vào (i) «Cách tính», bấm hoặc rê chuột để đọc. */}
           <p className="px-4 pt-2 text-caption text-fg-muted">
-            {expiringIntro(hoursThreshold, daysThreshold, formatDate(vnToday()))}
+            <InfoTip
+              label="Cách tính"
+              text={expiringIntro(hoursThreshold, daysThreshold, formatDate(vnToday()))}
+            />
           </p>
         </>
       }
