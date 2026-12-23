@@ -1,5 +1,5 @@
-// QT-14 Ngày nghỉ lễ: bảng theo năm, thêm ngày nghỉ (chặn trùng), ngừng và dùng lại, hộp Xem buổi bị ảnh hưởng. Chỉ bản máy tính (Cấu hình không có bản điện thoại).
-// Admin giả quantri.cs5 (hai bước thiết lập ngay trong bài). Ngày thử cố định xa (31/12 năm sau) rồi dọn sau bài.
+// QT-14 Ngày nghỉ lễ: bảng theo năm, thêm khoảng ngày (Soi UX 2, mig 1054; chặn trùng), ngừng và dùng lại cả lần thêm, hộp Xem buổi bị ảnh hưởng. Chỉ bản máy tính (Cấu hình không có bản điện thoại).
+// Admin giả quantri.cs5 (hai bước thiết lập ngay trong bài). Ngày thử cố định cuối năm (30/12–31/12) rồi dọn sau bài.
 import { expect, test, type Page } from '@playwright/test';
 import pg from 'pg';
 import { PASSWORD, enterAsAdmin, expectAccessible } from './helpers';
@@ -40,7 +40,7 @@ async function open(page: Page) {
 
 test('Bảng ngày nghỉ của năm hiện tại, có nút Thêm', async ({ page }) => {
   await open(page);
-  await expect(page.getByRole('button', { name: 'Thêm ngày nghỉ' })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Thêm', exact: true })).toBeVisible();
   await expect(page.getByRole('table', { name: `Ngày nghỉ năm ${YEAR}` })).toBeVisible();
   await expectAccessible(page);
 });
@@ -48,22 +48,28 @@ test('Bảng ngày nghỉ của năm hiện tại, có nút Thêm', async ({ pag
 test('Thêm ngày nghỉ chung, chặn trùng, ngừng rồi dùng lại', async ({ page }) => {
   test.setTimeout(90_000);
   await open(page);
-  await page.getByRole('button', { name: 'Thêm ngày nghỉ' }).click();
+  await page.getByRole('button', { name: 'Thêm', exact: true }).click();
   const dialog = page.getByRole('dialog');
-  await dialog.getByRole('textbox', { name: /Ngày nghỉ/ }).fill(`31/12/${YEAR}`);
-  await dialog.getByRole('textbox', { name: /Tên ngày nghỉ/ }).fill(NAME);
-  await dialog.getByRole('button', { name: 'Thêm', exact: true }).click();
+  await dialog.getByRole('textbox', { name: /Từ ngày/ }).fill(`30/12/${YEAR}`);
+  await dialog.getByRole('textbox', { name: /Đến ngày/ }).fill(`31/12/${YEAR}`);
+  await dialog.getByRole('textbox', { name: /^Tên/ }).fill(NAME);
+  // «Mọi cơ sở» tích sẵn.
+  await expect(dialog.getByRole('checkbox', { name: 'Mọi cơ sở' })).toBeChecked();
+  await dialog.getByRole('button', { name: 'Lưu', exact: true }).click();
   await expect(page.getByText(/Đã lưu/).first()).toBeVisible();
+  // Hai ngày thêm cùng lần hiện một dòng «từ–đến».
   const row = page.getByRole('row', { name: new RegExp(NAME) });
+  await expect(row).toHaveCount(1);
+  await expect(row).toContainText(`30/12/${YEAR}–31/12/${YEAR}`);
   await expect(row).toContainText('Mọi cơ sở');
   await expect(row).toContainText('Đang dùng');
   // Thêm lại đúng ngày đó: DB chặn trùng, hộp hiện câu lỗi.
-  await page.getByRole('button', { name: 'Thêm ngày nghỉ' }).click();
+  await page.getByRole('button', { name: 'Thêm', exact: true }).click();
   const again = page.getByRole('dialog');
-  await again.getByRole('textbox', { name: /Ngày nghỉ/ }).fill(`31/12/${YEAR}`);
-  await again.getByRole('textbox', { name: /Tên ngày nghỉ/ }).fill(NAME);
-  await again.getByRole('button', { name: 'Thêm', exact: true }).click();
-  await expect(again.getByText('Ngày này đã là ngày nghỉ chung.')).toBeVisible();
+  await again.getByRole('textbox', { name: /Từ ngày/ }).fill(`31/12/${YEAR}`);
+  await again.getByRole('textbox', { name: /^Tên/ }).fill(NAME);
+  await again.getByRole('button', { name: 'Lưu', exact: true }).click();
+  await expect(again.getByText(`Ngày 31/12/${YEAR} đã là ngày nghỉ chung.`)).toBeVisible();
   await again.getByRole('button', { name: 'Huỷ' }).click();
   await row.getByRole('button', { name: 'Ngừng' }).click();
   await expect(page.getByText('Đã ngừng ngày nghỉ.').first()).toBeVisible();
@@ -80,5 +86,7 @@ test('Xem buổi bị ảnh hưởng: hộp hiện kết quả', async ({ page }
     .click();
   const dialog = page.getByRole('dialog');
   await expect(dialog.getByText('Buổi bị ảnh hưởng')).toBeVisible();
-  await expect(dialog.getByText('Không có buổi nào chưa diễn ra trùng ngày này.')).toBeVisible();
+  await expect(
+    dialog.getByText('Không có buổi nào chưa diễn ra trùng các ngày này.'),
+  ).toBeVisible();
 });

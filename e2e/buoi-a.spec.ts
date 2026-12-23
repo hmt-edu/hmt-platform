@@ -89,20 +89,22 @@ test('BUOI-02: buổi Nháp có nút Chốt lịch; chốt xong thì thành Ch�
   await expect(page.getByRole('button', { name: 'Điểm danh vận hành' })).toBeVisible();
 });
 
-test('BUOI-03: ghi trạng thái trung tâm, Lưu, tải lại vẫn còn; không tự lưu', async ({ page }) => {
+test('BUOI-03: bấm là lưu, Hoàn tác một bước, «Còn lại: Có mặt» (khung BUOI15)', async ({
+  page,
+}) => {
   await enterAs(page, 'cskh.cs5');
   await page.goto(`/crm/diem-danh/buoi/${seed.chot}`);
-  await expect(page.getByText('Đã ghi 0/3 học sinh')).toBeVisible();
-  await pickOption(
-    page,
-    page.getByRole('combobox', { name: `Vận hành · ${seed.names[0]}` }),
-    'Có mặt',
-  );
-  await expect(page.getByText('Chưa lưu', { exact: true })).toBeVisible();
-  await page.getByRole('button', { name: 'Lưu', exact: true }).click();
-  await expect(page.getByText('Đã lưu điểm danh vận hành 1 em', { exact: true })).toBeVisible();
+  await expect(page.getByText('Còn 3 chưa điểm danh', { exact: true })).toBeVisible();
+  const first = page.getByRole('group', { name: `Điểm danh ${seed.names[0]}` });
+  await first.getByRole('button', { name: 'Muộn' }).click();
+  await expect(first.getByRole('button', { name: 'Muộn' })).toHaveAttribute('aria-pressed', 'true');
+  await page.getByRole('button', { name: 'Hoàn tác' }).click();
+  await expect(page.getByText('Còn 3 chưa điểm danh', { exact: true })).toBeVisible();
+  await page.getByRole('button', { name: 'Còn lại: Có mặt' }).click();
+  await expect(page.getByText('3 có mặt', { exact: true })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Còn lại: Có mặt' })).toHaveCount(0);
   await page.reload();
-  await expect(page.getByText('Đã ghi 1/3 học sinh')).toBeVisible();
+  await expect(page.getByText('3 có mặt', { exact: true })).toBeVisible();
 });
 
 test('Điểm danh: một bảng, lọc Vắng hiện em giáo viên ghi Vắng, không hiện em Có mặt; ghi liên hệ rồi đọc lại', async ({
