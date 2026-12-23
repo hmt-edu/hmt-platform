@@ -90,6 +90,7 @@ export function AttendancePage() {
   const teacherOptions = (data?.teachers ?? []).map((t) => ({ value: t.id, label: t.name }));
   const ownerOptions = (data?.owners ?? []).map((o) => ({ value: o.id, label: o.name }));
   const optionsKey = JSON.stringify([classOptions, teacherOptions, ownerOptions, branchOptions]);
+  const groupKey = state.group.join(',');
   const config = useMemo(
     () =>
       buildAttendanceConfig({
@@ -102,9 +103,10 @@ export function AttendancePage() {
           teachers: teacherOptions,
           owners: ownerOptions,
         },
+        groupBy: state.group,
       }),
     // eslint-disable-next-line react-hooks/exhaustive-deps -- danh sách lựa chọn so theo nội dung (optionsKey)
-    [statuses, reasons, canEdit, optionsKey],
+    [statuses, reasons, canEdit, optionsKey, groupKey],
   );
   // Chỉ gán cho dòng còn trên trang và buổi chưa khoá.
   const chosen = rows.filter((r) => !r.locked && selected.has(rowKey(r)));

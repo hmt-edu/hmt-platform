@@ -1,10 +1,19 @@
 // Hiển thị dữ liệu: nhãn trạng thái, khung chờ, phân trang, bảng (K03), thanh thao tác hàng loạt.
-import { useId, useState, type MouseEvent, type ReactNode } from 'react';
+import {
+  useId,
+  useLayoutEffect,
+  useRef,
+  useState,
+  type CSSProperties,
+  type MouseEvent,
+  type ReactNode,
+} from 'react';
 import { formatNumber } from '../lib/format';
 import { Button, IconButton } from './Button';
 import { cn } from './cn';
 import { Icon, type IconName } from './icons';
 import { NARROW_TABLE, useMedia } from './useMedia';
+import { pinnedLefts } from './pinnedLefts';
 
 export type TagTone = 'neutral' | 'success' | 'warning' | 'danger' | 'info' | 'brand';
 
@@ -188,6 +197,11 @@ export type Column<Row> = {
   /** Cột làm tiêu đề thẻ khi bảng thành danh sách thẻ trên điện thoại (mặc định: cột đầu). */
   primary?: boolean | undefined;
   className?: string | undefined;
+  /**
+   * Ghim trái khi bảng cuộn ngang (Soi UX Đào tạo dòng 62): chỉ các cột ghim liền nhau từ cột đầu mới được ghim,
+   * kèm ô chọn nếu bảng chọn được. Tiêu đề nhóm (Group By) cũng dính trái để không thành dòng trống khi cuộn.
+   */
+  pinned?: boolean | undefined;
 };
 
 /** Thanh thao tác hàng loạt: hiện khi chọn ít nhất một dòng, đọc số đã chọn cho trình đọc màn hình. */
@@ -297,6 +311,40 @@ export function Table<Row>({
   const narrow = useMedia(NARROW_TABLE);
   const headingId = useId();
   const selectable = selected !== undefined && onSelectedChange !== undefined;
+  // Cột ghim: các cột `pinned` liền nhau từ đầu; đo bề rộng tiêu đề thật để đặt vị trí trái, đo lại khi bảng đổi cỡ.
+  const firstFree = columns.findIndex((c) => !c.pinned);
+  const pinCount = firstFree === -1 ? columns.length : firstFree;
+  const pinSlots = pinCount > 0 ? pinCount + (selectable ? 1 : 0) : 0;
+  const headCells = useRef<(HTMLTableCellElement | null)[]>([]);
+  const [lefts, setLefts] = useState<number[]>([]);
+  const columnSig = columns.map((c) => c.key).join(',');
+  useLayoutEffect(() => {
+    if (pinSlots === 0 || narrow) return;
+    const measure = () => {
+      const next = pinnedLefts(
+        headCells.current.slice(0, pinSlots).map((cell) => cell?.offsetWidth ?? 0),
+      );
+      setLefts((prev) => (prev.join(',') === next.join(',') ? prev : next));
+    };
+    measure();
+    const table = headCells.current[0]?.closest('table');
+    if (!table || typeof ResizeObserver === 'undefined') return;
+    const observer = new ResizeObserver(measure);
+    observer.observe(table);
+    return () => observer.disconnect();
+  }, [pinSlots, narrow, columnSig]);
+  const pin = (slot: number, head: boolean): { className?: string; style?: CSSProperties } =>
+    slot < pinSlots
+      ? {
+          className: cn(
+            'sticky',
+            head ? 'z-20 bg-surface-subtle' : 'z-[1] bg-inherit',
+            slot === pinSlots - 1 && 'shadow-[inset_-1px_0_0_var(--color-border)]',
+          ),
+          style: { left: lefts[slot] ?? 0 },
+        }
+      : {};
+  const slotOf = (index: number) => index + (selectable ? 1 : 0);
   const keys = rows.map(rowKey);
   const allSelected = selectable && keys.length > 0 && keys.every((k) => selected.has(k));
   const someSelected = selectable && keys.some((k) => selected.has(k));
@@ -465,7 +513,14 @@ export function Table<Row>({
         <thead className="sticky top-0 z-10 bg-surface-subtle text-caption font-semibold text-fg-label">
           <tr className="h-table-head">
             {selectable && (
-              <th scope="col" className="w-11 px-3 text-left">
+              <th
+                scope="col"
+                ref={(node) => {
+                  headCells.current[0] = node;
+                }}
+                className={cn('w-11 px-3 text-left', pin(0, true).className)}
+                style={pin(0, true).style}
+              >
                 <input
                   type="checkbox"
                   className={CHECKBOX}
@@ -478,11 +533,16 @@ export function Table<Row>({
                 />
               </th>
             )}
-            {columns.map((column) => {
+            {columns.map((column, index) => {
               const active = sort?.key === column.key ? sort.direction : null;
+              const pinned = pin(slotOf(index), true);
               return (
                 <th
                   key={column.key}
+                  ref={(node) => {
+                    headCells.current[slotOf(index)] = node;
+                  }}
+                  style={pinned.style}
                   scope="col"
                   aria-sort={
                     active === 'asc' ? 'ascending' : active === 'desc' ? 'descending' : undefined
@@ -491,6 +551,7 @@ export function Table<Row>({
                     CELL,
                     'font-medium whitespace-nowrap',
                     column.numeric ? 'text-right' : 'text-left',
+                    pinned.className,
                   )}
                 >
                   {column.sortable && onSortChange ? (
@@ -547,12 +608,26 @@ export function Table<Row>({
                         colSpan={columns.length + (selectable ? 1 : 0)}
                         style={{ paddingLeft: `${16 + item.depth * 20}px` }}
                       >
-                        <GroupToggle
-                          group={item.group}
-                          depth={item.depth}
-                          open={item.open}
-                          onToggle={toggleGroup}
-                        />
+                        {pinSlots > 0 ? (
+                          <div
+                            className="sticky w-fit"
+                            style={{ left: `${16 + item.depth * 20}px` }}
+                          >
+                            <GroupToggle
+                              group={item.group}
+                              depth={item.depth}
+                              open={item.open}
+                              onToggle={toggleGroup}
+                            />
+                          </div>
+                        ) : (
+                          <GroupToggle
+                            group={item.group}
+                            depth={item.depth}
+                            open={item.open}
+                            onToggle={toggleGroup}
+                          />
+                        )}
                       </td>
                     </tr>
                   );
@@ -603,13 +678,15 @@ export function Table<Row>({
                     {...rowClick(row)}
                     className={cn(
                       'h-row border-b border-surface-subtle last:border-b-0 hover:bg-hover',
+                      // Ô ghim lấy nền của dòng (bg-inherit): dòng cần nền đặc để chữ cuộn bên dưới không lộ ra.
+                      pinSlots > 0 && !isSelected && 'bg-surface',
                       onRowClick && 'cursor-pointer',
                       isSelected && 'bg-selected shadow-[inset_3px_0_0_var(--border-selected)]',
                       rowMuted?.(row) && 'opacity-55',
                     )}
                   >
                     {selectable && (
-                      <td className={CELL}>
+                      <td className={cn(CELL, pin(0, false).className)} style={pin(0, false).style}>
                         <input
                           type="checkbox"
                           className={CHECKBOX}
@@ -619,14 +696,16 @@ export function Table<Row>({
                         />
                       </td>
                     )}
-                    {columns.map((column) => (
+                    {columns.map((column, index) => (
                       <td
                         key={column.key}
+                        style={pin(slotOf(index), false).style}
                         className={cn(
                           CELL,
                           'py-1.5',
                           column.numeric && 'tabular text-right whitespace-nowrap',
                           column.className,
+                          pin(slotOf(index), false).className,
                         )}
                       >
                         {column.cell(row)}
