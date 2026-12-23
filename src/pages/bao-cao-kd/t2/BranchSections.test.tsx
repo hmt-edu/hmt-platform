@@ -298,6 +298,7 @@ vi.mock('./useT2Data', () => ({
   }),
   useFillThresholds: () => ({ data: { low: 50, high: 90 } }),
   useAttendWindowDays: () => ({ data: 30 }), // allow-number: giá trị tham số giả trong bài
+  usePotentialMonths: () => ({ data: 6 }), // allow-number: giá trị tham số giả trong bài
   useClassTable: (_limit: number, kind: string | null = null) => {
     kinds.push(kind);
     return {
@@ -319,6 +320,22 @@ vi.mock('./useT2Data', () => ({
             attend_status: 'XAU',
             renew_status: null,
             bad_count: 2,
+          },
+          {
+            id: 'c2',
+            code: 'LOP-GIA-2',
+            grade_code: 'K06',
+            students: 6,
+            max_students: 12,
+            teacher_name: null,
+            fill_pct: 50,
+            bucket: 'VUA',
+            attend_pct: null,
+            homework_pct: null,
+            renew_pct: null,
+            attend_status: null,
+            renew_status: null,
+            bad_count: 0,
           },
         ],
       },
@@ -368,16 +385,15 @@ describe('Chi tiết cơ sở · Kết quả, Tuyển sinh (14.3)', () => {
     expect(screen.getByText(/Phễu tính trên các cơ hội được tạo trong kỳ/)).toBeTruthy();
     // Q-117 (mig 936): phễu ghi «trong đó ONLINE» trong cùng thẻ.
     expect(screen.getByText(/trong đó ONLINE: 3/)).toBeTruthy();
-    expect(
-      screen.getAllByText(/HS đã test: học sinh có phiếu test hoàn thành lần đầu trong kỳ/).length,
-    ).toBe(1);
-    // Chat 01:27 22/12 (Ra soát «183%»): dải công thức dùng định nghĩa của phễu: Đã test 30 × 40% ≈ 12 chốt.
+    // Soi UX báo cáo Lô 2: khối học lực đổi tên «Phiếu test hoàn thành», chú thích nói rõ khác «Đã test» của phễu.
+    expect(screen.getByText('Phiếu test hoàn thành theo học lực')).toBeTruthy();
+    expect(screen.getAllByText(/khác «Đã test» của phễu: cơ hội đã qua bước test/).length).toBe(1);
+    // Lô 2 (dòng 11, thay cách Chat 01:27 22/12): dải công thức ra đúng số: DS mới = HS mới × DS trên mỗi HS mới.
     const fx = document.querySelector('.fx') as HTMLElement;
-    expect(fx.textContent).toContain('Đã test30');
-    expect(fx.textContent).toContain('Tỉ lệ chốt (≈ 12 chốt)40%');
-    expect(fx.textContent).not.toContain('chốt sau test');
-    // HS mới (10) khác số chốt (12): có chú thích một dòng.
-    expect(fx.textContent).toContain('HS mới gồm cả chốt không qua test trong kỳ');
+    expect(fx.textContent).toContain('=HS mới10');
+    expect(fx.textContent).not.toContain('Tỉ lệ chốt');
+    expect(fx.textContent).not.toContain('≈');
+    expect(fx.textContent).toContain('phễu Đã test → Chốt (cơ hội tạo trong kỳ) ở phần Tuyển sinh');
   });
 
   it('Tái tục & quy mô, Lớp: số DB vào câu kết luận và bảng lớp', () => {
@@ -406,6 +422,8 @@ describe('Chi tiết cơ sở · Kết quả, Tuyển sinh (14.3)', () => {
     // Cột Giáo viên theo bản mẫu (lỗi soi staging 22/12).
     expect(screen.getByRole('columnheader', { name: 'Giáo viên' })).toBeTruthy();
     expect(screen.getByText('Giáo viên giả')).toBeTruthy();
+    // Soi UX BC vòng hai dòng 8: lớp chưa có giáo viên ghi «Chưa phân công», không để gạch.
+    expect(screen.getByText('Chưa phân công')).toBeTruthy();
     // Chat chốt 16.6: bảng lớp lấy lớp HÔM NAY, tiêu đề ghi rõ (không theo kỳ đã chọn); chuyên cần ở tiêu đề thẻ là cả kỳ.
     expect(
       screen.getByText('Bảng lớp · Lớp đang chạy hôm nay · chuyên cần 30 ngày gần nhất'),
@@ -415,14 +433,14 @@ describe('Chi tiết cơ sở · Kết quả, Tuyển sinh (14.3)', () => {
     // Q-118 (mig 936): thẻ Lớp đang chạy có dòng phụ kèm riêng; hàng chỉ có kèm riêng hiện 0 ở cột Số lớp (UX-I05, Ra soát 13:09).
     expect(screen.getByText('Kèm riêng: 2 học sinh đang học kèm')).toBeTruthy();
     // Chat 15:06 22/12 (mig 949): thẻ vẫn hiện số lớp kèm riêng, mất sau mig 936.
-    expect(screen.getByText('10 lớp nhóm · 2 kèm riêng')).toBeTruthy();
+    expect(screen.getByText('10 lớp chung · 2 kèm riêng')).toBeTruthy();
     const k9 = screen.getByText('Khối giả 9').closest('tr');
     expect(k9?.querySelectorAll('td')[1]?.textContent).toBe('0');
-    // Q-118: Bảng lớp lọc Lớp nhóm / Kèm riêng, gửi loại lớp xuống DB.
+    // Q-118: Bảng lớp lọc Lớp chung / Kèm riêng, gửi loại lớp xuống DB.
     expect(kinds.at(-1)).toBeNull();
     fireEvent.click(screen.getByRole('radio', { name: 'Kèm riêng' }));
     expect(kinds.at(-1)).toBe('RIENG');
-    fireEvent.click(screen.getByRole('radio', { name: 'Lớp nhóm' }));
+    fireEvent.click(screen.getByRole('radio', { name: 'Lớp chung' }));
     expect(kinds.at(-1)).toBe('NHOM');
   });
 });
@@ -583,6 +601,39 @@ describe('Chi tiết cơ sở · Nhân viên × 3 mục tiêu (mig 925)', () => 
       expect(card?.textContent).not.toContain('Dữ liệu chưa đủ');
     } finally {
       delete kq.metrics.STAFF_TARGETS;
+    }
+  });
+});
+
+describe('Soi UX BC vòng hai dòng 5: tái tục có DS từ đơn nạp mà chưa có phiếu chốt', () => {
+  it('tỉ lệ và DS mỗi phiếu ghi lý do chưa tính được; chân tiềm năng ghi số tháng của toàn hệ thống', () => {
+    const m10 = tt.metrics.M10_TAI_TUC;
+    const m11 = tt.metrics.M11_DS_MOI_PHIEU;
+    const m12 = tt.metrics.M12_TIEM_NANG;
+    const saved = { v10: m10.value, v11: m11.value, note: m12.detail.note };
+    m10.value = null;
+    m11.value = null;
+    m12.detail.note = 'DUNG_TI_LE_HE_THONG';
+    try {
+      render(
+        <div className="bc">
+          <TipProvider>
+            <BranchSections />
+          </TipProvider>
+        </div>,
+      );
+      expect(
+        screen.getAllByText('Chưa tính được: đơn tái tục nạp chưa gắn phiếu tái tục'),
+      ).toHaveLength(2);
+      expect(
+        screen.getByText(
+          'Chưa đủ phiếu gần đây: dùng tỉ lệ và DS mỗi phiếu chốt của toàn hệ thống 6 tháng trước',
+        ),
+      ).toBeTruthy();
+    } finally {
+      m10.value = saved.v10;
+      m11.value = saved.v11;
+      m12.detail.note = saved.note;
     }
   });
 });

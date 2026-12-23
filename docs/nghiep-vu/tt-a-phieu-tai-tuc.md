@@ -101,3 +101,15 @@ Phần này thay các câu ở trên về «chỉ L6», «một đơn đang số
 - `app.change_upsale_stage` (chép bản 713, chỉ thêm hai luật): **rời L5 «Không tái tục» bắt buộc ghi chú** (lỗi `HMT_THIEU_GHI_CHU`, giao diện khoá nút tới khi nhập); và **dòng nhật ký đổi giai đoạn nhiều dòng**: giai đoạn con cũ → mới, lý do không tái tục (khi vào L5), khi rời L5 thì ghi lại lý do và ghi chú lúc không tái tục (phiếu vẫn bỏ hai trường này), rồi ghi chú vừa nhập.
 - Dòng thời gian của phiếu tái tục mở sẵn «Tất cả» (Chatter có prop tuỳ chọn `initialFilter`, các màn khác vẫn mở «Ghi chú»), mỗi dòng nhật ký hiện thành một hàng.
 - Kiểm thử: `707_tai_tuc_bao_gia_don.test.sql` (thêm 6 bài: chặn thiếu ghi chú, ghi chú trống, nhật ký vào L5 và quay xe); fixture ở 707, 717 đang đi thẳng từ L5 sang L8 nay có ghi chú.
+
+## Mig 983: lọc «Đang mở», Môn theo lớp (Soi UX CSKH Lô 9, 22/12/2026)
+- `app.upsale_filtered` (chép bản 710): khoá lọc `open` = true chỉ lấy phiếu chưa kết thúc (`closed_at` rỗng, định nghĩa của mig 713: L5 và L8C có `closed_at`). Dùng chung cho danh sách, Kanban, Group By.
+- `app.upsale_enrollments` (chép bản 712): Môn lấy theo lớp trước, ghi danh sau, để bản ghi phiếu khớp dòng danh sách (`app.upsale_row_extra`, mig 710).
+- Giao diện TT-01: cột Phụ huynh, Môn, Liên hệ gần nhất hiện dữ liệu có sẵn từ mig 710 (trước đây luôn «—»); lọc nhanh «Tình trạng: Đang mở».
+- Kiểm thử: `983_tai_tuc_dang_mo_mon_theo_lop`.
+
+## Mig 1042: hết giờ dự kiến của phiếu khi lịch chưa đủ (Soi UX CSKH vòng hai, 23/12/2026)
+- `app.upsale_live` (vá thân bản 863): lịch buổi đã sinh đủ giờ còn thì lấy ngày buổi đó; chưa đủ thì ước tính theo Time Table của lớp (`app.class_timetable_end`, như mig 980); không có cả hai thì trống. Dùng cho danh sách TT-01, Kanban, hồ sơ TT-02, lọc và nhóm theo tháng (Campaign).
+- Đợt quét sinh phiếu (`app.upsale_candidates`, ngưỡng `upsale_days_left_threshold`) **không đổi**: vẫn chỉ theo lịch buổi thật (Chat chọn phương án chỉ đọc, 13:33).
+- Giao diện: còn 0 giờ thì ô «Hết giờ dự kiến» ghi «Đã hết giờ» thay ô trống.
+- Kiểm thử: `1042_tai_tuc_het_gio_cong_no_sdt`.

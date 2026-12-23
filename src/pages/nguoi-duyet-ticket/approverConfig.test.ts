@@ -3,7 +3,9 @@ import { formError, levelsText, orderedLevels } from './approverConfig';
 
 describe('QT-15 người duyệt ticket', () => {
   it('chữ cấp duyệt theo thứ tự', () => {
-    expect(levelsText(['QUAN_LY_CO_SO', 'KE_TOAN'])).toBe('Trưởng cơ sở, rồi Kế toán');
+    expect(levelsText(['QUAN_LY_CO_SO', 'KE_TOAN'])).toBe(
+      'Trưởng cơ sở, rồi Kế toán (toàn công ty)',
+    );
     expect(levelsText(['QUAN_LY_CO_SO'])).toBe('Trưởng cơ sở');
   });
   it('cấp được chọn luôn xếp Trưởng cơ sở trước Kế toán', () => {

@@ -27,7 +27,7 @@ import { pickDateLabel } from '../don-hang/createLineClass';
 import { studentLabel } from '../../features/prospect/prospectLogic';
 import { QuotePolicyDialog } from './QuotePolicyDialog';
 import { percentText, quoteCapText, type RowCalc } from './quotePreview';
-import { UNIT_LABEL } from './quoteRecord';
+import { UNIT_LABEL, percentChipText } from './quoteRecord';
 import type { DiscountPolicy, GiftPolicy, OppStudent, SellablePackage } from './useQuoteData';
 
 /** Học sinh chưa có tên thì gọi theo thứ tự trong cơ hội để phân biệt được. */
@@ -129,10 +129,6 @@ export function QuoteLineGrid({
         p.package_type_codes.length === 0 ||
         p.package_type_codes.includes(row.packageType),
     );
-  const totalTextOf = (row: EditRow | undefined) => {
-    const c = row ? calcs[row.key] : undefined;
-    return c?.status === 'ok' ? `${percentText(c.totalPercent)}%` : '—';
-  };
 
   function pickPackage(row: EditRow, pkg: SellablePackage) {
     const modes = modesOfPrices(pkg.prices);
@@ -174,9 +170,16 @@ export function QuoteLineGrid({
         return (
           <span
             key={d.policyId}
-            className="flex items-center gap-1.5 rounded-tag bg-surface-subtle px-2 py-0.5 text-caption whitespace-nowrap"
+            // Soi UX Bán hàng BH-L3 (dòng 6): chip dài («Ưu đãi lộ trình 10% · tối đa 10%») bị cắt trong ô rộng cố định; nay
+            // chữ trong chip gập dòng, không cắt.
+            className="flex max-w-full flex-wrap items-center gap-1.5 rounded-tag bg-surface-subtle px-2 py-0.5 text-caption"
+            title={policy?.fixed_value ? `${d.name}: áp đúng mức, không sửa mức` : undefined}
           >
-            {d.name}
+            {/* Soi UX 23/12 (dòng 6): chính sách áp đúng mức chỉ ghi «Anh chị em cùng học 5%», không lặp «· 5% (áp đúng mức)»
+                làm chip gãy hai dòng; «áp đúng mức» để ở chữ rê chuột. */}
+            {policy?.kind === 'PERCENT' && policy.fixed_value
+              ? percentChipText(d.name, policy.max_value)
+              : d.name}
             {policy?.kind === 'PERCENT' && !policy.fixed_value && (
               <>
                 {policy.is_flexible !== true && <span aria-hidden="true">·</span>}
@@ -203,9 +206,6 @@ export function QuoteLineGrid({
                 </span>
               </>
             )}
-            {policy?.kind === 'PERCENT' && policy.fixed_value && (
-              <span>{`· ${percentText(policy.max_value)}% (áp đúng mức)`}</span>
-            )}
             {/* Chính sách tặng giờ (dòng cũ, chính sách TANG_GIO): ô nhập giờ ngay trong chip, thay cột «Giờ tặng» đã bỏ (anh 22:42 01/12). */}
             {policy?.kind === 'GIFT_HOURS' && !policy.fixed_value && (
               <>
@@ -229,7 +229,7 @@ export function QuoteLineGrid({
               </>
             )}
             {policy?.kind === 'GIFT_HOURS' && policy.fixed_value && (
-              <span>{`· tặng ${percentText(policy.max_value)} giờ (áp đúng mức)`}</span>
+              <span>{`· tặng ${percentText(policy.max_value)} giờ`}</span>
             )}
             {policy?.requires_approval && <span>· cần duyệt</span>}
             <button
@@ -268,7 +268,8 @@ export function QuoteLineGrid({
   const discountCell = (row: EditRow, index: number) => {
     const limit = limitIssues.find((i) => i.rowKey === row.key);
     return (
-      <span className="flex w-[280px] flex-col gap-1 whitespace-normal">
+      // BH-L3 (dòng 6): chip đã gập dòng được nên ô hẹp lại (280 → 240px) để bảng gói gần vừa khung hơn.
+      <span className="flex w-[240px] flex-col gap-1 whitespace-normal">
         <span className="flex flex-wrap items-center gap-1.5">{discountChips(row, index)}</span>
         {limit && (
           <span role="alert" className="text-caption text-on-danger-subtle">
@@ -675,7 +676,9 @@ export function QuoteLineGrid({
             .find((r) => r.key === policyFor)
             ?.discounts.map((d) => ({ policyId: d.policyId, value: d.value })) ?? []
         }
-        totalText={totalTextOf(rows.find((r) => r.key === policyFor))}
+        opportunityId={opportunityId}
+        row={rows.find((r) => r.key === policyFor)}
+        cap={cap}
         onApply={(choices) => {
           const row = rows.find((r) => r.key === policyFor);
           if (!row) return;

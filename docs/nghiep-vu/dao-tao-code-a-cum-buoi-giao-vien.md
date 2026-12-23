@@ -22,7 +22,8 @@ Cập nhật theo quy ước «docs/nghiep-vu liệt kê các hàm nghiệp vụ
 | `teacher_my_hours(tháng)` (138)                                                        | Giáo viên, trợ giảng (chỉ buổi của mình)       | R-GV-14, GV-16                                  |
 | `save_session_request(...)`, `submit_session_request`, `cancel_session_request` (139)  | Buổi học · Tạo (CSKH)                          | R-BUOI-04 củng cố                               |
 | `approve_session_request(yêu cầu)`, `reject_session_request(yêu cầu, lý do, ghi chú)`   | Buổi học · Duyệt (Trưởng cơ sở, Admin)         | R-BUOI-03, 04, 05, 10; R-HT-01, 04              |
-| `list_session_requests(bộ lọc, giới hạn, vị trí)`                                      | Buổi học · Xem                                 | R-BUOI-03..05; phân trang ở máy chủ             |
+| `list_session_requests(bộ lọc, giới hạn, vị trí)` | Buổi học · Xem | R-BUOI-03..05; phân trang ở máy chủ; mig 994: tìm (mã yêu cầu, mã lớp), lọc loại, tình trạng, cơ sở, lớp, người tạo, ngày buổi; sắp xếp (`sort`) |
+| `session_request_group_counts(bộ lọc, trường nhóm)` (mig 994) | Buổi học · Xem | Group By YC-01 ở máy chủ: loại, tình trạng, cơ sở, lớp, tối đa hai cấp (HMT_NHOM_SAI); điều kiện lọc chung ở hàm trong `session_request_filter_rows` |
 | `save_support_request(...)` (140)                                                      | Buổi học · Tạo, tạo từ lớp                     | R-BUOI-05 (không trừ giờ, tính giờ dạy)         |
 | `save_makeup_request(...)` (141)                                                       | Buổi học · Tạo, lý do bắt buộc                 | R-BUOI-03 (sinh buổi MỚI loại Học bù)           |
 | `build_session_roster(buổi)` (mở rộng ở 140, 141)                                      | Hệ thống khi Chốt danh sách                    | R-GIO-02..04; buổi bổ trợ, học bù chỉ gồm em được chọn |

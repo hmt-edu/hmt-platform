@@ -161,8 +161,8 @@ Kiểm thử: `supabase/tests/database/024_nhap_lo_lead.test.sql` (53 bài). Lu�
 
 | Hàm, bảng | Làm gì | Quyền |
 |---|---|---|
-| `app.import_leads(hàng, nhập thật?, mặc định, tên file)` | Mỗi hàng chạy qua `create_lead` trong một khối con bắt lỗi: HOP_LE (kèm mã), TRUNG (kèm mã bản có sẵn, kể cả dòng trước trong file), LOI (câu tiếng Việt). Xem trước chạy hết rồi hoàn tác nên khớp nhập thật, mã không nhảy số. Nhập thật: một giao dịch, bỏ dòng lỗi và trùng, ghi nhật ký. Tối đa `lead_import_max_rows` hàng, quá thì chặn cả lô | Lead · Tạo ở cơ sở nhập (CSKH nhập được) |
-| `app.import_one_lead` | Nội bộ: ghép hàng với giá trị mặc định rồi gọi `create_lead` | |
+| `app.import_leads(hàng, nhập thật?, mặc định, tên file)` | Mỗi hàng chạy qua `create_lead` trong một khối con bắt lỗi: HOP_LE (kèm mã), TRUNG (kèm mã bản có sẵn, kể cả dòng trước trong file), LOI (câu tiếng Việt; mig 986: SĐT cũng trùng thì câu nối «Cũng trùng SĐT với <mã>.», trả `duplicate = true`). Xem trước chạy hết rồi hoàn tác nên khớp nhập thật, mã không nhảy số. Nhập thật: một giao dịch, bỏ dòng lỗi và trùng, ghi nhật ký. Tối đa `lead_import_max_rows` hàng, quá thì chặn cả lô | Lead · Tạo ở cơ sở nhập (CSKH nhập được) |
+| `app.import_one_lead` | Nội bộ: ghép hàng với giá trị mặc định rồi gọi `create_lead`. **Mig 1048 (Soi UX TS 56):** năm sinh không đủ 4 số hoặc nhỏ hơn 1900 thì báo `HMT_NAM_SINH_SAI` «Năm sinh ghi đủ 4 số, ví dụ 2012.» ngay sau khi đọc, trước bước kiểm trùng SĐT, nên dòng trùng báo cả hai | |
 | `app.lead_import_log` | Một dòng mỗi lần nhập thật: người nhập, cơ sở, tên file, số liệu | Người nhập, Admin đọc |
 
 Cột của hàng: `parent_name`, `parent_phone`, `student_name`, `student_birth_year`, `source_type_code`, `source_code`, `channel_code`, `need` (ô "ghi chú" của file), `owner_email` (chỉ có tác dụng khi người nhập có Giao việc, cùng cơ sở). Mặc định chọn một lần: nguồn, kênh, chiến dịch, cơ sở, người phụ trách. Hàng có nguồn riêng thì không thừa kế kênh mặc định.
@@ -179,7 +179,7 @@ Kiểm thử: `supabase/tests/database/025_lead_danh_sach.test.sql` (49 bài). L
 | `app.lead_board(bộ lọc, số thẻ/cột)` | Bốn cột C1 đến C4: tổng cột, N thẻ mới nhất, số đếm thanh màu (còn xa, hôm nay, quá hạn, chưa có lịch) tính trên CẢ cột, "hôm nay" theo giờ Việt Nam | Lead · Xem |
 | `app.lead_group_counts(bộ lọc, trường nhóm[])` | Đếm cho Group By một đến hai cấp (giai đoạn, nhóm con, loại nguồn, nguồn, người phụ trách, cơ sở); chỗ rỗng là "Chưa có"; lỗi `HMT_NHOM_SAI` | Lead · Xem |
 | `app.list_assignable_staff(loại bản ghi, cơ sở)` | Nhân sự đang hoạt động có vai trò ở cổng CRM, đúng cơ sở, cho hộp Giao (LEAD, OPPORTUNITY, STUDENT_TEST, APPOINTMENT) | Quyền Giao việc của loại đó |
-| `app.export_leads(bộ lọc, p_sort)` | Kiểm quyền, ghi nhật ký xuất, lấy tối đa `export_max_rows` dòng (có tên danh mục) trong một giao dịch; quá thì `truncated`. Nhận thêm `p_sort` như hàm danh sách của màn, file xếp dòng như bảng (mig 902) | Lead · Xuất |
+| `app.export_leads(bộ lọc, p_sort)` | Kiểm quyền, ghi nhật ký xuất, lấy tối đa `export_max_rows` dòng (có tên danh mục) trong một giao dịch; quá thì `truncated`. Nhận thêm `p_sort` như hàm danh sách của màn, file xếp dòng như bảng (mig 902). Mig 1039: `bộ lọc.ids` (mảng id) chỉ xuất các lead đã chọn, VÀ với phạm vi, bộ lọc; id ngoài phạm vi bị bỏ không báo; quá `export_max_rows` id thì `HMT_QUA_NHIEU_DONG` | Lead · Xuất |
 
 ### P3d-1: dữ liệu màn Cơ hội (migration `20261019000038`)
 
@@ -248,7 +248,7 @@ Kiểm thử: `supabase/tests/database/027_lead_giai_doan_khoi_dau.test.sql` (9 
 Hàm nội bộ: `app.merge_side`, `app.merge_items` (không cấp cho giao diện). Tham số mới `merge_preview_max_items` (INT, mục, 5 đến 100, mặc định 20). Không bảng mới, không chỉ mục mới (dùng `lead_phone_idx`, `opportunity_parent_idx`, `appointment_lead_idx`, `note_entity_idx`). Luật gộp (`merge_leads`, `merge_opportunities`) giữ nguyên. Gộp Phụ huynh, Học sinh và điều kiện lớp trùng giờ ở phân hệ Khách hàng, Ghi danh (QĐ-P3f-1); KD6 (học sinh trùng tên, năm sinh dưới một phụ huynh) giữ nguyên hành vi (QĐ-P3f-2). Mã lỗi dùng lại mã đã có. Kiểm thử: `supabase/tests/database/032_gop_trung_goi_y.test.sql`.
 
 ### P3f-2: giao diện Gộp trùng và Nhập file (không đổi DB)
-Hộp TS-10 gọi `merge_candidates`, `merge_preview`, `merge_leads`, `merge_opportunities`; hộp TS-04 gọi `import_leads` (xem trước `p_commit = false`, nhập `p_commit = true`). Luật và quyền do hàm kiểm; giao diện chỉ hiện kết quả và lỗi. CSV đọc ở trình duyệt (UTF-8 có hoặc không BOM; dấu "," hoặc ";"); nguồn, kênh trong file là tên hoặc mã, đổi sang mã theo danh mục, không khớp thì gửi nguyên chữ để hàm báo lỗi. Giá trị mặc định (nguồn, kênh, chiến dịch; cơ sở, người phụ trách khi có quyền Giao việc) chọn ở bước ghép cột.
+Hộp TS-10 gọi `merge_candidates`, `merge_preview`, `merge_leads`, `merge_opportunities`; hộp TS-04 gọi `import_leads` (xem trước `p_commit = false`, nhập `p_commit = true`). Luật và quyền do hàm kiểm; giao diện chỉ hiện kết quả và lỗi. CSV đọc ở trình duyệt (UTF-8 có hoặc không BOM; dấu "," hoặc ";"); nguồn, kênh trong file là tên hoặc mã, đổi sang mã theo danh mục, không khớp thì gửi nguyên chữ để hàm báo lỗi. Không khớp thì bước Xem trước thêm câu đỏ gọi đúng tên cột, kê Channel hoặc Medium hợp lệ (`sourceHints`, kiểm staging 22/12). Giá trị mặc định (nguồn, kênh, chiến dịch; cơ sở, người phụ trách khi có quyền Giao việc) chọn ở bước ghép cột.
 
 ### Lịch hẹn bổ sung-1: Xuất, Group By, giao hàng loạt (migration `20261024000041`)
 
@@ -334,6 +334,7 @@ Kiểm thử: `supabase/tests/database/037_p5a_bao_gia.test.sql` (161 bài); s�
 | `app.send_quotation(id)` | Nháp → Đã gửi: tính lại mọi dòng theo giá và chính sách ngày Gửi rồi đóng băng (Đ175), trả `{id, total_amount, previous_total, warnings}` (cảnh báo `HMT_TONG_TIEN_DOI` khi tổng đổi); cần dòng; mọi em đủ họ tên, năm sinh (Đ170); hạn = ngày gửi + `quotation_validity_days` | Báo giá · Sửa |
 | `app.reject_quotation`, `app.cancel_quotation` | Từ chối (lý do áp dụng cho báo giá, "Khác" bắt ghi chú); Huỷ (Đ171). Chặn khi đã có đơn đang sống (DB1b) | Báo giá · Sửa |
 | `app.get_quotation` (từ migration 056 mỗi dòng trả thêm `order_id`, `order_code`, `order_status_code` của đơn đang sống sinh từ dòng đó; cấp báo giá trả `live_order_count`), `list_quotations` (từ migration 053 trả thêm `student_names`: mảng tên các em theo thứ tự dòng, cho cột Học sinh của BH-01), `export_quotations` (từ migration 054 có bộ lọc `converted`: true chỉ báo giá Đã gửi đã lên đơn còn sống, false loại các báo giá đó); từ migration 057 (Đ243) khoá `status` lọc theo tình trạng hiển thị: nhận thêm `DA_CHUYEN_DON`, các giá trị nối bằng HOẶC, `DA_GUI` chỉ gồm báo giá Đã gửi chưa chuyển hết | Bản ghi kèm dòng, chiết khấu, em; danh sách phân trang ở máy chủ, tìm theo mã, phụ huynh, SĐT, tên em (D17); xuất theo Đ105 (Trưởng cơ sở, Kế toán, Admin) | Báo giá · Xem / Xuất |
+| `app.list_quotations`: sắp theo Mã (mig 1026) | `p_sort` thêm `code_desc`, `code_asc`: so chính mã theo byte (`collate "C"`), không theo `created_at` (báo giá nạp từ Sheet có `created_at` là lúc nạp). Cột Mã của BH-01 dùng hai kiểu này, mặc định `code_desc`. Các kiểu cũ giữ nguyên. |
 | `app.opportunity_sales_documents` | Mã báo giá còn hiệu lực của cơ hội (trừ Từ chối và Huỷ, Đ106); DB1b thêm mã đơn | Hàm nội bộ |
 
 Làm tròn: Đ172, Đ176 đã vào docs/spec/04 (R-TIEN-37).
@@ -531,3 +532,14 @@ Hình thức học (migration 851, anh chốt 13/12/2026): cột `study_mode_cod
 - Kiểm thử: `supabase/tests/database/945_lead_co_co_hoi_khong_ve_c1.test.sql`, Vitest `leadStage.test.ts`.
 
 Sắp xếp hai chiều ở danh sách Lead (migration 956, Soi UX 22/12 lô TS-L4): `app.list_leads` và `app.export_leads` nhận thêm `p_sort` = `name_desc`, `next_appointment_desc`, `code_asc`, `code_desc`, `stage_asc`, `stage_desc` (giá trị cũ giữ nghĩa; giá trị lạ về mặc định mới nhất trước; thứ tự phụ luôn mới nhất trước rồi `id`). Màn Lead: bấm tiêu đề cột Phụ huynh, Mã, Stage, Lịch hẹn kế tiếp đi tăng → giảm → bỏ. Chưa sắp theo Sale phụ trách.
+
+Mig 1002 (Soi UX Tuyển sinh 23/12, TS 34, 42, 48, 56):
+- `app.list_my_work` (chép mig 972): việc chờ duyệt không gắn phụ huynh gom MỘT thẻ (`group_key = 'APPROVAL'`) thay vì mỗi việc một thẻ cùng tên. Số đếm theo việc không đổi. Luật «chờ duyệt quá N giờ lên Làm ngay» chưa làm (chờ chốt).
+- `app.import_leads` (chép mig 986): dòng Trùng SĐT trả thêm `dup_id`, `dup_kind` (LEAD/PARENT) khi người nhập xem được hồ sơ trùng; ngoài phạm vi thì null (E67). Màn Nhập lead: mã trùng là liên kết mở tab mới.
+- `app.list_student_tests` (chép mig 773): trả thêm `parent_phone`; danh sách Phiếu Test hiện SĐT dưới tên phụ huynh.
+- `app.test_grade_suggestion(năm sinh, cơ sở)` (mới, người đã đăng nhập gọi được): mã Khối gợi ý theo luật khối mig 950 (`app.student_grade`), chỉ trả mã có trong danh mục GRADE đang dùng. Hộp Tạo phiếu Test điền sẵn Khối, người dùng đổi được.
+- Kiểm thử: `supabase/tests/database/1002_viec_cho_duyet_mot_the_ma_trung_mo_duoc.test.sql`, Vitest `importMapping.test.ts` (`dupHref`).
+
+- **R-GV-13 (Ra soát, Chat 03:40):** phạm vi DUOC_PHAN_CONG (giáo viên, trợ giảng chấm test) không thấy tên, SĐT phụ huynh.
+  - `list_student_tests`, `export_student_tests` (chép 902) trả null cho hai cột này.
+  - `student_test_filtered` (chép 863) với phạm vi này chỉ tìm theo mã phiếu, tên học sinh, tên đề (không theo mã cũ: mã cũ dữ liệu nạp có dạng «SĐT|tên|ngày sinh»). Trước đây tìm cả `search_text` (có SĐT phụ huynh) nên giáo viên gõ SĐT là dò được: lỗi có từ mig 030, sửa ở đây.

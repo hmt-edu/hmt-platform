@@ -32,7 +32,15 @@ export function buildTaskConfig(access: AccessView): ListConfig<TaskRow> {
         label: 'Mã phiếu',
         locked: true,
         primary: true,
-        render: (r) => <span className="font-medium">{r.code}</span>,
+        // Soi UX CSKH vòng hai dòng 4: mã là liên kết (Tab tới, Enter mở) và không gãy dòng, như danh sách ticket.
+        render: (r) => (
+          <FromLink
+            to={`/crm/phieu-nghiep-vu/${r.id}`}
+            className="font-medium whitespace-nowrap text-link hover:underline"
+          >
+            {r.code}
+          </FromLink>
+        ),
       },
       {
         key: 'type',
@@ -116,7 +124,15 @@ export function buildTaskConfig(access: AccessView): ListConfig<TaskRow> {
           },
         ]
       : [],
-    groupFields: [],
+    // Mig 964: nhóm đếm ở máy chủ (ticket_task_group_counts); `value` chỉ để khuôn chung biết khoá của dòng.
+    groupFields: [
+      { key: 'type', label: 'Loại phiếu', value: (r) => r.task_type },
+      { key: 'status', label: 'Trạng thái', value: (r) => r.status_code },
+      ...(access.seesAllBranches
+        ? [{ key: 'branch', label: 'Cơ sở', value: (r: TaskRow) => r.branch_code }]
+        : []),
+      { key: 'creator', label: 'Người tạo', value: () => '' },
+    ],
     dateFields: [],
     views: ['list'],
   };

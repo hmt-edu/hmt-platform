@@ -203,6 +203,8 @@ export type DiscountPolicy = {
   package_type_codes: string[];
   /** Chính sách hệ thống "Ưu đãi linh hoạt" (R-V2-45); max_value là hạn mức từ Cài đặt. */
   is_flexible?: boolean | undefined;
+  /** Điều kiện áp dụng (chữ Admin nhập, mig 984): chỉ để nhắc, không kiểm tự động. */
+  condition_note?: string | null | undefined;
 };
 
 export function useDiscountPolicies(opportunityId: string, enabled: boolean) {

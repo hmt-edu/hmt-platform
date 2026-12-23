@@ -34,6 +34,8 @@ import { formatPhone } from '../lead/leadFormat';
 import { useLeadCatalogs } from '../lead/useCatalogs';
 import {
   approverLine,
+  approvingOwnOrder,
+  submittedNote,
   waitingApproverName,
   submitBlockOf,
   canCancelOrder,
@@ -253,6 +255,7 @@ function OrderView({ record }: { record: OrderRecord }) {
   const rejection = lastRejection(record);
   // Q-77: MỘT dòng cạnh nút Trình thay cho hai khối cũ; bị chặn thì nút mờ.
   const approverText = approverLine(record, (claims?.userId ?? '') === record.created_by);
+  const ownSubmittedNote = submittedNote(record, claims?.userId);
   const submitBlocked = submitBlockOf(record) !== null;
   // Dòng thời gian bên phải (Q-48, Q-51): sự kiện của đơn, mỗi lần lưu một mục.
   const eventEntries = orderEventEntries(record.events, catalogs.name);
@@ -880,6 +883,10 @@ function OrderView({ record }: { record: OrderRecord }) {
             )}
             {record.status_code === 'DA_TRINH' && (record.can_approve || record.can_reject) && (
               <span className="flex flex-wrap items-center gap-2">
+                {/* Soi UX BH dòng 13: người lập vừa trình (có quyền duyệt thay) thấy chữ trạng thái ở chỗ nút Trình cũ, nút Duyệt lùi sang phải. */}
+                {ownSubmittedNote && (
+                  <span className="text-caption text-fg-label">{ownSubmittedNote}</span>
+                )}
                 {record.can_approve && (
                   <Button variant="primary" onClick={() => setApproveOpen(true)}>
                     Duyệt
@@ -1260,6 +1267,7 @@ function OrderView({ record }: { record: OrderRecord }) {
       <ApproveOrderDialog
         deposit={shownDeposit}
         record={record}
+        approvingOwn={approvingOwnOrder(record, claims?.userId)}
         open={approveOpen}
         onOpenChange={setApproveOpen}
         onReject={() => {

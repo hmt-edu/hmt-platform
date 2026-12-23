@@ -2,6 +2,7 @@
 // lưu bằng create_lead, update_lead; đổi giai đoạn bằng change_lead_stage (tự do hai chiều, có Hoàn tác, R-CRM-09);
 // lịch hẹn ở cột phải (TS-13, R-CRM-04, R-CRM-38). Nút Tạo cơ hội mở hộp TS-06 (P3d); Hành động → Gộp trùng mở hộp TS-10 (P3f); Đính kèm (giai đoạn 4),
 // phân trang "n / tổng" chưa có nên chưa hiện.
+import { appointmentHeading } from '../../features/appointments/appointmentTime';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useEffect, useMemo, useState } from 'react';
 import { Link, useNavigate, useParams, useLocation } from 'react-router';
@@ -31,7 +32,7 @@ import { RecordChatter } from '../../features/chatter/RecordChatter';
 import { HmtError, rpc, errorOf, useDb } from '../../lib/db';
 import { CreateOpportunityDialog } from '../co-hoi/CreateOpportunityDialog';
 import type { OpportunityPage } from '../co-hoi/oppTypes';
-import { formatDate, formatDateTime } from '../../lib/format';
+import { formatDate, formatDateTime, formatDateTimeWeekday } from '../../lib/format';
 import { phoneBlurError } from '../../lib/phone';
 import { useAccess } from '../../nav/AccessContext';
 import { ProspectStudents } from '../../features/prospect/ProspectStudents';
@@ -50,7 +51,7 @@ import { DateInput } from '../../ui/Inputs';
 import { OptionalSelect } from '../../ui/OptionalSelect';
 import { Tabs } from '../../ui/Overlays';
 import type { StageStep } from '../../ui/Stage';
-import { useToast } from '../../ui/toastContext';
+import { useDismissToasts, useToast } from '../../ui/toastContext';
 import { useCrumbTail } from '../../layout/CrumbTail';
 import { useAuth } from '../../lib/auth/authContext';
 import { appointmentTag, codeAndName, formatPhone, leadTitle } from './leadFormat';
@@ -153,6 +154,7 @@ function LeadRecordView({ record }: { record: LeadRecord | null }) {
   const location = useLocation();
   const openFrom = useNavigateFrom();
   const toast = useToast();
+  const dismissToasts = useDismissToasts();
   const access = useAccess();
   const { claims } = useAuth();
   const queryClient = useQueryClient();
@@ -354,6 +356,8 @@ function LeadRecordView({ record }: { record: LeadRecord | null }) {
   }
 
   function cancelEdit() {
+    // Soi UX TS dòng 19: Huỷ thì gỡ toast «Chưa lưu được…» của form.
+    dismissToasts(FORM_TOAST_SCOPE);
     ems.reset();
     setDraft(initial);
     setErrors({});
@@ -1082,7 +1086,7 @@ function LeadRecordView({ record }: { record: LeadRecord | null }) {
                               setDraft((d) => ({ ...d, source_code: '', channel_code: '' }));
                             }}
                             options={sourceTypeOptions}
-                            placeholder="Chọn source type"
+                            placeholder="Chọn Source"
                             invalid={Boolean(errors.source_type_code)}
                             requiredEmpty={emptyRequired('source_type_code')}
                           />
@@ -1103,7 +1107,7 @@ function LeadRecordView({ record }: { record: LeadRecord | null }) {
                             }
                             options={sourceOptions}
                             placeholder={
-                              draft.source_type_code === '' ? 'Chọn source trước' : 'Chọn channel'
+                              draft.source_type_code === '' ? 'Chọn Source trước' : 'Chọn Channel'
                             }
                             disabled={draft.source_type_code === ''}
                             invalid={Boolean(errors.source_code)}
@@ -1124,7 +1128,7 @@ function LeadRecordView({ record }: { record: LeadRecord | null }) {
                             onChange={(v) => set('channel_code', v)}
                             options={channelOptions}
                             placeholder={
-                              draft.source_code === '' ? 'Chọn channel trước' : 'Chọn medium'
+                              draft.source_code === '' ? 'Chọn Channel trước' : 'Chọn Medium'
                             }
                             disabled={channelOptions.length === 0}
                             invalid={Boolean(errors.channel_code)}
@@ -1274,8 +1278,8 @@ function LeadRecordView({ record }: { record: LeadRecord | null }) {
                 id: completing.id,
                 activityCode: completing.activity_code,
                 isAutoReminder: completing.is_auto_reminder,
-                label: `${activityName(completing.activity_code)} · ${completing.title}`,
-                context: `Lead ${record.code} · ${formatDateTime(completing.scheduled_at)} · ${leadTitle(record)}`,
+                label: appointmentHeading(activityName(completing.activity_code), completing.title),
+                context: `Lead ${record.code} · ${formatDateTimeWeekday(completing.scheduled_at)} · ${leadTitle(record)}`,
               }
             : null
         }

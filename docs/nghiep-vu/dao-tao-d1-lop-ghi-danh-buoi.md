@@ -45,6 +45,8 @@ Mig 771 (anh Trường 01/12): lớp riêng cũng chia Cơ bản/Nâng cao. `cre
 
 Mig 787 (D1(b), 02/12): `create_order_from_quotation` thêm bản 4 tham số `(báo giá, số dòng, điều khoản, p_line_classes jsonb)`: chọn lớp và ngày vào lớp ngay khi tạo đơn từ báo giá, `p_line_classes = [{line_no (dòng báo giá), class_id, enrol_start_date}]`, kiểm bằng `check_order_line_class` và `assert_enrol_start_date` như đường cơ hội (mig 778); đơn tái tục xếp lớp theo phiếu nên không nhận. Chữ ký 3 tham số cũ giữ làm lớp mỏng gọi bản mới, không truyền lớp.
 
+Mig 1057 (23/12, Soi UX LOP-01 dòng 16): mỗi dòng của `enrollment_list` trả thêm `class_info` của lớp đang xếp (mã, tên môn, khối, phân loại, Cơ bản/Nâng cao của lớp riêng, trình độ; chưa có lớp thì null). Dữ liệu chỉ để tab Học tập ở hồ sơ học sinh ghép tên hiển thị lớp như danh sách Lớp. Lọc, sắp, nhóm, quyền như cũ.
+
 Mig 957 (22/12, Soi UX LOP-03): `enrollment_list` và `enrollment_group_counts` thêm bộ lọc `fits_class_id`, dùng hàm con nội bộ `enrollment_fits_class(gói, môn, lớp)` (cùng luật môn, khối với `enrollment_matching_classes`, mig 931; không gọi thẳng được). Màn «Xếp thêm» của lớp truyền lớp đích.
 
 Mig 784 (D2 phần đọc, 02/12): cờ «Lệch lịch» (mig 781) ra màn đọc. `enrollment_list` và `enrollment_group_counts` thêm bộ lọc `schedule_off` (true: đang lệch, false: không) và mỗi dòng trả `schedule_off`, `schedule_off_reason`; `list_classes` và `class_group_counts` thêm bộ lọc `schedule_off` (lớp có em đang lệch) và `list_classes` trả `schedule_off_count`. Quyền và phạm vi như cũ.
@@ -338,3 +340,85 @@ Luật R-GIO-06, 07, 09, 11, 12; R-GV-05. Sổ giờ (`deduct_session_hours`) kh
 - Không đổi: phiếu Đổi lịch đã duyệt (`app.apply_session_move`, mig 429) không chặn ngày đã qua.
 - Hộp Dời buổi: khoá Xác nhận khi ngày đã qua hoặc không đổi gì (`canSubmitMove`), hiện cảnh báo trước khai giảng.
 - Kiểm thử: `supabase/tests/database/944_doi_buoi_chan_ngay_da_qua.test.sql`, `src/pages/buoi/sessionLogic.test.ts`.
+
+## Dời buổi: lý do (migration 1033, Soi UX Đào tạo dòng 115)
+- `app.move_session(buổi, ngày, giờ bắt đầu, giờ kết thúc, phòng, lý do)`: thêm `p_reason`, không bắt buộc (Chat 12:09 23/12). Có lý do (đã bỏ dấu cách thừa) thì ghi một ghi chú hệ thống vào nhật ký buổi (`app.add_system_note`, `CLASS_SESSION`): «Dời buổi từ ngày giờ cũ sang ngày giờ mới. Lý do: …». Không có thì không ghi thêm.
+- Đổi chữ ký nên drop bản 5 tham số; quyền gọi: authenticated (như cũ).
+- Hộp Dời buổi có ô «Lý do dời» (không bắt buộc).
+- Kiểm thử: `supabase/tests/database/123_cum_buoi_b_huy_doi_theo_doi.test.sql`.
+
+## Hết giờ dự kiến một cách cho mọi màn (migration 980, Code D 22/12/2026)
+
+- Cách tính (Chat chốt 22/12 20:52): lịch buổi thật trước (`app.enrollment_expected_end`, mig 712); lịch hiện có chưa đủ giờ thì ước tính theo Time Table (giờ còn / giờ mỗi tuần × 7 ngày, `app.class_timetable_end`); không có cả hai thì trống, giao diện ghi «Chưa có lịch».
+- `app.enrollment_projected_end(ghi danh)` cho GD-01, GD-02; `app.class_member_projected_end(học sinh, lớp)` cho GD-07, LOP-03 (gom mọi ghi danh còn hiệu lực của em ở lớp). Hai hàm trong, chỉ gọi từ hàm đọc; pgTAP 980 so bốn màn ra cùng một ngày.
+- `app.enrollment_record`: `hours.adjusted` (Điều chỉnh + Chuyển phí), để Cấp + Tặng − Học ± Điều chỉnh = Còn lại.
+- `app.enrollment_list`: `gifted_hours`, `class_start_date`, `expected_end` (chỉ dòng của trang).
+- `app.list_expiring_enrollments`: sắp theo Giờ còn (`p_filters.sort` = `hours_asc` mặc định | `hours_desc`); ngày hiện ra tính như trên chỉ cho dòng của trang. Cờ tình trạng (Sắp hết giờ…) vẫn theo ước tính Time Table của `app.expiring_enrollment_rows` (tính cho mọi dòng). Không sắp theo Hết giờ dự kiến (phải tính cho mọi dòng).
+- `app.list_class_students`: `expected_end`, `below_threshold` (giờ còn ≤ `upsale_hours_left_threshold` của cơ sở lớp).
+
+## Đào tạo Lô 3 phần máy chủ (migration 973, Code D 22/12/2026)
+
+- Huỷ buổi: lý do của trung tâm thêm «Khác» (`TT_KHAC`, cần ghi chú). `app.cancel_session` (chép bản 808) xét trung tâm/học sinh theo cột `applies_to` (anh chốt 16/10), không theo tiền tố mã; giao diện cũng lọc lý do theo cột này. Buổi huỷ nhớ buổi thêm vào cuối lịch (`class_session.replacement_session_id`); `app.session_replacement(buổi)` (Buổi · Xem) trả buổi đó để trang buổi hiện «Buổi thay thế».
+- Đóng lớp: `app.class_close_check(lớp)` (Lớp · Xem ở cơ sở lớp) liệt kê em còn giờ (ghi danh, số giờ) để hộp Đóng lớp báo trước và khoá nút; luật chặn vẫn ở `app.transition_class` (R-LOP-04).
+- Bảng Điểm danh: bấm lại ô «Vận hành» đang chọn thì xoá về trống khi buổi chưa Done (Chat chốt 22/12, dòng 106); buổi Done khoá như cũ.
+- Người trình không tự Xác nhận, Duyệt lớp của mình (Soi UX dòng 119, Chat chọn B 22/12): `app.transition_class` (chép bản 689) báo `HMT_LOP_TU_DUYET`, trừ Admin. Tham số `class_self_approval_allowed` (BOOL, mặc định Không, ghi đè theo cơ sở) cho cơ sở chỉ có một người duyệt. `supabase/seed.sql` chỉ bật Có ở local và CI (biến `hmt.cho_phep_seed_local`), staging và chạy thật theo mặc định.
+
+## Hình thức học của em lấy theo lớp (migration 995, Code D 23/12/2026)
+
+- Soi UX Đào tạo dòng 27: LOP-03 Học sinh của lớp ghi «—» ở cột Hình thức học khi ghi danh không ghi riêng.
+- Luật: ghi danh không ghi riêng hình thức học thì lấy theo lớp, chỉ khi hình thức của lớp có trong danh mục STUDY_MODE (Offline, Online); lớp OMO nhận cả hai nên để trống, không đoán. Không ghi đè dữ liệu ghi danh.
+- `app.class_study_mode(mã lớp)` (hàm trong); `app.list_class_students` chép bản 980, `app.class_student_group_counts` chép bản 865, mỗi hàm chỉ đổi dòng chọn và dòng lọc hình thức học, nên hiện, lọc, Group By ra cùng một giá trị.
+- Kiểm thử: `995_lop_hoc_sinh_hinh_thuc_theo_lop`; bài 614b đổi lớp mẫu sang OMO để giữ nghĩa nhóm «Chưa có».
+
+## Danh sách Lớp sắp xếp nhiều cột (migration 1015, Code D 23/12/2026; trước đánh số 1010)
+
+- Soi UX Đào tạo dòng 11: `app.list_classes` nhận thêm `p_sort` = `subject_asc|desc` (theo tên môn), `branch_asc|desc` (mã cơ sở), `size_asc|desc` (sĩ số đang xếp), `start_asc` (ngoài `code_asc|desc`, `start_desc`). Sắp ở máy chủ trên toàn bộ dòng đã lọc rồi mới phân trang; giá trị lạ về theo mã.
+- Sửa thẳng trên thân đang chạy (`pg_get_functiondef`, hai chỗ thay), giữ bản vá che mã cũ của 1011.
+- Kiểm thử: `1015_lop_sap_xep_cot`.
+
+## Kết thúc dự kiến của lớp chưa sinh buổi (migration 1013, Code D 23/12/2026)
+
+- Soi UX Đào tạo dòng 109: lớp Nháp, Đã trình… (chưa có buổi) xem trước có «Kết thúc dự kiến» nhưng hồ sơ lớp ghi «chưa tính», vì `class.expected_end_date` chỉ ghi khi sinh buổi.
+- `app.class_projected_end_date(lớp)` (hàm trong): lớp chưa có buổi nào thì tính từ Time Table đang dùng bằng `app.compute_class_schedule` (cùng cách `app.preview_class_end_date`, bỏ ngày nghỉ lễ); đã có buổi thì null.
+- `app.get_class_record` (sửa thẳng trên thân đang chạy bằng `pg_get_functiondef`, giữ bản vá của migration khác như 1011) trả `expected_end_date` = ngày đã lưu, không có thì (1). Chỉ đọc, không ghi bảng.
+- Kiểm thử: `1013_lop_ket_thuc_du_kien_truoc_duyet`.
+
+## Lớp lọc theo Giáo viên, Thứ, Phòng (migration 1016, Code D 23/12/2026)
+
+- Soi UX Đào tạo dòng 6: `app.list_classes`, `app.class_group_counts` nhận thêm khoá lọc `teacher_id`, `weekday` (1 = Thứ 2 … 7 = Chủ nhật), `room_id`: lớp có khung giờ đang dùng khớp; chọn nhiều khoá thì cùng một khung giờ phải khớp tất cả.
+- Sửa thẳng trên thân đang chạy (`pg_get_functiondef`), giữ bản vá của 1011, 1015. Chỉ mục dùng sẵn của `app.class_slot` (mig 100).
+- Giao diện: Lọc nâng cao thêm Giáo viên, Thứ, Phòng; danh sách Giáo viên, Phòng lấy theo cơ sở đang xem (hoặc cơ sở đã lọc) qua `list_class_form_options`. Chưa có Group By theo Giáo viên, Thứ.
+- Kiểm thử: `1016_lop_loc_giao_vien_thu_phong`, Vitest `classFilters.test.ts`.
+
+## Ghi danh: Cơ sở, Môn, Khối ở danh sách (migration 991, Soi UX Đào tạo dòng 39, 22/12)
+- `app.enrollment_list` trả thêm `branch_id`, `branch_code`, `subject_code`, `subject_name`, `grade_code`, `grade_name`. `p_filters` nhận `subject_code[]` (môn của ghi danh) và `grade_code[]`.
+- Khối của ghi danh = khối của lớp đang xếp (Chat chọn (a) 23:44 22/12). Ghi danh không có cột khối, gói có khoảng khối. Chưa có lớp thì khối trống: nhóm «Chưa có», không khớp lọc Khối.
+- `app.enrollment_group_counts` nhóm thêm theo `branch`, `subject`, `grade`. `app.enrollment_group_label` có nhãn cho ba trường này (Cơ sở bằng mã).
+- `app.enrollment_list` chép bản 980 (#1677: giờ tặng, ngày vào lớp, hết giờ dự kiến), `app.enrollment_group_counts` chép bản 957. Quyền, phạm vi cơ sở không đổi.
+- Giao diện GD-01: Filters Môn, Khối; Group By Cơ sở, Môn, Khối; cột Cơ sở, Môn, Khối ẩn mặc định (khung GD01 không vẽ), bật ở «Cột».
+- Kiểm thử: `supabase/tests/database/991_ghi_danh_co_so_mon_khoi.test.sql`, `src/pages/ghi-danh/enrollGroup.test.ts`.
+
+## Lớp nạp học dở: Đang học, bỏ Lệch lịch giả (migration 1020, Code D 23/12/2026)
+
+- Chat chốt (a) + (b) lúc 07:57 (Soi UX Đào tạo vòng 2 dòng 133, 142; Migrate 07:54: lớp nạp chỉ có buổi sinh sau ngày chốt). Phần (a) Migrate điền số buổi đã học ở vòng nạp sau.
+- `app.class_operating_status` (chép bản 100): «Đang học» khi có buổi Done, hoặc `legacy_sessions_done > 0`, hoặc lớp nạp (không có buổi nào ngày ≤ ngày khai giảng) đã tới ngày khai giảng. Giới hạn: lớp mới có ngày khai giảng lệch thứ của khung giờ có thể hiện «Đang học» sớm vài ngày trước buổi đầu.
+- `app.refresh_schedule_flags` (chép bản 781): dòng xếp lớp có ngày vào lớp trước ngày hệ thống sinh buổi đầu tiên cho lớp (ngày tạo buổi sớm nhất, không phải ngày của buổi: buổi dời, huỷ đúng ngày vào lớp vẫn báo lệch) thì không đặt cờ Lệch lịch; cờ đang bật thì gỡ (TU_HET). Migration gỡ một lần các cờ giả đã có.
+- Kiểm thử: `1020_lop_nap_dang_hoc_bo_lech_lich_gia`.
+
+## Danh sách Lớp: chip «Chưa có lịch», «Chưa có giáo viên» (migration 1021, Code D 23/12/2026)
+
+- Chat 08:37 (Soi UX Đào tạo vòng 2): cơ sở cần tìm nhanh lớp nạp còn thiếu Time Table, thiếu giáo viên để xếp dần.
+- `app.list_classes`, `app.class_group_counts` nhận khoá `missing` (mảng, chọn nhiều là HOẶC): `SCHEDULE` lớp không có khung giờ đang dùng; `TEACHER` lớp không có khung giờ đang dùng nào có giáo viên (gồm lớp chưa có lịch). Vá trên thân đang chạy, giữ 1011, 1015, 1016.
+- Giao diện: nhóm chip «Còn thiếu»; lớp Đã duyệt chưa có lịch hiện nhãn «Chưa có lịch» ở cột Thứ; ô Phòng, Vận hành trống để trắng (anh chốt 26/11); dòng phụ «mã cũ LR» (mã đã che chỉ còn tiền tố) không hiện.
+- Kiểm thử: `1021_lop_loc_chua_co_lich_giao_vien`, `classFilters.test.ts`, `maCu.test.ts`.
+
+## Migration 1056 (23/12/2026, Soi UX 2 khung SOI2_YC02_form, SOI2_YC02_xung_dot_gv): lịch lớp, gợi ý khung trống, trùng giờ khi tạo yêu cầu buổi
+
+| Hàm | Ai | Việc |
+| --- | --- | --- |
+| `session_request_planner(lớp, tháng, giáo viên, ngày, giờ bắt đầu, giờ kết thúc)` | SESSION · Tạo trong cơ sở của lớp | Chỉ đọc. Trả buổi của lớp trong tháng (lịch), câu trùng giờ giáo viên ở giờ đang chọn (dạy chính hoặc trợ giảng; chỉ báo, duyệt vẫn chặn theo R-LOP-08), và gợi ý khung trống. Giáo viên rỗng thì lấy theo Time Table của lớp. |
+| `request_planner_sessions`, `request_planner_clash`, `request_planner_suggestions`, `request_teacher_busy`, `request_free_room` | nội bộ | Các phần của hàm trên. |
+
+Luật gợi ý (Chat chốt 16:04): khung giờ lấy từ Time Table của chính lớp; ngày từ hôm nay tới hết tháng, bỏ ngày lớp đã có buổi và ngày nghỉ (`is_holiday`), hôm nay bỏ giờ đã qua; giáo viên rảnh và còn phòng của cơ sở rảnh (phòng của ca lớp ưu tiên); tối đa `request_slot_suggest_max` (mặc định 3). Yêu cầu đang Chờ duyệt chưa giữ phòng, giờ (chỉ buổi đã sinh mới tính).
+
+Giao diện: ba biểu mẫu Học bù, Củng cố, Bổ trợ có cột phải «Lịch lớp tháng M/YYYY» (bấm ngày để điền ngày) và «Gợi ý khung trống» (bấm Chọn thì điền ngày, giờ, phòng); cảnh báo trùng giờ giáo viên hiện dưới ô giờ.

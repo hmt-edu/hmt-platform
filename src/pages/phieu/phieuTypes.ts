@@ -40,11 +40,17 @@ export type TaskDetail = {
   payload: {
     entity?: string;
     changes?: Record<string, string>;
+    /** Mig 982: giá trị hồ sơ lúc tạo phiếu Cập nhật hồ sơ, đúng các khoá của changes. */
+    before?: Record<string, unknown>;
     months?: number;
     start_date?: string;
+    return_date?: string;
     kind_code?: string;
     dest_branch_id?: string;
     enrollment_id?: string;
+    /** Phiếu Chuyển lớp: lớp mới; mọi phiếu có lý do danh mục: mã lý do. */
+    to_class_id?: string;
+    reason_code?: string;
     note?: string;
     stop_date?: string;
     money_mode?: string;
@@ -117,7 +123,7 @@ export const TASK_STATUS_LABEL: Record<string, string> = {
 export const LEVEL_ROLE_LABEL: Record<string, string> = {
   QUAN_LY_CO_SO: 'Trưởng cơ sở',
   QUAN_LY_CO_SO_DICH: 'Trưởng cơ sở mới',
-  KE_TOAN: 'Kế toán',
+  KE_TOAN: 'Kế toán (toàn công ty)', // Chat 15:47 22/12 (b): kế toán duyệt chung mọi cơ sở
 };
 export const TASK_FIELD_LABEL: Record<string, string> = {
   full_name: 'Họ tên phụ huynh',

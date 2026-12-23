@@ -1,7 +1,7 @@
 // Cấu hình hai màn danh sách cụm Buổi A cho khuôn K03: BUOI-01 Buổi học và BUOI-11 Học sinh vắng / chưa đến. Cột và chữ theo canvas BUOI01, BUOI11.
 // Lọc, sắp xếp, phân trang làm ở máy chủ nên cấu hình không có hàm `test` chạy ở trình duyệt.
 
-import { formatDate, formatTime } from '../../lib/format';
+import { formatDate, formatDateWeekday, formatTime, formatWeekday } from '../../lib/format';
 import { shortDateTime } from './classReportSection';
 import type { AccessView } from '../../nav/access';
 import { Tag, type TagTone } from '../../ui/Data';
@@ -23,6 +23,7 @@ export const ABSENT_SCREEN_CODE = 'BUOI-11';
 const SESSION_DEFAULT_COLUMNS = 14; // allow-number: số cột canvas GV2-08 vẽ, giới hạn hiển thị, không phải số nghiệp vụ
 
 const MUTED = <span className="text-fg-muted">—</span>;
+const NO_TEACHER = <span className="text-fg-muted">Chưa phân công</span>;
 
 const STATUS_TONE: Record<string, TagTone> = {
   NHAP: 'neutral',
@@ -69,6 +70,12 @@ function ratio(done: number | undefined, total: number | undefined) {
 
 /** Có mặt: số em Có mặt hoặc Đi muộn trên số em trong buổi. */
 export function presentCell(r: SessionRow) {
+  // Soi UX Đào tạo vòng 2 dòng 144: buổi đã chốt danh sách mà không có em nào thì nói rõ, không để «—» như buổi chưa có số.
+  if (
+    r.progress?.attendance_total === 0 &&
+    (r.status_code === 'DA_CHOT' || r.status_code === 'DONE')
+  )
+    return <span className="text-fg-muted">0 em</span>;
   return ratio(r.progress?.review_total, r.progress?.attendance_total);
 }
 
@@ -125,19 +132,44 @@ export function buildSessionConfig(
           </FromLink>
         ),
       },
-      { key: 'date', label: 'Ngày', render: (r) => formatDate(r.session_date) },
+      // Soi UX Đào tạo dòng 49: ngày có thứ, không xuống dòng.
+      {
+        key: 'date',
+        label: 'Ngày',
+        render: (r) => (
+          <span className="whitespace-nowrap">{formatDateWeekday(r.session_date)}</span>
+        ),
+      },
       {
         key: 'subject',
         label: 'Môn',
         defaultVisible: false,
         render: (r) => r.subject_name ?? MUTED,
       },
-      { key: 'class', label: 'Lớp', render: (r) => r.class_code },
+      // Soi UX BUOI-01 (dòng 48): ô Lớp mở lớp; ô Buổi mở buổi (ô Giờ vẫn mở buổi vì là tiêu đề thẻ trên điện thoại).
+      {
+        key: 'class',
+        label: 'Lớp',
+        render: (r) => (
+          <FromLink to={`/crm/lop/${r.class_id}`} className="text-link hover:underline">
+            {r.class_code}
+          </FromLink>
+        ),
+      },
       { key: 'branch', label: 'Cơ sở', defaultVisible: false, render: (r) => r.branch_code },
-      { key: 'no', label: 'Buổi', render: (r) => sessionNoLabel(r.session_no, r.type_name) },
+      {
+        key: 'no',
+        label: 'Buổi',
+        render: (r) => (
+          <FromLink to={`/crm/buoi-hoc/${r.id}`} className="text-link hover:underline">
+            {sessionNoLabel(r.session_no, r.type_name)}
+          </FromLink>
+        ),
+      },
       { key: 'type', label: 'Loại', defaultVisible: false, render: (r) => r.type_name },
-      { key: 'teacher', label: 'Giáo viên', render: (r) => r.teacher_name ?? MUTED },
-      { key: 'room', label: 'Phòng', render: (r) => r.room_name ?? MUTED },
+      // Soi UX Đào tạo vòng 2 dòng 137: trống để trắng (anh chốt 26/11); giáo viên trống thì nói rõ.
+      { key: 'teacher', label: 'Giáo viên', render: (r) => r.teacher_name ?? NO_TEACHER },
+      { key: 'room', label: 'Phòng', render: (r) => r.room_name ?? '' },
       { key: 'present', label: 'Có mặt', numeric: true, render: (r) => presentCell(r) },
       { key: 'review', label: 'Nhận xét', numeric: true, render: (r) => reviewCell(r) },
       { key: 'homework', label: 'BTVN', numeric: true, render: (r) => homeworkCell(r) },
@@ -173,7 +205,15 @@ export function buildSessionConfig(
       {
         key: 'complete_due',
         label: 'Hạn hoàn tất',
-        render: (r) => (r.complete_due_at ? shortDateTime(r.complete_due_at) : MUTED),
+        render: (r) =>
+          r.complete_due_at ? (
+            // Soi UX Đào tạo dòng 49: «T3 01/12 05:15» (ngày giờ ngắn như khung GV2-08, thêm thứ, không xuống dòng).
+            <span className="whitespace-nowrap">
+              {formatWeekday(r.complete_due_at)} {shortDateTime(r.complete_due_at)}
+            </span>
+          ) : (
+            MUTED
+          ),
       },
       { key: 'note', label: 'Ghi chú', defaultVisible: false, render: (r) => r.note ?? MUTED },
       {

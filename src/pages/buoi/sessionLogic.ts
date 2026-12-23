@@ -89,6 +89,8 @@ export const SESSION_LABEL_OPTIONS = [
   { value: 'DAY_THAY', label: 'Dạy thay' },
   // KHO 4.3: buổi thêm cuối lịch bị bỏ người dạy vì trùng giờ (staff_note, mig 808), vận hành cần xếp người.
   { value: 'CAN_XEP_GV', label: 'Cần xếp giáo viên' },
+  // Mig 1032 (Soi UX Đào tạo vòng 2 dòng 143): buổi đã chốt mà 0 em, không còn là việc của giáo viên; vận hành lọc để dời hoặc huỷ.
+  { value: 'KHONG_CO_EM', label: 'Không có em học' },
 ];
 const LABEL_CODES = new Set(SESSION_LABEL_OPTIONS.map((o) => o.value));
 
@@ -178,11 +180,8 @@ export function deadlineLabel(minutesLeft: number): string {
   return minutesLeft < 0 ? `Quá hạn ${text}` : `Còn ${text}`;
 }
 
-/** Lý do huỷ theo bên huỷ: mã TT_ của trung tâm, HS_ của học sinh (quy ước danh mục SESSION_CANCEL_REASON, cùng quy ước với app.cancel_session). */
-export function cancelReasonOptions<T extends { value: string }>(all: T[], who: 'TT' | 'HS'): T[] {
-  const prefix = who === 'TT' ? 'TT_' : 'HS_';
-  return all.filter((o) => o.value.startsWith(prefix));
-}
+/** Bên huỷ → giá trị cột applies_to của danh mục SESSION_CANCEL_REASON (anh chốt 16/10; app.cancel_session cũng xét cột này từ mig 973). */
+export const CANCEL_APPLIES_TO = { TT: 'TRUNG_TAM', HS: 'HOC_SINH' } as const;
 
 /** Đối số dời buổi; null khi thiếu hoặc giờ kết thúc không sau giờ bắt đầu (máy chủ vẫn kiểm lại). */
 export function moveArgsOf(

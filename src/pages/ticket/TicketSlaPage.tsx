@@ -23,6 +23,7 @@ import {
   type SlaEdits,
   type SlaOverride,
   type SlaRule,
+  slaDaysText,
 } from './ticketSla';
 
 const TYPE_ORDER = ['DN', 'KN', 'GV'] as const;
@@ -55,8 +56,6 @@ function useSlaData() {
     },
   });
 }
-
-const days = (hours: number) => `= ${Math.round((hours / 24) * 10) / 10} ngày`; // allow-number: đổi giờ sang ngày để đọc
 
 export function TicketSlaPage() {
   const supabase = useDb();
@@ -137,8 +136,9 @@ export function TicketSlaPage() {
         className={`${INPUT_CLASS} w-20`}
       />
       <span className="text-caption text-fg-muted">giờ</span>
-      <span className="text-caption text-fg-muted">
-        {days(Number(typed ?? original) || original)}
+      {/* Ô quy đổi rộng cố định để các cột thẳng hàng, kể cả khi không quy đổi (dưới 1 ngày). */}
+      <span className="w-20 text-caption text-fg-muted">
+        {slaDaysText(Number(typed ?? original) || original)}
       </span>
     </span>
   );
@@ -211,7 +211,10 @@ export function TicketSlaPage() {
         </table>
       </section>
       <section aria-label="Hạn riêng theo nhóm con">
-        <h2 className="mb-2 text-h4">Hạn riêng theo nhóm con (đè lên bảng trên)</h2>
+        <h2 className="mb-2 text-h4">
+          Hạn riêng theo nhóm con (đè lên bảng trên ở mức mặc định và thấp hơn; mức cao hơn lấy hạn
+          ngắn hơn)
+        </h2>
         {overridden.length === 0 && (
           <p className="text-fg-muted">Chưa có nhóm con nào có hạn riêng.</p>
         )}
@@ -221,9 +224,10 @@ export function TicketSlaPage() {
             const removed = typed === null;
             return (
               <li key={c.code} className="flex flex-wrap items-center gap-3">
-                <span className="min-w-48">{c.name}</span>
+                <span className="w-56 shrink-0">{c.name}</span>
                 {removed ? (
-                  <span className="text-fg-muted">Bỏ hạn riêng (chưa lưu)</span>
+                  // Giữ bề rộng như ô nhập để nút «Hoàn tác» không nhảy chỗ.
+                  <span className="w-56 text-fg-muted">Bỏ hạn riêng (chưa lưu)</span>
                 ) : (
                   hourInput(
                     `Xử lý xong, ${c.name}`,

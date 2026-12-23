@@ -30,8 +30,23 @@ export type TaskOptions = {
     subject_code: string;
     seats_left: number | null;
     upcoming: { date: string; session_no: number }[];
+    /** Mig 1035: lịch, giáo viên của lớp. */
+    schedule_text?: string | null;
+    teacher_names?: string | null;
   }[];
 };
+
+/** Nhãn lớp mới (Soi UX CSKH dòng 26): «Mã · lịch · giáo viên · còn N chỗ», để chọn mà không phải mở màn Lớp. */
+export function classOptionLabel(c: TaskOptions['classes'][number]): string {
+  return [
+    c.code,
+    c.schedule_text,
+    c.teacher_names,
+    c.seats_left === null ? null : `còn ${c.seats_left} chỗ`,
+  ]
+    .filter((x) => x !== null && x !== undefined && x !== '')
+    .join(' · ');
+}
 
 /** Loại phiếu nghiệp vụ tạo bằng hộp thoại chung: Bảo lưu (kèm gia hạn, tiếp tục học), Chuyển lớp, Dừng học, Chuyển phí, Hoàn học phí. */
 export type BusinessType = 'BAO_LUU' | 'CHUYEN_LOP' | 'DUNG_HOC' | 'CHUYEN_PHI' | 'HOAN_PHI';
@@ -75,6 +90,8 @@ export type StopMoneyPreview = {
   fee_amount: number | null;
   refund_amount: number | null;
   refund_error: string | null;
+  /** Câu lỗi của hàm tính tiền (mig 1043 có; hàm cũ không có thì hiện mã). */
+  refund_error_message?: string | null;
   /** Dòng để bảng cộng khớp (migration 658): loại hoàn, tiền giờ đã học, tiền gốc các lần hoàn trước, còn lại trước phí, giờ hoàn (hoàn một phần). */
   refund_kind?: 'TOAN_BO' | 'MOT_PHAN';
   used_amount?: number | null;
@@ -126,7 +143,9 @@ export type BusinessDraft = {
   enrollmentId: string;
   reasonCode: string;
   reason: string;
-  months: string;
+  /** Bảo lưu (968, Q-135): ngày bắt đầu (gia hạn thì nối tiếp, không chọn) và ngày học lại. */
+  holdStart: string;
+  holdReturn: string;
   toClassId: string;
   startDate: string;
   kindCode: string;
@@ -146,7 +165,8 @@ export const EMPTY_BUSINESS_DRAFT: BusinessDraft = {
   enrollmentId: '',
   reasonCode: '',
   reason: '',
-  months: '',
+  holdStart: '',
+  holdReturn: '',
   toClassId: '',
   startDate: '',
   kindCode: '',
@@ -176,12 +196,17 @@ export function validateBusinessDraft(
     // Chuyển phí (CSN06d): thêm Kiểu chuyển; đơn nhận tuỳ chọn; luật chặn ở hàm DB (R-GD-10, HMT_CHUYEN_PHI_AM).
     if (draft.kindCode === '') e.kindCode = 'Chọn kiểu chuyển.';
   } else if (type === 'BAO_LUU') {
-    const m = Number(draft.months);
-    if (draft.holdMode !== 'TIEP_TUC' && (!Number.isInteger(m) || m < 1))
-      e.months =
-        draft.holdMode === 'GIA_HAN'
-          ? 'Nhập số tháng gia hạn (từ 1).'
-          : 'Nhập số tháng bảo lưu (từ 1).';
+    // Bảo lưu theo ngày (968, Q-135); luật tối đa, lùi ngày, buổi có mặt chặn thật ở hàm DB (HMT_BAO_LUU_*).
+    if (draft.holdMode === 'MOI' && draft.holdStart === '') e.holdStart = 'Chọn ngày bắt đầu.';
+    if (draft.holdMode !== 'TIEP_TUC') {
+      if (draft.holdReturn === '') e.holdReturn = 'Chọn ngày học lại.';
+      else if (
+        draft.holdMode === 'MOI' &&
+        draft.holdStart !== '' &&
+        draft.holdReturn <= draft.holdStart
+      )
+        e.holdReturn = 'Ngày học lại phải sau ngày bắt đầu.';
+    }
   } else {
     if (draft.kindCode === '') e.kindCode = 'Chọn loại chuyển.';
     if (draft.kindCode === TRANSFER_BRANCH_KIND) {
@@ -195,7 +220,7 @@ export function validateBusinessDraft(
   return e;
 }
 
-/** Khoá payload đúng theo migration 262: BAO_LUU {enrollment_id, months, reason_code}; CHUYEN_LOP {enrollment_id, to_class_id, start_date, kind_code, reason_code}. */
+/** Khoá payload đúng theo migration 262, 968: BAO_LUU {enrollment_id, start_date, return_date, reason_code}; CHUYEN_LOP {enrollment_id, to_class_id, start_date, kind_code, reason_code}. */
 export function buildBusinessPayload(
   type: BusinessType,
   draft: BusinessDraft,
@@ -238,7 +263,9 @@ export function buildBusinessPayload(
   if (type === 'BAO_LUU')
     return {
       enrollment_id: draft.enrollmentId,
-      months: Number(draft.months),
+      // Gia hạn: ngày bắt đầu nối tiếp bản đang chạy (hàm DB tự lấy), chỉ gửi ngày học lại mới.
+      ...(draft.holdMode === 'GIA_HAN' ? {} : { start_date: draft.holdStart }),
+      return_date: draft.holdReturn,
       reason_code: draft.reasonCode,
       note: draft.reason.trim(),
       // Gia hạn: nối tiếp bản đang chạy của ghi danh (hàm áp dụng kiểm lại, migration 234).
@@ -275,12 +302,19 @@ export function classChoices(options: TaskOptions, enrollmentId: string) {
 }
 
 /** Ghi danh chọn được theo hình thức: Gia hạn và Tiếp tục học chỉ cho ghi danh có bảo lưu đang chạy; Bảo lưu mới chỉ cho ghi danh chưa bảo lưu. */
-export function holdEnrollmentChoices(options: TaskOptions, mode: HoldMode) {
+export function holdEnrollmentChoices(
+  options: TaskOptions,
+  mode: HoldMode,
+  /** Mig 990: ghi danh Bảo lưu theo dữ liệu cũ (id → ngày bắt đầu cũ hoặc null), chưa có bảo lưu nào: được Bảo lưu mới. */
+  legacyHoldFrom?: ReadonlyMap<string, string | null>,
+) {
   const running = new Set((options.holds ?? []).map((h) => h.enrollment_id));
   return options.enrollments.filter((x) =>
     mode !== 'MOI'
       ? running.has(x.id)
-      : x.status_code !== 'BAO_LUU' && x.status_code !== WAITING_CLASS,
+      : x.status_code === 'BAO_LUU'
+        ? !running.has(x.id) && legacyHoldFrom?.has(x.id) === true
+        : x.status_code !== WAITING_CLASS,
   );
 }
 
@@ -303,4 +337,19 @@ export function enrollmentSelectableFor(type: string, statusCode: string): boole
 /** Bảo lưu đang chạy của một ghi danh (để gia hạn); không có thì null. */
 export function runningHold(options: TaskOptions, enrollmentId: string) {
   return (options.holds ?? []).find((h) => h.enrollment_id === enrollmentId) ?? null;
+}
+
+/**
+ * Đủ dữ liệu để xem trước tiền hoàn trong hộp Tạo phiếu (Soi UX CSKH dòng 36, mig 1043): đã chọn ghi danh và loại hoàn;
+ * hoàn một phần thì có số giờ lớn hơn 0. Chưa đủ thì null (không gọi máy chủ).
+ */
+export function refundPreviewArgs(
+  draft: Pick<BusinessDraft, 'enrollmentId' | 'refundKind' | 'refundHours'>,
+): { enrollmentId: string; kind: 'TOAN_BO' | 'MOT_PHAN'; hours: number | null } | null {
+  if (draft.enrollmentId === '' || draft.refundKind === '') return null;
+  if (draft.refundKind === 'TOAN_BO')
+    return { enrollmentId: draft.enrollmentId, kind: 'TOAN_BO', hours: null };
+  const hours = Number(draft.refundHours.replace(',', '.'));
+  if (!(hours > 0)) return null;
+  return { enrollmentId: draft.enrollmentId, kind: 'MOT_PHAN', hours };
 }

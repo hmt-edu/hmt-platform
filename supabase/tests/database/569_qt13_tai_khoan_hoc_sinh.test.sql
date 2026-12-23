@@ -50,6 +50,9 @@ values ('PHQT13', 'Phụ huynh Mẫu Qtmười ba', '0991300001', (select id fro
 insert into app.student (code, parent_id, full_name, birth_year, branch_id)
 select c.code, (select id from app.parent where code = 'PHQT13'), c.name, 2012, (select id from app.branch where code = 'CS1')
   from (values ('HS990001', 'Em Qtmười Một'), ('HS990002', 'Em Qtmười Hai'), ('HS990003', 'Em Qtmười Ba')) as c (code, name);
+-- Mig 1053: chỉ cấp cho em có ghi danh đang hiệu lực; cho em 1 và em 3 một ghi danh Chờ xếp lớp.
+insert into app.enrollment (code, student_id, parent_id, branch_id, subject_code)
+select 'GD' || s.code, s.id, s.parent_id, s.branch_id, 'TOAN' from app.student s where s.code in ('HS990001', 'HS990003');
 
 -- ===== Luật: chỉ Admin xem được =====
 select pg_temp.claims(pg_temp.uid('sales1'), 'aal1');

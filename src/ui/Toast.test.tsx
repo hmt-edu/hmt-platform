@@ -1,7 +1,7 @@
 import { act, cleanup, render, screen } from '@testing-library/react';
 import { afterEach, expect, it } from 'vitest';
 import { ToastProvider } from './Toast';
-import { useToast } from './toastContext';
+import { useDismissToasts, useToast } from './toastContext';
 
 afterEach(cleanup);
 
@@ -77,4 +77,58 @@ it('toast cùng nhóm thay toast cũ của nhóm: lưu được thì toast lỗi
   expect(screen.queryByText('Chưa lưu được.')).toBeNull();
   expect(screen.queryByText('Đã tạo lead.')).not.toBeNull();
   expect(screen.queryByText('Khác.')).not.toBeNull();
+});
+
+// Soi UX TS dòng 19 (kiểm staging 23/12): Lưu lỗi rồi bấm Huỷ thì về danh sách mà toast đỏ «Chưa lưu được…» vẫn nằm lại.
+function FormToast() {
+  const toast = useToast();
+  const dismiss = useDismissToasts();
+  return (
+    <>
+      <button
+        type="button"
+        onClick={() => toast({ tone: 'danger', scope: 'form', title: 'Chưa lưu được: còn 4 ô.' })}
+      >
+        lỗi form
+      </button>
+      <button type="button" onClick={() => toast({ tone: 'danger', title: 'Lỗi mạng.' })}>
+        lỗi chung
+      </button>
+      <button type="button" onClick={() => dismiss('form')}>
+        huỷ form
+      </button>
+    </>
+  );
+}
+
+it('Huỷ form thì gỡ toast lỗi của form, toast lỗi khác giữ', () => {
+  render(
+    <ToastProvider>
+      <FormToast />
+    </ToastProvider>,
+  );
+  act(() => screen.getByText('lỗi form').click());
+  act(() => screen.getByText('lỗi chung').click());
+  act(() => screen.getByText('huỷ form').click());
+  expect(screen.queryByText('Chưa lưu được: còn 4 ô.')).toBeNull();
+  expect(screen.getByText('Lỗi mạng.')).toBeTruthy();
+});
+
+it('đổi màn thì gỡ toast lỗi của form (có nhóm), toast lỗi chung giữ', () => {
+  let notify = () => {};
+  render(
+    <ToastProvider
+      subscribeNavigation={(fn) => {
+        notify = fn;
+        return () => {};
+      }}
+    >
+      <FormToast />
+    </ToastProvider>,
+  );
+  act(() => screen.getByText('lỗi form').click());
+  act(() => screen.getByText('lỗi chung').click());
+  act(() => notify());
+  expect(screen.queryByText('Chưa lưu được: còn 4 ô.')).toBeNull();
+  expect(screen.getByText('Lỗi mạng.')).toBeTruthy();
 });

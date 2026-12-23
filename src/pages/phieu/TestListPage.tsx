@@ -17,11 +17,12 @@ import { KanbanBoard } from '../../list/Kanban';
 import { ListScreen } from '../../list/ListScreen';
 import { useAssignableStaff } from '../../features/assign/useAssignableStaff';
 import { errorOf, useDb, useIntSetting } from '../../lib/db';
-import { formatDate, formatDateTime } from '../../lib/format';
+import { formatDate, formatDateTime, formatDateTimeWeekday } from '../../lib/format';
 import { useAuth } from '../../lib/auth/authContext';
 import { useDebounced } from '../../lib/useDebounced';
 import { vnDayBounds } from '../../lib/vnDay';
 import { ViewBranchChip } from '../../layout/ViewBranchChip';
+import { branchAwareEmpty } from '../../nav/branchEmpty';
 import { useAccess } from '../../nav/AccessContext';
 import { withViewBranch } from '../../nav/viewBranch';
 import { Button, ButtonLink } from '../../ui/Button';
@@ -68,6 +69,7 @@ const BAR_SEGMENTS = [
 ] as const;
 
 // Phiếu chỉ có giờ bắt đầu: khối trên lưới Lịch vẽ cao một giờ, chỉ để hiển thị (không lưu).
+const CALENDAR_SCROLL_PX = 560; // allow-number: chiều cao vùng lịch Ngày, Tuần theo khung SOI2_TS05_lich_tuan
 const EVENT_MINUTES = 60; // allow-number: độ cao hiển thị của một phiếu trên lưới Lịch
 const MS_PER_MINUTE = 60_000; // allow-number: số mili giây trong một phút
 const CALENDAR_START_HOUR = 7; // allow-number: giờ đầu của lưới Lịch
@@ -197,7 +199,10 @@ export function TestListPage() {
   const cardLimit =
     cardsPerColumn === null
       ? null
-      : Math.min(cardsPerColumn * (moreCards + 1), maxPage ?? cardsPerColumn);
+      : // Rà dữ liệu thật 23/12: «Xem thêm» nạp thẳng tới trần một cột (list_page_size_max), không 20 thẻ mỗi lần.
+        moreCards > 0
+        ? (maxPage ?? cardsPerColumn)
+        : Math.min(cardsPerColumn, maxPage ?? cardsPerColumn);
   const board = useTestBoard(filters, cardLimit, view === 'kanban');
   const calendar = useTestCalendar(
     calendarFilters,
@@ -359,7 +364,12 @@ export function TestListPage() {
       onRefresh={refresh}
       pager={
         view === 'kanban'
-          ? { from: shownCards === 0 ? 0 : 1, to: shownCards, total: boardTotal }
+          ? {
+              from: shownCards === 0 ? 0 : 1,
+              to: shownCards,
+              total: boardTotal,
+              cards: true as const,
+            }
           : view === 'calendar' || grouped
             ? undefined
             : {
@@ -374,10 +384,16 @@ export function TestListPage() {
       }
       sort={sort}
       onSortChange={(next) => setSort(next?.key === 'time' ? next : null)}
-      emptyMessage={{
-        title: 'Chưa có phiếu Test',
-        hint: 'Phiếu được tạo từ trang Cơ hội (từ L5 trở đi). Khi có phiếu, danh sách sẽ hiện ở đây.',
-      }}
+      emptyMessage={branchAwareEmpty(
+        {
+          title: 'Chưa có phiếu Test',
+          hint: 'Phiếu được tạo từ trang Cơ hội (từ L5 trở đi). Khi có phiếu, danh sách sẽ hiện ở đây.',
+        },
+        'phiếu Test',
+        access.branchFilter,
+        access.pickableBranches,
+        access.setSelectedBranch,
+      )}
       parent={
         parentOpp
           ? {
@@ -421,6 +437,7 @@ export function TestListPage() {
             onMove={() => undefined}
             onBlocked={(reason) => toast({ tone: 'warning', title: reason })}
             onLoadMore={() => setPaging({ ...current, more: moreCards + 1 })}
+            loadCap={maxPage}
             note={NOTE}
             renderCard={(c) => (
               <TestCard
@@ -452,6 +469,8 @@ export function TestListPage() {
             anchor={anchor}
             onAnchorChange={setAnchor}
             startHour={CALENDAR_START_HOUR}
+            // Soi UX 2 (khung SOI2_TS05_lich_tuan): lưới cuộn trong khung, mở sẵn ở giờ phiếu sớm nhất.
+            scrollHeight={CALENDAR_SCROLL_PX}
             endHour={CALENDAR_END_HOUR}
             now={new Date()}
             renderDetail={(event) => {
@@ -512,7 +531,7 @@ function TestCard({
         }
       >
         <Icon name="calendar" size={16} className="mr-1 inline-block align-text-bottom" />
-        {formatDateTime(card.scheduled_at)}
+        {formatDateTimeWeekday(card.scheduled_at)}
         {overdue ? ' · Quá giờ' : ''}
       </p>
       <p className="text-caption text-fg-muted">
@@ -550,7 +569,7 @@ function TestDetail({ row, subtitle }: { row: TestRow; subtitle: string }) {
         <Code>{row.code}</Code> {subtitle}
       </p>
       <p className="text-caption text-fg-muted">
-        {formatDateTime(row.scheduled_at)} · {row.test_branch_code}
+        {formatDateTimeWeekday(row.scheduled_at)} · {row.test_branch_code}
         {row.room_name ? ` · ${row.room_name}` : ''}
         {row.owner_name ? ` · ${row.owner_name}` : ''}
       </p>

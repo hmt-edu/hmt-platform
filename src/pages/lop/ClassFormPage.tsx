@@ -17,6 +17,8 @@ import { useToast } from '../../ui/toastContext';
 import { DetailField, DetailSection, RecordDetail, type DetailMode } from '../../record/Detail';
 import { ClassChatter } from './ClassChatter';
 import { ClassTimeTable, type TimeTableCells } from './ClassTimeTable';
+import { TimetableChangePreview } from './TimetableChangePreview';
+import type { TimetablePreview } from './timetablePreview';
 import { classPath } from './classConfig';
 import {
   EMPTY_FORM,
@@ -134,7 +136,7 @@ function FormView({ record }: { record: ClassRecord | null }) {
   const [busy, setBusy] = useState(false);
   const [saveError, setSaveError] = useState<string | null>(null);
   const [warnings, setWarnings] = useState<Warnings>([]);
-  const [preview, setPreview] = useState<string | null>(null);
+  const [preview, setPreview] = useState<TimetablePreview | null>(null);
   const options = useClassFormOptions(form.branchId);
   const opt = options.data;
   const timetableChanged = slotsChanged(initial, form);
@@ -244,19 +246,13 @@ function FormView({ record }: { record: ClassRecord | null }) {
     setBusy(true);
     setSaveError(null);
     try {
-      const r = await rpc<{ replaced?: number; created?: number }>(
-        supabase,
-        'save_class_timetable',
-        {
-          p_id: record.id,
-          p_slots: slotsPayload(form.slots),
-          p_apply_from: form.applyFrom,
-          p_preview: true,
-        },
-      );
-      setPreview(
-        `Đổi ${r.replaced ?? 0} buổi chưa diễn ra, sinh mới ${r.created ?? 0} buổi từ ${form.applyFrom}.`,
-      );
+      // Soi UX Đào tạo dòng 118 (mig 1041): máy chủ tính buổi bị thay, buổi sẽ sinh và số buổi sinh mới (chỉ đọc).
+      const r = await rpc<TimetablePreview>(supabase, 'preview_class_timetable_change', {
+        p_id: record.id,
+        p_slots: slotsPayload(form.slots),
+        p_apply_from: form.applyFrom,
+      });
+      setPreview(r);
     } catch (e) {
       setSaveError(errorOf(e).message);
     } finally {
@@ -767,11 +763,7 @@ function FormView({ record }: { record: ClassRecord | null }) {
               <Button onClick={() => void previewChange()} disabled={!form.applyFrom || busy}>
                 Xem trước số buổi đổi
               </Button>
-              {preview && (
-                <p role="status" className="text-body">
-                  {preview}
-                </p>
-              )}
+              {preview && <TimetableChangePreview preview={preview} />}
             </div>
           )}
           <ClassTimeTable
@@ -813,8 +805,10 @@ function FormView({ record }: { record: ClassRecord | null }) {
             )}
           />
           <p className="text-caption text-fg-muted">
-            Lưu nháp xong, bấm Trình ở màn lớp. Trình lớp bắt buộc có Time Table. Khung lặp mỗi 2
-            tuần thì «Buổi đầu» quyết định tuần nào có buổi.
+            {/* Soi UX Đào tạo dòng 118: câu «Lưu nháp xong, bấm Trình» chỉ đúng khi lớp chưa trình (tạo mới, Nháp, Từ chối). */}
+            {(!record || record.status_code === 'NHAP' || record.status_code === 'TU_CHOI') &&
+              'Lưu nháp xong, bấm Trình ở màn lớp. Trình lớp bắt buộc có Time Table. '}
+            Khung lặp mỗi 2 tuần thì «Buổi đầu» quyết định tuần nào có buổi.
           </p>
         </section>
       </div>

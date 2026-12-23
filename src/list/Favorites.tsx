@@ -19,6 +19,7 @@ export function FavoritesList({
   screenCode,
   onApply,
   onSaveCurrent,
+  canSaveCurrent = true,
   builtIn = [],
 }: {
   screenCode: string;
@@ -26,6 +27,8 @@ export function FavoritesList({
   builtIn?: { name: string; filters: Partial<ListState> }[];
   onApply: (filters: Partial<ListState>) => void;
   onSaveCurrent: () => void;
+  /** Chưa có điều kiện nào thì không có gì để lưu: nút mờ kèm lý do (Soi UX TS dòng 8). */
+  canSaveCurrent?: boolean;
 }) {
   const supabase = useDb();
   const { claims } = useAuth();
@@ -50,7 +53,7 @@ export function FavoritesList({
 
   return (
     <div className="flex flex-col">
-      <p className="px-4 pt-3 pb-1 font-display text-h4">Bộ lọc của tôi</p>
+      <p className="px-4 pt-3 pb-1 font-display text-h4">Favorites</p>
       {saved.isError && (
         <div className="px-4 pb-2">
           <Alert tone="danger">Không tải được bộ lọc đã lưu. Kiểm tra mạng rồi mở lại.</Alert>
@@ -58,7 +61,7 @@ export function FavoritesList({
       )}
       {!saved.isError && rows.length === 0 && builtIn.length === 0 && !saved.isPending && (
         <StateView kind="empty" title="Chưa có bộ lọc nào được lưu" headingLevel={2}>
-          Chọn lọc rồi bấm “Lưu bộ lọc hiện tại”.
+          Chọn lọc rồi bấm “Save to Favorites”.
         </StateView>
       )}
       <ul className="flex flex-col px-2">
@@ -100,9 +103,24 @@ export function FavoritesList({
         ))}
       </ul>
       <div className={cn('border-t border-border px-4 py-3', rows.length === 0 && 'mt-2')}>
-        <Button icon="plus" onClick={onSaveCurrent}>
-          Lưu bộ lọc hiện tại
+        {/* Một nhãn cho cùng việc: hàng chip và menu Favorites đều ghi «Save to Favorites» (Soi UX TS dòng 8). */}
+        <Button
+          icon="plus"
+          onClick={onSaveCurrent}
+          disabled={!canSaveCurrent}
+          title={
+            canSaveCurrent
+              ? undefined
+              : 'Chưa có điều kiện nào để lưu. Chọn Filters hoặc Group By trước.'
+          }
+        >
+          Save to Favorites
         </Button>
+        {!canSaveCurrent && (
+          <p className="mt-1 text-caption text-fg-muted">
+            Chưa có điều kiện nào để lưu. Chọn Filters hoặc Group By trước.
+          </p>
+        )}
       </div>
     </div>
   );
@@ -162,7 +180,7 @@ export function SaveFilterForm({
 
   return (
     <div className="flex flex-col gap-3 p-4">
-      <p className="font-display text-h4">Lưu bộ lọc hiện tại</p>
+      <p className="font-display text-h4">Save to Favorites</p>
       <div className="rounded-control bg-surface-subtle px-3 py-2">
         <p className="text-caption text-fg-muted">Điều kiện đang áp dụng</p>
         <p className="text-body">{summary}</p>
@@ -173,6 +191,13 @@ export function SaveFilterForm({
         value={name}
         error={missing ? 'Hãy đặt tên cho bộ lọc.' : null}
         onChange={(e) => setName(e.target.value)}
+        // Soi UX TS dòng 8: gõ tên xong nhấn Enter là lưu.
+        onKeyDown={(e) => {
+          if (e.key === 'Enter' && !busy) {
+            e.preventDefault();
+            void save();
+          }
+        }}
       />
       <Checkbox
         label="Dùng làm mặc định"

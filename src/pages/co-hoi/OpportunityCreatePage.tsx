@@ -107,6 +107,8 @@ export function OpportunityCreatePage() {
     if (Object.keys(found).length > 0) {
       toast({
         tone: 'danger',
+        // Soi UX TS dòng 19: có nhóm thì đổi màn (Huỷ, lưu xong) tự gỡ toast lỗi này.
+        scope: 'opp-create-form',
         title: `Chưa lưu được: còn ${Object.keys(found).length} ô cần điền hoặc sửa (báo đỏ).`,
       });
       requestAnimationFrame(() => {
@@ -420,18 +422,18 @@ export function OpportunityCreatePage() {
           </dl>
           <dl className="flex flex-col">
             {select('source_type_code', 'Source', catalogs.options('SOURCE_TYPE'), {
-              placeholder: 'Chọn source',
+              placeholder: 'Chọn Source',
               required: true,
               clear: { source_code: '', channel_code: '' },
             })}
             {select('source_code', 'Channel', sourceOptions, {
-              placeholder: draft.source_type_code === '' ? 'Chọn source trước' : 'Chọn channel',
+              placeholder: draft.source_type_code === '' ? 'Chọn Source trước' : 'Chọn Channel',
               required: true,
               disabled: draft.source_type_code === '',
               clear: { channel_code: '' },
             })}
             {select('channel_code', 'Medium', channelOptions, {
-              placeholder: draft.source_code === '' ? 'Chọn channel trước' : 'Chọn medium',
+              placeholder: draft.source_code === '' ? 'Chọn Channel trước' : 'Chọn Medium',
               required: channelOptions.length > 0,
               disabled: channelOptions.length === 0,
             })}

@@ -24,7 +24,7 @@ export function BranchSections() {
         {kq.isError ? (
           <ErrorCard onRetry={() => void kq.refetch()} />
         ) : kq.data ? (
-          <KetQuaCards kq={kq.data} ts={ts.data} />
+          <KetQuaCards kq={kq.data} />
         ) : null}
       </ReportSection>
       <ReportSection tier="t2" k="tuyensinh">
@@ -38,7 +38,16 @@ export function BranchSections() {
         {tt.isError ? (
           <ErrorCard onRetry={() => void tt.refetch()} />
         ) : tt.data ? (
-          <TaiTucCards tt={tt.data} lop={lop.data} />
+          <TaiTucCards
+            tt={tt.data}
+            lop={lop.data}
+            renewRevenue={
+              kq.data
+                ? kq.data.metrics.M01_DOANH_SO.parts.renew +
+                  kq.data.metrics.M01_DOANH_SO.parts.renew_out
+                : undefined
+            }
+          />
         ) : null}
       </ReportSection>
       <ReportSection tier="t2" k="lop">

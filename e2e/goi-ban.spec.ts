@@ -70,18 +70,22 @@ test('Sửa gói: chỉ tên và mã cũ, mã khoá; Ngừng bán rồi Dùng l�
   await openList(page);
   await page.getByLabel('Tìm gói').fill(CODE);
   const row = page.getByRole('row', { name: new RegExp(CODE) });
-  await row.getByRole('button', { name: 'Sửa' }).click();
+  // QT-L4: Sửa, Ngừng, Dùng lại nằm trong menu «⋯» của dòng.
+  await row.getByRole('button', { name: /^Thao tác/ }).click();
+  await page.getByRole('menuitem', { name: 'Sửa' }).click();
   const edit = page.getByRole('dialog', { name: `Sửa gói ${CODE}` });
   await expect(edit.getByLabel('Mã gói')).toHaveAttribute('readonly', '');
   await edit.getByLabel('Tên gói').fill('Lớp chung Anh 5 đến 6 (đổi tên)');
   await edit.getByRole('button', { name: 'Lưu' }).click();
   await expect(edit).toHaveCount(0);
   await expect(row).toContainText('đổi tên');
-  await row.getByRole('button', { name: 'Ngừng' }).click();
+  await row.getByRole('button', { name: /^Thao tác/ }).click();
+  await page.getByRole('menuitem', { name: 'Ngừng' }).click();
   const stop = page.getByRole('alertdialog', { name: `Ngừng bán gói ${CODE}?` });
   await stop.getByRole('button', { name: 'Ngừng bán' }).click();
   await expect(row).toContainText('Ngừng');
-  await row.getByRole('button', { name: 'Dùng lại' }).click();
+  await row.getByRole('button', { name: /^Thao tác/ }).click();
+  await page.getByRole('menuitem', { name: 'Dùng lại' }).click();
   await page
     .getByRole('alertdialog', { name: 'Dùng lại gói' })
     .getByRole('button', { name: 'Dùng lại' })
@@ -96,4 +100,5 @@ test('Sale xem được danh sách nhưng không có nút Tạo, Sửa, Ngừng'
   await expect(page.getByRole('row', { name: /LC-TOAN-K09/ })).toBeVisible();
   await expect(page.getByRole('button', { name: 'Tạo gói' })).toHaveCount(0);
   await expect(page.getByRole('button', { name: 'Sửa' })).toHaveCount(0);
+  await expect(page.getByRole('button', { name: /^Thao tác/ })).toHaveCount(0);
 });

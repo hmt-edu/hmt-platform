@@ -16,6 +16,9 @@ import { useSaveMakeup } from './useRequestData';
 import { ExamBlock } from './ExamBlock';
 import { InvalidSummary } from './InvalidSummary';
 import { RequestStage } from './RequestStage';
+import { RequestPlannerPanel, TeacherClashNotice } from './RequestPlanner';
+import { usePlanner } from './usePlanner';
+import { RequestClassPicker } from './RequestClassPicker';
 import { EMPTY_EXAM, validateExam, type ExamError, type ExamInput } from './examFields';
 import { useNavigateFrom } from '../../layout/crumbTrail';
 import { FromLink } from '../../layout/FromLink';
@@ -32,9 +35,11 @@ export function SessionRequestMakeupPage() {
   );
   if (classId === undefined)
     return (
-      <StateView kind="not-found" title="Chưa chọn lớp" actions={back}>
-        Yêu cầu học bù tạo từ bản ghi lớp: mở lớp rồi chọn Yêu cầu học bù ở menu Hành động.
-      </StateView>
+      // Mở từ nút «Tạo yêu cầu» (Soi UX 2) thì chưa có lớp: chọn lớp trước, rồi biểu mẫu của lớp đó mở như từ hồ sơ lớp.
+      <RequestClassPicker
+        title="Tạo yêu cầu học bù"
+        hint="Chọn lớp đã duyệt cần học bù. Chọn xong, biểu mẫu của lớp đó mở ra."
+      />
     );
   if (record.isPending) return <Spinner />;
   if (record.isError)
@@ -91,6 +96,8 @@ function Form({
   const toggle = (id: string) =>
     setPicked((cur) => (cur.includes(id) ? cur.filter((x) => x !== id) : [...cur, id]));
 
+  // Soi UX 2 (SOI2_YC02_*): lịch lớp, gợi ý khung trống, trùng giờ giáo viên (mig 1056), một lần gọi.
+  const planner = usePlanner({ classId, teacherId, date, start, end });
   async function submit(send: boolean) {
     const found = validateMakeup({ studentIds: picked, date, start, end, reason });
     setErrors(found);
@@ -122,108 +129,124 @@ function Form({
   }
 
   return (
-    <div className="mx-auto flex max-w-2xl flex-col gap-4">
-      <RequestStage />
-      <h1 className="text-h2">Tạo yêu cầu học bù</h1>
-      <p className="text-body text-fg-muted">
-        Lớp <b>{title}</b> (tạo từ lớp, không chọn lại). Học bù không trừ giờ của học sinh, không
-        gắn với buổi gốc; Trưởng cơ sở duyệt thì hệ thống sinh buổi mới. Chưa lưu: yêu cầu chưa có
-        mã.
-      </p>
-      <InvalidSummary count={Object.keys(errors).length + Object.keys(examErrors).length} />
-      {error !== null && (
-        <Alert tone="danger" title="Chưa lưu được.">
-          {error}
-        </Alert>
-      )}
-      <h2 className="text-body font-semibold">Thông tin yêu cầu</h2>
-      <fieldset className="flex flex-col gap-1" aria-label="Học sinh học bù">
-        <legend className="text-body font-semibold">Học sinh học bù *</legend>
-        {students.length === 0 ? (
-          <p className="text-body text-fg-muted">Lớp chưa có học sinh.</p>
-        ) : (
-          students.map((s) => (
-            <label key={s.student_id} className="flex min-h-11 items-center gap-2">
-              <input
-                type="checkbox"
-                checked={picked.includes(s.student_id)}
-                onChange={() => toggle(s.student_id)}
-              />
-              <span>{s.full_name}</span>
-            </label>
-          ))
+    <div className="grid max-w-6xl items-start gap-4 lg:grid-cols-[minmax(0,1fr)_20rem]">
+      <div className="flex min-w-0 flex-col gap-4">
+        <RequestStage />
+        <h1 className="text-h2">Tạo yêu cầu học bù</h1>
+        <p className="text-body text-fg-muted">
+          Lớp <b>{title}</b> (tạo từ lớp, không chọn lại). Học bù không trừ giờ của học sinh, không
+          gắn với buổi gốc; Trưởng cơ sở duyệt thì hệ thống sinh buổi mới. Chưa lưu: yêu cầu chưa có
+          mã.
+        </p>
+        <InvalidSummary count={Object.keys(errors).length + Object.keys(examErrors).length} />
+        {error !== null && (
+          <Alert tone="danger" title="Chưa lưu được.">
+            {error}
+          </Alert>
         )}
-        {errors.students && <p className="text-caption text-danger-text">{errors.students}</p>}
-      </fieldset>
-      <TextField
-        label="Ngày"
-        type="date"
-        required
-        value={date}
-        error={errors.date}
-        onChange={(e) => setDate(e.target.value)}
-      />
-      <div className="grid grid-cols-2 gap-3">
+        <h2 className="text-body font-semibold">Thông tin yêu cầu</h2>
+        <fieldset className="flex flex-col gap-1" aria-label="Học sinh học bù">
+          <legend className="text-body font-semibold">Học sinh học bù *</legend>
+          {students.length === 0 ? (
+            <p className="text-body text-fg-muted">Lớp chưa có học sinh.</p>
+          ) : (
+            students.map((s) => (
+              <label key={s.student_id} className="flex min-h-11 items-center gap-2">
+                <input
+                  type="checkbox"
+                  checked={picked.includes(s.student_id)}
+                  onChange={() => toggle(s.student_id)}
+                />
+                <span>{s.full_name}</span>
+              </label>
+            ))
+          )}
+          {errors.students && <p className="text-caption text-danger-text">{errors.students}</p>}
+        </fieldset>
         <TextField
-          label="Giờ bắt đầu"
-          type="time"
+          label="Ngày"
+          type="date"
           required
-          value={start}
-          error={errors.start}
-          onChange={(e) => setStart(e.target.value)}
+          value={date}
+          error={errors.date}
+          onChange={(e) => setDate(e.target.value)}
         />
-        <TextField
-          label="Giờ kết thúc"
-          type="time"
+        <div className="grid grid-cols-2 gap-3">
+          <TextField
+            label="Giờ bắt đầu"
+            type="time"
+            required
+            value={start}
+            error={errors.start}
+            onChange={(e) => setStart(e.target.value)}
+          />
+          <TextField
+            label="Giờ kết thúc"
+            type="time"
+            required
+            value={end}
+            error={errors.end}
+            onChange={(e) => setEnd(e.target.value)}
+          />
+        </div>
+        <TeacherClashNotice planner={planner} />
+        <OptionalSelect
+          label="Giáo viên (không bắt buộc)"
+          value={teacherId}
+          onChange={setTeacherId}
+          options={(options.data?.teachers ?? []).map((u) => ({
+            value: u.id,
+            label: u.staff_code ? `${u.name} (${u.staff_code})` : u.name,
+          }))}
+          placeholder="Theo khung giờ của lớp"
+        />
+        <OptionalSelect
+          label="Phòng"
+          value={roomId}
+          onChange={setRoomId}
+          options={(options.data?.rooms ?? []).map((r) => ({ value: r.id, label: r.name }))}
+          placeholder="Chưa chọn phòng"
+        />
+        <TextAreaField
+          label="Lý do học bù"
           required
-          value={end}
-          error={errors.end}
-          onChange={(e) => setEnd(e.target.value)}
+          value={reason}
+          error={errors.reason}
+          onChange={(e) => setReason(e.target.value)}
         />
+        <ExamBlock
+          kind="HOC_BU"
+          enabled={examOn}
+          onEnabled={setExamOn}
+          value={exam}
+          onChange={setExam}
+          errors={examErrors}
+        />
+        <div className="flex flex-wrap gap-2">
+          <Button variant="primary" loading={save.isPending} onClick={() => void submit(true)}>
+            Gửi duyệt
+          </Button>
+          <Button disabled={save.isPending} onClick={() => void submit(false)}>
+            Lưu nháp
+          </Button>
+          <Button variant="text" onClick={() => openFrom(`/crm/lop/${classId}`)}>
+            Huỷ
+          </Button>
+        </div>
       </div>
-      <OptionalSelect
-        label="Giáo viên (không bắt buộc)"
-        value={teacherId}
-        onChange={setTeacherId}
-        options={(options.data?.teachers ?? []).map((u) => ({
-          value: u.id,
-          label: u.staff_code ? `${u.name} (${u.staff_code})` : u.name,
-        }))}
-        placeholder="Theo khung giờ của lớp"
-      />
-      <OptionalSelect
-        label="Phòng"
-        value={roomId}
-        onChange={setRoomId}
-        options={(options.data?.rooms ?? []).map((r) => ({ value: r.id, label: r.name }))}
-        placeholder="Chưa chọn phòng"
-      />
-      <TextAreaField
-        label="Lý do học bù"
-        required
-        value={reason}
-        error={errors.reason}
-        onChange={(e) => setReason(e.target.value)}
-      />
-      <ExamBlock
-        kind="HOC_BU"
-        enabled={examOn}
-        onEnabled={setExamOn}
-        value={exam}
-        onChange={setExam}
-        errors={examErrors}
-      />
-      <div className="flex flex-wrap gap-2">
-        <Button variant="primary" loading={save.isPending} onClick={() => void submit(true)}>
-          Gửi duyệt
-        </Button>
-        <Button disabled={save.isPending} onClick={() => void submit(false)}>
-          Lưu nháp
-        </Button>
-        <Button variant="text" onClick={() => openFrom(`/crm/lop/${classId}`)}>
-          Huỷ
-        </Button>
-      </div>
+      {classId !== '' && (
+        <RequestPlannerPanel
+          planner={planner}
+          date={date}
+          onPickDate={setDate}
+          onPick={(g) => {
+            setDate(g.date);
+            setStart(g.start_time);
+            setEnd(g.end_time);
+            setRoomId(g.room_id);
+          }}
+        />
+      )}
     </div>
   );
 }

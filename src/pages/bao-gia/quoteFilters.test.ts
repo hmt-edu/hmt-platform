@@ -4,6 +4,7 @@ import {
   QUOTE_GROUP_FIELD_OF,
   buildQuoteFilters,
   nextQuoteSort,
+  QUOTE_DEFAULT_SORT,
   quoteGroupFilter,
   quoteSortParam,
 } from './quoteFilters';
@@ -73,11 +74,41 @@ describe('bộ lọc danh sách Báo giá', () => {
     expect(quoteSortParam({ key: 'created', direction: 'asc' })).toBe('created_asc');
     expect(quoteSortParam({ key: 'total', direction: 'desc' })).toBe('total_desc');
     expect(quoteSortParam({ key: 'total', direction: 'asc' })).toBeUndefined();
-    expect(nextQuoteSort({ key: 'total', direction: 'asc' })).toBeNull();
-    expect(nextQuoteSort({ key: 'valid', direction: 'asc' })).toEqual({
+  });
+
+  it('Soi UX BH dòng 2: mặc định mã mới nhất lên đầu, có mũi tên trên cột Mã', () => {
+    expect(QUOTE_DEFAULT_SORT).toEqual({ key: 'code', direction: 'desc' });
+    expect(quoteSortParam(QUOTE_DEFAULT_SORT)).toBe('code_desc');
+    expect(quoteSortParam({ key: 'code', direction: 'asc' })).toBe('code_asc');
+  });
+
+  it('bấm cột Mã đổi chiều qua lại, không rơi về «không sắp»', () => {
+    // Bảng đề nghị bỏ sắp (null) khi đang giảm dần: vẫn đổi sang tăng dần.
+    expect(nextQuoteSort(null, { key: 'code', direction: 'desc' })).toEqual({
+      key: 'code',
+      direction: 'asc',
+    });
+    expect(
+      nextQuoteSort({ key: 'code', direction: 'desc' }, { key: 'code', direction: 'asc' }),
+    ).toEqual({
+      key: 'code',
+      direction: 'desc',
+    });
+  });
+
+  it('cột một chiều: lần đầu sắp đúng chiều máy chủ có, bấm lại về mặc định', () => {
+    expect(nextQuoteSort({ key: 'total', direction: 'asc' }, QUOTE_DEFAULT_SORT)).toEqual({
+      key: 'total',
+      direction: 'desc',
+    });
+    expect(nextQuoteSort(null, { key: 'total', direction: 'desc' })).toEqual(QUOTE_DEFAULT_SORT);
+    expect(nextQuoteSort({ key: 'valid', direction: 'asc' }, QUOTE_DEFAULT_SORT)).toEqual({
       key: 'valid',
       direction: 'asc',
     });
+    expect(nextQuoteSort({ key: 'status', direction: 'asc' }, QUOTE_DEFAULT_SORT)).toEqual(
+      QUOTE_DEFAULT_SORT,
+    );
   });
 
   it('Group By «Người lập» (BH-01): trường nhóm creator, mở nhóm lọc creator_id', () => {
