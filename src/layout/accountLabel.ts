@@ -4,3 +4,12 @@ export function accountLabel(name: string, roleLines: string[], compact: boolean
   const shown = compact ? [name] : [name, ...roleLines];
   return `${shown.filter((part) => part.trim() !== '').join(' ')} Tài khoản`;
 }
+
+/**
+ * Dòng vai ở góc tài khoản cổng Giáo viên: tên vai thật của người dùng (Giáo viên, Trợ giảng…), lấy từ bảng vai trò.
+ * Chat 15:12 23/12: trước đây viết cứng «Giáo viên» nên trợ giảng cũng thấy «Giáo viên». Chưa tải được vai thì không ghi dòng.
+ */
+export function teacherRoleLines(roleNames: string[]): string[] {
+  const names = roleNames.filter((n) => n.trim() !== '');
+  return names.length > 0 ? [names.join(', ')] : [];
+}
