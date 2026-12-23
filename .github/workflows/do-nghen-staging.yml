@@ -1,0 +1,104 @@
+# ĐO NGHẼN DB STAGING (Chat chọn 22/12/2026 21:43): chỉ đọc. Bật trong lúc nạp hoặc chạy thử nạp để biết người khác chờ vì đâu.
+# Chỉ dùng secret STAGING_DB_URL (không bao giờ hmt-prod; repo này không có khoá prod). Phiên đo đặt chỉ đọc và hạn 5 giây mỗi câu.
+# Log Actions của repo PUBLIC là công khai: chỉ in giờ, trạng thái phiên, loại chờ, số phiên, thời lượng, loại khoá và tên bảng.
+# KHÔNG in nội dung câu lệnh, tham số hay dữ liệu. Bảng đo (CSV) lưu thành artifact của lượt chạy.
+# Đọc kết quả:
+#   - Lock / transactionid hoặc tuple, khoá chờ trên code_counter: người khác chờ khoá bảng đếm mã do lô nạp đang giữ.
+#   - LWLock / SubtransSLRU hoặc SubtransBuffer, Subtrans đọc đĩa tăng: lô nạp có quá nhiều giao dịch con (một khối exception mỗi dòng).
+#   - Không có chờ khoá mà nhiều phiên active lâu: máy DB quá tải (CPU, IO).
+# Vai trò của STAGING_DB_URL có thể không xem được loại chờ của phiên vai trò khác: khi đó cột loại chờ là «?», ghi rõ trong log.
+# Gọi: gh workflow run do-nghen-staging.yml -f so_giay=120 -f cach_giay=2
+name: Đo nghẽn DB (staging)
+
+on:
+  workflow_dispatch:
+    inputs:
+      so_giay:
+        description: 'Đo trong bao nhiêu giây (10 đến 900)'
+        required: true
+        default: '120'
+        type: string
+      cach_giay:
+        description: 'Mỗi lần đo cách nhau bao nhiêu giây (1 đến 30)'
+        required: true
+        default: '2'
+        type: string
+
+# Nhóm riêng: không xếp hàng sau triển khai staging (đo phải chạy đúng lúc đang nạp).
+concurrency:
+  group: do-nghen-staging
+  cancel-in-progress: false
+
+permissions: {}
+
+jobs:
+  do:
+    name: do-nghen-staging
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    environment: staging
+    steps:
+      - name: Đo
+        env:
+          STAGING_DB_URL: ${{ secrets.STAGING_DB_URL }}
+          SO_GIAY: ${{ inputs.so_giay }}
+          CACH_GIAY: ${{ inputs.cach_giay }}
+          PGOPTIONS: '-c default_transaction_read_only=on -c statement_timeout=5000'
+        run: |
+          set -eu
+          if [ -z "$STAGING_DB_URL" ]; then echo "::error::Thiếu secret STAGING_DB_URL."; exit 1; fi
+          host="$(printf '%s' "$STAGING_DB_URL" | sed -E 's#^[a-z]+://[^@]*@([^:/?]+).*#\1#')"
+          user="$(printf '%s' "$STAGING_DB_URL" | sed -E 's#^[a-z]+://([^:@]*).*#\1#')"
+          [ -z "$host" ] || echo "::add-mask::$host"
+          [ -z "$user" ] || echo "::add-mask::$user"
+          # Chỉ nhận số nguyên trong khoảng cho phép (chống chèn lệnh).
+          case "$SO_GIAY" in (*[!0-9]*|"") echo "::error::so_giay phải là số."; exit 1;; esac
+          case "$CACH_GIAY" in (*[!0-9]*|"") echo "::error::cach_giay phải là số."; exit 1;; esac
+          if [ "$SO_GIAY" -lt 10 ] || [ "$SO_GIAY" -gt 900 ]; then echo "::error::so_giay từ 10 đến 900."; exit 1; fi
+          if [ "$CACH_GIAY" -lt 1 ] || [ "$CACH_GIAY" -gt 30 ]; then echo "::error::cach_giay từ 1 đến 30."; exit 1; fi
+          mkdir -p do-nghen
+          # Một lần đo: phiên khách (trừ phiên đo), gom theo trạng thái và loại chờ; khoá đang chờ theo loại khoá và bảng;
+          # số phiên bị chặn; số khối Subtrans đọc từ bộ nhớ, từ đĩa (cộng dồn từ lúc DB khởi động, so hai lần đo liền nhau).
+          cat > do.sql <<'SQL'
+          with a as (
+            select s.state, s.wait_event_type, s.wait_event, s.xact_start, s.query_start, s.pid
+              from pg_stat_activity s
+             where s.backend_type = 'client backend' and s.pid <> pg_backend_pid() and s.datname = current_database())
+          select 'phien', to_char(clock_timestamp() at time zone 'Asia/Ho_Chi_Minh', 'HH24:MI:SS'),
+                 coalesce(a.state, '?'), coalesce(a.wait_event_type, case when a.state is null then '?' else '-' end),
+                 coalesce(a.wait_event, '-'), count(*)::text,
+                 coalesce(round(max(extract(epoch from clock_timestamp() - a.xact_start))::numeric, 1)::text, '-'),
+                 coalesce(round(max(extract(epoch from clock_timestamp() - a.query_start)) filter (where a.state = 'active')::numeric, 1)::text, '-')
+            from a group by a.state, a.wait_event_type, a.wait_event
+          union all
+          select 'cho_khoa', to_char(clock_timestamp() at time zone 'Asia/Ho_Chi_Minh', 'HH24:MI:SS'),
+                 l.locktype, l.mode, coalesce(c.relname, '-'), count(*)::text, '-', '-'
+            from pg_locks l left join pg_class c on c.oid = l.relation
+           where not l.granted group by l.locktype, l.mode, c.relname
+          union all
+          select 'bi_chan', to_char(clock_timestamp() at time zone 'Asia/Ho_Chi_Minh', 'HH24:MI:SS'), '-', '-', '-',
+                 count(*)::text, '-', '-'
+            from a where cardinality(pg_blocking_pids(a.pid)) > 0
+          union all
+          select 'subtrans', to_char(clock_timestamp() at time zone 'Asia/Ho_Chi_Minh', 'HH24:MI:SS'), '-', '-', '-',
+                 '-', blks_hit::text, blks_read::text
+            from pg_stat_slru where name = 'Subtrans';
+          SQL
+          echo "nhom,gio,trang_thai_hoac_loai_khoa,loai_cho_hoac_che_do,ten_cho_hoac_bang,so_phien,giay_giao_dich_hoac_subtrans_hit,giay_cau_hoac_subtrans_doc_dia" > do-nghen/do.csv
+          ket_thuc=$(( $(date +%s) + SO_GIAY ))
+          while [ "$(date +%s)" -lt "$ket_thuc" ]; do
+            psql "$STAGING_DB_URL" -X -q -A -t -F ',' -f do.sql >> do-nghen/do.csv || echo "loi,$(TZ=Asia/Ho_Chi_Minh date +%H:%M:%S),đo không được (hết 5 giây hoặc mất kết nối),-,-,-,-,-" >> do-nghen/do.csv
+            sleep "$CACH_GIAY"
+          done
+          # Log: in thẳng bảng đo (không có nội dung câu lệnh, không dữ liệu).
+          cat do-nghen/do.csv
+          if ! grep -q '^phien,.*,active,[^?]' do-nghen/do.csv && grep -q '^phien,.*,?,' do-nghen/do.csv; then
+            echo "::warning::Vai trò đo không xem được trạng thái phiên của vai trò khác (cột «?»): chỉ đọc được phần khoá và Subtrans."
+          fi
+      - name: Lưu bảng đo
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: do-nghen-staging
+          path: do-nghen/
+          retention-days: 14
