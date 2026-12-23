@@ -22,7 +22,9 @@ import {
   NO_GROUP_TEXT,
   classDisplayName,
   classNotes,
+  classStageCodes,
   recordSlotSummary,
+  sessionCountText,
   timeText,
 } from './classLabels';
 import { editClassPath } from './classConfig';
@@ -158,7 +160,7 @@ function ClassView({ record }: { record: ClassRecord }) {
   }
 
   const clash = Array.isArray(record.clash_warnings) ? record.clash_warnings : [];
-  const counts = Object.entries(record.session_counts);
+  const sessionCount = sessionCountText(record.session_counts);
   const notes = classNotes(record.status_code, record.slots.length);
   const summary = recordSlotSummary(record.slots);
   const [dayTab, setDayTab] = useState(() => defaultDayTab(record.slots));
@@ -197,13 +199,14 @@ function ClassView({ record }: { record: ClassRecord }) {
             key: 'buoi-hoc',
             label: 'Buổi học',
             icon: 'calendar',
-            count: counts.reduce((sum, [, n]) => sum + n, 0),
+            count: sessionCount.total,
+            countText: sessionCount.text,
             onOpen: () => openFrom(`/crm/buoi-hoc?lop=${record.id}`),
           },
         ]}
         stageShowCode={false}
         stage={{
-          steps: ['NHAP', 'DA_TRINH', 'DA_XAC_NHAN', 'DA_DUYET', 'DA_DONG'].map((code) => ({
+          steps: classStageCodes(record.status_code).map((code) => ({
             code,
             label: STEP_LABEL[code] ?? code,
           })),
@@ -497,4 +500,5 @@ const STEP_LABEL: Record<string, string> = {
   DA_XAC_NHAN: 'Đã xác nhận',
   DA_DUYET: 'Đã duyệt',
   DA_DONG: 'Đã đóng',
+  HUY: 'Huỷ',
 };

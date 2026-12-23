@@ -209,7 +209,8 @@ export function SessionRecordPage() {
   return (
     <>
       <RecordDetail
-        kind="Buổi học"
+        // Soi UX Đào tạo dòng 56: đầu trang ghi mã lớp và số buổi (như hồ sơ lớp ghi mã lớp), không chỉ chữ «Buổi học».
+        kind={`${s.class_code} · ${sessionNoLabel(s.session_no, s.type_name)}`}
         title={title}
         mode={view}
         readOnly
@@ -225,6 +226,8 @@ export function SessionRecordPage() {
           onSelect: () => undefined,
         }}
         stageNote="Tình trạng chỉ đọc, đổi bằng nút bên dưới."
+        // Dòng 153: (i) có chữ như GD-02, không đứng lẻ.
+        stageNoteLabel="Giải thích tình trạng"
         aside={
           <RecordChatter
             entityType="CLASS_SESSION"

@@ -131,7 +131,12 @@ function Body({
           required
           inputMode="decimal"
           value={hoursText}
-          help={maxPerCall !== null ? `Tối đa ${formatNumber(maxPerCall)} giờ mỗi lần.` : undefined}
+          // Soi UX Đào tạo dòng 154: đang báo lỗi thì không hiện thêm dòng gợi ý cùng chữ «Tối đa … giờ mỗi lần».
+          help={
+            maxPerCall !== null && !amountError
+              ? `Tối đa ${formatNumber(maxPerCall)} giờ mỗi lần.`
+              : undefined
+          }
           error={amountError}
           onChange={(e) => setHoursText(e.target.value)}
         />

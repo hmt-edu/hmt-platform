@@ -165,3 +165,32 @@ export function recordSlotSummary(
     assistants: join(uniq(sorted.map((x) => x.assistant_name)), 'Không có'),
   };
 }
+
+/**
+ * Soi UX Đào tạo dòng 113: bước của thanh tình trạng lớp. Lớp đã Huỷ thêm bước «Huỷ» ở cuối để thanh có bước sáng
+ * (trước đây không bước nào sáng). Từ chối hiện ở bước Nháp như cũ.
+ */
+export function classStageCodes(status: string): string[] {
+  const base = ['NHAP', 'DA_TRINH', 'DA_XAC_NHAN', 'DA_DUYET', 'DA_DONG'];
+  return status === 'HUY' ? [...base, 'HUY'] : base;
+}
+
+/**
+ * Dòng 113: ô đếm «Buổi học» của hồ sơ lớp. Số lớn là mọi buổi (để nút vẫn mở danh sách); có buổi huỷ thì ghi tách
+ * «10 + 1 huỷ» cho khớp với ô Tổng số buổi (chỉ buổi còn hiệu lực).
+ */
+export function sessionCountText(counts: Record<string, number>): {
+  total: number;
+  text: string | undefined;
+} {
+  let active = 0;
+  let cancelled = 0;
+  for (const [code, n] of Object.entries(counts)) {
+    if (code.startsWith('HUY')) cancelled += n;
+    else active += n;
+  }
+  return {
+    total: active + cancelled,
+    text: cancelled > 0 ? `${active} + ${cancelled} huỷ` : undefined,
+  };
+}
