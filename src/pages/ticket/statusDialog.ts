@@ -14,8 +14,8 @@ export type StatusDialogInput = {
   /** Mở lại (CSN04_mo_lai): lúc đóng và số ngày cho phép mở lại (tham số complaint_reopen_max_days). */
   closedAt?: string | null | undefined;
   reopenDays?: number | null | undefined;
-  /** Huỷ ticket: số phiếu nghiệp vụ chưa thực hiện sẽ huỷ theo (mig 953). */
-  openTasks?: number | undefined;
+  /** Huỷ ticket: mã các phiếu nghiệp vụ chưa thực hiện sẽ huỷ theo (mig 953; Soi UX CSKH 38 nêu mã). */
+  openTasks?: readonly string[] | undefined;
   /** Câu «Tính năng … chưa bật ở cơ sở này» khi nghiệp vụ đang tắt ở cơ sở ticket; null khi đang bật (soi UX CSKH 22/12, dòng 9). */
   featureOff?: string | null | undefined;
 };
@@ -23,10 +23,10 @@ export type StatusDialogInput = {
 /** Phiếu nghiệp vụ chưa thực hiện (khớp app.cancel_ticket_open_tasks, mig 953). */
 export const OPEN_TASK_STATUSES = ['NHAP', 'CHO_DUYET', 'DA_DUYET'];
 
-/** Câu nêu hậu quả khi huỷ ticket còn phiếu nghiệp vụ chưa thực hiện (mig 953); không còn phiếu mở thì rỗng. */
-export function cancelTasksNote(openTasks: number | undefined): string {
-  if (!openTasks) return '';
-  return ` ${openTasks} phiếu nghiệp vụ chưa thực hiện của ticket sẽ huỷ theo.`;
+/** Câu nêu hậu quả khi huỷ ticket còn phiếu nghiệp vụ chưa thực hiện (mig 953), kèm mã phiếu (Soi UX CSKH 38); không còn phiếu mở thì rỗng. */
+export function cancelTasksNote(openTasks: readonly string[] | undefined): string {
+  if (!openTasks || openTasks.length === 0) return '';
+  return ` ${openTasks.length} phiếu nghiệp vụ chưa thực hiện của ticket sẽ huỷ theo: ${openTasks.join(', ')}.`;
 }
 
 /** Câu giải thích mở lại theo canvas: «Ticket đóng dd/mm, còn mở lại được đến hết dd/mm (N ngày).» */

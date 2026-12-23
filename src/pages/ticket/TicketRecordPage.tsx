@@ -183,8 +183,9 @@ export function TicketRecordPage() {
     customerCancel,
     closedAt: ticket.closed_at,
     reopenDays: reopenDays ?? null,
-    openTasks: (record.data?.tasks ?? []).filter((k) => OPEN_TASK_STATUSES.includes(k.status_code))
-      .length,
+    openTasks: (record.data?.tasks ?? [])
+      .filter((k) => OPEN_TASK_STATUSES.includes(k.status_code))
+      .map((k) => k.code),
     featureOff: taskFeatureOff,
   });
   const needNote = dialogSpec.noteRequired;
