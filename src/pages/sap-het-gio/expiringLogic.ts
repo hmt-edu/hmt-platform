@@ -66,11 +66,29 @@ export function expiringIntro(
   return `${base} Gắn «Sắp hết giờ» khi giờ còn ≤ ${hoursThreshold} giờ hoặc ngày hết giờ dự kiến ≤ ${daysThreshold} ngày tính từ hôm nay (${todayText}).`;
 }
 
-/** Trường nhóm giao diện GD-07 (canvas GD07: Tình trạng) → tên trường của app.expiring_group_counts. */
-export const EXPIRING_GROUP_FIELD_OF: Record<string, string> = { status: 'status' };
+/** Trường nhóm giao diện GD-07 (canvas GD07: Tình trạng; mig 1027: Cơ sở, Lớp) → tên trường của app.expiring_group_counts. */
+export const EXPIRING_GROUP_FIELD_OF: Record<string, string> = {
+  status: 'status',
+  branch: 'branch',
+  class: 'class',
+};
 
 /** Bộ lọc của MỘT nhóm (để mở nhóm tải dòng bằng list_expiring_enrollments). */
 export function expiringGroupFilter(field: string, key: string): Record<string, unknown> {
-  if (field === 'status' && key !== '') return { status: [key] };
+  if (key === '') return {};
+  if (field === 'status') return { status: [key] };
+  if (field === 'branch') return { branch_id: key };
+  if (field === 'class') return { class_id: key };
   return {};
+}
+
+/** Lọc nâng cao Cơ sở (Soi UX Đào tạo dòng 68): điều kiện «Cơ sở là …» → khoá branch_id của máy chủ (mig 940). */
+export function expiringBranchCondition(
+  conditions: { field: string; op: string; value: string | string[] }[],
+): string | undefined {
+  for (const c of conditions) {
+    const v = (Array.isArray(c.value) ? c.value[0] : c.value)?.trim();
+    if (c.field === 'branch' && c.op === 'eq' && v) return v;
+  }
+  return undefined;
 }

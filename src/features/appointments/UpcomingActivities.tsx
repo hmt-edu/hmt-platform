@@ -1,6 +1,6 @@
 // Khối "Hoạt động sắp tới" của cột Ghi chú và hoạt động (TS-02, TS-13): lịch hẹn Chưa làm của hồ sơ, mỗi lịch có
 // Hoàn thành, Dời, Huỷ (nút hiện theo quyền). Lịch đã xong, đã huỷ và "Mở lại" ở hộp nút số «Lịch hẹn».
-import { formatDateTime } from '../../lib/format';
+import { formatDateTimeWeekday } from '../../lib/format';
 import { vnDayBounds } from '../../lib/vnDay';
 import { Button } from '../../ui/Button';
 import { Tag } from '../../ui/Data';
@@ -61,7 +61,7 @@ export function UpcomingActivities({
                         <b className="text-on-warning-subtle">Hôm nay</b>
                       ) : null}
                       {overdue || today ? ' · ' : ''}
-                      {formatDateTime(row.scheduled_at)}
+                      {formatDateTimeWeekday(row.scheduled_at)}
                       {row.owner_name ? ` · ${row.owner_name}` : ''}
                     </p>
                   </div>

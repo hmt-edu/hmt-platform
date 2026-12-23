@@ -15,9 +15,9 @@ import type {
 export const ratio = (pct: number | null | undefined): number | null =>
   pct == null ? null : pct / 100; // allow-number: đổi phần trăm sang tỉ lệ
 
-/** Tên bước phễu, đúng chữ bản mẫu. */
+/** Tên bước phễu, đúng chữ bản mẫu; bước đầu gọi «Lead» như Tổng quan công ty (Soi UX báo cáo Lô 3, dòng 8). */
 export const STEP_LABEL: Record<StepKey, string> = {
-  KHACH_MOI: 'Khách mới',
+  KHACH_MOI: 'Lead',
   CO_HOI: 'Cơ hội',
   HEN_TEST: 'Hẹn test',
   DA_TEST: 'Đã test',

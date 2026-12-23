@@ -16,6 +16,8 @@ export const PORTAL_LABEL: Record<string, string> = {
   crm: 'CRM',
   gv: 'Giáo viên',
   hoc: 'Học tập',
+  // QT-L2 (soi UX 22/12): cổng phụ huynh trước đây hiện mã cụt «ph».
+  ph: 'Phụ huynh',
 };
 
 export const IDLE_GROUP_LABEL: Record<string, string> = {

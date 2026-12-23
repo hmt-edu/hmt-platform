@@ -255,7 +255,8 @@ function FormView({ record }: { record: ClassRecord | null }) {
         },
       );
       setPreview(
-        `Đổi ${r.replaced ?? 0} buổi chưa diễn ra, sinh mới ${r.created ?? 0} buổi từ ${form.applyFrom}.`,
+        // Soi UX Đào tạo dòng 118: ngày theo dd/mm/yyyy, không kiểu ISO.
+        `Đổi ${r.replaced ?? 0} buổi chưa diễn ra, sinh mới ${r.created ?? 0} buổi từ ${formatDate(form.applyFrom)}.`,
       );
     } catch (e) {
       setSaveError(errorOf(e).message);
@@ -813,8 +814,10 @@ function FormView({ record }: { record: ClassRecord | null }) {
             )}
           />
           <p className="text-caption text-fg-muted">
-            Lưu nháp xong, bấm Trình ở màn lớp. Trình lớp bắt buộc có Time Table. Khung lặp mỗi 2
-            tuần thì «Buổi đầu» quyết định tuần nào có buổi.
+            {/* Soi UX Đào tạo dòng 118: câu «Lưu nháp xong, bấm Trình» chỉ đúng khi lớp chưa trình (tạo mới, Nháp, Từ chối). */}
+            {(!record || record.status_code === 'NHAP' || record.status_code === 'TU_CHOI') &&
+              'Lưu nháp xong, bấm Trình ở màn lớp. Trình lớp bắt buộc có Time Table. '}
+            Khung lặp mỗi 2 tuần thì «Buổi đầu» quyết định tuần nào có buổi.
           </p>
         </section>
       </div>

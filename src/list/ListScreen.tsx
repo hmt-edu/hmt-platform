@@ -10,6 +10,7 @@ import { StateView } from '../ui/Feedback';
 import { Icon, type IconName } from '../ui/icons';
 import { DateRange } from '../ui/Inputs';
 import { Select } from '../ui/Overlays';
+import { formatNumber } from '../lib/format';
 import { customRangeDays, customRangePreset } from '../lib/dateRange';
 import { useMedia } from '../ui/useMedia';
 import { RefreshStatus } from '../ui/RefreshStatus';
@@ -129,7 +130,15 @@ export function ListScreen<Row>({
   searchHint?: string | undefined;
   /** Phân trang kiểu "1–8 / 8" ở thanh trên; không truyền thì ẩn. */
   pager?:
-    | { from: number; to: number; total: number; onPrev?: () => void; onNext?: () => void }
+    | {
+        from: number;
+        to: number;
+        total: number;
+        onPrev?: () => void;
+        onNext?: () => void;
+        /** Số đếm thẻ Kanban của chính bảng (không phải trang danh sách): ở Kanban ghi «Đang hiện X / Y thẻ». */
+        cards?: true;
+      }
     | undefined;
   sort?: SortState | undefined;
   onSortChange?: ((sort: SortState) => void) | undefined;
@@ -382,27 +391,46 @@ export function ListScreen<Row>({
   );
 
   // Phân trang ở thanh trên và lặp lại ở chân bảng (Soi UX 22/12, lô TS-L4): cuối trang 50 dòng không phải cuộn ngược lên.
+  // Thư Chat 02:50 (#1709): ở Kanban chỉ hiện số khi màn truyền số đếm của bảng (cards); số trang danh sách
+  // không đúng với bảng (Ticket, Tái tục, Lớp) nên không hiện.
+  const kanbanView = visibleView === 'kanban' && Boolean(kanban);
   const renderPager = (live: boolean) =>
-    pager && (
+    pager &&
+    (!kanbanView || pager.cards) && (
       <div
-        className="tabular flex items-center gap-1 text-body text-fg-label"
+        // Rà dữ liệu thật 23/12: «Đang hiện 151 / 2510 thẻ» bị thanh công cụ cắt chữ: không co, không xuống dòng.
+        className="tabular flex shrink-0 items-center gap-1 whitespace-nowrap text-body text-fg-label"
         aria-live={live ? 'polite' : undefined}
       >
-        <span>
-          {pager.from}–{pager.to} / {pager.total}
-        </span>
-        <IconButton
-          icon="chevronLeft"
-          label="Trang trước"
-          disabled={!pager.onPrev}
-          onClick={pager.onPrev}
-        />
-        <IconButton
-          icon="chevronRight"
-          label="Trang sau"
-          disabled={!pager.onNext}
-          onClick={pager.onNext}
-        />
+        {/* Soi UX TS dòng 12: Kanban tải thêm bằng «Xem thêm» từng cột; thanh trên chỉ đếm thẻ đang hiện, không vẽ mũi tên trang. */}
+        {kanbanView ? (
+          <span>
+            {loading
+              ? '…'
+              : `Đang hiện ${formatNumber(pager.to)} / ${formatNumber(pager.total)} thẻ`}
+          </span>
+        ) : (
+          <>
+            {/* Soi UX KH dòng 9, GD-07 dòng 70 (cùng cách #1676): lần tải đầu chưa có số thì ghi «Đang tải…», không hiện «0–0 / 0». */}
+            <span>
+              {loading && pager.total === 0
+                ? 'Đang tải…'
+                : `${pager.from}–${pager.to} / ${pager.total}`}
+            </span>
+            <IconButton
+              icon="chevronLeft"
+              label="Trang trước"
+              disabled={!pager.onPrev}
+              onClick={pager.onPrev}
+            />
+            <IconButton
+              icon="chevronRight"
+              label="Trang sau"
+              disabled={!pager.onNext}
+              onClick={pager.onNext}
+            />
+          </>
+        )}
       </div>
     );
   const pagerNode = renderPager(true);

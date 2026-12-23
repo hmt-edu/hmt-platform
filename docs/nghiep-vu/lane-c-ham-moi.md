@@ -14,6 +14,7 @@ Cập nhật 18/11/2026 (thẻ C12; CLAUDE.md mục «Quy ước viết nghiệp
 ## R-V2-15, R-TIEN-26 Thu nợ đầu kỳ (migration 251, 252, 253; cờ `opening_debt_receipt_enabled` TẮT mặc định)
 
 `create_opening_debt_receipt`, `save_opening_debt_receipt`, `submit_opening_debt_receipt`, `approve_opening_debt_receipt` (Kế toán duyệt, không qua quản lý), `opening_debt_remaining` (theo phụ huynh), `opening_student_debt_remaining` (nội bộ, theo từng em), `opening_debt_by_student` (nợ từng em cho màn), trigger trần theo em; `reverse_money_in` và `list_money_in` xử lý khoản không đơn. Chi tiết: `bang-nhom-b-ban-hang-thu-chi.md`.
+- `list_opening_debt_parents(tìm, số dòng)` (mig 987): gợi ý phụ huynh CÒN nợ đầu kỳ cho hộp Thu nợ đầu kỳ, kèm `remaining`; quyền Phiếu thu · Tạo, phạm vi cơ sở thao tác được.
 
 ## R-GD-13 Phiếu tái tục (giữ lại theo R-V2-25 chốt lại 18/11), migration 410 đến 419
 

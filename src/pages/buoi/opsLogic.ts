@@ -63,3 +63,8 @@ export function missingNote(sheet: OpsSheet, draft: OpsDraft): string[] {
     })
     .map((s) => s.full_name);
 }
+
+/** Câu báo sau khi lưu điểm danh vận hành, kèm số em vừa lưu (Soi UX Đào tạo dòng 60). */
+export function opsSavedText(count: number): string {
+  return `Đã lưu điểm danh vận hành ${count} em`;
+}

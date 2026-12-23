@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
+  missingPrerequisites,
   importLastText,
   columnRows,
   IMPORT_KIND_ROWS,
@@ -85,5 +86,23 @@ describe('importLastText (QT-L5: lần nạp gần nhất)', () => {
     expect(importLastText({ rows_total: 5, imported_count: 5, importer_name: null })).toBe(
       '5/5 dòng',
     );
+  });
+});
+
+describe('missingPrerequisites (QT-L5: loại còn thiếu điều kiện trước)', () => {
+  const ghiDanh = IMPORT_KIND_ROWS.find((r) => r.kind === 'GHI_DANH');
+  it('nêu loại cần nạp trước mà chưa nạp', () => {
+    expect(ghiDanh && missingPrerequisites(ghiDanh, new Set(['LOP']))).toEqual(['Học sinh']);
+  });
+  it('đủ điều kiện thì không nêu gì', () => {
+    expect(ghiDanh && missingPrerequisites(ghiDanh, new Set(['LOP', 'HOC_SINH']))).toEqual([]);
+  });
+  it('đang tải hoặc lỗi thì không kết luận', () => {
+    expect(ghiDanh && missingPrerequisites(ghiDanh, null)).toEqual([]);
+  });
+  it('mỗi loại cần nạp trước đều là một loại có trong bảng', () => {
+    const kinds = new Set(IMPORT_KIND_ROWS.map((r) => r.kind));
+    for (const row of IMPORT_KIND_ROWS)
+      for (const k of row.needsKinds) expect(kinds.has(k)).toBe(true);
   });
 });

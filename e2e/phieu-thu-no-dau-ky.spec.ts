@@ -134,7 +134,11 @@ test('Phiếu nợ đầu kỳ: CSKH gửi kế toán, không có nút Duyệt',
 test('Phiếu nợ đầu kỳ: Admin có nút Duyệt tiền (R-HT-01)', async ({ page }) => {
   await enterAsAdmin(page, 'quantri.cs1');
   await page.goto(receiptPath);
-  await expect(page.getByText(/chờ Kế toán duyệt/)).toBeVisible();
+  // Soi UX BH dòng 13: người có nút Duyệt thấy thêm chữ «Đã gửi · chờ Kế toán duyệt» ở đầu hàng nút; kiểm đúng dòng thông báo.
+  await expect(
+    page.getByText(/chờ Kế toán duyệt \(phiếu nợ đầu kỳ không qua quản lý\)/),
+  ).toBeVisible();
+  await expect(page.getByText('Đã gửi · chờ Kế toán duyệt')).toBeVisible();
   // Chỉ kiểm có nút, không bấm: bài sau dùng lại phiếu này cho Kế toán duyệt.
   await expect(page.getByRole('button', { name: 'Duyệt phiếu thu' })).toBeVisible();
 });

@@ -160,7 +160,8 @@ export const CRM_MENU: MenuGroup[] = [
       },
       {
         code: 'TC-13',
-        label: 'Công nợ',
+        // Soi UX KT vòng hai dòng 1: tên riêng để không lẫn với «Số dư khách hàng» (nợ đầu kỳ, dừng học, chuyển phí).
+        label: 'Công nợ đơn hàng',
         slug: 'cong-no',
         requires: can('SALES_ORDER'),
         stage: '',

@@ -21,7 +21,7 @@ export function buildReconcileConfig(opts: {
       key: 'paid',
       label: 'Ngày',
       sortable: true,
-      render: (r) => <span className="tabular">{formatDate(r.paid_on)}</span>,
+      render: (r) => <span className="tabular whitespace-nowrap">{formatDate(r.paid_on)}</span>,
     },
     {
       key: 'code',
@@ -29,7 +29,11 @@ export function buildReconcileConfig(opts: {
       locked: true,
       primary: true,
       render: (r) => (
-        <FromLink to={`/crm/phieu-thu/${r.id}`} className="font-medium text-link hover:underline">
+        // Soi UX KT vòng hai: mã phiếu, mã giao dịch, ngày, hình thức không gãy dòng (mỗi dòng cao gấp ba).
+        <FromLink
+          to={`/crm/phieu-thu/${r.id}`}
+          className="font-medium whitespace-nowrap text-link hover:underline"
+        >
           {r.code}
         </FromLink>
       ),
@@ -37,13 +41,23 @@ export function buildReconcileConfig(opts: {
     { key: 'branch', label: 'Cơ sở thu', render: (r) => r.collect_branch_code },
     { key: 'receiver', label: 'Người nhận tiền', render: (r) => r.receiver_name ?? '—' },
     { key: 'parent', label: 'Phụ huynh', render: (r) => r.parent_name ?? '—' },
-    { key: 'method', label: 'Hình thức', render: (r) => opts.methodName(r.payment_method_code) },
+    {
+      key: 'method',
+      label: 'Hình thức',
+      render: (r) => (
+        <span className="whitespace-nowrap">{opts.methodName(r.payment_method_code)}</span>
+      ),
+    },
     {
       key: 'account',
       label: 'Tài khoản nhận',
       render: (r) => opts.accountName(r.receiving_account_code),
     },
-    { key: 'txn', label: 'Mã giao dịch', render: (r) => r.txn_ref ?? '—' },
+    {
+      key: 'txn',
+      label: 'Mã giao dịch',
+      render: (r) => <span className="whitespace-nowrap">{r.txn_ref ?? '—'}</span>,
+    },
     {
       key: 'amount',
       label: 'Số tiền (đ)',
@@ -54,13 +68,13 @@ export function buildReconcileConfig(opts: {
     {
       key: 'matched',
       label: 'Sao kê',
-      // KT-05 (soi UX 22/12): dòng đã khớp ghi kèm ngày đánh dấu, để không khớp hai lần.
+      // KT-05 (soi UX 22/12): dòng đã khớp ghi kèm ngày và người đánh dấu (mig 987), để không khớp hai lần.
       render: (r) => (
         <span className="inline-flex flex-wrap items-center gap-1">
           <Tag tone={r.matched ? 'success' : 'warning'}>{r.matched ? 'Đã khớp' : 'Chưa khớp'}</Tag>
           {r.matched && r.bank_matched_at ? (
             <span className="text-caption text-fg-muted tabular">
-              {formatDate(r.bank_matched_at)}
+              {[formatDate(r.bank_matched_at), r.matched_by_name].filter(Boolean).join(' · ')}
             </span>
           ) : null}
         </span>

@@ -157,7 +157,8 @@ export function CalendarView({
         toneClass={done || cancelled ? TONE.neutral : TONE[kind?.tone ?? 'neutral']}
         cancelled={cancelled}
         done={done}
-        kindLabel={kind?.label ?? e.kind}
+        // Kiểm staging 22/12: loại không khai báo (vd phiếu Hoàn thành) thì không đọc mã thô «COMPLETED:»; trạng thái đã đọc ở cuối.
+        kindLabel={kind?.label ?? ''}
         short={short}
         renderDetail={renderDetail}
       />
@@ -477,7 +478,7 @@ function EventButton({
           )}
         >
           {/* Tên đọc lấy từ chính chữ trong thẻ (luật axe label-content-name-mismatch): loại sự kiện ở đầu, trạng thái ở cuối chỉ cho trình đọc màn hình. */}
-          <span className="sr-only">{kindLabel}: </span>
+          {kindLabel !== '' && <span className="sr-only">{kindLabel}: </span>}
           <b
             className={cn(
               'flex items-center gap-1 truncate font-semibold whitespace-nowrap',

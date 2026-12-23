@@ -306,6 +306,13 @@ Chỉ giao diện, không migration (dùng `app.import_export_check` mig 870, `a
 - Cách làm cho người rà (mỗi người tự xuất, tự chạy; muối hiện một lần, file tải về máy mình, không đưa lên artifact hay thư): QT-18 «Xuất kiểm tra đối soát» → `HMT_DOI_SOAT_SALT=<muối> node scripts/doi-soat/tung-dong-cli.ts --nap NAP_CSx.xlsx --db <file xuất>.json --co-so CSx --ra DU-LIEU-MIGRATE/DOI-TUNG-DONG-<vòng>` (thêm `--doanh-so <tệp>` khi đối doanh số).
 - Kiểm thử: pgTAP `985_doi_tung_dong_bo_sung`, Vitest `scripts/doi-soat/tung-dong.test.ts` (khối «Mig 985»).
 
+### Cơ hội: em đã nối hồ sơ học sinh (mig 1028, Migrate 10:54 23/12)
+- Nạp học sinh sau cơ hội thì em trong danh sách em được nối với hồ sơ (`app.import_link_prospect_student`), ô tạm họ tên, năm sinh bị xoá. Vòng 5 vì thế ra `ten_hs` LỆCH 215 dòng dù dữ liệu đúng.
+- `app.legacy_fp_co_hoi` nay đọc qua hồ sơ: `ten_hs` lấy họ tên ở hồ sơ khi em đã nối.
+- `nam_sinh` nhận hai chuỗi: chuỗi ô tạm (cũ) và chuỗi đọc qua hồ sơ. Luật nối chỉ nối khi năm sinh trống hoặc trùng, nên file gốc khớp một trong hai.
+- Vẫn chỉ trả mã băm có muối. Quyền, môi trường như mig 935. Script không đổi.
+- Kiểm thử: pgTAP `1028_doi_co_hoi_ten_hs_da_noi`.
+
 ## Lần nạp gần nhất theo loại (migration 979, QT-L5, 22/12)
 - `app.list_import_last()`: lần nạp gần nhất của mỗi loại từ `app.import_log` (cả nạp từng loại lẫn nạp cả bộ; nạp cả bộ ghi một dòng mỗi lô nên cộng mọi lô cùng `run_id` và loại thành một lần): thời điểm, số dòng tổng, đã nạp, trùng, lỗi, tên người nạp. Không trả tên tệp (tên tệp có thể chứa tên học sinh).
 - Chỉ người có quyền nạp dữ liệu (ADMIN TAO) gọi được; người khác lỗi `HMT_KHONG_CO_QUYEN`. Chỉ đọc, dùng chỉ mục `import_log_kind_idx`.
@@ -326,3 +333,13 @@ Chỉ giao diện, không migration (dùng `app.import_export_check` mig 870, `a
 - Công cụ đối từng dòng (#1694) so `bao_luu_tu` với `legacy_hold_from` khi không có bảo lưu thật.
 - Kiểm thử: `990_nap_bao_luu_tu_ngay`.
 - **Phương án b (Chat 23:31, nới 00:23 23/12 vì dữ liệu thật không có ngày bắt đầu):** ghi danh Bảo lưu theo dữ liệu cũ (`app.enrollment_is_legacy_hold`: đang Bảo lưu, nạp từ dữ liệu cũ (có `legacy_ref`), chưa có bản ghi bảo lưu nào) được lập phiếu Bảo lưu mới. `enrollment_hold_check_dates`, `apply_enrollment_hold_dates` chép bản 968, chỉ thêm cho trường hợp này: không áp giới hạn lùi ngày; ngày bắt đầu không sau hôm nay; số tháng tối đa tính từ hôm nay; học lại về Đang học; lập xong bỏ `legacy_hold_from`. Mọi ghi danh Bảo lưu khác vẫn bị chặn như 968. Hộp Tạo phiếu điền sẵn ngày bắt đầu cũ nếu có, không thì người lập tự nhập. Màn ghi «Bảo lưu (dữ liệu cũ) · chưa có ngày bắt đầu và ngày học lại. Lập phiếu bảo lưu để bổ sung.»
+
+## Nạp Lớp: ghép giáo viên chỉ theo mã nhân viên cũ (migration 1022, 23/12/2026)
+
+- `app.import_one_class` ghép giáo viên theo `legacy_staff_code` (mã nhân viên cũ, cột `ma_nv` khi nạp Người dùng) bằng cột `ma_gv` của file Lớp.
+  - Đúng một tài khoản mang mã: gắn.
+  - Không ai mang mã: để trống, cảnh báo «Chưa ghép được giáo viên».
+  - Từ hai tài khoản trở lên: không gắn, cảnh báo «Có nhiều tài khoản cùng mã giáo viên cũ».
+- Bỏ nhánh đoán theo mã nhân sự mới (`'GV' || ma_gv`): mã GV mới cấp tuần tự có thể trùng số với mã cũ của người khác.
+- Thứ tự nạp: Người dùng (có `ma_nv`) trước, Lớp sau. Lớp đã nạp (trùng `ma_lop_cu`) bị bỏ qua, nên nạp lại không gắn thêm giáo viên.
+- Kiểm thử: `1022_nap_lop_ghep_gv_chi_theo_ma_cu.test.sql`.
