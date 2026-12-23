@@ -104,4 +104,42 @@ begin
 end $$;
 reset role;
 
+\echo === 4. Bốn danh sách (Chat 06:55: Ghi danh CS9 24 dòng mất 5–6 giây). Trang đầu 50 dòng, sắp mặc định; ms lần 1 nguội, lần 2 ấm.
+-- auto_explain (bật ở phần 3, ngưỡng 200 ms) in kế hoạch các câu lồng chậm của từng hàm. Không in kết quả hàm.
+create temp table kq2 (lan int, ham text, co_so text, ms numeric);
+grant select, insert on kq2 to authenticated;
+set local role authenticated;
+do $$
+declare
+  r record;
+  t0 timestamptz;
+  v jsonb;
+  f jsonb;
+begin
+  for lan in 1..2 loop
+    for r in
+      select h.ham, b.code, b.id as bid
+        from unnest(array['enrollment_list', 'list_classes', 'list_students', 'list_opportunities']) as h (ham)
+        cross join (select code, id from app.branch where code in ('CS1', 'CS2', 'CS4', 'CS5', 'CS9')
+                    union all select 'TOAN', null) b
+       order by 1, 2
+    loop
+      f := case when r.bid is null then '{}'::jsonb else jsonb_build_object('branch_id', r.bid) end;
+      t0 := clock_timestamp();
+      case r.ham
+        when 'enrollment_list' then v := app.enrollment_list(f, 'code_desc', 50, 0);
+        when 'list_classes' then v := app.list_classes(f, 'code_asc', 50, 0);
+        when 'list_students' then v := app.list_students(f, 'code_asc', 50, 0);
+        else v := app.list_opportunities(f, 'created_desc', 50, 0);
+      end case;
+      insert into kq2 values (lan, r.ham, r.code, round(extract(epoch from clock_timestamp() - t0)::numeric * 1000, 1));
+    end loop;
+  end loop;
+end $$;
+reset role;
+select ham, co_so,
+       max(ms) filter (where lan = 1) as ms_lan1,
+       max(ms) filter (where lan = 2) as ms_lan2
+  from kq2 group by 1, 2 order by ms_lan2 desc nulls last, 1, 2;
+
 rollback;

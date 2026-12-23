@@ -23,7 +23,7 @@ select calls, round(mean_exec_time::numeric, 1) as tb_ms, round(max_exec_time::n
 select calls, round(mean_exec_time::numeric, 2) as tb_ms, round(max_exec_time::numeric, 1) as max_ms,
        round(total_exec_time::numeric / 1000, 1) as tong_giay, rows,
        shared_blks_read + shared_blks_hit as khoi_doc,
-       left(regexp_replace(query, '\s+', ' ', 'g'), 300) as cau
+       coalesce('rpc ' || substring(query from '"app"\."([a-z_0-9]+)"\('), left(regexp_replace(query, '\s+', ' ', 'g'), 300)) as cau
   from extensions.pg_stat_statements
  where query !~* 'pg_stat_statements'
  order by total_exec_time desc
@@ -31,7 +31,7 @@ select calls, round(mean_exec_time::numeric, 2) as tb_ms, round(max_exec_time::n
 
 \echo === 4. Câu đọc nhiều khối nhất trên mỗi lần gọi (dấu hiệu quét cả bảng), từ 50 lần gọi trở lên
 select calls, round((shared_blks_read + shared_blks_hit)::numeric / greatest(calls, 1), 0) as khoi_moi_lan,
-       round(mean_exec_time::numeric, 2) as tb_ms, left(regexp_replace(query, '\s+', ' ', 'g'), 300) as cau
+       round(mean_exec_time::numeric, 2) as tb_ms, coalesce('rpc ' || substring(query from '"app"\."([a-z_0-9]+)"\('), left(regexp_replace(query, '\s+', ' ', 'g'), 300)) as cau
   from extensions.pg_stat_statements
  where calls >= 50 and query !~* 'pg_stat_statements'
  order by (shared_blks_read + shared_blks_hit)::numeric / greatest(calls, 1) desc
