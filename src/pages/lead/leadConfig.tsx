@@ -238,6 +238,8 @@ export function buildLeadConfig(
       { key: 'mine', label: 'Của tôi', options: [{ value: 'owner', label: 'Tôi phụ trách' }] },
       // Soi UX 22/12 (TS-L5 dòng 7): «lead C1 của tôi» từ 8 bấm qua Lọc nâng cao còn 2 bấm.
       { key: 'stage', label: 'Stage', options: withCode('LEAD_STAGE') },
+      // Soi UX 22/12 (TS-01 dòng 7, phần còn lại): Lọc nhanh «Sale phụ trách» như điều kiện Sale phụ trách của Lọc nâng cao.
+      { key: 'owner', label: 'Sale phụ trách', options: options.staff?.owners ?? [] },
       {
         key: 'appt',
         label: 'Lịch hẹn',
