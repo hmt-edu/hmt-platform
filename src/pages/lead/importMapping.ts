@@ -232,6 +232,17 @@ export function sourceHints(
   return out;
 }
 
+/** Soi UX TS dòng 56 (mig 1002): đường mở hồ sơ trùng; không có id (ngoài phạm vi) thì null. */
+export function dupHref(
+  kind: 'LEAD' | 'PARENT' | null | undefined,
+  id: string | null | undefined,
+): string | null {
+  if (!id) return null;
+  if (kind === 'LEAD') return `/crm/lead/${id}`;
+  if (kind === 'PARENT') return `/crm/phu-huynh/${id}`;
+  return null;
+}
+
 /**
  * Câu nhắc dưới bước ghép cột khi file có cột Channel (Tester 03:46: JSX nối dòng làm dính chữ «Source(…)», «Sourcetự suy ra»).
  * Ví dụ: «Cột Channel trong file ghi tên như Facebook, Zalo; Source (Marketing, …) tự suy ra từ Channel.»

@@ -355,6 +355,13 @@ Luật R-GIO-06, 07, 09, 11, 12; R-GV-05. Sổ giờ (`deduct_session_hours`) kh
 - Bảng Điểm danh: bấm lại ô «Vận hành» đang chọn thì xoá về trống khi buổi chưa Done (Chat chốt 22/12, dòng 106); buổi Done khoá như cũ.
 - Người trình không tự Xác nhận, Duyệt lớp của mình (Soi UX dòng 119, Chat chọn B 22/12): `app.transition_class` (chép bản 689) báo `HMT_LOP_TU_DUYET`, trừ Admin. Tham số `class_self_approval_allowed` (BOOL, mặc định Không, ghi đè theo cơ sở) cho cơ sở chỉ có một người duyệt. `supabase/seed.sql` chỉ bật Có ở local và CI (biến `hmt.cho_phep_seed_local`), staging và chạy thật theo mặc định.
 
+## Hình thức học của em lấy theo lớp (migration 995, Code D 23/12/2026)
+
+- Soi UX Đào tạo dòng 27: LOP-03 Học sinh của lớp ghi «—» ở cột Hình thức học khi ghi danh không ghi riêng.
+- Luật: ghi danh không ghi riêng hình thức học thì lấy theo lớp, chỉ khi hình thức của lớp có trong danh mục STUDY_MODE (Offline, Online); lớp OMO nhận cả hai nên để trống, không đoán. Không ghi đè dữ liệu ghi danh.
+- `app.class_study_mode(mã lớp)` (hàm trong); `app.list_class_students` chép bản 980, `app.class_student_group_counts` chép bản 865, mỗi hàm chỉ đổi dòng chọn và dòng lọc hình thức học, nên hiện, lọc, Group By ra cùng một giá trị.
+- Kiểm thử: `995_lop_hoc_sinh_hinh_thuc_theo_lop`; bài 614b đổi lớp mẫu sang OMO để giữ nghĩa nhóm «Chưa có».
+
 ## Danh sách Lớp sắp xếp nhiều cột (migration 1015, Code D 23/12/2026; trước đánh số 1010)
 
 - Soi UX Đào tạo dòng 11: `app.list_classes` nhận thêm `p_sort` = `subject_asc|desc` (theo tên môn), `branch_asc|desc` (mã cơ sở), `size_asc|desc` (sĩ số đang xếp), `start_asc` (ngoài `code_asc|desc`, `start_desc`). Sắp ở máy chủ trên toàn bộ dòng đã lọc rồi mới phân trang; giá trị lạ về theo mã.
@@ -367,6 +374,13 @@ Luật R-GIO-06, 07, 09, 11, 12; R-GV-05. Sổ giờ (`deduct_session_hours`) kh
 - `app.class_projected_end_date(lớp)` (hàm trong): lớp chưa có buổi nào thì tính từ Time Table đang dùng bằng `app.compute_class_schedule` (cùng cách `app.preview_class_end_date`, bỏ ngày nghỉ lễ); đã có buổi thì null.
 - `app.get_class_record` (sửa thẳng trên thân đang chạy bằng `pg_get_functiondef`, giữ bản vá của migration khác như 1011) trả `expected_end_date` = ngày đã lưu, không có thì (1). Chỉ đọc, không ghi bảng.
 - Kiểm thử: `1013_lop_ket_thuc_du_kien_truoc_duyet`.
+
+## Lớp lọc theo Giáo viên, Thứ, Phòng (migration 1016, Code D 23/12/2026)
+
+- Soi UX Đào tạo dòng 6: `app.list_classes`, `app.class_group_counts` nhận thêm khoá lọc `teacher_id`, `weekday` (1 = Thứ 2 … 7 = Chủ nhật), `room_id`: lớp có khung giờ đang dùng khớp; chọn nhiều khoá thì cùng một khung giờ phải khớp tất cả.
+- Sửa thẳng trên thân đang chạy (`pg_get_functiondef`), giữ bản vá của 1011, 1015. Chỉ mục dùng sẵn của `app.class_slot` (mig 100).
+- Giao diện: Lọc nâng cao thêm Giáo viên, Thứ, Phòng; danh sách Giáo viên, Phòng lấy theo cơ sở đang xem (hoặc cơ sở đã lọc) qua `list_class_form_options`. Chưa có Group By theo Giáo viên, Thứ.
+- Kiểm thử: `1016_lop_loc_giao_vien_thu_phong`, Vitest `classFilters.test.ts`.
 
 ## Ghi danh: Cơ sở, Môn, Khối ở danh sách (migration 991, Soi UX Đào tạo dòng 39, 22/12)
 - `app.enrollment_list` trả thêm `branch_id`, `branch_code`, `subject_code`, `subject_name`, `grade_code`, `grade_name`. `p_filters` nhận `subject_code[]` (môn của ghi danh) và `grade_code[]`.
