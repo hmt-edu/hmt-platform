@@ -170,7 +170,8 @@ export function buildReceivableConfig(access: AccessView): ListConfig<Receivable
       render: (r) => (
         <FromLink
           to={`/crm/don-hang/${r.order_id}`}
-          className="font-medium text-link hover:underline"
+          // Soi UX KT vòng hai: mã không gãy dòng (như mã ticket, CS-01 dòng 6).
+          className="font-medium whitespace-nowrap text-link hover:underline"
         >
           {r.order_code}
         </FromLink>
@@ -214,7 +215,7 @@ export function buildReceivableConfig(access: AccessView): ListConfig<Receivable
   ];
   return {
     screenCode: RECEIVABLE_SCREEN_CODE,
-    title: 'Công nợ',
+    title: 'Công nợ đơn hàng',
     searchPlaceholder: 'Tìm mã đơn, phụ huynh, SĐT…',
     columns,
     // KT-02 (soi UX 22/12): canvas TC13 vẽ đủ 10 cột; giới hạn chung 8 cột làm ẩn mất «Còn nợ» và «Tình trạng».

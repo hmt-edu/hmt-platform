@@ -57,3 +57,15 @@ describe('TC-15 cột đối soát (KT-05 soi UX 22/12)', () => {
     expect(textOf(cell).trim()).toBe('Chưa khớp');
   });
 });
+
+describe('Soi UX KT vòng hai: mã, ngày, hình thức không gãy dòng', () => {
+  const classOf = (key: string) => {
+    const col = config.columns.find((c) => c.key === key);
+    const node = col?.render(row) as ReactElement<{ className?: string }>;
+    return node.props.className ?? '';
+  };
+  it('mỗi ô có whitespace-nowrap', () => {
+    for (const key of ['code', 'paid', 'method', 'txn'])
+      expect(classOf(key)).toContain('whitespace-nowrap');
+  });
+});

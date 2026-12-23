@@ -68,14 +68,18 @@ export function BalanceListPage() {
         }}
         emptyMessage={{
           title: 'Chưa có số dư khách hàng nào',
-          hint: 'Số dư sinh từ dừng học, chuyển phí hoặc số dư đầu kỳ.',
+          hint: 'Số dư sinh từ dừng học, chuyển phí hoặc số dư đầu kỳ. Các đợt đóng của đơn hàng xem ở Công nợ đơn hàng.',
         }}
       />
       {/* KT-04 (soi UX 22/12, mig 987): tổng hai phía theo bộ lọc, như dòng tổng của Công nợ. */}
       {list.data?.sum_debt !== undefined && (
         <p className="px-4 pb-3 text-caption text-fg-muted">
-          Khách còn nợ (theo bộ lọc): {formatNumber(list.data.sum_debt)} đ · Thu thừa:{' '}
+          Số dư nợ (theo bộ lọc): {formatNumber(list.data.sum_debt)} đ · Thu thừa:{' '}
           {formatNumber(list.data.sum_credit ?? 0)} đ
+          <br />
+          {/* Soi UX KT vòng hai dòng 1: không lẫn với tổng của Công nợ đơn hàng. */}
+          Chỉ gồm số dư đầu kỳ, dừng học, chuyển phí. Các đợt đóng của đơn hàng xem ở Công nợ đơn
+          hàng.
         </p>
       )}
     </>
