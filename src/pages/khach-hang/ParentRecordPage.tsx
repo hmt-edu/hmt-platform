@@ -232,7 +232,12 @@ function ParentView({ record }: { record: ParentRecord }) {
       mode={mode}
       label={label}
       required={required}
-      value={String(record[key] ?? '')}
+      // Soi UX Khách hàng vòng hai: hồ sơ hiện «0973210999» liền trong khi danh sách «0973 210 999»; xem thì cách nhóm như danh sách.
+      value={
+        (key === 'phone' || key === 'phone_2') && record[key]
+          ? formatPhone(String(record[key]))
+          : String(record[key] ?? '')
+      }
       error={errors[key] ?? null}
       editor={
         <input

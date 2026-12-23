@@ -634,7 +634,7 @@ function QuotationForm({
           </p>
           <div className="overflow-x-auto rounded-control border border-border">
             <table aria-label="Dòng đơn" className="w-full text-body">
-              <thead className="bg-surface-subtle text-left text-caption text-fg-muted">
+              <thead className="bg-surface-subtle text-left text-caption whitespace-nowrap text-fg-muted">
                 <tr>
                   <th className="px-3 py-2">#</th>
                   <th className="px-3 py-2">Học sinh</th>
@@ -657,13 +657,15 @@ function QuotationForm({
                 {kept.map((l, i) => (
                   <tr key={l.line_no} className="border-t border-border">
                     <td className="px-3 py-2">{i + 1}</td>
-                    {/* Soi UX BH-L3 (dòng 12): tên học sinh, lớp không gãy giữa chữ. */}
+                    {/* Soi UX BH-L3 (dòng 12): tên học sinh, lớp không gãy giữa chữ. Code F 10:11 23/12: «Lớp chung Toán 9» gãy 3 dòng, «220.000 đ» gãy 2 dòng: tên gói có bề rộng tối thiểu, tiền và tiêu đề không gãy. */}
                     <td className="px-3 py-2 whitespace-nowrap">{l.student_name ?? '—'}</td>
-                    <td className="px-3 py-2">{l.package_name}</td>
-                    <td className="px-3 py-2">
+                    <td className="min-w-48 px-3 py-2">{l.package_name}</td>
+                    <td className="px-3 py-2 whitespace-nowrap">
                       {catalogs.name('STUDY_MODE', l.delivery_mode_code) ?? l.delivery_mode_code}
                     </td>
-                    <td className="tabular px-3 py-2 text-right">{formatNumber(l.quantity)}</td>
+                    <td className="tabular px-3 py-2 text-right whitespace-nowrap">
+                      {formatNumber(l.quantity)}
+                    </td>
                     {canPickClass && (
                       <td className="px-3 py-2">
                         {l.line_kind === 'ENROL' ? (
@@ -730,14 +732,18 @@ function QuotationForm({
                         )}
                       </td>
                     )}
-                    <td className="tabular px-3 py-2 text-right">{formatMoney(l.unit_price)}</td>
-                    <td className="tabular px-3 py-2 text-right">
+                    <td className="tabular px-3 py-2 text-right whitespace-nowrap">
+                      {formatMoney(l.unit_price)}
+                    </td>
+                    <td className="tabular px-3 py-2 text-right whitespace-nowrap">
                       {l.discount_percent > 0 ? `${percentText(l.discount_percent)}%` : '—'}
                     </td>
-                    <td className="tabular px-3 py-2 text-right">
+                    <td className="tabular px-3 py-2 text-right whitespace-nowrap">
                       {l.discount_amount > 0 ? formatMoney(l.discount_amount) : '—'}
                     </td>
-                    <td className="tabular px-3 py-2 text-right">{formatMoney(l.line_total)}</td>
+                    <td className="tabular px-3 py-2 text-right whitespace-nowrap">
+                      {formatMoney(l.line_total)}
+                    </td>
                     <td className="px-3 py-2">
                       <Button
                         size="sm"

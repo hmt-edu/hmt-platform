@@ -20,7 +20,7 @@ import { AdjustHoursDialog } from './AdjustHoursDialog';
 import { AssignClassDialog } from './AssignClassDialog';
 import { ScheduleOffNotice } from './ScheduleOffNotice';
 import { statusTone } from './enrollConfig';
-import { enrollmentNotice } from './enrollLogic';
+import { enrollmentNotice, pastClassLabel } from './enrollLogic';
 import {
   useEnrollmentLedger,
   useEnrollmentOff,
@@ -227,10 +227,15 @@ export function EnrollmentRecordPage() {
             <h3 className="text-caption font-semibold tracking-wide text-fg-muted uppercase">
               Quỹ giờ
             </h3>
-            <dl className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+            <dl className="grid grid-cols-2 gap-3 lg:grid-cols-5">
               <HourTile label="Giờ cấp" value={formatNumber(hours.granted)} />
               <HourTile label="Giờ tặng" value={formatNumber(hours.gifted)} />
               <HourTile label="Đã học" value={formatNumber(hours.used)} />
+              {/* Mig 980 (Soi UX GD-02 dòng 29): Cấp + Tặng − Học ± Điều chỉnh = Còn lại. */}
+              <HourTile
+                label="Điều chỉnh"
+                value={`${(hours.adjusted ?? 0) > 0 ? '+' : ''}${formatNumber(hours.adjusted ?? 0)}`}
+              />
               <HourTile label="Còn lại" value={`${formatNumber(hours.remaining)} giờ`} highlight />
             </dl>
           </section>
@@ -242,7 +247,13 @@ export function EnrollmentRecordPage() {
             >
               Lớp đang học và lịch sử chuyển lớp (dòng xếp lớp)
             </h3>
-            {classes.length === 0 ? (
+            {classes.length === 0 && query.data.past_class ? (
+              // Mig 1029: Hoàn thành, Dừng nạp từ dữ liệu cũ thiếu ngày: không có dòng xếp lớp, chỉ biết lớp đã học (không đoán ngày).
+              <p className="text-body">
+                {pastClassLabel(query.data.past_class.class_code)}{' '}
+                <span className="text-fg-muted">(dữ liệu cũ, không có ngày)</span>
+              </p>
+            ) : classes.length === 0 ? (
               <p className="text-body text-fg-muted">
                 Chưa có dòng xếp lớp. Bấm Xếp lớp để chọn lớp và ngày vào lớp.
               </p>

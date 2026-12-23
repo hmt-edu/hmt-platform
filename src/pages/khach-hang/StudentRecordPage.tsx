@@ -40,6 +40,7 @@ import { parentPath, studentPath } from './custConfig';
 import { useStudentAccount } from './StudentAccount';
 import { useRefreshCustomers, useStudentRecord } from './useCustData';
 import { FromLink } from '../../layout/FromLink';
+import { useFromState } from '../../layout/crumbTrail';
 import { maCuHienThi } from '../../lib/maCu';
 
 const FORMAT = {
@@ -118,6 +119,7 @@ export function StudentRecordPage() {
 function StudentView({ record }: { record: StudentRecord }) {
   const refresh = useRefreshCustomers();
   const navigate = useNavigate();
+  const fromState = useFromState();
   const [tab, setTab] = useState('overview');
   const [focus, setFocus] = useState<ChatterFocus | undefined>();
   useCrumbTail(`${record.full_name} · ${record.code}`);
@@ -292,6 +294,22 @@ function StudentView({ record }: { record: StudentRecord }) {
             count: record.counts.classes,
             hidden: !access.can('CLASS', 'XEM'),
             onOpen: () => setTab('study'),
+          },
+          // Soi UX 22/12 (KH dòng 11, mig 981): lối sang cơ hội đang chăm sóc em; mở cơ hội gần nhất.
+          {
+            key: 'co-hoi',
+            label: 'Cơ hội',
+            icon: 'recruit',
+            count: record.counts.opportunities ?? 0,
+            hidden: !access.can('OPPORTUNITY', 'XEM'),
+            ...(record.last_opportunity_id
+              ? {
+                  onOpen: () =>
+                    void navigate(`/crm/co-hoi/${record.last_opportunity_id ?? ''}`, {
+                      state: fromState,
+                    }),
+                }
+              : { unavailable: 'Em chưa có cơ hội nào', onOpen: () => undefined }),
           },
           {
             key: 'phieu-test',

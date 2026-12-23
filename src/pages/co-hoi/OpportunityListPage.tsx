@@ -25,6 +25,7 @@ import { errorOf, useDb, useIntSetting } from '../../lib/db';
 import { useDebounced } from '../../lib/useDebounced';
 import { vnDayBounds } from '../../lib/vnDay';
 import { ViewBranchChip } from '../../layout/ViewBranchChip';
+import { branchAwareEmpty } from '../../nav/branchEmpty';
 import { useAccess } from '../../nav/AccessContext';
 import { useBranchSelection } from '../../nav/useBranchSelection';
 import { withViewBranch } from '../../nav/viewBranch';
@@ -56,6 +57,7 @@ import {
   oppExportRow,
   directFilter,
   oppTitle,
+  substageShort,
 } from './oppConfig';
 import { OPP_STAGE_ORDER, SYSTEM_STAGE } from './oppStage';
 import type { OppBoardCard, OppBoardColumn, OpportunityRow } from './oppTypes';
@@ -176,7 +178,10 @@ export function OpportunityListPage() {
   const cardLimit =
     cardsPerColumn === null
       ? null
-      : Math.min(cardsPerColumn * (moreCards + 1), maxPage ?? cardsPerColumn);
+      : // Rà dữ liệu thật 23/12: «Xem thêm» nạp thẳng tới trần một cột (list_page_size_max), không 20 thẻ mỗi lần.
+        moreCards > 0
+        ? (maxPage ?? cardsPerColumn)
+        : Math.min(cardsPerColumn, maxPage ?? cardsPerColumn);
   const board = useOppBoard(filters, cardLimit, view === 'kanban');
   const leaves = useLeafRows<OpportunityRow>(
     filters,
@@ -339,7 +344,12 @@ export function OpportunityListPage() {
         onRefresh={refresh}
         pager={
           view === 'kanban'
-            ? { from: shownCards === 0 ? 0 : 1, to: shownCards, total: boardTotal }
+            ? {
+                from: shownCards === 0 ? 0 : 1,
+                to: shownCards,
+                total: boardTotal,
+                cards: true as const,
+              }
             : grouped
               ? undefined
               : {
@@ -369,10 +379,16 @@ export function OpportunityListPage() {
           ) : undefined
         }
         filteredHint={careEmptyHint(state)}
-        emptyMessage={{
-          title: 'Chưa có cơ hội',
-          hint: 'Bấm Tạo, hoặc tạo cơ hội từ trang Lead.',
-        }}
+        emptyMessage={branchAwareEmpty(
+          {
+            title: 'Chưa có cơ hội',
+            hint: 'Bấm Tạo, hoặc tạo cơ hội từ trang Lead.',
+          },
+          'cơ hội',
+          access.branchFilter,
+          access.pickableBranches,
+          access.setSelectedBranch,
+        )}
         parent={
           parentLead
             ? {
@@ -430,8 +446,22 @@ export function OpportunityListPage() {
               }}
               onBlocked={(reason) => toast({ tone: 'warning', title: reason })}
               onLoadMore={() => setPaging({ ...current, more: moreCards + 1 })}
+              loadCap={maxPage}
+              onOpenColumn={(code) => {
+                // Cột quá trần: mở danh sách lọc sẵn Stage này (danh sách có phân trang đủ).
+                setState({ ...state, quick: { ...state.quick, stage: [code] } });
+                setView('list');
+              }}
               note={boardTotal === 0 ? (careEmptyHint(state) ?? NOTE) : NOTE}
-              renderCard={(c) => <OppCard card={c} catalogs={catalogs} />}
+              renderCard={(c) => (
+                <OppCard
+                  card={c}
+                  catalogs={catalogs}
+                  stageCode={
+                    board.data?.find((col) => col.rows.some((r) => r.id === c.id))?.stage_code
+                  }
+                />
+              )}
             />
           )
         }
@@ -478,12 +508,15 @@ export function OpportunityListPage() {
   );
 }
 
-function OppCard({
+export function OppCard({
   card,
   catalogs,
+  stageCode,
 }: {
   card: OppBoardCard;
-  catalogs: ReturnType<typeof useLeadCatalogs>;
+  catalogs: Pick<ReturnType<typeof useLeadCatalogs>, 'name'>;
+  /** Cột Stage chứa thẻ: chip Sub-stage bỏ phần lặp tên Stage. */
+  stageCode?: string | undefined;
 }) {
   const tag = appointmentTag(card.next_appointment_at);
   const source = [
@@ -507,17 +540,32 @@ function OppCard({
           <Tag tone="warning">{LOST_LABEL}</Tag>
         </span>
       )}
+      {/* Rà dữ liệu thật 23/12 (Soi UX TS dòng 65): chip Sub-stage dài («L4A Tiềm năng, cần gửi thêm thông tin») tràn mép thẻ.
+          Thẻ đã nằm trong cột Stage nên bỏ phần lặp tên Stage, chip gập dòng trong thẻ, rê chuột thấy đủ tên. */}
       {card.substage_code && (
-        <span>
-          <Tag tone="brand">
-            {codeAndName(card.substage_code, catalogs.name('OPP_SUBSTAGE', card.substage_code))}
+        <span
+          className="flex min-w-0"
+          title={codeAndName(card.substage_code, catalogs.name('OPP_SUBSTAGE', card.substage_code))}
+        >
+          <Tag tone="brand" wrap>
+            {substageShort(
+              card.substage_code,
+              catalogs.name('OPP_SUBSTAGE', card.substage_code),
+              stageCode ? catalogs.name('OPP_STAGE', stageCode) : undefined,
+            )}
           </Tag>
         </span>
       )}
+      {/* Chưa có lịch là bình thường, không gắn chip (mọi thẻ đều có thì chip mất tác dụng báo hiệu); chỉ hiện lịch sắp tới,
+          hôm nay, quá hạn. */}
       <div className="flex items-center justify-between gap-2">
-        <Tag tone={tag.tone} dot>
-          {tag.label}
-        </Tag>
+        {card.next_appointment_at ? (
+          <Tag tone={tag.tone} dot>
+            {tag.label}
+          </Tag>
+        ) : (
+          <span />
+        )}
         {card.owner_name && <Avatar name={card.owner_name} />}
       </div>
     </div>

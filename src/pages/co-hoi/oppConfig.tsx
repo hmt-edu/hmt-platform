@@ -75,6 +75,22 @@ export function directFilter(state: ListState): { direct_only?: true } {
 }
 
 /** Tên hiển thị của cơ hội: phụ huynh và học sinh (cơ hội chưa lưu môn, lớp). */
+/**
+ * Soi UX TS dòng 31: tên Sub-stage thường lặp tên Stage («Đồng ý tham gia test, đã xếp lớp…»).
+ * Cột Sub-stage chỉ ghi phần sau tên Stage; trùng hẳn tên Stage thì chỉ ghi mã.
+ */
+export function substageShort(
+  code: string,
+  name: string | undefined,
+  stageName: string | undefined,
+): string {
+  if (!name) return code;
+  if (stageName && name === stageName) return code;
+  if (stageName && name.startsWith(`${stageName}, `))
+    return `${code} · ${name.slice(stageName.length + 2)}`;
+  return `${code} · ${name}`;
+}
+
 export function oppTitle(row: { parent_name: string; student_name: string | null }): string {
   return row.student_name ? `${row.student_name} · ${row.parent_name}` : row.parent_name;
 }
@@ -204,13 +220,28 @@ export function buildOppConfig(
         primary: true,
         sortable: true,
         render: (r) => (
-          <FromLink to={`/crm/co-hoi/${r.id}`} className="font-medium text-link hover:underline">
-            {r.student_name ?? <span className="text-fg-muted">Chưa có học sinh</span>}
+          // Soi UX TS dòng 61: «Chưa có học sinh» cùng màu liên kết nhìn như tên một em; chữ thay thế xám nghiêng, vẫn bấm mở được.
+          <FromLink
+            to={`/crm/co-hoi/${r.id}`}
+            className={
+              r.student_name
+                ? 'font-medium text-link hover:underline'
+                : 'text-fg-muted italic hover:underline'
+            }
+          >
+            {r.student_name ?? 'Chưa có học sinh'}
           </FromLink>
         ),
       },
       { key: 'parent', label: 'Phụ huynh', render: (r) => r.parent_name },
-      { key: 'phone', label: 'SĐT', render: (r) => formatPhone(r.parent_phone) },
+      // Rà dữ liệu thật 23/12: SĐT không gãy dòng («0833 336 / 898»).
+      {
+        key: 'phone',
+        label: 'SĐT',
+        render: (r) => (
+          <span className="whitespace-nowrap tabular">{formatPhone(r.parent_phone)}</span>
+        ),
+      },
       {
         key: 'study_mode',
         defaultVisible: false,
@@ -246,7 +277,17 @@ export function buildOppConfig(
               <span className="text-fg-muted">—</span>
             )
           ) : r.substage_code ? (
-            codeAndName(r.substage_code, catalogs.name('OPP_SUBSTAGE', r.substage_code))
+            // Rà dữ liệu thật 23/12: Sub-stage dài làm dòng cao gấp đôi; một dòng, rê chuột thấy đủ.
+            <span
+              className="block max-w-56 truncate"
+              title={codeAndName(r.substage_code, catalogs.name('OPP_SUBSTAGE', r.substage_code))}
+            >
+              {substageShort(
+                r.substage_code,
+                catalogs.name('OPP_SUBSTAGE', r.substage_code),
+                catalogs.name('OPP_STAGE', r.stage_code),
+              )}
+            </span>
           ) : (
             <span className="text-fg-muted">—</span>
           ),
@@ -254,16 +295,21 @@ export function buildOppConfig(
       {
         key: 'source_type',
         label: 'Source',
+        // Soi UX TS dòng 31: nhường chỗ cho Sale phụ trách, Lịch hẹn kế tiếp (vẫn bật được ở nút Cột).
+        defaultVisible: false,
         render: (r) => catalogs.name('SOURCE_TYPE', r.source_type_code) ?? r.source_type_code,
       },
       {
         key: 'source',
         label: 'Channel',
+        // Soi UX TS dòng 31: nhường chỗ cho Sale phụ trách, Lịch hẹn kế tiếp (vẫn bật được ở nút Cột).
+        defaultVisible: false,
         render: (r) => catalogs.name('SOURCE', r.source_code) ?? r.source_code,
       },
       {
         key: 'medium',
         label: 'Medium',
+        defaultVisible: false,
         render: (r) =>
           r.channel_code ? (
             (catalogs.name('SOURCE_CHANNEL', r.channel_code) ?? r.channel_code)
@@ -272,7 +318,7 @@ export function buildOppConfig(
           ),
       },
       { key: 'owner', label: 'Sale phụ trách', render: (r) => r.owner_name ?? '' },
-      { key: 'branch', label: 'Cơ sở', render: (r) => r.branch_code },
+      { key: 'branch', defaultVisible: false, label: 'Cơ sở', render: (r) => r.branch_code },
       {
         key: 'next',
         label: 'Lịch hẹn kế tiếp',

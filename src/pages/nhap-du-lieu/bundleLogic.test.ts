@@ -9,11 +9,13 @@ import {
   planBundle,
   previewOfTab,
   problemsCsv,
+  sendSplitting,
   stoppedAt,
   tabKey,
 } from './bundleLogic';
 import type { ImportResult } from './importFile';
 import { readXlsx } from './xlsxRead';
+import { HmtError } from '../../lib/db';
 
 const ORDER = [
   'NGUOI_DUNG',
@@ -207,5 +209,52 @@ describe('Nạp cả bộ: xem trước tách «Chờ tab trước» khỏi Lỗ
         plan,
       ),
     ).toBe(false);
+  });
+});
+
+describe('sendSplitting: hết giờ thì chia đôi lô gửi lại (đo staging 23/12)', () => {
+  const timeout = () => new HmtError('HMT_HET_GIO', 'Máy chủ xử lý quá lâu');
+
+  it('không hết giờ: gửi một lần nguyên lô', async () => {
+    const calls: [number, number[]][] = [];
+    const out = await sendSplitting(10, [1, 2, 3], (at, rows) => {
+      calls.push([at, rows]);
+      return Promise.resolve(rows.length);
+    });
+    expect(calls).toEqual([[10, [1, 2, 3]]]);
+    expect(out).toEqual([3]);
+  });
+
+  it('lô quá 2 dòng hết giờ: chia đôi, gửi đúng thứ tự, vị trí nối tiếp, không bỏ dòng nào', async () => {
+    const calls: [number, number[]][] = [];
+    const out = await sendSplitting(20, [1, 2, 3, 4, 5], (at, rows) => {
+      calls.push([at, rows]);
+      return rows.length > 2 ? Promise.reject(timeout()) : Promise.resolve(rows);
+    });
+    expect(calls).toEqual([
+      [20, [1, 2, 3, 4, 5]],
+      [20, [1, 2, 3]],
+      [20, [1, 2]],
+      [22, [3]],
+      [23, [4, 5]],
+    ]);
+    expect(out.flat()).toEqual([1, 2, 3, 4, 5]);
+  });
+
+  it('bị chặn: lỗi khác hết giờ thì ném ra ngay, không gửi lại', async () => {
+    let n = 0;
+    await expect(
+      sendSplitting(0, [1, 2, 3, 4], () => {
+        n += 1;
+        return Promise.reject(new HmtError('HMT_NAP_LO_SAI', 'Sai vị trí lô'));
+      }),
+    ).rejects.toMatchObject({ code: 'HMT_NAP_LO_SAI' });
+    expect(n).toBe(1);
+  });
+
+  it('bị chặn: lô một dòng vẫn hết giờ thì ném lỗi hết giờ ra cho người nạp thấy', async () => {
+    await expect(sendSplitting(0, [1, 2], () => Promise.reject(timeout()))).rejects.toMatchObject({
+      code: 'HMT_HET_GIO',
+    });
   });
 });

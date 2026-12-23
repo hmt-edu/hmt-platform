@@ -248,6 +248,8 @@ export type ImportKindRow = {
   needs: string;
   /** null = Sắp có (chưa có hàm nạp). */
   kind: ImportKind | null;
+  /** QT-L5: các loại phải nạp trước (khớp chữ ở `needs`); dùng để đánh dấu loại còn thiếu điều kiện. */
+  needsKinds: ImportKind[];
 };
 
 // Thứ tự nạp (Q-209, anh OK 10/11): Người dùng, Lớp, Phụ huynh, Học sinh, Ghi danh, Số dư, Cơ hội, Phiếu test.
@@ -258,24 +260,28 @@ export const IMPORT_KIND_ROWS: ImportKindRow[] = [
     description:
       'Tài khoản nhân viên, giáo viên, trợ giảng. Nạp xong cấp mật khẩu tạm hàng loạt, hiện một lần.',
     needs: 'Không cần',
+    needsKinds: [],
     kind: 'NGUOI_DUNG',
   },
   {
     title: 'Lớp',
     description: 'Lớp học và mã lớp cũ.',
     needs: 'Người dùng (giáo viên)',
+    needsKinds: ['NGUOI_DUNG'],
     kind: 'LOP',
   },
   {
     title: 'Phụ huynh',
     description: 'Hồ sơ phụ huynh, khớp theo SĐT đã chuẩn hoá. Giữ mã cũ để tra cứu.',
     needs: 'Không cần',
+    needsKinds: [],
     kind: 'PHU_HUYNH',
   },
   {
     title: 'Học sinh',
     description: 'Hồ sơ học sinh, khớp theo phụ huynh + tên + năm sinh. Giữ mã cũ.',
     needs: 'Phụ huynh',
+    needsKinds: ['PHU_HUYNH'],
     kind: 'HOC_SINH',
   },
   {
@@ -283,6 +289,7 @@ export const IMPORT_KIND_ROWS: ImportKindRow[] = [
     description:
       'Ghi danh của học sinh vào lớp. Dòng lỗi bỏ qua, dòng thiếu học sinh hoặc lớp là Hoãn.',
     needs: 'Lớp, Học sinh',
+    needsKinds: ['LOP', 'HOC_SINH'],
     kind: 'GHI_DANH',
   },
   {
@@ -290,18 +297,21 @@ export const IMPORT_KIND_ROWS: ImportKindRow[] = [
     description:
       'Số dư tiền đầu kỳ (công nợ, tiền thu thừa). Giờ nạp ở Ghi danh. Dòng lỗi bỏ qua, dòng thiếu học sinh là Hoãn.',
     needs: 'Phụ huynh, Học sinh',
+    needsKinds: ['PHU_HUYNH', 'HOC_SINH'],
     kind: 'SO_DU',
   },
   {
     title: 'Cơ hội',
     description: 'Cơ hội tuyển sinh đang theo dõi.',
     needs: 'Phụ huynh, Học sinh',
+    needsKinds: ['PHU_HUYNH', 'HOC_SINH'],
     kind: 'CO_HOI',
   },
   {
     title: 'Phiếu Test',
     description: 'Phiếu Test đã làm.',
     needs: 'Cơ hội, Học sinh',
+    needsKinds: ['CO_HOI', 'HOC_SINH'],
     kind: 'PHIEU_TEST',
   },
 ];
@@ -483,4 +493,15 @@ export function importLastText(
   if (!last) return 'Chưa nạp';
   const who = last.importer_name ? ` · ${last.importer_name}` : '';
   return `${last.imported_count}/${last.rows_total} dòng${who}`;
+}
+
+/** QT-L5: các loại cần nạp trước mà chưa nạp lần nào (theo tên hiển thị). Đang tải hoặc lỗi thì không kết luận (trả []). */
+export function missingPrerequisites(
+  row: ImportKindRow,
+  loaded: ReadonlySet<string> | null,
+): string[] {
+  if (!loaded) return [];
+  return row.needsKinds
+    .filter((k) => !loaded.has(k))
+    .map((k) => IMPORT_KIND_ROWS.find((r) => r.kind === k)?.title ?? k);
 }

@@ -51,3 +51,5 @@ Giao diện CSN01 (danh sách), CSN02 (Kanban), CSN03 (biểu mẫu); phiếu ng
 - `app.change_ticket_type(id, loại, nhóm con, lý do)`: thêm lý do (mặc định null, lời gọi ba tham số cũ vẫn chạy), nối vào dòng nhật ký «Đổi loại: KN → DN. Lý do: …». Lõi `app.reclassify_ticket` thêm tham số lý do (mặc định null).
 - `app.get_ticket` có thêm: `solution_plan`, `student_id`, `enrollment_id` (form sửa điền sẵn) và `related_ticket` (ticket liên kết: mã, loại, trạng thái, nhóm con; với đề nghị sinh từ khiếu nại là khiếu nại gốc). Không trả id phụ huynh, vì cổng Giáo viên đọc lại `get_ticket` qua `teacher_ticket_detail`.
 - `app.create_ticket`: thêm cùng luật học sinh là con của phụ huynh người gửi (Ra soát #1006), vì cổng Phụ huynh lọc ticket theo `parent_id` và hiện tên học sinh.
+
+- `ticket_sender_options(tìm, số dòng)` (mig 989): gợi ý phụ huynh cho ô Người gửi khi tạo ticket (CSN-03), kèm `branch_code` và `children` (tên con đang dùng) để phân biệt phụ huynh trùng tên; quyền Phụ huynh · Xem (Toàn hệ thống hoặc Cơ sở) như `list_parents`. Ghi danh ở form Tạo ticket chỉ nhắc, không chặn (Chat 23:18 22/12).
