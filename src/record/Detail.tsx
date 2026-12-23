@@ -133,6 +133,20 @@ export function InfoTip({ text, label }: { text: string; label?: string | undefi
   );
 }
 
+/** Nút menu của đầu trang bản ghi (vd «Hành động»): chữ kèm mũi tên, mở danh sách việc. */
+function menuButton(menu: { label: string; items: MenuItem[] }) {
+  return (
+    <DropdownMenu
+      trigger={
+        <Button variant="text" icon="chevronDown">
+          {menu.label}
+        </Button>
+      }
+      items={menu.items}
+    />
+  );
+}
+
 /** Tên trường và giá trị trong thân bản ghi. */
 export function DetailField({
   label,
@@ -187,11 +201,21 @@ export function DetailField({
 }
 
 /** Nhóm trường có tiêu đề nhỏ viết hoa (THÔNG TIN PHỤ HUYNH). */
-export function DetailSection({ title, children }: { title: string; children: ReactNode }) {
+export function DetailSection({
+  title,
+  hint,
+  children,
+}: {
+  title: string;
+  /** Chữ hướng dẫn của mục, đưa vào (i) cạnh tiêu đề thay vì đoạn chữ chèn giữa (Soi UX LOP-02 dòng 24, khung SOI2_LOP02_tong_quan_i_mo). */
+  hint?: string | undefined;
+  children: ReactNode;
+}) {
   return (
     <section className="flex min-w-0 flex-col">
       <h3 className="mb-1 text-caption font-semibold tracking-wide text-fg-muted uppercase">
         {title}
+        {hint && <InfoTip text={hint} />}
       </h3>
       <dl className="flex flex-col">{children}</dl>
     </section>
@@ -231,6 +255,7 @@ export function RecordDetail({
   onSave,
   onCancel,
   headerActions,
+  menuBesideEdit = false,
   attachments,
   menu,
   pager,
@@ -275,6 +300,8 @@ export function RecordDetail({
   onCancel: () => void;
   /** Nút cạnh Sửa (Tạo, Assign…). */
   headerActions?: ReactNode | undefined;
+  /** Menu (vd «Hành động») đứng ngay cạnh nút Sửa thay vì ở mép phải (Soi UX LOP-02 dòng 23, khung SOI2_LOP02_tong_quan). */
+  menuBesideEdit?: boolean | undefined;
   attachments?: { count: number } | undefined;
   menu?: { label: string; items: MenuItem[] } | undefined;
   pager?: DetailPager | undefined;
@@ -366,6 +393,7 @@ export function RecordDetail({
               </Button>
             )}
             {headerActions}
+            {menu && menuBesideEdit && menuButton(menu)}
           </>
         )}
         <div className="ml-auto flex flex-wrap items-center gap-2">
@@ -374,16 +402,7 @@ export function RecordDetail({
               Đính kèm ({attachments.count})
             </Button>
           )}
-          {menu && (menuWhileEditing || !editing) && (
-            <DropdownMenu
-              trigger={
-                <Button variant="text" icon="chevronDown">
-                  {menu.label}
-                </Button>
-              }
-              items={menu.items}
-            />
-          )}
+          {menu && !menuBesideEdit && (menuWhileEditing || !editing) && menuButton(menu)}
           {pager && !editing && (
             <div
               className="tabular flex items-center gap-1 text-body text-fg-label"
