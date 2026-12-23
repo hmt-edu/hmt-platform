@@ -37,14 +37,19 @@ create function pg_temp.row(p_n integer, p_over jsonb default '{}'::jsonb) retur
 grant execute on all functions in schema pg_temp to public;
 
 create temp table u (key text primary key, id uuid not null default gen_random_uuid());
-insert into u (key) values ('admin'), ('sales1'), ('sale5'), ('sale1'), ('nghi5');
+insert into u (key) values ('admin'), ('sales1'), ('sale5'), ('sale1'), ('nghi5'), ('ph5'), ('hs5'), ('tv1');
 grant select on u to authenticated;
 insert into auth.users (id, aud, role, email) select id, 'authenticated', 'authenticated', key || '@t4c.hoamatoan.invalid' from u;
 insert into app.user_account (id, display_name, login_name, branch_id, must_change_password, legacy_ref)
 select u.id, 'Giả ' || u.key, u.key || '@t4c.hoamatoan.invalid',
-       (select id from app.branch where code = case when u.key in ('admin', 'sales1', 'sale1') then 'CS1' else 'CS5' end), false,
-       case u.key when 'sale5' then 'sale.cs5.t4c' when 'sale1' then 'sale.cs1.t4c' when 'nghi5' then 'nghi.cs5.t4c' end
+       (select id from app.branch where code = case when u.key in ('admin', 'sales1', 'sale1', 'tv1') then 'CS1' else 'CS5' end), false,
+       case u.key when 'sale5' then 'sale.cs5.t4c' when 'sale1' then 'sale.cs1.t4c' when 'nghi5' then 'nghi.cs5.t4c'
+                  when 'ph5' then 'ph.cs5.t4c' when 'hs5' then 'hs.cs5.t4c' when 'tv1' then 'tv.cs1.t4c' end
   from u;
+-- Mig 1049: tài khoản phụ huynh, học sinh mang tên đăng nhập cũ (không được làm người phụ trách); tv1 ở CS1 là thành viên CS5.
+update app.user_account set parent_code = 'PH999063' where id = (select id from u where key = 'ph5');
+update app.user_account set student_code = 'HS999063' where id = (select id from u where key = 'hs5');
+insert into app.branch_member (user_id, branch_id) select (select id from u where key = 'tv1'), id from app.branch where code = 'CS5';
 insert into app.user_role (user_id, role_code)
 select u.id, v.role from u join (values ('admin', 'ADMIN'), ('sales1', 'SALES')) v(k, role) on v.k = u.key;
 update app.user_role set is_active = false where role_code = 'ADMIN' and is_active and user_id not in (select id from u);
@@ -79,7 +84,7 @@ create temp table rows_in (rows jsonb);
 insert into rows_in select jsonb_build_array(
   pg_temp.row(2),                                                                                   -- hợp lệ, L2
   pg_temp.row(3, '{"ho_ten_ph":"Zeta Quang 3","nguoi_phu_trach":"khong.co.tai.khoan"}'),             -- người phụ trách chưa có tài khoản
-  pg_temp.row(4, '{"nguoi_phu_trach":"sale.cs1.t4c"}'),                                             -- người phụ trách khác cơ sở
+  pg_temp.row(4, '{"nguoi_phu_trach":"sale.cs1.t4c"}'),                                             -- người phụ trách khác cơ sở: nạp kèm cảnh báo (mig 1049)
   pg_temp.row(5, '{"nguon_goc":"Loại lạ"}'),                                                        -- loại nguồn chữ lạ: suy Marketing kèm cảnh báo (migration 155)
   pg_temp.row(6, '{"nguon_goc":"Telemarketing","nguon":"Facebook Ads","medium":""}'),                  -- nguồn không thuộc loại Telemarketing
   pg_temp.row(7, '{"nguon_goc":"Telemarketing","nguon":"Cold Call","medium":""}'),                  -- nguồn có kênh mà thiếu kênh
@@ -104,7 +109,12 @@ create temp table res as select pg_temp.imp((select rows from rows_in)) r;
 select is(pg_temp.st((select r from res), 2), 'HOP_LE', 'Đúng: dòng hợp lệ L2');
 select is(pg_temp.st((select r from res), 3), 'LOI', 'Chặn: người phụ trách chưa có tài khoản');
 select is(pg_temp.msg((select r from res), 3), 'Người phụ trách chưa có tài khoản (nạp Người dùng trước).', 'Câu lỗi người phụ trách');
-select is(pg_temp.st((select r from res), 4), 'LOI', 'Chặn: người phụ trách khác cơ sở');
+-- Mig 1049 (Q-157): Sale cơ sở khác giữ cơ hội vẫn nạp, kèm cảnh báo ghi cơ sở của người đó (thay luật cũ báo lỗi).
+select is(pg_temp.st((select r from res), 4), 'HOP_LE', 'Đúng Q-157: người phụ trách là nhân viên cơ sở khác vẫn nạp');
+select ok((select (r -> 'warnings') ? 'Người phụ trách thuộc cơ sở khác (CS1).' from jsonb_array_elements((select r from res) -> 'rows') r
+            where (r ->> 'row')::integer = 4), 'Cảnh báo Q-157: người phụ trách thuộc cơ sở khác (CS1)');
+select ok((select not ((r -> 'warnings')::text like '%cơ sở khác%') from jsonb_array_elements((select r from res) -> 'rows') r
+            where (r ->> 'row')::integer = 2), 'Q-157: người phụ trách cùng cơ sở không có cảnh báo cơ sở khác');
 select is(pg_temp.st((select r from res), 5), 'HOP_LE', 'Loại nguồn chữ lạ: dòng hợp lệ, suy Marketing kèm cảnh báo (migration 155, thay luật cũ báo lỗi)');
 select is(pg_temp.st((select r from res), 6), 'LOI', 'Chặn: nguồn không thuộc loại');
 select is(pg_temp.st((select r from res), 7), 'LOI', 'Chặn: nguồn có kênh mà thiếu kênh');
@@ -128,8 +138,20 @@ select is(pg_temp.st((select r from res), 22), 'HOP_LE', 'Đúng: người phụ
 select ok((select (r -> 'warnings') <> '[]'::jsonb from jsonb_array_elements((select r from res) -> 'rows') r where (r ->> 'row')::integer = 22),
           'Cảnh báo: người phụ trách đã nghỉ hoặc bị khoá');
 select is(pg_temp.st((select r from res), 23), 'HOP_LE', 'Đúng: cơ hội L2 chưa có em vẫn nạp');
-select is(((select r from res) ->> 'imported')::integer, 8, 'Đếm: 8 dòng hợp lệ (2, 5, 11, 12, 13, 18, 22, 23)');
-select is(((select r from res) ->> 'errors')::integer, 14, 'Đếm: 14 dòng lỗi');
+select is(((select r from res) ->> 'imported')::integer, 9, 'Đếm: 9 dòng hợp lệ (2, 4, 5, 11, 12, 13, 18, 22, 23)');
+select is(((select r from res) ->> 'errors')::integer, 13, 'Đếm: 13 dòng lỗi');
+
+-- ================= Mig 1049: người phụ trách khác cơ sở, phụ huynh, học sinh =================
+create temp table res1049 as select pg_temp.imp(jsonb_build_array(
+  pg_temp.row(31, '{"nguoi_phu_trach":"tv.cs1.t4c"}'),   -- nhân viên CS1 là thành viên CS5: cùng cơ sở, không cảnh báo
+  pg_temp.row(32, '{"nguoi_phu_trach":"ph.cs5.t4c"}'),   -- tài khoản phụ huynh: vẫn lỗi
+  pg_temp.row(33, '{"nguoi_phu_trach":"hs.cs5.t4c"}'))) r; -- tài khoản học sinh: vẫn lỗi
+select is(pg_temp.st((select r from res1049), 31), 'HOP_LE', 'Q-157: thành viên cơ sở của dòng là cùng cơ sở');
+select ok((select not ((r -> 'warnings')::text like '%cơ sở khác%') from jsonb_array_elements((select r from res1049) -> 'rows') r
+            where (r ->> 'row')::integer = 31), 'Q-157: thành viên cơ sở không bị cảnh báo cơ sở khác');
+select is(pg_temp.st((select r from res1049), 32), 'LOI', 'Chặn: tài khoản phụ huynh không làm người phụ trách (mig 1049 giữ)');
+select is(pg_temp.msg((select r from res1049), 32), 'Người phụ trách chưa có tài khoản (nạp Người dùng trước).', 'Câu lỗi: phụ huynh không là nhân viên');
+select is(pg_temp.st((select r from res1049), 33), 'LOI', 'Chặn: tài khoản học sinh không làm người phụ trách (mig 1049 giữ)');
 
 -- ================= Không in dữ liệu cá nhân =================
 select ok(position('Zeta' in (select r::text from res)) = 0, 'Kết quả không có họ tên phụ huynh (chỉ chữ cái đầu)');
@@ -181,7 +203,7 @@ select is((select birth_year from app.prospect_student ps join app.opportunity o
 select is((select r -> 'summary' ->> 'missing_student_info' from real), '2', 'Báo cáo: 2 dòng thiếu thông tin em');
 select is((select r -> 'summary' ->> 'attached_parent' from real), '0', 'Báo cáo: số dòng gắn vào phụ huynh có sẵn');
 select is((select r -> 'summary' -> 'by_stage' ->> 'L5' from real), '3', 'Báo cáo: 3 cơ hội L5 (11, 12, 13)');
-select is((select r -> 'summary' -> 'by_stage' ->> 'L2' from real), '4', 'Báo cáo: 4 cơ hội L2 (2, 5, 22, 23)');
+select is((select r -> 'summary' -> 'by_stage' ->> 'L2' from real), '5', 'Báo cáo: 5 cơ hội L2 (2, 4, 5, 22, 23; dòng 4 nạp được từ mig 1049)');
 select ok(position('Zeta' in (select (r -> 'summary')::text from real)) = 0, 'Báo cáo chỉ có số lượng, không có họ tên');
 -- Cơ hội còn thiếu thông tin em không sang bước tiếp theo được; luật R-CRM-03 vẫn chặn cơ hội thường lên L5 khi chưa có em.
 select is(pg_temp.err($$select app.change_opportunity_stage((select id from app.opportunity where legacy_ref = '0900000011'), 'L6', 'L6C')$$),

@@ -39,6 +39,11 @@ vi.mock('../lead/useLeadData', () => ({
   },
 }));
 vi.mock('./useExpiringData', () => ({ useExpiringPage: capture, useExpiringGroupCounts: capture }));
+// Mig 1059: danh mục Môn và danh sách CSKH cho lọc nâng cao.
+vi.mock('../lop/useClassData', () => ({
+  useClassCatalogs: () => ({ options: () => [] }),
+  useClassFormOptions: () => ({ data: undefined }),
+}));
 
 const { ExpiringListPage } = await import('./ExpiringListPage');
 

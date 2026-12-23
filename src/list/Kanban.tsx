@@ -275,18 +275,25 @@ export function KanbanBoard<Card>({
               )}
               {/* Rà dữ liệu thật 23/12: cột 1.193 thẻ, máy chủ trả tối đa loadCap thẻ một cột; quá trần thì «Xem thêm»
                   bấm không ra gì. Chạm trần: mở cả cột ở danh sách (phân trang, lọc, sắp xếp đủ). */}
-              {total > column.cards.length &&
-                (loadCap != null && column.cards.length >= loadCap
-                  ? onOpenColumn && (
-                      <Button variant="text" onClick={() => onOpenColumn(column.code)}>
-                        Xem cả cột ở danh sách (còn {total - column.cards.length})
-                      </Button>
-                    )
-                  : onLoadMore && (
-                      <Button variant="text" onClick={() => onLoadMore(column.code)}>
-                        Xem thêm (còn {total - column.cards.length})
-                      </Button>
-                    ))}
+              {/* Soi UX TS dòng 63 (kiểm staging 23/12): cột 1.723 thẻ, mỗi «Xem thêm» thêm một mẻ; nút mở cả cột chỉ hiện
+                  khi đã chạm trần nên người dùng không thấy. Nay cột còn thẻ chưa tải thì luôn có «Mở cột ở danh sách»
+                  (lọc sẵn cột này, như «Xem tất cả» của Odoo); «Xem thêm» giữ tới khi chạm trần. */}
+              {total > column.cards.length && (
+                <div className="flex flex-wrap items-center gap-x-1">
+                  {onLoadMore && (loadCap == null || column.cards.length < loadCap) && (
+                    <Button variant="text" onClick={() => onLoadMore(column.code)}>
+                      Xem thêm (còn {total - column.cards.length})
+                    </Button>
+                  )}
+                  {onOpenColumn && (
+                    <Button variant="text" onClick={() => onOpenColumn(column.code)}>
+                      {loadCap != null && column.cards.length >= loadCap
+                        ? `Xem cả cột ở danh sách (còn ${total - column.cards.length})`
+                        : `Mở cột ở danh sách (${total})`}
+                    </Button>
+                  )}
+                </div>
+              )}
             </section>
           );
         })}

@@ -78,9 +78,13 @@ describe('Kanban với số liệu từ máy chủ', () => {
     expect(onOpenColumn).toHaveBeenCalledWith('C1');
   });
 
-  it('chưa chạm trần thì vẫn «Xem thêm»', () => {
-    render(board({}, { onLoadMore: () => undefined, onOpenColumn: () => undefined, loadCap: 100 }));
+  // Soi UX TS dòng 63: cột hàng nghìn thẻ, nút mở cả cột chỉ hiện khi đã chạm trần nên không ai thấy.
+  it('chưa chạm trần: vẫn «Xem thêm», và có luôn «Mở cột ở danh sách» nêu tổng số thẻ', () => {
+    const onOpenColumn = vi.fn();
+    render(board({}, { onLoadMore: () => undefined, onOpenColumn, loadCap: 100 }));
     expect(screen.getByRole('button', { name: 'Xem thêm (còn 6)' })).toBeTruthy();
+    fireEvent.click(screen.getAllByRole('button', { name: /^Mở cột ở danh sách/ })[0]!);
+    expect(onOpenColumn).toHaveBeenCalledWith('C1');
   });
 });
 
