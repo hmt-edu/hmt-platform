@@ -2,7 +2,7 @@
 import { Link } from 'react-router';
 import { formatDate } from '../../lib/format';
 import type { ListConfig, ListState } from '../../list/types';
-import { Tag } from '../../ui/Data';
+import { Code, Tag } from '../../ui/Data';
 import { ORG_OPTIONS, organizationText } from './classForm';
 import {
   classTypeGroupKey,
@@ -10,7 +10,7 @@ import {
   MISSING_TEACHER,
   OFF_QUICK_VALUE,
 } from './classFilters';
-import { WEEKDAY_LABEL, timeText } from './classLabels';
+import { classDisplayName, WEEKDAY_LABEL, timeText } from './classLabels';
 import { OPERATING_LABEL, type ClassRow } from './classTypes';
 import { maCuDongPhu, maCuHienThi } from '../../lib/maCu';
 
@@ -95,15 +95,17 @@ export function buildClassConfig(opts: {
     columns: [
       {
         key: 'code',
-        label: 'Mã lớp',
+        label: 'Lớp',
         locked: true,
         primary: true,
         sortable: true,
+        // Soi UX LOP-01 dòng 16 (khung SOI2_LOP01_danh_sach): tên hiển thị chung đậm ở trên, mã lớp ở dưới; cột vẫn sắp theo mã.
         render: (r) => (
           <span className="flex flex-col">
-            <Link to={classPath(r.id)} className="font-medium text-link hover:underline">
-              {r.code}
+            <Link to={classPath(r.id)} className="font-semibold text-link hover:underline">
+              {classDisplayName(r)}
             </Link>
+            <Code>{r.code}</Code>
             {(r.group_name || maCuDongPhu(r.legacy_ref)) && (
               <span className="text-caption text-fg-muted">
                 {[
