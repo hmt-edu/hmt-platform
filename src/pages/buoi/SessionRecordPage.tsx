@@ -386,7 +386,7 @@ export function SessionRecordPage() {
                   <DetailField
                     label="Người xuất gần nhất"
                     mode={view}
-                    value={progress?.class_report_exported_by_name ?? '—'}
+                    value={progress?.class_report_exported_by_name ?? ''}
                   />
                   <p className="text-caption text-fg-muted">
                     CSKH xuất thay được, hệ thống ghi tên người xuất. CSKH không sửa nhận xét: cần
