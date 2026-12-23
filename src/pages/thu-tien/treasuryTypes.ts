@@ -28,6 +28,8 @@ export type ReceivableRow = {
   order_code: string;
   parent_id: string;
   parent_name: string;
+  /** Mig 1042: chỉ có khi người xem được hồ sơ phụ huynh. */
+  parent_phone: string | null;
   branch_code: string;
   sale_name: string | null;
   seq: number;

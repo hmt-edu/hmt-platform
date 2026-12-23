@@ -1,7 +1,7 @@
 // Cấu hình hai màn danh sách cụm Buổi A cho khuôn K03: BUOI-01 Buổi học và BUOI-11 Học sinh vắng / chưa đến. Cột và chữ theo canvas BUOI01, BUOI11.
 // Lọc, sắp xếp, phân trang làm ở máy chủ nên cấu hình không có hàm `test` chạy ở trình duyệt.
 
-import { formatDate, formatTime } from '../../lib/format';
+import { formatDate, formatDateWeekday, formatTime, formatWeekday } from '../../lib/format';
 import { shortDateTime } from './classReportSection';
 import type { AccessView } from '../../nav/access';
 import { Tag, type TagTone } from '../../ui/Data';
@@ -70,6 +70,12 @@ function ratio(done: number | undefined, total: number | undefined) {
 
 /** Có mặt: số em Có mặt hoặc Đi muộn trên số em trong buổi. */
 export function presentCell(r: SessionRow) {
+  // Soi UX Đào tạo vòng 2 dòng 144: buổi đã chốt danh sách mà không có em nào thì nói rõ, không để «—» như buổi chưa có số.
+  if (
+    r.progress?.attendance_total === 0 &&
+    (r.status_code === 'DA_CHOT' || r.status_code === 'DONE')
+  )
+    return <span className="text-fg-muted">0 em</span>;
   return ratio(r.progress?.review_total, r.progress?.attendance_total);
 }
 
@@ -126,7 +132,14 @@ export function buildSessionConfig(
           </FromLink>
         ),
       },
-      { key: 'date', label: 'Ngày', render: (r) => formatDate(r.session_date) },
+      // Soi UX Đào tạo dòng 49: ngày có thứ, không xuống dòng.
+      {
+        key: 'date',
+        label: 'Ngày',
+        render: (r) => (
+          <span className="whitespace-nowrap">{formatDateWeekday(r.session_date)}</span>
+        ),
+      },
       {
         key: 'subject',
         label: 'Môn',
@@ -192,7 +205,15 @@ export function buildSessionConfig(
       {
         key: 'complete_due',
         label: 'Hạn hoàn tất',
-        render: (r) => (r.complete_due_at ? shortDateTime(r.complete_due_at) : MUTED),
+        render: (r) =>
+          r.complete_due_at ? (
+            // Soi UX Đào tạo dòng 49: «T3 01/12 05:15» (ngày giờ ngắn như khung GV2-08, thêm thứ, không xuống dòng).
+            <span className="whitespace-nowrap">
+              {formatWeekday(r.complete_due_at)} {shortDateTime(r.complete_due_at)}
+            </span>
+          ) : (
+            MUTED
+          ),
       },
       { key: 'note', label: 'Ghi chú', defaultVisible: false, render: (r) => r.note ?? MUTED },
       {

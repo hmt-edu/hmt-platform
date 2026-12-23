@@ -46,14 +46,11 @@ export function quickDays(now: Date = new Date()): QuickDay[] {
     { label: 'Ngày mai', date: addDays(today, 1) },
     { label: 'Ngày kia', date: addDays(today, AFTER_TOMORROW) },
   ];
-  const next = (weekday: number) => {
-    let offset = AFTER_TOMORROW + 1;
-    while (addDays(today, offset).getDay() !== weekday) offset += 1;
-    return addDays(today, offset);
-  };
-  for (const weekday of [6, 0, 1]) {
-    const date = next(weekday);
-    days.push({ label: `${WEEKDAY[weekday] ?? ''} ${dayMonth(date)}`, date });
+  // Soi UX 22/12 (lô C8, TS-L dòng 59): dãy cũ chỉ T7, CN, T2 nên bỏ ngày (hôm nay T3 thì thiếu T6 25/12). Nay đủ mọi ngày
+  // liên tiếp tới trước «Tuần sau» (vênh bản vẽ TS-13, ghi trong PR).
+  for (let offset = AFTER_TOMORROW + 1; offset < WEEK; offset += 1) {
+    const date = addDays(today, offset);
+    days.push({ label: `${WEEKDAY[date.getDay()] ?? ''} ${dayMonth(date)}`, date });
   }
   days.push({ label: 'Tuần sau', date: addDays(today, WEEK) });
   return days.sort((a, b) => a.date.getTime() - b.date.getTime());
@@ -77,4 +74,13 @@ export function combineVn(date: Date | null, time: string): Date | null {
 export function pickActivity(chosen: string, options: { value: string }[]): string {
   if (chosen !== '' && options.some((o) => o.value === chosen)) return chosen;
   return options[0]?.value ?? '';
+}
+
+/**
+ * Tiêu đề lịch hẹn «Gọi điện · Gọi lại hỏi lịch học». Lịch không có tiêu đề riêng thì tiêu đề trùng tên loại: chỉ ghi
+ * một lần, không «Gọi điện · Gọi điện» (Soi UX 22/12, TS-L8 dòng 23, 47).
+ */
+export function appointmentHeading(activity: string, title: string | null | undefined): string {
+  const t = (title ?? '').trim();
+  return t === '' || t === activity ? activity : `${activity} · ${t}`;
 }

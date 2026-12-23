@@ -10,7 +10,7 @@ import { INPUT_CLASS } from '../../ui/Field';
 import { Alert, Spinner, StateView } from '../../ui/Feedback';
 import { useAuth } from '../../lib/auth/authContext';
 import { errorOf, rpc, useDb } from '../../lib/db';
-import { formatDate } from '../../lib/format';
+import { formatDate, formatDateWeekday } from '../../lib/format';
 import { useDebounced } from '../../lib/useDebounced';
 import { useAccess } from '../../nav/AccessContext';
 import { useToast } from '../../ui/toastContext';
@@ -255,8 +255,9 @@ function FormView({ record }: { record: ClassRecord | null }) {
         },
       );
       setPreview(
-        // Soi UX Đào tạo dòng 118: ngày theo dd/mm/yyyy, không kiểu ISO.
-        `Đổi ${r.replaced ?? 0} buổi chưa diễn ra, sinh mới ${r.created ?? 0} buổi từ ${formatDate(form.applyFrom)}.`,
+        // Soi UX Đào tạo dòng 118: ngày có thứ, dd/mm/yyyy. Máy chủ chỉ đếm buổi sẽ thay khi xem trước (chưa tính số buổi sinh mới),
+        // nên không ghi «sinh mới 0 buổi» (sai khi lưu sẽ sinh lại theo Time Table mới).
+        `Từ ${formatDateWeekday(form.applyFrom)}: ${r.replaced ?? 0} buổi chưa diễn ra sẽ được thay theo Time Table mới. Buổi trước ngày này giữ nguyên.`,
       );
     } catch (e) {
       setSaveError(errorOf(e).message);

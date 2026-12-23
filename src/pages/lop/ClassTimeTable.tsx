@@ -57,6 +57,25 @@ export function ClassTimeTable<Row extends { weekday: number }>({
   if (rows.length === 0 && !action && !footer) {
     return <p className="py-2 text-fg-muted">{NO_TIME_TABLE_TEXT}</p>;
   }
+  // Soi UX Đào tạo vòng 2 dòng 148: màn xem gộp mọi khung giờ vào một bảng (cột Thứ), không phải bấm từng thẻ thứ; thẻ thứ chỉ ở màn sửa.
+  if (!action && !footer) {
+    const sorted = [...rows].sort((a, b) => a.weekday - b.weekday);
+    return (
+      <div className="w-full min-w-0">
+        <LineTable
+          caption="Khung giờ của lớp"
+          rows={sorted}
+          rowKey={rowKey}
+          columns={[
+            { key: 'weekday', header: 'Thứ', cell: (r) => WEEKDAY_LABEL[r.weekday] ?? '' },
+            ...columns,
+          ]}
+          below={below}
+          scrollFocusable
+        />
+      </div>
+    );
+  }
   return (
     <Tabs
       label="Time Table theo thứ"

@@ -11,9 +11,9 @@ export type TaskRoute = { task_type: string; steps: RouteStep[] };
 
 const CIRCLED = ['①', '②', '③'] as const;
 
-/** Nhãn vai và cơ sở của một cấp, ví dụ «Trưởng cơ sở Cơ sở 1» hoặc «Kế toán». */
+/** Nhãn vai và cơ sở của một cấp, ví dụ «Trưởng cơ sở Cơ sở 1» hoặc «Kế toán (toàn công ty)». */
 export function stepRoleLabel(step: RouteStep): string {
-  if (step.role === 'KE_TOAN') return 'Kế toán';
+  if (step.role === 'KE_TOAN') return 'Kế toán (toàn công ty)'; // Chat 15:47 22/12 (b): duyệt chung mọi cơ sở
   return step.branch_name ? `Trưởng cơ sở ${step.branch_name}` : 'Trưởng cơ sở';
 }
 

@@ -7,6 +7,7 @@ import { formatDate, formatMoney } from '../../lib/format';
 import {
   buildBusinessPayload,
   classChoices,
+  classOptionLabel,
   EMPTY_BUSINESS_DRAFT,
   FEE_TRANSFER_KINDS,
   HOLD_MODES,
@@ -25,6 +26,7 @@ import {
   type BusinessDraft,
 } from './businessTaskForm';
 import { FeeTransferTable } from './FeeTransferTable';
+import { RefundDraftPreview } from './RefundDraftPreview';
 import { TASK_TYPE_LABEL } from './taskLabels';
 import { TaskRouteNote } from './TaskRouteNote';
 import {
@@ -213,6 +215,8 @@ export function BusinessTaskDialog({
             một phần: số giờ hoàn × giá sau ưu đãi, trừ phí xử lý. Số tiền do máy chủ tính và chụp
             lại lúc thực hiện. Hoàn xong sinh phiếu chi.
           </p>
+          {/* Soi UX CSKH dòng 36 (mig 1043): số tiền dự kiến ngay khi chọn đủ ghi danh, loại, giờ hoàn. */}
+          <RefundDraftPreview ticketId={ticketId} draft={draft} />
         </>
       ) : type === 'CHUYEN_PHI' ? (
         <>
@@ -352,7 +356,7 @@ export function BusinessTaskDialog({
                 label="Lớp mới"
                 value={draft.toClassId}
                 onChange={(v) => set({ toClassId: v, startDate: '' })}
-                options={classes.map((c) => ({ value: c.id, label: c.code }))}
+                options={classes.map((c) => ({ value: c.id, label: classOptionLabel(c) }))}
                 placeholder="Chọn lớp"
                 disabled={draft.enrollmentId === ''}
                 invalid={errors.toClassId !== undefined}

@@ -148,3 +148,4 @@ Cấu trúc: `money_in.receipt_id` cho phép rỗng; khoản âm bắt buộc c�
 
 Giao diện: cột «Hoàn tác» ở TC-08 (nút «Hoàn tác khoản tiền», hộp thoại lý do K08); khoản đã hoàn tác hiện nhãn «Đã hoàn tác», khoản đảo hiện «Hoàn tác của KTV-…» (khung TC09_dao, TC09_chan).
 
+Mig 1042 (23/12/2026, Soi UX KT-02): `list_receivables` trả thêm `parent_phone` (SĐT phụ huynh) chỉ khi người gọi có Phụ huynh · Xem ở cơ sở của phụ huynh (`app.can_see_branch_wide`); không có quyền thì null, dòng công nợ vẫn hiện. Giao diện: cột «SĐT» sau cột Phụ huynh. Kiểm thử: `1042_tai_tuc_het_gio_cong_no_sdt`.

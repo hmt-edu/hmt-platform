@@ -4,7 +4,7 @@ import { useState } from 'react';
 import { errorOf } from '../../lib/db';
 import { FormDialog } from '../../ui/Dialogs';
 import { Alert } from '../../ui/Feedback';
-import { TextField } from '../../ui/Field';
+import { TextAreaField, TextField } from '../../ui/Field';
 import { OptionalSelect } from '../../ui/OptionalSelect';
 import { useToast } from '../../ui/toastContext';
 import { canSubmitMove, moveArgsOf } from './sessionLogic';
@@ -31,6 +31,8 @@ function Body({ session, onClose }: { session: SessionRecord['session']; onClose
   const [start, setStart] = useState(session.start_time);
   const [end, setEnd] = useState(session.end_time);
   const [room, setRoom] = useState<string | null>(null);
+  // Mig 1033 (Soi UX Đào tạo dòng 115): lý do dời, không bắt buộc; có thì ghi vào nhật ký buổi.
+  const [reason, setReason] = useState('');
   const [error, setError] = useState<string | null>(null);
   const roomId = room ?? options.data?.current_room_id ?? null;
   const args = moveArgsOf(date, start, end, roomId);
@@ -52,7 +54,7 @@ function Body({ session, onClose }: { session: SessionRecord['session']; onClose
     if (!args) return;
     setError(null);
     try {
-      await move.mutateAsync(args);
+      await move.mutateAsync({ ...args, reason });
       toast({ tone: 'success', title: 'Đã dời buổi' });
       onClose();
     } catch (e) {
@@ -108,6 +110,12 @@ function Body({ session, onClose }: { session: SessionRecord['session']; onClose
           onChange={(v) => setRoom(v === '' ? null : v)}
           options={(options.data?.rooms ?? []).map((r) => ({ value: r.id, label: r.code }))}
           placeholder="Giữ phòng hiện tại"
+        />
+        <TextAreaField
+          label="Lý do dời"
+          value={reason}
+          onChange={(e) => setReason(e.target.value)}
+          help="Không bắt buộc. Có lý do thì ghi vào nhật ký của buổi."
         />
         <div aria-live="polite" className="flex flex-col gap-2">
           {teacherClashes.map((c) => (

@@ -331,6 +331,17 @@ export function useAttendWindowDays() {
   });
 }
 
+/** Số tháng lịch sử của «Tái tục tiềm năng» (tham số bc_potential_months, giá trị chung: hàm bckd_e_potential đọc không theo cơ sở),
+ *  để chân khối ghi đúng «N tháng trước» khi mượn tỉ lệ của toàn hệ thống. */
+export function usePotentialMonths() {
+  const supabase = useDb();
+  return useQuery({
+    queryKey: ['bc-kd', 'potential-months'],
+    staleTime: Infinity,
+    queryFn: () => readIntSetting(supabase, 'bc_potential_months'),
+  });
+}
+
 /** Ngưỡng lớp vắng, lớp đông của cơ sở (tham số bc_fill_low_pct, bc_fill_high_pct, có ghi đè theo cơ sở), cho vạch của dải lớp. */
 export function useFillThresholds() {
   const supabase = useDb();

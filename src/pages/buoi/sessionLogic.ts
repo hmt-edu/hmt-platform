@@ -89,6 +89,8 @@ export const SESSION_LABEL_OPTIONS = [
   { value: 'DAY_THAY', label: 'Dạy thay' },
   // KHO 4.3: buổi thêm cuối lịch bị bỏ người dạy vì trùng giờ (staff_note, mig 808), vận hành cần xếp người.
   { value: 'CAN_XEP_GV', label: 'Cần xếp giáo viên' },
+  // Mig 1032 (Soi UX Đào tạo vòng 2 dòng 143): buổi đã chốt mà 0 em, không còn là việc của giáo viên; vận hành lọc để dời hoặc huỷ.
+  { value: 'KHONG_CO_EM', label: 'Không có em học' },
 ];
 const LABEL_CODES = new Set(SESSION_LABEL_OPTIONS.map((o) => o.value));
 

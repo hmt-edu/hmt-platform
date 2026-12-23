@@ -9,7 +9,7 @@ import {
   quickDays,
 } from '../../features/appointments/appointmentTime';
 import { errorOf } from '../../lib/db';
-import { formatDateTime } from '../../lib/format';
+import { formatDateTimeWeekday } from '../../lib/format';
 import { FormDialog } from '../../ui/Dialogs';
 import { Field, INPUT_CLASS, TextAreaField } from '../../ui/Field';
 import { DateInput } from '../../ui/Inputs';
@@ -312,7 +312,7 @@ function RescheduleForm({
       <div className="flex flex-col gap-4">
         <div className="flex items-center justify-between rounded-control bg-surface-subtle px-3 py-2.5">
           <span className="text-fg-muted">Lịch hiện tại</span>
-          <b className="tabular">{formatDateTime(record.scheduled_at)}</b>
+          <b className="tabular">{formatDateTimeWeekday(record.scheduled_at)}</b>
         </div>
         <div className="grid grid-cols-2 gap-3">
           <DateInput label="Ngày mới" required value={date} onChange={setDate} />

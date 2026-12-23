@@ -1,3 +1,5 @@
+import type { ReactElement } from 'react';
+import { renderToStaticMarkup } from 'react-dom/server';
 import { describe, expect, it } from 'vitest';
 import type { LeadCatalogs } from '../lead/useCatalogs';
 import type { AccessView } from '../../nav/access';
@@ -35,9 +37,11 @@ describe('GV2-08 chi tiết buổi: khối Báo cáo lớp và phiếu từng em
     const access = { seesAllBranches: false, teachingBranches: [] } as unknown as AccessView;
     const col = buildSessionConfig(catalogs, access).columns.find((c) => c.key === 'complete_due');
     expect(col?.label).toBe('Hạn hoàn tất');
-    expect(col?.render({ complete_due_at: '2026-11-30T22:15:00Z' } as SessionRow)).toBe(
-      '01/12 05:15',
+    // Soi UX Đào tạo dòng 49: thêm thứ, giữ ngày giờ ngắn.
+    const html = renderToStaticMarkup(
+      col?.render({ complete_due_at: '2026-11-30T22:15:00Z' } as SessionRow) as ReactElement,
     );
+    expect(html.replace(/<[^>]+>/g, '')).toBe('T3 01/12 05:15');
     expect(col?.render({ complete_due_at: null } as SessionRow)).not.toBe('');
   });
 });

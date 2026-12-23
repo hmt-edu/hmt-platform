@@ -351,3 +351,9 @@ Chỉ giao diện, không migration (dùng `app.import_export_check` mig 870, `a
 - Không đổi: không tạo dòng xếp lớp, không ghi ngày. Lọc lớp, Group By Lớp vẫn theo lớp đang xếp (nhóm «Chưa có lớp»). Sĩ số, nhóm «Đã rời» của lớp, danh sách buổi, điểm danh, báo cáo không đổi.
 - Quyền: hàm phụ không cấp cho người dùng, chỉ gọi trong hai hàm đọc đã kiểm phạm vi.
 - Kiểm thử: `1029_ghi_danh_lop_da_hoc.test.sql`.
+
+## Nạp Lớp: CSKH phụ trách (migration 1036, 23/12/2026)
+- Tab Lớp nhận cột `ma_cskh`: mã nhân viên cũ (`legacy_staff_code`) hoặc tên đăng nhập (không phân biệt hoa thường) của CSKH phụ trách; gắn `app.class.cskh_id`.
+- Luật: đúng một tài khoản nhân viên khớp thì gắn. Không ai khớp: để trống, cảnh báo «Chưa ghép được CSKH phụ trách». Từ hai tài khoản trở lên (kể cả mã cũ người này trùng tên đăng nhập người khác): không gắn, cảnh báo «Có nhiều tài khoản cùng mã CSKH». Cột trống: không gắn, không cảnh báo. Không đoán.
+- Hàm phụ `app.import_staff_matches(chữ)` (không cấp cho người dùng); vá `app.import_one_class` trên thân đang chạy (sau 1022).
+- Kiểm thử: `1036_nap_lop_cskh_phu_trach.test.sql`.

@@ -15,7 +15,7 @@ import {
   ratio,
   RENEW_ATTEND,
 } from './t2Logic';
-import type { Lop, Section, TaiTuc } from './useT2Data';
+import { usePotentialMonths, type Lop, type Section, type TaiTuc } from './useT2Data';
 import { EMPTY_TEXT } from '../stateText';
 
 const DUE_DEFS: StackDef[] = [
@@ -36,7 +36,21 @@ const big = (v: string, side?: React.ReactNode) => (
   </div>
 );
 
-export function TaiTucCards({ tt, lop }: { tt: Section<TaiTuc>; lop: Section<Lop> | undefined }) {
+/** Soi UX BC vòng hai dòng 5 (Chat 11:27): có DS tái tục (từ đơn) mà không có phiếu tái tục chốt nào thì tỉ lệ và DS mỗi phiếu
+ *  không tính được; nói rõ lý do (đơn tái tục nạp không gắn phiếu), không ghi «—» hay «Chưa có dữ liệu». */
+export const NO_TICKET_TEXT = 'Chưa tính được: đơn tái tục nạp chưa gắn phiếu tái tục';
+
+export function TaiTucCards({
+  tt,
+  lop,
+  renewRevenue,
+}: {
+  tt: Section<TaiTuc>;
+  lop: Section<Lop> | undefined;
+  /** DS tái tục của kỳ (phần Kết quả, M01: tái tục + tái tục ngoài). */
+  renewRevenue?: number | undefined;
+}) {
+  const potMonths = usePotentialMonths();
   const m9 = tt.metrics.M09_PHIEU_DEN_LUOT;
   const m10 = tt.metrics.M10_TAI_TUC;
   const m11 = tt.metrics.M11_DS_MOI_PHIEU;
@@ -56,6 +70,7 @@ export function TaiTucCards({ tt, lop }: { tt: Section<TaiTuc>; lop: Section<Lop
   const falling = recent != null && before != null && recent < before;
 
   const dsp = m11.value;
+  const noTicket = (renewRevenue ?? 0) > 0 && dsp == null;
   const dspSeries = (m11.series ?? []).map((x) => x.value ?? 0);
 
   const pot = m12.value;
@@ -92,7 +107,9 @@ export function TaiTucCards({ tt, lop }: { tt: Section<TaiTuc>; lop: Section<Lop
         eb="Tỉ lệ tái tục 12 tháng"
         title={
           ttNow == null
-            ? EMPTY_TEXT
+            ? noTicket
+              ? NO_TICKET_TEXT
+              : EMPTY_TEXT
             : ttSt === 'b'
               ? `Tái tục ${fP(ttNow)}, dưới ngưỡng${falling ? ' và đang giảm' : ''}`
               : `Tái tục ${fP(ttNow)}${falling ? ', đang giảm' : ''}`
@@ -113,6 +130,7 @@ export function TaiTucCards({ tt, lop }: { tt: Section<TaiTuc>; lop: Section<Lop
         span="s4"
         sec="taituc"
         eb="Doanh số trên mỗi phiếu chốt"
+        {...(noTicket ? { title: NO_TICKET_TEXT } : {})}
         foot="Gói tái tục lớn hơn thì số này tăng"
       >
         {big(
@@ -148,7 +166,9 @@ export function TaiTucCards({ tt, lop }: { tt: Section<TaiTuc>; lop: Section<Lop
         }
         foot={
           d12.note === 'DUNG_TI_LE_HE_THONG'
-            ? 'Chưa đủ phiếu gần đây: dùng tỉ lệ tái tục hệ thống'
+            ? // Soi UX BC vòng hai dòng 5 (b): tỉ lệ và DS mỗi phiếu lấy của toàn hệ thống N tháng trước tháng này (bckd_e_potential),
+              // khác «TB hệ thống» của ô DS mỗi phiếu chốt (chính kỳ này).
+              `Chưa đủ phiếu gần đây: dùng tỉ lệ và DS mỗi phiếu chốt của toàn hệ thống${potMonths.data ? ` ${fN(potMonths.data)} tháng trước` : ''}`
             : 'Đã chốt trước + phiếu còn mở × tỉ lệ tái tục × DS mỗi phiếu chốt'
         }
       >
