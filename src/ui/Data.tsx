@@ -195,8 +195,11 @@ export function BulkActionBar({
   count,
   onClear,
   children,
+  unit,
 }: {
   count: number;
+  /** Đơn vị sau số đếm (khung SOI2_LOP03_dang_chon: «Đã chọn 3 em»); không có thì chỉ số. */
+  unit?: string | undefined;
   onClear: () => void;
   children: ReactNode;
 }) {
@@ -205,6 +208,7 @@ export function BulkActionBar({
     <div className="flex flex-wrap items-center gap-2 rounded-control border border-brand-200 bg-selected px-3 py-2 text-on-selected">
       <p aria-live="polite" className="font-medium">
         Đã chọn {count}
+        {unit ? ` ${unit}` : ''}
       </p>
       <div className="flex flex-1 flex-wrap items-center gap-2">{children}</div>
       <Button variant="ghost" onClick={onClear}>
