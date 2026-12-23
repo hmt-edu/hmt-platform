@@ -150,7 +150,9 @@ export function SessionOpsPage() {
                     setDraft((d) => patchDraft(d, st, { status: v === '' ? null : v }))
                   }
                   options={sheet.statuses.map((x) => ({ value: x.code, label: x.name }))}
-                  placeholder="Chưa điểm danh"
+                  // Soi UX Đào tạo dòng 106 (Chat 12:45): ô đã lưu thì lựa chọn trống là «Bỏ điểm danh» (máy chủ cho xoá về trống, mig 973),
+                  // chưa lưu thì «Chưa điểm danh».
+                  placeholder={st.ops_status_code ? 'Bỏ điểm danh' : 'Chưa điểm danh'}
                   disabled={done}
                 />
                 <p className="text-body">
