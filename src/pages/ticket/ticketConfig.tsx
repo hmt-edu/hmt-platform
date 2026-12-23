@@ -79,13 +79,31 @@ export function buildTicketConfig(
           </FromLink>
         ),
       },
-      { key: 'title', label: 'Tiêu đề', render: (r) => r.title },
+      // Soi UX CSKH dòng 6: Tiêu đề, Nhóm · Nhóm con một dòng (cắt «…», rê chuột hiện đủ) để một màn thấy nhiều ticket hơn.
+      {
+        key: 'title',
+        label: 'Tiêu đề',
+        render: (r) => (
+          <span className="block max-w-64 truncate" title={r.title}>
+            {r.title}
+          </span>
+        ),
+      },
       { key: 'type', label: 'Loại', render: (r) => TYPE_LABEL[r.ticket_type] ?? r.ticket_type },
       // Canvas CSN-01: một cột «Nhóm · Nhóm con»; nhóm con trùng tên nhóm (hoặc thiếu một vế) thì chỉ hiện một vế.
       {
         key: 'group',
         label: 'Nhóm · Nhóm con',
-        render: (r) => groupCell(r.group_name, r.category_name),
+        render: (r) => {
+          const text = groupCell(r.group_name, r.category_name);
+          return typeof text === 'string' ? (
+            <span className="block max-w-48 truncate" title={text}>
+              {text}
+            </span>
+          ) : (
+            text
+          );
+        },
       },
       { key: 'student', label: 'Học sinh', render: (r) => r.student_name ?? MUTED },
       {

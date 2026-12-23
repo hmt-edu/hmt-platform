@@ -17,6 +17,8 @@ import {
   type MoneyMode,
   enrollmentSelectableFor,
   holdEnrollmentChoices,
+  holdPreviewArgs,
+  holdPreviewText,
   runningHold,
   type BusinessType,
   type HoldMode,
@@ -33,6 +35,7 @@ import {
   useDestBranches,
   useFeeTransferOrders,
   useFeeTransferPreview,
+  useHoldPreview,
   useRefundReasons,
   useTaskOptions,
 } from './useTaskCreate';
@@ -98,6 +101,9 @@ export function BusinessTaskDialog({
         ).filter((x) => enrollmentSelectableFor(type, x.status_code));
   const hold = data && type === 'BAO_LUU' ? runningHold(data, draft.enrollmentId) : null;
   const newClass = classes.find((c) => c.id === draft.toClassId);
+  // Soi UX CSKH dòng 29 (mig 1055): xem trước «Giữ X giờ, nghỉ N buổi dd/mm–dd/mm» khi đủ ghi danh và hai ngày.
+  const holdArgs = type === 'BAO_LUU' ? holdPreviewArgs(draft, hold) : null;
+  const holdPreview = useHoldPreview(holdArgs, open);
 
   const feeOrders = useFeeTransferOrders(draft.enrollmentId, open && type === 'CHUYEN_PHI');
   const feePreview = useFeeTransferPreview(
@@ -108,7 +114,15 @@ export function BusinessTaskDialog({
 
   const submit = (send: boolean) => {
     setShow(true);
-    if (Object.keys(validateBusinessDraft(type, draft, hasStudent)).length > 0) return;
+    if (Object.keys(validateBusinessDraft(type, draft, hasStudent)).length > 0) {
+      // Soi UX CSKH dòng 31: nút giữ sáng; bấm khi còn ô lỗi thì đưa con trỏ tới ô lỗi đầu tiên trong hộp.
+      requestAnimationFrame(() => {
+        const first = document.querySelector<HTMLElement>('[role="dialog"] [aria-invalid="true"]');
+        first?.scrollIntoView({ block: 'center' });
+        first?.focus();
+      });
+      return;
+    }
     onCreate(draft.reason.trim(), buildBusinessPayload(type, draft, hold?.id ?? null), send);
   };
 
@@ -127,7 +141,7 @@ export function BusinessTaskDialog({
       confirmLabel="Tạo và gửi duyệt"
       secondaryLabel="Lưu nháp"
       onSecondary={() => submit(false)}
-      canSubmit={!show || Object.keys(errors).length === 0}
+      canSubmit
       busy={busy || options.isLoading}
       error={error ?? (options.error ? 'Không tải được dữ liệu biểu mẫu. Thử lại sau.' : null)}
       onSubmit={() => submit(true)}
@@ -339,6 +353,15 @@ export function BusinessTaskDialog({
             error={errors.holdReturn ?? null}
             onChange={(e) => set({ holdReturn: e.target.value })}
           />
+          {holdArgs && (
+            <p className="text-caption" aria-live="polite">
+              {holdPreview.isPending
+                ? 'Đang tính giờ giữ và buổi nghỉ…'
+                : holdPreview.data
+                  ? holdPreviewText(holdPreview.data, holdArgs.ret)
+                  : 'Chưa tính được giờ giữ và buổi nghỉ.'}
+            </p>
+          )}
           {draft.holdMode === 'MOI' && legacyStart !== undefined && (
             <p className="text-caption text-fg-muted">
               {legacyStart

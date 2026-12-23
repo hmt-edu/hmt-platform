@@ -6,17 +6,14 @@ export type CampaignRow = {
   ends_on: string | null;
   is_active: boolean;
   lead_count: number;
+  /** Mig 1051: cơ hội đang dùng của lead gắn; đã chốt (L8) là Đăng ký học. */
+  opportunity_count: number;
+  enrolled_count: number;
   created_by_name: string | null;
   can_toggle: boolean;
 };
 export type CampaignPage = { total: number; rows: CampaignRow[] };
 export type CampaignFilters = { q?: string; status?: 'DANG_DUNG' | 'NGUNG' };
-
-export const STATUS_OPTIONS = [
-  { value: '', label: 'Tất cả' },
-  { value: 'DANG_DUNG', label: 'Đang dùng' },
-  { value: 'NGUNG', label: 'Ngừng' },
-];
 
 /** Bộ lọc gửi máy chủ: bỏ ô trống. */
 export function campaignFilters(q: string, status: string): CampaignFilters {
@@ -61,4 +58,17 @@ export function campaignPhase(
   if (c.starts_on !== null && c.starts_on > today) return 'SAP_CHAY';
   if (c.ends_on !== null && c.ends_on < today) return 'DA_KET_THUC';
   return 'DANG_CHAY';
+}
+
+/** Tỉ lệ chuyển đổi = Đăng ký học / Lead gắn, làm tròn phần trăm; chưa có lead thì «—». */
+export function conversionText(enrolled: number, leads: number): string {
+  if (leads <= 0) return '—';
+  return `${Math.round((enrolled * 100) / leads)}%`; // allow-number: đổi ra phần trăm
+}
+
+/** «2026-12-05» → Date 00:00 giờ máy (như ô chọn ngày trả về); null giữ null. */
+export function fromIsoDate(iso: string | null): Date | null {
+  if (!iso) return null;
+  const [y, m, d] = iso.split('-').map(Number);
+  return y && m && d ? new Date(y, m - 1, d) : null;
 }

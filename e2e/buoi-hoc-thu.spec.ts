@@ -3,7 +3,15 @@
 import { expect, test } from '@playwright/test';
 import pg from 'pg';
 import { DB_URL } from './bao-gia-seed';
-import { DOMAIN, PASSWORD, enterAs, expectAccessible, pickOption } from './helpers';
+import {
+  DOMAIN,
+  PASSWORD,
+  enterAs,
+  expectAccessible,
+  pickOption,
+  sessionAction,
+  openSessionAttendance,
+} from './helpers';
 import { donBuoiCuCuaBai, emailNguoiDayBai } from './nguoi-day-bai';
 
 test.skip(!PASSWORD || !DB_URL, 'Cần SEED_PASSWORD và DB_URL (dựng lớp, cơ hội giả).');
@@ -106,7 +114,7 @@ test.afterAll(async () => {
 test('BUOI-06: CSKH thêm em của cơ hội L5 vào buổi Chốt lịch làm học thử', async ({ page }) => {
   await enterAs(page, 'cskh.cs5');
   await page.goto(`/crm/buoi-hoc/${sessionId}`);
-  await page.getByRole('button', { name: 'Thêm học thử' }).click();
+  await sessionAction(page, 'Thêm học thử');
   const dialog = page.getByRole('dialog', { name: 'Thêm học thử' });
   await expect(dialog).toBeVisible();
   await expectAccessible(page);
@@ -123,6 +131,7 @@ test('BUOI-06: CSKH thêm em của cơ hội L5 vào buổi Chốt lịch làm h
   );
   await dialog.getByRole('button', { name: 'Thêm vào buổi' }).click();
   await expect(page.getByText(/Đã thêm học sinh học thử vào buổi/).first()).toBeVisible();
+  await openSessionAttendance(page);
   const row = page.getByText(STUDENT).first();
   await expect(row).toBeVisible();
   await expect(page.getByText('Học thử', { exact: true }).first()).toBeVisible();
@@ -133,8 +142,9 @@ test('BUOI-06: Sale chỉ xem được buổi, không có nút Thêm học thử
 }) => {
   await enterAs(page, 'sale.cs5');
   await page.goto(`/crm/buoi-hoc/${sessionId}`);
+  await openSessionAttendance(page);
   await expect(page.getByRole('heading', { name: 'Danh sách và điểm danh' })).toBeVisible();
-  await expect(page.getByRole('button', { name: 'Thêm học thử' })).toHaveCount(0);
+  await expect(page.getByRole('button', { name: 'Hành động' })).toHaveCount(0);
 });
 
 test('BUOI-06: cờ tắt thì không thấy nút Thêm học thử', async ({ page }) => {
@@ -146,6 +156,7 @@ test('BUOI-06: cờ tắt thì không thấy nút Thêm học thử', async ({ p
   );
   await enterAs(page, 'cskh.cs5');
   await page.goto(`/crm/buoi-hoc/${sessionId}`);
-  await expect(page.getByRole('button', { name: 'Dời' })).toBeVisible();
-  await expect(page.getByRole('button', { name: 'Thêm học thử' })).toHaveCount(0);
+  await page.getByRole('button', { name: 'Hành động' }).click();
+  await expect(page.getByRole('menuitem', { name: 'Dời' })).toBeVisible();
+  await expect(page.getByRole('menuitem', { name: 'Thêm học thử' })).toHaveCount(0);
 });

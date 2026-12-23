@@ -2,7 +2,7 @@
 // Máy tính: cổng CRM ưu tiên máy tính nên chỉ chạy dự án may-tinh.
 import { expect, test } from '@playwright/test';
 import pg from 'pg';
-import { PASSWORD, enterAs, pickOption, showAllColumns } from './helpers';
+import { PASSWORD, enterAs, pickOption, showAllColumns, sessionAction } from './helpers';
 import { DB_URL } from './bao-gia-seed';
 import { seedAttendance, type AttendanceSeed } from './gv-diem-danh-seed';
 import { donBuoiCuCuaBai } from './nguoi-day-bai';
@@ -50,7 +50,7 @@ test('BUOI-04: lớp thường chỉ có "Trung tâm huỷ"; chọn lý do, xem 
 }) => {
   await enterAs(page, 'cskh.cs5');
   await page.goto(`/crm/buoi-hoc/${seed.nhap}`);
-  await page.getByRole('button', { name: 'Huỷ', exact: true }).click();
+  await sessionAction(page, 'Huỷ');
   const dialog = page.getByRole('dialog', { name: 'Huỷ buổi' });
   await expect(dialog.getByRole('radio', { name: 'Trung tâm huỷ (cả lớp nghỉ)' })).toBeChecked();
   await expect(dialog.getByRole('radio', { name: 'Học sinh huỷ (lớp riêng)' })).toHaveCount(0);
@@ -75,7 +75,7 @@ test('BUOI-01: buổi đã huỷ hiện lý do ở cột Ghi chú', async ({ pag
 test('BUOI-05: dời giờ kết thúc, lưu rồi bản ghi hiện giờ mới', async ({ page }) => {
   await enterAs(page, 'cskh.cs5');
   await page.goto(`/crm/buoi-hoc/${seed.khac}`);
-  await page.getByRole('button', { name: 'Dời', exact: true }).click();
+  await sessionAction(page, 'Dời');
   const dialog = page.getByRole('dialog', { name: 'Dời buổi' });
   await dialog.getByLabel('Giờ kết thúc').fill('20:00');
   await dialog.getByRole('button', { name: 'Xác nhận' }).click();
@@ -86,7 +86,7 @@ test('BUOI-05: dời giờ kết thúc, lưu rồi bản ghi hiện giờ mới'
 test('BUOI-05: giờ kết thúc không sau giờ bắt đầu thì chưa cho xác nhận', async ({ page }) => {
   await enterAs(page, 'cskh.cs5');
   await page.goto(`/crm/buoi-hoc/${seed.khac}`);
-  await page.getByRole('button', { name: 'Dời', exact: true }).click();
+  await sessionAction(page, 'Dời');
   const dialog = page.getByRole('dialog', { name: 'Dời buổi' });
   await dialog.getByLabel('Giờ kết thúc').fill('17:00');
   await expect(dialog.getByRole('button', { name: 'Xác nhận' })).toBeDisabled();

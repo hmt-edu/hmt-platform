@@ -1,4 +1,6 @@
 // Biểu mẫu tạo phiếu Bảo lưu và Chuyển lớp từ chi tiết ticket (CSN-06a, CSN-06b): kiểm sớm và dựng dữ liệu gửi app.create_ticket_task. Luật chặn thật ở DB (migration 262, hàm áp dụng 234).
+import { formatDate, formatDayMonth, formatNumber } from '../../lib/format';
+
 export type TaskOptions = {
   enrollments: {
     id: string;
@@ -352,4 +354,48 @@ export function refundPreviewArgs(
   const hours = Number(draft.refundHours.replace(',', '.'));
   if (!(hours > 0)) return null;
   return { enrollmentId: draft.enrollmentId, kind: 'MOT_PHAN', hours };
+}
+
+/** Xem trước phiếu Bảo lưu (app.preview_enrollment_hold, mig 1055). Ngày dạng yyyy-mm-dd; số do DB tính. */
+export type HoldPreview = {
+  hours_kept: number;
+  sessions_skipped: number;
+  first_date: string | null;
+  last_date: string | null;
+  schedule_until: string | null;
+};
+
+/**
+ * Đủ dữ liệu để xem trước bảo lưu trong hộp Tạo phiếu (Soi UX CSKH dòng 29): đã chọn ghi danh, có ngày bắt đầu
+ * (gia hạn: ngày học lại của bảo lưu đang chạy) và ngày học lại sau ngày bắt đầu. Chưa đủ thì null (không gọi máy chủ).
+ */
+export function holdPreviewArgs(
+  draft: Pick<BusinessDraft, 'enrollmentId' | 'holdMode' | 'holdStart' | 'holdReturn'>,
+  running: { end_date: string } | null,
+): { enrollmentId: string; start: string; ret: string } | null {
+  if (draft.enrollmentId === '' || draft.holdMode === 'TIEP_TUC' || draft.holdReturn === '')
+    return null;
+  const start = draft.holdMode === 'GIA_HAN' ? (running?.end_date ?? '') : draft.holdStart;
+  if (start === '' || draft.holdReturn <= start) return null;
+  return { enrollmentId: draft.enrollmentId, start, ret: draft.holdReturn };
+}
+
+/** Câu xem trước: «Giữ 40 giờ, nghỉ 4 buổi 29/12–19/01». Ngày học lại sau buổi cuối đã có lịch thì nói rõ số buổi chỉ tính tới đó. */
+export function holdPreviewText(p: HoldPreview, ret: string): string {
+  const hours = `Giữ ${formatNumber(Number(p.hours_kept))} giờ`;
+  const span =
+    p.first_date && p.last_date && p.first_date !== p.last_date
+      ? ` ${formatDayMonth(p.first_date)}–${formatDayMonth(p.last_date)}`
+      : p.first_date
+        ? ` ${formatDayMonth(p.first_date)}`
+        : '';
+  const sessions =
+    p.sessions_skipped > 0
+      ? `nghỉ ${p.sessions_skipped} buổi${span}`
+      : 'không có buổi nào trong khoảng này';
+  const until =
+    p.schedule_until && ret > p.schedule_until
+      ? ` (lịch lớp mới có tới ${formatDate(p.schedule_until)}, buổi sau ngày này chưa tính)`
+      : '';
+  return `${hours}, ${sessions}${until}.`;
 }
