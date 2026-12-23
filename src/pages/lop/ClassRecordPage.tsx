@@ -18,7 +18,13 @@ import type { MenuItem } from '../../ui/Overlays';
 import { useToast } from '../../ui/toastContext';
 import { editKind, transitionsFrom, type Transition } from './classTransitions';
 import { CloseClassDialog } from './CloseClassDialog';
-import { NO_GROUP_TEXT, classNotes, recordSlotSummary, timeText } from './classLabels';
+import {
+  NO_GROUP_TEXT,
+  classDisplayName,
+  classNotes,
+  recordSlotSummary,
+  timeText,
+} from './classLabels';
 import { editClassPath } from './classConfig';
 import { PRIVATE_TYPE, organizationText, remainingClassPath } from './classForm';
 import { OPERATING_LABEL, type ClassRecord } from './classTypes';
@@ -164,8 +170,10 @@ function ClassView({ record }: { record: ClassRecord }) {
   return (
     <>
       <RecordDetail
-        kind="Lớp"
-        title={record.code}
+        // Soi UX LOP-02 dòng 23 (khung SOI2_LOP02_tong_quan): đầu trang là mã lớp, dưới thanh duyệt là tên lớp; «Hành động» cạnh nút Sửa.
+        kind={record.code}
+        title={classDisplayName(record)}
+        menuBesideEdit
         mode="view"
         readOnly
         showEdit={Boolean(edit) && allowed('SUA')}
@@ -237,7 +245,6 @@ function ClassView({ record }: { record: ClassRecord }) {
           <>
             <div className="grid gap-x-8 gap-y-4 md:grid-cols-2">
               <DetailSection title="Thông tin chung">
-                <DetailField mode="view" label="Mã lớp" value={record.code} />
                 <DetailField
                   mode="view"
                   label="Mã cũ (Sheet)"
@@ -386,10 +393,16 @@ function ClassView({ record }: { record: ClassRecord }) {
             )}
 
             <div className="mt-6">
-              <DetailSection title="Time Table">
-                <p className="text-caption text-fg-muted">
-                  Bốn ô Lịch học, Phòng, Giáo viên, Trợ giảng của lớp tự sinh từ Time Table này.
-                </p>
+              {/* Soi UX LOP-02 dòng 24 (khung SOI2_LOP02_tong_quan_i_mo): chữ hướng dẫn vào (i) cạnh tiêu đề, không chèn giữa bảng. */}
+              <DetailSection
+                title="Time Table"
+                hint={[
+                  'Bốn ô Lịch học, Phòng, Giáo viên, Trợ giảng của lớp tự sinh từ Time Table này.',
+                  notes.bottom,
+                ]
+                  .filter(Boolean)
+                  .join(' ')}
+              >
                 <ClassTimeTable
                   rows={record.slots}
                   day={dayTab}
@@ -406,7 +419,6 @@ function ClassView({ record }: { record: ClassRecord }) {
                     first: (x) => formatDateWeekday(x.first_date),
                   }}
                 />
-                {notes.bottom && <p className="text-caption text-fg-muted">{notes.bottom}</p>}
               </DetailSection>
             </div>
           </>
