@@ -1,6 +1,7 @@
 // TS-01 Lead (danh sách) và TS-01b (Kanban): khuôn K1 và K2 nối với các hàm Lead trong cơ sở dữ liệu.
 // Lọc, sắp xếp, phân trang, Group By, số đếm Kanban đều tính ở máy chủ; trình duyệt chỉ giữ trang đang xem.
 // Nút Tạo, Nhập và dấu "+" ở cột C1 hiện cho ai có quyền Lead · Tạo (Tạo mở màn Tạo, P3c-2; Nhập mở hộp TS-04, P3f; CSKH nhập được).
+import { useSearchParams } from 'react-router';
 import { useMemo, useRef, useState } from 'react';
 import {
   isPlainObject,
@@ -97,7 +98,17 @@ export function LeadListPage() {
   const cardsPerColumn = useIntSetting('kanban_cards_per_column');
   const groupMaxLevels = useIntSetting('list_group_by_max_levels');
 
-  const [state, setState] = useRememberedListState(EMPTY_LEAD_STATE);
+  // Mở từ ô «Lead gắn» của màn Chiến dịch (Soi UX 2, khung SOI2_TS08): lọc sẵn theo Campaign, bỏ chip thì về danh sách chung.
+  const [params] = useSearchParams();
+  const fromCampaign = params.get('campaign');
+  const [state, setState] = useRememberedListState(() =>
+    fromCampaign
+      ? {
+          ...EMPTY_LEAD_STATE,
+          conditions: [{ id: 'campaign', field: 'campaign', op: 'eq', value: fromCampaign }],
+        }
+      : EMPTY_LEAD_STATE,
+  );
   const trash = (state.quick.status ?? []).includes('trash');
   const batches = useLeadImportBatches().data;
   const importBatches = useMemo(() => batches?.map(importBatchOption), [batches]);
