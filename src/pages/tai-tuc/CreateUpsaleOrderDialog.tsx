@@ -8,7 +8,8 @@ import { FormDialog } from '../../ui/Dialogs';
 import { Field, TextField } from '../../ui/Field';
 import { Select } from '../../ui/Overlays';
 import { useToast } from '../../ui/toastContext';
-import type { UpsaleTicketDetail } from './upsaleTypes';
+import { Alert } from '../../ui/Feedback';
+import type { UpsaleOrderRow, UpsaleTicketDetail } from './upsaleTypes';
 import { createUpsaleOrder, useUpsaleOrderOptions } from './useUpsaleData';
 import { useOrderEditOptions } from '../don-hang/useOrderData';
 import { termLabel } from '../dieu-khoan/termLogic';
@@ -18,6 +19,8 @@ type Props = {
   open: boolean;
   onOpenChange: (open: boolean) => void;
   ticket: UpsaleTicketDetail;
+  /** Đơn còn sống của phiếu (khác Huỷ): có thì nhắc trước khi tạo thêm (R-GD-13 không giới hạn số đơn). */
+  existingOrders?: UpsaleOrderRow[];
   onDone: () => Promise<void> | void;
 };
 
@@ -26,7 +29,7 @@ export function CreateUpsaleOrderDialog(props: Props) {
   return props.open ? <OrderForm {...props} /> : null;
 }
 
-function OrderForm({ open, onOpenChange, ticket, onDone }: Props) {
+function OrderForm({ open, onOpenChange, ticket, existingOrders = [], onDone }: Props) {
   const supabase = useDb();
   const openFrom = useNavigateFrom();
   const toast = useToast();
@@ -81,6 +84,14 @@ function OrderForm({ open, onOpenChange, ticket, onDone }: Props) {
       onSubmit={() => void submit()}
     >
       <div className="flex flex-col gap-4">
+        {existingOrders.length > 0 && (
+          <Alert
+            tone="warning"
+            title={`Phiếu đã có ${existingOrders.length} đơn: ${existingOrders.map((o) => o.code).join(', ')}.`}
+          >
+            Chỉ tạo thêm khi phụ huynh mua thêm gói. Sửa đơn đã có thì mở đơn đó.
+          </Alert>
+        )}
         <Field label="Gói" required>
           {(f) => (
             <Select

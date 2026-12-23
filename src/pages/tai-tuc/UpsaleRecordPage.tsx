@@ -24,7 +24,7 @@ import { AssignUpsaleDialog } from './AssignUpsaleDialog';
 import { ChangeUpsaleStageDialog } from './ChangeUpsaleStageDialog';
 import { CreateUpsaleOrderDialog } from './CreateUpsaleOrderDialog';
 import { upsaleEventEntries } from './upsaleEventEntries';
-import { lastAssignedAt, monthOf, NO_RENEW_STAGE } from './upsaleStages';
+import { lastAssignedAt, liveOrders, monthOf, NO_RENEW_STAGE } from './upsaleStages';
 import type { UpsaleRecord } from './upsaleTypes';
 import {
   changeUpsaleStage,
@@ -102,6 +102,8 @@ function UpsaleView({ record }: { record: UpsaleRecord }) {
   const orders = useUpsaleOrders(t.id);
   const quoteCount = quotes.data?.total ?? 0;
   const orderCount = orders.data?.length ?? 0;
+  // Phiếu đã có đơn còn sống: «Tạo đơn» lùi thành nút phụ (đơn thêm là việc hiếm), hộp tạo đơn nhắc đơn đã có.
+  const existingOrders = liveOrders(orders.data);
   const forbiddenAll = !access.can('UPSALE', 'XEM');
 
   const stageName = (code: string) => codeAndName(code, catalogs.name('UPSALE_STAGE', code));
@@ -269,7 +271,7 @@ function UpsaleView({ record }: { record: UpsaleRecord }) {
               )}
               {showOrderButton && (
                 <Button
-                  variant={canCreateOrder ? 'primary' : 'secondary'}
+                  variant={canCreateOrder && existingOrders.length === 0 ? 'primary' : 'secondary'}
                   disabled={!canCreateOrder}
                   title={canCreateOrder ? undefined : 'Chỉ tạo đơn khi phiếu ở L8'}
                   onClick={() => setDialog('order')}
@@ -408,6 +410,7 @@ function UpsaleView({ record }: { record: UpsaleRecord }) {
         open={dialog === 'order'}
         onOpenChange={(o) => !o && setDialog(null)}
         ticket={t}
+        existingOrders={existingOrders}
         onDone={async () => {
           await refresh();
         }}

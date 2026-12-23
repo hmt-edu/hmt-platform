@@ -48,6 +48,34 @@ describe('Liên kết mở bản ghi', () => {
     expect(link.getAttribute('href')).toBe('/crm/ticket/t1');
     expect(link.className).toContain('whitespace-nowrap');
   });
+  it('Soi UX CSKH vòng hai dòng 4: mã ở danh sách Tái tục, Phiếu nghiệp vụ là liên kết không gãy dòng', async () => {
+    const { buildUpsaleConfig } = await import('../tai-tuc/upsaleConfig');
+    const { buildTaskConfig } = await import('../phieu/phieuConfig');
+    const catalogs = { filterOptions: () => [], name: () => null } as unknown as LeadCatalogs;
+    const access = {
+      seesAllBranches: false,
+      teachingBranches: [],
+      can: () => false,
+    } as unknown as AccessView;
+    const up = buildUpsaleConfig(catalogs, access, () => undefined).columns.find(
+      (c) => c.key === 'code',
+    );
+    const task = buildTaskConfig(access).columns.find((c) => c.key === 'code');
+    render(
+      <MemoryRouter>
+        {up?.render({ id: 'u1', code: 'TT000008' } as unknown as UpsaleRow)}
+        {task?.render({ id: 'k1', code: 'PNV-CS9-2612-0004' } as never)}
+      </MemoryRouter>,
+    );
+    for (const [name, href] of [
+      ['TT000008', '/crm/tai-tuc/u1'],
+      ['PNV-CS9-2612-0004', '/crm/phieu-nghiep-vu/k1'],
+    ] as const) {
+      const link = screen.getByRole('link', { name });
+      expect(link.getAttribute('href')).toBe(href);
+      expect(link.className).toContain('whitespace-nowrap');
+    }
+  });
 });
 
 describe('Ô Người gửi (soi UX CSKH dòng 12, mig 989)', () => {
