@@ -118,6 +118,32 @@ export function useStopMoneyPreview(taskId: string, enabled: boolean) {
   });
 }
 
+/**
+ * Tiền hoàn xem trước trong hộp Tạo phiếu Hoàn học phí (app.preview_refund_task, mig 1043): chưa có phiếu nên tính
+ * theo ticket, ghi danh, loại và giờ đang chọn. Chỉ đọc; số do DB tính bằng đúng hàm tính hoàn phí.
+ */
+export function useRefundDraftPreview(
+  ticketId: string,
+  enrollmentId: string,
+  kind: string,
+  hours: number | null,
+  enabled: boolean,
+) {
+  const supabase = useDb();
+  return useQuery({
+    queryKey: ['refund-draft-preview', ticketId, enrollmentId, kind, hours],
+    enabled,
+    retry: false,
+    queryFn: () =>
+      rpc<StopMoneyPreview>(supabase, 'preview_refund_task', {
+        p_ticket_id: ticketId,
+        p_enrollment_id: enrollmentId,
+        p_kind: kind,
+        p_hours: hours,
+      }),
+  });
+}
+
 /** Đơn chọn làm «Đơn nhận» của Chuyển phí (app.list_fee_transfer_orders). */
 export function useFeeTransferOrders(enrollmentId: string, enabled: boolean) {
   const supabase = useDb();
