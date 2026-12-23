@@ -2,7 +2,7 @@
 // Tái tục, Lớp: mig 918), cộng một lần report_cohort và một lần report_class_table.
 import { useEffect } from 'react';
 import { ReportSection } from '../ReportPages';
-import { ErrorCard } from '../ReportState';
+import { ErrorCard, LoadingCard } from '../ReportState';
 import { useReport } from '../reportContext';
 import { KetQuaCards } from './KetQuaSection';
 import { LopCards } from './LopSection';
@@ -25,14 +25,18 @@ export function BranchSections() {
           <ErrorCard onRetry={() => void kq.refetch()} />
         ) : kq.data ? (
           <KetQuaCards kq={kq.data} />
-        ) : null}
+        ) : (
+          <LoadingCard />
+        )}
       </ReportSection>
       <ReportSection tier="t2" k="tuyensinh">
         {ts.isError ? (
           <ErrorCard onRetry={() => void ts.refetch()} />
         ) : ts.data ? (
           <TuyenSinhCards ts={ts.data} />
-        ) : null}
+        ) : (
+          <LoadingCard />
+        )}
       </ReportSection>
       <ReportSection tier="t2" k="taituc">
         {tt.isError ? (
@@ -48,14 +52,18 @@ export function BranchSections() {
                 : undefined
             }
           />
-        ) : null}
+        ) : (
+          <LoadingCard />
+        )}
       </ReportSection>
       <ReportSection tier="t2" k="lop">
         {lop.isError ? (
           <ErrorCard onRetry={() => void lop.refetch()} />
         ) : lop.data ? (
           <LopCards lop={lop.data} />
-        ) : null}
+        ) : (
+          <LoadingCard />
+        )}
       </ReportSection>
     </>
   );

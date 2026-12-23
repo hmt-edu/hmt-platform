@@ -145,26 +145,50 @@ export function DeltaArrow({
   );
 }
 
+/** Các ô số đã đếm lên một lần trong phiên trang (CountUp `onceKey`). */
+const COUNTED = new Set<string>();
+
 /** Thời gian đếm số khi thẻ KPI vào khung, như bản mẫu. */
 const COUNT_MS = 800; // allow-number: hiệu ứng (ms) chép từ bản mẫu
 
-/** Số đếm lên từ 0 khi `run` bật (một lần); giảm chuyển động thì hiện ngay. */
-export function CountUp({ v, fmt, run }: { v: number; fmt: (x: number) => string; run: boolean }) {
+/**
+ * Số đếm lên từ 0 khi `run` bật, CHỈ lần đầu; giảm chuyển động thì hiện ngay.
+ * Soi UX báo cáo dòng 11 (BC-02): số đổi sau đó (đổi cơ sở, kỳ, Làm mới) hiện ngay số mới, không đếm lại từ 0
+ * (đếm lại làm thẻ chạy qua nhiều số tạm, người xem nhanh đọc nhầm).
+ */
+export function CountUp({
+  v,
+  fmt,
+  run,
+  onceKey,
+}: {
+  v: number;
+  fmt: (x: number) => string;
+  run: boolean;
+  /** Tên ô số: đã đếm một lần trong phiên trang thì lần gắn lại (sau khung xương khi đổi cơ sở) hiện ngay. */
+  onceKey?: string | undefined;
+}) {
   const [reduced] = useState(prefersReducedMotion);
   const [shown, setShown] = useState(0);
+  const [done, setDone] = useState(() => onceKey !== undefined && COUNTED.has(onceKey));
+  const animate = run && !reduced && !done;
   useEffect(() => {
-    if (!run || reduced) return;
+    if (!animate) return;
     let raf = 0;
     const t0 = performance.now();
     const step = (t: number) => {
       const k = Math.min(1, (t - t0) / COUNT_MS);
       setShown(v * (1 - (1 - k) ** 3));
       if (k < 1) raf = requestAnimationFrame(step);
+      else {
+        if (onceKey !== undefined) COUNTED.add(onceKey);
+        setDone(true);
+      }
     };
     raf = requestAnimationFrame(step);
     return () => cancelAnimationFrame(raf);
-  }, [v, run, reduced]);
-  return <>{fmt(run && !reduced ? shown : v)}</>;
+  }, [v, animate, onceKey]);
+  return <>{fmt(animate ? shown : v)}</>;
 }
 
 /** Phần trăm cho CSS (0..1 → «42%»). */
@@ -248,7 +272,7 @@ export function KpiCell({ k, i, run }: { k: Kpi; i: number; run: boolean }) {
       </div>
       <div className="k-v">
         <span>
-          <CountUp v={k.value} fmt={k.fmt} run={run} />
+          <CountUp v={k.value} fmt={k.fmt} run={run} onceKey={k.label} />
         </span>
       </div>
       <div className="k-c">
