@@ -281,7 +281,7 @@ export function progressFoot(pace: number, withAvg: boolean): string {
 }
 
 /**
- * Chữ «Số lớp cần chú ý» theo cơ sở (mig 970, Soi UX báo cáo Lô 2 dòng 3): «x/12 lớp nhóm · y/z kèm riêng», cùng mẫu số với «Quy mô lớp».
+ * Chữ «Số lớp cần chú ý» theo cơ sở (mig 970, Soi UX báo cáo Lô 2 dòng 3): «x/12 lớp chung · y/z kèm riêng», cùng mẫu số với «Quy mô lớp».
  * Phần kèm riêng chỉ ghi khi cơ sở có lớp kèm riêng.
  */
 export function weakClassText(x: {
@@ -291,5 +291,5 @@ export function weakClassText(x: {
   privateTotal: number;
 }): string {
   const n = (v: number) => Math.round(v).toLocaleString('vi-VN');
-  return `${n(x.groupBad)}/${n(x.groupTotal)} lớp nhóm${x.privateTotal > 0 ? ` · ${n(x.privateBad)}/${n(x.privateTotal)} kèm riêng` : ''}`;
+  return `${n(x.groupBad)}/${n(x.groupTotal)} lớp chung${x.privateTotal > 0 ? ` · ${n(x.privateBad)}/${n(x.privateTotal)} kèm riêng` : ''}`;
 }
