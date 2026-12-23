@@ -90,6 +90,9 @@ begin
       insert into kq values (lan, r.ky, '12 bckd_e_fill hôm nay', round(extract(epoch from clock_timestamp() - t0)::numeric * 1000, 1));
       t0 := clock_timestamp(); select count(*) into n from app.bckd_e_flow(b, r.d0, r.d1);
       insert into kq values (lan, r.ky, '13 bckd_e_flow kỳ này', round(extract(epoch from clock_timestamp() - t0)::numeric * 1000, 1));
+      -- Mig 1023 (Chat 11:01 23/12): phiếu tái tục theo lớp mà M17 dùng (gọi upsale_class_renewed theo từng phiếu × lớp).
+      t0 := clock_timestamp(); select count(*) into n from app.bckd_e_ticket_classes(b);
+      insert into kq values (lan, r.ky, '14 bckd_e_ticket_classes', round(extract(epoch from clock_timestamp() - t0)::numeric * 1000, 1));
     end loop;
   end loop;
 end $$;
