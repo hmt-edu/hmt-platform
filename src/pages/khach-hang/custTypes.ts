@@ -28,6 +28,8 @@ export type ParentRow = {
   branch_code: string;
   is_studying: boolean;
   children_count: number;
+  /** Mig 1024: tên các con đang dùng hồ sơ (cột «Các con»); máy chủ cũ chưa trả thì rỗng. */
+  children_names?: string[];
   studying_at: string[];
   /** Mig 975: có con chỉ có ghi danh Chờ xếp lớp (máy chủ cũ chưa trả thì coi như không). */
   waiting_class?: boolean;

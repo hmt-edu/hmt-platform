@@ -64,7 +64,9 @@ test('KH-01 → KH-02: tìm phụ huynh theo SĐT, mở bản ghi, thấy hai co
   await enterAs(page, 'truongcs.cs5');
   await page.goto('/crm/phu-huynh');
   await expect(page.getByRole('heading', { level: 1, name: 'Phụ huynh' })).toBeVisible();
-  await page.getByPlaceholder('Tìm tên, số điện thoại, mã…').fill(phone(testInfo.project.name));
+  await page
+    .getByPlaceholder('Tìm tên, tên con, số điện thoại, mã…')
+    .fill(phone(testInfo.project.name));
   await page
     .getByRole('link', { name: `Phụ huynh E2EKH ${suffix(testInfo.project.name)}` })
     .first()
@@ -124,7 +126,9 @@ test('KH-03, KH-06: nhân viên Sale sửa phụ huynh và học sinh; số đi�
   const sfx = suffix(testInfo.project.name);
   await enterAs(page, 'sale.cs5');
   await page.goto('/crm/phu-huynh');
-  await page.getByPlaceholder('Tìm tên, số điện thoại, mã…').fill(phone(testInfo.project.name));
+  await page
+    .getByPlaceholder('Tìm tên, tên con, số điện thoại, mã…')
+    .fill(phone(testInfo.project.name));
   await page
     .getByRole('link', { name: `Phụ huynh E2EKH ${sfx}` })
     .first()
@@ -154,7 +158,9 @@ for (const account of ['sale.cs5', 'cskh.cs5']) {
     const sfx = suffix(testInfo.project.name);
     await enterAs(page, account);
     await page.goto('/crm/phu-huynh');
-    await page.getByPlaceholder('Tìm tên, số điện thoại, mã…').fill(phone(testInfo.project.name));
+    await page
+      .getByPlaceholder('Tìm tên, tên con, số điện thoại, mã…')
+      .fill(phone(testInfo.project.name));
     await page
       .getByRole('link', { name: `Phụ huynh E2EKH ${sfx}` })
       .first()
@@ -195,7 +201,9 @@ test('KH-02: Ghi nhận liên hệ có nhãn Kênh, Kết quả; lưu xong mở 
   const sfx = suffix(testInfo.project.name);
   await enterAs(page, 'sale.cs5');
   await page.goto('/crm/phu-huynh');
-  await page.getByPlaceholder('Tìm tên, số điện thoại, mã…').fill(phone(testInfo.project.name));
+  await page
+    .getByPlaceholder('Tìm tên, tên con, số điện thoại, mã…')
+    .fill(phone(testInfo.project.name));
   await page
     .getByRole('link', { name: `Phụ huynh E2EKH ${sfx}` })
     .first()

@@ -135,7 +135,12 @@ export function parentCards(s: ParentSummary): SummaryCard[] {
       value: `${s.studying_names.length} / ${s.children_total}`,
       note: s.studying_names.join(', ') || undefined,
     },
-    { key: 'paid', label: 'Tổng đã đóng', value: money(m.paid_total) },
+    // Soi UX Khách hàng vòng hai (Chat 09:16): phụ huynh nạp từ hệ thống cũ chưa có phiếu thu nào; «0 đ» bị đọc thành «chưa đóng đồng nào».
+    {
+      key: 'paid',
+      label: 'Tổng đã đóng',
+      value: m.paid_total === 0 ? 'Chưa có phiếu thu trên hệ thống' : money(m.paid_total),
+    },
     {
       key: 'debt',
       label: 'Còn nợ',
