@@ -2,9 +2,17 @@
 import { FromLink } from '../../layout/FromLink';
 import { Tag } from '../../ui/Data';
 import { formatDate, formatNumber } from '../../lib/format';
+import { codeAndName } from '../lead/leadFormat';
 import { upsaleEndText, type UpsaleRow } from './upsaleTypes';
 
-export function UpsaleCard({ row }: { row: UpsaleRow }) {
+/** Soi UX CSKH dòng 21: thẻ ghi tên sub-stage («L5C …»), không chỉ mã; chưa có tên trong danh mục thì giữ mã. */
+export function UpsaleCard({
+  row,
+  substageName,
+}: {
+  row: UpsaleRow;
+  substageName?: ((code: string) => string | null | undefined) | undefined;
+}) {
   return (
     <div className="flex flex-col gap-1">
       {/* Soi UX CSKH 22/12 dòng 21: thẻ Kanban mở phiếu tái tục. */}
@@ -27,7 +35,9 @@ export function UpsaleCard({ row }: { row: UpsaleRow }) {
           row.expected_end_date
             ? `hết giờ ${formatDate(row.expected_end_date)}`
             : upsaleEndText(row.hours_left, null, formatDate),
-          row.substage_code,
+          row.substage_code
+            ? codeAndName(row.substage_code, substageName?.(row.substage_code) ?? undefined)
+            : null,
         ]
           .filter(Boolean)
           .join(' · ')}
