@@ -287,7 +287,7 @@ export function EnrollmentRecordPage() {
                           {recordLink(`/crm/lop/${c.class_id}`, c.class_code)}
                         </td>
                         <td className="px-3 py-2">{formatDate(c.start_date)}</td>
-                        <td className="px-3 py-2">{c.end_date ? formatDate(c.end_date) : '—'}</td>
+                        <td className="px-3 py-2">{c.end_date ? formatDate(c.end_date) : ''}</td>
                         <td className="px-3 py-2 text-right tabular">
                           {formatNumber(c.studied_hours)}
                         </td>

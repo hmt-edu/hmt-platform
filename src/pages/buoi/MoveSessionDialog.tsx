@@ -7,7 +7,7 @@ import { Alert } from '../../ui/Feedback';
 import { TextAreaField, TextField } from '../../ui/Field';
 import { OptionalSelect } from '../../ui/OptionalSelect';
 import { useToast } from '../../ui/toastContext';
-import { canSubmitMove, moveArgsOf } from './sessionLogic';
+import { canSubmitMove, moveArgsOf, moveBeforeStartNotice } from './sessionLogic';
 import type { SessionRecord } from './sessionTypes';
 import { useMoveCheck, useMoveOptions, useMoveSession } from './useSessionData';
 
@@ -42,7 +42,8 @@ function Body({ session, onClose }: { session: SessionRecord['session']; onClose
   const teacherClashes = check.data?.teacher_clash ?? [];
   // Mig 944: ngày đã qua bị chặn (khoá nút sớm); trước ngày khai giảng chỉ cảnh báo.
   const pastDate = check.data?.past_date === true;
-  const beforeStart = check.data?.before_start ?? null;
+  // Soi UX dòng 149: ngày đã qua thì chỉ hiện câu chặn, không kèm câu «vẫn lưu được».
+  const beforeStartNotice = moveBeforeStartNotice(pastDate, check.data?.before_start ?? null);
   // Không đổi gì thì không cho Xác nhận (Soi UX BUOI-05: trước đây vẫn báo «Đã dời buổi»).
   const unchanged =
     date === session.session_date &&
@@ -128,7 +129,7 @@ function Body({ session, onClose }: { session: SessionRecord['session']; onClose
               Không dời buổi sang ngày đã qua. Chọn ngày từ hôm nay trở đi.
             </Alert>
           )}
-          {beforeStart && <Alert tone="warning">{beforeStart}</Alert>}
+          {beforeStartNotice && <Alert tone="warning">{beforeStartNotice}</Alert>}
           {roomClashes.map((c) => (
             <Alert key={c} tone="warning">
               {c}. Chỉ cảnh báo, vẫn lưu được.
