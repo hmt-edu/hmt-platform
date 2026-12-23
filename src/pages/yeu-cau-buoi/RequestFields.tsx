@@ -4,6 +4,7 @@
 // - RequestSelect: ô chọn có nhãn nhìn thấy (Giáo viên, Phòng) và dấu * khi bắt buộc.
 import { useState } from 'react';
 import { errorOf } from '../../lib/db';
+import { useDebounced } from '../../lib/useDebounced';
 import { fromIsoDate, toIsoDate } from '../../lib/dateText';
 import { formatDateWeekday } from '../../lib/format';
 import { Field } from '../../ui/Field';
@@ -26,7 +27,9 @@ export function ClassCombobox({
 }) {
   const [search, setSearch] = useState(initialSearch);
   const [picked, setPicked] = useState<ClassRow | undefined>(undefined);
-  const classes = useApprovedClasses(search);
+  // Trễ gõ như các ô tìm khác (Tester 19:18): không gọi máy chủ theo từng phím.
+  const debouncedSearch = useDebounced(search);
+  const classes = useApprovedClasses(debouncedSearch);
   const rows = classes.data?.rows ?? [];
   const all = picked && !rows.some((c) => c.id === picked.id) ? [picked, ...rows] : rows;
   const options: ComboOption[] = all.map((c) => ({
