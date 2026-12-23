@@ -123,38 +123,45 @@ export function TicketCategoriesPage() {
   };
 
   const row = (c: CategoryRow) => (
-    <li key={c.code} className="flex flex-wrap items-center gap-3 py-1">
-      {/* QT-L2 (soi UX 22/12): không hiện mã DN_01_01; «NV» có chú thích; nút Sửa luôn ở mép phải (cột thẳng). */}
-      <span className="min-w-56 font-medium">{c.name}</span>
-      {c.business_type && (
-        <span title="Nhóm con này đi kèm phiếu nghiệp vụ (phiếu giao bộ phận xử lý)">
-          <Tag>NV</Tag>
-        </span>
-      )}
-      {c.nature_code && <Tag>{c.nature_code === 'HO_TRO' ? 'Cần hỗ trợ' : 'Phản ánh'}</Tag>}
+    <li
+      key={c.code}
+      className="grid grid-cols-[minmax(12rem,1fr)_10rem_7rem_11rem_4.5rem_4.5rem] items-center gap-3 py-1"
+    >
+      {/* QT-L2 (soi UX 22/12): không hiện mã DN_01_01; «NV» có chú thích. Soi UX dòng 18: lưới cột cố định, mỗi thông tin một cột,
+          nút Sửa cùng một cột ở mọi dòng, không rớt dòng khi tên dài. */}
+      <span className="min-w-0 font-medium">{c.name}</span>
+      <span className="flex flex-wrap gap-1">
+        {c.business_type && (
+          <span title="Nhóm con này đi kèm phiếu nghiệp vụ (phiếu giao bộ phận xử lý)">
+            <Tag>NV</Tag>
+          </span>
+        )}
+        {c.nature_code && <Tag>{c.nature_code === 'HO_TRO' ? 'Cần hỗ trợ' : 'Phản ánh'}</Tag>}
+      </span>
       <span className="text-caption">
         {catalogs.name('TICKET_PRIORITY', c.default_priority) ?? '—'}
       </span>
       <span className="text-caption">{catalogs.name('TICKET_TEAM', c.default_team) ?? '—'}</span>
-      {!c.is_active && <Tag>Ngừng</Tag>}
-      {canEdit && (
-        <Button
-          className="ml-auto"
-          onClick={() =>
-            open(
-              {
-                creating: false,
-                kind: c.kind,
-                parentCode: c.parent_code,
-                ticketType: c.ticket_type,
-              },
-              draftOf(c),
-            )
-          }
-        >
-          Sửa
-        </Button>
-      )}
+      <span>{!c.is_active && <Tag>Ngừng</Tag>}</span>
+      <span className="justify-self-end">
+        {canEdit && (
+          <Button
+            onClick={() =>
+              open(
+                {
+                  creating: false,
+                  kind: c.kind,
+                  parentCode: c.parent_code,
+                  ticketType: c.ticket_type,
+                },
+                draftOf(c),
+              )
+            }
+          >
+            Sửa
+          </Button>
+        )}
+      </span>
     </li>
   );
 

@@ -225,17 +225,19 @@ export function TicketSlaPage() {
             return (
               <li key={c.code} className="flex flex-wrap items-center gap-3">
                 <span className="w-56 shrink-0">{c.name}</span>
-                {removed ? (
-                  // Giữ bề rộng như ô nhập để nút «Hoàn tác» không nhảy chỗ.
-                  <span className="w-56 text-fg-muted">Bỏ hạn riêng (chưa lưu)</span>
-                ) : (
-                  hourInput(
-                    `Xử lý xong, ${c.name}`,
-                    c.resolve_hours_override ?? 0,
-                    typed ?? undefined,
-                    (v) => setOverride(c.code, v),
-                  )
-                )}
+                {/* Khung rộng cố định cho cả ô nhập lẫn dòng «chưa lưu»: nút «Bỏ hạn riêng»/«Hoàn tác» đứng yên một chỗ (soi UX CH-05). */}
+                <span className="w-56 shrink-0">
+                  {removed ? (
+                    <span className="text-fg-muted">Bỏ hạn riêng (chưa lưu)</span>
+                  ) : (
+                    hourInput(
+                      `Xử lý xong, ${c.name}`,
+                      c.resolve_hours_override ?? 0,
+                      typed ?? undefined,
+                      (v) => setOverride(c.code, v),
+                    )
+                  )}
+                </span>
                 {canEdit && (
                   <Button
                     onClick={() =>
