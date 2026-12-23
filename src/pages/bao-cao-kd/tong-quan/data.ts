@@ -6,6 +6,7 @@ import { rpc, useDb } from '../../../lib/db';
 import { statusOf, type Status } from '../charts/format';
 import type { ReportBranch } from '../reportContext';
 import { useReport } from '../reportContext';
+import { REPORT_QUERY_OPTIONS } from '../reportQuery';
 import { monthShort, shiftMonth, type Compare, type MonthKey } from '../reportNav';
 
 export type Num = number | null;
@@ -117,6 +118,7 @@ export function useT1Sections() {
   const results = useQueries({
     queries: API_SECTIONS.map((s) => ({
       queryKey: ['bckd', 'T1', s, period.from, period.to, cmp, refreshKey],
+      ...REPORT_QUERY_OPTIONS,
       queryFn: () =>
         rpc<SectionResult>(supabase, 'report_business', {
           p_tier: 'T1',
@@ -161,6 +163,7 @@ export function useCohort(target: CohortTarget, grain: CohortGrain) {
   const { refreshKey } = useReport();
   return useQuery({
     queryKey: ['bckd-cohort', 'T1', target, grain, refreshKey],
+    ...REPORT_QUERY_OPTIONS,
     queryFn: () =>
       rpc<CohortResult>(supabase, 'report_cohort', {
         p_tier: 'T1',
@@ -255,6 +258,26 @@ export function branchRates(
     close: ratio(steps.find((x) => x.step === 'CHOT')?.value),
     renew: ratio(m.M10_TAI_TUC?.by_branch?.find((r) => r.branch_id === id)?.value),
   };
+}
+
+/** Màn Cấu hình › Mục tiêu tháng (CH-10): lối «Nhập mục tiêu» của khối chưa có mục tiêu. */
+export const TARGET_SLUG = 'cau-hinh/muc-tieu-thang';
+
+/** Có ít nhất một cơ sở đã nhập mục tiêu. */
+export const hasTarget = (rows: { target: number | null }[]) => rows.some((x) => x.target != null);
+
+/**
+ * Chú thích dưới thanh tiến độ: chỉ gọi tên các vạch đang vẽ, đúng chữ ghi ở vạch (Soi UX báo cáo Lô 3, dòng 6: chú
+ * thích «Vạch xám: trung bình hệ thống» trong khi vạch xám đang vẽ là «Mục tiêu»).
+ */
+export function progressFoot(pace: number, withAvg: boolean): string {
+  return [
+    'Vạch «Mục tiêu»: đạt đủ mục tiêu',
+    pace < 1 ? 'vạch «Nhịp hôm nay»: phần mục tiêu lẽ ra đạt tới hôm nay' : null,
+    withAvg ? 'vạch «TB hệ thống»: cả công ty' : null,
+  ]
+    .filter(Boolean)
+    .join(' · ');
 }
 
 /**

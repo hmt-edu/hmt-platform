@@ -381,3 +381,11 @@ Luật R-GIO-06, 07, 09, 11, 12; R-GV-05. Sổ giờ (`deduct_session_hours`) kh
 - Sửa thẳng trên thân đang chạy (`pg_get_functiondef`), giữ bản vá của 1011, 1015. Chỉ mục dùng sẵn của `app.class_slot` (mig 100).
 - Giao diện: Lọc nâng cao thêm Giáo viên, Thứ, Phòng; danh sách Giáo viên, Phòng lấy theo cơ sở đang xem (hoặc cơ sở đã lọc) qua `list_class_form_options`. Chưa có Group By theo Giáo viên, Thứ.
 - Kiểm thử: `1016_lop_loc_giao_vien_thu_phong`, Vitest `classFilters.test.ts`.
+
+## Ghi danh: Cơ sở, Môn, Khối ở danh sách (migration 991, Soi UX Đào tạo dòng 39, 22/12)
+- `app.enrollment_list` trả thêm `branch_id`, `branch_code`, `subject_code`, `subject_name`, `grade_code`, `grade_name`. `p_filters` nhận `subject_code[]` (môn của ghi danh) và `grade_code[]`.
+- Khối của ghi danh = khối của lớp đang xếp (Chat chọn (a) 23:44 22/12). Ghi danh không có cột khối, gói có khoảng khối. Chưa có lớp thì khối trống: nhóm «Chưa có», không khớp lọc Khối.
+- `app.enrollment_group_counts` nhóm thêm theo `branch`, `subject`, `grade`. `app.enrollment_group_label` có nhãn cho ba trường này (Cơ sở bằng mã).
+- `app.enrollment_list` chép bản 980 (#1677: giờ tặng, ngày vào lớp, hết giờ dự kiến), `app.enrollment_group_counts` chép bản 957. Quyền, phạm vi cơ sở không đổi.
+- Giao diện GD-01: Filters Môn, Khối; Group By Cơ sở, Môn, Khối; cột Cơ sở, Môn, Khối ẩn mặc định (khung GD01 không vẽ), bật ở «Cột».
+- Kiểm thử: `supabase/tests/database/991_ghi_danh_co_so_mon_khoi.test.sql`, `src/pages/ghi-danh/enrollGroup.test.ts`.

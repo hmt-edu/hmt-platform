@@ -4,6 +4,7 @@ import { readIntSetting } from '../../../lib/auth/api';
 import { useQuery } from '@tanstack/react-query';
 import { rpc, useDb } from '../../../lib/db';
 import { useReport } from '../reportContext';
+import { REPORT_QUERY_OPTIONS } from '../reportQuery';
 
 export type DbStatus = 'TOT' | 'CHU_Y' | 'XAU' | null;
 export type DimRow = {
@@ -129,6 +130,7 @@ export function useT2Section<M>(
     queryKey,
     enabled: branch != null,
     // Giữ số cũ chỉ khi bấm Làm mới (refreshKey, vị trí 8); mọi khoá khác đổi thì chờ số mới.
+    ...REPORT_QUERY_OPTIONS,
     placeholderData: keepWithin(queryKey, [2, 3, 4, 5, 6, 7]), // allow-number: vị trí trong queryKey
     queryFn: () =>
       rpc<Section<M>>(supabase, 'report_business', {
@@ -167,6 +169,7 @@ export function useT2Cohort(target: CohortTarget, grain: CohortGrain) {
     queryKey,
     enabled: branch != null,
     // Đổi cơ sở thì chờ số mới; đổi nút Hẹn test / Đã test / Chốt, Ngày / Tuần / Tháng hay Làm mới thì giữ hình đang xem.
+    ...REPORT_QUERY_OPTIONS,
     placeholderData: keepWithin(queryKey, [3]), // allow-number: vị trí cơ sở trong queryKey
     queryFn: () =>
       rpc<CohortData>(supabase, 'report_cohort', {
@@ -304,6 +307,7 @@ export function useClassTable(limit: number, kind: ClassKind = null) {
     queryKey,
     enabled: branch != null,
     // Đổi cơ sở thì chờ số mới; Xem thêm, nút loại lớp hay Làm mới thì giữ bảng đang xem.
+    ...REPORT_QUERY_OPTIONS,
     placeholderData: keepWithin(queryKey, [2]), // allow-number: vị trí cơ sở trong queryKey
     queryFn: () =>
       rpc<{ total: number; row_total?: number; rows: ClassRow[] }>(supabase, 'report_class_table', {

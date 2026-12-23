@@ -3,11 +3,13 @@ import type { ReportBranch } from '../reportContext';
 import {
   branchRates,
   cmpLabelOf,
+  hasTarget,
   joinBranches,
   lossTable,
   mergeMetrics,
   num,
   pick,
+  progressFoot,
   ratio,
   reach,
   st,
@@ -96,5 +98,19 @@ describe('Tổng quan công ty: đổi khuôn số của report_business', () =>
     };
     expect(branchRates(m, 'b9')).toEqual({ close: 0.58, renew: 0.33 });
     expect(branchRates(m, 'khac')).toEqual({ close: null, renew: null });
+  });
+});
+
+// Soi UX báo cáo Lô 3 (dòng 6): chưa có mục tiêu thì không vẽ thanh rỗng; chú thích chỉ gọi tên vạch đang vẽ.
+describe('khối so mục tiêu', () => {
+  it('chưa cơ sở nào có mục tiêu thì là khối «chưa có mục tiêu»', () => {
+    expect(hasTarget([{ target: null }, { target: null }])).toBe(false);
+    expect(hasTarget([{ target: null }, { target: 100 }])).toBe(true);
+  });
+  it('chú thích theo đúng nhãn vạch, không nói vạch không vẽ', () => {
+    expect(progressFoot(0.7, true)).toBe(
+      'Vạch «Mục tiêu»: đạt đủ mục tiêu · vạch «Nhịp hôm nay»: phần mục tiêu lẽ ra đạt tới hôm nay · vạch «TB hệ thống»: cả công ty',
+    );
+    expect(progressFoot(1, false)).toBe('Vạch «Mục tiêu»: đạt đủ mục tiêu');
   });
 });
