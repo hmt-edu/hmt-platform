@@ -138,8 +138,10 @@ export function LogContactDialog({
         )}
       </Field>
       {problem(errors.result)}
+      {/* Soi UX KH-02 d6 (Code F 10:11): Kênh, Kết quả vẽ «*» bằng Field, còn Nội dung, Hẹn lần sau ghi «*» trong chữ: hai kiểu, khác màu. Gom về Field. */}
       <TextAreaField
-        label="Nội dung *"
+        label="Nội dung"
+        required
         placeholder="Nội dung trao đổi"
         value={draft.body}
         onChange={(e) => setDraft((d) => ({ ...d, body: e.target.value }))}
@@ -147,7 +149,8 @@ export function LogContactDialog({
       {problem(errors.body)}
       <div className="grid grid-cols-2 gap-3">
         <DateInput
-          label={requiresNext ? 'Hẹn lần sau *' : 'Hẹn lần sau (không bắt buộc)'}
+          label={requiresNext ? 'Hẹn lần sau' : 'Hẹn lần sau (không bắt buộc)'}
+          required={requiresNext}
           value={draft.nextDate}
           onChange={(d) => setDraft((s) => ({ ...s, nextDate: d }))}
         />

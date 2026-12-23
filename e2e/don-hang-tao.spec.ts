@@ -110,6 +110,9 @@ test('Báo giá Đã gửi: Chuyển thành đơn mở form trắng, bỏ dòng 
   const linesTable = page.getByRole('table', { name: 'Dòng đơn' });
   await expect(linesTable.getByRole('columnheader', { name: 'Ưu đãi %' })).toBeVisible();
   await expect(linesTable.getByRole('columnheader', { name: 'Giảm', exact: true })).toBeVisible();
+  // Code F 10:11 23/12: «220.000 đ» gãy hai dòng. Ô tiền đầu tiên của dòng (Đơn giá) không gãy.
+  const price = rows.nth(1).getByRole('cell').filter({ hasText: /\d đ$/ }).first();
+  await expect(price).toHaveCSS('white-space', 'nowrap');
   const before = (await rows.count()) - 1;
   expect(before).toBeGreaterThan(0);
   await page.getByRole('button', { name: 'Bỏ dòng 1 khỏi đơn' }).click();
