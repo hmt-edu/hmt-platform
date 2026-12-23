@@ -61,7 +61,8 @@ set search_path = ''
 as $$
 declare
   c app.class;
-  v_today date := (now() at time zone 'Asia/Ho_Chi_Minh')::date;
+  -- Mốc hôm nay chung của hệ thống (app.vn_today, mig 999); giờ hiện tại cùng múi giờ Việt Nam.
+  v_today date := app.vn_today();
   v_now time := (now() at time zone 'Asia/Ho_Chi_Minh')::time;
   v_from date := date_trunc('month', coalesce(p_month, v_today))::date;
   v_to date := (date_trunc('month', coalesce(p_month, v_today)) + interval '1 month - 1 day')::date;
@@ -168,7 +169,10 @@ as $$
     from pick p;
 $$;
 
+-- Quyền gọi: chỉ session_request_planner (kiểm SESSION · Tạo bên trong). Năm hàm con là security definer, không tự kiểm quyền, nên
+-- thu cả của authenticated (mặc định hệ thống cấp execute cho authenticated, xem mig 577, 978), như write_attendance_ops (685), user_in_branch (861).
 revoke execute on function app.request_teacher_busy(uuid, date, time, time), app.request_free_room(uuid, date, time, time, uuid),
-  app.session_request_planner(uuid, date, uuid, date, time, time), app.request_planner_sessions(uuid, date, date),
-  app.request_planner_clash(uuid, date, time, time), app.request_planner_suggestions(app.class, uuid, date, date, date, time) from public, anon;
+  app.request_planner_sessions(uuid, date, date), app.request_planner_clash(uuid, date, time, time),
+  app.request_planner_suggestions(app.class, uuid, date, date, date, time) from public, anon, authenticated;
+revoke execute on function app.session_request_planner(uuid, date, uuid, date, time, time) from public, anon;
 grant execute on function app.session_request_planner(uuid, date, uuid, date, time, time) to authenticated;

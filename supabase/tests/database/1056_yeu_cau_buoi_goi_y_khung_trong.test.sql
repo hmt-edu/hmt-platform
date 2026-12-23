@@ -24,35 +24,42 @@ end $$;
 create function pg_temp.uid(p_key text) returns uuid language plpgsql stable as $$ begin return (select id from pg_temp.u where key = p_key); end $$;
 grant execute on all functions in schema pg_temp to public;
 
--- Lớp thử: lớp đã duyệt có ca đang dùng có giáo viên; một buổi Nháp/Đã chốt sắp tới của chính giáo viên đó để thử trùng giờ.
-create temp table k (class_id uuid, branch_id uuid, other_branch uuid, teacher_id uuid, s_date date, s_start time, s_end time);
-grant select on k to public;
-insert into k
-select c.id, c.branch_id, (select b.id from app.branch b where b.id <> c.branch_id order by b.code limit 1), sl.teacher_id,
-       s.session_date, s.start_time, s.end_time
-  from app.class c
-  join app.class_slot sl on sl.class_id = c.id and sl.is_active and sl.teacher_id is not null
-  join app.class_session s on s.teacher_id = sl.teacher_id and s.status_code in ('NHAP', 'DA_CHOT') and s.session_date >= current_date
- where c.status_code = 'DA_DUYET'
- order by s.session_date, c.code
- limit 1;
-select ok((select class_id from k) is not null, 'Dữ liệu mẫu có lớp đã duyệt, có Time Table và buổi sắp tới của giáo viên');
-
 -- ---------- Người dùng giả ----------
 create temp table u (key text primary key, id uuid not null default gen_random_uuid());
-insert into u (key) values ('admin'), ('bm_khac');
+insert into u (key) values ('admin'), ('bm1'), ('bm_khac');
 grant select on u to authenticated;
 insert into auth.users (id, aud, role, email) select id, 'authenticated', 'authenticated', key || '@p1056.hoamatoan.invalid' from u;
 insert into app.user_account (id, display_name, login_name, branch_id, must_change_password)
-select u.id, 'Giả ' || u.key, u.key || '@p1056.hoamatoan.invalid',
-       case when u.key = 'admin' then (select branch_id from k) else (select other_branch from k) end, false from u;
+select u.id, 'Giả ' || u.key, u.key || '@p1056.hoamatoan.invalid', (select id from app.branch where code = v.cs), false
+  from u join (values ('admin', 'CS1'), ('bm1', 'CS1'), ('bm_khac', 'CS5')) as v (key, cs) on v.key = u.key;
 insert into app.user_role (user_id, role_code)
-select u.id, v.role from u join (values ('admin', 'ADMIN'), ('bm_khac', 'BRANCH_MANAGER')) as v (key, role) on v.key = u.key;
+select u.id, v.role from u join (values ('admin', 'ADMIN'), ('bm1', 'BRANCH_MANAGER'), ('bm_khac', 'BRANCH_MANAGER')) as v (key, role) on v.key = u.key;
+
+-- Lớp thử riêng của bài (dữ liệu mẫu CI không có lớp): CS1, ca thứ Hai 18:00–19:30, giáo viên bm1, buổi đầu hai tuần sau; duyệt thì sinh buổi.
+create temp table k (class_id uuid, branch_id uuid, teacher_id uuid, s_date date, s_start time, s_end time);
+grant all on k to public;
+create function pg_temp.mkclass() returns void language plpgsql as $$
+declare v jsonb; v_mon date := (date_trunc('week', current_date) + interval '14 days')::date;
+begin
+  v := app.create_class(jsonb_build_object('branch_id', (select id from app.branch where code = 'CS1'), 'year_code', '2627', 'subject_code', 'TOAN',
+    'grade_code', 'K09', 'class_type_code', 'CB', 'level_code', 'A', 'max_students', 5, 'start_date', v_mon, 'total_sessions', 4,
+    'slots', jsonb_build_array(jsonb_build_object('weekday', 1, 'start_time', '18:00', 'end_time', '19:30', 'repeat_weeks', 1,
+                                                  'first_date', v_mon, 'teacher_id', pg_temp.uid('bm1')))));
+  perform app.transition_class((v ->> 'id')::uuid, 'DA_TRINH');
+  perform app.transition_class((v ->> 'id')::uuid, 'DA_XAC_NHAN');
+  perform app.transition_class((v ->> 'id')::uuid, 'DA_DUYET');
+  insert into pg_temp.k select (v ->> 'id')::uuid, (select id from app.branch where code = 'CS1'), pg_temp.uid('bm1'),
+    (select min(session_date) from app.class_session where class_id = (v ->> 'id')::uuid), '18:00', '19:30';
+end $$;
+grant execute on all functions in schema pg_temp to public;
+
+set local role authenticated;
+select pg_temp.claims(pg_temp.uid('bm1'), 'aal1');
+select pg_temp.mkclass();
+select ok((select s_date from k) is not null, 'Lớp thử đã duyệt, có Time Table và đã sinh buổi của giáo viên');
 
 create temp table r (k text primary key, v jsonb);
 grant all on r to public;
-
-set local role authenticated;
 select pg_temp.claims(pg_temp.uid('admin'), 'aal2');
 
 -- ---- Trùng giờ giáo viên: báo ngay ở giờ đang chọn ----
@@ -94,7 +101,7 @@ select ok(not exists (
   'Giờ gợi ý lấy từ Time Table của lớp');
 select ok(not exists (
   select from jsonb_array_elements((select v from r where k = 'goi_y') -> 'suggestions') x
-   where (x ->> 'date')::date = (now() at time zone 'Asia/Ho_Chi_Minh')::date
+   where (x ->> 'date')::date = app.vn_today()
      and (x ->> 'start_time')::time <= (now() at time zone 'Asia/Ho_Chi_Minh')::time),
   'Hôm nay thì bỏ giờ đã qua');
 select ok(not exists (
@@ -115,7 +122,17 @@ select is(pg_temp.err($$select app.session_request_planner(gen_random_uuid(), nu
 select pg_temp.claims(pg_temp.uid('bm_khac'), 'aal1');
 select is(pg_temp.err($$select app.session_request_planner((select class_id from k), null, null, null, null, null)$$), 'HMT_KHONG_CO_QUYEN',
   'Trưởng cơ sở khác không xem được lịch, gợi ý của lớp cơ sở này');
-select is(pg_temp.err($$select app.request_teacher_busy(null, current_date, '00:00', '01:00')$$), '42501', 'Hàm nội bộ không gọi thẳng được');
+-- Hàm con nội bộ (security definer, không tự kiểm quyền): người đăng nhập gọi thẳng qua rpc phải bị từ chối.
+select is(pg_temp.err($$select app.request_teacher_busy((select teacher_id from k), current_date, '00:00', '23:59')$$), '42501',
+  'Gọi thẳng request_teacher_busy bị từ chối (không lộ buổi của cơ sở khác)');
+select is(pg_temp.err($$select app.request_planner_sessions((select class_id from k), current_date - 31, current_date + 31)$$), '42501',
+  'Gọi thẳng request_planner_sessions bị từ chối');
+select is(pg_temp.err($$select app.request_free_room((select branch_id from k), current_date, '00:00', '01:00', null)$$), '42501',
+  'Gọi thẳng request_free_room bị từ chối');
+select is(pg_temp.err($$select app.request_planner_clash((select teacher_id from k), current_date, '00:00', '23:59')$$), '42501',
+  'Gọi thẳng request_planner_clash bị từ chối');
+select is(pg_temp.err($$select app.request_planner_suggestions(c, null, current_date, current_date, current_date, '00:00') from app.class c limit 1$$), '42501',
+  'Gọi thẳng request_planner_suggestions bị từ chối');
 
 select * from finish();
 rollback;

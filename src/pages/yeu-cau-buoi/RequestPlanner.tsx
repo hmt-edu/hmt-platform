@@ -69,7 +69,6 @@ export function RequestPlannerPanel({
                     {d !== null && (
                       <button
                         type="button"
-                        aria-label={`${formatDateWeekday(d)}${busy.has(d) ? ', lớp có buổi' : ''}`}
                         aria-pressed={d === date}
                         onClick={() => onPickDate(d)}
                         className={cn(
@@ -82,6 +81,10 @@ export function RequestPlannerPanel({
                         )}
                       >
                         {Number(d.slice(-2))}
+                        {/* Chữ hiện là số ngày; máy đọc màn hình đọc thêm thứ, ngày đủ (nhãn chứa chữ hiện, axe label-content-name-mismatch). */}
+                        <span className="sr-only">
+                          {` ${formatDateWeekday(d)}${busy.has(d) ? ', lớp có buổi' : ''}`}
+                        </span>
                       </button>
                     )}
                   </td>
