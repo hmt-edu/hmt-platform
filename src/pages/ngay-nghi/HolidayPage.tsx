@@ -22,6 +22,7 @@ import { Checkbox, Field, TextField } from '../../ui/Field';
 import { DateInput } from '../../ui/Inputs';
 import { LineTable } from '../../ui/LineTable';
 import { Select } from '../../ui/Overlays';
+import { PageFrame } from '../../ui/PageHeader';
 import { useToast } from '../../ui/toastContext';
 import { buildHolidayConfig } from './holidayConfig';
 import { EMPTY_HOLIDAY_STATE, buildHolidayFilters, holidaySortParam } from './holidayFilters';
@@ -116,8 +117,9 @@ export function HolidayPage() {
   );
   const config = buildHolidayConfig(access, branchCode, actions);
 
+  // Bọc PageFrame như các màn Cấu hình khác (e2e khung-trang-cau-hinh: cùng lề, cùng mép phải).
   return (
-    <>
+    <PageFrame>
       <ListScreen
         config={config}
         state={state}
@@ -177,7 +179,7 @@ export function HolidayPage() {
         />
       )}
       {viewing && <SessionsDialog group={viewing} onClose={() => setViewing(null)} />}
-    </>
+    </PageFrame>
   );
 }
 
