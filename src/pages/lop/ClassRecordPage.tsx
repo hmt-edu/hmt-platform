@@ -392,6 +392,8 @@ function ClassView({ record }: { record: ClassRecord }) {
               : pending.description
           }
           confirmLabel={pending.label}
+          // Soi UX Đào tạo dòng 21: «Quay lại», không «Huỷ» cạnh hành động «Huỷ lớp».
+          cancelLabel="Quay lại"
           tone={pending.danger ? 'danger' : 'primary'}
           busy={busy}
           error={error}

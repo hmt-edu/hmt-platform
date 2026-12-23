@@ -228,13 +228,13 @@ export function EnrollmentRecordPage() {
               Quỹ giờ
             </h3>
             <dl className="grid grid-cols-2 gap-3 lg:grid-cols-5">
-              <HourTile label="Giờ cấp" value={formatNumber(hours.granted)} />
-              <HourTile label="Giờ tặng" value={formatNumber(hours.gifted)} />
-              <HourTile label="Đã học" value={formatNumber(hours.used)} />
-              {/* Mig 980 (Soi UX GD-02 dòng 29): Cấp + Tặng − Học ± Điều chỉnh = Còn lại. */}
+              <HourTile label="Giờ cấp" value={`${formatNumber(hours.granted)} giờ`} />
+              <HourTile label="Giờ tặng" value={`${formatNumber(hours.gifted)} giờ`} />
+              <HourTile label="Đã học" value={`${formatNumber(hours.used)} giờ`} />
+              {/* Mig 980 (Soi UX GD-02 dòng 29): Cấp + Tặng − Học ± Điều chỉnh = Còn lại. Mỗi ô ghi đơn vị «giờ» như ô Còn lại (dòng 34). */}
               <HourTile
                 label="Điều chỉnh"
-                value={`${(hours.adjusted ?? 0) > 0 ? '+' : ''}${formatNumber(hours.adjusted ?? 0)}`}
+                value={`${(hours.adjusted ?? 0) > 0 ? '+' : ''}${formatNumber(hours.adjusted ?? 0)} giờ`}
               />
               <HourTile label="Còn lại" value={`${formatNumber(hours.remaining)} giờ`} highlight />
             </dl>
