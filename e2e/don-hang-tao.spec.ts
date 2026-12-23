@@ -262,7 +262,7 @@ test('Tạo đơn: «Thêm quà tặng» nhóm Giờ học, sản phẩm thêm D
     const line = page.getByRole('rowgroup', { name: 'Dòng 2' });
     await expect(page.getByRole('button', { name: 'Gói dòng 2' })).toHaveText('Lớp chung Toán 9');
     await expect(line.getByText(`Tặng thử ${setup.mark}`)).toBeVisible();
-    await expect(line.getByText(/100% \(áp đúng mức\)/)).toBeVisible();
+    await expect(line.getByText(`Tặng thử ${setup.mark} 100%`, { exact: true })).toBeVisible();
   } finally {
     await db.query(`update app.discount_policy set is_active = false where code = $1`, [code]);
     await db.end();
