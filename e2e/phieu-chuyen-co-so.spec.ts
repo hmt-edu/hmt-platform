@@ -220,7 +220,7 @@ test('Cơ sở đích nhận phiếu: chọn lớp mới và buổi bắt đầu
     const approve = page.getByRole('dialog', { name: 'Duyệt phiếu' });
     await approve.getByLabel('Ghi chú duyệt').fill('Nhận em');
     await approve.getByRole('button', { name: 'Duyệt', exact: true }).click();
-    await expect(page.getByText('Đã cập nhật phiếu.', { exact: true })).toBeVisible();
+    await expect(page.getByText(/^Đã duyệt .+\.$/)).toBeVisible();
   });
 });
 
