@@ -114,8 +114,8 @@ export function buildCampaignConfig(opts: {
           );
         },
       },
-      // Cột khoá luôn đứng đầu (visibleColumnKeys) nên chỉ khoá Tên; Tình trạng, Thao tác giữ thứ tự khai báo, ở cuối.
-      { key: 'actions', label: 'Thao tác', render: rowAction },
+      // Cột khoá luôn đứng đầu (visibleColumnKeys) nên chỉ khoá Tên; Tình trạng giữ thứ tự khai báo; Thao tác khoá và luôn đứng cuối (pinEnd).
+      { key: 'actions', label: 'Thao tác', locked: true, pinEnd: true, render: rowAction },
     ],
     quickGroups: [
       {

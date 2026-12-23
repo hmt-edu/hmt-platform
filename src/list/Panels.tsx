@@ -18,6 +18,7 @@ import {
   setGroupDateLevel,
   sortByLabel,
   toggleGroupKey,
+  lockedColumnKeys,
   visibleColumnKeys,
 } from './state';
 import {
@@ -263,10 +264,12 @@ export function ColumnsPanel<Row>({
 }) {
   const visible = visibleColumnKeys(config, state);
   const locked = config.columns.filter((c) => c.locked);
-  // Danh sách hiển thị: cột đang hiện theo thứ tự, rồi các cột đang ẩn theo khai báo.
+  const pinned = lockedColumnKeys(config);
+  // Danh sách hiển thị: cột đang hiện theo thứ tự, rồi các cột đang ẩn theo khai báo; cột khoá `pinEnd` ở cuối cùng.
   const order = [
-    ...visible,
+    ...visible.filter((k) => !pinned.end.includes(k)),
     ...config.columns.filter((c) => !visible.includes(c.key)).map((c) => c.key),
+    ...pinned.end,
   ];
   const [dragging, setDragging] = useState<string | null>(null);
 
@@ -285,8 +288,8 @@ export function ColumnsPanel<Row>({
     const next = [...order];
     next.splice(from, 1);
     next.splice(to, 0, key);
-    // Cột khoá luôn đứng đầu: không cho chen lên trên chúng.
-    if (to < locked.length) return;
+    // Cột khoá đứng đầu, cột khoá `pinEnd` đứng cuối: không cho chen qua chúng.
+    if (to < pinned.start.length || to >= order.length - pinned.end.length) return;
     commit(next, visible);
   };
   const drop = (event: DragEvent, targetKey: string) => {

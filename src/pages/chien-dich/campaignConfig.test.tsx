@@ -41,7 +41,7 @@ describe('danh sách Chiến dịch (khung SOI2_TS08)', () => {
       'Tỉ lệ chuyển đổi',
       'Ngày chạy',
       'Tình trạng',
-      // Cột thao tác có nhãn để bật, tắt được ở nút Cột (không khoá nữa).
+      // Cột thao tác có nhãn (hiện ở nút Cột, khoá, luôn đứng cuối).
       'Thao tác',
     ]);
   });
