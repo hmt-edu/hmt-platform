@@ -107,3 +107,9 @@ Phần này thay các câu ở trên về «chỉ L6», «một đơn đang số
 - `app.upsale_enrollments` (chép bản 712): Môn lấy theo lớp trước, ghi danh sau, để bản ghi phiếu khớp dòng danh sách (`app.upsale_row_extra`, mig 710).
 - Giao diện TT-01: cột Phụ huynh, Môn, Liên hệ gần nhất hiện dữ liệu có sẵn từ mig 710 (trước đây luôn «—»); lọc nhanh «Tình trạng: Đang mở».
 - Kiểm thử: `983_tai_tuc_dang_mo_mon_theo_lop`.
+
+## Mig 1042: hết giờ dự kiến của phiếu khi lịch chưa đủ (Soi UX CSKH vòng hai, 23/12/2026)
+- `app.upsale_live` (vá thân bản 863): lịch buổi đã sinh đủ giờ còn thì lấy ngày buổi đó; chưa đủ thì ước tính theo Time Table của lớp (`app.class_timetable_end`, như mig 980); không có cả hai thì trống. Dùng cho danh sách TT-01, Kanban, hồ sơ TT-02, lọc và nhóm theo tháng (Campaign).
+- Đợt quét sinh phiếu (`app.upsale_candidates`, ngưỡng `upsale_days_left_threshold`) **không đổi**: vẫn chỉ theo lịch buổi thật (Chat chọn phương án chỉ đọc, 13:33).
+- Giao diện: còn 0 giờ thì ô «Hết giờ dự kiến» ghi «Đã hết giờ» thay ô trống.
+- Kiểm thử: `1042_tai_tuc_het_gio_cong_no_sdt`.

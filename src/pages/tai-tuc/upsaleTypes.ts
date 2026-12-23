@@ -151,3 +151,17 @@ export type UpsaleOrderRow = {
   total_amount: number;
   created_at: string;
 };
+
+/**
+ * Chữ ô «Hết giờ dự kiến» của phiếu tái tục (TT-01, thẻ Kanban, TT-02). Máy chủ (mig 1042) trả ngày theo lịch buổi thật, thiếu thì
+ * ước tính theo Time Table; còn 0 giờ thì không có ngày: ghi «Đã hết giờ» thay ô trống. Chưa có giờ hay lịch thì null.
+ */
+export function upsaleEndText(
+  hoursLeft: number | null,
+  endDate: string | null,
+  format: (d: string) => string,
+): string | null {
+  if (endDate) return format(endDate);
+  if (hoursLeft !== null && hoursLeft <= 0) return 'Đã hết giờ';
+  return null;
+}
