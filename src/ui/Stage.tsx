@@ -73,7 +73,8 @@ export function StageBar({
           const blocked = isPast && forwardOnly;
           const locked = step.lockedReason !== undefined && !isCurrent;
           // Rút gọn: chỉ bước hiện tại và bước kế hiện tên; tên vẫn nằm trong nhãn đọc (sr-only) và chú giải khi rê.
-          const showLabel = !abbreviate || index < 0 || i === index || i === index + 1;
+          // Bản ghi ở nhánh đóng ngoài dải (index < 0, ví dụ phiếu Không tái tục) thì chỉ bước đầu hiện tên, dải không tràn ngang.
+          const showLabel = !abbreviate || i === index || i === index + 1;
           const fullName = `${showCode ? `${step.code} ` : ''}${step.fullLabel ?? step.label}`;
           // Mũi tên: bước đầu phẳng bên trái, các bước sau lõm vào và chồng nhẹ lên bước trước.
           const shape =
