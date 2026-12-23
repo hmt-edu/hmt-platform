@@ -89,7 +89,7 @@ export function buildParentConfig(branches: Option[], canMoney = false): ListCon
       {
         key: 'phone',
         label: 'SĐT',
-        render: (r) => <span className="tabular">{formatPhone(r.phone)}</span>,
+        render: (r) => <span className="tabular whitespace-nowrap">{formatPhone(r.phone)}</span>,
       },
       { key: 'children', label: 'Số con', numeric: true, render: (r) => r.children_count },
     ],
@@ -189,7 +189,9 @@ export function buildStudentConfig(branches: Option[], grades: Option[]): ListCo
         key: 'phone',
         label: 'SĐT phụ huynh',
         render: (r) => (
-          <span className="tabular">{r.parent_phone ? formatPhone(r.parent_phone) : '—'}</span>
+          <span className="tabular whitespace-nowrap">
+            {r.parent_phone ? formatPhone(r.parent_phone) : '—'}
+          </span>
         ),
       },
     ],
