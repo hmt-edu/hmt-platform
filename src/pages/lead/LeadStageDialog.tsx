@@ -19,6 +19,8 @@ type Props = {
   stageCode: string;
   options: Option[];
   onSubmit: (substage: string) => Promise<void>;
+  /** Nhóm con chọn sẵn khi mở từ một lối tắt (vd nút «Chuyển sang C4C» của hộp chặn Tạo cơ hội); không có trong danh sách thì để trống. */
+  initialSubstage?: string | undefined;
 };
 
 /** Mỗi lần mở là một biểu mẫu mới. */
@@ -26,8 +28,18 @@ export function LeadStageDialog(props: Props) {
   return props.open ? <Form {...props} /> : null;
 }
 
-function Form({ onOpenChange, subtitle, stageLabel, stageCode, options, onSubmit }: Props) {
-  const [substage, setSubstage] = useState('');
+function Form({
+  onOpenChange,
+  subtitle,
+  stageLabel,
+  stageCode,
+  options,
+  onSubmit,
+  initialSubstage,
+}: Props) {
+  const [substage, setSubstage] = useState(() =>
+    initialSubstage && options.some((o) => o.value === initialSubstage) ? initialSubstage : '',
+  );
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
 

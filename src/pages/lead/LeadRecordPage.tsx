@@ -207,6 +207,8 @@ function LeadRecordView({ record }: { record: LeadRecord | null }) {
   const [oppOpen, setOppOpen] = useState(false);
   // Giai đoạn đang chờ chọn nhóm con (R-CRM-41): mở hộp chọn Sub-stage.
   const [stagePick, setStagePick] = useState<string | null>(null);
+  // Nhóm con chọn sẵn của hộp chuyển giai đoạn khi mở từ lối tắt «Chuyển sang C4C» (Soi UX rà Sale 23/12).
+  const [stagePickSub, setStagePickSub] = useState<string | undefined>(undefined);
   const [moving, setMoving] = useState<AppointmentRow | null>(null);
   const [canceling, setCanceling] = useState<UpcomingAppointment | null>(null);
   const [cancelBusy, setCancelBusy] = useState(false);
@@ -403,7 +405,8 @@ function LeadRecordView({ record }: { record: LeadRecord | null }) {
   }
 
   // Chọn giai đoạn: có nhóm con chọn tay thì hỏi nhóm con trước (R-CRM-41), không thì đổi luôn.
-  function requestStage(stage: string) {
+  function requestStage(stage: string, preferSubstage?: string) {
+    setStagePickSub(preferSubstage);
     if (record && blocksBackToFirst(record.stage_code, stage, record.opportunities_total > 0)) {
       toast({ tone: 'danger', title: BACK_TO_FIRST_BLOCKED });
       return;
@@ -651,7 +654,7 @@ function LeadRecordView({ record }: { record: LeadRecord | null }) {
                   {
                     text: CREATE_OPP_BLOCKED_REASON,
                     goLabel: 'Chuyển sang C4C',
-                    onGo: () => requestStage('C4'),
+                    onGo: () => requestStage('C4', 'C4C'),
                   },
                 ]}
               >
@@ -1374,6 +1377,7 @@ function LeadRecordView({ record }: { record: LeadRecord | null }) {
           stageLabel={codeAndName(stagePick, catalogs.name('LEAD_STAGE', stagePick))}
           stageCode={stagePick}
           options={selectableSubstages(catalogs, stagePick)}
+          initialSubstage={stagePickSub}
           onSubmit={(substage) => moveStage(stagePick, substage, true)}
         />
       )}
