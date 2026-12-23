@@ -122,7 +122,8 @@ for (const width of [1280, 1440]) {
     await enterAs(page, 'mkt.cs3');
     for (const path of [T1, T2]) {
       await page.goto(path);
-      const back = page.getByRole('link', { name: 'Về CRM' });
+      // Nút ở thanh trên (khung chính); thanh bên cũng có link «Về CRM».
+      const back = page.getByRole('main').getByRole('link', { name: 'Về CRM' });
       await expect(back).toBeVisible();
       const box = await back.boundingBox();
       expect(box?.height ?? 0).toBeLessThanOrEqual(40);
