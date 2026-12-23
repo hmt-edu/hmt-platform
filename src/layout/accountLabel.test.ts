@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { accountLabel } from './accountLabel';
+import { accountLabel, teacherRoleLines } from './accountLabel';
 
 describe('accountLabel (nhãn nút tài khoản, luật label-content-name-mismatch)', () => {
   it('dạng đầy đủ: chứa cả tên và dòng vai trò đang hiện trên nút', () => {
@@ -18,5 +18,14 @@ describe('accountLabel (nhãn nút tài khoản, luật label-content-name-misma
   });
   it('vẫn khớp bài đăng nhập: có «(giả)» rồi kết thúc bằng «Tài khoản»', () => {
     expect(accountLabel('Quản trị (giả)', ['Admin', 'CS5'], false)).toMatch(/\(giả\).*Tài khoản$/);
+  });
+});
+
+// Chat 15:12 23/12: cổng Giáo viên viết cứng «Giáo viên», trợ giảng cũng thấy «Giáo viên».
+describe('dòng vai cổng Giáo viên', () => {
+  it('theo vai thật: trợ giảng ghi «Trợ giảng»; nhiều vai nối bằng dấu phẩy; chưa có vai thì không ghi', () => {
+    expect(teacherRoleLines(['Trợ giảng'])).toEqual(['Trợ giảng']);
+    expect(teacherRoleLines(['Giáo viên', 'CSKH'])).toEqual(['Giáo viên, CSKH']);
+    expect(teacherRoleLines([])).toEqual([]);
   });
 });

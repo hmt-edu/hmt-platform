@@ -1,17 +1,18 @@
-// Thẻ lớp của Kanban LOP-01 (khuôn K04): mã, môn và khối, giáo viên, cơ sở, sĩ số, nhóm, vận hành.
+// Thẻ lớp của Kanban LOP-01 (khuôn K04): tên hiển thị, mã, giáo viên, cơ sở, sĩ số, nhóm, vận hành.
 import { Link } from 'react-router';
 import { Code } from '../../ui/Data';
 import { classPath } from './classConfig';
+import { classDisplayName } from './classLabels';
 import { OPERATING_LABEL, type ClassRow } from './classTypes';
 
 export function ClassCard({ row }: { row: ClassRow }) {
   return (
     <div className="flex flex-col gap-1">
-      <Code>{row.code}</Code>
-      <Link to={classPath(row.id)} className="font-medium text-link hover:underline">
-        {row.subject_name ?? row.subject_code} {row.grade_code.replace(/^K0?/, '')}
-        {row.level_name ? ` · ${row.level_name}` : ''}
+      {/* Soi UX LOP-01 dòng 16 (khung SOI2_LOP01_kanban): tên hiển thị chung ở trên, mã lớp ở dưới. */}
+      <Link to={classPath(row.id)} className="font-semibold text-link hover:underline">
+        {classDisplayName(row)}
       </Link>
+      <Code>{row.code}</Code>
       <span className="text-caption text-fg-muted">
         {[
           row.teacher_names,

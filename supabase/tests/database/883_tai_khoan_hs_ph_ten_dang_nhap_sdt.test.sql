@@ -42,6 +42,9 @@ insert into app.parent (code, full_name, phone, branch_id) values
   ('PH883002', 'Phụ huynh Tám Hai', '12345', (select id from app.branch where code = 'CS1'));
 insert into app.student (code, parent_id, full_name, birth_year, branch_id) select c.code, (select id from app.parent where code = c.pcode), c.name, 2012,
   (select id from app.branch where code = 'CS1') from (values ('HS883001', 'PH883001', 'Em Tám Một'), ('HS883002', 'PH883001', 'Em Tám Hai'), ('HS883003', 'PH883002', 'Em Tám Ba')) as c (code, pcode, name);
+-- Mig 1053: chỉ cấp cho em có ghi danh đang hiệu lực.
+insert into app.enrollment (code, student_id, parent_id, branch_id, subject_code)
+select 'GD' || s.code, s.id, s.parent_id, s.branch_id, 'TOAN' from app.student s where s.code like 'HS883%';
 
 -- ===== Luật: chỉ Admin =====
 select pg_temp.claims(pg_temp.uid('sales1'), 'aal1');
