@@ -96,7 +96,7 @@ export function SessionRequestCreatePage() {
 
   if (classes.isPending && classes.data === undefined) return <Spinner />;
   return (
-    <div className="mx-auto flex max-w-2xl flex-col gap-4">
+    <div className="flex max-w-3xl flex-col gap-4">
       <RequestStage />
       <h1 className="text-h2">Tạo yêu cầu buổi củng cố</h1>
       <p className="text-body text-fg-muted">

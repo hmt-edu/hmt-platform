@@ -22,7 +22,11 @@ test('BUOI-02: CSKH có Hoàn thành tay, không có Nhập thay; chưa đủ th
   await page.goto(`/crm/buoi-hoc/${seed.chot}`);
   await expect(page.getByRole('button', { name: 'Nhập thay' })).toHaveCount(0);
   await page.getByRole('button', { name: 'Hoàn thành tay' }).click();
-  await expect(page.getByText('Chưa chuyển Hoàn thành được. Còn thiếu:')).toBeVisible();
+  // Soi UX BUOI-02 dòng 51: điều còn thiếu hiện trong hộp thoại, không chèn khối vàng thứ hai.
+  const missing = page.getByRole('alertdialog', { name: 'Chưa hoàn thành được buổi này' });
+  await expect(missing.getByText('Còn thiếu:')).toBeVisible();
+  await missing.getByRole('button', { name: 'Đóng', exact: true }).click();
+  await expect(missing).toHaveCount(0);
 });
 
 test('BUOI-02: Trưởng cơ sở nhập thay điểm danh kèm lý do; bản ghi hiện lượt nhập thay', async ({
