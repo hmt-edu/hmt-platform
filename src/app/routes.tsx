@@ -1168,13 +1168,15 @@ export const routes: RouteObject[] = [
             ),
           },
           {
-            path: 'cau-hinh/chien-dich',
+            path: 'chien-dich',
             element: (
-              <GatedCrmEntry slug="cau-hinh/chien-dich">
+              <GatedCrmEntry slug="chien-dich">
                 <CampaignPage />
               </GatedCrmEntry>
             ),
           },
+          // Đường cũ (trước Soi UX 2, 23/12): giữ cho dấu trang cũ.
+          { path: 'cau-hinh/chien-dich', element: <Navigate to="/crm/chien-dich" replace /> },
           {
             path: 'bao-cao/tong-quan',
             element: (

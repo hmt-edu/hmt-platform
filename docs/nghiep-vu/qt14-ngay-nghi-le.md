@@ -29,6 +29,6 @@ Giao diện: nút «Thêm» mở hộp Từ ngày, Đến ngày (trống = một
 
 | Hàm | Ai | Việc |
 | --- | --- | --- |
-| `list_holidays(bộ lọc, sắp xếp, số dòng, bỏ qua)` | HOLIDAY · Xem | Chỉ đọc. Mỗi dòng một lần thêm (chung `batch_id`) hoặc một ngày thêm lẻ: từ, đến, tên, các cơ sở (rỗng = mọi cơ sở), đang dùng, số ngày. Lọc `q` (tên), `status` (DANG_DUNG, NGUNG), `scope` ('ALL' hoặc id cơ sở), `from`/`to` (dòng chạm khoảng); sắp `date_asc` (mặc định), `date_desc`, `name_asc`; phân trang `list_page_size_default`/`max`. |
+| `list_holidays(bộ lọc, sắp xếp, số dòng, bỏ qua)` | HOLIDAY · Xem | Chỉ đọc. Mỗi dòng một lần thêm (chung `batch_id`) hoặc một ngày thêm lẻ: từ, đến, tên, các cơ sở (rỗng = mọi cơ sở), đang dùng, số ngày. Lọc `q` (tên), `status` (DANG_DUNG, NGUNG), `scope` ('ALL' = chỉ ngày chung; id cơ sở = ngày của cơ sở đó và ngày chung), `from`/`to` (dòng chạm khoảng); sắp `date_asc` (mặc định), `date_desc`, `name_asc`; phân trang `list_page_size_default`/`max`. |
 
 Giao diện: khuôn K03 (tìm tên, lọc nhanh Tình trạng, Filters Áp dụng cho và Ngày nghỉ, khoảng thời gian, phân trang, sắp theo Ngày nghỉ, Tên). Không có Group By. Bỏ ô chọn Năm.

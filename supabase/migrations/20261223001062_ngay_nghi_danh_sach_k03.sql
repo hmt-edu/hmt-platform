@@ -5,7 +5,7 @@
 
 -- app.list_holidays(bộ lọc, sắp xếp, số dòng, bỏ qua): trang danh sách ngày nghỉ đã gộp theo lần thêm.
 -- Ai gọi: HOLIDAY · Xem (ngày nghỉ áp chung nên ai có quyền xem đều thấy mọi dòng, như bảng holiday).
--- Bộ lọc: q (tìm trong tên), status [DANG_DUNG, NGUNG], scope ('ALL' = mọi cơ sở, hoặc id cơ sở: dòng áp cho cơ sở đó),
+-- Bộ lọc: q (tìm trong tên), status [DANG_DUNG, NGUNG], scope ('ALL' = chỉ ngày nghỉ chung; id cơ sở = ngày nghỉ áp cho cơ sở đó, gồm cả ngày chung),
 -- from, to (yyyy-mm-dd; dòng có ngày nghỉ chạm khoảng). Sắp xếp: date_asc (mặc định), date_desc, name_asc.
 -- Kết quả: {total, rows: [{key, batch_id, single_id, from, to, name, branch_ids, is_active, days}]}.
 create or replace function app.list_holidays(p_filters jsonb default '{}'::jsonb, p_sort text default null, p_limit integer default null,
@@ -51,7 +51,8 @@ begin
        and (v_status is null or (case when g.is_active then 'DANG_DUNG' else 'NGUNG' end) = any (v_status))
        and (v_scope is null
             or (v_scope = 'ALL' and g.branch_ids = '[]'::jsonb)
-            or (v_scope <> 'ALL' and g.branch_ids ? v_scope))
+            -- Một cơ sở: ngày nghỉ của cơ sở đó và ngày nghỉ chung (ngày chung cũng áp cho cơ sở đó; Ra soát 17:53).
+            or (v_scope <> 'ALL' and (g.branch_ids ? v_scope or g.branch_ids = '[]'::jsonb)))
        and (v_from is null or g.d_to >= v_from)
        and (v_to is null or g.d_from <= v_to)
   )

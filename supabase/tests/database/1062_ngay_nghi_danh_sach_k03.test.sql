@@ -65,8 +65,9 @@ select is(jsonb_array_length(pg_temp.page() -> 'rows' -> 2 -> 'branch_ids'), 2, 
 select is((pg_temp.page('{"status": ["NGUNG"]}') ->> 'total')::int, 1, 'Lọc Ngừng: chỉ lần thêm đã ngừng');
 select is((pg_temp.page('{"status": ["DANG_DUNG"]}') ->> 'total')::int, 2, 'Lọc Đang dùng');
 select is((pg_temp.page('{"scope": "ALL"}') ->> 'total')::int, 1, 'Áp dụng cho Mọi cơ sở');
-select is((pg_temp.page(jsonb_build_object('scope', pg_temp.cs('CS5'))) ->> 'total')::int, 1, 'Áp dụng cho CS5: chỉ dòng có CS5');
-select is((pg_temp.page(jsonb_build_object('scope', pg_temp.cs('CS1'))) ->> 'total')::int, 2, 'Áp dụng cho CS1: dòng lẻ CS1 và dòng hai cơ sở');
+select is((pg_temp.page(jsonb_build_object('scope', pg_temp.cs('CS5'))) ->> 'total')::int, 2, 'Áp dụng cho CS5: dòng có CS5 và ngày nghỉ chung');
+select is((pg_temp.page(jsonb_build_object('scope', pg_temp.cs('CS1'))) ->> 'total')::int, 3, 'Áp dụng cho CS1: dòng lẻ CS1, dòng hai cơ sở và ngày nghỉ chung');
+select is((pg_temp.page(jsonb_build_object('scope', pg_temp.cs('CS4'))) ->> 'total')::int, 1, 'Áp dụng cho CS4: chỉ ngày nghỉ chung');
 select is((pg_temp.page('{"q": "lẻ thử"}') ->> 'total')::int, 1, 'Tìm theo tên, không phân biệt hoa thường');
 select is(pg_temp.page('{}', 'date_desc') -> 'rows' -> 0 ->> 'name', 'Hai cơ sở thử K03', 'Sắp ngày mới trước');
 select is((select count(*)::int from jsonb_array_elements(pg_temp.page('{}', null, 2, 0) -> 'rows')), 2, 'Phân trang: trang đầu 2 dòng');

@@ -80,3 +80,34 @@ describe('TC-09 nút Hoàn tác khoản tiền', () => {
     expect(cell(config, 'note', row).textContent).toBe('Hoàn tác của KTV-GOC');
   });
 });
+
+// Soi UX 2 (khung SOI2_KT01, mig 1052): cột Hình thức, Tài khoản nhận; thứ tự cột theo khung; Đơn hàng, Cơ sở ẩn mặc định.
+describe('Khoản tiền vào: cột theo khung SOI2_KT01', () => {
+  const config = buildMoneyInConfig(accessOf(false), undefined, true);
+  it('thứ tự cột hiện mặc định theo khung, rồi Ghi chú và Hoàn tác', () => {
+    const shown = config.columns.filter((c) => c.defaultVisible !== false).map((c) => c.label);
+    expect(shown).toEqual([
+      'Mã khoản',
+      'Ngày',
+      'Phụ huynh',
+      'Phiếu thu',
+      'Số tiền (đ)',
+      'Hình thức',
+      'Tài khoản nhận',
+      'Ghi chú',
+      'Hoàn tác',
+    ]);
+    expect(config.columns.filter((c) => c.defaultVisible === false).map((c) => c.key)).toEqual([
+      'order',
+      'branch',
+    ]);
+  });
+  it('Hình thức, Tài khoản nhận lấy từ máy chủ; chưa ghi tài khoản thì «—»', () => {
+    const row = { ...base, payment_method_name: 'Chuyển khoản', receiving_account_name: 'TK giả' };
+    expect(cell(config, 'method', row).textContent).toBe('Chuyển khoản');
+    expect(cell(config, 'account', row).textContent).toBe('TK giả');
+    expect(cell(config, 'account', { ...base, receiving_account_name: null }).textContent).toBe(
+      '—',
+    );
+  });
+});
