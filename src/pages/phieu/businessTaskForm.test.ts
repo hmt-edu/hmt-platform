@@ -3,6 +3,8 @@ import {
   buildBusinessPayload,
   enrollmentSelectableFor,
   holdEnrollmentChoices,
+  holdPreviewArgs,
+  holdPreviewText,
   runningHold,
   classChoices,
   classOptionLabel,
@@ -319,5 +321,65 @@ describe('Nhãn lớp mới (mig 1035, Soi UX CSKH)', () => {
         upcoming: [],
       }),
     ).toBe('A');
+  });
+});
+
+describe('Xem trước phiếu Bảo lưu (Soi UX CSKH dòng 29, mig 1055)', () => {
+  const base = { ...EMPTY_BUSINESS_DRAFT, enrollmentId: 'e1', holdMode: 'MOI' as const };
+  it('chưa đủ ghi danh hoặc hai ngày thì không gọi máy chủ', () => {
+    expect(holdPreviewArgs({ ...base, holdStart: '2026-12-29' }, null)).toBeNull();
+    expect(holdPreviewArgs({ ...base, holdReturn: '2027-01-19' }, null)).toBeNull();
+    expect(
+      holdPreviewArgs(
+        { ...base, enrollmentId: '', holdStart: '2026-12-29', holdReturn: '2027-01-19' },
+        null,
+      ),
+    ).toBeNull();
+    expect(
+      holdPreviewArgs({ ...base, holdStart: '2027-01-19', holdReturn: '2027-01-19' }, null),
+    ).toBeNull();
+    expect(
+      holdPreviewArgs(
+        { ...base, holdMode: 'TIEP_TUC', holdStart: '2026-12-29', holdReturn: '2027-01-19' },
+        null,
+      ),
+    ).toBeNull();
+  });
+  it('bảo lưu mới lấy ngày bắt đầu đã nhập; gia hạn lấy ngày học lại của bảo lưu đang chạy', () => {
+    expect(
+      holdPreviewArgs({ ...base, holdStart: '2026-12-29', holdReturn: '2027-01-19' }, null),
+    ).toEqual({
+      enrollmentId: 'e1',
+      start: '2026-12-29',
+      ret: '2027-01-19',
+    });
+    expect(
+      holdPreviewArgs(
+        { ...base, holdMode: 'GIA_HAN', holdReturn: '2027-02-09' },
+        { end_date: '2027-01-19' },
+      ),
+    ).toEqual({ enrollmentId: 'e1', start: '2027-01-19', ret: '2027-02-09' });
+  });
+  it('câu xem trước ghi giờ giữ, số buổi và khoảng ngày', () => {
+    const p = {
+      hours_kept: 40,
+      sessions_skipped: 4,
+      first_date: '2026-12-29',
+      last_date: '2027-01-19',
+      schedule_until: '2027-03-01',
+    };
+    expect(holdPreviewText(p, '2027-01-26')).toBe('Giữ 40 giờ, nghỉ 4 buổi 29/12–19/01.');
+  });
+  it('không có buổi nào và ngày học lại sau lịch đã có thì nói rõ', () => {
+    const p = {
+      hours_kept: 1.5,
+      sessions_skipped: 0,
+      first_date: null,
+      last_date: null,
+      schedule_until: '2027-01-05',
+    };
+    expect(holdPreviewText(p, '2027-02-01')).toBe(
+      'Giữ 1,5 giờ, không có buổi nào trong khoảng này (lịch lớp mới có tới 05/01/2027, buổi sau ngày này chưa tính).',
+    );
   });
 });

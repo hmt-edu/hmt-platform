@@ -6,6 +6,7 @@ import type {
   DestBranch,
   FeeTransferOrder,
   FeeTransferPreview,
+  HoldPreview,
   StopMoneyPreview,
   TaskOptions,
 } from './businessTaskForm';
@@ -102,6 +103,25 @@ export function useFeeTransferPreview(
         p_enrollment_id: enrollmentId,
         p_to_parent_id: toParentId === '' ? null : toParentId,
         p_order_id: orderId === '' ? null : orderId,
+      }),
+  });
+}
+
+/** Xem trước phiếu Bảo lưu trong hộp Tạo phiếu (app.preview_enrollment_hold, mig 1055): giờ giữ, buổi nghỉ. Chỉ đọc; null thì không gọi. */
+export function useHoldPreview(
+  args: { enrollmentId: string; start: string; ret: string } | null,
+  enabled: boolean,
+) {
+  const supabase = useDb();
+  return useQuery({
+    queryKey: ['hold-preview', args?.enrollmentId, args?.start, args?.ret],
+    enabled: enabled && args !== null,
+    retry: false,
+    queryFn: () =>
+      rpc<HoldPreview>(supabase, 'preview_enrollment_hold', {
+        p_enrollment_id: args?.enrollmentId,
+        p_start: args?.start,
+        p_return: args?.ret,
       }),
   });
 }

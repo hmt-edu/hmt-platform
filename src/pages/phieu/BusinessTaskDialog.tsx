@@ -17,6 +17,8 @@ import {
   type MoneyMode,
   enrollmentSelectableFor,
   holdEnrollmentChoices,
+  holdPreviewArgs,
+  holdPreviewText,
   runningHold,
   type BusinessType,
   type HoldMode,
@@ -33,6 +35,7 @@ import {
   useDestBranches,
   useFeeTransferOrders,
   useFeeTransferPreview,
+  useHoldPreview,
   useRefundReasons,
   useTaskOptions,
 } from './useTaskCreate';
@@ -98,6 +101,9 @@ export function BusinessTaskDialog({
         ).filter((x) => enrollmentSelectableFor(type, x.status_code));
   const hold = data && type === 'BAO_LUU' ? runningHold(data, draft.enrollmentId) : null;
   const newClass = classes.find((c) => c.id === draft.toClassId);
+  // Soi UX CSKH dòng 29 (mig 1055): xem trước «Giữ X giờ, nghỉ N buổi dd/mm–dd/mm» khi đủ ghi danh và hai ngày.
+  const holdArgs = type === 'BAO_LUU' ? holdPreviewArgs(draft, hold) : null;
+  const holdPreview = useHoldPreview(holdArgs, open);
 
   const feeOrders = useFeeTransferOrders(draft.enrollmentId, open && type === 'CHUYEN_PHI');
   const feePreview = useFeeTransferPreview(
@@ -347,6 +353,15 @@ export function BusinessTaskDialog({
             error={errors.holdReturn ?? null}
             onChange={(e) => set({ holdReturn: e.target.value })}
           />
+          {holdArgs && (
+            <p className="text-caption" aria-live="polite">
+              {holdPreview.isPending
+                ? 'Đang tính giờ giữ và buổi nghỉ…'
+                : holdPreview.data
+                  ? holdPreviewText(holdPreview.data, holdArgs.ret)
+                  : 'Chưa tính được giờ giữ và buổi nghỉ.'}
+            </p>
+          )}
           {draft.holdMode === 'MOI' && legacyStart !== undefined && (
             <p className="text-caption text-fg-muted">
               {legacyStart
