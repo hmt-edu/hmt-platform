@@ -1,12 +1,13 @@
 // K5 Calendar: ngày, tuần, tháng; màu và biểu tượng theo loại; bấm một sự kiện mở khung chi tiết với thao tác
 // (Hoàn thành, Dời, Huỷ…). Loại sự kiện, giờ hiển thị, nhóm "theo người / theo phòng" do cấu hình truyền vào.
-import { useMemo, useState, type ReactNode } from 'react';
+import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { Button, IconButton } from '../ui/Button';
 import { cn } from '../ui/cn';
 import { Icon, type IconName } from '../ui/icons';
 import { Popover } from '../ui/Overlays';
 import {
   addDays,
+  firstEventScrollTop,
   hourRange,
   layoutDay,
   monthGrid,
@@ -78,6 +79,7 @@ export function CalendarView({
   now,
   modes = ['day', 'week', 'month'],
   legend,
+  scrollHeight,
 }: {
   events: CalendarEvent[];
   kinds: CalendarKind[];
@@ -101,6 +103,11 @@ export function CalendarView({
   modes?: CalendarMode[];
   /** Chú thích thay cho dải chú thích theo loại, Hoàn thành, Huỷ. */
   legend?: ReactNode;
+  /**
+   * Chiều cao tối đa (px) của lưới Ngày, Tuần: có thì lưới cuộn dọc trong khung, hàng ngày ghim trên,
+   * và mở sẵn ở giờ của sự kiện sớm nhất (Soi UX 2, khung SOI2_TS05_lich_tuan). Không truyền thì như cũ.
+   */
+  scrollHeight?: number | undefined;
 }) {
   // Sự kiện đổi sang giờ treo tường Việt Nam trước khi nhóm theo ngày và vẽ theo giờ (R-HT-07); nội dung chi tiết chỉ dùng id.
   const events = useMemo(
@@ -116,6 +123,13 @@ export function CalendarView({
     [events, baseStartHour, baseEndHour],
   );
   const hours = Array.from({ length: endHour - startHour + 1 }, (_, i) => startHour + i);
+  const gridRef = useRef<HTMLDivElement>(null);
+  const scrollBox = scrollHeight !== undefined && scrollHeight > 0;
+  const scrollTop = scrollBox ? firstEventScrollTop(events, startHour, HOUR_PX) : 0;
+  // Mở sẵn ở giờ phiếu sớm nhất mỗi khi đổi kỳ, đổi kiểu xem hoặc dữ liệu về.
+  useEffect(() => {
+    if (scrollBox && gridRef.current) gridRef.current.scrollTop = scrollTop;
+  }, [scrollBox, scrollTop, mode, anchor]);
   const step = mode === 'day' ? 1 : mode === 'week' ? 7 : 0;
   const shift = (n: number) =>
     mode === 'month'
@@ -274,7 +288,9 @@ export function CalendarView({
       ) : (
         // Lưới rộng hơn màn điện thoại: vùng cuộn ngang phải tới được bằng bàn phím, kể cả khi tuần không có ô nào.
         <div
-          className="focus-ring overflow-x-auto"
+          ref={gridRef}
+          className={cn('focus-ring overflow-x-auto', scrollBox && 'overflow-y-auto')}
+          style={scrollBox ? { maxHeight: scrollHeight } : undefined}
           tabIndex={0}
           role="region"
           aria-label="Lưới lịch"
@@ -293,7 +309,12 @@ export function CalendarView({
                   }
             }
           >
-            <div className="h-12 border-b border-border" />
+            <div
+              className={cn(
+                'h-12 border-b border-border',
+                scrollBox && 'sticky top-0 z-10 bg-surface',
+              )}
+            />
             {columns.map((c) => {
               const isToday = sameDay(c.day, today);
               return (
@@ -302,6 +323,7 @@ export function CalendarView({
                   className={cn(
                     'flex h-12 flex-col items-center justify-center border-b border-l border-surface-subtle',
                     c.label !== '' && 'items-start px-2',
+                    scrollBox && 'sticky top-0 z-10 bg-surface',
                   )}
                 >
                   {c.label !== '' ? (

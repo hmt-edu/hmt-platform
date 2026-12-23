@@ -197,3 +197,17 @@ export function hourRange(
   }
   return { startHour, endHour: Math.min(endHour, LAST_HOUR) };
 }
+
+/**
+ * Soi UX 2 (khung SOI2_TS05_lich_tuan): lưới Ngày, Tuần có vùng cuộn riêng thì mở sẵn ở giờ của sự kiện sớm nhất.
+ * Trả số px cần cuộn từ đầu lưới (0 khi không có sự kiện hoặc sự kiện sớm nhất ở giờ đầu lưới).
+ */
+export function firstEventScrollTop(
+  events: { start: Date }[],
+  startHour: number,
+  hourPx: number,
+): number {
+  if (events.length === 0) return 0;
+  const first = Math.min(...events.map((e) => e.start.getHours()));
+  return Math.max(0, first - startHour) * hourPx;
+}

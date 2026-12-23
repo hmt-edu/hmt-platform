@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { calendarWindowVn, vnToday, vnWall } from './calendarLogic';
+import { calendarWindowVn, firstEventScrollTop, vnToday, vnWall } from './calendarLogic';
 
 // A26 (R-HT-07): cửa sổ tải của Calendar theo 00:00 giờ Việt Nam, không theo múi giờ máy. Chạy với TZ=UTC, America/Los_Angeles, Asia/Tokyo: kết quả như nhau.
 // 18/11/2026 23:30 giờ Việt Nam = 16:30 UTC cùng ngày; 19/11/2026 01:00 giờ Việt Nam = 18/11 18:00 UTC (lúc ngày UTC còn hôm trước).
@@ -41,5 +41,17 @@ describe('vnWall (sự kiện Calendar theo giờ treo tường Việt Nam, Q-17
   it('23:30 VN ngày 18 (16:30 UTC cùng ngày) ở ngày 18, giờ 23:30', () => {
     const w = vnWall(new Date('2026-11-18T16:30:00Z'));
     expect([w.getDate(), w.getHours(), w.getMinutes()]).toEqual([18, 23, 30]);
+  });
+});
+
+// Soi UX 2 (khung SOI2_TS05_lich_tuan): lịch Tuần mở sẵn ở giờ của phiếu sớm nhất.
+describe('firstEventScrollTop', () => {
+  it('cuộn tới giờ của sự kiện sớm nhất, tính từ giờ đầu lưới', () => {
+    const at = (h: number) => ({ start: new Date(2026, 11, 21, h, 30) });
+    expect(firstEventScrollTop([at(16), at(14), at(19)], 7, 48)).toBe(7 * 48);
+  });
+  it('không có sự kiện, hoặc sự kiện sớm hơn giờ đầu lưới: không cuộn', () => {
+    expect(firstEventScrollTop([], 7, 48)).toBe(0);
+    expect(firstEventScrollTop([{ start: new Date(2026, 11, 21, 6, 0) }], 7, 48)).toBe(0);
   });
 });
