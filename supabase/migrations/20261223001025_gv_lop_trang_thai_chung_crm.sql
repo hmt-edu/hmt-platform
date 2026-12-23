@@ -12,6 +12,8 @@
 
 select set_config('hmt.migration', 'on', false);
 
+-- Các migration chạy chung một phiên: xoá hàm tạm cùng tên có thể còn sót trước khi tạo.
+drop function if exists pg_temp.patch_fn(regprocedure, text, text);
 create function pg_temp.patch_fn(p_fn regprocedure, p_old text, p_new text) returns void language plpgsql as $f$
 declare
   v_def text := pg_get_functiondef(p_fn);
@@ -42,4 +44,5 @@ select pg_temp.patch_fn('app.teacher_classes_overview()'::regprocedure,
   $o$count(*) filter (where c.start_date <= v_today)$o$,
   $n$count(*) filter (where app.class_operating_status(c.id) = 'DANG_HOC') -- Mig 1025: cùng CRM$n$);
 
+drop function pg_temp.patch_fn(regprocedure, text, text);
 select set_config('hmt.migration', '', false);
