@@ -1,3 +1,4 @@
+import type { DraftError } from './requestLogic';
 import { describe, expect, it } from 'vitest';
 import {
   kindName,
@@ -9,6 +10,7 @@ import {
   validateMakeup,
   validateSupport,
   whenText,
+  clearFieldErrors,
 } from './requestLogic';
 
 describe('yêu cầu buổi (BUOI-08, BUOI-10)', () => {
@@ -137,5 +139,19 @@ describe('BUOI-08 xem trước dời số buổi (R-BUOI-04)', () => {
   it('chưa chọn đủ ngày giờ, hoặc buổi đã huỷ không tính phí: không liệt kê', () => {
     expect(shiftedSessions(all, '2026-11-05', '')).toEqual([]);
     expect(shiftedSessions([s(4, '2026-11-24', 'HUY')], '2026-11-05', '18:00')).toEqual([]);
+  });
+});
+
+describe('Soi UX Đào tạo dòng 169: điền ô thì bỏ lỗi cũ của ô đó', () => {
+  it('chọn ngày từ lịch bỏ lỗi ngày, giữ lỗi ô khác', () => {
+    const errs = validateDraft({ classId: 'x', date: '', start: '', end: '' });
+    expect(errs.date).toBeDefined();
+    const next = clearFieldErrors(errs, ['date']);
+    expect(next.date).toBeUndefined();
+    expect(next.start).toBe(errs.start);
+  });
+  it('không có lỗi nào bị bỏ thì trả lại chính đối tượng cũ', () => {
+    const errs: DraftError = { start: 'Nhập giờ bắt đầu.' };
+    expect(clearFieldErrors(errs, ['date'])).toBe(errs);
   });
 });

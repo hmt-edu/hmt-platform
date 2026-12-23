@@ -14,7 +14,7 @@ import { useClassFormOptions } from '../lop/useClassData';
 import type { ClassRow } from '../lop/classTypes';
 import { ClassCombobox, RequestDateField, RequestSelect } from './RequestFields';
 import { useApprovedClasses } from './useApprovedClasses';
-import { validateDraft, type DraftError } from './requestLogic';
+import { clearFieldErrors, validateDraft, type DraftError } from './requestLogic';
 import { useSaveRequest } from './useRequestData';
 import { ExamBlock } from './ExamBlock';
 import { RequestStage } from './RequestStage';
@@ -41,6 +41,8 @@ export function SessionRequestCreatePage() {
   const [roomId, setRoomId] = useState('');
   const [note, setNote] = useState('');
   const [errors, setErrors] = useState<DraftError>({});
+  // Dòng 169: điền ô nào (gõ, chọn từ lịch, gợi ý) thì bỏ lỗi cũ của ô đó.
+  const filled = (...keys: (keyof DraftError)[]) => setErrors((e) => clearFieldErrors(e, keys));
   const [error, setError] = useState<string | null>(null);
   const [examOn, setExamOn] = useState(false);
   const [exam, setExam] = useState<ExamInput>(EMPTY_EXAM);
@@ -101,6 +103,7 @@ export function SessionRequestCreatePage() {
             error={errors.class}
             onChange={(id, row) => {
               setClassId(id);
+              filled('class');
               setPicked(row);
               setRoomId('');
             }}
@@ -113,7 +116,10 @@ export function SessionRequestCreatePage() {
             label="Ngày buổi củng cố"
             value={date}
             error={errors.date}
-            onChange={setDate}
+            onChange={(d) => {
+              setDate(d);
+              filled('date');
+            }}
           />
           <RequestSelect
             label="Phòng"
@@ -129,7 +135,10 @@ export function SessionRequestCreatePage() {
             required
             value={start}
             error={errors.start}
-            onChange={(e) => setStart(e.target.value)}
+            onChange={(e) => {
+              setStart(e.target.value);
+              filled('start', 'end');
+            }}
           />
           <TextField
             label="Giờ kết thúc"
@@ -137,7 +146,10 @@ export function SessionRequestCreatePage() {
             required
             value={end}
             error={errors.end}
-            onChange={(e) => setEnd(e.target.value)}
+            onChange={(e) => {
+              setEnd(e.target.value);
+              filled('end');
+            }}
           />
         </div>
         <TeacherClashNotice planner={planner} />
@@ -172,9 +184,13 @@ export function SessionRequestCreatePage() {
         <RequestPlannerPanel
           planner={planner}
           date={date}
-          onPickDate={setDate}
+          onPickDate={(d) => {
+            setDate(d);
+            filled('date');
+          }}
           onPick={(g) => {
             setDate(g.date);
+            filled('date', 'start', 'end');
             setStart(g.start_time);
             setEnd(g.end_time);
             setRoomId(g.room_id);

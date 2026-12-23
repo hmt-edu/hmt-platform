@@ -70,6 +70,8 @@ export type ColumnDef<Row> = {
   sortable?: boolean | undefined;
   /** Ghim trái khi bảng cuộn ngang (xem Column.pinned trong ui/Data). */
   pinned?: boolean | undefined;
+  /** Ghim phải khi bảng cuộn ngang (xem Column.pinnedEnd trong ui/Data). */
+  pinnedEnd?: boolean | undefined;
 };
 
 /** Mức gom của trường ngày ở Group By: theo ngày, tuần, tháng, quý hoặc năm (mig 890, 893, p_date_levels). */

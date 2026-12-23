@@ -11,7 +11,7 @@ import { Alert, Spinner, StateView } from '../../ui/Feedback';
 import { TextAreaField, TextField } from '../../ui/Field';
 import { useToast } from '../../ui/toastContext';
 import { useClassFormOptions, useClassRecord } from '../lop/useClassData';
-import { validateSupport, type SupportError } from './requestLogic';
+import { clearFieldErrors, validateSupport, type SupportError } from './requestLogic';
 import { useSaveSupport } from './useRequestData';
 import { ExamBlock } from './ExamBlock';
 import { RequestDateField, RequestSelect } from './RequestFields';
@@ -89,6 +89,8 @@ function Form({
   const [roomId, setRoomId] = useState('');
   const [note, setNote] = useState('');
   const [errors, setErrors] = useState<SupportError>({});
+  // Dòng 169: điền ô nào (gõ, chọn từ lịch, gợi ý) thì bỏ lỗi cũ của ô đó.
+  const filled = (...keys: (keyof SupportError)[]) => setErrors((e) => clearFieldErrors(e, keys));
   const [error, setError] = useState<string | null>(null);
   const [examOn, setExamOn] = useState(false);
   const [exam, setExam] = useState<ExamInput>(EMPTY_EXAM);
@@ -167,7 +169,15 @@ function Form({
         </fieldset>
         {/* Khung SOI2_YC02_form: hai cột (Ngày | Giáo viên, Giờ bắt đầu | Giờ kết thúc, Phòng). */}
         <div className="grid gap-3 sm:grid-cols-2">
-          <RequestDateField label="Ngày" value={date} error={errors.date} onChange={setDate} />
+          <RequestDateField
+            label="Ngày"
+            value={date}
+            error={errors.date}
+            onChange={(d) => {
+              setDate(d);
+              filled('date');
+            }}
+          />
           <RequestSelect
             label="Giáo viên"
             required
@@ -186,7 +196,10 @@ function Form({
             required
             value={start}
             error={errors.start}
-            onChange={(e) => setStart(e.target.value)}
+            onChange={(e) => {
+              setStart(e.target.value);
+              filled('start', 'end');
+            }}
           />
           <TextField
             label="Giờ kết thúc"
@@ -194,7 +207,10 @@ function Form({
             required
             value={end}
             error={errors.end}
-            onChange={(e) => setEnd(e.target.value)}
+            onChange={(e) => {
+              setEnd(e.target.value);
+              filled('end');
+            }}
           />
           <RequestSelect
             label="Phòng"
@@ -234,9 +250,13 @@ function Form({
         <RequestPlannerPanel
           planner={planner}
           date={date}
-          onPickDate={setDate}
+          onPickDate={(d) => {
+            setDate(d);
+            filled('date');
+          }}
           onPick={(g) => {
             setDate(g.date);
+            filled('date', 'start', 'end');
             setStart(g.start_time);
             setEnd(g.end_time);
             setRoomId(g.room_id);
