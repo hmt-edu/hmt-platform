@@ -64,7 +64,14 @@ export function buildMoneyInConfig(
     title: 'Khoản tiền vào',
     searchPlaceholder: 'Tìm mã khoản, mã phiếu, mã đơn, phụ huynh, SĐT…',
     columns: [
-      { key: 'code', label: 'Mã', locked: true, primary: true, render: (r) => r.code },
+      { key: 'code', label: 'Mã khoản', locked: true, primary: true, render: (r) => r.code },
+      {
+        key: 'date',
+        label: 'Ngày',
+        sortable: true,
+        render: (r) => formatDate(r.created_at),
+      },
+      { key: 'parent', label: 'Phụ huynh', render: (r) => r.parent_name },
       {
         key: 'receipt',
         label: 'Phiếu thu',
@@ -79,8 +86,28 @@ export function buildMoneyInConfig(
           ),
       },
       {
+        key: 'amount',
+        label: 'Số tiền (đ)',
+        numeric: true,
+        sortable: true,
+        render: (r) => formatNumber(r.amount),
+      },
+      // Mig 1052 (Soi UX 2, khung SOI2_KT01): Hình thức và Tài khoản nhận của phiếu thu (khoản đảo lấy của phiếu khoản gốc).
+      {
+        key: 'method',
+        label: 'Hình thức',
+        render: (r) => r.payment_method_name ?? '',
+      },
+      {
+        key: 'account',
+        label: 'Tài khoản nhận',
+        render: (r) => r.receiving_account_name ?? <span className="text-fg-muted">—</span>,
+      },
+      {
         key: 'order',
         label: 'Đơn hàng',
+        // Soi UX 2 (khung SOI2_KT01): ẩn mặc định, bật ở «Cột».
+        defaultVisible: false,
         // Khoản thu nợ đầu kỳ (TC-02) không có đơn: ghi nhãn thay cho link.
         render: (r) =>
           r.order_id ? (
@@ -91,24 +118,17 @@ export function buildMoneyInConfig(
             <Tag tone="neutral">Nợ đầu kỳ</Tag>
           ),
       },
-      { key: 'parent', label: 'Phụ huynh', render: (r) => r.parent_name },
       {
-        key: 'amount',
-        label: 'Số tiền (đ)',
-        numeric: true,
-        sortable: true,
-        render: (r) => formatNumber(r.amount),
+        key: 'branch',
+        label: 'Cơ sở',
+        // Soi UX 2 (khung SOI2_KT01): ẩn mặc định, bật ở «Cột».
+        defaultVisible: false,
+        render: (r) => r.branch_code,
       },
-      {
-        key: 'date',
-        label: 'Ngày',
-        sortable: true,
-        render: (r) => formatDate(r.created_at),
-      },
-      { key: 'branch', label: 'Cơ sở', render: (r) => r.branch_code },
       {
         key: 'note',
         label: 'Ghi chú',
+        // Khung SOI2_KT01_chon_cot ẩn Ghi chú mặc định, nhưng cột này là chỗ duy nhất ghi «Hoàn tác của …» cho khoản âm: giữ hiện (Chat 15:37 23/12 chọn giữ).
         render: (r) =>
           r.amount < 0 ? (
             <Tag tone="warning">{`Hoàn tác của ${r.reversal_of_code ?? ''}`.trim()}</Tag>
@@ -178,6 +198,12 @@ export function buildReceivableConfig(access: AccessView): ListConfig<Receivable
       ),
     },
     { key: 'parent', label: 'Phụ huynh', render: (r) => r.parent_name },
+    // Soi UX KT-02 (Chat 13:33 23/12): SĐT để gọi nhắc nợ; trống khi người xem không xem được hồ sơ phụ huynh.
+    {
+      key: 'phone',
+      label: 'SĐT',
+      render: (r) => <span className="whitespace-nowrap">{r.parent_phone ?? '—'}</span>,
+    },
     { key: 'branch', label: 'Cơ sở', render: (r) => r.branch_code },
     { key: 'sale', label: 'Sale', render: (r) => r.sale_name ?? '' },
     { key: 'seq', label: 'Đợt', render: (r) => `Đợt ${r.seq}/${r.seq_count}` },

@@ -19,6 +19,11 @@ export type MoneyInRow = {
   /** Mã khoản đảo đã hoàn tác khoản này (migration 438). */
   reversed_by_code?: string | null;
   reason_code: string | null;
+  /** Mig 1052: Hình thức, Tài khoản nhận của phiếu thu (khoản đảo lấy của phiếu khoản gốc); tài khoản tuỳ chọn. */
+  payment_method_code?: string | null;
+  payment_method_name?: string | null;
+  receiving_account_code?: string | null;
+  receiving_account_name?: string | null;
 };
 export type MoneyInPage = { total: number; sum: number; rows: MoneyInRow[] };
 
@@ -28,6 +33,8 @@ export type ReceivableRow = {
   order_code: string;
   parent_id: string;
   parent_name: string;
+  /** Mig 1042: chỉ có khi người xem được hồ sơ phụ huynh. */
+  parent_phone: string | null;
   branch_code: string;
   sale_name: string | null;
   seq: number;

@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
+  adjustHoursError,
   dateKey,
   enrollmentNotice,
   scheduleOffReasonText,
@@ -196,6 +197,23 @@ describe('«Lệch lịch» (D2b)', () => {
     expect(scheduleOffReasonText('HUY_BUOI')).toContain('huỷ');
     expect(scheduleOffReasonText(null)).toBe('lịch lớp đã đổi');
     expect(scheduleOffReasonText('KHAC')).toBe('lịch lớp đã đổi');
+  });
+});
+
+describe('Hộp Điều chỉnh giờ kiểm tại ô (Soi UX GD-02 dòng 31, 32)', () => {
+  it('vượt trần mỗi lần thì báo bằng chữ, không lộ tên tham số', () => {
+    const msg = adjustHoursError(100, false, 39.5, 20);
+    expect(msg).toContain('Tối đa 20 giờ mỗi lần');
+    expect(msg).not.toContain('hours_adjust');
+  });
+  it('trừ quá quỹ còn thì chặn (quỹ không âm)', () => {
+    expect(adjustHoursError(10, true, 3, 20)).toContain('tối đa 3 giờ');
+    expect(adjustHoursError(3, true, 3, 20)).toBeNull();
+  });
+  it('hợp lệ, hoặc chưa đọc được trần thì để máy chủ kiểm', () => {
+    expect(adjustHoursError(5, false, 0, 20)).toBeNull();
+    expect(adjustHoursError(100, false, 0, null)).toBeNull();
+    expect(adjustHoursError(null, true, 0, 20)).toBeNull();
   });
 });
 

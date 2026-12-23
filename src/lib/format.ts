@@ -59,6 +59,19 @@ export function formatDateTimeWeekday(value: string | Date | null | undefined): 
   return `${WEEKDAY_VI[WEEKDAY.format(date)] ?? ''} ${formatDateTime(date)}`.trim();
 }
 
+/** «T2»: thứ viết tắt theo giờ Việt Nam. */
+export function formatWeekday(value: string | Date | null | undefined): string {
+  const date = value ? toDate(value) : null;
+  return date ? (WEEKDAY_VI[WEEKDAY.format(date)] ?? '') : '';
+}
+
+/** «T2 21/12/2026»: ngày có thứ (HMT-11; Soi UX Đào tạo 22/12 dòng 22, 49, 92, 125). */
+export function formatDateWeekday(value: string | Date | null | undefined): string {
+  const date = value ? toDate(value) : null;
+  if (!date) return '';
+  return `${WEEKDAY_VI[WEEKDAY.format(date)] ?? ''} ${formatDate(date)}`.trim();
+}
+
 /** 05/2026 */
 export function formatMonth(value: string | Date | null | undefined): string {
   const date = value ? toDate(value) : null;

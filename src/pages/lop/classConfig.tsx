@@ -2,7 +2,7 @@
 import { Link } from 'react-router';
 import { formatDate } from '../../lib/format';
 import type { ListConfig, ListState } from '../../list/types';
-import { Tag } from '../../ui/Data';
+import { Code, Tag } from '../../ui/Data';
 import { ORG_OPTIONS, organizationText } from './classForm';
 import {
   classTypeGroupKey,
@@ -10,7 +10,7 @@ import {
   MISSING_TEACHER,
   OFF_QUICK_VALUE,
 } from './classFilters';
-import { WEEKDAY_LABEL, timeText } from './classLabels';
+import { classDisplayName, WEEKDAY_LABEL, timeText } from './classLabels';
 import { OPERATING_LABEL, type ClassRow } from './classTypes';
 import { maCuDongPhu, maCuHienThi } from '../../lib/maCu';
 
@@ -90,20 +90,22 @@ export function buildClassConfig(opts: {
 }): ListConfig<ClassRow> {
   return {
     screenCode: CLASS_SCREEN_CODE,
-    title: 'Lớp',
+    title: 'Lớp học', // Soi UX LOP-01 dòng 17: cùng tên mục menu
     searchPlaceholder: 'Tìm mã lớp hoặc mã cũ…',
     columns: [
       {
         key: 'code',
-        label: 'Mã lớp',
+        label: 'Lớp',
         locked: true,
         primary: true,
         sortable: true,
+        // Soi UX LOP-01 dòng 16 (khung SOI2_LOP01_danh_sach): tên hiển thị chung đậm ở trên, mã lớp ở dưới; cột vẫn sắp theo mã.
         render: (r) => (
           <span className="flex flex-col">
-            <Link to={classPath(r.id)} className="font-medium text-link hover:underline">
-              {r.code}
+            <Link to={classPath(r.id)} className="font-semibold text-link hover:underline">
+              {classDisplayName(r)}
             </Link>
+            <Code>{r.code}</Code>
             {(r.group_name || maCuDongPhu(r.legacy_ref)) && (
               <span className="text-caption text-fg-muted">
                 {[
@@ -148,6 +150,7 @@ export function buildClassConfig(opts: {
       {
         key: 'weekday',
         label: 'Thứ',
+        sortable: true,
         // Soi UX Đào tạo vòng 2 (Chat 08:37): lớp đã duyệt chưa có Time Table thì hiện nhãn, không để trống.
         render: (r) =>
           r.schedule.length === 0 && r.status_code === 'DA_DUYET' ? (
@@ -156,14 +159,19 @@ export function buildClassConfig(opts: {
             slotLines(r.schedule, (s) => s.day)
           ),
       },
-      { key: 'time', label: 'Giờ học', render: (r) => slotLines(r.schedule, (s) => s.time) },
+      {
+        key: 'time',
+        label: 'Giờ học',
+        sortable: true,
+        render: (r) => slotLines(r.schedule, (s) => s.time),
+      },
       {
         key: 'room',
         defaultVisible: false,
         label: 'Phòng',
         render: (r) => slotLines(r.schedule, (s) => s.room),
       },
-      { key: 'teacher', label: 'Giáo viên', render: (r) => r.teacher_names ?? '' },
+      { key: 'teacher', label: 'Giáo viên', sortable: true, render: (r) => r.teacher_names ?? '' },
       {
         key: 'size',
         label: 'Sĩ số',
@@ -226,7 +234,12 @@ export function buildClassConfig(opts: {
         options: [
           {
             value: OFF_QUICK_VALUE,
-            label: opts.offCount === undefined ? 'Lệch lịch' : `Lệch lịch ${opts.offCount}`,
+            // Soi UX LOP-01 dòng 7: nói rõ lệch gì.
+            label:
+              opts.offCount === undefined
+                ? 'Có em lệch ngày vào lớp'
+                : `Có em lệch ngày vào lớp ${opts.offCount}`,
+            hint: 'Ngày vào lớp của em không trùng buổi nào của lớp (lịch lớp đổi sau khi xếp)',
           },
         ],
       },

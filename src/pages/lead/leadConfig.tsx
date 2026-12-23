@@ -107,7 +107,12 @@ export function buildLeadConfig(
       {
         key: 'source',
         label: 'Channel',
-        render: (r) => catalogs.name('SOURCE', r.source_code) ?? r.source_code,
+        // Kiểm staging 23/12 (TS dòng 2): «Facebook / Ads» gãy hai dòng ở bộ cột mặc định; tên kênh ngắn, giữ một dòng.
+        render: (r) => (
+          <span className="whitespace-nowrap">
+            {catalogs.name('SOURCE', r.source_code) ?? r.source_code}
+          </span>
+        ),
       },
       {
         key: 'medium',
@@ -233,6 +238,8 @@ export function buildLeadConfig(
       { key: 'mine', label: 'Của tôi', options: [{ value: 'owner', label: 'Tôi phụ trách' }] },
       // Soi UX 22/12 (TS-L5 dòng 7): «lead C1 của tôi» từ 8 bấm qua Lọc nâng cao còn 2 bấm.
       { key: 'stage', label: 'Stage', options: withCode('LEAD_STAGE') },
+      // Soi UX 22/12 (TS-01 dòng 7, phần còn lại): Lọc nhanh «Sale phụ trách» như điều kiện Sale phụ trách của Lọc nâng cao.
+      { key: 'owner', label: 'Sale phụ trách', options: options.staff?.owners ?? [] },
       {
         key: 'appt',
         label: 'Lịch hẹn',

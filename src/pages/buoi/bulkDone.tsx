@@ -5,10 +5,23 @@ import { useIntSetting } from '../../lib/db';
 import { useAccess } from '../../nav/AccessContext';
 import { Button } from '../../ui/Button';
 import { BulkActionBar } from '../../ui/Data';
-import { Alert } from '../../ui/Feedback';
 import { BulkDoneDialog } from './BulkDoneDialog';
 import { sessionNoLabel } from './sessionLogic';
+import { useToast } from '../../ui/toastContext';
 import type { BulkFinishResult } from './sessionTypes';
+
+/**
+ * Kết quả Done hàng loạt thành một câu toast (Soi UX BUOI-01 dòng 46: thay khối vàng nằm mãi giữa thanh lọc và bảng).
+ * Có buổi bị bỏ qua thì kèm lý do từng buổi và toast không tự tắt.
+ */
+export function bulkDoneMessage(result: BulkFinishResult): string {
+  const head = `Đã chuyển ${result.done.length} buổi sang Hoàn thành, bỏ qua ${result.skipped.length}`;
+  if (result.skipped.length === 0) return `${head}.`;
+  const reasons = result.skipped
+    .map((x) => `${x.class_code} ${sessionNoLabel(x.session_no)}: ${x.reason}`)
+    .join('; ');
+  return `${head}. ${reasons}`;
+}
 
 /** `listProps` trải vào ListScreen (ô tick và thanh thao tác hàng loạt), `dialog` đặt cạnh danh sách. */
 export function useBulkDone(onFinished: () => void) {
@@ -17,7 +30,7 @@ export function useBulkDone(onFinished: () => void) {
   const bulkMax = useIntSetting('session_bulk_done_max');
   const [selected, setSelected] = useState<Set<string>>(new Set());
   const [open, setOpen] = useState(false);
-  const [result, setResult] = useState<BulkFinishResult | null>(null);
+  const toast = useToast();
 
   const listProps = canBulk
     ? {
@@ -25,21 +38,6 @@ export function useBulkDone(onFinished: () => void) {
         onSelectedChange: setSelected,
         bulk: (
           <>
-            {result && (
-              <Alert tone={result.skipped.length > 0 ? 'warning' : 'success'}>
-                <b>
-                  Đã chuyển {result.done.length} buổi sang Hoàn thành, bỏ qua{' '}
-                  {result.skipped.length}.
-                </b>
-                <ul className="list-disc pl-5">
-                  {result.skipped.map((x) => (
-                    <li key={x.session_id}>
-                      {x.class_code} {sessionNoLabel(x.session_no)}: {x.reason}
-                    </li>
-                  ))}
-                </ul>
-              </Alert>
-            )}
             <BulkActionBar count={selected.size} onClear={() => setSelected(new Set())}>
               <Button
                 disabled={bulkMax === null || selected.size > bulkMax}
@@ -62,7 +60,12 @@ export function useBulkDone(onFinished: () => void) {
       open={open}
       onClose={() => setOpen(false)}
       onDone={(r) => {
-        setResult(r);
+        const skipped = r.skipped.length > 0;
+        toast({
+          tone: skipped ? 'warning' : 'success',
+          title: bulkDoneMessage(r),
+          sticky: skipped,
+        });
         setSelected(new Set());
         onFinished();
       }}

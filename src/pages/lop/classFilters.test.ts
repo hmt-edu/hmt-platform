@@ -99,7 +99,7 @@ describe('Bộ lọc danh sách lớp (LOP-01)', () => {
     expect(classSortParam('branch', 'desc')).toBe('branch_desc');
     expect(classSortParam('size', 'desc')).toBe('size_desc');
     expect(classSortParam('start', 'asc')).toBe('start_asc');
-    expect(classSortParam('teacher', 'asc')).toBe('code_asc');
+    expect(classSortParam('room', 'asc')).toBe('code_asc');
   });
 });
 
@@ -172,12 +172,24 @@ describe('Lọc theo Giáo viên, Thứ, Phòng (Soi UX Đào tạo dòng 6)', (
 
 describe('Bấm tiêu đề cột sắp (Ra soát 07:40, lỗi sau #1739)', () => {
   it('Môn, Cơ sở, Sĩ số được giữ và gửi đúng p_sort', () => {
-    for (const key of ['subject', 'branch', 'size', 'code', 'start']) {
+    for (const key of [
+      'subject',
+      'branch',
+      'size',
+      'code',
+      'start',
+      'weekday',
+      'time',
+      'teacher',
+    ]) {
       const next = acceptClassSort({ key, direction: 'asc' as const });
       expect(next).toEqual({ key, direction: 'asc' });
     }
     const size = acceptClassSort({ key: 'size', direction: 'asc' as const });
     expect(classSortParam(size?.key ?? null, size?.direction ?? null)).toBe('size_asc');
+    // Mig 1040 (Soi UX Đào tạo dòng 11): Thứ, Giờ học, Giáo viên sắp ở máy chủ.
+    expect(classSortParam('weekday', 'desc')).toBe('weekday_desc');
+    expect(classSortParam('teacher', 'asc')).toBe('teacher_asc');
   });
 
   it('cột không sắp được ở máy chủ thì bỏ sắp', () => {

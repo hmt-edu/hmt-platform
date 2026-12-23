@@ -17,7 +17,7 @@ import { KanbanBoard } from '../../list/Kanban';
 import { ListScreen } from '../../list/ListScreen';
 import { useAssignableStaff } from '../../features/assign/useAssignableStaff';
 import { errorOf, useDb, useIntSetting } from '../../lib/db';
-import { formatDate, formatDateTime } from '../../lib/format';
+import { formatDate, formatDateTime, formatDateTimeWeekday } from '../../lib/format';
 import { useAuth } from '../../lib/auth/authContext';
 import { useDebounced } from '../../lib/useDebounced';
 import { vnDayBounds } from '../../lib/vnDay';
@@ -69,6 +69,7 @@ const BAR_SEGMENTS = [
 ] as const;
 
 // Phiếu chỉ có giờ bắt đầu: khối trên lưới Lịch vẽ cao một giờ, chỉ để hiển thị (không lưu).
+const CALENDAR_SCROLL_PX = 560; // allow-number: chiều cao vùng lịch Ngày, Tuần theo khung SOI2_TS05_lich_tuan
 const EVENT_MINUTES = 60; // allow-number: độ cao hiển thị của một phiếu trên lưới Lịch
 const MS_PER_MINUTE = 60_000; // allow-number: số mili giây trong một phút
 const CALENDAR_START_HOUR = 7; // allow-number: giờ đầu của lưới Lịch
@@ -468,6 +469,8 @@ export function TestListPage() {
             anchor={anchor}
             onAnchorChange={setAnchor}
             startHour={CALENDAR_START_HOUR}
+            // Soi UX 2 (khung SOI2_TS05_lich_tuan): lưới cuộn trong khung, mở sẵn ở giờ phiếu sớm nhất.
+            scrollHeight={CALENDAR_SCROLL_PX}
             endHour={CALENDAR_END_HOUR}
             now={new Date()}
             renderDetail={(event) => {
@@ -528,7 +531,7 @@ function TestCard({
         }
       >
         <Icon name="calendar" size={16} className="mr-1 inline-block align-text-bottom" />
-        {formatDateTime(card.scheduled_at)}
+        {formatDateTimeWeekday(card.scheduled_at)}
         {overdue ? ' · Quá giờ' : ''}
       </p>
       <p className="text-caption text-fg-muted">
@@ -566,7 +569,7 @@ function TestDetail({ row, subtitle }: { row: TestRow; subtitle: string }) {
         <Code>{row.code}</Code> {subtitle}
       </p>
       <p className="text-caption text-fg-muted">
-        {formatDateTime(row.scheduled_at)} · {row.test_branch_code}
+        {formatDateTimeWeekday(row.scheduled_at)} · {row.test_branch_code}
         {row.room_name ? ` · ${row.room_name}` : ''}
         {row.owner_name ? ` · ${row.owner_name}` : ''}
       </p>

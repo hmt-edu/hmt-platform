@@ -7,7 +7,7 @@ import { useState, type ReactNode } from 'react';
 import { Button, IconButton } from '../ui/Button';
 import { cn } from '../ui/cn';
 import { Icon, type IconName } from '../ui/icons';
-import { DropdownMenu, type MenuItem } from '../ui/Overlays';
+import { DropdownMenu, Popover, type MenuItem } from '../ui/Overlays';
 import { UnsavedGuard } from '../ui/Dialogs';
 import { RefreshStatus } from '../ui/RefreshStatus';
 import { useRefreshAction } from '../ui/useRefreshAction';
@@ -106,17 +106,28 @@ export function SmartButtons({
   );
 }
 
-/** Chú thích thường trực thu vào biểu tượng (i): rê chuột hoặc dùng bàn phím để đọc (mẫu B3, rà soát 23/11). */
+/**
+ * Chú thích thường trực thu vào biểu tượng (i): rê chuột để đọc (mẫu B3, rà soát 23/11).
+ * Soi UX TS dòng 37 (kiểm staging 23/12): bấm (i) không ra gì, điện thoại không rê chuột được. Nay bấm mở ô chú thích nhỏ.
+ */
 export function InfoTip({ text }: { text: string }) {
   return (
-    <button
-      type="button"
-      title={text}
-      aria-label={text}
-      className="focus-ring ml-1.5 inline-flex align-middle text-fg-muted hover:text-fg-label"
+    <Popover
+      label={text}
+      className="max-w-72 text-caption text-fg"
+      trigger={
+        <button
+          type="button"
+          title={text}
+          aria-label={text}
+          className="focus-ring ml-1.5 inline-flex align-middle text-fg-muted hover:text-fg-label"
+        >
+          <Icon name="info" size={16} />
+        </button>
+      }
     >
-      <Icon name="info" size={16} />
-    </button>
+      {text}
+    </Popover>
   );
 }
 
@@ -286,8 +297,12 @@ export function RecordDetail({
         forwardOnly?: boolean | undefined;
         /** Thanh co vừa khung (không cuộn ngang): nhãn bước cắt «…», bước hiện tại rộng gấp đôi. Dùng cho thanh dài như L1–L8. */
         fit?: boolean | undefined;
+        /** Rút gọn: chỉ bước hiện tại và bước kế ghi tên, bước khác chỉ mã (StageBar.abbreviate). */
+        abbreviate?: boolean | undefined;
         onSelect: (step: StageStep) => void;
         onLockedClick?: ((step: StageStep, reason: string) => void) | undefined;
+        /** Dải chỉ để xem: chuyển bước bằng nút trên thanh nút (ticket, Soi UX CSKH dòng 7). */
+        readOnly?: boolean | undefined;
       }
     | undefined;
   /** Dòng chú dưới thanh giai đoạn ("Stage chỉ đọc, đổi bằng nút bên dưới"). */
@@ -413,8 +428,10 @@ export function RecordDetail({
                 current={stage.current}
                 forwardOnly={stage.forwardOnly}
                 fit={stage.fit}
+                abbreviate={stage.abbreviate}
                 onSelect={stage.onSelect}
                 onLockedClick={stage.onLockedClick}
+                readOnly={stage.readOnly}
                 disabled={creating || readOnly}
               />
               {stageNote && (

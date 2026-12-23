@@ -17,7 +17,7 @@ export function useHolidays(year: number) {
           supabase
             .schema('app')
             .from('holiday')
-            .select('id, holiday_date, name, branch_id, is_active')
+            .select('id, holiday_date, name, branch_id, is_active, batch_id')
             .gte('holiday_date', from)
             .lte('holiday_date', to)
             .order('holiday_date'),
@@ -26,13 +26,41 @@ export function useHolidays(year: number) {
   });
 }
 
-export function useHolidaySessions(id: string | null) {
+/** Buổi bị ảnh hưởng của một dòng (id) hoặc cả một lần thêm (batchId, mig 1054). */
+export function useHolidaySessions(target: { id: string } | { batchId: string } | null) {
   const supabase = useDb();
   return useQuery({
-    queryKey: ['holiday-sessions', id],
-    enabled: id !== null,
-    queryFn: () => rpc<HolidaySessions>(supabase, 'list_holiday_sessions', { p_id: id }),
+    queryKey: ['holiday-sessions', target],
+    enabled: target !== null,
+    queryFn: () =>
+      target !== null && 'batchId' in target
+        ? rpc<HolidaySessions>(supabase, 'list_holiday_batch_sessions', {
+            p_batch_id: target.batchId,
+          })
+        : rpc<HolidaySessions>(supabase, 'list_holiday_sessions', { p_id: target?.id ?? null }),
   });
+}
+
+/** Thêm một lần cả khoảng ngày cho mọi cơ sở (branchIds rỗng) hoặc các cơ sở đã chọn (mig 1054). */
+export function saveHolidayRange(
+  supabase: SupabaseClient,
+  input: { from: string; to: string; name: string; branchIds: string[] },
+): Promise<{ batch_id: string; rows: number; affected_sessions: number }> {
+  return rpc(supabase, 'save_holiday_range', {
+    p_from: input.from,
+    p_to: input.to,
+    p_name: input.name,
+    p_branch_ids: input.branchIds.length === 0 ? null : input.branchIds,
+  });
+}
+
+/** Ngừng hoặc dùng lại mọi ngày của một lần thêm (mig 1054). */
+export function setHolidayBatchActive(
+  supabase: SupabaseClient,
+  batchId: string,
+  active: boolean,
+): Promise<{ rows: number; affected_sessions: number }> {
+  return rpc(supabase, 'set_holiday_batch_active', { p_batch_id: batchId, p_active: active });
 }
 
 export type SaveResult = { id: string; is_new: boolean; affected_sessions: number };

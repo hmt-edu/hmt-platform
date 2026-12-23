@@ -11,7 +11,7 @@ import { Tag } from '../../ui/Data';
 import { Spinner, StateView } from '../../ui/Feedback';
 import { Dialog } from '../../ui/Overlays';
 import { FormDialog } from '../../ui/Dialogs';
-import { Field, TextField } from '../../ui/Field';
+import { Checkbox, Field, TextField } from '../../ui/Field';
 import { DateInput } from '../../ui/Inputs';
 import { LineTable, type LineColumn } from '../../ui/LineTable';
 import { Select } from '../../ui/Overlays';
@@ -19,21 +19,25 @@ import { useToast } from '../../ui/toastContext';
 import {
   branchOptions,
   fromIso,
-  scopeLabel,
+  groupDateLabel,
+  groupHolidays,
+  groupScopeLabel,
   SESSION_STATUS_LABEL,
   toIso,
   type Holiday,
+  type HolidayGroup,
+  type HolidaySession,
 } from './holidayLogic';
 import {
   saveHoliday,
+  saveHolidayRange,
   setHolidayActive,
+  setHolidayBatchActive,
   useHolidays,
   useHolidaySessions,
   useRefreshHolidays,
 } from './useHolidayData';
 import { PageFrame, PageHeader } from '../../ui/PageHeader';
-
-type Editing = { holiday: Holiday | null };
 
 export function HolidayPage() {
   const access = useAccess();
@@ -43,20 +47,27 @@ export function HolidayPage() {
   const thisYear = new Date().getFullYear();
   const [year, setYear] = useState(thisYear);
   const holidays = useHolidays(year);
-  const [editing, setEditing] = useState<Editing | null>(null);
-  const [viewing, setViewing] = useState<Holiday | null>(null);
+  // Sửa: chỉ dòng thêm lẻ (một ngày, một phạm vi). Thêm: hộp khoảng ngày, nhiều cơ sở (Soi UX 2, SOI2_CH06_them).
+  const [editing, setEditing] = useState<Holiday | null>(null);
+  const [adding, setAdding] = useState(false);
+  const [viewing, setViewing] = useState<HolidayGroup | null>(null);
   const [busyId, setBusyId] = useState<string | null>(null);
   const canCreate = access.can('HOLIDAY', 'TAO');
   const canEdit = access.can('HOLIDAY', 'SUA');
   const branches = access.teachingBranches;
-  const branchCode = (id: string) => branches.find((b) => b.id === id)?.code ?? id;
+  // Soi UX Đào tạo dòng 98: bảng ghi tên cơ sở đầy đủ («CS5 …») như ô Áp dụng cho và thanh trên, không chỉ mã ngắn.
+  const branchCode = (id: string) => {
+    const b = branches.find((x) => x.id === id);
+    return b ? `${b.code} ${b.name}` : id;
+  };
 
-  const toggle = async (h: Holiday) => {
-    setBusyId(h.id);
+  const toggle = async (g: HolidayGroup) => {
+    setBusyId(g.key);
     try {
-      await setHolidayActive(supabase, h.id, !h.is_active);
+      if (g.batchId) await setHolidayBatchActive(supabase, g.batchId, !g.isActive);
+      else if (g.single) await setHolidayActive(supabase, g.single.id, !g.isActive);
       await refresh();
-      toast({ title: h.is_active ? 'Đã ngừng ngày nghỉ.' : 'Đã dùng lại ngày nghỉ.' });
+      toast({ title: g.isActive ? 'Đã ngừng ngày nghỉ.' : 'Đã dùng lại ngày nghỉ.' });
     } catch (e) {
       toast({ title: errorOf(e).message, tone: 'danger' });
     } finally {
@@ -64,44 +75,47 @@ export function HolidayPage() {
     }
   };
 
-  const columns: LineColumn<Holiday>[] = [
+  // Soi UX 2 (SOI2_CH06_danh_sach): cột Ngày nghỉ (một ngày hoặc từ–đến), Tên, Áp dụng cho, Tình trạng.
+  const columns: LineColumn<HolidayGroup>[] = [
     {
       key: 'date',
-      header: 'Ngày',
-      width: 'w-32',
-      cell: (h) => <b>{formatDate(h.holiday_date)}</b>,
+      header: 'Ngày nghỉ',
+      width: 'w-56',
+      cell: (g) => <b className="whitespace-nowrap">{groupDateLabel(g, formatDate)}</b>,
     },
-    { key: 'name', header: 'Tên ngày nghỉ', width: 'min-w-48', cell: (h) => h.name },
+    { key: 'name', header: 'Tên', width: 'min-w-48', cell: (g) => g.name },
     {
       key: 'scope',
       header: 'Áp dụng cho',
-      width: 'w-36',
-      cell: (h) => scopeLabel(h, branchCode),
+      width: 'w-56',
+      cell: (g) => groupScopeLabel(g, branchCode),
     },
     {
       key: 'status',
       header: 'Tình trạng',
       width: 'w-32',
-      cell: (h) => (
-        <Tag tone={h.is_active ? 'success' : 'neutral'}>{h.is_active ? 'Đang dùng' : 'Ngừng'}</Tag>
+      cell: (g) => (
+        <Tag tone={g.isActive ? 'success' : 'neutral'}>{g.isActive ? 'Đang dùng' : 'Ngừng'}</Tag>
       ),
     },
     {
       key: 'actions',
       header: 'Thao tác',
       headerSrOnly: 'Thao tác',
-      cell: (h) => (
+      cell: (g) => (
         <div className="flex flex-col items-start gap-1 whitespace-nowrap xl:flex-row">
-          <Button variant="text" onClick={() => setViewing(h)}>
+          <Button variant="text" onClick={() => setViewing(g)}>
             Xem buổi bị ảnh hưởng
           </Button>
           {canEdit && (
             <>
-              <Button variant="text" onClick={() => setEditing({ holiday: h })}>
-                Sửa
-              </Button>
-              <Button variant="text" loading={busyId === h.id} onClick={() => void toggle(h)}>
-                {h.is_active ? 'Ngừng' : 'Dùng lại'}
+              {g.single && (
+                <Button variant="text" onClick={() => setEditing(g.single)}>
+                  Sửa
+                </Button>
+              )}
+              <Button variant="text" loading={busyId === g.key} onClick={() => void toggle(g)}>
+                {g.isActive ? 'Ngừng' : 'Dùng lại'}
               </Button>
             </>
           )}
@@ -127,8 +141,8 @@ export function HolidayPage() {
               }))}
             />
             {canCreate && (
-              <Button variant="primary" icon="plus" onClick={() => setEditing({ holiday: null })}>
-                Thêm ngày nghỉ
+              <Button variant="primary" icon="plus" onClick={() => setAdding(true)}>
+                Thêm
               </Button>
             )}
           </>
@@ -153,9 +167,9 @@ export function HolidayPage() {
             wrap
             caption={`Ngày nghỉ năm ${year}`}
             columns={columns}
-            rows={holidays.data}
-            rowKey={(h) => h.id}
-            rowLabel={(h) => h.name}
+            rows={groupHolidays(holidays.data)}
+            rowKey={(g) => g.key}
+            rowLabel={(g) => g.name}
             empty={<p className="p-4 text-body text-fg-muted">Năm {year} chưa có ngày nghỉ nào.</p>}
           />
         ) : (
@@ -164,10 +178,21 @@ export function HolidayPage() {
           </div>
         )}
       </section>
+      {adding && (
+        <AddHolidayDialog
+          branches={branches}
+          onClose={() => setAdding(false)}
+          onSaved={async (message) => {
+            setAdding(false);
+            await refresh();
+            toast({ title: message });
+          }}
+        />
+      )}
       {editing && (
         <HolidayForm
-          key={editing.holiday?.id ?? 'new'}
-          holiday={editing.holiday}
+          key={editing.id}
+          holiday={editing}
           branches={branches}
           onClose={() => setEditing(null)}
           onSaved={async (message) => {
@@ -177,34 +202,35 @@ export function HolidayPage() {
           }}
         />
       )}
-      {viewing && <SessionsDialog holiday={viewing} onClose={() => setViewing(null)} />}
+      {viewing && <SessionsDialog group={viewing} onClose={() => setViewing(null)} />}
     </PageFrame>
   );
 }
 
+// Sửa một ngày thêm lẻ (save_holiday). Thêm mới dùng AddHolidayDialog.
 function HolidayForm({
   holiday,
   branches,
   onClose,
   onSaved,
 }: {
-  holiday: Holiday | null;
+  holiday: Holiday;
   branches: { id: string; code: string; name: string }[];
   onClose: () => void;
   onSaved: (message: string) => Promise<void>;
 }) {
   const supabase = useDb();
-  const [date, setDate] = useState<Date | null>(holiday ? fromIso(holiday.holiday_date) : null);
-  const [name, setName] = useState(holiday?.name ?? '');
-  const [branchId, setBranchId] = useState(holiday?.branch_id ?? '');
+  const [date, setDate] = useState<Date | null>(fromIso(holiday.holiday_date));
+  const [name, setName] = useState(holiday.name);
+  const [branchId, setBranchId] = useState(holiday.branch_id ?? '');
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   return (
     <FormDialog
       open
       onOpenChange={(open) => !open && onClose()}
-      title={holiday ? 'Sửa ngày nghỉ' : 'Thêm ngày nghỉ'}
-      confirmLabel={holiday ? 'Lưu' : 'Thêm'}
+      title="Sửa ngày nghỉ"
+      confirmLabel="Lưu"
       canSubmit={date !== null && name.trim() !== ''}
       busy={busy}
       error={error}
@@ -213,7 +239,7 @@ function HolidayForm({
         setBusy(true);
         setError(null);
         void saveHoliday(supabase, {
-          id: holiday?.id ?? null,
+          id: holiday.id,
           date: toIso(date),
           name,
           branchId: branchId === '' ? null : branchId,
@@ -237,16 +263,13 @@ function HolidayForm({
           value={name}
           onChange={(e) => setName(e.target.value)}
         />
-        <Field
-          label="Áp dụng cho"
-          help={holiday ? 'Không đổi được; ngừng ngày này rồi thêm ngày mới.' : undefined}
-        >
+        <Field label="Áp dụng cho" help="Không đổi được; ngừng ngày này rồi thêm ngày mới.">
           {(field) => (
             <Select
               id={field.id}
               label="Áp dụng cho"
               value={branchId}
-              disabled={holiday !== null}
+              disabled
               onChange={setBranchId}
               options={[{ value: '', label: 'Mọi cơ sở' }, ...branchOptions(branches)]}
             />
@@ -257,14 +280,97 @@ function HolidayForm({
   );
 }
 
-function SessionsDialog({ holiday, onClose }: { holiday: Holiday; onClose: () => void }) {
-  const sessions = useHolidaySessions(holiday.id);
+// Soi UX 2 (SOI2_CH06_them): thêm một lần cả khoảng ngày (Từ ngày–Đến ngày), «Mọi cơ sở» mặc định; bỏ chọn để chọn từng cơ sở (mig 1054).
+function AddHolidayDialog({
+  branches,
+  onClose,
+  onSaved,
+}: {
+  branches: { id: string; code: string; name: string }[];
+  onClose: () => void;
+  onSaved: (message: string) => Promise<void>;
+}) {
+  const supabase = useDb();
+  const [from, setFrom] = useState<Date | null>(null);
+  const [to, setTo] = useState<Date | null>(null);
+  const [name, setName] = useState('');
+  const [all, setAll] = useState(true);
+  const [picked, setPicked] = useState<string[]>([]);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const toggle = (id: string, on: boolean) =>
+    setPicked((p) => (on ? [...p, id] : p.filter((x) => x !== id)));
+  return (
+    <FormDialog
+      open
+      onOpenChange={(open) => !open && onClose()}
+      title="Thêm ngày nghỉ"
+      confirmLabel="Lưu"
+      canSubmit={from !== null && name.trim() !== '' && (all || picked.length > 0)}
+      busy={busy}
+      error={error}
+      onSubmit={() => {
+        if (!from) return;
+        setBusy(true);
+        setError(null);
+        void saveHolidayRange(supabase, {
+          from: toIso(from),
+          to: toIso(to ?? from),
+          name,
+          branchIds: all ? [] : picked,
+        })
+          .then((r) =>
+            onSaved(
+              r.affected_sessions > 0
+                ? `Đã lưu. Có ${r.affected_sessions} buổi chưa diễn ra trùng các ngày này: bấm «Xem buổi bị ảnh hưởng».`
+                : 'Đã lưu ngày nghỉ.',
+            ),
+          )
+          .catch((e: unknown) => setError(errorOf(e).message))
+          .finally(() => setBusy(false));
+      }}
+    >
+      <div className="flex flex-col gap-3">
+        <div className="grid gap-3 sm:grid-cols-2">
+          <DateInput label="Từ ngày" required value={from} onChange={setFrom} />
+          <DateInput
+            label="Đến ngày"
+            value={to}
+            onChange={setTo}
+            help="Để trống nếu nghỉ một ngày."
+          />
+        </div>
+        <TextField label="Tên" required value={name} onChange={(e) => setName(e.target.value)} />
+        <fieldset className="flex flex-col gap-1">
+          <legend className="mb-1 text-body font-medium">Áp dụng cho</legend>
+          <Checkbox label="Mọi cơ sở" checked={all} onChange={(e) => setAll(e.target.checked)} />
+          <p className="text-caption text-fg-muted">Bỏ chọn «Mọi cơ sở» để chọn từng cơ sở</p>
+          {!all &&
+            branchOptions(branches).map((b) => (
+              <Checkbox
+                key={b.value}
+                label={b.label}
+                checked={picked.includes(b.value)}
+                onChange={(e) => toggle(b.value, e.target.checked)}
+              />
+            ))}
+        </fieldset>
+      </div>
+    </FormDialog>
+  );
+}
+
+function SessionsDialog({ group, onClose }: { group: HolidayGroup; onClose: () => void }) {
+  const sessions = useHolidaySessions(
+    group.batchId ? { batchId: group.batchId } : { id: group.single?.id ?? group.key },
+  );
+  const access = useAccess();
   return (
     <Dialog
       open
       onOpenChange={(open) => !open && onClose()}
       title="Buổi bị ảnh hưởng"
-      description={`${formatDate(holiday.holiday_date)} · ${holiday.name}`}
+      description={`${groupDateLabel(group, formatDate)} · ${group.name}`}
       wide
       footer={<Button onClick={onClose}>Đóng</Button>}
     >
@@ -279,7 +385,11 @@ function SessionsDialog({ holiday, onClose }: { holiday: Holiday; onClose: () =>
       ) : !sessions.data ? (
         <Spinner label="Đang tải buổi…" />
       ) : sessions.data.total === 0 ? (
-        <p className="text-body">Không có buổi nào chưa diễn ra trùng ngày này.</p>
+        <p className="text-body">
+          {group.from === group.to
+            ? 'Không có buổi nào chưa diễn ra trùng ngày này.'
+            : 'Không có buổi nào chưa diễn ra trùng các ngày này.'}
+        </p>
       ) : (
         <>
           <p className="mb-2 text-body">
@@ -289,8 +399,23 @@ function SessionsDialog({ holiday, onClose }: { holiday: Holiday; onClose: () =>
             wrap
             caption="Buổi bị ảnh hưởng"
             columns={[
+              // Lần thêm nhiều ngày: ghi ngày của từng buổi.
+              ...(group.from === group.to
+                ? []
+                : [
+                    {
+                      key: 'date',
+                      header: 'Ngày',
+                      width: 'w-28',
+                      cell: (s: HolidaySession) => formatDate(s.session_date),
+                    },
+                  ]),
               { key: 'class', header: 'Lớp', cell: (s) => s.class_code },
-              { key: 'branch', header: 'Cơ sở', width: 'w-24', cell: (s) => s.branch_code },
+              {
+                key: 'branch',
+                header: 'Cơ sở',
+                cell: (s) => access.branchName(s.branch_code) ?? s.branch_code,
+              },
               {
                 key: 'time',
                 header: 'Giờ',

@@ -1,5 +1,6 @@
 // Luật hiển thị của màn Phiếu kiểm tra: nút nào hiện ở trạng thái nào, giờ nhắc mặc định, kiểm điểm. Hàm thuần, có kiểm thử.
 // Luật thật ở hàm cơ sở dữ liệu (R-CRM-05, 06, 10, 11, 15, 21); đây chỉ để hiện đúng nút và chặn sớm ô sai dạng.
+import { formatDateTimeWeekday } from '../../lib/format';
 import type { TestStatus } from './testTypes';
 
 /** Chữ hộp Tạo phiếu kiểm tra theo canvas 9933 (TS15_hop); giữ một chỗ để bài kiểm khoá chữ. */
@@ -90,4 +91,20 @@ export function parseScore(text: string): number | null {
 /** Điểm hiện cho người dùng: "7,5/10". */
 export function formatScore(score: number | null): string {
   return score === null ? '' : `${String(score).replace('.', ',')}/${MAX_SCORE}`;
+}
+
+/**
+ * Tiêu đề phiếu Test: tên, môn, hình thức, trình độ, rồi giờ test.
+ * Kiểm staging 23/12 (Soi UX TS dòng 35): tiêu đề không có giờ test, phải kéo xuống thẻ «Lịch và phụ trách» mới biết.
+ */
+export function testRecordTitle(r: {
+  student_name: string | null;
+  subject: string | null;
+  mode: string | null;
+  level: string | null;
+  scheduled_at: string | null;
+}): string {
+  return [r.student_name, r.subject, r.mode, r.level, formatDateTimeWeekday(r.scheduled_at)]
+    .filter(Boolean)
+    .join(' · ');
 }

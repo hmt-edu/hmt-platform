@@ -9,7 +9,7 @@ import { Table, type Column, type SortState, type TableGroup } from '../ui/Data'
 import { StateView } from '../ui/Feedback';
 import { Icon, type IconName } from '../ui/icons';
 import { DateRange } from '../ui/Inputs';
-import { Select } from '../ui/Overlays';
+import { DropdownMenu, Select, type MenuItem } from '../ui/Overlays';
 import { formatNumber } from '../lib/format';
 import { customRangeDays, customRangePreset } from '../lib/dateRange';
 import { useMedia } from '../ui/useMedia';
@@ -47,6 +47,8 @@ type Action = {
   onClick: () => void;
   primary?: boolean;
   loading?: boolean;
+  /** Có thì nút mở menu thả xuống chọn một trong các mục (YC-01 «Tạo yêu cầu»: Học bù, Củng cố, Bổ trợ); onClick không dùng. */
+  menu?: MenuItem[] | undefined;
 };
 
 // Giá trị riêng của ô "Khoảng thời gian" khi đang chọn khoảng ngày.
@@ -394,45 +396,74 @@ export function ListScreen<Row>({
   // Thư Chat 02:50 (#1709): ở Kanban chỉ hiện số khi màn truyền số đếm của bảng (cards); số trang danh sách
   // không đúng với bảng (Ticket, Tái tục, Lớp) nên không hiện.
   const kanbanView = visibleView === 'kanban' && Boolean(kanban);
-  const renderPager = (live: boolean) =>
-    pager &&
-    (!kanbanView || pager.cards) && (
+  // Soi UX TS dòng 6 (kiểm staging 23/12): bật Group By thì màn bỏ phân trang, ô đếm biến mất và Filters, Group By, Favorites
+  // trượt phải ~150px. Nay giữ ô đếm ở đúng chỗ: «186 · 3 nhóm» (tổng các nhóm gốc), mũi tên trang giữ chỗ nhưng ẩn.
+  const groupedCount =
+    !pager && !kanbanView && tree && tree.length > 0
+      ? {
+          rows: tree.reduce((n, g) => n + g.count, 0),
+          groups: tree.length,
+        }
+      : null;
+  const renderGroupedCount = (live: boolean) =>
+    groupedCount && (
       <div
-        // Rà dữ liệu thật 23/12: «Đang hiện 151 / 2510 thẻ» bị thanh công cụ cắt chữ: không co, không xuống dòng.
         className="tabular flex shrink-0 items-center gap-1 whitespace-nowrap text-body text-fg-label"
         aria-live={live ? 'polite' : undefined}
       >
-        {/* Soi UX TS dòng 12: Kanban tải thêm bằng «Xem thêm» từng cột; thanh trên chỉ đếm thẻ đang hiện, không vẽ mũi tên trang. */}
-        {kanbanView ? (
-          <span>
-            {loading
-              ? '…'
-              : `Đang hiện ${formatNumber(pager.to)} / ${formatNumber(pager.total)} thẻ`}
-          </span>
-        ) : (
-          <>
-            {/* Soi UX KH dòng 9, GD-07 dòng 70 (cùng cách #1676): lần tải đầu chưa có số thì ghi «Đang tải…», không hiện «0–0 / 0». */}
-            <span>
-              {loading && pager.total === 0
-                ? 'Đang tải…'
-                : `${pager.from}–${pager.to} / ${pager.total}`}
-            </span>
-            <IconButton
-              icon="chevronLeft"
-              label="Trang trước"
-              disabled={!pager.onPrev}
-              onClick={pager.onPrev}
-            />
-            <IconButton
-              icon="chevronRight"
-              label="Trang sau"
-              disabled={!pager.onNext}
-              onClick={pager.onNext}
-            />
-          </>
-        )}
+        <span>
+          {`${formatNumber(groupedCount.rows)} · ${formatNumber(groupedCount.groups)} nhóm`}
+        </span>
+        <span aria-hidden="true" inert className="invisible flex items-center gap-1">
+          <IconButton icon="chevronLeft" label="Trang trước" disabled />
+          <IconButton icon="chevronRight" label="Trang sau" disabled />
+        </span>
       </div>
     );
+  const renderPager = (live: boolean) =>
+    groupedCount
+      ? renderGroupedCount(live)
+      : pager &&
+        (!kanbanView || pager.cards) && (
+          <div
+            // Rà dữ liệu thật 23/12: «Đang hiện 151 / 2510 thẻ» bị thanh công cụ cắt chữ: không co, không xuống dòng.
+            className="tabular flex shrink-0 items-center gap-1 whitespace-nowrap text-body text-fg-label"
+            aria-live={live ? 'polite' : undefined}
+          >
+            {/* Soi UX TS dòng 12: Kanban tải thêm bằng «Xem thêm» từng cột; thanh trên chỉ đếm thẻ đang hiện, không vẽ mũi tên trang. */}
+            {kanbanView ? (
+              <span>
+                {loading
+                  ? '…'
+                  : `Đang hiện ${formatNumber(pager.to)} / ${formatNumber(pager.total)} thẻ`}
+              </span>
+            ) : (
+              <>
+                {/* Soi UX KH dòng 9, GD-07 dòng 70 (cùng cách #1676): lần tải đầu chưa có số thì ghi «Đang tải…», không hiện «0–0 / 0». */}
+                <span>
+                  {/* Soi UX TS dòng 66: tải xong mà không có dòng thì ghi «0 dòng», không ghi «0–0 / 0». */}
+                  {loading && pager.total === 0
+                    ? 'Đang tải…'
+                    : pager.total === 0
+                      ? '0 dòng'
+                      : `${pager.from}–${pager.to} / ${pager.total}`}
+                </span>
+                <IconButton
+                  icon="chevronLeft"
+                  label="Trang trước"
+                  disabled={!pager.onPrev}
+                  onClick={pager.onPrev}
+                />
+                <IconButton
+                  icon="chevronRight"
+                  label="Trang sau"
+                  disabled={!pager.onNext}
+                  onClick={pager.onNext}
+                />
+              </>
+            )}
+          </div>
+        );
   const pagerNode = renderPager(true);
   // Bảng đang hiện (không lỗi, không Kanban/Lịch/thẻ): chỉ khi đó mới lặp phân trang ở chân bảng.
   const showsTable =
@@ -467,17 +498,33 @@ export function ListScreen<Row>({
       )}
       <div className="flex flex-wrap items-center gap-2">
         {!hideTitle && <h1 className="mr-1 font-display text-h2">{config.title}</h1>}
-        {actions.map((a) => (
-          <Button
-            key={a.label}
-            variant={a.primary ? 'primary' : 'secondary'}
-            icon={a.icon}
-            loading={a.loading}
-            onClick={a.onClick}
-          >
-            {a.label}
-          </Button>
-        ))}
+        {actions.map((a) =>
+          a.menu ? (
+            <DropdownMenu
+              key={a.label}
+              align="start"
+              trigger={
+                <Button
+                  variant={a.primary ? 'primary' : 'secondary'}
+                  icon={a.icon ?? 'chevronDown'}
+                >
+                  {a.label}
+                </Button>
+              }
+              items={a.menu}
+            />
+          ) : (
+            <Button
+              key={a.label}
+              variant={a.primary ? 'primary' : 'secondary'}
+              icon={a.icon}
+              loading={a.loading}
+              onClick={a.onClick}
+            >
+              {a.label}
+            </Button>
+          ),
+        )}
         {/* Màn không có ô tìm (searchPlaceholder rỗng, vd. Việc chờ tôi duyệt) không vẽ ô trống không nhãn (axe: label). */}
         {noFilterButtons && (
           <div className="order-last flex min-w-60 flex-1 basis-full flex-wrap items-center gap-2 md:order-none md:basis-0">

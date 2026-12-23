@@ -39,7 +39,9 @@ test('GD-02, GD-04: bản ghi nêu quỹ giờ và lớp; Sổ giờ nêu dòng 
   await page.goto(`/crm/ghi-danh/${seed.learning.id}`);
   await expect(page.getByRole('heading', { level: 2, name: seed.learning.code })).toBeVisible();
   await expect(page.getByText('Quỹ giờ', { exact: true })).toBeVisible();
-  await expect(page.getByText('24 giờ')).toBeVisible();
+  // Soi UX Đào tạo dòng 34: mỗi ô quỹ giờ ghi đơn vị «giờ» (nhiều ô có thể cùng số).
+  const quy = page.getByRole('region', { name: 'Quỹ giờ' });
+  await expect(quy.getByText('24 giờ').first()).toBeVisible();
   await expect(page.getByRole('table', { name: 'Dòng xếp lớp' })).toContainText(seed.classCode);
   // Không có nút "Tạo phiếu thu tái tục thủ công" (TT-03 đã bỏ) và ghi danh Đang học không có nút Xếp lớp.
   await expect(page.getByRole('button', { name: /tái tục/i })).toHaveCount(0);

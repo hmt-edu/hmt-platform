@@ -113,9 +113,10 @@ export function buildTicketConfig(
         label: 'Hạn',
         render: (r) => slaCell(r.status_code, r.sla_state),
       },
+      // Kiểm staging 23/12: bật cột này thì đứng cạnh «Hạn» với tên gần trùng; tên nói rõ đây là ngày giờ.
       {
         key: 'due',
-        label: 'Hạn xử lý',
+        label: 'Ngày giờ hạn',
         defaultVisible: false,
         render: (r) => formatDateTime(r.resolve_due_at),
       },
@@ -144,9 +145,10 @@ export function buildTicketConfig(
           { value: 'GV', label: 'Giáo viên' },
         ],
       },
+      // Lọc theo tình trạng hạn (cột «Hạn»), không theo ngày: cùng tên với cột.
       {
         key: 'sla',
-        label: 'Hạn xử lý',
+        label: 'Hạn',
         options: [
           { value: 'QUA_HAN', label: 'Quá hạn' },
           { value: 'SAP_QUA_HAN', label: 'Sắp quá hạn' },

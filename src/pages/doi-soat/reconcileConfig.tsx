@@ -51,7 +51,13 @@ export function buildReconcileConfig(opts: {
     {
       key: 'account',
       label: 'Tài khoản nhận',
-      render: (r) => opts.accountName(r.receiving_account_code),
+      // Soi UX KT vòng hai (Chat 13:33 23/12): tài khoản nhận tuỳ chọn (C91); chưa ai chọn thì ghi rõ, không để «—».
+      render: (r) =>
+        r.receiving_account_code ? (
+          opts.accountName(r.receiving_account_code)
+        ) : (
+          <span className="text-fg-muted">Chưa chọn</span>
+        ),
     },
     {
       key: 'txn',

@@ -1,6 +1,7 @@
 // TS-01 Lead (danh sách) và TS-01b (Kanban): khuôn K1 và K2 nối với các hàm Lead trong cơ sở dữ liệu.
 // Lọc, sắp xếp, phân trang, Group By, số đếm Kanban đều tính ở máy chủ; trình duyệt chỉ giữ trang đang xem.
 // Nút Tạo, Nhập và dấu "+" ở cột C1 hiện cho ai có quyền Lead · Tạo (Tạo mở màn Tạo, P3c-2; Nhập mở hộp TS-04, P3f; CSKH nhập được).
+import { useSearchParams } from 'react-router';
 import { useMemo, useRef, useState } from 'react';
 import {
   isPlainObject,
@@ -49,6 +50,7 @@ import { useLeadCatalogs } from './useCatalogs';
 import { importBatchOption } from './importBatch';
 import { LeadStageDialog } from './LeadStageDialog';
 import { ConfirmDialog } from '../../ui/Dialogs';
+import { Radio } from '../../ui/Field';
 import { exportCount } from './exportCount';
 import { BulkCancelLeadDialog, RestoreLeadDialog } from './BulkLeadDialogs';
 import { CancelLeadDialog } from './CancelLeadDialog';
@@ -96,7 +98,17 @@ export function LeadListPage() {
   const cardsPerColumn = useIntSetting('kanban_cards_per_column');
   const groupMaxLevels = useIntSetting('list_group_by_max_levels');
 
-  const [state, setState] = useRememberedListState(EMPTY_LEAD_STATE);
+  // Mở từ ô «Lead gắn» của màn Chiến dịch (Soi UX 2, khung SOI2_TS08): lọc sẵn theo Campaign, bỏ chip thì về danh sách chung.
+  const [params] = useSearchParams();
+  const fromCampaign = params.get('campaign');
+  const [state, setState] = useRememberedListState(() =>
+    fromCampaign
+      ? {
+          ...EMPTY_LEAD_STATE,
+          conditions: [{ id: 'campaign', field: 'campaign', op: 'eq', value: fromCampaign }],
+        }
+      : EMPTY_LEAD_STATE,
+  );
   const trash = (state.quick.status ?? []).includes('trash');
   const batches = useLeadImportBatches().data;
   const importBatches = useMemo(() => batches?.map(importBatchOption), [batches]);
@@ -125,6 +137,8 @@ export function LeadListPage() {
   const [exporting, setExporting] = useState(false);
   // Soi UX 22/12 (TS-L9 dòng 27): bấm «Xuất» là tải ngay cả kho SĐT; nay hỏi lại phạm vi, số dòng, số cột trước.
   const [exportOpen, setExportOpen] = useState(false);
+  // Soi UX 22/12 (TS-01 dòng 27, mig 1039): có dòng đã chọn thì hộp Xuất cho chọn «chỉ dòng đã chọn» (mặc định, ít SĐT hơn).
+  const [exportScope, setExportScope] = useState<'filter' | 'selected'>('filter');
   const [tick, setTick] = useState(0);
   const moving = useRef(false);
   // Thẻ đang chờ chọn nhóm con của giai đoạn đích (R-CRM-41).
@@ -225,7 +239,10 @@ export function LeadListPage() {
     view === 'kanban' ? (board.data ?? []).reduce((sum, c) => sum + (c.total ?? 0), 0) : total;
   // Hàm xuất cắt theo tham số export_max_rows (mig 902): hộp nói đúng số dòng sẽ có trong file (Tester 19:08).
   const exportMax = useIntSetting('export_max_rows');
-  const { rows: exportTotal, capped: exportCapped } = exportCount(matchTotal, exportMax);
+  const exportSelected = exportScope === 'selected' && selected.size > 0;
+  const filterExport = exportCount(matchTotal, exportMax);
+  const exportTotal = exportSelected ? selected.size : filterExport.rows;
+  const exportCapped = !exportSelected && filterExport.capped;
   const exportColumns = visibleCsvColumns(config, state, LEAD_EXPORT_KEYS).length;
 
   const refresh = () => {
@@ -237,7 +254,12 @@ export function LeadListPage() {
     if (exporting) return;
     setExporting(true);
     try {
-      const result = await exportLeads(supabase, filters, sortValue);
+      // «Chỉ dòng đã chọn»: máy chủ vẫn kiểm phạm vi từng dòng và bộ lọc đang áp (mig 1039).
+      const result = await exportLeads(
+        supabase,
+        exportSelected ? { ...filters, ids: [...selected] } : filters,
+        sortValue,
+      );
       const rows = result.rows.map((r) => {
         // Như ô Stage trên bảng: lead đã gộp, đã huỷ hiện nhãn đó thay cho giai đoạn.
         const gone =
@@ -404,7 +426,10 @@ export function LeadListPage() {
                 {
                   label: 'Xuất',
                   icon: 'download' as const,
-                  onClick: () => setExportOpen(true),
+                  onClick: () => {
+                    setExportScope(selected.size > 0 ? 'selected' : 'filter');
+                    setExportOpen(true);
+                  },
                   loading: exporting,
                 },
               ]
@@ -618,10 +643,14 @@ export function LeadListPage() {
         onOpenChange={(o) => !exporting && setExportOpen(o)}
         title="Xuất danh sách Lead?"
         summary={[
-          {
-            label: 'Phạm vi',
-            value: 'Mọi lead khớp bộ lọc và ô tìm đang áp (không chỉ trang đang xem)',
-          },
+          ...(selected.size > 0
+            ? []
+            : [
+                {
+                  label: 'Phạm vi',
+                  value: 'Mọi lead khớp bộ lọc và ô tìm đang áp (không chỉ trang đang xem)',
+                },
+              ]),
           { label: 'Số dòng', value: `${formatNumber(exportTotal)} dòng` },
           { label: 'Cột', value: `${formatNumber(exportColumns)} cột đang hiện` },
         ]}
@@ -629,7 +658,33 @@ export function LeadListPage() {
           exportCapped
             ? `Khớp ${formatNumber(matchTotal)} lead; mỗi lần chỉ xuất tối đa ${formatNumber(exportTotal)} dòng đầu theo thứ tự đang sắp. `
             : ''
+        }${
+          // Ra soát 13:57 23/12 (#1797): máy chủ bỏ dòng đã chọn không còn khớp bộ lọc, nên nói trước file có thể ít hơn.
+          exportSelected
+            ? 'Dòng đã chọn không còn khớp bộ lọc đang áp sẽ không có trong file. '
+            : ''
         }File có số điện thoại phụ huynh: chỉ lưu ở máy công việc, không gửi ra ngoài.`}
+        description={
+          selected.size > 0 ? (
+            <fieldset className="flex flex-col gap-1">
+              <legend className="mb-1 text-body font-medium">Phạm vi</legend>
+              <Radio
+                name="lead-export-scope"
+                label={`Chỉ ${formatNumber(selected.size)} dòng đã chọn`}
+                checked={exportScope === 'selected'}
+                onChange={() => setExportScope('selected')}
+                disabled={exporting}
+              />
+              <Radio
+                name="lead-export-scope"
+                label="Mọi lead khớp bộ lọc và ô tìm đang áp"
+                checked={exportScope === 'filter'}
+                onChange={() => setExportScope('filter')}
+                disabled={exporting}
+              />
+            </fieldset>
+          ) : undefined
+        }
         confirmLabel={`Xuất ${formatNumber(exportTotal)} dòng`}
         confirmIcon="download"
         busy={exporting}

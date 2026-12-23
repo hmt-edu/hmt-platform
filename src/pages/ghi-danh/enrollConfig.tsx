@@ -9,6 +9,7 @@ import type { LeadCatalogs } from '../lead/useCatalogs';
 import type { EnrollmentRow, LedgerRow } from './enrollTypes';
 import { FromLink } from '../../layout/FromLink';
 import { OFF_QUICK_VALUE } from './enrollFilters';
+import { pastClassLabel } from './enrollLogic';
 
 export const ENROLL_SCREEN_CODE = 'GD-01';
 export const LEDGER_SCREEN_CODE = 'GD-04';
@@ -59,7 +60,13 @@ export function buildEnrollConfig(
         ),
       },
       { key: 'student', label: 'Học sinh', sortable: true, render: (r) => r.student_name },
-      { key: 'package', label: 'Gói', render: (r) => r.package_code ?? MUTED },
+      // Soi UX GD-01 dòng 43: ghi danh nạp, thử phần lớn không có gói nên cột ẩn sẵn, bật ở «Cột».
+      {
+        key: 'package',
+        defaultVisible: false,
+        label: 'Gói',
+        render: (r) => r.package_code ?? MUTED,
+      },
       {
         key: 'mode',
         defaultVisible: false,
@@ -78,7 +85,10 @@ export function buildEnrollConfig(
             </span>
           ) : (
             <span className="inline-flex items-center gap-2 whitespace-nowrap">
-              <span className="text-fg-muted">chưa có lớp</span>
+              {/* Mig 1029: Hoàn thành, Dừng không còn ở lớp nào thì hiện lớp đã học (chữ mờ, chỉ để tra). */}
+              <span className="text-fg-muted">
+                {r.past_class ? pastClassLabel(r.past_class.class_code) : 'chưa có lớp'}
+              </span>
               {onAssign && r.status_code === 'CHO_XEP_LOP' && (
                 <button
                   type="button"

@@ -2,7 +2,7 @@
 // Danh sách phân trang ở máy chủ (app.list_record_appointments, app.list_record_upsale); phạm vi xem do máy chủ quyết.
 import { Link } from 'react-router';
 import type { CustomerOwner } from '../../features/appointments/appointmentApi';
-import { formatDate, formatDateTime, formatNumber } from '../../lib/format';
+import { formatDate, formatDateTimeWeekday, formatNumber } from '../../lib/format';
 import { useAccess } from '../../nav/AccessContext';
 import { Tag, type Column } from '../../ui/Data';
 import {
@@ -29,7 +29,7 @@ export function AppointmentTab({ owner }: { owner: CustomerOwner }) {
       key: 'time',
       header: 'Thời gian',
       primary: true,
-      cell: (r) => formatDateTime(r.scheduled_at),
+      cell: (r) => formatDateTimeWeekday(r.scheduled_at),
     },
     {
       key: 'activity',

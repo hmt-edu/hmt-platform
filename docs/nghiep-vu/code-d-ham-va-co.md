@@ -59,3 +59,24 @@ Mọi PR dưới đây là PR của Code D; cột «PR» ghi số PR. Cờ mặc
 - Chat 10:22 (Code B kiểm staging, Soi UX Đào tạo dòng 68). `app.expiring_group_counts` nhận thêm trường nhóm `branch` (cơ sở của lớp), `class` (lớp); vá trên thân đang chạy. `app.expiring_group_label` (chép bản 614) trả tên cơ sở, mã lớp.
 - Giao diện: Group By Tình trạng, Cơ sở, Lớp; lọc nâng cao Cơ sở (người xem nhiều cơ sở) gửi `branch_id` (mig 940 đã nhận). Lớp: tìm theo mã lớp và nhóm theo Lớp (chưa có ô chọn lớp riêng).
 - Kiểm thử: `1027_sap_het_gio_nhom_co_so_lop`, `expiringLogic.test.ts`.
+
+## Buổi «Không có em học» (migration 1032, Code D 23/12/2026)
+
+- Chat 11:41, 12:09 (Soi UX Đào tạo vòng 2 dòng 143). Buổi Chốt lịch / Hoàn thành có 0 dòng điểm danh đang hiệu lực (vd lớp riêng mà em duy nhất đang Bảo lưu, R-GD-09, R-GIO-03) mang nhãn `KHONG_CO_EM` «Không có em học» (tone neutral), thay mọi nhãn hạn và việc; giữ Dạy thay, Cần xếp giáo viên.
+- Vá trên thân đang chạy: `app.session_labels` (trả nhãn và dừng), `app.session_reminders` (không nhắc), `app.session_fields` (Tiến độ việc «Không có em học», không Hạn hoàn tất, không Báo cáo lớp).
+- Không đổi tình trạng buổi, không đụng trừ giờ, dấu Đúng hạn/Trễ hạn, công giáo viên (Chat hỏi anh, Q-154).
+- Giao diện: CRM lọc nhãn «Không có em học»; Trang chủ cổng Giáo viên ghi «Không có em học» thay «Còn thiếu».
+- Kiểm thử: `1032_buoi_khong_co_em_hoc`, `homeDashboardLogic.test.ts`.
+
+## LOP-01 Lớp sắp theo Thứ, Giờ học, Giáo viên (migration 1040, Code D 23/12/2026)
+
+- Chat 13:33 (Soi UX Đào tạo dòng 11 phần còn lại). `app.list_classes` nhận thêm `p_sort` = `weekday_asc|desc` (thứ sớm nhất của khung giờ đang dùng, cùng thứ thì giờ sớm hơn trước), `time_asc|desc` (giờ bắt đầu sớm nhất), `teacher_asc|desc` (tên giáo viên đầu theo chữ cái). Lớp chưa có khung giờ, chưa có giáo viên luôn xuống cuối. Vá trên thân đang chạy.
+- Giao diện: cột Thứ, Giờ học, Giáo viên bấm sắp được.
+- Kiểm thử: `1040_lop_sap_thu_gio_giao_vien`, `classFilters.test.ts`.
+
+## LOP-05 Xem trước đổi Time Table (migration 1041, Code D 23/12/2026)
+
+- Chat 13:33 (Soi UX Đào tạo dòng 118 phần 2). `app.preview_class_timetable_change(lớp, khung giờ, áp dụng từ)` mới, CHỈ ĐỌC, quyền CLASS · Sửa của cơ sở lớp, chỉ lớp Đã duyệt: trả `replaced`, `created` (số buổi sinh mới thật, trước luôn 0), `before` (buổi Nháp bị thay), `after` (buổi sẽ sinh, giáo viên theo khung mới); mỗi danh sách tối đa `list_page_size_default` dòng.
+- Tính bằng `app.class_normalize_slots`, `app.compute_class_schedule` (cùng luật với `save_class_timetable` + `generate_class_sessions`: R-LOP-10, mig 817, A-23-18, ngày nghỉ); không sinh thử rồi huỷ.
+- Giao diện: «Xem trước số buổi đổi» ở màn Sửa lớp hiện câu tóm tắt có thứ và hai bảng Buổi bị thay, Buổi sẽ sinh.
+- Kiểm thử: `1041_lop_xem_truoc_doi_time_table`, `TimetableChangePreview.test.tsx`.

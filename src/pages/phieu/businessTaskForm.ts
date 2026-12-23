@@ -30,8 +30,23 @@ export type TaskOptions = {
     subject_code: string;
     seats_left: number | null;
     upcoming: { date: string; session_no: number }[];
+    /** Mig 1035: lịch, giáo viên của lớp. */
+    schedule_text?: string | null;
+    teacher_names?: string | null;
   }[];
 };
+
+/** Nhãn lớp mới (Soi UX CSKH dòng 26): «Mã · lịch · giáo viên · còn N chỗ», để chọn mà không phải mở màn Lớp. */
+export function classOptionLabel(c: TaskOptions['classes'][number]): string {
+  return [
+    c.code,
+    c.schedule_text,
+    c.teacher_names,
+    c.seats_left === null ? null : `còn ${c.seats_left} chỗ`,
+  ]
+    .filter((x) => x !== null && x !== undefined && x !== '')
+    .join(' · ');
+}
 
 /** Loại phiếu nghiệp vụ tạo bằng hộp thoại chung: Bảo lưu (kèm gia hạn, tiếp tục học), Chuyển lớp, Dừng học, Chuyển phí, Hoàn học phí. */
 export type BusinessType = 'BAO_LUU' | 'CHUYEN_LOP' | 'DUNG_HOC' | 'CHUYEN_PHI' | 'HOAN_PHI';
@@ -75,6 +90,8 @@ export type StopMoneyPreview = {
   fee_amount: number | null;
   refund_amount: number | null;
   refund_error: string | null;
+  /** Câu lỗi của hàm tính tiền (mig 1043 có; hàm cũ không có thì hiện mã). */
+  refund_error_message?: string | null;
   /** Dòng để bảng cộng khớp (migration 658): loại hoàn, tiền giờ đã học, tiền gốc các lần hoàn trước, còn lại trước phí, giờ hoàn (hoàn một phần). */
   refund_kind?: 'TOAN_BO' | 'MOT_PHAN';
   used_amount?: number | null;
@@ -320,4 +337,19 @@ export function enrollmentSelectableFor(type: string, statusCode: string): boole
 /** Bảo lưu đang chạy của một ghi danh (để gia hạn); không có thì null. */
 export function runningHold(options: TaskOptions, enrollmentId: string) {
   return (options.holds ?? []).find((h) => h.enrollment_id === enrollmentId) ?? null;
+}
+
+/**
+ * Đủ dữ liệu để xem trước tiền hoàn trong hộp Tạo phiếu (Soi UX CSKH dòng 36, mig 1043): đã chọn ghi danh và loại hoàn;
+ * hoàn một phần thì có số giờ lớn hơn 0. Chưa đủ thì null (không gọi máy chủ).
+ */
+export function refundPreviewArgs(
+  draft: Pick<BusinessDraft, 'enrollmentId' | 'refundKind' | 'refundHours'>,
+): { enrollmentId: string; kind: 'TOAN_BO' | 'MOT_PHAN'; hours: number | null } | null {
+  if (draft.enrollmentId === '' || draft.refundKind === '') return null;
+  if (draft.refundKind === 'TOAN_BO')
+    return { enrollmentId: draft.enrollmentId, kind: 'TOAN_BO', hours: null };
+  const hours = Number(draft.refundHours.replace(',', '.'));
+  if (!(hours > 0)) return null;
+  return { enrollmentId: draft.enrollmentId, kind: 'MOT_PHAN', hours };
 }

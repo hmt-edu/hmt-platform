@@ -3,6 +3,7 @@ import {
   ACTIONS_BY_STATUS,
   STEP_BACK_TARGET,
   createTestText,
+  testRecordTitle,
   defaultReminder,
   formatScore,
   parseScore,
@@ -105,5 +106,16 @@ describe('chữ hộp Tạo phiếu Test (So canvas TS-15)', () => {
     expect(createTestText.emHelp).toBe(
       'Chưa thấy học sinh? Đóng hộp này và bấm nút + (Thêm học sinh) ở khối Thông tin học sinh.',
     );
+  });
+});
+
+// Kiểm staging 23/12 (Soi UX TS dòng 35): tiêu đề phiếu Test chưa có giờ test.
+describe('tiêu đề phiếu Test', () => {
+  it('có giờ test (giờ Việt Nam, kèm thứ); chưa hẹn giờ thì bỏ', () => {
+    const base = { student_name: 'Em A', subject: 'Toán', mode: 'Online', level: 'Lớp 6' };
+    expect(testRecordTitle({ ...base, scheduled_at: '2026-12-24T01:30:00Z' })).toMatch(
+      /^Em A · Toán · Online · Lớp 6 · .*24\/12\/2026 08:30$/,
+    );
+    expect(testRecordTitle({ ...base, scheduled_at: null })).toBe('Em A · Toán · Online · Lớp 6');
   });
 });

@@ -12,7 +12,7 @@ export type CatalogItem = {
   requires_note: boolean;
   applies_to: string[] | null;
   /** extra.system: mục hệ thống tự gắn; extra.renew_of: loại nguồn Renew (mig 895, 896). Cả hai không hiện ở ô chọn tay. */
-  extra?: { system?: boolean; renew_of?: string } | null;
+  extra?: { system?: boolean; renew_of?: string; roles?: string[] } | null;
 };
 type Campaign = { id: string; name: string; is_active: boolean };
 
@@ -202,6 +202,8 @@ export type LeadCatalogs = {
   renewOf?: (code: string) => string | undefined;
   /** Mục này bắt buộc ghi chú khi chọn ("Khác" của lý do huỷ). */
   requiresNote: (catalog: string, code: string | null | undefined) => boolean;
+  /** Vai trò khai cho mục (extra.roles, mig 1035: đội ticket); không khai thì undefined. */
+  rolesOf?: (catalog: string, code: string | null | undefined) => string[] | undefined;
   campaigns: { value: string; label: string }[];
   campaignName: (id: string | null | undefined) => string | undefined;
   ready: boolean;
@@ -258,6 +260,8 @@ export function useLeadCatalogs(): LeadCatalogs {
         return parent && parent.catalog_code === parentCatalog ? parent.code : undefined;
       },
       renewOf: (code) => byKey.get(`SOURCE_TYPE|${code}`)?.extra?.renew_of,
+      rolesOf: (catalog, code) =>
+        code ? byKey.get(`${catalog}|${code}`)?.extra?.roles : undefined,
       requiresNote: (catalog, code) =>
         code ? byKey.get(`${catalog}|${code}`)?.requires_note === true : false,
       campaigns: (campaigns.data ?? [])

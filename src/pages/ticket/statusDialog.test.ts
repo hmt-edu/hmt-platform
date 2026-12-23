@@ -60,7 +60,9 @@ describe('hộp thoại đổi trạng thái (CSN-04)', () => {
     );
     expect(huy.hint).toBe('Bắt buộc. Ghi vào nhật ký ticket.');
     const tay = statusDialogSpec({ ...base, to: 'DA_DONG', businessType: 'BAO_LUU' });
-    expect(tay.intro).toMatch(/^Phiếu nghiệp vụ chưa làm trong hệ thống. Ticket sẽ đóng/);
+    // Kiểm staging 23/12 (CSKH dòng 9): nghiệp vụ đang bật thì không nói «chưa làm trong hệ thống», chỉ đường Tạo phiếu.
+    expect(tay.intro).toMatch(/^Ticket này chưa có phiếu nghiệp vụ\..*«Tạo phiếu»/);
+    expect(tay.intro).not.toMatch(/chưa làm trong hệ thống/);
     expect(tay.hint).toBe('Bắt buộc. Ghi vào nhật ký ticket.');
   });
   it('mở lại: câu có ngày đóng, hạn mở lại và số ngày từ tham số', () => {

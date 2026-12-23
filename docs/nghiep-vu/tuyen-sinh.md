@@ -162,7 +162,7 @@ Kiểm thử: `supabase/tests/database/024_nhap_lo_lead.test.sql` (53 bài). Lu�
 | Hàm, bảng | Làm gì | Quyền |
 |---|---|---|
 | `app.import_leads(hàng, nhập thật?, mặc định, tên file)` | Mỗi hàng chạy qua `create_lead` trong một khối con bắt lỗi: HOP_LE (kèm mã), TRUNG (kèm mã bản có sẵn, kể cả dòng trước trong file), LOI (câu tiếng Việt; mig 986: SĐT cũng trùng thì câu nối «Cũng trùng SĐT với <mã>.», trả `duplicate = true`). Xem trước chạy hết rồi hoàn tác nên khớp nhập thật, mã không nhảy số. Nhập thật: một giao dịch, bỏ dòng lỗi và trùng, ghi nhật ký. Tối đa `lead_import_max_rows` hàng, quá thì chặn cả lô | Lead · Tạo ở cơ sở nhập (CSKH nhập được) |
-| `app.import_one_lead` | Nội bộ: ghép hàng với giá trị mặc định rồi gọi `create_lead` | |
+| `app.import_one_lead` | Nội bộ: ghép hàng với giá trị mặc định rồi gọi `create_lead`. **Mig 1048 (Soi UX TS 56):** năm sinh không đủ 4 số hoặc nhỏ hơn 1900 thì báo `HMT_NAM_SINH_SAI` «Năm sinh ghi đủ 4 số, ví dụ 2012.» ngay sau khi đọc, trước bước kiểm trùng SĐT, nên dòng trùng báo cả hai | |
 | `app.lead_import_log` | Một dòng mỗi lần nhập thật: người nhập, cơ sở, tên file, số liệu | Người nhập, Admin đọc |
 
 Cột của hàng: `parent_name`, `parent_phone`, `student_name`, `student_birth_year`, `source_type_code`, `source_code`, `channel_code`, `need` (ô "ghi chú" của file), `owner_email` (chỉ có tác dụng khi người nhập có Giao việc, cùng cơ sở). Mặc định chọn một lần: nguồn, kênh, chiến dịch, cơ sở, người phụ trách. Hàng có nguồn riêng thì không thừa kế kênh mặc định.
@@ -179,7 +179,7 @@ Kiểm thử: `supabase/tests/database/025_lead_danh_sach.test.sql` (49 bài). L
 | `app.lead_board(bộ lọc, số thẻ/cột)` | Bốn cột C1 đến C4: tổng cột, N thẻ mới nhất, số đếm thanh màu (còn xa, hôm nay, quá hạn, chưa có lịch) tính trên CẢ cột, "hôm nay" theo giờ Việt Nam | Lead · Xem |
 | `app.lead_group_counts(bộ lọc, trường nhóm[])` | Đếm cho Group By một đến hai cấp (giai đoạn, nhóm con, loại nguồn, nguồn, người phụ trách, cơ sở); chỗ rỗng là "Chưa có"; lỗi `HMT_NHOM_SAI` | Lead · Xem |
 | `app.list_assignable_staff(loại bản ghi, cơ sở)` | Nhân sự đang hoạt động có vai trò ở cổng CRM, đúng cơ sở, cho hộp Giao (LEAD, OPPORTUNITY, STUDENT_TEST, APPOINTMENT) | Quyền Giao việc của loại đó |
-| `app.export_leads(bộ lọc, p_sort)` | Kiểm quyền, ghi nhật ký xuất, lấy tối đa `export_max_rows` dòng (có tên danh mục) trong một giao dịch; quá thì `truncated`. Nhận thêm `p_sort` như hàm danh sách của màn, file xếp dòng như bảng (mig 902) | Lead · Xuất |
+| `app.export_leads(bộ lọc, p_sort)` | Kiểm quyền, ghi nhật ký xuất, lấy tối đa `export_max_rows` dòng (có tên danh mục) trong một giao dịch; quá thì `truncated`. Nhận thêm `p_sort` như hàm danh sách của màn, file xếp dòng như bảng (mig 902). Mig 1039: `bộ lọc.ids` (mảng id) chỉ xuất các lead đã chọn, VÀ với phạm vi, bộ lọc; id ngoài phạm vi bị bỏ không báo; quá `export_max_rows` id thì `HMT_QUA_NHIEU_DONG` | Lead · Xuất |
 
 ### P3d-1: dữ liệu màn Cơ hội (migration `20261019000038`)
 
