@@ -75,3 +75,12 @@ export function pickActivity(chosen: string, options: { value: string }[]): stri
   if (chosen !== '' && options.some((o) => o.value === chosen)) return chosen;
   return options[0]?.value ?? '';
 }
+
+/**
+ * Tiêu đề lịch hẹn «Gọi điện · Gọi lại hỏi lịch học». Lịch không có tiêu đề riêng thì tiêu đề trùng tên loại: chỉ ghi
+ * một lần, không «Gọi điện · Gọi điện» (Soi UX 22/12, TS-L8 dòng 23, 47).
+ */
+export function appointmentHeading(activity: string, title: string | null | undefined): string {
+  const t = (title ?? '').trim();
+  return t === '' || t === activity ? activity : `${activity} · ${t}`;
+}
