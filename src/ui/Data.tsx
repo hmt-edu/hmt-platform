@@ -381,6 +381,11 @@ export function Table<Row>({
   };
 
   const isEmpty = !loading && (groups ? groups.length === 0 : rows.length === 0);
+  // Lỗi e2e goi-ban.spec:72 (23/12): đang tải lại mà đã có dòng (giữ dữ liệu cũ khi đổi lọc, tải lại sau khi lưu) thì giữ nguyên
+  // dòng, chỉ làm mờ. Trước đây thay cả bảng bằng khung chờ nên nút «⋯» bị gỡ, menu đang mở đóng mất giữa lúc người dùng bấm.
+  const hasRows = groups ? groups.length > 0 : rows.length > 0;
+  const showSkeleton = loading && !hasRows;
+  const dimmed = loading && hasRows;
   if (isEmpty && !keepHeader) {
     return <div className="rounded-card border border-border bg-surface">{empty}</div>;
   }
@@ -390,8 +395,12 @@ export function Table<Row>({
     const first = columns.find((c) => c.primary) ?? columns[0];
     const rest = columns.filter((c) => c !== first);
     return (
-      <ul aria-label={caption} aria-busy={loading || undefined} className="flex flex-col gap-2">
-        {loading
+      <ul
+        aria-label={caption}
+        aria-busy={loading || undefined}
+        className={cn('flex flex-col gap-2', dimmed && 'opacity-60 transition-opacity')}
+      >
+        {showSkeleton
           ? Array.from({ length: skeletonRows }, (_, i) => (
               <li key={i} className="rounded-card border border-border bg-surface p-3">
                 <Skeleton className="mb-2 w-1/2" />
@@ -576,13 +585,13 @@ export function Table<Row>({
             })}
           </tr>
         </thead>
-        <tbody>
+        <tbody className={cn(dimmed && 'opacity-60 transition-opacity')}>
           {isEmpty && (
             <tr>
               <td colSpan={columns.length + (selectable ? 1 : 0)}>{empty}</td>
             </tr>
           )}
-          {loading
+          {showSkeleton
             ? Array.from({ length: skeletonRows }, (_, i) => (
                 <tr key={i} className="h-row border-b border-surface-subtle last:border-b-0">
                   {selectable && <td className={CELL} />}
