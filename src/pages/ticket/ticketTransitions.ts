@@ -40,3 +40,26 @@ export function ticketStepLockedReason(
   if (from === 'MOI') return 'Giao ticket (chọn đội, người phụ trách) trước.';
   return `Từ «${nameOf(from)}» chưa chuyển thẳng sang «${nameOf(to)}» được.`;
 }
+
+/** Một nút bước kế trên thanh nút đầu hồ sơ ticket. */
+export type TicketNextStep = { to: string; label: string; primary: boolean };
+
+/**
+ * Nút bước kế theo trạng thái hiện tại (Soi UX CSKH dòng 7, khung SOI2_CS02_*): dải trạng thái chỉ để xem,
+ * chuyển bước bằng nút trên thanh nút như Odoo. Nút chính là bước tiến; nút phụ là bước rẽ trong luồng.
+ * Huỷ và «Xử lý lại» (quay về từ Đã xử lý) nằm trong menu ⋯, không ở đây. Đã đóng dùng nút «Mở lại» riêng.
+ * Chỉ trả cặp có trong TICKET_TRANSITIONS.
+ */
+export function ticketNextSteps(from: string, nameOf: (code: string) => string): TicketNextStep[] {
+  const byStatus: Record<string, TicketNextStep[]> = {
+    MOI: [{ to: 'DA_GIAO', label: 'Giao việc', primary: true }],
+    DA_GIAO: [{ to: 'DANG_XU_LY', label: 'Bắt đầu xử lý', primary: true }],
+    DANG_XU_LY: [
+      { to: 'DA_XU_LY', label: nameOf('DA_XU_LY'), primary: true },
+      { to: 'CHO_THONG_TIN', label: nameOf('CHO_THONG_TIN'), primary: false },
+    ],
+    CHO_THONG_TIN: [{ to: 'DANG_XU_LY', label: 'Tiếp tục xử lý', primary: true }],
+    DA_XU_LY: [{ to: 'DA_DONG', label: 'Đóng', primary: true }],
+  };
+  return (byStatus[from] ?? []).filter((s) => canMoveTicket(from, s.to));
+}

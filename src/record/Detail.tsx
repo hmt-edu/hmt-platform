@@ -299,6 +299,8 @@ export function RecordDetail({
         fit?: boolean | undefined;
         onSelect: (step: StageStep) => void;
         onLockedClick?: ((step: StageStep, reason: string) => void) | undefined;
+        /** Dải chỉ để xem: chuyển bước bằng nút trên thanh nút (ticket, Soi UX CSKH dòng 7). */
+        readOnly?: boolean | undefined;
       }
     | undefined;
   /** Dòng chú dưới thanh giai đoạn ("Stage chỉ đọc, đổi bằng nút bên dưới"). */
@@ -426,6 +428,7 @@ export function RecordDetail({
                 fit={stage.fit}
                 onSelect={stage.onSelect}
                 onLockedClick={stage.onLockedClick}
+                readOnly={stage.readOnly}
                 disabled={creating || readOnly}
               />
               {stageNote && (
