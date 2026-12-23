@@ -178,9 +178,9 @@ describe('Biểu mẫu tạo / sửa lớp (LOP-03)', () => {
     expect(validateForm(moved, false, true, false, true).applyFrom).toBeTruthy();
   });
 
-  it('lớp Đã duyệt: lớp chung đã có khung thì không được để trống; nhóm kiểm như lúc tạo', () => {
+  it('lớp Đã duyệt: khung để trống không bị chặn (Q-158); nhóm kiểm như lúc tạo', () => {
     const cleared = { ...valid, typeCode: 'CB', curriculumRef: '' };
-    expect(validateForm(cleared, false, true, true).curriculumRef).toBeTruthy();
+    expect(validateForm(cleared, false, true, true).curriculumRef).toBeUndefined();
     expect(validateForm(cleared, false, true, false).curriculumRef).toBeUndefined();
     expect(
       validateForm({ ...cleared, typeCode: 'LR' }, false, true, true).curriculumRef,
@@ -452,6 +452,12 @@ describe('R-LOP-07: khung chương trình theo phân loại', () => {
     expect(common.curriculumRef).toBeUndefined();
     const own = validateForm({ ...EMPTY_FORM, typeCode: 'LR' }, true, false);
     expect(own.curriculumRef).toBeUndefined();
+  });
+  it('Q-158: lớp chung Đã duyệt có khung, xoá trống khung không bị giao diện chặn', () => {
+    expect(
+      validateForm({ ...EMPTY_FORM, typeCode: 'CB', curriculumRef: '' }, false, true, true)
+        .curriculumRef,
+    ).toBeUndefined();
   });
   it('lớp đã trình, đã duyệt không đòi lại khung', () => {
     expect(

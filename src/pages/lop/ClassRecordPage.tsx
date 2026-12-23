@@ -202,16 +202,7 @@ function ClassView({ record }: { record: ClassRecord }) {
             {notes.top.text}
           </Alert>
         )}
-        {/* Soi UX Đào tạo dòng 18 (R-LOP-07): lớp chung bắt buộc có khung; lớp cũ đã duyệt mà thiếu thì báo ngay đầu trang. */}
-        {record.class_type_code !== 'LR' &&
-          !record.curriculum_ref &&
-          record.status_code !== 'HUY' &&
-          record.status_code !== 'TU_CHOI' && (
-            <Alert tone="warning" title="Lớp chung chưa có khung chương trình" className="mb-4">
-              Lớp chung bắt buộc có khung chương trình và bài bắt đầu. Bấm Sửa để chọn khung trước
-              khi trình hoặc duyệt.
-            </Alert>
-          )}
+        {/* Q-158 (anh chốt 23/12): khung chương trình tạm không bắt buộc, bỏ cảnh báo «Lớp chung chưa có khung chương trình». */}
         {clash.length > 0 && (
           <Alert tone="warning" title="Cảnh báo trùng phòng hoặc giáo viên">
             Có buổi trùng phòng hoặc giáo viên với lớp khác. Trùng phòng chỉ cảnh báo; buổi mới hoặc
