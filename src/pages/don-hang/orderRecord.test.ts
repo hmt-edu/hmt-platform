@@ -13,6 +13,8 @@ import {
   orderSteps,
   orderTrail,
   waitingApproverName,
+  approvingOwnOrder,
+  submittedNote,
 } from './orderRecord';
 import { mergeTrail } from '../../layout/crumbTrail';
 import type { OrderEvent } from './orderTypes';
@@ -239,16 +241,44 @@ describe('Q-77: một dòng cạnh nút Trình, ba ca bị chặn', () => {
 });
 
 describe('R-V2-12: đơn Đã trình chờ Trưởng cơ sở (Q-117)', () => {
+  const sent = {
+    status_code: 'DA_TRINH',
+    expected_route: null,
+    expected_approver_name: null,
+  } as const;
   it('route TRUONG_CS không chốt một người nên gọi chung "Trưởng cơ sở"', () => {
-    expect(waitingApproverName({ approval_route: 'TRUONG_CS', approver_name: null })).toBe(
+    expect(waitingApproverName({ ...sent, approval_route: 'TRUONG_CS', approver_name: null })).toBe(
       'Trưởng cơ sở',
     );
   });
   it('route khác giữ tên người duyệt đã chốt', () => {
-    expect(waitingApproverName({ approval_route: 'QUAN_LY', approver_name: 'Lê Văn Phong' })).toBe(
-      'Lê Văn Phong',
-    );
-    expect(waitingApproverName({ approval_route: null, approver_name: null })).toBeNull();
+    expect(
+      waitingApproverName({ ...sent, approval_route: 'QUAN_LY', approver_name: 'Lê Văn Phong' }),
+    ).toBe('Lê Văn Phong');
+    expect(waitingApproverName({ ...sent, approval_route: null, approver_name: null })).toBeNull();
+  });
+});
+
+describe('BH-L5 dòng 14: đơn Nháp, ô Người duyệt hiện người duyệt dự kiến', () => {
+  const draft = { status_code: 'NHAP', approval_route: null, approver_name: null } as const;
+  it('quản lý trực tiếp: hiện tên người dự kiến, không để trống', () => {
+    expect(
+      waitingApproverName({
+        ...draft,
+        expected_route: 'QUAN_LY',
+        expected_approver_name: 'Lê Văn Phong',
+      }),
+    ).toBe('Lê Văn Phong');
+  });
+  it('chưa có quản lý: Trưởng cơ sở duyệt (gọi tên vai)', () => {
+    expect(
+      waitingApproverName({ ...draft, expected_route: 'TRUONG_CS', expected_approver_name: null }),
+    ).toBe('Trưởng cơ sở');
+  });
+  it('chặn: chưa có ai duyệt thì không bịa tên', () => {
+    expect(
+      waitingApproverName({ ...draft, expected_route: 'THIEU', expected_approver_name: null }),
+    ).toBeNull();
   });
 });
 
@@ -287,5 +317,32 @@ describe('đường dẫn khi mở bản ghi liên quan từ đơn', () => {
 
   it('mã đơn là liên kết quay về đơn', () => {
     expect(from.at(-1)?.to).toBe('/crm/don-hang/o1');
+  });
+});
+
+describe('Soi UX BH dòng 13: người lập vừa trình không bấm đúp trúng Duyệt', () => {
+  const base = {
+    status_code: 'DA_TRINH',
+    created_by: 'u1',
+    approval_route: 'QUAN_LY',
+    approver_name: 'Chị Lan',
+    expected_route: null,
+    expected_approver_name: null,
+  } as const;
+  it('người lập xem đơn Đã trình: chữ trạng thái ở chỗ nút Trình cũ', () => {
+    expect(submittedNote(base, 'u1')).toBe('Đã trình · chờ Chị Lan duyệt');
+    expect(submittedNote({ ...base, approval_route: 'TRUONG_CS' }, 'u1')).toBe(
+      'Đã trình · chờ Trưởng cơ sở duyệt',
+    );
+  });
+  it('người khác, hoặc đơn chưa trình: không có chữ', () => {
+    expect(submittedNote(base, 'u2')).toBeNull();
+    expect(submittedNote({ ...base, status_code: 'NHAP' }, 'u1')).toBeNull();
+    expect(submittedNote(base, null)).toBeNull();
+  });
+  it('hộp duyệt biết người duyệt là người lập', () => {
+    expect(approvingOwnOrder({ created_by: 'u1' }, 'u1')).toBe(true);
+    expect(approvingOwnOrder({ created_by: 'u1' }, 'u2')).toBe(false);
+    expect(approvingOwnOrder({ created_by: 'u1' }, undefined)).toBe(false);
   });
 });

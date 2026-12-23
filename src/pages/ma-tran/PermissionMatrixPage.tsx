@@ -182,10 +182,12 @@ export function PermissionMatrixPage() {
                       >
                         <span className="flex flex-col">
                           <span className="text-body font-semibold">{r.name}</span>
-                          <span className="text-caption text-fg-muted">
-                            {r.code}
-                            {usersOf(r.code) === undefined ? '' : ` · ${usersOf(r.code)} người`}
-                          </span>
+                          {/* QT-L2: bỏ mã vai trò tiếng Anh, chỉ giữ số người. */}
+                          {usersOf(r.code) !== undefined && (
+                            <span className="text-caption text-fg-muted">
+                              {usersOf(r.code)} người
+                            </span>
+                          )}
                         </span>
                         {n > 0 && <Tag tone="warning">{n} ô sửa</Tag>}
                       </button>

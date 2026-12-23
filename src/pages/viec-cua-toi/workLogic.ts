@@ -72,12 +72,15 @@ export function itemLink(
       return { to: `/crm/don-hang/${item.entity_id}`, label: 'Mở đơn' };
     case 'TASK_EXECUTE':
       return { to: `/crm/phieu-nghiep-vu/${item.entity_id}`, label: 'Mở phiếu' };
+    case 'HOLD_DUE':
+      return { to: `/crm/ghi-danh/${item.entity_id}`, label: 'Mở ghi danh' };
   }
 }
 
 /** Việc đã quá hạn. Việc chờ duyệt, chờ thực hiện không tính (mốc của nó là lúc đến lượt, luôn ở quá khứ). */
 export function isOverdue(item: Pick<WorkItem, 'signal' | 'due_at'>, now: Date): boolean {
-  if (['APPROVAL', 'TASK_EXECUTE', 'ABSENT_TODAY', 'RENEWAL'].includes(item.signal)) return false;
+  if (['APPROVAL', 'TASK_EXECUTE', 'ABSENT_TODAY', 'RENEWAL', 'HOLD_DUE'].includes(item.signal))
+    return false;
   return item.due_at !== null && new Date(item.due_at).getTime() < now.getTime();
 }
 
@@ -86,7 +89,8 @@ export function dueText(
   item: Pick<WorkItem, 'signal' | 'due_at'>,
   now: Date = new Date(),
 ): string | null {
-  if (item.due_at === null || item.signal === 'RENEWAL') return null;
+  // Tái tục, bảo lưu đã ghi ngày trong lý do nên bỏ.
+  if (item.due_at === null || item.signal === 'RENEWAL' || item.signal === 'HOLD_DUE') return null;
   // Công nợ chỉ có ngày đến hạn, không có giờ.
   if (item.signal === 'DEBT_OVERDUE') return `Hạn ${formatDate(item.due_at)}`;
   const text =

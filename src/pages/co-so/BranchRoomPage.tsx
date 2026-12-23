@@ -166,8 +166,7 @@ export function BranchRoomPage() {
                 <dd>{branch.address ?? '—'}</dd>
               </dl>
               <p className="mt-2 text-caption text-fg-muted">
-                Cơ sở là danh mục khoá: chỉ sửa tên hiển thị và địa chỉ. Mở cơ sở mới làm bằng
-                migration.
+                Cơ sở là danh mục khoá: chỉ sửa tên hiển thị và địa chỉ. Mở cơ sở mới: liên hệ IT.
               </p>
             </div>
             <div className="rounded-box border border-border bg-surface">

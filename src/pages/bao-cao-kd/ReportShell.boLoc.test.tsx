@@ -4,6 +4,9 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { BranchDetailPage, CompanyOverviewPage } from './ReportPages';
 import { ReportShell } from './ReportShell';
 
+// Chuông thông báo (Q-136) có bài riêng ở src/layout/NotificationBell.test.tsx; ở đây chỉ thử khung Báo cáo.
+vi.mock('../../layout/NotificationBell', () => ({ NotificationBell: () => null }));
+
 const BRANCHES = [
   { id: 'b1', code: 'CS1', name: 'Cơ sở Giả Một', is_office: false },
   { id: 'b2', code: 'CS2', name: 'Cơ sở Giả Hai', is_office: false },

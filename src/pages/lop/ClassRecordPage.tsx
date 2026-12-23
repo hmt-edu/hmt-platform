@@ -17,6 +17,7 @@ import { Alert, Spinner, StateView } from '../../ui/Feedback';
 import type { MenuItem } from '../../ui/Overlays';
 import { useToast } from '../../ui/toastContext';
 import { editKind, transitionsFrom, type Transition } from './classTransitions';
+import { CloseClassDialog } from './CloseClassDialog';
 import { NO_GROUP_TEXT, classNotes, recordSlotSummary, timeText } from './classLabels';
 import { editClassPath } from './classConfig';
 import { PRIVATE_TYPE, organizationText, remainingClassPath } from './classForm';
@@ -355,9 +356,10 @@ function ClassView({ record }: { record: ClassRecord }) {
               rowKey={(x) => x.id}
               cells={{
                 time: (x) => `${timeText(x.start_time)}–${timeText(x.end_time)}`,
-                teacher: (x) => x.teacher_name ?? '—',
-                assistant: (x) => x.assistant_name ?? '—',
-                room: (x) => x.room_name ?? '—',
+                // Soi UX Đào tạo vòng 2 dòng 137: trống để trắng; giáo viên trống thì nói rõ.
+                teacher: (x) => x.teacher_name ?? 'Chưa phân công',
+                assistant: (x) => x.assistant_name ?? '',
+                room: (x) => x.room_name ?? '',
                 repeat: (x) => (x.repeat_weeks > 1 ? `Mỗi ${x.repeat_weeks} tuần` : 'Hàng tuần'),
                 first: (x) => formatDateWeekday(x.first_date),
               }}
@@ -367,7 +369,19 @@ function ClassView({ record }: { record: ClassRecord }) {
         </div>
       </RecordDetail>
 
-      {pending?.dialog === 'confirm' && (
+      {pending?.to === 'DA_DONG' && (
+        <CloseClassDialog
+          classId={record.id}
+          title={pending.title}
+          description={pending.description}
+          confirmLabel={pending.label}
+          busy={busy}
+          error={error}
+          onClose={() => setPending(null)}
+          onConfirm={() => void run()}
+        />
+      )}
+      {pending?.dialog === 'confirm' && pending.to !== 'DA_DONG' && (
         <ConfirmDialog
           open
           onOpenChange={(open) => !open && !busy && setPending(null)}

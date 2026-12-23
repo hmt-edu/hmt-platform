@@ -71,7 +71,9 @@ export function buildOrderConfig(catalogs: LeadCatalogs, access: AccessView): Li
       {
         key: 'phone',
         label: 'SĐT',
-        render: (r) => <span className="tabular">{formatPhone(r.parent_phone)}</span>,
+        render: (r) => (
+          <span className="tabular whitespace-nowrap">{formatPhone(r.parent_phone)}</span>
+        ),
       },
       {
         key: 'students',
@@ -109,6 +111,7 @@ export function buildOrderConfig(catalogs: LeadCatalogs, access: AccessView): Li
             r.total_amount,
             r.paid_amount ?? 0,
             r.fee_transferred_at,
+            r.is_opening,
           );
           return c.receivable === null ? MUTED_DASH : formatNumber(c.receivable);
         },
@@ -128,8 +131,13 @@ export function buildOrderConfig(catalogs: LeadCatalogs, access: AccessView): Li
         key: 'collect',
         label: 'Thu tiền',
         render: (r) =>
-          orderCollection(r.status_code, r.total_amount, r.paid_amount ?? 0, r.fee_transferred_at)
-            .label ?? MUTED_DASH,
+          orderCollection(
+            r.status_code,
+            r.total_amount,
+            r.paid_amount ?? 0,
+            r.fee_transferred_at,
+            r.is_opening,
+          ).label ?? MUTED_DASH,
       },
     ],
     quickGroups: [

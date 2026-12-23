@@ -109,6 +109,8 @@ select pg_temp.mkclass('p', 'CB', pg_temp.past(), 3);
 select pg_temp.mkclass('f', 'CB', pg_temp.fut(), 1);
 select pg_temp.mkclass('d', 'CB', pg_temp.past() + 21, 1);
 select pg_temp.sudo($$update app.class set status_code = 'DA_DONG' where id = pg_temp.c('d')$$);
+-- Mig 1025: «Đang học» theo trạng thái vận hành chung với CRM (cần buổi đã dạy): lớp p coi như đã học (hệ thống cũ).
+select pg_temp.sudo($$update app.class set legacy_sessions_done = 1 where id = pg_temp.c('p')$$);
 
 -- Giá trị mong đợi đọc bằng quyền chủ: giáo viên không đọc thẳng bảng.
 create function pg_temp.start_of(p text) returns text language sql stable security definer as $$ select start_date::text from app.class where id = pg_temp.c(p) $$;

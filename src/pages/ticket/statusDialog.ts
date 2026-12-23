@@ -16,6 +16,8 @@ export type StatusDialogInput = {
   reopenDays?: number | null | undefined;
   /** Huỷ ticket: số phiếu nghiệp vụ chưa thực hiện sẽ huỷ theo (mig 953). */
   openTasks?: number | undefined;
+  /** Câu «Tính năng … chưa bật ở cơ sở này» khi nghiệp vụ đang tắt ở cơ sở ticket; null khi đang bật (soi UX CSKH 22/12, dòng 9). */
+  featureOff?: string | null | undefined;
 };
 
 /** Phiếu nghiệp vụ chưa thực hiện (khớp app.cancel_ticket_open_tasks, mig 953). */
@@ -85,8 +87,10 @@ export function statusDialogSpec(i: StatusDialogInput): StatusDialogSpec {
       noteLabel: 'Ghi chú làm tay',
       noteRequired: true,
       hint: 'Bắt buộc. Ghi vào nhật ký ticket.',
-      intro:
-        'Phiếu nghiệp vụ chưa làm trong hệ thống. Ticket sẽ đóng với ghi chú làm tay, không sinh dòng tiền hay giờ.',
+      // Soi UX CSKH 22/12 dòng 9: nghiệp vụ tắt ở cơ sở thì nói đúng nguyên nhân; còn lại giữ câu canvas CSN-04.
+      intro: i.featureOff
+        ? `${i.featureOff} Ticket sẽ đóng với ghi chú làm tay, không sinh dòng tiền hay giờ.`
+        : 'Phiếu nghiệp vụ chưa làm trong hệ thống. Ticket sẽ đóng với ghi chú làm tay, không sinh dòng tiền hay giờ.',
     };
   if (i.to === 'DA_DONG' && i.ticketType === 'KN')
     return {

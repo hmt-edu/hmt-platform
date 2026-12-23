@@ -48,3 +48,9 @@ Chỉ Admin đã xác thực hai bước (Quản trị · Sửa để chạy và
 - Phiếu Cập nhật hồ sơ: trường «Khối» Ngừng trong `app.ticket_task_field`; tạo phiếu đổi khối bị chặn `HMT_PHIEU_TRUONG_SAI`. Phiếu cũ đã tạo vẫn thực hiện được.
 - Màn Lên khối đầu năm (KH-08): ẩn khỏi menu (`hidden`), vẫn mở được bằng đường dẫn; giữ bảng đợt và hàm để tra lịch sử.
 - Chưa làm: nạp dữ liệu thôi ghi cột `khoi` (chờ PR #1618 cùng hàm `app.import_one_student`).
+
+## Group By Cơ sở, Khối hiện tại (migration 1004, Soi UX Đào tạo dòng 78, 23/12/2026)
+- `app.grade_promotion_group_counts(p_filters, p_fields)`: đếm em đủ điều kiện theo một hoặc hai trường nhóm (`branch`, `old_grade`), cùng bộ lọc `branch_id`, `q` với `preview_grade_promotion`. Chỉ Admin (`app.assert_account_admin`). Trường lạ hoặc hai cấp trùng nhau: lỗi `HMT_NHOM_SAI`. Nhãn: mã cơ sở, «Khối n»; xếp theo khối.
+- `app.preview_grade_promotion` thêm bộ lọc `old_grade` (mở nhóm Khối hiện tại), chỉ áp cho `rows` và `total`; số tóm tắt (`eligible`, `graduating`, `skipped`) không đổi.
+- Giao diện: Group By của khuôn K03; mở nhóm lá tải dòng bằng `preview_grade_promotion` (như Sắp hết giờ).
+- Kiểm thử: `supabase/tests/database/1004_len_khoi_group_by.test.sql`.

@@ -26,8 +26,8 @@ export function RoleListPage() {
       header: 'Vai trò',
       cell: (r) => (
         <div className="flex flex-col">
+          {/* QT-L2: không hiện mã vai trò tiếng Anh (vẫn tìm được theo mã). */}
           <span className="font-semibold">{r.name}</span>
-          <span className="text-caption text-fg-muted">{r.code}</span>
         </div>
       ),
     },
