@@ -203,7 +203,7 @@ select is((select birth_year from app.prospect_student ps join app.opportunity o
 select is((select r -> 'summary' ->> 'missing_student_info' from real), '2', 'Báo cáo: 2 dòng thiếu thông tin em');
 select is((select r -> 'summary' ->> 'attached_parent' from real), '0', 'Báo cáo: số dòng gắn vào phụ huynh có sẵn');
 select is((select r -> 'summary' -> 'by_stage' ->> 'L5' from real), '3', 'Báo cáo: 3 cơ hội L5 (11, 12, 13)');
-select is((select r -> 'summary' -> 'by_stage' ->> 'L2' from real), '4', 'Báo cáo: 4 cơ hội L2 (2, 5, 22, 23)');
+select is((select r -> 'summary' -> 'by_stage' ->> 'L2' from real), '5', 'Báo cáo: 5 cơ hội L2 (2, 4, 5, 22, 23; dòng 4 nạp được từ mig 1049)');
 select ok(position('Zeta' in (select (r -> 'summary')::text from real)) = 0, 'Báo cáo chỉ có số lượng, không có họ tên');
 -- Cơ hội còn thiếu thông tin em không sang bước tiếp theo được; luật R-CRM-03 vẫn chặn cơ hội thường lên L5 khi chưa có em.
 select is(pg_temp.err($$select app.change_opportunity_stage((select id from app.opportunity where legacy_ref = '0900000011'), 'L6', 'L6C')$$),
