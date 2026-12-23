@@ -307,10 +307,8 @@ export function CurriculumFramePage() {
           hint: 'Lớp chung cần khung chương trình. Tạo bản đầu tiên để bắt đầu.',
         }}
       />
-      <p className="text-caption text-fg-muted">
-        Sửa khung thì tạo bản mới (mã thêm -v2, -v3); lớp cũ giữ khung cũ. Ngừng một khung thì không
-        hiện ở chỗ chọn khi tạo lớp mới.
-      </p>
+      {/* Soi UX Đào tạo dòng 88: bỏ câu «Sửa khung thì tạo bản mới», sai với luật R-LOP-07 (bài sửa thẳng được, kể cả khi đã có lớp dùng).
+          Khung SOI2_CH06_khung_chuong_trinh không có câu chú thích ở cuối danh sách. */}
       {creating && (
         <CreateDialog
           thisYear={thisYear}
