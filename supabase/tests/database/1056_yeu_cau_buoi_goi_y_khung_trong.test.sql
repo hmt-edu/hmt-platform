@@ -35,6 +35,11 @@ select u.id, 'Giả ' || u.key, u.key || '@p1056.hoamatoan.invalid', (select id 
 insert into app.user_role (user_id, role_code)
 select u.id, v.role from u join (values ('admin', 'ADMIN'), ('bm1', 'BRANCH_MANAGER'), ('bm_khac', 'BRANCH_MANAGER')) as v (key, role) on v.key = u.key;
 
+-- Bật phân hệ Vận hành lớp ở CS1 (CI mặc định tắt), như bài 181.
+insert into app.feature_flag (module_code, branch_id, enabled)
+select 'VAN_HANH_LOP', id, true from app.branch where code = 'CS1'
+on conflict (module_code, branch_id) do update set enabled = true;
+
 -- Lớp thử riêng của bài (dữ liệu mẫu CI không có lớp): CS1, ca thứ Hai 18:00–19:30, giáo viên bm1, buổi đầu hai tuần sau; duyệt thì sinh buổi.
 create temp table k (class_id uuid, branch_id uuid, teacher_id uuid, s_date date, s_start time, s_end time);
 grant all on k to public;
