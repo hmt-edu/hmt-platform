@@ -1,32 +1,24 @@
-// CH-01 Gói bán (cấu hình bán hàng, khuôn K10): danh sách gói (mã, tên, loại, môn, khối, trạng thái), Tạo gói, Sửa tên và mã cũ,
+// CH-01 Gói bán (cấu hình bán hàng, khuôn danh sách chung K03): danh sách gói (mã, tên, loại, môn, khối, trạng thái), Tạo gói, Sửa tên và mã cũ,
 // Ngừng bán / Dùng lại. Không xoá gói. Gói không có số giờ (số giờ nhập khi lập dòng đơn). Lọc, tìm, phân trang ở máy chủ.
 
 import { useState } from 'react';
+import { ListScreen } from '../../list/ListScreen';
+import { useRememberedListState } from '../../list/listMemory';
 import { errorOf, useIntSetting } from '../../lib/db';
 import { useDebounced } from '../../lib/useDebounced';
 import { useAccess } from '../../nav/AccessContext';
-import { Button, IconButton } from '../../ui/Button';
-import { Table, Tag, Pagination } from '../../ui/Data';
-import { StateView } from '../../ui/Feedback';
-import { Field, TextField } from '../../ui/Field';
-import { DropdownMenu, Select } from '../../ui/Overlays';
+import { IconButton } from '../../ui/Button';
+import { DropdownMenu } from '../../ui/Overlays';
 import { useToast } from '../../ui/toastContext';
 import { useLeadCatalogs } from '../lead/useCatalogs';
 import { ActivePackageDialog, CreatePackageDialog, EditPackageDialog } from './PackageDialogs';
+import { buildPackageConfig, EMPTY_PACKAGE_STATE, packageFilters } from './packageConfig';
 import {
   usePackagePage,
   useRefreshPackages,
   type PackageFilters,
   type PackageRow,
 } from './usePackageData';
-import { PageFrame, PageHeader } from '../../ui/PageHeader';
-import { FromLink } from '../../layout/FromLink';
-
-const STATUS_OPTIONS = [
-  { value: '', label: 'Mọi trạng thái' },
-  { value: 'active', label: 'Đang bán' },
-  { value: 'inactive', label: 'Ngừng' },
-];
 
 export function PackageListPage() {
   const access = useAccess();
@@ -34,18 +26,18 @@ export function PackageListPage() {
   const catalogs = useLeadCatalogs();
   const refresh = useRefreshPackages();
   const pageSize = useIntSetting('list_page_size_default');
-  const [search, setSearch] = useState('');
-  const [status, setStatus] = useState<PackageFilters['status']>('');
-  const [type, setType] = useState('');
+  // Soi UX Cấu hình dòng 2: khuôn danh sách chung (K03) như Chiến dịch: Filters, Favorites, Cột, phân trang ở máy chủ.
+  const [state, setState] = useRememberedListState(EMPTY_PACKAGE_STATE);
   const [paging, setPaging] = useState({ key: '', page: 0 });
   const [creating, setCreating] = useState(false);
   const [editing, setEditing] = useState<PackageRow | null>(null);
   const [toggling, setToggling] = useState<PackageRow | null>(null);
-  const q = useDebounced(search);
-  const filters: PackageFilters = { q, status, type };
+  const q = useDebounced(state.search);
+  const filters = packageFilters(q, state.quick);
   const pagingKey = JSON.stringify(filters);
   const page = paging.key === pagingKey ? paging.page : 0;
-  const list = usePackagePage(filters, page * (pageSize ?? 0), pageSize);
+  const size = pageSize ?? 0;
+  const list = usePackagePage(filters, page * size, pageSize);
   const rows = list.data?.rows ?? [];
   const total = list.data?.total ?? 0;
   const canCreate = access.can('CONFIG_SALES', 'TAO');
@@ -55,151 +47,68 @@ export function PackageListPage() {
     toast({ title: message });
   };
   const typeOptions = catalogs.options('PACKAGE_TYPE');
-  const grade = (r: PackageRow) => {
-    if (!r.grade_from_code) return '—';
-    const from = catalogs.name('GRADE', r.grade_from_code) ?? r.grade_from_code;
-    return r.grade_to_code
-      ? `${from} đến ${catalogs.name('GRADE', r.grade_to_code) ?? r.grade_to_code}`
-      : from;
-  };
-
-  return (
-    <PageFrame>
-      <PageHeader
-        title="Gói bán"
-        description={
-          <>
-            {list.isSuccess ? `${total} gói bán. ` : ''}Mã gói theo Loại-Môn-Khối, không chứa hình
-            thức. Giá nằm ở Bảng giá.
-          </>
-        }
-        actions={
-          canCreate && (
-            <Button variant="primary" icon="plus" onClick={() => setCreating(true)}>
-              Tạo gói
-            </Button>
-          )
-        }
-      />
-      <div className="flex flex-wrap items-end gap-3">
-        <div className="min-w-[240px] flex-1">
-          <TextField
-            label="Tìm gói"
-            value={search}
-            onChange={(e) => setSearch(e.target.value)}
-            placeholder="Tìm mã, tên, mã cũ…"
-          />
-        </div>
-        <Field label="Loại gói">
-          {(f) => (
-            <Select
-              id={f.id}
-              label="Loại gói"
-              value={type}
-              onChange={setType}
-              options={[{ value: '', label: 'Mọi loại gói' }, ...typeOptions]}
-            />
-          )}
-        </Field>
-        <Field label="Trạng thái">
-          {(f) => (
-            <Select
-              id={f.id}
-              label="Trạng thái"
-              value={status}
-              onChange={(v) => setStatus(v as PackageFilters['status'])}
-              options={STATUS_OPTIONS}
-            />
-          )}
-        </Field>
-      </div>
-      {list.isError ? (
-        <StateView
-          kind="error"
-          title="Không tải được danh sách gói"
-          actions={<Button onClick={() => void list.refetch()}>Thử lại</Button>}
-        >
-          {errorOf(list.error).message}
-        </StateView>
-      ) : (
-        <Table<PackageRow>
-          caption="Gói bán"
-          loading={list.isPending}
-          rows={rows}
-          rowKey={(r) => r.id}
-          rowLabel={(r) => r.code}
-          rowMuted={(r) => !r.is_active}
-          empty={
-            <StateView kind="empty" title="Chưa có gói nào" headingLevel={2}>
-              Đổi bộ lọc hoặc tạo gói mới.
-            </StateView>
-          }
-          columns={[
+  const config = buildPackageConfig({
+    catalogs,
+    types: typeOptions,
+    subjects: catalogs.options('SUBJECT'),
+    rowAction: (r) =>
+      canEdit ? (
+        <DropdownMenu
+          trigger={<IconButton icon="more" label={`Thao tác: ${r.code}`} />}
+          items={[
+            { kind: 'action', label: 'Sửa', onSelect: () => setEditing(r) },
             {
-              key: 'code',
-              header: 'Mã gói',
-              primary: true,
-              cell: (r) => (
-                <FromLink
-                  className="font-medium text-action-link underline"
-                  to={`/crm/cau-hinh/goi-ban/${r.id}`}
-                >
-                  {r.code}
-                </FromLink>
-              ),
-            },
-            { key: 'name', header: 'Tên gói', cell: (r) => r.name },
-            {
-              key: 'type',
-              header: 'Loại gói',
-              cell: (r) =>
-                catalogs.name('PACKAGE_TYPE', r.package_type_code) ?? r.package_type_code,
-            },
-            {
-              key: 'subject',
-              header: 'Môn',
-              cell: (r) =>
-                r.subject_code ? (catalogs.name('SUBJECT', r.subject_code) ?? r.subject_code) : '—',
-            },
-            { key: 'grade', header: 'Khối', cell: grade },
-            {
-              key: 'status',
-              header: 'Trạng thái',
-              cell: (r) =>
-                r.is_active ? <Tag tone="success">Đang bán</Tag> : <Tag tone="neutral">Ngừng</Tag>,
-            },
-            {
-              key: 'actions',
-              header: 'Thao tác',
-              // QT-L4 (soi UX 22/12): Sửa, Ngừng vào menu «⋯» (tránh bấm nhầm Ngừng); Ngừng vẫn qua hộp xác nhận.
-              cell: (r) =>
-                canEdit ? (
-                  <DropdownMenu
-                    trigger={<IconButton icon="more" label={`Thao tác: ${r.code}`} />}
-                    items={[
-                      { kind: 'action', label: 'Sửa', onSelect: () => setEditing(r) },
-                      {
-                        kind: 'action',
-                        label: r.is_active ? 'Ngừng' : 'Dùng lại',
-                        onSelect: () => setToggling(r),
-                      },
-                    ]}
-                  />
-                ) : null,
+              kind: 'action',
+              label: r.is_active ? 'Ngừng' : 'Dùng lại',
+              onSelect: () => setToggling(r),
             },
           ]}
         />
-      )}
-      {pageSize !== null && total > pageSize && (
-        <Pagination
-          page={page + 1}
-          pageSize={pageSize}
-          total={total}
-          onPageChange={(next) => setPaging({ key: pagingKey, page: next - 1 })}
-        />
-      )}
-      <p className="text-caption text-fg-muted">
-        Không xoá gói: chỉ Ngừng. Số giờ nhập khi lập dòng đơn, gói không có cột số giờ.
+      ) : null,
+  });
+  const filtered = Object.keys(filters).some((k) => filters[k as keyof PackageFilters] !== '');
+
+  return (
+    <>
+      <ListScreen
+        config={config}
+        state={state}
+        onStateChange={setState}
+        view="list"
+        onViewChange={() => undefined}
+        rows={rows}
+        rowKey={(r) => r.id}
+        rowLabel={(r) => r.code}
+        rowMuted={(r) => !r.is_active}
+        loading={list.isPending || list.isPlaceholderData}
+        error={list.isError ? errorOf(list.error).message : null}
+        onRetry={() => void list.refetch()}
+        onRefresh={() => void refresh()}
+        actions={
+          canCreate
+            ? [{ label: 'Tạo gói', icon: 'plus', primary: true, onClick: () => setCreating(true) }]
+            : []
+        }
+        pager={{
+          from: total === 0 ? 0 : page * size + 1,
+          to: page * size + rows.length,
+          total,
+          ...(page > 0 ? { onPrev: () => setPaging({ key: pagingKey, page: page - 1 }) } : {}),
+          ...(page * size + rows.length < total
+            ? { onNext: () => setPaging({ key: pagingKey, page: page + 1 }) }
+            : {}),
+        }}
+        sort={null}
+        onSortChange={() => undefined}
+        emptyMessage={
+          filtered
+            ? { title: 'Không có gói nào khớp bộ lọc', hint: 'Đổi bộ lọc để xem tiếp.' }
+            : { title: 'Chưa có gói nào', hint: 'Bấm «Tạo gói» để thêm gói bán.' }
+        }
+      />
+      <p className="px-4 text-caption text-fg-muted">
+        Mã gói theo Loại-Môn-Khối, không chứa hình thức. Giá nằm ở Bảng giá. Không xoá gói: chỉ
+        Ngừng. Số giờ nhập khi lập dòng đơn, gói không có cột số giờ.
       </p>
       <CreatePackageDialog
         open={creating}
@@ -215,6 +124,6 @@ export function PackageListPage() {
         onOpenChange={(o) => !o && setToggling(null)}
         onDone={done}
       />
-    </PageFrame>
+    </>
   );
 }
