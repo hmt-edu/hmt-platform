@@ -5,16 +5,16 @@ import { useCrumbTail } from '../../layout/CrumbTail';
 import { useState } from 'react';
 import { useNavigate, useSearchParams, useLocation } from 'react-router';
 import { errorOf } from '../../lib/db';
+import { formatNumber } from '../../lib/format';
 import { Button } from '../../ui/Button';
 import { Alert, Spinner, StateView } from '../../ui/Feedback';
 import { TextAreaField, TextField } from '../../ui/Field';
-import { OptionalSelect } from '../../ui/OptionalSelect';
 import { useToast } from '../../ui/toastContext';
 import { useClassFormOptions, useClassRecord } from '../lop/useClassData';
 import { validateMakeup, type MakeupError } from './requestLogic';
 import { useSaveMakeup } from './useRequestData';
 import { ExamBlock } from './ExamBlock';
-import { InvalidSummary } from './InvalidSummary';
+import { RequestDateField, RequestSelect } from './RequestFields';
 import { RequestStage } from './RequestStage';
 import { RequestPlannerPanel, TeacherClashNotice } from './RequestPlanner';
 import { usePlanner } from './usePlanner';
@@ -73,7 +73,7 @@ function Form({
   classId: string;
   branchId: string;
   title: string;
-  students: { student_id: string; full_name: string }[];
+  students: { student_id: string; full_name: string; hours_left: number }[];
 }) {
   const navigate = useNavigate();
   const location = useLocation();
@@ -133,12 +133,9 @@ function Form({
       <div className="flex min-w-0 flex-col gap-4">
         <RequestStage />
         <h1 className="text-h2">Tạo yêu cầu học bù</h1>
-        <p className="text-body text-fg-muted">
-          Lớp <b>{title}</b> (tạo từ lớp, không chọn lại). Học bù không trừ giờ của học sinh, không
-          gắn với buổi gốc; Trưởng cơ sở duyệt thì hệ thống sinh buổi mới. Chưa lưu: yêu cầu chưa có
-          mã.
+        <p className="text-body">
+          Lớp <b>{title}</b>
         </p>
-        <InvalidSummary count={Object.keys(errors).length + Object.keys(examErrors).length} />
         {error !== null && (
           <Alert tone="danger" title="Chưa lưu được.">
             {error}
@@ -157,21 +154,30 @@ function Form({
                   checked={picked.includes(s.student_id)}
                   onChange={() => toggle(s.student_id)}
                 />
-                <span>{s.full_name}</span>
+                <span>
+                  {s.full_name}{' '}
+                  <span className="text-caption text-fg-muted">
+                    · còn {formatNumber(s.hours_left)} giờ
+                  </span>
+                </span>
               </label>
             ))
           )}
           {errors.students && <p className="text-caption text-danger-text">{errors.students}</p>}
         </fieldset>
-        <TextField
-          label="Ngày"
-          type="date"
-          required
-          value={date}
-          error={errors.date}
-          onChange={(e) => setDate(e.target.value)}
-        />
-        <div className="grid grid-cols-2 gap-3">
+        {/* Khung SOI2_YC02_form: hai cột (Ngày | Giáo viên, Giờ bắt đầu | Giờ kết thúc, Phòng). */}
+        <div className="grid gap-3 sm:grid-cols-2">
+          <RequestDateField label="Ngày" value={date} error={errors.date} onChange={setDate} />
+          <RequestSelect
+            label="Giáo viên (không bắt buộc)"
+            value={teacherId}
+            onChange={setTeacherId}
+            options={(options.data?.teachers ?? []).map((u) => ({
+              value: u.id,
+              label: u.staff_code ? `${u.name} (${u.staff_code})` : u.name,
+            }))}
+            placeholder="Theo khung giờ của lớp"
+          />
           <TextField
             label="Giờ bắt đầu"
             type="time"
@@ -188,25 +194,15 @@ function Form({
             error={errors.end}
             onChange={(e) => setEnd(e.target.value)}
           />
+          <RequestSelect
+            label="Phòng"
+            value={roomId}
+            onChange={setRoomId}
+            options={(options.data?.rooms ?? []).map((r) => ({ value: r.id, label: r.name }))}
+            placeholder="Chưa chọn phòng"
+          />
         </div>
         <TeacherClashNotice planner={planner} />
-        <OptionalSelect
-          label="Giáo viên (không bắt buộc)"
-          value={teacherId}
-          onChange={setTeacherId}
-          options={(options.data?.teachers ?? []).map((u) => ({
-            value: u.id,
-            label: u.staff_code ? `${u.name} (${u.staff_code})` : u.name,
-          }))}
-          placeholder="Theo khung giờ của lớp"
-        />
-        <OptionalSelect
-          label="Phòng"
-          value={roomId}
-          onChange={setRoomId}
-          options={(options.data?.rooms ?? []).map((r) => ({ value: r.id, label: r.name }))}
-          placeholder="Chưa chọn phòng"
-        />
         <TextAreaField
           label="Lý do học bù"
           required
@@ -230,7 +226,7 @@ function Form({
             Lưu nháp
           </Button>
           <Button variant="text" onClick={() => openFrom(`/crm/lop/${classId}`)}>
-            Huỷ
+            Quay lại
           </Button>
         </div>
       </div>
