@@ -3,18 +3,23 @@
 // Nút: Chốt danh sách (buổi Nháp), Điểm danh vận hành (buổi Đã chốt, sang BUOI-03), Dời (BUOI-05), Huỷ (BUOI-04). Sửa điểm danh sau Done (BUOI-14, Điểm danh · Duyệt). Đổi giáo viên (BUOI-13, dạy thay). Đổi giáo viên, Thêm học thử: BUOI-13, BUOI-06 (cụm sau).
 // Done (DD2): Done tay (R-GIO-09), Nhập thay điểm danh (R-GIO-11), cách hoàn tất và cờ Thiếu nhận xét (R-GIO-12). Nhập thay nhận xét, điểm, BTVN chờ Design.
 // Chưa làm (làm sau 17/11): "Báo nghỉ trước", "Đưa về Nháp".
+// Khung SOI2_BUOI02_* (Soi UX 2, Chat 14:59): nút chính «Điểm danh» mở tab Điểm danh (bảng bấm là lưu dùng chung BUOI-03), «Đánh dấu Done»;
+// Dời, Đổi giáo viên, Huỷ (và Nhập thay, Thêm học thử) vào menu ⋯; tab Tổng quan, Điểm danh; còn thiếu điều kiện Done thì mở hộp liệt kê kèm liên kết.
 // Lệch khung có chủ đích: nhãn lớp "môn + mã lớp" (như cụm Lớp), không có "Nhãn bài" riêng ngoài bài bắt đầu của lớp.
 import { useState } from 'react';
 import { useParams } from 'react-router';
 import { useCrumbTail } from '../../layout/CrumbTail';
 import { useNavigateFrom } from '../../layout/crumbTrail';
 import { errorOf } from '../../lib/db';
-import { formatDate, formatDateTime, formatNumber } from '../../lib/format';
+import { formatDate, formatDateTime, formatDateWeekday, formatNumber } from '../../lib/format';
 import { useAccess } from '../../nav/AccessContext';
 import { DetailField, DetailSection, RecordDetail } from '../../record/Detail';
 import { Button } from '../../ui/Button';
 import { Tag } from '../../ui/Data';
-import { ConfirmDialog } from '../../ui/Dialogs';
+import { ConfirmDialog, NoticeDialog } from '../../ui/Dialogs';
+import type { MenuItem } from '../../ui/Overlays';
+import { AttendanceBoard } from './SessionOpsPage';
+import { MISSING_LINK_LABEL, missingTarget } from './doneMissing';
 import { CancelSessionDialog } from './CancelSessionDialog';
 import { ExamConfigSection } from './ExamConfigSection';
 import { AddTrialDialog } from './AddTrialDialog';
@@ -99,7 +104,7 @@ export function SessionRecordPage() {
     id ?? '',
     status === 'DONE' && access.can('ATTENDANCE', 'XEM'),
   );
-  const [tab, setTab] = useState('list');
+  const [tab, setTab] = useState('overview');
   const [actionError, setActionError] = useState<string | null>(null);
   useCrumbTail(
     query.data
@@ -156,6 +161,27 @@ export function SessionRecordPage() {
   const cancelled = s.status_code === 'HUY_CO_PHI' || s.status_code === 'HUY_KHONG_PHI';
   const title = `${classLabel(s.subject_name, s.class_code)} · ${sessionNoLabel(s.session_no, s.type_name)} · ${formatDate(s.session_date)}`;
 
+  // Khung BUOI02_chi_tiet_menu: thao tác phụ vào menu ⋯ (thứ tự Dời, Đổi giáo viên, Huỷ; Nhập thay, Thêm học thử của hệ thống đứng trước).
+  const menu: MenuItem[] = [
+    ...(canProxy
+      ? [{ kind: 'action' as const, label: 'Nhập thay', onSelect: () => setProxying(true) }]
+      : []),
+    ...(canTrial
+      ? [{ kind: 'action' as const, label: 'Thêm học thử', onSelect: () => setAddingTrial(true) }]
+      : []),
+    ...(canEditSession
+      ? [
+          { kind: 'action' as const, label: 'Dời', onSelect: () => setMoving(true) },
+          {
+            kind: 'action' as const,
+            label: 'Đổi giáo viên',
+            onSelect: () => setChangingStaff(true),
+          },
+          { kind: 'action' as const, label: 'Huỷ', onSelect: () => setCancelling(true) },
+        ]
+      : []),
+  ];
+
   async function doClose() {
     setActionError(null);
     try {
@@ -208,6 +234,7 @@ export function SessionRecordPage() {
             canWrite
           />
         }
+        menu={menu.length > 0 ? { label: 'Hành động', items: menu } : undefined}
         businessActions={
           <span className="flex flex-wrap items-center gap-2">
             {canClose && (
@@ -216,22 +243,15 @@ export function SessionRecordPage() {
               </Button>
             )}
             {canOps && (
-              <Button variant="primary" onClick={() => openFrom(`/crm/diem-danh/buoi/${s.id}`)}>
-                Điểm danh vận hành
+              <Button variant="primary" onClick={() => setTab('attendance')}>
+                Điểm danh
               </Button>
             )}
             {canOps && (
               <Button loading={finish.isPending} onClick={() => void doFinish()}>
-                Hoàn thành tay
+                Đánh dấu Done
               </Button>
             )}
-            {canProxy && <Button onClick={() => setProxying(true)}>Nhập thay</Button>}
-            {canTrial && <Button onClick={() => setAddingTrial(true)}>Thêm học thử</Button>}
-            {canEditSession && <Button onClick={() => setMoving(true)}>Dời</Button>}
-            {canEditSession && (
-              <Button onClick={() => setChangingStaff(true)}>Đổi giáo viên</Button>
-            )}
-            {canEditSession && <Button onClick={() => setCancelling(true)}>Huỷ</Button>}
             {canCorrect && <Button onClick={() => setCorrecting(true)}>Sửa điểm danh</Button>}
             {info?.missing_review && <Tag tone="warning">Thiếu nhận xét</Tag>}
             {!inStages && <Tag tone={sessionTone(s.status_code)}>{s.status_name}</Tag>}
@@ -272,114 +292,13 @@ export function SessionRecordPage() {
         ]}
       >
         {actionError && <Alert tone="danger">{actionError}</Alert>}
-        <div className="grid gap-6 md:grid-cols-2">
-          <DetailSection title="Thông tin buổi">
-            <DetailField
-              label="Buổi"
-              mode={view}
-              value={sessionNoLabel(s.session_no, s.type_name)}
-            />
-            <DetailField label="Tình trạng" mode={view} value={s.status_name} />
-            {doneBy && <DetailField label="Cách hoàn tất" mode={view} value={doneBy} />}
-            {info?.proxies.map((p) => (
-              <DetailField
-                key={p.at}
-                label="Nhập thay"
-                mode={view}
-                value={`${p.by_name ?? ''} · ${formatDateTime(p.at)} · Lý do: ${p.reason}`}
-              />
-            ))}
-            <DetailField label="Môn" mode={view} value={s.subject_name ?? ''} />
-            <DetailField
-              label="Lớp"
-              mode={view}
-              value={
-                <FromLink to={`/crm/lop/${s.class_id}`} className="text-link hover:underline">
-                  {s.class_code}
-                </FromLink>
-              }
-            />
-            <DetailField label="Ngày" mode={view} value={formatDate(s.session_date)} />
-            <DetailField label="Giờ học" mode={view} value={`${s.start_time}–${s.end_time}`} />
-            <DetailField label="Cơ sở" mode={view} value={`${s.branch_code} ${s.branch_name}`} />
-            <DetailField label="Phòng" mode={view} value={s.room_name ?? ''} />
-            {/* Soi UX Đào tạo vòng 2 dòng 145: cùng chữ với danh sách buổi, hồ sơ lớp. */}
-            <DetailField label="Giáo viên" mode={view} value={s.teacher_name ?? 'Chưa phân công'} />
-            <DetailField label="Trợ giảng" mode={view} value={s.assistant_name ?? 'Không có'} />
-            <DetailField label="Loại buổi" mode={view} value={s.type_name} />
-            <DetailField label="Bài bắt đầu của lớp" mode={view} value={s.start_lesson ?? ''} />
-            {complete_due_at && (
-              <DetailField
-                label="Hạn hoàn tất"
-                mode={view}
-                value={formatDateTime(complete_due_at)}
-              />
-            )}
-            {progress?.class_report_due_at && (
-              <DetailField
-                label="Hạn xuất báo cáo lớp"
-                mode={view}
-                value={formatDateTime(progress.class_report_due_at)}
-              />
-            )}
-          </DetailSection>
-          {reportText && (
-            <DetailSection title="Báo cáo lớp và phiếu từng em">
-              <DetailField label="Báo cáo lớp" mode={view} value={reportText} />
-              <DetailField
-                label="Phiếu từng em"
-                mode={view}
-                value={studentSlipsText(progress) ?? ''}
-              />
-              <DetailField
-                label="Người xuất gần nhất"
-                mode={view}
-                value={progress?.class_report_exported_by_name ?? '—'}
-              />
-              <p className="text-caption text-fg-muted">
-                CSKH xuất thay được, hệ thống ghi tên người xuất. CSKH không sửa nhận xét: cần sửa
-                thì gửi ticket cho giáo viên.
-              </p>
-            </DetailSection>
-          )}
-        </div>
-
-        <ExamConfigSection sessionId={s.id} canEdit={canEditSession} />
-
-        {cancelled && (
-          <div className="mt-6">
-            <Alert tone="info">
-              <b>{s.status_name}.</b> Lý do: {s.cancel_reason_name ?? 'không ghi'}
-              {s.cancel_note ? ` · ${s.cancel_note}` : ''}. Các dòng điểm danh đã bị vô hiệu.
-              <ReplacementLine sessionId={s.id} />
-            </Alert>
-          </div>
-        )}
-        {pending_reason && (
-          <div className="mt-6">
-            <Alert tone="warning">
-              <b>Chưa hoàn thành.</b> {pending_reason}
-              {complete_deadline && (
-                <> Hạn giáo viên hoàn tất: {formatDateTime(complete_deadline)}.</>
-              )}
-            </Alert>
-          </div>
-        )}
-        {s.status_code === 'NHAP' && (
-          <div className="mt-6">
-            <Alert tone="info">
-              Buổi ở Nháp: danh sách chưa chốt. Hệ thống tự chốt trước giờ bắt đầu, hoặc bấm Chốt
-              danh sách để chốt ngay. Học sinh ghi danh sau ngày buổi không lọt vào danh sách.
-            </Alert>
-          </div>
-        )}
-
-        <div className="mt-6">
+        <div className="mb-6">
           <CustTabs
             active={tab}
             onChange={setTab}
             tabs={[
-              { key: 'list', label: 'Danh sách và điểm danh' },
+              { key: 'overview', label: 'Tổng quan' },
+              { key: 'attendance', label: 'Điểm danh' },
               { key: 'review', label: 'Nhận xét' },
               ...(s.status_code === 'DONE' && access.can('ATTENDANCE', 'XEM')
                 ? [{ key: 'edits', label: editTabLabel }]
@@ -387,61 +306,188 @@ export function SessionRecordPage() {
             ]}
           />
         </div>
-        {tab === 'list' && (
+        {tab === 'overview' && (
           <>
-            <section className="mt-6 flex flex-col gap-2" aria-labelledby="buoi02-list">
-              <h3
-                id="buoi02-list"
-                className="text-caption font-semibold tracking-wide text-fg-muted uppercase"
-              >
-                Danh sách và điểm danh
-              </h3>
-              {!listed ? (
-                <p className="text-body text-fg-muted">
-                  Chưa có danh sách. Danh sách chốt khi buổi chuyển sang Chốt lịch.
-                </p>
-              ) : students.length === 0 ? (
-                <p className="text-body text-fg-muted">
-                  Buổi không có học sinh nào trong danh sách.
-                </p>
-              ) : (
-                <div className="overflow-x-auto rounded-control border border-border">
-                  <table aria-label="Danh sách và điểm danh" className="w-full text-body">
-                    <thead className="bg-surface-subtle text-left text-caption text-fg-muted">
-                      <tr>
-                        <th className="px-3 py-2">Học sinh</th>
-                        <th className="px-3 py-2">Ghi danh</th>
-                        <th className="px-3 py-2">Vận hành</th>
-                        <th className="px-3 py-2">Điểm danh giáo viên (chính thức)</th>
-                        <th className="px-3 py-2 text-right">Giờ trừ</th>
-                      </tr>
-                    </thead>
-                    <tbody>
-                      {students.map((st) => (
-                        <tr key={st.student_id} className="border-t border-border">
-                          <td className="px-3 py-2">
-                            {st.full_name} {st.is_trial && <Tag tone="info">Học thử</Tag>}
-                          </td>
-                          <td className="px-3 py-2">{st.enrollment_code ?? MUTED}</td>
-                          <td className="px-3 py-2">{st.ops_status_name ?? MUTED}</td>
-                          <td className="px-3 py-2">
-                            {st.teacher_status_name ?? MUTED}{' '}
-                            {st.mismatch && <Tag tone="warning">Lệch</Tag>}
-                          </td>
-                          <td className="tabular px-3 py-2 text-right">
-                            {st.hours_deducted ? `−${formatNumber(st.hours_deducted)}` : MUTED}
-                          </td>
-                        </tr>
-                      ))}
-                    </tbody>
-                  </table>
-                </div>
+            <div className="grid gap-6 md:grid-cols-2">
+              <DetailSection title="Thông tin buổi học">
+                <DetailField
+                  label="Lớp"
+                  mode={view}
+                  value={
+                    <FromLink to={`/crm/lop/${s.class_id}`} className="text-link hover:underline">
+                      {classLabel(s.subject_name, s.class_code)}
+                    </FromLink>
+                  }
+                />
+                <DetailField label="Loại buổi" mode={view} value={s.type_name} />
+                <DetailField label="Ngày" mode={view} value={formatDateWeekday(s.session_date)} />
+                <DetailField label="Giờ" mode={view} value={`${s.start_time}–${s.end_time}`} />
+                <DetailField
+                  label="Giáo viên"
+                  mode={view}
+                  value={s.teacher_name ?? 'Chưa phân công'}
+                />
+                <DetailField label="Trợ giảng" mode={view} value={s.assistant_name ?? 'Không có'} />
+                <DetailField label="Phòng" mode={view} value={s.room_name ?? ''} />
+                <DetailField
+                  label="Sĩ số"
+                  mode={view}
+                  value={listed ? `${formatNumber(students.length)} học sinh` : ''}
+                />
+                <DetailField
+                  label="Buổi"
+                  mode={view}
+                  value={sessionNoLabel(s.session_no, s.type_name)}
+                />
+                <DetailField label="Tình trạng" mode={view} value={s.status_name} />
+                {doneBy && <DetailField label="Cách hoàn tất" mode={view} value={doneBy} />}
+                {info?.proxies.map((p) => (
+                  <DetailField
+                    key={p.at}
+                    label="Nhập thay"
+                    mode={view}
+                    value={`${p.by_name ?? ''} · ${formatDateTime(p.at)} · Lý do: ${p.reason}`}
+                  />
+                ))}
+                <DetailField label="Môn" mode={view} value={s.subject_name ?? ''} />
+                <DetailField
+                  label="Cơ sở"
+                  mode={view}
+                  value={`${s.branch_code} ${s.branch_name}`}
+                />
+                {/* Soi UX Đào tạo vòng 2 dòng 145: cùng chữ với danh sách buổi, hồ sơ lớp. */}
+                <DetailField label="Bài bắt đầu của lớp" mode={view} value={s.start_lesson ?? ''} />
+                {complete_due_at && (
+                  <DetailField
+                    label="Hạn hoàn tất"
+                    mode={view}
+                    value={formatDateTime(complete_due_at)}
+                  />
+                )}
+                {progress?.class_report_due_at && (
+                  <DetailField
+                    label="Hạn xuất báo cáo lớp"
+                    mode={view}
+                    value={formatDateTime(progress.class_report_due_at)}
+                  />
+                )}
+              </DetailSection>
+              {reportText && (
+                <DetailSection title="Báo cáo lớp và phiếu từng em">
+                  <DetailField label="Báo cáo lớp" mode={view} value={reportText} />
+                  <DetailField
+                    label="Phiếu từng em"
+                    mode={view}
+                    value={studentSlipsText(progress) ?? ''}
+                  />
+                  <DetailField
+                    label="Người xuất gần nhất"
+                    mode={view}
+                    value={progress?.class_report_exported_by_name ?? '—'}
+                  />
+                  <p className="text-caption text-fg-muted">
+                    CSKH xuất thay được, hệ thống ghi tên người xuất. CSKH không sửa nhận xét: cần
+                    sửa thì gửi ticket cho giáo viên.
+                  </p>
+                </DetailSection>
               )}
-              <p className="text-caption text-fg-muted">
-                Một học sinh một dòng. Ô của giáo viên quyết định trạng thái chính thức. Thẻ Lệch:
-                điểm danh của trung tâm khác của giáo viên, chỉ để đối chiếu.
-              </p>
-            </section>
+            </div>
+
+            <ExamConfigSection sessionId={s.id} canEdit={canEditSession} />
+
+            {cancelled && (
+              <div className="mt-6">
+                <Alert tone="info">
+                  <b>{s.status_name}.</b> Lý do: {s.cancel_reason_name ?? 'không ghi'}
+                  {s.cancel_note ? ` · ${s.cancel_note}` : ''}. Các dòng điểm danh đã bị vô hiệu.
+                  <ReplacementLine sessionId={s.id} />
+                </Alert>
+              </div>
+            )}
+            {pending_reason && (
+              <div className="mt-6">
+                <Alert tone="warning">
+                  <b>Chưa hoàn thành.</b> {pending_reason}
+                  {complete_deadline && (
+                    <> Hạn giáo viên hoàn tất: {formatDateTime(complete_deadline)}.</>
+                  )}
+                </Alert>
+              </div>
+            )}
+            {s.status_code === 'NHAP' && (
+              <div className="mt-6">
+                <Alert tone="info">
+                  Buổi ở Nháp: danh sách chưa chốt. Hệ thống tự chốt trước giờ bắt đầu, hoặc bấm
+                  Chốt danh sách để chốt ngay. Học sinh ghi danh sau ngày buổi không lọt vào danh
+                  sách.
+                </Alert>
+              </div>
+            )}
+          </>
+        )}
+        {tab === 'attendance' && (
+          <>
+            {canOps ? (
+              // Khung SOI2_BUOI02_diem_danh: buổi Đã chốt, vận hành điểm danh ngay trong tab (cùng bảng với BUOI-03).
+              <AttendanceBoard
+                sessionId={s.id}
+                trialIds={new Set(students.filter((x) => x.is_trial).map((x) => x.student_id))}
+              />
+            ) : (
+              <section className="flex flex-col gap-2" aria-labelledby="buoi02-list">
+                <h3
+                  id="buoi02-list"
+                  className="text-caption font-semibold tracking-wide text-fg-muted uppercase"
+                >
+                  Danh sách và điểm danh
+                </h3>
+                {!listed ? (
+                  <p className="text-body text-fg-muted">
+                    Chưa có danh sách. Danh sách chốt khi buổi chuyển sang Chốt lịch.
+                  </p>
+                ) : students.length === 0 ? (
+                  <p className="text-body text-fg-muted">
+                    Buổi không có học sinh nào trong danh sách.
+                  </p>
+                ) : (
+                  <div className="overflow-x-auto rounded-control border border-border">
+                    <table aria-label="Danh sách và điểm danh" className="w-full text-body">
+                      <thead className="bg-surface-subtle text-left text-caption text-fg-muted">
+                        <tr>
+                          <th className="px-3 py-2">Học sinh</th>
+                          <th className="px-3 py-2">Ghi danh</th>
+                          <th className="px-3 py-2">Vận hành</th>
+                          <th className="px-3 py-2">Điểm danh giáo viên (chính thức)</th>
+                          <th className="px-3 py-2 text-right">Giờ trừ</th>
+                        </tr>
+                      </thead>
+                      <tbody>
+                        {students.map((st) => (
+                          <tr key={st.student_id} className="border-t border-border">
+                            <td className="px-3 py-2">
+                              {st.full_name} {st.is_trial && <Tag tone="info">Học thử</Tag>}
+                            </td>
+                            <td className="px-3 py-2">{st.enrollment_code ?? MUTED}</td>
+                            <td className="px-3 py-2">{st.ops_status_name ?? MUTED}</td>
+                            <td className="px-3 py-2">
+                              {st.teacher_status_name ?? MUTED}{' '}
+                              {st.mismatch && <Tag tone="warning">Lệch</Tag>}
+                            </td>
+                            <td className="tabular px-3 py-2 text-right">
+                              {st.hours_deducted ? `−${formatNumber(st.hours_deducted)}` : MUTED}
+                            </td>
+                          </tr>
+                        ))}
+                      </tbody>
+                    </table>
+                  </div>
+                )}
+                <p className="text-caption text-fg-muted">
+                  Một học sinh một dòng. Ô của giáo viên quyết định trạng thái chính thức. Thẻ Lệch:
+                  điểm danh của trung tâm khác của giáo viên, chỉ để đối chiếu.
+                </p>
+              </section>
+            )}
 
             {excluded.length > 0 && (
               <section className="mt-6 flex flex-col gap-2" aria-labelledby="buoi02-excluded">
@@ -536,6 +582,54 @@ export function SessionRecordPage() {
           setCorrectFor('');
         }}
       />
+      <NoticeDialog
+        open={missing.length > 0}
+        onOpenChange={(o) => {
+          if (!o) setMissing([]);
+        }}
+        title="Chưa đánh dấu Done được"
+        message={
+          <>
+            <span>Buổi này còn thiếu:</span>
+            <ul className="mt-1 flex list-disc flex-col gap-1.5 pl-5">
+              {missing.map((m) => {
+                const target = missingTarget(m);
+                return (
+                  <li key={m}>
+                    {m}
+                    {target === 'attendance' && (
+                      <>
+                        {' · '}
+                        <button
+                          type="button"
+                          className="focus-ring text-link hover:underline"
+                          onClick={() => {
+                            setMissing([]);
+                            setTab('attendance');
+                          }}
+                        >
+                          {MISSING_LINK_LABEL.attendance}
+                        </button>
+                      </>
+                    )}
+                    {target === 'review' && (
+                      <>
+                        {' · '}
+                        <FromLink
+                          to={`/crm/buoi-hoc/${s.id}/nhan-xet`}
+                          className="focus-ring text-link hover:underline"
+                        >
+                          {MISSING_LINK_LABEL.review}
+                        </FromLink>
+                      </>
+                    )}
+                  </li>
+                );
+              })}
+            </ul>
+          </>
+        }
+      />
       <ConfirmDialog
         open={confirming}
         onOpenChange={setConfirming}
@@ -545,29 +639,6 @@ export function SessionRecordPage() {
         cancelLabel="Để sau"
         busy={close.isPending}
         onConfirm={() => void doClose()}
-      />
-      {/* Soi UX BUOI-02 dòng 51: «Hoàn thành tay» chưa đủ điều kiện thì hộp thoại liệt kê điều còn thiếu, không chèn khối vàng thứ hai
-          trùng khối «Chưa hoàn thành» của trang; nút chính mở Điểm danh vận hành để làm tiếp. */}
-      <ConfirmDialog
-        open={missing.length > 0}
-        onOpenChange={(open) => !open && setMissing([])}
-        title="Chưa hoàn thành được buổi này"
-        description={
-          <>
-            <p>Còn thiếu:</p>
-            <ul className="list-disc pl-5">
-              {missing.map((m) => (
-                <li key={m}>{m}</li>
-              ))}
-            </ul>
-          </>
-        }
-        confirmLabel="Điểm danh vận hành"
-        cancelLabel="Đóng"
-        onConfirm={() => {
-          setMissing([]);
-          openFrom(`/crm/diem-danh/buoi/${s.id}`);
-        }}
       />
     </>
   );

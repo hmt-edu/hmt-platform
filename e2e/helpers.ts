@@ -274,3 +274,14 @@ export async function pickProduct(page: Page, code: string) {
     .click();
   await expect(page.getByRole('combobox', { name: 'Tìm sản phẩm' })).toHaveCount(0);
 }
+
+/** Bản ghi buổi (khung SOI2_BUOI02_chi_tiet_menu): thao tác phụ (Dời, Đổi giáo viên, Huỷ, Nhập thay, Thêm học thử) nằm trong menu «Hành động». */
+export async function sessionAction(page: Page, name: string) {
+  await page.getByRole('button', { name: 'Hành động' }).click();
+  await page.getByRole('menuitem', { name, exact: true }).click();
+}
+
+/** Bản ghi buổi: mở tab «Điểm danh» (danh sách học sinh và điểm danh). */
+export async function openSessionAttendance(page: Page) {
+  await page.getByRole('tab', { name: 'Điểm danh', exact: true }).click();
+}

@@ -3,7 +3,7 @@
 import { expect, test } from '@playwright/test';
 import pg from 'pg';
 import { DB_URL } from './bao-gia-seed';
-import { DOMAIN, PASSWORD, enterAs } from './helpers';
+import { DOMAIN, PASSWORD, enterAs, openSessionAttendance } from './helpers';
 import { donBuoiCuCuaBai, emailNguoiDayBai } from './nguoi-day-bai';
 
 test.skip(!PASSWORD || !DB_URL, 'Cần SEED_PASSWORD và DB_URL (dựng lớp giả).');
@@ -107,6 +107,8 @@ async function closeSession(page: import('@playwright/test').Page, id: string) {
   // Hộp xác nhận (alertdialog): nút xác nhận là nút «Chốt danh sách» thứ hai trên màn.
   await page.getByRole('button', { name: 'Chốt danh sách', exact: true }).last().click();
   await expect(page.getByText('Đã chốt danh sách').first()).toBeVisible();
+  // Khung SOI2_BUOI02: danh sách học sinh nằm ở tab Điểm danh.
+  await openSessionAttendance(page);
 }
 
 test('G1: chốt buổi 1 rồi buổi 2, em còn 1,5 giờ vào buổi 1 nhưng bị loại khỏi buổi 2 vì buổi 1 đã giữ chỗ (R-GIO-03)', async ({
