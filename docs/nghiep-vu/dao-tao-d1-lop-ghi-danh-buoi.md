@@ -389,3 +389,10 @@ Luật R-GIO-06, 07, 09, 11, 12; R-GV-05. Sổ giờ (`deduct_session_hours`) kh
 - `app.enrollment_list` chép bản 980 (#1677: giờ tặng, ngày vào lớp, hết giờ dự kiến), `app.enrollment_group_counts` chép bản 957. Quyền, phạm vi cơ sở không đổi.
 - Giao diện GD-01: Filters Môn, Khối; Group By Cơ sở, Môn, Khối; cột Cơ sở, Môn, Khối ẩn mặc định (khung GD01 không vẽ), bật ở «Cột».
 - Kiểm thử: `supabase/tests/database/991_ghi_danh_co_so_mon_khoi.test.sql`, `src/pages/ghi-danh/enrollGroup.test.ts`.
+
+## Lớp nạp học dở: Đang học, bỏ Lệch lịch giả (migration 1020, Code D 23/12/2026)
+
+- Chat chốt (a) + (b) lúc 07:57 (Soi UX Đào tạo vòng 2 dòng 133, 142; Migrate 07:54: lớp nạp chỉ có buổi sinh sau ngày chốt). Phần (a) Migrate điền số buổi đã học ở vòng nạp sau.
+- `app.class_operating_status` (chép bản 100): «Đang học» khi có buổi Done, hoặc `legacy_sessions_done > 0`, hoặc lớp nạp (không có buổi nào ngày ≤ ngày khai giảng) đã tới ngày khai giảng. Giới hạn: lớp mới có ngày khai giảng lệch thứ của khung giờ có thể hiện «Đang học» sớm vài ngày trước buổi đầu.
+- `app.refresh_schedule_flags` (chép bản 781): dòng xếp lớp có ngày vào lớp trước ngày hệ thống sinh buổi đầu tiên cho lớp (ngày tạo buổi sớm nhất, không phải ngày của buổi: buổi dời, huỷ đúng ngày vào lớp vẫn báo lệch) thì không đặt cờ Lệch lịch; cờ đang bật thì gỡ (TU_HET). Migration gỡ một lần các cờ giả đã có.
+- Kiểm thử: `1020_lop_nap_dang_hoc_bo_lech_lich_gia`.
