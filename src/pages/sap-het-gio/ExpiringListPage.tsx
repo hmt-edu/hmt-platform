@@ -22,6 +22,7 @@ import {
   noUpsaleText,
   EXPIRING_GROUP_FIELD_OF,
   expiringBranchCondition,
+  expiringConditionFilters,
   expiringGroupFilter,
 } from './expiringLogic';
 import { useExpiringGroupCounts, useExpiringPage } from './useExpiringData';
@@ -34,6 +35,7 @@ import { FromLink } from '../../layout/FromLink';
 import { ViewBranchChip } from '../../layout/ViewBranchChip';
 import { useAccess } from '../../nav/AccessContext';
 import { withViewBranch } from '../../nav/viewBranch';
+import { useClassCatalogs, useClassFormOptions } from '../lop/useClassData';
 
 const STATUS_OPTIONS: { value: ExpiringStatus; label: string }[] = [
   { value: 'SAP_HET_GIO', label: statusName('SAP_HET_GIO') },
@@ -152,7 +154,10 @@ export function ExpiringListPage() {
   const sortParam = sort?.direction === 'desc' ? 'hours_desc' : 'hours_asc';
   // Lọc nâng cao Cơ sở (mig 940 đã nhận branch_id); ô «Cơ sở đang xem» ở thanh trên vẫn thắng (withViewBranch).
   const branchCond = expiringBranchCondition(state.conditions);
-  const pagingKey = `${search}|${statusKey}|${branchFilter ?? ''}|${branchCond ?? ''}|${sortParam}`;
+  // Mig 1059 (Soi UX dòng 67): thêm lọc nâng cao Môn, CSKH phụ trách lớp.
+  const condFilters = expiringConditionFilters(state.conditions);
+  const condKey = JSON.stringify(condFilters);
+  const pagingKey = `${search}|${statusKey}|${branchFilter ?? ''}|${condKey}|${sortParam}`;
   const page = paging.key === pagingKey ? paging.page : 0;
   const setPage = (next: number) => setPaging({ key: pagingKey, page: next });
   // Group By ở máy chủ: số đếm từ expiring_group_counts, dòng tải khi mở nhóm lá (list_expiring_enrollments).
@@ -170,13 +175,13 @@ export function ExpiringListPage() {
           status: status.length > 0 ? status : null,
           search,
           sort: sortParam,
-          ...(branchCond ? { branch_id: branchCond } : {}),
+          ...condFilters,
         },
         branchFilter,
       ),
     // statusKey đổi khi bộ lọc nhanh đổi.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [statusKey, search, branchFilter, branchCond, sortParam],
+    [statusKey, search, branchFilter, condKey, sortParam],
   );
   const list = useExpiringPage(filters, page * (pageSize ?? 0), pageSize, !grouped);
   const counts = useExpiringGroupCounts(filters, groupFields);
@@ -206,27 +211,52 @@ export function ExpiringListPage() {
   const query = grouped ? counts : list;
   const rows = list.data?.rows ?? [];
   const total = grouped ? (counts.data?.total ?? 0) : (list.data?.total ?? 0);
-  // Lọc nâng cao Cơ sở chỉ khi người xem thấy nhiều cơ sở (như Ghi danh).
+  // Lọc nâng cao: Cơ sở chỉ khi người xem thấy nhiều cơ sở (như Ghi danh); Môn luôn có;
+  // CSKH phụ trách khi đã biết cơ sở (ô cơ sở đang xem hoặc điều kiện Cơ sở), như Giáo viên ở LOP-01.
+  const catalogs = useClassCatalogs();
+  const formOptions = useClassFormOptions(branchFilter ?? branchCond ?? '');
+  const cskhOptions = (formOptions.data?.cskh ?? []).map((u) => ({ value: u.id, label: u.name }));
   const config = useMemo<ListConfig<ExpiringRow>>(
-    () =>
-      access.seesAllBranches
-        ? {
-            ...CONFIG,
-            filterFields: [
+    () => ({
+      ...CONFIG,
+      filterFields: [
+        ...(access.seesAllBranches
+          ? [
               {
                 key: 'branch',
                 label: 'Cơ sở',
-                type: 'select',
-                ops: ['eq'],
+                type: 'select' as const,
+                ops: ['eq' as const],
                 options: access.teachingBranches.map((b) => ({
                   value: b.id,
                   label: `${b.code} ${b.name}`,
                 })),
               },
-            ],
-          }
-        : CONFIG,
-    [access.seesAllBranches, access.teachingBranches],
+            ]
+          : []),
+        {
+          key: 'subject',
+          label: 'Môn',
+          type: 'select' as const,
+          ops: ['eq' as const],
+          options: catalogs.options('SUBJECT'),
+        },
+        ...(cskhOptions.length > 0
+          ? [
+              {
+                key: 'cskh',
+                label: 'CSKH phụ trách',
+                type: 'select' as const,
+                ops: ['eq' as const],
+                options: cskhOptions,
+              },
+            ]
+          : []),
+      ],
+    }),
+    // cskhOptions dựng lại mỗi lần vẽ; theo dữ liệu gốc formOptions.data.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [access.seesAllBranches, access.teachingBranches, catalogs, formOptions.data],
   );
 
   // Phân hệ chưa bật ở cơ sở này: câu riêng, không phải lỗi chung.

@@ -110,7 +110,9 @@ test('Chi tiết: thêm ghi chú; Đã xử lý cần kết quả; huỷ cần l
   await showAllTimeline(page);
   await expect(page.getByText('Đã gọi lại phụ huynh.')).toBeVisible();
   // Khiếu nại có phần riêng: sửa và lưu, giá trị hiện ở chi tiết và dòng thời gian ghi lại.
-  await page.getByRole('button', { name: 'Sửa phần riêng' }).click();
+  // Soi UX CSKH dòng 34 (khung SOI2_CS07_sua): phần riêng sửa chung nút «Sửa» của cả trang, không còn «Sửa phần riêng».
+  await expect(page.getByRole('button', { name: 'Sửa phần riêng' })).toHaveCount(0);
+  await page.getByRole('button', { name: 'Sửa', exact: true }).click();
   await page.getByLabel('Mong muốn của khách').fill('Đổi giáo viên giảng lại.');
   await page.getByRole('button', { name: 'Lưu', exact: true }).click();
   await showAllTimeline(page);
@@ -124,7 +126,9 @@ test('Chi tiết: thêm ghi chú; Đã xử lý cần kết quả; huỷ cần l
   await showAllTimeline(page);
   await expect(page.getByText('Sửa phương án.')).toBeVisible();
   // Phân loại lại: đổi mức độ thì hạn tính lại và dòng thời gian ghi «Đổi mức độ».
-  await page.getByRole('button', { name: 'Phân loại lại' }).click();
+  // Soi UX CSKH dòng 7: thao tác ít dùng và Huỷ nằm trong menu ⋯ «Thêm thao tác».
+  await page.getByRole('button', { name: 'Thêm thao tác' }).click();
+  await page.getByRole('menuitem', { name: 'Phân loại lại', exact: true }).click();
   const dialog = page.getByRole('dialog', { name: 'Phân loại lại ticket' });
   await dialog.getByLabel('Mức độ').click();
   await page.getByRole('option', { name: 'Thấp' }).click();
@@ -134,7 +138,9 @@ test('Chi tiết: thêm ghi chú; Đã xử lý cần kết quả; huỷ cần l
   // Huỷ không ghi lý do: nút Huỷ ticket mờ cho tới khi có lý do (canvas CSN-04).
   // Huỷ là nhánh khác (không nằm trên thanh trạng thái): mở bằng nút «Huỷ ticket» ở đầu hồ sơ.
   await expect(page.getByRole('button', { name: /Đã huỷ/ })).toHaveCount(0);
-  await page.getByRole('button', { name: 'Huỷ ticket', exact: true }).click();
+  // Soi UX CSKH dòng 7: thao tác ít dùng và Huỷ nằm trong menu ⋯ «Thêm thao tác».
+  await page.getByRole('button', { name: 'Thêm thao tác' }).click();
+  await page.getByRole('menuitem', { name: 'Huỷ ticket', exact: true }).click();
   const cancel = page.getByRole('dialog', { name: /Huỷ ticket/ });
   await expect(cancel.getByRole('button', { name: 'Huỷ ticket', exact: true })).toBeDisabled();
   await cancel.getByLabel('Lý do huỷ').fill('Phụ huynh rút khiếu nại.');
@@ -166,7 +172,9 @@ test('Khách huỷ (CS-12): chỉ ticket Đề nghị có nút; lý do bắt bu�
   await page.getByLabel('Mô tả').fill('Đề nghị giả cho bài kiểm thử Khách huỷ.');
   await page.getByRole('button', { name: 'Lưu', exact: true }).click();
   await expect(page).toHaveURL(/\/crm\/ticket\/[0-9a-f-]{36}$/);
-  await page.getByRole('button', { name: 'Khách huỷ', exact: true }).click();
+  // Soi UX CSKH dòng 7: thao tác ít dùng và Huỷ nằm trong menu ⋯ «Thêm thao tác».
+  await page.getByRole('button', { name: 'Thêm thao tác' }).click();
+  await page.getByRole('menuitem', { name: 'Khách huỷ', exact: true }).click();
   const dialog = page.getByRole('dialog', { name: 'Khách huỷ ticket' });
   await expect(
     dialog.getByRole('button', { name: 'Xác nhận khách huỷ', exact: true }),

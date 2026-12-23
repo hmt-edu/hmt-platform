@@ -1,5 +1,12 @@
 import { describe, expect, it } from 'vitest';
-import { campaignFilters, campaignPhase, periodText, toIsoDate } from './campaignLogic';
+import {
+  campaignFilters,
+  campaignPhase,
+  conversionText,
+  fromIsoDate,
+  periodText,
+  toIsoDate,
+} from './campaignLogic';
 
 const fmt = (iso: string) => iso.split('-').reverse().join('/');
 
@@ -40,5 +47,19 @@ describe('campaignPhase', () => {
   });
   it('không đặt ngày: Đang chạy', () => {
     expect(campaignPhase(c(null, null), today)).toBe('DANG_CHAY');
+  });
+});
+
+// Soi UX 2 (khung SOI2_TS08): tỉ lệ chuyển đổi = Đăng ký học / Lead gắn; hộp Sửa đọc lại ngày đã lưu.
+describe('conversionText, fromIsoDate', () => {
+  it('tỉ lệ làm tròn phần trăm; chưa có lead thì «—»', () => {
+    expect(conversionText(9, 64)).toBe('14%');
+    expect(conversionText(0, 12)).toBe('0%');
+    expect(conversionText(0, 0)).toBe('—');
+  });
+  it('ngày đã lưu đọc lại đúng ngày, toIsoDate trả lại như cũ', () => {
+    const d = fromIsoDate('2026-12-05');
+    expect(d && toIsoDate(d)).toBe('2026-12-05');
+    expect(fromIsoDate(null)).toBeNull();
   });
 });

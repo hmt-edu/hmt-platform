@@ -6,6 +6,7 @@ import { errorOf, rpc, useDb } from '../../lib/db';
 import { formatDateTime } from '../../lib/format';
 import { useAccess } from '../../nav/AccessContext';
 import { DetailField, DetailSection } from '../../record/Detail';
+import { BlockedButton } from '../../ui/BlockedButton';
 import { Button } from '../../ui/Button';
 import { useToast } from '../../ui/toastContext';
 import { ActionConfirmDialog, TempPasswordDialog } from '../nguoi-dung/UserDialogs';
@@ -69,11 +70,28 @@ export function useStudentAccount(record: StudentRecord) {
   const issued = row !== null && row.state !== 'CHUA_CAP';
   const buttons =
     canManage && row !== null && record.record_status !== 'DA_GOP' ? STATE_ACTIONS[row.state] : [];
-  const actions = buttons.map(([key, label]) => (
-    <Button key={key} onClick={() => setAction(key)}>
-      {label}
-    </Button>
-  ));
+  // KH 12 (mig 1053, Chat 15:37 23/12): giữ nút Cấp ở hai chỗ, chỉ bật khi em có ghi danh đang hiệu lực
+  // (Chờ xếp lớp, Đã xếp lớp, Đang học: tình trạng hồ sơ «Đang học»). Máy chủ kiểm lại (HMT_CHUA_CO_GHI_DANH).
+  const issueBlocked = record.status !== 'DANG_HOC';
+  const actions = buttons.map(([key, label]) =>
+    key === 'issue' && issueBlocked ? (
+      <BlockedButton
+        key={key}
+        dialogTitle="Chưa cấp được tài khoản app"
+        reasons={[
+          {
+            text: 'Học sinh chưa có ghi danh đang hiệu lực (Chờ xếp lớp, Đã xếp lớp hoặc Đang học). Cấp tài khoản sau khi em ghi danh.',
+          },
+        ]}
+      >
+        {label}
+      </BlockedButton>
+    ) : (
+      <Button key={key} onClick={() => setAction(key)}>
+        {label}
+      </Button>
+    ),
+  );
   const passwordText = !row
     ? ''
     : !issued
