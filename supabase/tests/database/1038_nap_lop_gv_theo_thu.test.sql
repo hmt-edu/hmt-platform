@@ -47,7 +47,8 @@ select pg_temp.claims(pg_temp.uid('admin'), 'aal2');
 
 create function pg_temp.lop(p_n integer, p_ref text, p_over jsonb default '{}'::jsonb) returns jsonb language sql as $$
   select jsonb_build_object('row', p_n, 'ma_lop_cu', p_ref, 'loai_lop', 'Lớp chung', 'mon', 'Toán', 'khoi', '4',
-    'lich_hoc', 'Thứ 3 (17h00-19h00); Thứ 6 (17h00-19h00)', 'ma_gv', 'GVA-1038',
+    -- Mỗi lớp một giờ riêng (theo số dòng) để luật trùng giờ người dạy R-LOP-08 không chặn các lớp thử cùng giáo viên.
+    'lich_hoc', format('Thứ 3 (%1$sh00-%1$sh50); Thứ 6 (%1$sh00-%1$sh50)', lpad((7 + p_n)::text, 2, '0')), 'ma_gv', 'GVA-1038',
     'ngay_khai_giang', '2026-07-18', 'tinh_trang', 'Đang chạy', 'co_so', 'CS1', 'phan_loai', 'CB', 'trinh_do', 'A', 'so_buoi', '4', 'nam_hoc', '2627') || p_over $$;
 grant execute on function pg_temp.lop(integer, text, jsonb) to public;
 create temp table lr (j jsonb);
