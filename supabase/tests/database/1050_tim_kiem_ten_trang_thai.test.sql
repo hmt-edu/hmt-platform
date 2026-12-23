@@ -1,4 +1,4 @@
--- CHUNG-11 Tìm toàn hệ thống (mig 1050): dòng phụ của Lớp, Đơn hàng, Phiếu thu là tên trạng thái trong danh mục, không phải mã. Dữ liệu giả.
+-- CHUNG-11 Tìm toàn hệ thống (mig 1050): dòng phụ của Lớp, Đơn hàng, Phiếu thu là tên trạng thái trong danh mục, không phải mã; SĐT gõ có dấu cách vẫn tìm ra. Dữ liệu giả.
 begin;
 create extension if not exists pgtap with schema extensions;
 select no_plan();
@@ -25,6 +25,7 @@ update app.user_role set is_active = false where role_code = 'ADMIN' and is_acti
 select pg_temp.sudo($$insert into app.class (code, branch_id, year_code, subject_code, grade_code, class_type_code, level_code, start_date, total_sessions)
   select 'LOPTIM1050', b.id, '2627', 'TOAN', 'K09', 'CB', 'A', (now() at time zone 'Asia/Ho_Chi_Minh')::date, 10 from app.branch b where b.code = 'CS5'$$);
 select pg_temp.sudo($$update app.class set status_code = 'DA_DUYET' where code = 'LOPTIM1050'$$);
+select pg_temp.sudo($$insert into app.parent (code, full_name, phone, branch_id) values ('PHTK1050', 'Phụ huynh Tìm Số 1050', '0900105001', (select id from app.branch where code = 'CS5'))$$);
 grant execute on all functions in schema pg_temp to public;
 set local role authenticated;
 select pg_temp.claims(pg_temp.uid('admin'), 'aal2');
@@ -43,6 +44,17 @@ select ok(pg_get_functiondef('app.search_records(text)'::regprocedure) like '%''
 select ok(pg_get_functiondef('app.search_records(text)'::regprocedure) like '%''RECEIPT_STATUS''%'
           and pg_get_functiondef('app.search_records(text)'::regprocedure) not like '%p.full_name, r.status_code, r.code%',
           'Tìm kiếm: phiếu thu hiện tên trạng thái trong danh mục RECEIPT_STATUS');
+
+-- Chat 15:12: gõ SĐT có dấu cách, chấm, gạch vẫn ra phụ huynh (như danh sách Học sinh, mig 1007).
+select is((select title from app.search_records('0900 105 001') where entity_type = 'PARENT'), 'Phụ huynh Tìm Số 1050',
+          'Tìm kiếm: SĐT có dấu cách vẫn ra phụ huynh');
+select is((select title from app.search_records('0900.105.001') where entity_type = 'PARENT'), 'Phụ huynh Tìm Số 1050',
+          'Tìm kiếm: SĐT có dấu chấm vẫn ra phụ huynh');
+select is((select title from app.search_records('0900105001') where entity_type = 'PARENT'), 'Phụ huynh Tìm Số 1050',
+          'Tìm kiếm: SĐT viết liền vẫn ra phụ huynh');
+-- Chữ không phải số điện thoại vẫn tìm như cũ (bỏ dấu, giữ dấu cách).
+select is((select title from app.search_records('phu huynh tim so 1050') where entity_type = 'PARENT'), 'Phụ huynh Tìm Số 1050',
+          'Tìm kiếm: chữ thường vẫn tìm không dấu như cũ');
 
 -- Mig 1012 vẫn giữ: lớp khớp qua app.search_match_class_ids (R-GV-13).
 select ok(pg_get_functiondef('app.search_records(text)'::regprocedure) like '%app.search_match_class_ids(v_q)%',
