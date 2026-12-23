@@ -45,3 +45,8 @@ Mã cũ (`legacy_ref`) nạp từ Sheet có dữ liệu cá nhân: học sinh «
 - `app.teacher_my_classes` (cổng Giáo viên) tìm theo `search_text` của lớp. Lớp riêng có mã cũ «LR-SĐT|họ tên|ngày sinh-môn», nên giáo viên gõ SĐT phụ huynh là ra lớp. Nay tìm theo mã lớp và tên lớp (môn + khối), không theo `search_text`.
 - `session_list`, `session_group_counts`, `session_pending_list`, `session_pending_group_counts`, `attendance_board` mở đầu bằng `app.session_read_scope()`. Hàm này chặn phạm vi khác TOAN_HE_THONG, CO_SO, nên giáo viên, trợ giảng (mặc định DUOC_PHAN_CONG) không gọi được. Không sửa các hàm đó.
 - Bài kiểm: `supabase/tests/database/1014_gv_lop_cua_toi_khong_do_ma_cu.test.sql` (vai giáo viên và Sale).
+
+## 7. Thu quyền gọi thẳng chín hàm phụ trả cả dòng (migration 1031, 23/12/2026)
+- Chín hàm ở mục 6 (nhóm 3) thu execute của public, anon, authenticated trên mọi chữ ký (lặp theo `pg_proc`). Vài hàm đã thu từ trước (mig 121, 748, 773, 863, 893, 55, 60); thu lại không hại.
+- Đường gọi nội bộ giữ nguyên: mọi hàm gọi chúng là security definer, trừ `app.session_previous` (invoker, đã thu quyền người dùng ở mig 825, chỉ `app.session_overview` gọi). Giao diện, Edge Function, e2e không gọi thẳng.
+- Kiểm thử: `1031_thu_quyen_ham_phu_tra_ca_dong.test.sql` (has_function_privilege từng hàm, hàm gọi vẫn mở cho người dùng); luồng thật ở các bài sẵn có: lịch hẹn 017, 033; báo giá 046, 050; phiếu test 022, 031, 773; buổi học 102, 104, 109, 649, 748.
