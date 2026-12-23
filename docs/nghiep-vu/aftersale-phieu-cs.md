@@ -69,3 +69,8 @@ Luật: R-GD-10 (giữ nguyên số giờ), R-CS-07 / R-V2-24 (người duyệt 
 - `app.ticket_task_filter_rows(bộ lọc)`: điều kiện lọc của danh sách tách ra một chỗ (chạy quyền người gọi, RLS như cũ); thêm lọc `created_by`. `app.list_ticket_tasks` dùng hàm này (chép bản 683, chỉ đổi phần lọc).
 - `app.ticket_task_group_counts(bộ lọc, trường)`: số phiếu theo nhóm, một hoặc hai cấp, trường `type`, `status`, `branch`, `creator` (lỗi `HMT_NHOM_SAI` khi sai). Nhãn Cơ sở, Người tạo do máy chủ gắn (`app.ticket_task_group_label`); nhãn Loại phiếu, Trạng thái do giao diện gắn.
 - Giao diện CS-05: Group By Loại phiếu, Trạng thái, Cơ sở (người xem nhiều cơ sở), Người tạo; mở nhóm thì tải dòng bằng `list_ticket_tasks` (phân trang theo nhóm).
+## Hạn riêng nhóm con theo mức độ; Kế toán toàn công ty (migration 1034, viết lại từ 955 ngày 23/12; Chat 15:47 22/12)
+- `app.ticket_resolve_hours(loại, mức độ, nhóm con)`: nhóm con có hạn riêng thì hạn riêng áp cho mức mặc định của nhóm con và các mức thấp hơn; mức cao hơn lấy số nhỏ hơn giữa hạn riêng và hạn theo bảng loại × mức độ. «Cao hơn» so theo thứ tự danh mục `TICKET_PRIORITY` (Khẩn, Cao, Thường, Thấp), không so số giờ. Ticket đang mở giữ hạn đã chụp.
+- Cấp duyệt Kế toán không chia theo cơ sở (giữ quyền như cũ): giao diện ghi «Kế toán (toàn công ty)» ở bảng cấp duyệt của phiếu, câu đường duyệt khi tạo phiếu và màn Người duyệt ticket.
+- Màn Cấu hình SLA: tiêu đề phần hạn riêng nêu luật mới.
+- Kiểm thử: `supabase/tests/database/1034_ticket_han_rieng_theo_muc_do.test.sql`, `routeNote.test.ts`, `approverConfig.test.ts`.
