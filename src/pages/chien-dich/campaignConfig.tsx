@@ -102,7 +102,6 @@ export function buildCampaignConfig(opts: {
       {
         key: 'status',
         label: 'Tình trạng',
-        locked: true,
         // Tình trạng theo ngày chạy (Sắp chạy, Đang chạy, Đã kết thúc) hoặc Ngừng.
         render: (c) => {
           const phase = campaignPhase(c, today);
@@ -115,7 +114,8 @@ export function buildCampaignConfig(opts: {
           );
         },
       },
-      { key: 'actions', label: '', locked: true, render: rowAction },
+      // Cột khoá luôn đứng đầu (visibleColumnKeys) nên chỉ khoá Tên; Tình trạng, Thao tác giữ thứ tự khai báo, ở cuối.
+      { key: 'actions', label: 'Thao tác', render: rowAction },
     ],
     quickGroups: [
       {

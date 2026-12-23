@@ -2,7 +2,8 @@
 import { render } from '@testing-library/react';
 import { MemoryRouter } from 'react-router';
 import { describe, expect, it, vi } from 'vitest';
-import { buildCampaignConfig } from './campaignConfig';
+import { visibleColumnKeys } from '../../list/state';
+import { buildCampaignConfig, EMPTY_CAMPAIGN_STATE } from './campaignConfig';
 import type { CampaignRow } from './campaignLogic';
 
 const row: CampaignRow = {
@@ -40,7 +41,8 @@ describe('danh sách Chiến dịch (khung SOI2_TS08)', () => {
       'Tỉ lệ chuyển đổi',
       'Ngày chạy',
       'Tình trạng',
-      '',
+      // Cột thao tác có nhãn để bật, tắt được ở nút Cột (không khoá nữa).
+      'Thao tác',
     ]);
   });
   it('Lead gắn mở Lead lọc theo Campaign; 0 lead thì không có liên kết', () => {
@@ -59,5 +61,18 @@ describe('danh sách Chiến dịch (khung SOI2_TS08)', () => {
     expect(cell('status', row).textContent).toBe('Đang chạy');
     expect(cell('status', { ...row, is_active: false }).textContent).toBe('Ngừng');
     expect(cell('rate', row).textContent).toBe('14%');
+  });
+});
+
+describe('thứ tự cột Chiến dịch', () => {
+  it('Tình trạng và Thao tác đứng cuối, không bị dồn lên sau Tên', () => {
+    const config = buildCampaignConfig({
+      today: '2026-12-23',
+      onEdit: vi.fn(),
+      rowAction: () => null,
+    });
+    const keys = visibleColumnKeys(config, EMPTY_CAMPAIGN_STATE);
+    expect(keys[0]).toBe('name');
+    expect(keys.slice(-2)).toEqual(['status', 'actions']);
   });
 });
