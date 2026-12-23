@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import {
   changedCells,
+  describeRubricChange,
   changedPhrases,
   phraseKey,
   draftKey,
@@ -71,5 +72,24 @@ describe('CH-07 câu mẫu', () => {
       { kind: 'THUONG', level: 1, seq: 1, phrase: 'mới' },
     ]);
     expect(changedPhrases(rows, { [phraseKey(rows[1]!)]: ' ' })[0]?.phrase).toBe('');
+  });
+});
+
+describe('Lịch sử sửa rubric (mig 1064)', () => {
+  it('lần tạo phiên bản và lần sửa mô tả có câu riêng', () => {
+    const base = { id: 1, at: '2026-12-23T12:00:00Z', actor_name: 'Giả', old: null, new: null };
+    expect(describeRubricChange({ ...base, kind: 'TAO', criterion_name: null, level: null })).toBe(
+      'Tạo phiên bản',
+    );
+    expect(
+      describeRubricChange({
+        ...base,
+        kind: 'SUA',
+        criterion_name: 'Hiểu bài',
+        level: 3,
+        old: 'Cũ',
+        new: 'Mới',
+      }),
+    ).toBe('Hiểu bài · Mức 3: Cũ → Mới');
   });
 });

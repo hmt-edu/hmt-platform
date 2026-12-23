@@ -35,9 +35,12 @@ import {
   usePhrases,
   useRefreshRubric,
   useRubric,
+  useRubricHistory,
 } from './useRubricData';
 import { PageHeader } from '../../ui/PageHeader';
 import { StickyActionBar } from '../../ui/StickyActionBar';
+import { formatDateTime } from '../../lib/format';
+import { RubricHistoryDialog } from './RubricHistoryDialog';
 
 /** Phạm vi phiên bản rubric: một bộ chung cho mọi môn (migration 810). */
 const RUBRIC_SCOPE = 'CHUNG';
@@ -283,6 +286,8 @@ function RubricTable({
   const [creating, setCreating] = useState(false);
   // Soi UX 2 (SOI2_CH07_sua_goi_y): bấm Sửa trên bản đang dùng thì hỏi trước, gợi ý Tạo phiên bản để giữ bản đang dùng.
   const [askEdit, setAskEdit] = useState(false);
+  const [historyOpen, setHistoryOpen] = useState(false);
+  const last = useRubricHistory(rubric.version.id, 0, 1);
   const active = rubric.version.status === 'DANG_DUNG';
   const changes = changedCells(rubric, draft);
   const dirty = editing && changes.length > 0;
@@ -311,6 +316,24 @@ function RubricTable({
       <p className="text-caption text-fg-muted">
         Một bộ tiêu chí dùng chung cho mọi môn; gợi ý theo môn hiện cho giáo viên khi chấm.
       </p>
+      {/* Soi UX dòng 96 (mig 1064): ai sửa lần cuối, lúc nào; Lịch sử thay đổi như màn Danh mục. */}
+      <div className="flex flex-wrap items-center gap-2 text-caption text-fg-muted">
+        {last.data?.last && (
+          <span>
+            Sửa lần cuối: {last.data.last.actor_name ?? 'Hệ thống'} lúc{' '}
+            <span className="tabular">{formatDateTime(last.data.last.at)}</span>
+          </span>
+        )}
+        <Button variant="text" onClick={() => setHistoryOpen(true)}>
+          Lịch sử thay đổi
+        </Button>
+      </div>
+      <RubricHistoryDialog
+        open={historyOpen}
+        onOpenChange={setHistoryOpen}
+        versionId={rubric.version.id}
+        versionLabel={versionLabel(rubric.version)}
+      />
       {!editing &&
         actionsSlot &&
         createPortal(
