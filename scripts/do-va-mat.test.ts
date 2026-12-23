@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { findLostPatches } from './do-va-mat';
+import { findLostPatches, outOfOrderTouches } from './do-va-mat';
 
 const fn = (name: string, body: string) =>
   `create or replace function app.${name}() returns void language sql as $$ ${body} $$;`;
@@ -57,5 +57,34 @@ describe('Dò bản vá động bị mất', () => {
       ['20261223001031_b.sql', fn('create_opening_debt_receipt', 'select app.vn_today()')],
     ]);
     expect(found.map((x) => x.fn)).toEqual(['save_opening_debt_receipt']);
+  });
+
+  it('vụ #1739: mig 1010 gộp SAU 1011 (chạy sau trên staging) làm mất vá 1011 thì báo, dù số nhỏ hơn', () => {
+    const main: [string, string][] = [
+      ['20261223001011_va.sql', fn('list_classes', 'select app.legacy_ref_safe(c.legacy_ref)')],
+    ];
+    const added: [string, string][] = [
+      ['20261223001010_sap_xep.sql', fn('list_classes', 'select c.legacy_ref')],
+    ];
+    expect(findLostPatches([...main, ...added]).map((x) => x.fn)).toEqual(['list_classes']);
+    expect(outOfOrderTouches(main, added).map((x) => x.fn)).toEqual(['list_classes']);
+  });
+
+  it('migration số nhỏ hơn main nhưng đụng hàm khác, hoặc số lớn hơn: không cảnh báo thứ tự', () => {
+    const main: [string, string][] = [
+      [
+        '20261223001011_va.sql',
+        "select pg_get_functiondef('app.list_classes(jsonb)'::regprocedure)",
+      ],
+    ];
+    expect(
+      outOfOrderTouches(main, [['20261223001010_a.sql', fn('list_students', 'select 1')]]),
+    ).toEqual([]);
+    expect(
+      outOfOrderTouches(main, [['20261223001020_b.sql', fn('list_classes', 'select 1')]]),
+    ).toEqual([]);
+    expect(
+      outOfOrderTouches(main, [['20261223001010_c.sql', fn('list_classes', 'select 1')]]).length,
+    ).toBe(1);
   });
 });

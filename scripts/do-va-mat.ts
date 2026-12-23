@@ -1,7 +1,9 @@
-// Dò bản vá động bị mất (Chat giao 23/12/2026): mig 616, 697, 759, 999, 1006, 1009, 1011, 1013 sửa thân hàm ngay trên DB bằng pg_get_functiondef + replace,
+// Dò bản vá động bị mất (Chat giao 23/12/2026): mig 616, 697, 759, 999, 1006, 1009, 1011, 1012, 1013 sửa thân hàm ngay trên DB bằng pg_get_functiondef + replace,
 // nên thân trong file migration cũ không có vá; mig 862–865 ghi phạm vi cơ sở thành viên. Chép lại hàm từ file cũ là mất vá.
 // Script phát lại các file migration theo thứ tự tên, lấy thân CUỐI của mỗi hàm app.*, rồi kiểm từng vá.
-// Chạy: node scripts/do-va-mat.ts [thư mục migration]. Có lỗi thì in danh sách và thoát mã 1. Bài pgTAP cùng luật: 000_canh_ban_va_dong.
+// Chạy: node scripts/do-va-mat.ts [thư mục migration], hoặc trên nhánh PR: node scripts/do-va-mat.ts --so-voi origin/main
+// (phát lại theo thứ tự chạy trên staging và cảnh báo migration số nhỏ mà đụng hàm main đã đổi ở số lớn hơn). Có lỗi thì in danh sách và thoát mã 1. Bài pgTAP cùng luật: 000_canh_ban_va_dong.
+import { execFileSync } from 'node:child_process';
 import { readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 
@@ -104,11 +106,21 @@ export function findLostPatches(files: [string, string][]): Finding[] {
       hadMember.delete(e.fn);
     }
   }
+  // So «sau bản vá» theo THỨ TỰ CHẠY (vị trí trong files), không theo số: migration gộp muộn mà số nhỏ vẫn chạy sau trên staging
+  // (db push --include-all). Bản vá chưa có trong files thì không xét.
+  const order = new Map(files.map(([f], i) => [f, i]));
+  const patchAt = new Map<number, number>();
+  for (const [f, i] of order) patchAt.set(migNo(f), i);
+  const after = (file: string) => (mig: number) => {
+    const p = patchAt.get(mig);
+    return p !== undefined && (order.get(file) ?? -1) > p;
+  };
   const found: Finding[] = [];
   for (const [fn, { file, body }] of [...last].sort(([a], [b]) => a.localeCompare(b))) {
-    const no = migNo(file);
-    const bad =
-      no <= 616 ? 0 : (body.match(STAFF)?.length ?? 0) - (body.match(STAFF_OK)?.length ?? 0);
+    const isAfter = after(file);
+    const bad = !isAfter(616)
+      ? 0
+      : (body.match(STAFF)?.length ?? 0) - (body.match(STAFF_OK)?.length ?? 0);
     if (bad > 0)
       found.push({
         fn,
@@ -116,27 +128,37 @@ export function findLostPatches(files: [string, string][]): Finding[] {
         issue: `616: ${bad} chỗ «student_code is null» thiếu «parent_code is null»`,
       });
     for (const [f, old] of OLD_697)
-      if (no > 697 && f === fn && body.includes(old))
+      if (isAfter(697) && f === fn && body.includes(old))
         found.push({ fn, file, issue: `697: còn chữ cũ «${old}»` });
-    if (no > 759 && fn === 'import_one_opportunity' && body.includes("'ban giam doc'"))
+    if (isAfter(759) && fn === 'import_one_opportunity' && body.includes("'ban giam doc'"))
       found.push({ fn, file, issue: '759: còn suy loại nguồn «BGĐ»' });
     // Mig 1011 (R-GV-13) vá động: thân ghi sau 1011 phải giữ cắt mã cũ và chặn tìm search_text cho DUOC_PHAN_CONG.
-    if (no > 1011 && SAFE_REF_1011.includes(fn) && !body.includes('legacy_ref_safe'))
+    if (isAfter(1011) && SAFE_REF_1011.includes(fn) && !body.includes('legacy_ref_safe'))
       found.push({ fn, file, issue: '1011: mất legacy_ref_safe (mã cũ có SĐT tới giáo viên)' });
     if (
-      no > 1011 &&
+      isAfter(1011) &&
       SEARCH_1011.includes(fn) &&
       (body.match(SEARCH)?.length ?? 0) !== (body.match(SEARCH_OK)?.length ?? 0)
     )
       found.push({ fn, file, issue: '1011: giáo viên lại tìm được theo search_text' });
     for (const [mig, fns] of VN_DATE)
-      if (no > mig && fns.includes(fn) && /\bcurrent_date\b/i.test(body))
+      if (isAfter(mig) && fns.includes(fn) && /\bcurrent_date\b/i.test(body))
         found.push({
           fn,
           file,
           issue: `${mig}: lại so ngày bằng current_date (ngày UTC), không theo giờ Việt Nam`,
         });
-    if (no > 1013 && fn === 'get_class_record' && !body.includes('class_projected_end_date'))
+    if (
+      isAfter(1012) &&
+      fn === 'search_records' &&
+      !(body.includes('search_match_student_ids') && body.includes('search_match_class_ids'))
+    )
+      found.push({
+        fn,
+        file,
+        issue: '1012: tìm chung lại đọc search_text (giáo viên dò được mã cũ có SĐT)',
+      });
+    if (isAfter(1013) && fn === 'get_class_record' && !body.includes('class_projected_end_date'))
       found.push({ fn, file, issue: '1013: mất «Kết thúc dự kiến» tính từ Time Table' });
     if (hadMember.has(fn) && !MEMBER.test(body))
       found.push({ fn, file, issue: '862–865: bản trước có cơ sở thành viên, bản cuối mất' });
@@ -144,14 +166,84 @@ export function findLostPatches(files: [string, string][]): Finding[] {
   return found;
 }
 
-if (import.meta.main) {
-  const dir = process.argv[2] ?? 'supabase/migrations';
-  const files = readdirSync(dir)
+const TOUCH = [
+  /create\s+(?:or\s+replace\s+)?function\s+app\.(\w+)\s*\(/gi,
+  /alter\s+function\s+app\.(\w+)\s*\(/gi,
+  /'app\.(\w+)(?:\([^']*\))?'::regproc(?:edure)?/gi,
+];
+
+/** Tên các hàm app.* một migration tạo, chép lại, đổi tên hay vá động (pg_get_functiondef trên 'app.x(...)'::regprocedure). */
+export function touchedFunctions(sql: string): Set<string> {
+  const out = new Set<string>();
+  for (const re of TOUCH) for (const m of sql.matchAll(re)) out.add((m[1] ?? '').toLowerCase());
+  return out;
+}
+
+/**
+ * Migration của PR mang số NHỎ hơn migration đã có trên main mà đụng cùng hàm: trên staging, bản chính (db push --include-all)
+ * nó chạy SAU, nên đè thân mới hơn (vụ #1739 mig 1010 sau 1011). CI dựng DB theo số nên không thấy. Trả danh sách cảnh báo.
+ */
+export function outOfOrderTouches(main: [string, string][], added: [string, string][]): Finding[] {
+  const maxMain = Math.max(0, ...main.map(([f]) => migNo(f)));
+  const found: Finding[] = [];
+  for (const [file, sql] of added) {
+    const no = migNo(file);
+    if (no >= maxMain) continue;
+    const mine = touchedFunctions(sql);
+    for (const [mf, msql] of main) {
+      if (migNo(mf) <= no) continue;
+      for (const fn of touchedFunctions(msql))
+        if (mine.has(fn))
+          found.push({
+            fn,
+            file,
+            issue: `số ${no} nhỏ hơn ${migNo(mf)} trên main (${mf}) cùng đụng hàm này: trên staging sẽ chạy SAU và đè`,
+          });
+    }
+  }
+  return found;
+}
+
+const git = (...args: string[]) =>
+  execFileSync('git', args, { encoding: 'utf8', maxBuffer: 1 << 28 }); // allow-number: bộ đệm đọc git
+
+/** --so-voi <nhánh gốc>: phát lại migration theo THỨ TỰ CHẠY trên staging (main trước, migration mới của nhánh này sau). */
+function loadAgainst(base: string): { main: [string, string][]; added: [string, string][] } {
+  const dir = 'supabase/migrations';
+  const onBase = git('ls-tree', '--name-only', `${base}:${dir}`)
+    .split('\n')
     .filter((f) => f.endsWith('.sql'))
+    .sort();
+  const known = new Set(onBase);
+  const main = onBase.map((f): [string, string] => [f, git('show', `${base}:${dir}/${f}`)]);
+  const added = readdirSync(dir)
+    .filter((f) => f.endsWith('.sql') && !known.has(f))
     .sort()
     .map((f): [string, string] => [f, readFileSync(join(dir, f), 'utf8')]);
-  const found = findLostPatches(files);
+  return { main, added };
+}
+
+if (import.meta.main) {
+  const flag = process.argv.indexOf('--so-voi');
+  let files: [string, string][];
+  let order: Finding[] = [];
+  if (flag >= 0) {
+    const { main, added } = loadAgainst(process.argv[flag + 1] ?? 'origin/main');
+    files = [...main, ...added];
+    order = outOfOrderTouches(main, added);
+  } else {
+    const dir = process.argv[2] ?? 'supabase/migrations';
+    files = readdirSync(dir)
+      .filter((f) => f.endsWith('.sql'))
+      .sort()
+      .map((f): [string, string] => [f, readFileSync(join(dir, f), 'utf8')]);
+  }
+  const found = [...findLostPatches(files), ...order];
   for (const x of found) console.log(`${x.fn}\t${x.file}\t${x.issue}`);
-  console.log(found.length === 0 ? 'Không mất bản vá nào.' : `${found.length} chỗ mất vá.`);
+  console.log(
+    found.length === 0
+      ? 'Không mất bản vá nào.'
+      : `${found.length} chỗ mất vá hoặc chạy sai thứ tự.`,
+  );
   process.exitCode = found.length === 0 ? 0 : 1;
 }
