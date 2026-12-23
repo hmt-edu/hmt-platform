@@ -277,6 +277,8 @@ function RubricTable({
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [creating, setCreating] = useState(false);
+  // Soi UX 2 (SOI2_CH07_sua_goi_y): bấm Sửa trên bản đang dùng thì hỏi trước, gợi ý Tạo phiên bản để giữ bản đang dùng.
+  const [askEdit, setAskEdit] = useState(false);
   const active = rubric.version.status === 'DANG_DUNG';
   const changes = changedCells(rubric, draft);
   const dirty = editing && changes.length > 0;
@@ -326,7 +328,7 @@ function RubricTable({
             </>
           ) : (
             <>
-              {active && <Button onClick={() => setEditing(true)}>Sửa</Button>}
+              {active && <Button onClick={() => setAskEdit(true)}>Sửa</Button>}
               <Button onClick={() => setCreating(true)}>Tạo phiên bản</Button>
             </>
           )}
@@ -369,6 +371,27 @@ function RubricTable({
         </table>
       </div>
       <p className="text-caption text-fg-muted">Tiêu chí đã dùng chỉ Ngừng, không xoá.</p>
+      <FormDialog
+        open={askEdit}
+        onOpenChange={setAskEdit}
+        title={`Phiên bản ${rubric.version.version_no} đang dùng`}
+        secondaryLabel="Vẫn sửa"
+        onSecondary={() => {
+          setAskEdit(false);
+          setEditing(true);
+        }}
+        confirmLabel="Tạo phiên bản"
+        canSubmit
+        onSubmit={() => {
+          setAskEdit(false);
+          setCreating(true);
+        }}
+      >
+        <p className="text-body">
+          Sửa trực tiếp sẽ đổi ngay mọi nhận xét mới. Nên tạo phiên bản mới để giữ lại bản đang
+          dùng.
+        </p>
+      </FormDialog>
       {creating && (
         <CreateVersionDialog
           set={set}
