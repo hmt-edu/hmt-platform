@@ -39,10 +39,10 @@ describe('yêu cầu buổi (BUOI-08, BUOI-10)', () => {
       }),
     ).toBe('Cả lớp C1 (0 học sinh)');
   });
-  it('whenText: ngày dd/mm/yyyy và giờ hh:mm', () => {
+  it('whenText: ngày có thứ dd/mm/yyyy và giờ hh:mm (dòng 161)', () => {
     expect(
       whenText({ session_date: '2026-11-17', start_time: '18:00:00', end_time: '19:30:00' }),
-    ).toBe('17/11/2026 · 18:00–19:30');
+    ).toBe('T3 17/11/2026 · 18:00–19:30');
   });
   it('validateDraft: thiếu ô, giờ kết thúc không sau giờ bắt đầu', () => {
     expect(validateDraft({ classId: '', date: '', start: '', end: '' })).toEqual({
