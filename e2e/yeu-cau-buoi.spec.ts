@@ -8,6 +8,10 @@ import { donBuoiCuCuaBai, emailNguoiDayBai } from './nguoi-day-bai';
 
 // G21 (R-LOP-08 08/12/2026): trùng giờ giáo viên thì không duyệt được; chỉ trùng phòng thì hộp «Trùng phòng, vẫn duyệt?» hiện trước khi duyệt: bấm «Vẫn duyệt» để đi tiếp.
 async function acceptClashIfAny(page: Page): Promise<void> {
+  // Soi UX YC-01: Duyệt mở hộp xác nhận (xem trước buổi sẽ tạo) trước.
+  const confirm = page.getByRole('alertdialog').getByRole('button', { name: 'Duyệt', exact: true });
+  await expect(confirm).toBeVisible();
+  await confirm.click();
   const go = page.getByRole('button', { name: 'Vẫn duyệt' });
   if (await go.isVisible({ timeout: 1500 }).catch(() => false)) await go.click();
 }
