@@ -74,6 +74,8 @@ export function buildReconcileConfig(opts: {
     {
       key: 'matched',
       label: 'Sao kê',
+      // Soi UX Kế toán dòng 10 (staging 24/12): ở ~1296 px bảng cuộn ngang, cột này khuất hẳn; ghim phải để luôn thấy Đã khớp/Chưa khớp.
+      pinnedEnd: true,
       // KT-05 (soi UX 22/12): dòng đã khớp ghi kèm ngày và người đánh dấu (mig 987), để không khớp hai lần.
       render: (r) => (
         <span className="inline-flex flex-wrap items-center gap-1">
