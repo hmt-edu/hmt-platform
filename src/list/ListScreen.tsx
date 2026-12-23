@@ -9,7 +9,7 @@ import { Table, type Column, type SortState, type TableGroup } from '../ui/Data'
 import { StateView } from '../ui/Feedback';
 import { Icon, type IconName } from '../ui/icons';
 import { DateRange } from '../ui/Inputs';
-import { Select } from '../ui/Overlays';
+import { DropdownMenu, Select, type MenuItem } from '../ui/Overlays';
 import { formatNumber } from '../lib/format';
 import { customRangeDays, customRangePreset } from '../lib/dateRange';
 import { useMedia } from '../ui/useMedia';
@@ -47,6 +47,8 @@ type Action = {
   onClick: () => void;
   primary?: boolean;
   loading?: boolean;
+  /** Có thì nút mở menu thả xuống chọn một trong các mục (YC-01 «Tạo yêu cầu»: Học bù, Củng cố, Bổ trợ); onClick không dùng. */
+  menu?: MenuItem[] | undefined;
 };
 
 // Giá trị riêng của ô "Khoảng thời gian" khi đang chọn khoảng ngày.
@@ -496,17 +498,33 @@ export function ListScreen<Row>({
       )}
       <div className="flex flex-wrap items-center gap-2">
         {!hideTitle && <h1 className="mr-1 font-display text-h2">{config.title}</h1>}
-        {actions.map((a) => (
-          <Button
-            key={a.label}
-            variant={a.primary ? 'primary' : 'secondary'}
-            icon={a.icon}
-            loading={a.loading}
-            onClick={a.onClick}
-          >
-            {a.label}
-          </Button>
-        ))}
+        {actions.map((a) =>
+          a.menu ? (
+            <DropdownMenu
+              key={a.label}
+              align="start"
+              trigger={
+                <Button
+                  variant={a.primary ? 'primary' : 'secondary'}
+                  icon={a.icon ?? 'chevronDown'}
+                >
+                  {a.label}
+                </Button>
+              }
+              items={a.menu}
+            />
+          ) : (
+            <Button
+              key={a.label}
+              variant={a.primary ? 'primary' : 'secondary'}
+              icon={a.icon}
+              loading={a.loading}
+              onClick={a.onClick}
+            >
+              {a.label}
+            </Button>
+          ),
+        )}
         {/* Màn không có ô tìm (searchPlaceholder rỗng, vd. Việc chờ tôi duyệt) không vẽ ô trống không nhãn (axe: label). */}
         {noFilterButtons && (
           <div className="order-last flex min-w-60 flex-1 basis-full flex-wrap items-center gap-2 md:order-none md:basis-0">
