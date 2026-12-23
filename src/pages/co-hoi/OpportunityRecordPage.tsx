@@ -59,7 +59,7 @@ import { L8D_CODE, l8dReason } from './oppL8d';
 import { L8dDialog } from './L8dDialog';
 import { StageDialog, type StageSubmit } from './StageDialog';
 import { StopCareDialog } from './StopCareDialog';
-import { renewToast, stoppedLine, willCancelLines } from './oppCare';
+import { CARE_CHOICE, careChoiceLine, renewToast, stoppedLine, willCancelLines } from './oppCare';
 import {
   changeOpportunityStage,
   renewOpportunities,
@@ -517,12 +517,20 @@ function OpportunityView({ record }: { record: OppRecord }) {
               </Button>
             )}
             {canEdit && lost && (
-              <Button variant="secondary" onClick={() => setResumeOpen(true)}>
+              <Button
+                variant="secondary"
+                title={CARE_CHOICE.resume}
+                onClick={() => setResumeOpen(true)}
+              >
                 Chăm sóc lại
               </Button>
             )}
             {canRenew && care.data && (
-              <Button variant="secondary" onClick={() => setRenewOpen(true)}>
+              <Button
+                variant="secondary"
+                title={CARE_CHOICE.renew}
+                onClick={() => setRenewOpen(true)}
+              >
                 Tái khai thác
               </Button>
             )}
@@ -533,6 +541,8 @@ function OpportunityView({ record }: { record: OppRecord }) {
             <Alert tone="warning">
               {stoppedLine(care.data.stop, formatDateTime(care.data.stop.stopped_at))}
               {care.data.stop.note ? ` · ${care.data.stop.note}` : ''}
+              {/* Soi UX Tuyển sinh dòng 38: nói rõ hai lối ra khi đang dừng để sale mới không nhầm Chăm sóc lại với Tái khai thác. */}
+              <p className="mt-1">{careChoiceLine(canRenew)}</p>
               {careError ? <p className="mt-1 text-danger">{careError}</p> : null}
             </Alert>
           ) : undefined
