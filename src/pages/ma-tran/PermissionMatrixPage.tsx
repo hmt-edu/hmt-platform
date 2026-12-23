@@ -188,7 +188,7 @@ export function PermissionMatrixPage() {
             )}
           </div>
           <p className="text-caption text-fg-muted">
-            Phân hệ Quản trị chỉ cấp cho Admin: ô của vai trò khác không sửa được.
+            Ô mờ không sửa được: phân hệ Quản trị chỉ cấp cho Admin.
           </p>
           <div className="grid gap-4 lg:grid-cols-[240px_minmax(0,1fr)]">
             <nav
@@ -298,12 +298,13 @@ export function PermissionMatrixPage() {
                                 </select>
                               ) : value === NO_SCOPE ? (
                                 // Không có quyền: gạch nhạt (soi UX QT-02); máy đọc màn hình vẫn đọc «Không có».
-                                <span className="text-fg-muted">
+                                // Ô khoá (phân hệ Quản trị, vai trò khác Admin) giữ mờ như bản cũ.
+                                <span className={locked ? 'text-fg-disabled' : 'text-fg-muted'}>
                                   <span aria-hidden>–</span>
                                   <span className="sr-only">Không có</span>
                                 </span>
                               ) : (
-                                <span>
+                                <span className={cn(locked && 'opacity-60')}>
                                   <Tag tone={scopeTone(value)} pill>
                                     {nameOf(scopes.data, value)}
                                   </Tag>
