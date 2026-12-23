@@ -121,8 +121,13 @@ select is(pg_temp.save('hinh', jsonb_build_object('group_id', pg_temp.gid('g9'))
 select is(pg_temp.save('hinh', jsonb_build_object('group_id', gen_random_uuid())), 'HMT_LOP_NHOM_SAI', 'Chặn: nhóm không tồn tại');
 
 -- ================= Đã duyệt: giá trị sai và từng trường vẫn khoá =================
+-- Mig 1061 (Q-158): chặn xoá trống khung chỉ khi tham số class_curriculum_required_enabled bật.
+select pg_temp.sudo($$update app.setting_def set value = 'true' where key = 'class_curriculum_required_enabled'$$);
 select is(pg_temp.save('a', '{"curriculum_ref": ""}'), 'HMT_LOP_THIEU_KHUNG_CHUONG_TRINH', 'Chặn: lớp chung không xoá trống khung (R-LOP-07)');
 select is(pg_temp.save('a', '{"curriculum_ref": null}'), 'HMT_LOP_THIEU_KHUNG_CHUONG_TRINH', 'Chặn: gửi khung trống kiểu null cũng bị chặn');
+select pg_temp.sudo($$update app.setting_def set value = 'false' where key = 'class_curriculum_required_enabled'$$);
+select is(pg_temp.save('a', '{"curriculum_ref": ""}'), null, 'Q-158: tham số tắt thì lớp chung xoá trống khung được');
+select is(pg_temp.col('a', 'curriculum_ref'), null, 'Q-158: khung đã để trống');
 select is(pg_temp.save('a', '{"delivery_mode_code": "XYZ"}'), 'HMT_DANH_MUC_KHONG_CO', 'Chặn: hình thức ngoài danh mục');
 select is(pg_temp.save('a', jsonb_build_object(x.k, x.val)), 'HMT_LOP_DA_KHOA', 'Chặn: lớp Đã duyệt không sửa ' || x.k)
   from (values ('branch_id', to_jsonb(pg_temp.cs('CS5'))), ('year_code', to_jsonb('2728'::text)), ('subject_code', to_jsonb('HINH'::text)),
