@@ -122,6 +122,18 @@ select is(jsonb_array_length(app.session_move_check(pg_temp.sid('nhap'), (now() 
 select is(jsonb_array_length(app.session_move_check(pg_temp.sid('nhap'), null, null, null) -> 'room_clash'), 0, 'Thiếu ngày giờ thì không báo trùng (hàm dời báo lỗi khi lưu)');
 -- Cảnh báo trùng phòng không chặn: vẫn dời được (808: trùng giáo viên thì chặn, nên dời vào buổi phong_b của giáo viên khác).
 select is(jsonb_typeof(app.move_session(pg_temp.sid('nhap'), (now() at time zone 'Asia/Ho_Chi_Minh')::date + 11, '18:30', '19:00', pg_temp.room()) -> 'warnings'), 'array', 'R-LOP-08: trùng phòng chỉ cảnh báo, vẫn dời được');
+-- Mig 1033 (Soi UX Đào tạo dòng 115): lý do dời không bắt buộc; có lý do thì ghi một dòng hệ thống vào nhật ký buổi.
+select lives_ok($$select app.move_session(pg_temp.sid('nhap'), (now() at time zone 'Asia/Ho_Chi_Minh')::date + 12, '18:30', '19:00', null, '   ')$$,
+  'Mig 1033: lý do chỉ có dấu cách vẫn dời được (lý do không bắt buộc)');
+select is((select count(*) from app.record_notes('CLASS_SESSION', pg_temp.sid('nhap')) r where r.body like 'Dời buổi từ %'), 0::bigint,
+  'Mig 1033: không có lý do thì không ghi thêm dòng nhật ký');
+select lives_ok($$select app.move_session(pg_temp.sid('nhap'), (now() at time zone 'Asia/Ho_Chi_Minh')::date + 13, '18:30', '19:00', null, ' Giáo viên giả ốm ')$$,
+  'Mig 1033: dời có lý do');
+select is((select count(*) from app.record_notes('CLASS_SESSION', pg_temp.sid('nhap')) r where r.body like 'Dời buổi từ %'), 1::bigint,
+  'Mig 1033: có lý do thì nhật ký buổi thêm đúng một dòng');
+select ok((select bool_or(r.is_system and r.body like 'Dời buổi từ % sang % 18:30–19:00. Lý do: Giáo viên giả ốm')
+             from app.record_notes('CLASS_SESSION', pg_temp.sid('nhap')) r),
+  'Mig 1033: dòng nhật ký là của hệ thống, ghi ngày giờ cũ → mới và lý do đã bỏ dấu cách thừa');
 reset role;
 select pg_temp.claims(pg_temp.uid('cskh2'), 'aal1');
 set local role authenticated;
