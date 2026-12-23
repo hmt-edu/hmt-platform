@@ -3,21 +3,20 @@
 // các buổi sau (máy chủ). Chưa làm: ô chọn "Học sinh" riêng từng em của khung (lệch khung, cần đổi DB); không bắt ghi nhận phụ huynh đồng ý (R-BUOI-10).
 // Điện thoại giữ bản chỉ đọc cho nút duyệt (R-HT-05) nhưng form tạo dùng được.
 import { useCrumbTail } from '../../layout/CrumbTail';
-import { keepPreviousData, useQuery } from '@tanstack/react-query';
 import { useState } from 'react';
 import { useNavigate, useLocation, useSearchParams } from 'react-router';
-import { errorOf, rpc, useDb } from '../../lib/db';
+import { errorOf } from '../../lib/db';
 import { Button } from '../../ui/Button';
-import { Alert, Spinner } from '../../ui/Feedback';
+import { Alert } from '../../ui/Feedback';
 import { TextAreaField, TextField } from '../../ui/Field';
-import { OptionalSelect } from '../../ui/OptionalSelect';
 import { useToast } from '../../ui/toastContext';
 import { useClassFormOptions } from '../lop/useClassData';
-import type { ClassPage } from '../lop/classTypes';
+import type { ClassRow } from '../lop/classTypes';
+import { ClassCombobox, RequestDateField, RequestSelect } from './RequestFields';
+import { useApprovedClasses } from './useApprovedClasses';
 import { validateDraft, type DraftError } from './requestLogic';
 import { useSaveRequest } from './useRequestData';
 import { ExamBlock } from './ExamBlock';
-import { InvalidSummary } from './InvalidSummary';
 import { RequestStage } from './RequestStage';
 import { RequestPlannerPanel, TeacherClashNotice } from './RequestPlanner';
 import { usePlanner } from './usePlanner';
@@ -25,11 +24,8 @@ import { ShiftPreview } from './ShiftPreview';
 import { EMPTY_EXAM, validateExam, type ExamError, type ExamInput } from './examFields';
 import { useNavigateFrom } from '../../layout/crumbTrail';
 
-const CLASS_LIMIT = 100; // allow-number: trần số lớp liệt kê trong ô chọn (tối đa 100 một lần gọi, quy ước phân trang)
-
 export function SessionRequestCreatePage() {
   useCrumbTail('Tạo yêu cầu buổi củng cố');
-  const supabase = useDb();
   const navigate = useNavigate();
   const location = useLocation();
   const openFrom = useNavigateFrom();
@@ -38,7 +34,7 @@ export function SessionRequestCreatePage() {
   // Mở từ bản ghi lớp (?lop=, ?ma=): chọn sẵn lớp đó và tìm theo mã để lớp nằm trong danh sách chọn.
   const [params] = useSearchParams();
   const [classId, setClassId] = useState(params.get('lop') ?? '');
-  const [search, setSearch] = useState(params.get('ma') ?? '');
+  const [picked, setPicked] = useState<ClassRow | undefined>(undefined);
   const [date, setDate] = useState('');
   const [start, setStart] = useState('');
   const [end, setEnd] = useState('');
@@ -49,22 +45,10 @@ export function SessionRequestCreatePage() {
   const [examOn, setExamOn] = useState(false);
   const [exam, setExam] = useState<ExamInput>(EMPTY_EXAM);
   const [examErrors, setExamErrors] = useState<ExamError>({});
-  // Chỉ lớp đã duyệt mới chèn thêm buổi (R-BUOI-04): lọc ở máy chủ.
-  const classes = useQuery({
-    queryKey: ['request-classes', search],
-    placeholderData: keepPreviousData,
-    queryFn: () =>
-      rpc<ClassPage>(supabase, 'list_classes', {
-        p_filters:
-          search.trim() === ''
-            ? { status: ['DA_DUYET'] }
-            : { status: ['DA_DUYET'], search: search.trim() },
-        p_sort: 'code_desc',
-        p_limit: CLASS_LIMIT,
-        p_offset: 0,
-      }),
-  });
-  const chosen = classes.data?.rows.find((c) => c.id === classId);
+  // Mở từ bản ghi lớp (?lop=): ô chọn lớp tìm sẵn theo mã (?ma=); lớp chọn sẵn lấy từ cùng lượt tìm đó (cùng khoá, không gọi thêm).
+  const initialSearch = params.get('ma') ?? '';
+  const preset = useApprovedClasses(initialSearch);
+  const chosen = picked?.id === classId ? picked : preset.data?.rows.find((c) => c.id === classId);
   const options = useClassFormOptions(chosen?.branch_id ?? '');
 
   // Soi UX 2 (SOI2_YC02_*): lịch lớp, gợi ý khung trống, trùng giờ giáo viên (mig 1056), một lần gọi.
@@ -98,59 +82,47 @@ export function SessionRequestCreatePage() {
     }
   }
 
-  if (classes.isPending && classes.data === undefined) return <Spinner />;
   return (
     <div className="grid max-w-6xl items-start gap-4 lg:grid-cols-[minmax(0,1fr)_20rem]">
       <div className="flex min-w-0 flex-col gap-4">
         <RequestStage />
         <h1 className="text-h2">Tạo yêu cầu buổi củng cố</h1>
-        <p className="text-body text-fg-muted">
-          Chưa lưu: yêu cầu chưa có mã. Bấm Lưu nháp hoặc Gửi duyệt để tạo. Buổi củng cố tính tiền
-          như buổi thường (trừ giờ) nên cần Trưởng cơ sở duyệt; duyệt thì chèn buổi vào lịch của lớp
-          và dời nhãn bài các buổi sau.
-        </p>
-        <InvalidSummary count={Object.keys(errors).length + Object.keys(examErrors).length} />
         {error !== null && (
           <Alert tone="danger" title="Chưa lưu được.">
             {error}
           </Alert>
         )}
-        {classes.isError && <Alert tone="danger">{errorOf(classes.error).message}</Alert>}
         <h2 className="text-body font-semibold">Buổi củng cố</h2>
-        <TextField
-          label="Tìm lớp"
-          value={search}
-          onChange={(e) => setSearch(e.target.value)}
-          help="Gõ mã lớp hoặc tên môn để thu hẹp danh sách (lớp đã duyệt, mới nhất trước)."
-        />
-        <OptionalSelect
-          label="Lớp"
-          value={classId}
-          onChange={(v) => {
-            setClassId(v);
-            setRoomId('');
-          }}
-          options={(classes.data?.rows ?? []).map((c) => ({
-            value: c.id,
-            label: `${c.subject_name ?? c.subject_code} · ${c.code}`,
-          }))}
-          placeholder="Chọn lớp"
-          invalid={errors.class !== undefined}
-        />
-        {errors.class && <p className="text-caption text-danger-text">{errors.class}</p>}
-        <p className="text-body">
-          Học sinh: <b>cả lớp</b>
-          {chosen ? ` (${chosen.enrolled} học sinh đang học)` : ''}
-        </p>
-        <TextField
-          label="Ngày buổi củng cố"
-          type="date"
-          required
-          value={date}
-          error={errors.date}
-          onChange={(e) => setDate(e.target.value)}
-        />
-        <div className="grid grid-cols-2 gap-3">
+        {/* Khung SOI2_YC02_form: hai cột (Lớp | Học sinh, Ngày | Phòng, Giờ bắt đầu | Giờ kết thúc). */}
+        <div className="grid gap-3 sm:grid-cols-2">
+          <ClassCombobox
+            value={classId}
+            initialSearch={initialSearch}
+            error={errors.class}
+            onChange={(id, row) => {
+              setClassId(id);
+              setPicked(row);
+              setRoomId('');
+            }}
+          />
+          <p className="text-body sm:self-end sm:pb-2">
+            Học sinh: <b>cả lớp</b>
+            {chosen ? ` (${chosen.enrolled} học sinh đang học)` : ''}
+          </p>
+          <RequestDateField
+            label="Ngày buổi củng cố"
+            value={date}
+            error={errors.date}
+            onChange={setDate}
+          />
+          <RequestSelect
+            label="Phòng"
+            value={roomId}
+            onChange={setRoomId}
+            options={(options.data?.rooms ?? []).map((r) => ({ value: r.id, label: r.name }))}
+            placeholder="Chưa chọn phòng"
+            disabled={chosen === undefined}
+          />
           <TextField
             label="Giờ bắt đầu"
             type="time"
@@ -169,14 +141,6 @@ export function SessionRequestCreatePage() {
           />
         </div>
         <TeacherClashNotice planner={planner} />
-        <OptionalSelect
-          label="Phòng"
-          value={roomId}
-          onChange={setRoomId}
-          options={(options.data?.rooms ?? []).map((r) => ({ value: r.id, label: r.name }))}
-          placeholder="Chưa chọn phòng"
-          disabled={chosen === undefined}
-        />
         <TextAreaField
           label="Ghi chú (không bắt buộc)"
           value={note}
@@ -198,8 +162,9 @@ export function SessionRequestCreatePage() {
           <Button disabled={save.isPending} onClick={() => void submit(false)}>
             Lưu nháp
           </Button>
+          {/* Soi UX dòng 101: rời biểu mẫu là «Quay lại» kiểu phụ, không phải «Huỷ» (dễ hiểu nhầm là huỷ yêu cầu). */}
           <Button variant="text" onClick={() => openFrom('/crm/yeu-cau-buoi')}>
-            Huỷ
+            Quay lại
           </Button>
         </div>
       </div>
