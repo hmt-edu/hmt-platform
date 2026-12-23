@@ -298,6 +298,7 @@ vi.mock('./useT2Data', () => ({
   }),
   useFillThresholds: () => ({ data: { low: 50, high: 90 } }),
   useAttendWindowDays: () => ({ data: 30 }), // allow-number: giá trị tham số giả trong bài
+  usePotentialMonths: () => ({ data: 6 }), // allow-number: giá trị tham số giả trong bài
   useClassTable: (_limit: number, kind: string | null = null) => {
     kinds.push(kind);
     return {
@@ -600,6 +601,39 @@ describe('Chi tiết cơ sở · Nhân viên × 3 mục tiêu (mig 925)', () => 
       expect(card?.textContent).not.toContain('Dữ liệu chưa đủ');
     } finally {
       delete kq.metrics.STAFF_TARGETS;
+    }
+  });
+});
+
+describe('Soi UX BC vòng hai dòng 5: tái tục có DS từ đơn nạp mà chưa có phiếu chốt', () => {
+  it('tỉ lệ và DS mỗi phiếu ghi lý do chưa tính được; chân tiềm năng ghi số tháng của toàn hệ thống', () => {
+    const m10 = tt.metrics.M10_TAI_TUC;
+    const m11 = tt.metrics.M11_DS_MOI_PHIEU;
+    const m12 = tt.metrics.M12_TIEM_NANG;
+    const saved = { v10: m10.value, v11: m11.value, note: m12.detail.note };
+    m10.value = null;
+    m11.value = null;
+    m12.detail.note = 'DUNG_TI_LE_HE_THONG';
+    try {
+      render(
+        <div className="bc">
+          <TipProvider>
+            <BranchSections />
+          </TipProvider>
+        </div>,
+      );
+      expect(
+        screen.getAllByText('Chưa tính được: đơn tái tục nạp chưa gắn phiếu tái tục'),
+      ).toHaveLength(2);
+      expect(
+        screen.getByText(
+          'Chưa đủ phiếu gần đây: dùng tỉ lệ và DS mỗi phiếu chốt của toàn hệ thống 6 tháng trước',
+        ),
+      ).toBeTruthy();
+    } finally {
+      m10.value = saved.v10;
+      m11.value = saved.v11;
+      m12.detail.note = saved.note;
     }
   });
 });
