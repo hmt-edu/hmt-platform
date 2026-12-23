@@ -8,6 +8,8 @@
 
 select set_config('hmt.migration', 'on', false);
 
+-- Các migration chạy chung một phiên: hàm tạm cùng tên của migration trước (1016) còn đó, xoá trước khi tạo.
+drop function if exists pg_temp.patch_fn(regprocedure, text[]);
 create function pg_temp.patch_fn(p_fn regprocedure, p_pairs text[]) returns void language plpgsql as $f$
 declare
   v_def text := pg_get_functiondef(p_fn);
@@ -43,4 +45,5 @@ $n2$])
   from unnest(array['app.list_classes(jsonb,text,integer,integer)'::regprocedure,
                     'app.class_group_counts(jsonb,text[])'::regprocedure]) f;
 
+drop function pg_temp.patch_fn(regprocedure, text[]);
 select set_config('hmt.migration', '', false);
