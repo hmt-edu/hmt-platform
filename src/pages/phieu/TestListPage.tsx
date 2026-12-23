@@ -22,6 +22,7 @@ import { useAuth } from '../../lib/auth/authContext';
 import { useDebounced } from '../../lib/useDebounced';
 import { vnDayBounds } from '../../lib/vnDay';
 import { ViewBranchChip } from '../../layout/ViewBranchChip';
+import { branchAwareEmpty } from '../../nav/branchEmpty';
 import { useAccess } from '../../nav/AccessContext';
 import { withViewBranch } from '../../nav/viewBranch';
 import { Button, ButtonLink } from '../../ui/Button';
@@ -197,7 +198,10 @@ export function TestListPage() {
   const cardLimit =
     cardsPerColumn === null
       ? null
-      : Math.min(cardsPerColumn * (moreCards + 1), maxPage ?? cardsPerColumn);
+      : // Rà dữ liệu thật 23/12: «Xem thêm» nạp thẳng tới trần một cột (list_page_size_max), không 20 thẻ mỗi lần.
+        moreCards > 0
+        ? (maxPage ?? cardsPerColumn)
+        : Math.min(cardsPerColumn, maxPage ?? cardsPerColumn);
   const board = useTestBoard(filters, cardLimit, view === 'kanban');
   const calendar = useTestCalendar(
     calendarFilters,
@@ -379,10 +383,16 @@ export function TestListPage() {
       }
       sort={sort}
       onSortChange={(next) => setSort(next?.key === 'time' ? next : null)}
-      emptyMessage={{
-        title: 'Chưa có phiếu Test',
-        hint: 'Phiếu được tạo từ trang Cơ hội (từ L5 trở đi). Khi có phiếu, danh sách sẽ hiện ở đây.',
-      }}
+      emptyMessage={branchAwareEmpty(
+        {
+          title: 'Chưa có phiếu Test',
+          hint: 'Phiếu được tạo từ trang Cơ hội (từ L5 trở đi). Khi có phiếu, danh sách sẽ hiện ở đây.',
+        },
+        'phiếu Test',
+        access.branchFilter,
+        access.pickableBranches,
+        access.setSelectedBranch,
+      )}
       parent={
         parentOpp
           ? {
@@ -426,6 +436,7 @@ export function TestListPage() {
             onMove={() => undefined}
             onBlocked={(reason) => toast({ tone: 'warning', title: reason })}
             onLoadMore={() => setPaging({ ...current, more: moreCards + 1 })}
+            loadCap={maxPage}
             note={NOTE}
             renderCard={(c) => (
               <TestCard

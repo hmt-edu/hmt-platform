@@ -21,6 +21,7 @@ import { formatDateTime, formatNumber } from '../../lib/format';
 import { useDebounced } from '../../lib/useDebounced';
 import { vnDayBounds } from '../../lib/vnDay';
 import { ViewBranchChip } from '../../layout/ViewBranchChip';
+import { branchAwareEmpty } from '../../nav/branchEmpty';
 import { useAccess } from '../../nav/AccessContext';
 import { useBranchSelection } from '../../nav/useBranchSelection';
 import { withViewBranch } from '../../nav/viewBranch';
@@ -163,7 +164,10 @@ export function LeadListPage() {
   const cardLimit =
     cardsPerColumn === null
       ? null
-      : Math.min(cardsPerColumn * (moreCards + 1), maxPage ?? cardsPerColumn);
+      : // Rà dữ liệu thật 23/12: «Xem thêm» nạp thẳng tới trần một cột (list_page_size_max), không 20 thẻ mỗi lần.
+        moreCards > 0
+        ? (maxPage ?? cardsPerColumn)
+        : Math.min(cardsPerColumn, maxPage ?? cardsPerColumn);
   const board = useLeadBoard(filters, cardLimit, view === 'kanban');
   const leaves = useLeafRows(
     filters,
@@ -454,7 +458,13 @@ export function LeadListPage() {
             </BulkActionBar>
           ) : undefined
         }
-        emptyMessage={{ title: 'Chưa có lead', hint: 'Khi có lead, danh sách sẽ hiện ở đây.' }}
+        emptyMessage={branchAwareEmpty(
+          { title: 'Chưa có lead', hint: 'Khi có lead, danh sách sẽ hiện ở đây.' },
+          'lead',
+          access.branchFilter,
+          access.pickableBranches,
+          access.setSelectedBranch,
+        )}
         groupTree={grouping?.tree}
         onGroupToggle={(key, open) => {
           const spec = grouping?.specs.get(key);
@@ -497,6 +507,12 @@ export function LeadListPage() {
               }
               onBlocked={(reason) => toast({ tone: 'warning', title: reason })}
               onLoadMore={() => setPaging({ ...current, more: moreCards + 1 })}
+              loadCap={maxPage}
+              onOpenColumn={(code) => {
+                // Cột quá trần: mở danh sách lọc sẵn Stage này (danh sách có phân trang đủ).
+                setState({ ...state, quick: { ...state.quick, stage: [code] } });
+                setView('list');
+              }}
               {...(canCreate
                 ? {
                     onAdd: () => openFrom('/crm/lead/moi'),
