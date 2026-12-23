@@ -102,6 +102,14 @@ export const CRM_MENU: MenuGroup[] = [
         requires: can('STUDENT_TEST'),
         stage: GD1,
       },
+      // Soi UX 2 (Chat 14:59 23/12, khung SOI2_TS08): Chiến dịch chuyển từ Cấu hình › Bán hàng sang Tuyển sinh.
+      {
+        code: 'CH-08',
+        label: 'Chiến dịch',
+        slug: 'chien-dich',
+        requires: { kind: 'always' }, // R-CRM-11 (19/11): mọi vai trò vào được cổng CRM đều xem và tạo được
+        stage: GD1,
+      },
     ],
   },
   {
@@ -160,7 +168,8 @@ export const CRM_MENU: MenuGroup[] = [
       },
       {
         code: 'TC-13',
-        label: 'Công nợ',
+        // Soi UX KT vòng hai dòng 1: tên riêng để không lẫn với «Số dư khách hàng» (nợ đầu kỳ, dừng học, chuyển phí).
+        label: 'Công nợ đơn hàng',
         slug: 'cong-no',
         requires: can('SALES_ORDER'),
         stage: '',
@@ -418,14 +427,6 @@ export const CRM_MENU: MenuGroup[] = [
         label: 'Mục tiêu tháng',
         slug: 'cau-hinh/muc-tieu-thang',
         requires: can('SALES_TARGET'),
-        stage: GD1,
-        sub: 'Bán hàng',
-      },
-      {
-        code: 'CH-08',
-        label: 'Chiến dịch marketing',
-        slug: 'cau-hinh/chien-dich',
-        requires: { kind: 'always' }, // R-CRM-11 (19/11): mọi vai trò vào được cổng CRM đều xem và tạo được
         stage: GD1,
         sub: 'Bán hàng',
       },

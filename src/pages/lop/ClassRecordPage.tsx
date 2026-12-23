@@ -7,7 +7,7 @@ import { useCrumbTail } from '../../layout/CrumbTail';
 import { ClassChatter } from './ClassChatter';
 import { Button } from '../../ui/Button';
 import { HmtError, errorOf, useDb } from '../../lib/db';
-import { formatDate } from '../../lib/format';
+import { formatDate, formatDateWeekday } from '../../lib/format';
 import { useAccess } from '../../nav/AccessContext';
 import { DetailField, DetailSection, RecordDetail } from '../../record/Detail';
 import { Tag } from '../../ui/Data';
@@ -85,10 +85,11 @@ function ClassView({ record }: { record: ClassRecord }) {
   const edit = editKind(record.status_code);
   const allowed = (action: Transition['action']) => access.can('CLASS', action);
   const menu: MenuItem[] = [
-    // BUOI-09, BUOI-07, BUOI-08: yêu cầu học bổ trợ (R-BUOI-05), học bù (R-BUOI-03) và củng cố (R-BUOI-04) tạo từ lớp đã duyệt; có quyền tạo yêu cầu buổi và phân hệ YEU_CAU_BUOI bật.
+    // BUOI-09, BUOI-07, BUOI-08: yêu cầu học bổ trợ (R-BUOI-05), học bù (R-BUOI-03) và củng cố (R-BUOI-04) tạo từ lớp đã duyệt; có quyền tạo yêu cầu buổi và phân hệ YEU_CAU_BUOI bật ở cơ sở của lớp.
     ...(record.status_code === 'DA_DUYET' &&
     access.can('SESSION', 'TAO') &&
-    access.featureOn('YEU_CAU_BUOI')
+    // Soi UX YC-03: công tắc theo cơ sở CỦA LỚP (như app.require_feature), không theo «có cơ sở nào trong phạm vi bật».
+    access.featureOnAt('YEU_CAU_BUOI', record.branch_code)
       ? [
           {
             kind: 'action' as const,
@@ -201,6 +202,16 @@ function ClassView({ record }: { record: ClassRecord }) {
             {notes.top.text}
           </Alert>
         )}
+        {/* Soi UX Đào tạo dòng 18 (R-LOP-07): lớp chung bắt buộc có khung; lớp cũ đã duyệt mà thiếu thì báo ngay đầu trang. */}
+        {record.class_type_code !== 'LR' &&
+          !record.curriculum_ref &&
+          record.status_code !== 'HUY' &&
+          record.status_code !== 'TU_CHOI' && (
+            <Alert tone="warning" title="Lớp chung chưa có khung chương trình" className="mb-4">
+              Lớp chung bắt buộc có khung chương trình và bài bắt đầu. Bấm Sửa để chọn khung trước
+              khi trình hoặc duyệt.
+            </Alert>
+          )}
         {clash.length > 0 && (
           <Alert tone="warning" title="Cảnh báo trùng phòng hoặc giáo viên">
             Có buổi trùng phòng hoặc giáo viên với lớp khác. Trùng phòng chỉ cảnh báo; buổi mới hoặc
@@ -268,13 +279,17 @@ function ClassView({ record }: { record: ClassRecord }) {
             />
           </DetailSection>
           <DetailSection title="Thời gian và địa điểm">
-            <DetailField mode="view" label="Khai giảng" value={formatDate(record.start_date)} />
+            <DetailField
+              mode="view"
+              label="Khai giảng"
+              value={formatDateWeekday(record.start_date)}
+            />
             <DetailField
               mode="view"
               label="Kết thúc dự kiến"
               value={
                 record.expected_end_date
-                  ? formatDate(record.expected_end_date)
+                  ? formatDateWeekday(record.expected_end_date)
                   : record.slots.length === 0
                     ? 'chưa tính (chưa có thời khoá biểu)'
                     : 'chưa tính'
@@ -284,7 +299,7 @@ function ClassView({ record }: { record: ClassRecord }) {
             <DetailField mode="view" label="Phòng học" value={summary.rooms} />
             <DetailField mode="view" label="Giáo viên" value={summary.teachers} />
             <DetailField mode="view" label="Trợ giảng" value={summary.assistants} />
-            <DetailField mode="view" label="Số buổi" value={record.total_sessions} />
+            <DetailField mode="view" label="Tổng số buổi" value={record.total_sessions} />
             <DetailField
               mode="view"
               label="Sĩ số tối đa"
@@ -352,11 +367,12 @@ function ClassView({ record }: { record: ClassRecord }) {
               rowKey={(x) => x.id}
               cells={{
                 time: (x) => `${timeText(x.start_time)}–${timeText(x.end_time)}`,
-                teacher: (x) => x.teacher_name ?? '—',
-                assistant: (x) => x.assistant_name ?? '—',
-                room: (x) => x.room_name ?? '—',
+                // Soi UX Đào tạo vòng 2 dòng 137: trống để trắng; giáo viên trống thì nói rõ.
+                teacher: (x) => x.teacher_name ?? 'Chưa phân công',
+                assistant: (x) => x.assistant_name ?? '',
+                room: (x) => x.room_name ?? '',
                 repeat: (x) => (x.repeat_weeks > 1 ? `Mỗi ${x.repeat_weeks} tuần` : 'Hàng tuần'),
-                first: (x) => formatDate(x.first_date),
+                first: (x) => formatDateWeekday(x.first_date),
               }}
             />
             {notes.bottom && <p className="text-caption text-fg-muted">{notes.bottom}</p>}
@@ -391,6 +407,8 @@ function ClassView({ record }: { record: ClassRecord }) {
               : pending.description
           }
           confirmLabel={pending.label}
+          // Soi UX Đào tạo dòng 21: «Quay lại», không «Huỷ» cạnh hành động «Huỷ lớp».
+          cancelLabel="Quay lại"
           tone={pending.danger ? 'danger' : 'primary'}
           busy={busy}
           error={error}
@@ -405,7 +423,7 @@ function ClassView({ record }: { record: ClassRecord }) {
           subtitle={pending.description}
           confirmLabel={pending.label}
           tone={pending.danger ? 'danger' : 'primary'}
-          cancelLabel={pending.to === 'HUY' ? 'Quay lại' : undefined}
+          cancelLabel="Quay lại"
           canSubmit={!pending.noteRequired || note.trim() !== ''}
           busy={busy}
           error={error}

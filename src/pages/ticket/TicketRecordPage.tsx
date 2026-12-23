@@ -14,8 +14,9 @@ import { Tag } from '../../ui/Data';
 import { FormDialog } from '../../ui/Dialogs';
 import { Alert, Spinner } from '../../ui/Feedback';
 import { QueryErrorView } from '../../ui/QueryErrorView';
-import { Button } from '../../ui/Button';
-import { INPUT_CLASS, TEXTAREA_CLASS, TextAreaField } from '../../ui/Field';
+import { Button, IconButton } from '../../ui/Button';
+import { DropdownMenu, type MenuItem } from '../../ui/Overlays';
+import { Field, INPUT_CLASS, TEXTAREA_CLASS, TextAreaField } from '../../ui/Field';
 import { Combobox } from '../../ui/Inputs';
 import type { DetailMode } from '../../record/Detail';
 import { useDebounced } from '../../lib/useDebounced';
@@ -36,6 +37,7 @@ import { TaskRouteNote } from '../phieu/TaskRouteNote';
 import { createTicketTask, submitTicketTask, useTaskFields } from '../phieu/useTaskCreate';
 import { TASK_STATUS_LABEL, TASK_TYPE_LABEL } from '../phieu/taskLabels';
 import { groupsOf, subgroupsOf } from './ticketCreate';
+import { ticketNextSteps } from './ticketTransitions';
 import { OPEN_TASK_STATUSES, statusBanner, statusDialogSpec } from './statusDialog';
 import { taskFeatureOffMessage } from '../phieu/taskFeature';
 import { ticketTimeline } from './ticketTimeline';
@@ -48,6 +50,8 @@ import {
   updateTicket,
   useTicketCategories,
   useTicketAssignees,
+  useComplaintSubjects,
+  useReclassDuePreview,
   updateTicketComplaint,
   useTicketRecord,
 } from './useTicketData';
@@ -108,7 +112,18 @@ export function TicketRecordPage() {
 
   const ticket = record.data?.ticket;
   const taskFields = useTaskFields(taskOpen && ticket?.business_type === 'CAP_NHAT_HO_SO');
-  const assignees = useTicketAssignees(ticket?.branch_id ?? null, assignOpen || complaintOpen);
+  const assignees = useTicketAssignees(ticket?.branch_id ?? null, assignOpen);
+  // Mig 1035: người bị khiếu nại gồm giáo viên, trợ giảng (giáo viên của lớp học sinh xếp trước).
+  const complaintSubjects = useComplaintSubjects(ticket?.id ?? null, complaintOpen);
+  const reclassDue = useReclassDuePreview(ticket?.id ?? null, reclass, reclassOpen);
+  // Mig 1035: đội đã chọn khai vai trò (TICKET_TEAM.extra.roles) thì chỉ hiện người có vai trò đó; chưa khai thì hiện mọi người.
+  const teamRoles = catalogs.rolesOf?.('TICKET_TEAM', team);
+  const assigneeChoices = (assignees.data ?? []).filter(
+    (p) =>
+      teamRoles === undefined ||
+      teamRoles.length === 0 ||
+      p.role_codes.some((r) => teamRoles.includes(r)),
+  );
   useCrumbTail(ticket?.code ?? '');
   const statusName = (code: string | null) => catalogs.name('TICKET_STATUS', code) ?? code ?? '';
   const steps: StageStep[] = useMemo(
@@ -117,6 +132,7 @@ export function TicketRecordPage() {
         .options('TICKET_STATUS')
         // Canvas CSN-03: Huỷ là nhánh khác (ghi ở dòng chú), không nằm trên thanh; ticket đã huỷ vẫn hiện bước của nó.
         .filter((o) => o.value !== 'DA_HUY' || record.data?.ticket.status_code === 'DA_HUY')
+        // Soi UX CSKH dòng 7 (khung SOI2_CS02_*): dải trạng thái chỉ để xem; chuyển bước bằng nút bước kế trên thanh nút.
         .map((o) => ({ code: o.value, label: o.label })),
     [catalogs, record.data],
   );
@@ -142,6 +158,12 @@ export function TicketRecordPage() {
   const refresh = () => queryClient.invalidateQueries({ queryKey: ['ticket-record', id] });
   const needResolution = target === 'DA_XU_LY' && !ticket.resolution;
   const needSatisfaction = target === 'DA_DONG' && ticket.ticket_type === 'KN';
+  // Công tắc tính năng theo cơ sở của ticket (hàm DB cũng chặn): tắt thì khoá «Tạo phiếu» kèm câu rõ ràng, không để đi tới bước cuối mới lỗi.
+  const taskFeatureOff = taskFeatureOffMessage(
+    ticket.business_type ?? '',
+    access.featureOnAt,
+    ticket.branch_code,
+  );
   const dialogSpec = statusDialogSpec({
     from: ticket.status_code,
     to: target ?? '',
@@ -152,6 +174,7 @@ export function TicketRecordPage() {
     reopenDays: reopenDays ?? null,
     openTasks: (record.data?.tasks ?? []).filter((k) => OPEN_TASK_STATUSES.includes(k.status_code))
       .length,
+    featureOff: taskFeatureOff,
   });
   const needNote = dialogSpec.noteRequired;
   const satisfactionValue = Number(satisfaction);
@@ -441,22 +464,57 @@ export function TicketRecordPage() {
     }
   };
 
-  const onStage = (step: StageStep) => {
-    if (step.code === ticket.status_code) return;
-    // Mới → Đã giao đi qua hộp thoại Giao (chọn đội và người phụ trách).
-    if (step.code === 'DA_GIAO' && ticket.status_code === 'MOI') {
+  // Chuyển bước từ nút bước kế: Mới → Đã giao đi qua hộp thoại Giao (chọn đội và người phụ trách).
+  const goTo = (to: string) => {
+    if (to === ticket.status_code) return;
+    if (to === 'DA_GIAO' && ticket.status_code === 'MOI') {
       openAssign();
       return;
     }
-    setTarget(step.code);
+    setTarget(to);
   };
-
-  // Công tắc tính năng theo cơ sở của ticket (hàm DB cũng chặn): tắt thì khoá «Tạo phiếu» kèm câu rõ ràng, không để đi tới bước cuối mới lỗi.
-  const taskFeatureOff = taskFeatureOffMessage(
-    ticket.business_type ?? '',
-    access.featureOnAt,
-    ticket.branch_code,
-  );
+  const nextSteps = ticketNextSteps(ticket.status_code, (code) => statusName(code));
+  const moreItems: MenuItem[] = [
+    // Mới: «Giao việc» đã là nút chính; trạng thái khác giao lại ở đây.
+    ...(ticket.status_code !== 'MOI'
+      ? [{ kind: 'action' as const, label: 'Giao ticket', onSelect: openAssign }]
+      : []),
+    ticket.ticket_type === 'GV'
+      ? {
+          kind: 'action' as const,
+          label: 'Đổi nhóm con',
+          onSelect: () => {
+            setSubgroup('');
+            setError(null);
+            setSubgroupOpen(true);
+          },
+        }
+      : { kind: 'action' as const, label: 'Phân loại lại', onSelect: openReclass },
+    // Đã xử lý quay lại xử lý tiếp (AS-02 cho phép); ít dùng nên nằm trong menu.
+    ...(ticket.status_code === 'DA_XU_LY'
+      ? [{ kind: 'action' as const, label: 'Xử lý lại', onSelect: () => setTarget('DANG_XU_LY') }]
+      : []),
+    ...(ticket.ticket_type === 'DN'
+      ? [
+          {
+            kind: 'action' as const,
+            label: 'Khách huỷ',
+            onSelect: () => {
+              setCustomerCancel(true);
+              setTarget('DA_HUY');
+            },
+          },
+        ]
+      : []),
+    {
+      kind: 'action' as const,
+      label: 'Huỷ ticket',
+      onSelect: () => {
+        setCustomerCancel(false);
+        setTarget('DA_HUY');
+      },
+    },
+  ];
 
   return (
     <>
@@ -468,6 +526,8 @@ export function TicketRecordPage() {
         saving={saving}
         readOnly={!canEdit || closed}
         showEdit={canEdit && !closed}
+        // Nút chính của thanh là bước kế (khung SOI2_CS02_*); Sửa là nút phụ như Lead, Cơ hội.
+        quietEdit
         onEdit={() => {
           setDraft(initialDraft);
           setSaveError(null);
@@ -483,41 +543,17 @@ export function TicketRecordPage() {
         headerActions={
           canEdit && !closed ? (
             <>
-              <Button icon="user" onClick={openAssign}>
-                Giao ticket
-              </Button>
-              {ticket.ticket_type !== 'GV' && <Button onClick={openReclass}>Phân loại lại</Button>}
-              {ticket.ticket_type === 'GV' && (
+              {/* Soi UX CSKH dòng 7 (khung SOI2_CS02_*): nút bước kế, chỉ cặp chuyển hợp lệ (AS-02); nút chính là bước tiến. */}
+              {nextSteps.map((s) => (
                 <Button
-                  onClick={() => {
-                    setSubgroup('');
-                    setError(null);
-                    setSubgroupOpen(true);
-                  }}
+                  key={s.to}
+                  variant={s.primary ? 'primary' : 'secondary'}
+                  onClick={() => goTo(s.to)}
                 >
-                  Đổi nhóm con
+                  {s.label}
                 </Button>
-              )}
-              {ticket.ticket_type === 'DN' && (
-                <Button
-                  onClick={() => {
-                    setCustomerCancel(true);
-                    setTarget('DA_HUY');
-                  }}
-                >
-                  Khách huỷ
-                </Button>
-              )}
+              ))}
               {canEscalate && <Button onClick={openEscalate}>Nâng cấp</Button>}
-              {/* Canvas CSN-03: Huỷ là nhánh khác, mở bằng nút này (không nằm trên thanh trạng thái). */}
-              <Button
-                onClick={() => {
-                  setCustomerCancel(false);
-                  setTarget('DA_HUY');
-                }}
-              >
-                Huỷ ticket
-              </Button>
               {[
                 'CAP_NHAT_HO_SO',
                 'BAO_LUU',
@@ -534,6 +570,12 @@ export function TicketRecordPage() {
                     Tạo phiếu
                   </Button>
                 )}
+              {/* Khung SOI2_CS02_menu_huy: thao tác ít dùng và Huỷ (nhánh khác) nằm trong menu ⋯. */}
+              <DropdownMenu
+                align="start"
+                trigger={<IconButton icon="more" bordered label="Thêm thao tác" />}
+                items={moreItems}
+              />
             </>
           ) : canEdit && ticket.status_code === 'DA_DONG' ? (
             // Mở lại ticket đã đóng (R-CS-06, AS-03): quá số ngày cho phép thì DB báo lỗi, hộp thoại hiện lỗi đó.
@@ -544,13 +586,16 @@ export function TicketRecordPage() {
           steps,
           current: ticket.status_code,
           forwardOnly: false,
-          onSelect: onStage,
+          readOnly: true,
+          onSelect: () => undefined,
         }}
         stageShowCode={false}
-        stageNote="Nhánh khác: Huỷ (kèm lý do). Ticket không tự đóng."
+        stageNote="Chuyển bước bằng nút trên thanh nút. Nhánh khác: Huỷ (menu ⋯, kèm lý do). Ticket không tự đóng."
         aside={
           <Chatter
             entries={entries}
+            // Soi UX CSKH 22/12 dòng 35: ticket mở dòng thời gian ở «Tất cả» để thấy ngay sự kiện hệ thống (nâng cấp, cập nhật).
+            initialFilter="all"
             status="ready"
             canWrite={
               canEdit && ticket.status_code !== 'DA_HUY' && ticket.status_code !== 'DA_DONG'
@@ -680,7 +725,19 @@ export function TicketRecordPage() {
               <DetailField
                 label="Học sinh"
                 mode={mode}
-                value={ticket.student_name ?? ''}
+                // Soi UX CSKH 22/12 dòng 8: học sinh, ghi danh trong Liên kết bấm được.
+                value={
+                  ticket.student_id && ticket.student_name ? (
+                    <FromLink
+                      className="text-link underline"
+                      to={`/crm/hoc-sinh/${ticket.student_id}`}
+                    >
+                      {ticket.student_name}
+                    </FromLink>
+                  ) : (
+                    (ticket.student_name ?? '')
+                  )
+                }
                 editor={
                   <Combobox
                     label="Học sinh"
@@ -694,7 +751,22 @@ export function TicketRecordPage() {
                 }
               />
               <DetailField label="Lớp" mode="view" value={ticket.class_code ?? ''} />
-              <DetailField label="Ghi danh" mode="view" value={ticket.enrollment_code ?? ''} />
+              <DetailField
+                label="Ghi danh"
+                mode="view"
+                value={
+                  ticket.enrollment_id && ticket.enrollment_code ? (
+                    <FromLink
+                      className="text-link underline"
+                      to={`/crm/ghi-danh/${ticket.enrollment_id}`}
+                    >
+                      {ticket.enrollment_code}
+                    </FromLink>
+                  ) : (
+                    (ticket.enrollment_code ?? '')
+                  )
+                }
+              />
               {!(related && related.ticket_type === 'KN' && ticket.ticket_type === 'DN') && (
                 <DetailField
                   label="Ticket khác"
@@ -707,6 +779,29 @@ export function TicketRecordPage() {
                     ) : (
                       (ticket.related_ticket_code ?? '')
                     )
+                  }
+                />
+              )}
+              {/* Canvas CSN03 khối Liên kết có «Phiếu nghiệp vụ»; soi UX CSKH 22/12 dòng 19: trước nằm cuối trang, dễ bỏ sót. */}
+              {(record.data?.tasks.length ?? 0) > 0 && (
+                <DetailField
+                  label={`Phiếu nghiệp vụ (${record.data?.tasks.length ?? 0})`}
+                  mode="view"
+                  value={
+                    <ul className="flex flex-col gap-1">
+                      {record.data?.tasks.map((k) => (
+                        <li key={k.id}>
+                          <FromLink
+                            className="text-link underline"
+                            to={`/crm/phieu-nghiep-vu/${k.id}`}
+                          >
+                            {k.code}
+                          </FromLink>{' '}
+                          {TASK_TYPE_LABEL[k.task_type] ?? k.task_type} ·{' '}
+                          {TASK_STATUS_LABEL[k.status_code] ?? k.status_code}
+                        </li>
+                      ))}
+                    </ul>
                   }
                 />
               )}
@@ -852,23 +947,6 @@ export function TicketRecordPage() {
             )}
           </div>
         )}
-        {(record.data?.tasks.length ?? 0) > 0 && (
-          <div className="mt-6">
-            <DetailBlock title={`Phiếu nghiệp vụ (${record.data?.tasks.length ?? 0})`}>
-              <ul className="flex flex-col gap-1">
-                {record.data?.tasks.map((k) => (
-                  <li key={k.id}>
-                    <FromLink className="text-link underline" to={`/crm/phieu-nghiep-vu/${k.id}`}>
-                      {k.code}
-                    </FromLink>{' '}
-                    {TASK_TYPE_LABEL[k.task_type] ?? k.task_type} ·{' '}
-                    {TASK_STATUS_LABEL[k.status_code] ?? k.status_code}
-                  </li>
-                ))}
-              </ul>
-            </DetailBlock>
-          </div>
-        )}
         {/* CSN03_khieu_nai_co_con: khiếu nại luôn có mục ticket đề nghị liên quan (bảng 4 cột) và nút tạo đề nghị con. */}
         {(ticket.ticket_type === 'KN' || (record.data?.children.length ?? 0) > 0) && (
           <div className="mt-6">
@@ -955,18 +1033,23 @@ export function TicketRecordPage() {
         error={error}
         onSubmit={() => void submitTask(true)}
       >
-        <OptionalSelect
-          label="Hồ sơ cần sửa"
-          value={taskDraft.entity}
-          onChange={(v) =>
-            setTaskDraft((d) => ({ ...d, entity: v === 'PARENT' ? 'PARENT' : 'STUDENT' }))
-          }
-          options={[
-            { value: 'STUDENT', label: 'Học sinh' },
-            { value: 'PARENT', label: 'Phụ huynh' },
-          ]}
-          placeholder="Chọn hồ sơ"
-        />
+        <Field label="Hồ sơ cần sửa">
+          {(f) => (
+            <OptionalSelect
+              label="Hồ sơ cần sửa"
+              value={taskDraft.entity}
+              onChange={(v) =>
+                setTaskDraft((d) => ({ ...d, entity: v === 'PARENT' ? 'PARENT' : 'STUDENT' }))
+              }
+              options={[
+                { value: 'STUDENT', label: 'Học sinh' },
+                { value: 'PARENT', label: 'Phụ huynh' },
+              ]}
+              placeholder="Chọn hồ sơ"
+              {...f}
+            />
+          )}
+        </Field>
         {(taskFields.data ?? [])
           .filter((f) => f.entity === taskDraft.entity)
           .map((f) => (
@@ -1067,49 +1150,76 @@ export function TicketRecordPage() {
         error={error}
         onSubmit={() => void submitReclass()}
       >
-        <OptionalSelect
-          label="Loại"
-          value={reclass.type}
-          onChange={(v) => setReclass((r) => ({ ...r, type: v, group: '', category: '' }))}
-          options={
-            ['DN', 'KN'].includes(ticket.ticket_type) &&
-            ['MOI', 'DA_GIAO'].includes(ticket.status_code)
-              ? [
-                  { value: 'DN', label: 'Đề nghị' },
-                  { value: 'KN', label: 'Khiếu nại' },
-                ]
-              : [{ value: ticket.ticket_type, label: TYPE_NAME[ticket.ticket_type] }]
-          }
-          placeholder="Chọn loại"
-        />
-        <OptionalSelect
-          label="Nhóm"
-          value={reclass.group}
-          onChange={(v) => setReclass((r) => ({ ...r, group: v, category: '' }))}
-          options={groupsOf(categories.data ?? [], reclass.type).map((c) => ({
-            value: c.code,
-            label: c.name,
-          }))}
-          placeholder="Chọn nhóm"
-        />
-        <OptionalSelect
-          label="Nhóm con"
-          value={reclass.category}
-          onChange={(v) => setReclass((r) => ({ ...r, category: v }))}
-          options={subgroupsOf(categories.data ?? [], reclass.group).map((c) => ({
-            value: c.code,
-            label: c.name,
-          }))}
-          placeholder="Chọn nhóm con"
-          disabled={reclass.group === ''}
-        />
-        <OptionalSelect
-          label="Mức độ"
-          value={reclass.priority}
-          onChange={(v) => setReclass((r) => ({ ...r, priority: v }))}
-          options={catalogs.options('TICKET_PRIORITY', ticket.priority_code)}
-          placeholder="Chọn mức độ"
-        />
+        <Field label="Loại">
+          {(f) => (
+            <OptionalSelect
+              label="Loại"
+              value={reclass.type}
+              onChange={(v) => setReclass((r) => ({ ...r, type: v, group: '', category: '' }))}
+              options={
+                ['DN', 'KN'].includes(ticket.ticket_type) &&
+                ['MOI', 'DA_GIAO'].includes(ticket.status_code)
+                  ? [
+                      { value: 'DN', label: 'Đề nghị' },
+                      { value: 'KN', label: 'Khiếu nại' },
+                    ]
+                  : [{ value: ticket.ticket_type, label: TYPE_NAME[ticket.ticket_type] }]
+              }
+              placeholder="Chọn loại"
+              {...f}
+            />
+          )}
+        </Field>
+        <Field label="Nhóm">
+          {(f) => (
+            <OptionalSelect
+              label="Nhóm"
+              value={reclass.group}
+              onChange={(v) => setReclass((r) => ({ ...r, group: v, category: '' }))}
+              options={groupsOf(categories.data ?? [], reclass.type).map((c) => ({
+                value: c.code,
+                label: c.name,
+              }))}
+              placeholder="Chọn nhóm"
+              {...f}
+            />
+          )}
+        </Field>
+        <Field label="Nhóm con">
+          {(f) => (
+            <OptionalSelect
+              label="Nhóm con"
+              value={reclass.category}
+              onChange={(v) => setReclass((r) => ({ ...r, category: v }))}
+              options={subgroupsOf(categories.data ?? [], reclass.group).map((c) => ({
+                value: c.code,
+                label: c.name,
+              }))}
+              placeholder="Chọn nhóm con"
+              disabled={reclass.group === ''}
+              {...f}
+            />
+          )}
+        </Field>
+        <Field label="Mức độ">
+          {(f) => (
+            <OptionalSelect
+              label="Mức độ"
+              value={reclass.priority}
+              onChange={(v) => setReclass((r) => ({ ...r, priority: v }))}
+              options={catalogs.options('TICKET_PRIORITY', ticket.priority_code)}
+              placeholder="Chọn mức độ"
+              {...f}
+            />
+          )}
+        </Field>
+        {reclassDue.data && (
+          // Mig 1035 (Soi UX CSKH dòng 39): xem trước hạn mới trước khi lưu (cùng công thức với lúc lưu).
+          <p className="text-caption text-fg-muted">
+            Hạn phản hồi mới: {formatDateTime(reclassDue.data.response_due_at)} · Hạn xử lý mới:{' '}
+            {formatDateTime(reclassDue.data.resolve_due_at)}
+          </p>
+        )}
         {reclass.type !== ticket.ticket_type && (
           <TextAreaField
             label="Lý do"
@@ -1143,16 +1253,21 @@ export function TicketRecordPage() {
         error={error}
         onSubmit={() => void submitSubgroup()}
       >
-        <OptionalSelect
-          label="Nhóm con mới"
-          value={subgroup}
-          onChange={setSubgroup}
-          options={gvSubgroups.map((c) => ({
-            value: c.code,
-            label: `${groupName(c.parent_code)} · ${c.name}`,
-          }))}
-          placeholder="Chọn nhóm con"
-        />
+        <Field label="Nhóm con mới">
+          {(f) => (
+            <OptionalSelect
+              label="Nhóm con mới"
+              value={subgroup}
+              onChange={setSubgroup}
+              options={gvSubgroups.map((c) => ({
+                value: c.code,
+                label: `${groupName(c.parent_code)} · ${c.name}`,
+              }))}
+              placeholder="Chọn nhóm con"
+              {...f}
+            />
+          )}
+        </Field>
         {subgroup !== '' && (
           <p className="text-body">
             Tính chất: {natureName(ticket.nature_code)} →{' '}
@@ -1175,13 +1290,23 @@ export function TicketRecordPage() {
         error={error}
         onSubmit={() => void submitComplaint()}
       >
-        <OptionalSelect
-          label="Người bị khiếu nại"
-          value={complaint.accused}
-          onChange={(v) => setComplaint((c) => ({ ...c, accused: v }))}
-          options={(assignees.data ?? []).map((p) => ({ value: p.id, label: p.display_name }))}
-          placeholder={assignees.isPending ? 'Đang tải…' : 'Chưa chọn'}
-        />
+        <Field label="Người bị khiếu nại">
+          {(f) => (
+            <OptionalSelect
+              label="Người bị khiếu nại"
+              value={complaint.accused}
+              onChange={(v) => setComplaint((c) => ({ ...c, accused: v }))}
+              options={(complaintSubjects.data ?? []).map((p) => ({
+                value: p.id,
+                label: [p.display_name, p.role_names.join(', '), p.teaches_student ? 'dạy em' : '']
+                  .filter((x) => x !== '')
+                  .join(' · '),
+              }))}
+              placeholder={complaintSubjects.isPending ? 'Đang tải…' : 'Chưa chọn'}
+              {...f}
+            />
+          )}
+        </Field>
         <label className="flex flex-col gap-1">
           <span className="text-caption font-semibold text-fg-label">Ngày xảy ra</span>
           <input
@@ -1219,20 +1344,34 @@ export function TicketRecordPage() {
         error={error}
         onSubmit={() => void submitAssign()}
       >
-        <OptionalSelect
-          label="Đội"
-          value={team}
-          onChange={setTeam}
-          options={catalogs.options('TICKET_TEAM', ticket.team_code)}
-          placeholder="Chưa chọn"
-        />
-        <OptionalSelect
-          label="Người phụ trách"
-          value={assignee}
-          onChange={setAssignee}
-          options={(assignees.data ?? []).map((p) => ({ value: p.id, label: p.display_name }))}
-          placeholder={assignees.isPending ? 'Đang tải…' : 'Chưa giao'}
-        />
+        <Field label="Đội">
+          {(f) => (
+            <OptionalSelect
+              label="Đội"
+              value={team}
+              onChange={(v) => {
+                setTeam(v);
+                // Danh sách người đổi theo đội: bỏ người đã chọn để không giao nhầm người ngoài đội.
+                setAssignee('');
+              }}
+              options={catalogs.options('TICKET_TEAM', ticket.team_code)}
+              placeholder="Chưa chọn"
+              {...f}
+            />
+          )}
+        </Field>
+        <Field label="Người phụ trách">
+          {(f) => (
+            <OptionalSelect
+              label="Người phụ trách"
+              value={assignee}
+              onChange={setAssignee}
+              options={assigneeChoices.map(assigneeOption)}
+              placeholder={assignees.isPending ? 'Đang tải…' : 'Chưa giao'}
+              {...f}
+            />
+          )}
+        </Field>
       </FormDialog>
       <FormDialog
         open={target !== null}
@@ -1326,5 +1465,14 @@ function editPayload(before: EditDraft, after: EditDraft) {
     // Đổi học sinh thì bỏ ghi danh cũ (ghi danh phải của học sinh đã chọn; form chưa có ô ghi danh).
     ...(after.studentId !== before.studentId && { student_id: after.studentId, enrollment_id: '' }),
     ...(after.plan.trim() !== before.plan && { solution_plan: after.plan.trim() }),
+  };
+}
+
+/** Người phụ trách hiện kèm vai trò («Tên · CSKH»), để chọn đúng người khi danh sách lẫn nhiều bộ phận (Soi UX CS-02). */
+function assigneeOption(p: { id: string; display_name: string; role_names: string[] }) {
+  return {
+    value: p.id,
+    label:
+      p.role_names.length > 0 ? `${p.display_name} · ${p.role_names.join(', ')}` : p.display_name,
   };
 }

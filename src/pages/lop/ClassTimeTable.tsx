@@ -3,7 +3,7 @@
 import type { ReactNode } from 'react';
 import { LineTable, type LineColumn } from '../../ui/LineTable';
 import { Tabs } from '../../ui/Overlays';
-import { WEEKDAY_LABEL } from './classLabels';
+import { NO_TIME_TABLE_TEXT, WEEKDAY_LABEL } from './classLabels';
 
 const WEEKDAYS = [1, 2, 3, 4, 5, 6, 7];
 
@@ -53,6 +53,29 @@ export function ClassTimeTable<Row extends { weekday: number }>({
   }));
   if (action) columns.push({ key: 'action', header: '', headerSrOnly: 'Xoá', cell: action });
 
+  // Soi UX Đào tạo vòng 2 dòng 141: bảng chỉ đọc của lớp chưa có khung giờ nào: một câu chung, không «Thứ 2 không có khung giờ».
+  if (rows.length === 0 && !action && !footer) {
+    return <p className="py-2 text-fg-muted">{NO_TIME_TABLE_TEXT}</p>;
+  }
+  // Soi UX Đào tạo vòng 2 dòng 148: màn xem gộp mọi khung giờ vào một bảng (cột Thứ), không phải bấm từng thẻ thứ; thẻ thứ chỉ ở màn sửa.
+  if (!action && !footer) {
+    const sorted = [...rows].sort((a, b) => a.weekday - b.weekday);
+    return (
+      <div className="w-full min-w-0">
+        <LineTable
+          caption="Khung giờ của lớp"
+          rows={sorted}
+          rowKey={rowKey}
+          columns={[
+            { key: 'weekday', header: 'Thứ', cell: (r) => WEEKDAY_LABEL[r.weekday] ?? '' },
+            ...columns,
+          ]}
+          below={below}
+          scrollFocusable
+        />
+      </div>
+    );
+  }
   return (
     <Tabs
       label="Time Table theo thứ"

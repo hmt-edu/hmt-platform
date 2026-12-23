@@ -96,4 +96,29 @@ describe('phân trang ở chân bảng', () => {
     render(screenWith({ from: 1, to: 1, total: 1 }));
     expect(screen.getAllByRole('button', { name: 'Trang sau' })).toHaveLength(1);
   });
+
+  it('Soi UX KH dòng 9: lần tải đầu ô đếm ghi «Đang tải…», không ghi «0–0 / 0»', () => {
+    render(
+      <ListScreen<Row>
+        config={CONFIG}
+        state={BLANK}
+        onStateChange={() => undefined}
+        view="list"
+        onViewChange={() => undefined}
+        rows={[]}
+        rowKey={(r) => r.id}
+        rowLabel={(r) => r.id}
+        loading
+        pager={{ from: 0, to: 0, total: 0 }}
+      />,
+    );
+    expect(screen.queryByText('0–0 / 0')).toBeNull();
+    expect(screen.getAllByText('Đang tải…').length).toBeGreaterThan(0);
+  });
+
+  it('Soi UX TS dòng 66: tải xong mà không có dòng thì ô đếm ghi «0 dòng», không ghi «0–0 / 0»', () => {
+    render(screenWith({ from: 0, to: 0, total: 0 }));
+    expect(screen.queryByText('0–0 / 0')).toBeNull();
+    expect(screen.getAllByText('0 dòng').length).toBeGreaterThan(0);
+  });
 });

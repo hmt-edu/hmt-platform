@@ -3,6 +3,7 @@ import { keepPreviousData, useQuery } from '@tanstack/react-query';
 import { rpc, useDb } from '../../lib/db';
 import type { ListState } from '../../list/types';
 import type { GroupCounts } from '../lead/leadTypes';
+import { classDisplayName } from './classLabels';
 
 export type ClassStudentRow = {
   id: string;
@@ -18,6 +19,9 @@ export type ClassStudentRow = {
   end_date: string | null;
   end_reason: string | null;
   hours_left: number;
+  /** Mig 980 (LOP-03 dòng 25): hết giờ dự kiến (như GD-07) và cờ giờ còn ≤ ngưỡng upsale của cơ sở lớp. */
+  expected_end?: string | null;
+  below_threshold?: boolean;
 };
 export type ClassStudentPage = { total: number; rows: ClassStudentRow[] };
 export type ClassStudentFilters = Record<string, unknown>;
@@ -114,18 +118,8 @@ export function useClassStudentPage(
   });
 }
 
-/** Tên lớp ở tiêu đề LOP-09 (canvas LOP09): «Đại số 9 · cơ bản A»; Lớp riêng không có trình độ thì chỉ «Lớp riêng». */
-export function classTitleLabel(c: {
-  subject_name: string | null;
-  subject_code: string;
-  grade_code: string;
-  class_type_name: string | null;
-  level_name: string | null;
-}): string {
-  const grade = c.grade_code.replace(/^K0?/, '');
-  const kind = [c.class_type_name?.toLowerCase(), c.level_name].filter(Boolean).join(' ');
-  return [`${c.subject_name ?? c.subject_code} ${grade}`, kind].filter((x) => x.trim()).join(' · ');
-}
+/** Tên lớp ở tiêu đề LOP-09: cùng tên hiển thị với danh sách và Kanban (Soi UX LOP-01 dòng 16), ví dụ «Đại số 9 Cơ bản A». */
+export const classTitleLabel = classDisplayName;
 
 /** Đường dẫn «Xếp thêm»: Chờ xếp lớp của cơ sở lớp này, lớp đích đi theo để hộp Xếp lớp chọn sẵn (Soi UX LOP-03). */
 export function addMoreHref(

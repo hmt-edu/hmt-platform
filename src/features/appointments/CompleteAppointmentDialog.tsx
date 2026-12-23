@@ -8,6 +8,7 @@ import { DateInput } from '../../ui/Inputs';
 import { OptionalSelect } from '../../ui/OptionalSelect';
 import { combineVn } from './appointmentTime';
 import {
+  CALL_ACTIVITY,
   RESULT_REQUIRED_SETTING,
   completeErrors,
   resultRequired,
@@ -116,7 +117,8 @@ function Body({
       onSubmit={submit}
     >
       <OptionalSelect
-        label={required ? 'Kết quả *' : 'Kết quả'}
+        // Soi UX 22/12 (TS-L8 dòng 23, 46): nhãn nói rõ đây là kết quả cuộc gọi; bắt buộc hay không theo tham số.
+        label={`${target.activityCode === CALL_ACTIVITY ? 'Kết quả cuộc gọi' : 'Kết quả'}${required ? ' *' : ''}`}
         value={draft.resultCode}
         onChange={(v) => setDraft((d) => ({ ...d, resultCode: v }))}
         options={resultOptions}

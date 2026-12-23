@@ -67,6 +67,25 @@ describe('Kanban với số liệu từ máy chủ', () => {
     expect(screen.getByRole('button', { name: 'Thêm vào C1 Data mới' })).toBeTruthy();
     expect(screen.queryByRole('button', { name: 'Thêm vào C2 Chưa liên hệ' })).toBeNull();
   });
+
+  // Rà dữ liệu thật 23/12: máy chủ trả tối đa loadCap thẻ một cột; chạm trần thì «Xem thêm» bấm không ra gì.
+  it('cột đã chạm trần nạp: thay «Xem thêm» bằng «Xem cả cột ở danh sách»', () => {
+    const onLoadMore = vi.fn();
+    const onOpenColumn = vi.fn();
+    render(board({}, { onLoadMore, onOpenColumn, loadCap: 1 }));
+    expect(screen.queryByRole('button', { name: /^Xem thêm/ })).toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: 'Xem cả cột ở danh sách (còn 6)' }));
+    expect(onOpenColumn).toHaveBeenCalledWith('C1');
+  });
+
+  // Soi UX TS dòng 63: cột hàng nghìn thẻ, nút mở cả cột chỉ hiện khi đã chạm trần nên không ai thấy.
+  it('chưa chạm trần: vẫn «Xem thêm», và có luôn «Mở cột ở danh sách» nêu tổng số thẻ', () => {
+    const onOpenColumn = vi.fn();
+    render(board({}, { onLoadMore: () => undefined, onOpenColumn, loadCap: 100 }));
+    expect(screen.getByRole('button', { name: 'Xem thêm (còn 6)' })).toBeTruthy();
+    fireEvent.click(screen.getAllByRole('button', { name: /^Mở cột ở danh sách/ })[0]!);
+    expect(onOpenColumn).toHaveBeenCalledWith('C1');
+  });
 });
 
 type Row = { id: string; name: string; merged?: boolean };

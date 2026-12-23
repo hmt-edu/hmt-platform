@@ -20,7 +20,7 @@ import { AdjustHoursDialog } from './AdjustHoursDialog';
 import { AssignClassDialog } from './AssignClassDialog';
 import { ScheduleOffNotice } from './ScheduleOffNotice';
 import { statusTone } from './enrollConfig';
-import { enrollmentNotice } from './enrollLogic';
+import { enrollmentNotice, pastClassLabel } from './enrollLogic';
 import {
   useEnrollmentLedger,
   useEnrollmentOff,
@@ -205,7 +205,10 @@ export function EnrollmentRecordPage() {
                 ? 'Chưa có lớp'
                 : e.expected_end_date
                   ? formatDate(e.expected_end_date)
-                  : '—'}{' '}
+                  : // Soi UX GD-02 dòng 34: còn giờ mà lịch buổi hiện có chưa đủ để tính thì nói rõ, không để «—».
+                    hours.remaining > 0
+                    ? 'chưa tính được (lịch buổi hiện có chưa đủ giờ)'
+                    : '—'}{' '}
               · hạn gói {e.package_deadline ? formatDate(e.package_deadline) : '—'}
             </p>
           </div>
@@ -227,10 +230,15 @@ export function EnrollmentRecordPage() {
             <h3 className="text-caption font-semibold tracking-wide text-fg-muted uppercase">
               Quỹ giờ
             </h3>
-            <dl className="grid grid-cols-2 gap-3 lg:grid-cols-4">
-              <HourTile label="Giờ cấp" value={formatNumber(hours.granted)} />
-              <HourTile label="Giờ tặng" value={formatNumber(hours.gifted)} />
-              <HourTile label="Đã học" value={formatNumber(hours.used)} />
+            <dl className="grid grid-cols-2 gap-3 lg:grid-cols-5">
+              <HourTile label="Giờ cấp" value={`${formatNumber(hours.granted)} giờ`} />
+              <HourTile label="Giờ tặng" value={`${formatNumber(hours.gifted)} giờ`} />
+              <HourTile label="Đã học" value={`${formatNumber(hours.used)} giờ`} />
+              {/* Mig 980 (Soi UX GD-02 dòng 29): Cấp + Tặng − Học ± Điều chỉnh = Còn lại. Mỗi ô ghi đơn vị «giờ» như ô Còn lại (dòng 34). */}
+              <HourTile
+                label="Điều chỉnh"
+                value={`${(hours.adjusted ?? 0) > 0 ? '+' : ''}${formatNumber(hours.adjusted ?? 0)} giờ`}
+              />
               <HourTile label="Còn lại" value={`${formatNumber(hours.remaining)} giờ`} highlight />
             </dl>
           </section>
@@ -242,7 +250,13 @@ export function EnrollmentRecordPage() {
             >
               Lớp đang học và lịch sử chuyển lớp (dòng xếp lớp)
             </h3>
-            {classes.length === 0 ? (
+            {classes.length === 0 && query.data.past_class ? (
+              // Mig 1029: Hoàn thành, Dừng nạp từ dữ liệu cũ thiếu ngày: không có dòng xếp lớp, chỉ biết lớp đã học (không đoán ngày).
+              <p className="text-body">
+                {pastClassLabel(query.data.past_class.class_code)}{' '}
+                <span className="text-fg-muted">(dữ liệu cũ, không có ngày)</span>
+              </p>
+            ) : classes.length === 0 ? (
               <p className="text-body text-fg-muted">
                 Chưa có dòng xếp lớp. Bấm Xếp lớp để chọn lớp và ngày vào lớp.
               </p>
@@ -270,7 +284,11 @@ export function EnrollmentRecordPage() {
                           {formatNumber(c.studied_hours)}
                         </td>
                         <td className="px-3 py-2">
-                          {c.end_reason ? (END_REASON[c.end_reason] ?? c.end_reason) : 'Đang học'}
+                          {/* Soi UX GD-02 dòng 30: dòng xếp lớp chưa đóng là «Còn trong lớp» (như LOP-03), không trùng chữ
+                              với tình trạng ghi danh «Đang học» / «Đã xếp lớp» ở đầu trang. */}
+                          {c.end_reason
+                            ? (END_REASON[c.end_reason] ?? c.end_reason)
+                            : 'Còn trong lớp'}
                         </td>
                       </tr>
                     ))}
@@ -306,6 +324,7 @@ export function EnrollmentRecordPage() {
       </RecordDetail>
       <AdjustHoursDialog
         enrollmentId={e.id}
+        branchCode={e.branch_code}
         remaining={hours.remaining}
         open={adjusting}
         onClose={() => setAdjusting(false)}

@@ -51,3 +51,17 @@ export function setCampaignActive(
 ): Promise<void> {
   return rpc<void>(supabase, 'set_campaign_active', { p_id: id, p_active: active });
 }
+
+/** Sửa tên và ngày chạy (mig 1051). Admin hoặc người tạo; DB kiểm quyền và luật như khi tạo. */
+export async function updateCampaign(
+  supabase: SupabaseClient,
+  id: string,
+  input: { name: string; startsOn: string | null; endsOn: string | null },
+): Promise<void> {
+  return rpc<void>(supabase, 'update_campaign', {
+    p_id: id,
+    p_name: input.name,
+    p_starts_on: input.startsOn,
+    p_ends_on: input.endsOn,
+  });
+}

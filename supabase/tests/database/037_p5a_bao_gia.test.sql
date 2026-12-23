@@ -312,6 +312,24 @@ select is(jsonb_array_length(app.list_quotations('{}', 'created_desc', 1, 0) -> 
 select ok((app.list_quotations('{}', 'created_desc', 1, 0) ->> 'total')::int > 1, 'Phân trang: total là tổng, không phải số dòng của trang');
 select ok(jsonb_array_length(app.list_quotations('{}', 'created_desc', 100000, 0) -> 'rows') <= 100, 'Phân trang: tối đa 100 dòng mỗi trang');
 select is((app.list_quotations('{}', 'total_desc', 1, 0) -> 'rows' -> 0 ->> 'total_amount')::bigint, (select max(total_amount) from app.quotation where branch_id = (select branch_id from app.user_account where id = pg_temp.uid('sales1'))), 'Sắp xếp theo tổng tiền giảm dần');
+-- Mig 1026 (Soi UX BH dòng 2, Code F đo 0010, 0009, 0002, 0005…): cột Mã sắp theo chính mã, không theo thời điểm tạo.
+-- Đảo thời điểm tạo để thứ tự tạo khác thứ tự mã (như báo giá nạp từ Sheet), rồi so cả trang với mã đã sắp.
+-- Mã nhỏ nhất thành báo giá tạo sau cùng: «mới nhất» theo thời điểm tạo ra mã tăng dần.
+select pg_temp.sudo($$update app.quotation q set created_at = now() - x.n * interval '1 minute'
+                      from (select id, row_number() over (order by code collate "C") as n from app.quotation) x
+                     where x.id = q.id$$);
+select isnt((select jsonb_agg(r ->> 'code') from jsonb_array_elements(app.list_quotations('{}', 'created_desc', 100, 0) -> 'rows') r),
+            (select jsonb_agg(r ->> 'code') from jsonb_array_elements(app.list_quotations('{}', 'code_desc', 100, 0) -> 'rows') r),
+            'Mig 1026: bài thử có thứ tự tạo khác thứ tự mã');
+select is((select jsonb_agg(r ->> 'code') from jsonb_array_elements(app.list_quotations('{}', 'code_desc', 100, 0) -> 'rows') r),
+          (select jsonb_agg(c order by c collate "C" desc) from (select r ->> 'code' as c from jsonb_array_elements(app.list_quotations('{}', 'code_desc', 100, 0) -> 'rows') r) x),
+          'Mig 1026: sắp «code_desc» ra mã lớn trước, đúng theo chính mã');
+select is((select jsonb_agg(r ->> 'code') from jsonb_array_elements(app.list_quotations('{}', 'code_asc', 100, 0) -> 'rows') r),
+          (select jsonb_agg(c order by c collate "C") from (select r ->> 'code' as c from jsonb_array_elements(app.list_quotations('{}', 'code_asc', 100, 0) -> 'rows') r) x),
+          'Mig 1026: sắp «code_asc» ra mã nhỏ trước');
+select is(app.list_quotations('{}', 'code_desc', 1, 0) -> 'rows' -> 0 ->> 'code',
+          (select max(code collate "C") from app.quotation where branch_id = (select branch_id from app.user_account where id = pg_temp.uid('sales1'))),
+          'Mig 1026: trang đầu «code_desc» là mã lớn nhất trong phạm vi, không phải báo giá tạo sau cùng');
 select is((select bool_and(r ? 'overdue_days') from jsonb_array_elements(app.list_quotations('{}') -> 'rows') r), true, 'Danh sách có cột overdue_days ở mọi dòng (null khi chưa quá hạn)');
 -- P5a-DB1c: cột "Học sinh" của BH-01 hiện đủ tên các em, theo thứ tự dòng, không trùng.
 select is(app.list_quotations(jsonb_build_object('q', (select code from qs where key = 'i1'))) -> 'rows' -> 0 -> 'student_names', '["Em Một", "Em Ba"]'::jsonb, 'BH-01: student_names đủ tên các em theo thứ tự dòng');

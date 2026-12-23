@@ -1,11 +1,14 @@
 import { describe, expect, it } from 'vitest';
 import {
   dateText,
+  projectedEndText,
   expiringIntro,
   hoursText,
   noUpsaleText,
   statusName,
   statusTone,
+  expiringBranchCondition,
+  expiringGroupFilter,
 } from './expiringLogic';
 
 describe('GD-07 expiringLogic', () => {
@@ -45,5 +48,27 @@ describe('GD-07 câu theo canvas', () => {
     expect(expiringIntro(null, 30, 'x')).toBe(
       'Mỗi dòng là một học sinh trong một lớp; giờ còn là tổng các ghi danh còn hiệu lực.',
     );
+  });
+});
+
+describe('Hết giờ dự kiến (Soi UX GD-07 dòng 69)', () => {
+  it('còn giờ mà chưa tính được ngày thì «Chưa có lịch»', () => {
+    expect(projectedEndText(null, 8)).toBe('Chưa có lịch');
+    expect(projectedEndText(null, 0)).toBe('—');
+    expect(projectedEndText('2027-01-05', 8)).toBe('05/01/2027');
+  });
+});
+
+describe('GD-07 nhóm, lọc Cơ sở, Lớp (mig 1027)', () => {
+  it('mở nhóm Cơ sở, Lớp gửi đúng khoá lọc', () => {
+    expect(expiringGroupFilter('branch', 'b1')).toEqual({ branch_id: 'b1' });
+    expect(expiringGroupFilter('class', 'c1')).toEqual({ class_id: 'c1' });
+    expect(expiringGroupFilter('status', 'HET_GIO')).toEqual({ status: ['HET_GIO'] });
+    expect(expiringGroupFilter('class', '')).toEqual({});
+  });
+  it('điều kiện Cơ sở là … thành branch_id', () => {
+    expect(expiringBranchCondition([{ field: 'branch', op: 'eq', value: 'b1' }])).toBe('b1');
+    expect(expiringBranchCondition([{ field: 'branch', op: 'eq', value: '' }])).toBeUndefined();
+    expect(expiringBranchCondition([])).toBeUndefined();
   });
 });

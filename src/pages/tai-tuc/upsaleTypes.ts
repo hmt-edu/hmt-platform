@@ -86,6 +86,16 @@ export type UpsaleRecord = {
     slots: { weekday: number; start_time: string; end_time: string }[];
     next_session: { date: string; start_time: string; end_time: string } | null;
   };
+  /** Từ migration 967 (Q-133): các lớp của phiếu Toán theo em; phiếu theo lớp là mảng rỗng. */
+  classes?: {
+    class_id: string;
+    code: string;
+    subject_code: string;
+    branch_code: string;
+    hours_left: number | null;
+    expected_end_date: string | null;
+    is_active: boolean;
+  }[];
   enrollments: {
     id: string;
     code: string;
@@ -141,3 +151,17 @@ export type UpsaleOrderRow = {
   total_amount: number;
   created_at: string;
 };
+
+/**
+ * Chữ ô «Hết giờ dự kiến» của phiếu tái tục (TT-01, thẻ Kanban, TT-02). Máy chủ (mig 1042) trả ngày theo lịch buổi thật, thiếu thì
+ * ước tính theo Time Table; còn 0 giờ thì không có ngày: ghi «Đã hết giờ» thay ô trống. Chưa có giờ hay lịch thì null.
+ */
+export function upsaleEndText(
+  hoursLeft: number | null,
+  endDate: string | null,
+  format: (d: string) => string,
+): string | null {
+  if (endDate) return format(endDate);
+  if (hoursLeft !== null && hoursLeft <= 0) return 'Đã hết giờ';
+  return null;
+}

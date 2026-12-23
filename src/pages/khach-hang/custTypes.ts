@@ -28,6 +28,8 @@ export type ParentRow = {
   branch_code: string;
   is_studying: boolean;
   children_count: number;
+  /** Mig 1024: tên các con đang dùng hồ sơ (cột «Các con»); máy chủ cũ chưa trả thì rỗng. */
+  children_names?: string[];
   studying_at: string[];
   /** Mig 975: có con chỉ có ghi danh Chờ xếp lớp (máy chủ cũ chưa trả thì coi như không). */
   waiting_class?: boolean;
@@ -152,7 +154,10 @@ export type StudentRecord = {
     scheduled_at: string | null;
     score: number | null;
   }[];
-  counts: { enrollments: number; classes: number; tests: number };
+  /** Mig 981: opportunities = số cơ hội gắn em mà người xem thấy được. */
+  counts: { enrollments: number; classes: number; tests: number; opportunities?: number };
+  /** Mig 981: cơ hội gần nhất người xem thấy được (ô đếm «Cơ hội» mở thẳng). */
+  last_opportunity_id?: string | null;
 };
 
 export const ATTENDANCE_LABEL: Record<string, string> = {

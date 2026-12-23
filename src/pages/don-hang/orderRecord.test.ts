@@ -13,6 +13,8 @@ import {
   orderSteps,
   orderTrail,
   waitingApproverName,
+  approvingOwnOrder,
+  submittedNote,
 } from './orderRecord';
 import { mergeTrail } from '../../layout/crumbTrail';
 import type { OrderEvent } from './orderTypes';
@@ -315,5 +317,32 @@ describe('đường dẫn khi mở bản ghi liên quan từ đơn', () => {
 
   it('mã đơn là liên kết quay về đơn', () => {
     expect(from.at(-1)?.to).toBe('/crm/don-hang/o1');
+  });
+});
+
+describe('Soi UX BH dòng 13: người lập vừa trình không bấm đúp trúng Duyệt', () => {
+  const base = {
+    status_code: 'DA_TRINH',
+    created_by: 'u1',
+    approval_route: 'QUAN_LY',
+    approver_name: 'Chị Lan',
+    expected_route: null,
+    expected_approver_name: null,
+  } as const;
+  it('người lập xem đơn Đã trình: chữ trạng thái ở chỗ nút Trình cũ', () => {
+    expect(submittedNote(base, 'u1')).toBe('Đã trình · chờ Chị Lan duyệt');
+    expect(submittedNote({ ...base, approval_route: 'TRUONG_CS' }, 'u1')).toBe(
+      'Đã trình · chờ Trưởng cơ sở duyệt',
+    );
+  });
+  it('người khác, hoặc đơn chưa trình: không có chữ', () => {
+    expect(submittedNote(base, 'u2')).toBeNull();
+    expect(submittedNote({ ...base, status_code: 'NHAP' }, 'u1')).toBeNull();
+    expect(submittedNote(base, null)).toBeNull();
+  });
+  it('hộp duyệt biết người duyệt là người lập', () => {
+    expect(approvingOwnOrder({ created_by: 'u1' }, 'u1')).toBe(true);
+    expect(approvingOwnOrder({ created_by: 'u1' }, 'u2')).toBe(false);
+    expect(approvingOwnOrder({ created_by: 'u1' }, undefined)).toBe(false);
   });
 });

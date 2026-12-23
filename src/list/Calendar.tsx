@@ -1,12 +1,13 @@
 // K5 Calendar: ngày, tuần, tháng; màu và biểu tượng theo loại; bấm một sự kiện mở khung chi tiết với thao tác
 // (Hoàn thành, Dời, Huỷ…). Loại sự kiện, giờ hiển thị, nhóm "theo người / theo phòng" do cấu hình truyền vào.
-import { useMemo, useState, type ReactNode } from 'react';
+import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { Button, IconButton } from '../ui/Button';
 import { cn } from '../ui/cn';
 import { Icon, type IconName } from '../ui/icons';
 import { Popover } from '../ui/Overlays';
 import {
   addDays,
+  eventScrollTop,
   hourRange,
   layoutDay,
   monthGrid,
@@ -38,9 +39,12 @@ const TONE: Record<CalendarKind['tone'], string> = {
 };
 
 const WEEKDAY = ['CN', 'T2', 'T3', 'T4', 'T5', 'T6', 'T7'];
+const DAY_HEADER_PX = 48; // allow-number: hàng ngày h-12 ở đầu lưới
 const HOUR_PX = 48; // allow-number: chiều cao một giờ trên lưới (bằng .hmt-calv-col của gói)
 const PERCENT = 100; // allow-number: đổi tỉ lệ cột sang phần trăm
 const MIN_EVENT_PX = 36; // allow-number: chiều cao tối thiểu của một sự kiện để đủ hai dòng chữ (thiết kế K5)
+// Soi UX TS dòng 49: ô thấp hơn ba dòng chữ thì bỏ dòng phụ (mã, môn) để không bị cắt nửa; rê chuột thấy đủ.
+const THREE_LINES_PX = 52; // allow-number: chiều cao đủ ba dòng chữ caption trong một sự kiện
 const TIME_COLUMN_PX = 64; // allow-number: bề rộng cột giờ bên trái lưới (bằng thiết kế K5)
 const RESOURCE_COLUMN_PX = 160; // allow-number: bề rộng tối thiểu của một cột người hoặc phòng, hơn thì cuộn ngang
 const MAX_MONTH_CHIPS = 2; // allow-number: tối đa 2 sự kiện mỗi ô tháng, dư gộp "+n" (thiết kế K5)
@@ -76,6 +80,7 @@ export function CalendarView({
   now,
   modes = ['day', 'week', 'month'],
   legend,
+  scrollHeight,
 }: {
   events: CalendarEvent[];
   kinds: CalendarKind[];
@@ -99,6 +104,11 @@ export function CalendarView({
   modes?: CalendarMode[];
   /** Chú thích thay cho dải chú thích theo loại, Hoàn thành, Huỷ. */
   legend?: ReactNode;
+  /**
+   * Chiều cao tối đa (px) của lưới Ngày, Tuần: có thì lưới cuộn dọc trong khung, hàng ngày ghim trên, và mở sẵn
+   * sao cho thấy sự kiện muộn nhất (cả sớm nhất nếu vừa khung) (Soi UX 2, khung SOI2_TS05_lich_tuan). Không truyền thì như cũ.
+   */
+  scrollHeight?: number | undefined;
 }) {
   // Sự kiện đổi sang giờ treo tường Việt Nam trước khi nhóm theo ngày và vẽ theo giờ (R-HT-07); nội dung chi tiết chỉ dùng id.
   const events = useMemo(
@@ -114,6 +124,16 @@ export function CalendarView({
     [events, baseStartHour, baseEndHour],
   );
   const hours = Array.from({ length: endHour - startHour + 1 }, (_, i) => startHour + i);
+  const gridRef = useRef<HTMLDivElement>(null);
+  const scrollBox = scrollHeight !== undefined && scrollHeight > 0;
+  // Phần giờ nhìn thấy = khung trừ hàng ngày (h-12) ghim trên.
+  const scrollTop = scrollBox
+    ? eventScrollTop(events, startHour, HOUR_PX, (scrollHeight ?? 0) - DAY_HEADER_PX)
+    : 0;
+  // Mở sẵn ở giờ phiếu sớm nhất mỗi khi đổi kỳ, đổi kiểu xem hoặc dữ liệu về.
+  useEffect(() => {
+    if (scrollBox && gridRef.current) gridRef.current.scrollTop = scrollTop;
+  }, [scrollBox, scrollTop, mode, anchor]);
   const step = mode === 'day' ? 1 : mode === 'week' ? 7 : 0;
   const shift = (n: number) =>
     mode === 'month'
@@ -136,7 +156,12 @@ export function CalendarView({
           filter: () => true,
         }));
 
-  const eventButton = (e: CalendarEvent, layout: 'grid' | 'month', style?: React.CSSProperties) => {
+  const eventButton = (
+    e: CalendarEvent,
+    layout: 'grid' | 'month',
+    style?: React.CSSProperties,
+    short = false,
+  ) => {
     const kind = kindOf(e.kind);
     const cancelled = e.status === 'cancelled';
     const done = e.status === 'done';
@@ -150,7 +175,9 @@ export function CalendarView({
         toneClass={done || cancelled ? TONE.neutral : TONE[kind?.tone ?? 'neutral']}
         cancelled={cancelled}
         done={done}
-        kindLabel={kind?.label ?? e.kind}
+        // Kiểm staging 22/12: loại không khai báo (vd phiếu Hoàn thành) thì không đọc mã thô «COMPLETED:»; trạng thái đã đọc ở cuối.
+        kindLabel={kind?.label ?? ''}
+        short={short}
         renderDetail={renderDetail}
       />
     );
@@ -265,7 +292,9 @@ export function CalendarView({
       ) : (
         // Lưới rộng hơn màn điện thoại: vùng cuộn ngang phải tới được bằng bàn phím, kể cả khi tuần không có ô nào.
         <div
-          className="focus-ring overflow-x-auto"
+          ref={gridRef}
+          className={cn('focus-ring overflow-x-auto', scrollBox && 'overflow-y-auto')}
+          style={scrollBox ? { maxHeight: scrollHeight } : undefined}
           tabIndex={0}
           role="region"
           aria-label="Lưới lịch"
@@ -284,7 +313,12 @@ export function CalendarView({
                   }
             }
           >
-            <div className="h-12 border-b border-border" />
+            <div
+              className={cn(
+                'h-12 border-b border-border',
+                scrollBox && 'sticky top-0 z-10 bg-surface',
+              )}
+            />
             {columns.map((c) => {
               const isToday = sameDay(c.day, today);
               return (
@@ -293,6 +327,7 @@ export function CalendarView({
                   className={cn(
                     'flex h-12 flex-col items-center justify-center border-b border-l border-surface-subtle',
                     c.label !== '' && 'items-start px-2',
+                    scrollBox && 'sticky top-0 z-10 bg-surface',
                   )}
                 >
                   {c.label !== '' ? (
@@ -350,12 +385,17 @@ export function CalendarView({
                   }}
                 >
                   {placed.map((p) =>
-                    eventButton(p, 'grid', {
-                      top: p.top,
-                      height: p.height,
-                      left: `calc(${(p.lane / p.lanes) * PERCENT}% + 3px)`,
-                      width: `calc(${PERCENT / p.lanes}% - 6px)`,
-                    }),
+                    eventButton(
+                      p,
+                      'grid',
+                      {
+                        top: p.top,
+                        height: p.height,
+                        left: `calc(${(p.lane / p.lanes) * PERCENT}% + 3px)`,
+                        width: `calc(${PERCENT / p.lanes}% - 6px)`,
+                      },
+                      p.height < THREE_LINES_PX,
+                    ),
                   )}
                   {isToday &&
                     nowWall &&
@@ -427,6 +467,7 @@ function EventButton({
   cancelled,
   done,
   kindLabel,
+  short = false,
   renderDetail,
 }: {
   event: CalendarEvent;
@@ -437,6 +478,7 @@ function EventButton({
   cancelled: boolean;
   done: boolean;
   kindLabel: string;
+  short?: boolean;
   renderDetail: (event: CalendarEvent, close: () => void) => ReactNode;
 }) {
   const [open, setOpen] = useState(false);
@@ -451,6 +493,9 @@ function EventButton({
         <button
           type="button"
           style={style}
+          title={
+            short && event.subtitle ? `${event.title} · ${time} · ${event.subtitle}` : undefined
+          }
           className={cn(
             'focus-ring overflow-hidden rounded-tag border px-1.5 py-0.5 text-left text-caption hover:shadow-2',
             layout === 'grid' ? 'absolute flex flex-col gap-px' : 'flex items-center gap-1',
@@ -459,7 +504,7 @@ function EventButton({
           )}
         >
           {/* Tên đọc lấy từ chính chữ trong thẻ (luật axe label-content-name-mismatch): loại sự kiện ở đầu, trạng thái ở cuối chỉ cho trình đọc màn hình. */}
-          <span className="sr-only">{kindLabel}: </span>
+          {kindLabel !== '' && <span className="sr-only">{kindLabel}: </span>}
           <b
             className={cn(
               'flex items-center gap-1 truncate font-semibold whitespace-nowrap',
@@ -473,7 +518,9 @@ function EventButton({
           {layout === 'grid' ? (
             <>
               <span className="tabular truncate">{time}</span>
-              {event.subtitle && <span className="truncate">{event.subtitle}</span>}
+              {event.subtitle && (
+                <span className={cn('truncate', short && 'sr-only')}>{event.subtitle}</span>
+              )}
             </>
           ) : (
             <span className="tabular shrink-0">{hhmm(event.start)}</span>

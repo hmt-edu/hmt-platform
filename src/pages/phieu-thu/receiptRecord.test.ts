@@ -8,6 +8,8 @@ import {
   rejectedByAccountant,
   type ReceiptDraft,
   approverHint,
+  approveSpotNote,
+  approvingOwnReceipt,
 } from './receiptRecord';
 import type { ReceiptEvent } from './receiptTypes';
 
@@ -103,5 +105,31 @@ describe('TC-17 dòng nhắc người duyệt', () => {
     expect(approverHint(false, true)).toBeNull();
     expect(approverHint(true, true)).toMatch(/hoặc Từ chối\.$/);
     expect(approverHint(true, false)).toMatch(/\(chuyển Kế toán\)\.$/);
+  });
+});
+
+describe('Soi UX BH dòng 13 (Phiếu thu): nút duyệt không hiện đúng chỗ nút vừa bấm', () => {
+  const r = { status_code: 'DA_GUI', approval_route: 'QUAN_LY', is_opening_debt: false } as const;
+  it('có nút duyệt: chữ trạng thái đứng đầu hàng', () => {
+    expect(approveSpotNote(r, true)).toBe('Đã trình · chờ quản lý duyệt');
+    expect(approveSpotNote({ ...r, approval_route: 'TRUONG_CS' }, true)).toBe(
+      'Đã trình · chờ Trưởng cơ sở duyệt',
+    );
+    expect(approveSpotNote({ ...r, status_code: 'CHO_KE_TOAN' }, true)).toBe(
+      'Quản lý đã duyệt · chờ Kế toán duyệt',
+    );
+    expect(approveSpotNote({ ...r, status_code: 'CHO_KE_TOAN', is_opening_debt: true }, true)).toBe(
+      'Đã gửi · chờ Kế toán duyệt',
+    );
+  });
+  it('không có nút duyệt, hoặc phiếu Nháp, Đã duyệt: không có chữ (dòng «Chờ … duyệt» cũ lo)', () => {
+    expect(approveSpotNote(r, false)).toBeNull();
+    expect(approveSpotNote({ ...r, status_code: 'NHAP' }, true)).toBeNull();
+    expect(approveSpotNote({ ...r, status_code: 'DA_DUYET' }, true)).toBeNull();
+  });
+  it('hộp duyệt biết người duyệt là người lập', () => {
+    expect(approvingOwnReceipt({ created_by: 'u1' }, 'u1')).toBe(true);
+    expect(approvingOwnReceipt({ created_by: 'u1' }, 'u2')).toBe(false);
+    expect(approvingOwnReceipt({ created_by: null }, undefined)).toBe(false);
   });
 });

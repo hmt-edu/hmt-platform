@@ -22,7 +22,19 @@ import {
 } from './ticketCreate';
 import { createTicket, useTicketCategories } from './useTicketData';
 import { useNavigateFrom } from '../../layout/crumbTrail';
-import { toPersonOption as toOption, usePeople } from './ticketPeople';
+import {
+  toEnrollmentOption,
+  toPersonOption as toOption,
+  toSenderOption,
+  useSenderOptions,
+  useParentChildren,
+  usePeople,
+  useStudentEnrollments,
+} from './ticketPeople';
+import { needsEnrollment, priorityPlaceholder } from './ticketCreate';
+import { taskFeatureOffMessage } from '../phieu/taskFeature';
+import { useAccess } from '../../nav/AccessContext';
+import { useAuth } from '../../lib/auth/authContext';
 
 export function TicketCreatePage() {
   const supabase = useDb();
@@ -51,8 +63,20 @@ export function TicketCreatePage() {
   const [studentQuery, setStudentQuery] = useState('');
   const parentQ = useDebounced(parentQuery).trim();
   const studentQ = useDebounced(studentQuery).trim();
-  const parents = usePeople('list_parents', parentQ, true);
-  const students = usePeople('list_students', studentQ, true);
+  const parents = useSenderOptions(parentQ);
+  // Đã chọn phụ huynh thì ô Học sinh chỉ gợi ý con của phụ huynh đó; chưa chọn thì tìm mọi học sinh (soi UX CSKH 22/12, dòng 12).
+  const children = useParentChildren(draft.parentId);
+  const students = usePeople('list_students', studentQ, draft.parentId === '');
+  const childList = children.data?.children;
+  // Phụ huynh chỉ có một con: tự điền học sinh (dòng 12). Suy ra từ dữ liệu, không ghi đè lựa chọn của người dùng.
+  const onlyChild = draft.parentId !== '' && childList?.length === 1 ? childList[0]?.id : undefined;
+  const studentId = draft.studentId !== '' ? draft.studentId : (onlyChild ?? '');
+  const form: TicketDraft = { ...draft, studentId };
+  const enrollments = useStudentEnrollments(studentId);
+  const access = useAccess();
+  const { claims } = useAuth();
+  // Ticket lấy cơ sở của người tạo (app.create_ticket: app.current_branch_id()); hiện trước khi lưu (dòng 13).
+  const branchCode = claims?.branchCode ?? null;
   useCrumbTail('Tạo mới');
   useEffect(() => {
     // Trang vừa tạo thay chỗ biểu mẫu trên đường dẫn: giữ nguyên đường dẫn gốc.
@@ -65,19 +89,46 @@ export function TicketCreatePage() {
   const set = <K extends keyof TicketDraft>(key: K, value: TicketDraft[K]) =>
     setDraft((d) => ({ ...d, [key]: value }));
 
-  const parentOptions = useMemo(() => (parents.data?.rows ?? []).map(toOption), [parents.data]);
-  const studentOptions = useMemo(() => (students.data?.rows ?? []).map(toOption), [students.data]);
+  const parentOptions = useMemo(
+    () => (parents.data?.rows ?? []).map(toSenderOption),
+    [parents.data],
+  );
+  const studentOptions = useMemo(
+    () =>
+      draft.parentId !== ''
+        ? (childList ?? []).map(toOption)
+        : (students.data?.rows ?? []).map(toOption),
+    [draft.parentId, childList, students.data],
+  );
+  const enrollmentRows = enrollments.data?.rows;
+  const enrollmentOptions = useMemo(
+    () => (enrollmentRows ?? []).map(toEnrollmentOption),
+    [enrollmentRows],
+  );
+  const pickStudent = (id: string) =>
+    setDraft((d) => ({ ...d, studentId: id, enrollmentId: '', classId: '' }));
+  const pickEnrollment = (id: string) =>
+    setDraft((d) => ({
+      ...d,
+      enrollmentId: id,
+      classId: enrollmentRows?.find((e) => e.id === id)?.class_id ?? '',
+    }));
+
+  // Nhóm con có nghiệp vụ mà phân hệ đang tắt ở cơ sở: báo ngay khi chọn, không đợi lưu xong (dòng 14).
+  const featureOff = category?.business_type
+    ? taskFeatureOffMessage(category.business_type, access.featureOnAt, branchCode)
+    : null;
 
   if (categories.isPending) return <Spinner label="Đang tải biểu mẫu…" />;
 
   const save = async () => {
-    const found = validateTicketDraft(draft, category);
+    const found = validateTicketDraft(form, category);
     setErrors(found);
     if (Object.keys(found).length > 0) return;
     setSaving(true);
     setFailure(null);
     try {
-      const created = await createTicket(supabase, buildCreatePayload(draft));
+      const created = await createTicket(supabase, buildCreatePayload(form));
       setCreatedId(created.id);
     } catch (cause) {
       setFailure(errorOf(cause).message);
@@ -177,9 +228,19 @@ export function TicketCreatePage() {
               editor={
                 <Combobox
                   label="Phụ huynh"
+                  // Kiểm staging 23/12: nhãn trái của dòng đã ghi; nhãn nhỏ trên ô lặp lại («Học sinh» hai lần).
+                  compact
                   options={parentOptions}
                   value={draft.parentId ? [draft.parentId] : []}
-                  onChange={(v) => set('parentId', v[0] ?? '')}
+                  onChange={(v) =>
+                    setDraft((d) => ({
+                      ...d,
+                      parentId: v[0] ?? '',
+                      studentId: '',
+                      enrollmentId: '',
+                      classId: '',
+                    }))
+                  }
                   onSearch={setParentQuery}
                   loading={parents.isFetching}
                   placeholder="Tìm phụ huynh theo tên, số điện thoại, mã"
@@ -221,6 +282,11 @@ export function TicketCreatePage() {
                 />
               }
             />
+            {featureOff && (
+              <Alert tone="warning">
+                {featureOff} Ticket vẫn tạo được; nghiệp vụ sẽ phải đóng làm tay.
+              </Alert>
+            )}
             <DetailField
               label="Mô tả"
               required
@@ -240,6 +306,12 @@ export function TicketCreatePage() {
           </DetailSection>
           <DetailSection title="Liên kết và mức độ">
             <DetailField
+              label="Cơ sở"
+              hint="Cơ sở của người tạo ticket."
+              mode="view"
+              value={access.branchName(branchCode) ?? '—'}
+            />
+            <DetailField
               label="Học sinh"
               required={category?.requires_student === true}
               mode="create"
@@ -248,12 +320,42 @@ export function TicketCreatePage() {
               editor={
                 <Combobox
                   label="Học sinh"
+                  // Kiểm staging 23/12: nhãn trái của dòng đã ghi; nhãn nhỏ trên ô lặp lại («Học sinh» hai lần).
+                  compact
                   options={studentOptions}
-                  value={draft.studentId ? [draft.studentId] : []}
-                  onChange={(v) => set('studentId', v[0] ?? '')}
-                  onSearch={setStudentQuery}
-                  loading={students.isFetching}
-                  placeholder="Tìm học sinh theo tên, mã"
+                  value={studentId ? [studentId] : []}
+                  onChange={(v) => pickStudent(v[0] ?? '')}
+                  {...(draft.parentId === '' ? { onSearch: setStudentQuery } : {})}
+                  loading={draft.parentId === '' ? students.isFetching : children.isFetching}
+                  placeholder={
+                    draft.parentId === '' ? 'Tìm học sinh theo tên, mã' : 'Chọn con của phụ huynh'
+                  }
+                />
+              }
+            />
+            <DetailField
+              label="Ghi danh"
+              hint={
+                studentId === ''
+                  ? 'Chọn học sinh trước.'
+                  : needsEnrollment(category) && !draft.enrollmentId
+                    ? 'Nên chọn: phiếu nghiệp vụ của nhóm con này cần ghi danh.'
+                    : undefined
+              }
+              mode="create"
+              value=""
+              error={errors.enrollmentId}
+              editor={
+                <Combobox
+                  label="Ghi danh"
+                  // Kiểm staging 23/12: nhãn trái của dòng đã ghi; nhãn nhỏ trên ô lặp lại («Học sinh» hai lần).
+                  compact
+                  options={enrollmentOptions}
+                  value={draft.enrollmentId ? [draft.enrollmentId] : []}
+                  onChange={(v) => pickEnrollment(v[0] ?? '')}
+                  loading={enrollments.isFetching}
+                  disabled={studentId === ''}
+                  placeholder="Chọn ghi danh"
                 />
               }
             />
@@ -272,7 +374,12 @@ export function TicketCreatePage() {
                   value={draft.priority}
                   onChange={(v) => set('priority', v)}
                   options={catalogs.options('TICKET_PRIORITY')}
-                  placeholder="Theo nhóm con"
+                  // Soi UX CS-03 dòng 15: «Theo nhóm con» không nói là mức gì; ghi luôn mức suy ra.
+                  placeholder={priorityPlaceholder(
+                    category?.default_priority
+                      ? catalogs.name('TICKET_PRIORITY', category.default_priority)
+                      : null,
+                  )}
                 />
               }
             />

@@ -11,6 +11,8 @@ import { cn } from '../ui/cn';
 import { Icon } from '../ui/icons';
 import { useOnline } from '../ui/useOnline';
 import { AccountMenu } from './AccountMenu';
+import { teacherRoleLines } from './accountLabel';
+import { useAccess } from '../nav/AccessContext';
 import { GvBackTitle } from './GvBackTitle';
 import { GvSessionTrail } from './GvSessionTrail';
 import { sessionRouteOf } from './sessionRoute';
@@ -82,6 +84,12 @@ function SideBar({ tabs }: { tabs: ShellTab[] }) {
  * GV-01 · Khung cổng Giáo viên, ưu tiên laptop (BA mục 4, 13): từ 1024px thanh bên khuôn CRM (thu gọn được),
  * đường dẫn trên thanh trên, tài khoản ở ảnh đại diện; dưới 1024px thanh dưới 5 mục. Số việc còn nợ hiện ở «Lịch dạy».
  */
+/** Góc tài khoản cổng Giáo viên: dòng vai theo vai thật (trợ giảng ghi «Trợ giảng»), không viết cứng. */
+function TeacherAccountMenu() {
+  const access = useAccess();
+  return <AccountMenu portal="gv" roleLines={teacherRoleLines(access.roleNames)} caret />;
+}
+
 export function TeacherShell() {
   useProduct('teacher');
   useTeacherApp();
@@ -152,7 +160,7 @@ export function TeacherShell() {
               )}
               {showBranch && <TeacherBranchLabel />}
               <NotificationBell within="/gv" allPath="/gv/thong-bao" />
-              <AccountMenu portal="gv" roleLines={['Giáo viên']} caret />
+              <TeacherAccountMenu />
             </header>
             {/* Trang có thanh hành động dính đáy (điện thoại): đệm đủ cho thanh, thanh điều hướng và khoảng thở (C-27-27). */}
             <main className="flex w-full min-w-0 flex-1 flex-col p-4 pb-24 max-lg:has-data-action-bar:pb-36 lg:p-5">

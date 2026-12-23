@@ -181,3 +181,73 @@ export function importSummary(result: {
     ? `${head} Bỏ qua ${result.duplicates} dòng trùng SĐT, ${result.errors} dòng lỗi.`
     : head;
 }
+
+/** Tên Channel, Medium đang dùng, để kê giá trị hợp lệ trong câu lỗi. */
+export type CatalogNames = {
+  sources: string[];
+  channelsOf: (sourceCode: string) => string[];
+};
+
+/** Số giá trị hợp lệ kê tối đa trong một câu lỗi (dài hơn thì thêm «…»). */
+const MAX_LISTED = 6; // allow-number: độ dài câu gợi ý, không phải số nghiệp vụ
+
+function listed(names: string[]): string {
+  const head = names.slice(0, MAX_LISTED).join(', ');
+  return names.length > MAX_LISTED ? `${head}…` : head;
+}
+
+/**
+ * Kiểm staging 22/12: file ghi Channel sai cấp (vd «Marketing» là Source) thì hàm kiểm chỉ báo «Chọn loại nguồn và nguồn của lead»,
+ * không nói cột nào sai. Trả câu gợi ý theo đúng tên cột trên màn, kèm giá trị hợp lệ, theo số dòng trong file.
+ */
+export function sourceHints(
+  table: CsvTable,
+  mapping: Mapping,
+  lookup: CatalogLookup,
+  names: CatalogNames,
+): Map<number, string> {
+  const out = new Map<number, string>();
+  const sourceCol = mapping.indexOf('source');
+  const channelCol = mapping.indexOf('channel');
+  table.rows.forEach((cells, i) => {
+    const line = table.lineNumbers[i] ?? i + 2;
+    const source = sourceCol >= 0 ? (cells[sourceCol] ?? '').trim() : '';
+    if (source === '') return;
+    const hit = lookup.findSource(source);
+    if (!hit) {
+      out.set(line, `Channel «${source}» không có. Channel hợp lệ: ${listed(names.sources)}.`);
+      return;
+    }
+    const channel = channelCol >= 0 ? (cells[channelCol] ?? '').trim() : '';
+    if (channel !== '' && lookup.findChannel(hit.code, channel) === undefined) {
+      const valid = names.channelsOf(hit.code);
+      out.set(
+        line,
+        valid.length > 0
+          ? `Medium «${channel}» không thuộc Channel «${source}». Medium hợp lệ: ${listed(valid)}.`
+          : `Channel «${source}» không có Medium; để trống ô Medium.`,
+      );
+    }
+  });
+  return out;
+}
+
+/** Soi UX TS dòng 56 (mig 1002): đường mở hồ sơ trùng; không có id (ngoài phạm vi) thì null. */
+export function dupHref(
+  kind: 'LEAD' | 'PARENT' | null | undefined,
+  id: string | null | undefined,
+): string | null {
+  if (!id) return null;
+  if (kind === 'LEAD') return `/crm/lead/${id}`;
+  if (kind === 'PARENT') return `/crm/phu-huynh/${id}`;
+  return null;
+}
+
+/**
+ * Câu nhắc dưới bước ghép cột khi file có cột Channel (Tester 03:46: JSX nối dòng làm dính chữ «Source(…)», «Sourcetự suy ra»).
+ * Ví dụ: «Cột Channel trong file ghi tên như Facebook, Zalo; Source (Marketing, …) tự suy ra từ Channel.»
+ */
+export function channelColumnNote(sourceNames: string[], typeNames: string[]): string {
+  const types = typeNames.length > 0 ? ` (${typeNames.join(', ')}…)` : '';
+  return `Cột Channel trong file ghi tên như ${sourceNames.slice(0, 3).join(', ')}; Source${types} tự suy ra từ Channel.`; // allow-number: tối đa 3 tên ví dụ
+}

@@ -10,6 +10,7 @@ import {
   historyActor,
   historyScope,
   inputError,
+  plainDescription,
   settingNoteError,
   rangeLabel,
   toInputText,
@@ -124,6 +125,17 @@ describe('QT-09 nhóm «SLA giáo viên»', () => {
       def({ key: 'review_all_class_level', module: 'CONG_GIAO_VIEN' }),
     ];
     expect(buildGroups(defs, '').map((g) => g.label)).toEqual(['Cổng giáo viên', 'SLA giáo viên']);
+  });
+});
+
+describe('plainDescription (QT-L2)', () => {
+  it('bỏ mã luật, mã màn trong ngoặc, giữ phần chữ', () => {
+    expect(plainDescription('Số ngày nhắc (AS-07).')).toBe('Số ngày nhắc.');
+    expect(plainDescription('Ngưỡng giờ (R-GD-13, BUOI-08) để sinh phiếu')).toBe(
+      'Ngưỡng giờ để sinh phiếu',
+    );
+    expect(plainDescription('Số phút (mặc định 15)')).toBe('Số phút (mặc định 15)');
+    expect(plainDescription(null)).toBe('');
   });
 });
 

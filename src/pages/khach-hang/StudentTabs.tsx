@@ -2,11 +2,12 @@
 // _diem_kiem_tra, _cham_soc, canvas 9933). Cột chưa có trong app.get_student_record để gạch, không điền chữ thay thế.
 import { useState } from 'react';
 
-import { formatDate, formatDateTime, formatNumber } from '../../lib/format';
+import { formatDate, formatDateTimeWeekday, formatNumber } from '../../lib/format';
 import { useAccess } from '../../nav/AccessContext';
 import { Tag, type Column } from '../../ui/Data';
 import { OptionalSelect } from '../../ui/OptionalSelect';
 import { statusTone } from '../ghi-danh/enrollConfig';
+import { pastClassLabel } from '../ghi-danh/enrollLogic';
 import type { EnrollmentRow } from '../ghi-danh/enrollTypes';
 import { useLeadCatalogs } from '../lead/useCatalogs';
 import { TEST_TONE } from '../phieu/testConfig';
@@ -28,6 +29,9 @@ const STUDY_COLUMNS: Column<EnrollmentRow>[] = [
           <FromLink className="font-medium text-link hover:underline" to={`/crm/lop/${e.class_id}`}>
             {e.class_code}
           </FromLink>
+        ) : e.past_class ? (
+          // Mig 1029: Hoàn thành, Dừng không còn ở lớp nào thì hiện lớp đã học (chỉ để tra).
+          <span className="text-fg-muted">{pastClassLabel(e.past_class.class_code)}</span>
         ) : (
           'Chưa xếp lớp'
         )}
@@ -252,7 +256,7 @@ const TEST_COLUMNS: Column<TestRow>[] = [
     ),
   },
   { key: 'subject', header: 'Môn', cell: (t) => <SubjectName code={t.subject_code} /> },
-  { key: 'time', header: 'Ngày giờ test', cell: (t) => formatDateTime(t.scheduled_at) },
+  { key: 'time', header: 'Ngày giờ test', cell: (t) => formatDateTimeWeekday(t.scheduled_at) },
   { key: 'branch', header: 'Cơ sở test', cell: (t) => t.test_branch_code },
   { key: 'grader', header: 'GV chấm', cell: (t) => t.grader_name ?? NO_VALUE },
   {

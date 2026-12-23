@@ -17,6 +17,7 @@ import {
   cellOf,
   countOpsMarked,
   missingNote,
+  opsSavedText,
   patchDraft,
   type OpsDraft,
 } from './opsLogic';
@@ -61,9 +62,11 @@ export function SessionOpsPage() {
   async function doSave() {
     setError(null);
     try {
-      await save.mutateAsync(buildOpsEntries(sheet.students, draft));
+      const entries = buildOpsEntries(sheet.students, draft);
+      await save.mutateAsync(entries);
       setDraft({});
-      toast({ tone: 'success', title: 'Đã lưu điểm danh vận hành' });
+      // Soi UX Đào tạo dòng 60: báo số em vừa lưu.
+      toast({ tone: 'success', title: opsSavedText(entries.length) });
     } catch (e) {
       setError(errorOf(e).message);
     }
@@ -79,16 +82,16 @@ export function SessionOpsPage() {
         leaveLabel="Rời đi, bỏ thay đổi"
       />
       <div className="flex flex-wrap items-center gap-3">
-        <h2 className="text-title font-semibold">
+        {/* Soi UX Đào tạo dòng 59: tiêu đề màn đúng cỡ tiêu đề trang. */}
+        <h1 className="font-display text-h2">
           Điểm danh trong ngày · {classLabel(sess.subject_name, sess.class_code)} ·{' '}
           {sessionNoLabel(sess.session_no)} · {formatDate(sess.session_date)}
-        </h2>
+        </h1>
         {sheet.listed && (
           <Tag tone="neutral">
             Đã ghi {countOpsMarked(sheet.students, draft)}/{total} học sinh
           </Tag>
         )}
-        {dirty && <Tag tone="warning">Chưa lưu</Tag>}
         {!done && sheet.listed && (
           <Button
             variant="primary"
@@ -99,6 +102,8 @@ export function SessionOpsPage() {
             Lưu
           </Button>
         )}
+        {/* Soi UX BUOI-11 dòng 58: nhãn «Chưa lưu» đứng SAU nút Lưu để nút không bị đẩy khi nhãn hiện ra. */}
+        {dirty && <Tag tone="warning">Chưa lưu</Tag>}
         <FromLink to={`/crm/buoi-hoc/${sess.id}`} className="focus-ring text-link hover:underline">
           Về bản ghi buổi
         </FromLink>
@@ -140,7 +145,7 @@ export function SessionOpsPage() {
                   <p className="text-caption text-fg-muted">{st.student_code}</p>
                 </div>
                 <OptionalSelect
-                  label={`Trung tâm điểm danh · ${st.full_name}`}
+                  label={`Vận hành · ${st.full_name}`}
                   value={c.status ?? ''}
                   onChange={(v) =>
                     setDraft((d) => patchDraft(d, st, { status: v === '' ? null : v }))
@@ -164,10 +169,12 @@ export function SessionOpsPage() {
                   placeholder="Chọn lý do…"
                   disabled={done}
                 />
-                <Field label={`Ghi chú · ${st.full_name}`}>
+                {/* Soi UX Đào tạo dòng 59: nhãn nhìn thấy không lặp tên em; tên đọc vẫn kèm tên em. */}
+                <Field label="Ghi chú">
                   {(field) => (
                     <input
                       {...field}
+                      aria-label={`Ghi chú · ${st.full_name}`}
                       value={c.note}
                       disabled={done}
                       onChange={(e) => setDraft((d) => patchDraft(d, st, { note: e.target.value }))}

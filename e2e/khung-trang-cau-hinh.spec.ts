@@ -10,7 +10,6 @@ const SCREENS: { code: string; path: string }[] = [
   { code: 'CH-02', path: '/crm/cau-hinh/bang-gia' },
   { code: 'CH-03', path: '/crm/cau-hinh/chiet-khau' },
   { code: 'CH-04', path: '/crm/cau-hinh/dieu-khoan-thanh-toan' },
-  { code: 'CH-05', path: '/crm/cau-hinh/chien-dich' },
   { code: 'CH-06', path: '/crm/cau-hinh/khung-chuong-trinh' },
   { code: 'CH-07', path: '/crm/cau-hinh/rubric' },
   { code: 'CH-08', path: '/crm/cau-hinh/ngay-nghi' },

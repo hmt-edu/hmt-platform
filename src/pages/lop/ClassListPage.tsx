@@ -23,7 +23,9 @@ import { buildLeadGroupTree } from '../lead/leadGroups';
 import { useLeafRows } from '../lead/useLeadData';
 import {
   buildClassFilters,
+  acceptClassSort,
   CLASS_GROUP_FIELD_OF,
+  classOptionBranch,
   classGroupFilter,
   classSortParam,
 } from './classFilters';
@@ -36,6 +38,7 @@ import {
   useClassBoard,
   useClassOffCount,
   useClassCatalogs,
+  useClassFormOptions,
   useClassGroupCounts,
   useClassPage,
   useRefreshClasses,
@@ -104,6 +107,8 @@ export function ClassListPage() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
     [grouped, counts.data, state.group, leaves.leaves, leaves.more],
   );
+  // Soi UX Đào tạo dòng 6: Giáo viên, Phòng của cơ sở đang xem cho bộ lọc (một lần gọi, có cache).
+  const formOptions = useClassFormOptions(classOptionBranch(branchFilter, state));
   const board = useClassBoard(filters, pageSize, view === 'kanban');
   const offCount = useClassOffCount();
   const rows = list.data?.rows ?? [];
@@ -121,8 +126,10 @@ export function ClassListPage() {
         types: classTypeOptions(catalogs.options('CLASS_TYPE')),
         statuses: catalogs.options('CLASS_STATUS'),
         offCount: offCount.data,
+        teachers: (formOptions.data?.teachers ?? []).map((t) => ({ value: t.id, label: t.name })),
+        rooms: (formOptions.data?.rooms ?? []).map((r) => ({ value: r.id, label: r.name })),
       }),
-    [access, catalogs, offCount.data],
+    [access, catalogs, offCount.data, formOptions.data],
   );
 
   return (
@@ -146,12 +153,10 @@ export function ClassListPage() {
             }))}
             cardKey={(c) => c.id}
             cardLabel={(c) => c.code}
-            rule={() => ({
-              ok: false,
-              reason: 'Đổi tình trạng duyệt bằng nút Hành động trong hồ sơ lớp.',
-            })}
+            // Soi UX LOP-01 (dao-tao dòng 3, 4): Kanban lớp chỉ để xem; thẻ không kéo, không có menu «Chuyển sang…»
+            // (trước đây bày mọi cột rồi từ chối bằng toast tự tắt). Đổi tình trạng ở nút Hành động trong hồ sơ lớp.
+            readOnly
             onMove={() => undefined}
-            onBlocked={(reason) => toast({ tone: 'warning', title: reason })}
             note="Đổi tình trạng duyệt bằng nút Hành động trong hồ sơ lớp (Trình, Xác nhận, Duyệt, Từ chối)."
             renderCard={(c) => <ClassCard row={c} />}
           />
@@ -197,7 +202,7 @@ export function ClassListPage() {
             }
       }
       sort={sort}
-      onSortChange={(next) => setSort(next?.key === 'code' || next?.key === 'start' ? next : null)}
+      onSortChange={(next) => setSort(acceptClassSort(next))}
       onRowClick={(r) => void navigate(classPath(r.id))}
       emptyMessage={{
         title: 'Chưa có lớp',

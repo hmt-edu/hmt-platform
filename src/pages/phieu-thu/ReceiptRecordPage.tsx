@@ -17,7 +17,7 @@ import { Table } from '../../ui/Data';
 import { ReassignApproverDialog } from '../../features/approver-reassign/ReassignApproverDialog';
 import { useReassignState } from '../../features/approver-reassign/useReassign';
 import { ConfirmDialog, FormDialog, ReasonDialog, Summary } from '../../ui/Dialogs';
-import { Spinner, StateView } from '../../ui/Feedback';
+import { Alert, Spinner, StateView } from '../../ui/Feedback';
 import { Checkbox, TextField } from '../../ui/Field';
 import { Combobox, DateInput, MoneyInput, type ComboOption } from '../../ui/Inputs';
 import { Select, Tabs, type MenuItem } from '../../ui/Overlays';
@@ -42,6 +42,8 @@ import {
   rejectedByAccountant,
   type ReceiptDraft,
   approverHint,
+  approveSpotNote,
+  approvingOwnReceipt,
 } from './receiptRecord';
 import type { ReceiptRecord } from './receiptTypes';
 import {
@@ -157,6 +159,8 @@ function ReceiptView({ record }: { record: ReceiptRecord }) {
         ? 'Chờ Kế toán duyệt.'
         : null;
   const hasBusinessAction = hasAction || waitingCaption !== null;
+  const spotNote = approveSpotNote(record, can('duyet_quan_ly') || can('duyet_ke_toan'));
+  const approvingOwn = approvingOwnReceipt(record, claims?.userId);
   // Dòng chặn trình (canvas TC02_nhap_xem_ql_khoa, _ql_thieu_quyen, _chua_ql; GHI_CHU mục 9): người duyệt dự kiến theo đúng hàm mà lúc Trình dùng.
   const expected = useReceiptExpectedApprover(
     record.id,
@@ -579,6 +583,8 @@ function ReceiptView({ record }: { record: ReceiptRecord }) {
                   Lưu hoặc Huỷ rồi mới trình quản lý.
                 </span>
               )}
+              {/* Soi UX BH dòng 13: chữ trạng thái ở đầu hàng, nút duyệt không hiện đúng chỗ nút vừa bấm. */}
+              {spotNote && <span className="text-caption text-fg-label">{spotNote}</span>}
               {can('duyet_quan_ly') && (
                 <Button
                   variant="primary"
@@ -862,6 +868,11 @@ function ReceiptView({ record }: { record: ReceiptRecord }) {
             .finally(() => setBusy(null));
         }}
       >
+        {approvingOwn && (
+          <Alert tone="warning" title="Bạn đang duyệt phiếu thu chính mình lập.">
+            Đọc lại số tiền và đơn hàng trước khi xác nhận.
+          </Alert>
+        )}
         <Summary
           rows={[
             { label: 'Phiếu thu', value: record.code },

@@ -6,7 +6,8 @@ import { Tag, type TagTone } from '../../ui/Data';
 import { Button } from '../../ui/Button';
 import type { ListConfig } from '../../list/types';
 import type { LeadCatalogs } from '../lead/useCatalogs';
-import type { UpsaleRow } from './upsaleTypes';
+import { upsaleEndText, type UpsaleRow } from './upsaleTypes';
+import { FromLink } from '../../layout/FromLink';
 
 export const UPSALE_SCREEN_CODE = 'TT-01';
 
@@ -41,7 +42,15 @@ export function buildUpsaleConfig(
         label: 'Phiếu',
         locked: true,
         primary: true,
-        render: (r) => <span className="font-medium">{r.code}</span>,
+        // Soi UX CSKH vòng hai dòng 4: mã là liên kết (Tab tới, Enter mở) và không gãy dòng, như danh sách ticket.
+        render: (r) => (
+          <FromLink
+            to={`/crm/tai-tuc/${r.id}`}
+            className="font-medium whitespace-nowrap text-link hover:underline"
+          >
+            {r.code}
+          </FromLink>
+        ),
       },
       {
         key: 'student',
@@ -70,7 +79,7 @@ export function buildUpsaleConfig(
       {
         key: 'end',
         label: 'Hết giờ dự kiến',
-        render: (r) => (r.expected_end_date ? formatDate(r.expected_end_date) : MUTED),
+        render: (r) => upsaleEndText(r.hours_left, r.expected_end_date, formatDate) ?? MUTED,
       },
       { key: 'owner', label: 'Phụ trách', render: (r) => r.owner_name ?? 'chưa giao' },
       {

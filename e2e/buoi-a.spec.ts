@@ -95,12 +95,12 @@ test('BUOI-03: ghi trạng thái trung tâm, Lưu, tải lại vẫn còn; khôn
   await expect(page.getByText('Đã ghi 0/3 học sinh')).toBeVisible();
   await pickOption(
     page,
-    page.getByRole('combobox', { name: `Trung tâm điểm danh · ${seed.names[0]}` }),
+    page.getByRole('combobox', { name: `Vận hành · ${seed.names[0]}` }),
     'Có mặt',
   );
   await expect(page.getByText('Chưa lưu', { exact: true })).toBeVisible();
   await page.getByRole('button', { name: 'Lưu', exact: true }).click();
-  await expect(page.getByText('Đã lưu điểm danh vận hành', { exact: true })).toBeVisible();
+  await expect(page.getByText('Đã lưu điểm danh vận hành 1 em', { exact: true })).toBeVisible();
   await page.reload();
   await expect(page.getByText('Đã ghi 1/3 học sinh')).toBeVisible();
 });

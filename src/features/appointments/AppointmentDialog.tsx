@@ -85,6 +85,8 @@ function AppointmentForm({
   const [time, setTime] = useState('');
   const [ownerId, setOwnerId] = useState(reschedule?.ownerId ?? claims?.userId ?? '');
   const [note, setNote] = useState('');
+  // Giờ mở hộp, để báo «giờ này đã qua» (không gọi Date.now khi vẽ).
+  const [openedAt] = useState(() => Date.now());
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -210,6 +212,13 @@ function AppointmentForm({
           selected={parseTime(time) !== null ? time : null}
           onPick={setTime}
         />
+        {/* Soi UX 22/12 (TS-L8 dòng 45): tạo hẹn 08:00 lúc 14:10 không báo gì, lịch hiện «Quá hạn» ngay. */}
+        {when !== null && when.getTime() < openedAt && (
+          <p role="status" className="text-caption text-on-warning-subtle">
+            Giờ này đã qua: lịch hẹn sẽ hiện Quá hạn ngay. Nếu đã gọi rồi, ghi liên hệ thay vì tạo
+            lịch hẹn.
+          </p>
+        )}
         <Field label="Người phụ trách" required>
           {(field) =>
             canAssign ? (
