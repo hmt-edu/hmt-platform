@@ -20,9 +20,10 @@ describe('Breadcrumbs', () => {
     );
     const items = screen.getAllByRole('listitem');
     expect(items[0]?.className).toContain('shrink-0');
-    expect(items[2]?.className).toContain('min-w-0');
+    // Dòng 164: mục cha có bề rộng tối thiểu, không co về 0 thành mục trống.
+    expect(items[2]?.className).toContain('min-w-16');
     expect(items[2]?.className).not.toContain('shrink-0');
-    expect(items[3]?.className).toContain('shrink-[0.1]');
+    expect(items[3]?.className).toContain('shrink-[0.5]');
     expect(screen.getByText('Học sinh').getAttribute('aria-current')).toBe('page');
   });
 });
