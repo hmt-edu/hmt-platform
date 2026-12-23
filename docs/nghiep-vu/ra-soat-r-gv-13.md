@@ -39,3 +39,9 @@ Mã cũ (`legacy_ref`) nạp từ Sheet có dữ liệu cá nhân: học sinh «
 - **Còn hở, chưa sửa:** đọc thẳng `app.student`, `app.class`, `app.enrollment` qua API vẫn ra `legacy_ref`, `search_text` của em, lớp được phân công. Không thu quyền cột được vì `search_records`, `legacy_hours_reconciliation` và nhiều hàm chạy bằng quyền người gọi đọc các cột này; cần PR riêng (chuyển các hàm đó sang `security definer` rồi mới thu quyền cột).
 - Bài kiểm: `supabase/tests/database/1011_giao_vien_khong_thay_ma_cu.test.sql`.
 - Cách sửa: migration sửa thẳng trên thân hàm đang chạy (`pg_get_functiondef`). Mỗi chỗ thay phải khớp đúng một lần, không thì dừng. Như vậy giữ được bản của migration khác (981, 1010).
+
+## 5. «Lớp của tôi» tìm theo mã cũ (migration 1014, 23/12/2026)
+
+- `app.teacher_my_classes` (cổng Giáo viên) tìm theo `search_text` của lớp. Lớp riêng có mã cũ «LR-SĐT|họ tên|ngày sinh-môn», nên giáo viên gõ SĐT phụ huynh là ra lớp. Nay tìm theo mã lớp và tên lớp (môn + khối), không theo `search_text`.
+- `session_list`, `session_group_counts`, `session_pending_list`, `session_pending_group_counts`, `attendance_board` mở đầu bằng `app.session_read_scope()`. Hàm này chặn phạm vi khác TOAN_HE_THONG, CO_SO, nên giáo viên, trợ giảng (mặc định DUOC_PHAN_CONG) không gọi được. Không sửa các hàm đó.
+- Bài kiểm: `supabase/tests/database/1014_gv_lop_cua_toi_khong_do_ma_cu.test.sql` (vai giáo viên và Sale).
