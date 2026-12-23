@@ -234,7 +234,7 @@ export function SessionRecordPage() {
             canWrite
           />
         }
-        menu={menu.length > 0 ? { label: 'Thêm thao tác', items: menu } : undefined}
+        menu={menu.length > 0 ? { label: 'Hành động', items: menu } : undefined}
         businessActions={
           <span className="flex flex-wrap items-center gap-2">
             {canClose && (
