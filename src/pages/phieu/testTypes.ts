@@ -12,7 +12,10 @@ export type TestRow = {
   student_code: string;
   student_name: string;
   student_birth_year: number | null;
-  parent_name: string;
+  /** Mig 1002 (R-GV-13): null khi người xem chỉ có phạm vi được phân công (giáo viên, trợ giảng chấm). */
+  parent_name: string | null;
+  /** Mig 1002 (Soi UX TS 42): SĐT phụ huynh để gọi nhắc test; null với giáo viên, trợ giảng chấm (R-GV-13). */
+  parent_phone: string | null;
   subject_code: string;
   grade_code: string;
   mode_code: string;

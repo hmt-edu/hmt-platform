@@ -18,7 +18,7 @@ function valuesOf(cond: Condition): string[] {
 
 /**
  * Tìm theo mã lớp hoặc mã cũ (R-LOP-15). Nhóm lọc nhanh "Tình trạng duyệt" và "Tình trạng vận hành" (cùng nhóm là HOẶC).
- * Điều kiện nâng cao: cơ sở, môn, khối, phân loại, hình thức tổ chức (là). Phân loại Cơ bản/Nâng cao khớp cả lớp riêng cùng cấp (mig 775). Điều kiện "khác" máy chủ chưa hiểu nên bỏ qua.
+ * Điều kiện nâng cao: cơ sở, môn, khối, phân loại, hình thức tổ chức, giáo viên, thứ, phòng (là; ba khoá sau là khung giờ đang dùng, mig 1016). Phân loại Cơ bản/Nâng cao khớp cả lớp riêng cùng cấp (mig 775). Điều kiện "khác" máy chủ chưa hiểu nên bỏ qua.
  */
 export function buildClassFilters(state: ListState): ClassFilters {
   const filters: ClassFilters = {};
@@ -37,6 +37,9 @@ export function buildClassFilters(state: ListState): ClassFilters {
     else if (cond.field === 'grade') filters.grade_code = values[0];
     else if (cond.field === 'type') filters.class_type_code = values[0];
     else if (cond.field === 'org') filters.org_code = values[0];
+    else if (cond.field === 'teacher') filters.teacher_id = values[0];
+    else if (cond.field === 'weekday') filters.weekday = Number(values[0]);
+    else if (cond.field === 'room') filters.room_id = values[0];
   }
   // Giá trị cũ «Phân loại = Lớp riêng» (Favorites đã lưu) nghĩa là Hình thức tổ chức Lớp riêng. Gửi bằng org_code để mở nhóm
   // «Phân loại» (thêm class_type_code của nhóm) không ghi đè mất điều kiện này (Ra soát 01/12 20:16).
@@ -45,6 +48,13 @@ export function buildClassFilters(state: ListState): ClassFilters {
     filters.org_code = 'RIENG';
   }
   return filters;
+}
+
+/** Cơ sở để lấy danh sách Giáo viên, Phòng cho bộ lọc: cơ sở đang xem, không có thì cơ sở đã chọn trong Lọc nâng cao. */
+export function classOptionBranch(viewBranch: string | null | undefined, state: ListState): string {
+  if (viewBranch) return viewBranch;
+  const cond = state.conditions.find((c) => c.field === 'branch' && c.op === 'eq');
+  return cond ? (valuesOf(cond)[0] ?? '') : '';
 }
 
 /** Khoá nhóm «Phân loại» của một dòng, khớp khoá máy chủ: cấp thật; lớp riêng chưa có cấp ở nhóm riêng. */
@@ -56,10 +66,12 @@ export function classTypeGroupKey(r: {
   return r.private_type_code ?? r.class_type_code;
 }
 
+/** Cột sắp được ở máy chủ (mig 1015, Soi UX Đào tạo dòng 11): Mã lớp, Môn, Cơ sở, Sĩ số, Khai giảng. */
+const SORTABLE_CLASS_KEYS = ['code', 'subject', 'branch', 'size', 'start'];
+
 export function classSortParam(key: string | null, direction: 'asc' | 'desc' | null): string {
-  if (key === 'code' && direction === 'desc') return 'code_desc';
-  if (key === 'start' && direction === 'desc') return 'start_desc';
-  return 'code_asc';
+  if (key === null || direction === null || !SORTABLE_CLASS_KEYS.includes(key)) return 'code_asc';
+  return `${key}_${direction}`;
 }
 
 /** Trường nhóm của giao diện Lớp (khoá cấu hình) → tên trường của app.class_group_counts. */

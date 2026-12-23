@@ -46,3 +46,19 @@ describe('R-CRM-43: biểu mẫu ghi nhận liên hệ', () => {
     ]);
   });
 });
+
+// Soi UX 22/12 (KH dòng 6, mig 981): kết quả có cờ «bắt buộc hẹn lại» (vd Hẹn gọi lại) thì phải hẹn lần sau.
+describe('kết quả bắt buộc hẹn lại', () => {
+  it('chọn Hẹn gọi lại mà không hẹn ngày giờ: chặn', () => {
+    expect(contactErrors({ ...ok, result: 'HEN_GOI_LAI' }, null, NOW, true).next).toBe(
+      'Kết quả này cần hẹn lần sau: chọn ngày và giờ gọi lại.',
+    );
+  });
+  it('có ngày giờ hợp lệ thì qua; kết quả không có cờ thì vẫn không bắt buộc', () => {
+    const later = new Date(NOW.getTime() + 3_600_000);
+    expect(contactErrors({ ...ok, nextDate: later, nextTime: '15:00' }, later, NOW, true)).toEqual(
+      {},
+    );
+    expect(contactErrors(ok, null, NOW, false)).toEqual({});
+  });
+});

@@ -42,6 +42,9 @@ create function pg_temp.sched(p_text text, p_from date) returns jsonb language s
 create function pg_temp.cutover() returns date language sql stable as $$ select app.get_setting('opening_balance_date')::date $$;
 grant execute on all functions in schema pg_temp to public;
 
+-- Mig 1012 (R-GV-13): người dùng không còn đọc thẳng cột mã cũ, chữ tìm của học sinh, lớp, ghi danh. Bài này soát kết quả nạp
+-- bằng các cột đó nên cấp lại trong giao dịch của bài (rollback là mất). Quyền thật kiểm ở bài 1012.
+grant select (legacy_ref, search_text) on app.student, app.class, app.enrollment to authenticated;
 set local role authenticated;
 
 -- ================= Tham số mốc nạp (Q-200) =================

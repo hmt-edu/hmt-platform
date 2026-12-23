@@ -1,6 +1,6 @@
 // Cấu hình màn Học sinh của lớp (LOP-09, khuôn K03 danh sách): cột theo canvas 9933 khung LOP09. Tìm, lọc, sắp xếp, phân trang ở máy chủ.
 import { FromLink } from '../../layout/FromLink';
-import { formatDate } from '../../lib/format';
+import { formatDate, formatNumber } from '../../lib/format';
 import type { ListConfig } from '../../list/types';
 import { Tag } from '../../ui/Data';
 import { legacyHoldLabel } from '../ghi-danh/useLegacyHoldFrom';
@@ -105,7 +105,29 @@ export function buildClassStudentsConfig(opts: {
         label: 'Giờ còn',
         numeric: true,
         sortable: true,
-        render: (r) => r.hours_left,
+        // Mig 980: giờ còn ≤ ngưỡng upsale thì tô cảnh báo.
+        render: (r) =>
+          r.below_threshold ? (
+            <Tag tone="warning">{formatNumber(r.hours_left)}</Tag>
+          ) : (
+            formatNumber(r.hours_left)
+          ),
+      },
+      {
+        key: 'expected_end',
+        label: 'Hết giờ dự kiến',
+        render: (r) =>
+          r.end_date ? (
+            '—'
+          ) : (
+            <span className="tabular">
+              {r.expected_end
+                ? formatDate(r.expected_end)
+                : r.hours_left > 0
+                  ? 'Chưa có lịch'
+                  : '—'}
+            </span>
+          ),
       },
     ],
     quickGroups: [

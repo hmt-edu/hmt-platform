@@ -178,7 +178,7 @@ test('Bản "Đã gộp" ẩn mặc định, hiện khi chọn Trạng thái b�
   await openLeads(page, setup.sale, setup.mark);
   await expect(list(page).getByText(seeded.names.over)).toBeVisible();
   await expect(list(page).getByText(seeded.names.merged)).toHaveCount(0);
-  await pickFilters(page, ['Hiện cả lead đã gộp (chỉ xem, không sửa được)']);
+  await pickFilters(page, ['Gồm cả lead đã gộp']);
   await showAllColumns(page);
   await expect(list(page).getByText(seeded.names.merged)).toBeVisible();
   await expect(list(page).getByText(/^vào LD/)).toBeVisible();
@@ -347,7 +347,7 @@ test('Huỷ lead hàng loạt có lý do, «Thùng rác» hiện lead đã huỷ
   await dialog.getByRole('button', { name: 'Huỷ lead', exact: true }).click();
   await expect(page.getByText('Đã huỷ 2 lead.').first()).toBeVisible();
   await expect(list(page).getByText(seeded.names.giaoA)).toHaveCount(0);
-  await pickFilters(page, ['Thùng rác']);
+  await pickFilters(page, ['Chỉ Thùng rác']);
   await showAllColumns(page);
   await expect(list(page).getByText(seeded.names.giaoA)).toBeVisible();
   await expect(list(page).getByText('Nhập thử hai lần').first()).toBeVisible();

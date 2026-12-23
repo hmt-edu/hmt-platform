@@ -239,9 +239,16 @@ export function buildLeadConfig(
       {
         key: 'status',
         label: 'Trạng thái bản ghi',
+        // Soi UX TS dòng 10: tick cả hai thì không rõ kết quả (Thùng rác đã gồm Đã gộp). Chỉ chọn một: không chọn là lead Đang dùng.
+        single: true,
         options: [
-          { value: 'merged', label: 'Hiện cả lead đã gộp (chỉ xem, không sửa được)' },
-          { value: 'trash', label: 'Thùng rác', hint: 'chỉ lead Đã gộp và Đã huỷ' },
+          { value: 'active', label: 'Chỉ lead đang dùng', hint: 'như khi không chọn gì' },
+          {
+            value: 'merged',
+            label: 'Gồm cả lead đã gộp',
+            hint: 'lead đã gộp chỉ xem, không sửa được',
+          },
+          { value: 'trash', label: 'Chỉ Thùng rác', hint: 'chỉ lead Đã gộp và Đã huỷ' },
         ],
       },
     ],

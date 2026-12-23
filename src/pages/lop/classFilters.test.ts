@@ -3,6 +3,7 @@ import type { ListState } from '../../list/types';
 import {
   buildClassFilters,
   classGroupFilter,
+  classOptionBranch,
   classSortParam,
   classTypeGroupKey,
   OFF_QUICK_VALUE,
@@ -90,6 +91,13 @@ describe('Bộ lọc danh sách lớp (LOP-01)', () => {
     expect(classSortParam('code', 'desc')).toBe('code_desc');
     expect(classSortParam('start', 'desc')).toBe('start_desc');
   });
+  it('sắp xếp theo Môn, Cơ sở, Sĩ số, Khai giảng hai chiều (mig 1015); cột khác về mặc định', () => {
+    expect(classSortParam('subject', 'asc')).toBe('subject_asc');
+    expect(classSortParam('branch', 'desc')).toBe('branch_desc');
+    expect(classSortParam('size', 'desc')).toBe('size_desc');
+    expect(classSortParam('start', 'asc')).toBe('start_asc');
+    expect(classSortParam('teacher', 'asc')).toBe('code_asc');
+  });
 });
 
 describe('scheduleSlots (lịch học ở danh sách Lớp, T13 một ô một thông tin)', () => {
@@ -132,5 +140,29 @@ describe('chip «Lệch lịch» (D2b)', () => {
       schedule_off: true,
     });
     expect(buildClassFilters(empty)).toEqual({});
+  });
+});
+
+describe('Lọc theo Giáo viên, Thứ, Phòng (Soi UX Đào tạo dòng 6)', () => {
+  it('gửi teacher_id, weekday (số), room_id', () => {
+    const state: ListState = {
+      ...empty,
+      conditions: [
+        { id: '1', field: 'teacher', op: 'eq', value: 'gv-1' },
+        { id: '2', field: 'weekday', op: 'eq', value: '1' },
+        { id: '3', field: 'room', op: 'eq', value: 'p-1' },
+      ],
+    };
+    expect(buildClassFilters(state)).toEqual({ teacher_id: 'gv-1', weekday: 1, room_id: 'p-1' });
+  });
+
+  it('danh sách Giáo viên, Phòng lấy theo cơ sở đang xem, không có thì cơ sở đã lọc', () => {
+    const state: ListState = {
+      ...empty,
+      conditions: [{ id: '1', field: 'branch', op: 'eq', value: 'cs-2' }],
+    };
+    expect(classOptionBranch('cs-1', state)).toBe('cs-1');
+    expect(classOptionBranch(null, state)).toBe('cs-2');
+    expect(classOptionBranch(null, empty)).toBe('');
   });
 });
