@@ -78,8 +78,8 @@ describe('bộ lọc danh sách Báo giá', () => {
 
   it('Soi UX BH dòng 2: mặc định mã mới nhất lên đầu, có mũi tên trên cột Mã', () => {
     expect(QUOTE_DEFAULT_SORT).toEqual({ key: 'code', direction: 'desc' });
-    expect(quoteSortParam(QUOTE_DEFAULT_SORT)).toBe('created_desc');
-    expect(quoteSortParam({ key: 'code', direction: 'asc' })).toBe('created_asc');
+    expect(quoteSortParam(QUOTE_DEFAULT_SORT)).toBe('code_desc');
+    expect(quoteSortParam({ key: 'code', direction: 'asc' })).toBe('code_asc');
   });
 
   it('bấm cột Mã đổi chiều qua lại, không rơi về «không sắp»', () => {
