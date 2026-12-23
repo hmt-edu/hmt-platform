@@ -73,6 +73,8 @@ test('KH-01 → KH-02: tìm phụ huynh theo SĐT, mở bản ghi, thấy hai co
     .click();
   await expect(page.getByText('Chưa có con đang học').first()).toBeVisible();
   await expect(page.getByRole('group', { name: 'Làm nhanh' })).toBeVisible();
+  // Canvas a8d7 KH02_360: dòng «Nhu cầu» chỉ đọc, lấy từ cơ hội mới nhất (phụ huynh giả có thể chưa có cơ hội: «—»).
+  await expect(page.getByText('Nhu cầu', { exact: true }).first()).toBeVisible();
   await expectAccessible(page);
   await page.getByRole('tab', { name: 'Các con' }).click();
   await expect(page.getByText(`Em E2EKH ${suffix(testInfo.project.name)} 1`)).toBeVisible();
