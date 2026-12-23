@@ -551,7 +551,8 @@ function OpportunityView({ record }: { record: OppRecord }) {
                           )
                         : 'Chưa có'
                     }
-                    className={`${INPUT_CLASS} w-72 pr-8`}
+                    // Soi UX TS dòng 33: tên Sub-stage dài («L5B Đồng ý tham gia test») cắt có «…», không cắt cụt chữ.
+                    className={`${INPUT_CLASS} w-72 pr-8 text-ellipsis`}
                   />
                   <Icon
                     name="forbidden"
