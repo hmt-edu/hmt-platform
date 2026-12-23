@@ -15,7 +15,7 @@ declare
   v_def text := pg_get_functiondef(v_fn);
   v_old constant text := $o$'legacy_ref', e.legacy_ref,$o$;
   -- Luật (mig 1030): hồ sơ ghi danh chỉ trả phần mã của mã cũ, không trả SĐT, họ tên, ngày sinh trong mã cũ.
-  v_new constant text := $n$'legacy_ref', app.legacy_ref_safe(e.legacy_ref), -- Mig 1030: chỉ phần mã của mã cũ$n$;
+  v_new constant text := $n$'legacy_ref', app.legacy_ref_safe(e.legacy_ref) /* Mig 1030: chỉ phần mã của mã cũ */,$n$;
   v_n integer := (length(v_def) - length(replace(v_def, v_old, ''))) / length(v_old);
 begin
   if v_n <> 1 then

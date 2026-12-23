@@ -97,5 +97,10 @@ select ok(coalesce(pg_temp.rec_ref('0901030009|Em Giả Năm|2011-01-01'), '') n
 -- Đúng: mã cũ là mã thật thì hồ sơ vẫn trả nguyên.
 select is(pg_temp.rec_ref('HS1030-1'), 'GD1030-OK', 'Mã ghi danh cũ là mã thật: hồ sơ trả nguyên');
 
+-- Lỗi bản đầu #1784 (bài 113 đỏ): chú thích trong chỗ thay nuốt phần còn lại của dòng; các trường cùng dòng vẫn phải có.
+select is(app.enrollment_record((select e.id from app.enrollment e join app.student s on s.id = e.student_id
+                                  where s.legacy_ref = 'HS1030-1' limit 1)) -> 'enrollment' ->> 'status_code', 'DANG_HOC',
+          'Hồ sơ ghi danh vẫn trả tình trạng (trường cùng dòng với mã cũ)');
+
 select * from finish();
 rollback;
