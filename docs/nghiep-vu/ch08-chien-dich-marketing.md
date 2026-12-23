@@ -4,7 +4,7 @@ Luật R-CRM-11 (anh Trường chốt 19/11/2026): mọi vai trò vào được 
 
 | Hàm | Ai gọi | Làm gì |
 |---|---|---|
-| `app.list_campaigns(bộ lọc, số dòng, bỏ qua)` | mọi người dùng cổng CRM | `{total, rows[{id, name, starts_on, ends_on, is_active, lead_count, opportunity_count, enrolled_count, created_by_name, can_toggle}]}` (mig 1051: `opportunity_count` cơ hội đang dùng của lead gắn, `enrolled_count` cơ hội đã chốt L8 như BC-02); lọc `q` (tên), `status` (DANG_DUNG, NGUNG); phân trang máy chủ |
+| `app.list_campaigns(bộ lọc, số dòng, bỏ qua)` | mọi người dùng cổng CRM | `{total, rows[{id, name, starts_on, ends_on, is_active, lead_count, opportunity_count, enrolled_count, created_by_name, can_toggle}]}` (mig 1051, đếm như BC-02 bản mig 896: `opportunity_count` cơ hội NEW đang dùng của lead gắn, không đếm Renew; `enrolled_count` số lead có cơ hội gốc hoặc Renew ở L8, mỗi lead một lần); lọc `q` (tên), `status` (DANG_DUNG, NGUNG); phân trang máy chủ |
 | `app.create_campaign(tên, bắt đầu, kết thúc)` | mọi người dùng cổng CRM | tạo chiến dịch; lỗi HMT_CHIEN_DICH_TEN, HMT_CHIEN_DICH_TRUNG, HMT_CHIEN_DICH_NGAY_SAI |
 | `app.set_campaign_active(id, bật)` | Admin hoặc người tạo | Ngừng, Dùng lại |
 | `app.update_campaign(id, tên, bắt đầu, kết thúc)` (mig 1051) | Admin hoặc người tạo | sửa tên và ngày chạy; lỗi như tạo, tên trùng tính với chiến dịch khác |
