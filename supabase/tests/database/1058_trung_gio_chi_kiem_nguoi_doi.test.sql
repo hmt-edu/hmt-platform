@@ -121,13 +121,15 @@ create function pg_temp.b1(p_key text) returns uuid language sql stable security
   select id from app.class_session where class_id = pg_temp.c(p_key) and session_no = 1 $$;
 create function pg_temp.upd(p_key text, p_set text) returns void language plpgsql security definer as $$
 begin execute format('update app.class_session set %s where id = %L', p_set, pg_temp.b1(p_key)); end $$;
--- Dữ liệu cũ (nạp trước mig 808): ghi thẳng, không chạy trigger (session_replication_role = replica, như bài 1051). Không dùng
--- ALTER TABLE … disable trigger: bảng còn sự kiện trigger AFTER đang chờ trong giao dịch thì ALTER bị từ chối.
+-- Dữ liệu cũ (nạp trước mig 808): ghi thẳng, tắt tạm trigger kiểm trùng giờ. Chạy hết sự kiện trigger hoãn trước (set constraints all
+-- immediate): ALTER TABLE bị từ chối khi bảng còn sự kiện trigger chờ trong giao dịch. Không dùng session_replication_role: vai chạy
+-- kiểm thử không phải superuser.
 create function pg_temp.legacy(p_key text, p_set text) returns void language plpgsql security definer as $$
 begin
-  perform set_config('session_replication_role', 'replica', true);
+  set constraints all immediate;
+  alter table app.class_session disable trigger class_session_staff_clash_upd;
   perform pg_temp.upd(p_key, p_set);
-  perform set_config('session_replication_role', 'origin', true);
+  alter table app.class_session enable trigger class_session_staff_clash_upd;
 end $$;
 grant execute on all functions in schema pg_temp to public;
 
