@@ -69,6 +69,7 @@ const BAR_SEGMENTS = [
 ] as const;
 
 // Phiếu chỉ có giờ bắt đầu: khối trên lưới Lịch vẽ cao một giờ, chỉ để hiển thị (không lưu).
+const CALENDAR_SCROLL_PX = 560; // allow-number: chiều cao vùng lịch Ngày, Tuần theo khung SOI2_TS05_lich_tuan
 const EVENT_MINUTES = 60; // allow-number: độ cao hiển thị của một phiếu trên lưới Lịch
 const MS_PER_MINUTE = 60_000; // allow-number: số mili giây trong một phút
 const CALENDAR_START_HOUR = 7; // allow-number: giờ đầu của lưới Lịch
@@ -468,6 +469,8 @@ export function TestListPage() {
             anchor={anchor}
             onAnchorChange={setAnchor}
             startHour={CALENDAR_START_HOUR}
+            // Soi UX 2 (khung SOI2_TS05_lich_tuan): lưới cuộn trong khung, mở sẵn ở giờ phiếu sớm nhất.
+            scrollHeight={CALENDAR_SCROLL_PX}
             endHour={CALENDAR_END_HOUR}
             now={new Date()}
             renderDetail={(event) => {

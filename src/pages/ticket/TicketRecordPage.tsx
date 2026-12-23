@@ -36,6 +36,7 @@ import { TaskRouteNote } from '../phieu/TaskRouteNote';
 import { createTicketTask, submitTicketTask, useTaskFields } from '../phieu/useTaskCreate';
 import { TASK_STATUS_LABEL, TASK_TYPE_LABEL } from '../phieu/taskLabels';
 import { groupsOf, subgroupsOf } from './ticketCreate';
+import { ticketStepLockedReason } from './ticketTransitions';
 import { OPEN_TASK_STATUSES, statusBanner, statusDialogSpec } from './statusDialog';
 import { taskFeatureOffMessage } from '../phieu/taskFeature';
 import { ticketTimeline } from './ticketTimeline';
@@ -130,7 +131,16 @@ export function TicketRecordPage() {
         .options('TICKET_STATUS')
         // Canvas CSN-03: Huỷ là nhánh khác (ghi ở dòng chú), không nằm trên thanh; ticket đã huỷ vẫn hiện bước của nó.
         .filter((o) => o.value !== 'DA_HUY' || record.data?.ticket.status_code === 'DA_HUY')
-        .map((o) => ({ code: o.value, label: o.label })),
+        // Soi UX CSKH dòng 9: bước sai cặp chuyển (AS-02) khoá kèm lý do, không mở hộp thoại rồi mới bị máy chủ chặn.
+        .map((o) => {
+          const from = record.data?.ticket.status_code ?? '';
+          const lockedReason = ticketStepLockedReason(
+            from,
+            o.value,
+            (code) => catalogs.name('TICKET_STATUS', code) ?? code,
+          );
+          return { code: o.value, label: o.label, ...(lockedReason ? { lockedReason } : {}) };
+        }),
     [catalogs, record.data],
   );
   const entries = useMemo(
@@ -558,6 +568,7 @@ export function TicketRecordPage() {
           current: ticket.status_code,
           forwardOnly: false,
           onSelect: onStage,
+          onLockedClick: (_step, reason) => toast({ tone: 'warning', title: reason }),
         }}
         stageShowCode={false}
         stageNote="Nhánh khác: Huỷ (kèm lý do). Ticket không tự đóng."

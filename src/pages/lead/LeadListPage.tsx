@@ -658,6 +658,11 @@ export function LeadListPage() {
           exportCapped
             ? `Khớp ${formatNumber(matchTotal)} lead; mỗi lần chỉ xuất tối đa ${formatNumber(exportTotal)} dòng đầu theo thứ tự đang sắp. `
             : ''
+        }${
+          // Ra soát 13:57 23/12 (#1797): máy chủ bỏ dòng đã chọn không còn khớp bộ lọc, nên nói trước file có thể ít hơn.
+          exportSelected
+            ? 'Dòng đã chọn không còn khớp bộ lọc đang áp sẽ không có trong file. '
+            : ''
         }File có số điện thoại phụ huynh: chỉ lưu ở máy công việc, không gửi ra ngoài.`}
         description={
           selected.size > 0 ? (
