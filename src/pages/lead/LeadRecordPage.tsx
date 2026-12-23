@@ -46,6 +46,7 @@ import { Tag } from '../../ui/Data';
 import { ConfirmDialog, DuplicateDialog, ReasonDialog } from '../../ui/Dialogs';
 import { Alert, StateView, Spinner } from '../../ui/Feedback';
 import { INPUT_CLASS, TEXTAREA_CLASS } from '../../ui/Field';
+import { lockedFieldSize } from '../../ui/lockedFieldSize';
 import { Icon } from '../../ui/icons';
 import { DateInput } from '../../ui/Inputs';
 import { OptionalSelect } from '../../ui/OptionalSelect';
@@ -486,6 +487,10 @@ function LeadRecordView({ record }: { record: LeadRecord | null }) {
   }));
   const substageOptions = record ? selectableSubstages(catalogs, record.stage_code) : [];
   const lockedSubstage = record?.substage_code === SYSTEM_SUBSTAGE;
+  const lockedSubstageText = codeAndName(
+    SYSTEM_SUBSTAGE,
+    catalogs.name('LEAD_SUBSTAGE', SYSTEM_SUBSTAGE),
+  );
 
   const title = creating ? '' : [view.parent_name, view.student_name].filter(Boolean).join(' · ');
   useCrumbTail(creating ? 'Tạo mới' : title);
@@ -687,14 +692,13 @@ function LeadRecordView({ record }: { record: LeadRecord | null }) {
                   className="relative"
                   title="Nhóm con do hệ thống tự gắn khi tạo cơ hội thành công, không đổi được."
                 >
+                  {/* Soi UX Tuyển sinh dòng 68: ô khoá giãn theo chữ (tối thiểu w-60, không quá khung), không cắt «C4D Tạo cơ hội thành c…». */}
                   <input
                     readOnly
                     aria-label="Sub-stage"
-                    value={codeAndName(
-                      SYSTEM_SUBSTAGE,
-                      catalogs.name('LEAD_SUBSTAGE', SYSTEM_SUBSTAGE),
-                    )}
-                    className={`${INPUT_CLASS} w-60 pr-8`}
+                    value={lockedSubstageText}
+                    size={lockedFieldSize(lockedSubstageText)}
+                    className={`${INPUT_CLASS} w-auto min-w-60 max-w-full pr-8`}
                   />
                   <Icon
                     name="forbidden"
