@@ -1,6 +1,6 @@
 // BUOI-02, BUOI-12 giao diện DD2: Done tay liệt kê điều còn thiếu, Nhập thay chỉ Điểm danh · Duyệt và bắt buộc lý do. Máy tính (cổng CRM ưu tiên máy tính).
 import { expect, test } from '@playwright/test';
-import { PASSWORD, enterAs, pickOption } from './helpers';
+import { PASSWORD, enterAs, pickOption, sessionAction } from './helpers';
 import { seedAttendance, type AttendanceSeed } from './gv-diem-danh-seed';
 import { donBuoiCuCuaBai } from './nguoi-day-bai';
 
@@ -15,14 +15,18 @@ test.beforeAll(async ({}, testInfo) => {
   seed = await seedAttendance(testInfo.project.name);
 });
 
-test('BUOI-02: CSKH có Hoàn thành tay, không có Nhập thay; chưa đủ thì liệt kê còn thiếu', async ({
+test('BUOI-02: CSKH có Đánh dấu Done, không có Nhập thay; chưa đủ thì hộp liệt kê còn thiếu (khung BUOI02_done_thieu)', async ({
   page,
 }) => {
   await enterAs(page, 'cskh.cs5');
   await page.goto(`/crm/buoi-hoc/${seed.chot}`);
-  await expect(page.getByRole('button', { name: 'Nhập thay' })).toHaveCount(0);
-  await page.getByRole('button', { name: 'Hoàn thành tay' }).click();
-  await expect(page.getByText('Chưa chuyển Hoàn thành được. Còn thiếu:')).toBeVisible();
+  await page.getByRole('button', { name: 'Hành động' }).click();
+  await expect(page.getByRole('menuitem', { name: 'Nhập thay' })).toHaveCount(0);
+  await page.keyboard.press('Escape');
+  await page.getByRole('button', { name: 'Đánh dấu Done' }).click();
+  const dialog = page.getByRole('alertdialog', { name: 'Chưa đánh dấu Done được' });
+  await expect(dialog.getByText('Buổi này còn thiếu:')).toBeVisible();
+  await expect(dialog.getByRole('button', { name: 'Mở Điểm danh' })).toBeVisible();
 });
 
 test('BUOI-02: Trưởng cơ sở nhập thay điểm danh kèm lý do; bản ghi hiện lượt nhập thay', async ({
@@ -30,7 +34,7 @@ test('BUOI-02: Trưởng cơ sở nhập thay điểm danh kèm lý do; bản gh
 }) => {
   await enterAs(page, 'truongcs.cs5');
   await page.goto(`/crm/buoi-hoc/${seed.chot}`);
-  await page.getByRole('button', { name: 'Nhập thay' }).click();
+  await sessionAction(page, 'Nhập thay');
   const dialog = page.getByRole('dialog', { name: 'Nhập thay điểm danh' });
   const save = dialog.getByRole('button', { name: 'Lưu nhập thay' });
   await pickOption(

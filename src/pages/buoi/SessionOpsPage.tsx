@@ -165,8 +165,29 @@ function DetailFields({
   );
 }
 
+/** Trang /crm/diem-danh/buoi/:id: đầu trang + bảng điểm danh. */
 export function SessionOpsPage() {
   const { id } = useParams();
+  const s = useOpsSheet(id).data?.session;
+  useCrumbTail(s ? `Điểm danh · ${classLabel(s.subject_name, s.class_code)}` : null);
+  return id ? <AttendanceBoard sessionId={id} showHeader /> : null;
+}
+
+/**
+ * Bảng điểm danh vận hành của một buổi (khung SOI2_BUOI15): dùng ở trang riêng và ở tab «Điểm danh» của bản ghi buổi (khung SOI2_BUOI02_diem_danh).
+ * `showHeader`: hiện đầu trang (tên màn, tình trạng, lớp, giờ, liên kết về bản ghi buổi).
+ */
+export function AttendanceBoard({
+  sessionId,
+  showHeader = false,
+  trialIds,
+}: {
+  sessionId: string;
+  showHeader?: boolean | undefined;
+  /** Em học thử (bản ghi buổi đã có cờ này): dòng ghi thêm thẻ «Học thử». */
+  trialIds?: ReadonlySet<string> | undefined;
+}) {
+  const id = sessionId;
   const query = useOpsSheet(id);
   const record = useSessionRecord(id);
   const supabase = useDb();
@@ -180,8 +201,6 @@ export function SessionOpsPage() {
   const [error, setError] = useState<string | null>(null);
   // Các lần lưu chạy nối nhau: bấm nhanh hai lần cùng một em thì lần sau luôn thắng.
   const queue = useRef<Promise<void>>(Promise.resolve());
-  const s = query.data?.session;
-  useCrumbTail(s ? `Điểm danh · ${classLabel(s.subject_name, s.class_code)}` : null);
 
   const overlay: StatusOverlay = pending.at === query.dataUpdatedAt ? pending.map : {};
   function setOverlay(f: (o: StatusOverlay) => StatusOverlay) {
@@ -321,23 +340,25 @@ export function SessionOpsPage() {
   );
 
   return (
-    <div className="flex flex-col gap-4 p-4">
-      <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
-        <h1 className="font-display text-h2">Điểm danh</h1>
-        <Tag tone={sessionTone(sess.status_code)}>{rec?.status_name ?? ''}</Tag>
-        <span className="flex flex-wrap items-center gap-x-2.5 text-body text-fg-muted">
-          <span className="font-semibold text-fg">
-            {classLabel(sess.subject_name, sess.class_code)}
+    <div className={cn('flex flex-col gap-4', showHeader && 'p-4')}>
+      {showHeader && (
+        <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
+          <h1 className="font-display text-h2">Điểm danh</h1>
+          <Tag tone={sessionTone(sess.status_code)}>{rec?.status_name ?? ''}</Tag>
+          <span className="flex flex-wrap items-center gap-x-2.5 text-body text-fg-muted">
+            <span className="font-semibold text-fg">
+              {classLabel(sess.subject_name, sess.class_code)}
+            </span>
+            <span>{sessionLine}</span>
           </span>
-          <span>{sessionLine}</span>
-        </span>
-        <FromLink
-          to={`/crm/buoi-hoc/${sess.id}`}
-          className="focus-ring ml-auto text-link hover:underline"
-        >
-          Về bản ghi buổi
-        </FromLink>
-      </div>
+          <FromLink
+            to={`/crm/buoi-hoc/${sess.id}`}
+            className="focus-ring ml-auto text-link hover:underline"
+          >
+            Về bản ghi buổi
+          </FromLink>
+        </div>
+      )}
 
       <section
         aria-label="Điểm danh"
@@ -420,6 +441,7 @@ export function SessionOpsPage() {
                 <div className="flex items-center gap-2">
                   <span className="text-caption text-fg-muted">{i + 1}</span>
                   <span className="font-semibold">{st.full_name}</span>
+                  {trialIds?.has(st.student_id) && <Tag tone="info">Học thử</Tag>}
                   <span className="ml-auto font-mono text-caption text-fg-muted">
                     {st.student_code}
                   </span>
@@ -459,6 +481,7 @@ export function SessionOpsPage() {
                     segment={segment(st)}
                     teacher={showTeacher ? teacherCell(st) : null}
                     note={noteButton(st)}
+                    trial={trialIds?.has(st.student_id) === true}
                     detail={showDetail(st) ? detail(st) : null}
                   />
                 ))}
@@ -479,7 +502,9 @@ function DesktopRow({
   teacher,
   note,
   detail,
+  trial,
 }: {
+  trial: boolean;
   index: number;
   st: OpsStudent;
   cols: number;
@@ -494,7 +519,9 @@ function DesktopRow({
         <td className="px-3 py-1.5 text-right text-fg-muted">{index}</td>
         <td className="px-3 py-1.5">
           <span className="flex flex-col leading-4">
-            <span className="font-medium">{st.full_name}</span>
+            <span className="font-medium">
+              {st.full_name} {trial && <Tag tone="info">Học thử</Tag>}
+            </span>
             <span className="font-mono text-caption text-fg-muted">{st.student_code}</span>
           </span>
         </td>
