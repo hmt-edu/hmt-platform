@@ -38,7 +38,9 @@ test('GD-02: mở hồ sơ ghi danh Bảo lưu dữ liệu cũ, thấy ngày b�
 }) => {
   await enterAs(page, 'cskh.cs5');
   await page.goto(`/crm/ghi-danh/${seed.waiting.id}`);
-  await expect(page.getByRole('heading', { level: 2, name: seed.waiting.code })).toBeVisible();
+  await expect(
+    page.getByRole('heading', { level: 1, name: new RegExp(`^${seed.waiting.code} · `) }),
+  ).toBeVisible();
   await expect(
     page
       .getByText('Bảo lưu (dữ liệu cũ) từ 02/11/2026 · chưa có ngày học lại', { exact: false })
