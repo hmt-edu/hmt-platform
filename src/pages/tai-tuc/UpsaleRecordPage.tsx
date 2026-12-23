@@ -25,7 +25,7 @@ import { ChangeUpsaleStageDialog } from './ChangeUpsaleStageDialog';
 import { CreateUpsaleOrderDialog } from './CreateUpsaleOrderDialog';
 import { upsaleEventEntries } from './upsaleEventEntries';
 import { lastAssignedAt, liveOrders, monthOf, NO_RENEW_STAGE } from './upsaleStages';
-import type { UpsaleRecord } from './upsaleTypes';
+import { upsaleEndText, type UpsaleRecord } from './upsaleTypes';
 import {
   changeUpsaleStage,
   useRefreshUpsaleRecord,
@@ -358,7 +358,7 @@ function UpsaleView({ record }: { record: UpsaleRecord }) {
             )}
             {field(
               'Ngày hết giờ dự kiến',
-              t.expected_end_date ? formatDate(t.expected_end_date) : '',
+              upsaleEndText(t.hours_left, t.expected_end_date, formatDate) ?? '',
             )}
             {field('Campaign', monthOf(t.expected_end_date))}
             {field(
