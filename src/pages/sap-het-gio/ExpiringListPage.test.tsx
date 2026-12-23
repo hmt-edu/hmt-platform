@@ -68,6 +68,14 @@ describe('UX-K02: ô cơ sở thanh trên lọc danh sách Sắp hết giờ', (
     expect(screen.getByText('Cơ sở: CS9')).toBeTruthy();
   });
 
+  it('Soi UX dòng 75: câu giải thích không chèn trên bảng, thu vào nút (i) «Cách tính»', () => {
+    seen.branch = 'b9';
+    show();
+    const tip = screen.getByRole('button', { name: 'Cách tính' });
+    expect(tip.getAttribute('title')).toMatch(/Mỗi dòng là một học sinh trong một lớp/);
+    expect(screen.queryByText(/Mỗi dòng là một học sinh trong một lớp/)).toBeNull();
+  });
+
   it('đang xem «Tất cả cơ sở»: không thêm cơ sở vào bộ lọc', () => {
     seen.branch = null;
     show();

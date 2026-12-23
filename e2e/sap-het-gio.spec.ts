@@ -114,8 +114,10 @@ test('GD-07: em còn 2 giờ hiện ở danh sách với tình trạng Sắp h�
   await expect(row).toContainText('Sắp hết giờ');
   await expect(row).toContainText(classCode);
   await expect(row).toContainText('2');
-  // Canvas GD07: câu giải thích đầu danh sách (ngưỡng lấy từ tham số) và cột Tình trạng đứng trước Phiếu tái tục.
-  await expect(page.getByText(/Mỗi dòng là một học sinh trong một lớp/)).toBeVisible();
+  // Canvas GD07: câu giải thích (ngưỡng lấy từ tham số) thu vào (i) «Cách tính» (Soi UX dòng 75); cột Tình trạng đứng trước Phiếu tái tục.
+  await page.getByRole('button', { name: 'Cách tính' }).click();
+  await expect(page.getByText(/Mỗi dòng là một học sinh trong một lớp/).last()).toBeVisible();
+  await page.keyboard.press('Escape');
   const headers = await page.getByRole('columnheader').allInnerTexts();
   expect(headers.findIndex((h) => h.includes('Tình trạng'))).toBeLessThan(
     headers.findIndex((h) => h.includes('Phiếu tái tục')),
