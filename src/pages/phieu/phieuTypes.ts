@@ -123,7 +123,7 @@ export const TASK_STATUS_LABEL: Record<string, string> = {
 export const LEVEL_ROLE_LABEL: Record<string, string> = {
   QUAN_LY_CO_SO: 'Trưởng cơ sở',
   QUAN_LY_CO_SO_DICH: 'Trưởng cơ sở mới',
-  KE_TOAN: 'Kế toán',
+  KE_TOAN: 'Kế toán (toàn công ty)', // Chat 15:47 22/12 (b): kế toán duyệt chung mọi cơ sở
 };
 export const TASK_FIELD_LABEL: Record<string, string> = {
   full_name: 'Họ tên phụ huynh',

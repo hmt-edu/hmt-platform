@@ -53,6 +53,8 @@ function EntryLink({
     <NavLink
       to={crmPath(entry.slug)}
       end
+      // Soi UX GD-07 (dòng 74): lối tắt không báo «trang hiện tại» cho trình đọc màn hình, chỉ mục gốc báo.
+      aria-current={entry.alias ? 'false' : 'page'}
       onClick={onNavigate}
       // Mục mở khung riêng (Báo cáo Khối Kinh doanh) ở tab mới, CRM vẫn giữ ở tab cũ (14.6).
       {...(entry.newTab ? { target: '_blank', rel: 'noopener' } : {})}

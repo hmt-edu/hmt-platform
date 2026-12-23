@@ -48,6 +48,8 @@ import {
   updateTicket,
   useTicketCategories,
   useTicketAssignees,
+  useComplaintSubjects,
+  useReclassDuePreview,
   updateTicketComplaint,
   useTicketRecord,
 } from './useTicketData';
@@ -108,7 +110,18 @@ export function TicketRecordPage() {
 
   const ticket = record.data?.ticket;
   const taskFields = useTaskFields(taskOpen && ticket?.business_type === 'CAP_NHAT_HO_SO');
-  const assignees = useTicketAssignees(ticket?.branch_id ?? null, assignOpen || complaintOpen);
+  const assignees = useTicketAssignees(ticket?.branch_id ?? null, assignOpen);
+  // Mig 1035: người bị khiếu nại gồm giáo viên, trợ giảng (giáo viên của lớp học sinh xếp trước).
+  const complaintSubjects = useComplaintSubjects(ticket?.id ?? null, complaintOpen);
+  const reclassDue = useReclassDuePreview(ticket?.id ?? null, reclass, reclassOpen);
+  // Mig 1035: đội đã chọn khai vai trò (TICKET_TEAM.extra.roles) thì chỉ hiện người có vai trò đó; chưa khai thì hiện mọi người.
+  const teamRoles = catalogs.rolesOf?.('TICKET_TEAM', team);
+  const assigneeChoices = (assignees.data ?? []).filter(
+    (p) =>
+      teamRoles === undefined ||
+      teamRoles.length === 0 ||
+      p.role_codes.some((r) => teamRoles.includes(r)),
+  );
   useCrumbTail(ticket?.code ?? '');
   const statusName = (code: string | null) => catalogs.name('TICKET_STATUS', code) ?? code ?? '';
   const steps: StageStep[] = useMemo(
@@ -1170,6 +1183,13 @@ export function TicketRecordPage() {
             />
           )}
         </Field>
+        {reclassDue.data && (
+          // Mig 1035 (Soi UX CSKH dòng 39): xem trước hạn mới trước khi lưu (cùng công thức với lúc lưu).
+          <p className="text-caption text-fg-muted">
+            Hạn phản hồi mới: {formatDateTime(reclassDue.data.response_due_at)} · Hạn xử lý mới:{' '}
+            {formatDateTime(reclassDue.data.resolve_due_at)}
+          </p>
+        )}
         {reclass.type !== ticket.ticket_type && (
           <TextAreaField
             label="Lý do"
@@ -1246,8 +1266,13 @@ export function TicketRecordPage() {
               label="Người bị khiếu nại"
               value={complaint.accused}
               onChange={(v) => setComplaint((c) => ({ ...c, accused: v }))}
-              options={(assignees.data ?? []).map(assigneeOption)}
-              placeholder={assignees.isPending ? 'Đang tải…' : 'Chưa chọn'}
+              options={(complaintSubjects.data ?? []).map((p) => ({
+                value: p.id,
+                label: [p.display_name, p.role_names.join(', '), p.teaches_student ? 'dạy em' : '']
+                  .filter((x) => x !== '')
+                  .join(' · '),
+              }))}
+              placeholder={complaintSubjects.isPending ? 'Đang tải…' : 'Chưa chọn'}
               {...f}
             />
           )}
@@ -1294,7 +1319,11 @@ export function TicketRecordPage() {
             <OptionalSelect
               label="Đội"
               value={team}
-              onChange={setTeam}
+              onChange={(v) => {
+                setTeam(v);
+                // Danh sách người đổi theo đội: bỏ người đã chọn để không giao nhầm người ngoài đội.
+                setAssignee('');
+              }}
               options={catalogs.options('TICKET_TEAM', ticket.team_code)}
               placeholder="Chưa chọn"
               {...f}
@@ -1307,7 +1336,7 @@ export function TicketRecordPage() {
               label="Người phụ trách"
               value={assignee}
               onChange={setAssignee}
-              options={(assignees.data ?? []).map(assigneeOption)}
+              options={assigneeChoices.map(assigneeOption)}
               placeholder={assignees.isPending ? 'Đang tải…' : 'Chưa giao'}
               {...f}
             />

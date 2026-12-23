@@ -107,7 +107,12 @@ export function buildLeadConfig(
       {
         key: 'source',
         label: 'Channel',
-        render: (r) => catalogs.name('SOURCE', r.source_code) ?? r.source_code,
+        // Kiểm staging 23/12 (TS dòng 2): «Facebook / Ads» gãy hai dòng ở bộ cột mặc định; tên kênh ngắn, giữ một dòng.
+        render: (r) => (
+          <span className="whitespace-nowrap">
+            {catalogs.name('SOURCE', r.source_code) ?? r.source_code}
+          </span>
+        ),
       },
       {
         key: 'medium',

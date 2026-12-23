@@ -2,12 +2,14 @@
 import type { MyClass } from './classesLogic';
 import { endsAt, startsAt, type MySession } from './todayLogic';
 
-export type TodayStatus = 'xong' | 'da_du' | 'con_thieu' | 'dang' | 'sap' | 'chua' | 'khac';
+export type TodayStatus =
+  'xong' | 'da_du' | 'con_thieu' | 'khong_em' | 'dang' | 'sap' | 'chua' | 'khac';
 
 export const TODAY_STATUS_TEXT: Record<Exclude<TodayStatus, 'khac'>, string> = {
   xong: 'Hoàn thành',
   da_du: 'Đã đủ',
   con_thieu: 'Còn thiếu',
+  khong_em: 'Không có em học',
   dang: 'Đang diễn ra',
   sap: 'Sắp diễn ra',
   chua: 'Chưa bắt đầu',
@@ -24,6 +26,8 @@ export function focusSessionId(rows: MySession[], now: Date): string | null {
 export function todayStatus(s: MySession, now: Date, focusId: string | null): TodayStatus {
   if (s.status_code === 'DONE') return 'xong';
   if (s.status_code !== 'DA_CHOT') return 'khac';
+  // Mig 1032: buổi đã chốt mà 0 em (vd em duy nhất đang Bảo lưu) không còn việc của giáo viên (máy chủ: fields.work = KHONG_CO_EM).
+  if (s.fields?.work?.code === 'KHONG_CO_EM') return 'khong_em';
   if (endsAt(s).getTime() <= now.getTime()) {
     // V2 (Ra soát 13/12): buổi đã làm đủ việc, chờ hệ thống tự Hoàn thành, không ghi «Còn thiếu» (máy chủ: fields.work = DA_DU).
     return s.fields?.work?.code === 'DA_DU' ? 'da_du' : 'con_thieu';

@@ -7,6 +7,7 @@ import { formatDate, formatMoney } from '../../lib/format';
 import {
   buildBusinessPayload,
   classChoices,
+  classOptionLabel,
   EMPTY_BUSINESS_DRAFT,
   FEE_TRANSFER_KINDS,
   HOLD_MODES,
@@ -393,13 +394,13 @@ export function BusinessTaskDialog({
             </>
           ) : (
             <>
-              <Field label="Lớp mới" required>
+              <Field label="Lớp mới">
                 {(f) => (
                   <OptionalSelect
                     label="Lớp mới"
                     value={draft.toClassId}
                     onChange={(v) => set({ toClassId: v, startDate: '' })}
-                    options={classes.map((c) => ({ value: c.id, label: c.code }))}
+                    options={classes.map((c) => ({ value: c.id, label: classOptionLabel(c) }))}
                     placeholder="Chọn lớp"
                     disabled={draft.enrollmentId === ''}
                     invalid={errors.toClassId !== undefined}

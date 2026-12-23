@@ -5,6 +5,7 @@ import {
   homeworkToGrade,
   sessionTarget,
   teachingTotals,
+  TODAY_STATUS_TEXT,
   todayStatus,
 } from './homeDashboardLogic';
 import type { MyClass } from './classesLogic';
@@ -48,6 +49,15 @@ describe('Trang chủ GV: trạng thái và nơi mở buổi', () => {
       fields: { work: { code: 'CON_THIEU', text: 'Còn thiếu', tone: 'warning' } },
     } as MySession;
     expect(todayStatus(partial, now, null)).toBe('con_thieu');
+  });
+
+  it('Mig 1032: buổi đã chốt mà 0 em (work = KHONG_CO_EM) ghi «Không có em học», không ghi Còn thiếu', () => {
+    const empty = {
+      ...morning,
+      fields: { work: { code: 'KHONG_CO_EM', text: 'Không có em học', tone: 'neutral' } },
+    } as MySession;
+    expect(todayStatus(empty, now, null)).toBe('khong_em');
+    expect(TODAY_STATUS_TEXT.khong_em).toBe('Không có em học');
   });
 
   it('đang diễn ra, chưa nhận xét xong thì mở Buổi dạy', () => {
