@@ -62,7 +62,8 @@ test('Thêm ngày nghỉ chung, chặn trùng, ngừng rồi dùng lại', async
   await page.getByRole('searchbox').fill(NAME);
   const row = page.getByRole('row', { name: new RegExp(NAME) });
   await expect(row).toHaveCount(1);
-  await expect(row).toContainText(`30/12/${YEAR}–31/12/${YEAR}`);
+  // Soi UX dòng 92: ngày kèm thứ («T4 30/12/…–T5 31/12/…»).
+  await expect(row).toContainText(new RegExp(`30/12/${YEAR}–(T\\d|CN) 31/12/${YEAR}`));
   await expect(row).toContainText('Mọi cơ sở');
   await expect(row).toContainText('Đang dùng');
   // Thêm lại đúng ngày đó: DB chặn trùng, hộp hiện câu lỗi.
@@ -73,10 +74,13 @@ test('Thêm ngày nghỉ chung, chặn trùng, ngừng rồi dùng lại', async
   await again.getByRole('button', { name: 'Lưu', exact: true }).click();
   await expect(again.getByText(`Ngày 31/12/${YEAR} đã là ngày nghỉ chung.`)).toBeVisible();
   await again.getByRole('button', { name: 'Huỷ' }).click();
-  await row.getByRole('button', { name: 'Ngừng' }).click();
+  // Thao tác nằm trong menu «…» của dòng (Soi UX dòng 92).
+  await row.getByRole('button', { name: /^Thao tác:/ }).click();
+  await page.getByRole('menuitem', { name: 'Ngừng' }).click();
   await expect(page.getByText('Đã ngừng ngày nghỉ.').first()).toBeVisible();
   await expect(row).toContainText('Ngừng');
-  await row.getByRole('button', { name: 'Dùng lại' }).click();
+  await row.getByRole('button', { name: /^Thao tác:/ }).click();
+  await page.getByRole('menuitem', { name: 'Dùng lại' }).click();
   await expect(row).toContainText('Đang dùng');
 });
 
@@ -85,8 +89,9 @@ test('Xem buổi bị ảnh hưởng: hộp hiện kết quả', async ({ page }
   await page.getByRole('searchbox').fill(NAME);
   await page
     .getByRole('row', { name: new RegExp(NAME) })
-    .getByRole('button', { name: 'Xem buổi bị ảnh hưởng' })
+    .getByRole('button', { name: /^Thao tác:/ })
     .click();
+  await page.getByRole('menuitem', { name: 'Xem buổi bị ảnh hưởng' }).click();
   const dialog = page.getByRole('dialog');
   await expect(dialog.getByText('Buổi bị ảnh hưởng')).toBeVisible();
   await expect(
