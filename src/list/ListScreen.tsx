@@ -10,6 +10,7 @@ import { StateView } from '../ui/Feedback';
 import { Icon, type IconName } from '../ui/icons';
 import { DateRange } from '../ui/Inputs';
 import { Select } from '../ui/Overlays';
+import { formatNumber } from '../lib/format';
 import { customRangeDays, customRangePreset } from '../lib/dateRange';
 import { useMedia } from '../ui/useMedia';
 import { RefreshStatus } from '../ui/RefreshStatus';
@@ -397,13 +398,14 @@ export function ListScreen<Row>({
     pager &&
     (!kanbanView || pager.cards) && (
       <div
-        className="tabular flex items-center gap-1 text-body text-fg-label"
+        // Rà dữ liệu thật 23/12: «Đang hiện 151 / 2510 thẻ» bị thanh công cụ cắt chữ: không co, không xuống dòng.
+        className="tabular flex shrink-0 items-center gap-1 whitespace-nowrap text-body text-fg-label"
         aria-live={live ? 'polite' : undefined}
       >
         {/* Soi UX TS dòng 12: Kanban tải thêm bằng «Xem thêm» từng cột; thanh trên chỉ đếm thẻ đang hiện, không vẽ mũi tên trang. */}
         {kanbanView ? (
           <span>
-            Đang hiện {pager.to} / {pager.total} thẻ
+            Đang hiện {formatNumber(pager.to)} / {formatNumber(pager.total)} thẻ
           </span>
         ) : (
           <>

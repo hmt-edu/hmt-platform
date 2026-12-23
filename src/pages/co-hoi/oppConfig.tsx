@@ -226,7 +226,14 @@ export function buildOppConfig(
         ),
       },
       { key: 'parent', label: 'Phụ huynh', render: (r) => r.parent_name },
-      { key: 'phone', label: 'SĐT', render: (r) => formatPhone(r.parent_phone) },
+      // Rà dữ liệu thật 23/12: SĐT không gãy dòng («0833 336 / 898»).
+      {
+        key: 'phone',
+        label: 'SĐT',
+        render: (r) => (
+          <span className="whitespace-nowrap tabular">{formatPhone(r.parent_phone)}</span>
+        ),
+      },
       {
         key: 'study_mode',
         defaultVisible: false,
@@ -262,7 +269,9 @@ export function buildOppConfig(
               <span className="text-fg-muted">—</span>
             )
           ) : r.substage_code ? (
+            // Rà dữ liệu thật 23/12: Sub-stage dài làm dòng cao gấp đôi; một dòng, rê chuột thấy đủ.
             <span
+              className="block max-w-56 truncate"
               title={codeAndName(r.substage_code, catalogs.name('OPP_SUBSTAGE', r.substage_code))}
             >
               {substageShort(

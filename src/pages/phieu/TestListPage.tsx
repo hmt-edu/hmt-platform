@@ -22,6 +22,7 @@ import { useAuth } from '../../lib/auth/authContext';
 import { useDebounced } from '../../lib/useDebounced';
 import { vnDayBounds } from '../../lib/vnDay';
 import { ViewBranchChip } from '../../layout/ViewBranchChip';
+import { branchAwareEmpty } from '../../nav/branchEmpty';
 import { useAccess } from '../../nav/AccessContext';
 import { withViewBranch } from '../../nav/viewBranch';
 import { Button, ButtonLink } from '../../ui/Button';
@@ -382,10 +383,16 @@ export function TestListPage() {
       }
       sort={sort}
       onSortChange={(next) => setSort(next?.key === 'time' ? next : null)}
-      emptyMessage={{
-        title: 'Chưa có phiếu Test',
-        hint: 'Phiếu được tạo từ trang Cơ hội (từ L5 trở đi). Khi có phiếu, danh sách sẽ hiện ở đây.',
-      }}
+      emptyMessage={branchAwareEmpty(
+        {
+          title: 'Chưa có phiếu Test',
+          hint: 'Phiếu được tạo từ trang Cơ hội (từ L5 trở đi). Khi có phiếu, danh sách sẽ hiện ở đây.',
+        },
+        'phiếu Test',
+        access.branchFilter,
+        access.pickableBranches,
+        access.setSelectedBranch,
+      )}
       parent={
         parentOpp
           ? {

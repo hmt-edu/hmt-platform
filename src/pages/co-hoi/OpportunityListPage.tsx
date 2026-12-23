@@ -25,6 +25,7 @@ import { errorOf, useDb, useIntSetting } from '../../lib/db';
 import { useDebounced } from '../../lib/useDebounced';
 import { vnDayBounds } from '../../lib/vnDay';
 import { ViewBranchChip } from '../../layout/ViewBranchChip';
+import { branchAwareEmpty } from '../../nav/branchEmpty';
 import { useAccess } from '../../nav/AccessContext';
 import { useBranchSelection } from '../../nav/useBranchSelection';
 import { withViewBranch } from '../../nav/viewBranch';
@@ -377,10 +378,16 @@ export function OpportunityListPage() {
           ) : undefined
         }
         filteredHint={careEmptyHint(state)}
-        emptyMessage={{
-          title: 'Chưa có cơ hội',
-          hint: 'Bấm Tạo, hoặc tạo cơ hội từ trang Lead.',
-        }}
+        emptyMessage={branchAwareEmpty(
+          {
+            title: 'Chưa có cơ hội',
+            hint: 'Bấm Tạo, hoặc tạo cơ hội từ trang Lead.',
+          },
+          'cơ hội',
+          access.branchFilter,
+          access.pickableBranches,
+          access.setSelectedBranch,
+        )}
         parent={
           parentLead
             ? {
