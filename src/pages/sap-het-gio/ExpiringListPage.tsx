@@ -20,6 +20,7 @@ import {
   expiringIntro,
   noUpsaleText,
   EXPIRING_GROUP_FIELD_OF,
+  expiringBranchCondition,
   expiringGroupFilter,
 } from './expiringLogic';
 import { useExpiringGroupCounts, useExpiringPage } from './useExpiringData';
@@ -121,14 +122,20 @@ const CONFIG: ListConfig<ExpiringRow> = {
   ],
   quickGroups: [{ key: 'status', label: 'Tình trạng', options: STATUS_OPTIONS }],
   filterFields: [],
-  // Canvas GD07: nhóm Tình trạng (máy chủ đếm, migration 614).
-  groupFields: [{ key: 'status', label: 'Tình trạng', value: (r) => r.status_code }],
+  // Canvas GD07: nhóm Tình trạng (máy chủ đếm, migration 614); Cơ sở, Lớp (mig 1027, Soi UX Đào tạo dòng 68).
+  groupFields: [
+    { key: 'status', label: 'Tình trạng', value: (r) => r.status_code },
+    // Dòng không mang cơ sở; nhóm, số đếm, nhãn đều do máy chủ trả (expiring_group_counts), giá trị này không dùng để xếp.
+    { key: 'branch', label: 'Cơ sở', value: () => '' },
+    { key: 'class', label: 'Lớp', value: (r) => r.class_id },
+  ],
   dateFields: [],
   views: ['list'],
 };
 
 export function ExpiringListPage() {
-  const { branchFilter } = useAccess();
+  const access = useAccess();
+  const { branchFilter } = access;
   const pageSize = useIntSetting('list_page_size_default');
   const hoursThreshold = useIntSetting('upsale_hours_left_threshold');
   const daysThreshold = useIntSetting('upsale_days_left_threshold');
@@ -140,7 +147,9 @@ export function ExpiringListPage() {
   // Mig 980 (Soi UX GD-07 dòng 72): sắp theo Giờ còn ở máy chủ, mặc định tăng dần.
   const [sort, setSort] = useState<SortState>({ key: 'hours', direction: 'asc' });
   const sortParam = sort?.direction === 'desc' ? 'hours_desc' : 'hours_asc';
-  const pagingKey = `${search}|${statusKey}|${branchFilter ?? ''}|${sortParam}`;
+  // Lọc nâng cao Cơ sở (mig 940 đã nhận branch_id); ô «Cơ sở đang xem» ở thanh trên vẫn thắng (withViewBranch).
+  const branchCond = expiringBranchCondition(state.conditions);
+  const pagingKey = `${search}|${statusKey}|${branchFilter ?? ''}|${branchCond ?? ''}|${sortParam}`;
   const page = paging.key === pagingKey ? paging.page : 0;
   const setPage = (next: number) => setPaging({ key: pagingKey, page: next });
   // Group By ở máy chủ: số đếm từ expiring_group_counts, dòng tải khi mở nhóm lá (list_expiring_enrollments).
@@ -154,12 +163,17 @@ export function ExpiringListPage() {
   const filters = useMemo(
     () =>
       withViewBranch(
-        { status: status.length > 0 ? status : null, search, sort: sortParam },
+        {
+          status: status.length > 0 ? status : null,
+          search,
+          sort: sortParam,
+          ...(branchCond ? { branch_id: branchCond } : {}),
+        },
         branchFilter,
       ),
     // statusKey đổi khi bộ lọc nhanh đổi.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [statusKey, search, branchFilter, sortParam],
+    [statusKey, search, branchFilter, branchCond, sortParam],
   );
   const list = useExpiringPage(filters, page * (pageSize ?? 0), pageSize, !grouped);
   const counts = useExpiringGroupCounts(filters, groupFields);
@@ -189,7 +203,28 @@ export function ExpiringListPage() {
   const query = grouped ? counts : list;
   const rows = list.data?.rows ?? [];
   const total = grouped ? (counts.data?.total ?? 0) : (list.data?.total ?? 0);
-  const config = useMemo(() => CONFIG, []);
+  // Lọc nâng cao Cơ sở chỉ khi người xem thấy nhiều cơ sở (như Ghi danh).
+  const config = useMemo<ListConfig<ExpiringRow>>(
+    () =>
+      access.seesAllBranches
+        ? {
+            ...CONFIG,
+            filterFields: [
+              {
+                key: 'branch',
+                label: 'Cơ sở',
+                type: 'select',
+                ops: ['eq'],
+                options: access.teachingBranches.map((b) => ({
+                  value: b.id,
+                  label: `${b.code} ${b.name}`,
+                })),
+              },
+            ],
+          }
+        : CONFIG,
+    [access.seesAllBranches, access.teachingBranches],
+  );
 
   // Phân hệ chưa bật ở cơ sở này: câu riêng, không phải lỗi chung.
   if (query.isError && errorOf(query.error).code === 'HMT_TINH_NANG_TAT') {
