@@ -76,17 +76,28 @@ describe('Tình trạng Bảo lưu theo dữ liệu cũ (mig 990)', () => {
   const name = () => 'Bảo lưu';
   it('có ngày dữ liệu cũ: «Bảo lưu (dữ liệu cũ) từ … · chưa có ngày học lại»', () => {
     expect(
-      studentStateLabel({ end_date: null, enrollment_status: 'BAO_LUU' }, name, '2026-11-02'),
+      studentStateLabel(
+        { start_date: '2026-01-05', end_date: null, enrollment_status: 'BAO_LUU' },
+        name,
+        '2026-11-02',
+      ),
     ).toBe('Bảo lưu (dữ liệu cũ) từ 02/11/2026 · chưa có ngày học lại');
   });
   it('dữ liệu cũ không có ngày (Chat 00:23)', () => {
-    expect(studentStateLabel({ end_date: null, enrollment_status: 'BAO_LUU' }, name, null)).toBe(
-      'Bảo lưu (dữ liệu cũ) · chưa có ngày bắt đầu và ngày học lại',
-    );
+    expect(
+      studentStateLabel(
+        { start_date: '2026-01-05', end_date: null, enrollment_status: 'BAO_LUU' },
+        name,
+        null,
+      ),
+    ).toBe('Bảo lưu (dữ liệu cũ) · chưa có ngày bắt đầu và ngày học lại');
   });
   it('không phải dữ liệu cũ: tên tình trạng như cũ', () => {
-    expect(studentStateLabel({ end_date: null, enrollment_status: 'BAO_LUU' }, name)).toBe(
-      'Bảo lưu',
-    );
+    expect(
+      studentStateLabel(
+        { start_date: '2026-01-05', end_date: null, enrollment_status: 'BAO_LUU' },
+        name,
+      ),
+    ).toBe('Bảo lưu');
   });
 });
