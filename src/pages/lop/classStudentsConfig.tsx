@@ -1,5 +1,6 @@
 // Cấu hình màn Học sinh của lớp (LOP-09, khuôn K03 danh sách): cột theo canvas 9933 khung LOP09. Tìm, lọc, sắp xếp, phân trang ở máy chủ.
 import { FromLink } from '../../layout/FromLink';
+import { PLACEMENT_LEFT, placementLabel } from './placementLabel';
 import { formatDate, formatNumber } from '../../lib/format';
 import type { ListConfig } from '../../list/types';
 import { Tag } from '../../ui/Data';
@@ -10,16 +11,18 @@ export const CLASS_STUDENTS_SCREEN_CODE = 'LOP-09';
 
 type Option = { value: string; label: string };
 
-/** «Tình trạng» của dòng xếp lớp: đã rời thì ghi Đã rời; còn trong lớp thì tình trạng ghi danh (Đang học, Bảo lưu…). */
+/** «Tình trạng» của dòng xếp lớp: nhãn chung (placementLabel, dòng 152): Đã xếp lớp / Đang học / Đã rời lớp; ghi danh Bảo lưu… giữ tên tình trạng. */
 export function studentStateLabel(
-  r: Pick<ClassStudentRow, 'end_date' | 'enrollment_status'>,
+  r: Pick<ClassStudentRow, 'end_date' | 'enrollment_status' | 'start_date'>,
   statusName: (code: string) => string | undefined,
   legacyHoldFrom?: string | null,
 ): string {
-  if (r.end_date) return 'Đã rời';
+  if (r.end_date) return PLACEMENT_LEFT;
   // Mig 990: Bảo lưu nạp từ dữ liệu cũ, chưa có bảo lưu thật (thường không có ngày).
   if (r.enrollment_status === 'BAO_LUU' && legacyHoldFrom !== undefined)
     return legacyHoldLabel(legacyHoldFrom, formatDate);
+  if (r.enrollment_status === 'DA_XEP_LOP' || r.enrollment_status === 'DANG_HOC')
+    return placementLabel(r);
   return statusName(r.enrollment_status) ?? r.enrollment_status;
 }
 
@@ -132,8 +135,8 @@ export function buildClassStudentsConfig(opts: {
         key: 'state',
         label: 'Tình trạng',
         options: [
-          { value: 'DANG_HOC', label: 'Còn trong lớp' },
-          { value: 'DA_ROI', label: 'Đã rời' },
+          { value: 'DANG_HOC', label: 'Chưa rời lớp' },
+          { value: 'DA_ROI', label: PLACEMENT_LEFT },
         ],
       },
       { key: 'delivery', label: 'Hình thức học', options: opts.modes },
