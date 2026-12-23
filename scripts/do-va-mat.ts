@@ -172,6 +172,40 @@ export function findLostPatches(files: [string, string][]): Finding[] {
   return found;
 }
 
+const TEMP_DEF = /create\s+(?:or\s+replace\s+)?function\s+pg_temp\.(\w+)\s*\(/gi;
+const TEMP_DROP = /drop\s+function\s+(?:if\s+exists\s+)?pg_temp\.(\w+)\s*\(/gi;
+/** Mig 1016 tạo pg_temp.patch_fn mà không xoá (đã chạy trên staging, giữ nguyên); từ số sau đó mới xét. */
+const TEMP_FROM = 1017;
+
+/**
+ * Hàm tạm pg_temp.x tạo trong migration mà không xoá cùng file (vụ #1767, 23/12): các migration chạy chung một phiên, hàm tạm còn
+ * sót làm migration sau tạo lại cùng chữ ký bị lỗi 42723 (supabase start hỏng). Luật: mỗi «create function pg_temp.x» có
+ * «drop function [if exists] pg_temp.x» trong cùng file, đứng SAU lần tạo cuối.
+ */
+export function tempFunctionsWithoutDrop(files: [string, string][]): Finding[] {
+  const found: Finding[] = [];
+  const lastAt = (re: RegExp, sql: string) => {
+    const at = new Map<string, number>();
+    for (const m of sql.matchAll(re)) at.set((m[1] ?? '').toLowerCase(), m.index ?? 0);
+    return at;
+  };
+  for (const [file, sql] of files) {
+    if (migNo(file) < TEMP_FROM) continue;
+    const made = lastAt(TEMP_DEF, sql);
+    const dropped = lastAt(TEMP_DROP, sql);
+    // Lần xoá CUỐI phải đứng sau lần tạo CUỐI (chỉ «drop if exists» đầu file thì hàm vẫn sót sau migration).
+    for (const [fn, at] of [...made].sort(([x], [y]) => x.localeCompare(y)))
+      if ((dropped.get(fn) ?? -1) < at)
+        found.push({
+          fn: `pg_temp.${fn}`,
+          file,
+          issue:
+            'hàm tạm không xoá sau lần tạo cuối trong cùng file (migration chạy chung phiên: migration sau tạo lại sẽ lỗi)',
+        });
+  }
+  return found;
+}
+
 // Chép lại cả thân (create or replace) hoặc đổi tên: chạy muộn thì ĐÈ thân mới hơn.
 const REWRITE = [
   /create\s+(?:or\s+replace\s+)?function\s+app\.(\w+)\s*\(/gi,
@@ -256,7 +290,7 @@ if (import.meta.main) {
       .sort()
       .map((f): [string, string] => [f, readFileSync(join(dir, f), 'utf8')]);
   }
-  const found = [...findLostPatches(files), ...order];
+  const found = [...findLostPatches(files), ...order, ...tempFunctionsWithoutDrop(files)];
   for (const x of found) console.log(`${x.fn}\t${x.file}\t${x.issue}`);
   console.log(
     found.length === 0
