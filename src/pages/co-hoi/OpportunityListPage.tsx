@@ -176,7 +176,10 @@ export function OpportunityListPage() {
   const cardLimit =
     cardsPerColumn === null
       ? null
-      : Math.min(cardsPerColumn * (moreCards + 1), maxPage ?? cardsPerColumn);
+      : // Rà dữ liệu thật 23/12: «Xem thêm» nạp thẳng tới trần một cột (list_page_size_max), không 20 thẻ mỗi lần.
+        moreCards > 0
+        ? (maxPage ?? cardsPerColumn)
+        : Math.min(cardsPerColumn, maxPage ?? cardsPerColumn);
   const board = useOppBoard(filters, cardLimit, view === 'kanban');
   const leaves = useLeafRows<OpportunityRow>(
     filters,
@@ -435,6 +438,12 @@ export function OpportunityListPage() {
               }}
               onBlocked={(reason) => toast({ tone: 'warning', title: reason })}
               onLoadMore={() => setPaging({ ...current, more: moreCards + 1 })}
+              loadCap={maxPage}
+              onOpenColumn={(code) => {
+                // Cột quá trần: mở danh sách lọc sẵn Stage này (danh sách có phân trang đủ).
+                setState({ ...state, quick: { ...state.quick, stage: [code] } });
+                setView('list');
+              }}
               note={boardTotal === 0 ? (careEmptyHint(state) ?? NOTE) : NOTE}
               renderCard={(c) => <OppCard card={c} catalogs={catalogs} />}
             />

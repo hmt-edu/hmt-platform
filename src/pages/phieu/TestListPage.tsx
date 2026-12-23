@@ -197,7 +197,10 @@ export function TestListPage() {
   const cardLimit =
     cardsPerColumn === null
       ? null
-      : Math.min(cardsPerColumn * (moreCards + 1), maxPage ?? cardsPerColumn);
+      : // Rà dữ liệu thật 23/12: «Xem thêm» nạp thẳng tới trần một cột (list_page_size_max), không 20 thẻ mỗi lần.
+        moreCards > 0
+        ? (maxPage ?? cardsPerColumn)
+        : Math.min(cardsPerColumn, maxPage ?? cardsPerColumn);
   const board = useTestBoard(filters, cardLimit, view === 'kanban');
   const calendar = useTestCalendar(
     calendarFilters,
@@ -426,6 +429,7 @@ export function TestListPage() {
             onMove={() => undefined}
             onBlocked={(reason) => toast({ tone: 'warning', title: reason })}
             onLoadMore={() => setPaging({ ...current, more: moreCards + 1 })}
+            loadCap={maxPage}
             note={NOTE}
             renderCard={(c) => (
               <TestCard

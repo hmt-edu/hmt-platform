@@ -104,6 +104,8 @@ export function KanbanBoard<Card>({
   onAdd,
   showAdd,
   onLoadMore,
+  loadCap,
+  onOpenColumn,
   barActive,
   onBarSelect,
   note,
@@ -131,6 +133,10 @@ export function KanbanBoard<Card>({
   showAdd?: ((columnCode: string) => boolean) | undefined;
   /** Cột còn thẻ chưa tải: nút "Xem thêm" cuối cột. */
   onLoadMore?: ((columnCode: string) => void) | undefined;
+  /** Trần số thẻ một cột máy chủ trả (list_page_size_max). Cột đã chạm trần thì «Xem thêm» không nạp thêm được nữa. */
+  loadCap?: number | null | undefined;
+  /** Cột đã chạm trần mà còn thẻ: mở cả cột ở dạng danh sách (lọc sẵn cột này). Không truyền thì ẩn nút. */
+  onOpenColumn?: ((columnCode: string) => void) | undefined;
   /** Lọc theo khúc của thanh tỷ lệ do màn quản lý (máy chủ lọc): khúc đang chọn, và gọi khi bấm một khúc. */
   barActive?: readonly string[] | undefined;
   onBarSelect?: ((segmentKey: string) => void) | undefined;
@@ -267,11 +273,20 @@ export function KanbanBoard<Card>({
               {emptyColumnText && shownCards.length === 0 && (
                 <p className="px-1.5 py-2 text-caption text-fg-muted">{emptyColumnText}</p>
               )}
-              {onLoadMore && total > column.cards.length && (
-                <Button variant="text" onClick={() => onLoadMore(column.code)}>
-                  Xem thêm (còn {total - column.cards.length})
-                </Button>
-              )}
+              {/* Rà dữ liệu thật 23/12: cột 1.193 thẻ, máy chủ trả tối đa loadCap thẻ một cột; quá trần thì «Xem thêm»
+                  bấm không ra gì. Chạm trần: mở cả cột ở danh sách (phân trang, lọc, sắp xếp đủ). */}
+              {total > column.cards.length &&
+                (loadCap != null && column.cards.length >= loadCap
+                  ? onOpenColumn && (
+                      <Button variant="text" onClick={() => onOpenColumn(column.code)}>
+                        Xem cả cột ở danh sách (còn {total - column.cards.length})
+                      </Button>
+                    )
+                  : onLoadMore && (
+                      <Button variant="text" onClick={() => onLoadMore(column.code)}>
+                        Xem thêm (còn {total - column.cards.length})
+                      </Button>
+                    ))}
             </section>
           );
         })}
