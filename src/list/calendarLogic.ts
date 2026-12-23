@@ -212,7 +212,10 @@ export function eventScrollTop(
   if (events.length === 0) return 0;
   const hourOf = (d: Date) => d.getHours() + d.getMinutes() / 60; // allow-number: 60 phút một giờ
   const top = Math.max(0, Math.min(...events.map((e) => hourOf(e.start))) - startHour) * hourPx;
-  const bottom = Math.max(0, Math.max(...events.map((e) => hourOf(e.end))) - startHour) * hourPx;
+  // Phiếu qua nửa đêm (23:54–00:54) có giờ kết thúc 0: tính đáy tới hết giờ cuối ngày, như hourRange (kiểm staging 20:05 23/12).
+  const endOf = (e: { start: Date; end: Date }) =>
+    e.end.toDateString() === e.start.toDateString() ? hourOf(e.end) : LAST_HOUR + 1;
+  const bottom = Math.max(0, Math.max(...events.map(endOf)) - startHour) * hourPx;
   if (bottom - top <= viewPx) return Math.floor(top);
   return Math.max(0, Math.ceil(bottom - viewPx));
 }
