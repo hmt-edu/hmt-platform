@@ -129,7 +129,7 @@ Phần DB. Màn «Nạp cả bộ» (3.6c) chờ khung Design; luồng nạp t�
 Anh chốt 08/12 (16:40 câu 6; 16:43 câu 5, 7). Kiểm thử: `815_nap_co_hoi_phieu_test_luat_moi.test.sql`; bài 063 sửa kỳ vọng (không còn lead gốc).
 - **Cơ hội** (`app.import_one_opportunity`, viết lại từ bản đang chạy trong DB, đã gồm vá 616 và 759):
   - **Không tạo lead gốc**: cơ hội nạp như «tạo trực tiếp» (`lead_id` trống, mig 672), danh sách em chỉ nằm ở cơ hội. Dấu «nạp dữ liệu cũ» là `legacy_ref` cùng một dòng ghi chú «Nạp dữ liệu cũ.» (không ghi mã cũ, vì mã cũ là SĐT). Chưa có cột riêng.
-  - Nhóm con **L5, L6, L8 do hệ thống đặt** (`app.import_opp_refresh_substage`): L5 theo phiếu (R-CRM-15); L6A khi có phiếu chờ chấm mà chưa phiếu nào hoàn thành, còn lại L6B (cơ hội L6 không có phiếu nạp thì coi như đã có kết quả); L8 theo tiến độ đơn (mig 789, chưa có đơn là L8A). Chữ cũ ở cột `nhom_con` vào ghi chú «Nhóm con cũ: …». Nạp Phiếu test xong thì tính lại.
+  - Nhóm con L5, L6 (mig 1044): **giữ nhóm con của file** khi mã có trong danh mục và thuộc đúng giai đoạn, cơ hội chưa có phiếu test (`app.opp_keep_substage_without_test`). Mã trống hoặc sai, hoặc đã có phiếu thật, thì hệ thống đặt (`app.import_opp_refresh_substage`): L5 theo phiếu (R-CRM-15); L6A khi có phiếu chờ chấm mà chưa phiếu nào hoàn thành, còn lại L6B. Nhóm con **L8 do hệ thống đặt** theo tiến độ đơn (mig 789, chưa có đơn là L8A), trừ L8D. Chữ cũ không giữ được vào ghi chú «Nhóm con cũ: …». Nạp Phiếu test xong thì tính lại.
   - **Loại nguồn**: `nguon_goc` trống hoặc chữ tự do thì suy từ mục cha của nguồn (`app.import_source_type_of`). Tên nguồn trùng ở nhiều loại thì không suy: trống báo `HMT_NGUON_SAI`, chữ tự do về Marketing như 30/11.
   - **Người phụ trách**: tra theo tên đăng nhập cũ (`legacy_ref`) hoặc tên đăng nhập hiện tại (`username`).
 - **Phiếu test** (`app.import_one_student_test`):
@@ -366,3 +366,10 @@ Chỉ giao diện, không migration (dùng `app.import_export_check` mig 870, `a
 - Lớp đã kết thúc hoặc lớp riêng chưa có lịch: bỏ qua cột, cảnh báo. Lớp đã có (trùng mã cũ) không đổi. Luật trùng giờ người dạy R-LOP-08 giữ nguyên.
 - Hàm phụ `app.import_slot_teachers(khung, chữ, giáo viên mặc định)` (không cấp cho người dùng); vá `app.import_one_class` trên thân đang chạy (sau 1036).
 - Kiểm thử: `1038_nap_lop_gv_theo_thu.test.sql`.
+
+## Nạp Cơ hội: giữ nhóm con L5, L6 của file (migration 1044, 23/12/2026)
+- Quyết định: Q-149 đọc lại (Chat 23/12): nhóm con đúng nghĩa của Excel («Huỷ test» giữ L5M, «Đã test chưa có kết quả» giữ L6A). Thay câu 5 của mig 815 cho L5, L6.
+- `app.import_one_opportunity`: L5, L6 giữ mã `nhom_con` của file khi có trong danh mục và thuộc đúng giai đoạn. Mã sai: như cũ (hệ thống tính, chữ vào ghi chú, không chặn). Mã trống: hệ thống tính. L8 không đổi (theo tiến độ đơn, trừ L8D).
+- `app.import_opp_refresh_substage` (chỉ hàm nạp gọi): cơ hội L5, L6 chưa có phiếu test nào mà đang có nhóm con thì giữ (`app.opp_keep_substage_without_test`, không cấp cho người dùng). Nạp phiếu thật sau thì tính như cũ.
+- Không đổi thao tác thật: tạo, nộp, chấm, huỷ phiếu, đổi giai đoạn, gộp trùng (`app.refresh_opportunity_l5_substage`) vẫn theo luật 08/12. Không hồi tố dữ liệu đã nạp.
+- Vá trên thân đang chạy (giữ vá ngày VN của mig 1006). Kiểm thử: `1044_nap_giu_nhom_con_goi.test.sql`, sửa hai bài của `815_nap_co_hoi_phieu_test_luat_moi.test.sql`.
