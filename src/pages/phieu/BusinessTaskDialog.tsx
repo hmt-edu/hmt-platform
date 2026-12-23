@@ -394,7 +394,7 @@ export function BusinessTaskDialog({
             </>
           ) : (
             <>
-              <Field label="Lớp mới">
+              <Field label="Lớp mới" required>
                 {(f) => (
                   <OptionalSelect
                     label="Lớp mới"
