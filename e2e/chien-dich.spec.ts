@@ -10,7 +10,7 @@ test('sale.cs5: mở Chiến dịch marketing, tạo chiến dịch, tên trùng
 }) => {
   const name = `Chiến dịch thử ${Date.now().toString(36)}`;
   await enterAs(page, 'sale.cs5');
-  await page.goto('/crm/cau-hinh/chien-dich');
+  await page.goto('/crm/chien-dich');
   await expect(page.getByRole('heading', { level: 1, name: 'Chiến dịch marketing' })).toBeVisible();
   await page.getByRole('button', { name: 'Tạo chiến dịch' }).click();
   const dialog = page.getByRole('dialog', { name: 'Tạo chiến dịch' });
