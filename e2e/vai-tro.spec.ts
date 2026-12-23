@@ -16,13 +16,15 @@ test('Danh sách vai trò kèm phạm vi, cổng, hai bước, số người, s�
   await page.goto('/crm/quan-tri/vai-tro');
   await expect(page.getByRole('heading', { level: 1, name: 'Vai trò' })).toBeVisible();
   const table = page.getByRole('table', { name: 'Các vai trò' });
-  await expect(table.getByRole('row', { name: /ADMIN/ })).toContainText('Toàn hệ thống');
-  await expect(table.getByRole('row', { name: /ADMIN/ })).toContainText('Bắt buộc');
-  await expect(table.getByRole('row', { name: /TEACHER/ })).toContainText('Giáo viên');
+  await expect(table.getByRole('row', { name: /^Ban giám đốc, IT/ })).toContainText(
+    'Toàn hệ thống',
+  );
+  await expect(table.getByRole('row', { name: /^Ban giám đốc, IT/ })).toContainText('Bắt buộc');
+  await expect(table.getByRole('row', { name: /^Giáo viên/ })).toContainText('Giáo viên');
   await expect(table.getByRole('link', { name: /Mở ma trận quyền của/ }).first()).toBeVisible();
   await expect(page.getByRole('button', { name: /^Thêm/ })).toHaveCount(0);
   await page.getByRole('textbox', { name: 'Tìm vai trò' }).fill('kế toán');
-  await expect(table.getByRole('row', { name: /ACCOUNTANT/ })).toBeVisible();
-  await expect(table.getByRole('row', { name: /TEACHER/ })).toHaveCount(0);
+  await expect(table.getByRole('row', { name: /^Kế toán/ })).toBeVisible();
+  await expect(table.getByRole('row', { name: /^Giáo viên/ })).toHaveCount(0);
   await expectAccessible(page);
 });
