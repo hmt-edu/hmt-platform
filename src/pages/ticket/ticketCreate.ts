@@ -86,3 +86,8 @@ export function buildCreatePayload(draft: TicketDraft) {
     ...(draft.relatedTicketId && { related_ticket_id: draft.relatedTicketId }),
   };
 }
+
+/** Chữ mờ ô Mức độ khi chưa chọn: «Thường (theo nhóm con)»; chưa chọn nhóm con thì «Theo nhóm con» (Soi UX CS-03 dòng 15). */
+export function priorityPlaceholder(defaultName: string | null | undefined): string {
+  return defaultName ? `${defaultName} (theo nhóm con)` : 'Theo nhóm con';
+}
