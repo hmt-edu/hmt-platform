@@ -336,3 +336,11 @@ Chỉ giao diện, không migration (dùng `app.import_export_check` mig 870, `a
 - Bỏ nhánh đoán theo mã nhân sự mới (`'GV' || ma_gv`): mã GV mới cấp tuần tự có thể trùng số với mã cũ của người khác.
 - Thứ tự nạp: Người dùng (có `ma_nv`) trước, Lớp sau. Lớp đã nạp (trùng `ma_lop_cu`) bị bỏ qua, nên nạp lại không gắn thêm giáo viên.
 - Kiểm thử: `1022_nap_lop_ghep_gv_chi_theo_ma_cu.test.sql`.
+
+## Ghi danh Hoàn thành, Dừng: «Lớp đã học» (migration 1029, 23/12/2026)
+- Lỗi: ghi danh Hoàn thành hoặc Dừng nạp từ dữ liệu cũ thiếu ngày vào lớp hoặc ngày dừng thì không có dòng xếp lớp (mig 966, 997 không đoán ngày), nên danh sách Ghi danh, hồ sơ ghi danh, tab Học tập của hồ sơ học sinh hiện «chưa có lớp».
+- Sửa (Chat chọn (a) 11:27): hàm phụ `app.enrollment_past_class(id)` trả lớp đã học của ghi danh Hoàn thành, Dừng không còn dòng xếp lớp đang mở. Ưu tiên dòng xếp lớp đã đóng gần nhất; không có thì lấy lớp ghi ở dòng đối chiếu nạp cũ (`app.legacy_enrollment_check.class_id`). `app.enrollment_list` và `app.enrollment_record` trả thêm `past_class`. Giao diện hiện «Lớp đã học: …» chữ mờ; hồ sơ ghi danh thêm «(dữ liệu cũ, không có ngày)».
+- Không thêm cột, không vá hàm nạp: dòng đối chiếu đã giữ lớp của mọi ghi danh nạp, nên ghi danh đã nạp cũng hiện.
+- Không đổi: không tạo dòng xếp lớp, không ghi ngày. Lọc lớp, Group By Lớp vẫn theo lớp đang xếp (nhóm «Chưa có lớp»). Sĩ số, nhóm «Đã rời» của lớp, danh sách buổi, điểm danh, báo cáo không đổi.
+- Quyền: hàm phụ không cấp cho người dùng, chỉ gọi trong hai hàm đọc đã kiểm phạm vi.
+- Kiểm thử: `1029_ghi_danh_lop_da_hoc.test.sql`.
