@@ -114,3 +114,22 @@ test('Màn rộng 2200: vùng nội dung báo cáo trải hết bề ngang, khô
   const wrap = (await page.locator('.bc .wrap').boundingBox())!;
   expect(Math.abs(wrap.width - main.width)).toBeLessThanOrEqual(1);
 });
+
+// Soi UX chat-soi (23/12): nút «Về CRM» vỡ (icon không cỡ) đẩy cả trang cuộn ngang. Ở 1280 và 1440, trang không cuộn ngang và icon nằm gọn trong nút.
+for (const width of [1280, 1440]) {
+  test(`Báo cáo KD ${width}px: không cuộn ngang trang, nút «Về CRM» gọn`, async ({ page }) => {
+    await page.setViewportSize({ width, height: 900 });
+    await enterAs(page, 'mkt.cs3');
+    for (const path of [T1, T2]) {
+      await page.goto(path);
+      const back = page.getByRole('link', { name: 'Về CRM' });
+      await expect(back).toBeVisible();
+      const box = await back.boundingBox();
+      expect(box?.height ?? 0).toBeLessThanOrEqual(40);
+      const overflow = await page.evaluate<number>(
+        'document.documentElement.scrollWidth - document.documentElement.clientWidth',
+      );
+      expect(overflow).toBeLessThanOrEqual(0);
+    }
+  });
+}

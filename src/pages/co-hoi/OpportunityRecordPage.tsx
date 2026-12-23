@@ -537,7 +537,9 @@ function OpportunityView({ record }: { record: OppRecord }) {
         subStage={
           showSubstage ? (
             <>
-              <span className="text-caption font-semibold text-fg-label">Sub-stage</span>
+              <span className="text-caption font-semibold whitespace-nowrap text-fg-label">
+                Sub-stage
+              </span>
               {rule.lockedReason ? (
                 <span className="relative" title={rule.lockedReason}>
                   <input
