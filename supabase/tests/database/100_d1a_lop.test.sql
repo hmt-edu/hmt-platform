@@ -49,6 +49,9 @@ create function pg_temp.cs(p_code text) returns uuid language sql stable securit
 
 grant execute on all functions in schema pg_temp to public;
 -- Từ đây chạy với vai trò đăng nhập thật (RLS và quyền gọi hàm có hiệu lực).
+-- Mig 1012 (R-GV-13): người dùng không còn đọc thẳng cột mã cũ, chữ tìm của học sinh, lớp, ghi danh. Bài này soát kết quả nạp
+-- bằng các cột đó nên cấp lại trong giao dịch của bài (rollback là mất). Quyền thật kiểm ở bài 1012.
+grant select (legacy_ref, search_text) on app.student, app.class, app.enrollment to authenticated;
 set local role authenticated;
 -- Ngày mẫu: thứ Hai cách hôm nay 2 tuần (date_trunc('week') cho thứ Hai).
 create function pg_temp.mon() returns date language sql stable as $$ select (date_trunc('week', current_date) + interval '14 days')::date $$;

@@ -117,3 +117,11 @@ export function lockedStageReason(stage: string): string | null {
     ? 'L6 do hệ thống chuyển khi phiếu Test Hoàn thành, không bấm tay được.'
     : null;
 }
+
+// Soi UX TS dòng 32: câu cuối hộp chỉ nói điều liên quan bước đang chuyển; phần L8 chỉ hiện khi chuyển sang L8.
+export function stageFootnote(target: string): string {
+  const base = 'Giai đoạn đã qua bị khoá, cơ hội chỉ đi tới, không có Hoàn tác.';
+  return target === L8
+    ? `${base} Nhóm con L8 do hệ thống đặt theo đơn hàng (trừ L8D «Đã chốt – đơn trên Sheet», sale chọn tay ở cơ sở bật).`
+    : base;
+}

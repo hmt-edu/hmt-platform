@@ -67,6 +67,9 @@ create temp table pre as select (select count(*) from app.opportunity) o, (selec
 create temp table prev as select pg_temp.imp(jsonb_build_array(pg_temp.row(2))) r;
 select is((select r ->> 'mode' from prev), 'XEM_TRUOC', 'Xem trước: chế độ XEM_TRUOC');
 select is(pg_temp.st((select r from prev), 2), 'HOP_LE', 'Xem trước: dòng đúng là HOP_LE');
+-- Mig 1006 (góp ý Code E 03:33): ngày tạo là hôm nay theo ngày Việt Nam không bị chặn «tương lai», kể cả từ 00:00 tới 07:00 giờ VN.
+select is(pg_temp.st(pg_temp.imp(jsonb_build_array(pg_temp.row(2, jsonb_build_object('ngay_tao', to_char(app.vn_today(), 'YYYY-MM-DD'))))), 2), 'HOP_LE',
+          'Ngày tạo hôm nay theo ngày Việt Nam: hợp lệ');
 select is((select count(*) from app.opportunity), (select o from pre), 'Xem trước không tạo cơ hội');
 select is((select count(*) from app.lead), (select l from pre), 'Xem trước không tạo lead');
 select is((select count(*) from app.parent), (select p from pre), 'Xem trước không tạo phụ huynh');

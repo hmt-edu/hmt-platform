@@ -1,6 +1,7 @@
 // TS-15 Tạo phiếu kiểm tra từ cơ hội (khuôn ③ FormDialog): khối chọn khi tạo (cơ hội chưa có khối), môn, hình thức, cấp độ, cơ sở test,
 // đề test, người phụ trách, ngày giờ test (bắt buộc, ở tương lai), lịch hẹn nhắc tạo cùng phiếu (R-CRM-05). Phòng và giáo viên chấm
 // chọn sau trên phiếu. Giờ nhắc mặc định tính theo ba tham số Cài đặt, cùng công thức hàm DB (defaultReminder), sửa được.
+import { useQuery } from '@tanstack/react-query';
 import { useState } from 'react';
 import { Chips } from '../../features/appointments/Chips';
 import {
@@ -10,7 +11,7 @@ import {
   quickDays,
 } from '../../features/appointments/appointmentTime';
 import { useAssignableStaff } from '../../features/assign/useAssignableStaff';
-import { errorOf, useDb, useIntSetting } from '../../lib/db';
+import { errorOf, rpc, useDb, useIntSetting } from '../../lib/db';
 import { formatDateTime } from '../../lib/format';
 import { useAuth } from '../../lib/auth/authContext';
 import { useAccess } from '../../nav/AccessContext';
@@ -21,6 +22,8 @@ import { Select } from '../../ui/Overlays';
 import type { LeadCatalogs } from '../lead/useCatalogs';
 import { studentLabel, type ProspectStudent } from '../../features/prospect/prospectLogic';
 import { createTestText, defaultReminder } from './testLogic';
+
+const CHIP_CHOICES_MAX = 3; // allow-number: quá ba lựa chọn thì dùng ô chọn cho gọn (cách trình bày, không phải số nghiệp vụ)
 import { createTest } from './useTestData';
 
 export type TestSource = {
@@ -87,6 +90,21 @@ function CreateForm({ onOpenChange, opportunity, catalogs, onCreated }: Props) {
   // Lúc mở hộp: mốc so "giờ test ở tương lai" và tính giờ nhắc (hàm DB kiểm lại bằng giờ thật).
   const [openedAt] = useState(() => new Date());
 
+  // Soi UX TS dòng 34 (mig 1002): gợi ý Khối từ năm sinh của em đang chọn, theo luật khối mig 950 ở máy chủ.
+  // Người dùng chọn Khối khác thì giữ lựa chọn của họ.
+  const birthYear = opportunity.students.find((s) => s.id === emId)?.birth_year ?? null;
+  const gradeHint = useQuery({
+    queryKey: ['test_grade_suggestion', birthYear, opportunity.branch_id],
+    enabled: birthYear !== null,
+    staleTime: Infinity,
+    queryFn: () =>
+      rpc<string | null>(supabase, 'test_grade_suggestion', {
+        p_birth_year: birthYear,
+        p_branch: opportunity.branch_id,
+      }),
+  });
+  const effectiveGrade = grade !== '' ? grade : (gradeHint.data ?? '');
+
   const days = quickDays();
   const pickedDay = days.find((d) => date && d.date.getTime() === date.getTime())?.label ?? null;
   const when = combineVn(date, time);
@@ -123,7 +141,7 @@ function CreateForm({ onOpenChange, opportunity, catalogs, onCreated }: Props) {
 
   const canSubmit =
     emId !== '' &&
-    grade !== '' &&
+    effectiveGrade !== '' &&
     subject !== '' &&
     mode !== '' &&
     level !== '' &&
@@ -142,7 +160,7 @@ function CreateForm({ onOpenChange, opportunity, catalogs, onCreated }: Props) {
         data: {
           prospect_student_id: emId,
           subject_code: subject,
-          grade_code: grade,
+          grade_code: effectiveGrade,
           mode_code: mode,
           level_code: level,
           exam_name: exam.trim() === '' ? null : exam.trim(),
@@ -168,21 +186,30 @@ function CreateForm({ onOpenChange, opportunity, catalogs, onCreated }: Props) {
     onChange: (v: string) => void,
     options: { value: string; label: string }[],
     required = true,
-  ) => (
-    <Field label={label} required={required}>
-      {(field) => (
-        <Select
-          id={field.id}
-          label={label}
-          value={value}
-          onChange={onChange}
-          options={options}
-          placeholder={`Chọn ${label.toLowerCase()}`}
-          className="w-full"
-        />
-      )}
-    </Field>
-  );
+  ) =>
+    // Soi UX TS dòng 34: ít lựa chọn (Hình thức, Cấp độ) thì bấm một chạm như chọn nhanh ngày, giờ; nhiều thì ô chọn.
+    options.length <= CHIP_CHOICES_MAX ? (
+      <Chips
+        label={label}
+        items={options.map((o) => ({ key: o.value, label: o.label }))}
+        selected={value === '' ? null : value}
+        onPick={onChange}
+      />
+    ) : (
+      <Field label={label} required={required}>
+        {(field) => (
+          <Select
+            id={field.id}
+            label={label}
+            value={value}
+            onChange={onChange}
+            options={options}
+            placeholder={`Chọn ${label.toLowerCase()}`}
+            className="w-full"
+          />
+        )}
+      </Field>
+    );
 
   return (
     <FormDialog
@@ -212,7 +239,7 @@ function CreateForm({ onOpenChange, opportunity, catalogs, onCreated }: Props) {
               />
             )}
           </Field>
-          {select('Khối', grade, setGrade, catalogs.options('GRADE'))}
+          {select('Khối', effectiveGrade, setGrade, catalogs.options('GRADE'))}
           {select('Môn', subject, setSubject, catalogs.options('SUBJECT'))}
           {select('Hình thức test', mode, setMode, catalogs.options('TEST_MODE'))}
           {select('Cấp độ đề', level, setLevel, catalogs.options('TEST_LEVEL'))}

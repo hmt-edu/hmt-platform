@@ -13,6 +13,21 @@ Làm bởi Code 2, 11/11/2026. Chỉ đọc, không có Tạo tay (R-CRM-27). S�
 Phạm vi: vai trò CRM có Học sinh · Xem toàn hệ thống; giáo viên và trợ giảng (phạm vi được phân công) chỉ thấy học sinh trong lớp của mình và **không thấy số điện thoại phụ huynh** (R-GV-13).
 Tình trạng học sinh (**quy tắc hiển thị tạm, chưa vào luật**): 1) có ghi danh Chờ xếp lớp, Đã xếp lớp hoặc Đang học → Đang học; 2) không thuộc (1) và có ghi danh Bảo lưu → Bảo lưu; 3) không thuộc (1), (2) và có ghi danh bất kỳ (Hoàn thành, Chuyển lớp, Dừng, Hoàn phí) → Dừng học; 4) chưa có ghi danh → Tiềm năng. "Có con đang học" của phụ huynh dùng cùng nhóm (1).
 
+## Mig 981: ô đếm Cơ hội, Điểm gần nhất (Soi UX Khách hàng dòng 11, Chat 21:20 22/12)
+- `app.get_student_record` (chép bản 950): `counts.opportunities` = số cơ hội gắn em (qua `prospect_student`) mà người xem thấy được (`app.can_see_note_target`); `last_opportunity_id` để ô đếm «Cơ hội» mở thẳng cơ hội gần nhất.
+- `app.student_summary_base` (chép bản 906): `last_score` lấy điểm mới nhất trong bài kiểm tra trong lớp (chỉ bài Đã làm, R-GV-04) và điểm phiếu test; thêm `source` (`EXAM`, `TEST`), giao diện ghi «Bài kiểm tra» hoặc «Bài test».
+- Cột Khối của danh sách Học sinh (dòng 10) đã do mig 950 tính từ năm sinh (Q-124).
+
 ## Cờ «Chờ xếp lớp» ở danh sách (migration 975, Soi UX 22/12 KH-L1)
 - `app.list_students`, `app.list_parents` trả thêm `waiting_class` (có ghi danh Chờ xếp lớp, R-GD-05). Giao diện ghi «Chờ xếp lớp» ở ô «Đang học tại», «Lớp» khi chưa có lớp, thay «—». Tình trạng học sinh (`app.student_status`) chưa đổi.
 - Kiểm thử: `supabase/tests/database/975_kh_cho_xep_lop.test.sql`, Vitest `choXepLop.test.tsx`.
+
+- Mig 996 (soi UX Khách hàng dòng 3, KH-01): `list_parents`, `parent_group_counts` thêm khoá lọc `balance_sign` (NO còn nợ, THUA thu thừa; tổng sổ số dư khách hàng; cần quyền Phiếu thu · Xem, không có thì HMT_KHONG_CO_QUYEN) và `last_contact_before` (ngày: không có lần liên hệ chưa huỷ trên hồ sơ phụ huynh hay hồ sơ con từ ngày đó, giờ Hà Nội; gồm cả chưa liên hệ lần nào). Điều kiện chung ở `app.parent_extra_match` (không cấp cho người dùng). Giao diện: lọc nâng cao «Số dư» (chỉ hiện khi xem được Phiếu thu), «Lần liên hệ cuối» đến ngày.
+- Mig 1018 (sau #1718): `list_parents`, `parent_group_counts` tìm được SĐT gõ có dấu cách, chấm, gạch, ngoặc («0912 345 678»): chữ tìm chỉ gồm chữ số và các dấu đó thì so thêm phần chữ số với `search_text` (có SĐT 1, SĐT 2), dùng `app.search_phone_digits` (mig 1007). Vá trên thân đang chạy, mỗi hàm một chỗ; số đếm Group By khớp danh sách.
+
+## Tìm học sinh bằng SĐT phụ huynh (migration 1007, Ra soát 23/12)
+- `app.list_students`, `app.student_group_counts`: ô tìm khớp thêm SĐT 1, SĐT 2 của phụ huynh gắn với em, qua `parent.search_text` (chỉ mục trigram có sẵn). Trước đây chỉ khớp `student.search_text` (mã, tên, trường, mã cũ), nên chỉ em có mã cũ chứa SĐT mới tìm ra.
+- `app.search_phone_digits(chữ tìm)`: chữ chỉ gồm chữ số và dấu cách, chấm, gạch, ngoặc thì trả riêng chữ số («0912 345 678» → «0912345678»), chữ khác trả null. Chỉ hàm danh sách gọi.
+- Chỉ chữ tìm dạng số mới tìm qua phụ huynh: gõ tên phụ huynh không ra con.
+- Giáo viên, trợ giảng (phạm vi Được phân công) không tìm theo SĐT phụ huynh (R-GV-13).
+- Kiểm thử: `supabase/tests/database/1007_hoc_sinh_tim_sdt_phu_huynh.test.sql`.

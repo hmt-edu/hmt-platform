@@ -1,7 +1,9 @@
 import { describe, expect, it } from 'vitest';
+import { substageShort } from './oppConfig';
 import {
   lockedStageReason,
   planStageChange,
+  stageFootnote,
   stageIndex,
   substageChoicesForMove,
   substageDisplayCodes,
@@ -129,5 +131,31 @@ describe('giai đoạn', () => {
   it('thứ tự L1 đến L8', () => {
     expect(stageIndex('L1')).toBe(0);
     expect(stageIndex('L8')).toBe(7);
+  });
+});
+
+// Soi UX TS dòng 31: cột Sub-stage không lặp lại tên Stage.
+describe('substageShort', () => {
+  it('bỏ phần lặp tên Stage, trùng hẳn thì chỉ ghi mã, khác thì ghi đủ', () => {
+    const stage = 'Đồng ý tham gia test';
+    expect(substageShort('L5B', 'Đồng ý tham gia test, đã xếp lớp thành công', stage)).toBe(
+      'L5B · đã xếp lớp thành công',
+    );
+    expect(substageShort('L5A', 'Đồng ý tham gia test', stage)).toBe('L5A');
+    expect(substageShort('L5C', 'Huỷ test, không liên hệ được', stage)).toBe(
+      'L5C · Huỷ test, không liên hệ được',
+    );
+    expect(substageShort('L5Z', undefined, stage)).toBe('L5Z');
+  });
+});
+
+// Soi UX TS dòng 32: hộp kéo sang L2 không kể chuyện L6, L8, L8D.
+describe('stageFootnote', () => {
+  it('chuyển sang L2 chỉ còn câu «chỉ đi tới»; sang L8 mới nói nhóm con L8', () => {
+    expect(stageFootnote('L2')).toBe(
+      'Giai đoạn đã qua bị khoá, cơ hội chỉ đi tới, không có Hoàn tác.',
+    );
+    expect(stageFootnote('L2')).not.toMatch(/L6|L8/);
+    expect(stageFootnote('L8')).toMatch(/Nhóm con L8/);
   });
 });
