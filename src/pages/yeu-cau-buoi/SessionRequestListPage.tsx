@@ -27,6 +27,7 @@ import { buildLeadGroupTree } from '../lead/leadGroups';
 import { useLeadCatalogs } from '../lead/useCatalogs';
 import { useLeafRows } from '../lead/useLeadData';
 import { buildRequestConfig } from './requestConfig';
+import { CREATE_REQUEST_LABEL, requestCreateItems } from './createMenu';
 import {
   EMPTY_REQUEST_STATE,
   REQUEST_GROUP_FIELD_OF,
@@ -214,10 +215,11 @@ export function SessionRequestListPage() {
           canCreate
             ? [
                 {
-                  label: 'Tạo yêu cầu buổi củng cố',
-                  icon: 'plus',
+                  // Soi UX 2 (SOI2_YC01_menu_mo): một nút mở menu Học bù, Củng cố, Bổ trợ.
+                  label: CREATE_REQUEST_LABEL,
                   primary: true,
-                  onClick: () => openFrom('/crm/yeu-cau-buoi/tao-cung-co'),
+                  onClick: () => undefined,
+                  menu: requestCreateItems(openFrom),
                 },
               ]
             : undefined
@@ -250,8 +252,8 @@ export function SessionRequestListPage() {
               }
         }
         emptyMessage={{
-          title: 'Chưa có yêu cầu buổi',
-          hint: 'Yêu cầu học bù, củng cố, bổ trợ do CSKH gửi sẽ hiện ở đây.',
+          title: 'Chưa có yêu cầu buổi nào',
+          hint: 'Bấm «Tạo yêu cầu» để xin học bù, củng cố hoặc bổ trợ cho một lớp.',
         }}
       />
       <RejectDialog row={rejecting} onClose={() => setRejecting(null)} />
