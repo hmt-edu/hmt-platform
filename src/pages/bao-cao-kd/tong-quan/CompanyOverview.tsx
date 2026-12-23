@@ -104,7 +104,8 @@ export function CompanyOverview() {
             {monthLabel(month)}
             {` · ${branches.length} cơ sở`}
             {active != null ? ` · ${fN(active)} học sinh đang học` : ''}
-            {classes != null ? ` · ${fN(classes)} lớp` : ''}
+            {/* Soi UX BC vòng hai (dòng 7): số ở đầu trang là lớp nhóm (kèm riêng đếm riêng ở phần Lớp). */}
+            {classes != null ? ` · ${fN(classes)} lớp nhóm` : ''}
           </div>
         </div>
       </div>
@@ -599,7 +600,10 @@ function KetQua({ m, ctx }: { m: SectionResult['metrics']; ctx: Ctx }) {
               ? m4W.v > m4Avg
                 ? `${m4W.b.name} chiết khấu ${fD(m4W.v, 1)}%, cao hơn trung bình ${fD(m4W.v - m4Avg, 1)} điểm`
                 : `Không cơ sở nào chiết khấu cao hơn trung bình ${fD(m4Avg, 1)}%`
-              : 'Chưa có đơn mới'
+              : /* Soi UX BC vòng hai (dòng 4): có DS mới mà không tính được % thì nói lý do, không ghi «Chưa có đơn mới». */
+                (num(parts.new) ?? 0) > 0
+                ? 'Chưa tính được: đơn mới trong kỳ chưa có giá niêm yết'
+                : 'Chưa có đơn mới'
           }
           {...(gap != null
             ? { foot: `Cao hơn trung bình ${fD(gap, 0)} điểm: kèm lại kịch bản tư vấn` }
@@ -751,9 +755,9 @@ function TuyenSinh({ m, ctx }: { m: SectionResult['metrics']; ctx: Ctx }) {
           eb="Số đạt từng bước · cơ hội tạo trong kỳ · Lead → Chốt"
           title={
             lowClose && leadRank > 1 && (lowClose.steps[0]?.v ?? 0) > 0
-              ? `${lowClose.b.name} có ${fN(lowClose.steps[0]?.v ?? 0)} lead, nhiều thứ ${RANK[leadRank] ?? leadRank} hệ thống, nhưng chỉ chốt được ${fN(lowClose.steps[4]?.v ?? 0)} HS mới`
+              ? `${lowClose.b.name} có ${fN(lowClose.steps[0]?.v ?? 0)} lead, nhiều thứ ${RANK[leadRank] ?? leadRank} hệ thống, nhưng chỉ chốt được ${fN(lowClose.steps[4]?.v ?? 0)} cơ hội`
               : lowClose && leadRank === 1 && (lowClose.steps[0]?.v ?? 0) > 0
-                ? `${lowClose.b.name} có ${fN(lowClose.steps[0]?.v ?? 0)} lead, nhiều nhất hệ thống, nhưng chỉ chốt được ${fN(lowClose.steps[4]?.v ?? 0)} HS mới`
+                ? `${lowClose.b.name} có ${fN(lowClose.steps[0]?.v ?? 0)} lead, nhiều nhất hệ thống, nhưng chỉ chốt được ${fN(lowClose.steps[4]?.v ?? 0)} cơ hội`
                 : lowClose
                   ? `${lowClose.b.name} chốt ${fP((lowClose.steps[4]?.v ?? 0) / (lowClose.steps[0]?.v || 1), 1)} số lead, thấp nhất hệ thống`
                   : 'Chưa có cơ hội trong kỳ'
@@ -1345,6 +1349,8 @@ function TaiTuc({ m, ctx, month }: { m: SectionResult['metrics']; ctx: Ctx; mont
         sec="taituc"
         bad={netW != null && net(netW) < 0}
         eb="Học sinh đang học cuối kỳ · tăng giảm ròng"
+        // Soi UX BC vòng hai (dòng 7): cộng các cơ sở có thể lớn hơn số đầu trang vì một em học hai cơ sở tính ở cả hai.
+        foot="Em học hai cơ sở tính ở cả hai cơ sở; số đầu trang đếm mỗi em một lần"
         title={
           netW && net(netW) < 0
             ? `${netW.b.name} giảm ròng ${fN(Math.abs(net(netW)))} học sinh`
