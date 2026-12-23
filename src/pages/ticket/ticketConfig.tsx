@@ -45,6 +45,15 @@ function slaCell(status: string, sla: string) {
   return <Tag tone="success">Trong hạn</Tag>;
 }
 
+/** Chữ một dòng, dài thì «…», rê chuột thấy đủ (cột tên trong bảng ticket). */
+function OneLine({ text }: { text: string }) {
+  return (
+    <span className="block max-w-40 truncate" title={text}>
+      {text}
+    </span>
+  );
+}
+
 export function groupCell(group: string | null | undefined, category: string | null | undefined) {
   const parts = [group, category].filter((x): x is string => Boolean(x));
   if (parts.length === 0) return MUTED;
@@ -112,7 +121,12 @@ export function buildTicketConfig(
           );
         },
       },
-      { key: 'student', label: 'Học sinh', render: (r) => r.student_name ?? MUTED },
+      // Soi UX CSKH dòng 6 (kiểm staging 23/12): tên học sinh, người xử lý dài thì cắt «…» (rê thấy đủ), không bẻ 2–3 dòng làm dòng cao.
+      {
+        key: 'student',
+        label: 'Học sinh',
+        render: (r) => (r.student_name ? <OneLine text={r.student_name} /> : MUTED),
+      },
       {
         key: 'priority',
         label: 'Mức độ',
@@ -131,7 +145,11 @@ export function buildTicketConfig(
           </Tag>
         ),
       },
-      { key: 'assignee', label: 'Người xử lý', render: (r) => r.assignee_name ?? 'Chưa giao' },
+      {
+        key: 'assignee',
+        label: 'Người xử lý',
+        render: (r) => <OneLine text={r.assignee_name ?? 'Chưa giao'} />,
+      },
       // Canvas CSN-01: cột «Hạn» chỉ hiện tình trạng hạn (không gộp ngày); ngày hạn ở cột riêng «Hạn xử lý» (ẩn mặc định).
       {
         key: 'sla',
@@ -143,7 +161,10 @@ export function buildTicketConfig(
         key: 'due',
         label: 'Ngày giờ hạn',
         defaultVisible: false,
-        render: (r) => formatDateTime(r.resolve_due_at),
+        // Soi UX CSKH dòng 6: ngày giờ một dòng («24/12/2026 14:57»), không gãy giữa ngày và giờ.
+        render: (r) => (
+          <span className="whitespace-nowrap">{formatDateTime(r.resolve_due_at)}</span>
+        ),
       },
       {
         key: 'sender',
