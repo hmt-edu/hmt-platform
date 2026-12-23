@@ -1,6 +1,6 @@
 // Bảng đang tải lại khi đã có dòng: giữ dòng (mờ), không thay bằng khung chờ, để menu «⋯» đang mở không bị đóng.
 // Tái hiện lỗi e2e goi-ban.spec.ts:72 (23/12): gõ tìm rồi mở menu ngay, kết quả lọc về thì menu biến mất.
-import { fireEvent, render, screen } from '@testing-library/react';
+import { render, screen } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
 import { Table, type Column } from './Data';
 import { IconButton } from './Button';
