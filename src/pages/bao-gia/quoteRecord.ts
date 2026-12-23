@@ -86,3 +86,33 @@ export function giftValueText(line: {
   const per = line.quantity === 1 ? '' : ' mỗi đơn vị';
   return `Giá trị quà: ${formatNumber(line.list_unit_price)} đ${per}`;
 }
+
+/**
+ * Cột trống của bảng Gói học ở bản ghi báo giá (Soi UX 23/12: 12 cột ở 1422px phải kéo ngang, Thành tiền khuất): báo giá không
+ * có giờ tặng thì bỏ cột Giờ tặng; không có ưu đãi nào thì bỏ ba cột Loại ưu đãi, %, Giảm. Cột có số liệu vẫn giữ đủ.
+ */
+export function emptyLineColumns(
+  lines: Pick<
+    QuotationLine,
+    | 'line_kind'
+    | 'gifted_quantity'
+    | 'discounts'
+    | 'discount_amount'
+    | 'discount_percent'
+    | 'gift_percent'
+  >[],
+): Set<string> {
+  const empty = new Set<string>();
+  const hasGift = lines.some((l) => l.line_kind === 'GIFT' || l.gifted_quantity > 0);
+  const hasDiscount = lines.some(
+    (l) =>
+      l.line_kind === 'GIFT' ||
+      l.discounts.length > 0 ||
+      l.discount_amount !== 0 ||
+      l.discount_percent !== 0 ||
+      l.gift_percent !== 0,
+  );
+  if (!hasGift) empty.add('gift-hours');
+  if (!hasDiscount) ['discount-type', 'percent', 'reduction'].forEach((k) => empty.add(k));
+  return empty;
+}

@@ -35,7 +35,13 @@ import {
   type RowIssue,
 } from './quoteEdit';
 import { percentText } from './quotePreview';
-import { UNIT_LABEL, giftValueText, quantityNumber, statusSteps } from './quoteRecord';
+import {
+  UNIT_LABEL,
+  emptyLineColumns,
+  giftValueText,
+  quantityNumber,
+  statusSteps,
+} from './quoteRecord';
 import type { QuotationLine, QuotationRecord } from './quoteTypes';
 import {
   cancelQuotation,
@@ -394,8 +400,10 @@ function QuotationView({ record }: { record: QuotationRecord }) {
         ),
     },
   ];
+  const emptyColumns = emptyLineColumns(record.lines);
   const lineColumns = allColumns.filter(
-    (c) => c.key !== 'order' || record.lines.some((l) => l.order_code),
+    (c) =>
+      !emptyColumns.has(c.key) && (c.key !== 'order' || record.lines.some((l) => l.order_code)),
   );
 
   const lines = (
