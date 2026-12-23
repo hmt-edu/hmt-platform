@@ -1113,6 +1113,7 @@ function TaiTuc({ m, ctx, month }: { m: SectionResult['metrics']; ctx: Ctx; mont
   }));
   const ccW = pick(cc, (x) => x.v);
   const ccSeries = monthSeries(m15);
+  const ccLines = branchLines(m15, ctx.branches, ratio);
   const bad = ctx.th.bc_attend_bad_pct;
   return (
     <>
@@ -1413,26 +1414,36 @@ function TaiTuc({ m, ctx, month }: { m: SectionResult['metrics']; ctx: Ctx; mont
         }
         foot="Số ở tiêu đề tính cả kỳ · điểm cuối đường là tuần cuối · chuyên cần giảm thì 1–2 tháng sau tái tục giảm"
       >
-        <div className="plot">
-          <div className="panes">
-            <div style={{ flex: 1 }}>
-              <LinesChart
-                labels={ccSeries.map((x) => x.label)}
-                series={branchLines(m15, ctx.branches, ratio)}
-                // Soi UX báo cáo Lô 3 (dòng 10): «Dải an toàn 85–90%» làm tưởng trên 90% là không an toàn; chỉ vạch
-                // ngưỡng cảnh báo (dưới ngưỡng là xấu).
-                {...(bad != null
-                  ? { refs: [{ v: ratio(bad) ?? 0, label: `Ngưỡng cảnh báo ${fD(bad, 0)}%` }] }
-                  : {})} // allow-number: đơn vị phần trăm
-                yFmt={(v) => fP(v)}
-                vFmt={(v) => fP(v, 1)}
-                xEvery={2}
-                rw={76}
-                lw={36}
-              />
+        {!ccLines.some((x) => x.values.some((v) => v != null)) ? (
+          // Soi UX báo cáo dòng 7 (Chat 20:49 23/12): chưa có buổi điểm danh thì một câu, không vẽ trục rỗng. Trục rỗng chỉ có
+          // vạch ngưỡng nên thang co về một điểm rồi nới thành 85–185%.
+          <div className="ch-f">
+            Chưa có dữ liệu chuyên cần trong kỳ: chưa có buổi điểm danh nào.
+          </div>
+        ) : (
+          <div className="plot">
+            <div className="panes">
+              <div style={{ flex: 1 }}>
+                <LinesChart
+                  labels={ccSeries.map((x) => x.label)}
+                  series={ccLines}
+                  // Chuyên cần không quá 100%: trục dừng ở 100%.
+                  yMax={1}
+                  // Soi UX báo cáo Lô 3 (dòng 10): «Dải an toàn 85–90%» làm tưởng trên 90% là không an toàn; chỉ vạch
+                  // ngưỡng cảnh báo (dưới ngưỡng là xấu).
+                  {...(bad != null
+                    ? { refs: [{ v: ratio(bad) ?? 0, label: `Ngưỡng cảnh báo ${fD(bad, 0)}%` }] }
+                    : {})} // allow-number: đơn vị phần trăm
+                  yFmt={(v) => fP(v)}
+                  vFmt={(v) => fP(v, 1)}
+                  xEvery={2}
+                  rw={76}
+                  lw={36}
+                />
+              </div>
             </div>
           </div>
-        </div>
+        )}
       </ChartCard>
     </>
   );
