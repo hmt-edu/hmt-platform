@@ -154,7 +154,7 @@ test('LOP-03 tạo lớp, LOP-01 tìm, LOP-02 hồ sơ, LOP-05 Trình, LOP-06 Hu
   await page.goto('/crm/lop');
   await expect(page.getByRole('heading', { level: 1, name: 'Lớp' })).toBeVisible();
   await page.getByPlaceholder('Tìm mã lớp hoặc mã cũ…').fill(mark);
-  await expect(page.getByRole('link', { name: /^CS5-/ }).first()).toBeVisible();
+  await expect(page.getByRole('main').getByText(/^CS5-/).first()).toBeVisible();
   await expect(page.getByText(`mã cũ ${mark}`).first()).toBeVisible();
   // Mig 775: lọc «Hình thức tổ chức» ở máy chủ. Lớp vừa tạo là Lớp chung: lọc Lớp riêng thì không còn, bỏ lọc thì hiện lại.
   await page.getByRole('button', { name: 'Filters', exact: true }).click();

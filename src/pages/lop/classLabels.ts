@@ -19,6 +19,30 @@ export const SESSION_STATUS_LABEL: Record<string, string> = {
 
 export const timeText = (value: string) => value.slice(0, 5);
 
+/**
+ * Tên hiển thị của lớp, dùng chung cho danh sách, Kanban và trang Học sinh của lớp (Soi UX LOP-01 dòng 16, khung SOI2_LOP01_*):
+ * «Môn Khối Phân loại Trình độ», ví dụ «Toán 9 Cơ bản A». Trước đây ba nơi ba cách gọi («Toán 8 · A», «Toán 8 · cơ bản A», chỉ mã).
+ * Lớp riêng thêm Cơ bản/Nâng cao của lớp riêng (mig 775). Thiếu tên môn thì dùng mã môn; bỏ phần trống. Mã lớp vẫn hiện riêng.
+ */
+export function classDisplayName(c: {
+  subject_name: string | null;
+  subject_code: string;
+  grade_code: string;
+  class_type_name: string | null;
+  private_type_name?: string | null | undefined;
+  level_name: string | null;
+}): string {
+  const grade = c.grade_code.replace(/^K0?/, '');
+  return [
+    `${c.subject_name ?? c.subject_code} ${grade}`.trim(),
+    c.class_type_name,
+    c.private_type_name,
+    c.level_name,
+  ]
+    .filter((x) => x && x.trim())
+    .join(' ');
+}
+
 export type ClassNotes = {
   /** Dòng trên đầu bản ghi (canvas LOP05_*, LOP06_*). */
   top?: { tone: 'info' | 'warning'; text: string };
