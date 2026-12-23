@@ -284,7 +284,7 @@ function ClassView({ record }: { record: ClassRecord }) {
             <DetailField mode="view" label="Phòng học" value={summary.rooms} />
             <DetailField mode="view" label="Giáo viên" value={summary.teachers} />
             <DetailField mode="view" label="Trợ giảng" value={summary.assistants} />
-            <DetailField mode="view" label="Số buổi" value={record.total_sessions} />
+            <DetailField mode="view" label="Tổng số buổi" value={record.total_sessions} />
             <DetailField
               mode="view"
               label="Sĩ số tối đa"
