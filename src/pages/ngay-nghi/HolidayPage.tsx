@@ -1,27 +1,36 @@
-// QT-14 Ngày nghỉ lễ (bản đồ màn hình: Cấu hình · K10, Admin và Trưởng cơ sở, máy tính). Bảng ngày nghỉ theo năm: Thêm, Sửa, Ngừng/Dùng lại, Xem buổi bị ảnh hưởng.
-// Không có khung canvas riêng cho QT-14 (BAN-DO-VIEC: «Thiếu khung canvas»): dựng từ khuôn K10 và các thành phần dùng chung, chữ từ bản đồ màn hình.
+// QT-14 Ngày nghỉ lễ (Cấu hình, Admin và Trưởng cơ sở, máy tính). Khung Soi UX 2 SOI2_CH06_danh_sach, SOI2_CH06_them: danh sách khuôn K03
+// (tìm, lọc nhanh Tình trạng, Filters, phân trang ở máy chủ, mig 1062), mỗi dòng một lần thêm; Thêm khoảng ngày, nhiều cơ sở (mig 1054).
 // Luật R-LOP-12: ngày nghỉ chung hoặc theo cơ sở; thêm sau khi đã sinh buổi thì XEM các buổi bị ảnh hưởng. Việc DỜ buổi làm ở màn buổi (không làm ở đây).
 // Quyền: module HOLIDAY; ngày nghỉ chung chỉ Admin (DB kiểm, giao diện hiện lỗi của DB).
-import { useState } from 'react';
-import { errorOf, useDb } from '../../lib/db';
+import { useMemo, useState } from 'react';
+import { errorOf, useDb, useIntSetting } from '../../lib/db';
 import { formatDate } from '../../lib/format';
+import { useDebounced } from '../../lib/useDebounced';
+import {
+  isPlainObject,
+  useListMemory,
+  useRememberedListState,
+  useRememberedSort,
+} from '../../list/listMemory';
+import { ListScreen } from '../../list/ListScreen';
 import { useAccess } from '../../nav/AccessContext';
 import { Button } from '../../ui/Button';
-import { Tag } from '../../ui/Data';
 import { Spinner, StateView } from '../../ui/Feedback';
 import { Dialog } from '../../ui/Overlays';
 import { FormDialog } from '../../ui/Dialogs';
 import { Checkbox, Field, TextField } from '../../ui/Field';
 import { DateInput } from '../../ui/Inputs';
-import { LineTable, type LineColumn } from '../../ui/LineTable';
+import { LineTable } from '../../ui/LineTable';
 import { Select } from '../../ui/Overlays';
+import { PageFrame } from '../../ui/PageHeader';
 import { useToast } from '../../ui/toastContext';
+import { buildHolidayConfig } from './holidayConfig';
+import { EMPTY_HOLIDAY_STATE, buildHolidayFilters, holidaySortParam } from './holidayFilters';
 import {
   branchOptions,
   fromIso,
   groupDateLabel,
-  groupHolidays,
-  groupScopeLabel,
+  groupOfRow,
   SESSION_STATUS_LABEL,
   toIso,
   type Holiday,
@@ -33,20 +42,32 @@ import {
   saveHolidayRange,
   setHolidayActive,
   setHolidayBatchActive,
-  useHolidays,
+  useHolidayPage,
   useHolidaySessions,
   useRefreshHolidays,
 } from './useHolidayData';
-import { PageFrame, PageHeader } from '../../ui/PageHeader';
 
 export function HolidayPage() {
   const access = useAccess();
   const supabase = useDb();
   const toast = useToast();
   const refresh = useRefreshHolidays();
-  const thisYear = new Date().getFullYear();
-  const [year, setYear] = useState(thisYear);
-  const holidays = useHolidays(year);
+  const pageSize = useIntSetting('list_page_size_default');
+  const [state, setState] = useRememberedListState(EMPTY_HOLIDAY_STATE);
+  const [sort, setSort] = useRememberedSort();
+  const [paging, setPaging] = useListMemory('paging', { key: '', page: 0 }, isPlainObject);
+  const debouncedSearch = useDebounced(state.search);
+  const filters = useMemo(
+    () => buildHolidayFilters({ ...state, search: debouncedSearch }),
+    [state, debouncedSearch],
+  );
+  const sortParam = holidaySortParam(sort);
+  const pagingKey = JSON.stringify([filters, sortParam]);
+  const page = paging.key === pagingKey ? paging.page : 0;
+  const setPage = (next: number) => setPaging({ key: pagingKey, page: next });
+  const list = useHolidayPage(filters, sortParam, page * (pageSize ?? 0), pageSize);
+  const rows = (list.data?.rows ?? []).map(groupOfRow);
+  const total = list.data?.total ?? 0;
   // Sửa: chỉ dòng thêm lẻ (một ngày, một phạm vi). Thêm: hộp khoảng ngày, nhiều cơ sở (Soi UX 2, SOI2_CH06_them).
   const [editing, setEditing] = useState<Holiday | null>(null);
   const [adding, setAdding] = useState(false);
@@ -75,109 +96,64 @@ export function HolidayPage() {
     }
   };
 
-  // Soi UX 2 (SOI2_CH06_danh_sach): cột Ngày nghỉ (một ngày hoặc từ–đến), Tên, Áp dụng cho, Tình trạng.
-  const columns: LineColumn<HolidayGroup>[] = [
-    {
-      key: 'date',
-      header: 'Ngày nghỉ',
-      width: 'w-56',
-      cell: (g) => <b className="whitespace-nowrap">{groupDateLabel(g, formatDate)}</b>,
-    },
-    { key: 'name', header: 'Tên', width: 'min-w-48', cell: (g) => g.name },
-    {
-      key: 'scope',
-      header: 'Áp dụng cho',
-      width: 'w-56',
-      cell: (g) => groupScopeLabel(g, branchCode),
-    },
-    {
-      key: 'status',
-      header: 'Tình trạng',
-      width: 'w-32',
-      cell: (g) => (
-        <Tag tone={g.isActive ? 'success' : 'neutral'}>{g.isActive ? 'Đang dùng' : 'Ngừng'}</Tag>
-      ),
-    },
-    {
-      key: 'actions',
-      header: 'Thao tác',
-      headerSrOnly: 'Thao tác',
-      cell: (g) => (
-        <div className="flex flex-col items-start gap-1 whitespace-nowrap xl:flex-row">
-          <Button variant="text" onClick={() => setViewing(g)}>
-            Xem buổi bị ảnh hưởng
-          </Button>
-          {canEdit && (
-            <>
-              {g.single && (
-                <Button variant="text" onClick={() => setEditing(g.single)}>
-                  Sửa
-                </Button>
-              )}
-              <Button variant="text" loading={busyId === g.key} onClick={() => void toggle(g)}>
-                {g.isActive ? 'Ngừng' : 'Dùng lại'}
-              </Button>
-            </>
+  const actions = (g: HolidayGroup) => (
+    <div className="flex flex-col items-start gap-1 whitespace-nowrap xl:flex-row">
+      <Button variant="text" onClick={() => setViewing(g)}>
+        Xem buổi bị ảnh hưởng
+      </Button>
+      {canEdit && (
+        <>
+          {g.single && (
+            <Button variant="text" onClick={() => setEditing(g.single)}>
+              Sửa
+            </Button>
           )}
-        </div>
-      ),
-    },
-  ];
+          <Button variant="text" loading={busyId === g.key} onClick={() => void toggle(g)}>
+            {g.isActive ? 'Ngừng' : 'Dùng lại'}
+          </Button>
+        </>
+      )}
+    </div>
+  );
+  const config = buildHolidayConfig(access, branchCode, actions);
 
+  // Bọc PageFrame như các màn Cấu hình khác (e2e khung-trang-cau-hinh: cùng lề, cùng mép phải).
   return (
     <PageFrame>
-      <PageHeader
-        title="Ngày nghỉ lễ"
-        description="Ngày nghỉ dùng để tính ngày kết thúc lớp. Thêm ngày nghỉ sau khi đã sinh buổi thì xem các buổi bị ảnh hưởng, rồi dời ở màn Buổi học."
+      <ListScreen
+        config={config}
+        state={state}
+        onStateChange={setState}
+        view="list"
+        onViewChange={() => undefined}
         actions={
-          <>
-            <Select
-              label="Năm"
-              value={String(year)}
-              onChange={(v) => setYear(Number(v))}
-              options={[thisYear - 1, thisYear, thisYear + 1, thisYear + 2].map((y) => ({
-                value: String(y),
-                label: `Năm ${y}`,
-              }))}
-            />
-            {canCreate && (
-              <Button variant="primary" icon="plus" onClick={() => setAdding(true)}>
-                Thêm
-              </Button>
-            )}
-          </>
+          canCreate
+            ? [{ label: 'Thêm', icon: 'plus', primary: true, onClick: () => setAdding(true) }]
+            : []
         }
+        rows={rows}
+        rowKey={(g) => g.key}
+        rowLabel={(g) => g.name}
+        sort={sort}
+        onSortChange={setSort}
+        loading={list.isPending || list.isPlaceholderData}
+        error={list.isError ? errorOf(list.error).message : null}
+        onRetry={() => void list.refetch()}
+        onRefresh={() => void refresh()}
+        pager={{
+          from: total === 0 ? 0 : page * (pageSize ?? 0) + 1,
+          to: page * (pageSize ?? 0) + rows.length,
+          total,
+          ...(page > 0 ? { onPrev: () => setPage(page - 1) } : {}),
+          ...(page * (pageSize ?? 0) + rows.length < total
+            ? { onNext: () => setPage(page + 1) }
+            : {}),
+        }}
+        emptyMessage={{
+          title: 'Chưa có ngày nghỉ nào',
+          hint: 'Ngày nghỉ dùng để tính ngày kết thúc lớp. Thêm sau khi đã sinh buổi thì xem các buổi bị ảnh hưởng, rồi dời ở màn Buổi học.',
+        }}
       />
-      <section
-        aria-label="Danh sách ngày nghỉ"
-        className="min-w-0 rounded-box border border-border bg-surface"
-      >
-        {holidays.isError ? (
-          <div className="p-4">
-            <StateView
-              kind="error"
-              title="Không tải được ngày nghỉ"
-              actions={<Button onClick={() => void holidays.refetch()}>Thử lại</Button>}
-            >
-              {errorOf(holidays.error).message}
-            </StateView>
-          </div>
-        ) : holidays.data ? (
-          <LineTable
-            wrap
-            caption={`Ngày nghỉ năm ${year}`}
-            columns={columns}
-            rows={groupHolidays(holidays.data)}
-            rowKey={(g) => g.key}
-            rowLabel={(g) => g.name}
-            empty={<p className="p-4 text-body text-fg-muted">Năm {year} chưa có ngày nghỉ nào.</p>}
-          />
-        ) : (
-          <div className="p-4">
-            <Spinner label="Đang tải ngày nghỉ…" />
-          </div>
-        )}
-      </section>
       {adding && (
         <AddHolidayDialog
           branches={branches}

@@ -110,7 +110,8 @@ export function SmartButtons({
  * Chú thích thường trực thu vào biểu tượng (i): rê chuột để đọc (mẫu B3, rà soát 23/11).
  * Soi UX TS dòng 37 (kiểm staging 23/12): bấm (i) không ra gì, điện thoại không rê chuột được. Nay bấm mở ô chú thích nhỏ.
  */
-export function InfoTip({ text }: { text: string }) {
+/** Nút (i) mở lời giải thích; `label` cho chữ cạnh biểu tượng (khung SOI2_GD02: «Giải thích tình trạng»), không thì chỉ biểu tượng. */
+export function InfoTip({ text, label }: { text: string; label?: string | undefined }) {
   return (
     <Popover
       label={text}
@@ -119,10 +120,11 @@ export function InfoTip({ text }: { text: string }) {
         <button
           type="button"
           title={text}
-          aria-label={text}
-          className="focus-ring ml-1.5 inline-flex align-middle text-fg-muted hover:text-fg-label"
+          aria-label={label ? undefined : text}
+          className="focus-ring ml-1.5 inline-flex items-center gap-1 align-middle text-fg-muted hover:text-fg-label"
         >
           <Icon name="info" size={16} />
+          {label}
         </button>
       }
     >
@@ -242,6 +244,7 @@ export function RecordDetail({
   stickyHeader,
   stage,
   stageNote,
+  stageNoteLabel,
   stageShowCode = true,
   businessActions,
   subStage,
@@ -307,6 +310,8 @@ export function RecordDetail({
     | undefined;
   /** Dòng chú dưới thanh giai đoạn ("Stage chỉ đọc, đổi bằng nút bên dưới"). */
   stageNote?: string | undefined;
+  /** Chữ cạnh nút (i) của dòng chú (Ghi danh: «Giải thích tình trạng»); bỏ trống thì chỉ biểu tượng. */
+  stageNoteLabel?: string | undefined;
   /** Hiện mã bước trên thanh Stage; tắt khi mã là tên kỹ thuật (phiếu kiểm tra). */
   stageShowCode?: boolean | undefined;
   businessActions?: ReactNode | undefined;
@@ -436,7 +441,7 @@ export function RecordDetail({
               />
               {stageNote && (
                 <p className="px-3.5 pt-1.5 pb-1 text-caption text-fg-muted">
-                  <InfoTip text={stageNote} />
+                  <InfoTip text={stageNote} label={stageNoteLabel} />
                 </p>
               )}
             </div>

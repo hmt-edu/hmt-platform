@@ -142,7 +142,12 @@ export function UpsaleListPage() {
               onMove={() => undefined}
               onBlocked={(reason) => toast({ tone: 'warning', title: reason })}
               note="Đổi giai đoạn phiếu tái tục trong bản ghi phiếu (L7, L8 do hệ thống đặt khi có báo giá, đơn)."
-              renderCard={(c) => <UpsaleCard row={c} />}
+              renderCard={(c) => (
+                <UpsaleCard
+                  row={c}
+                  substageName={(code) => catalogs.name('UPSALE_SUBSTAGE', code)}
+                />
+              )}
             />
           )
         }

@@ -127,7 +127,11 @@ export function buildSessionConfig(
         primary: true,
         sortable: true,
         render: (r) => (
-          <FromLink to={`/crm/buoi-hoc/${r.id}`} className="font-medium text-link hover:underline">
+          // Soi UX BUOI-01 dòng 45: giờ, mã lớp không xuống dòng (bảng đã cuộn ngang trong khung), mỗi dòng thấp lại.
+          <FromLink
+            to={`/crm/buoi-hoc/${r.id}`}
+            className="whitespace-nowrap font-medium text-link hover:underline"
+          >
             {r.start_time}–{r.end_time}
           </FromLink>
         ),
@@ -151,7 +155,10 @@ export function buildSessionConfig(
         key: 'class',
         label: 'Lớp',
         render: (r) => (
-          <FromLink to={`/crm/lop/${r.class_id}`} className="text-link hover:underline">
+          <FromLink
+            to={`/crm/lop/${r.class_id}`}
+            className="whitespace-nowrap text-link hover:underline"
+          >
             {r.class_code}
           </FromLink>
         ),
@@ -161,7 +168,10 @@ export function buildSessionConfig(
         key: 'no',
         label: 'Buổi',
         render: (r) => (
-          <FromLink to={`/crm/buoi-hoc/${r.id}`} className="text-link hover:underline">
+          <FromLink
+            to={`/crm/buoi-hoc/${r.id}`}
+            className="whitespace-nowrap text-link hover:underline"
+          >
             {sessionNoLabel(r.session_no, r.type_name)}
           </FromLink>
         ),

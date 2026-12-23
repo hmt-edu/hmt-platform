@@ -59,17 +59,11 @@ test('BUOI-01: danh sách mặc định hôm nay, tìm theo mã lớp thấy bu�
   await expect(page).toHaveURL(new RegExp(`/crm/buoi-hoc/${seed.chot}$`));
 });
 
-test('BUOI-02: bản ghi buổi Chốt lịch có danh sách, hai cột điểm danh và nút Điểm danh vận hành', async ({
+test('BUOI-02: bản ghi buổi Chốt lịch có nút Điểm danh mở tab Điểm danh (khung BUOI02); Tổng quan có hạn hoàn tất', async ({
   page,
 }) => {
   await enterAs(page, 'cskh.cs5');
   await page.goto(`/crm/buoi-hoc/${seed.chot}`);
-  await expect(page.getByRole('heading', { name: 'Danh sách và điểm danh' })).toBeVisible();
-  for (const name of seed.names) await expect(page.getByRole('cell', { name })).toBeVisible();
-  await expect(
-    page.getByRole('columnheader', { name: 'Điểm danh giáo viên (chính thức)' }),
-  ).toBeVisible();
-  await expect(page.getByRole('button', { name: 'Điểm danh vận hành' })).toBeVisible();
   await expect(page.getByRole('button', { name: 'Chốt danh sách' })).toHaveCount(0);
   // B-30-15 (GV2-08, migration 751): hạn hoàn tất, hạn xuất và khối Báo cáo lớp và phiếu từng em (chỉ đọc).
   await expect(page.getByText('Hạn hoàn tất', { exact: true })).toBeVisible();
@@ -77,6 +71,13 @@ test('BUOI-02: bản ghi buổi Chốt lịch có danh sách, hai cột điểm 
   await expect(page.getByRole('heading', { name: 'Báo cáo lớp và phiếu từng em' })).toBeVisible();
   await expect(page.getByText('Chưa xuất', { exact: true })).toBeVisible();
   await expect(page.getByText('Người xuất gần nhất', { exact: true })).toBeVisible();
+  await page.getByRole('button', { name: 'Điểm danh', exact: true }).click();
+  await expect(page.getByRole('tab', { name: 'Điểm danh', exact: true })).toHaveAttribute(
+    'aria-selected',
+    'true',
+  );
+  for (const name of seed.names)
+    await expect(page.getByRole('group', { name: `Điểm danh ${name}` })).toBeVisible();
 });
 
 test('BUOI-02: buổi Nháp có nút Chốt lịch; chốt xong thì thành Chốt lịch', async ({ page }) => {
@@ -86,7 +87,7 @@ test('BUOI-02: buổi Nháp có nút Chốt lịch; chốt xong thì thành Ch�
   await page.getByRole('button', { name: 'Chốt danh sách' }).click();
   await page.getByRole('alertdialog').getByRole('button', { name: 'Chốt danh sách' }).click();
   await expect(page.getByText('Đã chốt danh sách', { exact: true })).toBeVisible();
-  await expect(page.getByRole('button', { name: 'Điểm danh vận hành' })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Điểm danh', exact: true })).toBeVisible();
 });
 
 test('BUOI-03: bấm là lưu, Hoàn tác một bước, «Còn lại: Có mặt» (khung BUOI15)', async ({

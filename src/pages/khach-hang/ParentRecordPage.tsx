@@ -33,6 +33,7 @@ import { ChildCards } from './ChildCards';
 import { parentPath } from './custConfig';
 import type { ParentRecord } from './custTypes';
 import { OverviewBlock, OverviewGrid } from './OverviewBlocks';
+import { useParentNeed } from './parentNeed';
 import { useParentRecord, useRefreshCustomers } from './useCustData';
 import { FromLink } from '../../layout/FromLink';
 
@@ -461,6 +462,7 @@ function ParentView({ record }: { record: ParentRecord }) {
             right={
               <>
                 <OverviewBlock title="Tại HMT" mode={mode} order="order-2">
+                  <NeedField parentId={record.id} />
                   <DetailField
                     mode="view"
                     label="Cơ sở tiếp nhận"
@@ -508,5 +510,13 @@ function ParentView({ record }: { record: ParentRecord }) {
         />
       )}
     </>
+  );
+}
+
+/** «Nhu cầu» chỉ đọc (canvas a8d7 KH02_360): ô nhu cầu của cơ hội mới nhất; tách thành phần riêng để gọi hook đúng chỗ. */
+function NeedField({ parentId }: { parentId: string }) {
+  const need = useParentNeed(parentId);
+  return (
+    <DetailField mode="view" label="Nhu cầu" hint="chỉ xem, lấy từ cơ hội mới nhất" value={need} />
   );
 }

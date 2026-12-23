@@ -1,7 +1,13 @@
 // Thanh tab của bản ghi Khách hàng (KH-02, KH-05): Tổng quan, Các con, Đơn hàng… Tab chưa có dữ liệu hiện mờ kèm chú thích.
 import { cn } from '../../ui/cn';
 
-export type TabDef = { key: string; label: string; note?: string | undefined };
+export type TabDef = {
+  key: string;
+  label: string;
+  note?: string | undefined;
+  /** Thẻ cảnh báo nhỏ cạnh tên tab (khung LOP02: «Học sinh · 2 sắp hết giờ»). */
+  badge?: string | undefined;
+};
 
 export function CustTabs({
   tabs,
@@ -36,6 +42,11 @@ export function CustTabs({
           )}
         >
           {t.label}
+          {t.badge !== undefined && (
+            <span className="ml-1.5 rounded-full bg-warning-subtle px-1.5 py-0.5 text-caption font-semibold text-on-warning-subtle">
+              {t.badge}
+            </span>
+          )}
         </button>
       ))}
     </div>

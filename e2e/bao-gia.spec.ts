@@ -239,6 +239,11 @@ test('BH-03: In từ menu Hành động; bản in Đã gửi có đủ khối, n
   const download = page.waitForEvent('download');
   await page.getByRole('button', { name: 'Tải ảnh (PNG)' }).click();
   expect((await download).suggestedFilename()).toBe(`${seeded.code.sent}.png`);
+  // Code F 02:45 23/12: tiêu đề cột không tràn ra ngoài ô (trước: «Giờ mua» dính sang «Giờ tặng»).
+  const overflowing = await page.evaluate<string[]>(
+    "[...document.querySelectorAll('.k13-tb th')].filter((th) => th.scrollWidth > th.clientWidth).map((th) => th.textContent)",
+  );
+  expect(overflowing).toEqual([]);
   await expectAccessible(page);
   await shot(page, testInfo, 'bh03-da-gui');
 });

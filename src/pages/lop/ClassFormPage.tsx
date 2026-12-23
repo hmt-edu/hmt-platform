@@ -600,7 +600,8 @@ function FormView({ record }: { record: ClassRecord | null }) {
                 locked: !infoOpen,
                 value: form.curriculumRef,
                 options: frameOptions,
-                hint: 'Lớp chung cần khung khi Trình (lúc tạo chưa cần). Chọn môn, khối, phân loại, năm học trước; khung lấy ở Cấu hình, Khung chương trình.',
+                // Q-158 (anh chốt 23/12): tạm thời khung chương trình không bắt buộc.
+                hint: 'Không bắt buộc. Chọn môn, khối, phân loại, năm học trước; khung lấy ở Cấu hình, Khung chương trình.',
                 onChange: (v) => setForm({ ...form, curriculumRef: v, startLesson: '' }),
               })}
               {select({

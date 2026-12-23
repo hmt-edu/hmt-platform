@@ -38,10 +38,11 @@ async function open(page: Page) {
   await expect(page.getByRole('heading', { level: 1, name: 'Ngày nghỉ lễ' })).toBeVisible();
 }
 
-test('Bảng ngày nghỉ của năm hiện tại, có nút Thêm', async ({ page }) => {
+test('Danh sách ngày nghỉ khuôn K03 (tìm, Filters), có nút Thêm', async ({ page }) => {
   await open(page);
   await expect(page.getByRole('button', { name: 'Thêm', exact: true })).toBeVisible();
-  await expect(page.getByRole('table', { name: `Ngày nghỉ năm ${YEAR}` })).toBeVisible();
+  await expect(page.getByRole('searchbox')).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Filters', exact: true })).toBeVisible();
   await expectAccessible(page);
 });
 
@@ -57,7 +58,8 @@ test('Thêm ngày nghỉ chung, chặn trùng, ngừng rồi dùng lại', async
   await expect(dialog.getByRole('checkbox', { name: 'Mọi cơ sở' })).toBeChecked();
   await dialog.getByRole('button', { name: 'Lưu', exact: true }).click();
   await expect(page.getByText(/Đã lưu/).first()).toBeVisible();
-  // Hai ngày thêm cùng lần hiện một dòng «từ–đến».
+  // Danh sách phân trang ở máy chủ: tìm theo tên để thấy dòng thử. Hai ngày thêm cùng lần hiện một dòng «từ–đến».
+  await page.getByRole('searchbox').fill(NAME);
   const row = page.getByRole('row', { name: new RegExp(NAME) });
   await expect(row).toHaveCount(1);
   await expect(row).toContainText(`30/12/${YEAR}–31/12/${YEAR}`);
@@ -80,6 +82,7 @@ test('Thêm ngày nghỉ chung, chặn trùng, ngừng rồi dùng lại', async
 
 test('Xem buổi bị ảnh hưởng: hộp hiện kết quả', async ({ page }) => {
   await open(page);
+  await page.getByRole('searchbox').fill(NAME);
   await page
     .getByRole('row', { name: new RegExp(NAME) })
     .getByRole('button', { name: 'Xem buổi bị ảnh hưởng' })

@@ -26,7 +26,7 @@ import { Button } from '../../ui/Button';
 import { Tag } from '../../ui/Data';
 import { Alert, StateView, Spinner } from '../../ui/Feedback';
 import { ConfirmDialog } from '../../ui/Dialogs';
-import { INPUT_CLASS, TextAreaField } from '../../ui/Field';
+import { INPUT_CLASS, TEXTAREA_CLASS } from '../../ui/Field';
 import { Icon } from '../../ui/icons';
 import { DateInput } from '../../ui/Inputs';
 import { OptionalSelect } from '../../ui/OptionalSelect';
@@ -551,7 +551,8 @@ function OpportunityView({ record }: { record: OppRecord }) {
                           )
                         : 'Chưa có'
                     }
-                    className={`${INPUT_CLASS} w-72 pr-8`}
+                    // Soi UX TS dòng 33: tên Sub-stage dài («L5B Đồng ý tham gia test») cắt có «…», không cắt cụt chữ.
+                    className={`${INPUT_CLASS} w-72 pr-8 text-ellipsis`}
                   />
                   <Icon
                     name="forbidden"
@@ -716,11 +717,13 @@ function OpportunityView({ record }: { record: OppRecord }) {
               mode={mode}
               value={view.need}
               editor={
-                <TextAreaField
-                  label="Nhu cầu"
+                // Soi UX TS dòng 25: nhãn trái đã có, ô không lặp nhãn nhỏ «Nhu cầu» lần nữa.
+                <textarea
+                  aria-label="Nhu cầu"
                   value={draft.need}
                   placeholder="Nhu cầu của phụ huynh"
                   onChange={(e) => set('need', e.target.value)}
+                  className={TEXTAREA_CLASS}
                 />
               }
             />
@@ -780,7 +783,7 @@ function OpportunityView({ record }: { record: OppRecord }) {
                   placeholder: 'Tên trường',
                 })}
                 {text('self_rating', 'Học lực tự đánh giá', {
-                  placeholder: 'VD Khá, yếu phần Hình',
+                  placeholder: 'Ví dụ: Khá, yếu phần Hình',
                 })}
                 {text('goal', 'Mục tiêu', {
                   placeholder: 'Mục tiêu của học sinh',

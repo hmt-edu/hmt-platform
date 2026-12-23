@@ -39,6 +39,38 @@ describe('Liên kết mở bản ghi', () => {
       '/crm/tai-tuc/u1',
     );
   });
+  it('thẻ Kanban tái tục ghi tên sub-stage kèm mã (Soi UX CSKH dòng 21)', () => {
+    const row = {
+      id: 'u1',
+      code: 'TT000008',
+      student_name: 'Em giả',
+      substage_code: 'L1B',
+    } as unknown as UpsaleRow;
+    render(
+      <MemoryRouter>
+        <UpsaleCard row={row} substageName={(c) => (c === 'L1B' ? 'Tạo thủ công' : undefined)} />
+      </MemoryRouter>,
+    );
+    expect(screen.getByText(/L1B Tạo thủ công/)).toBeTruthy();
+  });
+  it('Tiêu đề, Nhóm · Nhóm con một dòng, rê chuột hiện đủ (Soi UX CSKH dòng 6)', () => {
+    const catalogs = { filterOptions: () => [], name: () => null } as unknown as LeadCatalogs;
+    const access = { seesAllBranches: false, teachingBranches: [] } as unknown as AccessView;
+    const cols = buildTicketConfig(catalogs, access).columns;
+    const row = { ...ticket, title: 'Tiêu đề giả', group_name: 'Nhóm A', category_name: 'Con B' };
+    for (const [key, text] of [
+      ['title', 'Tiêu đề giả'],
+      ['group', 'Nhóm A · Con B'],
+    ] as const) {
+      const { unmount } = render(
+        <MemoryRouter>{cols.find((c) => c.key === key)?.render(row)}</MemoryRouter>,
+      );
+      const cell = screen.getByText(text);
+      expect(cell.className).toContain('truncate');
+      expect(cell.getAttribute('title')).toBe(text);
+      unmount();
+    }
+  });
   it('cột Mã ở danh sách ticket là liên kết không bẻ dòng', () => {
     const catalogs = { filterOptions: () => [], name: () => null } as unknown as LeadCatalogs;
     const access = { seesAllBranches: false, teachingBranches: [] } as unknown as AccessView;

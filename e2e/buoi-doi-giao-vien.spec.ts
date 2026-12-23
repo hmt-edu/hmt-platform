@@ -2,7 +2,7 @@
 import { expect, test } from '@playwright/test';
 import pg from 'pg';
 import { DB_URL } from './bao-gia-seed';
-import { PASSWORD, enterAs, pickOption } from './helpers';
+import { PASSWORD, enterAs, pickOption, sessionAction, openSessionAttendance } from './helpers';
 import { seedAttendance, type AttendanceSeed } from './gv-diem-danh-seed';
 import { donBuoiCuCuaBai, nguoiDayBai } from './nguoi-day-bai';
 
@@ -40,7 +40,7 @@ test('BUOI-13: chưa đổi gì thì chưa cho lưu; đổi trợ giảng, lưu,
 }) => {
   await enterAs(page, 'cskh.cs5');
   await page.goto(`/crm/buoi-hoc/${seed.khac}`);
-  await page.getByRole('button', { name: 'Đổi giáo viên' }).click();
+  await sessionAction(page, 'Đổi giáo viên');
   const dialog = page.getByRole('dialog', { name: 'Đổi giáo viên' });
   const save = dialog.getByRole('button', { name: 'Lưu người dạy' });
   await expect(save).toBeDisabled();
@@ -57,6 +57,7 @@ test('BUOI-13: Sale chỉ xem được buổi, không có nút Đổi giáo viê
 }) => {
   await enterAs(page, 'sale.cs5');
   await page.goto(`/crm/buoi-hoc/${seed.khac}`);
+  await openSessionAttendance(page);
   await expect(page.getByRole('heading', { name: 'Danh sách và điểm danh' })).toBeVisible();
-  await expect(page.getByRole('button', { name: 'Đổi giáo viên' })).toHaveCount(0);
+  await expect(page.getByRole('button', { name: 'Hành động' })).toHaveCount(0);
 });
