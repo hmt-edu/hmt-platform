@@ -57,13 +57,20 @@ select app.create_opportunity(pg_temp.lid('0907105101'));
 select app.create_opportunity(pg_temp.lid('0907105102'));
 reset role;
 select pg_temp.sudo($$update app.opportunity set stage_code = 'L8' where lead_id = (select id from app.lead where parent_phone = '0907105101')$$);
+-- Lead 01 có thêm cơ hội Renew (tái khai thác, mig 896) cũng ở L8: Cơ hội không đếm Renew, Đăng ký học đếm lead một lần.
+select pg_temp.sudo($$set local session_replication_role = 'replica'$$);
+select pg_temp.sudo($$insert into app.opportunity
+  select (jsonb_populate_record(null::app.opportunity, to_jsonb(o) || jsonb_build_object(
+           'id', gen_random_uuid(), 'code', o.code || '-R', 'opportunity_kind', 'RENEW', 'renewed_from_id', o.id))).*
+    from app.opportunity o where o.lead_id = (select id from app.lead where parent_phone = '0907105101')$$);
+select pg_temp.sudo($$set local session_replication_role = 'origin'$$);
 
 -- ---- Đếm trên danh sách ----
 select pg_temp.claims(pg_temp.uid('sale1'), 'aal1');
 set local role authenticated;
 select is((pg_temp.camp('Thi thử 1051') ->> 'lead_count')::int, 3, 'Danh sách chiến dịch: Lead gắn đếm 3');
-select is((pg_temp.camp('Thi thử 1051') ->> 'opportunity_count')::int, 2, 'Danh sách chiến dịch: Cơ hội đếm cơ hội của lead gắn');
-select is((pg_temp.camp('Thi thử 1051') ->> 'enrolled_count')::int, 1, 'Danh sách chiến dịch: Đăng ký học đếm cơ hội đã chốt (L8)');
+select is((pg_temp.camp('Thi thử 1051') ->> 'opportunity_count')::int, 2, 'Danh sách chiến dịch: Cơ hội đếm cơ hội NEW của lead gắn, không đếm Renew');
+select is((pg_temp.camp('Thi thử 1051') ->> 'enrolled_count')::int, 1, 'Danh sách chiến dịch: Đăng ký học đếm số lead có cơ hội L8, lead có cơ hội gốc và Renew cùng L8 đếm một lần');
 select is((pg_temp.camp('Tên khác 1051') ->> 'opportunity_count')::int, 0, 'Chiến dịch không có lead: 0 cơ hội');
 
 -- ---- Sửa: người tạo ----
