@@ -421,7 +421,7 @@ export function SessionRecordPage() {
                       <tr>
                         <th className="px-3 py-2">Học sinh</th>
                         <th className="px-3 py-2">Ghi danh</th>
-                        <th className="px-3 py-2">Trung tâm điểm danh</th>
+                        <th className="px-3 py-2">Vận hành</th>
                         <th className="px-3 py-2">Điểm danh giáo viên (chính thức)</th>
                         <th className="px-3 py-2 text-right">Giờ trừ</th>
                       </tr>

@@ -4,6 +4,7 @@ import { useState } from 'react';
 import { errorOf } from '../../lib/db';
 import { FormDialog } from '../../ui/Dialogs';
 import { Alert } from '../../ui/Feedback';
+import { Field } from '../../ui/Field';
 import { OptionalSelect } from '../../ui/OptionalSelect';
 import { useToast } from '../../ui/toastContext';
 import { useClassFormOptions } from '../lop/useClassData';
@@ -96,20 +97,29 @@ function Body({
         <p className="text-body">
           Chỉ đổi cho buổi này (dạy thay). Giờ dạy tính cho người dạy thật.
         </p>
-        <OptionalSelect
-          label="Giáo viên"
-          value={teacher}
-          onChange={setTeacher}
-          options={(options.data?.teachers ?? []).map(toOption)}
-          placeholder="Chưa có giáo viên"
-        />
-        <OptionalSelect
-          label="Trợ giảng"
-          value={assistant}
-          onChange={setAssistant}
-          options={(options.data?.assistants ?? []).map(toOption)}
-          placeholder="Không có trợ giảng"
-        />
+        {/* Soi UX Đào tạo dòng 105: nhãn nhìn thấy (trước chỉ có chữ gợi ý, chọn xong không biết ô nào là ô nào). */}
+        <Field label="Giáo viên dạy buổi này">
+          {() => (
+            <OptionalSelect
+              label="Giáo viên"
+              value={teacher}
+              onChange={setTeacher}
+              options={(options.data?.teachers ?? []).map(toOption)}
+              placeholder="Chưa có giáo viên"
+            />
+          )}
+        </Field>
+        <Field label="Trợ giảng">
+          {() => (
+            <OptionalSelect
+              label="Trợ giảng"
+              value={assistant}
+              onChange={setAssistant}
+              options={(options.data?.assistants ?? []).map(toOption)}
+              placeholder="Không có trợ giảng"
+            />
+          )}
+        </Field>
         {warnings.length > 0 && (
           <Alert tone="warning">
             <b>Đã lưu, kèm cảnh báo:</b> {warnings.join(' ')} Bấm Đóng để xong.

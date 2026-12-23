@@ -1,8 +1,9 @@
 // Thao tác lịch hẹn dùng chung («Việc của tôi» và hộp lịch hẹn trên bản ghi): Hoàn thành, Dời, Huỷ, Mở lại, Tạo.
 // Mỗi thao tác một hộp thoại, gọi hàm máy chủ rồi tải lại (R-CRM-04). Trả `dialogs` để màn đặt vào cuối trang.
+import { appointmentHeading } from './appointmentTime';
 import { useState } from 'react';
 import { errorOf, useDb } from '../../lib/db';
-import { formatDateTime } from '../../lib/format';
+import { formatDateTimeWeekday } from '../../lib/format';
 import { useAccess } from '../../nav/AccessContext';
 import type { RowActions } from '../../pages/lich-hen/AppointmentParts';
 import { STATUS_LABEL, type AppointmentRow } from '../../pages/lich-hen/appointmentTypes';
@@ -84,11 +85,11 @@ export function useAppointmentActions(catalogs: ReturnType<typeof useLeadCatalog
                 id: completing.id,
                 activityCode: completing.activity_code,
                 isAutoReminder: completing.is_auto_reminder,
-                label: `${activityName(completing.activity_code)} · ${completing.title}`,
+                label: appointmentHeading(activityName(completing.activity_code), completing.title),
                 context: [
                   completing.record_code,
                   completing.record_label,
-                  formatDateTime(completing.scheduled_at),
+                  formatDateTimeWeekday(completing.scheduled_at),
                 ]
                   .filter(Boolean)
                   .join(' · '),

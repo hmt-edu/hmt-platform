@@ -394,45 +394,71 @@ export function ListScreen<Row>({
   // Thư Chat 02:50 (#1709): ở Kanban chỉ hiện số khi màn truyền số đếm của bảng (cards); số trang danh sách
   // không đúng với bảng (Ticket, Tái tục, Lớp) nên không hiện.
   const kanbanView = visibleView === 'kanban' && Boolean(kanban);
-  const renderPager = (live: boolean) =>
-    pager &&
-    (!kanbanView || pager.cards) && (
+  // Soi UX TS dòng 6 (kiểm staging 23/12): bật Group By thì màn bỏ phân trang, ô đếm biến mất và Filters, Group By, Favorites
+  // trượt phải ~150px. Nay giữ ô đếm ở đúng chỗ: «186 · 3 nhóm» (tổng các nhóm gốc), mũi tên trang giữ chỗ nhưng ẩn.
+  const groupedCount =
+    !pager && !kanbanView && tree && tree.length > 0
+      ? {
+          rows: tree.reduce((n, g) => n + g.count, 0),
+          groups: tree.length,
+        }
+      : null;
+  const renderGroupedCount = (live: boolean) =>
+    groupedCount && (
       <div
-        // Rà dữ liệu thật 23/12: «Đang hiện 151 / 2510 thẻ» bị thanh công cụ cắt chữ: không co, không xuống dòng.
         className="tabular flex shrink-0 items-center gap-1 whitespace-nowrap text-body text-fg-label"
         aria-live={live ? 'polite' : undefined}
       >
-        {/* Soi UX TS dòng 12: Kanban tải thêm bằng «Xem thêm» từng cột; thanh trên chỉ đếm thẻ đang hiện, không vẽ mũi tên trang. */}
-        {kanbanView ? (
-          <span>
-            {loading
-              ? '…'
-              : `Đang hiện ${formatNumber(pager.to)} / ${formatNumber(pager.total)} thẻ`}
-          </span>
-        ) : (
-          <>
-            {/* Soi UX KH dòng 9, GD-07 dòng 70 (cùng cách #1676): lần tải đầu chưa có số thì ghi «Đang tải…», không hiện «0–0 / 0». */}
-            <span>
-              {loading && pager.total === 0
-                ? 'Đang tải…'
-                : `${pager.from}–${pager.to} / ${pager.total}`}
-            </span>
-            <IconButton
-              icon="chevronLeft"
-              label="Trang trước"
-              disabled={!pager.onPrev}
-              onClick={pager.onPrev}
-            />
-            <IconButton
-              icon="chevronRight"
-              label="Trang sau"
-              disabled={!pager.onNext}
-              onClick={pager.onNext}
-            />
-          </>
-        )}
+        <span>
+          {`${formatNumber(groupedCount.rows)} · ${formatNumber(groupedCount.groups)} nhóm`}
+        </span>
+        <span aria-hidden="true" inert className="invisible flex items-center gap-1">
+          <IconButton icon="chevronLeft" label="Trang trước" disabled />
+          <IconButton icon="chevronRight" label="Trang sau" disabled />
+        </span>
       </div>
     );
+  const renderPager = (live: boolean) =>
+    groupedCount
+      ? renderGroupedCount(live)
+      : pager &&
+        (!kanbanView || pager.cards) && (
+          <div
+            // Rà dữ liệu thật 23/12: «Đang hiện 151 / 2510 thẻ» bị thanh công cụ cắt chữ: không co, không xuống dòng.
+            className="tabular flex shrink-0 items-center gap-1 whitespace-nowrap text-body text-fg-label"
+            aria-live={live ? 'polite' : undefined}
+          >
+            {/* Soi UX TS dòng 12: Kanban tải thêm bằng «Xem thêm» từng cột; thanh trên chỉ đếm thẻ đang hiện, không vẽ mũi tên trang. */}
+            {kanbanView ? (
+              <span>
+                {loading
+                  ? '…'
+                  : `Đang hiện ${formatNumber(pager.to)} / ${formatNumber(pager.total)} thẻ`}
+              </span>
+            ) : (
+              <>
+                {/* Soi UX KH dòng 9, GD-07 dòng 70 (cùng cách #1676): lần tải đầu chưa có số thì ghi «Đang tải…», không hiện «0–0 / 0». */}
+                <span>
+                  {loading && pager.total === 0
+                    ? 'Đang tải…'
+                    : `${pager.from}–${pager.to} / ${pager.total}`}
+                </span>
+                <IconButton
+                  icon="chevronLeft"
+                  label="Trang trước"
+                  disabled={!pager.onPrev}
+                  onClick={pager.onPrev}
+                />
+                <IconButton
+                  icon="chevronRight"
+                  label="Trang sau"
+                  disabled={!pager.onNext}
+                  onClick={pager.onNext}
+                />
+              </>
+            )}
+          </div>
+        );
   const pagerNode = renderPager(true);
   // Bảng đang hiện (không lỗi, không Kanban/Lịch/thẻ): chỉ khi đó mới lặp phân trang ở chân bảng.
   const showsTable =

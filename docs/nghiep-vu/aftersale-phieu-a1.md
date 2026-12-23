@@ -33,6 +33,13 @@ Luật: `docs/spec/de-xuat-luat-aftersale.md` AS-03, AS-10, AS-13; R-V2-24, R-CS
 - Hộp «Huỷ ticket» (và «Khách huỷ ticket») nêu số phiếu nghiệp vụ chưa thực hiện sẽ huỷ theo.
 - Kiểm thử: `supabase/tests/database/953_huy_ticket_huy_phieu.test.sql`, Vitest `statusDialog.test.ts`.
 
+## Mig 1035 (thay 988): hộp thoại ticket và phiếu (Soi UX CSKH, 22/12/2026)
+- `app.get_task_form_options` (chép bản 663): mỗi lớp mới thêm `grade_code`, `schedule_text`, `teacher_names` (số chỗ `seats_left` đã có). Hộp Tạo phiếu ghi «Mã · lịch · giáo viên · còn N chỗ».
+- `app.ticket_reclass_due(ticket, loại, mức độ, nhóm con)` (hàm trong): công thức hạn khi phân loại lại (AS-07), tách từ `app.reclassify_ticket` (chép bản 765, chỉ thay đoạn tính hạn). `app.preview_ticket_reclass_due(id, loại, nhóm con, mức độ)`: hạn mới nếu lưu, cùng công thức; lựa chọn chưa hợp lệ trả null. Quyền: TICKET · Sửa của cơ sở ticket.
+- `app.list_complaint_subjects(ticket)`: người bị khiếu nại = mọi nhân sự đang hoạt động của cơ sở ticket (đúng điều kiện `assert_staff_in_branch` khi lưu), kèm vai trò; giáo viên dạy lớp của học sinh xếp trước (`teaches_student`).
+- `app.list_ticket_assignees` (chép bản 865) thêm `role_codes`. Danh mục TICKET_TEAM có `extra.roles` (sửa ở Danh mục): CSKH, Đào tạo → CSKH; Kế toán → ACCOUNTANT; Quản lý cơ sở → BRANCH_MANAGER. Hộp Giao ticket lọc người theo vai trò của đội; đội chưa khai thì không lọc.
+- Kiểm thử: `1035_cskh_hop_thoai_ticket_phieu`.
+
 ## Mig 982: phiếu Cập nhật hồ sơ chụp giá trị cũ lúc tạo (Soi UX CSKH, 22/12/2026)
 - Trigger `ticket_task_chup_ho_so_cu` (before insert / update of payload trên `app.ticket_task`) gọi `app.ticket_task_snapshot_profile()` (hàm trong, thu quyền gọi thẳng): phiếu `CAP_NHAT_HO_SO` còn Nháp hoặc Chờ duyệt được ghi `payload.before` = giá trị hiện tại của ĐÚNG các khoá trong `payload.changes` (cùng danh sách trường với hàm thực hiện).
 - Chạy sau `ticket_task_check_scope` (thứ tự tên trigger) nên không đọc hồ sơ ngoài phạm vi.

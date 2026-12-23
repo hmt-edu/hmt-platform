@@ -2,7 +2,7 @@
 // chỉ có lịch Chưa làm; hộp này giữ chỗ xem lịch đã xong, đã huỷ và «Mở lại» sau khi bỏ màn danh sách Lịch hẹn.
 // Danh sách phân trang ở máy chủ (app.list_appointments); quyền và phạm vi do máy chủ quyết.
 import { useState } from 'react';
-import { formatDateTime } from '../../lib/format';
+import { formatDateTimeWeekday } from '../../lib/format';
 import { useAccess } from '../../nav/AccessContext';
 import { Button } from '../../ui/Button';
 import { Tag, type Column } from '../../ui/Data';
@@ -33,7 +33,7 @@ export function useRecordAppointmentList(
       key: 'time',
       header: 'Thời gian',
       primary: true,
-      cell: (r) => formatDateTime(r.scheduled_at),
+      cell: (r) => formatDateTimeWeekday(r.scheduled_at),
     },
     {
       key: 'activity',

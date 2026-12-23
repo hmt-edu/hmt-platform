@@ -228,6 +228,8 @@ export function TicketCreatePage() {
               editor={
                 <Combobox
                   label="Phụ huynh"
+                  // Kiểm staging 23/12: nhãn trái của dòng đã ghi; nhãn nhỏ trên ô lặp lại («Học sinh» hai lần).
+                  compact
                   options={parentOptions}
                   value={draft.parentId ? [draft.parentId] : []}
                   onChange={(v) =>
@@ -318,6 +320,8 @@ export function TicketCreatePage() {
               editor={
                 <Combobox
                   label="Học sinh"
+                  // Kiểm staging 23/12: nhãn trái của dòng đã ghi; nhãn nhỏ trên ô lặp lại («Học sinh» hai lần).
+                  compact
                   options={studentOptions}
                   value={studentId ? [studentId] : []}
                   onChange={(v) => pickStudent(v[0] ?? '')}
@@ -344,6 +348,8 @@ export function TicketCreatePage() {
               editor={
                 <Combobox
                   label="Ghi danh"
+                  // Kiểm staging 23/12: nhãn trái của dòng đã ghi; nhãn nhỏ trên ô lặp lại («Học sinh» hai lần).
+                  compact
                   options={enrollmentOptions}
                   value={draft.enrollmentId ? [draft.enrollmentId] : []}
                   onChange={(v) => pickEnrollment(v[0] ?? '')}
