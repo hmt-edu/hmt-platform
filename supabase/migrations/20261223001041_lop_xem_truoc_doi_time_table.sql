@@ -36,10 +36,10 @@ begin
   if c.status_code <> 'DA_DUYET' then
     perform app.raise_error('HMT_LOP_DA_KHOA', 'Chỉ lớp đã duyệt mới xem trước được buổi đổi theo Time Table.');
   end if;
-  -- Luật R-LOP-10: áp dụng từ ngày không sớm hơn hôm nay. Ra soát 14:13: dùng đúng mốc «hôm nay» của app.save_class_timetable
-  -- (current_date) để xem trước và Lưu không bao giờ lệch nhau (Lưu chặn ngày nào thì xem trước chặn đúng ngày đó).
-  v_from := coalesce(p_apply_from, current_date);
-  if v_from < current_date then
+  -- Luật R-LOP-10: áp dụng từ ngày không sớm hơn hôm nay theo ngày Việt Nam (app.vn_today()), đúng mốc app.save_class_timetable từ mig
+  -- 1009 (Tester, Chat 14:46), để xem trước và Lưu chặn cùng một ngày.
+  v_from := coalesce(p_apply_from, app.vn_today());
+  if v_from < app.vn_today() then
     perform app.raise_error('HMT_LOP_NGAY_AP_DUNG_SAI', 'Ngày áp dụng không được sớm hơn hôm nay.');
   end if;
   v_slots := app.class_normalize_slots(c.branch_id, c.start_date, p_slots);

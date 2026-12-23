@@ -1,7 +1,7 @@
 // Cấu hình hai màn danh sách cụm Buổi A cho khuôn K03: BUOI-01 Buổi học và BUOI-11 Học sinh vắng / chưa đến. Cột và chữ theo canvas BUOI01, BUOI11.
 // Lọc, sắp xếp, phân trang làm ở máy chủ nên cấu hình không có hàm `test` chạy ở trình duyệt.
 
-import { formatDate, formatTime } from '../../lib/format';
+import { formatDate, formatDateWeekday, formatTime, formatWeekday } from '../../lib/format';
 import { shortDateTime } from './classReportSection';
 import type { AccessView } from '../../nav/access';
 import { Tag, type TagTone } from '../../ui/Data';
@@ -132,7 +132,14 @@ export function buildSessionConfig(
           </FromLink>
         ),
       },
-      { key: 'date', label: 'Ngày', render: (r) => formatDate(r.session_date) },
+      // Soi UX Đào tạo dòng 49: ngày có thứ, không xuống dòng.
+      {
+        key: 'date',
+        label: 'Ngày',
+        render: (r) => (
+          <span className="whitespace-nowrap">{formatDateWeekday(r.session_date)}</span>
+        ),
+      },
       {
         key: 'subject',
         label: 'Môn',
@@ -198,7 +205,15 @@ export function buildSessionConfig(
       {
         key: 'complete_due',
         label: 'Hạn hoàn tất',
-        render: (r) => (r.complete_due_at ? shortDateTime(r.complete_due_at) : MUTED),
+        render: (r) =>
+          r.complete_due_at ? (
+            // Soi UX Đào tạo dòng 49: «T3 01/12 05:15» (ngày giờ ngắn như khung GV2-08, thêm thứ, không xuống dòng).
+            <span className="whitespace-nowrap">
+              {formatWeekday(r.complete_due_at)} {shortDateTime(r.complete_due_at)}
+            </span>
+          ) : (
+            MUTED
+          ),
       },
       { key: 'note', label: 'Ghi chú', defaultVisible: false, render: (r) => r.note ?? MUTED },
       {

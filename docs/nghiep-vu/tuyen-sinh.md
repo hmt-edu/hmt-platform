@@ -179,7 +179,7 @@ Kiểm thử: `supabase/tests/database/025_lead_danh_sach.test.sql` (49 bài). L
 | `app.lead_board(bộ lọc, số thẻ/cột)` | Bốn cột C1 đến C4: tổng cột, N thẻ mới nhất, số đếm thanh màu (còn xa, hôm nay, quá hạn, chưa có lịch) tính trên CẢ cột, "hôm nay" theo giờ Việt Nam | Lead · Xem |
 | `app.lead_group_counts(bộ lọc, trường nhóm[])` | Đếm cho Group By một đến hai cấp (giai đoạn, nhóm con, loại nguồn, nguồn, người phụ trách, cơ sở); chỗ rỗng là "Chưa có"; lỗi `HMT_NHOM_SAI` | Lead · Xem |
 | `app.list_assignable_staff(loại bản ghi, cơ sở)` | Nhân sự đang hoạt động có vai trò ở cổng CRM, đúng cơ sở, cho hộp Giao (LEAD, OPPORTUNITY, STUDENT_TEST, APPOINTMENT) | Quyền Giao việc của loại đó |
-| `app.export_leads(bộ lọc, p_sort)` | Kiểm quyền, ghi nhật ký xuất, lấy tối đa `export_max_rows` dòng (có tên danh mục) trong một giao dịch; quá thì `truncated`. Nhận thêm `p_sort` như hàm danh sách của màn, file xếp dòng như bảng (mig 902) | Lead · Xuất |
+| `app.export_leads(bộ lọc, p_sort)` | Kiểm quyền, ghi nhật ký xuất, lấy tối đa `export_max_rows` dòng (có tên danh mục) trong một giao dịch; quá thì `truncated`. Nhận thêm `p_sort` như hàm danh sách của màn, file xếp dòng như bảng (mig 902). Mig 1039: `bộ lọc.ids` (mảng id) chỉ xuất các lead đã chọn, VÀ với phạm vi, bộ lọc; id ngoài phạm vi bị bỏ không báo; quá `export_max_rows` id thì `HMT_QUA_NHIEU_DONG` | Lead · Xuất |
 
 ### P3d-1: dữ liệu màn Cơ hội (migration `20261019000038`)
 

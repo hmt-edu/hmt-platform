@@ -112,8 +112,11 @@ select is((select v -> 'after' -> 0 ->> 'teacher_name' from (select pg_temp.pv()
 select is(pg_temp.live('t'), 6, '1041: chỉ đọc, không đổi buổi nào của lớp');
 
 -- Bị chặn.
-select is(pg_temp.err($$select app.preview_class_timetable_change(pg_temp.c('t'), pg_temp.slots(), current_date - 1)$$),
-          'HMT_LOP_NGAY_AP_DUNG_SAI', '1041 chặn: ngày áp dụng sớm hơn hôm nay');
+-- Mốc «hôm nay» theo ngày Việt Nam như save_class_timetable (mig 1009): hôm nay VN qua được, hôm qua VN bị chặn.
+select is(pg_temp.err($$select app.preview_class_timetable_change(pg_temp.c('t'), pg_temp.slots(), app.vn_today())$$),
+          null, '1041: áp dụng từ hôm nay (ngày Việt Nam) qua được');
+select is(pg_temp.err($$select app.preview_class_timetable_change(pg_temp.c('t'), pg_temp.slots(), app.vn_today() - 1)$$),
+          'HMT_LOP_NGAY_AP_DUNG_SAI', '1041 chặn: ngày áp dụng sớm hơn hôm nay (ngày Việt Nam)');
 select pg_temp.claims(pg_temp.uid('gv1'), 'aal1');
 select is(pg_temp.err($$select app.preview_class_timetable_change(pg_temp.c('t'), pg_temp.slots(), pg_temp.fut() + 7)$$),
           'HMT_KHONG_CO_QUYEN', '1041 chặn: giáo viên không sửa lớp');

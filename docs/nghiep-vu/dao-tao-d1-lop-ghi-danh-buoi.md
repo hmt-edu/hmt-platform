@@ -339,6 +339,12 @@ Luật R-GIO-06, 07, 09, 11, 12; R-GV-05. Sổ giờ (`deduct_session_hours`) kh
 - Hộp Dời buổi: khoá Xác nhận khi ngày đã qua hoặc không đổi gì (`canSubmitMove`), hiện cảnh báo trước khai giảng.
 - Kiểm thử: `supabase/tests/database/944_doi_buoi_chan_ngay_da_qua.test.sql`, `src/pages/buoi/sessionLogic.test.ts`.
 
+## Dời buổi: lý do (migration 1033, Soi UX Đào tạo dòng 115)
+- `app.move_session(buổi, ngày, giờ bắt đầu, giờ kết thúc, phòng, lý do)`: thêm `p_reason`, không bắt buộc (Chat 12:09 23/12). Có lý do (đã bỏ dấu cách thừa) thì ghi một ghi chú hệ thống vào nhật ký buổi (`app.add_system_note`, `CLASS_SESSION`): «Dời buổi từ ngày giờ cũ sang ngày giờ mới. Lý do: …». Không có thì không ghi thêm.
+- Đổi chữ ký nên drop bản 5 tham số; quyền gọi: authenticated (như cũ).
+- Hộp Dời buổi có ô «Lý do dời» (không bắt buộc).
+- Kiểm thử: `supabase/tests/database/123_cum_buoi_b_huy_doi_theo_doi.test.sql`.
+
 ## Hết giờ dự kiến một cách cho mọi màn (migration 980, Code D 22/12/2026)
 
 - Cách tính (Chat chốt 22/12 20:52): lịch buổi thật trước (`app.enrollment_expected_end`, mig 712); lịch hiện có chưa đủ giờ thì ước tính theo Time Table (giờ còn / giờ mỗi tuần × 7 ngày, `app.class_timetable_end`); không có cả hai thì trống, giao diện ghi «Chưa có lịch».

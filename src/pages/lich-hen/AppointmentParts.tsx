@@ -1,6 +1,7 @@
 // Phần hiển thị lịch hẹn dùng chung (Lịch tuần của «Việc của tôi», hộp lịch hẹn trên bản ghi): nút thao tác theo trạng thái
 // và quyền, khung chi tiết, liên kết hồ sơ gắn.
-import { formatDateTime } from '../../lib/format';
+import { appointmentHeading } from '../../features/appointments/appointmentTime';
+import { formatDateTimeWeekday } from '../../lib/format';
 import { Button, ButtonLink } from '../../ui/Button';
 import { Code, Tag } from '../../ui/Data';
 import { STATUS_TONE } from './appointmentTone';
@@ -118,9 +119,7 @@ export function CalendarDetail({
   return (
     <div className="flex w-[320px] max-w-full flex-col gap-2 p-3">
       <div className="flex items-start justify-between gap-2">
-        <p className="font-semibold">
-          {activity} · {row.title}
-        </p>
+        <p className="font-semibold">{appointmentHeading(activity, row.title)}</p>
         <Tag tone={STATUS_TONE[row.status]}>{STATUS_LABEL[row.status]}</Tag>
       </div>
       {row.record_label && (
@@ -129,7 +128,7 @@ export function CalendarDetail({
         </p>
       )}
       <p className="text-caption text-fg-muted">
-        {formatDateTime(row.scheduled_at)}
+        {formatDateTimeWeekday(row.scheduled_at)}
         {row.owner_name ? ` · ${row.owner_name}` : ''}
       </p>
       {!row.student_test_id && recordPath(row) && (

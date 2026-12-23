@@ -41,6 +41,8 @@ const WEEKDAY = ['CN', 'T2', 'T3', 'T4', 'T5', 'T6', 'T7'];
 const HOUR_PX = 48; // allow-number: chiều cao một giờ trên lưới (bằng .hmt-calv-col của gói)
 const PERCENT = 100; // allow-number: đổi tỉ lệ cột sang phần trăm
 const MIN_EVENT_PX = 36; // allow-number: chiều cao tối thiểu của một sự kiện để đủ hai dòng chữ (thiết kế K5)
+// Soi UX TS dòng 49: ô thấp hơn ba dòng chữ thì bỏ dòng phụ (mã, môn) để không bị cắt nửa; rê chuột thấy đủ.
+const THREE_LINES_PX = 52; // allow-number: chiều cao đủ ba dòng chữ caption trong một sự kiện
 const TIME_COLUMN_PX = 64; // allow-number: bề rộng cột giờ bên trái lưới (bằng thiết kế K5)
 const RESOURCE_COLUMN_PX = 160; // allow-number: bề rộng tối thiểu của một cột người hoặc phòng, hơn thì cuộn ngang
 const MAX_MONTH_CHIPS = 2; // allow-number: tối đa 2 sự kiện mỗi ô tháng, dư gộp "+n" (thiết kế K5)
@@ -136,7 +138,12 @@ export function CalendarView({
           filter: () => true,
         }));
 
-  const eventButton = (e: CalendarEvent, layout: 'grid' | 'month', style?: React.CSSProperties) => {
+  const eventButton = (
+    e: CalendarEvent,
+    layout: 'grid' | 'month',
+    style?: React.CSSProperties,
+    short = false,
+  ) => {
     const kind = kindOf(e.kind);
     const cancelled = e.status === 'cancelled';
     const done = e.status === 'done';
@@ -152,6 +159,7 @@ export function CalendarView({
         done={done}
         // Kiểm staging 22/12: loại không khai báo (vd phiếu Hoàn thành) thì không đọc mã thô «COMPLETED:»; trạng thái đã đọc ở cuối.
         kindLabel={kind?.label ?? ''}
+        short={short}
         renderDetail={renderDetail}
       />
     );
@@ -351,12 +359,17 @@ export function CalendarView({
                   }}
                 >
                   {placed.map((p) =>
-                    eventButton(p, 'grid', {
-                      top: p.top,
-                      height: p.height,
-                      left: `calc(${(p.lane / p.lanes) * PERCENT}% + 3px)`,
-                      width: `calc(${PERCENT / p.lanes}% - 6px)`,
-                    }),
+                    eventButton(
+                      p,
+                      'grid',
+                      {
+                        top: p.top,
+                        height: p.height,
+                        left: `calc(${(p.lane / p.lanes) * PERCENT}% + 3px)`,
+                        width: `calc(${PERCENT / p.lanes}% - 6px)`,
+                      },
+                      p.height < THREE_LINES_PX,
+                    ),
                   )}
                   {isToday &&
                     nowWall &&
@@ -428,6 +441,7 @@ function EventButton({
   cancelled,
   done,
   kindLabel,
+  short = false,
   renderDetail,
 }: {
   event: CalendarEvent;
@@ -438,6 +452,7 @@ function EventButton({
   cancelled: boolean;
   done: boolean;
   kindLabel: string;
+  short?: boolean;
   renderDetail: (event: CalendarEvent, close: () => void) => ReactNode;
 }) {
   const [open, setOpen] = useState(false);
@@ -452,6 +467,9 @@ function EventButton({
         <button
           type="button"
           style={style}
+          title={
+            short && event.subtitle ? `${event.title} · ${time} · ${event.subtitle}` : undefined
+          }
           className={cn(
             'focus-ring overflow-hidden rounded-tag border px-1.5 py-0.5 text-left text-caption hover:shadow-2',
             layout === 'grid' ? 'absolute flex flex-col gap-px' : 'flex items-center gap-1',
@@ -474,7 +492,9 @@ function EventButton({
           {layout === 'grid' ? (
             <>
               <span className="tabular truncate">{time}</span>
-              {event.subtitle && <span className="truncate">{event.subtitle}</span>}
+              {event.subtitle && (
+                <span className={cn('truncate', short && 'sr-only')}>{event.subtitle}</span>
+              )}
             </>
           ) : (
             <span className="tabular shrink-0">{hhmm(event.start)}</span>
