@@ -46,18 +46,18 @@ select is((select (j ->> 'group_total')::int from m17), (select (j ->> 'group_cl
           'Số lớp nhóm của M17 bằng số lớp nhóm của «Lớp đang chạy»');
 select is((select (j ->> 'private_total')::int from m17), (select (j ->> 'private_classes')::int from sc),
           'Số lớp kèm riêng của M17 bằng số kèm riêng của «Lớp đang chạy»');
-select is((select (j ->> 'group_total')::int from m17), 2, 'Nhóm Đại + Hình là MỘT lớp nhóm (mig 960), cộng lớp Toán không nhóm');
+select is((select (j ->> 'group_total')::int from m17), 3, '1046: Đại, Hình là hai lớp chung, cộng lớp Toán không nhóm');
 select is((select (j ->> 'private_total')::int from m17), 1, 'Lớp kèm riêng tách riêng khỏi lớp nhóm');
-select is((select (j ->> 'total')::int from m17), 3, 'Tổng giữ nghĩa cũ (lớp nhóm + kèm riêng)');
+select is((select (j ->> 'total')::int from m17), 4, 'Tổng giữ nghĩa cũ (lớp chung + kèm riêng)');
 select is((select (j ->> 'total')::int from m17), (select (j ->> 'group_total')::int + (j ->> 'private_total')::int from m17),
           'Tổng = lớp nhóm + kèm riêng');
 
 -- ================= Luật: chặn lớp chưa có học sinh =================
-select ok((select (j ->> 'total')::int from m17) < 4, 'Chặn: lớp Đã duyệt chưa có học sinh không vào mẫu số');
+select ok((select (j ->> 'total')::int from m17) < 5, 'Chặn: lớp Đã duyệt chưa có học sinh không vào mẫu số');
 
 -- ================= Luật: lớp cần chú ý theo từng loại =================
 -- Lấp đầy LD 2/10, LH 1/10, LA 1/10 dưới ngưỡng thấp mặc định nên VANG; kèm riêng không xét lấp đầy.
-select is((select (j ->> 'group_bad')::int from m17), 2, 'Lớp nhóm cần chú ý đếm theo đơn vị lớp (nhóm có một lớp xấu là một lớp)');
+select is((select (j ->> 'group_bad')::int from m17), 3, '1046: lớp chung cần chú ý đếm từng lớp (LD, LH, LA đều Vắng)');
 select is((select (j ->> 'private_bad')::int from m17), 0, 'Kèm riêng không bị đếm vì lấp đầy');
 select is((select (j ->> 'value')::int from m17), (select (j ->> 'group_bad')::int + (j ->> 'private_bad')::int from m17),
           'Số lớp cần chú ý = lớp nhóm + kèm riêng cần chú ý');

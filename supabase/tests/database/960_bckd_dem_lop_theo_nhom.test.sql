@@ -1,5 +1,5 @@
--- Mig 960 (Q-130): lớp Toán tách Đại + Hình cùng nhóm lớp: số lớp đếm theo nhóm, học sinh không trùng trong nhóm, lấp đầy theo
--- từng lớp. Lớp không có nhóm đếm như cũ. Dữ liệu giả.
+-- Mig 960 (Q-130), sửa theo mig 1046 (anh chốt 14:03 23/12): lớp Toán tách Đại, Hình thì số lớp đếm TỪNG lớp (hai lớp); học sinh
+-- vẫn không trùng trong nhóm; sĩ số trung bình = lượt học sinh / số lớp; lấp đầy theo từng lớp. Dữ liệu giả.
 begin;
 create extension if not exists pgtap with schema extensions;
 select no_plan();
@@ -40,33 +40,32 @@ create temp table sc as select app.bckd_e_scale('T1', pg_temp.t(), array[pg_temp
 create temp table m17 as select app.bckd_t1_m17(array[pg_temp.id('X')]) as j;
 create temp table hd as select app.bckd_t2_head(array[pg_temp.id('X')]) as j;
 
-select is((select (j ->> 'value')::int from sc), 2, 'Q-130: «Lớp đang chạy» đếm nhóm Đại + Hình là một lớp (nhóm G và lớp LA)');
-select is((select (j ->> 'students')::int from sc), 3, 'Q-130: học sinh không trùng trong nhóm (s1 học cả Đại và Hình tính một lần)');
-select is((select (j ->> 'avg_size')::numeric from sc), 1.5, 'Q-130: sĩ số trung bình chia theo số lớp đã gộp nhóm');
+select is((select (j ->> 'value')::int from sc), 3, '1046: «Lớp đang chạy» đếm từng lớp: Đại, Hình là hai lớp (LD, LH, LA)');
+select is((select (j ->> 'students')::int from sc), 3, 'Giữ: học sinh không trùng trong nhóm (s1 học cả Đại và Hình tính một lần)');
+select is((select (j ->> 'avg_size')::numeric from sc), 1.3, '1046: sĩ số trung bình = lượt học sinh trong lớp / số lớp (4 / 3)');
 select is((select (j ->> 'fill_pct')::numeric from sc), app.bckd_pct(4, 30),
           'Q-130: lấp đầy vẫn theo từng lớp Đại, Hình như Sheet (4 chỗ trên 3 lớp × 10)');
 select is((select string_agg((r ->> 'key') || '=' || (r ->> 'classes'), ',' order by r ->> 'key') from sc, jsonb_array_elements(j #> '{by_dim,subject}') r),
-          'TOAN=2', 'Chiều môn: Đại số + Hình học gộp thành Toán; nhóm 10A1 là một lớp Toán, cộng lớp Toán LA');
+          'TOAN=3', '1046: chiều môn vẫn gộp Đại số + Hình học thành Toán nhưng đếm từng lớp (LD, LH, LA)');
 select is((select (r ->> 'students')::int from sc, jsonb_array_elements(j #> '{by_dim,subject}') r where r ->> 'key' = 'TOAN'), 3,
           'Chiều môn Toán: học sinh của nhóm không trùng');
 select is((select (r ->> 'classes')::int from sc, jsonb_array_elements(j #> '{by_dim,grade}') r where r ->> 'key' = 'K06'), 1,
           'Lớp không có nhóm đếm như cũ');
-select is((select (j ->> 'classes')::int from hd), 2, 'Q-130: thẻ «Lớp đang chạy» T2 đếm theo nhóm');
-select is((select (j -> 'by_branch' -> 0 ->> 'total')::int from m17), 2, 'Q-130: M17 tổng lớp đếm theo nhóm');
+select is((select (j ->> 'classes')::int from hd), 3, '1046: thẻ «Lớp đang chạy» T2 đếm từng lớp');
+select is((select (j -> 'by_branch' -> 0 ->> 'total')::int from m17), 3, '1046: M17 tổng lớp đếm từng lớp');
 select is((select (j ->> 'n')::int from m17), (select (j ->> 'value')::int from sc), 'M17: mẫu số bằng «Lớp đang chạy»');
 
--- (4) M16: lấp đầy LD 2/10, LH 1/10, LA 1/10 đều dưới ngưỡng thấp mặc định nên đều VANG; nhóm G là MỘT ô VANG.
+-- (4) M16: lấp đầy LD 2/10, LH 1/10, LA 1/10 đều dưới ngưỡng thấp mặc định nên đều VANG; mỗi lớp một ô (1046).
 create temp table m16 as select app.bckd_e_m16('T1', pg_temp.t(), array[pg_temp.id('X')]) as j;
-select is((select (j ->> 'n')::int from m16), 2, 'Q-130: M16 số lớp đếm theo nhóm');
+select is((select (j ->> 'n')::int from m16), 3, '1046: M16 số lớp đếm từng lớp');
 select is((select (j #>> '{buckets,VANG}')::int from m16),
-          (select count(distinct coalesce(c.group_id, c.id))::int from app.bckd_e_fill(array[pg_temp.id('X')], pg_temp.t()) f
-             join app.class c on c.id = f.class_id where f.bucket = 'VANG'),
-          'Q-130: ô lấp đầy đếm theo nhóm (nhóm lấy ô xấu nhất)');
+          (select count(*)::int from app.bckd_e_fill(array[pg_temp.id('X')], pg_temp.t()) f where f.bucket = 'VANG'),
+          '1046: ô lấp đầy đếm từng lớp');
 select is((select (j -> 'by_branch' -> 0 ->> 'VANG')::int + (j -> 'by_branch' -> 0 ->> 'VUA')::int + (j -> 'by_branch' -> 0 ->> 'DAY')::int
-                  + (j -> 'by_branch' -> 0 ->> 'CHUA_DAT')::int from m16), 2, 'Q-130: các ô của cơ sở cộng lại bằng số nhóm, không đếm trùng');
+                  + (j -> 'by_branch' -> 0 ->> 'CHUA_DAT')::int from m16), 3, '1046: các ô của cơ sở cộng lại bằng số lớp');
 select is((select (j ->> 'value')::numeric from m16), app.bckd_pct(4, 30), 'Q-130: phần trăm lấp đầy M16 vẫn theo từng lớp');
 
--- (5) Bảng lớp: total theo nhóm, vẫn mỗi lớp một dòng.
+-- (5) Bảng lớp: total đếm từng lớp, mỗi lớp một dòng (1046).
 create temp table u (key text primary key, id uuid not null default gen_random_uuid());
 insert into u (key) values ('bm');
 insert into auth.users (id, aud, role, email) select id, 'authenticated', 'authenticated', key || '@bc960.hoamatoan.invalid' from u;
@@ -88,7 +87,7 @@ set local role authenticated;
 select pg_temp.claims((select id from u where key = 'bm'), 'aal1');
 insert into ct select app.report_class_table(pg_temp.id('X'));
 reset role;
-select is((select (j ->> 'total')::int from ct), 2, 'Q-130: bảng lớp total đếm theo nhóm');
+select is((select (j ->> 'total')::int from ct), 3, '1046: bảng lớp total đếm từng lớp, bằng số dòng');
 select is((select (j ->> 'row_total')::int || '/' || jsonb_array_length(j -> 'rows') from ct), '3/3',
           'Q-130: bảng lớp vẫn mỗi lớp một dòng (Đại, Hình riêng), row_total là số dòng');
 
