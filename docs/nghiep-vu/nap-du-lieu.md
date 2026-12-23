@@ -306,6 +306,13 @@ Chỉ giao diện, không migration (dùng `app.import_export_check` mig 870, `a
 - Cách làm cho người rà (mỗi người tự xuất, tự chạy; muối hiện một lần, file tải về máy mình, không đưa lên artifact hay thư): QT-18 «Xuất kiểm tra đối soát» → `HMT_DOI_SOAT_SALT=<muối> node scripts/doi-soat/tung-dong-cli.ts --nap NAP_CSx.xlsx --db <file xuất>.json --co-so CSx --ra DU-LIEU-MIGRATE/DOI-TUNG-DONG-<vòng>` (thêm `--doanh-so <tệp>` khi đối doanh số).
 - Kiểm thử: pgTAP `985_doi_tung_dong_bo_sung`, Vitest `scripts/doi-soat/tung-dong.test.ts` (khối «Mig 985»).
 
+### Cơ hội: em đã nối hồ sơ học sinh (mig 1028, Migrate 10:54 23/12)
+- Nạp học sinh sau cơ hội thì em trong danh sách em được nối với hồ sơ (`app.import_link_prospect_student`), ô tạm họ tên, năm sinh bị xoá. Vòng 5 vì thế ra `ten_hs` LỆCH 215 dòng dù dữ liệu đúng.
+- `app.legacy_fp_co_hoi` nay đọc qua hồ sơ: `ten_hs` lấy họ tên ở hồ sơ khi em đã nối.
+- `nam_sinh` nhận hai chuỗi: chuỗi ô tạm (cũ) và chuỗi đọc qua hồ sơ. Luật nối chỉ nối khi năm sinh trống hoặc trùng, nên file gốc khớp một trong hai.
+- Vẫn chỉ trả mã băm có muối. Quyền, môi trường như mig 935. Script không đổi.
+- Kiểm thử: pgTAP `1028_doi_co_hoi_ten_hs_da_noi`.
+
 ## Lần nạp gần nhất theo loại (migration 979, QT-L5, 22/12)
 - `app.list_import_last()`: lần nạp gần nhất của mỗi loại từ `app.import_log` (cả nạp từng loại lẫn nạp cả bộ; nạp cả bộ ghi một dòng mỗi lô nên cộng mọi lô cùng `run_id` và loại thành một lần): thời điểm, số dòng tổng, đã nạp, trùng, lỗi, tên người nạp. Không trả tên tệp (tên tệp có thể chứa tên học sinh).
 - Chỉ người có quyền nạp dữ liệu (ADMIN TAO) gọi được; người khác lỗi `HMT_KHONG_CO_QUYEN`. Chỉ đọc, dùng chỉ mục `import_log_kind_idx`.
