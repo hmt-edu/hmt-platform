@@ -4,12 +4,13 @@
 // nên VÊNH LUẬT (Chat chốt 18/11: luật thắng, báo Design). Chưa làm: Ngừng/Dùng lại tiêu chí (khung không có nút).
 // Từ 08/12/2026 (KHO 2.6, migration 810): một bộ rubric cho MỌI môn (bỏ chọn bộ theo môn); máy chủ quyết quyền (get_rubric chỉ Admin), trang hiện lỗi của DB.
 import { useState } from 'react';
+import { createPortal } from 'react-dom';
 import { errorOf, FORBIDDEN_CODE, useDb } from '../../lib/db';
 import { UnsavedGuard, FormDialog } from '../../ui/Dialogs';
 import { Button } from '../../ui/Button';
 import { Alert, Spinner, StateView } from '../../ui/Feedback';
 import { Field, TextField } from '../../ui/Field';
-import { Select } from '../../ui/Overlays';
+import { Select, Tabs } from '../../ui/Overlays';
 import { useToast } from '../../ui/toastContext';
 import {
   GROUPS,
@@ -36,6 +37,7 @@ import {
   useRubric,
 } from './useRubricData';
 import { PageHeader } from '../../ui/PageHeader';
+import { StickyActionBar } from '../../ui/StickyActionBar';
 
 /** Phạm vi phiên bản rubric: một bộ chung cho mọi môn (migration 810). */
 const RUBRIC_SCOPE = 'CHUNG';
@@ -44,9 +46,12 @@ export function RubricPage() {
   const [versionId, setVersionId] = useState<string | null>(null);
   const [tab, setTab] = useState<'mo-ta' | 'cau-mau'>('mo-ta');
   const rubric = useRubric(RUBRIC_SCOPE, versionId);
+  // Soi UX dòng 90 (SOI2_CH07_xem): Sửa, Tạo phiên bản nằm ở đầu trang cạnh tiêu đề. Bảng gắn nút vào ô này (createPortal) vì trạng thái sửa ở trong bảng.
+  const [actionsSlot, setActionsSlot] = useState<HTMLDivElement | null>(null);
 
   const header = (
     <PageHeader
+      actions={<div ref={setActionsSlot} className="flex items-center gap-2" />}
       title="Rubric nhận xét"
       description="Mô tả mức 1 đến 5 hiện cho giáo viên khi chấm nhận xét. Sửa chỉ áp cho buổi tạo sau lúc sửa; kết quả cũ giữ tiêu chí đã chấm."
     />
@@ -76,56 +81,52 @@ export function RubricPage() {
   return (
     <div className="flex min-w-0 flex-col gap-4">
       {header}
-      <div role="group" aria-label="Nội dung rubric" className="flex gap-1">
-        <Button
-          variant={tab === 'mo-ta' ? 'primary' : 'secondary'}
-          aria-pressed={tab === 'mo-ta'}
-          onClick={() => setTab('mo-ta')}
-        >
-          Mô tả mức
-        </Button>
-        <Button
-          variant={tab === 'cau-mau' ? 'primary' : 'secondary'}
-          aria-pressed={tab === 'cau-mau'}
-          onClick={() => setTab('cau-mau')}
-        >
-          Câu mẫu lời nhắn phụ huynh
-        </Button>
-      </div>
-      {tab === 'cau-mau' ? (
-        <PhrasesPanel />
-      ) : (
-        <>
-          <div className="flex flex-wrap items-end gap-3">
-            {rubric.data && (
-              <Field label="Phiên bản">
-                {(field) => (
-                  <Select
-                    id={field.id}
-                    label="Phiên bản"
-                    value={rubric.data.version.id}
-                    onChange={(v) => setVersionId(v)}
-                    options={rubric.data.versions.map((v) => ({
-                      value: v.id,
-                      label: versionLabel(v),
-                    }))}
+      {/* Soi UX dòng 95: tab dùng thành phần chung (gạch chân), như trang Lớp, Buổi học. */}
+      <Tabs
+        label="Nội dung rubric"
+        value={tab}
+        onChange={(v) => setTab(v === 'cau-mau' ? 'cau-mau' : 'mo-ta')}
+        items={[
+          {
+            value: 'mo-ta',
+            label: 'Mô tả mức',
+            content: (
+              <div className="flex flex-col gap-4">
+                <div className="flex flex-wrap items-end gap-3">
+                  {rubric.data && (
+                    <Field label="Phiên bản">
+                      {(field) => (
+                        <Select
+                          id={field.id}
+                          label="Phiên bản"
+                          value={rubric.data.version.id}
+                          onChange={(v) => setVersionId(v)}
+                          options={rubric.data.versions.map((v) => ({
+                            value: v.id,
+                            label: versionLabel(v),
+                          }))}
+                        />
+                      )}
+                    </Field>
+                  )}
+                </div>
+                {!rubric.data ? (
+                  <Spinner label="Đang tải rubric…" />
+                ) : (
+                  <RubricTable
+                    key={`${rubric.data.version.id}`}
+                    rubric={rubric.data}
+                    set={RUBRIC_SCOPE}
+                    actionsSlot={actionsSlot}
+                    onVersionCreated={() => setVersionId(null)}
                   />
                 )}
-              </Field>
-            )}
-          </div>
-          {!rubric.data ? (
-            <Spinner label="Đang tải rubric…" />
-          ) : (
-            <RubricTable
-              key={`${rubric.data.version.id}`}
-              rubric={rubric.data}
-              set={RUBRIC_SCOPE}
-              onVersionCreated={() => setVersionId(null)}
-            />
-          )}
-        </>
-      )}
+              </div>
+            ),
+          },
+          { value: 'cau-mau', label: 'Câu mẫu lời nhắn phụ huynh', content: <PhrasesPanel /> },
+        ]}
+      />
     </div>
   );
 }
@@ -241,12 +242,12 @@ function PhrasesPanel() {
                       {editing ? (
                         <textarea
                           aria-label={`Mức ${level}, câu ${seq}`}
-                          className="min-h-20 w-full rounded-control border border-border bg-surface p-1 text-caption"
+                          className="min-h-20 w-full rounded-control border border-border bg-surface p-1 text-body"
                           value={draft[key] ?? row.phrase}
                           onChange={(e) => setDraft((d) => ({ ...d, [key]: e.target.value }))}
                         />
                       ) : (
-                        <span className="text-caption">{row.phrase}</span>
+                        <span className="text-body">{row.phrase}</span>
                       )}
                     </td>
                   );
@@ -263,10 +264,13 @@ function PhrasesPanel() {
 function RubricTable({
   rubric,
   set,
+  actionsSlot,
   onVersionCreated,
 }: {
   rubric: Rubric;
   set: string;
+  /** Ô ở đầu trang (PageHeader) để gắn nút Sửa, Tạo phiên bản. */
+  actionsSlot: HTMLDivElement | null;
   onVersionCreated: () => void;
 }) {
   const supabase = useDb();
@@ -304,36 +308,22 @@ function RubricTable({
   return (
     <div className="flex flex-col gap-3">
       <UnsavedGuard when={dirty} />
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        <p className="text-caption text-fg-muted">
-          Một bộ tiêu chí dùng chung cho mọi môn; gợi ý theo môn hiện cho giáo viên khi chấm.
-        </p>
-        <div className="flex items-center gap-2">
-          {editing ? (
-            <>
-              <span className="text-caption text-fg-muted">Đang sửa</span>
-              <Button
-                onClick={() => {
-                  setEditing(false);
-                  setDraft({});
-                  setError(null);
-                }}
-                disabled={busy}
-              >
-                Huỷ
+      <p className="text-caption text-fg-muted">
+        Một bộ tiêu chí dùng chung cho mọi môn; gợi ý theo môn hiện cho giáo viên khi chấm.
+      </p>
+      {!editing &&
+        actionsSlot &&
+        createPortal(
+          <>
+            {active && (
+              <Button variant="primary" onClick={() => setAskEdit(true)}>
+                Sửa
               </Button>
-              <Button variant="primary" loading={busy} onClick={save}>
-                Lưu
-              </Button>
-            </>
-          ) : (
-            <>
-              {active && <Button onClick={() => setAskEdit(true)}>Sửa</Button>}
-              <Button onClick={() => setCreating(true)}>Tạo phiên bản</Button>
-            </>
-          )}
-        </div>
-      </div>
+            )}
+            <Button onClick={() => setCreating(true)}>Tạo phiên bản</Button>
+          </>,
+          actionsSlot,
+        )}
       {!active && (
         <Alert tone="info">Phiên bản này đã ngừng, chỉ xem. Sửa ở phiên bản đang dùng.</Alert>
       )}
@@ -371,6 +361,25 @@ function RubricTable({
         </table>
       </div>
       <p className="text-caption text-fg-muted">Tiêu chí đã dùng chỉ Ngừng, không xoá.</p>
+      {/* Soi UX dòng 93 (SOI2_CH07_dang_sua): đang sửa thì Huỷ, Lưu ở thanh dính đáy, cuộn tới tiêu chí cuối vẫn thấy. */}
+      {editing && (
+        <StickyActionBar>
+          <span className="mr-auto text-caption text-fg-muted">Đang sửa</span>
+          <Button
+            onClick={() => {
+              setEditing(false);
+              setDraft({});
+              setError(null);
+            }}
+            disabled={busy}
+          >
+            Huỷ
+          </Button>
+          <Button variant="primary" loading={busy} onClick={save}>
+            Lưu
+          </Button>
+        </StickyActionBar>
+      )}
       <FormDialog
         open={askEdit}
         onOpenChange={setAskEdit}
@@ -441,12 +450,12 @@ function GroupRows({
               {editing ? (
                 <textarea
                   aria-label={`${c.name}, mức ${l}`}
-                  className="min-h-20 w-full rounded-control border border-border bg-surface p-1 text-caption"
+                  className="min-h-20 w-full rounded-control border border-border bg-surface p-1 text-body"
                   value={valueOf(c, l, draft)}
                   onChange={(e) => onChange(c.id, l, e.target.value)}
                 />
               ) : (
-                <span className="text-caption">{c.levels[l] ?? ''}</span>
+                <span className="text-body">{c.levels[l] ?? ''}</span>
               )}
             </td>
           ))}
