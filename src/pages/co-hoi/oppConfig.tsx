@@ -220,8 +220,16 @@ export function buildOppConfig(
         primary: true,
         sortable: true,
         render: (r) => (
-          <FromLink to={`/crm/co-hoi/${r.id}`} className="font-medium text-link hover:underline">
-            {r.student_name ?? <span className="text-fg-muted">Chưa có học sinh</span>}
+          // Soi UX TS dòng 61: «Chưa có học sinh» cùng màu liên kết nhìn như tên một em; chữ thay thế xám nghiêng, vẫn bấm mở được.
+          <FromLink
+            to={`/crm/co-hoi/${r.id}`}
+            className={
+              r.student_name
+                ? 'font-medium text-link hover:underline'
+                : 'text-fg-muted italic hover:underline'
+            }
+          >
+            {r.student_name ?? 'Chưa có học sinh'}
           </FromLink>
         ),
       },
