@@ -20,3 +20,9 @@ Luật: R-GV-08 (chỉ lớp của chính giáo viên: có khung giờ hoặc bu
 Hiệu năng: tập lớp của một giáo viên nhỏ (hàng chục), lấy qua `class_slot_teacher_idx`, `class_slot_assistant_idx`, `class_session_teacher_idx`, `class_session_assistant_idx`; lọc, tìm, nhóm trên tập đó nên không thêm chỉ mục. Bài pgTAP `761` chèn 50.000 buổi giả của giáo viên khác và in EXPLAIN (ANALYZE) vào log CI, có ca bắt buộc dùng chỉ mục người dạy.
 
 Kiểm thử: `supabase/tests/database/761_gv_lop_hoc_tim_loc_nhom.test.sql`.
+
+## Trạng thái lớp chung với CRM (migration 1025, Code D 23/12/2026)
+
+- Chat 09:16 (Code F thấy): cổng Giáo viên tính «Đang học» khi đã qua ngày khai giảng, CRM tính theo buổi đã dạy, nên một lớp hiện hai trạng thái khác nhau.
+- `app.teacher_my_classes` (cột, lọc, nhóm theo trạng thái), `app.teacher_class_overview` (Chi tiết lớp) và ô «lớp đang học» của `app.teacher_classes_overview` dùng chung `app.class_operating_status` (mig 100, sửa 1020). Lớp chưa Đã duyệt: «Chưa khai giảng».
+- Vá trên thân đang chạy, giữ vá 1014 (tìm theo mã lớp). Kiểm thử: `1025_gv_lop_trang_thai_chung_crm`.
