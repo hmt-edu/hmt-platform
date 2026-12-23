@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { findLostPatches, outOfOrderTouches } from './do-va-mat';
+import { findLostPatches, outOfOrderTouches, tempFunctionsWithoutDrop } from './do-va-mat';
 
 const fn = (name: string, body: string) =>
   `create or replace function app.${name}() returns void language sql as $$ ${body} $$;`;
@@ -92,5 +92,28 @@ describe('Dò bản vá động bị mất', () => {
     const main: [string, string][] = [['20261223001011_va.sql', fn('list_classes', 'select 1')]];
     const patch = "select pg_get_functiondef('app.list_classes(jsonb)'::regprocedure)";
     expect(outOfOrderTouches(main, [['20261223001010_va_tai_cho.sql', patch]])).toEqual([]);
+  });
+});
+
+describe('Hàm tạm pg_temp phải xoá trong cùng file (vụ #1767)', () => {
+  const mk =
+    'create function pg_temp.patch_fn(p_fn regprocedure, p_pairs text[]) returns void language plpgsql as $f$ begin end $f$;';
+  it('tạo mà không xoá thì báo', () => {
+    const found = tempFunctionsWithoutDrop([['20261223001021_a.sql', mk]]);
+    expect(found.map((x) => x.fn)).toEqual(['pg_temp.patch_fn']);
+  });
+  it('có drop (kể cả drop if exists ở đầu) thì không báo', () => {
+    expect(
+      tempFunctionsWithoutDrop([
+        ['20261223001021_a.sql', `${mk}\ndrop function pg_temp.patch_fn(regprocedure, text[]);`],
+        [
+          '20261223001025_b.sql',
+          `drop function if exists pg_temp.patch_fn(regprocedure, text[]);\n${mk}`,
+        ],
+      ]),
+    ).toEqual([]);
+  });
+  it('migration đã chạy trước luật (1016) không xét', () => {
+    expect(tempFunctionsWithoutDrop([['20261223001016_c.sql', mk]])).toEqual([]);
   });
 });
