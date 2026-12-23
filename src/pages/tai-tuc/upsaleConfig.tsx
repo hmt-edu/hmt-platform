@@ -32,7 +32,7 @@ export function buildUpsaleConfig(
 ): ListConfig<UpsaleRow> {
   const stageOptions = catalogs.filterOptions('UPSALE_STAGE');
   const canAssign = access.can('UPSALE', 'GIAO_VIEC');
-  return {
+  const config: ListConfig<UpsaleRow> = {
     screenCode: UPSALE_SCREEN_CODE,
     title: 'Tái tục',
     searchPlaceholder: 'Tìm mã phiếu, tên học sinh hoặc mã lớp…',
@@ -183,5 +183,11 @@ export function buildUpsaleConfig(
     ],
     dateFields: [],
     views: ['list', 'kanban'],
+  };
+  // Soi UX CSKH dòng 20 (kiểm staging 23/12): khai báo 11 cột hiện mặc định nhưng khuôn chỉ lấy 8 đầu (DEFAULT_MAX_COLUMNS),
+  // nên Liên hệ gần nhất, Giai đoạn, Xử lý bị cắt. Hiện đủ các cột không đặt defaultVisible: false (như Đối soát, Thu tiền).
+  return {
+    ...config,
+    defaultMaxColumns: config.columns.filter((c) => c.defaultVisible !== false).length,
   };
 }
