@@ -164,3 +164,10 @@ export function shiftedSessions<
     )
     .sort((a, b) => a.session_no - b.session_no);
 }
+
+/** Buổi vắng gần nhất của từng em trong lớp (class_last_absences, mig 1065), đổi thành bảng tra theo id học sinh. */
+export function lastAbsenceMap(
+  rows: { student_id: string; session_date: string }[] | undefined,
+): Map<string, string> {
+  return new Map((rows ?? []).map((r) => [r.student_id, r.session_date]));
+}

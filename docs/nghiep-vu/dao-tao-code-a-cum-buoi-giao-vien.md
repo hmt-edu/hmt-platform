@@ -26,6 +26,7 @@ Cập nhật theo quy ước «docs/nghiep-vu liệt kê các hàm nghiệp vụ
 | `session_request_group_counts(bộ lọc, trường nhóm)` (mig 994) | Buổi học · Xem | Group By YC-01 ở máy chủ: loại, tình trạng, cơ sở, lớp, tối đa hai cấp (HMT_NHOM_SAI); điều kiện lọc chung ở hàm trong `session_request_filter_rows` |
 | `save_support_request(...)` (140)                                                      | Buổi học · Tạo, tạo từ lớp                     | R-BUOI-05 (không trừ giờ, tính giờ dạy)         |
 | `save_makeup_request(...)` (141)                                                       | Buổi học · Tạo, lý do bắt buộc                 | R-BUOI-03 (sinh buổi MỚI loại Học bù)           |
+| `class_last_absences(p_class_id)` (1065) | Buổi học · Tạo (cơ sở của lớp) | Chỉ đọc: buổi vắng gần nhất của từng em (ô giáo viên R-DD-02; bỏ buổi huỷ, đã thay, dòng đã loại), hiện cạnh tên ở form học bù (Soi UX dòng 121) |
 | `build_session_roster(buổi)` (mở rộng ở 140, 141)                                      | Hệ thống khi Chốt danh sách                    | R-GIO-02..04; buổi bổ trợ, học bù chỉ gồm em được chọn |
 | `list_expiring_enrollments(bộ lọc, giới hạn, vị trí)` (142, 590: thêm «Sắp hết hạn gói»; 940: bộ lọc `branch_id` = cơ sở của lớp, theo ô «Cơ sở đang xem»)                          | Ghi danh · Xem (cơ sở), cờ `SAP_HET_GIO`       | R-GD-07 (hạn gói chỉ dự báo), ngưỡng `upsale_*` |
 | `session_day_attendance(bộ lọc, giới hạn, vị trí)` (143)                               | Buổi học · Xem (cơ sở), cờ `DIEM_DANH_TRONG_NGAY` | R-DD-01..03, R-GIO-02..04, R-GIO-08           |

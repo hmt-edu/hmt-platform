@@ -5,14 +5,14 @@ import { useCrumbTail } from '../../layout/CrumbTail';
 import { useState } from 'react';
 import { useNavigate, useSearchParams, useLocation } from 'react-router';
 import { errorOf } from '../../lib/db';
-import { formatNumber } from '../../lib/format';
+import { formatDate, formatNumber } from '../../lib/format';
 import { Button } from '../../ui/Button';
 import { Alert, Spinner, StateView } from '../../ui/Feedback';
 import { TextAreaField, TextField } from '../../ui/Field';
 import { useToast } from '../../ui/toastContext';
 import { useClassFormOptions, useClassRecord } from '../lop/useClassData';
-import { validateMakeup, type MakeupError } from './requestLogic';
-import { useSaveMakeup } from './useRequestData';
+import { lastAbsenceMap, validateMakeup, type MakeupError } from './requestLogic';
+import { useClassLastAbsences, useSaveMakeup } from './useRequestData';
 import { ExamBlock } from './ExamBlock';
 import { RequestDateField, RequestSelect } from './RequestFields';
 import { RequestStage } from './RequestStage';
@@ -81,6 +81,8 @@ function Form({
   const toast = useToast();
   const save = useSaveMakeup();
   const options = useClassFormOptions(branchId);
+  // Soi UX dòng 121 (mig 1065): cạnh tên em hiện buổi vắng gần nhất ở lớp này.
+  const absences = lastAbsenceMap(useClassLastAbsences(classId).data);
   const [picked, setPicked] = useState<string[]>([]);
   const [date, setDate] = useState('');
   const [start, setStart] = useState('');
@@ -158,6 +160,8 @@ function Form({
                   {s.full_name}{' '}
                   <span className="text-caption text-fg-muted">
                     · còn {formatNumber(s.hours_left)} giờ
+                    {absences.get(s.student_id) &&
+                      ` · vắng gần nhất ${formatDate(absences.get(s.student_id))}`}
                   </span>
                 </span>
               </label>
