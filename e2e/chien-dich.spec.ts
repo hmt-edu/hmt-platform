@@ -18,7 +18,8 @@ test('sale.cs5: mở Chiến dịch marketing, tạo chiến dịch, tên trùng
   await dialog.getByRole('button', { name: 'Tạo', exact: true }).click();
   await expect(dialog).toBeHidden();
   await page.getByRole('searchbox').fill(name);
-  await expect(page.getByRole('cell', { name })).toBeVisible();
+  // Khuôn danh sách chung: máy tính hiện bảng, điện thoại hiện thẻ; tìm theo chữ để chạy được cả hai cỡ.
+  await expect(page.getByText(name, { exact: true }).first()).toBeVisible();
   // Tạo lại cùng tên: báo trùng, hộp vẫn mở.
   await page.getByRole('button', { name: 'Tạo', exact: true }).click();
   await dialog.getByLabel('Tên chiến dịch').fill(name.toUpperCase());
