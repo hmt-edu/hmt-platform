@@ -24,3 +24,11 @@ Bảng `holiday` vẫn mỗi (ngày, cơ sở) một dòng, nên sinh buổi và
 | `list_holiday_batch_sessions(lần thêm)` | HOLIDAY · Xem; chỉ buổi của cơ sở mình (trừ toàn hệ thống) | Chỉ đọc: buổi Nháp, Chốt lịch trùng mọi ngày của lần thêm. |
 
 Giao diện: nút «Thêm» mở hộp Từ ngày, Đến ngày (trống = một ngày), Tên, Áp dụng cho («Mọi cơ sở» tích sẵn, bỏ tích để chọn từng cơ sở). Sửa chỉ ở dòng thêm lẻ (một ngày); dòng gộp thì Ngừng/Dùng lại cả lần thêm.
+
+## Migration 1062 (23/12/2026, Soi UX 2 khung SOI2_CH06_danh_sach): danh sách khuôn K03
+
+| Hàm | Ai | Việc |
+| --- | --- | --- |
+| `list_holidays(bộ lọc, sắp xếp, số dòng, bỏ qua)` | HOLIDAY · Xem | Chỉ đọc. Mỗi dòng một lần thêm (chung `batch_id`) hoặc một ngày thêm lẻ: từ, đến, tên, các cơ sở (rỗng = mọi cơ sở), đang dùng, số ngày. Lọc `q` (tên), `status` (DANG_DUNG, NGUNG), `scope` ('ALL' hoặc id cơ sở), `from`/`to` (dòng chạm khoảng); sắp `date_asc` (mặc định), `date_desc`, `name_asc`; phân trang `list_page_size_default`/`max`. |
+
+Giao diện: khuôn K03 (tìm tên, lọc nhanh Tình trạng, Filters Áp dụng cho và Ngày nghỉ, khoảng thời gian, phân trang, sắp theo Ngày nghỉ, Tên). Không có Group By. Bỏ ô chọn Năm.
