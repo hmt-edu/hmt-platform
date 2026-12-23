@@ -9,6 +9,7 @@ import { useDebounced } from '../../lib/useDebounced';
 import { useAccess } from '../../nav/AccessContext';
 import { IconButton } from '../../ui/Button';
 import { DropdownMenu } from '../../ui/Overlays';
+import { PageFrame } from '../../ui/PageHeader';
 import { useToast } from '../../ui/toastContext';
 import { useLeadCatalogs } from '../lead/useCatalogs';
 import { ActivePackageDialog, CreatePackageDialog, EditPackageDialog } from './PackageDialogs';
@@ -68,8 +69,9 @@ export function PackageListPage() {
   });
   const filtered = Object.keys(filters).some((k) => filters[k as keyof PackageFilters] !== '');
 
+  // Bọc PageFrame như các màn Cấu hình khác (e2e khung-trang-cau-hinh: cùng lề, cùng mép phải).
   return (
-    <>
+    <PageFrame>
       <ListScreen
         config={config}
         state={state}
@@ -106,7 +108,7 @@ export function PackageListPage() {
             : { title: 'Chưa có gói nào', hint: 'Bấm «Tạo gói» để thêm gói bán.' }
         }
       />
-      <p className="px-4 text-caption text-fg-muted">
+      <p className="text-caption text-fg-muted">
         Mã gói theo Loại-Môn-Khối, không chứa hình thức. Giá nằm ở Bảng giá. Không xoá gói: chỉ
         Ngừng. Số giờ nhập khi lập dòng đơn, gói không có cột số giờ.
       </p>
@@ -124,6 +126,6 @@ export function PackageListPage() {
         onOpenChange={(o) => !o && setToggling(null)}
         onDone={done}
       />
-    </>
+    </PageFrame>
   );
 }
