@@ -191,3 +191,9 @@ Chat cấp số và chốt luật lúc 15:06 22/12. Kiểm thử: `949_bckd_chot
 Chat giao lúc 15:47 22/12 (thư Migrate 15:32). Kiểm thử: `954_danh_dau_hoc_sinh_thu.test.sql`.
 - `app.mark_demo_students(mã cơ sở, mã học sinh[])` (hàm con, không cấp cho ai): đặt `is_demo` cho học sinh đúng mã, đúng cơ sở, không có mã cũ; cho ghi danh của các em; cho đơn mà mọi dòng đều là của các em, và phiếu thu của các đơn đó. Đơn có dòng của em khác giữ nguyên. Chạy lại không đổi gì.
 - Khối DO chỉ chạy ở STAGING: CS1 HSSTCS11..18, CS4 HSDM261214CS4A1..A6. Nơi khác không làm gì.
+
+## Mig 1046: đếm số lớp theo từng lớp (anh chốt 14:03 23/12/2026)
+- Lớp Toán đã tách Đại, Hình thì là HAI lớp. Gỡ cách đếm theo nhóm lớp của mig 960 ở `app.bckd_e_scale_dims`, `app.bckd_t2_head`, `app.bckd_t1_m17`, `app.bckd_e_m16`, `app.report_class_table` (vá thân đang chạy, giữ 963, 970, 1023).
+- Sĩ số trung bình = lượt học sinh trong các lớp chung / số lớp chung (ở từng chiều và đầu thẻ; cột `group_students` của `bckd_e_scale_dims` nay là lượt). Số học sinh giữ không trùng. Lấp đầy, kèm riêng tách riêng, tái tục theo em không đổi. Chiều Môn vẫn gộp Đại, Hình thành Toán nhưng đếm từng lớp.
+- Giao diện: «lớp nhóm» đổi thành «lớp chung»; bỏ chú thích «N lớp, M chấm» ở dải lấp đầy.
+- Kiểm thử: `960_bckd_dem_lop_theo_nhom`, `970_bckd_m17_tach_lop_nhom_kem_rieng` sửa theo luật mới.

@@ -2,6 +2,7 @@
 // Chỉ gửi em đã đổi. Quyền và nhật ký do máy chủ (app.enter_for_teacher). Chưa có khung canvas: dựng theo khuôn K08.
 import { useState } from 'react';
 import { errorOf } from '../../lib/db';
+import { Button } from '../../ui/Button';
 import { FormDialog } from '../../ui/Dialogs';
 import { TextAreaField } from '../../ui/Field';
 import { OptionalSelect } from '../../ui/OptionalSelect';
@@ -30,6 +31,10 @@ function Body({ sessionId, students, onClose }: Props) {
       : [];
   });
 
+  // Nút «Còn lại: Có mặt»: điền Có mặt cho các em chưa chọn (mã danh mục cố định CO_MAT, như AttendanceStatus).
+  const present = catalogs.options('ATTENDANCE_STATUS').find((o) => o.value === 'CO_MAT');
+  const unset = students.filter((s) => !(picked[s.student_id] ?? s.teacher_status_code));
+
   async function submit() {
     setError(null);
     try {
@@ -57,16 +62,45 @@ function Body({ sessionId, students, onClose }: Props) {
         <p className="text-body">
           Ghi vào cột điểm danh giáo viên. Hệ thống lưu người nhập thay và lý do.
         </p>
-        {students.map((s) => (
-          <OptionalSelect
-            key={s.student_id}
-            label={s.full_name}
-            value={picked[s.student_id] ?? s.teacher_status_code ?? ''}
-            onChange={(v) => setPicked((p) => ({ ...p, [s.student_id]: v }))}
-            options={catalogs.options('ATTENDANCE_STATUS')}
-            placeholder="Chưa điểm danh"
-          />
-        ))}
+        {/* Soi UX Đào tạo dòng 104: mỗi dòng có tên, mã em (trước đây chỉ có ô chọn, không biết ô nào của em nào). */}
+        <ul className="flex flex-col divide-y divide-border-subtle">
+          {students.map((s) => (
+            <li key={s.student_id} className="flex items-center gap-3 py-2">
+              <div className="min-w-0 flex-1">
+                <p className="truncate text-body">
+                  {s.full_name}
+                  {s.is_trial && <span className="text-caption text-fg-muted"> · học thử</span>}
+                </p>
+                <p className="text-caption text-fg-muted tabular">{s.student_code}</p>
+              </div>
+              <div className="w-44 shrink-0">
+                <OptionalSelect
+                  label={`Điểm danh của ${s.full_name}`}
+                  value={picked[s.student_id] ?? s.teacher_status_code ?? ''}
+                  onChange={(v) => setPicked((p) => ({ ...p, [s.student_id]: v }))}
+                  options={catalogs.options('ATTENDANCE_STATUS')}
+                  placeholder="Chưa điểm danh"
+                />
+              </div>
+            </li>
+          ))}
+        </ul>
+        {unset.length > 0 && present && (
+          <div>
+            <Button
+              variant="secondary"
+              size="sm"
+              onClick={() =>
+                setPicked((p) => ({
+                  ...p,
+                  ...Object.fromEntries(unset.map((s) => [s.student_id, present.value])),
+                }))
+              }
+            >
+              Còn lại ({unset.length}): {present.label}
+            </Button>
+          </div>
+        )}
         <TextAreaField
           label="Lý do"
           required
