@@ -289,3 +289,41 @@ describe('Đường số đếm (học sinh đang học 12 tháng)', () => {
     expect(ticks).toContain('0');
   });
 });
+
+// Soi UX báo cáo dòng 7 (Chat 20:49 23/12): Chuyên cần chỉ có vạch ngưỡng 85% thì thang co về một điểm và nới thành 85–185%.
+describe('Đường Chuyên cần (tỉ lệ)', () => {
+  const ticksOf = (container: HTMLElement) =>
+    [...container.querySelectorAll('text')].map((t) => t.textContent ?? '');
+  it('tái hiện: không có số, chỉ có vạch ngưỡng, không đặt trần thì trục lên 185%', () => {
+    const { container } = inBc(
+      <LinesChart
+        series={[{ name: 'CS1', cs: 1, values: [null, null] }]}
+        labels={['T11', 'T12']}
+        refs={[{ v: 0.85, label: 'Ngưỡng' }]}
+        yFmt={(v) => fP(v)}
+        vFmt={(v) => fP(v)}
+      />,
+    );
+    expect(ticksOf(container)).toContain(fP(1.85));
+  });
+  it('đặt trần 100% thì trục không vượt 100%', () => {
+    const { container } = inBc(
+      <LinesChart
+        series={[{ name: 'CS1', cs: 1, values: [0.9, 0.95] }]}
+        labels={['T11', 'T12']}
+        refs={[{ v: 0.85, label: 'Ngưỡng' }]}
+        yMax={1}
+        yFmt={(v) => fP(v)}
+        vFmt={(v) => fP(v)}
+      />,
+    );
+    const ticks = ticksOf(container);
+    expect(ticks).toContain(fP(1));
+    expect(
+      ticks
+        .filter((t) => /^\d+%$/.test(t))
+        .map((t) => parseInt(t, 10))
+        .every((n) => n <= 100),
+    ).toBe(true);
+  });
+});
