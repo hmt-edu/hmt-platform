@@ -58,6 +58,11 @@ describe('eventScrollTop', () => {
     // 08:00 tới 23:00 không vừa khung 512px; đáy phiếu 22:00–23:00 ở (23 − 7) × 48 = 768px.
     expect(eventScrollTop([ev(8), ev(22)], 7, 48, 512)).toBe(768 - 512);
   });
+  // Kiểm staging 20:05 23/12: phiếu 23:54–00:54 có giờ kết thúc 0 nên bị bỏ qua, lịch dừng ở phiếu 18:30.
+  it('phiếu qua nửa đêm vẫn là phiếu muộn nhất: cuộn tới đáy lưới', () => {
+    // 09:00 tới 24:00 không vừa khung 512px; đáy ở (24 − 7) × 48 = 816px.
+    expect(eventScrollTop([ev(9), ev(18, 30), ev(23, 54)], 7, 48, 512)).toBe(816 - 512);
+  });
   it('không có sự kiện: không cuộn', () => {
     expect(eventScrollTop([], 7, 48, 512)).toBe(0);
   });
