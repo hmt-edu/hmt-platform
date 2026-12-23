@@ -7,6 +7,7 @@ import { errorOf, useDb, useIntSetting } from '../../lib/db';
 import { formatDate } from '../../lib/format';
 import { DetailField, type DetailMode } from '../../record/Detail';
 import { IconButton } from '../../ui/Button';
+import { cn } from '../../ui/cn';
 import { ConfirmDialog, FormDialog } from '../../ui/Dialogs';
 import { Field, TextField } from '../../ui/Field';
 import { DateInput } from '../../ui/Inputs';
@@ -400,14 +401,17 @@ function EmDialog({
           </fieldset>
         ) : (
           <>
-            <TextField
-              label="Họ tên học sinh"
-              required
-              value={draft.fullName}
-              error={tried ? errors.fullName : undefined}
-              onChange={(e) => set({ fullName: e.target.value })}
-            />
-            <div className="grid grid-cols-2 gap-3">
+            {/* Soi UX TS dòng 26: đã bấm Thêm một lần thì giữ chỗ cho dòng lỗi, sửa xong hộp không co lại làm nút dời chỗ. */}
+            <div className={cn(tried && 'min-h-24')}>
+              <TextField
+                label="Họ tên học sinh"
+                required
+                value={draft.fullName}
+                error={tried ? errors.fullName : undefined}
+                onChange={(e) => set({ fullName: e.target.value })}
+              />
+            </div>
+            <div className={cn('grid grid-cols-2 gap-3', tried && 'min-h-24')}>
               <DateInput
                 label="Ngày sinh"
                 value={isoToDate(draft.birthDate)}
@@ -417,7 +421,7 @@ function EmDialog({
                 label="Năm sinh"
                 inputMode="numeric"
                 value={draft.birthYear}
-                help={requireYear ? 'Bắt buộc từ L5.' : undefined}
+                help={requireYear ? 'Cần trước khi hẹn test.' : undefined}
                 error={tried ? errors.birthYear : undefined}
                 onChange={(e) => set({ birthYear: e.target.value })}
               />
@@ -432,7 +436,7 @@ function EmDialog({
                 <input
                   {...f}
                   value={draft.selfRating}
-                  placeholder="VD Khá, yếu phần Hình"
+                  placeholder="Ví dụ: Khá, yếu phần Hình"
                   onChange={(e) => set({ selfRating: e.target.value })}
                   className="w-full rounded-control border border-border px-3 py-2"
                 />
