@@ -6,6 +6,8 @@
 #   Ô «buoc» = do-bao-cao-kd: CHỈ chạy scripts/staging/do-bao-cao-kd.sql (đo thời gian, kế hoạch app.report_business; giao dịch hoàn tác,
 #   không in kết quả hàm). «buoc» = do-ham-nap: CHỈ chạy scripts/staging/do-ham-nap.sql (đọc pg_stat_statements, giao dịch read only).
 #   «buoc» = do-bckd-lop: CHỈ chạy scripts/staging/do-bckd-lop.sql (đo từng hàm con Báo cáo KD Tầng 1 phần Lớp; giao dịch hoàn tác).
+#   «buoc» = quet-ham-definer: CHỈ chạy scripts/staging/quet-ham-definer.sql (đọc danh mục hệ thống: hàm security definer trả dòng bảng
+#   mà authenticated, anon gọi được; giao dịch read only, không gọi hàm nào).
 #   Mặc định «kiem» chạy ba bước trên như cũ.
 # Log Actions của repo PUBLIC là công khai: chỉ in số, mã, tên job, trạng thái, dữ liệu giả. Không `set -x`, không in chuỗi kết nối.
 # Chạy: gh workflow run kiem-staging.yml   (đo báo cáo: gh workflow run kiem-staging.yml -f buoc=do-bao-cao-kd)
@@ -15,9 +17,9 @@ on:
   workflow_dispatch:
     inputs:
       buoc:
-        description: 'kiem: ba bước kiểm như cũ; do-bao-cao-kd: đo tốc độ Báo cáo KD; do-ham-nap: thống kê câu chậm của hàm nạp; do-bckd-lop: đo từng hàm con Tổng quan phần Lớp'
+        description: 'kiem: ba bước kiểm như cũ; do-bao-cao-kd: đo tốc độ Báo cáo KD; do-ham-nap: thống kê câu chậm của hàm nạp; do-bckd-lop: đo từng hàm con Tổng quan phần Lớp; quet-ham-definer: hàm definer trả dòng bảng ai gọi được'
         type: choice
-        options: [kiem, do-bao-cao-kd, do-ham-nap, do-bckd-lop]
+        options: [kiem, do-bao-cao-kd, do-ham-nap, do-bckd-lop, quet-ham-definer]
         default: kiem
 
 # Không chạy cùng lúc với lượt triển khai staging (migration phải chạy trọn).
@@ -118,3 +120,14 @@ jobs:
           [ -z "$host" ] || echo "::add-mask::$host"
           [ -z "$user" ] || echo "::add-mask::$user"
           psql "$STAGING_DB_URL" -X -v ON_ERROR_STOP=1 -f scripts/staging/do-bckd-lop.sql
+
+      - name: Quét hàm security definer trả dòng bảng (chỉ đọc danh mục)
+        if: inputs.buoc == 'quet-ham-definer'
+        env:
+          STAGING_DB_URL: ${{ secrets.STAGING_DB_URL }}
+        run: |
+          host="$(printf '%s' "$STAGING_DB_URL" | sed -E 's#^[a-z]+://[^@]*@([^:/?]+).*#\1#')"
+          user="$(printf '%s' "$STAGING_DB_URL" | sed -E 's#^[a-z]+://([^:@]*).*#\1#')"
+          [ -z "$host" ] || echo "::add-mask::$host"
+          [ -z "$user" ] || echo "::add-mask::$user"
+          psql "$STAGING_DB_URL" -X -v ON_ERROR_STOP=1 -f scripts/staging/quet-ham-definer.sql
