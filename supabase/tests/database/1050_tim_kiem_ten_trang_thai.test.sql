@@ -31,10 +31,10 @@ set local role authenticated;
 select pg_temp.claims(pg_temp.uid('admin'), 'aal2');
 
 -- Lớp đã duyệt: dòng phụ là tên trong danh mục CLASS_STATUS, không phải «DA_DUYET».
-select is((select subtitle from app.search_records('loptimsomig') where entity_type = 'CLASS'),
+select is((select subtitle from app.search_records('loptim1050') where entity_type = 'CLASS'),
           (select name from app.catalog_item where catalog_code = 'CLASS_STATUS' and code = 'DA_DUYET'),
           'Tìm kiếm: lớp hiện tên trạng thái trong danh mục');
-select isnt((select subtitle from app.search_records('loptimsomig') where entity_type = 'CLASS'), 'DA_DUYET',
+select isnt((select subtitle from app.search_records('loptim1050') where entity_type = 'CLASS'), 'DA_DUYET',
             'Tìm kiếm: lớp không hiện mã trạng thái «DA_DUYET»');
 
 -- Đơn hàng, phiếu thu: thân hàm lấy tên từ danh mục ORDER_STATUS, RECEIPT_STATUS, không trả thẳng mã.
