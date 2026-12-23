@@ -33,4 +33,14 @@ describe('StageBar rút gọn (abbreviate)', () => {
       .map((b) => b.querySelector('span:last-child')?.classList.contains('sr-only'));
     expect(spans.every((x) => !x)).toBe(true);
   });
+
+  // Kiểm staging 19:05 23/12: phiếu Không tái tục (nhánh đóng, không có trong dải) hiện đủ tên mọi bước, dải tràn ngang.
+  it('bản ghi ở nhánh đóng ngoài dải: chỉ bước đầu hiện tên', () => {
+    render(<StageBar steps={steps.slice(0, 4)} current="L5" abbreviate />);
+    const visible = screen
+      .getAllByRole('button')
+      .filter((b) => !b.querySelector('span:last-child')?.classList.contains('sr-only'))
+      .map((b) => b.getAttribute('title'));
+    expect(visible).toEqual(['L1 Chờ tái tục']);
+  });
 });

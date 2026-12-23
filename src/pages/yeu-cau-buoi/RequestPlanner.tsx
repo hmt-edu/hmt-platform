@@ -109,12 +109,12 @@ export function RequestPlannerPanel({
                 <span className="flex flex-col">
                   <b className="font-semibold">{formatDateWeekday(s.date)}</b>
                   <span className="text-caption text-fg-muted">
-                    {s.start_time}–{s.end_time} · {s.room_code} trống
+                    {s.start_time}–{s.end_time} · {s.room_name} trống
                   </span>
                 </span>
                 <Button
                   variant="text"
-                  aria-label={`Chọn ${formatDateWeekday(s.date)} ${s.start_time}–${s.end_time}, ${s.room_code}`}
+                  aria-label={`Chọn ${formatDateWeekday(s.date)} ${s.start_time}–${s.end_time}, ${s.room_name}`}
                   onClick={() => onPick(s)}
                 >
                   Chọn
