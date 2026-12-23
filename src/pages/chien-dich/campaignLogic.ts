@@ -15,12 +15,6 @@ export type CampaignRow = {
 export type CampaignPage = { total: number; rows: CampaignRow[] };
 export type CampaignFilters = { q?: string; status?: 'DANG_DUNG' | 'NGUNG' };
 
-export const STATUS_OPTIONS = [
-  { value: '', label: 'Tất cả' },
-  { value: 'DANG_DUNG', label: 'Đang dùng' },
-  { value: 'NGUNG', label: 'Ngừng' },
-];
-
 /** Bộ lọc gửi máy chủ: bỏ ô trống. */
 export function campaignFilters(q: string, status: string): CampaignFilters {
   const filters: CampaignFilters = {};
