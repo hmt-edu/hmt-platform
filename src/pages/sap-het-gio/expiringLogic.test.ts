@@ -8,6 +8,7 @@ import {
   statusName,
   statusTone,
   expiringBranchCondition,
+  expiringConditionFilters,
   expiringGroupFilter,
 } from './expiringLogic';
 
@@ -70,5 +71,25 @@ describe('GD-07 nhóm, lọc Cơ sở, Lớp (mig 1027)', () => {
     expect(expiringBranchCondition([{ field: 'branch', op: 'eq', value: 'b1' }])).toBe('b1');
     expect(expiringBranchCondition([{ field: 'branch', op: 'eq', value: '' }])).toBeUndefined();
     expect(expiringBranchCondition([])).toBeUndefined();
+  });
+});
+
+describe('GD-07 lọc nâng cao Môn, CSKH (mig 1059, Soi UX dòng 67)', () => {
+  it('điều kiện Cơ sở, Môn, CSKH thành khoá máy chủ', () => {
+    expect(
+      expiringConditionFilters([
+        { field: 'branch', op: 'eq', value: 'b1' },
+        { field: 'subject', op: 'eq', value: 'TOAN' },
+        { field: 'cskh', op: 'eq', value: ['u1'] },
+      ]),
+    ).toEqual({ branch_id: 'b1', subject_code: 'TOAN', cskh_id: 'u1' });
+  });
+  it('bỏ điều kiện trống, trường lạ', () => {
+    expect(
+      expiringConditionFilters([
+        { field: 'subject', op: 'eq', value: '' },
+        { field: 'creator', op: 'eq', value: 'x' },
+      ]),
+    ).toEqual({});
   });
 });
