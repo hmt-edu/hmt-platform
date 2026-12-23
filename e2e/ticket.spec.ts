@@ -110,7 +110,9 @@ test('Chi tiết: thêm ghi chú; Đã xử lý cần kết quả; huỷ cần l
   await showAllTimeline(page);
   await expect(page.getByText('Đã gọi lại phụ huynh.')).toBeVisible();
   // Khiếu nại có phần riêng: sửa và lưu, giá trị hiện ở chi tiết và dòng thời gian ghi lại.
-  await page.getByRole('button', { name: 'Sửa phần riêng' }).click();
+  // Soi UX CSKH dòng 34 (khung SOI2_CS07_sua): phần riêng sửa chung nút «Sửa» của cả trang, không còn «Sửa phần riêng».
+  await expect(page.getByRole('button', { name: 'Sửa phần riêng' })).toHaveCount(0);
+  await page.getByRole('button', { name: 'Sửa', exact: true }).click();
   await page.getByLabel('Mong muốn của khách').fill('Đổi giáo viên giảng lại.');
   await page.getByRole('button', { name: 'Lưu', exact: true }).click();
   await showAllTimeline(page);

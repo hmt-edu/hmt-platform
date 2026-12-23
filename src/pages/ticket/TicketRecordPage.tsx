@@ -17,7 +17,8 @@ import { QueryErrorView } from '../../ui/QueryErrorView';
 import { Button, IconButton } from '../../ui/Button';
 import { DropdownMenu, type MenuItem } from '../../ui/Overlays';
 import { INPUT_CLASS, TEXTAREA_CLASS, TextAreaField } from '../../ui/Field';
-import { Combobox } from '../../ui/Inputs';
+import { Combobox, DateInput } from '../../ui/Inputs';
+import { fromIsoDate, toIsoDate } from '../../lib/dateText';
 import type { DetailMode } from '../../record/Detail';
 import { useDebounced } from '../../lib/useDebounced';
 import { toPersonOption, usePeople } from './ticketPeople';
@@ -38,6 +39,7 @@ import { createTicketTask, submitTicketTask, useTaskFields } from '../phieu/useT
 import { TASK_STATUS_LABEL, TASK_TYPE_LABEL } from '../phieu/taskLabels';
 import { groupsOf, subgroupsOf } from './ticketCreate';
 import { ticketNextSteps } from './ticketTransitions';
+import { complaintOf, complaintPatch, type ComplaintDraft } from './complaintEdit';
 import { OPEN_TASK_STATUSES, statusBanner, statusDialogSpec } from './statusDialog';
 import { taskFeatureOffMessage } from '../phieu/taskFeature';
 import { ticketTimeline } from './ticketTimeline';
@@ -78,16 +80,18 @@ export function TicketRecordPage() {
   const [satisfaction, setSatisfaction] = useState('');
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const [complaintOpen, setComplaintOpen] = useState(false);
   const [escalateOpen, setEscalateOpen] = useState(false);
   const [escalateReason, setEscalateReason] = useState('');
-  const [complaint, setComplaint] = useState({
-    accused: '',
-    date: '',
-    wish: '',
-    cause: '',
-    compensation: '',
-  });
+  // Phần riêng khiếu nại sửa chung chế độ Sửa của trang (Soi UX CSKH dòng 34); đặt lại mỗi lần bấm Sửa.
+  const [complaint, setComplaint] = useState<ComplaintDraft>(() =>
+    complaintOf({
+      accused_user_id: null,
+      complaint_date: null,
+      customer_wish: null,
+      root_cause: null,
+      compensation_note: null,
+    }),
+  );
   const categories = useTicketCategories();
   const [reclassOpen, setReclassOpen] = useState(false);
   const [reclass, setReclass] = useState({ type: '', group: '', category: '', priority: '' });
@@ -114,7 +118,8 @@ export function TicketRecordPage() {
   const taskFields = useTaskFields(taskOpen && ticket?.business_type === 'CAP_NHAT_HO_SO');
   const assignees = useTicketAssignees(ticket?.branch_id ?? null, assignOpen);
   // Mig 1035: người bị khiếu nại gồm giáo viên, trợ giảng (giáo viên của lớp học sinh xếp trước).
-  const complaintSubjects = useComplaintSubjects(ticket?.id ?? null, complaintOpen);
+  // Soi UX CSKH dòng 34: phần riêng khiếu nại sửa chung với cả trang, danh sách người tải khi vào chế độ Sửa.
+  const complaintSubjects = useComplaintSubjects(ticket?.id ?? null, mode === 'edit');
   const reclassDue = useReclassDuePreview(ticket?.id ?? null, reclass, reclassOpen);
   // Mig 1035: đội đã chọn khai vai trò (TICKET_TEAM.extra.roles) thì chỉ hiện người có vai trò đó; chưa khai thì hiện mọi người.
   const teamRoles = catalogs.rolesOf?.('TICKET_TEAM', team);
@@ -220,39 +225,6 @@ export function TicketRecordPage() {
     }
   };
 
-  const openComplaint = () => {
-    setComplaint({
-      accused: ticket.accused_user_id ?? '',
-      date: ticket.complaint_date ?? '',
-      wish: ticket.customer_wish ?? '',
-      cause: ticket.root_cause ?? '',
-      compensation: ticket.compensation_note ?? '',
-    });
-    setError(null);
-    setComplaintOpen(true);
-  };
-
-  const submitComplaint = async () => {
-    setBusy(true);
-    setError(null);
-    try {
-      await updateTicketComplaint(supabase, ticket.id, {
-        accused_user_id: complaint.accused === '' ? null : complaint.accused,
-        complaint_date: complaint.date === '' ? null : complaint.date,
-        customer_wish: complaint.wish,
-        root_cause: complaint.cause,
-        compensation_note: complaint.compensation,
-      });
-      setComplaintOpen(false);
-      toast({ tone: 'success', title: 'Đã lưu phần riêng của khiếu nại.' });
-      await refresh();
-    } catch (cause) {
-      setError(errorOf(cause).message);
-    } finally {
-      setBusy(false);
-    }
-  };
-
   const openReclass = () => {
     const all = categories.data ?? [];
     const current = all.find((c) => c.code === ticket.category_code);
@@ -294,8 +266,12 @@ export function TicketRecordPage() {
   };
 
   const initialDraft = toEditDraft(ticket);
+  const initialComplaint = complaintOf(ticket);
+  const isComplaint = ticket.ticket_type === 'KN';
   const editing = mode === 'edit';
-  const dirty = editing && JSON.stringify(draft) !== JSON.stringify(initialDraft);
+  const mainDirty = JSON.stringify(draft) !== JSON.stringify(initialDraft);
+  const complaintDirty = isComplaint && complaintPatch(initialComplaint, complaint) !== null;
+  const dirty = editing && (mainDirty || complaintDirty);
   const setField = <K extends keyof EditDraft>(key: K, value: EditDraft[K]) =>
     setDraft((d) => ({ ...d, [key]: value }));
   const studentOptions = [
@@ -325,7 +301,10 @@ export function TicketRecordPage() {
     setSaving(true);
     setSaveError(null);
     try {
-      await updateTicket(supabase, ticket.id, editPayload(initialDraft, draft));
+      // Một nút Lưu cho cả trang: phần chung rồi phần riêng khiếu nại (hai hàm DB có sẵn, chỉ gọi phần nào có đổi).
+      if (mainDirty) await updateTicket(supabase, ticket.id, editPayload(initialDraft, draft));
+      const patch = isComplaint ? complaintPatch(initialComplaint, complaint) : null;
+      if (patch) await updateTicketComplaint(supabase, ticket.id, patch);
       await refresh();
       setMode('view');
       toast({ tone: 'success', title: 'Đã lưu ticket.' });
@@ -530,12 +509,14 @@ export function TicketRecordPage() {
         quietEdit
         onEdit={() => {
           setDraft(initialDraft);
+          setComplaint(initialComplaint);
           setSaveError(null);
           setMode('edit');
         }}
         onSave={() => void save()}
         onCancel={() => {
           setDraft(initialDraft);
+          setComplaint(initialComplaint);
           setSaveError(null);
           setMode('view');
         }}
@@ -918,21 +899,88 @@ export function TicketRecordPage() {
               />
               <DetailField
                 label="Người bị khiếu nại"
-                mode="view"
+                mode={mode}
                 value={ticket.accused_name ?? ''}
+                editor={
+                  <OptionalSelect
+                    label="Người bị khiếu nại"
+                    value={complaint.accused}
+                    onChange={(v) => setComplaint((c) => ({ ...c, accused: v }))}
+                    options={[
+                      // Người đang gắn luôn có trong danh sách, kể cả khi danh sách chưa tải xong.
+                      ...(ticket.accused_user_id &&
+                      !(complaintSubjects.data ?? []).some((p) => p.id === ticket.accused_user_id)
+                        ? [{ value: ticket.accused_user_id, label: ticket.accused_name ?? '' }]
+                        : []),
+                      ...(complaintSubjects.data ?? []).map((p) => ({
+                        value: p.id,
+                        label: [
+                          p.display_name,
+                          p.role_names.join(', '),
+                          p.teaches_student ? 'dạy em' : '',
+                        ]
+                          .filter((x) => x !== '')
+                          .join(' · '),
+                      })),
+                    ]}
+                    placeholder={complaintSubjects.isPending ? 'Đang tải…' : 'Chưa chọn'}
+                  />
+                }
               />
               <DetailField
                 label="Ngày xảy ra"
-                mode="view"
+                mode={mode}
                 value={ticket.complaint_date ? formatDate(ticket.complaint_date) : ''}
+                editor={
+                  // Bộ chọn ngày chung (gõ dd/mm/yyyy hoặc chọn trên lịch); ô ngày trình duyệt cũ gõ sai không báo.
+                  <DateInput
+                    label="Ngày xảy ra"
+                    compact
+                    value={complaint.date === '' ? null : fromIsoDate(complaint.date)}
+                    onChange={(d) => setComplaint((c) => ({ ...c, date: d ? toIsoDate(d) : '' }))}
+                  />
+                }
               />
               <DetailField
                 label="Mong muốn của khách"
-                mode="view"
+                mode={mode}
                 value={ticket.customer_wish ?? ''}
+                editor={
+                  <textarea
+                    aria-label="Mong muốn của khách"
+                    className={TEXTAREA_CLASS}
+                    value={complaint.wish}
+                    onChange={(e) => setComplaint((c) => ({ ...c, wish: e.target.value }))}
+                  />
+                }
               />
-              <DetailField label="Nguyên nhân gốc" mode="view" value={ticket.root_cause ?? ''} />
-              <DetailField label="Bồi hoàn" mode="view" value={ticket.compensation_note ?? ''} />
+              <DetailField
+                label="Nguyên nhân gốc"
+                mode={mode}
+                value={ticket.root_cause ?? ''}
+                editor={
+                  <textarea
+                    aria-label="Nguyên nhân gốc"
+                    className={TEXTAREA_CLASS}
+                    value={complaint.cause}
+                    onChange={(e) => setComplaint((c) => ({ ...c, cause: e.target.value }))}
+                  />
+                }
+              />
+              <DetailField
+                label="Bồi hoàn"
+                hint="Ghi bằng chữ; không nhập số tiền, ticket không tự sinh phiếu chi."
+                mode={mode}
+                value={ticket.compensation_note ?? ''}
+                editor={
+                  <textarea
+                    aria-label="Bồi hoàn"
+                    className={TEXTAREA_CLASS}
+                    value={complaint.compensation}
+                    onChange={(e) => setComplaint((c) => ({ ...c, compensation: e.target.value }))}
+                  />
+                }
+              />
               <DetailField
                 label="Mức hài lòng 1–5"
                 hint="Bắt buộc khi đóng khiếu nại."
@@ -940,11 +988,6 @@ export function TicketRecordPage() {
                 value={ticket.satisfaction ?? ''}
               />
             </DetailSection>
-            {canEdit && !closed && (
-              <Button className="mt-2" onClick={openComplaint}>
-                Sửa phần riêng
-              </Button>
-            )}
           </div>
         )}
         {/* CSN03_khieu_nai_co_con: khiếu nại luôn có mục ticket đề nghị liên quan (bảng 4 cột) và nút tạo đề nghị con. */}
@@ -1248,55 +1291,6 @@ export function TicketRecordPage() {
           Tính chất đổi theo nhóm con, người dùng không chọn tay. Thay đổi ghi vào nhật ký (ai đổi,
           lúc nào, từ gì sang gì).
         </p>
-      </FormDialog>
-      <FormDialog
-        open={complaintOpen}
-        onOpenChange={setComplaintOpen}
-        title="Riêng khiếu nại"
-        subtitle={ticket.code}
-        confirmLabel="Lưu"
-        canSubmit
-        busy={busy}
-        error={error}
-        onSubmit={() => void submitComplaint()}
-      >
-        <OptionalSelect
-          label="Người bị khiếu nại"
-          value={complaint.accused}
-          onChange={(v) => setComplaint((c) => ({ ...c, accused: v }))}
-          options={(complaintSubjects.data ?? []).map((p) => ({
-            value: p.id,
-            label: [p.display_name, p.role_names.join(', '), p.teaches_student ? 'dạy em' : '']
-              .filter((x) => x !== '')
-              .join(' · '),
-          }))}
-          placeholder={complaintSubjects.isPending ? 'Đang tải…' : 'Chưa chọn'}
-        />
-        <label className="flex flex-col gap-1">
-          <span className="text-caption font-semibold text-fg-label">Ngày xảy ra</span>
-          <input
-            type="date"
-            value={complaint.date}
-            onChange={(e) => setComplaint((c) => ({ ...c, date: e.target.value }))}
-            className={INPUT_CLASS}
-          />
-        </label>
-        <TextAreaField
-          label="Mong muốn của khách"
-          value={complaint.wish}
-          onChange={(e) => setComplaint((c) => ({ ...c, wish: e.target.value }))}
-        />
-        <TextAreaField
-          label="Nguyên nhân gốc"
-          value={complaint.cause}
-          onChange={(e) => setComplaint((c) => ({ ...c, cause: e.target.value }))}
-        />
-        <TextAreaField
-          label="Bồi hoàn"
-          help="Ghi bằng chữ; không nhập số tiền, ticket không tự sinh phiếu chi."
-          value={complaint.compensation}
-          onChange={(e) => setComplaint((c) => ({ ...c, compensation: e.target.value }))}
-        />
       </FormDialog>
       <FormDialog
         open={assignOpen}
