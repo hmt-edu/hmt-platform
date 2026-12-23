@@ -455,8 +455,8 @@ export function StripChart({
   counts,
 }: {
   classes: StripClass[];
-  /** Số lớp ghi trên ba vùng (vắng, vừa, đông) do máy chủ đếm; thiếu thì đếm theo chấm. Mig 960 (Q-130): máy chủ đếm theo nhóm lớp
-   *  (Đại + Hình là một lớp) như thẻ «Lớp đang chạy», còn chấm vẫn là từng lớp. */
+  /** Số lớp ghi trên ba vùng (vắng, vừa, đông) do máy chủ đếm; thiếu thì đếm theo chấm. Từ mig 1046 máy chủ đếm từng lớp
+   *  (Đại, Hình là hai lớp) như thẻ «Lớp đang chạy», nên số khớp với số chấm. */
   counts?: [number, number, number] | undefined;
   /** Ngưỡng lớp vắng (cân nhắc gộp) và lớp đông (mở thêm), từ tham số. */
   low: number;

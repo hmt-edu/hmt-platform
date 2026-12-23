@@ -85,10 +85,11 @@ function ClassView({ record }: { record: ClassRecord }) {
   const edit = editKind(record.status_code);
   const allowed = (action: Transition['action']) => access.can('CLASS', action);
   const menu: MenuItem[] = [
-    // BUOI-09, BUOI-07, BUOI-08: yêu cầu học bổ trợ (R-BUOI-05), học bù (R-BUOI-03) và củng cố (R-BUOI-04) tạo từ lớp đã duyệt; có quyền tạo yêu cầu buổi và phân hệ YEU_CAU_BUOI bật.
+    // BUOI-09, BUOI-07, BUOI-08: yêu cầu học bổ trợ (R-BUOI-05), học bù (R-BUOI-03) và củng cố (R-BUOI-04) tạo từ lớp đã duyệt; có quyền tạo yêu cầu buổi và phân hệ YEU_CAU_BUOI bật ở cơ sở của lớp.
     ...(record.status_code === 'DA_DUYET' &&
     access.can('SESSION', 'TAO') &&
-    access.featureOn('YEU_CAU_BUOI')
+    // Soi UX YC-03: công tắc theo cơ sở CỦA LỚP (như app.require_feature), không theo «có cơ sở nào trong phạm vi bật».
+    access.featureOnAt('YEU_CAU_BUOI', record.branch_code)
       ? [
           {
             kind: 'action' as const,
@@ -201,6 +202,16 @@ function ClassView({ record }: { record: ClassRecord }) {
             {notes.top.text}
           </Alert>
         )}
+        {/* Soi UX Đào tạo dòng 18 (R-LOP-07): lớp chung bắt buộc có khung; lớp cũ đã duyệt mà thiếu thì báo ngay đầu trang. */}
+        {record.class_type_code !== 'LR' &&
+          !record.curriculum_ref &&
+          record.status_code !== 'HUY' &&
+          record.status_code !== 'TU_CHOI' && (
+            <Alert tone="warning" title="Lớp chung chưa có khung chương trình" className="mb-4">
+              Lớp chung bắt buộc có khung chương trình và bài bắt đầu. Bấm Sửa để chọn khung trước
+              khi trình hoặc duyệt.
+            </Alert>
+          )}
         {clash.length > 0 && (
           <Alert tone="warning" title="Cảnh báo trùng phòng hoặc giáo viên">
             Có buổi trùng phòng hoặc giáo viên với lớp khác. Trùng phòng chỉ cảnh báo; buổi mới hoặc
@@ -412,7 +423,7 @@ function ClassView({ record }: { record: ClassRecord }) {
           subtitle={pending.description}
           confirmLabel={pending.label}
           tone={pending.danger ? 'danger' : 'primary'}
-          cancelLabel={pending.to === 'HUY' ? 'Quay lại' : undefined}
+          cancelLabel="Quay lại"
           canSubmit={!pending.noteRequired || note.trim() !== ''}
           busy={busy}
           error={error}

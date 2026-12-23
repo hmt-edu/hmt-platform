@@ -266,7 +266,7 @@ export type Lop = {
       {
         key: string;
         label: string;
-        /** Số lớp nhóm (mig 936, Q-118); lớp kèm riêng ở private_classes. */
+        /** Số lớp chung (mig 936, Q-118); lớp kèm riêng ở private_classes. */
         classes: number;
         private_classes?: number;
         students: number;
@@ -295,7 +295,7 @@ export type ClassRow = {
   bad_count: number;
 };
 
-/** Lọc Bảng lớp theo loại lớp (mig 936, Q-118): trống là mọi lớp; NHOM lớp nhóm; RIENG kèm riêng. */
+/** Lọc Bảng lớp theo loại lớp (mig 936, Q-118): trống là mọi lớp; NHOM lớp chung; RIENG kèm riêng. */
 export type ClassKind = 'NHOM' | 'RIENG' | null;
 
 /** Bảng lớp Tầng 2 (app.report_class_table, mig 918, lọc loại lớp mig 936): lớp yếu nhất lên đầu, phân trang ở DB. */

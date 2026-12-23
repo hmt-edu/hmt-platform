@@ -197,3 +197,22 @@ export function hourRange(
   }
   return { startHour, endHour: Math.min(endHour, LAST_HOUR) };
 }
+
+/**
+ * Soi UX 2 (khung SOI2_TS05_lich_tuan, Chat 15:12 23/12): lưới Ngày, Tuần có vùng cuộn riêng thì mở sẵn sao cho thấy
+ * sự kiện MUỘN nhất trong khung nhìn. Sớm nhất và muộn nhất cùng vừa khung thì thấy cả hai (sớm nhất ở mép trên).
+ * Trả số px cần cuộn từ đầu lưới; không có sự kiện thì 0. `viewPx` là chiều cao phần giờ nhìn thấy (đã trừ hàng ngày).
+ */
+export function eventScrollTop(
+  events: { start: Date; end: Date }[],
+  startHour: number,
+  hourPx: number,
+  viewPx: number,
+): number {
+  if (events.length === 0) return 0;
+  const hourOf = (d: Date) => d.getHours() + d.getMinutes() / 60; // allow-number: 60 phút một giờ
+  const top = Math.max(0, Math.min(...events.map((e) => hourOf(e.start))) - startHour) * hourPx;
+  const bottom = Math.max(0, Math.max(...events.map((e) => hourOf(e.end))) - startHour) * hourPx;
+  if (bottom - top <= viewPx) return Math.floor(top);
+  return Math.max(0, Math.ceil(bottom - viewPx));
+}

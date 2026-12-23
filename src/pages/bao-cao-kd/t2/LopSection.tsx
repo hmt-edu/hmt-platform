@@ -26,7 +26,7 @@ type Dim = (typeof DIMS)[number][0];
 /** Lọc Bảng lớp theo loại lớp (Q-118, mig 936). */
 const KINDS = [
   ['ALL', 'Tất cả'],
-  ['NHOM', 'Lớp nhóm'],
+  ['NHOM', 'Lớp chung'],
   ['RIENG', 'Kèm riêng'],
 ] as const;
 type KindKey = (typeof KINDS)[number][0];
@@ -58,8 +58,7 @@ export function LopCards({ lop }: { lop: Section<Lop> }) {
   const nLow = m16.buckets.VANG ?? 0;
   const nHigh = m16.buckets.DAY ?? 0;
   const nMid = m16.buckets.VUA ?? 0;
-  /** Lớp nhóm đã đặt sĩ số tối đa, đếm theo nhóm lớp (mig 960); lớp chưa đặt sĩ số (CHUA_DAT) không có chấm. */
-  const zoneTotal = nLow + nMid + nHigh;
+  /** Lớp chung đã đặt sĩ số tối đa, đếm theo nhóm lớp (mig 960); lớp chưa đặt sĩ số (CHUA_DAT) không có chấm. */
   return (
     <>
       <ChartCard
@@ -73,15 +72,15 @@ export function LopCards({ lop }: { lop: Section<Lop> }) {
             : 'Cơ sở chưa có lớp đang chạy'
         }
         tools={<Seg label="Xem theo" options={DIMS} value={dim} onChange={setDim} />}
-        foot="Sĩ số TB và % lấp đầy chỉ tính lớp nhóm; kèm riêng hiện «—»"
+        foot="Sĩ số TB và % lấp đầy chỉ tính lớp chung; kèm riêng hiện «—»"
       >
         <div className="sck">
           <div>
-            {/* Q-118 (mig 936): số lớn chỉ đếm lớp nhóm. Chat 15:06 22/12: vẫn hiện số lớp kèm riêng (bỏ khỏi tổng, không bỏ khỏi màn). */}
+            {/* Q-118 (mig 936): số lớn chỉ đếm lớp chung. Chat 15:06 22/12: vẫn hiện số lớp kèm riêng (bỏ khỏi tổng, không bỏ khỏi màn). */}
             <span>Lớp đang chạy</span>
             <b>{fN(sc.value)}</b>
             <small>
-              {fN(sc.group_classes)} lớp nhóm · {fN(sc.private_classes)} kèm riêng
+              {fN(sc.group_classes)} lớp chung · {fN(sc.private_classes)} kèm riêng
             </small>
             <small>Kèm riêng: {fN(sc.private_students ?? 0)} học sinh đang học kèm</small>
           </div>
@@ -91,12 +90,12 @@ export function LopCards({ lop }: { lop: Section<Lop> }) {
             <small>một em học 2 lớp tính 2 lượt</small>
           </div>
           <div>
-            <span>Sĩ số TB lớp nhóm</span>
+            <span>Sĩ số TB lớp chung</span>
             <b>{f1(sc.avg_size)}</b>
             <small>học sinh / lớp</small>
           </div>
           <div>
-            <span>% lấp đầy lớp nhóm</span>
+            <span>% lấp đầy lớp chung</span>
             <b>{sc.fill_pct == null ? '—' : fP(pct01(sc.fill_pct))}</b>
             <small>sĩ số ÷ sĩ số tối đa</small>
           </div>
@@ -116,7 +115,7 @@ export function LopCards({ lop }: { lop: Section<Lop> }) {
               {rows.map((r) => (
                 <tr key={r.key}>
                   <td>{r.label}</td>
-                  {/* Q-118: Số lớp chỉ đếm lớp nhóm; hàng chỉ có kèm riêng hiện 0 (có số liệu, không phải «—», UX-I05). */}
+                  {/* Q-118: Số lớp chỉ đếm lớp chung; hàng chỉ có kèm riêng hiện 0 (có số liệu, không phải «—», UX-I05). */}
                   <td className="num">{fN(r.classes)}</td>
                   <td>
                     <div className="scb">
@@ -135,19 +134,16 @@ export function LopCards({ lop }: { lop: Section<Lop> }) {
       <ChartCard
         span="s12"
         sec="lop"
-        eb="% lấp đầy lớp nhóm · mỗi chấm một lớp"
+        eb="% lấp đầy lớp chung · mỗi chấm một lớp"
         title={`${fN(nLow)} lớp vắng nên xem gộp; ${fN(nHigh)} lớp đông có thể mở thêm`}
-        foot={
-          classes.length > zoneTotal
-            ? `Mỗi chấm một lớp; Đại, Hình cùng nhóm là một lớp ở số đếm (${fN(zoneTotal)} lớp, ${fN(classes.length)} chấm) · ngưỡng vắng, đông lấy ở Cài đặt › Báo cáo`
-            : 'Ngưỡng vắng, đông lấy ở Cài đặt › Báo cáo'
-        }
+        // Mig 1046 (anh chốt 14:03 23/12): máy chủ đếm từng lớp, số ở ba vùng bằng số chấm; bỏ chú thích «N lớp, M chấm».
+        foot="Ngưỡng vắng, đông lấy ở Cài đặt › Báo cáo"
       >
         {low != null && high != null && (
           <StripChart
             low={low}
             high={high}
-            // Soi UX BC vòng hai (dòng 1): số trên ba vùng là số máy chủ đếm theo nhóm lớp, cộng lại bằng thẻ «Lớp đang chạy» (lớp nhóm).
+            // Soi UX BC vòng hai (dòng 1): số trên ba vùng là số máy chủ đếm (từng lớp, mig 1046), cộng lại bằng thẻ «Lớp đang chạy».
             counts={[nLow, nMid, nHigh]}
             classes={classes.map((c) => ({
               name: c.key,

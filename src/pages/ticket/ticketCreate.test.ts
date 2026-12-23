@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
+  priorityPlaceholder,
   EMPTY_TICKET_DRAFT,
   buildCreatePayload,
   groupsOf,
@@ -87,5 +88,13 @@ describe('Tạo ticket: ghi danh nhắc, không chặn (soi UX CSKH 22/12, Chat 
       class_id: 'l',
     });
     expect(buildCreatePayload(full)).not.toHaveProperty('enrollment_id');
+  });
+});
+
+// Soi UX CS-03 dòng 15: ô Mức độ ghi «Theo nhóm con» mà không nói mức gì.
+describe('chữ mờ ô Mức độ', () => {
+  it('có mức mặc định của nhóm con thì ghi tên mức; chưa có thì «Theo nhóm con»', () => {
+    expect(priorityPlaceholder('Thường')).toBe('Thường (theo nhóm con)');
+    expect(priorityPlaceholder(null)).toBe('Theo nhóm con');
   });
 });

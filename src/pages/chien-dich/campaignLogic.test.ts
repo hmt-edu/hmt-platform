@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { campaignFilters, periodText, toIsoDate } from './campaignLogic';
+import { campaignFilters, campaignPhase, periodText, toIsoDate } from './campaignLogic';
 
 const fmt = (iso: string) => iso.split('-').reverse().join('/');
 
@@ -17,5 +17,28 @@ describe('chiến dịch marketing (CH-08)', () => {
   });
   it('đổi ngày sang YYYY-MM-DD theo ngày địa phương', () => {
     expect(toIsoDate(new Date(2026, 0, 5))).toBe('2026-01-05');
+  });
+});
+
+// Soi UX 2 (khung SOI2_TS08): tình trạng theo ngày chạy, Ngừng thắng.
+describe('campaignPhase', () => {
+  const today = '2026-12-23';
+  const c = (starts_on: string | null, ends_on: string | null, is_active = true) => ({
+    is_active,
+    starts_on,
+    ends_on,
+  });
+  it('Ngừng thắng mọi ngày', () => {
+    expect(campaignPhase(c('2026-12-01', '2026-12-31', false), today)).toBe('NGUNG');
+  });
+  it('chưa tới ngày bắt đầu: Sắp chạy', () => {
+    expect(campaignPhase(c('2027-01-05', '2027-01-31'), today)).toBe('SAP_CHAY');
+  });
+  it('qua ngày kết thúc: Đã kết thúc; đúng ngày kết thúc vẫn Đang chạy', () => {
+    expect(campaignPhase(c('2026-11-01', '2026-11-30'), today)).toBe('DA_KET_THUC');
+    expect(campaignPhase(c('2026-12-01', today), today)).toBe('DANG_CHAY');
+  });
+  it('không đặt ngày: Đang chạy', () => {
+    expect(campaignPhase(c(null, null), today)).toBe('DANG_CHAY');
   });
 });

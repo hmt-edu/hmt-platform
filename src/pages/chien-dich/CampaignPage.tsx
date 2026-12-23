@@ -13,9 +13,12 @@ import { DateInput } from '../../ui/Inputs';
 import { LineTable, type LineColumn } from '../../ui/LineTable';
 import { Select } from '../../ui/Overlays';
 import { useToast } from '../../ui/toastContext';
+import { vnDayBounds } from '../../lib/vnDay';
 import {
+  PHASE_LABEL,
   STATUS_OPTIONS,
   campaignFilters,
+  campaignPhase,
   periodText,
   toIsoDate,
   type CampaignRow,
@@ -42,16 +45,35 @@ export function CampaignPage() {
   const filters = useMemo(() => campaignFilters(debounced, status), [debounced, status]);
   const list = useCampaigns(filters, (page - 1) * (pageSize ?? 0), pageSize);
 
+  const today = vnDayBounds().dateKey;
   const toggle = async (c: CampaignRow) => {
     setBusyId(c.id);
     try {
       await setCampaignActive(supabase, c.id, !c.is_active);
       await refresh();
-      toast({ title: c.is_active ? 'Đã ngừng chiến dịch.' : 'Đã dùng lại chiến dịch.' });
+      // Soi UX 2 (khung SOI2_TS08_da_ngung): Ngừng có Hoàn tác ngay trên toast (dùng lại như nút «Dùng lại»).
+      toast(
+        c.is_active
+          ? {
+              title: 'Đã ngừng chiến dịch.',
+              action: { label: 'Hoàn tác', onClick: () => void undoStop(c) },
+            }
+          : { title: 'Đã dùng lại chiến dịch.' },
+      );
     } catch (e) {
       toast({ title: errorOf(e).message, tone: 'danger' });
     } finally {
       setBusyId(null);
+    }
+  };
+
+  const undoStop = async (c: CampaignRow) => {
+    try {
+      await setCampaignActive(supabase, c.id, true);
+      await refresh();
+      toast({ title: 'Đã dùng lại chiến dịch.' });
+    } catch (e) {
+      toast({ title: errorOf(e).message, tone: 'danger' });
     }
   };
 
@@ -74,9 +96,15 @@ export function CampaignPage() {
       key: 'status',
       header: 'Tình trạng',
       width: 'w-32',
-      cell: (c) => (
-        <Tag tone={c.is_active ? 'success' : 'neutral'}>{c.is_active ? 'Đang dùng' : 'Ngừng'}</Tag>
-      ),
+      // Soi UX 2 (khung SOI2_TS08): tình trạng theo ngày chạy (Sắp chạy, Đang chạy, Đã kết thúc) hoặc Ngừng.
+      cell: (c) => {
+        const phase = campaignPhase(c, today);
+        return (
+          <Tag tone={phase === 'DANG_CHAY' ? 'success' : phase === 'SAP_CHAY' ? 'info' : 'neutral'}>
+            {PHASE_LABEL[phase]}
+          </Tag>
+        );
+      },
     },
     {
       key: 'actions',
