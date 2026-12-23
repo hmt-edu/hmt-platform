@@ -137,7 +137,8 @@ test('LOP-03 tạo lớp, LOP-01 tìm, LOP-02 hồ sơ, LOP-05 Trình, LOP-06 Hu
   await expect(page).toHaveURL(/\/crm\/lop\/[0-9a-f-]{36}\/hoc-sinh$/);
   // Đường dẫn trên thanh trên có tên trang (không «…»), và «Xếp thêm» mở danh sách Ghi danh lọc Chờ xếp lớp của lớp này.
   const crumbs = page.getByRole('navigation', { name: 'Đường dẫn' }).first();
-  await expect(crumbs).toContainText('· Học sinh');
+  // Soi UX Đào tạo dòng 28: mục cuối là «Học sinh», không lặp mã lớp.
+  await expect(crumbs.locator('[aria-current="page"]')).toHaveText('Học sinh');
   const studentsUrl = page.url();
   await page.getByRole('button', { name: 'Xếp thêm' }).click();
   // Soi UX LOP-03: «Xếp thêm» mang lớp đích và cơ sở của lớp; danh sách có chip «Lớp … › Xếp thêm».

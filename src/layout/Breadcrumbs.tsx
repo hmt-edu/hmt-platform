@@ -16,7 +16,12 @@ export function Breadcrumbs({ crumbs }: { crumbs: Crumb[] }) {
               key={`${index}-${crumb.label}`}
               className={cn(
                 'flex items-center gap-1.5',
-                last ? 'min-w-0' : 'shrink-0',
+                // Soi UX Đào tạo dòng 28: thiếu chỗ thì mục cha ngay trước (thường là mã dài) cắt trước, mục cuối co rất ít nên luôn thấy chữ.
+                last
+                  ? 'min-w-0 shrink-[0.1]'
+                  : index === crumbs.length - 2
+                    ? 'min-w-0'
+                    : 'shrink-0',
                 // Điện thoại hẹp: chỉ hiện hai mục cuối (mục cha và trang hiện tại), đủ để quay lại.
                 index < crumbs.length - 2 && 'hidden md:flex',
               )}

@@ -40,7 +40,8 @@ export function ClassStudentsPage() {
   const openFrom = useNavigateFrom();
   const catalogs = useLeadCatalogs();
   const classRecord = useClassRecord(id).data;
-  useCrumbTail(classRecord ? `${classRecord.code} · Học sinh` : null);
+  // Soi UX Đào tạo dòng 28: mục cha đã là mã lớp, mục cuối chỉ ghi «Học sinh» (không lặp mã).
+  useCrumbTail(classRecord ? 'Học sinh' : null);
   const pageSize = useIntSetting('list_page_size_default');
 
   const [state, setState] = useRememberedListState(EMPTY_CLASS_STUDENT_STATE);
