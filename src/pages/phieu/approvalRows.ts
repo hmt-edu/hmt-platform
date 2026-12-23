@@ -5,7 +5,7 @@ export type ApprovalRow = {
   level: number;
   role: string;
   approver: string | null;
-  /** «Đã duyệt», «Đang chờ», «Chưa tới», «Từ chối» hoặc «Không áp dụng» (phiếu đã huỷ). */
+  /** «Đã duyệt», «Đang chờ», «Chưa tới», «Từ chối» hoặc «—» (phiếu đã huỷ, canvas CSN06_huy). */
   result: string;
   at: string | null;
 };
@@ -27,7 +27,8 @@ export function approvalRows(
     const base = { level: i + 1, role: roleLabel(level) };
     if (done)
       return { ...base, approver: done.created_by_name, result: 'Đã duyệt', at: done.created_at };
-    if (status === 'HUY') return { ...base, approver: null, result: 'Không áp dụng', at: null };
+    // Mã trạng thái phiếu huỷ là DA_HUY (trước so nhầm 'HUY' nên phiếu huỷ hiện «Chưa tới», #990). Cấp đã duyệt giữ ở trên.
+    if (status === 'DA_HUY') return { ...base, approver: null, result: '—', at: null };
     if (i === approved.length && rejected && status === 'TU_CHOI')
       return {
         ...base,
