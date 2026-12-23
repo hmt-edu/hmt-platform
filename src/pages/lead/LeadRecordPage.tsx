@@ -50,7 +50,7 @@ import { DateInput } from '../../ui/Inputs';
 import { OptionalSelect } from '../../ui/OptionalSelect';
 import { Tabs } from '../../ui/Overlays';
 import type { StageStep } from '../../ui/Stage';
-import { useToast } from '../../ui/toastContext';
+import { useDismissToasts, useToast } from '../../ui/toastContext';
 import { useCrumbTail } from '../../layout/CrumbTail';
 import { useAuth } from '../../lib/auth/authContext';
 import { appointmentTag, codeAndName, formatPhone, leadTitle } from './leadFormat';
@@ -153,6 +153,7 @@ function LeadRecordView({ record }: { record: LeadRecord | null }) {
   const location = useLocation();
   const openFrom = useNavigateFrom();
   const toast = useToast();
+  const dismissToasts = useDismissToasts();
   const access = useAccess();
   const { claims } = useAuth();
   const queryClient = useQueryClient();
@@ -354,6 +355,8 @@ function LeadRecordView({ record }: { record: LeadRecord | null }) {
   }
 
   function cancelEdit() {
+    // Soi UX TS dòng 19: Huỷ thì gỡ toast «Chưa lưu được…» của form.
+    dismissToasts(FORM_TOAST_SCOPE);
     ems.reset();
     setDraft(initial);
     setErrors({});
