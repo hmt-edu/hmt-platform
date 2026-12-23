@@ -33,7 +33,8 @@ export function buildUserConfig(
       {
         key: 'code',
         label: 'Mã',
-        locked: true,
+        // Soi UX Cấu hình dòng 5 (Chat chốt 21:28 23/12): phần lớn nhân viên nạp chưa có mã nên ẩn mặc định; bật lại ở nút Cột.
+        defaultVisible: false,
         render: (r) => <span className="tabular">{r.staff_code ?? '—'}</span>,
       },
       {
